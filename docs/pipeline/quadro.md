@@ -3,7 +3,7 @@
 > La fotografia che l'orchestratore riscrive e che chi lo sostituisce legge per prima (`orchestra.md`, punto 7): sotto le 75 righe, niente diario.
 > Gli eventi sono in [`orchestrazione.md`](orchestrazione.md).
 
-Aggiornato il 27/11/2026 20:10 CET, epoca 736 (claude). Crediti: vedi `stato`.
+Aggiornato il 27/11/2026 20:25 CET, epoca 737 (claude). Crediti: vedi `stato`.
 
 ## Stato attuale
 
@@ -15,7 +15,7 @@ Aggiornato il 27/11/2026 20:10 CET, epoca 736 (claude). Crediti: vedi `stato`.
 
 ## Pronti e priorità
 
-- **In corso:** **T560** (p0, integra T530); poi **T559** (p1).
+- **In corso:** nessuno; pronti in testa **T532** (p0, sbloccato da T530) e **T559** (p1).
 - **Crediti al 27/11 19:03 CET (residuo):** `claude` settimana 64 %, 5h 83 % (reset 23:00Z+1 = 00:00 CET); `agy` settimana 86 %, 5h 95 % (reset 23:14 CET); `fable` sospeso; generatore acceso, nessun universo da generare.
 - **Pronti in coda (tutti su `claude`):** p1 `T511` (più `T559` bloccato su `T557`); p2 `T549`, `T550`, `T551`, `T519`, `T520`, `T523`, `T481`, `T483`; p3 `T541`. `daApprovare`: `T369`.
 
@@ -36,5 +36,5 @@ Aggiornato il 27/11/2026 20:10 CET, epoca 736 (claude). Crediti: vedi `stato`.
 
 ## Ultime 2 epoche
 
+- **737 (claude):** integrati T560 e T530; T532 pronto.
 - **736 (claude):** T530 fatto; `integra` in conflitto su AGENTS.md → T560 (p0).
-- **735 (claude):** integrato T546 (copertura C2, verificata nel browser).
