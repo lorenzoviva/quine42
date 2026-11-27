@@ -27,6 +27,8 @@ export interface RenderState<R> {
   last: 'none' | 'shown' | 'failed' | 'cancelled';
   /** How long the last shown run took. */
   lastMs: number;
+  /** What the last shown run redid, if not all of it (T519: «solo l'aspetto», «ripreso dalla fine»). */
+  lastNote: string;
   nextId: number;
 }
 
@@ -35,7 +37,8 @@ export type RenderEvent<R> =
   /** «Render» (or anything explicit: a seed, a model loaded): now, from `request` if given or the last edit. */
   | { kind: 'render'; now: number; request?: R }
   | { kind: 'tick'; now: number }
-  | { kind: 'done'; id: number; ok: boolean; now: number }
+  /** A run ended; `note` says what it redid, if not all of it (T519). */
+  | { kind: 'done'; id: number; ok: boolean; now: number; note?: string }
   | { kind: 'stop'; now: number }
   | { kind: 'auto'; on: boolean; now: number };
 
@@ -54,7 +57,7 @@ export interface RenderStep<R> {
 export const RENDER_DELAY = 350;
 
 export function renderQueue<R>(auto: boolean, delay = RENDER_DELAY): RenderState<R> {
-  return { auto, delay, latest: undefined, version: 0, due: null, running: null, shown: null, last: 'none', lastMs: 0, nextId: 1 };
+  return { auto, delay, latest: undefined, version: 0, due: null, running: null, shown: null, last: 'none', lastMs: 0, lastNote: '', nextId: 1 };
 }
 
 function start<R>(s: RenderState<R>, now: number, actions: RenderAction<R>[]): RenderState<R> {
@@ -89,7 +92,7 @@ export function renderStep<R>(s: RenderState<R>, e: RenderEvent<R>): RenderStep<
       const run = s.running;
       if (!e.ok) return { state: { ...s, running: null, last: 'failed' }, actions };
       actions.push({ kind: 'show', id: e.id });
-      return { state: { ...s, running: null, shown: { id: run.id, version: run.version }, last: 'shown', lastMs: e.now - run.since }, actions };
+      return { state: { ...s, running: null, shown: { id: run.id, version: run.version }, last: 'shown', lastMs: e.now - run.since, lastNote: e.note ?? '' }, actions };
     }
     case 'stop':
       if (!s.running) return { state: { ...s, due: null }, actions };
@@ -127,7 +130,7 @@ export function renderStatus<R>(s: RenderState<R>, now: number): RenderStatus {
   if (s.last === 'failed') return { phase: 'failed', seconds: 0, label: 'Render non riuscito' };
   const behind = s.latest !== undefined && s.shown?.version !== s.version;
   if (behind) return { phase: s.last === 'cancelled' ? 'cancelled' : 'stale', seconds: 0, label: s.last === 'cancelled' ? 'Render fermato · premi Render' : 'Il testo è cambiato · premi Render' };
-  if (s.shown) return { phase: 'current', seconds: s.lastMs / 1000, label: `Aggiornato · ${secs(s.lastMs)} s` };
+  if (s.shown) return { phase: 'current', seconds: s.lastMs / 1000, label: `Aggiornato · ${secs(s.lastMs)} s${s.lastNote ? ` · ${s.lastNote}` : ''}` };
   return { phase: 'idle', seconds: 0, label: '' };
 }
 

@@ -2,6 +2,7 @@
 // sculptor's boxes of steps 8A-8E, and a run is bounded by time rather than by a small step budget.
 
 import { run, runOn, type Grid3, type GridLimits, type NodeCeilings, type PieceLimits, type RunResult, type Snapshot } from './engine';
+import type { RunRandom } from './random';
 import type { MjxClip, MjxModel } from './model';
 
 /** A house of 3×3 tiles at 20 voxels a tile is 60×60×50; a castle a few hundred a side; a structure of 25 × 25 tiles 500 × 500 × 160 (T370). */
@@ -38,10 +39,12 @@ export interface MjxRunOptions {
   limits?: GridLimits;
   /** The world's ceilings on waves and potentials (`WORLD_NODE_LIMITS`, T336), for the validator: past one the run throws. */
   ceilings?: NodeCeilings;
+  /** The generator the run draws from (T519, `RunOptions.random`): absent, the one of the program's semantics from the seed. */
+  random?: RunRandom;
 }
 
 export function runMjx(m: MjxModel, seed: number, opts: MjxRunOptions = {}): RunResult & { snapshots?: Snapshot[] } {
-  return run(m.program, seed, opts.maxSteps ?? 5_000_000, opts.limits ?? MJX_LIMITS, { deadline: opts.deadline ?? 20_000, snapshots: opts.snapshots, ...(opts.ceilings ? { ceilings: opts.ceilings } : {}) });
+  return run(m.program, seed, opts.maxSteps ?? 5_000_000, opts.limits ?? MJX_LIMITS, { deadline: opts.deadline ?? 20_000, snapshots: opts.snapshots, ...(opts.ceilings ? { ceilings: opts.ceilings } : {}), ...(opts.random ? { random: opts.random } : {}) });
 }
 
 const copy = (g: Grid3): Grid3 => ({ ...g, cells: new Uint8Array(g.cells), alphabet: [...g.alphabet], log: [], epoch: 0 });
