@@ -26,7 +26,17 @@ export interface MassingSpec {
   xml: string;
   /** The streets of a block: a cross (the gates of four places), or one main street along x. */
   streets: 'cross' | 'main';
+  /**
+   * The roles of the set's bays each letter of the massing lets the wave put there (T559): T557's are `.` the air, S a street or a yard, H a
+   * room on the ground, B a room above, R a roof. A massing of richer models (T559, porches, terraces, volumes stepped back) is an envelope:
+   * H may be a porch (Y), B a terrace (R), R the air over a terrace (A); a massing that leaves `Y` in its output (the edge of a footprint on
+   * the ground, T559) says what that may be.
+   */
+  roles?: Partial<Record<'.' | 'S' | 'H' | 'B' | 'R' | 'Y', string[]>>;
 }
+
+/** T557's roles of the massing's letters. */
+export const ROLES: Record<'.' | 'S' | 'H' | 'B' | 'R', string[]> = { '.': ['A'], S: ['S', 'Y'], H: ['H'], B: ['B'], R: ['R'] };
 
 export const NEAPOLIS: MassingSpec = {
   name: 'palazzine',

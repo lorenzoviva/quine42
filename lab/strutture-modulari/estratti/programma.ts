@@ -24,7 +24,7 @@ import { numberedSymbol, symbolName } from '../../../src/mj/symbols';
 import { C, H } from './sorgente';
 import { DIR, OPP } from './estrattore';
 import type { ExtractedSet, Signature } from './insieme';
-import { massingXml, prepared, type Ground, type MassingSpec } from './masse';
+import { massingXml, prepared, ROLES, type Ground, type MassingSpec } from './masse';
 
 /** The states of the stitching: reached, to reach, neither; a door carved on a side, reached or not; the ramp, the hole, reached or not. */
 const CR = ['E', 'S', 'W', 'N'];
@@ -229,10 +229,10 @@ export function buildComplex(set: ExtractedSet, spec: MassingSpec): Complex {
     weights: sigs.map((s) => Math.max(1, s.weight)),
     propagator: set.propagator,
     map: Object.fromEntries(
-      [['.', 'A'], ['S', 'S'], ['H', 'H'], ['B', 'B'], ['R', 'R']].map(([letter, role]) => [
-        letter,
-        sigs.filter((s) => s.roles.has(role as never) || (role === 'S' && s.roles.has('Y' as never))).map((s) => s.index),
-      ]),
+      [...new Set(['.', 'S', 'H', 'B', 'R', ...Object.keys(spec.roles ?? {})])].map((letter) => {
+        const roles = spec.roles?.[letter as keyof typeof ROLES] ?? ROLES[letter as keyof typeof ROLES] ?? [];
+        return [letter, sigs.filter((s) => roles.some((r) => s.roles.has(r as never))).map((s) => s.index)];
+      }),
     ),
     tries: 100,
   };

@@ -9,7 +9,9 @@ diverge apposta) · Prototipo: [`lab/strutture-modulari/`](../../lab/strutture-m
 **Seconda prova (T543, 27/11)**: [`lab/strutture-modulari/grande/`](../../lab/strutture-modulari/grande/README.md),
 `npx vite-node lab/scripts/strutture-modulari-grandi.ts`; il riquadro qui sotto, il § 10.2 e la catena nuova nel § 11. **Terza prova (T557,
 27/11)**: [`lab/strutture-modulari/estratti/`](../../lab/strutture-modulari/estratti/README.md), `npx vite-node lab/scripts/strutture-modulari-estratte.ts`;
-il primo riquadro, il § 12 e la catena ripianificata nel § 11.
+il secondo riquadro, il § 12 e la catena ripianificata nel § 11. **Quarta prova (T559, 28/11)**:
+[`lab/strutture-modulari/conferma/`](../../lab/strutture-modulari/conferma/README.md), `npx vite-node lab/scripts/strutture-modulari-conferma.ts`; il
+primo riquadro e il § 13.
 
 Niente codice del gioco: lo studio dice che cosa servirebbe, perché, quanto costa e in che ordine; ogni fatto sul kernel di oggi (0.10.x) è
 letto nel codice, col file. Il codice nuovo sta solo in `lab/`: un set di tasselli nello stile delle palazzine di `neapolis`, la lettura delle
@@ -20,7 +22,29 @@ cambiato.
 tessuto, un programma della grandezza di uno o più **vani** (il vano: 2 × 2 caselle e un piano); il **set di tasselli** è ciò che lo Scultore
 scrive una volta per stile; il **tessuto** è ciò che il kernel compone coi tasselli sopra i luoghi; la **massa** è lo scheletro che lo precede
 (quanti piani ha ogni colonna, dove salgono le scale); il **tessuto di base** è la massa vestita senza onda, valido per costruzione. In inglese
-nel codice: `Brick`, `BrickSet`, `Bay`, `Fabric`, `Massing`, `baseFabric` (§ 13).
+nel codice: `Brick`, `BrickSet`, `Bay`, `Fabric`, `Massing`, `baseFabric` (§ 14).
+
+## Dopo la quarta prova (T559, 28/11)
+
+L'autore ha chiarito il 27/11 che i modelli «statici» da cui estrarre i tasselli sono quelli ricchi del giro di conferma del banco
+(`lab/banco/conferma/`, T173), non le strutture povere di `neapolis` e `mesa`; ha scelto **`moderna`**, **`steampunk`** e **`locanda`**; i quartieri
+di T543 restano validi e il **metro è il loro dettaglio**. La quarta prova (§ 13, [`lab/strutture-modulari/conferma/`](../../lab/strutture-modulari/conferma/README.md))
+lo fa, senza chiamate. In breve:
+
+1. **Tre set** da due modelli ciascuno: `moderna` **52 tasselli**, `steampunk` **65**, `locanda` **46**. L'estrattore di T557 è affinato per i
+   modelli ricchi: i piani portati sui vani (34-36 voxel a 20 per casella → 32 a 16), **i mobili e le scale riconosciuti per forma** e non per nome
+   (la scala di `moderna/1` è «legno» come i mobili), le scale rese rampa (un gradino di 4 voxel a 20 è più del passo a 16).
+2. **Tre programmi completi** (18,5-20,3 mila caratteri, 127-148 simboli): le masse `ville` (ville sole nei giardini, uno-due piani),
+   `officine` (due-tre piani), `locande` (2 × 2, da uno a tre piani, rade sulla strada maestra); l'onda; la ricucitura in MarkovJunior; la
+   vestizione; i voxel. Nei tetti del mondo, sul lotto e sul blocco, in 0,36-0,53 s.
+3. **La massa è un inviluppo** (`MassingSpec.roles`): l'orlo di un'impronta può essere porticato, un piano sopra terrazza; con la massa rigida di
+   T557 l'onda rifiutava ogni blocco di `moderna` e `steampunk`. **Le impronte che un set regge si misurano** in pochi secondi (D4 di T557) e le
+   masse le usano: **48 semi su 48** accettati.
+4. **La regola 10**: la ricucitura MJ porta i piani alti dallo 0-23 % al **64-92 %**, il pian terreno al 90-100 %; quella del kernel di T543 non
+   apre niente. Il cammino del kernel conferma `steampunk` (nessuna differenza), in `moderna` e `locanda` 10-12 vani a blocco solo sul grafo.
+5. **Il dettaglio**: per superficie i set estratti superano T543 (bordi di materiale 27-34 % contro 13 %, rilievo 17-21 % contro 12-13 %); per
+   quartiere no: T543 è pieno, coi giardini e i tetti arredati, i quartieri di T559 sono radi sul selciato, e `moderna` ha ancora qualche lama di
+   vetro. Le domande, quelle di T557 aggiornate e le nuove, in un file solo: [`docs/pipeline/domande/T559.md`](../pipeline/domande/T559.md).
 
 ## Dopo la terza prova (T557, 27/11)
 
@@ -587,7 +611,7 @@ ambientazione**, i set **crescono a mondo acceso** e **niente serie** allo stess
 
 | | task | provider · sforzo · stima | dipende da |
 |---|---|---|---|
-| M1 | **L'estrattore nel kernel, il set come dato**: `src/kernel/bricks.ts` da `lab/strutture-modulari/estratti/` (la sorgente eseguita come la esegue il gioco, la parte edilizia, i vani di 32 voxel a 16 per casella, la copia senza scale, il cammino, i tasselli di più vani, le facce lette dai voxel pieno o vuoto in blocchi di 8 col pavimento dentro o fuori e la stanza che vuole un soffitto, le coppie osservate, le firme, le copie per la ricucitura: la porta con la soglia, la rampa e il foro, la scala esterna); il set come dato (`models/<set>.json`: una riga a tassello, da quale modello, seme e vano, mai i voxel: il kernel li rifà dalla forma del modello in cache); i controlli del set (ogni firma ha un vicino per lato; le impronte che la massa può chiedere e che il set regge, misurate); il glossario (§ 13); i test sulla locanda del seme (offline) | claude · high · 6% | risposte D1, D2 di T557 |
+| M1 | **L'estrattore nel kernel, il set come dato**: `src/kernel/bricks.ts` da `lab/strutture-modulari/estratti/` (la sorgente eseguita come la esegue il gioco, la parte edilizia, i vani di 32 voxel a 16 per casella, la copia senza scale, il cammino, i tasselli di più vani, le facce lette dai voxel pieno o vuoto in blocchi di 8 col pavimento dentro o fuori e la stanza che vuole un soffitto, le coppie osservate, le firme, le copie per la ricucitura: la porta con la soglia, la rampa e il foro, la scala esterna); il set come dato (`models/<set>.json`: una riga a tassello, da quale modello, seme e vano, mai i voxel: il kernel li rifà dalla forma del modello in cache); i controlli del set (ogni firma ha un vicino per lato; le impronte che la massa può chiedere e che il set regge, misurate); il glossario (§ 14); i test sulla locanda del seme (offline) | claude · high · 6% | risposte D1, D2 di T557 |
 | M2 | **Il complesso nel gioco**: il programma unico (massa, `<wfc set stage="sig">`, ricucitura, vestizione, `<wfc set stage="voxels">`) compilato dal kernel, con le unioni della ricucitura e la vestizione generate dal set (l'Architetto scrive la massa, D2); il motore che esegue le due `wfc` del set; i **semi collaudati** (un seme che l'onda rifiuta passa al seguente; il cammino del kernel sui voxel conferma le scale ricucite, e la rampa interna che non regge si toglie dalle copie); il complesso su un lotto e sul lotto di un blocco (ADR-0206/0208); le mesh per vano a istanze (la vestizione dice il vano di ogni cella); la verifica nel browser (entrare dal portone, salire una scala esterna, uscire su un ballatoio) | claude · max · 8% | M1 |
 | M3 | **Le masse per ambientazione**: la massa come programma dell'Architetto per ambientazione o per regione (le palazzine di una città, le taverne del Far West, al più tre piani dove l'ambientazione lo dice), scritta sulle impronte che il set regge (M1 le misura), coi lotti vuoti e le altezze; la richiesta e la risposta, il controllo su una griglia di prova (i semi rifiutati, le stanze raggiunte), il motivo che torna | claude · high · 5% | M2 |
 | M4 | **I set che crescono a mondo acceso, le concentrazioni**: ogni struttura della libreria che regge l'estrazione diventa un set (all'arrivo su un pianeta uno, poi altri man mano che lo Scultore scolpisce modelli statici, senza chiamate in più; più tipi di edificio per pianeta); il Cartografo sceglie un complesso fra quelli del mondo per regione, coi pesi (D6 A); **mai la serie**: un complesso a ogni seme è un'altra disposizione, un'altra onda, un'altra ricucitura; il kernel non lascia lo stesso set oltre una soglia attorno | claude · xhigh · 6% | M2, M3 |
@@ -705,7 +729,122 @@ piano d'intonaco e le falde di coppi della locanda, più frammentate (qualche pi
 8. **Una sorgente semplice si ricompone meglio**: la palazzina (un parallelepipedo) regge tutte le masse provate; la locanda (pianta a L, falde a
    più altezze) dà 27 tasselli di tetto, la sua massa sta su impronte di 2 × 2 e 3 × 2 vani e 3 semi su 8 del suo blocco l'onda li rifiuta.
 
-## 13. I nomi proposti
+## 13. La quarta prova (T559): i set estratti dai modelli ricchi del banco
+
+Il laboratorio è [`lab/strutture-modulari/conferma/`](../../lab/strutture-modulari/conferma/README.md), lo script
+`lab/scripts/strutture-modulari-conferma.ts`; le misure sono la corsa di 8 semi in `misure.json`, le foto in `foto/`. Nessun modello è stato
+chiamato e nessun file del gioco è cambiato. Il chiarimento dell'autore (27/11): le sorgenti sono i modelli ricchi del giro di conferma del banco
+(`lab/banco/conferma/`, T173), la terna `moderna` (`/1`, `/2`), `steampunk` (`/1`, `/2`), `locanda` (`/2`, `/1/seconda`); i quartieri di T543
+(`palazzina`, `popolare`, `villa`) restano validi, l'autore li preferisce alle foto di T557, e il loro dettaglio è il metro.
+
+### 13.1 L'estrattore, affinato per i modelli ricchi
+
+L'estrattore, il set e il programma sono quelli di T557 (§ 12), presi così come sono; cambia la **sorgente** (`caricatore.ts`), perché i modelli
+del banco sono disegnati in un altro modo:
+
+- **i piani**: sono a 20 voxel per casella con 34-36 voxel da solaio a solaio (il pian terreno della locanda sopra la sua cantina di una casella).
+  I solai si leggono dai voxel (uno strato che copre buona parte dell'edificio e molto più di due voxel sotto) e ogni piano va su un vano suo,
+  il solaio in fondo, stirato o premuto a 32; la pianta va a 16 per casella come in T557;
+- **i mobili per forma**: lo Scultore del banco disegna mobili, scale e rivestimenti nello stesso «legno», e i nomi della tavolozza non bastano più.
+  Un voxel la cui colonna arriva al soffitto è muro, pilastro, architrave o vetro; il resto si taglia in pezzi, e un pezzo resta se è sottile (tre
+  voxel o meno: ringhiere, parapetti, davanzali), largo (una galleria, un tetto), una scala (a gradini dal pavimento verso il solaio) o, sul tetto,
+  alto (un volume); il resto, tozzo e basso sotto un soffitto, è un mobile e va. Tolti 5-22 mila voxel per modello, oltre ai 0,9-9 mila tolti per
+  nome (piante, tessuti, acqua, vapore, luci, fuoco, botti);
+- **le scale per forma e fatte rampa**: un gradino di 4 voxel a 20 è di 3,75 a 16, più del passo del cammino (3). Le colonne della scala si alzano
+  fino a un passo da quella accanto, il primo gradino si abbassa a un passo dal pavimento (250-3 400 voxel di rampa per modello). Il tassello della
+  scala ora si trova (2-3 per set; T557 lo trovava solo nella palazzina, dove la scala si chiamava scala).
+
+| | `moderna` | `steampunk` | `locanda` |
+|---|---|---|---|
+| vani delle due sorgenti | 3 × 3 × 3, 3 × 2 × 3 | 3 × 3 × 3, 3 × 2 × 3 | 3 × 2 × 3, 2 × 2 × 3 |
+| **tasselli** (stanza, tetto, cortile, scala) | **52** (29, 19, 2, 2) | **65** (32, 28, 3, 2) | **46** (24, 18, 1, 3) |
+| vani, copie per la ricucitura | 56, 48 | 70, 44 | 62, 44 |
+| firme, lettere vestite, simboli del programma | 56, 104, 137 | 70, 114, 148 | 55, 92, 127 |
+| il programma | 19 272 caratteri | 20 321 | 18 575 |
+
+I modelli del banco sono **uguali a ogni seme**: i tasselli vengono da due modelli dello stesso bersaglio, non da più semi di uno.
+
+### 13.2 Le masse: tre ambientazioni, l'inviluppo, le impronte misurate
+
+Tre masse (`conferma/masse.ts`), con le lettere di quelle di T557: **`ville`** (ville sole nei giardini, 3 × 3, 3 × 2 e a volte 2 × 2, un
+quarto dei lotti lasciato a giardino, uno o due piani), **`officine`** (3 × 2 fino a 4 × 4, un cortile stretto, due o tre piani), **`locande`**
+(2 × 2 sul fronte della strada maestra e qualcuno arretrato, da uno a tre piani, un quinto dei lotti vuoti: la massa bassa e rada).
+
+Con la massa di T557 (ogni vano di un'impronta una stanza, ogni piano tutto stanze) l'onda rifiuta **ogni** seme del blocco di `moderna` e di
+`steampunk`: i modelli ricchi hanno porticati, terrazze e volumi sfalsati sull'orlo. La massa diventa un **inviluppo** (`MassingSpec.roles`, un
+campo facoltativo della massa di T557, i cui valori restano quelli di prima): l'orlo di un'impronta a terra (`Y`, che la massa scrive per ultimo)
+può essere stanza o porticato, l'interno è stanza, un piano sopra stanza o terrazza, il tetto è tetto, la strada è strada. Due trappole trovate e
+chiuse: col porticato ovunque nell'impronta, o con l'aria al posto del tetto (il vano d'aria di un set pesa cento volte un tetto), l'onda riempie
+impronte intere di vani d'orlo della sorgente, una lama di vetro o un paletto; coi cortili sulle strade sparge per le strade i pezzi di muro che i
+cortili della sorgente portano.
+
+**Le impronte che un set regge** (`impronte.ts`, la D4 di T557) si misurano con la prima onda su un lotto con un edificio solo di ogni impronta e
+altezza, e su un blocco con due edifici oltre un cortile: `moderna` regge tutto fino a 5 × 5 e tre piani; `steampunk` tutto, ma da 3 × 3 in su solo
+con un piano sopra la sala; `locanda` il 2 × 2 a ogni altezza e il 3 × 2 solo di due piani e solo accanto a un altro sul lato corto. Le masse sono
+scritte su queste misure: **48 semi su 48** accettati sul lotto e sul blocco (in T557, 3 su 8 del blocco di `mesa` rifiutati).
+
+### 13.3 Le misure (8 semi)
+
+| set | terreno | ms (onda · ricucitura · voxel) | pian terreno senza / MJ / T543 | piani alti senza / MJ / T543 | tetti MJ | porte, scale dentro, fuori | stanze (la più grande) | tasselli usati, bit |
+|---|---|---|---|---|---|---|---|---|
+| moderna | lotto | 363 (7 · 3 · 353) | 88 / **90** / 95 % | 0 / **64** / 0 % | 69 % | 1,5, 0,1, 0,9 | 2,8 (5) | 11 di 52, 2,9 |
+| moderna | blocco | 428 (30 · 21 · 375) | 95 / **96** / 97 % | 0 / **82** / 0 % | 36 % | 7,6, 0,4, 6,1 | 17,5 (6) | 31 di 52, 4,1 |
+| steampunk | lotto | 428 (9 · 15 · 404) | 100 / **100** / 100 % | 9 / **77** / 9 % | 15 % | 2,3, 0, 2,3 | 2,5 (6) | 24 di 65, 3,8 |
+| steampunk | blocco | 527 (36 · 5 · 484) | 86 / **100** / 86 % | 23 / **92** / 23 % | 8 % | 6,8, 0, 6 | 13,9 (6) | 50 di 65, 4,8 |
+| locanda | lotto | 364 (8 · 2 · 353) | 100 / **100** / 100 % | 0 / **89** / 0 % | 57 % | 2,3, 0,3, 2 | 3,4 (4) | 11 di 46, 3,2 |
+| locanda | blocco | 467 (37 · 8 · 419) | 100 / **100** / 100 % | 0 / **81** / 0 % | 64 % | 14, 3,3, 12,8 | 23,9 (4) | 17 di 46, 3,9 |
+
+- **Nei tetti del mondo** (`worldNodeErrors` muto, `FORM_LIMITS` e `WORLD_NODE_LIMITS` nella corsa), il blocco in 0,43-0,53 s (al più 0,77).
+- **La ricucitura in MarkovJunior** porta i piani alti al 64-92 % (l'onda sola 0-23 %); quella del kernel di T543 non apre niente, come in T557.
+  La **scala esterna** fa quasi tutto il lavoro verticale (6-13 a blocco), la rampa interna 0-3,3.
+- **Il cammino del kernel** sui voxel (il primo seme con un edificio): `steampunk` blocco 58 vani e nessuna differenza dal grafo; `moderna` 60 e
+  10 solo dal grafo; `locanda` 74 e 12 solo dal grafo (oltre porte aperte nei vani di tetto a falde e nei porticati di vetro). Le rampe nate dai
+  gradini della sorgente reggono.
+- **La varianza**: la massa cambia il 20-27 % dei vani fra due semi; a massa ferma l'onda cambia il 33 % delle firme in `moderna`, il 26 % in
+  `steampunk` (T557: 13 % e 38 %) e il 6 % nella locanda (le sue impronte di 2 × 2 hanno poche soluzioni: la sua varietà è la massa); l'uso dei
+  tasselli dista 0,06-0,32, i colori fra i set 0,47-0,76.
+
+### 13.4 Il dettaglio, accanto a T543
+
+Il metro dell'autore è il dettaglio di T543. Le foto lo dicono meglio (`foto/moderna-accanto-a-villa-t543.png`: la `villa` di T543 accanto a
+`moderna`, dal davanti e dal retro; `foto/accanto-a-t543.png`: `palazzina` e `popolare` accanto a `steampunk` e `locanda`); i numeri di
+`dettaglio.ts` lo dicono allo stesso modo per ogni griglia:
+
+| griglia (blocco, primo seme) | materiali | bordi di materiale | rilievo | superficie/volume |
+|---|---|---|---|---|
+| T543 `villa`, `palazzina`, `popolare` | 6, 8, 6 | 13 %, 13 %, 13 % | 13 %, 12 %, 12 % | 0,55, 0,60, 0,57 |
+| T559 `moderna`, `steampunk`, `locanda` | 9, 11, 7 | **34 %, 27 %**, 12 % | 17 %, **21 %**, 17 % | 0,81, 0,62, 0,60 |
+| i sei modelli statici d'origine | 6-10 | 16-42 % | 12-25 % | 0,49-0,65 |
+
+**Per superficie** i set estratti dai modelli ricchi superano T543 (il doppio dei bordi di materiale in `moderna` e `steampunk`, più rilievo in
+tutti e tre) e tengono il dettaglio dei loro modelli: è ciò che T557, da sorgenti povere, non poteva avere. **Per quartiere** T543 resta più
+ricco: ogni vano costruito, giardini, tetti a terrazza arredati, scale bianche e recinti, mentre i quartieri di T559 sono radi, edifici su lotti
+di selciato; e `moderna` mostra ancora qualche lama di vetro (la facciata continua della villa che il vano taglia e che l'onda lascia in piedi
+accanto a un porticato). **`moderna` contro la `villa` di T543**: la villa di T543 è un quartiere fitto di case a falde con tetti a terrazza,
+giardini e scale, uniforme nello stile; `moderna` sono ville sole, più varie (vetrate, legno scuro, terrazze, scale esterne nere), più dettagliate
+nella facciata, meno nel lotto (niente giardino, niente recinto). Il dettaglio di T543 è anche densità e terreno, che una massa rada sul selciato
+della sorgente non dà.
+
+### 13.5 Che cosa ha insegnato
+
+1. **I modelli ricchi si estraggono, ma per forma e non per nome**: mobili e scale si riconoscono dalla geometria (la colonna che arriva al
+   soffitto, il pezzo tozzo e basso, il pezzo a gradini). Restano le cose sottili, larghe o alte che non sono edilizia.
+2. **Un passo di piano diverso dal vano si porta, un gradino no**: i piani si stirano su un vano, i gradini vanno resi rampa.
+3. **La massa è un inviluppo**, con l'orlo distinto dall'interno, la terrazza sì e l'aria al posto del tetto no.
+4. **Le impronte si misurano una volta per set** in pochi secondi, e la massa scritta su di esse non perde semi.
+5. **La strada è solo strada**: i cortili della sorgente portano pezzi di muro.
+6. **Due modelli valgono più di quattro semi**: i modelli del banco sono uguali a ogni seme, e due modelli danno più firme e più varianza.
+7. **Il dettaglio per superficie c'è, quello del quartiere no**: la densità, i giardini e i tetti arredati di T543 vengono dalla massa e dal terreno,
+   non dai tasselli. Una massa più piena e i lotti vestiti (giardini, recinti) sono la parte che manca, e non chiede modelli nuovi.
+
+### 13.6 La catena
+
+La catena del § 11 resta, con queste aggiunte se l'autore dice sì alle domande (`docs/pipeline/domande/T559.md`): **M1** prende la sorgente di
+T559 (i piani dai solai, i mobili e le scale per forma, le scale fatte rampa) e le impronte misurate col set; **M3** scrive le masse come
+inviluppi (l'orlo, la terrazza) e sulle impronte misurate, e veste i lotti (giardini, cortili, recinti: il dettaglio del quartiere di T543);
+i set del seme per ambientazione (D10) vanno in M4. Le stime non cambiano più di un punto ciascuna.
+
+## 14. I nomi proposti
 
 Verificati liberi nel glossario (ADR-0117) e nel codice; entrano nel glossario con M1, quando esistono in `src/` (il test del glossario vuole
 che i nomi inglesi ci siano):
@@ -726,8 +865,16 @@ che i nomi inglesi ci siano):
 | firma | `Signature` | (T557) i vani le cui facce incontrano le stesse facce, con gli stessi passaggi e le stesse lettere della massa: il motivo della prima onda | «chiave» è la faccia sola |
 | vestizione | `dress` | (T557) la `map` del complesso che dalla firma e dallo stato scrive la lettera del vano da mettere (com'è, con la porta, con la scala) | «veste» è del sito |
 | scala esterna | `outdoorStair` | (T557) la scala della ricucitura in un vano di strada, che sale contro la facciata alla porta del piano di sopra | — |
+| inviluppo | `envelope` | (T559) la massa letta come il volume massimo: l'orlo di un'impronta a terra può essere stanza o porticato, un piano sopra stanza o terrazza (`MassingSpec.roles`) | «sagoma» è della misura dello Scultore |
+| impronte rette | `heldFootprints` | (T559) le impronte e le altezze che l'onda di un set risolve, misurate una volta per set (`impronte.ts`) | «impronta» da sola è quella di una forma (`forms.ts`) |
 
-## 14. Le domande per l'autore
+## 15. Le domande per l'autore
+
+Dopo la quarta prova (T559) le domande sono **in un file solo**, [`docs/pipeline/domande/T559.md`](../pipeline/domande/T559.md): le sette di
+T557, riportate per intero e aggiornate coi nuovi estratti (il consiglio rivisto), e le nuove di T559, ognuna con le opzioni e il consiglio, così
+che l'autore decida una volta sola con tutti i risultati davanti. `docs/pipeline/domande/T557.md` resta com'era, rimandata a T559.md.
+
+Prima, dopo la terza prova:
 
 Le sette di T543 hanno avuto risposta il 27/11 ([`docs/pipeline/domande/T543.md`](../pipeline/domande/T543.md), chiusa): la terza prova le ha
 usate tutte (§ 12). Le domande nuove sono in [`docs/pipeline/domande/T557.md`](../pipeline/domande/T557.md), ognuna col consiglio: (D1) il set nel
@@ -741,7 +888,7 @@ la A con le tre cose del kernel, la B rimandata; (D2) il formato del set: tassel
 MarkovJunior con le sue righe di vicini; (D3) la stanza più piccola: 2 × 2 vani, 4 × 4 caselle; (D4) i tetti: misurati e ricuciti, non
 obbligatori; (D5) un set per modello; (D6) le concentrazioni del Cartografo; (D7) i set per pianeta.
 
-## 15. Che cosa non è provato
+## 16. Che cosa non è provato
 
 - **L'Architetto vero**: che sappia scrivere un set e la sua massa con le facce giuste (le legge il kernel, ma un set che non si chiude torna
   indietro, e quante volte non si sa): M5.
@@ -766,3 +913,8 @@ obbligatori; (D5) un set per modello; (D6) le concentrazioni del Cartografo; (D7
   non sempre la sale il cammino del kernel (8 vani su 76 del blocco raggiunti solo sul grafo); i tetti della palazzina si raggiungono solo per
   caso; due sorgenti sole, a 16 voxel per casella e con 32 voxel da solaio a solaio (una sorgente con un altro passo andrebbe scalata in altezza,
   non provato); il terreno in piano; niente è nel kernel, nel renderer o sul filo.
+- **Dopo la quarta prova (T559)**: i modelli del banco sono uguali a ogni seme (i tasselli vengono da due modelli, non da semi); i mobili per
+  forma lasciano le cose sottili, larghe o alte che non sono edilizia (la caldaia grande di `steampunk/1`); le lame di vetro di `moderna` dove un
+  porticato tocca una facciata continua; il cammino del kernel misurato sul primo seme con un edificio (10-12 vani a blocco solo sul grafo in
+  `moderna` e `locanda`, nessuno in `steampunk`); il dettaglio misurato per superficie, non la densità né il terreno del quartiere; il terreno
+  in piano e la strada col selciato della sorgente; niente nel kernel, nel renderer o sul filo.

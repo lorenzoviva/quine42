@@ -1,0 +1,5808 @@
+{
+ "sets": {
+  "moderna": {
+   "models": [
+    "moderna/1",
+    "moderna/2"
+   ],
+   "names": [
+    "Villa moderna (moderna/1)",
+    "Villa moderna (moderna/2)"
+   ],
+   "sources": [
+    {
+     "model": "conferma-moderna-1",
+     "bays": "3×3×3",
+     "levels": [
+      0,
+      34,
+      68
+     ],
+     "fit": {
+      "bx0": 4,
+      "bx1": 99,
+      "by0": 0,
+      "by1": 87,
+      "sx": 0.8,
+      "sy": 0.8,
+      "ox": 3,
+      "oy": 24,
+      "z0": 0
+     },
+     "byName": 1568,
+     "byShape": 18942,
+     "stairVoxels": 12267,
+     "ramped": 1780,
+     "removed": {
+      "F": 144,
+      "E": 1424,
+      "A": 900,
+      "L": 9680,
+      "D": 1348,
+      "S": 2286,
+      "C": 3360,
+      "V": 1368
+     }
+    },
+    {
+     "model": "conferma-moderna-2",
+     "bays": "3×2×3",
+     "levels": [
+      0,
+      34,
+      74
+     ],
+     "fit": {
+      "bx0": 2,
+      "bx1": 93,
+      "by0": 2,
+      "by1": 66,
+      "sx": 0.8,
+      "sy": 0.8,
+      "ox": 11,
+      "oy": 10,
+      "z0": 0
+     },
+     "byName": 1581,
+     "byShape": 21905,
+     "stairVoxels": 11741,
+     "ramped": 251,
+     "removed": {
+      "A": 373,
+      "L": 63,
+      "G": 761,
+      "R": 384,
+      "W": 5730,
+      "T": 8448,
+      "D": 1156,
+      "K": 2120,
+      "C": 3862,
+      "V": 589
+     }
+    }
+   ],
+   "bricks": 52,
+   "families": {
+    "room": 29,
+    "yard": 2,
+    "stair": 2,
+    "roof": 19
+   },
+   "multiBay": [
+    "1×1×2",
+    "1×1×2"
+   ],
+   "dropped": 9,
+   "motifs": 104,
+   "natural": 56,
+   "copies": {
+    "doors": 34,
+    "up": 1,
+    "down": 9
+   },
+   "signatures": 56,
+   "dressed": 104,
+   "symbols": 137,
+   "pairs": [
+    5,
+    17,
+    28
+   ],
+   "xmlChars": 19269,
+   "worldErrors": [],
+   "ms": {
+    "read": 1727,
+    "build": 1096,
+    "total": 4741
+   }
+  },
+  "steampunk": {
+   "models": [
+    "steampunk/1",
+    "steampunk/2"
+   ],
+   "names": [
+    "Officina a vapore (steampunk/1)",
+    "Officina a vapore (steampunk/2)"
+   ],
+   "sources": [
+    {
+     "model": "conferma-steampunk-1",
+     "bays": "3×3×3",
+     "levels": [
+      0,
+      34,
+      68
+     ],
+     "fit": {
+      "bx0": 0,
+      "bx1": 99,
+      "by0": 0,
+      "by1": 87,
+      "sx": 0.8,
+      "sy": 0.8,
+      "ox": 14,
+      "oy": 9,
+      "z0": 0
+     },
+     "byName": 914,
+     "byShape": 21275,
+     "stairVoxels": 12196,
+     "ramped": 2757,
+     "removed": {
+      "F": 402,
+      "S": 512,
+      "L": 6934,
+      "G": 1407,
+      "D": 4054,
+      "K": 336,
+      "C": 2809,
+      "O": 4135,
+      "T": 1600
+     }
+    },
+    {
+     "model": "conferma-steampunk-2",
+     "bays": "3×2×3",
+     "levels": [
+      0,
+      34,
+      68
+     ],
+     "fit": {
+      "bx0": 8,
+      "bx1": 99,
+      "by0": 0,
+      "by1": 71,
+      "sx": 0.8,
+      "sy": 0.8,
+      "ox": 9,
+      "oy": 2,
+      "z0": 0
+     },
+     "byName": 1398,
+     "byShape": 10332,
+     "stairVoxels": 13683,
+     "ramped": 1022,
+     "removed": {
+      "F": 178,
+      "A": 1220,
+      "L": 3168,
+      "C": 1487,
+      "I": 2443,
+      "R": 220,
+      "D": 2180,
+      "O": 378,
+      "W": 456
+     }
+    }
+   ],
+   "bricks": 65,
+   "families": {
+    "room": 32,
+    "stair": 2,
+    "yard": 3,
+    "roof": 28
+   },
+   "multiBay": [
+    "1×1×2",
+    "1×1×2"
+   ],
+   "dropped": 5,
+   "motifs": 114,
+   "natural": 70,
+   "copies": {
+    "doors": 31,
+    "up": 1,
+    "down": 8
+   },
+   "signatures": 70,
+   "dressed": 114,
+   "symbols": 148,
+   "pairs": [
+    15,
+    22,
+    46
+   ],
+   "xmlChars": 20316,
+   "worldErrors": [],
+   "ms": {
+    "read": 2291,
+    "build": 1182,
+    "total": 5593
+   }
+  },
+  "locanda": {
+   "models": [
+    "locanda/2",
+    "locanda/1/seconda"
+   ],
+   "names": [
+    "Locanda con la cantina (locanda/2)",
+    "Locanda con la cantina (locanda/1/seconda)"
+   ],
+   "sources": [
+    {
+     "model": "conferma-locanda-2",
+     "bays": "3×2×3",
+     "levels": [
+      20,
+      54,
+      88
+     ],
+     "fit": {
+      "bx0": 0,
+      "bx1": 99,
+      "by0": 0,
+      "by1": 81,
+      "sx": 0.8,
+      "sy": 0.7317073170731707,
+      "ox": 2,
+      "oy": 2,
+      "z0": 20
+     },
+     "byName": 9177,
+     "byShape": 5364,
+     "stairVoxels": 9435,
+     "ramped": 3390,
+     "removed": {
+      "O": 8042,
+      "F": 165,
+      "G": 56,
+      "C": 914,
+      "L": 1836,
+      "I": 120,
+      "S": 1732,
+      "R": 1512,
+      "D": 110,
+      "W": 54
+     }
+    },
+    {
+     "model": "conferma-locanda-1-2a",
+     "bays": "2×2×3",
+     "levels": [
+      20,
+      56,
+      90
+     ],
+     "fit": {
+      "bx0": 0,
+      "bx1": 79,
+      "by0": 0,
+      "by1": 65,
+      "sx": 0.75,
+      "sy": 0.8,
+      "ox": 2,
+      "oy": 2,
+      "z0": 20
+     },
+     "byName": 2112,
+     "byShape": 11001,
+     "stairVoxels": 14218,
+     "ramped": 1300,
+     "removed": {
+      "C": 1061,
+      "F": 304,
+      "H": 368,
+      "G": 379,
+      "L": 6966,
+      "A": 171,
+      "S": 2592,
+      "T": 1000,
+      "W": 60,
+      "P": 212
+     }
+    }
+   ],
+   "bricks": 46,
+   "families": {
+    "stair": 3,
+    "room": 24,
+    "roof": 18,
+    "yard": 1
+   },
+   "multiBay": [
+    "2×1×2",
+    "1×1×2",
+    "1×2×2"
+   ],
+   "dropped": 0,
+   "motifs": 106,
+   "natural": 62,
+   "copies": {
+    "doors": 28,
+    "up": 2,
+    "down": 6
+   },
+   "signatures": 55,
+   "dressed": 92,
+   "symbols": 127,
+   "pairs": [
+    21,
+    17,
+    32
+   ],
+   "xmlChars": 18569,
+   "worldErrors": [],
+   "ms": {
+    "read": 2400,
+    "build": 952,
+    "total": 5018
+   }
+  }
+ },
+ "footprints": {
+  "moderna": {
+   "alone": [
+    {
+     "w": 2,
+     "d": 2,
+     "storeys": 1,
+     "solved": 4,
+     "of": 4
+    },
+    {
+     "w": 2,
+     "d": 2,
+     "storeys": 2,
+     "solved": 4,
+     "of": 4
+    },
+    {
+     "w": 2,
+     "d": 2,
+     "storeys": 3,
+     "solved": 4,
+     "of": 4
+    },
+    {
+     "w": 3,
+     "d": 2,
+     "storeys": 1,
+     "solved": 4,
+     "of": 4
+    },
+    {
+     "w": 3,
+     "d": 2,
+     "storeys": 2,
+     "solved": 4,
+     "of": 4
+    },
+    {
+     "w": 3,
+     "d": 2,
+     "storeys": 3,
+     "solved": 4,
+     "of": 4
+    },
+    {
+     "w": 3,
+     "d": 3,
+     "storeys": 1,
+     "solved": 4,
+     "of": 4
+    },
+    {
+     "w": 3,
+     "d": 3,
+     "storeys": 2,
+     "solved": 4,
+     "of": 4
+    },
+    {
+     "w": 3,
+     "d": 3,
+     "storeys": 3,
+     "solved": 4,
+     "of": 4
+    },
+    {
+     "w": 4,
+     "d": 3,
+     "storeys": 1,
+     "solved": 4,
+     "of": 4
+    },
+    {
+     "w": 4,
+     "d": 3,
+     "storeys": 2,
+     "solved": 4,
+     "of": 4
+    },
+    {
+     "w": 4,
+     "d": 3,
+     "storeys": 3,
+     "solved": 4,
+     "of": 4
+    },
+    {
+     "w": 4,
+     "d": 4,
+     "storeys": 1,
+     "solved": 4,
+     "of": 4
+    },
+    {
+     "w": 4,
+     "d": 4,
+     "storeys": 2,
+     "solved": 4,
+     "of": 4
+    },
+    {
+     "w": 4,
+     "d": 4,
+     "storeys": 3,
+     "solved": 4,
+     "of": 4
+    },
+    {
+     "w": 5,
+     "d": 5,
+     "storeys": 1,
+     "solved": 4,
+     "of": 4
+    },
+    {
+     "w": 5,
+     "d": 5,
+     "storeys": 2,
+     "solved": 4,
+     "of": 4
+    },
+    {
+     "w": 5,
+     "d": 5,
+     "storeys": 3,
+     "solved": 4,
+     "of": 4
+    }
+   ],
+   "beside": [
+    {
+     "w": 2,
+     "d": 2,
+     "storeys": 2,
+     "solved": 4,
+     "of": 4
+    },
+    {
+     "w": 3,
+     "d": 2,
+     "storeys": 2,
+     "solved": 4,
+     "of": 4
+    },
+    {
+     "w": 2,
+     "d": 3,
+     "storeys": 2,
+     "solved": 4,
+     "of": 4
+    },
+    {
+     "w": 3,
+     "d": 3,
+     "storeys": 2,
+     "solved": 4,
+     "of": 4
+    },
+    {
+     "w": 4,
+     "d": 3,
+     "storeys": 2,
+     "solved": 4,
+     "of": 4
+    }
+   ]
+  },
+  "steampunk": {
+   "alone": [
+    {
+     "w": 2,
+     "d": 2,
+     "storeys": 1,
+     "solved": 4,
+     "of": 4
+    },
+    {
+     "w": 2,
+     "d": 2,
+     "storeys": 2,
+     "solved": 4,
+     "of": 4
+    },
+    {
+     "w": 2,
+     "d": 2,
+     "storeys": 3,
+     "solved": 4,
+     "of": 4
+    },
+    {
+     "w": 3,
+     "d": 2,
+     "storeys": 1,
+     "solved": 4,
+     "of": 4
+    },
+    {
+     "w": 3,
+     "d": 2,
+     "storeys": 2,
+     "solved": 4,
+     "of": 4
+    },
+    {
+     "w": 3,
+     "d": 2,
+     "storeys": 3,
+     "solved": 4,
+     "of": 4
+    },
+    {
+     "w": 3,
+     "d": 3,
+     "storeys": 1,
+     "solved": 0,
+     "of": 4
+    },
+    {
+     "w": 3,
+     "d": 3,
+     "storeys": 2,
+     "solved": 4,
+     "of": 4
+    },
+    {
+     "w": 3,
+     "d": 3,
+     "storeys": 3,
+     "solved": 4,
+     "of": 4
+    },
+    {
+     "w": 4,
+     "d": 3,
+     "storeys": 1,
+     "solved": 0,
+     "of": 4
+    },
+    {
+     "w": 4,
+     "d": 3,
+     "storeys": 2,
+     "solved": 4,
+     "of": 4
+    },
+    {
+     "w": 4,
+     "d": 3,
+     "storeys": 3,
+     "solved": 4,
+     "of": 4
+    },
+    {
+     "w": 4,
+     "d": 4,
+     "storeys": 1,
+     "solved": 0,
+     "of": 4
+    },
+    {
+     "w": 4,
+     "d": 4,
+     "storeys": 2,
+     "solved": 4,
+     "of": 4
+    },
+    {
+     "w": 4,
+     "d": 4,
+     "storeys": 3,
+     "solved": 4,
+     "of": 4
+    },
+    {
+     "w": 5,
+     "d": 5,
+     "storeys": 1,
+     "solved": 0,
+     "of": 4
+    },
+    {
+     "w": 5,
+     "d": 5,
+     "storeys": 2,
+     "solved": 4,
+     "of": 4
+    },
+    {
+     "w": 5,
+     "d": 5,
+     "storeys": 3,
+     "solved": 4,
+     "of": 4
+    }
+   ],
+   "beside": [
+    {
+     "w": 2,
+     "d": 2,
+     "storeys": 2,
+     "solved": 4,
+     "of": 4
+    },
+    {
+     "w": 3,
+     "d": 2,
+     "storeys": 2,
+     "solved": 4,
+     "of": 4
+    },
+    {
+     "w": 2,
+     "d": 3,
+     "storeys": 2,
+     "solved": 4,
+     "of": 4
+    },
+    {
+     "w": 3,
+     "d": 3,
+     "storeys": 2,
+     "solved": 4,
+     "of": 4
+    },
+    {
+     "w": 4,
+     "d": 3,
+     "storeys": 2,
+     "solved": 4,
+     "of": 4
+    }
+   ]
+  },
+  "locanda": {
+   "alone": [
+    {
+     "w": 2,
+     "d": 2,
+     "storeys": 1,
+     "solved": 4,
+     "of": 4
+    },
+    {
+     "w": 2,
+     "d": 2,
+     "storeys": 2,
+     "solved": 4,
+     "of": 4
+    },
+    {
+     "w": 2,
+     "d": 2,
+     "storeys": 3,
+     "solved": 4,
+     "of": 4
+    },
+    {
+     "w": 3,
+     "d": 2,
+     "storeys": 1,
+     "solved": 0,
+     "of": 4
+    },
+    {
+     "w": 3,
+     "d": 2,
+     "storeys": 2,
+     "solved": 4,
+     "of": 4
+    },
+    {
+     "w": 3,
+     "d": 2,
+     "storeys": 3,
+     "solved": 0,
+     "of": 4
+    },
+    {
+     "w": 3,
+     "d": 3,
+     "storeys": 1,
+     "solved": 0,
+     "of": 4
+    },
+    {
+     "w": 3,
+     "d": 3,
+     "storeys": 2,
+     "solved": 0,
+     "of": 4
+    },
+    {
+     "w": 3,
+     "d": 3,
+     "storeys": 3,
+     "solved": 0,
+     "of": 4
+    },
+    {
+     "w": 4,
+     "d": 3,
+     "storeys": 1,
+     "solved": 0,
+     "of": 4
+    },
+    {
+     "w": 4,
+     "d": 3,
+     "storeys": 2,
+     "solved": 0,
+     "of": 4
+    },
+    {
+     "w": 4,
+     "d": 3,
+     "storeys": 3,
+     "solved": 0,
+     "of": 4
+    },
+    {
+     "w": 4,
+     "d": 4,
+     "storeys": 1,
+     "solved": 0,
+     "of": 4
+    },
+    {
+     "w": 4,
+     "d": 4,
+     "storeys": 2,
+     "solved": 0,
+     "of": 4
+    },
+    {
+     "w": 4,
+     "d": 4,
+     "storeys": 3,
+     "solved": 0,
+     "of": 4
+    },
+    {
+     "w": 5,
+     "d": 5,
+     "storeys": 1,
+     "solved": 0,
+     "of": 4
+    },
+    {
+     "w": 5,
+     "d": 5,
+     "storeys": 2,
+     "solved": 0,
+     "of": 4
+    },
+    {
+     "w": 5,
+     "d": 5,
+     "storeys": 3,
+     "solved": 0,
+     "of": 4
+    }
+   ],
+   "beside": [
+    {
+     "w": 2,
+     "d": 2,
+     "storeys": 2,
+     "solved": 4,
+     "of": 4
+    },
+    {
+     "w": 3,
+     "d": 2,
+     "storeys": 2,
+     "solved": 4,
+     "of": 4
+    },
+    {
+     "w": 2,
+     "d": 3,
+     "storeys": 2,
+     "solved": 0,
+     "of": 4
+    },
+    {
+     "w": 3,
+     "d": 3,
+     "storeys": 2,
+     "solved": 0,
+     "of": 4
+    },
+    {
+     "w": 4,
+     "d": 3,
+     "storeys": 2,
+     "solved": 0,
+     "of": 4
+    }
+   ]
+  }
+ },
+ "runs": [
+  {
+   "set": "moderna",
+   "ground": "lotto",
+   "seed": 1,
+   "ok": true,
+   "ms": {
+    "massing": 1,
+    "wave": 6,
+    "stitch": 2,
+    "voxels": 434,
+    "total": 444
+   },
+   "buildings": 0,
+   "storeys": 0,
+   "voxels": 4816896,
+   "none": {
+    "ground": [
+     0,
+     0
+    ],
+    "above": [
+     0,
+     0
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     0,
+     0
+    ]
+   },
+   "mj": {
+    "ground": [
+     0,
+     0
+    ],
+    "above": [
+     0,
+     0
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     0,
+     0
+    ]
+   },
+   "kernel": {
+    "ground": [
+     0,
+     0
+    ],
+    "above": [
+     0,
+     0
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     0,
+     0
+    ]
+   },
+   "kernelOpened": 0,
+   "kernelMs": 0,
+   "doors": 0,
+   "stairs": 0,
+   "outside": 0,
+   "rooms": {
+    "rooms": 0,
+    "bays": 0,
+    "largest": 0,
+    "sizes": {
+     "1": 0,
+     "2": 0,
+     "3-4": 0,
+     "5-9": 0,
+     "10+": 0
+    }
+   },
+   "used": 0,
+   "of": 52,
+   "entropy": 0
+  },
+  {
+   "set": "moderna",
+   "ground": "lotto",
+   "seed": 2,
+   "ok": true,
+   "ms": {
+    "massing": 1,
+    "wave": 9,
+    "stitch": 5,
+    "voxels": 338,
+    "total": 352
+   },
+   "buildings": 1,
+   "storeys": 2,
+   "voxels": 4816896,
+   "none": {
+    "ground": [
+     4,
+     4
+    ],
+    "above": [
+     0,
+     0
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     0,
+     4
+    ]
+   },
+   "mj": {
+    "ground": [
+     4,
+     4
+    ],
+    "above": [
+     0,
+     0
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     4,
+     4
+    ]
+   },
+   "kernel": {
+    "ground": [
+     4,
+     4
+    ],
+    "above": [
+     0,
+     0
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     0,
+     4
+    ]
+   },
+   "kernelOpened": 0,
+   "kernelMs": 0,
+   "doors": 1,
+   "stairs": 0,
+   "outside": 1,
+   "rooms": {
+    "rooms": 1,
+    "bays": 4,
+    "largest": 4,
+    "sizes": {
+     "1": 0,
+     "2": 0,
+     "3-4": 1,
+     "5-9": 0,
+     "10+": 0
+    }
+   },
+   "used": 8,
+   "of": 52,
+   "entropy": 2.5
+  },
+  {
+   "set": "moderna",
+   "ground": "lotto",
+   "seed": 3,
+   "ok": true,
+   "ms": {
+    "massing": 1,
+    "wave": 6,
+    "stitch": 4,
+    "voxels": 336,
+    "total": 347
+   },
+   "buildings": 1,
+   "storeys": 1,
+   "voxels": 4816896,
+   "none": {
+    "ground": [
+     5,
+     6
+    ],
+    "above": [
+     0,
+     0
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     0,
+     6
+    ]
+   },
+   "mj": {
+    "ground": [
+     5,
+     6
+    ],
+    "above": [
+     0,
+     0
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     6,
+     6
+    ]
+   },
+   "kernel": {
+    "ground": [
+     5,
+     6
+    ],
+    "above": [
+     0,
+     0
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     0,
+     6
+    ]
+   },
+   "kernelOpened": 0,
+   "kernelMs": 1,
+   "doors": 3,
+   "stairs": 0,
+   "outside": 1,
+   "rooms": {
+    "rooms": 3,
+    "bays": 6,
+    "largest": 4,
+    "sizes": {
+     "1": 2,
+     "2": 0,
+     "3-4": 1,
+     "5-9": 0,
+     "10+": 0
+    }
+   },
+   "used": 9,
+   "of": 52,
+   "entropy": 3
+  },
+  {
+   "set": "moderna",
+   "ground": "lotto",
+   "seed": 4,
+   "ok": true,
+   "ms": {
+    "massing": 1,
+    "wave": 6,
+    "stitch": 2,
+    "voxels": 343,
+    "total": 353
+   },
+   "buildings": 1,
+   "storeys": 0,
+   "voxels": 4816896,
+   "none": {
+    "ground": [
+     5,
+     6
+    ],
+    "above": [
+     0,
+     0
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     0,
+     6
+    ]
+   },
+   "mj": {
+    "ground": [
+     6,
+     6
+    ],
+    "above": [
+     0,
+     0
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     6,
+     6
+    ]
+   },
+   "kernel": {
+    "ground": [
+     5,
+     6
+    ],
+    "above": [
+     0,
+     0
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     0,
+     6
+    ]
+   },
+   "kernelOpened": 0,
+   "kernelMs": 0,
+   "doors": 2,
+   "stairs": 1,
+   "outside": 1,
+   "rooms": {
+    "rooms": 3,
+    "bays": 6,
+    "largest": 4,
+    "sizes": {
+     "1": 2,
+     "2": 0,
+     "3-4": 1,
+     "5-9": 0,
+     "10+": 0
+    }
+   },
+   "used": 8,
+   "of": 52,
+   "entropy": 2.92
+  },
+  {
+   "set": "moderna",
+   "ground": "lotto",
+   "seed": 5,
+   "ok": true,
+   "ms": {
+    "massing": 1,
+    "wave": 6,
+    "stitch": 3,
+    "voxels": 340,
+    "total": 350
+   },
+   "buildings": 2,
+   "storeys": 2,
+   "voxels": 4816896,
+   "none": {
+    "ground": [
+     8,
+     9
+    ],
+    "above": [
+     0,
+     2
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     0,
+     11
+    ]
+   },
+   "mj": {
+    "ground": [
+     8,
+     9
+    ],
+    "above": [
+     2,
+     2
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     7,
+     11
+    ]
+   },
+   "kernel": {
+    "ground": [
+     9,
+     9
+    ],
+    "above": [
+     0,
+     2
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     0,
+     11
+    ]
+   },
+   "kernelOpened": 1,
+   "kernelMs": 0,
+   "doors": 2,
+   "stairs": 0,
+   "outside": 2,
+   "rooms": {
+    "rooms": 5,
+    "bays": 11,
+    "largest": 4,
+    "sizes": {
+     "1": 2,
+     "2": 1,
+     "3-4": 2,
+     "5-9": 0,
+     "10+": 0
+    }
+   },
+   "used": 19,
+   "of": 52,
+   "entropy": 3.98
+  },
+  {
+   "set": "moderna",
+   "ground": "lotto",
+   "seed": 6,
+   "ok": true,
+   "ms": {
+    "massing": 1,
+    "wave": 7,
+    "stitch": 1,
+    "voxels": 339,
+    "total": 348
+   },
+   "buildings": 1,
+   "storeys": 1,
+   "voxels": 4816896,
+   "none": {
+    "ground": [
+     4,
+     6
+    ],
+    "above": [
+     0,
+     0
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     0,
+     6
+    ]
+   },
+   "mj": {
+    "ground": [
+     4,
+     6
+    ],
+    "above": [
+     0,
+     0
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     6,
+     6
+    ]
+   },
+   "kernel": {
+    "ground": [
+     6,
+     6
+    ],
+    "above": [
+     0,
+     0
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     0,
+     6
+    ]
+   },
+   "kernelOpened": 1,
+   "kernelMs": 0,
+   "doors": 3,
+   "stairs": 0,
+   "outside": 1,
+   "rooms": {
+    "rooms": 4,
+    "bays": 6,
+    "largest": 2,
+    "sizes": {
+     "1": 2,
+     "2": 2,
+     "3-4": 0,
+     "5-9": 0,
+     "10+": 0
+    }
+   },
+   "used": 10,
+   "of": 52,
+   "entropy": 3.2
+  },
+  {
+   "set": "moderna",
+   "ground": "lotto",
+   "seed": 7,
+   "ok": true,
+   "ms": {
+    "massing": 1,
+    "wave": 6,
+    "stitch": 2,
+    "voxels": 355,
+    "total": 364
+   },
+   "buildings": 1,
+   "storeys": 2,
+   "voxels": 4816896,
+   "none": {
+    "ground": [
+     7,
+     7
+    ],
+    "above": [
+     0,
+     5
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     0,
+     8
+    ]
+   },
+   "mj": {
+    "ground": [
+     7,
+     7
+    ],
+    "above": [
+     5,
+     5
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     2,
+     8
+    ]
+   },
+   "kernel": {
+    "ground": [
+     7,
+     7
+    ],
+    "above": [
+     0,
+     5
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     0,
+     8
+    ]
+   },
+   "kernelOpened": 0,
+   "kernelMs": 0,
+   "doors": 1,
+   "stairs": 0,
+   "outside": 1,
+   "rooms": {
+    "rooms": 4,
+    "bays": 12,
+    "largest": 5,
+    "sizes": {
+     "1": 2,
+     "2": 0,
+     "3-4": 0,
+     "5-9": 2,
+     "10+": 0
+    }
+   },
+   "used": 23,
+   "of": 52,
+   "entropy": 4.38
+  },
+  {
+   "set": "moderna",
+   "ground": "lotto",
+   "seed": 8,
+   "ok": true,
+   "ms": {
+    "massing": 1,
+    "wave": 6,
+    "stitch": 2,
+    "voxels": 337,
+    "total": 346
+   },
+   "buildings": 1,
+   "storeys": 2,
+   "voxels": 4816896,
+   "none": {
+    "ground": [
+     4,
+     4
+    ],
+    "above": [
+     0,
+     4
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     0,
+     4
+    ]
+   },
+   "mj": {
+    "ground": [
+     4,
+     4
+    ],
+    "above": [
+     0,
+     4
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     0,
+     4
+    ]
+   },
+   "kernel": {
+    "ground": [
+     4,
+     4
+    ],
+    "above": [
+     0,
+     4
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     0,
+     4
+    ]
+   },
+   "kernelOpened": 0,
+   "kernelMs": 0,
+   "doors": 0,
+   "stairs": 0,
+   "outside": 0,
+   "rooms": {
+    "rooms": 2,
+    "bays": 8,
+    "largest": 4,
+    "sizes": {
+     "1": 0,
+     "2": 0,
+     "3-4": 2,
+     "5-9": 0,
+     "10+": 0
+    }
+   },
+   "used": 14,
+   "of": 52,
+   "entropy": 3.61
+  },
+  {
+   "set": "moderna",
+   "ground": "blocco",
+   "seed": 1,
+   "ok": true,
+   "ms": {
+    "massing": 3,
+    "wave": 28,
+    "stitch": 3,
+    "voxels": 377,
+    "total": 410
+   },
+   "buildings": 10,
+   "storeys": 2,
+   "voxels": 22118400,
+   "none": {
+    "ground": [
+     38,
+     40
+    ],
+    "above": [
+     0,
+     26
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     0,
+     40
+    ]
+   },
+   "mj": {
+    "ground": [
+     38,
+     40
+    ],
+    "above": [
+     18,
+     26
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     14,
+     40
+    ]
+   },
+   "kernel": {
+    "ground": [
+     39,
+     40
+    ],
+    "above": [
+     0,
+     26
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     0,
+     40
+    ]
+   },
+   "kernelOpened": 1,
+   "kernelMs": 0,
+   "doors": 8,
+   "stairs": 1,
+   "outside": 7,
+   "rooms": {
+    "rooms": 23,
+    "bays": 66,
+    "largest": 6,
+    "sizes": {
+     "1": 8,
+     "2": 0,
+     "3-4": 13,
+     "5-9": 2,
+     "10+": 0
+    }
+   },
+   "used": 35,
+   "of": 52,
+   "entropy": 4.35
+  },
+  {
+   "set": "moderna",
+   "ground": "blocco",
+   "seed": 2,
+   "ok": true,
+   "ms": {
+    "massing": 2,
+    "wave": 30,
+    "stitch": 0,
+    "voxels": 380,
+    "total": 412
+   },
+   "buildings": 6,
+   "storeys": 2,
+   "voxels": 22118400,
+   "none": {
+    "ground": [
+     27,
+     28
+    ],
+    "above": [
+     0,
+     22
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     0,
+     30
+    ]
+   },
+   "mj": {
+    "ground": [
+     27,
+     28
+    ],
+    "above": [
+     22,
+     22
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     6,
+     30
+    ]
+   },
+   "kernel": {
+    "ground": [
+     27,
+     28
+    ],
+    "above": [
+     0,
+     22
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     0,
+     30
+    ]
+   },
+   "kernelOpened": 0,
+   "kernelMs": 0,
+   "doors": 8,
+   "stairs": 0,
+   "outside": 8,
+   "rooms": {
+    "rooms": 19,
+    "bays": 50,
+    "largest": 6,
+    "sizes": {
+     "1": 8,
+     "2": 3,
+     "3-4": 4,
+     "5-9": 4,
+     "10+": 0
+    }
+   },
+   "used": 32,
+   "of": 52,
+   "entropy": 4.48
+  },
+  {
+   "set": "moderna",
+   "ground": "blocco",
+   "seed": 3,
+   "ok": true,
+   "ms": {
+    "massing": 2,
+    "wave": 32,
+    "stitch": 147,
+    "voxels": 245,
+    "total": 426
+   },
+   "buildings": 7,
+   "storeys": 2,
+   "voxels": 22118400,
+   "none": {
+    "ground": [
+     29,
+     31
+    ],
+    "above": [
+     0,
+     22
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     0,
+     33
+    ]
+   },
+   "mj": {
+    "ground": [
+     30,
+     31
+    ],
+    "above": [
+     19,
+     22
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     9,
+     33
+    ]
+   },
+   "kernel": {
+    "ground": [
+     30,
+     31
+    ],
+    "above": [
+     0,
+     22
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     0,
+     33
+    ]
+   },
+   "kernelOpened": 1,
+   "kernelMs": 0,
+   "doors": 8,
+   "stairs": 1,
+   "outside": 5,
+   "rooms": {
+    "rooms": 17,
+    "bays": 53,
+    "largest": 6,
+    "sizes": {
+     "1": 6,
+     "2": 1,
+     "3-4": 5,
+     "5-9": 5,
+     "10+": 0
+    }
+   },
+   "used": 41,
+   "of": 52,
+   "entropy": 4.43
+  },
+  {
+   "set": "moderna",
+   "ground": "blocco",
+   "seed": 4,
+   "ok": true,
+   "ms": {
+    "massing": 2,
+    "wave": 26,
+    "stitch": 3,
+    "voxels": 378,
+    "total": 409
+   },
+   "buildings": 4,
+   "storeys": 2,
+   "voxels": 22118400,
+   "none": {
+    "ground": [
+     17,
+     19
+    ],
+    "above": [
+     0,
+     12
+    ],
+    "stairs": [
+     0,
+     2
+    ],
+    "roofs": [
+     0,
+     21
+    ]
+   },
+   "mj": {
+    "ground": [
+     18,
+     19
+    ],
+    "above": [
+     5,
+     12
+    ],
+    "stairs": [
+     2,
+     2
+    ],
+    "roofs": [
+     6,
+     21
+    ]
+   },
+   "kernel": {
+    "ground": [
+     17,
+     19
+    ],
+    "above": [
+     0,
+     12
+    ],
+    "stairs": [
+     0,
+     2
+    ],
+    "roofs": [
+     0,
+     21
+    ]
+   },
+   "kernelOpened": 0,
+   "kernelMs": 0,
+   "doors": 2,
+   "stairs": 0,
+   "outside": 2,
+   "rooms": {
+    "rooms": 12,
+    "bays": 31,
+    "largest": 6,
+    "sizes": {
+     "1": 5,
+     "2": 1,
+     "3-4": 5,
+     "5-9": 1,
+     "10+": 0
+    }
+   },
+   "used": 32,
+   "of": 52,
+   "entropy": 4.68
+  },
+  {
+   "set": "moderna",
+   "ground": "blocco",
+   "seed": 5,
+   "ok": true,
+   "ms": {
+    "massing": 4,
+    "wave": 37,
+    "stitch": 0,
+    "voxels": 459,
+    "total": 500
+   },
+   "buildings": 7,
+   "storeys": 2,
+   "voxels": 22118400,
+   "none": {
+    "ground": [
+     15,
+     16
+    ],
+    "above": [
+     0,
+     8
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     0,
+     16
+    ]
+   },
+   "mj": {
+    "ground": [
+     15,
+     16
+    ],
+    "above": [
+     8,
+     8
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     8,
+     16
+    ]
+   },
+   "kernel": {
+    "ground": [
+     16,
+     16
+    ],
+    "above": [
+     0,
+     8
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     0,
+     16
+    ]
+   },
+   "kernelOpened": 1,
+   "kernelMs": 0,
+   "doors": 5,
+   "stairs": 0,
+   "outside": 5,
+   "rooms": {
+    "rooms": 10,
+    "bays": 24,
+    "largest": 4,
+    "sizes": {
+     "1": 5,
+     "2": 0,
+     "3-4": 5,
+     "5-9": 0,
+     "10+": 0
+    }
+   },
+   "used": 21,
+   "of": 52,
+   "entropy": 3.22
+  },
+  {
+   "set": "moderna",
+   "ground": "blocco",
+   "seed": 6,
+   "ok": true,
+   "ms": {
+    "massing": 2,
+    "wave": 27,
+    "stitch": 3,
+    "voxels": 387,
+    "total": 420
+   },
+   "buildings": 10,
+   "storeys": 2,
+   "voxels": 22118400,
+   "none": {
+    "ground": [
+     31,
+     32
+    ],
+    "above": [
+     0,
+     17
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     0,
+     35
+    ]
+   },
+   "mj": {
+    "ground": [
+     32,
+     32
+    ],
+    "above": [
+     13,
+     17
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     15,
+     35
+    ]
+   },
+   "kernel": {
+    "ground": [
+     31,
+     32
+    ],
+    "above": [
+     0,
+     17
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     0,
+     35
+    ]
+   },
+   "kernelOpened": 0,
+   "kernelMs": 0,
+   "doors": 11,
+   "stairs": 0,
+   "outside": 7,
+   "rooms": {
+    "rooms": 20,
+    "bays": 49,
+    "largest": 4,
+    "sizes": {
+     "1": 8,
+     "2": 1,
+     "3-4": 11,
+     "5-9": 0,
+     "10+": 0
+    }
+   },
+   "used": 24,
+   "of": 52,
+   "entropy": 3.77
+  },
+  {
+   "set": "moderna",
+   "ground": "blocco",
+   "seed": 7,
+   "ok": true,
+   "ms": {
+    "massing": 2,
+    "wave": 26,
+    "stitch": 7,
+    "voxels": 385,
+    "total": 420
+   },
+   "buildings": 8,
+   "storeys": 2,
+   "voxels": 22118400,
+   "none": {
+    "ground": [
+     20,
+     22
+    ],
+    "above": [
+     0,
+     7
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     0,
+     23
+    ]
+   },
+   "mj": {
+    "ground": [
+     20,
+     22
+    ],
+    "above": [
+     3,
+     7
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     15,
+     23
+    ]
+   },
+   "kernel": {
+    "ground": [
+     22,
+     22
+    ],
+    "above": [
+     0,
+     7
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     0,
+     23
+    ]
+   },
+   "kernelOpened": 3,
+   "kernelMs": 0,
+   "doors": 7,
+   "stairs": 0,
+   "outside": 6,
+   "rooms": {
+    "rooms": 16,
+    "bays": 29,
+    "largest": 4,
+    "sizes": {
+     "1": 10,
+     "2": 0,
+     "3-4": 6,
+     "5-9": 0,
+     "10+": 0
+    }
+   },
+   "used": 22,
+   "of": 52,
+   "entropy": 3.34
+  },
+  {
+   "set": "moderna",
+   "ground": "blocco",
+   "seed": 8,
+   "ok": true,
+   "ms": {
+    "massing": 3,
+    "wave": 31,
+    "stitch": 2,
+    "voxels": 389,
+    "total": 425
+   },
+   "buildings": 8,
+   "storeys": 2,
+   "voxels": 22118400,
+   "none": {
+    "ground": [
+     39,
+     40
+    ],
+    "above": [
+     0,
+     27
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     0,
+     43
+    ]
+   },
+   "mj": {
+    "ground": [
+     40,
+     40
+    ],
+    "above": [
+     27,
+     27
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     13,
+     43
+    ]
+   },
+   "kernel": {
+    "ground": [
+     40,
+     40
+    ],
+    "above": [
+     0,
+     27
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     0,
+     43
+    ]
+   },
+   "kernelOpened": 1,
+   "kernelMs": 0,
+   "doors": 12,
+   "stairs": 1,
+   "outside": 9,
+   "rooms": {
+    "rooms": 23,
+    "bays": 67,
+    "largest": 6,
+    "sizes": {
+     "1": 7,
+     "2": 2,
+     "3-4": 11,
+     "5-9": 3,
+     "10+": 0
+    }
+   },
+   "used": 41,
+   "of": 52,
+   "entropy": 4.56
+  },
+  {
+   "set": "steampunk",
+   "ground": "lotto",
+   "seed": 1,
+   "ok": true,
+   "ms": {
+    "massing": 1,
+    "wave": 11,
+    "stitch": 2,
+    "voxels": 517,
+    "total": 530
+   },
+   "buildings": 1,
+   "storeys": 2,
+   "voxels": 6422528,
+   "none": {
+    "ground": [
+     6,
+     6
+    ],
+    "above": [
+     0,
+     8
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     0,
+     8
+    ]
+   },
+   "mj": {
+    "ground": [
+     6,
+     6
+    ],
+    "above": [
+     2,
+     8
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     0,
+     8
+    ]
+   },
+   "kernel": {
+    "ground": [
+     6,
+     6
+    ],
+    "above": [
+     0,
+     8
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     0,
+     8
+    ]
+   },
+   "kernelOpened": 0,
+   "kernelMs": 0,
+   "doors": 1,
+   "stairs": 0,
+   "outside": 1,
+   "rooms": {
+    "rooms": 3,
+    "bays": 14,
+    "largest": 6,
+    "sizes": {
+     "1": 0,
+     "2": 1,
+     "3-4": 0,
+     "5-9": 2,
+     "10+": 0
+    }
+   },
+   "used": 27,
+   "of": 65,
+   "entropy": 3.86
+  },
+  {
+   "set": "steampunk",
+   "ground": "lotto",
+   "seed": 2,
+   "ok": true,
+   "ms": {
+    "massing": 1,
+    "wave": 7,
+    "stitch": 3,
+    "voxels": 374,
+    "total": 385
+   },
+   "buildings": 1,
+   "storeys": 3,
+   "voxels": 6422528,
+   "none": {
+    "ground": [
+     6,
+     6
+    ],
+    "above": [
+     0,
+     6
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     0,
+     8
+    ]
+   },
+   "mj": {
+    "ground": [
+     6,
+     6
+    ],
+    "above": [
+     6,
+     6
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     2,
+     8
+    ]
+   },
+   "kernel": {
+    "ground": [
+     6,
+     6
+    ],
+    "above": [
+     0,
+     6
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     0,
+     8
+    ]
+   },
+   "kernelOpened": 0,
+   "kernelMs": 0,
+   "doors": 3,
+   "stairs": 0,
+   "outside": 3,
+   "rooms": {
+    "rooms": 2,
+    "bays": 12,
+    "largest": 6,
+    "sizes": {
+     "1": 0,
+     "2": 0,
+     "3-4": 0,
+     "5-9": 2,
+     "10+": 0
+    }
+   },
+   "used": 22,
+   "of": 65,
+   "entropy": 3.29
+  },
+  {
+   "set": "steampunk",
+   "ground": "lotto",
+   "seed": 3,
+   "ok": true,
+   "ms": {
+    "massing": 1,
+    "wave": 8,
+    "stitch": 2,
+    "voxels": 408,
+    "total": 419
+   },
+   "buildings": 1,
+   "storeys": 2,
+   "voxels": 6422528,
+   "none": {
+    "ground": [
+     6,
+     6
+    ],
+    "above": [
+     0,
+     8
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     0,
+     8
+    ]
+   },
+   "mj": {
+    "ground": [
+     6,
+     6
+    ],
+    "above": [
+     2,
+     8
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     0,
+     8
+    ]
+   },
+   "kernel": {
+    "ground": [
+     6,
+     6
+    ],
+    "above": [
+     0,
+     8
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     0,
+     8
+    ]
+   },
+   "kernelOpened": 0,
+   "kernelMs": 0,
+   "doors": 1,
+   "stairs": 0,
+   "outside": 1,
+   "rooms": {
+    "rooms": 3,
+    "bays": 14,
+    "largest": 6,
+    "sizes": {
+     "1": 0,
+     "2": 1,
+     "3-4": 0,
+     "5-9": 2,
+     "10+": 0
+    }
+   },
+   "used": 27,
+   "of": 65,
+   "entropy": 3.86
+  },
+  {
+   "set": "steampunk",
+   "ground": "lotto",
+   "seed": 4,
+   "ok": true,
+   "ms": {
+    "massing": 1,
+    "wave": 8,
+    "stitch": 109,
+    "voxels": 253,
+    "total": 371
+   },
+   "buildings": 1,
+   "storeys": 3,
+   "voxels": 6422528,
+   "none": {
+    "ground": [
+     5,
+     5
+    ],
+    "above": [
+     5,
+     7
+    ],
+    "stairs": [
+     2,
+     2
+    ],
+    "roofs": [
+     0,
+     8
+    ]
+   },
+   "mj": {
+    "ground": [
+     5,
+     5
+    ],
+    "above": [
+     7,
+     7
+    ],
+    "stairs": [
+     2,
+     2
+    ],
+    "roofs": [
+     0,
+     8
+    ]
+   },
+   "kernel": {
+    "ground": [
+     5,
+     5
+    ],
+    "above": [
+     5,
+     7
+    ],
+    "stairs": [
+     2,
+     2
+    ],
+    "roofs": [
+     0,
+     8
+    ]
+   },
+   "kernelOpened": 0,
+   "kernelMs": 0,
+   "doors": 1,
+   "stairs": 0,
+   "outside": 1,
+   "rooms": {
+    "rooms": 4,
+    "bays": 12,
+    "largest": 5,
+    "sizes": {
+     "1": 1,
+     "2": 1,
+     "3-4": 1,
+     "5-9": 1,
+     "10+": 0
+    }
+   },
+   "used": 26,
+   "of": 65,
+   "entropy": 3.7
+  },
+  {
+   "set": "steampunk",
+   "ground": "lotto",
+   "seed": 5,
+   "ok": true,
+   "ms": {
+    "massing": 2,
+    "wave": 7,
+    "stitch": 2,
+    "voxels": 393,
+    "total": 403
+   },
+   "buildings": 1,
+   "storeys": 2,
+   "voxels": 6422528,
+   "none": {
+    "ground": [
+     6,
+     6
+    ],
+    "above": [
+     0,
+     6
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     0,
+     7
+    ]
+   },
+   "mj": {
+    "ground": [
+     6,
+     6
+    ],
+    "above": [
+     6,
+     6
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     1,
+     7
+    ]
+   },
+   "kernel": {
+    "ground": [
+     6,
+     6
+    ],
+    "above": [
+     0,
+     6
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     0,
+     7
+    ]
+   },
+   "kernelOpened": 0,
+   "kernelMs": 0,
+   "doors": 2,
+   "stairs": 0,
+   "outside": 2,
+   "rooms": {
+    "rooms": 2,
+    "bays": 12,
+    "largest": 6,
+    "sizes": {
+     "1": 0,
+     "2": 0,
+     "3-4": 0,
+     "5-9": 2,
+     "10+": 0
+    }
+   },
+   "used": 22,
+   "of": 65,
+   "entropy": 4.25
+  },
+  {
+   "set": "steampunk",
+   "ground": "lotto",
+   "seed": 6,
+   "ok": true,
+   "ms": {
+    "massing": 1,
+    "wave": 13,
+    "stitch": 0,
+    "voxels": 515,
+    "total": 526
+   },
+   "buildings": 1,
+   "storeys": 3,
+   "voxels": 6422528,
+   "none": {
+    "ground": [
+     6,
+     6
+    ],
+    "above": [
+     0,
+     6
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     0,
+     9
+    ]
+   },
+   "mj": {
+    "ground": [
+     6,
+     6
+    ],
+    "above": [
+     6,
+     6
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     3,
+     9
+    ]
+   },
+   "kernel": {
+    "ground": [
+     6,
+     6
+    ],
+    "above": [
+     0,
+     6
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     0,
+     9
+    ]
+   },
+   "kernelOpened": 0,
+   "kernelMs": 0,
+   "doors": 4,
+   "stairs": 0,
+   "outside": 4,
+   "rooms": {
+    "rooms": 2,
+    "bays": 12,
+    "largest": 6,
+    "sizes": {
+     "1": 0,
+     "2": 0,
+     "3-4": 0,
+     "5-9": 2,
+     "10+": 0
+    }
+   },
+   "used": 22,
+   "of": 65,
+   "entropy": 2.94
+  },
+  {
+   "set": "steampunk",
+   "ground": "lotto",
+   "seed": 7,
+   "ok": true,
+   "ms": {
+    "massing": 1,
+    "wave": 8,
+    "stitch": 3,
+    "voxels": 377,
+    "total": 388
+   },
+   "buildings": 1,
+   "storeys": 2,
+   "voxels": 6422528,
+   "none": {
+    "ground": [
+     6,
+     6
+    ],
+    "above": [
+     0,
+     6
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     0,
+     9
+    ]
+   },
+   "mj": {
+    "ground": [
+     6,
+     6
+    ],
+    "above": [
+     6,
+     6
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     3,
+     9
+    ]
+   },
+   "kernel": {
+    "ground": [
+     6,
+     6
+    ],
+    "above": [
+     0,
+     6
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     0,
+     9
+    ]
+   },
+   "kernelOpened": 0,
+   "kernelMs": 0,
+   "doors": 4,
+   "stairs": 0,
+   "outside": 4,
+   "rooms": {
+    "rooms": 2,
+    "bays": 12,
+    "largest": 6,
+    "sizes": {
+     "1": 0,
+     "2": 0,
+     "3-4": 0,
+     "5-9": 2,
+     "10+": 0
+    }
+   },
+   "used": 22,
+   "of": 65,
+   "entropy": 3.53
+  },
+  {
+   "set": "steampunk",
+   "ground": "lotto",
+   "seed": 8,
+   "ok": true,
+   "ms": {
+    "massing": 1,
+    "wave": 10,
+    "stitch": 0,
+    "voxels": 394,
+    "total": 405
+   },
+   "buildings": 1,
+   "storeys": 2,
+   "voxels": 6422528,
+   "none": {
+    "ground": [
+     6,
+     6
+    ],
+    "above": [
+     0,
+     6
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     0,
+     8
+    ]
+   },
+   "mj": {
+    "ground": [
+     6,
+     6
+    ],
+    "above": [
+     6,
+     6
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     1,
+     8
+    ]
+   },
+   "kernel": {
+    "ground": [
+     6,
+     6
+    ],
+    "above": [
+     0,
+     6
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     0,
+     8
+    ]
+   },
+   "kernelOpened": 0,
+   "kernelMs": 0,
+   "doors": 2,
+   "stairs": 0,
+   "outside": 2,
+   "rooms": {
+    "rooms": 2,
+    "bays": 12,
+    "largest": 6,
+    "sizes": {
+     "1": 0,
+     "2": 0,
+     "3-4": 0,
+     "5-9": 2,
+     "10+": 0
+    }
+   },
+   "used": 25,
+   "of": 65,
+   "entropy": 4.61
+  },
+  {
+   "set": "steampunk",
+   "ground": "blocco",
+   "seed": 1,
+   "ok": true,
+   "ms": {
+    "massing": 2,
+    "wave": 39,
+    "stitch": 7,
+    "voxels": 489,
+    "total": 537
+   },
+   "buildings": 4,
+   "storeys": 3,
+   "voxels": 29491200,
+   "none": {
+    "ground": [
+     30,
+     30
+    ],
+    "above": [
+     0,
+     32
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     0,
+     36
+    ]
+   },
+   "mj": {
+    "ground": [
+     30,
+     30
+    ],
+    "above": [
+     26,
+     32
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     2,
+     36
+    ]
+   },
+   "kernel": {
+    "ground": [
+     30,
+     30
+    ],
+    "above": [
+     0,
+     32
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     0,
+     36
+    ]
+   },
+   "kernelOpened": 0,
+   "kernelMs": 0,
+   "doors": 7,
+   "stairs": 0,
+   "outside": 7,
+   "rooms": {
+    "rooms": 11,
+    "bays": 62,
+    "largest": 6,
+    "sizes": {
+     "1": 0,
+     "2": 1,
+     "3-4": 0,
+     "5-9": 10,
+     "10+": 0
+    }
+   },
+   "used": 53,
+   "of": 65,
+   "entropy": 5.05
+  },
+  {
+   "set": "steampunk",
+   "ground": "blocco",
+   "seed": 2,
+   "ok": true,
+   "ms": {
+    "massing": 2,
+    "wave": 37,
+    "stitch": 3,
+    "voxels": 451,
+    "total": 493
+   },
+   "buildings": 4,
+   "storeys": 3,
+   "voxels": 29491200,
+   "none": {
+    "ground": [
+     22,
+     27
+    ],
+    "above": [
+     10,
+     27
+    ],
+    "stairs": [
+     4,
+     6
+    ],
+    "roofs": [
+     0,
+     35
+    ]
+   },
+   "mj": {
+    "ground": [
+     27,
+     27
+    ],
+    "above": [
+     27,
+     27
+    ],
+    "stairs": [
+     6,
+     6
+    ],
+    "roofs": [
+     4,
+     35
+    ]
+   },
+   "kernel": {
+    "ground": [
+     22,
+     27
+    ],
+    "above": [
+     10,
+     27
+    ],
+    "stairs": [
+     4,
+     6
+    ],
+    "roofs": [
+     0,
+     35
+    ]
+   },
+   "kernelOpened": 0,
+   "kernelMs": 0,
+   "doors": 7,
+   "stairs": 0,
+   "outside": 6,
+   "rooms": {
+    "rooms": 16,
+    "bays": 54,
+    "largest": 6,
+    "sizes": {
+     "1": 6,
+     "2": 0,
+     "3-4": 3,
+     "5-9": 7,
+     "10+": 0
+    }
+   },
+   "used": 51,
+   "of": 65,
+   "entropy": 4.78
+  },
+  {
+   "set": "steampunk",
+   "ground": "blocco",
+   "seed": 3,
+   "ok": true,
+   "ms": {
+    "massing": 2,
+    "wave": 35,
+    "stitch": 3,
+    "voxels": 451,
+    "total": 491
+   },
+   "buildings": 4,
+   "storeys": 3,
+   "voxels": 29491200,
+   "none": {
+    "ground": [
+     29,
+     29
+    ],
+    "above": [
+     5,
+     29
+    ],
+    "stairs": [
+     2,
+     2
+    ],
+    "roofs": [
+     0,
+     32
+    ]
+   },
+   "mj": {
+    "ground": [
+     29,
+     29
+    ],
+    "above": [
+     23,
+     29
+    ],
+    "stairs": [
+     2,
+     2
+    ],
+    "roofs": [
+     2,
+     32
+    ]
+   },
+   "kernel": {
+    "ground": [
+     29,
+     29
+    ],
+    "above": [
+     5,
+     29
+    ],
+    "stairs": [
+     2,
+     2
+    ],
+    "roofs": [
+     0,
+     32
+    ]
+   },
+   "kernelOpened": 0,
+   "kernelMs": 0,
+   "doors": 5,
+   "stairs": 0,
+   "outside": 5,
+   "rooms": {
+    "rooms": 12,
+    "bays": 58,
+    "largest": 6,
+    "sizes": {
+     "1": 2,
+     "2": 0,
+     "3-4": 1,
+     "5-9": 9,
+     "10+": 0
+    }
+   },
+   "used": 31,
+   "of": 65,
+   "entropy": 3.78
+  },
+  {
+   "set": "steampunk",
+   "ground": "blocco",
+   "seed": 4,
+   "ok": true,
+   "ms": {
+    "massing": 3,
+    "wave": 37,
+    "stitch": 4,
+    "voxels": 445,
+    "total": 490
+   },
+   "buildings": 4,
+   "storeys": 2,
+   "voxels": 29491200,
+   "none": {
+    "ground": [
+     23,
+     23
+    ],
+    "above": [
+     5,
+     23
+    ],
+    "stairs": [
+     2,
+     2
+    ],
+    "roofs": [
+     0,
+     29
+    ]
+   },
+   "mj": {
+    "ground": [
+     23,
+     23
+    ],
+    "above": [
+     23,
+     23
+    ],
+    "stairs": [
+     2,
+     2
+    ],
+    "roofs": [
+     5,
+     29
+    ]
+   },
+   "kernel": {
+    "ground": [
+     23,
+     23
+    ],
+    "above": [
+     5,
+     23
+    ],
+    "stairs": [
+     2,
+     2
+    ],
+    "roofs": [
+     0,
+     29
+    ]
+   },
+   "kernelOpened": 0,
+   "kernelMs": 0,
+   "doors": 8,
+   "stairs": 0,
+   "outside": 8,
+   "rooms": {
+    "rooms": 10,
+    "bays": 46,
+    "largest": 6,
+    "sizes": {
+     "1": 2,
+     "2": 0,
+     "3-4": 1,
+     "5-9": 7,
+     "10+": 0
+    }
+   },
+   "used": 33,
+   "of": 65,
+   "entropy": 4.36
+  },
+  {
+   "set": "steampunk",
+   "ground": "blocco",
+   "seed": 5,
+   "ok": true,
+   "ms": {
+    "massing": 2,
+    "wave": 35,
+    "stitch": 5,
+    "voxels": 440,
+    "total": 480
+   },
+   "buildings": 4,
+   "storeys": 3,
+   "voxels": 29491200,
+   "none": {
+    "ground": [
+     22,
+     22
+    ],
+    "above": [
+     10,
+     26
+    ],
+    "stairs": [
+     4,
+     4
+    ],
+    "roofs": [
+     0,
+     31
+    ]
+   },
+   "mj": {
+    "ground": [
+     22,
+     22
+    ],
+    "above": [
+     26,
+     26
+    ],
+    "stairs": [
+     4,
+     4
+    ],
+    "roofs": [
+     2,
+     31
+    ]
+   },
+   "kernel": {
+    "ground": [
+     22,
+     22
+    ],
+    "above": [
+     10,
+     26
+    ],
+    "stairs": [
+     4,
+     4
+    ],
+    "roofs": [
+     0,
+     31
+    ]
+   },
+   "kernelOpened": 0,
+   "kernelMs": 0,
+   "doors": 6,
+   "stairs": 0,
+   "outside": 6,
+   "rooms": {
+    "rooms": 12,
+    "bays": 48,
+    "largest": 6,
+    "sizes": {
+     "1": 2,
+     "2": 2,
+     "3-4": 2,
+     "5-9": 6,
+     "10+": 0
+    }
+   },
+   "used": 57,
+   "of": 65,
+   "entropy": 4.93
+  },
+  {
+   "set": "steampunk",
+   "ground": "blocco",
+   "seed": 6,
+   "ok": true,
+   "ms": {
+    "massing": 2,
+    "wave": 36,
+    "stitch": 5,
+    "voxels": 724,
+    "total": 766
+   },
+   "buildings": 4,
+   "storeys": 3,
+   "voxels": 29491200,
+   "none": {
+    "ground": [
+     22,
+     27
+    ],
+    "above": [
+     10,
+     29
+    ],
+    "stairs": [
+     4,
+     6
+    ],
+    "roofs": [
+     0,
+     36
+    ]
+   },
+   "mj": {
+    "ground": [
+     27,
+     27
+    ],
+    "above": [
+     23,
+     29
+    ],
+    "stairs": [
+     6,
+     6
+    ],
+    "roofs": [
+     3,
+     36
+    ]
+   },
+   "kernel": {
+    "ground": [
+     22,
+     27
+    ],
+    "above": [
+     10,
+     29
+    ],
+    "stairs": [
+     4,
+     6
+    ],
+    "roofs": [
+     0,
+     36
+    ]
+   },
+   "kernelOpened": 0,
+   "kernelMs": 1,
+   "doors": 6,
+   "stairs": 0,
+   "outside": 5,
+   "rooms": {
+    "rooms": 15,
+    "bays": 56,
+    "largest": 6,
+    "sizes": {
+     "1": 4,
+     "2": 1,
+     "3-4": 3,
+     "5-9": 7,
+     "10+": 0
+    }
+   },
+   "used": 60,
+   "of": 65,
+   "entropy": 4.87
+  },
+  {
+   "set": "steampunk",
+   "ground": "blocco",
+   "seed": 7,
+   "ok": true,
+   "ms": {
+    "massing": 1,
+    "wave": 34,
+    "stitch": 5,
+    "voxels": 431,
+    "total": 472
+   },
+   "buildings": 4,
+   "storeys": 3,
+   "voxels": 29491200,
+   "none": {
+    "ground": [
+     22,
+     33
+    ],
+    "above": [
+     10,
+     33
+    ],
+    "stairs": [
+     4,
+     6
+    ],
+    "roofs": [
+     0,
+     39
+    ]
+   },
+   "mj": {
+    "ground": [
+     33,
+     33
+    ],
+    "above": [
+     33,
+     33
+    ],
+    "stairs": [
+     6,
+     6
+    ],
+    "roofs": [
+     2,
+     39
+    ]
+   },
+   "kernel": {
+    "ground": [
+     22,
+     33
+    ],
+    "above": [
+     10,
+     33
+    ],
+    "stairs": [
+     4,
+     6
+    ],
+    "roofs": [
+     0,
+     39
+    ]
+   },
+   "kernelOpened": 0,
+   "kernelMs": 1,
+   "doors": 7,
+   "stairs": 0,
+   "outside": 5,
+   "rooms": {
+    "rooms": 18,
+    "bays": 66,
+    "largest": 6,
+    "sizes": {
+     "1": 6,
+     "2": 0,
+     "3-4": 3,
+     "5-9": 9,
+     "10+": 0
+    }
+   },
+   "used": 54,
+   "of": 65,
+   "entropy": 4.87
+  },
+  {
+   "set": "steampunk",
+   "ground": "blocco",
+   "seed": 8,
+   "ok": true,
+   "ms": {
+    "massing": 2,
+    "wave": 36,
+    "stitch": 9,
+    "voxels": 438,
+    "total": 484
+   },
+   "buildings": 4,
+   "storeys": 3,
+   "voxels": 29491200,
+   "none": {
+    "ground": [
+     23,
+     34
+    ],
+    "above": [
+     5,
+     36
+    ],
+    "stairs": [
+     2,
+     4
+    ],
+    "roofs": [
+     0,
+     40
+    ]
+   },
+   "mj": {
+    "ground": [
+     34,
+     34
+    ],
+    "above": [
+     36,
+     36
+    ],
+    "stairs": [
+     4,
+     4
+    ],
+    "roofs": [
+     1,
+     40
+    ]
+   },
+   "kernel": {
+    "ground": [
+     23,
+     34
+    ],
+    "above": [
+     5,
+     36
+    ],
+    "stairs": [
+     2,
+     4
+    ],
+    "roofs": [
+     0,
+     40
+    ]
+   },
+   "kernelOpened": 0,
+   "kernelMs": 1,
+   "doors": 8,
+   "stairs": 0,
+   "outside": 6,
+   "rooms": {
+    "rooms": 17,
+    "bays": 70,
+    "largest": 6,
+    "sizes": {
+     "1": 4,
+     "2": 1,
+     "3-4": 2,
+     "5-9": 10,
+     "10+": 0
+    }
+   },
+   "used": 57,
+   "of": 65,
+   "entropy": 5.41
+  },
+  {
+   "set": "locanda",
+   "ground": "lotto",
+   "seed": 1,
+   "ok": true,
+   "ms": {
+    "massing": 1,
+    "wave": 7,
+    "stitch": 3,
+    "voxels": 454,
+    "total": 466
+   },
+   "buildings": 0,
+   "storeys": 0,
+   "voxels": 6422528,
+   "none": {
+    "ground": [
+     0,
+     0
+    ],
+    "above": [
+     0,
+     0
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     0,
+     0
+    ]
+   },
+   "mj": {
+    "ground": [
+     0,
+     0
+    ],
+    "above": [
+     0,
+     0
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     0,
+     0
+    ]
+   },
+   "kernel": {
+    "ground": [
+     0,
+     0
+    ],
+    "above": [
+     0,
+     0
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     0,
+     0
+    ]
+   },
+   "kernelOpened": 0,
+   "kernelMs": 0,
+   "doors": 0,
+   "stairs": 0,
+   "outside": 0,
+   "rooms": {
+    "rooms": 0,
+    "bays": 0,
+    "largest": 0,
+    "sizes": {
+     "1": 0,
+     "2": 0,
+     "3-4": 0,
+     "5-9": 0,
+     "10+": 0
+    }
+   },
+   "used": 0,
+   "of": 46,
+   "entropy": 0
+  },
+  {
+   "set": "locanda",
+   "ground": "lotto",
+   "seed": 2,
+   "ok": true,
+   "ms": {
+    "massing": 1,
+    "wave": 8,
+    "stitch": 1,
+    "voxels": 353,
+    "total": 363
+   },
+   "buildings": 1,
+   "storeys": 2,
+   "voxels": 6422528,
+   "none": {
+    "ground": [
+     4,
+     4
+    ],
+    "above": [
+     0,
+     4
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     0,
+     4
+    ]
+   },
+   "mj": {
+    "ground": [
+     4,
+     4
+    ],
+    "above": [
+     4,
+     4
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     4,
+     4
+    ]
+   },
+   "kernel": {
+    "ground": [
+     4,
+     4
+    ],
+    "above": [
+     0,
+     4
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     0,
+     4
+    ]
+   },
+   "kernelOpened": 0,
+   "kernelMs": 0,
+   "doors": 1,
+   "stairs": 1,
+   "outside": 1,
+   "rooms": {
+    "rooms": 2,
+    "bays": 8,
+    "largest": 4,
+    "sizes": {
+     "1": 0,
+     "2": 0,
+     "3-4": 2,
+     "5-9": 0,
+     "10+": 0
+    }
+   },
+   "used": 12,
+   "of": 46,
+   "entropy": 3.58
+  },
+  {
+   "set": "locanda",
+   "ground": "lotto",
+   "seed": 3,
+   "ok": true,
+   "ms": {
+    "massing": 1,
+    "wave": 9,
+    "stitch": 4,
+    "voxels": 356,
+    "total": 371
+   },
+   "buildings": 3,
+   "storeys": 2,
+   "voxels": 6422528,
+   "none": {
+    "ground": [
+     12,
+     12
+    ],
+    "above": [
+     0,
+     8
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     0,
+     12
+    ]
+   },
+   "mj": {
+    "ground": [
+     12,
+     12
+    ],
+    "above": [
+     8,
+     8
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     8,
+     12
+    ]
+   },
+   "kernel": {
+    "ground": [
+     12,
+     12
+    ],
+    "above": [
+     0,
+     8
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     0,
+     12
+    ]
+   },
+   "kernelOpened": 0,
+   "kernelMs": 0,
+   "doors": 3,
+   "stairs": 1,
+   "outside": 3,
+   "rooms": {
+    "rooms": 5,
+    "bays": 20,
+    "largest": 4,
+    "sizes": {
+     "1": 0,
+     "2": 0,
+     "3-4": 5,
+     "5-9": 0,
+     "10+": 0
+    }
+   },
+   "used": 15,
+   "of": 46,
+   "entropy": 3.82
+  },
+  {
+   "set": "locanda",
+   "ground": "lotto",
+   "seed": 4,
+   "ok": true,
+   "ms": {
+    "massing": 1,
+    "wave": 7,
+    "stitch": 3,
+    "voxels": 339,
+    "total": 350
+   },
+   "buildings": 2,
+   "storeys": 2,
+   "voxels": 6422528,
+   "none": {
+    "ground": [
+     8,
+     8
+    ],
+    "above": [
+     0,
+     4
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     0,
+     8
+    ]
+   },
+   "mj": {
+    "ground": [
+     8,
+     8
+    ],
+    "above": [
+     4,
+     4
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     4,
+     8
+    ]
+   },
+   "kernel": {
+    "ground": [
+     8,
+     8
+    ],
+    "above": [
+     0,
+     4
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     0,
+     8
+    ]
+   },
+   "kernelOpened": 0,
+   "kernelMs": 0,
+   "doors": 3,
+   "stairs": 0,
+   "outside": 3,
+   "rooms": {
+    "rooms": 4,
+    "bays": 12,
+    "largest": 4,
+    "sizes": {
+     "1": 1,
+     "2": 0,
+     "3-4": 3,
+     "5-9": 0,
+     "10+": 0
+    }
+   },
+   "used": 13,
+   "of": 46,
+   "entropy": 3.62
+  },
+  {
+   "set": "locanda",
+   "ground": "lotto",
+   "seed": 5,
+   "ok": true,
+   "ms": {
+    "massing": 1,
+    "wave": 7,
+    "stitch": 2,
+    "voxels": 326,
+    "total": 336
+   },
+   "buildings": 2,
+   "storeys": 0,
+   "voxels": 6422528,
+   "none": {
+    "ground": [
+     8,
+     8
+    ],
+    "above": [
+     0,
+     0
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     0,
+     8
+    ]
+   },
+   "mj": {
+    "ground": [
+     8,
+     8
+    ],
+    "above": [
+     0,
+     0
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     8,
+     8
+    ]
+   },
+   "kernel": {
+    "ground": [
+     8,
+     8
+    ],
+    "above": [
+     0,
+     0
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     0,
+     8
+    ]
+   },
+   "kernelOpened": 0,
+   "kernelMs": 0,
+   "doors": 2,
+   "stairs": 0,
+   "outside": 2,
+   "rooms": {
+    "rooms": 2,
+    "bays": 8,
+    "largest": 4,
+    "sizes": {
+     "1": 0,
+     "2": 0,
+     "3-4": 2,
+     "5-9": 0,
+     "10+": 0
+    }
+   },
+   "used": 8,
+   "of": 46,
+   "entropy": 3
+  },
+  {
+   "set": "locanda",
+   "ground": "lotto",
+   "seed": 6,
+   "ok": true,
+   "ms": {
+    "massing": 1,
+    "wave": 7,
+    "stitch": 2,
+    "voxels": 328,
+    "total": 338
+   },
+   "buildings": 2,
+   "storeys": 3,
+   "voxels": 6422528,
+   "none": {
+    "ground": [
+     8,
+     8
+    ],
+    "above": [
+     0,
+     12
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     0,
+     8
+    ]
+   },
+   "mj": {
+    "ground": [
+     8,
+     8
+    ],
+    "above": [
+     8,
+     12
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     0,
+     8
+    ]
+   },
+   "kernel": {
+    "ground": [
+     8,
+     8
+    ],
+    "above": [
+     0,
+     12
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     0,
+     8
+    ]
+   },
+   "kernelOpened": 0,
+   "kernelMs": 0,
+   "doors": 4,
+   "stairs": 0,
+   "outside": 3,
+   "rooms": {
+    "rooms": 7,
+    "bays": 20,
+    "largest": 4,
+    "sizes": {
+     "1": 2,
+     "2": 0,
+     "3-4": 5,
+     "5-9": 0,
+     "10+": 0
+    }
+   },
+   "used": 16,
+   "of": 46,
+   "entropy": 3.87
+  },
+  {
+   "set": "locanda",
+   "ground": "lotto",
+   "seed": 7,
+   "ok": true,
+   "ms": {
+    "massing": 1,
+    "wave": 7,
+    "stitch": 2,
+    "voxels": 330,
+    "total": 340
+   },
+   "buildings": 2,
+   "storeys": 2,
+   "voxels": 6422528,
+   "none": {
+    "ground": [
+     8,
+     8
+    ],
+    "above": [
+     0,
+     4
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     0,
+     8
+    ]
+   },
+   "mj": {
+    "ground": [
+     8,
+     8
+    ],
+    "above": [
+     4,
+     4
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     4,
+     8
+    ]
+   },
+   "kernel": {
+    "ground": [
+     8,
+     8
+    ],
+    "above": [
+     0,
+     4
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     0,
+     8
+    ]
+   },
+   "kernelOpened": 0,
+   "kernelMs": 0,
+   "doors": 3,
+   "stairs": 0,
+   "outside": 2,
+   "rooms": {
+    "rooms": 4,
+    "bays": 12,
+    "largest": 4,
+    "sizes": {
+     "1": 1,
+     "2": 0,
+     "3-4": 3,
+     "5-9": 0,
+     "10+": 0
+    }
+   },
+   "used": 12,
+   "of": 46,
+   "entropy": 3.52
+  },
+  {
+   "set": "locanda",
+   "ground": "lotto",
+   "seed": 8,
+   "ok": true,
+   "ms": {
+    "massing": 1,
+    "wave": 13,
+    "stitch": 0,
+    "voxels": 335,
+    "total": 348
+   },
+   "buildings": 2,
+   "storeys": 2,
+   "voxels": 6422528,
+   "none": {
+    "ground": [
+     8,
+     8
+    ],
+    "above": [
+     0,
+     4
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     0,
+     8
+    ]
+   },
+   "mj": {
+    "ground": [
+     8,
+     8
+    ],
+    "above": [
+     4,
+     4
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     4,
+     8
+    ]
+   },
+   "kernel": {
+    "ground": [
+     8,
+     8
+    ],
+    "above": [
+     0,
+     4
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     0,
+     8
+    ]
+   },
+   "kernelOpened": 0,
+   "kernelMs": 0,
+   "doors": 2,
+   "stairs": 0,
+   "outside": 2,
+   "rooms": {
+    "rooms": 3,
+    "bays": 12,
+    "largest": 4,
+    "sizes": {
+     "1": 0,
+     "2": 0,
+     "3-4": 3,
+     "5-9": 0,
+     "10+": 0
+    }
+   },
+   "used": 15,
+   "of": 46,
+   "entropy": 3.82
+  },
+  {
+   "set": "locanda",
+   "ground": "blocco",
+   "seed": 1,
+   "ok": true,
+   "ms": {
+    "massing": 3,
+    "wave": 37,
+    "stitch": 5,
+    "voxels": 413,
+    "total": 458
+   },
+   "buildings": 11,
+   "storeys": 3,
+   "voxels": 29491200,
+   "none": {
+    "ground": [
+     44,
+     44
+    ],
+    "above": [
+     0,
+     28
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     0,
+     44
+    ]
+   },
+   "mj": {
+    "ground": [
+     44,
+     44
+    ],
+    "above": [
+     10,
+     28
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     32,
+     44
+    ]
+   },
+   "kernel": {
+    "ground": [
+     44,
+     44
+    ],
+    "above": [
+     0,
+     28
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     0,
+     44
+    ]
+   },
+   "kernelOpened": 0,
+   "kernelMs": 0,
+   "doors": 12,
+   "stairs": 1,
+   "outside": 12,
+   "rooms": {
+    "rooms": 23,
+    "bays": 72,
+    "largest": 4,
+    "sizes": {
+     "1": 5,
+     "2": 1,
+     "3-4": 17,
+     "5-9": 0,
+     "10+": 0
+    }
+   },
+   "used": 17,
+   "of": 46,
+   "entropy": 3.84
+  },
+  {
+   "set": "locanda",
+   "ground": "blocco",
+   "seed": 2,
+   "ok": true,
+   "ms": {
+    "massing": 3,
+    "wave": 36,
+    "stitch": 7,
+    "voxels": 412,
+    "total": 459
+   },
+   "buildings": 12,
+   "storeys": 2,
+   "voxels": 29491200,
+   "none": {
+    "ground": [
+     48,
+     48
+    ],
+    "above": [
+     0,
+     32
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     0,
+     48
+    ]
+   },
+   "mj": {
+    "ground": [
+     48,
+     48
+    ],
+    "above": [
+     32,
+     32
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     28,
+     48
+    ]
+   },
+   "kernel": {
+    "ground": [
+     48,
+     48
+    ],
+    "above": [
+     0,
+     32
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     0,
+     48
+    ]
+   },
+   "kernelOpened": 0,
+   "kernelMs": 0,
+   "doors": 15,
+   "stairs": 3,
+   "outside": 13,
+   "rooms": {
+    "rooms": 23,
+    "bays": 80,
+    "largest": 4,
+    "sizes": {
+     "1": 3,
+     "2": 0,
+     "3-4": 20,
+     "5-9": 0,
+     "10+": 0
+    }
+   },
+   "used": 16,
+   "of": 46,
+   "entropy": 3.79
+  },
+  {
+   "set": "locanda",
+   "ground": "blocco",
+   "seed": 3,
+   "ok": true,
+   "ms": {
+    "massing": 3,
+    "wave": 37,
+    "stitch": 6,
+    "voxels": 479,
+    "total": 526
+   },
+   "buildings": 12,
+   "storeys": 3,
+   "voxels": 29491200,
+   "none": {
+    "ground": [
+     48,
+     48
+    ],
+    "above": [
+     0,
+     36
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     0,
+     48
+    ]
+   },
+   "mj": {
+    "ground": [
+     48,
+     48
+    ],
+    "above": [
+     21,
+     36
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     36,
+     48
+    ]
+   },
+   "kernel": {
+    "ground": [
+     48,
+     48
+    ],
+    "above": [
+     0,
+     36
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     0,
+     48
+    ]
+   },
+   "kernelOpened": 0,
+   "kernelMs": 0,
+   "doors": 14,
+   "stairs": 3,
+   "outside": 13,
+   "rooms": {
+    "rooms": 26,
+    "bays": 84,
+    "largest": 4,
+    "sizes": {
+     "1": 5,
+     "2": 1,
+     "3-4": 20,
+     "5-9": 0,
+     "10+": 0
+    }
+   },
+   "used": 17,
+   "of": 46,
+   "entropy": 3.9
+  },
+  {
+   "set": "locanda",
+   "ground": "blocco",
+   "seed": 4,
+   "ok": true,
+   "ms": {
+    "massing": 3,
+    "wave": 37,
+    "stitch": 7,
+    "voxels": 400,
+    "total": 447
+   },
+   "buildings": 10,
+   "storeys": 3,
+   "voxels": 29491200,
+   "none": {
+    "ground": [
+     40,
+     40
+    ],
+    "above": [
+     0,
+     40
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     0,
+     40
+    ]
+   },
+   "mj": {
+    "ground": [
+     40,
+     40
+    ],
+    "above": [
+     36,
+     40
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     16,
+     40
+    ]
+   },
+   "kernel": {
+    "ground": [
+     40,
+     40
+    ],
+    "above": [
+     0,
+     40
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     0,
+     40
+    ]
+   },
+   "kernelOpened": 0,
+   "kernelMs": 0,
+   "doors": 14,
+   "stairs": 3,
+   "outside": 13,
+   "rooms": {
+    "rooms": 24,
+    "bays": 80,
+    "largest": 4,
+    "sizes": {
+     "1": 4,
+     "2": 0,
+     "3-4": 20,
+     "5-9": 0,
+     "10+": 0
+    }
+   },
+   "used": 17,
+   "of": 46,
+   "entropy": 3.93
+  },
+  {
+   "set": "locanda",
+   "ground": "blocco",
+   "seed": 5,
+   "ok": true,
+   "ms": {
+    "massing": 3,
+    "wave": 37,
+    "stitch": 9,
+    "voxels": 408,
+    "total": 456
+   },
+   "buildings": 10,
+   "storeys": 3,
+   "voxels": 29491200,
+   "none": {
+    "ground": [
+     40,
+     40
+    ],
+    "above": [
+     0,
+     32
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     0,
+     40
+    ]
+   },
+   "mj": {
+    "ground": [
+     40,
+     40
+    ],
+    "above": [
+     32,
+     32
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     20,
+     40
+    ]
+   },
+   "kernel": {
+    "ground": [
+     40,
+     40
+    ],
+    "above": [
+     0,
+     32
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     0,
+     40
+    ]
+   },
+   "kernelOpened": 0,
+   "kernelMs": 0,
+   "doors": 13,
+   "stairs": 3,
+   "outside": 11,
+   "rooms": {
+    "rooms": 21,
+    "bays": 72,
+    "largest": 4,
+    "sizes": {
+     "1": 3,
+     "2": 0,
+     "3-4": 18,
+     "5-9": 0,
+     "10+": 0
+    }
+   },
+   "used": 16,
+   "of": 46,
+   "entropy": 3.85
+  },
+  {
+   "set": "locanda",
+   "ground": "blocco",
+   "seed": 6,
+   "ok": true,
+   "ms": {
+    "massing": 3,
+    "wave": 38,
+    "stitch": 6,
+    "voxels": 404,
+    "total": 451
+   },
+   "buildings": 11,
+   "storeys": 3,
+   "voxels": 29491200,
+   "none": {
+    "ground": [
+     44,
+     44
+    ],
+    "above": [
+     0,
+     40
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     0,
+     44
+    ]
+   },
+   "mj": {
+    "ground": [
+     44,
+     44
+    ],
+    "above": [
+     32,
+     40
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     32,
+     44
+    ]
+   },
+   "kernel": {
+    "ground": [
+     44,
+     44
+    ],
+    "above": [
+     0,
+     40
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     0,
+     44
+    ]
+   },
+   "kernelOpened": 0,
+   "kernelMs": 0,
+   "doors": 12,
+   "stairs": 5,
+   "outside": 12,
+   "rooms": {
+    "rooms": 24,
+    "bays": 84,
+    "largest": 4,
+    "sizes": {
+     "1": 3,
+     "2": 1,
+     "3-4": 20,
+     "5-9": 0,
+     "10+": 0
+    }
+   },
+   "used": 17,
+   "of": 46,
+   "entropy": 3.89
+  },
+  {
+   "set": "locanda",
+   "ground": "blocco",
+   "seed": 7,
+   "ok": true,
+   "ms": {
+    "massing": 3,
+    "wave": 37,
+    "stitch": 12,
+    "voxels": 414,
+    "total": 466
+   },
+   "buildings": 13,
+   "storeys": 3,
+   "voxels": 29491200,
+   "none": {
+    "ground": [
+     52,
+     52
+    ],
+    "above": [
+     0,
+     36
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     0,
+     52
+    ]
+   },
+   "mj": {
+    "ground": [
+     52,
+     52
+    ],
+    "above": [
+     32,
+     36
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     36,
+     52
+    ]
+   },
+   "kernel": {
+    "ground": [
+     52,
+     52
+    ],
+    "above": [
+     0,
+     36
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     0,
+     52
+    ]
+   },
+   "kernelOpened": 0,
+   "kernelMs": 0,
+   "doors": 16,
+   "stairs": 4,
+   "outside": 14,
+   "rooms": {
+    "rooms": 25,
+    "bays": 88,
+    "largest": 4,
+    "sizes": {
+     "1": 3,
+     "2": 0,
+     "3-4": 22,
+     "5-9": 0,
+     "10+": 0
+    }
+   },
+   "used": 16,
+   "of": 46,
+   "entropy": 3.86
+  },
+  {
+   "set": "locanda",
+   "ground": "blocco",
+   "seed": 8,
+   "ok": true,
+   "ms": {
+    "massing": 3,
+    "wave": 37,
+    "stitch": 14,
+    "voxels": 418,
+    "total": 472
+   },
+   "buildings": 13,
+   "storeys": 3,
+   "voxels": 29491200,
+   "none": {
+    "ground": [
+     52,
+     52
+    ],
+    "above": [
+     0,
+     36
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     0,
+     52
+    ]
+   },
+   "mj": {
+    "ground": [
+     52,
+     52
+    ],
+    "above": [
+     32,
+     36
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     36,
+     52
+    ]
+   },
+   "kernel": {
+    "ground": [
+     52,
+     52
+    ],
+    "above": [
+     0,
+     36
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     0,
+     52
+    ]
+   },
+   "kernelOpened": 0,
+   "kernelMs": 0,
+   "doors": 16,
+   "stairs": 4,
+   "outside": 14,
+   "rooms": {
+    "rooms": 25,
+    "bays": 88,
+    "largest": 4,
+    "sizes": {
+     "1": 3,
+     "2": 0,
+     "3-4": 22,
+     "5-9": 0,
+     "10+": 0
+    }
+   },
+   "used": 16,
+   "of": 46,
+   "entropy": 3.84
+  }
+ ],
+ "summary": [
+  {
+   "set": "moderna",
+   "ground": "lotto",
+   "seeds": 8,
+   "ok": 8,
+   "ms": {
+    "total": 363,
+    "massing": 1,
+    "wave": 6.5,
+    "stitch": 2.6,
+    "voxels": 352.8,
+    "max": 444
+   },
+   "none": {
+    "ground": [
+     37,
+     42
+    ],
+    "above": [
+     0,
+     11
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     0,
+     45
+    ]
+   },
+   "mj": {
+    "ground": [
+     38,
+     42
+    ],
+    "above": [
+     7,
+     11
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     31,
+     45
+    ]
+   },
+   "kernel": {
+    "ground": [
+     40,
+     42
+    ],
+    "above": [
+     0,
+     11
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     0,
+     45
+    ]
+   },
+   "doors": 1.5,
+   "stairs": 0.1,
+   "outside": 0.9,
+   "kernelOpened": 0.3,
+   "rooms": 2.8,
+   "largest": 5,
+   "used": 11.4,
+   "of": 52,
+   "entropy": 2.9,
+   "buildings": 1,
+   "storeys": 2
+  },
+  {
+   "set": "moderna",
+   "ground": "blocco",
+   "seeds": 8,
+   "ok": 8,
+   "ms": {
+    "total": 427.8,
+    "massing": 2.5,
+    "wave": 29.6,
+    "stitch": 20.6,
+    "voxels": 375,
+    "max": 500
+   },
+   "none": {
+    "ground": [
+     216,
+     228
+    ],
+    "above": [
+     0,
+     141
+    ],
+    "stairs": [
+     0,
+     2
+    ],
+    "roofs": [
+     0,
+     241
+    ]
+   },
+   "mj": {
+    "ground": [
+     220,
+     228
+    ],
+    "above": [
+     115,
+     141
+    ],
+    "stairs": [
+     2,
+     2
+    ],
+    "roofs": [
+     86,
+     241
+    ]
+   },
+   "kernel": {
+    "ground": [
+     222,
+     228
+    ],
+    "above": [
+     0,
+     141
+    ],
+    "stairs": [
+     0,
+     2
+    ],
+    "roofs": [
+     0,
+     241
+    ]
+   },
+   "doors": 7.6,
+   "stairs": 0.4,
+   "outside": 6.1,
+   "kernelOpened": 0.9,
+   "rooms": 17.5,
+   "largest": 6,
+   "used": 31,
+   "of": 52,
+   "entropy": 4.1,
+   "buildings": 7.5,
+   "storeys": 2
+  },
+  {
+   "set": "steampunk",
+   "ground": "lotto",
+   "seeds": 8,
+   "ok": 8,
+   "ms": {
+    "total": 428.4,
+    "massing": 1.1,
+    "wave": 9,
+    "stitch": 15.1,
+    "voxels": 403.9,
+    "max": 530
+   },
+   "none": {
+    "ground": [
+     47,
+     47
+    ],
+    "above": [
+     5,
+     53
+    ],
+    "stairs": [
+     2,
+     2
+    ],
+    "roofs": [
+     0,
+     65
+    ]
+   },
+   "mj": {
+    "ground": [
+     47,
+     47
+    ],
+    "above": [
+     41,
+     53
+    ],
+    "stairs": [
+     2,
+     2
+    ],
+    "roofs": [
+     10,
+     65
+    ]
+   },
+   "kernel": {
+    "ground": [
+     47,
+     47
+    ],
+    "above": [
+     5,
+     53
+    ],
+    "stairs": [
+     2,
+     2
+    ],
+    "roofs": [
+     0,
+     65
+    ]
+   },
+   "doors": 2.3,
+   "stairs": 0,
+   "outside": 2.3,
+   "kernelOpened": 0,
+   "rooms": 2.5,
+   "largest": 6,
+   "used": 24.1,
+   "of": 65,
+   "entropy": 3.8,
+   "buildings": 1,
+   "storeys": 3
+  },
+  {
+   "set": "steampunk",
+   "ground": "blocco",
+   "seeds": 8,
+   "ok": 8,
+   "ms": {
+    "total": 526.6,
+    "massing": 2,
+    "wave": 36.1,
+    "stitch": 5.1,
+    "voxels": 483.6,
+    "max": 766
+   },
+   "none": {
+    "ground": [
+     193,
+     225
+    ],
+    "above": [
+     55,
+     235
+    ],
+    "stairs": [
+     22,
+     30
+    ],
+    "roofs": [
+     0,
+     278
+    ]
+   },
+   "mj": {
+    "ground": [
+     225,
+     225
+    ],
+    "above": [
+     217,
+     235
+    ],
+    "stairs": [
+     30,
+     30
+    ],
+    "roofs": [
+     21,
+     278
+    ]
+   },
+   "kernel": {
+    "ground": [
+     193,
+     225
+    ],
+    "above": [
+     55,
+     235
+    ],
+    "stairs": [
+     22,
+     30
+    ],
+    "roofs": [
+     0,
+     278
+    ]
+   },
+   "doors": 6.8,
+   "stairs": 0,
+   "outside": 6,
+   "kernelOpened": 0,
+   "rooms": 13.9,
+   "largest": 6,
+   "used": 49.5,
+   "of": 65,
+   "entropy": 4.8,
+   "buildings": 4,
+   "storeys": 3
+  },
+  {
+   "set": "locanda",
+   "ground": "lotto",
+   "seeds": 8,
+   "ok": 8,
+   "ms": {
+    "total": 364,
+    "massing": 1,
+    "wave": 8.1,
+    "stitch": 2.1,
+    "voxels": 352.6,
+    "max": 466
+   },
+   "none": {
+    "ground": [
+     56,
+     56
+    ],
+    "above": [
+     0,
+     36
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     0,
+     56
+    ]
+   },
+   "mj": {
+    "ground": [
+     56,
+     56
+    ],
+    "above": [
+     32,
+     36
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     32,
+     56
+    ]
+   },
+   "kernel": {
+    "ground": [
+     56,
+     56
+    ],
+    "above": [
+     0,
+     36
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     0,
+     56
+    ]
+   },
+   "doors": 2.3,
+   "stairs": 0.3,
+   "outside": 2,
+   "kernelOpened": 0,
+   "rooms": 3.4,
+   "largest": 4,
+   "used": 11.4,
+   "of": 46,
+   "entropy": 3.2,
+   "buildings": 1.8,
+   "storeys": 3
+  },
+  {
+   "set": "locanda",
+   "ground": "blocco",
+   "seeds": 8,
+   "ok": 8,
+   "ms": {
+    "total": 466.9,
+    "massing": 3,
+    "wave": 37,
+    "stitch": 8.3,
+    "voxels": 418.5,
+    "max": 526
+   },
+   "none": {
+    "ground": [
+     368,
+     368
+    ],
+    "above": [
+     0,
+     280
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     0,
+     368
+    ]
+   },
+   "mj": {
+    "ground": [
+     368,
+     368
+    ],
+    "above": [
+     227,
+     280
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     236,
+     368
+    ]
+   },
+   "kernel": {
+    "ground": [
+     368,
+     368
+    ],
+    "above": [
+     0,
+     280
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "roofs": [
+     0,
+     368
+    ]
+   },
+   "doors": 14,
+   "stairs": 3.3,
+   "outside": 12.8,
+   "kernelOpened": 0,
+   "rooms": 23.9,
+   "largest": 4,
+   "used": 16.5,
+   "of": 46,
+   "entropy": 3.9,
+   "buildings": 11.5,
+   "storeys": 3
+  }
+ ],
+ "variance": {
+  "moderna": {
+   "massing": 0.266,
+   "wave": 0.333,
+   "wavesFound": 6,
+   "bricks": 0.272,
+   "looks": 0.083
+  },
+  "steampunk": {
+   "massing": 0.229,
+   "wave": 0.257,
+   "wavesFound": 6,
+   "bricks": 0.317,
+   "looks": 0.093
+  },
+  "locanda": {
+   "massing": 0.202,
+   "wave": 0.055,
+   "wavesFound": 6,
+   "bricks": 0.061,
+   "looks": 0.017
+  },
+  "betweenSets": {
+   "moderna~steampunk": 0.468,
+   "moderna~locanda": 0.761,
+   "steampunk~locanda": 0.649
+  }
+ },
+ "walks": {
+  "moderna|lotto|2": {
+   "ms": 560,
+   "both": 7,
+   "onlyGraph": 1,
+   "onlyWalk": 0
+  },
+  "moderna|blocco|1": {
+   "ms": 2323,
+   "both": 60,
+   "onlyGraph": 10,
+   "onlyWalk": 2
+  },
+  "steampunk|lotto|1": {
+   "ms": 562,
+   "both": 8,
+   "onlyGraph": 0,
+   "onlyWalk": 6
+  },
+  "steampunk|blocco|1": {
+   "ms": 2739,
+   "both": 58,
+   "onlyGraph": 0,
+   "onlyWalk": 0
+  },
+  "locanda|lotto|2": {
+   "ms": 576,
+   "both": 8,
+   "onlyGraph": 4,
+   "onlyWalk": 0
+  },
+  "locanda|blocco|1": {
+   "ms": 2578,
+   "both": 74,
+   "onlyGraph": 12,
+   "onlyWalk": 0
+  }
+ },
+ "detail": {
+  "statico moderna/1": {
+   "surface": 79674,
+   "materials": 10,
+   "edges": 0.164,
+   "relief": 0.119,
+   "surfacePerVolume": 0.651
+  },
+  "statico moderna/2": {
+   "surface": 75479,
+   "materials": 6,
+   "edges": 0.423,
+   "relief": 0.151,
+   "surfacePerVolume": 0.6
+  },
+  "statico steampunk/1": {
+   "surface": 82458,
+   "materials": 10,
+   "edges": 0.239,
+   "relief": 0.246,
+   "surfacePerVolume": 0.485
+  },
+  "statico steampunk/2": {
+   "surface": 81177,
+   "materials": 10,
+   "edges": 0.277,
+   "relief": 0.187,
+   "surfacePerVolume": 0.562
+  },
+  "statico locanda/2": {
+   "surface": 89746,
+   "materials": 8,
+   "edges": 0.178,
+   "relief": 0.123,
+   "surfacePerVolume": 0.51
+  },
+  "statico locanda/1/seconda": {
+   "surface": 99880,
+   "materials": 9,
+   "edges": 0.246,
+   "relief": 0.159,
+   "surfacePerVolume": 0.526
+  },
+  "T543 villa (blocco, via A, seme 1)": {
+   "surface": 1628155,
+   "materials": 6,
+   "edges": 0.133,
+   "relief": 0.131,
+   "surfacePerVolume": 0.553
+  },
+  "T543 palazzina (blocco, via A, seme 1)": {
+   "surface": 1642083,
+   "materials": 8,
+   "edges": 0.134,
+   "relief": 0.122,
+   "surfacePerVolume": 0.603
+  },
+  "T543 popolare (blocco, via A, seme 1)": {
+   "surface": 1616772,
+   "materials": 6,
+   "edges": 0.129,
+   "relief": 0.118,
+   "surfacePerVolume": 0.57
+  },
+  "T559 moderna (blocco, 1)": {
+   "surface": 227714,
+   "materials": 9,
+   "edges": 0.342,
+   "relief": 0.171,
+   "surfacePerVolume": 0.806
+  },
+  "T559 steampunk (blocco, 1)": {
+   "surface": 247951,
+   "materials": 11,
+   "edges": 0.268,
+   "relief": 0.213,
+   "surfacePerVolume": 0.621
+  },
+  "T559 locanda (blocco, 1)": {
+   "surface": 344386,
+   "materials": 7,
+   "edges": 0.116,
+   "relief": 0.17,
+   "surfacePerVolume": 0.6
+  }
+ }
+}
