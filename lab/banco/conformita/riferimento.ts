@@ -21,7 +21,7 @@ export class RefError extends Error {}
 /**
  * Switches for an experiment only, off as the original: what a model would do if a quirk of the original were mended. `logConvolution`:
  * the convolution's writes go into `changes`, as every rule node's (the original leaves them out, and a rule node that matched before does
- * not see them). The two of the wfc that our engine keeps on purpose (T530, ADR-0263, ADR-0275), to measure which models depend on them:
+ * not see them). The two of the wfc that our engine keeps on purpose (T530, ADR-0263, ADR-0276), to measure which models depend on them:
  * `wfcEveryCell`, a contradiction is any cell left without patterns (the original looks only at the first, `sumsOfOnes[0]`);
  * `overlapSampleSize`, the windows of a sample are counted on the sample (the original counts them on the grid's size).
  */

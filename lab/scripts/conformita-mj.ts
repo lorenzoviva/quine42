@@ -749,7 +749,7 @@ function piani(report: Report): void {
 
 /**
  * Which models of the repository depend on the two quirks of the original's wfc that our engine mends on purpose (T530, ADR-0263,
- * ADR-0275): the reference with each switch of VARIANTS on against it off, seed by seed. `wfcEveryCell` on the models with a wfc of
+ * ADR-0276): the reference with each switch of VARIANTS on against it off, seed by seed. `wfcEveryCell` on the models with a wfc of
  * REPO_3D and on WaveDungeon; `overlapSampleSize` on WaveDungeon (2D: the original's overlap model is flat only).
  */
 function correzioni(report: Report): void {

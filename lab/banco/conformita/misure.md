@@ -211,7 +211,7 @@ Forma / lettere, la mediana delle coppie di 6 semi; nel nostro motore dalla copi
 
 ## Il nostro motore con l’interruttore acceso, dopo A1-5 (`--modelli --mj`, `--ricerca`, `--piani`, `--correzioni`, T530)
 
-Fatte il 2026-11-27 dopo T530 (A1-5: la `wfc` e l’inferenza dell’originale, [ADR-0275](../../../docs/adr/0275-la-wfc-e-l-inferenza-dell-originale.md)).
+Fatte il 2026-11-27 dopo T530 (A1-5: la `wfc` e l’inferenza dell’originale, [ADR-0276](../../../docs/adr/0276-la-wfc-e-l-inferenza-dell-originale.md)).
 L’originale è stato fatto girare di nuovo (il C# al commit `42aaf24`, .NET SDK 6.0.300; il `Program.cs` senza grafica legge ora le `.png`).
 
 **I 36 modelli 3D** (`--modelli --mj`, tre semi): **36 su 36** voxel per voxel coi passi e la fine. In più di A1-4 i 15 con la `wfc`: la

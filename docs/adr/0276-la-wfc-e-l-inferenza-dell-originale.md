@@ -1,4 +1,4 @@
-# ADR-0275 — La `wfc` e l'inferenza di MarkovJunior di mxgmn: un'osservazione per passo, ciò che resta fuori dalla lista dei cambi, `search` dell'originale
+# ADR-0276 — La `wfc` e l'inferenza di MarkovJunior di mxgmn: un'osservazione per passo, ciò che resta fuori dalla lista dei cambi, `search` dell'originale
 
 - **Stato**: accettato
 - **Data**: 2026-11-27

@@ -1,4 +1,4 @@
-// The wfc and the inference of MarkovJunior of mxgmn in our engine (T530, A1-5, ADR-0275; docs/design/markov-allineamento.md § 3.4, § 3.6,
+// The wfc and the inference of MarkovJunior of mxgmn in our engine (T530, A1-5, ADR-0276; docs/design/markov-allineamento.md § 3.4, § 3.6,
 // § 8).
 //
 // With the switch of the semantics on (`semantics: 'mj'`, T526, ADR-0263): the wfc takes the original's steps (WFCNode.Go: the good seed and

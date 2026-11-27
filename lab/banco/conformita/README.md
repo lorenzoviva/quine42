@@ -88,7 +88,7 @@ Le risorse dei modelli (tileset, regole da file, campioni) il riferimento le leg
   tutti gli 11 `c*` (con `strict` anche gli errori di `c6` e `c8`), **21 modelli su 36** (in più StrangeDungeon e CarmaTower) e la griglia
   dell'originale, i passi a parte, di altri 14, quelli con la `wfc` (A1-5: la `wfc` a un'osservazione per passo); solo SubmergedKnots, che
   si ferma ai 50 000 passi, no. ChainDungeon e ChainDungeonMaze del repository (2D, `path` e `convchain`) sono quelli del riferimento.
-- Dal T530 (A1-5, ADR-0275), con l'interruttore acceso, la `wfc` fa i passi dell'originale (un'osservazione per passo), ciò che
+- Dal T530 (A1-5, ADR-0276), con l'interruttore acceso, la `wfc` fa i passi dell'originale (un'osservazione per passo), ciò che
   un'osservazione riscrive del presente e la traiettoria di una ricerca restano fuori dalla lista dei cambi, e su una griglia piana `search` è
   quella dell'originale (il riferimento la traduce, con la coda di .NET): **36 modelli 3D su 36** voxel per voxel coi passi e la fine, e i
   modelli 2D con `search` entro i nostri tetti (CompleteSAW, CompleteSAWSmart, SequentialSokoban, SokobanLevel2; SokobanLevel1, MultiSokoban8 e

@@ -509,7 +509,7 @@ export interface SearchOutcome {
  * estimates of the forward and backward potentials and the depth (`depthCoefficient`: below 0, deepest first), until a state whose
  * forward estimate is 0 (every cell in its future). Deterministic from `rng` (a generator of its own, T526) within the ceilings of states and bytes.
  *
- * `original` (T530, A1-5, ADR-0275): on a flat grid the original's search, state by state: the frontier is .NET's queue (`DotnetQueue`),
+ * `original` (T530, A1-5, ADR-0276): on a flat grid the original's search, state by state: the frontier is .NET's queue (`DotnetQueue`),
  * the forward estimate MarkovJunior's (a potential of 1000 or more is never the soonest), a child an `all` step makes with a `*` in an
  * output is the original's exception (`SearchError`), and a ceiling of ours that stops it is late (`ceilings.limit`). On a grid of more
  * layers the search is ours (the original's compares only the first layer).

@@ -164,8 +164,8 @@ Le formule sono quelle dell'originale da T334 (`src/mj/infer.ts`): il potenziale
 |---|---|---|---|
 | `all` con i campi che non applica niente | conta il passo | si ferma subito | diverso. **Allineato** dal T527 con l'interruttore acceso (ADR-0268) |
 | una corrispondenza senza euristica in una `all` con i campi | la sua marca resta: non torna mai più nella lista (una stranezza) | torna | diverso. **Allineato** dal T527 con l'interruttore acceso |
-| l'osservazione riscrive il presente (`from`) | senza metterlo nella lista dei cambi | con `write`, nella lista | diverso. **Allineato** dal T530 con l'interruttore acceso (`unseenFrom`, come la `convolution`; e così gli stati della traiettoria di una ricerca, che l'originale copia con `Array.Copy`; ADR-0275) |
-| `search` | solo in 2D (combacia ignorando z), 1 tentativo senza `limit`, 20 con, senza tetti | in 3D, coi tetti di stati, byte e tempo (ADR-0173) | nostro in 3D. **Tradotta** nel riferimento e **allineata** in 2D dal T530 con l'interruttore acceso: la frontiera è la coda con priorità di .NET (un heap a quattro figli, come .NET anche fra le priorità pari), la stima in avanti di `ForwardPointwise` (un potenziale di 1000 o più non conta), `limit="0"`, la `prl` che cerca senza rifare la traiettoria, la `all` con `*` nell'uscita che si ferma; un nostro tetto che la ferma ferma la corsa, non finita (ADR-0275) |
+| l'osservazione riscrive il presente (`from`) | senza metterlo nella lista dei cambi | con `write`, nella lista | diverso. **Allineato** dal T530 con l'interruttore acceso (`unseenFrom`, come la `convolution`; e così gli stati della traiettoria di una ricerca, che l'originale copia con `Array.Copy`; ADR-0276) |
+| `search` | solo in 2D (combacia ignorando z), 1 tentativo senza `limit`, 20 con, senza tetti | in 3D, coi tetti di stati, byte e tempo (ADR-0173) | nostro in 3D. **Tradotta** nel riferimento e **allineata** in 2D dal T530 con l'interruttore acceso: la frontiera è la coda con priorità di .NET (un heap a quattro figli, come .NET anche fra le priorità pari), la stima in avanti di `ForwardPointwise` (un potenziale di 1000 o più non conta), `limit="0"`, la `prl` che cerca senza rifare la traiettoria, la `all` con `*` nell'uscita che si ferma; un nostro tetto che la ferma ferma la corsa, non finita (ADR-0276) |
 
 ### 3.5 `map`, `path`, `convolution`, `convchain`
 
@@ -190,7 +190,7 @@ Le formule sono quelle dell'originale da T334 (`src/mj/infer.ts`): il potenziale
 | | l'originale | il nostro | stato |
 |---|---|---|---|
 | le tessere, i motivi, il propagatore, le simmetrie | `TileModel`, `OverlapModel`, `SymmetryHelper` | lo stesso, dal T335 (`src/mj/wfc.ts`), nell'ordine dell'originale | uguale (testo invece di `.vox` e immagini) |
-| i passi | il primo cerca un seme buono (fino a `tries`, ognuno un `Next()`) e svuota la griglia nuova; poi **un'osservazione per passo**; poi i nodi dentro, sulla griglia nuova; poi la corsa è finita | tutta l'onda in un passo, poi i nodi dentro, poi si va avanti | **diverso** (i passi: Surface 509 contro 1; la fine della corsa come la `map`, § 3.2). **Allineato** dal T530 con l'interruttore acceso (la fine dal T528): Surface 509 passi (ADR-0275) |
+| i passi | il primo cerca un seme buono (fino a `tries`, ognuno un `Next()`) e svuota la griglia nuova; poi **un'osservazione per passo**; poi i nodi dentro, sulla griglia nuova; poi la corsa è finita | tutta l'onda in un passo, poi i nodi dentro, poi si va avanti | **diverso** (i passi: Surface 509 contro 1; la fine della corsa come la `map`, § 3.2). **Allineato** dal T530 con l'interruttore acceso (la fine dal T528): Surface 509 passi (ADR-0276) |
 | la contraddizione | guarda solo la cella 0 | ogni cella | diverso in casi rari; **nostro apposta** (ADR-0263). La misura del T530 (`--correzioni`): nessuno dei 15 modelli 3D con la `wfc` del repository ne dipende su 20 semi (300 corse) |
 | la `wfc` a sovrapposizione: i pesi | conta le finestre del campione sulla misura della griglia d'uscita, non del campione (una stranezza: su una griglia più piccola del campione delle finestre non le vede) | sulla misura del campione | diverso (solo in 2D); **nostro apposta** (ADR-0263). La misura del T530: cambia ogni seme di WaveDungeon (50 × 50 su un campione di 17 × 15), nessun modello 3D (la sovrapposizione è solo piana) |
 
@@ -410,7 +410,7 @@ suoi test di conformità girati da `it.fails` a `it`. Le stime sono nella scala 
 | A1-13 | **L'esportazione**: `src/mj/export.ts` (la tabella del § 3.8), il testo, le risorse e la riga di `models.xml`; dove si offre (laboratorio, editor, sito) | claude · high · 6% | A1-8 | ogni programma esportabile del seme e dei test: l'esportato nel riferimento = il nostro motore |
 | A1-14 | **La varianza, dopo**: la stessa misura di questo task sul motore allineato e, con l'autore, una prova pagata degli Scultori coi prompt nuovi | claude · high · 3% (più la prova pagata) | A1-11, A1-12 | — |
 
-**A1-5 è fatto** (T530, [ADR-0275](../adr/0275-la-wfc-e-l-inferenza-dell-originale.md)): con l'interruttore acceso la `wfc` fa i passi
+**A1-5 è fatto** (T530, [ADR-0276](../adr/0276-la-wfc-e-l-inferenza-dell-originale.md)): con l'interruttore acceso la `wfc` fa i passi
 dell'originale (`WfcRunner`: il seme buono e la griglia nuova vuota, un passo per ogni osservazione del tentativo buono, il passo che scrive i
 motivi, poi i nodi; fermata a metà dell'onda la griglia è quella nuova e vuota), ciò che un'osservazione riscrive del presente e gli stati
 della traiettoria di una ricerca restano fuori dalla lista dei cambi (`unseenFrom`), e su una griglia piana `search` è `Search.Run`

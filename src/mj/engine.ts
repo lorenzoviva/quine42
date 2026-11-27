@@ -2781,7 +2781,7 @@ const isInt = (v: unknown, min: number, max: number): v is number => typeof v ==
  * contradiction) and the grid becomes what its patterns write. A wave without a solution does nothing and the grid stays; out of time
  * the run stops, not finished. Deterministic: the seeds of the tries come from the run's generator.
  *
- * Under the original's semantics (T530, A1-5, ADR-0275) it takes the original's steps (WFCNode.Go): the first finds the good seed and the
+ * Under the original's semantics (T530, A1-5, ADR-0276) it takes the original's steps (WFCNode.Go): the first finds the good seed and the
  * grid becomes the new one, empty (`newgrid.Clear(); ip.grid = newgrid`); then one observation a step, the try of the good seed replayed
  * with its own generator, which writes nothing on the grid; then a step in which no cell is left and the patterns become the new grid
  * (UpdateState); then the branch's nodes. Ours on purpose (ADR-0263): a contradiction is any cell left without patterns, not only the

@@ -236,7 +236,7 @@ describe('il nostro motore contro l’originale, una differenza alla volta', () 
 
   // A1-5's row (T530): the wfc takes the original's steps (WFCNode.Go: the good seed and the new grid, empty; one observation a step; the
   // step that writes the patterns; its nodes; the end), with our two corrections, on which no model of the repository depends on twenty seeds
-  // (lab/banco/conformita/misure.md, ADR-0275). The 14 models with a wfc had the original's grid since A1-4, now its steps too; and
+  // (lab/banco/conformita/misure.md, ADR-0276). The 14 models with a wfc had the original's grid since A1-4, now its steps too; and
   // SubmergedKnots, which the 50 000 steps of the run stop in the middle of the nodes of its wfc.
   const WAVES = ['Apartemazements', 'ClosedSurface', 'ColoredKnots', 'Escher', 'EscherSurface', 'Knots3D', 'OrientedEscher', 'Partitioning', 'PeriodicEscher', 'PillarsOfEternity', 'SelectLongKnots', 'Surface', 'SeaVilla', 'ModernHouse', 'SubmergedKnots'];
   it(`${WAVES.length} modelli con la wfc come l’originale, voxel per voxel su tre semi, coi passi e la fine (l’interruttore acceso: un’osservazione per passo)`, { timeout: 180_000 }, () => {
