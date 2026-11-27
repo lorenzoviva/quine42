@@ -28,7 +28,7 @@ const section = (t: Trade) => sculptorSection(bundledFiles, t);
 
 /** What only the new text of each trade says (T470): its title and a line of it. */
 const MARKS: Record<Trade, string[]> = {
-  landscaper: ['## Growing like nature', 'the lowest quarter stays still', 'Write no animation for it', 'The crown stays on its wood'],
+  landscaper: ['## Growing like nature', 'the lowest quarter stays still', 'Write no animation for it', 'The crown stays on its wood', '## Cover', 'Nothing floats: every blade'],
   joiner: ['## What the world does with them', 'labelled by the part', "the handle, not the hammer's head", 'without `close` the chest stays open'],
   tailor: ['## Every body', 'from the outside in', 'two main colours'],
   figurist: ['## How the kernel moves a figure', 'swing in diagonal pairs', 'without `part="arm"` nothing is seen'],
@@ -40,8 +40,9 @@ const MARKS: Record<Trade, string[]> = {
  * The tokens of § 2.2 of the study (`docs/design/scultori-specializzati.md`): the core and the section of each trade with its new instructions.
  * Measured with countTokens in `misure-s4.md`; here at 3.3 characters a token, what the core and the sections measured (3.28-3.32).
  */
-// The landscaper 50 more since T545 (ADR-0269): the line of its new class, `cover`, in its section (`@@CLASSES@@`).
-const BUDGET: Record<Trade, number> = { landscaper: 3700, joiner: 3700, tailor: 3900, figurist: 3800, mason: 3900, coachbuilder: 4000 };
+// The landscaper 50 more since T545 (ADR-0269): the line of its new class, `cover`, in its section (`@@CLASSES@@`); 200 more since T546
+// (ADR-0275): its «Cover», how a cover is sculpted, which every Genesis asks for.
+const BUDGET: Record<Trade, number> = { landscaper: 3900, joiner: 3700, tailor: 3900, figurist: 3800, mason: 3900, coachbuilder: 4000 };
 const CHARS_PER_TOKEN = 3.3;
 
 /** A Council that keeps what it sent. */
@@ -61,6 +62,7 @@ const r = (id: string, classe: string, nome: string, aspetto: string, more: Part
 /** A request of every class, and of what changes the trade (a thing worn, a structure below and from Large). */
 const REQUESTS: SculptRequest[] = [
   r('ciottolo', 'pebble', 'Ciottolo', 'un sasso liscio'),
+  r('ciuffo', 'cover', 'Ciuffo di trifoglio', 'un ciuffo di trifoglio sul prato'),
   r('masso', 'rock', 'Masso', 'una roccia tozza'),
   r('ginepro', 'bush', 'Ginepro', 'un cespuglio spinoso'),
   r('castagno', 'tree', 'Castagno', 'un albero dal tronco largo'),

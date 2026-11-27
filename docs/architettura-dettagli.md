@@ -1226,6 +1226,20 @@ strati del mondo e programma degli strati di ogni ambiente (`genesis.strata`, pr
   `MAX_UNCOVERED` a luogo, rimessa a ogni caricamento con l'origine `<luogo>#u…`), mai più disegnata come copertura; ai client sottili solo le
   chiavi (`ChunkView.uncovered`, `readUncoveredKeys`). Da Lua `world.cover_at` e `world.uncover`. `tests/copertura.test.ts`; le foto e le
   misure del frame in `docs/catture/T545/`, `node lab/scripts/misura-frame.mjs <porta> --sottobosco --gioco`.
+- **Il Paesaggista della copertura** (ADR-0275, T546, C2 di `docs/design/terreno-ricco.md`, kernel 0.10.47): chi la sceglie e chi la scolpisce.
+  **Alla Genesi** il Cartografo (`genesis.cover`, `chooseCover` in `src/kernel/agents/cover.ts`, dopo la fisica dei terreni) dà a ogni terreno
+  della terra che si cammina, dal nome e dalla descrizione, al più tre tipi fra le coperture della libreria (`coverLibrary`) o nuovi, col
+  nome e l'aspetto (`CoverKind.name`, `look`): l'id dal nome (`coverModelId`, `cover-…`), al più `MAX_NEW_COVERS` (6) nuovi nel mondo, la
+  quarta parete fuori; ogni terreno del suolo riceve il suo campo, `[]` dove non cresce niente. **Il `ModelDirector`** mette in fila i tipi che
+  la libreria non ha (`missing()`, classe `cover`, il terreno nel contesto), dopo `model.reuse` (la classe in `REUSE_CLASSES`); finché il
+  programma non c'è il tipo non si disegna. **Lo Scultore**: la sezione «Cover» del Paesaggista (`landscaper.md`) e i controlli a ogni seme
+  che il mondo sparge (`checkCover`, `COVER_CHECK`: al più 600 triangoli della mesh del mondo, `trianglesOf`; niente che galleggi; i semi forme
+  diverse, la distanza media `shapeDistance` almeno 0,25), la riga dei numeri nella richiesta. **Gli universi di prima**: un terreno che non dice
+  una copertura (nessun campo) prende quella del seme che dice il suo nome (`coverByName`, `coverKind`: prato, bosco, grano, sabbia, in
+  italiano e in inglese; mai sentieri, strade, asfalto), coi soli programmi della classe che la libreria ha, quando il kernel legge la tavolozza
+  (`paletteOf` → `withCoverByName`), in memoria; il master la spegne (`coverByName: false` nel manifest dei terreni, `setCoverByName` con un
+  commit, la riga «Copertura dal nome» della console). **A mondo acceso** `terrain.cover` può dare un tipo nuovo (`namedKinds`) e `setCover`
+  lo accetta col nome e l'aspetto. `tests/paesaggista-copertura.test.ts`.
 - **Il rientro dei terreni e il cordolo** (ADR-0271, T548, C4 di `docs/design/terreno-ricco.md`, kernel 0.10.45): quanto più in basso o più
   in alto la cima di un terreno del suolo si disegna, in caselle, fra −0,2 e 0,2, sempre sotto un livello (0,25): `TerrainDef.inset`, letto
   senza fidarsi (`readInset`, `src/kernel/inset.ts`), voluto dal validatore (`insetErrors`), facoltativo nello schema dei terreni della

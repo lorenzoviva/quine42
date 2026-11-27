@@ -146,7 +146,7 @@ export class Console {
       case 'ai': {
         const u = k.ai.usage;
         return [
-          ...(k.isMaster() ? [paceRow(k, () => this.tab === 'ai' && this.isOpen && this.render())] : []),
+          ...(k.isMaster() ? [paceRow(k, () => this.tab === 'ai' && this.isOpen && this.render()), this.coverByNameRow()] : []),
           el('div', { class: 'note' }, `Modelli: ${k.ai.name} (${k.config.ai.textModel}). Chiamate ${u.text}/${k.ai.limits.text}, errori ${u.failures} (scadute ${u.timeouts}), token ${u.inputTokens} (cache ${u.cachedTokens}) → ${u.outputTokens} + ragionamento ${u.thoughtTokens}. Costo: ${tallyLine(k.usage.session)}. Ogni proposta passa dall'Arbitro e dal validatore.`),
           ...k.feed().slice(-150).reverse().map((e) => feedLine(e)),
         ];
@@ -363,6 +363,31 @@ export class Console {
   private cardNote = '';
   /** The card whose «Togli» was pressed once: a second press takes it away (no browser dialog: it would stop the page). */
   private arming?: { id: string; until: number };
+
+  /** What the last change of the cover by the name said (T546), beside its row until the next. */
+  private coverSaid = '';
+
+  /**
+   * The master's switch of the cover by the name (T546, ADR-0275, D6 A of T509): a terrain of before that says no cover takes the seed's its
+   * name says; off, it stays bare. One commit of the terrains' manifest; in a game of many it is the master's branch that carries it.
+   */
+  private coverByNameRow(): HTMLElement {
+    const k = this.kernel;
+    const on = k.coverByNameOn();
+    const b = el('button', { 'data-cover-by-name': on ? 'on' : 'off' }, on ? 'Spegni' : 'Accendi');
+    b.onclick = () => {
+      const r = k.setCoverByName(!on);
+      this.coverSaid = r.ok ? `✓ ${r.text}` : `✗ ${r.reason}`;
+      this.render();
+    };
+    return el(
+      'div',
+      { class: 'row' },
+      `Copertura dal nome: ${on ? 'accesa' : 'spenta'} `,
+      b,
+      el('span', { class: 'note' }, ` I terreni che non dicono una copertura prendono quella del seme che dice il loro nome (prato, bosco, grano, sabbia).${this.coverSaid ? ` ${this.coverSaid}` : ''}`),
+    );
+  }
 
   /**
    * The cards brought before the Genesis (T296, ADR-0172): where each came from, whether it works in this world (and why not), and the master's

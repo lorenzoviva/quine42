@@ -7,14 +7,55 @@
 // The world stays open to more (D1 of T509): the Council changes a terrain's cover with the world on (`Kernel.setCover`, one commit, within
 // these limits), and a single instance becomes a thing of the world where one is needed (`Kernel.uncover`: the stone the key lies under),
 // written in its place's plan (`ChunkPlan.uncovered`, `readUncovered`) and never drawn as cover again.
+//
+// Who says it (T546, C2, ADR-0275): the Genesis, the Cartographer choosing for each terrain from its name and description among the covers of
+// the library or a new one, which the Landscaper sculpts (a kind with its `name` and `look`, until the library has its program: the
+// `ModelDirector` puts it in its queue); a terrain of a universe of before that says nothing takes the cover of the seed its name says
+// (`coverByName`: a meadow, a wood, wheat, sand; never written to disk), unless the master turned it off (`coverByName: false` in the
+// terrains' manifest, `Kernel.setCoverByName`).
 // Pure and lean: the worker of the ground imports it.
 
 import { hash32, hashStr } from './rng';
+import { cleanText } from './cleantext';
 
-/** A kind of cover of a terrain: a program of `models/` (class `cover`) and how many of it stand on a tile, on average. */
+/**
+ * A kind of cover of a terrain: a program of `models/` (class `cover`) and how many of it stand on a tile, on average. A kind the library
+ * does not have yet says what the Landscaper is to sculpt (T546): its `name` in the language of the world and its `look`.
+ */
 export interface CoverKind {
   model: string;
   density: number;
+  /** The name of a kind still to sculpt (T546), as the library will call it. */
+  name?: string;
+  /** What it shows, for the Landscaper (T546): a tuft of what grass, what stones. */
+  look?: string;
+}
+
+/** The prefix of the programs of cover the kernel names (T546): `cover-` and the words of their name. */
+export const COVER_PREFIX = 'cover-';
+
+/** How long the name and the look of a kind still to sculpt may be (T546). */
+export const COVER_TEXT = { name: 60, look: 240 } as const;
+
+/** A text of a kind still to sculpt, cleaned to one line within its length; undefined if it is not one. */
+const coverText = (raw: unknown, max: number): string | undefined => {
+  const t = cleanText(raw, max, 'cover');
+  return 'text' in t ? t.text : undefined;
+};
+
+/**
+ * The id of a program of cover with this name (T546): `cover-` and its words without accents, at most 40 characters; `taken` says the ids
+ * that are other things (a model of another class), and the id takes a number until it is free. Undefined if the name has no letters.
+ */
+export function coverModelId(name: string, taken: (id: string) => boolean = () => false): string | undefined {
+  const words = name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40).replace(/-$/, '');
+  if (!words) return undefined;
+  const base = `${COVER_PREFIX}${words}`;
+  for (let n = 1; n < 100; n++) {
+    const id = n === 1 ? base : `${base}-${n}`;
+    if (!taken(id)) return id;
+  }
+  return undefined;
 }
 
 /** At most three kinds a terrain, 0-4 instances a tile each (D2 of T509), in steps of 0.05. */
@@ -55,7 +96,11 @@ export function readCover(raw: unknown): CoverKind[] | null | undefined {
     if (typeof model !== 'string' || !MODEL_ID.test(model) || typeof density !== 'number' || !Number.isFinite(density)) continue;
     if (out.some((o) => o.model === model)) continue;
     const d = Math.min(COVER_LIMITS.density[1], Math.max(0, round(density)));
-    if (d > 0) out.push({ model, density: d });
+    if (d <= 0) continue;
+    // What a kind still to sculpt is (T546): kept where it is a text, dropped where it is not.
+    const name = coverText((k as { name?: unknown }).name, COVER_TEXT.name);
+    const look = coverText((k as { look?: unknown }).look, COVER_TEXT.look);
+    out.push({ model, density: d, ...(name ? { name } : {}), ...(look ? { look } : {}) });
   }
   return out.length ? out : null;
 }
@@ -78,15 +123,21 @@ export function coverErrors(code: string, raw: unknown): string[] {
     else if (seen.has(model)) errors.push(`tile "${code}": cover nomina «${model}» due volte`);
     else seen.add(model);
     if (typeof density !== 'number' || !Number.isFinite(density) || density < lo || density > hi) errors.push(`tile "${code}": cover.density fra ${lo} e ${hi}`);
+    // A kind still to sculpt says its name and its look (T546): one line each, within their length.
+    const { name, look } = k as { name?: unknown; look?: unknown };
+    if (name !== undefined && !coverText(name, COVER_TEXT.name)) errors.push(`tile "${code}": cover.name è un testo di una riga, al più ${COVER_TEXT.name} caratteri`);
+    if (look !== undefined && !coverText(look, COVER_TEXT.look)) errors.push(`tile "${code}": cover.look è un testo di una riga, al più ${COVER_TEXT.look} caratteri`);
   }
   return errors;
 }
 
-/** What a terrain says to its cover: where it is drawn, whether it blocks, the cover itself. */
+/** What a terrain says to its cover: where it is drawn, whether it blocks, the cover itself; its name and id, for the repair (T546). */
 export interface CoveredTerrain {
   layer?: unknown;
   solid?: unknown;
   cover?: unknown;
+  name?: unknown;
+  id?: unknown;
 }
 
 /** Whether a terrain is ground one walks, the only one a cover grows on (not a wall, a floor, the water, a wood, the rock, the void). */
@@ -99,6 +150,63 @@ export function coversGround(t: CoveredTerrain | undefined): boolean {
 export function coverOf(t: CoveredTerrain | undefined): CoverKind[] | undefined {
   if (!coversGround(t)) return undefined;
   return readCover(t!.cover) ?? undefined;
+}
+
+// ---------------------------------------------------------------------------------------------------- the repair by the name (T546, D6 A)
+
+/**
+ * The kinds of cover a terrain's name says (T546, D6 A of T509): the words (it and en, accents off) and the seed's programs, at the densities
+ * the seed gives its own terrains of that kind (the meadow, the stump field, the ripe wheat, the sand). A trodden ground (a path, a road, a
+ * pavement) never: the feet keep it bare.
+ */
+const KINDS: ReadonlyArray<{ kind: string; words: RegExp; cover: readonly CoverKind[] }> = [
+  // Wheat first: «campo di grano» is not a meadow.
+  { kind: 'wheat', words: /\bgran[oi]\b|frument|\bspig|\bmess[ei]\b|\borz[oi]\b|\bsegale|\bwheat|\bcornfield|\bbarley|\brye\b|\bgrain field/, cover: [{ model: 'cover-wheat', density: 2.5 }] },
+  { kind: 'wood', words: /\bbosc|sottobosc|forest|\bselv|radur|\bmacchi[ae]\b|ceppai|\bwoods?\b|woodland|undergrowth|\bglade|clearing|\bthicket/, cover: [{ model: 'cover-shrub', density: 0.5 }, { model: 'cover-tuft', density: 0.8 }] },
+  { kind: 'meadow', words: /\bprat[oi]|\berb[ae]\b|erbos|pascol|prateri|aiuol|giardin|\bpastur|\bmeadow|\bgrass|\blawn|\bsavan|\bsteppa?\b|\bprairie/, cover: [{ model: 'cover-tuft', density: 1.5 }, { model: 'cover-shrub', density: 0.2 }, { model: 'cover-stones', density: 0.15 }] },
+  { kind: 'sand', words: /\bsabbi|spiagg|\bdun[ae]\b|arenil|\bsand|\bbeach|\bdunes?\b/, cover: [{ model: 'cover-stones', density: 0.3 }] },
+];
+
+/** What keeps a ground bare whatever else its name says: the ground the feet and the wheels wear down. */
+const TRODDEN = /sentier|tratturo|mulattier|\bstrad|asfalt|selciat|lastric|marciapied|carreggiat|\bpista\b|\bpaths?\b|\btrails?\b|\broads?\b|\bstreets?\b|pavement|asphalt|\btarmac|sidewalk/;
+
+const fold = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
+/** The kind of cover a terrain's name (or its id) says (T546), if any: only of the ground one walks, never of a trodden one. */
+export function coverKind(t: CoveredTerrain | undefined): string | undefined {
+  if (!coversGround(t)) return undefined;
+  const words = fold([t!.name, t!.id].filter((s): s is string => typeof s === 'string').join(' '));
+  if (TRODDEN.test(words)) return undefined;
+  return KINDS.find((k) => k.words.test(words))?.kind;
+}
+
+/**
+ * The cover a terrain's name says (the repair of the universes of before, T546), if any, among the programs `has` says the library has (of
+ * the class `cover`): fresh copies.
+ */
+export function coverByName(t: CoveredTerrain | undefined, has: (model: string) => boolean = () => true): CoverKind[] | undefined {
+  const kind = KINDS.find((k) => k.kind === coverKind(t));
+  const out = kind?.cover.filter((c) => has(c.model)).map((c) => ({ ...c }));
+  return out?.length ? out : undefined;
+}
+
+/** The programs the repair by the name may give (T546): the seed's covers. */
+export const COVER_BY_NAME_MODELS: readonly string[] = [...new Set(KINDS.flatMap((k) => k.cover.map((c) => c.model)))];
+
+/**
+ * A palette with the repair by the name (T546): every terrain of the ground one walks that says no cover (no field at all, not an empty
+ * list) takes the one its name says, as a copy of the terrain; the others as they are. `on` false (the master's switch): the palette as it is.
+ */
+export function withCoverByName<T extends CoveredTerrain>(palette: Record<string, T>, has: (model: string) => boolean, on = true): Record<string, T> {
+  if (!on) return palette;
+  let out: Record<string, T> | undefined;
+  for (const [code, t] of Object.entries(palette)) {
+    if (!t || t.cover !== undefined) continue;
+    const cover = coverByName(t, has);
+    if (!cover) continue;
+    (out ??= { ...palette })[code] = { ...t, cover };
+  }
+  return out ?? palette;
 }
 
 /** An instance of cover: which kind and which of its tile (`n`, from 0), which seed of its program (from 1), where, how turned and how big. */

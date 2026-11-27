@@ -219,6 +219,27 @@ export function sideBySide(a: string, b: string, gap = '   '): string {
  * taken as its ground, and a cell that is ground in both is neither built nor different. Plans of different grids are compared on
  * the smaller one's cells.
  */
+/**
+ * How much two grids of the same box differ as shapes (T546): of the cells drawn in either, the share drawn differently (one empty, or
+ * another letter); 0 the same shape, 1 nothing in common. In 3D and without a ground: what a small thing scattered by thousands (a cover)
+ * changes between two seeds, where the plan of `planDistance` sees one colour of stones as the soil and says 0.
+ */
+export function shapeDistance(a: Grid3, b: Grid3, palette: Record<string, PaletteEntry>): number {
+  // The first letter is the empty cell, as the mesh reads it.
+  const drawn = (g: Grid3) => g.alphabet.map((c, i) => i > 0 && !!palette[c]?.color && !palette[c]?.hidden);
+  const da = drawn(a), db = drawn(b);
+  const n = Math.min(a.cells.length, b.cells.length);
+  let union = 0, differ = 0;
+  for (let i = 0; i < n; i++) {
+    const ca = da[a.cells[i]!] ? a.alphabet[a.cells[i]!] : undefined;
+    const cb = db[b.cells[i]!] ? b.alphabet[b.cells[i]!] : undefined;
+    if (ca === undefined && cb === undefined) continue;
+    union++;
+    if (ca !== cb) differ++;
+  }
+  return union ? differ / union : 0;
+}
+
 export function planDistance(a: Grid3, b: Grid3, palette: Record<string, PaletteEntry>): number {
   const pa = planView(a, palette, { step: 1 }).plan.split('\n');
   const pb = planView(b, palette, { step: 1 }).plan.split('\n');

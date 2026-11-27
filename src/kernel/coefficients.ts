@@ -103,6 +103,8 @@ export const CENSUS: Array<{ compito: string; agente: string; modo: 'diretta' | 
   { compito: 'genesis.style', agente: 'artist', modo: 'non regolabile', nota: GENESIS_ONCE },
   { compito: 'genesis.terrain', agente: 'cartographer', modo: 'non regolabile', nota: GENESIS_ONCE },
   { compito: 'genesis.physics', agente: 'physicist', modo: 'non regolabile', nota: GENESIS_ONCE },
+  // T546: the cover of every terrain one walks on, from its name and description, once at the Genesis (ADR-0275); the new ones the Landscaper sculpts.
+  { compito: 'genesis.cover', agente: 'cartographer', modo: 'non regolabile', nota: GENESIS_ONCE },
   { compito: 'genesis.review', agente: 'arbiter', modo: 'non regolabile', nota: GENESIS_ONCE },
   { compito: 'genesis.layouts', agente: 'cartographer', modo: 'non regolabile', nota: GENESIS_ONCE },
   // T478: the terrains of the strata and the program of the strata of each environment, once or twice at the Genesis (ADR-0249).

@@ -344,10 +344,18 @@ describe('la copertura aperta a mondo acceso (T545)', () => {
     expect(k.coverKinds('m')).toEqual([{ model: 'cover-moss', density: 2 }]);
     expect(k.repo.log().length).toBe(commits + 1);
     expect(k.feed().some((e) => e.task === 'referente.coordinate')).toBe(true);
-    // A cover the library does not have: the Cartographer says so, nothing is written, the shortfall is noted.
-    const no = await k.talkToAgent('liaison', 'una copertura di funghi giganti sul prato');
+    // A cover the library does not have (T546, ADR-0275): a new kind with its name and look, written now and sculpted by the Landscaper
+    // when the ModelDirector reaches it; drawn only then.
+    const fungi = await k.talkToAgent('liaison', 'una copertura di funghi giganti sul prato');
+    expect(fungi.forged).toMatch(/Funghi giganti 1 a casella \(da scolpire\)/);
+    expect(k.coverKinds('g')!.find((c) => c.model === 'cover-funghi-giganti')).toMatchObject({ name: 'Funghi giganti', look: expect.stringContaining('funghi giganti') });
+    expect(k.sculpting.missing().find((r) => r.id === 'cover-funghi-giganti')).toMatchObject({ classe: 'cover', nome: 'Funghi giganti' });
+    expect(k.coverAt(0, 0).some((i) => i.model === 'cover-funghi-giganti')).toBe(false);
+    expect(k.repo.log().length).toBe(commits + 2);
+    // A terrain the world does not have: the Cartographer says so, nothing is written, the shortfall is noted.
+    const no = await k.talkToAgent('liaison', 'una copertura di funghi sul vulcano di cristallo');
     expect(no.forged).toMatch(/Il Cartografo non lo fa/);
-    expect(k.repo.log().length).toBe(commits + 1);
+    expect(k.repo.log().length).toBe(commits + 2);
   }, 60_000);
 
   it('ciò che esce dai tetti o non è copertura torna col motivo, e niente si scrive', async () => {

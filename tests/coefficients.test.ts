@@ -89,8 +89,9 @@ describe('the coefficients of generation (T45b)', () => {
       if (c.modo === 'non regolabile') expect(c.coefficiente).toBeUndefined();
       else expect(COEFFICIENT_KEYS).toContain(c.coefficiente);
     }
-    expect(CENSUS.length).toBe(52);
-    expect(new Set(CENSUS.map((c) => c.compito)).size).toBe(52);
+    // 53 since T546: genesis.cover, the cover of the terrains at the Genesis (ADR-0275).
+    expect(CENSUS.length).toBe(53);
+    expect(new Set(CENSUS.map((c) => c.compito)).size).toBe(53);
   });
 
   it('the tokens of the estimate are the measured ones (T352): every task of the census it counts, a prefix inside the prompt', () => {
