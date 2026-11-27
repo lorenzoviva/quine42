@@ -436,6 +436,8 @@ export class Validator {
       }
     }
     if (m.strata !== undefined) for (const e of strataErrors(m.strata)) err(e);
+    // The master's switch of the repair of the cover by the name (T546, ADR-0275).
+    if (m.coverByName !== undefined && typeof m.coverByName !== 'boolean') err('coverByName deve essere true o false');
     if (m.container && (!Number.isInteger(m.container.size) || m.container.size < 1 || m.container.size > 24 || typeof m.container.loot !== 'string')) err('container: size 1..24 e loot');
     if (m.actions && (!Array.isArray(m.actions) || m.actions.some((a: any) => typeof a?.id !== 'string' || typeof a?.label !== 'string'))) err('actions: lista di {id, label}');
     if (m.items) errors.push(...this.validateItems(m.items).map((e) => `${path}: ${e}`));

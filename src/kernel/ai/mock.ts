@@ -345,6 +345,33 @@ export class MockAiModels implements AiModels, DecisionModels {
         if (d.sentBack && change.cross !== undefined) delete change.cross;
         return { terrains: Object.keys(change).length > 1 ? [change] : [], ...(gravity !== undefined ? { gravity } : {}), note: 'Chi passa di lì se ne accorgerà.' };
       }
+      case 'genesis.cover': {
+        // The cover at the Genesis (T546): by the words of each terrain's name and description, the library's covers where they fit, and one
+        // new one for a tilled garden (so that the Landscaper's queue is seen offline too).
+        const n = (x: string) => x.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+        const lib = new Set((Array.isArray(d.library) ? d.library : []).map((m: { id?: string }) => m.id));
+        const terrains: Array<{ code: string; name: string; description?: string }> = Array.isArray(d.terrains) ? d.terrains : [];
+        return {
+          terrains: terrains.map((t) => {
+            const w = n(`${t.name} ${t.description ?? ''}`);
+            const out: Array<Record<string, unknown>> = [];
+            const add = (model: string, density: number) => lib.has(model) && out.push({ model, density });
+            if (/sentier|tratturo|strad|battut|selciat|lastric|neve|ghiacc|fango/.test(w)) return { code: t.code, cover: [] };
+            if (/gran[oi]|frument|spig|messi/.test(w)) add('cover-wheat', 2.5);
+            else if (/\bort[oi]\b|coltiv|semin/.test(w)) {
+              add('cover-tuft', 0.4);
+              out.push({ model: '', name: 'Cespi di cavolo', look: 'un cespo basso di larghe foglie verdi, chiare in cima e scure al piede', density: 0.8 });
+            } else if (/prat|pascol|erba/.test(w)) {
+              add('cover-tuft', 1.5);
+              add('cover-stones', 0.15);
+            } else if (/bosc|radur|macchi/.test(w)) {
+              add('cover-shrub', 0.5);
+              add('cover-tuft', 0.8);
+            } else if (/sabbi|spiagg|dun/.test(w)) add('cover-stones', 0.3);
+            return { code: t.code, cover: out };
+          }),
+        };
+      }
       case 'terrain.cover': {
         // The cover with the world on (T545): the terrain the request names, the cover of the library its words say, the density its number.
         const t = String(d.request ?? '');
@@ -354,12 +381,15 @@ export class MockAiModels implements AiModels, DecisionModels {
         const hit = terrains.filter((x) => x.name && n(t).includes(n(x.name))).sort((a, b) => b.name.length - a.name.length)[0];
         const stem = (s: string) => n(s).split(/[^a-z]+/).filter((w) => w.length > 3).map((w) => w.slice(0, 5));
         const model = library.find((m) => stem(m.name).some((w) => n(t).includes(w)) || n(t).includes(n(m.id)));
-        if (!hit || !model) return { code: '', cover: [], refusal: !hit ? 'non so di quale terreno si parla' : 'il mondo non ha quella copertura' };
+        // A cover the library does not have (T546): a new one, named by the words of the request, which the Landscaper sculpts.
+        const what = !model ? /\b(?:copertura di|più|di)\s+([\p{L}' ]+?)\s+(?:sul|sulla|sui|sugli|sulle|sullo|nel|nella|nei)\b/iu.exec(t)?.[1]?.trim() : undefined;
+        if (!hit || (!model && !what)) return { code: '', cover: [], refusal: !hit ? 'non so di quale terreno si parla' : 'il mondo non ha quella copertura' };
         const num = /(\d+(?:[.,]\d+)?)/.exec(t)?.[1];
         const density = /\b(togli|via|niente)\b/i.test(t) ? 0 : num ? Number(num.replace(',', '.')) : 1;
-        const kept = hit.cover.filter((k) => k.model !== model.id);
+        const kind = model ? { model: model.id } : { model: '', name: what!.charAt(0).toUpperCase() + what!.slice(1), look: `${what} sparsi su ${hit.name}, bassi, più chiari in cima` };
+        const kept = hit.cover.filter((k) => !model || k.model !== model.id);
         // Sent back: the kinds it had and the new one, never past the limit.
-        const cover = density > 0 ? [...kept.slice(0, d.sentBack ? 2 : 3), { model: model.id, density: d.sentBack ? Math.min(4, density) : density }] : kept;
+        const cover = density > 0 ? [...kept.slice(0, d.sentBack ? 2 : 3), { ...kind, density: d.sentBack ? Math.min(4, density) : density }] : kept;
         return { code: hit.code, cover, note: 'Chi passa di lì lo vedrà.' };
       }
       case 'physics.automaton': {

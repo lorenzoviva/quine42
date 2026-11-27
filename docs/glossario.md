@@ -158,11 +158,18 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Fermo**: `grain` nei manifest (`color`, `density`).
 
 ### Copertura del terreno
-- **Inglese**: `cover`, `CoverKind`, `TerrainDef.cover`, `readCover`, `coverOf`, `coverErrors`, `coverOnTile`, `COVER_LIMITS`, `COVER_CAP`, la classe `cover`, `CoverLayer`, `Kernel.setCover`, `coverAt`, `Kernel.coverMask`
-- **Definizione**: ciò che cresce o giace sulla terra che si cammina di un terreno (ciuffi d'erba, sassolini, arbusti bassi, spighe): al più tre programmi della classe `cover`, ognuno 0-4 istanze a casella, sparsi con un hash fuori da sentieri, lotti, porte, varchi, cantine, rune e cose solide ferme, disegnati a istanze sulla finestra senza ombre; solo aspetto, si cambia a mondo acceso con un commit del Concilio (ADR-0269).
-- **Dove vive**: `src/kernel/cover.ts`, `src/render/terrainmesh.ts` (lo spargimento), `src/render/cover.ts` (lo strato), `src/kernel/agents/cover.ts` (il Cartografo a mondo acceso)
+- **Inglese**: `cover`, `CoverKind`, `TerrainDef.cover`, `readCover`, `coverOf`, `coverErrors`, `coverOnTile`, `COVER_LIMITS`, `COVER_CAP`, la classe `cover`, `CoverLayer`, `Kernel.setCover`, `coverAt`, `Kernel.coverMask`, `coverModelId`, `chooseCover`, `genesis.cover`, `checkCover`, `COVER_CHECK`
+- **Definizione**: ciò che cresce o giace sulla terra che si cammina di un terreno (ciuffi d'erba, sassolini, arbusti bassi, spighe): al più tre programmi della classe `cover`, ognuno 0-4 istanze a casella, sparsi con un hash fuori da sentieri, lotti, porte, varchi, cantine, rune e cose solide ferme, disegnati a istanze sulla finestra senza ombre; solo aspetto, si cambia a mondo acceso con un commit del Concilio (ADR-0269). La sceglie la Genesi per ogni terreno dal nome e dalla descrizione; un tipo che la libreria non ha ancora dice il suo `name` e il suo `look` e lo scolpisce il Paesaggista, con al più 600 triangoli a seme, niente che galleggi e i semi forme diverse (ADR-0275).
+- **Dove vive**: `src/kernel/cover.ts`, `src/render/terrainmesh.ts` (lo spargimento), `src/render/cover.ts` (lo strato), `src/kernel/agents/cover.ts` (il Cartografo alla Genesi e a mondo acceso), `src/kernel/agents/sculptor.ts` (`checkCover`)
 - **Da non usare**: `sottobosco` per il campo (il sottobosco è una copertura), `vegetazione` (è lo strato dei boschi), `decorazione`, `grana` (la grana sono macchie nello shader, ADR-0267)
-- **Fermo**: `cover` nei manifest (`model`, `density`), la classe `cover`.
+- **Fermo**: `cover` nei manifest (`model`, `density`, `name`, `look`), la classe `cover`.
+
+### Copertura dal nome
+- **Inglese**: `coverByName`, `coverKind`, `withCoverByName`, `COVER_BY_NAME_MODELS`, `Kernel.setCoverByName`, `coverByNameOn`
+- **Definizione**: la riparazione senza chiamate degli universi di prima: un terreno della terra che si cammina che non dice una copertura (nessun campo) prende quella del seme che dice il suo nome (prato, bosco, grano, sabbia; mai ciò che si calpesta), in memoria, mai scritta; il master la spegne con `coverByName: false` nel manifest dei terreni (ADR-0275).
+- **Dove vive**: `src/kernel/cover.ts`, `Kernel.paletteOf`, la riga «Copertura dal nome» della console (`src/ui/console.ts`)
+- **Da non usare**: `migrazione` (non scrive niente), `copertura automatica`
+- **Fermo**: `coverByName` nel manifest dei terreni.
 
 ### Istanza promossa
 - **Inglese**: `uncover`, `Uncovered`, `ChunkPlan.uncovered`, `ChunkView.uncovered`, `uncoveredKey`, `readUncovered`

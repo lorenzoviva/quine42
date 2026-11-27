@@ -16,6 +16,7 @@ import { CLIMATES, DEPTHS, physicsOf, TERRAIN_LIMITS, WATER_CODES, type Climate,
 import { SEED_STRATA, STRATA_DEPTH, STRATA_EXAMPLE, strataErrors, strataPalette, STRATUM_ROLES } from '../strata';
 import { GRAIN_LIMITS, readGrain, type Grain } from '../grain';
 import { BASE_GROUND, INSET_LIMITS, readInset } from '../inset';
+import { chooseCover } from './cover';
 
 /**
  * Codes the procedural draft and the kernel rely on: every palette must define them. Their layer and how a body crosses them (T437,
@@ -295,6 +296,41 @@ export function toPalette(terrains: RawTerrain[], trueRelief = false): Record<st
   );
 }
 
+/** The programs of the class `cover` a universe's library has (T546), with their names: what the Genesis may give its terrains. */
+export function coverLibrary(files: FileMap): Array<{ id: string; name: string }> {
+  try {
+    const index = JSON.parse(files['models/index.json'] ?? '{}') as Record<string, { class?: string; name?: string; sound?: unknown }>;
+    return Object.entries(index)
+      .filter(([id, e]) => e?.class === 'cover' && !e.sound && files[`models/${id}.xml`] !== undefined)
+      .map(([id, e]) => ({ id, name: typeof e.name === 'string' ? e.name : id }));
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * The cover of the terrains one walks on, at the Genesis (T546): the Cartographer chooses it (`chooseCover`) among the covers of the library
+ * or new ones within the fourth wall; what goes wrong is said, and the terrains say nothing (the repair by the name gives them the seed's).
+ */
+async function genesisCover(c: Council, palette: Record<string, TerrainDef>, base: FileMap, theme: string): Promise<Record<string, TerrainDef>> {
+  let index: Record<string, { class?: string }> = {};
+  try {
+    index = JSON.parse(base['models/index.json'] ?? '{}');
+  } catch {
+    index = {};
+  }
+  const words = wordsOf(base);
+  try {
+    const r = await chooseCover(c, palette, coverLibrary(base), { theme, taken: (id) => !!index[id] && index[id]!.class !== 'cover', breaks: (text) => metaBreak(text, words) !== undefined });
+    const said = Object.entries(r.palette).flatMap(([code, t]) => (t.cover?.length ? [`${code}=${t.cover.map((k) => `${k.name ?? k.model} ${k.density}`).join('+')}`] : []));
+    c.say('cartographer', 'propone', `copertura: ${said.join(', ') || 'nessuna'}${r.fresh.length ? `; da scolpire: ${r.fresh.join(', ')}` : ''}`, undefined, 'genesis.cover');
+    return r.palette;
+  } catch (e) {
+    c.say('cartographer', 'errore', `la copertura dei terreni: ${(e as Error).message}`, undefined, 'genesis.cover');
+    return palette;
+  }
+}
+
 /** How the kernel tries an environment (`validateLayout` on the drafts of trial); `strata`, the terrains of the strata its program may write (T478). */
 export type LayoutCheck = (id: string, def: EnvironmentDef, palette: Record<string, TerrainDef>, strata?: Record<string, TerrainDef>) => string[];
 
@@ -395,7 +431,10 @@ export async function planGenesis(c: Council, theme: string, base: FileMap, chec
       if (now.cross !== was.cross || now.speed !== was.speed || now.fatigue !== was.fatigue) c.say('physicist', 'corregge', `${t.name}: ${now.cross === 'walk' ? 'calpestabile' : now.cross === 'swim' ? 'si nuota' : 'invalicabile'}, velocità ×${now.speed}${p.note ? ` — ${p.note}` : ''}`, 'cartographer');
     }
   }
-  const palette = errs.length ? (JSON.parse(base['modules/world.terrain/manifest.json']).tiles as Record<string, TerrainDef>) : toPalette(terrain.terrains, trueRelief);
+  let palette = errs.length ? (JSON.parse(base['modules/world.terrain/manifest.json']).tiles as Record<string, TerrainDef>) : toPalette(terrain.terrains, trueRelief);
+
+  // What grows or lies on every terrain one walks on (T546, ADR-0275): a cover of the library, or a new one the Landscaper sculpts.
+  if (!errs.length) palette = await genesisCover(c, palette, base, theme);
 
   // The Arbiter checks that the story, the look and the land agree.
   const review = await c.ask<{ approved: boolean; problems: Array<{ agent: AgentId; problem: string }> }>(

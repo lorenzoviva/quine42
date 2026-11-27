@@ -19,8 +19,9 @@ import { pngDataUrl } from '../../mj/png';
 import { act, runMjx } from '../../mj/run';
 import { isNoteLine, symbolName } from '../../mj/symbols';
 import { traceText } from '../../mj/trace';
-import { planDistance, planView, sectionHeights, sideBySide, viewsText } from '../../mj/views';
-import { cellarVoxels, groundOfForm, habitablePartsOf, holesOf, vptOf, walkIn, waterlineOf, type ModelInfo } from '../forms';
+import { planDistance, planView, sectionHeights, shapeDistance, sideBySide, viewsText } from '../../mj/views';
+import { meshVoxels } from '../../mj/mesh';
+import { cellarVoxels, classSeeds, groundOfForm, habitablePartsOf, holesOf, vptOf, walkIn, waterlineOf, type ModelInfo } from '../forms';
 import { measureVessel, vesselErrors, VESSEL_LEAST } from '../../mj/vessel';
 import { roomsReached, storeyFloors } from '../interior';
 import type { FileMap } from '../types';
@@ -653,6 +654,8 @@ export function checkProgram(xml: string, cls: AssetClass, taglia?: string, file
   // The density and the cellar are the entry's (T494, ADR-0246): a Sculptor's root never says them.
   xml = withoutRootDensity(xml);
   const base = cellarOfRequest(cls, taglia, opts.cellar);
+  // A cover (T546): every seed the world scatters, light and grounded, and the seeds other shapes.
+  if (cls.id === 'cover') return checkCover(xml, cls, files);
   if (!procedural(cls, taglia)) return checkOnce(xml, cls, taglia, 1, files);
   // A procedural structure (ADR-0160): every seed the world shows at its size, and the first at the next size, which shares it.
   xml = withoutSize(xml);
@@ -684,6 +687,43 @@ export function checkProgram(xml: string, cls: AssetClass, taglia?: string, file
   const v = small.composition && large.composition && varietyError(small.composition, large.composition, sizeOf(smallT)!.name, sizeOf(largeT)!.name);
   if (v) return { ...first!, xml, failedAt: { taglia: largeT, seed: 1 }, error: v, others: besides(1) };
   return { ...first!, others: besides(1) };
+}
+
+/**
+ * What a cover may cost and how much its seeds must differ (T546, C2 of docs/design/terreno-ricco.md, ADR-0275): at most 600 triangles at
+ * each seed the world scatters (`classSeeds`: thousands of instances share them; the seed's hand-written covers make 106-584), the seeds on
+ * average at least 0.25 apart as shapes (`shapeDistance`: the seed's make 0.74-0.95; one shape repeated is 0).
+ */
+export const COVER_CHECK = { triangles: 600, variance: 0.25, seeds: classSeeds('cover') } as const;
+
+/** The triangles the world draws of a grid (`formMeshes`: no faces under the floor). */
+export const trianglesOf = (c: Pick<Checked, 'model' | 'result'>, vpt: number): number =>
+  c.result && c.model ? meshVoxels(c.result.grid, c.model.program.palette, { vpt, underside: false }).indices.length / 3 : 0;
+
+/**
+ * The checks of a cover (T546, ADR-0275): `checkOnce` at every seed of `COVER_CHECK.seeds`, and at each nothing that floats (every voxel
+ * rests on the ground or on what rests on it: a blade in the air is seen in the air thousands of times) and at most `COVER_CHECK.triangles`;
+ * then the seeds must differ as shapes. The first seed's result, or the first error with the seed it fell at.
+ */
+function checkCover(xml: string, cls: AssetClass, files: MjxFiles): Checked {
+  const vpt = densityFor(cls);
+  const ran: Checked[] = [];
+  for (let seed = 1; seed <= COVER_CHECK.seeds; seed++) {
+    const c = checkOnce(xml, cls, undefined, seed, files);
+    const at = (error: string): Checked => ({ ...c, failedAt: { taglia: cls.taglia, seed }, error: seed > 1 ? `seme ${seed}: ${error}` : error });
+    if (c.error) return at(c.error);
+    const a = analyse(c.result!, c.model!.program.palette, { grounded: true, groundJoins: true });
+    if (a.mainPart < 1) return at(`copertura: galleggia (voxel staccati da terra e da ciò che vi poggia: ${Math.round((1 - a.mainPart) * a.voxels)}): ogni filo, sasso o foglia tocca z=0 o qualcosa che lo tocca`);
+    const tris = trianglesOf(c, vpt);
+    if (tris > COVER_CHECK.triangles) return at(`copertura: ${tris} triangoli, al più ${COVER_CHECK.triangles} a seme (migliaia di istanze li ripetono): meno voxel, a gruppi e non sparsi uno per uno (${a.voxels} voxel ora)`);
+    ran.push(c);
+  }
+  const d: number[] = [];
+  ran.forEach((a, i) => ran.slice(i + 1).forEach((b) => d.push(shapeDistance(a.result!.grid, b.result!.grid, a.model!.program.palette))));
+  const mean = d.length ? d.reduce((s, x) => s + x, 0) / d.length : 1;
+  if (mean < COVER_CHECK.variance)
+    return { ...ran[0]!, failedAt: { taglia: cls.taglia, seed: 2 }, error: `copertura: i semi danno quasi la stessa forma (${ran.length} semi, distanza media ${mean.toFixed(2).replace('.', ',')}, almeno ${String(COVER_CHECK.variance).replace('.', ',')}): lascia che il seme scelga dove nasce, quanti e quanto alti` };
+  return ran[0]!;
 }
 
 /**
@@ -794,10 +834,14 @@ export function describe(req: SculptRequest, cls: AssetClass): string {
     cellarLine(req, cls),
     strataLine(req, cls),
     isVessel(cls) && vesselLine(cls, req.taglia),
+    cls.id === 'cover' && COVER_LINE,
   ]
     .filter(Boolean)
     .join('\n');
 }
+
+/** What a cover's request says (T546, ADR-0275): the numbers the kernel checks; the section says how. */
+const COVER_LINE = `A cover: it runs with ${COVER_CHECK.seeds} seeds and thousands of instances share them. At every seed at most ${COVER_CHECK.triangles} triangles (a tuft is about 30-60 voxels), nothing floating, and the seeds other shapes.`;
 
 /**
  * What the request says of a cellar (T417, ADR-0091 point 4): how deep it goes, where the soil is, the part that digs it and what is checked.

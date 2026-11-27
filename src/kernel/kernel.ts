@@ -9,8 +9,8 @@ import { Sandbox, type Host } from './sandbox';
 import { apiErrors, describeEffect, repairGameSetup, validateEffects, Validator } from './validator';
 import { deathLevel, deathRule, fallbackDeath, type DeathVerdict } from './gameSetup';
 import { keptNature, crossingChanged, reshapedGravity, reshapedTerrain, reshapedWords, MAX_RESHAPED } from './reshape';
-import { askCover, COVER_TASK } from './agents/cover';
-import { coverErrors, coverInstance, coverOf, coverOnTile, coversGround, MAX_UNCOVERED, readCover, readUncovered, uncoveredKey, type CoverInstance, type CoverKind, type Uncovered } from './cover';
+import { askCover, COVER_TASK, namedKinds } from './agents/cover';
+import { COVER_PREFIX, coverErrors, coverInstance, coverOf, coverOnTile, coversGround, MAX_UNCOVERED, readCover, readUncovered, uncoveredKey, withCoverByName, type CoverInstance, type CoverKind, type Uncovered } from './cover';
 import { askAutomaton, askReshape, AUTOMATON_TASK, RESHAPE_TASK } from './agents/physicist';
 import { AutomataEngine, automatonWords, cloneAutomata, validateAutomaton, type AutomatonSpec, type FieldSample } from './automata';
 import { readWindView, relativeWind, sailPush, viewBytes, viewCorner, WIND_VIEW, windHere, windInView, windSpecOf, windViewOf, type WindHere, type WindView } from './wind';
@@ -2085,7 +2085,15 @@ export class Kernel {
    * (`VOID_CODE`), whatever a terrain of the generator says of that code.
    */
   private paletteOf(tiles: Record<string, TerrainDef> | undefined): Record<string, TerrainDef> {
-    return { '?': VOID_TILE, ...(tiles ?? {}), ...(this.config.nature.geography === 'void' ? { [VOID_CODE]: voidTerrain(languageOf(this.files)) } : {}) };
+    // A terrain of before that says no cover takes the seed's its name says (T546, ADR-0275), among the covers the library has, unless the
+    // master turned it off: in memory only, never written to the manifest.
+    const own = withCoverByName(tiles ?? {}, (m) => this.isCoverModel(m), this.terrain?.manifest.coverByName !== false);
+    return { '?': VOID_TILE, ...own, ...(this.config.nature.geography === 'void' ? { [VOID_CODE]: voidTerrain(languageOf(this.files)) } : {}) };
+  }
+
+  /** Whether the library has a program of the class `cover` with this id (T546). */
+  isCoverModel(model: string): boolean {
+    return !!this.forms.info(model) && this.forms.classOf(model).id === 'cover';
   }
 
   /**
@@ -4650,9 +4658,11 @@ export class Kernel {
 
   /**
    * The cover of a terrain changed with the world on (T545, ADR-0269, D1 of T509): a kind more, another density, one less, within the kernel's
-   * limits (`COVER_LIMITS`, `coverErrors`): only on the ground one walks, every program one the library has, of the class `cover`. One commit
-   * of the Council on the terrains' manifest (`councilMayWrite`): every place is drawn again with it. Only the master in a game of many, never
-   * from Lua (the cover is not in the state: it is how the terrain looks). The line of what changed, or why nothing did.
+   * limits (`COVER_LIMITS`, `coverErrors`): only on the ground one walks, every program one the library has, of the class `cover`, or a kind
+   * still to sculpt (T546, ADR-0275: an id `cover-…` the library does not have, with its `name` and `look`), which the `ModelDirector` puts in
+   * the Landscaper's queue and which is drawn when the library has it. One commit of the Council on the terrains' manifest (`councilMayWrite`):
+   * every place is drawn again with it. Only the master in a game of many, never from Lua (the cover is not in the state: it is how the
+   * terrain looks). The line of what changed, or why nothing did.
    */
   setCover(code: unknown, kinds: unknown, agent: AgentId = 'cartographer'): { ok: true; text: string } | { ok: false; reason: string } {
     if (this.mirror) return { ok: false, reason: 'solo il mondo cambia i suoi terreni' };
@@ -4671,9 +4681,14 @@ export class Kernel {
     if (!coversGround(tile)) return { ok: false, reason: `su «${tile.name}» non cresce niente: non è terra che si cammina` };
     const errors = coverErrors(code as string, kinds);
     if (errors.length) return { ok: false, reason: errors.join('; ') };
-    const next = readCover(kinds) ?? [];
+    // A program of the library says its name itself: only a kind still to sculpt keeps the one it was given (T546).
+    const next = (readCover(kinds) ?? []).map((k) => (this.forms.info(k.model) ? { model: k.model, density: k.density } : k));
     for (const k of next) {
-      if (!this.forms.info(k.model)) return { ok: false, reason: `la libreria non ha «${k.model}»` };
+      if (!this.forms.info(k.model)) {
+        // A kind still to sculpt (T546): the Landscaper writes it; without its name and look nobody knows what it is.
+        if (!k.model.startsWith(COVER_PREFIX) || !k.name || !k.look) return { ok: false, reason: `la libreria non ha «${k.model}» e non si sa che cosa scolpire (un tipo nuovo dice name e look)` };
+        continue;
+      }
       if (this.forms.classOf(k.model).id !== 'cover') return { ok: false, reason: `«${k.model}» non è della classe cover` };
     }
     const before = coverOf(tile) ?? [];
@@ -4691,7 +4706,7 @@ export class Kernel {
       this.applyFiles({ ...this.repo.working });
       return { ok: false, reason: 'il mondo si romperebbe' };
     }
-    const said = next.length ? next.map((k) => `${this.forms.info(k.model)?.name ?? k.model} ${String(k.density).replace('.', ',')} a casella`).join(', ') : 'nessuna';
+    const said = next.length ? next.map((k) => `${this.forms.info(k.model)?.name ?? k.name ?? k.model} ${String(k.density).replace('.', ',')} a casella${this.forms.info(k.model) ? '' : ' (da scolpire)'}`).join(', ') : 'nessuna';
     const c = this.repo.commit(`copertura di «${tile.name}»: ${said}`, 'agent');
     this.council.say(agent, 'propone', `la copertura di «${tile.name}»: ${said} (commit ${c.id})`);
     return { ok: true, text: `Su «${tile.name}» ora: ${said}.` };
@@ -4723,13 +4738,59 @@ export class Kernel {
         return lacking('error', `il Cartografo non risponde: ${(e as Error).message}`);
       }
       if (a.refusal && !a.code) return lacking('refusal', [...refused, a.refusal].join('; '));
-      const r = this.setCover(a.code, a.cover, 'cartographer');
+      // A new cover takes its id from its name (T546): the Landscaper sculpts it.
+      const r = this.setCover(a.code, this.namedCover(a.cover), 'cartographer');
       if (r.ok) return r;
       sentBack = r.reason;
       if (!refused.includes(r.reason)) refused.push(r.reason);
       this.council.say('kernel', 'scarta', sentBack, 'cartographer', COVER_TASK);
     }
     return lacking('invalid', refused.join('; ') || 'niente cambia');
+  }
+
+  /**
+   * The kinds of a cover the Council said, with their programs (T546, `namedKinds`): the library's as they are, a new one named from its
+   * name with an id no other model has, its texts within the fourth wall.
+   */
+  namedCover(raw: unknown): unknown[] {
+    const words = wordsOf(this.files);
+    const world = languageOf(this.files);
+    return namedKinds(raw, (id) => this.isCoverModel(id), (id) => !!this.forms.info(id) && !this.isCoverModel(id), (text) => metaBreak(text, words, world) !== undefined);
+  }
+
+  /** Whether a terrain of before that says no cover takes the seed's its name says (T546, ADR-0275): the terrains' manifest's switch. */
+  coverByNameOn(): boolean {
+    return this.terrain?.manifest.coverByName !== false;
+  }
+
+  /**
+   * The master turns the repair of the cover by the name on or off (T546, ADR-0275, D6 A of T509): `coverByName: false` in the terrains'
+   * manifest (on, the field goes), one commit; the places are drawn again. Only the master, never on a mirror (in a game of many the master's
+   * branch carries it, like every file) nor on a universe that is only read. The line of what changed, or why nothing did.
+   */
+  setCoverByName(on: boolean): { ok: true; text: string } | { ok: false; reason: string } {
+    if (this.mirror) return { ok: false, reason: 'lo decide il mondo: in una partita di molti dal ramo del master (modules/world.terrain/manifest.json → coverByName)' };
+    if (this.readOnly() !== undefined) return { ok: false, reason: 'questo universo si legge soltanto' };
+    if (!this.isMaster()) return { ok: false, reason: 'solo il master decide la copertura dal nome' };
+    const path = this.terrain?.manifestPath;
+    if (!path || !this.repo.working[path]) return { ok: false, reason: 'il mondo non ha i suoi terreni' };
+    if (this.coverByNameOn() === on) return { ok: false, reason: 'niente cambia' };
+    let man: Record<string, unknown>;
+    try {
+      man = JSON.parse(this.repo.working[path]!);
+    } catch {
+      return { ok: false, reason: 'i terreni del mondo non si leggono' };
+    }
+    if (on) delete man.coverByName;
+    else man.coverByName = false;
+    const text = JSON.stringify(man, null, 2) + '\n';
+    const invalid = this.validator.validateFile(path, text);
+    if (invalid.length) return { ok: false, reason: invalid.join(' · ') };
+    this.repo.write(path, text);
+    this.applyFiles({ ...this.repo.working });
+    const said = on ? 'accesa: i terreni che non dicono una copertura prendono quella del seme che dice il loro nome' : 'spenta: un terreno che non dice una copertura resta nudo';
+    this.repo.commit(`copertura dal nome ${on ? 'accesa' : 'spenta'}`, 'player');
+    return { ok: true, text: `Copertura dal nome ${said}.` };
   }
 
   /** The water's steps (T51b): `WATER_STEPS` every `WATER_EVERY` ticks while it moves; what one sees changes in the plans. */
@@ -10455,7 +10516,7 @@ export class Kernel {
     for (const id of this.modules.keys()) if (e.text.includes(id)) return this.modules.get(id)!.manifestPath;
     const t = e.task ?? '';
     if (t.startsWith('chunk.')) return 'modules/world.layouts/manifest.json';
-    if (t.startsWith('genesis.')) return t === 'genesis.terrain' || t === 'genesis.physics' || t === 'genesis.strata' ? 'modules/world.terrain/manifest.json' : 'world/bible.json';
+    if (t.startsWith('genesis.')) return t === 'genesis.terrain' || t === 'genesis.physics' || t === 'genesis.strata' || t === 'genesis.cover' ? 'modules/world.terrain/manifest.json' : 'world/bible.json';
     if (t.startsWith('content.')) return 'modules/items.base/manifest.json';
     if (t === 'action.judge') return 'modules/core.effects/logic.lua';
     if (t === 'spell.name') return this.files['modules/magic.spells/manifest.json'] ? 'modules/magic.spells/manifest.json' : 'modules/magic.runes/manifest.json';

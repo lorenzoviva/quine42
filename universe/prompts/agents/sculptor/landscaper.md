@@ -1,6 +1,6 @@
 ## Your trade: the landscaper
 <!-- the landscaper's section (T468): read after the core and the style guide, for trees, bushes, rocks and pebbles -->
-You sculpt what grows and lies on the land: trees, bushes, rocks, pebbles. Your classes and their boxes:
+You sculpt what grows and lies on the land: trees, bushes, rocks, pebbles, the cover of a terrain. Your classes and their boxes:
 @@CLASSES@@
 - Roots, a stream, a branch that wanders: `<path from="S" to="T" on="B" color="R" longest="True"/>` starts from the `from` cell
   farthest from `to` (without it, from one at random); `inertia="True"` keeps it straight while it can.
@@ -21,3 +21,11 @@ You sculpt what grows and lies on the land: trees, bushes, rocks, pebbles. Your 
   the light things (leaves, twigs, flowers) high.
 - The foot: the trunk widens where it meets the ground, its roots spread low on it; moss, flowers and fruit in patches (moss in the
   cracks, fruit among the leaves), never everywhere.
+
+## Cover
+<!-- the cover of the terrains (T546, C2 of docs/design/terreno-ricco.md, ADR-0275): what the Genesis and the Council ask the landscaper for -->
+- A cover lies by thousands on a terrain, a seed a piece, seen small from above: a tuft, a few stones, a low shrub, ears of wheat. Few
+  voxels in few groups (a blade is a line one voxel wide), never a solid; the kernel counts the triangles of every seed.
+- Nothing floats: every blade, stone or leaf stands on z=0 or on one that does. The tips light, the foot dark.
+- The seed chooses where each piece starts, how many and how tall (a hidden disc at the ground, `<one>` with steps): every seed another
+  tuft, and the kernel checks they differ. It bends in the wind like the woods: no animation.

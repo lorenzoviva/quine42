@@ -6994,13 +6994,14 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Quando è fatto: test e typecheck verdi, ADR, foto e misure del frame nell'esito.
 - Esito: la copertura dei terreni (C1, ADR-0268, kernel 0.10.43) con l'apertura a mondo acceso: un tipo in più con un commit tramite Referente e Cartografo, un'istanza che diventa una cosa con `uncover` (anche da Lua); il seme cambia aspetto e l'impronta è aggiornata con la ragione (senza copertura le mesh sono uguali a prima); rune escluse dalla copertura dopo la prova nel browser; manca C2 (Paesaggista, Genesi, riparazione dal nome, schemi del Cartografo e del Referente per nascondere una cosa); la cosa promossa ha scala 1 invece di 0,8-1,2; multigiocatore non provato nel browser; budget di token del Paesaggista alzato di 50; sicurezza: nessuna superficie nuova (`ChunkView.uncovered` letto senza fidarsi, `world.uncover` al più 24 per luogo, niente rotte nuove).
 
-### T546 · C2 Il Paesaggista della copertura — `da fare`
+### T546 · C2 Il Paesaggista della copertura — `fatto` (`365dd41f`)
 - Pipeline: claude · sforzo extra · stima 4% · approvato · priorità 2
 - Step: 45
 - Dipende da: T545
 - Contesto: § 7 (C2); D6 A.
 - Cosa fare: la sezione del prompt (`landscaper.md`: un ciuffo, pochi voxel, chiaro in cima, niente che galleggi), i controlli (al più 600 triangoli a seme, la varianza fra semi), la Genesi che sceglie la copertura per terreno dal nome e dalla descrizione e la chiede, il `ModelDirector` che la mette in fila, `MockAiModels`, la riparazione senza chiamate per gli universi di prima (i modelli di copertura del seme per i terreni che il nome dice prato, bosco, grano, sabbia), spegnibile dal master; anche le coperture aggiunte a mondo acceso di T545 passano da qui.
 - Browser: sì. Quando è fatto: test verdi, una Genesi offline con la copertura vista.
+- Esito: il Paesaggista della copertura (C2 di T509, ADR-0275, kernel 0.10.47): la Genesi sceglie la copertura di ogni terreno dal nome e dalla descrizione (`genesis.cover`, libreria o al più 6 nuove col nome e l'aspetto), il `ModelDirector` mette in fila quelle nuove (`cover` in `REUSE_CLASSES`), la sezione «Cover» del Paesaggista e i controlli a ogni seme (≤ 600 triangoli, niente che galleggi, semi diversi con `shapeDistance` ≥ 0,25), `MockAiModels`, la riparazione dal nome per gli universi di prima (prato/prateria/aiuola/bosco/grano/sabbia, in memoria) spegnibile dal master (`coverByName: false`, `setCoverByName`, riga della console), a mondo acceso un tipo nuovo da scolpire tramite `terrain.cover` (cambiato il test di T545 che si aspettava il rifiuto); impronta del seme invariata; `lab/scripts/copertura-dal-nome.ts`; non provati il Paesaggista vero su Gemini e l'interruttore in multigiocatore (solo dal ramo del master); test lanciati con `node node_modules/vitest/vitest.mjs run` (la suite intera ha dato 3 fallimenti, corretti e riprovati file per file); sicurezza: nessuna superficie nuova.
 
 ### T547 · C3 La grana del suolo — `fatto` (`5909519d`)
 - Pipeline: claude · sforzo high · stima 2% · approvato · priorità 2
