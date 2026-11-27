@@ -10,10 +10,11 @@
 
 import fs from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { CASES, casoLine, EXAMPLES, gridHash, REPO_3D, SEEDS_OF_CASES } from '../lab/banco/conformita/casi';
-import { runReference } from '../lab/banco/conformita/riferimento';
+import { CASES, casoLine, codaLine, EXAMPLES, gridHash, REPO_2D, REPO_3D, REPO_SEARCH, SEEDS_OF_CASES } from '../lab/banco/conformita/casi';
+import { runReference, VARIANTS } from '../lab/banco/conformita/riferimento';
 import { OFFICIAL_FILES } from '../lab/mjx/official/index';
 import { run, runOn, type Grid3, type Program3 } from '../src/mj/engine';
+import { dotnetQueue, INFERENCE_LIMITS } from '../src/mj/infer';
 import { compileMjx, mjxIncludes } from '../src/mj/model';
 import { MJX_LIMITS } from '../src/mj/run';
 
@@ -24,6 +25,9 @@ interface Outcome {
 }
 interface Recorded {
   caso: { seeds: number[]; draws: number; lines: string[] };
+  coda: { seeds: number[]; ops: number; lines: string[] };
+  ricerca: Record<string, { size: [number, number, number]; steps: number; seeds: Record<string, { steps: number; finished: boolean; hash: string }> }>;
+  piani: Record<string, { size: [number, number, number]; steps: number; seeds: Record<string, { steps: number; finished: boolean; hash: string }> }>;
   programmi: Record<string, Record<string, Outcome | string>>;
   modelli: Record<string, { size: [number, number, number]; steps: number; seeds: Record<string, { steps: number; finished: boolean; hash: string }> }>;
   esempi: Record<string, Record<string, { steps: number; finished: boolean; hash: string }>>;
@@ -58,6 +62,17 @@ describe('System.Random di .NET', () => {
   it('la copia tira gli stessi numeri di .NET: Next, Next(n) e NextDouble, bit per bit, anche coi semi negativi', () => {
     expect(recorded.caso.lines).toHaveLength(recorded.caso.seeds.length);
     for (let i = 0; i < recorded.caso.seeds.length; i++) expect(casoLine(recorded.caso.seeds[i], recorded.caso.draws)).toBe(recorded.caso.lines[i]);
+  });
+});
+
+describe('PriorityQueue di .NET (la frontiera di Search, T530)', () => {
+  it('la copia del riferimento e quella del motore tolgono ciò che toglie .NET, anche fra priorità pari', () => {
+    expect(recorded.coda.lines).toHaveLength(recorded.coda.seeds.length);
+    for (let i = 0; i < recorded.coda.seeds.length; i++) {
+      const seed = recorded.coda.seeds[i];
+      expect(codaLine(seed, recorded.coda.ops), `riferimento, seme ${seed}`).toBe(recorded.coda.lines[i]);
+      expect(codaLine(seed, recorded.coda.ops, dotnetQueue()), `motore, seme ${seed}`).toBe(recorded.coda.lines[i]);
+    }
   });
 });
 
@@ -97,6 +112,31 @@ describe('il riferimento è l’originale', () => {
       expect(r.steps, name).toBe(m.steps);
       const out = runReference(fs.readFileSync(`${BENCH}/mxgmn/${name}.xml`, 'utf8'), m.size, 1, r.steps, OFFICIAL_FILES);
       expect({ steps: out.steps, finished: out.finished, hash: gridHash(out.text.trim()) }, name).toEqual(r.seeds['1']);
+    }
+  });
+
+  // The 2D models of the repository with `search` (T530): the reference's Search.Run is the original's (the others, CompleteSAW on seeds 2-3
+  // and CompleteSAWSmart, the script checks: lab/scripts/conformita-mj.ts -- --ricerca --originale).
+  it('sui modelli 2D con search (SequentialSokoban, SokobanLevel2, CompleteSAW col seme 1): la stessa griglia dell’originale, gli stessi passi', { timeout: 120_000 }, () => {
+    const QUICK_SEARCH: Array<[string, number[]]> = [['SequentialSokoban', [1, 2, 3]], ['SokobanLevel2', [1, 2, 3]], ['CompleteSAW', [1]]];
+    for (const [name, seeds] of QUICK_SEARCH) {
+      const m = REPO_SEARCH.find((o) => o.name === name)!;
+      const xml = fs.readFileSync(`${BENCH}/mxgmn/${name}.xml`, 'utf8');
+      for (const seed of seeds) {
+        const out = runReference(xml, m.size, seed, m.steps, OFFICIAL_FILES);
+        expect({ steps: out.steps, finished: out.finished, hash: gridHash(out.text.trim()) }, `${name} ${seed}`).toEqual(recorded.ricerca[name].seeds[String(seed)]);
+      }
+    }
+  });
+
+  // WaveDungeon (2D, a wfc on a sample), which the headless original reads since T530: the reference is the original, the weights of the
+  // overlap model counted on the grid's size included.
+  it('su WaveDungeon (2D, la wfc a sovrapposizione): la stessa griglia dell’originale su tre semi, i pesi dell’originale compresi', { timeout: 60_000 }, () => {
+    const m = REPO_2D.find((o) => o.name === 'WaveDungeon')!;
+    const xml = fs.readFileSync(`${BENCH}/mxgmn/${m.name}.xml`, 'utf8');
+    for (const seed of [1, 2, 3]) {
+      const out = runReference(xml, m.size, seed, m.steps, OFFICIAL_FILES);
+      expect({ steps: out.steps, finished: out.finished, hash: gridHash(out.text.trim()) }, `seme ${seed}`).toEqual(recorded.piani[m.name].seeds[String(seed)]);
     }
   });
 
@@ -160,7 +200,7 @@ describe('il nostro motore contro l’originale, una differenza alla volta', () 
 
   /** A model of mxgmn's repository from its text, run by our engine with the switch on: what uscite.json keeps of the C#'s run. */
   const model = (name: string, seed: number, edit: (xml: string) => string = (x) => x) => {
-    const m = REPO_3D.find((o) => o.name === name)!;
+    const m = [...REPO_3D, ...REPO_SEARCH, ...REPO_2D].find((o) => o.name === name)!;
     const xml = edit(fs.readFileSync(`${BENCH}/mxgmn/${name}.xml`, 'utf8'));
     const files = mjxIncludes(xml, (f) => OFFICIAL_FILES[f], { original: true });
     const p = compileMjx(xml, { size: m.size, files, original: true, semantics: 'mj' }).program as Program3;
@@ -194,18 +234,13 @@ describe('il nostro motore contro l’originale, una differenza alla volta', () 
     for (const name of NODES) for (const seed of [1, 2, 3]) expect(model(name, seed), `${name} ${seed}`).toEqual(recorded.modelli[name].seeds[String(seed)]);
   });
 
-  // After A1-4 the models with a wfc have the original's grid, voxel by voxel, but not its steps: the original's wfc observes one cell per
-  // step (A1-5, the it.fails of Surface below). SeaVilla and ModernHouse too, with their paths, fields and maps. SubmergedKnots stops at the
-  // 50 000 steps of the run, so another count of steps is another grid (A1-5).
-  const GRIDS = ['Apartemazements', 'ClosedSurface', 'ColoredKnots', 'Escher', 'EscherSurface', 'Knots3D', 'OrientedEscher', 'Partitioning', 'PeriodicEscher', 'PillarsOfEternity', 'SelectLongKnots', 'Surface', 'SeaVilla', 'ModernHouse'];
-  it(`${GRIDS.length} modelli con la wfc hanno già la griglia dell’originale, voxel per voxel su tre semi (i passi della wfc sono di A1-5)`, { timeout: 180_000 }, () => {
-    for (const name of GRIDS)
-      for (const seed of [1, 2, 3]) {
-        const r = recorded.modelli[name].seeds[String(seed)];
-        const o = model(name, seed);
-        expect({ hash: o.hash, finished: o.finished }, `${name} ${seed}`).toEqual({ hash: r.hash, finished: r.finished });
-        expect(o.steps, `${name} ${seed}: i passi`).toBeLessThan(r.steps);
-      }
+  // A1-5's row (T530): the wfc takes the original's steps (WFCNode.Go: the good seed and the new grid, empty; one observation a step; the
+  // step that writes the patterns; its nodes; the end), with our two corrections, on which no model of the repository depends on twenty seeds
+  // (lab/banco/conformita/misure.md, ADR-0276). The 14 models with a wfc had the original's grid since A1-4, now its steps too; and
+  // SubmergedKnots, which the 50 000 steps of the run stop in the middle of the nodes of its wfc.
+  const WAVES = ['Apartemazements', 'ClosedSurface', 'ColoredKnots', 'Escher', 'EscherSurface', 'Knots3D', 'OrientedEscher', 'Partitioning', 'PeriodicEscher', 'PillarsOfEternity', 'SelectLongKnots', 'Surface', 'SeaVilla', 'ModernHouse', 'SubmergedKnots'];
+  it(`${WAVES.length} modelli con la wfc come l’originale, voxel per voxel su tre semi, coi passi e la fine (l’interruttore acceso: un’osservazione per passo)`, { timeout: 180_000 }, () => {
+    for (const name of WAVES) for (const seed of [1, 2, 3]) expect(model(name, seed), `${name} ${seed}`).toEqual(recorded.modelli[name].seeds[String(seed)]);
   });
 
   // What else the switch on already gives as the original after A1-2 (their own rows are later: the convolution, path's neighbours, the
@@ -215,8 +250,54 @@ describe('il nostro motore contro l’originale, una differenza alla volta', () 
     for (const name of ALREADY) for (const seed of [1, 2, 3]) expect(model(name, seed), `${name} ${seed}`).toEqual(recorded.modelli[name].seeds[String(seed)]);
   });
 
-  it.fails('Surface come l’originale (l’interruttore acceso): la wfc osserva una cella per passo (509 passi col seme 1, da noi 2)', () => {
+  it('Surface come l’originale (l’interruttore acceso): la wfc osserva una cella per passo (509 passi col seme 1)', () => {
     expect(model('Surface', 1).steps).toBe(recorded.modelli.Surface.seeds['1'].steps);
+  });
+
+  it('tutti i 36 modelli 3D del repository sono l’originale con l’interruttore acceso: ognuno in una riga della catena', () => {
+    const rows = new Set([...ROW, ...BRANCHES, ...NODES, ...WAVES, ...ALREADY]);
+    expect([...rows].sort()).toEqual(REPO_3D.map((m) => m.name).sort());
+  });
+
+  // The 2D models of the repository with `search` (T530, casi.ts: REPO_SEARCH): on a flat grid the original's Search.Run (the frontier
+  // .NET's PriorityQueue, its forward estimate), within our ceilings. The time of a search is a ceiling of ours (INFERENCE_LIMITS.searchMs,
+  // 10 s), which a busy machine reaches on CompleteSAWSmart: raised here, so that what is checked is the search and not the clock.
+  it('i modelli 2D con search come l’originale, voxel per voxel coi passi e la fine (l’interruttore acceso: Search.Run dell’originale)', { timeout: 300_000 }, () => {
+    const was = INFERENCE_LIMITS.searchMs;
+    INFERENCE_LIMITS.searchMs = 240_000;
+    try {
+      const SEARCHED: Array<[string, number[]]> = [['CompleteSAW', [1, 2, 3]], ['CompleteSAWSmart', [1, 2]], ['SequentialSokoban', [1, 2, 3]], ['SokobanLevel2', [1, 2, 3]]];
+      for (const [name, seeds] of SEARCHED) for (const seed of seeds) expect(model(name, seed), `${name} ${seed}`).toEqual(recorded.ricerca[name].seeds[String(seed)]);
+    } finally {
+      INFERENCE_LIMITS.searchMs = was;
+    }
+  });
+
+  // The two corrections of the wfc we keep (ADR-0263): WaveDungeon's weights are counted on its sample, so our grid is not the original's on
+  // any seed, and it is the reference's with the two switched on: the only difference from the original is that one.
+  it('WaveDungeon da noi è il riferimento con le nostre due correzioni della wfc, e non l’originale (i pesi sul campione)', { timeout: 60_000 }, () => {
+    const m = REPO_2D.find((o) => o.name === 'WaveDungeon')!;
+    const xml = fs.readFileSync(`${BENCH}/mxgmn/${m.name}.xml`, 'utf8');
+    for (const seed of [1, 2, 3]) {
+      VARIANTS.wfcEveryCell = VARIANTS.overlapSampleSize = true;
+      let mended: ReturnType<typeof runReference>;
+      try {
+        mended = runReference(xml, m.size, seed, m.steps, OFFICIAL_FILES);
+      } finally {
+        VARIANTS.wfcEveryCell = VARIANTS.overlapSampleSize = false;
+      }
+      const o = model(m.name, seed);
+      expect(o, `seme ${seed}`).toEqual({ steps: mended.steps, finished: mended.finished, hash: gridHash(mended.text.trim()) });
+      expect(o.hash, `seme ${seed}: l’originale`).not.toBe(recorded.piani[m.name].seeds[String(seed)].hash);
+    }
+  });
+
+  it('un modello con search che l’originale risolve oltre i nostri tetti (SokobanLevel1: 390 000 stati) da noi si ferma, non finito', { timeout: 120_000 }, () => {
+    const r = recorded.ricerca.SokobanLevel1.seeds['1'];
+    expect(r.finished).toBe(true);
+    const o = model('SokobanLevel1', 1);
+    expect(o.finished).toBe(false);
+    expect(o.steps).toBeLessThan(r.steps);
   });
 
   it('il borgo coi sentieri gira anche da noi: ogni porta collegata alla rete (con un altro caso)', () => {

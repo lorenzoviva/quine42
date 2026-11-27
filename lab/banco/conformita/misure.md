@@ -1,6 +1,6 @@
 # Le misure di T500
 
-Fatte il 2026-11-23 sul kernel 0.10.29 con `lab/scripts/conformita-mj.ts` (lo studio: [`docs/design/markov-allineamento.md`](../../../docs/design/markov-allineamento.md)).
+Fatte il 2026-11-23 sul kernel 0.10.29 con `lab/scripts/conformita-mj.ts` (le sezioni «dopo A1-…» dopo ogni task della catena, la più recente per prima) (lo studio: [`docs/design/markov-allineamento.md`](../../../docs/design/markov-allineamento.md)).
 L'originale è il C# di mxgmn al commit `42aaf24` (.NET SDK 6.0.300), il riferimento `riferimento.ts`, il nostro motore quello di `src/mj/`.
 
 ## System.Random (`--caso`)
@@ -208,6 +208,107 @@ Forma / lettere, la mediana delle coppie di 6 semi; nel nostro motore dalla copi
 | Surface | 0.657 / 0.657 | 0.657 / 0.657 | wfc |
 | Voronoi | 0.000 / 0.518 | 0.000 / 0.486 | one, all |
 
+
+## Il nostro motore con l’interruttore acceso, dopo A1-5 (`--modelli --mj`, `--ricerca`, `--piani`, `--correzioni`, T530)
+
+Fatte il 2026-11-27 dopo T530 (A1-5: la `wfc` e l’inferenza dell’originale, [ADR-0276](../../../docs/adr/0276-la-wfc-e-l-inferenza-dell-originale.md)).
+L’originale è stato fatto girare di nuovo (il C# al commit `42aaf24`, .NET SDK 6.0.300; il `Program.cs` senza grafica legge ora le `.png`).
+
+**I 36 modelli 3D** (`--modelli --mj`, tre semi): **36 su 36** voxel per voxel coi passi e la fine. In più di A1-4 i 15 con la `wfc`: la
+nostra osserva ora una cella per passo (il seme buono e la griglia nuova vuota, un passo per osservazione, il passo che scrive i motivi), e
+così SubmergedKnots, che i 50 000 passi della corsa fermano a metà dei nodi della sua `wfc`, arriva alla stessa griglia.
+
+| modello | scatola | il riferimento: passi, fine | noi con l’interruttore acceso: passi, fine | noi = riferimento | la griglia |
+|---|---|---|---|---|---|
+| Apartemazements | 8×8×8 | 275, 244, 298; finisce | 275, 244, 298; finisce | **sì** (3 semi) | **sì** (3 semi) |
+| CarmaTower | 12×12×18 | 3786, 3243, 2724; finisce | 3786, 3243, 2724; finisce | **sì** (3 semi) | **sì** (3 semi) |
+| ClosedSurface | 12×12×12 | 324, 305, 326; finisce | 324, 305, 326; finisce | **sì** (3 semi) | **sì** (3 semi) |
+| ColoredKnots | 12×12×12 | 2134, 2138, 2135; finisce | 2134, 2138, 2135; finisce | **sì** (3 semi) | **sì** (3 semi) |
+| Counting | 8×8×8 | 2, 2, 2; finisce | 2, 2, 2; finisce | **sì** (3 semi) | **sì** (3 semi) |
+| DualRetraction3D | 27×27×27 | 107, 136, 115; finisce | 107, 136, 115; finisce | **sì** (3 semi) | **sì** (3 semi) |
+| Escher | 8×8×8 | 79, 75, 96; finisce | 79, 75, 96; finisce | **sì** (3 semi) | **sì** (3 semi) |
+| EscherSurface | 8×8×8 | 123, 116, 118; finisce | 123, 116, 118; finisce | **sì** (3 semi) | **sì** (3 semi) |
+| Growth | 29×29×29 | 3000, 3000, 3000; finisce 0/3 | 3000, 3000, 3000; finisce 0/3 | **sì** (3 semi) | **sì** (3 semi) |
+| Hills | 40×40×12 | 8018, 8019, 8014; finisce | 8018, 8019, 8014; finisce | **sì** (3 semi) | **sì** (3 semi) |
+| Keys | 23×23×23 | 356, 356, 356; finisce | 356, 356, 356; finisce | **sì** (3 semi) | **sì** (3 semi) |
+| Knots3D | 8×8×8 | 175, 172, 173; finisce | 175, 172, 173; finisce | **sì** (3 semi) | **sì** (3 semi) |
+| MazeGrowth | 27×27×27 | 2197, 2197, 2197; finisce | 2197, 2197, 2197; finisce | **sì** (3 semi) | **sì** (3 semi) |
+| MazeTrail | 27×27×27 | 1000, 1000, 1000; finisce 0/3 | 1000, 1000, 1000; finisce 0/3 | **sì** (3 semi) | **sì** (3 semi) |
+| ModernHouse | 9×9×4 | 112, 764, 140; finisce | 112, 764, 140; finisce | **sì** (3 semi) | **sì** (3 semi) |
+| NoDeadEnds | 19×19×19 | 730, 730, 730; finisce | 730, 730, 730; finisce | **sì** (3 semi) | **sì** (3 semi) |
+| Noise | 24×24×24 | 12675, 12675, 12675; finisce | 12675, 12675, 12675; finisce | **sì** (3 semi) | **sì** (3 semi) |
+| OddScale3D | 8×8×8 | 3166, 3447, 3252; finisce | 3166, 3447, 3252; finisce | **sì** (3 semi) | **sì** (3 semi) |
+| OpenCave3D | 40×40×40 | 116, 120, 55; finisce | 116, 120, 55; finisce | **sì** (3 semi) | **sì** (3 semi) |
+| OrientedEscher | 6×6×6 | 23, 26, 14; finisce | 23, 26, 14; finisce | **sì** (3 semi) | **sì** (3 semi) |
+| ParallelGrowth | 29×29×29 | 24, 24, 24; finisce 0/3 | 24, 24, 24; finisce 0/3 | **sì** (3 semi) | **sì** (3 semi) |
+| Partitioning | 11×11×3 | 119, 113, 121; finisce | 119, 113, 121; finisce | **sì** (3 semi) | **sì** (3 semi) |
+| PeriodicEscher | 8×8×8 | 95, 104, 85; finisce | 95, 104, 85; finisce | **sì** (3 semi) | **sì** (3 semi) |
+| PillarsOfEternity | 9×9×9 | 84, 119, 105; finisce | 84, 119, 105; finisce | **sì** (3 semi) | **sì** (3 semi) |
+| RegularSAW | 19×19×19 | 144, 316, 212; finisce | 144, 316, 212; finisce | **sì** (3 semi) | **sì** (3 semi) |
+| RegularSAWRestart | 19×19×19 | 729, 729, 729; finisce | 729, 729, 729; finisce | **sì** (3 semi) | **sì** (3 semi) |
+| River | 20×20×20 | 13690, 13210, 14320; finisce | 13690, 13210, 14320; finisce | **sì** (3 semi) | **sì** (3 semi) |
+| SeaVilla | 10×10×4 | 1247, 1294, 1080; finisce | 1247, 1294, 1080; finisce | **sì** (3 semi) | **sì** (3 semi) |
+| SelectLongKnots | 10×10×10 | 1114, 1079, 1180; finisce | 1114, 1079, 1180; finisce | **sì** (3 semi) | **sì** (3 semi) |
+| SoftPath | 80×80×80 | 178, 203, 186; finisce | 178, 203, 186; finisce | **sì** (3 semi) | **sì** (3 semi) |
+| StairsPath | 33×33×33 | 29, 28, 23; finisce | 29, 28, 23; finisce | **sì** (3 semi) | **sì** (3 semi) |
+| StochasticVoronoi | 50×50×50 | 125001, 125001, 125001; finisce | 125001, 125001, 125001; finisce | **sì** (3 semi) | **sì** (3 semi) |
+| StrangeDungeon | 29×29×29 | 148, 161, 152; finisce | 148, 161, 152; finisce | **sì** (3 semi) | **sì** (3 semi) |
+| SubmergedKnots | 12×12×12 | 50000, 50000, 50000; finisce 0/3 | 50000, 50000, 50000; finisce 0/3 | **sì** (3 semi) | **sì** (3 semi) |
+| Surface | 10×10×10 | 509, 507, 539; finisce | 509, 507, 539; finisce | **sì** (3 semi) | **sì** (3 semi) |
+| Voronoi | 60×60×60 | 66, 70, 77; finisce | 66, 70, 77; finisce | **sì** (3 semi) | **sì** (3 semi) |
+
+**PriorityQueue di .NET** (`--caso`): 5 semi × 2000 operazioni (inserimenti con priorità di quattro valori, molti pari, e prelievi): la copia
+del riferimento (`dotnet-priority-queue.ts`) e quella del motore (`DotnetQueue` in `src/mj/infer.ts`) tolgono ciò che toglie .NET, nello
+stesso ordine anche fra le priorità pari.
+
+**I modelli 2D con `search`** (`--ricerca --originale --mj`, tre semi; i ms su una macchina con altri lavori accesi). Il riferimento è il C#
+voxel per voxel su tutti quelli che fa girare; il nostro motore anche, tranne CompleteSAWSmart col seme 3, che supera il nostro tetto di
+tempo di una ricerca (10 s: l’originale vi tiene 4 375 stati in 15 tentativi, e il riferimento ci mette 25 s); col tetto alzato (come nel
+test, che lo alza per i semi 1 e 2) anche il seme 3 è la griglia del C#, in 22 s. SokobanLevel1 (390 000 stati), MultiSokoban9 (190 000) e MultiSokoban8 (2,1 milioni di stati; il C# ne fa
+due semi in 300 s, 65 e 72 passi, e non è in `uscite.json`) superano i nostri 100 000 stati: da noi la corsa si ferma, non finita, come
+quando finisce il tempo.
+
+| modello | scatola | riferimento = C# | il riferimento: passi, fine, stati, ms | noi: passi, fine, ms | noi = riferimento |
+|---|---|---|---|---|---|
+| CompleteSAW | 19×19×1 | **sì** (3 semi) | 89, finisce, 7386, 2485; 89, finisce, 17718, 5829; 89, finisce, 18387, 6772 | 89, finisce, 2231; 89, finisce, 4824; 89, finisce, 4513 | **sì** (3 semi) |
+| CompleteSAWSmart | 23×23×1 | **sì** (3 semi) | 133, finisce, 1395, 8162; 133, finisce, 499, 2534; 133, finisce, 4375, 25006 | 133, finisce, 7294; 133, finisce, 2629; 13, non finisce, 10022 | no: 1 sì, 2 sì, 3 no (il tempo) |
+| SequentialSokoban | 20×20×1 | **sì** (3 semi) | 148, finisce, 440, 564; 108, finisce, 647, 621; 172, finisce, 620, 511 | 148, finisce, 241; 108, finisce, 422; 172, finisce, 423 | **sì** (3 semi) |
+| SokobanLevel2 | 5×4×1 | **sì** (3 semi) | 49, finisce, 1237, 30; 49, finisce, 1215, 47; 49, finisce, 1223, 44 | 49, finisce, 33; 49, finisce, 37; 49, finisce, 33 | **sì** (3 semi) |
+| SokobanLevel1 | 14×9×1 | il C# gira (215 passi, 390 000 stati); il riferimento no, oltre i nostri tetti | — | 1, non finisce, 9404; 1, non finisce, 9567; 1, non finisce, 8630 | — |
+| MultiSokoban9 | 9×9×1 | il C# gira (155, 159, 147 passi, 190 000 stati); il riferimento no | — | 1, non finisce, 10004; 1, non finisce, 10002; 1, non finisce, 10003 | — |
+
+**WaveDungeon** (`--piani --originale --mj`, tre semi): il riferimento è il C# voxel per voxel (la `wfc` a sovrapposizione coi pesi
+dell’originale), e il nostro motore è il riferimento con le nostre due correzioni accese, voxel per voxel coi passi: la sola differenza
+dall’originale è quella dichiarata.
+
+| modello | scatola | riferimento = C# | il riferimento: passi | noi = riferimento con le nostre correzioni | noi: passi |
+|---|---|---|---|---|---|
+| WaveDungeon | 50×50×1 | **sì** (3 semi) | 1449, 1272, 1266 | **sì** (3 semi) | 1490, 1355, 1315 |
+
+**Le due correzioni della `wfc` che teniamo** (`--correzioni --semi 20`, ADR-0263): il riferimento con la correzione accesa contro
+l’originale, seme per seme. Nessuno dei 15 modelli 3D con la `wfc` dipende dalla contraddizione sulla sola cella 0; i pesi della
+sovrapposizione cambiano ogni seme di WaveDungeon (la griglia di 50 × 50 conta le finestre di un campione di 17 × 15 come se fosse grande
+quanto lei). Nessun modello 3D usa la sovrapposizione (l’originale la fa solo su una griglia piana).
+
+| modello | correzione | semi che cambiano | quali | ms |
+|---|---|---|---|---|
+| Apartemazements | `wfcEveryCell` | 0 su 20 | — | 4158 |
+| ClosedSurface | `wfcEveryCell` | 0 su 20 | — | 7108 |
+| ColoredKnots | `wfcEveryCell` | 0 su 20 | — | 4624 |
+| Escher | `wfcEveryCell` | 0 su 20 | — | 13570 |
+| EscherSurface | `wfcEveryCell` | 0 su 20 | — | 4853 |
+| Knots3D | `wfcEveryCell` | 0 su 20 | — | 1191 |
+| ModernHouse | `wfcEveryCell` | 0 su 20 | — | 37385 |
+| OrientedEscher | `wfcEveryCell` | 0 su 20 | — | 26260 |
+| Partitioning | `wfcEveryCell` | 0 su 20 | — | 226 |
+| PeriodicEscher | `wfcEveryCell` | 0 su 20 | — | 192168 |
+| PillarsOfEternity | `wfcEveryCell` | 0 su 20 | — | 91543 |
+| SeaVilla | `wfcEveryCell` | 0 su 20 | — | 67257 |
+| SelectLongKnots | `wfcEveryCell` | 0 su 20 | — | 3761 |
+| SubmergedKnots | `wfcEveryCell` | 0 su 20 | — | 11953 |
+| Surface | `wfcEveryCell` | 0 su 20 | — | 7274 |
+| WaveDungeon | `wfcEveryCell` | 0 su 20 | — | 21982 |
+| WaveDungeon | `overlapSampleSize` | 20 su 20 | 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20 | 23314 |
 
 ## Il nostro motore con l’interruttore acceso, dopo A1-4 (`--modelli --mj`, T529)
 
