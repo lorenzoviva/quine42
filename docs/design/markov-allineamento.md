@@ -383,7 +383,8 @@ Nessuna riscrittura dà la griglia di prima; si può tenere il **senso** di un p
 3. **Le estensioni restano** (forme, `pieces`, `import`, `#N`, `[..]`, `ground`/`soil`, `clear`, i tetti del mondo, `Stepper`, la traccia):
    dentro la semantica dell'originale, dove l'originale non dice niente.
 4. **Le prestazioni**: l'algoritmo dell'originale è già incrementale (gli spostamenti per valore, la lista dei cambi); il censimento per righe
-   (ADR-0142) si tiene solo dove non cambia l'ordine. Si misura sul seme e sugli universi (`lab/scripts/misura-mj.ts`).
+   (ADR-0142) si tiene solo dove non cambia l'ordine. Si misura sul seme e sugli universi (`lab/scripts/misura-mj.ts`; con le due
+   semantiche `lab/scripts/prestazioni-mj.ts`, T532).
 5. **L'esportazione** è una funzione pura (`src/mj/export.ts`), provata così: il programma esportato fatto girare nel riferimento dà la
    griglia del motore allineato.
 
@@ -409,6 +410,22 @@ suoi test di conformità girati da `it.fails` a `it`. Le stime sono nella scala 
 | A1-12 | **Il controllo della varianza**: due semi a confronto nei controlli dello Scultore per le classi che devono variare (un avviso sotto la soglia, poi un errore se l'autore vuole) | claude · high · 3% | A1-10, domanda 6 | — |
 | A1-13 | **L'esportazione**: `src/mj/export.ts` (la tabella del § 3.8), il testo, le risorse e la riga di `models.xml`; dove si offre (laboratorio, editor, sito) | claude · high · 6% | A1-8 | ogni programma esportabile del seme e dei test: l'esportato nel riferimento = il nostro motore |
 | A1-14 | **La varianza, dopo**: la stessa misura di questo task sul motore allineato e, con l'autore, una prova pagata degli Scultori coi prompt nuovi | claude · high · 3% (più la prova pagata) | A1-11, A1-12 | — |
+
+**A1-7 è fatto** (T532, [ADR-0277](../adr/0277-le-prestazioni-del-motore-allineato.md), [`prestazioni.md`](../../lab/banco/conformita/prestazioni.md)):
+la misura (`lab/scripts/prestazioni-mj.ts`: ogni programma del seme, dei cinque universi e di mxgmn come il gioco ne fa le forme, con le due
+semantiche, due semi) ha trovato quattro costi dell'algoritmo dell'originale preso alla lettera, e il motore allineato li toglie senza
+cambiare un voxel (le 1 494 corse finite della misura di prima sono le stesse, coi passi e la fine; i 36 modelli restano l'originale). La
+scansione di tutta la griglia parte dalle celle della cella più rara quando è rara (`fromAnchor`: il censimento per righe dove tiene
+l'ordine, le corrispondenze rimesse nell'ordine della scansione con la loro chiave) o dalla scansione di prima e dalle celle scritte da
+allora (`rescanPattern`), pattern per pattern la via che costa meno; le marche della lista sono un bit a cella e solo per le varianti che
+combaciano; il registro oltre i 2 milioni di scritture si compatta fra un turno e l'altro (`compactLog`) e non lascia più l'originale; `path`
+non fa una funzione per cella. Con l'interruttore acceso le forme del seme che finiscono con le due semantiche passano da 51 s a 10,7 s (12 s
+la nostra), la memoria più alta da 387 a 56 MB; quelle degli universi da 180 s a 82 s (26 la nostra). `MODEL_TIME` resta 8 s, e
+`tests/forms-tempo.test.ts` tiene i tetti (metà del tempo del gioco a forma; le luci del sito sotto un millisecondo a tick). Ciò che resta
+lento o non finisce è della semantica e lo riscrive la migrazione: le `sequence` dentro le `map` che l'originale ripete (l'officina
+meccanica di `orichalcum` a 7,5 s con 4 707 passi contro 594), le regole che scrivono ciò che c'è (`k*` → `kk` e simili; in tutto 81 corse su 722 dei nostri programmi non finiscono), un `path`
+senza `steps`, i cicli del forte dell'autore (§ 6.3).
+
 
 **A1-5 è fatto** (T530, [ADR-0276](../adr/0276-la-wfc-e-l-inferenza-dell-originale.md)): con l'interruttore acceso la `wfc` fa i passi
 dell'originale (`WfcRunner`: il seme buono e la griglia nuova vuota, un passo per ogni osservazione del tentativo buono, il passo che scrive i
@@ -489,10 +506,11 @@ modelli di mxgmn come esempi; (8) le nostre estensioni che l'originale non ha (l
 - Le riscritture del § 6.2 sono contate, non fatte né fatte girare; quanti programmi del Concilio, riscritti, finiscano e passino i
   controlli lo dirà A1-8.
 - Che gli Scultori, con la semantica dell'originale e gli esempi di mxgmn, scrivano programmi che variano di più: nessuna prova pagata qui.
-- Dal T527: oltre i 2 milioni di scritture del registro della griglia (o dopo una `map`, una `wfc`, i `pieces`) la lista di un nodo si
-  ritrova con una scansione, e lì una corsa con l'interruttore acceso lascia l'originale, che tiene ogni cambio; nessun modello misurato ci
-  arriva. Le prestazioni con l'interruttore acceso sui programmi del gioco sono di A1-7 (sui modelli di mxgmn: come il motore di sempre,
-  CarmaTower 3-6 s contro 3,2-3,7 s ma con più passi). Un'unione che vale tutti i valori della griglia e un `*` nella stessa regola sono per
+- Dal T527: dopo una `map`, una `wfc` o i `pieces` la lista di un nodo si ritrova con una scansione, come nell'originale (i nodi dopo
+  sono nuovi sulla griglia nuova). Dal T532 il registro oltre i 2 milioni di scritture si compatta fra un turno e l'altro e le liste restano
+  quelle dell'originale; solo oltre gli 8 milioni (la memoria) ricomincia e lì una corsa con l'interruttore acceso lascia l'originale:
+  nessun programma misurato ci arriva (la cisterna di `mesa` passava i 2 milioni). Le prestazioni sono misurate (A1-7, T532,
+  [`prestazioni.md`](../../lab/banco/conformita/prestazioni.md)), sui programmi di oggi non migrati: la misura va rifatta dopo A1-8. Un'unione che vale tutti i valori della griglia e un `*` nella stessa regola sono per
   `Rule.Same` la stessa cella, per noi due (nessun modello misurato li ha).
 - Dal T529: una partenza di `path` che è anche un arrivo fa scendere la penna fuori dalle distanze, e l'originale si ferma con un'eccezione
   (o, per spigoli con `inertia`, va dove capita): da noi un `Mj3Error` col motivo, senza confronto col C#; una somma della `convolution` oltre

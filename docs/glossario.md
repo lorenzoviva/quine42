@@ -1074,6 +1074,18 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Dove vive**: `src/mj/engine.ts`
 - **Da non usare**: `cambi nascosti`, `scritture silenziose`
 
+### Scansione dall'àncora
+- **Inglese**: `fromAnchor`, `cellsWith`, `anchorKeys`, `ANCHOR_SHARE`
+- **Definizione**: con la semantica dell'originale (`mj`), la scansione di tutta la griglia di un nodo di regole (`RuleNode.Go` di MarkovJunior di mxgmn: le celle al passo del pattern e, per ognuna, le origini dove il pattern ne accetta il codice) fatta partire dalle celle della sua cella più rara (l'àncora), quando sono al più una su otto della griglia: ogni corrispondenza trovata prende la chiave dell'ordine dell'originale (la cella del passo che sta in lei, poi il posto del pattern su quella cella), e le chiavi ordinate sono la lista della scansione, corrispondenza per corrispondenza. Le celle dell'àncora si trovano una volta per scansione per tutte le varianti, nelle sole righe dove il censimento ne conta (ADR-0142, ADR-0277).
+- **Dove vive**: `src/mj/engine.ts`
+- **Da non usare**: `scansione veloce`, `scansione parziale` (la lista è quella intera)
+
+### Registro compattato
+- **Inglese**: `compactLog`, `logFrom`, `logShift`, `logReaders`, `LOG_CAP`, `LOG_HARD`, `pass`, `passed`
+- **Definizione**: con la semantica dell'originale (`mj`), il registro delle scritture della griglia che fra un turno e l'altro, oltre i 2 milioni di voci (`LOG_CAP`), perde ciò che nessun nodo leggerà più: prima della prima voce che un nodo di regole può ancora leggere (dove comincia il turno in cui gli è stato chiesto l'ultima volta); un nodo che la sua sequenza ha passato, o che è ai suoi `steps`, dimentica dov'era come farebbe il suo `reset`. Le liste restano quelle della lista dei cambi dell'originale, che li tiene tutti; solo oltre gli 8 milioni (`LOG_HARD`, la memoria) il registro ricomincia e le liste si ritrovano con una scansione. Nella nostra semantica il registro ricomincia ai 2 milioni come sempre (ADR-0268, ADR-0277).
+- **Dove vive**: `src/mj/engine.ts`
+- **Da non usare**: `registro` da solo (vedi «Gli omonimi»), `log pulito`
+
 ### Onda a passi
 - **Inglese**: `WfcRunner` (con `mj`), `pending`
 - **Definizione**: con la semantica dell'originale (`mj`), la `wfc` nei passi di MarkovJunior di mxgmn (`WFCNode.Go`): il primo trova il seme buono e la griglia diventa quella nuova, vuota; poi un passo per ogni osservazione del tentativo buono, che non scrive niente; poi il passo che scrive i motivi; poi i nodi della `wfc`. Le due correzioni restano nostre: la contraddizione su ogni cella, le finestre del campione contate sul campione (ADR-0263, ADR-0276). La nostra `wfc` osserva tutta l'onda in un passo.

@@ -22,6 +22,7 @@ nostro motore all'originale (la scelta A1 dell'autore del 22/11). Qui tre motori
 | ciò che l'originale ha stampato: i numeri di `System.Random` e la coda di .NET (`coda`), i programmi `c*`, l'esempio, i modelli 3D, i 2D con `search` (`ricerca`) e WaveDungeon (`piani`): passi, fine, l'impronta della griglia | `uscite.json` |
 | i casi in comune fra lo script e i test | `casi.ts` |
 | le misure di questo task | [`misure.md`](misure.md) |
+| le prestazioni del motore allineato (T532): il tempo e la memoria del seme, degli universi e dei modelli di mxgmn con le due semantiche, prima e dopo | [`prestazioni.md`](prestazioni.md), `lab/scripts/prestazioni-mj.ts`, `tests/forms-tempo.test.ts` |
 | lo script | `lab/scripts/conformita-mj.ts` |
 | i test | `tests/mj-conformita.test.ts` (e, contro il riferimento, `tests/mj-regole-originale.test.ts`, `mj-rami-originale`, `mj-nodi-originale`, `mj-wfc-originale`) |
 
