@@ -3,19 +3,19 @@
 > La fotografia che l'orchestratore riscrive e che chi lo sostituisce legge per prima (`orchestra.md`, punto 7): sotto le 75 righe, niente diario.
 > Gli eventi sono in [`orchestrazione.md`](orchestrazione.md).
 
-Aggiornato il 27/11/2026 21:40 CET, epoca 739 (neon). Crediti: vedi `stato`.
+Aggiornato il 28/11/2026 00:20 CET, epoca 741 (claude). Crediti: vedi `stato`.
 
 ## Stato attuale
 
 - **Obiettivo imminente (scadenza 1/12):** arrivare al **28-29/11** col nuovo motore MarkovJunior allineato (catena **A1**, T525-T535) e le prove sulle strutture modulari chiuse, per lanciare la generazione degli universi coi **100 $ di crediti API Anthropic** (scadono l'1/12; generatore già predisposto con **T542** integrato). **Soglia concordata:** aspettare al massimo il **27 o 28 sera**; se catena/ecosistema non sono pronti, partire comunque con la generazione per non sprecare i 100 $.
-- **Catena A1 (allineamento MJ, step 44, p0):** integrati T525-T531 (ultimo **T530**, `84e23405`, via T560: `wfc`/`search`, ADR-0276, 36/36 modelli 3D voxel per voxel). **T532** (A1-7 prestazioni, `claude` `xhigh`, p0) lanciato alle 20:23 CET e fermato alle 21:38 CET per limite 5h a un passo dalla fine (ADR-0277 e `studio-a17.md` già scritti, mancavano `AGENTS.md` e `architettura-dettagli.md`): riprende da solo dopo le **00:01 CET**. Seguono a p0: T533 (migrazione 0.10→0.11) → T534, T535; poi a p2 T536-T539.
+- **Catena A1 (allineamento MJ, step 44, p0):** integrati T525-T531 (ultimo **T530**, `84e23405`, via T560: `wfc`/`search`, ADR-0276, 36/36 modelli 3D voxel per voxel). **T532** (A1-7 prestazioni, ADR-0277) **integrato** (`70a8128b`): seme con mj 51 s → 10,7 s, universi 180 → 82 s, memoria 387 → 56 MB. Ora a p0: T533 (migrazione 0.10→0.11) → T534, T535; poi a p2 T536-T539.
 - **Strutture modulari (step 44):** **i quartieri di T543 restano validi** (l'autore li preferisce alle foto degli estratti di T557). **T557** (terza prova) **integrato** (`7f3ebf7a`): due set estratti (`neapolis` 49 tasselli, `mesa` 65), 7 domande D1-D7 in `domande/T557.md` (consiglio A a tutte, catena M1-M6 ~33 %). **T559** (quarta prova, `claude` `high`, 4 %, p1) pronto, parte al prossimo slot Claude.
 - **Terreno 3D e copertura (step 45):** rilievo vero, fondale, cascate, strati e regola 10 integrati (T474-T480, T482, T509); copertura C1 (`T545`), C2 (`T546`, `943ae18c`, ADR-0275, kernel `0.10.47`), C3 (`T547`), C4 (`T548`), C8 (`T552`) integrati; pronti C5 (`T549`), C6 (`T550`), C7 (`T551`), poi C9 (`T553`).
 - **Fasi e piattaforma:** Fase I/II in corso (run #2: T510, T513, T514 integrati; pronto T511→T512); Fase IV open beta preparata (T361-T368 integrati: OpenRouter PKCE + ZDR, `QUINE_PAGAMENTI=spenti`, inviti, Dockerfile/compose, `site/ia.html`; da provare su VM con T45f). Acqua/spazio (step 37): integrati T437-T449; restano T444, T450.
 
 ## Pronti e priorità
 
-- **In corso (1):** **T532** (p0, `claude` `xhigh`, sospeso per limite 5h: riprende dopo le 00:01 CET).
+- **In corso:** T519, T559 (`claude` `high`); T533 (p0) pronto, parte sul terzo slot.
 - **Crediti al 27/11 21:39 CET (residuo):** `claude` 5h 0 % (reset 23:59 CET), `week (all models)` 58 % (reset 03/12 16:59 CET; riepilogo `stato` segna `settimana 1 %`), fermo fino alle 23:59 CET; `agy` (`Gemini Models`) settimana 86 %, 5h 95 % (reset 23:14 CET); `fable` sospeso; generatore acceso, fermo su Claude.
 - **Pronti in coda (11, tutti su `claude`, nessuno spostabile su `agy` per browser/kernel/MJ):** p1 `T559`; p2 `T549`, `T550`, `T551`; p3 `T511`, `T519`, `T520`, `T523`, `T541`; p4 `T481`, `T483`. `daApprovare`: `T369`.
 
@@ -36,5 +36,5 @@ Aggiornato il 27/11/2026 21:40 CET, epoca 739 (neon). Crediti: vedi `stato`.
 
 ## Ultime 2 epoche
 
+- **741 (claude):** T532 integrato (`70a8128b`); T533 sbloccato.
 - **739 (neon):** rotazione su `neon` (Claude a limite 5h); T532 sospeso a fine lavoro (riprende dopo le 00:01 CET); nessun pronto spostabile su `agy`.
-- **738 (claude):** lanciato T532 (A1-7 prestazioni, `xhigh`, p0).
