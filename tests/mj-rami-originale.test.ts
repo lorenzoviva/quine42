@@ -150,11 +150,16 @@ describe('la wfc è un ramo senza genitore (WFCNode)', () => {
 
   it('un’onda senza soluzione non finisce il suo ramo e tiene il turno: chiesta di nuovo, sulla griglia cambiata, la trova', () => {
     // W must be X and R must be Y, side by side: no solution. The sequence goes on (W → B), and the turn, still the wave's, asks it again:
-    // R alone now, the whole grid becomes Y (C), and the run ends with the wave's branch. Ours leaves the wave out and ends.
+    // R alone now, the whole grid becomes Y (C), and the run ends with the wave's branch. Ours leaves the wave out and ends. Since T530 the
+    // wave takes the original's steps: the good seed (no cell is left to observe, Y everywhere from the R), then the step that writes it.
     const xml = '<sequence values="BWR"><all in="B" out="W"/><one in="W" out="R" steps="1"/><wfc values="BAC" tileset="dama" tries="2"><rule in="W" out="X"/><rule in="R" out="Y"/></wfc><all in="W" out="B"/></sequence>';
     for (const seed of [1, 2]) {
       const on = run(compileMjx(xml, { size: [3, 3, 1], files, semantics: 'mj' }).program, seed);
-      expect({ letters: letters(on.grid), steps: on.steps, finished: on.finished }).toEqual({ letters: 'C', steps: 5, finished: true });
+      expect({ letters: letters(on.grid), steps: on.steps, finished: on.finished }).toEqual({ letters: 'C', steps: 6, finished: true });
+      // The reference counts the same steps (its letters are others: it lays a tileset's colours by the order they appear, and this one,
+      // written for the test, has B in no tile).
+      const ref = runReference(xml, [3, 3, 1], seed, 1000, files);
+      expect({ steps: ref.steps, finished: ref.finished }).toEqual({ steps: 6, finished: true });
       const off = run(compileMjx(xml, { size: [3, 3, 1], files }).program, seed);
       expect({ letters: letters(off.grid), finished: off.finished }).toEqual({ letters: '.R', finished: true });
     }

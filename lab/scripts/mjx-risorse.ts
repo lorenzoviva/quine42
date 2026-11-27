@@ -40,6 +40,11 @@ const SAMPLES: Array<[string, string, string, string]> = [
   ['Room', 'D', 'A', 'ChainDungeon'],
   ['Maze', 'D', 'A', 'ChainDungeonMaze'],
 ];
+/** The flat rule files of the search models (T530): the program, the file of resources/rules/, the node's legend. */
+const FLAT_RULES: Array<[string, string, string]> = [
+  ['SokobanLevel1', 'Sokoban1', 'BDWIR'],
+  ['SokobanLevel2', 'Sokoban2', 'BIWARD'],
+];
 /** The overlap model's samples (wfc sample): the k-th colour, in the order colours first appear, is the k-th letter of the node. */
 const WAVE_SAMPLES: Array<[string, string, string]> = [['Dungeon', 'BWP', 'WaveDungeon']];
 
@@ -244,6 +249,18 @@ for (const program of RULE_PROGRAMS) {
     for (const c of el.children) visit(c, inner);
   };
   for (const r of roots) visit(r, r.attrs.folder);
+}
+
+// The flat rule files (T530): a .png whose left half is the input and the right half the output (Rule.Load with `file`), the colours on
+// the legend of the node by the order they first appear in the whole image, as LoadResource lays them.
+for (const [program, name, legend] of FLAT_RULES) {
+  const { W, H, pixels } = readPng(path.join(repo, 'resources', 'rules', `${name}.png`));
+  const o = ords(pixels);
+  if (o.some((k) => k >= legend.length)) throw new Error(`${program}: ${name} ha più colori della legenda "${legend}"`);
+  const letters = o.map((k) => legend[k]);
+  const half = W / 2;
+  const side = (dx: number) => letters.filter((_, i) => i % W >= dx && i % W < dx + half);
+  write(`${name}.txt`, `# ${SOURCE(`resources/rules/${name}.png`)}, with the legend "${legend}" of ${program}\n${text(side(0), half, H, 1)}\n->\n${text(side(half), half, H, 1)}`);
 }
 
 for (const [name, black, white, program] of SAMPLES) {

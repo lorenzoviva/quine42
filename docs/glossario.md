@@ -1070,9 +1070,21 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 
 ### Cambi che la lista non vede
 - **Inglese**: `unseen`, `unseenFrom`
-- **Definizione**: con la semantica dell'originale (`mj`), i tratti del registro della griglia che la lista di un nodo di regole salta: ciò che una `convolution` e un `convchain` scrivono, che MarkovJunior di mxgmn non mette nella sua lista dei cambi (`ip.changes`). Il registro li tiene (la traccia li vede); un nodo che ha già cercato li vede solo se qualcos'altro cambia lì o se cerca di nuovo da capo (ADR-0274).
+- **Definizione**: con la semantica dell'originale (`mj`), i tratti del registro della griglia che la lista di un nodo di regole salta: ciò che una `convolution` e un `convchain` scrivono (ADR-0274), ciò che un'osservazione riscrive del presente e gli stati della traiettoria di una ricerca (ADR-0276), che MarkovJunior di mxgmn non mette nella sua lista dei cambi (`ip.changes`). Il registro li tiene (la traccia li vede); un nodo che ha già cercato li vede solo se qualcos'altro cambia lì o se cerca di nuovo da capo.
 - **Dove vive**: `src/mj/engine.ts`
 - **Da non usare**: `cambi nascosti`, `scritture silenziose`
+
+### Onda a passi
+- **Inglese**: `WfcRunner` (con `mj`), `pending`
+- **Definizione**: con la semantica dell'originale (`mj`), la `wfc` nei passi di MarkovJunior di mxgmn (`WFCNode.Go`): il primo trova il seme buono e la griglia diventa quella nuova, vuota; poi un passo per ogni osservazione del tentativo buono, che non scrive niente; poi il passo che scrive i motivi; poi i nodi della `wfc`. Le due correzioni restano nostre: la contraddizione su ogni cella, le finestre del campione contate sul campione (ADR-0263, ADR-0276). La nostra `wfc` osserva tutta l'onda in un passo.
+- **Dove vive**: `src/mj/engine.ts`
+- **Da non usare**: `wfc lenta`, `wfc animata`
+
+### Ricerca dell'originale
+- **Inglese**: `search` (con `original`), `DotnetQueue`, `dotnetQueue`, `SearchError`, `searchZero`
+- **Definizione**: con la semantica dell'originale (`mj`) su una griglia piana, `search` come `Search.Run` di MarkovJunior di mxgmn: la frontiera è la coda con priorità di .NET 6 (un heap a quattro figli, che fra priorità pari toglie ciò che toglie .NET), la stima in avanti non prende un potenziale di 1000, `limit="0"` è venti tentativi che non tengono uno stato, una `prl` cerca senza rifare la traiettoria, una `all` con un `*` nell'uscita si ferma; un nostro tetto che la ferma ferma la corsa, non finita. In 3D resta la nostra (ADR-0276). Il riferimento del banco ne ha la sua traduzione e la sua coda (`searchRun`, `DotnetPriorityQueue`).
+- **Dove vive**: `src/mj/infer.ts`, `src/mj/engine.ts`; `lab/banco/conformita/riferimento.ts`, `lab/banco/conformita/dotnet-priority-queue.ts`
+- **Da non usare**: `ricerca a 2D` (è la ricerca dell'originale su una griglia piana), `coda .NET` per la frontiera nostra (`Frontier`)
 
 ### Testo dell'originale
 - **Inglese**: `original`, `originalProgram`, `originalPort`, `originalText`, `ORIGINAL_FILE_RE`
