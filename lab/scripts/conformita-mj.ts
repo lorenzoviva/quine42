@@ -5,7 +5,8 @@
 // ours (src/mj/engine.ts, never changed here). The original is the truth; the reference is checked against it and then stands in for it
 // where .NET is not there (the tests); ours is measured against both.
 //
-//   npx vite-node lab/scripts/conformita-mj.ts -- --caso [--registra]          System.Random: the copy against .NET (lab/banco/conformita/caso/)
+//   npx vite-node lab/scripts/conformita-mj.ts -- --caso [--registra]          System.Random and PriorityQueue (T530): the copies against .NET
+//                                                                              (lab/banco/conformita/caso/)
 //   npx vite-node lab/scripts/conformita-mj.ts -- --programmi [--registra]     the programs of the differences (c*, and T498's d*): the original,
 //                                                                              the reference, ours
 //   npx vite-node lab/scripts/conformita-mj.ts -- --modelli [--semi 1,2,3] [--solo A,B] [--originale] [--registra] [--mj]
@@ -14,6 +15,14 @@
 //                                                                              by the letters they write (our random numbers are others); with --mj
 //                                                                              ours with the switch of the semantics on (T526-T528), against the
 //                                                                              reference voxel by voxel, steps and end included (--programmi too)
+//   npx vite-node lab/scripts/conformita-mj.ts -- --ricerca [--semi 1,2,3] [--solo A,B] [--originale] [--registra] [--mj] [--tutti]
+//                                                                              the 2D models with search (T530): the C# against the reference
+//                                                                              (--tutti also those past our ceilings), then ours
+//   npx vite-node lab/scripts/conformita-mj.ts -- --piani [--originale] [--registra] [--mj]
+//                                                                              the other 2D models (WaveDungeon): the C# against the reference,
+//                                                                              ours against the reference with our two corrections of the wfc
+//   npx vite-node lab/scripts/conformita-mj.ts -- --correzioni [--semi 20]     which models depend on those two corrections (the reference with
+//                                                                              each switched on, against it as the original)
 //   npx vite-node lab/scripts/conformita-mj.ts -- --varianza [--semi 6] [--universi <cartella>] [--solo-concilio]
 //                                                                              how much the programs change between seeds: the seed's, the
 //                                                                              universes', the author's fort, the original's (in the reference)
@@ -26,8 +35,9 @@
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { CASES, CASO_SEEDS, casoLine, EXAMPLES, gridHash, REPO_3D, SEEDS_OF_CASES } from '../banco/conformita/casi';
-import { runReference } from '../banco/conformita/riferimento';
+import { CASES, CASO_SEEDS, casoLine, CODA_OPS, CODA_SEEDS, codaLine, EXAMPLES, gridHash, REPO_2D, REPO_3D, REPO_SEARCH, SEEDS_OF_CASES } from '../banco/conformita/casi';
+import { runReference, SEARCH_STATS, VARIANTS } from '../banco/conformita/riferimento';
+import { dotnetQueue } from '../../src/mj/infer';
 import { OFFICIAL_FILES } from '../mjx/official/index';
 import { run, runOn, type Grid3, type Program3 } from '../../src/mj/engine';
 import { compileMjx, mjxIncludes } from '../../src/mj/model';
@@ -140,12 +150,25 @@ function caso(report: Report): void {
   report.json.caso = { seeds: CASO_SEEDS, draws, same };
   if (flag('registra')) record((r) => (r.caso = { seeds: CASO_SEEDS, draws: 60, lines: net.map((l) => l.split(' ').slice(0, 62).join(' ')) }));
   console.log(same ? 'System.Random: uguale a .NET' : 'System.Random: DIVERSO');
+  // PriorityQueue<int, double> of .NET (T530): what Search's frontier dequeues, with many equal priorities; the reference's copy and the engine's.
+  const queue = execFileSync('dotnet', [CASO_DLL, 'coda', CODA_SEEDS.join(','), String(CODA_OPS)], { encoding: 'utf8' }).replace(/\r/g, '').trim().split('\n');
+  const refQueue = CODA_SEEDS.map((s) => codaLine(s, CODA_OPS));
+  const engineQueue = CODA_SEEDS.map((s) => codaLine(s, CODA_OPS, dotnetQueue()));
+  const sameRef = queue.every((l, i) => l === refQueue[i]);
+  const sameEngine = queue.every((l, i) => l === engineQueue[i]);
+  report.md.push(`## PriorityQueue di .NET\n\n${CODA_SEEDS.length} semi × ${CODA_OPS} operazioni (inserimenti con priorità di quattro valori, molti pari, e prelievi): la copia del riferimento ${sameRef ? '**come .NET**' : '**diversa**'}, quella del motore ${sameEngine ? '**come .NET**' : '**diversa**'}.\n`);
+  report.json.coda = { seeds: CODA_SEEDS, ops: CODA_OPS, sameRef, sameEngine };
+  if (flag('registra')) record((r) => (r.coda = { seeds: CODA_SEEDS, ops: CODA_OPS, lines: queue }));
+  console.log(`PriorityQueue: riferimento ${sameRef ? 'uguale' : 'DIVERSO'}, motore ${sameEngine ? 'uguale' : 'DIVERSO'}`);
 }
 
 // ---------------------------------------------------------------- --programmi
 
 interface Recorded {
   caso?: { seeds: number[]; draws: number; lines: string[] };
+  coda?: { seeds: number[]; ops: number; lines: string[] };
+  ricerca?: Record<string, { size: Vec3; steps: number; seeds: Record<string, { steps: number; finished: boolean; hash: string }> }>;
+  piani?: Record<string, { size: Vec3; steps: number; seeds: Record<string, { steps: number; finished: boolean; hash: string }> }>;
   programmi?: Record<string, Record<string, Outcome | string>>;
   esempi?: Record<string, Record<string, { steps: number; finished: boolean; hash: string }>>;
   modelli?: Record<string, { size: Vec3; steps: number; seeds: Record<string, { steps: number; finished: boolean; hash: string }> }>;
@@ -607,6 +630,167 @@ function censimento(report: Report): void {
   report.json.censimento = Object.fromEntries([...all].map(([k, v]) => [k, { programmi: totals.get(k), ...Object.fromEntries(v) }]));
 }
 
+// ---------------------------------------------------------------- --ricerca
+
+/**
+ * The 2D models of the repository with `search` (T530, casi.ts: REPO_SEARCH): with --originale the C# against the reference, voxel by voxel,
+ * the steps and the end; then ours (with --mj the switch on). The reference says how many states its searches kept (`visited` of
+ * Search.Run). A model whose searches go past our ceilings (`within: false`) runs in the reference only with --tutti.
+ */
+function ricerca(report: Report): void {
+  const seeds = (opt('semi') ?? '1,2,3').split(',').map(Number);
+  const only = opt('solo')?.split(',');
+  const withCs = flag('originale') && has(MJ_DLL);
+  const md = [
+    '## I modelli 2D del repository con `search`\n',
+    `Semi ${seeds.join(', ')}. «Riferimento = C#»: la stessa griglia, gli stessi passi, la stessa fine; gli stati sono quelli che le ricerche della corsa hanno tenuto (\`visited\` di Search.Run), nel riferimento. «Noi»${MJ ? ' con l’interruttore acceso' : ''}: = riferimento se la stessa griglia, gli stessi passi e la stessa fine; dove una ricerca supera i nostri tetti (100 000 stati, 10 s) la corsa si ferma, non finita.\n`,
+    '| modello | scatola | riferimento = C# | il riferimento: passi, fine, stati, ms | noi: passi, fine, ms | noi = riferimento |',
+    '|---|---|---|---|---|---|',
+  ];
+  const rec: NonNullable<Recorded['ricerca']> = {};
+  for (const m of REPO_SEARCH) {
+    if (only && !only.includes(m.name)) continue;
+    const xml = fs.readFileSync(path.join(BENCH, 'mxgmn', `${m.name}.xml`), 'utf8');
+    const refs = seeds.map((seed) => {
+      if (!m.within && !flag('tutti')) return undefined;
+      SEARCH_STATS.searches = 0;
+      SEARCH_STATS.visited = 0;
+      const t0 = Date.now();
+      const r = runReference(xml, m.size, seed, m.steps, OFFICIAL_FILES);
+      return { text: r.text.trim(), steps: r.steps, finished: r.finished, visited: SEARCH_STATS.visited, ms: Date.now() - t0 };
+    });
+    let csCell = 'non fatto girare';
+    if (withCs) {
+      const cs = runCs(`models/${m.name}.xml`, m.size, `${Math.min(...seeds)}-${Math.max(...seeds)}`, m.steps, undefined, REPO);
+      if (typeof cs === 'string') csCell = cs;
+      else {
+        rec[m.name] = { size: m.size, steps: m.steps, seeds: Object.fromEntries(cs.map((c) => [String(c.seed), { steps: c.steps, finished: c.finished, hash: gridHash(c.text) }])) };
+        const same = seeds.map((seed, i) => {
+          const c = cs.find((x) => x.seed === seed);
+          const r = refs[i];
+          return !!c && !!r && c.text === r.text && c.steps === r.steps && c.finished === r.finished;
+        });
+        csCell = refs.every((r) => !r) ? 'il C# gira (il riferimento no: oltre i nostri tetti, --tutti)' : same.every(Boolean) ? `**sì** (${same.length} semi)` : `no: ${same.map((v, i) => `${seeds[i]} ${v ? 'sì' : 'no'}`).join(', ')}`;
+      }
+    }
+    const refCell = refs.every(Boolean) ? refs.map((r) => `${r!.steps}, ${r!.finished ? 'finisce' : 'non finisce'}, ${r!.visited}, ${r!.ms}`).join('; ') : '—';
+    const files = mjxIncludes(xml, (f) => OFFICIAL_FILES[f], { original: true });
+    const ours = seeds.map((seed) => {
+      const t0 = Date.now();
+      const r = runOurs(xml, m.size, seed, m.steps, undefined, files);
+      return { ...r, ms: Date.now() - t0 };
+    });
+    const oursCell = ours.map((o) => `${o.steps}, ${o.finished ? 'finisce' : 'non finisce'}, ${o.ms}`).join('; ');
+    const same = ours.map((o, i) => {
+      const r = refs[i];
+      return !!r && o.letters === flat(r.text) && o.steps === r.steps && o.finished === r.finished;
+    });
+    const sameCell = refs.every(Boolean) ? (same.every(Boolean) ? `**sì** (${same.length} semi)` : `no: ${same.map((v, i) => `${seeds[i]} ${v ? 'sì' : 'no'}`).join(', ')}`) : '—';
+    md.push(`| ${m.name} | ${m.size.join('×')} | ${csCell} | ${refCell} | ${oursCell} | ${sameCell} |`);
+    console.log(m.name, csCell, '|', refCell, '|', oursCell, '|', sameCell);
+  }
+  report.md.push(md.join('\n'), '');
+  if (flag('registra') && withCs) record((r) => (r.ricerca = { ...(r.ricerca ?? {}), ...rec }));
+}
+
+// ---------------------------------------------------------------- --piani
+
+/**
+ * The 2D models of the repository the bench compares besides the search ones (T530, casi.ts: REPO_2D; WaveDungeon, a wfc on a sample):
+ * with --originale the C# against the reference, voxel by voxel; then ours (with --mj the switch on) against the reference with the two
+ * corrections of the wfc we keep (VARIANTS.wfcEveryCell, VARIANTS.overlapSampleSize): the only difference from the original is said there.
+ */
+function piani(report: Report): void {
+  const seeds = (opt('semi') ?? '1,2,3').split(',').map(Number);
+  const withCs = flag('originale') && has(MJ_DLL);
+  const md = [
+    '## I modelli 2D del repository (`--piani`)\n',
+    `Semi ${seeds.join(', ')}. «Riferimento = C#»: la stessa griglia, gli stessi passi, la stessa fine. «Noi = riferimento con le nostre correzioni»${MJ ? ' (l’interruttore acceso)' : ''}: il riferimento con \`VARIANTS.wfcEveryCell\` e \`overlapSampleSize\` accesi, le due correzioni della \`wfc\` che teniamo (ADR-0263).\n`,
+    '| modello | scatola | riferimento = C# | il riferimento: passi | noi = riferimento con le nostre correzioni | noi: passi |',
+    '|---|---|---|---|---|---|',
+  ];
+  const rec: NonNullable<Recorded['piani']> = {};
+  for (const m of REPO_2D) {
+    const xml = fs.readFileSync(path.join(BENCH, 'mxgmn', `${m.name}.xml`), 'utf8');
+    const refs = seeds.map((seed) => runReference(xml, m.size, seed, m.steps, OFFICIAL_FILES));
+    let csCell = 'non fatto girare';
+    if (withCs) {
+      const cs = runCs(`models/${m.name}.xml`, m.size, `${Math.min(...seeds)}-${Math.max(...seeds)}`, m.steps, undefined, REPO);
+      if (typeof cs === 'string') csCell = cs;
+      else {
+        rec[m.name] = { size: m.size, steps: m.steps, seeds: Object.fromEntries(cs.map((c) => [String(c.seed), { steps: c.steps, finished: c.finished, hash: gridHash(c.text) }])) };
+        const same = seeds.map((seed, i) => {
+          const c = cs.find((x) => x.seed === seed);
+          return !!c && c.text === refs[i].text.trim() && c.steps === refs[i].steps && c.finished === refs[i].finished;
+        });
+        csCell = same.every(Boolean) ? `**sì** (${same.length} semi)` : `no: ${same.map((v, i) => `${seeds[i]} ${v ? 'sì' : 'no'}`).join(', ')}`;
+      }
+    }
+    const mended = seeds.map((seed) => {
+      VARIANTS.wfcEveryCell = VARIANTS.overlapSampleSize = true;
+      try {
+        return runReference(xml, m.size, seed, m.steps, OFFICIAL_FILES);
+      } finally {
+        VARIANTS.wfcEveryCell = VARIANTS.overlapSampleSize = false;
+      }
+    });
+    const files = mjxIncludes(xml, (f) => OFFICIAL_FILES[f], { original: true });
+    const ours = seeds.map((seed) => runOurs(xml, m.size, seed, m.steps, undefined, files));
+    const same = ours.map((o, i) => o.letters === flat(mended[i].text) && o.steps === mended[i].steps && o.finished === mended[i].finished);
+    const sameCell = same.every(Boolean) ? `**sì** (${same.length} semi)` : `no: ${same.map((v, i) => `${seeds[i]} ${v ? 'sì' : 'no'}`).join(', ')}`;
+    md.push(`| ${m.name} | ${m.size.join('×')} | ${csCell} | ${refs.map((r) => r.steps).join(', ')} | ${sameCell} | ${ours.map((o) => o.steps).join(', ')} |`);
+    console.log(m.name, csCell, '|', refs.map((r) => r.steps).join(', '), '|', sameCell, '|', ours.map((o) => o.steps).join(', '));
+  }
+  report.md.push(md.join('\n'), '');
+  if (flag('registra') && withCs) record((r) => (r.piani = { ...(r.piani ?? {}), ...rec }));
+}
+
+// ---------------------------------------------------------------- --correzioni
+
+/**
+ * Which models of the repository depend on the two quirks of the original's wfc that our engine mends on purpose (T530, ADR-0263,
+ * ADR-0275): the reference with each switch of VARIANTS on against it off, seed by seed. `wfcEveryCell` on the models with a wfc of
+ * REPO_3D and on WaveDungeon; `overlapSampleSize` on WaveDungeon (2D: the original's overlap model is flat only).
+ */
+function correzioni(report: Report): void {
+  const n = Number(opt('semi') ?? 20);
+  const seeds = Array.from({ length: n }, (_, i) => i + 1);
+  const wfc = REPO_3D.filter((m) => /<wfc\b/.test(fs.readFileSync(path.join(BENCH, 'mxgmn', `${m.name}.xml`), 'utf8')));
+  const cases: Array<{ name: string; size: Vec3; steps: number; variant: 'wfcEveryCell' | 'overlapSampleSize' }> = [
+    ...wfc.map((m) => ({ ...m, variant: 'wfcEveryCell' as const })),
+    { name: 'WaveDungeon', size: [50, 50, 1], steps: 50000, variant: 'wfcEveryCell' },
+    { name: 'WaveDungeon', size: [50, 50, 1], steps: 50000, variant: 'overlapSampleSize' },
+  ];
+  const md = [
+    '## Le due correzioni della `wfc` che teniamo\n',
+    `Il riferimento con la correzione accesa (\`VARIANTS\`) contro l’originale, semi 1-${n}: i semi in cui la griglia, i passi o la fine cambiano. \`wfcEveryCell\`: la contraddizione su ogni cella (l’originale guarda solo la prima); \`overlapSampleSize\`: le finestre del campione contate sul campione (l’originale le conta sulla misura della griglia).\n`,
+    '| modello | correzione | semi che cambiano | quali | ms |',
+    '|---|---|---|---|---|',
+  ];
+  const json: Record<string, unknown>[] = [];
+  for (const c of cases) {
+    const xml = fs.readFileSync(path.join(BENCH, 'mxgmn', `${c.name}.xml`), 'utf8');
+    const t0 = Date.now();
+    const changed: number[] = [];
+    for (const seed of seeds) {
+      const a = runReference(xml, c.size, seed, c.steps, OFFICIAL_FILES);
+      VARIANTS[c.variant] = true;
+      try {
+        const b = runReference(xml, c.size, seed, c.steps, OFFICIAL_FILES);
+        if (a.steps !== b.steps || a.finished !== b.finished || gridHash(a.text) !== gridHash(b.text)) changed.push(seed);
+      } finally {
+        VARIANTS[c.variant] = false;
+      }
+    }
+    const ms = Date.now() - t0;
+    md.push(`| ${c.name} | \`${c.variant}\` | ${changed.length} su ${n} | ${changed.join(', ') || '—'} | ${ms} |`);
+    json.push({ name: c.name, variant: c.variant, seeds: n, changed });
+    console.log(c.name, c.variant, `${changed.length}/${n}`, changed.join(','), `${ms} ms`);
+  }
+  report.md.push(md.join('\n'), '');
+  report.json.correzioni = json;
+}
+
 // ---------------------------------------------------------------- main
 
 interface Report {
@@ -620,10 +804,13 @@ function main(): void {
   if (flag('caso')) caso(report);
   if (flag('programmi')) programmi(report);
   if (flag('modelli')) modelli(report);
+  if (flag('ricerca')) ricerca(report);
+  if (flag('piani')) piani(report);
+  if (flag('correzioni')) correzioni(report);
   if (flag('varianza')) varianza(report);
   if (flag('censimento')) censimento(report);
   if (!report.md.length) {
-    console.log('niente da fare: --caso, --programmi, --modelli, --varianza o --censimento');
+    console.log('niente da fare: --caso, --programmi, --modelli, --ricerca, --piani, --correzioni, --varianza o --censimento');
     return;
   }
   const md = opt('md');

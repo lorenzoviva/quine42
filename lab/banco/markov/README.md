@@ -41,6 +41,8 @@ il C#; su `d7`-`d10` no, di proposito (sono differenze dei nodi di regola, che l
 
 `originale/Program.cs` sostituisce il `Program.cs` di MarkovJunior (MIT, © 2022 Maxim Gumin): legge il modello, scrive la griglia di
 partenza dopo averla svuotata (come `Interpreter.Run`), gira con un seme o un intervallo (`1-400`) e stampa passi, fine e griglia in testo.
+Dal T530 ha anche il `Graphics.LoadBitmap` dell'originale senza ImageSharp (le `.png` non interlacciate di `resources/`, ogni pixel come il
+`Bgra32` dell'originale): legge le regole da file 2D e i campioni, e fa girare i modelli 2D che li usano (SokobanLevel1, WaveDungeon…).
 Per rifare `originale.json` (serve un SDK .NET 6 o più recente; questo banco: SDK 6.0.300, repository al commit `42aaf24`):
 
 1. scaricare i sorgenti di `source/` di github.com/mxgmn/MarkovJunior **tranne** `Program.cs`, `GUI.cs` e `Graphics.cs` in

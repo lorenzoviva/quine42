@@ -217,8 +217,11 @@ export function goalReached(present: Uint8Array, future: Uint32Array): boolean {
   return true;
 }
 
-/** The sum over the cells of the soonest a code of their future can be there; -1 if one never can. */
-export function forwardPointwise(pot: Int32Array[], future: Uint32Array): number {
+/**
+ * The sum over the cells of the soonest a code of their future can be there; -1 if one never can. `original` (T530): as MarkovJunior's
+ * ForwardPointwise, a potential of 1000 or more is never the soonest (its `min` starts at 1000), so a cell only that far is a -1.
+ */
+export function forwardPointwise(pot: Int32Array[], future: Uint32Array, original = false): number {
   let sum = 0;
   for (let i = 0; i < future.length; i++) {
     let f = future[i];
@@ -226,7 +229,7 @@ export function forwardPointwise(pot: Int32Array[], future: Uint32Array): number
     for (let c = 0; c < pot.length && f; c++, f >>>= 1) {
       if ((f & 1) === 0) continue;
       const p = pot[c][i];
-      if (p >= 0 && (min < 0 || p < min)) min = p;
+      if (p >= 0 && (min < 0 || p < min) && (!original || p < 1000)) min = p;
     }
     if (min < 0) return -1;
     sum += min;
@@ -285,9 +288,10 @@ function oneChildren(state: Uint8Array, X: number, Y: number, Z: number, rules: 
 
 /**
  * Every state an `all` step can give: each set of matches that do not overlap and leave no other match free (MarkovJunior's
- * AllChildStates), found by covering first the cell most matches cover. At most `cap` of them.
+ * AllChildStates), found by covering first the cell most matches cover. At most `cap` of them. `wild` (T530, the original's): the indices
+ * of the children one of whose matches has a `*` in its output, a cell MarkovJunior's Search.Apply writes as 0xff.
  */
-function allChildren(state: Uint8Array, X: number, Y: number, Z: number, rules: Prepared[], cap: number, late: () => boolean): Uint8Array[] {
+function allChildren(state: Uint8Array, X: number, Y: number, Z: number, rules: Prepared[], cap: number, late: () => boolean, wild?: Set<number>): Uint8Array[] {
   const XY = X * Y;
   const N = state.length;
   const tiles: Array<{ pr: Prepared; x: number; y: number; z: number; o: number }> = [];
@@ -332,6 +336,7 @@ function allChildren(state: Uint8Array, X: number, Y: number, Z: number, rules: 
     if (at < 0) {
       const child = new Uint8Array(state);
       for (const l of solution) applyAt(tiles[l].pr, child, tiles[l].o);
+      if (wild && solution.some((l) => tiles[l].pr.rule.output.includes(-1))) wild.add(out.length);
       out.push(child);
       return;
     }
@@ -413,6 +418,65 @@ class Frontier {
   }
 }
 
+/**
+ * .NET 6's PriorityQueue<int, double>, the frontier of MarkovJunior's Search (T530): a quaternary min-heap, the new node moved up while it
+ * is less than its parent, the last one moved down from the root under the least of its children while that child is less than it. Equal
+ * priorities come out as .NET's heap leaves them, not in the order they went in (`Frontier`'s): the original's order on every tie.
+ */
+class DotnetQueue {
+  private e: number[] = [];
+  private p: number[] = [];
+  get size(): number {
+    return this.e.length;
+  }
+  push(value: number, priority: number): void {
+    let i = this.e.length;
+    this.e.push(value);
+    this.p.push(priority);
+    while (i > 0) {
+      const up = (i - 1) >> 2;
+      if (!(priority < this.p[up])) break;
+      this.e[i] = this.e[up];
+      this.p[i] = this.p[up];
+      i = up;
+    }
+    this.e[i] = value;
+    this.p[i] = priority;
+  }
+  pop(): number {
+    const top = this.e[0];
+    const size = this.e.length - 1;
+    const ve = this.e.pop()!;
+    const vp = this.p.pop()!;
+    if (size > 0) {
+      let i = 0;
+      for (let c = 1; c < size; c = (i << 2) + 1) {
+        let m = c;
+        let mp = this.p[c];
+        const end = Math.min(c + 4, size);
+        for (let k = c + 1; k < end; k++)
+          if (this.p[k] < mp) {
+            m = k;
+            mp = this.p[k];
+          }
+        if (vp <= mp) break;
+        this.e[i] = this.e[m];
+        this.p[i] = mp;
+        i = m;
+      }
+      this.e[i] = ve;
+      this.p[i] = vp;
+    }
+    return top;
+  }
+}
+
+/** A state MarkovJunior's search could not go on from (T530): the original stops there with an exception, the run with this reason. */
+export class SearchError extends Error {}
+
+/** The engine's copy of .NET's queue, for the test that holds it to what .NET dequeues (tests/mj-conformita.test.ts). */
+export const dotnetQueue = (): { readonly size: number; push(value: number, priority: number): void; pop(): number } => new DotnetQueue();
+
 export interface SearchCeilings {
   /** States kept (MarkovJunior's `limit` when given, never more than `INFERENCE_LIMITS.boards`). */
   boards: number;
@@ -422,6 +486,11 @@ export interface SearchCeilings {
   children: number;
   /** The clock time (`now()`) past which the search gives up: the run is then not finished. */
   until: number;
+  /**
+   * The program's `limit` (-1 none), under the original's semantics (T530): a search that stops at a ceiling of ours (states, bytes, the
+   * children of a state) and not at it is late, as one out of time, for the original would have gone on.
+   */
+  limit?: number;
 }
 
 export interface SearchOutcome {
@@ -439,8 +508,13 @@ export interface SearchOutcome {
  * MarkovJunior's Search.Run in three dimensions: a best-first search over the states the rules reach from `present`, ranked by the
  * estimates of the forward and backward potentials and the depth (`depthCoefficient`: below 0, deepest first), until a state whose
  * forward estimate is 0 (every cell in its future). Deterministic from `rng` (a generator of its own, T526) within the ceilings of states and bytes.
+ *
+ * `original` (T530, A1-5, ADR-0275): on a flat grid the original's search, state by state: the frontier is .NET's queue (`DotnetQueue`),
+ * the forward estimate MarkovJunior's (a potential of 1000 or more is never the soonest), a child an `all` step makes with a `*` in an
+ * output is the original's exception (`SearchError`), and a ceiling of ours that stops it is late (`ceilings.limit`). On a grid of more
+ * layers the search is ours (the original's compares only the first layer).
  */
-export function search(present: Uint8Array, future: Uint32Array, rules: Prepared[], X: number, Y: number, Z: number, C: number, all: boolean, ceilings: SearchCeilings, depthCoefficient: number, rng: RunRandom, now: () => number = Date.now): SearchOutcome {
+export function search(present: Uint8Array, future: Uint32Array, rules: Prepared[], X: number, Y: number, Z: number, C: number, all: boolean, ceilings: SearchCeilings, depthCoefficient: number, rng: RunRandom, now: () => number = Date.now, original = false): SearchOutcome {
   const N = present.length;
   const bpot = Array.from({ length: C }, () => new Int32Array(N));
   const fpot = Array.from({ length: C }, () => new Int32Array(N));
@@ -448,7 +522,7 @@ export function search(present: Uint8Array, future: Uint32Array, rules: Prepared
   backwardPotentials(bpot, future, X, Y, Z, rules, work);
   const rootBack = backwardPointwise(bpot, present);
   forwardPotentials(fpot, present, X, Y, Z, rules, work);
-  const rootFwd = forwardPointwise(fpot, future);
+  const rootFwd = forwardPointwise(fpot, future, original);
   if (rootBack < 0 || rootFwd < 0) return { trajectory: null, boards: 0, late: false, why: 'il futuro osservato non si raggiunge con queste regole' };
   if (rootBack === 0) return { trajectory: [], boards: 1, late: false };
   const states: Uint8Array[] = [new Uint8Array(present)];
@@ -458,19 +532,27 @@ export function search(present: Uint8Array, future: Uint32Array, rules: Prepared
   const fwd: number[] = [rootFwd];
   const visited = new Map<number, number[]>([[hashState(present), [0]]]);
   const rank = (b: number) => (depthCoefficient < 0 ? 1000 - depth[b] : fwd[b] + back[b] + 2 * depthCoefficient * depth[b]) + 0.0001 * rng.next();
-  const frontier = new Frontier();
+  const frontier = original ? new DotnetQueue() : new Frontier();
   frontier.push(0, rank(0));
   const most = Math.max(1, Math.min(ceilings.boards, Math.floor(ceilings.bytes / Math.max(1, N))));
   // The children of one state are all in memory at once: they too stay within the bytes.
   const brood = Math.max(1, Math.min(ceilings.children, Math.floor(ceilings.bytes / Math.max(1, N))));
   const late = () => now() > ceilings.until;
   const outOfTime = (): SearchOutcome => ({ trajectory: null, boards: states.length, late: true, why: 'tempo' });
+  // A ceiling of ours, not the program's limit: the original would have gone on, so the run stops here, not finished (T530).
+  const ours = (why: string): SearchOutcome => ({ trajectory: null, boards: states.length, late: true, why });
+  const limit = ceilings.limit ?? -1;
   while (frontier.size > 0 && states.length < most) {
     if (late()) return outOfTime();
     const p = frontier.pop();
-    const children = all ? allChildren(states[p], X, Y, Z, rules, brood, late) : oneChildren(states[p], X, Y, Z, rules, brood);
-    for (const child of children) {
+    const wild = original && all ? new Set<number>() : undefined;
+    const children = all ? allChildren(states[p], X, Y, Z, rules, brood, late, wild) : oneChildren(states[p], X, Y, Z, rules, brood);
+    if (original && children.length >= brood) return ours(`tetto di ${brood} stati figli di uno stato`);
+    for (let n = 0; n < children.length; n++) {
+      const child = children[n];
       if (late()) return outOfTime();
+      // Search.Apply wrote the `*` as 0xff: no state seen holds it, and BackwardPointwise stops on it.
+      if (wild?.has(n)) throw new SearchError("search con all: una regola con * nell'uscita, che l'originale scrive come 0xff e su cui si ferma (IndexOutOfRangeException)");
       const h = hashState(child);
       const bucket = visited.get(h);
       const known = bucket?.find((b) => same(states[b], child));
@@ -484,7 +566,7 @@ export function search(present: Uint8Array, future: Uint32Array, rules: Prepared
       }
       const cb = backwardPointwise(bpot, child);
       forwardPotentials(fpot, child, X, Y, Z, rules, work);
-      const cf = forwardPointwise(fpot, future);
+      const cf = forwardPointwise(fpot, future, original);
       if (cb < 0 || cf < 0) continue;
       const b = states.push(child) - 1;
       parent.push(p);
@@ -500,8 +582,12 @@ export function search(present: Uint8Array, future: Uint32Array, rules: Prepared
       }
       frontier.push(b, rank(b));
       // The bytes are a hard ceiling: one state's children do not go past it.
-      if (states.length * N > ceilings.bytes) return { trajectory: null, boards: states.length, late: false, why: `tetto di memoria (${states.length} stati)` };
+      if (states.length * N > ceilings.bytes) {
+        const why = `tetto di memoria (${states.length} stati)`;
+        return original ? ours(why) : { trajectory: null, boards: states.length, late: false, why };
+      }
     }
   }
+  if (original && frontier.size && (limit < 0 || most < limit)) return ours(`tetto di ${most} stati`);
   return { trajectory: null, boards: states.length, late: false, why: frontier.size ? `tetto di ${most} stati` : `nessuna traiettoria fra ${states.length} stati` };
 }

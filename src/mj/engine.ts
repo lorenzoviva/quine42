@@ -39,7 +39,7 @@
 import { hash32 } from '../kernel/rng';
 import { randomFor, semanticsOf, type RunRandom, type Semantics } from './random';
 export type { Semantics } from './random';
-import { backwardPotentials, fieldPotential, goalReached, INFERENCE_LIMITS, makeWork, MAX_OBSERVED_CODES, prepare, search, type InferRule, type Prepared, type Work } from './infer';
+import { backwardPotentials, fieldPotential, goalReached, INFERENCE_LIMITS, makeWork, MAX_OBSERVED_CODES, prepare, search, SearchError, type InferRule, type Prepared, type Work } from './infer';
 import { MAX_SYMBOLS, showSymbols, symbolName } from './symbols';
 import { convchainWeights, squareSubgroup, waveBytes, WFC_LIMITS, WfcError, WfcSolver } from './wfc';
 
@@ -1613,6 +1613,8 @@ class GuidedRunner extends RuleRunner {
   private temperature: number;
   private searching: boolean;
   private searchLimit: number;
+  /** `limit="0"`, which only the original's semantics reads (T530): twenty tries that keep no state. */
+  private searchZero: boolean;
   private depthCoefficient: number;
   /** Per code its potential; undefined is 0 everywhere (a code without a field, as MarkovJunior allocates them). */
   private potentials?: Array<Int32Array | undefined>;
@@ -1668,6 +1670,7 @@ class GuidedRunner extends RuleRunner {
     this.temperature = t;
     this.searching = node.search === true && this.observations !== undefined;
     this.searchLimit = Number.isInteger(node.limit) && node.limit! > 0 ? node.limit! : -1;
+    this.searchZero = node.limit === 0;
     const dc = node.depthCoefficient ?? 0.5;
     if (typeof dc !== 'number' || !Number.isFinite(dc)) throw new Mj3Error('depthCoefficient vuole un numero');
     this.depthCoefficient = dc;
@@ -1724,9 +1727,21 @@ class GuidedRunner extends RuleRunner {
 
   /**
    * MarkovJunior's ComputeFutureSetPresent: every observed cell becomes its `from` and its future is `to`, every other cell's future is
-   * itself. False if an observed code is not on the grid (the cells are changed anyway, as there).
+   * itself. False if an observed code is not on the grid (the cells are changed anyway, as there). Under the original's semantics (T530)
+   * what it writes is out of the list of changes, as there (`state[i] = obs.from`, no `ip.changes`): a node that has looked already does
+   * not see it.
    */
   private observe(g: Grid3): boolean {
+    const from = g.log.length;
+    const epoch = g.epoch;
+    try {
+      return this.observeCells(g);
+    } finally {
+      if (runSemantics() === 'mj') unseenFrom(g, from, epoch);
+    }
+  }
+
+  private observeCells(g: Grid3): boolean {
     const C = this.alpha.codes.length;
     if (C > MAX_OBSERVED_CODES) throw new Mj3Error(`observe: la griglia ha ${C} valori, al più ${MAX_OBSERVED_CODES}`);
     const N = g.cells.length;
@@ -1759,26 +1774,39 @@ class GuidedRunner extends RuleRunner {
     return true;
   }
 
-  /** The trajectory of the search (MarkovJunior: one try without `limit`, twenty with it), or null. Out of time, the run stops. */
+  /**
+   * The trajectory of the search (MarkovJunior: one try without `limit`, twenty with it), or null. Out of time, the run stops. Under the
+   * original's semantics (T530) on a flat grid the original's search (infer.ts, `original`): `limit="0"` is its own (twenty tries that keep
+   * no state), and a ceiling of ours that stops it stops the run, not finished, as the time does.
+   */
   private searchFrom(g: Grid3, rng: RunRandom): Uint8Array[] | null {
     const C = this.alpha.codes.length;
     const { X, Y, Z } = g;
     const { rules } = this.rulesFor(g, true);
     const until = Math.min(Date.now() + INFERENCE_LIMITS.searchMs, current?.deadline ?? Infinity);
-    const tries = this.searchLimit < 0 ? 1 : 20;
+    const original = runSemantics() === 'mj' && Z === 1;
+    const limit = original && this.searchZero ? 0 : this.searchLimit;
+    const tries = limit < 0 ? 1 : 20;
     let boards = 0;
     let why = '';
     for (let k = 0; k < tries; k++) {
       const seed = rng.seed();
-      const out = search(new Uint8Array(g.cells), this.future, rules, X, Y, Z, C, this.kind === 'all', {
-        boards: Math.min(this.searchLimit < 0 ? Infinity : this.searchLimit, INFERENCE_LIMITS.boards),
-        bytes: INFERENCE_LIMITS.boardBytes,
-        children: INFERENCE_LIMITS.children,
-        until,
-      }, this.depthCoefficient, rng.spawn(seed));
+      let out: ReturnType<typeof search>;
+      try {
+        out = search(new Uint8Array(g.cells), this.future, rules, X, Y, Z, C, this.kind === 'all', {
+          boards: Math.min(limit < 0 ? Infinity : limit, INFERENCE_LIMITS.boards),
+          bytes: INFERENCE_LIMITS.boardBytes,
+          children: INFERENCE_LIMITS.children,
+          until,
+          ...(original ? { limit } : {}),
+        }, this.depthCoefficient, rng.spawn(seed), Date.now, original);
+      } catch (e) {
+        if (e instanceof SearchError) throw new Mj3Error(e.message);
+        throw e;
+      }
       boards += out.boards;
       if (out.late) {
-        this.note = `ricerca interrotta dal tempo dopo ${boards} stati`;
+        this.note = out.why === 'tempo' || !out.why ? `ricerca interrotta dal tempo dopo ${boards} stati` : `ricerca fermata da un tetto: ${out.why}, dopo ${boards} stati`;
         throw new Mj3Late();
       }
       if (out.trajectory) {
@@ -1876,6 +1904,9 @@ class GuidedRunner extends RuleRunner {
           backwardPotentials(this.potentialsFor(N, true) as Int32Array[], this.future, g.X, g.Y, g.Z, rules, work!);
         }
       }
+      // Under the original's semantics a prl searches all the same (RuleNode.Go): its tries draw from the run's generator, and
+      // ParallelNode never replays what it found (T530).
+      else if (this.searching && runSemantics() === 'mj') this.searchFrom(g, rng);
     }
     return true;
   }
@@ -1928,8 +1959,12 @@ class GuidedRunner extends RuleRunner {
     this.matched(g, o);
     if (this.trajectory) {
       if (this.count >= this.trajectory.length) return false;
+      // `Array.Copy(trajectory[counter], grid.state)`: the state of the trajectory, out of the list of changes (T530).
       const next = this.trajectory[this.count];
+      const from = g.log.length;
+      const epoch = g.epoch;
       for (let i = 0; i < N; i++) if (g.cells[i] !== next[i]) write(g, i, next[i]);
+      unseenFrom(g, from, epoch);
       this.count++;
       this.total++;
       return true;
@@ -2745,11 +2780,22 @@ const isInt = (v: unknown, min: number, max: number): v is number => typeof v ==
  * MarkovJunior's <wfc> (T335, ADR-0174): in one step the wave of the grid is observed (wfc.ts: up to `tries` seeds, the first without a
  * contradiction) and the grid becomes what its patterns write. A wave without a solution does nothing and the grid stays; out of time
  * the run stops, not finished. Deterministic: the seeds of the tries come from the run's generator.
+ *
+ * Under the original's semantics (T530, A1-5, ADR-0275) it takes the original's steps (WFCNode.Go): the first finds the good seed and the
+ * grid becomes the new one, empty (`newgrid.Clear(); ip.grid = newgrid`); then one observation a step, the try of the good seed replayed
+ * with its own generator, which writes nothing on the grid; then a step in which no cell is left and the patterns become the new grid
+ * (UpdateState); then the branch's nodes. Ours on purpose (ADR-0263): a contradiction is any cell left without patterns, not only the
+ * first, and the windows of a sample are counted on the sample (wfc.ts).
  */
 class WfcRunner extends Runner {
   private patterns: Uint8Array[];
   private allowed = new Map<number, Uint8Array>();
   private P: number;
+  /**
+   * Under the original's semantics: the grid the good seed's try observed, and how many of its observations are still to be replayed, one
+   * a step. The run's grid is meanwhile the new one, empty.
+   */
+  private pending?: { X: number; Y: number; Z: number; cells: Uint8Array; left: number; observations: number };
   constructor(private node: WfcNode, alpha: Alphabet, private limits: GridLimits) {
     super(1);
     const n = node;
@@ -2785,8 +2831,34 @@ class WfcRunner extends Runner {
     if (n.tries !== undefined && !isInt(n.tries, 1, WFC_LIMITS.tries)) throw new Mj3Error(`wfc: tries va da 1 a ${WFC_LIMITS.tries}`);
   }
 
+  reset(): void {
+    super.reset();
+    this.pending = undefined;
+  }
+
+  rewind(): void {
+    super.rewind();
+    this.pending = undefined;
+  }
+
   go(g: Grid3, rng: RunRandom): boolean {
     if (this.count >= 1) return false;
+    const mj = runSemantics() === 'mj';
+    const wave = this.pending;
+    if (mj && wave) {
+      // WFCNode.Go after the good seed: an observation a step, the same as the good seed's try made, and the grid stays empty.
+      if (wave.left > 0) {
+        wave.left--;
+        this.note = `wfc: osservazione ${wave.observations - wave.left} di ${wave.observations}`;
+        return true;
+      }
+      // No cell left to observe (`n++`): the patterns become the new grid (UpdateState), and the branch's nodes come at the next step.
+      this.pending = undefined;
+      this.count++;
+      this.note = `wfc: i motivi di ${wave.observations} osservazioni nella griglia nuova`;
+      replaceGrid(g, wave.X, wave.Y, wave.Z, wave.cells);
+      return true;
+    }
     const n = this.node;
     const tile = n.model === 'tile';
     if (!tile && g.Z !== 1) throw new Mj3Error('wfc a sovrapposizione (sample): solo su una griglia piana, alta un voxel, come nell\'originale');
@@ -2816,7 +2888,7 @@ class WfcRunner extends Runner {
       if (!this.total) this.why ??= this.note;
       return false;
     }
-    this.count++;
+    if (!mj) this.count++;
     this.total++;
     this.note = `wfc: ${this.P} motivi, trovata al tentativo ${out.tries + 1} con ${out.observations} osservazioni`;
     const cells = new Uint8Array(X * Y * Z);
@@ -2832,6 +2904,12 @@ class WfcRunner extends Runner {
                 for (let dx = 0; dx < S; dx++, di++) cells[x * (S - ox) + dx + (y * (SY - oy) + dy) * X + (z * (SZ - oz) + dz) * X * Y] = p[di];
           }
     } else for (let i = 0; i < cells.length; i++) cells[i] = this.patterns[out.observed[i]][0];
+    if (mj) {
+      // The step of the good seed: the new grid, cleared, is the grid from now on; its patterns are written after the last observation.
+      this.pending = { X, Y, Z, cells, left: out.observations, observations: out.observations };
+      replaceGrid(g, X, Y, Z, new Uint8Array(X * Y * Z));
+      return true;
+    }
     replaceGrid(g, X, Y, Z, cells);
     return true;
   }

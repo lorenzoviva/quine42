@@ -831,7 +831,9 @@ class Compiler {
       if (!observe.length) this.warnings.push(`riga ${el.line}: search senza observe non cerca niente`);
       const limit = this.num(el, el.attrs.limit, 'limit');
       const depthCoefficient = this.num(el, el.attrs.depthCoefficient, 'depthCoefficient');
-      Object.assign(out, { search: true, ...(limit !== undefined && limit > 0 ? { limit: Math.floor(limit) } : {}), ...(depthCoefficient !== undefined ? { depthCoefficient } : {}) });
+      // limit="0" is the original's own (T530: twenty tries that keep no state); ours reads it as no limit, and leaves it out.
+      const kept = limit !== undefined && (limit > 0 || (this.mj && limit === 0));
+      Object.assign(out, { search: true, ...(kept ? { limit: Math.floor(limit) } : {}), ...(depthCoefficient !== undefined ? { depthCoefficient } : {}) });
     }
     if (temperature !== undefined && !fields.length && !observe.length) this.warnings.push(`riga ${el.line}: temperature senza field né observe non cambia niente`);
     return out;

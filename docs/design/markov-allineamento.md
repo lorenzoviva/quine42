@@ -162,10 +162,10 @@ Le formule sono quelle dell'originale da T334 (`src/mj/infer.ts`): il potenziale
 
 | | l'originale | il nostro | stato |
 |---|---|---|---|
-| `all` con i campi che non applica niente | conta il passo | si ferma subito | diverso |
-| una corrispondenza senza euristica in una `all` con i campi | la sua marca resta: non torna mai più nella lista (una stranezza) | torna | diverso |
-| l'osservazione riscrive il presente (`from`) | senza metterlo nella lista dei cambi | con `write`, nella lista | diverso |
-| `search` | solo in 2D (combacia ignorando z), 1 tentativo senza `limit`, 20 con, senza tetti | in 3D, coi tetti di stati, byte e tempo (ADR-0173) | nostro in 3D; l'ordine della coda con priorità (`PriorityQueue` di .NET, rumore 10⁻⁴) non è ancora tradotto né provato |
+| `all` con i campi che non applica niente | conta il passo | si ferma subito | diverso. **Allineato** dal T527 con l'interruttore acceso (ADR-0268) |
+| una corrispondenza senza euristica in una `all` con i campi | la sua marca resta: non torna mai più nella lista (una stranezza) | torna | diverso. **Allineato** dal T527 con l'interruttore acceso |
+| l'osservazione riscrive il presente (`from`) | senza metterlo nella lista dei cambi | con `write`, nella lista | diverso. **Allineato** dal T530 con l'interruttore acceso (`unseenFrom`, come la `convolution`; e così gli stati della traiettoria di una ricerca, che l'originale copia con `Array.Copy`; ADR-0275) |
+| `search` | solo in 2D (combacia ignorando z), 1 tentativo senza `limit`, 20 con, senza tetti | in 3D, coi tetti di stati, byte e tempo (ADR-0173) | nostro in 3D. **Tradotta** nel riferimento e **allineata** in 2D dal T530 con l'interruttore acceso: la frontiera è la coda con priorità di .NET (un heap a quattro figli, come .NET anche fra le priorità pari), la stima in avanti di `ForwardPointwise` (un potenziale di 1000 o più non conta), `limit="0"`, la `prl` che cerca senza rifare la traiettoria, la `all` con `*` nell'uscita che si ferma; un nostro tetto che la ferma ferma la corsa, non finita (ADR-0275) |
 
 ### 3.5 `map`, `path`, `convolution`, `convchain`
 
@@ -190,9 +190,9 @@ Le formule sono quelle dell'originale da T334 (`src/mj/infer.ts`): il potenziale
 | | l'originale | il nostro | stato |
 |---|---|---|---|
 | le tessere, i motivi, il propagatore, le simmetrie | `TileModel`, `OverlapModel`, `SymmetryHelper` | lo stesso, dal T335 (`src/mj/wfc.ts`), nell'ordine dell'originale | uguale (testo invece di `.vox` e immagini) |
-| i passi | il primo cerca un seme buono (fino a `tries`, ognuno un `Next()`) e svuota la griglia nuova; poi **un'osservazione per passo**; poi i nodi dentro, sulla griglia nuova; poi la corsa è finita | tutta l'onda in un passo, poi i nodi dentro, poi si va avanti | **diverso** (i passi: Surface 509 contro 1, un `it.fails`; la fine della corsa come la `map`, § 3.2) |
-| la contraddizione | guarda solo la cella 0 | ogni cella | diverso in casi rari |
-| la `wfc` a sovrapposizione: i pesi | conta le finestre del campione sulla misura della griglia d'uscita, non del campione (una stranezza: su una griglia più piccola del campione delle finestre non le vede) | sulla misura del campione | diverso (solo in 2D) |
+| i passi | il primo cerca un seme buono (fino a `tries`, ognuno un `Next()`) e svuota la griglia nuova; poi **un'osservazione per passo**; poi i nodi dentro, sulla griglia nuova; poi la corsa è finita | tutta l'onda in un passo, poi i nodi dentro, poi si va avanti | **diverso** (i passi: Surface 509 contro 1; la fine della corsa come la `map`, § 3.2). **Allineato** dal T530 con l'interruttore acceso (la fine dal T528): Surface 509 passi (ADR-0275) |
+| la contraddizione | guarda solo la cella 0 | ogni cella | diverso in casi rari; **nostro apposta** (ADR-0263). La misura del T530 (`--correzioni`): nessuno dei 15 modelli 3D con la `wfc` del repository ne dipende su 20 semi (300 corse) |
+| la `wfc` a sovrapposizione: i pesi | conta le finestre del campione sulla misura della griglia d'uscita, non del campione (una stranezza: su una griglia più piccola del campione delle finestre non le vede) | sulla misura del campione | diverso (solo in 2D); **nostro apposta** (ADR-0263). La misura del T530: cambia ogni seme di WaveDungeon (50 × 50 su un campione di 17 × 15), nessun modello 3D (la sovrapposizione è solo piana) |
 
 ### 3.7 Che cosa dei nostri programmi l'originale non ha, o legge altrimenti
 
@@ -254,7 +254,7 @@ che saltiamo) e SeaVilla (0,038 contro 0,007); i passi sono altri (un modello di
 dell'originale. **ModernHouse** dice quanto conti la fine della corsa: nell'originale, coi semi 1 e 3, la seconda `wfc` non trova una
 soluzione, la corsa finisce coi nodi della `map` che la contiene e la griglia resta quella grossa (17 × 17 × 4, 112 e 140 passi); col 2
 arriva alla casa intera; da noi la casa arriva sempre in fondo (51 × 51 × 24). Dal T531 (A1-6) tutti e 36 si compilano dal loro testo (`original`) e girano nel nostro motore, senza la copia del laboratorio. **Dopo** l'allineamento:
-36 su 36, voxel per voxel (30 già provati sul riferimento, 6 quando le risorse saranno in testo).
+36 su 36, voxel per voxel (30 già provati sul riferimento, 6 quando le risorse saranno in testo). **Fatto** col T530 (A1-5), con l'interruttore acceso: i 36 voxel per voxel coi passi e la fine contro ciò che il C# ha stampato.
 
 **Come esempi per gli Scultori** (`examplesFor`, T467): oggi due esempi per richiesta, un modello scritto a mano della classe e il migliore
 dell'universo con voto ≥ 6, entro `EXAMPLE_CHARS` (12 000 caratteri, circa 5 000 token); le strutture che crescono a regole non ne hanno
@@ -410,6 +410,20 @@ suoi test di conformità girati da `it.fails` a `it`. Le stime sono nella scala 
 | A1-13 | **L'esportazione**: `src/mj/export.ts` (la tabella del § 3.8), il testo, le risorse e la riga di `models.xml`; dove si offre (laboratorio, editor, sito) | claude · high · 6% | A1-8 | ogni programma esportabile del seme e dei test: l'esportato nel riferimento = il nostro motore |
 | A1-14 | **La varianza, dopo**: la stessa misura di questo task sul motore allineato e, con l'autore, una prova pagata degli Scultori coi prompt nuovi | claude · high · 3% (più la prova pagata) | A1-11, A1-12 | — |
 
+**A1-5 è fatto** (T530, [ADR-0275](../adr/0275-la-wfc-e-l-inferenza-dell-originale.md)): con l'interruttore acceso la `wfc` fa i passi
+dell'originale (`WfcRunner`: il seme buono e la griglia nuova vuota, un passo per ogni osservazione del tentativo buono, il passo che scrive i
+motivi, poi i nodi; fermata a metà dell'onda la griglia è quella nuova e vuota), ciò che un'osservazione riscrive del presente e gli stati
+della traiettoria di una ricerca restano fuori dalla lista dei cambi (`unseenFrom`), e su una griglia piana `search` è `Search.Run`
+dell'originale (`search(…, original)`: la coda con priorità di .NET, `DotnetQueue`, provata contro .NET anche fra le priorità pari; la stima
+in avanti di `ForwardPointwise`; `limit="0"`; la `prl` che cerca; la `all` con `*` nell'uscita che si ferma col motivo); un nostro tetto che
+ferma una ricerca ferma la corsa, non finita. La `all` coi campi era già dell'originale dal T527. Il riferimento traduce `Search` (con la sua
+coda, `dotnet-priority-queue.ts`). Le due correzioni della `wfc` restano nostre (ADR-0263) e il riferimento le ha come interruttori della
+misura: nessuno dei 15 modelli 3D con la `wfc` dipende dalla contraddizione sulla sola cella 0 (20 semi ciascuno); i pesi della
+sovrapposizione cambiano ogni seme di WaveDungeon (2D: il riferimento vi è il C#, il nostro motore il riferimento con le due correzioni accese). **I 36 modelli 3D sono l'originale voxel per voxel**, coi passi e la fine (i 15 con la
+`wfc`, SubmergedKnots compreso), e i modelli 2D con `search` entro i nostri tetti (CompleteSAW, CompleteSAWSmart, SequentialSokoban,
+SokobanLevel2; SokobanLevel1 e i due MultiSokoban li superano). Il banco: l'originale senza grafica legge le PNG, `--ricerca`, `--correzioni`,
+la `coda` di .NET; `tests/mj-wfc-originale.test.ts`.
+
 **A1-4 è fatto** (T529, [ADR-0274](../adr/0274-map-path-convolution-convchain-dell-originale.md)): con l'interruttore acceso `d` si ignora
 (il compilatore legge i nodi e le regole con `d="2"`); `path` è `PathNode` (`PathRunner.goOriginal`: le distanze che toccano le partenze senza
 proseguire, un generatore suo da un `Next()` della corsa, il `from` più vicino col rumore, le direzioni dell'originale, `edges` e `vertices`,
@@ -467,7 +481,8 @@ modelli di mxgmn come esempi; (8) le nostre estensioni che l'originale non ha (l
   DualRetraction3D; ClosedSurface sì nel riferimento, ma non ha la copia del laboratorio): il C# li fa girare, il riferimento no.
 - Il generatore e i modelli sono provati con .NET 6 (il `Program.cs` di T498); il repository di mxgmn oggi si costruisce col 10: il confronto
   `--caso` e `--modelli --originale` va rifatto quando il banco si costruirà col 10.
-- `search` non è tradotta (l'ordine della coda con priorità di .NET); i 123 modelli 2D del repository non sono stati confrontati (solo i 3D, più i
+- Dal T530 `search` è tradotta e provata contro il C# sui modelli 2D del repository che la usano (entro i nostri tetti), e così WaveDungeon
+  (`--piani`, la `wfc` a sovrapposizione); gli altri modelli 2D del repository non sono stati confrontati (solo i 3D, più i
   programmi delle differenze e il borgo, che sono piani e passano dalle simmetrie del quadrato); l'entropia di Shannon della `wfc` (solo 2D).
 - La varianza del forte è su 6 semi, quella degli universi sui programmi che finiscono in 8 s; la «forma» non vede la varianza dei modelli
   che riempiono tutta la griglia (River, Voronoi: si legge nelle lettere).

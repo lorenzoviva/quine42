@@ -5,13 +5,15 @@
 // never imported by src/: it reads the original's XML as the original does, with its defaults, its quirks and its errors.
 //
 // What is translated: Interpreter, Node, Branch, SequenceNode, MarkovNode, MapNode, RuleNode, OneNode, AllNode, ParallelNode, Rule,
-// SymmetryHelper, Grid, Field, Observation (not Search), PathNode, ConvolutionNode, ConvChainNode, WFCNode, OverlapNode, TileNode.
+// SymmetryHelper, Grid, Field, Observation, Search (T530, with .NET's PriorityQueue in dotnet-priority-queue.ts), PathNode,
+// ConvolutionNode, ConvChainNode, WFCNode, OverlapNode, TileNode.
 // What is read in another way: the images and .vox files of resources/ are the text of lab/mjx/official/resources/ (lab/scripts/mjx-risorse.ts,
 // T335), given in `files`, with the colours already laid on the program's letters in the order the original lays them.
-// What is left out: `search` (a node with it throws), the GUI, the pictures; UpdateState of the waves uses no unseeded noise (when every cell
-// holds one pattern the votes agree, and only then the original's grid is read).
+// What is left out: the GUI, the pictures; UpdateState of the waves uses no unseeded noise (when every cell holds one pattern the votes
+// agree, and only then the original's grid is read).
 
 import { parseXml, type XmlElement } from '../../../src/mj/xml';
+import { DotnetPriorityQueue } from './dotnet-priority-queue';
 import { DotnetRandom } from './dotnet-random';
 
 export class RefError extends Error {}
@@ -19,9 +21,11 @@ export class RefError extends Error {}
 /**
  * Switches for an experiment only, off as the original: what a model would do if a quirk of the original were mended. `logConvolution`:
  * the convolution's writes go into `changes`, as every rule node's (the original leaves them out, and a rule node that matched before does
- * not see them).
+ * not see them). The two of the wfc that our engine keeps on purpose (T530, ADR-0263, ADR-0275), to measure which models depend on them:
+ * `wfcEveryCell`, a contradiction is any cell left without patterns (the original looks only at the first, `sumsOfOnes[0]`);
+ * `overlapSampleSize`, the windows of a sample are counted on the sample (the original counts them on the grid's size).
  */
-export const VARIANTS = { logConvolution: false };
+export const VARIANTS = { logConvolution: false, wfcEveryCell: false, overlapSampleSize: false };
 
 // ---------------------------------------------------------------- XMLHelper
 
@@ -723,8 +727,10 @@ abstract class RuleNode extends Node {
         this.observations[value] = new Observation(getChar(x, 'from', grid.characters[value]), getString(x, 'to'), grid);
       }
       this.search = getBool(xelem, 'search', false);
-      if (this.search) throw new RefError('search: non tradotto nel riferimento (T500)');
-      this.potentials = Array.from({ length: grid.C }, () => new Int32Array(grid.state.length));
+      if (this.search) {
+        this.limit = getInt(xelem, 'limit', -1);
+        this.depthCoefficient = getDouble(xelem, 'depthCoefficient', 0.5);
+      } else this.potentials = Array.from({ length: grid.C }, () => new Int32Array(grid.state.length));
       this.future = new Int32Array(grid.state.length);
     }
     return true;
@@ -756,7 +762,12 @@ abstract class RuleNode extends Node {
     if (this.observations !== null && !this.futureComputed) {
       if (!Observation.computeFutureSetPresent(this.future!, grid.state, this.observations)) return false;
       this.futureComputed = true;
-      Observation.computeBackwardPotentials(this.potentials!, this.future!, MX, MY, MZ, this.rules);
+      if (this.search) {
+        this.trajectory = null;
+        const TRIES = this.limit < 0 ? 1 : 20;
+        for (let k = 0; k < TRIES && this.trajectory === null; k++)
+          this.trajectory = searchRun(grid.state, this.future!, this.rules, MX, MY, MZ, grid.C, this instanceof AllNode, this.limit, this.depthCoefficient, ip.random.next());
+      } else Observation.computeBackwardPotentials(this.potentials!, this.future!, MX, MY, MZ, this.rules);
     }
     const state = grid.state;
     if (this.lastMatchedTurn >= 0) {
@@ -1246,6 +1257,284 @@ class Observation {
   static isGoalReached(present: Uint8Array, future: Int32Array): boolean {
     for (let i = 0; i < present.length; i++) if (((1 << present[i]) & future[i]) === 0) return false;
     return true;
+  }
+
+  static computeForwardPotentials(potentials: Int32Array[], state: Uint8Array, MX: number, MY: number, MZ: number, rules: Rule[]): void {
+    for (const p of potentials) p.fill(-1);
+    for (let i = 0; i < state.length; i++) potentials[state[i]][i] = 0;
+    Observation.computePotentials(potentials, MX, MY, MZ, rules, false);
+  }
+
+  static forwardPointwise(potentials: Int32Array[], future: Int32Array): number {
+    let sum = 0;
+    for (let i = 0; i < future.length; i++) {
+      let f = future[i];
+      let min = 1000, argmin = -1;
+      for (let c = 0; c < potentials.length; c++, f >>= 1) {
+        const potential = potentials[c][i];
+        if ((f & 1) === 1 && potential >= 0 && potential < min) {
+          min = potential;
+          argmin = c;
+        }
+      }
+      if (argmin < 0) return -1;
+      sum += min;
+    }
+    return sum;
+  }
+
+  static backwardPointwise(potentials: Int32Array[], present: Uint8Array): number {
+    let sum = 0;
+    for (let i = 0; i < present.length; i++) {
+      // A state an `all` search made with a `*` in an output holds 0xff (Search.Apply writes it): C# stops on the index.
+      if (present[i] >= potentials.length) throw new RefError(`IndexOutOfRangeException: the value ${present[i]} of a searched state (Search.Apply wrote a * of an output)`);
+      const potential = potentials[present[i]][i];
+      if (potential < 0) return -1;
+      sum += potential;
+    }
+    return sum;
+  }
+}
+
+// ---------------------------------------------------------------- Search (Search.cs, T530)
+
+/** What the searches of the reference did since the bench last cleared it: how many ran, the states they kept (`visited` of Search.Run). */
+export const SEARCH_STATS = { searches: 0, visited: 0 };
+
+class Board {
+  constructor(
+    public state: Uint8Array,
+    public parentIndex: number,
+    public depth: number,
+    public backwardEstimate: number,
+    public forwardEstimate: number,
+  ) {}
+
+  rank(random: DotnetRandom, depthCoefficient: number): number {
+    const result = depthCoefficient < 0.0 ? 1000 - this.depth : this.forwardEstimate + this.backwardEstimate + 2.0 * depthCoefficient * this.depth;
+    return result + 0.0001 * random.nextDouble();
+  }
+
+  static trajectory(index: number, database: Board[]): Board[] {
+    const result: Board[] = [];
+    for (let board = database[index]; board.parentIndex >= 0; board = database[board.parentIndex]) result.push(board);
+    return result;
+  }
+}
+
+/** Dictionary<byte[], int> with StateComparer: the same state found again (its hash `17·29ⁿ + …`, then the cells). */
+class StateMap {
+  private buckets = new Map<number, Array<[Uint8Array, number]>>();
+  private static hash(a: Uint8Array): number {
+    let result = 17;
+    for (let i = 0; i < a.length; i++) result = (Math.imul(result, 29) + a[i]) | 0;
+    return result;
+  }
+  get(state: Uint8Array): number | undefined {
+    const bucket = this.buckets.get(StateMap.hash(state));
+    if (!bucket) return undefined;
+    for (const [s, index] of bucket) {
+      let same = true;
+      for (let i = 0; i < s.length && same; i++) same = s[i] === state[i];
+      if (same) return index;
+    }
+    return undefined;
+  }
+  add(state: Uint8Array, index: number): void {
+    const h = StateMap.hash(state);
+    const bucket = this.buckets.get(h);
+    if (bucket) bucket.push([state, index]);
+    else this.buckets.set(h, [[state, index]]);
+  }
+  get count(): number {
+    let n = 0;
+    for (const b of this.buckets.values()) n += b.length;
+    return n;
+  }
+}
+
+/** Search.Matches: in two dimensions, z left out. */
+function searchMatches(rule: Rule, x: number, y: number, state: Uint8Array, MX: number, MY: number): boolean {
+  if (x + rule.IMX > MX || y + rule.IMY > MY) return false;
+  let dy = 0, dx = 0;
+  for (let di = 0; di < rule.input.length; di++) {
+    if ((rule.input[di] & (1 << state[x + dx + (y + dy) * MX])) === 0) return false;
+    dx++;
+    if (dx === rule.IMX) {
+      dx = 0;
+      dy++;
+    }
+  }
+  return true;
+}
+
+function searchApplied(rule: Rule, x: number, y: number, state: Uint8Array, MX: number): Uint8Array {
+  const result = new Uint8Array(state);
+  for (let dz = 0; dz < rule.OMZ; dz++)
+    for (let dy = 0; dy < rule.OMY; dy++)
+      for (let dx = 0; dx < rule.OMX; dx++) {
+        const newValue = rule.output[dx + dy * rule.OMX + dz * rule.OMX * rule.OMY];
+        if (newValue !== 0xff) result[x + dx + (y + dy) * MX] = newValue;
+      }
+  return result;
+}
+
+function oneChildStates(state: Uint8Array, MX: number, MY: number, rules: Rule[]): Uint8Array[] {
+  const result: Uint8Array[] = [];
+  for (const rule of rules)
+    for (let y = 0; y < MY; y++)
+      for (let x = 0; x < MX; x++) if (searchMatches(rule, x, y, state, MX, MY)) result.push(searchApplied(rule, x, y, state, MX));
+  return result;
+}
+
+const isInside = (px: number, py: number, rule: Rule, x: number, y: number) => x <= px && px < x + rule.IMX && y <= py && py < y + rule.IMY;
+function searchOverlap(rule0: Rule, x0: number, y0: number, rule1: Rule, x1: number, y1: number): boolean {
+  for (let dy = 0; dy < rule0.IMY; dy++) for (let dx = 0; dx < rule0.IMX; dx++) if (isInside(x0 + dx, y0 + dy, rule1, x1, y1)) return true;
+  return false;
+}
+
+function maxPositiveIndex(amounts: Int32Array): number {
+  let max = -1, argmax = -1;
+  for (let i = 0; i < amounts.length; i++) {
+    const amount = amounts[i];
+    if (amount > 0 && amount > max) {
+      max = amount;
+      argmax = i;
+    }
+  }
+  return argmax;
+}
+
+function allChildStates(state: Uint8Array, MX: number, MY: number, rules: Rule[]): Uint8Array[] {
+  const list: Array<[Rule, number]> = [];
+  const amounts = new Int32Array(state.length);
+  for (let i = 0; i < state.length; i++) {
+    const x = i % MX, y = Math.trunc(i / MX);
+    for (let r = 0; r < rules.length; r++) {
+      const rule = rules[r];
+      if (searchMatches(rule, x, y, state, MX, MY)) {
+        list.push([rule, i]);
+        for (let dy = 0; dy < rule.IMY; dy++) for (let dx = 0; dx < rule.IMX; dx++) amounts[x + dx + (y + dy) * MX]++;
+      }
+    }
+  }
+  const tiles = list;
+  const mask = new Uint8Array(tiles.length).fill(1);
+  const solution: Array<[Rule, number]> = [];
+  const result: Uint8Array[] = [];
+  searchEnumerate(result, solution, tiles, amounts, mask, state, MX);
+  return result;
+}
+
+function searchEnumerate(children: Uint8Array[], solution: Array<[Rule, number]>, tiles: Array<[Rule, number]>, amounts: Int32Array, mask: Uint8Array, state: Uint8Array, MX: number): void {
+  const I = maxPositiveIndex(amounts);
+  const X = I % MX, Y = Math.trunc(I / MX);
+  if (I < 0) {
+    children.push(searchApply(state, solution, MX));
+    return;
+  }
+  const cover: Array<[Rule, number]> = [];
+  for (let l = 0; l < tiles.length; l++) {
+    const [rule, i] = tiles[l];
+    if (mask[l] && isInside(X, Y, rule, i % MX, Math.trunc(i / MX))) cover.push([rule, i]);
+  }
+  for (const [rule, i] of cover) {
+    solution.push([rule, i]);
+    const intersecting: number[] = [];
+    for (let l = 0; l < tiles.length; l++)
+      if (mask[l]) {
+        const [rule1, i1] = tiles[l];
+        if (searchOverlap(rule, i % MX, Math.trunc(i / MX), rule1, i1 % MX, Math.trunc(i1 / MX))) intersecting.push(l);
+      }
+    for (const l of intersecting) searchHide(l, false, tiles, amounts, mask, MX);
+    searchEnumerate(children, solution, tiles, amounts, mask, state, MX);
+    for (const l of intersecting) searchHide(l, true, tiles, amounts, mask, MX);
+    solution.pop();
+  }
+}
+
+function searchHide(l: number, unhide: boolean, tiles: Array<[Rule, number]>, amounts: Int32Array, mask: Uint8Array, MX: number): void {
+  mask[l] = unhide ? 1 : 0;
+  const [rule, i] = tiles[l];
+  const x = i % MX, y = Math.trunc(i / MX);
+  const incr = unhide ? 1 : -1;
+  for (let dy = 0; dy < rule.IMY; dy++) for (let dx = 0; dx < rule.IMX; dx++) amounts[x + dx + (y + dy) * MX] += incr;
+}
+
+/** Search.Apply of a solution: every cell of every output written, also a `*` (0xff), as there. */
+function searchApply(state: Uint8Array, solution: Array<[Rule, number]>, MX: number): Uint8Array {
+  const result = new Uint8Array(state);
+  for (const [rule, i] of solution) {
+    const x = i % MX, y = Math.trunc(i / MX);
+    for (let dy = 0; dy < rule.OMY; dy++) for (let dx = 0; dx < rule.OMX; dx++) result[x + dx + (y + dy) * MX] = rule.output[dx + dy * rule.OMX];
+  }
+  return result;
+}
+
+/**
+ * Search.Run: a best-first search from the present to a state whose forward estimate is 0, the frontier .NET's PriorityQueue (its own
+ * copy, dotnet-priority-queue.ts), the random noise of the ranks from `new Random(seed)`; the states from the first after the present to
+ * the future, an empty list if the present is already there, null if none is found within `limit` states (-1: no limit). What it kept goes into
+ * SEARCH_STATS, for the bench.
+ */
+export function searchRun(present: Uint8Array, future: Int32Array, rules: Rule[], MX: number, MY: number, MZ: number, C: number, all: boolean, limit: number, depthCoefficient: number, seed: number): Uint8Array[] | null {
+  const bpotentials = Array.from({ length: C }, () => new Int32Array(present.length).fill(-1));
+  const fpotentials = Array.from({ length: C }, () => new Int32Array(present.length).fill(-1));
+  Observation.computeBackwardPotentials(bpotentials, future, MX, MY, MZ, rules);
+  const rootBackwardEstimate = Observation.backwardPointwise(bpotentials, present);
+  Observation.computeForwardPotentials(fpotentials, present, MX, MY, MZ, rules);
+  const rootForwardEstimate = Observation.forwardPointwise(fpotentials, future);
+  if (rootBackwardEstimate < 0 || rootForwardEstimate < 0) return null;
+  if (rootBackwardEstimate === 0) return [];
+  const rootBoard = new Board(present, -1, 0, rootBackwardEstimate, rootForwardEstimate);
+  const database: Board[] = [rootBoard];
+  const visited = new StateMap();
+  visited.add(present, 0);
+  const frontier = new DotnetPriorityQueue<number>();
+  const random = new DotnetRandom(seed);
+  frontier.enqueue(0, rootBoard.rank(random, depthCoefficient));
+  let frontierLength = 1;
+  try {
+    while (frontierLength > 0 && (limit < 0 || database.length < limit)) {
+      const parentIndex = frontier.dequeue();
+      frontierLength--;
+      const parentBoard = database[parentIndex];
+      const children = all ? allChildStates(parentBoard.state, MX, MY, rules) : oneChildStates(parentBoard.state, MX, MY, rules);
+      for (const childState of children) {
+        const childIndex = visited.get(childState);
+        if (childIndex !== undefined) {
+          const oldBoard = database[childIndex];
+          if (parentBoard.depth + 1 < oldBoard.depth) {
+            oldBoard.depth = parentBoard.depth + 1;
+            oldBoard.parentIndex = parentIndex;
+            if (oldBoard.backwardEstimate >= 0 && oldBoard.forwardEstimate >= 0) {
+              frontier.enqueue(childIndex, oldBoard.rank(random, depthCoefficient));
+              frontierLength++;
+            }
+          }
+        } else {
+          const childBackwardEstimate = Observation.backwardPointwise(bpotentials, childState);
+          Observation.computeForwardPotentials(fpotentials, childState, MX, MY, MZ, rules);
+          const childForwardEstimate = Observation.forwardPointwise(fpotentials, future);
+          if (childBackwardEstimate < 0 || childForwardEstimate < 0) continue;
+          const childBoard = new Board(childState, parentIndex, parentBoard.depth + 1, childBackwardEstimate, childForwardEstimate);
+          database.push(childBoard);
+          const index = database.length - 1;
+          visited.add(childBoard.state, index);
+          if (childBoard.forwardEstimate === 0) {
+            const trajectory = Board.trajectory(index, database);
+            trajectory.reverse();
+            return trajectory.map((b) => b.state);
+          }
+          frontier.enqueue(index, childBoard.rank(random, depthCoefficient));
+          frontierLength++;
+        }
+      }
+    }
+    return null;
+  } finally {
+    SEARCH_STATS.searches++;
+    SEARCH_STATS.visited += visited.count;
   }
 }
 
@@ -1893,6 +2182,10 @@ abstract class WFCNode extends Branch {
         }
       }
     }
+    if (VARIANTS.wfcEveryCell) {
+      for (let i = 0; i < this.wave.sumsOfOnes.length; i++) if (this.wave.sumsOfOnes[i] <= 0) return false;
+      return true;
+    }
     return this.wave.sumsOfOnes[0] > 0;
   }
 
@@ -1969,9 +2262,10 @@ class OverlapNode extends WFCNode {
     };
     const weights = new Map<number, number>();
     const ordering: number[] = [];
-    // As the original: the windows are counted over the grid's size, not the sample's.
-    const ymax = periodicInput ? grid.MY : grid.MY - N + 1;
-    const xmax = periodicInput ? grid.MX : grid.MX - N + 1;
+    // As the original: the windows are counted over the grid's size, not the sample's (with VARIANTS.overlapSampleSize, the sample's).
+    const WY = VARIANTS.overlapSampleSize ? SMY : grid.MY, WX = VARIANTS.overlapSampleSize ? SMX : grid.MX;
+    const ymax = periodicInput ? WY : WY - N + 1;
+    const xmax = periodicInput ? WX : WX - N + 1;
     for (let y = 0; y < ymax; y++)
       for (let x = 0; x < xmax; x++) {
         const p0 = pattern((dx, dy) => sample[((x + dx) % SMX) + ((y + dy) % SMY) * SMX]);
