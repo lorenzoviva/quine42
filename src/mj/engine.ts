@@ -412,11 +412,23 @@ function write(g: Grid3, idx: number, v: number): boolean {
   const c = current;
   if (c !== undefined && c.g === g && c.census !== undefined && c.census.cells === g.cells) c.census.moved(idx, was, v);
   g.log.push(idx);
-  if (g.log.length > 2_000_000) {
-    g.log.length = 0;
-    g.epoch++;
-  }
+  if (g.log.length > LOG_CAP) logFull(g);
   return true;
+}
+
+/**
+ * How long the log of a grid may grow before the nodes find their matches again with a scan (ADR-0142): in our semantics, as it always has
+ * been. Under the original's (T532) the log is the original's list of changes, which keeps every change: there it is made shorter between
+ * two turns (`compactLog`), by what no node will read again, and only past `LOG_HARD` (memory) does it start again.
+ */
+const LOG_CAP = 2_000_000;
+const LOG_HARD = 8_000_000;
+
+/** The log of `g` past `LOG_CAP`: it starts again, and the nodes scan the grid (in our semantics; in the original's only past `LOG_HARD`). */
+function logFull(g: Grid3): void {
+  if (current !== undefined && current.g === g && current.semantics === 'mj' && g.log.length <= LOG_HARD) return;
+  g.log.length = 0;
+  g.epoch++;
 }
 
 /**
@@ -429,10 +441,7 @@ function writeLogged(g: Grid3, idx: number, v: number): void {
     return;
   }
   g.log.push(idx);
-  if (g.log.length > 2_000_000) {
-    g.log.length = 0;
-    g.epoch++;
-  }
+  if (g.log.length > LOG_CAP) logFull(g);
 }
 
 /**
@@ -734,13 +743,24 @@ abstract class Runner {
   fired: number[] = [];
   /** What the node found out on its own (a search's trajectory), for the trace. */
   note?: string;
+  /**
+   * Under the original's semantics: its sequence has gone past it (T532), and asks it again only after it starts again (`reset`), outside
+   * a `Stepper.tick`: what it knows of the log until then is never read.
+   */
+  passed = false;
   constructor(protected limit?: number) { }
   reset(): void {
     this.count = 0;
+    this.passed = false;
   }
   /** As `reset`, for a program kept between calls (`Stepper.tick`): what the node knows of the grid stays, its count starts again. */
   rewind(): void {
     this.count = 0;
+    this.passed = false;
+  }
+  /** Its sequence goes past it (T532). */
+  pass(): void {
+    this.passed = true;
   }
   /** One step: true if the node changed the grid. */
   abstract go(g: Grid3, rng: RunRandom): boolean;
@@ -853,14 +873,100 @@ let stampN = 0;
 let writtenBuf = new Uint8Array(0);
 /** One buffer for a `prl` under the original's semantics (T527): the new grid of its step, read only where it changes. */
 let prlBuf = new Uint8Array(0);
+/** One buffer for the keys of the matches a scan finds from its anchor (T532), sorted into the scan's order. */
+let anchorKeys = new Float64Array(1024);
+/**
+ * One buffer for the keys, in the order of the scan of the whole grid, of the matches a scan finds (T532): the cell of the pattern's stride
+ * inside the match, then its place there (`fromAnchor`). The node keeps them with its scan (`RuleRunner.memo`).
+ */
+let scanKeys = new Float64Array(1024);
+let scanCount = 0;
+/** The buffers of `sortedKeys`: two of keys, the counts of a digit. */
+let radixA = new Uint32Array(0);
+let radixB = new Uint32Array(0);
+const radixCount = new Uint32Array(1 << 16);
+
+/**
+ * The first `m` keys of `keys`, whole numbers below `limit`, in increasing order (T532): two passes of sixteen bits when they are many and
+ * below 2³² (a sort of the scan's keys in a few milliseconds where the sort of numbers took tens), else the typed array's own sort.
+ */
+function sortedKeys(keys: Float64Array, m: number, limit: number): ArrayLike<number> {
+  if (m < 4096 || limit > 2 ** 32) return keys.subarray(0, m).sort();
+  if (radixA.length < m) {
+    radixA = new Uint32Array(2 * m);
+    radixB = new Uint32Array(2 * m);
+  }
+  const a = radixA, b = radixB, count = radixCount;
+  for (let i = 0; i < m; i++) a[i] = keys[i];
+  count.fill(0);
+  for (let i = 0; i < m; i++) count[a[i] & 0xffff]++;
+  for (let i = 0, s = 0; i < count.length; i++) {
+    const c = count[i];
+    count[i] = s;
+    s += c;
+  }
+  for (let i = 0; i < m; i++) b[count[a[i] & 0xffff]++] = a[i];
+  count.fill(0);
+  for (let i = 0; i < m; i++) count[b[i] >>> 16]++;
+  for (let i = 0, s = 0; i < count.length; i++) {
+    const c = count[i];
+    count[i] = s;
+    s += c;
+  }
+  for (let i = 0; i < m; i++) a[count[b[i] >>> 16]++] = b[i];
+  return a.subarray(0, m);
+}
+function pushScan(key: number): void {
+  if (scanCount === scanKeys.length) {
+    const more = new Float64Array(2 * scanCount);
+    more.set(scanKeys);
+    scanKeys = more;
+  }
+  scanKeys[scanCount++] = key;
+}
+/**
+ * Under the original's semantics a scan of the whole grid starts from the anchor's cells (T532) when they are at most one in this many of
+ * the grid: either way the same list in the same order, only the time changes.
+ */
+const ANCHOR_SHARE = 8;
 
 /** A cell in the log without writing it (T527): MarkovJunior's change that is a change only for whoever looks at the list. */
 function logOnly(g: Grid3, idx: number): void {
   g.log.push(idx);
-  if (g.log.length > 2_000_000) {
-    g.log.length = 0;
-    g.epoch++;
+  if (g.log.length > LOG_CAP) logFull(g);
+}
+
+/**
+ * The rule nodes that read the log of a grid under the original's semantics (T532): each says from where it may still read it
+ * (`logFrom`), so that the log can lose what is before (`compactLog`).
+ */
+const logReaders = new WeakMap<Grid3, Set<RuleRunner>>();
+/** Past this length the log of a grid is made shorter at the next turn (`compactLog`): `LOG_CAP`, or twice what it could not lose. */
+const logNext = new WeakMap<Grid3, number>();
+
+/**
+ * Between two turns under the original's semantics (T532): the log of `g` without what no node will read again, before the first entry a
+ * node may still read (where the turn it was last asked in began, `OriginalList.since`); a node that will not read it before it starts
+ * again (passed by its sequence, or at its steps) forgets where it was, as its reset would make it. The lists, and so the run, are those
+ * of the original's list of changes, which keeps them all; the log stays as long as what is still to be read.
+ */
+function compactLog(g: Grid3): void {
+  const n = g.log.length;
+  if (n <= (logNext.get(g) ?? LOG_CAP)) return;
+  const readers = logReaders.get(g);
+  let from = n;
+  if (readers) for (const r of readers) from = Math.min(from, r.logFrom(g));
+  if (from > 0) {
+    g.log.splice(0, from);
+    if (readers) for (const r of readers) r.logShift(g, from);
+    const u = g.unseen;
+    if (u !== undefined && u.epoch === g.epoch) {
+      const kept: number[] = [];
+      for (let i = 0; i < u.ranges.length; i += 2) if (u.ranges[i + 1] > from) kept.push(Math.max(0, u.ranges[i] - from), u.ranges[i + 1] - from);
+      u.ranges = kept;
+    }
   }
+  logNext.set(g, Math.max(LOG_CAP, 2 * g.log.length));
 }
 
 /**
@@ -873,8 +979,12 @@ interface OriginalList {
   flat: boolean;
   /** The matches, `pattern · N + origin` each; a drawn one leaves its place to the last. */
   keys: number[];
-  /** Per pattern, per origin: 1 if its match is in the list (`matchMask`). A full scan keeps them as they are, as there. */
-  masks: Array<Uint8Array | undefined>;
+  /**
+   * Per pattern, per origin: a bit set if its match is in the list (`matchMask`). A full scan keeps them as they are, as there. A bit a
+   * cell, made when a match of the pattern first goes into the list (T532): the original's byte a cell per rule, from the start, was the
+   * most memory a run under its semantics took (a hundred variants on a grid of a million cells, a hundred MB).
+   */
+  masks: Array<Uint32Array | undefined>;
   /** The cells of the grid the masks are for. */
   N: number;
   /** Where the log was when the turn the node last matched in began (`ip.first[lastMatchedTurn]`); -1 before it has matched. */
@@ -885,6 +995,12 @@ interface OriginalList {
   shifts: Array<Array<Int32Array | undefined>>;
   /** Per pattern: the codes some cell of its input accepts, null if one takes any (`*`); undefined until asked. */
   accepted: Array<Int32Array | null | undefined>;
+}
+
+/** A match out of the list: its bit of the mask cleared. */
+function unmark(o: OriginalList, pi: number, at: number): void {
+  const m = o.masks[pi];
+  if (m !== undefined) m[at >>> 5] &= ~(1 << (at & 31));
 }
 
 class RuleRunner extends Runner {
@@ -903,6 +1019,12 @@ class RuleRunner extends Runner {
   private givenSym: Sym;
   /** Under the original's semantics (T527, ADR-0268): its list of matches, made at its first step; undefined in a run of ours. */
   protected orig?: OriginalList;
+  /**
+   * Under the original's semantics (T532): its last scan of the whole grid, what it found in the scan's order (`keys`, from `starts[pi]`
+   * for pattern `pi`, and the key of each in that order, `scan`) and where the log of the grid was then (`at`, in `epoch`). The next scan of the same grid finds the same list from
+   * it and from the cells written since (`rescan`), when they are few: a `prl` scans at every step, a node that starts again at its first.
+   */
+  private memo?: { g: Grid3; epoch: number; at: number; X: number; Y: number; Z: number; guard: Uint8Array | undefined; keys: Float64Array; scan: Float64Array; starts: Int32Array };
 
   /**
    * `inputOnly`: a match is wherever the input fits, as in MarkovJunior, even if it would change nothing (the guided nodes, where a
@@ -954,6 +1076,7 @@ class RuleRunner extends Runner {
       originalVariants({ ...parsePattern(r, this.alpha), rule: i, chance: typeof r.p === 'number' && Number.isFinite(r.p) ? r.p : 1 }, r.symmetry ?? this.givenSym, flat),
     );
     this.probes = [];
+    this.memo = undefined;
     this.patternsChanged();
     return (this.orig = { flat, keys: [], masks: [], N: 0, since: -1, epoch: -1, shifts: [], accepted: [] });
   }
@@ -1022,9 +1145,13 @@ class RuleRunner extends Runner {
    * stride from its far corner, and at each the origins whose pattern takes the cell's code there, in the pattern's order. Every match
    * found, in the original's order, goes into `out`. What finds nothing is skipped, so the order stays: a pattern a cell of which takes no
    * code on the grid; a row of the stride without any code the pattern takes; a row of the stride whose matches would all have their
-   * rarest cell (the anchor) in rows of the grid where no code of the anchor is (as the census does for ours, ADR-0142).
+   * rarest cell (the anchor) in rows of the grid where no code of the anchor is (as the census does for ours, ADR-0142). Per pattern the
+   * shortest of three ways to the same matches in the same order (T532): from the node's last scan of the same grid and the cells written
+   * since (`rescanPattern`), from the cells of its anchor (`fromAnchor`), or the stride as the original walks it. The scan is then
+   * remembered for the next one.
    */
   private scanOriginal(g: Grid3, o: OriginalList, out: number[]): void {
+    const from = out.length;
     const { X, Y, Z, cells } = g;
     const N = cells.length;
     const XY = X * Y;
@@ -1033,7 +1160,18 @@ class RuleRunner extends Runner {
     const guard = RuleRunner.guardOf(g);
     const one = this.kind === 'one';
     const C = this.alpha.codes.length;
+    const memo = this.memo;
+    // The cells written since the node's last scan of this grid, each once: if it remembers one, and they are not too many.
+    const changed =
+      memo !== undefined && memo.g === g && memo.epoch === g.epoch && memo.at <= g.log.length && memo.X === X && memo.Y === Y && memo.Z === Z && memo.guard === guard && g.log.length - memo.at <= N / 8
+        ? RuleRunner.writtenSince(g, memo.at)
+        : undefined;
+    const starts = new Int32Array(this.patterns.length + 1);
+    scanCount = 0;
+    // The cells of each set an anchor takes, found once for all the variants (T532).
+    const anchorCells = new Map<number, Int32Array>();
     for (let pi = 0; pi < this.patterns.length; pi++) {
+      starts[pi] = out.length;
       const p = this.patterns[pi];
       if (p.dx > X || p.dy > Y || p.dz > Z) continue;
       const pr = this.probe(pi, g);
@@ -1050,14 +1188,40 @@ class RuleRunner extends Runner {
       }
       if (fewest === 0) continue;
       const anchorCodes = anchor >= 0 && fewest < N ? codesOf(pr.inSets[anchor]) : undefined;
+      const base = pi * N;
+      const { dx, dy, dz } = p;
+      const P = dx * dy * dz;
+      // A pattern of more cells whose rarest one is rare: its matches from the cells of the anchor.
+      const byAnchor = anchorCodes !== undefined && P > 1 && fewest * ANCHOR_SHARE <= N;
+      const accepted = this.acceptedOf(o, pi);
+      if (changed !== undefined) {
+        // What each way costs, roughly, in cells visited: the stride every cell of the rows that hold a code the pattern takes, the anchor
+        // its cells, the last scan every origin around a cell written since (keyed and sorted) and its list.
+        let whole = N;
+        if (byAnchor) whole = 4 * fewest;
+        else if (accepted !== null) {
+          let cells = 0;
+          for (const c of accepted) cells += census.total[c];
+          whole = Math.min(N, cells * X);
+        }
+        if (changed.length * P * 8 + memo!.starts[pi + 1] - memo!.starts[pi] < whole) {
+          this.rescanPattern(g, p, pr, pi, memo!, changed, guard, one, out);
+          continue;
+        }
+      }
+      if (byAnchor) {
+        const set = pr.inSet[anchor];
+        let at = anchorCells.get(set);
+        if (at === undefined) anchorCells.set(set, (at = RuleRunner.cellsWith(g, rows, pr.inSets[anchor], anchorCodes!, fewest)));
+        RuleRunner.fromAnchor(g, p, pr, base, anchor, at, guard, one, out);
+        continue;
+      }
       const aj = anchor >= 0 ? pr.inJ[anchor] : 0;
       const ak = anchor >= 0 ? pr.inK[anchor] : 0;
-      const accepted = this.acceptedOf(o, pi);
+      const DXY = dx * dy;
       // The shifts of every code, at hand: the node's own table, filled once.
       for (let c = 0; c < C; c++) this.shiftsOf(o, pi, c);
       const table = o.shifts[pi] as Int32Array[];
-      const base = pi * N;
-      const { dx, dy, dz } = p;
       for (let z = dz - 1; z < Z; z += dz)
         rows: for (let y = dy - 1; y < Y; y += dy) {
           if (accepted !== null && !RuleRunner.anyIn(rows, accepted, z * Y + y)) continue rows;
@@ -1081,10 +1245,180 @@ class RuleRunner extends Runner {
               const sx = x - sh[l], sy = y - sh[l + 1], sz = z - sh[l + 2];
               if (sx < 0 || sy < 0 || sz < 0 || sx + dx > X || sy + dy > Y || sz + dz > Z) continue;
               const at = sx + sy * X + sz * XY;
-              if (RuleRunner.fitsAt(pr, cells, at) && (guard === undefined || RuleRunner.freeAt(pr, cells, at, guard, one))) out.push(base + at);
+              if (RuleRunner.fitsAt(pr, cells, at) && (guard === undefined || RuleRunner.freeAt(pr, cells, at, guard, one))) {
+                out.push(base + at);
+                pushScan((row + x) * P + sh[l] + sh[l + 1] * dx + sh[l + 2] * DXY);
+              }
             }
           }
         }
+    }
+    starts[this.patterns.length] = out.length;
+    // Remembered for the next scan, which reads it as it is now.
+    const keys = new Float64Array(out.length - from);
+    for (let t = from; t < out.length; t++) keys[t - from] = out[t];
+    this.memo = { g, epoch: g.epoch, at: g.log.length, X, Y, Z, guard, keys, scan: scanKeys.slice(0, scanCount), starts };
+    let readers = logReaders.get(g);
+    if (readers === undefined) logReaders.set(g, (readers = new Set()));
+    readers.add(this);
+  }
+
+  /** The cells of the log of `g` from `from`, each once, in the order they were first written. */
+  private static writtenSince(g: Grid3, from: number): Int32Array {
+    const { log } = g;
+    const N = g.cells.length;
+    if (stamps.length !== N) {
+      stamps = new Uint32Array(N);
+      stampN = 0;
+    }
+    const mark = ++stampN;
+    const out = new Int32Array(log.length - from);
+    let n = 0;
+    for (let l = from; l < log.length; l++) {
+      const c = log[l];
+      if (stamps[c] !== mark) {
+        stamps[c] = mark;
+        out[n++] = c;
+      }
+    }
+    return out.subarray(0, n);
+  }
+
+  /**
+   * The matches of pattern `pi` from the node's last scan of the same grid (T532): the origins whose box holds a cell written since are
+   * judged again; every other origin is a match now if and only if it was then (none of its cells has changed, nor the piece's guard), so
+   * the matches are the last ones without the origins judged again, with those of them that match, merged in the scan's order (the keys the memo keeps).
+   */
+  private rescanPattern(g: Grid3, p: Pattern, pr: Probe, pi: number, memo: NonNullable<RuleRunner['memo']>, changed: Int32Array, guard: Uint8Array | undefined, one: boolean, out: number[]): void {
+    const { X, Y, Z, cells } = g;
+    const XY = X * Y;
+    const N = cells.length;
+    const { dx, dy, dz } = p;
+    const P = dx * dy * dz;
+    const DXY = dx * dy;
+    const base = pi * N;
+    const old = memo.keys;
+    const scan = memo.scan;
+    const o1 = memo.starts[pi + 1];
+    // The origins whose box holds a cell written since, each once (the stamps of `writtenSince` are done with), as keys of the scan's order.
+    if (stamps.length !== N) {
+      stamps = new Uint32Array(N);
+      stampN = 0;
+    }
+    const mark = ++stampN;
+    let m = 0;
+    for (let t = 0; t < changed.length; t++) {
+      const c = changed[t];
+      const cx = c % X;
+      const cy = ((c / X) | 0) % Y;
+      const cz = (c / XY) | 0;
+      for (let kk = 0; kk < dz; kk++) {
+        const oz = cz - kk;
+        if (oz < 0 || oz + dz > Z) continue;
+        const k = (dz - ((oz + 1) % dz)) % dz;
+        for (let jj = 0; jj < dy; jj++) {
+          const oy = cy - jj;
+          if (oy < 0 || oy + dy > Y) continue;
+          const j = (dy - ((oy + 1) % dy)) % dy;
+          for (let ii = 0; ii < dx; ii++) {
+            const ox = cx - ii;
+            if (ox < 0 || ox + dx > X) continue;
+            const at = ox + oy * X + oz * XY;
+            if (stamps[at] === mark) continue;
+            stamps[at] = mark;
+            const i = (dx - ((ox + 1) % dx)) % dx;
+            if (m === anchorKeys.length) {
+              const more = new Float64Array(2 * m);
+              more.set(anchorKeys);
+              anchorKeys = more;
+            }
+            anchorKeys[m++] = (at + i + j * X + k * XY) * P + (i + j * dx + k * DXY);
+          }
+        }
+      }
+    }
+    const judged = sortedKeys(anchorKeys, m, N * P);
+    // The last matches and the origins judged again, both in the scan's order, merged.
+    let a = memo.starts[pi];
+    let b = 0;
+    let ka = a < o1 ? scan[a] : Infinity;
+    while (a < o1 || b < m) {
+      const kb = b < m ? judged[b] : Infinity;
+      if (ka < kb) {
+        out.push(old[a]);
+        pushScan(ka);
+        a++;
+        ka = a < o1 ? scan[a] : Infinity;
+        continue;
+      }
+      // An origin judged again (and, if it matched then, out of the last list): a match if it fits now.
+      const n = kb % P;
+      const at = (kb - n) / P - ((n % dx) + (((n / dx) | 0) % dy) * X + ((n / DXY) | 0) * XY);
+      if (RuleRunner.fitsAt(pr, cells, at) && (guard === undefined || RuleRunner.freeAt(pr, cells, at, guard, one))) {
+        out.push(base + at);
+        pushScan(kb);
+      }
+      if (ka === kb) {
+        a++;
+        ka = a < o1 ? scan[a] : Infinity;
+      }
+      b++;
+    }
+  }
+
+  /** The cells of the grid with a code of a set (`count` of them, as the census says), in the grid's order: only in the rows that have one. */
+  private static cellsWith(g: Grid3, rows: Array<Int32Array | undefined>, set: Uint8Array, codes: Int32Array, count: number): Int32Array {
+    const { X, cells } = g;
+    const R = g.Y * g.Z;
+    const out = new Int32Array(count);
+    let n = 0;
+    for (let r = 0; r < R && n < count; r++) {
+      if (!RuleRunner.anyIn(rows, codes, r)) continue;
+      for (let i = r * X, end = i + X; i < end; i++) if (set[cells[i]]) out[n++] = i;
+    }
+    return n === count ? out : out.subarray(0, n);
+  }
+
+  /**
+   * The matches of one pattern from the cells of its anchor (T532): every cell of the grid with a code of the anchor (`at`, in the grid's
+   * order) is the anchor of one origin. The scan of the whole grid finds a match at the one cell of its stride inside it (the pattern's own
+   * stride from its far corner), through the cell of the pattern on it, in the pattern's order: so each match found here is keyed by that
+   * cell and that place, and the keys sorted are the scan's order, match for match.
+   */
+  private static fromAnchor(g: Grid3, p: Pattern, pr: Probe, base: number, anchor: number, at: Int32Array, guard: Uint8Array | undefined, one: boolean, out: number[]): void {
+    const { X, Y, Z, cells } = g;
+    const XY = X * Y;
+    const { dx, dy, dz } = p;
+    const P = dx * dy * dz;
+    const DXY = dx * dy;
+    const ai = pr.inI[anchor], aj = pr.inJ[anchor], ak = pr.inK[anchor];
+    const shift = ai + aj * X + ak * XY;
+    let m = 0;
+    for (let t = 0; t < at.length; t++) {
+      const q = at[t];
+      const ox = (q % X) - ai;
+      const oy = (((q / X) | 0) % Y) - aj;
+      const oz = ((q / XY) | 0) - ak;
+      if (ox < 0 || oy < 0 || oz < 0 || ox + dx > X || oy + dy > Y || oz + dz > Z) continue;
+      const o = q - shift;
+      if (!RuleRunner.fitsAt(pr, cells, o) || (guard !== undefined && !RuleRunner.freeAt(pr, cells, o, guard, one))) continue;
+      // The cell of the stride in the match, then the place of the pattern on it.
+      const i = (dx - ((ox + 1) % dx)) % dx;
+      const j = (dy - ((oy + 1) % dy)) % dy;
+      const k = (dz - ((oz + 1) % dz)) % dz;
+      if (m === anchorKeys.length) {
+        const more = new Float64Array(2 * m);
+        more.set(anchorKeys);
+        anchorKeys = more;
+      }
+      anchorKeys[m++] = (o + i + j * X + k * XY) * P + (i + j * dx + k * DXY);
+    }
+    const keys = sortedKeys(anchorKeys, m, X * Y * Z * P);
+    for (let t = 0; t < m; t++) {
+      const key = keys[t];
+      const n = key % P;
+      out.push(base + (key - n) / P - ((n % dx) + (((n / dx) | 0) % dy) * X + ((n / DXY) | 0) * XY));
+      pushScan(key);
     }
   }
 
@@ -1128,14 +1462,15 @@ class RuleRunner extends Runner {
         if (!sh.length) continue;
         const p = this.patterns[pi];
         const pr = probes[pi];
-        const mask = (o.masks[pi] ??= new Uint8Array(N));
+        let mask = o.masks[pi];
         const base = pi * N;
         for (let s = 0; s < sh.length; s += 3) {
           const sx = cx - sh[s], sy = cy - sh[s + 1], sz = cz - sh[s + 2];
           if (sx < 0 || sy < 0 || sz < 0 || sx + p.dx > X || sy + p.dy > Y || sz + p.dz > Z) continue;
           const at = sx + sy * X + sz * XY;
-          if (mask[at] || !RuleRunner.fitsAt(pr, cells, at) || (guard !== undefined && !RuleRunner.freeAt(pr, cells, at, guard, one))) continue;
-          mask[at] = 1;
+          if ((mask !== undefined && (mask[at >>> 5] & (1 << (at & 31))) !== 0) || !RuleRunner.fitsAt(pr, cells, at) || (guard !== undefined && !RuleRunner.freeAt(pr, cells, at, guard, one))) continue;
+          mask ??= o.masks[pi] = new Uint32Array((N + 31) >>> 5);
+          mask[at >>> 5] |= 1 << (at & 31);
           o.keys.push(base + at);
         }
       }
@@ -1147,8 +1482,7 @@ class RuleRunner extends Runner {
     const N = o.N;
     for (const key of o.keys) {
       const pi = Math.floor(key / N);
-      const m = o.masks[pi];
-      if (m) m[key - pi * N] = 0;
+      unmark(o, pi, key - pi * N);
     }
     o.keys = [];
   }
@@ -1178,7 +1512,8 @@ class RuleRunner extends Runner {
     this.scanOriginal(g, o, o.keys);
     for (const key of o.keys) {
       const pi = Math.floor(key / N);
-      (o.masks[pi] ??= new Uint8Array(N))[key - pi * N] = 1;
+      const at = key - pi * N;
+      (o.masks[pi] ??= new Uint32Array((N + 31) >>> 5))[at >>> 5] |= 1 << (at & 31);
     }
   }
 
@@ -1186,6 +1521,36 @@ class RuleRunner extends Runner {
   protected matched(g: Grid3, o: OriginalList): void {
     o.since = turnStart(g);
     o.epoch = g.epoch;
+    let readers = logReaders.get(g);
+    if (readers === undefined) logReaders.set(g, (readers = new Set()));
+    readers.add(this);
+  }
+
+  /**
+   * The first entry of the log of `g` this node may read at its next step (T532): where it catches up from; none if its list is not of this
+   * log, or if it will not be asked before it starts again (its sequence has gone past it, or it is at its steps, outside a `Stepper.tick`).
+   */
+  logFrom(g: Grid3): number {
+    const o = this.orig;
+    if (o === undefined || o.since < 0 || o.epoch !== g.epoch) return Infinity;
+    if (!keeping && (this.passed || (this.limit !== undefined && this.count >= this.limit))) {
+      // Its reset would do the same: the next step after it scans the grid.
+      o.since = -1;
+      return Infinity;
+    }
+    return o.since;
+  }
+
+  /** The log of `g` lost its first `n` entries (T532): where this node catches up from, as many entries before. */
+  logShift(g: Grid3, n: number): void {
+    const o = this.orig;
+    if (o !== undefined && o.since >= 0 && o.epoch === g.epoch) o.since -= n;
+    // The last scan is remembered from where the log was: from before what the log lost, it is forgotten (the next scan is whole).
+    const memo = this.memo;
+    if (memo !== undefined && memo.g === g && memo.epoch === g.epoch) {
+      if (memo.at >= n) memo.at -= n;
+      else this.memo = undefined;
+    }
   }
 
   /** A step of the node under the original's semantics: RuleNode.Go, then OneNode.Go, AllNode.Go or ParallelNode.Go. */
@@ -1210,7 +1575,7 @@ class RuleRunner extends Runner {
       const key = keys[i];
       const pi = Math.floor(key / N);
       const at = key - pi * N;
-      o.masks[pi]![at] = 0;
+      unmark(o, pi, at);
       keys[i] = keys[keys.length - 1];
       keys.pop();
       if (this.holds(pi, g, at)) {
@@ -1247,7 +1612,7 @@ class RuleRunner extends Runner {
     for (let k = 0; k < n; k++) {
       const key = keys[order[k]];
       const pi = Math.floor(key / N);
-      o.masks[pi]![key - pi * N] = 0;
+      unmark(o, pi, key - pi * N);
       this.fitOriginal(g, key, writtenBuf, touched);
     }
     for (const idx of touched) writtenBuf[idx] = 0;
@@ -1987,7 +2352,7 @@ class GuidedRunner extends RuleRunner {
         const pi = Math.floor(key / N);
         const at = key - pi * N;
         if (!this.holds(pi, g, at)) {
-          o.masks[pi]![at] = 0;
+          unmark(o, pi, at);
           keys[k] = keys[keys.length - 1];
           keys.pop();
           k--;
@@ -2042,7 +2407,7 @@ class GuidedRunner extends RuleRunner {
     for (const [m] of ordered) {
       const key = keys[m];
       const pi = Math.floor(key / N);
-      o.masks[pi]![key - pi * N] = 0;
+      unmark(o, pi, key - pi * N);
       any = this.fitOriginal(g, key, writtenBuf, touched) || any;
     }
     for (const idx of touched) writtenBuf[idx] = 0;
@@ -2306,6 +2671,14 @@ class ConvRunner extends Runner {
  * walks down it from a `from` cell (a random one, or the farthest with `longest`), choosing at random
  * between equally good steps, or the one that keeps its direction with `inertia`.
  */
+/** A neighbour (dx, dy, dz) written at `k` of a list of directions: where the next one goes. */
+function put3(out: Int32Array, k: number, dx: number, dy: number, dz: number): number {
+  out[k] = dx;
+  out[k + 1] = dy;
+  out[k + 2] = dz;
+  return k + 3;
+}
+
 class PathRunner extends Runner {
   private from: number;
   private to: number;
@@ -2547,51 +2920,47 @@ class PathRunner extends Runner {
     const x = c % X;
     const y = ((c / X) | 0) % Y;
     const z = (c / (X * Y)) | 0;
+    // Written in place, three numbers a neighbour (T532: no function made for every cell the distances reach).
     let k = 0;
-    const put = (dx: number, dy: number, dz: number) => {
-      out[k++] = dx;
-      out[k++] = dy;
-      out[k++] = dz;
-    };
     const xl = x > 0, xh = x < X - 1, yl = y > 0, yh = y < Y - 1, zl = z > 0, zh = z < Z - 1;
-    if (xl) put(-1, 0, 0);
-    if (xh) put(1, 0, 0);
-    if (yl) put(0, -1, 0);
-    if (yh) put(0, 1, 0);
+    if (xl) k = put3(out, k, -1, 0, 0);
+    if (xh) k = put3(out, k, 1, 0, 0);
+    if (yl) k = put3(out, k, 0, -1, 0);
+    if (yh) k = put3(out, k, 0, 1, 0);
     if (Z === 1) {
       if (this.edges) {
-        if (xl && yl) put(-1, -1, 0);
-        if (xl && yh) put(-1, 1, 0);
-        if (xh && yl) put(1, -1, 0);
-        if (xh && yh) put(1, 1, 0);
+        if (xl && yl) k = put3(out, k, -1, -1, 0);
+        if (xl && yh) k = put3(out, k, -1, 1, 0);
+        if (xh && yl) k = put3(out, k, 1, -1, 0);
+        if (xh && yh) k = put3(out, k, 1, 1, 0);
       }
       return k;
     }
-    if (zl) put(0, 0, -1);
-    if (zh) put(0, 0, 1);
+    if (zl) k = put3(out, k, 0, 0, -1);
+    if (zh) k = put3(out, k, 0, 0, 1);
     if (this.edges) {
-      if (xl && yl) put(-1, -1, 0);
-      if (xl && yh) put(-1, 1, 0);
-      if (xh && yl) put(1, -1, 0);
-      if (xh && yh) put(1, 1, 0);
-      if (xl && zl) put(-1, 0, -1);
-      if (xl && zh) put(-1, 0, 1);
-      if (xh && zl) put(1, 0, -1);
-      if (xh && zh) put(1, 0, 1);
-      if (yl && zl) put(0, -1, -1);
-      if (yl && zh) put(0, -1, 1);
-      if (yh && zl) put(0, 1, -1);
-      if (yh && zh) put(0, 1, 1);
+      if (xl && yl) k = put3(out, k, -1, -1, 0);
+      if (xl && yh) k = put3(out, k, -1, 1, 0);
+      if (xh && yl) k = put3(out, k, 1, -1, 0);
+      if (xh && yh) k = put3(out, k, 1, 1, 0);
+      if (xl && zl) k = put3(out, k, -1, 0, -1);
+      if (xl && zh) k = put3(out, k, -1, 0, 1);
+      if (xh && zl) k = put3(out, k, 1, 0, -1);
+      if (xh && zh) k = put3(out, k, 1, 0, 1);
+      if (yl && zl) k = put3(out, k, 0, -1, -1);
+      if (yl && zh) k = put3(out, k, 0, -1, 1);
+      if (yh && zl) k = put3(out, k, 0, 1, -1);
+      if (yh && zh) k = put3(out, k, 0, 1, 1);
     }
     if (this.vertices) {
-      if (xl && yl && zl) put(-1, -1, -1);
-      if (xl && yl && zh) put(-1, -1, 1);
-      if (xl && yh && zl) put(-1, 1, -1);
-      if (xl && yh && zh) put(-1, 1, 1);
-      if (xh && yl && zl) put(1, -1, -1);
-      if (xh && yl && zh) put(1, -1, 1);
-      if (xh && yh && zl) put(1, 1, -1);
-      if (xh && yh && zh) put(1, 1, 1);
+      if (xl && yl && zl) k = put3(out, k, -1, -1, -1);
+      if (xl && yl && zh) k = put3(out, k, -1, -1, 1);
+      if (xl && yh && zl) k = put3(out, k, -1, 1, -1);
+      if (xl && yh && zh) k = put3(out, k, -1, 1, 1);
+      if (xh && yl && zl) k = put3(out, k, 1, -1, -1);
+      if (xh && yl && zh) k = put3(out, k, 1, -1, 1);
+      if (xh && yh && zl) k = put3(out, k, 1, 1, -1);
+      if (xh && yh && zh) k = put3(out, k, 1, 1, 1);
     }
     return k;
   }
@@ -3414,6 +3783,8 @@ class OriginalBranch extends Runner {
       }
       // A wave without a solution: the branch is not done, and the turn stays where it is.
       if (this.gated && this.n === 0 && !this.opened) return false;
+      // A sequence asks the child it goes past again only after it starts again (T532: what the child knows of the log can go).
+      if (!this.markov && !keeping) node.pass();
     }
     // `ip.current = ip.current.parent`: the turn's branch is this one, but for a wave without a solution that kept it.
     ctx.branch = ctx.branch ? ctx.branch.parent : null;
@@ -3437,6 +3808,7 @@ function originalRoot(r: Runner, node: Node3): OriginalBranch {
 function originalTurn(ctx: NonNullable<typeof current>, g: Grid3, rng: RunRandom): boolean {
   const at = ctx.branch;
   if (!at) return false;
+  if (g.log.length > LOG_CAP) compactLog(g);
   ctx.turn = g.log.length;
   at.go(g, rng);
   return true;
@@ -3452,6 +3824,9 @@ class WatchedRunner extends Runner {
   }
   rewind(): void {
     this.inner.rewind();
+  }
+  pass(): void {
+    this.inner.pass();
   }
   go(g: Grid3, rng: RunRandom): boolean {
     const from = g.log.length;
