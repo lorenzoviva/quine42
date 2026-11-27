@@ -7117,3 +7117,12 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Test: nessuno nel gioco (prova in `lab/`); `npm test` e `npm run typecheck` verdi (coi turni).
 - Browser: no (foto dal lab).
 - Quando è fatto: 3 set estratti da `lab/banco/conferma/` (`moderna`, `steampunk`, `locanda`) come programmi completi con massa e ricucitura MJ, misurati e fotografati col confronto `moderna` vs `villa` di T543; studio aggiornato e domande in `docs/pipeline/domande/T559.md`. Sicurezza: nessuna superficie nuova.
+
+### T560 · Integrare T530 nel base (conflitto in AGENTS.md) — `da fare`
+- Pipeline: claude · sforzo medium · stima 2% · approvato · priorità 0
+- Step: 44
+- Contesto: `integra T530` (A1-5, la `wfc` e l'inferenza dell'originale sotto l'interruttore `mj`, ADR già rinumerato ad ADR-0276 in `bfce780d`) si è fermato su un conflitto in `AGENTS.md`: T530 aggiunge una frase alla riga «MarkovJunior, modelli, cache delle forme» dell'indice, il base (T546, ADR-0275, kernel 0.10.47) ha cambiato la riga vicina «Mondo in 3D» (la copertura dal nome). T530 non cambia il kernel. Nasce da T530: `dossier T530`.
+- Cosa fare: nel worktree `git merge task/T530`; in `AGENTS.md` restano entrambe le aggiunte (la frase di T530 con ADR-0276 nella riga di MarkovJunior, quella di T546 con ADR-0275 nella riga del mondo in 3D); nessun rimando di T530 ad ADR-0275 (che è del Paesaggista della copertura di T546): ovunque ADR-0276 (AGENTS.md, dettagli, glossario, studio, codice, test, indice degli ADR); versione del kernel quella del base (0.10.47); censimento del glossario rigenerato con `node tools/glossario/glossario.mjs` se il glossario è toccato, mai a mano; se i `node_modules` mancano, `npm ci` nel worktree; typecheck e suite intera coi turni (vitest del progetto: `node node_modules/vitest/vitest.mjs run`).
+- Test: suite intera e typecheck coi turni; `tests/mj-wfc-originale.test.ts`, `tests/mj-conformita.test.ts`, `tests/mj-engine-determinism.test.ts` e `tests/documenti.test.ts` verdi.
+- Browser: no (il merge tocca solo documenti e rimandi; motore spento invariato).
+- Quando è fatto: commit su `task/T560`; poi l'orchestratore integra T560, e `integra T530` toglie worktree e branch. Sicurezza: nessuna superficie nuova.
