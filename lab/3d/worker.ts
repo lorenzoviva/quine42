@@ -4,6 +4,7 @@
 import { rig } from '../../src/mj/rig';
 import { Mj3Error, type Grid3, type PaletteEntry, type Part, type Vec3 } from '../../src/mj/engine';
 import { compileMjx } from '../../src/mj/model';
+import { loopWarnings } from '../../src/mj/stall';
 import { clipFrames, runMjx } from '../../src/mj/run';
 import { meshVoxels, type MeshData } from '../../src/mj/mesh';
 
@@ -89,7 +90,7 @@ self.onmessage = (ev: MessageEvent<BuildRequest>) => {
       clips,
       growth,
       actions: m.actions.map((a) => ({ name: a.name, label: a.label })),
-      info: { steps: r.steps, ms: r.ms, finished: r.finished, unused: r.unused ?? [], warnings: m.warnings },
+      info: { steps: r.steps, ms: r.ms, finished: r.finished, unused: r.unused ?? [], warnings: [...m.warnings, ...loopWarnings(m)] },
     };
     const transfer = [g.cells.buffer, ...buffers(body), ...limbs.flatMap((l) => buffers(l.mesh)), ...clips.flatMap((c) => c.frames.flatMap(buffers)), ...growth.flatMap(buffers)];
     (self as unknown as Worker).postMessage(res, transfer);

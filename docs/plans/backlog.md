@@ -6902,12 +6902,13 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Quando è fatto: contratto 0.11.0, ADR, `AGENTS.md`, test verdi, visto nel browser.
 - Esito: contratto 0.11.0 con la semantica dell'originale accesa; porto e migrazione puri e idempotenti, misurati sul seme e sui cinque universi (tutti finiscono, 23/23 programmi del seme che non tirano a caso danno la griglia di prima); ruota, circuito e forte (copia) riscritti a mano; conformità tutta `it`; ADR-0278 e AGENTS.md aggiornati; scostamento sulla risposta 4 (copie invece di nodi) motivato nell'ADR; il test della varietà resta `it.fails` fino ad A1-12; sicurezza: nessuna superficie nuova.
 
-### T534 · A1-9: il validatore e i controlli dello Scultore sul motore allineato — `da fare`
+### T534 · A1-9: il validatore e i controlli dello Scultore sul motore allineato — `fatto` (`fa562f38`)
 - Pipeline: claude · sforzo high · stima 4% · approvato · priorità 0
 - Step: 44
 - Contesto: § 8 riga A1-9. Dipende da T533.
 - Cosa fare e test: come la riga A1-9. Browser: no.
 - Quando è fatto: come la riga.
+- Esito: il validatore, i controlli dello Scultore (`checkOnce`, il piano, `checkAction`) e le carte fatte a mano dicono perché un programma non finisce (`StallWatch`/`stallReason` in `src/mj/stall.ts`; d8, c4 e i piani del forte col motivo giusto); avvisi statici (`loopHints`) nel motivo e nell'editor, ristretti ai casi che non finiscono davvero (sul seme solo il circuito); `WFC_STEPS` e i budget del mondo rivisti (i tetti non cambiano); ADR-0279, AGENTS.md, studio, glossario; kernel 0.11.1; typecheck verde; suite intera: un solo fallimento (handmade, l'orologio letto due volte), corretto e rifatti verdi i quattro file toccati, ma la suite intera non è stata rifatta dopo la correzione; non provati gli avvisi sugli universi; sicurezza: nessuna superficie nuova.
 
 ### T535 · A1-10: i prompt dello Scultore con la semantica dell'originale — `da fare`
 - Pipeline: claude · sforzo high · stima 5% · approvato · priorità 0

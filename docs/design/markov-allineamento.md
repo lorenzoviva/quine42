@@ -411,6 +411,16 @@ suoi test di conformità girati da `it.fails` a `it`. Le stime sono nella scala 
 | A1-13 | **L'esportazione**: `src/mj/export.ts` (la tabella del § 3.8), il testo, le risorse e la riga di `models.xml`; dove si offre (laboratorio, editor, sito) | claude · high · 6% | A1-8 | ogni programma esportabile del seme e dei test: l'esportato nel riferimento = il nostro motore |
 | A1-14 | **La varianza, dopo**: la stessa misura di questo task sul motore allineato e, con l'autore, una prova pagata degli Scultori coi prompt nuovi | claude · high · 3% (più la prova pagata) | A1-11, A1-12 | — |
 
+**A1-9 è fatto** (T534, [ADR-0279](../adr/0279-perche-un-programma-non-finisce.md)): il validatore, i controlli dello Scultore e le carte
+fatte a mano fanno girare ogni programma con una guardia (`StallWatch`, `src/mj/stall.ts`) che, di una corsa che non finisce, dice chi fa i
+passi nella seconda metà, se la griglia cambia ancora, non cambia più o torna com'era, e che cosa fare (`stallReason`): `d8` «la regola "R" →
+"R" della <prl> non cambia niente», `c4` «il <path> riesce ogni volta che c'è una via, anche se non disegna niente», i piani del forte «il
+<markov> … si rifà senza fine e la griglia torna com'era; il suo segno "M" lo rimette <all> "N" → "M", non una moneta». Gli avvisi dal
+testo (`loopHints`: le regole che non cambiano niente o possono scrivere ciò che c'è in una `prl` o una `all` senza `steps`, `path` senza un
+nodo che tolga le partenze, un ramo annidato senza segno o col segno rimesso da chi non è una moneta) vanno nel motivo e nell'editor; sul seme
+li ha solo il circuito. I tetti della `wfc` a passi: una `wfc` spende al più le celle della sua onda più tre passi (`WFC_STEPS` 32 771), e
+ogni budget di passi del mondo ne regge tre; i tetti non cambiano. Kernel 0.11.1.
+
 **A1-8 è fatto** (T533, [ADR-0278](../adr/0278-la-migrazione-0-10-0-11.md), [`migrazione.md`](../../lab/banco/conformita/migrazione.md)):
 dal kernel 0.11.0 ogni programma gira con la semantica dell'originale (`DEFAULT_SEMANTICS`), la nostra solo dove si chiede (il rilievo
 collinare, su cui i luoghi sono pianificati, i banchi, i test del flusso di prima); con `mj` un `<import>` di una sequenza è scritto al suo

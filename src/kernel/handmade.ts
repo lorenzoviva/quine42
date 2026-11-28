@@ -8,6 +8,7 @@ import { analyse } from '../mj/check';
 import { boxUnderMaxSide, classOf, CLASSES, SIZE_TIERS, type SizeTier } from '../mj/classes';
 import { run, runOn, type Grid3, type GridLimits } from '../mj/engine';
 import { compileMjx, MJX_FILE_RE, underOf } from '../mj/model';
+import { StallWatch, unfinished } from '../mj/stall';
 import { parseXml, XmlError } from '../mj/xml';
 import { classSeeds, rootTag } from './forms';
 import { metaBreak } from './fourthwall';
@@ -217,16 +218,22 @@ export function handmadeProgramErrors(q: HandmadeProgram, limits: HandmadeLimits
     let first: Grid3 | undefined;
     for (let seed = 1; seed <= classSeeds(cls.id); seed++) {
       if (now() >= end) return [slow];
-      const r = run(m.program, seed, limits.steps, limits.grid, { deadline: left(limits.runMs), ceilings: WORLD_NODE_LIMITS });
-      if (!r.finished) return [`il seme ${seed} non finisce entro ${limits.steps} passi e ${limits.runMs / 1000} s (ogni crescita deve avere steps)`];
+      // Watched (T534): a seed that does not finish says why.
+      // The clock read once: the time left is the run's and its watch's.
+      const deadline = left(limits.runMs);
+      const watch = new StallWatch(m.program.program, { maxSteps: limits.steps, deadline });
+      const r = run(m.program, seed, limits.steps, limits.grid, { deadline, ceilings: WORLD_NODE_LIMITS, watch });
+      if (!r.finished) return [unfinished(`il seme ${seed} non finisce entro ${limits.steps} passi e ${limits.runMs / 1000} s`, r, watch, m, 'ogni crescita deve avere steps')];
       const errors = analyse(r, m.program.palette, { grounded: true }).errors;
       if (errors.length) return errors.map((e) => `seme ${seed}: ${e}`);
       first ??= r.grid;
     }
     for (const clip of m.actions) {
       if (now() >= end) return [slow];
-      const r = runOn(copyGrid(first!), clip.program, 1, limits.clipSteps, limits.grid, { deadline: left(limits.clipMs), ceilings: WORLD_NODE_LIMITS });
-      if (!r.finished) return [`l'azione «${clip.name}» non finisce entro ${limits.clipSteps} passi e ${limits.clipMs / 1000} s`];
+      const deadline = left(limits.clipMs);
+      const watch = new StallWatch(clip.program.program, { maxSteps: limits.clipSteps, deadline });
+      const r = runOn(copyGrid(first!), clip.program, 1, limits.clipSteps, limits.grid, { deadline, ceilings: WORLD_NODE_LIMITS, watch });
+      if (!r.finished) return [unfinished(`l'azione «${clip.name}» non finisce entro ${limits.clipSteps} passi e ${limits.clipMs / 1000} s`, r, watch, { program: clip.program, background: m.background }, 'ogni regola che si ripete deve avere steps')];
     }
     for (const clip of m.animations) {
       // As the renderer makes the frames (`clipFrames`): each one the clip run on the one before.

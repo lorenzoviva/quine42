@@ -1092,6 +1092,18 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Dove vive**: `src/mj/port.ts`, `src/kernel/migrations.ts`, `lab/scripts/mj-0-11.ts`
 - **Da non usare**: `conversione`, `traduzione` (la traduzione è del testo dell'originale, ADR-0265)
 
+### Guardia della corsa che non finisce
+- **Inglese**: `StallWatch`, `stallReason`, `unfinished`, `StallKind` (`grows`, `idle`, `loop`)
+- **Definizione**: chi controlla un programma (il validatore, lo Scultore, le carte fatte a mano) lo fa girare guardato: dalla seconda metà della corsa i passi di ogni nodo foglia, una copia della griglia e la sua impronta; di una corsa che non finisce dice in parole il **motivo**: chi fa i passi, se la griglia cambia ancora, non cambia più o torna com'era, e che cosa fare. La corsa guardata è la stessa (ADR-0279).
+- **Dove vive**: `src/mj/stall.ts`
+- **Da non usare**: `diagnosi`, `stallo` per il motivo (lo stallo è della corsa, il motivo è ciò che se ne dice)
+
+### Avviso dei cicli
+- **Inglese**: `loopHints`, `LoopHint`, `loopWarnings`, `ruleEffect`
+- **Definizione**: ciò che il testo di un programma compilato dice di come, con la semantica dell'originale, potrebbe non finire: una regola che non cambia niente o può scrivere ciò che c'è in una `prl` o in una `all` senza `steps`, un `path` senza `steps` che niente ferma, un ramo dentro un altro senza un **segno** o col segno rimesso da chi non è una moneta. Un avviso, mai un errore da solo: nel motivo di una corsa che non finisce e nell'editor (ADR-0279).
+- **Dove vive**: `src/mj/stall.ts`
+- **Da non usare**: `errore statico`, `lint`
+
 ### Pesi come copie
 - **Inglese**: `copiesOf`
 - **Definizione**: i pesi `p` delle regole di una `one` del contratto 0.10 (la nostra semantica pesava la scelta fra le corrispondenze) scritti come copie delle regole, in interi piccoli nei loro rapporti (entro il 5 %, al più 24 copie): l'originale sceglie uniforme fra le corrispondenze, e una regola scritta tre volte pesa tre (ADR-0278).

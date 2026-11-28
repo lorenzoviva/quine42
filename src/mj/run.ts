@@ -1,7 +1,7 @@
 // Running MarkovJunior models in the lab: whole models (not tiles), so the grids are larger than the
 // sculptor's boxes of steps 8A-8E, and a run is bounded by time rather than by a small step budget.
 
-import { run, runOn, type Grid3, type GridLimits, type NodeCeilings, type PieceLimits, type RunResult, type Snapshot } from './engine';
+import { run, runOn, type Grid3, type GridLimits, type NodeCeilings, type PieceLimits, type RunResult, type RunWatch, type Snapshot } from './engine';
 import type { RunRandom } from './random';
 import type { MjxClip, MjxModel } from './model';
 
@@ -41,10 +41,12 @@ export interface MjxRunOptions {
   ceilings?: NodeCeilings;
   /** The generator the run draws from (T519, `RunOptions.random`): absent, the one of the program's semantics from the seed. */
   random?: RunRandom;
+  /** Who sees every step (`RunOptions.watch`): the validator's `StallWatch`, to say why a run did not finish (T534). */
+  watch?: RunWatch;
 }
 
 export function runMjx(m: MjxModel, seed: number, opts: MjxRunOptions = {}): RunResult & { snapshots?: Snapshot[] } {
-  return run(m.program, seed, opts.maxSteps ?? 5_000_000, opts.limits ?? MJX_LIMITS, { deadline: opts.deadline ?? 20_000, snapshots: opts.snapshots, ...(opts.ceilings ? { ceilings: opts.ceilings } : {}), ...(opts.random ? { random: opts.random } : {}) });
+  return run(m.program, seed, opts.maxSteps ?? 5_000_000, opts.limits ?? MJX_LIMITS, { deadline: opts.deadline ?? 20_000, snapshots: opts.snapshots, ...(opts.ceilings ? { ceilings: opts.ceilings } : {}), ...(opts.random ? { random: opts.random } : {}), ...(opts.watch ? { watch: opts.watch } : {}) });
 }
 
 const copy = (g: Grid3): Grid3 => ({ ...g, cells: new Uint8Array(g.cells), alphabet: [...g.alphabet], log: [], epoch: 0 });
@@ -60,7 +62,11 @@ export function clipFrames(g: Grid3, clip: MjxClip, seed: number): Grid3[] {
   return frames;
 }
 
-/** Runs an action on the model (in place): the door opens, the chest empties. */
-export function act(g: Grid3, clip: MjxClip, seed: number): RunResult {
-  return runOn(g, clip.program, seed, 200_000, MJX_LIMITS, { deadline: 2_000 });
+/** The steps and the milliseconds an action has on the model (`act`). */
+export const ACT_STEPS = 200_000;
+export const ACT_MS = 2_000;
+
+/** Runs an action on the model (in place): the door opens, the chest empties. `watch`: who sees its steps (T534). */
+export function act(g: Grid3, clip: MjxClip, seed: number, watch?: RunWatch): RunResult {
+  return runOn(g, clip.program, seed, ACT_STEPS, MJX_LIMITS, { deadline: ACT_MS, ...(watch ? { watch } : {}) });
 }
