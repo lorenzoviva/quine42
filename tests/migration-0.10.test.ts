@@ -56,7 +56,7 @@ const finishes = (xml: string) => run(compileMjx(xml).program as Program3, 1, 10
 describe('the migration 0.10 → 0.11 (T533)', () => {
   it('is the last step of the chain, and this kernel is of 0.11, the contract of the original’s semantics', () => {
     expect(KERNEL_CONTRACT).toBe('0.11');
-    expect(KERNEL_VERSION).toBe('0.11.0');
+    expect(KERNEL_VERSION).toMatch(/^0\.11\.\d+$/);
     expect(MIGRATIONS.at(-1)).toMatchObject({ from: '0.10', to: '0.11' });
     expect(MIGRATIONS.at(-1)?.migratePlan).toBeUndefined();
     expect(opensOnThisKernel(write({ kernel: '0.10.47', kernels: { from: '0.10' } }))).toBe(true);

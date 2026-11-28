@@ -16,7 +16,8 @@ import { compileMjx, hasMapIn, mapsBackToBox, mjxIncludes, type MjxFiles, type M
 import { MJ_PALETTE } from '../../mj/palette';
 import { cartoonRender, render, sheet, type RenderOptions } from '../../mj/photo';
 import { pngDataUrl } from '../../mj/png';
-import { act, runMjx } from '../../mj/run';
+import { act, ACT_MS, ACT_STEPS, runMjx } from '../../mj/run';
+import { MODEL_STEPS, StallWatch, unfinished } from '../../mj/stall';
 import { isNoteLine, symbolName } from '../../mj/symbols';
 import { traceText } from '../../mj/trace';
 import { planDistance, planView, sectionHeights, shapeDistance, sideBySide, viewsText } from '../../mj/views';
@@ -770,8 +771,10 @@ function checkOnce(xml: string, cls: AssetClass, taglia: string | undefined, see
     // The nodes of T333-T335 within the world's ceilings (T336, ADR-0176), as the validator will want them.
     const nodes = worldNodeErrors(model, xml, files);
     if (nodes.length) return { xml, model, error: nodes.join('; ') };
-    const result = runMjx(model, seed, { deadline: 8_000, ceilings: WORLD_NODE_LIMITS });
-    if (!result.finished) return { xml, model, error: 'il programma non finisce in 8 secondi: ogni crescita deve avere steps' };
+    // Watched (T534): what does not finish says why, under MarkovJunior's semantics where a loop is easy to write.
+    const watch = new StallWatch(model.program.program, { maxSteps: MODEL_STEPS, deadline: 8_000 });
+    const result = runMjx(model, seed, { deadline: 8_000, ceilings: WORLD_NODE_LIMITS, watch });
+    if (!result.finished) return { xml, model, error: unfinished('il programma non finisce in 8 secondi', result, watch, model, 'ogni crescita deve avere steps') };
     // A structure that grows by rules is a whole of parts on the ground (T370, ADR-0206): what rests on the bottom is one body.
     const a = analyse(result, model.program.palette, { grounded: true, minHeight: leastHeight(cls, taglia), groundJoins: groundJoined(cls, taglia), base });
     const notes = [...a.errors];
@@ -1023,8 +1026,9 @@ export function planBlock(xml: string, cls: AssetClass, taglia?: string, files: 
   for (const [t, seed] of [[own, 1], [own, 2], [own, 3], [next, 1]] as Array<[SizeTier, number]>) {
     try {
       const model = compileMjx(src, { size: boxOf(cls, t), ...(Object.keys(files).length ? { files } : {}) });
-      const r = runMjx(model, seed, { deadline: 8_000, ceilings: WORLD_NODE_LIMITS });
-      if (!r.finished) errors.push(`${t}, seed ${seed}: the plan does not finish in 8 seconds: every growth needs steps`);
+      const watch = new StallWatch(model.program.program, { maxSteps: MODEL_STEPS, deadline: 8_000 });
+      const r = runMjx(model, seed, { deadline: 8_000, ceilings: WORLD_NODE_LIMITS, watch });
+      if (!r.finished) errors.push(`${t}, seed ${seed}: ${unfinished('the plan does not finish in 8 seconds', r, watch, model, 'every growth needs steps')}`);
       const pal = model.program.palette;
       if (t === own) grids.push({ grid: r.grid, pal });
       parts.push(viewsText(r.grid, pal, `${t}, seed ${seed}`, { width: VIEW_WIDTH, hidden: true }));
@@ -1259,15 +1263,17 @@ export function checkAction(xml: string, clip: string, name: string, cls: AssetC
     const model = compileMjx(full, compileOptions(full, cls, files));
     const a = model.actions.find((x) => x.name === name);
     if (!a) return { error: `manca <action name="${name}">` };
-    const r = runMjx(model, 1, { deadline: 8_000 });
-    if (!r.finished) return { error: 'il modello non finisce più in 8 secondi' };
+    const watch = new StallWatch(model.program.program, { maxSteps: MODEL_STEPS, deadline: 8_000 });
+    const r = runMjx(model, 1, { deadline: 8_000, watch });
+    if (!r.finished) return { error: unfinished('il modello non finisce più in 8 secondi', r, watch, model, 'ogni crescita deve avere steps') };
     const g = r.grid;
     const pal = model.program.palette;
     const drawn = (cells: Uint8Array, alphabet: string[]) => cells.reduce((n, c) => n + (alphabet[c] !== '.' && pal[alphabet[c]]?.color && !pal[alphabet[c]]?.hidden ? 1 : 0), 0);
     const before = new Uint8Array(g.cells);
     const beforeDrawn = drawn(before, g.alphabet);
-    const res = act(g, a, 1);
-    if (!res.finished) return { error: "l'azione non finisce: ogni regola che si ripete deve avere steps, o cambiare lettere che poi non trova più" };
+    const seen = new StallWatch(a.program.program, { maxSteps: ACT_STEPS, deadline: ACT_MS });
+    const res = act(g, a, 1, seen);
+    if (!res.finished) return { error: unfinished("l'azione non finisce", res, seen, { program: a.program, background: model.background }, 'ogni regola che si ripete deve avere steps, o cambiare lettere che poi non trova più') };
     let changed = 0;
     for (let i = 0; i < before.length; i++) if (before[i] !== g.cells[i]) changed++;
     if (!changed) return { error: "l'azione non cambia niente: le lettere in \"in\" devono esserci nel modello finito (sono quelle dell'elenco)" };

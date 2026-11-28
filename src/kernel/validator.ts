@@ -23,6 +23,7 @@ import { parseXml, type XmlElement } from '../mj/xml';
 import { isNoteLine, symbolName, symbolTokens } from '../mj/symbols';
 import { wornErrors } from '../mj/worn';
 import { FORM_LIMITS, MAX_FORM_TIME, MAX_FORM_XML, runMjx } from '../mj/run';
+import { MODEL_STEPS, StallWatch, unfinished } from '../mj/stall';
 import { analyzeSound } from '../mj/soundanalysis';
 import { reservedName } from './paths';
 import { CAMPAIGN_FILE, readCampaign } from './campaign';
@@ -108,8 +109,13 @@ export function modelErrors(path: string, xml: string, time = 8_000, box?: [numb
       if (!errors.length) lastCleanSound = xml;
       return errors;
     }
-    const r = runMjx(m, 1, { deadline: time, limits: FORM_LIMITS, ceilings: WORLD_NODE_LIMITS });
-    if (!r.finished) return [`${path}: il programma non finisce in ${Math.round(time / 1000)} secondi (ogni crescita deve avere steps; un programma lento scritto a mano può avere \`tempo\` in models/index.json)`];
+    // Watched (T534): a run that does not finish says why, the node that takes its steps and what it does with the grid.
+    const watch = new StallWatch(m.program.program, { maxSteps: MODEL_STEPS, deadline: time });
+    const r = runMjx(m, 1, { deadline: time, limits: FORM_LIMITS, ceilings: WORLD_NODE_LIMITS, watch });
+    if (!r.finished) {
+      const slow = watch.kind() === 'grows' || watch.kind() === undefined ? '; un programma lento scritto a mano può avere `tempo` in models/index.json' : '';
+      return [`${path}: ${unfinished(`il programma non finisce in ${Math.round(time / 1000)} secondi`, r, watch, m, 'ogni crescita deve avere steps')}${slow}`];
+    }
     // What is worn (T290, ADR-0180): every section tried on the kernel's two bodies, as the world will try it on any.
     const worn = wornErrors(xml, { background: symbolName(m.background), palette: m.program.palette });
     // A structure that grows by rules is a whole of parts on the ground (T370): what rests on the bottom is one body.
@@ -134,8 +140,9 @@ export function worldPartModelErrors(path: string, xml: string, time = 8_000, bo
     const nodes = worldNodeErrors(m, xml);
     if (nodes.length) return nodes.map((e) => `${path}: ${e}`);
     if (m.sound) return [`${path}: una parte non è un suono`];
-    const r = runMjx(m, 1, { deadline: Math.min(time, MAX_FORM_TIME), limits: FORM_LIMITS, ceilings: WORLD_NODE_LIMITS });
-    return r.finished ? [] : [`${path}: la parte da sola non finisce in ${Math.round(time / 1000)} secondi (ogni crescita deve avere steps)`];
+    const watch = new StallWatch(m.program.program, { maxSteps: MODEL_STEPS, deadline: Math.min(time, MAX_FORM_TIME) });
+    const r = runMjx(m, 1, { deadline: Math.min(time, MAX_FORM_TIME), limits: FORM_LIMITS, ceilings: WORLD_NODE_LIMITS, watch });
+    return r.finished ? [] : [`${path}: ${unfinished(`la parte da sola non finisce in ${Math.round(time / 1000)} secondi`, r, watch, m, 'ogni crescita deve avere steps')}`];
   } catch (e) {
     return [`${path}: ${e instanceof Mj3Error ? e.message : (e as Error).message}`];
   }
@@ -200,6 +207,14 @@ export const WORLD_NODE_LIMITS = {
   fileChars: 200_000,
   importDepth: 3,
 } satisfies NodeCeilings & Record<string, number>;
+
+/**
+ * The steps a wfc spends at most in the world (T534): under MarkovJunior's semantics (from the contract 0.11) one a cell of its wave it
+ * observes, the step of the good seed, the one that writes the patterns and the empty one that ends its branch (Surface on 10³ cells: 506
+ * observations, 509 steps). Every budget of steps the world gives a program or a clip holds three of them at the largest wave
+ * (`tests/mj-stall.test.ts`): the time, not the steps, is what stops a wave.
+ */
+export const WFC_STEPS = WORLD_NODE_LIMITS.waveCells + 3;
 
 /** How deep the imports of a program go (an import inside an imported file is 2); the compiler has refused cycles already. */
 export function importDepth(xml: string, files: MjxFiles, seen: string[] = []): number {

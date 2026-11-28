@@ -1,5 +1,6 @@
 import { Mj3Error, type Grid3, type PaletteEntry, type Vec3 } from '../../src/mj/engine';
 import { compileMjx, type MjxModel } from '../../src/mj/model';
+import { loopWarnings } from '../../src/mj/stall';
 import { meshVoxels, type MeshData } from '../../src/mj/mesh';
 import { extractLineFromError } from './syntax';
 import { buildPlaybackTracks, countSolidVoxels, type PlaybackTrack } from './playback';
@@ -141,7 +142,7 @@ self.onmessage = (ev: MessageEvent<EditorBuildRequest>) => {
           ...(mesh ? { mesh } : {}),
           draws: h.draws,
           grid: { X: g.X, Y: g.Y, Z: g.Z, solidCount: countSolidVoxels(g.cells, g.alphabet, pal), alphabet: g.alphabet },
-          info: { ...h.run, workMs: Math.round(performance.now() - t0), warnings: m.warnings, triangles: mesh ? mesh.indices.length / 3 : -1 },
+          info: { ...h.run, workMs: Math.round(performance.now() - t0), warnings: [...m.warnings, ...loopWarnings(m)], triangles: mesh ? mesh.indices.length / 3 : -1 },
           tracks: [],
         },
         mesh ? buffers(mesh) : [],
@@ -177,7 +178,7 @@ self.onmessage = (ev: MessageEvent<EditorBuildRequest>) => {
         workMs: Math.round(performance.now() - t0),
         finished: r.finished,
         unused: r.unused ?? [],
-        warnings: m.warnings,
+        warnings: [...m.warnings, ...loopWarnings(m)],
         triangles: mesh.indices.length / 3,
       },
       tracks,
