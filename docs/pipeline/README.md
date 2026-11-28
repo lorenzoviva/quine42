@@ -150,7 +150,7 @@ muore, al riavvio `esegui` segue i task ancora vivi e riprende la conversazione 
   Sotto `sogliaUnSolo` (2 % dal 22/11, prima 10 %; settimana o 5 ore) nessun task nuovo e al più uno in corso, nessuno su
   quello dell'orchestratore. Un task a **priorità 0** (le urgenze dell'autore) può usare uno slot in più, mai oltre il tetto.
   `stato` (e `PIANO.md`, l'interfaccia web) mostra per provider tetto, slot, sospensione, task in programma, esaurimento previsto e reset;
-- **il generatore fuori dai posti** (ADR-0177, T88; ADR-0284, T569): acceso, con un universo di `generazione` entro i suoi tetti, `esegui`
+- **il generatore fuori dai posti** (ADR-0177, T88; ADR-0285, T569): acceso, con un universo di `generazione` entro i suoi tetti, `esegui`
   lancia `npm run genera` (T207) su di lui (e `npm run abbonamento` se nessuno serve la coda). Gira **fuori dai posti**: non conta nel tetto della
   CLI (`limiti`) né negli slot della previsione, non toglie posto ai task e non si ferma per un task pronto; non c'è più la condizione dell'avanzo
   (`generatore.minimo`, «al reset avanzerebbe…», `esaurisci`). Sull'abbonamento (`api` assente o `false`) aspetta la finestra delle 5 ore sopra

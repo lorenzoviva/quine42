@@ -1,6 +1,6 @@
 # ADR-0177 — Il generatore sui crediti che avanzano: la generazione differita lanciata dalla pipeline
 
-Data: 2026-11-08 · Stato: accettato (task T88 del backlog, step 31), superato in parte da ADR-0284 (T569: fuori dai posti, senza la condizione dell'avanzo) · Riferimenti: ADR-0087 (tetti e slot dinamici), ADR-0090 (spegnere la pipeline), ADR-0119 (la finestra delle 5 ore), ADR-0143 (la generazione differita), ADR-0077 e ADR-0106 (la coda degli abbonamenti)
+Data: 2026-11-08 · Stato: accettato (task T88 del backlog, step 31), superato in parte da ADR-0285 (T569: fuori dai posti, senza la condizione dell'avanzo) · Riferimenti: ADR-0087 (tetti e slot dinamici), ADR-0090 (spegnere la pipeline), ADR-0119 (la finestra delle 5 ore), ADR-0143 (la generazione differita), ADR-0077 e ADR-0106 (la coda degli abbonamenti)
 
 ## Contesto
 

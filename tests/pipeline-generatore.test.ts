@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-// The generator (T88; outside the places of the tasks since T569, ADR-0284): plain `.mjs`, imported by a computed URL so tsc does not look for a declaration.
+// The generator (T88; outside the places of the tasks since T569, ADR-0285): plain `.mjs`, imported by a computed URL so tsc does not look for a declaration.
 type Storia = { t: string; residuo: number }[];
 type Budget = Record<string, { residuo: number; sessione?: number; storia?: Storia; resetSettimana?: string; slot?: number; tetto?: number; fermoFino?: string; sospeso?: boolean }>;
 type Decision = { azione: string; motivo?: string; tetto?: number; universo?: { universo: string } };

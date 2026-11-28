@@ -1,4 +1,4 @@
-// The generator (T88, ADR-0177; outside the places since T569, ADR-0284): when it is on and a universe of `generazione` in config.json is
+// The generator (T88, ADR-0177; outside the places since T569, ADR-0285): when it is on and a universe of `generazione` in config.json is
 // within its ceilings, the pipeline runs the deferred generation (T207, ADR-0143: `npm run genera`) on it. It runs outside the places: it does
 // not count under the ceiling of its CLI (`limiti.provider`) nor in the slots of the forecast, takes no place from a task and does not stop for
 // a ready one; there is no condition on what the week would have left at its reset. Stopping it keeps the work done (the generation writes only

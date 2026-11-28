@@ -1,4 +1,4 @@
-# ADR-0284 — Il generatore fuori dai posti dei task, senza la condizione dell'avanzo
+# ADR-0285 — Il generatore fuori dai posti dei task, senza la condizione dell'avanzo
 
 Data: 2026-11-28 · Stato: accettato (task T569 del backlog) · Supera in parte: ADR-0177 (il generatore sui crediti che avanzano) · Riferimenti: ADR-0262 (la coda pagata coi crediti API), ADR-0143 (la generazione differita), ADR-0216 (la rigenerazione dei modelli), ADR-0087 (tetti e slot dinamici)
 

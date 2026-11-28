@@ -29,7 +29,7 @@ const ORCHESTRATOR = path.join(STATE_DIR, 'orchestratore.json');
 export const STOP = path.join(STATE_DIR, 'arresto.json');
 export const SHUTDOWN = path.join(STATE_DIR, 'spegnimento.json');
 const PROCESS = path.join(STATE_DIR, 'processo.json');
-// The generator (T88, ADR-0177; outside the places, T569, ADR-0284): its state, and the author's switch, a file of its own.
+// The generator (T88, ADR-0177; outside the places, T569, ADR-0285): its state, and the author's switch, a file of its own.
 export const GENERATOR_STATE = path.join(STATE_DIR, 'generatore.json');
 export const GENERATOR_SWITCH = path.join(STATE_DIR, 'generatore-spento.json');
 /** The generator of this pipeline (`opts` for the tests: another spawn, kill, liveness). */
@@ -990,7 +990,7 @@ export async function execute({ max = CONFIG.maxParalleli, only, task, always = 
         .map((r) => ({ ...tasks.find((t) => t.id === r.id), id: r.id, provider: r.provider, estimate: r.stima, ...(r.sforzo ? { sforzo: r.sforzo } : {}) })),
       ...queues.pronti.filter((t) => (!runs[t.id] || startsOver(runs[t.id], t)) && (!task || t.id === task)),
     ];
-    // The generator runs outside the places (T569, ADR-0284): no place under the ceiling of its CLI, none given back to a task.
+    // The generator runs outside the places (T569, ADR-0285): no place under the ceiling of its CLI, none given back to a task.
     gen?.tick({ budget, stopping: Boolean(stop) });
     for (const t of stop ? [] : candidates) {
       if (active.size >= max) break;
