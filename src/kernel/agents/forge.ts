@@ -139,7 +139,7 @@ export type ModuleValidator = (manifest: Manifest, logic: string) => string[];
  * the Cartographer's (its lots). A fountain asked for in the run of 26/11 became a structure, and its model failed on the storeys.
  */
 // A cover (T545) is the terrain's, never a thing the Forge makes: a thing of the world it becomes keeps the instance's look (`Kernel.uncover`).
-export const FORGE_CLASSES: string[] = internalValues('classi').filter((id) => id !== 'structure' && id !== 'cover');
+export const FORGE_CLASSES: string[] = internalValues('classi').filter((id) => id !== 'structure' && id !== 'cover' && id !== 'arm');
 
 /**
  * Whether a concept stands where it is built (T515): its name says the built landscape (a fountain, a well, a statue) or its class is a building

@@ -1263,6 +1263,28 @@ strati del mondo e programma degli strati di ogni ambiente (`genesis.strata`, pr
   suolo che si cammina: ciò che si raggiunge e i lotti sono gli stessi, e la rete prende come vie solo le strade di prima (`networkOf` salta
   `LayoutResult.widened`), così rampe, enclavi e terra mossa sono le stesse (`rete-gradini.ts --strada`). Le strutture riportano il loro
   lotto al suolo (`lotsOf`). `lab/scripts/strade-larghe.ts -- universes/<nome>` dice che cosa cambierebbe nei luoghi di un universo.
+- **I modelli allineati** (ADR-0280, T549, C5 di `docs/design/terreno-ricco.md`, kernel 0.10.48, sul contratto 0.11 dal 0.11.1): un terreno che si posa in linee dice
+  `align: 'line'` (`TerrainDef.align`, letto senza fidarsi da `readAlign` in `src/kernel/align.ts`, voluto dal validatore con `alignErrors`:
+  `line` o `none`, una linea solo sul suolo, un muro o la vegetazione, mai su `g` né su `p`), e il suo `model` è il **braccio**, un programma
+  della classe `arm` (1 × 0,5 × 1 caselle, 20 × 10 × 20 voxel, tre semi), dal mezzo della casella (y = 0) al bordo (y = Y − 1, il davanti).
+  Nel worker del terreno (`chunkArrays`) ogni casella della linea ha un braccio verso ogni vicino dello stesso codice, anche oltre il bordo del
+  luogo (`lineArms`: due opposti un tratto dritto, due ad angolo una curva, tre un incrocio; una fine il suo e l'opposto, una casella sola
+  due opposti lungo l'asse del suo hash), un'istanza del modello del terreno a scala 1 nel mezzo del braccio, girata verso il lato (`armYaw`:
+  il +y del modello è il +z di three), al seme che l'hash della casella e del lato sceglie; finché il modello non è pronto i bracci
+  sostitutivi nella mesh dei solidi (`standInArm`, per ciò che il nome dice, `lineLook`: traversine e rotaie, pali e traverse, sbarre, una
+  massa di foglie, un tubo). Il muro alto e gli alberi di una siepe non si disegnano più; una linea di muro o di vegetazione sta sul suolo
+  accanto (la cima della casella col colore, la parte e la grana del primo vicino di suolo che non è una linea, `groundBeside`); una porta fra
+  due linee di muro e nessun muro alto non ha architrave. Le istanze dei bracci hanno `inkThing = TERRAIN_THING` (`chunkView`): niente righe
+  dove due semi si toccano. La linea viaggia nella copia del worker come settimo campo della tavolozza (`TerrainLook.line`), uguale byte per
+  byte alla pagina (`tests/allineati.test.ts`). Il kernel non la legge: una staccionata resta un muro (solida, la rete e la regola 10 come
+  prima), i binari suolo col rientro della massicciata. **Dal nome**: un terreno che non dice `align` e il cui nome dice una linea (`alignKind`:
+  binari, staccionata, cancellata, siepe, tubo, in italiano e in inglese; mai un muro di pietra, una palizzata, `g`, `p`) prende la linea e il
+  braccio del seme (`arm-rails|fence|railing|hedge|pipe`, scritti a mano) se il suo modello non è già un braccio, quando il kernel legge la
+  tavolozza (`paletteOf` → `withAlignByName`, `isArmModel`), in memoria; `align: 'none'` la spegne. Il seme dice la sua staccionata
+  (`c`: `align: 'line'`, `model: 'arm-fence'`). **Chi scolpisce il braccio**: la Genesi scrive `align: 'line'` dove il Cartografo lo dice
+  (`toPalette`, col modello `terreno-<nome>`), il `ModelDirector` lo chiede al Paesaggista con la classe `arm`, la sezione «Arms» dice come,
+  i controlli `checkArm` lo vogliono dal mezzo al bordo, con la faccia al bordo uguale a ogni seme e da x e da X − 1 − x, sotto 1600 triangoli.
+  Le foto in `docs/catture/T549/` (`orichalcum`, `mesa` con un recinto posato nella copia, `neapolis`).
 - **Nessun fotogramma senza terreno** (T492): la mesh di un luogo caricato resta in scena finché quella nuova non la sostituisce nello stesso
   fotogramma (`showChunk`); si toglie solo quando il luogo non è più caricato. Al ricaricare dei file (`universe:reloaded`, a ogni commit del
   Concilio: un pacchetto, un modello, un luogo pianificato) le mesh non si tolgono: diventano vecchie (`staleChunks`, la firma `STALE_SIG` che

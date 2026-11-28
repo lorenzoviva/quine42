@@ -1,0 +1,22 @@
+<!-- A wooden fence (T549, ADR-0280: an arm of the seed, written by hand): half a piece of a fence, from the middle of a tile (y=0) to its edge
+     (y=9, the front), which the kernel turns toward every neighbour of the same terrain. A post in the middle of the tile, where the arms of the
+     tile meet, two rails from it to the edge at the same heights on every tile; the seed weathers the wood and caps the post or not. Waist high:
+     the fence stays a wall one does not cross, it is no longer drawn as one. -->
+<sequence values="BPpNnCV" size="20 10 14" name="Staccionata">
+  <color symbol="P" value="6b4a2e" name="palo"/>
+  <color symbol="p" value="58391f" name="palo scuro"/>
+  <color symbol="N" value="8b6a42" name="traversa"/>
+  <color symbol="n" value="745532" name="traversa consumata"/>
+  <color symbol="C" value="4a3220" name="cappello del palo"/>
+  <color symbol="V" hidden="True" name="dove può stare il cappello"/>
+  <!-- The two rails the whole way, the post over them in the middle -->
+  <box at="9.5 4.5 5" size="2 10 2" color="N"/>
+  <box at="9.5 4.5 10" size="2 10 2" color="N"/>
+  <box at="9.5 0.5 0" size="2 2 13" color="P"/>
+  <!-- The seed: a cap on the post or not, the wood weathered here and there -->
+  <box at="9.5 0.5 13" size="2 2 1" color="V"/>
+  <prl in="V" out="C" p="0.5" steps="1"/>
+  <all in="V" out="B"/>
+  <prl in="N" out="n" p="0.25" steps="1"/>
+  <prl in="P" out="p" p="0.3" steps="1"/>
+</sequence>

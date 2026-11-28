@@ -230,7 +230,7 @@ export const SPECIALTY_NAMES: Readonly<Record<SculptorSpecialty, string>> = {
 
 /** The classes each trade sculpts, whose lines its section shows (`@@CLASSES@@`): what is worn is an object; actions show none of their own. */
 export const SPECIALTY_CLASSES: Readonly<Record<SculptorSpecialty, readonly string[]>> = {
-  landscaper: ['tree', 'bush', 'rock', 'pebble', 'cover'],
+  landscaper: ['tree', 'bush', 'rock', 'pebble', 'cover', 'arm'],
   joiner: ['furniture', 'object'],
   tailor: ['object'],
   figurist: ['person', 'animal', 'beast'],
@@ -247,6 +247,7 @@ const CLASS_SPECIALTY: Readonly<Record<string, SculptorSpecialty>> = {
   rock: 'landscaper',
   pebble: 'landscaper',
   cover: 'landscaper',
+  arm: 'landscaper',
   furniture: 'joiner',
   object: 'joiner',
   person: 'figurist',
@@ -657,6 +658,8 @@ export function checkProgram(xml: string, cls: AssetClass, taglia?: string, file
   const base = cellarOfRequest(cls, taglia, opts.cellar);
   // A cover (T546): every seed the world scatters, light and grounded, and the seeds other shapes.
   if (cls.id === 'cover') return checkCover(xml, cls, files);
+  // An arm of a line (T549): every seed the world turns, from the middle to the edge, the edge the same at every seed and both ways.
+  if (cls.id === 'arm') return checkArm(xml, cls, files);
   if (!procedural(cls, taglia)) return checkOnce(xml, cls, taglia, 1, files);
   // A procedural structure (ADR-0160): every seed the world shows at its size, and the first at the next size, which shares it.
   xml = withoutSize(xml);
@@ -725,6 +728,51 @@ function checkCover(xml: string, cls: AssetClass, files: MjxFiles): Checked {
   if (mean < COVER_CHECK.variance)
     return { ...ran[0]!, failedAt: { taglia: cls.taglia, seed: 2 }, error: `copertura: i semi danno quasi la stessa forma (${ran.length} semi, distanza media ${mean.toFixed(2).replace('.', ',')}, almeno ${String(COVER_CHECK.variance).replace('.', ',')}): lascia che il seme scelga dove nasce, quanti e quanto alti` };
   return ran[0]!;
+}
+
+/**
+ * What an arm may cost and how it joins its neighbours (T549, ADR-0280): at most 1600 triangles at each seed the world turns, a bush of the
+ * seed (1500; a tree 6800-8500), for a line repeats it twice a tile (the seed's hand-written arms make 288-1284), from the middle of the tile
+ * (y = 0) to its edge (y = Y − 1).
+ */
+export const ARM_CHECK = { triangles: 1600, seeds: classSeeds('arm') } as const;
+
+/** The cells an arm draws on one face across its depth (`y`), as x + z·X: the hidden letters and the empty cell are not drawn. */
+function armFace(g: RunResult['grid'], palette: Record<string, PaletteEntry>, y: number): Set<number> {
+  const drawn = g.alphabet.map((c, i) => i > 0 && !!palette[c]?.color && !palette[c]?.hidden);
+  const out = new Set<number>();
+  for (let z = 0; z < g.Z; z++) for (let x = 0; x < g.X; x++) if (drawn[g.cells[x + y * g.X + z * g.X * g.Y]!]) out.add(x + z * g.X);
+  return out;
+}
+
+/**
+ * The checks of an arm (T549, ADR-0280): `checkOnce` at every seed of `ARM_CHECK.seeds`, and at each: something at the middle of the tile
+ * (y = 0, where the other arms of the tile meet it) and at its edge (y = Y − 1, where the next tile's arm meets it), the edge the same both
+ * ways across (x and X − 1 − x: the next tile's arm is this one turned round) and the same at every seed (each arm of a line has a seed of
+ * its own), at most `ARM_CHECK.triangles`. The first seed's result, or the first error with the seed it fell at.
+ */
+function checkArm(xml: string, cls: AssetClass, files: MjxFiles): Checked {
+  const vpt = densityFor(cls);
+  let first: Checked | undefined;
+  let edge: Set<number> | undefined;
+  for (let seed = 1; seed <= ARM_CHECK.seeds; seed++) {
+    const c = checkOnce(xml, cls, undefined, seed, files);
+    const at = (error: string): Checked => ({ ...c, failedAt: { taglia: cls.taglia, seed }, error: seed > 1 ? `seme ${seed}: ${error}` : error });
+    if (c.error) return at(c.error);
+    const g = c.result!.grid, pal = c.model!.program.palette;
+    if (!armFace(g, pal, 0).size) return at('braccio: non parte dal mezzo della casella (niente a y=0, dove lo toccano gli altri bracci della casella)');
+    const front = armFace(g, pal, g.Y - 1);
+    if (!front.size) return at(`braccio: non arriva al bordo della casella (niente a y=${g.Y - 1}, dove lo tocca il braccio della casella accanto)`);
+    const twin = (i: number) => g.X - 1 - (i % g.X) + Math.floor(i / g.X) * g.X;
+    const alone = [...front].filter((i) => !front.has(twin(i))).length;
+    if (alone) return at(`braccio: il bordo a y=${g.Y - 1} non è uguale da x e da X−1−x (${alone} celle senza la loro gemella): il braccio della casella accanto è questo girato, e i due bordi devono combaciare`);
+    if (edge && (edge.size !== front.size || [...front].some((i) => !edge!.has(i)))) return at(`braccio: il bordo a y=${g.Y - 1} cambia col seme: ogni braccio ha il suo seme, e i bordi di due semi devono combaciare (il seme sceglie solo dentro)`);
+    edge ??= front;
+    const tris = trianglesOf(c, vpt);
+    if (tris > ARM_CHECK.triangles) return at(`braccio: ${tris} triangoli, al più ${ARM_CHECK.triangles} a seme (una linea ne ripete centinaia): meno dettagli, pezzi più lunghi`);
+    first ??= c;
+  }
+  return first!;
 }
 
 /**
@@ -838,10 +886,14 @@ export function describe(req: SculptRequest, cls: AssetClass): string {
     strataLine(req, cls),
     isVessel(cls) && vesselLine(cls, req.taglia),
     cls.id === 'cover' && COVER_LINE,
+    cls.id === 'arm' && ARM_LINE,
   ]
     .filter(Boolean)
     .join('\n');
 }
+
+/** What an arm's request says (T549, ADR-0280): the numbers the kernel checks; the section says how. */
+const ARM_LINE = `An arm: from the middle of a tile (y=0) to its edge (y=Y-1, the front); the kernel turns one toward every neighbour of the same terrain. It runs with ${ARM_CHECK.seeds} seeds: the face at y=Y-1 the same at every seed and the same from x and from X-1-x, at most ${ARM_CHECK.triangles} triangles.`;
 
 /** What a cover's request says (T546, ADR-0275): the numbers the kernel checks; the section says how. */
 const COVER_LINE = `A cover: it runs with ${COVER_CHECK.seeds} seeds and thousands of instances share them. At every seed at most ${COVER_CHECK.triangles} triangles (a tuft is about 30-60 voxels), nothing floating, and the seeds other shapes.`;

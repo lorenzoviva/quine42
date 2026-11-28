@@ -18,6 +18,7 @@ import { HOLE_CELLS, type Form, type TileHole } from '../kernel/forms';
 import { CUT_REACH, cutDisc, inCutDisc, type Cut, type Towards } from '../kernel/underground';
 import { stratumRow } from '../kernel/strata';
 import { coverOf } from '../kernel/cover';
+import { isLine } from '../kernel/align';
 import { foamGeometry, SEA_MAT } from './sea';
 import {
   BANK,
@@ -26,6 +27,8 @@ import {
   grainLook,
   MeshBuilder,
   sideQuad,
+  SLEEPER,
+  STEEL,
   terrainLook,
   terrainTops,
   TRUNK,
@@ -258,7 +261,7 @@ export function chunkInput(k: Kernel, ch: Chunk): ChunkInput {
   const strataRows = hasBed ? new Uint8Array(w * w) : undefined;
   const strataHex = hasBed ? new Array<string[]>(w * w) : undefined;
   const palette: ChunkInput['palette'] = [];
-  const rgb: ChunkInput['rgb'] = { '': rgbOf(undefined), [BANK]: rgbOf(BANK), [TRUNK]: rgbOf(TRUNK) };
+  const rgb: ChunkInput['rgb'] = { '': rgbOf(undefined), [BANK]: rgbOf(BANK), [TRUNK]: rgbOf(TRUNK), [STEEL]: rgbOf(STEEL), [SLEEPER]: rgbOf(SLEEPER) };
   if (hasBed) rgb[CUT_EARTH] = rgbOf(CUT_EARTH);
   const ready: string[] = [];
   const tileSeeds: Array<[string, number]> = [];
@@ -266,12 +269,20 @@ export function chunkInput(k: Kernel, ch: Chunk): ChunkInput {
   const covered = new Set<string>();
   for (const [code, t] of Object.entries(k.palette) as Array<[string, TerrainDef]>) {
     const grain: GrainLook | undefined = grainLook(t, (c) => rgbOf(c));
-    // Its cover (T545), the fifth, and its inset (T548), the sixth: a palette without them is the one of before, byte for byte.
+    // Its cover (T545), the fifth, its inset (T548), the sixth, and its line (T549), the seventh: a palette without them is the one of before, byte for byte.
     const cover = coverOf(t);
     if (cover) for (const c of cover) covered.add(c.model);
-    const inset = terrainLook(t, code).inset;
+    const { inset, line } = terrainLook(t, code);
     palette.push(
-      inset ? [code, t.layer, t.color, grain, cover, inset] : cover ? [code, t.layer, t.color, grain, cover] : grain ? [code, t.layer, t.color, grain] : [code, t.layer, t.color],
+      line
+        ? [code, t.layer, t.color, grain, cover, inset, line]
+        : inset
+          ? [code, t.layer, t.color, grain, cover, inset]
+          : cover
+            ? [code, t.layer, t.color, grain, cover]
+            : grain
+              ? [code, t.layer, t.color, grain]
+              : [code, t.layer, t.color],
     );
     rgb[t.color || ''] ??= rgbOf(t.color);
     const tf = t.model ? tileForms(k, code) : undefined;
@@ -326,7 +337,7 @@ export function chunkView(k: Kernel, ch: Chunk, a: ChunkArrays, sig: string, kno
   const S = k.config.chunkSize;
   const X0 = ch.cx * S, Z0 = ch.cy * S;
   // Instances of the terrains' models, by form: where, how turned, how big.
-  const instances = new Map<string, { geo: ModelGeo; mats: THREE.Matrix4[] }>();
+  const instances = new Map<string, { geo: ModelGeo; mats: THREE.Matrix4[]; line: boolean }>();
   const forms = known ?? new Map<string, TileForms | undefined>();
   for (const i of a.instances) {
     if (!forms.has(i.code)) forms.set(i.code, tileForms(k, i.code));
@@ -338,7 +349,7 @@ export function chunkView(k: Kernel, ch: Chunk, a: ChunkArrays, sig: string, kno
       new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), i.yaw),
       new THREE.Vector3().setScalar(i.scale),
     );
-    const slot = instances.get(form.key) ?? instances.set(form.key, { geo, mats: [] }).get(form.key)!;
+    const slot = instances.get(form.key) ?? instances.set(form.key, { geo, mats: [], line: isLine(k.palette[i.code], i.code) }).get(form.key)!;
     slot.mats.push(m);
   }
   const group = new THREE.Group();
@@ -378,12 +389,14 @@ export function chunkView(k: Kernel, ch: Chunk, a: ChunkArrays, sig: string, kno
     fm.renderOrder = 1;
     group.add(fm);
   }
-  for (const { geo, mats } of instances.values()) {
+  for (const { geo, mats, line } of instances.values()) {
     const im = new THREE.InstancedMesh(geo.body, modelMaterials(geo.body, geo.sway ? MAT.sway : MAT.world), mats.length);
     mats.forEach((m, i) => im.setMatrixAt(i, m.setPosition(m.elements[12]! - X0, m.elements[13]!, m.elements[14]! - Z0)));
     casts(im, true);
     im.computeBoundingSphere();
     im.userData.shared = true;
+    // The arms of a line (T549) are one thing with the ground and the walls they replace: no ink where two arms of other seeds meet.
+    if (line) im.userData.inkThing = TERRAIN_THING;
     group.add(im);
   }
   // Everything of the place relative to its corner (T449): the group stands there, in double precision.
