@@ -3,6 +3,11 @@
   "orchestratore": "claude",
   "generazione": [
     {
+      "universo": "neapolis",
+      "rigenera": "modelli",
+      "tettoSettimana": 25
+    },
+    {
       "universo": "aurora",
       "rigenera": "modelli",
       "tettoSettimana": 25
@@ -18,14 +23,8 @@
       "tettoSettimana": 25
     },
     {
-      "universo": "neapolis",
-      "rigenera": "modelli",
-      "tettoSettimana": 25
-    },
-    {
       "universo": "mesa",
-      "ambientazione": "western",
-      "partita": "multigiocatore",
+      "rigenera": "modelli",
       "tettoSettimana": 25
     }
   ],
@@ -56,6 +55,8 @@
       "{universo}",
       "--rigenera",
       "{rigenera}",
+      "--giro",
+      "a1",
       "--tetto",
       "{tetto}"
     ],
@@ -64,7 +65,9 @@
       "run",
       "abbonamento"
     ],
-    "esaurisci": true
+    "esaurisci": true,
+    "api": true,
+    "tettoApi": 100
   },
   "abbonamenti": {
     "claude": "max5x",
@@ -465,7 +468,7 @@
       "resetSettimanale": "",
       "contatori": "^Gemini Models$",
       "browser": false,
-      "orchestrabile": true,
+      "orchestrabile": false,
       "stessoContoDi": "gemini",
       "abbonamento": "google",
       "ratioSessioneSettimana": 3.3
