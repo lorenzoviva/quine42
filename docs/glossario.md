@@ -2041,11 +2041,11 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Da non usare**: nessuno
 
 ### Natura del mondo
-- **Inglese**: `nature`, `WorldNature`, `DEFAULT_NATURE`, `NATURE_ACCEPTS`, `repairNature`, `keepNature`, `chooseNature`, `world.nature`; i campi `geography` (`Geography`), `sky` (`Sky`), `day`, `gravity`, `oxygen`
+- **Inglese**: `nature`, `WorldNature`, `DEFAULT_NATURE`, `NATURE_ACCEPTS`, `repairNature`, `keepNature`, `chooseNature`, `world.nature`; i campi `geography` (`Geography`), `sky` (`Sky`), `day`, `gravity`, `oxygen`; il segno `nature` dei piani (la bozza disegnata col rilievo e la geografia del mondo, ADR-0288)
 - **Definizione**: ciò di cui un mondo è fatto: la geografia della bozza, il cielo, la durata del giorno, la gravità, se i corpi contano il respiro. La porta l'ambientazione, si fissa alla Genesi come la partita e il kernel accetta solo ciò che sa rendere vero (ADR-0224). Non è un «reame» (le zone di 4 × 4) né l'«ambientazione» (il testo).
 - **Dove vive**: `src/kernel/nature.ts`, `universe.json → nature`, `src/kernel/kernel.ts`
 - **Da non usare**: `fisica del mondo` (per la natura), `reame`, `bioma` (sono le lettere del generatore), `clima` (per la natura intera: un clima è della bozza, sotto)
-- **Fermo**: `nature` in universe.json, `world.nature()`.
+- **Fermo**: `nature` in universe.json, `world.nature()`, il segno `nature` dei piani.
 
 ### Clima della bozza
 - **Inglese**: `Climate`, `CLIMATES` (`temperate`, `desert`, `jungle`, `frozen`), `nature.climates`, `climatesOf`, `offClimate`, `CLIMATE_CODES`, `repairClimates`, `themeClimates`, `natureOfUniverse`, `offClimateWrites`, il segno `climates` dei piani e dei pianeti

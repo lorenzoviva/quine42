@@ -15,7 +15,7 @@ import { COVER_PREFIX, coverErrors, coverInstance, coverOf, coverOnTile, coversG
 import { askAutomaton, askReshape, AUTOMATON_TASK, RESHAPE_TASK } from './agents/physicist';
 import { AutomataEngine, automatonWords, cloneAutomata, validateAutomaton, type AutomatonSpec, type FieldSample } from './automata';
 import { readWindView, relativeWind, sailPush, viewBytes, viewCorner, WIND_VIEW, windHere, windInView, windSpecOf, windViewOf, type WindHere, type WindView } from './wind';
-import { climatesOf, clockDay, crossingOf, gaitOf, gravityOf, isVoid, leapOf, offClimate, repairNature, sameNature, stillLight, terrainPhysics, VOID_CODE, voidTerrain, type WorldNature } from './nature';
+import { climatesOf, clockDay, crossingOf, DEFAULT_NATURE, gaitOf, gravityOf, isVoid, leapOf, offClimate, repairNature, sameNature, stillLight, terrainPhysics, VOID_CODE, voidTerrain, type WorldNature } from './nature';
 import { DOCK_NEAR, dockOf, islandAtTile, islandOf, islandDraft, islandOfPlace, islandPlaces, islandRelief, islandsNear, ISLANDS_REACH, MAX_ISLANDS_SEEN, OPEN_SEA, OPEN_VOID, voidDraft, voidGates, type Dock, type Island, type Lattice } from './islands';
 import { DROWNED, swimTick, TOO_LOADED, TOO_LOADED_EVERY, tooLoadedToSwim } from './swim';
 import { AIR_AGAIN, airOf, ASPHYXIATED, breathOf, breathTick, FULL_OXYGEN, NO_AIR } from './air';
@@ -2146,8 +2146,11 @@ export class Kernel {
   /** The band whose draft the generator is making now (T449): what `world.nature()` says during `generate_chunk`. */
   private draftBand?: number;
 
-  /** Whether the draft being made is the one of a plan of before the climates (T510): `world.nature()` says none, all of them are drawn. */
-  private draftBefore = false;
+  /**
+   * The marks the plan whose draft is being made lacks (T510, T541): without `climates`, `world.nature()` says none, all of them are drawn;
+   * without `nature`, it says neither the true relief nor the archipelago, as the generator saw them before (a userdata it took for nothing).
+   */
+  private draftBefore: { climates?: boolean; nature?: boolean } = {};
 
   /**
    * The generator at a tile of a planet (T449: the levels of detail its globe is drawn with), in the planet's own coordinates: what its draft
@@ -2189,7 +2192,7 @@ export class Kernel {
    * draft it was laid on, every climate of the generator (the snow of a Far West born before stays where its places were planned on it);
    * a new place, or a plan that says them, has only the climates its world (or its planet) admits, and the kernel's floor on what is left.
    */
-  private genDraft(cx: number, cy: number, plan?: Pick<ChunkPlan, 'climates'>): string {
+  private genDraft(cx: number, cy: number, plan?: Pick<ChunkPlan, 'climates' | 'nature'>): string {
     const S = this.config.chunkSize;
     const n = S * S;
     if (this.bench) return this.benchDraft(cx, cy);
@@ -2200,13 +2203,13 @@ export class Kernel {
       const before = !!plan && plan.climates !== true;
       const off = before ? undefined : offClimate(natureOfBand(this.config.nature, band));
       this.draftBand = band;
-      this.draftBefore = before;
+      this.draftBefore = { climates: before, nature: !!plan && plan.nature !== true };
       let got: { value: unknown; failed: boolean };
       try {
         got = this.runModule(id, 'generate_chunk', band ? planetLocal(cx, band, S) : cx, cy, this.bandSeed(band), S);
       } finally {
         this.draftBand = undefined;
-        this.draftBefore = false;
+        this.draftBefore = {};
       }
       const { value, failed } = got;
       if (!failed) {
@@ -2256,6 +2259,12 @@ export class Kernel {
     this.faults.clear(`module:${id}:generate_relief`);
     if (band === 0 && this.config.nature.geography === 'archipelago') return islandRelief(parsed.levels, parsed.bed, this.config.seed, cx, cy, S);
     return parsed;
+  }
+
+  /** Whether a plan's draft is not the one a new place has here (T510, T541): it lacks a mark whose draft its world changes. */
+  private draftOfBefore(cx: number, plan: Pick<ChunkPlan, 'climates' | 'nature'>): boolean {
+    const nature = natureOfBand(this.config.nature, this.bandOf(cx));
+    return (plan.climates !== true && !!nature.climates) || (plan.nature !== true && (nature.relief === 'true' || nature.geography === 'archipelago'));
   }
 
   /** The scene of the bench (5 × 5 around the cell of the wanderer, (0, 0)); the first walkable terrain around it. */
@@ -2565,8 +2574,9 @@ export class Kernel {
     if (!this.alive(ch)) return;
     // A plan whose environment is gone belongs to another world (a Genesis under the same title, ADR-0134): planned again.
     if (rec && (!rec.plan.layout || this.content.layouts[rec.plan.layout])) {
-      // A plan of before the climates (T510) is laid on the draft it was planned on, where the world restricts them.
-      if (rec.plan.climates !== true && natureOfBand(this.config.nature, this.bandOf(ch.cx)).climates) ch.draft = ch.tiles = this.genDraft(ch.cx, ch.cy, rec.plan);
+      // A plan of before the climates (T510) is laid on the draft it was planned on, where the world restricts them; and one of before T541
+      // where the world has true relief or is an archipelago.
+      if (this.draftOfBefore(ch.cx, rec.plan)) ch.draft = ch.tiles = this.genDraft(ch.cx, ch.cy, rec.plan);
       return this.applyPlan(ch, rec.plan);
     }
     // A place of a block whose plan is not saved yet (T370): the kernel's own, from the plan of the place with the structure, without a call.
@@ -2654,6 +2664,8 @@ export class Kernel {
       plan.swim = true;
       // And its climates (T510): its draft has only those its world admits; a plan of before does not say it, and keeps its draft.
       plan.climates = true;
+      // And its nature (T541): its draft has the relief and the geography of its world; a plan of before does not say it, and keeps its draft.
+      plan.nature = true;
       // And its streets (T548): where the world's path is a road, it is wide with its sidewalk; a plan of before does not say it, and keeps its roads.
       plan.streets = true;
       // And its cut (T550): where the layout writes a terrain that digs, the ground goes down; a plan of before does not say it, and keeps its levels.
@@ -2710,7 +2722,7 @@ export class Kernel {
    * else of its own (no thing, rune or structure asked: it is the ring of the structure), the block's mark. The kernel's, without a call.
    */
   private blockPlan(b: BlockMark, anchor: ChunkPlan): ChunkPlan {
-    return { place: { name: anchor.place.name, description: anchor.place.description }, layout: anchor.layout, objects: [], ground: [], fresh: [], runes: [], block: markOf(b), vpt: STRUCTURE_VPT, swim: true, climates: true, streets: true, cuts: true, strataDepth: STRATA_DEPTH };
+    return { place: { name: anchor.place.name, description: anchor.place.description }, layout: anchor.layout, objects: [], ground: [], fresh: [], runes: [], block: markOf(b), vpt: STRUCTURE_VPT, swim: true, climates: true, nature: true, streets: true, cuts: true, strataDepth: STRATA_DEPTH };
   }
 
   /**
@@ -2830,7 +2842,7 @@ export class Kernel {
     const description = region.description || this.content.layouts[region.environment]?.description || '';
     // The roughness the master said for the region (T474) is the plan's, as for a place the Cartographer plans there.
     const roughness = regionRoughness(region);
-    return { place: { name: region.name, description }, layout: region.environment, objects: [], ground: [], fresh: [], runes: [], vpt: STRUCTURE_VPT, swim: true, climates: true, streets: true, cuts: true, strataDepth: STRATA_DEPTH, ...(roughness ? { roughness } : {}) };
+    return { place: { name: region.name, description }, layout: region.environment, objects: [], ground: [], fresh: [], runes: [], vpt: STRUCTURE_VPT, swim: true, climates: true, nature: true, streets: true, cuts: true, strataDepth: STRATA_DEPTH, ...(roughness ? { roughness } : {}) };
   }
 
   /** Whether a draft is all open sea (T441): every tile deep water one swims. */
@@ -2850,7 +2862,7 @@ export class Kernel {
 
   /** The plan of a place of open sea (T441), or of the void (T445): its name in the language of the world, no environment, nothing in it; the kernel's. */
   private seaPlan(empty = false): ChunkPlan {
-    return { place: { ...(empty ? OPEN_VOID : OPEN_SEA)[languageOf(this.files)] }, layout: '', objects: [], ground: [], fresh: [], runes: [], vpt: STRUCTURE_VPT, swim: true, climates: true, streets: true, cuts: true, strataDepth: STRATA_DEPTH };
+    return { place: { ...(empty ? OPEN_VOID : OPEN_SEA)[languageOf(this.files)] }, layout: '', objects: [], ground: [], fresh: [], runes: [], vpt: STRUCTURE_VPT, swim: true, climates: true, nature: true, streets: true, cuts: true, strataDepth: STRATA_DEPTH };
   }
 
   /** The island a place stands on in an archipelago (T441), or its station or asteroid in the void (T445), with its region of the atlas if the Cartographer has named it. */
@@ -11308,8 +11320,13 @@ export class Kernel {
       ? { ...this.config.nature }
       : natureOfBand(this.config.nature, this.draftBand ?? (this.ecs.alive.has(this.wandererEntity) ? this.bandAt(this.wandererCarpet().x) : 0));
     // The draft of a plan of before the climates (T510) is drawn with all of them, as it was.
-    if (this.draftBefore) delete base.climates;
+    if (this.draftBefore.climates) delete base.climates;
     else if (base.climates) base.climates = [...base.climates];
+    // And the one of a plan of before T541 without the relief and the archipelago, as the generator drew it then.
+    if (this.draftBefore.nature) {
+      delete base.relief;
+      if (base.geography === 'archipelago') base.geography = DEFAULT_NATURE.geography;
+    }
     return base.automata ? { ...base, automata: cloneAutomata(base.automata) } : base;
   }
 
