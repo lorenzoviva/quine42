@@ -76,6 +76,7 @@ Ognuno ha una sezione di [`architettura-dettagli.md`](architettura-dettagli.md),
   [clone ed eredità](architettura-dettagli.md#clone-eredita)
 - **A schermo e fuori**: [mondo in 3D](architettura-dettagli.md#mondo3d) · [cartone](architettura-dettagli.md#cartone) ·
   [sito](architettura-dettagli.md#sito) · [self-hosting](architettura-dettagli.md#self-hosting) · [stack](architettura-dettagli.md#stack) ·
+  [comandi](architettura-dettagli.md#comandi) · [struttura](architettura-dettagli.md#struttura) ·
   [costi](architettura-dettagli.md#costi) · [prova nel browser](architettura-dettagli.md#convalida-browser) · [stato](architettura-dettagli.md#stato)
 
 ## Come si lavora
