@@ -7024,13 +7024,14 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Browser: sì (`neapolis`). Quando è fatto: test verdi, foto della strada larga col cordolo.
 - Esito: fuso nel base da T555 dopo T545: `TerrainDef.inset` col cordolo e le strade larghe 2-4 caselle (`widenStreets`, segno `streets`), ADR-0271, kernel 0.10.45 (alzato all'integrazione per il doppione con T552); visto nel browser su una copia di `neapolis` offline; non provati multigiocatore e Cartografo vero.
 
-### T549 · C5 I modelli allineati: binari, staccionate, siepi, tubi — `da fare`
+### T549 · C5 I modelli allineati: binari, staccionate, siepi, tubi — `fatto` (`ef2f3797`)
 - Pipeline: claude · sforzo extra · stima 4% · approvato · priorità 2
 - Step: 45
 - Dipende da: T548
 - Contesto: § 3.3 e § 7 (C5); D4 sì.
 - Cosa fare: `TerrainDef.align: 'line'`, i bracci per vicino nel worker del terreno (dritto, curva, scambio, fine), il Paesaggista (o il Mobiliere) che scolpisce il braccio, i binari di `orichalcum`, `neapolis` e `mesa`, la staccionata come braccio invece del muro alto (resta solida).
 - Browser: sì. Quando è fatto: test verdi, foto dei binari e della staccionata.
+- Esito: modelli allineati (`TerrainDef.align`, bracci verso i vicini dello stesso codice nel worker del terreno, classe `arm` del Paesaggista con «Arms» e i controlli `checkArm`, cinque bracci del seme, staccionata che resta un muro solido ma non si disegna più alta, cancello senza architrave, riparazione dal nome in memoria per gli universi di prima, Genesi e `ModelDirector`), ADR-0278, kernel 0.10.48, bilancio del Paesaggista 4100; suite intera e typecheck verdi (vitest lanciato direttamente); impronta del seme invariata; non provati il Paesaggista vero (C9) e il multigiocatore; `mesa` non ha linee nei luoghi pianificati (recinto posato nella copia per la foto); le curve lasciano un piccolo vuoto all'angolo esterno.
 
 ### T550 · C6 Lo scavo del layout (fossi e trincee) — `da fare`
 - Pipeline: claude · sforzo extra · stima 4% · approvato · priorità 2
