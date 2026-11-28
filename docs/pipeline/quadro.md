@@ -3,7 +3,7 @@
 > La fotografia che l'orchestratore riscrive e che chi lo sostituisce legge per prima (`orchestra.md`, punto 7): sotto le 75 righe, niente diario.
 > Gli eventi sono in [`orchestrazione.md`](orchestrazione.md).
 
-Aggiornato il 28/11/2026 12:25 CET, epoca 761 (claude). Crediti: vedi `stato`.
+Aggiornato il 28/11/2026 12:55 CET, epoca 763 (claude). Crediti: vedi `stato`.
 
 ## Stato attuale
 
@@ -25,12 +25,14 @@ Aggiornato il 28/11/2026 12:25 CET, epoca 761 (claude). Crediti: vedi `stato`.
 - **T530 (da dire):** i pesi della sovrapposizione della `wfc` cambiano ogni seme di WaveDungeon (2D) rispetto all'originale: tenerli nostri o portare nel motore l'interruttore del riferimento?
 - **D/T524** (7 domande col consiglio, catena P1-P7 ~17 %; graphify solo col permesso): aperta dal 27/11 13:10 CET.
 - **D/T516** (Neon esce dalla prova? 3 opzioni, consiglio 1: tetto 2, moltiplicatore 1,25): aperta dal 27/11 13:10 CET.
-- **D/T559 (D1-D11, chiude T557):** presentate in chat il 28/11 02:12 CET; consiglio A a D1-D5, D7, D8, D10; D6 A per i nuovi + C per quelli di prima; D9 A+B; D11 A subito.
 - Restano D3.4 (Fase VI), T45f (`domande/T45f.md`) e V1-V12 di D35 prima del lancio.
+
+- **D/T559 chiusa (28/11):** set di T559 bocciati, T543 resta il riferimento; quinta prova **T568** (claude, max, p1), domande solo alla fine in .
+- **Generazione sui crediti API (sì dell'autore 28/11):** prova API ok (0,004 $); generatore con ,  100 $, rigenera modelli giro  di neapolis, aurora, orichalcum, sidera, mesa (tag ); cede il posto ai task pronti.
 
 ## Regole attive
 
-- **Regime incrementato fino al 28-29/11 (autore 26-27/11):** sfruttare aggressivamente la settimana di Claude (slot pieni, sforzi alti) per chiudere **A1** (p0: T530→T535) e le prove modulari prima della generazione con i **100 $ API Anthropic** (scadono l'1/12). Se il 27 o 28 sera A1/ecosistema non è pronto, partire comunque con la generazione per non sprecare i 100 $.
+- **Regime incrementato fino al reset settimanale che l'autore userà il 29/11 (autore 28/11):** sfruttare aggressivamente la settimana di Claude (slot pieni, sforzi alti) per chiudere **A1** (p0: T530→T535) e le prove modulari prima della generazione con i **100 $ API Anthropic** (scadono l'1/12). Se il 27 o 28 sera A1/ecosistema non è pronto, partire comunque con la generazione per non sprecare i 100 $.
 - **Presenza dell'autore:** tornato presente dalle **18:00 CET del 27/11** (era assente fino alle 13:00 e 14:00-18:00 CET). Registrare qui ogni futura finestra di assenza per non fargli domande mentre è via.
 - **Tetti e modelli:** tetti fissi dell'autore (3 Claude, 1 agy); finestra 5h protetta dallo script (priorità 0 la scavalca); nessun ripiego; `fable` sospeso (regime normale solo per task difficilissimi); `neon`/`hydrogen`/`orchestrator` in prova su `agy` senza browser (mai architettura, kernel, sicurezza o MarkovJunior).
 - **Qualità e disciplina:** sforzo alto (qualità prima del tempo); domande per intero in chat con raccomandazione; finestra 5h sempre con ora del reset; mai `git commit -a` nel base (mai committare file dell'autore).
