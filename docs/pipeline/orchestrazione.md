@@ -2962,3 +2962,7 @@
 - [2026-11-28T21:19:50.542Z] riprendo T585 su claude (Opus 5.5, sforzo high) in H:\projects\rune\.claude\worktrees\t585
 - [2026-11-28T21:19:50.602Z] riprendo T579 su neon (Gemini 4 Neon, sforzo max) in H:\projects\rune\.claude\worktrees\t579
 - [2026-11-28T21:30Z] orchestratore (epoca 802): arresto della macchina verso le 20:26Z (log fermi), ripartita alle 21:19Z. `universes/.queue/spesa-api-claude.json` trovato pieno di byte nulli (rename senza fsync): ricostruito col totale dell'ultima riga del log della coda (48,17 $, 510 chiamate; copia guasta in `.corrotto-20261128`); tolti il lucchetto morto `universes/.generation/sidera.lock` (pid 22484) e l'errore di sidera in `.pipeline/generatore.json`, così la rigenerazione riprende dal suo progresso. T579 e T585 ripresi dallo script.
+- [2026-11-28T21:21:55.668Z] orchestratore: epoca 803 su claude (contesto a 54 % della finestra)
+- [2026-11-28T21:21:57.077Z] generatore: rigenera i modelli di sidera sui crediti API di Anthropic
+
+- 28/11 21:35 CET (epoca 803): blackout delle 20:26Z causato da un sovraccarico (salvavita), non da un guasto della macchina. Sì dell'autore → **T587** (claude, high, p1): registro della spesa API con fsync, riserva e coda ferma se illeggibile; controllati anche gli altri registri di spesa.

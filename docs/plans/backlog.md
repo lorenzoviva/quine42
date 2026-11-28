@@ -7397,3 +7397,12 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Browser: no.
 - Quando è fatto: `tests/pipeline.test.ts` verde, suite intera verde.
 - Esito: aggiornati i tre test di `tests/pipeline.test.ts` (valori e regola letta dal config) e i tetti di `agy`/`neon` a 2 in `docs/pipeline/README.md`, `orchestra.md` e `modelli.md` (commit `7d333020`); `tests/pipeline.test.ts` (175/175), `tsc --noEmit` e l'intera suite Vitest `4.1.12` (342/342 file, 4488 passati, 1 `skipIf` preesistente) verdi nei turni.
+
+### T587 · Il registro della spesa API che sopravvive a un crash — `da fare`
+- Pipeline: claude · sforzo high · stima 2% · approvato · priorità 1
+- Step: —
+- Contesto: il 28/11 alle 20:26Z il salvavita ha staccato la corrente; al riavvio `universes/.queue/spesa-api-claude.json` era fatto solo di byte vuoti. `writeLedger` (`tools/abbonamenti/api.ts`) scrive un temporaneo e lo rinomina senza `fsync`, e `readLedger` legge un file illeggibile come registro vuoto: il tetto (`tettoApi`, 100 $) avrebbe ricominciato da 0 $ con 48,17 $ già spesi. L'orchestratore l'ha ricostruito a mano (copia rovinata in `spesa-api-claude.json.corrotto-20261128`). `server/lockedFile.ts → writeAtomic` fa già `fsync` prima del rename. Sì dell'autore il 28/11.
+- Cosa fare: (1) `writeLedger` con `writeAtomic` (o lo stesso schema: `fsync` del temporaneo, rename, `fsync` della cartella dove si può) e una copia di riserva dell'ultimo registro buono (`.bak`) prima di sostituirlo; (2) `readLedger` distingue «non c'è» da «non si legge»: se il file c'è e non si legge prova la riserva, e se neanche quella si legge la coda **si ferma** (`fermo` col motivo, nessuna chiamata pagata) invece di ripartire da zero; (3) gli altri registri della spesa che fanno da tetto (`universes/.gemini-spend.json`, `.typesafe-spend.json`, `.openrouter-spend.json`, il ledger dei saldi `server/ledger.ts`): verificare che scrivano con `fsync` e non leggano un file rovinato come zero; correggere quelli che no, o scrivere nell'esito perché no; (4) test offline: file di soli byte nulli, JSON troncato, riserva buona, riserva rovinata.
+- Test: i test della coda e dei varchi, `tests/sicurezza/`, suite intera e typecheck coi turni.
+- Browser: no.
+- Quando è fatto: un registro rovinato non azzera mai la spesa contata (test); la coda si ferma con un motivo leggibile. Sicurezza: tocca i tetti di spesa: nell'esito «sicurezza: …».
