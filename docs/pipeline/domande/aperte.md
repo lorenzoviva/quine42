@@ -59,3 +59,4 @@ Chiuse il 05/11: D34 → C, inglese lingua interna subito (T306-T310, step 42), 
 ## Rimandate per tua scelta
 T45f a fine Fase I (progetto GCP, hosting, regione); T93 in Fase IV (Managed Payments).
 
+- **T559** (D1-D11, strutture modulari, chiude T557): `domande/T559.md`, presentate il 28/11/2026.
