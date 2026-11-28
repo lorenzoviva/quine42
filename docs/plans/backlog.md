@@ -6934,12 +6934,13 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Quando è fatto: l'avviso nei controlli dello Scultore, test verdi.
 - Esito: nei controlli dello Scultore (`checkProgram`) un modello di albero, cespuglio, roccia, edificio o struttura i cui semi riempiono quasi gli stessi voxel (`fillDistance`, mediana delle coppie sotto `VARIANCE_CHECK.shape` 0,01) entra con un avviso (`Checked.warning`: nel registro del Concilio, nella richiesta di revisione, a pari voto dell'Artista vince il programma che varia), un errore solo con `VARIANCE_CHECK.error` (spento); una corsa in più al seme 2 per le cose in una scatola, le strutture sui loro 4 semi, nessuna chiamata; sul seme l'avviso tocca solo gli edifici della corona; 7 test nuovi, ADR-0281, kernel 0.11.3, glossario, AGENTS.md, dettagli, studio; typecheck verde; suite intera con 3 rossi (la versione nel seme `universe/universe.json`), corretti e rifatti girare solo quei 3 file, la suite non rifatta dopo; non provato con chiamate pagate che alzi la varianza degli Scultori (A1-14).
 
-### T538 · A1-13: l'esportazione verso l'originale — `da fare`
+### T538 · A1-13: l'esportazione verso l'originale — `fatto` (`42a25afe`)
 - Pipeline: claude · sforzo high · stima 6% · approvato · priorità 2
 - Step: 44
 - Contesto: § 8 riga A1-13 e § 3.8; risposta 8 (forme e `ground`/`soil` esportati valutandoli in una griglia di partenza, `pieces` tolto, `import` scritto al suo posto). Dipende da T533.
 - Cosa fare e test: come la riga A1-13. Browser: sì se si offre nel laboratorio o nell'editor.
 - Quando è fatto: come la riga.
+- Esito: `src/mj/export.ts` (ADR-0282) esporta il programma compilato come programma dell'originale: XML, riga di `models.xml`, campioni, griglia di partenza (`start.txt`, `start.vox`), con `pieces` non esatto, ciò che è del gioco tolto e ciò che non si esporta rifiutato col motivo; «Per MarkovJunior» nell'editor e `lab/scripts/esporta-mj.ts`; 39 programmi del seme su 149 si esportano, tutti uguali voxel per voxel nel riferimento e nel nostro motore (semi 1 e 2); le differenze, T498, i cicli del forte e i 21 modelli 3D di mxgmn senza `wfc` tornano uguali passi compresi; manca la `wfc` (tileset e campione non arrivano al programma compilato); file di regole scritti come `in`/`out`, niente immagini né `.vox` di regole; non offerto nel sito; non provato il C# vero sui file esportati, solo il riferimento; sicurezza: nessuna superficie nuova.
 
 ### T539 · A1-14: la varianza dopo l'allineamento, e la prova pagata degli Scultori — `da fare`
 - Pipeline: claude · sforzo high · stima 3% · approvato · priorità 2
