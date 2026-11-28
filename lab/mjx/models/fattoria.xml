@@ -90,8 +90,8 @@ al cancello e due aiuole di ortaggi; dentro un tavolo. La porta si apre (azione)
   <all in="^ O" out="O *" steps="31"/>
   <all in="O^" out="*O" steps="6" symmetry="(x)"/>
   <all in="^/O" out="O/*" symmetry="()"/>
-  <all in="O^" out="*N" steps="1"/>
-  <all in="^ O" out="N *" steps="1"/>
+  <all in="OW" out="*N" steps="1"/>
+  <all in="W O" out="N *" steps="1"/>
   <all in="OOO" out="*o*" symmetry="()"/>
 
   <!-- Windows: a seed 9 voxels under the high beam, on the outer side; they grow downwards and sideways,
@@ -112,7 +112,7 @@ al cancello e due aiuole di ortaggi; dentro un tavolo. La porta si apre (azione)
   <all in="O/B */Y" out="*/* */p" symmetry="()"/>
   <all in="Y/B" out="E/*" symmetry="()"/>
   <all in="YB" out="F*"/>
-  <path from="p" to="E" on="Y" color="P" inertia="True"/>
+  <path from="p" to="E" on="Y" color="P" inertia="True" steps="1"/>
   <all in="PY" out="*P" symmetry="(x)" steps="2"/>
   <all in="P/E" out="*/P" symmetry="()"/>
   <all in="PE" out="*P" steps="1" symmetry="(x)"/>

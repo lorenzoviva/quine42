@@ -70,7 +70,9 @@ function scaled(xml: string, n: number): string {
 
 /** Runs the program on an n×n box and reads the top of the earth (the program's last value) per column. */
 function runTile(xml: string, n: number, seed: number): Tile {
-  const m = compileMjx(scaled(xml, n), { size: [n, n, DEPTH] });
+  // The flow of before (T533, ADR-0278): the places of every universe were laid out on this relief, and its sea; under the original's
+  // semantics the same program would draw other hills, and move the sea under them.
+  const m = compileMjx(scaled(xml, n), { size: [n, n, DEPTH], semantics: 'ours' });
   const g = runMjx(m, seed, { deadline: 4_000 }).grid;
   const h = new Uint8Array(n * n);
   for (let y = 0; y < n; y++)

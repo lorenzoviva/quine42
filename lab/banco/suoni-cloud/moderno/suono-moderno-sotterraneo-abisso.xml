@@ -49,8 +49,12 @@
 
   <!-- The harmony: the head walks 16 steps at a time and leaves a root; the seed picks the degree. -->
   <one>
-    <rule in="****************B T****************" out="****************T R****************" p="3"/>
-    <rule in="T**************** ****************B" out="R**************** ****************T" p="3"/>
+    <rule in="****************B T****************" out="****************T R****************"/>
+    <rule in="****************B T****************" out="****************T R****************"/>
+    <rule in="****************B T****************" out="****************T R****************"/>
+    <rule in="T**************** ****************B" out="R**************** ****************T"/>
+    <rule in="T**************** ****************B" out="R**************** ****************T"/>
+    <rule in="T**************** ****************B" out="R**************** ****************T"/>
     <rule in="****************B ***************** T****************" out="****************T ***************** R****************"/>
     <rule in="T**************** ***************** ****************B" out="R**************** ***************** ****************T"/>
     <rule in="T***************B" out="R***************T"/>
@@ -61,19 +65,28 @@
 
   <!-- The pad: one pattern per bar. -->
   <one>
-    <rule in="BBBBBBBBBBBBBBBB **************** **************** XBBBBBBBBBBBBBBB" out="NSSSSSSSSSSSSSSS **************** **************** NSSSSSSSSSSSSSSS" p="3"/>
-    <rule in="********BBBBBBBB **************** **************** XBBBBBBBBBBBBBBB" out="********NSSSSSSS **************** **************** NSSSSSSSNSSSSSSS" p="2"/>
+    <rule in="BBBBBBBBBBBBBBBB **************** **************** XBBBBBBBBBBBBBBB" out="NSSSSSSSSSSSSSSS **************** **************** NSSSSSSSSSSSSSSS"/>
+    <rule in="BBBBBBBBBBBBBBBB **************** **************** XBBBBBBBBBBBBBBB" out="NSSSSSSSSSSSSSSS **************** **************** NSSSSSSSSSSSSSSS"/>
+    <rule in="BBBBBBBBBBBBBBBB **************** **************** XBBBBBBBBBBBBBBB" out="NSSSSSSSSSSSSSSS **************** **************** NSSSSSSSSSSSSSSS"/>
+    <rule in="********BBBBBBBB **************** **************** XBBBBBBBBBBBBBBB" out="********NSSSSSSS **************** **************** NSSSSSSSNSSSSSSS"/>
+    <rule in="********BBBBBBBB **************** **************** XBBBBBBBBBBBBBBB" out="********NSSSSSSS **************** **************** NSSSSSSSNSSSSSSS"/>
   </one>
   <!-- The bass on the root. -->
   <one>
-    <rule in="Y**B**B***B**B**" out="A**A**A***A**A**" p="3"/>
-    <rule in="YB****BB****B***" out="AS****AS****A***" p="2"/>
+    <rule in="Y**B**B***B**B**" out="A**A**A***A**A**"/>
+    <rule in="Y**B**B***B**B**" out="A**A**A***A**A**"/>
+    <rule in="Y**B**B***B**B**" out="A**A**A***A**A**"/>
+    <rule in="YB****BB****B***" out="AS****AS****A***"/>
+    <rule in="YB****BB****B***" out="AS****AS****A***"/>
     <rule in="Y*B*****B**B****" out="A*A*****A**A****"/>
   </one>
   <!-- The drums: one pattern per bar. -->
   <one>
-    <rule in="************B*** ***B*****B*****B D*****B*********" out="************C*** ***H*****H*****H K*****K*********" p="3"/>
-    <rule in="****B*********** **************** ***********B**** **************** D*****B*********" out="****H*********** **************** ***********C**** **************** K*****K*********" p="2"/>
+    <rule in="************B*** ***B*****B*****B D*****B*********" out="************C*** ***H*****H*****H K*****K*********"/>
+    <rule in="************B*** ***B*****B*****B D*****B*********" out="************C*** ***H*****H*****H K*****K*********"/>
+    <rule in="************B*** ***B*****B*****B D*****B*********" out="************C*** ***H*****H*****H K*****K*********"/>
+    <rule in="****B*********** **************** ***********B**** **************** D*****B*********" out="****H*********** **************** ***********C**** **************** K*****K*********"/>
+    <rule in="****B*********** **************** ***********B**** **************** D*****B*********" out="****H*********** **************** ***********C**** **************** K*****K*********"/>
     <rule in="************B*** **B**B****B***B* D*****B*********" out="************C*** **H**H****H***H* K*****K*********"/>
   </one>
 
@@ -83,8 +96,11 @@
     <rule in="MB* **B" out="NS* **M"/>
     <rule in="*B ** M*" out="*M ** N*"/>
     <rule in="MBBB* ****B" out="NSSS* ****M"/>
-    <rule in="MBBBB" out="B***M" p="3"/>
-    <rule in="MBBBBBB" out="B*****M" p="2"/>
+    <rule in="MBBBB" out="B***M"/>
+    <rule in="MBBBB" out="B***M"/>
+    <rule in="MBBBB" out="B***M"/>
+    <rule in="MBBBBBB" out="B*****M"/>
+    <rule in="MBBBBBB" out="B*****M"/>
     <rule in="MB" out="GM"/>
   </one>
   <all in="M" out="B"/>

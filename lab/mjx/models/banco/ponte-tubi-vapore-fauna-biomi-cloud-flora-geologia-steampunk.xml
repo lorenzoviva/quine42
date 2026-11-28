@@ -73,10 +73,23 @@
   <prl in="B O" out="R *" p="0.04" steps="1"/>
   <one in="B C" out="P *" steps="4"/>
   <one steps="12">
-    <rule in="B P" out="P S" p="3"/>
-    <rule in="B* *P" out="P* *S" p="2"/>
-    <rule in="B*B *P*" out="P*P *S*" p="0.7"/>
+    <rule in="B P" out="P S"/>
+    <rule in="B P" out="P S"/>
+    <rule in="B P" out="P S"/>
+    <rule in="B P" out="P S"/>
+    <rule in="B P" out="P S"/>
+    <rule in="B P" out="P S"/>
+    <rule in="B P" out="P S"/>
+    <rule in="B P" out="P S"/>
+    <rule in="B P" out="P S"/>
+    <rule in="B* *P" out="P* *S"/>
+    <rule in="B* *P" out="P* *S"/>
+    <rule in="B* *P" out="P* *S"/>
+    <rule in="B* *P" out="P* *S"/>
+    <rule in="B* *P" out="P* *S"/>
+    <rule in="B* *P" out="P* *S"/>
+    <rule in="B*B *P*" out="P*P *S*"/>
+    <rule in="B*B *P*" out="P*P *S*"/>
   </one>
   <prl in="P" out="S"/>
-  <prl in="BS" out="*S" p="0.45" steps="1"/>
 </sequence>

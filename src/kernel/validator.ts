@@ -16,6 +16,7 @@ export { repairCoefficients, repairActor } from './coefficients';
 export { repairMinimums } from './universe';
 import { boxOf, classOf, CLASSES, sizeOf, SIZE_TIERS } from '../mj/classes';
 import { Mj3Error } from '../mj/engine';
+import type { Semantics } from '../mj/random';
 import { compileMjx, MJX_FILE_RE, mjxIncludes, patternText, underOf, type MjxFiles, type MjxModel } from '../mj/model';
 import type { Node3, NodeCeilings } from '../mj/engine';
 import { parseXml, type XmlElement } from '../mj/xml';
@@ -86,7 +87,7 @@ export const MODEL_RE = /^[a-z0-9][a-z0-9-]{0,40}$/i;
  * `opts.base` (T417): the voxels of its cellar under the ground, as its entry says (`cellarVoxels`): the box without a `size` of its own goes that
  * much deeper, the soil is that high, and what rests on it stands, as the world runs it.
  */
-export function modelErrors(path: string, xml: string, time = 8_000, box?: [number, number, number], files?: MjxFiles, opts: { groundJoins?: boolean; base?: number } = {}): string[] {
+export function modelErrors(path: string, xml: string, time = 8_000, box?: [number, number, number], files?: MjxFiles, opts: { groundJoins?: boolean; base?: number; semantics?: Semantics } = {}): string[] {
   // The Musician's program was measured a moment ago: a piece costs up to two seconds on the page, and the answer would be the same.
   if (xml === lastCleanSound) return [];
   if (xml.length > MAX_FORM_XML) return [`${path}: programma troppo lungo (max ${MAX_FORM_XML} caratteri)`];
@@ -98,7 +99,8 @@ export function modelErrors(path: string, xml: string, time = 8_000, box?: [numb
     const [X, Y, Z] = box ?? boxOf(classOf('object')!);
     const size: [number, number, number] | undefined = own ? undefined : [X, Y, Z + base];
     const self = /^models\/([^/]+)\.xml$/.exec(path)?.[1];
-    const m = compileMjx(xml, { ...(size ? { size } : {}), ...(base || underOf(xml) ? { base } : {}), ...(files && Object.keys(files).length ? { files, ...(self ? { self } : {}) } : {}) });
+    // `semantics`: the contract's unless asked (the bench of the migration 0.10 → 0.11 asks the flow of before, T533).
+    const m = compileMjx(xml, { ...(size ? { size } : {}), ...(base || underOf(xml) ? { base } : {}), ...(files && Object.keys(files).length ? { files, ...(self ? { self } : {}) } : {}), ...(opts.semantics ? { semantics: opts.semantics } : {}) });
     const nodes = worldNodeErrors(m, xml, files ?? {});
     if (nodes.length) return nodes.map((e) => `${path}: ${e}`);
     if (m.sound) {

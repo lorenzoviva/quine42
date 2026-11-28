@@ -34,9 +34,12 @@
 
   <!-- The harmony (y=1): the head walks from bar to bar and leaves a root. -->
   <one>
-    <rule in="TBBBBBBBBBBBBBBBB" out="RBBBBBBBBBBBBBBBT" p="2"/>
-    <rule in="BBBBBBBBBBBBBBBBB TBBBBBBBBBBBBBBBB" out="BBBBBBBBBBBBBBBBT RBBBBBBBBBBBBBBBB" p="2"/>
-    <rule in="TBBBBBBBBBBBBBBBB BBBBBBBBBBBBBBBBB" out="RBBBBBBBBBBBBBBBB BBBBBBBBBBBBBBBBT" p="2"/>
+    <rule in="TBBBBBBBBBBBBBBBB" out="RBBBBBBBBBBBBBBBT"/>
+    <rule in="TBBBBBBBBBBBBBBBB" out="RBBBBBBBBBBBBBBBT"/>
+    <rule in="BBBBBBBBBBBBBBBBB TBBBBBBBBBBBBBBBB" out="BBBBBBBBBBBBBBBBT RBBBBBBBBBBBBBBBB"/>
+    <rule in="BBBBBBBBBBBBBBBBB TBBBBBBBBBBBBBBBB" out="BBBBBBBBBBBBBBBBT RBBBBBBBBBBBBBBBB"/>
+    <rule in="TBBBBBBBBBBBBBBBB BBBBBBBBBBBBBBBBB" out="RBBBBBBBBBBBBBBBB BBBBBBBBBBBBBBBBT"/>
+    <rule in="TBBBBBBBBBBBBBBBB BBBBBBBBBBBBBBBBB" out="RBBBBBBBBBBBBBBBB BBBBBBBBBBBBBBBBT"/>
     <rule in="BBBBBBBBBBBBBBBBB BBBBBBBBBBBBBBBBB BBBBBBBBBBBBBBBBB TBBBBBBBBBBBBBBBB" out="BBBBBBBBBBBBBBBBT BBBBBBBBBBBBBBBBB BBBBBBBBBBBBBBBBB RBBBBBBBBBBBBBBBB"/>
     <rule in="TBBBBBBBBBBBBBBBB BBBBBBBBBBBBBBBBB BBBBBBBBBBBBBBBBB BBBBBBBBBBBBBBBBB" out="RBBBBBBBBBBBBBBBB BBBBBBBBBBBBBBBBB BBBBBBBBBBBBBBBBB BBBBBBBBBBBBBBBBT"/>
   </one>
@@ -55,13 +58,24 @@
 
   <!-- The melody (y=0): a head going forward in time and rising or falling by a degree. -->
   <one>
-    <rule in="MBB" out="NBM" p="6"/>
+    <rule in="MBB" out="NBM"/>
+    <rule in="MBB" out="NBM"/>
+    <rule in="MBB" out="NBM"/>
+    <rule in="MBB" out="NBM"/>
+    <rule in="MBB" out="NBM"/>
+    <rule in="MBB" out="NBM"/>
     <rule in="MBBBB" out="NSSBM"/>
     <rule in="MBBBB" out="BBBBM"/>
-    <rule in="BBB MBB" out="BBM NBB" p="3"/>
-    <rule in="MBB BBB" out="NBB BBM" p="3"/>
-    <rule in="BBB BBB MBB" out="BBM BBB NBB" p="2"/>
-    <rule in="MBB BBB BBB" out="NBB BBB BBM" p="2"/>
+    <rule in="BBB MBB" out="BBM NBB"/>
+    <rule in="BBB MBB" out="BBM NBB"/>
+    <rule in="BBB MBB" out="BBM NBB"/>
+    <rule in="MBB BBB" out="NBB BBM"/>
+    <rule in="MBB BBB" out="NBB BBM"/>
+    <rule in="MBB BBB" out="NBB BBM"/>
+    <rule in="BBB BBB MBB" out="BBM BBB NBB"/>
+    <rule in="BBB BBB MBB" out="BBM BBB NBB"/>
+    <rule in="MBB BBB BBB" out="NBB BBB BBM"/>
+    <rule in="MBB BBB BBB" out="NBB BBB BBM"/>
   </one>
   <all in="M" out="B"/>
   <!-- A few accents. -->

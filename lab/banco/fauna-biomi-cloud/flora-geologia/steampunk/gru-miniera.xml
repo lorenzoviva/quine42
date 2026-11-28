@@ -82,7 +82,6 @@
   <prl in="P B" out="F P" p="0.85" steps="34"/>
   <prl in="P" out="I"/>
   <all in="F B" out="F M" steps="1"/>
-  <prl in="BM" out="*M" p="1" steps="1"/>
   <!-- 4 massi nascono a caso sul terreno accanto a ciò che c'è già ([IWS]) e crescono di lato e in alto -->
   <box at="25 25 0" size="48 48 1" color="g" on="B"/>
   <one in="[IWS]g" out="*M" steps="4"/>

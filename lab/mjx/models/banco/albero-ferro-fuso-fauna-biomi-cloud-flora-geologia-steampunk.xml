@@ -41,8 +41,8 @@
   <cylinder at="20 20 0" size="5 5 7" color="T"/>
   <box at="20 20 7" size="1 1 1" color="H"/>
   <!-- il tronco cammina verso l'alto, dritto o di sbieco -->
-  <one steps="19"><rule in="B H" out="H T" p="4"/><rule in="B* *H" out="H* *T" p="0.5"/></one>
-  <one steps="23"><rule in="B H" out="H U" p="4"/><rule in="B* *H" out="H* *U" p="0.5"/></one>
+  <one steps="19"><rule in="B H" out="H T"/> <rule in="B H" out="H T"/> <rule in="B H" out="H T"/> <rule in="B H" out="H T"/> <rule in="B H" out="H T"/> <rule in="B H" out="H T"/> <rule in="B H" out="H T"/> <rule in="B H" out="H T"/><rule in="B* *H" out="H* *T"/></one>
+  <one steps="23"><rule in="B H" out="H U"/> <rule in="B H" out="H U"/> <rule in="B H" out="H U"/> <rule in="B H" out="H U"/> <rule in="B H" out="H U"/> <rule in="B H" out="H U"/> <rule in="B H" out="H U"/> <rule in="B H" out="H U"/><rule in="B* *H" out="H* *U"/></one>
   <all in="TB" out="*T" steps="1"/>
   <all in="UB" out="*U" steps="1"/>
   <!-- i rami a tubo: dritti, e salgono di rado (gomiti) -->

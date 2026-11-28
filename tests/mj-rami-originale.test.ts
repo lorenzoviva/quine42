@@ -43,7 +43,7 @@ function text(g: Grid3, empty: string): string {
 
 /** Our engine from an empty box with the original's origin, the switch on unless told `ours`: its grid, steps and end. */
 function ours(p: Program, seed: number, semantics: 'mj' | 'ours' = 'mj') {
-  const m = compileMjx(p.xml, { size: p.size, original: true, strict: true, ...(semantics === 'mj' ? { semantics } : {}) });
+  const m = compileMjx(p.xml, { size: p.size, original: true, strict: true, semantics });
   const r = run(m.program as Program3, seed, p.steps);
   return { text: text(r.grid, m.background), steps: r.steps, finished: r.finished };
 }
@@ -115,7 +115,7 @@ describe('i rami dell’originale (A1-3)', () => {
 
   it('il segno della map coi suoi nodi (grid) non cambia la nostra corsa', () => {
     const xml = '<sequence values="BW" origin="True"><one in="WB" out="WW" steps="8"/><map scale="2 2 1" values="BRG"><rule in="W" out="RG/GR"/><all in="RB" out="RR"/></map><all in="B" out="G"/></sequence>';
-    const m = compileMjx(xml, { size: [9, 9, 1] });
+    const m = compileMjx(xml, { size: [9, 9, 1], semantics: 'ours' });
     const strip = (n: Node3): Node3 => (n.type === 'sequence' || n.type === 'markov' ? { type: n.type, children: n.children.map(strip), ...(n.gated ? { gated: true } : {}) } : n);
     const marked = (n: Node3): boolean => (n.type === 'sequence' || n.type === 'markov') && (n.grid === true || n.children.some(marked));
     expect(marked(m.program.program)).toBe(true);
@@ -144,7 +144,7 @@ describe('la wfc è un ramo senza genitore (WFCNode)', () => {
       expect(on.finished).toBe(true);
       expect(letters(on.grid)).toBe('C');
       // Ours: the last all runs after the wave's nodes.
-      expect(letters(run(compileMjx(xml, { size: [4, 3, 2], files }).program, seed).grid)).toBe('A');
+      expect(letters(run(compileMjx(xml, { size: [4, 3, 2], files, semantics: 'ours' }).program, seed).grid)).toBe('A');
     }
   });
 
@@ -160,7 +160,7 @@ describe('la wfc è un ramo senza genitore (WFCNode)', () => {
       // written for the test, has B in no tile).
       const ref = runReference(xml, [3, 3, 1], seed, 1000, files);
       expect({ steps: ref.steps, finished: ref.finished }).toEqual({ steps: 6, finished: true });
-      const off = run(compileMjx(xml, { size: [3, 3, 1], files }).program, seed);
+      const off = run(compileMjx(xml, { size: [3, 3, 1], files, semantics: 'ours' }).program, seed);
       expect({ letters: letters(off.grid), finished: off.finished }).toEqual({ letters: '.R', finished: true });
     }
   });

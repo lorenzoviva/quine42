@@ -118,7 +118,6 @@
   <!-- la frutta si posa a caso sui banchi, in tre colori -->
   <one in="B W" out="P *" steps="40"/>
   <all><rule in="P" out="Y"/><rule in="P" out="E"/><rule in="P" out="G"/></all>
-  <prl><rule in="BY" out="*Y" p="0.6"/><rule in="BE" out="*E" p="0.6"/><rule in="BG" out="*G" p="0.6"/></prl>
   <!-- cassette impilate -->
   <one in="B S" out="C *" steps="5"/>
   <prl steps="6"><rule in="B C" out="C *" p="0.4"/><rule in="BC" out="CC" p="0.35"/></prl>

@@ -39,7 +39,13 @@
   <!-- L'ologramma: sale e si allarga a caso dall'emettitore -->
   <one steps="150">
     <rule in="B H" out="H H"/>
-    <rule in="HB" out="HH" p="0.6"/>
+    <rule in="B H" out="H H"/>
+    <rule in="B H" out="H H"/>
+    <rule in="B H" out="H H"/>
+    <rule in="B H" out="H H"/>
+    <rule in="HB" out="HH"/>
+    <rule in="HB" out="HH"/>
+    <rule in="HB" out="HH"/>
   </one>
   <all in="e" out="g"/>
   <prl in="H" out="C" p="0.3" steps="1"/>

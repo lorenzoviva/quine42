@@ -21,44 +21,42 @@ Not S nor #90-#97: they belong to the parts.
   <map scale="1/5 1/5 1" values="BHEhwisdmavpqrgbxtQ" symmetry="()">
     <rule in="E" out="E"/>
     <rule in="H" out="H"/>
-    <sequence symmetry="(xy)">
-      <!-- A. The body, a dwelling's (75 × 65-70 voxels inside: at least 10 tiles² where a body stands on each storey): a line through the centre, 6 behind, 6 in front and one more by chance (one cell decides: the front end of the line); then 7 to each side of every cell of the line; the inner wall along the row of the centre, from side to side; the walls, the corners filled. -->
-      <all in="E/[Hh]" out="h/*" symmetry="()" steps="6"/>
-      <all in="[Hh]/E" out="*/h" symmetry="()" steps="6"/>
-      <prl in="h/E" out="*/h" p="0.5" steps="1" symmetry="()"/>
-      <all in="[Hh]E" out="*h" symmetry="(x)" steps="8"/>
-      <all in="[Hi]h" out="*i" symmetry="(x)"/>
-      <all in="[hi]E" out="*w"/>
-      <all in="wE/*w" out="*w/**"/>
-      <!-- The door: from the centre straight to the front wall, three cells wide; the way back to floor. -->
-      <all in="H/h" out="*/m" symmetry="()" steps="1"/>
-      <all in="m/h" out="*/m" symmetry="()"/>
-      <all in="m/w" out="*/d" symmetry="()" steps="1"/>
-      <all in="dw" out="*d" symmetry="(x)" steps="1"/>
-      <prl><rule in="m" out="h"/><rule in="H" out="i"/></prl>
-      <!-- The zone of the stair, in the room behind: along the back wall, two cells from the left wall (the landing: a body walks onto the first step in line), four cells along x and two wide (20 × 10 voxels: the stair takes 16). -->
-      <one in="wwwwwww/whhhhhh/whhhhhh" out="*******/***ssss/***ssss" symmetry="()" steps="1"/>
-      <!-- The wing, where four cells of ground go on past a side wall (not at Large): a one-storey body against it, 3 cells out and 5 deep, from a cell of that side chosen at random. -->
-      <one in="EEEEw/EEEEw/EEEEw/EEEEw/EEEEw" out="*****/*****/***a*/*****/*****" symmetry="(x)" steps="1"/>
-      <all in="aE" out="*a" symmetry="(x)" steps="2"/>
-      <all in="E/a" out="a/*" symmetry="()" steps="2"/>
-      <all in="a/E" out="*/a" symmetry="()" steps="2"/>
-      <all in="aE" out="*v"/>
-      <all in="vE/*v" out="*v/**"/>
-      <!-- The porch: two cells in front of the front wall; the road from the door through it and straight to the edge; posts at its corners and three more. -->
-      <all in="[wdp]/E" out="*/p" symmetry="()" steps="2"/>
-      <all in="[dq]/p" out="*/q" symmetry="()"/>
-      <all in="[qr]/E" out="*/r" symmetry="()"/>
-      <all in="Ep/Ep" out="**/*b" symmetry="(x)"/>
-      <one in="w/p/p" out="*/*/b" symmetry="()" steps="3"/>
-      <!-- The garden: two cells around what is built; the hedge where the ground goes on past it (the road is its gate). -->
-      <all in="[wvpb]E" out="*g" steps="1"/>
-      <all in="gE" out="*g" steps="1"/>
-      <all in="gE" out="*x"/>
-      <!-- Beyond the hedge: a well where 11 × 11 of lawn are free, trees where 5 × 5 are. -->
-      <one in="EEEEEEEEEEE/EEEEEEEEEEE/EEEEEEEEEEE/EEEEEEEEEEE/EEEEEEEEEEE/EEEEEEEEEEE/EEEEEEEEEEE/EEEEEEEEEEE/EEEEEEEEEEE/EEEEEEEEEEE/EEEEEEEEEEE" out="***********/***********/***********/***********/***********/*****Q*****/***********/***********/***********/***********/***********" steps="1"/>
-      <one in="EEEEE/EEEEE/EEEEE/EEEEE/EEEEE" out="*****/*****/**t**/*****/*****"/>
-    </sequence>
+    <!-- A. The body, a dwelling's (75 × 65-70 voxels inside: at least 10 tiles² where a body stands on each storey): a line through the centre, 6 behind, 6 in front and one more by chance (one cell decides: the front end of the line); then 7 to each side of every cell of the line; the inner wall along the row of the centre, from side to side; the walls, the corners filled. -->
+    <all in="E/[Hh]" out="h/*" symmetry="()" steps="6"/>
+    <all in="[Hh]/E" out="*/h" symmetry="()" steps="6"/>
+    <prl in="h/E" out="*/h" p="0.5" steps="1" symmetry="()"/>
+    <all in="[Hh]E" out="*h" symmetry="(x)" steps="8"/>
+    <all in="[Hi]h" out="*i" symmetry="(x)"/>
+    <all in="[hi]E" out="*w" symmetry="(xy)"/>
+    <all in="wE/*w" out="*w/**" symmetry="(xy)"/>
+    <!-- The door: from the centre straight to the front wall, three cells wide; the way back to floor. -->
+    <all in="H/h" out="*/m" symmetry="()" steps="1"/>
+    <all in="m/h" out="*/m" symmetry="()"/>
+    <all in="m/w" out="*/d" symmetry="()" steps="1"/>
+    <all in="dw" out="*d" symmetry="(x)" steps="1"/>
+    <prl symmetry="(xy)"><rule in="m" out="h"/><rule in="H" out="i"/></prl>
+    <!-- The zone of the stair, in the room behind: along the back wall, two cells from the left wall (the landing: a body walks onto the first step in line), four cells along x and two wide (20 × 10 voxels: the stair takes 16). -->
+    <one in="wwwwwww/whhhhhh/whhhhhh" out="*******/***ssss/***ssss" symmetry="()" steps="1"/>
+    <!-- The wing, where four cells of ground go on past a side wall (not at Large): a one-storey body against it, 3 cells out and 5 deep, from a cell of that side chosen at random. -->
+    <one in="EEEEw/EEEEw/EEEEw/EEEEw/EEEEw" out="*****/*****/***a*/*****/*****" symmetry="(x)" steps="1"/>
+    <all in="aE" out="*a" symmetry="(x)" steps="2"/>
+    <all in="E/a" out="a/*" symmetry="()" steps="2"/>
+    <all in="a/E" out="*/a" symmetry="()" steps="2"/>
+    <all in="aE" out="*v" symmetry="(xy)"/>
+    <all in="vE/*v" out="*v/**" symmetry="(xy)"/>
+    <!-- The porch: two cells in front of the front wall; the road from the door through it and straight to the edge; posts at its corners and three more. -->
+    <all in="[wdp]/E" out="*/p" symmetry="()" steps="2"/>
+    <all in="[dq]/p" out="*/q" symmetry="()"/>
+    <all in="[qr]/E" out="*/r" symmetry="()"/>
+    <all in="Ep/Ep" out="**/*b" symmetry="(x)"/>
+    <one in="w/p/p" out="*/*/b" symmetry="()" steps="3"/>
+    <!-- The garden: two cells around what is built; the hedge where the ground goes on past it (the road is its gate). -->
+    <all in="[wvpb]E" out="*g" steps="1" symmetry="(xy)"/>
+    <all in="gE" out="*g" steps="1" symmetry="(xy)"/>
+    <all in="gE" out="*x" symmetry="(xy)"/>
+    <!-- Beyond the hedge: a well where 11 × 11 of lawn are free, trees where 5 × 5 are. -->
+    <one in="EEEEEEEEEEE/EEEEEEEEEEE/EEEEEEEEEEE/EEEEEEEEEEE/EEEEEEEEEEE/EEEEEEEEEEE/EEEEEEEEEEE/EEEEEEEEEEE/EEEEEEEEEEE/EEEEEEEEEEE/EEEEEEEEEEE" out="***********/***********/***********/***********/***********/*****Q*****/***********/***********/***********/***********/***********" steps="1" symmetry="(xy)"/>
+    <one in="EEEEE/EEEEE/EEEEE/EEEEE/EEEEE" out="*****/*****/**t**/*****/*****" symmetry="(xy)"/>
     <!-- B. To the voxels: every cell five by five. -->
     <map scale="5 5 1" values="BEhwisavpqrgbGYQAfWUFRLOoNkT#90#91#92#93KJyCPDV#20#21" symmetry="()">
       <rule in="E" out="EEEEE/EEEEE/EEEEE/EEEEE/EEEEE"/>
@@ -78,68 +76,66 @@ Not S nor #90-#97: they belong to the parts.
       <rule in="t" out="BBBBB/BYYYB/BYYYB/BYYYB/BBBBB"/>
       <rule in="Q" out="BQQQB/QQAQQ/QAAAQ/QQAQQ/BQQQB"/>
       <!-- C. The detail at full scale. -->
-      <sequence symmetry="(xy)">
-        <union symbol="+" values="WU"/>
-        <union symbol="=" values="Ff"/>
-        <!-- 0. The cellar's place, if the box goes under the soil: under the body's floor (the stair's zone and the inner wall too: one cellar under both rooms), ten voxels back from its front wall (one walks from the door past its stair). -->
-        <all in="[hsi] B" out="* D"/>
-        <prl in="D/B" out="B/*" symmetry="()" steps="10"/>
-        <!-- 1. The walls rise and leave plaster, a band for the windows, plaster: the body two storeys of 32, the wing one; the roof letter on top. -->
-        <all steps="6"><rule in="B w" out="w W"/><rule in="B v" out="v W"/></all>
-        <all steps="14"><rule in="B w" out="w U"/><rule in="B v" out="v U"/></all>
-        <all steps="12"><rule in="B w" out="w W"/><rule in="B v" out="v W"/></all>
-        <prl in="v" out="R"/>
-        <all in="B w" out="w W" steps="6"/>
-        <all in="B w" out="w U" steps="14"/>
-        <all in="B w" out="w W" steps="12"/>
-        <prl in="w" out="R"/>
-        <!-- The inner wall: a storey of plaster, under the slab. -->
-        <all in="B i" out="i W" steps="32"/>
-        <!-- The floors rise too: the planks at the bottom, the strip of the stair in the air above its zone, the slab at 32, the ceiling at 64 (the wing's at 32). -->
-        <all steps="1"><rule in="B h" out="h f"/><rule in="B s" out="s f"/><rule in="B a" out="a f"/></all>
-        <all in="B s" out="s T" steps="1"/>
-        <all in="B h" out="h B" steps="31"/>
-        <all in="B s" out="s B" steps="30"/>
-        <all in="B a" out="a B" steps="31"/>
-        <prl in="a" out="R"/>
-        <all steps="1"><rule in="B h" out="h F"/><rule in="B s" out="s F"/><rule in="B i" out="i F"/></all>
-        <all steps="31"><rule in="B h" out="h B"/><rule in="B s" out="s B"/><rule in="B i" out="i B"/></all>
-        <prl><rule in="h" out="R"/><rule in="s" out="R"/><rule in="i" out="R"/></prl>
-        <!-- 1b. The cellar: part-cellar digs it under D and opens the floor over its stair. -->
-        <import file="part-cellar"/>
-        <!-- 2. The doors: in the inner wall, 11 wide where there is floor on both sides; where the road meets the foot of the front wall, the seed O through the wall; between the wing and the body, a seed through the shared wall, 11 wide. part-door raises them. -->
-        <one in="fffffffffff/WWWWWWWWWWW/WWWWWWWWWWW/WWWWWWWWWWW/WWWWWWWWWWW/WWWWWWWWWWW/fffffffffff" out="***********/OOOOOOOOOOO/OOOOOOOOOOO/OOOOOOOOOOO/OOOOOOOOOOO/OOOOOOOOOOO/***********" symmetry="()" steps="1"/>
-        <all in="W/q" out="O/*" symmetry="()" steps="1"/>
-        <all in="W/O" out="O/*" symmetry="()" steps="4"/>
-        <one in="fWWWWWf" out="*OOOOO*" symmetry="(x)" steps="1"/>
-        <all in="O/W" out="*/O" symmetry="()" steps="5"/>
-        <all in="W/O" out="O/*" symmetry="()" steps="5"/>
-        <import file="part-door"/>
-        <!-- 3. The stair: part-stair climbs the strip and opens the slab. -->
-        <import file="part-stair"/>
-        <!-- 4. Windows in the band: 6 wide and 8 tall, through the wall; the rest of the band is plaster. -->
-        <one steps="14"><rule in="BU/BU/BU/BU/BU/BU BU/BU/BU/BU/BU/BU BU/BU/BU/BU/BU/BU BU/BU/BU/BU/BU/BU BU/BU/BU/BU/BU/BU BU/BU/BU/BU/BU/BU BU/BU/BU/BU/BU/BU BU/BU/BU/BU/BU/BU" out="*L/*L/*L/*L/*L/*L *L/*L/*L/*L/*L/*L *L/*L/*L/*L/*L/*L *L/*L/*L/*L/*L/*L *L/*L/*L/*L/*L/*L *L/*L/*L/*L/*L/*L *L/*L/*L/*L/*L/*L *L/*L/*L/*L/*L/*L"/></one>
-        <all in="LUUUUB" out="*LLLL*"/>
-        <prl in="U" out="W"/>
-        <!-- 5. The roofs: the eaves one voxel out, then one layer more over every cell that has two of roof on every side (a slope of one in two); a chimney. -->
-        <all in="RB" out="*R" steps="1"/>
-        <all in="*****/*****/**B**/*****/***** **R**/**R**/RRRRR/**R**/**R**" out="*****/*****/**R**/*****/***** *****/*****/*****/*****/*****" steps="10" symmetry="()"/>
-        <one in="B B R" out="* K *" steps="1" symmetry="()"/>
-        <all in="B K" out="K *" steps="10"/>
-        <!-- 6. The porch: posts 34 tall, a roof of boards over the porch at 34 (a marker rises from its floor). -->
-        <all in="B [pq]" out="y *" steps="1"/>
-        <all in="B y" out="y B" steps="33"/>
-        <prl in="y" out="J"/>
-        <all in="B b" out="b *" steps="33"/>
-        <!-- 7. The hedge, the trees (a trunk and a round crown), the rim of the well. -->
-        <all in="B G" out="G *" steps="7"/>
-        <all in="B Y" out="Y *" steps="11"/>
-        <all in="B Y" out="C *" steps="1"/>
-        <all in="CB" out="*C" steps="2" symmetry="(xyz)"/>
-        <all in="B Q" out="Q *" steps="4"/>
-        <!-- 8. Cleaning: the roads are gravel; the ground stays, hidden, with its areas. -->
-        <prl><rule in="r" out="P"/><rule in="q" out="P"/></prl>
-      </sequence>
+      <union symbol="+" values="WU"/>
+      <union symbol="=" values="Ff"/>
+      <!-- 0. The cellar's place, if the box goes under the soil: under the body's floor (the stair's zone and the inner wall too: one cellar under both rooms), ten voxels back from its front wall (one walks from the door past its stair). -->
+      <all in="[hsi] B" out="* D" symmetry="(xy)"/>
+      <prl in="D/B" out="B/*" symmetry="()" steps="10"/>
+      <!-- 1. The walls rise and leave plaster, a band for the windows, plaster: the body two storeys of 32, the wing one; the roof letter on top. -->
+      <all steps="6" symmetry="(xy)"><rule in="B w" out="w W"/><rule in="B v" out="v W"/></all>
+      <all steps="14" symmetry="(xy)"><rule in="B w" out="w U"/><rule in="B v" out="v U"/></all>
+      <all steps="12" symmetry="(xy)"><rule in="B w" out="w W"/><rule in="B v" out="v W"/></all>
+      <prl in="v" out="R" symmetry="(xy)"/>
+      <all in="B w" out="w W" steps="6" symmetry="(xy)"/>
+      <all in="B w" out="w U" steps="14" symmetry="(xy)"/>
+      <all in="B w" out="w W" steps="12" symmetry="(xy)"/>
+      <prl in="w" out="R" symmetry="(xy)"/>
+      <!-- The inner wall: a storey of plaster, under the slab. -->
+      <all in="B i" out="i W" steps="32" symmetry="(xy)"/>
+      <!-- The floors rise too: the planks at the bottom, the strip of the stair in the air above its zone, the slab at 32, the ceiling at 64 (the wing's at 32). -->
+      <all steps="1" symmetry="(xy)"><rule in="B h" out="h f"/><rule in="B s" out="s f"/><rule in="B a" out="a f"/></all>
+      <all in="B s" out="s T" steps="1" symmetry="(xy)"/>
+      <all in="B h" out="h B" steps="31" symmetry="(xy)"/>
+      <all in="B s" out="s B" steps="30" symmetry="(xy)"/>
+      <all in="B a" out="a B" steps="31" symmetry="(xy)"/>
+      <prl in="a" out="R" symmetry="(xy)"/>
+      <all steps="1" symmetry="(xy)"><rule in="B h" out="h F"/><rule in="B s" out="s F"/><rule in="B i" out="i F"/></all>
+      <all steps="31" symmetry="(xy)"><rule in="B h" out="h B"/><rule in="B s" out="s B"/><rule in="B i" out="i B"/></all>
+      <prl symmetry="(xy)"><rule in="h" out="R"/><rule in="s" out="R"/><rule in="i" out="R"/></prl>
+      <!-- 1b. The cellar: part-cellar digs it under D and opens the floor over its stair. -->
+      <import file="part-cellar"/>
+      <!-- 2. The doors: in the inner wall, 11 wide where there is floor on both sides; where the road meets the foot of the front wall, the seed O through the wall; between the wing and the body, a seed through the shared wall, 11 wide. part-door raises them. -->
+      <one in="fffffffffff/WWWWWWWWWWW/WWWWWWWWWWW/WWWWWWWWWWW/WWWWWWWWWWW/WWWWWWWWWWW/fffffffffff" out="***********/OOOOOOOOOOO/OOOOOOOOOOO/OOOOOOOOOOO/OOOOOOOOOOO/OOOOOOOOOOO/***********" symmetry="()" steps="1"/>
+      <all in="W/q" out="O/*" symmetry="()" steps="1"/>
+      <all in="W/O" out="O/*" symmetry="()" steps="4"/>
+      <one in="fWWWWWf" out="*OOOOO*" symmetry="(x)" steps="1"/>
+      <all in="O/W" out="*/O" symmetry="()" steps="5"/>
+      <all in="W/O" out="O/*" symmetry="()" steps="5"/>
+      <import file="part-door"/>
+      <!-- 3. The stair: part-stair climbs the strip and opens the slab. -->
+      <import file="part-stair"/>
+      <!-- 4. Windows in the band: 6 wide and 8 tall, through the wall; the rest of the band is plaster. -->
+      <one steps="14" symmetry="(xy)"><rule in="BU/BU/BU/BU/BU/BU BU/BU/BU/BU/BU/BU BU/BU/BU/BU/BU/BU BU/BU/BU/BU/BU/BU BU/BU/BU/BU/BU/BU BU/BU/BU/BU/BU/BU BU/BU/BU/BU/BU/BU BU/BU/BU/BU/BU/BU" out="*L/*L/*L/*L/*L/*L *L/*L/*L/*L/*L/*L *L/*L/*L/*L/*L/*L *L/*L/*L/*L/*L/*L *L/*L/*L/*L/*L/*L *L/*L/*L/*L/*L/*L *L/*L/*L/*L/*L/*L *L/*L/*L/*L/*L/*L"/></one>
+      <all in="LUUUUB" out="*LLLL*" symmetry="(xy)"/>
+      <prl in="U" out="W" symmetry="(xy)"/>
+      <!-- 5. The roofs: the eaves one voxel out, then one layer more over every cell that has two of roof on every side (a slope of one in two); a chimney. -->
+      <all in="RB" out="*R" steps="1" symmetry="(xy)"/>
+      <all in="*****/*****/**B**/*****/***** **R**/**R**/RRRRR/**R**/**R**" out="*****/*****/**R**/*****/***** *****/*****/*****/*****/*****" steps="10" symmetry="()"/>
+      <one in="B B R" out="* K *" steps="1" symmetry="()"/>
+      <all in="B K" out="K *" steps="10" symmetry="(xy)"/>
+      <!-- 6. The porch: posts 34 tall, a roof of boards over the porch at 34 (a marker rises from its floor). -->
+      <all in="B [pq]" out="y *" steps="1" symmetry="(xy)"/>
+      <all in="B y" out="y B" steps="33" symmetry="(xy)"/>
+      <prl in="y" out="J" symmetry="(xy)"/>
+      <all in="B b" out="b *" steps="33" symmetry="(xy)"/>
+      <!-- 7. The hedge, the trees (a trunk and a round crown), the rim of the well. -->
+      <all in="B G" out="G *" steps="7" symmetry="(xy)"/>
+      <all in="B Y" out="Y *" steps="11" symmetry="(xy)"/>
+      <all in="B Y" out="C *" steps="1" symmetry="(xy)"/>
+      <all in="CB" out="*C" steps="2" symmetry="(xyz)"/>
+      <all in="B Q" out="Q *" steps="4" symmetry="(xy)"/>
+      <!-- 8. Cleaning: the roads are gravel; the ground stays, hidden, with its areas. -->
+      <prl symmetry="(xy)"><rule in="r" out="P"/><rule in="q" out="P"/></prl>
     </map>
   </map>
   <color symbol="f" value="8e6a44" name="assito" area="house"/><color symbol="W" value="e8dcc0" name="intonaco"/><color symbol="F" value="7a5634" name="solaio"/>

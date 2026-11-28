@@ -57,7 +57,7 @@
   <all in="h" out="B"/>
   <all in="kB" out="kk"/>
   <all in="k[DNOE]" out="kk"/>
-  <all in="[BDNOEk] k" out="k k"/>
+  <all in="[BDNOE] k" out="k k"/>
   <all in="k" out="B"/>
   <!-- La larghezza: da dove finisce in là sparisce tutto, e il fianco si chiude -->
   <box at="14 0 0" size="9 1 1" color="j"/>

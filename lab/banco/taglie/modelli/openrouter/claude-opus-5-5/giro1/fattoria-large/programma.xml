@@ -2,46 +2,44 @@
 <sequence values="BHE" symmetry="(xy)" soil="E" origin="bottom">
   <map scale="1/5 1/5 1" values="BHEhwsavcxdpqrYQtm" symmetry="()">
     <rule in="E" out="E"/><rule in="H" out="H"/>
-    <sequence symmetry="(xy)">
-      <all in="E/[Hh]" out="h/*" symmetry="()" steps="4"/>
-      <all in="[Hh]/E" out="*/h" symmetry="()" steps="3"/>
-      <prl in="h/E" out="*/h" p="0.5" steps="1" symmetry="()"/>
-      <all in="[Hh]E" out="*h" symmetry="(x)" steps="4"/>
-      <all in="hE" out="*w"/>
-      <all in="wE/*w" out="*w/**"/>
-      <one in="Ew/Ew/Ew/Ew/Ew" out="**/**/a*/**/**" symmetry="(x)" steps="1"/>
-      <all in="aE" out="*a" symmetry="(x)" steps="2"/>
-      <all in="E/a" out="a/*" symmetry="()" steps="2"/>
-      <all in="a/E" out="*/a" symmetry="()" steps="2"/>
-      <all in="aE" out="*v"/>
-      <all in="vE/*v" out="*v/**"/>
-      <one in="wwwwwww/whhhhhh/whhhhhh" out="*******/***ssss/***ssss" symmetry="()" steps="1"/>
-      <all in="[wv]E" out="*c" steps="1"/>
-      <all in="cE/*c" out="*c/**"/>
-      <all in="cEEEEEE" out="*cccc**" steps="1"/>
-      <all in="cE/*c" out="*c/**"/>
-      <all in="cEEEEEEE" out="*ccc****" steps="1"/>
-      <all in="cE/*c" out="*c/**"/>
-      <all in="cE" out="*x"/>
-      <all in="xE/*x" out="*x/**"/>
-      <all in="H/h" out="*/m" symmetry="()" steps="1"/>
-      <all in="m/h" out="*/m" symmetry="()"/>
-      <all in="m/w" out="*/d" symmetry="()" steps="1"/>
-      <all in="dw" out="*d" symmetry="(x)" steps="1"/>
-      <all in="d/[cx]" out="*/p" symmetry="()" steps="1"/>
-      <all in="p/[cx]" out="*/p" symmetry="()" steps="1"/>
-      <all in="p[cx]" out="*p" symmetry="(x)" steps="2"/>
-      <all in="p/[cxE]" out="*/r" symmetry="()" steps="1"/>
-      <all in="r/[cxE]" out="*/r" symmetry="()"/>
-      <all in="r[cxE]" out="*r" symmetry="(x)" steps="1"/>
-      <all in="pc" out="qc" symmetry="(x)"/>
-      <all in="px" out="qx" symmetry="(x)"/>
-      <prl><rule in="m" out="h"/><rule in="H" out="h"/></prl>
-      <one in="c" out="Y" steps="1"><field for="Y" from="r" on="cr"/></one>
-      <all steps="2"><rule in="Yc" out="*Y"/><rule in="Y*/*c" out="**/*Y"/></all>
-      <one in="ccccc/ccccc/ccccc/ccccc/ccccc" out="*****/*****/**Q**/*****/*****" steps="1"/>
-      <one in="EEEEEEE/EEEEEEE/EEEEEEE/EEEEEEE/EEEEEEE/EEEEEEE/EEEEEEE" out="*******/*******/*******/***t***/*******/*******/*******"/>
-    </sequence>
+    <all in="E/[Hh]" out="h/*" symmetry="()" steps="4"/>
+    <all in="[Hh]/E" out="*/h" symmetry="()" steps="3"/>
+    <prl in="h/E" out="*/h" p="0.5" steps="1" symmetry="()"/>
+    <all in="[Hh]E" out="*h" symmetry="(x)" steps="4"/>
+    <all in="hE" out="*w" symmetry="(xy)"/>
+    <all in="wE/*w" out="*w/**" symmetry="(xy)"/>
+    <one in="Ew/Ew/Ew/Ew/Ew" out="**/**/a*/**/**" symmetry="(x)" steps="1"/>
+    <all in="aE" out="*a" symmetry="(x)" steps="2"/>
+    <all in="E/a" out="a/*" symmetry="()" steps="2"/>
+    <all in="a/E" out="*/a" symmetry="()" steps="2"/>
+    <all in="aE" out="*v" symmetry="(xy)"/>
+    <all in="vE/*v" out="*v/**" symmetry="(xy)"/>
+    <one in="wwwwwww/whhhhhh/whhhhhh" out="*******/***ssss/***ssss" symmetry="()" steps="1"/>
+    <all in="[wv]E" out="*c" steps="1" symmetry="(xy)"/>
+    <all in="cE/*c" out="*c/**" symmetry="(xy)"/>
+    <all in="cEEEEEE" out="*cccc**" steps="1" symmetry="(xy)"/>
+    <all in="cE/*c" out="*c/**" symmetry="(xy)"/>
+    <all in="cEEEEEEE" out="*ccc****" steps="1" symmetry="(xy)"/>
+    <all in="cE/*c" out="*c/**" symmetry="(xy)"/>
+    <all in="cE" out="*x" symmetry="(xy)"/>
+    <all in="xE/*x" out="*x/**" symmetry="(xy)"/>
+    <all in="H/h" out="*/m" symmetry="()" steps="1"/>
+    <all in="m/h" out="*/m" symmetry="()"/>
+    <all in="m/w" out="*/d" symmetry="()" steps="1"/>
+    <all in="dw" out="*d" symmetry="(x)" steps="1"/>
+    <all in="d/[cx]" out="*/p" symmetry="()" steps="1"/>
+    <all in="p/[cx]" out="*/p" symmetry="()" steps="1"/>
+    <all in="p[cx]" out="*p" symmetry="(x)" steps="2"/>
+    <all in="p/[cxE]" out="*/r" symmetry="()" steps="1"/>
+    <all in="r/[cxE]" out="*/r" symmetry="()"/>
+    <all in="r[cxE]" out="*r" symmetry="(x)" steps="1"/>
+    <all in="pc" out="qc" symmetry="(x)"/>
+    <all in="px" out="qx" symmetry="(x)"/>
+    <prl symmetry="(xy)"><rule in="m" out="h"/><rule in="H" out="h"/></prl>
+    <one in="c" out="Y" steps="1" symmetry="(xy)"><field for="Y" from="r" on="cr"/></one>
+    <all steps="2" symmetry="(xy)"><rule in="Yc" out="*Y"/><rule in="Y*/*c" out="**/*Y"/></all>
+    <one in="ccccc/ccccc/ccccc/ccccc/ccccc" out="*****/*****/**Q**/*****/*****" steps="1" symmetry="(xy)"/>
+    <one in="EEEEEEE/EEEEEEE/EEEEEEE/EEEEEEE/EEEEEEE/EEEEEEE/EEEEEEE" out="*******/*******/*******/***t***/*******/*******/*******" symmetry="(xy)"/>
     <map scale="5 5 1" values="BEhwsavcxdpqrYQtfFRWULTkOoNbyJXgVGinCKjl" symmetry="()">
       <rule in="E" out="EEEEE/EEEEE/EEEEE/EEEEE/EEEEE"/>
       <rule in="h" out="hhhhh/hhhhh/hhhhh/hhhhh/hhhhh"/>
@@ -58,58 +56,56 @@
       <rule in="Y" out="YYYYY/YYYYY/YYYYY/YYYYY/YYYYY"/>
       <rule in="Q" out="GGGGG/GiiiG/GiiiG/GiiiG/GGGGG"/>
       <rule in="t" out="EEEEE/EEEEE/EEnEE/EEEEE/EEEEE"/>
-      <sequence symmetry="(xy)">
-        <!-- house walls: two storeys with window bands -->
-        <all in="B w" out="w W" steps="6"/><all in="B w" out="w U" steps="14"/><all in="B w" out="w W" steps="12"/>
-        <all in="B w" out="w W" steps="6"/><all in="B w" out="w U" steps="14"/><all in="B w" out="w W" steps="12"/>
-        <prl in="w" out="R"/>
-        <!-- door column -->
-        <all in="B d" out="d O" steps="1"/>
-        <all in="B d" out="d W" steps="63"/>
-        <prl in="d" out="R"/>
-        <!-- floors and slab -->
-        <all steps="1"><rule in="B h" out="h f"/><rule in="B s" out="s f"/></all>
-        <all in="B s" out="s T" steps="1" symmetry="()"/>
-        <all in="B h" out="h B" steps="31"/><all in="B s" out="s B" steps="30"/>
-        <all steps="1"><rule in="B h" out="h F"/><rule in="B s" out="s F"/></all>
-        <all steps="31"><rule in="B h" out="h B"/><rule in="B s" out="s B"/></all>
-        <prl><rule in="h" out="R"/><rule in="s" out="R"/></prl>
-        <!-- barn -->
-        <all in="B v" out="v V" steps="40"/>
-        <prl in="v" out="R"/>
-        <all in="B a" out="a g" steps="1"/>
-        <all in="B a" out="a B" steps="39"/>
-        <prl in="a" out="R"/>
-        <!-- porch -->
-        <all in="B [pq]" out="y *" steps="1"/>
-        <all in="B y" out="y B" steps="33"/>
-        <prl in="y" out="J"/>
-        <all in="B b" out="b *" steps="33"/>
-        <all in="B b" out="J *" steps="1"/>
-        <!-- fence, hay, well, trees -->
-        <all in="B x" out="x X" steps="10"/>
-        <prl in="x" out="X"/>
-        <all in="B Y" out="Y *" steps="18"/>
-        <all in="B G" out="G *" steps="6"/>
-        <all in="B n" out="n *" steps="20"/>
-        <all in="B n" out="C *" steps="1"/>
-        <all steps="4"><rule in="BC" out="CC"/></all>
-        <all in="B C" out="C *" steps="6"/>
-        <!-- windows -->
-        <one steps="14"><rule in="BU/BU/BU/BU/BU/BU BU/BU/BU/BU/BU/BU BU/BU/BU/BU/BU/BU BU/BU/BU/BU/BU/BU BU/BU/BU/BU/BU/BU BU/BU/BU/BU/BU/BU BU/BU/BU/BU/BU/BU BU/BU/BU/BU/BU/BU" out="*L/*L/*L/*L/*L/*L *L/*L/*L/*L/*L/*L *L/*L/*L/*L/*L/*L *L/*L/*L/*L/*L/*L *L/*L/*L/*L/*L/*L *L/*L/*L/*L/*L/*L *L/*L/*L/*L/*L/*L *L/*L/*L/*L/*L/*L"/></one>
-        <all in="LUUUUB" out="*LLLL*"/>
-        <prl in="U" out="W"/>
-        <!-- roofs and chimney -->
-        <all in="RB" out="*R" steps="1"/>
-        <all in="*****/*****/**B**/*****/***** **R**/**R**/RRRRR/**R**/**R**" out="*****/*****/**R**/*****/***** *****/*****/*****/*****/*****" steps="10" symmetry="()"/>
-        <one in="B B R" out="* K *" steps="1" symmetry="()"/>
-        <all in="B K" out="K *" steps="8"/>
-        <!-- parts -->
-        <union symbol="+" values="WVw"/>
-        <union symbol="=" values="fF"/>
-        <import file="part-stair"/>
-        <import file="part-door"/>
-      </sequence>
+      <!-- house walls: two storeys with window bands -->
+      <all in="B w" out="w W" steps="6" symmetry="(xy)"/><all in="B w" out="w U" steps="14" symmetry="(xy)"/><all in="B w" out="w W" steps="12" symmetry="(xy)"/>
+      <all in="B w" out="w W" steps="6" symmetry="(xy)"/><all in="B w" out="w U" steps="14" symmetry="(xy)"/><all in="B w" out="w W" steps="12" symmetry="(xy)"/>
+      <prl in="w" out="R" symmetry="(xy)"/>
+      <!-- door column -->
+      <all in="B d" out="d O" steps="1" symmetry="(xy)"/>
+      <all in="B d" out="d W" steps="63" symmetry="(xy)"/>
+      <prl in="d" out="R" symmetry="(xy)"/>
+      <!-- floors and slab -->
+      <all steps="1" symmetry="(xy)"><rule in="B h" out="h f"/><rule in="B s" out="s f"/></all>
+      <all in="B s" out="s T" steps="1" symmetry="()"/>
+      <all in="B h" out="h B" steps="31" symmetry="(xy)"/><all in="B s" out="s B" steps="30" symmetry="(xy)"/>
+      <all steps="1" symmetry="(xy)"><rule in="B h" out="h F"/><rule in="B s" out="s F"/></all>
+      <all steps="31" symmetry="(xy)"><rule in="B h" out="h B"/><rule in="B s" out="s B"/></all>
+      <prl symmetry="(xy)"><rule in="h" out="R"/><rule in="s" out="R"/></prl>
+      <!-- barn -->
+      <all in="B v" out="v V" steps="40" symmetry="(xy)"/>
+      <prl in="v" out="R" symmetry="(xy)"/>
+      <all in="B a" out="a g" steps="1" symmetry="(xy)"/>
+      <all in="B a" out="a B" steps="39" symmetry="(xy)"/>
+      <prl in="a" out="R" symmetry="(xy)"/>
+      <!-- porch -->
+      <all in="B [pq]" out="y *" steps="1" symmetry="(xy)"/>
+      <all in="B y" out="y B" steps="33" symmetry="(xy)"/>
+      <prl in="y" out="J" symmetry="(xy)"/>
+      <all in="B b" out="b *" steps="33" symmetry="(xy)"/>
+      <all in="B b" out="J *" steps="1" symmetry="(xy)"/>
+      <!-- fence, hay, well, trees -->
+      <all in="B x" out="x X" steps="10" symmetry="(xy)"/>
+      <prl in="x" out="X" symmetry="(xy)"/>
+      <all in="B Y" out="Y *" steps="18" symmetry="(xy)"/>
+      <all in="B G" out="G *" steps="6" symmetry="(xy)"/>
+      <all in="B n" out="n *" steps="20" symmetry="(xy)"/>
+      <all in="B n" out="C *" steps="1" symmetry="(xy)"/>
+      <all steps="4" symmetry="(xy)"><rule in="BC" out="CC"/></all>
+      <all in="B C" out="C *" steps="6" symmetry="(xy)"/>
+      <!-- windows -->
+      <one steps="14" symmetry="(xy)"><rule in="BU/BU/BU/BU/BU/BU BU/BU/BU/BU/BU/BU BU/BU/BU/BU/BU/BU BU/BU/BU/BU/BU/BU BU/BU/BU/BU/BU/BU BU/BU/BU/BU/BU/BU BU/BU/BU/BU/BU/BU BU/BU/BU/BU/BU/BU" out="*L/*L/*L/*L/*L/*L *L/*L/*L/*L/*L/*L *L/*L/*L/*L/*L/*L *L/*L/*L/*L/*L/*L *L/*L/*L/*L/*L/*L *L/*L/*L/*L/*L/*L *L/*L/*L/*L/*L/*L *L/*L/*L/*L/*L/*L"/></one>
+      <all in="LUUUUB" out="*LLLL*" symmetry="(xy)"/>
+      <prl in="U" out="W" symmetry="(xy)"/>
+      <!-- roofs and chimney -->
+      <all in="RB" out="*R" steps="1" symmetry="(xy)"/>
+      <all in="*****/*****/**B**/*****/***** **R**/**R**/RRRRR/**R**/**R**" out="*****/*****/**R**/*****/***** *****/*****/*****/*****/*****" steps="10" symmetry="()"/>
+      <one in="B B R" out="* K *" steps="1" symmetry="()"/>
+      <all in="B K" out="K *" steps="8" symmetry="(xy)"/>
+      <!-- parts -->
+      <union symbol="+" values="WVw"/>
+      <union symbol="=" values="fF"/>
+      <import file="part-stair"/>
+      <import file="part-door"/>
     </map>
   </map>
   <color symbol="E" hidden="True" name="terra"/>

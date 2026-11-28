@@ -7132,7 +7132,7 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Quando è fatto: commit su `task/T560`; poi l'orchestratore integra T560, e `integra T530` toglie worktree e branch. Sicurezza: nessuna superficie nuova.
 - Esito: `task/T530` fuso in `task/T560`: in `AGENTS.md` la frase di T530 (ADR-0276) nella riga di MarkovJunior e quella di T546 (ADR-0275) nella riga del mondo in 3D; nessun rimando di T530 ad ADR-0275; kernel 0.10.47 del base; censimento del glossario rigenerato; typecheck e suite intera verdi (328 file, 4337 test passati, uno saltato), verdi anche mj-wfc-originale, mj-conformita, mj-engine-determinism e documenti; niente da provare nel browser; sicurezza: nessuna superficie nuova.
 
-### T561 · Integrare T533 nel base (conflitto in AGENTS.md) — `da fare`
+### T561 · Integrare T533 nel base (conflitto in AGENTS.md) — `fatto` (`b6ae636f`)
 - Pipeline: claude · sforzo high · stima 3% · approvato · priorità 0
 - Step: 44
 - Contesto: `integra T533` (A1-8, la migrazione 0.10 → 0.11 che accende la semantica dell'originale, ADR-0278, kernel 0.11.0) si è fermato su un conflitto in `AGENTS.md`: il base ha integrato nel frattempo T519 e T559 (strutture modulari, laboratorio) che toccano le stesse righe (comandi o indice). Nasce da T533: `dossier T533`.
@@ -7140,3 +7140,4 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Test: suite intera e typecheck coi turni; `tests/mj-conformita.test.ts`, `tests/mj-engine-determinism.test.ts`, i test della migrazione di T533 e `tests/documenti.test.ts` verdi.
 - Browser: no (T533 è già verificato nel browser; il merge tocca documenti e rimandi).
 - Quando è fatto: commit su `task/T561`; poi l'orchestratore integra T561, e `integra T533` toglie worktree e branch. Sicurezza: nessuna superficie nuova.
+- Esito: merge di T533 col conflitto in AGENTS.md risolto (righe di T533 e T559 tenute, ADR-0278, kernel 0.11.0, censimento rigenerato); le prove di T543, T557 e T559 girano col contratto 0.11: dicono la semantica `ours` (`FLOW`) e i modelli degli universi letti dal disco si portano con `portedFiles`; T559 dà gli stessi numeri di prima; T557 finisce in ogni corsa ma i set di neapolis e mesa cambiano (System.Random), detto nel README, file e `misure.json` non rigenerati; i 4 test di T519 dicono `ours` dove lo intendevano; suite intera (332 file) e typecheck verdi; T543 provata solo col seme 1 senza confronto con i numeri registrati; sicurezza: nessuna superficie nuova.

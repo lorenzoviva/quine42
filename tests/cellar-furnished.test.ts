@@ -87,6 +87,8 @@ describe('la villetta con la cantina arredata dai dati (T419)', () => {
   it('la cantina ha i suoi mobili contro i muri; regge, si raggiunge, il piede della scala resta libero, i piani restano', async () => {
     const forms = library();
     const rules = await offlineRules(forms);
+    // The pieces of seed 2 under the contract 0.11 (T533): the cupboard of seed 1 wears its crest over the whole top (tests/posare.test.ts).
+    const PIECES = 2;
     for (const seed of [1, 2, 3]) {
       const bare = (await forms.settled(HOUSE, seed, undefined, undefined, { bare: true }))!;
       const g = bare.result!.grid, pal = bare.result!.palette, vpt = bare.vpt, base = bare.base;
@@ -96,7 +98,7 @@ describe('la villetta con la cantina arredata dai dati (T419)', () => {
       const rooms = interiorRooms(plan);
       expect(rooms.filter((r) => r.kind === 'cellar').length).toBeGreaterThan(0);
       expect(rooms.findIndex((r) => r.kind === 'cellar')).toBe(rooms.length - rooms.filter((r) => r.kind === 'cellar').length);
-      const pieces = new Map(['banco', 'credenza', 'barile', 'letto', 'furniture', 'cellar-shelf', 'cellar-rack'].map((id) => [id, furniturePiece(id, forms.request(id, 1, undefined, { bare: true })!, vpt)!]));
+      const pieces = new Map(['banco', 'credenza', 'barile', 'letto', 'furniture', 'cellar-shelf', 'cellar-rack'].map((id) => [id, furniturePiece(id, forms.request(id, PIECES, undefined, { bare: true })!, vpt)!]));
       const f = furnishWithRules(plan, rules, pieces, seed);
       const XY = g.X * g.Y;
       const down = f.items!.filter((x) => x.room === 'cellar');

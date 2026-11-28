@@ -16,8 +16,7 @@
 
   <!-- Crescita organica della chioma -->
   <one steps="1000" symmetry="(xyz)">
-    <rule in="L B" out="L L" p="0.3"/>
-    <rule in="L L" out="L L" p="0.1"/>
+    <rule in="L B" out="L L"/>
   </one>
 
   <!-- Arrotondamento e frastagliatura naturale -->

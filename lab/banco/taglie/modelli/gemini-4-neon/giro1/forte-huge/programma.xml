@@ -3,99 +3,96 @@
   <map scale="1/5 1/5 1" values="BHEcWtiKsdnGrbvaQlgm" symmetry="()">
     <rule in="E" out="E"/>
     <rule in="H" out="H"/>
-    <sequence symmetry="(xy)">
-      <!-- Cortile di base attorno al centro H (15x13 o 15x14) -->
-      <all in="E/[Hc]" out="c/*" symmetry="()" steps="6"/>
-      <all in="[Hc]/E" out="*/c" symmetry="()" steps="6"/>
-      <prl in="c/E" out="*/c" p="0.5" steps="1" symmetry="()"/>
-      <all in="[Hc]E" out="*c" symmetry="(x)" steps="7"/>
+    <!-- Cortile di base attorno al centro H (15x13 o 15x14) -->
+    <all in="E/[Hc]" out="c/*" symmetry="()" steps="6"/>
+    <all in="[Hc]/E" out="*/c" symmetry="()" steps="6"/>
+    <prl in="c/E" out="*/c" p="0.5" steps="1" symmetry="()"/>
+    <all in="[Hc]E" out="*c" symmetry="(x)" steps="7"/>
 
-      <!-- Espansione del cortile solo dove c'è molto terreno libero (Gargantuan) -->
-      <all in="cEEEEEEEEEEEE" out="*cccccc******" steps="1"/>
-      <all in="cE/*c" out="*c/**"/>
-      <all in="cEEEEEEEEEEEE" out="*cccccc******" steps="1"/>
-      <all in="cE/*c" out="*c/**"/>
-      <all in="cEEEEEEEEEEEE" out="*cccccc******" steps="1"/>
-      <all in="cE/*c" out="*c/**"/>
+    <!-- Espansione del cortile solo dove c'è molto terreno libero (Gargantuan) -->
+    <all in="cEEEEEEEEEEEE" out="*cccccc******" steps="1" symmetry="(xy)"/>
+    <all in="cE/*c" out="*c/**" symmetry="(xy)"/>
+    <all in="cEEEEEEEEEEEE" out="*cccccc******" steps="1" symmetry="(xy)"/>
+    <all in="cE/*c" out="*c/**" symmetry="(xy)"/>
+    <all in="cEEEEEEEEEEEE" out="*cccccc******" steps="1" symmetry="(xy)"/>
+    <all in="cE/*c" out="*c/**" symmetry="(xy)"/>
 
-      <!-- Bracci laterali casuali del cortile (solo sui fianchi, mai sul fronte) -->
-      <one in="EEEEEEc/EEEEEEc/EEEEEEc/EEEEEEc/EEEEEEc" out="*******/*******/*****m*/*******/*******" symmetry="(x)" steps="1"/>
-      <all in="mE" out="*m" symmetry="(x)" steps="2"/>
-      <all in="E/m" out="m/*" symmetry="()" steps="2"/>
-      <all in="m/E" out="*/m" symmetry="()" steps="2"/>
-      <prl in="m" out="c"/>
+    <!-- Bracci laterali casuali del cortile (solo sui fianchi, mai sul fronte) -->
+    <one in="EEEEEEc/EEEEEEc/EEEEEEc/EEEEEEc/EEEEEEc" out="*******/*******/*****m*/*******/*******" symmetry="(x)" steps="1"/>
+    <all in="mE" out="*m" symmetry="(x)" steps="2"/>
+    <all in="E/m" out="m/*" symmetry="()" steps="2"/>
+    <all in="m/E" out="*/m" symmetry="()" steps="2"/>
+    <prl in="m" out="c" symmetry="(xy)"/>
 
-      <one in="EEEEEEEEEEc/EEEEEEEEEEc/EEEEEEEEEEc/EEEEEEEEEEc/EEEEEEEEEEc/EEEEEEEEEEc/EEEEEEEEEEc" out="***********/***********/***********/*********m*/***********/***********/***********" symmetry="(x)" steps="1"/>
-      <all in="mE" out="*m" symmetry="(x)" steps="4"/>
-      <all in="E/m" out="m/*" symmetry="()" steps="3"/>
-      <all in="m/E" out="*/m" symmetry="()" steps="3"/>
-      <prl in="m" out="c"/>
+    <one in="EEEEEEEEEEc/EEEEEEEEEEc/EEEEEEEEEEc/EEEEEEEEEEc/EEEEEEEEEEc/EEEEEEEEEEc/EEEEEEEEEEc" out="***********/***********/***********/*********m*/***********/***********/***********" symmetry="(x)" steps="1"/>
+    <all in="mE" out="*m" symmetry="(x)" steps="4"/>
+    <all in="E/m" out="m/*" symmetry="()" steps="3"/>
+    <all in="m/E" out="*/m" symmetry="()" steps="3"/>
+    <prl in="m" out="c" symmetry="(xy)"/>
 
-      <!-- Mura di cinta (2 celle di spessore, angoli pieni) -->
-      <all in="cE" out="*W" steps="1"/>
-      <all in="WE/*W" out="*W/**"/>
-      <all in="WE" out="*W" steps="1"/>
-      <all in="WE/*W" out="*W/**"/>
+    <!-- Mura di cinta (2 celle di spessore, angoli pieni) -->
+    <all in="cE" out="*W" steps="1" symmetry="(xy)"/>
+    <all in="WE/*W" out="*W/**" symmetry="(xy)"/>
+    <all in="WE" out="*W" steps="1" symmetry="(xy)"/>
+    <all in="WE/*W" out="*W/**" symmetry="(xy)"/>
 
-      <!-- Torri 5x5 su ogni angolo esterno convesso delle mura -->
-      <all in="EE/EW" out="**/*t"/>
-      <all steps="2">
-        <rule in="t[EW]" out="*t"/>
-        <rule in="t*/*[EW]" out="**/*t"/>
-      </all>
+    <!-- Torri 5x5 su ogni angolo esterno convesso delle mura -->
+    <all in="EE/EW" out="**/*t" symmetry="(xy)"/>
+    <all steps="2" symmetry="(xy)">
+      <rule in="t[EW]" out="*t"/>
+      <rule in="t*/*[EW]" out="**/*t"/>
+    </all>
 
-      <!-- Corpo di guardia frontale (3 celle) e strada fino al bordo frontale -->
-      <all in="H/c" out="*/m" symmetry="()" steps="1"/>
-      <all in="m/c" out="*/m" symmetry="()"/>
-      <all in="[mG]/W" out="*/G" symmetry="()"/>
-      <all in="GW" out="*G" symmetry="(x)" steps="1"/>
-      <all in="[Gr]/E" out="*/r" symmetry="()"/>
-      <prl in="m" out="c"/>
+    <!-- Corpo di guardia frontale (3 celle) e strada fino al bordo frontale -->
+    <all in="H/c" out="*/m" symmetry="()" steps="1"/>
+    <all in="m/c" out="*/m" symmetry="()"/>
+    <all in="[mG]/W" out="*/G" symmetry="()"/>
+    <all in="GW" out="*G" symmetry="(x)" steps="1"/>
+    <all in="[Gr]/E" out="*/r" symmetry="()"/>
+    <prl in="m" out="c" symmetry="(xy)"/>
 
-      <!-- Mastio nel cortile (sala 9x8 o 9x9 + mura K) -->
-      <all in="c/[Hi]" out="i/*" symmetry="()" steps="4"/>
-      <all in="[Hi]/c" out="*/i" symmetry="()" steps="3"/>
-      <prl in="i/c" out="*/i" p="0.5" steps="1" symmetry="()"/>
-      <all in="[Hi]c" out="*i" symmetry="(x)" steps="4"/>
-      <all in="ic" out="*K" steps="1"/>
-      <all in="Kc/*K" out="*K/**"/>
+    <!-- Mastio nel cortile (sala 9x8 o 9x9 + mura K) -->
+    <all in="c/[Hi]" out="i/*" symmetry="()" steps="4"/>
+    <all in="[Hi]/c" out="*/i" symmetry="()" steps="3"/>
+    <prl in="i/c" out="*/i" p="0.5" steps="1" symmetry="()"/>
+    <all in="[Hi]c" out="*i" symmetry="(x)" steps="4"/>
+    <all in="ic" out="*K" steps="1" symmetry="(xy)"/>
+    <all in="Kc/*K" out="*K/**" symmetry="(xy)"/>
 
-      <!-- Zona scala interna al mastio (4x2 lungo la parete nord, pianerottolo 3 celle a ovest) -->
-      <one in="KKKKKKKKKKK/KiiiiiiiiiK/KiiiiiiiiiK" out="***********/KiiissssiiK/KiiissssiiK" symmetry="()" steps="1"/>
+    <!-- Zona scala interna al mastio (4x2 lungo la parete nord, pianerottolo 3 celle a ovest) -->
+    <one in="KKKKKKKKKKK/KiiiiiiiiiK/KiiiiiiiiiK" out="***********/KiiissssiiK/KiiissssiiK" symmetry="()" steps="1"/>
 
-      <!-- Porta del mastio e lastricato interno fino al corpo di guardia -->
-      <all in="H/i" out="*/m" symmetry="()" steps="1"/>
-      <all in="m/i" out="*/m" symmetry="()"/>
-      <all in="m/K" out="*/d" symmetry="()" steps="1"/>
-      <all in="[dn]/c" out="*/n" symmetry="()"/>
-      <all in="dK" out="*d" symmetry="(x)" steps="1"/>
-      <all in="nc" out="*n" symmetry="(x)" steps="1"/>
-      <prl>
-        <rule in="m" out="i"/>
-        <rule in="H" out="i"/>
-      </prl>
+    <!-- Porta del mastio e lastricato interno fino al corpo di guardia -->
+    <all in="H/i" out="*/m" symmetry="()" steps="1"/>
+    <all in="m/i" out="*/m" symmetry="()"/>
+    <all in="m/K" out="*/d" symmetry="()" steps="1"/>
+    <all in="[dn]/c" out="*/n" symmetry="()"/>
+    <all in="dK" out="*d" symmetry="(x)" steps="1"/>
+    <all in="nc" out="*n" symmetry="(x)" steps="1"/>
+    <prl symmetry="(xy)">
+      <rule in="m" out="i"/>
+      <rule in="H" out="i"/>
+    </prl>
 
-      <!-- Caserma nel cortile dove c'è spazio libero 9x7 (Gargantuan) -->
-      <one in="ccccccccc/ccccccccc/ccccccccc/ccccccccc/ccccccccc/ccccccccc/ccccccccc" out="*********/*********/**bbbbb**/**bbbbb**/**bbbbb**/*********/*********" symmetry="(xy)" steps="1"/>
-      <all in="bc" out="*v" steps="1"/>
-      <all in="vc/*v" out="*v/**"/>
+    <!-- Caserma nel cortile dove c'è spazio libero 9x7 (Gargantuan) -->
+    <one in="ccccccccc/ccccccccc/ccccccccc/ccccccccc/ccccccccc/ccccccccc/ccccccccc" out="*********/*********/**bbbbb**/**bbbbb**/**bbbbb**/*********/*********" symmetry="(xy)" steps="1"/>
+    <all in="bc" out="*v" steps="1" symmetry="(xy)"/>
+    <all in="vc/*v" out="*v/**" symmetry="(xy)"/>
 
-      <!-- Pozzo in uno spazio libero 5x5 del cortile -->
-      <one in="ccccc/ccccc/ccccc/ccccc/ccccc" out="*****/*****/**Q**/*****/*****" steps="1"/>
+    <!-- Pozzo in uno spazio libero 5x5 del cortile -->
+    <one in="ccccc/ccccc/ccccc/ccccc/ccccc" out="*****/*****/**Q**/*****/*****" steps="1" symmetry="(xy)"/>
 
-      <!-- Fossato esterno dove il terreno prosegue oltre le mura (Gargantuan) -->
-      <all in="cWWEEEEEEEE" out="***aa******" steps="1"/>
-      <all in="[Wt]E/*a" out="**/*a"/>
-      <all in="aE/*a" out="*a/**"/>
+    <!-- Fossato esterno dove il terreno prosegue oltre le mura (Gargantuan) -->
+    <all in="cWWEEEEEEEE" out="***aa******" steps="1" symmetry="(xy)"/>
+    <all in="aE/*a" out="*a/**" symmetry="(xy)"/>
 
-      <!-- Alberi sparsi nel terreno esterno (dove c'è spazio 7x7) -->
-      <one in="EEEEEEE/EEEEEEE/EEEEEEE/EEEEEEE/EEEEEEE/EEEEEEE/EEEEEEE" out="*******/*******/*******/***g***/*******/*******/*******" steps="8"/>
+    <!-- Alberi sparsi nel terreno esterno (dove c'è spazio 7x7) -->
+    <one in="EEEEEEE/EEEEEEE/EEEEEEE/EEEEEEE/EEEEEEE/EEEEEEE/EEEEEEE" out="*******/*******/*******/***g***/*******/*******/*******" steps="8" symmetry="(xy)"/>
 
-      <!-- Trama del cortile: pietra ed erba -->
-      <convchain on="c" black="c" white="l" n="3" steps="6">
-        <sample>cccllll/cccllll/ccclllc/llccccc/llcccll/lllccll/cllllcc</sample>
-      </convchain>
-    </sequence>
+    <!-- Trama del cortile: pietra ed erba -->
+    <convchain on="c" black="c" white="l" n="3" steps="6" symmetry="(xy)">
+      <sample>cccllll/cccllll/ccclllc/llccccc/llcccll/lllccll/cllllcc</sample>
+    </convchain>
 
     <!-- Livello B e C: scala piena (5x5x1 per ogni cella di pianta) -->
     <map scale="5 5 1" values="BEclnraWKtvfFRLYwhpxisdubQgTkMNOoUG#20#21#90#91#92#94" symmetry="()">
@@ -117,89 +114,87 @@
       <rule in="Q" out="QQQQQ/QaaaQ/QaaaQ/QaaaQ/QQQQQ"/>
       <rule in="g" out="EEEEE/EEEEE/EEgEE/EEEEE/EEEEE"/>
 
-      <sequence symmetry="(xy)">
-        <union symbol="+" values="WKt"/>
-        <union symbol="=" values="fF"/>
-        <union symbol="%" values="Wt"/>
+      <union symbol="+" values="WKt"/>
+      <union symbol="=" values="fF"/>
+      <union symbol="%" values="Wt"/>
 
-        <!-- B. Altezze: mura di cinta (24), torri (42), corpo di guardia (38) -->
-        <all in="B w" out="w W" steps="23"/>
-        <prl in="w" out="W"/>
+      <!-- B. Altezze: mura di cinta (24), torri (42), corpo di guardia (38) -->
+      <all in="B w" out="w W" steps="23" symmetry="(xy)"/>
+      <prl in="w" out="W" symmetry="(xy)"/>
 
-        <all in="B h" out="h t" steps="41"/>
-        <prl in="h" out="t"/>
+      <all in="B h" out="h t" steps="41" symmetry="(xy)"/>
+      <prl in="h" out="t" symmetry="(xy)"/>
 
-        <all in="B p" out="p O" steps="1"/>
-        <all in="B p" out="p K" steps="36"/>
-        <prl in="p" out="K"/>
+      <all in="B p" out="p O" steps="1" symmetry="(xy)"/>
+      <all in="B p" out="p K" steps="36" symmetry="(xy)"/>
+      <prl in="p" out="K" symmetry="(xy)"/>
 
-        <!-- Mastio: mura con fasce finestre U su due piani (altezza 64) -->
-        <all in="B x" out="x K" steps="8"/>
-        <all in="B x" out="x U" steps="12"/>
-        <all in="B x" out="x K" steps="12"/>
-        <all in="B x" out="x K" steps="8"/>
-        <all in="B x" out="x U" steps="12"/>
-        <all in="B x" out="x K" steps="12"/>
-        <prl in="x" out="K"/>
+      <!-- Mastio: mura con fasce finestre U su due piani (altezza 64) -->
+      <all in="B x" out="x K" steps="8" symmetry="(xy)"/>
+      <all in="B x" out="x U" steps="12" symmetry="(xy)"/>
+      <all in="B x" out="x K" steps="12" symmetry="(xy)"/>
+      <all in="B x" out="x K" steps="8" symmetry="(xy)"/>
+      <all in="B x" out="x U" steps="12" symmetry="(xy)"/>
+      <all in="B x" out="x K" steps="12" symmetry="(xy)"/>
+      <prl in="x" out="K" symmetry="(xy)"/>
 
-        <!-- Porta del mastio: seme O a terra, poi muro K sopra fino a 64 -->
-        <all in="B d" out="d O" steps="1"/>
-        <all in="B d" out="d K" steps="63"/>
-        <prl in="d" out="K"/>
+      <!-- Porta del mastio: seme O a terra, poi muro K sopra fino a 64 -->
+      <all in="B d" out="d O" steps="1" symmetry="(xy)"/>
+      <all in="B d" out="d K" steps="63" symmetry="(xy)"/>
+      <prl in="d" out="K" symmetry="(xy)"/>
 
-        <!-- Solai e striscia della scala T del mastio (2 piani coperti) -->
-        <all steps="1">
-          <rule in="B i" out="i f"/>
-          <rule in="B s" out="s f"/>
-        </all>
-        <all in="B s" out="s T" steps="1"/>
-        <all in="B i" out="i B" steps="31"/>
-        <all in="B s" out="s B" steps="30"/>
-        <all steps="1">
-          <rule in="B i" out="i F"/>
-          <rule in="B s" out="s F"/>
-        </all>
-        <all steps="31">
-          <rule in="B i" out="i B"/>
-          <rule in="B s" out="s B"/>
-        </all>
-        <prl>
-          <rule in="i" out="F"/>
-          <rule in="s" out="F"/>
-        </prl>
+      <!-- Solai e striscia della scala T del mastio (2 piani coperti) -->
+      <all steps="1" symmetry="(xy)">
+        <rule in="B i" out="i f"/>
+        <rule in="B s" out="s f"/>
+      </all>
+      <all in="B s" out="s T" steps="1" symmetry="(xy)"/>
+      <all in="B i" out="i B" steps="31" symmetry="(xy)"/>
+      <all in="B s" out="s B" steps="30" symmetry="(xy)"/>
+      <all steps="1" symmetry="(xy)">
+        <rule in="B i" out="i F"/>
+        <rule in="B s" out="s F"/>
+      </all>
+      <all steps="31" symmetry="(xy)">
+        <rule in="B i" out="i B"/>
+        <rule in="B s" out="s B"/>
+      </all>
+      <prl symmetry="(xy)">
+        <rule in="i" out="F"/>
+        <rule in="s" out="F"/>
+      </prl>
 
-        <!-- Caserma: 1 piano (32) + tetto spiovente R -->
-        <all in="B u" out="u v" steps="32"/>
-        <prl in="u" out="R"/>
-        <all in="B b" out="b f" steps="1"/>
-        <all in="B b" out="b B" steps="31"/>
-        <prl in="b" out="R"/>
-        <all in="RB" out="*R" steps="1"/>
-        <all in="*****/*****/**B**/*****/***** **R**/**R**/RRRRR/**R**/**R**" out="*****/*****/**R**/*****/***** *****/*****/*****/*****/*****" steps="8" symmetry="()"/>
+      <!-- Caserma: 1 piano (32) + tetto spiovente R -->
+      <all in="B u" out="u v" steps="32" symmetry="(xy)"/>
+      <prl in="u" out="R" symmetry="(xy)"/>
+      <all in="B b" out="b f" steps="1" symmetry="(xy)"/>
+      <all in="B b" out="b B" steps="31" symmetry="(xy)"/>
+      <prl in="b" out="R" symmetry="(xy)"/>
+      <all in="RB" out="*R" steps="1" symmetry="(xy)"/>
+      <all in="*****/*****/**B**/*****/***** **R**/**R**/RRRRR/**R**/**R**" out="*****/*****/**R**/*****/***** *****/*****/*****/*****/*****" steps="8" symmetry="()"/>
 
-        <!-- Pozzo: bordo in pietra alto 6 -->
-        <all in="B Q" out="Q W" steps="5"/>
-        <prl in="Q" out="W"/>
+      <!-- Pozzo: bordo in pietra alto 6 -->
+      <all in="B Q" out="Q W" steps="5" symmetry="(xy)"/>
+      <prl in="Q" out="W" symmetry="(xy)"/>
 
-        <!-- Alberi: tronco alto 10 e chioma tondeggiante -->
-        <all in="B g" out="g Y" steps="10"/>
-        <prl in="g" out="L"/>
-        <all in="LB" out="*L" steps="3"/>
-        <all in="B L" out="L *" steps="3"/>
-        <all in="L B" out="* L" steps="2"/>
+      <!-- Alberi: tronco alto 10 e chioma tondeggiante -->
+      <all in="B g" out="g Y" steps="10" symmetry="(xy)"/>
+      <prl in="g" out="L" symmetry="(xy)"/>
+      <all in="LB" out="*L" steps="3" symmetry="(xy)"/>
+      <all in="B L" out="L *" steps="3" symmetry="(xy)"/>
+      <all in="L B" out="* L" steps="2" symmetry="(xy)"/>
 
-        <!-- C. Parti a scala piena: porte e scala (in pezzi per Gargantuan) -->
-        <pieces piece="125" margin="24">
-          <import file="part-door"/>
-          <import file="part-stair"/>
-        </pieces>
+      <!-- C. Parti a scala piena: porte e scala (in pezzi per Gargantuan) -->
+      <pieces piece="125" margin="24" symmetry="(xy)">
+        <import file="part-door"/>
+        <import file="part-stair"/>
+      </pieces>
 
-        <!-- Finestre sul mastio, poi merli e feritoie sulle fortificazioni -->
-        <import file="part-window"/>
-        <prl in="U" out="K"/>
-        <import file="part-battlements"/>
-        <import file="part-slits"/>
-      </sequence>
+      <!-- Finestre sul mastio, poi merli e feritoie sulle fortificazioni -->
+      <import file="part-window"/>
+      <prl in="U" out="K" symmetry="(xy)"/>
+      <import file="part-battlements"/>
+      <import file="part-slits"/>
     </map>
   </map>
 

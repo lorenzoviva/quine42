@@ -50,7 +50,7 @@
   <box at="25 25 22" size="1 1 1" color="P" on="#4"/>
   <prl><rule in="u" out="B"/><rule in="#1" out="B"/><rule in="#2" out="B"/><rule in="#3" out="B"/><rule in="#4" out="B"/></prl>
   <!-- il getto che gela: dove c'è una punta sale e si apre, sotto l'ombrello gocciola -->
-  <one steps="40"><rule in="B P" out="P J" p="1"/><rule in="B* *P" out="P* *J" p="2"/><rule in="B*B *P*" out="P*P *J*" p="0.5"/></one>
+  <one steps="40"><rule in="B P" out="P J"/> <rule in="B P" out="P J"/><rule in="B* *P" out="P* *J"/> <rule in="B* *P" out="P* *J"/> <rule in="B* *P" out="P* *J"/> <rule in="B* *P" out="P* *J"/><rule in="B*B *P*" out="P*P *J*"/></one>
   <prl in="P" out="J"/>
   <prl in="J B" out="* J" p="0.25" steps="4"/>
   <!-- 12 cristalli a caso sulla faccia alta di I: ognuno con la sua direzione e la sua lunghezza -->

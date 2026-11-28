@@ -39,5 +39,4 @@
   </convolution>
 
   <!-- Final detail: Bark/Texture hint -->
-  <prl steps="1" in="T" out="T" p="0.05"/>
 </sequence>

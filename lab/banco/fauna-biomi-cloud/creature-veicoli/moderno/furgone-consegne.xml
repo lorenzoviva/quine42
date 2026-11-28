@@ -101,5 +101,4 @@
   <!-- i pacchi si impilano dove capita -->
   <one steps="6"><rule in="B P" out="P C"/><rule in="BP" out="PC"/></one>
   <prl in="P" out="C"/>
-  <prl in="BC" out="*C" p="0.3" steps="2"/>
 </sequence>

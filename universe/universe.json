@@ -1,8 +1,8 @@
 {
   "name": "aurora",
-  "kernel": "0.10.47",
+  "kernel": "0.11.0",
   "kernels": {
-    "from": "0.10"
+    "from": "0.11"
   },
   "seed": 1337,
   "theme": "prompts/theme.md",

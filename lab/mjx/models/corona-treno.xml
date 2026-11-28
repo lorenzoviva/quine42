@@ -331,36 +331,81 @@ Animation "levitazione" (4 frames):
   <!-- ======================================================== -->
   <!-- A) Quantum resolution of archive 1 (X)                   -->
   <one steps="4">
-    <rule in="X" out="#1" p="0.40"/>
-    <rule in="X" out="#3" p="0.30"/>
-    <rule in="X" out="G" p="0.20"/>
-    <rule in="X" out="#2" p="0.10"/>
+    <rule in="X" out="#1"/>
+    <rule in="X" out="#1"/>
+    <rule in="X" out="#1"/>
+    <rule in="X" out="#1"/>
+    <rule in="X" out="#3"/>
+    <rule in="X" out="#3"/>
+    <rule in="X" out="#3"/>
+    <rule in="X" out="G"/>
+    <rule in="X" out="G"/>
+    <rule in="X" out="#2"/>
   </one>
   <all in="X" out="#1" optional="True"/>
 
   <!-- B) Resolution of the data packets of archive 2 (Y)       -->
   <one steps="4">
-    <rule in="Y" out="#2" p="0.45"/>
-    <rule in="Y" out="#4" p="0.25"/>
-    <rule in="Y" out="#1" p="0.20"/>
-    <rule in="Y" out="G" p="0.10"/>
+    <rule in="Y" out="#2"/>
+    <rule in="Y" out="#2"/>
+    <rule in="Y" out="#2"/>
+    <rule in="Y" out="#2"/>
+    <rule in="Y" out="#2"/>
+    <rule in="Y" out="#2"/>
+    <rule in="Y" out="#2"/>
+    <rule in="Y" out="#2"/>
+    <rule in="Y" out="#2"/>
+    <rule in="Y" out="#4"/>
+    <rule in="Y" out="#4"/>
+    <rule in="Y" out="#4"/>
+    <rule in="Y" out="#4"/>
+    <rule in="Y" out="#4"/>
+    <rule in="Y" out="#1"/>
+    <rule in="Y" out="#1"/>
+    <rule in="Y" out="#1"/>
+    <rule in="Y" out="#1"/>
+    <rule in="Y" out="G"/>
+    <rule in="Y" out="G"/>
   </one>
   <all in="Y" out="#2" optional="True"/>
 
   <!-- C) Resolution of the cluster of archive 3 (Z)            -->
   <one steps="4">
-    <rule in="Z" out="G" p="0.35"/>
-    <rule in="Z" out="#1" p="0.35"/>
-    <rule in="Z" out="#3" p="0.20"/>
-    <rule in="Z" out="#4" p="0.10"/>
+    <rule in="Z" out="G"/>
+    <rule in="Z" out="G"/>
+    <rule in="Z" out="G"/>
+    <rule in="Z" out="G"/>
+    <rule in="Z" out="G"/>
+    <rule in="Z" out="G"/>
+    <rule in="Z" out="G"/>
+    <rule in="Z" out="#1"/>
+    <rule in="Z" out="#1"/>
+    <rule in="Z" out="#1"/>
+    <rule in="Z" out="#1"/>
+    <rule in="Z" out="#1"/>
+    <rule in="Z" out="#1"/>
+    <rule in="Z" out="#1"/>
+    <rule in="Z" out="#3"/>
+    <rule in="Z" out="#3"/>
+    <rule in="Z" out="#3"/>
+    <rule in="Z" out="#3"/>
+    <rule in="Z" out="#4"/>
+    <rule in="Z" out="#4"/>
   </one>
   <all in="Z" out="G" optional="True"/>
 
   <!-- D) Details of the dorsal fairing (Q)                     -->
   <one steps="2">
-    <rule in="Q" out="s" p="0.50"/>
-    <rule in="Q" out="m" p="0.30"/>
-    <rule in="Q" out="c" p="0.20"/>
+    <rule in="Q" out="s"/>
+    <rule in="Q" out="s"/>
+    <rule in="Q" out="s"/>
+    <rule in="Q" out="s"/>
+    <rule in="Q" out="s"/>
+    <rule in="Q" out="m"/>
+    <rule in="Q" out="m"/>
+    <rule in="Q" out="m"/>
+    <rule in="Q" out="c"/>
+    <rule in="Q" out="c"/>
   </one>
   <all in="Q" out="s" optional="True"/>
 </sequence>

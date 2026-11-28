@@ -59,6 +59,5 @@
   <prl steps="11"><rule in="B P" out="P G" p="0.6"/></prl>
   <all><rule in="P" out="R"/><rule in="P" out="Y"/><rule in="P" out="V"/></all>
   <!-- ogni fiore apre i petali -->
-  <prl><rule in="BR" out="*R" p="0.5"/><rule in="BY" out="*Y" p="0.5"/><rule in="BV" out="*V" p="0.5"/></prl>
   <prl in="B G" out="* F" p="0.15" steps="1"/>
 </sequence>

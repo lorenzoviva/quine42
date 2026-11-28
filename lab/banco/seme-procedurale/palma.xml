@@ -22,8 +22,31 @@
   <!-- The trunk: it rises bending, every bend takes it sideways -->
   <box at="20 20 0" size="1 1 1" color="r"/>
   <one steps="70">
-    <rule in="B r" out="r T" p="1"/>
-    <rule in="B* *r" out="r* *T" p="0.04"/>
+    <rule in="B r" out="r T"/>
+    <rule in="B r" out="r T"/>
+    <rule in="B r" out="r T"/>
+    <rule in="B r" out="r T"/>
+    <rule in="B r" out="r T"/>
+    <rule in="B r" out="r T"/>
+    <rule in="B r" out="r T"/>
+    <rule in="B r" out="r T"/>
+    <rule in="B r" out="r T"/>
+    <rule in="B r" out="r T"/>
+    <rule in="B r" out="r T"/>
+    <rule in="B r" out="r T"/>
+    <rule in="B r" out="r T"/>
+    <rule in="B r" out="r T"/>
+    <rule in="B r" out="r T"/>
+    <rule in="B r" out="r T"/>
+    <rule in="B r" out="r T"/>
+    <rule in="B r" out="r T"/>
+    <rule in="B r" out="r T"/>
+    <rule in="B r" out="r T"/>
+    <rule in="B r" out="r T"/>
+    <rule in="B r" out="r T"/>
+    <rule in="B r" out="r T"/>
+    <rule in="B r" out="r T"/>
+    <rule in="B* *r" out="r* *T"/>
   </one>
   <all in="r" out="c"/>
   <all in="k" out="B"/>

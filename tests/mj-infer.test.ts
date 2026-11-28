@@ -18,7 +18,8 @@ const resources = (xml: string) => mjxIncludes(xml, (f) => (fs.existsSync(`lab/m
 function play(xml: string, rows: string, seed = 1, maxSteps = 10_000, opts: RunOptions = {}, files?: Record<string, string>) {
   const lines = rows.split('/');
   const X = lines[0].length, Y = lines.length;
-  const m = compileMjx(xml, { size: [X, Y, 1], ...(files ? { files } : {}) });
+  // Our inference (T334), the flow of before (T533): the original's steps count the last turn too (tests/mj-wfc-originale.test.ts).
+  const m = compileMjx(xml, { size: [X, Y, 1], ...(files ? { files } : {}), semantics: 'ours' });
   const bg = m.background;
   const letters = [...new Set(lines.join(''))].filter((c) => c !== bg);
   const alphabet = ['.', ...letters];

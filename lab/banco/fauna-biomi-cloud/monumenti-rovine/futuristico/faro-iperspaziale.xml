@@ -86,9 +86,11 @@
   <box at="25 25 42" size="1 1 1" color="P" on="#3"/>
   <prl><rule in="u" out="B"/><rule in="#1" out="B"/><rule in="#2" out="B"/><rule in="#3" out="B"/></prl>
   <one steps="10">
-    <rule in="B P" out="P E" p="1"/>
-    <rule in="B* *P" out="P* *E" p="3"/>
-    <rule in="B*B *P*" out="P*P *E*" p="1"/>
+    <rule in="B P" out="P E"/>
+    <rule in="B* *P" out="P* *E"/>
+    <rule in="B* *P" out="P* *E"/>
+    <rule in="B* *P" out="P* *E"/>
+    <rule in="B*B *P*" out="P*P *E*"/>
   </one>
   <prl in="P" out="E"/>
 </sequence>

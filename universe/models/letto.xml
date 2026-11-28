@@ -32,10 +32,10 @@
   <one in="h" out="k" steps="1"/>
   <all in="h" out="B"/>
   <all symmetry="()">
-    <rule in="k*" out="kk"/>
-    <rule in="*k" out="kk"/>
-    <rule in="* k" out="k k"/>
-    <rule in="k/*" out="k/k"/>
+    <rule in="k[BNnWCRPtcfhpq]" out="kk"/>
+    <rule in="[BNnWCRPtcfhpq]k" out="kk"/>
+    <rule in="[BNnWCRPtcfhpq] k" out="k k"/>
+    <rule in="k/[BNnWCRPtcfhpq]" out="k/k"/>
   </all>
   <!-- The foot of the frame: perhaps it becomes the footboard, from 3 to 6 rows high -->
   <all in="N/k" out="q/*" symmetry="()"/>
@@ -50,7 +50,6 @@
   </all>
   <all in="q" out="N"/>
   <prl in="B c" out="c *" p="0.7" steps="6"/>
-  <all in="B/c" out="*/*"/>
   <all in="c" out="N"/>
   <!-- The blanket: from the chosen fold down to the foot -->
   <box at="10 4 7" size="12 9 1" color="f" on="B"/>

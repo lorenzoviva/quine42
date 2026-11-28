@@ -107,7 +107,6 @@
   <!-- overhang eaves projecting outward on all roofs -->
   <all in="RB" out="*R" steps="2" symmetry="(xy)"/>
   <!-- upturned tips at roof corners -->
-  <all in="BB/BB BB/BR" out="**/** **/*R" symmetry="(xy)" steps="1"/>
   <!-- curved stepped pagoda roofs -->
   <all in="***/*B*/*** *R*/RRR/*R*" out="***/*R*/*** ***/***/***" steps="4" symmetry="()"/>
   <!-- hanging lanterns under the projecting roofs -->

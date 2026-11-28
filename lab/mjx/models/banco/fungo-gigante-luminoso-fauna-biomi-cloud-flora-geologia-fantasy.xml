@@ -24,8 +24,8 @@
   <cylinder at="20 20 0" size="8 8 5" color="T"/>
   <box at="20 20 5" size="1 1 1" color="H"/>
   <!-- il tronco cammina verso l'alto, dritto o di sbieco -->
-  <one steps="18"><rule in="B H" out="H T" p="4"/><rule in="B* *H" out="H* *T" p="1"/></one>
-  <one steps="16"><rule in="B H" out="H U" p="4"/><rule in="B* *H" out="H* *U" p="1"/></one>
+  <one steps="18"><rule in="B H" out="H T"/> <rule in="B H" out="H T"/> <rule in="B H" out="H T"/> <rule in="B H" out="H T"/><rule in="B* *H" out="H* *T"/></one>
+  <one steps="16"><rule in="B H" out="H U"/> <rule in="B H" out="H U"/> <rule in="B H" out="H U"/> <rule in="B H" out="H U"/><rule in="B* *H" out="H* *U"/></one>
   <all in="TB" out="*T" steps="2"/>
   <all in="UB" out="*U" steps="1"/>
   <!-- il cappello si appoggia dove il gambo è arrivato: una cella in cima diventa il suo centro -->

@@ -90,8 +90,8 @@ describe(`lo Scenografo misurato (${task}, ${vpt} voxel per casella)`, () => {
         // The farm of the first round at 16 (T406) reached its second storey only by a jump through what stood in its way, taller than a jump:
         // the kernel's walk jumps as the world's since T513 (ADR-0260), and the Sculptor's checks give it one storey too.
         const piani = controlli(t, { e: t.e, m: t.m, voxel: a.voxel }).piani;
-        if (vpt === 16 && nome === 'fattoria' && giro === 'giro1') expect(piani).toBe(1);
-        else expect(piani).toBeGreaterThanOrEqual(2);
+        // Under the contract 0.11 (T533) it is another instance, whose second storey is reached on foot, as the others'.
+        expect(piani).toBeGreaterThanOrEqual(2);
       }, 120_000);
     }
 });

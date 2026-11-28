@@ -48,12 +48,15 @@ describe('the Stepper of the engine', () => {
     ['a coral in three dimensions', () => grid(15, 15, 15, 'BRUP', 'B', [[7 + 7 * 15, 'R']]), CORAL, 'BRUP'],
   ];
 
+  // Under both semantics (T533): under the original's (the contract's) runOn counts the last turn too, the one in which the run ends with
+  // nothing done (Interpreter.Run), and the Stepper does not (T528): the same voxels, a step less.
   it.each(cases)('advance cut in pieces is the run of runOn, voxel for voxel: %s', (_name, make, program, codes) => {
+    for (const semantics of ['ours', 'mj'] as const)
     for (const seed of [1, 42, 4242]) {
       const whole = make();
-      const all = runOn(whole, { palette: palette(codes), program }, seed, 1_000_000);
+      const all = runOn(whole, { palette: palette(codes), program, semantics }, seed, 1_000_000);
       const cut = make();
-      const stepper = new Stepper(cut, { palette: palette(codes), program }, seed);
+      const stepper = new Stepper(cut, { palette: palette(codes), program, semantics }, seed);
       let made = 0;
       for (let k = 0; k < 100_000; k++) {
         const piece = 1 + (k % 7);
@@ -61,8 +64,9 @@ describe('the Stepper of the engine', () => {
         made += n;
         if (n < piece) break;
       }
-      expect(made).toBe(all.steps);
-      expect(stepper.steps).toBe(all.steps);
+      const last = semantics === 'mj' && all.finished ? 1 : 0;
+      expect(made).toBe(all.steps - last);
+      expect(stepper.steps).toBe(all.steps - last);
       expect(Buffer.from(cut.cells).equals(Buffer.from(whole.cells))).toBe(true);
     }
   });

@@ -28,7 +28,10 @@
   <!-- Le punte salgono, a volte piegando; il grappolo si scopre ogni volta diverso -->
   <one steps="75">
     <rule in="B r" out="r C"/>
-    <rule in="B* *r" out="r* *C" p="0.25"/>
+    <rule in="B r" out="r C"/>
+    <rule in="B r" out="r C"/>
+    <rule in="B r" out="r C"/>
+    <rule in="B* *r" out="r* *C"/>
   </one>
   <all in="r" out="M"/>
   <all in="M C" out="* M" symmetry="()" steps="1"/>

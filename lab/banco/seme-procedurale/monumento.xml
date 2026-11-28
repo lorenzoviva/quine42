@@ -48,8 +48,8 @@
   <box at="0 0 40" size="1 1 18" color="h"/>
   <one in="h" out="k" steps="1"/>
   <all in="h" out="B"/>
-  <all in="k*" out="kk"/>
-  <all in="* k" out="k *"/>
+  <all in="k[BDdWwhpcsmrq]" out="kk"/>
+  <all in="[BDdWwhpcsmrq] k" out="k *"/>
   <all in="k" out="B"/>
   <!-- On top: the capital, or the break. The die spreads through the air and reaches the top, wherever it is -->
   <box at="0 19 0" size="1 1 1" color="m"/>

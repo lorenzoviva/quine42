@@ -239,7 +239,7 @@ export interface Program3 {
   /** Symbol → codes it stands for in rule inputs (MarkovJunior "union"). */
   unions?: Record<string, string>;
   program: Node3;
-  /** The semantics it was compiled for (T526, ADR-0263): `mj` only when the compiler was told so; absent, ours. */
+  /** The semantics it was compiled for (T526, ADR-0263): absent, the contract's (`mj` from 0.11, T533); `ours` the flow of before. */
   semantics?: Semantics;
 }
 

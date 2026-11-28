@@ -34,7 +34,7 @@
   </all>
   <!-- The gorget where the plates meet the neck or end at the top, the fauld where they end at the bottom: not where the air goes
        on round a curved body (r) -->
-  <all in="[oB] [SG]" out="* G"/>
+  <all in="[oB] S" out="* G"/>
   <all in="S [oB]" out="A *"/>
   <prl in="S [rmB]" out="D *" p="0.3"/>
 </worn>

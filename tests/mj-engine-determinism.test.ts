@@ -1,8 +1,9 @@
 // The engine runs every program as it did before its optimisation (D33, T258): the same grid, voxel by voxel, on the same seed. The
 // fingerprints in the fixture were taken with the engine before the change (`lab/scripts/mj-hashes.ts -- --scrivi`); a change of the
 // engine that moves one voxel of one model, one step, one action or one frame of an animation fails here. The programs of the seed written
-// with the symbols `#n` (T342, ADR-0175) give the grids and the samples their text of 0.5 gave: the fixtures are of before. One line
-// only was written again, the text of a node that never acts in `fattoria#2`: it names its union, `#` before and `^` now.
+// with the symbols `#n` (T342, ADR-0175) gave the grids and the samples their text of 0.5 gave. The contract 0.11 (T533, ADR-0278) runs
+// every program under MarkovJunior's semantics, and the migration 0.10 → 0.11 wrote the seed and the bench for it: the fixtures were taken
+// again then, with the engine of the chain A1 (ADR-0263-0277), and hold within the contract 0.11 as the ones before held within theirs.
 
 import fs from 'node:fs';
 import path from 'node:path';

@@ -20,8 +20,11 @@
   
   <!-- Ramificazione -->
   <one steps="400" symmetry="(xy)">
-    <rule in="B r" out="r T" p="0.8"/>
-    <rule in="B* *r" out="r* *T" p="0.2"/>
+    <rule in="B r" out="r T"/>
+    <rule in="B r" out="r T"/>
+    <rule in="B r" out="r T"/>
+    <rule in="B r" out="r T"/>
+    <rule in="B* *r" out="r* *T"/>
   </one>
   <all in="r" out="T"/>
 
@@ -31,8 +34,11 @@
   <!-- Riempimento chioma -->
   <all in="TV" out="TL"/>
   <one steps="3000" symmetry="(xyz)">
-    <rule in="B L" out="L L" p="0.6"/>
-    <rule in="L B" out="L L" p="0.4"/>
+    <rule in="B L" out="L L"/>
+    <rule in="B L" out="L L"/>
+    <rule in="B L" out="L L"/>
+    <rule in="L B" out="L L"/>
+    <rule in="L B" out="L L"/>
   </one>
 
   <!-- Pulizia e dettagli -->

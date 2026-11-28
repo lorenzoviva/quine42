@@ -25,7 +25,7 @@
   <all in="h" out="B"/>
   <all in="kB" out="kk"/>
   <all in="k[EOQ]" out="kk"/>
-  <all in="[BEOQk] k" out="k k"/>
+  <all in="[BEOQ] k" out="k k"/>
   <all in="k" out="B"/>
   <!-- Il banco, scelto dal seme -->
   <all in="B Q" out="s Q"/>

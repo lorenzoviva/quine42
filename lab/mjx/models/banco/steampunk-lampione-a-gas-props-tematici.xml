@@ -23,7 +23,7 @@
   <all in="h" out="B"/>
   <all in="kB" out="kk"/>
   <all in="k[P]" out="kk"/>
-  <all in="[BPk] k" out="k k"/>
+  <all in="[BP] k" out="k k"/>
   <all in="k" out="B"/>
   <!-- La testa, scelta dal seme -->
   <all in="B P" out="t P"/>

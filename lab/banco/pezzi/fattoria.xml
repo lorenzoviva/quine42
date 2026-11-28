@@ -49,7 +49,7 @@
     <!-- the plots: a region between the tracks takes the kind of a cell drawn in it, wheat more often than the others -->
     <markov>
       <all><rule in="Fz" out="*F"/><rule in="Cz" out="*C"/><rule in="Oz" out="*O"/><rule in="Pz" out="*P"/></all>
-      <one><rule in="z" out="F" p="4"/><rule in="z" out="P" p="3"/><rule in="z" out="C" p="1"/><rule in="z" out="O" p="1"/></one>
+      <one><rule in="z" out="F"/> <rule in="z" out="F"/> <rule in="z" out="F"/> <rule in="z" out="F"/><rule in="z" out="P"/> <rule in="z" out="P"/> <rule in="z" out="P"/><rule in="z" out="C"/><rule in="z" out="O"/></one>
     </markov>
     <!-- the pastures: a fence on their edge (the concave corners too, so that it is closed), a gate where it runs along a track -->
     <all><rule in="P[EYRFCOHGSKDdT]" out="L*"/><rule in="P*/*[EYRFCOHGSKDdT]" out="L*/**"/></all>

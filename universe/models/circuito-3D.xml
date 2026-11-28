@@ -136,12 +136,12 @@
   <!-- Connections -->
   <markov>
     <one in="DaGG" out="DPAG" steps="1" symmetry="(xyz)"/>
+    <!-- The head walks the path, straight if it can, else up, else down (T533: under the original's semantics a markov asks its
+         children from the first at every step, as our markov with its sequence did; a sequence inside would make every move in turn). -->
     <markov>
-      <sequence>
-        <one in="PAG" out="PPA" steps="1"  symmetry="(xyz)"/>
-        <one in="P AG" out="P PA" steps="1"  symmetry="(xyz)"/>
-        <one in="PA G" out="PP A" steps="1"  symmetry="(xyz)"/>
-      </sequence>
+      <one in="PAG" out="PPA" symmetry="(xyz)"/>
+      <one in="P AG" out="P PA" symmetry="(xyz)"/>
+      <one in="PA G" out="PP A" symmetry="(xyz)"/>
     </markov>
     <one in="aA" out="AP" steps="1"  symmetry="(xyz)"/>
   </markov>

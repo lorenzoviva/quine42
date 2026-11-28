@@ -1086,6 +1086,18 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Dove vive**: `src/mj/engine.ts`
 - **Da non usare**: `registro` da solo (vedi «Gli omonimi»), `log pulito`
 
+### Porto dei programmi
+- **Inglese**: `portProgram`, `programFor0_11`, `Ported`, `PortNote`, `portShortfalls`
+- **Definizione**: un programma MarkovJunior del contratto 0.10 scritto per la semantica dell'originale, che dal contratto 0.11 è di ogni programma: ciò che voleva con la nostra semantica, riga per riga, dove si può (le `sequence` annidate aperte, i nodi dopo una `map` dentro di lei, le regole che non cambiano niente tolte e quelle che possono scrivere ciò che c'è ristrette a ciò che cambiano, i **pesi come copie**, `p="0"`, i passi di `convolution` e `path`, `d="2"`); ciò che non riscrive (i cicli di un `markov` con dentro un ramo) lo dice, e la migrazione 0.10 → 0.11 lo mette nelle mancanze (ADR-0278).
+- **Dove vive**: `src/mj/port.ts`, `src/kernel/migrations.ts`, `lab/scripts/mj-0-11.ts`
+- **Da non usare**: `conversione`, `traduzione` (la traduzione è del testo dell'originale, ADR-0265)
+
+### Pesi come copie
+- **Inglese**: `copiesOf`
+- **Definizione**: i pesi `p` delle regole di una `one` del contratto 0.10 (la nostra semantica pesava la scelta fra le corrispondenze) scritti come copie delle regole, in interi piccoli nei loro rapporti (entro il 5 %, al più 24 copie): l'originale sceglie uniforme fra le corrispondenze, e una regola scritta tre volte pesa tre (ADR-0278).
+- **Dove vive**: `src/mj/port.ts`
+- **Da non usare**: `duplicati`, `pesi` da soli per l'originale (che non li legge)
+
 ### Onda a passi
 - **Inglese**: `WfcRunner` (con `mj`), `pending`
 - **Definizione**: con la semantica dell'originale (`mj`), la `wfc` nei passi di MarkovJunior di mxgmn (`WFCNode.Go`): il primo trova il seme buono e la griglia diventa quella nuova, vuota; poi un passo per ogni osservazione del tentativo buono, che non scrive niente; poi il passo che scrive i motivi; poi i nodi della `wfc`. Le due correzioni restano nostre: la contraddizione su ogni cella, le finestre del campione contate sul campione (ADR-0263, ADR-0276). La nostra `wfc` osserva tutta l'onda in un passo.

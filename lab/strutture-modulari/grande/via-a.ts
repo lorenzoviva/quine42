@@ -17,6 +17,10 @@ import { waveBytes, WFC_LIMITS, WfcSolver } from '../../../src/mj/wfc';
 import { type BrickSet, type Pattern } from './facce';
 import { ROLES } from './massa';
 import { ALPHABET, C, H, PALETTE } from './tasselli';
+import type { Semantics } from '../../../src/mj/random';
+// The prototype was written and measured under the flow of before (T543, T557, T559): from the contract 0.11 (T533, ADR-0278) it asks for it,
+// as the benches do, so that its numbers stay those of its README; written for the original's semantics it is a task of its own.
+const FLOW: Semantics = 'ours';
 
 /** The letters of the massing a pattern may stand on. */
 export const rolesOf = (p: Pattern) => p.brick.roles[p.orig] ?? p.brick.roles['*'] ?? '';
@@ -96,7 +100,7 @@ export function engineRun(set: BrickSet, massing: Grid3, seed: number, woven: Wo
   const node = wfcNode(set, o.tries);
   const t0 = performance.now();
   try {
-    const r = runOn(g, { palette: PALETTE, program: node }, seed, 4, o.limits, { deadline: o.deadline, ...(o.ceilings ? { ceilings: o.ceilings } : {}) });
+    const r = runOn(g, { palette: PALETTE, program: node }, seed, 4, o.limits, { deadline: o.deadline, semantics: FLOW, ...(o.ceilings ? { ceilings: o.ceilings } : {}) });
     const ms = performance.now() - t0;
     if (!r.finished) return { ok: false, ms, error: `non finita (${(r.unused ?? []).join('; ') || 'tempo'})` };
     if (g.X === massing.X) return { ok: false, ms, error: `nessuna soluzione (${(r.unused ?? []).join('; ')})` };

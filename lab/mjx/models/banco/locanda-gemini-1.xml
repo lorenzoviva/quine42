@@ -127,7 +127,6 @@
   <all in="BB LB" out="D* **" steps="2"/>
   <all in="L B" out="* D" steps="2"/>
   <one in="WWWW/MMMM" out="DDDD/****" steps="1"/>
-  <all in="WD *M" out="*D **" steps="2"/>
   <all in="RB" out="*R" steps="1"/>
   <all in="***/*B*/*** *R*/RRR/*R*" out="***/*R*/*** ***/***/***" steps="8" symmetry="()"/>
   <one in="B B R" out="* C *" steps="2" symmetry="()"/>

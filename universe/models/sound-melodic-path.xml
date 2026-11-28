@@ -33,8 +33,9 @@
   </all>
   <!-- Sustain tails and ghost notes along time. -->
   <one steps="10">
-    <rule in="NB" out="NS" p="2"/>
-    <rule in="BN" out="GN" p="1"/>
+    <rule in="NB" out="NS"/>
+    <rule in="NB" out="NS"/>
+    <rule in="BN" out="GN"/>
   </one>
   <!-- The pad (y=1): where the melody plays, a chord blooms. -->
   <one steps="7">
@@ -49,5 +50,5 @@
     <rule in="HB" out="HG"/>
   </one>
   <!-- Above the kick, two heights higher, sometimes a bass note. -->
-  <prl in="* * K" out="N * *" p="0.65" steps="1"/>
+  <prl in="[BSAGKHCRTMP] * K" out="N * *" p="0.65" steps="1"/>
 </sequence>

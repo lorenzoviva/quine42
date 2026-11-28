@@ -30,6 +30,5 @@
 
   <!-- Espansione a macchia (clustering) del muschio sulle superfici superiori -->
   <all steps="3" in="B/B M/R" out="*/* */M"/>
-  <all steps="2" in="B M" out="* M"/>
   <prl steps="1" in="BB MR" out="** *M" p="0.5"/>
 </sequence>

@@ -39,7 +39,7 @@ function line(seed: number, draws: number): string {
 
 /** A run from a grid written in letters (the first value is the empty cell), as the original starts from it. */
 function ours(xml: string, size: [number, number, number], seed: number, steps: number, start: string, semantics?: 'mj') {
-  const m = compileMjx(xml, { size, ...(semantics ? { semantics } : {}) });
+  const m = compileMjx(xml, { size, semantics: semantics ?? 'ours' });
   const values = /values="([^"]*)"/.exec(xml)![1];
   const alphabet = ['.', ...[...values].slice(1)];
   const g: Grid3 = { X: size[0], Y: size[1], Z: size[2], cells: new Uint8Array(size[0] * size[1] * size[2]), alphabet, log: [], epoch: 0 };
@@ -83,21 +83,22 @@ describe('System.Random di .NET nel motore', () => {
   });
 });
 
-describe('l’interruttore della semantica, spento', () => {
+describe('l’interruttore della semantica: il flusso di prima, dove si chiede (T533)', () => {
   const xml = '<sequence values="BWR"><one in="B" out="W" steps="7"/><prl in="B" out="R" p="0.4"/></sequence>';
 
-  it('il compilatore non scrive la semantica se nessuno la chiede', () => {
+  it('il compilatore scrive la semantica: quella del contratto 0.11 (l’originale) se nessuno la chiede, la nostra dove si chiede', () => {
     const m = compileMjx(xml, { size: [12, 12, 1] });
-    expect('semantics' in m.program).toBe(false);
-    expect(semanticsOf(m.program)).toBe('ours');
-    expect(compileMjx(xml, { size: [12, 12, 1], semantics: 'mj' }).program.semantics).toBe('mj');
+    expect(m.program.semantics).toBe('mj');
+    expect(semanticsOf(m.program)).toBe('mj');
+    expect(semanticsOf({})).toBe('mj');
+    expect(compileMjx(xml, { size: [12, 12, 1], semantics: 'ours' }).program.semantics).toBe('ours');
   });
 
   it('la nostra corsa è quella di prima: mulberry32 col seme', () => {
     expect(randomFor(undefined, 9)).toBeInstanceOf(Rng);
     expect(randomFor('ours', 9)).toBeInstanceOf(Rng);
     expect(randomFor('mj', 9)).toBeInstanceOf(SystemRandom);
-    const p = compileMjx(xml, { size: [12, 12, 1] }).program as Program3;
+    const p = compileMjx(xml, { size: [12, 12, 1], semantics: 'ours' }).program as Program3;
     for (const seed of [1, 2, 3]) expect(run(p, seed).grid.cells).toEqual(run(p, seed, 20000, undefined, { semantics: 'ours' }).grid.cells);
   });
 
@@ -132,7 +133,7 @@ describe('l’interruttore della semantica, acceso', () => {
 
   it('la corsa lo dice sopra il programma, e il passo persistente lo segue', () => {
     const xml = '<prl values="BW" in="B" out="W" p="0.5"/>';
-    const p = compileMjx(xml, { size: [24, 1, 1] }).program as Program3;
+    const p = compileMjx(xml, { size: [24, 1, 1], semantics: 'ours' }).program as Program3;
     const ref = runReference(xml, [24, 1, 1], 2, 1, {}, start).text.replace(/\s+/g, '');
     const letters = (g: Grid3) => Array.from(g.cells, (c) => (c === 0 ? 'B' : g.alphabet[c])).join('');
     expect(letters(run(p, 2, 1, undefined, { semantics: 'mj' }).grid)).toBe(ref);
@@ -146,7 +147,7 @@ describe('l’interruttore della semantica, acceso', () => {
     const p = compileMjx(xml, { size: [8, 8, 8], files: OFFICIAL_FILES, semantics: 'mj' }).program as Program3;
     const a = run(p, 1, 50_000);
     expect(run(p, 1, 50_000).grid.cells).toEqual(a.grid.cells);
-    const q = compileMjx(xml, { size: [8, 8, 8], files: OFFICIAL_FILES }).program as Program3;
+    const q = compileMjx(xml, { size: [8, 8, 8], files: OFFICIAL_FILES, semantics: 'ours' }).program as Program3;
     expect(run(q, 1, 50_000).grid.cells).not.toEqual(a.grid.cells);
   });
 });

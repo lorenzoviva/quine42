@@ -49,6 +49,5 @@
   <one in="B R" out="P *" steps="9"/>
   <all steps="4"><rule in="B* *P" out="P* *T"/><rule in="B P" out="P T"/></all>
   <prl in="P" out="T"/>
-  <prl in="BT" out="*T" p="0.5" steps="1"/>
   <prl in="BR" out="*A" p="0.12" steps="1"/>
 </sequence>
