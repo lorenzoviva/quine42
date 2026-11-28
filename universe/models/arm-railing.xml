@@ -1,0 +1,25 @@
+<!-- An iron railing (T549, ADR-0278: an arm of the seed, written by hand): half a piece of a railing, from the middle of a tile (y=0) to its edge
+     (y=9, the front), which the kernel turns toward every neighbour of the same terrain. A thin post in the middle of the tile, a rail at the
+     foot and one on top to the edge, bars every third voxel with their points over the top rail (the one at the edge meets the next tile's:
+     a stronger bar where two panels join); the seed rusts the iron and gilds a point or two. -->
+<sequence values="BIiRGT" size="20 10 17" name="Cancellata">
+  <color symbol="I" value="2f3236" name="ferro"/>
+  <color symbol="i" value="3f4348" name="ferro chiaro"/>
+  <color symbol="R" value="6e4a38" name="ruggine"/>
+  <color symbol="G" value="b8963e" name="punta dorata"/>
+  <color symbol="T" hidden="True" name="la punta di una sbarra"/>
+  <!-- The rails, the bars and their points, the post -->
+  <box at="9.5 4.5 1" size="2 10 1" color="I"/>
+  <box at="9.5 4.5 13" size="2 10 1" color="I"/>
+  <box at="9.5 3 2" size="2 1 13" color="i"/>
+  <box at="9.5 6 2" size="2 1 13" color="i"/>
+  <box at="9.5 9 2" size="2 1 13" color="i"/>
+  <box at="9.5 3 15" size="2 1 1" color="T"/>
+  <box at="9.5 6 15" size="2 1 1" color="T"/>
+  <box at="9.5 9 15" size="2 1 1" color="T"/>
+  <box at="9.5 0 0" size="2 1 16" color="I"/>
+  <!-- The seed: a gilded point or two, the others iron; the iron rusted here and there -->
+  <prl in="T" out="G" p="0.3" steps="1"/>
+  <all in="T" out="i"/>
+  <prl in="i" out="R" p="0.08" steps="1"/>
+</sequence>

@@ -51,6 +51,8 @@ export const INTERNAL_NAMES: readonly NameDomain[] = [
       nave: 'vessel',
       // Born English with T545 (ADR-0269).
       copertura: 'cover',
+      // Born English with T549 (ADR-0278).
+      braccio: 'arm',
     },
     note: 'il modello generico di una classe ha il suo id (`models/persona.xml`): si rinomina con la classe',
   }),

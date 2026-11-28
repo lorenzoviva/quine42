@@ -200,7 +200,9 @@
       "solid": true,
       "cross": "none",
       "layer": "wall",
-      "description": "recinto di pali di legno per cavalli e pecore"
+      "description": "recinto di pali di legno per cavalli e pecore",
+      "model": "arm-fence",
+      "align": "line"
     },
     "z": {
       "id": "drawbridge",

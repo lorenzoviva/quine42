@@ -9,6 +9,7 @@ import { hash32 } from '../kernel/rng';
 import { grainByte, grainOf } from '../kernel/grain';
 import { coverOnTile, uncoveredKey, type CoverInstance, type CoverKind } from '../kernel/cover';
 import { insetOf } from '../kernel/inset';
+import { ARM_LENGTH, armYaw, isLine, lineArms, lineLook, SIDES, type LineKind } from '../kernel/align';
 import { FoamStrips, phaseAttribute, waveAttribute, type FoamArrays } from './seawave';
 
 export const WALL_H = 1.6;
@@ -185,12 +186,14 @@ export interface TerrainLook {
   color?: string;
   /** How much lower or higher its top is drawn (T548, ADR-0271): `insetOf`, read once (`terrainLook`); only of the ground one walks. */
   inset?: number;
+  /** A line (T549, ADR-0278): its tiles drawn as arms toward the neighbours of the same code, and what the stand-in arms look like. */
+  line?: LineKind;
 }
 
 /** What a palette's terrain (with its code) says to the mesh: where it is drawn, its colour, its inset as `insetOf` reads it (T548). */
-export function terrainLook(t: { layer?: string; color?: string; name?: unknown; id?: unknown; solid?: unknown; inset?: unknown }, code: string): TerrainLook {
+export function terrainLook(t: { layer?: string; color?: string; name?: unknown; id?: unknown; solid?: unknown; inset?: unknown; align?: unknown; model?: unknown }, code: string): TerrainLook {
   const inset = insetOf(t, code);
-  return { layer: t.layer, color: t.color, ...(inset ? { inset } : {}) };
+  return { layer: t.layer, color: t.color, ...(inset ? { inset } : {}), ...(isLine(t, code) ? { line: lineLook(t, code) } : {}) };
 }
 
 /** A terrain's grain as the tops carry it (T547): the specks' colour lit, 0-255 of linear, and the density in steps (1-15). */
@@ -288,6 +291,57 @@ export function sideQuad(b: MeshBuilder, dx: number, dz: number, p: number, a: n
 /** The colours the mesh of a place uses besides its terrains': the earth of the banks down to the water, the trunks of the stand-in trees. */
 export const BANK = '#735638';
 export const TRUNK = '#6b4a2e';
+/** The colours of the stand-in rails (T549): the steel of the bars, the wood of the sleepers. */
+export const STEEL = '#a7adb3';
+export const SLEEPER = '#5b4330';
+
+/**
+ * A box along an arm (T549): from `t0` to `t1` tiles from the middle (cx, cz) of its tile toward (dx, dz), `w` wide across it with its
+ * middle `o` across, from y0 to y1.
+ */
+function armBox(b: MeshBuilder, cx: number, cz: number, dx: number, dz: number, t0: number, t1: number, w: number, o: number, y0: number, y1: number, rgb: number[]): void {
+  const a0 = Math.min(t0 * (dx + dz), t1 * (dx + dz)), a1 = Math.max(t0 * (dx + dz), t1 * (dx + dz));
+  const c0 = o - w / 2, c1 = o + w / 2;
+  if (dx) b.box(cx + a0, y0, cz + c0, cx + a1, y1, cz + c1, rgb);
+  else b.box(cx + c0, y0, cz + a0, cx + c1, y1, cz + a1, rgb);
+}
+
+/**
+ * An arm of a line as the mesh draws it until its model is ready, or where it has none (T549, ADR-0278): from the middle of the tile (cx, cz)
+ * to its edge toward (dx, dz), on ground at `y`, by what the line is (`LineKind`). `rgb` the terrain's colour, `steel` and `wood` the rails'.
+ */
+export function standInArm(b: MeshBuilder, look: LineKind, cx: number, y: number, cz: number, dx: number, dz: number, rgb: number[], steel: number[], wood: number[]): void {
+  const L = ARM_LENGTH;
+  switch (look) {
+    case 'rails':
+      // A sleeper in the middle of the arm (one every half tile along the line), two bars across it the whole way.
+      armBox(b, cx, cz, dx, dz, 0.2, 0.3, 0.72, 0, y, y + 0.05, wood);
+      for (const o of [-0.225, 0.225]) armBox(b, cx, cz, dx, dz, 0, L, 0.05, o, y + 0.05, y + 0.1, steel);
+      break;
+    case 'fence':
+      // A post in the middle of the tile, two rails to the edge.
+      armBox(b, cx, cz, dx, dz, -0.06, 0.06, 0.12, 0, y, y + 0.7, rgb.map((v) => v * 0.85));
+      for (const z0 of [0.28, 0.52]) armBox(b, cx, cz, dx, dz, 0, L, 0.06, 0, y + z0, y + z0 + 0.08, rgb);
+      break;
+    case 'railing':
+      // A post, bars every sixth of a tile, a rail at the foot and one on top.
+      armBox(b, cx, cz, dx, dz, -0.05, 0.05, 0.1, 0, y, y + 0.85, rgb.map((v) => v * 0.85));
+      for (const t of [0.17, 0.33, 0.49]) armBox(b, cx, cz, dx, dz, t - 0.02, t + 0.01, 0.04, 0, y, y + 0.8, rgb);
+      for (const [z0, z1] of [[0.08, 0.12], [0.75, 0.8]]) armBox(b, cx, cz, dx, dz, 0, L, 0.05, 0, y + z0!, y + z1!, rgb);
+      break;
+    case 'hedge':
+      armBox(b, cx, cz, dx, dz, 0, L, 0.6, 0, y, y + 0.75, rgb);
+      break;
+    case 'pipe':
+      // A pipe on a saddle, a flange where it meets the next tile's.
+      armBox(b, cx, cz, dx, dz, 0.2, 0.3, 0.18, 0, y, y + 0.06, rgb.map((v) => v * 0.7));
+      armBox(b, cx, cz, dx, dz, 0, L, 0.26, 0, y + 0.06, y + 0.32, rgb);
+      armBox(b, cx, cz, dx, dz, L - 0.04, L, 0.32, 0, y + 0.03, y + 0.35, rgb.map((v) => v * 0.85));
+      break;
+    default:
+      armBox(b, cx, cz, dx, dz, 0, L, 0.2, 0, y, y + 0.3, rgb);
+  }
+}
 
 /** A tree in voxel style on ground at height y: trunk and three shrinking layers of foliage, size and colour varied per tile. */
 function standInTree(b: MeshBuilder, x: number, y: number, z: number, h: number, rgb: number[], trunk: number[]): void {
@@ -485,9 +539,14 @@ export function chunkArrays(src: ChunkSource): ChunkArrays {
   };
   // A terrain is a part (its code), so the ink follows where one meets another and never the tiles of one.
   const terrainPart = new Map(src.codes.map((code, i) => [code, 1 + (i % (SIDE_PART - 1))]));
-  const place = (code: string, x: number, y: number, z: number, h: number, every: number): boolean => {
+  /** How many seeds a terrain's model has, once all of them are ready (0 while they are not): asked once a code. */
+  const seedsOfTile = (code: string): number => {
     let seeds = ready.get(code);
     if (seeds === undefined) ready.set(code, (seeds = src.tileSeeds ? src.tileSeeds(code) : src.ready(code) ? TILE_SEEDS : 0));
+    return seeds;
+  };
+  const place = (code: string, x: number, y: number, z: number, h: number, every: number): boolean => {
+    const seeds = seedsOfTile(code);
     if (!seeds) return false;
     // Trees are two tiles wide: one every other tile is a wood; rocks one a tile.
     if (every > 1 && (x + z) % every !== 0) return true;
@@ -503,6 +562,30 @@ export function chunkArrays(src: ChunkSource): ChunkArrays {
     });
     return true;
   };
+  // The lines (T549, ADR-0278): the stand-ins' steel and wood, and the ground a fence or a hedge stands on (the first side whose neighbour is
+  // ground one walks and no line): its top is that ground's, so the line stands on the meadow and not on a strip of its own colour.
+  const steel = lit(STEEL), wood = lit(SLEEPER);
+  const groundBeside = (x: number, z: number): string | undefined => {
+    for (const [dx, dz] of SIDES) {
+      const n = src.tileAt(x + dx, z + dz);
+      const nt = n !== undefined ? src.terrain(n) : undefined;
+      if (nt?.layer === 'ground' && !nt.line) return n;
+    }
+    return undefined;
+  };
+  /**
+   * The arms of a tile of a line (T549): one toward every neighbour of the same code (`lineArms`), each its model turned there, at the middle
+   * of the arm (the model's box is half a tile deep, its origin in the middle), at its own seed; the stand-in arms until the model is ready.
+   */
+  const arms = (code: string, look: LineKind, x: number, y: number, z: number, h: number, rgb: number[]): void => {
+    const same = SIDES.map(([dx, dz]) => src.tileAt(x + dx, z + dz) === code);
+    const seeds = seedsOfTile(code);
+    for (const side of lineArms(same, h >>> 3)) {
+      const [dx, dz] = SIDES[side]!;
+      if (seeds) instances.push({ code, seed: hash32(x, z, 91, side) % seeds, x: x + 0.5 + (dx * ARM_LENGTH) / 2, y, z: z + 0.5 + (dz * ARM_LENGTH) / 2, yaw: armYaw(side), scale: 1 });
+      else standInArm(solid, look, x + 0.5, y, z + 0.5, dx, dz, rgb, steel, wood);
+    }
+  };
   for (let r = 0; r < S; r++)
     for (let c = 0; c < S; c++) {
       const code = src.tiles[r * S + c];
@@ -514,13 +597,16 @@ export function chunkArrays(src: ChunkSource): ChunkArrays {
       const g0 = ground0(x, z);
       const y = g0 + groundY(t);
       const k0 = 0.92 + (h % 13) / 100;
-      const base = lit(t?.color, k0);
-      ground.fixedPart = terrainPart.get(code) ?? 0;
+      // A fence or a hedge (T549) stands on the ground beside it: its top in that ground's colour, part and grain.
+      const under = t?.line && t.layer !== 'ground' ? groundBeside(x, z) : undefined;
+      const topCode = under ?? code;
+      const base = lit((under !== undefined ? src.terrain(under) : t)?.color, k0);
+      ground.fixedPart = terrainPart.get(topCode) ?? 0;
       solid.fixedPart = undefined;
       const holed = holeAt(x, z);
       const selfClear = isClear(code);
       // The tops of a grained terrain carry its specks (T547): the sides, the water, the walls none.
-      ground.fixedGrain = t?.layer === 'ground' ? grainAt(code, h) : undefined;
+      ground.fixedGrain = t?.layer === 'ground' || under !== undefined ? grainAt(topCode, h) : undefined;
       if (holed?.cover) partTile(x, z, base);
       else if (selfClear) {
         const by = colTop(x, z);
@@ -611,16 +697,25 @@ export function chunkArrays(src: ChunkSource): ChunkArrays {
           coverData.push(i.x - X0, y, i.y - Z0, i.yaw, i.scale);
         }
       }
+      // A line (T549, ADR-0278): its arms instead of the wall's box or the wood's trees; nothing over a cellar.
+      if (t?.line) {
+        if (!holed) arms(code, t.line, x, y, z, h, lit(t.color, 0.95 + (h % 7) / 100));
+        continue;
+      }
       switch (t?.layer) {
         case 'wall':
           solid.fixedPart = ground.fixedPart;
           solid.box(x, g0, z, x + 1, g0 + WALL_H, z + 1, lit(t.color, 0.95 + (h % 7) / 100));
           break;
-        case 'door':
+        case 'door': {
+          // A gate in a fence (T549): no lintel where the walls beside it are lines and none is a wall drawn tall.
+          const walls = SIDES.map(([dx, dz]) => tile(x + dx, z + dz)).filter((n) => n?.layer === 'wall');
+          if (walls.length && walls.every((n) => n!.line)) break;
           // An opening: posts at the sides where walls continue, a lintel above.
           solid.fixedPart = ground.fixedPart;
           solid.box(x, g0 + WALL_H - 0.35, z, x + 1, g0 + WALL_H, z + 1, lit(t.color, 0.8));
           break;
+        }
         case 'vegetation':
           // Nothing grows over a cellar (T415): the hole is the cellar's.
           if (!holed && !place(code, x, y, z, h, 2)) standInTree(solid, x, y, z, h, lit(t.color), lit(TRUNK));
@@ -663,8 +758,8 @@ export interface ChunkInput {
   cy: number;
   tiles: string;
   cells: number;
-  /** The palette in its order: each code with what the mesh reads of its terrain (its grain, T547; its cover, T545; its inset, T548). */
-  palette: Array<[code: string, layer: string | undefined, color: string | undefined, grain?: GrainLook, cover?: CoverKind[], inset?: number]>;
+  /** The palette in its order: each code with what the mesh reads of its terrain (its grain, T547; its cover, T545; its inset, T548; its line, T549). */
+  palette: Array<[code: string, layer: string | undefined, color: string | undefined, grain?: GrainLook, cover?: CoverKind[], inset?: number, line?: LineKind]>;
   /** The colours lit (`rgbOf`), by colour; '' for a terrain without one. */
   rgb: Record<string, number[]>;
   /** The window of tiles around the place (`CHUNK_MARGIN` beyond its edges): its corner, its side, the codes ('' where nothing is loaded) and the ground. */
@@ -699,7 +794,7 @@ export interface ChunkInput {
 export function inputSource(input: ChunkInput): ChunkSource {
   const { x0, z0, w } = input;
   const at = (x: number, z: number) => (x >= x0 && z >= z0 && x < x0 + w && z < z0 + w ? (z - z0) * w + (x - x0) : -1);
-  const terrains = new Map<string, TerrainLook>(input.palette.map(([code, layer, color, , , inset]) => [code, inset ? { layer, color, inset } : { layer, color }]));
+  const terrains = new Map<string, TerrainLook>(input.palette.map(([code, layer, color, , , inset, line]) => [code, { layer, color, ...(inset ? { inset } : {}), ...(line ? { line } : {}) }]));
   const grains = new Map(input.palette.flatMap(([code, , , grain]) => (grain ? [[code, grain] as const] : [])));
   const covers = new Map(input.palette.flatMap(([code, , , , cover]) => (cover?.length ? [[code, cover] as const] : [])));
   const coverSeeds = new Map(input.coverSeeds ?? []);

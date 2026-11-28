@@ -17,6 +17,7 @@ import { sameName } from './bring';
 import type { DecisionQuestion } from './ai/decisions';
 import { ownModelId, reusableOf, structureModel, StructureHour } from './reuse';
 import { coverOf } from './cover';
+import { isLine } from './align';
 
 /**
  * The classes whose missing models may wear one of the library before the Sculptor is asked (T349, ADR-0157 §4.1, D45.2): furniture,
@@ -24,7 +25,7 @@ import { coverOf } from './cover';
  * for the sheep), nor small objects, which already share the common shapes.
  */
 // The cover too (T546): a tuft of grass the seed has may be the grass a Genesis asks for.
-export const REUSE_CLASSES: readonly string[] = ['furniture', 'tree', 'bush', 'rock', 'pebble', 'cover', 'monument', 'building', 'structure'];
+export const REUSE_CLASSES: readonly string[] = ['furniture', 'tree', 'bush', 'rock', 'pebble', 'cover', 'arm', 'monument', 'building', 'structure'];
 /** The option «none of them»: a new model is sculpted. A library model with this id is never an option. */
 export const REUSE_NEW = 'new';
 /** At most this many models of the library in a question: the same class and size seldom have more, and a long list confuses a choice. */
@@ -209,6 +210,11 @@ export class ModelDirector {
     }
     for (const [code, t] of Object.entries(k.palette)) {
       if (code === '?' || !lacks(t.model)) continue;
+      // A line (T549, ADR-0278): its model is the arm, half of a piece from the middle of a tile to its edge, which the kernel turns toward the neighbours.
+      if (isLine(t, code)) {
+        out.push({ id: t.model!, nome: t.name, aspetto: `${t.description ?? t.name}: one arm of it, half of a piece from the middle of a tile to its edge`, classe: 'arm', contesto: `laid tile by tile as ${t.name}: the kernel turns one arm toward every neighbour of the same terrain (straight runs, curves, junctions, ends)` });
+        continue;
+      }
       out.push({ id: t.model!, nome: t.name, aspetto: t.description ?? t.name, classe: t.layer === 'vegetation' ? 'tree' : t.layer === 'rock' ? 'rock' : 'bush', contesto: `on the tiles of ${t.name}` });
     }
     // The covers a terrain says that the library does not have yet (T546, ADR-0275): what the Genesis or the Council asked for, the Landscaper's.

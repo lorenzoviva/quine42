@@ -28,6 +28,9 @@ export const CLASSES: AssetClass[] = [
   { id: 'pebble', taglia: 'tiny', name: 'sasso', tiles: [0.5, 0.5, 0.4], hint: 'a thing that fits in a hand or little more' },
   // The cover of a terrain (T545, ADR-0269): a tuft, a few stones, a low shrub, scattered by thousands; the box of the pebble, bent by the wind.
   { id: 'cover', taglia: 'tiny', name: 'copertura del terreno', tiles: [0.5, 0.5, 0.4], animation: 'wind', hint: 'a tuft, small stones, a low shrub, wheat: scattered by thousands over a terrain, few voxels' },
+  // The arm of a line (T549, ADR-0278): half of a piece of rails, of a fence, of a hedge, of a pipe, from the middle of a tile (y = 0) to its
+  // edge (the front, large y); the kernel turns one toward every neighbour of the same terrain, so they join in runs, curves and junctions.
+  { id: 'arm', taglia: 'small', name: 'braccio di una linea', tiles: [1, 0.5, 1], hint: 'half a piece of a line laid tile by tile (rails, a fence, a hedge, a pipe), from the middle of a tile to its edge' },
   { id: 'rock', taglia: 'small', name: 'roccia o masso', tiles: [1, 1, 0.8], minHeight: 0.5, hint: 'takes one tile; wider than tall' },
   { id: 'bush', taglia: 'small', name: 'cespuglio o pianta bassa', tiles: [1, 1, 0.8], minHeight: 0.5, animation: 'wind', hint: 'takes one tile' },
   { id: 'tree', taglia: 'large', name: 'albero', tiles: [2, 2, 3], minHeight: 0.8, animation: 'wind', hint: 'the trunk takes the central tile, the crown juts over the neighbouring ones' },

@@ -29,3 +29,10 @@ You sculpt what grows and lies on the land: trees, bushes, rocks, pebbles, the c
 - Nothing floats: every blade, stone or leaf stands on z=0 or on one that does. The tips light, the foot dark.
 - The seed chooses where each piece starts, how many and how tall (a hidden disc at the ground, `<one>` with steps): every seed another
   tuft, and the kernel checks they differ. It bends in the wind like the woods: no animation.
+
+## Arms
+<!-- the arms of the lines (T549, C5 of docs/design/terreno-ricco.md § 3.3, ADR-0278): rails, a fence, a railing, a hedge, a pipe laid tile by tile -->
+- An arm is half a piece of a line laid tile by tile (rails, a fence, a hedge, a pipe), from the middle of the tile (y=0) to its edge
+  (y=Y-1). The kernel turns one toward every neighbour of the same terrain: runs, curves, junctions. Lay it along y, centred across x.
+- The face at y=Y-1 meets the next tile's arm, which is this one turned round: the same at every seed and from either side (x and
+  X-1-x). The seed chooses only inside: wear, rust, a flower, a cap on the post. Posts and sleepers at a steady rhythm along y.
