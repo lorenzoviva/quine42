@@ -6926,12 +6926,13 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Quando è fatto: come la riga.
 - Esito: terza fonte di esempi dello Scultore per mestiere (`originalExamples`, i file del seme `prompts/agents/sculptor/mxgmn/` con licenza MIT e attribuzione): al Paesaggista Hills, River e OpenCave3D interi, voxel per voxel come l'originale su tre semi; al Capomastro e all'Architetto un estratto commentato di SeaVilla e ModernHouse con ogni elemento dell'originale nel suo ordine; niente `wfc` (diverso dalla proposta, perché il prompt delle strutture la esclude); una parte stabile dopo la sezione e prima degli esempi della libreria; +799 token al Paesaggista e +1538 al Capomastro e all'Architetto (`misure-a1-11.md`); ADR-0281, kernel 0.11.3; non provato con chiamate pagate che gli Scultori scrivano programmi più vari (A1-14).
 
-### T537 · A1-12: il controllo della varianza fra semi — `da fare`
+### T537 · A1-12: il controllo della varianza fra semi — `fatto` (`066709e3`)
 - Pipeline: claude · sforzo high · stima 3% · approvato · priorità 2
 - Step: 44
 - Contesto: § 8 riga A1-12; risposta 6 (A: come avviso). Dipende da T535.
 - Cosa fare e test: come la riga A1-12. Browser: no.
 - Quando è fatto: l'avviso nei controlli dello Scultore, test verdi.
+- Esito: nei controlli dello Scultore (`checkProgram`) un modello di albero, cespuglio, roccia, edificio o struttura i cui semi riempiono quasi gli stessi voxel (`fillDistance`, mediana delle coppie sotto `VARIANCE_CHECK.shape` 0,01) entra con un avviso (`Checked.warning`: nel registro del Concilio, nella richiesta di revisione, a pari voto dell'Artista vince il programma che varia), un errore solo con `VARIANCE_CHECK.error` (spento); una corsa in più al seme 2 per le cose in una scatola, le strutture sui loro 4 semi, nessuna chiamata; sul seme l'avviso tocca solo gli edifici della corona; 7 test nuovi, ADR-0281, kernel 0.11.3, glossario, AGENTS.md, dettagli, studio; typecheck verde; suite intera con 3 rossi (la versione nel seme `universe/universe.json`), corretti e rifatti girare solo quei 3 file, la suite non rifatta dopo; non provato con chiamate pagate che alzi la varianza degli Scultori (A1-14).
 
 ### T538 · A1-13: l'esportazione verso l'originale — `da fare`
 - Pipeline: claude · sforzo high · stima 6% · approvato · priorità 2
