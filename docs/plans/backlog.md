@@ -7152,3 +7152,12 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Test: suite intera e typecheck coi turni; `tests/mj-engine-determinism.test.ts`, `tests/mj-conformita.test.ts`, i test della migrazione 0.10 → 0.11, i test di T549 e `tests/documenti.test.ts` verdi.
 - Browser: no (T549 è già verificato nel browser); se i bracci cambiano griglia con la semantica `mj`, dillo nell'esito con `BROWSER: da verificare`.
 - Quando è fatto: commit su `task/T562`; poi l'orchestratore integra T562, e `integra T549` toglie worktree e branch. Sicurezza: nessuna superficie nuova.
+
+### T563 · Integrare T535 nel base (conflitto in markov-allineamento.md) — `da fare`
+- Pipeline: claude · sforzo medium · stima 2% · approvato · priorità 1
+- Step: 44
+- Contesto: `integra T535` (A1-10: i prompt dello Scultore con la semantica dell'originale, nucleo, Architetto e Paesaggista, 4 test nuovi in `tests/sculptor-architect-guide.test.ts`, misure in `docs/design/scultori-specializzati/misure-a1-10.md`) si è fermato su un conflitto in `docs/design/markov-allineamento.md`: nel frattempo il base ha integrato T534 (A1-9, ADR-0279, kernel 0.11.1), che ha scritto nello stesso documento. Nasce da T535 e T534: `dossier T535`, `dossier T534`.
+- Cosa fare: nel worktree `git merge task/T535`; nel documento restano entrambe le aggiunte (T534 e T535), nell'ordine dei passi A1; se altri file entrano in conflitto, le aggiunte restano tutte; nessun cambio di versione del kernel (T535 non tocca `src/kernel/`); se i `node_modules` mancano, `npm ci`; typecheck e suite intera coi turni (`node node_modules/vitest/vitest.mjs run`).
+- Test: suite intera e typecheck coi turni; `tests/sculptor-architect-guide.test.ts`, `tests/sculptor-trades.test.ts`, `tests/sculptor-structures.test.ts`, `tests/documenti.test.ts` verdi.
+- Browser: no.
+- Quando è fatto: commit su `task/T563`; poi l'orchestratore integra T563, e `integra T535` toglie worktree e branch. Sicurezza: nessuna superficie nuova.
