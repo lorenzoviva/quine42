@@ -7282,3 +7282,12 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Browser: no (T523 l'ha già verificato).
 - Quando è fatto: commit su `task/T574`; poi l'orchestratore integra T574, e `integra T523` toglie worktree e branch. Sicurezza: nessuna superficie nuova.
 - Esito: merge di T523 in task/T574 (2b21fc5b): in AGENTS.md restano sia il seme mescolato di T570 (ADR-0286) sia le facce fuse di T523 (ADR-0287); censimento del glossario rigenerato con lo script; nessun rimando di T523 ad ADR-0285 rimasto; kernel 0.12.0 invariato; in tests/forms-browser-cache l'attesa fissa di 20 ms diventa vi.waitFor perché cadeva sotto il carico della suite intera; typecheck verde, suite intera verde (340 file, 4472 test); docs/pipeline/PIANO.md modificato da altri e lasciato fuori dal commit; sicurezza: nessuna superficie nuova.
+
+### T575 · Integrare T541 nel base (conflitto sulla versione del kernel) — `da fare`
+- Pipeline: claude · sforzo medium · stima 2% · approvato · priorità 0
+- Step: 45
+- Contesto: `integra T541` (il generatore del terreno legge `world.nature()` come vista, kernel 0.11.6, ADR-0285 nel suo branch) si è fermato su conflitti in `package.json`, `src/kernel/version.ts` e `universe/universe.json`: nel frattempo sono entrati nel base T570 (contratto 0.12, ADR-0286, kernel 0.12.0) e T523/T574 (ADR-0287); ADR-0285 nel base è già del generatore fuori dai posti (T569). Nasce da T541: `dossier T541`, `traccia T541`.
+- Cosa fare: nel worktree `git merge task/T541`; la versione diventa **0.12.1** (Z sopra il base 0.12.0) in `package.json`, `src/kernel/version.ts` e `universe/universe.json` (e dovunque i test la leggano); l'ADR di T541 prende il primo numero libero (0288 se libero) con ogni suo rimando (AGENTS.md, `docs/architettura-dettagli.md`, indice degli ADR, glossario, codice, test); in `AGENTS.md` due aggiunte nello stesso punto restano entrambe; il censimento del glossario si rigenera con `node tools/glossario/glossario.mjs`, mai a mano; typecheck e **suite intera** coi turni (T541 non l'aveva rifatta dopo l'ultima correzione).
+- Test: suite intera e typecheck coi turni; `tests/natura-generatore.test.ts` e `tests/documenti.test.ts` verdi.
+- Browser: no (T541 l'ha già verificato).
+- Quando è fatto: commit su `task/T575`; poi l'orchestratore integra T575, e `integra T541` toglie worktree e branch. Sicurezza: nessuna superficie nuova.
