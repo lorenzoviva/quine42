@@ -348,6 +348,13 @@ runico del seme 0,034 contro 0,386: ai semi 1-6 sempre il blocco col libro). Il 
 ma la correlazione è dei semi, non del motore: si toglie mescolando il seme dell'istanza nelle forme del gioco (domanda 2 di
 [`T539.md`](../pipeline/domande/T539.md)).
 
+**La prova pagata (T571, un giro di tre, 4,86 $ su Opus 5.5 sulla coda pagata coi crediti API,
+[`lab/banco/varianza-scultori/README.md`](../../lab/banco/varianza-scultori/README.md))**: coi prompt di prima di T535-T536 e con quelli di
+oggi, sugli stessi cinque concetti (castagno, cespuglio, masso, casetta, rocca), i programmi passati variano allo stesso modo ai semi del
+gioco (forma 0,424 prima, 0,429 dopo; a semi lontani 0,418 e 0,538), coi voti uguali (5,4) e nessuna risposta con `markov`, `path`,
+`convchain` o `pieces` nei due bracci: in un giro i prompt nuovi non cambiano ciò che Opus scrive. Gli altri due giri non stavano nel tetto
+(la rocca costa 1,7 $ a braccio) e aspettano l'autore ([`T571.md`](../pipeline/domande/T571.md)).
+
 ### 5.2 Coi semi mescolati (T570, contratto 0.12)
 
 La risposta A alla domanda 2: dal contratto 0.12 il gioco tiene i semi 1…N delle istanze e il programma gira col seme mescolato

@@ -1,0 +1,174 @@
+{
+ "giro": "giro1",
+ "braccio": "prima",
+ "concetto": "casetta",
+ "classe": "building",
+ "specialita": "mason",
+ "modello": "claude-opus-5-5",
+ "fatto": true,
+ "voto": 6,
+ "voti": [
+  6,
+  5
+ ],
+ "scritture": [
+  {
+   "primoColpo": true,
+   "passa": true,
+   "chiamate": 1,
+   "motivi": []
+  },
+  {
+   "primoColpo": true,
+   "passa": true,
+   "chiamate": 1,
+   "motivi": []
+  }
+ ],
+ "chiamate": [
+  {
+   "n": 1,
+   "compito": "model.sculpt",
+   "tipo": "primo",
+   "modello": "claude-opus-5-5",
+   "secondi": 15,
+   "prompt": 10480,
+   "cached": 0,
+   "output": 1809,
+   "thoughts": 0,
+   "usd": 0.088578,
+   "sistema": 21915,
+   "esito": "passa"
+  },
+  {
+   "n": 2,
+   "compito": "model.judge",
+   "tipo": "giudizio",
+   "modello": "claude-opus-5-5",
+   "secondi": 11,
+   "prompt": 3445,
+   "cached": 2230,
+   "output": 630,
+   "thoughts": 0,
+   "usd": 0.019119,
+   "sistema": 6179,
+   "voto": 6
+  },
+  {
+   "n": 3,
+   "compito": "model.sculpt",
+   "tipo": "revisione",
+   "modello": "claude-opus-5-5",
+   "secondi": 29,
+   "prompt": 13364,
+   "cached": 9382,
+   "output": 3204,
+   "thoughts": 0,
+   "usd": 0.0858644,
+   "sistema": 21915,
+   "esito": "passa"
+  },
+  {
+   "n": 4,
+   "compito": "model.judge",
+   "tipo": "giudizio",
+   "modello": "claude-opus-5-5",
+   "secondi": 10,
+   "prompt": 3355,
+   "cached": 2230,
+   "output": 578,
+   "thoughts": 0,
+   "usd": 0.017629,
+   "sistema": 6179,
+   "voto": 5
+  }
+ ],
+ "token": {
+  "prompt": 30644,
+  "cached": 13842,
+  "output": 6221,
+  "thoughts": 0
+ },
+ "usd": 0.21119,
+ "usdGemini": 0,
+ "usdClaude": 0.21119,
+ "secondi": 65,
+ "sistema": {
+  "caratteri": 21915,
+  "ruolo": 9839,
+  "sezione": 2458,
+  "esempi": [
+   "building"
+  ]
+ },
+ "registro": {
+  "mason": 2
+ },
+ "note": [],
+ "programmi": [
+  {
+   "n": 1,
+   "tipo": "primo",
+   "avviso": false,
+   "gioco": 0.193,
+   "lontani": 0.268,
+   "finiti": 12,
+   "costrutti": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all",
+    "map"
+   ]
+  },
+  {
+   "n": 3,
+   "tipo": "revisione",
+   "avviso": false,
+   "gioco": 0.165,
+   "lontani": 0.198,
+   "finiti": 12,
+   "costrutti": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all",
+    "map"
+   ]
+  }
+ ],
+ "indicatori": {
+  "voxel": 17072,
+  "finisce": true,
+  "cicli": 0,
+  "markov": 0,
+  "convchain": 0,
+  "wfc": 0,
+  "map": 1,
+  "mapFrazionaria": 0,
+  "pieces": 0,
+  "field": 0,
+  "path": 0,
+  "convolution": 0,
+  "rotazioni": 0,
+  "animazioni": 0,
+  "azioni": [],
+  "import": [],
+  "nascoste": 6,
+  "traslucide": [],
+  "luci": 0,
+  "parti": [],
+  "aree": [],
+  "colori": 11,
+  "semi": 0.395,
+  "gioco": 0.193,
+  "lontani": 0.268,
+  "costrutti": [
+   "one",
+   "prl a moneta",
+   "forme",
+   "all",
+   "map"
+  ]
+ }
+}

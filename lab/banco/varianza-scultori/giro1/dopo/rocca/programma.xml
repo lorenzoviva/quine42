@@ -1,0 +1,136 @@
+<!-- rocca di confine: sculpted by claude-opus-5-5 (step 9), the Artist's vote 6/10 -->
+<sequence values="BHE" symmetry="(xy)" soil="E" origin="bottom">
+  <map scale="1/5 1/5 1" values="BHEhwcWtmdnGrsQbl">
+    <rule in="E" out="E"/><rule in="H" out="H"/>
+
+    <all in="E/[Hh]" out="h/*" symmetry="()" steps="3"/>
+    <prl in="E/h" out="h/*" p="0.5" steps="1" symmetry="()"/>
+    <all in="[Hh]/E" out="*/h" symmetry="()" steps="4"/>
+    <prl in="h/E" out="*/h" p="0.5" steps="1" symmetry="()"/>
+    <all in="[Hh]E" out="*h" symmetry="(x)" steps="5"/>
+    <all in="hE" out="*w"/>
+    <all in="wE/*w" out="*w/**"/>
+
+    <one in="wwwwwww/whhhhhh/whhhhhh" out="*******/***ssss/***ssss" symmetry="()" steps="1"/>
+
+    <all in="wE" out="*c" steps="1"/><all in="cE/*c" out="*c/**"/>
+    <all in="cEEEEEE" out="*cccc**" steps="1"/><all in="cE/*c" out="*c/**"/>
+
+    <all in="cE" out="*W"/><all in="WE/*W" out="*W/**"/>
+    <all in="WE" out="*W" steps="1"/><all in="WE/*W" out="*W/**"/>
+
+    <all in="EE/EW" out="**/*t"/>
+    <all steps="2"><rule in="t[EW]" out="*t"/><rule in="t*/*[EW]" out="**/*t"/></all>
+
+    <all in="H/h" out="*/m" symmetry="()" steps="1"/><all in="m/h" out="*/m" symmetry="()"/>
+    <all in="m/w" out="*/d" symmetry="()" steps="1"/>
+    <all in="[dn]/c" out="*/n" symmetry="()"/>
+    <all in="[nG]/W" out="*/G" symmetry="()"/>
+    <all in="[Gr]/E" out="*/r" symmetry="()"/>
+    <all in="dw" out="*d" symmetry="(x)" steps="1"/>
+    <all in="nc" out="*n" symmetry="(x)" steps="1"/>
+    <all in="GW" out="*G" symmetry="(x)" steps="1"/>
+    <prl><rule in="m" out="h"/><rule in="H" out="h"/></prl>
+
+    <all in="h/h/h/h/h/[wd]" out="l/l/l/*/*/*" symmetry="()"/>
+    <all in="wl" out="*h" symmetry="()" steps="2"/>
+    <all in="hl" out="*h" symmetry="()" steps="1"/>
+
+    <one in="WWWWWW/cccccc/cccccc/cccccc" out="******/bbbbbb/bbbbbb/******" steps="1"/>
+    <one in="ccccc/ccccc/ccccc/ccccc/ccccc" out="*****/*****/**Q**/*****/*****" steps="1"/>
+
+    <map scale="5 5 1" values="BEhlswPxAtbcnrqafFWUCYgLROoNGTkMDVj#90#91#92#93#94">
+      <rule in="h" out="hhhhh/hhhhh/hhhhh/hhhhh/hhhhh"/>
+      <rule in="l" out="lllll/lllll/lllll/lllll/lllll"/>
+      <rule in="s" out="sssss/sssss/sssss/sssss/sssss"/>
+      <rule in="w" out="wwwww/wwwww/wwwww/wwwww/wwwww"/>
+      <rule in="d" out="PPPPP/PPPPP/PPPPP/PPPPP/PPPPP"/>
+      <rule in="W" out="xxxxx/xxxxx/xxxxx/xxxxx/xxxxx"/>
+      <rule in="G" out="AAAAA/AAAAA/AAAAA/AAAAA/AAAAA"/>
+      <rule in="t" out="ttttt/ttttt/ttttt/ttttt/ttttt"/>
+      <rule in="b" out="bbbbb/bbbbb/bbbbb/bbbbb/bbbbb"/>
+      <rule in="c" out="ccccc/ccccc/ccccc/ccccc/ccccc"/>
+      <rule in="n" out="nnnnn/nnnnn/nnnnn/nnnnn/nnnnn"/>
+      <rule in="r" out="rrrrr/rrrrr/rrrrr/rrrrr/rrrrr"/>
+      <rule in="Q" out="qqqqq/qaaaq/qaaaq/qaaaq/qqqqq"/>
+      <rule in="E" out="EEEEE/EEEEE/EEEEE/EEEEE/EEEEE"/>
+
+      <all in="l B" out="* D"/>
+      <prl in="l" out="h"/>
+
+      <all steps="1"><rule in="B h" out="h f"/><rule in="B s" out="s f"/></all>
+      <all in="B s" out="s T" steps="1"/>
+      <all in="B h" out="h B" steps="31"/><all in="B s" out="s B" steps="30"/>
+      <all steps="1"><rule in="B h" out="h F"/><rule in="B s" out="s F"/></all>
+      <all steps="31"><rule in="B h" out="h B"/><rule in="B s" out="s B"/></all>
+      <prl><rule in="h" out="F"/><rule in="s" out="F"/></prl>
+
+      <all in="B P" out="w O" steps="1"/>
+      <all in="B A" out="j O" steps="1"/>
+      <all in="B w" out="w W" steps="6"/><all in="B w" out="w U" steps="12"/><all in="B w" out="w W" steps="14"/>
+      <all in="B w" out="w W" steps="6"/><all in="B w" out="w U" steps="12"/><all in="B w" out="w W" steps="15"/>
+      <prl in="w" out="W"/>
+      <all in="B x" out="x C" steps="23"/><prl in="x" out="C"/>
+      <all in="B j" out="j g" steps="34"/><prl in="j" out="g"/>
+      <all in="B t" out="t Y" steps="39"/><prl in="t" out="Y"/>
+      <all in="B b" out="b L" steps="19"/><prl in="b" out="R"/>
+      <all in="B q" out="q *" steps="4"/>
+
+      <all in="RB" out="*R" steps="1"/>
+      <all in="*****/*****/**B**/*****/***** **R**/**R**/RRRRR/**R**/**R**" out="*****/*****/**R**/*****/***** *****/*****/*****/*****/*****" steps="10" symmetry="()"/>
+
+      <union symbol="+" values="WCYgU"/>
+      <union symbol="%" values="WCYg"/>
+      <union symbol="=" values="fF"/>
+      <import file="part-door"/>
+      <import file="part-window"/>
+      <prl in="U" out="W"/>
+      <import file="part-battlements"/>
+      <import file="part-slits"/>
+      <import file="part-cellar"/>
+      <import file="part-stair"/>
+    </map>
+  </map>
+
+  <color symbol="h" value="b89a6e" name="sala del mastio"/>
+  <color symbol="l" value="b89a6e" name="sala sopra la cantina"/>
+  <color symbol="w" value="8a8478" name="muro del mastio"/>
+  <color symbol="s" value="a07a4a" name="scala"/>
+  <color symbol="c" value="9fae6a" hidden="True" area="courtyard" name="cortile"/>
+  <color symbol="m" value="c0a070" name="asse"/>
+  <color symbol="d" value="6b3f22" name="porta del mastio"/>
+  <color symbol="Q" value="4a78a0" name="pozzo"/>
+  <color symbol="b" value="9a5a3a" name="caserma"/>
+  <color symbol="t" value="5e5a52" name="torre"/>
+  <color symbol="P" value="6b3f22" name="soglia"/>
+  <color symbol="A" value="6b3f22" name="soglia del portale"/>
+  <color symbol="x" value="6f6a60" name="cinta"/>
+  <color symbol="j" value="7a7468" name="corpo di guardia"/>
+  <color symbol="n" value="b0a890" area="courtyard" name="lastricato"/>
+  <color symbol="r" value="c2b08a" name="strada"/>
+  <color symbol="q" value="8c8c84" name="vera del pozzo"/>
+  <color symbol="a" value="3f6f9a" name="acqua"/>
+  <color symbol="f" value="9b7448" area="keep" name="pavimento"/>
+  <color symbol="F" value="7d5a36" name="solaio"/>
+  <color symbol="W" value="a39d8f" name="pietra del mastio"/>
+  <color symbol="U" value="2a2622" name="feritoia"/>
+  <color symbol="C" value="7c776c" name="pietra della cinta"/>
+  <color symbol="Y" value="66625a" name="pietra della torre"/>
+  <color symbol="g" value="8e8576" name="pietra del corpo di guardia"/>
+  <color symbol="L" value="c9b48a" name="muro della caserma"/>
+  <color symbol="R" value="a8452e" name="tetto"/>
+  <color symbol="O" value="7a4a28" name="porta"/>
+  <color symbol="o" value="4a2c18" name="assi della porta"/>
+  <color symbol="N" value="3a3430" name="cornice"/>
+  <color symbol="G" value="9cc4d8" name="vetro"/>
+  <color symbol="T" value="a07a4a" name="scala"/>
+  <color symbol="k" value="8a6a44" name="gradini"/>
+  <color symbol="M" value="b5ae9e" name="merli"/>
+  <color symbol="D" value="6e6252" name="pavimento della cantina"/>
+  <color symbol="V" value="54504a" name="muro della cantina"/>
+  <color symbol="#20" hidden="True" name="porta aperta"/>
+  <color symbol="#21" hidden="True" name="assi aperte"/>
+
+  <action name="open" label="Apri la porta"><all><rule in="O" out="#20"/><rule in="o" out="#21"/></all></action>
+  <action name="close" label="Chiudi la porta"><all><rule in="#20" out="O"/><rule in="#21" out="o"/></all></action>
+</sequence>

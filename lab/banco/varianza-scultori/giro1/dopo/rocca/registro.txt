@@ -1,0 +1,9 @@
+[sculptor] propone: «rocca di confine» (struttura grande, Architetto, claude-opus-5-5)
+[kernel → sculptor] scarta: «rocca di confine»: taglia Grande, seme 1: piani: 0 (serve ≥ 2); porta: 15 × 7 voxel (0,94 × 0,44 caselle), una porta è almeno 11 × 30 a ogni taglia; stanza: la più grande in cui s
+[kernel → sculptor] scarta: «rocca di confine»: taglia Grande, seme 1: stanza: la più grande in cui si sta in piedi ha il lato di 24 voxel (1,50 caselle), una stanza ne vuole almeno 28 (1,75) a ogni taglia: s
+[kernel → sculptor] scarta: «rocca di confine»: taglia Grande, seme 1: cantina: dalla porta non si scende in cantina
+[kernel → sculptor] scarta: «rocca di confine»: la cantina non regge, entra senza
+[kernel → sculptor] scarta: «rocca di confine»: taglia Grande, seme 1: cantina: dalla porta non si scende in cantina
+[kernel → sculptor] scarta: «rocca di confine»: taglia Grande, seme 1: cantina: dalla porta non si scende in cantina
+[kernel → sculptor] scarta: «rocca di confine»: la cantina non regge, entra senza
+[artist → sculptor] obietta: «rocca di confine»: 6/10 — Il mastio centrale ha un tetto piatto marrone enorme che, visto dall'alto in 3/4, domina la figura e sembra un tavolo di legno più che una rocca: la piattaforma merlata non si legge come pietra

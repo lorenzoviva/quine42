@@ -138,6 +138,8 @@ export interface Programma {
   n: number;
   tipo: string;
   avviso: boolean;
+  /** It came in without the cellar the request asked for (the kernel threw it away for the cellar, then let it in without, T417). */
+  senzaCantina?: boolean;
   /** The median of the pairs at the game's six seeds and at six far ones; undefined if fewer than two runs finished. */
   gioco?: number;
   lontani?: number;
@@ -228,15 +230,26 @@ function misura(o: A114): void {
       const esito = JSON.parse(fs.readFileSync(file, 'utf8')) as EsitoS7;
       const cls = classOf(esito.classe)!;
       const files = armFilesA114(b);
-      const cellarless = esito.note.some((n) => /entra senza$/.test(n));
-      const cellar = c.req?.cellar && !cellarless ? c.req.cellar : undefined;
-      esito.programmi = esito.chiamate
-        .filter((x) => x.esito === 'passa' && x.compito === 'model.sculpt')
-        .map((x) => {
-          const xml = answerOf(dir, x);
-          const m = xml ? measureProgram(xml, cls, c.req, files, cellar) : { finiti: 0, costrutti: [], errore: 'risposta non trovata' };
-          return { n: x.n, tipo: x.tipo, avviso: !!x.avviso, ...m } satisfies Programma;
-        });
+      const cellar = c.req?.cellar;
+      // What passed, and what came in without the cellar (T417): the last program of a write the kernel threw away for its cellar, which
+      // then passed without it (one note «entra senza» for each such write; the last ones, as `write` gives up on the cellar at its end).
+      const sculptCalls = esito.chiamate.filter((x) => x.compito === 'model.sculpt' && (x.esito === 'passa' || x.esito === 'scartato'));
+      const writes: Chiamata[][] = [];
+      // A write begins with a first program, the whole program after a plan (the plan itself is not checked) or a revision.
+      for (const x of sculptCalls) {
+        if (['primo', 'intero', 'revisione'].includes(x.tipo) || !writes.length) writes.push([]);
+        writes[writes.length - 1]!.push(x);
+      }
+      const withoutCellar = esito.note.filter((n) => /entra senza$/.test(n)).length;
+      const failedForCellar = writes.filter((w) => !w.some((x) => x.esito === 'passa') && /cantina/.test(w[w.length - 1]!.motivo ?? ''));
+      const withoutCellarCalls = (withoutCellar ? failedForCellar.slice(-withoutCellar) : []).map((w) => w[w.length - 1]!);
+      const candidates = [...esito.chiamate.filter((x) => x.esito === 'passa' && x.compito === 'model.sculpt'), ...withoutCellarCalls].sort((a, b) => a.n - b.n);
+      esito.programmi = candidates.map((x) => {
+        const senza = withoutCellarCalls.includes(x);
+        const xml = answerOf(dir, x);
+        const m = xml ? measureProgram(xml, cls, c.req, files, senza ? undefined : cellar) : { finiti: 0, costrutti: [], errore: 'risposta non trovata' };
+        return { n: x.n, tipo: x.tipo, avviso: !!x.avviso, ...(senza ? { senzaCantina: true } : {}), ...m } satisfies Programma;
+      });
       const prog = path.join(dir, 'programma.xml');
       if (fs.existsSync(prog)) {
         const xml = fs.readFileSync(prog, 'utf8');
