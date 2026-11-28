@@ -798,6 +798,15 @@ strati del mondo e programma degli strati di ogni ambiente (`genesis.strata`, pr
   piano nuovo dice `climates: true` e uno che non lo dice si posa sulla bozza su cui è stato fatto, con tutti i climi (`genDraft(cx, cy,
   plan)`, `draftBefore`), così solo i luoghi nuovi cambiano. `lab/scripts/climi-bozze.ts` lo misura su un universo del disco.
   `tests/climi.test.ts`.
+- **La natura nella bozza** (ADR-0285, T541, kernel 0.11.6): `world.nature()` arriva a Lua come una vista (`userdata`), e il generatore
+  la controllava con `type(nature) == "table"`: non vedeva né il rilievo vero né l'arcipelago, e la bozza era quella dei colli in ogni
+  mondo. Ora la legge con `is_data`: col rilievo vero (anche di un pianeta) la bozza dei luoghi nuovi ha la roccia nuda `k` dei massicci
+  dove il rilievo sale (le cime fredde di neve dove il clima la ammette), in un arcipelago la terra dentro le isole del kernel è terra e non
+  una laguna del mare del continente. `generate_relief` resta quello del continente (`relief_at` senza il ramo `islands`, che non girava;
+  il kernel vi posa le isole con `islandRelief`), così il suolo dei luoghi pianificati non si muove. Ogni piano nuovo dice `nature: true`;
+  uno che non lo dice, in un mondo del rilievo vero o in un arcipelago, si posa sulla bozza su cui è stato fatto (`draftOfBefore`,
+  `draftBefore.nature`: `world.nature()` non vi dice il rilievo vero e dice il continente). L'impronta del seme non cambia.
+  `tests/natura-generatore.test.ts`.
 - **I timbri e gli ambienti per le strutture a 16** (ADR-0211, T407, kernel 0.9.1): ogni edificio che un timbro o un ambiente del seme
   disegna tiene la struttura per cui è tagliato, nei due versi, senza scendere né sporgere (`STAMP_SIZES` in `stamps.ts`: il tempio
   di 10 × 10 un'Enorme; casa (7-8), mastio del castello, caserma della fortezza (14 di lato), torre, piramide (7 × 9), sotterraneo (le
