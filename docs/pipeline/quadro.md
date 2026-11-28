@@ -3,7 +3,7 @@
 > La fotografia che l'orchestratore riscrive e che chi lo sostituisce legge per prima (`orchestra.md`, punto 7): sotto le 75 righe, niente diario.
 > Gli eventi sono in [`orchestrazione.md`](orchestrazione.md).
 
-Aggiornato il 28/11/2026 00:20 CET, epoca 741 (claude). Crediti: vedi `stato`.
+Aggiornato il 28/11/2026 01:12 CET, epoca 742 (claude). Crediti: vedi `stato`.
 
 ## Stato attuale
 
@@ -15,9 +15,9 @@ Aggiornato il 28/11/2026 00:20 CET, epoca 741 (claude). Crediti: vedi `stato`.
 
 ## Pronti e priorità
 
-- **In corso:** T519, T559 (`claude` `high`); T533 (p0) pronto, parte sul terzo slot.
-- **Crediti al 27/11 21:39 CET (residuo):** `claude` 5h 0 % (reset 23:59 CET), `week (all models)` 58 % (reset 03/12 16:59 CET; riepilogo `stato` segna `settimana 1 %`), fermo fino alle 23:59 CET; `agy` (`Gemini Models`) settimana 86 %, 5h 95 % (reset 23:14 CET); `fable` sospeso; generatore acceso, fermo su Claude.
-- **Pronti in coda (11, tutti su `claude`, nessuno spostabile su `agy` per browser/kernel/MJ):** p1 `T559`; p2 `T549`, `T550`, `T551`; p3 `T511`, `T519`, `T520`, `T523`, `T541`; p4 `T481`, `T483`. `daApprovare`: `T369`.
+- **In corso:** T533 (p0, `claude` `max`), T559 (p1, `claude` `high`); terzo slot libero → prossimo pronto T549.
+- **Crediti al 28/11 01:11 CET (usato):** `claude` 5h 50 % (reset 05:00 CET), settimana 54 % (reset 03/12 17:00 CET); `agy` (`Gemini Models`) settimana 86 %, 5h 100 % (reset 06:07 CET); `fable` sospeso.
+- **Pronti in coda (9, tutti su `claude`):** p2 `T549`, `T550`, `T551`; p3 `T511`, `T520`, `T523`, `T541`; p4 `T481`, `T483`. `daApprovare`: `T369`.
 
 ## Attese dall'autore
 
@@ -36,5 +36,5 @@ Aggiornato il 28/11/2026 00:20 CET, epoca 741 (claude). Crediti: vedi `stato`.
 
 ## Ultime 2 epoche
 
+- **742 (claude):** T519 integrato (`39ef6406`, editor MJ che rifà solo ciò che è cambiato; browser verificato); in corso T533, T559.
 - **741 (claude):** T532 integrato (`70a8128b`); T533 sbloccato.
-- **739 (neon):** rotazione su `neon` (Claude a limite 5h); T532 sospeso a fine lavoro (riprende dopo le 00:01 CET); nessun pronto spostabile su `agy`.
