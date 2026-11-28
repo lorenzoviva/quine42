@@ -2319,7 +2319,7 @@ describe('i modelli di Claude distinti e lo sforzo (T255)', () => {
     }
     for (const piano of ['pro', 'max5x', 'max20x']) for (const p of ['sonnet', 'haiku']) expect(config.piani.claude[piano].disponibili).toContain(p);
     for (const piano of ['pro', 'ultra']) for (const p of ['agy-opus', 'agy-sonnet']) expect(config.piani.google[piano].disponibili).toContain(p);
-    expect(config.limiti.provider).toEqual({ claude: 3, agy: 1 });
+    expect(config.limiti.provider).toEqual({ claude: 3, agy: 2 });
     for (const p of ['agy-opus', 'agy-sonnet']) expect(config.providers[p]).toMatchObject({ cmd: 'agy', browser: false, abbonamento: 'google', ratioSessioneSettimana: 2, contatori: '^Claude and GPT models$' });
     expect(config.providers.sonnet.ratioSessioneSettimana).toBe(config.providers.claude.ratioSessioneSettimana);
     expect(config.providers.haiku.ratioSessioneSettimana).toBe(config.providers.claude.ratioSessioneSettimana);
@@ -2364,15 +2364,18 @@ describe('i modelli di Claude distinti e lo sforzo (T255)', () => {
     expect(P.fitsOn('sonnet', t, { budget, live: [], config })).toBe(true);
     expect(P.fitsOn('sonnet', t, { budget, live: [{ provider: 'claude', stima: 14 }], config })).toBe(false); // 20 - 14 < 5 + riserva
     expect(P.fitsOn('sonnet', t, { budget, live: [{ provider: 'gemini', stima: 14 }], config })).toBe(true);
-    // Tre task sulla CLI di Claude, di qualunque modello, e il quarto aspetta.
+    // Sulla CLI di Claude al più `limiti.provider.claude` task, di qualunque modello.
     const full = { sonnet: { residuo: 90, sessione: 100, slot: 1, tetto: 1 } };
     const small = { estimate: 1, priority: 10 };
-    const three = [{ provider: 'claude', stima: 1 }, { provider: 'claude', stima: 1 }, { provider: 'fable', stima: 1 }];
-    expect(P.fitsOn('sonnet', small, { budget: full, live: three, config })).toBe(false);
-    expect(P.fitsOn('sonnet', small, { budget: full, live: three.slice(1), config })).toBe(true);
-    // agy: uno solo, anche se è di un altro modello.
+    const claudePool = ['claude', 'claude', 'fable'];
+    const claudeLive = Array.from({ length: config.limiti.provider.claude }, (_, i) => ({ provider: claudePool[i % claudePool.length], stima: 1 }));
+    expect(P.fitsOn('sonnet', small, { budget: full, live: claudeLive, config })).toBe(false);
+    expect(P.fitsOn('sonnet', small, { budget: full, live: claudeLive.slice(1), config })).toBe(true);
+    // Su agy al più `limiti.provider.agy` task, anche se sono di altri modelli e su un altro conto.
     const agy = { 'agy-sonnet': { residuo: 90, sessione: 100, slot: 1, tetto: 1 } };
-    expect(P.fitsOn('agy-sonnet', small, { budget: agy, live: [{ provider: 'argon', stima: 1 }], config })).toBe(false);
+    const agyLive = Array.from({ length: config.limiti.provider.agy }, (_, i) => ({ provider: i % 2 === 0 ? 'argon' : 'gemini', stima: 1 }));
+    expect(P.fitsOn('agy-sonnet', small, { budget: agy, live: agyLive, config })).toBe(false);
+    expect(P.fitsOn('agy-sonnet', small, { budget: agy, live: agyLive.slice(1), config })).toBe(true);
     expect(P.fitsOn('agy-sonnet', small, { budget: agy, live: [], config })).toBe(true);
   });
 
@@ -2693,15 +2696,18 @@ describe('Gemini 4 Neon nella pipeline (T465)', () => {
   ].join('\n');
   const counters = () => (P.parseUsage('gemini', USAGE) ?? []).filter((c) => new RegExp(config.providers.neon.contatori).test(c.nome));
 
-  it('il provider su agy: modello, piani Pro e Ultra, tetto 1, nessun tetto della CLI sale, non orchestra da solo', () => {
+  it('il provider su agy: modello, piani Pro e Ultra, tetto 2 in config.json (1 nella fixture), non orchestra nella fixture', () => {
     for (const cfg of [config, realConfig]) {
       expect(cfg.providers.neon).toMatchObject({ cmd: 'agy', modello: 'Gemini 4 Neon', browser: false, abbonamento: 'google', stessoContoDi: 'gemini' });
       expect(cfg.providers.neon.args).toContain('gemini-4-neon-high');
       expect(cfg.providers.neon.livelli).toEqual(['low', 'medium', 'high', 'xhigh']);
       for (const piano of ['pro', 'ultra']) expect(cfg.piani.google[piano].disponibili).toContain('neon');
-      expect(cfg.limiti.modello.neon).toBe(1);
-      expect(cfg.limiti.provider).toEqual({ claude: 3, agy: 1 });
     }
+    expect(config.limiti.modello.neon).toBe(1);
+    expect(config.limiti.provider).toEqual({ claude: 3, agy: 1 });
+    expect(realConfig.limiti.modello.neon).toBe(2);
+    expect(realConfig.limiti.provider).toEqual({ claude: 3, agy: 2 });
+    expect(P.ceilingOf('neon', realConfig)).toBe(2);
     expect(config.providers.neon.orchestrabile).toBe(false);
     expect(P.ceilingOf('neon', config)).toBe(1);
     expect(P.providerEnabled('neon', config)).toBe(true);
