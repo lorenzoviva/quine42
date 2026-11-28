@@ -15,7 +15,7 @@ Aggiornato il 28/11/2026 08:25 CET, epoca 753 (claude). Crediti: vedi `stato`.
 
 ## Pronti e priorità
 
-- **In corso:** `T564` (integra T562, conflitto in AGENTS.md). Le cartelle `worktrees/t533` e `t534` restano su disco (occupate): da togliere a mano.
+- **In corso:** `T565` (integra T564 = T562+T549 sopra T563; conflitti in AGENTS.md e sculptor-trades.test.ts). T564 fatto, kernel 0.11.2. Le cartelle `worktrees/t533` e `t534` restano su disco (occupate): da togliere a mano.
 - **Crediti al 28/11 05:35 CET (rimasti):** `claude` 5h 79 % (reset 09:00 CET), settimana 48 % (reset 03/12 17:00 CET); `agy` settimana 85 %, 5h 99 %; `fable` sospeso.
 - **Pronti in coda (8, tutti su `claude`):** p2 `T550`, `T551`; p3 `T511`, `T520`, `T523`, `T541`; p4 `T481`, `T483`. `daApprovare`: `T369`.
 
