@@ -86,8 +86,29 @@ export const API_LEDGER = 'spesa-api-claude.json';
 const monthOf = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
 const MONTHS = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
 
+/**
+ * The queue's ledger as `readLedger` of tools/abbonamenti/api.ts reads it (T587): undefined when there is none, its spare (`.bak`) when the
+ * file does not read, and `{ illeggibile }` when neither does: never an unreadable file taken for nothing spent.
+ */
+export function readApiLedger(file) {
+  const attempt = (f) => {
+    let text;
+    try { text = fs.readFileSync(f, 'utf8'); } catch (e) { return e?.code === 'ENOENT' ? 'missing' : 'bad'; }
+    try {
+      const l = JSON.parse(text);
+      return l && typeof l === 'object' && !Array.isArray(l) && l.mesi && typeof l.mesi === 'object' ? l : 'bad';
+    } catch { return 'bad'; }
+  };
+  const main = attempt(file);
+  if (typeof main === 'object') return main;
+  const spare = attempt(`${file}.bak`);
+  if (typeof spare === 'object') return spare;
+  return main === 'missing' && spare === 'missing' ? undefined : { illeggibile: true };
+}
+
 /** What the API spent in the month of `nowMs` and the ceiling (the queue's, else config.json's); undefined without a ledger nor `api`. */
 export function apiSpend(ledger, conf = {}, nowMs = Date.now()) {
+  if (ledger?.illeggibile) return { speso: 0, spesoCli: 0, chiamate: 0, illeggibile: true, ...(conf.tettoApi ? { tetto: conf.tettoApi } : {}), fermo: { motivo: `il registro della spesa API (${API_LEDGER}) non si legge, né la sua riserva`, t: new Date(nowMs).toISOString() } };
   if (!ledger || typeof ledger !== 'object') return conf.api ? { speso: 0, spesoCli: 0, chiamate: 0, ...(conf.tettoApi ? { tetto: conf.tettoApi } : {}) } : undefined;
   const m = ledger.mesi?.[monthOf(new Date(nowMs))] ?? {};
   const tetto = Number(ledger.tetto) > 0 ? Number(ledger.tetto) : conf.tettoApi;
@@ -104,6 +125,7 @@ const usdText = (v) => `${v.toFixed(2)} $`;
 /** The line of `stato` for the API's spend. */
 export function apiLine(spend, nowMs = Date.now()) {
   const month = MONTHS[new Date(nowMs).getMonth()];
+  if (spend.illeggibile) return `  crediti API di Anthropic: spesa non nota, ${spend.fermo.motivo}`;
   return `  crediti API di Anthropic: speso ${usdText(spend.speso)}${spend.tetto ? ` di ${usdText(spend.tetto)}` : ''} a ${month} (la CLI dice ${usdText(spend.spesoCli)}), ${spend.chiamate} chiamate`
     + (spend.servitore ? `, la coda servita dal processo ${spend.servitore.pid} dal ${spend.servitore.dal}` : '')
     + (spend.fermo ? `, ferma: ${spend.fermo.motivo} (${spend.fermo.t})` : '');
@@ -163,7 +185,8 @@ export function nextUniverse(list = [], state = {}, { reset, nowMs = Date.now(),
 export function generatorDecision({ conf, list = [], state = {}, b = {}, stopping = false, running = false, nowMs = Date.now(), progressOf, api }) {
   const session = b.sessione ?? b.residuo ?? 100;
   const halted = !conf.api && ((b.fermoFino && Date.parse(b.fermoFino) > nowMs) || b.sospeso);
-  const over = conf.api && api?.tetto && api.speso >= api.tetto ? `crediti API al tetto (${usdText(api.speso)} di ${usdText(api.tetto)})` : undefined;
+  const over = conf.api && api?.illeggibile ? 'il registro della spesa API non si legge: la spesa contata non è nota'
+    : conf.api && api?.tetto && api.speso >= api.tetto ? `crediti API al tetto (${usdText(api.speso)} di ${usdText(api.tetto)})` : undefined;
   const why = stopping ? 'la pipeline si spegne'
     : !conf.acceso || state.spento ? 'spento dall’autore'
     : over ?? (halted ? `${conf.provider} è fermo o sospeso` : undefined);
@@ -253,7 +276,7 @@ export class Generator {
   /** What the queue paid with the API spent this month (T542), from its ledger. */
   apiSpend(nowMs = Date.now()) {
     const dir = path.resolve(this.repo, this.conf.cartellaUniversi);
-    return apiSpend(readJson(path.join(dir, '.queue', API_LEDGER), undefined), this.conf, nowMs);
+    return apiSpend(readApiLedger(path.join(dir, '.queue', API_LEDGER)), this.conf, nowMs);
   }
   load() { return readJson(this.stateFile, {}); }
   save(s) { writeJson(this.stateFile, s); }
