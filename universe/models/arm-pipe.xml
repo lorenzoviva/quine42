@@ -1,0 +1,25 @@
+<!-- A pipe (T549, ADR-0280: an arm of the seed, written by hand): half a length of pipe, from the middle of a tile (y=0) to its edge (y=9, the
+     front), which the kernel turns toward every neighbour of the same terrain. The pipe on a saddle low on the ground, its corners rounded, a
+     flange where it meets the next tile's; the seed rusts it here and there, never the flange. -->
+<sequence values="BMmRFS" size="20 10 8" name="Tubo">
+  <color symbol="M" value="6f7f74" name="metallo"/>
+  <color symbol="m" value="5d6b61" name="metallo in ombra"/>
+  <color symbol="R" value="8a5e40" name="ruggine"/>
+  <color symbol="F" value="4f5a53" name="flangia"/>
+  <color symbol="S" value="3a3d3b" name="sella"/>
+  <!-- The saddle, the pipe with its corners rounded, the flange -->
+  <box at="9.5 4.5 0" size="4 2 1" color="S"/>
+  <box at="9.5 4.5 1" size="6 10 6" color="M"/>
+  <box at="7 4.5 1" size="1 10 1" color="B"/>
+  <box at="12 4.5 1" size="1 10 1" color="B"/>
+  <box at="7 4.5 6" size="1 10 1" color="B"/>
+  <box at="12 4.5 6" size="1 10 1" color="B"/>
+  <box at="9.5 4.5 1" size="6 10 1" color="m" on="M"/>
+  <box at="9.5 9 0" size="8 1 8" color="F"/>
+  <box at="6 9 0" size="1 1 1" color="B"/>
+  <box at="13 9 0" size="1 1 1" color="B"/>
+  <box at="6 9 7" size="1 1 1" color="B"/>
+  <box at="13 9 7" size="1 1 1" color="B"/>
+  <!-- The seed: where it rusts -->
+  <prl in="M" out="R" p="0.04" steps="1"/>
+</sequence>

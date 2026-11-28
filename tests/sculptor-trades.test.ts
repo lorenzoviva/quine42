@@ -28,7 +28,7 @@ const section = (t: Trade) => sculptorSection(bundledFiles, t);
 
 /** What only the new text of each trade says (T470): its title and a line of it. */
 const MARKS: Record<Trade, string[]> = {
-  landscaper: ['## Growing like nature', 'the lowest quarter stays still', 'Write no animation for it', 'The crown stays on its wood', '## Cover', 'Nothing floats: every blade'],
+  landscaper: ['## Growing like nature', 'the lowest quarter stays still', 'Write no animation for it', 'The crown stays on its wood', '## Cover', 'Nothing floats: every blade', '## Arms', 'which is this one turned round'],
   joiner: ['## What the world does with them', 'labelled by the part', "the handle, not the hammer's head", 'without `close` the chest stays open'],
   tailor: ['## Every body', 'from the outside in', 'two main colours'],
   figurist: ['## How the kernel moves a figure', 'swing in diagonal pairs', 'without `part="arm"` nothing is seen'],
@@ -41,10 +41,12 @@ const MARKS: Record<Trade, string[]> = {
  * Measured with countTokens in `misure-s4.md`; here at 3.3 characters a token, what the core and the sections measured (3.28-3.32).
  */
 // The landscaper 50 more since T545 (ADR-0269): the line of its new class, `cover`, in its section (`@@CLASSES@@`); 200 more since T546
-// (ADR-0275): its «Cover», how a cover is sculpted, which every Genesis asks for.
+// (ADR-0275): its «Cover», how a cover is sculpted, which every Genesis asks for; 200 more since T549 (ADR-0280): the line of its class `arm`
+// and its «Arms», how the arm of a line joins the next tile's.
 // Every trade 350 more since T535 (A1-10 of T500, ADR-0278): the core's nodes as the original runs them (the loops, `p` a coin of the `prl`
 // only, `path` that runs again, the map that ends the run, the shapes as anchors and the growth that varies), some 1 140 characters.
-const BUDGET: Record<Trade, number> = { landscaper: 4250, joiner: 4050, tailor: 4250, figurist: 4150, mason: 4250, coachbuilder: 4350 };
+// The landscaper 50 more since T565: its «Arms» (T549) and the core of T535 together measure some 4 452 tokens.
+const BUDGET: Record<Trade, number> = { landscaper: 4500, joiner: 4050, tailor: 4250, figurist: 4150, mason: 4250, coachbuilder: 4350 };
 const CHARS_PER_TOKEN = 3.3;
 
 /** A Council that keeps what it sent. */
