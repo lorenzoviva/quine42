@@ -241,9 +241,10 @@ describe('T542 — la pipeline e il generatore', () => {
     expect(G.generatorDecision({ conf, list, b, api: { speso: 100, tetto: 100 } })).toMatchObject({ azione: 'attende', motivo: expect.stringMatching(/crediti API al tetto/) });
     expect(G.generatorDecision({ conf, list, b, running: true, api: { speso: 100.2, tetto: 100 } })).toMatchObject({ azione: 'ferma' });
     expect(G.generatorDecision({ conf, list, b, running: true, api: { speso: 1, tetto: 100 } })).toMatchObject({ azione: 'continua' });
-    expect(G.generatorDecision({ conf, list, b, wanting: true, api: { speso: 1, tetto: 100 } })).toMatchObject({ azione: 'attende' });
-    // On the subscription the same week holds it back.
-    expect(G.generatorDecision({ conf: G.generatorConf({}), list, b }).azione).toBe('attende');
+    // Outside the places since T569: a ready task does not hold it back.
+    expect(G.generatorDecision({ conf, list, b, wanting: true, api: { speso: 1, tetto: 100 } })).toMatchObject({ azione: 'avvia' });
+    // On the subscription the same 5-hour window holds it back.
+    expect(G.generatorDecision({ conf: G.generatorConf({}), list, b })).toMatchObject({ azione: 'attende', motivo: expect.stringMatching(/finestra delle 5 ore/) });
   });
 
   it('stato dice la spesa dei crediti API del mese', () => {

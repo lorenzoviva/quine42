@@ -1,8 +1,8 @@
-// The generator of the leftover credits (T88, ADR-0177): when a subscription would reach its weekly reset with credits left
-// even with every slot full, the pipeline runs the deferred generation (T207, ADR-0143: `npm run genera`) on the next universe
-// of `generazione` in config.json, within what is left and the ceiling of each universe. It holds one place under the ceiling
-// of its CLI (`limiti.provider`), which does not change, and always gives it back to a ready task; stopping it keeps the work
-// done (the generation writes only whole valid steps, and resumes from them). The author turns it off with `generatore spegni`.
+// The generator (T88, ADR-0177; outside the places since T569, ADR-0285): when it is on and a universe of `generazione` in config.json is
+// within its ceilings, the pipeline runs the deferred generation (T207, ADR-0143: `npm run genera`) on it. It runs outside the places: it does
+// not count under the ceiling of its CLI (`limiti.provider`) nor in the slots of the forecast, takes no place from a task and does not stop for
+// a ready one; there is no condition on what the week would have left at its reset. Stopping it keeps the work done (the generation writes only
+// whole valid steps, and resumes from them). The author turns it off with `generatore spegni`.
 //
 // An entry of `generazione` may ask for a regeneration instead (T411, ADR-0216: `"rigenera": "modelli"`, `npm run genera -- <u> --rigenera
 // modelli`): it has its own progress (`<nome>.rigenera-modelli.json`) and its own place in the state (`<nome>:rigenera-modelli`), so a
@@ -10,7 +10,8 @@
 //
 // Paid with Anthropic's API credits (T542, ADR-0262: `"api": true` in `generatore`): the queue is served with `--api` (the key and the ceiling in
 // the `.env`, `QUINE_CODA_TETTO_API`, or `tettoApi` here), the subscription's week and 5-hour window do not hold it back, the ledger next to
-// the queue does (`spesa-api-claude.json`): at the ceiling it waits. `stato` says what the API spent this month in any case.
+// the queue does (`spesa-api-claude.json`): at the ceiling it waits. `stato` says what the API spent this month in any case. On the
+// subscription (`api: false`) the 5-hour window still holds it back (`sessioneMinima`, `sessioneArresto`), and a provider stopped or suspended.
 //
 // No dependency on pipeline.mjs (which imports this): the decisions are pure functions of the budget, the state and the
 // universes' progress; `Generator` adds the processes and the state file (`.pipeline/generatore.json`).
@@ -61,9 +62,6 @@ export function generatorConf(config = {}) {
   return {
     acceso: g.acceso !== false,
     provider: g.provider ?? 'claude',
-    minimo: g.minimo ?? 10,
-    // Until the week is spent (the author, 18/11): the leftover is the week's residue, not the forecast at the reset.
-    esaurisci: g.esaurisci === true,
     sessioneMinima: g.sessioneMinima ?? 30,
     sessioneArresto: g.sessioneArresto ?? 15,
     comando: g.comando ?? ['npm', 'run', 'genera', '--', '{universo}', '--tema', '{ambientazione}', '--partita', '{partita}', '--tetto', '{tetto}'],
@@ -109,35 +107,6 @@ export function apiLine(spend, nowMs = Date.now()) {
   return `  crediti API di Anthropic: speso ${usdText(spend.speso)}${spend.tetto ? ` di ${usdText(spend.tetto)}` : ''} a ${month} (la CLI dice ${usdText(spend.spesoCli)}), ${spend.chiamate} chiamate`
     + (spend.servitore ? `, la coda servita dal processo ${spend.servitore.pid} dal ${spend.servitore.dal}` : '')
     + (spend.fermo ? `, ferma: ${spend.fermo.motivo} (${spend.fermo.t})` : '');
-}
-
-/**
- * The pace of a week (% per ms) from the samples since its last refill within `giorni`, as `forecastEmpty` reads them;
- * 0 when it is not being used, undefined when there is too little to say.
- */
-export function paceOf(storia = [], nowMs = Date.now(), giorni = 3) {
-  const recent = storia.filter((s) => nowMs - Date.parse(s.t) <= giorni * DAY);
-  let start = 0;
-  for (let i = 1; i < recent.length; i++) if (recent[i].residuo > recent[i - 1].residuo) start = i;
-  const seg = recent.slice(start);
-  if (seg.length < 2) return undefined;
-  const ms = Date.parse(seg.at(-1).t) - Date.parse(seg[0].t);
-  if (ms < 3_600_000) return undefined; // under an hour of samples the pace is noise
-  return Math.max(0, (seg[0].residuo - seg.at(-1).residuo) / ms);
-}
-
-/**
- * What would be left of the week at its reset with every slot full: the pace of the last days scaled from the slots it ran
- * with to the ceiling (`tetto / slot`). Undefined without a reset or a pace.
- */
-export function leftoverAtReset({ residuo = 100, storia = [], reset, slot = 1, tetto = 1, nowMs = Date.now(), giorni = 3 }) {
-  if (!reset) return undefined;
-  const until = Date.parse(reset) - nowMs;
-  if (!(until > 0)) return undefined;
-  const pace = paceOf(storia, nowMs, giorni);
-  if (pace === undefined) return undefined;
-  const full = pace * Math.max(1, tetto / Math.max(1, slot));
-  return round(residuo - full * until);
 }
 
 /** The modes a regeneration may have (T411): today only the models. */
@@ -186,61 +155,30 @@ export function nextUniverse(list = [], state = {}, { reset, nowMs = Date.now(),
 }
 
 /**
- * What the generator does at a check: `avvia` (with the universe and the ceiling to give it), `ferma` (with why), or
- * nothing (`continua`, `attende` with why). `live` are the tasks running on its account's CLI; `wanting` says that a ready
- * task of that CLI would start if the generator were not there.
+ * What the generator does at a check (T569): `avvia` (with the universe and the ceiling to give it), `ferma` (with why), or nothing
+ * (`continua`, `attende` with why). Never the tasks: it holds no place among them and gives none back. On the API's credits only their
+ * ceiling holds it back, each universe up to the whole of its run (`--tetto 100`: the week the generation measures is not what pays); on the
+ * subscription the 5-hour window and a stopped provider, each universe up to its ceiling of the week.
  */
-export function generatorDecision({ conf, list = [], state = {}, b = {}, live = 0, ceiling = 1, wanting = false, stopping = false, running = false, nowMs = Date.now(), giorni = 3, riserva = 3, progressOf, api }) {
-  if (conf.api) return apiDecision({ conf, list, state, b, live, ceiling, wanting, stopping, running, nowMs, giorni, api });
-  const reset = b.resetSettimana;
-  const leftover = conf.esaurisci && b.residuo !== undefined ? b.residuo
-    : leftoverAtReset({ residuo: b.residuo, storia: b.storia, reset, slot: b.slot, tetto: b.tetto, nowMs, giorni });
+export function generatorDecision({ conf, list = [], state = {}, b = {}, stopping = false, running = false, nowMs = Date.now(), progressOf, api }) {
   const session = b.sessione ?? b.residuo ?? 100;
-  const halted = (b.fermoFino && Date.parse(b.fermoFino) > nowMs) || b.sospeso;
+  const halted = !conf.api && ((b.fermoFino && Date.parse(b.fermoFino) > nowMs) || b.sospeso);
+  const over = conf.api && api?.tetto && api.speso >= api.tetto ? `crediti API al tetto (${usdText(api.speso)} di ${usdText(api.tetto)})` : undefined;
   const why = stopping ? 'la pipeline si spegne'
     : !conf.acceso || state.spento ? 'spento dall’autore'
-    : wanting ? 'un task pronto vuole lo slot'
-    : halted ? `${conf.provider} è fermo o sospeso`
-    : undefined;
+    : over ?? (halted ? `${conf.provider} è fermo o sospeso` : undefined);
   if (running) {
-    const stop = why
-      ?? (session < conf.sessioneArresto ? `finestra delle 5 ore al ${session} % (sotto il ${conf.sessioneArresto} %)` : undefined)
-      ?? (leftover !== undefined && leftover <= riserva ? `al reset non avanzerebbe più niente (${leftover} %)` : undefined);
-    return stop ? { azione: 'ferma', motivo: stop, leftover } : { azione: 'continua', leftover };
+    const stop = why ?? (!conf.api && session < conf.sessioneArresto ? `finestra delle 5 ore al ${session} % (sotto il ${conf.sessioneArresto} %)` : undefined);
+    return stop ? { azione: 'ferma', motivo: stop } : { azione: 'continua' };
   }
-  const wait = why
-    ?? (live + 1 > ceiling ? `nessun posto sotto il tetto della CLI (${live} di ${ceiling})` : undefined)
-    ?? (session < conf.sessioneMinima ? `finestra delle 5 ore al ${session} % (parte dal ${conf.sessioneMinima} %)` : undefined)
-    ?? (leftover === undefined ? 'nessuna previsione dell’avanzo (serve il ritmo di almeno un’ora e il reset)' : undefined)
-    ?? (leftover < conf.minimo ? `al reset avanzerebbe il ${leftover} % (parte dal ${conf.minimo} %)` : undefined);
-  if (wait) return { azione: 'attende', motivo: wait, leftover };
-  const next = nextUniverse(list, state, { reset, nowMs, progressOf });
-  if (!next) return { azione: 'attende', motivo: 'nessun universo da generare', leftover };
-  const tetto = round(Math.min(next.tettoSettimana ?? 10, next.speso + leftover - riserva));
-  return { azione: 'avvia', universo: next, tetto, leftover };
+  const wait = why ?? (!conf.api && session < conf.sessioneMinima ? `finestra delle 5 ore al ${session} % (parte dal ${conf.sessioneMinima} %)` : undefined);
+  if (wait) return { azione: 'attende', motivo: wait };
+  const next = nextUniverse(list, state, { reset: b.resetSettimana, nowMs, progressOf: conf.api ? () => undefined : progressOf });
+  if (!next) return { azione: 'attende', motivo: 'nessun universo da generare' };
+  return { azione: 'avvia', universo: next, tetto: conf.api ? 100 : next.tettoSettimana ?? 10 };
 }
 
 /** The outcome the generation printed last (`finito|tetto|interrotto|errore[: motivo] — n passi`). */
-/**
- * The decision when the queue is paid with the API (T542): the author's switch, a ready task and the ceiling of the CLI as always; the
- * subscription's week and window do not count, the API's ceiling does. Each universe up to the whole of its run (`--tetto 100`: the week
- * the generation measures is not what pays).
- */
-function apiDecision({ conf, list, state, b, live, ceiling, wanting, stopping, running, nowMs, giorni, api }) {
-  const leftover = leftoverAtReset({ residuo: b.residuo, storia: b.storia, reset: b.resetSettimana, slot: b.slot, tetto: b.tetto, nowMs, giorni });
-  const over = api?.tetto && api.speso >= api.tetto ? `crediti API al tetto (${usdText(api.speso)} di ${usdText(api.tetto)})` : undefined;
-  const why = stopping ? 'la pipeline si spegne'
-    : !conf.acceso || state.spento ? 'spento dall’autore'
-    : wanting ? 'un task pronto vuole lo slot'
-    : over;
-  if (running) return why ? { azione: 'ferma', motivo: why, leftover } : { azione: 'continua', leftover };
-  const wait = why ?? (live + 1 > ceiling ? `nessun posto sotto il tetto della CLI (${live} di ${ceiling})` : undefined);
-  if (wait) return { azione: 'attende', motivo: wait, leftover };
-  const next = nextUniverse(list, state, { reset: b.resetSettimana, nowMs, progressOf: () => undefined });
-  if (!next) return { azione: 'attende', motivo: 'nessun universo da generare', leftover };
-  return { azione: 'avvia', universo: next, tetto: 100, leftover };
-}
-
 export function readOutcome(text = '') {
   const all = [...String(text).matchAll(/^(finito|tetto|interrotto|errore)(?::\s*(.*?))?\s+—\s+\d+ passi/gm)];
   const last = all.at(-1);
@@ -249,8 +187,8 @@ export function readOutcome(text = '') {
 
 /**
  * What a generation that ended says of its universe (mutates `state.universi`): finished for good; its ceiling reached this
- * week (until the reset); an error, or an exit without an outcome (tried again in some hours). A ceiling that was only the
- * leftover of this run, or an interruption, changes nothing: it resumes from there.
+ * week (until the reset); an error, or an exit without an outcome (tried again in some hours). A ceiling under the universe's
+ * (the API's run), or an interruption, changes nothing: it resumes from there.
  */
 export function settle(state, run, outcome, { speso = 0, reset, nowMs = Date.now() } = {}) {
   const universi = (state.universi ??= {});
@@ -322,18 +260,17 @@ export class Generator {
   isOff() { return Boolean(readJson(this.switchFile, undefined)?.spento); }
   running(s = this.load()) { return Boolean(s.corrente?.pid && this.isAlive(s.corrente.pid)); }
 
-  /** A check: settles a generation that ended, stops the one that must give way, starts one on what is left. */
-  tick({ budget = {}, live = 0, ceiling = 1, wanting = false, stopping = false, nowMs = Date.now() } = {}) {
+  /** A check: settles a generation that ended, stops the one that must stop, starts one if it may. */
+  tick({ budget = {}, stopping = false, nowMs = Date.now() } = {}) {
     const s = this.load();
     const conf = this.conf;
     const b = budget[conf.provider] ?? {};
     if (s.corrente && !this.isAlive(s.corrente.pid)) this.ended(s, b, nowMs);
     const d = generatorDecision({
-      conf, list: this.config.generazione ?? [], state: { ...s, spento: this.isOff() }, b, live, ceiling, wanting, stopping,
-      running: Boolean(s.corrente), nowMs, giorni: this.config.giorniPrevisione ?? 3, riserva: conf.esaurisci ? 0 : this.config.riserva ?? 3, progressOf: this.progressOf,
-      api: this.apiSpend(nowMs),
+      conf, list: this.config.generazione ?? [], state: { ...s, spento: this.isOff() }, b, stopping,
+      running: Boolean(s.corrente), nowMs, progressOf: this.progressOf, api: this.apiSpend(nowMs),
     });
-    s.avanzo = d.leftover;
+    delete s.avanzo; // the forecast of the leftover, before T569
     s.controllo = new Date(nowMs).toISOString();
     if (d.azione === 'ferma') this.halt(s, d.motivo, b, nowMs);
     else if (d.azione === 'avvia') this.start(s, d, b, nowMs);
@@ -355,9 +292,9 @@ export class Generator {
     const coda = this.serveQueue(stamp, nowMs);
     const pid = this.spawnLogged(args, log);
     if (!pid) { if (coda) this.kill(coda); return; }
-    s.corrente = { universo: u.universo, ...(u.rigenera ? { rigenera: u.rigenera, chiave: entryKey(u) } : {}), tettoSettimana: u.tettoSettimana ?? 10, tetto: d.tetto, speso0: u.speso, pid, ...(coda ? { coda } : {}), dal: new Date(nowMs).toISOString(), log, avanzo: d.leftover };
+    s.corrente = { universo: u.universo, ...(u.rigenera ? { rigenera: u.rigenera, chiave: entryKey(u) } : {}), tettoSettimana: u.tettoSettimana ?? 10, tetto: d.tetto, speso0: u.speso, pid, ...(coda ? { coda } : {}), dal: new Date(nowMs).toISOString(), log };
     const what = u.rigenera ? `rigenera i ${u.rigenera} di ${u.universo}` : `genera ${u.universo} (${u.ambientazione ?? 'medievale'})`;
-    this.say(conf.api ? `generatore: ${what} sui crediti API di Anthropic` : `generatore: ${what} su ${conf.provider}, tetto ${d.tetto} % della settimana (speso finora ${u.speso} %, al reset avanzerebbe il ${d.leftover} %)`);
+    this.say(conf.api ? `generatore: ${what} sui crediti API di Anthropic` : `generatore: ${what} su ${conf.provider}, tetto ${d.tetto} % della settimana (speso finora ${u.speso} %)`);
   }
 
   /** The process that serves the subscription's queue, if nobody serves it (its heartbeat): the pid of the one started. */
@@ -421,8 +358,7 @@ export class Generator {
     const s = this.load();
     const conf = this.conf;
     const reset = budget[conf.provider]?.resetSettimana;
-    const lines = [`generatore (${conf.provider}${conf.api ? ', crediti API' : ''}): ${!conf.acceso ? 'spento in config.json' : this.isOff() ? 'spento dall’autore (generatore accendi)' : 'acceso'}`
-      + (s.avanzo !== undefined ? `, al reset avanzerebbe il ${s.avanzo} %` : '')];
+    const lines = [`generatore (${conf.provider}${conf.api ? ', crediti API' : ''}): ${!conf.acceso ? 'spento in config.json' : this.isOff() ? 'spento dall’autore (generatore accendi)' : 'acceso'}, fuori dai posti dei task`];
     if (s.corrente && this.running(s)) {
       const speso = weekSpent(this.progressOf(s.corrente.universo, kindOf(s.corrente)), reset);
       lines.push(`  ${s.corrente.rigenera ? `rigenera i ${s.corrente.rigenera} di` : 'genera'} ${s.corrente.universo} dal ${s.corrente.dal} (processo ${s.corrente.pid}), tetto ${s.corrente.tetto} %, speso ${round(speso - (s.corrente.speso0 ?? 0))} % in questa esecuzione, log ${s.corrente.log}`);

@@ -7223,7 +7223,7 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Browser: no (foto dal lab).
 - Quando è fatto: la quinta prova in `lab/strutture-modulari/` (cartella sua) e lo script in `lab/scripts/`, misurata e fotografata accanto a T543 e T559, studio e catena aggiornati, il comando in `AGENTS.md`, le domande raccolte in `docs/pipeline/domande/T568.md`. Sicurezza: nessuna superficie nuova.
 
-### T569 · Il generatore non prende più un posto della CLI né cede ai task — `da fare`
+### T569 · Il generatore non prende più un posto della CLI né cede ai task — `fatto` (`8f9f1365`)
 - Pipeline: claude · sforzo high · stima 3% · approvato · priorità 1
 - Step: —
 - Contesto: richiesta dell'autore (28/11, chat): il generatore (ADR-0177, `tools/pipeline/pipeline.mjs`, T88) era pensato per i crediti degli abbonamenti che avanzano; non ne è mai avanzato uno e l'autore l'ha sempre fatto girare a regime, oggi sui crediti API di Anthropic (`api: true`, `tettoApi`, T542, ADR-0262). Che occupi uno dei posti del tetto della CLI e ceda il posto ai task pronti «non va più bene»: quella logica non servirà mai. Vedi `dossier T542`, `dossier T88`, ADR-0177.
@@ -7231,6 +7231,7 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Test: i test della pipeline (`tests/` o `tools/pipeline/`), `npm test` e `npm run typecheck` verdi (coi turni).
 - Browser: no.
 - Quando è fatto: il generatore acceso non occupa posti né cede, la condizione dell'avanzo tolta, i documenti e l'ADR scritti. Sicurezza: nessuna superficie nuova.
+- Esito: il generatore acceso gira fuori dai posti (non conta in `limiti` né negli slot, non cede ai task pronti, `generatorPlace` tolto) e senza la condizione dell'avanzo (via `minimo`, `esaurisci`, `paceOf`, `leftoverAtReset`, la riserva; via anche da `config.json`); sui crediti API solo `tettoApi`, sull'abbonamento la finestra delle 5 ore e il provider fermo, il tetto dell'universo = `tettoSettimana`; `stato` senza la riga dell'avanzo; `ferma`, `generatore spegni` e lo spegnimento lo fermano come prima; test della pipeline riscritti, README, orchestra.md, AGENTS.md, ADR-0284 (supera in parte ADR-0177); typecheck e suite intera verdi (la suite con il vitest del worktree, `npm test` lì prende quello sbagliato). Non provato: un riavvio vero dell'orchestra che riprenda la generazione in corso su `neapolis`, non toccata. Sicurezza: nessuna superficie nuova.
 
 ### T570 · I semi delle istanze mescolati prima della corsa (contratto 0.12) — `da fare`
 - Pipeline: claude · sforzo high · stima 4% · approvato · priorità 1

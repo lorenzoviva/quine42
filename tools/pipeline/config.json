@@ -31,7 +31,6 @@
   "generatore": {
     "acceso": true,
     "provider": "claude",
-    "minimo": 0,
     "sessioneMinima": 2,
     "sessioneArresto": 1,
     "comando": [
@@ -65,7 +64,6 @@
       "run",
       "abbonamento"
     ],
-    "esaurisci": true,
     "api": true,
     "tettoApi": 100
   },
