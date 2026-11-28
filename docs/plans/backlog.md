@@ -7304,3 +7304,75 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Test: `tests/pipeline.test.ts`, suite intera e typecheck coi turni.
 - Browser: no.
 - Quando è fatto: commit su `task/T576`; `domande/T516.md` è già chiusa dall'orchestratore. Sicurezza: nessuna superficie nuova.
+
+### T577 · Neon come Scultore delle strutture via API di Gemini: il giro pagato — `da fare`
+- Pipeline: claude · sforzo high · stima 3% · approvato · priorità 1
+- Step: —
+- Contesto: l'autore il 28/11 in chat approva il primo passo della proposta di `lab/banco/taglie/modelli/neon.md` § 2 «La proposta»: lo stesso banco dello Scultore con `--modelli gemini-4-neon` sulla **chiave API di Gemini** (non su `agy`), **tetto 10 $** su una cartella nuova. Il giro su `agy` di T516 (`dossier T516`) ha dato 10 riuscite su 12, voti 6-9, ~0,70 $ a riuscita, ma non può dire il costo vero (senza involucro, con la cache implicita di Google), il ragionamento dell'API a `low` né lo schema JSON. Argon, lo Scultore delle strutture sulla via di Google, raddoppia di prezzo dall'1/12.
+- Cosa fare: (1) il prezzo di Neon dove il banco e il registro lo leggono (`src/kernel/ai/prices.ts` con la data, se serve: kernel `Z`+1; altrimenti solo nel banco, detto nell'esito); (2) `npx vite-node lab/scripts/scultore-gemini.ts -- --root <cartella col .env> --giro neon-api --modelli gemini-4-neon` sulle stesse 12 strutture del giro `agy`, tetto 10 $ sul registro della cartella; (3) il rapporto in `neon.md` § 2 accanto al giro `agy`: riuscite, voti, $ a riuscita, latenza (nessuna chiamata oltre 120 s?), cache, schema JSON; (4) il verdetto sul criterio della proposta (almeno 9 su 12, al più 0,80 $ a riuscita, nessuna chiamata oltre i 120 s) e, se regge, il task successivo scritto come domanda in `docs/pipeline/domande/T577.md` (Neon al posto di Argon in `DEFAULT_SCULPTORS.structure` sulla via di Google dall'1/12).
+- Test: quelli del banco offline; suite intera e typecheck coi turni solo se tocca `src/`.
+- Browser: no.
+- Quando è fatto: rapporto scritto, spesa sotto i 10 $, domanda per il passo 2 se il criterio regge. Mai stampare la chiave. Sicurezza: nessuna superficie nuova.
+
+### T578 · P1 (D/T524): l'indice del nucleo a una riga — `da fare`
+- Pipeline: hydrogen · sforzo extra · stima 3% · approvato · priorità 3
+- Step: —
+- Contesto: risposte dell'autore del 28/11 a `docs/pipeline/domande/T524.md`: **tutte le proposte confermate** (1A tetto 60 KB a cricchetto, 2A regole lunghe, 3A dettagli a file, 4A prova di graphify sul solo codice, 5A, 6A, 7A). Catena P1-P7 in `docs/design/documentazione.md` § 4, ADR-0266. Nasce da T524 (`dossier T524`).
+- Cosa fare: la riga P1 dello studio: ogni voce dell'indice dei sottosistemi di `AGENTS.md` entro 300 caratteri, il resto spostato (non riscritto) nella sua sezione di `docs/architettura-dettagli.md`; il test della lunghezza in `tests/documenti.test.ts`.
+- Test: `tests/documenti.test.ts`, suite intera e typecheck coi turni.
+- Browser: no.
+- Quando è fatto: righe ≤ 300 caratteri, nessuna frase persa (detto come è stato verificato), nucleo sotto i 115 KB.
+
+### T579 · P2 (D/T524): comandi e struttura nei dettagli — `da fare` (dipende da T578)
+- Pipeline: hydrogen · sforzo extra · stima 3% · approvato · priorità 3
+- Step: —
+- Contesto: come T578; riga P2 dello studio.
+- Cosa fare: nel nucleo i comandi di `npm` e una riga per famiglia di script, le cartelle con una riga; gli script e i file uno per uno nelle sezioni nuove `#comandi` e `#struttura` dei dettagli; i link della panoramica.
+- Test: `tests/documenti.test.ts`, suite intera e typecheck coi turni.
+- Browser: no.
+- Quando è fatto: nucleo sotto i 75 KB, nessuna riga persa.
+
+### T580 · P3 (D/T524): le regole lunghe — `da fare` (dipende da T579)
+- Pipeline: claude · sforzo extra · stima 3% · approvato · priorità 3
+- Step: —
+- Contesto: come T578; riga P3 dello studio, risposta 2A: la norma resta nel nucleo intera, senza eccezioni tolte; si sposta il «come».
+- Cosa fare: le otto regole oltre 600 caratteri (6, 8d, 8g, 8h, 8i, 8j, 9, 10): elenco di funzioni, file e casi nella sezione del sottosistema con un rimando; il tetto di 60 KB a cricchetto nel test (1A).
+- Test: `tests/documenti.test.ts`, suite intera e typecheck coi turni.
+- Browser: no.
+- Quando è fatto: ogni regola ≤ 600 caratteri, panoramica invariata, nucleo ≤ 60 KB.
+
+### T581 · P4 (D/T524): i dettagli in un file per sottosistema — `da fare` (dipende da T580)
+- Pipeline: hydrogen · sforzo extra · stima 3% · approvato · priorità 3
+- Step: —
+- Contesto: come T578; riga P4 dello studio, risposta 3A.
+- Cosa fare: `docs/architettura/<ancora>.md` per sottosistema; `architettura-dettagli.md` resta l'indice e ogni ancora di prima porta al suo file; panoramica, nucleo e censimento del glossario puntano ai file.
+- Test: `tests/documenti.test.ts` (i link di prima arrivano), suite intera e typecheck coi turni.
+- Browser: no.
+- Quando è fatto: nessun link rotto, nessun testo perso.
+
+### T582 · P5 (D/T524): il cricchetto e la pulizia — `da fare` (dipende da T581)
+- Pipeline: hydrogen · sforzo extra · stima 2% · approvato · priorità 3
+- Step: —
+- Contesto: come T578; riga P5 dello studio, risposte 1A e 7A (i numeri dei task via dal nucleo: cita solo gli ADR), 6A (panoramica com'è).
+- Cosa fare: quanto dice la riga P5 dello studio.
+- Test: i test dei livelli 2 e 3 verdi, suite intera e typecheck coi turni.
+- Browser: no.
+- Quando è fatto: come la riga P5.
+
+### T583 · P6 (D/T524): la prova di graphify sul codice del kernel, per gli agenti della pipeline — `da fare` (dipende da T580)
+- Pipeline: claude · sforzo high · stima 2% · approvato · priorità 3
+- Step: —
+- Contesto: risposta 4A dell'autore (28/11), col permesso di installarlo **in un ambiente a parte** (ADR-0045). Precisazione dell'autore: il grafo dell'universo esiste già ed è del kernel (`src/kernel/graph.ts`), qui si parla **solo del grafo del codice** (chi chiama chi nel kernel e nel resto del repository) **per gli agenti della pipeline**, nessun legame col Concilio. Gli agenti in parallelo lavorano in worktree separati: la prova dice anche dove sta il grafo (uno per worktree, rigenerato, o uno del base che invecchia) e come lo leggono i task senza un hook condiviso in `.claude/settings.json`.
+- Cosa fare: la riga P6 dello studio: graphify installato fuori dal progetto, solo codice, offline (`GRAPHIFY_BACKEND=none`), su una copia; tre task chiusi rifatti con e senza il rapporto del grafo, token e tempi; la decisione nell'ADR-0045 o in uno nuovo, come domanda all'autore in `docs/pipeline/domande/T583.md`.
+- Test: nessuno nel kernel; i documenti coi loro test.
+- Browser: no.
+- Quando è fatto: rapporto con token, tempi, i casi in cui ha aiutato; nulla installato nel progetto.
+
+### T584 · P7 (D/T524): chi carica la panoramica — `da fare` (dipende da T580)
+- Pipeline: hydrogen · sforzo high · stima 1% · approvato · priorità 3
+- Step: —
+- Contesto: come T578; riga P7 dello studio, risposta 5A.
+- Cosa fare: `CLAUDE.md` e `GEMINI.md` importano `docs/panoramica.md` prima del nucleo; `orchestra.md`, `pianifica.md` e il prompt dei task della pipeline la nominano.
+- Test: `tests/documenti.test.ts`, `tests/pipeline.test.ts` se tocca il prompt dei task; suite intera e typecheck coi turni.
+- Browser: no.
+- Quando è fatto: la traccia di un task lanciato dalla pipeline dice che ha letto la panoramica.

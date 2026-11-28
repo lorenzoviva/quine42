@@ -3,7 +3,7 @@
 > La fotografia che l'orchestratore riscrive e che chi lo sostituisce legge per prima (`orchestra.md`, punto 7): sotto le 75 righe, niente diario.
 > Gli eventi sono in [`orchestrazione.md`](orchestrazione.md).
 
-Aggiornato il 28/11/2026 20:05 CET, epoca 794 (claude). Crediti: vedi `stato`.
+Aggiornato il 28/11/2026 20:25 CET, epoca 795 (claude). Crediti: vedi `stato`.
 
 ## Stato attuale
 
@@ -17,13 +17,12 @@ Aggiornato il 28/11/2026 20:05 CET, epoca 794 (claude). Crediti: vedi `stato`.
 
 - **In corso:** nessun task. **T572 integrato** (`c0543121`, case alla misura del lotto, ADR-0289, kernel 0.12.2); neapolis riparata con `--ripara` (casa comune a vpt 14, commit 4e1dcf6 nell'universo). **Da fare quando il generatore lascia orichalcum e sidera:** `edifici-piccoli.ts -- universes/orichalcum --ripara`, poi `npm run genera -- <universo> --rigenera modelli --tipi <casa comune>` per neapolis (`casa-comune-building-f2e1f8de`, più le 3 Grandi nuove) e orichalcum (`casa-comune-building-ee18c0d6`). Generatore: orichalcum in corso, poi sidera; 39,79 $ di 100 $ spesi. Cartelle `worktrees/t533`, `t534`, `t570` (`.tmp/`) da togliere a mano.
 - **Crediti al 28/11 15:35 CET:** `claude` 5h 95 % rimasto (reset 20:00 CET), settimana 36 % (reset 03/12 17:00 CET); `agy` settimana 85 %; `fable` sospeso; API Anthropic 8,82 $ di 100 $.
-- **Pronti in coda (su `claude`):** p1 `T572`, `T573`, `T568`; p2 `T551`; p3 `T511`, `T520`; p4 `T481`, `T483`. `daApprovare`: `T369`.
+- **Pronti in coda (su `claude`):** p1 `T573` (in corso), `T577`, `T568`; p2 `T551`; p3 `T511`, `T520`; p4 `T481`, `T483`. `daApprovare`: `T369`.
 
 ## Attese dall'autore
 
-- **T530 (da dire):** i pesi della sovrapposizione della `wfc` cambiano ogni seme di WaveDungeon (2D) rispetto all'originale: tenerli nostri o portare nel motore l'interruttore del riferimento?
-- **D/T524** (7 domande col consiglio, catena P1-P7 ~17 %; graphify solo col permesso): aperta dal 27/11 13:10 CET.
-- **D/T516** (Neon esce dalla prova? 3 opzioni, consiglio 1: tetto 2, moltiplicatore 1,25): aperta dal 27/11 13:10 CET.
+- **D/run-4** (28/11, in `aperte.md`): la run 4 diretta ad Anthropic senza coda: oggi non c’è la via; proposto un varco `AnthropicGate` (~6-8 %, ADR), in attesa del sì.
+- **Chiuse il 28/11:** D/T516 (opzione 1, T576; giro Neon via API col tetto di 10 $ → **T577**, claude p1), D/T524 (tutte le proposte → catena **T578-T584**, p3, quasi tutta su hydrogen), D/T530 (non era aperta: decisa in D/T500, spiegata in `domande/T530.md`).
 - Restano D3.4 (Fase VI), T45f (`domande/T45f.md`) e V1-V12 di D35 prima del lancio.
 
 - **D/T559 chiusa (28/11):** set di T559 bocciati, T543 resta il riferimento; quinta prova **T568** (claude, max, p1), domande solo alla fine in `domande/T568.md`; nel blocco la premessa dell'autore sulla **massa per universo** (neapolis come T543 + villette e grattacieli brutalisti; aurora ≤ 3 piani, edifici staccati con vialetto e giardinetto; steampunk via di mezzo).
