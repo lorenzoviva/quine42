@@ -28,7 +28,7 @@ let asked = 0;
 let host: UniverseHost | undefined;
 let calls: WorldCalls | undefined;
 
-function ask<T>(op: 'gemini' | 'verify' | 'typesafe' | 'openrouter', args: unknown[]): Promise<T> {
+function ask<T>(op: 'gemini' | 'verify' | 'typesafe' | 'openrouter' | 'anthropic', args: unknown[]): Promise<T> {
   const id = ++asked;
   return new Promise<T>((done, fail) => {
     waiting.set(id, { done: done as (v: unknown) => void, fail });
@@ -40,7 +40,7 @@ function ask<T>(op: 'gemini' | 'verify' | 'typesafe' | 'openrouter', args: unkno
  * `fetch` for Gemini (or for TypeSafe, ADR-0157; or for OpenRouter, T363): over the channel, to the only one who has the keys and their limits. To
  * OpenRouter the call names whose key may pay (the header the adapter writes) and hears whose key answered (the header it reads).
  */
-const overChannel = (op: 'gemini' | 'typesafe' | 'openrouter') => (async (input: RequestInfo | URL, init?: RequestInit) => {
+const overChannel = (op: 'gemini' | 'typesafe' | 'openrouter' | 'anthropic') => (async (input: RequestInfo | URL, init?: RequestInit) => {
   const headers = init?.headers as Record<string, string> | undefined;
   const payers = op === 'openrouter' ? payersIn(headers?.[PAYERS_HEADER]) : [];
   const call: GeminiCall = { url: String(input), method: init?.method, body: typeof init?.body === 'string' ? init.body : undefined, ...(payers.length ? { payers } : {}) };
@@ -55,6 +55,7 @@ const overChannel = (op: 'gemini' | 'typesafe' | 'openrouter') => (async (input:
 const gemini = overChannel('gemini');
 const typesafe = overChannel('typesafe');
 const openrouter = overChannel('openrouter');
+const anthropic = overChannel('anthropic');
 
 /** The ids a header names, as the server will read them again (`payersIn` of the gate): only ids, at most a few dozen. */
 function payersIn(header: unknown): string[] {
@@ -88,6 +89,8 @@ async function open(o: WorldOpen): Promise<void> {
     typesafe: o.typesafe ? typesafe : undefined,
     // OpenRouter (T363): the policy and who holds a key, by value; the keys stay in the server.
     openrouter: o.openrouter ? { fetch: openrouter, policy: o.openrouter, keys: o.keys } : undefined,
+    // Claude on the direct route (T585): the key stays in the server.
+    anthropic: o.anthropic ? { fetch: anthropic, fable: o.anthropic.fable === true, preferred: o.anthropic.preferred === true } : undefined,
     verify: o.verify ? verify : undefined,
     masterUid: o.masterUid,
     private: o.private === true,

@@ -83,14 +83,13 @@ describe('T391 — i prezzi', () => {
     expect(PRICES['gemini-4-hydrogen'].output / PRICES['gemini-4-argon'].output).toBe(0.75);
   });
 
-  it('il listino di Anthropic: scritture in cache a 1,25 (5 minuti) e 2 volte (un’ora) l’ingresso, letture al prezzo della cache; in priceOf solo Opus 5.5 e Fable 5.1, che il gioco chiama via OpenRouter (T397, T398)', () => {
+  it('il listino di Anthropic: scritture in cache a 1,25 (5 minuti) e 2 volte (un’ora) l’ingresso, letture al prezzo della cache; in priceOf ognuno, che il gioco chiama via OpenRouter (T397, T398) o sulla via diretta (T585)', () => {
     expect(anthropicCost('claude-opus-5-5', { input: 1e6, output: 0 })).toBe(4);
     expect(anthropicCost('claude-opus-5-5', { input: 0, written5m: 1e6, written1h: 1e6, read: 1e6, output: 1e6 })).toBeCloseTo(5 + 8 + 0.2 + 20, 9);
-    expect(anthropicCost('claude-haiku-5-5', { input: 1, output: 1 })).toBeUndefined();
+    expect(anthropicCost('claude-haiku-4-5', { input: 1, output: 1 })).toBeUndefined();
     for (const id of Object.keys(ANTHROPIC_PRICES)) {
       const { write: _, ...list } = ANTHROPIC_PRICES[id];
-      if (id === 'claude-opus-5-5' || id === 'claude-fable-5-1') expect(priceOf(id)).toMatchObject(list);
-      else expect(priceOf(id)).toBeUndefined();
+      expect(priceOf(id)).toMatchObject(list);
     }
   });
 
@@ -100,13 +99,13 @@ describe('T391 — i prezzi', () => {
       usage: { cache_creation: { ephemeral_5m_input_tokens: 300, ephemeral_1h_input_tokens: 100 } },
       modelUsage: {
         'claude-sonnet-5-5': { inputTokens: 1000, outputTokens: 2000, cacheReadInputTokens: 500, cacheCreationInputTokens: 400 },
-        'claude-haiku-5-5': { inputTokens: 10, outputTokens: 10, costUSD: 0.001 },
+        'claude-haiku-4-5': { inputTokens: 10, outputTokens: 10, costUSD: 0.001 },
       },
     };
     const p = priceRun(raw, 'claude-sonnet-5-5');
     expect(p.written1h).toBe(100);
     expect(p.written5m).toBe(300);
-    expect(p.usd).toBeCloseTo((1000 * 2 + 300 * 2.5 + 100 * 4 + 500 * 0.2 + 2000 * 10) / 1e6 + 0.001, 9);
+    expect(p.usd).toBeCloseTo((1000 * 2 + 300 * 2.5 + 100 * 4 + 500 * 0.1 + 2000 * 10) / 1e6 + 0.001, 9);
   });
 });
 

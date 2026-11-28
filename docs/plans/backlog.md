@@ -7408,7 +7408,7 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Browser: no.
 - Quando è fatto: un registro rovinato non azzera mai la spesa contata (test); la coda si ferma con un motivo leggibile. Sicurezza: tocca i tetti di spesa: nell'esito «sicurezza: …».
 
-### T588 · Integrare T585 nel base (conflitto in AGENTS.md) — `da fare`
+### T588 · Integrare T585 nel base (conflitto in AGENTS.md) — `fatto` (`d2cfbc01`)
 - Pipeline: claude · sforzo medium · stima 2% · approvato · priorità 0
 - Step: 45
 - Contesto: `integra T585` (la via diretta ad Anthropic, `AnthropicGate`, V-050, ADR-0291 già rinumerato nel suo branch da 0290, kernel 0.12.3) si è fermato su un conflitto in `AGENTS.md`: nel frattempo sono entrati nel base T579 (AGENTS.md da 133 a 70 KiB: comandi, script, `.env` e file uno per uno spostati in `docs/architettura-dettagli.md#comandi` e `#struttura`), T586, T572 e T573 (kernel 0.12.2, ADR-0289 e ADR-0290). Nasce da T585: `dossier T585`, `traccia T585`.
@@ -7416,3 +7416,4 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Test: suite intera e typecheck coi turni; `tests/documenti.test.ts`, `tests/pipeline.test.ts` e `tests/sicurezza/` verdi.
 - Browser: no (T585 l'ha già verificato).
 - Quando è fatto: commit su `task/T588`; poi l'orchestratore integra T588, e `integra T585` toglie worktree e branch. Sicurezza: nessuna superficie nuova oltre V-050 di T585.
+- Esito: `task/T585` fuso in `task/T588` (commit `d2cfbc01`): `AGENTS.md` compatto del base con le sole righe brevi di T585 (regola 9, Stack, indice, `generatore.via`, la riga del `.env` corretta), comandi, opzioni, variabili e file di T585 in `docs/architettura-dettagli.md#comandi` e `#struttura`, versione 0.12.3, ADR-0291 invariato, censimento del glossario rigenerato; typecheck verde, suite intera 345/345 file (4515 passati, 1 saltato). Sicurezza: nessuna superficie nuova oltre V-050 di T585.

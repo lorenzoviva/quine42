@@ -12,6 +12,7 @@ import { GeminiAiModels } from './kernel/ai/gemini';
 import { JevDecisionModels, keepsNothing } from './kernel/ai/decisions';
 import { MockAiModels } from './kernel/ai/mock';
 import { OpenRouterAiModels, OpenRouterDecisionModels } from './kernel/ai/openrouter';
+import { AnthropicAiModels, withClaude } from './kernel/ai/anthropic';
 import { OpenRouterLink, type LinkAnswer } from './ui/openrouter';
 import { SOLO } from './kernel/wandererIds';
 import type { AiModels } from './kernel/ai/models';
@@ -52,7 +53,7 @@ const params = new URLSearchParams(location.search);
 const dev = import.meta.env.DEV || params.has('dev');
 
 /** A game alone: the kernel runs here, on the universe's repository (or in the browser's storage, without the server). */
-async function bootAlone(client: UniverseClient | null, snap: UniverseSnapshot | undefined, name: string): Promise<{ kernel: Kernel; online: boolean; via?: 'gemini' | 'openrouter' }> {
+async function bootAlone(client: UniverseClient | null, snap: UniverseSnapshot | undefined, name: string): Promise<{ kernel: Kernel; online: boolean; via?: 'gemini' | 'openrouter' | 'anthropic' }> {
   let files: FileMap = bundledFiles;
   let past: PastCommit[] = [];
   if (client && snap) {
@@ -89,9 +90,14 @@ async function bootAlone(client: UniverseClient | null, snap: UniverseSnapshot |
   // Without a key of Google, the player's own key of OpenRouter (T364, ADR-0197), or the server's: the same calls through the gate of this machine,
   // which knows who asks from the header (or the token) and pays with their key, never another's.
   const openrouter = !gemini && !params.has('offline') && !!(await soloLink.status())?.available;
-  const online = gemini || openrouter;
+  // Claude on the direct route to Anthropic (T585, ADR-0291): where this machine's gate has a key, and there is no key of Google or who hosts said so.
+  const claudeGate = params.has('offline') ? undefined : await AnthropicAiModels.status();
   const settings = { textModel: ai.textModel, limits: { text: ai.maxText }, thinking: ai.thinking, timeout: (ai.timeout ?? 120) * 1000 };
-  const baseAiModels: AiModels = gemini ? new GeminiAiModels(settings) : openrouter ? new OpenRouterAiModels({ ...settings, fetchImpl: soloFetch }) : new MockAiModels();
+  const routed: AiModels | undefined = gemini ? new GeminiAiModels(settings) : openrouter ? new OpenRouterAiModels({ ...settings, fetchImpl: soloFetch }) : undefined;
+  const claude = claudeGate?.available ? new AnthropicAiModels({ ...settings, fable: claudeGate.fable }) : undefined;
+  const withDirect = withClaude(routed, claude, { google: gemini, preferred: claudeGate?.preferred === true, fable: claudeGate?.fable === true });
+  const online = !!withDirect;
+  const baseAiModels: AiModels = withDirect ?? new MockAiModels();
   const table = subscriptionsOf(ai);
   let models: AiModels = baseAiModels;
   if (usesSubscriptions(table)) {
@@ -111,7 +117,7 @@ async function bootAlone(client: UniverseClient | null, snap: UniverseSnapshot |
   // The closed decisions (ADR-0157): Jev through the route of this machine, if the server has its key; otherwise the rule of today.
   const decisions = !params.has('offline') && (await JevDecisionModels.available()) ? new JevDecisionModels() : openrouter ? new OpenRouterDecisionModels({ fetchImpl: soloFetch }) : undefined;
   const kernel = await Kernel.boot({ files, store: client ? memoryStore() : localStore, ai: models, decisions, chunks, forms: new WorkerRunner(), wasmUri, backend: client ?? undefined, past });
-  return { kernel, online, ...(online ? { via: gemini ? ('gemini' as const) : ('openrouter' as const) } : {}) };
+  return { kernel, online, ...(online ? { via: gemini ? ('gemini' as const) : openrouter ? ('openrouter' as const) : ('anthropic' as const) } : {}) };
 }
 
 /** The account this tab signed in with, or none: who a page is to the routes of the keys of OpenRouter (T364). */
@@ -559,7 +565,8 @@ async function main() {
       $('#models').textContent = `partita di molti · ${thin.session.name} (${thin.session.id})${thin.session.anonymous ? ' · anonimo: modelli locali' : ''}`;
       return;
     }
-    const base = online ? `${via === 'openrouter' ? 'OpenRouter' : 'Gemini'} · ${ai.textModel}` : 'offline: luoghi abbozzati, agenti locali';
+    const direct = kernel.aiRoute() === 'anthropic' && via !== 'anthropic' ? ' · Claude diretto' : '';
+    const base = online ? `${via === 'openrouter' ? 'OpenRouter' : via === 'anthropic' ? 'Anthropic' : 'Gemini'} · ${ai.textModel}${direct}` : 'offline: luoghi abbozzati, agenti locali';
     if (kernel.ai instanceof RoutedAiModels) {
       const firstQueue = Object.values(kernel.ai.queues)[0] as QueueAiModels | undefined;
       const qState = await QueueAiModels.queryState(firstQueue?.endpoint, firstQueue?.fetchImpl);

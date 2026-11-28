@@ -47,6 +47,11 @@ export const PRICES: Record<string, Price> = {
   // Fable 5.1 through OpenRouter (anthropic/claude-fable-5.1, T398): the structures' Sculptor of the tier `max`, read on FABLE_PRICES_READ_ON,
   // the same as Anthropic's list; a prompt written to the cache 12,50 (for an hour 20,00), one regional endpoint 10 % more.
   'claude-fable-5-1': { input: 10.0, output: 50.0, cached: 0.25, note: 'OpenRouter, 17/11/2026; scrittura in cache 12,50' },
+  // The direct route to Anthropic (T585, ADR-0291), read on ANTHROPIC_PRICES_READ_ON: the models a call of Google's rank is answered by there
+  // (`claudeFor`), for the estimates; the calls say what they cost from their usage (ANTHROPIC_PRICES).
+  'claude-sonnet-5-5': { input: 2.0, output: 10.0, cached: 0.1, note: 'Anthropic, 28/11/2026; scrittura in cache 2,50' },
+  'claude-haiku-5-5': { input: 0.1, output: 0.5, cached: 0.01, note: 'Anthropic, 28/11/2026, fino a 100k token di prompt (oltre 0,50 / 2,50); scrittura in cache 0,125' },
+  'claude-fable-5-2': { input: 8.0, output: 40.0, cached: 0.2, note: 'Anthropic, 28/11/2026; scrittura in cache 10,00' },
 };
 
 /** When the price of Opus 5.5 was read on OpenRouter (T397): its endpoints at the list price (a few regional ones ask 10 % more). */
@@ -150,11 +155,15 @@ export const usd = (v: number | undefined) => (v === undefined ? 'n.d.' : v < 0.
  * paid the API. `write` is a prompt token written to the 5-minute cache (1.25 × input); one written for an hour costs 2 × input. Not in `priceOf`,
  * but for Opus 5.5, which the game calls through OpenRouter from T397 (`PRICES`, the same numbers); a ledger of the CLI says its dollars (`CallRecord.usd`, `anthropicCost`).
  */
-export const ANTHROPIC_PRICES_READ_ON = '2026-11-14';
+export const ANTHROPIC_PRICES_READ_ON = '2026-11-28';
 export const ANTHROPIC_PRICES: Record<string, Price & { write: number }> = {
-  'claude-sonnet-5-5': { input: 2.0, output: 10.0, cached: 0.2, write: 2.5 },
+  // Sonnet 5.5 reads its cache at 0,10 (read again on 28/11 for the direct route, T585); Haiku 5.5 up to 100k tokens of prompt (beyond 0,50 / 2,50: an
+  // estimate never lower holds there only for the gate's own cap), its cache at a tenth and the write at 1,25 × as the others.
+  'claude-sonnet-5-5': { input: 2.0, output: 10.0, cached: 0.1, write: 2.5 },
+  'claude-haiku-5-5': { input: 0.1, output: 0.5, cached: 0.01, write: 0.125 },
   'claude-opus-5-5': { input: 4.0, output: 20.0, cached: 0.2, write: 5.0 },
   'claude-fable-5-1': { input: 10.0, output: 50.0, cached: 0.25, write: 12.5 },
+  'claude-fable-5-2': { input: 8.0, output: 40.0, cached: 0.2, write: 10.0 },
 };
 
 /** The tokens of a call of Claude as its usage says them: input not cached, written to the cache (5 minutes, an hour), read from it, output (thinking included). */

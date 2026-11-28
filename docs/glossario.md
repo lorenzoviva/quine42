@@ -2172,9 +2172,15 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 
 ### Via dei modelli
 - **Inglese**: `AiRoute`, `aiRoute`, `sculptorsOn`
-- **Definizione**: da dove passano le chiamate del Concilio di un mondo: la chiave di Google (`google`) o OpenRouter (`openrouter`, `OpenRouterAiModels`); il kernel la sa da ciò con cui scrive e ne fa dipendere lo Scultore delle strutture (Opus 5.5 su OpenRouter dall'1/12, Argon su Google; T397, ADR-0205) e la stima oraria.
+- **Definizione**: da dove passano le chiamate del Concilio di un mondo: la chiave di Google (`google`), OpenRouter (`openrouter`, `OpenRouterAiModels`) o, per Claude, la via diretta ad Anthropic (`anthropic`, `AiModels.modelsRoute`, ADR-0291); il kernel la sa da ciò con cui scrive e ne fa dipendere lo Scultore delle strutture (Opus 5.5 su OpenRouter dall'1/12, Argon su Google; T397, ADR-0205) e la stima oraria.
 - **Dove vive**: `src/kernel/agents/sculptor.ts`, `src/kernel/kernel.ts`, `src/kernel/coefficients.ts`
 - **Da non usare**: «provider» (è la tabella degli abbonamenti, `subscription.ts`), «rotta» (è una route del server)
+
+### Via diretta ad Anthropic
+- **Inglese**: `AnthropicGate`, `anthropicRoute`, `messagesRequest`, `assembleStream`, `AnthropicAiModels`, `ClaudeRoutedAiModels`, `withClaude`, `claudeFor`
+- **Definizione**: Claude chiamato sulle API di Anthropic con la chiave di chi ospita (T585, ADR-0291): il varco che la tiene (modelli a elenco, il corpo rifatto, a flusso a monte, il tetto del giorno), l'adattatore del kernel e la scelta: senza chiave di Google o con `QUINE_ANTHROPIC=sempre` le chiamate per Claude vanno lì, senza altri modelli tutte al Claude del loro rango; `npm run genera -- --via diretta`.
+- **Dove vive**: `server/anthropicProxy.ts`, `src/kernel/ai/anthropic.ts`, `tools/generazione/genera.ts`
+- **Da non usare**: «proxy di Anthropic» (un varco rifà e decide), «coda API» (è la coda sui crediti API della CLI, ADR-0262)
 
 ### Varco di OpenRouter
 - **Inglese**: `OpenRouterGate`, `openrouterRoute`, `worldsPayWith`, `chatRequest`, `decisionRequest`

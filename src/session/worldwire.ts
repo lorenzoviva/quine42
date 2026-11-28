@@ -25,6 +25,8 @@ export interface WorldOpen {
    * who hosts (`server`). The keys never come here: only who holds one (`keys`, ids), now and at every change (`setKeys`).
    */
   openrouter?: KeyPolicy;
+  /** Claude on the direct route to Anthropic over the channel (T585, ADR-0291): whether Fable may be asked, whether who hosts prefers it to Google's key. */
+  anthropic?: { fable: boolean; preferred: boolean };
   keys?: KeyHolders;
   /** Whether the server has accounts: tokens are verified over the channel. */
   verify?: boolean;
@@ -63,7 +65,7 @@ export type FromWorld =
   | { t: 'vivo'; tick: number }
   | { t: 'invia'; cid: number; json: string }
   | { t: 'chiudi'; cid: number }
-  | { t: 'chiedi'; id: number; op: 'gemini' | 'verify' | 'typesafe' | 'openrouter'; args: unknown[] }
+  | { t: 'chiedi'; id: number; op: 'gemini' | 'verify' | 'typesafe' | 'openrouter' | 'anthropic'; args: unknown[] }
   | { t: 'risposta'; id: number; ok: boolean; value?: unknown; error?: string }
   /** The master set the pace of the world (T373): the server keeps it in `.campaign`, repaired, so that a world that starts again has it. New on the wire, so in English. */
   | { t: 'pace'; pace: WorldPace }
