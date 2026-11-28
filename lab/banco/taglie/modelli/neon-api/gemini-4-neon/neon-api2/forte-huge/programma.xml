@@ -1,0 +1,229 @@
+<!-- forte: sculpted by gemini-4-neon (step 9), the Artist's vote 8/10 -->
+<sequence values="BHE" symmetry="(xy)" soil="E" origin="bottom">
+  <map scale="1/5 1/5 1" values="BHEkKsdcnWtGravQmyup">
+    <rule in="E" out="E"/>
+    <rule in="H" out="H"/>
+
+    <!-- 1. Maschio attorno al centro H: linea orizzontale con estremi casuali (senza sfrangiare), poi estensione verticale -->
+    <all in="[Hk]E" out="*k" symmetry="(x)" steps="4"/>
+    <prl in="kE" out="*k" p="0.5" steps="1" symmetry="(x)"/>
+    <all in="E/[Hk]" out="k/*" symmetry="()" steps="4"/>
+    <all in="[Hk]/E" out="*/k" symmetry="()" steps="3"/>
+    <all in="kE" out="*K" steps="1"/>
+    <all in="KE/*K" out="*K/**"/>
+
+    <!-- Zona scala nel maschio: 2 celle pianerottolo, 4 scala, 2 uscita -->
+    <one in="KKKKKKKKK/Kkkkkkkkk/Kkkkkkkkk" out="*********/***ssss**/***ssss**" symmetry="()" steps="1"/>
+
+    <!-- 2. Cortile attorno al maschio -->
+    <all in="KE" out="*c" steps="1"/>
+    <all in="cE/*c" out="*c/**"/>
+    <all in="cE" out="*c" steps="1"/>
+    <all in="cE/*c" out="*c/**"/>
+
+    <!-- Espansione del cortile dove c'è spazio -->
+    <all in="c/E/E/E/E/E/E" out="*/c/c/c/*/*/*" symmetry="()" steps="1"/>
+    <all in="cE/*c" out="*c/**"/>
+    <all in="cEEEEEE" out="*ccc***" steps="1"/>
+    <all in="cE/*c" out="*c/**"/>
+
+    <!-- Bracci rettangolari del cortile (variazione tra semi e unione di rettangoli) -->
+    <one in="cEEEEEE" out="*uuu***" steps="2"/>
+    <all in="uE" out="*u" steps="2"/>
+    <all in="uE/*u" out="*u/**"/>
+    <prl in="u" out="c"/>
+
+    <one in="cEEEEEEEEEEEE" out="*uuuuuuuu****" steps="3"/>
+    <all in="uE" out="*u" steps="3"/>
+    <all in="uE/*u" out="*u/**"/>
+    <prl in="u" out="c"/>
+
+    <!-- 3. Mura di cinta attorno al cortile -->
+    <all in="cE" out="*W" steps="1"/>
+    <all in="WE/*W" out="*W/**"/>
+    <all in="WEEE" out="*W**" steps="1"/>
+    <all in="WE/*W" out="*W/**"/>
+
+    <!-- 4. Torri angolari 3x3 sugli spigoli esterni delle mura -->
+    <all in="EE/EW" out="**/*t"/>
+    <all steps="1">
+      <rule in="t[EW]" out="*t"/>
+      <rule in="t*/*[EW]" out="**/*t"/>
+    </all>
+
+    <!-- 5. Asse d'ingresso dal centro H dritto verso il fronte fino al bordo -->
+    <all in="H/k" out="*/p" symmetry="()" steps="1"/>
+    <all in="p/k" out="*/p" symmetry="()"/>
+    <all in="p/K" out="*/d" symmetry="()" steps="1"/>
+    <all in="[dn]/c" out="*/n" symmetry="()"/>
+    <all in="[nG]/W" out="*/G" symmetry="()"/>
+    <all in="[Gr]/E" out="*/r" symmetry="()"/>
+    <all in="dK" out="*d" symmetry="(x)" steps="1"/>
+    <all in="nc" out="*n" symmetry="(x)" steps="1"/>
+    <all in="GW" out="*G" symmetry="(x)" steps="1"/>
+    <all in="rE" out="*r" symmetry="(x)" steps="1"/>
+    <prl>
+      <rule in="p" out="k"/>
+      <rule in="H" out="k"/>
+    </prl>
+
+    <!-- 6. Caserma nel cortile dove c'è spazio (Gargantuan) -->
+    <one in="cccccccc/cccccccc/cccccccc/cccccccc/cccccccc/cccccccc" out="********/vvvvvvvv/vaaaaaav/vaaaaaav/vaaaaaav/vvvvvvvv" steps="1"/>
+
+    <!-- 7. Pozzo nel cortile dove c'è un'area libera 5x5 -->
+    <one in="ccccc/ccccc/ccccc/ccccc/ccccc" out="*****/*****/**Q**/*****/*****" steps="1"/>
+
+    <!-- 8. Fossato oltre le mura dove c'è spazio (Gargantuan) -->
+    <all in="WEEEEEE" out="*mm****" steps="1"/>
+    <all in="[Wt]E/*m" out="*m/**"/>
+    <all in="mE/*m" out="*m/**"/>
+
+    <!-- 9. Alberi sparsi nel terreno esterno -->
+    <one in="EEEEE/EEEEE/EEEEE/EEEEE/EEEEE" out="*****/*****/**y**/*****/*****" steps="8"/>
+
+    <!-- LIVELLO B e C: scala piena -->
+    <map scale="5 5 1" values="BEhsKdcnwtgravqmyfFWZAVRpLCGTkOoNMUS#20#21#90#91#92#94">
+      <union symbol="+" values="WKZAV"/>
+      <union symbol="=" values="fF"/>
+      <union symbol="%" values="WKZA"/>
+
+      <rule in="E" out="EEEEE/EEEEE/EEEEE/EEEEE/EEEEE"/>
+      <rule in="k" out="hhhhh/hhhhh/hhhhh/hhhhh/hhhhh"/>
+      <rule in="s" out="sssss/sssss/sssss/sssss/sssss"/>
+      <rule in="K" out="KKKKK/KKKKK/KKKKK/KKKKK/KKKKK"/>
+      <rule in="d" out="ddddd/ddddd/ddddd/ddddd/ddddd"/>
+      <rule in="c" out="ccccc/ccccc/ccccc/ccccc/ccccc"/>
+      <rule in="n" out="nnnnn/nnnnn/nnnnn/nnnnn/nnnnn"/>
+      <rule in="W" out="wwwww/wwwww/wwwww/wwwww/wwwww"/>
+      <rule in="t" out="ttttt/ttttt/ttttt/ttttt/ttttt"/>
+      <rule in="G" out="ggggg/ggggg/ggggg/ggggg/ggggg"/>
+      <rule in="r" out="rrrrr/rrrrr/rrrrr/rrrrr/rrrrr"/>
+      <rule in="a" out="aaaaa/aaaaa/aaaaa/aaaaa/aaaaa"/>
+      <rule in="v" out="vvvvv/vvvvv/vvvvv/vvvvv/vvvvv"/>
+      <rule in="Q" out="qqqqq/qmmmq/qmmmq/qmmmq/qqqqq"/>
+      <rule in="m" out="mmmmm/mmmmm/mmmmm/mmmmm/mmmmm"/>
+      <rule in="y" out="EEEEE/EEEEE/EEyEE/EEEEE/EEEEE"/>
+
+      <!-- B. Altezze: crescita per colonne -->
+
+      <!-- Maschio: mura con fasce finestre U su due piani (totale 64) -->
+      <all in="B K" out="K K" steps="10"/>
+      <all in="B K" out="K U" steps="12"/>
+      <all in="B K" out="K K" steps="20"/>
+      <all in="B K" out="K U" steps="12"/>
+      <all in="B K" out="K K" steps="10"/>
+
+      <!-- Porta del maschio: pavimento z=0, seme O a z=1, muro K sopra fino a 64 -->
+      <all in="B d" out="d f" steps="1"/>
+      <all in="B d" out="d O" steps="1"/>
+      <all in="B d" out="d K" steps="62"/>
+      <prl in="d" out="K"/>
+
+      <!-- Pavimenti, scala e solai del maschio (2 piani coperti, terrazzo a 64) -->
+      <all steps="1">
+        <rule in="B h" out="h f"/>
+        <rule in="B s" out="s f"/>
+      </all>
+      <all in="B s" out="s T" steps="1"/>
+      <all in="B h" out="h B" steps="31"/>
+      <all in="B s" out="s B" steps="30"/>
+      <all steps="1">
+        <rule in="B h" out="h F"/>
+        <rule in="B s" out="s F"/>
+      </all>
+      <all steps="31">
+        <rule in="B h" out="h B"/>
+        <rule in="B s" out="s B"/>
+      </all>
+      <prl>
+        <rule in="h" out="F"/>
+        <rule in="s" out="F"/>
+      </prl>
+
+      <!-- Mura di cinta (altezza 24) -->
+      <all in="B w" out="w W" steps="24"/>
+      <prl in="w" out="W"/>
+
+      <!-- Torri angolari (altezza 42) -->
+      <all in="B t" out="t Z" steps="42"/>
+      <prl in="t" out="Z"/>
+
+      <!-- Corpo di guardia (altezza 38, con seme porta O a z=1) -->
+      <all in="B g" out="g n" steps="1"/>
+      <all in="B g" out="g O" steps="1"/>
+      <all in="B g" out="g A" steps="36"/>
+      <prl in="g" out="A"/>
+
+      <!-- Caserma (1 piano, altezza 32 con tetto spiovente R) -->
+      <all in="B v" out="v V" steps="32"/>
+      <prl in="v" out="R"/>
+      <all in="B a" out="a f" steps="1"/>
+      <all in="B a" out="a B" steps="31"/>
+      <prl in="a" out="R"/>
+
+      <!-- Pozzo (bordo in pietra alto 4) -->
+      <all in="B q" out="q C" steps="4"/>
+      <prl in="q" out="C"/>
+
+      <!-- Alberi: tronco alto 14 e chioma tondeggiante -->
+      <all in="B y" out="y p" steps="14"/>
+      <prl in="y" out="L"/>
+      <all in="LB" out="*L" steps="5"/>
+      <all in="B L" out="L *" steps="4"/>
+
+      <!-- C. Scala piena: porte, scale, finestre, merli, feritoie e tetti -->
+      <pieces piece="125" margin="24">
+        <import file="part-door"/>
+        <import file="part-stair"/>
+      </pieces>
+
+      <import file="part-window"/>
+      <prl in="U" out="K"/>
+
+      <import file="part-battlements"/>
+      <import file="part-slits"/>
+
+      <!-- Tetto a padiglione sulla caserma -->
+      <all in="*****/*****/**B**/*****/***** **R**/**R**/RRRRR/**R**/**R**" out="*****/*****/**R**/*****/***** *****/*****/*****/*****/*****" steps="8" symmetry="()"/>
+    </map>
+  </map>
+
+  <color symbol="E" value="8A9A5B" hidden="True" name="Terreno"/>
+  <color symbol="c" value="A9A286" area="courtyard" name="Cortile"/>
+  <color symbol="n" value="B8B09C" area="courtyard" name="Lastricato"/>
+  <color symbol="r" value="9C8E74" name="Strada"/>
+  <color symbol="m" value="3B6E8C" name="Fossato"/>
+  <color symbol="f" value="C2A878" area="keep" name="Tavolato"/>
+  <color symbol="F" value="A89878" area="keep" name="Solaio"/>
+  <color symbol="K" value="8C867C" name="Pietra del maschio"/>
+  <color symbol="W" value="7A7670" name="Pietra delle mura"/>
+  <color symbol="Z" value="686460" name="Pietra delle torri"/>
+  <color symbol="A" value="73685E" name="Pietra del corpo di guardia"/>
+  <color symbol="V" value="D4C8B4" name="Intonaco della caserma"/>
+  <color symbol="M" value="6E6A64" name="Merli"/>
+  <color symbol="U" value="3A3836" name="Feritoia"/>
+  <color symbol="O" value="6B4226" name="Porta"/>
+  <color symbol="o" value="4E2F1A" name="Assi della porta"/>
+  <color symbol="N" value="5A5248" name="Cornice in pietra"/>
+  <color symbol="G" value="7CA5B8" name="Vetro"/>
+  <color symbol="k" value="8B6F4E" name="Gradini"/>
+  <color symbol="R" value="A64B3A" name="Tegole"/>
+  <color symbol="C" value="88847E" name="Pietra del pozzo"/>
+  <color symbol="p" value="5C4033" name="Legno"/>
+  <color symbol="L" value="4E7A3E" name="Chioma"/>
+  <color symbol="#20" value="6B4226" hidden="True" name="Porta aperta"/>
+  <color symbol="#21" value="4E2F1A" hidden="True" name="Assi aperte"/>
+
+  <action name="open" label="Apri la porta">
+    <all>
+      <rule in="O" out="#20"/>
+      <rule in="o" out="#21"/>
+    </all>
+  </action>
+  <action name="close" label="Chiudi la porta">
+    <all>
+      <rule in="#20" out="O"/>
+      <rule in="#21" out="o"/>
+    </all>
+  </action>
+</sequence>

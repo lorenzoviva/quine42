@@ -1,0 +1,60 @@
+{
+ "concetto": "forte",
+ "taglia": "large",
+ "scultore": "gemini-4-neon",
+ "modello": "gemini-4-neon",
+ "voto": 8,
+ "chiamate": 4,
+ "secondi": 166,
+ "usd": 0.447,
+ "usdGemini": 0.447,
+ "token": {
+  "prompt": 53324,
+  "cached": 0,
+  "output": 8970,
+  "thoughts": 10682
+ },
+ "neon": [
+  {
+   "task": "model.sculpt",
+   "agent": "sculptor",
+   "prompt": 10583,
+   "cached": 0,
+   "output": 1784,
+   "thoughts": 3602,
+   "usd": 0.112539
+  },
+  {
+   "task": "model.sculpt",
+   "agent": "sculptor",
+   "prompt": 13678,
+   "cached": 0,
+   "output": 3470,
+   "thoughts": 3616,
+   "usd": 0.147324
+  },
+  {
+   "task": "model.sculpt",
+   "agent": "sculptor",
+   "prompt": 26023,
+   "cached": 0,
+   "output": 3537,
+   "thoughts": 3106,
+   "usd": 0.177714
+  }
+ ],
+ "perCompito": [
+  {
+   "model": "gemini-4-neon",
+   "task": "model.sculpt",
+   "calls": 3,
+   "usd": 0.4376
+  },
+  {
+   "model": "gemini-3.5-flash",
+   "task": "model.judge",
+   "calls": 1,
+   "usd": 0.0094
+  }
+ ]
+}

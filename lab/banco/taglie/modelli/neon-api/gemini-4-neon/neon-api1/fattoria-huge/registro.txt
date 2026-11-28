@@ -1,0 +1,3 @@
+[sculptor] propone: «fattoria» (struttura grande, Architetto, gemini-4-neon)
+[kernel → sculptor] scarta: «fattoria»: taglia Enorme, seme 1: stanze: una stanza a terra di 1,8 caselle² non si raggiunge a piedi dalla porta: apri una porta (part-door) nella parete che la separa da
+[artist → sculptor] approva: «fattoria»: 9/10 — Sul tetto spunta una sottile asta metallica simile a un'antenna moderna, estranea all'epoca del mondo.

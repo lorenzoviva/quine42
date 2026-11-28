@@ -23,6 +23,9 @@
 | gemini-4-hydrogen | huge | 3 su 6 (3 entro 120 s a chiamata) | 1,48 $ | 0,49 $ | 5,17 | 97 s, 129 s | 0 su 31 | 6, 6, 6 | 0 su 3 | — |
 | gemini-4-hydrogen | large | 1 su 6 (1 entro 120 s a chiamata) | 1,24 $ | 1,24 $ | 4,00 | 78 s, 99 s | 0 su 24 | 7 | — | 0 su 1 |
 | gemini-4-hydrogen | tutte | 4 su 12 (4 entro 120 s a chiamata) | 2,72 $ | 0,68 $ | 4,58 | 88 s, 129 s | 0 su 55 | 6, 6, 6, 7 | 0 su 3 | 0 su 1 |
+| gemini-4-neon | huge | 5 su 6 (5 entro 120 s a chiamata) | 3,42 $ | 0,68 $ | 4,33 | 234 s, 310 s | 0 su 26 | 9, 7, 8, 9, 9 | 0 su 3 | 2 su 2 |
+| gemini-4-neon | large | 6 su 6 (6 entro 120 s a chiamata) | 3,54 $ | 0,59 $ | 4,83 | 220 s, 316 s | 0 su 29 | 7, 8, 7, 9, 6, 8 | 0 su 3 | 3 su 3 |
+| gemini-4-neon | tutte | 11 su 12 (11 entro 120 s a chiamata) | 6,96 $ | 0,63 $ | 4,58 | 227 s, 316 s | 0 su 55 | 9, 7, 8, 7, 7, 8, 9, 9, 6, 9, 8 | 0 su 6 | 5 su 5 |
 | gemini-4-neon via agy | huge | 4 su 6 (4 entro 120 s a chiamata) | 3,88 $ | 0,97 $ | 3,67 | 252 s, 319 s | 0 su 22 | 9, 9, 8, 8 | 0 su 3 | 1 su 1 |
 | gemini-4-neon via agy | large | 6 su 6 (6 entro 120 s a chiamata) | 4,09 $ | 0,68 $ | 4,50 | 270 s, 363 s | 0 su 27 | 7, 8, 8, 8, 6, 8 | 0 su 3 | 3 su 3 |
 | gemini-4-neon via agy | tutte | 10 su 12 (10 entro 120 s a chiamata) | 7,97 $ | 0,80 $ | 4,08 | 261 s, 363 s | 0 su 49 | 9, 7, 9, 8, 8, 8, 8, 8, 6, 8 | 0 su 6 | 4 su 4 |
@@ -39,6 +42,7 @@ Scarti del kernel (un programma può cadere per più motivi) e richieste senza r
 | gemini-4-argon (T355) | 6 | 9 | 2 | 1 | 0 | 0 | 1 | 0 | 0 | 0 |
 | gemini-4-carbon | 5 | 5 | 4 | 1 | 4 | 1 | 3 | 0 | 4 | 1 |
 | gemini-4-hydrogen | 16 | 6 | 3 | 6 | 6 | 0 | 1 | 0 | 0 | 0 |
+| gemini-4-neon | 6 | 2 | 7 | 1 | 0 | 0 | 1 | 5 | 0 | 0 |
 | gemini-4-neon via agy | 4 | 1 | 7 | 0 | 0 | 2 | 0 | 1 | 0 | 0 |
 
-Registro di lab\banco\taglie\modelli: $8.52 di Gemini a listino (tetto $10.00).
+Registro di lab\banco\taglie\modelli: $15.48 di Gemini a listino (tetto $10.00).

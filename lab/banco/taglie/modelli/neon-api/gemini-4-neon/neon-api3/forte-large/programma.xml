@@ -1,0 +1,170 @@
+<!-- forte: sculpted by gemini-4-neon (step 9), the Artist's vote 8/10 -->
+<sequence values="BHE" symmetry="(xy)" soil="E" origin="bottom">
+  <map scale="1/5 1/5 1" values="BHEhwsdmcnQavbWtGr">
+    <rule in="E" out="E"/>
+    <rule in="H" out="H"/>
+
+    <!-- Mastio attorno a H: 4 dietro, 3 davanti (+1 a caso), 3 per lato (interno 7x8 o 7x9 celle) -->
+    <all in="E/[Hh]" out="h/*" symmetry="()" steps="4"/>
+    <all in="[Hh]/E" out="*/h" symmetry="()" steps="3"/>
+    <prl in="h/E" out="*/h" p="0.5" steps="1" symmetry="()"/>
+    <all in="[Hh]E" out="*h" symmetry="(x)" steps="3"/>
+    <all in="hE" out="*w"/>
+    <all in="wE/*w" out="*w/**"/>
+
+    <!-- Zona scala nel mastio: lungo il muro posteriore, 2 celle di pianerottolo a sinistra, 4 celle di scala, 1 cella d'uscita -->
+    <one in="wwwwwwwww/whhhhhhhw/whhhhhhhw" out="*********/***ssss**/***ssss**" symmetry="()" steps="1"/>
+
+    <!-- Cortile attorno al mastio: 1 cella di base (Large), poi si espande dove c'è terreno libero (Huge e Gargantuan) -->
+    <all in="wE" out="*c" steps="1"/><all in="cE/*c" out="*c/**"/>
+    <all in="cEEEEEE" out="*ccc***" steps="1"/><all in="cE/*c" out="*c/**"/>
+    <all in="cEEEEEE" out="*cc****" steps="1"/><all in="cE/*c" out="*c/**"/>
+
+    <!-- Cinta muraria attorno al cortile -->
+    <all in="cE" out="*W" steps="1"/><all in="WE/*W" out="*W/**"/>
+
+    <!-- Torri d'angolo 3x3 sugli spigoli esterni della cinta -->
+    <all in="EE/EW" out="**/*t"/>
+    <all steps="1"><rule in="t[EW]" out="*t"/><rule in="t*/*[EW]" out="**/*t"/></all>
+
+    <!-- Via d'uscita dal centro verso il fronte: porta del mastio d, lastricato n, corpo di guardia G, strada r -->
+    <all in="H/h" out="*/m" symmetry="()" steps="1"/>
+    <all in="m/h" out="*/m" symmetry="()"/>
+    <all in="m/w" out="*/d" symmetry="()" steps="1"/>
+    <all in="[dn]/c" out="*/n" symmetry="()"/>
+    <all in="[nG]/W" out="*/G" symmetry="()"/>
+    <all in="[Gr]/E" out="*/r" symmetry="()"/>
+    <all in="dw" out="*d" symmetry="(x)" steps="1"/>
+    <all in="nc" out="*n" symmetry="(x)" steps="1"/>
+    <all in="GW" out="*G" symmetry="(x)" steps="1"/>
+    <all in="rE" out="*r" symmetry="(x)" steps="1"/>
+    <prl><rule in="m" out="h"/><rule in="H" out="h"/></prl>
+
+    <!-- Caserma lungo l'interno della cinta (solo se il cortile è abbastanza ampio) -->
+    <one in="Wccccc/Wccccc/Wccccc/Wccccc/Wccccc" out="*vvaaa/*vvaaa/*vvaaa/*vvaaa/*vvaaa" symmetry="(x)" steps="1"/>
+    <prl in="v" out="a"/>
+    <all in="ac" out="*v" steps="1"/>
+    <all in="vc/*v" out="*v/**"/>
+    <one in="avc/avc/avc" out="*b*/*b*/*b*" steps="1"/>
+
+    <!-- Pozzo nel cortile (solo dove c'è uno spazio 5x5 libero) -->
+    <one in="ccccc/ccccc/ccccc/ccccc/ccccc" out="*****/*****/**Q**/*****/*****" steps="1"/>
+
+    <!-- Livello B e C: scala reale (ogni cella del piano diventa 5x5 voxel) -->
+    <map scale="5 5 1" values="BEhwsdcnQavbytPzfFKWVgRqOoNTkUGM#20#21#90#91#92#94">
+      <rule in="E" out="EEEEE/EEEEE/EEEEE/EEEEE/EEEEE"/>
+      <rule in="h" out="hhhhh/hhhhh/hhhhh/hhhhh/hhhhh"/>
+      <rule in="w" out="wwwww/wwwww/wwwww/wwwww/wwwww"/>
+      <rule in="s" out="sssss/sssss/sssss/sssss/sssss"/>
+      <rule in="d" out="ddddd/ddddd/ddddd/ddddd/ddddd"/>
+      <rule in="c" out="ccccc/ccccc/ccccc/ccccc/ccccc"/>
+      <rule in="n" out="nnnnn/nnnnn/nnnnn/nnnnn/nnnnn"/>
+      <rule in="r" out="rrrrr/rrrrr/rrrrr/rrrrr/rrrrr"/>
+      <rule in="Q" out="QQQQQ/QqqqQ/QqqqQ/QqqqQ/QQQQQ"/>
+      <rule in="a" out="aaaaa/aaaaa/aaaaa/aaaaa/aaaaa"/>
+      <rule in="v" out="vvvvv/vvvvv/vvvvv/vvvvv/vvvvv"/>
+      <rule in="b" out="bbbbb/bbbbb/bbbbb/bbbbb/bbbbb"/>
+      <rule in="W" out="yyyyy/yyyyy/yyyyy/yyyyy/yyyyy"/>
+      <rule in="t" out="zzzzz/zzzzz/zzzzz/zzzzz/zzzzz"/>
+      <rule in="G" out="PPPPP/PPPPP/PPPPP/PPPPP/PPPPP"/>
+
+      <union symbol="+" values="KWgtV"/>
+      <union symbol="=" values="fF"/>
+      <union symbol="%" values="KWgt"/>
+
+      <!-- Altezze: mura del mastio (65 voxel, due fasce finestre) -->
+      <all in="B w" out="w K" steps="6"/>
+      <all in="B w" out="w U" steps="14"/>
+      <all in="B w" out="w K" steps="18"/>
+      <all in="B w" out="w U" steps="14"/>
+      <all in="B w" out="w K" steps="12"/>
+      <prl in="w" out="K"/>
+
+      <!-- Porta del mastio (seme O a z=0, poi muro K sopra) -->
+      <all in="B d" out="d O" steps="1"/>
+      <all in="B d" out="d K" steps="63"/>
+      <prl in="d" out="K"/>
+
+      <!-- Pavimenti, scala e solai del mastio (2 piani coperti + terrazza) -->
+      <all steps="1"><rule in="B h" out="h f"/><rule in="B s" out="s f"/></all>
+      <all in="B s" out="s T" steps="1"/>
+      <all in="B h" out="h B" steps="31"/>
+      <all in="B s" out="s B" steps="30"/>
+      <all steps="1"><rule in="B h" out="h F"/><rule in="B s" out="s F"/></all>
+      <all steps="31"><rule in="B h" out="h B"/><rule in="B s" out="s B"/></all>
+      <prl><rule in="h" out="F"/><rule in="s" out="F"/></prl>
+
+      <!-- Cinta muraria (28 voxel) -->
+      <all in="B y" out="y W" steps="27"/>
+      <prl in="y" out="W"/>
+
+      <!-- Torri d'angolo (52 voxel) -->
+      <all in="B z" out="z t" steps="51"/>
+      <prl in="z" out="t"/>
+
+      <!-- Corpo di guardia (44 voxel, seme porta O a z=0) -->
+      <all in="B P" out="P O" steps="1"/>
+      <all in="B P" out="P g" steps="42"/>
+      <prl in="P" out="g"/>
+
+      <!-- Caserma (33 voxel con tetto e porta verso il cortile) -->
+      <all in="B a" out="a f" steps="1"/>
+      <all in="B a" out="a B" steps="31"/>
+      <prl in="a" out="R"/>
+      <all in="B v" out="v V" steps="32"/>
+      <prl in="v" out="R"/>
+      <all in="B b" out="b O" steps="1"/>
+      <all in="B b" out="b V" steps="31"/>
+      <prl in="b" out="R"/>
+
+      <!-- Pozzo (8 voxel) -->
+      <all in="B Q" out="Q W" steps="7"/>
+      <prl in="Q" out="W"/>
+
+      <!-- Parti incluse: porte, scala, finestre, merli e feritoie -->
+      <import file="part-door"/>
+      <import file="part-stair"/>
+      <import file="part-window"/>
+      <prl in="U" out="K"/>
+      <import file="part-battlements"/>
+      <import file="part-slits"/>
+    </map>
+  </map>
+
+  <color symbol="B" value="000000" hidden="True"/>
+  <color symbol="E" value="6E8B4B" name="terreno" hidden="True"/>
+  <color symbol="H" value="C2B280" name="centro"/>
+  <color symbol="f" value="B89F7D" name="pavimento del mastio" area="keep"/>
+  <color symbol="F" value="A68D6A" name="solaio del mastio" area="keep"/>
+  <color symbol="K" value="8B867E" name="mura del mastio" area="keep"/>
+  <color symbol="W" value="6D6A64" name="cinta muraria" area="wall"/>
+  <color symbol="t" value="5C5954" name="torre" area="tower"/>
+  <color symbol="g" value="524E49" name="corpo di guardia" area="gatehouse"/>
+  <color symbol="V" value="968E80" name="mura della caserma" area="barracks"/>
+  <color symbol="R" value="A34E3C" name="tetto della caserma" area="barracks"/>
+  <color symbol="c" value="8B9A5B" name="cortile" area="courtyard"/>
+  <color symbol="n" value="A69E8E" name="lastricato" area="courtyard"/>
+  <color symbol="r" value="B5A78C" name="strada" area="road"/>
+  <color symbol="q" value="4B7FA3" name="acqua del pozzo" area="courtyard"/>
+  <color symbol="O" value="6E472B" name="porta"/>
+  <color symbol="o" value="4E311D" name="assi della porta"/>
+  <color symbol="N" value="4A4640" name="stipite"/>
+  <color symbol="k" value="9C7A54" name="gradini"/>
+  <color symbol="T" value="9C7A54" name="scala"/>
+  <color symbol="G" value="9EC5D6" name="vetro"/>
+  <color symbol="M" value="7A766F" name="merli"/>
+  <color symbol="U" value="2B2926" name="feritoia"/>
+  <color symbol="#20" value="000000" hidden="True"/>
+  <color symbol="#21" value="000000" hidden="True"/>
+  <color symbol="#90" value="000000" hidden="True"/>
+  <color symbol="#91" value="000000" hidden="True"/>
+  <color symbol="#92" value="000000" hidden="True"/>
+  <color symbol="#94" value="000000" hidden="True"/>
+
+  <action name="open" label="Apri la porta">
+    <all><rule in="O" out="#20"/><rule in="o" out="#21"/></all>
+  </action>
+  <action name="close" label="Chiudi la porta">
+    <all><rule in="#20" out="O"/><rule in="#21" out="o"/></all>
+  </action>
+</sequence>

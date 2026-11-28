@@ -104,13 +104,14 @@ const FORTS: Array<{ id: string; who: string; file?: string; xml?: string; tagli
 ];
 
 /**
- * T516: `--cartella <dir>[,<dir>…]` adds every fort a round of the bench of the sizes kept under a folder (`<giro>/forte-<taglia>/programma.xml`,
+ * T516: `--cartella <dir>[,<dir>…]` adds every fort a round of the bench of the sizes kept under a folder (`<giro>/forte-<taglia>/programma.xml`, a round
+ * being any folder named with a number at the end: `giro1`, T577's `neon-api1`;
  * the Artist's vote from its `esito.json`), with an id of the folder's name and the round's, beside the fixed list.
  */
 function fortsIn(dirs: string[]): typeof FORTS {
   return dirs.flatMap((dir) => {
     if (!fs.existsSync(dir)) return [];
-    return fs.readdirSync(dir).filter((g) => /^giro\d+$/.test(g)).sort().flatMap((g) =>
+    return fs.readdirSync(dir).filter((g) => /^[a-z-]*\d+$/.test(g) && fs.statSync(path.join(dir, g)).isDirectory()).sort().flatMap((g) =>
       (['large', 'huge'] as SizeTier[]).flatMap((t) => {
         const file = path.join(dir, g, `forte-${t}`, 'programma.xml');
         if (!fs.existsSync(file)) return [];

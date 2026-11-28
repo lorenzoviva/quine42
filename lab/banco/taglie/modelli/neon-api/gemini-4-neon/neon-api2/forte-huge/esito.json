@@ -1,0 +1,69 @@
+{
+ "concetto": "forte",
+ "taglia": "huge",
+ "scultore": "gemini-4-neon",
+ "modello": "gemini-4-neon",
+ "voto": 8,
+ "chiamate": 5,
+ "secondi": 310,
+ "usd": 0.7288,
+ "usdGemini": 0.7288,
+ "token": {
+  "prompt": 82810,
+  "cached": 0,
+  "output": 14296,
+  "thoughts": 18181
+ },
+ "neon": [
+  {
+   "task": "model.sculpt",
+   "agent": "sculptor",
+   "prompt": 10617,
+   "cached": 0,
+   "output": 2192,
+   "thoughts": 3489,
+   "usd": 0.117066
+  },
+  {
+   "task": "model.sculpt",
+   "agent": "sculptor",
+   "prompt": 14823,
+   "cached": 0,
+   "output": 3988,
+   "thoughts": 4263,
+   "usd": 0.168234
+  },
+  {
+   "task": "model.sculpt",
+   "agent": "sculptor",
+   "prompt": 27249,
+   "cached": 0,
+   "output": 4007,
+   "thoughts": 8354,
+   "usd": 0.267162
+  },
+  {
+   "task": "model.sculpt",
+   "agent": "sculptor",
+   "prompt": 27072,
+   "cached": 0,
+   "output": 3945,
+   "thoughts": 1869,
+   "usd": 0.168426
+  }
+ ],
+ "perCompito": [
+  {
+   "model": "gemini-4-neon",
+   "task": "model.sculpt",
+   "calls": 4,
+   "usd": 0.7209
+  },
+  {
+   "model": "gemini-3.5-flash",
+   "task": "model.judge",
+   "calls": 1,
+   "usd": 0.0079
+  }
+ ]
+}

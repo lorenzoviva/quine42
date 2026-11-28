@@ -1,0 +1,62 @@
+{
+ "concetto": "forte",
+ "taglia": "huge",
+ "scultore": "gemini-4-neon",
+ "chiamate": 4,
+ "secondi": 250,
+ "usd": 0.6118,
+ "usdGemini": 0.6118,
+ "token": {
+  "prompt": 68146,
+  "cached": 0,
+  "output": 14331,
+  "thoughts": 12825
+ },
+ "neon": [
+  {
+   "task": "model.sculpt",
+   "agent": "sculptor",
+   "prompt": 10617,
+   "cached": 0,
+   "output": 2161,
+   "thoughts": 4817,
+   "usd": 0.136521
+  },
+  {
+   "task": "model.sculpt",
+   "agent": "sculptor",
+   "prompt": 15714,
+   "cached": 0,
+   "output": 4149,
+   "thoughts": 4868,
+   "usd": 0.182397
+  },
+  {
+   "task": "model.sculpt",
+   "agent": "sculptor",
+   "prompt": 14747,
+   "cached": 0,
+   "output": 3995,
+   "thoughts": 450,
+   "usd": 0.110916
+  },
+  {
+   "task": "model.sculpt",
+   "agent": "sculptor",
+   "prompt": 27068,
+   "cached": 0,
+   "output": 4026,
+   "thoughts": 2690,
+   "usd": 0.181944
+  }
+ ],
+ "perCompito": [
+  {
+   "model": "gemini-4-neon",
+   "task": "model.sculpt",
+   "calls": 4,
+   "usd": 0.6118
+  }
+ ],
+ "errore": "nessun programma valido"
+}

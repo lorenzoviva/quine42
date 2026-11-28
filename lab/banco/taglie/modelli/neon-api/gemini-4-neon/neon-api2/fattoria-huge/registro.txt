@@ -1,0 +1,4 @@
+[sculptor] propone: «fattoria» (struttura grande, Architetto, gemini-4-neon)
+[kernel → sculptor] scarta: «fattoria»: taglia Enorme, seme 1: piani: 1 (serve ≥ 2); porta: 11 × 6 voxel (0,69 × 0,38 caselle), una porta è almeno 11 × 30 a ogni taglia; stanze: una stanza a terra di 
+[kernel → sculptor] scarta: «fattoria»: taglia Enorme, seme 1: porta: 10 × 30 voxel (0,63 × 1,88 caselle), una porta è almeno 11 × 30 a ogni taglia
+[artist → sculptor] approva: «fattoria»: 7/10 — Sul tetto sorge una sottile antenna o asta metallica che appare troppo moderna per il contesto rurale medievale.

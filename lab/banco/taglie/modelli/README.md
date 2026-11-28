@@ -250,3 +250,10 @@ di 12 strutture col prompt di oggi: **10 su 12** (6 su 6 a Grande, 4 su 6 a Enor
 **0,70 $ per riuscita** alla sola richiesta sulla via di Google (Argon 0,74 $ dall'1/12, Opus 0,61-0,75 $), **nessuna delle 49 chiamate oltre
 i 120 s** (la più lunga 106 s), voti 6-9, nessuna fattoria fortificata, tutti i forti merlati; i programmi cambiano pochissimo col seme (0,01).
 Rapporto, scala dell'ottima, quota dell'abbonamento e proposta in [`neon.md`](neon.md).
+
+## Gemini 4 Neon via API (T577, 28-29/11)
+
+Lo stesso giro con Neon sulla chiave di Gemini (`--giro neon-api --modelli gemini-4-neon --out lab/banco/taglie/modelli/neon-api`, il prezzo
+dell'annuncio del 18/11 dato dal banco, `listedNeon`): **11 su 12**, **0,63 $ per riuscita**, la più lunga delle 43 chiamate di Neon 110 s,
+cache implicita 2,2 %, voti 6-9, nessuna fattoria fortificata, tra i semi 0,05; lo schema JSON 8 su 8 (`lab/scripts/neon-schema.ts`).
+7,15 $ in tutto. Il criterio della proposta di T516 regge: rapporto in [`neon.md`](neon.md) § 2 «Il giro via API», cartella [`neon-api/`](neon-api/).
