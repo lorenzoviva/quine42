@@ -6918,12 +6918,13 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Quando è fatto: come la riga, con la misura dei token.
 - Esito: il nucleo e l'Architetto del prompt dello Scultore insegnano la semantica dell'originale (i rami come cicli, `p` moneta della sola `prl`, `path` che rifà col ciclo che toglie la partenza raggiunta, i nodi della `map` come figli e la corsa che finisce, le forme come ancore e la crescita che varia; all'Architetto lo scheletro senza sequenze annidate, i piani a moneta su una cella sola, le vie con `path`; al Paesaggista il ramo a moneta); ogni idioma gira sul motore allineato in `tests/sculptor-architect-guide.test.ts`, 4 test nuovi; token con countTokens in `misure-a1-10.md`: +315 al nucleo, +247 all'Architetto, tetti dei test alzati di tanto; non toccati i prompt del Musicista e del Cartografo; non provato con chiamate pagate che gli Scultori scrivano programmi più vari (A1-14).
 
-### T536 · A1-11: i modelli di mxgmn come esempi — `da fare`
+### T536 · A1-11: i modelli di mxgmn come esempi — `fatto` (`1a37f7aa`)
 - Pipeline: claude · sforzo high · stima 4% · approvato · priorità 2
 - Step: 44
 - Contesto: § 8 riga A1-11; risposta 7 (autore 26/11): **un estratto** di 2-3 mila token per i modelli grandi (ModernHouse, SeaVilla), entro `EXAMPLE_CHARS`, mai il modello intero; i terreni piccoli interi se ci stanno. Dipende da T525, T535.
 - Cosa fare e test: come la riga A1-11, con l'estratto della risposta 7. Browser: no.
 - Quando è fatto: come la riga.
+- Esito: terza fonte di esempi dello Scultore per mestiere (`originalExamples`, i file del seme `prompts/agents/sculptor/mxgmn/` con licenza MIT e attribuzione): al Paesaggista Hills, River e OpenCave3D interi, voxel per voxel come l'originale su tre semi; al Capomastro e all'Architetto un estratto commentato di SeaVilla e ModernHouse con ogni elemento dell'originale nel suo ordine; niente `wfc` (diverso dalla proposta, perché il prompt delle strutture la esclude); una parte stabile dopo la sezione e prima degli esempi della libreria; +799 token al Paesaggista e +1538 al Capomastro e all'Architetto (`misure-a1-11.md`); ADR-0281, kernel 0.11.3; non provato con chiamate pagate che gli Scultori scrivano programmi più vari (A1-14).
 
 ### T537 · A1-12: il controllo della varianza fra semi — `da fare`
 - Pipeline: claude · sforzo high · stima 3% · approvato · priorità 2

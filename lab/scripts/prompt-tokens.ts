@@ -605,11 +605,16 @@ async function sculptorSpecialties(): Promise<void> {
   };
   /** The architect's prompt cut at its titles: it serves the structures that grow by rules whole. */
   const structureCut = (text: string): Part[] => text.split(/\n(?=## )/).map((s, i) => ({ id: `structures:${/^## (.*)/.exec(s)?.[1] ?? (i ? '?' : 'intro')}`, text: s }));
-  /** The parts a request reads, each with where it comes from: its role (the core, the core of the actions, the architect's prompt) and its section. */
+  /** MarkovJunior's examples of the trade (T536, ADR-0281): a part of their own, needed by every request of the trade. */
+  const mxgmnOf = (c: Case): Array<Part & { where: string }> => {
+    const text = c.spec === 'actions' ? '' : S.originalExamples(files, c.spec);
+    return text ? [{ id: `mxgmn:${path.basename(S.ORIGINAL_EXAMPLES[c.spec] ?? '', '.md')}`, text, where: 'esempi di mxgmn' }] : [];
+  };
+  /** The parts a request reads, each with where it comes from: its role (the core, the core of the actions, the architect's prompt), its section and MarkovJunior's of its trade. */
   const partsOf = (c: Case): Array<Part & { where: string }> => {
-    if (c.spec === 'architect') return structureCut(roleOf(c)).map((p) => ({ ...p, where: 'architect' }));
+    if (c.spec === 'architect') return [...structureCut(roleOf(c)).map((p) => ({ ...p, where: 'architect' })), ...mxgmnOf(c)];
     const trade = c.spec === 'actions' ? S.specialtyOf(classOf(c.req.classe)!, c.req) : c.spec;
-    return [...cut(roleOf(c)).map((p) => ({ ...p, where: c.spec === 'actions' ? 'nucleo delle azioni' : 'nucleo' })), ...cut(sectionOf(c)).map((p) => ({ ...p, where: `sezione ${trade}` }))];
+    return [...cut(roleOf(c)).map((p) => ({ ...p, where: c.spec === 'actions' ? 'nucleo delle azioni' : 'nucleo' })), ...cut(sectionOf(c)).map((p) => ({ ...p, where: `sezione ${trade}` })), ...mxgmnOf(c)];
   };
 
   /** Whether a request needs a part of what it reads: in doubt it does. */
@@ -691,7 +696,9 @@ async function sculptorSpecialties(): Promise<void> {
     const exampleText = examples.length ? `## Examples (programs of the library)\n${examples.join('\n\n')}` : '';
     const role = roleOf(c);
     const section = sectionOf(c);
-    const sameSystem = rec.system === systemOf([role, COUNCIL_PRINCIPLES, language, context], [section, exampleText]).system;
+    // MarkovJunior's of the trade (T536), after the section and before the library's examples.
+    const original = c.spec === 'actions' ? '' : S.originalExamples(files, c.spec);
+    const sameSystem = rec.system === systemOf([role, COUNCIL_PRINCIPLES, language, context], [section, original, exampleText]).system;
     const tokensOf = new Map<string, number>();
     for (const p of partsOf(c)) {
       const key = `${p.where}|${p.id}`;
