@@ -7153,6 +7153,15 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Browser: no (T549 è già verificato nel browser); se i bracci cambiano griglia con la semantica `mj`, dillo nell'esito con `BROWSER: da verificare`.
 - Quando è fatto: commit su `task/T562`; poi l'orchestratore integra T562, e `integra T549` toglie worktree e branch. Sicurezza: nessuna superficie nuova.
 
+### T565 · Integrare T564 nel base (conflitto in AGENTS.md e sculptor-trades.test.ts) — `da fare`
+- Pipeline: claude · sforzo medium · stima 2% · approvato · priorità 0
+- Step: 45
+- Contesto: `integra T564` (T562 + T549, C5, i modelli allineati, sopra T534; kernel 0.11.2, ADR-0280) si è fermato su conflitti in `AGENTS.md` e `tests/sculptor-trades.test.ts`: nel frattempo il base ha integrato T563 (T535, A1-10, i prompt dello Scultore con la semantica dell'originale). Nasce da T564 e T563: `dossier T564`, `dossier T563`.
+- Cosa fare: nel worktree `git merge task/T564`; in `AGENTS.md`, in `tests/sculptor-trades.test.ts` e in ogni altro file in conflitto restano entrambe le aggiunte; la versione del kernel resta **0.11.2** (T535 non tocca `src/kernel/`); ADR-0279 e ADR-0280 come sono; se i `node_modules` mancano, `npm ci`; typecheck e suite intera coi turni (`node node_modules/vitest/vitest.mjs run`), con `tests/sculptor-trades.test.ts`, `tests/sculptor-architect-guide.test.ts`, `mj-engine-hashes.json` e `tests/documenti.test.ts` verdi.
+- Test: suite intera e typecheck coi turni.
+- Browser: no.
+- Quando è fatto: commit su `task/T565`; poi l'orchestratore integra T565, e `integra T564`, `integra T562`, `integra T549`, `integra T535` tolgono worktree e branch. Sicurezza: nessuna superficie nuova.
+
 ### T564 · Integrare T562 nel base (conflitto in AGENTS.md) — `da fare`
 - Pipeline: claude · sforzo medium · stima 2% · approvato · priorità 0
 - Step: 45
