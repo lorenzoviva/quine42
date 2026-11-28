@@ -27,8 +27,8 @@ Aggiornato il 28/11/2026 12:55 CET, epoca 763 (claude). Crediti: vedi `stato`.
 - **D/T516** (Neon esce dalla prova? 3 opzioni, consiglio 1: tetto 2, moltiplicatore 1,25): aperta dal 27/11 13:10 CET.
 - Restano D3.4 (Fase VI), T45f (`domande/T45f.md`) e V1-V12 di D35 prima del lancio.
 
-- **D/T559 chiusa (28/11):** set di T559 bocciati, T543 resta il riferimento; quinta prova **T568** (claude, max, p1), domande solo alla fine in .
-- **Generazione sui crediti API (sì dell'autore 28/11):** prova API ok (0,004 $); generatore con ,  100 $, rigenera modelli giro  di neapolis, aurora, orichalcum, sidera, mesa (tag ); cede il posto ai task pronti.
+- **D/T559 chiusa (28/11):** set di T559 bocciati, T543 resta il riferimento; quinta prova **T568** (claude, max, p1), domande solo alla fine in `domande/T568.md`.
+- **Generazione sui crediti API (sì dell'autore 28/11):** prova API ok (0,004 $); generatore con `api: true`, `tettoApi` 100 $, rigenera modelli giro `a1` di neapolis, aurora, orichalcum, sidera, mesa (tag `prima-della-rigenerazione-a1`); partito su neapolis alle 12:48 CET; cede il posto ai task pronti.
 
 ## Regole attive
 
