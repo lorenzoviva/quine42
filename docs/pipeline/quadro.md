@@ -3,7 +3,7 @@
 > La fotografia che l'orchestratore riscrive e che chi lo sostituisce legge per prima (`orchestra.md`, punto 7): sotto le 75 righe, niente diario.
 > Gli eventi sono in [`orchestrazione.md`](orchestrazione.md).
 
-Aggiornato il 28/11/2026 13:51 CET, epoca 769 (claude). Crediti: vedi `stato`.
+Aggiornato il 28/11/2026 15:05 CET, epoca 773 (claude). Crediti: vedi `stato`.
 
 ## Stato attuale
 
@@ -15,9 +15,9 @@ Aggiornato il 28/11/2026 13:51 CET, epoca 769 (claude). Crediti: vedi `stato`.
 
 ## Pronti e priorità
 
-- **In corso:** T523. **T569 integrato** (13:50 CET, ADR-0285): vale al riavvio dell'orchestra. Le cartelle `worktrees/t533` e `t534` restano su disco (occupate): da togliere a mano.
+- **In corso:** T523 (T541 interrotto, riprende). **T570 integrato** (`4d28cb3d`, ADR-0286, contratto 0.12, kernel 0.12.0): sblocca T571. **`ferma --dopo` attivo** (autore): la pipeline si spegne a fine T523, poi l'autore riavvia pipeline e generatore (T569 vale al riavvio). Cartelle `worktrees/t533`, `t534`, `t570` (`.tmp/`) da togliere a mano.
 - **Crediti al 28/11 10:20 CET (rimasti):** `claude` 5h 99 % (reset 14:59 CET), settimana 43 % (reset 03/12 16:59 CET); `agy` settimana 85 %; `fable` sospeso.
-- **Pronti in coda (su `claude`):** p1 `T568`, `T569`; p2 `T551`, `T570` (semi delle istanze mescolati, contratto 0.12), poi `T571` (prova pagata degli Scultori, tetto 5 $; D/T539 chiusa 1A 2A); p3 `T511`, `T520`, `T523`, `T541`; p4 `T481`, `T483`. `daApprovare`: `T369`.
+- **Pronti in coda (su `claude`):** p1 `T568`, `T569`; p2 `T551`, `T571` (prova pagata degli Scultori, tetto 5 $; D/T539 chiusa 1A 2A); p3 `T511`, `T520`, `T523`, `T541`; p4 `T481`, `T483`. `daApprovare`: `T369`.
 
 ## Attese dall'autore
 
@@ -28,7 +28,7 @@ Aggiornato il 28/11/2026 13:51 CET, epoca 769 (claude). Crediti: vedi `stato`.
 
 - **D/T559 chiusa (28/11):** set di T559 bocciati, T543 resta il riferimento; quinta prova **T568** (claude, max, p1), domande solo alla fine in `domande/T568.md`; nel blocco la premessa dell'autore sulla **massa per universo** (neapolis come T543 + villette e grattacieli brutalisti; aurora ≤ 3 piani, edifici staccati con vialetto e giardinetto; steampunk via di mezzo).
 - **T569** (claude, high, p1, approvato): il generatore fuori dai posti della CLI, non cede ai task, tolta la condizione dell'avanzo (richiesta dell'autore 28/11); vale al riavvio dell'orchestra.
-- **Generazione sui crediti API (sì dell'autore 28/11):** prova API ok (0,004 $); generatore con `api: true`, `tettoApi` 100 $, rigenera modelli giro `a1` di neapolis, aurora, orichalcum, sidera, mesa (tag `prima-della-rigenerazione-a1`); partito su neapolis alle 12:48 CET; cede il posto ai task pronti.
+- **Generazione sui crediti API (sì dell'autore 28/11):** prova API ok (0,004 $); generatore con `api: true`, `tettoApi` 100 $, rigenera modelli giro `a1` di neapolis, aurora, orichalcum, sidera, mesa (tag `prima-della-rigenerazione-a1`); spento dall'autore alle 13:54 CET su neapolis (8,82 $ spesi), riparte al riavvio.
 
 ## Regole attive
 
