@@ -1,0 +1,9640 @@
+{
+ "varianza": [
+  {
+   "where": "seme",
+   "id": "animal",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "seme",
+   "id": "arm-fence",
+   "seeds": 6,
+   "shape": 0.01680672268907563,
+   "letters": 0.3865546218487395,
+   "constructs": [
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme",
+   "id": "arm-hedge",
+   "seeds": 6,
+   "shape": 0.022727272727272728,
+   "letters": 0.38767234387672345,
+   "constructs": [
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme",
+   "id": "arm-pipe",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0.056179775280898875,
+   "constructs": [
+    "prl a moneta",
+    "forme"
+   ]
+  },
+  {
+   "where": "seme",
+   "id": "arm-railing",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0.11643835616438356,
+   "constructs": [
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme",
+   "id": "arm-rails",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0.26785714285714285,
+   "constructs": [
+    "prl a moneta",
+    "forme"
+   ]
+  },
+  {
+   "where": "seme",
+   "id": "banco",
+   "seeds": 6,
+   "shape": 0.9506454062262718,
+   "letters": 0.9605163249810175,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme",
+   "id": "barile",
+   "seeds": 6,
+   "shape": 0.12457142857142857,
+   "letters": 0.6697127937336814,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme",
+   "id": "beast",
+   "seeds": 6,
+   "shape": 0.1823637272878813,
+   "letters": 0.2635620096811884,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme",
+   "id": "betulla",
+   "seeds": 6,
+   "shape": 0.7362501925743337,
+   "letters": 0.9159879336349924,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme",
+   "id": "building",
+   "seeds": 6,
+   "shape": 0.36507936507936506,
+   "letters": 0.498457470251212,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all",
+    "map"
+   ]
+  },
+  {
+   "where": "seme",
+   "id": "bush",
+   "seeds": 6,
+   "shape": 0.4765625,
+   "letters": 0.700587084148728,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme",
+   "id": "capsule",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "seme",
+   "id": "cartello",
+   "seeds": 6,
+   "shape": 0.8862275449101796,
+   "letters": 0.9094827586206896,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme",
+   "id": "cellar-rack",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0.049425468282701085,
+   "constructs": [
+    "prl a moneta",
+    "forme"
+   ]
+  },
+  {
+   "where": "seme",
+   "id": "cellar-shelf",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0.01824051654560129,
+   "constructs": [
+    "prl a moneta",
+    "forme"
+   ]
+  },
+  {
+   "where": "seme",
+   "id": "cespuglio-con-bacche",
+   "seeds": 6,
+   "shape": 0.4794290512174643,
+   "letters": 0.6919934640522876,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme",
+   "id": "circuito-3D",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0.21606737933268547,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "markov",
+    "path",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme",
+   "id": "contadina",
+   "seeds": 6,
+   "shape": 0.2796551724137931,
+   "letters": 0.3464212678936605,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme",
+   "id": "corona-albero-luce",
+   "seeds": 6,
+   "shape": 0.4758842443729904,
+   "letters": 0.6573643410852713,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme",
+   "id": "corona-concilio",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme",
+   "id": "corona-cose",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme",
+   "id": "corona-drone",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0.006369426751592357,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme",
+   "id": "corona-galleria",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme",
+   "id": "corona-gerboa-actor",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0.015423092955398083,
+   "constructs": [
+    "prl a moneta",
+    "forme"
+   ]
+  },
+  {
+   "where": "seme",
+   "id": "corona-gerboa-arbiter",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0.038334122101277804,
+   "constructs": [
+    "prl a moneta",
+    "forme"
+   ]
+  },
+  {
+   "where": "seme",
+   "id": "corona-gerboa-artist",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0.023641238118449915,
+   "constructs": [
+    "prl a moneta",
+    "forme"
+   ]
+  },
+  {
+   "where": "seme",
+   "id": "corona-gerboa-cartographer",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0.02117148906139732,
+   "constructs": [
+    "prl a moneta",
+    "forme"
+   ]
+  },
+  {
+   "where": "seme",
+   "id": "corona-gerboa-engineer",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0.02431237721021611,
+   "constructs": [
+    "prl a moneta",
+    "forme"
+   ]
+  },
+  {
+   "where": "seme",
+   "id": "corona-gerboa-liaison",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0.01826045170591062,
+   "constructs": [
+    "prl a moneta",
+    "forme"
+   ]
+  },
+  {
+   "where": "seme",
+   "id": "corona-gerboa-musician",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0.023641238118449915,
+   "constructs": [
+    "prl a moneta",
+    "forme"
+   ]
+  },
+  {
+   "where": "seme",
+   "id": "corona-gerboa-narrator",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0.01969416126042632,
+   "constructs": [
+    "prl a moneta",
+    "forme"
+   ]
+  },
+  {
+   "where": "seme",
+   "id": "corona-gerboa-physicist",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0.0196554234409124,
+   "constructs": [
+    "prl a moneta",
+    "forme"
+   ]
+  },
+  {
+   "where": "seme",
+   "id": "corona-gerboa-scenographer",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0.023641238118449915,
+   "constructs": [
+    "prl a moneta",
+    "forme"
+   ]
+  },
+  {
+   "where": "seme",
+   "id": "corona-gerboa-sculptor",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0.020324219695136706,
+   "constructs": [
+    "prl a moneta",
+    "forme"
+   ]
+  },
+  {
+   "where": "seme",
+   "id": "corona-gerboa",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0.022395833333333334,
+   "constructs": [
+    "prl a moneta",
+    "forme"
+   ]
+  },
+  {
+   "where": "seme",
+   "id": "corona-lampione",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0.029411764705882353,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "markov",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme",
+   "id": "corona-luoghi",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme",
+   "id": "corona-magia",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme",
+   "id": "corona-mondo",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme",
+   "id": "corona-nucleo",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme",
+   "id": "corona-oggetti",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme",
+   "id": "corona-panchina",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0.019736842105263157,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme",
+   "id": "corona-persone",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme",
+   "id": "corona-sistemi",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme",
+   "id": "corona-totem",
+   "seeds": 6,
+   "shape": 0.017391304347826087,
+   "letters": 0.05240174672489083,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme",
+   "id": "corona-treno",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0.018691588785046728,
+   "constructs": [
+    "one",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme",
+   "id": "corona-universo",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme",
+   "id": "cover-shrub",
+   "seeds": 6,
+   "shape": 0.5517241379310345,
+   "letters": 0.8222222222222222,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme",
+   "id": "cover-stones",
+   "seeds": 6,
+   "shape": 0.8421052631578947,
+   "letters": 0.8421052631578947,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme",
+   "id": "cover-tuft",
+   "seeds": 6,
+   "shape": 0.7931034482758621,
+   "letters": 0.9122807017543859,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme",
+   "id": "cover-wheat",
+   "seeds": 6,
+   "shape": 0.8092105263157895,
+   "letters": 0.9290322580645162,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme",
+   "id": "credenza",
+   "seeds": 6,
+   "shape": 0.39935351160740523,
+   "letters": 0.4634146341463415,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme",
+   "id": "falo",
+   "seeds": 6,
+   "shape": 0.5892351274787535,
+   "letters": 0.7128378378378378,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "all"
+   ]
+  },
+  {
+   "where": "seme",
+   "id": "fantasy-altare-runico",
+   "seeds": 6,
+   "shape": 0.3861439312567132,
+   "letters": 0.5043383947939263,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme",
+   "id": "fantasy-bancarella-mercato",
+   "seeds": 6,
+   "shape": 0.1793054571226081,
+   "letters": 0.21418439716312057,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme",
+   "id": "fantasy-calderone-bollente",
+   "seeds": 6,
+   "shape": 0.052097428958051424,
+   "letters": 0.056833558863328824,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme",
+   "id": "fantasy-cristallo-arcano",
+   "seeds": 6,
+   "shape": 0.12954333643988816,
+   "letters": 0.13500931098696461,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme",
+   "id": "fantasy-fontana-antica",
+   "seeds": 6,
+   "shape": 0.4137744034707158,
+   "letters": 0.4547180043383948,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme",
+   "id": "fantasy-gabbia-sospesa",
+   "seeds": 6,
+   "shape": 0.591796875,
+   "letters": 0.6028645833333334,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme",
+   "id": "fantasy-libreria-alchemica",
+   "seeds": 6,
+   "shape": 0.2793851717902351,
+   "letters": 0.35661764705882354,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme",
+   "id": "fantasy-obelisco-inciso",
+   "seeds": 6,
+   "shape": 0.2748375116063138,
+   "letters": 0.44846796657381616,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme",
+   "id": "fantasy-statua-guardiano",
+   "seeds": 6,
+   "shape": 0.23169829923588858,
+   "letters": 0.33680017703031645,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme",
+   "id": "fantasy-trono-di-pietra",
+   "seeds": 6,
+   "shape": 0.13001083423618634,
+   "letters": 0.14842903575297942,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme",
+   "id": "fattoria",
+   "seeds": 6,
+   "shape": 0.636608272113237,
+   "letters": 0.8151938142751423,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "path",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme",
+   "id": "forbici",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "seme",
+   "id": "furniture",
+   "seeds": 6,
+   "shape": 0.3522012578616352,
+   "letters": 0.7073621901590825,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme",
+   "id": "letto",
+   "seeds": 6,
+   "shape": 0.06643151087595532,
+   "letters": 0.09806224310041103,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme",
+   "id": "masso-muschioso",
+   "seeds": 6,
+   "shape": 0.3800829875518672,
+   "letters": 0.6348547717842323,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme",
+   "id": "monument",
+   "seeds": 6,
+   "shape": 0.19035280047837352,
+   "letters": 0.27788573649436454,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme",
+   "id": "object",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "seme",
+   "id": "palma",
+   "seeds": 6,
+   "shape": 0.9674267100977199,
+   "letters": 0.9896049896049897,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme",
+   "id": "part-battlements",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "all"
+   ]
+  },
+  {
+   "where": "seme",
+   "id": "part-cellar",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0.04932919765312605,
+   "constructs": [
+    "one",
+    "all"
+   ]
+  },
+  {
+   "where": "seme",
+   "id": "part-door",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0.3378048780487805,
+   "constructs": [
+    "one",
+    "all"
+   ]
+  },
+  {
+   "where": "seme",
+   "id": "part-leaf",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "markov",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme",
+   "id": "part-slits",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "all"
+   ]
+  },
+  {
+   "where": "seme",
+   "id": "part-stair",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0.04463229078613694,
+   "constructs": [
+    "one",
+    "all"
+   ]
+  },
+  {
+   "where": "seme",
+   "id": "part-wheel",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "markov",
+    "all"
+   ]
+  },
+  {
+   "where": "seme",
+   "id": "part-window",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "markov",
+    "all"
+   ]
+  },
+  {
+   "where": "seme",
+   "id": "pebble",
+   "seeds": 6,
+   "shape": 0.5921787709497207,
+   "letters": 0.8355263157894737,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme",
+   "id": "person",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0.057569296375266525,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme"
+   ]
+  },
+  {
+   "where": "seme",
+   "id": "pozzo",
+   "seeds": 6,
+   "shape": 0.3059177532597793,
+   "letters": 0.5617566986674308,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme",
+   "id": "quercia",
+   "seeds": 6,
+   "shape": 0.4076776441201604,
+   "letters": 0.4832188420019627,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme",
+   "id": "rock",
+   "seeds": 6,
+   "shape": 0.450965250965251,
+   "letters": 0.6009070294784581,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme",
+   "id": "schermo-scritte",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "one",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme",
+   "id": "schermo-struttura",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0.03341336534613846,
+   "constructs": [
+    "one",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme",
+   "id": "structure",
+   "seeds": 6,
+   "shape": 0.40294840294840295,
+   "letters": 0.5427467326646693,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all",
+    "map"
+   ]
+  },
+  {
+   "where": "seme",
+   "id": "struttura-casa-del-borgomastro",
+   "seeds": 6,
+   "shape": 0.519664470437988,
+   "letters": 0.5544171286486905,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "all"
+   ]
+  },
+  {
+   "where": "seme",
+   "id": "struttura-forte-di-frontiera",
+   "seeds": 6,
+   "shape": 0.6104337202199145,
+   "letters": 0.672587996961256,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "all"
+   ]
+  },
+  {
+   "where": "seme",
+   "id": "struttura-fortino",
+   "seeds": 6,
+   "shape": 0.5809425181548532,
+   "letters": 0.6105117528900004,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "all"
+   ]
+  },
+  {
+   "where": "seme",
+   "id": "struttura-fucina-nanica",
+   "seeds": 6,
+   "shape": 0.6188533877181056,
+   "letters": 0.6699524133242692,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "all"
+   ]
+  },
+  {
+   "where": "seme",
+   "id": "struttura-fucina",
+   "seeds": 6,
+   "shape": 0.672422398504784,
+   "letters": 0.7049984667279976,
+   "constructs": [
+    "one",
+    "all"
+   ]
+  },
+  {
+   "where": "seme",
+   "id": "struttura-locanda-del-cinghiale",
+   "seeds": 6,
+   "shape": 0.6096251019608259,
+   "letters": 0.642517399548724,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "all"
+   ]
+  },
+  {
+   "where": "seme",
+   "id": "struttura-locanda",
+   "seeds": 6,
+   "shape": 0.6723458494874927,
+   "letters": 0.7039946488294314,
+   "constructs": [
+    "one",
+    "all"
+   ]
+  },
+  {
+   "where": "seme",
+   "id": "struttura-residenza-del-borgomastro",
+   "seeds": 6,
+   "shape": 0.6213091558997654,
+   "letters": 0.6655452662145652,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "all"
+   ]
+  },
+  {
+   "where": "seme",
+   "id": "struttura-santuario",
+   "seeds": 6,
+   "shape": 0.5255919153031762,
+   "letters": 0.5597882579403273,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "all"
+   ]
+  },
+  {
+   "where": "seme",
+   "id": "struttura-tempio-della-luna",
+   "seeds": 6,
+   "shape": 0.6393843707232039,
+   "letters": 0.6836228972146713,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "all"
+   ]
+  },
+  {
+   "where": "seme",
+   "id": "struttura-torre-del-mago",
+   "seeds": 6,
+   "shape": 0.6306629328168756,
+   "letters": 0.6982071157706893,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "all"
+   ]
+  },
+  {
+   "where": "seme",
+   "id": "struttura-torre-di-guardia",
+   "seeds": 6,
+   "shape": 0.5984395231504219,
+   "letters": 0.6511028262713756,
+   "constructs": [
+    "one",
+    "all"
+   ]
+  },
+  {
+   "where": "seme",
+   "id": "tree",
+   "seeds": 6,
+   "shape": 0.5401837711919244,
+   "letters": 0.6927656270221302,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme",
+   "id": "vessel",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme",
+   "id": "viandante",
+   "seeds": 6,
+   "shape": 0.23850148367952523,
+   "letters": 0.2626112759643917,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme (prima)",
+   "id": "animal",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "seme (prima)",
+   "id": "banco",
+   "seeds": 6,
+   "shape": 0.796718322698268,
+   "letters": 0.8094804010938924,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme (prima)",
+   "id": "barile",
+   "seeds": 6,
+   "shape": 0.38412921348314605,
+   "letters": 0.6777560339204175,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme (prima)",
+   "id": "beast",
+   "seeds": 6,
+   "shape": 0.18312905551550107,
+   "letters": 0.2249002659574468,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme (prima)",
+   "id": "betulla",
+   "seeds": 6,
+   "shape": 0.6524834437086092,
+   "letters": 0.8903588556308913,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme (prima)",
+   "id": "building",
+   "seeds": 6,
+   "shape": 0.34334763948497854,
+   "letters": 0.4569720643939394,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all",
+    "map"
+   ]
+  },
+  {
+   "where": "seme (prima)",
+   "id": "bush",
+   "seeds": 6,
+   "shape": 0.4720861900097943,
+   "letters": 0.7032755298651252,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme (prima)",
+   "id": "capsule",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "seme (prima)",
+   "id": "cartello",
+   "seeds": 6,
+   "shape": 0.8153564899451554,
+   "letters": 0.8801020408163265,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme (prima)",
+   "id": "cellar-rack",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0.05052730993231544,
+   "constructs": [
+    "prl a moneta",
+    "forme"
+   ]
+  },
+  {
+   "where": "seme (prima)",
+   "id": "cellar-shelf",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0.01775625504439064,
+   "constructs": [
+    "prl a moneta",
+    "forme"
+   ]
+  },
+  {
+   "where": "seme (prima)",
+   "id": "cespuglio-con-bacche",
+   "seeds": 6,
+   "shape": 0.5085178875638842,
+   "letters": 0.7146507666098807,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme (prima)",
+   "id": "circuito-3D",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0.13534175574991902,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "markov",
+    "path",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme (prima)",
+   "id": "contadina",
+   "seeds": 6,
+   "shape": 0.2579040852575488,
+   "letters": 0.29645669291338583,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme (prima)",
+   "id": "corona-albero-luce",
+   "seeds": 6,
+   "shape": 0.4773060029282577,
+   "letters": 0.6839762611275965,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme (prima)",
+   "id": "corona-concilio",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme (prima)",
+   "id": "corona-cose",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme (prima)",
+   "id": "corona-drone",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0.012738853503184714,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme (prima)",
+   "id": "corona-galleria",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme (prima)",
+   "id": "corona-gerboa-actor",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0.015006252605252188,
+   "constructs": [
+    "prl a moneta",
+    "forme"
+   ]
+  },
+  {
+   "where": "seme (prima)",
+   "id": "corona-gerboa-arbiter",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0.03975390440132513,
+   "constructs": [
+    "prl a moneta",
+    "forme"
+   ]
+  },
+  {
+   "where": "seme (prima)",
+   "id": "corona-gerboa-artist",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0.02315378990982208,
+   "constructs": [
+    "prl a moneta",
+    "forme"
+   ]
+  },
+  {
+   "where": "seme (prima)",
+   "id": "corona-gerboa-cartographer",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0.020230533992001882,
+   "constructs": [
+    "prl a moneta",
+    "forme"
+   ]
+  },
+  {
+   "where": "seme (prima)",
+   "id": "corona-gerboa-engineer",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0.02382121807465619,
+   "constructs": [
+    "prl a moneta",
+    "forme"
+   ]
+  },
+  {
+   "where": "seme (prima)",
+   "id": "corona-gerboa-liaison",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0.01826045170591062,
+   "constructs": [
+    "prl a moneta",
+    "forme"
+   ]
+  },
+  {
+   "where": "seme (prima)",
+   "id": "corona-gerboa-musician",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0.02315378990982208,
+   "constructs": [
+    "prl a moneta",
+    "forme"
+   ]
+  },
+  {
+   "where": "seme (prima)",
+   "id": "corona-gerboa-narrator",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0.018999073215940687,
+   "constructs": [
+    "prl a moneta",
+    "forme"
+   ]
+  },
+  {
+   "where": "seme (prima)",
+   "id": "corona-gerboa-physicist",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0.019412763892259162,
+   "constructs": [
+    "prl a moneta",
+    "forme"
+   ]
+  },
+  {
+   "where": "seme (prima)",
+   "id": "corona-gerboa-scenographer",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0.02315378990982208,
+   "constructs": [
+    "prl a moneta",
+    "forme"
+   ]
+  },
+  {
+   "where": "seme (prima)",
+   "id": "corona-gerboa-sculptor",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0.019840309702395354,
+   "constructs": [
+    "prl a moneta",
+    "forme"
+   ]
+  },
+  {
+   "where": "seme (prima)",
+   "id": "corona-gerboa",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0.021875,
+   "constructs": [
+    "prl a moneta",
+    "forme"
+   ]
+  },
+  {
+   "where": "seme (prima)",
+   "id": "corona-lampione",
+   "seeds": 6,
+   "shape": 0.0009191176470588235,
+   "letters": 0.030330882352941176,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "markov",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme (prima)",
+   "id": "corona-luoghi",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme (prima)",
+   "id": "corona-magia",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme (prima)",
+   "id": "corona-mondo",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme (prima)",
+   "id": "corona-nucleo",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme (prima)",
+   "id": "corona-oggetti",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme (prima)",
+   "id": "corona-panchina",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0.019736842105263157,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme (prima)",
+   "id": "corona-persone",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme (prima)",
+   "id": "corona-sistemi",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme (prima)",
+   "id": "corona-totem",
+   "seeds": 6,
+   "shape": 0.008733624454148471,
+   "letters": 0.04824561403508772,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme (prima)",
+   "id": "corona-treno",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0.02102803738317757,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme (prima)",
+   "id": "corona-universo",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme (prima)",
+   "id": "cover-shrub",
+   "seeds": 6,
+   "shape": 0.5263157894736842,
+   "letters": 0.8106508875739645,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme (prima)",
+   "id": "cover-stones",
+   "seeds": 6,
+   "shape": 0.8947368421052632,
+   "letters": 0.8947368421052632,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme (prima)",
+   "id": "cover-tuft",
+   "seeds": 6,
+   "shape": 0.8833333333333333,
+   "letters": 0.9508196721311475,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme (prima)",
+   "id": "cover-wheat",
+   "seeds": 6,
+   "shape": 0.8427672955974843,
+   "letters": 0.9328859060402684,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme (prima)",
+   "id": "credenza",
+   "seeds": 6,
+   "shape": 0.36627450980392157,
+   "letters": 0.45019607843137255,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme (prima)",
+   "id": "falo",
+   "seeds": 6,
+   "shape": 0.5919540229885057,
+   "letters": 0.6942857142857143,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "all"
+   ]
+  },
+  {
+   "where": "seme (prima)",
+   "id": "fantasy-altare-runico",
+   "seeds": 6,
+   "shape": 0.4078862314156432,
+   "letters": 0.5429309231762427,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme (prima)",
+   "id": "fantasy-bancarella-mercato",
+   "seeds": 6,
+   "shape": 0.3927893738140417,
+   "letters": 0.4246648793565684,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme (prima)",
+   "id": "fantasy-calderone-bollente",
+   "seeds": 6,
+   "shape": 0.47629195524773577,
+   "letters": 0.564129856306546,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme (prima)",
+   "id": "fantasy-cristallo-arcano",
+   "seeds": 6,
+   "shape": 0.6151260504201681,
+   "letters": 0.76029328821207,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme (prima)",
+   "id": "fantasy-fontana-antica",
+   "seeds": 6,
+   "shape": 0.3728169014084507,
+   "letters": 0.3966931389142039,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme (prima)",
+   "id": "fantasy-gabbia-sospesa",
+   "seeds": 6,
+   "shape": 0.5775798069784707,
+   "letters": 0.5916852264291017,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme (prima)",
+   "id": "fantasy-libreria-alchemica",
+   "seeds": 6,
+   "shape": 0.6447704081632653,
+   "letters": 0.8335459183673469,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme (prima)",
+   "id": "fantasy-obelisco-inciso",
+   "seeds": 6,
+   "shape": 0.3189849020237713,
+   "letters": 0.5496944355098102,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme (prima)",
+   "id": "fantasy-statua-guardiano",
+   "seeds": 6,
+   "shape": 0.26938469234617307,
+   "letters": 0.3902439024390244,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme (prima)",
+   "id": "fantasy-trono-di-pietra",
+   "seeds": 6,
+   "shape": 0.5592444190040069,
+   "letters": 0.6662850601030338,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme (prima)",
+   "id": "fattoria",
+   "seeds": 6,
+   "shape": 0.5267692307692308,
+   "letters": 0.7386080586080586,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "path",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme (prima)",
+   "id": "forbici",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "seme (prima)",
+   "id": "furniture",
+   "seeds": 6,
+   "shape": 0.36746203904555313,
+   "letters": 0.7256169212690952,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme (prima)",
+   "id": "letto",
+   "seeds": 6,
+   "shape": 0.10349462365591398,
+   "letters": 0.1360248447204969,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme (prima)",
+   "id": "masso-muschioso",
+   "seeds": 6,
+   "shape": 0.35938827527612577,
+   "letters": 0.6066270178419712,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme (prima)",
+   "id": "monument",
+   "seeds": 6,
+   "shape": 0.19204771371769383,
+   "letters": 0.2727634194831014,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme (prima)",
+   "id": "object",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "seme (prima)",
+   "id": "palma",
+   "seeds": 6,
+   "shape": 0.9624365482233502,
+   "letters": 0.9902152641878669,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme (prima)",
+   "id": "part-battlements",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "all"
+   ]
+  },
+  {
+   "where": "seme (prima)",
+   "id": "part-cellar",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0.04932919765312605,
+   "constructs": [
+    "one",
+    "all"
+   ]
+  },
+  {
+   "where": "seme (prima)",
+   "id": "part-door",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0.2621951219512195,
+   "constructs": [
+    "one",
+    "all"
+   ]
+  },
+  {
+   "where": "seme (prima)",
+   "id": "part-leaf",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "markov",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme (prima)",
+   "id": "part-slits",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "all"
+   ]
+  },
+  {
+   "where": "seme (prima)",
+   "id": "part-stair",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0.04463229078613694,
+   "constructs": [
+    "one",
+    "all"
+   ]
+  },
+  {
+   "where": "seme (prima)",
+   "id": "part-wheel",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "markov",
+    "all"
+   ]
+  },
+  {
+   "where": "seme (prima)",
+   "id": "part-window",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "markov",
+    "all"
+   ]
+  },
+  {
+   "where": "seme (prima)",
+   "id": "pebble",
+   "seeds": 6,
+   "shape": 0.6256983240223464,
+   "letters": 0.8493150684931506,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme (prima)",
+   "id": "person",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0.057569296375266525,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme"
+   ]
+  },
+  {
+   "where": "seme (prima)",
+   "id": "pozzo",
+   "seeds": 6,
+   "shape": 0.2520700943577893,
+   "letters": 0.5386096668592336,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme (prima)",
+   "id": "quercia",
+   "seeds": 6,
+   "shape": 0.444288,
+   "letters": 0.513344,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme (prima)",
+   "id": "rock",
+   "seeds": 6,
+   "shape": 0.5709143268538517,
+   "letters": 0.6756954612005857,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme (prima)",
+   "id": "schermo-scritte",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "one",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme (prima)",
+   "id": "schermo-struttura",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0.031212484993997598,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme (prima)",
+   "id": "structure",
+   "seeds": 6,
+   "shape": 0.27482014388489207,
+   "letters": 0.39549693578470557,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all",
+    "map"
+   ]
+  },
+  {
+   "where": "seme (prima)",
+   "id": "struttura-casa-del-borgomastro",
+   "seeds": 6,
+   "shape": 0.5551989922922352,
+   "letters": 0.5851303122094592,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "all"
+   ]
+  },
+  {
+   "where": "seme (prima)",
+   "id": "struttura-forte-di-frontiera",
+   "seeds": 6,
+   "shape": 0.6179623942675503,
+   "letters": 0.6860139275183504,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "all"
+   ]
+  },
+  {
+   "where": "seme (prima)",
+   "id": "struttura-fortino",
+   "seeds": 6,
+   "shape": 0.5842485015843121,
+   "letters": 0.625939613344395,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "all"
+   ]
+  },
+  {
+   "where": "seme (prima)",
+   "id": "struttura-fucina-nanica",
+   "seeds": 6,
+   "shape": 0.6069735521747656,
+   "letters": 0.6648173566015756,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "all"
+   ]
+  },
+  {
+   "where": "seme (prima)",
+   "id": "struttura-fucina",
+   "seeds": 6,
+   "shape": 0.673352452368919,
+   "letters": 0.7048812308270942,
+   "constructs": [
+    "one",
+    "all"
+   ]
+  },
+  {
+   "where": "seme (prima)",
+   "id": "struttura-locanda-del-cinghiale",
+   "seeds": 6,
+   "shape": 0.6328524099604574,
+   "letters": 0.6835417334615795,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "all"
+   ]
+  },
+  {
+   "where": "seme (prima)",
+   "id": "struttura-locanda",
+   "seeds": 6,
+   "shape": 0.6731911240724844,
+   "letters": 0.7058702477686708,
+   "constructs": [
+    "one",
+    "all"
+   ]
+  },
+  {
+   "where": "seme (prima)",
+   "id": "struttura-residenza-del-borgomastro",
+   "seeds": 6,
+   "shape": 0.6411718197328451,
+   "letters": 0.6788980899671258,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "all"
+   ]
+  },
+  {
+   "where": "seme (prima)",
+   "id": "struttura-santuario",
+   "seeds": 6,
+   "shape": 0.5592176928535023,
+   "letters": 0.5896085466156321,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "all"
+   ]
+  },
+  {
+   "where": "seme (prima)",
+   "id": "struttura-tempio-della-luna",
+   "seeds": 6,
+   "shape": 0.6452258169772375,
+   "letters": 0.6864594933925392,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "all"
+   ]
+  },
+  {
+   "where": "seme (prima)",
+   "id": "struttura-torre-del-mago",
+   "seeds": 6,
+   "shape": 0.6030636628589583,
+   "letters": 0.6792270397944666,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "all"
+   ]
+  },
+  {
+   "where": "seme (prima)",
+   "id": "struttura-torre-di-guardia",
+   "seeds": 6,
+   "shape": 0.5973712109985067,
+   "letters": 0.6409411657413846,
+   "constructs": [
+    "one",
+    "all"
+   ]
+  },
+  {
+   "where": "seme (prima)",
+   "id": "tree",
+   "seeds": 6,
+   "shape": 0.5209289389514671,
+   "letters": 0.6871088861076345,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme (prima)",
+   "id": "vessel",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme (prima)",
+   "id": "viandante",
+   "seeds": 6,
+   "shape": 0.08633879781420765,
+   "letters": 0.12896174863387977,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "forte dell’autore",
+   "id": "forte-handmade-mj",
+   "seeds": 6,
+   "shape": 0.9195047575641118,
+   "letters": 0.9646015340578976,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "markov",
+    "path",
+    "field",
+    "all",
+    "map"
+   ]
+  },
+  {
+   "where": "forte dell’autore (prima)",
+   "id": "forte-handmade",
+   "seeds": 6,
+   "shape": 0.9238482099152628,
+   "letters": 0.9598688769709418,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "markov",
+    "path",
+    "field",
+    "all",
+    "map"
+   ]
+  },
+  {
+   "where": "aurora",
+   "id": "banco",
+   "seeds": 6,
+   "shape": 0.034141958670260555,
+   "letters": 0.03593890386343217,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "aurora (prima)",
+   "id": "banco",
+   "seeds": 6,
+   "shape": 0.030797101449275364,
+   "letters": 0.032520325203252036,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "aurora",
+   "id": "cartello",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "aurora (prima)",
+   "id": "cartello",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "aurora",
+   "id": "contadina",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "aurora (prima)",
+   "id": "contadina",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "aurora",
+   "id": "credenza",
+   "seeds": 6,
+   "shape": 0.006728778467908903,
+   "letters": 0.006732263076126359,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme"
+   ]
+  },
+  {
+   "where": "aurora (prima)",
+   "id": "credenza",
+   "seeds": 6,
+   "shape": 0.004153686396677051,
+   "letters": 0.004153686396677051,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme"
+   ]
+  },
+  {
+   "where": "aurora",
+   "id": "lampione",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0.029411764705882353,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "markov",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "aurora (prima)",
+   "id": "lampione",
+   "seeds": 6,
+   "shape": 0.0009191176470588235,
+   "letters": 0.030330882352941176,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "markov",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "aurora",
+   "id": "letto",
+   "seeds": 6,
+   "shape": 0.0066815144766146995,
+   "letters": 0.0066815144766146995,
+   "constructs": [
+    "prl a moneta",
+    "forme"
+   ]
+  },
+  {
+   "where": "aurora (prima)",
+   "id": "letto",
+   "seeds": 6,
+   "shape": 0.007423904974016332,
+   "letters": 0.007423904974016332,
+   "constructs": [
+    "prl a moneta",
+    "forme"
+   ]
+  },
+  {
+   "where": "aurora",
+   "id": "object",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "aurora (prima)",
+   "id": "object",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "aurora",
+   "id": "pozzo",
+   "seeds": 6,
+   "shape": 0.056605530211339725,
+   "letters": 0.17499339148823684,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "aurora (prima)",
+   "id": "pozzo",
+   "seeds": 6,
+   "shape": 0.029127143815272587,
+   "letters": 0.15687552369425567,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "mesa",
+   "id": "item-borraccia-di-latta",
+   "seeds": 6,
+   "shape": 0.03715170278637771,
+   "letters": 0.03715170278637771,
+   "constructs": [
+    "prl a moneta",
+    "forme"
+   ]
+  },
+  {
+   "where": "mesa (prima)",
+   "id": "item-borraccia-di-latta",
+   "seeds": 6,
+   "shape": 0.034055727554179564,
+   "letters": 0.034055727554179564,
+   "constructs": [
+    "prl a moneta",
+    "forme"
+   ]
+  },
+  {
+   "where": "mesa",
+   "id": "item-lanterna-da-ferroviere",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0.05905511811023622,
+   "constructs": [
+    "prl a moneta",
+    "forme"
+   ]
+  },
+  {
+   "where": "mesa (prima)",
+   "id": "item-lanterna-da-ferroviere",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0.05905511811023622,
+   "constructs": [
+    "prl a moneta",
+    "forme"
+   ]
+  },
+  {
+   "where": "mesa",
+   "id": "npc-agostino-ferri",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0.002733734281027884,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "mesa (prima)",
+   "id": "npc-agostino-ferri",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0.002733734281027884,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "mesa",
+   "id": "npc-cestaia",
+   "seeds": 6,
+   "shape": 0.015277777777777777,
+   "letters": 0.023280055594162612,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "mesa (prima)",
+   "id": "npc-cestaia",
+   "seeds": 6,
+   "shape": 0.014588398749565822,
+   "letters": 0.0211952744961779,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "mesa",
+   "id": "npc-contadino",
+   "seeds": 6,
+   "shape": 0.021404109589041095,
+   "letters": 0.02145922746781116,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "mesa (prima)",
+   "id": "npc-contadino",
+   "seeds": 6,
+   "shape": 0.022279348757497857,
+   "letters": 0.022279348757497857,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "mesa",
+   "id": "npc-corriere-a-cavallo",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "mesa (prima)",
+   "id": "npc-corriere-a-cavallo",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "mesa",
+   "id": "npc-fumo",
+   "seeds": 6,
+   "shape": 0.003401360544217687,
+   "letters": 0.003401360544217687,
+   "constructs": [
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "mesa (prima)",
+   "id": "npc-fumo",
+   "seeds": 6,
+   "shape": 0.0034071550255536627,
+   "letters": 0.0034071550255536627,
+   "constructs": [
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "mesa",
+   "id": "npc-garzone-della-stazione",
+   "seeds": 6,
+   "shape": 0.09671993271656855,
+   "letters": 0.11017661900756939,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "mesa (prima)",
+   "id": "npc-garzone-della-stazione",
+   "seeds": 6,
+   "shape": 0.0993322203672788,
+   "letters": 0.115,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "mesa",
+   "id": "npc-locandiera",
+   "seeds": 6,
+   "shape": 0.04469914040114613,
+   "letters": 0.04469914040114613,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "mesa (prima)",
+   "id": "npc-locandiera",
+   "seeds": 6,
+   "shape": 0.03546910755148741,
+   "letters": 0.03546910755148741,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "mesa",
+   "id": "npc-macchinista",
+   "seeds": 6,
+   "shape": 0.01514547628537266,
+   "letters": 0.01514547628537266,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "mesa (prima)",
+   "id": "npc-macchinista",
+   "seeds": 6,
+   "shape": 0.01514547628537266,
+   "letters": 0.01514547628537266,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "mesa",
+   "id": "npc-mandriana",
+   "seeds": 6,
+   "shape": 0.07204433497536945,
+   "letters": 0.10652709359605911,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "mesa (prima)",
+   "id": "npc-mandriana",
+   "seeds": 6,
+   "shape": 0.07204433497536945,
+   "letters": 0.10775862068965517,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "mesa",
+   "id": "npc-tagliatore-di-ghiaccio",
+   "seeds": 6,
+   "shape": 0.022735884804850323,
+   "letters": 0.034861690034103825,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "mesa (prima)",
+   "id": "npc-tagliatore-di-ghiaccio",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0.019325502084122773,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "mesa",
+   "id": "npc-traghettatore",
+   "seeds": 6,
+   "shape": 0.028446389496717725,
+   "letters": 0.06329113924050633,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "mesa (prima)",
+   "id": "npc-traghettatore",
+   "seeds": 6,
+   "shape": 0.025888547608600262,
+   "letters": 0.0625,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "mesa",
+   "id": "obj-abbeveratoio-di-pietra",
+   "seeds": 6,
+   "shape": 0.1372098924929636,
+   "letters": 0.173072486503945,
+   "constructs": [
+    "one",
+    "all",
+    "map",
+    "import"
+   ]
+  },
+  {
+   "where": "mesa (prima)",
+   "id": "obj-abbeveratoio-di-pietra",
+   "seeds": 6,
+   "shape": 0.27333958919820667,
+   "letters": 0.326378896882494,
+   "constructs": [
+    "one",
+    "all",
+    "map",
+    "import"
+   ]
+  },
+  {
+   "where": "mesa",
+   "id": "obj-armadietto-di-lamiera",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0.13270142180094788,
+   "constructs": [
+    "prl a moneta",
+    "forme"
+   ]
+  },
+  {
+   "where": "mesa (prima)",
+   "id": "obj-armadietto-di-lamiera",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0.13270142180094788,
+   "constructs": [
+    "prl a moneta",
+    "forme"
+   ]
+  },
+  {
+   "where": "mesa",
+   "id": "obj-bancone-dell-emporio",
+   "seeds": 6,
+   "shape": 0.0007821666014861165,
+   "letters": 0.01251303441084463,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "mesa (prima)",
+   "id": "obj-bancone-dell-emporio",
+   "seeds": 6,
+   "shape": 0.0007821666014861165,
+   "letters": 0.02736869542551805,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "mesa",
+   "id": "obj-baule-da-viaggio",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0.052392739273927395,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "mesa (prima)",
+   "id": "obj-baule-da-viaggio",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0.03382838283828383,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "mesa",
+   "id": "obj-branda-da-ferroviere",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0.06504065040650407,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "mesa (prima)",
+   "id": "obj-branda-da-ferroviere",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0.06504065040650407,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "mesa",
+   "id": "obj-cisterna-della-stazione",
+   "seeds": 6,
+   "shape": 0.31764175958661955,
+   "letters": 0.3849265705738374,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "all",
+    "map",
+    "import"
+   ]
+  },
+  {
+   "where": "mesa (prima)",
+   "id": "obj-cisterna-della-stazione",
+   "seeds": 6,
+   "shape": 0.28782372226599234,
+   "letters": 0.3525215814843995,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "all",
+    "map",
+    "import"
+   ]
+  },
+  {
+   "where": "mesa",
+   "id": "shape-basket",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "mesa (prima)",
+   "id": "shape-basket",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "mesa",
+   "id": "shape-blade",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "mesa (prima)",
+   "id": "shape-blade",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "mesa",
+   "id": "shape-book",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "mesa (prima)",
+   "id": "shape-book",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "mesa",
+   "id": "shape-bottle",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "mesa (prima)",
+   "id": "shape-bottle",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "mesa",
+   "id": "shape-bread",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "mesa (prima)",
+   "id": "shape-bread",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "mesa",
+   "id": "shape-candle",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "mesa (prima)",
+   "id": "shape-candle",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "mesa",
+   "id": "shape-cheese",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0.0914826498422713,
+   "constructs": [
+    "prl a moneta",
+    "forme"
+   ]
+  },
+  {
+   "where": "mesa (prima)",
+   "id": "shape-cheese",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0.07886435331230283,
+   "constructs": [
+    "prl a moneta",
+    "forme"
+   ]
+  },
+  {
+   "where": "mesa",
+   "id": "shape-coin",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "mesa (prima)",
+   "id": "shape-coin",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "mesa",
+   "id": "shape-crystal",
+   "seeds": 6,
+   "shape": 0.07111111111111111,
+   "letters": 0.07111111111111111,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme"
+   ]
+  },
+  {
+   "where": "mesa (prima)",
+   "id": "shape-crystal",
+   "seeds": 6,
+   "shape": 0.06696428571428571,
+   "letters": 0.06696428571428571,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme"
+   ]
+  },
+  {
+   "where": "mesa",
+   "id": "shape-firewood",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "mesa (prima)",
+   "id": "shape-firewood",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "mesa",
+   "id": "shape-fruit",
+   "seeds": 6,
+   "shape": 0.020172910662824207,
+   "letters": 0.020172910662824207,
+   "constructs": [
+    "one",
+    "forme"
+   ]
+  },
+  {
+   "where": "mesa (prima)",
+   "id": "shape-fruit",
+   "seeds": 6,
+   "shape": 0.022988505747126436,
+   "letters": 0.022988505747126436,
+   "constructs": [
+    "one",
+    "forme"
+   ]
+  },
+  {
+   "where": "mesa",
+   "id": "shape-garment",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "mesa (prima)",
+   "id": "shape-garment",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "mesa",
+   "id": "shape-hat",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "mesa (prima)",
+   "id": "shape-hat",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "mesa",
+   "id": "shape-herb",
+   "seeds": 6,
+   "shape": 0.6125,
+   "letters": 0.6125,
+   "constructs": [
+    "one",
+    "forme"
+   ]
+  },
+  {
+   "where": "mesa (prima)",
+   "id": "shape-herb",
+   "seeds": 6,
+   "shape": 0.5677966101694916,
+   "letters": 0.5677966101694916,
+   "constructs": [
+    "one",
+    "forme"
+   ]
+  },
+  {
+   "where": "mesa",
+   "id": "shape-jar",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "mesa (prima)",
+   "id": "shape-jar",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "mesa",
+   "id": "shape-key",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "mesa (prima)",
+   "id": "shape-key",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "mesa",
+   "id": "shape-lantern",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "mesa (prima)",
+   "id": "shape-lantern",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "mesa",
+   "id": "shape-meat",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "mesa (prima)",
+   "id": "shape-meat",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "mesa",
+   "id": "shape-ring",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "mesa (prima)",
+   "id": "shape-ring",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "mesa",
+   "id": "shape-rope",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "mesa (prima)",
+   "id": "shape-rope",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "mesa",
+   "id": "shape-sack",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "mesa (prima)",
+   "id": "shape-sack",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "mesa",
+   "id": "shape-scroll",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "mesa (prima)",
+   "id": "shape-scroll",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "mesa",
+   "id": "shape-shoes",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "mesa (prima)",
+   "id": "shape-shoes",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "mesa",
+   "id": "shape-stone",
+   "seeds": 6,
+   "shape": 0.07468879668049792,
+   "letters": 0.0942622950819672,
+   "constructs": [
+    "one",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "mesa (prima)",
+   "id": "shape-stone",
+   "seeds": 6,
+   "shape": 0.07407407407407407,
+   "letters": 0.0954356846473029,
+   "constructs": [
+    "one",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "mesa",
+   "id": "shape-tool",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "mesa (prima)",
+   "id": "shape-tool",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "mesa",
+   "id": "terreno-cactus-fitti",
+   "seeds": 6,
+   "shape": 0.6680045871559633,
+   "letters": 0.6780141843971631,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "mesa (prima)",
+   "id": "terreno-cactus-fitti",
+   "seeds": 6,
+   "shape": 0.6770538243626062,
+   "letters": 0.6947312682022769,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "mesa",
+   "id": "terreno-macchia-di-pioppi-e-arbusti",
+   "seeds": 6,
+   "shape": 0.45296777840587904,
+   "letters": 0.5372266040163338,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "mesa (prima)",
+   "id": "terreno-macchia-di-pioppi-e-arbusti",
+   "seeds": 6,
+   "shape": 0.49186109603906675,
+   "letters": 0.5678241996744439,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "mesa",
+   "id": "terreno-parete-di-canyon",
+   "seeds": 6,
+   "shape": 0.14781514116166158,
+   "letters": 0.18665707606545584,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "mesa (prima)",
+   "id": "terreno-parete-di-canyon",
+   "seeds": 6,
+   "shape": 0.10733844468784227,
+   "letters": 0.13628899835796388,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "mesa",
+   "id": "terreno-rocce-rosse",
+   "seeds": 6,
+   "shape": 0.43237410071942445,
+   "letters": 0.49673676577229875,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "mesa (prima)",
+   "id": "terreno-rocce-rosse",
+   "seeds": 6,
+   "shape": 0.4756717501815541,
+   "letters": 0.5453885257806826,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "neapolis",
+   "id": "banco-officina",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "neapolis (prima)",
+   "id": "banco-officina",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "neapolis",
+   "id": "cabina-telefonica",
+   "seeds": 6,
+   "shape": 0.2597054886211513,
+   "letters": 0.2918340026773762,
+   "constructs": [
+    "one",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "neapolis (prima)",
+   "id": "cabina-telefonica",
+   "seeds": 6,
+   "shape": 0.19079685746352412,
+   "letters": 0.21773288439955107,
+   "constructs": [
+    "one",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "neapolis",
+   "id": "casa-comune-building-f2e1f8de",
+   "seeds": 6,
+   "shape": 0.3542549095109742,
+   "letters": 0.38197920677705044,
+   "constructs": [
+    "one",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "neapolis (prima)",
+   "id": "casa-comune-building-f2e1f8de",
+   "seeds": 6,
+   "shape": 0.2770296267795306,
+   "letters": 0.3039630627164294,
+   "constructs": [
+    "one",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "neapolis",
+   "id": "casa-comune-structure-f2e1f8de",
+   "seeds": 6,
+   "shape": 0.32923228346456695,
+   "letters": 0.4133917560003795,
+   "constructs": [
+    "one",
+    "all",
+    "map",
+    "import"
+   ]
+  },
+  {
+   "where": "neapolis (prima)",
+   "id": "casa-comune-structure-f2e1f8de",
+   "seeds": 6,
+   "shape": 0.329202816100128,
+   "letters": 0.4135882185678404,
+   "constructs": [
+    "one",
+    "all",
+    "map",
+    "import"
+   ]
+  },
+  {
+   "where": "neapolis",
+   "id": "cassonetto",
+   "seeds": 6,
+   "shape": 0.00398406374501992,
+   "letters": 0.004382470119521913,
+   "constructs": [
+    "one",
+    "forme"
+   ]
+  },
+  {
+   "where": "neapolis (prima)",
+   "id": "cassonetto",
+   "seeds": 6,
+   "shape": 0.00398406374501992,
+   "letters": 0.00398406374501992,
+   "constructs": [
+    "one",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "neapolis",
+   "id": "cucina-trattoria",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "prl a moneta",
+    "forme"
+   ]
+  },
+  {
+   "where": "neapolis (prima)",
+   "id": "cucina-trattoria",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "prl a moneta",
+    "forme"
+   ]
+  },
+  {
+   "where": "neapolis",
+   "id": "distributore",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0.013822434875066455,
+   "constructs": [
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "neapolis (prima)",
+   "id": "distributore",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0.01701222753854333,
+   "constructs": [
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "neapolis",
+   "id": "edicola",
+   "seeds": 6,
+   "shape": 0.2999299229152067,
+   "letters": 0.35774351786965664,
+   "constructs": [
+    "one",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "neapolis (prima)",
+   "id": "edicola",
+   "seeds": 6,
+   "shape": 0.18760195758564438,
+   "letters": 0.23246329526916804,
+   "constructs": [
+    "one",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "neapolis",
+   "id": "lampione",
+   "seeds": 6,
+   "shape": 0.23333333333333334,
+   "letters": 0.26785714285714285,
+   "constructs": [
+    "one",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "neapolis (prima)",
+   "id": "lampione",
+   "seeds": 6,
+   "shape": 0.19230769230769232,
+   "letters": 0.21875,
+   "constructs": [
+    "one",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "neapolis",
+   "id": "macchina-espresso",
+   "seeds": 6,
+   "shape": 0.035443037974683546,
+   "letters": 0.035443037974683546,
+   "constructs": [
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "neapolis (prima)",
+   "id": "macchina-espresso",
+   "seeds": 6,
+   "shape": 0.03436078827690753,
+   "letters": 0.03436078827690753,
+   "constructs": [
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "neapolis",
+   "id": "moderno-antenna",
+   "seeds": 6,
+   "shape": 0.48484848484848486,
+   "letters": 0.4857397504456328,
+   "constructs": [
+    "one",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "neapolis (prima)",
+   "id": "moderno-antenna",
+   "seeds": 6,
+   "shape": 0.447098976109215,
+   "letters": 0.447098976109215,
+   "constructs": [
+    "one",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "neapolis",
+   "id": "moderno-automobile",
+   "seeds": 6,
+   "shape": 0.15768338390148134,
+   "letters": 0.8820185103569854,
+   "constructs": [
+    "one",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "neapolis (prima)",
+   "id": "moderno-automobile",
+   "seeds": 6,
+   "shape": 0.14462073268562262,
+   "letters": 0.8816293787325074,
+   "constructs": [
+    "one",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "neapolis",
+   "id": "moderno-cabina",
+   "seeds": 6,
+   "shape": 0.8032979976442874,
+   "letters": 0.9660208643815201,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "neapolis (prima)",
+   "id": "moderno-cabina",
+   "seeds": 6,
+   "shape": 0.7885816235504014,
+   "letters": 0.9539101992268808,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "neapolis",
+   "id": "moderno-cassonetto",
+   "seeds": 6,
+   "shape": 0.452937820878494,
+   "letters": 0.8780246913580247,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "neapolis (prima)",
+   "id": "moderno-cassonetto",
+   "seeds": 6,
+   "shape": 0.47248576850094876,
+   "letters": 0.8439278937381404,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "neapolis",
+   "id": "moderno-distributore",
+   "seeds": 6,
+   "shape": 0.46878980891719746,
+   "letters": 0.7557985420808483,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "neapolis (prima)",
+   "id": "moderno-distributore",
+   "seeds": 6,
+   "shape": 0.4684512428298279,
+   "letters": 0.7391304347826086,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "neapolis",
+   "id": "moderno-generatore",
+   "seeds": 6,
+   "shape": 0.6120066703724292,
+   "letters": 0.9196006305832896,
+   "constructs": [
+    "one",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "neapolis (prima)",
+   "id": "moderno-generatore",
+   "seeds": 6,
+   "shape": 0.5785601681555439,
+   "letters": 0.8649500788229112,
+   "constructs": [
+    "one",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "neapolis",
+   "id": "moderno-panchina",
+   "seeds": 6,
+   "shape": 0.6930970149253731,
+   "letters": 0.7276119402985075,
+   "constructs": [
+    "one",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "neapolis (prima)",
+   "id": "moderno-panchina",
+   "seeds": 6,
+   "shape": 0.7101303911735206,
+   "letters": 0.7101303911735206,
+   "constructs": [
+    "one",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "neapolis",
+   "id": "moderno-scaffale",
+   "seeds": 6,
+   "shape": 0.6354430379746835,
+   "letters": 0.6683544303797468,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "neapolis (prima)",
+   "id": "moderno-scaffale",
+   "seeds": 6,
+   "shape": 0.6406779661016949,
+   "letters": 0.6542372881355932,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "neapolis",
+   "id": "moderno-scrivania",
+   "seeds": 6,
+   "shape": 0.5534037558685446,
+   "letters": 0.5991784037558685,
+   "constructs": [
+    "one",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "neapolis (prima)",
+   "id": "moderno-scrivania",
+   "seeds": 6,
+   "shape": 0.5993975903614458,
+   "letters": 0.6746987951807228,
+   "constructs": [
+    "one",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "neapolis",
+   "id": "moderno-semaforo",
+   "seeds": 6,
+   "shape": 0.4595404595404595,
+   "letters": 0.4675324675324675,
+   "constructs": [
+    "one",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "neapolis (prima)",
+   "id": "moderno-semaforo",
+   "seeds": 6,
+   "shape": 0.3976006855184233,
+   "letters": 0.4495677233429395,
+   "constructs": [
+    "one",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "neapolis",
+   "id": "motorino",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "neapolis (prima)",
+   "id": "motorino",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "neapolis",
+   "id": "neapolis-cittadino",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0.01715686274509804,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "neapolis (prima)",
+   "id": "neapolis-cittadino",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0.017973856209150325,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "neapolis",
+   "id": "npc-pescivendola",
+   "seeds": 6,
+   "shape": 0.0037593984962406013,
+   "letters": 0.0037593984962406013,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "neapolis (prima)",
+   "id": "npc-pescivendola",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "neapolis",
+   "id": "npc-portantino",
+   "seeds": 6,
+   "shape": 0.0316008316008316,
+   "letters": 0.04282744282744283,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "neapolis (prima)",
+   "id": "npc-portantino",
+   "seeds": 6,
+   "shape": 0.0316008316008316,
+   "letters": 0.04282744282744283,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "neapolis",
+   "id": "npc-venditore-di-rune",
+   "seeds": 6,
+   "shape": 0.029085872576177285,
+   "letters": 0.029085872576177285,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "neapolis (prima)",
+   "id": "npc-venditore-di-rune",
+   "seeds": 6,
+   "shape": 0.029085872576177285,
+   "letters": 0.029085872576177285,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "neapolis",
+   "id": "obj-edicola-votiva-della-mad",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0.0002631925253322806,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "neapolis (prima)",
+   "id": "obj-edicola-votiva-della-mad",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0.00039478878799842083,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "neapolis",
+   "id": "obj-gozzo-tirato-a-secco",
+   "seeds": 6,
+   "shape": 0.46579876131229486,
+   "letters": 0.5334081976417743,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "all",
+    "map",
+    "import"
+   ]
+  },
+  {
+   "where": "neapolis (prima)",
+   "id": "obj-gozzo-tirato-a-secco",
+   "seeds": 6,
+   "shape": 0.499509771002619,
+   "letters": 0.5406320390432264,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "all",
+    "map",
+    "import"
+   ]
+  },
+  {
+   "where": "neapolis",
+   "id": "quadro-elettrico",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "prl a moneta",
+    "forme"
+   ]
+  },
+  {
+   "where": "neapolis (prima)",
+   "id": "quadro-elettrico",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0.0003929273084479371,
+   "constructs": [
+    "prl a moneta",
+    "forme"
+   ]
+  },
+  {
+   "where": "neapolis",
+   "id": "scrivania-ufficio",
+   "seeds": 6,
+   "shape": 0.015942028985507246,
+   "letters": 0.017424975798644726,
+   "constructs": [
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "neapolis (prima)",
+   "id": "scrivania-ufficio",
+   "seeds": 6,
+   "shape": 0.014457831325301205,
+   "letters": 0.018768046198267566,
+   "constructs": [
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "neapolis",
+   "id": "shape-basket",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "neapolis (prima)",
+   "id": "shape-basket",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "neapolis",
+   "id": "shape-blade",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "neapolis (prima)",
+   "id": "shape-blade",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "neapolis",
+   "id": "shape-book",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "neapolis (prima)",
+   "id": "shape-book",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "neapolis",
+   "id": "shape-bottle",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "neapolis (prima)",
+   "id": "shape-bottle",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "neapolis",
+   "id": "shape-bread",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "neapolis (prima)",
+   "id": "shape-bread",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "neapolis",
+   "id": "shape-candle",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "neapolis (prima)",
+   "id": "shape-candle",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "neapolis",
+   "id": "shape-coin",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "neapolis (prima)",
+   "id": "shape-coin",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "neapolis",
+   "id": "shape-fish",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "neapolis (prima)",
+   "id": "shape-fish",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "neapolis",
+   "id": "shape-fruit",
+   "seeds": 6,
+   "shape": 0.012371134020618556,
+   "letters": 0.012371134020618556,
+   "constructs": [
+    "one",
+    "forme"
+   ]
+  },
+  {
+   "where": "neapolis (prima)",
+   "id": "shape-fruit",
+   "seeds": 6,
+   "shape": 0.012371134020618556,
+   "letters": 0.012371134020618556,
+   "constructs": [
+    "one",
+    "forme"
+   ]
+  },
+  {
+   "where": "neapolis",
+   "id": "shape-garment",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "neapolis (prima)",
+   "id": "shape-garment",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "neapolis",
+   "id": "shape-gem",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "neapolis (prima)",
+   "id": "shape-gem",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "neapolis",
+   "id": "shape-hat",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "neapolis (prima)",
+   "id": "shape-hat",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "neapolis",
+   "id": "shape-herb",
+   "seeds": 6,
+   "shape": 0.3333333333333333,
+   "letters": 0.3333333333333333,
+   "constructs": [
+    "one",
+    "forme"
+   ]
+  },
+  {
+   "where": "neapolis (prima)",
+   "id": "shape-herb",
+   "seeds": 6,
+   "shape": 0.3373015873015873,
+   "letters": 0.3373015873015873,
+   "constructs": [
+    "one",
+    "forme"
+   ]
+  },
+  {
+   "where": "neapolis",
+   "id": "shape-jar",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "neapolis (prima)",
+   "id": "shape-jar",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "neapolis",
+   "id": "shape-key",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "neapolis (prima)",
+   "id": "shape-key",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "neapolis",
+   "id": "shape-lantern",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "neapolis (prima)",
+   "id": "shape-lantern",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "neapolis",
+   "id": "shape-rope",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "neapolis (prima)",
+   "id": "shape-rope",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "neapolis",
+   "id": "shape-sack",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "neapolis (prima)",
+   "id": "shape-sack",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "neapolis",
+   "id": "shape-scroll",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "neapolis (prima)",
+   "id": "shape-scroll",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "neapolis",
+   "id": "shape-shoes",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "neapolis (prima)",
+   "id": "shape-shoes",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "neapolis",
+   "id": "shape-stone",
+   "seeds": 6,
+   "shape": 0.16816816816816818,
+   "letters": 0.17261904761904762,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme"
+   ]
+  },
+  {
+   "where": "neapolis (prima)",
+   "id": "shape-stone",
+   "seeds": 6,
+   "shape": 0.17073170731707318,
+   "letters": 0.17701863354037267,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme"
+   ]
+  },
+  {
+   "where": "neapolis",
+   "id": "shape-tool",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "neapolis (prima)",
+   "id": "shape-tool",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "neapolis",
+   "id": "struttura-bistrot-medium",
+   "seeds": 6,
+   "shape": 0.024393703020848107,
+   "letters": 0.027639971651311126,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "neapolis (prima)",
+   "id": "struttura-bistrot-medium",
+   "seeds": 6,
+   "shape": 0.025980160604629193,
+   "letters": 0.028615951267884968,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "neapolis",
+   "id": "struttura-bistrot",
+   "seeds": 6,
+   "shape": 0.407035333933031,
+   "letters": 0.46632156784196394,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "all",
+    "map",
+    "import"
+   ]
+  },
+  {
+   "where": "neapolis (prima)",
+   "id": "struttura-bistrot",
+   "seeds": 6,
+   "shape": 0.3986126305006292,
+   "letters": 0.4479609968319411,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "all",
+    "map",
+    "import"
+   ]
+  },
+  {
+   "where": "neapolis",
+   "id": "struttura-cappella",
+   "seeds": 6,
+   "shape": 0.3837879987380877,
+   "letters": 0.39374639134756756,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "all",
+    "map",
+    "import"
+   ]
+  },
+  {
+   "where": "neapolis (prima)",
+   "id": "struttura-cappella",
+   "seeds": 6,
+   "shape": 0.37947542471019424,
+   "letters": 0.38938433437197806,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "all",
+    "map",
+    "import"
+   ]
+  },
+  {
+   "where": "neapolis",
+   "id": "struttura-chiesa-moderna",
+   "seeds": 6,
+   "shape": 0.41643438510424796,
+   "letters": 0.47353476790426285,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "all",
+    "map",
+    "import"
+   ]
+  },
+  {
+   "where": "neapolis (prima)",
+   "id": "struttura-chiesa-moderna",
+   "seeds": 6,
+   "shape": 0.3876716993983426,
+   "letters": 0.44605138683921747,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "all",
+    "map",
+    "import"
+   ]
+  },
+  {
+   "where": "neapolis",
+   "id": "struttura-condominio",
+   "seeds": 6,
+   "shape": 0.37952925090340855,
+   "letters": 0.4369437119510369,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "all",
+    "map",
+    "import"
+   ]
+  },
+  {
+   "where": "neapolis (prima)",
+   "id": "struttura-condominio",
+   "seeds": 6,
+   "shape": 0.35472995306405763,
+   "letters": 0.4050770146096384,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "all",
+    "map",
+    "import"
+   ]
+  },
+  {
+   "where": "neapolis",
+   "id": "struttura-la-torre-della-banca-del-golfo",
+   "seeds": 6,
+   "shape": 0.04962737412310953,
+   "letters": 0.05088908702454452,
+   "constructs": [
+    "one",
+    "all",
+    "map",
+    "import"
+   ]
+  },
+  {
+   "where": "neapolis (prima)",
+   "id": "struttura-la-torre-della-banca-del-golfo",
+   "seeds": 6,
+   "shape": 0.47710164762857293,
+   "letters": 0.5441122282465652,
+   "constructs": [
+    "one",
+    "all",
+    "map",
+    "import"
+   ]
+  },
+  {
+   "where": "neapolis",
+   "id": "struttura-la-trattoria-da-nannina-medium",
+   "seeds": 6,
+   "shape": 0.06281697213155912,
+   "letters": 0.10327177840224809,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "neapolis (prima)",
+   "id": "struttura-la-trattoria-da-nannina-medium",
+   "seeds": 6,
+   "shape": 0.06595,
+   "letters": 0.10465233118971061,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "neapolis",
+   "id": "struttura-laboratorio-artigiano",
+   "seeds": 6,
+   "shape": 0.07237337348101947,
+   "letters": 0.15699537584686526,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "all",
+    "map",
+    "import"
+   ]
+  },
+  {
+   "where": "neapolis (prima)",
+   "id": "struttura-laboratorio-artigiano",
+   "seeds": 6,
+   "shape": 0.3564584828037162,
+   "letters": 0.4003868823278328,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "all",
+    "map",
+    "import"
+   ]
+  },
+  {
+   "where": "neapolis",
+   "id": "struttura-laboratorio",
+   "seeds": 6,
+   "shape": 0.07443954344959301,
+   "letters": 0.1484357237051521,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "all",
+    "map",
+    "import"
+   ]
+  },
+  {
+   "where": "neapolis (prima)",
+   "id": "struttura-laboratorio",
+   "seeds": 6,
+   "shape": 0.3395318520790599,
+   "letters": 0.39766692866591263,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "all",
+    "map",
+    "import"
+   ]
+  },
+  {
+   "where": "neapolis",
+   "id": "struttura-mercato-a-padiglione",
+   "seeds": 6,
+   "shape": 0.3193785937657621,
+   "letters": 0.38120074925720193,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "all",
+    "map",
+    "import"
+   ]
+  },
+  {
+   "where": "neapolis (prima)",
+   "id": "struttura-mercato-a-padiglione",
+   "seeds": 6,
+   "shape": 0.3203571820800703,
+   "letters": 0.38947706127686876,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "all",
+    "map",
+    "import"
+   ]
+  },
+  {
+   "where": "neapolis",
+   "id": "struttura-mercato-coperto-rionale",
+   "seeds": 6,
+   "shape": 0.3679508910165376,
+   "letters": 0.43461097894087586,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "all",
+    "map",
+    "import"
+   ]
+  },
+  {
+   "where": "neapolis (prima)",
+   "id": "struttura-mercato-coperto-rionale",
+   "seeds": 6,
+   "shape": 0.3200167767641816,
+   "letters": 0.36172991316118086,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "all",
+    "map",
+    "import"
+   ]
+  },
+  {
+   "where": "neapolis",
+   "id": "struttura-mercato-coperto",
+   "seeds": 6,
+   "shape": 0.36850598236775817,
+   "letters": 0.4278768106281027,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "all",
+    "map",
+    "import"
+   ]
+  },
+  {
+   "where": "neapolis (prima)",
+   "id": "struttura-mercato-coperto",
+   "seeds": 6,
+   "shape": 0.28539052613295174,
+   "letters": 0.3335208145507481,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "all",
+    "map",
+    "import"
+   ]
+  },
+  {
+   "where": "neapolis",
+   "id": "struttura-osservatorio-civico",
+   "seeds": 6,
+   "shape": 0.43289599562662295,
+   "letters": 0.4978748120814541,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "all",
+    "map",
+    "import"
+   ]
+  },
+  {
+   "where": "neapolis (prima)",
+   "id": "struttura-osservatorio-civico",
+   "seeds": 6,
+   "shape": 0.3779026083223013,
+   "letters": 0.4733049482986869,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "all",
+    "map",
+    "import"
+   ]
+  },
+  {
+   "where": "neapolis",
+   "id": "struttura-palazzina",
+   "seeds": 6,
+   "shape": 0.00390249715132603,
+   "letters": 0.00408123747886768,
+   "constructs": [
+    "one",
+    "all",
+    "map",
+    "import"
+   ]
+  },
+  {
+   "where": "neapolis (prima)",
+   "id": "struttura-palazzina",
+   "seeds": 6,
+   "shape": 0.00390249715132603,
+   "letters": 0.00408123747886768,
+   "constructs": [
+    "one",
+    "all",
+    "map",
+    "import"
+   ]
+  },
+  {
+   "where": "neapolis",
+   "id": "struttura-torre-di-vetro",
+   "seeds": 6,
+   "shape": 0.062229334565161804,
+   "letters": 0.062229334565161804,
+   "constructs": [
+    "one",
+    "all",
+    "map",
+    "import"
+   ]
+  },
+  {
+   "where": "neapolis (prima)",
+   "id": "struttura-torre-di-vetro",
+   "seeds": 6,
+   "shape": 0.062229334565161804,
+   "letters": 0.062229334565161804,
+   "constructs": [
+    "one",
+    "all",
+    "map",
+    "import"
+   ]
+  },
+  {
+   "where": "neapolis",
+   "id": "struttura-torre-panoramica",
+   "seeds": 6,
+   "shape": 0.20055432593567427,
+   "letters": 0.262208131443042,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "all",
+    "map",
+    "import"
+   ]
+  },
+  {
+   "where": "neapolis (prima)",
+   "id": "struttura-torre-panoramica",
+   "seeds": 6,
+   "shape": 0.3205624766470122,
+   "letters": 0.3624748243399648,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "all",
+    "map",
+    "import"
+   ]
+  },
+  {
+   "where": "neapolis",
+   "id": "struttura-trattoria-con-cantina",
+   "seeds": 6,
+   "shape": 0.09541713841526268,
+   "letters": 0.10289470571336837,
+   "constructs": [
+    "one",
+    "all",
+    "map",
+    "import"
+   ]
+  },
+  {
+   "where": "neapolis (prima)",
+   "id": "struttura-trattoria-con-cantina",
+   "seeds": 6,
+   "shape": 0.11058304834707973,
+   "letters": 0.11800107288942534,
+   "constructs": [
+    "one",
+    "all",
+    "map",
+    "import"
+   ]
+  },
+  {
+   "where": "neapolis",
+   "id": "transenna",
+   "seeds": 6,
+   "shape": 0.025078369905956112,
+   "letters": 0.07348242811501597,
+   "constructs": [
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "neapolis (prima)",
+   "id": "transenna",
+   "seeds": 6,
+   "shape": 0.022082018927444796,
+   "letters": 0.0694006309148265,
+   "constructs": [
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "orichalcum",
+   "id": "automa-ottone",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0.01697866782760122,
+   "constructs": [
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "orichalcum (prima)",
+   "id": "automa-ottone",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0.015237265999129298,
+   "constructs": [
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "orichalcum",
+   "id": "bacheca-corporazione",
+   "seeds": 6,
+   "shape": 0.27560837577815506,
+   "letters": 0.27560837577815506,
+   "constructs": [
+    "one",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "orichalcum (prima)",
+   "id": "bacheca-corporazione",
+   "seeds": 6,
+   "shape": 0.27968486212718063,
+   "letters": 0.27968486212718063,
+   "constructs": [
+    "one",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "orichalcum",
+   "id": "banco-orologiaio",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "orichalcum (prima)",
+   "id": "banco-orologiaio",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "orichalcum",
+   "id": "caldaia-vapore",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0.055955913522679104,
+   "constructs": [
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "orichalcum (prima)",
+   "id": "caldaia-vapore",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0.05476367104705383,
+   "constructs": [
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "orichalcum",
+   "id": "carrello-minerario",
+   "seeds": 6,
+   "shape": 0.037037037037037035,
+   "letters": 0.27103559870550165,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "orichalcum (prima)",
+   "id": "carrello-minerario",
+   "seeds": 6,
+   "shape": 0.033091202582728005,
+   "letters": 0.2592891760904685,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "orichalcum",
+   "id": "casa-comune-building-ee18c0d6",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0.0081437125748503,
+   "constructs": [
+    "prl a moneta",
+    "forme"
+   ]
+  },
+  {
+   "where": "orichalcum (prima)",
+   "id": "casa-comune-building-ee18c0d6",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0.00782435129740519,
+   "constructs": [
+    "prl a moneta",
+    "forme"
+   ]
+  },
+  {
+   "where": "orichalcum",
+   "id": "casa-comune-structure-ee18c0d6",
+   "seeds": 6,
+   "shape": 0.26061600540325236,
+   "letters": 0.33973963966681464,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "all",
+    "map",
+    "import"
+   ]
+  },
+  {
+   "where": "orichalcum (prima)",
+   "id": "casa-comune-structure-ee18c0d6",
+   "seeds": 6,
+   "shape": 0.25839268868945103,
+   "letters": 0.3208773809370146,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "all",
+    "map",
+    "import"
+   ]
+  },
+  {
+   "where": "orichalcum",
+   "id": "cassaforte-ghisa",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0.014808720691073632,
+   "constructs": [
+    "prl a moneta",
+    "forme"
+   ]
+  },
+  {
+   "where": "orichalcum (prima)",
+   "id": "cassaforte-ghisa",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0.013986013986013986,
+   "constructs": [
+    "prl a moneta",
+    "forme"
+   ]
+  },
+  {
+   "where": "orichalcum",
+   "id": "chiave-inglese",
+   "seeds": 6,
+   "shape": 0.45,
+   "letters": 0.45,
+   "constructs": [
+    "one",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "orichalcum (prima)",
+   "id": "chiave-inglese",
+   "seeds": 6,
+   "shape": 0.3333333333333333,
+   "letters": 0.3333333333333333,
+   "constructs": [
+    "one",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "orichalcum",
+   "id": "enigma-ingranaggi",
+   "seeds": 6,
+   "shape": 0.023508137432188065,
+   "letters": 0.027198549410698096,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme"
+   ]
+  },
+  {
+   "where": "orichalcum (prima)",
+   "id": "enigma-ingranaggi",
+   "seeds": 6,
+   "shape": 0.023529411764705882,
+   "letters": 0.027149321266968326,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme"
+   ]
+  },
+  {
+   "where": "orichalcum",
+   "id": "fucina-oricalco",
+   "seeds": 6,
+   "shape": 0.006897608828939301,
+   "letters": 0.16810389077096807,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "orichalcum (prima)",
+   "id": "fucina-oricalco",
+   "seeds": 6,
+   "shape": 0.004609002919035182,
+   "letters": 0.16771649510933578,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "orichalcum",
+   "id": "lampione-gas",
+   "seeds": 6,
+   "shape": 0.4265159301130524,
+   "letters": 0.4265159301130524,
+   "constructs": [
+    "one",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "orichalcum (prima)",
+   "id": "lampione-gas",
+   "seeds": 6,
+   "shape": 0.44807121661721067,
+   "letters": 0.44807121661721067,
+   "constructs": [
+    "one",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "orichalcum",
+   "id": "npc-fuochista",
+   "seeds": 6,
+   "shape": 0.003573023671281822,
+   "letters": 0.003573023671281822,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "orichalcum (prima)",
+   "id": "npc-fuochista",
+   "seeds": 6,
+   "shape": 0.003573023671281822,
+   "letters": 0.003573023671281822,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "orichalcum",
+   "id": "npc-palombaro-di-porto",
+   "seeds": 6,
+   "shape": 0.19233247422680413,
+   "letters": 0.8788659793814433,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "orichalcum (prima)",
+   "id": "npc-palombaro-di-porto",
+   "seeds": 6,
+   "shape": 0.19233247422680413,
+   "letters": 0.8788659793814433,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "orichalcum",
+   "id": "npc-pesatore-di-magazzino",
+   "seeds": 6,
+   "shape": 0.0890223921354451,
+   "letters": 0.0890223921354451,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "orichalcum (prima)",
+   "id": "npc-pesatore-di-magazzino",
+   "seeds": 6,
+   "shape": 0.0890223921354451,
+   "letters": 0.0890223921354451,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "orichalcum",
+   "id": "obj-argano-a-vapore-d-ormegg",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "prl a moneta",
+    "forme"
+   ]
+  },
+  {
+   "where": "orichalcum (prima)",
+   "id": "obj-argano-a-vapore-d-ormegg",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "prl a moneta",
+    "forme"
+   ]
+  },
+  {
+   "where": "orichalcum",
+   "id": "obj-chiatta-a-vapore-della-d",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "orichalcum (prima)",
+   "id": "obj-chiatta-a-vapore-della-d",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "orichalcum",
+   "id": "obj-panchina-di-ghisa-rivolt",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0.04935622317596566,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "orichalcum (prima)",
+   "id": "obj-panchina-di-ghisa-rivolt",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0.055793991416309016,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "orichalcum",
+   "id": "obj-telaio-a-vapore-con-le-n",
+   "seeds": 6,
+   "shape": 0.04852475006096074,
+   "letters": 0.04852475006096074,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "orichalcum (prima)",
+   "id": "obj-telaio-a-vapore-con-le-n",
+   "seeds": 6,
+   "shape": 0.042177538008827856,
+   "letters": 0.042177538008827856,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "orichalcum",
+   "id": "persona-vapore",
+   "seeds": 6,
+   "shape": 0.15879120879120878,
+   "letters": 0.15879120879120878,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "orichalcum (prima)",
+   "id": "persona-vapore",
+   "seeds": 6,
+   "shape": 0.020913593835993397,
+   "letters": 0.020913593835993397,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "orichalcum",
+   "id": "pilone-ormeggio",
+   "seeds": 6,
+   "shape": 0.22518248175182481,
+   "letters": 0.22518248175182481,
+   "constructs": [
+    "one",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "orichalcum (prima)",
+   "id": "pilone-ormeggio",
+   "seeds": 6,
+   "shape": 0.23389694041867956,
+   "letters": 0.23389694041867956,
+   "constructs": [
+    "one",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "orichalcum",
+   "id": "shape-basket",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "orichalcum (prima)",
+   "id": "shape-basket",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "orichalcum",
+   "id": "shape-blade",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "orichalcum (prima)",
+   "id": "shape-blade",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "orichalcum",
+   "id": "shape-book",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "orichalcum (prima)",
+   "id": "shape-book",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "orichalcum",
+   "id": "shape-bottle",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "orichalcum (prima)",
+   "id": "shape-bottle",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "orichalcum",
+   "id": "shape-bread",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "orichalcum (prima)",
+   "id": "shape-bread",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "orichalcum",
+   "id": "shape-cheese",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "orichalcum (prima)",
+   "id": "shape-cheese",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "orichalcum",
+   "id": "shape-coin",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "orichalcum (prima)",
+   "id": "shape-coin",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "orichalcum",
+   "id": "shape-firewood",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "orichalcum (prima)",
+   "id": "shape-firewood",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "orichalcum",
+   "id": "shape-fish",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "orichalcum (prima)",
+   "id": "shape-fish",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "orichalcum",
+   "id": "shape-fruit",
+   "seeds": 6,
+   "shape": 0.011695906432748537,
+   "letters": 0.011695906432748537,
+   "constructs": [
+    "one",
+    "forme"
+   ]
+  },
+  {
+   "where": "orichalcum (prima)",
+   "id": "shape-fruit",
+   "seeds": 6,
+   "shape": 0.011695906432748537,
+   "letters": 0.011695906432748537,
+   "constructs": [
+    "one",
+    "forme"
+   ]
+  },
+  {
+   "where": "orichalcum",
+   "id": "shape-garment",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "orichalcum (prima)",
+   "id": "shape-garment",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "orichalcum",
+   "id": "shape-hat",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "orichalcum (prima)",
+   "id": "shape-hat",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "orichalcum",
+   "id": "shape-herb",
+   "seeds": 6,
+   "shape": 0.5185185185185185,
+   "letters": 0.5185185185185185,
+   "constructs": [
+    "one",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "orichalcum (prima)",
+   "id": "shape-herb",
+   "seeds": 6,
+   "shape": 0.4444444444444444,
+   "letters": 0.4444444444444444,
+   "constructs": [
+    "one",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "orichalcum",
+   "id": "shape-jar",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "orichalcum (prima)",
+   "id": "shape-jar",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "orichalcum",
+   "id": "shape-lantern",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "orichalcum (prima)",
+   "id": "shape-lantern",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "orichalcum",
+   "id": "shape-rope",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "orichalcum (prima)",
+   "id": "shape-rope",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "orichalcum",
+   "id": "shape-sack",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "orichalcum (prima)",
+   "id": "shape-sack",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "orichalcum",
+   "id": "shape-scroll",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "orichalcum (prima)",
+   "id": "shape-scroll",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "orichalcum",
+   "id": "shape-shoes",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "orichalcum (prima)",
+   "id": "shape-shoes",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "orichalcum",
+   "id": "shape-stone",
+   "seeds": 6,
+   "shape": 0.10852713178294573,
+   "letters": 0.13229571984435798,
+   "constructs": [
+    "one",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "orichalcum (prima)",
+   "id": "shape-stone",
+   "seeds": 6,
+   "shape": 0.10196078431372549,
+   "letters": 0.11857707509881422,
+   "constructs": [
+    "one",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "orichalcum",
+   "id": "shape-tool",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "orichalcum (prima)",
+   "id": "shape-tool",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "orichalcum",
+   "id": "steampunk-archivio-pneumatico",
+   "seeds": 6,
+   "shape": 0.3111111111111111,
+   "letters": 0.37676767676767675,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "orichalcum (prima)",
+   "id": "steampunk-archivio-pneumatico",
+   "seeds": 6,
+   "shape": 0.37022292993630573,
+   "letters": 0.4325153374233129,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "orichalcum",
+   "id": "steampunk-automa-a-molla",
+   "seeds": 6,
+   "shape": 0.23898678414096916,
+   "letters": 0.3568281938325991,
+   "constructs": [
+    "one",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "orichalcum (prima)",
+   "id": "steampunk-automa-a-molla",
+   "seeds": 6,
+   "shape": 0.2317429406037001,
+   "letters": 0.4081826831588963,
+   "constructs": [
+    "one",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "orichalcum",
+   "id": "steampunk-banco-da-orologiaio",
+   "seeds": 6,
+   "shape": 0.29784172661870506,
+   "letters": 0.320863309352518,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "orichalcum (prima)",
+   "id": "steampunk-banco-da-orologiaio",
+   "seeds": 6,
+   "shape": 0.31797235023041476,
+   "letters": 0.3400576368876081,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "orichalcum",
+   "id": "steampunk-caldaia-a-pressione",
+   "seeds": 6,
+   "shape": 0.31841432225063937,
+   "letters": 0.3932515337423313,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "orichalcum (prima)",
+   "id": "steampunk-caldaia-a-pressione",
+   "seeds": 6,
+   "shape": 0.3631713554987212,
+   "letters": 0.46362940275650844,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "orichalcum",
+   "id": "steampunk-dirigibile-da-attracco",
+   "seeds": 6,
+   "shape": 1,
+   "letters": 1,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "orichalcum (prima)",
+   "id": "steampunk-dirigibile-da-attracco",
+   "seeds": 6,
+   "shape": 1,
+   "letters": 1,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "orichalcum",
+   "id": "steampunk-ingranaggio-monumentale",
+   "seeds": 6,
+   "shape": 0.6524,
+   "letters": 0.6524,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "orichalcum (prima)",
+   "id": "steampunk-ingranaggio-monumentale",
+   "seeds": 6,
+   "shape": 0.6521042084168337,
+   "letters": 0.6521042084168337,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "orichalcum",
+   "id": "steampunk-lampione-a-gas",
+   "seeds": 6,
+   "shape": 0.43201133144475923,
+   "letters": 0.48583569405099153,
+   "constructs": [
+    "one",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "orichalcum (prima)",
+   "id": "steampunk-lampione-a-gas",
+   "seeds": 6,
+   "shape": 0.5193687230989957,
+   "letters": 0.5351506456241033,
+   "constructs": [
+    "one",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "orichalcum",
+   "id": "steampunk-pompa-idraulica",
+   "seeds": 6,
+   "shape": 0.17963224893917965,
+   "letters": 0.19094766619519093,
+   "constructs": [
+    "one",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "orichalcum (prima)",
+   "id": "steampunk-pompa-idraulica",
+   "seeds": 6,
+   "shape": 0.3853073463268366,
+   "letters": 0.39730134932533734,
+   "constructs": [
+    "one",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "orichalcum",
+   "id": "steampunk-stufa-in-ghisa",
+   "seeds": 6,
+   "shape": 0.023985239852398525,
+   "letters": 0.08007448789571694,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "orichalcum (prima)",
+   "id": "steampunk-stufa-in-ghisa",
+   "seeds": 6,
+   "shape": 0.5028142589118199,
+   "letters": 0.5454545454545454,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "orichalcum",
+   "id": "steampunk-telegrafo-a-vapore",
+   "seeds": 6,
+   "shape": 0.5673249551166966,
+   "letters": 0.6600361663652803,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "orichalcum (prima)",
+   "id": "steampunk-telegrafo-a-vapore",
+   "seeds": 6,
+   "shape": 0.5763888888888888,
+   "letters": 0.6597222222222222,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "orichalcum",
+   "id": "struttura-cattedrale-degli-ingranaggi",
+   "seeds": 6,
+   "shape": 0.0766992216231428,
+   "letters": 0.09029043626200024,
+   "constructs": [
+    "one",
+    "all",
+    "map",
+    "import"
+   ]
+  },
+  {
+   "where": "orichalcum (prima)",
+   "id": "struttura-cattedrale-degli-ingranaggi",
+   "seeds": 6,
+   "shape": 0.07669331627758234,
+   "letters": 0.09040205697619383,
+   "constructs": [
+    "one",
+    "all",
+    "map",
+    "import"
+   ]
+  },
+  {
+   "where": "orichalcum",
+   "id": "struttura-cattedrale",
+   "seeds": 6,
+   "shape": 0.3340449579304282,
+   "letters": 0.369816652015572,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "all",
+    "map",
+    "import"
+   ]
+  },
+  {
+   "where": "orichalcum (prima)",
+   "id": "struttura-cattedrale",
+   "seeds": 6,
+   "shape": 0.2863039882872868,
+   "letters": 0.3643141826857902,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "all",
+    "map",
+    "import"
+   ]
+  },
+  {
+   "where": "orichalcum",
+   "id": "struttura-faro-a-vapore",
+   "seeds": 6,
+   "shape": 0.37401853688362624,
+   "letters": 0.41178575955738156,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "all",
+    "map",
+    "import"
+   ]
+  },
+  {
+   "where": "orichalcum (prima)",
+   "id": "struttura-faro-a-vapore",
+   "seeds": 6,
+   "shape": 0.42499357018232875,
+   "letters": 0.45457768262419973,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "all",
+    "map",
+    "import"
+   ]
+  },
+  {
+   "where": "orichalcum",
+   "id": "struttura-il-capanno-di-collaudo--medium",
+   "seeds": 6,
+   "shape": 0.19459572685379137,
+   "letters": 0.30840664711632454,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "orichalcum (prima)",
+   "id": "struttura-il-capanno-di-collaudo--medium",
+   "seeds": 6,
+   "shape": 0.11176212099018602,
+   "letters": 0.22794171487149448,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "orichalcum",
+   "id": "struttura-il-capannone-dei-telai-a-vapor",
+   "seeds": 6,
+   "shape": 0.27562373031995935,
+   "letters": 0.3486065261554088,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "all",
+    "map",
+    "import"
+   ]
+  },
+  {
+   "where": "orichalcum (prima)",
+   "id": "struttura-il-capannone-dei-telai-a-vapor",
+   "seeds": 6,
+   "shape": 0.2580634818852196,
+   "letters": 0.3140371326284239,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "all",
+    "map",
+    "import"
+   ]
+  },
+  {
+   "where": "orichalcum",
+   "id": "struttura-il-faro-a-gas-del-molo-di-tram",
+   "seeds": 6,
+   "shape": 0.11001785398968,
+   "letters": 0.19847298278670827,
+   "constructs": [
+    "one",
+    "all",
+    "map",
+    "import"
+   ]
+  },
+  {
+   "where": "orichalcum (prima)",
+   "id": "struttura-il-faro-a-gas-del-molo-di-tram",
+   "seeds": 6,
+   "shape": 0.10866342708486723,
+   "letters": 0.18186351192804068,
+   "constructs": [
+    "one",
+    "all",
+    "map",
+    "import"
+   ]
+  },
+  {
+   "where": "orichalcum",
+   "id": "struttura-officina-meccanica",
+   "seeds": 6,
+   "shape": 0.34799878923695376,
+   "letters": 0.3831640212202155,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "all",
+    "map",
+    "import"
+   ]
+  },
+  {
+   "where": "orichalcum (prima)",
+   "id": "struttura-officina-meccanica",
+   "seeds": 6,
+   "shape": 0.3649302799838117,
+   "letters": 0.3985104672003196,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "all",
+    "map",
+    "import"
+   ]
+  },
+  {
+   "where": "orichalcum",
+   "id": "struttura-officina",
+   "seeds": 6,
+   "shape": 0.35301053649982617,
+   "letters": 0.4202279632960953,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "all",
+    "map",
+    "import"
+   ]
+  },
+  {
+   "where": "orichalcum (prima)",
+   "id": "struttura-officina",
+   "seeds": 6,
+   "shape": 0.2727294354614878,
+   "letters": 0.329199146729261,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "all",
+    "map",
+    "import"
+   ]
+  },
+  {
+   "where": "orichalcum",
+   "id": "struttura-osservatorio",
+   "seeds": 6,
+   "shape": 0.2867335080939383,
+   "letters": 0.3363713752938951,
+   "constructs": [
+    "one",
+    "all",
+    "map",
+    "import"
+   ]
+  },
+  {
+   "where": "orichalcum (prima)",
+   "id": "struttura-osservatorio",
+   "seeds": 6,
+   "shape": 0.29836804809963496,
+   "letters": 0.340723641829504,
+   "constructs": [
+    "one",
+    "all",
+    "map",
+    "import"
+   ]
+  },
+  {
+   "where": "orichalcum",
+   "id": "struttura-palazzina-degli-inventori",
+   "seeds": 6,
+   "shape": 0.2760960826688526,
+   "letters": 0.31427577812554336,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "all",
+    "map",
+    "import"
+   ]
+  },
+  {
+   "where": "orichalcum (prima)",
+   "id": "struttura-palazzina-degli-inventori",
+   "seeds": 6,
+   "shape": 0.27376338843756376,
+   "letters": 0.3017964012277813,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "all",
+    "map",
+    "import"
+   ]
+  },
+  {
+   "where": "orichalcum",
+   "id": "struttura-palazzo-dei-meccanici",
+   "seeds": 6,
+   "shape": 0.3864833518581163,
+   "letters": 0.4291934530629968,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "all",
+    "map",
+    "import"
+   ]
+  },
+  {
+   "where": "orichalcum (prima)",
+   "id": "struttura-palazzo-dei-meccanici",
+   "seeds": 6,
+   "shape": 0.39075485912309776,
+   "letters": 0.43219899393222916,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "all",
+    "map",
+    "import"
+   ]
+  },
+  {
+   "where": "orichalcum",
+   "id": "struttura-stazione-dirigibili",
+   "seeds": 6,
+   "shape": 0.44522617196330827,
+   "letters": 0.522315770724723,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "all",
+    "map",
+    "import"
+   ]
+  },
+  {
+   "where": "orichalcum (prima)",
+   "id": "struttura-stazione-dirigibili",
+   "seeds": 6,
+   "shape": 0.42507103506249,
+   "letters": 0.49927882898964654,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "all",
+    "map",
+    "import"
+   ]
+  },
+  {
+   "where": "orichalcum",
+   "id": "struttura-stazione-ferroviaria",
+   "seeds": 6,
+   "shape": 0.24085038606696443,
+   "letters": 0.3490391606938818,
+   "constructs": [
+    "one",
+    "field",
+    "all",
+    "map",
+    "import"
+   ]
+  },
+  {
+   "where": "orichalcum (prima)",
+   "id": "struttura-stazione-ferroviaria",
+   "seeds": 6,
+   "shape": 0.25548105933623866,
+   "letters": 0.41144735168711555,
+   "constructs": [
+    "one",
+    "field",
+    "all",
+    "map",
+    "import"
+   ]
+  },
+  {
+   "where": "orichalcum",
+   "id": "struttura-taverna-delle-caldaie",
+   "seeds": 6,
+   "shape": 0.3097903276281264,
+   "letters": 0.3746191485189242,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "all",
+    "map",
+    "import"
+   ]
+  },
+  {
+   "where": "orichalcum (prima)",
+   "id": "struttura-taverna-delle-caldaie",
+   "seeds": 6,
+   "shape": 0.31879011660719925,
+   "letters": 0.38953452299703617,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "all",
+    "map",
+    "import"
+   ]
+  },
+  {
+   "where": "orichalcum",
+   "id": "struttura-taverna",
+   "seeds": 6,
+   "shape": 0.6730484916248484,
+   "letters": 0.7022308904859867,
+   "constructs": [
+    "one",
+    "all"
+   ]
+  },
+  {
+   "where": "orichalcum (prima)",
+   "id": "struttura-taverna",
+   "seeds": 6,
+   "shape": 0.6739387968143378,
+   "letters": 0.703461299365448,
+   "constructs": [
+    "one",
+    "all"
+   ]
+  },
+  {
+   "where": "orichalcum",
+   "id": "telegrafo-pneumatico",
+   "seeds": 6,
+   "shape": 0.4502803186780761,
+   "letters": 0.45771445892694756,
+   "constructs": [
+    "one",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "orichalcum (prima)",
+   "id": "telegrafo-pneumatico",
+   "seeds": 6,
+   "shape": 0.5131075110456553,
+   "letters": 0.5614138438880707,
+   "constructs": [
+    "one",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "orichalcum",
+   "id": "valvola-manometro",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "orichalcum (prima)",
+   "id": "valvola-manometro",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "sidera",
+   "id": "casa-comune-building-052c7ac8",
+   "seeds": 6,
+   "shape": 0.010192381195056695,
+   "letters": 0.010192381195056695,
+   "constructs": [
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "sidera (prima)",
+   "id": "casa-comune-building-052c7ac8",
+   "seeds": 6,
+   "shape": 0.010192381195056695,
+   "letters": 0.010192381195056695,
+   "constructs": [
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "sidera",
+   "id": "casa-comune-structure-052c7ac8",
+   "seeds": 6,
+   "shape": 0.3091424051440382,
+   "letters": 0.373020611664804,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "all",
+    "map",
+    "import"
+   ]
+  },
+  {
+   "where": "sidera (prima)",
+   "id": "casa-comune-structure-052c7ac8",
+   "seeds": 6,
+   "shape": 0.30550748665872235,
+   "letters": 0.3704361790302528,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "all",
+    "map",
+    "import"
+   ]
+  },
+  {
+   "where": "sidera",
+   "id": "futuristico-capsula-criogenica",
+   "seeds": 6,
+   "shape": 0.3638132295719844,
+   "letters": 0.4717898832684825,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "sidera (prima)",
+   "id": "futuristico-capsula-criogenica",
+   "seeds": 6,
+   "shape": 0.45391476709613476,
+   "letters": 0.5391476709613479,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "sidera",
+   "id": "futuristico-cristallo-energetico",
+   "seeds": 6,
+   "shape": 0.4272608125819135,
+   "letters": 0.5089285714285714,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "sidera (prima)",
+   "id": "futuristico-cristallo-energetico",
+   "seeds": 6,
+   "shape": 0.45080946450809467,
+   "letters": 0.5339805825242718,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "sidera",
+   "id": "futuristico-drone-cargo",
+   "seeds": 6,
+   "shape": 0.3997326203208556,
+   "letters": 0.6795727636849133,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "sidera (prima)",
+   "id": "futuristico-drone-cargo",
+   "seeds": 6,
+   "shape": 0.6857429718875502,
+   "letters": 0.8877721943048577,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "sidera",
+   "id": "futuristico-lampione-plasma",
+   "seeds": 6,
+   "shape": 0.4815533980582524,
+   "letters": 0.49336283185840707,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "sidera (prima)",
+   "id": "futuristico-lampione-plasma",
+   "seeds": 6,
+   "shape": 0.4957446808510638,
+   "letters": 0.5136842105263157,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "sidera",
+   "id": "futuristico-modulo-idroponico",
+   "seeds": 6,
+   "shape": 0.3142857142857143,
+   "letters": 0.4383438343834383,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "sidera (prima)",
+   "id": "futuristico-modulo-idroponico",
+   "seeds": 6,
+   "shape": 0.23468208092485549,
+   "letters": 0.2855504587155963,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "sidera",
+   "id": "futuristico-portale-teletrasporto",
+   "seeds": 6,
+   "shape": 0.24582798459563543,
+   "letters": 0.4704249412769592,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "sidera (prima)",
+   "id": "futuristico-portale-teletrasporto",
+   "seeds": 6,
+   "shape": 0.24470134874759153,
+   "letters": 0.47185961908838003,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "sidera",
+   "id": "futuristico-reattore-fusione",
+   "seeds": 6,
+   "shape": 0.28428947578393043,
+   "letters": 0.2959387217745153,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "sidera (prima)",
+   "id": "futuristico-reattore-fusione",
+   "seeds": 6,
+   "shape": 0.3103062821372681,
+   "letters": 0.3319174305089798,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "sidera",
+   "id": "futuristico-sintetizzatore-materia",
+   "seeds": 6,
+   "shape": 0.25173370319001387,
+   "letters": 0.35135135135135137,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "sidera (prima)",
+   "id": "futuristico-sintetizzatore-materia",
+   "seeds": 6,
+   "shape": 0.17512161223071576,
+   "letters": 0.2731063238359972,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "sidera",
+   "id": "futuristico-terminale-olografico",
+   "seeds": 6,
+   "shape": 0.5835051546391753,
+   "letters": 0.6666666666666666,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "sidera (prima)",
+   "id": "futuristico-terminale-olografico",
+   "seeds": 6,
+   "shape": 0.5895833333333333,
+   "letters": 0.6958333333333333,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "sidera",
+   "id": "futuristico-torretta-sensoriale",
+   "seeds": 6,
+   "shape": 0.4208860759493671,
+   "letters": 0.526813880126183,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "sidera (prima)",
+   "id": "futuristico-torretta-sensoriale",
+   "seeds": 6,
+   "shape": 0.5285285285285285,
+   "letters": 0.5902140672782875,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "sidera",
+   "id": "npc-guardiano-del-recinto",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "sidera (prima)",
+   "id": "npc-guardiano-del-recinto",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "sidera",
+   "id": "npc-rammendatrice-di-tute",
+   "seeds": 6,
+   "shape": 0.002372479240806643,
+   "letters": 0.002372479240806643,
+   "constructs": [
+    "one",
+    "forme"
+   ]
+  },
+  {
+   "where": "sidera (prima)",
+   "id": "npc-rammendatrice-di-tute",
+   "seeds": 6,
+   "shape": 0.002372479240806643,
+   "letters": 0.002372479240806643,
+   "constructs": [
+    "one",
+    "forme"
+   ]
+  },
+  {
+   "where": "sidera",
+   "id": "npc-traghettatore-del-canale",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "sidera (prima)",
+   "id": "npc-traghettatore-del-canale",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "sidera",
+   "id": "obj-panca-della-tettoia-dei",
+   "seeds": 6,
+   "shape": 0.009943181818181818,
+   "letters": 0.19236209335219237,
+   "constructs": [
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "sidera (prima)",
+   "id": "obj-panca-della-tettoia-dei",
+   "seeds": 6,
+   "shape": 0.009943181818181818,
+   "letters": 0.18634423897581792,
+   "constructs": [
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "sidera",
+   "id": "shape-basket",
+   "seeds": 6,
+   "shape": 0.03467406380027739,
+   "letters": 0.03467406380027739,
+   "constructs": [
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "sidera (prima)",
+   "id": "shape-basket",
+   "seeds": 6,
+   "shape": 0.03467406380027739,
+   "letters": 0.03467406380027739,
+   "constructs": [
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "sidera",
+   "id": "shape-blade",
+   "seeds": 6,
+   "shape": 0.05714285714285714,
+   "letters": 0.13043478260869565,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "sidera (prima)",
+   "id": "shape-blade",
+   "seeds": 6,
+   "shape": 0.02857142857142857,
+   "letters": 0.11428571428571428,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "sidera",
+   "id": "shape-book",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "sidera (prima)",
+   "id": "shape-book",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "sidera",
+   "id": "shape-bottle",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0.08823529411764706,
+   "constructs": [
+    "one",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "sidera (prima)",
+   "id": "shape-bottle",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "sidera",
+   "id": "shape-bread",
+   "seeds": 6,
+   "shape": 0.07692307692307693,
+   "letters": 0.09803921568627451,
+   "constructs": [
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "sidera (prima)",
+   "id": "shape-bread",
+   "seeds": 6,
+   "shape": 0.08225108225108226,
+   "letters": 0.09740259740259741,
+   "constructs": [
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "sidera",
+   "id": "shape-candle",
+   "seeds": 6,
+   "shape": 0.059602649006622516,
+   "letters": 0.059602649006622516,
+   "constructs": [
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "sidera (prima)",
+   "id": "shape-candle",
+   "seeds": 6,
+   "shape": 0.047619047619047616,
+   "letters": 0.047619047619047616,
+   "constructs": [
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "sidera",
+   "id": "shape-coin",
+   "seeds": 6,
+   "shape": 0.1276595744680851,
+   "letters": 0.1276595744680851,
+   "constructs": [
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "sidera (prima)",
+   "id": "shape-coin",
+   "seeds": 6,
+   "shape": 0.13186813186813187,
+   "letters": 0.13186813186813187,
+   "constructs": [
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "sidera",
+   "id": "shape-crystal",
+   "seeds": 6,
+   "shape": 0.11567164179104478,
+   "letters": 0.11567164179104478,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "sidera (prima)",
+   "id": "shape-crystal",
+   "seeds": 6,
+   "shape": 0.0703125,
+   "letters": 0.0703125,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "sidera",
+   "id": "shape-fruit",
+   "seeds": 6,
+   "shape": 0.09398496240601503,
+   "letters": 0.09398496240601503,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "sidera (prima)",
+   "id": "shape-fruit",
+   "seeds": 6,
+   "shape": 0.09124767225325885,
+   "letters": 0.09124767225325885,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "sidera",
+   "id": "shape-garment",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "one",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "sidera (prima)",
+   "id": "shape-garment",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "one",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "sidera",
+   "id": "shape-hat",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "sidera (prima)",
+   "id": "shape-hat",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "one",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "sidera",
+   "id": "shape-herb",
+   "seeds": 6,
+   "shape": 0.5769230769230769,
+   "letters": 0.5769230769230769,
+   "constructs": [
+    "one",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "sidera (prima)",
+   "id": "shape-herb",
+   "seeds": 6,
+   "shape": 0.4533333333333333,
+   "letters": 0.4533333333333333,
+   "constructs": [
+    "one",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "sidera",
+   "id": "shape-jar",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "sidera (prima)",
+   "id": "shape-jar",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "sidera",
+   "id": "shape-key",
+   "seeds": 6,
+   "shape": 0.058823529411764705,
+   "letters": 0.058823529411764705,
+   "constructs": [
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "sidera (prima)",
+   "id": "shape-key",
+   "seeds": 6,
+   "shape": 0.058823529411764705,
+   "letters": 0.058823529411764705,
+   "constructs": [
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "sidera",
+   "id": "shape-lantern",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0.01126126126126126,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "sidera (prima)",
+   "id": "shape-lantern",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0.013513513513513514,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "sidera",
+   "id": "shape-ring",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0.00819672131147541,
+   "constructs": [
+    "one",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "sidera (prima)",
+   "id": "shape-ring",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0.004098360655737705,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "sidera",
+   "id": "shape-rope",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "sidera (prima)",
+   "id": "shape-rope",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "sidera",
+   "id": "shape-sack",
+   "seeds": 6,
+   "shape": 0.0034904013961605585,
+   "letters": 0.0034904013961605585,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "sidera (prima)",
+   "id": "shape-sack",
+   "seeds": 6,
+   "shape": 0.0034965034965034965,
+   "letters": 0.0034965034965034965,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "sidera",
+   "id": "shape-scroll",
+   "seeds": 6,
+   "shape": 0.030534351145038167,
+   "letters": 0.030534351145038167,
+   "constructs": [
+    "prl a moneta",
+    "forme"
+   ]
+  },
+  {
+   "where": "sidera (prima)",
+   "id": "shape-scroll",
+   "seeds": 6,
+   "shape": 0.03065134099616858,
+   "letters": 0.03065134099616858,
+   "constructs": [
+    "prl a moneta",
+    "forme"
+   ]
+  },
+  {
+   "where": "sidera",
+   "id": "shape-tool",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "sidera (prima)",
+   "id": "shape-tool",
+   "seeds": 6,
+   "shape": 0.005509641873278237,
+   "letters": 0.005509641873278237,
+   "constructs": [
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "sidera",
+   "id": "sidera-albero-vetro",
+   "seeds": 6,
+   "shape": 0.37255381604696675,
+   "letters": 0.37255381604696675,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "sidera (prima)",
+   "id": "sidera-albero-vetro",
+   "seeds": 6,
+   "shape": 0.36637239165329055,
+   "letters": 0.36637239165329055,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "sidera",
+   "id": "sidera-camera-equilibrio",
+   "seeds": 6,
+   "shape": 0.15460295151089248,
+   "letters": 0.15460295151089248,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "sidera (prima)",
+   "id": "sidera-camera-equilibrio",
+   "seeds": 6,
+   "shape": 0.2077922077922078,
+   "letters": 0.2077922077922078,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "sidera",
+   "id": "sidera-capsula-criogenica",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0.033433347621088724,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme"
+   ]
+  },
+  {
+   "where": "sidera (prima)",
+   "id": "sidera-capsula-criogenica",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0.03429061294470639,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme"
+   ]
+  },
+  {
+   "where": "sidera",
+   "id": "sidera-colono",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "sidera (prima)",
+   "id": "sidera-colono",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "forme"
+   ]
+  },
+  {
+   "where": "sidera",
+   "id": "sidera-cristallo",
+   "seeds": 6,
+   "shape": 0.20308483290488433,
+   "letters": 0.35823429541595925,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "sidera (prima)",
+   "id": "sidera-cristallo",
+   "seeds": 6,
+   "shape": 0.19966722129783693,
+   "letters": 0.6804123711340206,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "sidera",
+   "id": "sidera-cupola",
+   "seeds": 6,
+   "shape": 0.29650620561015856,
+   "letters": 0.2967931702417677,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "sidera (prima)",
+   "id": "sidera-cupola",
+   "seeds": 6,
+   "shape": 0.3006993006993007,
+   "letters": 0.3028246263540381,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "sidera",
+   "id": "sidera-drone",
+   "seeds": 6,
+   "shape": 0.21052631578947367,
+   "letters": 0.21052631578947367,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "sidera (prima)",
+   "id": "sidera-drone",
+   "seeds": 6,
+   "shape": 0.21052631578947367,
+   "letters": 0.21052631578947367,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "sidera",
+   "id": "sidera-estrattore-plasma",
+   "seeds": 6,
+   "shape": 0.014713610089332634,
+   "letters": 0.01786652653704677,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "sidera (prima)",
+   "id": "sidera-estrattore-plasma",
+   "seeds": 6,
+   "shape": 0.015789473684210527,
+   "letters": 0.01679790026246719,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "sidera",
+   "id": "sidera-faro",
+   "seeds": 6,
+   "shape": 0.07644628099173553,
+   "letters": 0.07894736842105263,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme"
+   ]
+  },
+  {
+   "where": "sidera (prima)",
+   "id": "sidera-faro",
+   "seeds": 6,
+   "shape": 0.07707910750507099,
+   "letters": 0.07894736842105263,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme"
+   ]
+  },
+  {
+   "where": "sidera",
+   "id": "sidera-felce-spirale",
+   "seeds": 6,
+   "shape": 0.3133116883116883,
+   "letters": 0.5237315875613748,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "sidera (prima)",
+   "id": "sidera-felce-spirale",
+   "seeds": 6,
+   "shape": 0.3150242326332795,
+   "letters": 0.5211038961038961,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "sidera",
+   "id": "sidera-modulo-abitativo",
+   "seeds": 6,
+   "shape": 0.24550173010380621,
+   "letters": 0.24550173010380621,
+   "constructs": [
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "sidera (prima)",
+   "id": "sidera-modulo-abitativo",
+   "seeds": 6,
+   "shape": 0.2572746064557163,
+   "letters": 0.2572746064557163,
+   "constructs": [
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "sidera",
+   "id": "sidera-reattore",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0.03967538322813345,
+   "constructs": [
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "sidera (prima)",
+   "id": "sidera-reattore",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0.04012623985572588,
+   "constructs": [
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "sidera",
+   "id": "sidera-relitto",
+   "seeds": 6,
+   "shape": 0.28771929824561404,
+   "letters": 0.4951284322409212,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "sidera (prima)",
+   "id": "sidera-relitto",
+   "seeds": 6,
+   "shape": 0.31436077057793343,
+   "letters": 0.49751655629139074,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "sidera",
+   "id": "sidera-serra-idroponica",
+   "seeds": 6,
+   "shape": 0.04597701149425287,
+   "letters": 0.04597701149425287,
+   "constructs": [
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "sidera (prima)",
+   "id": "sidera-serra-idroponica",
+   "seeds": 6,
+   "shape": 0.06948640483383686,
+   "letters": 0.06948640483383686,
+   "constructs": [
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "sidera",
+   "id": "sidera-sintetizzatore",
+   "seeds": 6,
+   "shape": 0.000859106529209622,
+   "letters": 0.001288659793814433,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "sidera (prima)",
+   "id": "sidera-sintetizzatore",
+   "seeds": 6,
+   "shape": 0.000859106529209622,
+   "letters": 0.001288659793814433,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "sidera",
+   "id": "sidera-torre-telemetria",
+   "seeds": 6,
+   "shape": 0.28077178975382566,
+   "letters": 0.3838383838383838,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "sidera (prima)",
+   "id": "sidera-torre-telemetria",
+   "seeds": 6,
+   "shape": 0.3209125475285171,
+   "letters": 0.3997485857950974,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "sidera",
+   "id": "struttura-bar-orbitale",
+   "seeds": 6,
+   "shape": 0.3931787196428304,
+   "letters": 0.4128874705979295,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "all",
+    "map",
+    "import"
+   ]
+  },
+  {
+   "where": "sidera (prima)",
+   "id": "struttura-bar-orbitale",
+   "seeds": 6,
+   "shape": 0.3713521754786513,
+   "letters": 0.3818484098587988,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "all",
+    "map",
+    "import"
+   ]
+  },
+  {
+   "where": "sidera",
+   "id": "struttura-faro-al-plasma",
+   "seeds": 6,
+   "shape": 0.43981520845733074,
+   "letters": 0.4847164356772383,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "all",
+    "map",
+    "import"
+   ]
+  },
+  {
+   "where": "sidera (prima)",
+   "id": "struttura-faro-al-plasma",
+   "seeds": 6,
+   "shape": 0.3949526252576326,
+   "letters": 0.45440459067926037,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "all",
+    "map",
+    "import"
+   ]
+  },
+  {
+   "where": "sidera",
+   "id": "struttura-faro",
+   "seeds": 6,
+   "shape": 0.28665578194776825,
+   "letters": 0.3516136968531234,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "all",
+    "map",
+    "import"
+   ]
+  },
+  {
+   "where": "sidera (prima)",
+   "id": "struttura-faro",
+   "seeds": 6,
+   "shape": 0.4137712427657007,
+   "letters": 0.4512498551435953,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "all",
+    "map",
+    "import"
+   ]
+  },
+  {
+   "where": "sidera",
+   "id": "struttura-il-portone-sorvegliato-della-t",
+   "seeds": 6,
+   "shape": 0.36365950020602567,
+   "letters": 0.460340063504375,
+   "constructs": [
+    "one",
+    "all",
+    "map",
+    "import"
+   ]
+  },
+  {
+   "where": "sidera (prima)",
+   "id": "struttura-il-portone-sorvegliato-della-t",
+   "seeds": 6,
+   "shape": 0.4420569447941123,
+   "letters": 0.5816660707089626,
+   "constructs": [
+    "one",
+    "all",
+    "map",
+    "import"
+   ]
+  },
+  {
+   "where": "sidera",
+   "id": "struttura-l-hangar-dei-rifornimenti-dell",
+   "seeds": 6,
+   "shape": 0.37384892521542745,
+   "letters": 0.390417680508691,
+   "constructs": [
+    "one",
+    "all",
+    "map",
+    "import"
+   ]
+  },
+  {
+   "where": "sidera (prima)",
+   "id": "struttura-l-hangar-dei-rifornimenti-dell",
+   "seeds": 6,
+   "shape": 0.3749303097270828,
+   "letters": 0.3900975999677578,
+   "constructs": [
+    "one",
+    "all",
+    "map",
+    "import"
+   ]
+  },
+  {
+   "where": "sidera",
+   "id": "struttura-l-hangar-delle-navette-leggere",
+   "seeds": 6,
+   "shape": 0.5123101668062241,
+   "letters": 0.6687248871994746,
+   "constructs": [
+    "one",
+    "all",
+    "map",
+    "import"
+   ]
+  },
+  {
+   "where": "sidera (prima)",
+   "id": "struttura-l-hangar-delle-navette-leggere",
+   "seeds": 6,
+   "shape": 0.515511634477245,
+   "letters": 0.6692543780465788,
+   "constructs": [
+    "one",
+    "all",
+    "map",
+    "import"
+   ]
+  },
+  {
+   "where": "sidera",
+   "id": "struttura-la-costola-ricurva-di-uno-scaf",
+   "seeds": 6,
+   "shape": 0.28771929824561404,
+   "letters": 0.4951284322409212,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "sidera (prima)",
+   "id": "struttura-la-costola-ricurva-di-uno-scaf",
+   "seeds": 6,
+   "shape": 0.31436077057793343,
+   "letters": 0.49751655629139074,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "sidera",
+   "id": "struttura-la-cupola-di-smistamento-small",
+   "seeds": 6,
+   "shape": 0.0007251631617113851,
+   "letters": 0.0007251631617113851,
+   "constructs": [
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "sidera (prima)",
+   "id": "struttura-la-cupola-di-smistamento-small",
+   "seeds": 6,
+   "shape": 0.000580130529369108,
+   "letters": 0.000580130529369108,
+   "constructs": [
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "sidera",
+   "id": "struttura-la-grande-cupola-di-serralta-v",
+   "seeds": 6,
+   "shape": 0.14898818416406356,
+   "letters": 0.1506694409263615,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "sidera (prima)",
+   "id": "struttura-la-grande-cupola-di-serralta-v",
+   "seeds": 6,
+   "shape": 0.14708414518102317,
+   "letters": 0.14922867513611615,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "sidera",
+   "id": "struttura-laboratorio-del-plasma",
+   "seeds": 6,
+   "shape": 0.46564672963548154,
+   "letters": 0.5183929727359416,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "all",
+    "map",
+    "import"
+   ]
+  },
+  {
+   "where": "sidera (prima)",
+   "id": "struttura-laboratorio-del-plasma",
+   "seeds": 6,
+   "shape": 0.4598068687785372,
+   "letters": 0.5107980488358242,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "all",
+    "map",
+    "import"
+   ]
+  },
+  {
+   "where": "sidera",
+   "id": "struttura-laboratorio-di-fusione",
+   "seeds": 6,
+   "shape": 0.37111133174477096,
+   "letters": 0.41411007413290973,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "all",
+    "map",
+    "import"
+   ]
+  },
+  {
+   "where": "sidera (prima)",
+   "id": "struttura-laboratorio-di-fusione",
+   "seeds": 6,
+   "shape": 0.2892362838081191,
+   "letters": 0.3510984958924314,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "all",
+    "map",
+    "import"
+   ]
+  },
+  {
+   "where": "sidera",
+   "id": "struttura-lounge-criogenica",
+   "seeds": 6,
+   "shape": 0.22559430148964035,
+   "letters": 0.2988938928564699,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "all",
+    "map",
+    "import"
+   ]
+  },
+  {
+   "where": "sidera (prima)",
+   "id": "struttura-lounge-criogenica",
+   "seeds": 6,
+   "shape": 0.39550369805757746,
+   "letters": 0.4536842369772253,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "all",
+    "map",
+    "import"
+   ]
+  },
+  {
+   "where": "sidera",
+   "id": "struttura-residenza-ad-anelli",
+   "seeds": 6,
+   "shape": 0.04401410905237916,
+   "letters": 0.10249371819506324,
+   "constructs": [
+    "one",
+    "all",
+    "map",
+    "import"
+   ]
+  },
+  {
+   "where": "sidera (prima)",
+   "id": "struttura-residenza-ad-anelli",
+   "seeds": 6,
+   "shape": 0.04401410905237916,
+   "letters": 0.11467021403886625,
+   "constructs": [
+    "one",
+    "all",
+    "map",
+    "import"
+   ]
+  },
+  {
+   "where": "sidera",
+   "id": "struttura-residenza-modulare",
+   "seeds": 6,
+   "shape": 0.2806002050592122,
+   "letters": 0.29310447712613313,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "all",
+    "map",
+    "import"
+   ]
+  },
+  {
+   "where": "sidera (prima)",
+   "id": "struttura-residenza-modulare",
+   "seeds": 6,
+   "shape": 0.2788872593378475,
+   "letters": 0.29121810673906035,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "all",
+    "map",
+    "import"
+   ]
+  },
+  {
+   "where": "sidera",
+   "id": "struttura-santuario-della-luce",
+   "seeds": 6,
+   "shape": 0.4103669088485028,
+   "letters": 0.4753980645203792,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "all",
+    "map",
+    "import"
+   ]
+  },
+  {
+   "where": "sidera (prima)",
+   "id": "struttura-santuario-della-luce",
+   "seeds": 6,
+   "shape": 0.4122907435590093,
+   "letters": 0.47353547596619394,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "all",
+    "map",
+    "import"
+   ]
+  },
+  {
+   "where": "sidera",
+   "id": "struttura-santuario-quantico",
+   "seeds": 6,
+   "shape": 0.3492015893245371,
+   "letters": 0.41191243721418397,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "all",
+    "map",
+    "import"
+   ]
+  },
+  {
+   "where": "sidera (prima)",
+   "id": "struttura-santuario-quantico",
+   "seeds": 6,
+   "shape": 0.3162268388545761,
+   "letters": 0.37670222721317614,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "all",
+    "map",
+    "import"
+   ]
+  },
+  {
+   "where": "sidera",
+   "id": "struttura-scalo-navette",
+   "seeds": 6,
+   "shape": 0.38119114589702824,
+   "letters": 0.3957135868900575,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "field",
+    "all",
+    "map",
+    "import"
+   ]
+  },
+  {
+   "where": "sidera (prima)",
+   "id": "struttura-scalo-navette",
+   "seeds": 6,
+   "shape": 0.39107482905742547,
+   "letters": 0.4087516170243538,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "field",
+    "all",
+    "map",
+    "import"
+   ]
+  },
+  {
+   "where": "sidera",
+   "id": "struttura-stazione-di-transito",
+   "seeds": 6,
+   "shape": 0.47684104049852016,
+   "letters": 0.5378925937051501,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "all",
+    "map",
+    "import"
+   ]
+  },
+  {
+   "where": "sidera (prima)",
+   "id": "struttura-stazione-di-transito",
+   "seeds": 6,
+   "shape": 0.4622430205583553,
+   "letters": 0.5178385729141669,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "all",
+    "map",
+    "import"
+   ]
+  },
+  {
+   "where": "mxgmn",
+   "id": "Apartemazements",
+   "seeds": 6,
+   "shape": 0.5845363162270425,
+   "letters": 0.6244948036951501,
+   "constructs": [
+    "prl a moneta",
+    "wfc",
+    "all"
+   ]
+  },
+  {
+   "where": "mxgmn nel nostro motore",
+   "id": "Apartemazements",
+   "seeds": 6,
+   "shape": 0.5845363162270425,
+   "letters": 0.6244948036951501,
+   "constructs": [
+    "prl a moneta",
+    "wfc",
+    "all"
+   ]
+  },
+  {
+   "where": "mxgmn",
+   "id": "CarmaTower",
+   "seeds": 6,
+   "shape": 0.4117992766726944,
+   "letters": 0.47022302591922843,
+   "constructs": [
+    "one",
+    "markov",
+    "path",
+    "all",
+    "map"
+   ]
+  },
+  {
+   "where": "mxgmn nel nostro motore",
+   "id": "CarmaTower",
+   "seeds": 6,
+   "shape": 0.4117992766726944,
+   "letters": 0.47022302591922843,
+   "constructs": [
+    "one",
+    "markov",
+    "path",
+    "all",
+    "map"
+   ]
+  },
+  {
+   "where": "mxgmn",
+   "id": "ClosedSurface",
+   "seeds": 6,
+   "shape": 0.6148538224078446,
+   "letters": 0.6148538224078446,
+   "constructs": [
+    "wfc",
+    "all"
+   ]
+  },
+  {
+   "where": "mxgmn nel nostro motore",
+   "id": "ClosedSurface",
+   "seeds": 6,
+   "shape": 0.6148538224078446,
+   "letters": 0.6148538224078446,
+   "constructs": [
+    "wfc",
+    "all"
+   ]
+  },
+  {
+   "where": "mxgmn",
+   "id": "ColoredKnots",
+   "seeds": 6,
+   "shape": 0.6596563221338805,
+   "letters": 0.9830773236136423,
+   "constructs": [
+    "one",
+    "markov",
+    "wfc",
+    "all"
+   ]
+  },
+  {
+   "where": "mxgmn nel nostro motore",
+   "id": "ColoredKnots",
+   "seeds": 6,
+   "shape": 0.6596563221338805,
+   "letters": 0.9830773236136423,
+   "constructs": [
+    "one",
+    "markov",
+    "wfc",
+    "all"
+   ]
+  },
+  {
+   "where": "mxgmn",
+   "id": "Counting",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": []
+  },
+  {
+   "where": "mxgmn nel nostro motore",
+   "id": "Counting",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": []
+  },
+  {
+   "where": "mxgmn",
+   "id": "DualRetraction3D",
+   "seeds": 6,
+   "shape": 0.6972118049894016,
+   "letters": 0.7386270992988749,
+   "constructs": [
+    "one",
+    "all"
+   ]
+  },
+  {
+   "where": "mxgmn nel nostro motore",
+   "id": "DualRetraction3D",
+   "seeds": 6,
+   "shape": 0.6972118049894016,
+   "letters": 0.7386270992988749,
+   "constructs": [
+    "one",
+    "all"
+   ]
+  },
+  {
+   "where": "mxgmn",
+   "id": "Escher",
+   "seeds": 6,
+   "shape": 0.7712913633976138,
+   "letters": 0.8006422081027533,
+   "constructs": [
+    "wfc",
+    "all"
+   ]
+  },
+  {
+   "where": "mxgmn nel nostro motore",
+   "id": "Escher",
+   "seeds": 6,
+   "shape": 0.7712913633976138,
+   "letters": 0.8006422081027533,
+   "constructs": [
+    "wfc",
+    "all"
+   ]
+  },
+  {
+   "where": "mxgmn",
+   "id": "EscherSurface",
+   "seeds": 6,
+   "shape": 0.8391726466863656,
+   "letters": 0.8890243902439025,
+   "constructs": [
+    "wfc",
+    "all"
+   ]
+  },
+  {
+   "where": "mxgmn nel nostro motore",
+   "id": "EscherSurface",
+   "seeds": 6,
+   "shape": 0.8391726466863656,
+   "letters": 0.8890243902439025,
+   "constructs": [
+    "wfc",
+    "all"
+   ]
+  },
+  {
+   "where": "mxgmn",
+   "id": "Growth",
+   "seeds": 6,
+   "shape": 0.4797365754812563,
+   "letters": 0.4797365754812563,
+   "constructs": [
+    "one"
+   ]
+  },
+  {
+   "where": "mxgmn nel nostro motore",
+   "id": "Growth",
+   "seeds": 6,
+   "shape": 0.4797365754812563,
+   "letters": 0.4797365754812563,
+   "constructs": [
+    "one"
+   ]
+  },
+  {
+   "where": "mxgmn",
+   "id": "Hills",
+   "seeds": 6,
+   "shape": 0.11002157285742302,
+   "letters": 0.11002157285742302,
+   "constructs": [
+    "one"
+   ]
+  },
+  {
+   "where": "mxgmn nel nostro motore",
+   "id": "Hills",
+   "seeds": 6,
+   "shape": 0.11002157285742302,
+   "letters": 0.11002157285742302,
+   "constructs": [
+    "one"
+   ]
+  },
+  {
+   "where": "mxgmn",
+   "id": "Keys",
+   "seeds": 6,
+   "shape": 0.5726198749131342,
+   "letters": 0.630960608154803,
+   "constructs": [
+    "one",
+    "markov",
+    "field",
+    "temperature"
+   ]
+  },
+  {
+   "where": "mxgmn nel nostro motore",
+   "id": "Keys",
+   "seeds": 6,
+   "shape": 0.5726198749131342,
+   "letters": 0.630960608154803,
+   "constructs": [
+    "one",
+    "markov",
+    "field",
+    "temperature"
+   ]
+  },
+  {
+   "where": "mxgmn",
+   "id": "Knots3D",
+   "seeds": 6,
+   "shape": 0.605102193047889,
+   "letters": 0.6635834700880203,
+   "constructs": [
+    "wfc",
+    "all"
+   ]
+  },
+  {
+   "where": "mxgmn nel nostro motore",
+   "id": "Knots3D",
+   "seeds": 6,
+   "shape": 0.605102193047889,
+   "letters": 0.6635834700880203,
+   "constructs": [
+    "wfc",
+    "all"
+   ]
+  },
+  {
+   "where": "mxgmn",
+   "id": "MazeGrowth",
+   "seeds": 6,
+   "shape": 0.48203178991015894,
+   "letters": 0.48203178991015894,
+   "constructs": [
+    "one"
+   ]
+  },
+  {
+   "where": "mxgmn nel nostro motore",
+   "id": "MazeGrowth",
+   "seeds": 6,
+   "shape": 0.48203178991015894,
+   "letters": 0.48203178991015894,
+   "constructs": [
+    "one"
+   ]
+  },
+  {
+   "where": "mxgmn",
+   "id": "MazeTrail",
+   "seeds": 6,
+   "shape": 0.9130434782608695,
+   "letters": 0.9135375494071146,
+   "constructs": [
+    "one"
+   ]
+  },
+  {
+   "where": "mxgmn nel nostro motore",
+   "id": "MazeTrail",
+   "seeds": 6,
+   "shape": 0.9130434782608695,
+   "letters": 0.9135375494071146,
+   "constructs": [
+    "one"
+   ]
+  },
+  {
+   "where": "mxgmn",
+   "id": "ModernHouse",
+   "seeds": 6,
+   "shape": 0.23022303537201602,
+   "letters": 0.3586916086197094,
+   "constructs": [
+    "one",
+    "markov",
+    "path",
+    "wfc",
+    "all",
+    "map"
+   ]
+  },
+  {
+   "where": "mxgmn nel nostro motore",
+   "id": "ModernHouse",
+   "seeds": 6,
+   "shape": 0.23022303537201602,
+   "letters": 0.3586916086197094,
+   "constructs": [
+    "one",
+    "markov",
+    "path",
+    "wfc",
+    "all",
+    "map"
+   ]
+  },
+  {
+   "where": "mxgmn",
+   "id": "NoDeadEnds",
+   "seeds": 6,
+   "shape": 0.4631313131313131,
+   "letters": 0.4631313131313131,
+   "constructs": [
+    "one",
+    "markov",
+    "all"
+   ]
+  },
+  {
+   "where": "mxgmn nel nostro motore",
+   "id": "NoDeadEnds",
+   "seeds": 6,
+   "shape": 0.4631313131313131,
+   "letters": 0.4631313131313131,
+   "constructs": [
+    "one",
+    "markov",
+    "all"
+   ]
+  },
+  {
+   "where": "mxgmn",
+   "id": "Noise",
+   "seeds": 6,
+   "shape": 0.11226611226611227,
+   "letters": 0.11226611226611227,
+   "constructs": [
+    "one"
+   ]
+  },
+  {
+   "where": "mxgmn nel nostro motore",
+   "id": "Noise",
+   "seeds": 6,
+   "shape": 0.11226611226611227,
+   "letters": 0.11226611226611227,
+   "constructs": [
+    "one"
+   ]
+  },
+  {
+   "where": "mxgmn",
+   "id": "OddScale3D",
+   "seeds": 6,
+   "shape": 0.5345716717568718,
+   "letters": 0.6205558367681442,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "markov",
+    "all",
+    "map"
+   ]
+  },
+  {
+   "where": "mxgmn nel nostro motore",
+   "id": "OddScale3D",
+   "seeds": 6,
+   "shape": 0.5345716717568718,
+   "letters": 0.6205558367681442,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "markov",
+    "all",
+    "map"
+   ]
+  },
+  {
+   "where": "mxgmn",
+   "id": "OpenCave3D",
+   "seeds": 6,
+   "shape": 0.8377417811496138,
+   "letters": 0.8377417811496138,
+   "constructs": [
+    "prl a moneta"
+   ]
+  },
+  {
+   "where": "mxgmn nel nostro motore",
+   "id": "OpenCave3D",
+   "seeds": 6,
+   "shape": 0.8377417811496138,
+   "letters": 0.8377417811496138,
+   "constructs": [
+    "prl a moneta"
+   ]
+  },
+  {
+   "where": "mxgmn",
+   "id": "OrientedEscher",
+   "seeds": 6,
+   "shape": 0.9190981432360743,
+   "letters": 0.9628647214854111,
+   "constructs": [
+    "wfc",
+    "all"
+   ]
+  },
+  {
+   "where": "mxgmn nel nostro motore",
+   "id": "OrientedEscher",
+   "seeds": 6,
+   "shape": 0.9190981432360743,
+   "letters": 0.9628647214854111,
+   "constructs": [
+    "wfc",
+    "all"
+   ]
+  },
+  {
+   "where": "mxgmn",
+   "id": "ParallelGrowth",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "all"
+   ]
+  },
+  {
+   "where": "mxgmn nel nostro motore",
+   "id": "ParallelGrowth",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0,
+   "constructs": [
+    "all"
+   ]
+  },
+  {
+   "where": "mxgmn",
+   "id": "Partitioning",
+   "seeds": 6,
+   "shape": 0.8051282051282052,
+   "letters": 0.8051282051282052,
+   "constructs": [
+    "wfc",
+    "all"
+   ]
+  },
+  {
+   "where": "mxgmn nel nostro motore",
+   "id": "Partitioning",
+   "seeds": 6,
+   "shape": 0.8051282051282052,
+   "letters": 0.8051282051282052,
+   "constructs": [
+    "wfc",
+    "all"
+   ]
+  },
+  {
+   "where": "mxgmn",
+   "id": "PeriodicEscher",
+   "seeds": 6,
+   "shape": 0.7794061720806038,
+   "letters": 0.8070490466675401,
+   "constructs": [
+    "wfc",
+    "all"
+   ]
+  },
+  {
+   "where": "mxgmn nel nostro motore",
+   "id": "PeriodicEscher",
+   "seeds": 6,
+   "shape": 0.7794061720806038,
+   "letters": 0.8070490466675401,
+   "constructs": [
+    "wfc",
+    "all"
+   ]
+  },
+  {
+   "where": "mxgmn",
+   "id": "PillarsOfEternity",
+   "seeds": 6,
+   "shape": 0.8462637179181907,
+   "letters": 0.8849946619021352,
+   "constructs": [
+    "wfc",
+    "all"
+   ]
+  },
+  {
+   "where": "mxgmn nel nostro motore",
+   "id": "PillarsOfEternity",
+   "seeds": 6,
+   "shape": 0.8462637179181907,
+   "letters": 0.8849946619021352,
+   "constructs": [
+    "wfc",
+    "all"
+   ]
+  },
+  {
+   "where": "mxgmn",
+   "id": "RegularSAW",
+   "seeds": 6,
+   "shape": 0.9222520107238605,
+   "letters": 0.9222520107238605,
+   "constructs": [
+    "one"
+   ]
+  },
+  {
+   "where": "mxgmn nel nostro motore",
+   "id": "RegularSAW",
+   "seeds": 6,
+   "shape": 0.9222520107238605,
+   "letters": 0.9222520107238605,
+   "constructs": [
+    "one"
+   ]
+  },
+  {
+   "where": "mxgmn",
+   "id": "RegularSAWRestart",
+   "seeds": 6,
+   "shape": 0.47114375655823715,
+   "letters": 0.5334034718569174,
+   "constructs": [
+    "one",
+    "markov"
+   ]
+  },
+  {
+   "where": "mxgmn nel nostro motore",
+   "id": "RegularSAWRestart",
+   "seeds": 6,
+   "shape": 0.47114375655823715,
+   "letters": 0.5334034718569174,
+   "constructs": [
+    "one",
+    "markov"
+   ]
+  },
+  {
+   "where": "mxgmn",
+   "id": "River",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0.571875,
+   "constructs": [
+    "one",
+    "all"
+   ]
+  },
+  {
+   "where": "mxgmn nel nostro motore",
+   "id": "River",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0.571875,
+   "constructs": [
+    "one",
+    "all"
+   ]
+  },
+  {
+   "where": "mxgmn",
+   "id": "SeaVilla",
+   "seeds": 6,
+   "shape": 0.22786943067564586,
+   "letters": 0.26559701693001503,
+   "constructs": [
+    "one",
+    "markov",
+    "path",
+    "wfc",
+    "field",
+    "all",
+    "map"
+   ]
+  },
+  {
+   "where": "mxgmn nel nostro motore",
+   "id": "SeaVilla",
+   "seeds": 6,
+   "shape": 0.22786943067564586,
+   "letters": 0.26559701693001503,
+   "constructs": [
+    "one",
+    "markov",
+    "path",
+    "wfc",
+    "field",
+    "all",
+    "map"
+   ]
+  },
+  {
+   "where": "mxgmn",
+   "id": "SelectLongKnots",
+   "seeds": 6,
+   "shape": 0.6508172362555721,
+   "letters": 0.7386811023622047,
+   "constructs": [
+    "one",
+    "markov",
+    "wfc",
+    "all"
+   ]
+  },
+  {
+   "where": "mxgmn nel nostro motore",
+   "id": "SelectLongKnots",
+   "seeds": 6,
+   "shape": 0.6508172362555721,
+   "letters": 0.7386811023622047,
+   "constructs": [
+    "one",
+    "markov",
+    "wfc",
+    "all"
+   ]
+  },
+  {
+   "where": "mxgmn",
+   "id": "SoftPath",
+   "seeds": 6,
+   "shape": 1,
+   "letters": 1,
+   "constructs": [
+    "one",
+    "field",
+    "temperature",
+    "all"
+   ]
+  },
+  {
+   "where": "mxgmn nel nostro motore",
+   "id": "SoftPath",
+   "seeds": 6,
+   "shape": 1,
+   "letters": 1,
+   "constructs": [
+    "one",
+    "field",
+    "temperature",
+    "all"
+   ]
+  },
+  {
+   "where": "mxgmn",
+   "id": "StairsPath",
+   "seeds": 6,
+   "shape": 1,
+   "letters": 1,
+   "constructs": [
+    "one",
+    "all",
+    "map"
+   ]
+  },
+  {
+   "where": "mxgmn nel nostro motore",
+   "id": "StairsPath",
+   "seeds": 6,
+   "shape": 1,
+   "letters": 1,
+   "constructs": [
+    "one",
+    "all",
+    "map"
+   ]
+  },
+  {
+   "where": "mxgmn",
+   "id": "StochasticVoronoi",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0.497736,
+   "constructs": [
+    "one"
+   ]
+  },
+  {
+   "where": "mxgmn nel nostro motore",
+   "id": "StochasticVoronoi",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0.497736,
+   "constructs": [
+    "one"
+   ]
+  },
+  {
+   "where": "mxgmn",
+   "id": "StrangeDungeon",
+   "seeds": 6,
+   "shape": 0.40077098800685323,
+   "letters": 0.40077098800685323,
+   "constructs": [
+    "one",
+    "all"
+   ]
+  },
+  {
+   "where": "mxgmn nel nostro motore",
+   "id": "StrangeDungeon",
+   "seeds": 6,
+   "shape": 0.40077098800685323,
+   "letters": 0.40077098800685323,
+   "constructs": [
+    "one",
+    "all"
+   ]
+  },
+  {
+   "where": "mxgmn",
+   "id": "SubmergedKnots",
+   "seeds": 6,
+   "shape": 0.463727441830108,
+   "letters": 0.4661582459485224,
+   "constructs": [
+    "one",
+    "wfc",
+    "all"
+   ]
+  },
+  {
+   "where": "mxgmn nel nostro motore",
+   "id": "SubmergedKnots",
+   "seeds": 6,
+   "shape": 0.463727441830108,
+   "letters": 0.4661582459485224,
+   "constructs": [
+    "one",
+    "wfc",
+    "all"
+   ]
+  },
+  {
+   "where": "mxgmn",
+   "id": "Surface",
+   "seeds": 6,
+   "shape": 0.6568980703018656,
+   "letters": 0.6568980703018656,
+   "constructs": [
+    "wfc"
+   ]
+  },
+  {
+   "where": "mxgmn nel nostro motore",
+   "id": "Surface",
+   "seeds": 6,
+   "shape": 0.6568980703018656,
+   "letters": 0.6568980703018656,
+   "constructs": [
+    "wfc"
+   ]
+  },
+  {
+   "where": "mxgmn",
+   "id": "Voronoi",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0.5064027777777778,
+   "constructs": [
+    "one",
+    "all"
+   ]
+  },
+  {
+   "where": "mxgmn nel nostro motore",
+   "id": "Voronoi",
+   "seeds": 6,
+   "shape": 0,
+   "letters": 0.5064027777777778,
+   "constructs": [
+    "one",
+    "all"
+   ]
+  }
+ ]
+}

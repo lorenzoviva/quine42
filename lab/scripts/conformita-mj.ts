@@ -23,9 +23,13 @@
 //                                                                              ours against the reference with our two corrections of the wfc
 //   npx vite-node lab/scripts/conformita-mj.ts -- --correzioni [--semi 20]     which models depend on those two corrections (the reference with
 //                                                                              each switched on, against it as the original)
-//   npx vite-node lab/scripts/conformita-mj.ts -- --varianza [--semi 6] [--universi <cartella>] [--solo-concilio]
+//   npx vite-node lab/scripts/conformita-mj.ts -- --varianza [--semi 6] [--universi <cartella>] [--solo-concilio] [--prima [--seme-prima <ref>]]
 //                                                                              how much the programs change between seeds: the seed's, the
-//                                                                              universes', the author's fort, the original's (in the reference)
+//                                                                              universes', the author's fort, the original's (in the reference);
+//                                                                              ours as the contract 0.11 runs them (T539, A1-14: ported by
+//                                                                              `portProgram`, under the original's semantics), with --prima also
+//                                                                              as they were (the text on the disk under ours; the seed of 0.10
+//                                                                              from git at --seme-prima)
 //   npx vite-node lab/scripts/conformita-mj.ts -- --censimento [--universi <cartella>]
 //                                                                              what of ours the original does not have, what it would read
 //                                                                              otherwise, what an export must translate (static, no runs)
@@ -42,6 +46,8 @@ import { OFFICIAL_FILES } from '../mjx/official/index';
 import { run, runOn, type Grid3, type Program3 } from '../../src/mj/engine';
 import { compileMjx, mjxIncludes } from '../../src/mj/model';
 import { originalPort } from '../../src/mj/original';
+import { portProgram } from '../../src/mj/port';
+import type { Semantics } from '../../src/mj/random';
 import { MJX_LIMITS } from '../../src/mj/run';
 import { symbolName } from '../../src/mj/symbols';
 import { parseXml, type XmlElement } from '../../src/mj/xml';
@@ -62,6 +68,8 @@ const MJ_DLL = path.join(ROOT, 'lab/out/markov/mj/mj.dll');
 const CASO_DLL = path.join(OUT, 'caso/caso.dll');
 const RECORDED = path.join(BENCH, 'uscite.json');
 const FORT = path.join(ROOT, 'docs/userchats/forte-handmade-2026-11-22.xml');
+/** The author's fort written for the contract 0.11 (T533, answer 5 of T500: one coin per storey), beside his file. */
+const FORT_MJ = path.join(ROOT, 'lab/mjx/models/handmade/forte-handmade-mj.xml');
 
 type Vec3 = [number, number, number];
 export interface Outcome {
@@ -381,14 +389,37 @@ function filesOf(dir: string): Record<string, string> {
 }
 
 /** The programs of a models/ folder (the seed's or a universe's), with their index entry; sounds and tilesets left out. */
-function programsOf(where: string, dir: string, seedFiles: Record<string, string>): Program[] {
-  const index: Record<string, ModelInfo> = has(path.join(dir, 'index.json')) ? JSON.parse(fs.readFileSync(path.join(dir, 'index.json'), 'utf8')) : {};
-  const files = { ...seedFiles, ...filesOf(dir) };
-  return fs
-    .readdirSync(dir)
+function programsOf(where: string, dir: string, seedFiles: Record<string, string>, given?: { files: Record<string, string>; index: Record<string, ModelInfo> }): Program[] {
+  const index: Record<string, ModelInfo> = given?.index ?? (has(path.join(dir, 'index.json')) ? JSON.parse(fs.readFileSync(path.join(dir, 'index.json'), 'utf8')) : {});
+  const own = given?.files ?? filesOf(dir);
+  const files = { ...seedFiles, ...own };
+  return Object.keys(own)
     .filter((f) => f.endsWith('.xml'))
-    .map((f) => ({ where, id: f.slice(0, -4), file: path.join(dir, f), xml: fs.readFileSync(path.join(dir, f), 'utf8'), info: index[f.slice(0, -4)], files }))
+    .sort()
+    .map((f) => ({ where, id: f.slice(0, -4), file: path.join(dir, f), xml: own[f], info: index[f.slice(0, -4)], files }))
     .filter((p) => !/<sound\b/.test(p.xml) && !/^\s*<tileset\b/.test(p.xml.replace(/<!--[\s\S]*?-->/g, '')) && p.info?.class !== 'sound');
+}
+
+/** The seed's models/ at a git ref (the seed of 0.10 before T533: its programs and its index), read without a checkout. */
+function gitModels(ref: string): { files: Record<string, string>; index: Record<string, ModelInfo> } {
+  const files: Record<string, string> = {};
+  const list = execFileSync('git', ['ls-tree', '--name-only', ref, 'universe/models/'], { cwd: ROOT, encoding: 'utf8' }).split('\n').filter(Boolean);
+  const show = (p: string) => execFileSync('git', ['show', `${ref}:${p}`], { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 << 20 });
+  for (const p of list) if (/\.(xml|txt)$/.test(p)) files[path.basename(p)] = show(p);
+  return { files, index: JSON.parse(show('universe/models/index.json')) };
+}
+
+const portCache = new WeakMap<Record<string, string>, Record<string, string>>();
+/** A program as the contract 0.11 reads it (T533, ADR-0278): every program of its files ported, as the migration ports a universe. */
+function portedOf(p: Program): Program {
+  let files = portCache.get(p.files);
+  if (!files) {
+    const keyed = Object.fromEntries(Object.entries(p.files).map(([k, v]) => [`models/${k}`, v]));
+    files = Object.fromEntries(Object.entries(p.files).map(([k, v]) => [k, k.endsWith('.xml') ? portProgram(v, keyed).xml : v]));
+    portCache.set(p.files, files);
+  }
+  const own = files[`${p.id}.xml`];
+  return { ...p, xml: own !== undefined && p.files[`${p.id}.xml`] === p.xml ? own : portProgram(p.xml, Object.fromEntries(Object.entries(p.files).map(([k, v]) => [`models/${k}`, v]))).xml, files };
 }
 
 /** The box a program runs in, as the game gives it (`Forms`: its `size`, or its entry's box and cellar). */
@@ -457,7 +488,9 @@ interface VarianceRow {
 
 function varianza(report: Report): void {
   const K = Number(opt('semi') ?? 6);
-  const seeds = Array.from({ length: K }, (_, i) => i + 1);
+  // The seeds 1-K, as the game gives a model's instances (`Forms.seedFor`: 1 + hash % seeds); with --sparsi K seeds far apart (T539:
+  // System.Random of .NET draws alike on consecutive seeds, and MarkovJunior's own seeds are random ints).
+  const seeds = Array.from({ length: K }, (_, i) => (flag('sparsi') ? (Math.imul(i + 1, 2654435761) >>> 1) || 1 : i + 1));
   const rows: VarianceRow[] = [];
   const measure = (where: string, id: string, runs: () => string[], empty: string, xml: string) => {
     let grids: string[];
@@ -471,30 +504,52 @@ function varianza(report: Report): void {
     for (let i = 0; i < grids.length; i++) for (let j = i + 1; j < grids.length; j++) if (grids[i].length === grids[j].length) d.push(difference(grids[i], grids[j], empty));
     rows.push({ where, id, seeds: grids.length, shape: median(d.map((x) => x.shape)), letters: median(d.map((x) => x.letters)), constructs: constructsOf(xml) });
   };
-  // Ours: the seed, the fort, the universes (with --solo-concilio only what is not a copy of the seed).
+  // Ours: the seed, the fort, the universes (with --solo-concilio only what is not a copy of the seed). Since the contract 0.11 (T533,
+  // ADR-0278) the game ports every program of before (`portProgram`, the files it imports ported too) and runs it under the original's
+  // semantics: that is what is measured (T539, A1-14). With --prima also the text on the disk under ours, as T500 measured it.
   const seedDir = path.join(ROOT, 'universe/models');
   const seedFiles = filesOf(seedDir);
   const seedPrograms = programsOf('seme', seedDir, {});
-  const seedTexts = new Set(seedPrograms.map((p) => p.xml));
-  const ours = (p: Program) => () =>
+  // The seed of 0.10 (--seme-prima): measured before, and its copies in the universes are copies of the seed for --solo-concilio.
+  const ref = opt('seme-prima');
+  const oldSeed = ref ? gitModels(ref) : undefined;
+  const seedTexts = new Set([...seedPrograms.map((p) => p.xml), ...Object.values(oldSeed?.files ?? {})]);
+  const ours = (p: Program, semantics: Semantics, deadline = 8_000) => () =>
     seeds.flatMap((s) => {
       const size = boxFor(p.xml, p.info);
-      const m = compileMjx(p.xml, { ...(size ? { size } : {}), files: p.files, self: p.id });
-      const r = run(m.program as Program3, s, 2_000_000, MJX_LIMITS, { deadline: 8_000 });
+      const m = compileMjx(p.xml, { ...(size ? { size } : {}), files: p.files, self: p.id, semantics });
+      const r = run(m.program as Program3, s, 2_000_000, MJX_LIMITS, { deadline });
       return r.finished ? [Array.from(r.grid.cells, (c) => String.fromCharCode(c + 33)).join('')] : [];
     });
   const empty = String.fromCharCode(33);
+  const before = flag('prima');
+  /** Ported under the original's (the label alone) and, with --prima, as it was under ours (the label and «prima»). */
+  const both = (where: string, p: Program) => {
+    const after = portedOf(p);
+    measure(where, p.id, ours(after, 'mj'), empty, after.xml);
+    if (before) measure(`${where} (prima)`, p.id, ours(p, 'ours'), empty, p.xml);
+  };
   // With --solo-mxgmn only the original's models, in the two engines.
   if (!flag('solo-mxgmn')) {
-    for (const p of seedPrograms) measure('seme', p.id, ours(p), empty, p.xml);
-    if (has(FORT)) {
+    // The seed of today is ported already (T533); before, the seed of 0.10 from git (--seme-prima), under ours.
+    for (const p of seedPrograms) {
+      const after = portedOf(p);
+      measure('seme', p.id, ours(after, 'mj'), empty, after.xml);
+    }
+    if (before && oldSeed) for (const p of programsOf('seme', seedDir, {}, oldSeed)) measure('seme (prima)', p.id, ours(p, 'ours'), empty, p.xml);
+    // The fort: after, the copy the migration wrote by hand (the port leaves its loops), which needs 7-9 s; before, his file under ours.
+    if (has(FORT_MJ)) {
+      const xml = fs.readFileSync(FORT_MJ, 'utf8');
+      measure('forte dell’autore', 'forte-handmade-mj', ours({ where: 'forte', id: 'forte-handmade-mj', file: FORT_MJ, xml, files: seedFiles }, 'mj', 30_000), empty, xml);
+    }
+    if (before && has(FORT)) {
       const xml = fs.readFileSync(FORT, 'utf8');
-      measure('forte dell’autore', 'forte-handmade', ours({ where: 'forte', id: 'forte-handmade', file: FORT, xml, files: seedFiles }), empty, xml);
+      measure('forte dell’autore (prima)', 'forte-handmade', ours({ where: 'forte', id: 'forte-handmade', file: FORT, xml, files: seedFiles }, 'ours', 30_000), empty, xml);
     }
     for (const u of universeDirs()) {
       for (const p of programsOf(u.name, u.dir, seedFiles)) {
         if (flag('solo-concilio') && seedTexts.has(p.xml)) continue;
-        measure(u.name, p.id, ours(p), empty, p.xml);
+        both(u.name, p);
       }
       console.log('varianza:', u.name, rows.filter((r) => r.where === u.name).length);
     }
@@ -517,7 +572,8 @@ function varianza(report: Report): void {
   }
   // Which constructs go with variance.
   md.push('', '### I costrutti e la varianza (tutti i programmi misurati, nostri e di mxgmn)\n', '| costrutto | programmi con | forma: mediana con | statici con | programmi senza | forma: mediana senza |', '|---|---|---|---|---|---|');
-  const measured = rows.filter((r) => Number.isFinite(r.shape));
+  // On what runs today (T539): ours after the port, mxgmn in the reference; not twice, nor what was before.
+  const measured = rows.filter((r) => Number.isFinite(r.shape) && !r.where.endsWith('(prima)') && r.where !== 'mxgmn nel nostro motore');
   for (const c of ['one', 'prl a moneta', 'markov', 'path', 'wfc', 'convchain', 'field', 'temperature', 'all', 'map', 'forme', 'import']) {
     const w = measured.filter((r) => r.constructs.includes(c));
     const wo = measured.filter((r) => !r.constructs.includes(c));
@@ -527,6 +583,28 @@ function varianza(report: Report): void {
   const random = (r: VarianceRow) => r.constructs.some((c) => ['one', 'prl a moneta', 'path', 'wfc', 'convchain'].includes(c));
   const ourRows = measured.filter((r) => r.where !== 'mxgmn');
   md.push('', `Dei nostri ${ourRows.length} programmi misurati, ${ourRows.filter((r) => !random(r)).length} non hanno né \`one\`, né una \`prl\` a moneta, né \`path\`, \`wfc\` o \`convchain\`: ${ourRows.filter((r) => !random(r) && r.shape < 0.01).length} di loro sono statici. Di quelli di mxgmn, ${measured.filter((r) => r.where === 'mxgmn' && !random(r)).length} su ${measured.filter((r) => r.where === 'mxgmn').length}.`, '');
+  // Before and after, program by program (T539): where --prima measured both (the fort's copy for 0.11 against his file).
+  const key = (id: string) => id.replace(/-mj$/, '');
+  const paired = (g: string) => {
+    const b = new Map(rows.filter((r) => r.where === `${g} (prima)` && Number.isFinite(r.shape)).map((r) => [key(r.id), r]));
+    return rows.filter((r) => r.where === g && Number.isFinite(r.shape) && b.has(key(r.id))).map((a) => ({ g, a, b: b.get(key(a.id))! }));
+  };
+  const pairs = groups.filter((g) => groups.includes(`${g} (prima)`));
+  if (pairs.length) {
+    md.push('### Prima e dopo, programma per programma\n', 'Prima: il testo sul disco col flusso di prima (`ours`; il seme del contratto 0.10 da git, il forte il file dell’autore). Dopo: portato (`portProgram`; il forte la copia per lo 0.11) con la semantica dell’originale. Solo i programmi misurati nei due.\n', '| dove | programmi nei due | forma: mediana prima | dopo | varia di più (+0,01) | di meno (−0,01) | statici prima → dopo | diventano statici | non più statici |', '|---|---|---|---|---|---|---|---|---|');
+    const st = (r: VarianceRow) => r.shape < 0.01;
+    for (const g of pairs) {
+      const both = paired(g);
+      if (!both.length) continue;
+      md.push(`| ${g} | ${both.length} | ${median(both.map((x) => x.b.shape)).toFixed(3)} | ${median(both.map((x) => x.a.shape)).toFixed(3)} | ${both.filter((x) => x.a.shape > x.b.shape + 0.01).length} | ${both.filter((x) => x.a.shape < x.b.shape - 0.01).length} | ${both.filter((x) => st(x.b)).length} → ${both.filter((x) => st(x.a)).length} | ${both.filter((x) => !st(x.b) && st(x.a)).length} | ${both.filter((x) => st(x.b) && !st(x.a)).length} |`);
+    }
+    const moved = pairs.flatMap(paired).filter((x) => Math.abs(x.a.shape - x.b.shape) > 0.05);
+    if (moved.length) {
+      md.push('', `Cambiati di più di 0,05 di forma (${moved.length}; i primi 40):\n`, '| dove | programma | forma prima | dopo | costrutti dopo |', '|---|---|---|---|---|');
+      for (const x of moved.sort((p, q) => Math.abs(q.a.shape - q.b.shape) - Math.abs(p.a.shape - p.b.shape)).slice(0, 40)) md.push(`| ${x.g} | ${x.a.id} | ${x.b.shape.toFixed(3)} | ${x.a.shape.toFixed(3)} | ${x.a.constructs.join(', ')} |`);
+    }
+    md.push('');
+  }
   report.md.push(md.join('\n'));
 }
 

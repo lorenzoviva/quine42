@@ -6942,12 +6942,13 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Quando è fatto: come la riga.
 - Esito: `src/mj/export.ts` (ADR-0282) esporta il programma compilato come programma dell'originale: XML, riga di `models.xml`, campioni, griglia di partenza (`start.txt`, `start.vox`), con `pieces` non esatto, ciò che è del gioco tolto e ciò che non si esporta rifiutato col motivo; «Per MarkovJunior» nell'editor e `lab/scripts/esporta-mj.ts`; 39 programmi del seme su 149 si esportano, tutti uguali voxel per voxel nel riferimento e nel nostro motore (semi 1 e 2); le differenze, T498, i cicli del forte e i 21 modelli 3D di mxgmn senza `wfc` tornano uguali passi compresi; manca la `wfc` (tileset e campione non arrivano al programma compilato); file di regole scritti come `in`/`out`, niente immagini né `.vox` di regole; non offerto nel sito; non provato il C# vero sui file esportati, solo il riferimento; sicurezza: nessuna superficie nuova.
 
-### T539 · A1-14: la varianza dopo l'allineamento, e la prova pagata degli Scultori — `da fare`
+### T539 · A1-14: la varianza dopo l'allineamento, e la prova pagata degli Scultori — `in attesa`
 - Pipeline: claude · sforzo high · stima 3% · approvato · priorità 2
 - Step: 44
 - Contesto: § 8 riga A1-14. Dipende da T536, T537. La prova pagata col tetto che l'autore dirà (chiederlo prima di spendere).
 - Cosa fare e test: come la riga A1-14. Browser: no.
 - Quando è fatto: misura scritta, prova pagata col consenso dell'autore.
+- Esito: misura scritta: a semi lontani la varianza è la stessa prima e dopo il porto (0,034 e 0,035; il forte 0,924 e 0,920; mxgmn uguale all'originale, 36 modelli su 36). Ai semi 1…N delle istanze i due generatori sono correlati: 57 programmi perdono varianza prima, 25 dopo (l'altare runico ai semi 1-6 è sempre lo stesso). Script: `conformita-mj.ts --varianza --prima --seme-prima --sparsi` e `varianza-semi.ts`; rapporto in `lab/banco/conformita/varianza-dopo.md`; § 5.1 dello studio; kernel non toccato; typecheck e suite intera verdi. Manca la prova pagata degli Scultori: aspetta il tetto (domanda 1 di `docs/pipeline/domande/T539.md`) e la scelta sui semi delle istanze (domanda 2). Non provato: che i prompt nuovi alzino la varianza degli Scultori, e quanto cambierebbe nel gioco mescolare i semi.
 
 ### T541 · Il generatore del terreno non legge la natura del mondo (`type(nature) == "table"` sempre falso) — `da fare`
 - Pipeline: claude · sforzo high · stima 3% · approvato · priorità 3
