@@ -3,7 +3,7 @@
 > La fotografia che l'orchestratore riscrive e che chi lo sostituisce legge per prima (`orchestra.md`, punto 7): sotto le 75 righe, niente diario.
 > Gli eventi sono in [`orchestrazione.md`](orchestrazione.md).
 
-Aggiornato il 28/11/2026 18:40 CET, epoca 787 (claude). Crediti: vedi `stato`.
+Aggiornato il 28/11/2026 18:52 CET, epoca 788 (claude). Crediti: vedi `stato`.
 
 ## Stato attuale
 
@@ -15,7 +15,7 @@ Aggiornato il 28/11/2026 18:40 CET, epoca 787 (claude). Crediti: vedi `stato`.
 
 ## Pronti e priorità
 
-- **In corso:** T571 (prova pagata degli Scultori), T541. **T523 integrato** via T574 (`ef69c540`, facce fuse, ADR-0287, suite 4472 verde). Generatore sui crediti API: orichalcum e sidera fermi per errori della CLI (tempo scaduto, risposta vuota), ora mesa. Cartelle `worktrees/t533`, `t534`, `t570` (`.tmp/`) da togliere a mano.
+- **In corso:** T571 (prova pagata degli Scultori), T575 (integrare T541: conflitto sulla versione, diventa 0.12.1). **T541 finito** (generatore del terreno e `world.nature()`, verificato nel browser). **T523 integrato** via T574 (`ef69c540`, facce fuse, ADR-0287, suite 4472 verde). Generatore sui crediti API: orichalcum e sidera fermi per errori della CLI (tempo scaduto, risposta vuota), ora mesa. Cartelle `worktrees/t533`, `t534`, `t570` (`.tmp/`) da togliere a mano.
 - **Crediti al 28/11 15:35 CET:** `claude` 5h 95 % rimasto (reset 20:00 CET), settimana 36 % (reset 03/12 17:00 CET); `agy` settimana 85 %; `fable` sospeso; API Anthropic 8,82 $ di 100 $.
 - **Pronti in coda (su `claude`):** p1 `T572`, `T573`, `T568`; p2 `T551`; p3 `T511`, `T520`; p4 `T481`, `T483`. `daApprovare`: `T369`.
 
@@ -39,5 +39,5 @@ Aggiornato il 28/11/2026 18:40 CET, epoca 787 (claude). Crediti: vedi `stato`.
 
 ## Ultime 2 epoche
 
+- **788 (claude):** T541 finito, conflitto → T575.
 - **787 (claude):** T574 e T523 integrati.
-- **782 (claude):** T523 finito, integrazione in conflitto → T574.
