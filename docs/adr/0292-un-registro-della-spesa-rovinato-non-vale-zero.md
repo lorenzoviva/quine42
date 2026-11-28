@@ -1,4 +1,4 @@
-# ADR-0291 — Un registro della spesa rovinato non vale zero
+# ADR-0292 — Un registro della spesa rovinato non vale zero
 
 - **Stato**: accettato
 - **Data**: 2026-11-28

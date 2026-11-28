@@ -571,7 +571,7 @@ Modello di una voce:
 - Contromisura: ogni file di spesa si scrive con `writeSpendFile` (`server/spendFile.ts`): il testo buono di prima nella riserva `.bak`, un testo che non si legge da parte (`.rovinato`), poi `writeAtomic` (temporaneo, `fsync`, rename, `fsync` della cartella dove il sistema lo lascia). `readSpendFile` distingue «non c'è» da «non si legge» e prova la riserva (anche col file cancellato a mano). Quando neanche la riserva si legge: la coda non prende niente e il servitore non parte (`illeggibile`, il motivo in `fermo`, `capReached` vero, nessuna scrittura sopra il file finché una mano non lo ripara), il generatore aspetta; un varco conta il giorno al suo tetto se il file rovinato è di oggi (`restoreDaily`), zero se è di un altro giorno. Il ledger dei saldi (`server/ledger.ts`) scriveva già con `fsync` e rifiuta di scrivere su un archivio che non si legge: resta com'è
 - Task: T587
 - Test: `tests/sicurezza/registri-spesa.test.ts`, `tests/abbonamenti-api.test.ts`
-- Esito: chiusa da T587 (ADR-0291), 28/11/2026, branch `task/T587`. Non provato con un vero salto della corrente: i test scrivono a mano i byte nulli e il JSON troncato.
+- Esito: chiusa da T587 (ADR-0292), 28/11/2026, branch `task/T587`. Non provato con un vero salto della corrente: i test scrivono a mano i byte nulli e il JSON troncato.
 
 ## Le prove dell'autore
 

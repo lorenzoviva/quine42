@@ -2454,7 +2454,7 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 
 ### Riserva del file di spesa
 - **Inglese**: `writeSpendFile`, `readSpendFile`, `restoreDaily`, `spareOf`, `SPARE_SUFFIX`, `illeggibile`
-- **Definizione**: l'ultimo testo buono di un file di spesa che fa da tetto (la coda sui crediti API, i varchi), tenuto accanto prima di sostituirlo; un file che non si legge si prende da lì, e se neanche lei si legge la coda si ferma e un varco conta il giorno al tetto, mai zero (ADR-0291).
+- **Definizione**: l'ultimo testo buono di un file di spesa che fa da tetto (la coda sui crediti API, i varchi), tenuto accanto prima di sostituirlo; un file che non si legge si prende da lì, e se neanche lei si legge la coda si ferma e un varco conta il giorno al tetto, mai zero (ADR-0292).
 - **Dove vive**: `server/spendFile.ts`, `tools/abbonamenti/api.ts`, `server/geminiProxy.ts`, `server/typesafeProxy.ts`, `server/openrouterProxy.ts`
 - **Da non usare**: `backup` (nei documenti e nella UI), `copia` (la copia di un universo è un'altra cosa)
 - **Fermo**: i suffissi `.bak` e `.rovinato` accanto ai file di spesa.
