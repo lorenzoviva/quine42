@@ -14,6 +14,10 @@
 import { compileMjx } from '../../../src/mj/model';
 import { runOn, type Grid3 } from '../../../src/mj/engine';
 import { hash32 } from '../../../src/kernel/rng';
+import type { Semantics } from '../../../src/mj/random';
+// The prototype was written and measured under the flow of before (T543, T557, T559): from the contract 0.11 (T533, ADR-0278) it asks for it,
+// as the benches do, so that its numbers stay those of its README; written for the original's semantics it is a task of its own.
+const FLOW: Semantics = 'ours';
 
 /** What the kernel prepares: a lot of one place (5 × 5 bays), or the lot of a block of places (13 × 13 bays, within today's 500 voxels). */
 export type Ground = 'lotto' | 'blocco';
@@ -174,9 +178,9 @@ const compiled = new Map<string, ReturnType<typeof compileMjx>>();
 export function massing(spec: MassingSpec, kind: Ground, seed: number): { grid: Grid3; ms: number; letter: (x: number, y: number, z: number) => string } {
   const grid = prepared(spec, kind);
   const key = `${spec.name}|${grid.X},${grid.Y},${grid.Z}`;
-  if (!compiled.has(key)) compiled.set(key, compileMjx(massingXml(spec, 'A'), { size: [grid.X, grid.Y, grid.Z] }));
+  if (!compiled.has(key)) compiled.set(key, compileMjx(massingXml(spec, 'A'), { size: [grid.X, grid.Y, grid.Z], semantics: FLOW }));
   const t0 = performance.now();
-  const r = runOn(grid, compiled.get(key)!.program, hash32(seed, 4321), 2_000_000, { side: 1024, cells: 64_000_000 }, { deadline: 20_000 });
+  const r = runOn(grid, compiled.get(key)!.program, hash32(seed, 4321), 2_000_000, { side: 1024, cells: 64_000_000 }, { deadline: 20_000, semantics: FLOW });
   if (!r.finished) throw new Error(`la massa non finisce (${r.steps} passi)`);
   const ms = performance.now() - t0;
   const letter = (x: number, y: number, z: number) => {

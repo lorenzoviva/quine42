@@ -8,6 +8,12 @@ fa parte del modello** (il seme cambia anche la disposizione); **la ricucitura s
 posti come `mesa` niente edifici enormi (taverne, bar, osterie, al più tre piani) con una massa e un set diversi. Qui c'è tutto questo, misurato
 a 8 semi. Nessun modello è stato chiamato e niente del gioco cambia.
 
+**Col contratto 0.11** (T533, ADR-0278; T561): i programmi che il prototipo scrive (la massa, l'onda, la ricucitura) girano col flusso di
+prima, detto (`FLOW` in `masse.ts`, `programma.ts` e in `../grande/`), e i modelli degli universi sul disco si portano al contratto prima
+di girare (`portedFiles` in `sorgente.ts`), come quando il gioco li apre. I numeri di questa pagina e di `misure.json` sono del contratto
+0.10: rifatta oggi, la prova finisce in ogni corsa ma i set di `neapolis` e `mesa` cambiano, perché i loro modelli, che tirano a caso,
+ora tirano da `System.Random`. La quarta prova (`../conferma/`) dà gli stessi numeri di prima voxel per voxel: le sue sorgenti, portate, non cambiano.
+
 ```bash
 npx vite-node lab/scripts/strutture-modulari-estratte.ts -- [--semi 8] [--universi <cartella degli universi>] [--foto] [--json lab/strutture-modulari/estratti/misure.json]
 ```

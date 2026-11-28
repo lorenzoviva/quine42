@@ -25,6 +25,10 @@ import { C, H } from './sorgente';
 import { DIR, OPP } from './estrattore';
 import type { ExtractedSet, Signature } from './insieme';
 import { massingXml, prepared, ROLES, type Ground, type MassingSpec } from './masse';
+import type { Semantics } from '../../../src/mj/random';
+// The prototype was written and measured under the flow of before (T543, T557, T559): from the contract 0.11 (T533, ADR-0278) it asks for it,
+// as the benches do, so that its numbers stay those of its README; written for the original's semantics it is a task of its own.
+const FLOW: Semantics = 'ours';
 
 /** The states of the stitching: reached, to reach, neither; a door carved on a side, reached or not; the ramp, the hole, reached or not. */
 const CR = ['E', 'S', 'W', 'N'];
@@ -219,7 +223,7 @@ export function buildComplex(set: ExtractedSet, spec: MassingSpec): Complex {
     .replace(`values="${values.join('')}"`, `values="${values.join('')}${name(MARK_VOX)}${name(MARK_VOX + 1)}"`)
     .replace(`<color symbol="${name(MARK_SIG)}" hidden="True"/>`, `<color symbol="${name(MARK_SIG)}" hidden="True"/><color symbol="${name(MARK_VOX)}" hidden="True"/><color symbol="${name(MARK_VOX + 1)}" hidden="True"/>`);
   const grid = prepared(spec, 'lotto');
-  const m = compileMjx(forCompiler, { size: [grid.X, grid.Y, grid.Z] });
+  const m = compileMjx(forCompiler, { size: [grid.X, grid.Y, grid.Z], semantics: FLOW });
   const ch = (s: string) => numberedSymbol(Number(s.slice(1)));
   const sigWave: WfcNode = {
     type: 'wfc',
@@ -295,7 +299,7 @@ export function runComplex(cx: Complex, ground: Ground, seed: number, o: { upTo?
   const prog: Node3 = { ...root, children };
   const grid: Grid3 = o.from ? { ...o.from, cells: new Uint8Array(o.from.cells), alphabet: [...o.from.alphabet], log: [], epoch: 0 } : prepared(cx.spec, ground);
   const t0 = performance.now();
-  const r = runOn(grid, { palette: cx.program.palette, unions: cx.program.unions, program: prog }, seed, 5_000_000, o.limits ?? { side: 1024, cells: 64_000_000 }, { deadline: o.deadline ?? 60_000, ...(o.ceilings ? { ceilings: o.ceilings } : {}) });
+  const r = runOn(grid, { palette: cx.program.palette, unions: cx.program.unions, program: prog }, seed, 5_000_000, o.limits ?? { side: 1024, cells: 64_000_000 }, { deadline: o.deadline ?? 60_000, semantics: FLOW, ...(o.ceilings ? { ceilings: o.ceilings } : {}) });
   return { grid, ms: performance.now() - t0, finished: r.finished, ...(r.unused?.length ? { why: r.unused.join('; ') } : {}) };
 }
 

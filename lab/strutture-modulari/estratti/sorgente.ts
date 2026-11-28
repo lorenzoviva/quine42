@@ -19,6 +19,7 @@ import { FormCache, Forms, InlineRunner, runForm } from '../../../src/kernel/for
 import type { FileMap } from '../../../src/kernel/types';
 import type { PaletteEntry } from '../../../src/mj/engine';
 import { act } from '../../../src/mj/run';
+import { portedFiles } from '../../../src/kernel/migrations';
 
 /** Voxels of a tile, of a bay side (2 tiles) and of a storey: the bay of T522 and T543. */
 export const VPT = 16;
@@ -44,7 +45,12 @@ export function letterKind(e: PaletteEntry | undefined): LetterKind {
 export function modelsOf(dir: string): Record<string, string> {
   const files: Record<string, string> = {};
   for (const f of fs.readdirSync(path.join(dir, 'models'))) files[`models/${f}`] = fs.readFileSync(path.join(dir, 'models', f), 'utf8');
-  return files;
+  // Ported to this kernel's contract as a universe read from the disk without opening it is (`portedFiles`): from the contract 0.11
+  // (T533, ADR-0278) the programs of before run under the original's semantics only once the migration has rewritten them.
+  const uj = path.join(dir, 'universe.json');
+  if (fs.existsSync(uj)) files['universe.json'] = fs.readFileSync(uj, 'utf8');
+  const ported = portedFiles(files as FileMap);
+  return Object.fromEntries(Object.entries(ported).filter(([p, v]) => p.startsWith('models/') && typeof v === 'string')) as Record<string, string>;
 }
 
 export interface Fit {

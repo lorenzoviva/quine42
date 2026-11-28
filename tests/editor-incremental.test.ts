@@ -15,8 +15,10 @@ interface Opts {
   size?: Vec3;
   semantics?: Semantics;
 }
+// Written when a program that did not say its semantics ran under ours: from the contract 0.11 (T533, ADR-0278) the default is the
+// original's, so what these tests mean by saying none is said here.
 const compile = (xml: string, o: Opts = {}): MjxModel =>
-  compileMjx(xml, { ...(o.files ? { files: o.files } : {}), ...(o.size ? { size: o.size } : {}), ...(o.semantics ? { semantics: o.semantics } : {}) });
+  compileMjx(xml, { ...(o.files ? { files: o.files } : {}), ...(o.size ? { size: o.size } : {}), semantics: o.semantics ?? 'ours' });
 
 const classify = (before: string, after: string, o: Opts = {}, seed = 1, finished = true) =>
   classifyEdit({ model: compile(before, o), seed, finished }, { model: compile(after, o), seed });
