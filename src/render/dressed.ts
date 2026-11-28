@@ -11,7 +11,7 @@ import { readWorn, wornItems, WORN_ZONES, type WornZone } from '../kernel/wearin
 import { hexColor } from '../mj/palette';
 import { backgroundOf, mainColors, wornProgram, type WornPiece } from '../mj/worn';
 import type { PaletteEntry } from '../mj/engine';
-import { dressMeshes, type DressedMeshes, type DressRequest } from './formmeshes';
+import { dressMeshes, FUSED, type DressedMeshes, type DressRequest } from './formmeshes';
 import { cachedGeometry, keepGeometry, type ModelGeo } from './models';
 
 /**
@@ -127,7 +127,7 @@ export function dressedFor(k: Kernel, f: Form, fc: FormComp | undefined, outfit:
     // Let go of while nothing drew it: made again (the runner may still have the meshes).
   } else if (state) return undefined;
   const grid = done.length ? instanceGrid(k.forms, f, done) : f.result.grid;
-  const req: DressRequest = { grid: { X: grid.X, Y: grid.Y, Z: grid.Z, cells: grid.cells, alphabet: [...grid.alphabet] }, palette: f.result.palette, vpt: f.vpt, pieces: made.pieces, seed: f.seed };
+  const req: DressRequest = { grid: { X: grid.X, Y: grid.Y, Z: grid.Z, cells: grid.cells, alphabet: [...grid.alphabet] }, palette: f.result.palette, vpt: f.vpt, pieces: made.pieces, seed: f.seed, ...(FUSED ? {} : { merge: false }) };
   const dresser = k.forms.runner as Partial<Dresser>;
   const arrived = (m: DressedMeshes) => {
     keepGeometry(key, m);

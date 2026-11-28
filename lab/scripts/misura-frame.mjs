@@ -43,6 +43,12 @@
 // `--strade <universo> [--foto <cartella>]` (T509): roads, sidewalks and rails of a universe of `universes/` near its start, as drawn
 // today and with the curb and the aligned rails of lab/terreno-ricco/strade.ts (photos only).
 //
+// `--mesh [--universo <nome>] [--foto <cartella>] [--zoom 15,6]` (T523, ADR-0287): the start of a universe (the seed's without a name)
+// with the meshes of before the faces were fused (`?nonfuse`) and then fused, a cold load each in the same browser: the meshes of the scene
+// by kind (the ground, the terrains' models, the cover, the things, the corona: objects, instances, triangles, vertices, geometries and
+// their bytes), the buffers on the GPU, the frames; with `--foto` the world stopped at the same hour photographed at each distance, before,
+// after and the pixels that differ (in red). Only that, as `--blocco`.
+//
 // The meshes of the places (T486): their worker's jobs are counted apart ('terreno', from a copy sent to the arrays back), and each part of
 // the drawing says its worst frames too (p99, the worst, how many over 4 ms), where a place's mesh made on the page's thread shows.
 //
@@ -80,6 +86,14 @@ const PROBE = `(() => {
   };
   const P = WebGL2RenderingContext.prototype;
   const tri = (mode, n, inst = 1) => { m.calls++; if (mode === 4) m.tris += (n / 3) * inst; };
+  // The buffers on the GPU (T523): the bytes of every bufferData of the game's context, by buffer, until it is deleted (no textures).
+  m.buffers = new Map();
+  const bound = {};
+  const bindBuffer = P.bindBuffer, bufferData = P.bufferData, deleteBuffer = P.deleteBuffer;
+  P.bindBuffer = function (t, b) { if (this === m.gl) bound[t] = b; return bindBuffer.call(this, t, b); };
+  P.bufferData = function (t, d, ...rest) { if (this === m.gl && bound[t]) m.buffers.set(bound[t], typeof d === 'number' ? d : (d?.byteLength ?? 0)); return bufferData.call(this, t, d, ...rest); };
+  P.deleteBuffer = function (b) { if (this === m.gl) m.buffers.delete(b); return deleteBuffer.call(this, b); };
+  m.bufferBytes = () => { let n = 0; for (const v of m.buffers.values()) n += v; return n; };
   for (const [name, count, inst] of [['drawElements', 1, -1], ['drawArrays', 2, -1], ['drawElementsInstanced', 1, 4], ['drawArraysInstanced', 2, 3]]) {
     const f = P[name];
     P[name] = function (...a) { if (this === m.gl) tri(a[0], a[count], inst < 0 ? 1 : a[inst]); return f.apply(this, a); };
@@ -331,6 +345,137 @@ const WATER = `(() => {
 })()`;
 const ARRIVAL = `(() => { const k = window.quine; const c = k.carpet(); c.active = false; Object.assign(k.wandererPos(), { x: 0, y: 0 }); c.ox += 3 * k.config.chunkSize; c.oy += 1 * k.config.chunkSize; return [c.ox, c.oy]; })()`;
 
+/**
+ * The meshes of the scene by kind (T523): what is drawn and visible (before the frustum), its objects, instances, triangles, vertices
+ * (counted once an instance), its geometries (how many fused: with the `voxel` attribute) and the bytes of their arrays (each geometry
+ * once, the instances' matrices); and the buffers on the GPU (`bufferData` of the game's context, every buffer alive).
+ */
+const CENSUS = `(() => {
+  const v = window.view, m = window.__misura;
+  const scene = v.scene;
+  const places = new Set([...v.chunks.values()].map((c) => c.group));
+  const things = new Set([...v.entities.views.values()].map((e) => e.root));
+  const cover = v.cover.group, corona = v.corona?.root, loader = v.loader?.group;
+  const kindOf = (o) => {
+    for (let p = o; p; p = p.parent) {
+      if (places.has(p)) return o.isInstancedMesh ? 'modelli dei terreni' : 'terreno';
+      if (p === cover) return 'copertura';
+      if (p === corona) return 'corona';
+      if (p === loader) return 'anello (precaricato)';
+      if (things.has(p)) return 'entità (forme)';
+    }
+    return 'altro';
+  };
+  const kinds = {};
+  const seen = new Set();
+  scene.traverseVisible((o) => {
+    if (!o.isMesh) return;
+    const g = o.geometry, pos = g?.getAttribute?.('position');
+    if (!pos) return;
+    const r = (kinds[kindOf(o)] ??= { objects: 0, instances: 0, triangles: 0, vertices: 0, geometries: 0, fused: 0, bytes: 0 });
+    const n = o.isInstancedMesh ? o.count : 1;
+    const drawn = Math.min(g.index ? g.index.count : pos.count, g.drawRange.count);
+    r.objects++;
+    r.instances += n;
+    r.triangles += (drawn / 3) * n;
+    r.vertices += pos.count * n;
+    if (o.isInstancedMesh) r.bytes += o.instanceMatrix.array.byteLength;
+    if (seen.has(g)) return;
+    seen.add(g);
+    r.geometries++;
+    if (g.getAttribute('voxel')) r.fused++;
+    for (const a of Object.values(g.attributes)) r.bytes += a.array.byteLength;
+    if (g.index) r.bytes += g.index.array.byteLength;
+  });
+  return { kinds, gpuBytes: m.bufferBytes(), gpuBuffers: m.buffers.size };
+})()`;
+
+/**
+ * The world stopped for a photo (T523): the kernel does not tick (nobody moves, the hour stays), full day, the renderer's clock still
+ * (the sway, the sea, the flicker), the world's wind off, what moves hidden, only the world's canvas on the page (no HUD, no labels).
+ */
+const FREEZE = `(async () => {
+  const k = window.quine, v = window.view, m = window.__misura;
+  // Who moves is not where they were in the other page: what has moved in a second and a half, or walks, or steers, is hidden.
+  const where = () => new Map(k.ecs.query('pos').map((e) => { const p = k.ecs.get(e, 'pos'); return [e, p.x + ',' + p.y]; }));
+  const before = where();
+  await new Promise((r) => setTimeout(r, 1500));
+  const after = where();
+  k.tick = () => {};
+  k.daylight = () => 1;
+  // The world's wind is an automaton of the tick, not the same in two pages: the vegetation sways as without one, at a clock that stays.
+  k.windView = () => undefined;
+  const me = k.wanderer().id;
+  const moving = new Set([...after.keys()].filter((e) => e !== me && (before.get(e) !== after.get(e) || ['goal', 'activity', 'vehicle'].some((c) => k.ecs.get(e, c) !== undefined))));
+  const update = v.entities.update;
+  v.entities.update = function (...a) {
+    const r = update.apply(this, a);
+    for (const id of moving) { const w = this.views.get(id); if (w) w.root.visible = false; }
+    return r;
+  };
+  const render = v.render;
+  v.render = function () { this.t = 1000; return render.call(this, 0); };
+  document.body.style.visibility = 'hidden';
+  m.gl.canvas.style.visibility = 'visible';
+  return moving.size;
+})()`;
+
+/** Two photos (PNG in base64) compared pixel by pixel in the page: how many differ, by how much at most, and the picture of where (red). */
+const DIFF = (a, b) => `(async () => {
+  // Not with fetch: the page's CSP has no data: to connect to.
+  const load = (b64) => createImageBitmap(new Blob([Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))], { type: 'image/png' }));
+  const [A, B] = await Promise.all([load(${JSON.stringify(a)}), load(${JSON.stringify(b)})]);
+  const w = A.width, h = A.height;
+  const c = new OffscreenCanvas(w, h), g = c.getContext('2d', { willReadFrequently: true });
+  g.drawImage(A, 0, 0);
+  const da = g.getImageData(0, 0, w, h).data;
+  g.drawImage(B, 0, 0);
+  const db = g.getImageData(0, 0, w, h).data;
+  const out = g.createImageData(w, h);
+  let differ = 0, over8 = 0, over32 = 0, max = 0, sum = 0;
+  for (let i = 0; i < da.length; i += 4) {
+    const d = Math.max(Math.abs(da[i] - db[i]), Math.abs(da[i + 1] - db[i + 1]), Math.abs(da[i + 2] - db[i + 2]));
+    if (d > 0) differ++;
+    if (d > 8) over8++;
+    if (d > 32) over32++;
+    max = Math.max(max, d);
+    sum += d;
+    const grey = ((da[i] + da[i + 1] + da[i + 2]) / 3) * 0.35;
+    out.data[i] = d > 0 ? Math.min(255, 96 + d * 6) : grey;
+    out.data[i + 1] = d > 0 ? 0 : grey;
+    out.data[i + 2] = d > 0 ? 0 : grey;
+    out.data[i + 3] = 255;
+  }
+  g.putImageData(out, 0, 0);
+  const b64 = async (canvas) => {
+    const bytes = new Uint8Array(await (await canvas.convertToBlob({ type: 'image/png' })).arrayBuffer());
+    let bin = '';
+    for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+    return btoa(bin);
+  };
+  // The places that differ most, each a square before, after and the difference side by side, six times larger.
+  const R = 24, Z = 6, crops = [], taken = [];
+  for (let n = 0; n < 6; n++) {
+    let best = -1, at = -1;
+    for (let i = 0; i < da.length; i += 4) {
+      const d = Math.max(Math.abs(da[i] - db[i]), Math.abs(da[i + 1] - db[i + 1]), Math.abs(da[i + 2] - db[i + 2]));
+      if (d <= 16 || d <= best) continue;
+      const x = (i / 4) % w, y = Math.floor(i / 4 / w);
+      if (taken.some(([tx, ty]) => Math.abs(tx - x) < 2 * R && Math.abs(ty - y) < 2 * R)) continue;
+      best = d;
+      at = i / 4;
+    }
+    if (at < 0) break;
+    const x = at % w, y = Math.floor(at / w);
+    taken.push([x, y]);
+    const cc = new OffscreenCanvas(3 * 2 * R * Z + 2 * Z, 2 * R * Z), cg = cc.getContext('2d');
+    cg.imageSmoothingEnabled = false;
+    [A, B, c].forEach((img, k) => cg.drawImage(img, x - R, y - R, 2 * R, 2 * R, k * (2 * R * Z + Z), 0, 2 * R * Z, 2 * R * Z));
+    crops.push({ x, y, d: best, png: await b64(cc) });
+  }
+  return { w, h, differ, over8, over32, max, mean: sum / (w * h), png: await b64(c), crops };
+})()`;
+
 /** Until what is on screen stops growing and the workers are idle: the models arrive from them. */
 async function settle(page, most = 120) {
   let last = -1;
@@ -360,8 +505,14 @@ try {
   await page.send('Runtime.enable');
   await page.send('Page.addScriptToEvaluateOnNewDocument', { source: PROBE });
   const t0 = Date.now();
-  await page.send('Page.navigate', { url: `http://localhost:${port}/?skip&offline${opt('viaggio') ? `&universo=${opt('viaggio')}` : opt('strade') ? `&universo=${opt('strade')}` : ''}` });
-  await page.eval(`(async () => { for (let i = 0; i < 240 && !(window.quine?.corona && window.view); i++) await new Promise((r) => setTimeout(r, 250)); if (!window.quine?.corona) throw new Error('niente kernel'); })()`);
+  const universe = opt('viaggio') ?? opt('strade') ?? opt('universo');
+  // `--mesh` (T523): first the meshes of before (`?nonfuse`), then the fused ones, in the same browser.
+  // `--varianti prima,prima` (or `dopo,dopo`): the same meshes twice, what two loads differ by without the faces fused (the control).
+  const meshVariants = (opt('varianti') ?? 'prima,dopo').split(',').map((v) => v === 'dopo');
+  const pageUrl = (fused = true) => `http://localhost:${port}/?skip&offline${universe ? `&universo=${universe}` : ''}${fused ? '' : '&nonfuse'}`;
+  await page.send('Page.navigate', { url: pageUrl(argv.includes('--mesh') ? meshVariants[0] : true) });
+  const KERNEL_READY = `(async () => { for (let i = 0; i < 240 && !(window.quine?.corona && window.view); i++) await new Promise((r) => setTimeout(r, 250)); if (!window.quine?.corona) throw new Error('niente kernel'); })()`;
+  await page.eval(KERNEL_READY);
   const kernelAt = (Date.now() - t0) / 1000;
   const env = await page.eval(`(() => { const m = window.__misura, g = m.gl; const e = g.getExtension('WEBGL_debug_renderer_info'); return { gpu: e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : '?', size: [g.drawingBufferWidth, g.drawingBufferHeight], timer: !!m.timer, cores: navigator.hardwareConcurrency, ua: navigator.userAgent, webgpu: !!navigator.gpu }; })()`);
   const wrapped = await page.eval(WRAP);
@@ -374,7 +525,7 @@ try {
   await page.eval(RESET);
   const settled = await settle(page);
   rows.push({ ...summary(`caricamento a freddo (fino a ${settled} s dopo il kernel)`, await page.eval(TAKE)), settled, kernelAt });
-  for (const [scene, go] of Object.entries(opt('blocco') || opt('viaggio') || opt('strade') || argv.includes('--terreno') || argv.includes('--sottobosco') ? {} : SCENES)) {
+  for (const [scene, go] of Object.entries(opt('blocco') || opt('viaggio') || opt('strade') || argv.includes('--terreno') || argv.includes('--sottobosco') || argv.includes('--mesh') ? {} : SCENES)) {
     await page.eval(go);
     await settle(page, 60);
     await page.eval(RESET);
@@ -705,6 +856,80 @@ ${name}: il luogo con più strade e binari ${JSON.stringify(best)}`);
     await json(`http://127.0.0.1:${debugPort}/json/close/${target.id}`).catch(() => {});
     ws.close();
     if (out) fs.writeFileSync(out, JSON.stringify({ env, best, made }, null, 2));
+  } else if (argv.includes('--mesh')) {
+    // The meshes (T523, ADR-0287): the start of a universe with the faces of before (`?nonfuse`, the first load above), then with the faces
+    // fused, from a cold load each, in the same browser: the meshes of the scene by kind, the buffers on the GPU, the frames, and with
+    // `--foto` the photos of the world stopped at the same hour, compared pixel by pixel.
+    const photos = opt('foto');
+    if (photos) fs.mkdirSync(photos, { recursive: true });
+    const zooms = (opt('zoom') ?? '15,6').split(',').map(Number);
+    const mb = (n) => (n / 2 ** 20).toFixed(1);
+    const shots = {};
+    const variants = [];
+    for (const [nth, fused] of meshVariants.entries()) {
+      const label = `${nth + 1}. ${fused ? 'facce fuse' : 'facce di prima (?nonfuse)'}`;
+      if (nth > 0) {
+        const t1 = Date.now();
+        await page.send('Page.navigate', { url: pageUrl(fused) });
+        await page.eval(KERNEL_READY);
+        await page.eval(WRAP);
+        const at = (Date.now() - t1) / 1000;
+        await page.eval(RESET);
+        const cold = await settle(page);
+        rows.push({ ...summary(`${label}: caricamento a freddo (fino a ${cold} s dopo il kernel, pronto dopo ${at.toFixed(1)} s)`, await page.eval(TAKE)), fused });
+      }
+      await page.eval(`(() => { const k = window.quine; k.carpet().active = false; k.daylight = () => 1; })()`);
+      await settle(page, 60);
+      const census = await page.eval(CENSUS);
+      console.log(`\n## ${label}: le mesh della scena (visibili, prima del frustum)\n`);
+      console.log('| tipo | oggetti | istanze | triangoli | vertici | geometrie (fuse) | MB di array |');
+      console.log('|---|---:|---:|---:|---:|---:|---:|');
+      for (const [k, r] of Object.entries(census.kinds).sort((a, b) => b[1].triangles - a[1].triangles))
+        console.log(`| ${k} | ${r.objects} | ${r.instances} | ${Math.round(r.triangles / 1000)}k | ${Math.round(r.vertices / 1000)}k | ${r.geometries} (${r.fused}) | ${mb(r.bytes)} |`);
+      console.log(`buffer sulla GPU: ${mb(census.gpuBytes)} MB in ${census.gpuBuffers} buffer`);
+      await page.eval(RESET);
+      await sleep(seconds * 1000);
+      const row = { ...summary(`${label}: la partenza, il tappeto fermo`, await page.eval(TAKE)), census, fused };
+      rows.push(row);
+      variants.push(row);
+      if (photos) {
+        const hidden = await page.eval(FREEZE);
+        console.log(`foto: ${hidden} cose che si muovono nascoste`);
+        for (const z of zooms) {
+          await page.eval(`window.view.zoomTo(${z})`);
+          await sleep(2500);
+          const { data } = await page.send('Page.captureScreenshot', { format: 'png' });
+          (shots[z] ??= [])[nth] = data;
+          fs.writeFileSync(path.join(photos, `${nth ? 'dopo' : 'prima'}-zoom${z}.png`), Buffer.from(data, 'base64'));
+        }
+      }
+    }
+    // Before and after, kind by kind.
+    const [a, b] = variants.map((v) => v.census);
+    console.log('\n## prima e dopo\n');
+    console.log('| tipo | triangoli prima | dopo | vertici prima | dopo | MB prima | dopo |');
+    console.log('|---|---:|---:|---:|---:|---:|---:|');
+    const total = (c, f) => Object.values(c.kinds).reduce((n, r) => n + r[f], 0);
+    for (const k of new Set([...Object.keys(a.kinds), ...Object.keys(b.kinds)])) {
+      const x = a.kinds[k] ?? {}, y = b.kinds[k] ?? {};
+      console.log(`| ${k} | ${Math.round((x.triangles ?? 0) / 1000)}k | ${Math.round((y.triangles ?? 0) / 1000)}k | ${Math.round((x.vertices ?? 0) / 1000)}k | ${Math.round((y.vertices ?? 0) / 1000)}k | ${mb(x.bytes ?? 0)} | ${mb(y.bytes ?? 0)} |`);
+    }
+    console.log(`| **tutto** | ${Math.round(total(a, 'triangles') / 1000)}k | ${Math.round(total(b, 'triangles') / 1000)}k | ${Math.round(total(a, 'vertices') / 1000)}k | ${Math.round(total(b, 'vertices') / 1000)}k | ${mb(total(a, 'bytes'))} | ${mb(total(b, 'bytes'))} |`);
+    console.log(`buffer sulla GPU: ${mb(a.gpuBytes)} → ${mb(b.gpuBytes)} MB; per frame (tutte le passate): triangoli ${Math.round(variants[0].triangles / 1000)}k → ${Math.round(variants[1].triangles / 1000)}k, draw call ${variants[0].calls} → ${variants[1].calls}, GPU ${variants[0].gpuMs?.median.toFixed(2)} → ${variants[1].gpuMs?.median.toFixed(2)} ms, disegno CPU ${variants[0].renderMs.mean.toFixed(2)} → ${variants[1].renderMs.mean.toFixed(2)} ms`);
+    const diffs = {};
+    for (const [z, [x, y]] of Object.entries(shots)) {
+      if (!x || !y) continue;
+      const d = await page.eval(DIFF(x, y));
+      fs.writeFileSync(path.join(photos, `differenza-zoom${z}.png`), Buffer.from(d.png, 'base64'));
+      delete d.png;
+      d.crops.forEach((cr, i) => fs.writeFileSync(path.join(photos, `ritaglio-zoom${z}-${i + 1}.png`), Buffer.from(cr.png, 'base64')));
+      d.crops = d.crops.map(({ png: _png, ...cr }) => cr);
+      diffs[z] = d;
+      console.log(`foto a distanza ${z}: ${d.differ} pixel diversi su ${d.w * d.h} (${((100 * d.differ) / (d.w * d.h)).toFixed(3)} %), ${d.over8} oltre 8 livelli, ${d.over32} oltre 32, il più diverso ${d.max}, in media ${d.mean.toFixed(4)}`);
+    }
+    await json(`http://127.0.0.1:${debugPort}/json/close/${target.id}`).catch(() => {});
+    ws.close();
+    if (out) fs.writeFileSync(out, JSON.stringify({ env, rows, diffs }, null, 2));
   } else if (blockFile) {
     const vpt = Number(opt('vpt', '10'));
     const [bx, by] = (opt('luogo') ?? '20,24').split(',').map(Number);

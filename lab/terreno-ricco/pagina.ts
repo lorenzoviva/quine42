@@ -79,6 +79,8 @@ function geometryOf(m: Any): Any {
   g.setAttribute('color', new C!.Floats(m.colors, 3));
   if (m.sway) g.setAttribute('sway', new C!.Floats(m.sway, 1));
   if (m.part) g.setAttribute('part', new C!.Floats(m.part, 1));
+  // The faces fused (T523): the grain of each voxel is the shader's, from where each vertex is in the grid.
+  if (m.voxel) g.setAttribute('voxel', new C!.Floats(m.voxel, 4));
   g.setIndex(new C!.Index(m.indices, 1));
   g.computeBoundingSphere();
   return g;

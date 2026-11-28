@@ -28,7 +28,7 @@ export interface MeshAnswer {
 /** A figure dressed (T290): its meshes, or why not. */
 export type DressAnswer = { id: number; dressed: true; ok: true; meshes: DressedMeshes } | { id: number; dressed: true; ok: false; error: string };
 
-const buffers = (m: MeshData) => [m.positions.buffer, m.normals.buffer, m.colors.buffer, m.indices.buffer, ...(m.sway ? [m.sway.buffer] : []), ...(m.glow ? [m.glow.buffer] : []), ...(m.alpha ? [m.alpha.buffer] : []), ...(m.part ? [m.part.buffer] : [])];
+const buffers = (m: MeshData) => [m.positions.buffer, m.normals.buffer, m.colors.buffer, m.indices.buffer, ...(m.sway ? [m.sway.buffer] : []), ...(m.glow ? [m.glow.buffer] : []), ...(m.alpha ? [m.alpha.buffer] : []), ...(m.part ? [m.part.buffer] : []), ...(m.voxel ? [m.voxel.buffer] : [])];
 
 const meshBuffers = (m: FormMeshes) => [...buffers(m.body), ...m.limbs.flatMap((l) => buffers(l.mesh)), ...m.frames.flatMap(buffers)];
 
@@ -76,7 +76,14 @@ async function readMeshes(read: MeshRead): Promise<FormMeshes | undefined> {
   }
 }
 
-self.onmessage = (ev: MessageEvent<{ id: number; req: FormRequest } | { id: number; read: MeshRead } | { id: number; dress: DressRequest }>) => {
+/** A program to run and mesh; `flat` (`?nonfuse`, T523): one quad a face, as before the faces were fused. */
+export interface FormJob {
+  id: number;
+  req: FormRequest;
+  flat?: boolean;
+}
+
+self.onmessage = (ev: MessageEvent<FormJob | { id: number; read: MeshRead } | { id: number; dress: DressRequest }>) => {
   if ('dress' in ev.data) {
     const { id, dress } = ev.data;
     try {
@@ -92,12 +99,12 @@ self.onmessage = (ev: MessageEvent<{ id: number; req: FormRequest } | { id: numb
     void readMeshes(read).then((meshes) => (self as unknown as Worker).postMessage({ id, read: true, meshes } satisfies MeshAnswer, meshes ? meshBuffers(meshes) : []));
     return;
   }
-  const { id, req } = ev.data;
+  const { id, req, flat } = ev.data;
   try {
     const r = runForm(req);
     const g = r.grid;
     const pal = r.palette;
-    const meshes: FormMeshes = formMeshes(r, req);
+    const meshes: FormMeshes = formMeshes(r, req, { merge: !flat });
     const result: FormResult = { grid: { X: g.X, Y: g.Y, Z: g.Z, cells: g.cells, alphabet: g.alphabet }, palette: pal, actions: r.actions, animations: r.animations, meshes, ...(r.furniture ? { furniture: r.furniture } : {}) };
     (self as unknown as Worker).postMessage({ id, ok: true, result, finished: r.finished } satisfies WorkerAnswer, meshBuffers(meshes));
   } catch (e) {

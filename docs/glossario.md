@@ -150,6 +150,12 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Dove vive**: `src/mj/mesh.ts`, `src/kernel/forms.ts`
 - **Da non usare**: nessuno
 
+### Facce fuse
+- **Inglese**: `merge`, `meshMerged`, `voxel` (l'attributo), `VOXEL_ON`, `voxelGrain`, `addVoxelGrain`, `facesFused`, `FUSED`
+- **Definizione**: la mesh di una forma del gioco in cui le facce dei voxel di una lettera, rivolte dallo stesso lato e con la stessa luce agli angoli (o una luce che cambia lungo un asse solo), sono rettangoli (il vetro no: l'ordine dei suoi triangoli è come si mescola), con un vertice in più dove il lato passa per l'angolo di un'altra faccia (niente crepe); la grana di ogni voxel la mette lo shader. Lo stesso aspetto con meno triangoli; `?nonfuse` mostra la mesh di prima (ADR-0287).
+- **Dove vive**: `src/mj/mesh.ts`, `src/render/formmeshes.ts`, `src/render/materials.ts`
+- **Da non usare**: `greedy meshing` (si dice dove si spiega da dove viene), `facce unite`, `mesh ottimizzata`
+
 ### Terreno
 - **Inglese**: `terrain`, `TerrainDef`, `TerrainLayer`
 - **Definizione**: il tipo di una casella: nome, colore, strato, se blocca, azioni imparate. Dal contratto 0.2 un terreno del seme ha un `id` interno (`meadow`) e un `name` nella lingua del mondo («prato»); il codice e Lua lo cercano per codice, id o nome (`tileCodeOf`).
