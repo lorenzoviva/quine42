@@ -77,12 +77,14 @@ describe('what looks like a vehicle (T487)', () => {
   it('the validator refuses a thing that presents itself as a vehicle without one, with the reason; a wreck or a vehicle passes', async () => {
     expect(vehicleClaimErrors(asManifest(bargeManifest()))).toHaveLength(1);
     expect(vehicleClaimErrors(asManifest(bargeManifest()))[0]).toMatch(/si presenta come un mezzo che si guida.*vehicle \{ medium: "water" \}/);
-    expect(vehicleClaimErrors(asManifest(bargeManifest({ vehicle: vehicleFor('water') })))).toEqual([]);
+    expect(vehicleClaimErrors(asManifest(bargeManifest({ vehicle: vehicleFor('water'), appearance: { ...bargeManifest().appearance, class: 'vessel' } })))).toEqual([]);
+    // A vehicle drawn as something else (T573): its class is the vessels'.
+    expect(vehicleClaimErrors(asManifest(bargeManifest({ vehicle: vehicleFor('water') })))[0]).toMatch(/classe object/);
     expect(vehicleClaimErrors(asManifest(bargeManifest({ name: 'Relitto della chiatta' })))).toEqual([]);
     const k = await Kernel.boot({ files: bundledFiles, store: memoryStore(), ai: new MockAiModels() });
     const logic = 'local M = {}\nreturn M\n';
     expect(k.validator.validateForged(asManifest(bargeManifest({ id: 'obj.chiatta-prova' })), logic, new Set()).join(' ')).toMatch(/obj\.chiatta-prova.*si presenta come un mezzo/);
-    expect(k.validator.validateForged(asManifest(bargeManifest({ id: 'obj.chiatta-prova', vehicle: vehicleFor('water') })), logic, new Set())).toEqual([]);
+    expect(k.validator.validateForged(asManifest(bargeManifest({ id: 'obj.chiatta-prova', vehicle: vehicleFor('water'), appearance: { ...bargeManifest().appearance, class: 'vessel' } })), logic, new Set())).toEqual([]);
   }, 60_000);
 
   it('the Forge says the medium of a concept: the Narrator’s, else its name’s; a name that says a barge said «none» goes back', () => {
@@ -141,7 +143,7 @@ describe('the repair of the universes made before (T487)', () => {
     ...extra,
   });
 
-  it('gives the barge its vehicle from the kernel, keeps its sculpted model, and leaves the rest as it is', () => {
+  it('gives the barge its vehicle and the vessels’ class from the kernel, and leaves the rest as it is', () => {
     const hand = { ...bargeManifest(), id: 'obj.barca-a-mano', name: 'Barca a mano', origin: undefined };
     const boatman = { ...bargeManifest(), id: 'npc.barcaiolo', name: 'Barca del barcaiolo', persona: 'Sei il barcaiolo' };
     const wreck = { ...bargeManifest(), id: 'obj.relitto', name: 'Relitto della chiatta' };
@@ -154,17 +156,21 @@ describe('the repair of the universes made before (T487)', () => {
       'modules/obj.zattera/manifest.json': JSON.stringify(already),
       'modules/obj.barca-nuova/manifest.json': JSON.stringify(fresh),
     });
-    const { changes, repaired } = repairVehicleClaims(all);
+    const { changes, repaired, reclassed } = repairVehicleClaims(all);
     expect(repaired.sort()).toEqual(['obj.barca-nuova', BARGE]);
+    // A vehicle already, of the vessels' class only (T573): what it was drawn as is not what it is.
+    expect(reclassed).toEqual(['obj.zattera']);
+    expect(JSON.parse(changes['modules/obj.zattera/manifest.json']).vehicle).toEqual({ medium: 'water', speed: 1 });
     const barge = JSON.parse(changes[`modules/${BARGE}/manifest.json`]);
     expect(barge.vehicle).toEqual(vehicleFor('water'));
-    expect(barge.appearance.class).toBe('object');
+    // Its model of another class (an object) stays in the library; the kernel does not let it wear it (T573), the Sculptor makes it anew.
+    expect(barge.appearance.class).toBe('vessel');
     expect(barge.physics).toMatchObject({ solid: true, pushable: false });
     expect(barge.components).toEqual({ chiatta: { pressione: 0 } });
     // A boat whose model is not sculpted yet takes the vessels' class: the Sculptor makes it float.
     expect(JSON.parse(changes['modules/obj.barca-nuova/manifest.json']).appearance.class).toBe('vessel');
     // Repaired, the files ask nothing more: the repair is done once.
-    expect(repairVehicleClaims({ ...all, ...changes }).repaired).toEqual([]);
+    expect(repairVehicleClaims({ ...all, ...changes })).toMatchObject({ repaired: [], reclassed: [] });
   });
 
   it('a universe opened by the kernel is repaired in a commit of its own, and its barge is a vehicle', async () => {

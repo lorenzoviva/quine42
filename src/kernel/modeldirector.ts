@@ -18,6 +18,8 @@ import type { DecisionQuestion } from './ai/decisions';
 import { ownModelId, reusableOf, structureModel, StructureHour } from './reuse';
 import { coverOf } from './cover';
 import { isLine } from './align';
+import { vehicleSpecOf } from './vehicle';
+import { COUNCIL_ORIGINS, vehicleClassFor } from './vehicleclaim';
 
 /**
  * The classes whose missing models may wear one of the library before the Sculptor is asked (T349, ADR-0157 §4.1, D45.2): furniture,
@@ -173,9 +175,14 @@ export class ModelDirector {
     for (const m of k.modules.values()) {
       const man = m.manifest;
       const app = man.appearance;
-      if (!app || !lacks(app.model)) continue;
+      const ride = COUNCIL_ORIGINS.has(String(man.origin)) ? vehicleSpecOf(man.vehicle)?.medium : undefined;
+      // A vehicle of the Council whose model is of another class (T573, the «gozzo» sculpted as a house) asks for its own anew, under the same id.
+      const misfit = !!ride && !!app?.model && !!k.forms.info(app.model) && !k.wears(man, app.model) && !this.skip.has(app.model) && !out.some((r) => r.id === app.model);
+      if (!app || !(lacks(app.model) || misfit)) continue;
       // A thing of the world is never a structure one enters (T515): a fountain a manifest of before calls one is the class its name says.
-      const classe = thingClass(app.class, man.name, () => guessClass(`${man.name} ${man.description ?? ''} ${app.look ?? ''}`, man.persona ? 'figure' : undefined)).id;
+      const said = thingClass(app.class, man.name, () => guessClass(`${man.name} ${man.description ?? ''} ${app.look ?? ''}`, man.persona ? 'figure' : undefined)).id;
+      // A vehicle is drawn as what it is (T573): on the water a vessel, whose hull the Sculptor's checks want.
+      const classe = ride ? vehicleClassFor(ride, said) : said;
       const taglia = sizeOf(app.size)?.id;
       out.push({ id: app.model!, nome: man.name, aspetto: app.look ?? man.description ?? man.name, classe, ...(taglia ? { taglia } : {}), contesto: man.context });
     }

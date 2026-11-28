@@ -119,6 +119,31 @@ export function vehicleFor(medium: VehicleMedium, said: { speed?: unknown; accel
   };
 }
 
+// --- The class a vehicle wears (T573) ------------------------------------------------------------------------------------------
+
+/** The classes of what one enters and lives in (a house, a palace, a well): never the look of something one rides (T573). */
+const ENTERED: ReadonlySet<string> = new Set(['structure', 'building']);
+
+/**
+ * Whether a vehicle of a medium may wear a model of a class (T573, the «gozzo» of the third run that looked like a house): on the water only
+ * a vessel, whose hull the Sculptor of ships checks (ADR-0228: the waterline, the deck from the boarding, the helm); on land and in the void
+ * never a building one enters. An unknown class (a model the library does not have) does not fit.
+ */
+export function vehicleWears(medium: VehicleMedium, cls: string | undefined): boolean {
+  if (typeof cls !== 'string' || !cls) return false;
+  return medium === 'water' ? cls === 'vessel' : !ENTERED.has(cls);
+}
+
+/**
+ * The class the manifest of a vehicle says (T573): on the water a vessel; on land and in the void what it said, unless that is a building one
+ * enters (then a vessel in the void, as the seed's capsule, and a piece of furniture on land, as a cart of one tile).
+ */
+export function vehicleClassFor(medium: VehicleMedium, said: string | undefined): string {
+  if (medium === 'water') return 'vessel';
+  if (typeof said === 'string' && said && !ENTERED.has(said)) return said;
+  return medium === 'void' ? 'vessel' : 'furniture';
+}
+
 // --- The validator --------------------------------------------------------------------------------------------------------------------
 
 /**
@@ -127,7 +152,13 @@ export function vehicleFor(medium: VehicleMedium, said: { speed?: unknown; accel
  * do not present themselves as one.
  */
 export function vehicleClaimErrors(m: Manifest, media?: readonly VehicleMedium[]): string[] {
-  if (m.vehicle !== undefined) return [];
+  if (m.vehicle !== undefined) {
+    // A vehicle wears only a model of its class (T573): a boat drawn as a house is driven as a palace.
+    const medium = (VEHICLE_MEDIA as readonly unknown[]).includes(m.vehicle?.medium) ? (m.vehicle.medium as VehicleMedium) : undefined;
+    const cls = m.appearance?.class;
+    if (!medium || cls === undefined || vehicleClassFor(medium, cls) === cls) return [];
+    return [`«${m.name}» è un mezzo che si guida (${MEDIUM_WORDS[medium]}) ma ha la classe ${cls}: un mezzo si disegna come ciò che è. Dagli appearance.class "${vehicleClassFor(medium, cls)}"`];
+  }
   const medium = claimedMedium(m, media);
   if (!medium) return [];
   return [`«${m.name}» si presenta come un mezzo che si guida (${MEDIUM_WORDS[medium]}) ma non ha vehicle: un mezzo che non si guida inganna come un muro che si attraversa. Dagli vehicle { medium: "${medium}" }, o fanne ciò che è davvero (un relitto, un modellino, una cosa ormeggiata per sempre) e dillo nel nome`];
@@ -140,24 +171,21 @@ const MEDIUM_WORDS: Record<VehicleMedium, string> = { water: "sull'acqua", land:
 /**
  * The universes made before T487 (T487 point 4): the modules the Council forged that present themselves as vehicles and have no `vehicle`
  * (the barge of `orichalcum`) take it from the kernel, with the medium their name says and the medium's numbers; solid, not pushed, not
- * taken. A boat whose model is not sculpted yet takes the vessels' class, so the Sculptor makes it float; one whose model exists keeps it. What
- * is written by hand, a vehicle already, or someone, is left as it is. Pure: the files changed (none, most times) and the modules repaired.
+ * taken. A vehicle of the Council, repaired now or before, says the class of its medium (T573, `vehicleClassFor`: on the water a vessel, so
+ * the Sculptor makes it float): the «gozzo» of `neapolis`, made before as a structure, was repaired keeping the house it had been sculpted
+ * as, and was driven as a palace. Its model of another class stays in the library, but the kernel does not let a vehicle wear it
+ * (`vehicleWears`): the generic of its class until the Sculptor makes it anew under the same id. What is written by hand or is someone is left
+ * as it is. Pure: the files changed (none, most times), the modules that take `vehicle` and those that change class only.
  */
-export function repairVehicleClaims(files: FileMap): { changes: Record<string, string>; repaired: string[] } {
+export function repairVehicleClaims(files: FileMap): { changes: Record<string, string>; repaired: string[]; reclassed: string[] } {
   const changes: Record<string, string> = {};
   const repaired: string[] = [];
+  const reclassed: string[] = [];
   let geography: unknown;
-  let index: Record<string, unknown> = {};
   try {
     geography = JSON.parse(files['universe.json'] ?? '{}')?.nature?.geography;
   } catch {
     geography = undefined;
-  }
-  try {
-    const parsed = JSON.parse(files['models/index.json'] ?? '{}');
-    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) index = parsed;
-  } catch {
-    index = {};
   }
   const media = worldMedia(geography);
   for (const path of Object.keys(files).sort()) {
@@ -168,19 +196,31 @@ export function repairVehicleClaims(files: FileMap): { changes: Record<string, s
     } catch {
       continue;
     }
-    if (!m || typeof m !== 'object' || Array.isArray(m) || !COUNCIL_ORIGINS.has(m.origin) || m.vehicle !== undefined || m.takeable === true) continue;
-    const medium = claimedMedium(m as Manifest, media);
-    if (!medium) continue;
-    m.vehicle = vehicleFor(medium);
-    m.physics = { ...(m.physics && typeof m.physics === 'object' ? m.physics : {}), solid: true, pushable: false };
-    if (m.components && typeof m.components === 'object') delete m.components.vel;
-    const model = m.appearance?.model;
-    const sculpted = typeof model === 'string' && (model in index || files[`models/${model}.xml`] !== undefined);
-    if (medium === 'water' && m.appearance && typeof m.appearance === 'object' && !sculpted) m.appearance.class = 'vessel';
+    if (!m || typeof m !== 'object' || Array.isArray(m) || !COUNCIL_ORIGINS.has(m.origin) || m.persona !== undefined) continue;
+    let medium: VehicleMedium | undefined;
+    let claimed = false;
+    if (m.vehicle === undefined) {
+      if (m.takeable === true) continue;
+      medium = claimedMedium(m as Manifest, media);
+      if (!medium) continue;
+      m.vehicle = vehicleFor(medium);
+      m.physics = { ...(m.physics && typeof m.physics === 'object' ? m.physics : {}), solid: true, pushable: false };
+      if (m.components && typeof m.components === 'object') delete m.components.vel;
+      claimed = true;
+    } else {
+      const said = m.vehicle && typeof m.vehicle === 'object' ? m.vehicle.medium : undefined;
+      medium = (VEHICLE_MEDIA as readonly unknown[]).includes(said) ? (said as VehicleMedium) : undefined;
+      if (!medium) continue;
+    }
+    const app = m.appearance && typeof m.appearance === 'object' && !Array.isArray(m.appearance) ? m.appearance : undefined;
+    const cls = vehicleClassFor(medium, app?.class);
+    const changed = !!app && app.class !== cls && (medium === 'water' || app.class !== undefined);
+    if (changed) app!.class = cls;
+    if (!claimed && !changed) continue;
     changes[path] = JSON.stringify(m, null, 2) + '\n';
-    repaired.push(String(m.id ?? path));
+    (claimed ? repaired : reclassed).push(String(m.id ?? path));
   }
-  return { changes, repaired };
+  return { changes, repaired, reclassed };
 }
 
 // --- Where a vehicle comes into a place -------------------------------------------------------------------------------------------

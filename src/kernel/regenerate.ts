@@ -20,6 +20,8 @@ import { sculptPlan } from './coefficients';
 import { classOf, growsByRules, isFortified, SIZE_TIERS, sizeOf, sizeRank, STRUCTURE_VPT, TILE, tilesOf, type SizeTier } from '../mj/classes';
 import { SOUND_CLASS } from '../mj/sound';
 import { anthropicCost } from './ai/prices';
+import { vehicleSpecOf, type VehicleMedium } from './vehicle';
+import { COUNCIL_ORIGINS, vehicleClassFor, vehicleWears } from './vehicleclaim';
 import type { Usage } from './ai/models';
 
 /** The modes of a regeneration: today only the models (`--rigenera modelli`). */
@@ -78,6 +80,8 @@ export interface Wearer {
   place?: { name: string; description?: string };
   /** The strata under the structure's place, when its plan carries them (T479, ADR-0253). */
   strata?: LotStratum[];
+  /** A module that is a vehicle (T573): what it moves on, so its model is sculpted again of the class of its medium. */
+  vehicle?: VehicleMedium;
 }
 
 /** The models the world wears and who wears them: the modules (but the wanderers' bodies), the items, the plans' structures, the common houses. */
@@ -93,7 +97,9 @@ export function wearersOf(k: Kernel, places: readonly PlannedPlace[]): Map<strin
     const man = m.manifest;
     if (man.kind === 'player') continue;
     const app = man.appearance;
-    add(app?.model, { kind: 'module', name: man.name, ...(app?.look ?? man.description ? { look: app?.look ?? man.description } : {}), ...(man.context ? { context: man.context } : {}), ...(sizeOf(app?.size) ? { size: sizeOf(app?.size)!.id } : {}) });
+    // A vehicle of the Council (T573); what is written by hand keeps the class its author gave it.
+    const ride = COUNCIL_ORIGINS.has(String(man.origin)) ? vehicleSpecOf(man.vehicle)?.medium : undefined;
+    add(app?.model, { kind: 'module', name: man.name, ...(app?.look ?? man.description ? { look: app?.look ?? man.description } : {}), ...(man.context ? { context: man.context } : {}), ...(sizeOf(app?.size) ? { size: sizeOf(app?.size)!.id } : {}), ...(ride ? { vehicle: ride } : {}) });
   }
   for (const d of k.content.items.values()) add(d.model, { kind: 'item', name: d.name, ...(d.look ?? d.description ? { look: d.look ?? d.description } : {}) });
   const S = k.config.chunkSize;
@@ -136,6 +142,9 @@ export interface RegenTarget {
  * by several kinds of people is not one of them). Never its program of before: today's prompt composes from the concept.
  */
 export function requestOf(id: string, info: ModelInfo, wearers: readonly Wearer[]): SculptRequest {
+  // A vehicle's model is of the class of its medium (T573): the «gozzo» of `neapolis`, a structure before, is sculpted again as a vessel.
+  const ride = wearers.find((w) => w.kind === 'module' && w.vehicle)?.vehicle;
+  if (ride && !vehicleWears(ride, info.class)) return requestOf(id, { ...info, class: vehicleClassFor(ride, info.class) }, wearers);
   const cls = classOf(info.class);
   const size = sizeOf(info.size)?.id;
   const taglia = size && size !== cls?.taglia ? size : undefined;
@@ -578,11 +587,13 @@ export const regenSculptors = (model: string): SculptorAiModels => ({ simple: mo
 
 /** The entry of a type sculpted again: its name, its size and the density the lots hold, who wrote it, its seeds, its vote, its tint, its cellar. */
 export function regeneratedEntry(t: RegenTarget, r: SculptResult, vpt?: number): ModelInfo {
-  const cls = classOf(t.info.class);
+  // The class it was asked as (T573: a vehicle's model of another class is sculpted again as the class of its medium).
+  const klass = t.request.classe ?? t.info.class;
+  const cls = classOf(klass);
   const req = t.request;
   const proc = !!cls && procedural(cls, req.taglia);
   return {
-    class: t.info.class,
+    class: klass,
     ...modelSize(req),
     ...(vpt !== undefined ? { vpt } : {}),
     name: t.info.name ?? req.nome,
@@ -708,9 +719,10 @@ export async function* regenerationSteps(k: Kernel, o: RegenOptions, done: Set<s
       // Here only once the step ended valid: `runDeferred` asks for the next one after writing it, and stops asking at the first that does not.
       sculpted = true;
     }
-    const cls = classOf(t.info.class);
+    // A vehicle sculpted again as a vessel (T573) is not a structure one furnishes.
+    const cls = classOf(t.request.classe ?? t.info.class);
     const iid = `interno:${t.id}`;
-    if (t.info.class !== 'structure' || !cls || !growsByRules(cls, t.info.size) || done.has(iid) || !sculpted) continue;
+    if (cls?.id !== 'structure' || !cls || !growsByRules(cls, t.info.size) || done.has(iid) || !sculpted) continue;
     yield {
       id: iid,
       run: async () => {
