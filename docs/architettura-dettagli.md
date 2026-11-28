@@ -1402,7 +1402,15 @@ strati del mondo e programma degli strati di ogni ambiente (`genesis.strata`, pr
   è un ciclo il cui corpo riparte dal primo figlio a ogni passo, un passo a giro (l'uscita, un segno raro; ciò che lo propaga; la
   crescita), e una sequenza che non è l'ultimo figlio tiene il suo posto da un passo all'altro (i piani a moneta). Nell'originale di mxgmn
   la sequenza dentro un `markov` corre fino in fondo: `tests/mj-markov.test.ts` fissa la nostra semantica coi due idiomi del forte
-  dell'autore (il mastio che cresce finché la strada o il segno non lo ferma, i piani a moneta), voxel per voxel. **Contro l'originale**
+  dell'autore (il mastio che cresce finché la strada o il segno non lo ferma, i piani a moneta), voxel per voxel. **Il prompt con la semantica
+  dell'originale** (T535, A1-10 di T500, dal contratto 0.11, ADR-0278): il nucleo e l'Architetto insegnano i rami dell'originale (una `sequence`
+  o un `markov` dentro un nodo è un ciclo chiesto di nuovo finché un giro intero non trova niente: mai una `sequence` per cambiare la
+  simmetria; i passi dei figli di un `markov` valgono fino alla sua fine), `p` come moneta della sola `prl` (una regola rara in un nodo suo),
+  `path` che rifà finché una partenza raggiunge una meta (`<markov><one in="S[RT]" out="s*"/><path …/></markov>`, all'Architetto le vie fra
+  le porte), i nodi di una `map` come suoi figli, dopo i quali la corsa finisce (lo scheletro del metodo senza sequenze annidate), i piani a
+  moneta su una cella sola, le forme come ancore e la crescita che varia (`one`, `prl` a moneta, `path`, `field` con `temperature`); ogni
+  idioma gira sul motore allineato (`tests/sculptor-architect-guide.test.ts`), il nucleo 315 token in più (3 340), l'Architetto 247 (6 295)
+  ([`misure-a1-10.md`](design/scultori-specializzati/misure-a1-10.md)). **Contro l'originale**
   (T498, D68.3, lo studio [`docs/design/markov.md`](design/markov.md)): MarkovJunior di mxgmn compilato e fatto girare (`lab/banco/markov/`,
   il suo `Program.cs` senza grafica), otto differenze ognuna con un programma di poche celle e un `it.fails` (`tests/mj-markov-originale.test.ts`):
   nell'originale un ramo che comincia tiene il turno e ogni ramo che non è la radice si ripete finché trova da fare, i passi dei figli di un

@@ -34,9 +34,11 @@ class Scripted implements AiModels {
 const structure = classOf('structure')!;
 /**
  * The characters of the structures' prompt after T405, before T371 came in (17/11): the measure it must stay under; and what T469 (S3 of T458)
- * added on purpose, the loops, the textures, the cellar and the pieces (4 045 characters, `docs/design/scultori-specializzati/misure-s3.md`).
+ * added on purpose, the loops, the textures, the cellar and the pieces (4 045 characters, `docs/design/scultori-specializzati/misure-s3.md`);
+ * and what T535 (A1-10 of T500) added on purpose, the original's semantics: the maps' nodes as their children, the loops as the original runs
+ * them, the storeys at a coin on one cell, the ways with `path` (746 characters, `docs/design/scultori-specializzati/misure-a1-10.md`).
  */
-const STRUCTURES_PROMPT_CHARS = 16_023 + 4_045;
+const STRUCTURES_PROMPT_CHARS = 16_023 + 4_045 + 746;
 const house = MOCK_STRUCTURE_PROGRAM;
 const seedFiles = (xml: string) => filesOf(xml, bundledFiles);
 /** The first block of the house: the program without its second map (the plan on the coarse grid). */

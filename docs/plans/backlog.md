@@ -7162,7 +7162,7 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Browser: no (la verifica dei bracci con la semantica `mj` è un task a parte).
 - Quando è fatto: commit su `task/T564`; poi l'orchestratore integra T564, e `integra T562` e `integra T549` tolgono worktree e branch. Sicurezza: nessuna superficie nuova.
 
-### T563 · Integrare T535 nel base (conflitto in markov-allineamento.md) — `da fare`
+### T563 · Integrare T535 nel base (conflitto in markov-allineamento.md) — `fatto` (`e50ff32e`)
 - Pipeline: claude · sforzo medium · stima 2% · approvato · priorità 1
 - Step: 44
 - Contesto: `integra T535` (A1-10: i prompt dello Scultore con la semantica dell'originale, nucleo, Architetto e Paesaggista, 4 test nuovi in `tests/sculptor-architect-guide.test.ts`, misure in `docs/design/scultori-specializzati/misure-a1-10.md`) si è fermato su un conflitto in `docs/design/markov-allineamento.md`: nel frattempo il base ha integrato T534 (A1-9, ADR-0279, kernel 0.11.1), che ha scritto nello stesso documento. Nasce da T535 e T534: `dossier T535`, `dossier T534`.
@@ -7170,3 +7170,4 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Test: suite intera e typecheck coi turni; `tests/sculptor-architect-guide.test.ts`, `tests/sculptor-trades.test.ts`, `tests/sculptor-structures.test.ts`, `tests/documenti.test.ts` verdi.
 - Browser: no.
 - Quando è fatto: commit su `task/T563`; poi l'orchestratore integra T563, e `integra T535` toglie worktree e branch. Sicurezza: nessuna superficie nuova.
+- Esito: fusa T535 in `task/T563`: nel conflitto di `docs/design/markov-allineamento.md` restano entrambe le note, A1-10 sopra A1-9 (dalla più recente); gli altri file di T535 (prompt dello Scultore, test, misure, AGENTS.md, glossario, architettura-dettagli) fusi senza conflitti; kernel invariato (0.11.1); typecheck verde; suite intera verde (4409 passati, 1 fallimento atteso, 1 saltato), verdi anche sculptor-architect-guide, sculptor-trades, sculptor-structures e documenti; sicurezza: nessuna superficie nuova.
