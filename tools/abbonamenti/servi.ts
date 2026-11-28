@@ -479,8 +479,13 @@ export async function serveOne(
 ): Promise<ServeStepResult> {
   const { take, checkRequest } = await import('../../server/subscriptionQueue');
   const now = opts.now ?? (() => new Date());
-  if (opts.api && capReached(readLedger(dir), opts.api.cap, now())) {
-    return { served: false, status: 'cap', errore: `tetto dei crediti API raggiunto: ${dollars(spentIn(readLedger(dir), now()).speso)} di ${dollars(opts.api.cap)} questo mese` };
+  if (opts.api) {
+    // A ledger that does not read (T587) stops the queue as the ceiling does: the spend counted is not known.
+    const ledger = readLedger(dir);
+    if (ledger.illeggibile) return { served: false, status: 'cap', errore: ledger.illeggibile };
+    if (capReached(ledger, opts.api.cap, now())) {
+      return { served: false, status: 'cap', errore: `tetto dei crediti API raggiunto: ${dollars(spentIn(ledger, now()).speso)} di ${dollars(opts.api.cap)} questo mese` };
+    }
   }
   const req = await take(dir, provider);
   if (!req) return { served: false };
@@ -499,16 +504,22 @@ export async function serveOne(
     r = { status: 'error', errore: `richiesta non servita: ${(e as Error).message}` };
   }
   let status: ServeStepResult['status'] = r.status;
+  let unrecorded: string | undefined;
   if (opts.api) {
     if (r.raw !== undefined) {
       const priced = priceRun(r.raw, req.model ?? r.model ?? 'claude-opus-5-5');
-      recordCall(dir, {
-        id: req.id,
-        ...(req.task ? { task: req.task } : {}),
-        ...priced,
-        usd: priced.usd ?? priced.usdCli ?? 0,
-        esito: r.status,
-      }, now());
+      try {
+        recordCall(dir, {
+          id: req.id,
+          ...(req.task ? { task: req.task } : {}),
+          ...priced,
+          usd: priced.usd ?? priced.usdCli ?? 0,
+          esito: r.status,
+        }, now());
+      } catch (e) {
+        // The ledger went unreadable meanwhile, or does not write: the run is answered, and the queue stops (T587).
+        unrecorded = `corsa da ${dollars(priced.usd ?? priced.usdCli ?? 0)} non scritta nel registro: ${(e as Error).message}`;
+      }
     }
     if (r.errore && NO_WORKSPACE.test(r.errore)) {
       // A key of no workspace wants the header with the workspace's id: no request is served until the `.env` says it.
@@ -520,6 +531,7 @@ export async function serveOne(
     }
   }
   await answer(dir, req.id, r.status === 'ok' ? { text: r.text, usage: r.usage } : { errore: r.errore, ...(r.usage ? { usage: r.usage } : {}) });
+  if (unrecorded) return { served: true, id: req.id, status: 'cap', errore: unrecorded, ...(r.text !== undefined ? { text: r.text } : {}), ...(r.usage ? { usage: r.usage } : {}) };
   return {
     served: true,
     id: req.id,
@@ -603,8 +615,16 @@ export async function serve(opts: ServeOptions): Promise<void> {
   process.on('SIGTERM', () => { cleanup().then(() => process.exit(0)); });
 
   console.log(`[servi] Avvio servitore per «${provider}» su ${dir} (battito ogni ${Math.round(beatMs / 1000)}s)...`);
-  const spent = () => `speso ${dollars(spentIn(readLedger(dir)).speso)} di ${dollars(api!.cap)} questo mese (la CLI dice ${dollars(spentIn(readLedger(dir)).spesoCli)})`;
+  const spent = () => {
+    const l = readLedger(dir);
+    return l.illeggibile ? 'spesa non nota: il registro non si legge' : `speso ${dollars(spentIn(l).speso)} di ${dollars(api!.cap)} questo mese (la CLI dice ${dollars(spentIn(l).spesoCli)})`;
+  };
   if (api) {
+    const unreadable = readLedger(dir).illeggibile;
+    if (unreadable) {
+      console.error(`[servi] Non servo: ${unreadable}.`);
+      return;
+    }
     // Where the key comes from, never the key.
     console.log(`[servi] Pagata coi crediti API di Anthropic (${API_KEY_NAME} da ${api.from}${api.workspace ? `, workspace ${api.workspace}` : ''}), ${spent()}`);
     if (capReached(readLedger(dir), api.cap)) {

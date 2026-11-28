@@ -57,7 +57,7 @@ export function writeAtomic(file: string, text: string): void {
   for (let i = 0; ; i++) {
     try {
       renameSync(tmp, file);
-      return;
+      break;
     } catch (e) {
       if (i >= 50 || !busy(e)) {
         rmSync(tmp, { force: true });
@@ -65,5 +65,22 @@ export function writeAtomic(file: string, text: string): void {
       }
       sleep(5);
     }
+  }
+  syncFolder(path.dirname(file));
+}
+
+/**
+ * The folder's entry of a file just renamed into it, on the disk (T587): after a crash the name points at the new text, not at nothing.
+ * Where a folder cannot be opened (Windows), the rename is as durable as the system makes it.
+ */
+export function syncFolder(dir: string): void {
+  let fd: number | undefined;
+  try {
+    fd = openSync(dir, 'r');
+    fsyncSync(fd);
+  } catch {
+    /* not on this system */
+  } finally {
+    if (fd !== undefined) closeSync(fd);
   }
 }

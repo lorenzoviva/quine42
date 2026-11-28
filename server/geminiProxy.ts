@@ -11,6 +11,7 @@ import path from 'node:path';
 import type { Connect, Plugin } from 'vite';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { billedModel, cacheable, costOf, ESTIMATED, EXPLICIT_CACHE, PRICES } from '../src/kernel/ai/prices';
+import { dailySpend, restoreDaily, writeSpendFile } from './spendFile';
 
 const UPSTREAM = 'https://generativelanguage.googleapis.com/v1beta/models';
 const CACHE_UPSTREAM = 'https://generativelanguage.googleapis.com/v1beta/cachedContents';
@@ -279,20 +280,15 @@ export class GeminiGate {
     this.roll();
     const file = this.opts.ledgerFile;
     if (!file) return;
-    try {
-      const j = JSON.parse(fs.readFileSync(file, 'utf8'));
-      if (j.giorno === this.day && Number.isFinite(j.spesi) && j.spesi > 0) this.spent = j.spesi;
-    } catch {
-      /* never saved: nothing spent yet */
-    }
+    // A file that does not read is not nothing spent (T587): its spare, or the day's ceiling.
+    this.spent = restoreDaily(file, { day: 'giorno', spent: 'spesi' }, this.day, this.cap, 'Gemini');
   }
 
   private save(): void {
     const file = this.opts.ledgerFile;
     if (!file) return;
     try {
-      fs.mkdirSync(path.dirname(file), { recursive: true });
-      fs.writeFileSync(file, JSON.stringify({ giorno: this.day, spesi: this.spent }));
+      writeSpendFile(file, JSON.stringify({ giorno: this.day, spesi: this.spent }), dailySpend('giorno', 'spesi'));
     } catch (e) {
       console.warn(`spesa di Gemini non salvata: ${(e as Error).message}`);
     }

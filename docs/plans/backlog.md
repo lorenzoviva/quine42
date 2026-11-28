@@ -7419,7 +7419,7 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Quando è fatto: commit su `task/T588`; poi l'orchestratore integra T588, e `integra T585` toglie worktree e branch. Sicurezza: nessuna superficie nuova oltre V-050 di T585.
 - Esito: `task/T585` fuso in `task/T588` (commit `d2cfbc01`): `AGENTS.md` compatto del base con le sole righe brevi di T585 (regola 9, Stack, indice, `generatore.via`, la riga del `.env` corretta), comandi, opzioni, variabili e file di T585 in `docs/architettura-dettagli.md#comandi` e `#struttura`, versione 0.12.3, ADR-0291 invariato, censimento del glossario rigenerato; typecheck verde, suite intera 345/345 file (4515 passati, 1 saltato). Sicurezza: nessuna superficie nuova oltre V-050 di T585.
 
-### T589 · Integrare T587 nel base (conflitti in AGENTS.md, registro e catalogo della sicurezza) — `da fare`
+### T589 · Integrare T587 nel base (conflitti in AGENTS.md, registro e catalogo della sicurezza) — `fatto` (`d8c5b5d6`)
 - Pipeline: claude · sforzo medium · stima 2% · approvato · priorità 0
 - Step: 45
 - Contesto: `integra T587` (registri della spesa a prova di crash, `server/spendFile.ts`, ADR-0292) si è fermato su conflitti in `AGENTS.md`, `docs/sicurezza/registro.md` e `tools/sicurezza/catalogo.mjs`: nel frattempo è entrato T585 via T588 (`AnthropicGate`, ADR-0291, **V-050**, kernel 0.12.3) e T579 (AGENTS.md compatto, comandi e file in `docs/architettura-dettagli.md#comandi` e `#struttura`). T587 ha usato anche lui il numero **V-050**. Nasce da T587: `dossier T587`, `traccia T587`.
@@ -7427,3 +7427,4 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Test: suite intera e typecheck coi turni; `tests/sicurezza/`, `tests/documenti.test.ts`, `tests/pipeline.test.ts` verdi.
 - Browser: no.
 - Quando è fatto: commit su `task/T589`; poi l'orchestratore integra T589, e `integra T587` toglie worktree e branch. Sicurezza: nessuna superficie nuova oltre la voce di T587 (ora V-051).
+- Esito: fuso T587 nel base; la sua voce di sicurezza da V-050 diventa V-051 (registro, tabella delle prove, catalogo, test, ADR-0292 e indice degli ADR), V-050 resta di Anthropic; in AGENTS.md la regola 9 della base più l'inciso breve su `server/spendFile.ts`; kernel invariato a 0.12.3; censimento del glossario rigenerato; typecheck e suite intera verdi. Come in T587, non è provato con un vero salto della corrente. Sicurezza: nessuna superficie nuova oltre V-051.
