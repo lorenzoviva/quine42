@@ -124,6 +124,13 @@ export interface ChunkPlan {
    */
   climates?: boolean;
   /**
+   * The mark of the nature in the draft (T541): true, written by the kernel on every plan it makes, the generator drew its draft with the
+   * world's relief and geography (the bare rock of the massifs in a world of true relief, the land inside the islands of an archipelago);
+   * absent, a plan of before, laid again on the draft it was planned on, which saw neither (`world.nature()` reached the generator as a
+   * userdata its check took for nothing).
+   */
+  nature?: boolean;
+  /**
    * The mark of the wide streets (T548, ADR-0271): true, written by the kernel on every plan it makes, its roads (where the code the layout
    * digs with is a road by its name) are 2-4 tiles wide with the sidewalk at their sides (`widenStreets`); absent, a plan of before, whose
    * roads stay as they were laid (its things and its edits are per tile).

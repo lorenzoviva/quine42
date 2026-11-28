@@ -7284,7 +7284,7 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Quando è fatto: commit su `task/T574`; poi l'orchestratore integra T574, e `integra T523` toglie worktree e branch. Sicurezza: nessuna superficie nuova.
 - Esito: merge di T523 in task/T574 (2b21fc5b): in AGENTS.md restano sia il seme mescolato di T570 (ADR-0286) sia le facce fuse di T523 (ADR-0287); censimento del glossario rigenerato con lo script; nessun rimando di T523 ad ADR-0285 rimasto; kernel 0.12.0 invariato; in tests/forms-browser-cache l'attesa fissa di 20 ms diventa vi.waitFor perché cadeva sotto il carico della suite intera; typecheck verde, suite intera verde (340 file, 4472 test); docs/pipeline/PIANO.md modificato da altri e lasciato fuori dal commit; sicurezza: nessuna superficie nuova.
 
-### T575 · Integrare T541 nel base (conflitto sulla versione del kernel) — `da fare`
+### T575 · Integrare T541 nel base (conflitto sulla versione del kernel) — `fatto` (`2ed30612`)
 - Pipeline: claude · sforzo medium · stima 2% · approvato · priorità 0
 - Step: 45
 - Contesto: `integra T541` (il generatore del terreno legge `world.nature()` come vista, kernel 0.11.6, ADR-0285 nel suo branch) si è fermato su conflitti in `package.json`, `src/kernel/version.ts` e `universe/universe.json`: nel frattempo sono entrati nel base T570 (contratto 0.12, ADR-0286, kernel 0.12.0) e T523/T574 (ADR-0287); ADR-0285 nel base è già del generatore fuori dai posti (T569). Nasce da T541: `dossier T541`, `traccia T541`.
@@ -7292,3 +7292,4 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Test: suite intera e typecheck coi turni; `tests/natura-generatore.test.ts` e `tests/documenti.test.ts` verdi.
 - Browser: no (T541 l'ha già verificato).
 - Quando è fatto: commit su `task/T575`; poi l'orchestratore integra T575, e `integra T541` toglie worktree e branch. Sicurezza: nessuna superficie nuova.
+- Esito: fuso T541 (la natura nella bozza, ADR-0288) sul base 0.12.0; versione a 0.12.1 in `package.json`, `src/kernel/version.ts` e `universe/universe.json`; l'ADR 0288 e i suoi rimandi dicono kernel 0.12.1; censimento del glossario rigenerato; typecheck e suite intera verdi (`npm test` non parte per un errore di vitest su `minThreads`/`maxThreads`, la suite è girata con `node node_modules/vitest/vitest.mjs run`); `tests/natura-generatore.test.ts` e `tests/documenti.test.ts` verdi. Sicurezza: nessuna superficie nuova.

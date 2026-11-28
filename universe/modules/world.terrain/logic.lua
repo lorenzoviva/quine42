@@ -126,20 +126,18 @@ end
 
 -- Large-scale true relief signal shared between generate_chunk (when nature.relief == "true") and generate_relief:
 -- massifs with terraces and passes, gentle coastal slopes, and deep/shallow beds under water.
-local function relief_at(C, wx, wy, seed, islands, cont_in, h_in, river_dist_in)
+-- Always the continent's: in an archipelago the kernel lays its islands over it (islandRelief), and the places planned there stand on
+-- this relief (T541: it never saw the archipelago, and the ground under them stays as it was).
+local function relief_at(C, wx, wy, seed, cont_in, h_in, river_dist_in)
   local dist = math.sqrt(wx * wx + wy * wy)
   local cont = cont_in
   if not cont then
-    if islands then
-      cont = 0.5
-    else
-      local d = math.min(1, dist / 90)
-      cont = 0.5 + (vnoise(C, wx / 120, wy / 120, seed + 41) - 0.5) * 2 * d
-    end
+    local d = math.min(1, dist / 90)
+    cont = 0.5 + (vnoise(C, wx / 120, wy / 120, seed + 41) - 0.5) * 2 * d
   end
 
   -- Open sea: surface 0, deep bed below (with occasional reefs at -1).
-  if not islands and cont < 0.24 then
+  if cont < 0.24 then
     local reef = inoise(C, wx / 7, wy / 7, seed + 914) > 0.82
     local depth = reef and 1 or (8 + math.floor(20 * inoise(C, wx / 11, wy / 11, seed + 915) + 0.5))
     return -depth, -depth, 0
@@ -148,8 +146,8 @@ local function relief_at(C, wx, wy, seed, islands, cont_in, h_in, river_dist_in)
   -- Starting square stays gentle and welcoming; massifs rise beyond it.
   local origin_fade = smoothstep(8, 28, dist)
   -- Coasts slope down toward the sea so sandy beaches meet the water smoothly.
-  local coast_fade = islands and 1 or smoothstep(0.24, 0.34, cont)
-  local massif_coast = islands and 1 or smoothstep(0.26, 0.38, cont)
+  local coast_fade = smoothstep(0.24, 0.34, cont)
+  local massif_coast = smoothstep(0.26, 0.38, cont)
 
   local hills = (inoise(C, wx / 28, wy / 28, seed + 901) * 5 + inoise(C, wx / 12, wy / 12, seed + 902) * 2) * coast_fade
   local m_noise = 0.65 * iridge(C, wx / 150, wy / 150, seed + 911) + 0.35 * inoise(C, wx / 50, wy / 50, seed + 912)
@@ -171,7 +169,7 @@ local function relief_at(C, wx, wy, seed, islands, cont_in, h_in, river_dist_in)
   local coastal_water = false
   if not is_shallow then
     local h = h_in or fbm(C, wx, wy, seed)
-    coastal_water = not islands and cont < 0.28 and h < 0.45
+    coastal_water = cont < 0.28 and h < 0.45
     is_shallow = coastal_water or (h < 0.3)
   end
   if is_shallow then
@@ -204,7 +202,7 @@ local function tile_at(C, wx, wy, seed, islands, true_relief, climates)
   if true_relief then
     if fiume then return "w" end
     if road then return "p" end
-    local lv, _, massif = relief_at(C, wx, wy, seed, islands, cont, h, river_dist)
+    local lv, _, massif = relief_at(C, wx, wy, seed, cont, h, river_dist)
     -- In true relief, k is walkable bare mountain rock on massifs and ridges; snow caps the highest cold peaks.
     if massif > 0.35 or lv >= 24 then
       if lv >= 42 and temp < 0.55 and (not climates or climates.frozen) then return "n" end
@@ -245,9 +243,10 @@ end
 
 function M.generate_chunk(cx, cy, seed, size)
   local out, C = {}, {}
+  -- The nature reaches Lua as a read-only copy, a userdata and not a table (T541): is_data, never type(...) == "table".
   local nature = world.nature()
-  local islands = type(nature) == "table" and nature.geography == "archipelago"
-  local true_relief = type(nature) == "table" and nature.relief == "true"
+  local islands = is_data(nature) and nature.geography == "archipelago"
+  local true_relief = is_data(nature) and nature.relief == "true"
   local climates = admitted_climates(nature)
   for row = 0, size - 1 do
     for col = 0, size - 1 do
@@ -260,11 +259,9 @@ end
 -- Returns two lines of size*size comma-separated integers: surface/ground levels, then bed levels under water.
 function M.generate_relief(cx, cy, seed, size)
   local levels, beds, C = {}, {}, {}
-  local nature = world.nature()
-  local islands = type(nature) == "table" and nature.geography == "archipelago"
   for row = 0, size - 1 do
     for col = 0, size - 1 do
-      local lv, bd = relief_at(C, cx * size + col, cy * size + row, seed, islands)
+      local lv, bd = relief_at(C, cx * size + col, cy * size + row, seed)
       levels[#levels + 1] = lv
       beds[#beds + 1] = bd
     end
