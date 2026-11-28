@@ -177,9 +177,11 @@ describe('le tre vie', () => {
     const c = measure('lupo', 1, base, VPT, ['cloak', 'cuirass', 'helmet'], 'C', prepared, 1).measure;
     expect(a.meshBytes).toBe(0);
     expect(a.meshes).toBe(1 + figureMeshes(base, VPT).limbs.length + 3);
-    // On all fours the cloak does not fall: C changes colours only, and the meshes weigh what they weighed.
+    // On all fours the cloak does not fall: C changes colours only, and the meshes have the faces they had, one quad a face (fused, they
+    // depend on the colours: T523).
     expect(c.added).toBe(0);
-    expect(c.meshBytes).toBe(c.bareBytes);
+    const dressedC = dress(base, VPT, ['cloak', 'cuirass', 'helmet'], 'C', prepared).dressed;
+    expect(figureMeshes(dressedC, VPT, false).bytes).toBe(figureMeshes(base, VPT, false).bytes);
     expect(c.gap.mean).toBe(0);
     // A rigid mesh on a body it was not written for stands off it.
     expect(a.gap.mean).toBeGreaterThan(2);

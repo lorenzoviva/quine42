@@ -35,13 +35,14 @@ export interface FigureMeshes {
 
 /**
  * The meshes of a figure as the worker makes them (`formMeshes`, src/render/formmeshes.ts): the rig on the grid, the body without
- * its limbs, each limb round its joint. A dressed body (B, C) is a new figure: its rig, its meshes.
+ * its limbs, each limb round its joint. A dressed body (B, C) is a new figure: its rig, its meshes. The faces fused as in the worker
+ * (T523); `merge: false` one quad a face, as before.
  */
-export function figureMeshes(d: Dressed, vpt: number): FigureMeshes {
+export function figureMeshes(d: Dressed, vpt: number, merge = true): FigureMeshes {
   const t0 = performance.now();
   // The worker's own function; a dressed body has no animation of its own.
   const run = { grid: d.grid, palette: d.palette, model: { animations: [] } } as unknown as Parameters<typeof formMeshes>[0];
-  const m = formMeshes(run, { xml: '', seed: 1, vpt, rig: true });
+  const m = formMeshes(run, { xml: '', seed: 1, vpt, rig: true }, { merge });
   const bytes = meshBytes(m.body) + m.limbs.reduce((n, l) => n + meshBytes(l.mesh), 0);
   return { body: m.body, limbs: m.limbs, bytes, ms: performance.now() - t0 };
 }

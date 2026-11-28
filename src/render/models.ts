@@ -8,6 +8,7 @@ import { instanceGrid, type Form, type FormComp } from '../kernel/forms';
 import { handsOf, type Hand } from '../mj/hold';
 import { meshVoxels, stageGrid, type MeshData } from '../mj/mesh';
 import { casts, MAT } from './materials';
+import { FUSED } from './formmeshes';
 import type { Limb } from './entities';
 import type { FormMeshes } from './worker';
 
@@ -20,6 +21,8 @@ export function geometry(m: MeshData): THREE.BufferGeometry {
   if (m.glow) g.setAttribute('glow', new THREE.BufferAttribute(m.glow, 1));
   if (m.alpha) g.setAttribute('alpha', new THREE.BufferAttribute(m.alpha, 1));
   if (m.part) g.setAttribute('part', new THREE.BufferAttribute(m.part, 1));
+  // Where each vertex is in the grid, from which the shader takes the grain of the voxels a fused face spans (T523, `addVoxelGrain`).
+  if (m.voxel) g.setAttribute('voxel', new THREE.BufferAttribute(m.voxel, 4));
   g.setIndex(new THREE.BufferAttribute(m.indices, 1));
   if (m.opaqueCount !== undefined) {
     if (m.opaqueCount > 0) g.addGroup(0, m.opaqueCount, 0);
@@ -138,7 +141,7 @@ export function changedBody(k: Kernel, f: Form, done: string[], out?: readonly s
   let g = changed.get(key);
   if (!g) {
     const grid = instanceGrid(k.forms, f, done, out);
-    changed.set(key, (g = geometry(meshVoxels(grid, f.result!.palette, { vpt: f.vpt, underside: false }))));
+    changed.set(key, (g = geometry(meshVoxels(grid, f.result!.palette, { vpt: f.vpt, underside: false, merge: FUSED }))));
     shared.add(g);
   }
   return g;
@@ -180,7 +183,7 @@ export function stagedBody(k: Kernel, f: Form, done: string[], stadio: number): 
   if (!g) {
     const grid = done.length ? instanceGrid(k.forms, f, done) : f.result!.grid;
     const s = stageGrid(grid, f.result!.palette, stadio, { base: f.base, vpt: f.vpt, site: true });
-    staged.set(key, (g = geometry(meshVoxels(s.grid, s.palette, { vpt: f.vpt, underside: false }))));
+    staged.set(key, (g = geometry(meshVoxels(s.grid, s.palette, { vpt: f.vpt, underside: false, merge: FUSED }))));
     shared.add(g);
   }
   return g;

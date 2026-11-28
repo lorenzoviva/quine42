@@ -30,8 +30,8 @@ export interface FormMeshes {
  * A body stands on the ground: the faces that look down from the floor of its grid are never seen and are left out (T356); a limb keeps
  * them, a foot swings up.
  */
-function figureMeshes(g: VoxelGrid, pal: Record<string, PaletteEntry>, vpt: number, sway: boolean | undefined, limbs?: readonly Limb[]): Pick<FormMeshes, 'body' | 'limbs'> {
-  const mesh = (only?: (i: number) => boolean, pivot?: [number, number, number]) => meshVoxels(g, pal, { vpt, sway, ...(only ? { only } : { underside: false }), ...(pivot ? { pivot } : {}) });
+function figureMeshes(g: VoxelGrid, pal: Record<string, PaletteEntry>, vpt: number, sway: boolean | undefined, limbs: readonly Limb[] | undefined, merge: boolean): Pick<FormMeshes, 'body' | 'limbs'> {
+  const mesh = (only?: (i: number) => boolean, pivot?: [number, number, number]) => meshVoxels(g, pal, { vpt, sway, merge, ...(only ? { only } : { underside: false }), ...(pivot ? { pivot } : {}) });
   if (!limbs) return { body: mesh(), limbs: [] };
   const moving = new Set<number>();
   for (const l of limbs) for (const c of l.cells) moving.add(c);
@@ -45,13 +45,30 @@ function figureMeshes(g: VoxelGrid, pal: Record<string, PaletteEntry>, vpt: numb
   return { body, limbs: out };
 }
 
-export function formMeshes(r: ReturnType<typeof runForm>, req: FormRequest): FormMeshes {
+/**
+ * Whether the game fuses the faces of its forms (T523, ADR-0285): always, but with `?nonfuse` in the address, which shows the meshes of
+ * before (one quad a face of a voxel, the grain in the colours) to compare them, as `?classica` shows the look of before.
+ */
+export function facesFused(search: string): boolean {
+  return !new URLSearchParams(search).has('nonfuse');
+}
+
+/** Whether this page fuses the faces (`facesFused`); outside a page (the tests, the lab's scripts, a worker) always, as the game. */
+export const FUSED = typeof location === 'undefined' || typeof document === 'undefined' || facesFused(location.search);
+
+/** How the meshes of a form are made: with the faces fused (T523), the default, or one quad a face as before (`merge: false`). */
+export interface MeshMaking {
+  merge?: boolean;
+}
+
+export function formMeshes(r: ReturnType<typeof runForm>, req: FormRequest, o: MeshMaking = {}): FormMeshes {
   const g = r.grid;
   const pal = r.palette;
+  const merge = o.merge !== false;
   const grid3 = { ...g, log: [] as number[], epoch: 0 };
-  const figure = figureMeshes(g, pal, req.vpt, req.sway, req.rig ? rig(grid3, pal).limbs : undefined);
+  const figure = figureMeshes(g, pal, req.vpt, req.sway, req.rig ? rig(grid3, pal).limbs : undefined, merge);
   const clip = r.model.animations[0];
-  const frames = clip ? clipFrames(grid3, clip, req.seed).map((f) => meshVoxels(f, pal, { vpt: req.vpt, sway: req.sway, underside: false })) : [];
+  const frames = clip ? clipFrames(grid3, clip, req.seed).map((f) => meshVoxels(f, pal, { vpt: req.vpt, sway: req.sway, underside: false, merge })) : [];
   return { ...figure, frames };
 }
 
@@ -65,6 +82,8 @@ export interface DressRequest {
   vpt: number;
   pieces: WornPiece[];
   seed: number;
+  /** The faces fused (T523), unless false (`?nonfuse`). */
+  merge?: boolean;
 }
 
 /** A dressed figure's meshes (no frames: an animated figure shows its body while it wears something), and how each thing went on. */
@@ -88,5 +107,5 @@ export function dressMeshes(req: DressRequest): DressedMeshes {
     return x + p + (y + p) * X2 + z * X2 * Y2;
   };
   const moved: Limb[] = limbs.map((l) => ({ ...l, cells: l.cells.map(shift), joint: [l.joint[0] + p, l.joint[1] + p, l.joint[2]] }));
-  return { ...figureMeshes(dressed.grid, dressed.palette, req.vpt, false, moved), frames: [], changes: dressed.changes };
+  return { ...figureMeshes(dressed.grid, dressed.palette, req.vpt, false, moved, req.merge !== false), frames: [], changes: dressed.changes };
 }

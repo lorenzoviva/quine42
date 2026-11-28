@@ -6,8 +6,8 @@
 // (e.g. circuito-3D with 32 animation frames) run once and reload instantly across sessions and seeds.
 
 import { formKey, runForm, type FormRequest, type FormResult, type FormRunner } from '../kernel/forms';
-import type { DressAnswer, DressedMeshes, DressRequest, FormMeshes, MeshAnswer, MeshRead, WorkerAnswer } from './worker';
-import { dressMeshes } from './formmeshes';
+import type { DressAnswer, DressedMeshes, DressRequest, FormJob, FormMeshes, MeshAnswer, MeshRead, WorkerAnswer } from './worker';
+import { dressMeshes, facesFused } from './formmeshes';
 import type { MeshData } from '../mj/mesh';
 
 /**
@@ -15,8 +15,9 @@ import type { MeshData } from '../mj/mesh';
  * half models, and nothing in them says so. 3 (T164): the keys changed, the old ones would only take room. 4 (T175): every entry says when it
  * was last used and how much it weighs, and those saved before do not. 5 (T212): grids and meshes in two stores; moving 1.8 GB across while the page
  * waits would cost more than making them again, once. 6 (T89b): the meshes carry their parts, and without them a model has no ink inside.
+ * 7 (T523): the faces fused, the grain in a `voxel` attribute; the meshes of before would still look right, but with all their triangles.
  */
-export const FORMS_DB_VERSION = 6;
+export const FORMS_DB_VERSION = 7;
 
 /**
  * The most the page keeps ready beyond what it has drawn, and the most the persistent cache keeps, in bytes of arrays (ADR-0108, measures there).
@@ -52,8 +53,13 @@ export function keepsFormsOnDisk(place: { hostname: string; port: string; search
   return LASTING_PORTS.includes(place.port) || new URLSearchParams(place.search).has('formecache');
 }
 
+/** Whether the forms of this page may stay on disk, also with what it shows: never the meshes of before the faces were fused (`?nonfuse`, T523). */
+export function keepsFormsHere(place: { hostname: string; port: string; search: string }): boolean {
+  return keepsFormsOnDisk(place) && facesFused(place.search);
+}
+
 /** The bytes of the arrays of a mesh. */
-const meshBytes = (m: MeshData): number => [m.positions, m.normals, m.colors, m.indices, m.sway, m.glow, m.alpha, m.part].reduce((n, a) => n + (a?.byteLength ?? 0), 0);
+const meshBytes = (m: MeshData): number => [m.positions, m.normals, m.colors, m.indices, m.sway, m.glow, m.alpha, m.part, m.voxel].reduce((n, a) => n + (a?.byteLength ?? 0), 0);
 
 /** The bytes of the meshes of a figure (its body, its limbs, its frames). */
 export const meshesBytes = (m: FormMeshes): number => meshBytes(m.body) + m.limbs.reduce((n, l) => n + meshBytes(l.mesh), 0) + m.frames.reduce((n, f) => n + meshBytes(f), 0);
@@ -91,6 +97,7 @@ function restoreMesh(m: MeshData): MeshData {
   if (m.sway && !(m.sway instanceof Float32Array)) m.sway = new Float32Array(m.sway);
   if (m.glow && !(m.glow instanceof Float32Array)) m.glow = new Float32Array(m.glow);
   if (m.alpha && !(m.alpha instanceof Float32Array)) m.alpha = new Float32Array(m.alpha);
+  if (m.voxel && !(m.voxel instanceof Uint16Array)) m.voxel = new Uint16Array(m.voxel);
   return m;
 }
 
@@ -317,6 +324,8 @@ export class WorkerRunner implements FormRunner {
   /** Workers made so far, the first ones and those that took the place of one that stopped: past `maxWorkers` none is made again. */
   private made = 0;
   private maxWorkers = 0;
+  /** One quad a face as before the faces were fused (T523): only with `?nonfuse` in the page's address, to compare. */
+  private flat = typeof location !== 'undefined' && typeof document !== 'undefined' && !facesFused(location.search);
 
   constructor(
     n = Math.max(1, Math.min(4, (typeof navigator !== 'undefined' ? navigator.hardwareConcurrency || 4 : 4) - 1)),
@@ -326,7 +335,7 @@ export class WorkerRunner implements FormRunner {
     private maxEntries = FORM_ENTRIES,
     private watchdogMs = FORM_WATCHDOG_MS,
   ) {
-    const onDisk = typeof indexedDB !== 'undefined' && (typeof location === 'undefined' || keepsFormsOnDisk(location));
+    const onDisk = typeof indexedDB !== 'undefined' && (typeof location === 'undefined' || keepsFormsHere(location));
     this.store = store ?? (onDisk ? new IdbFormStore() : new MemoryFormStore());
     if (typeof Worker !== 'undefined' || workerFactory) {
       if (n > 0 && this.store instanceof IdbFormStore) this.store.meshReader = (read) => this.readInWorker(read);
@@ -603,12 +612,12 @@ export class WorkerRunner implements FormRunner {
     }
     while (this.idle.length && this.queue.length) {
       const job = this.queue.shift()!;
-      this.post(this.idle.pop()!, { id: job.id, req: job.req });
+      this.post(this.idle.pop()!, { id: job.id, req: job.req, ...(this.flat ? { flat: true } : {}) });
     }
   }
 
   /** A job (or a read) to a worker, which has `watchdogMs` to answer: a program stops itself well before (`MAX_FORM_TIME`), a worker that hangs does not. */
-  private post(w: Worker, msg: { id: number; req: FormRequest } | { id: number; read: MeshRead } | { id: number; dress: DressRequest }, transfer: Transferable[] = []): void {
+  private post(w: Worker, msg: FormJob | { id: number; read: MeshRead } | { id: number; dress: DressRequest }, transfer: Transferable[] = []): void {
     const watchdog = setTimeout(() => this.lose(w, 'il worker non risponde'), this.watchdogMs);
     (watchdog as { unref?: () => void }).unref?.();
     this.workers.set(w, { job: msg.id, watchdog });
