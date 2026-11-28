@@ -411,6 +411,18 @@ suoi test di conformità girati da `it.fails` a `it`. Le stime sono nella scala 
 | A1-13 | **L'esportazione**: `src/mj/export.ts` (la tabella del § 3.8), il testo, le risorse e la riga di `models.xml`; dove si offre (laboratorio, editor, sito) | claude · high · 6% | A1-8 | ogni programma esportabile del seme e dei test: l'esportato nel riferimento = il nostro motore |
 | A1-14 | **La varianza, dopo**: la stessa misura di questo task sul motore allineato e, con l'autore, una prova pagata degli Scultori coi prompt nuovi | claude · high · 3% (più la prova pagata) | A1-11, A1-12 | — |
 
+**A1-8 è fatto** (T533, [ADR-0278](../adr/0278-la-migrazione-0-10-0-11.md), [`migrazione.md`](../../lab/banco/conformita/migrazione.md)):
+dal kernel 0.11.0 ogni programma gira con la semantica dell'originale (`DEFAULT_SEMANTICS`), la nostra solo dove si chiede (il rilievo
+collinare, su cui i luoghi sono pianificati, i banchi, i test del flusso di prima); con `mj` un `<import>` di una sequenza è scritto al suo
+posto. La migrazione 0.10 → 0.11 porta i programmi dei modelli, degli strati degli ambienti e degli automi a regole (`portProgram` in
+`src/mj/port.ts`, le riscritture del § 6.2 e tre in più che la misura ha trovato: le regole che possono scrivere ciò che c'è ristrette a ciò
+che cambiano, `path` con un passo in una sequenza, i passi di `convolution`; i pesi di una `one` come copie delle regole, al posto dei nodi
+separati della risposta 4, perché le copie tengono la scelta com'era e l'ordine dei nodi no); ciò che lascia a mano va nelle mancanze. Il
+seme (45 programmi su 144; a mano la ruota, la stessa di prima voxel per voxel, e il circuito), i banchi, le risposte offline dello
+Scultore sono portati; il forte dell'autore ha la sua copia accanto (`forte-handmade-mj.xml`, una moneta per piano). Misura: i 144
+programmi del seme e gli 858 dei cinque universi finiscono tutti nel loro tempo (prima 81 corse su 722 no), i programmi che non tirano a
+caso danno la griglia di prima voxel per voxel, uno solo non regge più il validatore (`orichalcum/chiave-inglese`, allo Scultore).
+
 **A1-7 è fatto** (T532, [ADR-0277](../adr/0277-le-prestazioni-del-motore-allineato.md), [`prestazioni.md`](../../lab/banco/conformita/prestazioni.md)):
 la misura (`lab/scripts/prestazioni-mj.ts`: ogni programma del seme, dei cinque universi e di mxgmn come il gioco ne fa le forme, con le due
 semantiche, due semi) ha trovato quattro costi dell'algoritmo dell'originale preso alla lettera, e il motore allineato li toglie senza

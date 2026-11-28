@@ -89,6 +89,5 @@
   <all steps="7"><rule in="B P" out="P X"/><rule in="B* *P" out="P* *X"/></all>
   <prl in="P" out="X"/>
   <!-- i cristalli si ispessiscono a caso -->
-  <prl in="BX" out="*X" p="0.3" steps="1"/>
   <prl in="B F" out="* D" p="0.3" steps="1"/>
 </sequence>

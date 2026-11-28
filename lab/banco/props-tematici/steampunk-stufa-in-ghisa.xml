@@ -48,7 +48,10 @@
   <one steps="4" in="B r" out="r E"/>
   <one steps="10">
     <rule in="B r" out="r E"/>
-    <rule in="B r" out="B c" p="0.25"/>
+    <rule in="B r" out="r E"/>
+    <rule in="B r" out="r E"/>
+    <rule in="B r" out="r E"/>
+    <rule in="B r" out="B c"/>
   </one>
   <all in="c" out="r"/>
   <one steps="1" in="Br" out="cO"/>

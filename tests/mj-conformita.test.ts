@@ -49,7 +49,8 @@ function reference(xml: string, size: [number, number, number], seed: number, st
  * original's text, read as it is with the original's errors (T531: `original`, `strict`); `semantics` the switch (T526).
  */
 function ours(xml: string, size: [number, number, number], seed: number, steps: number, start: string, semantics?: 'mj'): Outcome {
-  const m = compileMjx(xml, { size, original: true, strict: true, ...(semantics ? { semantics } : {}) });
+  // Without `semantics`, the flow of before (T533: the contract 0.11 runs under the original's; ours is said where it is measured).
+  const m = compileMjx(xml, { size, original: true, strict: true, semantics: semantics ?? 'ours' });
   const values = /values="([^"]*)"/.exec(xml)![1];
   const alphabet = ['.', ...[...values].slice(1)];
   const g: Grid3 = { X: size[0], Y: size[1], Z: size[2], cells: new Uint8Array(size[0] * size[1] * size[2]), alphabet, log: [], epoch: 0 };

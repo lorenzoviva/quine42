@@ -142,7 +142,7 @@ function rowOf(start: string, empty: string): Grid3 {
 /** Our engine on a case: with `semantics` the switch of the original's semantics (T526, ADR-0263), on for the run and the program. */
 function go(c: Pick<Case, 'xml' | 'start'>, seed = 1, maxSteps = 200, semantics?: 'mj'): Outcome {
   const empty = /values="(.)/.exec(c.xml)![1];
-  const p = compileMjx(c.xml, { size: [c.start.length, 1, 1], ...(semantics ? { semantics } : {}) }).program;
+  const p = compileMjx(c.xml, { size: [c.start.length, 1, 1], semantics: semantics ?? 'ours' }).program;
   const r = runOn(rowOf(c.start, empty), p, seed, maxSteps);
   return { letters: Array.from(r.grid.cells, (v) => (v === 0 ? empty : r.grid.alphabet[v])).join(''), steps: r.steps, finished: r.finished };
 }
@@ -200,7 +200,7 @@ describe('<markov> e <sequence> nel nostro motore contro MarkovJunior di mxgmn (
     </markov>
   </sequence>`;
   const tower = (seed: number, xml = storeys, semantics?: 'mj') => {
-    const p = compileMjx(xml, { size: [2, 2, 64], ...(semantics ? { semantics } : {}) }).program;
+    const p = compileMjx(xml, { size: [2, 2, 64], semantics: semantics ?? 'ours' }).program;
     const r = run(p, seed, 20_000);
     const F = r.grid.alphabet.indexOf('F');
     return { storeys: Array.from(r.grid.cells).filter((c) => c === F).length / 3, finished: r.finished };

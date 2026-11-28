@@ -175,7 +175,9 @@ describe('convchain', () => {
     expect(() => compileMjx(ok.replace('white', 'n="5" white'), { size: [4, 4, 1], files })).toThrow(/da 1 a 4/);
     // Without steps it goes on until the run's budget: the steps are its sweeps.
     expect(run(compileMjx(ok, { size: [4, 4, 1], files }).program, 1, 30).steps).toBe(30);
-    expect(run(compileMjx(ok.replace('white="A"', 'white="A" steps="3"'), { size: [4, 4, 1], files }).program, 1, 30).steps).toBe(3);
+    expect(run(compileMjx(ok.replace('white="A"', 'white="A" steps="3"'), { size: [4, 4, 1], files, semantics: 'ours' }).program, 1, 30).steps).toBe(3);
+    // Under the original's semantics (the contract 0.11) the run counts the turn in which it ends too (T527, T533).
+    expect(run(compileMjx(ok.replace('white="A"', 'white="A" steps="3"'), { size: [4, 4, 1], files }).program, 1, 30).steps).toBe(4);
   });
 
   // T469, ADR-0240: the sample written in the node, and a grid of more layers, where every layer that holds `on` cells is a flat grid of its own.
@@ -184,10 +186,11 @@ describe('convchain', () => {
 
   it('su una griglia piana come prima, voxel per voxel (le impronte del motore di prima di T469)', () => {
     const cc = OFFICIAL.find((m) => m.name === 'ChainDungeon')!;
-    const d = compileMjx(cc.xml, { size: [30, 30, 1], files: cc.files });
+    // The fingerprints of before, under the flow of before (T533).
+    const d = compileMjx(cc.xml, { size: [30, 30, 1], files: cc.files, semantics: 'ours' });
     expect([1, 2].map((seed) => print(run(d.program, seed, 5_000_000).grid))).toEqual(['87cb8b3c32ad', '7c24b116e274']);
     const m = OFFICIAL.find((m) => m.name === 'ChainDungeonMaze')!;
-    const e = compileMjx(m.xml, { size: [48, 40, 1], files: m.files });
+    const e = compileMjx(m.xml, { size: [48, 40, 1], files: m.files, semantics: 'ours' });
     expect(print(run(e.program, 1, 5_000_000).grid)).toBe('5957175fb3c1');
   });
 

@@ -35,8 +35,8 @@
   <box at="0 0 8" size="1 1 8" color="h"/>
   <one in="h" out="k" steps="1"/>
   <all in="h" out="B"/>
-  <all in="k*" out="kk"/>
-  <all in="* k" out="k *"/>
+  <all in="k[BNnTIGVhrswabc]" out="kk"/>
+  <all in="[BNnTIGVhrswabc] k" out="k *"/>
   <all in="k" out="B"/>
   <all in="B V" out="* T"/>
   <all in="T V" out="* T" steps="1"/>

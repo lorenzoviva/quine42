@@ -15,8 +15,12 @@ il laboratorio ne conserva i passi e li mostra come animazione («cresce»).
   <one in="X B" out="B X"/>
   <!-- Lo stelo: la punta sale lasciando lo stelo dietro di sé, ogni tanto piega di lato. -->
   <one steps="20">
-    <rule in="B X" out="X G" p="5"/>
-    <rule in="*B X*" out="*X G*" p="1"/>
+    <rule in="B X" out="X G"/>
+    <rule in="B X" out="X G"/>
+    <rule in="B X" out="X G"/>
+    <rule in="B X" out="X G"/>
+    <rule in="B X" out="X G"/>
+    <rule in="*B X*" out="*X G*"/>
   </one>
   <!-- Foglie: dallo stelo, verso l'esterno e un poco in alto. -->
   <one in="*BB GBB" out="*LL *L*" steps="3"/>

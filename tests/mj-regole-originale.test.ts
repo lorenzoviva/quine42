@@ -43,7 +43,7 @@ function text(g: Grid3, empty: string): string {
 
 /** Our engine from an empty box with the original's origin, the switch on unless told `ours`: its grid, steps and end. */
 function ours(p: Program, seed: number, semantics: 'mj' | 'ours' = 'mj') {
-  const m = compileMjx(p.xml, { size: p.size, original: true, strict: true, ...(semantics === 'mj' ? { semantics } : {}) });
+  const m = compileMjx(p.xml, { size: p.size, original: true, strict: true, semantics });
   const r = run(m.program as Program3, seed, p.steps);
   return { text: text(r.grid, m.background), steps: r.steps, finished: r.finished };
 }

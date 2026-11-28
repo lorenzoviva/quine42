@@ -113,9 +113,22 @@
   <prl><rule in="u" out="B"/><rule in="#1" out="B"/><rule in="#2" out="B"/><rule in="#3" out="B"/></prl>
   <!-- corna: due punte che salgono e piegano -->
   <one steps="10">
-    <rule in="B P" out="P A" p="1"/>
-    <rule in="B* *P" out="P* *A" p="2"/>
-    <rule in="B*B *P*" out="P*P *A*" p="0.2"/>
+    <rule in="B P" out="P A"/>
+    <rule in="B P" out="P A"/>
+    <rule in="B P" out="P A"/>
+    <rule in="B P" out="P A"/>
+    <rule in="B P" out="P A"/>
+    <rule in="B* *P" out="P* *A"/>
+    <rule in="B* *P" out="P* *A"/>
+    <rule in="B* *P" out="P* *A"/>
+    <rule in="B* *P" out="P* *A"/>
+    <rule in="B* *P" out="P* *A"/>
+    <rule in="B* *P" out="P* *A"/>
+    <rule in="B* *P" out="P* *A"/>
+    <rule in="B* *P" out="P* *A"/>
+    <rule in="B* *P" out="P* *A"/>
+    <rule in="B* *P" out="P* *A"/>
+    <rule in="B*B *P*" out="P*P *A*"/>
   </one>
   <prl in="P" out="A"/>
   <!-- 7 punte a caso sulla faccia alta di F, alte fino a 3 -->

@@ -69,6 +69,6 @@
   <!-- i cavi partono dalla piattaforma e corrono dritti -->
   <!-- 6 rami nati a caso sui fianchi di S: ognuno va dalla sua parte e a volte sale -->
   <one steps="6" symmetry="()"><rule in="SB" out="*e"/><rule in="BS" out="w*"/><rule in="S/B" out="*/s"/><rule in="B/S" out="n/*"/></one>
-  <prl steps="14" symmetry="()"><rule in="eB" out="Ke" p="0.95"/><rule in="*B e*" out="*e K*" p="0"/><rule in="Bw" out="wK" p="0.95"/><rule in="B* *w" out="w* *K" p="0"/><rule in="s/B" out="K/s" p="0.95"/><rule in="*/B s/*" out="*/s K/*" p="0"/><rule in="B/n" out="n/K" p="0.95"/><rule in="B/* */n" out="n/* */K" p="0"/></prl>
+  <prl steps="14" symmetry="()"><rule in="eB" out="Ke" p="0.95"/><rule in="*B e*" out="*e K*"/><rule in="Bw" out="wK" p="0.95"/><rule in="B* *w" out="w* *K"/><rule in="s/B" out="K/s" p="0.95"/><rule in="*/B s/*" out="*/s K/*"/><rule in="B/n" out="n/K" p="0.95"/><rule in="B/* */n" out="n/* */K"/></prl>
   <prl><rule in="e" out="E"/><rule in="w" out="E"/><rule in="s" out="E"/><rule in="n" out="E"/></prl>
 </sequence>

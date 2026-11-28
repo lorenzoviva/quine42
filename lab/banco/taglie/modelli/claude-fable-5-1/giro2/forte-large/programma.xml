@@ -5,41 +5,39 @@
   <union symbol="%" values="vY"/>
   <map scale="1/5 1/5 1" values="BHEhwscWtgGdnrmQaX" symmetry="()">
     <rule in="E" out="E"/><rule in="H" out="H"/>
-    <sequence symmetry="(xy)">
-      <!-- mastio: linea per H, 4 dietro e una a caso, 4 davanti e una a caso; un lato cresce di una cella a caso -->
-      <all in="E/[Hh]" out="h/*" symmetry="()" steps="4"/>
-      <prl in="E/h" out="h/*" p="0.5" steps="1" symmetry="()"/>
-      <all in="[Hh]/E" out="*/h" symmetry="()" steps="4"/>
-      <prl in="h/E" out="*/h" p="0.5" steps="1" symmetry="()"/>
-      <prl in="HE" out="*X" p="0.5" steps="1" symmetry="(x)"/>
-      <all in="[HhX]E" out="*h" symmetry="(x)" steps="4"/>
-      <prl in="X" out="h"/>
-      <all in="hE/*h" out="*h/**"/><all in="*h/hE" out="**/*h"/>
-      <all in="hE" out="*w"/>
-      <all in="wE/*w" out="*w/**"/>
-      <!-- scala contro il muro di fondo, a sinistra o a destra -->
-      <one in="wwwwwww/whhhhhh/whhhhhh" out="*******/***ssss/***ssss" symmetry="(x)" steps="1"/>
-      <!-- cortile, piu' largo dove la terra continua -->
-      <all in="wE" out="*c" steps="1"/><all in="cE/*c" out="*c/**"/>
-      <all in="cEEEEEEE" out="*cccc***" steps="1"/><all in="cE/*c" out="*c/**"/>
-      <!-- cinta, doppia dove c'e' spazio -->
-      <all in="cE" out="*W"/><all in="WE/*W" out="*W/**"/>
-      <all in="WEEEEE" out="*W****" steps="1"/><all in="WE/*W" out="*W/**"/>
-      <!-- torri agli angoli, una e' il torrione -->
-      <all in="EE/EW" out="**/*t"/>
-      <all steps="2"><rule in="t[EW]" out="*t"/><rule in="t*/*[EW]" out="**/*t"/></all>
-      <one in="t" out="g" steps="1"/><all in="gt" out="*g"/>
-      <!-- l'uscita in asse -->
-      <all in="H/h" out="*/m" symmetry="()" steps="1"/><all in="m/h" out="*/m" symmetry="()"/>
-      <all in="m/w" out="*/d" symmetry="()" steps="1"/><all in="[dn]/c" out="*/n" symmetry="()"/>
-      <all in="[nG]/W" out="*/G" symmetry="()"/><all in="[Gr]/E" out="*/r" symmetry="()"/>
-      <all in="dw" out="*d" symmetry="(x)" steps="1"/><all in="nc" out="*n" symmetry="(x)" steps="1"/>
-      <all in="GW" out="*G" symmetry="(x)" steps="1"/><all in="rE" out="*r" symmetry="(x)" steps="1"/>
-      <prl><rule in="m" out="h"/><rule in="H" out="h"/></prl>
-      <!-- cortile grande: caserma contro la cinta e pozzo -->
-      <one in="Wccccc/Wccccc/Wccccc/Wccccc/Wccccc/Wccccc/Wccccc/Wccccc" out="******/*aaaa*/*aaaa*/*aaaa*/*aaaa*/*aaaa*/*aaaa*/******" steps="1"/>
-      <one in="ccccc/ccccc/ccccc/ccccc/ccccc" out="*****/*****/**Q**/*****/*****" steps="1"/>
-    </sequence>
+    <!-- mastio: linea per H, 4 dietro e una a caso, 4 davanti e una a caso; un lato cresce di una cella a caso -->
+    <all in="E/[Hh]" out="h/*" symmetry="()" steps="4"/>
+    <prl in="E/h" out="h/*" p="0.5" steps="1" symmetry="()"/>
+    <all in="[Hh]/E" out="*/h" symmetry="()" steps="4"/>
+    <prl in="h/E" out="*/h" p="0.5" steps="1" symmetry="()"/>
+    <prl in="HE" out="*X" p="0.5" steps="1" symmetry="(x)"/>
+    <all in="[HhX]E" out="*h" symmetry="(x)" steps="4"/>
+    <prl in="X" out="h" symmetry="(xy)"/>
+    <all in="hE/*h" out="*h/**" symmetry="(xy)"/><all in="*h/hE" out="**/*h" symmetry="(xy)"/>
+    <all in="hE" out="*w" symmetry="(xy)"/>
+    <all in="wE/*w" out="*w/**" symmetry="(xy)"/>
+    <!-- scala contro il muro di fondo, a sinistra o a destra -->
+    <one in="wwwwwww/whhhhhh/whhhhhh" out="*******/***ssss/***ssss" symmetry="(x)" steps="1"/>
+    <!-- cortile, piu' largo dove la terra continua -->
+    <all in="wE" out="*c" steps="1" symmetry="(xy)"/><all in="cE/*c" out="*c/**" symmetry="(xy)"/>
+    <all in="cEEEEEEE" out="*cccc***" steps="1" symmetry="(xy)"/><all in="cE/*c" out="*c/**" symmetry="(xy)"/>
+    <!-- cinta, doppia dove c'e' spazio -->
+    <all in="cE" out="*W" symmetry="(xy)"/><all in="WE/*W" out="*W/**" symmetry="(xy)"/>
+    <all in="WEEEEE" out="*W****" steps="1" symmetry="(xy)"/><all in="WE/*W" out="*W/**" symmetry="(xy)"/>
+    <!-- torri agli angoli, una e' il torrione -->
+    <all in="EE/EW" out="**/*t" symmetry="(xy)"/>
+    <all steps="2" symmetry="(xy)"><rule in="t[EW]" out="*t"/><rule in="t*/*[EW]" out="**/*t"/></all>
+    <one in="t" out="g" steps="1" symmetry="(xy)"/><all in="gt" out="*g" symmetry="(xy)"/>
+    <!-- l'uscita in asse -->
+    <all in="H/h" out="*/m" symmetry="()" steps="1"/><all in="m/h" out="*/m" symmetry="()"/>
+    <all in="m/w" out="*/d" symmetry="()" steps="1"/><all in="[dn]/c" out="*/n" symmetry="()"/>
+    <all in="[nG]/W" out="*/G" symmetry="()"/><all in="[Gr]/E" out="*/r" symmetry="()"/>
+    <all in="dw" out="*d" symmetry="(x)" steps="1"/><all in="nc" out="*n" symmetry="(x)" steps="1"/>
+    <all in="GW" out="*G" symmetry="(x)" steps="1"/><all in="rE" out="*r" symmetry="(x)" steps="1"/>
+    <prl symmetry="(xy)"><rule in="m" out="h"/><rule in="H" out="h"/></prl>
+    <!-- cortile grande: caserma contro la cinta e pozzo -->
+    <one in="Wccccc/Wccccc/Wccccc/Wccccc/Wccccc/Wccccc/Wccccc/Wccccc" out="******/*aaaa*/*aaaa*/*aaaa*/*aaaa*/*aaaa*/*aaaa*/******" steps="1" symmetry="(xy)"/>
+    <one in="ccccc/ccccc/ccccc/ccccc/ccccc" out="*****/*****/**Q**/*****/*****" steps="1" symmetry="(xy)"/>
     <map scale="5 5 1" values="BEhwscWtgGnrQefFPqbLVvYDZApyJTkOoNMU#20#21#90#91#92#94" symmetry="()">
       <rule in="E" out="EEEEE/EEEEE/EEEEE/EEEEE/EEEEE"/>
       <rule in="h" out="hhhhh/hhhhh/hhhhh/hhhhh/hhhhh"/>
@@ -55,45 +53,43 @@
       <rule in="g" out="ggggg/ggggg/ggggg/ggggg/ggggg"/>
       <rule in="Q" out="ccccc/cQQQc/cQQQc/cQQQc/ccccc"/>
       <rule in="a" out="eeeee/eeeee/eeeee/eeeee/eeeee"/>
-      <sequence symmetry="(xy)">
-        <!-- pali della caserma agli angoli della tettoia -->
-        <all in="cc/ce" out="**/*p"/>
-        <all in="WW/ce" out="**/*p"/>
-        <!-- B. muri del mastio: pietra, fascia delle finestre, pietra; due piani; cima a 65 -->
-        <all in="B w" out="w q" steps="6"/><all in="B w" out="w b" steps="14"/><all in="B w" out="w q" steps="12"/>
-        <all in="B w" out="w q" steps="6"/><all in="B w" out="w b" steps="14"/><all in="B w" out="w q" steps="12"/>
-        <all in="B w" out="w q" steps="1"/>
-        <prl in="w" out="q"/>
-        <!-- pavimenti del mastio e striscia della scala -->
-        <all steps="1"><rule in="B h" out="h f"/><rule in="B s" out="s f"/></all>
-        <all in="B s" out="s T" steps="1"/>
-        <all in="B h" out="h B" steps="31"/><all in="B s" out="s B" steps="30"/>
-        <all steps="1"><rule in="B h" out="h F"/><rule in="B s" out="s F"/></all>
-        <all steps="31"><rule in="B h" out="h B"/><rule in="B s" out="s B"/></all>
-        <prl><rule in="h" out="P"/><rule in="s" out="P"/></prl>
-        <!-- cinta, porta carraia, torri, torrione -->
-        <all in="B W" out="W V" steps="23"/><prl in="W" out="V"/>
-        <all in="B G" out="G D" steps="39"/><prl in="G" out="D"/>
-        <all in="B t" out="t v" steps="39"/><prl in="t" out="v"/>
-        <all in="B g" out="g Y" steps="55"/><prl in="g" out="Y"/>
-        <!-- pozzo: vera di pietra e acqua -->
-        <all in="B Q" out="Q Z" steps="3"/><prl in="Q" out="A"/>
-        <!-- caserma: pali e tettoia a 34 -->
-        <all in="B p" out="p p" steps="34"/>
-        <all in="B e" out="y *" steps="1"/><all in="B y" out="y B" steps="33"/><prl in="y" out="J"/>
-        <!-- C. le porte: dal lastricato nel muro del mastio, dalla strada nella porta carraia -->
-        <all in="q/n" out="O/*" symmetry="()" steps="1"/><all in="q/O" out="O/*" symmetry="()" steps="4"/>
-        <all in="D/r" out="O/*" symmetry="()" steps="1"/><all in="D/O" out="O/*" symmetry="()" steps="9"/>
-        <import file="part-door"/>
-        <!-- finestre nella fascia, poi la fascia torna pietra -->
-        <one steps="16"><rule in="bB/bB/bB/bB/bB/bB bB/bB/bB/bB/bB/bB bB/bB/bB/bB/bB/bB bB/bB/bB/bB/bB/bB bB/bB/bB/bB/bB/bB bB/bB/bB/bB/bB/bB bB/bB/bB/bB/bB/bB bB/bB/bB/bB/bB/bB" out="L*/L*/L*/L*/L*/L* L*/L*/L*/L*/L*/L* L*/L*/L*/L*/L*/L* L*/L*/L*/L*/L*/L* L*/L*/L*/L*/L*/L* L*/L*/L*/L*/L*/L* L*/L*/L*/L*/L*/L* L*/L*/L*/L*/L*/L*"/></one>
-        <all in="LbbbbB" out="*LLLL*"/>
-        <prl in="b" out="q"/>
-        <!-- le parti -->
-        <import file="part-stair"/>
-        <import file="part-battlements"/>
-        <import file="part-slits"/>
-      </sequence>
+      <!-- pali della caserma agli angoli della tettoia -->
+      <all in="cc/ce" out="**/*p" symmetry="(xy)"/>
+      <all in="WW/ce" out="**/*p" symmetry="(xy)"/>
+      <!-- B. muri del mastio: pietra, fascia delle finestre, pietra; due piani; cima a 65 -->
+      <all in="B w" out="w q" steps="6" symmetry="(xy)"/><all in="B w" out="w b" steps="14" symmetry="(xy)"/><all in="B w" out="w q" steps="12" symmetry="(xy)"/>
+      <all in="B w" out="w q" steps="6" symmetry="(xy)"/><all in="B w" out="w b" steps="14" symmetry="(xy)"/><all in="B w" out="w q" steps="12" symmetry="(xy)"/>
+      <all in="B w" out="w q" steps="1" symmetry="(xy)"/>
+      <prl in="w" out="q" symmetry="(xy)"/>
+      <!-- pavimenti del mastio e striscia della scala -->
+      <all steps="1" symmetry="(xy)"><rule in="B h" out="h f"/><rule in="B s" out="s f"/></all>
+      <all in="B s" out="s T" steps="1" symmetry="(xy)"/>
+      <all in="B h" out="h B" steps="31" symmetry="(xy)"/><all in="B s" out="s B" steps="30" symmetry="(xy)"/>
+      <all steps="1" symmetry="(xy)"><rule in="B h" out="h F"/><rule in="B s" out="s F"/></all>
+      <all steps="31" symmetry="(xy)"><rule in="B h" out="h B"/><rule in="B s" out="s B"/></all>
+      <prl symmetry="(xy)"><rule in="h" out="P"/><rule in="s" out="P"/></prl>
+      <!-- cinta, porta carraia, torri, torrione -->
+      <all in="B W" out="W V" steps="23" symmetry="(xy)"/><prl in="W" out="V" symmetry="(xy)"/>
+      <all in="B G" out="G D" steps="39" symmetry="(xy)"/><prl in="G" out="D" symmetry="(xy)"/>
+      <all in="B t" out="t v" steps="39" symmetry="(xy)"/><prl in="t" out="v" symmetry="(xy)"/>
+      <all in="B g" out="g Y" steps="55" symmetry="(xy)"/><prl in="g" out="Y" symmetry="(xy)"/>
+      <!-- pozzo: vera di pietra e acqua -->
+      <all in="B Q" out="Q Z" steps="3" symmetry="(xy)"/><prl in="Q" out="A" symmetry="(xy)"/>
+      <!-- caserma: pali e tettoia a 34 -->
+      <all in="B p" out="p p" steps="34" symmetry="(xy)"/>
+      <all in="B e" out="y *" steps="1" symmetry="(xy)"/><all in="B y" out="y B" steps="33" symmetry="(xy)"/><prl in="y" out="J" symmetry="(xy)"/>
+      <!-- C. le porte: dal lastricato nel muro del mastio, dalla strada nella porta carraia -->
+      <all in="q/n" out="O/*" symmetry="()" steps="1"/><all in="q/O" out="O/*" symmetry="()" steps="4"/>
+      <all in="D/r" out="O/*" symmetry="()" steps="1"/><all in="D/O" out="O/*" symmetry="()" steps="9"/>
+      <import file="part-door"/>
+      <!-- finestre nella fascia, poi la fascia torna pietra -->
+      <one steps="16" symmetry="(xy)"><rule in="bB/bB/bB/bB/bB/bB bB/bB/bB/bB/bB/bB bB/bB/bB/bB/bB/bB bB/bB/bB/bB/bB/bB bB/bB/bB/bB/bB/bB bB/bB/bB/bB/bB/bB bB/bB/bB/bB/bB/bB bB/bB/bB/bB/bB/bB" out="L*/L*/L*/L*/L*/L* L*/L*/L*/L*/L*/L* L*/L*/L*/L*/L*/L* L*/L*/L*/L*/L*/L* L*/L*/L*/L*/L*/L* L*/L*/L*/L*/L*/L* L*/L*/L*/L*/L*/L* L*/L*/L*/L*/L*/L*"/></one>
+      <all in="LbbbbB" out="*LLLL*" symmetry="(xy)"/>
+      <prl in="b" out="q" symmetry="(xy)"/>
+      <!-- le parti -->
+      <import file="part-stair"/>
+      <import file="part-battlements"/>
+      <import file="part-slits"/>
     </map>
   </map>
   <color symbol="E" hidden="True"/>

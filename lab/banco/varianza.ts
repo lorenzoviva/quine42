@@ -274,13 +274,15 @@ export interface Prova {
 
 export interface OpzioniProva {
   semi?: number;
+  /** The first seed (1 if not said): the seeds are `primo` … `primo + semi − 1`. */
+  primo?: number;
   taglie?: SizeTier[];
 }
 
 /** The program at every size and every seed: all today's measures, and how much the seeds differ. Nothing here throws: what the game refuses is a defect. */
 export function prova(xml: string, b: Bersaglio, o: OpzioniProva = {}): Prova {
   const t0 = Date.now();
-  const semi = Array.from({ length: o.semi ?? SEMI }, (_, i) => i + 1);
+  const semi = Array.from({ length: o.semi ?? SEMI }, (_, i) => i + (o.primo ?? 1));
   const esecuzioni: Prova['esecuzioni'] = [];
   const taglie = (o.taglie ?? taglieDiProva(b)).map((taglia): ProvaTaglia => {
     const qui: Bersaglio = { ...b, taglia };

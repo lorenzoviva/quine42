@@ -50,8 +50,6 @@
   
   <!-- Interno -->
   <prl in="DDDDD/DDDDD/DDDDD/DDDDD/DDDDD" out="*****/**K**/*****/**K**/*****" steps="1"/>
-  <prl in="K D" out="K *" steps="1"/>
-  <prl in="D K" out="D *" steps="1"/>
   <prl in="K" out="k" steps="1"/>
   
   <!-- Tetto conico di assi -->
@@ -72,7 +70,6 @@
   
   <!-- Mozzo e pale -->
   <one in="R/B D/B D/B" out="*/* */M */*" steps="1" symmetry="()"/>
-  <all in="M/B" out="M/*" steps="4" symmetry="()"/>
   <all in="M" out="W" steps="1"/>
   
   <all in="W/B B/B" out="*/* W/*" steps="20" symmetry="(x)"/>
@@ -86,13 +83,11 @@
   
   <!-- Porta -->
   <one in="DDDDD/BBBBB DDDDD/BBBBB" out="OOOOO/***** OOOOO/*****" steps="1" symmetry="()"/>
-  <all in="O/B" out="O/*" steps="1"/>
   <all in="B O" out="O *" steps="10"/>
   <all in="O O" out="o *" steps="1"/>
   
   <!-- Finestre -->
   <one in="D/B B/B B/B" out="*/* U/* U/*" steps="2" symmetry="()"/>
-  <all in="U/B" out="U/*" steps="1"/>
   <all in="B U" out="U *" steps="2"/>
   
   <!-- Ballatoio -->

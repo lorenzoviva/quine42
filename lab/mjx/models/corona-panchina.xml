@@ -161,29 +161,42 @@ Animation "respiro" (6 frames):
   <!-- A) Resolution of the end of the side ribbon (X)          -->
   <one steps="1">
     <!-- Variant 1: a continuous aerodynamic winged joint in titanium -->
-    <rule in="X" out="m" p="0.45"/>
+    <rule in="X" out="m"/>
+    <rule in="X" out="m"/>
+    <rule in="X" out="m"/>
+    <rule in="X" out="m"/>
+    <rule in="X" out="m"/>
+    <rule in="X" out="m"/>
+    <rule in="X" out="m"/>
     <!-- Variant 2: a satin chrome joint insert -->
-    <rule in="X" out="s" p="0.30"/>
+    <rule in="X" out="s"/>
+    <rule in="X" out="s"/>
+    <rule in="X" out="s"/>
+    <rule in="X" out="s"/>
+    <rule in="X" out="s"/>
     <!-- Variant 3: an open, lightened slit -->
-    <rule in="X" out="B" p="0.25"/>
+    <rule in="X" out="B"/>
+    <rule in="X" out="B"/>
+    <rule in="X" out="B"/>
+    <rule in="X" out="B"/>
   </one>
   <all in="X" out="m"/>
 
   <!-- B) Resolution of the photon core of the slit (Y)         -->
   <one steps="1">
     <!-- Variant 1: a concentrated white laser core -->
-    <rule in="Y" out="W" p="0.50"/>
+    <rule in="Y" out="W"/>
     <!-- Variant 2: a slit in full magenta spectrum -->
-    <rule in="Y" out="R" p="0.50"/>
+    <rule in="Y" out="R"/>
   </one>
   <all in="Y" out="W"/>
 
   <!-- C) Resolution of the grain of the comfort seat (Z)       -->
   <one steps="1">
     <!-- Variant 1: a central ventilation channel -->
-    <rule in="Z" out="c" p="0.50"/>
+    <rule in="Z" out="c"/>
     <!-- Variant 2: a solid, continuous comfort pad -->
-    <rule in="Z" out="C" p="0.50"/>
+    <rule in="Z" out="C"/>
   </one>
   <all in="Z" out="C"/>
 
@@ -193,10 +206,6 @@ Animation "respiro" (6 frames):
   </prl>
 
   <!-- E) Reflecting facet on the upper crowning                -->
-  <prl steps="1" optional="True">
-    <rule in="B s" out="* s" p="0.15"/>
-    <rule in="m s" out="* s" p="0.12"/>
-  </prl>
 </sequence>
 
 <!-- ============================================================ -->

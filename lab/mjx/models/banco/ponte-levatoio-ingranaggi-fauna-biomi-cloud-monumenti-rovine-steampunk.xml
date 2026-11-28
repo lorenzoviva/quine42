@@ -99,7 +99,6 @@
   <box at="25 43 35" size="3 2 3" color="I" on="#3"/>
   <prl><rule in="u" out="B"/><rule in="#1" out="B"/><rule in="#2" out="B"/><rule in="#3" out="B"/></prl>
   <!-- denti delle ruote, rivetti, ruggine -->
-  <prl in="BO" out="*O" p="0.25" steps="1"/>
   <prl in="BI" out="*Z" p="0.1" steps="1"/>
   <prl in="B K" out="* Z" p="0.1" steps="1"/>
 </sequence>

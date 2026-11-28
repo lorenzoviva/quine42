@@ -112,6 +112,6 @@
   <all in="K B" out="* K" symmetry="()"/>
   <one steps="6" symmetry="()" in="BB/BB BB/BB BB/BB BB/BB BB/BB RR/RR" out="mm/mm ee/ee ee/ee ee/ee SS/SS **/**"/>
   <all symmetry="()" in="*****/*BBB*/*BBB*/*BBB*/***** *****/*BBB*/*BBB*/*BBB*/***** **c**/**c**/ccccc/**c**/**c**" out="*****/*nnn*/*nnn*/*nnn*/***** *****/*mmm*/*mmm*/*mmm*/***** *****/*****/*****/*****/*****"/>
-  <prl><rule in="U" out="C"/><rule in="u" out="W"/><rule in="Y" out="T"/><rule in="G" out="L"/><rule in="E" out="B"/><rule in="z" out="B"/><rule in="w" out="g"/><rule in="Z" out="g"/><rule in="X" out="g"/><rule in="r" out="g"/><rule in="J" out="g"/><rule in="j" out="g"/><rule in="M" out="C"/><rule in="i" out="R"/><rule in="h" out="R"/><rule in="o" out="n"/><rule in="x" out="x"/><rule in="P" out="T"/><rule in="O" out="T"/></prl>
+  <prl><rule in="U" out="C"/><rule in="u" out="W"/><rule in="Y" out="T"/><rule in="G" out="L"/><rule in="E" out="B"/><rule in="z" out="B"/><rule in="w" out="g"/><rule in="Z" out="g"/><rule in="X" out="g"/><rule in="r" out="g"/><rule in="J" out="g"/><rule in="j" out="g"/><rule in="M" out="C"/><rule in="i" out="R"/><rule in="h" out="R"/><rule in="o" out="n"/><rule in="P" out="T"/><rule in="O" out="T"/></prl>
 </sequence>
 <action name="apri" label="Apri la porta"><prl in="k" out="B"/></action>

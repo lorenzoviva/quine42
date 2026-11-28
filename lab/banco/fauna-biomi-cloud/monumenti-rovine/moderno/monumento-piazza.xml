@@ -92,5 +92,4 @@
   <prl><rule in="u" out="B"/><rule in="#1" out="B"/><rule in="#2" out="B"/><rule in="#3" out="B"/></prl>
   <!-- i piccioni si posano dove capita -->
   <one in="B [SDOW]" out="G *" steps="7"/>
-  <prl in="BG" out="*G" p="0.5" steps="1"/>
 </sequence>

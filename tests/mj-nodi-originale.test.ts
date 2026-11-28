@@ -175,7 +175,7 @@ describe('convolution dell’originale (A1-4)', () => {
     const g = run({ ...(mended.program as Program3), origin: 'R' }, 1, 100, MJX_LIMITS).grid;
     expect(Array.from(g.cells).every((c) => g.alphabet[c] === 'R')).toBe(true);
     // With the switch off the original's kernels are not asked for: Moore in 3D is ours, as it always was.
-    expect(() => compileMjx(moore, { size: [2, 2, 2], original: true, strict: true })).not.toThrow();
+    expect(() => compileMjx(moore, { size: [2, 2, 2], original: true, strict: true, semantics: 'ours' })).not.toThrow();
   });
 });
 

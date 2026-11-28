@@ -1,13 +1,15 @@
 // The random generator of a run and the switch of the semantics (T526, A1-1, ADR-0263; docs/design/markov-allineamento.md § 2, § 7).
-// - `ours`: the engine as it has always been, mulberry32 (`Rng` of src/kernel/rng.ts): every grid of today, voxel for voxel (ADR-0142).
-// - `mj`: the semantics of MarkovJunior of mxgmn, which the chain A1-1…A1-8 aligns node by node; for now System.Random of .NET with the
-//   run's seed (`new Random(seed)` in Interpreter.Run) and every generator of its own seeded by one `Next()` of the run's, as the original
-//   does (`new Random(ip.random.Next())` in WFCNode, PathNode and Search). Off for every program of today: only a compiler told so
-//   (`compileMjx(…, { semantics: 'mj' })`) or a run told so (`RunOptions.semantics`) turns it on.
+// - `mj`: the semantics of MarkovJunior of mxgmn, which the chain A1-1…A1-7 aligned node by node: System.Random of .NET with the run's
+//   seed (`new Random(seed)` in Interpreter.Run) and every generator of its own seeded by one `Next()` of the run's, as the original
+//   does (`new Random(ip.random.Next())` in WFCNode, PathNode and Search). From the contract 0.11 (T533, A1-8, ADR-0278) it is every
+//   program's: what does not say its semantics runs under it, and the migration 0.10 → 0.11 rewrote the programs of before for it.
+// - `ours`: the engine as it was up to the contract 0.10, mulberry32 (`Rng` of src/kernel/rng.ts): only what asks for it
+//   (`compileMjx(…, { semantics: 'ours' })`, `RunOptions.semantics`): the relief of `Hills`, under which the places of every universe were
+//   laid out (relief.ts), the bench that measures the two, the tests of what the flow of before did. It goes when nothing asks for it.
 
 import { Rng } from '../kernel/rng';
 
-/** Which semantics a run follows: ours (the default, every program of today) or MarkovJunior's (the chain A1, behind the switch). */
+/** Which semantics a run follows: MarkovJunior's (every program from the contract 0.11) or ours (the flow of before, where asked). */
 export type Semantics = 'ours' | 'mj';
 
 /** What the engine draws from: the three draws of System.Random, and generators of the same kind. */
@@ -105,7 +107,10 @@ export function randomFor(semantics: Semantics | undefined, seed: number): RunRa
   return semantics === 'mj' ? new SystemRandom(seed) : new Rng(seed);
 }
 
-/** The semantics a run follows: what the run is told, else what the program was compiled for, else ours. */
+/** The semantics of the contract 0.11 (T533, ADR-0278): what a program that does not say its own runs under. */
+export const DEFAULT_SEMANTICS: Semantics = 'mj';
+
+/** The semantics a run follows: what the run is told, else what the program was compiled for, else the contract's (`mj`). */
 export function semanticsOf(program: { semantics?: Semantics } | undefined, opts: { semantics?: Semantics } = {}): Semantics {
-  return opts.semantics ?? program?.semantics ?? 'ours';
+  return opts.semantics ?? program?.semantics ?? DEFAULT_SEMANTICS;
 }

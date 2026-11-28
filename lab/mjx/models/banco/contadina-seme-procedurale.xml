@@ -107,7 +107,6 @@
   <all symmetry="(xyz)">
     <rule in="ad" out="aa"/>
     <rule in="br" out="bb"/>
-    <rule in="ar" out="a*"/>
   </all>
   <all in="a" out="C"/>
   <all in="b" out="H"/>

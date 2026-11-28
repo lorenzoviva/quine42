@@ -39,7 +39,7 @@
   <all in="h" out="B"/>
   <all in="kB" out="kk"/>
   <all in="k[CO]" out="kk"/>
-  <all in="[BCOk] k" out="k k"/>
+  <all in="[BCO] k" out="k k"/>
   <all in="k" out="B"/>
   <!-- La cupola: lo strato in cima si fa d'ottone -->
   <all in="B C" out="B O"/>

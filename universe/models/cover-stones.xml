@@ -12,7 +12,8 @@
   <all in="s" out="G"/>
   <one steps="18">
     <rule in="GB" out="GG"/>
-    <rule in="B G" out="G G" p="0.5"/>
+    <rule in="GB" out="GG"/>
+    <rule in="B G" out="G G"/>
   </one>
   <all in="B G" out="B L"/>
   <prl in="G" out="D" p="0.2" steps="1"/>

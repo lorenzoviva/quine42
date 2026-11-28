@@ -67,7 +67,7 @@
   <prl in="x" out="B"/>
   <!-- antenne che crescono a rami dalla piattaforma -->
   <one in="B S" out="P *" steps="4"/>
-  <one steps="40"><rule in="B P" out="P I" p="3"/><rule in="B* *P" out="P* *I" p="0.6"/><rule in="B*B *P*" out="P*P *I*" p="0.4"/></one>
+  <one steps="40"><rule in="B P" out="P I"/> <rule in="B P" out="P I"/> <rule in="B P" out="P I"/> <rule in="B P" out="P I"/> <rule in="B P" out="P I"/> <rule in="B P" out="P I"/> <rule in="B P" out="P I"/> <rule in="B P" out="P I"/> <rule in="B P" out="P I"/> <rule in="B P" out="P I"/> <rule in="B P" out="P I"/> <rule in="B P" out="P I"/> <rule in="B P" out="P I"/> <rule in="B P" out="P I"/> <rule in="B P" out="P I"/><rule in="B* *P" out="P* *I"/> <rule in="B* *P" out="P* *I"/> <rule in="B* *P" out="P* *I"/><rule in="B*B *P*" out="P*P *I*"/> <rule in="B*B *P*" out="P*P *I*"/></one>
   <prl in="P" out="R"/>
   <prl in="BS" out="*R" p="0.02" steps="1"/>
 </sequence>

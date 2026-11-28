@@ -35,11 +35,11 @@
   <one in="h" out="k" steps="1"/>
   <all in="h" out="B"/>
   <all symmetry="()">
-    <rule in="k/*" out="k/k"/>
-    <rule in="*/k" out="k/k"/>
-    <rule in="* k" out="k k"/>
-    <rule in="k *" out="k k"/>
-    <rule in="k*" out="kk"/>
+    <rule in="k/[BXQDJNnOURrGHLhm]" out="k/k"/>
+    <rule in="[BXQDJNnOURrGHLhm]/k" out="k/k"/>
+    <rule in="[BXQDJNnOURrGHLhm] k" out="k k"/>
+    <rule in="k [BXQDJNnOURrGHLhm]" out="k k"/>
+    <rule in="k[BXQDJNnOURrGHLhm]" out="kk"/>
   </all>
   <all in="k" out="B"/>
 
@@ -47,19 +47,19 @@
   <one in="h" out="k" steps="1"/>
   <all in="h" out="B"/>
   <all symmetry="()">
-    <rule in="k*" out="kk"/>
-    <rule in="*k" out="kk"/>
-    <rule in="* k" out="k k"/>
-    <rule in="k *" out="k k"/>
-    <rule in="*/k" out="k/k"/>
+    <rule in="k[BXQDJNnOURrGHLhm]" out="kk"/>
+    <rule in="[BXQDJNnOURrGHLhm]k" out="kk"/>
+    <rule in="[BXQDJNnOURrGHLhm] k" out="k k"/>
+    <rule in="k [BXQDJNnOURrGHLhm]" out="k k"/>
+    <rule in="[BXQDJNnOURrGHLhm]/k" out="k/k"/>
   </all>
   <all in="k" out="B"/>
 
   <box at="24 24 8" size="1 1 3" color="h"/>
   <one in="h" out="k" steps="1"/>
   <all in="h" out="B"/>
-  <all in="k*" out="kk"/>
-  <all in="* k" out="k *"/>
+  <all in="k[BXQDJNnOURrGHLhm]" out="kk"/>
+  <all in="[BXQDJNnOURrGHLhm] k" out="k *"/>
   <all in="k" out="B"/>
 
   <!-- Thatch roof eaves and gable prism -->

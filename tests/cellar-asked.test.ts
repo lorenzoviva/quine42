@@ -81,7 +81,7 @@ describe('the Sculptor with a cellar', () => {
     expect(c.cellarOnly).toBe(true);
     expect(withMeaning(c.error!)).toMatch(/— the cellar under the ground/);
     // A program that digs nothing does not pass with one.
-    const none = checkProgram(MOCK_STRUCTURE_PROGRAM.replace('<import file="part-cellar"/>', '').replace(/<all in="[^"]*" out="\* D"\/>/, ''), structure, undefined, files, { cellar: 1 });
+    const none = checkProgram(MOCK_STRUCTURE_PROGRAM.replace('<import file="part-cellar"/>', '').replace(/<all in="[^"]*" out="\* D"[^>]*\/>/, ''), structure, undefined, files, { cellar: 1 });
     expect(none.error).toMatch(/cantina: niente sotto il suolo/);
   }, 120_000);
 

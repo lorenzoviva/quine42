@@ -107,8 +107,8 @@ to the gate and two vegetable beds; inside a table. The door opens (action); the
   <all in="^ O" out="O *" steps="31"/>
   <all in="O^" out="*O" steps="6" symmetry="(x)"/>
   <all in="^/O" out="O/*" symmetry="()"/>
-  <all in="O^" out="*N" steps="1"/>
-  <all in="^ O" out="N *" steps="1"/>
+  <all in="OW" out="*N" steps="1"/>
+  <all in="W O" out="N *" steps="1"/>
   <all in="OOO" out="*o*" symmetry="()"/>
 
   <!-- Windows: a seed 9 voxels under the high beam, on the outer side; they grow downwards and sideways,
@@ -129,7 +129,7 @@ to the gate and two vegetable beds; inside a table. The door opens (action); the
   <all in="O/B */Y" out="*/* */p" symmetry="()"/>
   <all in="Y/B" out="E/*" symmetry="()"/>
   <all in="YB" out="F*"/>
-  <path from="p" to="E" on="Y" color="P" inertia="True"/>
+  <path from="p" to="E" on="Y" color="P" inertia="True" steps="1"/>
   <all in="PY" out="*P" symmetry="(x)" steps="2"/>
   <all in="P/E" out="*/P" symmetry="()"/>
   <all in="PE" out="*P" steps="1" symmetry="(x)"/>
@@ -139,11 +139,11 @@ to the gate and two vegetable beds; inside a table. The door opens (action); the
   <!-- (each with a little gravel path up to the main path: no detached islands) -->
   <one steps="1" in="YYYYYYYYYYY/YYYYYYYYYYY/YYYYYYYYYYY/YYYYYYYYYYY/YYYYYYYYYYY/YYYYYYYYYYY/YYYYYYYYYYY"
        out="vvvvvvvvvvv/vvvvvvvvvvv/vvvvvvvvvvv/vvvvvvvvvvv/vvvvvvvvvvv/vvvvvvvvvvv/vvvvvvvvvvv"/>
-  <path from="v" to="P" on="Y" color="P"/>
+  <path from="v" to="P" on="Y" color="P" steps="1"/>
   <all in="v" out="G"/>
   <one steps="1" in="YYYYYYYYYYY/YYYYYYYYYYY/YYYYYYYYYYY/YYYYYYYYYYY/YYYYYYYYYYY/YYYYYYYYYYY/YYYYYYYYYYY"
        out="vvvvvvvvvvv/vvvvvvvvvvv/vvvvvvvvvvv/vvvvvvvvvvv/vvvvvvvvvvv/vvvvvvvvvvv/vvvvvvvvvvv"/>
-  <path from="v" to="P" on="Y" color="P"/>
+  <path from="v" to="P" on="Y" color="P" steps="1"/>
   <all in="v" out="G"/>
   <prl in="B G" out="g *" p="0.35" steps="1"/>
   <one in="B g" out="g *" steps="200"/>

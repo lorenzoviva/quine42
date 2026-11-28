@@ -27,8 +27,6 @@
   <all in="w" out="B"/>
   <!-- The doors: the whole front, then the dividers at one of the two splits -->
   <box at="10 13 2" size="20 1 18" color="L" on="B"/>
-  <all in="L/B" out="*/*"/>
-  <all in="LN/BB" out="**/**"/>
   <box at="10 13 0" size="20 1 2" color="n" on="B"/>
   <box at="10 13 2" size="1 1 1" color="c" on="L"/>
   <box at="7 13 2" size="1 1 1" color="c" on="L"/>
@@ -48,8 +46,8 @@
   <box at="0 0 10" size="1 1 9" color="h"/>
   <one in="h" out="k" steps="1"/>
   <all in="h" out="B"/>
-  <all in="k*" out="kk"/>
-  <all in="* k" out="k *"/>
+  <all in="k[BNnLKIhwabcde]" out="kk"/>
+  <all in="[BNnLKIhwabcde] k" out="k *"/>
   <all in="k [NLn]" out="* K"/>
   <all in="k" out="B"/>
   <!-- The cornice on top, jutting out by one -->

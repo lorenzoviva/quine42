@@ -85,7 +85,6 @@
   <all in="uuuuuuuuuuu uuuuuuuuuuu uuuuuuuuuuu uuuuuuuuuuu uuuuuuuuuuu uuuuuuuuuuu uuuuuuuuuuu uuuuuuuuuuu uuuuuuuuuuu uuuuuuuuuuu uuuuuuuuuuu uuuuuuuuuuu uuuuuuuuuuu uuuuuuuuuuu" out="*********** ***DDDDD*** **DDVVVDD** *DDVVVVVDD* *DVVVVVVVD* *DVVVVVVVD* *DVVVVVVVD* *DVVVVVVVD* *DVVVVVVVD* *DVVVVVVVD* *DVVVVVVVD* *DVVVVVVVD* *DDDDDDDDD* ***********"/>
   <one in="BBBBBBBBBBBBB/BBBBBBBBBBBBB/BBBBBBBBBBBBB/BBBBBBBBBBBBB/BBBBBBBBBBBBB/BBBBBBBBBBBBB/BBBBBBBBBBBBB/BBBBBBBBBBBBB/BBBBBBBBBBBBB/BBBBBBBBBBBBB/BBBBBBBBBBBBB/BBBBBBBBBBBBB/BBBBBBBBBBBBB RRRRRRRRRRRRR/RRRRRRRRRRRRR/RRRRRRRRRRRRR/RRRRRRRRRRRRR/RRRRRRRRRRRRR/RRRRRRRRRRRRR/RRRRRRRRRRRRR/RRRRRRRRRRRRR/RRRRRRRRRRRRR/RRRRRRRRRRRRR/RRRRRRRRRRRRR/RRRRRRRRRRRRR/RRRRRRRRRRRRR" out="ggggggggggggg/ggggggggggggg/ggggggggggggg/ggggggggggggg/ggggggggggggg/ggggggggggggg/ggggggggggggg/ggggggggggggg/ggggggggggggg/ggggggggggggg/ggggggggggggg/ggggggggggggg/ggggggggggggg *************/*************/*************/*************/*************/*************/*************/*************/*************/*************/*************/*************/*************" steps="2"/>
   <prl in="B g" out="g I" symmetry="()" steps="14"/>
-  <prl in="g" out="g" symmetry="()"/>
   <one in="BBB/III BBB/III BBB/III BBB/III" out="***/vvv ***/vvv ***/vvv ***/vvv" steps="10"/>
   <all in="#8#8#8#8#8#8" out="qqq***"/>
   <all steps="1" symmetry="()" in="B B B B q" out="g g g g q"/>

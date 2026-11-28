@@ -53,8 +53,17 @@
   <prl in="v s" out="s F" p="0.6" symmetry="()" steps="3"/>
   <one steps="160">
     <rule in="sv" out="*L"/>
+    <rule in="sv" out="*L"/>
+    <rule in="sv" out="*L"/>
+    <rule in="sv" out="*L"/>
+    <rule in="sv" out="*L"/>
     <rule in="Lv" out="*L"/>
-    <rule in="v L" out="L *" p="0.4"/>
+    <rule in="Lv" out="*L"/>
+    <rule in="Lv" out="*L"/>
+    <rule in="Lv" out="*L"/>
+    <rule in="Lv" out="*L"/>
+    <rule in="v L" out="L *"/>
+    <rule in="v L" out="L *"/>
   </one>
   <all in="s" out="L"/>
   <all in="v" out="B"/>

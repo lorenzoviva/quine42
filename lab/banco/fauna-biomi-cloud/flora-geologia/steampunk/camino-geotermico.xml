@@ -60,11 +60,36 @@
   <prl><rule in="u" out="B"/><rule in="#1" out="B"/><rule in="#2" out="B"/><rule in="#3" out="B"/><rule in="#4" out="B"/></prl>
   <!-- il vapore sale dalle bocche a rami e si gonfia -->
   <one steps="14">
-    <rule in="B P" out="P S" p="3"/>
-    <rule in="B* *P" out="P* *S" p="2"/>
-    <rule in="B*B *P*" out="P*P *S*" p="0.8"/>
+    <rule in="B P" out="P S"/>
+    <rule in="B P" out="P S"/>
+    <rule in="B P" out="P S"/>
+    <rule in="B P" out="P S"/>
+    <rule in="B P" out="P S"/>
+    <rule in="B P" out="P S"/>
+    <rule in="B P" out="P S"/>
+    <rule in="B P" out="P S"/>
+    <rule in="B P" out="P S"/>
+    <rule in="B P" out="P S"/>
+    <rule in="B P" out="P S"/>
+    <rule in="B P" out="P S"/>
+    <rule in="B P" out="P S"/>
+    <rule in="B P" out="P S"/>
+    <rule in="B P" out="P S"/>
+    <rule in="B* *P" out="P* *S"/>
+    <rule in="B* *P" out="P* *S"/>
+    <rule in="B* *P" out="P* *S"/>
+    <rule in="B* *P" out="P* *S"/>
+    <rule in="B* *P" out="P* *S"/>
+    <rule in="B* *P" out="P* *S"/>
+    <rule in="B* *P" out="P* *S"/>
+    <rule in="B* *P" out="P* *S"/>
+    <rule in="B* *P" out="P* *S"/>
+    <rule in="B* *P" out="P* *S"/>
+    <rule in="B*B *P*" out="P*P *S*"/>
+    <rule in="B*B *P*" out="P*P *S*"/>
+    <rule in="B*B *P*" out="P*P *S*"/>
+    <rule in="B*B *P*" out="P*P *S*"/>
   </one>
   <prl in="P" out="S"/>
-  <prl in="BS" out="*S" p="0.5" steps="2"/>
   <prl in="B R" out="* Y" p="0.12" steps="1"/>
 </sequence>

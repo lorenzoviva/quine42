@@ -136,12 +136,43 @@ export function retouchBoxes(base: GridData, target: GridData, air: string): Arr
   return out;
 }
 
-/** The block before the root's closing tag. Undefined if the root is not a <sequence>: nothing could come after what it does. */
+/**
+ * Where the last grid of a program closes: the root's closing tag, or, when the root's last node is a `map` or a `wfc`, the last grid's
+ * (under MarkovJunior's semantics, the contract 0.11, the run ends with the nodes of the last map: what came after it would not run, T533).
+ */
+function lastGridClose(xml: string, root: { closeStart: number }): number {
+  const NOT_NODES = new Set(['color', 'union', 'sound', 'track', 'animation', 'action', 'worn', 'rule', 'in', 'out', 'field', 'observe']);
+  type Open = { name: string; children: Open[]; closeStart?: number; self: boolean };
+  const top: Open = { name: '#', children: [], self: false };
+  const stack: Open[] = [top];
+  for (const t of tagsOf(xml)) {
+    if (t.closing) {
+      const open = stack.pop();
+      if (open) open.closeStart = t.start;
+      continue;
+    }
+    const el: Open = { name: t.name, children: [], self: t.selfClosing };
+    stack[stack.length - 1].children.push(el);
+    if (!t.selfClosing) stack.push(el);
+  }
+  let el = top.children.find((c) => !CLIPS.has(c.name));
+  let at = root.closeStart;
+  while (el) {
+    const nodes = el.children.filter((c) => !NOT_NODES.has(c.name));
+    const last = nodes[nodes.length - 1];
+    if (!last || (last.name !== 'map' && last.name !== 'wfc') || last.self || last.closeStart === undefined) break;
+    at = last.closeStart;
+    el = last;
+  }
+  return at;
+}
+
+/** The block before the last grid's closing tag. Undefined if the root is not a <sequence>: nothing could come after what it does. */
 function insertRetouches(xml: string, boxes: ReturnType<typeof retouchBoxes>): string | undefined {
   if (!boxes.length) return xml;
   const root = rootOf(xml);
   if (root?.name !== 'sequence' || root.closeStart === undefined) return undefined;
-  let at = root.closeStart;
+  let at = lastGridClose(xml, { closeStart: root.closeStart });
   while (at > 0 && (xml[at - 1] === ' ' || xml[at - 1] === '\t')) at--;
   // The symbol as the program writes it (`#12`, T342), not the engine's character.
   const lines = boxes.map((b) => `  <box at="${b.x + (b.n - 1) / 2} ${b.y} ${b.z}" size="${b.n} 1 1" color="${symbolName(b.letter)}"/>`);

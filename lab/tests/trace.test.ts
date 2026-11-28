@@ -13,7 +13,9 @@ import { daCorreggere, testoSeconda } from '../banco/seconda';
 import { OFFICIAL } from '../mjx/official';
 
 const COLORS = 'BRGYW';
-const model = (body: string, size = '5 5 3', extra = '') => compileMjx(`<sequence values="${COLORS}" size="${size}" ${extra}>${body}</sequence>`);
+// The trace's numbers on fixed programs, under the flow of before (T533): under the original's semantics a run counts the turn in which it
+// ends too, and the trace follows the run it is given.
+const model = (body: string, size = '5 5 3', extra = '') => compileMjx(`<sequence values="${COLORS}" size="${size}" ${extra}>${body}</sequence>`, { semantics: 'ours' });
 const leaf = (nodes: NodeTrace[], type: Node3['type']) => nodes.find((n) => n.node.type === type)!;
 
 describe('la traccia dice cosa ha fatto ogni nodo', () => {

@@ -37,11 +37,11 @@
   <one in="h" out="k" steps="1"/>
   <all in="h" out="B"/>
   <all symmetry="()">
-    <rule in="k/*" out="k/k"/>
-    <rule in="*/k" out="k/k"/>
-    <rule in="* k" out="k k"/>
-    <rule in="k *" out="k k"/>
-    <rule in="k*" out="kk"/>
+    <rule in="k/[BXQIWNDnOURrGHSCchm]" out="k/k"/>
+    <rule in="[BXQIWNDnOURrGHSCchm]/k" out="k/k"/>
+    <rule in="[BXQIWNDnOURrGHSCchm] k" out="k k"/>
+    <rule in="k [BXQIWNDnOURrGHSCchm]" out="k k"/>
+    <rule in="k[BXQIWNDnOURrGHSCchm]" out="kk"/>
   </all>
   <all in="k" out="B"/>
 
@@ -49,19 +49,19 @@
   <one in="h" out="k" steps="1"/>
   <all in="h" out="B"/>
   <all symmetry="()">
-    <rule in="k*" out="kk"/>
-    <rule in="*k" out="kk"/>
-    <rule in="* k" out="k k"/>
-    <rule in="k *" out="k k"/>
-    <rule in="*/k" out="k/k"/>
+    <rule in="k[BXQIWNDnOURrGHSCchm]" out="kk"/>
+    <rule in="[BXQIWNDnOURrGHSCchm]k" out="kk"/>
+    <rule in="[BXQIWNDnOURrGHSCchm] k" out="k k"/>
+    <rule in="k [BXQIWNDnOURrGHSCchm]" out="k k"/>
+    <rule in="[BXQIWNDnOURrGHSCchm]/k" out="k/k"/>
   </all>
   <all in="k" out="B"/>
 
   <box at="24 24 7" size="1 1 3" color="h"/>
   <one in="h" out="k" steps="1"/>
   <all in="h" out="B"/>
-  <all in="k*" out="kk"/>
-  <all in="* k" out="k *"/>
+  <all in="k[BXQIWNDnOURrGHSCchm]" out="kk"/>
+  <all in="[BXQIWNDnOURrGHSCchm] k" out="k *"/>
   <all in="k" out="B"/>
 
   <!-- Grondaie e spioventi del tetto di paglia lungo x -->
@@ -82,7 +82,6 @@
 
   <!-- Basamento in pietra più scura a terra -->
   <all in="D D" out="* S" steps="1"/>
-  <all in="S D" out="S *"/>
 
   <!-- Travi di legno scuro sui quattro angoli esterni -->
   <all in="BB/BD" out="**/*N"/>

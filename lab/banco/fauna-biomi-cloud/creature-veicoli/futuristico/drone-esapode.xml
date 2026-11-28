@@ -109,9 +109,13 @@
   <prl><rule in="u" out="B"/><rule in="#1" out="B"/><rule in="#2" out="B"/><rule in="#3" out="B"/><rule in="#4" out="B"/></prl>
   <!-- l'antenna cresce a rami -->
   <one steps="5">
-    <rule in="B P" out="P G" p="2"/>
-    <rule in="B* *P" out="P* *G" p="1"/>
-    <rule in="B*B *P*" out="P*P *G*" p="0.5"/>
+    <rule in="B P" out="P G"/>
+    <rule in="B P" out="P G"/>
+    <rule in="B P" out="P G"/>
+    <rule in="B P" out="P G"/>
+    <rule in="B* *P" out="P* *G"/>
+    <rule in="B* *P" out="P* *G"/>
+    <rule in="B*B *P*" out="P*P *G*"/>
   </one>
   <prl in="P" out="G"/>
   <prl in="BW" out="*L" p="0.015" steps="1"/>

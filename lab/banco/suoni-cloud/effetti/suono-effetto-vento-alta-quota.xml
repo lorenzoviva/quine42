@@ -30,8 +30,10 @@
   <!-- The whistle: a head wavering slowly. -->
   <line at="0 0 6" to="0 0 6" r="0" color="M"/>
   <one>
-    <rule in="**B MBB" out="**M NSB" p="2"/>
-    <rule in="MBB **B" out="NSB **M" p="2"/>
+    <rule in="**B MBB" out="**M NSB"/>
+    <rule in="**B MBB" out="**M NSB"/>
+    <rule in="MBB **B" out="NSB **M"/>
+    <rule in="MBB **B" out="NSB **M"/>
     <rule in="MBBBB" out="NSSSM"/>
     <rule in="***B MBBB" out="***M NSSB"/>
     <rule in="MBBB ***B" out="NSSB ***M"/>

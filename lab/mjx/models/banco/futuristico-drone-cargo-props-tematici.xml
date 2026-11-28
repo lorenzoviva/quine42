@@ -64,7 +64,6 @@
   <all in="K l" out="* P" symmetry="()"/>
   <all in="P l" out="* P" symmetry="()"/>
   <all in="l" out="B"/>
-  <all in="BP" out="*P" steps="1" symmetry="()"/>
   <!-- La cassa, forse, con il suo cavo -->
   <box at="10 10 0" size="6 6 3" color="c"/>
   <box at="10 10 0" size="1 1 1" color="r"/>

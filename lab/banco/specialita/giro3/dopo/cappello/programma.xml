@@ -14,6 +14,5 @@
       <rule in="[rm]z" out="Hz"/>
       <rule in="z[rm]" out="zH"/>
     </all>
-    <all in="H [rmoB]" out="H *"/>
   </worn>
 </sequence>

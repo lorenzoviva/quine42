@@ -82,7 +82,7 @@ end. No number of the box: what fits is found by the patterns of free ground. Wr
   <one steps="1" symmetry="()" in="DDDDDDDDDDDDD/BBBBBBBBBBBBB DDDDDDDDDDDDD/yyyyyyyyyyyyy" out="*OOOOOOOOOOO*/************* *************/*************"/>
   <all in="D/O" out="O/*" symmetry="()"/>
   <all in="[DWN] O" out="O *" steps="29"/>
-  <all in="[DWN] O" out="N *" steps="1"/>
+  <all in="[DW] O" out="N *" steps="1"/>
   <all in="O[DW]" out="*N" steps="1"/>
   <all in="OOO" out="*o*" symmetry="()"/>
   <all in="[Oo]/B */y" out="*/* */P" symmetry="()"/>

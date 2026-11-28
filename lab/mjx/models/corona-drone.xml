@@ -208,26 +208,46 @@ Animazione "elica" (4 fotogrammi):
   <!-- ======================================================== -->
   <!-- A) Risoluzione quantistica del pacchetto dati (X)         -->
   <one steps="4">
-    <rule in="X" out="#1" p="0.40"/>
-    <rule in="X" out="#2" p="0.30"/>
-    <rule in="X" out="#3" p="0.20"/>
-    <rule in="X" out="#4" p="0.10"/>
+    <rule in="X" out="#1"/>
+    <rule in="X" out="#1"/>
+    <rule in="X" out="#1"/>
+    <rule in="X" out="#1"/>
+    <rule in="X" out="#2"/>
+    <rule in="X" out="#2"/>
+    <rule in="X" out="#2"/>
+    <rule in="X" out="#3"/>
+    <rule in="X" out="#3"/>
+    <rule in="X" out="#4"/>
   </one>
   <all in="X" out="#2" optional="True"/>
 
   <!-- B) Risoluzione dei circuiti e involucro pacchetto (Y)     -->
   <one steps="4">
-    <rule in="Y" out="#2" p="0.40"/>
-    <rule in="Y" out="#3" p="0.30"/>
-    <rule in="Y" out="G" p="0.30"/>
+    <rule in="Y" out="#2"/>
+    <rule in="Y" out="#2"/>
+    <rule in="Y" out="#2"/>
+    <rule in="Y" out="#2"/>
+    <rule in="Y" out="#3"/>
+    <rule in="Y" out="#3"/>
+    <rule in="Y" out="#3"/>
+    <rule in="Y" out="G"/>
+    <rule in="Y" out="G"/>
+    <rule in="Y" out="G"/>
   </one>
   <all in="Y" out="#2" optional="True"/>
 
   <!-- C) Dettagli dorsali della canopy (Z)                      -->
   <one steps="2">
-    <rule in="Z" out="W" p="0.50"/>
-    <rule in="Z" out="w" p="0.30"/>
-    <rule in="Z" out="m" p="0.20"/>
+    <rule in="Z" out="W"/>
+    <rule in="Z" out="W"/>
+    <rule in="Z" out="W"/>
+    <rule in="Z" out="W"/>
+    <rule in="Z" out="W"/>
+    <rule in="Z" out="w"/>
+    <rule in="Z" out="w"/>
+    <rule in="Z" out="w"/>
+    <rule in="Z" out="m"/>
+    <rule in="Z" out="m"/>
   </one>
   <all in="Z" out="W" optional="True"/>
 </sequence>

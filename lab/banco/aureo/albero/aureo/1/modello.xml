@@ -17,8 +17,27 @@
   <all in="kB" out="kk"/>
   <box at="20 20 0" size="1 1 1" color="r"/>
   <one steps="40">
-    <rule in="B r" out="r T" p="1"/>
-    <rule in="B* *r" out="r* *T" p="0.05"/>
+    <rule in="B r" out="r T"/>
+    <rule in="B r" out="r T"/>
+    <rule in="B r" out="r T"/>
+    <rule in="B r" out="r T"/>
+    <rule in="B r" out="r T"/>
+    <rule in="B r" out="r T"/>
+    <rule in="B r" out="r T"/>
+    <rule in="B r" out="r T"/>
+    <rule in="B r" out="r T"/>
+    <rule in="B r" out="r T"/>
+    <rule in="B r" out="r T"/>
+    <rule in="B r" out="r T"/>
+    <rule in="B r" out="r T"/>
+    <rule in="B r" out="r T"/>
+    <rule in="B r" out="r T"/>
+    <rule in="B r" out="r T"/>
+    <rule in="B r" out="r T"/>
+    <rule in="B r" out="r T"/>
+    <rule in="B r" out="r T"/>
+    <rule in="B r" out="r T"/>
+    <rule in="B* *r" out="r* *T"/>
   </one>
   <all in="k" out="B"/>
   <!-- The boughs: from three to six, upwards and outwards -->
@@ -30,9 +49,29 @@
   <all in="r" out="T"/>
   <one steps="3" in="V* *T" out="r* **"/>
   <one steps="110">
-    <rule in="V* *r" out="r* *T" p="1"/>
-    <rule in="Vr" out="rT" p="1"/>
-    <rule in="V r" out="r T" p="0.3"/>
+    <rule in="V* *r" out="r* *T"/>
+    <rule in="V* *r" out="r* *T"/>
+    <rule in="V* *r" out="r* *T"/>
+    <rule in="V* *r" out="r* *T"/>
+    <rule in="V* *r" out="r* *T"/>
+    <rule in="V* *r" out="r* *T"/>
+    <rule in="V* *r" out="r* *T"/>
+    <rule in="V* *r" out="r* *T"/>
+    <rule in="V* *r" out="r* *T"/>
+    <rule in="V* *r" out="r* *T"/>
+    <rule in="Vr" out="rT"/>
+    <rule in="Vr" out="rT"/>
+    <rule in="Vr" out="rT"/>
+    <rule in="Vr" out="rT"/>
+    <rule in="Vr" out="rT"/>
+    <rule in="Vr" out="rT"/>
+    <rule in="Vr" out="rT"/>
+    <rule in="Vr" out="rT"/>
+    <rule in="Vr" out="rT"/>
+    <rule in="Vr" out="rT"/>
+    <rule in="V r" out="r T"/>
+    <rule in="V r" out="r T"/>
+    <rule in="V r" out="r T"/>
   </one>
   <all in="r" out="T"/>
   <!-- The massive trunk and the roots -->

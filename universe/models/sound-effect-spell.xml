@@ -15,7 +15,8 @@
   <one in="T" out="M" steps="1"/>
   <all in="T" out="B"/>
   <one steps="4">
-    <rule in="BBB BBB MBB" out="BBM BBB NBB" p="2"/>
+    <rule in="BBB BBB MBB" out="BBM BBB NBB"/>
+    <rule in="BBB BBB MBB" out="BBM BBB NBB"/>
     <rule in="BBB MBB" out="BBM NBB"/>
   </one>
   <all in="M" out="A"/>

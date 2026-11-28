@@ -28,7 +28,6 @@
     <rule in="L/B" out="B/B"/>
     <rule in="B/L" out="B/B"/>
   </all>
-  <all in="L" out="L" symmetry="(x)"/>
 
   <!-- Cerniere (per part-leaf) -->
   <box at="10 4 9" size="16 1 1" color="#80"/>

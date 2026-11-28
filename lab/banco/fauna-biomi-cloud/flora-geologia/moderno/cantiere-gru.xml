@@ -131,5 +131,4 @@
   <prl><rule in="u" out="B"/><rule in="#1" out="B"/><rule in="#2" out="B"/><rule in="#3" out="B"/><rule in="#4" out="B"/></prl>
   <!-- sacchi di materiale sulla platea -->
   <one in="B S" out="K *" steps="5"/>
-  <prl in="BK" out="*K" p="0.6" steps="1"/>
 </sequence>

@@ -20,6 +20,5 @@
       <rule in="[rm]z" out="Pz"/>
       <rule in="z[rm]" out="zP"/>
     </all>
-    <all in="P [rmoB]" out="P *"/>
   </worn>
 </sequence>

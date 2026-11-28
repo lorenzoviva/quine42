@@ -138,7 +138,9 @@ describe('i 36 modelli 3D di mxgmn dal loro testo (lab/banco/conformita/mxgmn/)'
     const without = REPO_3D.filter((m) => !official.has(m.name));
     expect(without.map((m) => m.name)).toEqual(['CarmaTower', 'ColoredKnots', 'DualRetraction3D', 'Knots3D', 'SelectLongKnots', 'SubmergedKnots']);
     for (const m of without) {
-      const program = compileMjx(text(m.name), { size: m.size, files: OFFICIAL_FILES, strict: true, original: true }).program as Program3;
+      // Under the flow of before (T533): under the original's semantics SubmergedKnots stops at its 50 000 steps, as the original does
+      // (tests/mj-conformita.test.ts holds the 36 to what the C# printed, the end included).
+      const program = compileMjx(text(m.name), { size: m.size, files: OFFICIAL_FILES, strict: true, original: true, semantics: 'ours' }).program as Program3;
       const r = run(program, 1, m.steps, MJX_LIMITS, { deadline: 60_000 });
       expect(r.finished, m.name).toBe(true);
     }

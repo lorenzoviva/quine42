@@ -3,77 +3,75 @@
   <map scale="1/5 1/5 1" values="BHEhwjsidrbvpPcfQgltm" symmetry="()">
     <rule in="E" out="E"/>
     <rule in="H" out="H"/>
-    <sequence symmetry="(xy)">
-      <!-- Spostamento casuale del centro per variare la composizione tra i semi -->
-      <one in="EH" out="HE" symmetry="(xy)" steps="1"/>
+    <!-- Spostamento casuale del centro per variare la composizione tra i semi -->
+    <one in="EH" out="HE" symmetry="(xy)" steps="1"/>
 
-      <!-- Corpo principale della casa: 6-7 celle dietro H, 6 davanti, 7 per lato (75x65..70 voxel interni) -->
-      <all in="E/[Hh]" out="h/*" symmetry="()" steps="6"/>
-      <prl in="E/h" out="h/*" p="0.5" steps="1" symmetry="()"/>
-      <all in="[Hh]/E" out="*/h" symmetry="()" steps="6"/>
-      <all in="[Hh]E" out="*h" symmetry="(x)" steps="7"/>
+    <!-- Corpo principale della casa: 6-7 celle dietro H, 6 davanti, 7 per lato (75x65..70 voxel interni) -->
+    <all in="E/[Hh]" out="h/*" symmetry="()" steps="6"/>
+    <prl in="E/h" out="h/*" p="0.5" steps="1" symmetry="()"/>
+    <all in="[Hh]/E" out="*/h" symmetry="()" steps="6"/>
+    <all in="[Hh]E" out="*h" symmetry="(x)" steps="7"/>
 
-      <!-- Muri esterni della casa e angoli -->
-      <all in="hE" out="*w"/>
-      <all in="wE/*w" out="*w/**"/>
+    <!-- Muri esterni della casa e angoli -->
+    <all in="hE" out="*w" symmetry="(xy)"/>
+    <all in="wE/*w" out="*w/**" symmetry="(xy)"/>
 
-      <!-- Porta principale sul fronte (3 celle = 15 voxel) e strada sterrata fino al bordo -->
-      <all in="H/h" out="*/m" symmetry="()" steps="1"/>
-      <all in="m/h" out="*/m" symmetry="()"/>
-      <all in="m/w" out="*/d" symmetry="()" steps="1"/>
-      <all in="dw" out="*d" symmetry="(x)" steps="1"/>
-      <prl in="m" out="h"/>
-      <all in="d/E" out="*/r" symmetry="()" steps="1"/>
-      <all in="r/E" out="*/r" symmetry="()"/>
+    <!-- Porta principale sul fronte (3 celle = 15 voxel) e strada sterrata fino al bordo -->
+    <all in="H/h" out="*/m" symmetry="()" steps="1"/>
+    <all in="m/h" out="*/m" symmetry="()"/>
+    <all in="m/w" out="*/d" symmetry="()" steps="1"/>
+    <all in="dw" out="*d" symmetry="(x)" steps="1"/>
+    <prl in="m" out="h" symmetry="(xy)"/>
+    <all in="d/E" out="*/r" symmetry="()" steps="1"/>
+    <all in="r/E" out="*/r" symmetry="()"/>
 
-      <!-- Tramezzo interno j sulla riga di H: divide sala anteriore e stanza posteriore -->
-      <prl in="H" out="j"/>
-      <all in="jh" out="*j" symmetry="(x)"/>
+    <!-- Tramezzo interno j sulla riga di H: divide sala anteriore e stanza posteriore -->
+    <prl in="H" out="j" symmetry="(xy)"/>
+    <all in="jh" out="*j" symmetry="(x)"/>
 
-      <!-- Zona scala s nella sala anteriore lungo il tramezzo j (2 celle pianerottolo + 4 scala + 2 uscita) -->
-      <one in="jjjjjjjj/hhhhhhhh/hhhhhhhh" out="********/hhsssshh/hhsssshh" symmetry="()" steps="1"/>
+    <!-- Zona scala s nella sala anteriore lungo il tramezzo j (2 celle pianerottolo + 4 scala + 2 uscita) -->
+    <one in="jjjjjjjj/hhhhhhhh/hhhhhhhh" out="********/hhsssshh/hhsssshh" symmetry="()" steps="1"/>
 
-      <!-- Porta interna i nel tramezzo j (3 celle = 15 voxel), lontana dalla scala -->
-      <one in="hhh/jjj/hhh" out="***/iii/***" symmetry="()" steps="1"/>
+    <!-- Porta interna i nel tramezzo j (3 celle = 15 voxel), lontana dalla scala -->
+    <one in="hhh/jjj/hhh" out="***/iii/***" symmetry="()" steps="1"/>
 
-      <!-- Fienile laterale (solo se ci sono almeno 5 celle libere su un fianco: appare a Huge) -->
-      <one in="EEEEEw/EEEEEw/EEEEEw/EEEEEw/EEEEEw" out="****b*/****b*/****b*/****b*/****b*" symmetry="(x)" steps="1"/>
-      <all in="bE" out="*b" symmetry="(x)" steps="2"/>
-      <prl in="bE" out="*b" p="0.5" steps="1" symmetry="(x)"/>
-      <all in="E/b" out="b/*" symmetry="()" steps="2"/>
-      <all in="b/E" out="*/b" symmetry="()" steps="1"/>
-      <all in="bE" out="*v"/>
-      <all in="vE/*v" out="*v/**"/>
+    <!-- Fienile laterale (solo se ci sono almeno 5 celle libere su un fianco: appare a Huge) -->
+    <one in="EEEEEw/EEEEEw/EEEEEw/EEEEEw/EEEEEw" out="****b*/****b*/****b*/****b*/****b*" symmetry="(x)" steps="1"/>
+    <all in="bE" out="*b" symmetry="(x)" steps="2"/>
+    <prl in="bE" out="*b" p="0.5" steps="1" symmetry="(x)"/>
+    <all in="E/b" out="b/*" symmetry="()" steps="2"/>
+    <all in="b/E" out="*/b" symmetry="()" steps="1"/>
+    <all in="bE" out="*v" symmetry="(xy)"/>
+    <all in="vE/*v" out="*v/**" symmetry="(xy)"/>
 
-      <!-- Portico anteriore ai lati dell'ingresso (solo se ci sono almeno 4 celle libere davanti) -->
-      <all in="w/E/E/E/E" out="*/p/*/*/*" symmetry="()" steps="1"/>
-      <all in="p/E" out="*/p" symmetry="()" steps="1"/>
-      <!-- Pilastri agli angoli anteriori del portico -->
-      <all in="p[rE]/E[rE]" out="P*/**" symmetry="(x)" steps="1"/>
+    <!-- Portico anteriore ai lati dell'ingresso (solo se ci sono almeno 4 celle libere davanti) -->
+    <all in="w/E/E/E/E" out="*/p/*/*/*" symmetry="()" steps="1"/>
+    <all in="p/E" out="*/p" symmetry="()" steps="1"/>
+    <!-- Pilastri agli angoli anteriori del portico -->
+    <all in="p[rE]/E[rE]" out="P*/**" symmetry="(x)" steps="1"/>
 
-      <!-- Aia davanti alla fattoria e al fienile (solo dove resta spazio) -->
-      <all in="[rpPv]EEEE" out="*cc**" steps="1"/>
-      <all in="cE/*c" out="*c/**"/>
-      <all in="cEEEE" out="*cc**" steps="1"/>
-      <all in="cE/*c" out="*c/**"/>
+    <!-- Aia davanti alla fattoria e al fienile (solo dove resta spazio) -->
+    <all in="[rpPv]EEEE" out="*cc**" steps="1" symmetry="(xy)"/>
+    <all in="cE/*c" out="*c/**" symmetry="(xy)"/>
+    <all in="cEEEE" out="*cc**" steps="1" symmetry="(xy)"/>
+    <all in="cE/*c" out="*c/**" symmetry="(xy)"/>
 
-      <!-- Staccionata attorno all'aia -->
-      <all in="cE" out="*f"/>
-      <all in="fE/*f" out="*f/**"/>
+    <!-- Staccionata attorno all'aia -->
+    <all in="cE" out="*f" symmetry="(xy)"/>
+    <all in="fE/*f" out="*f/**" symmetry="(xy)"/>
 
-      <!-- Pozzo in uno spiazzo 5x5 dell'aia -->
-      <one in="ccccc/ccccc/ccccc/ccccc/ccccc" out="*****/*****/**Q**/*****/*****" steps="1"/>
+    <!-- Pozzo in uno spiazzo 5x5 dell'aia -->
+    <one in="ccccc/ccccc/ccccc/ccccc/ccccc" out="*****/*****/**Q**/*****/*****" steps="1" symmetry="(xy)"/>
 
-      <!-- Campi arati oltre la staccionata con solchi via convchain -->
-      <all in="fE" out="*g" steps="1"/>
-      <all in="gE" out="*g" steps="3"/>
-      <convchain on="g" black="g" white="l" n="3" steps="6">
-        <sample>ggggg/lllll/ggggg/lllll/ggggg</sample>
-      </convchain>
+    <!-- Campi arati oltre la staccionata con solchi via convchain -->
+    <all in="fE" out="*g" steps="1" symmetry="(xy)"/>
+    <all in="gE" out="*g" steps="3" symmetry="(xy)"/>
+    <convchain on="g" black="g" white="l" n="3" steps="6" symmetry="(xy)">
+      <sample>ggggg/lllll/ggggg/lllll/ggggg</sample>
+    </convchain>
 
-      <!-- Alberi nel terreno libero -->
-      <one in="EEEEE/EEEEE/EEEEE/EEEEE/EEEEE" out="*****/*****/**t**/*****/*****" steps="3"/>
-    </sequence>
+    <!-- Alberi nel terreno libero -->
+    <one in="EEEEE/EEEEE/EEEEE/EEEEE/EEEEE" out="*****/*****/**t**/*****/*****" steps="3" symmetry="(xy)"/>
 
     <map scale="5 5 1" values="BEhwjsidrbvpPcfQgltWXUNGOoaFTkRKVJPyYALZ#20#21#90#91#92" symmetry="()">
       <rule in="E" out="EEEEE/EEEEE/EEEEE/EEEEE/EEEEE"/>
@@ -98,107 +96,105 @@
       <union symbol="+" values="WX"/>
       <union symbol="=" values="aF"/>
 
-      <sequence symmetry="(xy)">
-        <!-- B. ALTEZZE: ogni lettera del piano sale per colonne -->
+      <!-- B. ALTEZZE: ogni lettera del piano sale per colonne -->
 
-        <!-- Muri esterni della casa (z=0..63, tetto a z=64) con zoccolo in pietra X e due fasce finestre U -->
-        <all in="B w" out="w X" steps="6"/>
-        <all in="B w" out="w W" steps="6"/>
-        <all in="B w" out="w U" steps="12"/>
-        <all in="B w" out="w W" steps="14"/>
-        <all in="B w" out="w U" steps="12"/>
-        <all in="B w" out="w W" steps="14"/>
-        <prl in="w" out="R"/>
+      <!-- Muri esterni della casa (z=0..63, tetto a z=64) con zoccolo in pietra X e due fasce finestre U -->
+      <all in="B w" out="w X" steps="6" symmetry="(xy)"/>
+      <all in="B w" out="w W" steps="6" symmetry="(xy)"/>
+      <all in="B w" out="w U" steps="12" symmetry="(xy)"/>
+      <all in="B w" out="w W" steps="14" symmetry="(xy)"/>
+      <all in="B w" out="w U" steps="12" symmetry="(xy)"/>
+      <all in="B w" out="w W" steps="14" symmetry="(xy)"/>
+      <prl in="w" out="R" symmetry="(xy)"/>
 
-        <!-- Porta principale d: seme O a z=0, muro W sopra, fascia finestre al secondo piano -->
-        <all in="B d" out="d O" steps="1"/>
-        <all in="B d" out="d W" steps="37"/>
-        <all in="B d" out="d U" steps="12"/>
-        <all in="B d" out="d W" steps="14"/>
-        <prl in="d" out="R"/>
+      <!-- Porta principale d: seme O a z=0, muro W sopra, fascia finestre al secondo piano -->
+      <all in="B d" out="d O" steps="1" symmetry="(xy)"/>
+      <all in="B d" out="d W" steps="37" symmetry="(xy)"/>
+      <all in="B d" out="d U" steps="12" symmetry="(xy)"/>
+      <all in="B d" out="d W" steps="14" symmetry="(xy)"/>
+      <prl in="d" out="R" symmetry="(xy)"/>
 
-        <!-- Tramezzo interno j (solo piano terra z=0..31, solaio F a z=32, tetto R a z=64) -->
-        <all in="B j" out="j W" steps="32"/>
-        <all in="B j" out="j F" steps="1"/>
-        <all in="B j" out="j B" steps="31"/>
-        <prl in="j" out="R"/>
+      <!-- Tramezzo interno j (solo piano terra z=0..31, solaio F a z=32, tetto R a z=64) -->
+      <all in="B j" out="j W" steps="32" symmetry="(xy)"/>
+      <all in="B j" out="j F" steps="1" symmetry="(xy)"/>
+      <all in="B j" out="j B" steps="31" symmetry="(xy)"/>
+      <prl in="j" out="R" symmetry="(xy)"/>
 
-        <!-- Porta interna i nel tramezzo: seme O a z=0, muro W sopra fino al solaio F -->
-        <all in="B i" out="i O" steps="1"/>
-        <all in="B i" out="i W" steps="31"/>
-        <all in="B i" out="i F" steps="1"/>
-        <all in="B i" out="i B" steps="31"/>
-        <prl in="i" out="R"/>
+      <!-- Porta interna i nel tramezzo: seme O a z=0, muro W sopra fino al solaio F -->
+      <all in="B i" out="i O" steps="1" symmetry="(xy)"/>
+      <all in="B i" out="i W" steps="31" symmetry="(xy)"/>
+      <all in="B i" out="i F" steps="1" symmetry="(xy)"/>
+      <all in="B i" out="i B" steps="31" symmetry="(xy)"/>
+      <prl in="i" out="R" symmetry="(xy)"/>
 
-        <!-- Pavimenti e solaio della casa (h e zona scala s) -->
-        <all steps="1">
-          <rule in="B h" out="h a"/>
-          <rule in="B s" out="s a"/>
-        </all>
-        <all in="B s" out="s T" steps="1"/>
-        <all in="B h" out="h B" steps="31"/>
-        <all in="B s" out="s B" steps="30"/>
-        <all steps="1">
-          <rule in="B h" out="h F"/>
-          <rule in="B s" out="s F"/>
-        </all>
-        <all steps="31">
-          <rule in="B h" out="h B"/>
-          <rule in="B s" out="s B"/>
-        </all>
-        <prl>
-          <rule in="h" out="R"/>
-          <rule in="s" out="R"/>
-        </prl>
+      <!-- Pavimenti e solaio della casa (h e zona scala s) -->
+      <all steps="1" symmetry="(xy)">
+        <rule in="B h" out="h a"/>
+        <rule in="B s" out="s a"/>
+      </all>
+      <all in="B s" out="s T" steps="1" symmetry="(xy)"/>
+      <all in="B h" out="h B" steps="31" symmetry="(xy)"/>
+      <all in="B s" out="s B" steps="30" symmetry="(xy)"/>
+      <all steps="1" symmetry="(xy)">
+        <rule in="B h" out="h F"/>
+        <rule in="B s" out="s F"/>
+      </all>
+      <all steps="31" symmetry="(xy)">
+        <rule in="B h" out="h B"/>
+        <rule in="B s" out="s B"/>
+      </all>
+      <prl symmetry="(xy)">
+        <rule in="h" out="R"/>
+        <rule in="s" out="R"/>
+      </prl>
 
-        <!-- Fienile laterale (z=0..39, tetto J a z=40) -->
-        <all in="B v" out="v X" steps="4"/>
-        <all in="B v" out="v V" steps="36"/>
-        <prl in="v" out="J"/>
-        <all in="B b" out="b a" steps="1"/>
-        <all in="B b" out="b B" steps="39"/>
-        <prl in="b" out="J"/>
+      <!-- Fienile laterale (z=0..39, tetto J a z=40) -->
+      <all in="B v" out="v X" steps="4" symmetry="(xy)"/>
+      <all in="B v" out="v V" steps="36" symmetry="(xy)"/>
+      <prl in="v" out="J" symmetry="(xy)"/>
+      <all in="B b" out="b a" steps="1" symmetry="(xy)"/>
+      <all in="B b" out="b B" steps="39" symmetry="(xy)"/>
+      <prl in="b" out="J" symmetry="(xy)"/>
 
-        <!-- Portico anteriore (tettoia J a z=34, passaggio libero 33 voxel) e pilastri P -->
-        <all in="B p" out="y c" steps="1"/>
-        <all in="B y" out="y B" steps="33"/>
-        <prl in="y" out="J"/>
-        <all in="B P" out="P *" steps="33"/>
-        <all in="B P" out="J *" steps="1"/>
+      <!-- Portico anteriore (tettoia J a z=34, passaggio libero 33 voxel) e pilastri P -->
+      <all in="B p" out="y c" steps="1" symmetry="(xy)"/>
+      <all in="B y" out="y B" steps="33" symmetry="(xy)"/>
+      <prl in="y" out="J" symmetry="(xy)"/>
+      <all in="B P" out="P *" steps="33" symmetry="(xy)"/>
+      <all in="B P" out="J *" steps="1" symmetry="(xy)"/>
 
-        <!-- Staccionata f attorno all'aia -->
-        <all in="B f" out="f P" steps="9"/>
-        <prl in="f" out="P"/>
+      <!-- Staccionata f attorno all'aia -->
+      <all in="B f" out="f P" steps="9" symmetry="(xy)"/>
+      <prl in="f" out="P" symmetry="(xy)"/>
 
-        <!-- Pozzo Q (bordo in pietra Y alto 8, acqua A alta 4) -->
-        <all in="B Y" out="Y *" steps="7"/>
-        <all in="B A" out="A *" steps="3"/>
+      <!-- Pozzo Q (bordo in pietra Y alto 8, acqua A alta 4) -->
+      <all in="B Y" out="Y *" steps="7" symmetry="(xy)"/>
+      <all in="B A" out="A *" steps="3" symmetry="(xy)"/>
 
-        <!-- Alberi t (tronco Z alto 16 e chioma arrotondata L) -->
-        <all in="B Z" out="Z *" steps="15"/>
-        <all in="B Z" out="L *" steps="1"/>
-        <all in="LB" out="*L" steps="4"/>
-        <all in="B L" out="L *" steps="4"/>
+      <!-- Alberi t (tronco Z alto 16 e chioma arrotondata L) -->
+      <all in="B Z" out="Z *" steps="15" symmetry="(xy)"/>
+      <all in="B Z" out="L *" steps="1" symmetry="(xy)"/>
+      <all in="LB" out="*L" steps="4" symmetry="(xy)"/>
+      <all in="B L" out="L *" steps="4" symmetry="(xy)"/>
 
-        <!-- C. SCALA REALE: porte, scale, finestre, tetti, camino e pulizia -->
-        <import file="part-door"/>
-        <import file="part-stair"/>
-        <import file="part-window"/>
-        <prl in="U" out="W"/>
+      <!-- C. SCALA REALE: porte, scale, finestre, tetti, camino e pulizia -->
+      <import file="part-door"/>
+      <import file="part-stair"/>
+      <import file="part-window"/>
+      <prl in="U" out="W" symmetry="(xy)"/>
 
-        <!-- Tetto a padiglione della casa con gronda (z=64..74) -->
-        <all in="RB" out="*R" steps="1"/>
-        <all in="*****/*****/**B**/*****/***** **R**/**R**/RRRRR/**R**/**R**" out="*****/*****/**R**/*****/***** *****/*****/*****/*****/*****" steps="10" symmetry="()"/>
+      <!-- Tetto a padiglione della casa con gronda (z=64..74) -->
+      <all in="RB" out="*R" steps="1" symmetry="(xy)"/>
+      <all in="*****/*****/**B**/*****/***** **R**/**R**/RRRRR/**R**/**R**" out="*****/*****/**R**/*****/***** *****/*****/*****/*****/*****" steps="10" symmetry="()"/>
 
-        <!-- Camino sul tetto della casa -->
-        <one in="B B R" out="* K *" steps="1" symmetry="()"/>
-        <all in="KB" out="*K" steps="1"/>
-        <all in="B K" out="K *" steps="5"/>
+      <!-- Camino sul tetto della casa -->
+      <one in="B B R" out="* K *" steps="1" symmetry="()"/>
+      <all in="KB" out="*K" steps="1" symmetry="(xy)"/>
+      <all in="B K" out="K *" steps="5" symmetry="(xy)"/>
 
-        <!-- Tetto spiovente del fienile e del portico -->
-        <all in="JB" out="*J" steps="1"/>
-        <all in="*****/*****/**B**/*****/***** **J**/**J**/JJJJJ/**J**/**J**" out="*****/*****/**J**/*****/***** *****/*****/*****/*****/*****" steps="7" symmetry="()"/>
-      </sequence>
+      <!-- Tetto spiovente del fienile e del portico -->
+      <all in="JB" out="*J" steps="1" symmetry="(xy)"/>
+      <all in="*****/*****/**B**/*****/***** **J**/**J**/JJJJJ/**J**/**J**" out="*****/*****/**J**/*****/***** *****/*****/*****/*****/*****" steps="7" symmetry="()"/>
     </map>
   </map>
 

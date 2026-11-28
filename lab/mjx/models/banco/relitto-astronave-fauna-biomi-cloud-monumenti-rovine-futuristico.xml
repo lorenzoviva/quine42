@@ -80,11 +80,18 @@
   <!-- fumo e braci da punti a caso -->
   <one in="B [HK]" out="P *" steps="3"/>
   <one steps="14">
-    <rule in="B P" out="P M" p="3"/>
-    <rule in="B* *P" out="P* *M" p="2"/>
-    <rule in="B*B *P*" out="P*P *M*" p="0.5"/>
+    <rule in="B P" out="P M"/>
+    <rule in="B P" out="P M"/>
+    <rule in="B P" out="P M"/>
+    <rule in="B P" out="P M"/>
+    <rule in="B P" out="P M"/>
+    <rule in="B P" out="P M"/>
+    <rule in="B* *P" out="P* *M"/>
+    <rule in="B* *P" out="P* *M"/>
+    <rule in="B* *P" out="P* *M"/>
+    <rule in="B* *P" out="P* *M"/>
+    <rule in="B*B *P*" out="P*P *M*"/>
   </one>
   <prl in="P" out="M"/>
-  <prl in="BM" out="*M" p="0.4" steps="1"/>
   <prl in="BK" out="*E" p="0.02" steps="1"/>
 </sequence>

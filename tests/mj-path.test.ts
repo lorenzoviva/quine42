@@ -32,7 +32,8 @@ describe('il nodo path non cambia un voxel', () => {
     for (const seed of c.seeds)
       it(`${c.name} #${seed}`, () => {
         const g = c.grid();
-        const r = runOn(g, { palette: c.palette, program: c.program }, seed, 1_000_000);
+        // The fingerprints of our path (T533: the flow of before, said; the original's path is in tests/mj-nodi-originale.test.ts).
+        const r = runOn(g, { palette: c.palette, program: c.program, semantics: 'ours' }, seed, 1_000_000);
         expect(createHash('sha1').update(g.cells).update(`|${r.steps}`).digest('hex').slice(0, 16)).toBe(BEFORE[`${c.name} #${seed}`]);
       });
 });

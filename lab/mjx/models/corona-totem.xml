@@ -226,9 +226,22 @@ Animation "dati" (6 frames):
   <!-- ======================================================== -->
   <!-- A) Rear heat sink (H)                                    -->
   <one steps="3">
-    <rule in="H" out="m" p="0.45"/>
-    <rule in="H" out="S" p="0.30"/>
-    <rule in="H" out="B" p="0.25"/>
+    <rule in="H" out="m"/>
+    <rule in="H" out="m"/>
+    <rule in="H" out="m"/>
+    <rule in="H" out="m"/>
+    <rule in="H" out="m"/>
+    <rule in="H" out="m"/>
+    <rule in="H" out="m"/>
+    <rule in="H" out="S"/>
+    <rule in="H" out="S"/>
+    <rule in="H" out="S"/>
+    <rule in="H" out="S"/>
+    <rule in="H" out="S"/>
+    <rule in="H" out="B"/>
+    <rule in="H" out="B"/>
+    <rule in="H" out="B"/>
+    <rule in="H" out="B"/>
   </one>
   <all in="H" out="m" optional="True"/>
 
@@ -239,9 +252,21 @@ Animation "dati" (6 frames):
     <rule in="X B" out="N *" p="0.30"/>
   </prl>
   <one steps="6">
-    <rule in="X" out="N" p="0.45"/>
-    <rule in="X" out="C" p="0.35"/>
-    <rule in="X" out="W" p="0.20"/>
+    <rule in="X" out="N"/>
+    <rule in="X" out="N"/>
+    <rule in="X" out="N"/>
+    <rule in="X" out="N"/>
+    <rule in="X" out="N"/>
+    <rule in="X" out="N"/>
+    <rule in="X" out="N"/>
+    <rule in="X" out="C"/>
+    <rule in="X" out="C"/>
+    <rule in="X" out="C"/>
+    <rule in="X" out="C"/>
+    <rule in="X" out="C"/>
+    <rule in="X" out="W"/>
+    <rule in="X" out="W"/>
+    <rule in="X" out="W"/>
   </one>
   <all in="X" out="N" optional="True"/>
 
@@ -252,17 +277,33 @@ Animation "dati" (6 frames):
     <rule in="Y N" out="W *" p="0.30"/>
   </prl>
   <one steps="6">
-    <rule in="Y" out="W" p="0.50"/>
-    <rule in="Y" out="N" p="0.30"/>
-    <rule in="Y" out="B" p="0.20"/>
+    <rule in="Y" out="W"/>
+    <rule in="Y" out="W"/>
+    <rule in="Y" out="W"/>
+    <rule in="Y" out="W"/>
+    <rule in="Y" out="W"/>
+    <rule in="Y" out="N"/>
+    <rule in="Y" out="N"/>
+    <rule in="Y" out="N"/>
+    <rule in="Y" out="B"/>
+    <rule in="Y" out="B"/>
   </one>
   <all in="Y" out="W" optional="True"/>
 
   <!-- D) Resolution of the waveguide and quantum density (Z)   -->
   <one steps="3">
-    <rule in="Z" out="C" p="0.40"/>
-    <rule in="Z" out="T" p="0.35"/>
-    <rule in="Z" out="B" p="0.25"/>
+    <rule in="Z" out="C"/>
+    <rule in="Z" out="C"/>
+    <rule in="Z" out="C"/>
+    <rule in="Z" out="C"/>
+    <rule in="Z" out="C"/>
+    <rule in="Z" out="T"/>
+    <rule in="Z" out="T"/>
+    <rule in="Z" out="T"/>
+    <rule in="Z" out="T"/>
+    <rule in="Z" out="B"/>
+    <rule in="Z" out="B"/>
+    <rule in="Z" out="B"/>
   </one>
   <all in="Z" out="C" optional="True"/>
 

@@ -25,8 +25,12 @@
   
   <!-- Branching growth within the crown -->
   <one steps="800">
-    <rule in="r V" out="r T" p="0.5"/>
-    <rule in="r* *V" out="r* *T" p="0.1"/>
+    <rule in="r V" out="r T"/>
+    <rule in="r V" out="r T"/>
+    <rule in="r V" out="r T"/>
+    <rule in="r V" out="r T"/>
+    <rule in="r V" out="r T"/>
+    <rule in="r* *V" out="r* *T"/>
   </one>
   <all in="r" out="T"/>
 

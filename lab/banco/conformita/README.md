@@ -64,6 +64,10 @@ Le risorse dei modelli (tileset, regole da file, campioni) il riferimento le leg
 (`lab/scripts/mjx-risorse.ts`, T335): sei modelli ne leggono che non sono ancora state portate (`Knots3D` per cartella, le regole di
 `CarmaTower` e di `DualRetraction`), e il riferimento non li legge.
 
+La migrazione al contratto 0.11 (T533, A1-8, ADR-0278) è misurata a parte: `lab/scripts/migrazione-0-11.ts`, [`migrazione.md`](migrazione.md)
+(ogni programma del seme e dei cinque universi prima e dopo il porto, col validatore); `lab/scripts/mj-0-11.ts` porta i programmi di una
+cartella con la stessa funzione.
+
 ## Che cosa dice
 
 - `System.Random`: la copia tira gli stessi numeri di .NET, bit per bit (10 semi, anche negativi, 3000 numeri ciascuno).
