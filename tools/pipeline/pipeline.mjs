@@ -8,7 +8,7 @@ import { EventEmitter } from 'node:events';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { Generator, generatorConf, setGeneratorSwitch, withoutApiKeys } from './generatore.mjs';
+import { Generator, setGeneratorSwitch, withoutApiKeys } from './generatore.mjs';
 
 const HERE = path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'));
 export const REPO = path.resolve(HERE, '..', '..');
@@ -29,7 +29,7 @@ const ORCHESTRATOR = path.join(STATE_DIR, 'orchestratore.json');
 export const STOP = path.join(STATE_DIR, 'arresto.json');
 export const SHUTDOWN = path.join(STATE_DIR, 'spegnimento.json');
 const PROCESS = path.join(STATE_DIR, 'processo.json');
-// The generator of the leftover credits (T88, ADR-0177): its state, and the author's switch, a file of its own.
+// The generator (T88, ADR-0177; outside the places, T569, ADR-0284): its state, and the author's switch, a file of its own.
 export const GENERATOR_STATE = path.join(STATE_DIR, 'generatore.json');
 export const GENERATOR_SWITCH = path.join(STATE_DIR, 'generatore-spento.json');
 /** The generator of this pipeline (`opts` for the tests: another spawn, kill, liveness). */
@@ -990,11 +990,8 @@ export async function execute({ max = CONFIG.maxParalleli, only, task, always = 
         .map((r) => ({ ...tasks.find((t) => t.id === r.id), id: r.id, provider: r.provider, estimate: r.stima, ...(r.sforzo ? { sforzo: r.sforzo } : {}) })),
       ...queues.pronti.filter((t) => (!runs[t.id] || startsOver(runs[t.id], t)) && (!task || t.id === task)),
     ];
-    if (gen) {
-      // The generator holds a place under the ceiling of its CLI and gives it back to any ready task that would start without it.
-      const live = [...active.keys()].map((id) => runs[id]);
-      gen.tick({ budget, ...generatorPlace(candidates, { budget, live, orch, runs, lastLaunch, max }), stopping: Boolean(stop) });
-    }
+    // The generator runs outside the places (T569, ADR-0284): no place under the ceiling of its CLI, none given back to a task.
+    gen?.tick({ budget, stopping: Boolean(stop) });
     for (const t of stop ? [] : candidates) {
       if (active.size >= max) break;
       // A task runs only on its provider: if that one cannot take it, it waits (ADR-0119).
@@ -1041,21 +1038,6 @@ export async function execute({ max = CONFIG.maxParalleli, only, task, always = 
     const size = active.size;
     for (let i = 0; i < CONFIG.controlloSecondi && active.size === size && (stop || !fs.existsSync(STOP)); i++) await new Promise((r) => setTimeout(r, 1000));
   }
-}
-
-/**
- * The generator's place among the tasks (T88): how many tasks run on its CLI, the ceiling of that CLI, and whether a ready
- * (or resumable) task of that CLI would start now if the generator gave its place back.
- */
-export function generatorPlace(candidates, { budget, live = [], orch, runs = {}, lastLaunch = 0, max = Infinity, config = CONFIG, nowMs = Date.now() }) {
-  const cmd = config.providers?.[generatorConf(config).provider]?.cmd;
-  const mine = live.filter((r) => config.providers?.[r.provider]?.cmd === cmd);
-  const wanting = Boolean(cmd) && candidates.some((t) => {
-    if (config.providers?.[t.provider]?.cmd !== cmd || !allowedProviders(t, config).includes(t.provider)) return false;
-    const resuming = Boolean(runs[t.id]) && !startsOver(runs[t.id], t);
-    return fitsOn(t.provider, t, { budget, live, orch, resuming, config, nowMs }) && !holdBack(t, live, { resuming, lastLaunch, nowMs, minutes: config.intervalloLanciMinuti ?? 0 });
-  });
-  return { live: mine.length, ceiling: config.limiti?.provider?.[cmd] ?? max, wanting };
 }
 
 /** Copies an interruption from the runs on disk into a run this process holds (`stato`, when, why). */
@@ -2252,7 +2234,7 @@ if (process.argv[1]?.endsWith('pipeline.mjs')) {
   approva <Txx…> | assegna <Txx> <provider> <stima %> [priorità] [--sforzo low|medium|high|extra|xhigh|max] [--approva]
   step <n> [Txx…] | step <n> --priorita <p> | step --da-tabella   i task di uno step, il tag, la priorità di quelli non finiti (ADR-0128)
   interrompi <Txx…|--tutti> | riprendi <Txx…> | integra <Txx>
-  generatore [spegni|accendi]                               la generazione differita sui crediti che avanzano (T88): cosa genera, quanto ha speso
+  generatore [spegni|accendi]                               la generazione differita fuori dai posti dei task (T88, T569): cosa genera, quanto ha speso
   ferma --ora | --dopo                                      spegne la pipeline: interrompe i task (riprendono al riavvio) o aspetta che finiscano
   budget <provider> <residuo %> | sospendi <provider> [fino a <data>] | riattiva <provider>
   orchestratore [provider] | nota <testo>

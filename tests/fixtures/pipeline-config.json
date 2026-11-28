@@ -26,7 +26,6 @@
   "generatore": {
     "acceso": true,
     "provider": "claude",
-    "minimo": 0,
     "sessioneMinima": 2,
     "sessioneArresto": 1,
     "comando": [
@@ -57,8 +56,7 @@
       "npm",
       "run",
       "abbonamento"
-    ],
-    "esaurisci": true
+    ]
   },
   "abbonamenti": {
     "claude": "max5x",
