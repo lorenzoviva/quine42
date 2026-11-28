@@ -6894,12 +6894,13 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Quando è fatto: misure scritte, tetti di tempo nei test delle forme.
 - Esito: con l'interruttore `mj` la scansione di tutta la griglia sceglie per pattern fra il passo dell'originale, l'àncora (`fromAnchor`) e la scansione ricordata (`rescanPattern`), stessa lista e stesso ordine; marche a un bit e pigre; registro compattato fra i turni (`compactLog`, ricomincia solo oltre 8 milioni: non lascia più l'originale); `path` senza closure per cella; 1 494 corse finite uguali prima e dopo, 36 modelli voxel per voxel, `ours` invariato; seme con mj 51 s → 10,7 s (noi 12), universi 180 → 82 s (noi 26), memoria del seme 387 → 56 MB; `MODEL_TIME` resta 8 s; tetti di tempo in `tests/forms-tempo.test.ts` (forme del seme, luci del sito su `Stepper`); ADR-0277, studio, `prestazioni.md`, script `prestazioni-mj.ts`, AGENTS, architettura-dettagli, glossario; manca: la misura dopo la migrazione A1-8 (81 corse su 722 non finiscono con mj per la semantica, l'officina meccanica di `orichalcum` a 7,5 s su 8, il forte dell'autore); non provato: registro oltre 8 milioni in un turno, scansione ricordata dentro `<pieces>`, tempi su una macchina scarica; suite intera (vitest 4 del progetto) e typecheck verdi; kernel invariato; sicurezza: nessuna superficie nuova.
 
-### T533 · A1-8: la migrazione 0.10 → 0.11 (accende la semantica dell'originale) — `da fare`
+### T533 · A1-8: la migrazione 0.10 → 0.11 (accende la semantica dell'originale) — `fatto` (`09f7eb49`)
 - Pipeline: claude · sforzo max · stima 9% · approvato · browser · priorità 0
 - Step: 44
 - Contesto: § 8 riga A1-8; risposte 3 (A: convertire gli universi), 4 (A: le `one` con `p` diversi riscritte in nodi separati, vedi la risposta in `domande/T500.md`), 5 (A: il forte dell'autore riscritto coi piani a segno in una **copia accanto**; il file dell'autore non si tocca finché non approva). Dipende da T530, T531, T532.
 - Cosa fare e test: come la riga A1-8. Browser: sì (il forte riscritto e un universo migrato nel lab 3D e nel gioco offline).
 - Quando è fatto: contratto 0.11.0, ADR, `AGENTS.md`, test verdi, visto nel browser.
+- Esito: contratto 0.11.0 con la semantica dell'originale accesa; porto e migrazione puri e idempotenti, misurati sul seme e sui cinque universi (tutti finiscono, 23/23 programmi del seme che non tirano a caso danno la griglia di prima); ruota, circuito e forte (copia) riscritti a mano; conformità tutta `it`; ADR-0278 e AGENTS.md aggiornati; scostamento sulla risposta 4 (copie invece di nodi) motivato nell'ADR; il test della varietà resta `it.fails` fino ad A1-12; sicurezza: nessuna superficie nuova.
 
 ### T534 · A1-9: il validatore e i controlli dello Scultore sul motore allineato — `da fare`
 - Pipeline: claude · sforzo high · stima 4% · approvato · priorità 0
