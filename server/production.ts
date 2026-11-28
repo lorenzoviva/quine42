@@ -11,6 +11,7 @@ import type { Duplex } from 'node:stream';
 import { accessRefusal, GeminiGate } from './geminiProxy';
 import { TypeSafeGate } from './typesafeProxy';
 import { OpenRouterGate, openrouterRoute, worldsPayWith } from './openrouterProxy';
+import { AnthropicGate, anthropicSettings, worldsAnthropic } from './anthropicProxy';
 import { isInternal, newSecret } from './access';
 import { ACCOUNT_MODES, accountHandler, accountModeOf, accountSettings, type AccountSettings } from './account';
 import { secretProblem } from './invites';
@@ -85,6 +86,8 @@ export function productionProblems(env: Record<string, string | undefined>): str
   if (has('TYPESAFE_KEY') && !(Number(env.TYPESAFE_TETTO_GIORNALIERO) >= 0 && has('TYPESAFE_TETTO_GIORNALIERO'))) problems.push('TYPESAFE_TETTO_GIORNALIERO: con la chiave di TypeSafe serve un tetto in dollari al giorno, scritto');
   // The server's own key of OpenRouter (T363, ADR-0197) is who hosts paying for the commons: with a cap, as every key of the server's.
   if (has('OPENROUTER_API_KEY') && !(Number(env.OPENROUTER_TETTO_GIORNALIERO) >= 0 && has('OPENROUTER_TETTO_GIORNALIERO'))) problems.push('OPENROUTER_TETTO_GIORNALIERO: con la chiave di OpenRouter del server serve un tetto in dollari al giorno, scritto');
+  // The key of Anthropic (T585, ADR-0291): only for the worlds, over their channel; with a cap, as every key of the server's.
+  if (has('ANTHROPIC_API_KEY') && !(Number(env.ANTHROPIC_TETTO_GIORNALIERO) >= 0 && has('ANTHROPIC_TETTO_GIORNALIERO'))) problems.push('ANTHROPIC_TETTO_GIORNALIERO: con la chiave di Anthropic serve un tetto in dollari al giorno, scritto');
   return problems;
 }
 
@@ -296,6 +299,9 @@ export function createProductionServer(o: ProductionOptions): ProductionServer {
   openrouter.onChange = (keys) => void tellKeys(keys);
   if (openrouter.serverKey) console.log('OPENROUTER_API_KEY: i mondi vanno su OpenRouter con la chiave del server per le spese comuni');
   else if (!gemini.available) console.log('nessuna chiave del server: i mondi vanno su OpenRouter con le chiavi dei giocatori (chi non ne ha, i modelli locali)');
+  // Claude on the direct route (T585, ADR-0291): only for the worlds, over their channel; no route here.
+  const anthropic = new AnthropicGate({ ...anthropicSettings(o.env), ledgerFile: serverPath(universesDir, 'anthropicSpend') });
+  if (anthropic.available) console.log(`ANTHROPIC_API_KEY: Claude va diretto ad Anthropic${anthropic.preferred || !gemini.available ? '' : ' solo senza chiave di Google (QUINE_ANTHROPIC=sempre per sempre)'}, tetto ${anthropic.dailyCap} $ al giorno`);
   const answerAccount = accountHandler(accounts);
   // The programs of the handmade cards: each checked by the program of the worlds, in a process of its own (programCheck.ts).
   const checker = processChecker({ program: async () => o.worldProgram });
@@ -362,6 +368,7 @@ export function createProductionServer(o: ProductionOptions): ProductionServer {
     gemini: gemini.direct(),
     typesafe: typesafe.direct(),
     openrouter: () => worldsPayWith(openrouter, { gemini: gemini.available, accounts: !!accounts.verify }),
+    anthropic: () => worldsAnthropic(anthropic),
     internal,
     credits: { universesDir, grantCap: grantCapOf(o.env, true), platformFee: platformFeeOf(o.env) },
     // Where the cards of its worlds are made: the first site it answers for (T365, ADR-0195).

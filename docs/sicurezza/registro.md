@@ -562,6 +562,17 @@ Modello di una voce:
 - Test: `tests/sicurezza/vento.test.ts`, `tests/vento.test.ts`
 - Esito: chiusa da T484 (ADR-0255), 23/11/2026, branch `task/T484`: le contromisure nascono col vento sul filo. Non provato su una rete vera (i collegamenti finti dei test e una preview).
 
+### V-050 · La chiave di Anthropic del gioco (`AnthropicGate`)
+- Gravità: alta
+- Stato: `chiusa`
+- Superficie: `server/anthropicProxy.ts` (`AnthropicGate`, `messagesRequest`, `assembleStream`, la rotta `/api/anthropic` con `status` e `v1/messages`, `direct()`, `worldsAnthropic`, `anthropicSettings`), il canale dei mondi (`op: 'anthropic'`, `WorldOpen.anthropic`; `server/worldHost.ts`, `server/session.ts`, `src/session/worldProcess.ts`, `src/session/host.ts`), `src/kernel/ai/anthropic.ts` (`AnthropicAiModels`, `ClaudeRoutedAiModels`), `tools/generazione/genera.ts` (`--via diretta`, `directValues`), `ANTHROPIC_API_KEY`, `ANTHROPIC_TETTO_GIORNALIERO`, `ANTHROPIC_FABLE`, `QUINE_ANTHROPIC`, `ANTHROPIC_WORKSPACE_ID` (`productionProblems`), `universes/.anthropic-spend.json`
+- Proprietà violata: la chiave di Anthropic di chi ospita si spende solo per le chiamate del gioco, solo dal varco, entro il suo tetto al giorno; non arriva al browser, a un mondo, a un universo, a un log, a una risposta o al pacchetto; un corpo che arriva al varco non chiede ciò che il gioco non chiede (strumenti, server di strumenti, la velocità o il livello che costano di più, modelli fuori elenco, Fable non ammesso, più token di quanti l'elenco dica); in pubblico nessuna rotta la spende (regole 8h e 9)
+- Prova: test (T585)
+- Contromisura: la chiave solo nella memoria del varco (dal `.env` del server; `npm run genera` la legge dai `.env` senza metterla in `process.env`), mai in `worldEnv` né nei file del browser e del mondo; il corpo rifatto campo per campo (`messagesRequest`: modelli a elenco, Fable con `ANTHROPIC_FABLE`, `max_tokens` mai sopra l'elenco, solo parti di testo e immagini base64, al più quattro segni della cache di cinque minuti, `output_config` con `effort` e `format` soltanto, il resto lasciato fuori), a monte sempre a flusso e restituito come un messaggio senza il ragionamento; il tetto del giorno con ciò che ogni chiamata trattiene finché non torna (il prompt e tutta la risposta al listino), la spesa senza la chiave in `universes/.anthropic-spend.json`; la rotta solo loopback, stessa origine, solo JSON, solo nel server di sviluppo e nella preview (`server/production.ts` non la nomina); i mondi chiedono per il canale e sanno solo se Fable è ammesso e se chi ospita preferisce la via diretta; `ANTHROPIC_API_KEY` vuole `ANTHROPIC_TETTO_GIORNALIERO` in produzione; il workspace solo come id; una chiave rifiutata si dice senza la chiave. Resta, accettato: un processo di questa macchina spende fino al tetto del giorno (come V-002)
+- Task: T585
+- Test: `tests/sicurezza/anthropic.test.ts`, `tests/anthropic.test.ts`
+- Esito: chiusa da T585 (ADR-0291), 28/11/2026, branch `task/T585`: le contromisure nascono con il varco; la prova pagata (`lab/banco/anthropic/prova.md`) passa dal varco vero.
+
 ## Le prove dell'autore
 
 Chi prova ogni voce (T137). Le lettere sono le prove `V-NNN.x`: del kit (`npm run sicurezza:prove`, `tools/sicurezza/catalogo.mjs`) e di [`prove-f12.md`](prove-f12.md); i test stanno in `tests/sicurezza/`. Le misure in [`esiti/`](esiti/). `tests/sicurezza-kit.test.ts` controlla che la tabella e il catalogo dicano le stesse prove: una voce nuova ha qui la sua riga.
@@ -617,6 +628,7 @@ Chi prova ogni voce (T137). Le lettere sono le prove `V-NNN.x`: del kit (`npm ru
 | V-047 | — | — | `salto-molti.test.ts` | il salto e l’arrampicata in molti si provano sul kernel e sul server di sessione coi collegamenti finti: tests/sicurezza/salto-molti.test.ts |
 | V-048 | — | — | `automi.test.ts` | `world.field_add` e i tetti degli automi si vedono solo dentro il kernel e la sandbox: li prova tests/sicurezza/automi.test.ts |
 | V-049 | — | — | `vento.test.ts` | il vento sul filo si prova sul kernel e sul server di sessione coi collegamenti finti, `world.wind` dentro la sandbox: tests/sicurezza/vento.test.ts |
+| V-050 | — | — | `anthropic.test.ts` | il kit non ha la chiave di Anthropic e non esce sulla rete: il varco si prova con Anthropic finto, tests/sicurezza/anthropic.test.ts |
 
 ## Ciò che nessuna voce copre ancora
 

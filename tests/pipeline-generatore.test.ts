@@ -97,7 +97,7 @@ describe('il generatore fuori dai posti dei task (T569)', () => {
     const w = world();
     const d = w.gen.tick({ budget: budget(), ...crowded, nowMs: NOW });
     expect(d).toMatchObject({ azione: 'avvia', tetto: 25, universo: { universo: 'orichalcum' } });
-    expect(w.procs.map((p) => p.args)).toEqual([['genera', 'orichalcum', '--tema', 'steampunk', '--tetto', '25']]);
+    expect(w.procs.map((p) => p.args)).toEqual([['genera', 'orichalcum', '--tema', 'steampunk', '--tetto', '25', '--via', 'coda']]);
     expect(w.gen.load().corrente).toMatchObject({ universo: 'orichalcum', tetto: 25, speso0: 0 });
     expect(w.gen.load().corrente.avanzo).toBeUndefined();
     // Al controllo dopo continua: niente secondo processo.
@@ -227,7 +227,7 @@ describe('il generatore fuori dai posti dei task (T569)', () => {
     fs.writeFileSync(state, JSON.stringify({ universi: { orichalcum: { stato: 'finito', t: new Date(NOW - 100 * H).toISOString() } } }));
     const d = w.gen.tick({ budget: budget(), nowMs: NOW });
     expect(d).toMatchObject({ azione: 'avvia', universo: { universo: 'orichalcum', rigenera: 'modelli' }, tetto: 25 });
-    expect(w.procs.map((p) => p.args)).toEqual([['npm', 'run', 'genera', '--', 'orichalcum', '--rigenera', 'modelli', '--tetto', '25']]);
+    expect(w.procs.map((p) => p.args)).toEqual([['npm', 'run', 'genera', '--', 'orichalcum', '--rigenera', 'modelli', '--tetto', '25', '--via', 'coda']]);
     expect(w.gen.load().corrente).toMatchObject({ universo: 'orichalcum', rigenera: 'modelli', chiave: 'orichalcum:rigenera-modelli' });
     expect(w.gen.describe(budget()).join('\n')).toMatch(/rigenera i modelli di orichalcum/);
     // Its own progress: what the regeneration spent is in its file.
@@ -239,7 +239,7 @@ describe('il generatore fuori dai posti dei task (T569)', () => {
     expect(w.gen.load().universi).toMatchObject({ orichalcum: { stato: 'finito' }, 'orichalcum:rigenera-modelli': { stato: 'tetto', fino: RESET } });
     expect(w.gen.load().ultimo).toMatchObject({ universo: 'orichalcum', rigenera: 'modelli', esito: 'tetto' });
     expect(next).toMatchObject({ azione: 'avvia', universo: { universo: 'neapolis', rigenera: 'modelli' } });
-    expect(w.procs.at(-1)!.args.slice(4)).toEqual(['neapolis', '--rigenera', 'modelli', '--tetto', '25']);
+    expect(w.procs.at(-1)!.args.slice(4)).toEqual(['neapolis', '--rigenera', 'modelli', '--tetto', '25', '--via', 'coda']);
     w.end('finito — 12 passi in questa esecuzione');
     expect(w.gen.tick({ budget: budget(), nowMs: NOW + 120_000 })).toMatchObject({ azione: 'attende', motivo: 'nessun universo da generare' });
     expect(w.gen.load().universi['neapolis:rigenera-modelli']).toMatchObject({ stato: 'finito' });

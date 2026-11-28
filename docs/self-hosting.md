@@ -46,7 +46,10 @@ Riempi almeno queste (il server rifiuta di partire senza, e dice perché):
 | `QUINE_SEGRETO_INVITI` | almeno 32 caratteri casuali: `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`. Chi lo ha può firmare un'identità qualunque: non darlo a nessuno, e se lo cambi tutte le identità smettono di valere |
 
 Facoltative: `OPENROUTER_API_KEY` con `OPENROUTER_TETTO_GIORNALIERO` se vuoi pagare tu le spese comuni del mondo (senza, si alternano sulle chiavi
-dei giocatori); `QUINE_MONDO_MEMORIA` (MB di ogni mondo acceso, 1024), `QUINE_MONDI_MASSIMI`, `QUINE_UNIVERSI_PER_ACCOUNT`. Firebase al posto
+dei giocatori); `ANTHROPIC_API_KEY` con `ANTHROPIC_TETTO_GIORNALIERO` se hai una chiave di Anthropic (ADR-0291): senza chiave di Google
+il Concilio va a Claude diretto (ogni chiamata al Claude del suo rango: Haiku, Sonnet, Opus; le chiamate per Claude soltanto, se c'è anche
+OpenRouter), con la chiave di Google solo con `QUINE_ANTHROPIC=sempre`; `ANTHROPIC_FABLE=1` ammette Fable, `ANTHROPIC_WORKSPACE_ID` per una chiave
+di nessun workspace; la chiave resta nel server, i mondi chiedono per il canale; `QUINE_MONDO_MEMORIA` (MB di ogni mondo acceso, 1024), `QUINE_MONDI_MASSIMI`, `QUINE_UNIVERSI_PER_ACCOUNT`. Firebase al posto
 degli inviti: `QUINE_ACCOUNT` vuota e `FIREBASE_PROJECT_ID`, `FIREBASE_API_KEY`, `FIREBASE_AUTH_DOMAIN` (con il dominio fra quelli autorizzati
 del progetto). Ogni variabile è spiegata in `AGENTS.md` («`.env`»).
 
