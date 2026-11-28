@@ -479,6 +479,33 @@ export function examplesFor(files: FileMap, request: ExampleRequest | string): s
   return [first, best].filter((e): e is Example => !!e).map((e) => e.xml);
 }
 
+/**
+ * The examples from MarkovJunior of mxgmn (T536, A1-11 of T500, ADR-0281): the third source of the Sculptor's examples, by trade, a file of
+ * the seed beside the sections (`prompts/agents/sculptor/mxgmn/`, MIT licence, its LICENSE beside them). To the landscaper three terrains
+ * of the original's repository whole (Hills, River, OpenCave3D); to the mason and the architect an excerpt of SeaVilla and ModernHouse,
+ * the parts that grow by rules, commented (the author's answer 7: never the whole model, 20 000 and 30 000 characters); to the trades the
+ * original has no model of (furniture, figures, clothes, vehicles) and to the actions none. Their programs run on our engine voxel by voxel
+ * as the original's C# ran them (`tests/sculptor-mxgmn.test.ts`).
+ */
+export const ORIGINAL_EXAMPLES: Readonly<Partial<Record<SculptorSpecialty, string>>> = {
+  landscaper: 'prompts/agents/sculptor/mxgmn/landscaper.md',
+  mason: 'prompts/agents/sculptor/mxgmn/buildings.md',
+  architect: 'prompts/agents/sculptor/mxgmn/buildings.md',
+};
+
+/**
+ * What a trade reads of MarkovJunior of mxgmn (T536, ADR-0281), a stable part of its system after its section and before the library's
+ * examples (it never changes, they do when a better model comes): its file without the notes for whoever edits it. Empty for a trade
+ * without one, for a universe whose prompt is the one of before (no core: it gets the prompt as before) and for a file longer than
+ * `EXAMPLE_CHARS` (a universe that rewrote it: it would go into every request of the trade).
+ */
+export function originalExamples(files: FileMap, specialty: SculptorSpecialty): string {
+  const path = ORIGINAL_EXAMPLES[specialty];
+  const text = path ? files[path] : undefined;
+  if (!text || !hasCore(files) || text.length > EXAMPLE_CHARS) return '';
+  return withoutNotes(text).trim();
+}
+
 /** The XML in an answer: inside a code fence if there is one, from the first "<" to the last ">". */
 export function extractXml(raw: string): string {
   const fence = /```(?:xml)?\s*([\s\S]*?)```/.exec(raw);
@@ -1144,7 +1171,8 @@ async function write(c: Council, req: SculptRequest, cls: AssetClass, model: str
     const t = traceOf(k, cls, req.taglia, filesOf(k.xml, c.files));
     return `${v ? `\nWhat the game made of it, in text:\n${v}` : ''}${t ? `\nHere is what the program did when the game ran it, node by node:\n${t}` : ''}`;
   };
-  const system = [section, examples.length ? `## Examples (programs of the library)\n${examples.join('\n\n')}` : ''];
+  // Then MarkovJunior's of the trade (T536), which never changes, before the library's, which change when a better model comes.
+  const system = [section, originalExamples(c.files, specialty), examples.length ? `## Examples (programs of the library)\n${examples.join('\n\n')}` : ''];
   let prompt = describe(req, cls);
   const resources = libraryResources(c.files);
   if (resources.length) prompt += `\n\nFiles of models/ the program may read (wfc tileset or sample, convchain sample, rules with file/fin/fout):\n${resources.join('\n')}`;

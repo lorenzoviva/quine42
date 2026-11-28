@@ -1807,6 +1807,13 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Da non usare**: `campione` (è il testo di `wfc` e `convchain`), `modello di riferimento`
 - **Fermo**: nessuno.
 
+### Esempi di mxgmn
+- **Inglese**: `originalExamples`, `ORIGINAL_EXAMPLES`
+- **Definizione**: la terza fonte degli esempi dello Scultore (T536, ADR-0281): per mestiere, programmi di MarkovJunior di mxgmn così come l'originale li scrive, con l'attribuzione e la licenza MIT, in un file del seme (`prompts/agents/sculptor/mxgmn/`); al Paesaggista tre terreni interi, al Capomastro e all'Architetto un estratto commentato di SeaVilla e ModernHouse, agli altri niente. Una parte stabile del sistema dopo la sezione, prima degli esempi della libreria.
+- **Dove vive**: `src/kernel/agents/sculptor.ts`, `universe/prompts/agents/sculptor/mxgmn/`
+- **Da non usare**: `modelli ufficiali` (sono la copia del laboratorio, `lab/mjx/official/`), `campione`
+- **Fermo**: i percorsi dei file del seme.
+
 ### Specialità dello Scultore
 - **Inglese**: `SculptorSpecialty`, `SPECIALTIES`, `SPECIALTY_NAMES`, `SPECIALTY_CLASSES`, `specialtyOf`, `requestSpecialty`, `bySpecialty`
 - **Definizione**: uno degli otto ruoli dello Scultore, che resta un agente solo (ADR-0239): il Paesaggista (`landscaper`: alberi, cespugli, rocce, sassi), il Mobiliere (`joiner`: mobili e oggetti), il Sarto (`tailor`: ciò che si indossa), il Figurinista (`figurist`: persone, animali, bestie), il Capomastro (`mason`: edifici, monumenti, strutture sotto la Grande), l'Architetto (`architect`: le strutture che crescono a regole), il Carrozziere (`coachbuilder`: le navi) e le azioni (`actions`, le `<action>` di «Altro…»). La decide il kernel dalla classe, dalla taglia e dalla richiesta; dice quale sezione del prompt legge, va con la chiamata nel registro dei consumi (`specialties`) e mette in fila ciò che manca. Nei documenti anche «il mestiere dello Scultore»; non è il mestiere di un individuo (`job`), e il Capomastro dello Scultore non è il capomastro della squadra di un'impresa (ADR-0147).

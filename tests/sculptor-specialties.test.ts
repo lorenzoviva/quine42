@@ -15,6 +15,7 @@ import {
   DEFAULT_SCULPTORS,
   examplesFor,
   hasCore,
+  originalExamples,
   sculpt,
   sculptAction,
   sculptorRole,
@@ -141,14 +142,19 @@ describe('le specialità dello Scultore (T468)', () => {
       expect(breaks[breaks.length - 1], req.id).toBe(system.length);
       // The common part ends with the style guide; after it the section, then the examples.
       expect(system.slice(0, breaks[0]).trimEnd().endsWith(council.context('sculptor').trimEnd()), req.id).toBe(true);
+      // MarkovJunior's of the trade (T536), a stable part of its own after the section (the architect's: after its prompt).
+      const original = originalExamples(bundledFiles, spec);
       if (spec === 'architect') {
-        expect(breaks, req.id).toHaveLength(1);
+        expect(breaks, req.id).toHaveLength(2);
+        expect(system.slice(breaks[0]).trim(), req.id).toBe(original);
         continue;
       }
       const section = sculptorSection(bundledFiles, spec);
       expect(system.slice(breaks[0], breaks[1]).trim(), req.id).toBe(section);
+      const rest = original ? breaks[2] : breaks[1];
+      if (original) expect(system.slice(breaks[1], breaks[2]).trim(), req.id).toBe(original);
       const examples = examplesFor(bundledFiles, { ...req, classe: cls(req.classe).id });
-      if (examples.length) expect(system.slice(breaks[1]).trim(), req.id).toBe(`## Examples (programs of the library)\n${examples.join('\n\n')}`);
+      if (examples.length) expect(system.slice(rest).trim(), req.id).toBe(`## Examples (programs of the library)\n${examples.join('\n\n')}`);
       expect(system.indexOf(section), req.id).toBeGreaterThan(system.indexOf('## Style guide'));
       // Nobody reads another trade's section.
       for (const other of TRADES.filter((s) => s !== spec)) if (sculptorSection(bundledFiles, other) !== section) expect(system, `${req.id} ≠ ${other}`).not.toContain(sculptorSection(bundledFiles, other));
@@ -257,16 +263,17 @@ describe('il sistema in parti e i segni della cache (T468)', () => {
     expect(systemParts('abc\n\n  \n\ndef', [3, 8, 13]).map((p) => p.text)).toEqual(['abc', '\n\n  \n\ndef']);
   });
 
-  it('la richiesta di un Capomastro va a Opus in tre parti segnate, a Flash come testo', async () => {
+  it('la richiesta di un Capomastro va a Opus in quattro parti segnate (con gli esempi di mxgmn, T536), a Flash come testo', async () => {
     const { calls, council } = recording();
     await sculpt(council, REQUESTS.find((x) => x.spec === 'mason')!.req, DEFAULT_SCULPTORS, ONE);
     const call = calls.find((x) => x.task === 'model.sculpt')!;
     const opus = openRouterBody(call, OPENROUTER_MODELS['claude-opus-5-5'], 'low') as { messages: Array<{ content: unknown }> };
     const content = opus.messages[0].content as Array<{ text: string; cache_control?: unknown }>;
-    expect(content).toHaveLength(3);
+    expect(content).toHaveLength(4);
     expect(content.every((p) => p.cache_control)).toBe(true);
     expect(content.map((p) => p.text).join('')).toBe(call.system);
     expect(content[1].text.trim()).toBe(sculptorSection(bundledFiles, 'mason'));
+    expect(content[2].text.trim()).toBe(originalExamples(bundledFiles, 'mason'));
     const flash = openRouterBody(call, OPENROUTER_MODELS['gemini-3.1-flash-lite'], 'low') as { messages: Array<{ content: unknown }> };
     expect(flash.messages[0].content).toBe(call.system);
   }, 30_000);
