@@ -7400,7 +7400,7 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Quando è fatto: `tests/pipeline.test.ts` verde, suite intera verde.
 - Esito: aggiornati i tre test di `tests/pipeline.test.ts` (valori e regola letta dal config) e i tetti di `agy`/`neon` a 2 in `docs/pipeline/README.md`, `orchestra.md` e `modelli.md` (commit `7d333020`); `tests/pipeline.test.ts` (175/175), `tsc --noEmit` e l'intera suite Vitest `4.1.12` (342/342 file, 4488 passati, 1 `skipIf` preesistente) verdi nei turni.
 
-### T587 · Il registro della spesa API che sopravvive a un crash — `da fare`
+### T587 · Il registro della spesa API che sopravvive a un crash — `fatto` (`c0fe6f42`)
 - Pipeline: claude · sforzo high · stima 2% · approvato · priorità 1
 - Step: —
 - Contesto: il 28/11 alle 20:26Z il salvavita ha staccato la corrente; al riavvio `universes/.queue/spesa-api-claude.json` era fatto solo di byte vuoti. `writeLedger` (`tools/abbonamenti/api.ts`) scrive un temporaneo e lo rinomina senza `fsync`, e `readLedger` legge un file illeggibile come registro vuoto: il tetto (`tettoApi`, 100 $) avrebbe ricominciato da 0 $ con 48,17 $ già spesi. L'orchestratore l'ha ricostruito a mano (copia rovinata in `spesa-api-claude.json.corrotto-20261128`). `server/lockedFile.ts → writeAtomic` fa già `fsync` prima del rename. Sì dell'autore il 28/11.
@@ -7408,6 +7408,7 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Test: i test della coda e dei varchi, `tests/sicurezza/`, suite intera e typecheck coi turni.
 - Browser: no.
 - Quando è fatto: un registro rovinato non azzera mai la spesa contata (test); la coda si ferma con un motivo leggibile. Sicurezza: tocca i tetti di spesa: nell'esito «sicurezza: …».
+- Esito: i registri della spesa che fanno da tetto (coda API, Gemini, TypeSafe, OpenRouter) scrivono con riserva `.bak` e `fsync` (`server/spendFile.ts`), distinguono «non c'è» da «non si legge» e usano la riserva; senza riserva leggibile la coda si ferma col motivo senza sovrascrivere il file, il generatore aspetta, i varchi contano il giorno al tetto; `server/ledger.ts` lasciato com'è perché già con `fsync` e senza scritture su un archivio illeggibile; ADR-0291, V-050; test offline per byte nulli, JSON troncato, riserva buona e rovinata; non provato con un vero crash. Sicurezza: tocca i tetti di spesa, voce V-050 aggiunta e chiusa, nessuna superficie nuova verso i client.
 
 ### T588 · Integrare T585 nel base (conflitto in AGENTS.md) — `fatto` (`d2cfbc01`)
 - Pipeline: claude · sforzo medium · stima 2% · approvato · priorità 0
