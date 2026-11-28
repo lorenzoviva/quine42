@@ -319,6 +319,27 @@ sentieri; il ciclo finisce perché il primo figlio toglie dalle partenze la port
 nell'originale: `c4`). È l'idioma che un Architetto userebbe sul piano grossolano di un borgo o di un forte (le vie fra le porte, i camminamenti),
 prima della `map` ai voxel.
 
+### 5.1 Dopo l'allineamento (T539, A1-14)
+
+La stessa misura sui programmi come il contratto 0.11 li fa girare (portati, la semantica dell'originale; il forte la copia
+`forte-handmade-mj.xml`) accanto a com'erano, ai semi 1-6 e a sei semi lontani (`--prima`, `--sparsi`; il rapporto è
+[`lab/banco/conformita/varianza-dopo.md`](../../lab/banco/conformita/varianza-dopo.md)):
+
+| braccio | programmi | forma: mediana ai semi 1-6 | a semi sparsi | ai semi 1-6 varia meno (−0,05) | statici solo ai semi 1-6 |
+|---|---|---|---|---|---|
+| prima (`ours`, il testo sul disco; il seme dello 0.10) | 363 | 0,036 | 0,034 | 57 | 3 |
+| dopo (portato, `mj`) | 368 | 0,035 | 0,035 | 25 | 1 |
+| mxgmn, riferimento e nostro motore | 72 | 0,584 | 0,579 | 0 | 0 |
+
+**A semi lontani l'allineamento non cambia la varianza** (neapolis 0,032 e 0,032, orichalcum 0,077 e 0,077, sidera 0,187 e 0,179; nessun
+programma diventa statico; il forte 0,924 e 0,920; mxgmn 36 su 36 come l'originale). **Ai semi del gioco sì**, per un'altra ragione: le
+istanze di un modello hanno i semi 1…N (`Forms.seedFor`) e coi semi consecutivi tutti e due i generatori sono correlati (`System.Random`, il
+sottrattivo di Knuth, ha i primi numeri dei semi 1-6 su una retta, 0,249 0,771 0,294 0,816…). Prima perdevano varianza le strutture del
+Concilio a piano grossolano (l'hangar di sidera 0,030 ai semi 1-6 contro 0,516), dopo i dadi `one steps="1"` dei modelli piccoli (l'altare
+runico del seme 0,034 contro 0,386: ai semi 1-6 sempre il blocco col libro). Il porto sposta chi la perde, e ne perdono meno (25 contro 57),
+ma la correlazione è dei semi, non del motore: si toglie mescolando il seme dell'istanza nelle forme del gioco (domanda 2 di
+[`T539.md`](../pipeline/domande/T539.md)).
+
 ## 6. La migrazione
 
 ### 6.1 Che cosa cambia
@@ -409,7 +430,7 @@ suoi test di conformità girati da `it.fails` a `it`. Le stime sono nella scala 
 | A1-11 | **I modelli di mxgmn come esempi**: la terza fonte di `examplesFor` per mestiere, l'estratto commentato per l'Architetto, l'attribuzione, i token | claude · high · 4% | A1-0, A1-10, domanda 7 | gli esempi compilano e girano nel motore allineato voxel per voxel come nell'originale |
 | A1-12 | **Il controllo della varianza**: due semi a confronto nei controlli dello Scultore per le classi che devono variare (un avviso sotto la soglia, poi un errore se l'autore vuole). **Fatto** (T537, [ADR-0282](../adr/0282-la-varianza-fra-i-semi.md)): `VARIANCE_CHECK`, `fillDistance`, `seedVariance`, `Checked.warning`, l'interruttore spento | claude · high · 3% | A1-10, domanda 6 | — |
 | A1-13 | **L'esportazione**: `src/mj/export.ts` (la tabella del § 3.8), il testo, le risorse e la riga di `models.xml`; dove si offre (laboratorio, editor, sito) | claude · high · 6% | A1-8 | ogni programma esportabile del seme e dei test: l'esportato nel riferimento = il nostro motore |
-| A1-14 | **La varianza, dopo**: la stessa misura di questo task sul motore allineato e, con l'autore, una prova pagata degli Scultori coi prompt nuovi | claude · high · 3% (più la prova pagata) | A1-11, A1-12 | — |
+| A1-14 | **La varianza, dopo**: la stessa misura di questo task sul motore allineato e, con l'autore, una prova pagata degli Scultori coi prompt nuovi. **La misura è fatta** (T539, § 5.1, [`varianza-dopo.md`](../../lab/banco/conformita/varianza-dopo.md)): a semi lontani la stessa varianza prima e dopo; ai semi 1…N del gioco i due generatori sono correlati. La prova pagata aspetta il tetto ([`T539.md`](../pipeline/domande/T539.md)) | claude · high · 3% (più la prova pagata) | A1-11, A1-12 | — |
 
 **A1-11 è fatto** (T536, [ADR-0281](../adr/0281-i-modelli-di-mxgmn-come-esempi.md), [`misure-a1-11.md`](scultori-specializzati/misure-a1-11.md)):
 la terza fonte di esempi dello Scultore, per mestiere (`originalExamples`, i file del seme `prompts/agents/sculptor/mxgmn/` con la licenza
@@ -543,7 +564,9 @@ modelli di mxgmn come esempi; (8) le nostre estensioni che l'originale non ha (l
   che riempiono tutta la griglia (River, Voronoi: si legge nelle lettere).
 - Le riscritture del § 6.2 sono contate, non fatte né fatte girare; quanti programmi del Concilio, riscritti, finiscano e passino i
   controlli lo dirà A1-8.
-- Che gli Scultori, con la semantica dell'originale e gli esempi di mxgmn, scrivano programmi che variano di più: nessuna prova pagata qui.
+- Che gli Scultori, con la semantica dell'originale e gli esempi di mxgmn, scrivano programmi che variano di più: nessuna prova pagata qui (T539 l'ha misurato sui programmi che esistono, § 5.1; la prova aspetta il tetto dell'autore).
+- Dal T539: i semi 1…N delle istanze correlano le scelte che una corsa fa coi primi numeri, nei due generatori (§ 5.1); quanto cambierebbe
+  mescolarli non è misurato nel gioco, solo nel banco a sei semi fissi.
 - Dal T527: dopo una `map`, una `wfc` o i `pieces` la lista di un nodo si ritrova con una scansione, come nell'originale (i nodi dopo
   sono nuovi sulla griglia nuova). Dal T532 il registro oltre i 2 milioni di scritture si compatta fra un turno e l'altro e le liste restano
   quelle dell'originale; solo oltre gli 8 milioni (la memoria) ricomincia e lì una corsa con l'interruttore acceso lascia l'originale:

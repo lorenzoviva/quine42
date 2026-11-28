@@ -44,9 +44,14 @@ npx vite-node lab/scripts/conformita-mj.ts -- --piani [--originale] [--registra]
                                                                             # contro il riferimento con le nostre due correzioni della wfc
 npx vite-node lab/scripts/conformita-mj.ts -- --correzioni [--semi 20]      # le due correzioni della wfc che teniamo: il riferimento con
                                                                             # ognuna accesa contro l'originale, seme per seme (T530)
-npx vite-node lab/scripts/conformita-mj.ts -- --varianza [--semi 6] [--universi <cartella>] [--solo-concilio] [--solo-mxgmn]
+npx vite-node lab/scripts/conformita-mj.ts -- --varianza [--semi 6] [--universi <cartella>] [--solo-concilio] [--solo-mxgmn] [--prima [--seme-prima <ref>]]
                                                                             # quanto variano fra i semi i programmi del seme, del forte, degli
-                                                                            # universi e di mxgmn (nel riferimento e nel nostro motore)
+                                                                            # universi e di mxgmn (nel riferimento e nel nostro motore); i nostri
+                                                                            # come li fa girare il contratto 0.11 (portati, la semantica
+                                                                            # dell'originale; il forte la sua copia `-mj`), con --prima anche come
+                                                                            # erano (il testo sul disco col flusso di prima, il seme dello 0.10 da
+                                                                            # git a --seme-prima) e il confronto programma per programma (T539,
+                                                                            # varianza-dopo.md)
 npx vite-node lab/scripts/conformita-mj.ts -- --censimento [--universi <cartella>]
                                                                             # che cosa dei nostri programmi l'originale non ha o legge altrimenti
 ```
