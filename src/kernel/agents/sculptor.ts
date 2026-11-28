@@ -58,8 +58,14 @@ export interface SculptorAiModels {
   openRouterFrom?: string;
 }
 
-/** The route the world's models go along (T397): Google's key, or OpenRouter (`OpenRouterAiModels`, ADR-0193). */
-export type AiRoute = 'google' | 'openrouter';
+/**
+ * The route the world's models go along (T397): Google's key, or OpenRouter (`OpenRouterAiModels`, ADR-0193), or Claude also on the direct route to
+ * Anthropic (T585, ADR-0290: `ClaudeRoutedAiModels`, `AnthropicAiModels`), where Claude's models are reached as on OpenRouter.
+ */
+export type AiRoute = 'google' | 'openrouter' | 'anthropic';
+
+/** Whether a route reaches Claude's models (OpenRouter, or the direct route). */
+export const reachesClaude = (route: AiRoute): boolean => route === 'openrouter' || route === 'anthropic';
 
 export const DEFAULT_SCULPTORS: SculptorAiModels = {
   simple: 'gemini-3.1-flash-lite',
@@ -103,8 +109,8 @@ export function sculptorsOn(configured: Partial<SculptorAiModels>, route: AiRout
   const chosen = tier === 'standard' ? undefined : TIER_MODELS[tier];
   for (const k of ['structure', 'important'] as const) {
     if (route === 'google' && !onGoogle(m[k])) m[k] = DEFAULT_SCULPTORS[k];
-    else if (route === 'openrouter' && chosen) m[k] = chosen;
-    else if (route === 'openrouter' && m.openRouterStructure && m.openRouterFrom && today >= m.openRouterFrom && m[k] === DEFAULT_SCULPTORS[k]) m[k] = m.openRouterStructure;
+    else if (reachesClaude(route) && chosen) m[k] = chosen;
+    else if (reachesClaude(route) && m.openRouterStructure && m.openRouterFrom && today >= m.openRouterFrom && m[k] === DEFAULT_SCULPTORS[k]) m[k] = m.openRouterStructure;
   }
   return m;
 }

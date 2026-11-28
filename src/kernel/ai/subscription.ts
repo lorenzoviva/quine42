@@ -92,6 +92,10 @@ export class RoutedAiModels implements AiModels {
   get usage() {
     return this.api.usage;
   }
+  /** The API's route (T585): Claude on the direct route stays so behind the subscriptions. */
+  get modelsRoute() {
+    return this.api.modelsRoute;
+  }
   get limits(): Limits {
     return this.api.limits;
   }

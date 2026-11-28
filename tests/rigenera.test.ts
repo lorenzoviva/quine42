@@ -174,7 +174,7 @@ describe('la rigenerazione dei modelli (T411): i pezzi', () => {
     expect(parseArgs(['neapolis', '--rigenera', 'tutto'], dir)).toMatch(/rigenera: modelli/);
     expect(parseArgs(['neapolis', '--rigenera', 'modelli', '--tema', 'steampunk'], dir)).toMatch(/opzione sconosciuta con --rigenera/);
     expect(parseArgs(['neapolis', '--rigenera', 'modelli', '--classi', 'structure,draghi'], dir)).toMatch(/classi/);
-    expect(parseArgs(['neapolis', '--rigenera', 'modelli', '--modello', 'gemini-4-argon'], dir)).toMatch(/modello della CLI/);
+    expect(parseArgs(['neapolis', '--rigenera', 'modelli', '--modello', 'gemini-4-argon'], dir)).toMatch(/^modello: .*non gemini-4-argon/);
     expect(parseArgs(['neapolis', '--rigenera', 'modelli', '--sforzo', 'tantissimo'], dir)).toMatch(/sforzo della CLI/);
     expect(parseArgs(['neapolis', '--modello', 'claude-opus-5-5', '--sforzo', 'high'], dir)).toMatchObject({ modello: 'claude-opus-5-5', sforzo: 'high' });
   });

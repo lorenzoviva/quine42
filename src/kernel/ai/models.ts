@@ -81,6 +81,11 @@ export interface AiModels {
    * universe with another bible they plan no new place and make no new individual (`Kernel.localModelsAbroad`); undefined, any world.
    */
   world?: string;
+  /**
+   * The route these models reach, where it is not the name's (T585, ADR-0290): `anthropic` where Claude goes on the direct route to Anthropic
+   * (`ClaudeRoutedAiModels`, `AnthropicAiModels`); the kernel reads it in `aiRoute`. Absent: `openrouter` for OpenRouter's, `google` for the rest.
+   */
+  readonly modelsRoute?: 'google' | 'openrouter' | 'anthropic';
   /** Every call, with its tokens (the kernel's usage ledger listens). */
   onCall?: (r: CallRecord) => void;
   text(call: TextCall): Promise<string>;

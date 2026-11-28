@@ -9,6 +9,12 @@
 //                                      universes/.generation/<universo>.json, which is read again before every step
 //   --universi <cartella>              where the universes are (default universes/)
 //   --modello <id>, --sforzo <livello>  the model and the effort of the CLI for every call (default the CLI's own; T411)
+//   --via diretta|coda                 the direct route to Anthropic's API (T585, ADR-0290: AnthropicGate in this process, the key from the .env)
+//                                      or the subscriptions' queue; default the direct route when ANTHROPIC_API_KEY is in the environment or in
+//                                      the .env, else the queue. On the direct route every call goes to the Claude of its rank (Flash-Lite ->
+//                                      Haiku 5.5, Flash -> Sonnet 5.5, the rest -> Opus 5.5), or all to --modello; --tetto is then a percentage of
+//                                      the key's daily cap (ANTHROPIC_TETTO_GIORNALIERO, default 10 $), which the gate holds anyway
+//   --env <file>                       the .env the direct route reads (default this checkout's and the main checkout's)
 //
 // The regeneration of the models (T411, ADR-0216): `npm run genera -- <universo> --rigenera modelli [opzioni]` sculpts again the types of
 // models the universe wears (its furniture, structures and figures) with today's Sculptor, the structures at 16 voxels a tile and furnished by
@@ -52,6 +58,10 @@ import { INTERNAL_HEADER, prepareUniverse, SEED_FILE, seedHashes, UniverseChunks
 import { DeferredModels, deferredTable, runDeferred, StepChunks, StepGate, type DeferredOutcome, type DeferredStorage, type WeeklyUsage } from '../../src/kernel/deferred';
 import { BEFORE_REGENERATION, REGEN_CLASSES, REGEN_EFFORT, REGEN_MODEL, REGEN_MODES, regenerationSteps, regenKind, type RegenMode } from '../../src/kernel/regenerate';
 import { serverPath } from '../../server/folders';
+import { AnthropicGate, anthropicSettings } from '../../server/anthropicProxy';
+import { AnthropicAiModels, ANTHROPIC_MODELS, EFFORTS, isClaude, type Effort } from '../../src/kernel/ai/anthropic';
+import { envFiles, envValues } from '../abbonamenti/api';
+import fs from 'node:fs';
 
 export const DEFAULT_PLACES = 25;
 export const DEFAULT_CEILING = 10;
@@ -73,6 +83,61 @@ interface CommonOptions {
   /** The model and the effort of the CLI (T411): one of `CLI_MODELS`, one of `CLI_EFFORTS`. */
   modello?: string;
   sforzo?: string;
+  /** The direct route to Anthropic or the queue (T585); undefined: the direct route where the key is. */
+  via?: Via;
+  /** The .env the direct route reads. */
+  envFile?: string;
+  /** For the tests: the values of the .env, instead of reading it. */
+  envValues?: Record<string, string>;
+  /** For the tests: the `fetch` with which the direct route's gate reaches Anthropic. */
+  anthropicFetch?: typeof fetch;
+}
+
+export type Via = 'diretta' | 'coda';
+export const VIAS: readonly Via[] = ['diretta', 'coda'];
+
+/** The names of the .env the direct route reads: never put into `process.env`. */
+const DIRECT_VARS = ['ANTHROPIC_API_KEY', 'ANTHROPIC_WORKSPACE_ID', 'ANTHROPIC_TETTO_GIORNALIERO', 'ANTHROPIC_FABLE'] as const;
+
+/** The values of the direct route: the environment first, then the .env files (the first that says each). */
+export function directValues(o: Pick<CommonOptions, 'envFile' | 'envValues'>): Record<string, string> {
+  if (o.envValues) return o.envValues;
+  const out: Record<string, string> = {};
+  for (const k of DIRECT_VARS) if (process.env[k]) out[k] = process.env[k]!;
+  for (const file of envFiles(o.envFile)) {
+    let text: string;
+    try {
+      text = fs.readFileSync(file, 'utf8');
+    } catch {
+      continue;
+    }
+    for (const [k, v] of Object.entries(envValues(text, DIRECT_VARS))) out[k] ??= v;
+  }
+  return out;
+}
+
+/** The route of a run: what it says, else the direct one where the key is. */
+export const viaOf = (o: Pick<CommonOptions, 'via' | 'envFile' | 'envValues'>): Via => o.via ?? (directValues(o).ANTHROPIC_API_KEY ? 'diretta' : 'coda');
+
+/** The effort of the direct route from the CLI's words (`--sforzo`): the same names, `extra` as `xhigh`. */
+const directEffort = (sforzo?: string): Effort | undefined => (sforzo === 'extra' ? 'xhigh' : (EFFORTS as readonly string[]).includes(sforzo ?? '') ? (sforzo as Effort) : undefined);
+
+/**
+ * The direct route of a run (T585, ADR-0290): the gate in this process with the key of the .env (never in `process.env`, never printed), its daily
+ * cap and its ledger beside the universes, the models on its `direct()`; the week of the queue becomes the day of the cap.
+ */
+export function directRoute(o: CommonOptions, cli: { model?: string; effort?: string }): { models: AiModels; weekly: () => Promise<WeeklyUsage | undefined>; said: string; gate: AnthropicGate } | string {
+  const values = directValues(o);
+  if (!values.ANTHROPIC_API_KEY) return 'la via diretta vuole ANTHROPIC_API_KEY nell’ambiente o nel .env';
+  const settings = anthropicSettings(values);
+  const gate = new AnthropicGate({ ...settings, ledgerFile: serverPath(o.dir, 'anthropicSpend'), ...(o.anthropicFetch ? { fetchImpl: o.anthropicFetch } : {}) });
+  const allowed = Object.keys(ANTHROPIC_MODELS).filter((m) => gate.fable || !ANTHROPIC_MODELS[m].fable);
+  if (cli.model && !allowed.includes(cli.model)) return `modello della via diretta: ${allowed.join(', ')}, non ${cli.model}`;
+  const effort = directEffort(cli.effort);
+  const models = new AnthropicAiModels({ endpoint: 'anthropic:', fetchImpl: gate.direct(), textModel: 'claude-opus-5-5', limits: { text: Infinity }, fable: gate.fable, ...(cli.model ? { only: cli.model } : {}), ...(effort ? { effort } : {}) });
+  const weekly = async (): Promise<WeeklyUsage> => ({ usato: gate.dailyCap > 0 ? (100 * gate.spentToday()) / gate.dailyCap : 100, reset: `giorno ${new Date().toISOString().slice(0, 10)}` });
+  const said = `via diretta ad Anthropic${settings.workspace ? `, workspace ${settings.workspace}` : ''}: ${cli.model ?? 'ogni chiamata al Claude del suo rango'}, tetto ${gate.dailyCap} $ al giorno (speso oggi ${gate.spentToday().toFixed(2)} $); --tetto è una percentuale di quello`;
+  return { models, weekly, said, gate };
 }
 
 export interface GenerateOptions extends CommonOptions {
@@ -185,7 +250,12 @@ export async function generateUniverse(o: GenerateOptions): Promise<DeferredOutc
     if ('esito' in up) return up;
     const progress = progressFile(o.dir, o.name, { tetto: DEFAULT_CEILING });
     if (o.tetto !== undefined) progress.save({ ...progress.load(), tetto: o.tetto });
-    const queue = o.queue ?? diskQueue(o.dir, { ...(cliModelOf(o.modello) ? { model: o.modello } : {}), ...(cliEffortOf(o.sforzo) ? { effort: o.sforzo } : {}) });
+    const cli = { ...(o.modello ? { model: o.modello } : {}), ...(o.sforzo ? { effort: o.sforzo } : {}) };
+    const direct = !o.queue && viaOf(o) === 'diretta' ? directRoute(o, cli) : undefined;
+    if (typeof direct === 'string') return failed(direct);
+    if (direct) o.log?.(direct.said);
+    if (!direct && o.modello && !cliModelOf(o.modello)) return failed(`modello della CLI non ammesso: ${o.modello} (${CLI_MODELS.join(', ')})`);
+    const queue = o.queue ?? direct?.models ?? diskQueue(o.dir, { ...(cliModelOf(o.modello) ? { model: o.modello } : {}), ...(cliEffortOf(o.sforzo) ? { effort: o.sforzo } : {}) });
     const { kernel, models, gate } = await bootDeferred(up.files, client, snap, queue);
     // What the boot wrote (an atlas, an update) goes with the first step, or not at all.
     return await runDeferred({
@@ -193,7 +263,7 @@ export async function generateUniverse(o: GenerateOptions): Promise<DeferredOutc
       models,
       gate,
       progress,
-      weekly: o.weekly ?? (() => cliWeekly()),
+      weekly: o.weekly ?? direct?.weekly ?? (() => cliWeekly()),
       theme: o.theme ?? WORLD_THEMES[0].text,
       partita: o.partita ?? 'single',
       luoghi: o.luoghi ?? DEFAULT_PLACES,
@@ -242,10 +312,14 @@ export async function regenerateUniverse(o: RegenerateOptions): Promise<Deferred
     if (!snap.exists) return failed(`«${o.name}» non esiste: si rigenera un universo che c'è (per farne uno: npm run genera -- ${o.name})`);
     const model = o.modello ?? REGEN_MODEL;
     const effort = o.sforzo ?? REGEN_EFFORT;
-    if (!cliModelOf(model)) return failed(`modello della CLI non ammesso: ${model} (${CLI_MODELS.join(', ')})`);
+    const via = o.queue ? 'coda' : viaOf(o);
+    if (via === 'coda' && !cliModelOf(model)) return failed(`modello della CLI non ammesso: ${model} (${CLI_MODELS.join(', ')})`);
     if (!cliEffortOf(effort)) return failed(`sforzo della CLI non ammesso: ${effort} (${CLI_EFFORTS.join(', ')})`);
+    const direct = via === 'diretta' ? directRoute(o, { model, effort }) : undefined;
+    if (typeof direct === 'string') return failed(direct);
+    if (direct) o.log?.(direct.said);
     // Nobody serving the queue: every call would wait an hour and fail; better to say it now (the pipeline starts the queue with the command).
-    if (!o.queue && !(await queueServed(o.dir, o.queueWait ?? QUEUE_WAIT_MS))) return failed('nessuno serve la coda degli abbonamenti (npm run abbonamento)');
+    if (!o.queue && !direct && !(await queueServed(o.dir, o.queueWait ?? QUEUE_WAIT_MS))) return failed('nessuno serve la coda degli abbonamenti (npm run abbonamento)');
     const up = await prepared(o, client, snap, async () => {
       const tag = await tagUniverse(path.join(o.dir, o.name), BEFORE_REGENERATION);
       o.log?.(tag === 'made' ? `lo stato di prima resta nella storia dell'universo: tag ${BEFORE_REGENERATION}` : tag === 'there' ? `tag ${BEFORE_REGENERATION}: c'era già, resta dov'era` : `nessun commit da segnare con ${BEFORE_REGENERATION}`);
@@ -254,7 +328,7 @@ export async function regenerateUniverse(o: RegenerateOptions): Promise<Deferred
     if (o.giro !== undefined && !RUN_NAME_RE.test(o.giro)) return failed(`nome del giro non valido: ${o.giro}`);
     const progress: DeferredStorage = progressFile(o.dir, o.name, { tetto: DEFAULT_CEILING }, `${regenKind(mode)}${o.giro ? `-${o.giro}` : ''}`);
     if (o.tetto !== undefined) progress.save({ ...progress.load(), tetto: o.tetto });
-    const queue = o.queue ?? diskQueue(o.dir, { model, effort });
+    const queue = o.queue ?? direct?.models ?? diskQueue(o.dir, { model, effort });
     const { kernel, models, gate } = await bootDeferred(up.files, client, snap, queue);
     const layouts = seedLayouts();
     return await runDeferred({
@@ -262,7 +336,7 @@ export async function regenerateUniverse(o: RegenerateOptions): Promise<Deferred
       models,
       gate,
       progress,
-      weekly: o.weekly ?? (() => cliWeekly()),
+      weekly: o.weekly ?? direct?.weekly ?? (() => cliWeekly()),
       theme: '',
       luoghi: 0,
       interrupted: o.interrupted,
@@ -273,8 +347,8 @@ export async function regenerateUniverse(o: RegenerateOptions): Promise<Deferred
 }
 
 const USAGE = [
-  'uso: npm run genera -- <universo> [--partita singola|multigiocatore] [--tema <id> | --testo "<testo>"] [--luoghi <n>] [--modelli <n>] [--brani <n>] [--tetto <%>] [--modello <id>] [--sforzo <livello>] [--universi <cartella>]',
-  '     npm run genera -- <universo> --rigenera modelli [--tipi <id,…>] [--classi <classe,…>] [--modelli <n>] [--tetto <%>] [--modello <id>] [--sforzo <livello>] [--ambienti <id,…>] [--giro <nome>] [--universi <cartella>]',
+  'uso: npm run genera -- <universo> [--partita singola|multigiocatore] [--tema <id> | --testo "<testo>"] [--luoghi <n>] [--modelli <n>] [--brani <n>] [--tetto <%>] [--modello <id>] [--sforzo <livello>] [--via diretta|coda] [--env <file>] [--universi <cartella>]',
+  '     npm run genera -- <universo> --rigenera modelli [--tipi <id,…>] [--classi <classe,…>] [--modelli <n>] [--tetto <%>] [--modello <id>] [--sforzo <livello>] [--ambienti <id,…>] [--giro <nome>] [--via diretta|coda] [--env <file>] [--universi <cartella>]',
 ].join('\n');
 
 /** The words of the command: a generation's options or a regeneration's (`--rigenera`), or why not. */
@@ -293,8 +367,13 @@ export function parseArgs(argv: string[], cwd = process.cwd()): ({ rigenera?: un
       o.tetto = Number(v);
       if (!Number.isFinite(o.tetto) || o.tetto < 0 || o.tetto > 100) return 'tetto: una percentuale della settimana, da 0 a 100';
     } else if (k === '--universi') o.dir = path.resolve(v);
+    else if (k === '--via') {
+      if (!(VIAS as readonly string[]).includes(v)) return `via: ${VIAS.join(' o ')}, non ${v}`;
+      o.via = v as Via;
+    } else if (k === '--env') o.envFile = path.resolve(v);
     else if (k === '--modello') {
-      if (!cliModelOf(v)) return `modello della CLI: ${CLI_MODELS.join(', ')}, non ${v}`;
+      // The direct route takes Claude's ids of its list (T585), the queue the CLI's: which one, the command sees when it starts.
+      if (!cliModelOf(v) && !isClaude(v)) return `modello: ${[...new Set([...CLI_MODELS, ...Object.keys(ANTHROPIC_MODELS)])].join(', ')}, non ${v}`;
       o.modello = v;
     } else if (k === '--sforzo') {
       if (!cliEffortOf(v)) return `sforzo della CLI: ${CLI_EFFORTS.join(', ')}, non ${v}`;

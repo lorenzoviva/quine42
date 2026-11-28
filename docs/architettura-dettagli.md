@@ -294,6 +294,30 @@
   (`Ledger.spend`, `spent[id] = { usd, common }` in `universes/.balances/<nome>.json`), mai un addebito su un saldo; `chi` non cambia e le carte delle
   comuni restano del mondo (`payer: comune`, il titolare col seme). Senza chiavi dei giocatori niente cambia. Le prove: `tests/sicurezza/openrouter.test.ts` (V-040), `tests/openrouter-keys.test.ts` (due viandanti con due chiavi: ognuno paga le sue,
   le comuni si alternano, il 402 e il 401, il master che paga, la chiave di chi ospita).
+- **La via diretta ad Anthropic** (ADR-0290, T585, kernel 0.12.3): Claude senza OpenRouter né la coda, con la chiave di chi ospita.
+  **Il varco** è `AnthropicGate` (`server/anthropicProxy.ts`), come `GeminiGate`: `ANTHROPIC_MODELS` (Opus, Sonnet e Haiku 5.5; Fable 5.1 e 5.2 solo
+  con `ANTHROPIC_FABLE=1`), il corpo rifatto da `messagesRequest` (sistema in parti di testo coi segni di cinque minuti, al più quattro; testo e
+  immagini base64; `max_tokens` mai sopra l'elenco; `output_config` con `effort` e `format`; tutto il resto fuori), a monte sempre a flusso e messo
+  insieme da `assembleStream` (il `fetch` di Node chiude una risposta che tace cinque minuti; il ragionamento non torna), il tetto del giorno
+  `ANTHROPIC_TETTO_GIORNALIERO` (10 $) con la spesa in `universes/.anthropic-spend.json` (una chiamata trattiene il prompt e tutta la risposta al
+  listino, poi conta il suo `usage`), `ANTHROPIC_WORKSPACE_ID` per una chiave di nessun workspace. La rotta `/api/anthropic` (`status`, `v1/messages`)
+  solo da questa macchina e dalla stessa origine, nel server di sviluppo e nella preview; in produzione solo `direct()` per i mondi, per il canale
+  (`op: 'anthropic'`, `WorldOpen.anthropic` dice Fable e la preferenza, mai la chiave). **L'adattatore** è `AnthropicAiModels`
+  (`src/kernel/ai/anthropic.ts`): lo schema come uscita strutturata (`outputSchema`: `additionalProperties: false` su ogni oggetto, `nullable` come
+  `anyOf` con `null`; un oggetto senza proprietà, o uno schema che l'API rifiuta con un 400 che lo nomina, va nel prompt come fa la coda, e quel
+  compito da allora così), le foto come blocchi `image`, il sistema coi segni della cache di `systemParts` e `cacheBreaks` (la prova: la seconda
+  chiamata di Opus legge dalla cache 7 954 token su 7 988), lo sforzo da `thinking` (`off` è `low`), niente temperatura, il costo dall'`usage` al
+  listino (`messageTokens`, `anthropicCost`: scritto in cache a cinque minuti o a un'ora, letto, il resto), una chiamata per un Gemini al Claude del
+  suo rango (`claudeFor`: Flash-Lite → Haiku, Flash → Sonnet, il resto → Opus). **La scelta** è `withClaude`: con la chiave di Anthropic e senza
+  quella di Google, o con `QUINE_ANTHROPIC=sempre`, `ClaudeRoutedAiModels` manda ad Anthropic le chiamate per Claude (Fable non ammesso: a
+  OpenRouter se la base è OpenRouter, altrimenti a Opus) e il resto alla base; senza altri modelli tutto ad Anthropic. Il kernel lo legge da
+  `AiModels.modelsRoute` (`aiRoute()` è `anthropic`; `RoutedAiModels` lo porta), e `sculptorsOn` vi tratta le strutture come su OpenRouter
+  (`reachesClaude`). Da soli il gioco chiede `/api/anthropic/status`; un mondo di molti lo sa dal canale. **La generazione differita**:
+  `npm run genera -- --via diretta|coda`, predefinita la diretta se `ANTHROPIC_API_KEY` è nell'ambiente o nel `.env` (`directValues`, mai in
+  `process.env`): il varco nel processo, la spesa del giorno come «settimana» del tetto (`--tetto` in percentuale del tetto del giorno), `--modello`
+  uno di `ANTHROPIC_MODELS`, `--sforzo` lo sforzo; il generatore della pipeline dice sempre la via (`generatore.via`, predefinita `coda`). La prova
+  pagata: `npx vite-node lab/scripts/anthropic-prova.ts` (`--offline` con un Anthropic finto), `lab/banco/anthropic/prova.md`. I test:
+  `tests/anthropic.test.ts`, `tests/sicurezza/anthropic.test.ts` (V-050).
 - **«Collega OpenRouter»** (ADR-0200, T364, kernel 0.7.10): un modulo per tutte le pagine, `src/ui/openrouter.ts`: `OpenRouterLink` (la rotta per
   una pagina, chi è lo dicono le intestazioni: il token, o l'id del viandante) e il riquadro `openRouterBox`. **Il PKCE dalla pagina**: verifier e
   challenge S256 fatti qui, lo `state` dal server (`POST begin`), verifier e state nel `sessionStorage` della scheda, poi

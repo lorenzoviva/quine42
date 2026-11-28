@@ -5,6 +5,7 @@ import { defineConfig, loadEnv, searchForWorkspaceRoot } from 'vite';
 import { GeminiGate, geminiProxy } from './server/geminiProxy';
 import { TypeSafeGate, typesafeProxy } from './server/typesafeProxy';
 import { OpenRouterGate, openrouterProxy, worldsPayWith } from './server/openrouterProxy';
+import { AnthropicGate, anthropicProxy, anthropicSettings, worldsAnthropic } from './server/anthropicProxy';
 import { hideUniverses } from './server/hidden';
 import { securityHeaders } from './server/csp';
 import { universeStore, universesPerAccount } from './server/universeStore';
@@ -40,6 +41,8 @@ export default defineConfig(({ mode }) => {
   // Alone on this machine (T364) a key linked from here is also kept beside the universes, as .env keeps the server's: never in production.
   const openrouter = new OpenRouterGate({ apiKey: env.OPENROUTER_API_KEY, dailyCap: env.OPENROUTER_TETTO_GIORNALIERO, ledgerFile: serverPath(universesDir, 'openrouterSpend'), keysFile: path.join(serverPath(universesDir, 'keys'), 'openrouter.json') });
   openrouter.onChange = (keys) => void tellKeys(keys);
+  // The only holder of the key of Anthropic for the game (T585, ADR-0290): models on a list, a daily cap; the route for the browser, `direct()` for the worlds.
+  const anthropic = new AnthropicGate({ ...anthropicSettings(env), ledgerFile: serverPath(universesDir, 'anthropicSpend') });
   return {
     // Universes live next to the kernel, each a git repository of its own (ignored by the kernel's).
     // The multiplayer games (T38): each world in a process of its own (T127, ADR-0110), clients over /api/session.
@@ -51,6 +54,7 @@ export default defineConfig(({ mode }) => {
       hideUniverses(process.cwd(), universesDir),
       geminiProxy(gemini),
       typesafeProxy(typesafe),
+      anthropicProxy(anthropic),
       // The worlds go through OpenRouter with the players' keys where who hosts gave its key, or has none of Google (worldsPayWith): the lobby offers the link there.
       openrouterProxy(openrouter, { accounts, internal }, () => openrouter.serverKey || !gemini.available),
       // The cards a master brings before the start (T295): their programs checked here, as the handmade cards' (only this machine listens).
@@ -69,7 +73,7 @@ export default defineConfig(({ mode }) => {
       walletRoute({ accounts, universesDir, getActiveWorld, platformFee: platformFeeOf(env) }),
       // The handmade cards (T293, ADR-0161): only with `laboratori` in site/beta.json, read at every request; the programs checked here (only this machine listens).
       handmadeRoute({ accounts, universesDir, labs: () => labsOn(process.cwd()), checker: inlineChecker() }),
-      sessionServer(accounts, gemini.direct(), internal, { universesDir, grantCap: grantCapOf(env, !!accounts?.verify), platformFee: platformFeeOf(env) }, Number(env.QUINE_MONDO_MEMORIA) || undefined, Number(env.QUINE_MONDI_MASSIMI) || undefined, typesafe.direct(), () => worldsPayWith(openrouter, { gemini: gemini.available, accounts: !!accounts?.verify })),
+      sessionServer(accounts, gemini.direct(), internal, { universesDir, grantCap: grantCapOf(env, !!accounts?.verify), platformFee: platformFeeOf(env) }, Number(env.QUINE_MONDO_MEMORIA) || undefined, Number(env.QUINE_MONDI_MASSIMI) || undefined, typesafe.direct(), () => worldsPayWith(openrouter, { gemini: gemini.available, accounts: !!accounts?.verify }), () => worldsAnthropic(anthropic)),
       subscriptionQueue(serverPath(path.resolve(process.cwd(), 'universes'), 'queue'), { enabled: queueWanted(env) }),
       // The site's videos, from the same folder as in production (T244, ADR-0131), and the instructions of the beta: what is off never reaches the build.
       videoRoute({ folder: videoFolder(env), accounts }),

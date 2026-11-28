@@ -10171,8 +10171,13 @@ export class Kernel {
     return sculptorsOn(internalSculptors(this.config.ai.sculptors ?? {}), this.aiRoute(), undefined, repairSculptorTier(this.config.ai.sculptorTier));
   }
 
-  /** The route of the world's models (T397): OpenRouter when the Council writes through it (also behind the subscriptions' router), Google's key otherwise. */
+  /**
+   * The route of the world's models (T397): OpenRouter when the Council writes through it (also behind the subscriptions' router), the direct route to
+   * Anthropic where the models say so (T585, `modelsRoute`), Google's key otherwise.
+   */
   aiRoute(): AiRoute {
+    const said = this.ai.modelsRoute;
+    if (said === 'anthropic' || said === 'openrouter') return said;
     return this.ai.name === 'openrouter' ? 'openrouter' : 'google';
   }
 

@@ -11,6 +11,7 @@ import { MockAiModels } from '../kernel/ai/mock';
 import { GeminiAiModels } from '../kernel/ai/gemini';
 import { JevDecisionModels, type DecisionModels } from '../kernel/ai/decisions';
 import { OpenRouterAiModels, OpenRouterDecisionModels } from '../kernel/ai/openrouter';
+import { AnthropicAiModels, withClaude } from '../kernel/ai/anthropic';
 import type { AiModels } from '../kernel/ai/models';
 import type { KeyHolders, KeyPolicy, Ledger } from '../kernel/credits';
 import { readConfig } from '../kernel/universe';
@@ -74,6 +75,11 @@ export async function openUniverse(opts: {
    * wanderers' keys, the host's) and who holds a key now. It comes before Gemini: a server that wants the players to pay has no key of Google.
    */
   openrouter?: { fetch: typeof fetch; policy: KeyPolicy; keys?: KeyHolders };
+  /**
+   * Claude on the direct route over the channel (T585, ADR-0290): with no key of Google's, or where who hosts prefers it, Claude's calls go there
+   * (beside OpenRouter's or Google's models), or every call where there are no others.
+   */
+  anthropic?: { fetch: typeof fetch; fable: boolean; preferred: boolean };
   verify?: Verifier;
   masterUid?: string;
   private?: boolean;
@@ -100,11 +106,15 @@ export async function openUniverse(opts: {
   if (Object.keys(up.changes).length) await client.commit(up.changes, `${up.applied.length ? `migrazione ${up.applied.map((a) => a.split(':')[0]).join(', ')}; ` : ''}aggiornamento dal kernel: ${up.updated.slice(0, 6).join(', ') || 'seme'}${up.updated.length > 6 ? '…' : ''}`, 'kernel');
   const ai = readConfig(up.files).config.ai;
   const openrouter = !opts.offline ? opts.openrouter : undefined;
-  const models: AiModels = openrouter
-    ? new OpenRouterAiModels({ fetchImpl: openrouter.fetch, endpoint: 'openrouter:', textModel: ai.textModel, limits: { text: ai.maxText }, thinking: ai.thinking, timeout: (ai.timeout ?? 120) * 1000 })
+  const settings = { textModel: ai.textModel, limits: { text: ai.maxText }, thinking: ai.thinking, timeout: (ai.timeout ?? 120) * 1000 };
+  const anthropic = !opts.offline ? opts.anthropic : undefined;
+  const routed: AiModels | undefined = openrouter
+    ? new OpenRouterAiModels({ ...settings, fetchImpl: openrouter.fetch, endpoint: 'openrouter:' })
     : !opts.offline && opts.gemini
-      ? new GeminiAiModels({ fetchImpl: opts.gemini, textModel: ai.textModel, limits: { text: ai.maxText }, thinking: ai.thinking, timeout: (ai.timeout ?? 120) * 1000 })
-      : new MockAiModels();
+      ? new GeminiAiModels({ ...settings, fetchImpl: opts.gemini })
+      : undefined;
+  const claude = anthropic ? new AnthropicAiModels({ ...settings, fetchImpl: anthropic.fetch, endpoint: 'anthropic:', fable: anthropic.fable }) : undefined;
+  const models: AiModels = withClaude(routed, claude, { google: !openrouter && !opts.offline && !!opts.gemini, preferred: anthropic?.preferred === true, fable: anthropic?.fable === true }) ?? new MockAiModels();
   // The closed decisions (ADR-0157): Jev through the server's gate over the channel (through OpenRouter where the world is on it, D52); without
   // it the local models, which answer with the rule.
   const decisions: DecisionModels | undefined = openrouter ? new OpenRouterDecisionModels({ fetchImpl: openrouter.fetch, endpoint: 'openrouter:' }) : !opts.offline && opts.typesafe ? new JevDecisionModels({ fetchImpl: opts.typesafe, endpoint: 'typesafe:' }) : undefined;
@@ -116,7 +126,7 @@ export async function openUniverse(opts: {
   if (openrouter) {
     kernel.setKeyPolicy(openrouter.policy);
     if (openrouter.keys) kernel.setKeys(openrouter.keys);
-    (models as OpenRouterAiModels).keyPayers = (chi) => kernel.keyPayersFor(chi);
+    (routed as OpenRouterAiModels).keyPayers = (chi) => kernel.keyPayersFor(chi);
     (decisions as OpenRouterDecisionModels).keyPayers = (chi) => kernel.keyPayersFor(chi);
   }
   // The pace by value too (T373): a world that starts again while the master holds it does not plan a place.

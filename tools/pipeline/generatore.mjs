@@ -69,9 +69,15 @@ export function generatorConf(config = {}) {
     coda: queueCommand(g.coda ?? ['npm', 'run', 'abbonamento'], g.api === true, g.tettoApi),
     cartellaUniversi: g.cartellaUniversi ?? 'universes',
     api: g.api === true,
+    // The route of npm run genera (T585, ADR-0290): always said, so that a generation on the subscription never finds a key in the .env and
+    // goes to the API; `diretta` only where config.json says it (the direct route to Anthropic, no queue).
+    via: g.via === 'diretta' ? 'diretta' : 'coda',
     ...(Number.isFinite(g.tettoApi) && g.tettoApi > 0 ? { tettoApi: g.tettoApi } : {}),
   };
 }
+
+/** Whether a command is the deferred generation's (`npm run genera`, or its program): only to that one the route is said. */
+export const isGenera = (args) => args.some((a) => a === 'genera' || /genera\.ts$/.test(a));
 
 /** The queue's command, with `--api` (and the ceiling, if config.json says it) when the generator pays with the API (T542). */
 export function queueCommand(base, api, cap) {
@@ -285,11 +291,12 @@ export class Generator {
     const args = u.rigenera
       ? fillCommand(conf.comandoRigenera, { universo: u.universo, rigenera: u.rigenera, tetto: d.tetto })
       : fillCommand(conf.comando, { universo: u.universo, ambientazione: u.ambientazione ?? 'medievale', partita: u.partita ?? 'singola', tetto: d.tetto });
+    if (args && isGenera(args) && !args.includes('--via')) args.push('--via', conf.via);
     if (!args) { s.universi = { ...s.universi, [entryKey(u)]: { stato: 'errore', motivo: 'comando non valido', t: new Date(nowMs).toISOString(), fino: new Date(nowMs + RETRY_MS).toISOString() } }; return; }
     fs.mkdirSync(this.logs, { recursive: true });
     const stamp = new Date(nowMs).toISOString().replace(/[:.]/g, '-');
     const log = path.join(this.logs, `generatore-${u.universo}-${stamp}.log`);
-    const coda = this.serveQueue(stamp, nowMs);
+    const coda = conf.via === 'diretta' ? undefined : this.serveQueue(stamp, nowMs);
     const pid = this.spawnLogged(args, log);
     if (!pid) { if (coda) this.kill(coda); return; }
     s.corrente = { universo: u.universo, ...(u.rigenera ? { rigenera: u.rigenera, chiave: entryKey(u) } : {}), tettoSettimana: u.tettoSettimana ?? 10, tetto: d.tetto, speso0: u.speso, pid, ...(coda ? { coda } : {}), dal: new Date(nowMs).toISOString(), log };

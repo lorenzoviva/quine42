@@ -78,6 +78,8 @@ export interface WorldOptions {
    * wanderers' keys, the host's) and who holds a key now, asked at every start; `setKeys` tells the world of every change.
    */
   openrouter?: { fetch: typeof fetch; policy: KeyPolicy; keys: () => KeyHolders } | undefined;
+  /** Anthropic's gate (T585, ADR-0290): the world asks it over the channel, never with the key; whether Fable and the host's preference by value. */
+  anthropic?: { fetch: typeof fetch; fable: boolean; preferred: boolean } | undefined;
   verify?: Verifier;
   masterUid?: string;
   /** Whether the universe is private, asked at every start (ADR-0194): the world gets the answer, never the guests. */
@@ -212,6 +214,7 @@ export class WorldHost {
       ...(o.gemini ? { gemini: true } : {}),
       ...(o.typesafe ? { typesafe: true } : {}),
       ...(o.openrouter ? { openrouter: { ...o.openrouter.policy }, keys: o.openrouter.keys() } : {}),
+      ...(o.anthropic ? { anthropic: { fable: o.anthropic.fable, preferred: o.anthropic.preferred } } : {}),
       ...(o.verify ? { verify: true } : {}),
       ...(o.masterUid ? { masterUid: o.masterUid } : {}),
       ...(o.private?.() ? { private: true } : {}),
@@ -294,6 +297,12 @@ export class WorldHost {
       if (op === 'typesafe' && this.o.typesafe) {
         const call = args?.[0] as GeminiCall;
         const r = await this.o.typesafe(String(call?.url), { method: 'POST', body: String(call?.body ?? '') });
+        const out: GeminiAnswer = { status: r.status, text: await r.text() };
+        return reply(true, out);
+      }
+      if (op === 'anthropic' && this.o.anthropic) {
+        const call = args?.[0] as GeminiCall;
+        const r = await this.o.anthropic.fetch(String(call?.url), { method: 'POST', body: String(call?.body ?? '') });
         const out: GeminiAnswer = { status: r.status, text: await r.text() };
         return reply(true, out);
       }

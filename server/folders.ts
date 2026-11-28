@@ -24,6 +24,8 @@ export const SERVER_FOLDERS = {
   typesafeSpend: ['.typesafe-spend.json'],
   /** What the server's own key of OpenRouter spent today (ADR-0197, `openrouterProxy.ts`): born with the contract 0.7, it has no name of before. */
   openrouterSpend: ['.openrouter-spend.json'],
+  /** What the key of Anthropic spent today (T585, ADR-0290, `anthropicProxy.ts`): born with the contract 0.12, it has no name of before. */
+  anthropicSpend: ['.anthropic-spend.json'],
   /** The handmade cards, one file per account (ADR-0161, `handmade.ts`): born with the contract 0.4, it has no name of before. */
   handmade: ['.handmade'],
   /** The private universes, one file per universe: guests, invites (ADR-0188, ADR-0194, `campaign.ts`): born with the contract 0.7, it has no name of before. */
