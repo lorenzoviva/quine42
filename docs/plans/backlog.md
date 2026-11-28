@@ -7418,3 +7418,12 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Browser: no (T585 l'ha già verificato).
 - Quando è fatto: commit su `task/T588`; poi l'orchestratore integra T588, e `integra T585` toglie worktree e branch. Sicurezza: nessuna superficie nuova oltre V-050 di T585.
 - Esito: `task/T585` fuso in `task/T588` (commit `d2cfbc01`): `AGENTS.md` compatto del base con le sole righe brevi di T585 (regola 9, Stack, indice, `generatore.via`, la riga del `.env` corretta), comandi, opzioni, variabili e file di T585 in `docs/architettura-dettagli.md#comandi` e `#struttura`, versione 0.12.3, ADR-0291 invariato, censimento del glossario rigenerato; typecheck verde, suite intera 345/345 file (4515 passati, 1 saltato). Sicurezza: nessuna superficie nuova oltre V-050 di T585.
+
+### T589 · Integrare T587 nel base (conflitti in AGENTS.md, registro e catalogo della sicurezza) — `da fare`
+- Pipeline: claude · sforzo medium · stima 2% · approvato · priorità 0
+- Step: 45
+- Contesto: `integra T587` (registri della spesa a prova di crash, `server/spendFile.ts`, ADR-0292) si è fermato su conflitti in `AGENTS.md`, `docs/sicurezza/registro.md` e `tools/sicurezza/catalogo.mjs`: nel frattempo è entrato T585 via T588 (`AnthropicGate`, ADR-0291, **V-050**, kernel 0.12.3) e T579 (AGENTS.md compatto, comandi e file in `docs/architettura-dettagli.md#comandi` e `#struttura`). T587 ha usato anche lui il numero **V-050**. Nasce da T587: `dossier T587`, `traccia T587`.
+- Cosa fare: nel worktree `git merge task/T587`; la voce di sicurezza di T587 diventa **V-051** (registro, catalogo, test, ADR-0292 e ogni rimando), V-050 resta quella di Anthropic; due aggiunte nello stesso punto restano entrambe; in `AGENTS.md` solo righe brevi nel nucleo, i dettagli in `architettura-dettagli.md`; l'ADR di T587 resta 0292 e non rimanda a 0291 dove intende il suo; se T587 tocca `src/kernel/` la versione sale di Z sopra 0.12.3 in `package.json`, `src/kernel/version.ts`, `universe/universe.json`; il censimento del glossario si rigenera con `node tools/glossario/glossario.mjs` se serve; typecheck e suite intera coi turni (`node node_modules/vitest/vitest.mjs run`).
+- Test: suite intera e typecheck coi turni; `tests/sicurezza/`, `tests/documenti.test.ts`, `tests/pipeline.test.ts` verdi.
+- Browser: no.
+- Quando è fatto: commit su `task/T589`; poi l'orchestratore integra T589, e `integra T587` toglie worktree e branch. Sicurezza: nessuna superficie nuova oltre la voce di T587 (ora V-051).
