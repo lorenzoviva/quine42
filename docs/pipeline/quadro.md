@@ -15,7 +15,7 @@ Aggiornato il 28/11/2026 15:35 CET, epoca 775 (claude). Crediti: vedi `stato`.
 
 ## Pronti e priorità
 
-- **In corso:** T571 (prova pagata degli Scultori, tetto 5 $), T523, T541 (ripresi). Pipeline riaccesa dopo lo spegnimento (T569 attivo); **generatore riacceso** (epoca 775) sui crediti API, riprende neapolis. Cartelle `worktrees/t533`, `t534`, `t570` (`.tmp/`) da togliere a mano.
+- **In corso:** T571 (prova pagata degli Scultori, tetto 5 $), **T523 e T541 rimessi in coda** (`riprendi`, 28/11 15:38 CET): ripartono con la loro conversazione prima di ogni pronto, appena si libera uno slot su `claude` (oggi 1, dalla previsione). Pipeline riaccesa dopo lo spegnimento (T569 attivo); **generatore riacceso** (epoca 775) sui crediti API, riprende neapolis. Cartelle `worktrees/t533`, `t534`, `t570` (`.tmp/`) da togliere a mano.
 - **Crediti al 28/11 15:35 CET:** `claude` 5h 95 % rimasto (reset 20:00 CET), settimana 36 % (reset 03/12 17:00 CET); `agy` settimana 85 %; `fable` sospeso; API Anthropic 8,82 $ di 100 $.
 - **Pronti in coda (su `claude`):** p1 `T568`; p2 `T551`; p3 `T511`, `T520`; p4 `T481`, `T483`. `daApprovare`: `T369`.
 
