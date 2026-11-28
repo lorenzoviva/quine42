@@ -32,6 +32,7 @@ import { terrainPhysicsErrors } from './nature';
 import { grainErrors } from './grain';
 import { coverErrors } from './cover';
 import { insetErrors } from './inset';
+import { alignErrors } from './align';
 import { streetErrors } from './streets';
 import { vehicleSpecErrors, type VehicleMedium } from './vehicle';
 import { vehicleClaimErrors } from './vehicleclaim';
@@ -435,6 +436,8 @@ export class Validator {
         if (t && typeof t === 'object') for (const e of coverErrors(code, t.cover)) errors.push(`${path}: ${e}`);
         // The inset of its top (T548, ADR-0271): only how it looks, but under a level of the relief.
         if (t && typeof t === 'object') for (const e of insetErrors(code, t.inset)) errors.push(`${path}: ${e}`);
+        // Its alignment (T549, ADR-0279): only how it looks, `line` or `none`, a line only on the ground, a wall or the vegetation.
+        if (t && typeof t === 'object') for (const e of alignErrors(code, t)) errors.push(`${path}: ${e}`);
       }
     }
     if (m.strata !== undefined) for (const e of strataErrors(m.strata)) err(e);

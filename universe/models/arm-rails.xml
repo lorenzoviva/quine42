@@ -1,0 +1,22 @@
+<!-- Rails (T549, ADR-0279: an arm of the seed, written by hand): half a piece of a railway, from the middle of a tile (y=0) to its edge (y=9,
+     the front), which the kernel turns toward every neighbour of the same terrain. One sleeper across the middle of the arm (one every half
+     tile along the line, the same rhythm across the joins), two bars the whole way on it, the gauge the same from both sides; the seed weathers
+     the sleeper and rusts the bars, never what meets the next tile. -->
+<sequence values="BWwIRD" size="20 10 3" name="Binari">
+  <color symbol="W" value="5b4330" name="traversina"/>
+  <color symbol="w" value="47331f" name="traversina consumata"/>
+  <color symbol="I" value="a7adb3" name="rotaia"/>
+  <color symbol="R" value="8a6650" name="ruggine"/>
+  <color symbol="D" value="3d3f44" name="piastra"/>
+  <!-- The sleeper, the plates that hold the bars on it, the two bars -->
+  <box at="9.5 4.5 0" size="14 2 1" color="W"/>
+  <box at="4 4.5 1" size="1 2 1" color="D"/>
+  <box at="6 4.5 1" size="1 2 1" color="D"/>
+  <box at="13 4.5 1" size="1 2 1" color="D"/>
+  <box at="15 4.5 1" size="1 2 1" color="D"/>
+  <box at="5 4.5 1" size="1 10 1" color="I"/>
+  <box at="14 4.5 1" size="1 10 1" color="I"/>
+  <!-- The seed: how worn the sleeper is, where the bars rust -->
+  <prl in="W" out="w" p="0.35" steps="1"/>
+  <prl in="I" out="R" p="0.1" steps="1"/>
+</sequence>

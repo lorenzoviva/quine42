@@ -1,0 +1,20 @@
+<!-- A hedge (T549, ADR-0279: an arm of the seed, written by hand): half a piece of a clipped hedge, from the middle of a tile (y=0) to its edge
+     (y=9, the front), which the kernel turns toward every neighbour of the same terrain. A mass of leaves narrower than the tile, darker at the
+     foot, its clipped top the whole way so the hedge runs on without a groove at the joins; the seed shades the leaves, frays the top over it
+     inside the arm and puts a flower here and there, never on what meets the next tile. -->
+<sequence values="BLldFV" size="20 10 14" name="Siepe">
+  <color symbol="L" value="3f7a34" name="foglie"/>
+  <color symbol="l" value="356a2b" name="foglie in ombra"/>
+  <color symbol="d" value="2a4f22" name="piede"/>
+  <color symbol="F" value="e8e0a8" name="fiore"/>
+  <color symbol="V" hidden="True" name="dove sfrangia la cima"/>
+  <!-- The mass, its foot, what may fray over its top -->
+  <box at="9.5 4.5 0" size="10 10 12" color="L"/>
+  <box at="9.5 4.5 0" size="10 10 2" color="d"/>
+  <box at="9.5 4.5 12" size="8 8 1" color="V"/>
+  <!-- The seed: where the top frays, the shade of the leaves, a flower here and there -->
+  <prl in="V" out="L" p="0.35" steps="1"/>
+  <all in="V" out="B"/>
+  <prl in="L" out="l" p="0.3" steps="1"/>
+  <prl in="L" out="F" p="0.015" steps="1"/>
+</sequence>

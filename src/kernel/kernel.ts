@@ -10,6 +10,7 @@ import { apiErrors, describeEffect, repairGameSetup, validateEffects, Validator 
 import { deathLevel, deathRule, fallbackDeath, type DeathVerdict } from './gameSetup';
 import { keptNature, crossingChanged, reshapedGravity, reshapedTerrain, reshapedWords, MAX_RESHAPED } from './reshape';
 import { askCover, COVER_TASK, namedKinds } from './agents/cover';
+import { withAlignByName } from './align';
 import { COVER_PREFIX, coverErrors, coverInstance, coverOf, coverOnTile, coversGround, MAX_UNCOVERED, readCover, readUncovered, uncoveredKey, withCoverByName, type CoverInstance, type CoverKind, type Uncovered } from './cover';
 import { askAutomaton, askReshape, AUTOMATON_TASK, RESHAPE_TASK } from './agents/physicist';
 import { AutomataEngine, automatonWords, cloneAutomata, validateAutomaton, type AutomatonSpec, type FieldSample } from './automata';
@@ -2087,8 +2088,16 @@ export class Kernel {
   private paletteOf(tiles: Record<string, TerrainDef> | undefined): Record<string, TerrainDef> {
     // A terrain of before that says no cover takes the seed's its name says (T546, ADR-0275), among the covers the library has, unless the
     // master turned it off: in memory only, never written to the manifest.
-    const own = withCoverByName(tiles ?? {}, (m) => this.isCoverModel(m), this.terrain?.manifest.coverByName !== false);
+    const covered = withCoverByName(tiles ?? {}, (m) => this.isCoverModel(m), this.terrain?.manifest.coverByName !== false);
+    // A terrain of before whose name says a line (rails, a fence, a railing, a hedge, a pipe) is drawn as one with the seed's arm (T549,
+    // ADR-0279), among the arms the library has: in memory only, as the cover.
+    const own = withAlignByName(covered, (m) => this.isArmModel(m));
     return { '?': VOID_TILE, ...own, ...(this.config.nature.geography === 'void' ? { [VOID_CODE]: voidTerrain(languageOf(this.files)) } : {}) };
+  }
+
+  /** Whether the library has a program of the class `arm` with this id (T549): an arm of a line. */
+  isArmModel(model: string): boolean {
+    return !!this.forms.info(model) && this.forms.classOf(model).id === 'arm';
   }
 
   /** Whether the library has a program of the class `cover` with this id (T546). */

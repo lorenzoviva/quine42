@@ -125,6 +125,12 @@ export interface TerrainDef {
    * it. Unsaid, the one its name says (a road -0.12, a ditch -0.18, the ballast of a railway +0.06) or none; never of the base ground `g`.
    */
   inset?: number;
+  /**
+   * Its alignment (T549, ADR-0279; `src/kernel/align.ts`): `line`, its tiles drawn as arms toward the neighbours of the same code (rails, a
+   * fence, a railing, a hedge, a pipe), `model` the arm, a program of the class `arm`; `none`, the turn at random of before. Only how it
+   * looks on the ground, a wall or the vegetation: a fence stays solid. Unsaid, the line its name says with the seed's arm (`alignByName`).
+   */
+  align?: import('./align').Align;
 }
 
 export const ITEM_CATEGORIES = ['food', 'drink', 'medicine', 'tool', 'weapon', 'material', 'light', 'clothing', 'container', 'magic', 'misc'] as const;

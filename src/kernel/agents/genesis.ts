@@ -16,6 +16,7 @@ import { CLIMATES, DEPTHS, physicsOf, TERRAIN_LIMITS, WATER_CODES, type Climate,
 import { SEED_STRATA, STRATA_DEPTH, STRATA_EXAMPLE, strataErrors, strataPalette, STRATUM_ROLES } from '../strata';
 import { GRAIN_LIMITS, readGrain, type Grain } from '../grain';
 import { BASE_GROUND, INSET_LIMITS, readInset } from '../inset';
+import { ALIGN_LAYERS, readAlign } from '../align';
 import { chooseCover } from './cover';
 
 /**
@@ -132,6 +133,11 @@ const TERRAIN_SCHEMA: Schema = {
             type: 'NUMBER',
             description: `only for walkable ground drawn lower or higher than the ground beside it, in tiles ${INSET_LIMITS.join(' to ')}: a road -0.12 under its sidewalk (the curb), a ditch -0.18, the ballast of a railway 0.06; never for the code g; leave it out otherwise`,
           },
+          align: {
+            type: 'STRING',
+            enum: ['line'],
+            description: 'only for a terrain laid tile by tile in lines that follow their neighbours of the same code: rails (ground), a fence, a railing or a pipe (wall), a hedge (vegetation); never for g nor p; leave it out otherwise',
+          },
         },
         required: ['code', 'name', 'description', 'color', 'layer', 'solid', 'speed'],
       },
@@ -220,6 +226,8 @@ interface RawTerrain {
   grain?: unknown;
   /** How much lower or higher its top is drawn (T548, ADR-0271), if the Cartographer said it: read without trusting (`readInset`). */
   inset?: unknown;
+  /** Whether it is laid in lines (T549, ADR-0279), if the Cartographer said it: read without trusting (`readAlign`). */
+  align?: unknown;
   /** What the Physicist said of it (T437, ADR-0224): how a body crosses it, how tiring the water is, how deep; whether one breathes on it (T446). */
   cross?: Crossing;
   fatigue?: number;
@@ -272,6 +280,14 @@ function insetField(code: string, layer: TerrainLayer, raw: unknown): { inset?: 
   return v !== undefined ? { inset: v } : {};
 }
 
+/**
+ * Whether the Cartographer said a terrain is laid in lines (T549, ADR-0279), read without trusting: only on the ground, a wall or the vegetation,
+ * never on g nor p. Unsaid, the terrain takes the line its name says when the kernel reads the palette (`withAlignByName`): nothing is written.
+ */
+function alignField(code: string, layer: TerrainLayer, raw: unknown): boolean {
+  return readAlign(raw) === 'line' && code !== BASE_GROUND && code !== 'p' && ALIGN_LAYERS.includes(layer);
+}
+
 /** Outdoor floors (bridges, piers, boardwalks): `layer: 'floor'` without `indoor: true`, so `findLots` never turns them into buildings (T505, ADR-0064, ADR-0230). */
 const OUTDOOR_FLOOR_RE = /ponte|levatoi|bridge|passerell|molo|pontil|banchin|tavolat|pier|jetty|dock|boardwalk|wharf|quay/i;
 
@@ -287,11 +303,12 @@ export function toPalette(terrains: RawTerrain[], trueRelief = false): Record<st
       const base = codes[t.code];
       const layer = base?.layer ?? t.layer ?? (t.solid ? 'rock' : 'ground');
       const physics = physicsOf(layer, t, base?.cross, WATER_CODES[t.code]);
-      // What stands on woods and rocks is a model of its own, which the Sculptor writes from the description.
-      const model = layer === 'vegetation' || layer === 'rock' ? { model: `terreno-${t.name.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30) || t.code.charCodeAt(0)}` } : {};
+      // What stands on woods and rocks is a model of its own, which the Sculptor writes from the description; a line's is its arm (T549).
+      const line = alignField(t.code, layer, t.align);
+      const model = layer === 'vegetation' || layer === 'rock' || line ? { model: `terreno-${t.name.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30) || t.code.charCodeAt(0)}` } : {};
       const indoor = base?.indoor || (layer === 'floor' && !OUTDOOR_FLOOR_RE.test(t.name));
       // The air (T446): only the Physicist's false, never of a base code (one breathes over the water and on the ground of every world).
-      return [t.code, { name: t.name, description: t.description, color: t.color.toLowerCase(), ...physics, layer, ...model, ...(indoor ? { indoor: true } : {}), ...(!base && t.air === false ? { air: false } : {}), ...grainField(layer, t.grain), ...insetField(t.code, layer, t.inset) }];
+      return [t.code, { name: t.name, description: t.description, color: t.color.toLowerCase(), ...physics, layer, ...model, ...(indoor ? { indoor: true } : {}), ...(!base && t.air === false ? { air: false } : {}), ...grainField(layer, t.grain), ...insetField(t.code, layer, t.inset), ...(line ? { align: 'line' as const } : {}) }];
     }),
   );
 }

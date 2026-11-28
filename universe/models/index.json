@@ -1087,5 +1087,30 @@
   "class": "cover",
   "name": "Sassolini",
   "author": "procedurale, a mano (T509, copertura del seme T545)"
+ },
+ "arm-rails": {
+  "class": "arm",
+  "name": "Binari",
+  "author": "procedurale, a mano (T549, i bracci del seme)"
+ },
+ "arm-fence": {
+  "class": "arm",
+  "name": "Staccionata",
+  "author": "procedurale, a mano (T549, i bracci del seme)"
+ },
+ "arm-railing": {
+  "class": "arm",
+  "name": "Cancellata",
+  "author": "procedurale, a mano (T549, i bracci del seme)"
+ },
+ "arm-hedge": {
+  "class": "arm",
+  "name": "Siepe",
+  "author": "procedurale, a mano (T549, i bracci del seme)"
+ },
+ "arm-pipe": {
+  "class": "arm",
+  "name": "Tubo",
+  "author": "procedurale, a mano (T549, i bracci del seme)"
  }
 }
