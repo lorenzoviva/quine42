@@ -2034,6 +2034,13 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Da non usare**: `scala del modello` (la scala è delle taglie, ADR-0092)
 - **Fermo**: `vpt` nella voce di `models/index.json` (ADR-0049) è ciò che la riparazione scrive.
 
+### Impronta della casa di un lotto piccolo
+- **Inglese**: `SMALL_DWELLING`, `smallDwellingErrors`, `smallDwellingFit`
+- **Definizione**: quanto della sua scatola un'abitazione della classe `building` (la casa comune dei lotti sotto 5, una casa chiesta per nome) copre vista dall'alto: almeno l'80 % del lato lungo e il 60 % del corto, altrimenti è una casa giocattolo in mezzo al lotto; i controlli dello Scultore la rimandano col motivo `impronta:`, il censimento la dice «stretto» e la densità che le dà l'impronta (ADR-0289).
+- **Dove vive**: `src/mj/classes.ts`, `src/mj/check.ts`, `src/kernel/agents/sculptor.ts`, `lab/scripts/edifici-piccoli.ts`
+- **Da non usare**: `casa piccola` (piccola è una taglia, ADR-0092)
+- **Fermo**: il casale del seme (`models/building.xml`) è il generico della classe, un casale in un giardino, e non si misura.
+
 ### Ambientazione
 - **Inglese**: `WorldTheme`, `WORLD_THEMES`, `themeOfText`
 - **Definizione**: uno dei testi di tema tra cui si sceglie alla Genesi, con la natura del mondo che porta; di una Genesi restano il tema e la natura.

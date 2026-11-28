@@ -3621,7 +3621,7 @@ export class Kernel {
 
   /**
    * The sizes of a plan's structures (ADR-0092), fitted as the lots will take them (the largest lot first): a
-   * size whose box does not fit its lot goes down to the largest that does; a rare one (Huge per zone,
+   * size whose box does not fit its lot goes down to the largest that does, and one under Large on a lot that holds Large goes up to it (T572); a rare one (Huge per zone,
    * Gargantuan per realm, one per place) is kept by the first place of its area, the others' go down to the
    * next size allowed. The plan is changed, so it is saved as it is applied.
    */
@@ -3640,10 +3640,13 @@ export class Kernel {
       // A structure the world has (T495) takes the largest of its sizes the lot holds, up to the one asked: worn again, not a program of a new
       // size; only if none fits, the size the lot holds, as any.
       const known = reusableOf(this.reusable(), s.concept);
-      const asked = s.size;
-      let t: SizeTier | undefined = known ? [...known.sizes].reverse().find((x) => sizeRank(x) <= sizeRank(asked) && ok(x)) : undefined;
+      // On a lot that holds its class's own size a structure is never smaller (T572): a Medium one, 2.5 tiles, stood as a toy house on a lot of
+      // 7 × 8 among the Large common houses (neapolis, run 3); it goes up to Large, worn again at a size of the world's from there if it has one.
+      const least = cls.id === 'structure' && sizeRank(s.size) < sizeRank(cls.taglia) && ok(cls.taglia) ? cls.taglia : undefined;
+      const asked = least ?? s.size;
+      let t: SizeTier | undefined = known ? [...known.sizes].reverse().find((x) => sizeRank(x) <= sizeRank(asked) && (!least || sizeRank(x) >= sizeRank(least)) && ok(x)) : undefined;
       if (!t) {
-        t = s.size;
+        t = asked;
         while (t && !ok(t)) t = sizeRank(t) > 0 ? SIZE_TIERS[sizeRank(t) - 1].id : undefined;
       }
       if (!t) delete s.size;

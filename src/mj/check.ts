@@ -1,7 +1,7 @@
 // Judging voxel models, like src/kernel/validator.ts does for the game: the model a program builds is
 // measured, and what makes it unusable (empty, floating, in pieces, too low) goes back to the sculptor.
 
-import { DWELLING, partVoxels } from './classes';
+import { DWELLING, partVoxels, SMALL_DWELLING } from './classes';
 import { AIR, type Grid3, type PaletteEntry, type RunResult, type Vec3 } from './engine';
 
 export interface Analysis {
@@ -193,6 +193,33 @@ export interface FloorMeasured {
 }
 
 const sq = (v: number) => v.toFixed(1).replace('.', ',');
+
+/**
+ * A dwelling of the class `building` drawn as a toy house (T572): its visible voxels' box under `SMALL_DWELLING` of the sides of the box it is
+ * sculpted in (`X` × `Y`), the longer against the longer. What the Sculptor's checks send back, so a house of a small lot takes its lot.
+ */
+export function smallDwellingErrors(bbox: Analysis['bbox'], X: number, Y: number): string[] {
+  if (!bbox) return [];
+  const w = bbox.max[0] - bbox.min[0] + 1, d = bbox.max[1] - bbox.min[1] + 1;
+  const [long, short] = [Math.max(w, d), Math.min(w, d)];
+  const [boxLong, boxShort] = [Math.max(X, Y), Math.min(X, Y)];
+  const want = [Math.ceil(SMALL_DWELLING.long * boxLong), Math.ceil(SMALL_DWELLING.short * boxShort)];
+  if (long >= want[0] && short >= want[1]) return [];
+  return [`impronta: la casa è ${w} × ${d} voxel nella scatola di ${X} × ${Y}, una casa di un lotto piccolo ne vuole almeno ${want[0]} × ${want[1]}: il corpo della casa occupa la scatola, non un casotto in mezzo al lotto`];
+}
+
+/**
+ * A house of a small lot as it is shown (T572), from its `classFit` at the density `vpt` it is shown at: `narrow` under `SMALL_DWELLING` of its
+ * class's sides (the check `smallDwellingErrors` would send it back), and the density that shows the same voxels with the footprint the check
+ * wants (never under 4; the height grows with it): what an entry can say (`vpt`) until the regeneration sculpts it again.
+ */
+export function smallDwellingFit(fit: Pick<ClassFit, 'tiles' | 'box'>, vpt: number): { narrow: boolean; fit: number } {
+  const voxels = [Math.round(fit.tiles[0] * vpt), Math.round(fit.tiles[1] * vpt)];
+  const [long, short] = [Math.max(voxels[0], voxels[1]), Math.min(voxels[0], voxels[1])];
+  const [L, S] = [Math.max(fit.box[0], fit.box[1]) * SMALL_DWELLING.long, Math.min(fit.box[0], fit.box[1]) * SMALL_DWELLING.short];
+  const narrow = long < L * vpt - 1e-9 || short < S * vpt - 1e-9;
+  return { narrow, fit: narrow ? Math.max(4, Math.min(vpt, Math.floor(Math.min(long / L, short / S)))) : vpt };
+}
 
 /**
  * A dwelling with too little floor (T413, ADR-0213): the ground floor and another storey under `DWELLING.floor` tiles² of covered floor

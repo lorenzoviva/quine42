@@ -1486,7 +1486,7 @@ strati del mondo e programma degli strati di ogni ambiente (`genesis.strata`, pr
   programma come la cosa posata. Il Figurinista «How the kernel moves a figure»: un arto è un pezzo delle lettere di una parte (a 26 vicini), i
   perni, il passo, le quattro zampe in coppie diagonali, la testa che dice il collo, le mani di `handsOf` (la destra a x piccola, niente
   `part="arm"` niente in mano). Il Capomastro «Building in one box»: decidere in grande e rifinire in piccolo, la scatola della classe
-  (ADR-0219), la porta alla misura del corpo con `open` e `close`, il basamento, le finestre come segni, i tetti, i materiali, i monumenti. Il
+  (ADR-0219; una casa di un lotto piccolo ne copre almeno 0,8 × 0,6 vista dall'alto, `SMALL_DWELLING`, controllata con il motivo `impronta:`, ADR-0289), la porta alla misura del corpo con `open` e `close`, il basamento, le finestre come segni, i tetti, i materiali, i monumenti. Il
   Carrozziere «Building a hull»: lo scafo come massa svuotata, i buchi sopra la linea di galleggiamento perché uno nello strato sotto allaga
   lo scafo (`measureVessel`), l'orlo, alberi e vele, il ponte da un capo all'altro. Le ruote e gli assi, il portello e il ponte di una capsula
   aspettano che quei veicoli abbiano una classe e i loro controlli («un'astronave dello Scultore» di ADR-0234); le radici verso l'acqua no,
@@ -2464,7 +2464,7 @@ in tre punti: la collisione, la rete di ogni luogo quando il suo piano si stende
   9,375, Gargantuesca 31,25 caselle). `appearance.size`,
   `structures[].size` del Cartografo, `struttura.taglia`, `SculptRequest.taglia`, `ModelInfo.size`/`vpt` (`modelSize`). Rare: una
   **Enorme** (il castello «importante» di prima) per zona di 56 × 56 luoghi (`zoneOf`), una **Gargantuesca** per **reame** di 4 × 4 zone
-  (`realmOf`), una per luogo, con il modello migliore dello Scultore, la struttura sul lotto di un blocco di più luoghi (ADR-0206, ADR-0208, `#lotti`); `claimSizes` le adatta al lotto e alla rarità (`rareAllowed`),
+  (`realmOf`), una per luogo, con il modello migliore dello Scultore, la struttura sul lotto di un blocco di più luoghi (ADR-0206, ADR-0208, `#lotti`); `claimSizes` le adatta al lotto e alla rarità (`rareAllowed`): giù fino a ciò che il lotto regge e, sul lotto che regge la Grande, su fino alla Grande una struttura chiesta più piccola, prima fra le taglie che il mondo ha (ADR-0289: una Media di 2,5 caselle su un lotto di 7 × 8 era una casetta giocattolo accanto alle case comuni Grandi),
   `stato.json → rari` (un `importanti` vecchio è `rari.enorme`).
 
 <a id="grafo"></a>
