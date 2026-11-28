@@ -107,7 +107,7 @@ import { NORMAL_PACE, PACE_NAME, paceGap, placesPerMinute, readPace, samePace, t
 import { blockShape, cellsOf, discCells, findSpot, itemShape, turnsBetween, type ItemShape, type PlacedRecord, type SpotFailure, type Support } from './placing';
 import { outList, overPiece, PIECE_SEED, PIECE_STORE, pieceFrame, pieceKeys, pieceLevels, pieceModule, pieceOrigin, storeNamed, type FittedComp, type PlacedPiece } from './fitted';
 import { bandOfPlace, bandOfTile, destinations, natureOfBand, padTiles, planetDock, planetLocal, planetPlace, planetSeed, TRAVEL_JUMP, TRAVEL_SECONDS, TRAVEL_WORDS, type Transit } from './planets';
-import { COUNCIL_ORIGINS, repairVehicleClaims, vehicleSpot, worldMedia, type VehicleSpot } from './vehicleclaim';
+import { COUNCIL_ORIGINS, repairVehicleClaims, vehicleClassFor, vehicleSpot, vehicleWears, worldMedia, type VehicleSpot } from './vehicleclaim';
 import { BOARD_REACH, carried, carries, discPoints, facingOf, HELM_REACH, helmOrders, hullPoints, LEAVE_REACH, MAX_VEHICLES, newVehicle, onDeck, PUSH_REACH, PUSH_STEP, readVehicles, saneVehicle, toWorld, underKeel, VEHICLE_WORDS, vehicleSpecOf, vehicleStep, type VehicleMedium, type VehiclePose, type VehicleRecord, type VehicleSpec, type VehicleState, type VehicleView } from './vehicle';
 
 /** A solid entity with a model, as collision sees it: where it is, its form, where it blocks and its floors. */
@@ -1840,6 +1840,8 @@ export class Kernel {
     for (const id of this.ecs.query('form')) {
       const fc: FormComp = this.ecs.get(id, 'form');
       if (!fc.wanted || !this.forms.usable(fc.wanted)) continue;
+      // A vehicle waits for a model of its class (T573), not the house the library still has under its id.
+      if (!this.wears(this.modules.get(this.ecs.get(id, 'module')?.id ?? '')?.manifest, fc.wanted)) continue;
       fc.model = fc.wanted;
       // A structure of the world worn again (T495) has the seed of its place, the rest their own.
       const placed = this.ecs.get(id, 'structure') as { model?: string; seed?: number; cellar?: number } | undefined;
@@ -1859,13 +1861,26 @@ export class Kernel {
   }
 
   /**
+   * Whether a module may wear a model of the library (T573): a vehicle of the Council only one of the class of its medium (`vehicleWears`: on
+   * the water a vessel, whose hull the Sculptor checked; never a building one enters), everything else, and what is written by hand, what its
+   * manifest names (as the repair, which leaves it as it is).
+   */
+  wears(man: Manifest | undefined, model: string): boolean {
+    const ride = vehicleSpecOf(man?.vehicle)?.medium;
+    return !ride || !COUNCIL_ORIGINS.has(String(man?.origin)) || vehicleWears(ride, this.forms.info(model)?.class);
+  }
+
+  /**
    * The look of a module's instance: its program (or the generic one of its class), a seed for who it is
    * (instances of a kind differ, a few seeds per kind), the way it faces.
    */
   private formFor(man: Manifest | undefined, who: string): FormComp {
     const app = man?.appearance;
-    const classe = app?.class ?? (man?.kind === 'player' ? 'person' : man ? guessClass(`${man.name} ${man.description ?? ''} ${app?.look ?? ''}`, man.persona ? 'figure' : undefined).id : 'object');
-    const model = this.forms.resolve(app?.model, classe);
+    const ride = man && COUNCIL_ORIGINS.has(String(man.origin)) ? vehicleSpecOf(man.vehicle)?.medium : undefined;
+    const said = app?.class ?? (man?.kind === 'player' ? 'person' : man ? guessClass(`${man.name} ${man.description ?? ''} ${app?.look ?? ''}`, man.persona ? 'figure' : undefined).id : 'object');
+    // A vehicle wears only a model of its class (T573): the generic of its class until the Sculptor makes its own anew.
+    const classe = ride ? vehicleClassFor(ride, said) : said;
+    const model = app?.model && !this.wears(man, app.model) ? this.forms.resolve(undefined, classe) : this.forms.resolve(app?.model, classe);
     return { model, seed: this.forms.seedFor(model, who), yaw: man?.persona || man?.kind === 'player' ? 0 : (hashStr(who) % 628) / 100, ...(app?.model && app.model !== model ? { wanted: app.model, classe } : {}) };
   }
 
@@ -8293,17 +8308,18 @@ export class Kernel {
 
   /**
    * The vehicles of the Council made before T487 (ADR-0244): the modules it forged that present themselves as vehicles and have no `vehicle`
-   * (the barge of `orichalcum`) take it from the kernel (`repairVehicleClaims`), in a commit of the kernel. Not in a mirror nor a universe
-   * that is only read.
+   * (the barge of `orichalcum`) take it from the kernel (`repairVehicleClaims`), and every vehicle of the Council the class of its medium
+   * (T573: the «gozzo» of `neapolis` was a structure), in a commit of the kernel. Not in a mirror nor a universe that is only read.
    */
   private repairVehicleClaims(): void {
     if (this.mirror || this.bench || this.readOnly()) return;
-    const { changes, repaired } = repairVehicleClaims(this.repo.working);
-    if (!repaired.length) return;
+    const { changes, repaired, reclassed } = repairVehicleClaims(this.repo.working);
+    if (!repaired.length && !reclassed.length) return;
     for (const [p, content] of Object.entries(changes)) this.repo.write(p, content);
     this.applyFiles({ ...this.repo.working });
-    this.repo.commit(`riparazione: si guidano ${repaired.join(', ')}`, 'kernel');
-    this.log('kernel', `veicoli riparati (ciò che sembra si comporta): ${repaired.join(', ')}`);
+    const said = [repaired.length ? `si guidano ${repaired.join(', ')}` : '', reclassed.length ? `si disegnano come mezzi ${reclassed.join(', ')}` : ''].filter(Boolean).join('; ');
+    this.repo.commit(`riparazione: ${said}`, 'kernel');
+    this.log('kernel', `veicoli riparati (ciò che sembra si comporta): ${said}`);
   }
 
   /**

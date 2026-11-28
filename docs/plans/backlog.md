@@ -7266,7 +7266,7 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Quando è fatto: causa con la prova nell'esito, correzione e test, censimento degli universi a1. Sicurezza: nessuna superficie nuova.
 - Esito: causa provata (neapolis: casa comune dei lotti piccoli riscolpita in a1 a 1,45 × 1,2 caselle su lotti 4×4, mai misurata nell'impronta; strutture Medie da 2,5 caselle su lotti 7×8 perché `claimSizes` abbassava soltanto); correzione: impronta minima 0,8 × 0,6 della scatola per le case della classe `building` nei controlli dello Scultore e nella richiesta, casa offline, censimento con «stretto» e `--ripara`, in `claimSizes` le strutture sotto la Grande salgono alla Grande sui lotti che la reggono (ADR-0289, kernel 0.12.2); test in `tests/edifici-piccoli.test.ts` e `tests/lots.test.ts`, suite 4486 passati e typecheck verdi; censimento: neapolis e orichalcum (`casa-comune-building-ee18c0d6`) stretti, aurora, sidera e mesa niente; manca: la riparazione da lanciare (`npx vite-node lab/scripts/edifici-piccoli.ts -- universes/neapolis universes/orichalcum --ripara`, poi `npm run genera -- neapolis --rigenera modelli --tipi casa-comune-building-f2e1f8de` e lo stesso per orichalcum), le 3 Grandi nuove di neapolis che lo Scultore scriverà (Da Nannina, laboratorio di riparazione reti, palazzina dei ferrovieri), il bistrot che resta Medio (la sua Grande indosserebbe la voce Enorme `struttura-bistrot`, collisione di id); non provata una rigenerazione vera; sicurezza: nessuna superficie nuova.
 
-### T573 · Run 3: un «gozzo» a forma di casa, e l'autore ha guidato un palazzo — `da fare`
+### T573 · Run 3: un «gozzo» a forma di casa, e l'autore ha guidato un palazzo — `fatto` (`85e8b1e6`)
 - Pipeline: claude · sforzo high · stima 3% · approvato · priorità 1
 - Step: —
 - Dipende da: —
@@ -7275,6 +7275,7 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Test: offline col caso; suite e typecheck coi turni.
 - Browser: sì, breve: il gozzo (copia) con l'aspetto di una barca, o senza veicolo.
 - Quando è fatto: causa e correzione con test, censimento, comando di riparazione dei dati nell'esito se serve. Sicurezza: nessuna superficie nuova.
+- Esito: the cause (T487's repair kept the old `structure` model, then the a1 regeneration re-sculpted it as a furnished house) and its fix with tests (`tests/veicolo-classe.test.ts`, T487's tests updated), ADR-0289, AGENTS.md and architettura updated, kernel 0.12.2, census with `--classi` (gozzo in neapolis and barge in orichalcum; data repair automatic when opened, the `genera … --rigenera modelli --tipi …` commands to have the ship right away). Not proven: a real call to the Sculptor for the gozzo's ship (tested offline with the seed's vessel). Pre-existing failures outside the task: 3 in `pipeline.test.ts` (Neon at 2 in config.json since `ec5745f5`). Sicurezza: nessuna superficie nuova.
 
 ### T574 · Integrare T523 nel base (conflitto in AGENTS.md e nel censimento del glossario) — `fatto` (`2b21fc5b`)
 - Pipeline: claude · sforzo medium · stima 1% · approvato · priorità 0

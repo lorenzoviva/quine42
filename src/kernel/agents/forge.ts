@@ -17,7 +17,7 @@ import { luaFor0_5, luaFor0_7 } from '../migrations';
 import { ownModelId } from '../modeldirector';
 import { AGENTS, type AgentId, type Council } from './council';
 import { VEHICLE_LIMITS, VEHICLE_MEDIA, type VehicleMedium } from '../vehicle';
-import { vehicleFor, vehicleMediumIn } from '../vehicleclaim';
+import { vehicleClassFor, vehicleFor, vehicleMediumIn } from '../vehicleclaim';
 
 export type ForgeOrigin = 'genesi' | 'agente' | 'cartografo' | 'combinazione';
 
@@ -376,7 +376,8 @@ export function assembleManifest(id: string, concept: Concept, physics: PhysicsS
     m.physics = { ...m.physics!, solid: true, pushable: false, speed: 0 };
     delete m.takeable;
     delete m.components!.vel;
-    if (medium === 'water') m.appearance!.class = 'vessel';
+    // Drawn as what it is (T573): on the water a vessel, elsewhere never a building one enters.
+    m.appearance!.class = vehicleClassFor(medium, m.appearance!.class);
   }
   return m;
 }
