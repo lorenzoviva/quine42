@@ -7271,3 +7271,12 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Test: offline col caso; suite e typecheck coi turni.
 - Browser: sì, breve: il gozzo (copia) con l'aspetto di una barca, o senza veicolo.
 - Quando è fatto: causa e correzione con test, censimento, comando di riparazione dei dati nell'esito se serve. Sicurezza: nessuna superficie nuova.
+
+### T574 · Integrare T523 nel base (conflitto in AGENTS.md e nel censimento del glossario) — `da fare`
+- Pipeline: claude · sforzo medium · stima 1% · approvato · priorità 0
+- Step: 45
+- Contesto: `integra T523` (le facce fuse delle forme del gioco, ADR-0285 rinumerato dallo script a ADR-0287, `e1e1e338`) si è fermato su conflitti in `AGENTS.md` e `docs/glossario-censimento.md`: nel frattempo sono entrati nel base T570 (contratto 0.12, ADR-0286, kernel 0.12.0) e gli altri task del 28/11. T523 non tocca `src/kernel/` né la versione. Nasce da T523: `dossier T523`, `traccia T523`.
+- Cosa fare: nel worktree `git merge task/T523`; in `AGENTS.md` due aggiunte nello stesso punto restano entrambe; controllare che non restino rimandi di T523 ad ADR-0285 (AGENTS.md, `docs/architettura-dettagli.md`, glossario, codice, test, indice degli ADR, `docs/pipeline/domande/`) dove intende il suo ADR, ora 0287; il censimento del glossario si rigenera con `node tools/glossario/glossario.mjs`, mai a mano; la versione resta quella del base (0.12.0) salvo che il merge tocchi `src/kernel/`; typecheck e suite intera coi turni.
+- Test: suite intera e typecheck coi turni; `tests/documenti.test.ts` e i test della mesh di T523 verdi.
+- Browser: no (T523 l'ha già verificato).
+- Quando è fatto: commit su `task/T574`; poi l'orchestratore integra T574, e `integra T523` toglie worktree e branch. Sicurezza: nessuna superficie nuova.
