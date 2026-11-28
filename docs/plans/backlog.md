@@ -7144,7 +7144,7 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Quando è fatto: commit su `task/T561`; poi l'orchestratore integra T561, e `integra T533` toglie worktree e branch. Sicurezza: nessuna superficie nuova.
 - Esito: merge di T533 col conflitto in AGENTS.md risolto (righe di T533 e T559 tenute, ADR-0278, kernel 0.11.0, censimento rigenerato); le prove di T543, T557 e T559 girano col contratto 0.11: dicono la semantica `ours` (`FLOW`) e i modelli degli universi letti dal disco si portano con `portedFiles`; T559 dà gli stessi numeri di prima; T557 finisce in ogni corsa ma i set di neapolis e mesa cambiano (System.Random), detto nel README, file e `misure.json` non rigenerati; i 4 test di T519 dicono `ours` dove lo intendevano; suite intera (332 file) e typecheck verdi; T543 provata solo col seme 1 senza confronto con i numeri registrati; sicurezza: nessuna superficie nuova.
 
-### T562 · Integrare T549 nel base (conflitti col contratto 0.11) — `da fare`
+### T562 · Integrare T549 nel base (conflitti col contratto 0.11) — `fatto` (`7cbf857f`)
 - Pipeline: claude · sforzo high · stima 5% · approvato · priorità 0
 - Step: 45
 - Contesto: `integra T549` (C5, i modelli allineati: `TerrainDef.align`, la classe `arm` del Paesaggista, cinque bracci del seme; kernel 0.10.48, il suo ADR numerato 0278) si è fermato su conflitti in `AGENTS.md`, `docs/glossario-censimento.md`, `package.json`, `src/kernel/version.ts`, `tests/fixtures/mj-engine-hashes.json`, `universe/universe.json`: nel frattempo il base ha integrato T533 (via T561: contratto 0.11.0, semantica dell'originale MarkovJunior accesa, ADR-0278). Nasce da T549 e T533: `dossier T549`, `dossier T533`.
@@ -7152,6 +7152,7 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Test: suite intera e typecheck coi turni; `tests/mj-engine-determinism.test.ts`, `tests/mj-conformita.test.ts`, i test della migrazione 0.10 → 0.11, i test di T549 e `tests/documenti.test.ts` verdi.
 - Browser: no (T549 è già verificato nel browser); se i bracci cambiano griglia con la semantica `mj`, dillo nell'esito con `BROWSER: da verificare`.
 - Quando è fatto: commit su `task/T562`; poi l'orchestratore integra T562, e `integra T549` toglie worktree e branch. Sicurezza: nessuna superficie nuova.
+- Esito: merge di T549 sul contratto 0.11, kernel 0.11.1; ADR-0279; censimento rigenerato; bracci del seme lasciati identici da `portProgram`, con `mj` cambiano solo i tiri del seme (prl con p), la forma no, checkArm verde; in `mj-engine-hashes.json` aggiunte solo le 10 voci nuove `arm-*#1/#2` calcolate con lo script, il resto uguale; impronta del seme `0bac54d776e03d3b`, la stessa del base senza T549 (il cambio da c7fa6196 è di T533); typecheck e suite intera verdi; sicurezza: nessuna superficie nuova.
 
 ### T565 · Integrare T564 nel base (conflitto in AGENTS.md e sculptor-trades.test.ts) — `fatto` (`06e89347`)
 - Pipeline: claude · sforzo medium · stima 2% · approvato · priorità 0
