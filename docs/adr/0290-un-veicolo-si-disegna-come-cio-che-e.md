@@ -1,4 +1,4 @@
-# ADR-0289 — Un veicolo si disegna come ciò che è: la classe del suo mezzo
+# ADR-0290 — Un veicolo si disegna come ciò che è: la classe del suo mezzo
 
 - **Stato**: accettato
 - **Data**: 2026-11-28
