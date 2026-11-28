@@ -1263,7 +1263,7 @@ strati del mondo e programma degli strati di ogni ambiente (`genesis.strata`, pr
   suolo che si cammina: ciò che si raggiunge e i lotti sono gli stessi, e la rete prende come vie solo le strade di prima (`networkOf` salta
   `LayoutResult.widened`), così rampe, enclavi e terra mossa sono le stesse (`rete-gradini.ts --strada`). Le strutture riportano il loro
   lotto al suolo (`lotsOf`). `lab/scripts/strade-larghe.ts -- universes/<nome>` dice che cosa cambierebbe nei luoghi di un universo.
-- **I modelli allineati** (ADR-0278, T549, C5 di `docs/design/terreno-ricco.md`, kernel 0.10.48): un terreno che si posa in linee dice
+- **I modelli allineati** (ADR-0279, T549, C5 di `docs/design/terreno-ricco.md`, kernel 0.10.48): un terreno che si posa in linee dice
   `align: 'line'` (`TerrainDef.align`, letto senza fidarsi da `readAlign` in `src/kernel/align.ts`, voluto dal validatore con `alignErrors`:
   `line` o `none`, una linea solo sul suolo, un muro o la vegetazione, mai su `g` né su `p`), e il suo `model` è il **braccio**, un programma
   della classe `arm` (1 × 0,5 × 1 caselle, 20 × 10 × 20 voxel, tre semi), dal mezzo della casella (y = 0) al bordo (y = Y − 1, il davanti).

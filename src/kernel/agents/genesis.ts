@@ -226,7 +226,7 @@ interface RawTerrain {
   grain?: unknown;
   /** How much lower or higher its top is drawn (T548, ADR-0271), if the Cartographer said it: read without trusting (`readInset`). */
   inset?: unknown;
-  /** Whether it is laid in lines (T549, ADR-0278), if the Cartographer said it: read without trusting (`readAlign`). */
+  /** Whether it is laid in lines (T549, ADR-0279), if the Cartographer said it: read without trusting (`readAlign`). */
   align?: unknown;
   /** What the Physicist said of it (T437, ADR-0224): how a body crosses it, how tiring the water is, how deep; whether one breathes on it (T446). */
   cross?: Crossing;
@@ -281,7 +281,7 @@ function insetField(code: string, layer: TerrainLayer, raw: unknown): { inset?: 
 }
 
 /**
- * Whether the Cartographer said a terrain is laid in lines (T549, ADR-0278), read without trusting: only on the ground, a wall or the vegetation,
+ * Whether the Cartographer said a terrain is laid in lines (T549, ADR-0279), read without trusting: only on the ground, a wall or the vegetation,
  * never on g nor p. Unsaid, the terrain takes the line its name says when the kernel reads the palette (`withAlignByName`): nothing is written.
  */
 function alignField(code: string, layer: TerrainLayer, raw: unknown): boolean {

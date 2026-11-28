@@ -41,7 +41,7 @@ const MARKS: Record<Trade, string[]> = {
  * Measured with countTokens in `misure-s4.md`; here at 3.3 characters a token, what the core and the sections measured (3.28-3.32).
  */
 // The landscaper 50 more since T545 (ADR-0269): the line of its new class, `cover`, in its section (`@@CLASSES@@`); 200 more since T546
-// (ADR-0275): its «Cover», how a cover is sculpted, which every Genesis asks for; 200 more since T549 (ADR-0278): the line of its class `arm`
+// (ADR-0275): its «Cover», how a cover is sculpted, which every Genesis asks for; 200 more since T549 (ADR-0279): the line of its class `arm`
 // and its «Arms», how the arm of a line joins the next tile's.
 const BUDGET: Record<Trade, number> = { landscaper: 4100, joiner: 3700, tailor: 3900, figurist: 3800, mason: 3900, coachbuilder: 4000 };
 const CHARS_PER_TOKEN = 3.3;

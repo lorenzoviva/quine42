@@ -1,4 +1,4 @@
-# ADR-0278 — I modelli allineati: binari, staccionate, cancellate, siepi, tubi
+# ADR-0279 — I modelli allineati: binari, staccionate, cancellate, siepi, tubi
 
 - **Stato**: accettato
 - **Data**: 2026-11-28

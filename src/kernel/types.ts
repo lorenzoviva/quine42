@@ -126,7 +126,7 @@ export interface TerrainDef {
    */
   inset?: number;
   /**
-   * Its alignment (T549, ADR-0278; `src/kernel/align.ts`): `line`, its tiles drawn as arms toward the neighbours of the same code (rails, a
+   * Its alignment (T549, ADR-0279; `src/kernel/align.ts`): `line`, its tiles drawn as arms toward the neighbours of the same code (rails, a
    * fence, a railing, a hedge, a pipe), `model` the arm, a program of the class `arm`; `none`, the turn at random of before. Only how it
    * looks on the ground, a wall or the vegetation: a fence stays solid. Unsaid, the line its name says with the seed's arm (`alignByName`).
    */

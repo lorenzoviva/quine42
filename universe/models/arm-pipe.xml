@@ -1,4 +1,4 @@
-<!-- A pipe (T549, ADR-0278: an arm of the seed, written by hand): half a length of pipe, from the middle of a tile (y=0) to its edge (y=9, the
+<!-- A pipe (T549, ADR-0279: an arm of the seed, written by hand): half a length of pipe, from the middle of a tile (y=0) to its edge (y=9, the
      front), which the kernel turns toward every neighbour of the same terrain. The pipe on a saddle low on the ground, its corners rounded, a
      flange where it meets the next tile's; the seed rusts it here and there, never the flange. -->
 <sequence values="BMmRFS" size="20 10 8" name="Tubo">

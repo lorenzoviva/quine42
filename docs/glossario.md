@@ -194,14 +194,14 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 
 ### Modello allineato
 - **Inglese**: `align`, `Align`, `TerrainDef.align`, `readAlign`, `alignErrors`, `alignKind`, `isLine`, `lineLook`, `LineKind`, `lineArms`, `lineShape`, `alignByName`, `withAlignByName`, `ARM_BY_NAME_MODELS`, `isArmModel`, `TerrainLook`
-- **Definizione**: un terreno che si posa casella per casella in linee (binari, staccionata, cancellata, siepe, tubo) e si disegna coi **bracci** verso i vicini dello stesso codice invece che con un verso a caso: due opposti sono un tratto dritto, due ad angolo una curva, tre un incrocio, la fine il suo e l'opposto. Solo aspetto: una staccionata resta un muro solido, i binari suolo che si cammina; un terreno che non lo dice prende la linea del suo nome col braccio del seme, in memoria (ADR-0278).
+- **Definizione**: un terreno che si posa casella per casella in linee (binari, staccionata, cancellata, siepe, tubo) e si disegna coi **bracci** verso i vicini dello stesso codice invece che con un verso a caso: due opposti sono un tratto dritto, due ad angolo una curva, tre un incrocio, la fine il suo e l'opposto. Solo aspetto: una staccionata resta un muro solido, i binari suolo che si cammina; un terreno che non lo dice prende la linea del suo nome col braccio del seme, in memoria (ADR-0279).
 - **Dove vive**: `src/kernel/align.ts`, `src/render/terrainmesh.ts` (i bracci, i sostitutivi), `Kernel.paletteOf`
 - **Da non usare**: `muro` per la staccionata (non si disegna più come un muro), `modello orientato`, `tile direzionale`
 - **Fermo**: `align` nei manifest (`line`, `none`).
 
 ### Braccio
 - **Inglese**: `arm`, la classe `arm`, `armYaw`, `ARM_LENGTH`, `ARM_PREFIX`, `armOfKind`, `standInArm`, `checkArm`, `ARM_CHECK`, `ARM_LINE`
-- **Definizione**: mezzo pezzo di una linea, dal mezzo di una casella (y = 0) al suo bordo (y = Y − 1, il davanti): un programma della classe `arm` (1 × 0,5 × 1 caselle), del Paesaggista; il kernel ne gira uno verso ogni vicino della linea. La faccia al bordo è uguale a ogni seme e da tutte e due le parti, perché il braccio della casella accanto è questo girato (ADR-0278).
+- **Definizione**: mezzo pezzo di una linea, dal mezzo di una casella (y = 0) al suo bordo (y = Y − 1, il davanti): un programma della classe `arm` (1 × 0,5 × 1 caselle), del Paesaggista; il kernel ne gira uno verso ogni vicino della linea. La faccia al bordo è uguale a ogni seme e da tutte e due le parti, perché il braccio della casella accanto è questo girato (ADR-0279).
 - **Dove vive**: `src/mj/classes.ts`, `universe/models/arm-rails.xml` (e gli altri bracci del seme), `src/kernel/agents/sculptor.ts` (`checkArm`), `universe/prompts/agents/sculptor/landscaper.md` («Arms»)
 - **Da non usare**: `segmento`, `mezzo binario` per il concetto (è un esempio), `tassello` (i tasselli sono delle strutture modulari)
 - **Fermo**: la classe `arm`, i programmi `arm-rails`, `arm-fence`, `arm-railing`, `arm-hedge`, `arm-pipe` del seme.

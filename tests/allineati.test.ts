@@ -1,4 +1,4 @@
-// The aligned models (T549, C5 of docs/design/terreno-ricco.md § 3.3, ADR-0278): a terrain laid in lines (rails, a fence, a railing, a hedge,
+// The aligned models (T549, C5 of docs/design/terreno-ricco.md § 3.3, ADR-0279): a terrain laid in lines (rails, a fence, a railing, a hedge,
 // a pipe) is drawn as arms toward its neighbours of the same code, each a program of the class `arm` turned there, the stand-in arms until it
 // is ready; read without trusting, repaired by the name in memory for the universes of before, never read by the kernel (a fence stays a
 // wall). The Genesis says it, the ModelDirector asks the Landscaper for the arm, whose checks want it to join the next tile's.

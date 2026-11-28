@@ -210,7 +210,7 @@ export class ModelDirector {
     }
     for (const [code, t] of Object.entries(k.palette)) {
       if (code === '?' || !lacks(t.model)) continue;
-      // A line (T549, ADR-0278): its model is the arm, half of a piece from the middle of a tile to its edge, which the kernel turns toward the neighbours.
+      // A line (T549, ADR-0279): its model is the arm, half of a piece from the middle of a tile to its edge, which the kernel turns toward the neighbours.
       if (isLine(t, code)) {
         out.push({ id: t.model!, nome: t.name, aspetto: `${t.description ?? t.name}: one arm of it, half of a piece from the middle of a tile to its edge`, classe: 'arm', contesto: `laid tile by tile as ${t.name}: the kernel turns one arm toward every neighbour of the same terrain (straight runs, curves, junctions, ends)` });
         continue;
