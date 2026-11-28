@@ -8,6 +8,7 @@ import { addShade, CARTOON, thingOf, toon } from './cartoon';
 import { CUT_RADIUS, CUT_STRETCH } from '../kernel/underground';
 import { WIND_MAX } from '../kernel/wind';
 import { GRAIN_CELLS, GRAIN_STEP } from '../kernel/grain';
+import { VOXEL_ON } from '../mj/mesh';
 
 /**
  * The world's wind as the vertex shaders read it (T484, ADR-0255): the coarse view (`Kernel.windView`) in a small texture, east in red
@@ -85,6 +86,38 @@ export function windToTexture(w: number, h: number, bytes: Uint8Array): void {
 const GLOW_BASE = 0.6;
 
 /**
+ * The grain of a voxel in the fragment shader (T523, ADR-0287): `voxelGrain` of src/mj/mesh.ts, the same numbers in 32 bits without sign
+ * (JavaScript's `| 0` and `Math.imul` wrap as `uint` does), from the voxel under the pixel: where the vertex is in the grid (`voxel`, which a
+ * fused face interpolates across the voxels it spans), half a voxel in from the face along its normal. A geometry without the attribute reads
+ * a constant whose fourth number is 0 or 1 (three sets them only from `defaultAttributeValues`, two or three numbers, and WebGL's start is
+ * 0, 0, 0, 1), never `VOXEL_ON`: its colours already have their grain, or none, and this gives 1.
+ */
+const VOXEL_GRAIN = `float voxelGrainOf(vec4 v) {
+  if (v.w < ${(VOXEL_ON - 0.5).toFixed(1)}) return 1.0;
+  highp uvec3 p = uvec3(max(floor(v.xyz), vec3(0.0)));
+  highp uint h = p.x * 374761393u + p.y * 668265263u + p.z * 2147483647u;
+  h = (h ^ (h >> 13u)) * 1274126177u;
+  h = h ^ (h >> 16u);
+  return 0.93 + 0.1 * (float(h) / 4294967296.0);
+}`;
+
+/**
+ * The grain of the voxels a fused face spans (T523): the vertex shader passes where the vertex is in the grid, half a voxel in (the
+ * engine's axes are three's x, z, y), the fragment shader multiplies the colour by the grain of the voxel under the pixel, as `meshVoxels`
+ * did at each vertex of a voxel's face. Before `addGlow` writes its lines: what glows emits its colour with its grain, as before.
+ */
+function addVoxelGrain(sh: THREE.WebGLProgramParametersWithUniforms): void {
+  sh.vertexShader = `attribute vec4 voxel;\nvarying vec4 vVoxel;\n${sh.vertexShader}`.replace(
+    '#include <begin_vertex>',
+    '#include <begin_vertex>\n  vVoxel = vec4(voxel.xyz - 0.5 * vec3(normal.x, normal.z, normal.y), voxel.w);',
+  );
+  sh.fragmentShader = `varying vec4 vVoxel;\n${VOXEL_GRAIN}\n${sh.fragmentShader}`.replace(
+    '#include <color_fragment>',
+    '#include <color_fragment>\n  float voxelGrainHere = voxelGrainOf(vVoxel);\n  diffuseColor.rgb *= voxelGrainHere;',
+  );
+}
+
+/**
  * Glowing voxels in a shader: the `glow` attribute (0 where a geometry has none) adds the vertex colour to
  * the emitted light and marks the pixel for the bloom. `always`: the whole material glows (neon edges).
  */
@@ -92,9 +125,12 @@ export function addGlow(sh: THREE.WebGLProgramParametersWithUniforms, always = f
   // The toon shader alone reads a gradient: there a glowing voxel leaves the bands, its colour the same on every face.
   const banded = sh.fragmentShader.includes('#include <gradientmap_pars_fragment>');
   if (banded) addShade(sh);
+  // The colour of a vertex with the grain of the voxel under the pixel (T523): a fused face has it there, not in its colours.
+  if (!always) addVoxelGrain(sh);
+  const tinted = always ? 'vColor.rgb' : '(vColor.rgb * voxelGrainHere)';
   const unbanded = banded
     ? `#ifdef USE_COLOR
-  outgoingLight = mix(outgoingLight, vColor.rgb * (GLOW_BASE + uGlow), ${always ? '1.0' : 'vGlow'});
+  outgoingLight = mix(outgoingLight, ${tinted} * (GLOW_BASE + uGlow), ${always ? '1.0' : 'vGlow'});
   #endif
   `
     : '';
@@ -110,7 +146,7 @@ export function addGlow(sh: THREE.WebGLProgramParametersWithUniforms, always = f
       '#include <emissivemap_fragment>',
       `#include <emissivemap_fragment>
   #ifdef USE_COLOR
-  totalEmissiveRadiance += vColor.rgb * ${g} * uGlow;
+  totalEmissiveRadiance += ${tinted} * ${g} * uGlow;
   #endif`,
     )
     .replace(

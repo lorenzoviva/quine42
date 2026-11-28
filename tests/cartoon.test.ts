@@ -56,12 +56,18 @@ describe('glowing voxels and the bands', () => {
   };
 
   it('in the toon shader they leave the bands, right before the colour is written', () => {
-    expect(shader('toon')).toMatch(/outgoingLight = mix\(outgoingLight, vColor\.rgb \* \(GLOW_BASE \+ uGlow\), vGlow\);\s+#endif\s+#include <opaque_fragment>/);
+    // Their colour with the grain of the voxel under the pixel (T523): a fused face has it in the shader, not in its colours.
+    expect(shader('toon')).toMatch(/outgoingLight = mix\(outgoingLight, \(vColor\.rgb \* voxelGrainHere\) \* \(GLOW_BASE \+ uGlow\), vGlow\);\s+#endif\s+#include <opaque_fragment>/);
   });
 
   it('the classic look stays as it was', () => {
     expect(shader('lambert')).not.toContain('outgoingLight = mix');
-    expect(shader('lambert')).toContain('totalEmissiveRadiance += vColor.rgb * vGlow * uGlow;');
+    expect(shader('lambert')).toContain('totalEmissiveRadiance += (vColor.rgb * voxelGrainHere) * vGlow * uGlow;');
+  });
+
+  it('the grain of the voxels a fused face spans multiplies the colour, right after it is read (T523)', () => {
+    for (const name of ['toon', 'lambert'] as const)
+      expect(shader(name)).toMatch(/#include <color_fragment>\s+float voxelGrainHere = voxelGrainOf\(vVoxel\);\s+diffuseColor\.rgb \*= voxelGrainHere;/);
   });
 });
 

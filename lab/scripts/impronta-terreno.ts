@@ -24,6 +24,10 @@
 // (still c7fa6196dd6de0c8, kernel 0.10.48). The contract 0.11 (T533, ADR-0278: MarkovJunior's semantics and generator) changed it on
 // purpose, since the programs of trees, rocks and cover draw from System.Random now: 0bac54d776e03d3b (95 places, 8544 instances of
 // cover), the same with and without the aligned models when T562 brought them onto 0.11 (kernel 0.11.1).
+// The faces fused (T523, ADR-0287) changed it on purpose: the meshes of the terrains' models and of the covers are the forms' meshes, and
+// the forms fuse their faces now (fewer vertices, an attribute `voxel` more, the grain in the shader): f3b07f5fdd12b353. Every "senza" (the
+// ground alone) is the same byte for byte in all 95 places, and with `formMeshes(…, { merge: false })` the whole is 0bac54d776e03d3b again:
+// the meshes of before, byte for byte.
 
 import { createHash } from 'node:crypto';
 import { writeFileSync } from 'node:fs';

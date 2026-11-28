@@ -22,8 +22,10 @@ describe('the faces under the floor of a form (T356)', () => {
     for (const model of ['structure', 'furniture']) {
       const req = forms.request(model, 1)!;
       const r = runForm(req);
-      const meshes = formMeshes(r, req);
+      const meshes = formMeshes(r, req, { merge: false });
       expect(underside(meshes.body), model).toBe(0);
+      // The faces fused (T523, the worker's own) have none either.
+      expect(underside(formMeshes(r, req).body), model).toBe(0);
       const full = meshVoxels(r.grid, r.palette, { vpt: req.vpt });
       const bottom = underside(full);
       expect(bottom, model).toBeGreaterThan(0);

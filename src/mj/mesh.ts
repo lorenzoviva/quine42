@@ -23,6 +23,11 @@ export interface MeshData {
   alpha?: Float32Array;
   /** Number of opaque indices at start of indices array, when mesh has translucent voxels. */
   opaqueCount?: number;
+  /**
+   * Per vertex, four numbers (T523, only with `merge`): where the vertex is in voxels of the grid (the engine's x, y, z) and `VOXEL_ON`. A
+   * fused face spans many voxels, so the grain of each one is not in the colours: the shader takes it from here (`voxelGrain`).
+   */
+  voxel?: Uint16Array;
 }
 
 export interface VoxelGrid {
@@ -43,7 +48,19 @@ export interface MeshOptions {
   sway?: boolean;
   /** Draw the faces that look down from the floor of the grid (z = 0); default yes. The game's forms stand on the ground and leave them out (T356). */
   underside?: boolean;
+  /**
+   * Fuse the faces (T523, `meshMerged`): in each slice, the faces of one letter that look the same way and have one light at their four
+   * corners become rectangles (greedy meshing), the grain of the voxels goes to the shader (`voxel`). The same look with fewer triangles;
+   * without it the mesh of before, byte for byte.
+   */
+  merge?: boolean;
 }
+
+/** The fourth number of `MeshData.voxel`: the grain is on. Never 0 or 1, which an attribute missing from a geometry reads (T523). */
+export const VOXEL_ON = 2;
+
+/** The grain of a voxel, what the colour of each of its faces is multiplied by: also in the shader (`VOXEL_GRAIN` in materials.ts). */
+export const voxelGrain = (x: number, y: number, z: number): number => 0.93 + 0.1 * hash(x, y, z);
 
 const lin = (c: number) => Math.pow(c / 255, 2.2);
 
@@ -159,6 +176,7 @@ const hash = (x: number, y: number, z: number) => {
  * standing on the ground never shows: half the mesh of a large flat structure.
  */
 export function meshVoxels(g: VoxelGrid, palette: Record<string, PaletteEntry>, o: MeshOptions): MeshData {
+  if (o.merge) return meshMerged(g, palette, o);
   const { X, Y, Z, cells } = g;
   const XY = X * Y;
   const colors = colorTable(g.alphabet, palette);
@@ -298,6 +316,393 @@ export function meshVoxels(g: VoxelGrid, palette: Record<string, PaletteEntry>, 
     ...(sway ? { sway } : {}),
     ...(glow ? { glow } : {}),
     ...(alpha ? { alpha, opaqueCount: nOpaque * 6 } : {}),
+  };
+}
+
+/** Per face of `FACES`, its normal axis and its two tangent axes (in the order of `AO`). */
+const AXES: Array<[a: number, t0: number, t1: number]> = FACES.map((f) => {
+  const a = f.n.findIndex((c) => c !== 0);
+  const [t0, t1] = [0, 1, 2].filter((x) => x !== a);
+  return [a, t0!, t1!];
+});
+
+/**
+ * Per face of `FACES`, its corners by side: the two at the start and the two at the end of its first tangent axis, then of its second
+ * (at the start of an axis: where the corner's offset is 0 along it, as `FACES` writes them).
+ */
+const SIDES_OF: Array<Array<readonly [number, number]>> = FACES.map((f, i) => {
+  const [, t0, t1] = AXES[i]!;
+  const side = (axis: number, end: number) => [0, 1, 2, 3].filter((k) => f.corners[k]![axis] === end) as unknown as readonly [number, number];
+  return [side(t0, 0), side(t0, 1), side(t1, 0), side(t1, 1)];
+});
+
+/** The numbers of a quad in `meshMerged`'s list: its face, its first voxel (x, y, z), its voxels along the two tangent axes, its cell, its occlusion. */
+const QUAD = 8;
+
+/**
+ * Voxels → triangles with the faces fused (T523, ADR-0287): the faces `meshVoxels` draws, with the same colours, light, occlusion, parts,
+ * glow, glass and sway, but in each slice the faces of one letter that look the same way are joined into rectangles, greedily, where the
+ * light lets them: one light at their four corners (no occlusion or the same at every corner: a wall, a floor, a roof away from its edges;
+ * every face of what glows) in two dimensions, the same light at both ends along an axis (the shaded strip at the foot of a wall) along that
+ * axis; so a rectangle is interpolated as its faces were, with either diagonal. A face whose corners differ stays alone, with its diagonal as
+ * before; the glass is never fused and keeps its order (it is drawn without writing the depth: the order is how it blends). What a fused face
+ * cannot carry is the grain of each voxel, which `meshVoxels` puts in the colours: here the colours are without it, and each vertex says where
+ * it is in the grid (`voxel`), from which the shader takes the grain of the voxel under each pixel (`voxelGrain`). The sway of the vegetation
+ * is a function of the height: a side never fuses across heights. A side of a rectangle gets a vertex wherever a corner of another face lies
+ * on it: no T-junction, no pixel left undrawn between the two.
+ */
+function meshMerged(g: VoxelGrid, palette: Record<string, PaletteEntry>, o: MeshOptions): MeshData {
+  const { X, Y, Z, cells } = g;
+  const XY = X * Y;
+  const D = [X, Y, Z];
+  const colors = colorTable(g.alphabet, palette);
+  const glows = g.alphabet.map((ch) => !!palette[ch]?.glow);
+  const alphas = alphaTable(g.alphabet, palette);
+  const parts = partTable(g.alphabet, palette);
+  /** What has no occlusion: what glows and what lets light through (`flat` of `meshVoxels`). */
+  const flats = g.alphabet.map((_, i) => glows[i]! || alphas[i]! < 1.0);
+  const only = o.only;
+  const underside = o.underside !== false;
+  const solid = (x: number, y: number, z: number) => {
+    if (x < 0 || y < 0 || z < 0 || x >= X || y >= Y || z >= Z) return false;
+    const i = x + y * X + z * XY;
+    return colors[cells[i]] !== null && (!only || only(i));
+  };
+  const cellAt = (x: number, y: number, z: number): number => {
+    if (x < 0 || y < 0 || z < 0 || x >= X || y >= Y || z >= Z) return 0;
+    const i = x + y * X + z * XY;
+    return !only || only(i) ? cells[i] : 0;
+  };
+  /** As `drawn` in `meshVoxels`. */
+  const drawn = (x: number, y: number, z: number, cell: number, f: number): boolean => {
+    const [nx, ny, nz] = FACES[f].n;
+    if (!underside && nz < 0 && z === 0) return false;
+    const nCell = cellAt(x + nx, y + ny, z + nz);
+    if (colors[nCell] !== null && nCell !== 0) {
+      const alphaVal = alphas[cell], nAlpha = alphas[nCell];
+      if (alphaVal >= 1.0 && nAlpha >= 1.0) return false;
+      if (alphaVal < 1.0 && nAlpha < 1.0 && cell === nCell) return false;
+    }
+    return true;
+  };
+  /** The occlusion at the four corners of a face, two bits a corner, as `meshVoxels` counts it. */
+  const occlusion = (f: number, x: number, y: number, z: number): number => {
+    const [nx, ny, nz] = FACES[f].n;
+    const ox = x + nx, oy = y + ny, oz = z + nz;
+    let packed = 0;
+    for (let k = 0; k < 4; k++) {
+      const [a1, a2] = AO[f][k];
+      const s1 = solid(ox + a1[0], oy + a1[1], oz + a1[2]);
+      const s2 = solid(ox + a2[0], oy + a2[1], oz + a2[2]);
+      const sc = solid(ox + a1[0] + a2[0], oy + a1[1] + a2[1], oz + a1[2] + a2[2]);
+      packed |= (s1 && s2 ? 3 : (s1 ? 1 : 0) + (s2 ? 1 : 0) + (sc ? 1 : 0)) << (2 * k);
+    }
+    return packed;
+  };
+  const sway = !!o.sway;
+  // Pass 1: the quads. A slice of a face at a time: which of its cells have the face, and how its light goes along each axis.
+  let quads = new Int32Array(QUAD * 4096);
+  let nq = 0;
+  let glowing = false, hasTranslucent = false;
+  const push = (f: number, x: number, y: number, z: number, w: number, h: number, cell: number, occ: number) => {
+    if ((nq + 1) * QUAD > quads.length) {
+      const grown = new Int32Array(quads.length * 2);
+      grown.set(quads);
+      quads = grown;
+    }
+    const at = nq * QUAD;
+    quads[at] = f;
+    quads[at + 1] = x;
+    quads[at + 2] = y;
+    quads[at + 3] = z;
+    quads[at + 4] = w;
+    quads[at + 5] = h;
+    quads[at + 6] = cell;
+    quads[at + 7] = occ;
+    nq++;
+    if (alphas[cell] < 1.0) hasTranslucent = true;
+    if (glows[cell]) glowing = true;
+  };
+  // Pass 1a: every face drawn, as `meshVoxels` finds them (the voxels in order, six faces each), into a list for each way a face looks:
+  // the voxel, its key along the first tangent axis and along the second (the light at the two sides across it; -1 where its light changes
+  // along it), its occlusion.
+  const same = (occ: number, [i, j]: readonly [number, number]) => ((occ >> (2 * i)) & 3) === ((occ >> (2 * j)) & 3);
+  const occAt = (occ: number, [i]: readonly [number, number]) => (occ >> (2 * i)) & 3;
+  const lists = FACES.map(() => new Int32Array(4 * 1024));
+  const counts = new Int32Array(6);
+  for (let z = 0; z < Z; z++)
+    for (let y = 0; y < Y; y++)
+      for (let x = 0; x < X; x++) {
+        const i = x + y * X + z * XY;
+        const cell = cells[i]!;
+        if (!colors[cell] || (only && !only(i))) continue;
+        for (let f = 0; f < 6; f++) {
+          if (!drawn(x, y, z, cell, f)) continue;
+          // What lets light through is drawn without writing the depth, so the order of its triangles is how it blends: never fused,
+          // each face in the order of `meshVoxels` (the voxels in order, six faces each), the glass of before.
+          if (alphas[cell]! < 1.0) {
+            push(f, x, y, z, 1, 1, cell, 0);
+            continue;
+          }
+          const occ = flats[cell] ? 0 : occlusion(f, x, y, z);
+          const [lo0, hi0, lo1, hi1] = SIDES_OF[f]!;
+          let list = lists[f]!;
+          const at = counts[f]! * 4;
+          if (at + 4 > list.length) {
+            const grown = new Int32Array(list.length * 2);
+            grown.set(list);
+            lists[f] = list = grown;
+          }
+          list[at] = i;
+          list[at + 1] = same(occ, lo1) && same(occ, hi1) ? 1 + cell * 16 + occAt(occ, lo1) * 4 + occAt(occ, hi1) : -1;
+          list[at + 2] = same(occ, lo0) && same(occ, hi0) ? 1 + cell * 16 + occAt(occ, lo0) * 4 + occAt(occ, hi0) : -1;
+          list[at + 3] = occ;
+          counts[f]!++;
+        }
+      }
+  // Pass 1b: for each way a face looks, a slice at a time, its faces in a mask, and greedily from each face not yet taken: along the
+  // first tangent axis while the light is the same at both ends, then, where it is one light at the four corners, rows of that width
+  // along the second; or, where it changes along the first, along the second alone.
+  const p = [0, 0, 0];
+  for (let f = 0; f < 6; f++) {
+    const [a, t0, t1] = AXES[f]!;
+    const U = D[t0]!, V = D[t1]!, S = D[a]!;
+    const list = lists[f]!, nf = counts[f]!;
+    lists[f] = new Int32Array(0);
+    // The faces by slice, in the order they came (a slice's in rows along the second axis, along the first in each).
+    const sliceOf = (k: number) => {
+      const i = list[k * 4]!;
+      return a === 0 ? i % X : a === 1 ? Math.floor(i / X) % Y : Math.floor(i / XY);
+    };
+    const first = new Int32Array(S + 1);
+    for (let k = 0; k < nf; k++) first[sliceOf(k) + 1]!++;
+    for (let s = 0; s < S; s++) first[s + 1]! += first[s]!;
+    const order = new Int32Array(nf);
+    const next = first.slice(0, S);
+    for (let k = 0; k < nf; k++) order[next[sliceOf(k)]!++] = k;
+    const has = new Uint8Array(U * V);
+    const along = new Int32Array(U * V);
+    const across = new Int32Array(U * V);
+    const occs = new Uint8Array(U * V);
+    const cellOf = new Int32Array(U * V);
+    // A side of what sways is fused along the ground, never up its height.
+    const free0 = !(sway && t0 === 2), free1 = !(sway && t1 === 2);
+    const uv = (i: number) => {
+      p[0] = i % X;
+      p[1] = Math.floor(i / X) % Y;
+      p[2] = Math.floor(i / XY);
+      return p[t0]! + p[t1]! * U;
+    };
+    for (let s = 0; s < S; s++) {
+      for (let o = first[s]!; o < first[s + 1]!; o++) {
+        const k = order[o]! * 4;
+        const m = uv(list[k]!);
+        has[m] = 1;
+        along[m] = list[k + 1]!;
+        across[m] = list[k + 2]!;
+        occs[m] = list[k + 3]!;
+        cellOf[m] = cells[list[k]!]!;
+      }
+      for (let o = first[s]!; o < first[s + 1]!; o++) {
+        const m = uv(list[order[o]! * 4]!);
+        if (!has[m]) continue;
+        const u = m % U, v = Math.floor(m / U);
+        const k0 = along[m]!, k1 = across[m]!;
+        let w = 1, h = 1;
+        if (k0 > 0 && free0) while (u + w < U && has[m + w] && along[m + w] === k0) w++;
+        if (k0 > 0 && k1 > 0) {
+          if (free1)
+            grow: while (v + h < V) {
+              const row = m + h * U;
+              for (let j = 0; j < w; j++) if (!has[row + j] || along[row + j] !== k0 || across[row + j] !== k1) break grow;
+              h++;
+            }
+        } else if (k1 > 0 && w === 1 && free1) while (v + h < V && has[m + h * U] && across[m + h * U] === k1) h++;
+        for (let j = 0; j < h; j++) has.fill(0, m + j * U, m + j * U + w);
+        p[a] = s;
+        p[t0] = u;
+        p[t1] = v;
+        push(f, p[0]!, p[1]!, p[2]!, w, h, cellOf[m]!, occs[m]!);
+      }
+    }
+  }
+  const s = 1 / o.vpt;
+  const [px, py, pz] = o.pivot ?? [X / 2, Y / 2, 0];
+  let top = 1;
+  if (sway) for (let i = cells.length - 1; i >= 0; i--) if (colors[cells[i]]) {
+    top = Math.floor(i / XY) + 1;
+    break;
+  }
+  // The corners of the quads, in voxels; and where they are, a bit a point of the lattice.
+  const e = [0, 0, 0];
+  const cornerOf = (q: number, k: number): void => {
+    const at = q * QUAD;
+    const f = quads[at]!;
+    const [, t0, t1] = AXES[f]!;
+    const corner = FACES[f]!.corners[k]!;
+    // The corner of the unit face, stretched along the tangent axes over the voxels the quad spans.
+    e[0] = corner[0];
+    e[1] = corner[1];
+    e[2] = corner[2];
+    e[t0] *= quads[at + 4]!;
+    e[t1] *= quads[at + 5]!;
+    e[0] += quads[at + 1]!;
+    e[1] += quads[at + 2]!;
+    e[2] += quads[at + 3]!;
+  };
+  const XX = X + 1, YY = Y + 1;
+  const bits = new Uint32Array(Math.ceil((XX * YY * (Z + 1)) / 32));
+  const point = (x: number, y: number, z: number) => x + XX * (y + YY * z);
+  for (let q = 0; q < nq; q++)
+    for (let k = 0; k < 4; k++) {
+      cornerOf(q, k);
+      const i = point(e[0]!, e[1]!, e[2]!);
+      bits[i >>> 5]! |= 1 << (i & 31);
+    }
+  // Each quad as the points round it: its four corners and, on the sides of a fused one, every corner of another quad that lies there.
+  // Without them a side would pass by a corner of its neighbour (a T-junction), and between the two the GPU leaves a pixel undrawn now
+  // and then: a crack, which the ink makes a dark dot. Four numbers a point: where (x, y, z), and the corner whose light it has (the side's
+  // start: a fused quad has one light along the axis it was fused along, and no side across it longer than a voxel).
+  let around = new Int32Array(16 * nq + 64);
+  let n = 0;
+  const start = new Int32Array(nq + 1);
+  /** Where its corner 1 and its corner 3 are round a quad: the fan from corner 0 is the triangles between them. */
+  const one = new Int32Array(nq), three = new Int32Array(nq);
+  let nOpaqueIndices = 0, nIndices = 0;
+  const add = (x: number, y: number, z: number, k: number) => {
+    if (n * 4 + 4 > around.length) {
+      const grown = new Int32Array(around.length * 2);
+      grown.set(around);
+      around = grown;
+    }
+    around[n * 4] = x;
+    around[n * 4 + 1] = y;
+    around[n * 4 + 2] = z;
+    around[n * 4 + 3] = k;
+    n++;
+  };
+  const from = [0, 0, 0];
+  for (let q = 0; q < nq; q++) {
+    start[q] = n;
+    const fused = quads[q * QUAD + 4]! > 1 || quads[q * QUAD + 5]! > 1;
+    for (let k = 0; k < 4; k++) {
+      if (k === 1) one[q] = n - start[q]!;
+      if (k === 3) three[q] = n - start[q]!;
+      cornerOf(q, k);
+      add(e[0]!, e[1]!, e[2]!, k);
+      if (!fused) continue;
+      from[0] = e[0]!;
+      from[1] = e[1]!;
+      from[2] = e[2]!;
+      cornerOf(q, (k + 1) & 3);
+      const dx = Math.sign(e[0]! - from[0]!), dy = Math.sign(e[1]! - from[1]!), dz = Math.sign(e[2]! - from[2]!);
+      const len = Math.abs(e[0]! - from[0]!) + Math.abs(e[1]! - from[1]!) + Math.abs(e[2]! - from[2]!);
+      for (let j = 1; j < len; j++) {
+        const x = from[0]! + dx * j, y = from[1]! + dy * j, z = from[2]! + dz * j;
+        const i = point(x, y, z);
+        if ((bits[i >>> 5]! >>> (i & 31)) & 1) add(x, y, z, k);
+      }
+    }
+    const count = 3 * (n - start[q]! - 2);
+    nIndices += count;
+    if (alphas[quads[q * QUAD + 6]!]! >= 1.0) nOpaqueIndices += count;
+  }
+  start[nq] = n;
+  // Pass 2: the vertices in the order of the quads, the indices of the opaque quads first and those of the translucent after.
+  const nV = n;
+  const positions = new Float32Array(nV * 3);
+  const normals = new Float32Array(nV * 3);
+  const col = new Float32Array(nV * 3);
+  const part = new Uint8Array(nV);
+  const voxel = new Uint16Array(nV * 4);
+  const swayOut = sway ? new Float32Array(nV) : undefined;
+  const glow = glowing ? new Float32Array(nV) : undefined;
+  const alpha = hasTranslucent ? new Float32Array(nV) : undefined;
+  const indices = new Uint32Array(nIndices);
+  let v = 0;
+  let io = 0, it = nOpaqueIndices;
+  const light4 = [0, 0, 0, 0];
+  for (let q = 0; q < nq; q++) {
+    const at = q * QUAD;
+    const f = quads[at]!, x = quads[at + 1]!, y = quads[at + 2]!, z = quads[at + 3]!, w = quads[at + 4]!, h = quads[at + 5]!, cell = quads[at + 6]!, occ = quads[at + 7]!;
+    const [nx, ny, nz] = FACES[f]!.n;
+    const c = colors[cell]!;
+    const alphaVal = alphas[cell]!;
+    const flat = flats[cell]!;
+    const isGlow = glows[cell]!;
+    const fused = w > 1 || h > 1;
+    const base = v;
+    // The diagonal of a face left alone is chosen as `meshVoxels` chooses it, with the grain: two diagonals almost as good do not swap.
+    const grain = fused ? 1 : voxelGrain(x, y, z);
+    for (let a = start[q]!; a < start[q + 1]!; a++) {
+      const vx = around[a * 4]!, vy = around[a * 4 + 1]!, vz = around[a * 4 + 2]!, k = around[a * 4 + 3]!;
+      const occK = (occ >> (2 * k)) & 3;
+      const light = flat ? 1 : 1 - occK * 0.17;
+      const p3 = v * 3;
+      positions[p3] = (vx - px) * s;
+      positions[p3 + 1] = (vz - pz) * s;
+      positions[p3 + 2] = (vy - py) * s;
+      normals[p3] = nx;
+      normals[p3 + 1] = nz;
+      normals[p3 + 2] = ny;
+      col[p3] = c[0] * light;
+      col[p3 + 1] = c[1] * light;
+      col[p3 + 2] = c[2] * light;
+      if (!fused) {
+        const lit = flat ? grain : (1 - occK * 0.17) * grain;
+        light4[k] = c[0] * lit + c[1] * lit;
+      }
+      part[v] = parts[cell]!;
+      const v4 = v * 4;
+      voxel[v4] = vx;
+      voxel[v4 + 1] = vy;
+      voxel[v4 + 2] = vz;
+      voxel[v4 + 3] = VOXEL_ON;
+      if (glow) glow[v] = isGlow ? 1 : 0;
+      if (alpha) alpha[v] = alphaVal;
+      if (swayOut) {
+        const hh = Math.max(0, vz / top - 0.25) / 0.75;
+        swayOut[v] = hh * hh;
+      }
+      v++;
+    }
+    let to = alphaVal < 1.0 ? it : io;
+    if (fused) {
+      // The points round the quad in n - 2 triangles, none flat, every point a corner of one: a fan from the corner 0 over the far sides
+      // (from the corner 1 to the corner 3), and in the place of its first and its last triangle, where a near side has points, a fan from
+      // their third point over that side. Each triangle (a, b, c) goes round the other way, (a, c, b): swapping y and z mirrors the corners,
+      // as `meshVoxels`' (0, 2, 1) faces out in three.js.
+      const m = start[q + 1]! - start[q]!, i1 = one[q]!, i3 = three[q]!;
+      const tri = (a: number, b: number, c: number) => {
+        indices[to++] = base + a;
+        indices[to++] = base + (c % m);
+        indices[to++] = base + b;
+      };
+      for (let i = i1; i < i3; i++) {
+        if (i === i1 && i1 > 1) for (let j = 0; j < i1; j++) tri(i1 + 1, j, j + 1);
+        else if (i === i3 - 1 && m - i3 > 1) for (let j = i3; j < m; j++) tri(i3 - 1, j, j + 1);
+        else tri(0, i, i + 1);
+      }
+    } else if (light4[0]! + light4[2]! >= light4[1]! + light4[3]!) {
+      indices[to++] = base; indices[to++] = base + 2; indices[to++] = base + 1;
+      indices[to++] = base; indices[to++] = base + 3; indices[to++] = base + 2;
+    } else {
+      indices[to++] = base + 1; indices[to++] = base + 3; indices[to++] = base + 2;
+      indices[to++] = base + 1; indices[to++] = base; indices[to++] = base + 3;
+    }
+    if (alphaVal < 1.0) it = to;
+    else io = to;
+  }
+  return {
+    positions,
+    normals,
+    colors: col,
+    indices,
+    part,
+    voxel,
+    ...(swayOut ? { sway: swayOut } : {}),
+    ...(glow ? { glow } : {}),
+    ...(alpha ? { alpha, opaqueCount: nOpaqueIndices } : {}),
   };
 }
 

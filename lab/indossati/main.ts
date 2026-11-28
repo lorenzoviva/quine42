@@ -87,6 +87,8 @@ function geometry(m: MeshData): THREE.BufferGeometry {
   g.setAttribute('color', new THREE.BufferAttribute(m.colors, 3));
   if (m.glow) g.setAttribute('glow', new THREE.BufferAttribute(m.glow, 1));
   if (m.part) g.setAttribute('part', new THREE.BufferAttribute(m.part, 1));
+  // The faces fused (T523): the grain of each voxel is the shader's, from where each vertex is in the grid.
+  if (m.voxel) g.setAttribute('voxel', new THREE.BufferAttribute(m.voxel, 4));
   g.setIndex(new THREE.BufferAttribute(m.indices, 1));
   return g;
 }

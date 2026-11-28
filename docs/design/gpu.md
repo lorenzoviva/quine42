@@ -216,3 +216,76 @@ I task che ne seguono, da approvare:
 
 Il Lua dei sistemi è il 60 % del tick (1,7 ms): il misuratore della Sala sistemi (`kernel.meter`) dice già quale sistema costa; non è
 un lavoro per la GPU.
+
+## 7. Le facce fuse (T523, ADR-0287)
+
+L'autore il 26/11 ha chiesto come si ottimizzano vertici e triangoli in gioco. `meshVoxels` toglieva le facce nascoste e quelle sul fondo
+(ADR-0185) ma non fondeva le facce complanari; ora le forme del gioco le fondono senza cambiare l'aspetto (il come in
+[ADR-0287](../adr/0287-le-facce-fuse.md): la luce uguale agli angoli o lungo un asse, la grana dei voxel nello shader, nessuna giunzione a
+T, il vetro e i lati di ciò che ondeggia come prima). Il terreno no: ogni casella ha il suo tono, ed è lo 0,5 % dei triangoli.
+
+**Come si misura.** `node lab/scripts/misura-frame.mjs <porta> --mesh [--universo <nome>] --foto <cartella>`: la partenza di un universo
+caricata a freddo con le mesh di prima (`?nonfuse`) e poi con quelle fuse, nello stesso Chrome headless; le mesh della scena per tipo
+(oggetti, istanze, triangoli, vertici una volta per istanza, byte degli array), i buffer sulla GPU (`bufferData` del contesto, i vivi), i
+frame; con `--foto` il mondo fermo alla stessa ora (il kernel non fa tick, giorno pieno, l'orologio del disegno fermo, il vento del mondo
+spento, ciò che si muove nascosto, solo la tela) fotografato a distanza 15 e 6, e le due foto confrontate pixel per pixel coi ritagli dei
+punti più diversi. `--varianti prima,prima` è il controllo: le stesse mesh in due caricamenti. neapolis e sidera sono partite di molti:
+per la preview le copie del worktree giocano da soli (`game.mode: single`).
+
+**I modelli del seme** (Node, `formMeshes` a un seme, 99 programmi): da 16,5 a 5,3 milioni di triangoli (32 %), da 33 a 10 milioni di
+vertici, la mesh fatta in meno tempo (13,2 s contro 16,8: scrive meno vertici, e cerca le facce una volta sola).
+
+| classe (programmi) | triangoli prima | dopo | | il più e il meno fuso |
+|---|---:|---:|---:|---|
+| building (14, quasi tutti della corona) | 11,54 M | 2,89 M | 25 % | 4-67 % |
+| structure (20, con le parti) | 2,91 M | 0,49 M | 17 % | 1-24 % |
+| object (6) | 1,56 M | 1,56 M | 100 % | il circuito e gli schermi sono di vetro |
+| furniture (20) | 224 k | 177 k | 79 % | 3-91 % |
+| person (15) | 125 k | 92 k | 74 % | 52-78 % |
+| vessel (2) | 57 k | 22 k | 39 % | 3-54 % |
+| tree, bush, rock, cover, pebble (14) | 60 k | 58 k | 97 % | 86-100 % |
+
+Gli alberi, i cespugli, le rocce e la copertura non si fondono quasi: lì l'occlusione cambia a ogni faccia e il vento vuole i lati alti un
+voxel. Ciò che li alleggerirebbe è un livello di dettaglio per la distanza, che da vicino non dà lo stesso aspetto: un'altra domanda.
+
+**In gioco** (la partenza, il tappeto fermo; RTX 2070, Chrome headless, 1904×985):
+
+| | seme | neapolis | sidera |
+|---|---|---|---|
+| triangoli della scena, prima → dopo | 4,89 M → 4,58 M | 4,38 M → 2,28 M | 7,10 M → 4,17 M |
+| — delle forme delle entità | 227 k → 56 k | 2,54 M → 554 k | 3,71 M → 809 k |
+| — dei modelli dei terreni (istanze) | 4,17 M → 4,06 M | 1,75 M → 1,65 M | 3,34 M → 3,31 M |
+| — della copertura | 459 k → 440 k | 55 k → 52 k | 12 k → 11 k |
+| — del terreno | 23 k → 23 k | 30 k → 30 k | 30 k → 30 k |
+| vertici della scena | 9,80 M → 8,98 M | 8,79 M → 4,36 M | 14,2 M → 8,09 M |
+| array delle geometrie | 23,0 → 13,3 MB | 174 → 42 MB | 181 → 50 MB |
+| **buffer sulla GPU** | **39,7 → 15,2 MB** | **138 → 32 MB** | **154 → 38 MB** |
+| triangoli per frame, tutte le passate | 5,75 M → 5,22 M | 3,95 M → 1,50 M | 7,38 M → 2,96 M |
+| draw call | 225 → 227 | 354 → 366 | 359 → 369 |
+| GPU per frame (mediana) | 2,5 → 2,5-5,0 ms | 4,36 → 4,35 ms | 4,58 → 4,52 ms |
+
+Le draw call sono le stesse (una mesh fusa è sempre una mesh). Il tempo della GPU non cambia su questa macchina, che ha margine (e su cui
+lavorano altri agenti: nel seme una finestra ha avuto anche il disegno della CPU raddoppiato, quindi il carico, non le mesh); ciò che cambia
+sono la memoria e i triangoli, che contano su una GPU integrata e su un telefono, da rimisurare lì.
+
+**L'aspetto.** Le foto prima e dopo, alla stessa ora (`lab/scripts/misura-frame.mjs --mesh --foto`):
+
+| | pixel diversi | oltre 8 livelli su 255 | oltre 32 | il più diverso |
+|---|---:|---:|---:|---:|
+| seme, distanza 6 | 2,2 % | 14 | 3 | 43 |
+| seme, distanza 15 | 3,8 % | 451 | 15 | 69 |
+| neapolis, distanza 6 | 0,5 % | 2 | 0 | 20 |
+| neapolis, distanza 15 | 2,8 % | 26 | 2 | 38 |
+| sidera, distanza 6 | 1,4 % | 3 | 0 | 22 |
+| sidera, distanza 15 | 4,9 % | 90 | 17 | 42 |
+| controllo (le stesse mesh), seme, 6 e 15 | 0 % e 0,03 % | 0 e 389 | 0 e 0 | 0 e 20 |
+
+Quasi tutti i pixel diversi lo sono di 1-2 livelli, sulle forme: la grana calcolata nello shader invece che nei vertici, un arrotondamento.
+Gli altri sono pixel di bordo: il lato lungo di un rettangolo e la fila di lati corti di prima sono la stessa linea a meno di 1/512 di pixel,
+e dove un centro di pixel cade lì il bordo (con l'inchiostro attorno) si sposta di un pixel. La prima prova aveva due difetti veri, visti
+così e corretti: le crepe delle giunzioni a T (un punto scuro con la croce dell'inchiostro, decine per foto) e il vetro fuso, che cambiava
+l'ordine in cui si mescola (le chiome di `sidera-albero-vetro` diverse a ogni faccetta, migliaia di pixel oltre 32 livelli).
+
+**Il terreno**, byte per byte: `lab/scripts/impronta-terreno.ts` dà `f3b07f5fdd12b353` (prima `0bac54d776e03d3b`): cambiano i 55 luoghi con
+alberi, rocce o copertura, perché i loro modelli sono forme fuse; il terreno da solo («senza») è uguale in tutti i 95 luoghi, e con le forme
+non fuse l'impronta torna `0bac54d776e03d3b`.

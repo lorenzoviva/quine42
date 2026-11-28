@@ -418,7 +418,7 @@ describe('the persistent cache', () => {
 
     const { runner, sent, answer } = pool(new IdbFormStore() as unknown as MemoryFormStore);
     const asked = runner.run(req());
-    await new Promise((r) => setTimeout(r, 20));
+    await vi.waitFor(() => expect(sent.length).toBeGreaterThan(0), { timeout: 2000 });
     expect(sent.length, 'the old entry does not answer').toBe(1);
     expect(idb.dbs.get('rune-forms')!.version).toBe(FORMS_DB_VERSION);
     expect(idb.dbs.get('rune-forms')!.stores.get('forms')!.size, 'the old keys take no room').toBe(0);
@@ -541,7 +541,7 @@ describe('the persistent cache', () => {
       const old = drawn(100, 9);
       idb.dbs.set('rune-forms', { version: 4, stores: new Map([['forms', new Map<string, unknown>([[key, old]])], ['uses', new Map<string, unknown>([[key, { at: 1, bytes: formBytes(old) }]])]]) });
       vi.stubGlobal('indexedDB', idb);
-      expect(FORMS_DB_VERSION).toBe(6);
+      expect(FORMS_DB_VERSION).toBe(7);
 
       const { runner, jobs } = limited(1024 * 1024, 100, new IdbFormStore());
       const back = await runner.withoutMeshes(other(1));
