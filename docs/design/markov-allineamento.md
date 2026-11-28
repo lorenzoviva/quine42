@@ -240,6 +240,14 @@ Un programma nostro diventa un programma dell'originale (l'XML, i file di `resou
 Oggi un programma del Concilio usa quasi sempre forme o `#N`: l'esportazione esatta vale per ciò che si scrive dopo l'allineamento senza
 forme (i prompt, § 5).
 
+**Fatto (T538, ADR-0283)**: `src/mj/export.ts` esporta il programma compilato, non il testo; scostamenti dalla tabella, con la risposta 8:
+le regole da file e i campioni dei nodi di regola sono già pattern nel programma compilato e si scrivono come `in`/`out` (niente immagini né
+`.vox` di regole); `map clear="False"` non si esporta; `ground`, `soil`, `origin="bottom"` e le forme **in testa** alla sequenza radice
+diventano la griglia di partenza (le lettere per il `Program.cs` del banco e un `.vox`); `<pieces>` si esporta come sequenza, detto non
+esatto; la `wfc` non si esporta ancora (il tileset e il campione non arrivano al programma compilato). Le misure in
+[`lab/banco/conformita/esportazione.md`](../../lab/banco/conformita/esportazione.md): 39 programmi del seme su 149 si esportano, tutti uguali
+nel riferimento voxel per voxel; i 21 modelli 3D di mxgmn senza `wfc`, letti ed esportati, tornano uguali, passi compresi.
+
 ## 4. I modelli del repository: oggi e dopo
 
 **La licenza**: MIT, © 2022 Maxim Gumin: si copiano e si modificano con l'avviso (`lab/banco/conformita/mxgmn/LICENSE`, come

@@ -47,6 +47,7 @@ import { rootVptOf } from '../../src/mj/model';
 import type { PaletteEntry } from '../../src/mj/engine';
 import { startCards, type CardsBar } from '../handmade/bar';
 import { boxFor } from '../handmade/logic';
+import { bindExportMj } from './exportmj';
 import { PlaybackController, continueTracks, getOrComputeFrameMesh, relookTracks, type PlaybackTrack } from './playback';
 import {
   type RuleNodeType,
@@ -1817,6 +1818,9 @@ $('btn-export').addEventListener('click', () => {
   a.click();
   URL.revokeObjectURL(url);
 });
+
+// For MarkovJunior of mxgmn (T538): the program on screen in the original's text, with its box and the files it reads.
+bindExportMj({ code: () => codeInput.value, box: (xml) => boxFor(xml, cardMeta.class, cardMeta.size), files: (xml) => labIncludes(xml), name: () => presetSelect.value });
 
 // Viewport Camera Controls
 $('btn-cam-reset').addEventListener('click', () => {

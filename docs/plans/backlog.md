@@ -7198,7 +7198,7 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Quando è fatto: commit su `task/T566`; poi l'orchestratore integra T566, e `integra T537` toglie worktree e branch. Sicurezza: nessuna superficie nuova.
 - Esito: T537 fusa sopra T536 in `task/T566`; in `AGENTS.md` restano tutte e due le aggiunte (gli esempi di mxgmn, ADR-0281, e la varianza fra i semi, ADR-0282); ADR invariati; kernel 0.11.4 in version.ts, package.json e universe.json, e nelle righe di T537 di `docs/adr/README.md` e `docs/architettura-dettagli.md`; censimento del glossario rigenerato; typecheck e suite intera verdi (4436 passati, 1 fallimento atteso, 1 saltato). Sicurezza: nessuna superficie nuova.
 
-### T567 · Integrare T538 nel base (conflitto in docs/glossario-censimento.md) — `da fare`
+### T567 · Integrare T538 nel base (conflitto in docs/glossario-censimento.md) — `fatto` (`f5748a89`)
 - Pipeline: claude · sforzo medium · stima 2% · approvato · priorità 0
 - Step: 44
 - Contesto: `integra T538` (A1-13, l'esportazione verso MarkovJunior di mxgmn, ADR-0283 dopo la rinumerazione) si è fermato su un conflitto in `docs/glossario-censimento.md`: nel frattempo il base ha integrato T537 (ADR-0282, kernel 0.11.4) via T566. Nasce da T538 e T566: `dossier T538`, `dossier T566`.
@@ -7206,3 +7206,4 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Test: suite intera e typecheck coi turni.
 - Browser: no (T538 verificato nel browser).
 - Quando è fatto: commit su `task/T567`; poi l'orchestratore integra T567, e `integra T538` toglie worktree e branch. Sicurezza: nessuna superficie nuova.
+- Esito: T538 fusa sopra T537 in `task/T567`; censimento del glossario rigenerato, con entrambe le aggiunte in `AGENTS.md`, nell'indice degli ADR, in `docs/architettura-dettagli.md` e nel glossario; ADR-0282 e ADR-0283 invariati; kernel 0.11.4 (T538 non tocca `src/kernel/`); typecheck e suite intera verdi (4447 passati, 1 fallimento atteso, 1 saltato). Sicurezza: nessuna superficie nuova.

@@ -78,6 +78,7 @@
               <button id="btn-format" title="Formatta codice XML">Formatta</button>
               <button id="btn-copy" title="Copia codice XML negli appunti">Copia</button>
               <button id="btn-export" title="Scarica file XML">Esporta</button>
+              <button id="btn-export-mj" title="Il programma per MarkovJunior di mxgmn: XML, models.xml, la griglia di partenza (T538)">Per MarkovJunior</button>
             </div>
           </div>
 
@@ -773,6 +774,33 @@
         <div class="modal-footer">
           <button id="btn-refactor-apply" class="btn-primary" title="Esegui refactoring su tutto il file">Applica Refactoring</button>
           <button id="btn-refactor-cancel" class="btn-secondary" title="Annulla operazione">Annulla</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal Dialog: l'esportazione verso MarkovJunior di mxgmn (T538, ADR-0283) -->
+    <div id="modal-exportmj-backdrop" class="modal-backdrop hidden" aria-hidden="true">
+      <div id="modal-exportmj" class="modal-dialog modal-dialog-lg" role="dialog" aria-labelledby="exportmj-modal-title">
+        <div class="modal-header">
+          <div class="modal-title-group">
+            <span class="modal-icon">⇪</span>
+            <h2 id="exportmj-modal-title">Per MarkovJunior di mxgmn</h2>
+          </div>
+          <button id="btn-exportmj-close" class="btn-icon" title="Chiudi (Esc)">✕</button>
+        </div>
+        <div class="modal-body">
+          <div class="modal-section">
+            <div id="exportmj-summary" class="refactor-summary-box"></div>
+          </div>
+          <div id="exportmj-texts" class="modal-section">
+            <span class="modal-section-title">Il programma (models/<span id="exportmj-name"></span>.xml)</span>
+            <pre id="exportmj-xml" class="exportmj-text"></pre>
+            <span class="modal-section-title">La riga di models.xml</span>
+            <pre id="exportmj-model" class="exportmj-text"></pre>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <span id="exportmj-files" class="exportmj-files"></span>
         </div>
       </div>
     </div>
