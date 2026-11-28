@@ -7186,3 +7186,12 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Browser: no.
 - Quando è fatto: commit su `task/T563`; poi l'orchestratore integra T563, e `integra T535` toglie worktree e branch. Sicurezza: nessuna superficie nuova.
 - Esito: fusa T535 in `task/T563`: nel conflitto di `docs/design/markov-allineamento.md` restano entrambe le note, A1-10 sopra A1-9 (dalla più recente); gli altri file di T535 (prompt dello Scultore, test, misure, AGENTS.md, glossario, architettura-dettagli) fusi senza conflitti; kernel invariato (0.11.1); typecheck verde; suite intera verde (4409 passati, 1 fallimento atteso, 1 saltato), verdi anche sculptor-architect-guide, sculptor-trades, sculptor-structures e documenti; sicurezza: nessuna superficie nuova.
+
+### T566 · Integrare T537 nel base (conflitto in AGENTS.md) — `da fare`
+- Pipeline: claude · sforzo medium · stima 2% · approvato · priorità 0
+- Step: 44
+- Contesto: `integra T537` (A1-12, la varianza fra i semi nei controlli dello Scultore, ADR-0282 dopo la rinumerazione, kernel 0.11.3) si è fermato su un conflitto in `AGENTS.md`: nel frattempo il base ha integrato T536 (A1-11, gli esempi di mxgmn, ADR-0281, anche lui kernel 0.11.3). Nasce da T537 e T536: `dossier T537`, `dossier T536`.
+- Cosa fare: nel worktree `git merge task/T537`; in `AGENTS.md` e in ogni altro file in conflitto (anche `docs/adr/README.md`, `docs/glossario.md`, `docs/architettura-dettagli.md`, `docs/design/markov-allineamento.md`, versione) restano entrambe le aggiunte; ADR-0281 (T536) e ADR-0282 (T537) come sono; il kernel sale a **0.11.4** (tutti e due toccano `src/kernel/`), uguale in `src/kernel/version.ts`, `package.json` e `universe/universe.json`; censimento del glossario rigenerato se serve; se i `node_modules` mancano, `npm ci`; typecheck e suite intera coi turni (`node node_modules/vitest/vitest.mjs run`), con `tests/sculptor-variance.test.ts`, `tests/sculptor-trades.test.ts`, `tests/sculptor-architect-guide.test.ts`, `mj-engine-hashes.json` e `tests/documenti.test.ts` verdi. I due test rossi noti per file non committati dell'autore (`lab/tests/ottima.test.ts`, il forte) non contano.
+- Test: suite intera e typecheck coi turni.
+- Browser: no.
+- Quando è fatto: commit su `task/T566`; poi l'orchestratore integra T566, e `integra T537` toglie worktree e branch. Sicurezza: nessuna superficie nuova.
