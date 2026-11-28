@@ -43,7 +43,7 @@
 // `--strade <universo> [--foto <cartella>]` (T509): roads, sidewalks and rails of a universe of `universes/` near its start, as drawn
 // today and with the curb and the aligned rails of lab/terreno-ricco/strade.ts (photos only).
 //
-// `--mesh [--universo <nome>] [--foto <cartella>] [--zoom 15,6]` (T523, ADR-0285): the start of a universe (the seed's without a name)
+// `--mesh [--universo <nome>] [--foto <cartella>] [--zoom 15,6]` (T523, ADR-0287): the start of a universe (the seed's without a name)
 // with the meshes of before the faces were fused (`?nonfuse`) and then fused, a cold load each in the same browser: the meshes of the scene
 // by kind (the ground, the terrains' models, the cover, the things, the corona: objects, instances, triangles, vertices, geometries and
 // their bytes), the buffers on the GPU, the frames; with `--foto` the world stopped at the same hour photographed at each distance, before,
@@ -857,7 +857,7 @@ ${name}: il luogo con più strade e binari ${JSON.stringify(best)}`);
     ws.close();
     if (out) fs.writeFileSync(out, JSON.stringify({ env, best, made }, null, 2));
   } else if (argv.includes('--mesh')) {
-    // The meshes (T523, ADR-0285): the start of a universe with the faces of before (`?nonfuse`, the first load above), then with the faces
+    // The meshes (T523, ADR-0287): the start of a universe with the faces of before (`?nonfuse`, the first load above), then with the faces
     // fused, from a cold load each, in the same browser: the meshes of the scene by kind, the buffers on the GPU, the frames, and with
     // `--foto` the photos of the world stopped at the same hour, compared pixel by pixel.
     const photos = opt('foto');

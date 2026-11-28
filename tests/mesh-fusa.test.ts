@@ -1,4 +1,4 @@
-// The faces fused (T523, ADR-0285): `meshVoxels` with `merge` draws the faces of before, no more and no less, each once, with the same
+// The faces fused (T523, ADR-0287): `meshVoxels` with `merge` draws the faces of before, no more and no less, each once, with the same
 // colours but for the grain of each voxel (which the shader takes from the `voxel` attribute), the same parts, glow, glass and sway; and
 // fewer triangles. The meshes of before (`merge` off) stay byte for byte as they were: `tests/mesh-underside.test.ts` and the others.
 

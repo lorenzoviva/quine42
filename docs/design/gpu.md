@@ -217,11 +217,11 @@ I task che ne seguono, da approvare:
 Il Lua dei sistemi è il 60 % del tick (1,7 ms): il misuratore della Sala sistemi (`kernel.meter`) dice già quale sistema costa; non è
 un lavoro per la GPU.
 
-## 7. Le facce fuse (T523, ADR-0285)
+## 7. Le facce fuse (T523, ADR-0287)
 
 L'autore il 26/11 ha chiesto come si ottimizzano vertici e triangoli in gioco. `meshVoxels` toglieva le facce nascoste e quelle sul fondo
 (ADR-0185) ma non fondeva le facce complanari; ora le forme del gioco le fondono senza cambiare l'aspetto (il come in
-[ADR-0285](../adr/0285-le-facce-fuse.md): la luce uguale agli angoli o lungo un asse, la grana dei voxel nello shader, nessuna giunzione a
+[ADR-0287](../adr/0287-le-facce-fuse.md): la luce uguale agli angoli o lungo un asse, la grana dei voxel nello shader, nessuna giunzione a
 T, il vetro e i lati di ciò che ondeggia come prima). Il terreno no: ogni casella ha il suo tono, ed è lo 0,5 % dei triangoli.
 
 **Come si misura.** `node lab/scripts/misura-frame.mjs <porta> --mesh [--universo <nome>] --foto <cartella>`: la partenza di un universo

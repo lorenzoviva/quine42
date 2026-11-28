@@ -1,4 +1,4 @@
-# ADR-0285 — Le facce fuse: meno triangoli nelle forme, lo stesso aspetto
+# ADR-0287 — Le facce fuse: meno triangoli nelle forme, lo stesso aspetto
 
 - **Stato**: accettato
 - **Data**: 2026-11-28

@@ -340,7 +340,7 @@ const SIDES_OF: Array<Array<readonly [number, number]>> = FACES.map((f, i) => {
 const QUAD = 8;
 
 /**
- * Voxels → triangles with the faces fused (T523, ADR-0285): the faces `meshVoxels` draws, with the same colours, light, occlusion, parts,
+ * Voxels → triangles with the faces fused (T523, ADR-0287): the faces `meshVoxels` draws, with the same colours, light, occlusion, parts,
  * glow, glass and sway, but in each slice the faces of one letter that look the same way are joined into rectangles, greedily, where the
  * light lets them: one light at their four corners (no occlusion or the same at every corner: a wall, a floor, a roof away from its edges;
  * every face of what glows) in two dimensions, the same light at both ends along an axis (the shaded strip at the foot of a wall) along that

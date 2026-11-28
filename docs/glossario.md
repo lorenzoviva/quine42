@@ -145,7 +145,7 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 
 ### Facce fuse
 - **Inglese**: `merge`, `meshMerged`, `voxel` (l'attributo), `VOXEL_ON`, `voxelGrain`, `addVoxelGrain`, `facesFused`, `FUSED`
-- **Definizione**: la mesh di una forma del gioco in cui le facce dei voxel di una lettera, rivolte dallo stesso lato e con la stessa luce agli angoli (o una luce che cambia lungo un asse solo), sono rettangoli (il vetro no: l'ordine dei suoi triangoli è come si mescola), con un vertice in più dove il lato passa per l'angolo di un'altra faccia (niente crepe); la grana di ogni voxel la mette lo shader. Lo stesso aspetto con meno triangoli; `?nonfuse` mostra la mesh di prima (ADR-0285).
+- **Definizione**: la mesh di una forma del gioco in cui le facce dei voxel di una lettera, rivolte dallo stesso lato e con la stessa luce agli angoli (o una luce che cambia lungo un asse solo), sono rettangoli (il vetro no: l'ordine dei suoi triangoli è come si mescola), con un vertice in più dove il lato passa per l'angolo di un'altra faccia (niente crepe); la grana di ogni voxel la mette lo shader. Lo stesso aspetto con meno triangoli; `?nonfuse` mostra la mesh di prima (ADR-0287).
 - **Dove vive**: `src/mj/mesh.ts`, `src/render/formmeshes.ts`, `src/render/materials.ts`
 - **Da non usare**: `greedy meshing` (si dice dove si spiega da dove viene), `facce unite`, `mesh ottimizzata`
 

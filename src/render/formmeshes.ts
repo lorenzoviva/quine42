@@ -46,7 +46,7 @@ function figureMeshes(g: VoxelGrid, pal: Record<string, PaletteEntry>, vpt: numb
 }
 
 /**
- * Whether the game fuses the faces of its forms (T523, ADR-0285): always, but with `?nonfuse` in the address, which shows the meshes of
+ * Whether the game fuses the faces of its forms (T523, ADR-0287): always, but with `?nonfuse` in the address, which shows the meshes of
  * before (one quad a face of a voxel, the grain in the colours) to compare them, as `?classica` shows the look of before.
  */
 export function facesFused(search: string): boolean {

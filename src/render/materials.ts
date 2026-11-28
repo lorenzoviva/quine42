@@ -86,7 +86,7 @@ export function windToTexture(w: number, h: number, bytes: Uint8Array): void {
 const GLOW_BASE = 0.6;
 
 /**
- * The grain of a voxel in the fragment shader (T523, ADR-0285): `voxelGrain` of src/mj/mesh.ts, the same numbers in 32 bits without sign
+ * The grain of a voxel in the fragment shader (T523, ADR-0287): `voxelGrain` of src/mj/mesh.ts, the same numbers in 32 bits without sign
  * (JavaScript's `| 0` and `Math.imul` wrap as `uint` does), from the voxel under the pixel: where the vertex is in the grid (`voxel`, which a
  * fused face interpolates across the voxels it spans), half a voxel in from the face along its normal. A geometry without the attribute reads
  * a constant whose fourth number is 0 or 1 (three sets them only from `defaultAttributeValues`, two or three numbers, and WebGL's start is
