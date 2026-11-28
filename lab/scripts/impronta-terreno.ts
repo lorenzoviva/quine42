@@ -20,7 +20,7 @@
 // (`SEEDS` in src/kernel/forms.ts, `tileSeeds` in terrain.ts/terrainmesh.ts), so every place with trees, rocks or cover uses the new
 // seeds while every "senza" and every bare place stays the same byte for byte. After T552: c7fa6196dd6de0c8 (95 places, 75 with models
 // of trees/rocks, 8562 instances of cover, kernel 0.10.44).
-// The aligned models (T549, ADR-0279) did not change it: the seed's fence is a line of arms now, but none of the 95 places has one
+// The aligned models (T549, ADR-0280) did not change it: the seed's fence is a line of arms now, but none of the 95 places has one
 // (still c7fa6196dd6de0c8, kernel 0.10.48). The contract 0.11 (T533, ADR-0278: MarkovJunior's semantics and generator) changed it on
 // purpose, since the programs of trees, rocks and cover draw from System.Random now: 0bac54d776e03d3b (95 places, 8544 instances of
 // cover), the same with and without the aligned models when T562 brought them onto 0.11 (kernel 0.11.1).

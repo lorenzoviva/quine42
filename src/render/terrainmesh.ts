@@ -186,7 +186,7 @@ export interface TerrainLook {
   color?: string;
   /** How much lower or higher its top is drawn (T548, ADR-0271): `insetOf`, read once (`terrainLook`); only of the ground one walks. */
   inset?: number;
-  /** A line (T549, ADR-0279): its tiles drawn as arms toward the neighbours of the same code, and what the stand-in arms look like. */
+  /** A line (T549, ADR-0280): its tiles drawn as arms toward the neighbours of the same code, and what the stand-in arms look like. */
   line?: LineKind;
 }
 
@@ -307,7 +307,7 @@ function armBox(b: MeshBuilder, cx: number, cz: number, dx: number, dz: number, 
 }
 
 /**
- * An arm of a line as the mesh draws it until its model is ready, or where it has none (T549, ADR-0279): from the middle of the tile (cx, cz)
+ * An arm of a line as the mesh draws it until its model is ready, or where it has none (T549, ADR-0280): from the middle of the tile (cx, cz)
  * to its edge toward (dx, dz), on ground at `y`, by what the line is (`LineKind`). `rgb` the terrain's colour, `steel` and `wood` the rails'.
  */
 export function standInArm(b: MeshBuilder, look: LineKind, cx: number, y: number, cz: number, dx: number, dz: number, rgb: number[], steel: number[], wood: number[]): void {
@@ -562,7 +562,7 @@ export function chunkArrays(src: ChunkSource): ChunkArrays {
     });
     return true;
   };
-  // The lines (T549, ADR-0279): the stand-ins' steel and wood, and the ground a fence or a hedge stands on (the first side whose neighbour is
+  // The lines (T549, ADR-0280): the stand-ins' steel and wood, and the ground a fence or a hedge stands on (the first side whose neighbour is
   // ground one walks and no line): its top is that ground's, so the line stands on the meadow and not on a strip of its own colour.
   const steel = lit(STEEL), wood = lit(SLEEPER);
   const groundBeside = (x: number, z: number): string | undefined => {
@@ -697,7 +697,7 @@ export function chunkArrays(src: ChunkSource): ChunkArrays {
           coverData.push(i.x - X0, y, i.y - Z0, i.yaw, i.scale);
         }
       }
-      // A line (T549, ADR-0279): its arms instead of the wall's box or the wood's trees; nothing over a cellar.
+      // A line (T549, ADR-0280): its arms instead of the wall's box or the wood's trees; nothing over a cellar.
       if (t?.line) {
         if (!holed) arms(code, t.line, x, y, z, h, lit(t.color, 0.95 + (h % 7) / 100));
         continue;

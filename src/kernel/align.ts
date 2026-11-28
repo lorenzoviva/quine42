@@ -1,4 +1,4 @@
-// The aligned models of a terrain (T549, C5 of docs/design/terreno-ricco.md § 3.3, ADR-0279): rails, a fence, a railing, a hedge, a pipe
+// The aligned models of a terrain (T549, C5 of docs/design/terreno-ricco.md § 3.3, ADR-0280): rails, a fence, a railing, a hedge, a pipe
 // laid tile by tile follow their neighbours of the same code instead of a turn at random. A terrain that says `align: 'line'` is drawn on
 // every tile as **arms**: one from the middle of the tile to the edge toward every neighbour of the same code (a straight run two opposite
 // arms, a curve two at a right angle, a junction three, a crossing four, an end the arm toward its one neighbour and its opposite, a tile

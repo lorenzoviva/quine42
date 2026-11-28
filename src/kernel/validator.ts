@@ -436,7 +436,7 @@ export class Validator {
         if (t && typeof t === 'object') for (const e of coverErrors(code, t.cover)) errors.push(`${path}: ${e}`);
         // The inset of its top (T548, ADR-0271): only how it looks, but under a level of the relief.
         if (t && typeof t === 'object') for (const e of insetErrors(code, t.inset)) errors.push(`${path}: ${e}`);
-        // Its alignment (T549, ADR-0279): only how it looks, `line` or `none`, a line only on the ground, a wall or the vegetation.
+        // Its alignment (T549, ADR-0280): only how it looks, `line` or `none`, a line only on the ground, a wall or the vegetation.
         if (t && typeof t === 'object') for (const e of alignErrors(code, t)) errors.push(`${path}: ${e}`);
       }
     }

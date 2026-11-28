@@ -730,7 +730,7 @@ function checkCover(xml: string, cls: AssetClass, files: MjxFiles): Checked {
 }
 
 /**
- * What an arm may cost and how it joins its neighbours (T549, ADR-0279): at most 1600 triangles at each seed the world turns, a bush of the
+ * What an arm may cost and how it joins its neighbours (T549, ADR-0280): at most 1600 triangles at each seed the world turns, a bush of the
  * seed (1500; a tree 6800-8500), for a line repeats it twice a tile (the seed's hand-written arms make 288-1284), from the middle of the tile
  * (y = 0) to its edge (y = Y − 1).
  */
@@ -745,7 +745,7 @@ function armFace(g: RunResult['grid'], palette: Record<string, PaletteEntry>, y:
 }
 
 /**
- * The checks of an arm (T549, ADR-0279): `checkOnce` at every seed of `ARM_CHECK.seeds`, and at each: something at the middle of the tile
+ * The checks of an arm (T549, ADR-0280): `checkOnce` at every seed of `ARM_CHECK.seeds`, and at each: something at the middle of the tile
  * (y = 0, where the other arms of the tile meet it) and at its edge (y = Y − 1, where the next tile's arm meets it), the edge the same both
  * ways across (x and X − 1 − x: the next tile's arm is this one turned round) and the same at every seed (each arm of a line has a seed of
  * its own), at most `ARM_CHECK.triangles`. The first seed's result, or the first error with the seed it fell at.
@@ -889,7 +889,7 @@ export function describe(req: SculptRequest, cls: AssetClass): string {
     .join('\n');
 }
 
-/** What an arm's request says (T549, ADR-0279): the numbers the kernel checks; the section says how. */
+/** What an arm's request says (T549, ADR-0280): the numbers the kernel checks; the section says how. */
 const ARM_LINE = `An arm: from the middle of a tile (y=0) to its edge (y=Y-1, the front); the kernel turns one toward every neighbour of the same terrain. It runs with ${ARM_CHECK.seeds} seeds: the face at y=Y-1 the same at every seed and the same from x and from X-1-x, at most ${ARM_CHECK.triangles} triangles.`;
 
 /** What a cover's request says (T546, ADR-0275): the numbers the kernel checks; the section says how. */

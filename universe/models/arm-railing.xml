@@ -1,4 +1,4 @@
-<!-- An iron railing (T549, ADR-0279: an arm of the seed, written by hand): half a piece of a railing, from the middle of a tile (y=0) to its edge
+<!-- An iron railing (T549, ADR-0280: an arm of the seed, written by hand): half a piece of a railing, from the middle of a tile (y=0) to its edge
      (y=9, the front), which the kernel turns toward every neighbour of the same terrain. A thin post in the middle of the tile, a rail at the
      foot and one on top to the edge, bars every third voxel with their points over the top rail (the one at the edge meets the next tile's:
      a stronger bar where two panels join); the seed rusts the iron and gilds a point or two. -->

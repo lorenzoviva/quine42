@@ -2090,7 +2090,7 @@ export class Kernel {
     // master turned it off: in memory only, never written to the manifest.
     const covered = withCoverByName(tiles ?? {}, (m) => this.isCoverModel(m), this.terrain?.manifest.coverByName !== false);
     // A terrain of before whose name says a line (rails, a fence, a railing, a hedge, a pipe) is drawn as one with the seed's arm (T549,
-    // ADR-0279), among the arms the library has: in memory only, as the cover.
+    // ADR-0280), among the arms the library has: in memory only, as the cover.
     const own = withAlignByName(covered, (m) => this.isArmModel(m));
     return { '?': VOID_TILE, ...own, ...(this.config.nature.geography === 'void' ? { [VOID_CODE]: voidTerrain(languageOf(this.files)) } : {}) };
   }

@@ -1,4 +1,4 @@
-<!-- Rails (T549, ADR-0279: an arm of the seed, written by hand): half a piece of a railway, from the middle of a tile (y=0) to its edge (y=9,
+<!-- Rails (T549, ADR-0280: an arm of the seed, written by hand): half a piece of a railway, from the middle of a tile (y=0) to its edge (y=9,
      the front), which the kernel turns toward every neighbour of the same terrain. One sleeper across the middle of the arm (one every half
      tile along the line, the same rhythm across the joins), two bars the whole way on it, the gauge the same from both sides; the seed weathers
      the sleeper and rusts the bars, never what meets the next tile. -->
