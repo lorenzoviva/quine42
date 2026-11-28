@@ -6942,13 +6942,13 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Quando è fatto: come la riga.
 - Esito: `src/mj/export.ts` (ADR-0282) esporta il programma compilato come programma dell'originale: XML, riga di `models.xml`, campioni, griglia di partenza (`start.txt`, `start.vox`), con `pieces` non esatto, ciò che è del gioco tolto e ciò che non si esporta rifiutato col motivo; «Per MarkovJunior» nell'editor e `lab/scripts/esporta-mj.ts`; 39 programmi del seme su 149 si esportano, tutti uguali voxel per voxel nel riferimento e nel nostro motore (semi 1 e 2); le differenze, T498, i cicli del forte e i 21 modelli 3D di mxgmn senza `wfc` tornano uguali passi compresi; manca la `wfc` (tileset e campione non arrivano al programma compilato); file di regole scritti come `in`/`out`, niente immagini né `.vox` di regole; non offerto nel sito; non provato il C# vero sui file esportati, solo il riferimento; sicurezza: nessuna superficie nuova.
 
-### T539 · A1-14: la varianza dopo l'allineamento, e la prova pagata degli Scultori — `in attesa`
+### T539 · A1-14: la varianza dopo l'allineamento, e la prova pagata degli Scultori — `fatto` (la misura; la prova pagata in T571, i semi in T570)
 - Pipeline: claude · sforzo high · stima 3% · approvato · priorità 2
 - Step: 44
 - Contesto: § 8 riga A1-14. Dipende da T536, T537. La prova pagata col tetto che l'autore dirà (chiederlo prima di spendere).
 - Cosa fare e test: come la riga A1-14. Browser: no.
 - Quando è fatto: misura scritta, prova pagata col consenso dell'autore.
-- Esito: misura scritta: a semi lontani la varianza è la stessa prima e dopo il porto (0,034 e 0,035; il forte 0,924 e 0,920; mxgmn uguale all'originale, 36 modelli su 36). Ai semi 1…N delle istanze i due generatori sono correlati: 57 programmi perdono varianza prima, 25 dopo (l'altare runico ai semi 1-6 è sempre lo stesso). Script: `conformita-mj.ts --varianza --prima --seme-prima --sparsi` e `varianza-semi.ts`; rapporto in `lab/banco/conformita/varianza-dopo.md`; § 5.1 dello studio; kernel non toccato; typecheck e suite intera verdi. Manca la prova pagata degli Scultori: aspetta il tetto (domanda 1 di `docs/pipeline/domande/T539.md`) e la scelta sui semi delle istanze (domanda 2). Non provato: che i prompt nuovi alzino la varianza degli Scultori, e quanto cambierebbe nel gioco mescolare i semi.
+- Esito: misura scritta: a semi lontani la varianza è la stessa prima e dopo il porto (0,034 e 0,035; il forte 0,924 e 0,920; mxgmn uguale all'originale, 36 modelli su 36). Ai semi 1…N delle istanze i due generatori sono correlati: 57 programmi perdono varianza prima, 25 dopo (l'altare runico ai semi 1-6 è sempre lo stesso). Script: `conformita-mj.ts --varianza --prima --seme-prima --sparsi` e `varianza-semi.ts`; rapporto in `lab/banco/conformita/varianza-dopo.md`; § 5.1 dello studio; kernel non toccato; typecheck e suite intera verdi. Manca la prova pagata degli Scultori: aspetta il tetto (domanda 1 di `docs/pipeline/domande/T539.md`) e la scelta sui semi delle istanze (domanda 2). Non provato: che i prompt nuovi alzino la varianza degli Scultori, e quanto cambierebbe nel gioco mescolare i semi. Risposta dell'autore (28/11, D/T539: 1A, 2A): i semi delle istanze mescolati prima della prova → T570; la prova pagata, tre giri col tetto di 5 $ → T571.
 
 ### T541 · Il generatore del terreno non legge la natura del mondo (`type(nature) == "table"` sempre falso) — `da fare`
 - Pipeline: claude · sforzo high · stima 3% · approvato · priorità 3
@@ -7232,3 +7232,20 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Browser: no.
 - Quando è fatto: il generatore acceso non occupa posti né cede, la condizione dell'avanzo tolta, i documenti e l'ADR scritti. Sicurezza: nessuna superficie nuova.
 
+### T570 · I semi delle istanze mescolati prima della corsa (contratto 0.12) — `da fare`
+- Pipeline: claude · sforzo high · stima 4% · approvato · priorità 2
+- Step: 44
+- Contesto: D/T539 domanda 2, risposta A dell'autore (28/11). T539 (`lab/banco/conformita/varianza-dopo.md`, § 5.1 di `docs/design/markov-allineamento.md`) ha mostrato che i semi 1…N delle istanze (`Forms.seedFor`, `src/kernel/forms.ts`: `1 + hash % semi`) sono consecutivi e che con semi consecutivi `SystemRandom` è correlato: 25 programmi su 368 variano meno di quanto sanno (l'altare runico ai semi 1-6 è sempre il blocco col libro). La correlazione è dei semi che il gioco dà, non del motore, che resta voxel per voxel l'originale al seme dato.
+- Cosa fare: le forme del gioco mescolano il seme dell'istanza (una funzione pura, per esempio un hash del seme 1…N, dove `Forms` fa la forma e ovunque il gioco chiede una forma a un seme di istanza: worker, foto, carte, controlli dello Scultore, controllo della varianza di T537, carte fatte a mano); il motore, i banchi di conformità e i test col seme dato restano come oggi. Contratto nuovo **0.12** (kernel 0.12.0) con la sua riga in `src/kernel/migrations.ts` (i piani non cambiano; ciò che cambia è solo l'aspetto dei modelli), ADR, AGENTS.md (convenzione della versione e indice MarkovJunior), `docs/architettura-dettagli.md#markovjunior-modelli`, glossario se serve. Rifare la misura di T539 ai semi del gioco (`conformita-mj.ts --varianza`, `varianza-semi.ts`) e scrivere nel rapporto quanti programmi variano ancora meno a semi del gioco che a semi lontani (atteso ~0).
+- Test: un test che la varianza ai semi del gioco dell'altare runico sia quella dei semi lontani; `tests/forms-tempo.test.ts`, i test della varianza (T537), dei controlli dello Scultore e delle carte fatte a mano verdi; `npm test` e `npm run typecheck` (coi turni).
+- Browser: sì, breve: un universo del seme offline, due istanze dello stesso modello diverse fra loro, niente errori in console.
+- Quando è fatto: semi mescolati, contratto 0.12 con migrazione e ADR, misura rifatta nel rapporto. Prima di T571.
+
+### T571 · A1-14: la prova pagata degli Scultori, prima e dopo T535-T536 — `da fare`
+- Pipeline: claude · sforzo high · stima 4% · approvato · priorità 2
+- Step: 44
+- Contesto: D/T539 domanda 1, risposta A dell'autore (28/11): tre giri, **tetto 5 $** sul registro di `lab/banco/varianza-scultori/`. Dipende da T570 (la prova misura i semi che il gioco mostrerà). Il disegno è in `docs/pipeline/domande/T539.md` § Domanda 1.
+- Cosa fare: estendere il banco di T473 (`lab/scripts/scultore-gemini.ts --specialita`) coi due bracci (prima: i prompt dello Scultore a `e6da702e^`, senza gli esempi di mxgmn; dopo: il seme di oggi), i concetti castagno, cespuglio di more, masso, casetta del pastore, rocca di confine Grande con cantina, le colonne della varianza (semi del gioco e semi lontani), l'avviso di T537, i costrutti che tirano a caso, token e costo, foto ai semi 1 e 2; provarlo offline; poi tre giri pagati con la chiave del `.env` della cartella principale (mai stampata), fermo al tetto di 5 $. Rapporto in `lab/banco/varianza-scultori/README.md` e una riga nel § 5.1 dello studio.
+- Test: il banco offline in un test o nel rapporto; `npm test` e `npm run typecheck` (coi turni).
+- Browser: no.
+- Quando è fatto: tre giri entro 5 $, rapporto con la risposta: i prompt nuovi alzano o no la varianza e la qualità degli Scultori.
