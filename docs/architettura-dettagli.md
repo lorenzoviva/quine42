@@ -2095,6 +2095,16 @@ in tre punti: la collisione, la rete di ogni luogo quando il suo piano si stende
   misure: le chiede lo Scultore a ciò che scrive. Le carte fatte a mano restano alla densità di prima (`boxUnderMaxSide`), dove sono
   misurati i loro tetti. Il banco: `lab/banco/taglie/` (fattoria e forte alle tre taglie, `npx vite-node
   lab/scripts/banco-taglie.ts`).
+- **La varianza fra i semi** (ADR-0281, T537, A1-12 di T500, kernel 0.11.3): nei controlli dello Scultore (`checkProgram`) un modello delle
+  classi che devono cambiare a ogni seme (`VARIANCE_CHECK.classes`: albero, cespuglio, roccia, edificio piccolo, struttura) si guarda a due
+  semi: una cosa in una scatola fa una corsa in più al seme 2 se il seme 1 passa, una struttura che cresce a regole usa i `STRUCTURE_SEEDS`
+  semi su cui è già provata. La misura è la forma (`fillDistance` in `src/mj/views.ts`: delle celle disegnate in almeno un seme, quelle
+  disegnate in uno solo; i colori non contano), la mediana delle coppie (`seedVariance`); sotto `VARIANCE_CHECK.shape` (0,01, la soglia di
+  `lab/banco/varianza.ts`) il programma entra con un **avviso** (`Checked.warning`, che dice la crescita con `one`, le `prl` con `p`, `path`,
+  `wfc` e le forme come ancore): nel registro del Concilio (`kernel`, `info`), nella richiesta della revisione se l'Artista la chiede, e a
+  pari voto dell'Artista si tiene il programma che varia; nessuna chiamata in più. Con l'interruttore dell'autore (`VARIANCE_CHECK.error`,
+  spento) l'avviso è un errore che torna allo Scultore. La copertura ha il suo controllo dei semi (`COVER_CHECK`, ADR-0275); sul seme hanno
+  l'avviso solo gli edifici della corona, fatti a mano di forme (`tests/sculptor-variance.test.ts`).
 - **Le parti abitabili come sottoblocchi del seme, le aree, le `map` che tornano** (ADR-0182, T346, kernel 0.6.8, passo 1 di D48): quattro programmi di
   `universe/models/` che una struttura include con `<import file="part-…"/>` (ADR-0171) invece di riscriverli: `part-stair` (la scala da una
   striscia `T` di 16 × 11 nell'aria sopra un pavimento, scritta da chi include con `symmetry="()"`: sale verso le x grandi due per uno, apre
