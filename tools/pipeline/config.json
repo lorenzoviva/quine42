@@ -139,7 +139,7 @@
   "limiti": {
     "provider": {
       "claude": 3,
-      "agy": 1
+      "agy": 2
     },
     "modello": {
       "claude": 3,
@@ -150,7 +150,7 @@
       "argon": 1,
       "agy-opus": 1,
       "agy-sonnet": 1,
-      "neon": 1,
+      "neon": 2,
       "hydrogen": 1,
       "orchestrator": 1
     }
