@@ -11,6 +11,7 @@ import { compileMjx, MJX_FILE_RE, underOf } from '../mj/model';
 import { StallWatch, unfinished } from '../mj/stall';
 import { parseXml, XmlError } from '../mj/xml';
 import { classSeeds, rootTag } from './forms';
+import { instanceSeed } from './rng';
 import { metaBreak } from './fourthwall';
 import { cleanText } from './cleantext';
 import { portedProgram } from './migrations';
@@ -222,7 +223,8 @@ export function handmadeProgramErrors(q: HandmadeProgram, limits: HandmadeLimits
       // The clock read once: the time left is the run's and its watch's.
       const deadline = left(limits.runMs);
       const watch = new StallWatch(m.program.program, { maxSteps: limits.steps, deadline });
-      const r = run(m.program, seed, limits.steps, limits.grid, { deadline, ceilings: WORLD_NODE_LIMITS, watch });
+      // The game's seed mixed, as the world runs the card (T570, ADR-0286).
+      const r = run(m.program, instanceSeed(seed), limits.steps, limits.grid, { deadline, ceilings: WORLD_NODE_LIMITS, watch });
       if (!r.finished) return [unfinished(`il seme ${seed} non finisce entro ${limits.steps} passi e ${limits.runMs / 1000} s`, r, watch, m, 'ogni crescita deve avere steps')];
       const errors = analyse(r, m.program.palette, { grounded: true }).errors;
       if (errors.length) return errors.map((e) => `seme ${seed}: ${e}`);

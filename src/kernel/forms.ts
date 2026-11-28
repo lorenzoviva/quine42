@@ -18,7 +18,7 @@ export { rootVptOf, underOf };
 import { hexColor } from '../mj/palette';
 import { act, FORM_RUN_LIMITS, MAX_FORM_TIME, MAX_FORM_XML, runMjx } from '../mj/run';
 import { symbolOf } from '../mj/symbols';
-import { hashStr } from './rng';
+import { hashStr, instanceSeed } from './rng';
 import { internalFields, internalModelInfo } from './internalNames';
 import type { FileMap } from './types';
 import { furnishForm, furnitureOf, hasStratumRules, INTERIOR_LIMITS, interiorText, readInterior, type InteriorData, type InteriorSpec } from './furnish';
@@ -171,6 +171,7 @@ export interface FormComp {
 
 export interface FormRequest {
   xml: string;
+  /** The seed the engine runs with: an instance's seed of the game mixed (`instanceSeed`, T570, ADR-0286), as `Forms.request` writes it. */
   seed: number;
   size?: Vec3;
   tint?: { symbol: string; color: string };
@@ -1149,7 +1150,10 @@ export class Forms {
     return out;
   }
 
-  /** A seed for an instance: stable for who it is, among the few seeds of its kind. */
+  /**
+   * A seed for an instance: stable for who it is, among the few seeds of its kind (1…N). The game keeps this one; the engine runs the program
+   * with it mixed (`instanceSeed`, in `request`, T570, ADR-0286).
+   */
   seedFor(model: string, who: string): number {
     return 1 + (hashStr(who) % this.seedsOf(model));
   }
@@ -1172,7 +1176,8 @@ export class Forms {
     const interior = opts.bare ? undefined : this.interiorOf(model, seed, opts.stratum);
     return {
       xml,
-      seed,
+      // The game's seed of the instance (1…N) mixed for the engine (T570, ADR-0286): consecutive seeds of SystemRandom are correlated.
+      seed: instanceSeed(seed),
       size: sizeFor(xml, cls, info, under),
       tint: symbol && color ? { symbol, color } : undefined,
       rig: cls.animation === 'walk',
@@ -1217,7 +1222,7 @@ export class Forms {
       const furniture: Record<string, FormRequest> = {};
       for (const id of furnitureOf(spec.rules)) {
         const q = this.request(id, 1, undefined, { bare: true });
-        if (q) furniture[id] = { xml: q.xml, seed: 1, vpt: q.vpt, model: id, ...(q.size ? { size: q.size } : {}), ...(q.tempo ? { tempo: q.tempo } : {}), ...(q.files ? { files: q.files } : {}) };
+        if (q) furniture[id] = { xml: q.xml, seed: q.seed, vpt: q.vpt, model: id, ...(q.size ? { size: q.size } : {}), ...(q.tempo ? { tempo: q.tempo } : {}), ...(q.files ? { files: q.files } : {}) };
       }
       const data = { rules: spec.rules, furniture, base: cellarVoxels(this.entry(model), this.files[`${MODELS_DIR}${model}.xml`]) };
       if (Object.keys(furniture).length) out = { data, hash: hashStr(interiorText({ ...data, seed: 0 })), hasStratum: hasStratumRules(spec.rules) };

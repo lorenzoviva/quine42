@@ -1383,7 +1383,11 @@ strati del mondo e programma degli strati di ogni ambiente (`genesis.strata`, pr
   modello di prova è la torre merlata (`torre-merlata.xml` + `merli.xml` + `torre-porta.txt`).
 - **Modelli** (ADR-0041): ogni cosa ha un programma della libreria `models/` (`appearance.model`, `ItemDef.model`,
   `TerrainDef.model`; senza, il generico della sua classe; gli oggetti senza modello il generico `oggetto` nel loro
-  colore); un'istanza è un seme (pochi per tipo). Densità: 20 voxel per casella, o la `vpt` della voce in `models/index.json`
+  colore); un'istanza è un seme (pochi per tipo: `Forms.seedFor`, 1…N), e il programma gira col seme **mescolato** (`instanceSeed` in
+  `src/kernel/rng.ts`, dal contratto 0.12, ADR-0286): semi consecutivi di `System.Random` tirano numeri correlati e un modello cambiava poco
+  fra le sue istanze (T539); lo mescolano `Forms.request` (worker, foto, carte, mobili degli interni), i controlli dello Scultore, il validatore,
+  le carte fatte a mano, il tornio e il profilo del sito, mentre il gioco salva, confronta e mostra il seme 1…N e il motore a un seme dato
+  resta l'originale (i banchi di conformità e i test col seme dato). Densità: 20 voxel per casella, o la `vpt` della voce in `models/index.json`
   (ADR-0049; la forma la porta in `Form.vpt`). `src/kernel/forms.ts`: programma + seme → griglia, impronta,
   pavimenti, azioni (in Node le esegue il kernel, nel browser i worker, che fanno anche le mesh). Componente `form`
   `{model, seed, yaw, tint, done, wanted}` (`wanted`: il modello suo, indossato appena lo Scultore lo scrive). Le cose solide bloccano con l'impronta dei loro voxel; le `<action>` del modello

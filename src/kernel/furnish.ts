@@ -71,7 +71,7 @@ export interface InteriorSpec {
 /** What a form of a building with an interior carries to whoever runs it (`FormRequest.interior`): the rules, the furniture they name, the seed. */
 export interface InteriorData {
   rules: InteriorRule[];
-  /** Each piece of furniture the rules name, as its program runs (seed 1, no tint). */
+  /** Each piece of furniture the rules name, as its program runs (the first seed of the game, mixed: `instanceSeed(1)`, T570; no tint). */
   furniture: Record<string, FormRequest>;
   /** The seed of the furnishing: the building's own, so every instance of a seed is furnished the same. */
   seed: number;
@@ -365,7 +365,7 @@ export function turned(p: FurniturePiece, q: number): FurniturePiece {
 const PIECES = new Map<string, FurniturePiece | null>();
 const PIECES_KEPT = 128;
 
-/** A piece of furniture of a request at a density: its program run once (seed 1), or undefined if it fails, does not finish or draws nothing. */
+/** A piece of furniture of a request at a density: its program run once (at the seed its request says, the first of the game mixed), or undefined if it fails, does not finish or draws nothing. */
 export function furniturePiece(id: string, q: FormRequest, toVpt: number): FurniturePiece | undefined {
   const key = `${toVpt}|${id}|${formKey(q)}`;
   const hit = PIECES.get(key);

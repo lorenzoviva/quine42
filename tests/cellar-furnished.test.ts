@@ -87,8 +87,8 @@ describe('la villetta con la cantina arredata dai dati (T419)', () => {
   it('la cantina ha i suoi mobili contro i muri; regge, si raggiunge, il piede della scala resta libero, i piani restano', async () => {
     const forms = library();
     const rules = await offlineRules(forms);
-    // The pieces of seed 2 under the contract 0.11 (T533): the cupboard of seed 1 wears its crest over the whole top (tests/posare.test.ts).
-    const PIECES = 2;
+    // The pieces of seed 1 under the contract 0.12 (T570), as the world runs them (`Forms.interiorBase`: the first seed, mixed).
+    const PIECES = 1;
     for (const seed of [1, 2, 3]) {
       const bare = (await forms.settled(HOUSE, seed, undefined, undefined, { bare: true }))!;
       const g = bare.result!.grid, pal = bare.result!.palette, vpt = bare.vpt, base = bare.base;
@@ -192,7 +192,8 @@ describe('offline: la casa con la cantina scolpita, arredata dallo Scenografo, p
     const g = f.result!.grid, XY = g.X * g.Y;
     const bareGrid = (await k2.forms.settled(fc.model, fc.seed, fc.tint, undefined, { bare: true }))!.result!.grid;
     const under = [...g.cells.keys()].filter((v) => g.cells[v] && !bareGrid.cells[v] && Math.floor(v / XY) < f.base);
-    expect(under.length).toBeGreaterThan(1000);
+    // The furniture down there (T570: 882 voxels at the seeds of 0.12, more than 1000 under 0.11).
+    expect(under.length).toBeGreaterThan(600);
     // The chest the plan put under comes when the furnished form is ready, on the cellar's floor, not in a piece of furniture.
     const ch = k2.chunks.get('0,0')!;
     const index = ch.plan!.objects.findIndex((o) => o.module === CELLAR_THING && o.where === 'under');

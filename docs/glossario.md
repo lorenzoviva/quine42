@@ -65,6 +65,13 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Dove vive**: `src/kernel/rng.ts`, `src/kernel/forms.ts`
 - **Da non usare**: nessuno
 
+### Seme mescolato
+- **Inglese**: `instanceSeed`
+- **Definizione**: il seme con cui il motore fa girare il programma di un'istanza: il seme dell'istanza (1…N, `Forms.seedFor`) passato per un hash, perché semi consecutivi tirano numeri correlati (contratto 0.12, ADR-0286). Il gioco salva, confronta e mostra il seme dell'istanza; solo la corsa prende questo.
+- **Dove vive**: `src/kernel/rng.ts`; lo applicano `Forms.request`, i controlli dello Scultore, il validatore, le carte fatte a mano
+- **Da non usare**: «seme del motore» per il seme dell'istanza (è questo, non quello)
+- **Fermo**: `instanceSeed` (cambiarlo cambia l'aspetto di ogni modello: un contratto nuovo)
+
 ### Mondo
 - **Inglese**: `world`, `worldProgram`, `WorldHost`
 - **Definizione**: la simulazione che gira da un universo: entità, tempo, viandanti collegati.

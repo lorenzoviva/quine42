@@ -1,0 +1,127 @@
+{
+ "varianza": [
+  {
+   "where": "seme",
+   "id": "betulla",
+   "seeds": 24,
+   "shape": 0.6274778968134276,
+   "letters": 0.8757981503026957,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme",
+   "id": "credenza",
+   "seeds": 24,
+   "shape": 0.30300046603773234,
+   "letters": 0.3712560338226971,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme",
+   "id": "fantasy-altare-runico",
+   "seeds": 24,
+   "shape": 0.03379310344827586,
+   "letters": 0.06770294417484068,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme",
+   "id": "viandante",
+   "seeds": 24,
+   "shape": 0.12047879381552473,
+   "letters": 0.15108082706766918,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "aurora",
+   "id": "credenza",
+   "seeds": 24,
+   "shape": 0.0062176165803108805,
+   "letters": 0.0062176165803108805,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme"
+   ]
+  },
+  {
+   "where": "mesa",
+   "id": "shape-herb",
+   "seeds": 24,
+   "shape": 0.6280030751489525,
+   "letters": 0.6280030751489525,
+   "constructs": [
+    "one",
+    "forme"
+   ]
+  },
+  {
+   "where": "neapolis",
+   "id": "shape-herb",
+   "seeds": 24,
+   "shape": 0.34599125714560214,
+   "letters": 0.34599125714560214,
+   "constructs": [
+    "one",
+    "forme"
+   ]
+  },
+  {
+   "where": "orichalcum",
+   "id": "shape-herb",
+   "seeds": 24,
+   "shape": 0.48792270531400966,
+   "letters": 0.48792270531400966,
+   "constructs": [
+    "one",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "orichalcum",
+   "id": "struttura-il-capanno-di-collaudo--medium",
+   "seeds": 24,
+   "shape": 0.11234959769690707,
+   "letters": 0.23197458239192903,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "sidera",
+   "id": "shape-herb",
+   "seeds": 24,
+   "shape": 0.4899328859060403,
+   "letters": 0.4899328859060403,
+   "constructs": [
+    "one",
+    "forme",
+    "all"
+   ]
+  }
+ ]
+}

@@ -32,6 +32,8 @@ const RULES = {
 };
 const ORIGIN = 'test#casa';
 
+/** The seed of the house (T570: the seeds run mixed): its hall has the sideboard, the counter and the barrels, its rooms beds and chests. */
+const HOUSE_SEED = 2;
 /** The seed with the mayor's house furnished from the rules. */
 function furnishedFiles(extra: Record<string, unknown> = {}) {
   const index = JSON.parse(bundledFiles['models/index.json']);
@@ -43,9 +45,9 @@ function furnishedFiles(extra: Record<string, unknown> = {}) {
 /** The house standing at (x, y) as a structure of the world, its form ready, a tick: its pieces are things of the world. */
 async function putHouse(k: Kernel, x = 5.5, y = 5.5) {
   const house = k.spawnModuleEntity(k.modules.get('object.well')!, x, y, undefined, ORIGIN);
-  Object.assign(k.ecs.get(house, 'form') as FormComp, { model: HOUSE, seed: 1, yaw: 0 });
+  Object.assign(k.ecs.get(house, 'form') as FormComp, { model: HOUSE, seed: HOUSE_SEED, yaw: 0 });
   k.ecs.set(house, 'structure', { concept: 'la casa di prova', class: 'structure' });
-  const form = (await k.forms.settled(HOUSE, 1))!;
+  const form = (await k.forms.settled(HOUSE, HOUSE_SEED))!;
   k.tick(DT);
   return { house, form };
 }
@@ -401,7 +403,7 @@ describe('in a game of many (T514)', () => {
     await frames(10);
     const at = k.as('anna', () => k.wandererCarpet());
     const { house } = await putHouse(k, Math.floor(at.x) + 0.5, Math.floor(at.y) + 4.5);
-    await mirror.forms.settled(HOUSE, 1);
+    await mirror.forms.settled(HOUSE, HOUSE_SEED);
     await frames(20);
     const chest = pieces(k).find((id) => k.ecs.get(id, 'module')?.id === 'obj.chest')!;
     const cp = k.ecs.get(chest, 'pos');

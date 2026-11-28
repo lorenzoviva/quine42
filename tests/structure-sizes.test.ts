@@ -124,9 +124,9 @@ describe('what fits: the same program at three sizes (T338, T354)', () => {
     }, 120_000);
   }
 
-  // Under the contract 0.11 (T533) the bare house at Huge is another instance of the random, with more kinds than at Large: the check of
-  // the variety needs a building that does not change with its box to show this (the control of the variance, A1-12). `it.fails` until then.
-  it.fails('sends back a program that draws the same building in a larger box', () => {
+  // Under the contract 0.11 (T533) the bare house at Huge was another instance of the random, with more kinds than at Large (`it.fails`);
+  // under 0.12 (T570, the seeds mixed) its first seed draws the same house at the two sizes again, and the check of the variety says so.
+  it('sends back a program that draws the same building in a larger box', () => {
     // The country house without what fits around it (the hedge, the well, the trees, the wing) is the same house at every size; without
     // the chimney too, which at Large stands on a roof near the top of the box and is a part only where it has room (T413).
     const bare = MOCK_STRUCTURE_PROGRAM.split('\n')

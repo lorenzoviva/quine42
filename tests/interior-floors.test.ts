@@ -78,9 +78,10 @@ async function furnishedHouse() {
   const k = await Kernel.boot({ files: { ...bundledFiles, 'models/index.json': JSON.stringify(index) }, store: memoryStore(), ai: new MockAiModels() });
   const [x, y] = [5.5, 5.5];
   const house = k.spawnModuleEntity(k.modules.get('object.well')!, x, y, undefined, 'test#casa');
-  Object.assign(k.ecs.get(house, 'form') as FormComp, { model: HOUSE, seed: 1, yaw: 0 });
+  // The seed 5 (T570: the seeds run mixed): the counter first, and a barrel away from the middle, where the house's own thing stands.
+  Object.assign(k.ecs.get(house, 'form') as FormComp, { model: HOUSE, seed: 5, yaw: 0 });
   k.ecs.set(house, 'structure', { concept: 'la casa di prova', class: 'structure' });
-  const form = (await k.forms.settled(HOUSE, 1))!;
+  const form = (await k.forms.settled(HOUSE, 5))!;
   k.tick(1 / 60);
   return { k, house, form, x, y };
 }
@@ -134,7 +135,7 @@ describe('E, il tasto destro e il cursore sul piano del viandante (T431)', () =>
       expect(x1).toBeLessThan(g.X);
       expect(z1).toBeLessThan(g.Z);
     }
-    // A piece a module wears (the sideboard) says what its thing is (T514); one no module wears (the barrel), its name in the library.
+    // A piece a module wears (the counter) says what its thing is (T514); one no module wears (the barrel), its name in the library.
     const barrel = pieces.find((p) => p.id === 'barile')!;
     expect(barrel).toBeDefined();
     for (const piece of [pieces[0], barrel]) {

@@ -89,7 +89,8 @@ describe('un modello già scolpito', () => {
     const xml = fs.readFileSync('lab/banco/conferma/locanda/1/modello.xml', 'utf8');
     const q = forme(xml, { classe: 'structure', sotto: 1 }).request('prova', 1)!;
     expect(Object.keys(q).sort()).toEqual(['model', 'rig', 'seed', 'size', 'sway', 'tint', 'vpt', 'xml']);
-    expect(sha(formKey(q))).toBe('e351acf1d064f270');
+    // The key and the voxels of the contract 0.12 (T570): the request carries the seed mixed, so a form of 0.11 is made again, once.
+    expect(sha(formKey(q))).toBe('9ed9ee11e03dec29');
     const r = await new InlineRunner(new FormCache()).run(q);
     expect(sha(r.grid.cells)).toBe('cf896488fc11fc01');
   }, 60_000);

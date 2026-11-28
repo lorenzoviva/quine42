@@ -56,3 +56,13 @@ export class Rng {
     return new Rng(seed);
   }
 }
+
+/**
+ * The seed the engine runs an instance's program with (T570, contract 0.12, ADR-0286). The game gives a model's instances the seeds 1…N
+ * (`Forms.seedFor`), consecutive, and consecutive seeds of `SystemRandom` draw correlated numbers (T539: the runic altar was the block with the
+ * book at every seed 1-6); mixed by a hash, each seed of an instance is a draw of its own. The game's seed stays what is saved, compared and
+ * shown (plans, state, keys of the cards); only the run takes this one. Pure; a positive int32, never 0.
+ */
+export function instanceSeed(seed: number): number {
+  return 1 + (hash32(Number.isFinite(seed) ? seed | 0 : 0, 0x2545f491, 0x5eed) % 0x7ffffffe);
+}

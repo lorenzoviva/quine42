@@ -5,6 +5,7 @@
 import type { Sandbox } from './sandbox';
 import type { Effect, FileMap, ItemDef, EnvironmentDef, Manifest, ModuleKind, GameSetup, TerrainDef } from './types';
 import { DEATH_LEVELS, DEFAULT_GAME_SETUP, isMultiplayer } from './gameSetup';
+import { instanceSeed } from './rng';
 import { SOLO, validWandererId } from './wanderers';
 import { ITEM_CATEGORIES } from './types';
 import type { ChunkPlan, Where } from './agents/cartography';
@@ -113,7 +114,8 @@ export function modelErrors(path: string, xml: string, time = 8_000, box?: [numb
     }
     // Watched (T534): a run that does not finish says why, the node that takes its steps and what it does with the grid.
     const watch = new StallWatch(m.program.program, { maxSteps: MODEL_STEPS, deadline: time });
-    const r = runMjx(m, 1, { deadline: time, limits: FORM_LIMITS, ceilings: WORLD_NODE_LIMITS, watch });
+    // The first seed of the game, mixed as the world runs it (T570, ADR-0286).
+    const r = runMjx(m, instanceSeed(1), { deadline: time, limits: FORM_LIMITS, ceilings: WORLD_NODE_LIMITS, watch });
     if (!r.finished) {
       const slow = watch.kind() === 'grows' || watch.kind() === undefined ? '; un programma lento scritto a mano può avere `tempo` in models/index.json' : '';
       return [`${path}: ${unfinished(`il programma non finisce in ${Math.round(time / 1000)} secondi`, r, watch, m, 'ogni crescita deve avere steps')}${slow}`];

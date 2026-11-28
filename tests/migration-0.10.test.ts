@@ -54,11 +54,11 @@ function universe0_10(): FileMap {
 const finishes = (xml: string) => run(compileMjx(xml).program as Program3, 1, 100_000, MJX_LIMITS, { deadline: 5_000 }).finished;
 
 describe('the migration 0.10 → 0.11 (T533)', () => {
-  it('is the last step of the chain, and this kernel is of 0.11, the contract of the original’s semantics', () => {
-    expect(KERNEL_CONTRACT).toBe('0.11');
-    expect(KERNEL_VERSION).toMatch(/^0\.11\.\d+$/);
-    expect(MIGRATIONS.at(-1)).toMatchObject({ from: '0.10', to: '0.11' });
-    expect(MIGRATIONS.at(-1)?.migratePlan).toBeUndefined();
+  it('is the step before 0.11 → 0.12 (T570), and this kernel is of 0.12, the contract of the mixed seeds after the original’s semantics', () => {
+    expect(KERNEL_CONTRACT).toBe('0.12');
+    expect(KERNEL_VERSION).toMatch(/^0\.12\.\d+$/);
+    expect(MIGRATIONS.at(-2)).toMatchObject({ from: '0.10', to: '0.11' });
+    expect(MIGRATIONS.at(-2)?.migratePlan).toBeUndefined();
     expect(opensOnThisKernel(write({ kernel: '0.10.47', kernels: { from: '0.10' } }))).toBe(true);
   });
 
@@ -66,10 +66,10 @@ describe('the migration 0.10 → 0.11 (T533)', () => {
     const files = universe0_10();
     expect(finishes(SPREAD)).toBe(false);
     const { files: out, applied } = migrateUniverse(files, KERNEL_VERSION, MIGRATIONS, DAY);
-    expect(applied.map((a) => a.slice(0, 10))).toEqual(['0.10→0.11:']);
+    expect(applied.map((a) => a.slice(0, 10))).toEqual(['0.10→0.11:', '0.11→0.12:']);
     expect(out['models/obj-steccato.xml']).toContain('<all in="k[BW]" out="kk"/>');
     expect(finishes(out['models/obj-steccato.xml'])).toBe(true);
-    expect(json(out['universe.json'])).toMatchObject({ kernel: KERNEL_VERSION, kernels: { from: '0.11' } });
+    expect(json(out['universe.json'])).toMatchObject({ kernel: KERNEL_VERSION, kernels: { from: KERNEL_CONTRACT } });
   });
 
   it('ports the programs of the strata of the environments and those of the automata by rules', () => {
@@ -108,14 +108,14 @@ describe('the migration 0.10 → 0.11 (T533)', () => {
     const files = { ...seed0_10, 'models/part-wheel.xml': wheel, [SEED_FILE]: JSON.stringify({ ...hashes, 'models/part-wheel.xml': h(wheel) }, null, 1) + '\n' };
     expect(portShortfalls(files).map((n) => n.request)).toEqual(['obj-ciclo']);
     const up = prepareUniverse(files, bundledFiles);
-    expect(up.applied).toHaveLength(1);
+    expect(up.applied).toHaveLength(2);
     expect(up.files['models/part-wheel.xml']).toBe(bundledFiles['models/part-wheel.xml']);
   });
 
   it('ports a handmade card of 0.10 when it is read, with the contract it is of now', () => {
-    expect(portedProgram(SPREAD, '0.10')).toEqual({ xml: SPREAD.replace('<all in="k*" out="kk"/>', '<all in="k[BW]" out="kk"/>'), contract: '0.11' });
+    expect(portedProgram(SPREAD, '0.10')).toEqual({ xml: SPREAD.replace('<all in="k*" out="kk"/>', '<all in="k[BW]" out="kk"/>'), contract: KERNEL_CONTRACT });
     // A card of 0.9 goes through 0.10 too.
-    expect(portedProgram(SPREAD, '0.9').contract).toBe('0.11');
+    expect(portedProgram(SPREAD, '0.9').contract).toBe(KERNEL_CONTRACT);
   });
 
   it('keeps the relief of Hills as it was: the flow of before, under which the places of every universe were laid out', () => {
