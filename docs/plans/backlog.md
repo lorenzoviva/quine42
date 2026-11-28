@@ -7325,7 +7325,7 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Quando è fatto: righe ≤ 300 caratteri, nessuna frase persa (detto come è stato verificato), nucleo sotto i 115 KB.
 - Esito: indice dei sottosistemi di `AGENTS.md` portato a 44 righe entro 300 caratteri (max 297) con test in `tests/documenti.test.ts` e `tools/documenti/livelli.ts`; testo spostato verbatim in `docs/architettura-dettagli.md` e `docs/fasi.md` con 0 sequenze di 5 parole (su 5 642), 0 token (su 754) e 0 ADR (su 135) persi; `AGENTS.md` ridotto da 182,9 a 132,37 KiB (-50,5 KiB, non sotto i 115 KB perché il resto fuori indice è già 123,8 KiB dopo le aggiunte post-T524, di competenza P2/P3/P5); typecheck verde, `tests/documenti.test.ts` 8/8 verde, suite completa con `vitest v4.1.12` locale 341/342 file verdi (falliscono solo 3 test preesistenti in `tests/pipeline.test.ts` dovuti a `ec5745f5` su `3d`, e `npm test` nudo pesca `vitest v2.1.4` fuori dal worktree).
 
-### T579 · P2 (D/T524): comandi e struttura nei dettagli — `da fare` (dipende da T578)
+### T579 · P2 (D/T524): comandi e struttura nei dettagli — `fatto` (`7b0ce342`) (dipende da T578)
 - Pipeline: neon · sforzo max · stima 3% · approvato · priorità 3
 - Step: —
 - Contesto: come T578; riga P2 dello studio.
@@ -7333,6 +7333,7 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Test: `tests/documenti.test.ts`, suite intera e typecheck coi turni.
 - Browser: no.
 - Quando è fatto: nucleo sotto i 75 KB, nessuna riga persa.
+- Esito: spostati verbatim comandi, script, `.env` e file uno per uno da `AGENTS.md` alle nuove sezioni `#comandi` e `#struttura` di `docs/architettura-dettagli.md` (commit `7b0ce342`), lasciando nel nucleo i comandi `npm`, 6 famiglie di script e una riga per cartella; aggiunti i link a `#comandi` e `#struttura` in `docs/panoramica.md`; `AGENTS.md` ridotto da 132,78 a 70,00 KiB (71 677 byte, sotto i 75 KB) con 0/237 righe, 0/9 892 sequenze di 5 parole, 0/764 token e 0/153 ADR persi; `tests/documenti.test.ts` 8/8, `tools/documenti/mappa.ts` e `typecheck` (nel turno) verdi, suite completa con `vitest v4.1.12` locale (nel turno) 342/343 file verdi (falliscono solo i 3 test preesistenti di `tests/pipeline.test.ts` sul tetto `agy: 2` di T586, mentre `npm test` nudo nel worktree pesca `vitest v2.1.4` dal livello superiore).
 
 ### T580 · P3 (D/T524): le regole lunghe — `da fare` (dipende da T579)
 - Pipeline: claude · sforzo max · stima 3% · approvato · priorità 3
