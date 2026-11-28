@@ -3,19 +3,19 @@
 > La fotografia che l'orchestratore riscrive e che chi lo sostituisce legge per prima (`orchestra.md`, punto 7): sotto le 75 righe, niente diario.
 > Gli eventi sono in [`orchestrazione.md`](orchestrazione.md).
 
-Aggiornato il 28/11/2026 05:35 CET, epoca 747 (claude). Crediti: vedi `stato`.
+Aggiornato il 28/11/2026 06:20 CET, epoca 748 (claude). Crediti: vedi `stato`.
 
 ## Stato attuale
 
 - **Obiettivo imminente (scadenza 1/12):** arrivare al **28-29/11** col nuovo motore MarkovJunior allineato (catena **A1**, T525-T535) e le prove sulle strutture modulari chiuse, per lanciare la generazione degli universi coi **100 $ di crediti API Anthropic** (scadono l'1/12; generatore già predisposto con **T542** integrato). **Soglia concordata:** aspettare al massimo il **27 o 28 sera**; se catena/ecosistema non sono pronti, partire comunque con la generazione per non sprecare i 100 $.
-- **Catena A1 (allineamento MJ, step 44, p0):** integrati T525-T531 (ultimo **T530**, `84e23405`, via T560: `wfc`/`search`, ADR-0276, 36/36 modelli 3D voxel per voxel). **T532** (A1-7 prestazioni, ADR-0277) **integrato** (`70a8128b`): seme con mj 51 s → 10,7 s, universi 180 → 82 s, memoria 387 → 56 MB. **T533** (A1-8, migrazione 0.10→0.11, ADR-0278, kernel 0.11.0) **fatto e verificato nel browser**, ma `integra` in conflitto su AGENTS.md → **T561** (p0, integrazione) in coda; poi T534, T535; poi a p2 T536-T539.
+- **Catena A1 (allineamento MJ, step 44, p0):** integrati T525-T531 (ultimo **T530**, `84e23405`, via T560: `wfc`/`search`, ADR-0276, 36/36 modelli 3D voxel per voxel). **T532** (A1-7 prestazioni, ADR-0277) **integrato** (`70a8128b`): seme con mj 51 s → 10,7 s, universi 180 → 82 s, memoria 387 → 56 MB. **T533** (A1-8, migrazione 0.10→0.11, ADR-0278, kernel 0.11.0) **integrato** con T561 (`0a11458e`); pronti T534, T535; poi a p2 T536-T539.
 - **Strutture modulari (step 44):** **i quartieri di T543 restano validi** (l'autore li preferisce). T557 e **T559** (quarta prova, tre set da `lab/banco/conferma`: moderna 52, steampunk 65, locanda 46 tasselli; masse come inviluppo, 48/48 semi) **integrati**. Domande D1-D11 in `domande/T559.md` (chiude anche T557); catena M1-M6 ~33 % + prova pagata, in attesa delle risposte.
 - **Terreno 3D e copertura (step 45):** rilievo vero, fondale, cascate, strati e regola 10 integrati (T474-T480, T482, T509); copertura C1 (`T545`), C2 (`T546`, `943ae18c`, ADR-0275, kernel `0.10.47`), C3 (`T547`), C4 (`T548`), C8 (`T552`) integrati; pronti C5 (`T549`), C6 (`T550`), C7 (`T551`), poi C9 (`T553`).
 - **Fasi e piattaforma:** Fase I/II in corso (run #2: T510, T513, T514 integrati; pronto T511→T512); Fase IV open beta preparata (T361-T368 integrati: OpenRouter PKCE + ZDR, `QUINE_PAGAMENTI=spenti`, inviti, Dockerfile/compose, `site/ia.html`; da provare su VM con T45f). Acqua/spazio (step 37): integrati T437-T449; restano T444, T450.
 
 ## Pronti e priorità
 
-- **In corso:** T549 (`claude`). **T561** (p0, integra T533) parte al prossimo posto; poi `integra T561` e `integra T533`.
+- **In corso:** T549 (`claude`). Pronti T534, T535 (A1). La cartella `worktrees/t533` resta su disco (occupata da un processo): da togliere a mano.
 - **Crediti al 28/11 05:35 CET (rimasti):** `claude` 5h 79 % (reset 09:00 CET), settimana 48 % (reset 03/12 17:00 CET); `agy` settimana 85 %, 5h 99 %; `fable` sospeso.
 - **Pronti in coda (8, tutti su `claude`):** p2 `T550`, `T551`; p3 `T511`, `T520`, `T523`, `T541`; p4 `T481`, `T483`. `daApprovare`: `T369`.
 
