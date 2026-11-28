@@ -7,6 +7,9 @@
 // the same program drawn larger) and commits it in the universe's repository: a repair without calls, until the regeneration of the models
 // sculpts them again (`npm run genera -- <universo> --rigenera modelli --tipi <id,…>`). Without it, nothing is written.
 // It found neapolis's small common house and newsstand, handmade programs of T273 at 25 × 25 × 24 voxels: under one tile on a lot of 4 × 4.
+// T572: a house of a small lot (class `building`, a common house of the lots under 5 or a dwelling by its name) is also **stretta** when its
+// footprint is under the one the Sculptor's checks want (`SMALL_DWELLING`, `smallDwellingFit`), however tall: neapolis's common house
+// sculpted again by the regeneration `a1`, 28 × 22 voxels in its 50 × 50 box; `--ripara` gives it the density that shows that footprint.
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
@@ -17,8 +20,8 @@ import { memoryStore } from '../../src/kernel/repo';
 import { MockAiModels } from '../../src/kernel/ai/mock';
 import { MODELS_INDEX, runForm, vptOf } from '../../src/kernel/forms';
 import { commonHouseModel } from '../../src/kernel/modeldirector';
-import { classOf, tilesOf } from '../../src/mj/classes';
-import { classFit } from '../../src/mj/check';
+import { classOf, isDwelling, tilesOf } from '../../src/mj/classes';
+import { classFit, smallDwellingFit } from '../../src/mj/check';
 import type { ChunkStore } from '../../src/kernel/chunks';
 
 const args = process.argv.slice(2).filter((a) => a !== '--');
@@ -67,11 +70,15 @@ for (const d of dirs) {
       console.log(`- ${id}: non gira (${(e as Error).message})`);
       continue;
     }
-    if (fit.small) fits[id] = fit.fit;
-    if (!all && !fit.small) continue;
     const who = worn.get(id)!;
+    // A house of a small lot (T572): the common house of the lots under 5, or a building whose name says a dwelling, as the Sculptor is asked.
+    const house = info.class === 'building' && (who.some((w) => w.startsWith('casa comune (lotti sotto')) || isDwelling(String(info.name ?? '')));
+    const narrow = house && !fit.small ? smallDwellingFit(fit, vptOf(info)) : undefined;
+    if (fit.small) fits[id] = fit.fit;
+    else if (narrow?.narrow) fits[id] = narrow.fit;
+    if (!all && !fit.small && !narrow?.narrow) continue;
     console.log(
-      `- ${fit.small ? '**piccolo** ' : ''}${id} (${info.class}${info.size ? ` ${info.size}` : ''}, vpt ${vptOf(info)}, «${info.name ?? ''}», ${info.author ?? '?'}): ${t(fit.tiles)} caselle, la classe ${t(fit.box)} (${Math.round(fit.side * 100)} % del lato, ${Math.round(fit.height * 100)} % dell'altezza)${fit.small ? `; alla misura della classe a vpt ${fit.fit}` : ''}; lo indossano: ${who.slice(0, 4).join('; ')}${who.length > 4 ? ` e altri ${who.length - 4}` : ''}`,
+      `- ${fit.small ? '**piccolo** ' : narrow?.narrow ? '**stretto** ' : ''}${id} (${info.class}${info.size ? ` ${info.size}` : ''}, vpt ${vptOf(info)}, «${info.name ?? ''}», ${info.author ?? '?'}): ${t(fit.tiles)} caselle, la classe ${t(fit.box)} (${Math.round(fit.side * 100)} % del lato, ${Math.round(fit.height * 100)} % dell'altezza)${fit.small ? `; alla misura della classe a vpt ${fit.fit}` : narrow?.narrow ? `; una casa di un lotto piccolo, l'impronta che lo Scultore vuole a vpt ${narrow.fit}` : ''}; lo indossano: ${who.slice(0, 4).join('; ')}${who.length > 4 ? ` e altri ${who.length - 4}` : ''}`,
     );
   }
   const ids = Object.keys(fits);
@@ -82,7 +89,7 @@ for (const d of dirs) {
   for (const id of ids) if (index[id]) index[id] = { ...index[id], vpt: fits[id] };
   await fs.writeFile(file, `${JSON.stringify(index, null, 1)}\n`);
   git('add', '--', MODELS_INDEX);
-  git('-c', 'user.name=Kernel', '-c', 'user.email=kernel@rune.local', 'commit', '-q', '-m', `riparazione (T428): ${ids.map((id) => `${id} a vpt ${fits[id]}`).join(', ')}, alla misura della classe`);
+  git('-c', 'user.name=Kernel', '-c', 'user.email=kernel@rune.local', 'commit', '-q', '-m', `riparazione (T428, T572): ${ids.map((id) => `${id} a vpt ${fits[id]}`).join(', ')}, alla misura della classe`);
   console.log(`riparato: ${ids.map((id) => `${id} → vpt ${fits[id]}`).join(', ')} (commit ${git('rev-parse', '--short', 'HEAD').trim()})`);
 }
 process.exit(0);

@@ -9,8 +9,8 @@
 
 import type { Schema } from '../ai/models';
 import { MOCK_STRUCTURE_PROGRAM } from '../ai/mockStructure';
-import { analyse, closedRoomErrors, compositionOf, dwellingErrors, partErrors, varietyError, type Composition } from '../../mj/check';
-import { boxOf, classOf, CLASSES, densityFor, DWELLING, groundJoined, growsByRules, isDwelling, isFortified, isVessel, partVoxels, PARTS, RARE_SIZES, sizeOf, sizeRank, SIZE_TIERS, TILE, tilesOf, type AssetClass, type SizeTier } from '../../mj/classes';
+import { analyse, closedRoomErrors, compositionOf, dwellingErrors, partErrors, smallDwellingErrors, varietyError, type Composition } from '../../mj/check';
+import { boxOf, classOf, CLASSES, densityFor, DWELLING, groundJoined, growsByRules, isDwelling, isFortified, isVessel, partVoxels, PARTS, RARE_SIZES, sizeOf, sizeRank, SIZE_TIERS, SMALL_DWELLING, TILE, tilesOf, type AssetClass, type SizeTier } from '../../mj/classes';
 import { Mj3Error, type PaletteEntry, type RunResult, type Vec3 } from '../../mj/engine';
 import { compileMjx, hasMapIn, mapsBackToBox, mjxIncludes, type MjxFiles, type MjxModel } from '../../mj/model';
 import { MJ_PALETTE } from '../../mj/palette';
@@ -691,7 +691,7 @@ export function checkProgram(xml: string, cls: AssetClass, taglia?: string, file
   // An arm of a line (T549): every seed the world turns, from the middle to the edge, the edge the same at every seed and both ways.
   if (cls.id === 'arm') return checkArm(xml, cls, files);
   if (!procedural(cls, taglia)) {
-    const c = checkOnce(xml, cls, taglia, 1, files);
+    const c = checkOnce(xml, cls, taglia, 1, files, opts);
     if (c.error || !mustVary(cls)) return c;
     // One run more (T537): the second seed, only to see whether it is another thing.
     const second = checkOnce(xml, cls, taglia, 2, files).result;
@@ -907,6 +907,8 @@ function checkOnce(xml: string, cls: AssetClass, taglia: string | undefined, see
     // A structure that grows by rules is a whole of parts on the ground (T370, ADR-0206): what rests on the bottom is one body.
     const a = analyse(result, model.program.palette, { grounded: true, minHeight: leastHeight(cls, taglia), groundJoins: groundJoined(cls, taglia), base });
     const notes = [...a.errors];
+    // A house of a small lot takes its lot (T572): its footprint in the box of its class, at the density the world shows it (the structures' dwellings have their floor, below).
+    if (opts.dwelling && cls.id === 'building' && !notes.length) notes.push(...smallDwellingErrors(a.bbox, box[0], box[1]));
     // What is worn (T290): its sections tried on the kernel's two bodies, as the validator and the world will.
     if (wornSections(xml).length) notes.push(...wornErrors(xml, { background: symbolName(model.background), palette: model.program.palette }));
     const cells = result.grid.X * result.grid.Y * result.grid.Z;
@@ -962,6 +964,7 @@ export function describe(req: SculptRequest, cls: AssetClass): string {
     req.worn && `It is worn ${WORN_ON[req.worn]}: after the program write its <worn zone="${req.worn}"> section (see «Worn things»).`,
     procedural(cls, req.taglia) && bodyLine(cls, req.taglia),
     procedural(cls, req.taglia) && dwellingOf(req) && DWELLING_LINE,
+    cls.id === 'building' && dwellingOf(req) && smallDwellingLine(box),
     procedural(cls, req.taglia) && (fortifiedOf(req) ? FORTIFIED_LINE : UNFORTIFIED_LINE),
     cellarLine(req, cls),
     strataLine(req, cls),
@@ -1107,6 +1110,12 @@ export function textViews(c: Pick<Checked, 'model' | 'result' | 'others' | 'fail
 /** What a dwelling's request says of its floor (T413, ADR-0213): the same at every size, measured as the check does. */
 const DWELLING_LINE = `It is a dwelling (see «What fits»): the house takes most of the area, not a cottage in a garden. At least ${DWELLING.floor} tiles² of covered floor where a body stands (its centre, half a body off every wall) on the ground floor and on another storey, the ground floor in ${DWELLING.groundRooms} rooms or more of at least ${String(DWELLING.room)} tiles² each (the hall and a room) divided by an inner wall with a door: about 75 × 65 voxels inside the outer walls at every size, two storeys.`;
 
+/** What the request of a house of a small lot says of its footprint (T572): the numbers the check wants, in the box it is sculpted in. */
+const smallDwellingLine = (box: readonly number[]): string => {
+  const [L, S] = [Math.max(box[0], box[1]), Math.min(box[0], box[1])];
+  return `It is a house on a small lot: its body takes the box, never a toy house in the middle of it. Its visible voxels span at least ${Math.ceil(SMALL_DWELLING.long * L)} × ${Math.ceil(SMALL_DWELLING.short * S)} of the ${box[0]} × ${box[1]} (eaves and steps count), the door at the front.`;
+};
+
 /**
  * What the request of a structure says of merlons and arrow slits (T434): a fortification may wear them (its parts are listed), any other
  * does not, and is told what crowns its flat tops instead. The fort of the prompt measures richness, never form (ADR-0210).
@@ -1125,6 +1134,7 @@ const MEANINGS: Array<[RegExp, string]> = [
   [/^il programma non finisce/, 'the time at the largest size: every growth needs steps'],
   [/^(non tocca terra|il corpo principale galleggia|pezzi staccati)/, 'everything must rest on the bottom and be attached to the main body'],
   [/^troppo basso/, 'the height of the top against the box of the class'],
+  [/^impronta:/, 'the box of the visible voxels seen from above against the box of the class: a house of a small lot is drawn at the measure of its lot'],
   [/^casa:/, 'a dwelling: the covered floor of each storey where the centre of a body stands (half a body off every wall), cut into rooms where a passage is narrower than 0.4 tiles (a door in a wall cuts), in tiles² (a tile is 16 × 16 voxels)'],
   [/^cantina:/, 'the cellar under the ground: something there, every floor down there reached from the ground floor, a body going down to it on foot from the door'],
 ];

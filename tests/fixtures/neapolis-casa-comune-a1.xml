@@ -1,0 +1,91 @@
+<!-- Palazzina di tufo (piccola): sculpted by claude-opus-5-5 (step 9), the Artist's vote 6/10 -->
+<sequence values="BWDdQAUNGLKYXrcZt#80#81#82#83" size="50 50 50" symmetry="(xy)">
+  <color symbol="W" value="d9a85a" name="intonaco ocra"/>
+  <color symbol="D" value="7a6a4c" name="zoccolo di tufo"/>
+  <color symbol="d" value="3a3430" name="ferro e marcapiano"/>
+  <color symbol="Q" value="b5b0a6" name="lastrico del tetto"/>
+  <color symbol="A" value="efe4c8" name="cornicione di tufo chiaro"/>
+  <color symbol="U" hidden="True" name="fascia finestre"/>
+  <color symbol="N" value="1f3d26" name="telaio scuro"/>
+  <color symbol="G" value="35506a" name="vetro scuro"/>
+  <color symbol="K" value="4fa35a" name="persiane verdi"/>
+  <color symbol="L" value="5a3218" name="portone di legno"/>
+  <color symbol="#83" value="5a3218" name="portone aperto"/>
+  <color symbol="#82" hidden="True"/>
+  <color symbol="Y" hidden="True" name="casotto"/>
+  <color symbol="X" hidden="True" name="panni"/>
+  <color symbol="r" value="e0485a" name="panno rosso"/>
+  <color symbol="c" value="6cc4e8" name="panno celeste"/>
+  <color symbol="Z" value="fbf6ec" name="lenzuolo bianco"/>
+  <color symbol="t" value="2a2a30" name="antenna"/>
+
+  <!-- mass: three floors, x 5..32, y 8..29 -->
+  <box at="19 19 0" size="28 22 37" color="W"/>
+  <box at="19 19 1" size="26 20 33" color="B"/>
+  <box at="19 19 0" size="28 22 2" color="D"/>
+  <box at="19 19 34" size="26 20 1" color="Q"/>
+  <box at="19 19 35" size="26 20 2" color="B"/>
+
+  <!-- window bands -->
+  <box at="19 19 4" size="28 22 8" color="U" on="W"/>
+  <box at="19 19 17" size="28 22 8" color="U" on="W"/>
+  <box at="19 19 27" size="28 22 7" color="U" on="W"/>
+
+  <!-- door: low and wide, tufo threshold -->
+  <box at="19 29 2" size="10 1 13" color="L"/>
+  <box at="19 30 0" size="12 2 2" color="A"/>
+  <line at="14 30 2" to="14 30 14" r="0" color="#80"/>
+
+  <import file="part-window"/>
+  <prl in="U" out="W"/>
+
+  <!-- string courses and light cornice -->
+  <box at="19 19 16" size="30 24 1" color="d" on="B"/>
+  <box at="19 19 26" size="30 24 1" color="d" on="B"/>
+  <box at="19 19 34" size="30 24 1" color="A" on="B"/>
+
+  <!-- green shutter leaves beside every window -->
+  <all in="BB/WN" out="**/KN" steps="1"/>
+  <all in="BB/WK" out="**/KK" steps="1"/>
+
+  <!-- front balcony over the door: light slab, iron bars -->
+  <box at="19 31 16" size="16 2 1" color="A"/>
+  <box at="19 31 19" size="16 1 1" color="d"/>
+  <line at="11 31 17" to="11 31 18" r="0" color="d"/>
+  <line at="13 31 17" to="13 31 18" r="0" color="d"/>
+  <line at="15 31 17" to="15 31 18" r="0" color="d"/>
+  <line at="17 31 17" to="17 31 18" r="0" color="d"/>
+  <line at="19 31 17" to="19 31 18" r="0" color="d"/>
+  <line at="21 31 17" to="21 31 18" r="0" color="d"/>
+  <line at="23 31 17" to="23 31 18" r="0" color="d"/>
+  <line at="25 31 17" to="25 31 18" r="0" color="d"/>
+  <line at="26 31 17" to="26 31 18" r="0" color="d"/>
+
+  <import file="part-leaf"/>
+
+  <!-- stair housing on the roof, placed by the seed -->
+  <one in="B Q" out="* Y" steps="1"/>
+  <all in="YQ" out="*Y" steps="3"/>
+  <all in="B Y" out="Y *" steps="2"/>
+  <all in="Y" out="W"/>
+  <all in="B W" out="A *" steps="1"/>
+
+  <!-- laundry and linen on the ledges, chosen by the seed -->
+  <prl in="B d" out="X *" p="0.12" steps="1"/>
+  <all in="B X" out="X *" steps="2"/>
+  <prl in="X" out="r" p="0.3" steps="1"/>
+  <prl in="X" out="c" p="0.4" steps="1"/>
+  <all in="X" out="Z"/>
+
+  <!-- thick dark antennas -->
+  <one in="B Q" out="t *" steps="2"/>
+  <all in="B t" out="t *" steps="2"/>
+  <all in="Bt" out="*t" steps="1"/>
+
+  <action name="open" label="Apri il portone">
+    <all><rule in="L" out="#82"/><rule in="#81" out="#83"/></all>
+  </action>
+  <action name="close" label="Chiudi il portone">
+    <all><rule in="#82" out="L"/><rule in="#83" out="#81"/></all>
+  </action>
+</sequence>

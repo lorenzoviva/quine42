@@ -228,6 +228,15 @@ export const PARTS = {
 export const DWELLING = { floor: 10, storeys: 2, groundRooms: 2, room: 1.5 } as const;
 
 /**
+ * The footprint of a dwelling of the class `building` (T572): a house of a lot under 5 tiles (the common house of the small lots, a cottage
+ * the Cartographer asks), whose box is its lot's house. Its visible voxels at the ground take at least `long` of the box's side on their longer
+ * side and `short` on the shorter (40 × 30 voxels of the 50 × 50 at 20 a tile, 2 × 1.5 tiles): under them it is drawn as a toy house in the
+ * middle of its lot (neapolis's common house sculpted again by the regeneration `a1`, 28 × 22 voxels, 1.4 × 1.1 tiles on a lot of 4 × 4). The
+ * dwellings of the structures have their floor instead (`DWELLING`); what is not a dwelling (a well, a fountain, a kiosk) is not measured.
+ */
+export const SMALL_DWELLING = { long: 0.8, short: 0.6 } as const;
+
+/**
  * The words of a concept that say a dwelling (T413), Italian and English like `CLASS_WORDS` (the other languages are T239's), and those
  * that say it is something else even with a dwelling's word in it (a tower house, a fort with its lodgings): those win.
  */

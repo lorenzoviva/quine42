@@ -267,6 +267,14 @@ describe('lots and structures', () => {
     const e: Partial<ChunkPlan> = { structures: [{ concept: 'il granaio', size: 'large' }] };
     claim(`${3 * IMPORTANT_ZONE},0`, 3 * IMPORTANT_ZONE, 0, e, [6]);
     expect(e.structures![0].size).toBe('medium');
+    // A size under Large on a lot that holds Large goes up to it (T572): a Medium house, 2.5 tiles, on a lot of 7 × 8 was a toy beside the
+    // Large common houses; on a lot of 6, which holds no Large one, it stays; on a lot under 5 (a building's) nothing goes up.
+    const m: Partial<ChunkPlan> = { structures: [{ concept: 'la casa del fornaio', size: 'medium' }, { concept: 'il chiosco', size: 'small' }] };
+    claim(`${4 * IMPORTANT_ZONE},0`, 4 * IMPORTANT_ZONE, 0, m, [8, 7]);
+    expect(m.structures!.map((s) => s.size)).toEqual(['large', 'large']);
+    const m6: Partial<ChunkPlan> = { structures: [{ concept: 'la casa del fornaio', size: 'medium' }, { concept: 'il chiosco', size: 'small' }] };
+    claim(`${5 * IMPORTANT_ZONE},0`, 5 * IMPORTANT_ZONE, 0, m6, [6, 4]);
+    expect(m6.structures!.map((s) => s.size)).toEqual(['medium', 'small']);
     expect(k.rareAllowed({ key: '0,0', cx: 2 * IMPORTANT_ZONE, cy: 0 })).toContain('huge');
     // The structure carries its size.
     const ch = { ...k.chunks.get('0,0')!, lots: [lot(12)] };

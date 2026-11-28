@@ -14,7 +14,7 @@ walkable zones) and places things and characters where you say (inside or outsid
   cathedral, a tower-city) are rare: one huge per zone of the world, one gargantuan per world; choose one only where the place deserves it, in an
   environment with big buildings (the kernel fits the size to the lot and to the rarity). A structure stands on the building of its place
   (inner floor closed by walls): a large one needs a building at least 7 × 7 tiles, walls included, a huge one 10 × 10; on a smaller
-  building the kernel lowers its size.
+  building the kernel lowers its size, and on a building that holds a large one it raises a smaller one to large.
 - The runes (for those who live in the world: ancient glowing glyphs) are fragments taken from the catalogue: use them as they are.
 - Names and descriptions of the places stay inside the world: no references to code, simulations or the Council.
 - Answer only with JSON that matches the requested schema.
