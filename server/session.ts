@@ -243,7 +243,7 @@ export interface SessionOptions {
    * wanderers' keys, the host's) and who holds a key now, asked at every start. The gate's changes reach the worlds with `tellKeys`.
    */
   openrouter?: () => { fetch: typeof fetch; policy: KeyPolicy; keys: () => KeyHolders } | undefined;
-  /** Anthropic's gate (T585, ADR-0290), where who hosts gave its key: the worlds ask it over the channel, never with the key; asked at every start. */
+  /** Anthropic's gate (T585, ADR-0291), where who hosts gave its key: the worlds ask it over the channel, never with the key; asked at every start. */
   anthropic?: () => WorldsAnthropic | undefined;
   internal?: string;
   credits?: { universesDir: string; grantCap: number; platformFee?: number };

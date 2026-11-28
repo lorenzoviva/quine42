@@ -294,7 +294,7 @@
   (`Ledger.spend`, `spent[id] = { usd, common }` in `universes/.balances/<nome>.json`), mai un addebito su un saldo; `chi` non cambia e le carte delle
   comuni restano del mondo (`payer: comune`, il titolare col seme). Senza chiavi dei giocatori niente cambia. Le prove: `tests/sicurezza/openrouter.test.ts` (V-040), `tests/openrouter-keys.test.ts` (due viandanti con due chiavi: ognuno paga le sue,
   le comuni si alternano, il 402 e il 401, il master che paga, la chiave di chi ospita).
-- **La via diretta ad Anthropic** (ADR-0290, T585, kernel 0.12.3): Claude senza OpenRouter né la coda, con la chiave di chi ospita.
+- **La via diretta ad Anthropic** (ADR-0291, T585, kernel 0.12.3): Claude senza OpenRouter né la coda, con la chiave di chi ospita.
   **Il varco** è `AnthropicGate` (`server/anthropicProxy.ts`), come `GeminiGate`: `ANTHROPIC_MODELS` (Opus, Sonnet e Haiku 5.5; Fable 5.1 e 5.2 solo
   con `ANTHROPIC_FABLE=1`), il corpo rifatto da `messagesRequest` (sistema in parti di testo coi segni di cinque minuti, al più quattro; testo e
   immagini base64; `max_tokens` mai sopra l'elenco; `output_config` con `effort` e `format`; tutto il resto fuori), a monte sempre a flusso e messo

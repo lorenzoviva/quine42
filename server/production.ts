@@ -86,7 +86,7 @@ export function productionProblems(env: Record<string, string | undefined>): str
   if (has('TYPESAFE_KEY') && !(Number(env.TYPESAFE_TETTO_GIORNALIERO) >= 0 && has('TYPESAFE_TETTO_GIORNALIERO'))) problems.push('TYPESAFE_TETTO_GIORNALIERO: con la chiave di TypeSafe serve un tetto in dollari al giorno, scritto');
   // The server's own key of OpenRouter (T363, ADR-0197) is who hosts paying for the commons: with a cap, as every key of the server's.
   if (has('OPENROUTER_API_KEY') && !(Number(env.OPENROUTER_TETTO_GIORNALIERO) >= 0 && has('OPENROUTER_TETTO_GIORNALIERO'))) problems.push('OPENROUTER_TETTO_GIORNALIERO: con la chiave di OpenRouter del server serve un tetto in dollari al giorno, scritto');
-  // The key of Anthropic (T585, ADR-0290): only for the worlds, over their channel; with a cap, as every key of the server's.
+  // The key of Anthropic (T585, ADR-0291): only for the worlds, over their channel; with a cap, as every key of the server's.
   if (has('ANTHROPIC_API_KEY') && !(Number(env.ANTHROPIC_TETTO_GIORNALIERO) >= 0 && has('ANTHROPIC_TETTO_GIORNALIERO'))) problems.push('ANTHROPIC_TETTO_GIORNALIERO: con la chiave di Anthropic serve un tetto in dollari al giorno, scritto');
   return problems;
 }
@@ -299,7 +299,7 @@ export function createProductionServer(o: ProductionOptions): ProductionServer {
   openrouter.onChange = (keys) => void tellKeys(keys);
   if (openrouter.serverKey) console.log('OPENROUTER_API_KEY: i mondi vanno su OpenRouter con la chiave del server per le spese comuni');
   else if (!gemini.available) console.log('nessuna chiave del server: i mondi vanno su OpenRouter con le chiavi dei giocatori (chi non ne ha, i modelli locali)');
-  // Claude on the direct route (T585, ADR-0290): only for the worlds, over their channel; no route here.
+  // Claude on the direct route (T585, ADR-0291): only for the worlds, over their channel; no route here.
   const anthropic = new AnthropicGate({ ...anthropicSettings(o.env), ledgerFile: serverPath(universesDir, 'anthropicSpend') });
   if (anthropic.available) console.log(`ANTHROPIC_API_KEY: Claude va diretto ad Anthropic${anthropic.preferred || !gemini.available ? '' : ' solo senza chiave di Google (QUINE_ANTHROPIC=sempre per sempre)'}, tetto ${anthropic.dailyCap} $ al giorno`);
   const answerAccount = accountHandler(accounts);

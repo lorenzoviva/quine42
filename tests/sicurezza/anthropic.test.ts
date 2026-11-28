@@ -10,7 +10,7 @@ import { AnthropicAiModels } from '../../src/kernel/ai/anthropic';
 import { BudgetError } from '../../src/kernel/ai/models';
 import { streamed } from './fixtures/anthropicStream';
 
-// V-050 (T585, ADR-0290): the key of Anthropic is spent only for the game, from the gate, within its daily cap; it never reaches a browser, a world,
+// V-050 (T585, ADR-0291): the key of Anthropic is spent only for the game, from the gate, within its daily cap; it never reaches a browser, a world,
 // a log, an answer or the bundle. Fake upstream: no call ever reaches Anthropic.
 
 const KEY = 'sk-ant-api03-chiave-finta-di-prova-0123456789';

@@ -1,4 +1,4 @@
-// The only place that spends ANTHROPIC_API_KEY for the game (T585, ADR-0290), as GeminiGate spends Google's (ADR-0099): models on a list (Opus 5.5,
+// The only place that spends ANTHROPIC_API_KEY for the game (T585, ADR-0291), as GeminiGate spends Google's (ADR-0099): models on a list (Opus 5.5,
 // Sonnet 5.5, Haiku 5.5; Fable only where who hosts said so, ANTHROPIC_FABLE), the body made again field by field (no tools, no servers of
 // tools, no speed, no tier, no metadata: what a call of the Council has and nothing else), the ceiling of an answer's tokens written again, a
 // daily cap in dollars (ANTHROPIC_TETTO_GIORNALIERO, the spending in `universes/.anthropic-spend.json`). Two doors, as Google's: the route

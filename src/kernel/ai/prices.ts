@@ -47,7 +47,7 @@ export const PRICES: Record<string, Price> = {
   // Fable 5.1 through OpenRouter (anthropic/claude-fable-5.1, T398): the structures' Sculptor of the tier `max`, read on FABLE_PRICES_READ_ON,
   // the same as Anthropic's list; a prompt written to the cache 12,50 (for an hour 20,00), one regional endpoint 10 % more.
   'claude-fable-5-1': { input: 10.0, output: 50.0, cached: 0.25, note: 'OpenRouter, 17/11/2026; scrittura in cache 12,50' },
-  // The direct route to Anthropic (T585, ADR-0290), read on ANTHROPIC_PRICES_READ_ON: the models a call of Google's rank is answered by there
+  // The direct route to Anthropic (T585, ADR-0291), read on ANTHROPIC_PRICES_READ_ON: the models a call of Google's rank is answered by there
   // (`claudeFor`), for the estimates; the calls say what they cost from their usage (ANTHROPIC_PRICES).
   'claude-sonnet-5-5': { input: 2.0, output: 10.0, cached: 0.1, note: 'Anthropic, 28/11/2026; scrittura in cache 2,50' },
   'claude-haiku-5-5': { input: 0.1, output: 0.5, cached: 0.01, note: 'Anthropic, 28/11/2026, fino a 100k token di prompt (oltre 0,50 / 2,50); scrittura in cache 0,125' },

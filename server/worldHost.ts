@@ -78,7 +78,7 @@ export interface WorldOptions {
    * wanderers' keys, the host's) and who holds a key now, asked at every start; `setKeys` tells the world of every change.
    */
   openrouter?: { fetch: typeof fetch; policy: KeyPolicy; keys: () => KeyHolders } | undefined;
-  /** Anthropic's gate (T585, ADR-0290): the world asks it over the channel, never with the key; whether Fable and the host's preference by value. */
+  /** Anthropic's gate (T585, ADR-0291): the world asks it over the channel, never with the key; whether Fable and the host's preference by value. */
   anthropic?: { fetch: typeof fetch; fable: boolean; preferred: boolean } | undefined;
   verify?: Verifier;
   masterUid?: string;

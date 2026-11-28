@@ -69,7 +69,7 @@ export function generatorConf(config = {}) {
     coda: queueCommand(g.coda ?? ['npm', 'run', 'abbonamento'], g.api === true, g.tettoApi),
     cartellaUniversi: g.cartellaUniversi ?? 'universes',
     api: g.api === true,
-    // The route of npm run genera (T585, ADR-0290): always said, so that a generation on the subscription never finds a key in the .env and
+    // The route of npm run genera (T585, ADR-0291): always said, so that a generation on the subscription never finds a key in the .env and
     // goes to the API; `diretta` only where config.json says it (the direct route to Anthropic, no queue).
     via: g.via === 'diretta' ? 'diretta' : 'coda',
     ...(Number.isFinite(g.tettoApi) && g.tettoApi > 0 ? { tettoApi: g.tettoApi } : {}),

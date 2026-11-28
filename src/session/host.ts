@@ -76,7 +76,7 @@ export async function openUniverse(opts: {
    */
   openrouter?: { fetch: typeof fetch; policy: KeyPolicy; keys?: KeyHolders };
   /**
-   * Claude on the direct route over the channel (T585, ADR-0290): with no key of Google's, or where who hosts prefers it, Claude's calls go there
+   * Claude on the direct route over the channel (T585, ADR-0291): with no key of Google's, or where who hosts prefers it, Claude's calls go there
    * (beside OpenRouter's or Google's models), or every call where there are no others.
    */
   anthropic?: { fetch: typeof fetch; fable: boolean; preferred: boolean };

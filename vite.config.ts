@@ -41,7 +41,7 @@ export default defineConfig(({ mode }) => {
   // Alone on this machine (T364) a key linked from here is also kept beside the universes, as .env keeps the server's: never in production.
   const openrouter = new OpenRouterGate({ apiKey: env.OPENROUTER_API_KEY, dailyCap: env.OPENROUTER_TETTO_GIORNALIERO, ledgerFile: serverPath(universesDir, 'openrouterSpend'), keysFile: path.join(serverPath(universesDir, 'keys'), 'openrouter.json') });
   openrouter.onChange = (keys) => void tellKeys(keys);
-  // The only holder of the key of Anthropic for the game (T585, ADR-0290): models on a list, a daily cap; the route for the browser, `direct()` for the worlds.
+  // The only holder of the key of Anthropic for the game (T585, ADR-0291): models on a list, a daily cap; the route for the browser, `direct()` for the worlds.
   const anthropic = new AnthropicGate({ ...anthropicSettings(env), ledgerFile: serverPath(universesDir, 'anthropicSpend') });
   return {
     // Universes live next to the kernel, each a git repository of its own (ignored by the kernel's).

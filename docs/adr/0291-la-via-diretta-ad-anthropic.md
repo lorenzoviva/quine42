@@ -1,4 +1,4 @@
-# ADR-0290 — La via diretta ad Anthropic: `AnthropicGate`
+# ADR-0291 — La via diretta ad Anthropic: `AnthropicGate`
 
 - **Stato**: accettato
 - **Data**: 2026-11-28

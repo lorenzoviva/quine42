@@ -82,7 +82,7 @@ export interface AiModels {
    */
   world?: string;
   /**
-   * The route these models reach, where it is not the name's (T585, ADR-0290): `anthropic` where Claude goes on the direct route to Anthropic
+   * The route these models reach, where it is not the name's (T585, ADR-0291): `anthropic` where Claude goes on the direct route to Anthropic
    * (`ClaudeRoutedAiModels`, `AnthropicAiModels`); the kernel reads it in `aiRoute`. Absent: `openrouter` for OpenRouter's, `google` for the rest.
    */
   readonly modelsRoute?: 'google' | 'openrouter' | 'anthropic';

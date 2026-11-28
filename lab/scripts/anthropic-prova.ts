@@ -1,4 +1,4 @@
-// The paid trial of the direct route to Anthropic (T585, ADR-0290): a few calls through the game's own AnthropicAiModels and the server's own
+// The paid trial of the direct route to Anthropic (T585, ADR-0291): a few calls through the game's own AnthropicAiModels and the server's own
 // AnthropicGate, in this process, with the author's key (ANTHROPIC_API_KEY, read here only from the .env files, never printed nor written).
 // Schemas on Haiku 5.5, Sonnet 5.5 and Opus 5.5, a call for a model of Google's answered by the Claude of its rank, a schema that goes in the
 // prompt, a photograph to Sonnet (the Artist's), and two calls of Opus with the same long system in parts, the second read from the cache. Every

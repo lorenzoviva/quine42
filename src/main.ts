@@ -90,7 +90,7 @@ async function bootAlone(client: UniverseClient | null, snap: UniverseSnapshot |
   // Without a key of Google, the player's own key of OpenRouter (T364, ADR-0197), or the server's: the same calls through the gate of this machine,
   // which knows who asks from the header (or the token) and pays with their key, never another's.
   const openrouter = !gemini && !params.has('offline') && !!(await soloLink.status())?.available;
-  // Claude on the direct route to Anthropic (T585, ADR-0290): where this machine's gate has a key, and there is no key of Google or who hosts said so.
+  // Claude on the direct route to Anthropic (T585, ADR-0291): where this machine's gate has a key, and there is no key of Google or who hosts said so.
   const claudeGate = params.has('offline') ? undefined : await AnthropicAiModels.status();
   const settings = { textModel: ai.textModel, limits: { text: ai.maxText }, thinking: ai.thinking, timeout: (ai.timeout ?? 120) * 1000 };
   const routed: AiModels | undefined = gemini ? new GeminiAiModels(settings) : openrouter ? new OpenRouterAiModels({ ...settings, fetchImpl: soloFetch }) : undefined;

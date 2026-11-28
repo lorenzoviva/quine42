@@ -9,7 +9,7 @@
 //                                      universes/.generation/<universo>.json, which is read again before every step
 //   --universi <cartella>              where the universes are (default universes/)
 //   --modello <id>, --sforzo <livello>  the model and the effort of the CLI for every call (default the CLI's own; T411)
-//   --via diretta|coda                 the direct route to Anthropic's API (T585, ADR-0290: AnthropicGate in this process, the key from the .env)
+//   --via diretta|coda                 the direct route to Anthropic's API (T585, ADR-0291: AnthropicGate in this process, the key from the .env)
 //                                      or the subscriptions' queue; default the direct route when ANTHROPIC_API_KEY is in the environment or in
 //                                      the .env, else the queue. On the direct route every call goes to the Claude of its rank (Flash-Lite ->
 //                                      Haiku 5.5, Flash -> Sonnet 5.5, the rest -> Opus 5.5), or all to --modello; --tetto is then a percentage of
@@ -123,7 +123,7 @@ export const viaOf = (o: Pick<CommonOptions, 'via' | 'envFile' | 'envValues'>): 
 const directEffort = (sforzo?: string): Effort | undefined => (sforzo === 'extra' ? 'xhigh' : (EFFORTS as readonly string[]).includes(sforzo ?? '') ? (sforzo as Effort) : undefined);
 
 /**
- * The direct route of a run (T585, ADR-0290): the gate in this process with the key of the .env (never in `process.env`, never printed), its daily
+ * The direct route of a run (T585, ADR-0291): the gate in this process with the key of the .env (never in `process.env`, never printed), its daily
  * cap and its ledger beside the universes, the models on its `direct()`; the week of the queue becomes the day of the cap.
  */
 export function directRoute(o: CommonOptions, cli: { model?: string; effort?: string }): { models: AiModels; weekly: () => Promise<WeeklyUsage | undefined>; said: string; gate: AnthropicGate } | string {

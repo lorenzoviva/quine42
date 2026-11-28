@@ -12,7 +12,7 @@ import { RoutedAiModels } from '../src/kernel/ai/subscription';
 import { directRoute, parseArgs, viaOf } from '../tools/generazione/genera';
 import { streamed } from './sicurezza/fixtures/anthropicStream';
 
-// T585, ADR-0290: the direct route to Anthropic's API. Fake upstream: nothing reaches Anthropic.
+// T585, ADR-0291: the direct route to Anthropic's API. Fake upstream: nothing reaches Anthropic.
 
 const KEY = 'sk-ant-api03-chiave-finta-0123456789';
 const call = (o: Partial<TextCall> = {}): TextCall => ({ agent: 'sculptor', task: 'model.sculpt', system: 'nucleo|sezione|focus', prompt: 'una rocca', ...o });

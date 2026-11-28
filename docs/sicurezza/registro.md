@@ -571,7 +571,7 @@ Modello di una voce:
 - Contromisura: la chiave solo nella memoria del varco (dal `.env` del server; `npm run genera` la legge dai `.env` senza metterla in `process.env`), mai in `worldEnv` né nei file del browser e del mondo; il corpo rifatto campo per campo (`messagesRequest`: modelli a elenco, Fable con `ANTHROPIC_FABLE`, `max_tokens` mai sopra l'elenco, solo parti di testo e immagini base64, al più quattro segni della cache di cinque minuti, `output_config` con `effort` e `format` soltanto, il resto lasciato fuori), a monte sempre a flusso e restituito come un messaggio senza il ragionamento; il tetto del giorno con ciò che ogni chiamata trattiene finché non torna (il prompt e tutta la risposta al listino), la spesa senza la chiave in `universes/.anthropic-spend.json`; la rotta solo loopback, stessa origine, solo JSON, solo nel server di sviluppo e nella preview (`server/production.ts` non la nomina); i mondi chiedono per il canale e sanno solo se Fable è ammesso e se chi ospita preferisce la via diretta; `ANTHROPIC_API_KEY` vuole `ANTHROPIC_TETTO_GIORNALIERO` in produzione; il workspace solo come id; una chiave rifiutata si dice senza la chiave. Resta, accettato: un processo di questa macchina spende fino al tetto del giorno (come V-002)
 - Task: T585
 - Test: `tests/sicurezza/anthropic.test.ts`, `tests/anthropic.test.ts`
-- Esito: chiusa da T585 (ADR-0290), 28/11/2026, branch `task/T585`: le contromisure nascono con il varco; la prova pagata (`lab/banco/anthropic/prova.md`) passa dal varco vero.
+- Esito: chiusa da T585 (ADR-0291), 28/11/2026, branch `task/T585`: le contromisure nascono con il varco; la prova pagata (`lab/banco/anthropic/prova.md`) passa dal varco vero.
 
 ## Le prove dell'autore
 

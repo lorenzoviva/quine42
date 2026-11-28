@@ -1,4 +1,4 @@
-// The direct route to Anthropic's API (T585, ADR-0290): the Council's calls to Claude through the Messages API, paid by the key of who hosts, which
+// The direct route to Anthropic's API (T585, ADR-0291): the Council's calls to Claude through the Messages API, paid by the key of who hosts, which
 // never comes here: the gate of the server (`server/anthropicProxy.ts`, AnthropicGate) adds it, as GeminiGate adds Google's. One door,
 // `/v1/messages`, behind a base (`/api/anthropic` in the browser of who plays alone on this machine, `anthropic:` over a world's channel, the
 // gate's own `direct()` in a command of this machine).
@@ -387,7 +387,7 @@ export class ClaudeRoutedAiModels implements AiModels {
 }
 
 /**
- * The models with the direct route where it is chosen (T585, ADR-0290): with a key of Anthropic's, and without Google's key or where who hosts says
+ * The models with the direct route where it is chosen (T585, ADR-0291): with a key of Anthropic's, and without Google's key or where who hosts says
  * so (`preferred`). With other models of the world (Google's, OpenRouter) Claude's calls only go there; without, every call (`claudeFor`).
  * `base` undefined: no other route. Otherwise the models as they were.
  */

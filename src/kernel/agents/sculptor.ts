@@ -60,7 +60,7 @@ export interface SculptorAiModels {
 
 /**
  * The route the world's models go along (T397): Google's key, or OpenRouter (`OpenRouterAiModels`, ADR-0193), or Claude also on the direct route to
- * Anthropic (T585, ADR-0290: `ClaudeRoutedAiModels`, `AnthropicAiModels`), where Claude's models are reached as on OpenRouter.
+ * Anthropic (T585, ADR-0291: `ClaudeRoutedAiModels`, `AnthropicAiModels`), where Claude's models are reached as on OpenRouter.
  */
 export type AiRoute = 'google' | 'openrouter' | 'anthropic';
 

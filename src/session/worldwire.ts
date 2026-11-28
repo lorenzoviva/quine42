@@ -25,7 +25,7 @@ export interface WorldOpen {
    * who hosts (`server`). The keys never come here: only who holds one (`keys`, ids), now and at every change (`setKeys`).
    */
   openrouter?: KeyPolicy;
-  /** Claude on the direct route to Anthropic over the channel (T585, ADR-0290): whether Fable may be asked, whether who hosts prefers it to Google's key. */
+  /** Claude on the direct route to Anthropic over the channel (T585, ADR-0291): whether Fable may be asked, whether who hosts prefers it to Google's key. */
   anthropic?: { fable: boolean; preferred: boolean };
   keys?: KeyHolders;
   /** Whether the server has accounts: tokens are verified over the channel. */
