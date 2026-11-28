@@ -10,6 +10,7 @@ import { cartoonRender, render, type Picture } from '../mj/photo';
 import { runMjx } from '../mj/run';
 import { rootTag, type Forms, type ModelInfo } from './forms';
 import type { FileMap } from './types';
+import { instanceSeed } from './rng';
 
 export interface LatheModelEntry {
   id: string;
@@ -108,7 +109,8 @@ export function latheExecute(
   const files = forms.includesOf(entry.id);
   const m = compileMjx(entry.xml, { ...(size ? { size } : {}), ...(Object.keys(files).length ? { files } : {}) });
 
-  const r = runMjx(m, seed, { snapshots: snapshotsCount, deadline: 10_000 });
+  // The seed of the game mixed, as the world runs the model (T570, ADR-0286).
+  const r = runMjx(m, instanceSeed(seed), { snapshots: snapshotsCount, deadline: 10_000 });
   const g = r.grid;
 
   let snapshots = r.snapshots ? [...r.snapshots] : [];

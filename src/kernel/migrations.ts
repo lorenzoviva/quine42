@@ -121,6 +121,13 @@ export const MIGRATIONS: readonly Migration[] = [
       'la semantica di MarkovJunior di mxgmn (T533): ogni programma gira come nell’originale, col suo caso (System.Random) e l’ordine delle sue corrispondenze, e ogni modello cambia aspetto (lo stesso concetto, un’altra istanza); i programmi di prima riscritti perché tengano il loro senso: le sequence annidate aperte, i nodi dopo una map portati dentro di lei, le regole che non cambiano niente tolte e quelle che possono scrivere ciò che c’è ristrette a ciò che cambiano, i pesi p delle regole di una one scritti come copie, p="0" di una prl tolto, i passi che il nostro motore faceva (convolution, path), d="2" tolto; nei modelli, negli strati degli ambienti e negli automi a regole; il rilievo collinare resta quello di prima. Ciò che va riscritto a mano (i cicli di un markov con dentro una sequence) va nelle mancanze',
     migrate: (files) => migrate0_11(files),
   },
+  {
+    from: '0.11',
+    to: '0.12',
+    descrizione:
+      'i semi delle istanze mescolati (T570): il gioco dà ancora alle istanze di un modello i semi 1…N, ma ogni programma gira col suo seme mescolato da un hash (instanceSeed), perché semi consecutivi tirano numeri simili e un modello cambiava poco da un’istanza all’altra; ogni modello cambia aspetto (lo stesso concetto, un’altra istanza), i file dell’universo e i piani restano come sono',
+    migrate: (files) => migrate0_12(files),
+  },
 ];
 
 /** The chain from the contract `from` to `to`, one step at a time; undefined when a step is missing (or `to` is not after `from`). */
@@ -1170,7 +1177,7 @@ export const patternFileFor0_6 = (text: string): string => patternLines0_6(text)
  */
 // 0.8 → 0.9 (T405) changes the density of the entries, not the programs: a handmade card keeps its own (ADR-0161).
 // 0.9 → 0.10 (T437) changes the terrains, not the programs. 0.10 → 0.11 (T533) writes a program of before for the original's semantics.
-const PROGRAM_STEPS: Readonly<Record<string, (xml: string) => string>> = { '0.5': programFor0_6, '0.6': (xml) => xml, '0.7': (xml) => xml, '0.8': (xml) => xml, '0.9': (xml) => xml, '0.10': (xml) => programFor0_11(xml) };
+const PROGRAM_STEPS: Readonly<Record<string, (xml: string) => string>> = { '0.5': programFor0_6, '0.6': (xml) => xml, '0.7': (xml) => xml, '0.8': (xml) => xml, '0.9': (xml) => xml, '0.10': (xml) => programFor0_11(xml), '0.11': (xml) => xml };
 
 /**
  * A program alone, of the contract `contract` (`X.Y`), as this kernel reads it (a handmade card's, T342): ported by every step from there
@@ -1541,4 +1548,13 @@ export function portShortfalls(files: FileMap): Array<Omit<ShortfallNote, 'who'>
     notes.push({ request: p.slice(7, -4), agent: 'sculptor', task: 'model.port', outcome: 'invalid', reason: `migrazione 0.10 → 0.11: ${left.map((n) => `riga ${n.line}, ${n.what}`).join('; ')}` });
   }
   return notes;
+}
+
+// --- 0.11 → 0.12 (T570, ADR-0286): the seeds of the instances mixed ---------------------------------------------------------------------
+// The game still gives a model's instances the seeds 1…N (`Forms.seedFor`), and saves, compares and shows those; what changes is the seed
+// the engine runs a program with (`instanceSeed`, src/kernel/rng.ts), so every model looks otherwise (the same concept, another instance)
+// and no file of a universe needs to change: the programs, the plans and the state stay as they are.
+
+function migrate0_12(files: FileMap): FileMap {
+  return files;
 }

@@ -348,6 +348,15 @@ runico del seme 0,034 contro 0,386: ai semi 1-6 sempre il blocco col libro). Il 
 ma la correlazione è dei semi, non del motore: si toglie mescolando il seme dell'istanza nelle forme del gioco (domanda 2 di
 [`T539.md`](../pipeline/domande/T539.md)).
 
+### 5.2 Coi semi mescolati (T570, contratto 0.12)
+
+La risposta A alla domanda 2: dal contratto 0.12 il gioco tiene i semi 1…N delle istanze e il programma gira col seme mescolato
+(`instanceSeed`, ADR-0286). La misura rifatta ([`lab/banco/conformita/varianza-0-12.md`](../../lab/banco/conformita/varianza-0-12.md)):
+l'altare runico varia ai semi del gioco come a semi lontani (a 24 semi 0,390 contro 0,388; 0,034 ai semi consecutivi). A sei semi il
+conteggio «varia meno di 0,05» resta sui 20-26 programmi su 368, ma **due gruppi indipendenti di semi del gioco fra loro danno già 25**:
+è il rumore di sei semi, e lo era in buona parte anche la cifra di T539. I cinque programmi che restano sotto in due gruppi, a 24 semi,
+variano ai semi del gioco quanto a semi lontani o di più: nessuno varia meno oltre il rumore.
+
 ## 6. La migrazione
 
 ### 6.1 Che cosa cambia
@@ -573,8 +582,8 @@ modelli di mxgmn come esempi; (8) le nostre estensioni che l'originale non ha (l
 - Le riscritture del § 6.2 sono contate, non fatte né fatte girare; quanti programmi del Concilio, riscritti, finiscano e passino i
   controlli lo dirà A1-8.
 - Che gli Scultori, con la semantica dell'originale e gli esempi di mxgmn, scrivano programmi che variano di più: nessuna prova pagata qui (T539 l'ha misurato sui programmi che esistono, § 5.1; la prova aspetta il tetto dell'autore).
-- Dal T539: i semi 1…N delle istanze correlano le scelte che una corsa fa coi primi numeri, nei due generatori (§ 5.1); quanto cambierebbe
-  mescolarli non è misurato nel gioco, solo nel banco a sei semi fissi.
+- Dal T539: i semi 1…N delle istanze correlavano le scelte che una corsa fa coi primi numeri (§ 5.1); dal T570 il gioco li mescola
+  (contratto 0.12, § 5.2). Non misurato: i programmi nuovi degli Scultori ai semi mescolati (la prova pagata di A1-14).
 - Dal T527: dopo una `map`, una `wfc` o i `pieces` la lista di un nodo si ritrova con una scansione, come nell'originale (i nodi dopo
   sono nuovi sulla griglia nuova). Dal T532 il registro oltre i 2 milioni di scritture si compatta fra un turno e l'altro e le liste restano
   quelle dell'originale; solo oltre gli 8 milioni (la memoria) ricomincia e lì una corsa con l'interruttore acceso lascia l'originale:

@@ -44,15 +44,15 @@ function universe0_9(palette: Record<string, TerrainDef> = PALETTE_0_9): FileMap
 
 describe('the migration 0.9 → 0.10 (T437)', () => {
   it('is a step of the chain, the one before 0.10 → 0.11 (T533, tests/migration-0.10.test.ts)', () => {
-    expect(KERNEL_CONTRACT).toBe('0.11');
-    expect(MIGRATIONS.at(-2)).toMatchObject({ from: '0.9', to: '0.10' });
-    expect(MIGRATIONS.at(-2)?.migratePlan).toBeUndefined();
+    expect(KERNEL_CONTRACT).toBe('0.12');
+    expect(MIGRATIONS.at(-3)).toMatchObject({ from: '0.9', to: '0.10' });
+    expect(MIGRATIONS.at(-3)?.migratePlan).toBeUndefined();
   });
 
   it('makes the water of a palette swum, with its depth and a pace of swimming; nothing else changes', () => {
     const files = universe0_9();
     const { files: out, applied } = migrateUniverse(files);
-    expect(applied.map((a) => a.slice(0, 9))).toEqual(['0.9→0.10:', '0.10→0.11']);
+    expect(applied.map((a) => a.slice(0, 9))).toEqual(['0.9→0.10:', '0.10→0.11', '0.11→0.12']);
     const tiles = json(out[TERRAIN]).tiles as Record<string, TerrainDef>;
     // The Cartographer's 1 was a pace of walking: the water's own; a pace of swimming already said stays.
     expect(tiles.w).toEqual({ ...PALETTE_0_9.w, cross: 'swim', depth: 'shallow', speed: SWIM_PACE });
@@ -62,7 +62,7 @@ describe('the migration 0.9 → 0.10 (T437)', () => {
     expect(crossingOf(tiles.v)).toBe('none');
     // The plans, the models, the rest of the universe: as they were.
     for (const p of Object.keys(files)) if (![TERRAIN, 'universe.json', SEED_FILE].includes(p)) expect(out[p], p).toBe(files[p]);
-    expect(json(out['universe.json'])).toMatchObject({ kernel: expect.stringMatching(/^0.11./), kernels: { from: '0.11' } });
+    expect(json(out['universe.json'])).toMatchObject({ kernel: expect.stringMatching(/^0.12./), kernels: { from: KERNEL_CONTRACT } });
     expect(json(out['universe.json']).nature).toBeUndefined();
   });
 
@@ -97,7 +97,7 @@ describe('the migration 0.9 → 0.10 (T437)', () => {
 
   it('a handmade card of 0.9 reads in 0.10 as it was: the programs do not change', () => {
     const xml = '<sequence values="BW"><one in="B" out="W"/></sequence>';
-    expect(portedProgram(xml, '0.9')).toEqual({ xml, contract: '0.11' });
+    expect(portedProgram(xml, '0.9')).toEqual({ xml, contract: KERNEL_CONTRACT });
   });
 
   it('opens an old universe with its water swum and the nature of today', async () => {

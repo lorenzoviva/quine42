@@ -87,17 +87,17 @@ function fill(support: Form, item: Form, from = OPEN.from): { spots: Spot[]; las
   return { spots, last: 'mai' };
 }
 
-// The seeds of the contract 0.11 (T533): under the original's semantics the instances are others, and credenza 1 wears its crest over the
-// whole top, barile 1 the ladle on its lid.
+// The seeds of the contract 0.12 (T570): the seed of an instance runs mixed, and the instances are others again: letto 2 and barile 4
+// have no flat top for the pot (barile 4 is the barrel with a bump on its lid).
 const FURNITURE: Array<[string, number]> = [
   ['banco', 1],
   ['banco', 2],
+  ['credenza', 1],
   ['credenza', 2],
-  ['credenza', 3],
   ['furniture', 1],
   ['furniture', 2],
   ['letto', 1],
-  ['letto', 2],
+  ['letto', 4],
   ['barile', 2],
 ];
 
@@ -128,7 +128,7 @@ describe('the spot, on the true shapes of the seed', () => {
 
   it('a sign, a fire, a barrel with a bump on its lid: no shelf holds the thing', async () => {
     const pot = await formOf('pot');
-    for (const [model, seed] of [['cartello', 1], ['falo', 1], ['barile', 1]] as Array<[string, number]>) {
+    for (const [model, seed] of [['cartello', 1], ['falo', 1], ['barile', 4]] as Array<[string, number]>) {
       expect(findSpot(supportOf(await formOf(model, seed)), shapeOf(pot), OPEN), `${model} ${seed}`).toEqual({ fail: 'no-shelf' });
     }
   });

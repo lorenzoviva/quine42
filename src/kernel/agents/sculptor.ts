@@ -31,6 +31,7 @@ import { isTileset, WORLD_NODE_LIMITS, worldNodeErrors } from '../validator';
 import { wornErrors, wornSections, type WornZone } from '../../mj/worn';
 import { isWorldPart, partContract, WORLD_PARTS, worldPartsIn } from '../worldparts';
 import type { LotStratum } from '../strata';
+import { instanceSeed } from '../rng';
 import type { Council } from './council';
 
 export type ModelCategory = 'simple' | 'figure' | 'structure';
@@ -900,7 +901,8 @@ function checkOnce(xml: string, cls: AssetClass, taglia: string | undefined, see
     if (nodes.length) return { xml, model, error: nodes.join('; ') };
     // Watched (T534): what does not finish says why, under MarkovJunior's semantics where a loop is easy to write.
     const watch = new StallWatch(model.program.program, { maxSteps: MODEL_STEPS, deadline: 8_000 });
-    const result = runMjx(model, seed, { deadline: 8_000, ceilings: WORLD_NODE_LIMITS, watch });
+    // The game's seed mixed, as the world runs it (T570, ADR-0286).
+    const result = runMjx(model, instanceSeed(seed), { deadline: 8_000, ceilings: WORLD_NODE_LIMITS, watch });
     if (!result.finished) return { xml, model, error: unfinished('il programma non finisce in 8 secondi', result, watch, model, 'ogni crescita deve avere steps') };
     // A structure that grows by rules is a whole of parts on the ground (T370, ADR-0206): what rests on the bottom is one body.
     const a = analyse(result, model.program.palette, { grounded: true, minHeight: leastHeight(cls, taglia), groundJoins: groundJoined(cls, taglia), base });
@@ -1071,7 +1073,7 @@ function bodyLine(cls: AssetClass, taglia?: string): string {
 /** What a procedural program did, node by node (T179), where it fell or at its first seed: the second request carries it. `files` are those it includes. */
 export function traceOf(c: Pick<Checked, 'xml' | 'failedAt' | 'base'>, cls: AssetClass, taglia?: string, files: MjxFiles = {}): string | undefined {
   try {
-    return traceText(compileMjx(c.xml, { size: checkBox(cls, c.failedAt?.taglia ?? taglia, c.base), ...(c.base ? { base: c.base } : {}), ...(Object.keys(files).length ? { files } : {}) }), c.failedAt?.seed ?? 1, { deadline: 8_000, tetto: 2500, forma: 'nodes' });
+    return traceText(compileMjx(c.xml, { size: checkBox(cls, c.failedAt?.taglia ?? taglia, c.base), ...(c.base ? { base: c.base } : {}), ...(Object.keys(files).length ? { files } : {}) }), instanceSeed(c.failedAt?.seed ?? 1), { deadline: 8_000, tetto: 2500, forma: 'nodes' });
   } catch {
     return undefined;
   }
@@ -1158,7 +1160,7 @@ export function planBlock(xml: string, cls: AssetClass, taglia?: string, files: 
     try {
       const model = compileMjx(src, { size: boxOf(cls, t), ...(Object.keys(files).length ? { files } : {}) });
       const watch = new StallWatch(model.program.program, { maxSteps: MODEL_STEPS, deadline: 8_000 });
-      const r = runMjx(model, seed, { deadline: 8_000, ceilings: WORLD_NODE_LIMITS, watch });
+      const r = runMjx(model, instanceSeed(seed), { deadline: 8_000, ceilings: WORLD_NODE_LIMITS, watch });
       if (!r.finished) errors.push(`${t}, seed ${seed}: ${unfinished('the plan does not finish in 8 seconds', r, watch, model, 'every growth needs steps')}`);
       const pal = model.program.palette;
       if (t === own) grids.push({ grid: r.grid, pal });
@@ -1368,7 +1370,7 @@ const compileOptions = (xml: string, cls: AssetClass, files: MjxFiles) => ({ ...
 /** The letters of the finished model, the drawn ones with how many voxels they colour: what an action rewrites. `files` are those it reads. */
 export function actionLetters(xml: string, cls: AssetClass, files: MjxFiles = {}): { background: string; letters: ActionLetter[] } {
   const model = compileMjx(xml, compileOptions(xml, cls, files));
-  const g = runMjx(model, 1, { deadline: 8_000 }).grid;
+  const g = runMjx(model, instanceSeed(1), { deadline: 8_000 }).grid;
   const counts = new Map<number, number>();
   for (const c of g.cells) counts.set(c, (counts.get(c) ?? 0) + 1);
   const pal = model.program.palette;
@@ -1402,7 +1404,7 @@ export function checkAction(xml: string, clip: string, name: string, cls: AssetC
     const a = model.actions.find((x) => x.name === name);
     if (!a) return { error: `manca <action name="${name}">` };
     const watch = new StallWatch(model.program.program, { maxSteps: MODEL_STEPS, deadline: 8_000 });
-    const r = runMjx(model, 1, { deadline: 8_000, watch });
+    const r = runMjx(model, instanceSeed(1), { deadline: 8_000, watch });
     if (!r.finished) return { error: unfinished('il modello non finisce più in 8 secondi', r, watch, model, 'ogni crescita deve avere steps') };
     const g = r.grid;
     const pal = model.program.palette;

@@ -1,0 +1,127 @@
+{
+ "varianza": [
+  {
+   "where": "seme",
+   "id": "betulla",
+   "seeds": 24,
+   "shape": 0.6777934028893993,
+   "letters": 0.8931840644531843,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme",
+   "id": "credenza",
+   "seeds": 24,
+   "shape": 0.24537756304997685,
+   "letters": 0.31467289277456356,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme",
+   "id": "fantasy-altare-runico",
+   "seeds": 24,
+   "shape": 0.3879957127545552,
+   "letters": 0.5087407171499299,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "seme",
+   "id": "viandante",
+   "seeds": 24,
+   "shape": 0.04874192634421491,
+   "letters": 0.09650529251184148,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "aurora",
+   "id": "credenza",
+   "seeds": 24,
+   "shape": 0.007246376811594203,
+   "letters": 0.007246376811594203,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme"
+   ]
+  },
+  {
+   "where": "mesa",
+   "id": "shape-herb",
+   "seeds": 24,
+   "shape": 0.6004115226337449,
+   "letters": 0.6004115226337449,
+   "constructs": [
+    "one",
+    "forme"
+   ]
+  },
+  {
+   "where": "neapolis",
+   "id": "shape-herb",
+   "seeds": 24,
+   "shape": 0.35070203058732813,
+   "letters": 0.35070203058732813,
+   "constructs": [
+    "one",
+    "forme"
+   ]
+  },
+  {
+   "where": "orichalcum",
+   "id": "shape-herb",
+   "seeds": 24,
+   "shape": 0.492718275008837,
+   "letters": 0.492718275008837,
+   "constructs": [
+    "one",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "orichalcum",
+   "id": "struttura-il-capanno-di-collaudo--medium",
+   "seeds": 24,
+   "shape": 0.11357848620529926,
+   "letters": 0.23498507840196894,
+   "constructs": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all"
+   ]
+  },
+  {
+   "where": "sidera",
+   "id": "shape-herb",
+   "seeds": 24,
+   "shape": 0.4965986394557823,
+   "letters": 0.4965986394557823,
+   "constructs": [
+    "one",
+    "forme",
+    "all"
+   ]
+  }
+ ]
+}

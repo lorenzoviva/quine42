@@ -90,29 +90,39 @@ describe('una cosa solida posata dentro una struttura non chiude il cammino (T51
   it('sulla soglia chiude, fuori dalla struttura no', async () => {
     const k = await boot();
     const kk = k as any;
-    // A structure of the seed's world with its form ready, and the generic furniture as the thing.
-    let sid: number | undefined;
-    for (let i = 0; i < 300 && sid === undefined; i++) {
+    // The structures of the seed's world with their form ready, and the generic furniture as the thing.
+    let sids: number[] = [];
+    for (let i = 0; i < 300 && !sids.length; i++) {
       k.tick(1 / 60);
       await new Promise((r) => setTimeout(r, 20));
-      sid = k.ecs.query('structure', 'form').find((id) => {
+      sids = k.ecs.query('structure', 'form').filter((id) => {
         const f = k.ecs.get(id, 'form');
         const p = k.ecs.get(id, 'pos');
         return !!k.forms.ready(f.model, f.seed, f.tint) && !!p && !!k.lotAt(p.x, p.y)?.lot.doors.length && !!kk.insideWalk(id);
       });
     }
-    expect(sid).toBeDefined();
-    const w = kk.insideWalk(sid!);
+    expect(sids.length).toBeGreaterThan(0);
     await k.forms.settled('furniture', 1);
     const thing = { model: 'furniture', seed: 1, yaw: 0, f: k.forms.ready('furniture', 1)! };
-    const p = k.ecs.get(sid!, 'pos');
-    const { chunk, lot } = k.lotAt(p.x, p.y)!;
     const S = k.config.chunkSize;
-    const door = lot.doors[0];
-    // From the lot's door to the middle of the structure: the doorway is somewhere on the way, and a thing there shuts the rooms behind it.
-    const dx = chunk.cx * S + (door % S) + 0.5, dy = chunk.cy * S + Math.floor(door / S) + 0.5;
+    // From the lot's door to the middle of the structure, and beside that line (T570: the instances of the seeds mixed are other buildings,
+    // whose doorway is not always on the straight line): a thing in the doorway shuts the rooms behind it, in some structure of the world.
     let shut = 0;
-    for (let t = 0; t <= 1.001; t += 0.05) if (kk.shutsInside(w, thing, dx + (p.x - dx) * t, dy + (p.y - dy) * t)) shut++;
+    let w: any;
+    for (const sid of sids) {
+      w = kk.insideWalk(sid);
+      const p = k.ecs.get(sid, 'pos');
+      const { chunk, lot } = k.lotAt(p.x, p.y)!;
+      const door = lot.doors[0];
+      const dx = chunk.cx * S + (door % S) + 0.5, dy = chunk.cy * S + Math.floor(door / S) + 0.5;
+      for (let t = 0; t <= 1.001 && !shut; t += 0.05)
+        for (const side of [0, -0.5, 0.5, -1, 1]) {
+          const len = Math.hypot(p.x - dx, p.y - dy) || 1;
+          const x = dx + (p.x - dx) * t + (-(p.y - dy) / len) * side, y = dy + (p.y - dy) * t + ((p.x - dx) / len) * side;
+          if (kk.shutsInside(w, thing, x, y)) shut++;
+        }
+      if (shut) break;
+    }
     expect(shut).toBeGreaterThan(0);
     // At the corner of the window it walks, out of the structure, nothing is shut.
     expect(kk.shutsInside(w, thing, w.x0 + 0.3, w.y0 + 0.3)).toBe(false);

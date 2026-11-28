@@ -11,7 +11,7 @@ import { opensOnThisKernel } from '../src/kernel/migrations';
 import { memoryStore } from '../src/kernel/repo';
 import type { FileMap } from '../src/kernel/types';
 import type { UniverseBackend } from '../src/kernel/universes';
-import { KERNEL_VERSION, runsOnThisKernel } from '../src/kernel/version';
+import { KERNEL_VERSION, runsOnThisKernel, KERNEL_CONTRACT } from '../src/kernel/version';
 
 class CountingModels extends MockAiModels {
   calls: string[] = [];
@@ -142,7 +142,7 @@ describe('a universe of the contract before, ported by the migrations (T317)', (
     const { k, ai, disk } = await open(withKernel('0.1.14', { from: '0.1' }));
     expect(k.faults.has('universe:kernel')).toBe(false);
     expect(k.readOnly()).toBeUndefined();
-    expect(JSON.parse(k.files['universe.json']).kernels).toEqual({ from: '0.11' });
+    expect(JSON.parse(k.files['universe.json']).kernels).toEqual({ from: KERNEL_CONTRACT });
     const head = k.repo.head();
     k.repo.write('world/prova.txt', 'x\n');
     const c = k.repo.commit('il Concilio scrive', 'agent');

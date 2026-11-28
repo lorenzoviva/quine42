@@ -29,7 +29,9 @@
 //                                                                              ours as the contract 0.11 runs them (T539, A1-14: ported by
 //                                                                              `portProgram`, under the original's semantics), with --prima also
 //                                                                              as they were (the text on the disk under ours; the seed of 0.10
-//                                                                              from git at --seme-prima)
+//                                                                              from git at --seme-prima); at the game's seeds (1-K mixed,
+//                                                                              T570; --da N the seeds N+1…N+K), --consecutivi 1-K as before
+//                                                                              0.12, --sparsi far apart; --solo id,… only those
 //   npx vite-node lab/scripts/conformita-mj.ts -- --censimento [--universi <cartella>]
 //                                                                              what of ours the original does not have, what it would read
 //                                                                              otherwise, what an export must translate (static, no runs)
@@ -53,6 +55,7 @@ import { symbolName } from '../../src/mj/symbols';
 import { parseXml, type XmlElement } from '../../src/mj/xml';
 import { CLASSES } from '../../src/mj/classes';
 import { cellarVoxels, entryBox, rootTag, type ModelInfo } from '../../src/kernel/forms';
+import { instanceSeed } from '../../src/kernel/rng';
 
 const args = process.argv.slice(2).filter((a) => a !== '--');
 const flag = (k: string) => args.includes(`--${k}`);
@@ -488,11 +491,17 @@ interface VarianceRow {
 
 function varianza(report: Report): void {
   const K = Number(opt('semi') ?? 6);
-  // The seeds 1-K, as the game gives a model's instances (`Forms.seedFor`: 1 + hash % seeds); with --sparsi K seeds far apart (T539:
-  // System.Random of .NET draws alike on consecutive seeds, and MarkovJunior's own seeds are random ints).
-  const seeds = Array.from({ length: K }, (_, i) => (flag('sparsi') ? (Math.imul(i + 1, 2654435761) >>> 1) || 1 : i + 1));
+  // --da N: the game's seeds N+1…N+K (T570), another draw of the same kind, to read how much six seeds wander.
+  const FROM = Number(opt('da') ?? 0);
+  // The seeds the game runs a model's instances with: 1-K (`Forms.seedFor`: 1 + hash % seeds) mixed (`instanceSeed`, T570, contract
+  // 0.12); with --consecutivi the seeds 1-K as they are, as the game ran them before 0.12; with --sparsi K seeds far apart (T539: System.Random
+  // of .NET draws alike on consecutive seeds, and MarkovJunior's own seeds are random ints).
+  const seeds = Array.from({ length: K }, (_, i) => (flag('sparsi') ? (Math.imul(i + 1, 2654435761) >>> 1) || 1 : flag('consecutivi') ? i + 1 : instanceSeed(FROM + i + 1)));
   const rows: VarianceRow[] = [];
+  // --solo id,…: only these programs (T570: the few that still vary less, at more seeds).
+  const onlyIds = opt('solo')?.split(',');
   const measure = (where: string, id: string, runs: () => string[], empty: string, xml: string) => {
+    if (onlyIds && !onlyIds.includes(id.replace(/-mj$/, ''))) return;
     let grids: string[];
     try {
       grids = runs();

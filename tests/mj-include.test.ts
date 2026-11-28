@@ -7,6 +7,7 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { FormCache, formKey, Forms, InlineRunner } from '../src/kernel/forms';
+import { instanceSeed } from '../src/kernel/rng';
 import { modelErrors, ruleFileErrors, Validator } from '../src/kernel/validator';
 import type { Grid3 } from '../src/mj/engine';
 import { compileMjx, MJX_INCLUDE_COUNT, MJX_INCLUDE_DEPTH, mjxIncludes, patternText } from '../src/mj/model';
@@ -189,7 +190,7 @@ describe('la cache delle forme e il validatore', () => {
     expect(solid(torre2!.result!.grid)).toBe(7 * 7 + 3);
     expect(forms.get('pino', 1)!.key).toBe(pino.key);
     // A program that reads no file keeps its key as before (ADR-0108).
-    expect(formKey(forms.request('pino', 1)!)).toBe(JSON.stringify(['1', null, null, null]) + library(PARAPET)['models/pino.xml']);
+    expect(formKey(forms.request('pino', 1)!)).toBe(JSON.stringify([String(instanceSeed(1)), null, null, null]) + library(PARAPET)['models/pino.xml']);
   });
 
   it('un include che manca torna col motivo; i file di regole si controllano', () => {

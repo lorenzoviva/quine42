@@ -3,6 +3,9 @@
 Data: 2026-11-28 · kernel 0.11.4 · Studio: [`docs/design/markov-allineamento.md`](../../../docs/design/markov-allineamento.md) § 5 e § 5.1 ·
 Nessuna chiamata ai modelli.
 
+> Dal contratto 0.12 (T570) il gioco mescola i semi delle istanze: la misura ai semi del gioco rifatta è in
+> [`varianza-0-12.md`](varianza-0-12.md).
+
 La misura di T500 (§ 5 dello studio) rifatta sul motore allineato: ogni programma **come il contratto 0.11 lo fa girare** (portato da
 `portProgram` con i file che importa, la semantica dell'originale; il forte dell'autore la sua copia per lo 0.11,
 `lab/mjx/models/handmade/forte-handmade-mj.xml`, perché il porto lascia a mano i suoi cicli) accanto a **com'era** (il testo sul disco col

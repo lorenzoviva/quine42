@@ -105,8 +105,9 @@ describe("the Sculptor's checks on the bench's buildings (T413)", () => {
       const f = program('casa', giro, nome);
       if (!fs.existsSync(f)) continue;
       // Under the contract 0.11 (T533, ADR-0278) the programs of the first round are other instances: the country house has one room on the
-      // ground at seed 2 of Large, the farm no more kinds at Huge than at Large; written for our semantics, they go back to the Sculptor.
-      const no = giro === 'giro1' ? ({ villetta: /stanze: una stanza a terra/, fattoria: /^varietà: alla taglia Enorme/ } as Record<string, RegExp>)[nome] : undefined;
+      // ground at seed 2 of Large; written for our semantics, they go back to the Sculptor. Under 0.12 (T570, the seeds mixed) the farm
+      // falls earlier, at seed 4 of Large with one storey (under 0.11 no more kinds at Huge than at Large).
+      const no = giro === 'giro1' ? ({ villetta: /stanze: una stanza a terra/, fattoria: /^taglia Grande, seme 4: piani: 1/ } as Record<string, RegExp>)[nome] : undefined;
       it(`${nome} of T413 (${giro}), written with the new prompt: ${no ? 'no longer passes under the contract 0.11, and says why' : 'passes as a dwelling'}`, () => {
         const xml = bare(read(f));
         const error = checkProgram(xml, structure, undefined, filesOf(xml, bundledFiles), { dwelling: true }).error;

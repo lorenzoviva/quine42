@@ -7,7 +7,10 @@ import { geoOf, geoWhenReady, geometryCount, trimGeometries } from '../src/rende
 import { askCampusModels } from '../src/render/corona3d';
 import type { MeshData } from '../src/mj/mesh';
 import type { FormMeshes, MeshAnswer, MeshRead, WorkerAnswer } from '../src/render/worker';
-import { hashStr } from '../src/kernel/rng';
+import { hashStr, instanceSeed } from '../src/kernel/rng';
+
+/** The game's seed of a request (T570): a request carries it mixed (`instanceSeed`), the jobs are counted by the seed asked. */
+const GAME_SEED = new Map(Array.from({ length: 16 }, (_, i) => [instanceSeed(i + 1), i + 1]));
 
 const PROGRAM = '<sequence values="BW"><box at="0 0 0" size="1 1 1" color="W"/></sequence>';
 /** Many steps on a big box: longer than a millisecond on any machine. */
@@ -171,7 +174,7 @@ function limited(limit: number, kb: number, store: MemoryFormStore | IdbFormStor
         postMessage: (m: { id: number; req: FormRequest }) => {
           // A worker with no IndexedDB: the store reads the meshes itself.
           if ('read' in m) return void setTimeout(() => worker.onmessage!({ data: { id: m.id, read: true } satisfies MeshAnswer } as MessageEvent));
-          jobs.push(m.req.seed);
+          jobs.push(GAME_SEED.get(m.req.seed) ?? m.req.seed);
           setTimeout(() => worker.onmessage!({ data: { id: m.id, ok: true, result: drawn(kb, m.req.seed), finished: true } satisfies WorkerAnswer } as MessageEvent));
         },
         terminate() {},

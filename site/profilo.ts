@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { makeRenderer } from '../src/render/gpu';
 import { runForm, VPT } from '../src/kernel/forms';
+import { instanceSeed } from '../src/kernel/rng';
 import { meshVoxels } from '../src/mj/mesh';
 import { boxOf, classOf } from '../src/mj/classes';
 import { PROFILE_LIMITS, repairProfile, type Profile } from '../src/kernel/wanderers';
@@ -142,7 +143,8 @@ class AvatarViewer {
       try {
         const persona = classOf('persona');
         const size = /<\w+[^>]*\ssize="/.test(look.xml) || !persona ? undefined : boxOf(persona);
-        const r = runForm({ xml: look.xml, seed, vpt: VPT, model: 'viandante', ...(size ? { size } : {}), ...(look.tinta ? { tint: { symbol: look.tinta, color: cloak } } : {}) });
+        // The seed of the profile mixed, as the world runs the wanderer (T570, ADR-0286).
+        const r = runForm({ xml: look.xml, seed: instanceSeed(seed), vpt: VPT, model: 'viandante', ...(size ? { size } : {}), ...(look.tinta ? { tint: { symbol: look.tinta, color: cloak } } : {}) });
         const m = meshVoxels(r.grid, r.palette, { vpt: VPT });
         geo = new THREE.BufferGeometry();
         // Engine axes (x, y, z up) are three.js (x, z, y) in meshVoxels already.
