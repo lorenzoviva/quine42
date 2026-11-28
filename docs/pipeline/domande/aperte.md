@@ -2,7 +2,7 @@
 
 L'elenco unico (richiesta dell'autore, 04/11): l'orchestratore lo tiene aggiornato e lo riporta in chat. I numeri non cambiano; una risposta toglie la riga.
 
-- **D/T577 (aperta, 29/11 — Neon al posto di Argon come Scultore delle strutture sulla via di Google dall'1/12?, `domande/T577.md`):** il giro via API regge il criterio di T516 (11 su 12, 0,63 $ a riuscita contro 0,74 $ di Argon dall'1/12, la chiamata più lunga 110 s); 1) sì, un task subito, prezzo letto da Google in `prices.ts`, kernel Z+1 (consiglio); 2) prima la riga del seme nel prompt dell'Architetto, poi lo scambio; 3) resta Argon.
+- **D/T577 (chiusa, autore 29/11: opzione 1 → T590, Neon al posto di Argon sulla via di Google dall'1/12)**
 - **D/T539 (chiusa, autore 28/11: 1A tre giri col tetto di 5 $ → T571; 2A semi delle istanze mescolati, contratto 0.12 → T570, prima della prova)**
 - **D/T516 (chiusa, autore 28/11: opzione 1 → tetti a 2, T576; giro di Neon via API approvato col tetto di 10 $ → T577)**
 - **D/T524 (chiusa, autore 28/11: tutte le proposte → T578-T584)**

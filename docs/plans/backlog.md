@@ -7306,7 +7306,7 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Browser: no.
 - Quando è fatto: commit su `task/T576`; `domande/T516.md` è già chiusa dall'orchestratore. Sicurezza: nessuna superficie nuova.
 
-### T577 · Neon come Scultore delle strutture via API di Gemini: il giro pagato — `in attesa`
+### T577 · Neon come Scultore delle strutture via API di Gemini: il giro pagato — `fatto` (`5463edf6`)
 - Pipeline: claude · sforzo high · stima 3% · approvato · priorità 2
 - Step: —
 - Contesto: l'autore il 28/11 in chat approva il primo passo della proposta di `lab/banco/taglie/modelli/neon.md` § 2 «La proposta»: lo stesso banco dello Scultore con `--modelli gemini-4-neon` sulla **chiave API di Gemini** (non su `agy`), **tetto 10 $** su una cartella nuova. Il giro su `agy` di T516 (`dossier T516`) ha dato 10 riuscite su 12, voti 6-9, ~0,70 $ a riuscita, ma non può dire il costo vero (senza involucro, con la cache implicita di Google), il ragionamento dell'API a `low` né lo schema JSON. Argon, lo Scultore delle strutture sulla via di Google, raddoppia di prezzo dall'1/12.
@@ -7430,3 +7430,12 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Browser: no.
 - Quando è fatto: commit su `task/T589`; poi l'orchestratore integra T589, e `integra T587` toglie worktree e branch. Sicurezza: nessuna superficie nuova oltre la voce di T587 (ora V-051).
 - Esito: fuso T587 nel base; la sua voce di sicurezza da V-050 diventa V-051 (registro, tabella delle prove, catalogo, test, ADR-0292 e indice degli ADR), V-050 resta di Anthropic; in AGENTS.md la regola 9 della base più l'inciso breve su `server/spendFile.ts`; kernel invariato a 0.12.3; censimento del glossario rigenerato; typecheck e suite intera verdi. Come in T587, non è provato con un vero salto della corrente. Sicurezza: nessuna superficie nuova oltre V-051.
+
+### T590 · Neon come Scultore delle strutture e delle importanti sulla via di Google dall'1/12 — `da fare`
+- Pipeline: claude · sforzo high · stima 4% · approvato · priorità 1
+- Step: —
+- Contesto: D/T577 chiusa dall'autore il 29/11 con l'opzione 1 (`docs/pipeline/domande/T577.md`). Il giro via API di T577 (`dossier T577`, `lab/banco/taglie/modelli/neon.md` § 2): 11 su 12, 0,63 $ a riuscita contro 0,74 $ di Argon dall'1/12, chiamata più lunga 110 s, schema JSON 8 su 8. Argon raddoppia di prezzo dall'1/12, fra due giorni.
+- Cosa fare: (1) `DEFAULT_SCULPTORS.structure` e `important` a `gemini-4-neon` sulla via di Google dall'1/12, Argon fino al 30/11 (come `importanteFino`); OpenRouter e la via diretta ad Anthropic restano su Opus; (2) il prezzo di Neon letto sulla pagina dei prezzi di Google, con la data, in `src/kernel/ai/prices.ts` (basta anche a `GeminiGate`, che ammette i modelli di `PRICES`); se la pagina non lo dice, il listino dell'annuncio del 18/11 detto nell'esito; (3) il censimento, la stima della lobby, i test; (4) ADR e riga di `AGENTS.md` (Stack/Scultore), kernel `Z`+1. Il punto 3 della proposta (la riga del seme nel prompt dell'Architetto) resta fuori: è un task a parte.
+- Test: quelli dei modelli dello Scultore, dei prezzi e della lobby; suite intera e typecheck coi turni.
+- Browser: no.
+- Quando è fatto: dall'1/12 sulla via di Google le strutture e le importanti vanno a Neon, prima ad Argon (test con la data); prezzo con la fonte; suite e typecheck verdi. Mai stampare la chiave. Sicurezza: nessuna superficie nuova (o la voce).
