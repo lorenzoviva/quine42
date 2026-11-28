@@ -7187,7 +7187,7 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Quando è fatto: commit su `task/T563`; poi l'orchestratore integra T563, e `integra T535` toglie worktree e branch. Sicurezza: nessuna superficie nuova.
 - Esito: fusa T535 in `task/T563`: nel conflitto di `docs/design/markov-allineamento.md` restano entrambe le note, A1-10 sopra A1-9 (dalla più recente); gli altri file di T535 (prompt dello Scultore, test, misure, AGENTS.md, glossario, architettura-dettagli) fusi senza conflitti; kernel invariato (0.11.1); typecheck verde; suite intera verde (4409 passati, 1 fallimento atteso, 1 saltato), verdi anche sculptor-architect-guide, sculptor-trades, sculptor-structures e documenti; sicurezza: nessuna superficie nuova.
 
-### T566 · Integrare T537 nel base (conflitto in AGENTS.md) — `da fare`
+### T566 · Integrare T537 nel base (conflitto in AGENTS.md) — `fatto` (`eb4b26fc`)
 - Pipeline: claude · sforzo medium · stima 2% · approvato · priorità 0
 - Step: 44
 - Contesto: `integra T537` (A1-12, la varianza fra i semi nei controlli dello Scultore, ADR-0282 dopo la rinumerazione, kernel 0.11.3) si è fermato su un conflitto in `AGENTS.md`: nel frattempo il base ha integrato T536 (A1-11, gli esempi di mxgmn, ADR-0281, anche lui kernel 0.11.3). Nasce da T537 e T536: `dossier T537`, `dossier T536`.
@@ -7195,3 +7195,4 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Test: suite intera e typecheck coi turni.
 - Browser: no.
 - Quando è fatto: commit su `task/T566`; poi l'orchestratore integra T566, e `integra T537` toglie worktree e branch. Sicurezza: nessuna superficie nuova.
+- Esito: T537 fusa sopra T536 in `task/T566`; in `AGENTS.md` restano tutte e due le aggiunte (gli esempi di mxgmn, ADR-0281, e la varianza fra i semi, ADR-0282); ADR invariati; kernel 0.11.4 in version.ts, package.json e universe.json, e nelle righe di T537 di `docs/adr/README.md` e `docs/architettura-dettagli.md`; censimento del glossario rigenerato; typecheck e suite intera verdi (4436 passati, 1 fallimento atteso, 1 saltato). Sicurezza: nessuna superficie nuova.

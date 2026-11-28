@@ -20,7 +20,7 @@ import { act, ACT_MS, ACT_STEPS, runMjx } from '../../mj/run';
 import { MODEL_STEPS, StallWatch, unfinished } from '../../mj/stall';
 import { isNoteLine, symbolName } from '../../mj/symbols';
 import { traceText } from '../../mj/trace';
-import { planDistance, planView, sectionHeights, shapeDistance, sideBySide, viewsText } from '../../mj/views';
+import { fillDistance, planDistance, planView, sectionHeights, shapeDistance, sideBySide, viewsText } from '../../mj/views';
 import { meshVoxels } from '../../mj/mesh';
 import { cellarVoxels, classSeeds, groundOfForm, habitablePartsOf, holesOf, vptOf, walkIn, waterlineOf, type ModelInfo } from '../forms';
 import { measureVessel, vesselErrors, VESSEL_LEAST } from '../../mj/vessel';
@@ -565,6 +565,8 @@ export interface Checked {
   cellarOnly?: boolean;
   /** It came in without the cellar the request asked for (T417, ADR-0091 point 3). */
   cellarless?: boolean;
+  /** What does not stop it but is said (T537): its seeds make the same shape, in a class that must vary (`VARIANCE_CHECK`). */
+  warning?: string;
 }
 
 /** The files of models/ a program reads (T333-T335), from the universe's: tilesets, tiles, samples, rule files, programs it imports. */
@@ -687,7 +689,13 @@ export function checkProgram(xml: string, cls: AssetClass, taglia?: string, file
   if (cls.id === 'cover') return checkCover(xml, cls, files);
   // An arm of a line (T549): every seed the world turns, from the middle to the edge, the edge the same at every seed and both ways.
   if (cls.id === 'arm') return checkArm(xml, cls, files);
-  if (!procedural(cls, taglia)) return checkOnce(xml, cls, taglia, 1, files);
+  if (!procedural(cls, taglia)) {
+    const c = checkOnce(xml, cls, taglia, 1, files);
+    if (c.error || !mustVary(cls)) return c;
+    // One run more (T537): the second seed, only to see whether it is another thing.
+    const second = checkOnce(xml, cls, taglia, 2, files).result;
+    return second ? withVariance(c, [[1, c.result!], [2, second]], cls, taglia) : c;
+  }
   // A procedural structure (ADR-0160): every seed the world shows at its size, and the first at the next size, which shares it.
   xml = withoutSize(xml);
   const [own, next] = triedSizes(cls, taglia);
@@ -717,7 +725,51 @@ export function checkProgram(xml: string, cls: AssetClass, taglia?: string, file
   const [smallT, largeT] = sizeRank(own) < sizeRank(next) ? [own, next] : [next, own];
   const v = small.composition && large.composition && varietyError(small.composition, large.composition, sizeOf(smallT)!.name, sizeOf(largeT)!.name);
   if (v) return { ...first!, xml, failedAt: { taglia: largeT, seed: 1 }, error: v, others: besides(1) };
-  return { ...first!, others: besides(1) };
+  // The seeds at its own size, which all passed (T537): another building of the same kind at each, or said.
+  const seeds = [...ran.entries()];
+  return { ...(mustVary(cls) ? withVariance(first!, seeds, cls, own) : first!), others: besides(1) };
+}
+
+/**
+ * The check of the variance between seeds (T537, A1-12 of docs/design/markov-allineamento.md, answer 6 of T500): a model of the classes that
+ * must be another thing at each seed (trees, bushes, rocks, houses, structures) whose seeds fill the same voxels, the median of the pairs
+ * (`fillDistance`) under `shape` (the threshold of `lab/banco/varianza.ts`, T180), is said: a warning (`Checked.warning`) that does not stop
+ * it, an error that goes back to the Sculptor if `error` (the author's switch). A thing in one box runs one seed more, the second; a
+ * structure that grows by rules compares the seeds it is already checked at. Without any chance in it (forms, `all`, `prl` without a
+ * coin) a program makes the same thing at every seed: half of the seed's and of the Council's programs (§ 5).
+ */
+export const VARIANCE_CHECK: { classes: readonly string[]; shape: number; error: boolean } = {
+  classes: ['tree', 'bush', 'rock', 'building', 'structure'],
+  shape: 0.01,
+  error: false,
+};
+
+/** Whether a model of a class must vary between its seeds (`VARIANCE_CHECK`). */
+export const mustVary = (cls: AssetClass): boolean => VARIANCE_CHECK.classes.includes(cls.id);
+
+const median = (v: number[]): number => {
+  const s = [...v].sort((a, b) => a - b);
+  return s.length % 2 ? s[(s.length - 1) / 2]! : (s[s.length / 2 - 1]! + s[s.length / 2]!) / 2;
+};
+
+/**
+ * How much the seeds of a run fill different voxels (T537): the median of `fillDistance` over the pairs, 0 the same shape at every seed;
+ * undefined with fewer than two seeds.
+ */
+export function seedVariance(runs: ReadonlyArray<readonly [number, RunResult]>, palette: Record<string, PaletteEntry>): number | undefined {
+  const d: number[] = [];
+  runs.forEach(([, a], i) => runs.slice(i + 1).forEach(([, b]) => d.push(fillDistance(a.grid, b.grid, palette))));
+  return d.length ? median(d) : undefined;
+}
+
+/** A checked program with what the variance between its seeds says (`VARIANCE_CHECK`): the same, a warning, or an error. */
+function withVariance(c: Checked, runs: ReadonlyArray<readonly [number, RunResult]>, cls: AssetClass, taglia: string | undefined): Checked {
+  if (!c.model) return c;
+  const v = seedVariance(runs, c.model.program.palette);
+  if (v === undefined || v >= VARIANCE_CHECK.shape) return c;
+  const comma = (x: number) => String(x).replace('.', ',');
+  const said = `varianza: i semi ${runs.map(([s]) => s).join(', ')} riempiono quasi gli stessi voxel (forma ${comma(Math.round(v * 1000) / 1000)}, almeno ${comma(VARIANCE_CHECK.shape)}): un modello della classe «${cls.name}» cambia forma a ogni seme; lascia che il seme scelga (la crescita con one, le prl con p, path, wfc), con le forme come ancore`;
+  return VARIANCE_CHECK.error ? { ...c, failedAt: { taglia: sizeOf(taglia)?.id ?? cls.taglia, seed: runs[1]?.[0] ?? 2 }, error: said } : { ...c, warning: said };
 }
 
 /**
@@ -1189,7 +1241,7 @@ async function write(c: Council, req: SculptRequest, cls: AssetClass, model: str
   const images: string[] = [];
   if (req.previous) prompt += `\n\nIts current program:\n${req.previous}\n${req.desiderio ? `What is wished: ${req.desiderio}\n` : ''}Redo it: answer with the whole program.`;
   if (previous) {
-    prompt += `\n\nYour program:\n${previous.checked.xml}\nThe attached image shows it from four sides. The Artist gave it ${previous.critique.score}/10.\nProblems: ${previous.critique.problems.join('; ') || '—'}\nAdvice: ${previous.critique.advice.join('; ') || '—'}${seen(previous.checked)}\nImprove it: answer with the whole program.`;
+    prompt += `\n\nYour program:\n${previous.checked.xml}\nThe attached image shows it from four sides. The Artist gave it ${previous.critique.score}/10.\nProblems: ${previous.critique.problems.join('; ') || '—'}\nAdvice: ${previous.critique.advice.join('; ') || '—'}${previous.checked.warning ? `\nThe kernel notes: ${previous.checked.warning}` : ''}${seen(previous.checked)}\nImprove it: answer with the whole program.`;
     images.push(views(previous.checked));
   }
   const call = async (p: string) => {
@@ -1218,7 +1270,11 @@ async function write(c: Council, req: SculptRequest, cls: AssetClass, model: str
       xml = await call(i === 0 ? prompt : `${prompt}\n\nThe program you wrote:\n${last!.xml.slice(0, proc ? 24_000 : 6000)}\nIt does not pass: ${proc ? withMeaning(last!.error!) : last!.error}${seen(last!)}\nFix it and answer with the whole program.`);
     }
     last = checkProgram(xml, cls, req.taglia, filesOf(xml, c.files), { dwelling: dwellingOf(req), ...(req.cellar ? { cellar: req.cellar } : {}) });
-    if (!last.error) return { checked: last, calls };
+    if (!last.error) {
+      // The variance between seeds (T537): said, and in the revision's request if there is one; it comes in all the same.
+      if (last.warning) c.say('kernel', 'info', `«${req.nome}»: ${last.warning.slice(0, 160)}`, 'sculptor', 'model.sculpt');
+      return { checked: last, calls };
+    }
     c.say('kernel', 'scarta', `«${req.nome}»: ${last.error.slice(0, 160)}`, 'sculptor', 'model.sculpt');
   }
   // A structure whose cellar does not hold comes in without it (ADR-0091 point 3): the same program, nothing under the ground, if it passes so.
@@ -1262,7 +1318,9 @@ export async function sculpt(c: Council, req: SculptRequest, m: SculptorAiModels
     c.say('sculptor', 'errore', `«${req.nome}»: nessun programma valido`, undefined, 'model.sculpt');
     return undefined;
   }
-  const best = candidates.reduce((a, b) => ((b.critique?.score ?? -1) > (a.critique?.score ?? -1) ? b : a));
+  // The Artist's vote decides; at the same vote the program whose seeds vary (T537).
+  const rank = (k: (typeof candidates)[number]) => (k.critique?.score ?? -1) * 2 + (k.checked.warning ? 0 : 1);
+  const best = candidates.reduce((a, b) => (rank(b) > rank(a) ? b : a));
   const score = best.critique?.score;
   // A procedural structure keeps no box of its own: every size that shares it runs it in its own (ADR-0160).
   const place = (x: string) => (procedural(cls, req.taglia) ? withoutSize(x) : withSize(x, boxOf(cls, req.taglia)));

@@ -240,6 +240,25 @@ export function shapeDistance(a: Grid3, b: Grid3, palette: Record<string, Palett
   return union ? differ / union : 0;
 }
 
+/**
+ * How much two grids of the same box differ in what they fill (T537, the «forma» of `docs/design/markov-allineamento.md` § 5): of the cells
+ * drawn in either, the share drawn in only one; 0 the same shape whatever its letters, 1 nothing in common. What the Sculptor's check of the
+ * variance between seeds measures (`VARIANCE_CHECK`): a seed that only repaints the same thing has changed nothing.
+ */
+export function fillDistance(a: Grid3, b: Grid3, palette: Record<string, PaletteEntry>): number {
+  const drawn = (g: Grid3) => g.alphabet.map((c, i) => i > 0 && !!palette[c]?.color && !palette[c]?.hidden);
+  const da = drawn(a), db = drawn(b);
+  const n = Math.min(a.cells.length, b.cells.length);
+  let union = 0, differ = 0;
+  for (let i = 0; i < n; i++) {
+    const fa = !!da[a.cells[i]!], fb = !!db[b.cells[i]!];
+    if (!fa && !fb) continue;
+    union++;
+    if (fa !== fb) differ++;
+  }
+  return union ? differ / union : 0;
+}
+
 export function planDistance(a: Grid3, b: Grid3, palette: Record<string, PaletteEntry>): number {
   const pa = planView(a, palette, { step: 1 }).plan.split('\n');
   const pb = planView(b, palette, { step: 1 }).plan.split('\n');
