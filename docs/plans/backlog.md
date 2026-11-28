@@ -6910,12 +6910,13 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Quando è fatto: come la riga.
 - Esito: il validatore, i controlli dello Scultore (`checkOnce`, il piano, `checkAction`) e le carte fatte a mano dicono perché un programma non finisce (`StallWatch`/`stallReason` in `src/mj/stall.ts`; d8, c4 e i piani del forte col motivo giusto); avvisi statici (`loopHints`) nel motivo e nell'editor, ristretti ai casi che non finiscono davvero (sul seme solo il circuito); `WFC_STEPS` e i budget del mondo rivisti (i tetti non cambiano); ADR-0279, AGENTS.md, studio, glossario; kernel 0.11.1; typecheck verde; suite intera: un solo fallimento (handmade, l'orologio letto due volte), corretto e rifatti verdi i quattro file toccati, ma la suite intera non è stata rifatta dopo la correzione; non provati gli avvisi sugli universi; sicurezza: nessuna superficie nuova.
 
-### T535 · A1-10: i prompt dello Scultore con la semantica dell'originale — `da fare`
+### T535 · A1-10: i prompt dello Scultore con la semantica dell'originale — `fatto` (`e6da702e`)
 - Pipeline: claude · sforzo high · stima 5% · approvato · priorità 0
 - Step: 44
 - Contesto: § 8 riga A1-10; risposte 4 («`p` solo nella `prl`») e 8 (A: le forme come ancore, la crescita a regole). Dipende da T533.
 - Cosa fare e test: come la riga A1-10. Browser: no.
 - Quando è fatto: come la riga, con la misura dei token.
+- Esito: il nucleo e l'Architetto del prompt dello Scultore insegnano la semantica dell'originale (i rami come cicli, `p` moneta della sola `prl`, `path` che rifà col ciclo che toglie la partenza raggiunta, i nodi della `map` come figli e la corsa che finisce, le forme come ancore e la crescita che varia; all'Architetto lo scheletro senza sequenze annidate, i piani a moneta su una cella sola, le vie con `path`; al Paesaggista il ramo a moneta); ogni idioma gira sul motore allineato in `tests/sculptor-architect-guide.test.ts`, 4 test nuovi; token con countTokens in `misure-a1-10.md`: +315 al nucleo, +247 all'Architetto, tetti dei test alzati di tanto; non toccati i prompt del Musicista e del Cartografo; non provato con chiamate pagate che gli Scultori scrivano programmi più vari (A1-14).
 
 ### T536 · A1-11: i modelli di mxgmn come esempi — `da fare`
 - Pipeline: claude · sforzo high · stima 4% · approvato · priorità 2
