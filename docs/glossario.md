@@ -1118,6 +1118,12 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Dove vive**: `src/mj/stall.ts`
 - **Da non usare**: `errore statico`, `lint`
 
+### Varianza fra i semi
+- **Inglese**: `VARIANCE_CHECK`, `mustVary`, `seedVariance`, `fillDistance`
+- **Definizione**: quanto i semi di un programma riempiono voxel diversi (la **forma**: delle celle disegnate in almeno un seme, quelle disegnate in uno solo; i colori non contano), la mediana delle coppie. Nei controlli dello Scultore un modello delle classi che devono cambiare a ogni seme (alberi, cespugli, rocce, edifici, strutture) sotto 0,01 riceve un **avviso**, che non lo ferma; un errore solo con l'interruttore dell'autore (ADR-0282).
+- **Dove vive**: `src/kernel/agents/sculptor.ts`, `src/mj/views.ts`, `lab/banco/varianza.ts`
+- **Da non usare**: `varietà` (è ciò che una taglia più grande contiene in più, `varietyError`)
+
 ### Pesi come copie
 - **Inglese**: `copiesOf`
 - **Definizione**: i pesi `p` delle regole di una `one` del contratto 0.10 (la nostra semantica pesava la scelta fra le corrispondenze) scritti come copie delle regole, in interi piccoli nei loro rapporti (entro il 5 %, al più 24 copie): l'originale sceglie uniforme fra le corrispondenze, e una regola scritta tre volte pesa tre (ADR-0278).
