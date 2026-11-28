@@ -1,4 +1,4 @@
-# ADR-0282 — L'esportazione verso MarkovJunior di mxgmn
+# ADR-0283 — L'esportazione verso MarkovJunior di mxgmn
 
 - **Stato**: accettato
 - **Data**: 2026-11-28

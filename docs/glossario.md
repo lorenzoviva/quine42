@@ -1145,7 +1145,7 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 
 ### Esportazione verso l'originale
 - **Inglese**: `exportMjx`, `exportModel`, `MjExport`, `MjRefusal`, `startText`, `startVox`, `ORIGINAL_MAX_VALUES`
-- **Definizione**: un nostro programma, compilato con la semantica dell'originale, scritto come programma di MarkovJunior di mxgmn: l'XML, la riga di `models.xml` coi colori, i file del campione e, dove serve, la griglia di partenza (`ground`, `soil`, l'origine in basso, le forme in testa) come lettere per il `Program.cs` del banco e come `.vox`. Ciò che non si esporta lo dice col motivo (`refused`), ciò che si toglie perché è del gioco anche (`dropped`), `<pieces>` la rende non esatta (`inexact`). È l'inverso del testo dell'originale (ADR-0282).
+- **Definizione**: un nostro programma, compilato con la semantica dell'originale, scritto come programma di MarkovJunior di mxgmn: l'XML, la riga di `models.xml` coi colori, i file del campione e, dove serve, la griglia di partenza (`ground`, `soil`, l'origine in basso, le forme in testa) come lettere per il `Program.cs` del banco e come `.vox`. Ciò che non si esporta lo dice col motivo (`refused`), ciò che si toglie perché è del gioco anche (`dropped`), `<pieces>` la rende non esatta (`inexact`). È l'inverso del testo dell'originale (ADR-0283).
 - **Dove vive**: `src/mj/export.ts`; `lab/editor/exportmj.ts`, `lab/scripts/esporta-mj.ts`, `lab/banco/conformita/esporta.ts`
 - **Da non usare**: `traduzione` (è il testo dell'originale letto da noi), `conversione`
 

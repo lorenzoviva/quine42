@@ -1,4 +1,4 @@
-// «Per MarkovJunior» in the editor (T538, ADR-0282): the program on screen as a program of MarkovJunior of mxgmn (src/mj/export.ts), or
+// «Per MarkovJunior» in the editor (T538, ADR-0283): the program on screen as a program of MarkovJunior of mxgmn (src/mj/export.ts), or
 // why it does not export. The dialog shows the XML and the line of models.xml and downloads the files the original reads: the model,
 // models.xml, the samples, and the grid it starts from (start.txt for the bench's Program.cs, start.vox).
 

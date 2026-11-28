@@ -24,7 +24,7 @@ nostro motore all'originale (la scelta A1 dell'autore del 22/11). Qui tre motori
 | le misure di questo task | [`misure.md`](misure.md) |
 | le prestazioni del motore allineato (T532): il tempo e la memoria del seme, degli universi e dei modelli di mxgmn con le due semantiche, prima e dopo | [`prestazioni.md`](prestazioni.md), `lab/scripts/prestazioni-mj.ts`, `tests/forms-tempo.test.ts` |
 | lo script | `lab/scripts/conformita-mj.ts` |
-| l'esportazione verso l'originale (T538, ADR-0282): l'esportato nel riferimento contro il nostro motore e contro il testo dell'originale (`esporta.ts`), lo script `lab/scripts/esporta-mj.ts`, i test `tests/mj-export.test.ts` | [`esportazione.md`](esportazione.md) |
+| l'esportazione verso l'originale (T538, ADR-0283): l'esportato nel riferimento contro il nostro motore e contro il testo dell'originale (`esporta.ts`), lo script `lab/scripts/esporta-mj.ts`, i test `tests/mj-export.test.ts` | [`esportazione.md`](esportazione.md) |
 | i test | `tests/mj-conformita.test.ts` (e, contro il riferimento, `tests/mj-regole-originale.test.ts`, `mj-rami-originale`, `mj-nodi-originale`, `mj-wfc-originale`) |
 
 ## Lo script

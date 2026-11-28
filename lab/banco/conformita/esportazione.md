@@ -1,4 +1,4 @@
-# L'esportazione verso l'originale, misurata (T538, A1-13 di T500, ADR-0282)
+# L'esportazione verso l'originale, misurata (T538, A1-13 di T500, ADR-0283)
 
 Un nostro programma esportato (`src/mj/export.ts`) gira nel riferimento (`riferimento.ts`, l'originale riga per riga) e dà la griglia del nostro
 motore, voxel per voxel; un programma dell'originale letto dal nostro compilatore (`original: true`) ed esportato dà nel riferimento la griglia

@@ -1,4 +1,4 @@
-// The export to the original measured (T538, A1-13, ADR-0282; src/mj/export.ts): what lab/scripts/esporta-mj.ts and tests/mj-export.test.ts
+// The export to the original measured (T538, A1-13, ADR-0283; src/mj/export.ts): what lab/scripts/esporta-mj.ts and tests/mj-export.test.ts
 // share. A program of ours exported runs in the reference (riferimento.ts, the original line by line) and gives the grid our engine gives,
 // voxel by voxel; a program of mxgmn read by our compiler and exported gives in the reference the grid its own text gives there.
 

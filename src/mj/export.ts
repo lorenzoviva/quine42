@@ -1,4 +1,4 @@
-// A program of ours as a program of MarkovJunior of mxgmn (T538, A1-13 of T500, ADR-0282; docs/design/markov-allineamento.md § 3.8): the
+// A program of ours as a program of MarkovJunior of mxgmn (T538, A1-13 of T500, ADR-0283; docs/design/markov-allineamento.md § 3.8): the
 // XML the original reads, the line of its models.xml, the files of resources/ and, where the original has no way to say it, the grid it
 // starts from. The export reads the compiled program (`compileMjx`, under the original's semantics): what our dialect adds and the
 // compiler already brings down to nodes is gone by then (the `#N` symbols, the sets `[AB]`, `<in>`/`<out>` children, the rule files,

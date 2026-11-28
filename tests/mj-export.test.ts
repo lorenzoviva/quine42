@@ -1,4 +1,4 @@
-// The export to MarkovJunior of mxgmn (T538, A1-13 of T500, ADR-0282; src/mj/export.ts, docs/design/markov-allineamento.md § 3.8).
+// The export to MarkovJunior of mxgmn (T538, A1-13 of T500, ADR-0283; src/mj/export.ts, docs/design/markov-allineamento.md § 3.8).
 // A program of ours exported runs in the reference (lab/banco/conformita/riferimento.ts, the original line by line) and gives the grid
 // our engine gives, voxel by voxel: every program of the seed that exports, the programs of the bench (the differences of T498 and T500,
 // the loops of the author's fort) and the models of mxgmn's repository read by our compiler and written back. What does not export says why.

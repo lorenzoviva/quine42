@@ -240,7 +240,7 @@ Un programma nostro diventa un programma dell'originale (l'XML, i file di `resou
 Oggi un programma del Concilio usa quasi sempre forme o `#N`: l'esportazione esatta vale per ciò che si scrive dopo l'allineamento senza
 forme (i prompt, § 5).
 
-**Fatto (T538, ADR-0282)**: `src/mj/export.ts` esporta il programma compilato, non il testo; scostamenti dalla tabella, con la risposta 8:
+**Fatto (T538, ADR-0283)**: `src/mj/export.ts` esporta il programma compilato, non il testo; scostamenti dalla tabella, con la risposta 8:
 le regole da file e i campioni dei nodi di regola sono già pattern nel programma compilato e si scrivono come `in`/`out` (niente immagini né
 `.vox` di regole); `map clear="False"` non si esporta; `ground`, `soil`, `origin="bottom"` e le forme **in testa** alla sequenza radice
 diventano la griglia di partenza (le lettere per il `Program.cs` del banco e un `.vox`); `<pieces>` si esporta come sequenza, detto non

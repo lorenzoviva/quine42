@@ -1,4 +1,4 @@
-// The export to MarkovJunior of mxgmn (T538, A1-13 of T500, ADR-0282; docs/design/markov-allineamento.md § 3.8, src/mj/export.ts).
+// The export to MarkovJunior of mxgmn (T538, A1-13 of T500, ADR-0283; docs/design/markov-allineamento.md § 3.8, src/mj/export.ts).
 //   npx vite-node lab/scripts/esporta-mj.ts -- <program.xml> [--size X,Y,Z] [--out lab/out/esporta/<name>]
 //       a program of ours as a folder the original runs: models.xml, models/<name>.xml, resources/samples/*.png, and the grid it starts
 //       from (start.txt for lab/banco/markov/originale/Program.cs, start.vox); the files of models/ beside the program are what it reads
