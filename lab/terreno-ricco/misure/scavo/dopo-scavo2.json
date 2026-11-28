@@ -1,0 +1,41 @@
+{
+  "rise": 0,
+  "grid": 6,
+  "trueRelief": false,
+  "archipelago": false,
+  "cutLevels": 2,
+  "places": 169,
+  "pairs": 91576,
+  "over": 0,
+  "diagonals": 182,
+  "ramps": 0,
+  "kept": 0,
+  "stranded": 0,
+  "apart": 0,
+  "netDiff": 409,
+  "netPlaces": 38,
+  "falls": 0,
+  "maxFall": 0,
+  "reach": 48174,
+  "cut": {
+    "tiles": 3927,
+    "full": 2438,
+    "part": 285,
+    "none": 1204,
+    "border": 668,
+    "lot": 525,
+    "held": 11,
+    "levels": 5161,
+    "flooded": 0,
+    "cliffs": 0
+  },
+  "roughness": {
+    "flat": 169
+  },
+  "networkMs": {
+    "median": 0.512300000002142,
+    "p95": 0.8036000000029162
+  },
+  "seconds": 12.9,
+  "overPairs": []
+}

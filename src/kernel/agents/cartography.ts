@@ -130,6 +130,12 @@ export interface ChunkPlan {
    */
   streets?: boolean;
   /**
+   * The mark of the cut of the layout (T550, ADR-0284): true, written by the kernel on every plan it makes, its tiles whose terrain digs
+   * (`TerrainDef.cut`) go down one or two levels within the step (`cutLevels`); absent, a plan of before, whose levels stay as they were
+   * (its things and its edits stand where they stood).
+   */
+  cuts?: boolean;
+  /**
    * How rough the place is for the rule 10 of the steps (T474, ADR-0250): written by the kernel when the plan is made in a region of the master
    * that says it (`Region.roughness`); absent, the roughness its relief measures. A region changed later does not move the places it had.
    */

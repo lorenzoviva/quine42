@@ -12,7 +12,7 @@ cordolo, i binari allineati, i cespugli rotolanti nel vento. Niente del gioco ca
 | `rotolanti-lua.ts` | dove va il tempo di un sistema Lua che porta le cose col vento, a pezzi |
 | `pagina.ts` | il sottobosco nella pagina, per `misura-frame.mjs --sottobosco` (per luogo, per finestra, fuso; densità, ombre, inchiostro) |
 | `strade.ts` | il cordolo dei marciapiedi e i binari allineati nella pagina, per `misura-frame.mjs --strade <universo>` (solo foto) |
-| `misure/` | i rapporti: `node.md`/`node.json` (Node), `frame.json` (il frame nel browser headless) |
+| `misure/` | i rapporti: `node.md`/`node.json` (Node), `frame.json` (il frame nel browser headless), `scavo.md` e `scavo/` (lo scavo del layout prima e dopo, T550, con `lab/scripts/rete-gradini.ts --scavo`) |
 | `foto/` | le foto della preview: oggi, col sottobosco a 1-4 a casella, da vicino e da lontano; le strade e i binari |
 
 ```bash

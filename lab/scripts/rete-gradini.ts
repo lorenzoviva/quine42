@@ -8,9 +8,12 @@
 // --griglia R the places of a square of (2R + 1)² around the origin are planned one by one (`planAhead`) and stay loaded, the same at every
 // run, so that two versions of the kernel can be compared pair by pair (`overPairs` in the JSON). Both count too the tiles where the
 // network's level is not the feet's (`netDiff`, T504: none since the true relief levels each place alone) and the falls of the water
-// between two places (`falls`: tiles of water beside each other across a border more than a step apart, swum as ever; the highest, `maxFall`):
+// between two places (`falls`: tiles of water beside each other across a border more than a step apart, swum as ever; the highest, `maxFall`).
+// With --scavo N (T550, ADR-0284) the seed's path digs N levels (`TerrainDef.cut`: a sunken lane wherever the layout writes it, the hardest
+// case, since the paths are the network's ways and reach the gates): on a kernel before the cut the field is ignored (the report of before),
+// after it the tiles of the path dug in full, in part and not at all (`cut`), which must leave the pairs over the step as they were:
 //
-//   npx vite-node lab/scripts/rete-gradini.ts -- [--punti 18 | --griglia 6] [--rialzo 8] [--vero] [--arcipelago] [--strada] [--json f]
+//   npx vite-node lab/scripts/rete-gradini.ts -- [--punti 18 | --griglia 6] [--rialzo 8] [--vero] [--arcipelago] [--strada] [--scavo 2] [--json f]
 
 import { writeFileSync } from 'node:fs';
 import { bundledFiles } from '../../src/kernel/bundle';
@@ -29,15 +32,18 @@ const TRUE_RELIEF = argv.includes('--vero');
 const ARCHIPELAGO = argv.includes('--arcipelago');
 // With --strada the seed's path is called a road (T548): its new places have wide streets, which must leave the network as it was.
 const ROAD = argv.includes('--strada');
+// With --scavo N the seed's path is dug N levels (T550): a sunken lane wherever the layout writes it.
+const CUT = Number(opt('scavo', '0'));
 const out = opt('json');
 const GRID = opt('griglia') === undefined ? undefined : Number(opt('griglia'));
 
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const files = (() => {
-  if (!TRUE_RELIEF && !ARCHIPELAGO && !ROAD) return bundledFiles;
+  if (!TRUE_RELIEF && !ARCHIPELAGO && !ROAD && !CUT) return bundledFiles;
   const cfg = JSON.parse(bundledFiles['universe.json']);
   const terrain = JSON.parse(bundledFiles['modules/world.terrain/manifest.json']);
   if (ROAD) terrain.tiles.p.name = 'strada';
+  if (CUT) terrain.tiles.p.cut = CUT;
   if (TRUE_RELIEF) terrain.tiles.k = { id: 'mountain', name: 'monte', description: 'roccia nuda di montagna', color: '#6e6a66', solid: false, cross: 'walk', layer: 'ground', speed: 0.9 };
   return {
     ...bundledFiles,
@@ -61,7 +67,13 @@ const level = (c: number, r: number) => Math.round(k.groundAt(c + 0.5, r + 0.5) 
 const planned = (ch: Chunk | undefined) => ch?.stage === 'planned';
 
 const seen = new Set<string>();
-const counts = { places: 0, pairs: 0, over: 0, diagonals: 0, ramps: 0, kept: 0, stranded: 0, apart: 0, netDiff: 0, netPlaces: 0, falls: 0, maxFall: 0 };
+const counts = { places: 0, pairs: 0, over: 0, diagonals: 0, ramps: 0, kept: 0, stranded: 0, apart: 0, netDiff: 0, netPlaces: 0, falls: 0, maxFall: 0, reach: 0 };
+/**
+ * The tiles of the code dug (T550): dug in full, in part, not at all (on the border, on a lot, held by a neighbour), and the levels they went
+ * down; those the water filled after (`flooded`, no longer the code); and the pairs of open tiles of a place within a step on its levels before
+ * the network moved anything and beyond it after, with no earth of a ramp on either (`cliffs`: what the cut alone would have parted, never).
+ */
+const cut = { tiles: 0, full: 0, part: 0, none: 0, border: 0, lot: 0, held: 0, levels: 0, flooded: 0, cliffs: 0 };
 const overPairs: string[] = [];
 const roughness: Record<string, number> = {};
 const netMs: number[] = [];
@@ -97,6 +109,39 @@ for await (const _ of stations()) {
       counts.kept += net.enclaves.filter((e) => e.kept).length;
       counts.stranded += net.stranded.length;
       counts.apart += net.apart.reduce((a, v) => a + v, 0);
+      counts.reach += net.reach.reduce((a, v) => a + v, 0);
+      // The cut (T550): what the layout's code dug, tile by tile, against what it says (none on a kernel before it).
+      if (CUT) {
+        const dug = (net as Network & { cut?: Record<string, number> }).cut ?? {};
+        const lots = ch.blockLot ? [ch.blockLot, ...ch.lots] : ch.lots;
+        for (let i = 0; i < S * S; i++) {
+          const c = i % S, r = (i - c) / S;
+          if (ch.tiles[i] !== 'p') {
+            if (dug[i] !== undefined) cut.flooded++;
+            continue;
+          }
+          const d = -(dug[i] ?? 0);
+          cut.tiles++;
+          cut.levels += d;
+          if (d >= CUT) cut.full++;
+          else if (d > 0) cut.part++;
+          else {
+            cut.none++;
+            if (c === 0 || r === 0 || c === S - 1 || r === S - 1) cut.border++;
+            else if (lots.some((b) => c >= b.x0 && c <= b.x1 && r >= b.y0 && r <= b.y1)) cut.lot++;
+            else cut.held++;
+          }
+        }
+        // The cut never parts what the steps joined: on the network's levels, without the earth of the ramps.
+        const before = (i: number) => net.levels[i] - (net.moved[i] ?? 0);
+        const ramped = (i: number) => (net.moved[i] ?? 0) !== (dug[i] ?? 0);
+        const openAt = (i: number) => open(ch.tiles[i]) || dug[i] !== undefined;
+        for (let i = 0; i < S * S; i++)
+          for (const n of [i % S < S - 1 ? i + 1 : -1, i + S < S * S ? i + S : -1]) {
+            if (n < 0 || !openAt(i) || !openAt(n) || (swum(ch.tiles[i]) && swum(ch.tiles[n]))) continue;
+            if (Math.abs(before(i) - before(n)) <= STEP && Math.abs(net.levels[i] - net.levels[n]) > STEP && !ramped(i) && !ramped(n)) cut.cliffs++;
+          }
+      }
       roughness[net.roughness] = (roughness[net.roughness] ?? 0) + 1;
       // The time of the network of the place again, as `applyPlan` makes it.
       const kk = k as unknown as { layoutOf(ch: Chunk, plan: unknown, path: string, quiet: boolean): { result: unknown }; networkOf(...a: unknown[]): Network; pathCode(): string };
@@ -152,7 +197,9 @@ const report = {
   ...(GRID !== undefined ? { grid: GRID } : {}),
   trueRelief: TRUE_RELIEF,
   archipelago: ARCHIPELAGO,
+  ...(CUT ? { cutLevels: CUT } : {}),
   ...counts,
+  ...(CUT ? { cut } : {}),
   roughness,
   networkMs: { median: sorted[sorted.length >> 1] ?? 0, p95: sorted[Math.floor(sorted.length * 0.95)] ?? 0 },
   ...(reliefMs ? { reliefMs } : {}),

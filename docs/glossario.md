@@ -260,6 +260,13 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Da non usare**: «scala» (è una cosa del mondo), «sentiero» (è scavato nelle caselle solide; la rampa muove i livelli), «terrapieno»
 - **Fermo**: il campo `ramps` di `ChunkView`.
 
+### Scavo del layout
+- **Inglese**: `cut`, `TerrainDef.cut`, `readCut`, `cutOf`, `cutErrors`, `CUT_LIMITS`, `cutLevels`, `CutGround`, `Network.cut`, `ChunkPlan.cuts`, `cutGround`, `fillCut`
+- **Definizione**: quanti livelli (uno o due, un quarto di casella ciascuno) scendono le caselle di un terreno che si scava dove il layout di un luogo nuovo lo scrive: un fosso lungo il campo, la trincea di una ferrovia, una strada incassata. È un dislivello vero, che il corpo, la rete e l'acqua sentono: mai più di un gradino sotto un vicino aperto a cui era unito, mai sul bordo, sui lotti, sull'acqua; la sua terra va con quella delle rampe, derivata dal piano e mai salvata; l'acqua riempie il fosso che scende sotto la sua superficie (un canale). Solo sul suolo che si cammina, mai sul suolo di base `g`, solo nei piani col segno `cuts` (T550, ADR-0284).
+- **Dove vive**: `src/kernel/cut.ts`, `src/kernel/network.ts` (`cutLevels`), `src/kernel/kernel.ts` (`networkOf`, `cutGround`, `fillCut`)
+- **Da non usare**: `scavo` da solo (è `dig`, che il mondo salva, `Kernel.dig`), `rientro` (è solo aspetto, sotto un livello), `fosso` per il concetto (è un terreno), `trincea`
+- **Fermo**: `cut` nei manifest dei terreni, `cuts` nei piani dei luoghi.
+
 ### Enclave
 - **Inglese**: `enclave`, `Enclave`, `enclaves`, `ENCLAVE_TILES`
 - **Definizione**: una parte di un luogo che si cammina per quattro caselle o più e che solo un dirupo stacca dalla sua rete (una cengia, una mesa, una conca), col suo valico; resta tale solo dove l'asprezza del luogo la concede, altrimenti il kernel la unisce con una rampa. Mai un varco, una porta, un sentiero. Il Cartografo vi può mettere una cosa da trovare col posto `enclave` (T474, ADR-0250).

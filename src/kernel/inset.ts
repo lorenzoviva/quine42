@@ -54,6 +54,8 @@ export interface InsetTerrain {
   layer?: unknown;
   solid?: unknown;
   inset?: unknown;
+  /** Its cut (T550): a terrain that digs takes no inset by its name. */
+  cut?: unknown;
 }
 
 /** The kind of inset a terrain's name (or its id) says, if any: only of the ground one walks (not a wall, a floor, the water, a wood). */
@@ -72,13 +74,20 @@ export function insetByName(t: InsetTerrain, code?: string): number | undefined 
 }
 
 /**
- * A terrain's inset as it is drawn: what it says (0 none), or, where it says nothing, what its name says; 0 for the base ground, for what
- * is not the ground one walks, and where nothing says it.
+ * Whether a terrain digs (T550, ADR-0284: its `cut`, at least a level as `readCut` of `cut.ts` reads it, said here to keep this file lean):
+ * its depth is the cut, not the inset its name says.
+ */
+const digs = (t: InsetTerrain) => typeof t.cut === 'number' && Number.isFinite(t.cut) && Math.round(t.cut) >= 1;
+
+/**
+ * A terrain's inset as it is drawn: what it says (0 none), or, where it says nothing, what its name says unless it digs (T550); 0 for the
+ * base ground, for what is not the ground one walks, and where nothing says it.
  */
 export function insetOf(t: InsetTerrain | undefined, code?: string): number {
   if (!t || code === BASE_GROUND) return 0;
   const ground = t.layer === 'ground' || (t.layer === undefined && t.solid === false);
   if (!ground) return 0;
   if (t.inset !== undefined) return readInset(t.inset) ?? 0;
+  if (digs(t)) return 0;
   return insetByName(t, code) ?? 0;
 }

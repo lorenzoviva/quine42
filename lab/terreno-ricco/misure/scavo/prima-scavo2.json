@@ -1,0 +1,36 @@
+{
+  "rise": 0,
+  "grid": 6,
+  "trueRelief": false,
+  "archipelago": false,
+  "cutLevels": 2,
+  "places": 169,
+  "pairs": 91576,
+  "over": 0,
+  "diagonals": 14,
+  "ramps": 0,
+  "kept": 0,
+  "stranded": 0,
+  "apart": 0,
+  "netDiff": 409,
+  "netPlaces": 38,
+  "falls": 0,
+  "maxFall": 0,
+  "reach": 48174,
+  "cut": {
+    "tiles": 3927,
+    "full": 0,
+    "part": 0,
+    "none": 3927,
+    "levels": 0
+  },
+  "roughness": {
+    "flat": 169
+  },
+  "networkMs": {
+    "median": 0.4363000000012107,
+    "p95": 0.8361000000004424
+  },
+  "seconds": 10.2,
+  "overPairs": []
+}

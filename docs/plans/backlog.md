@@ -7038,12 +7038,13 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Browser: sì. Quando è fatto: test verdi, foto dei binari e della staccionata.
 - Esito: modelli allineati (`TerrainDef.align`, bracci verso i vicini dello stesso codice nel worker del terreno, classe `arm` del Paesaggista con «Arms» e i controlli `checkArm`, cinque bracci del seme, staccionata che resta un muro solido ma non si disegna più alta, cancello senza architrave, riparazione dal nome in memoria per gli universi di prima, Genesi e `ModelDirector`), ADR-0278, kernel 0.10.48, bilancio del Paesaggista 4100; suite intera e typecheck verdi (vitest lanciato direttamente); impronta del seme invariata; non provati il Paesaggista vero (C9) e il multigiocatore; `mesa` non ha linee nei luoghi pianificati (recinto posato nella copia per la foto); le curve lasciano un piccolo vuoto all'angolo esterno.
 
-### T550 · C6 Lo scavo del layout (fossi e trincee) — `da fare`
+### T550 · C6 Lo scavo del layout (fossi e trincee) — `fatto` (`0b1aaa86`)
 - Pipeline: claude · sforzo extra · stima 4% · approvato · priorità 2
 - Step: 45
 - Contesto: § 3.2 e § 7 (C6); D3 B per fossi e trincee, niente programma del Cartografo.
 - Cosa fare: `TerrainDef.cut` (1-2 livelli), la terra mossa come le rampe, il segno nei piani nuovi (quelli di prima restano), l'acqua che riempie, la rete; `rete-gradini.ts` prima e dopo.
 - Browser: sì. Quando è fatto: test verdi, regola 10 misurata, foto.
+- Esito: `TerrainDef.cut` (1-2 livelli, `src/kernel/cut.ts`), il segno `ChunkPlan.cuts` sui piani nuovi, `cutLevels` entro il gradino per costruzione con la terra nelle rampe (`Network.cut`, `Chunk.ramps`, sul filo come le rampe), l'acqua che riempie il fosso (`cutGround`, `fillCut`, `addMoved` mai sull'acqua), la Genesi e il validatore, niente rientro dal nome per ciò che si scava; ADR-0284, kernel 0.11.5; `rete-gradini.ts --scavo` prima e dopo (lo scavo da solo non porta nessuna coppia oltre il gradino in nessun caso; col collinare 0 → 0 coppie e la stessa raggiungibilità; rialzo e rilievo vero cambiano di poco per le rampe posate altrove), `tests/scavo.test.ts`, suite e typecheck verdi; non fatto: un terreno del seme che si scavi, la riparazione dal nome, gli automi D3 che leggano lo scavo; non provato: in molti nel browser, il Cartografo vero che dica `cut`.
 
 ### T551 · C7 Ciò che il vento porta: la primitiva del kernel (foglie, polline, schiuma, cespugli rotolanti) — `da fare`
 - Pipeline: claude · sforzo extra · stima 5% · approvato · priorità 2

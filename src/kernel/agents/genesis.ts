@@ -16,6 +16,7 @@ import { CLIMATES, DEPTHS, physicsOf, TERRAIN_LIMITS, WATER_CODES, type Climate,
 import { SEED_STRATA, STRATA_DEPTH, STRATA_EXAMPLE, strataErrors, strataPalette, STRATUM_ROLES } from '../strata';
 import { GRAIN_LIMITS, readGrain, type Grain } from '../grain';
 import { BASE_GROUND, INSET_LIMITS, readInset } from '../inset';
+import { CUT_LIMITS, readCut } from '../cut';
 import { ALIGN_LAYERS, readAlign } from '../align';
 import { chooseCover } from './cover';
 
@@ -133,6 +134,10 @@ const TERRAIN_SCHEMA: Schema = {
             type: 'NUMBER',
             description: `only for walkable ground drawn lower or higher than the ground beside it, in tiles ${INSET_LIMITS.join(' to ')}: a road -0.12 under its sidewalk (the curb), a ditch -0.18, the ballast of a railway 0.06; never for the code g; leave it out otherwise`,
           },
+          cut: {
+            type: 'INTEGER',
+            description: `only for walkable ground dug into the ground beside it, in whole levels ${CUT_LIMITS.join(' or ')} (a level is a quarter of a tile): a ditch along a field 1, the trench of a railway or a sunken lane 2; the body walks lower and water fills it where it goes under the water's surface; never for g nor p; leave it out otherwise`,
+          },
           align: {
             type: 'STRING',
             enum: ['line'],
@@ -228,6 +233,8 @@ interface RawTerrain {
   inset?: unknown;
   /** Whether it is laid in lines (T549, ADR-0280), if the Cartographer said it: read without trusting (`readAlign`). */
   align?: unknown;
+  /** How many levels it digs (T550, ADR-0284), if the Cartographer said it: read without trusting (`readCut`). */
+  cut?: unknown;
   /** What the Physicist said of it (T437, ADR-0224): how a body crosses it, how tiring the water is, how deep; whether one breathes on it (T446). */
   cross?: Crossing;
   fatigue?: number;
@@ -281,6 +288,16 @@ function insetField(code: string, layer: TerrainLayer, raw: unknown): { inset?: 
 }
 
 /**
+ * The cut the Cartographer said of a terrain (T550, ADR-0284), read without trusting: only of the ground one walks, never of the base ground
+ * (the level of the world) nor of the path (the ways of every place: its depth is the inset of its name). Unsaid, none.
+ */
+function cutField(code: string, layer: TerrainLayer, raw: unknown): { cut?: number } {
+  if (layer !== 'ground' || code === BASE_GROUND || code === 'p') return {};
+  const v = readCut(raw);
+  return v !== undefined ? { cut: v } : {};
+}
+
+/**
  * Whether the Cartographer said a terrain is laid in lines (T549, ADR-0280), read without trusting: only on the ground, a wall or the vegetation,
  * never on g nor p. Unsaid, the terrain takes the line its name says when the kernel reads the palette (`withAlignByName`): nothing is written.
  */
@@ -308,7 +325,7 @@ export function toPalette(terrains: RawTerrain[], trueRelief = false): Record<st
       const model = layer === 'vegetation' || layer === 'rock' || line ? { model: `terreno-${t.name.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30) || t.code.charCodeAt(0)}` } : {};
       const indoor = base?.indoor || (layer === 'floor' && !OUTDOOR_FLOOR_RE.test(t.name));
       // The air (T446): only the Physicist's false, never of a base code (one breathes over the water and on the ground of every world).
-      return [t.code, { name: t.name, description: t.description, color: t.color.toLowerCase(), ...physics, layer, ...model, ...(indoor ? { indoor: true } : {}), ...(!base && t.air === false ? { air: false } : {}), ...grainField(layer, t.grain), ...insetField(t.code, layer, t.inset), ...(line ? { align: 'line' as const } : {}) }];
+      return [t.code, { name: t.name, description: t.description, color: t.color.toLowerCase(), ...physics, layer, ...model, ...(indoor ? { indoor: true } : {}), ...(!base && t.air === false ? { air: false } : {}), ...grainField(layer, t.grain), ...insetField(t.code, layer, t.inset), ...cutField(t.code, layer, t.cut), ...(line ? { align: 'line' as const } : {}) }];
     }),
   );
 }

@@ -8,6 +8,8 @@
 // earth moved where it is not needed). What is walked by four tiles or more and only a cliff parts from the network is an **enclave**:
 // kept where the place's roughness concedes it (a share of the place, its pass within a means of the world), joined with a ramp otherwise.
 // The ramps are the earth they move, tile by tile, as the digs are (`Network.moved`): the kernel adds it to the levels of the place.
+// Before them the cut of the layout (T550, ADR-0284, `cutLevels`): the tiles whose terrain digs go down as it says, never lower than a step
+// under an open neighbour they were within a step of, so what the steps joined stays joined; its earth goes with the ramps'.
 //
 // Pure and deterministic: the kernel, the model of places and the thin clients (which receive the earth moved) have the same numbers. With
 // the relief of today no two tiles beside each other are more than a step apart (ADR-0048: measured on 328 places, none in 165 395
@@ -65,6 +67,25 @@ export interface PlaceGround {
   swum(i: number): boolean;
   /** Its level is not the network's to move: the border (the next place meets it), the lots (flat for their structure), the water. */
   fixed(i: number): boolean;
+  /**
+   * The levels the tile digs (T550, ADR-0284): its terrain's `cut` where the plan has the mark (`ChunkPlan.cuts`), 0 none. Unsaid, nothing
+   * digs. The network cuts first (`cutLevels`), then joins.
+   */
+  cut?(i: number): number;
+}
+
+/** The ground of a place as the cut reads it (T550): its levels, how many levels each tile digs, and what a body does on it. */
+export interface CutGround {
+  size: number;
+  levels: ArrayLike<number>;
+  /** The levels the tile digs (its terrain's `cut`; 0 none), at most a step. */
+  cut(i: number): number;
+  /** Open: walked or swum. */
+  open(i: number): boolean;
+  /** Swum: the water one swims (two swum tiles are joined whatever their levels). */
+  swum(i: number): boolean;
+  /** Not the cut's to move: the border (the next place meets it), the lots (flat for their structure), the water. */
+  fixed(i: number): boolean;
 }
 
 /** What the network keeps apart (T474): the roughness of the place and the means the world has. */
@@ -97,8 +118,13 @@ export interface Network {
   apart: Uint8Array;
   /** Each ramp as found: from the tile it joins (a target, a tile of an enclave) to the tile of the network it reached. */
   ramps: number[][];
-  /** The earth the ramps moved (T474): tile → levels (up or down), what the kernel adds to the place's levels; empty with no ramp. */
+  /**
+   * The earth the ramps moved (T474), and the cut before them (T550): tile → levels (up or down), what the kernel adds to the place's levels;
+   * empty with no ramp and no cut.
+   */
   moved: Record<string, number>;
+  /** The earth the cut of the layout moved (T550, ADR-0284): tile → levels (all down), before the ramps; empty where nothing digs. */
+  cut: Record<string, number>;
   enclaves: Enclave[];
   /** What must be reached and no ramp reaches (a rule 10 the kernel could not keep: the kernel says it). */
   stranded: number[];
@@ -107,6 +133,57 @@ export interface Network {
 }
 
 const DIRS: ReadonlyArray<readonly [number, number]> = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+
+/**
+ * The cut of the layout on the levels of a place (T550, ADR-0284): every walked tile that digs (not fixed) goes down by what its terrain says
+ * (at most `STEP`), but never lower than a step under an open neighbour it was within a step of: the least it may be is found by raising,
+ * tile by tile, what is too deep for its neighbours, never above where it was. So every pair of open tiles beside each other within a step
+ * before stays within a step (and joined), the rule 10 by construction; a tile beside a cliff it was not joined to digs as it says. The
+ * levels given are not changed. The levels cut and the earth moved (tile → levels, all down), empty with nothing to dig.
+ */
+export function cutLevels(g: CutGround): { levels: Int16Array; moved: Record<string, number> } {
+  const S = g.size, N = S * S;
+  const base = Int16Array.from({ length: N }, (_, i) => Math.round(Number(g.levels[i]) || 0));
+  const lv = Int16Array.from(base);
+  const dig = new Uint8Array(N);
+  const queued = new Uint8Array(N);
+  const q: number[] = [];
+  for (let i = 0; i < N; i++) {
+    const d = Math.round(Number(g.cut(i)) || 0);
+    if (d <= 0 || g.fixed(i) || !g.open(i) || g.swum(i)) continue;
+    dig[i] = 1;
+    lv[i] = base[i] - Math.min(STEP, d);
+    queued[i] = 1;
+    q.push(i);
+  }
+  const moved: Record<string, number> = {};
+  if (!q.length) return { levels: lv, moved };
+  while (q.length) {
+    const i = q.pop()!;
+    queued[i] = 0;
+    const c = i % S, r = (i - c) / S;
+    let least = -Infinity;
+    for (const [dc, dr] of DIRS) {
+      const nc = c + dc, nr = r + dr;
+      if (nc < 0 || nr < 0 || nc >= S || nr >= S) continue;
+      const n = nr * S + nc;
+      // Only a neighbour a body walked to from it holds it: open, within a step before the cut.
+      if (!g.open(n) || Math.abs(base[i] - base[n]) > STEP) continue;
+      least = Math.max(least, lv[n] - STEP);
+    }
+    if (lv[i] >= least) continue;
+    lv[i] = Math.min(base[i], least);
+    // Raised, it may hold the tiles beside it that dig.
+    for (const [dc, dr] of DIRS) {
+      const nc = c + dc, nr = r + dr;
+      if (nc < 0 || nr < 0 || nc >= S || nr >= S) continue;
+      const n = nr * S + nc;
+      if (dig[n] && !queued[n]) (queued[n] = 1), q.push(n);
+    }
+  }
+  for (let i = 0; i < N; i++) if (lv[i] !== base[i]) moved[i] = lv[i] - base[i];
+  return { levels: lv, moved };
+}
 
 /**
  * How rough a place is (T474), from its levels and what is open on it: the share of the edges between two open tiles beside each other
@@ -184,18 +261,22 @@ export function readMoved(v: unknown, size: number): Record<string, number> | un
   return n ? out : undefined;
 }
 
-/** Adds the earth the ramps moved to a place's levels (the kernel's, a thin client's, the model of places'); none, nothing changes. */
-export function addMoved(levels: Int16Array, moved: Readonly<Record<string, number>> | undefined): void {
+/**
+ * Adds the earth the ramps and the cut moved to a place's levels (the kernel's, a thin client's, the model of places'); none, nothing changes.
+ * With `keep`, only on the tiles it keeps: the kernel leaves out the water, which lies at its surface (a ditch the water filled, T550).
+ */
+export function addMoved(levels: Int16Array, moved: Readonly<Record<string, number>> | undefined, keep?: (i: number) => boolean): void {
   if (!moved) return;
   for (const [k, d] of Object.entries(moved)) {
     const i = Number(k);
-    if (i >= 0 && i < levels.length && Number.isFinite(d)) levels[i] += d;
+    if (i >= 0 && i < levels.length && Number.isFinite(d) && (!keep || keep(i))) levels[i] += d;
   }
 }
 
 /**
- * The network of a place (T474): from `start` (the layout's first gate), what is joined on the steps; a ramp for each of `targets` it
- * does not reach; the enclaves, kept as the rules concede and joined with a ramp otherwise. Only what the tiles alone join to the start is
+ * The network of a place (T474): first the cut of the layout where the ground says it (`cutLevels`, T550); from `start` (the layout's
+ * first gate), what is joined on the steps; a ramp for each of `targets` it does not reach; the enclaves, kept as the rules concede and
+ * joined with a ramp otherwise. Only what the tiles alone join to the start is
  * the network's to join: a target or a part the tiles part from it (scenery the layout leaves, a pocket an edit closed) is the layout's, and
  * is neither ramped, nor stranded, nor an enclave. A target or a start that is not open is passed over (a gate on the void). The levels
  * given are not changed: the network's are a copy.
@@ -203,13 +284,23 @@ export function addMoved(levels: Int16Array, moved: Readonly<Record<string, numb
 export function placeNetwork(g: PlaceGround, start: number, targets: readonly number[], rules: NetworkRules): Network {
   const S = g.size, N = S * S;
   const base = Int16Array.from({ length: N }, (_, i) => Math.round(Number(g.levels[i]) || 0));
-  const lv = Int16Array.from(base);
-  const roughness = roughnessOf({ ...g, levels: lv });
+  // The place's roughness is its relief's, before the cut and the ramps.
+  const roughness = roughnessOf({ ...g, levels: base });
   const open = (i: number) => g.walked(i) || g.swum(i);
+  // The cut of the layout first (T550): the network joins the ground as it is dug.
+  const dug = g.cut ? cutLevels({ size: S, levels: base, cut: g.cut, open, swum: g.swum, fixed: g.fixed }) : undefined;
+  const lv = dug ? dug.levels : Int16Array.from(base);
+  const cut = dug?.moved ?? {};
   const joined = (a: number, b: number) => (g.swum(a) && g.swum(b)) || Math.abs(lv[a] - lv[b]) <= STEP;
   const wanted = [...new Set(targets)].filter((t) => t >= 0 && t < N && open(t));
   const first = start >= 0 && start < N && open(start) ? start : wanted[0];
-  const none: Network = { levels: lv, reach: new Uint8Array(N), apart: new Uint8Array(N), ramps: [], moved: {}, enclaves: [], stranded: [], roughness };
+  /** The earth moved, the cut and the ramps: tile → levels from the levels given. */
+  const movedOf = () => {
+    const out: Record<string, number> = {};
+    for (let i = 0; i < N; i++) if (lv[i] !== base[i]) out[i] = Math.max(-MAX_MOVED, Math.min(MAX_MOVED, lv[i] - base[i]));
+    return out;
+  };
+  const none: Network = { levels: lv, reach: new Uint8Array(N), apart: new Uint8Array(N), ramps: [], moved: movedOf(), cut, enclaves: [], stranded: [], roughness };
   if (first === undefined) return none;
   const near = (i: number, out: number[]) => {
     const c = i % S, r = (i - c) / S;
@@ -392,10 +483,9 @@ export function placeNetwork(g: PlaceGround, start: number, targets: readonly nu
     const pass = passOf(part);
     enclaves.push({ cells, walked, pass, means: meansOf(pass), kept: cells.some((c) => kept[c]) });
   }
-  const moved: Record<string, number> = {};
-  for (let i = 0; i < N; i++) if (lv[i] !== base[i]) moved[i] = Math.max(-MAX_MOVED, Math.min(MAX_MOVED, lv[i] - base[i]));
+  const moved = movedOf();
   const apart = tiles.map((v, i) => (v && !reach[i] ? 1 : 0));
-  return { levels: lv, reach, apart, ramps, moved, enclaves, stranded: stranded.filter((t) => !reach[t]), roughness };
+  return { levels: lv, reach, apart, ramps, moved, cut, enclaves, stranded: stranded.filter((t) => !reach[t]), roughness };
 }
 
 /**
