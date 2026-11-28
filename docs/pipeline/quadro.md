@@ -3,7 +3,7 @@
 > La fotografia che l'orchestratore riscrive e che chi lo sostituisce legge per prima (`orchestra.md`, punto 7): sotto le 75 righe, niente diario.
 > Gli eventi sono in [`orchestrazione.md`](orchestrazione.md).
 
-Aggiornato il 28/11/2026 02:12 CET, epoca 743 (claude). Crediti: vedi `stato`.
+Aggiornato il 28/11/2026 03:21 CET, epoca 745 (neon). Crediti: vedi `stato`.
 
 ## Stato attuale
 
@@ -15,8 +15,8 @@ Aggiornato il 28/11/2026 02:12 CET, epoca 743 (claude). Crediti: vedi `stato`.
 
 ## Pronti e priorità
 
-- **In corso:** T533 (p0, `claude` `max`); slot Claude ridotti dalla previsione (1), prossimo pronto T549.
-- **Crediti al 28/11 01:11 CET (usato):** `claude` 5h 50 % (reset 05:00 CET), settimana 54 % (reset 03/12 17:00 CET); `agy` (`Gemini Models`) settimana 86 %, 5h 100 % (reset 06:07 CET); `fable` sospeso.
+- **In corso:** T533 (p0, `claude` `max`), sospeso per limite 5h di `claude` (era nella verifica nel browser del laboratorio 3D); riprende in automatico dopo le **05:01 CET** (reset 5h alle 05:00 CET). I 9 pronti restano su `claude` (chiedono browser o kernel/MJ).
+- **Crediti al 28/11 03:21 CET (rimasti):** `claude` 5h 0 % (reset 05:00 CET), settimana 50 % (reset 03/12 17:00 CET); `agy` (`Gemini Models`) settimana 86 %, 5h 100 % (reset 08:16 CET); `fable` sospeso.
 - **Pronti in coda (9, tutti su `claude`):** p2 `T549`, `T550`, `T551`; p3 `T511`, `T520`, `T523`, `T541`; p4 `T481`, `T483`. `daApprovare`: `T369`.
 
 ## Attese dall'autore
@@ -36,5 +36,5 @@ Aggiornato il 28/11/2026 02:12 CET, epoca 743 (claude). Crediti: vedi `stato`.
 
 ## Ultime 2 epoche
 
+- **745 (neon):** ruotato su `neon` per limite 5h di `claude`; T533 sospeso fino alle 05:01 CET (reset 05:00 CET).
 - **743 (claude):** T559 integrato; domande D1-D11 delle strutture modulari presentate.
-- **742 (claude):** T519 integrato (`39ef6406`); in corso T533.
