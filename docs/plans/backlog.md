@@ -7163,7 +7163,7 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Quando è fatto: commit su `task/T565`; poi l'orchestratore integra T565, e `integra T564`, `integra T562`, `integra T549`, `integra T535` tolgono worktree e branch. Sicurezza: nessuna superficie nuova.
 - Esito: fusa T564 (T549, ADR-0280) sopra T563 (T535, A1-10); in AGENTS.md restano entrambe le aggiunte; in sculptor-trades.test.ts i budget sommano i due aumenti e il Paesaggista sale a 4500 (insieme misurano ~4452 token, 7 caratteri sopra la somma); censimento del glossario rigenerato; kernel 0.11.2; ADR-0279 e ADR-0280 invariati; typecheck verde; suite intera verde tranne quel budget (333/334 file, 4422 test passati, 1 fallimento atteso, 1 saltato), dopo la correzione verdi sculptor-trades, sculptor-architect-guide e documenti (la suite intera non è stata rilanciata); sicurezza: nessuna superficie nuova.
 
-### T564 · Integrare T562 nel base (conflitto in AGENTS.md) — `da fare`
+### T564 · Integrare T562 nel base (conflitto in AGENTS.md) — `fatto` (`b4d79c7f`)
 - Pipeline: claude · sforzo medium · stima 2% · approvato · priorità 0
 - Step: 45
 - Contesto: `integra T562` (merge di T549, C5, i modelli allineati, sul contratto 0.11; ADR già rinumerato a ADR-0280 nel ramo) si è fermato su un conflitto in `AGENTS.md`: nel frattempo il base ha integrato T534 (A1-9, ADR-0279), salito anche lui a kernel 0.11.1. Nasce da T562 e T534: `dossier T562`, `dossier T534`.
@@ -7171,6 +7171,7 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Test: suite intera e typecheck coi turni.
 - Browser: no (la verifica dei bracci con la semantica `mj` è un task a parte).
 - Quando è fatto: commit su `task/T564`; poi l'orchestratore integra T564, e `integra T562` e `integra T549` tolgono worktree e branch. Sicurezza: nessuna superficie nuova.
+- Esito: merge di T562 (T549, ADR-0280) sopra T534 (ADR-0279); in AGENTS.md restano tutte e due le aggiunte; kernel 0.11.2 in version.ts, package.json e universe.json; censimento del glossario rigenerato; typecheck e suite intera verdi (334 file, 4419 test passati, 1 fallimento atteso, 1 saltato; dentro anche mj-engine-hashes e documenti.test.ts); sicurezza: nessuna superficie nuova.
 
 ### T563 · Integrare T535 nel base (conflitto in markov-allineamento.md) — `fatto` (`e50ff32e`)
 - Pipeline: claude · sforzo medium · stima 2% · approvato · priorità 1
