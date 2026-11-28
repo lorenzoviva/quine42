@@ -7326,7 +7326,7 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Esito: indice dei sottosistemi di `AGENTS.md` portato a 44 righe entro 300 caratteri (max 297) con test in `tests/documenti.test.ts` e `tools/documenti/livelli.ts`; testo spostato verbatim in `docs/architettura-dettagli.md` e `docs/fasi.md` con 0 sequenze di 5 parole (su 5 642), 0 token (su 754) e 0 ADR (su 135) persi; `AGENTS.md` ridotto da 182,9 a 132,37 KiB (-50,5 KiB, non sotto i 115 KB perché il resto fuori indice è già 123,8 KiB dopo le aggiunte post-T524, di competenza P2/P3/P5); typecheck verde, `tests/documenti.test.ts` 8/8 verde, suite completa con `vitest v4.1.12` locale 341/342 file verdi (falliscono solo 3 test preesistenti in `tests/pipeline.test.ts` dovuti a `ec5745f5` su `3d`, e `npm test` nudo pesca `vitest v2.1.4` fuori dal worktree).
 
 ### T579 · P2 (D/T524): comandi e struttura nei dettagli — `da fare` (dipende da T578)
-- Pipeline: hydrogen · sforzo extra · stima 3% · approvato · priorità 3
+- Pipeline: neon · sforzo max · stima 3% · approvato · priorità 3
 - Step: —
 - Contesto: come T578; riga P2 dello studio.
 - Cosa fare: nel nucleo i comandi di `npm` e una riga per famiglia di script, le cartelle con una riga; gli script e i file uno per uno nelle sezioni nuove `#comandi` e `#struttura` dei dettagli; i link della panoramica.
@@ -7335,7 +7335,7 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Quando è fatto: nucleo sotto i 75 KB, nessuna riga persa.
 
 ### T580 · P3 (D/T524): le regole lunghe — `da fare` (dipende da T579)
-- Pipeline: claude · sforzo extra · stima 3% · approvato · priorità 3
+- Pipeline: claude · sforzo max · stima 3% · approvato · priorità 3
 - Step: —
 - Contesto: come T578; riga P3 dello studio, risposta 2A: la norma resta nel nucleo intera, senza eccezioni tolte; si sposta il «come».
 - Cosa fare: le otto regole oltre 600 caratteri (6, 8d, 8g, 8h, 8i, 8j, 9, 10): elenco di funzioni, file e casi nella sezione del sottosistema con un rimando; il tetto di 60 KB a cricchetto nel test (1A).
@@ -7344,7 +7344,7 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Quando è fatto: ogni regola ≤ 600 caratteri, panoramica invariata, nucleo ≤ 60 KB.
 
 ### T581 · P4 (D/T524): i dettagli in un file per sottosistema — `da fare` (dipende da T580)
-- Pipeline: hydrogen · sforzo extra · stima 3% · approvato · priorità 3
+- Pipeline: neon · sforzo max · stima 3% · approvato · priorità 3
 - Step: —
 - Contesto: come T578; riga P4 dello studio, risposta 3A.
 - Cosa fare: `docs/architettura/<ancora>.md` per sottosistema; `architettura-dettagli.md` resta l'indice e ogni ancora di prima porta al suo file; panoramica, nucleo e censimento del glossario puntano ai file.
@@ -7353,7 +7353,7 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Quando è fatto: nessun link rotto, nessun testo perso.
 
 ### T582 · P5 (D/T524): il cricchetto e la pulizia — `da fare` (dipende da T581)
-- Pipeline: hydrogen · sforzo extra · stima 2% · approvato · priorità 3
+- Pipeline: neon · sforzo max · stima 2% · approvato · priorità 3
 - Step: —
 - Contesto: come T578; riga P5 dello studio, risposte 1A e 7A (i numeri dei task via dal nucleo: cita solo gli ADR), 6A (panoramica com'è).
 - Cosa fare: quanto dice la riga P5 dello studio.
@@ -7362,7 +7362,7 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Quando è fatto: come la riga P5.
 
 ### T583 · P6 (D/T524): la prova di graphify sul codice del kernel, per gli agenti della pipeline — `da fare` (dipende da T580)
-- Pipeline: claude · sforzo high · stima 2% · approvato · priorità 3
+- Pipeline: claude · sforzo max · stima 2% · approvato · priorità 3
 - Step: —
 - Contesto: risposta 4A dell'autore (28/11), col permesso di installarlo **in un ambiente a parte** (ADR-0045). Precisazione dell'autore: il grafo dell'universo esiste già ed è del kernel (`src/kernel/graph.ts`), qui si parla **solo del grafo del codice** (chi chiama chi nel kernel e nel resto del repository) **per gli agenti della pipeline**, nessun legame col Concilio. Gli agenti in parallelo lavorano in worktree separati: la prova dice anche dove sta il grafo (uno per worktree, rigenerato, o uno del base che invecchia) e come lo leggono i task senza un hook condiviso in `.claude/settings.json`.
 - Cosa fare: la riga P6 dello studio: graphify installato fuori dal progetto, solo codice, offline (`GRAPHIFY_BACKEND=none`), su una copia; tre task chiusi rifatti con e senza il rapporto del grafo, token e tempi; la decisione nell'ADR-0045 o in uno nuovo, come domanda all'autore in `docs/pipeline/domande/T583.md`.
@@ -7371,7 +7371,7 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Quando è fatto: rapporto con token, tempi, i casi in cui ha aiutato; nulla installato nel progetto.
 
 ### T584 · P7 (D/T524): chi carica la panoramica — `da fare` (dipende da T580)
-- Pipeline: hydrogen · sforzo high · stima 1% · approvato · priorità 3
+- Pipeline: neon · sforzo max · stima 1% · approvato · priorità 3
 - Step: —
 - Contesto: come T578; riga P7 dello studio, risposta 5A.
 - Cosa fare: `CLAUDE.md` e `GEMINI.md` importano `docs/panoramica.md` prima del nucleo; `orchestra.md`, `pianifica.md` e il prompt dei task della pipeline la nominano.
