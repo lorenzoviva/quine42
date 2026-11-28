@@ -6,10 +6,11 @@
 // Since T411 (ADR-0216) the queue of the game does the same when a request says them: a model and an effort of the lists, the images.
 
 import { execFileSync } from 'node:child_process';
-import type { AiModels, TextCall } from '../../src/kernel/ai/models';
-import { listedModel as listed, priceRun } from '../../tools/abbonamenti/api';
+import { emptyUsage, type AiModels, type Limits, type TextCall } from '../../src/kernel/ai/models';
+import { listedModel as listed, priceRun, readLedger, redact, type ApiSettings } from '../../tools/abbonamenti/api';
 import type { CallRecord } from '../../src/kernel/ai/usage';
-import { runIsolated, type IsolatedRun } from '../../tools/abbonamenti/servi';
+import { runIsolated, serveOne, type IsolatedRun } from '../../tools/abbonamenti/servi';
+import { enqueue, look } from '../../server/subscriptionQueue';
 // @ts-expect-error pipeline.mjs is untyped plain JS
 import { parseUsage } from '../../tools/pipeline/pipeline.mjs';
 
@@ -106,6 +107,111 @@ export function claudeCliModels(opts: ClaudeCliOptions): (call: TextCall) => Pro
     if (run.status !== 'ok') throw new Error(run.errore ?? run.status);
     return run.text!;
   };
+}
+
+export interface ClaudeQueueOptions {
+  /** The queue's folder (one per arm: `serveOne` takes the oldest request of the folder), with its ledger `spesa-api-claude.json`. */
+  dir: string;
+  /** How the queue pays (`apiSettings` of `tools/abbonamenti/api.ts`): the key goes only to the child of the CLI. */
+  api: ApiSettings;
+  cmd?: string;
+  effort?: string;
+  timeoutMs?: number;
+  /** Before each call: undefined to go on, or why the round stops (the ceiling of the bench). */
+  gate?: () => string | undefined;
+  onCall?: (c: ClaudeCall, record: CallRecord) => void;
+}
+
+/**
+ * The Sculptor's and the Artist's calls on the queue of the subscriptions paid with Anthropic's API credits (T571, ADR-0262), as the
+ * regeneration of the models runs them (ADR-0216): each call is one request in the bench's own queue (`enqueue`, the model and the effort
+ * of the lists, the images), served at once by `serveOne` with `api` (the isolated CLI, the key only to its child, the run priced in the
+ * queue's ledger), then read back (`look`). Its tokens and dollars are the ledger's row of that request. Nothing of another queue is touched.
+ */
+export function claudeQueueModels(opts: ClaudeQueueOptions): (call: TextCall) => Promise<string> {
+  return async (call) => {
+    const model = call.model;
+    if (!model || !listed(model)) throw new Error(`modello di Claude sconosciuto: ${model}`);
+    const stop = opts.gate?.();
+    if (stop) throw new Error(stop);
+    const t0 = Date.now();
+    const id = await enqueue(opts.dir, {
+      provider: 'claude',
+      agent: call.agent,
+      task: call.task,
+      system: call.system,
+      prompt: call.prompt,
+      ...(call.schema ? { schema: call.schema } : {}),
+      ...(call.images?.length ? { images: call.images } : {}),
+      model,
+      ...(opts.effort ? { effort: opts.effort } : {}),
+    });
+    let errore: string | undefined;
+    try {
+      const step = await serveOne(opts.dir, 'claude', { cmd: opts.cmd, timeoutMs: opts.timeoutMs ?? 15 * 60_000, api: opts.api });
+      if (!step.served || step.id !== id) errore = step.errore ?? `la coda non ha servito la richiesta (${step.status ?? 'niente'})`;
+    } catch (e) {
+      errore = (e as Error).message;
+    }
+    const a = await look(opts.dir, id);
+    if (a.stato !== 'fatta') errore ??= a.errore ?? a.stato;
+    const row = readLedger(opts.dir).ultime.find((r) => r.id === id);
+    const c: ClaudeCall = {
+      model,
+      task: call.task,
+      seconds: Math.round((Date.now() - t0) / 1000),
+      input: row?.input ?? 0,
+      written5m: row?.written5m ?? 0,
+      written1h: row?.written1h ?? 0,
+      read: row?.read ?? 0,
+      output: row?.output ?? 0,
+      ...(row ? { usd: row.usd } : {}),
+      ...(row?.usdCli !== undefined ? { usdCli: row.usdCli } : {}),
+      ...(errore ? { errore: redact(errore, opts.api.key) } : {}),
+    };
+    const record: CallRecord = {
+      model,
+      agent: call.agent,
+      task: call.task,
+      prompt: c.input + c.written5m + c.written1h + c.read,
+      cached: c.read,
+      output: c.output,
+      thoughts: 0,
+      usd: c.usd ?? 0,
+      ...(call.specialty ? { specialty: call.specialty } : {}),
+      ...(errore ? { failed: 'errore' as const } : {}),
+    };
+    opts.onCall?.(c, record);
+    if (errore || a.stato !== 'fatta') throw new Error(c.errore ?? 'risposta vuota');
+    return a.text!;
+  };
+}
+
+/** The queue's calls as a model layer (every call: the Sculptor's and the Artist's on Claude), with the kernel's ledger listening. */
+export class ClaudeQueueAiModels implements AiModels {
+  readonly name = 'claude (coda, crediti API)';
+  readonly usage = emptyUsage();
+  limits: Limits = { text: 1000 };
+  textModel?: string;
+  onCall?: (r: CallRecord) => void;
+  private readonly send: (call: TextCall) => Promise<string>;
+  constructor(opts: ClaudeQueueOptions) {
+    this.send = claudeQueueModels({
+      ...opts,
+      onCall: (c, r) => {
+        this.usage.text++;
+        this.usage.inputTokens += r.prompt;
+        this.usage.cachedTokens += r.cached;
+        this.usage.outputTokens += r.output;
+        if (c.errore) this.usage.failures++;
+        opts.onCall?.(c, r);
+        this.onCall?.(r);
+      },
+    });
+  }
+  text(call: TextCall): Promise<string> {
+    return this.send(call);
+  }
 }
 
 /** A model layer that sends the Sculptor's calls on a Claude model to the CLI and everything else (the Artist) to `rest`. */

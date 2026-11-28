@@ -23,6 +23,7 @@
 //   npx vite-node lab/scripts/scultore-gemini.ts -- --modelli gemini-4-neon --via agy [--livello low] [--ripeti 3] [--finestra 80] [--settimana 30] [--agy-cmd "agy"] [--offline] --out lab/banco/taglie/modelli
 //   npx vite-node lab/scripts/scultore-gemini.ts -- --specialita [--giro giro1] [--solo castagno,…] [--tetto 6] [--offline]   # T473: the two prompts, every trade
 //   npx vite-node lab/scripts/scultore-gemini.ts -- --specialita --tabella | --misura | --cache-opus                          # T473: no call, or the cache marks on Opus
+//   npx vite-node lab/scripts/scultore-gemini.ts -- --specialita --a1-14 [--giro giro1] [--tetto 5] [--offline] [--tabella | --misura]  # T571: before and after T535-T536, Opus on the queue paid with the API (varianza-scultori.ts)
 //
 // → <out>/<giro>/<concetto>-<taglia>/{chiamate/<n>-<compito>.md, programma.xml, esito.json, <taglia del giro>.png}, <out>/<giro>/misure.json;
 //   with --modelli <out>/<modello>/giro<n>/… instead, and <out>/settimana.json (Claude's week and 5-hour window before and after).
@@ -54,6 +55,7 @@ import { agyCliModels, readAgyWindow, routedAgy, type AgyCall, type AgyWindow } 
 import { OPENROUTER_API, OPENROUTER_MODELS, OpenRouterAiModels } from '../../src/kernel/ai/openrouter';
 import { png } from './png';
 import { specialita } from './scultore-specialita';
+import { varianzaScultori } from './varianza-scultori';
 
 const args = process.argv.slice(2).filter((a) => a !== '--');
 const opt = (k: string) => (args.includes(`--${k}`) ? args[args.indexOf(`--${k}`) + 1] : undefined);
@@ -624,7 +626,9 @@ const rounds: Array<{ out: string; scultore?: string }> = MODELLI
   : [{ out: path.join(BASE, opt('giro') ?? 'giro1'), scultore: opt('scultore') }];
 
 if (args.includes('--specialita')) {
-  await specialita(args);
+  // T571 (A1-14): the same bench with the arms of before and after T535-T536, on Opus 5.5 through the queue paid with the API.
+  if (args.includes('--a1-14')) await varianzaScultori(args);
+  else await specialita(args);
   process.exit(0);
 }
 if (args.includes('--concetti')) {

@@ -49,6 +49,7 @@ import {
   sculptorSection,
   SPECIALTY_NAMES,
   type SculptorSpecialty,
+  type SculptorAiModels,
   type SculptRequest,
 } from '../../src/kernel/agents/sculptor';
 import { structureModel } from '../../src/kernel/modeldirector';
@@ -138,6 +139,8 @@ export interface Chiamata {
   motivo?: string;
   /** For the Artist's: the vote. */
   voto?: number;
+  /** For a program that passed: the kernel said its seeds fill the same voxels (T537, `VARIANCE_CHECK`), a warning that lets it in. */
+  avviso?: boolean;
   errore?: string;
 }
 
@@ -181,8 +184,10 @@ export interface EsitoS7 {
   chiamate: Chiamata[];
   token: { prompt: number; cached: number; output: number; thoughts: number };
   usd: number;
-  /** Of `usd`: Gemini's (every call here), for the register (`geminiOf` in scultore-gemini.ts). */
+  /** Of `usd`: Gemini's (every call here, T473), for the register (`geminiOf` in scultore-gemini.ts). */
   usdGemini: number;
+  /** Of `usd`: Claude's through the queue paid with the API (T571, at Anthropic's list as the queue's ledger prices it). */
+  usdClaude?: number;
   usdOpenRouter?: number;
   secondi: number;
   /** The characters of the Sculptor's system and its parts in the first call (role, section, examples: the arm's prompt). */
@@ -192,6 +197,8 @@ export interface EsitoS7 {
   note: string[];
   errore?: string;
   indicatori?: Record<string, unknown>;
+  /** T571: every program of the Sculptor that passed the kernel's checks, measured (`lab/scripts/varianza-scultori.ts`). */
+  programmi?: unknown[];
 }
 
 /** Every `esito.json` under a folder. */
@@ -225,7 +232,7 @@ const four = (g: Grid3, palette: Record<string, PaletteEntry>, px: number) => [0
 const pxFor = (g: Pick<Grid3, 'X' | 'Y'>) => Math.max(1, Math.min(8, Math.floor(260 / Math.max(g.X, g.Y))));
 
 /** The program of a model kept, compiled as the library runs it: its own box, or the class's at its size (and its cellar) for a structure that grows by rules. */
-function compiled(xml: string, cls: AssetClass, req: SculptRequest | undefined, files: FileMap, cellar?: number): { model: MjxModel; base: number } {
+export function compiled(xml: string, cls: AssetClass, req: SculptRequest | undefined, files: FileMap, cellar?: number): { model: MjxModel; base: number } {
   const bare = xml.replace(/^\s*<!--[\s\S]*?-->\s*/, '');
   const inc = filesOf(bare, files);
   const withFiles = Object.keys(inc).length ? { files: inc } : {};
@@ -268,11 +275,12 @@ export function voxelDistance(a: Grid3, b: Grid3, pal: Record<string, PaletteEnt
  * What the program of a model shows of the instructions of its trade, read from its text and from its runs at two seeds, and its photos
  * (the four sides at both seeds; a hat also on the kernel's two bodies; an action before and after).
  */
-export function measure(xml: string, cls: AssetClass, req: SculptRequest | undefined, files: FileMap, cellar?: number, actionName?: string): { indicatori: Record<string, unknown>; foto: Picture; fronte: Picture[] } {
+export function measure(xml: string, cls: AssetClass, req: SculptRequest | undefined, files: FileMap, cellar?: number, actionName?: string, seeds: readonly [number, number] = [1, 2]): { indicatori: Record<string, unknown>; foto: Picture; fronte: Picture[] } {
   const text = xml.replace(/<!--[\s\S]*?-->/g, '');
   const { model, base } = compiled(xml, cls, req, files, cellar);
   const pal = model.program.palette;
-  const runs = [1, 2].map((s) => runMjx(model, s, { deadline: 60_000 }));
+  // The seeds the photos and the measures run at: 1 and 2 as T473 ran them, or what the game gives instances 1 and 2 (T571: `instanceSeed`).
+  const runs = seeds.map((s) => runMjx(model, s, { deadline: 60_000 }));
   const g = runs[0].grid;
   const drawn = (grid: Grid3) => grid.cells.reduce((n, c) => n + (grid.alphabet[c] !== '.' && pal[grid.alphabet[c]]?.color && !pal[grid.alphabet[c]]?.hidden ? 1 : 0), 0);
   const entries = Object.entries(pal);
@@ -363,7 +371,7 @@ export function measure(xml: string, cls: AssetClass, req: SculptRequest | undef
 
 // --- The run -----------------------------------------------------------------------------------------------------------------------
 
-interface Options {
+export interface Options {
   base: string;
   giro: string;
   bracci: Braccio[];
@@ -373,10 +381,12 @@ interface Options {
   thinking: Thinking;
   root: string;
   timeout: number;
+  /** Dollars kept free for the call about to start: past `tetto - margine` no call starts (T571). */
+  margine?: number;
 }
 
 /** The register of the bench: the dollars already in BASE (the folders this run rewrites excluded) and the ones of this run, as they come. */
-const register = {
+export const register = {
   before: 0,
   live: new UsageLog(),
   spent() {
@@ -388,7 +398,7 @@ const register = {
  * The game's models for one model sculpted (Gemini, the key straight to Google), every call written down as it went, with what it was
  * (`tipoDi`), its tokens and its cost, and the kernel's verdict on what the Sculptor answered (its `scarta`, from the feed).
  */
-class Traccia implements AiModels {
+export class Traccia implements AiModels {
   readonly name: string;
   calls: Chiamata[] = [];
   notes: string[] = [];
@@ -439,6 +449,11 @@ class Traccia implements AiModels {
   }
   /** The kernel's feed: a program thrown away goes to the call that wrote it. */
   feed(e: FeedEntry): void {
+    // The variance between seeds (T537): said of the program that has just passed, which comes in all the same.
+    if (e.from === 'kernel' && e.kind === 'info' && /varianza: /.test(e.text) && this.pending && !this.pending.esito) {
+      this.pending.avviso = true;
+      return;
+    }
     if (e.from !== 'kernel' || e.kind !== 'scarta') return;
     if (/entra senza$/.test(e.text)) {
       this.notes.push(e.text);
@@ -451,7 +466,8 @@ class Traccia implements AiModels {
   }
   async text(call: TextCall): Promise<string> {
     this.settle();
-    if (!this.opts.offline && register.spent() > this.opts.tetto) throw new Error(`tetto del registro: ${usd(register.spent())} oltre ${usd(this.opts.tetto)}`);
+    // The ceiling before the call, with room for the call itself (`margine`: the dearest call expected, T571), so that the register stays under it.
+    if (!this.opts.offline && register.spent() + (this.opts.margine ?? 0) > this.opts.tetto) throw new Error(`tetto del registro: ${usd(register.spent())}${this.opts.margine ? ` più ${usd(this.opts.margine)} per la chiamata` : ''} oltre ${usd(this.opts.tetto)}`);
     const n = this.calls.length + 1;
     const tipo = tipoDi(call);
     const modello = call.model ?? this.inner.textModel ?? '?';
@@ -496,17 +512,34 @@ class Traccia implements AiModels {
 /** The id of a program of the library, from its text (the examples come back as programs). */
 const idOf = (files: FileMap, xml: string): string => Object.keys(files).find((p) => p.startsWith('models/') && p.endsWith('.xml') && files[p]?.trim() === xml)?.slice(7, -4) ?? '?';
 
-async function one(o: Options, braccio: Braccio, c: Concetto, key: string | undefined): Promise<EsitoS7> {
+/**
+ * What a trial is made of (T571 runs another on the same path): the arms' files, the models of the Sculptor and of the Artist, the layer that
+ * calls them for one model of an arm. T473's: its two prompts, the game's models on Google with the key of the `.env`.
+ */
+export interface Prova {
+  armFiles(b: Braccio): FileMap;
+  sculptors: SculptorAiModels;
+  models(o: Options, braccio: Braccio, dir: string): AiModels & { onCall?: (r: CallRecord) => void };
+}
+
+export const provaT473 = (key: string | undefined): Prova => ({
+  armFiles: (b) => armFiles(b),
+  sculptors: DEFAULT_SCULPTORS,
+  models: (o) => (o.offline || !key ? new MockAiModels() : direct(DEFAULT_SCULPTORS.structure, key, new UsageLog(), { thinking: o.thinking, timeout: o.timeout * 1000, max: 40 })),
+});
+
+export async function one(o: Options, braccio: Braccio, c: Concetto, prova: Prova): Promise<EsitoS7> {
   const dir = path.join(o.base, o.giro, braccio, c.key);
   fs.rmSync(dir, { recursive: true, force: true });
   fs.mkdirSync(dir, { recursive: true });
-  const files = armFiles(braccio);
+  const files = prova.armFiles(braccio);
   const req = c.req;
   const cls = classOf(req?.classe ?? c.azione!.classe) ?? classOf('object')!;
   const specialita: SculptorSpecialty = req ? requestSpecialty(req) : 'actions';
-  const modello = req ? modelFor(req, cls, DEFAULT_SCULPTORS) : DEFAULT_SCULPTORS.simple;
+  const sculptors = prova.sculptors;
+  const modello = req ? modelFor(req, cls, sculptors) : sculptors.simple;
   const ledger = new UsageLog();
-  const inner: AiModels & { onCall?: (r: CallRecord) => void } = o.offline || !key ? new MockAiModels() : direct(DEFAULT_SCULPTORS.structure, key, new UsageLog(), { thinking: o.thinking, timeout: o.timeout * 1000, max: 40 });
+  const inner = prova.models(o, braccio, dir);
   // MockAiModels records nothing: its calls cost nothing and say no tokens.
   const ai = new Traccia(inner, dir, o, ledger);
   const k = await Kernel.boot({ files, store: memoryStore(), ai });
@@ -529,13 +562,13 @@ async function one(o: Options, braccio: Braccio, c: Concetto, key: string | unde
   let errore: string | undefined;
   try {
     if (req) {
-      const r = await sculpt(k.council, req, DEFAULT_SCULPTORS);
+      const r = await sculpt(k.council, req, sculptors);
       if (r) ({ xml, score, cellar } = r);
     } else {
       const a = c.azione!;
       const base = k.council.files[`models/${a.modello}.xml`];
       if (!base) throw new Error(`il seme non ha models/${a.modello}.xml`);
-      const r = await sculptAction(k.council, { nome: a.nome, xml: base, classe: a.classe, azione: a.azione, etichetta: a.etichetta, testo: a.testo, cambia: a.cambia }, DEFAULT_SCULPTORS.simple);
+      const r = await sculptAction(k.council, { nome: a.nome, xml: base, classe: a.classe, azione: a.azione, etichetta: a.etichetta, testo: a.testo, cambia: a.cambia }, sculptors.simple);
       if (r) xml = r.xml;
     }
   } catch (e) {
@@ -563,7 +596,8 @@ async function one(o: Options, braccio: Braccio, c: Concetto, key: string | unde
     chiamate: ai.calls,
     token: { prompt: tot.prompt, cached: tot.cached, output: tot.output, thoughts: tot.thoughts },
     usd: Number(tot.usd.toFixed(5)),
-    usdGemini: Number(tot.usd.toFixed(5)),
+    // Who was paid: Claude's calls through the queue (T571) or Gemini's (T473).
+    ...(ai.calls.some((x) => x.modello.startsWith('claude-')) ? { usdGemini: 0, usdClaude: Number(tot.usd.toFixed(5)) } : { usdGemini: Number(tot.usd.toFixed(5)) }),
     secondi,
     sistema: { caratteri: firstSculpt?.sistema ?? 0, ruolo: role.length, sezione: section.length, esempi: examples.map((x) => idOf(k.council.files, x.trim())) },
     registro: Object.fromEntries(Object.entries(k.usage.specialties()).map(([s, t]) => [s, t.calls])),
@@ -955,7 +989,7 @@ export async function specialita(argv: string[]): Promise<void> {
     await Promise.all(o.bracci.map(async (b) => {
       for (const c of todo) {
         try {
-          await one(o, b, c, key);
+          await one(o, b, c, provaT473(key));
         } catch (e) {
           console.log(`${o.giro} ${b} ${c.key}: interrotto (${(e as Error).message})`);
         }
