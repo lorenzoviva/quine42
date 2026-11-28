@@ -7131,3 +7131,12 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Browser: no (il merge tocca solo documenti e rimandi; motore spento invariato).
 - Quando è fatto: commit su `task/T560`; poi l'orchestratore integra T560, e `integra T530` toglie worktree e branch. Sicurezza: nessuna superficie nuova.
 - Esito: `task/T530` fuso in `task/T560`: in `AGENTS.md` la frase di T530 (ADR-0276) nella riga di MarkovJunior e quella di T546 (ADR-0275) nella riga del mondo in 3D; nessun rimando di T530 ad ADR-0275; kernel 0.10.47 del base; censimento del glossario rigenerato; typecheck e suite intera verdi (328 file, 4337 test passati, uno saltato), verdi anche mj-wfc-originale, mj-conformita, mj-engine-determinism e documenti; niente da provare nel browser; sicurezza: nessuna superficie nuova.
+
+### T561 · Integrare T533 nel base (conflitto in AGENTS.md) — `da fare`
+- Pipeline: claude · sforzo high · stima 3% · approvato · priorità 0
+- Step: 44
+- Contesto: `integra T533` (A1-8, la migrazione 0.10 → 0.11 che accende la semantica dell'originale, ADR-0278, kernel 0.11.0) si è fermato su un conflitto in `AGENTS.md`: il base ha integrato nel frattempo T519 e T559 (strutture modulari, laboratorio) che toccano le stesse righe (comandi o indice). Nasce da T533: `dossier T533`.
+- Cosa fare: nel worktree `git merge task/T533`; in `AGENTS.md` restano tutte le aggiunte (quelle di T533 con ADR-0278 e il contratto 0.11, quelle di T519 e T559); ADR-0278 resta il numero di T533 (nel base non c'è); versione del kernel quella di T533 (0.11.0, contratto nuovo) in `src/kernel/version.ts`, `package.json` e dove la scrive; censimento del glossario rigenerato con `node tools/glossario/glossario.mjs` se il glossario è toccato, mai a mano; se i `node_modules` mancano, `npm ci` nel worktree; typecheck e suite intera coi turni (vitest del progetto: `node node_modules/vitest/vitest.mjs run`). Controlla che i programmi di laboratorio entrati con T559 (`lab/strutture-modulari/`) girino ancora col contratto 0.11 nei loro test.
+- Test: suite intera e typecheck coi turni; `tests/mj-conformita.test.ts`, `tests/mj-engine-determinism.test.ts`, i test della migrazione di T533 e `tests/documenti.test.ts` verdi.
+- Browser: no (T533 è già verificato nel browser; il merge tocca documenti e rimandi).
+- Quando è fatto: commit su `task/T561`; poi l'orchestratore integra T561, e `integra T533` toglie worktree e branch. Sicurezza: nessuna superficie nuova.
