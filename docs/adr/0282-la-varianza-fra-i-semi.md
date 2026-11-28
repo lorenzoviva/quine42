@@ -1,4 +1,4 @@
-# ADR-0281 — La varianza fra i semi nei controlli dello Scultore: un avviso
+# ADR-0282 — La varianza fra i semi nei controlli dello Scultore: un avviso
 
 - **Stato**: accettato
 - **Data**: 2026-11-28

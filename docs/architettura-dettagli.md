@@ -2095,7 +2095,7 @@ in tre punti: la collisione, la rete di ogni luogo quando il suo piano si stende
   misure: le chiede lo Scultore a ciò che scrive. Le carte fatte a mano restano alla densità di prima (`boxUnderMaxSide`), dove sono
   misurati i loro tetti. Il banco: `lab/banco/taglie/` (fattoria e forte alle tre taglie, `npx vite-node
   lab/scripts/banco-taglie.ts`).
-- **La varianza fra i semi** (ADR-0281, T537, A1-12 di T500, kernel 0.11.3): nei controlli dello Scultore (`checkProgram`) un modello delle
+- **La varianza fra i semi** (ADR-0282, T537, A1-12 di T500, kernel 0.11.3): nei controlli dello Scultore (`checkProgram`) un modello delle
   classi che devono cambiare a ogni seme (`VARIANCE_CHECK.classes`: albero, cespuglio, roccia, edificio piccolo, struttura) si guarda a due
   semi: una cosa in una scatola fa una corsa in più al seme 2 se il seme 1 passa, una struttura che cresce a regole usa i `STRUCTURE_SEEDS`
   semi su cui è già provata. La misura è la forma (`fillDistance` in `src/mj/views.ts`: delle celle disegnate in almeno un seme, quelle
