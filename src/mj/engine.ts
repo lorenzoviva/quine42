@@ -3957,6 +3957,11 @@ export interface RunOptions {
   ceilings?: NodeCeilings;
   /** The semantics of the run (T526, ADR-0263), over the program's: absent, the program's, and absent that too, ours. */
   semantics?: Semantics;
+  /**
+   * The generator the run draws from (T519): absent, the one of its semantics from the seed (`randomFor`). Who gives one sees every draw
+   * (the editor counts them to take a run up again where it ended); given the one `randomFor` would make, the run is the same.
+   */
+  random?: RunRandom;
 }
 
 /** One step of a run: the leaf node that did something. */
@@ -4011,7 +4016,7 @@ function execIn(root: Runner, g: Grid3, seed: number, maxSteps: number, t0: numb
 
 function execSteps(root: Runner, g: Grid3, seed: number, maxSteps: number, t0: number, trace: Trace, opts: RunOptions): RunResult & { snapshots?: Snapshot[] } {
   root.reset();
-  const rng = randomFor(opts.semantics, seed);
+  const rng = opts.random ?? randomFor(opts.semantics, seed);
   // Under the original's semantics every turn is a step (Interpreter.Run), the last one too, in which the root finds nothing and the run
   // ends (T527, ADR-0268); in ours a step is a turn in which something was done. The turn goes to the branch that has it, the root first
   // (T528): the run ends when none has it.

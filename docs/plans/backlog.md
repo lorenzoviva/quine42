@@ -6780,13 +6780,14 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Quando è fatto: modificare il forte durante una corsa non blocca e il risultato è sempre dell'ultimo testo.
 - Esito: l'editor MJ disegna in un worker annullabile governato da una coda pura (`lab/editor/renderqueue.ts`, 10 test): «▶ Render» parte dal testo di ora, «Auto» (ricordato) dopo 350 ms senza tasti e ferma la corsa in corso, «■ Ferma», lo stato della corsa visibile, un risultato vecchio non si mostra mai; una griglia grande tiene pochi fotogrammi (`snapshotsFor`), così il forte dell'autore passa da oltre 30 s a circa 14 s; i tasti di uno stesso fotogramma sono una modifica sola. Manca: la colorazione del codice costa ancora 200-400 ms a battuta sul forte (servirebbe colorare solo le righe visibili, task a parte). npm test e typecheck verdi.
 
-### T519 · Editor MJ: rifare solo ciò che è cambiato — `da fare`
+### T519 · Editor MJ: rifare solo ciò che è cambiato — `fatto` (`c1571ddb`)
 - Pipeline: claude · sforzo extra · stima 3% · approvato · priorità 3
 - Contesto: l'autore il 26/11: cambiare un colore o rendere un simbolo di vetro non cambia la forma ma rifà tutto; aggiungere un nodo in fondo potrebbe ripartire dalla traccia; «non esageriamo» (il problema della fermata).
 - Cosa fare: distinguere le modifiche che toccano solo palette e materiali (`<color>`, `alpha`, `glow`, `hidden`) e ridisegnare solo la mesh dalla griglia tenuta; per un nodo aggiunto in fondo ripartire dalla griglia finale se il programma prima è identico (stesso testo compilato, stesso seme) e la semantica lo consente; altrimenti la corsa intera.
 - Test: la funzione che classifica la modifica; la griglia ripresa uguale voxel per voxel alla corsa intera sui casi permessi.
 - Browser: sì.
 - Quando è fatto: colori e vetro senza nuova corsa sul forte; il nodo in fondo ripreso; test verdi. Dipende da T518.
+- Esito: l'editor MJ rifà solo ciò che è cambiato: niente, solo la mesh (colore, vetro, luce, `hidden`, voxel per casella), ripresa dalla griglia finale per i nodi in fondo (anche dentro l'ultima `map`, con la corsa di prima finita), corsa intera altrimenti; la ripresa dà la stessa griglia della corsa intera voxel per voxel (24 test più il forte nel browser); sul forte colori e vetro 0,8 s, nodo in fondo 1,7 s, corsa intera 8 s (prima 14). Nuova opzione del motore `RunOptions.random`, nessuna corsa cambia. Suite intera (lanciata col vitest del progetto, `node node_modules/vitest/vitest.mjs run`) e typecheck verdi. Non coperto: ripresa dentro `markov` o dopo `wfc`, e con la semantica MarkovJunior oltre la radice (lì corsa intera, voluto); dopo un cambio di colore i fotogrammi intermedi si ridisegnano quando si mostrano (circa 0,7 s ciascuno sul forte).
 
 ### T520 · Editor MJ: il debug passo per passo, con l'istruzione in corso illuminata — `da fare`
 - Pipeline: claude · sforzo extra · stima 4% · approvato · priorità 3

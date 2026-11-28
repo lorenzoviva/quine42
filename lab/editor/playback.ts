@@ -80,6 +80,8 @@ export function getOrComputeFrameMesh(
   vpt: number,
 ): MeshData {
   if (!frame.mesh) {
+    // A frame whose look is out of date (`relookTracks`, T519) has its count out of date too.
+    if (!(frame.grid.solidCount >= 0)) frame.grid.solidCount = countSolidVoxels(frame.grid.cells, frame.grid.alphabet, palette);
     frame.mesh = meshVoxels(
       {
         X: frame.grid.X,
@@ -95,11 +97,54 @@ export function getOrComputeFrameMesh(
   return frame.mesh;
 }
 
+/** Whether a snapshot holds the grid, cell for cell. */
+function sameGrid(s: Pick<Grid3, 'X' | 'Y' | 'Z' | 'cells'>, g: Pick<Grid3, 'X' | 'Y' | 'Z' | 'cells'>): boolean {
+  if (s.cells === g.cells) return true;
+  if (s.X !== g.X || s.Y !== g.Y || s.Z !== g.Z || s.cells.length !== g.cells.length) return false;
+  for (let i = 0; i < g.cells.length; i++) if (s.cells[i] !== g.cells[i]) return false;
+  return true;
+}
+
+/** Whether a frame is the final grid of the run, or a copy of it: the last of the generation, the first of an animation or an action. */
+const isFinalFrame = (track: PlaybackTrack, i: number) => (track.kind === 'generation' ? i === track.frames.length - 1 : i === 0);
+
+/**
+ * The tracks of a run with another look (T519: a colour, glass, light, a hidden letter, the voxels a tile): the same frames, the same grids;
+ * those that are the final grid take its new mesh and count, the others are meshed again when shown (`getOrComputeFrameMesh`).
+ */
+export function relookTracks(tracks: PlaybackTrack[], mesh: MeshData, solidCount: number): PlaybackTrack[] {
+  return tracks.map((t) => ({
+    ...t,
+    frames: t.frames.map((f, i) => (isFinalFrame(t, i) ? { ...f, mesh, grid: { ...f.grid, solidCount } } : { ...f, mesh: undefined, grid: { ...f.grid, solidCount: -1 } })),
+  }));
+}
+
+/**
+ * The tracks of a run taken up from its end (T519): the generation goes on from the frames held with those of the nodes written (their
+ * first is the grid held, already the last frame), the animations and the actions are those of the new final grid. With another look the
+ * frames held are meshed again when shown.
+ */
+export function continueTracks(held: PlaybackTrack[], tail: PlaybackTrack[], look: boolean): PlaybackTrack[] {
+  const before = held.find((t) => t.kind === 'generation');
+  const after = tail.find((t) => t.kind === 'generation');
+  if (!before || !after) return tail;
+  const kept = before.frames.map((f) => (look ? { ...f, mesh: undefined, grid: { ...f.grid, solidCount: -1 } } : f));
+  // Nodes written that did nothing: the new last frame is the grid held, at its step.
+  if (kept.length && after.frames[0] && after.frames[0].step <= kept[kept.length - 1].step) kept.pop();
+  const frames = [...kept, ...after.frames].map((f, i, all) => ({
+    ...f,
+    index: i,
+    label: i === all.length - 1 ? `Passo ${f.step} (Completato)` : f.step === 0 ? 'Passo 0 (Inizio)' : `Passo ${f.step}`,
+  }));
+  return tail.map((t) => (t === after ? { ...after, frames } : t));
+}
+
 /**
  * Builds playback tracks for a MarkovJunior model:
  * 1. Generation track: intermediate rule execution snapshots
  * 2. Animation tracks: for each <animation> clip
  * 3. Action tracks: for each <action> clip (before & after states)
+ * `finalMesh`, the mesh of the final grid already made, goes to every frame that is that grid (T519).
  */
 export function buildPlaybackTracks(
   model: MjxModel,
@@ -109,16 +154,25 @@ export function buildPlaybackTracks(
   vpt: number,
   snapshots?: Snapshot[],
   meshAll = false,
+  finalMesh?: MeshData,
 ): PlaybackTrack[] {
   const tracks: PlaybackTrack[] = [];
+  /** The mesh of a frame that is the final grid (or a copy of it): made once, by whoever already made it (T519). */
+  const meshFinal = (frame: PlaybackFrame) => {
+    if (finalMesh) frame.mesh = finalMesh;
+    else if (meshAll) getOrComputeFrameMesh(frame, palette, vpt);
+  };
 
   // 1. Generation track (rule rewrite snapshots)
   const genFrames: PlaybackFrame[] = [];
   if (snapshots && snapshots.length > 0) {
+    // The last snapshot is a copy of the final grid when the run ended on it: that frame is the final grid, not one more (T519).
+    const last = snapshots[snapshots.length - 1];
+    const endsOnFinal = sameGrid(last, finalGrid);
     for (let i = 0; i < snapshots.length; i++) {
-      const s = snapshots[i];
-      const solids = countSolidVoxels(s.cells, finalGrid.alphabet, palette);
       const isLast = i === snapshots.length - 1;
+      const s = isLast && endsOnFinal ? { ...snapshots[i], cells: finalGrid.cells } : snapshots[i];
+      const solids = countSolidVoxels(s.cells, finalGrid.alphabet, palette);
       const label = isLast ? `Passo ${s.step} (Completato)` : s.step === 0 ? `Passo 0 (Inizio)` : `Passo ${s.step}`;
       const frame: PlaybackFrame = {
         index: i,
@@ -133,15 +187,13 @@ export function buildPlaybackTracks(
           solidCount: solids,
         },
       };
-      if (meshAll) {
-        getOrComputeFrameMesh(frame, palette, vpt);
-      }
+      if (s.cells === finalGrid.cells) meshFinal(frame);
+      else if (meshAll) getOrComputeFrameMesh(frame, palette, vpt);
       genFrames.push(frame);
     }
 
     // If final snapshot doesn't match final grid, append final grid as ending frame
-    const last = snapshots[snapshots.length - 1];
-    if (last.cells !== finalGrid.cells) {
+    if (!endsOnFinal) {
       const solids = countSolidVoxels(finalGrid.cells, finalGrid.alphabet, palette);
       const frame: PlaybackFrame = {
         index: genFrames.length,
@@ -156,9 +208,7 @@ export function buildPlaybackTracks(
           solidCount: solids,
         },
       };
-      if (meshAll) {
-        getOrComputeFrameMesh(frame, palette, vpt);
-      }
+      meshFinal(frame);
       genFrames.push(frame);
     }
   } else {
@@ -177,9 +227,7 @@ export function buildPlaybackTracks(
         solidCount: solids,
       },
     };
-    if (meshAll) {
-      getOrComputeFrameMesh(frame, palette, vpt);
-    }
+    meshFinal(frame);
     genFrames.push(frame);
   }
 
@@ -210,9 +258,9 @@ export function buildPlaybackTracks(
           solidCount: solids,
         },
       };
-      if (meshAll) {
-        getOrComputeFrameMesh(frame, palette, vpt);
-      }
+      // Frame 0 is a copy of the model.
+      if (idx === 0) meshFinal(frame);
+      else if (meshAll) getOrComputeFrameMesh(frame, palette, vpt);
       return frame;
     });
 
@@ -245,7 +293,7 @@ export function buildPlaybackTracks(
         solidCount: countSolidVoxels(gBefore.cells, gBefore.alphabet, palette),
       },
     };
-    if (meshAll) getOrComputeFrameMesh(fBefore, palette, vpt);
+    meshFinal(fBefore);
 
     const fAfter: PlaybackFrame = {
       index: 1,

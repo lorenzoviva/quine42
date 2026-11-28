@@ -14,7 +14,7 @@ import {
   parseTagAtCursor,
   type ParsedTagAtCursor,
 } from './syntax';
-import type { EditorBuildRequest, EditorBuildResponse, EditorBuildSuccess } from './worker';
+import type { EditorBuildMode, EditorBuildRequest, EditorBuildResponse, EditorBuildSuccess, EditorHeld } from './worker';
 import { renderQueue, renderStatus, renderStep, type RenderAction, type RenderEvent } from './renderqueue';
 import { Bloom } from '../../src/render/bloom';
 import { CARTOON, PHASES } from '../../src/render/cartoon';
@@ -47,7 +47,7 @@ import { rootVptOf } from '../../src/mj/model';
 import type { PaletteEntry } from '../../src/mj/engine';
 import { startCards, type CardsBar } from '../handmade/bar';
 import { boxFor } from '../handmade/logic';
-import { PlaybackController, getOrComputeFrameMesh } from './playback';
+import { PlaybackController, continueTracks, getOrComputeFrameMesh, relookTracks, type PlaybackTrack } from './playback';
 import {
   type RuleNodeType,
   type SymmetryType,
@@ -736,6 +736,17 @@ let renderWake: ReturnType<typeof setTimeout> | null = null;
 let renderClock: ReturnType<typeof setInterval> | null = null;
 /** Fit the camera to the next model shown (a model just opened). */
 let fitNextRender = false;
+/** The next run is a whole one, whatever changed («Render» with Shift). */
+let wholeNextRender = false;
+
+/**
+ * The run on screen (T519): what the next edit may start from. An edit that changes only the look of the palette (a colour, glass, light,
+ * a hidden letter) or the voxels a tile is meshed again from its grid; nodes written at the end go on from its grid (`incremental.ts`).
+ */
+let held: (EditorHeld & { tracks: PlaybackTrack[]; triangles: number }) | null = null;
+
+/** What the status says of a run that did not redo everything. */
+const MODE_NOTE: Record<EditorBuildMode, string> = { run: '', append: 'ripreso dalla fine', look: "solo l'aspetto", same: 'niente da rifare' };
 
 function dispatchRender(e: RenderEvent<string>): RenderAction<string>[] {
   const { state, actions } = renderStep(renders, e);
@@ -765,9 +776,10 @@ function showRenderStatus() {
   }
 }
 
-/** «Render»: now, from the text of now. */
-function renderNow(opts: { fit?: boolean } = {}) {
+/** «Render»: now, from the text of now; `whole`, a whole run even if only the look changed. */
+function renderNow(opts: { fit?: boolean; whole?: boolean } = {}) {
   if (opts.fit) fitNextRender = true;
+  if (opts.whole) wholeNextRender = true;
   dispatchRender({ kind: 'render', now: performance.now(), request: codeInput.value });
 }
 
@@ -790,9 +802,14 @@ async function runBuild(id: number, xml: string) {
 
   // A model of a universe or a card says its class, not its box: the game's box for it (T294).
   const box = boxFor(xml, cardMeta.class, cardMeta.size);
+  const req = { xml, seed, vpt, ...(box ? { size: box } : {}), ...(Object.keys(files).length ? { files } : {}) };
+  // From the run on screen, unless «Render» with Shift asked for a whole one. Its grid goes as a copy: the page keeps its own.
+  const forced = wholeNextRender;
+  const from = forced ? null : held;
+  wholeNextRender = false;
   let res: EditorBuildResponse | null;
   try {
-    res = await workerClient.build(id, { xml, seed, vpt, ...(box ? { size: box } : {}), ...(Object.keys(files).length ? { files } : {}) });
+    res = await workerClient.build(id, { ...req, ...(from ? { held: heldRequest(from) } : {}) });
   } catch (err: unknown) {
     res = { id, ok: false, error: err instanceof Error ? err.message : String(err), errorLine: 1 };
   }
@@ -804,7 +821,7 @@ async function runBuild(id: number, xml: string) {
     }
     return;
   }
-  const shown = dispatchRender({ kind: 'done', id, ok: res.ok, now: performance.now() }).some((act) => act.kind === 'show');
+  const shown = dispatchRender({ kind: 'done', id, ok: res.ok, now: performance.now(), ...(res.ok ? { note: MODE_NOTE[res.mode] } : {}) }).some((act) => act.kind === 'show');
   if (!res.ok) {
     if (codeInput.value === xml) {
       renderDiagnostics({ ok: false, error: res.error, line: res.errorLine });
@@ -814,13 +831,42 @@ async function runBuild(id: number, xml: string) {
   }
   if (!shown) return;
   currentVpt = vpt;
+  renderStatusEl.title = res.mode === 'run' ? `Corsa intera: ${forced ? 'chiesta con Maiusc' : res.why}` : res.why;
+  // Nothing meshed again: the triangles on screen.
+  if (res.info.triangles < 0 && from) res.info.triangles = from.triangles;
   // The diagnostics are of the text of now; the numbers of the model on screen.
   const now = codeInput.value;
   renderDiagnostics(now === xml ? val : validateMjx(now, undefined, labIncludes(now)), res);
-  applyBuild(res);
+  const tracks = tracksOf(res, from);
+  const generation = (tracks ?? from!.tracks).find((t) => t.kind === 'generation');
+  held = {
+    ...req,
+    ...(generation?.frames.length ? { frameStep: generation.frames[generation.frames.length - 1].step } : {}),
+    grid: { X: res.grid.X, Y: res.grid.Y, Z: res.grid.Z, cells: res.final ?? from!.grid.cells, alphabet: res.grid.alphabet },
+    draws: res.draws,
+    run: { steps: res.info.steps, ms: res.info.ms, finished: res.info.finished, unused: res.info.unused },
+    tracks: tracks ?? from!.tracks,
+    triangles: res.info.triangles,
+  };
+  // Nothing the run or the mesh reads changed: the model on screen stays as it is.
+  if (tracks) applyBuild(res, tracks);
 }
 
-function applyBuild(res: EditorBuildSuccess) {
+/** What the worker is told of the run on screen: all of it but its frames. */
+function heldRequest(h: NonNullable<typeof held>): EditorHeld {
+  const { tracks: _frames, triangles: _triangles, ...rest } = h;
+  return rest;
+}
+
+/** The tracks of a result: a whole run's, or those held redone as the worker says (T519); undefined when they stay as they are. */
+function tracksOf(res: EditorBuildSuccess, from: typeof held): PlaybackTrack[] | undefined {
+  if (res.mode === 'run' || !from) return res.tracks;
+  if (res.mode === 'append') return continueTracks(from.tracks, res.tracks, res.look);
+  if (res.mode === 'look') return relookTracks(from.tracks, res.mesh!, res.grid.solidCount);
+  return undefined;
+}
+
+function applyBuild(res: EditorBuildSuccess, tracks: PlaybackTrack[]) {
   gridDims = res.grid;
   currentPalette = res.palette;
 
@@ -837,10 +883,10 @@ function applyBuild(res: EditorBuildSuccess) {
   }
 
   // Set playback tracks: triggers onFrameChange which creates/updates currentMesh & currentBBox
-  playbackController.setTracks(res.tracks);
+  playbackController.setTracks(tracks);
 
   // Ensure fallback mesh in case tracks were empty
-  if (!currentMesh) {
+  if (!currentMesh && res.mesh) {
     const geo = createBufferGeometry(res.mesh);
     currentMesh = new THREE.Mesh(geo, meshMaterial(geo));
     currentMesh.castShadow = true;
@@ -1703,7 +1749,7 @@ codeInput.addEventListener('keydown', (e) => {
     }
   } else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
     e.preventDefault();
-    renderNow();
+    renderNow({ whole: e.shiftKey });
   }
 });
 
@@ -1716,7 +1762,7 @@ $('btn-rand-seed').addEventListener('click', () => {
 });
 
 vptSelect.addEventListener('change', () => renderNow());
-$('btn-run').addEventListener('click', () => renderNow());
+$('btn-run').addEventListener('click', (e) => renderNow({ whole: e.shiftKey }));
 btnRenderStop.addEventListener('click', () => dispatchRender({ kind: 'stop', now: performance.now() }));
 autoRenderInput.checked = renders.auto;
 autoRenderInput.addEventListener('change', () => {

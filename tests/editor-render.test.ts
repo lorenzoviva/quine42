@@ -133,6 +133,13 @@ describe('la coda delle corse dell’editor (T518)', () => {
     expect(r.state.running?.version).toBe(r.state.version);
   });
 
+  it('lo stato dice che cosa la corsa ha rifatto, se non tutto (T519)', () => {
+    const r = play(renderQueue(true, 100), [{ kind: 'render', request: 'A', now: 0 }, { kind: 'done', id: 1, ok: true, now: 600, note: "solo l'aspetto" }]);
+    expect(renderStatus(r.state, 700).label).toBe("Aggiornato · 0,6 s · solo l'aspetto");
+    const whole = play(r.state, [{ kind: 'render', request: 'B', now: 1000 }, { kind: 'done', id: 2, ok: true, now: 3000 }]);
+    expect(renderStatus(whole.state, 3100).label).toBe('Aggiornato · 2,0 s');
+  });
+
   it('niente testo, niente corsa', () => {
     expect(play(renderQueue<string>(true), [{ kind: 'render', now: 0 }, { kind: 'tick', now: 1000 }]).actions).toEqual([]);
   });
