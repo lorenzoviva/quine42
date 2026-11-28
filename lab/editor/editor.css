@@ -3095,3 +3095,26 @@ button.btn-primary:hover {
     right: auto;
   }
 }
+
+/* «Per MarkovJunior» (T538) */
+.exportmj-text {
+  max-height: 32vh;
+  overflow: auto;
+  background: #090c14;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px 10px;
+  font-size: 11px;
+  line-height: 1.45;
+  white-space: pre;
+  margin: 4px 0 10px;
+}
+.exportmj-files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+#exportmj-summary ul {
+  margin: 4px 0 0;
+  padding-left: 18px;
+}
