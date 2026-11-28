@@ -3,7 +3,7 @@
 > La fotografia che l'orchestratore riscrive e che chi lo sostituisce legge per prima (`orchestra.md`, punto 7): sotto le 75 righe, niente diario.
 > Gli eventi sono in [`orchestrazione.md`](orchestrazione.md).
 
-Aggiornato il 28/11/2026 23:31 CET, epoca 806 (claude). Crediti: vedi `stato`.
+Aggiornato il 28/11/2026 23:45 CET, epoca 807 (claude). Crediti: vedi `stato`.
 
 ## Stato attuale
 
@@ -15,7 +15,7 @@ Aggiornato il 28/11/2026 23:31 CET, epoca 806 (claude). Crediti: vedi `stato`.
 
 ## Pronti e priorità
 
-- **In corso:** T587 (claude, p1, registro API a prova di crash). **T585 integrato** via T588 (`fc14c028`, via diretta ad Anthropic, `AnthropicGate`, ADR-0291, V-050, kernel 0.12.3). **T579 integrato** (catena P: AGENTS.md 133 → 70 KiB, comandi e struttura in `architettura-dettagli.md#comandi` e `#struttura`). **T586 integrato** (`debcae31`, test e documenti al tetto agy/neon 2). **T573 integrato** (veicoli della classe giusta, ADR-0290, kernel 0.12.2; gozzo di neapolis e chiatta di orichalcum: comandi `--rigenera modelli --tipi` nel suo esito). **T572 integrato** (`c0543121`, case alla misura del lotto, ADR-0289, kernel 0.12.2); neapolis riparata con `--ripara` (casa comune a vpt 14, commit 4e1dcf6 nell'universo). **Riparazione T572 fatta (28/11 23:15):** orichalcum riparato (casa comune a vpt 13, d1e3d63 nell'universo); neapolis, aurora, sidera, mesa senza edifici stretti. **Resta, a generatore libero:** `npm run genera -- <universo> --rigenera modelli --tipi <casa comune>` per neapolis (`casa-comune-building-f2e1f8de`, più le 3 Grandi nuove) e orichalcum (`casa-comune-building-ee18c0d6`). Generatore: orichalcum finito (libero per `--ripara`), sidera ripresa dopo il crash delle 20:26Z (registro API ricostruito a 48,17 $ di 100 $). Cartelle `worktrees/t533`, `t534`, `t570` (`.tmp/`) da togliere a mano.
+- **In corso:** T577 (claude). **T587 fatto** (registri della spesa con `.bak` e `fsync`, `server/spendFile.ts`, ADR-0292); `integra` in conflitto (AGENTS.md, registro e catalogo della sicurezza: anche T587 aveva preso V-050) → **T589** (claude, p0, la sua voce diventa V-051). **T585 integrato** via T588 (`fc14c028`, via diretta ad Anthropic, `AnthropicGate`, ADR-0291, V-050, kernel 0.12.3). **T579 integrato** (catena P: AGENTS.md 133 → 70 KiB, comandi e struttura in `architettura-dettagli.md#comandi` e `#struttura`). **T586 integrato** (`debcae31`, test e documenti al tetto agy/neon 2). **T573 integrato** (veicoli della classe giusta, ADR-0290, kernel 0.12.2; gozzo di neapolis e chiatta di orichalcum: comandi `--rigenera modelli --tipi` nel suo esito). **T572 integrato** (`c0543121`, case alla misura del lotto, ADR-0289, kernel 0.12.2); neapolis riparata con `--ripara` (casa comune a vpt 14, commit 4e1dcf6 nell'universo). **Riparazione T572 fatta (28/11 23:15):** orichalcum riparato (casa comune a vpt 13, d1e3d63 nell'universo); neapolis, aurora, sidera, mesa senza edifici stretti. **Resta, a generatore libero:** `npm run genera -- <universo> --rigenera modelli --tipi <casa comune>` per neapolis (`casa-comune-building-f2e1f8de`, più le 3 Grandi nuove) e orichalcum (`casa-comune-building-ee18c0d6`). Generatore: orichalcum finito (libero per `--ripara`), sidera ripresa dopo il crash delle 20:26Z (registro API ricostruito a 48,17 $ di 100 $). Cartelle `worktrees/t533`, `t534`, `t570` (`.tmp/`) da togliere a mano.
 - **Crediti al 28/11 23:31 CET:** `claude` 5h 55 % rimasto (reset 00:59 CET), settimana 25 % (reset 03/12 16:59 CET); `agy` Gemini 78 %; `fable` sospeso.
 - **Pronti in coda (su `claude`):** p1 `T568`; p2 `T577`, `T551`; p3 `T511`, `T520`; p4 `T481`, `T483`. `daApprovare`: `T369`.
 
@@ -38,6 +38,6 @@ Aggiornato il 28/11/2026 23:31 CET, epoca 806 (claude). Crediti: vedi `stato`.
 
 ## Ultime 2 epoche
 
+- **807 (claude):** T587 fatto, integra in conflitto → T589.
 - **806 (claude):** T588 e T585 integrati.
 - **805 (claude):** T585 fatto, integra in conflitto → T588.
-- **804 (claude):** T579 integrato.
