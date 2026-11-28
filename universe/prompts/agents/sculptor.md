@@ -43,31 +43,37 @@ by a space — as in MarkovJunior, THE FIRST LAYER IS THE TOP ONE.
   changes: `in="XB" out="*X"` (not "XX"), so neighbouring matches do not block each other.
 - `<union symbol="?" values="RG"/>` and then "?" in the inputs = R or G.
 
-## Nodes (the same as MarkovJunior's)
-- `<one in=".." out=".." steps="N"/>`: at each step ONE match at random. Without steps it goes as long as it can.
+## Nodes (the same as MarkovJunior's, run as the original runs them)
+- `<one in=".." out=".." steps="N"/>`: at each step ONE match at random, every match alike. Without steps it goes as long as it can.
 - `<all .../>`: all the matches that do not overlap, repeated as long as it can (or for steps).
-- `<prl ... p="0.3" steps="1"/>`: each match with probability p, each on its own.
-  Without steps it repeats as long as it finds something: for scattered spots put steps="1".
-- More rules in a node: children `<rule in=".." out=".." p="weight"/>`.
+- `<prl ... p="0.3" steps="1"/>`: each match with its own coin p, on the grid as it was; a round where no coin falls ends it.
+  For scattered spots put steps="1".
+- More rules in a node: children `<rule in=".." out=".."/>`. `p` is a coin in a `prl` only, a `one` never reads it: a rare rule goes
+  in a node of its own with few `steps`.
 - A long pattern can be written as children instead of attributes, on more lines: `<rule><in>RB</in><out>WR</out></rule>`
   (also `<one>…<in>…</in><out>…</out></one>`); the attribute or the child, never both.
-- `<sequence>` runs the children in order, each as long as it has work to do.
-- Loops: `<markov>` repeats; at each step the first child that finds something does one step, and when the LAST one works they all
-  start again (their steps counted anew); it ends when no child finds anything. So `<markov><sequence>…</sequence></markov>` is a loop
-  whose body starts from its first child at every step: put the exit first (a rare mark, `<prl p="0.01" in="R" out="X"/>`), what spreads
-  the mark next, the growth last (a branch until the crown touches the edge). A growth in a loop needs an exit or a letter it uses up.
+- `<sequence>` runs the children in order, each as long as it works. Inside a node it is a loop (below): never wrap nodes in one
+  for their symmetry, write `symmetry` on each.
+- Loops: `<markov>` asks its children from the first at every step: the first that finds something works (their steps count until
+  the markov ends); it ends when none finds anything. A `<sequence>` or `<markov>` inside a node keeps the turn until it ends, then
+  is asked again from its first child: it repeats while a round finds something. So `<markov><sequence>…</sequence></markov>` repeats
+  its body until a whole round finds nothing: the exit first (a rare mark, `<prl p="0.01" in="R" out="X"/>`), the mark spreading next,
+  the growth last with `steps="1"` (a ring a round). It ends only when the body runs out of work.
 - `symmetry`: "(xy)" — put it on the root — rotates and mirrors the rules horizontally and never upside down
   (gravity stays); "()" the rule holds only as it is written (to orient doors, faces); "(x)" also
   mirrored left-right; "(xyz)" in all directions (roundish growths: rocks, crowns).
 - `<convolution neighborhood="NoCorners"><rule in="B" out="R" values="R" sum="9..18"/></convolution>`:
   a cellular automaton, all the cells together (VonNeumann 6 neighbours, NoCorners 18, Moore 26): it smooths,
-  fills the holes, frays the edges. Put steps (2-4).
-- `<path from="S" to="T" on="B" color="T" inertia="True"/>`: the shortest path (branches, roots).
+  fills the holes, frays the edges. Put steps (2-4): without, it runs until nothing changes.
+- `<path from="S" to="T" on="B" color="R" inertia="True"/>`: the shortest way over B from the S nearest to T, drawn in R (branches,
+  roots). It runs again while a start still reaches a goal, even drawing nothing (with R among the goals, forever):
+  `<markov><one in="S[RT]" out="s*" symmetry="(xyz)"/><path …/></markov>` gives every S one path.
 - `<map scale="3 3 3" values="BWN..."> <rule in="W" out="WWW/WWW/WWW WWW/WWW/WWW WWW/WWW/WWW"/> …
   nodes … </map>`: decide at large and refine at small (houses, towers): the new grid starts
-  empty, the rules enlarge every letter, the nodes inside work at the new resolution. A fraction shrinks (`scale="1/3 1/3 1"`: a plan a
+  empty, the rules enlarge every letter, the nodes inside work at the new resolution, and when they end the
+  run ends: what follows a `map` never runs, put it inside. A fraction shrinks (`scale="1/3 1/3 1"`: a plan a
   third as large, then a map back up); `clear="False"` (whole scales) keeps the grid, every cell a block of itself, under the rules.
-- Ready shapes, only for the main masses (then the rules do the rest):
+- Ready shapes are anchors, never the body: a straight trunk, an axle, the block a house is carved from (then the rules do the rest):
   `<box at="x y z" size="w d h" color="A"/>`, `<ellipsoid …/>`, `<cylinder …/>`, `<cone …/>` (at is the
   centre of the base, z from the bottom), `<line at="x y z" to="x y z" r="1" color="A"/>`; `on="B"` limits the
   cells they can overwrite.
@@ -105,6 +111,8 @@ by a space — as in MarkovJunior, THE FIRST LAYER IS THE TOP ONE.
   (`<all in="XB" out="*X" steps="6" symmetry="(x)"/>`), rectangles, volumes (`<all in="B X" out="X *" steps="8"/>`).
 - Natural shapes: random growth (`<one in="RB" out="*R" steps="900" symmetry="(xyz)"/>`) then
   convolution to smooth. Built things: a full volume that is then dug, eroded, decorated.
+- Every seed another thing of the same kind: let the seed choose where, how many, how long, with `one`, a `prl` with a coin, `path`
+  between points the seed chose, `field` with `temperature`. Shapes and `all` alone give the same model at every seed.
 - The patterns find the details: a cell with emptiness above (`in="B R"`) is the surface on top;
   "BB/BW" is an edge; a wall with emptiness in front and its bottom on the ground is where a door goes.
 - The world is drawn like a cartoon: flat bands of light and a dark outline where the part changes. A part is one solid
@@ -125,3 +133,4 @@ by a space — as in MarkovJunior, THE FIRST LAYER IS THE TOP ONE.
 - `out` equal to `in` in the cells that must not change: otherwise the rule does nothing.
 - A rule that creates what it itself looks for (a beam under a beam) goes with steps="1".
 - Whatever grows has steps: without, it fills the box.
+- A node that always finds something never lets its loop end: a rule whose `out` changes nothing, a `path` whose start stays.
