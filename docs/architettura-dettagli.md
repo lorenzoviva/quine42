@@ -798,7 +798,7 @@ strati del mondo e programma degli strati di ogni ambiente (`genesis.strata`, pr
   piano nuovo dice `climates: true` e uno che non lo dice si posa sulla bozza su cui è stato fatto, con tutti i climi (`genDraft(cx, cy,
   plan)`, `draftBefore`), così solo i luoghi nuovi cambiano. `lab/scripts/climi-bozze.ts` lo misura su un universo del disco.
   `tests/climi.test.ts`.
-- **La natura nella bozza** (ADR-0285, T541, kernel 0.11.6): `world.nature()` arriva a Lua come una vista (`userdata`), e il generatore
+- **La natura nella bozza** (ADR-0288, T541, kernel 0.11.6): `world.nature()` arriva a Lua come una vista (`userdata`), e il generatore
   la controllava con `type(nature) == "table"`: non vedeva né il rilievo vero né l'arcipelago, e la bozza era quella dei colli in ogni
   mondo. Ora la legge con `is_data`: col rilievo vero (anche di un pianeta) la bozza dei luoghi nuovi ha la roccia nuda `k` dei massicci
   dove il rilievo sale (le cime fredde di neve dove il clima la ammette), in un arcipelago la terra dentro le isole del kernel è terra e non

@@ -1,4 +1,4 @@
-# ADR-0285 — La natura nella bozza: il generatore legge il rilievo vero e l'arcipelago
+# ADR-0288 — La natura nella bozza: il generatore legge il rilievo vero e l'arcipelago
 
 - **Stato**: accettato
 - **Data**: 2026-11-28
