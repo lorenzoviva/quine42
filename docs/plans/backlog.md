@@ -7388,7 +7388,7 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Browser: sì, una Genesi breve o un modello solo con la chiave vera sotto il tetto della prova, oppure detto nell'esito perché no.
 - Quando è fatto: la prova pagata riuscita sotto il tetto, `npm run genera` gira sulla via diretta senza la coda, la chiave non esce dal varco (test). Sicurezza: superficie nuova (una chiave, una route): le voci nel registro `docs/sicurezza/registro.md`.
 
-### T586 · I test della pipeline col tetto di `agy` e di Neon a 2 — `da fare`
+### T586 · I test della pipeline col tetto di `agy` e di Neon a 2 — `fatto` (`7d333020`)
 - Pipeline: hydrogen · sforzo high · stima 1% · approvato · priorità 1
 - Step: —
 - Contesto: `ec5745f5` (D/T516 chiusa, decisione dell'autore) ha portato in `tools/pipeline/config.json` `limiti.provider.agy` e `limiti.modello.neon` da 1 a 2; tre asserzioni di `tests/pipeline.test.ts` vogliono ancora 1 (lo dice l'esito di T578). La suite intera non è verde sul base.
@@ -7396,3 +7396,4 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Test: `node node_modules/vitest/vitest.mjs run tests/pipeline.test.ts`, poi la suite intera e il typecheck coi turni.
 - Browser: no.
 - Quando è fatto: `tests/pipeline.test.ts` verde, suite intera verde.
+- Esito: aggiornati i tre test di `tests/pipeline.test.ts` (valori e regola letta dal config) e i tetti di `agy`/`neon` a 2 in `docs/pipeline/README.md`, `orchestra.md` e `modelli.md` (commit `7d333020`); `tests/pipeline.test.ts` (175/175), `tsc --noEmit` e l'intera suite Vitest `4.1.12` (342/342 file, 4488 passati, 1 `skipIf` preesistente) verdi nei turni.

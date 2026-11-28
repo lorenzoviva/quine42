@@ -140,7 +140,7 @@ muore, al riavvio `esegui` segue i task ancora vivi e riprende la conversazione 
   stima scalata per il piano sta nel residuo del provider meno ciò che i task in corso hanno già impegnato e la `riserva`;
 - **la finestra delle 5 ore** (ADR-0119): un task nuovo parte solo se la sessione, meno ciò che i task in corso sullo stesso conto dovrebbero consumare (tutta la loro stima, anche se sono a metà: è una stima prudente), regge il suo costo (stima scalata × `ratioSessioneSettimana`, al più 85), oppure se il contatore delle 5 ore si azzera entro 20 minuti, oppure se ha priorità 0. Morire a metà sul limite costa la cache del prompt. Queste eccezioni non superano `sogliaUnSolo`, che resta in vigore. Nessuno toglie `· approvato` per dosare i lanci;
 - **tetti e slot** (ADR-0087): il tetto lo decide l'autore in `limiti` (`limiti.provider` per CLI, `claude` e `agy`;
-  `limiti.modello` per voce di `providers`; oggi 1 ciascuno: un task su Claude e uno su `agy` alla volta); sotto il tetto gli
+  `limiti.modello` per voce di `providers`; oggi `claude` a 3 e `agy` a 2 per CLI, con `claude` a 3, `neon` a 2 e gli altri modelli a 1); sotto il tetto gli
   **slot dinamici** (da 1 al tetto, T96): a ogni controllo la pipeline campiona il residuo settimanale (`budget.json → storia`,
   ultimi `giorniStoria` giorni) e prevede dal ritmo degli ultimi `giorniPrevisione` giorni quando la settimana arriva al 100 %;
   se cade dopo il reset settimanale (o il provider non consuma) aggiunge uno slot, se cade prima lo toglie (al più uno spostamento
