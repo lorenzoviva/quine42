@@ -3,19 +3,19 @@
 > La fotografia che l'orchestratore riscrive e che chi lo sostituisce legge per prima (`orchestra.md`, punto 7): sotto le 75 righe, niente diario.
 > Gli eventi sono in [`orchestrazione.md`](orchestrazione.md).
 
-Aggiornato il 28/11/2026 01:12 CET, epoca 742 (claude). Crediti: vedi `stato`.
+Aggiornato il 28/11/2026 02:12 CET, epoca 743 (claude). Crediti: vedi `stato`.
 
 ## Stato attuale
 
 - **Obiettivo imminente (scadenza 1/12):** arrivare al **28-29/11** col nuovo motore MarkovJunior allineato (catena **A1**, T525-T535) e le prove sulle strutture modulari chiuse, per lanciare la generazione degli universi coi **100 $ di crediti API Anthropic** (scadono l'1/12; generatore già predisposto con **T542** integrato). **Soglia concordata:** aspettare al massimo il **27 o 28 sera**; se catena/ecosistema non sono pronti, partire comunque con la generazione per non sprecare i 100 $.
 - **Catena A1 (allineamento MJ, step 44, p0):** integrati T525-T531 (ultimo **T530**, `84e23405`, via T560: `wfc`/`search`, ADR-0276, 36/36 modelli 3D voxel per voxel). **T532** (A1-7 prestazioni, ADR-0277) **integrato** (`70a8128b`): seme con mj 51 s → 10,7 s, universi 180 → 82 s, memoria 387 → 56 MB. Ora a p0: T533 (migrazione 0.10→0.11) → T534, T535; poi a p2 T536-T539.
-- **Strutture modulari (step 44):** **i quartieri di T543 restano validi** (l'autore li preferisce alle foto degli estratti di T557). **T557** (terza prova) **integrato** (`7f3ebf7a`): due set estratti (`neapolis` 49 tasselli, `mesa` 65), 7 domande D1-D7 in `domande/T557.md` (consiglio A a tutte, catena M1-M6 ~33 %). **T559** (quarta prova, `claude` `high`, 4 %, p1) pronto, parte al prossimo slot Claude.
+- **Strutture modulari (step 44):** **i quartieri di T543 restano validi** (l'autore li preferisce). T557 e **T559** (quarta prova, tre set da `lab/banco/conferma`: moderna 52, steampunk 65, locanda 46 tasselli; masse come inviluppo, 48/48 semi) **integrati**. Domande D1-D11 in `domande/T559.md` (chiude anche T557); catena M1-M6 ~33 % + prova pagata, in attesa delle risposte.
 - **Terreno 3D e copertura (step 45):** rilievo vero, fondale, cascate, strati e regola 10 integrati (T474-T480, T482, T509); copertura C1 (`T545`), C2 (`T546`, `943ae18c`, ADR-0275, kernel `0.10.47`), C3 (`T547`), C4 (`T548`), C8 (`T552`) integrati; pronti C5 (`T549`), C6 (`T550`), C7 (`T551`), poi C9 (`T553`).
 - **Fasi e piattaforma:** Fase I/II in corso (run #2: T510, T513, T514 integrati; pronto T511→T512); Fase IV open beta preparata (T361-T368 integrati: OpenRouter PKCE + ZDR, `QUINE_PAGAMENTI=spenti`, inviti, Dockerfile/compose, `site/ia.html`; da provare su VM con T45f). Acqua/spazio (step 37): integrati T437-T449; restano T444, T450.
 
 ## Pronti e priorità
 
-- **In corso:** T533 (p0, `claude` `max`), T559 (p1, `claude` `high`); terzo slot libero → prossimo pronto T549.
+- **In corso:** T533 (p0, `claude` `max`); slot Claude ridotti dalla previsione (1), prossimo pronto T549.
 - **Crediti al 28/11 01:11 CET (usato):** `claude` 5h 50 % (reset 05:00 CET), settimana 54 % (reset 03/12 17:00 CET); `agy` (`Gemini Models`) settimana 86 %, 5h 100 % (reset 06:07 CET); `fable` sospeso.
 - **Pronti in coda (9, tutti su `claude`):** p2 `T549`, `T550`, `T551`; p3 `T511`, `T520`, `T523`, `T541`; p4 `T481`, `T483`. `daApprovare`: `T369`.
 
@@ -24,7 +24,7 @@ Aggiornato il 28/11/2026 01:12 CET, epoca 742 (claude). Crediti: vedi `stato`.
 - **T530 (da dire):** i pesi della sovrapposizione della `wfc` cambiano ogni seme di WaveDungeon (2D) rispetto all'originale: tenerli nostri o portare nel motore l'interruttore del riferimento?
 - **D/T524** (7 domande col consiglio, catena P1-P7 ~17 %; graphify solo col permesso): aperta dal 27/11 13:10 CET.
 - **D/T516** (Neon esce dalla prova? 3 opzioni, consiglio 1: tetto 2, moltiplicatore 1,25): aperta dal 27/11 13:10 CET.
-- **D/T557 → D/T559:** domande sulle strutture modulari da presentare in blocco dopo T557 + T559 (con gli estratti da `conferma`).
+- **D/T559 (D1-D11, chiude T557):** presentate in chat il 28/11 02:12 CET; consiglio A a D1-D5, D7, D8, D10; D6 A per i nuovi + C per quelli di prima; D9 A+B; D11 A subito.
 - Restano D3.4 (Fase VI), T45f (`domande/T45f.md`) e V1-V12 di D35 prima del lancio.
 
 ## Regole attive
@@ -36,5 +36,5 @@ Aggiornato il 28/11/2026 01:12 CET, epoca 742 (claude). Crediti: vedi `stato`.
 
 ## Ultime 2 epoche
 
-- **742 (claude):** T519 integrato (`39ef6406`, editor MJ che rifà solo ciò che è cambiato; browser verificato); in corso T533, T559.
-- **741 (claude):** T532 integrato (`70a8128b`); T533 sbloccato.
+- **743 (claude):** T559 integrato; domande D1-D11 delle strutture modulari presentate.
+- **742 (claude):** T519 integrato (`39ef6406`); in corso T533.
