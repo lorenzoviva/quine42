@@ -33,6 +33,7 @@ import { terrainPhysicsErrors } from './nature';
 import { grainErrors } from './grain';
 import { coverErrors } from './cover';
 import { insetErrors } from './inset';
+import { cutErrors } from './cut';
 import { alignErrors } from './align';
 import { streetErrors } from './streets';
 import { vehicleSpecErrors, type VehicleMedium } from './vehicle';
@@ -451,6 +452,8 @@ export class Validator {
         if (t && typeof t === 'object') for (const e of coverErrors(code, t.cover)) errors.push(`${path}: ${e}`);
         // The inset of its top (T548, ADR-0271): only how it looks, but under a level of the relief.
         if (t && typeof t === 'object') for (const e of insetErrors(code, t.inset)) errors.push(`${path}: ${e}`);
+        // Its cut (T550, ADR-0284): whole levels within the step, only on the ground one walks and never on the base ground.
+        if (t && typeof t === 'object') for (const e of cutErrors(code, t)) errors.push(`${path}: ${e}`);
         // Its alignment (T549, ADR-0280): only how it looks, `line` or `none`, a line only on the ground, a wall or the vegetation.
         if (t && typeof t === 'object') for (const e of alignErrors(code, t)) errors.push(`${path}: ${e}`);
       }

@@ -131,6 +131,13 @@ export interface TerrainDef {
    * looks on the ground, a wall or the vegetation: a fence stays solid. Unsaid, the line its name says with the seed's arm (`alignByName`).
    */
   align?: import('./align').Align;
+  /**
+   * Its cut (T550, ADR-0284; `src/kernel/cut.ts`): how many levels (1 or 2, a quarter of a tile each) its tiles go down where the layout of a
+   * new place writes it, a ditch, the trench of a railway, a sunken lane; a true difference of levels the body, the network and the water
+   * feel, never more than a step below an open neighbour (`cutLevels`). Only of the ground one walks, never of the base ground `g`; only on
+   * the plans with the mark (`ChunkPlan.cuts`). Unsaid, none (and the name says no cut). A terrain that digs takes no inset by its name.
+   */
+  cut?: number;
 }
 
 export const ITEM_CATEGORIES = ['food', 'drink', 'medicine', 'tool', 'weapon', 'material', 'light', 'clothing', 'container', 'magic', 'misc'] as const;

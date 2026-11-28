@@ -100,6 +100,7 @@ import { ModuleStores } from './store';
 import { cameraCutAt, UNDER_STEP, undergroundAt, type CameraLine, type Cut, type Underground } from './underground';
 import { bedStratum, dominantCellarStratum, draftStrata, programStrata, readStrata, sampleLotStrata, STRATA_DEPTH, strataDepthOf, strataPalette, stratumRow, summarizePlaceStrata, type LotStratum } from './strata';
 import { addMoved, FLAT_SPAN, keptPass, meansOf, placeNetwork, readRoughness, roughnessOf, STEP, steepOf, type Network, type PlaceGround } from './network';
+import { cutOf } from './cut';
 import { CLIMB_ACTION, CLIMB_LOAD, CLIMB_MIN_ENERGY, CLIMB_WORDS, climbable, climbDuration, climbLine, climbOf, climbPoint, fallPoint, onFace, saneClimb, startClimb, type ClimbComp, type ClimbRefusal } from './climb';
 import { inReach, KERNEL_REACH, nearestCentre, nextPace, squareDistance, type Reach, type Walker } from './reach';
 import { NORMAL_PACE, PACE_NAME, paceGap, placesPerMinute, readPace, samePace, type PaceAnswer, type WorldPace } from './worldPace';
@@ -715,7 +716,7 @@ export class Kernel {
     loaded: (c, r) => this.chunkAt(c, r)?.stage === 'planned' && !isVoid(this.palette[this.tileAt(c, r) ?? '']),
     wet: (c, r) => this.palette[this.tileAt(c, r) ?? '']?.layer === 'liquid',
     surface: (c, r) => this.fieldAt(c, r),
-    ground: (c, r) => Math.max(this.seaLevel, this.relief.level(c, r) + this.digAt(c, r)),
+    ground: (c, r) => this.cutGround(c, r) ?? Math.max(this.seaLevel, this.relief.level(c, r) + this.digAt(c, r)),
     record: (c, r) => this.waterAt(c, r),
     sea: () => this.seaLevel,
     bed: (c, r) => (this.relief.hasCliffs(c) ? this.bedLevelAt(c, r) : this.fieldAt(c, r) - DEEP),
@@ -2655,6 +2656,8 @@ export class Kernel {
       plan.climates = true;
       // And its streets (T548): where the world's path is a road, it is wide with its sidewalk; a plan of before does not say it, and keeps its roads.
       plan.streets = true;
+      // And its cut (T550): where the layout writes a terrain that digs, the ground goes down; a plan of before does not say it, and keeps its levels.
+      plan.cuts = true;
       // And its strata (T418), by its environment's program over the draft (T478): the plan keeps them, and says how they are made.
       plan.strataDepth = STRATA_DEPTH;
       // And how rough it is, where a region of the master says it (T474): a region changed later does not move the place.
@@ -2707,7 +2710,7 @@ export class Kernel {
    * else of its own (no thing, rune or structure asked: it is the ring of the structure), the block's mark. The kernel's, without a call.
    */
   private blockPlan(b: BlockMark, anchor: ChunkPlan): ChunkPlan {
-    return { place: { name: anchor.place.name, description: anchor.place.description }, layout: anchor.layout, objects: [], ground: [], fresh: [], runes: [], block: markOf(b), vpt: STRUCTURE_VPT, swim: true, climates: true, streets: true, strataDepth: STRATA_DEPTH };
+    return { place: { name: anchor.place.name, description: anchor.place.description }, layout: anchor.layout, objects: [], ground: [], fresh: [], runes: [], block: markOf(b), vpt: STRUCTURE_VPT, swim: true, climates: true, streets: true, cuts: true, strataDepth: STRATA_DEPTH };
   }
 
   /**
@@ -2827,7 +2830,7 @@ export class Kernel {
     const description = region.description || this.content.layouts[region.environment]?.description || '';
     // The roughness the master said for the region (T474) is the plan's, as for a place the Cartographer plans there.
     const roughness = regionRoughness(region);
-    return { place: { name: region.name, description }, layout: region.environment, objects: [], ground: [], fresh: [], runes: [], vpt: STRUCTURE_VPT, swim: true, climates: true, streets: true, strataDepth: STRATA_DEPTH, ...(roughness ? { roughness } : {}) };
+    return { place: { name: region.name, description }, layout: region.environment, objects: [], ground: [], fresh: [], runes: [], vpt: STRUCTURE_VPT, swim: true, climates: true, streets: true, cuts: true, strataDepth: STRATA_DEPTH, ...(roughness ? { roughness } : {}) };
   }
 
   /** Whether a draft is all open sea (T441): every tile deep water one swims. */
@@ -2847,7 +2850,7 @@ export class Kernel {
 
   /** The plan of a place of open sea (T441), or of the void (T445): its name in the language of the world, no environment, nothing in it; the kernel's. */
   private seaPlan(empty = false): ChunkPlan {
-    return { place: { ...(empty ? OPEN_VOID : OPEN_SEA)[languageOf(this.files)] }, layout: '', objects: [], ground: [], fresh: [], runes: [], vpt: STRUCTURE_VPT, swim: true, climates: true, streets: true, strataDepth: STRATA_DEPTH };
+    return { place: { ...(empty ? OPEN_VOID : OPEN_SEA)[languageOf(this.files)] }, layout: '', objects: [], ground: [], fresh: [], runes: [], vpt: STRUCTURE_VPT, swim: true, climates: true, streets: true, cuts: true, strataDepth: STRATA_DEPTH };
   }
 
   /** The island a place stands on in an archipelago (T441), or its station or asteroid in the void (T445), with its region of the atlas if the Cartographer has named it. */
@@ -3483,6 +3486,8 @@ export class Kernel {
     const structures = this.settleLots(ch, plan, pathCode);
     // Its network of the steps (T474): what the world gives as reachable joined to its first gate, its ramps, its enclaves.
     this.knowNetwork(ch, this.networkOf(ch, plan, result, ch.tiles, ch.blockLot ? [ch.blockLot, ...ch.lots] : ch.lots));
+    // The water flows into its ditches (T550).
+    this.fillCut(ch);
     const place = this.placementsOf(ch, plan, result, ch.network);
     const at = (tile: number) => ({ x: ch.cx * S + (tile % S) + 0.5, y: ch.cy * S + Math.floor(tile / S) + 0.5 });
     // On a lot: on the floor of its structure (once its form is ready), not inside its walls.
@@ -4448,6 +4453,37 @@ export class Kernel {
     return at && this.waterOf(at.ch)?.[at.tile];
   }
   /**
+   * The ground of a tile the cut of the layout dug (T550, ADR-0284), for the water that flows: as low as its place has it (its levels, the
+   * earth moved), so a ditch that goes under the water beside it fills; undefined for a tile the cut did not dig.
+   */
+  private cutGround(col: number, row: number): number | undefined {
+    const at = this.tileOf(col, row);
+    if (!at || at.ch.stage !== 'planned' || at.ch.network?.cut?.[at.tile] === undefined) return undefined;
+    return this.placeLevels(at.ch).levels[at.tile];
+  }
+  /**
+   * The water flows into the ditches of a place laid out (T550): every tile the cut dug that lies under the surface of the water beside it
+   * (the water one swims) wakes the flow there, which fills it as a dig (`water.ts`); not on a mirror, whose water is the world's, nor for a
+   * place that is not in the world (nothing dug: `Network.cut` empty, nothing to do).
+   */
+  private fillCut(ch: Chunk): void {
+    const cut = ch.network?.cut;
+    if (this.mirror || !cut || !Object.keys(cut).length || this.chunks.get(ch.key) !== ch) return;
+    const S = this.config.chunkSize;
+    const levels = this.placeLevels(ch).levels;
+    for (const k of Object.keys(cut)) {
+      const i = Number(k), c = i % S, r = (i - c) / S;
+      const col = ch.cx * S + c, row = ch.cy * S + r;
+      const under = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dc, dr]) => {
+        const nc = c + dc, nr = r + dr;
+        if (nc < 0 || nr < 0 || nc >= S || nr >= S) return false;
+        const def = this.palette[ch.tiles[nr * S + nc]];
+        return def?.layer === 'liquid' && crossingOf(def) === 'swim' && this.fieldAt(col + dc, row + dr) > levels[i];
+      });
+      if (under) this.water.wake(col, row);
+    }
+  }
+  /**
    * Whether two tiles beside each other are across a fall (T504): on the border of two places of the true relief, each levelled alone
    * (`levelsOf`), more than a step apart in the world's field. The water that flows does not pour over it (`WaterWorld.joined`): the lake of
    * a massif stays where it is when the ground beside it is dug.
@@ -4873,7 +4909,8 @@ export class Kernel {
       const liquid = (code: string) => this.palette[code]?.layer === 'liquid';
       const levels = chunkLevels(ch.tiles, S, liquid, (c, r) => field[r * S + c], lots, this.relief.hasCliffs(ch.cx * S));
       this.riseOn(ch, levels, ch.tiles, lots);
-      addMoved(levels, ch.ramps);
+      // The earth of the ramps and of the cut (T550), never on the water: a ditch the water filled lies at its surface.
+      addMoved(levels, ch.ramps, (i) => !liquid(ch.tiles[i]));
       l = { tiles: ch.tiles, lots: ch.lots, block: ch.blockLot, field, ramps: ch.ramps, rise: this.rise, levels, steep: steepOf(levels, S, (i) => liquid(ch.tiles[i])) };
       this.levelCache.set(ch, l);
     }
@@ -4928,6 +4965,8 @@ export class Kernel {
    * the rise of the tests), what a body walks and swims on its tiles, and what the world gives as reachable joined to the layout's start on
    * the steps (`placeNetwork`): the other gates, the doors and the edge of a block's lot or a landing (`mustReach`), its paths and piers, the
    * start of the world. Kept apart only the enclaves the roughness concedes: the plan's (`roughness`, a region of the master) or the relief's.
+   * First the cut of the layout where the plan has the mark (T550, ADR-0284, `ChunkPlan.cuts`): the tiles whose terrain digs go down within the
+   * step, and their earth goes with the ramps'.
    */
   private networkOf(ch: Pick<Chunk, 'cx' | 'cy' | 'draft'>, plan: ChunkPlan, result: LayoutResult, tiles: string, lots: readonly LotBox[]): Network {
     const S = this.config.chunkSize;
@@ -4937,7 +4976,7 @@ export class Kernel {
     const field = worldLevels([{ cx: ch.cx, cy: ch.cy, tiles, draft: ch.draft }], S, liquid, (c, r) => relief.level(c, r), this.seaLevel, undefined, keepCliffs)[0];
     const levels = chunkLevels(tiles, S, liquid, (c, r) => field[r * S + c], [...lots], keepCliffs);
     this.riseOn(ch, levels, tiles, lots);
-    const ground = this.groundOfPlace(tiles, levels, lots, plan.swim === true);
+    const ground: PlaceGround = { ...this.groundOfPlace(tiles, levels, lots, plan.swim === true), ...(plan.cuts === true ? { cut: (i: number) => cutOf(this.palette[tiles[i]], tiles[i]) } : {}) };
     const codes = defaultCodes(this.palette, this.pathCode());
     const ways: number[] = [];
     // Border gates are already in `result.mustReach`; only interior road/pier tiles are added here so a draft road touching a border cliff is not an immovable non-gate target.

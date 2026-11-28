@@ -1985,6 +1985,18 @@ in tre punti: la collisione, la rete di ogni luogo quando il suo piano si stende
   bersaglio muovibile e da solo (una casella di sentiero) si pareggia dall'altro estremo fino a lui (`free`). La rete tiene la terra mossa
   casella per casella (`Network.moved`), che diventa `Chunk.ramps`. Ciò che nessuna rampa raggiunge (`stranded`) il kernel lo dice nel
   registro. Al più `MAX_RAMPS` rampe.
+- **Lo scavo del layout** (ADR-0284, T550, la C6 di `docs/design/terreno-ricco.md` § 3.2 B): un terreno del suolo che si cammina dice
+  `cut` (1 o 2 livelli, `CUT_LIMITS`; `src/kernel/cut.ts`: `readCut`, `cutOf`, `cutErrors`; mai `g`, alla Genesi mai `p`, `cutField`). Nei
+  piani col segno `ChunkPlan.cuts` (ogni piano che il kernel fa) la rete scava per prima (`PlaceGround.cut`, `cutLevels`): ogni casella
+  camminata del codice, non ferma (bordo, lotti, acqua), scende di quanto dice, ma mai sotto un gradino da un vicino aperto a cui era unita;
+  il minimo si trova alzando, casella per casella, ciò che è troppo fondo per i vicini, mai sopra dov'era. Così ogni coppia unita prima resta
+  unita (la regola 10 per costruzione), un fosso che scende il pendio più ripido (un gradino a casella) non si scava, uno di traverso a un
+  pendio si scava di meno. L'asprezza resta quella del rilievo; le rampe vengono dopo e possono riprendere la sua terra. `Network.cut` è lo
+  scavo da solo, `Network.moved` lo scavo e le rampe, che diventa `Chunk.ramps` e va sul filo come le rampe (`ChunkView.ramps`, nessun campo
+  nuovo). `placeLevels` aggiunge la terra mossa tranne che all'acqua (`addMoved` col filtro: un fosso riempito sta alla sua superficie). Una
+  casella che cambia codice tiene la terra mossa finché il luogo non si posa di nuovo. Un terreno che si scava non prende il rientro del suo
+  nome (`insetOf`). Misurato con `rete-gradini.ts --scavo N` (il sentiero del seme incassato: il caso più duro, perché i sentieri sono le vie
+  della rete e arrivano ai varchi) prima e dopo, in `lab/terreno-ricco/misure/scavo.md`.
 - **Le enclavi**: le parti camminate per `ENCLAVE_TILES` (4) caselle o più che solo un dislivello stacca dalla rete, col **valico** (il
   dislivello più piccolo verso la rete) e il mezzo (`meansOf`: `jump`, `climb`, `build`). Tenute se l'asprezza lo concede
   (`keptPass`, `ROUGHNESS_QUOTA`: montuosa fino al 15 % delle caselle camminate col valico entro un salto, impervia fino al 35 % con ogni
@@ -2018,7 +2030,9 @@ in tre punti: la collisione, la rete di ogni luogo quando il suo piano si stende
   di «Altro…» che scava); il piano tiene `scavi` e `acqua` (il campo di `worldLevels` li prende: la superficie dell'acqua che ha scorso
   è fissata), le caselle che si riempiono o si asciugano cambiano tipo con `setTile`; il client sottile li riceve nel `ChunkView`. Col rilievo vero
   l'acqua non passa una cascata fra due luoghi (`WaterWorld.joined`, `Kernel.fallBetween`, T504, ADR-0258): uno scavo non svuota un lago di
-  montagna nella valle oltre il bordo.
+  montagna nella valle oltre il bordo. Lo scavo del layout (ADR-0284, → `#rete`): il suolo dell'acqua di una casella scavata è quello del suo
+  luogo (`cutGround`), e quando un luogo si posa il kernel sveglia l'acqua dove una casella scavata sta sotto la superficie dell'acqua che si
+  nuota accanto (`fillCut`): il fosso si riempie come uno scavo (un canale), il lago scende di ciò che ha dato, il mare no.
   MarkovJunior resta per generare.
 - **Il mare a schermo** (T451, § 1.7 di `docs/design/acqua-spazio.md`): solo disegno, niente sul filo né nei dati, `src/render/sea.ts`.
   Le cime delle caselle d'acqua stanno in una mesh loro per luogo (`SEA_MAT.water`), che l'**onda lunga** muove nel vertex shader: tre

@@ -1,0 +1,28 @@
+{
+  "rise": 0,
+  "grid": 6,
+  "trueRelief": false,
+  "archipelago": false,
+  "places": 169,
+  "pairs": 91576,
+  "over": 0,
+  "diagonals": 14,
+  "ramps": 0,
+  "kept": 0,
+  "stranded": 0,
+  "apart": 0,
+  "netDiff": 409,
+  "netPlaces": 38,
+  "falls": 0,
+  "maxFall": 0,
+  "reach": 48174,
+  "roughness": {
+    "flat": 169
+  },
+  "networkMs": {
+    "median": 0.430899999999383,
+    "p95": 0.6960999999973865
+  },
+  "seconds": 10,
+  "overPairs": []
+}
