@@ -86,9 +86,24 @@
   <prl><rule in="u" out="B"/><rule in="#1" out="B"/><rule in="#2" out="B"/><rule in="#3" out="B"/><rule in="#4" out="B"/></prl>
   <!-- i palchi: due punte salgono, piegano, si biforcano -->
   <one steps="22">
-    <rule in="B P" out="P A" p="1"/>
-    <rule in="B* *P" out="P* *A" p="2"/>
-    <rule in="B*B *P*" out="P*P *A*" p="0.6"/>
+    <rule in="B P" out="P A"/>
+    <rule in="B P" out="P A"/>
+    <rule in="B P" out="P A"/>
+    <rule in="B P" out="P A"/>
+    <rule in="B P" out="P A"/>
+    <rule in="B* *P" out="P* *A"/>
+    <rule in="B* *P" out="P* *A"/>
+    <rule in="B* *P" out="P* *A"/>
+    <rule in="B* *P" out="P* *A"/>
+    <rule in="B* *P" out="P* *A"/>
+    <rule in="B* *P" out="P* *A"/>
+    <rule in="B* *P" out="P* *A"/>
+    <rule in="B* *P" out="P* *A"/>
+    <rule in="B* *P" out="P* *A"/>
+    <rule in="B* *P" out="P* *A"/>
+    <rule in="B*B *P*" out="P*P *A*"/>
+    <rule in="B*B *P*" out="P*P *A*"/>
+    <rule in="B*B *P*" out="P*P *A*"/>
   </one>
   <prl in="P" out="A"/>
 </sequence>

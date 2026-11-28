@@ -2,40 +2,38 @@
 <sequence values="BHE" symmetry="(xy)" soil="E" origin="bottom">
   <map scale="1/5 1/5 1" values="BHEhwcWtmdnGrxQsK" symmetry="()">
     <rule in="E" out="E"/><rule in="H" out="H"/>
-    <sequence symmetry="(xy)">
-      <all in="E/[Hh]" out="h/*" symmetry="()" steps="3"/>
-      <all in="[Hh]/E" out="*/h" symmetry="()" steps="5"/>
-      <prl in="h/E" out="*/h" p="0.5" steps="1" symmetry="()"/>
-      <all in="[Hh]E" out="*h" symmetry="(x)" steps="4"/>
-      <all in="hE" out="*w"/>
-      <all in="wE/*w" out="*w/**"/>
-      <all in="wE" out="*c" steps="1"/><all in="cE/*c" out="*c/**"/>
-      <all in="cEEEEEE" out="*cccc**" steps="1"/><all in="cE/*c" out="*c/**"/>
-      <all in="cEEEEEEE" out="*ccc****" steps="1"/><all in="cE/*c" out="*c/**"/>
-      <all in="cEEEEEE" out="***xx**" steps="1"/>
-      <all in="cE" out="*W"/><all in="WE/*W" out="*W/**"/>
-      <all in="WE" out="*W" steps="1"/><all in="WE/*W" out="*W/**"/>
-      <all in="[Wt]E/*x" out="**/*x"/><all in="xE/*x" out="*x/**"/>
-      <all in="EE/EW" out="**/*t"/>
-      <all in="xx/xW" out="**/*t"/>
-      <all steps="2"><rule in="t[EWx]" out="*t"/><rule in="t*/*[EWx]" out="**/*t"/></all>
-      <all in="H/h" out="*/m" symmetry="()" steps="1"/>
-      <all in="m/h" out="*/m" symmetry="()"/>
-      <all in="m/w" out="*/d" symmetry="()" steps="1"/>
-      <all in="[dn]/c" out="*/n" symmetry="()"/>
-      <all in="[nG]/W" out="*/G" symmetry="()"/>
-      <all in="[Gr]/[Ex]" out="*/r" symmetry="()"/>
-      <all in="dw" out="*d" symmetry="(x)" steps="1"/>
-      <all in="nc" out="*n" symmetry="(x)" steps="1"/>
-      <all in="GW" out="*G" symmetry="(x)" steps="1"/>
-      <all in="r[Ex]" out="*r" symmetry="(x)" steps="1"/>
-      <prl in="m" out="h"/>
-      <one in="ccccc/ccccc/ccccc/ccccc/ccccc" out="*****/*****/**Q**/*****/*****" steps="1">
-        <field for="Q" from="n" on="cn"/>
-      </one>
-      <one in="wwwwwwww/hhhhhhhh/hhhhhhhh" out="********/**ssss**/**ssss**" symmetry="()" steps="1"/>
-      <one in="cc/cw" out="KK/KK" steps="1"/>
-    </sequence>
+    <all in="E/[Hh]" out="h/*" symmetry="()" steps="3"/>
+    <all in="[Hh]/E" out="*/h" symmetry="()" steps="5"/>
+    <prl in="h/E" out="*/h" p="0.5" steps="1" symmetry="()"/>
+    <all in="[Hh]E" out="*h" symmetry="(x)" steps="4"/>
+    <all in="hE" out="*w" symmetry="(xy)"/>
+    <all in="wE/*w" out="*w/**" symmetry="(xy)"/>
+    <all in="wE" out="*c" steps="1" symmetry="(xy)"/><all in="cE/*c" out="*c/**" symmetry="(xy)"/>
+    <all in="cEEEEEE" out="*cccc**" steps="1" symmetry="(xy)"/><all in="cE/*c" out="*c/**" symmetry="(xy)"/>
+    <all in="cEEEEEEE" out="*ccc****" steps="1" symmetry="(xy)"/><all in="cE/*c" out="*c/**" symmetry="(xy)"/>
+    <all in="cEEEEEE" out="***xx**" steps="1" symmetry="(xy)"/>
+    <all in="cE" out="*W" symmetry="(xy)"/><all in="WE/*W" out="*W/**" symmetry="(xy)"/>
+    <all in="WE" out="*W" steps="1" symmetry="(xy)"/><all in="WE/*W" out="*W/**" symmetry="(xy)"/>
+    <all in="xE/*x" out="*x/**" symmetry="(xy)"/>
+    <all in="EE/EW" out="**/*t" symmetry="(xy)"/>
+    <all in="xx/xW" out="**/*t" symmetry="(xy)"/>
+    <all steps="2" symmetry="(xy)"><rule in="t[EWx]" out="*t"/><rule in="t*/*[EWx]" out="**/*t"/></all>
+    <all in="H/h" out="*/m" symmetry="()" steps="1"/>
+    <all in="m/h" out="*/m" symmetry="()"/>
+    <all in="m/w" out="*/d" symmetry="()" steps="1"/>
+    <all in="[dn]/c" out="*/n" symmetry="()"/>
+    <all in="[nG]/W" out="*/G" symmetry="()"/>
+    <all in="[Gr]/[Ex]" out="*/r" symmetry="()"/>
+    <all in="dw" out="*d" symmetry="(x)" steps="1"/>
+    <all in="nc" out="*n" symmetry="(x)" steps="1"/>
+    <all in="GW" out="*G" symmetry="(x)" steps="1"/>
+    <all in="r[Ex]" out="*r" symmetry="(x)" steps="1"/>
+    <prl in="m" out="h" symmetry="(xy)"/>
+    <one in="ccccc/ccccc/ccccc/ccccc/ccccc" out="*****/*****/**Q**/*****/*****" steps="1" symmetry="(xy)">
+      <field for="Q" from="n" on="cn"/>
+    </one>
+    <one in="wwwwwwww/hhhhhhhh/hhhhhhhh" out="********/**ssss**/**ssss**" symmetry="()" steps="1"/>
+    <one in="cc/cw" out="KK/KK" steps="1" symmetry="(xy)"/>
     <map scale="5 5 1" values="BEhfFPsTaAVLdOgXqZuYjJcnrxIlkNoMU" symmetry="()">
       <rule in="E" out="EEEEE/EEEEE/EEEEE/EEEEE/EEEEE"/>
       <rule in="H" out="hhhhh/hhhhh/hhhhh/hhhhh/hhhhh"/>
@@ -52,39 +50,37 @@
       <rule in="r" out="rrrrr/rrrrr/rrrrr/rrrrr/rrrrr"/>
       <rule in="x" out="xxxxx/xxxxx/xxxxx/xxxxx/xxxxx"/>
       <rule in="Q" out="IIIII/IlllI/IlllI/IlllI/IIIII"/>
-      <sequence symmetry="(xy)">
-        <!-- keep walls: 66 high, two bands of windows -->
-        <all in="B a" out="a A" steps="6"/><all in="B a" out="a V" steps="14"/><all in="B a" out="a A" steps="12"/>
-        <all in="B a" out="a A" steps="6"/><all in="B a" out="a V" steps="14"/><all in="B a" out="a A" steps="13"/>
-        <prl in="a" out="A"/>
-        <!-- keep door -->
-        <all in="B d" out="d O" steps="1"/><all in="B d" out="d A" steps="64"/><prl in="d" out="A"/>
-        <!-- keep floors, slab, platform -->
-        <all steps="1"><rule in="B h" out="h f"/><rule in="B s" out="s f"/></all>
-        <all in="B s" out="s T" steps="1"/>
-        <all in="B h" out="h B" steps="31"/><all in="B s" out="s B" steps="30"/>
-        <all steps="1"><rule in="B h" out="h F"/><rule in="B s" out="s F"/></all>
-        <all steps="31"><rule in="B h" out="h B"/><rule in="B s" out="s B"/></all>
-        <prl><rule in="h" out="P"/><rule in="s" out="P"/></prl>
-        <!-- turret, curtain, towers, gatehouse, well -->
-        <all in="B j" out="j J" steps="71"/><prl in="j" out="J"/>
-        <all in="B q" out="q Z" steps="23"/><prl in="q" out="Z"/>
-        <all in="B u" out="u Y" steps="35"/><prl in="u" out="Y"/>
-        <all in="B g" out="g O" steps="1"/><all in="B g" out="g X" steps="39"/><prl in="g" out="X"/>
-        <all in="B I" out="I I" steps="3"/>
-        <!-- windows -->
-        <one steps="14"><rule in="BV/BV/BV/BV/BV/BV BV/BV/BV/BV/BV/BV BV/BV/BV/BV/BV/BV BV/BV/BV/BV/BV/BV BV/BV/BV/BV/BV/BV BV/BV/BV/BV/BV/BV BV/BV/BV/BV/BV/BV BV/BV/BV/BV/BV/BV" out="*L/*L/*L/*L/*L/*L *L/*L/*L/*L/*L/*L *L/*L/*L/*L/*L/*L *L/*L/*L/*L/*L/*L *L/*L/*L/*L/*L/*L *L/*L/*L/*L/*L/*L *L/*L/*L/*L/*L/*L *L/*L/*L/*L/*L/*L"/></one>
-        <all in="LVVVVB" out="*LLLL*"/>
-        <prl in="V" out="A"/>
-        <!-- parts -->
-        <union symbol="+" values="AZYXJ"/>
-        <union symbol="=" values="fFP"/>
-        <union symbol="%" values="YXJ"/>
-        <import file="part-door"/>
-        <import file="part-stair"/>
-        <import file="part-battlements"/>
-        <import file="part-slits"/>
-      </sequence>
+      <!-- keep walls: 66 high, two bands of windows -->
+      <all in="B a" out="a A" steps="6" symmetry="(xy)"/><all in="B a" out="a V" steps="14" symmetry="(xy)"/><all in="B a" out="a A" steps="12" symmetry="(xy)"/>
+      <all in="B a" out="a A" steps="6" symmetry="(xy)"/><all in="B a" out="a V" steps="14" symmetry="(xy)"/><all in="B a" out="a A" steps="13" symmetry="(xy)"/>
+      <prl in="a" out="A" symmetry="(xy)"/>
+      <!-- keep door -->
+      <all in="B d" out="d O" steps="1" symmetry="(xy)"/><all in="B d" out="d A" steps="64" symmetry="(xy)"/><prl in="d" out="A" symmetry="(xy)"/>
+      <!-- keep floors, slab, platform -->
+      <all steps="1" symmetry="(xy)"><rule in="B h" out="h f"/><rule in="B s" out="s f"/></all>
+      <all in="B s" out="s T" steps="1" symmetry="(xy)"/>
+      <all in="B h" out="h B" steps="31" symmetry="(xy)"/><all in="B s" out="s B" steps="30" symmetry="(xy)"/>
+      <all steps="1" symmetry="(xy)"><rule in="B h" out="h F"/><rule in="B s" out="s F"/></all>
+      <all steps="31" symmetry="(xy)"><rule in="B h" out="h B"/><rule in="B s" out="s B"/></all>
+      <prl symmetry="(xy)"><rule in="h" out="P"/><rule in="s" out="P"/></prl>
+      <!-- turret, curtain, towers, gatehouse, well -->
+      <all in="B j" out="j J" steps="71" symmetry="(xy)"/><prl in="j" out="J" symmetry="(xy)"/>
+      <all in="B q" out="q Z" steps="23" symmetry="(xy)"/><prl in="q" out="Z" symmetry="(xy)"/>
+      <all in="B u" out="u Y" steps="35" symmetry="(xy)"/><prl in="u" out="Y" symmetry="(xy)"/>
+      <all in="B g" out="g O" steps="1" symmetry="(xy)"/><all in="B g" out="g X" steps="39" symmetry="(xy)"/><prl in="g" out="X" symmetry="(xy)"/>
+      <all in="B I" out="I I" steps="3" symmetry="(xy)"/>
+      <!-- windows -->
+      <one steps="14" symmetry="(xy)"><rule in="BV/BV/BV/BV/BV/BV BV/BV/BV/BV/BV/BV BV/BV/BV/BV/BV/BV BV/BV/BV/BV/BV/BV BV/BV/BV/BV/BV/BV BV/BV/BV/BV/BV/BV BV/BV/BV/BV/BV/BV BV/BV/BV/BV/BV/BV" out="*L/*L/*L/*L/*L/*L *L/*L/*L/*L/*L/*L *L/*L/*L/*L/*L/*L *L/*L/*L/*L/*L/*L *L/*L/*L/*L/*L/*L *L/*L/*L/*L/*L/*L *L/*L/*L/*L/*L/*L *L/*L/*L/*L/*L/*L"/></one>
+      <all in="LVVVVB" out="*LLLL*" symmetry="(xy)"/>
+      <prl in="V" out="A" symmetry="(xy)"/>
+      <!-- parts -->
+      <union symbol="+" values="AZYXJ"/>
+      <union symbol="=" values="fFP"/>
+      <union symbol="%" values="YXJ"/>
+      <import file="part-door"/>
+      <import file="part-stair"/>
+      <import file="part-battlements"/>
+      <import file="part-slits"/>
     </map>
   </map>
   <color symbol="E" hidden="True"/>

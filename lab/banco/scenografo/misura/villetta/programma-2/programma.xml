@@ -49,7 +49,6 @@
   </one>
   <all in="B M" out="X *" steps="1"/>
   <all in="B X" out="X *" steps="6"/>
-  <all in="X X" out="* X" steps="1"/>
   <all in="X/X" out="T/*"/>
   <all in="X" out="T"/>
   <all in="M" out="F"/>

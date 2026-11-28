@@ -285,7 +285,7 @@ for (const [file, xml] of Object.entries(trade)) {
  * The density a hand drawn model is drawn for, if not the lab's 20 (T404, D61): the author's fort, 500 × 500 voxels, is 50 × 50 tiles at
  * 10 voxels a tile, as its entry says in a world (`vpt: 10`, ADR-0208); the «voxel per casella» of the inspector starts from it.
  */
-export const HANDMADE_VPT: Readonly<Record<string, number>> = { 'forte-handmade': 10 };
+export const HANDMADE_VPT: Readonly<Record<string, number>> = { 'forte-handmade': 10, 'forte-handmade-mj': 10 };
 
 // Hand drawn models
 const handmade = (import.meta.env.MODE !== 'production' ? import.meta.glob('../mjx/models/handmade/*.xml', { query: '?raw', import: 'default', eager: true }) : {}) as Record<string, string>;

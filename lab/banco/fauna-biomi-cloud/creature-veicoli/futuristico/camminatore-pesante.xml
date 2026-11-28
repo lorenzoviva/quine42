@@ -92,9 +92,23 @@
   <prl in="Q" out="K"/>
   <!-- antenne a rami dalle spalle -->
   <one steps="10">
-    <rule in="B P" out="P K" p="2"/>
-    <rule in="B* *P" out="P* *K" p="1"/>
-    <rule in="B*B *P*" out="P*P *K*" p="0.4"/>
+    <rule in="B P" out="P K"/>
+    <rule in="B P" out="P K"/>
+    <rule in="B P" out="P K"/>
+    <rule in="B P" out="P K"/>
+    <rule in="B P" out="P K"/>
+    <rule in="B P" out="P K"/>
+    <rule in="B P" out="P K"/>
+    <rule in="B P" out="P K"/>
+    <rule in="B P" out="P K"/>
+    <rule in="B P" out="P K"/>
+    <rule in="B* *P" out="P* *K"/>
+    <rule in="B* *P" out="P* *K"/>
+    <rule in="B* *P" out="P* *K"/>
+    <rule in="B* *P" out="P* *K"/>
+    <rule in="B* *P" out="P* *K"/>
+    <rule in="B*B *P*" out="P*P *K*"/>
+    <rule in="B*B *P*" out="P*P *K*"/>
   </one>
   <prl in="P" out="K"/>
   <prl in="W" out="Y" p="0.002" steps="1"/>

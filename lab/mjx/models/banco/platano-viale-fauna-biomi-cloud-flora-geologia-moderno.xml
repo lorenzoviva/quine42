@@ -43,8 +43,8 @@
   <cylinder at="20 20 0" size="6 6 8" color="T"/>
   <box at="20 20 8" size="1 1 1" color="H"/>
   <!-- il tronco cammina verso l'alto, dritto o di sbieco -->
-  <one steps="20"><rule in="B H" out="H T" p="4"/><rule in="B* *H" out="H* *T" p="0.7"/></one>
-  <one steps="18"><rule in="B H" out="H U" p="4"/><rule in="B* *H" out="H* *U" p="0.7"/></one>
+  <one steps="20"><rule in="B H" out="H T"/> <rule in="B H" out="H T"/> <rule in="B H" out="H T"/> <rule in="B H" out="H T"/> <rule in="B H" out="H T"/> <rule in="B H" out="H T"/><rule in="B* *H" out="H* *T"/></one>
+  <one steps="18"><rule in="B H" out="H U"/> <rule in="B H" out="H U"/> <rule in="B H" out="H U"/> <rule in="B H" out="H U"/> <rule in="B H" out="H U"/> <rule in="B H" out="H U"/><rule in="B* *H" out="H* *U"/></one>
   <all in="TB" out="*T" steps="2"/>
   <all in="UB" out="*U" steps="1"/>
   <!-- 8 rami nati a caso sui fianchi di U: ognuno va dalla sua parte e a volte sale -->

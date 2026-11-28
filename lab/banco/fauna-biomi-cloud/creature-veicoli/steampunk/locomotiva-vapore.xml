@@ -100,10 +100,11 @@
   <ellipsoid at="12 38 1" size="10 4 6" color="O" on="B"/>
   <!-- il fumo sale dal fumaiolo e si gonfia -->
   <one steps="5">
-    <rule in="B P" out="P S" p="2"/>
-    <rule in="B* *P" out="P* *S" p="2"/>
-    <rule in="B*B *P*" out="P*P *S*" p="1"/>
+    <rule in="B P" out="P S"/>
+    <rule in="B P" out="P S"/>
+    <rule in="B* *P" out="P* *S"/>
+    <rule in="B* *P" out="P* *S"/>
+    <rule in="B*B *P*" out="P*P *S*"/>
   </one>
   <prl in="P" out="S"/>
-  <prl in="BS" out="*S" p="0.4" steps="1"/>
 </sequence>

@@ -46,8 +46,8 @@
   <box at="0 0 8" size="1 1 12" color="h"/>
   <one in="h" out="k" steps="1"/>
   <all in="h" out="B"/>
-  <all in="k*" out="kk"/>
-  <all in="* k" out="k *"/>
+  <all in="k[BWLDISThpqmab]" out="kk"/>
+  <all in="[BWLDISThpqmab] k" out="k *"/>
   <all in="k" out="B"/>
   <!-- The lid: a dark ring on the top rim and the bung at the centre -->
   <all in="B [WI]" out="B D"/>

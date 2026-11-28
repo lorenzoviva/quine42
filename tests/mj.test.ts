@@ -115,8 +115,9 @@ describe('MarkovJunior 3D (src/mj)', () => {
     expect(() => run({ ...p, program: { type: 'all', rules: [{ in: 'R', out: '#' }] } }, 1)).toThrow(/unione/);
   });
 
-  it('map scales the grid, then rules go on at the new resolution', () => {
+  it('map scales the grid, then rules go on at the new resolution (the flow of before: under the original’s the run ends with the map, T533)', () => {
     const p: Program3 = {
+      semantics: 'ours',
       size: [2, 1, 1],
       palette: { A: { color: '#888' }, B: { color: '#444' }, C: { color: '#f00' } },
       program: {

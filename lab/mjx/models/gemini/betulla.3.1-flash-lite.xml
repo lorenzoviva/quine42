@@ -34,5 +34,4 @@
   </prl>
   
   <!-- Pulizia finale: assicura che il tronco sia libero sotto la chioma -->
-  <all in="G W" out="G W" steps="1"/>
 </sequence>

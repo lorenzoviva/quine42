@@ -28,6 +28,5 @@
   <prl steps="1" in="B S" out="* M" p="0.15"/>
   <prl steps="1" in="B R" out="* M" p="0.05"/>
   <all steps="3" in="B/B M/R" out="*/* */M"/>
-  <all steps="2" in="B M" out="* M"/>
   <prl steps="1" in="BB MR" out="** *M" p="0.5"/>
 </sequence>

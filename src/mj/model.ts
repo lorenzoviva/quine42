@@ -61,7 +61,7 @@ import { AREA_RE } from './areas';
 import { isNoteLine, isSymbolCode, MAX_SYMBOLS, readSymbols, showSymbols, SymbolError, symbolName, symbolTexts, symbolTokens } from './symbols';
 import { parseXml, XmlError, type XmlElement } from './xml';
 import { originalPort, originalProgram, originalText, type OriginalPort } from './original';
-import type { Semantics } from './random';
+import { DEFAULT_SEMANTICS, type Semantics } from './random';
 
 export interface MjxClip {
   name: string;
@@ -693,6 +693,10 @@ class Compiler {
         return [];
       }
       const n = this.node(c, ctx);
+      // Under the original's semantics an imported sequence is written in its place among the nodes of a sequence (T533, ADR-0278): a
+      // branch inside, the original would ask it again until a whole pass found nothing (a part's `steps="1"` would place a door a pass);
+      // in its place it runs once, as the nodes it was made of, and as the export writes it (`import` → the program in its place).
+      if (n && this.mj && c.name === 'import' && el.name !== 'markov' && n.type === 'sequence' && !n.grid && !n.gated) return n.children;
       return n ? [n] : [];
     });
   }
@@ -1307,7 +1311,9 @@ export function compileMjx(
   if (mains.length > 1) throw new Mj3Error(`un solo nodo radice (trovati: ${mains.map((m) => `<${m.name}>`).join(', ')}); animazioni, azioni e sezioni <worn> possono stare accanto`);
   const root = mains[0];
   const c = new Compiler(opts.strict === true, opts.files, opts.self, port);
-  c.mj = opts.semantics === 'mj';
+  // The contract 0.11 runs every program under the original's semantics (T533, ADR-0278); ours only where asked (the relief).
+  const sem: Semantics = opts.semantics ?? DEFAULT_SEMANTICS;
+  c.mj = sem === 'mj';
   for (const r of roots) c.collect(r, r);
   c.resolveUnions();
   const values = c.values(root, root.attrs.values);
@@ -1345,7 +1351,7 @@ export function compileMjx(
   const unions: Record<string, string> = {};
   for (const [k, v] of Object.entries(c.unions)) unions[k] = [...v].map((ch) => (ch === values[0] ? '.' : ch)).join('');
   Object.assign(unions, c.privateUnions);
-  const semantics = opts.semantics === 'mj' ? { semantics: 'mj' as const } : {};
+  const semantics = { semantics: sem };
   for (const clip of [...c.animations, ...c.actions]) clip.program = { ...clip.program, palette, unions, ...semantics };
 
   const origin = root.attrs.origin;

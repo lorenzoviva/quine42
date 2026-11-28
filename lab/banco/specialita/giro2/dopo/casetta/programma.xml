@@ -35,11 +35,11 @@
   <one in="h" out="k" steps="1"/>
   <all in="h" out="B"/>
   <all symmetry="()">
-    <rule in="k/*" out="k/k"/>
-    <rule in="*/k" out="k/k"/>
-    <rule in="* k" out="k k"/>
-    <rule in="k *" out="k k"/>
-    <rule in="k*" out="kk"/>
+    <rule in="k/[BXQIWNDnOURrGHhmPM]" out="k/k"/>
+    <rule in="[BXQIWNDnOURrGHhmPM]/k" out="k/k"/>
+    <rule in="[BXQIWNDnOURrGHhmPM] k" out="k k"/>
+    <rule in="k [BXQIWNDnOURrGHhmPM]" out="k k"/>
+    <rule in="k[BXQIWNDnOURrGHhmPM]" out="kk"/>
   </all>
   <all in="k" out="B"/>
 
@@ -47,11 +47,11 @@
   <one in="h" out="k" steps="1"/>
   <all in="h" out="B"/>
   <all symmetry="()">
-    <rule in="k*" out="kk"/>
-    <rule in="*k" out="kk"/>
-    <rule in="* k" out="k k"/>
-    <rule in="k *" out="k k"/>
-    <rule in="*/k" out="k/k"/>
+    <rule in="k[BXQIWNDnOURrGHhmPM]" out="kk"/>
+    <rule in="[BXQIWNDnOURrGHhmPM]k" out="kk"/>
+    <rule in="[BXQIWNDnOURrGHhmPM] k" out="k k"/>
+    <rule in="k [BXQIWNDnOURrGHhmPM]" out="k k"/>
+    <rule in="[BXQIWNDnOURrGHhmPM]/k" out="k/k"/>
   </all>
   <all in="k" out="B"/>
 

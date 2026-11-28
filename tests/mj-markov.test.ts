@@ -31,7 +31,8 @@ function gridOf(rows: string[]): Grid3 {
   );
   return { X, Y, Z: 1, cells, alphabet, log: [], epoch: 0 };
 }
-const program = (xml: string, size: [number, number, number]) => compileMjx(xml, { size }).program;
+// The idioms of T469 under our semantics, the flow of before (T533): the original's are in tests/mj-markov-originale.test.ts.
+const program = (xml: string, size: [number, number, number]) => compileMjx(xml, { size, semantics: 'ours' }).program;
 
 describe('<markov> e <sequence> nel nostro motore (T469)', () => {
   it('il corpo di un ciclo riparte dal suo primo figlio a ogni passo: chi viene prima cresce finché può', () => {

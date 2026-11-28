@@ -20,8 +20,9 @@ export interface PreparedSound {
 /**
  * The version of what the persistent cache holds: its keys say the program and the seed, not the code that turned them into samples.
  * Raise it when the synthesizer or `prepareSound` changes what comes out; `tests/sounddirector.test.ts` pins a render to this number.
+ * 2: the contract 0.11, every program under MarkovJunior's semantics and the seed's sounds ported for it (T533, ADR-0278).
  */
-export const SOUND_CACHE_VERSION = 1;
+export const SOUND_CACHE_VERSION = 2;
 
 /** Below this an effect's tail is silence (about -70 dB). */
 const TAIL_FLOOR = 3e-4;

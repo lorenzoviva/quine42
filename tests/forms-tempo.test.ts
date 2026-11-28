@@ -29,31 +29,11 @@ const PAST = 1_000;
  * spreads to the cells beside it, also those that already have it) always finds one, and a `prl` with `g` → `g` puts one at every step; a
  * `path` is done whenever a start is reached, even drawing nothing (ADR-0274), and without `steps` it is asked again for ever.
  */
-const NOT_ENDING: Record<string, string> = {
-  'banco#1': 'all k* → kk',
-  'banco#2': 'all k* → kk',
-  'barile#1': 'all k* → kk',
-  'barile#2': 'all k* → kk',
-  'building#1': 'all k/* → k/k',
-  'building#2': 'all k/* → k/k',
-  'contadina#1': 'all ad → aa, con due regole che non cambiano niente',
-  'credenza#1': 'all k* → kk',
-  'credenza#2': 'all k* → kk',
-  'fattoria#1': 'path da v a P senza steps, che riesce sempre',
-  'fattoria#2': 'path da v a P senza steps, che riesce sempre',
-  'furniture#1': 'all k* → kk',
-  'furniture#2': 'all k* → kk',
-  'letto#1': 'all k* → kk',
-  'letto#2': 'all k* → kk',
-  'monument#1': 'all k* → kk',
-  'monument#2': 'all k* → kk',
-  'pozzo#1': 'all k* → kk',
-  'pozzo#2': 'all k* → kk',
-  'structure#1': 'all k* → kk',
-  'structure#2': 'all k* → kk',
-  'struttura-fortino#1': 'prl g → g',
-  'struttura-fortino#2': 'prl g → g',
-};
+// Until the migration 0.10 → 0.11 twenty-three runs of the seed did not end under the original's semantics (T532: `all k* → kk` and its
+// kind, a path without steps that always succeeds, a `prl g → g`, a `one` with rules that change nothing): the migration rewrote their
+// causes (T533, ADR-0278: the rules narrowed to what they change, one step for the path, what changes nothing gone), and every form of the
+// seed ends. A run named here would be one that, under the contract's semantics, does not end for what it means.
+const NOT_ENDING: Record<string, string> = {};
 
 const SEEDS = [1, 2];
 const index = JSON.parse(bundledFiles['models/index.json']) as Record<string, ModelInfo>;

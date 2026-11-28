@@ -19,9 +19,11 @@
 import type { ChunkPlan } from './agents/cartography';
 import { COMPONENT_FIELDS, INTERNAL_NAMES, internalAgent, internalCardId, internalCardsIn, internalCoefficients, internalComponent, internalComponentField, internalComponentName, internalEvent, internalFields, internalGraph, internalJobProgram, internalManifest, internalManifest0_5, internalModelId, internalModelId0_3, internalModelInfo, internalModuleId, internalName, internalPath, internalPeople, internalPlots, internalSculptors, internalSoloIn, internalSoundPurpose, internalStoreKey, internalVenture, type FieldShapeId } from './internalNames';
 import { STORE_DIR } from './store';
+import { ShortfallLog, SHORTFALLS_FILE, type ShortfallNote } from './shortfalls';
 import { relationKind } from './npc/model';
 import { hashDigits } from '../mj/symbols';
 import { holdsSymbols, PATTERN_TEXTS, rewriteMjxSource, UNION_SIGNS } from '../mj/source';
+import { portProgram, programFor0_11, type PortNote } from '../mj/port';
 import { hashStr, hex } from './rng';
 import type { FileMap } from './types';
 import { SWIM_PACE, TERRAIN_LIMITS, WATER_CODES } from './nature';
@@ -112,6 +114,13 @@ export const MIGRATIONS: readonly Migration[] = [
       'l’acqua si nuota (T437): i codici dell’acqua di ogni universo, w (fiumi, laghi, stagni, fossati) e o (il mare), dicono come li attraversa un corpo (cross: swim), quanto è profonda la loro acqua (depth: shallow, deep) e il passo a nuoto (speed 0.4, se non era già un passo da nuoto); restano solidi per chi cammina, e i luoghi pianificati restano come sono',
     migrate: (files) => migrate0_10(files),
   },
+  {
+    from: '0.10',
+    to: '0.11',
+    descrizione:
+      'la semantica di MarkovJunior di mxgmn (T533): ogni programma gira come nell’originale, col suo caso (System.Random) e l’ordine delle sue corrispondenze, e ogni modello cambia aspetto (lo stesso concetto, un’altra istanza); i programmi di prima riscritti perché tengano il loro senso: le sequence annidate aperte, i nodi dopo una map portati dentro di lei, le regole che non cambiano niente tolte e quelle che possono scrivere ciò che c’è ristrette a ciò che cambiano, i pesi p delle regole di una one scritti come copie, p="0" di una prl tolto, i passi che il nostro motore faceva (convolution, path), d="2" tolto; nei modelli, negli strati degli ambienti e negli automi a regole; il rilievo collinare resta quello di prima. Ciò che va riscritto a mano (i cicli di un markov con dentro una sequence) va nelle mancanze',
+    migrate: (files) => migrate0_11(files),
+  },
 ];
 
 /** The chain from the contract `from` to `to`, one step at a time; undefined when a step is missing (or `to` is not after `from`). */
@@ -139,11 +148,11 @@ export interface MigrationResult {
 }
 
 /**
- * A universe's files for the kernel `kernelVersion`: the same files when it runs on it already, when it cannot be read, when it is of a
+ * A universe's files for the kernel `kernelVersion` (`day`: the day of the shortfalls the step 0.10 → 0.11 notes, T533): the same files when it runs on it already, when it cannot be read, when it is of a
  * contract after this kernel's, or when a step of the chain is missing; ported by the chain otherwise, with `kernel` and
  * `kernels.from` of this kernel (a ported universe was born again with this contract).
  */
-export function migrateUniverse(files: FileMap, kernelVersion: string = KERNEL_VERSION, list: readonly Migration[] = MIGRATIONS): MigrationResult {
+export function migrateUniverse(files: FileMap, kernelVersion: string = KERNEL_VERSION, list: readonly Migration[] = MIGRATIONS, day: string = new Date().toISOString().slice(0, 10)): MigrationResult {
   const same = { files, applied: [] };
   const kernel = parseVersion(kernelVersion);
   let parsed: Record<string, unknown>;
@@ -159,7 +168,18 @@ export function migrateUniverse(files: FileMap, kernelVersion: string = KERNEL_V
   const chain = migrationPath(read.last, contractOf(kernel), list);
   if (!chain) return same;
   let out = files;
-  for (const m of chain) out = m.migrate(out);
+  // What the step 0.10 → 0.11 leaves to be rewritten by hand (T533): read on the programs it ports, noted among the shortfalls of the day.
+  let left: Array<Omit<ShortfallNote, 'who'>> = [];
+  for (const m of chain) {
+    if (m.from === '0.10') left = portShortfalls(out);
+    out = m.migrate(out);
+  }
+  if (left.length) {
+    const log = new ShortfallLog();
+    log.load(out[SHORTFALLS_FILE]);
+    for (const n of left) log.note({ ...n, who: 'comune' }, day);
+    out = { ...out, [SHORTFALLS_FILE]: log.toJson() };
+  }
   let config: Record<string, unknown>;
   try {
     config = JSON.parse(out['universe.json'] ?? '');
@@ -1149,8 +1169,8 @@ export const patternFileFor0_6 = (text: string): string => patternLines0_6(text)
  * not here does not: a card of before it stays of its contract, kept and not offered (ADR-0161), as the cards of 0.4 stayed in 0.5.
  */
 // 0.8 → 0.9 (T405) changes the density of the entries, not the programs: a handmade card keeps its own (ADR-0161).
-// 0.9 → 0.10 (T437) changes the terrains, not the programs.
-const PROGRAM_STEPS: Readonly<Record<string, (xml: string) => string>> = { '0.5': programFor0_6, '0.6': (xml) => xml, '0.7': (xml) => xml, '0.8': (xml) => xml, '0.9': (xml) => xml };
+// 0.9 → 0.10 (T437) changes the terrains, not the programs. 0.10 → 0.11 (T533) writes a program of before for the original's semantics.
+const PROGRAM_STEPS: Readonly<Record<string, (xml: string) => string>> = { '0.5': programFor0_6, '0.6': (xml) => xml, '0.7': (xml) => xml, '0.8': (xml) => xml, '0.9': (xml) => xml, '0.10': (xml) => programFor0_11(xml) };
 
 /**
  * A program alone, of the contract `contract` (`X.Y`), as this kernel reads it (a handmade card's, T342): ported by every step from there
@@ -1446,4 +1466,79 @@ function migrate0_10(files: FileMap): FileMap {
     out[p] = /^modules\/[^/]+\/manifest\.json$/.test(p) ? rewriteJson(text, tiles0_10) : text;
   }
   return withSeedFollowing(files, out);
+}
+
+// --- 0.10 → 0.11 (T533, ADR-0278): the semantics of MarkovJunior of mxgmn -----------------------------------------------------------
+// From 0.11 every program runs as the original runs it (src/mj/random.ts, `DEFAULT_SEMANTICS`): its random numbers (System.Random of .NET),
+// the order of its matches and of its symmetries, its branches, its nodes (ADR-0263, ADR-0268, ADR-0273, ADR-0274, ADR-0276, ADR-0277).
+// No rewrite gives the grids of before: every model that draws at random is another instance of the same concept. What a program meant
+// under ours is kept where it can be, by `portProgram` (src/mj/port.ts): every program of models/ (with the files it imports), the
+// programs of the strata of the environments (`layouts[*].strata`, ADR-0249) and those of the automata by rules (`nature.automata[*]`
+// of the family `rules`, ADR-0254). The relief of `Hills` (`world/rilievo.xml`, or the kernel's) runs as before (relief.ts): the places
+// laid out on it, and its sea, stay where they are. The plans of the places stay as they are: their strata were drawn when they were laid
+// out. What the port leaves to be rewritten by hand (a loop: a `markov` with a branch inside) is not changed; the kernel notes it among
+// the shortfalls when it ports the universe (`portShortfalls`), and the bench of the migration (lab/scripts/migrazione-0-11.ts) says
+// what does not hold once ported, and how to queue it for the Sculptor.
+
+/** A manifest of 0.10 in 0.11: the program of the strata of each environment, ported. */
+function manifest0_11(raw: unknown): unknown {
+  if (!isRecord(raw) || !isRecord(raw.layouts)) return raw;
+  let changed = false;
+  const layouts: Record<string, unknown> = {};
+  for (const [id, def] of Object.entries(raw.layouts)) {
+    if (isRecord(def) && typeof def.strata === 'string') {
+      const strata = programFor0_11(def.strata);
+      if (strata !== def.strata) {
+        changed = true;
+        layouts[id] = { ...def, strata };
+        continue;
+      }
+    }
+    layouts[id] = def;
+  }
+  return changed ? { ...raw, layouts } : raw;
+}
+
+/** universe.json of 0.10 in 0.11: the programs of the automata by rules, ported. */
+function config0_11(raw: unknown): unknown {
+  if (!isRecord(raw) || !isRecord(raw.nature) || !Array.isArray(raw.nature.automata)) return raw;
+  let changed = false;
+  const automata = raw.nature.automata.map((a) => {
+    if (!isRecord(a) || a.family !== 'rules' || typeof a.program !== 'string') return a;
+    const program = programFor0_11(a.program);
+    if (program === a.program) return a;
+    changed = true;
+    return { ...a, program };
+  });
+  return changed ? { ...raw, nature: { ...raw.nature, automata } } : raw;
+}
+
+function migrate0_11(files: FileMap): FileMap {
+  const out: FileMap = {};
+  for (const [p, text] of Object.entries(files)) {
+    if (p === SEED) continue;
+    if (/^models\/[^/]+\.xml$/.test(p)) out[p] = programFor0_11(text, files);
+    else if (/^modules\/[^/]+\/manifest\.json$/.test(p)) out[p] = rewriteJson(text, manifest0_11);
+    else if (p === 'universe.json') out[p] = rewriteJson(text, config0_11);
+    else out[p] = text;
+  }
+  return withSeedFollowing(files, out);
+}
+
+/**
+ * What the migration 0.10 → 0.11 leaves to be rewritten by hand in a universe's files of 0.10 (a loop, a rule whose values cannot be told),
+ * as shortfalls of the Sculptor (ADR-0130): the kernel notes them when it ports the universe. Pure: the files of before give the notes.
+ */
+export function portShortfalls(files: FileMap): Array<Omit<ShortfallNote, 'who'>> {
+  const notes: Array<Omit<ShortfallNote, 'who'>> = [];
+  const seed = parseJson(files[SEED] ?? '');
+  const pristine = (p: string) => isRecord(seed) && seed[p] === hashOf(files[p] ?? '');
+  for (const [p, text] of Object.entries(files)) {
+    // A file of the seed that the universe never changed follows the seed, which brings it ported.
+    if (!/^models\/[^/]+\.xml$/.test(p) || pristine(p)) continue;
+    const left: PortNote[] = portProgram(text, files).left;
+    if (!left.length) continue;
+    notes.push({ request: p.slice(7, -4), agent: 'sculptor', task: 'model.port', outcome: 'invalid', reason: `migrazione 0.10 → 0.11: ${left.map((n) => `riga ${n.line}, ${n.what}`).join('; ')}` });
+  }
+  return notes;
 }

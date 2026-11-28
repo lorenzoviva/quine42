@@ -95,10 +95,34 @@
   <box at="25 44 30" size="18 3 2" color="I" on="#3"/>
   <prl><rule in="u" out="B"/><rule in="#1" out="B"/><rule in="#2" out="B"/><rule in="#3" out="B"/></prl>
   <one steps="12">
-    <rule in="B P" out="P F" p="3"/>
-    <rule in="B* *P" out="P* *F" p="2"/>
-    <rule in="B*B *P*" out="P*P *F*" p="0.6"/>
+    <rule in="B P" out="P F"/>
+    <rule in="B P" out="P F"/>
+    <rule in="B P" out="P F"/>
+    <rule in="B P" out="P F"/>
+    <rule in="B P" out="P F"/>
+    <rule in="B P" out="P F"/>
+    <rule in="B P" out="P F"/>
+    <rule in="B P" out="P F"/>
+    <rule in="B P" out="P F"/>
+    <rule in="B P" out="P F"/>
+    <rule in="B P" out="P F"/>
+    <rule in="B P" out="P F"/>
+    <rule in="B P" out="P F"/>
+    <rule in="B P" out="P F"/>
+    <rule in="B P" out="P F"/>
+    <rule in="B* *P" out="P* *F"/>
+    <rule in="B* *P" out="P* *F"/>
+    <rule in="B* *P" out="P* *F"/>
+    <rule in="B* *P" out="P* *F"/>
+    <rule in="B* *P" out="P* *F"/>
+    <rule in="B* *P" out="P* *F"/>
+    <rule in="B* *P" out="P* *F"/>
+    <rule in="B* *P" out="P* *F"/>
+    <rule in="B* *P" out="P* *F"/>
+    <rule in="B* *P" out="P* *F"/>
+    <rule in="B*B *P*" out="P*P *F*"/>
+    <rule in="B*B *P*" out="P*P *F*"/>
+    <rule in="B*B *P*" out="P*P *F*"/>
   </one>
   <prl in="P" out="F"/>
-  <prl in="BF" out="*F" p="0.4" steps="1"/>
 </sequence>

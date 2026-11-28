@@ -3,68 +3,65 @@
   <map scale="1/5 1/5 1" values="BHEhswdavcnQWGtrmp" symmetry="()">
     <rule in="E" out="E"/>
     <rule in="H" out="H"/>
-    <sequence symmetry="(xy)">
-      <!-- Central Keep (h interior, w walls) around H -->
-      <all in="E/[Hh]" out="h/*" symmetry="()" steps="4"/>
-      <all in="[Hh]/E" out="*/h" symmetry="()" steps="3"/>
-      <prl in="E/h" out="h/*" p="0.5" steps="1" symmetry="()"/>
-      <all in="[Hh]E" out="*h" symmetry="(x)" steps="4"/>
-      <all in="hE" out="*w"/>
-      <all in="wE/*w" out="*w/**"/>
+    <!-- Central Keep (h interior, w walls) around H -->
+    <all in="E/[Hh]" out="h/*" symmetry="()" steps="4"/>
+    <all in="[Hh]/E" out="*/h" symmetry="()" steps="3"/>
+    <prl in="E/h" out="h/*" p="0.5" steps="1" symmetry="()"/>
+    <all in="[Hh]E" out="*h" symmetry="(x)" steps="4"/>
+    <all in="hE" out="*w" symmetry="(xy)"/>
+    <all in="wE/*w" out="*w/**" symmetry="(xy)"/>
 
-      <!-- Stair zone inside the keep: 4 long (x), 2 wide (y), with 2 cells landing before and after -->
-      <one in="wwwwwwwww/whhhhhhhh/whhhhhhhh" out="*********/***ssss**/***ssss**" symmetry="()" steps="1"/>
+    <!-- Stair zone inside the keep: 4 long (x), 2 wide (y), with 2 cells landing before and after -->
+    <one in="wwwwwwwww/whhhhhhhh/whhhhhhhh" out="*********/***ssss**/***ssss**" symmetry="()" steps="1"/>
 
-      <!-- Side wing on the keep, varying by seed -->
-      <one in="wEEEE/wEEEE/wEEEE/wEEEE/wEEEE/wEEEE" out="*aaa*/*aaa*/*aaa*/*aaa*/*aaa*/*aaa*" symmetry="(x)" steps="1"/>
-      <all in="aE" out="*v"/>
-      <all in="vE/*v" out="*v/**"/>
+    <!-- Side wing on the keep, varying by seed -->
+    <one in="wEEEE/wEEEE/wEEEE/wEEEE/wEEEE/wEEEE" out="*aaa*/*aaa*/*aaa*/*aaa*/*aaa*/*aaa*" symmetry="(x)" steps="1"/>
+    <all in="aE" out="*v" symmetry="(xy)"/>
+    <all in="vE/*v" out="*v/**" symmetry="(xy)"/>
 
-      <!-- Inner courtyard (c) around the keep and wing -->
-      <all in="[wv]E" out="*c" steps="1"/>
-      <all in="cE/*c" out="*c/**"/>
-      <all in="cEEEEEE" out="*ccc***" steps="1"/>
-      <all in="cE/*c" out="*c/**"/>
-      <!-- Extra courtyard expansion only at Gargantuan -->
-      <all in="cEEEEEEEEEE" out="*ccc*******" steps="1"/>
-      <all in="cE/*c" out="*c/**"/>
+    <!-- Inner courtyard (c) around the keep and wing -->
+    <all in="[wv]E" out="*c" steps="1" symmetry="(xy)"/>
+    <all in="cE/*c" out="*c/**" symmetry="(xy)"/>
+    <all in="cEEEEEE" out="*ccc***" steps="1" symmetry="(xy)"/>
+    <all in="cE/*c" out="*c/**" symmetry="(xy)"/>
+    <!-- Extra courtyard expansion only at Gargantuan -->
+    <all in="cEEEEEEEEEE" out="*ccc*******" steps="1" symmetry="(xy)"/>
+    <all in="cE/*c" out="*c/**" symmetry="(xy)"/>
 
-      <!-- Curtain wall (W) around the courtyard -->
-      <all in="cE" out="*W" steps="1"/>
-      <all in="WE/*W" out="*W/**"/>
+    <!-- Curtain wall (W) around the courtyard -->
+    <all in="cE" out="*W" steps="1" symmetry="(xy)"/>
+    <all in="WE/*W" out="*W/**" symmetry="(xy)"/>
 
-      <!-- Corner towers (t) on the outer corners of the curtain wall -->
-      <all in="EE/EW" out="**/*t"/>
-      <all steps="2">
-        <rule in="t[EW]" out="*t"/>
-        <rule in="t*/*[EW]" out="**/*t"/>
-      </all>
+    <!-- Corner towers (t) on the outer corners of the curtain wall -->
+    <all in="EE/EW" out="**/*t" symmetry="(xy)"/>
+    <all steps="2" symmetry="(xy)">
+      <rule in="t[EW]" out="*t"/>
+      <rule in="t*/*[EW]" out="**/*t"/>
+    </all>
 
-      <!-- Way out: from keep interior straight to the front (+y) -->
-      <all in="H/h" out="*/d" symmetry="()" steps="1"/>
-      <all in="d/[hw]" out="*/d" symmetry="()"/>
-      <all in="[dn]/c" out="*/n" symmetry="()"/>
-      <all in="[nG]/W" out="*/G" symmetry="()"/>
-      <all in="[Gr]/E" out="*/r" symmetry="()"/>
-      <!-- Widen door, path, gatehouse and road to 3 cells -->
-      <all in="dw" out="*d" symmetry="(x)" steps="1"/>
-      <all in="nc" out="*n" symmetry="(x)" steps="1"/>
-      <all in="GW" out="*G" symmetry="(x)" steps="1"/>
-      <all in="rE" out="*r" symmetry="(x)" steps="1"/>
-      <!-- Restore interior markers -->
-      <prl in="d/d" out="h/*" symmetry="()"/>
-      <prl in="H" out="h"/>
+    <!-- Way out: from keep interior straight to the front (+y) -->
+    <all in="H/h" out="*/d" symmetry="()" steps="1"/>
+    <all in="d/[hw]" out="*/d" symmetry="()"/>
+    <all in="[dn]/c" out="*/n" symmetry="()"/>
+    <all in="[nG]/W" out="*/G" symmetry="()"/>
+    <all in="[Gr]/E" out="*/r" symmetry="()"/>
+    <!-- Widen door, path, gatehouse and road to 3 cells -->
+    <all in="dw" out="*d" symmetry="(x)" steps="1"/>
+    <all in="nc" out="*n" symmetry="(x)" steps="1"/>
+    <all in="GW" out="*G" symmetry="(x)" steps="1"/>
+    <all in="rE" out="*r" symmetry="(x)" steps="1"/>
+    <!-- Restore interior markers -->
+    <prl in="d/d" out="h/*" symmetry="()"/>
+    <prl in="H" out="h" symmetry="(xy)"/>
 
-      <!-- Courtyard well (Q) in open courtyard space -->
-      <one in="ccc/ccc/ccc" out="***/*Q*/***" steps="1"/>
+    <!-- Courtyard well (Q) in open courtyard space -->
+    <one in="ccc/ccc/ccc" out="***/*Q*/***" steps="1" symmetry="(xy)"/>
 
-      <!-- Outer moat (m) and bridge (p) ONLY at Gargantuan (where 6+ cells of E remain beyond curtain wall) -->
-      <all in="cWEEEEEE" out="**mm****" steps="1"/>
-      <all in="[WGt]E/*m" out="**/*m"/>
-      <all in="mE/*m" out="*m/**" steps="2"/>
-      <all in="mr" out="*p"/>
-      <all in="pr" out="*p" symmetry="(x)" steps="1"/>
-    </sequence>
+    <!-- Outer moat (m) and bridge (p) ONLY at Gargantuan (where 6+ cells of E remain beyond curtain wall) -->
+    <all in="cWEEEEEE" out="**mm****" steps="1" symmetry="(xy)"/>
+    <all in="mE/*m" out="*m/**" steps="2" symmetry="(xy)"/>
+    <all in="mr" out="*p" symmetry="(xy)"/>
+    <all in="pr" out="*p" symmetry="(x)" steps="1"/>
 
     <map scale="5 5 1" values="BEhswdavcnQWGtrmpfFKLJPOoNMU#20#21Tk#90#91#92#94" symmetry="()">
       <rule in="E" out="EEEEE/EEEEE/EEEEE/EEEEE/EEEEE"/>
@@ -84,108 +81,106 @@
       <rule in="m" out="mmmmm/mmmmm/mmmmm/mmmmm/mmmmm"/>
       <rule in="p" out="ppppp/ppppp/ppppp/ppppp/ppppp"/>
 
-      <sequence symmetry="(xy)">
-        <union symbol="+" values="wWtGv"/>
-        <union symbol="=" values="fF"/>
-        <union symbol="%" values="wWtG"/>
+      <union symbol="+" values="wWtGv"/>
+      <union symbol="=" values="fF"/>
+      <union symbol="%" values="wWtG"/>
 
-        <!-- B. Heights -->
-        <!-- Keep walls (w) and door wall (d): 2 storeys (64) + 1 parapet = 65 -->
-        <all in="B [wd]" out="* w" steps="8"/>
-        <all in="B [wd]" out="* K" steps="14"/>
-        <all in="B [wd]" out="* w" steps="18"/>
-        <all in="B [wd]" out="* K" steps="14"/>
-        <all in="B [wd]" out="* w" steps="11"/>
+      <!-- B. Heights -->
+      <!-- Keep walls (w) and door wall (d): 2 storeys (64) + 1 parapet = 65 -->
+      <all in="B d" out="* w" steps="8" symmetry="(xy)"/>
+      <all in="B [wd]" out="* K" steps="14" symmetry="(xy)"/>
+      <all in="B d" out="* w" steps="18" symmetry="(xy)"/>
+      <all in="B [wd]" out="* K" steps="14" symmetry="(xy)"/>
+      <all in="B d" out="* w" steps="11" symmetry="(xy)"/>
 
-        <!-- Keep interior (h) and stair zone (s): 2 storeys + roof slab at 64 -->
-        <all steps="1">
-          <rule in="B h" out="h f"/>
-          <rule in="B s" out="s f"/>
-        </all>
-        <all in="B s" out="s T" steps="1"/>
-        <all in="B h" out="h B" steps="30"/>
-        <all in="B s" out="s B" steps="29"/>
-        <all steps="1">
-          <rule in="B h" out="h F"/>
-          <rule in="B s" out="s F"/>
-        </all>
-        <all steps="31">
-          <rule in="B h" out="h B"/>
-          <rule in="B s" out="s B"/>
-        </all>
-        <all steps="1">
-          <rule in="B h" out="h F"/>
-          <rule in="B s" out="s F"/>
-        </all>
-        <prl>
-          <rule in="h" out="B"/>
-          <rule in="s" out="B"/>
-        </prl>
+      <!-- Keep interior (h) and stair zone (s): 2 storeys + roof slab at 64 -->
+      <all steps="1" symmetry="(xy)">
+        <rule in="B h" out="h f"/>
+        <rule in="B s" out="s f"/>
+      </all>
+      <all in="B s" out="s T" steps="1" symmetry="(xy)"/>
+      <all in="B h" out="h B" steps="30" symmetry="(xy)"/>
+      <all in="B s" out="s B" steps="29" symmetry="(xy)"/>
+      <all steps="1" symmetry="(xy)">
+        <rule in="B h" out="h F"/>
+        <rule in="B s" out="s F"/>
+      </all>
+      <all steps="31" symmetry="(xy)">
+        <rule in="B h" out="h B"/>
+        <rule in="B s" out="s B"/>
+      </all>
+      <all steps="1" symmetry="(xy)">
+        <rule in="B h" out="h F"/>
+        <rule in="B s" out="s F"/>
+      </all>
+      <prl symmetry="(xy)">
+        <rule in="h" out="B"/>
+        <rule in="s" out="B"/>
+      </prl>
 
-        <!-- Side wing: walls (v) 33 high, interior (a) 1 storey + pitched roof (J) -->
-        <all in="B v" out="v v" steps="8"/>
-        <all in="B v" out="v K" steps="12"/>
-        <all in="B v" out="v v" steps="12"/>
-        <prl in="v" out="J"/>
-        <all in="B a" out="a f" steps="1"/>
-        <all in="B a" out="a B" steps="31"/>
-        <prl in="a" out="J"/>
+      <!-- Side wing: walls (v) 33 high, interior (a) 1 storey + pitched roof (J) -->
+      <all in="B v" out="v v" steps="8" symmetry="(xy)"/>
+      <all in="B v" out="v K" steps="12" symmetry="(xy)"/>
+      <all in="B v" out="v v" steps="12" symmetry="(xy)"/>
+      <prl in="v" out="J" symmetry="(xy)"/>
+      <all in="B a" out="a f" steps="1" symmetry="(xy)"/>
+      <all in="B a" out="a B" steps="31" symmetry="(xy)"/>
+      <prl in="a" out="J" symmetry="(xy)"/>
 
-        <!-- Curtain wall (W): height 24 -->
-        <all in="B W" out="W W" steps="24"/>
+      <!-- Curtain wall (W): height 24 -->
+      <all in="B W" out="W W" steps="24" symmetry="(xy)"/>
 
-        <!-- Corner towers (t): height 44 -->
-        <all in="B t" out="t t" steps="14"/>
-        <all in="B t" out="t K" steps="12"/>
-        <all in="B t" out="t t" steps="18"/>
+      <!-- Corner towers (t): height 44 -->
+      <all in="B t" out="t t" steps="14" symmetry="(xy)"/>
+      <all in="B t" out="t K" steps="12" symmetry="(xy)"/>
+      <all in="B t" out="t t" steps="18" symmetry="(xy)"/>
 
-        <!-- Gatehouse (G): height 38 -->
-        <all in="B G" out="G G" steps="38"/>
+      <!-- Gatehouse (G): height 38 -->
+      <all in="B G" out="G G" steps="38" symmetry="(xy)"/>
 
-        <!-- Well curb (Q): height 5, with corner posts and small roof -->
-        <all in="B Q" out="Q W" steps="5"/>
-        <one in="Q" out="P" steps="2"/>
-        <all in="B P" out="P N" steps="10"/>
-        <prl in="P" out="J"/>
-        <all in="JB" out="*J" steps="2"/>
+      <!-- Well curb (Q): height 5, with corner posts and small roof -->
+      <all in="B Q" out="Q W" steps="5" symmetry="(xy)"/>
+      <one in="Q" out="P" steps="2" symmetry="(xy)"/>
+      <all in="B P" out="P N" steps="10" symmetry="(xy)"/>
+      <prl in="P" out="J" symmetry="(xy)"/>
+      <all in="JB" out="*J" steps="2" symmetry="(xy)"/>
 
-        <!-- Bridge parapets on outer x edges -->
-        <all in="pm" out="Qm"/>
-        <all in="B Q" out="Q N" steps="4"/>
+      <!-- Bridge parapets on outer x edges -->
+      <all in="pm" out="Qm" symmetry="(xy)"/>
+      <all in="B Q" out="Q N" steps="4" symmetry="(xy)"/>
 
-        <!-- C. Full scale details & parts -->
-        <!-- Door seeds (O) at z=1 (just above ground) -->
-        <!-- 1. Keep front door (at foot of d, meeting n) -->
-        <all in="B d/B n" out="O */* *" symmetry="()" steps="1"/>
-        <all in="B w/O d" out="O */* *" symmetry="()" steps="4"/>
+      <!-- C. Full scale details & parts -->
+      <!-- Door seeds (O) at z=1 (just above ground) -->
+      <!-- 1. Keep front door (at foot of d, meeting n) -->
+      <all in="B d/B n" out="O */* *" symmetry="()" steps="1"/>
+      <all in="B w/O d" out="O */* *" symmetry="()" steps="4"/>
 
-        <!-- 2. Gatehouse passage (at foot of G, meeting r and n) -->
-        <all in="B G/B [rp]" out="O */* *" symmetry="()" steps="1"/>
-        <all in="B G/O G" out="O */* *" symmetry="()" steps="4"/>
+      <!-- 2. Gatehouse passage (at foot of G, meeting r and n) -->
+      <all in="B G/B [rp]" out="O */* *" symmetry="()" steps="1"/>
+      <all in="B G/O G" out="O */* *" symmetry="()" steps="4"/>
 
-        <!-- 3. Internal door between keep (f) and wing (f) through wall (w) -->
-        <one in="B B/B w/B w/B w/B w/B w/B B f f/w w/w w/w w/w w/w w/f f" out="* */O */O */O */O */O */* * * */* */* */* */* */* */* *" symmetry="(xy)" steps="1"/>
-        <all in="B w/O w" out="O */* *" symmetry="(xy)" steps="4"/>
+      <!-- 3. Internal door between keep (f) and wing (f) through wall (w) -->
+      <one in="B B/B w/B w/B w/B w/B w/B B f f/w w/w w/w w/w w/w w/f f" out="* */O */O */O */O */O */* * * */* */* */* */* */* */* *" symmetry="(xy)" steps="1"/>
+      <all in="B w/O w" out="O */* *" symmetry="(xy)" steps="4"/>
 
-        <!-- Windows (L) in the window bands (K) -->
-        <one steps="18">
-          <rule in="BK/BK/BK/BK BK/BK/BK/BK BK/BK/BK/BK BK/BK/BK/BK BK/BK/BK/BK BK/BK/BK/BK" out="*L/*L/*L/*L *L/*L/*L/*L *L/*L/*L/*L *L/*L/*L/*L *L/*L/*L/*L *L/*L/*L/*L"/>
-        </one>
-        <all in="LK" out="LL"/>
-        <prl in="K" out="w"/>
+      <!-- Windows (L) in the window bands (K) -->
+      <one steps="18" symmetry="(xy)">
+        <rule in="BK/BK/BK/BK BK/BK/BK/BK BK/BK/BK/BK BK/BK/BK/BK BK/BK/BK/BK BK/BK/BK/BK" out="*L/*L/*L/*L *L/*L/*L/*L *L/*L/*L/*L *L/*L/*L/*L *L/*L/*L/*L *L/*L/*L/*L"/>
+      </one>
+      <all in="LK" out="LL" symmetry="(xy)"/>
+      <prl in="K" out="w" symmetry="(xy)"/>
 
-        <!-- Pitched roof on the wing (J) -->
-        <all in="*****/*****/**B**/*****/***** **J**/**J**/JJJJJ/**J**/**J**" out="*****/*****/**J**/*****/***** *****/*****/*****/*****/*****" steps="6" symmetry="()"/>
+      <!-- Pitched roof on the wing (J) -->
+      <all in="*****/*****/**B**/*****/***** **J**/**J**/JJJJJ/**J**/**J**" out="*****/*****/**J**/*****/***** *****/*****/*****/*****/*****" steps="6" symmetry="()"/>
 
-        <!-- Include parts -->
-        <import file="part-stair"/>
-        <import file="part-door"/>
-        <import file="part-battlements"/>
-        <import file="part-slits"/>
+      <!-- Include parts -->
+      <import file="part-stair"/>
+      <import file="part-door"/>
+      <import file="part-battlements"/>
+      <import file="part-slits"/>
 
-        <!-- Clean up leftover top markers -->
-        <prl in="Q" out="W"/>
-      </sequence>
+      <!-- Clean up leftover top markers -->
+      <prl in="Q" out="W" symmetry="(xy)"/>
     </map>
   </map>
 

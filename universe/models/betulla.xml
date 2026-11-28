@@ -21,8 +21,20 @@
   <all in="kB" out="kk"/>
   <box at="20 20 0" size="1 1 1" color="r"/>
   <one steps="60">
-    <rule in="B r" out="r W" p="1"/>
-    <rule in="B* *r" out="r* *W" p="0.08"/>
+    <rule in="B r" out="r W"/>
+    <rule in="B r" out="r W"/>
+    <rule in="B r" out="r W"/>
+    <rule in="B r" out="r W"/>
+    <rule in="B r" out="r W"/>
+    <rule in="B r" out="r W"/>
+    <rule in="B r" out="r W"/>
+    <rule in="B r" out="r W"/>
+    <rule in="B r" out="r W"/>
+    <rule in="B r" out="r W"/>
+    <rule in="B r" out="r W"/>
+    <rule in="B r" out="r W"/>
+    <rule in="B r" out="r W"/>
+    <rule in="B* *r" out="r* *W"/>
   </one>
   <all in="r" out="W"/>
   <all in="k" out="B"/>
@@ -32,8 +44,13 @@
   <prl steps="1" in="V* *W" out="r* **" p="0.05"/>
   <one steps="1" in="V* *W" out="r* **"/>
   <one steps="70">
-    <rule in="V* *r" out="r* *W" p="1"/>
-    <rule in="V r" out="r W" p="0.4"/>
+    <rule in="V* *r" out="r* *W"/>
+    <rule in="V* *r" out="r* *W"/>
+    <rule in="V* *r" out="r* *W"/>
+    <rule in="V* *r" out="r* *W"/>
+    <rule in="V* *r" out="r* *W"/>
+    <rule in="V r" out="r W"/>
+    <rule in="V r" out="r W"/>
   </one>
   <all in="r" out="c"/>
   <!-- The clouds of leaves: they grow from the tips and from the top -->

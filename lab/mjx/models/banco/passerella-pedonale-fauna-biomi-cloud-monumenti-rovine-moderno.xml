@@ -28,7 +28,6 @@
   <one in="B S" out="P *" steps="3"/>
   <prl steps="16"><rule in="B P" out="P I" p="0.9"/><rule in="P" out="L" p="0.06"/></prl>
   <prl in="P" out="L"/>
-  <prl in="BL" out="*L" p="0.7" steps="1"/>
   <!-- scelta «struttura»: archi reticolari sopra | due pile | strallata -->
   <box at="25 25 0" size="50 20 50" color="u" on="B"/>
   <one steps="1"><rule in="u" out="#1"/><rule in="u" out="#2"/><rule in="u" out="#3"/></one>

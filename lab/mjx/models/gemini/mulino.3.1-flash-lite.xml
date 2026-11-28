@@ -64,5 +64,4 @@
   <action name="entra" label="Entra nel mulino"><all><rule in="i" out="B"/></all></action>
 </sequence>
 <animation name="pale" frames="4">
-  <prl in="S" out="S" steps="1"/>
 </animation>

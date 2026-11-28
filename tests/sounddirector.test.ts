@@ -122,7 +122,7 @@ describe('the programs of the seed', () => {
 });
 
 /** Raise SOUND_CACHE_VERSION with these numbers, never these alone: what is on the players' disks would stay the old sound. */
-const PINNED = [1, 45239, 778898533];
+const PINNED = [2, 44982, 1864275694];
 
 describe('a broken program', () => {
   const broken = ['', 'not xml <', '<sequence values="B"></sequence>', '<one values="BN" size="4 4 1" in="B" out="N"/>', '<sequence values="B" size="99999 99999 99999"><sound/></sequence>', '<sequence values="BN" size="4 1 4"><sound bpm="nan"/></sequence>'];

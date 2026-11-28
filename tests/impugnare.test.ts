@@ -322,8 +322,9 @@ describe('the mount, from the place', () => {
 describe('the pose, in the frame of the arm', () => {
   let along: Hand;
   let raised: Hand;
+  // The seeds of the contract 0.11 (T533): the wanderer's arm hangs along it at 5, 6, 9 of 1-10, raised at the others.
   beforeAll(async () => {
-    const one = await formOf('viandante', 1);
+    const one = await formOf('viandante', 5);
     along = handsOf(one.result!.grid, one.result!.palette, one.vpt)[0];
     const three = await formOf('viandante', 3);
     raised = handsOf(three.result!.grid, three.result!.palette, three.vpt)[0];

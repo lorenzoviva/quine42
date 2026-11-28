@@ -40,10 +40,16 @@
 
   <!-- The harmony: the head walks 16 steps at a time and leaves a root; the seed picks the degree. -->
   <one>
-    <rule in="****************B ***************** ***************** T****************" out="****************T ***************** ***************** R****************" p="3"/>
-    <rule in="T**************** ***************** ***************** ****************B" out="R**************** ***************** ***************** ****************T" p="3"/>
-    <rule in="****************B ***************** ***************** ***************** T****************" out="****************T ***************** ***************** ***************** R****************" p="2"/>
-    <rule in="T**************** ***************** ***************** ***************** ****************B" out="R**************** ***************** ***************** ***************** ****************T" p="2"/>
+    <rule in="****************B ***************** ***************** T****************" out="****************T ***************** ***************** R****************"/>
+    <rule in="****************B ***************** ***************** T****************" out="****************T ***************** ***************** R****************"/>
+    <rule in="****************B ***************** ***************** T****************" out="****************T ***************** ***************** R****************"/>
+    <rule in="T**************** ***************** ***************** ****************B" out="R**************** ***************** ***************** ****************T"/>
+    <rule in="T**************** ***************** ***************** ****************B" out="R**************** ***************** ***************** ****************T"/>
+    <rule in="T**************** ***************** ***************** ****************B" out="R**************** ***************** ***************** ****************T"/>
+    <rule in="****************B ***************** ***************** ***************** T****************" out="****************T ***************** ***************** ***************** R****************"/>
+    <rule in="****************B ***************** ***************** ***************** T****************" out="****************T ***************** ***************** ***************** R****************"/>
+    <rule in="T**************** ***************** ***************** ***************** ****************B" out="R**************** ***************** ***************** ***************** ****************T"/>
+    <rule in="T**************** ***************** ***************** ***************** ****************B" out="R**************** ***************** ***************** ***************** ****************T"/>
     <rule in="****************B ***************** T****************" out="****************T ***************** R****************"/>
     <rule in="T**************** ***************** ****************B" out="R**************** ***************** ****************T"/>
   </one>
@@ -53,31 +59,44 @@
 
   <!-- The pad: one pattern per bar. -->
   <one>
-    <rule in="BBBBBBBBBBBBBBBB **************** BBBBBBBBBBBBBBBB **************** BBBBBBBBBBBBBBBB **************** XBBBBBBBBBBBBBBB" out="NSSSSSSSSSSSSSSS **************** NSSSSSSSSSSSSSSS **************** NSSSSSSSSSSSSSSS **************** NSSSSSSSSSSSSSSS" p="3"/>
-    <rule in="********BBBBBBBB **************** BBBBBBBBBBBBBBBB **************** BBBBBBBBBBBBBBBB **************** XBBBBBBBBBBBBBBB" out="********NSSSSSSS **************** NSSSSSSSNSSSSSSS **************** NSSSSSSSNSSSSSSS **************** NSSSSSSSNSSSSSSS" p="2"/>
+    <rule in="BBBBBBBBBBBBBBBB **************** BBBBBBBBBBBBBBBB **************** BBBBBBBBBBBBBBBB **************** XBBBBBBBBBBBBBBB" out="NSSSSSSSSSSSSSSS **************** NSSSSSSSSSSSSSSS **************** NSSSSSSSSSSSSSSS **************** NSSSSSSSSSSSSSSS"/>
+    <rule in="BBBBBBBBBBBBBBBB **************** BBBBBBBBBBBBBBBB **************** BBBBBBBBBBBBBBBB **************** XBBBBBBBBBBBBBBB" out="NSSSSSSSSSSSSSSS **************** NSSSSSSSSSSSSSSS **************** NSSSSSSSSSSSSSSS **************** NSSSSSSSSSSSSSSS"/>
+    <rule in="BBBBBBBBBBBBBBBB **************** BBBBBBBBBBBBBBBB **************** BBBBBBBBBBBBBBBB **************** XBBBBBBBBBBBBBBB" out="NSSSSSSSSSSSSSSS **************** NSSSSSSSSSSSSSSS **************** NSSSSSSSSSSSSSSS **************** NSSSSSSSSSSSSSSS"/>
+    <rule in="********BBBBBBBB **************** BBBBBBBBBBBBBBBB **************** BBBBBBBBBBBBBBBB **************** XBBBBBBBBBBBBBBB" out="********NSSSSSSS **************** NSSSSSSSNSSSSSSS **************** NSSSSSSSNSSSSSSS **************** NSSSSSSSNSSSSSSS"/>
+    <rule in="********BBBBBBBB **************** BBBBBBBBBBBBBBBB **************** BBBBBBBBBBBBBBBB **************** XBBBBBBBBBBBBBBB" out="********NSSSSSSS **************** NSSSSSSSNSSSSSSS **************** NSSSSSSSNSSSSSSS **************** NSSSSSSSNSSSSSSS"/>
     <rule in="BBBBBBBBBBBBBBBB **************** **************** BBBBBBBBBBBBBBBB **************** **************** **************** XBBBBBBBBBBBBBBB" out="NSSSSSSSSSSSSSSS **************** **************** NSSSSSSSSSSSSSSS **************** **************** **************** NSSSSSSSSSSSSSSS"/>
   </one>
   <!-- The bass on the root. -->
   <one>
-    <rule in="YBBBBBBBBBBBBBBB" out="ASSSSSSSSSSSSSSS" p="3"/>
-    <rule in="********BBBBBBBB **************** **************** **************** YBBBBBBB********" out="********NSSSSSSS **************** **************** **************** ASSSSSSS********" p="2"/>
+    <rule in="YBBBBBBBBBBBBBBB" out="ASSSSSSSSSSSSSSS"/>
+    <rule in="YBBBBBBBBBBBBBBB" out="ASSSSSSSSSSSSSSS"/>
+    <rule in="YBBBBBBBBBBBBBBB" out="ASSSSSSSSSSSSSSS"/>
+    <rule in="********BBBBBBBB **************** **************** **************** YBBBBBBB********" out="********NSSSSSSS **************** **************** **************** ASSSSSSS********"/>
+    <rule in="********BBBBBBBB **************** **************** **************** YBBBBBBB********" out="********NSSSSSSS **************** **************** **************** ASSSSSSS********"/>
     <rule in="************BBBB **************** YBBBBBBBBBBB****" out="************NSSS **************** ASSSSSSSSSSS****"/>
   </one>
 
   <!-- The melody: a head going forward in time and rising or falling. -->
   <one>
-    <rule in="****B MBBB*" out="****M NSSS*" p="3"/>
-    <rule in="MBBB* ****B" out="NSSS* ****M" p="3"/>
+    <rule in="****B MBBB*" out="****M NSSS*"/>
+    <rule in="****B MBBB*" out="****M NSSS*"/>
+    <rule in="****B MBBB*" out="****M NSSS*"/>
+    <rule in="MBBB* ****B" out="NSSS* ****M"/>
+    <rule in="MBBB* ****B" out="NSSS* ****M"/>
+    <rule in="MBBB* ****B" out="NSSS* ****M"/>
     <rule in="MBBBBBBBB" out="NSSSSSSSM"/>
     <rule in="**B MB*" out="**M NS*"/>
     <rule in="MB* **B" out="NS* **M"/>
-    <rule in="MBBBB" out="B***M" p="2"/>
+    <rule in="MBBBB" out="B***M"/>
+    <rule in="MBBBB" out="B***M"/>
   </one>
   <all in="M" out="B"/>
   <!-- Il controcanto, più lento. -->
   <one>
-    <rule in="QBBBBBBB* ********B" out="NSSSSSSS* ********Q" p="2"/>
-    <rule in="********B QBBBBBBB*" out="********Q NSSSSSSS*" p="2"/>
+    <rule in="QBBBBBBB* ********B" out="NSSSSSSS* ********Q"/>
+    <rule in="QBBBBBBB* ********B" out="NSSSSSSS* ********Q"/>
+    <rule in="********B QBBBBBBB*" out="********Q NSSSSSSS*"/>
+    <rule in="********B QBBBBBBB*" out="********Q NSSSSSSS*"/>
     <rule in="QBBBBBBBBBBBBBBBB" out="NSSSSSSSSSSSSSSSQ"/>
     <rule in="QBBBBBBBB" out="B*******Q"/>
   </one>

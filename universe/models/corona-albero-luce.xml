@@ -87,15 +87,46 @@ Cyclic animation in 8 frames:
   <!-- The branches rise widening into a diverging cup -->
   <one steps="32">
     <!-- Straight upward thrust with cyan fibre -->
-    <rule in="B X" out="X C" p="1.6"/>
+    <rule in="B X" out="X C"/>
+    <rule in="B X" out="X C"/>
+    <rule in="B X" out="X C"/>
+    <rule in="B X" out="X C"/>
+    <rule in="B X" out="X C"/>
+    <rule in="B X" out="X C"/>
+    <rule in="B X" out="X C"/>
+    <rule in="B X" out="X C"/>
+    <rule in="B X" out="X C"/>
+    <rule in="B X" out="X C"/>
+    <rule in="B X" out="X C"/>
+    <rule in="B X" out="X C"/>
+    <rule in="B X" out="X C"/>
+    <rule in="B X" out="X C"/>
     <!-- Straight upward thrust with titanium trunk -->
-    <rule in="B X" out="X m" p="1.2"/>
+    <rule in="B X" out="X m"/>
+    <rule in="B X" out="X m"/>
+    <rule in="B X" out="X m"/>
+    <rule in="B X" out="X m"/>
+    <rule in="B X" out="X m"/>
+    <rule in="B X" out="X m"/>
+    <rule in="B X" out="X m"/>
+    <rule in="B X" out="X m"/>
+    <rule in="B X" out="X m"/>
+    <rule in="B X" out="X m"/>
     <!-- Diagonal advance outwards (+x or +y, +z) -->
-    <rule in="*B X*" out="*X *m" p="0.6"/>
+    <rule in="*B X*" out="*X *m"/>
+    <rule in="*B X*" out="*X *m"/>
+    <rule in="*B X*" out="*X *m"/>
+    <rule in="*B X*" out="*X *m"/>
+    <rule in="*B X*" out="*X *m"/>
     <!-- Corner diagonal advance (+x, +y, +z) -->
-    <rule in="**/*B X*/**" out="**/*X *m/**" p="0.45"/>
+    <rule in="**/*B X*/**" out="**/*X *m/**"/>
+    <rule in="**/*B X*/**" out="**/*X *m/**"/>
+    <rule in="**/*B X*/**" out="**/*X *m/**"/>
+    <rule in="**/*B X*/**" out="**/*X *m/**"/>
     <!-- Sapphire veining along the branch -->
-    <rule in="*B X*" out="*X *Z" p="0.35"/>
+    <rule in="*B X*" out="*X *Z"/>
+    <rule in="*B X*" out="*X *Z"/>
+    <rule in="*B X*" out="*X *Z"/>
   </one>
 
   <!-- ======================================================== -->
@@ -104,13 +135,40 @@ Cyclic animation in 8 frames:
   <!-- The branches fork and open the crown at the top -->
   <one steps="24">
     <!-- Final thrust towards the apex with sapphire -->
-    <rule in="B X" out="X Z" p="1.4"/>
+    <rule in="B X" out="X Z"/>
+    <rule in="B X" out="X Z"/>
+    <rule in="B X" out="X Z"/>
+    <rule in="B X" out="X Z"/>
+    <rule in="B X" out="X Z"/>
+    <rule in="B X" out="X Z"/>
+    <rule in="B X" out="X Z"/>
+    <rule in="B X" out="X Z"/>
+    <rule in="B X" out="X Z"/>
+    <rule in="B X" out="X Z"/>
+    <rule in="B X" out="X Z"/>
+    <rule in="B X" out="X Z"/>
+    <rule in="B X" out="X Z"/>
+    <rule in="B X" out="X Z"/>
+    <rule in="B X" out="X Z"/>
+    <rule in="B X" out="X Z"/>
+    <rule in="B X" out="X Z"/>
     <!-- Chalice split of the branch -->
-    <rule in="B*B *X*" out="X*X *m*" p="0.25"/>
+    <rule in="B*B *X*" out="X*X *m*"/>
+    <rule in="B*B *X*" out="X*X *m*"/>
+    <rule in="B*B *X*" out="X*X *m*"/>
     <!-- Diverging secondary branch with a sapphire neon node -->
-    <rule in="*B X*" out="*X *Z" p="0.5"/>
+    <rule in="*B X*" out="*X *Z"/>
+    <rule in="*B X*" out="*X *Z"/>
+    <rule in="*B X*" out="*X *Z"/>
+    <rule in="*B X*" out="*X *Z"/>
+    <rule in="*B X*" out="*X *Z"/>
+    <rule in="*B X*" out="*X *Z"/>
     <!-- Angled branch towards the vault with cyan fibre -->
-    <rule in="**/*B X*/**" out="**/*X *C/**" p="0.4"/>
+    <rule in="**/*B X*/**" out="**/*X *C/**"/>
+    <rule in="**/*B X*/**" out="**/*X *C/**"/>
+    <rule in="**/*B X*/**" out="**/*X *C/**"/>
+    <rule in="**/*B X*/**" out="**/*X *C/**"/>
+    <rule in="**/*B X*/**" out="**/*X *C/**"/>
   </one>
 
   <!-- Final crystallisation of the X end fronts into sapphire nodes -->
@@ -156,9 +214,14 @@ Cyclic animation in 8 frames:
   <!-- Downward growth of the glowing hanging vines -->
   <one steps="44">
     <!-- The vine goes down if there are at least two blocks of air below -->
-    <rule in="H B B" out="* H *" p="1.0"/>
+    <rule in="H B B" out="* H *"/>
+    <rule in="H B B" out="* H *"/>
+    <rule in="H B B" out="* H *"/>
+    <rule in="H B B" out="* H *"/>
+    <rule in="H B B" out="* H *"/>
     <!-- Simple lengthening -->
-    <rule in="H B" out="* H" p="0.4"/>
+    <rule in="H B" out="* H"/>
+    <rule in="H B" out="* H"/>
   </one>
 
   <!-- ======================================================== -->

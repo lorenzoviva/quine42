@@ -112,7 +112,8 @@ describe('la guida di T469 nel prompt dello Scultore', () => {
     // stairs (part-door, part-stair) in the pieces of the prompt, everything after them cut, against the same nodes on the whole grid.
     const rocca = fs.readFileSync('lab/banco/taglie/scultore-rocca-ciclo.xml', 'utf8');
     const open = /<pieces piece="125" margin="24">/.exec(section("A Gargantuan's full scale in pieces"))![0];
-    const from = rocca.indexOf('<!-- 2. The doors'), to = rocca.indexOf('<!-- 4. Battlements'), end = rocca.indexOf('</sequence>\n    </map>');
+    // The map's nodes are its own children since the migration 0.10 → 0.11 opened the sequence they were in (T533).
+    const from = rocca.indexOf('<!-- 2. The doors'), to = rocca.indexOf('<!-- 4. Battlements'), end = rocca.indexOf('    </map>\n  </map>');
     const cut = (inner: string) => rocca.slice(0, from) + inner + '\n' + rocca.slice(end);
     const files = filesOf(rocca, bundledFiles);
     const limits: GridLimits = { ...FORM_LIMITS, pieces: FORM_PIECES };

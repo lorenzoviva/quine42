@@ -19,8 +19,31 @@
   <all in="kB" out="kk"/>
   <box at="10 10 0" size="1 1 1" color="r"/>
   <one steps="20">
-    <rule in="B r" out="r N" p="1"/>
-    <rule in="B* *r" out="r* *N" p="0.025"/>
+    <rule in="B r" out="r N"/>
+    <rule in="B r" out="r N"/>
+    <rule in="B r" out="r N"/>
+    <rule in="B r" out="r N"/>
+    <rule in="B r" out="r N"/>
+    <rule in="B r" out="r N"/>
+    <rule in="B r" out="r N"/>
+    <rule in="B r" out="r N"/>
+    <rule in="B r" out="r N"/>
+    <rule in="B r" out="r N"/>
+    <rule in="B r" out="r N"/>
+    <rule in="B r" out="r N"/>
+    <rule in="B r" out="r N"/>
+    <rule in="B r" out="r N"/>
+    <rule in="B r" out="r N"/>
+    <rule in="B r" out="r N"/>
+    <rule in="B r" out="r N"/>
+    <rule in="B r" out="r N"/>
+    <rule in="B r" out="r N"/>
+    <rule in="B r" out="r N"/>
+    <rule in="B r" out="r N"/>
+    <rule in="B r" out="r N"/>
+    <rule in="B r" out="r N"/>
+    <rule in="B r" out="r N"/>
+    <rule in="B* *r" out="r* *N"/>
   </one>
   <all in="r" out="S"/>
   <all in="k" out="B"/>
@@ -30,7 +53,6 @@
   <all in="S/B" out="N/t" symmetry="()"/>
   <all in="* S" out="* N"/>
   <prl in="N/B" out="*/t" symmetry="()" p="0.04" steps="1"/>
-  <all in="t/*/* */*/* */*/* */*/*" out="*/*/* */*/* */*/* */*/*" symmetry="()"/>
   <one steps="2" in="t" out="a"/>
   <all in="t" out="B"/>
   <!-- Every board: it stretches to the right or to the left or both ways, then gains height -->

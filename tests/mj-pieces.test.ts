@@ -3,6 +3,7 @@
 // every seed, a piece has its own time, and nothing of a piece goes where it may not.
 
 import { describe, expect, it } from 'vitest';
+import { programFor0_11 } from '../src/mj/port';
 import { hasPieces, run, type GridLimits, type Grid3, type RunResult } from '../src/mj/engine';
 import { compileMjx } from '../src/mj/model';
 import { FORM_LIMITS, FORM_PIECES } from '../src/mj/run';
@@ -15,7 +16,8 @@ const LIMITS: GridLimits = { ...FORM_LIMITS, pieces: FORM_PIECES };
  * seed, a path from the centre to the edge; mapped up by 6, then a detail in pieces (or the same nodes on the whole grid).
  */
 function program(detail: string, pieces: string | undefined): string {
-  return `<sequence values="BNE" symmetry="(xy)" ground="E" origin="bottom">
+  // Written for our semantics (a sequence inside the map, a path without steps): ported as the migration 0.10 → 0.11 ports it (T533).
+  return programFor0_11(`<sequence values="BNE" symmetry="(xy)" ground="E" origin="bottom">
   <map scale="1/6 1/6 1/6" values="BENzWRxHS">
     <rule in="E" out="E"/>
     <rule in="N" out="N"/>
@@ -44,7 +46,7 @@ function program(detail: string, pieces: string | undefined): string {
   <color symbol="x" value="9a9a94"/><color symbol="s" value="9a8c74"/><color symbol="o" value="b0aca2"/><color symbol="q" value="6b4a2e"/>
   <color symbol="h" value="e8dcc0"/><color symbol="S" value="a5482e"/><color symbol="T" value="b9a77f"/><color symbol="e" value="7d766c"/>
   <color symbol="V" value="d4b45a"/>
-</sequence>`;
+</sequence>`);
 }
 
 /**

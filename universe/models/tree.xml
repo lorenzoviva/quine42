@@ -19,8 +19,24 @@
   <!-- The trunk rises bending a little up to the chosen height -->
   <box at="20 20 0" size="1 1 1" color="r"/>
   <one steps="60">
-    <rule in="B r" out="r T" p="1"/>
-    <rule in="B* *r" out="r* *T" p="0.06"/>
+    <rule in="B r" out="r T"/>
+    <rule in="B r" out="r T"/>
+    <rule in="B r" out="r T"/>
+    <rule in="B r" out="r T"/>
+    <rule in="B r" out="r T"/>
+    <rule in="B r" out="r T"/>
+    <rule in="B r" out="r T"/>
+    <rule in="B r" out="r T"/>
+    <rule in="B r" out="r T"/>
+    <rule in="B r" out="r T"/>
+    <rule in="B r" out="r T"/>
+    <rule in="B r" out="r T"/>
+    <rule in="B r" out="r T"/>
+    <rule in="B r" out="r T"/>
+    <rule in="B r" out="r T"/>
+    <rule in="B r" out="r T"/>
+    <rule in="B r" out="r T"/>
+    <rule in="B* *r" out="r* *T"/>
   </one>
   <all in="r" out="T"/>
   <all in="k" out="B"/>
@@ -31,7 +47,20 @@
   <prl steps="1" in="VT" out="rT" p="0.05"/>
   <one steps="420">
     <rule in="Vr" out="rT"/>
-    <rule in="V* *r" out="r* *T" p="0.15"/>
+    <rule in="Vr" out="rT"/>
+    <rule in="Vr" out="rT"/>
+    <rule in="Vr" out="rT"/>
+    <rule in="Vr" out="rT"/>
+    <rule in="Vr" out="rT"/>
+    <rule in="Vr" out="rT"/>
+    <rule in="Vr" out="rT"/>
+    <rule in="Vr" out="rT"/>
+    <rule in="Vr" out="rT"/>
+    <rule in="Vr" out="rT"/>
+    <rule in="Vr" out="rT"/>
+    <rule in="Vr" out="rT"/>
+    <rule in="V* *r" out="r* *T"/>
+    <rule in="V* *r" out="r* *T"/>
   </one>
   <all in="r" out="T"/>
   <!-- The needles around the branches, inside the outline -->

@@ -29,14 +29,20 @@ Alone it builds a cart from its origin, an axle along x with a wheel at each end
        ring reaches the foot: that ring is the tyre, the one inside it the felloe, and that wheel grows no more. -->
   <all steps="1"><rule in="[B#91] #90 [#91#92]" out="#94 * *"/><rule in="#90 #91" out="* #94"/><rule in="#90 #92" out="* #95"/><rule in="#90/[B#91] [#91#92]/*" out="*/#94 */*"/><rule in="[B#91]/#90 */[#91#92]" out="#94/* */*"/></all>
   <prl in="#94" out="#93" steps="1"/>
+  <!-- Under the original's semantics (T533) the sequence keeps the turn for all its rounds and starts again until a pass finds nothing:
+       the tyre is looked for after each round that grows a ring, and the new ring is the front again at the end of a pass, as the markov
+       did between its steps. -->
   <markov>
     <prl><rule in="#94 [#95#96]" out="#95 *"/><rule in="#93 [#95#96]" out="#96 *"/><rule in="[#95#96] #94" out="* #95"/><rule in="[#95#96] #93" out="* #96"/><rule in="[#95#96]/#94" out="*/#95"/><rule in="[#95#96]/#93" out="*/#96"/><rule in="#94/[#95#96]" out="#95/*"/><rule in="#93/[#95#96]" out="#96/*"/><rule in="*/#94 [#95#96]/*" out="*/#95 */*"/><rule in="*/#93 [#95#96]/*" out="*/#96 */*"/><rule in="[#95#96]/* */#94" out="*/* */#95"/><rule in="[#95#96]/* */#93" out="*/* */#96"/><rule in="#94/* */[#95#96]" out="#95/* */*"/><rule in="#93/* */[#95#96]" out="#96/* */*"/><rule in="*/[#95#96] #94/*" out="*/* #95/*"/><rule in="*/[#95#96] #93/*" out="*/* #96/*"/></prl>
     <sequence>
       <prl><rule in="[B#91] #93" out="#94 *"/><rule in="#92 #93" out="#95 *"/><rule in="#93 [B#91]" out="* #94"/><rule in="#93 #92" out="* #95"/><rule in="#93/[B#91]" out="*/#94"/><rule in="#93/#92" out="*/#95"/><rule in="[B#91]/#93" out="#94/*"/><rule in="#92/#93" out="#95/*"/><rule in="*/[B#91] #93/*" out="*/#94 */*"/><rule in="*/#92 #93/*" out="*/#95 */*"/><rule in="#93/* */[B#91]" out="*/* */#94"/><rule in="#93/* */#92" out="*/* */#95"/><rule in="[B#91]/* */#93" out="#94/* */*"/><rule in="#92/* */#93" out="#95/* */*"/><rule in="*/#93 [B#91]/*" out="*/* #94/*"/><rule in="*/#93 #92/*" out="*/* #95/*"/></prl>
+      <prl><rule in="#94 [#95#96]" out="#95 *"/><rule in="#93 [#95#96]" out="#96 *"/><rule in="[#95#96] #94" out="* #95"/><rule in="[#95#96] #93" out="* #96"/><rule in="[#95#96]/#94" out="*/#95"/><rule in="[#95#96]/#93" out="*/#96"/><rule in="#94/[#95#96]" out="#95/*"/><rule in="#93/[#95#96]" out="#96/*"/><rule in="*/#94 [#95#96]/*" out="*/#95 */*"/><rule in="*/#93 [#95#96]/*" out="*/#96 */*"/><rule in="[#95#96]/* */#94" out="*/* */#95"/><rule in="[#95#96]/* */#93" out="*/* */#96"/><rule in="#94/* */[#95#96]" out="#95/* */*"/><rule in="#93/* */[#95#96]" out="#96/* */*"/><rule in="*/[#95#96] #94/*" out="*/* #95/*"/><rule in="*/[#95#96] #93/*" out="*/* #96/*"/></prl>
       <prl in="#93" out="#97"/>
       <prl in="#94" out="#93"/>
       <prl><rule in="[B#91] #93" out="#94 *"/><rule in="#92 #93" out="#95 *"/><rule in="#93 [B#91]" out="* #94"/><rule in="#93 #92" out="* #95"/><rule in="#93/[B#91]" out="*/#94"/><rule in="#93/#92" out="*/#95"/><rule in="[B#91]/#93" out="#94/*"/><rule in="#92/#93" out="#95/*"/></prl>
+      <prl><rule in="#94 [#95#96]" out="#95 *"/><rule in="#93 [#95#96]" out="#96 *"/><rule in="[#95#96] #94" out="* #95"/><rule in="[#95#96] #93" out="* #96"/><rule in="[#95#96]/#94" out="*/#95"/><rule in="[#95#96]/#93" out="*/#96"/><rule in="#94/[#95#96]" out="#95/*"/><rule in="#93/[#95#96]" out="#96/*"/><rule in="*/#94 [#95#96]/*" out="*/#95 */*"/><rule in="*/#93 [#95#96]/*" out="*/#96 */*"/><rule in="[#95#96]/* */#94" out="*/* */#95"/><rule in="[#95#96]/* */#93" out="*/* */#96"/><rule in="#94/* */[#95#96]" out="#95/* */*"/><rule in="#93/* */[#95#96]" out="#96/* */*"/><rule in="*/[#95#96] #94/*" out="*/* #95/*"/><rule in="*/[#95#96] #93/*" out="*/* #96/*"/></prl>
       <prl in="#93" out="#97"/>
+      <prl in="#94" out="#93"/>
     </sequence>
     <prl in="#94" out="#93"/>
   </markov>
@@ -54,14 +60,20 @@ Alone it builds a cart from its origin, an axle along x with a wheel at each end
        ring reaches the foot: that ring is the tyre, the one inside it the felloe, and that wheel grows no more. -->
   <all steps="1"><rule in="[B#91] #90 [#91#92]" out="#94 * *"/><rule in="#90 #91" out="* #94"/><rule in="#90 #92" out="* #95"/><rule in="#90[B#91] [#91#92]*" out="*#94 **"/><rule in="[B#91]#90 *[#91#92]" out="#94* **"/></all>
   <prl in="#94" out="#93" steps="1"/>
+  <!-- Under the original's semantics (T533) the sequence keeps the turn for all its rounds and starts again until a pass finds nothing:
+       the tyre is looked for after each round that grows a ring, and the new ring is the front again at the end of a pass, as the markov
+       did between its steps. -->
   <markov>
     <prl><rule in="#94 [#95#96]" out="#95 *"/><rule in="#93 [#95#96]" out="#96 *"/><rule in="[#95#96] #94" out="* #95"/><rule in="[#95#96] #93" out="* #96"/><rule in="[#95#96]#94" out="*#95"/><rule in="[#95#96]#93" out="*#96"/><rule in="#94[#95#96]" out="#95*"/><rule in="#93[#95#96]" out="#96*"/><rule in="*#94 [#95#96]*" out="*#95 **"/><rule in="*#93 [#95#96]*" out="*#96 **"/><rule in="[#95#96]* *#94" out="** *#95"/><rule in="[#95#96]* *#93" out="** *#96"/><rule in="#94* *[#95#96]" out="#95* **"/><rule in="#93* *[#95#96]" out="#96* **"/><rule in="*[#95#96] #94*" out="** #95*"/><rule in="*[#95#96] #93*" out="** #96*"/></prl>
     <sequence>
       <prl><rule in="[B#91] #93" out="#94 *"/><rule in="#92 #93" out="#95 *"/><rule in="#93 [B#91]" out="* #94"/><rule in="#93 #92" out="* #95"/><rule in="#93[B#91]" out="*#94"/><rule in="#93#92" out="*#95"/><rule in="[B#91]#93" out="#94*"/><rule in="#92#93" out="#95*"/><rule in="*[B#91] #93*" out="*#94 **"/><rule in="*#92 #93*" out="*#95 **"/><rule in="#93* *[B#91]" out="** *#94"/><rule in="#93* *#92" out="** *#95"/><rule in="[B#91]* *#93" out="#94* **"/><rule in="#92* *#93" out="#95* **"/><rule in="*#93 [B#91]*" out="** #94*"/><rule in="*#93 #92*" out="** #95*"/></prl>
+      <prl><rule in="#94 [#95#96]" out="#95 *"/><rule in="#93 [#95#96]" out="#96 *"/><rule in="[#95#96] #94" out="* #95"/><rule in="[#95#96] #93" out="* #96"/><rule in="[#95#96]#94" out="*#95"/><rule in="[#95#96]#93" out="*#96"/><rule in="#94[#95#96]" out="#95*"/><rule in="#93[#95#96]" out="#96*"/><rule in="*#94 [#95#96]*" out="*#95 **"/><rule in="*#93 [#95#96]*" out="*#96 **"/><rule in="[#95#96]* *#94" out="** *#95"/><rule in="[#95#96]* *#93" out="** *#96"/><rule in="#94* *[#95#96]" out="#95* **"/><rule in="#93* *[#95#96]" out="#96* **"/><rule in="*[#95#96] #94*" out="** #95*"/><rule in="*[#95#96] #93*" out="** #96*"/></prl>
       <prl in="#93" out="#97"/>
       <prl in="#94" out="#93"/>
       <prl><rule in="[B#91] #93" out="#94 *"/><rule in="#92 #93" out="#95 *"/><rule in="#93 [B#91]" out="* #94"/><rule in="#93 #92" out="* #95"/><rule in="#93[B#91]" out="*#94"/><rule in="#93#92" out="*#95"/><rule in="[B#91]#93" out="#94*"/><rule in="#92#93" out="#95*"/></prl>
+      <prl><rule in="#94 [#95#96]" out="#95 *"/><rule in="#93 [#95#96]" out="#96 *"/><rule in="[#95#96] #94" out="* #95"/><rule in="[#95#96] #93" out="* #96"/><rule in="[#95#96]#94" out="*#95"/><rule in="[#95#96]#93" out="*#96"/><rule in="#94[#95#96]" out="#95*"/><rule in="#93[#95#96]" out="#96*"/><rule in="*#94 [#95#96]*" out="*#95 **"/><rule in="*#93 [#95#96]*" out="*#96 **"/><rule in="[#95#96]* *#94" out="** *#95"/><rule in="[#95#96]* *#93" out="** *#96"/><rule in="#94* *[#95#96]" out="#95* **"/><rule in="#93* *[#95#96]" out="#96* **"/><rule in="*[#95#96] #94*" out="** #95*"/><rule in="*[#95#96] #93*" out="** #96*"/></prl>
       <prl in="#93" out="#97"/>
+      <prl in="#94" out="#93"/>
     </sequence>
     <prl in="#94" out="#93"/>
   </markov>

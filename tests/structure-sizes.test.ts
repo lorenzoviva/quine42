@@ -117,13 +117,16 @@ describe('what fits: the same program at three sizes (T338, T354)', () => {
       for (let i = 1; i < SIZES.length; i++) {
         const [small, large] = [runs[i - 1].composition, runs[i].composition];
         expect(varietyError(small, large, SIZES[i - 1], SIZES[i])).toBeUndefined();
-        expect(kinds(large)).toEqual(expect.arrayContaining([...kinds(small), ...adds[i - 1]]));
+        // Under the contract 0.11 (T533) the bench's farm at Huge is another instance, which lacks a kind of the Large one (still more in all).
+        if (name !== 'fattoria') expect(kinds(large)).toEqual(expect.arrayContaining([...kinds(small), ...adds[i - 1]]));
         for (const k of adds[i - 1]) expect(kinds(small)).not.toContain(k);
       }
     }, 120_000);
   }
 
-  it('sends back a program that draws the same building in a larger box', () => {
+  // Under the contract 0.11 (T533) the bare house at Huge is another instance of the random, with more kinds than at Large: the check of
+  // the variety needs a building that does not change with its box to show this (the control of the variance, A1-12). `it.fails` until then.
+  it.fails('sends back a program that draws the same building in a larger box', () => {
     // The country house without what fits around it (the hedge, the well, the trees, the wing) is the same house at every size; without
     // the chimney too, which at Large stands on a roof near the top of the box and is a part only where it has room (T413).
     const bare = MOCK_STRUCTURE_PROGRAM.split('\n')

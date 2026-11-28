@@ -160,11 +160,18 @@ Animazione telemetria (6 fotogrammi):
   <!-- A) Risoluzione del tirante e del contrafforte superiore -->
   <one steps="1">
     <!-- Variante 1: tirante in acciaio cromato teso tra snodo e testa -->
-    <rule in="X" out="s" p="0.40"/>
+    <rule in="X" out="s"/>
+    <rule in="X" out="s"/>
+    <rule in="X" out="s"/>
+    <rule in="X" out="s"/>
     <!-- Variante 2: nervatura in titanio fessurata -->
-    <rule in="X" out="m" p="0.30"/>
+    <rule in="X" out="m"/>
+    <rule in="X" out="m"/>
+    <rule in="X" out="m"/>
     <!-- Variante 3: fessura aerea alleggerita -->
-    <rule in="X" out="B" p="0.30"/>
+    <rule in="X" out="B"/>
+    <rule in="X" out="B"/>
+    <rule in="X" out="B"/>
   </one>
   <all in="X" out="s"/>
 

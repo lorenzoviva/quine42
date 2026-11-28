@@ -29,8 +29,8 @@
   <box at="0 0 6" size="1 1 7" color="h"/>
   <one in="h" out="k" steps="1"/>
   <all in="h" out="B"/>
-  <all in="k*" out="kk"/>
-  <all in="* k" out="k *"/>
+  <all in="k[BNnIKSwahfgo]" out="kk"/>
+  <all in="[BNnIKSwahfgo] k" out="k *"/>
   <!-- The lid: closed on top, or raised upright against the back -->
   <all in="k N" out="o *"/>
   <all in="k" out="B"/>

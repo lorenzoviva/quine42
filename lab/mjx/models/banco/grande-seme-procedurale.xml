@@ -43,9 +43,9 @@ per tile; the house takes about 3 × 2 tiles, the door is as tall as the wandere
   <one in="h" out="k" steps="1"/>
   <all in="h" out="B"/>
   <all symmetry="()">
-    <rule in="k*" out="kk"/>
-    <rule in="*k" out="kk"/>
-    <rule in="*/k" out="k/k"/>
+    <rule in="k[BXQIWNnDOURrKh#0oj]" out="kk"/>
+    <rule in="[BXQIWNnDOURrKh#0oj]k" out="kk"/>
+    <rule in="[BXQIWNnDOURrKh#0oj]/k" out="k/k"/>
   </all>
   <all in="k" out="B"/>
   <!-- The volume: the house 14 high, above it the base of the roof jutting out by one (the eaves) and the prism. -->

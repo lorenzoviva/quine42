@@ -412,9 +412,16 @@ fully compatible with the spatial invariants of the MarkovJunior logic engine:
   <!-- 6. GENERATIVE RULES: VARIANTS IN THE SEEDS               -->
   <!-- ======================================================== -->
   <one steps="1">
-    <rule in="X" out="s" p="0.40"/>
-    <rule in="X" out="m" p="0.30"/>
-    <rule in="X" out="B" p="0.30"/>
+    <rule in="X" out="s"/>
+    <rule in="X" out="s"/>
+    <rule in="X" out="s"/>
+    <rule in="X" out="s"/>
+    <rule in="X" out="m"/>
+    <rule in="X" out="m"/>
+    <rule in="X" out="m"/>
+    <rule in="X" out="B"/>
+    <rule in="X" out="B"/>
+    <rule in="X" out="B"/>
   </one>
   <all in="X" out="s"/>
 
@@ -433,41 +440,39 @@ fully compatible with the spatial invariants of the MarkovJunior logic engine:
 <!-- 7. TELEMETRY ANIMATION (26 FRAMES): GLOBAL MJ LOGIC          -->
 <!-- ============================================================ -->
 <animation name="telemetria" frames="26">
-  <sequence>
-    <!-- 1. The cube 'p' rises 2 voxels per step in the cylinder B -->
-    <one in="BBBB/BBBB/BBBB/BBBB BBBB/BBBB/BBBB/BBBB pppp/pppp/pppp/pppp pppp/pppp/pppp/pppp pppp/pppp/pppp/pppp pppp/pppp/pppp/pppp"
-        out="pppp/pppp/pppp/pppp pppp/pppp/pppp/pppp pppp/pppp/pppp/pppp pppp/pppp/pppp/pppp BBBB/BBBB/BBBB/BBBB BBBB/BBBB/BBBB/BBBB"
-        steps="1" symmetry="(xy)"/>
+  <!-- 1. The cube 'p' rises 2 voxels per step in the cylinder B -->
+  <one in="BBBB/BBBB/BBBB/BBBB BBBB/BBBB/BBBB/BBBB pppp/pppp/pppp/pppp pppp/pppp/pppp/pppp pppp/pppp/pppp/pppp pppp/pppp/pppp/pppp"
+      out="pppp/pppp/pppp/pppp pppp/pppp/pppp/pppp pppp/pppp/pppp/pppp pppp/pppp/pppp/pppp BBBB/BBBB/BBBB/BBBB BBBB/BBBB/BBBB/BBBB"
+      steps="1" symmetry="(xy)"/>
 
-    <!-- 2. Contact with the pattern *MM* at z=63 and the global change p -> c (magenta) -->
-    <all in="****/*MM*/****/**** pppp/pppp/pppp/pppp pppp/pppp/pppp/pppp pppp/pppp/pppp/pppp pppp/pppp/pppp/pppp"
-         out="****/*MM*/****/**** cccc/cccc/cccc/cccc cccc/cccc/cccc/cccc cccc/cccc/cccc/cccc cccc/cccc/cccc/cccc"
-         steps="1" symmetry="(xy)"/>
-    
-    <!-- 3. Temporary removal of the 'm' bands in front of the 'v' guide (opens the B gaps at y=0) -->
-    <all in="mm/vm" out="Bx/vm" symmetry="()"/>
-    <all in="mm/mv" out="xB/mv" symmetry="()"/>
+  <!-- 2. Contact with the pattern *MM* at z=63 and the global change p -> c (magenta) -->
+  <all in="****/*MM*/****/**** pppp/pppp/pppp/pppp pppp/pppp/pppp/pppp pppp/pppp/pppp/pppp pppp/pppp/pppp/pppp"
+       out="****/*MM*/****/**** cccc/cccc/cccc/cccc cccc/cccc/cccc/cccc cccc/cccc/cccc/cccc cccc/cccc/cccc/cccc"
+       steps="1" symmetry="(xy)"/>
 
-    <!-- 4. Gravity fall in the <markov> block down to the first non-empty brake 'b' -->
-    <markov>
-      <all in="*BB*/****/cccc/cccc/cccc/cccc ****/****/cccc/cccc/cccc/cccc ****/****/cccc/cccc/cccc/cccc ****/****/cccc/cccc/cccc/cccc ****/****/BBBB/BBBB/BBBB/BBBB"
-           out="*BB*/****/BBBB/BBBB/BBBB/BBBB ****/****/cccc/cccc/cccc/cccc ****/****/cccc/cccc/cccc/cccc ****/****/cccc/cccc/cccc/cccc ****/****/cccc/cccc/cccc/cccc"
-           steps="1" symmetry="()"/>
-    </markov>
-    
-    <!-- 5. Immediate restoring of the horizontal 'm' bands and a 1-voxel click on the brake 'b' -->
-    <all in="Bx/vm" out="mm/vm" symmetry="()"/>
-    <all in="xB/mv" out="mm/mv" symmetry="()"/>
-    <all in="*bb*/****/cccc/cccc/cccc/cccc ****/****/cccc/cccc/cccc/cccc ****/****/cccc/cccc/cccc/cccc ****/****/cccc/cccc/cccc/cccc ****/****/BBBB/BBBB/BBBB/BBBB"
-         out="*bb*/****/BBBB/BBBB/BBBB/BBBB ****/****/cccc/cccc/cccc/cccc ****/****/cccc/cccc/cccc/cccc ****/****/cccc/cccc/cccc/cccc ****/****/cccc/cccc/cccc/cccc"
+  <!-- 3. Temporary removal of the 'm' bands in front of the 'v' guide (opens the B gaps at y=0) -->
+  <all in="mm/vm" out="Bx/vm" symmetry="()"/>
+  <all in="mm/mv" out="xB/mv" symmetry="()"/>
+
+  <!-- 4. Gravity fall in the <markov> block down to the first non-empty brake 'b' -->
+  <markov>
+    <all in="*BB*/****/cccc/cccc/cccc/cccc ****/****/cccc/cccc/cccc/cccc ****/****/cccc/cccc/cccc/cccc ****/****/cccc/cccc/cccc/cccc ****/****/BBBB/BBBB/BBBB/BBBB"
+         out="*BB*/****/BBBB/BBBB/BBBB/BBBB ****/****/cccc/cccc/cccc/cccc ****/****/cccc/cccc/cccc/cccc ****/****/cccc/cccc/cccc/cccc ****/****/cccc/cccc/cccc/cccc"
          steps="1" symmetry="()"/>
+  </markov>
 
-    <!-- 6. Diagnostic pulse of the lights at the base -->
-    <prl steps="1">
-      <rule in="E" out="e" p="0.30"/>
-      <rule in="e" out="E" p="0.30"/>
-    </prl>
-  </sequence>
+  <!-- 5. Immediate restoring of the horizontal 'm' bands and a 1-voxel click on the brake 'b' -->
+  <all in="Bx/vm" out="mm/vm" symmetry="()"/>
+  <all in="xB/mv" out="mm/mv" symmetry="()"/>
+  <all in="*bb*/****/cccc/cccc/cccc/cccc ****/****/cccc/cccc/cccc/cccc ****/****/cccc/cccc/cccc/cccc ****/****/cccc/cccc/cccc/cccc ****/****/BBBB/BBBB/BBBB/BBBB"
+       out="*bb*/****/BBBB/BBBB/BBBB/BBBB ****/****/cccc/cccc/cccc/cccc ****/****/cccc/cccc/cccc/cccc ****/****/cccc/cccc/cccc/cccc ****/****/cccc/cccc/cccc/cccc"
+       steps="1" symmetry="()"/>
+
+  <!-- 6. Diagnostic pulse of the lights at the base -->
+  <prl steps="1">
+    <rule in="E" out="e" p="0.30"/>
+    <rule in="e" out="E" p="0.30"/>
+  </prl>
 
   <!-- Global chain of colour shift (26 stages: Cyan -> Cobalt -> Purple -> Magenta -> Off) -->
   <all in="Y" out="#1" steps="1" />

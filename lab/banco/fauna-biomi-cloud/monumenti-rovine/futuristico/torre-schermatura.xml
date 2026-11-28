@@ -78,9 +78,28 @@
   <!-- archi di energia che nascono dagli anelli -->
   <one in="B R" out="P *" steps="5"/>
   <one steps="18">
-    <rule in="B P" out="P E" p="1"/>
-    <rule in="B* *P" out="P* *E" p="3"/>
-    <rule in="B*B *P*" out="P*P *E*" p="0.4"/>
+    <rule in="B P" out="P E"/>
+    <rule in="B P" out="P E"/>
+    <rule in="B P" out="P E"/>
+    <rule in="B P" out="P E"/>
+    <rule in="B P" out="P E"/>
+    <rule in="B* *P" out="P* *E"/>
+    <rule in="B* *P" out="P* *E"/>
+    <rule in="B* *P" out="P* *E"/>
+    <rule in="B* *P" out="P* *E"/>
+    <rule in="B* *P" out="P* *E"/>
+    <rule in="B* *P" out="P* *E"/>
+    <rule in="B* *P" out="P* *E"/>
+    <rule in="B* *P" out="P* *E"/>
+    <rule in="B* *P" out="P* *E"/>
+    <rule in="B* *P" out="P* *E"/>
+    <rule in="B* *P" out="P* *E"/>
+    <rule in="B* *P" out="P* *E"/>
+    <rule in="B* *P" out="P* *E"/>
+    <rule in="B* *P" out="P* *E"/>
+    <rule in="B* *P" out="P* *E"/>
+    <rule in="B*B *P*" out="P*P *E*"/>
+    <rule in="B*B *P*" out="P*P *E*"/>
   </one>
   <prl in="P" out="E"/>
 </sequence>

@@ -3,76 +3,73 @@
   <map scale="1/5 1/5 1" values="BHEhiKscWlGmdnrbtvQa" symmetry="()">
     <rule in="E" out="E"/>
     <rule in="H" out="H"/>
-    <sequence symmetry="(xy)">
-      <!-- Spostamento casuale del centro del mastio per variare la sagoma tra i semi -->
-      <one in="HE" out="EH" symmetry="(x)" steps="2"/>
-      <prl in="E/H" out="H/E" p="0.5" steps="1" symmetry="()"/>
+    <!-- Spostamento casuale del centro del mastio per variare la sagoma tra i semi -->
+    <one in="HE" out="EH" symmetry="(x)" steps="2"/>
+    <prl in="E/H" out="H/E" p="0.5" steps="1" symmetry="()"/>
 
-      <!-- Mastio: almeno 7x8 celle interne (35x40 voxel) per avere >=30 voxel liberi davanti alla scala -->
-      <all in="E/[Hh]" out="h/*" symmetry="()" steps="4"/>
-      <all in="[Hh]/E" out="*/h" symmetry="()" steps="3"/>
-      <prl in="E/h" out="h/*" p="0.5" steps="1" symmetry="()"/>
-      <all in="[Hhi]E" out="*i" symmetry="(x)" steps="3"/>
-      <prl in="h" out="i"/>
-      <all in="[Hi]E" out="*K"/>
-      <all in="KE/*K" out="*K/**"/>
+    <!-- Mastio: almeno 7x8 celle interne (35x40 voxel) per avere >=30 voxel liberi davanti alla scala -->
+    <all in="E/[Hh]" out="h/*" symmetry="()" steps="4"/>
+    <all in="[Hh]/E" out="*/h" symmetry="()" steps="3"/>
+    <prl in="E/h" out="h/*" p="0.5" steps="1" symmetry="()"/>
+    <all in="[Hhi]E" out="*i" symmetry="(x)" steps="3"/>
+    <prl in="h" out="i" symmetry="(xy)"/>
+    <all in="[Hi]E" out="*K" symmetry="(xy)"/>
+    <all in="KE/*K" out="*K/**" symmetry="(xy)"/>
 
-      <!-- Zona della scala del mastio lungo il muro posteriore (2 celle pianerottolo + 4 scala + 1 sbarco) -->
-      <one in="KKKKKKK/iiiiiii/iiiiiii" out="*******/**ssss*/**ssss*" symmetry="()" steps="1"/>
+    <!-- Zona della scala del mastio lungo il muro posteriore (2 celle pianerottolo + 4 scala + 1 sbarco) -->
+    <one in="KKKKKKK/iiiiiii/iiiiiii" out="*******/**ssss*/**ssss*" symmetry="()" steps="1"/>
 
-      <!-- Cortile base attorno al mastio e braccio asimmetrico casuale (anche a Large) -->
-      <all in="KE" out="*c" steps="1"/>
-      <all in="cE/*c" out="*c/**"/>
-      <one in="cEEEE/cEEEE/cEEEE/cEEEE" out="*cc**/*cc**/*cc**/*cc**" steps="1"/>
+    <!-- Cortile base attorno al mastio e braccio asimmetrico casuale (anche a Large) -->
+    <all in="KE" out="*c" steps="1" symmetry="(xy)"/>
+    <all in="cE/*c" out="*c/**" symmetry="(xy)"/>
+    <one in="cEEEE/cEEEE/cEEEE/cEEEE" out="*cc**/*cc**/*cc**/*cc**" steps="1" symmetry="(xy)"/>
 
-      <!-- Espansione del cortile dove c'è spazio (Huge e Gargantuan) e bracci casuali per sagome spezzate -->
-      <all in="cEEEEEE" out="*cccc**" steps="1"/>
-      <all in="cE/*c" out="*c/**"/>
-      <one in="cEEEEEE/cEEEEEE/cEEEEEE/cEEEEEE/cEEEEEE" out="*ccc***/*ccc***/*ccc***/*ccc***/*ccc***" steps="2"/>
-      <all in="cEEEEEEEE" out="*cccc****" steps="1"/>
-      <all in="cE/*c" out="*c/**"/>
+    <!-- Espansione del cortile dove c'è spazio (Huge e Gargantuan) e bracci casuali per sagome spezzate -->
+    <all in="cEEEEEE" out="*cccc**" steps="1" symmetry="(xy)"/>
+    <all in="cE/*c" out="*c/**" symmetry="(xy)"/>
+    <one in="cEEEEEE/cEEEEEE/cEEEEEE/cEEEEEE/cEEEEEE" out="*ccc***/*ccc***/*ccc***/*ccc***/*ccc***" steps="2" symmetry="(xy)"/>
+    <all in="cEEEEEEEE" out="*cccc****" steps="1" symmetry="(xy)"/>
+    <all in="cE/*c" out="*c/**" symmetry="(xy)"/>
 
-      <!-- Cinta muraria attorno al cortile (spessa 2 celle dove resta ampio spazio) -->
-      <all in="cE" out="*W"/>
-      <all in="WE/*W" out="*W/**"/>
-      <all in="WEEEEEE" out="*W*****" steps="1"/>
-      <all in="WE/*W" out="*W/**"/>
+    <!-- Cinta muraria attorno al cortile (spessa 2 celle dove resta ampio spazio) -->
+    <all in="cE" out="*W" symmetry="(xy)"/>
+    <all in="WE/*W" out="*W/**" symmetry="(xy)"/>
+    <all in="WEEEEEE" out="*W*****" steps="1" symmetry="(xy)"/>
+    <all in="WE/*W" out="*W/**" symmetry="(xy)"/>
 
-      <!-- Torri d'angolo 3x3 su ogni spigolo convesso esterno della cinta -->
-      <all in="EE/EW" out="**/*t"/>
-      <all steps="1">
-        <rule in="t[EW]" out="*t"/>
-        <rule in="t*/*[EW]" out="**/*t"/>
-      </all>
+    <!-- Torri d'angolo 3x3 su ogni spigolo convesso esterno della cinta -->
+    <all in="EE/EW" out="**/*t" symmetry="(xy)"/>
+    <all steps="1" symmetry="(xy)">
+      <rule in="t[EW]" out="*t"/>
+      <rule in="t*/*[EW]" out="**/*t"/>
+    </all>
 
-      <!-- Via d'uscita dal centro al fronte: portone del mastio (d), via nel cortile (n), corpo di guardia (G), strada (r) -->
-      <all in="H/i" out="*/m" symmetry="()" steps="1"/>
-      <all in="m/i" out="*/m" symmetry="()"/>
-      <all in="m/K" out="*/d" symmetry="()" steps="1"/>
-      <all in="[dn]/c" out="*/n" symmetry="()"/>
-      <all in="[nG]/W" out="*/G" symmetry="()"/>
-      <all in="[Gr]/E" out="*/r" symmetry="()"/>
-      <all in="dK" out="*d" symmetry="(x)" steps="1"/>
-      <all in="nc" out="*n" symmetry="(x)" steps="1"/>
-      <all in="GW" out="*G" symmetry="(x)" steps="1"/>
-      <all in="rE" out="*r" symmetry="(x)" steps="1"/>
-      <prl>
-        <rule in="m" out="i"/>
-        <rule in="H" out="i"/>
-      </prl>
+    <!-- Via d'uscita dal centro al fronte: portone del mastio (d), via nel cortile (n), corpo di guardia (G), strada (r) -->
+    <all in="H/i" out="*/m" symmetry="()" steps="1"/>
+    <all in="m/i" out="*/m" symmetry="()"/>
+    <all in="m/K" out="*/d" symmetry="()" steps="1"/>
+    <all in="[dn]/c" out="*/n" symmetry="()"/>
+    <all in="[nG]/W" out="*/G" symmetry="()"/>
+    <all in="[Gr]/E" out="*/r" symmetry="()"/>
+    <all in="dK" out="*d" symmetry="(x)" steps="1"/>
+    <all in="nc" out="*n" symmetry="(x)" steps="1"/>
+    <all in="GW" out="*G" symmetry="(x)" steps="1"/>
+    <all in="rE" out="*r" symmetry="(x)" steps="1"/>
+    <prl symmetry="(xy)">
+      <rule in="m" out="i"/>
+      <rule in="H" out="i"/>
+    </prl>
 
-      <!-- Caserma coperta (6x4 celle) addossata alla cinta con 2 celle (10 voxel) di cortile libero davanti, e pozzo -->
-      <one in="WWWWWWWW/cccccccc/cccccccc/cccccccc/cccccccc/cccccccc/cccccccc" out="********/vbbbbbbv/vbbbbbbv/vbbbbbbv/vbbbbbbv/********/********" steps="1"/>
-      <one in="ccccc/ccccc/ccccc/ccccc/ccccc" out="*****/*****/**Q**/*****/*****" steps="1"/>
+    <!-- Caserma coperta (6x4 celle) addossata alla cinta con 2 celle (10 voxel) di cortile libero davanti, e pozzo -->
+    <one in="WWWWWWWW/cccccccc/cccccccc/cccccccc/cccccccc/cccccccc/cccccccc" out="********/vbbbbbbv/vbbbbbbv/vbbbbbbv/vbbbbbbv/********/********" steps="1" symmetry="(xy)"/>
+    <one in="ccccc/ccccc/ccccc/ccccc/ccccc" out="*****/*****/**Q**/*****/*****" steps="1" symmetry="(xy)"/>
 
-      <!-- Fossato esterno dove resta terreno libero oltre la cinta (Gargantuan) -->
-      <all in="cWWEEEEE" out="***aa***" steps="1"/>
-      <all in="[Wt]E/*a" out="**/*a"/>
-      <all in="aE/*a" out="*a/**"/>
+    <!-- Fossato esterno dove resta terreno libero oltre la cinta (Gargantuan) -->
+    <all in="cWWEEEEE" out="***aa***" steps="1" symmetry="(xy)"/>
+    <all in="aE/*a" out="*a/**" symmetry="(xy)"/>
 
-      <!-- Lastricato sparso nel cortile -->
-      <convchain on="c" black="c" white="l" n="3" steps="6"><sample>cccllll/cccllll/ccclllc/llccccc/llcccll/lllccll/cllllcc</sample></convchain>
-    </sequence>
+    <!-- Lastricato sparso nel cortile -->
+    <convchain on="c" black="c" white="l" n="3" steps="6" symmetry="(xy)"><sample>cccllll/cccllll/ccclllc/llccccc/llcccll/lllccll/cllllcc</sample></convchain>
 
     <map scale="5 5 1" values="BEfFgKWtvRclnrQaisdhwpmbq xOoNTkGMU#20#21#90#91#92#94" symmetry="()">
       <rule in="E" out="EEEEE/EEEEE/EEEEE/EEEEE/EEEEE"/>
@@ -92,77 +89,75 @@
       <rule in="v" out="mmmmm/mmmmm/mmmmm/mmmmm/mmmmm"/>
       <rule in="Q" out="qqqqq/qaaaq/qaaaq/qaaaq/qqqqq"/>
 
-      <sequence symmetry="(xy)">
-        <union symbol="+" values="KWtv"/>
-        <union symbol="=" values="fFg"/>
-        <union symbol="%" values="KWt"/>
+      <union symbol="+" values="KWtv"/>
+      <union symbol="=" values="fFg"/>
+      <union symbol="%" values="KWt"/>
 
-        <!-- B. Altezze: mura del mastio (65 voxel con due fasce finestre U) -->
-        <all in="B h" out="h K" steps="6"/>
-        <all in="B h" out="h U" steps="12"/>
-        <all in="B h" out="h K" steps="20"/>
-        <all in="B h" out="h U" steps="12"/>
-        <all in="B h" out="h K" steps="14"/>
-        <prl in="h" out="K"/>
+      <!-- B. Altezze: mura del mastio (65 voxel con due fasce finestre U) -->
+      <all in="B h" out="h K" steps="6" symmetry="(xy)"/>
+      <all in="B h" out="h U" steps="12" symmetry="(xy)"/>
+      <all in="B h" out="h K" steps="20" symmetry="(xy)"/>
+      <all in="B h" out="h U" steps="12" symmetry="(xy)"/>
+      <all in="B h" out="h K" steps="14" symmetry="(xy)"/>
+      <prl in="h" out="K" symmetry="(xy)"/>
 
-        <!-- Portone del mastio: seme O sul pavimento, poi muro K fino in cima -->
-        <all in="B d" out="d O" steps="1"/>
-        <all in="B d" out="d K" steps="63"/>
-        <prl in="d" out="K"/>
+      <!-- Portone del mastio: seme O sul pavimento, poi muro K fino in cima -->
+      <all in="B d" out="d O" steps="1" symmetry="(xy)"/>
+      <all in="B d" out="d K" steps="63" symmetry="(xy)"/>
+      <prl in="d" out="K" symmetry="(xy)"/>
 
-        <!-- Sala del mastio e scala: 2 piani coperti (pavimento z=0, scala z=1, solaio z=32, terrazza z=64) -->
-        <all steps="1">
-          <rule in="B i" out="i f"/>
-          <rule in="B s" out="s f"/>
-        </all>
-        <all in="B s" out="s T" steps="1"/>
-        <all in="B i" out="i B" steps="31"/>
-        <all in="B s" out="s B" steps="30"/>
-        <all steps="1">
-          <rule in="B i" out="i F"/>
-          <rule in="B s" out="s F"/>
-        </all>
-        <all steps="31">
-          <rule in="B i" out="i B"/>
-          <rule in="B s" out="s B"/>
-        </all>
-        <prl>
-          <rule in="i" out="F"/>
-          <rule in="s" out="F"/>
-        </prl>
+      <!-- Sala del mastio e scala: 2 piani coperti (pavimento z=0, scala z=1, solaio z=32, terrazza z=64) -->
+      <all steps="1" symmetry="(xy)">
+        <rule in="B i" out="i f"/>
+        <rule in="B s" out="s f"/>
+      </all>
+      <all in="B s" out="s T" steps="1" symmetry="(xy)"/>
+      <all in="B i" out="i B" steps="31" symmetry="(xy)"/>
+      <all in="B s" out="s B" steps="30" symmetry="(xy)"/>
+      <all steps="1" symmetry="(xy)">
+        <rule in="B i" out="i F"/>
+        <rule in="B s" out="s F"/>
+      </all>
+      <all steps="31" symmetry="(xy)">
+        <rule in="B i" out="i B"/>
+        <rule in="B s" out="s B"/>
+      </all>
+      <prl symmetry="(xy)">
+        <rule in="i" out="F"/>
+        <rule in="s" out="F"/>
+      </prl>
 
-        <!-- Cinta muraria (24 voxel) e corpo di guardia (38 voxel con seme O) -->
-        <all in="B w" out="w W" steps="23"/>
-        <prl in="w" out="W"/>
-        <all in="B x" out="x O" steps="1"/>
-        <all in="B x" out="x W" steps="36"/>
-        <prl in="x" out="W"/>
+      <!-- Cinta muraria (24 voxel) e corpo di guardia (38 voxel con seme O) -->
+      <all in="B w" out="w W" steps="23" symmetry="(xy)"/>
+      <prl in="w" out="W" symmetry="(xy)"/>
+      <all in="B x" out="x O" steps="1" symmetry="(xy)"/>
+      <all in="B x" out="x W" steps="36" symmetry="(xy)"/>
+      <prl in="x" out="W" symmetry="(xy)"/>
 
-        <!-- Torri d'angolo (44 voxel) -->
-        <all in="B p" out="p t" steps="43"/>
-        <prl in="p" out="t"/>
+      <!-- Torri d'angolo (44 voxel) -->
+      <all in="B p" out="p t" steps="43" symmetry="(xy)"/>
+      <prl in="p" out="t" symmetry="(xy)"/>
 
-        <!-- Caserma coperta (32 voxel + tetto R) e pozzo (4 voxel) -->
-        <all in="B m" out="m v" steps="31"/>
-        <prl in="m" out="R"/>
-        <all in="B b" out="b g" steps="1"/>
-        <all in="B b" out="b B" steps="31"/>
-        <prl in="b" out="R"/>
-        <all in="B q" out="q Q" steps="3"/>
-        <prl in="q" out="Q"/>
+      <!-- Caserma coperta (32 voxel + tetto R) e pozzo (4 voxel) -->
+      <all in="B m" out="m v" steps="31" symmetry="(xy)"/>
+      <prl in="m" out="R" symmetry="(xy)"/>
+      <all in="B b" out="b g" steps="1" symmetry="(xy)"/>
+      <all in="B b" out="b B" steps="31" symmetry="(xy)"/>
+      <prl in="b" out="R" symmetry="(xy)"/>
+      <all in="B q" out="q Q" steps="3" symmetry="(xy)"/>
+      <prl in="q" out="Q" symmetry="(xy)"/>
 
-        <!-- C. Scala piena: porte, scale, finestre, merli, feritoie, tetto della caserma -->
-        <import file="part-door"/>
-        <import file="part-stair"/>
-        <import file="part-window"/>
-        <prl in="U" out="K"/>
-        <import file="part-battlements"/>
-        <import file="part-slits"/>
+      <!-- C. Scala piena: porte, scale, finestre, merli, feritoie, tetto della caserma -->
+      <import file="part-door"/>
+      <import file="part-stair"/>
+      <import file="part-window"/>
+      <prl in="U" out="K" symmetry="(xy)"/>
+      <import file="part-battlements"/>
+      <import file="part-slits"/>
 
-        <!-- Tetto a padiglione della caserma -->
-        <all in="RB" out="*R" steps="1"/>
-        <all in="*****/*****/**B**/*****/***** **R**/**R**/RRRRR/**R**/**R**" out="*****/*****/**R**/*****/***** *****/*****/*****/*****/*****" steps="7" symmetry="()"/>
-      </sequence>
+      <!-- Tetto a padiglione della caserma -->
+      <all in="RB" out="*R" steps="1" symmetry="(xy)"/>
+      <all in="*****/*****/**B**/*****/***** **R**/**R**/RRRRR/**R**/**R**" out="*****/*****/**R**/*****/***** *****/*****/*****/*****/*****" steps="7" symmetry="()"/>
     </map>
   </map>
 

@@ -24,7 +24,9 @@
 
   <!-- The harmony (y=1): the head walks from bar to bar and leaves a root. -->
   <one>
-    <rule in="TBBBBBBBBBBBBBBBB" out="RBBBBBBBBBBBBBBBT" p="3"/>
+    <rule in="TBBBBBBBBBBBBBBBB" out="RBBBBBBBBBBBBBBBT"/>
+    <rule in="TBBBBBBBBBBBBBBBB" out="RBBBBBBBBBBBBBBBT"/>
+    <rule in="TBBBBBBBBBBBBBBBB" out="RBBBBBBBBBBBBBBBT"/>
     <rule in="BBBBBBBBBBBBBBBBB BBBBBBBBBBBBBBBBB BBBBBBBBBBBBBBBBB TBBBBBBBBBBBBBBBB" out="BBBBBBBBBBBBBBBBT BBBBBBBBBBBBBBBBB BBBBBBBBBBBBBBBBB RBBBBBBBBBBBBBBBB"/>
     <rule in="TBBBBBBBBBBBBBBBB BBBBBBBBBBBBBBBBB BBBBBBBBBBBBBBBBB BBBBBBBBBBBBBBBBB" out="RBBBBBBBBBBBBBBBB BBBBBBBBBBBBBBBBB BBBBBBBBBBBBBBBBB BBBBBBBBBBBBBBBBT"/>
     <rule in="TBBBBBBBBBBBBBBBB BBBBBBBBBBBBBBBBB" out="RBBBBBBBBBBBBBBBB BBBBBBBBBBBBBBBBT"/>
@@ -45,8 +47,14 @@
   <!-- The melody (y=0): a head going forward in time and rising or falling by a degree. -->
   <one>
     <rule in="MBB" out="NBM"/>
-    <rule in="MBBBB" out="NSSBM" p="2"/>
-    <rule in="MBBBBBBBBBBBB" out="BBBBBBBBBBBBM" p="6"/>
+    <rule in="MBBBB" out="NSSBM"/>
+    <rule in="MBBBB" out="NSSBM"/>
+    <rule in="MBBBBBBBBBBBB" out="BBBBBBBBBBBBM"/>
+    <rule in="MBBBBBBBBBBBB" out="BBBBBBBBBBBBM"/>
+    <rule in="MBBBBBBBBBBBB" out="BBBBBBBBBBBBM"/>
+    <rule in="MBBBBBBBBBBBB" out="BBBBBBBBBBBBM"/>
+    <rule in="MBBBBBBBBBBBB" out="BBBBBBBBBBBBM"/>
+    <rule in="MBBBBBBBBBBBB" out="BBBBBBBBBBBBM"/>
     <rule in="BBB MBB" out="BBM NBB"/>
     <rule in="MBB BBB" out="NBB BBM"/>
     <rule in="BBB BBB MBB" out="BBM BBB NBB"/>

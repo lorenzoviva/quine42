@@ -33,10 +33,10 @@
   <all in="B H" out="H *" steps="4"/>
   <!-- chests and cupboards along walls -->
   <one steps="8">
-    <rule in="WFFFFFFFFFFFFF/WFFFFFFFFFFFFF/WFFFFFFFFFFFFF/WFFFFFFFFFFFFF" out="*TTTT*********/*TTTT*********/*TTTT*********/*TTTT*********" p="1"/>
-    <rule in="WFFFFFFFFFFFFF/WFFFFFFFFFFFFF/WFFFFFFFFFFFFF/WFFFFFFFFFFFFF/WFFFFFFFFFFFFF" out="*NNN**********/*NNN**********/*NNN**********/*NNN**********/*NNN**********" p="1"/>
-    <rule in="WFFFFFFFFFFFF/WFFFFFFFFFFFF/WFFFFFFFFFFFF/WFFFFFFFFFFFF/WFFFFFFFFFFFF/WFFFFFFFFFFFF" out="*SS**********/*SS**********/*SS**********/*SS**********/*SS**********/*SS**********" p="1"/>
-    <rule in="WFFFFFFFFFFFF/WFFFFFFFFFFFF/WFFFFFFFFFFFF/WFFFFFFFFFFFF/WFFFFFFFFFFFF/WFFFFFFFFFFFF/WFFFFFFFFFFFF/WFFFFFFFFFFFF" out="*hh**********/*hh**********/*hh**********/*hh**********/*hh**********/*hh**********/*hh**********/*hh**********" p="1"/>
+    <rule in="WFFFFFFFFFFFFF/WFFFFFFFFFFFFF/WFFFFFFFFFFFFF/WFFFFFFFFFFFFF" out="*TTTT*********/*TTTT*********/*TTTT*********/*TTTT*********"/>
+    <rule in="WFFFFFFFFFFFFF/WFFFFFFFFFFFFF/WFFFFFFFFFFFFF/WFFFFFFFFFFFFF/WFFFFFFFFFFFFF" out="*NNN**********/*NNN**********/*NNN**********/*NNN**********/*NNN**********"/>
+    <rule in="WFFFFFFFFFFFF/WFFFFFFFFFFFF/WFFFFFFFFFFFF/WFFFFFFFFFFFF/WFFFFFFFFFFFF/WFFFFFFFFFFFF" out="*SS**********/*SS**********/*SS**********/*SS**********/*SS**********/*SS**********"/>
+    <rule in="WFFFFFFFFFFFF/WFFFFFFFFFFFF/WFFFFFFFFFFFF/WFFFFFFFFFFFF/WFFFFFFFFFFFF/WFFFFFFFFFFFF/WFFFFFFFFFFFF/WFFFFFFFFFFFF" out="*hh**********/*hh**********/*hh**********/*hh**********/*hh**********/*hh**********/*hh**********/*hh**********"/>
   </one>
   <all in="B T" out="T *" steps="7"/>
   <all in="B N" out="N *" steps="14"/>
