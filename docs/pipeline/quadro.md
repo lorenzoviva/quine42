@@ -3,7 +3,7 @@
 > La fotografia che l'orchestratore riscrive e che chi lo sostituisce legge per prima (`orchestra.md`, punto 7): sotto le 75 righe, niente diario.
 > Gli eventi sono in [`orchestrazione.md`](orchestrazione.md).
 
-Aggiornato il 28/11/2026 13:20 CET, epoca 765 (claude). Crediti: vedi `stato`.
+Aggiornato il 28/11/2026 13:51 CET, epoca 769 (claude). Crediti: vedi `stato`.
 
 ## Stato attuale
 
@@ -15,7 +15,7 @@ Aggiornato il 28/11/2026 13:20 CET, epoca 765 (claude). Crediti: vedi `stato`.
 
 ## Pronti e priorità
 
-- **In corso:** nessuno (T550 integrato 13:19 CET). Le cartelle `worktrees/t533` e `t534` restano su disco (occupate): da togliere a mano.
+- **In corso:** T523. **T569 integrato** (13:50 CET, ADR-0285): vale al riavvio dell'orchestra. Le cartelle `worktrees/t533` e `t534` restano su disco (occupate): da togliere a mano.
 - **Crediti al 28/11 10:20 CET (rimasti):** `claude` 5h 99 % (reset 14:59 CET), settimana 43 % (reset 03/12 16:59 CET); `agy` settimana 85 %; `fable` sospeso.
 - **Pronti in coda (su `claude`):** p1 `T568`, `T569`; p2 `T551`, `T570` (semi delle istanze mescolati, contratto 0.12), poi `T571` (prova pagata degli Scultori, tetto 5 $; D/T539 chiusa 1A 2A); p3 `T511`, `T520`, `T523`, `T541`; p4 `T481`, `T483`. `daApprovare`: `T369`.
 
