@@ -1,8 +1,9 @@
 # La prova pagata degli Scultori, prima e dopo T535-T536 (T571, A1-14)
 
 Data: 2026-11-28 · Step 44 · kernel 0.12.0 · Studio: [`docs/design/markov-allineamento.md`](../../../docs/design/markov-allineamento.md) § 5.1 e
-§ 8, riga A1-14 · Domanda: [`T539.md`](../../../docs/pipeline/domande/T539.md) § Domanda 1, risposta A (tre giri, **tetto 5 $** sul registro di
-questa cartella) · Pagata coi crediti API di Anthropic (autore, 28/11).
+§ 8, riga A1-14 · Domande: [`T539.md`](../../../docs/pipeline/domande/T539.md) § Domanda 1, risposta A (tre giri, tetto 5 $), poi
+[`T571.md`](../../../docs/pipeline/domande/T571.md), risposta B (giro2 e giro3 senza la rocca, **tetto 8 $** sul registro di questa
+cartella) · Pagata coi crediti API di Anthropic (autore, 28/11).
 
 T535 ha insegnato allo Scultore la semantica dell'originale (i rami come cicli, `p` moneta della sola `prl`, `path` che rifà, le forme come
 ancore e la crescita che varia) e T536 gli ha dato come esempi i modelli di mxgmn (Hills, River e OpenCave3D al Paesaggista, gli estratti di
@@ -10,40 +11,44 @@ SeaVilla e ModernHouse al Capomastro e all'Architetto). Nessuno aveva ancora chi
 Questa prova lo fa, sugli stessi concetti, accanto ai prompt di prima, e conta se i programmi **variano di più fra i semi** e se sono
 **migliori**.
 
-**Spesa: 4,86 $** sul registro di questa cartella (tetto 5 $): **un giro solo**, non tre. Su Opus 5.5 sulla coda un giro costa 4,9 $, non
-l'1 $ che la domanda stimava sui modelli di Google; la rocca da sola ne prende 3,5. Gli altri due giri aspettano l'autore:
-[`docs/pipeline/domande/T571.md`](../../../docs/pipeline/domande/T571.md).
+**Spesa: 7,39 $** sul registro di questa cartella (tetto 8 $), in tre giri: giro1 coi cinque concetti, 4,86 $ (la rocca da sola 3,48 $);
+giro2 e giro3 senza la rocca, 1,46 $ e 1,07 $. Su Opus 5.5 sulla coda un giro intero costa 4,9 $, non l'1 $ che la domanda di T539 stimava
+sui modelli di Google: dopo il primo giro i 5 $ erano finiti, e l'autore ha scelto di fare gli altri due senza la rocca.
 
 ## In breve
 
-1. **In un giro i prompt nuovi non alzano né la varianza né la qualità in modo misurabile.** Le mediane della forma fra i semi dei programmi
-   passati sono le stesse ai semi del gioco (0,424 prima, 0,429 dopo); a semi lontani 0,418 contro 0,538, ma con nove e dieci programmi e
-   differenze concetto per concetto nei due versi (il castagno varia di più prima, il cespuglio e il masso dopo). Voto medio 5,4 nei due
-   bracci, 8 programmi al primo colpo su 10 nei due bracci, 5 modelli su 5.
-2. **Nessuna risposta usa ciò che T535 insegna di nuovo**: su 14 risposte dello Scultore per braccio (anche le scartate), zero `<markov>`,
-   zero `<path>`, zero `<convchain>`, zero `<pieces>`. Nei due bracci ogni programma passato varia con `one` e `prl` a moneta, come prima;
-   Opus 5.5 scrive già programmi che variano (forma 0,2-0,6), e lo faceva anche col prompt di prima.
-3. **L'unico programma statico è dopo**: la revisione della casetta del pastore ha tolto la `prl` a moneta (forma 0,007 ai semi del gioco,
-   l'avviso di T537 detto), l'Artista le ha dato 6 contro il 5 della prima, ed è stata tenuta (il rango di `sculpt` guarda l'avviso solo a
-   parità di voto). È un caso, non una tendenza; ma dice che la revisione può perdere la varianza che il primo programma aveva.
-4. **Le rocche sono cadute nei due bracci allo stesso modo**: 0 al primo colpo su 2 per braccio (piani, porta, stanza, il programma che non
-   finisce in 8 s, la cantina che dalla porta non si raggiunge: 5 scarti su 10), entrate **senza cantina**; voto 6 nei due bracci, contro il forte dell'autore 5,4 prima e 4,8 dopo (la
-   scala di T371). Costano 1,77 $ e 1,71 $: ogni correzione rimanda alla CLI la richiesta col programma di prima, e la CLI la scrive in cache
-   (26-51 mila token a 5 $ il milione) senza rileggerla.
-5. **I semi del gioco ora sono semi qualunque** (T570): per i programmi tenuti la forma ai semi del gioco e a semi lontani è la stessa nei due
-   bracci entro il rumore di sei semi (0,418 e 0,402 prima, 0,424 e 0,535 dopo; nessun tenuto è statico ai semi del gioco e vario a quelli lontani).
-6. **Dopo costa il 5 % in più** (2,49 $ contro 2,37 $): l'ingresso dello Scultore è più lungo (gli esempi di mxgmn: il castagno 21 143 token
-   contro 18 211), l'uscita la stessa. La cache dell'API serve la seconda chiamata dello stesso mestiere (8 713 token su 9 107 del castagno).
+**La risposta di A1-14: i prompt nuovi non alzano in modo misurabile né la varianza né la qualità di ciò che Opus 5.5 scrive.** Su 13
+modelli per braccio (castagno, cespuglio, masso e casetta tre volte, la rocca una):
 
-**La risposta di A1-14, per ora**: i prompt nuovi non cambiano ciò che Opus 5.5 scrive in un giro (stessa varianza, stessi voti, nessun
-costrutto nuovo); la loro ragione resta la semantica giusta per chi i costrutti li usa. Tre giri non stanno nei 5 $: quanto vale saperlo
-con più certezza è la domanda all'autore.
+1. **La varianza è quasi la stessa.** La forma fra i semi dei programmi passati, ai semi del gioco: 0,424 prima, 0,441 dopo (24 e 26
+   programmi); a semi lontani 0,417 e 0,491. Dei programmi tenuti 0,422 e 0,464. Concetto per concetto le differenze vanno nei due versi
+   (il cespuglio varia di più prima ai semi del gioco, il masso dopo) e stanno nel rumore di sei semi (±0,05, `varianza-0-12.md` di T570).
+   Statici fra i passati 2 prima e 1 dopo; fra i tenuti uno per braccio, sempre la casetta, sempre con l'avviso di T537.
+2. **La qualità è la stessa.** Voto medio dell'Artista 5,1 prima e 5,2 dopo; 13 modelli su 13 nei due bracci. Al primo colpo 24 programmi su
+   26 dopo contro 21 su 26 prima: la sola differenza che si ripete nei tre giri (8, 8, 8 su 8, 8, 8 dopo; 8, 6, 7 prima), piccola, quasi
+   tutta della casetta (6 su 6 contro 4 su 6).
+3. **Nessuna risposta usa ciò che T535 insegna di nuovo**: su 63 risposte dello Scultore (33 prima, 30 dopo, anche le scartate) zero
+   `<markov>`, zero `<path>`, zero `<convchain>`, zero `<pieces>`. Opus varia già con `one` e `prl` a moneta (49 programmi passati su 50, nei
+   due bracci) e lo faceva anche col prompt di prima: la semantica dell'originale gli serve dove usa quei costrutti, e non li usa.
+4. **La casetta è il solo concetto dove gli esempi nuovi si vedono**: i suoi programmi passati variano di più dopo (forma 0,377 contro
+   0,165) e passano tutti al primo colpo. Ma il tenuto dopo è più statico (0,029 contro 0,193): nel giro1 la revisione ha tolto la `prl` a
+   moneta (forma 0,007), l'Artista le ha dato 6 contro 5, ed è stata tenuta, perché `sculpt` guarda l'avviso di T537 solo a parità di voto.
+5. **Le rocche (solo giro1) sono cadute nei due bracci allo stesso modo**: 0 al primo colpo su 2 per braccio (piani, porta, stanza, il
+   programma che non finisce in 8 s, la cantina che dalla porta non si raggiunge: 5 scarti su 10), entrate **senza cantina**; voto 6 nei due
+   bracci, contro il forte dell'autore 5,4 prima e 4,8 dopo (la scala di T371). Costano 1,77 $ e 1,71 $: ogni correzione rimanda alla CLI la
+   richiesta col programma di prima, che la CLI scrive in cache (26-51 mila token a 5 $ il milione) senza rileggerla.
+6. **I semi del gioco ora sono semi qualunque** (T570): per i programmi tenuti la forma ai semi del gioco e a semi lontani è la stessa entro
+   il rumore (0,422 e 0,411 prima, 0,464 e 0,490 dopo).
+7. **Costano lo stesso**: 3,70 $ prima e 3,69 $ dopo. L'ingresso dello Scultore è più lungo dopo (gli esempi di mxgmn: 485 mila token contro
+   445 mila), l'uscita più corta (91 mila contro 100 mila). La cache dell'API serve le chiamate dello stesso mestiere: nel giro3, coi
+   prompt già scritti in cache, l'86-91 % dell'ingresso.
 
 ## Il metodo
 
 ```bash
 # il giro (i due bracci in parallelo, i concetti uno dopo l'altro), sulla coda del banco pagata coi crediti API
 npx vite-node lab/scripts/scultore-gemini.ts -- --specialita --a1-14 --giro giro1 --tetto 5 --coda-gioco <universes/.queue del generatore>
+npx vite-node lab/scripts/scultore-gemini.ts -- --specialita --a1-14 --giro giro2 --solo castagno,more,masso,casetta --tetto 8 --coda-gioco <…>   # poi giro3
 # senza chiamate: le misure e le foto di nuovo, la tabella
 npx vite-node lab/scripts/scultore-gemini.ts -- --specialita --a1-14 --misura --giro giro1
 npx vite-node lab/scripts/scultore-gemini.ts -- --specialita --a1-14 --tabella
@@ -93,49 +98,59 @@ lato del seme 1, a sinistra prima, a destra dopo).
 
 **Il tetto.** Il registro è la somma degli `esito.json` della cartella; un concetto non comincia se ciò che lo stesso concetto è costato
 prima (la prima volta una stima) non ci sta, e una chiamata non comincia oltre `tetto − margine` (0,35 $, la chiamata più cara attesa).
-Il giro si è fermato da solo a 4,86 $.
+Il giro1 si è fermato da solo a 4,86 $ (tetto 5 $); giro2 e giro3, col tetto 8 $, sono finiti a 7,39 $.
 
-## Il risultato (giro1)
+## Il risultato
 
-La tabella intera, concetto per concetto, è in [`tabella.md`](tabella.md).
+La tabella intera, concetto per concetto e giro per giro, è in [`tabella.md`](tabella.md) (`--tabella` la rifà senza chiamate). Le foto
+affiancate: [`giro1/confronto.png`](giro1/confronto.png), [`giro2/confronto.png`](giro2/confronto.png),
+[`giro3/confronto.png`](giro3/confronto.png).
 
-| | prima | dopo |
+| tre giri | prima | dopo |
 |---|---|---|
-| modelli fatti | 5 su 5 | 5 su 5 |
-| programmi al primo colpo | 8 su 10 | 8 su 10 |
-| voto finale (castagno, cespuglio, masso, casetta, rocca) | 4, 5, 6, 6, 6 (5,4) | 5, 4, 6, 6, 6 (5,4) |
-| programmi passati | 9 | 10 |
-| forma dei passati: semi del gioco / lontani (mediana) | 0,424 / 0,418 | 0,429 / 0,538 |
-| forma dei tenuti: semi del gioco / lontani | 0,418 / 0,402 | 0,424 / 0,535 |
-| statici ai semi del gioco · con l'avviso di T537 | 0 · 0 | 1 · 1 (la revisione della casetta, tenuta) |
-| che tirano a caso | 9 su 9 | 10 su 10 |
-| risposte con `markov`, `path`, `convchain`, `pieces` | 0 su 14 | 0 su 14 |
-| la rocca contro il forte dell'autore (su 10) | 5,4 | 4,8 |
-| ingresso dello Scultore (in cache) | 255 170 token (28 %) | 307 728 token (32 %) |
-| uscita | 63 186 token | 61 188 token |
-| costo | 2,37 $ | 2,49 $ |
+| modelli fatti | 13 su 13 | 13 su 13 |
+| programmi al primo colpo | 21 su 26 (81 %) | 24 su 26 (92 %) |
+| voto finale medio | 5,1 | 5,2 |
+| programmi passati | 24 | 26 |
+| forma dei passati: semi del gioco / lontani (mediana) | 0,424 / 0,417 | 0,441 / 0,491 |
+| forma dei tenuti: semi del gioco / lontani | 0,422 / 0,411 | 0,464 / 0,490 |
+| statici ai semi del gioco (passati) · con l'avviso di T537 | 2 · 2 | 1 · 1 |
+| statici fra i tenuti | 1 (la casetta del giro3) | 1 (la casetta del giro1) |
+| passati che tirano a caso | 23 su 24 | 26 su 26 |
+| risposte con `markov`, `path`, `convchain`, `pieces` | 0 su 33 | 0 su 30 |
+| la rocca contro il forte dell'autore (su 10, giro1) | 5,4 | 4,8 |
+| ingresso dello Scultore (in cache) | 445 008 token (45 %) | 485 464 token (46 %) |
+| uscita | 100 275 token | 91 074 token |
+| costo | 3,70 $ | 3,69 $ |
 
-Concetto per concetto, la forma del programma tenuto ai semi del gioco / lontani e quella dei passati:
+Giro per giro, prima / dopo: al primo colpo 8 / 8, 6 / 8, 7 / 8; voto medio 5,4 / 5,4, 4,8 / 5,0, 5,0 / 5,0; forma dei passati ai semi del
+gioco 0,424 / 0,429, 0,421 / 0,451, 0,469 / 0,445.
 
-| concetto | prima: tenuto | prima: passati | dopo: tenuto | dopo: passati |
-|---|---|---|---|---|
-| castagno | 0,597 / 0,644 | 0,597 | 0,468 / 0,409 | 0,538 |
-| cespuglio di more | 0,537 / 0,494 | 0,481 | 0,443 / 0,613 | 0,394 |
-| masso | 0,418 / 0,402 | 0,428 | 0,424 / 0,535 | 0,429 |
-| casetta del pastore | 0,193 / 0,268 | 0,179 | **0,007 / 0,010** | 0,286 |
-| rocca di confine | 0,383 / 0,398 | 0,383 | 0,317 / 0,541 | 0,317 |
+Concetto per concetto (i tre giri), la forma dei passati e dei tenuti ai semi del gioco / lontani e i voti:
 
-Il costo per concetto e braccio: castagno 0,15-0,16 $, cespuglio 0,11-0,12 $, masso 0,12-0,14 $, casetta 0,21-0,37 $, rocca 1,71-1,77 $.
+| concetto | prima: passati | prima: tenuti | voti prima | dopo: passati | dopo: tenuti | voti dopo |
+|---|---|---|---|---|---|---|
+| castagno | 0,570 / 0,590 | 0,544 / 0,553 | 4, 5, 4 | 0,564 / 0,542 | 0,549 / 0,475 | 5, 4, 4 |
+| cespuglio di more | 0,478 / 0,482 | 0,537 / 0,613 | 5, 4, 4 | 0,403 / 0,514 | 0,443 / 0,605 | 4, 4, 4 |
+| masso | 0,420 / 0,423 | 0,418 / 0,402 | 6, 6, 7 | 0,436 / 0,476 | 0,464 / 0,493 | 6, 6, 6 |
+| casetta del pastore | 0,165 / 0,198 | 0,193 / 0,268 | 6, 4, 5 | 0,377 / 0,343 | 0,029 / 0,154 | 6, 6, 6 |
+| rocca di confine (giro1) | 0,383 / 0,398 | 0,383 / 0,398 | 6 | 0,317 / 0,541 | 0,317 / 0,541 | 6 |
+
+Il costo per concetto e braccio a giro: castagno 0,11-0,19 $, cespuglio 0,07-0,12 $, masso 0,08-0,14 $, casetta 0,21-0,37 $, rocca
+1,71-1,77 $. I voti bassi del castagno e del cespuglio (4-5) sono nei due bracci: l’Artista dice la chioma a colonna o il tronco corto del castagno, il
+rovo alto e stretto come un pilastro invece che basso e largo.
 
 Accanto, la coda del generatore (`universes/.queue/spesa-api-claude.json` del suo worktree, letta e non scritta): 11,04 $ nel mese
-all'inizio del giro, 13,46 $ alla fine, tetto 100 $: il banco non l'ha toccata e non l'ha fermata.
+all'inizio del giro1, 13,46 $ alla fine; 30,69 $ all'inizio del giro2, 32,10 $ alla fine del giro3; tetto 100 $. Il banco non l'ha toccata
+e non l'ha fermata; i registri delle code del banco dicono 3,70 $ (57 corse) e 3,69 $ (56 corse), come gli `esito.json`.
 
 ## Che cosa resta
 
-- **Due giri** per uscire dal rumore di un giro (la domanda [`T571.md`](../../../docs/pipeline/domande/T571.md)): con la rocca 4,9 $ a giro,
-  senza 1,4 $.
-- **La revisione che perde la varianza** (la casetta): `sculpt` sceglie per voto e guarda l'avviso solo a parità. Se si ripete nei giri,
-  la revisione potrebbe ricevere l'avviso come errore (l'interruttore `VARIANCE_CHECK.error`) o il rango pesare l'avviso di più.
+- **La revisione che perde la varianza** (la casetta del giro1): `sculpt` sceglie per voto e guarda l'avviso di T537 solo a parità. Un
+  tenuto statico per braccio in tre giri non è una tendenza; se lo diventa, l'avviso può pesare di più nel rango o diventare un errore
+  (l'interruttore `VARIANCE_CHECK.error`).
 - **Le rocche senza cantina nei due bracci**: la cantina che dalla porta non si raggiunge è il motivo di 5 scarti su 10; non dipende da T535.
+  La rocca è misurata una volta per braccio.
 - **Il costo della rocca sulla coda**: la CLI scrive in cache ogni richiesta (anche la correzione col programma di prima) e la rilegge di
   rado; è lo stesso costo della rigenerazione dei modelli.
+- **Non provato**: gli Scultori di Google (Flash-Lite, Argon) coi prompt nuovi; i costrutti di T535 su un modello che li usi.

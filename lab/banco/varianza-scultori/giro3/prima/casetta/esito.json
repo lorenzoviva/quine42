@@ -1,0 +1,167 @@
+{
+ "giro": "giro3",
+ "braccio": "prima",
+ "concetto": "casetta",
+ "classe": "building",
+ "specialita": "mason",
+ "modello": "claude-opus-5-5",
+ "fatto": true,
+ "voto": 5,
+ "voti": [
+  5
+ ],
+ "scritture": [
+  {
+   "primoColpo": true,
+   "passa": true,
+   "chiamate": 1,
+   "motivi": []
+  },
+  {
+   "primoColpo": false,
+   "passa": false,
+   "chiamate": 2,
+   "motivi": [
+    "troppo basso: alto 26 voxel, la sua classe chiede almeno 30 (le cose simili hanno le stesse proporzioni)",
+    "troppo basso: alto 28 voxel, la sua classe chiede almeno 30 (le cose simili hanno le stesse proporzioni)"
+   ]
+  }
+ ],
+ "chiamate": [
+  {
+   "n": 1,
+   "compito": "model.sculpt",
+   "tipo": "primo",
+   "modello": "claude-opus-5-5",
+   "secondi": 29,
+   "prompt": 10479,
+   "cached": 10088,
+   "output": 2679,
+   "thoughts": 0,
+   "usd": 0.0575506,
+   "sistema": 21915,
+   "avviso": true,
+   "esito": "passa"
+  },
+  {
+   "n": 2,
+   "compito": "model.judge",
+   "tipo": "giudizio",
+   "modello": "claude-opus-5-5",
+   "secondi": 11,
+   "prompt": 3421,
+   "cached": 2230,
+   "output": 625,
+   "thoughts": 0,
+   "usd": 0.018899,
+   "sistema": 6179,
+   "voto": 5
+  },
+  {
+   "n": 3,
+   "compito": "model.sculpt",
+   "tipo": "revisione",
+   "modello": "claude-opus-5-5",
+   "secondi": 38,
+   "prompt": 13079,
+   "cached": 9382,
+   "output": 3953,
+   "thoughts": 0,
+   "usd": 0.09941939999999999,
+   "sistema": 21915,
+   "esito": "scartato",
+   "motivo": "troppo basso: alto 26 voxel, la sua classe chiede almeno 30 (le cose simili hanno le stesse proporzioni)"
+  },
+  {
+   "n": 4,
+   "compito": "model.sculpt",
+   "tipo": "correzione",
+   "modello": "claude-opus-5-5",
+   "secondi": 27,
+   "prompt": 15660,
+   "cached": 9382,
+   "output": 3102,
+   "thoughts": 0,
+   "usd": 0.0953044,
+   "sistema": 21915,
+   "esito": "scartato",
+   "motivo": "troppo basso: alto 28 voxel, la sua classe chiede almeno 30 (le cose simili hanno le stesse proporzioni)"
+  }
+ ],
+ "token": {
+  "prompt": 42639,
+  "cached": 31082,
+  "output": 10359,
+  "thoughts": 0
+ },
+ "usd": 0.27117,
+ "usdGemini": 0,
+ "usdClaude": 0.27117,
+ "secondi": 106,
+ "sistema": {
+  "caratteri": 21915,
+  "ruolo": 9839,
+  "sezione": 2458,
+  "esempi": [
+   "building"
+  ]
+ },
+ "registro": {
+  "mason": 3
+ },
+ "note": [],
+ "programmi": [
+  {
+   "n": 1,
+   "tipo": "primo",
+   "avviso": true,
+   "gioco": 0,
+   "lontani": 0,
+   "finiti": 12,
+   "costrutti": [
+    "one",
+    "prl a moneta",
+    "forme",
+    "all",
+    "map"
+   ]
+  }
+ ],
+ "indicatori": {
+  "voxel": 25120,
+  "finisce": true,
+  "cicli": 0,
+  "markov": 0,
+  "convchain": 0,
+  "wfc": 0,
+  "map": 1,
+  "mapFrazionaria": 0,
+  "pieces": 0,
+  "field": 0,
+  "path": 0,
+  "convolution": 0,
+  "rotazioni": 0,
+  "animazioni": 0,
+  "azioni": [
+   "open",
+   "close"
+  ],
+  "import": [],
+  "nascoste": 4,
+  "traslucide": [],
+  "luci": 0,
+  "parti": [],
+  "aree": [],
+  "colori": 10,
+  "semi": 0.009,
+  "gioco": 0,
+  "lontani": 0,
+  "costrutti": [
+   "one",
+   "prl a moneta",
+   "forme",
+   "all",
+   "map"
+  ]
+ }
+}

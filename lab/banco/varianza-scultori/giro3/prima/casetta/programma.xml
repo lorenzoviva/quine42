@@ -1,0 +1,70 @@
+<!-- Casetta del pastore: sculpted by claude-opus-5-5 (step 9), the Artist's vote 5/10 -->
+<sequence values="BXQWNDnOURrGHm" size="25 25 25" origin="True" symmetry="(xy)">
+  <color symbol="X" hidden="True" name="volume casa"/>
+  <color symbol="Q" hidden="True" name="prisma tetto"/>
+  <color symbol="W" hidden="True" name="porta aperta"/>
+  <color symbol="D" value="8a8378" name="pietra grigia"/>
+  <color symbol="N" value="4a2e18" name="legno scuro travi"/>
+  <color symbol="n" value="7a4d28" name="legno del timpano"/>
+  <color symbol="O" value="9a6233" name="porta di assi"/>
+  <color symbol="U" value="68a6b8" name="vetro finestra"/>
+  <color symbol="R" value="d6a84c" name="paglia chiara"/>
+  <color symbol="r" value="9a6c28" name="paglia scura"/>
+  <color symbol="G" value="5a564f" name="zoccolo di pietra"/>
+  <color symbol="H" value="2c1a0e" name="ferro"/>
+  <color symbol="m" hidden="True" name="mescola"/>
+
+  <box at="12 0 24" size="25 2 1" color="m"/>
+  <prl in="m" out="B" p="0.5" steps="1"/>
+  <all in="m" out="B"/>
+
+  <one in="X B" out="B X"/>
+  <all in="XB" out="*X" steps="6" symmetry="(x)"/>
+  <all in="X/B" out="*/X" steps="5" symmetry="(y)"/>
+  <all in="B X" out="X *" steps="16"/>
+
+  <!-- eaves and gable roof, ridge along x -->
+  <all in="B X" out="R *"/>
+  <all in="RB XB" out="*R **"/>
+  <all in="B R" out="Q *"/>
+  <all in="B Q" out="Q *" steps="7"/>
+  <all in="Q/* */B" out="B/* */*" symmetry="(y)"/>
+  <all in="QB" out="n*" symmetry="(x)"/>
+  <all in="Q" out="R"/>
+
+  <all in="X" out="D"/>
+  <all in="BB/BD" out="**/*N"/>
+  <all in="D B" out="G *" steps="1"/>
+
+  <!-- door at the front -->
+  <box at="12 17 0" size="6 1 16" color="N"/>
+  <box at="12 17 0" size="4 1 15" color="O"/>
+  <!-- windows on the sides -->
+  <box at="6 12 7" size="1 4 5" color="N"/>
+  <box at="6 12 8" size="1 2 3" color="U"/>
+  <box at="18 12 7" size="1 4 5" color="N"/>
+  <box at="18 12 8" size="1 2 3" color="U"/>
+
+  <map scale="2 2 2" values="BDNnOURrGHWd">
+    <rule in="D" out="DD/DD DD/DD"/>
+    <rule in="N" out="NN/NN NN/NN"/>
+    <rule in="n" out="nn/nn nn/nn"/>
+    <rule in="O" out="OO/OO OO/OO"/>
+    <rule in="U" out="UU/UU UU/UU"/>
+    <rule in="R" out="RR/RR RR/RR"/>
+    <rule in="G" out="GG/GG GG/GG"/>
+    <color symbol="d" value="5f5a52" name="fuga tra pietre"/>
+    <color symbol="W" hidden="True" name="porta aperta"/>
+    <prl in="RB" out="r*" steps="1"/>
+    <all in="DD DD" out="*d **" steps="1"/>
+    <prl in="DD/DD" out="*d/**" p="0.3" steps="1"/>
+    <all in="OO" out="*H" symmetry="()" steps="1"/>
+  </map>
+
+  <action name="open" label="Apri la porta">
+    <all><rule in="O" out="W"/><rule in="H" out="W"/></all>
+  </action>
+  <action name="close" label="Chiudi la porta">
+    <all in="W" out="O"/>
+  </action>
+</sequence>
