@@ -7380,7 +7380,7 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Browser: no.
 - Quando è fatto: la traccia di un task lanciato dalla pipeline dice che ha letto la panoramica.
 
-### T585 · La via diretta verso le API di Anthropic: `AnthropicGate` — `da fare`
+### T585 · La via diretta verso le API di Anthropic: `AnthropicGate` — `fatto` (`5e4d6bfd`)
 - Pipeline: claude · sforzo high · stima 7% · approvato · priorità 1
 - Step: —
 - Contesto: D/run-4, risposta dell'autore del 28/11: **sì alla via diretta ad Anthropic**, utile anche per il self-hosting con la propria chiave (molta più gente usa i modelli Anthropic che Gemini; Anthropic è la scelta migliore anche se più cara e prepagata). Oggi Claude arriva al gioco solo dalla coda degli abbonamenti (`server/subscriptionQueue.ts`, un processo della CLI per richiesta, con `--api` sui crediti API, ADR-0262) o da OpenRouter (`server/openrouterProxy.ts`, ADR-0193, ADR-0197). Lo scopo vicino: la run 4 e la generazione sui 100 $ di crediti API che scadono l'1/12, senza la coda.
@@ -7388,6 +7388,7 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Test: offline, `tests/sicurezza/`, suite intera e typecheck coi turni.
 - Browser: sì, una Genesi breve o un modello solo con la chiave vera sotto il tetto della prova, oppure detto nell'esito perché no.
 - Quando è fatto: la prova pagata riuscita sotto il tetto, `npm run genera` gira sulla via diretta senza la coda, la chiave non esce dal varco (test). Sicurezza: superficie nuova (una chiave, una route): le voci nel registro `docs/sicurezza/registro.md`.
+- Esito: la via diretta ad Anthropic:
 
 ### T586 · I test della pipeline col tetto di `agy` e di Neon a 2 — `fatto` (`7d333020`)
 - Pipeline: hydrogen · sforzo high · stima 1% · approvato · priorità 1
