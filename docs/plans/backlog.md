@@ -7314,7 +7314,7 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Browser: no.
 - Quando è fatto: rapporto scritto, spesa sotto i 10 $, domanda per il passo 2 se il criterio regge. Mai stampare la chiave. Sicurezza: nessuna superficie nuova.
 
-### T578 · P1 (D/T524): l'indice del nucleo a una riga — `da fare`
+### T578 · P1 (D/T524): l'indice del nucleo a una riga — `fatto` (`793b7360`)
 - Pipeline: hydrogen · sforzo extra · stima 3% · approvato · priorità 3
 - Step: —
 - Contesto: risposte dell'autore del 28/11 a `docs/pipeline/domande/T524.md`: **tutte le proposte confermate** (1A tetto 60 KB a cricchetto, 2A regole lunghe, 3A dettagli a file, 4A prova di graphify sul solo codice, 5A, 6A, 7A). Catena P1-P7 in `docs/design/documentazione.md` § 4, ADR-0266. Nasce da T524 (`dossier T524`).
@@ -7322,6 +7322,7 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Test: `tests/documenti.test.ts`, suite intera e typecheck coi turni.
 - Browser: no.
 - Quando è fatto: righe ≤ 300 caratteri, nessuna frase persa (detto come è stato verificato), nucleo sotto i 115 KB.
+- Esito: indice dei sottosistemi di `AGENTS.md` portato a 44 righe entro 300 caratteri (max 297) con test in `tests/documenti.test.ts` e `tools/documenti/livelli.ts`; testo spostato verbatim in `docs/architettura-dettagli.md` e `docs/fasi.md` con 0 sequenze di 5 parole (su 5 642), 0 token (su 754) e 0 ADR (su 135) persi; `AGENTS.md` ridotto da 182,9 a 132,37 KiB (-50,5 KiB, non sotto i 115 KB perché il resto fuori indice è già 123,8 KiB dopo le aggiunte post-T524, di competenza P2/P3/P5); typecheck verde, `tests/documenti.test.ts` 8/8 verde, suite completa con `vitest v4.1.12` locale 341/342 file verdi (falliscono solo 3 test preesistenti in `tests/pipeline.test.ts` dovuti a `ec5745f5` su `3d`, e `npm test` nudo pesca `vitest v2.1.4` fuori dal worktree).
 
 ### T579 · P2 (D/T524): comandi e struttura nei dettagli — `da fare` (dipende da T578)
 - Pipeline: hydrogen · sforzo extra · stima 3% · approvato · priorità 3

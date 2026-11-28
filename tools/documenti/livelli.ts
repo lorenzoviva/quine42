@@ -25,6 +25,9 @@ export const DETAILS = 'docs/architettura-dettagli.md';
  */
 export const OVERVIEW_LIMITS = { chars: 10_000, lines: 120 };
 
+/** Each entry of the core's subsystem index stays on a single line of at most this many characters (P1 of T524, ADR-0266). */
+export const CORE_INDEX_LINE_LIMIT = 300;
+
 /** A token every 3.5 characters: an estimate for Italian text with code, good enough to compare documents. */
 export const CHARS_PER_TOKEN = 3.5;
 
@@ -137,6 +140,50 @@ export function coreRuleIds(core: string): string[] {
 /** The ids of the rules the overview gives a line: `- **8b**` in its section. */
 export function overviewRuleIds(overview: string): string[] {
   return [...sectionOf(overview, 'Le regole inviolabili').matchAll(/^- \*\*(\d+[a-z]?(?:-bis)?)\*\* /gm)].map((m) => m[1]);
+}
+
+export interface CoreIndexEntry {
+  line: number;
+  text: string;
+  chars: number;
+  multiline: boolean;
+}
+
+/** The entries of the core's subsystem index (`## Indice architettura…`, up to the next `##` or `###`). */
+export function coreIndexEntries(core: string): CoreIndexEntry[] {
+  const lines = core.replace(/\r/g, '').split('\n');
+  const start = lines.findIndex((l) => l.startsWith('## Indice architettura'));
+  if (start < 0) return [];
+  const end = lines.findIndex((l, i) => i > start && /^#{2,3} /.test(l));
+  const sliceEnd = end < 0 ? lines.length : end;
+  const entries: CoreIndexEntry[] = [];
+  for (let i = start + 1; i < sliceEnd; i++) {
+    const line = lines[i];
+    if (line.startsWith('- ')) {
+      entries.push({ line: i + 1, text: line, chars: [...line].length, multiline: false });
+    } else if (entries.length && line.trim() && !line.startsWith('>')) {
+      const prev = entries[entries.length - 1];
+      prev.text += `\n${line}`;
+      prev.chars = [...prev.text].length;
+      prev.multiline = true;
+    }
+  }
+  return entries;
+}
+
+/** Problems with the core's subsystem index: missing/empty, multi-line entries, or entries over CORE_INDEX_LINE_LIMIT chars. */
+export function coreIndexProblems(core: string): string[] {
+  const entries = coreIndexEntries(core);
+  if (!entries.length) return [`${CORE} non ha l'indice dei sottosistemi`];
+  const problems: string[] = [];
+  for (const e of entries) {
+    if (e.multiline) {
+      problems.push(`${CORE}:${e.line}: voce dell'indice su più righe (${e.chars} caratteri; deve stare in una riga ≤ ${CORE_INDEX_LINE_LIMIT})`);
+    } else if (e.chars > CORE_INDEX_LINE_LIMIT) {
+      problems.push(`${CORE}:${e.line}: voce dell'indice lunga ${e.chars} caratteri, più di ${CORE_INDEX_LINE_LIMIT}`);
+    }
+  }
+  return problems;
 }
 
 /** The sections of the details, by their explicit anchor. */
