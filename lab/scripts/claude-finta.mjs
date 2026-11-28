@@ -49,7 +49,9 @@ process.stdin.on('end', () => {
     console.log(JSON.stringify({ type: 'result', subtype: 'error', is_error: true, result: `There's an issue with the selected model (${model}). It may not exist or you may not have access to it.`, total_cost_usd: 0, usage: { input_tokens: 0, output_tokens: 0 } }));
     process.exit(1);
   }
-  const xml = fs.readFileSync(file, 'utf8');
+  // A request with a schema (the Artist's judgement, T571) gets a JSON vote instead of the program.
+  const wantsJson = /Rispondi esclusivamente con un oggetto JSON valido/.test(prompt);
+  const xml = wantsJson ? JSON.stringify({ score: 6, problems: ['giudizio della CLI finta'], advice: ['nessuno'] }) : fs.readFileSync(file, 'utf8');
   console.log(JSON.stringify({ type: 'assistant', message: { content: [{ type: 'text', text: xml }] } }));
   const input = Math.round((prompt.length + system.length) / 4);
   const usage = { input_tokens: 12, cache_creation_input_tokens: input, cache_read_input_tokens: 0, output_tokens: Math.round(xml.length / 4), cache_creation: { ephemeral_5m_input_tokens: input, ephemeral_1h_input_tokens: 0 } };
@@ -57,7 +59,7 @@ process.stdin.on('end', () => {
     type: 'result',
     subtype: 'success',
     is_error: false,
-    result: `\`\`\`xml\n${xml}\n\`\`\``,
+    result: wantsJson ? xml : `\`\`\`xml\n${xml}\n\`\`\``,
     total_cost_usd: 0.01,
     usage,
     modelUsage: { [model]: { inputTokens: 12, outputTokens: usage.output_tokens, cacheReadInputTokens: 0, cacheCreationInputTokens: input, costUSD: 0.01 } },

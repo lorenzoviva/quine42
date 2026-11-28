@@ -1,0 +1,17 @@
+# model.judge · giudizio · claude-opus-5-5 · 10 s · 3981 token d'ingresso (2230 in cache), 615 d'uscita, 0 di ragionamento · $0.02 · 1 immagini
+
+## Richiesta
+
+Sculpt: rocca di confine
+What it looks like: rocca di confine: a building one enters, with the door at the front, with a cellar under it
+Class: structure · box 100 × 100 × 80 voxels · at least 40 tall
+Body: a tile is 16 voxels, a step 3, a person 24 tall; the area is 6.25 × 6.25 tiles.
+Parts that never shrink, at every size: a door at least 11 × 30, a room at least 28 a side under a ceiling at least 30 up, a lean-to at least 30 clear and 20 deep (1.75 tiles a room). Build what fits at their measure: if the whole building does not fit, build less of it, not a smaller one (a small fort is one tower with a wide base, a small farm a house with a lean-to and the hay behind).
+The same program also serves the size huge (box 150 × 150 × 120, 9.375 × 9.375 tiles, a tile is 16 voxels, a step 3, a person 24 tall): there it must contain more, another kind of part or a quarter more parts (an annex, a fence, fields, a wall, towers), not the same building bigger. It runs with 4 seeds: each one is another building of the same kind.
+It is a fortification: merlons (part-battlements) and arrow slits (part-slits) belong to it.
+It has a cellar under it: the box goes 20 voxels (1.25 tiles) under the soil, which the kernel writes at z=20; z=0 to 19 are under the ground. Dig it with part-cellar: mark D under the floor of a room on the soil, away from the door and from the foot of the stair, then include part-cellar after the floors rise and before part-stair, and give D, V and k your colours. The cellar must hold: a body goes down to it on foot from the door, and every floor down there is reached; if it does not, the building comes in without it.
+The image shows the model from four sides (front, right, back, left), as it looks in the world: flat bands of light and a dark outline where the part changes. Judge it, also by how its parts read as outlines.
+
+## Risposta
+
+{"score":6,"recognizable":true,"problems":["Tutto il castello è di un solo bruno-grigio: mura, torri, mastio e merli si confondono, il contorno è l'unica cosa che separa le parti","La porta sul fronte è un buco nero senza battente né arco: si legge come una breccia più che come un ingresso","Le torri d'angolo sono sottili e sfrangiate, con merli irregolari che sembrano polvere di voxel e non segni puliti","Le feritoie sulle torri sono troppo piccole e quasi invisibili da lontano","Il mastio centrale è una scatola alta e piatta senza tetto né accento: manca un punto saturo che dia vita alla rocca","Sul fianco destro e sinistro sporgono tavole chiare isolate che non appartengono a nessuna parte"],"advice":["Stacca le parti di chiaro e scuro: mura basse in grigio pietra chiaro, torri un tono più scuro, merli in una fascia ancora più chiara","Dai alla porta un battente di legno scuro con assi segnate e un arco di pietra chiara attorno; il gradino davanti va bene, rendilo pietra","Ingrossa le torri d'angolo, falle tozze e rotonde o quadrate piene, con merli regolari e alternati","Allunga le feritoie in fessure verticali nette, tre o quattro voxel, in un colore scuro dedicato","Corona il mastio con un tetto spiovente rosso mattone o uno stendardo: un solo accento saturo","Togli le tavole sparse sui fianchi o trasformale in una scala o una tettoia leggibile","Rapporto tra mastio e cinta circa 8 a 5 in altezza: abbassa un poco la cinta per far emergere il mastio"]}

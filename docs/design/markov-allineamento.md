@@ -348,6 +348,14 @@ runico del seme 0,034 contro 0,386: ai semi 1-6 sempre il blocco col libro). Il 
 ma la correlazione è dei semi, non del motore: si toglie mescolando il seme dell'istanza nelle forme del gioco (domanda 2 di
 [`T539.md`](../pipeline/domande/T539.md)).
 
+**La prova pagata (T571, tre giri, 7,39 $ su Opus 5.5 sulla coda pagata coi crediti API, la rocca solo nel primo per la risposta B di
+[`T571.md`](../pipeline/domande/T571.md); [`lab/banco/varianza-scultori/README.md`](../../lab/banco/varianza-scultori/README.md))**: coi
+prompt di prima di T535-T536 e con quelli di oggi, su 13 modelli per braccio (castagno, cespuglio, masso e casetta tre volte, la rocca una),
+i programmi passati variano quasi allo stesso modo ai semi del gioco (forma 0,424 prima, 0,441 dopo; a semi lontani 0,417 e 0,491), coi
+voti uguali (5,1 e 5,2), più programmi al primo colpo dopo (24 su 26 contro 21 su 26) e uno statico per braccio fra i tenuti; nessuna delle
+63 risposte usa `markov`, `path`, `convchain` o `pieces`. **I prompt nuovi non alzano in modo misurabile né la varianza né la qualità di ciò
+che Opus scrive**: Opus varia già con `one` e `prl` a moneta (49 programmi su 50) e non adotta i costrutti che T535 insegna.
+
 ### 5.2 Coi semi mescolati (T570, contratto 0.12)
 
 La risposta A alla domanda 2: dal contratto 0.12 il gioco tiene i semi 1…N delle istanze e il programma gira col seme mescolato
@@ -447,7 +455,7 @@ suoi test di conformità girati da `it.fails` a `it`. Le stime sono nella scala 
 | A1-11 | **I modelli di mxgmn come esempi**: la terza fonte di `examplesFor` per mestiere, l'estratto commentato per l'Architetto, l'attribuzione, i token | claude · high · 4% | A1-0, A1-10, domanda 7 | gli esempi compilano e girano nel motore allineato voxel per voxel come nell'originale |
 | A1-12 | **Il controllo della varianza**: due semi a confronto nei controlli dello Scultore per le classi che devono variare (un avviso sotto la soglia, poi un errore se l'autore vuole). **Fatto** (T537, [ADR-0282](../adr/0282-la-varianza-fra-i-semi.md)): `VARIANCE_CHECK`, `fillDistance`, `seedVariance`, `Checked.warning`, l'interruttore spento | claude · high · 3% | A1-10, domanda 6 | — |
 | A1-13 | **L'esportazione**: `src/mj/export.ts` (la tabella del § 3.8), il testo, le risorse e la riga di `models.xml`; dove si offre (laboratorio, editor, sito) | claude · high · 6% | A1-8 | ogni programma esportabile del seme e dei test: l'esportato nel riferimento = il nostro motore |
-| A1-14 | **La varianza, dopo**: la stessa misura di questo task sul motore allineato e, con l'autore, una prova pagata degli Scultori coi prompt nuovi. **La misura è fatta** (T539, § 5.1, [`varianza-dopo.md`](../../lab/banco/conformita/varianza-dopo.md)): a semi lontani la stessa varianza prima e dopo; ai semi 1…N del gioco i due generatori sono correlati. La prova pagata aspetta il tetto ([`T539.md`](../pipeline/domande/T539.md)) | claude · high · 3% (più la prova pagata) | A1-11, A1-12 | — |
+| A1-14 | **La varianza, dopo**: la stessa misura di questo task sul motore allineato e, con l'autore, una prova pagata degli Scultori coi prompt nuovi. **La misura è fatta** (T539, § 5.1, [`varianza-dopo.md`](../../lab/banco/conformita/varianza-dopo.md)): a semi lontani la stessa varianza prima e dopo; ai semi 1…N del gioco i due generatori sono correlati. **La prova pagata è fatta** (T571, 7,39 $, [`varianza-scultori`](../../lab/banco/varianza-scultori/README.md)): i prompt nuovi non alzano in modo misurabile né la varianza né la qualità degli Scultori su Opus 5.5 | claude · high · 3% (più la prova pagata) | A1-11, A1-12 | — |
 
 **A1-11 è fatto** (T536, [ADR-0281](../adr/0281-i-modelli-di-mxgmn-come-esempi.md), [`misure-a1-11.md`](scultori-specializzati/misure-a1-11.md)):
 la terza fonte di esempi dello Scultore, per mestiere (`originalExamples`, i file del seme `prompts/agents/sculptor/mxgmn/` con la licenza
@@ -581,9 +589,9 @@ modelli di mxgmn come esempi; (8) le nostre estensioni che l'originale non ha (l
   che riempiono tutta la griglia (River, Voronoi: si legge nelle lettere).
 - Le riscritture del § 6.2 sono contate, non fatte né fatte girare; quanti programmi del Concilio, riscritti, finiscano e passino i
   controlli lo dirà A1-8.
-- Che gli Scultori, con la semantica dell'originale e gli esempi di mxgmn, scrivano programmi che variano di più: nessuna prova pagata qui (T539 l'ha misurato sui programmi che esistono, § 5.1; la prova aspetta il tetto dell'autore).
+- Che gli Scultori, con la semantica dell'originale e gli esempi di mxgmn, scrivano programmi che variano di più: provato da T571 su Opus 5.5 (tre giri, 13 modelli per braccio, § 5.1): no in modo misurabile. Non provato sugli Scultori di Google (Flash-Lite, Argon), né la rocca oltre un giro.
 - Dal T539: i semi 1…N delle istanze correlavano le scelte che una corsa fa coi primi numeri (§ 5.1); dal T570 il gioco li mescola
-  (contratto 0.12, § 5.2). Non misurato: i programmi nuovi degli Scultori ai semi mescolati (la prova pagata di A1-14).
+  (contratto 0.12, § 5.2). I programmi nuovi degli Scultori ai semi mescolati (T571): la forma dei tenuti ai semi del gioco è quella a semi lontani (0,422 e 0,411 prima, 0,464 e 0,490 dopo).
 - Dal T527: dopo una `map`, una `wfc` o i `pieces` la lista di un nodo si ritrova con una scansione, come nell'originale (i nodi dopo
   sono nuovi sulla griglia nuova). Dal T532 il registro oltre i 2 milioni di scritture si compatta fra un turno e l'altro e le liste restano
   quelle dell'originale; solo oltre gli 8 milioni (la memoria) ricomincia e lì una corsa con l'interruttore acceso lascia l'originale:

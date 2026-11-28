@@ -1,0 +1,88 @@
+<!-- Casetta del pastore: sculpted by claude-opus-5-5 (step 9), the Artist's vote 6/10 -->
+<sequence values="BDdLNOURrIkhQ" size="25 25 25" symmetry="(xy)">
+  <color symbol="Q" hidden="True" name="prisma tetto"/>
+  <color symbol="h" hidden="True" name="segno"/>
+  <color symbol="k" hidden="True" name="porta aperta"/>
+  <color symbol="I" hidden="True" name="interno"/>
+  <color symbol="D" value="c9c3b5" name="pietra chiara"/>
+  <color symbol="d" value="857e72" name="fuga dei conci"/>
+  <color symbol="L" value="6a655d" name="zoccolo di pietra scura"/>
+  <color symbol="N" value="4a2e18" name="cornici di legno"/>
+  <color symbol="O" value="7a4a22" name="porta di assi"/>
+  <color symbol="U" value="2e3a48" name="vetro scuro"/>
+  <color symbol="R" value="d9ae55" name="paglia"/>
+  <color symbol="r" value="9c7430" name="gronda di paglia"/>
+
+  <!-- roof prism, eroded into a gable along x, over a temporary support -->
+  <box at="12 12 16" size="25 25 1" color="h"/>
+  <box at="12 12 17" size="23 17 8" color="Q"/>
+  <all in="Q/* */B" out="B/* */*" symmetry="(y)"/>
+  <all in="h" out="B"/>
+  <all in="B Q" out="* R"/>
+  <all in="Q" out="D"/>
+  <box at="1 12 17" size="1 25 8" color="B" on="D"/>
+  <box at="23 12 17" size="1 25 8" color="B" on="D"/>
+
+  <!-- walls and the empty inside -->
+  <box at="12 12 0" size="21 15 17" color="D"/>
+  <box at="12 12 0" size="19 13 16" color="I"/>
+
+  <!-- door at the front, the seed picks where -->
+  <box at="10 19 0" size="14 1 1" color="h" on="D"/>
+  <one in="h" out="k" steps="1"/>
+  <all in="h" out="D"/>
+  <all in="kD" out="*k" steps="4" symmetry="()"/>
+  <all in="D k" out="k *" steps="15"/>
+  <all in="D k" out="N *"/>
+  <all in="Dk" out="N*" symmetry="(x)"/>
+  <all in="k" out="O"/>
+  <box at="12 20 0" size="25 1 1" color="h"/>
+  <all in="O/h" out="*/L" symmetry="()"/>
+  <all in="h" out="B"/>
+
+  <!-- windows: one at the front, two on the sides -->
+  <box at="12 12 7" size="25 25 1" color="h" on="D"/>
+  <one steps="1" symmetry="()">
+    <in>DDDDD/BBBBB DDDDD/BBBBB DDDDD/BBBBB DDDDD/BBBBB hhhhh/BBBBB</in>
+    <out>NNNNN/***** NUUUN/***** NUUUN/***** NUUUN/***** NNNNN/*****</out>
+  </one>
+  <one steps="2" symmetry="(x)">
+    <in>DB/DB/DB/DB/DB DB/DB/DB/DB/DB DB/DB/DB/DB/DB DB/DB/DB/DB/DB hB/hB/hB/hB/hB</in>
+    <out>N*/N*/N*/N*/N* N*/U*/U*/U*/N* N*/U*/U*/U*/N* N*/U*/U*/U*/N* N*/N*/N*/N*/N*</out>
+  </one>
+  <all in="h" out="D"/>
+
+  <!-- plinth and stone courses -->
+  <box at="12 12 0" size="25 25 1" color="L" on="D"/>
+  <box at="12 12 4" size="25 25 1" color="d" on="D"/>
+  <box at="12 12 8" size="25 25 1" color="d" on="D"/>
+  <box at="12 12 12" size="25 25 1" color="d" on="D"/>
+  <box at="12 12 16" size="25 25 1" color="d" on="D"/>
+
+  <!-- small stone chimney -->
+  <one in="B R" out="L *" steps="1"/>
+  <all in="B L" out="L *" steps="2"/>
+
+  <map scale="2 2 2" values="BDdLNOURrIkH">
+    <rule in="D" out="DD/DD DD/DD"/>
+    <rule in="d" out="dd/dd DD/DD"/>
+    <rule in="L" out="LL/LL LL/LL"/>
+    <rule in="N" out="NN/NN NN/NN"/>
+    <rule in="O" out="OO/OO OO/OO"/>
+    <rule in="U" out="UU/UU UU/UU"/>
+    <rule in="R" out="RR/RR RR/RR"/>
+    <rule in="I" out="II/II II/II"/>
+    <color symbol="I" hidden="True" name="interno"/>
+    <color symbol="k" hidden="True" name="porta aperta"/>
+    <color symbol="H" value="2c1a0e" name="ferramenta"/>
+    <!-- darker eave underside -->
+    <all in="R B" out="r *"/>
+  </map>
+
+  <action name="open" label="Apri la porta">
+    <all in="O" out="k"/>
+  </action>
+  <action name="close" label="Chiudi la porta">
+    <all in="k" out="O"/>
+  </action>
+</sequence>

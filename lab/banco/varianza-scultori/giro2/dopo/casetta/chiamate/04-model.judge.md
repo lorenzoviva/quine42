@@ -1,0 +1,12 @@
+# model.judge · giudizio · claude-opus-5-5 · 15 s · 3432 token d'ingresso (2230 in cache), 1043 d'uscita, 0 di ragionamento · $0.03 · 1 immagini
+
+## Richiesta
+
+Sculpt: Casetta del pastore
+What it looks like: una casetta di pietra a un piano col tetto di paglia, la porta davanti e una finestra
+Class: building · box 50 × 50 × 50 voxels · at least 30 tall
+The image shows the model from four sides (front, right, back, left), as it looks in the world: flat bands of light and a dark outline where the part changes. Judge it, also by how its parts read as outlines.
+
+## Risposta
+
+{"score":5,"recognizable":true,"problems":["La casetta è una fetta sottile: dai lati è profonda la metà della larghezza o meno, e sembra una quinta di teatro più che una casa","Il tetto di paglia è troppo alto e pesante: supera di molto l'altezza dei muri e schiaccia la casa sotto di sé","La porta davanti non si legge: è una striscia scura stretta che scende dal tetto, e la finestra è attaccata in basso accanto, quasi a terra, così porta e finestra si confondono in un'unica macchia","Sul retro il muro è coperto da una polvere di puntini verdi e scuri: muschio e pietre sono micro-voxel sparsi, non segni puliti","Le pietre dei muri sono trattini scuri sparsi a caso, più rumore che disegno di conci","Il tetto non sporge sui lati e sul davanti quasi niente: manca la gronda che stacca il tetto dal muro e fa ombra","Il frontone sotto il tetto è tutto paglia, senza un triangolo di muro o di legno che lo distingua dalla falda"],"advice":["Rendi la pianta quasi quadrata o di poco rettangolare (circa 8 a 5 tra fronte e fianco), così la casa ha corpo da ogni lato","Abbassa il tetto: la falda alta circa quanto i muri, o poco più, per una casa bassa e tozza","Fai una porta vera: un rettangolo di legno scuro che parte da terra, largo circa un terzo della facciata, con le assi segnate in un tono ancora più scuro","Sposta la finestra in alto su un lato della porta o su un fianco, a metà muro, con cornice di legno e vetro blu scuro ben staccato","Togli i puntini di muschio: se vuoi il muschio, fanne una o due macchie piene alla base del muro","Disegna le pietre come pochi conci regolari a file sfalsate, con le fughe in un solo tono scuro","Fai sporgere il tetto di un paio di voxel tutt'intorno, con un bordo più scuro sotto la gronda","Chiudi il frontone con un triangolo di pietra o di assi, di tono diverso dalla paglia, e magari aggiungi un piccolo comignolo di pietra come accento"]}

@@ -7244,7 +7244,7 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Quando è fatto: semi mescolati, contratto 0.12 con migrazione e ADR, misura rifatta nel rapporto. Prima di T571.
 - Esito: semi delle istanze mescolati (`instanceSeed`) in forme, Scultore, validatore, carte fatte a mano, tornio e profilo; contratto 0.12 con la migrazione 0.11→0.12 (nessun file né piano cambia), ADR-0286, AGENTS/architettura/glossario/studio § 5.2; misura rifatta in `lab/banco/conformita/varianza-0-12.md` (altare 0,390 contro 0,388 a 24 semi; il residuo a sei semi è rumore, 25 anche fra due gruppi di semi del gioco; a 24 semi nessun programma varia meno); `conformita-mj.ts` con `--consecutivi`, `--da`, `--solo`; 11 file di test adattati alle istanze nuove, `structure-sizes` non più `it.fails`; trovato e non corretto: nel villaggio del seme banco e credenza chiudono il posto del cuoco (`placeFor` sceglie il punto senza guardare i mobili; il test dei mestieri li toglie); non fatto: il laboratorio delle carte fatte a mano non mostra il seme mescolato; non provato: programmi nuovi degli Scultori ai semi mescolati.
 
-### T571 · A1-14: la prova pagata degli Scultori, prima e dopo T535-T536 — `da fare`
+### T571 · A1-14: la prova pagata degli Scultori, prima e dopo T535-T536 — `fatto` (`aca23138`)
 - Pipeline: claude · sforzo high · stima 4% · approvato · priorità 1
 - Step: 44
 - Contesto: D/T539 domanda 1, risposta A dell'autore (28/11): tre giri, **tetto 5 $** sul registro di `lab/banco/varianza-scultori/`. **Si paga coi crediti API di Anthropic (autore 28/11):** lo Scultore e l'Artista dei giri sono Opus 5.5 sulla coda degli abbonamenti con `--api` (ADR-0262; `scultore-gemini.ts --modelli claude-opus-5-5`, l'Artista anche lui su Claude), lo stesso Scultore della rigenerazione dei modelli; niente chiave di Gemini. Il tetto di 5 $ resta, contato sul registro della cartella e accanto a `universes/.queue/spesa-api-claude.json`; non deve fermare il generatore. Dipende da T570 (la prova misura i semi che il gioco mostrerà). Il disegno è in `docs/pipeline/domande/T539.md` § Domanda 1.
@@ -7252,6 +7252,7 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Test: il banco offline in un test o nel rapporto; `npm test` e `npm run typecheck` (coi turni).
 - Browser: no.
 - Quando è fatto: tre giri entro 5 $, rapporto con la risposta: i prompt nuovi alzano o no la varianza e la qualità degli Scultori.
+- Esito: A1-14 chiusa con tre giri pagati (7,39 $ su 8, giro2 e giro3 senza la rocca per la risposta B): su Opus 5.5 i prompt di T535-T536 non alzano in modo misurabile la varianza (forma ai semi del gioco 0,424 prima, 0,441 dopo) né la qualità (voti 5,1 e 5,2; al primo colpo 21 e 24 su 26), nessuna delle 63 risposte usa markov, path, convchain o pieces; un tenuto statico per braccio, sempre la casetta (la revisione può perdere la varianza); banco in `lab/scripts/varianza-scultori.ts` con la coda pagata coi crediti API (`claudeQueueModels`), test offline, rapporto in `lab/banco/varianza-scultori/README.md`, §§ 5.1, 8 e 10 dello studio; non provato sugli Scultori di Google né la rocca oltre un giro.
 
 ### T572 · Run 3: tornano le case in miniatura in neapolis dopo la rigenerazione a1 — `da fare`
 - Pipeline: claude · sforzo high · stima 3% · approvato · priorità 1

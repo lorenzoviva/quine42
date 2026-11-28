@@ -1,0 +1,3 @@
+[sculptor] propone: «Casetta del pastore» (edificio piccolo, Capomastro, claude-opus-5-5)
+[kernel → sculptor] info: «Casetta del pastore»: varianza: i semi 1, 2 riempiono quasi gli stessi voxel (forma 0,005, almeno 0,01): un modello della classe «edificio piccolo» cambia forma a ogni seme; lascia c
+[artist → sculptor] obietta: «Casetta del pastore»: 6/10 — Il tetto è altissimo e strettissimo: visto di lato è una lama a punta più alta della casa stessa, non un tetto di paglia tozzo e spiovente

@@ -1,0 +1,278 @@
+{
+ "giro": "giro1",
+ "braccio": "dopo",
+ "concetto": "rocca",
+ "classe": "structure",
+ "taglia": "large",
+ "specialita": "architect",
+ "modello": "claude-opus-5-5",
+ "fatto": true,
+ "voto": 6,
+ "voti": [
+  6,
+  6
+ ],
+ "cantina": false,
+ "scritture": [
+  {
+   "primoColpo": false,
+   "passa": false,
+   "chiamate": 4,
+   "motivi": [
+    "taglia Grande, seme 1: piani: 0 (serve ≥ 2); porta: 15 × 7 voxel (0,94 × 0,44 caselle), una porta è almeno 11 × 30 a ogni taglia; stanza: la più grande in cui s",
+    "taglia Grande, seme 1: stanza: la più grande in cui si sta in piedi ha il lato di 24 voxel (1,50 caselle), una stanza ne vuole almeno 28 (1,75) a ogni taglia: s",
+    "taglia Grande, seme 1: cantina: dalla porta non si scende in cantina"
+   ]
+  },
+  {
+   "primoColpo": false,
+   "passa": false,
+   "chiamate": 2,
+   "motivi": [
+    "taglia Grande, seme 1: cantina: dalla porta non si scende in cantina",
+    "taglia Grande, seme 1: cantina: dalla porta non si scende in cantina"
+   ]
+  }
+ ],
+ "chiamate": [
+  {
+   "n": 1,
+   "compito": "model.sculpt",
+   "tipo": "piano",
+   "modello": "claude-opus-5-5",
+   "secondi": 39,
+   "prompt": 14762,
+   "cached": 0,
+   "output": 3487,
+   "thoughts": 0,
+   "usd": 0.143548,
+   "sistema": 29273,
+   "esito": "piano"
+  },
+  {
+   "n": 2,
+   "compito": "model.sculpt",
+   "tipo": "intero",
+   "modello": "claude-opus-5-5",
+   "secondi": 131,
+   "prompt": 19113,
+   "cached": 11886,
+   "output": 12937,
+   "thoughts": 0,
+   "usd": 0.2972502,
+   "sistema": 29273,
+   "esito": "scartato",
+   "motivo": "taglia Grande, seme 1: piani: 0 (serve ≥ 2); porta: 15 × 7 voxel (0,94 × 0,44 caselle), una porta è almeno 11 × 30 a ogni taglia; stanza: la più grande in cui s"
+  },
+  {
+   "n": 3,
+   "compito": "model.sculpt",
+   "tipo": "correzione",
+   "modello": "claude-opus-5-5",
+   "secondi": 110,
+   "prompt": 39398,
+   "cached": 11886,
+   "output": 6729,
+   "thoughts": 0,
+   "usd": 0.2745152,
+   "sistema": 29273,
+   "esito": "scartato",
+   "motivo": "taglia Grande, seme 1: stanza: la più grande in cui si sta in piedi ha il lato di 24 voxel (1,50 caselle), una stanza ne vuole almeno 28 (1,75) a ogni taglia: s"
+  },
+  {
+   "n": 4,
+   "compito": "model.sculpt",
+   "tipo": "correzione",
+   "modello": "claude-opus-5-5",
+   "secondi": 78,
+   "prompt": 39255,
+   "cached": 11886,
+   "output": 7975,
+   "thoughts": 0,
+   "usd": 0.2987202,
+   "sistema": 29273,
+   "esito": "scartato",
+   "motivo": "taglia Grande, seme 1: cantina: dalla porta non si scende in cantina"
+  },
+  {
+   "n": 5,
+   "compito": "model.judge",
+   "tipo": "giudizio",
+   "modello": "claude-opus-5-5",
+   "secondi": 11,
+   "prompt": 4005,
+   "cached": 0,
+   "output": 737,
+   "thoughts": 0,
+   "usd": 0.034763,
+   "sistema": 6179,
+   "voto": 6
+  },
+  {
+   "n": 6,
+   "compito": "model.sculpt",
+   "tipo": "revisione",
+   "modello": "claude-opus-5-5",
+   "secondi": 44,
+   "prompt": 40398,
+   "cached": 11886,
+   "output": 5164,
+   "thoughts": 0,
+   "usd": 0.24821520000000002,
+   "sistema": 29273,
+   "esito": "scartato",
+   "motivo": "taglia Grande, seme 1: cantina: dalla porta non si scende in cantina"
+  },
+  {
+   "n": 7,
+   "compito": "model.sculpt",
+   "tipo": "correzione",
+   "modello": "claude-opus-5-5",
+   "secondi": 49,
+   "prompt": 65535,
+   "cached": 11886,
+   "output": 5843,
+   "thoughts": 0,
+   "usd": 0.3874802,
+   "sistema": 29273,
+   "esito": "scartato",
+   "motivo": "taglia Grande, seme 1: cantina: dalla porta non si scende in cantina"
+  },
+  {
+   "n": 8,
+   "compito": "model.judge",
+   "tipo": "giudizio",
+   "modello": "claude-opus-5-5",
+   "secondi": 11,
+   "prompt": 4004,
+   "cached": 2230,
+   "output": 639,
+   "thoughts": 0,
+   "usd": 0.022094,
+   "sistema": 6179,
+   "voto": 6
+  }
+ ],
+ "token": {
+  "prompt": 226470,
+  "cached": 61660,
+  "output": 43511,
+  "thoughts": 0
+ },
+ "usd": 1.70659,
+ "usdGemini": 0,
+ "usdClaude": 1.70659,
+ "secondi": 490,
+ "sistema": {
+  "caratteri": 29273,
+  "ruolo": 20791,
+  "sezione": 0,
+  "esempi": []
+ },
+ "registro": {
+  "architect": 6
+ },
+ "note": [
+  "«rocca di confine»: la cantina non regge, entra senza",
+  "«rocca di confine»: la cantina non regge, entra senza"
+ ],
+ "programmi": [
+  {
+   "n": 4,
+   "tipo": "correzione",
+   "avviso": false,
+   "senzaCantina": true,
+   "gioco": 0.317,
+   "lontani": 0.541,
+   "finiti": 12,
+   "costrutti": [
+    "one",
+    "prl a moneta",
+    "all",
+    "map",
+    "import"
+   ]
+  },
+  {
+   "n": 7,
+   "tipo": "correzione",
+   "avviso": false,
+   "senzaCantina": true,
+   "gioco": 0.317,
+   "lontani": 0.541,
+   "finiti": 12,
+   "costrutti": [
+    "one",
+    "prl a moneta",
+    "all",
+    "map",
+    "import"
+   ]
+  }
+ ],
+ "indicatori": {
+  "voxel": 177214,
+  "finisce": true,
+  "cicli": 0,
+  "markov": 0,
+  "convchain": 0,
+  "wfc": 0,
+  "map": 2,
+  "mapFrazionaria": 1,
+  "pieces": 0,
+  "field": 0,
+  "path": 0,
+  "convolution": 0,
+  "rotazioni": 0,
+  "animazioni": 0,
+  "azioni": [
+   "open",
+   "close"
+  ],
+  "import": [
+   "part-door",
+   "part-window",
+   "part-battlements",
+   "part-slits",
+   "part-cellar",
+   "part-stair"
+  ],
+  "nascoste": 12,
+  "traslucide": [],
+  "luci": 0,
+  "parti": [],
+  "aree": [
+   "courtyard",
+   "keep"
+  ],
+  "colori": 38,
+  "semi": 0.214,
+  "ottima": 4.8,
+  "ottimaVoci": {
+   "courtyard": 0.11,
+   "courtyardBends": 4,
+   "wallBends": 4,
+   "cornerTowers": 0.75,
+   "towers": 4,
+   "wallHeight": 1,
+   "topHeight": 3.04,
+   "skyline": 6,
+   "storeys": 2,
+   "upperStoreys": 1,
+   "roomFloors": 3,
+   "crenels": 0.06,
+   "openings": 0.14,
+   "keepFromGate": 0.21
+  },
+  "base": 0,
+  "gioco": 0.317,
+  "lontani": 0.541,
+  "costrutti": [
+   "one",
+   "prl a moneta",
+   "all",
+   "map",
+   "import"
+  ]
+ }
+}
