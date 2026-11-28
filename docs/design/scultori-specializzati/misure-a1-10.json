@@ -1,0 +1,728 @@
+{
+ "rows": [
+  {
+   "key": "pebble",
+   "spec": "landscaper",
+   "system": 5563,
+   "role": 3340,
+   "section": 879,
+   "examples": 637,
+   "prompt": 47,
+   "waste": 232,
+   "wasted": [
+    "class:cover",
+    "class:rock",
+    "class:bush",
+    "class:tree",
+    "craft.wind"
+   ],
+   "before": 5232
+  },
+  {
+   "key": "rock",
+   "spec": "landscaper",
+   "system": 5644,
+   "role": 3340,
+   "section": 879,
+   "examples": 718,
+   "prompt": 56,
+   "waste": 232,
+   "wasted": [
+    "class:pebble",
+    "class:cover",
+    "class:bush",
+    "class:tree",
+    "craft.wind"
+   ],
+   "before": 5313
+  },
+  {
+   "key": "bush",
+   "spec": "landscaper",
+   "system": 5534,
+   "role": 3340,
+   "section": 879,
+   "examples": 608,
+   "prompt": 53,
+   "waste": 192,
+   "wasted": [
+    "class:pebble",
+    "class:cover",
+    "class:rock",
+    "class:tree"
+   ],
+   "before": 5203
+  },
+  {
+   "key": "tree",
+   "spec": "landscaper",
+   "system": 6310,
+   "role": 3340,
+   "section": 879,
+   "examples": 1384,
+   "prompt": 50,
+   "waste": 181,
+   "wasted": [
+    "class:pebble",
+    "class:cover",
+    "class:rock",
+    "class:bush"
+   ],
+   "before": 5979
+  },
+  {
+   "key": "object",
+   "spec": "joiner",
+   "system": 5017,
+   "role": 3340,
+   "section": 676,
+   "examples": 294,
+   "prompt": 460,
+   "waste": 409,
+   "wasted": [
+    "class:furniture",
+    "colour",
+    "craft.opening",
+    "craft.shelves",
+    "craft.carrying"
+   ],
+   "before": 4702
+  },
+  {
+   "key": "object-tinted",
+   "spec": "joiner",
+   "system": 5017,
+   "role": 3340,
+   "section": 676,
+   "examples": 294,
+   "prompt": 487,
+   "waste": 341,
+   "wasted": [
+    "class:furniture",
+    "craft.opening",
+    "craft.shelves",
+    "craft.carrying"
+   ],
+   "before": 4702
+  },
+  {
+   "key": "object-worn",
+   "spec": "tailor",
+   "system": 5206,
+   "role": 3340,
+   "section": 865,
+   "examples": 294,
+   "prompt": 72,
+   "waste": 67,
+   "wasted": [
+    "colour"
+   ],
+   "before": 4891
+  },
+  {
+   "key": "furniture",
+   "spec": "joiner",
+   "system": 5985,
+   "role": 3340,
+   "section": 676,
+   "examples": 1262,
+   "prompt": 466,
+   "waste": 213,
+   "wasted": [
+    "class:object",
+    "colour",
+    "craft.holding"
+   ],
+   "before": 5670
+  },
+  {
+   "key": "person",
+   "spec": "figurist",
+   "system": 5940,
+   "role": 3340,
+   "section": 571,
+   "examples": 1322,
+   "prompt": 58,
+   "waste": 139,
+   "wasted": [
+    "class:animal",
+    "class:beast",
+    "craft.fours"
+   ],
+   "before": 5625
+  },
+  {
+   "key": "animal",
+   "spec": "figurist",
+   "system": 5876,
+   "role": 3340,
+   "section": 571,
+   "examples": 1258,
+   "prompt": 47,
+   "waste": 179,
+   "wasted": [
+    "class:person",
+    "class:beast",
+    "craft.hand"
+   ],
+   "before": 5561
+  },
+  {
+   "key": "beast",
+   "spec": "figurist",
+   "system": 7391,
+   "role": 3340,
+   "section": 571,
+   "examples": 2773,
+   "prompt": 50,
+   "waste": 105,
+   "wasted": [
+    "class:person",
+    "class:animal"
+   ],
+   "before": 7076
+  },
+  {
+   "key": "monument",
+   "spec": "mason",
+   "system": 6054,
+   "role": 3340,
+   "section": 732,
+   "examples": 1275,
+   "prompt": 546,
+   "waste": 403,
+   "wasted": [
+    "class:building",
+    "class:structure",
+    "sizes",
+    "craft.door",
+    "craft.windows",
+    "craft.roofs"
+   ],
+   "before": 5739
+  },
+  {
+   "key": "building",
+   "spec": "mason",
+   "system": 7023,
+   "role": 3340,
+   "section": 732,
+   "examples": 2244,
+   "prompt": 546,
+   "waste": 202,
+   "wasted": [
+    "class:monument",
+    "class:structure",
+    "sizes",
+    "craft.monument"
+   ],
+   "before": 6708
+  },
+  {
+   "key": "structure-medium",
+   "spec": "mason",
+   "system": 7023,
+   "role": 3340,
+   "section": 732,
+   "examples": 2244,
+   "prompt": 568,
+   "waste": 129,
+   "wasted": [
+    "class:monument",
+    "class:building",
+    "craft.monument"
+   ],
+   "before": 6708
+  },
+  {
+   "key": "structure-large",
+   "spec": "architect",
+   "system": 7003,
+   "role": 6295,
+   "section": 0,
+   "examples": 0,
+   "prompt": 1577,
+   "waste": 0,
+   "wasted": [],
+   "before": 6756
+  },
+  {
+   "key": "structure-fort",
+   "spec": "architect",
+   "system": 7003,
+   "role": 6295,
+   "section": 0,
+   "examples": 0,
+   "prompt": 1838,
+   "waste": 0,
+   "wasted": [],
+   "before": 6756
+  },
+  {
+   "key": "vessel",
+   "spec": "coachbuilder",
+   "system": 5905,
+   "role": 3340,
+   "section": 787,
+   "examples": 1071,
+   "prompt": 550,
+   "waste": 0,
+   "wasted": [],
+   "before": 5590
+  },
+  {
+   "key": "action",
+   "spec": "actions",
+   "system": 3272,
+   "role": 1889,
+   "section": 676,
+   "examples": 0,
+   "prompt": 1447,
+   "waste": 489,
+   "wasted": [
+    "class:object",
+    "class:furniture",
+    "trade:joiner",
+    "colour",
+    "other:Glass and water",
+    "craft.shelves",
+    "craft.carrying",
+    "craft.holding",
+    "craft:joiner"
+   ],
+   "before": 3025
+  }
+ ],
+ "share": {
+  "pebble": 0,
+  "rock": 2,
+  "bush": 0,
+  "tree": 7,
+  "object": 3,
+  "object-tinted": 84,
+  "object-worn": 4,
+  "furniture": 100,
+  "person": 75,
+  "animal": 1,
+  "beast": 0,
+  "monument": 27,
+  "building": 71,
+  "structure-medium": 5,
+  "structure-large": 49,
+  "structure-fort": 0,
+  "vessel": 0
+ },
+ "callsPerModel": 1.9053738317757012,
+ "hourCalls": 72.5,
+ "modelsPerHour": 38.05027590435315,
+ "genesis": {
+  "object": 1,
+  "furniture": 1,
+  "object-tinted": 4,
+  "person": 1,
+  "tree": 2,
+  "rock": 2,
+  "cover": 1
+ },
+ "parts": {
+  "nucleo|intro": 153,
+  "nucleo|coordinates": 189,
+  "nucleo|program": 94,
+  "nucleo|palette": 411,
+  "nucleo|palette.colours": 168,
+  "nucleo|patterns": 220,
+  "nucleo|nodes": 1111,
+  "nucleo|look.field": 42,
+  "nucleo|look.observe": 38,
+  "nucleo|look.children": 195,
+  "nucleo|sculpt": 600,
+  "nucleo|traps": 127,
+  "sezione landscaper|class:pebble": 43,
+  "sezione landscaper|class:cover": 56,
+  "sezione landscaper|class:rock": 43,
+  "sezione landscaper|class:bush": 39,
+  "sezione landscaper|class:tree": 50,
+  "sezione landscaper|trade:landscaper": 154,
+  "sezione landscaper|craft.wind": 44,
+  "sezione landscaper|craft:landscaper": 295,
+  "sezione landscaper|other:Cover": 157,
+  "sezione joiner|class:object": 41,
+  "sezione joiner|class:furniture": 38,
+  "sezione joiner|trade:joiner": 27,
+  "sezione joiner|colour": 68,
+  "sezione joiner|other:Glass and water": 90,
+  "sezione joiner|craft.opening": 191,
+  "sezione joiner|craft.shelves": 72,
+  "sezione joiner|craft.carrying": 40,
+  "sezione joiner|craft.holding": 104,
+  "sezione joiner|craft:joiner": 9,
+  "sezione tailor|class:object": 41,
+  "sezione tailor|trade:tailor": 37,
+  "sezione tailor|worn": 503,
+  "sezione tailor|craft:tailor": 220,
+  "sezione tailor|colour": 67,
+  "sezione figurist|class:person": 52,
+  "sezione figurist|class:animal": 53,
+  "sezione figurist|class:beast": 47,
+  "sezione figurist|program.limbs": 61,
+  "sezione figurist|sculpt.people": 28,
+  "sezione figurist|trade:figurist": 24,
+  "sezione figurist|craft.fours": 39,
+  "sezione figurist|craft.hand": 80,
+  "sezione figurist|craft:figurist": 189,
+  "sezione mason|class:monument": 42,
+  "sezione mason|class:building": 46,
+  "sezione mason|class:structure": 58,
+  "sezione mason|sizes": 61,
+  "sezione mason|trade:mason": 107,
+  "sezione mason|craft.door": 122,
+  "sezione mason|craft.windows": 49,
+  "sezione mason|craft.roofs": 67,
+  "sezione mason|craft.monument": 41,
+  "sezione mason|craft:mason": 141,
+  "architect|structures:intro": 140,
+  "architect|structures:What matters most: the composition comes from the concept": 239,
+  "architect|structures:The measure of «done well»: the reference fort": 288,
+  "architect|structures:The method: three levels, one program": 612,
+  "architect|structures:A. The composition (the plan, a cell a third of a tile)": 1285,
+  "architect|structures:Loops: grow until a mark stops it": 617,
+  "architect|structures:Textures: `<convchain>` on the plan": 230,
+  "architect|structures:What fits: the size decides what is built, not how big": 665,
+  "architect|structures:B. The heights: columns by steps": 526,
+  "architect|structures:C. The full scale: the doors, the parts, the facades": 828,
+  "architect|structures:Under the ground: a cellar": 141,
+  "architect|structures:A Gargantuan's full scale in pieces": 343,
+  "architect|structures:What the game checks on every seed, at both sizes": 182,
+  "architect|structures:How to answer, block by block": 212,
+  "sezione coachbuilder|class:vessel": 69,
+  "sezione coachbuilder|trade:coachbuilder": 25,
+  "sezione coachbuilder|vessels": 459,
+  "sezione coachbuilder|craft:coachbuilder": 236,
+  "nucleo delle azioni|intro": 153,
+  "nucleo delle azioni|coordinates": 189,
+  "nucleo delle azioni|program": 94,
+  "nucleo delle azioni|patterns": 220,
+  "nucleo delle azioni|nodes": 1111,
+  "nucleo delle azioni|traps": 127
+ },
+ "fixed": {
+  "principles": 507,
+  "language": 128,
+  "context": 73
+ },
+ "core": 3340,
+ "routes": {
+  "Google, oggi": {
+   "perCall": 0.00011110603617412627,
+   "tokensCut": 197.4837522992029,
+   "genesis": 0.000514870625,
+   "hour": 0.008055187622624154,
+   "share": 0.003509871294628448,
+   "examplesHour": 0.06189509139331696,
+   "callSpend": 0.03165530210300428,
+   "lobby": 1.1603679000000002,
+   "savedTokens": -303.0956468424278,
+   "savedPerCall": -0.00023493939914163086,
+   "genesisSaved": -0.0007246006249999998,
+   "savedHour": -0.017033106437768238
+  },
+  "Google, dall’1/12": {
+   "perCall": 0.00020174712752912317,
+   "tokensCut": 197.4837522992029,
+   "genesis": 0.000514870625,
+   "hour": 0.01462666674586143,
+   "share": 0.003431287403332605,
+   "examplesHour": 0.11396519748620475,
+   "callSpend": 0.05879633613120784,
+   "lobby": 1.7860929000000003,
+   "savedTokens": -303.0956468424278,
+   "savedPerCall": -0.0004334436695278969,
+   "genesisSaved": -0.0007246006249999998,
+   "savedHour": -0.03142466604077253
+  },
+  "OpenRouter, dall’1/12": {
+   "perCall": 0.0001023036204782342,
+   "tokensCut": 197.4837522992029,
+   "genesis": 0.000514870625,
+   "hour": 0.007417012484671979,
+   "share": 0.0019130112910717156,
+   "examplesHour": 0.05683841442366645,
+   "callSpend": 0.05347779229307173,
+   "lobby": 1.6920429000000001,
+   "savedTokens": -303.0956468424278,
+   "savedPerCall": -0.00021566208154506436,
+   "genesisSaved": -0.0007246006249999998,
+   "savedHour": -0.015635500912017167
+  }
+ },
+ "examples": {
+  "chosen": {
+   "prima": {
+    "seme": {
+     "pebble": {
+      "ids": [
+       "pebble",
+       "rock"
+      ],
+      "tokens": 1346
+     },
+     "rock": {
+      "ids": [
+       "rock",
+       "masso-muschioso"
+      ],
+      "tokens": 1376
+     },
+     "bush": {
+      "ids": [
+       "bush",
+       "cespuglio-con-bacche"
+      ],
+      "tokens": 1226
+     },
+     "tree": {
+      "ids": [
+       "tree",
+       "quercia"
+      ],
+      "tokens": 3157
+     },
+     "object": {
+      "ids": [
+       "object",
+       "forbici"
+      ],
+      "tokens": 933
+     },
+     "object-tinted": {
+      "ids": [
+       "object",
+       "forbici"
+      ],
+      "tokens": 933
+     },
+     "object-worn": {
+      "ids": [
+       "object",
+       "forbici"
+      ],
+      "tokens": 933
+     },
+     "furniture": {
+      "ids": [
+       "barile",
+       "falo"
+      ],
+      "tokens": 2338
+     },
+     "person": {
+      "ids": [
+       "viandante",
+       "contadina"
+      ],
+      "tokens": 5295
+     },
+     "animal": {
+      "ids": [
+       "animal",
+       "viandante"
+      ],
+      "tokens": 3659
+     },
+     "beast": {
+      "ids": [
+       "beast",
+       "animal"
+      ],
+      "tokens": 4022
+     },
+     "monument": {
+      "ids": [
+       "monument",
+       "corona-totem"
+      ],
+      "tokens": 7104
+     },
+     "building": {
+      "ids": [
+       "pozzo",
+       "building"
+      ],
+      "tokens": 4513
+     },
+     "structure-medium": {
+      "ids": [
+       "structure",
+       "fattoria"
+      ],
+      "tokens": 6367
+     },
+     "structure-large": {
+      "ids": [],
+      "tokens": 0
+     },
+     "structure-fort": {
+      "ids": [],
+      "tokens": 0
+     },
+     "vessel": {
+      "ids": [
+       "vessel",
+       "capsule"
+      ],
+      "tokens": 2014
+     }
+    }
+   },
+   "dopo": {
+    "seme": {
+     "pebble": {
+      "ids": [
+       "pebble"
+      ],
+      "tokens": 637
+     },
+     "rock": {
+      "ids": [
+       "rock"
+      ],
+      "tokens": 718
+     },
+     "bush": {
+      "ids": [
+       "bush"
+      ],
+      "tokens": 608
+     },
+     "tree": {
+      "ids": [
+       "tree"
+      ],
+      "tokens": 1384
+     },
+     "object": {
+      "ids": [
+       "forbici"
+      ],
+      "tokens": 294
+     },
+     "object-tinted": {
+      "ids": [
+       "forbici"
+      ],
+      "tokens": 294
+     },
+     "object-worn": {
+      "ids": [
+       "forbici"
+      ],
+      "tokens": 294
+     },
+     "furniture": {
+      "ids": [
+       "furniture"
+      ],
+      "tokens": 1262
+     },
+     "person": {
+      "ids": [
+       "person"
+      ],
+      "tokens": 1322
+     },
+     "animal": {
+      "ids": [
+       "animal"
+      ],
+      "tokens": 1258
+     },
+     "beast": {
+      "ids": [
+       "beast"
+      ],
+      "tokens": 2773
+     },
+     "monument": {
+      "ids": [
+       "monument"
+      ],
+      "tokens": 1275
+     },
+     "building": {
+      "ids": [
+       "building"
+      ],
+      "tokens": 2244
+     },
+     "structure-medium": {
+      "ids": [
+       "building"
+      ],
+      "tokens": 2244
+     },
+     "structure-large": {
+      "ids": [],
+      "tokens": 0
+     },
+     "structure-fort": {
+      "ids": [],
+      "tokens": 0
+     },
+     "vessel": {
+      "ids": [
+       "vessel"
+      ],
+      "tokens": 1071
+     }
+    }
+   }
+  },
+  "hours": {
+   "Google, oggi": {
+    "seme": {
+     "prima": 0.1735554612047823,
+     "dopo": 0.06189509139331696
+    }
+   },
+   "tokens": {
+    "seme": {
+     "prima": 2580.4819129368484,
+     "dopo": 964.0974862047821
+    }
+   },
+   "Google, dall’1/12": {
+    "seme": {
+     "prima": 0.3117694074187614,
+     "dopo": 0.11396519748620475
+    }
+   },
+   "OpenRouter, dall’1/12": {
+    "seme": {
+     "prima": 0.1601331094727161,
+     "dopo": 0.05683841442366645
+    }
+   }
+  }
+ },
+ "fewShot": {
+  "il forte dell’autore, intero (forte-handmade.xml)": 10354,
+  "il forte: il ciclo che allarga il mastio (<markov> con l’uscita z)": 131,
+  "il forte: il cortile a bracci che si fermano a caso (il primo <markov>)": 118,
+  "il forte: i piani del mastio, uno dopo l’altro finché il 50 % lo ferma": 1125,
+  "il forte: le viste in testo (forte-v1-viste.txt)": 2894,
+  "riferimento del banco: forte.xml": 9685,
+  "riferimento del banco: palazzina.xml": 10331,
+  "riferimento del banco: tempio.xml": 6453,
+  "riferimento del banco: cantiere.xml": 3758,
+  "riferimento del banco: cantina.xml": 4503,
+  "la villetta offline (MOCK_STRUCTURE_PROGRAM)": 4616,
+  "parte del seme: part-battlements.xml": 743,
+  "parte del seme: part-cellar.xml": 4408,
+  "parte del seme: part-door.xml": 707,
+  "parte del seme: part-leaf.xml": 1317,
+  "parte del seme: part-slits.xml": 817,
+  "parte del seme: part-stair.xml": 2797,
+  "parte del seme: part-wheel.xml": 5743,
+  "parte del seme: part-window.xml": 2148
+ }
+}

@@ -411,6 +411,13 @@ suoi test di conformità girati da `it.fails` a `it`. Le stime sono nella scala 
 | A1-13 | **L'esportazione**: `src/mj/export.ts` (la tabella del § 3.8), il testo, le risorse e la riga di `models.xml`; dove si offre (laboratorio, editor, sito) | claude · high · 6% | A1-8 | ogni programma esportabile del seme e dei test: l'esportato nel riferimento = il nostro motore |
 | A1-14 | **La varianza, dopo**: la stessa misura di questo task sul motore allineato e, con l'autore, una prova pagata degli Scultori coi prompt nuovi | claude · high · 3% (più la prova pagata) | A1-11, A1-12 | — |
 
+**A1-10 è fatto** (T535, [`misure-a1-10.md`](scultori-specializzati/misure-a1-10.md)): il nucleo e l'Architetto insegnano la semantica
+dell'originale (i rami come cicli, `p` moneta della sola `prl`, `path` che rifà e il ciclo che toglie la partenza raggiunta, i nodi di una
+`map` come suoi figli e la corsa che finisce dopo di lei, i piani a moneta su una cella sola, le vie fra le porte, le forme come ancore e la
+crescita che varia); ogni idioma del prompt gira sul motore allineato in `tests/sculptor-architect-guide.test.ts` (la composizione dentro una
+sequenza annidata vi riempie il piano, fra i figli della map no; i piani a moneta, le vie, le radici); +315 token al nucleo, +247 all'Architetto.
+Il Musicista e il Cartografo, che scrivono anche loro programmi, non sono toccati.
+
 **A1-8 è fatto** (T533, [ADR-0278](../adr/0278-la-migrazione-0-10-0-11.md), [`migrazione.md`](../../lab/banco/conformita/migrazione.md)):
 dal kernel 0.11.0 ogni programma gira con la semantica dell'originale (`DEFAULT_SEMANTICS`), la nostra solo dove si chiede (il rilievo
 collinare, su cui i luoghi sono pianificati, i banchi, i test del flusso di prima); con `mj` un `<import>` di una sequenza è scritto al suo

@@ -26,24 +26,22 @@ ends in a cornice, a parapet, a railing, a dome.
 ## The method: three levels, one program
 ```xml
 <sequence values="BHE" symmetry="(xy)" soil="E" origin="bottom">
-  <map scale="1/5 1/5 1" values="BHE…every letter of the plan…" symmetry="()">
+  <map scale="1/5 1/5 1" values="BHE…every letter of the plan…">
     <rule in="E" out="E"/><rule in="H" out="H"/>
-    <sequence symmetry="(xy)">
-      <!-- A. the composition, on the plan (z=0) of a grid five times smaller: a cell is 5 voxels, a third of a tile -->
-    </sequence>
-    <map scale="5 5 1" values="BE…every letter of the full grid, the parts' too…" symmetry="()">
+    <!-- A. the composition, on the plan (z=0) of a grid five times smaller: a cell is 5 voxels, a third of a tile -->
+    <map scale="5 5 1" values="BE…every letter of the full grid, the parts' too…">
       <rule in="w" out="wwwww/wwwww/wwwww/wwwww/wwwww"/> …one rule per plan letter: a block of 5 × 5…
-      <sequence symmetry="(xy)">
-        <!-- B. the heights: every plan letter rises as a column, by steps -->
-        <!-- C. the full scale: the doors and the parts included, windows, roofs, cleaning -->
-      </sequence>
+      <!-- B. the heights: every plan letter rises as a column, by steps -->
+      <!-- C. the full scale: the doors and the parts included, windows, roofs, cleaning -->
     </map>
   </map>
   <color …/> … <action name="open" label="Apri la porta">…</action>
 </sequence>
 ```
 `soil="E"` is the soil of the world (the kernel writes it over the bottom layer at every size) and `origin="bottom"` puts H at its centre; the
-first `map` brings them down (`in="E" out="E"`, `in="H" out="H"`). The plan is **a fifth of the
+first `map` brings them down (`in="E" out="E"`, `in="H" out="H"`). A map's nodes are its children after its rules, never inside a
+`<sequence>` (inside a node a sequence is a loop: the composition would run again and again); the second map is the first's last
+node, and when its nodes end the run ends. The plan is **a fifth of the
 box: 20 × 20 cells at Large, 30 × 30 at Huge, 100 × 100 at Gargantuan**: write rules that do not depend on it, anchored to H, to
 what is there, to the edge. The second `map` comes back to the box (5 × 5 × 1 for every cell: a plan letter without a rule leaves air), so the
 same program serves every size. **One letter, one meaning**: a letter that is a wall must never also be a step or a marker. The plan letters
@@ -83,6 +81,8 @@ of a line, the centre), never a `prl` with `p` on every cell of an edge (that fr
 <all steps="4"><rule in="Kc" out="*K"/><rule in="K*/*c" out="**/*K"/></all>
 <!-- the zone of the stair: along a wall, two cells from the next wall (the landing), four cells long and two wide -->
 <one in="wwwwwww/whhhhhh/whhhhhh" out="*******/***ssss/***ssss" symmetry="()" steps="1"/>
+<!-- ways that vary: from every door y the shortest way over the yard c to the road r or a way already made, straight while it can; the first child takes a joined door out (a path alone never ends) -->
+<markov><one in="yr" out="Yr"/><path from="y" to="r" on="c" color="r" inertia="True"/></markov>
 ```
 - **The door** of the building to the front, in the middle, 3 cells wide (15 voxels), the road straight to the edge; a gate in a ring wall
   is also a door, under a gatehouse of its own letter, taller than the wall.
@@ -92,22 +92,30 @@ of a line, the centre), never a `prl` with `p` on every cell of an edge (that fr
 - **An inner wall**: a row of its letter from wall to wall (`<all in="[Hj]h" out="*j" symmetry="(x)"/>`, then `[hj]E`), a storey high.
 
 ## Loops: grow until a mark stops it
-`<markov>` repeats: at each step the first child that finds something does one step, and when the LAST one works they all start again
-(their steps counted anew); it ends when no child finds anything. So `<markov><sequence>…</sequence></markov>` is a loop whose body starts
-from its first child at every step: the exit first, the mark spreading next, the growth last. A keep that grows a ring a turn until a rare
-mark stops it, its size the seed's and the room's, never a number of steps (`p` is per cell: the larger the keep, the sooner it stops):
+Inside a node a `<sequence>` or a `<markov>` is a loop: it keeps the turn until it ends, then is asked again from its first child, until
+a whole round finds nothing. `<markov><sequence>…</sequence></markov>` says so: each round runs the body in order, each child as long as it
+works, and the loop ends when the body has no work left. A keep that grows a ring a round until a rare mark stops it, its size the seed's
+and the room's, never a number of steps (`p` is per cell: the larger the keep, the sooner it stops):
 ```xml
 <markov><sequence>
-  <prl p="0.0015" in="i" out="z"/>      <!-- the exit: now and then a cell of the keep becomes the mark z -->
-  <prl in="iz" out="zz"/>               <!-- the mark covers the keep; meanwhile nothing grows -->
+  <prl p="0.0015" in="i" out="z"/>      <!-- the exit: now and then a cell of the keep becomes the mark z; a round with no coin goes on -->
+  <prl in="iz" out="zz"/>               <!-- the mark covers the keep; then nothing grows -->
   <all steps="1"><rule in="[Hi]u" out="*i"/><rule in="[Hi]*/*u" out="**/*i"/><rule in="Ei" out="Ez"/></all>   <!-- else a ring in its room u; at its edge, the mark -->
 </sequence></markov>
 <prl in="z" out="i"/><prl in="u" out="E"/>
 ```
 The room first: `<prl in="***/*E*/***" out="***/*u*/***"/><prl in="Eu" out="*E" steps="6"/>` (the lot less what the yard and the walls
-need). A `<sequence>` that is not the last child runs through across the steps: storeys at a coin are `<markov><sequence>…a storey, its
-mark M turned into N…</sequence><prl p="0.5" in="N" out="M"/><all in="N" out="M" steps="1"/></markov>`; heads, N goes back and nothing
-else works, the loop ends; tails, the last child does it and all start again, one storey more. The storeys the checks want go before it.
+need). Storeys at a coin: every node of the body reads the storey's head, and one coin a round falls on one cell; heads, a new head;
+tails, the head goes and the next round finds nothing (a coin on every cell of the head would split it):
+```xml
+<markov><sequence>
+  <all in="B e" out="e X" steps="31"/>  <!-- the storey: the head e rises, leaving the wall X -->
+  <all in="B e" out="Z F" steps="1"/>   <!-- its slab F; over it the layer Z waits -->
+  <one in="Z" out="C" steps="1"/><prl in="C" out="e" p="0.5" steps="1"/>   <!-- one cell of it carries the coin: heads, a head -->
+  <all in="eZ" out="*e"/><all in="[ZC]" out="B"/>                         <!-- the layer follows it, or goes -->
+</sequence></markov>
+```
+The storeys the checks want go before it.
 
 ## Textures: `<convchain>` on the plan
 `<convchain on="c" black="c" white="l" n="3" steps="8"><sample>cccllll/cccllll/ccclllc/llccccc/llcccll/lllccll/cllllcc</sample></convchain>`:
