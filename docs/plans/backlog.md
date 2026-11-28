@@ -7407,3 +7407,12 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Test: i test della coda e dei varchi, `tests/sicurezza/`, suite intera e typecheck coi turni.
 - Browser: no.
 - Quando è fatto: un registro rovinato non azzera mai la spesa contata (test); la coda si ferma con un motivo leggibile. Sicurezza: tocca i tetti di spesa: nell'esito «sicurezza: …».
+
+### T588 · Integrare T585 nel base (conflitto in AGENTS.md) — `da fare`
+- Pipeline: claude · sforzo medium · stima 2% · approvato · priorità 0
+- Step: 45
+- Contesto: `integra T585` (la via diretta ad Anthropic, `AnthropicGate`, V-050, ADR-0291 già rinumerato nel suo branch da 0290, kernel 0.12.3) si è fermato su un conflitto in `AGENTS.md`: nel frattempo sono entrati nel base T579 (AGENTS.md da 133 a 70 KiB: comandi, script, `.env` e file uno per uno spostati in `docs/architettura-dettagli.md#comandi` e `#struttura`), T586, T572 e T573 (kernel 0.12.2, ADR-0289 e ADR-0290). Nasce da T585: `dossier T585`, `traccia T585`.
+- Cosa fare: nel worktree `git merge task/T585`; in `AGENTS.md` le aggiunte di T585 restano, ma ciò che riguarda comandi, opzioni (`npm run genera -- --via diretta|coda`), variabili `.env` (`ANTHROPIC_API_KEY`, `ANTHROPIC_FABLE`, `ANTHROPIC_TETTO_GIORNALIERO`, `QUINE_ANTHROPIC`) e file uno per uno va nelle sezioni `#comandi` e `#struttura` di `docs/architettura-dettagli.md`, come T579 ha fatto per il resto; nel nucleo restano la regola 9 e le righe brevi; la versione resta 0.12.3 (Z sopra il base 0.12.2) in `package.json`, `src/kernel/version.ts`, `universe/universe.json`; nessun rimando di T585 ad ADR-0290 dove intende il suo (ora 0291); il censimento del glossario si rigenera con `node tools/glossario/glossario.mjs`, mai a mano; typecheck e suite intera coi turni (`node node_modules/vitest/vitest.mjs run`).
+- Test: suite intera e typecheck coi turni; `tests/documenti.test.ts`, `tests/pipeline.test.ts` e `tests/sicurezza/` verdi.
+- Browser: no (T585 l'ha già verificato).
+- Quando è fatto: commit su `task/T588`; poi l'orchestratore integra T588, e `integra T585` toglie worktree e branch. Sicurezza: nessuna superficie nuova oltre V-050 di T585.
