@@ -5,12 +5,14 @@
 //
 // Every run is priced at Anthropic's list (`anthropicCost` on the tokens the CLI says, `priceRun`), with the CLI's own figure beside it, in a
 // ledger next to the queue (`universes/.queue/spesa-api-claude.json`, by month); past the ceiling the queue stops serving (`capReached`), and
-// an answer of the API that says the credits are over stops it too (`CREDITS_OVER`). Nothing of the kernel changes.
+// an answer of the API that says the credits are over stops it too (`CREDITS_OVER`). Nothing of the kernel changes. The ledger is written
+// with fsync and a spare (`server/spendFile.ts`, T587), and one that does not read stops the queue: it never counts the spend from zero.
 
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { ANTHROPIC_PRICES, anthropicCost } from '../../src/kernel/ai/prices';
+import { readSpendFile, writeSpendFile } from '../../server/spendFile';
 
 /** The variable the CLI reads its API key from. */
 export const API_KEY_VAR = 'ANTHROPIC_API_KEY';
@@ -204,6 +206,8 @@ export interface ApiLedger {
   servitore?: { pid: number; dal: string };
   /** Why the queue stopped serving, and when. */
   fermo?: { motivo: string; t: string };
+  /** Only in memory, never on disk: the file and its spare do not read, and why (T587). */
+  illeggibile?: string;
 }
 
 /** How many runs the ledger keeps one by one. */
@@ -213,34 +217,45 @@ export const ledgerFile = (dir: string) => path.join(dir, API_LEDGER);
 
 export const monthOf = (d: Date = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
 
-/** The ledger as it is on disk; a file that does not read is an empty ledger. */
-export function readLedger(dir: string): ApiLedger {
-  try {
-    const l = JSON.parse(fs.readFileSync(ledgerFile(dir), 'utf8'));
-    if (l && typeof l === 'object') return { ...l, mesi: l.mesi && typeof l.mesi === 'object' ? l.mesi : {}, ultime: Array.isArray(l.ultime) ? l.ultime : [] };
-  } catch {
-    /* none yet */
-  }
-  return { mesi: {}, ultime: [] };
+/** A ledger as the file has it, or undefined when it has not its shape (the months are a must: every ledger written has them). */
+export function ledgerOf(data: unknown): ApiLedger | undefined {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return undefined;
+  const l = data as Partial<ApiLedger> & Record<string, unknown>;
+  if (!l.mesi || typeof l.mesi !== 'object' || Array.isArray(l.mesi)) return undefined;
+  if (l.ultime !== undefined && !Array.isArray(l.ultime)) return undefined;
+  const out = { ...l, mesi: l.mesi, ultime: Array.isArray(l.ultime) ? l.ultime : [] } as ApiLedger;
+  delete out.illeggibile;
+  return out;
 }
 
+/**
+ * The ledger as it is on disk (T587): none yet is an empty ledger; a file that does not read is taken from its spare (`.bak`); and when
+ * neither reads, a ledger that says so (`illeggibile`, stopped with the reason): the spend counted is not known, so the ceiling holds as
+ * reached (`capReached`) and nothing writes over the file (`writeLedger`, `markLedger`, `recordCall`) until a hand mends it.
+ */
+export function readLedger(dir: string): ApiLedger {
+  const r = readSpendFile(ledgerFile(dir), ledgerOf);
+  if (r.state === 'ok') return r.value;
+  if (r.state === 'none') return { mesi: {}, ultime: [] };
+  const why = `il registro della spesa API non si legge (${r.reason}): la spesa contata non è nota e la coda non serve finché non lo si ripara a mano (${ledgerFile(dir)})`;
+  return { mesi: {}, ultime: [], illeggibile: why, fermo: { motivo: why, t: new Date().toISOString() } };
+}
+
+/** Writes the ledger whole, the one before kept as the spare; never a ledger that did not read (it would count the spend from zero). */
 export function writeLedger(dir: string, l: ApiLedger): void {
-  fs.mkdirSync(dir, { recursive: true });
-  const file = ledgerFile(dir);
-  const tmp = `${file}.${process.pid}.tmp`;
-  fs.writeFileSync(tmp, `${JSON.stringify(l, null, 2)}\n`);
-  fs.renameSync(tmp, file);
+  if (l.illeggibile) throw new Error(l.illeggibile);
+  writeSpendFile(ledgerFile(dir), `${JSON.stringify(l, null, 2)}\n`, ledgerOf);
 }
 
 /** What the month of `now` has spent. */
 export const spentIn = (l: ApiLedger, now: Date = new Date()): ApiMonth => l.mesi[monthOf(now)] ?? { speso: 0, spesoCli: 0, chiamate: 0 };
 
-/** Whether the ceiling is reached in the month of `now`. */
-export const capReached = (l: ApiLedger, cap: number, now: Date = new Date()): boolean => spentIn(l, now).speso >= cap;
+/** Whether the ceiling is reached in the month of `now`; a ledger that did not read has it reached. */
+export const capReached = (l: ApiLedger, cap: number, now: Date = new Date()): boolean => !!l.illeggibile || spentIn(l, now).speso >= cap;
 
 const cents = (v: number) => Math.round(v * 1e6) / 1e6;
 
-/** Writes one run in the ledger, in the month of `now`. */
+/** Writes one run in the ledger, in the month of `now`; on a ledger that did not read it throws, writing nothing. */
 export function recordCall(dir: string, call: Omit<ApiCall, 't'>, now: Date = new Date()): ApiLedger {
   const l = readLedger(dir);
   const m = spentIn(l, now);
@@ -253,6 +268,8 @@ export function recordCall(dir: string, call: Omit<ApiCall, 't'>, now: Date = ne
 /** Marks in the ledger who serves now (and with which ceiling), or why it stopped. */
 export function markLedger(dir: string, change: Partial<Pick<ApiLedger, 'tetto' | 'servitore' | 'fermo'>>): void {
   const l = readLedger(dir);
+  // A ledger that did not read stays as it is: its reason is already the stop.
+  if (l.illeggibile) return;
   writeLedger(dir, { ...l, ...change });
 }
 

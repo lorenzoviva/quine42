@@ -187,10 +187,11 @@ describe('T542 — la coda servita con la CLI finta', () => {
     for (const f of files) expect(fs.readFileSync(f, 'utf8'), f).not.toContain(KEY);
   });
 
-  it('il registro si legge anche guasto, e tiene le chiamate del mese', () => {
+  it('un registro guasto non è un registro vuoto (T587); riscritto, tiene le chiamate del mese', () => {
     const d = temp();
     fs.writeFileSync(path.join(d, API_LEDGER), '{rotto');
-    expect(readLedger(d)).toEqual({ mesi: {}, ultime: [] });
+    expect(readLedger(d)).toMatchObject({ mesi: {}, ultime: [], illeggibile: expect.stringMatching(/non si legge/) });
+    expect(capReached(readLedger(d), 100, NOW)).toBe(true);
     writeLedger(d, { mesi: { '2026-10': { speso: 99, spesoCli: 99, chiamate: 300 } }, ultime: [] });
     expect(capReached(readLedger(d), 100, NOW)).toBe(false);
     recordCall(d, { model: 'claude-opus-5-5', input: 1, written5m: 0, written1h: 0, read: 0, output: 0, usd: 100, esito: 'ok' }, NOW);

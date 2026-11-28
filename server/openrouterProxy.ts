@@ -26,6 +26,7 @@ import { carriesWandererText } from '../src/kernel/fourthwall';
 import { writeAtomic } from './lockedFile';
 import { validWandererId } from '../src/kernel/wandererIds';
 import type { KeyHolders, KeyPolicy } from '../src/kernel/credits';
+import { dailySpend, restoreDaily, writeSpendFile } from './spendFile';
 
 export { PAID_BY_HEADER, PAYERS_HEADER };
 export type { KeyLimits };
@@ -496,20 +497,15 @@ export class OpenRouterGate {
     this.roll();
     const file = this.opts.ledgerFile;
     if (!file) return;
-    try {
-      const j = JSON.parse(fs.readFileSync(file, 'utf8'));
-      if (j.day === this.day && Number.isFinite(j.spent) && j.spent > 0) this.spent = j.spent;
-    } catch {
-      /* never saved: nothing spent yet */
-    }
+    // A file that does not read is not nothing spent (T587): its spare, or the day's ceiling.
+    this.spent = restoreDaily(file, { day: 'day', spent: 'spent' }, this.day, this.cap, 'OpenRouter');
   }
 
   private save(): void {
     const file = this.opts.ledgerFile;
     if (!file) return;
     try {
-      fs.mkdirSync(path.dirname(file), { recursive: true });
-      fs.writeFileSync(file, JSON.stringify({ day: this.day, spent: this.spent }));
+      writeSpendFile(file, JSON.stringify({ day: this.day, spent: this.spent }), dailySpend('day', 'spent'));
     } catch (e) {
       console.warn(`spesa di OpenRouter non salvata: ${(e as Error).message}`);
     }

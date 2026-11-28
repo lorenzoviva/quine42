@@ -573,6 +573,17 @@ Modello di una voce:
 - Test: `tests/sicurezza/anthropic.test.ts`, `tests/anthropic.test.ts`
 - Esito: chiusa da T585 (ADR-0291), 28/11/2026, branch `task/T585`: le contromisure nascono con il varco; la prova pagata (`lab/banco/anthropic/prova.md`) passa dal varco vero.
 
+### V-051 · Un file di spesa rovinato da un crash azzera il tetto
+- Gravità: media (oggi: alta per la coda sui crediti API, che spende soldi veri senza un tetto di Anthropic)
+- Stato: `chiusa`
+- Superficie: il registro della coda sui crediti API (`universes/.queue/spesa-api-claude.json`, `readLedger`/`writeLedger` in `tools/abbonamenti/api.ts`, `serveOne`/`serve` in `tools/abbonamenti/servi.ts`, `readApiLedger` del generatore in `tools/pipeline/generatore.mjs`), la spesa del giorno dei varchi (`universes/.gemini-spend.json`, `.typesafe-spend.json`, `.openrouter-spend.json`: `restore`/`save` di `GeminiGate`, `TypeSafeGate`, `OpenRouterGate`), `server/spendFile.ts`, `writeAtomic` in `server/lockedFile.ts`
+- Proprietà violata: un tetto di spesa conta ciò che è stato speso anche dopo un crash; un file che non si legge non è un file che non c'è
+- Prova: test (T587); dal vero il 28/11/2026, 20:26Z: dopo un salto della corrente il registro della coda era fatto di soli byte nulli, e `readLedger` lo avrebbe letto come vuoto (48,17 $ spesi, il tetto di 100 $ ripartito da zero); i varchi scrivevano con `writeFileSync`, senza temporaneo né `fsync`, e leggevano un file rotto come zero
+- Contromisura: ogni file di spesa si scrive con `writeSpendFile` (`server/spendFile.ts`): il testo buono di prima nella riserva `.bak`, un testo che non si legge da parte (`.rovinato`), poi `writeAtomic` (temporaneo, `fsync`, rename, `fsync` della cartella dove il sistema lo lascia). `readSpendFile` distingue «non c'è» da «non si legge» e prova la riserva (anche col file cancellato a mano). Quando neanche la riserva si legge: la coda non prende niente e il servitore non parte (`illeggibile`, il motivo in `fermo`, `capReached` vero, nessuna scrittura sopra il file finché una mano non lo ripara), il generatore aspetta; un varco conta il giorno al suo tetto se il file rovinato è di oggi (`restoreDaily`), zero se è di un altro giorno. Il ledger dei saldi (`server/ledger.ts`) scriveva già con `fsync` e rifiuta di scrivere su un archivio che non si legge: resta com'è
+- Task: T587
+- Test: `tests/sicurezza/registri-spesa.test.ts`, `tests/abbonamenti-api.test.ts`
+- Esito: chiusa da T587 (ADR-0292), 28/11/2026, branch `task/T587`. Non provato con un vero salto della corrente: i test scrivono a mano i byte nulli e il JSON troncato.
+
 ## Le prove dell'autore
 
 Chi prova ogni voce (T137). Le lettere sono le prove `V-NNN.x`: del kit (`npm run sicurezza:prove`, `tools/sicurezza/catalogo.mjs`) e di [`prove-f12.md`](prove-f12.md); i test stanno in `tests/sicurezza/`. Le misure in [`esiti/`](esiti/). `tests/sicurezza-kit.test.ts` controlla che la tabella e il catalogo dicano le stesse prove: una voce nuova ha qui la sua riga.
@@ -629,6 +640,7 @@ Chi prova ogni voce (T137). Le lettere sono le prove `V-NNN.x`: del kit (`npm ru
 | V-048 | — | — | `automi.test.ts` | `world.field_add` e i tetti degli automi si vedono solo dentro il kernel e la sandbox: li prova tests/sicurezza/automi.test.ts |
 | V-049 | — | — | `vento.test.ts` | il vento sul filo si prova sul kernel e sul server di sessione coi collegamenti finti, `world.wind` dentro la sandbox: tests/sicurezza/vento.test.ts |
 | V-050 | — | — | `anthropic.test.ts` | il kit non ha la chiave di Anthropic e non esce sulla rete: il varco si prova con Anthropic finto, tests/sicurezza/anthropic.test.ts |
+| V-051 | — | — | `registri-spesa.test.ts` | un file di spesa rovinato da un crash non si fa da fuori: lo prova tests/sicurezza/registri-spesa.test.ts scrivendo a mano byte nulli e JSON troncato |
 
 ## Ciò che nessuna voce copre ancora
 

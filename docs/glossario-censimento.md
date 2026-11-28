@@ -107,7 +107,7 @@ gli ADR restano come sono (sono storia). Per ciò che una rinomina tocca davvero
 | Fascia | `zona` | 3 (1) | 0 (0) | 88 (20) | 0 (0) |
 | Fascia | `regione` | 46 (11) | 0 (0) | 120 (25) | 6 (1) |
 | Fascia | `piano` | 35 (14) | 0 (0) | 641 (119) | 4 (4) |
-| Viaggio | `salto` | 9 (3) | 0 (0) | 145 (30) | 0 (0) |
+| Viaggio | `salto` | 9 (3) | 0 (0) | 147 (31) | 0 (0) |
 | Viaggio | `teletrasporto` | 5 (3) | 0 (0) | 5 (3) | 0 (0) |
 | Viaggio | `warp` | 0 (0) | 0 (0) | 0 (0) | 0 (0) |
 | Viaggio | `iperspazio` | 0 (0) | 0 (0) | 0 (0) | 0 (0) |
@@ -181,7 +181,7 @@ gli ADR restano come sono (sono storia). Per ciò che una rinomina tocca davvero
 | Simbolo | `#12` | 284 (94) | 8 (4) | 215 (76) | 34 (14) |
 | Simbolo | `codice` | 54 (21) | 0 (0) | 302 (104) | 10 (3) |
 | Simbolo | `colore` | 23 (10) | 0 (0) | 97 (37) | 6 (3) |
-| Programma incluso | `include` | 531 (112) | 2 (1) | 86 (16) | 11 (7) |
+| Programma incluso | `include` | 532 (113) | 2 (1) | 86 (16) | 11 (7) |
 | Programma incluso | `sottoprogramma` | 0 (0) | 0 (0) | 0 (0) | 0 (0) |
 | Programma incluso | `percorso` | 11 (4) | 0 (0) | 43 (27) | 0 (0) |
 | Parte abitabile | `componente` | 10 (4) | 0 (0) | 90 (38) | 0 (0) |
@@ -191,8 +191,8 @@ gli ADR restano come sono (sono storia). Per ciò che una rinomina tocca davvero
 | Area di un modello | `regione` | 46 (11) | 0 (0) | 120 (25) | 6 (1) |
 | Semantica dell'originale | `modalità` | 6 (5) | 0 (0) | 36 (20) | 1 (1) |
 | Semantica dell'originale | `flusso` | 2 (1) | 0 (0) | 23 (13) | 0 (0) |
-| Lista dell'originale | `coda` | 49 (8) | 0 (0) | 264 (49) | 0 (0) |
-| Registro compattato | `registro` | 11 (9) | 0 (0) | 316 (96) | 1 (1) |
+| Lista dell'originale | `coda` | 49 (8) | 0 (0) | 274 (50) | 0 (0) |
+| Registro compattato | `registro` | 12 (10) | 0 (0) | 325 (97) | 1 (1) |
 | Porto dei programmi | `conversione` | 0 (0) | 0 (0) | 3 (3) | 0 (0) |
 | Porto dei programmi | `traduzione` | 0 (0) | 0 (0) | 2 (2) | 0 (0) |
 | Guardia della corsa che non finisce | `diagnosi` | 0 (0) | 0 (0) | 4 (4) | 0 (0) |
@@ -246,7 +246,7 @@ gli ADR restano come sono (sono storia). Per ciò che una rinomina tocca davvero
 | Programma di mestiere | `script` | 42 (19) | 0 (0) | 305 (95) | 85 (12) |
 | Programma di mestiere | `job` | 323 (29) | 2 (2) | 48 (10) | 7 (2) |
 | Comportamento | `azione` | 49 (16) | 0 (0) | 120 (45) | 1 (1) |
-| Comportamento | `task` | 546 (44) | 0 (0) | 604 (226) | 0 (0) |
+| Comportamento | `task` | 546 (44) | 0 (0) | 605 (227) | 0 (0) |
 | Deposito del luogo | `magazzino` | 6 (3) | 0 (0) | 45 (13) | 0 (0) |
 | Deposito del luogo | `granaio` | 0 (0) | 0 (0) | 3 (1) | 0 (0) |
 | Deposito del luogo | `scorta` | 0 (0) | 0 (0) | 1 (1) | 0 (0) |
@@ -299,7 +299,7 @@ gli ADR restano come sono (sono storia). Per ciò che una rinomina tocca davvero
 | Capo indossato | `abito` | 1 (1) | 0 (0) | 2 (1) | 0 (0) |
 | Capo indossato | `vestito` | 0 (0) | 0 (0) | 18 (6) | 0 (0) |
 | Zona del corpo | `slot` | 783 (45) | 10 (1) | 131 (25) | 5 (2) |
-| Zona del corpo | `parte` | 64 (19) | 0 (0) | 434 (136) | 9 (5) |
+| Zona del corpo | `parte` | 64 (19) | 0 (0) | 436 (137) | 9 (5) |
 | Corpo vestito | `skin` | 86 (4) | 4 (3) | 67 (6) | 892 (34) |
 | Ricetta | `crafting` | 5 (4) | 0 (0) | 3 (2) | 0 (0) |
 | Uso di un oggetto | `funzione` | 2 (2) | 0 (0) | 61 (34) | 0 (0) |
@@ -310,11 +310,11 @@ gli ADR restano come sono (sono storia). Per ciò che una rinomina tocca davvero
 | Stato | `buff` | 0 (0) | 0 (0) | 0 (0) | 0 (0) |
 | Runa | `simbolo` | 19 (3) | 0 (0) | 45 (11) | 0 (0) |
 | Runa | `glifo` | 1 (1) | 0 (0) | 18 (12) | 0 (0) |
-| Frase | `hand` | 390 (62) | 8 (5) | 16 (8) | 3 (3) |
+| Frase | `hand` | 391 (63) | 8 (5) | 16 (8) | 3 (3) |
 | Frase | `sentence` | 25 (10) | 3 (3) | 0 (0) | 1 (1) |
-| Frase | `mano` | 34 (14) | 0 (0) | 366 (102) | 12 (8) |
+| Frase | `mano` | 34 (14) | 0 (0) | 369 (103) | 12 (8) |
 | Incidere | `engrave` | 0 (0) | 0 (0) | 0 (0) | 0 (0) |
-| Incidere | `scrivere` | 12 (6) | 0 (0) | 75 (51) | 1 (1) |
+| Incidere | `scrivere` | 12 (6) | 0 (0) | 77 (52) | 1 (1) |
 | Pronunciare | `lanciare` | 0 (0) | 0 (0) | 1 (1) | 0 (0) |
 | Incantesimo | `magia` | 19 (7) | 0 (0) | 48 (16) | 6 (1) |
 | Lessico | `glossario` | 1 (1) | 0 (0) | 62 (17) | 0 (0) |
@@ -327,7 +327,7 @@ gli ADR restano come sono (sono storia). Per ciò che una rinomina tocca davvero
 | Parte del mondo | `sottoprogramma` | 0 (0) | 0 (0) | 0 (0) | 0 (0) |
 | Musicista | `Compositore` | 0 (0) | 0 (0) | 2 (1) | 0 (0) |
 | Mobile dell'interno | `furnishing` | 17 (6) | 0 (0) | 8 (4) | 0 (0) |
-| Registro del Concilio | `registro` | 11 (9) | 0 (0) | 316 (96) | 1 (1) |
+| Registro del Concilio | `registro` | 12 (10) | 0 (0) | 325 (97) | 1 (1) |
 | Registro del Concilio | `log` | 371 (60) | 1 (1) | 56 (28) | 6 (5) |
 | Sessione del Concilio | `sessione` | 45 (18) | 0 (0) | 184 (63) | 12 (1) |
 | Generazione differita | `pregenerazione` | 0 (0) | 0 (0) | 0 (0) | 0 (0) |
@@ -351,9 +351,11 @@ gli ADR restano come sono (sono storia). Per ciò che una rinomina tocca davvero
 | Titolare | `owner` | 55 (13) | 0 (0) | 4 (2) | 2 (2) |
 | Regione del master | `mare` | 14 (8) | 0 (0) | 140 (30) | 0 (0) |
 | Commissione | `fee` | 97 (17) | 0 (0) | 23 (4) | 10 (2) |
-| Tetto | `cap` | 424 (62) | 1 (1) | 28 (17) | 15 (3) |
+| Tetto | `cap` | 430 (63) | 1 (1) | 29 (18) | 15 (3) |
+| Riserva del file di spesa | `backup` | 2 (1) | 0 (0) | 17 (5) | 0 (0) |
+| Riserva del file di spesa | `copia` | 5 (3) | 0 (0) | 144 (58) | 3 (3) |
 | Guasto | `fault` | 271 (28) | 1 (1) | 27 (12) | 1 (1) |
-| Guasto | `errore` | 95 (34) | 0 (0) | 79 (43) | 3 (1) |
+| Guasto | `errore` | 96 (35) | 0 (0) | 79 (43) | 3 (1) |
 | Versione del kernel | `release` | 37 (16) | 0 (0) | 9 (4) | 7 (2) |
 | Versione del kernel | `edizione` | 0 (0) | 0 (0) | 0 (0) | 0 (0) |
 | Intervallo dei kernel | `compatibilità` | 0 (0) | 0 (0) | 3 (3) | 0 (0) |

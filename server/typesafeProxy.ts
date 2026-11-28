@@ -4,14 +4,13 @@
 // origin; the production server does not serve it, ADR-0112), and `direct()`, for the worlds of many, which ask over their channel
 // (ADR-0110). The key never reaches the browser, the bundle, a world or a universe.
 
-import fs from 'node:fs';
-import path from 'node:path';
 import type { Connect, Plugin } from 'vite';
 import type { ServerResponse } from 'node:http';
 import { accessRefusal, readBody, STATUS_CAP, TooLarge } from './geminiProxy';
 import { costOf } from '../src/kernel/ai/prices';
 import { JEV_MAX_BODY, JEV_MAX_QUESTIONS, JEV_MODELS } from '../src/kernel/ai/decisions';
 import { carriesWandererText } from '../src/kernel/fourthwall';
+import { dailySpend, restoreDaily, writeSpendFile } from './spendFile';
 
 const UPSTREAM = 'https://api.typesafe.ai/v1/systemone';
 /** USD a day, unless `.env` says otherwise (TYPESAFE_TETTO_GIORNALIERO): at 0.042 $ a million tokens, some twenty million. */
@@ -164,20 +163,15 @@ export class TypeSafeGate {
     this.roll();
     const file = this.opts.ledgerFile;
     if (!file) return;
-    try {
-      const j = JSON.parse(fs.readFileSync(file, 'utf8'));
-      if (j.day === this.day && Number.isFinite(j.spent) && j.spent > 0) this.spent = j.spent;
-    } catch {
-      /* never saved: nothing spent yet */
-    }
+    // A file that does not read is not nothing spent (T587): its spare, or the day's ceiling.
+    this.spent = restoreDaily(file, { day: 'day', spent: 'spent' }, this.day, this.cap, 'TypeSafe');
   }
 
   private save(): void {
     const file = this.opts.ledgerFile;
     if (!file) return;
     try {
-      fs.mkdirSync(path.dirname(file), { recursive: true });
-      fs.writeFileSync(file, JSON.stringify({ day: this.day, spent: this.spent }));
+      writeSpendFile(file, JSON.stringify({ day: this.day, spent: this.spent }), dailySpend('day', 'spent'));
     } catch (e) {
       console.warn(`spesa di TypeSafe non salvata: ${(e as Error).message}`);
     }
