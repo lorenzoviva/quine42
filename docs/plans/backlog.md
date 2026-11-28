@@ -7197,3 +7197,12 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Browser: no.
 - Quando è fatto: commit su `task/T566`; poi l'orchestratore integra T566, e `integra T537` toglie worktree e branch. Sicurezza: nessuna superficie nuova.
 - Esito: T537 fusa sopra T536 in `task/T566`; in `AGENTS.md` restano tutte e due le aggiunte (gli esempi di mxgmn, ADR-0281, e la varianza fra i semi, ADR-0282); ADR invariati; kernel 0.11.4 in version.ts, package.json e universe.json, e nelle righe di T537 di `docs/adr/README.md` e `docs/architettura-dettagli.md`; censimento del glossario rigenerato; typecheck e suite intera verdi (4436 passati, 1 fallimento atteso, 1 saltato). Sicurezza: nessuna superficie nuova.
+
+### T567 · Integrare T538 nel base (conflitto in docs/glossario-censimento.md) — `da fare`
+- Pipeline: claude · sforzo medium · stima 2% · approvato · priorità 0
+- Step: 44
+- Contesto: `integra T538` (A1-13, l'esportazione verso MarkovJunior di mxgmn, ADR-0283 dopo la rinumerazione) si è fermato su un conflitto in `docs/glossario-censimento.md`: nel frattempo il base ha integrato T537 (ADR-0282, kernel 0.11.4) via T566. Nasce da T538 e T566: `dossier T538`, `dossier T566`.
+- Cosa fare: nel worktree `git merge task/T538`; il censimento si rigenera (`node tools/glossario/glossario.mjs`) dal glossario con entrambe le aggiunte; in ogni altro file in conflitto restano entrambe le aggiunte; ADR-0282 (T537) e ADR-0283 (T538) come sono; se T538 tocca `src/kernel/`, il kernel sale a 0.11.5 (version.ts, package.json, universe.json), altrimenti resta 0.11.4; se i `node_modules` mancano, `npm ci`; typecheck e suite intera coi turni (`node node_modules/vitest/vitest.mjs run`), con i test di `src/mj/export.ts`, `tests/documenti.test.ts` e `mj-engine-hashes.json` verdi. I due test rossi noti per file non committati dell'autore (`lab/tests/ottima.test.ts`, il forte) non contano.
+- Test: suite intera e typecheck coi turni.
+- Browser: no (T538 verificato nel browser).
+- Quando è fatto: commit su `task/T567`; poi l'orchestratore integra T567, e `integra T538` toglie worktree e branch. Sicurezza: nessuna superficie nuova.
