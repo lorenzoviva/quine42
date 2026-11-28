@@ -128,6 +128,7 @@ uscita**, il doppio di Argon e Carbon, con `thinking`). Non chiamato via API in 
 | Opus 5.5 via OpenRouter (T402, 1 giro) | 4 su 4 | **0,61 $** | 228 s, 368 s | 1 su 17 | 8, 8, 9, 6 | 0 su 2 | 2 su 2 | — |
 | Fable 5.1 (T392, 2 giri) | 7 su 8 | 2,91 $ | 539 s, 739 s | 17 su 33 | 6, 8, 8, 6, 8, 8, 8 | 0 su 4 | 3 su 3 | 4,91 (0,09) |
 | **Neon** (agy, `-low`) | **10 su 12** | **0,70 $** la richiesta all'API (0,80 $ coi token di `agy`) | 261 s, 363 s | **0 su 49** | 9, 7, 9, 8, 8, 8, 8, 8, 6, 8 | **0 su 6** | **4 su 4** | 40,2 (**0,01**) |
+| **Neon via API** (T577, sotto) | **11 su 12** | **0,63 $** | 227 s, 316 s | **0 su 55** | 7, 8, 7, 9, 6, 8, 9, 7, 8, 9, 9 | **0 su 6** | **5 su 5** | 9,68 (0,05) |
 
 Per taglia (`tabella.md`): Neon **6 su 6 a Grande** (0,68 $ coi token di `agy`) e **4 su 6 a Enorme** (0,97 $); i due falliti sono entrambi il
 forte a Enorme (giri 2 e 3). Il costo per riuscita conta tutto: le riuscite, le fallite, ogni correzione e i voti dell'Artista (0,10 $ in
@@ -195,17 +196,79 @@ di Google tre giri del banco costano il 7 % della settimana che spendono anche i
 il task ha speso **0,10 $** sulla chiave di Google (i voti dell'Artista; `countTokens` è gratis): il registro della cartella è a 8,52 $ con
 i 2,42 $ di OpenRouter di T402, sotto il tetto di 10 $.
 
+### Il giro via API (T577, 28-29/11)
+
+Il passo 1 della proposta qui sotto, approvato dall'autore il 28/11: lo stesso banco, le stesse 12 strutture (forte e fattoria, Grande ed
+Enorme, tre giri), lo Scultore Neon **sulla chiave di Gemini** al ragionamento del gioco (`low`), l'Artista su 3.5 Flash come sempre, in una
+cartella nuova col suo registro ([`neon-api/`](neon-api/), tetto 8,8 $ per stare sotto i 10 $ con le chiamate in volo e la prova dello
+schema).
+
+```bash
+npx vite-node lab/scripts/scultore-gemini.ts -- --root ../../.. --giro neon-api --modelli gemini-4-neon --ripeti 3 --tetto 8.8 --out lab/banco/taglie/modelli/neon-api
+npx vite-node lab/scripts/scultore-gemini.ts -- --tabella --out lab/banco/taglie/modelli/neon-api       # e --concetti
+npx vite-node lab/scripts/banco-ottima.ts -- --cartella lab/banco/taglie/modelli/neon-api/gemini-4-neon,lab/banco/taglie/modelli/gemini-4-neon --tabella lab/banco/taglie/modelli/neon-api/ottima.md
+npx vite-node lab/scripts/neon-schema.ts -- --root ../../..                                             # lo schema JSON
+```
+
+**Il prezzo**: `prices.ts` non elenca Neon e il kernel non cambia. Il banco dà a ogni chiamata di `gemini-4-neon` sulla chiave il suo costo al
+listino dell'annuncio del 18/11 (`NEON_LIST` in `lab/scripts/agy-cli.ts`: 3 $/M in ingresso, 0,15 $/M in cache, 15 $/M in uscita col
+ragionamento) in `CallRecord.usd`, che il registro e il tetto leggono per primo (`listedNeon`); senza, le chiamate di Neon sarebbero costate
+0 $ al registro e il tetto non le avrebbe fermate. Il prezzo non è letto sulla pagina di Google: il task che porta Neon nel gioco lo legge e lo
+scrive con la data in `prices.ts` (anche se cambia dall'1/12, come Argon e Carbon).
+
+**La spesa**: **6,96 $** il giro (2,04 · 2,63 · 2,29 $; Neon 6,85 $, l'Artista 0,10 $) e **0,19 $** la prova dello schema: **7,15 $** in tutto,
+sotto i 10 $. Nessuna chiamata fermata dal tetto.
+
+| | Neon via API (T577) | Neon su `agy` (T516) |
+|---|---|---|
+| riuscite | **11 su 12** (Grande 6 su 6, Enorme 5 su 6: cade il forte a Enorme del giro 1) | 10 su 12 (cadono due forti a Enorme) |
+| $ a riuscita | **0,63 $** (Grande 0,59 $, Enorme 0,68 $), tutto compreso | 0,70 $ stimati alla richiesta all'API, 0,80 $ coi token di `agy` |
+| chiamate di Neon | 43 (4,6 a struttura con l'Artista) | 49 |
+| tempo a chiamata | media 56 s, mediana 53 s, **la più lunga 110 s**, 2 oltre i 90 s, **nessuna oltre i 120 s** | media 76 s, la più lunga 106 s |
+| tempo a struttura | 227 s di media, 316 s la più lunga | 261 s, 363 s |
+| token a chiamata | 18 mila in ingresso, 3,4 mila d'uscita e 3,7 mila di ragionamento | 5 mila di ragionamento, più i 15 mila di `agy` |
+| cache implicita | **2,2 %** dell'ingresso (2 chiamate su 43, 8 423 token ciascuna) | non misurabile |
+| voti | 7, 8, 7, 9, 6, 8 a Grande; 9, 7, 8, 9, 9 a Enorme | 9, 7, 9, 8, 8, 8, 8, 8, 6, 8 |
+| fattorie con merli · forti con merli | **0 su 6** · 5 su 5 | 0 su 6 · 4 su 4 |
+| tra i semi (Grande, i 4 semi del mondo) · separazione | 0,05 · 9,68 | 0,01 · 40,2 |
+| ottima a Grande · a Enorme | 5,3 · 5,5 · 5,4 (5,4) · 5,6 · 4,6 (5,1) | 5,4 · 5,5 · 5,3 (5,4) · 4,8 |
+| programmi | 222 righe, 9,7 kB; `map` 11 su 11, parti del seme 11 su 11, `<convchain>` 5, `<pieces>` 4, **`<markov>` 1** | 235 righe, 11,4 kB; `<convchain>` 7, `<pieces>` 4, `<markov>` 0 |
+
+- **Il costo è di uscita**: due terzi dei dollari sono uscita e ragionamento (305 mila token, 4,58 $), un terzo l'ingresso (2,27 $). La cache
+  implicita di Google sullo Scultore quasi non c'è (2,2 %, come Argon in T473: 1-5 %), mentre sulle chiamate in fila della prova dello schema
+  ha servito il 60-85 % dell'ingresso dalla seconda. Una cache esplicita del nucleo (ADR-0186) toglierebbe al più una parte del terzo
+  d'ingresso: non serve al criterio.
+- **Il tempo**: la più lunga a 110 s sta sotto i 120 s di `ai.timeout`, ma con poco margine (2 chiamate su 43 oltre i 90 s); su `agy` era 106 s.
+- **Perché cadono** (`neon-api/tabella.md`): stanza troppo piccola 7, un piano solo 6, porta 2, sintassi 1 (una cifra sola fra i valori di
+  `<map>`, il contratto 0.6), varietà fra le taglie 1, altro 5 (la casa della fattoria sotto i 10 caselle² coperte, stanze a terra senza via
+  dalla porta, una `map` irregolare). Le correzioni le recuperano tutte tranne una.
+- **L'Artista**: le fattorie col tetto troppo alto (3 su 6) e un'asta «moderna» sul tetto (2), i forti di pietra scura tutta uguale (3).
+- **Il seme**: un po' meglio che su `agy` (0,05 contro 0,01, quanto Opus; Argon oggi 0,11), ma la foto del forte a Enorme del giro 3 ha le due
+  file dei semi quasi uguali: il difetto resta (punto 3 della proposta).
+
+![il forte di Neon via API a Enorme, giro 3, voto 9: le due file sono i semi 1 e 2](neon-api/gemini-4-neon/neon-api3/forte-huge/huge.png)
+
+**Lo schema JSON** (`lab/scripts/neon-schema.ts`, [`neon-api/schema/risposte.json`](neon-api/schema/risposte.json)): quattro compiti del
+Concilio con lo schema (`action.judge`, `craft.free`, `council.session`, `rune.invent`) dalle funzioni del kernel, due volte ciascuno, ogni
+chiamata su Neon a `low`: **8 su 8** risposte JSON con ogni campo richiesto, 5-15 s, 0,19 $, testi del mondo in italiano. Una parola
+inventata in otto risposte («i macichi dei campi», `rune.invent`). `responseSchema` va com'è: nessun adattamento.
+
+**Il verdetto sul criterio della proposta** (almeno 9 su 12, al più 0,80 $ a riuscita, nessuna chiamata oltre i 120 s): **regge su tutti e
+tre** (11 su 12, 0,63 $, la più lunga 110 s). Accanto: Argon dall'1/12 0,74 $ con 6 su 8 e le fattorie fortificate (T355), Opus via
+OpenRouter 0,61 $ con 4 su 4 (un giro solo). La domanda per il passo 2 è in
+[`docs/pipeline/domande/T577.md`](../../../../docs/pipeline/domande/T577.md).
+
 ### La proposta
 
 **Neon è un buon Scultore delle strutture e il migliore per il tempo del gioco**, alla pari di Argon nel costo dall'1/12 e vicino a Opus nelle
 riuscite, con un difetto da curare (i semi). Sulla via di Google oggi lo Scultore delle strutture è Argon, che dall'1/12 raddoppia; su
 OpenRouter è Opus (ADR-0205), e Neon non è nell'elenco di OpenRouter. Propongo, in quest'ordine:
 
-1. **Un giro via API** (il task che lo porta nel gioco lo deve comunque fare): lo stesso banco con `--modelli gemini-4-neon` sulla chiave
+1. **Un giro via API** (**fatto in T577**, sopra: 11 su 12, 0,63 $ a riuscita, la più lunga 110 s, 7,15 $ con lo schema; il task che lo porta nel gioco lo deve comunque fare): lo stesso banco con `--modelli gemini-4-neon` sulla chiave
    (la via di oggi per Carbon e Hydrogen, che va già: serve solo il prezzo in `prices.ts`, che il kernel non ha), 12 strutture, circa **7 $** (6,89 $ in questo giro)
    (0,70 $ a riuscita), tetto 10 $ su una cartella nuova. Dice tre cose che `agy` non può dire: il costo vero (senza l'involucro e con la cache
    implicita di Google), il ragionamento dell'API a `low`, lo schema JSON per gli altri compiti.
-2. **Se regge (almeno 9 su 12, al più 0,80 $ a riuscita, nessuna chiamata oltre i 120 s)**: un task che metta Neon come Scultore delle
+2. **Se regge (almeno 9 su 12, al più 0,80 $ a riuscita, nessuna chiamata oltre i 120 s)** (**regge**, la domanda in `docs/pipeline/domande/T577.md`): un task che metta Neon come Scultore delle
    strutture sulla via di Google al posto di Argon dall'1/12 (`DEFAULT_SCULPTORS.structure`, `prices.ts` con la data, il censimento, la
    stima della lobby, l'ADR; kernel `Z`+1): stesso costo, più riuscite, fattorie non fortificate, nessuna chiamata persa al tempo del gioco.
 3. **Il seme**: nel prompt dell'Architetto una riga che chieda ciò che deve cambiare col seme (la profondità del cortile, il posto del
@@ -213,6 +276,6 @@ OpenRouter è Opus (ADR-0205), e Neon non è nell'elenco di OpenRouter. Propongo
 4. **Nella pipeline** Neon resta escluso dai task MarkovJunior (quelli sono sul motore e sul kernel, non sui programmi): questo banco dice che
    scrive buoni programmi, non che conosce il motore.
 
-Non provati: Neon via API (né il costo vero né lo schema JSON), i livelli `-medium`/`-high` come Scultore, la Gargantuesca chiesta
+Non provati: i livelli `-medium`/`-high` come Scultore, la Gargantuesca chiesta
 direttamente, le altre specialità (Mobiliere, Paesaggista…), il prompt di prima (il confronto è col prompt di oggi per Neon e con quello di
-allora per gli altri).
+allora per gli altri); il prezzo di Neon letto sulla pagina di Google (il banco usa quello dell'annuncio del 18/11) e se cambia dall'1/12.

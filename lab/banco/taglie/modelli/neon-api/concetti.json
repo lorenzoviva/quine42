@@ -1,0 +1,389 @@
+{
+ "gemini-4-neon": {
+  "traSemi": [
+   {
+    "nome": "gemini-4-neon/neon-api1/fattoria-huge",
+    "concetto": "fattoria",
+    "quote": {
+     "impronta": 0.0589370172258587,
+     "profilo": 0.03571655686548937,
+     "pieni": 0.01988980457861428,
+     "distanza": 0.037782918628117966
+    },
+    "colore": 0.050070964067882306,
+    "voxel": 0.17789976319224654
+   },
+   {
+    "nome": "gemini-4-neon/neon-api1/fattoria-large",
+    "concetto": "fattoria",
+    "quote": {
+     "impronta": 0.05024576734025121,
+     "profilo": 0.04368729954764257,
+     "pieni": 0.022437485884560515,
+     "distanza": 0.03880751302220023
+    },
+    "colore": 0.06023505997120176,
+    "voxel": 0.3096982691326929
+   },
+   {
+    "nome": "gemini-4-neon/neon-api1/forte-large",
+    "concetto": "forte",
+    "quote": {
+     "impronta": 0.2142857142857143,
+     "profilo": 0.08849793711076688,
+     "pieni": 0.028983623119104296,
+     "distanza": 0.11058909150519516
+    },
+    "colore": 0.04908758268048975,
+    "voxel": 0.35958830032686023
+   },
+   {
+    "nome": "gemini-4-neon/neon-api2/fattoria-huge",
+    "concetto": "fattoria",
+    "quote": {
+     "impronta": 0.07320954907161803,
+     "profilo": 0.03967827261363142,
+     "pieni": 0.01860849789700264,
+     "distanza": 0.04365688328028817
+    },
+    "colore": 0.026355641373307523,
+    "voxel": 0.1954585479809105
+   },
+   {
+    "nome": "gemini-4-neon/neon-api2/fattoria-large",
+    "concetto": "fattoria",
+    "quote": {
+     "impronta": 0,
+     "profilo": 0.002232382127227613,
+     "pieni": 0.000026018601074984105,
+     "distanza": 0.0007528001793018183
+    },
+    "colore": 0.03194313932001791,
+    "voxel": 0.0000945906746206914
+   },
+   {
+    "nome": "gemini-4-neon/neon-api2/forte-huge",
+    "concetto": "forte",
+    "quote": {
+     "impronta": 0.20794223826714797,
+     "profilo": 0.08833095445891671,
+     "pieni": 0.022039122675598932,
+     "distanza": 0.10610410513388788
+    },
+    "colore": 0.036548751609725566,
+    "voxel": 0.36367310420583643
+   },
+   {
+    "nome": "gemini-4-neon/neon-api2/forte-large",
+    "concetto": "forte",
+    "quote": {
+     "impronta": 0.23319782549330392,
+     "profilo": 0.1401421724402202,
+     "pieni": 0.024644730027710948,
+     "distanza": 0.1340936867722291
+    },
+    "colore": 0.06386970649460066,
+    "voxel": 0.4130296585237666
+   },
+   {
+    "nome": "gemini-4-neon/neon-api3/fattoria-huge",
+    "concetto": "fattoria",
+    "quote": {
+     "impronta": 0.06008359456635315,
+     "profilo": 0.037544333568996835,
+     "pieni": 0.01846314635526819,
+     "distanza": 0.0386189227195336
+    },
+    "colore": 0.042328382580554824,
+    "voxel": 0.1924433246622404
+   },
+   {
+    "nome": "gemini-4-neon/neon-api3/fattoria-large",
+    "concetto": "fattoria",
+    "quote": {
+     "impronta": 0.04663779886754832,
+     "profilo": 0.04194341906847991,
+     "pieni": 0.01853216122627327,
+     "distanza": 0.03570445972076716
+    },
+    "colore": 0.05532966515287975,
+    "voxel": 0.288508243644803
+   },
+   {
+    "nome": "gemini-4-neon/neon-api3/forte-huge",
+    "concetto": "forte",
+    "quote": {
+     "impronta": 0.4106529629584367,
+     "profilo": 0.3313585931548151,
+     "pieni": 0.05044175903296744,
+     "distanza": 0.25838506368072406
+    },
+    "colore": 0.20703012064679105,
+    "voxel": 0.5294400659040052
+   },
+   {
+    "nome": "gemini-4-neon/neon-api3/forte-large",
+    "concetto": "forte",
+    "quote": {
+     "impronta": 0.1849912739965096,
+     "profilo": 0.08795579061075652,
+     "pieni": 0.02772524794062836,
+     "distanza": 0.1002241041826315
+    },
+    "colore": 0.04250623075138307,
+    "voxel": 0.35538294471239873
+   }
+  ],
+  "dentro": {
+   "impronta": 0.07268041237113398,
+   "profilo": 0.04952746911290262,
+   "pieni": 0.020707269494258218,
+   "distanza": 0.046302179531467605
+  },
+  "fra": {
+   "impronta": 0.4464847848898216,
+   "profilo": 0.35153332251026737,
+   "pieni": 0.5508532941911646,
+   "distanza": 0.44818708092720305
+  },
+  "separazione": {
+   "impronta": 6.143123990682654,
+   "profilo": 7.0977445204985825,
+   "pieni": 26.601928097951642,
+   "distanza": 9.679610883600175
+  },
+  "vicini": 0.9318181818181818,
+  "matrice": {
+   "concetti": [
+    "fattoria",
+    "forte"
+   ],
+   "d": [
+    [
+     0.07907079215688703,
+     0.44818708092720305
+    ],
+    [
+     0.44818708092720305,
+     0.30206743819015297
+    ]
+   ]
+  }
+ },
+ "gemini-4-argon (T355)": {
+  "traSemi": [
+   {
+    "nome": "giro1/fattoria-huge",
+    "concetto": "fattoria",
+    "quote": {
+     "impronta": 0.20865462740108232,
+     "profilo": 0.09788579662849513,
+     "pieni": 0.008771186900594752,
+     "distanza": 0.10515315179173063
+    },
+    "colore": 0.13104953352779092,
+    "voxel": 0.285861458564314
+   },
+   {
+    "nome": "giro2/fattoria-huge",
+    "concetto": "fattoria",
+    "quote": {
+     "impronta": 0.24587586127017397,
+     "profilo": 0.20710505395211082,
+     "pieni": 0.041891074551397844,
+     "distanza": 0.16517906528439089
+    },
+    "colore": 0.20668615130916534,
+    "voxel": 0.6133395956321218
+   },
+   {
+    "nome": "giro2/forte-huge",
+    "concetto": "forte",
+    "quote": {
+     "impronta": 0.1548159614723082,
+     "profilo": 0.06501305258872,
+     "pieni": 0.030359253034921707,
+     "distanza": 0.08241535887626994
+    },
+    "colore": 0.09537369458294767,
+    "voxel": 0.2685794754418292
+   },
+   {
+    "nome": "giro3/fattoria-huge",
+    "concetto": "fattoria",
+    "quote": {
+     "impronta": 0.3169983551085109,
+     "profilo": 0.19677481986086537,
+     "pieni": 0.039328065339359786,
+     "distanza": 0.19142724673974307
+    },
+    "colore": 0.1120934043519546,
+    "voxel": 0.5456465177915666
+   },
+   {
+    "nome": "giro3/forte-huge",
+    "concetto": "forte",
+    "quote": {
+     "impronta": 0.43629574006680294,
+     "profilo": 0.18492879415404473,
+     "pieni": 0.03950080462447203,
+     "distanza": 0.21713525332126526
+    },
+    "colore": 0.3585738038903693,
+    "voxel": 0.6757376996595054
+   },
+   {
+    "nome": "giro5-argon-grande/fattoria-large",
+    "concetto": "fattoria",
+    "quote": {
+     "impronta": 0.12959096325409308,
+     "profilo": 0.031204254843226087,
+     "pieni": 0.002634794802740703,
+     "distanza": 0.054026097142790594
+    },
+    "colore": 0.028856432613838988,
+    "voxel": 0.19447641797832332
+   }
+  ],
+  "dentro": {
+   "impronta": 0.2209076941535243,
+   "profilo": 0.08400076351247679,
+   "pieni": 0.02673772759597448,
+   "distanza": 0.11057925375618136
+  },
+  "fra": {
+   "impronta": 0.4802914747413728,
+   "profilo": 0.3171915029388275,
+   "pieni": 0.3754328178019235,
+   "distanza": 0.3972034232156195
+  },
+  "separazione": {
+   "impronta": 2.1741726859345354,
+   "profilo": 3.7760549984967033,
+   "pieni": 14.041313587862533,
+   "distanza": 3.5920248122800875
+  },
+  "vicini": 1,
+  "matrice": {
+   "concetti": [
+    "fattoria",
+    "forte"
+   ],
+   "d": [
+    [
+     0.2594519537335856,
+     0.3972034232156195
+    ],
+    [
+     0.3972034232156195,
+     0.26367042796246776
+    ]
+   ]
+  }
+ },
+ "a mano": {
+  "traSemi": [
+   {
+    "nome": "forte (T346)",
+    "concetto": "forte",
+    "quote": {
+     "impronta": 0.029540481400437635,
+     "profilo": 0.037740647502039926,
+     "pieni": 0,
+     "distanza": 0.02242704296749252
+    },
+    "colore": 0.0751573030875917,
+    "voxel": 0.24425457951885363
+   },
+   {
+    "nome": "fattoria (T346)",
+    "concetto": "fattoria",
+    "quote": {
+     "impronta": 0.3136531365313653,
+     "profilo": 0.21564200157587388,
+     "pieni": 0.08209147637562608,
+     "distanza": 0.1859589288841879
+    },
+    "colore": 0.1450233572065114,
+    "voxel": 0.4501932040860882
+   },
+   {
+    "nome": "rocca (T354)",
+    "concetto": "rocca",
+    "quote": {
+     "impronta": 0,
+     "profilo": 0.004640936656891062,
+     "pieni": 0,
+     "distanza": 0.0015469788856303543
+    },
+    "colore": 0.0004315093982816997,
+    "voxel": 0.0005750063440840743
+   },
+   {
+    "nome": "villetta (T354)",
+    "concetto": "villetta",
+    "quote": {
+     "impronta": 0,
+     "profilo": 0.012763702293704587,
+     "pieni": 0.016251099405827363,
+     "distanza": 0.00967160056651065
+    },
+    "colore": 0.05251384273834762,
+    "voxel": 0.1396037398932134
+   }
+  ],
+  "dentro": {
+   "impronta": 0,
+   "profilo": 0.00923267930854621,
+   "pieni": 0,
+   "distanza": 0.003464854036033212
+  },
+  "fra": {
+   "impronta": 0.5634842519685039,
+   "profilo": 0.4357273522444767,
+   "pieni": 0.5559039384341424,
+   "distanza": 0.511706021782476
+  },
+  "separazione": {
+   "impronta": null,
+   "profilo": 47.19403086394938,
+   "pieni": null,
+   "distanza": 147.684726819924
+  },
+  "vicini": 1,
+  "matrice": {
+   "concetti": [
+    "forte",
+    "fattoria",
+    "rocca",
+    "villetta"
+   ],
+   "d": [
+    [
+     0.02242704296749252,
+     0.3826764042973418,
+     0.5736543650875776,
+     0.5530115479304848
+    ],
+    [
+     0.3826764042973418,
+     0.1859589288841879,
+     0.5631539903204063,
+     0.4666591327149835
+    ],
+    [
+     0.5736543650875776,
+     0.5631539903204063,
+     0.0015469788856303543,
+     0.395277427275701
+    ],
+    [
+     0.5530115479304848,
+     0.4666591327149835,
+     0.395277427275701,
+     0.00967160056651065
+    ]
+   ]
+  }
+ }
+}

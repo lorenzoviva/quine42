@@ -1,0 +1,221 @@
+<!-- fattoria: sculpted by gemini-4-neon (step 9), the Artist's vote 6/10 -->
+<sequence values="BHE" symmetry="(xy)" soil="E" origin="bottom">
+  <map scale="1/5 1/5 1" values="BHEhwjisdravcgxQtm">
+    <rule in="E" out="E"/>
+    <rule in="H" out="H"/>
+
+    <!-- Corpo principale della casa colonica: 15-16 x 14-15 celle interne (75-80 x 70-75 voxel) -->
+    <all in="E[Hh]" out="h*" symmetry="()" steps="7"/>
+    <all in="[Hh]E" out="*h" symmetry="()" steps="7"/>
+    <prl in="Eh" out="h*" p="0.5" steps="1" symmetry="()"/>
+    <all in="E/[Hh]" out="h/*" symmetry="()" steps="7"/>
+    <all in="[Hh]/E" out="*/h" symmetry="()" steps="6"/>
+    <one in="E/h" out="m/*" symmetry="()" steps="1"/>
+    <prl in="m" out="E" p="0.5" steps="1"/>
+    <all in="Em/hh" out="mm/**" symmetry="(x)"/>
+    <prl in="m" out="h"/>
+
+    <!-- Muri esterni della casa -->
+    <all in="hE" out="*w"/>
+    <all in="wE/*w" out="*w/**"/>
+
+    <!-- Porta d'ingresso sul davanti (3 celle) e strada fino al bordo -->
+    <all in="H/h" out="*/m" symmetry="()" steps="1"/>
+    <all in="m/h" out="*/m" symmetry="()"/>
+    <all in="m/w" out="*/d" symmetry="()" steps="1"/>
+    <all in="[dr]/E" out="*/r" symmetry="()"/>
+    <all in="dw" out="*d" symmetry="(x)" steps="1"/>
+    <all in="rE" out="*r" symmetry="(x)" steps="1"/>
+    <prl in="m" out="h"/>
+
+    <!-- Muro interno divisorio lungo x attraverso il centro H -->
+    <prl in="H" out="j"/>
+    <all in="jh" out="*j" symmetry="(x)"/>
+
+    <!-- Zona della scala lungo il muro interno, lato sala anteriore -->
+    <one in="jjjjjjjjjj/hhhhhhhhhh/hhhhhhhhhh" out="**********/***ssss***/***ssss***" symmetry="()" steps="1"/>
+
+    <!-- Porta interna nel muro divisorio, libera dalla scala -->
+    <one in="hhhhh/jjjjj/hhhhh" out="*****/**i**/*****" symmetry="()" steps="1"/>
+    <all in="ij" out="*i" symmetry="(x)" steps="1"/>
+
+    <!-- Fienile laterale (solo se c'è abbastanza terreno libero, da Huge in poi) -->
+    <one in="EEEEEEw/EEEEEEw/EEEEEEw" out="*******/*****a*/*******" symmetry="(x)" steps="1"/>
+    <all in="Ea" out="a*" symmetry="(x)" steps="3"/>
+    <all in="E/a" out="a/*" symmetry="()" steps="3"/>
+    <all in="a/E" out="*/a" symmetry="()" steps="3"/>
+    <all in="aE" out="*v"/>
+    <all in="vE/*v" out="*v/**"/>
+
+    <!-- Aia attorno alla fattoria dove il terreno prosegue -->
+    <all in="[wv]EEEE" out="*cc**" steps="1"/>
+    <all in="cE/*c" out="*c/**"/>
+
+    <!-- Orto / campo nell'aia tramite convchain -->
+    <convchain on="c" black="c" white="g" n="3" steps="6">
+      <sample>cccgggg/cccgggg/cccgggc/ggccccc/ggcccgg/gggccgg/cggggcc</sample>
+    </convchain>
+
+    <!-- Staccionata attorno all'aia e all'orto -->
+    <all in="[cg]EE" out="*x*" steps="1"/>
+    <all in="xE/*x" out="*x/**"/>
+
+    <!-- Pozzo nell'aia -->
+    <one in="ccc/ccc/ccc" out="***/***/*Q*" steps="1"/>
+
+    <!-- Alberi sul terreno libero -->
+    <one in="EEEEE/EEEEE/EEEEE/EEEEE/EEEEE" out="*****/*****/**t**/*****/*****" steps="4"/>
+
+    <map scale="5 5 1" values="BEhwjisdavxQtWJfFRVAPXqLCKMYZpOoNTkUG#20#21#90#91#92">
+      <rule in="E" out="EEEEE/EEEEE/EEEEE/EEEEE/EEEEE"/>
+      <rule in="h" out="hhhhh/hhhhh/hhhhh/hhhhh/hhhhh"/>
+      <rule in="w" out="wwwww/wwwww/wwwww/wwwww/wwwww"/>
+      <rule in="j" out="jjjjj/jjjjj/jjjjj/jjjjj/jjjjj"/>
+      <rule in="i" out="iiiii/iiiii/iiiii/iiiii/iiiii"/>
+      <rule in="s" out="sssss/sssss/sssss/sssss/sssss"/>
+      <rule in="d" out="ddddd/ddddd/ddddd/ddddd/ddddd"/>
+      <rule in="r" out="MMMMM/MMMMM/MMMMM/MMMMM/MMMMM"/>
+      <rule in="a" out="aaaaa/aaaaa/aaaaa/aaaaa/aaaaa"/>
+      <rule in="v" out="vvvvv/vvvvv/vvvvv/vvvvv/vvvvv"/>
+      <rule in="c" out="YYYYY/YYYYY/YYYYY/YYYYY/YYYYY"/>
+      <rule in="g" out="ZZZZZ/ZZZZZ/ZZZZZ/ZZZZZ/ZZZZZ"/>
+      <rule in="x" out="EEEEE/EExEE/ExxxE/EExEE/EEEEE"/>
+      <rule in="Q" out="qqqqq/qpppq/qpppq/qpppq/qqqqq"/>
+      <rule in="t" out="EEEEE/EEEEE/EEtEE/EEEEE/EEEEE"/>
+
+      <union symbol="+" values="WJ"/>
+      <union symbol="=" values="fF"/>
+
+      <!-- B. Le altezze: pareti esterne casa (2 piani = 64 voxel) -->
+      <all in="B w" out="w W" steps="6"/>
+      <all in="B w" out="w U" steps="14"/>
+      <all in="B w" out="w W" steps="12"/>
+      <all in="B w" out="w W" steps="6"/>
+      <all in="B w" out="w U" steps="14"/>
+      <all in="B w" out="w W" steps="12"/>
+      <prl in="w" out="R"/>
+
+      <!-- Porta d'ingresso (seme O a z=0, muro W sopra, finestra al primo piano) -->
+      <all in="B d" out="d O" steps="1"/>
+      <all in="B d" out="d W" steps="31"/>
+      <all in="B d" out="d W" steps="6"/>
+      <all in="B d" out="d U" steps="14"/>
+      <all in="B d" out="d W" steps="12"/>
+      <prl in="d" out="R"/>
+
+      <!-- Muro interno e porta interna (piano terra) -->
+      <all in="B j" out="j J" steps="32"/>
+      <all in="B j" out="j F" steps="1"/>
+      <all in="B j" out="j B" steps="31"/>
+      <prl in="j" out="R"/>
+
+      <all in="B i" out="i O" steps="1"/>
+      <all in="B i" out="i J" steps="31"/>
+      <all in="B i" out="i F" steps="1"/>
+      <all in="B i" out="i B" steps="31"/>
+      <prl in="i" out="R"/>
+
+      <!-- Pavimenti, zona scala e solaio -->
+      <all steps="1">
+        <rule in="B h" out="h f"/>
+        <rule in="B s" out="s f"/>
+      </all>
+      <all in="B s" out="s T" steps="1"/>
+      <all in="B h" out="h B" steps="31"/>
+      <all in="B s" out="s B" steps="30"/>
+      <all steps="1">
+        <rule in="B h" out="h F"/>
+        <rule in="B s" out="s F"/>
+      </all>
+      <all steps="31">
+        <rule in="B h" out="h B"/>
+        <rule in="B s" out="s B"/>
+      </all>
+      <prl>
+        <rule in="h" out="R"/>
+        <rule in="s" out="R"/>
+      </prl>
+
+      <!-- Fienile laterale (1 piano = 36 voxel) -->
+      <all in="B v" out="v V" steps="36"/>
+      <prl in="v" out="P"/>
+      <all in="B a" out="a A" steps="1"/>
+      <all in="B a" out="a B" steps="35"/>
+      <prl in="a" out="P"/>
+
+      <!-- Staccionata, pozzo e alberi -->
+      <all in="B x" out="x X" steps="10"/>
+      <prl in="x" out="X"/>
+
+      <all in="B q" out="q *" steps="8"/>
+
+      <all in="B t" out="t L" steps="16"/>
+      <prl in="t" out="C"/>
+      <all in="CB" out="*C" steps="4"/>
+      <all in="B C" out="C *" steps="4"/>
+
+      <!-- C. Scala intera: porte, scala, finestre, tetti, camino -->
+      <import file="part-door"/>
+      <import file="part-stair"/>
+      <import file="part-window"/>
+      <prl in="U" out="W"/>
+
+      <!-- Tetto a padiglione della casa -->
+      <all in="RB" out="*R" steps="1"/>
+      <all in="*****/*****/**B**/*****/***** **R**/**R**/RRRRR/**R**/**R**" out="*****/*****/**R**/*****/***** *****/*****/*****/*****/*****" steps="12" symmetry="()"/>
+
+      <!-- Tetto a padiglione del fienile -->
+      <all in="PB" out="*P" steps="1"/>
+      <all in="*****/*****/**B**/*****/***** **P**/**P**/PPPPP/**P**/**P**" out="*****/*****/**P**/*****/***** *****/*****/*****/*****/*****" steps="6" symmetry="()"/>
+
+      <!-- Camino in mattoni sul tetto della casa -->
+      <one in="BBB/BBB/BBB RRR/RRR/RRR" out="***/***/*K* ***/***/***" steps="1" symmetry="()"/>
+      <all in="B K" out="K *" steps="10"/>
+      <all in="KB" out="*K" steps="1"/>
+    </map>
+  </map>
+
+  <action name="open" label="Apri la porta">
+    <all>
+      <rule in="O" out="#20"/>
+      <rule in="o" out="#21"/>
+    </all>
+  </action>
+  <action name="close" label="Chiudi la porta">
+    <all>
+      <rule in="#20" out="O"/>
+      <rule in="#21" out="o"/>
+    </all>
+  </action>
+
+  <color symbol="E" value="6f8c4e" hidden="True"/>
+  <color symbol="W" value="e6dcc8" name="Intonaco della casa"/>
+  <color symbol="J" value="d4c8b4" name="Muro interno"/>
+  <color symbol="f" value="b88b5a" name="Pavimento di legno" area="house"/>
+  <color symbol="F" value="a67848" name="Solaio di legno"/>
+  <color symbol="R" value="b84a39" name="Tegole della casa"/>
+  <color symbol="V" value="7a5230" name="Legno del fienile"/>
+  <color symbol="A" value="9c7a4c" name="Pavimento del fienile" area="barn"/>
+  <color symbol="P" value="8c4a32" name="Tetto del fienile"/>
+  <color symbol="X" value="6e4b2a" name="Staccionata"/>
+  <color symbol="q" value="788088" name="Pietra del pozzo"/>
+  <color symbol="p" value="4a80a8" name="Acqua del pozzo"/>
+  <color symbol="L" value="5c3d24" name="Tronco"/>
+  <color symbol="C" value="3d6b35" name="Chioma"/>
+  <color symbol="K" value="8f3d2e" name="Camino"/>
+  <color symbol="M" value="b09a78" name="Strada sterrata" area="road"/>
+  <color symbol="Y" value="a89f78" name="Aia" area="yard"/>
+  <color symbol="Z" value="5a7a3a" name="Orto" area="field"/>
+  <color symbol="O" value="7d4e2d" name="Porta di legno"/>
+  <color symbol="o" value="5c371e" name="Assi della porta"/>
+  <color symbol="N" value="4a3222" name="Infisso di legno"/>
+  <color symbol="G" value="8cb8cc" name="Vetro della finestra"/>
+  <color symbol="k" value="8c5a32" name="Gradini di legno"/>
+  <color symbol="T" value="8c5a32" hidden="True"/>
+  <color symbol="U" value="e6dcc8" hidden="True"/>
+  <color symbol="#20" value="000000" hidden="True"/>
+  <color symbol="#21" value="000000" hidden="True"/>
+  <color symbol="#90" value="000000" hidden="True"/>
+  <color symbol="#91" value="000000" hidden="True"/>
+  <color symbol="#92" value="000000" hidden="True"/>
+</sequence>

@@ -7214,7 +7214,7 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Esito: T538 fusa sopra T537 in `task/T567`; censimento del glossario rigenerato, con entrambe le aggiunte in `AGENTS.md`, nell'indice degli ADR, in `docs/architettura-dettagli.md` e nel glossario; ADR-0282 e ADR-0283 invariati; kernel 0.11.4 (T538 non tocca `src/kernel/`); typecheck e suite intera verdi (4447 passati, 1 fallimento atteso, 1 saltato). Sicurezza: nessuna superficie nuova.
 
 ### T568 · Quinta prova delle strutture modulari: i quartieri di T543 più ricchi senza perdere la coerenza (scelte per edificio, vestizione delle facciate, tetti a falde) — `da fare`
-- Pipeline: claude · sforzo max · stima 6% · approvato · priorità 2
+- Pipeline: claude · sforzo max · stima 6% · approvato · priorità 0
 - Step: 44
 - Dipende da: T543, T559
 - Contesto: risposta dell'autore a T559 (28/11, chat): i set di T559 (`moderna`, `steampunk`, `locanda`, estratti da `lab/banco/conferma/`) **non piacciono**: pieni di dettagli ma incoerenti, strani, irrealistici, contorti; il tetto della locanda diventa una terrazza piatta. I quartieri di T543 (`palazzina`, `popolare`, `villa` in `lab/strutture-modulari/grande/`) lo avevano impressionato e **restano il riferimento**. D/T559 è chiusa così (D1-D11 superate). La causa secondo l'orchestratore: tasselli presi da modelli diversi mescolati dalla `wfc` casella per casella, senza nessuna scelta che valga per l'edificio intero. Vedi `dossier T543`, `dossier T559`, `docs/design/strutture-modulari.md` § 10-13, `lab/scripts/strutture-modulari-grandi.ts`.
@@ -7306,7 +7306,7 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Browser: no.
 - Quando è fatto: commit su `task/T576`; `domande/T516.md` è già chiusa dall'orchestratore. Sicurezza: nessuna superficie nuova.
 
-### T577 · Neon come Scultore delle strutture via API di Gemini: il giro pagato — `da fare`
+### T577 · Neon come Scultore delle strutture via API di Gemini: il giro pagato — `in attesa`
 - Pipeline: claude · sforzo high · stima 3% · approvato · priorità 2
 - Step: —
 - Contesto: l'autore il 28/11 in chat approva il primo passo della proposta di `lab/banco/taglie/modelli/neon.md` § 2 «La proposta»: lo stesso banco dello Scultore con `--modelli gemini-4-neon` sulla **chiave API di Gemini** (non su `agy`), **tetto 10 $** su una cartella nuova. Il giro su `agy` di T516 (`dossier T516`) ha dato 10 riuscite su 12, voti 6-9, ~0,70 $ a riuscita, ma non può dire il costo vero (senza involucro, con la cache implicita di Google), il ragionamento dell'API a `low` né lo schema JSON. Argon, lo Scultore delle strutture sulla via di Google, raddoppia di prezzo dall'1/12.
@@ -7314,6 +7314,7 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Test: quelli del banco offline; suite intera e typecheck coi turni solo se tocca `src/`.
 - Browser: no.
 - Quando è fatto: rapporto scritto, spesa sotto i 10 $, domanda per il passo 2 se il criterio regge. Mai stampare la chiave. Sicurezza: nessuna superficie nuova.
+- Esito: giro di Neon sulla chiave di Gemini fatto: 11 su 12, 0,63 $ a riuscita, chiamata più lunga 110 s, cache implicita 2,2 %, schema JSON 8 su 8, spesa 7,15 $ su 10 $; il criterio di T516 regge, domanda D/T577 aperta per il passo 2 (Neon al posto di Argon dall'1/12). Prezzo di Neon solo nel banco (`listedNeon`, listino dell'annuncio del 18/11), kernel invariato; nuovo `lab/scripts/neon-schema.ts`, `banco-ottima.ts --cartella` prende ogni giro numerato. Rapporto in `lab/banco/taglie/modelli/neon.md` § 2, dati in `neon-api/`. Non provati: il prezzo sulla pagina di Google e se cambia dall'1/12, i livelli `-medium`/`-high`, gli altri mestieri; suite intera non lanciata (nessun file in `src/`), typecheck verde. Sicurezza: nessuna superficie nuova.
 
 ### T578 · P1 (D/T524): l'indice del nucleo a una riga — `fatto` (`793b7360`)
 - Pipeline: hydrogen · sforzo extra · stima 3% · approvato · priorità 3

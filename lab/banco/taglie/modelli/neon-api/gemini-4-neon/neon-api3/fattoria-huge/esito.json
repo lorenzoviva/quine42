@@ -1,0 +1,51 @@
+{
+ "concetto": "fattoria",
+ "taglia": "huge",
+ "scultore": "gemini-4-neon",
+ "modello": "gemini-4-neon",
+ "voto": 9,
+ "chiamate": 3,
+ "secondi": 145,
+ "usd": 0.3,
+ "usdGemini": 0.3,
+ "token": {
+  "prompt": 28328,
+  "cached": 8423,
+  "output": 7050,
+  "thoughts": 9346
+ },
+ "neon": [
+  {
+   "task": "model.sculpt",
+   "agent": "sculptor",
+   "prompt": 10472,
+   "cached": 8423,
+   "output": 2059,
+   "thoughts": 4389,
+   "usd": 0.10413
+  },
+  {
+   "task": "model.sculpt",
+   "agent": "sculptor",
+   "prompt": 14639,
+   "cached": 0,
+   "output": 4852,
+   "thoughts": 4741,
+   "usd": 0.187812
+  }
+ ],
+ "perCompito": [
+  {
+   "model": "gemini-4-neon",
+   "task": "model.sculpt",
+   "calls": 2,
+   "usd": 0.2919
+  },
+  {
+   "model": "gemini-3.5-flash",
+   "task": "model.judge",
+   "calls": 1,
+   "usd": 0.008
+  }
+ ]
+}

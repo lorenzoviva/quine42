@@ -14,12 +14,26 @@ import os from 'node:os';
 import path from 'node:path';
 import type { AiModels, TextCall } from '../../src/kernel/ai/models';
 import type { CallRecord } from '../../src/kernel/ai/usage';
+import { priceOf } from '../../src/kernel/ai/prices';
 import { cliEnv, promptWithSchema, runCli } from '../../tools/abbonamenti/servi';
 // @ts-expect-error pipeline.mjs is untyped plain JS
 import { parseUsage } from '../../tools/pipeline/pipeline.mjs';
 
 /** Gemini 4 Neon at the API, dollars per million tokens (the announcement of 18/11, `docs/pipeline/modelli.md` 1.4). */
 export const NEON_LIST = { input: 3, cached: 0.15, output: 15 };
+
+/**
+ * T577: a call of Gemini 4 Neon through the key, priced on the bench at its API list (`NEON_LIST`, the announcement of 18/11) while the kernel's
+ * `prices.ts` does not list it: its dollars in `usd`, so that the register and the cap count them (`callCost` takes `usd` first). The cache
+ * Google says (`cached`, the implicit one) at the cached price; the thinking as output. Any other model, or a call already priced, as it came.
+ */
+export function listedNeon(r: CallRecord): CallRecord {
+  const id = r.model.replace(/^(models|google)\//, '');
+  if (r.usd !== undefined || !id.startsWith('gemini-4-neon') || priceOf(id)) return r;
+  const usdOf = ((r.prompt - r.cached) * NEON_LIST.input + r.cached * NEON_LIST.cached + (r.output + r.thoughts) * NEON_LIST.output) / 1e6;
+  return { ...r, usd: Number(usdOf.toFixed(6)) };
+}
+
 
 /** One call of agy as the bench keeps it. */
 export interface AgyCall {

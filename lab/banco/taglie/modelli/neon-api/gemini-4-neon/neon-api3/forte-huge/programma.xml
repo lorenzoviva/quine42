@@ -1,0 +1,204 @@
+<!-- forte: sculpted by gemini-4-neon (step 9), the Artist's vote 9/10 -->
+<sequence values="BHE" symmetry="(xy)" soil="E" origin="bottom">
+  <map scale="1/5 1/5 1" values="BHEcWtGrnKwdsbvQamuz">
+    <rule in="E" out="E"/><rule in="H" out="H"/>
+
+    <!-- 1. Cortile di base attorno al centro H (varia per seme su ogni lato) -->
+    <all in="E/[Hc]" out="c/*" symmetry="()" steps="5"/>
+    <all in="[Hc]/E" out="*/c" symmetry="()" steps="5"/>
+    <all in="[Hc]E" out="*c" symmetry="(x)" steps="6"/>
+
+    <!-- Estensioni casuali del cortile per variare la forma tra i semi -->
+    <one in="E/c" out="z/*" symmetry="()" steps="1"/>
+    <prl in="z" out="m" p="0.6" steps="1"/>
+    <all in="mE" out="mm" symmetry="(x)"/>
+    <all in="m/c" out="c/*" symmetry="()"/>
+    <prl in="[zm]" out="E"/>
+
+    <one in="c/E" out="*/z" symmetry="()" steps="1"/>
+    <prl in="z" out="m" p="0.6" steps="1"/>
+    <all in="mE" out="mm" symmetry="(x)"/>
+    <all in="c/m" out="*/c" symmetry="()"/>
+    <prl in="[zm]" out="E"/>
+
+    <one in="cE" out="*z" symmetry="()" steps="1"/>
+    <prl in="z" out="m" p="0.6" steps="1"/>
+    <all in="m/E" out="m/m" symmetry="()"/>
+    <all in="E/m" out="m/m" symmetry="()"/>
+    <all in="cm" out="*c" symmetry="()"/>
+    <prl in="[zm]" out="E"/>
+
+    <one in="Ec" out="z*" symmetry="()" steps="1"/>
+    <prl in="z" out="m" p="0.6" steps="1"/>
+    <all in="m/E" out="m/m" symmetry="()"/>
+    <all in="E/m" out="m/m" symmetry="()"/>
+    <all in="mc" out="c*" symmetry="()"/>
+    <prl in="[zm]" out="E"/>
+
+    <!-- 2. Bracci rettangolari del cortile dove c'e ampio terreno libero (Gargantuan) -->
+    <one in="cEEEEEEEEEEEEEE" out="*u*************" steps="2"/>
+    <all in="uE" out="*u" steps="10"/>
+    <all in="E/u" out="u/*" symmetry="()" steps="5"/>
+    <all in="u/E" out="*/u" symmetry="()" steps="5"/>
+    <prl in="u" out="c"/>
+
+    <!-- 3. Mura di cinta (due celle di spessore, angoli pieni) -->
+    <all in="cE" out="*W" steps="1"/><all in="WE/*W" out="*W/**"/>
+    <all in="WE" out="*W" steps="1"/><all in="WE/*W" out="*W/**"/>
+
+    <!-- 4. Torri 5x5 su ogni angolo convesso esterno delle mura -->
+    <all in="EE/EW" out="**/*t" steps="1"/>
+    <all steps="2"><rule in="t[EW]" out="*t"/><rule in="t*/*[EW]" out="**/*t"/></all>
+
+    <!-- 5. Corpo di guardia G sul fronte e strada r fino al bordo (da H dritto in avanti) -->
+    <all in="H/c" out="*/m" symmetry="()" steps="1"/>
+    <all in="m/c" out="*/m" symmetry="()"/>
+    <all in="m/W" out="*/G" symmetry="()" steps="1"/>
+    <all in="G/W" out="*/G" symmetry="()"/>
+    <all in="[Gr]/E" out="*/r" symmetry="()"/>
+    <all in="GW" out="*G" symmetry="(x)" steps="1"/>
+    <all in="rE" out="*r" symmetry="(x)" steps="1"/>
+    <prl in="[Hm]" out="c"/>
+
+    <!-- 6. Mastio K rettangolare (7x8 celle interne = 35x40 voxel) il piu lontano possibile dalla strada r -->
+    <one in="cccccccccc/cccccccccc/cccccccccc/cccccccccc/cccccccccc/cccccccccc/cccccccccc/cccccccccc/cccccccccc/cccccccccc" out="**********/**********/**********/**********/****K*****/**********/**********/**********/**********/**********" steps="1"><field for="K" from="r" on="cGr"/></one>
+    <all in="Kc" out="*K" symmetry="(x)" steps="3"/>
+    <all in="K/c" out="*/K" symmetry="()" steps="4"/>
+    <all in="c/K" out="K/*" symmetry="()" steps="3"/>
+    <all in="Kc" out="*w" steps="1"/><all in="wc/*w" out="*w/**"/>
+    <one in="wwwwwwwww/wKKKKKKKw/wKKKKKKKw" out="*********/***ssss**/***ssss**" symmetry="()" steps="1"/>
+
+    <!-- 7. Porta del mastio d e lastricato n verso il corpo di guardia G -->
+    <one in="www/ccc" out="ddd/***" symmetry="()" steps="1"><field for="d" to="G" on="cwG"/></one>
+    <path from="d" to="G" on="c" color="n" inertia="True" steps="1"/>
+
+    <!-- 8. Caserma (b, v) e pozzo (Q) nel cortile dove c'e spazio -->
+    <one in="ccccccccc/ccccccccc/ccccccccc/ccccccccc/ccccccccc/ccccccccc/ccccccccc/ccccccccc/ccccccccc" out="*********/*********/*********/***bbb***/***bbb***/***bbb***/*********/*********/*********" steps="1"/>
+    <all in="bc" out="*v" steps="1"/><all in="vc/*v" out="*v/**"/>
+    <one in="ccccc/ccccc/ccccc/ccccc/ccccc" out="*****/*****/**Q**/*****/*****" steps="1"/>
+
+    <!-- 9. Fossato esterno (a) dove il terreno prosegue oltre le mura -->
+    <all in="cWWEEEEEE" out="***aaa***" steps="1"/>
+    <all in="aE/*a" out="*a/**" steps="6"/>
+
+    <!-- LIVELLO B e C: scala piena -->
+    <map scale="5 5 1" values="BEcWtgrnKwdsbvVQafFRMOoNkUTG#20#21#90#91#92#94">
+      <union symbol="+" values="Wtw"/>
+      <union symbol="=" values="fF"/>
+      <union symbol="%" values="Wt"/>
+
+      <rule in="E" out="EEEEE/EEEEE/EEEEE/EEEEE/EEEEE"/>
+      <rule in="c" out="ccccc/ccccc/ccccc/ccccc/ccccc"/>
+      <rule in="W" out="WWWWW/WWWWW/WWWWW/WWWWW/WWWWW"/>
+      <rule in="t" out="ttttt/ttttt/ttttt/ttttt/ttttt"/>
+      <rule in="G" out="ggggg/ggggg/ggggg/ggggg/ggggg"/>
+      <rule in="r" out="rrrrr/rrrrr/rrrrr/rrrrr/rrrrr"/>
+      <rule in="n" out="nnnnn/nnnnn/nnnnn/nnnnn/nnnnn"/>
+      <rule in="K" out="KKKKK/KKKKK/KKKKK/KKKKK/KKKKK"/>
+      <rule in="w" out="wwwww/wwwww/wwwww/wwwww/wwwww"/>
+      <rule in="d" out="ddddd/ddddd/ddddd/ddddd/ddddd"/>
+      <rule in="s" out="sssss/sssss/sssss/sssss/sssss"/>
+      <rule in="b" out="bbbbb/bbbbb/bbbbb/bbbbb/bbbbb"/>
+      <rule in="v" out="vvvvv/vvvvv/vvvvv/vvvvv/vvvvv"/>
+      <rule in="Q" out="WWWWW/WaaaW/WaaaW/WaaaW/WWWWW"/>
+      <rule in="a" out="aaaaa/aaaaa/aaaaa/aaaaa/aaaaa"/>
+
+      <!-- B. Altezze: colonne per passi -->
+      <!-- Mura di cinta W: alte 24 -->
+      <all in="B W" out="W *" steps="23"/>
+      <!-- Torri angolari t: alte 40 -->
+      <all in="B t" out="t *" steps="39"/>
+      <!-- Corpo di guardia g: porta O a z=0, muro W fino a 36 -->
+      <all in="B g" out="g O" steps="1"/>
+      <all in="B g" out="g W" steps="35"/>
+      <prl in="g" out="W"/>
+
+      <!-- Mastio: mura w alte 64 con due fasce finestre U, porta d con O a z=0 -->
+      <all in="B w" out="w *" steps="6"/>
+      <all in="B w" out="w U" steps="12"/>
+      <all in="B w" out="w *" steps="20"/>
+      <all in="B w" out="w U" steps="12"/>
+      <all in="B w" out="w *" steps="14"/>
+      <all in="B d" out="d O" steps="1"/>
+      <all in="B d" out="d w" steps="63"/>
+      <prl in="d" out="w"/>
+
+      <!-- Mastio: interni K e scala s (due piani coperti: z=0, z=32, tetto z=64) -->
+      <all steps="1"><rule in="B K" out="K f"/><rule in="B s" out="s f"/></all>
+      <all in="B s" out="s T" steps="1"/>
+      <all in="B K" out="K B" steps="1"/>
+      <all steps="30"><rule in="B K" out="K B"/><rule in="B s" out="s B"/></all>
+      <all steps="1"><rule in="B K" out="K F"/><rule in="B s" out="s F"/></all>
+      <all steps="31"><rule in="B K" out="K B"/><rule in="B s" out="s B"/></all>
+      <prl><rule in="K" out="F"/><rule in="s" out="F"/></prl>
+
+      <!-- Caserma: mura V alte 32, pavimento b a z=0, tetto R a z=32 -->
+      <all in="B v" out="v V" steps="31"/>
+      <prl in="v" out="R"/>
+      <all in="B b" out="b f" steps="1"/>
+      <all in="B b" out="b B" steps="31"/>
+      <prl in="b" out="R"/>
+
+      <!-- C. Scala piena: finestre, merli, porte, scale, feritoie, tetti -->
+      <import file="part-window"/>
+      <prl in="U" out="w"/>
+
+      <import file="part-battlements"/>
+
+      <pieces piece="125" margin="24">
+        <import file="part-door"/>
+        <import file="part-stair"/>
+        <import file="part-slits"/>
+      </pieces>
+
+      <!-- Tetto a padiglione sulla caserma -->
+      <all in="RB" out="*R" steps="1"/>
+      <all in="*****/*****/**B**/*****/***** **R**/**R**/RRRRR/**R**/**R**" out="*****/*****/**R**/*****/***** *****/*****/*****/*****/*****" steps="8" symmetry="()"/>
+    </map>
+  </map>
+
+  <color symbol="E" value="6E8B4F" hidden="True" name="terreno"/>
+  <color symbol="H" value="FFFFFF" hidden="True" name="centro"/>
+  <color symbol="c" value="C2B280" area="courtyard" name="cortile"/>
+  <color symbol="W" value="7D7D7D" name="mura"/>
+  <color symbol="t" value="636363" area="tower" name="torre"/>
+  <color symbol="G" value="87CEEB" name="vetro"/>
+  <color symbol="g" value="7D7D7D" name="corpo di guardia"/>
+  <color symbol="r" value="B5A482" name="strada"/>
+  <color symbol="n" value="A8A295" name="lastricato"/>
+  <color symbol="K" value="C2B290" area="keep" name="mastio"/>
+  <color symbol="w" value="968E7E" name="muro del mastio"/>
+  <color symbol="d" value="6E4726" name="porta del mastio"/>
+  <color symbol="s" value="A07855" name="scala del mastio"/>
+  <color symbol="b" value="9C744F" area="barracks" name="caserma"/>
+  <color symbol="v" value="D4C5A9" name="cima caserma"/>
+  <color symbol="V" value="D4C5A9" name="muro della caserma"/>
+  <color symbol="Q" value="7D7D7D" name="pozzo"/>
+  <color symbol="a" value="4A89AA" name="acqua"/>
+  <color symbol="f" value="8C6239" area="keep" name="pavimento"/>
+  <color symbol="F" value="706B63" name="solaio"/>
+  <color symbol="R" value="A64B3C" name="tetto"/>
+  <color symbol="M" value="8A8A8A" name="merli"/>
+  <color symbol="O" value="6E4726" name="porta"/>
+  <color symbol="o" value="4A2E16" name="assi della porta"/>
+  <color symbol="N" value="5C4033" name="cornice"/>
+  <color symbol="k" value="A07855" name="gradini"/>
+  <color symbol="U" value="2B2B2B" name="feritoia"/>
+  <color symbol="T" value="A07855" hidden="True" name="traccia scala"/>
+  <color symbol="m" value="FF00FF" hidden="True" name="marcatore"/>
+  <color symbol="u" value="00FFFF" hidden="True" name="braccio"/>
+  <color symbol="z" value="FFFF00" hidden="True" name="segno"/>
+  <color symbol="#20" value="6E4726" hidden="True" name="porta aperta"/>
+  <color symbol="#21" value="4A2E16" hidden="True" name="assi aperte"/>
+  <color symbol="#90" value="FF00FF" hidden="True" name="m90"/>
+  <color symbol="#91" value="FF00FF" hidden="True" name="m91"/>
+  <color symbol="#92" value="FF00FF" hidden="True" name="m92"/>
+  <color symbol="#94" value="FF00FF" hidden="True" name="m94"/>
+
+  <action name="open" label="Apri la porta">
+    <all><rule in="O" out="#20"/><rule in="o" out="#21"/></all>
+  </action>
+  <action name="close" label="Chiudi la porta">
+    <all><rule in="#20" out="O"/><rule in="#21" out="o"/></all>
+  </action>
+</sequence>

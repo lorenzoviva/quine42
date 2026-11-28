@@ -1,0 +1,3 @@
+[sculptor] propone: «fattoria» (struttura grande, Architetto, gemini-4-neon)
+[kernel → sculptor] scarta: «fattoria»: taglia Grande, seme 1: casa: pavimento coperto 9,6 · 11,2 caselle² per piano, un'abitazione ne vuole almeno 10 al piano terra e a un altro piano: dai alla casa 
+[artist → sculptor] obietta: «fattoria»: 6/10 — Il tetto rosso è sproporzionato ed enormemente alto rispetto ai muri della casa, schiacciandone la sagoma

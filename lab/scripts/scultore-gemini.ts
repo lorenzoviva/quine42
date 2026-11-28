@@ -51,7 +51,7 @@ import { MOCK_STRUCTURE_PROGRAM } from '../../src/kernel/ai/mockStructure';
 import { runMjx } from '../../src/mj/run';
 import { direct, readKey } from './gemini';
 import { claudeCliModels, readWindow, routed, type ClaudeCall, type ClaudeWindow } from './claude-cli';
-import { agyCliModels, readAgyWindow, routedAgy, type AgyCall, type AgyWindow } from './agy-cli';
+import { agyCliModels, listedNeon, readAgyWindow, routedAgy, type AgyCall, type AgyWindow } from './agy-cli';
 import { OPENROUTER_API, OPENROUTER_MODELS, OpenRouterAiModels } from '../../src/kernel/ai/openrouter';
 import { png } from './png';
 import { specialita } from './scultore-specialita';
@@ -268,7 +268,9 @@ interface Esito {
   usdAgyApi?: number;
   /** The Sculptor's calls through OpenRouter one by one: tokens, the cache read, the cost said, the seconds. */
   openrouter?: Array<{ prompt: number; cached: number; output: number; thoughts: number; usd?: number; seconds: number; failed?: string }>;
-  token: { prompt: number; output: number; thoughts: number };
+  token: { prompt: number; cached?: number; output: number; thoughts: number };
+  /** T577: the calls of Gemini 4 Neon through the key one by one: tokens, the implicit cache Google said, the dollars at the bench's list, the task. */
+  neon?: Array<{ task: string; agent: string; prompt: number; cached: number; output: number; thoughts: number; usd: number; failed?: string }>;
   perCompito: Array<{ model: string; task: string; calls: number; usd: number }>;
   /** Claude's calls one by one (T391). */
   claude?: ClaudeCall[];
@@ -284,9 +286,12 @@ async function scolpisci(key: string | undefined, out: string, concept: string, 
   let usdGemini = 0;
   let usdOpenRouter = 0;
   const orCalls: NonNullable<Esito['openrouter']> = [];
+  const neonCalls: NonNullable<Esito['neon']> = [];
   let orStart = Date.now();
-  const record = (r: CallRecord) => {
+  const record = (call: CallRecord) => {
+    const r = listedNeon(call);
     ledger.record(r);
+    if (r.model.replace(/^models\//, '').startsWith('gemini-4-neon')) neonCalls.push({ task: r.task, agent: r.agent, prompt: r.prompt, cached: r.cached, output: r.output, thoughts: r.thoughts, usd: r.usd ?? 0, ...(r.failed ? { failed: r.failed } : {}) });
     if (r.model.startsWith('claude-') || r.model.startsWith('agy:')) return;
     register.live.record(r);
     // OpenRouter's ids of Anthropic's models (`anthropic/…`, T397): what it said, in its own column.
@@ -367,7 +372,8 @@ async function scolpisci(key: string | undefined, out: string, concept: string, 
     ...(claude.length ? { usdClaude: Number(usdClaude.toFixed(4)), usdCli: Number(usdCli.toFixed(4)), claude } : {}),
     ...(onAgy(scultore) ? { via: 'agy' as const, usdAgy: Number(agyCalls.reduce((s, c) => s + c.usd, 0).toFixed(4)), usdAgyApi: Number(agyCalls.reduce((s, c) => s + (c.usdApi ?? 0), 0).toFixed(4)), agy: agyCalls } : {}),
     ...(onOpenRouter(scultore) ? { via: 'openrouter' as const, usdOpenRouter: Number(usdOpenRouter.toFixed(4)), openrouter: orCalls } : {}),
-    token: { prompt: tot.prompt, output: tot.output, thoughts: tot.thoughts },
+    token: { prompt: tot.prompt, cached: tot.cached, output: tot.output, thoughts: tot.thoughts },
+    ...(neonCalls.length ? { neon: neonCalls } : {}),
     perCompito: day.map((t) => ({ model: t.model, task: t.task, calls: t.tally.calls, usd: Number(t.tally.usd.toFixed(4)) })),
     ...(errore ? { errore } : !r! ? { errore: 'nessun programma valido' } : {}),
   };

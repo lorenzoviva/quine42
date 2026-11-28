@@ -1,0 +1,5 @@
+[sculptor] propone: «fattoria» (struttura grande, Architetto, gemini-4-neon)
+[kernel → sculptor] scarta: «fattoria»: taglia Grande, seme 1: map: uscita irregolare "c/ccccc/ccccc ccccc/ccccc/cxxx"
+[kernel → sculptor] scarta: «fattoria»: taglia Grande, seme 1: piani: 1 (serve ≥ 2)
+[kernel → sculptor] info: «fattoria»: varianza: i semi 1, 2, 3, 4 riempiono quasi gli stessi voxel (forma 0, almeno 0,01): un modello della classe «struttura grande» cambia forma a ogni seme; lascia
+[artist → sculptor] approva: «fattoria»: 7/10 — Il tetto è sproporzionato rispetto alla struttura principale, occupando quasi metà dell'altezza totale del modello.

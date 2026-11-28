@@ -1,0 +1,1368 @@
+{
+ "forte-large": {
+  "taglia": "large",
+  "righe": {
+   "large": [
+    {
+     "seme": 1,
+     "ms": 419,
+     "voxel": 133982,
+     "parti": {
+      "storeys": [
+       1,
+       33
+      ],
+      "cellar": [],
+      "rooms": [
+       {
+        "z": 0,
+        "area": 1058,
+        "room": 29,
+        "clear": 31
+       },
+       {
+        "z": 1,
+        "area": 1058,
+        "room": 29,
+        "clear": 31
+       },
+       {
+        "z": 33,
+        "area": 970,
+        "room": 29,
+        "clear": 31
+       }
+      ],
+      "doors": [
+       {
+        "width": 15,
+        "height": 30
+       },
+       {
+        "width": 15,
+        "height": 30
+       }
+      ]
+     },
+     "composizione": {
+      "voxels": 133982,
+      "letters": 16,
+      "parts": 138,
+      "byLetter": {
+       "t": 4,
+       "W": 6,
+       "c": 1,
+       "K": 1,
+       "f": 1,
+       "N": 28,
+       "O": 8,
+       "o": 2,
+       "n": 1,
+       "r": 1,
+       "k": 1,
+       "G": 22,
+       "U": 6,
+       "F": 1,
+       "M": 54,
+       "R": 1
+      }
+     },
+     "aree": {
+      "courtyard": 21,
+      "keep": 9,
+      "road": 2,
+      "tower": 9
+     },
+     "errori": []
+    },
+    {
+     "seme": 2,
+     "ms": 376,
+     "voxel": 139035,
+     "parti": {
+      "storeys": [
+       1,
+       33
+      ],
+      "cellar": [],
+      "rooms": [
+       {
+        "z": 0,
+        "area": 1243,
+        "room": 34,
+        "clear": 31
+       },
+       {
+        "z": 1,
+        "area": 1243,
+        "room": 34,
+        "clear": 31
+       },
+       {
+        "z": 33,
+        "area": 1155,
+        "room": 34,
+        "clear": 31
+       }
+      ],
+      "doors": [
+       {
+        "width": 15,
+        "height": 30
+       },
+       {
+        "width": 15,
+        "height": 30
+       }
+      ]
+     },
+     "composizione": {
+      "voxels": 139035,
+      "letters": 16,
+      "parts": 137,
+      "byLetter": {
+       "t": 4,
+       "W": 6,
+       "c": 1,
+       "K": 1,
+       "f": 1,
+       "N": 28,
+       "O": 8,
+       "o": 2,
+       "n": 1,
+       "r": 1,
+       "k": 1,
+       "G": 22,
+       "U": 6,
+       "F": 1,
+       "M": 53,
+       "R": 1
+      }
+     },
+     "aree": {
+      "courtyard": 20,
+      "keep": 12,
+      "road": 2,
+      "tower": 6
+     },
+     "errori": []
+    }
+   ],
+   "huge": [
+    {
+     "seme": 1,
+     "ms": 611,
+     "voxel": 165907,
+     "parti": {
+      "storeys": [
+       1,
+       33
+      ],
+      "cellar": [],
+      "rooms": [
+       {
+        "z": 0,
+        "area": 1058,
+        "room": 29,
+        "clear": 31
+       },
+       {
+        "z": 1,
+        "area": 1058,
+        "room": 29,
+        "clear": 31
+       },
+       {
+        "z": 33,
+        "area": 970,
+        "room": 29,
+        "clear": 31
+       }
+      ],
+      "doors": [
+       {
+        "width": 15,
+        "height": 30
+       },
+       {
+        "width": 15,
+        "height": 30
+       }
+      ]
+     },
+     "composizione": {
+      "voxels": 165907,
+      "letters": 20,
+      "parts": 159,
+      "byLetter": {
+       "t": 4,
+       "W": 7,
+       "c": 1,
+       "u": 1,
+       "K": 1,
+       "f": 1,
+       "N": 28,
+       "O": 8,
+       "o": 2,
+       "p": 1,
+       "n": 1,
+       "b": 12,
+       "r": 1,
+       "k": 1,
+       "G": 22,
+       "M": 59,
+       "U": 6,
+       "F": 1,
+       "J": 1,
+       "R": 1
+      }
+     },
+     "aree": {
+      "courtyard": 48,
+      "keep": 11,
+      "road": 4,
+      "tower": 13
+     },
+     "errori": []
+    },
+    {
+     "seme": 2,
+     "ms": 581,
+     "voxel": 171274,
+     "parti": {
+      "storeys": [
+       1,
+       33
+      ],
+      "cellar": [],
+      "rooms": [
+       {
+        "z": 0,
+        "area": 1243,
+        "room": 34,
+        "clear": 31
+       },
+       {
+        "z": 1,
+        "area": 1243,
+        "room": 34,
+        "clear": 31
+       },
+       {
+        "z": 33,
+        "area": 1155,
+        "room": 34,
+        "clear": 31
+       }
+      ],
+      "doors": [
+       {
+        "width": 15,
+        "height": 30
+       },
+       {
+        "width": 15,
+        "height": 30
+       }
+      ]
+     },
+     "composizione": {
+      "voxels": 171274,
+      "letters": 20,
+      "parts": 161,
+      "byLetter": {
+       "t": 4,
+       "W": 7,
+       "c": 1,
+       "u": 1,
+       "K": 1,
+       "p": 1,
+       "f": 1,
+       "b": 12,
+       "N": 28,
+       "O": 8,
+       "o": 2,
+       "n": 1,
+       "r": 1,
+       "k": 1,
+       "G": 22,
+       "M": 61,
+       "U": 6,
+       "F": 1,
+       "J": 1,
+       "R": 1
+      }
+     },
+     "aree": {
+      "courtyard": 54,
+      "keep": 12,
+      "road": 4,
+      "tower": 12
+     },
+     "errori": []
+    }
+   ],
+   "gargantuan": [
+    {
+     "seme": 1,
+     "ms": 30000,
+     "voxel": 1253,
+     "parti": {
+      "storeys": [],
+      "cellar": [],
+      "rooms": [],
+      "doors": []
+     },
+     "composizione": {
+      "voxels": 1253,
+      "letters": 10,
+      "parts": 22,
+      "byLetter": {
+       "u": 6,
+       "t": 4,
+       "W": 5,
+       "c": 1,
+       "a": 1,
+       "K": 1,
+       "i": 1,
+       "s": 1,
+       "n": 1,
+       "r": 1
+      }
+     },
+     "aree": {
+      "courtyard": 6,
+      "road": 3,
+      "tower": 2
+     },
+     "errori": [
+      "non finisce"
+     ]
+    },
+    {
+     "seme": 2,
+     "ms": 30001,
+     "voxel": 1288,
+     "parti": {
+      "storeys": [],
+      "cellar": [],
+      "rooms": [],
+      "doors": []
+     },
+     "composizione": {
+      "voxels": 1288,
+      "letters": 10,
+      "parts": 22,
+      "byLetter": {
+       "u": 6,
+       "t": 4,
+       "W": 5,
+       "c": 1,
+       "a": 1,
+       "K": 1,
+       "i": 1,
+       "s": 1,
+       "n": 1,
+       "r": 1
+      }
+     },
+     "aree": {
+      "courtyard": 6,
+      "road": 3,
+      "tower": 2
+     },
+     "errori": [
+      "non finisce"
+     ]
+    }
+   ]
+  },
+  "varieta": [
+   "large → huge: cresce",
+   "huge → gargantuan: varietà: alla taglia Gargantuesca 10 tipi di parti e 22 parti, alla Enorme 20 e 159: in un'area più grande entra di più (annessi, recinti, campi, mura, torri: un tipo nuovo, o almeno 199 parti), non lo stesso edificio più grande"
+  ],
+  "controllo": {
+   "large": "passa",
+   "huge": "taglia Gargantuesca, seme 1: il programma non finisce in 8 secondi: <all> \"[Wt]E/*u\" → \"**/*u\" fa 100% dei passi e la griglia non cambia più: la regola \"[Wt]E/*u\" → \"**/*u\" della <all> non cambia niente: nella semantica di MarkovJunior la <all> la trova a ogni giro e non finisce (toglila, o dai steps al nodo)"
+  },
+  "fortificato": true
+ },
+ "fattoria-large": {
+  "taglia": "large",
+  "righe": {
+   "large": [
+    {
+     "seme": 1,
+     "ms": 515,
+     "voxel": 158282,
+     "parti": {
+      "storeys": [
+       1,
+       33
+      ],
+      "cellar": [],
+      "rooms": [
+       {
+        "z": 0,
+        "area": 3039,
+        "room": 29,
+        "clear": 34
+       },
+       {
+        "z": 1,
+        "area": 3039,
+        "room": 29,
+        "clear": 34
+       },
+       {
+        "z": 33,
+        "area": 3429,
+        "room": 35,
+        "clear": 31
+       }
+      ],
+      "doors": [
+       {
+        "width": 15,
+        "height": 30
+       },
+       {
+        "width": 15,
+        "height": 30
+       }
+      ]
+     },
+     "composizione": {
+      "voxels": 158282,
+      "letters": 15,
+      "parts": 110,
+      "byLetter": {
+       "W": 1,
+       "f": 2,
+       "N": 41,
+       "O": 8,
+       "o": 2,
+       "c": 2,
+       "P": 1,
+       "X": 10,
+       "K": 1,
+       "r": 1,
+       "k": 1,
+       "G": 37,
+       "F": 1,
+       "J": 1,
+       "R": 1
+      }
+     },
+     "aree": {
+      "house": 30,
+      "porch": 2,
+      "yard": 9
+     },
+     "errori": []
+    },
+    {
+     "seme": 2,
+     "ms": 554,
+     "voxel": 166523,
+     "parti": {
+      "storeys": [
+       1,
+       33
+      ],
+      "cellar": [],
+      "rooms": [
+       {
+        "z": 0,
+        "area": 3374,
+        "room": 34,
+        "clear": 34
+       },
+       {
+        "z": 1,
+        "area": 3374,
+        "room": 34,
+        "clear": 34
+       },
+       {
+        "z": 33,
+        "area": 3764,
+        "room": 39,
+        "clear": 31
+       }
+      ],
+      "doors": [
+       {
+        "width": 15,
+        "height": 30
+       },
+       {
+        "width": 15,
+        "height": 30
+       }
+      ]
+     },
+     "composizione": {
+      "voxels": 166523,
+      "letters": 15,
+      "parts": 111,
+      "byLetter": {
+       "W": 1,
+       "f": 2,
+       "N": 41,
+       "O": 8,
+       "o": 2,
+       "c": 2,
+       "P": 1,
+       "X": 10,
+       "K": 2,
+       "r": 1,
+       "k": 1,
+       "G": 37,
+       "F": 1,
+       "J": 1,
+       "R": 1
+      }
+     },
+     "aree": {
+      "house": 30,
+      "porch": 2,
+      "yard": 9
+     },
+     "errori": []
+    }
+   ],
+   "huge": [
+    {
+     "seme": 1,
+     "ms": 866,
+     "voxel": 180246,
+     "parti": {
+      "storeys": [
+       1,
+       33
+      ],
+      "cellar": [],
+      "rooms": [
+       {
+        "z": 0,
+        "area": 3228,
+        "room": 29,
+        "clear": 97
+       },
+       {
+        "z": 1,
+        "area": 3228,
+        "room": 29,
+        "clear": 97
+       },
+       {
+        "z": 33,
+        "area": 3429,
+        "room": 34,
+        "clear": 31
+       }
+      ],
+      "doors": [
+       {
+        "width": 15,
+        "height": 30
+       },
+       {
+        "width": 15,
+        "height": 30
+       }
+      ]
+     },
+     "composizione": {
+      "voxels": 180246,
+      "letters": 20,
+      "parts": 133,
+      "byLetter": {
+       "X": 23,
+       "W": 2,
+       "f": 2,
+       "V": 1,
+       "A": 1,
+       "N": 41,
+       "O": 8,
+       "o": 2,
+       "l": 1,
+       "c": 2,
+       "P": 1,
+       "K": 2,
+       "r": 1,
+       "k": 1,
+       "G": 37,
+       "L": 3,
+       "F": 1,
+       "J": 1,
+       "R": 1,
+       "S": 2
+      }
+     },
+     "aree": {
+      "barn": 6,
+      "field": 4,
+      "house": 27,
+      "porch": 2,
+      "yard": 10
+     },
+     "errori": []
+    },
+    {
+     "seme": 2,
+     "ms": 1153,
+     "voxel": 188991,
+     "parti": {
+      "storeys": [
+       1,
+       33
+      ],
+      "cellar": [],
+      "rooms": [
+       {
+        "z": 0,
+        "area": 3563,
+        "room": 34,
+        "clear": 97
+       },
+       {
+        "z": 1,
+        "area": 3563,
+        "room": 34,
+        "clear": 97
+       },
+       {
+        "z": 33,
+        "area": 3764,
+        "room": 50,
+        "clear": 31
+       }
+      ],
+      "doors": [
+       {
+        "width": 15,
+        "height": 30
+       },
+       {
+        "width": 15,
+        "height": 30
+       }
+      ]
+     },
+     "composizione": {
+      "voxels": 188991,
+      "letters": 20,
+      "parts": 129,
+      "byLetter": {
+       "l": 1,
+       "X": 23,
+       "W": 2,
+       "f": 2,
+       "V": 1,
+       "A": 1,
+       "N": 39,
+       "O": 8,
+       "o": 2,
+       "c": 2,
+       "P": 1,
+       "K": 2,
+       "r": 1,
+       "k": 1,
+       "G": 35,
+       "L": 3,
+       "F": 1,
+       "J": 1,
+       "R": 1,
+       "S": 2
+      }
+     },
+     "aree": {
+      "barn": 5,
+      "field": 6,
+      "house": 28,
+      "porch": 2,
+      "yard": 10
+     },
+     "errori": []
+    }
+   ],
+   "gargantuan": [
+    {
+     "seme": 1,
+     "ms": 6473,
+     "voxel": 185077,
+     "parti": {
+      "storeys": [
+       1,
+       33
+      ],
+      "cellar": [],
+      "rooms": [
+       {
+        "z": 0,
+        "area": 3228,
+        "room": 29,
+        "clear": 97
+       },
+       {
+        "z": 1,
+        "area": 3228,
+        "room": 29,
+        "clear": 97
+       },
+       {
+        "z": 33,
+        "area": 3429,
+        "room": 45,
+        "clear": 31
+       }
+      ],
+      "doors": [
+       {
+        "width": 15,
+        "height": 30
+       },
+       {
+        "width": 15,
+        "height": 30
+       }
+      ]
+     },
+     "composizione": {
+      "voxels": 185077,
+      "letters": 20,
+      "parts": 129,
+      "byLetter": {
+       "X": 23,
+       "W": 2,
+       "f": 2,
+       "V": 1,
+       "A": 1,
+       "l": 1,
+       "N": 39,
+       "O": 8,
+       "o": 2,
+       "c": 2,
+       "P": 1,
+       "K": 2,
+       "r": 1,
+       "k": 1,
+       "G": 35,
+       "L": 3,
+       "F": 1,
+       "J": 1,
+       "R": 1,
+       "S": 2
+      }
+     },
+     "aree": {
+      "barn": 3,
+      "field": 5,
+      "house": 30,
+      "porch": 2,
+      "yard": 9
+     },
+     "errori": []
+    },
+    {
+     "seme": 2,
+     "ms": 6864,
+     "voxel": 192330,
+     "parti": {
+      "storeys": [
+       1,
+       33
+      ],
+      "cellar": [],
+      "rooms": [
+       {
+        "z": 0,
+        "area": 3563,
+        "room": 34,
+        "clear": 97
+       },
+       {
+        "z": 1,
+        "area": 3563,
+        "room": 34,
+        "clear": 97
+       },
+       {
+        "z": 33,
+        "area": 3764,
+        "room": 39,
+        "clear": 31
+       }
+      ],
+      "doors": [
+       {
+        "width": 15,
+        "height": 30
+       },
+       {
+        "width": 15,
+        "height": 30
+       }
+      ]
+     },
+     "composizione": {
+      "voxels": 192330,
+      "letters": 20,
+      "parts": 135,
+      "byLetter": {
+       "W": 2,
+       "V": 1,
+       "f": 2,
+       "A": 1,
+       "X": 23,
+       "N": 42,
+       "O": 8,
+       "o": 2,
+       "c": 2,
+       "P": 1,
+       "K": 2,
+       "r": 1,
+       "l": 1,
+       "k": 1,
+       "G": 38,
+       "L": 3,
+       "F": 1,
+       "J": 1,
+       "R": 1,
+       "S": 2
+      }
+     },
+     "aree": {
+      "barn": 3,
+      "field": 5,
+      "house": 30,
+      "porch": 2,
+      "yard": 9
+     },
+     "errori": []
+    }
+   ]
+  },
+  "varieta": [
+   "large → huge: cresce",
+   "huge → gargantuan: varietà: alla taglia Gargantuesca 20 tipi di parti e 129 parti, alla Enorme 20 e 133: in un'area più grande entra di più (annessi, recinti, campi, mura, torri: un tipo nuovo, o almeno 167 parti), non lo stesso edificio più grande"
+  ],
+  "controllo": {
+   "large": "passa",
+   "huge": "varietà: alla taglia Gargantuesca 20 tipi di parti e 138 parti, alla Enorme 20 e 139: in un'area più grande entra di più (annessi, recinti, campi, mura, torri: un tipo nuovo, o almeno 174 parti), non lo stesso edificio più grande"
+  },
+  "fortificato": false
+ },
+ "fattoria-huge": {
+  "taglia": "huge",
+  "righe": {
+   "large": [
+    {
+     "seme": 1,
+     "ms": 568,
+     "voxel": 175266,
+     "parti": {
+      "storeys": [
+       1,
+       33
+      ],
+      "cellar": [],
+      "rooms": [
+       {
+        "z": 0,
+        "area": 3386,
+        "room": 34,
+        "clear": 39
+       },
+       {
+        "z": 1,
+        "area": 3386,
+        "room": 34,
+        "clear": 39
+       },
+       {
+        "z": 33,
+        "area": 3764,
+        "room": 50,
+        "clear": 31
+       }
+      ],
+      "doors": [
+       {
+        "width": 15,
+        "height": 30
+       },
+       {
+        "width": 15,
+        "height": 30
+       },
+       {
+        "width": 15,
+        "height": 30
+       }
+      ]
+     },
+     "composizione": {
+      "voxels": 175266,
+      "letters": 16,
+      "parts": 135,
+      "byLetter": {
+       "c": 2,
+       "X": 38,
+       "W": 1,
+       "f": 2,
+       "A": 2,
+       "a": 1,
+       "N": 35,
+       "O": 12,
+       "o": 3,
+       "p": 1,
+       "k": 1,
+       "G": 32,
+       "F": 1,
+       "J": 2,
+       "R": 1,
+       "K": 1
+      }
+     },
+     "aree": {
+      "barn": 2,
+      "house": 25,
+      "yard": 21
+     },
+     "errori": []
+    },
+    {
+     "seme": 2,
+     "ms": 483,
+     "voxel": 174701,
+     "parti": {
+      "storeys": [
+       1,
+       33
+      ],
+      "cellar": [],
+      "rooms": [
+       {
+        "z": 0,
+        "area": 3386,
+        "room": 34,
+        "clear": 39
+       },
+       {
+        "z": 1,
+        "area": 3386,
+        "room": 34,
+        "clear": 39
+       },
+       {
+        "z": 33,
+        "area": 3764,
+        "room": 50,
+        "clear": 31
+       }
+      ],
+      "doors": [
+       {
+        "width": 15,
+        "height": 30
+       },
+       {
+        "width": 15,
+        "height": 30
+       },
+       {
+        "width": 15,
+        "height": 30
+       }
+      ]
+     },
+     "composizione": {
+      "voxels": 174701,
+      "letters": 16,
+      "parts": 139,
+      "byLetter": {
+       "c": 2,
+       "X": 38,
+       "W": 1,
+       "A": 2,
+       "f": 2,
+       "a": 1,
+       "N": 37,
+       "O": 12,
+       "o": 3,
+       "p": 1,
+       "k": 1,
+       "G": 34,
+       "F": 1,
+       "J": 2,
+       "R": 1,
+       "K": 1
+      }
+     },
+     "aree": {
+      "barn": 3,
+      "house": 25,
+      "yard": 20
+     },
+     "errori": []
+    }
+   ],
+   "huge": [
+    {
+     "seme": 1,
+     "ms": 674,
+     "voxel": 209382,
+     "parti": {
+      "storeys": [
+       1,
+       33
+      ],
+      "cellar": [],
+      "rooms": [
+       {
+        "z": 0,
+        "area": 3818,
+        "room": 34,
+        "clear": 39
+       },
+       {
+        "z": 1,
+        "area": 3818,
+        "room": 34,
+        "clear": 39
+       },
+       {
+        "z": 33,
+        "area": 3764,
+        "room": 50,
+        "clear": 31
+       }
+      ],
+      "doors": [
+       {
+        "width": 15,
+        "height": 30
+       },
+       {
+        "width": 15,
+        "height": 30
+       },
+       {
+        "width": 15,
+        "height": 30
+       }
+      ]
+     },
+     "composizione": {
+      "voxels": 209382,
+      "letters": 21,
+      "parts": 204,
+      "byLetter": {
+       "c": 1,
+       "g": 1,
+       "X": 99,
+       "l": 2,
+       "M": 1,
+       "q": 1,
+       "W": 1,
+       "A": 1,
+       "f": 2,
+       "a": 1,
+       "N": 37,
+       "O": 12,
+       "o": 3,
+       "p": 1,
+       "r": 1,
+       "k": 1,
+       "G": 34,
+       "F": 1,
+       "J": 2,
+       "R": 1,
+       "K": 1
+      }
+     },
+     "aree": {
+      "barn": 2,
+      "field": 9,
+      "house": 22,
+      "pasture": 11,
+      "yard": 56
+     },
+     "errori": []
+    },
+    {
+     "seme": 2,
+     "ms": 624,
+     "voxel": 208123,
+     "parti": {
+      "storeys": [
+       1,
+       33
+      ],
+      "cellar": [],
+      "rooms": [
+       {
+        "z": 0,
+        "area": 3802,
+        "room": 34,
+        "clear": 39
+       },
+       {
+        "z": 1,
+        "area": 3802,
+        "room": 34,
+        "clear": 39
+       },
+       {
+        "z": 33,
+        "area": 3764,
+        "room": 50,
+        "clear": 31
+       }
+      ],
+      "doors": [
+       {
+        "width": 15,
+        "height": 30
+       },
+       {
+        "width": 15,
+        "height": 30
+       },
+       {
+        "width": 15,
+        "height": 30
+       }
+      ]
+     },
+     "composizione": {
+      "voxels": 208123,
+      "letters": 19,
+      "parts": 180,
+      "byLetter": {
+       "c": 1,
+       "X": 80,
+       "M": 1,
+       "q": 1,
+       "W": 1,
+       "f": 2,
+       "A": 1,
+       "N": 36,
+       "O": 12,
+       "o": 3,
+       "a": 1,
+       "p": 1,
+       "r": 1,
+       "k": 1,
+       "G": 33,
+       "F": 1,
+       "J": 2,
+       "R": 1,
+       "K": 1
+      }
+     },
+     "aree": {
+      "barn": 4,
+      "house": 22,
+      "yard": 74
+     },
+     "errori": []
+    }
+   ],
+   "gargantuan": [
+    {
+     "seme": 1,
+     "ms": 4457,
+     "voxel": 327381,
+     "parti": {
+      "storeys": [
+       1,
+       33
+      ],
+      "cellar": [],
+      "rooms": [
+       {
+        "z": 0,
+        "area": 3991,
+        "room": 34,
+        "clear": 39
+       },
+       {
+        "z": 1,
+        "area": 3991,
+        "room": 34,
+        "clear": 39
+       },
+       {
+        "z": 33,
+        "area": 3764,
+        "room": 50,
+        "clear": 31
+       }
+      ],
+      "doors": [
+       {
+        "width": 15,
+        "height": 30
+       },
+       {
+        "width": 15,
+        "height": 30
+       },
+       {
+        "width": 15,
+        "height": 30
+       },
+       {
+        "width": 15,
+        "height": 30
+       }
+      ]
+     },
+     "composizione": {
+      "voxels": 327381,
+      "letters": 24,
+      "parts": 356,
+      "byLetter": {
+       "l": 34,
+       "g": 6,
+       "L": 12,
+       "c": 1,
+       "X": 179,
+       "W": 1,
+       "A": 2,
+       "f": 2,
+       "N": 39,
+       "a": 1,
+       "O": 16,
+       "o": 4,
+       "b": 1,
+       "p": 1,
+       "r": 1,
+       "M": 1,
+       "q": 1,
+       "k": 1,
+       "G": 35,
+       "Y": 12,
+       "F": 1,
+       "J": 3,
+       "R": 1,
+       "K": 1
+      }
+     },
+     "aree": {
+      "barn": 2,
+      "field": 109,
+      "granary": 2,
+      "house": 21,
+      "pasture": 139,
+      "yard": 181
+     },
+     "errori": []
+    },
+    {
+     "seme": 2,
+     "ms": 4521,
+     "voxel": 327941,
+     "parti": {
+      "storeys": [
+       1,
+       33
+      ],
+      "cellar": [],
+      "rooms": [
+       {
+        "z": 0,
+        "area": 3991,
+        "room": 34,
+        "clear": 39
+       },
+       {
+        "z": 1,
+        "area": 3991,
+        "room": 34,
+        "clear": 39
+       },
+       {
+        "z": 33,
+        "area": 3764,
+        "room": 50,
+        "clear": 31
+       }
+      ],
+      "doors": [
+       {
+        "width": 15,
+        "height": 30
+       },
+       {
+        "width": 15,
+        "height": 30
+       },
+       {
+        "width": 15,
+        "height": 30
+       },
+       {
+        "width": 15,
+        "height": 30
+       }
+      ]
+     },
+     "composizione": {
+      "voxels": 327941,
+      "letters": 24,
+      "parts": 346,
+      "byLetter": {
+       "l": 24,
+       "g": 10,
+       "L": 12,
+       "c": 1,
+       "X": 179,
+       "M": 1,
+       "q": 1,
+       "W": 1,
+       "f": 2,
+       "A": 2,
+       "N": 37,
+       "O": 16,
+       "o": 4,
+       "a": 1,
+       "p": 1,
+       "r": 1,
+       "b": 1,
+       "k": 1,
+       "G": 33,
+       "Y": 12,
+       "F": 1,
+       "J": 3,
+       "R": 1,
+       "K": 1
+      }
+     },
+     "aree": {
+      "barn": 4,
+      "field": 99,
+      "granary": 2,
+      "house": 21,
+      "pasture": 125,
+      "yard": 182
+     },
+     "errori": []
+    }
+   ]
+  },
+  "varieta": [
+   "large → huge: cresce",
+   "huge → gargantuan: cresce"
+  ],
+  "controllo": {
+   "large": "passa",
+   "huge": "passa"
+  },
+  "fortificato": false
+ }
+}
