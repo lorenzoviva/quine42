@@ -1,0 +1,1617 @@
+{
+ "set": "conferma/moderna",
+ "models": [
+  "lab/banco/conferma/moderna/1/modello.xml",
+  "lab/banco/conferma/moderna/2/modello.xml"
+ ],
+ "bay": {
+  "tiles": 2,
+  "voxels": [
+   32,
+   32,
+   32
+  ],
+  "vpt": 16
+ },
+ "keys": "faces in blocks of 8 voxels along a side and 8 in height, solid or not, the floor inside or outside; top and bottom solid or not in blocks of 4",
+ "bricks": [
+  {
+   "canon": "1x1x1:suqc3pmogyh8",
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "family": "street",
+   "weight": 60,
+   "seeds": [
+    1
+   ],
+   "bays": 1
+  },
+  {
+   "canon": "1x1x1:3r61wx13k1e0",
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "family": "room",
+   "weight": 2,
+   "seeds": [
+    1
+   ],
+   "bays": 1
+  },
+  {
+   "canon": "1x1x1:10418k15m53sw",
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "family": "yard",
+   "weight": 2,
+   "seeds": [
+    1
+   ],
+   "bays": 1
+  },
+  {
+   "canon": "1x1x1:95v1381ap5srx",
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "family": "yard",
+   "weight": 2,
+   "seeds": [
+    1
+   ],
+   "bays": 1
+  },
+  {
+   "canon": "1x1x1:14eh3ph12hdbj8",
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "family": "room",
+   "weight": 2,
+   "seeds": [
+    1
+   ],
+   "bays": 1
+  },
+  {
+   "canon": "1x1x2:17zk5vm13bh0nr",
+   "size": [
+    1,
+    1,
+    2
+   ],
+   "family": "stair",
+   "weight": 1,
+   "seeds": [
+    1
+   ],
+   "bays": 2
+  },
+  {
+   "canon": "1x1x1:119q4x51pdjsaw",
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "family": "room",
+   "weight": 2,
+   "seeds": [
+    1
+   ],
+   "bays": 1
+  },
+  {
+   "canon": "1x1x1:1jjd4zp5ngnn0",
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "family": "room",
+   "weight": 2,
+   "seeds": [
+    1
+   ],
+   "bays": 1
+  },
+  {
+   "canon": "1x1x1:1l0ujkt1o7lfxg",
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "family": "room",
+   "weight": 2,
+   "seeds": [
+    1
+   ],
+   "bays": 1
+  },
+  {
+   "canon": "1x1x1:15leny115e8ke0",
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "family": "room",
+   "weight": 2,
+   "seeds": [
+    1
+   ],
+   "bays": 1
+  },
+  {
+   "canon": "1x1x1:1uifgzpr84qdo",
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "family": "air",
+   "weight": 210,
+   "seeds": [
+    1
+   ],
+   "bays": 1
+  },
+  {
+   "canon": "1x1x1:7tg3b91wzgjw",
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "family": "roof",
+   "weight": 2,
+   "seeds": [
+    1
+   ],
+   "bays": 1
+  },
+  {
+   "canon": "1x1x1:18901vo1p0uv5p",
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "family": "roof",
+   "weight": 2,
+   "seeds": [
+    1
+   ],
+   "bays": 1
+  },
+  {
+   "canon": "1x1x1:11zimqp1j2rs2w",
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "family": "roof",
+   "weight": 2,
+   "seeds": [
+    1
+   ],
+   "bays": 1
+  },
+  {
+   "canon": "1x1x1:1d0z3tt10dnfhc",
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "family": "roof",
+   "weight": 2,
+   "seeds": [
+    1
+   ],
+   "bays": 1
+  },
+  {
+   "canon": "1x1x1:181podn10zfak2",
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "family": "room",
+   "weight": 2,
+   "seeds": [
+    1
+   ],
+   "bays": 1
+  },
+  {
+   "canon": "1x1x1:162h3z819719op",
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "family": "roof",
+   "weight": 1,
+   "seeds": [
+    1
+   ],
+   "bays": 1
+  },
+  {
+   "canon": "1x1x1:122mt8v1sk4tbq",
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "family": "room",
+   "weight": 1,
+   "seeds": [
+    1
+   ],
+   "bays": 1
+  },
+  {
+   "canon": "1x1x1:1f8sowywort5z",
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "family": "room",
+   "weight": 1,
+   "seeds": [
+    1
+   ],
+   "bays": 1
+  },
+  {
+   "canon": "1x1x1:1cbh5cdlbccis",
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "family": "roof",
+   "weight": 2,
+   "seeds": [
+    1
+   ],
+   "bays": 1
+  },
+  {
+   "canon": "1x1x1:1f9vobz1i7nnia",
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "family": "roof",
+   "weight": 1,
+   "seeds": [
+    1
+   ],
+   "bays": 1
+  },
+  {
+   "canon": "1x1x1:1c3mrnpw77j4k",
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "family": "roof",
+   "weight": 2,
+   "seeds": [
+    1
+   ],
+   "bays": 1
+  },
+  {
+   "canon": "1x1x1:158smlh7tx9m4",
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "family": "roof",
+   "weight": 2,
+   "seeds": [
+    1
+   ],
+   "bays": 1
+  },
+  {
+   "canon": "1x1x1:17eb7hh1wfj5e4",
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "family": "roof",
+   "weight": 2,
+   "seeds": [
+    1
+   ],
+   "bays": 1
+  },
+  {
+   "canon": "1x1x1:101umil3fg5ok",
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "family": "room",
+   "weight": 1,
+   "seeds": [
+    1
+   ],
+   "bays": 1
+  },
+  {
+   "canon": "1x1x1:13fyho9uxkhr4",
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "family": "room",
+   "weight": 1,
+   "seeds": [
+    1
+   ],
+   "bays": 1
+  },
+  {
+   "canon": "1x1x1:15zw3s511jrls",
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "family": "room",
+   "weight": 1,
+   "seeds": [
+    1
+   ],
+   "bays": 1
+  },
+  {
+   "canon": "1x1x1:9pz0zxlco9z8",
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "family": "room",
+   "weight": 1,
+   "seeds": [
+    1
+   ],
+   "bays": 1
+  },
+  {
+   "canon": "1x1x1:1o8tnzn15af812",
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "family": "room",
+   "weight": 1,
+   "seeds": [
+    1
+   ],
+   "bays": 1
+  },
+  {
+   "canon": "1x1x1:1iua269b4099c",
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "family": "roof",
+   "weight": 1,
+   "seeds": [
+    1
+   ],
+   "bays": 1
+  },
+  {
+   "canon": "1x1x1:nna0w5q7ankc",
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "family": "roof",
+   "weight": 1,
+   "seeds": [
+    1
+   ],
+   "bays": 1
+  },
+  {
+   "canon": "1x1x1:16ab7qf1wrvcay",
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "family": "roof",
+   "weight": 1,
+   "seeds": [
+    1
+   ],
+   "bays": 1
+  },
+  {
+   "canon": "1x1x1:103b3skiy9ztx",
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "family": "room",
+   "weight": 2,
+   "seeds": [
+    1
+   ],
+   "bays": 1
+  },
+  {
+   "canon": "1x1x2:1dxj9dux9bynf",
+   "size": [
+    1,
+    1,
+    2
+   ],
+   "family": "stair",
+   "weight": 1,
+   "seeds": [
+    1
+   ],
+   "bays": 2
+  },
+  {
+   "canon": "1x1x1:1ee2dxwix70dp",
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "family": "room",
+   "weight": 1,
+   "seeds": [
+    1
+   ],
+   "bays": 1
+  },
+  {
+   "canon": "1x1x1:1ak3xkx12yi3d4",
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "family": "room",
+   "weight": 2,
+   "seeds": [
+    1
+   ],
+   "bays": 1
+  },
+  {
+   "canon": "1x1x1:1apw9ul17j273o",
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "family": "room",
+   "weight": 2,
+   "seeds": [
+    1
+   ],
+   "bays": 1
+  },
+  {
+   "canon": "1x1x1:1kkrfm91j478v8",
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "family": "room",
+   "weight": 1,
+   "seeds": [
+    1
+   ],
+   "bays": 1
+  },
+  {
+   "canon": "1x1x1:166xmhmnupyz",
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "family": "room",
+   "weight": 2,
+   "seeds": [
+    1
+   ],
+   "bays": 1
+  },
+  {
+   "canon": "1x1x1:11swg9k19frcdt",
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "family": "room",
+   "weight": 2,
+   "seeds": [
+    1
+   ],
+   "bays": 1
+  },
+  {
+   "canon": "1x1x1:1rowjh11riykoo",
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "family": "room",
+   "weight": 1,
+   "seeds": [
+    1
+   ],
+   "bays": 1
+  },
+  {
+   "canon": "1x1x1:15e88owvargp",
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "family": "roof",
+   "weight": 2,
+   "seeds": [
+    1
+   ],
+   "bays": 1
+  },
+  {
+   "canon": "1x1x1:1nrabqpry0hn4",
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "family": "roof",
+   "weight": 2,
+   "seeds": [
+    1
+   ],
+   "bays": 1
+  },
+  {
+   "canon": "1x1x1:131udyhnwzoag",
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "family": "roof",
+   "weight": 2,
+   "seeds": [
+    1
+   ],
+   "bays": 1
+  },
+  {
+   "canon": "1x1x1:1jxt0jh18eem0c",
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "family": "roof",
+   "weight": 1,
+   "seeds": [
+    1
+   ],
+   "bays": 1
+  },
+  {
+   "canon": "1x1x1:12rhv4qgeyq9r",
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "family": "room",
+   "weight": 1,
+   "seeds": [
+    1
+   ],
+   "bays": 1
+  },
+  {
+   "canon": "1x1x1:14t6wyc1nm8jah",
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "family": "room",
+   "weight": 1,
+   "seeds": [
+    1
+   ],
+   "bays": 1
+  },
+  {
+   "canon": "1x1x1:10aoisn4rnw8i",
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "family": "room",
+   "weight": 1,
+   "seeds": [
+    1
+   ],
+   "bays": 1
+  },
+  {
+   "canon": "1x1x1:1ttmzft1e57mjs",
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "family": "room",
+   "weight": 1,
+   "seeds": [
+    1
+   ],
+   "bays": 1
+  },
+  {
+   "canon": "1x1x1:12erx5i19xzfo7",
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "family": "room",
+   "weight": 1,
+   "seeds": [
+    1
+   ],
+   "bays": 1
+  },
+  {
+   "canon": "1x1x1:12omtpceup50",
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "family": "room",
+   "weight": 1,
+   "seeds": [
+    1
+   ],
+   "bays": 1
+  },
+  {
+   "canon": "1x1x1:1kqb5nt16hveg",
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "family": "room",
+   "weight": 1,
+   "seeds": [
+    1
+   ],
+   "bays": 1
+  },
+  {
+   "canon": "1x1x1:1dtrikselksnp",
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "family": "roof",
+   "weight": 1,
+   "seeds": [
+    1
+   ],
+   "bays": 1
+  },
+  {
+   "canon": "1x1x1:1bw2g0d9c39pw",
+   "size": [
+    1,
+    1,
+    1
+   ],
+   "family": "roof",
+   "weight": 1,
+   "seeds": [
+    1
+   ],
+   "bays": 1
+  }
+ ],
+ "signatures": [
+  {
+   "roles": "S",
+   "family": "street",
+   "start": "r",
+   "weight": 60,
+   "bays": 1,
+   "doors": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "up": 0,
+   "down": 0
+  },
+  {
+   "roles": "H",
+   "family": "room",
+   "start": "u",
+   "weight": 2,
+   "bays": 1,
+   "doors": [
+    1,
+    0,
+    1,
+    1
+   ],
+   "up": 1,
+   "down": 0
+  },
+  {
+   "roles": "Y",
+   "family": "yard",
+   "start": "r",
+   "weight": 2,
+   "bays": 1,
+   "doors": [
+    0,
+    1,
+    0,
+    0
+   ],
+   "up": 0,
+   "down": 0
+  },
+  {
+   "roles": "Y",
+   "family": "yard",
+   "start": "r",
+   "weight": 2,
+   "bays": 1,
+   "doors": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "up": 0,
+   "down": 0
+  },
+  {
+   "roles": "H",
+   "family": "room",
+   "start": "u",
+   "weight": 2,
+   "bays": 1,
+   "doors": [
+    0,
+    0,
+    1,
+    0
+   ],
+   "up": 0,
+   "down": 0
+  },
+  {
+   "roles": "qH",
+   "family": "stair",
+   "start": "u",
+   "weight": 1,
+   "bays": 1,
+   "doors": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "up": 0,
+   "down": 0
+  },
+  {
+   "roles": "QB",
+   "family": "stair",
+   "start": "u",
+   "weight": 1,
+   "bays": 1,
+   "doors": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "up": 0,
+   "down": 0
+  },
+  {
+   "roles": "H",
+   "family": "room",
+   "start": "u",
+   "weight": 2,
+   "bays": 1,
+   "doors": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "up": 0,
+   "down": 0
+  },
+  {
+   "roles": "H",
+   "family": "room",
+   "start": "u",
+   "weight": 2,
+   "bays": 1,
+   "doors": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "up": 0,
+   "down": 0
+  },
+  {
+   "roles": "H",
+   "family": "room",
+   "start": "u",
+   "weight": 2,
+   "bays": 1,
+   "doors": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "up": 0,
+   "down": 0
+  },
+  {
+   "roles": "H",
+   "family": "room",
+   "start": "u",
+   "weight": 2,
+   "bays": 1,
+   "doors": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "up": 0,
+   "down": 0
+  },
+  {
+   "roles": "A",
+   "family": "air",
+   "start": "x",
+   "weight": 210,
+   "bays": 1,
+   "doors": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "up": 0,
+   "down": 0
+  },
+  {
+   "roles": "R",
+   "family": "roof",
+   "start": "u",
+   "weight": 2,
+   "bays": 1,
+   "doors": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "up": 0,
+   "down": 1
+  },
+  {
+   "roles": "R",
+   "family": "roof",
+   "start": "x",
+   "weight": 2,
+   "bays": 1,
+   "doors": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "up": 0,
+   "down": 0
+  },
+  {
+   "roles": "R",
+   "family": "roof",
+   "start": "x",
+   "weight": 2,
+   "bays": 1,
+   "doors": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "up": 0,
+   "down": 0
+  },
+  {
+   "roles": "R",
+   "family": "roof",
+   "start": "u",
+   "weight": 2,
+   "bays": 1,
+   "doors": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "up": 0,
+   "down": 0
+  },
+  {
+   "roles": "B",
+   "family": "room",
+   "start": "u",
+   "weight": 2,
+   "bays": 1,
+   "doors": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "up": 0,
+   "down": 0
+  },
+  {
+   "roles": "R",
+   "family": "roof",
+   "start": "u",
+   "weight": 1,
+   "bays": 1,
+   "doors": [
+    0,
+    1,
+    0,
+    0
+   ],
+   "up": 0,
+   "down": 0
+  },
+  {
+   "roles": "B",
+   "family": "room",
+   "start": "u",
+   "weight": 1,
+   "bays": 1,
+   "doors": [
+    1,
+    0,
+    0,
+    0
+   ],
+   "up": 0,
+   "down": 0
+  },
+  {
+   "roles": "B",
+   "family": "room",
+   "start": "u",
+   "weight": 1,
+   "bays": 1,
+   "doors": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "up": 0,
+   "down": 0
+  },
+  {
+   "roles": "R",
+   "family": "roof",
+   "start": "x",
+   "weight": 2,
+   "bays": 1,
+   "doors": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "up": 0,
+   "down": 0
+  },
+  {
+   "roles": "R",
+   "family": "roof",
+   "start": "u",
+   "weight": 1,
+   "bays": 1,
+   "doors": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "up": 0,
+   "down": 0
+  },
+  {
+   "roles": "R",
+   "family": "roof",
+   "start": "u",
+   "weight": 2,
+   "bays": 1,
+   "doors": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "up": 0,
+   "down": 0
+  },
+  {
+   "roles": "R",
+   "family": "roof",
+   "start": "u",
+   "weight": 2,
+   "bays": 1,
+   "doors": [
+    0,
+    1,
+    0,
+    0
+   ],
+   "up": 0,
+   "down": 1
+  },
+  {
+   "roles": "R",
+   "family": "roof",
+   "start": "u",
+   "weight": 2,
+   "bays": 1,
+   "doors": [
+    1,
+    0,
+    0,
+    0
+   ],
+   "up": 0,
+   "down": 0
+  },
+  {
+   "roles": "H",
+   "family": "room",
+   "start": "u",
+   "weight": 1,
+   "bays": 1,
+   "doors": [
+    1,
+    0,
+    0,
+    0
+   ],
+   "up": 0,
+   "down": 0
+  },
+  {
+   "roles": "B",
+   "family": "room",
+   "start": "u",
+   "weight": 1,
+   "bays": 1,
+   "doors": [
+    0,
+    0,
+    0,
+    1
+   ],
+   "up": 0,
+   "down": 0
+  },
+  {
+   "roles": "B",
+   "family": "room",
+   "start": "u",
+   "weight": 1,
+   "bays": 1,
+   "doors": [
+    0,
+    1,
+    0,
+    0
+   ],
+   "up": 0,
+   "down": 0
+  },
+  {
+   "roles": "B",
+   "family": "room",
+   "start": "u",
+   "weight": 1,
+   "bays": 1,
+   "doors": [
+    1,
+    0,
+    0,
+    0
+   ],
+   "up": 0,
+   "down": 0
+  },
+  {
+   "roles": "B",
+   "family": "room",
+   "start": "u",
+   "weight": 1,
+   "bays": 1,
+   "doors": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "up": 0,
+   "down": 0
+  },
+  {
+   "roles": "R",
+   "family": "roof",
+   "start": "u",
+   "weight": 1,
+   "bays": 1,
+   "doors": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "up": 0,
+   "down": 0
+  },
+  {
+   "roles": "R",
+   "family": "roof",
+   "start": "u",
+   "weight": 1,
+   "bays": 1,
+   "doors": [
+    0,
+    0,
+    0,
+    1
+   ],
+   "up": 0,
+   "down": 0
+  },
+  {
+   "roles": "R",
+   "family": "roof",
+   "start": "u",
+   "weight": 1,
+   "bays": 1,
+   "doors": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "up": 0,
+   "down": 0
+  },
+  {
+   "roles": "H",
+   "family": "room",
+   "start": "u",
+   "weight": 2,
+   "bays": 1,
+   "doors": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "up": 0,
+   "down": 0
+  },
+  {
+   "roles": "qH",
+   "family": "stair",
+   "start": "u",
+   "weight": 1,
+   "bays": 1,
+   "doors": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "up": 0,
+   "down": 0
+  },
+  {
+   "roles": "QB",
+   "family": "stair",
+   "start": "u",
+   "weight": 1,
+   "bays": 1,
+   "doors": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "up": 0,
+   "down": 0
+  },
+  {
+   "roles": "H",
+   "family": "room",
+   "start": "u",
+   "weight": 1,
+   "bays": 1,
+   "doors": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "up": 0,
+   "down": 0
+  },
+  {
+   "roles": "H",
+   "family": "room",
+   "start": "u",
+   "weight": 2,
+   "bays": 1,
+   "doors": [
+    0,
+    0,
+    1,
+    0
+   ],
+   "up": 0,
+   "down": 0
+  },
+  {
+   "roles": "H",
+   "family": "room",
+   "start": "u",
+   "weight": 2,
+   "bays": 1,
+   "doors": [
+    1,
+    0,
+    0,
+    0
+   ],
+   "up": 0,
+   "down": 0
+  },
+  {
+   "roles": "H",
+   "family": "room",
+   "start": "u",
+   "weight": 1,
+   "bays": 1,
+   "doors": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "up": 0,
+   "down": 0
+  },
+  {
+   "roles": "B",
+   "family": "room",
+   "start": "u",
+   "weight": 2,
+   "bays": 1,
+   "doors": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "up": 0,
+   "down": 0
+  },
+  {
+   "roles": "B",
+   "family": "room",
+   "start": "u",
+   "weight": 2,
+   "bays": 1,
+   "doors": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "up": 0,
+   "down": 0
+  },
+  {
+   "roles": "B",
+   "family": "room",
+   "start": "u",
+   "weight": 1,
+   "bays": 1,
+   "doors": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "up": 0,
+   "down": 0
+  },
+  {
+   "roles": "R",
+   "family": "roof",
+   "start": "u",
+   "weight": 2,
+   "bays": 1,
+   "doors": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "up": 0,
+   "down": 1
+  },
+  {
+   "roles": "R",
+   "family": "roof",
+   "start": "u",
+   "weight": 2,
+   "bays": 1,
+   "doors": [
+    0,
+    0,
+    0,
+    1
+   ],
+   "up": 0,
+   "down": 1
+  },
+  {
+   "roles": "R",
+   "family": "roof",
+   "start": "u",
+   "weight": 2,
+   "bays": 1,
+   "doors": [
+    1,
+    0,
+    0,
+    1
+   ],
+   "up": 0,
+   "down": 1
+  },
+  {
+   "roles": "R",
+   "family": "roof",
+   "start": "u",
+   "weight": 1,
+   "bays": 1,
+   "doors": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "up": 0,
+   "down": 1
+  },
+  {
+   "roles": "H",
+   "family": "room",
+   "start": "u",
+   "weight": 1,
+   "bays": 1,
+   "doors": [
+    0,
+    0,
+    0,
+    1
+   ],
+   "up": 0,
+   "down": 0
+  },
+  {
+   "roles": "H",
+   "family": "room",
+   "start": "u",
+   "weight": 1,
+   "bays": 1,
+   "doors": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "up": 0,
+   "down": 0
+  },
+  {
+   "roles": "H",
+   "family": "room",
+   "start": "u",
+   "weight": 1,
+   "bays": 1,
+   "doors": [
+    1,
+    0,
+    0,
+    0
+   ],
+   "up": 0,
+   "down": 0
+  },
+  {
+   "roles": "B",
+   "family": "room",
+   "start": "u",
+   "weight": 1,
+   "bays": 1,
+   "doors": [
+    0,
+    0,
+    0,
+    1
+   ],
+   "up": 0,
+   "down": 0
+  },
+  {
+   "roles": "B",
+   "family": "room",
+   "start": "u",
+   "weight": 1,
+   "bays": 1,
+   "doors": [
+    0,
+    0,
+    1,
+    0
+   ],
+   "up": 0,
+   "down": 0
+  },
+  {
+   "roles": "B",
+   "family": "room",
+   "start": "u",
+   "weight": 1,
+   "bays": 1,
+   "doors": [
+    0,
+    1,
+    0,
+    0
+   ],
+   "up": 0,
+   "down": 0
+  },
+  {
+   "roles": "B",
+   "family": "room",
+   "start": "u",
+   "weight": 1,
+   "bays": 1,
+   "doors": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "up": 0,
+   "down": 1
+  },
+  {
+   "roles": "R",
+   "family": "roof",
+   "start": "u",
+   "weight": 1,
+   "bays": 1,
+   "doors": [
+    0,
+    1,
+    1,
+    0
+   ],
+   "up": 0,
+   "down": 1
+  },
+  {
+   "roles": "R",
+   "family": "roof",
+   "start": "u",
+   "weight": 1,
+   "bays": 1,
+   "doors": [
+    1,
+    1,
+    0,
+    0
+   ],
+   "up": 0,
+   "down": 1
+  }
+ ]
+}
