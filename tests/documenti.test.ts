@@ -1,9 +1,14 @@
 // The documentation in levels (T524, ADR-0266): level 1 fits two pages, says no state of the day, reaches every link, has a line
 // for every inviolable rule of the core and a link for every section of the details; every document at the top of docs/ has a level.
+import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
+  CORE,
+  CORE_INDEX_LINE_LIMIT,
   anchorsOf,
+  coreIndexEntries,
+  coreIndexProblems,
   coreRuleIds,
   linksOf,
   overviewProblems,
@@ -19,6 +24,10 @@ const ROOT = path.resolve(__dirname, '..');
 describe('i livelli della documentazione', () => {
   it('la panoramica tiene: tetto, link, regole, sezioni, il rimando dal nucleo', () => {
     expect(overviewProblems(ROOT)).toEqual([]);
+  });
+
+  it(`ogni voce dell'indice del nucleo sta in una riga entro ${CORE_INDEX_LINE_LIMIT} caratteri`, () => {
+    expect(coreIndexProblems(fs.readFileSync(path.join(ROOT, CORE), 'utf8'))).toEqual([]);
   });
 
   it('ogni documento in cima a docs/ ha un livello', () => {
@@ -55,5 +64,29 @@ describe('ciò che i controlli leggono', () => {
     expect(says('fatto da T524')).toEqual(['un task']);
     expect(says('il kernel 0.10.41')).toEqual(['una versione']);
     expect(says('vista in 3/4, ADR-0266, X.Y.Z, 120 righe')).toEqual([]);
+  });
+
+  it("ogni voce dell'indice del nucleo viene letta fino al sottotitolo e misurata in caratteri", () => {
+    const short = '- **Lessico**: parole del mondo → `#lessico`';
+    const long = `- **Troppo lunga**: ${'a'.repeat(CORE_INDEX_LINE_LIMIT)}`;
+    const doc = [
+      '## Indice architettura del gioco e sottosistemi',
+      '> nota',
+      short,
+      long,
+      '- **Spezzata**: prima riga',
+      '  seconda riga',
+      '### Manifest',
+      `- **Fuori**: ${'b'.repeat(CORE_INDEX_LINE_LIMIT + 50)}`,
+    ].join('\n');
+    const entries = coreIndexEntries(doc);
+    expect(entries.map((e) => ({ line: e.line, multiline: e.multiline }))).toEqual([
+      { line: 3, multiline: false },
+      { line: 4, multiline: false },
+      { line: 5, multiline: true },
+    ]);
+    expect(coreIndexProblems(doc)).toHaveLength(2);
+    expect(coreIndexProblems(`## Indice architettura del gioco e sottosistemi\n${short}\n`)).toEqual([]);
+    expect(coreIndexProblems('## Altro\n')).toEqual([`${CORE} non ha l'indice dei sottosistemi`]);
   });
 });
