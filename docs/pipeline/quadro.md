@@ -3,7 +3,7 @@
 > La fotografia che l'orchestratore riscrive e che chi lo sostituisce legge per prima (`orchestra.md`, punto 7): sotto le 75 righe, niente diario.
 > Gli eventi sono in [`orchestrazione.md`](orchestrazione.md).
 
-Aggiornato il 28/11/2026 15:35 CET, epoca 775 (claude). Crediti: vedi `stato`.
+Aggiornato il 28/11/2026 18:10 CET, epoca 782 (claude). Crediti: vedi `stato`.
 
 ## Stato attuale
 
@@ -15,9 +15,9 @@ Aggiornato il 28/11/2026 15:35 CET, epoca 775 (claude). Crediti: vedi `stato`.
 
 ## Pronti e priorità
 
-- **In corso:** T571 (prova pagata degli Scultori, tetto 5 $), **T523 e T541 rimessi in coda** (`riprendi`, 28/11 15:38 CET): ripartono con la loro conversazione prima di ogni pronto, appena si libera uno slot su `claude` (oggi 1, dalla previsione). Pipeline riaccesa dopo lo spegnimento (T569 attivo); **generatore riacceso** (epoca 775) sui crediti API, riprende neapolis. Cartelle `worktrees/t533`, `t534`, `t570` (`.tmp/`) da togliere a mano.
+- **In corso:** T571 (prova pagata degli Scultori), T541. **T523 finito** (facce fuse, ADR-0287, triangoli −60 % su neapolis/sidera, browser verificato): `integra` in conflitto (AGENTS.md, censimento) → **T574** (integrare, p0, medium). Generatore acceso sui crediti API (neapolis finito, ora aurora). Cartelle `worktrees/t533`, `t534`, `t570` (`.tmp/`) da togliere a mano.
 - **Crediti al 28/11 15:35 CET:** `claude` 5h 95 % rimasto (reset 20:00 CET), settimana 36 % (reset 03/12 17:00 CET); `agy` settimana 85 %; `fable` sospeso; API Anthropic 8,82 $ di 100 $.
-- **Pronti in coda (su `claude`):** p1 `T568`; p2 `T551`; p3 `T511`, `T520`; p4 `T481`, `T483`. `daApprovare`: `T369`.
+- **Pronti in coda (su `claude`):** p0 `T574`; p1 `T572`, `T573`, `T568`; p2 `T551`; p3 `T511`, `T520`; p4 `T481`, `T483`. `daApprovare`: `T369`.
 
 ## Attese dall'autore
 
@@ -39,5 +39,5 @@ Aggiornato il 28/11/2026 15:35 CET, epoca 775 (claude). Crediti: vedi `stato`.
 
 ## Ultime 2 epoche
 
+- **782 (claude):** T523 finito, integrazione in conflitto → T574.
 - **775 (claude):** riavvio dopo lo spegnimento; T570 integrato prima; T571 lanciato; generatore riacceso.
-- **760 (claude):** T567 e T538 integrati (esportazione verso mxgmn, ADR-0283; kernel 0.11.4).
