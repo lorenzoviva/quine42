@@ -873,7 +873,7 @@
           2,
           2
         ],
-        "weight": 0.3,
+        "weight": 0.6,
         "indoor": true,
         "covered": true,
         "roles": {
@@ -909,7 +909,7 @@
           2,
           2
         ],
-        "weight": 0.2,
+        "weight": 0.002,
         "indoor": false,
         "covered": false,
         "roles": {
@@ -1382,6 +1382,13 @@
       "name": "locanda intonacata di rosa, scuri verdi, cornice di pietra, tetto a padiglione, l’insegna",
       "use": "inn",
       "window": "small",
+      "rooms": {
+        "ground": [
+          "tavern",
+          "kitchen",
+          "storeroom"
+        ]
+      },
       "palette": {
         "wall2": "8c8273",
         "frame": "4a3424",

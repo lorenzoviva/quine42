@@ -1018,11 +1018,23 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Fermo**: gli id `complex-<ambientazione>-<massa>` dei modelli, `structures[].complex` dei piani, `universe.json → complexes`.
 
 ### Tipologia
-- **Inglese**: `TypologySpec`, `TypologyPalette`, `typologiesErrors`, `WINDOW_KINDS`
-- **Definizione**: ciò che un edificio di un complesso sceglie una volta, prima dell'onda: a che cosa serve (`use`, la funzione delle sue stanze), la tavolozza, le finestre, il ritmo delle campate, i balconi, i marcapiani, la cornice, lo zoccolo, il pian terreno, il tetto, il graticcio, la grana del muro; nel modulo accanto al set (`typologies`), letta dai due passi (T568, T592; i controlli della coerenza e chi le scrive con M3).
+- **Inglese**: `TypologySpec`, `TypologyPalette`, `TypologyRooms`, `typologiesErrors`, `typologyErrors`, `WINDOW_KINDS`, `STAIRWELLS`, `PLINTHS`
+- **Definizione**: ciò che un edificio di un complesso sceglie una volta, prima dell'onda: a che cosa serve (`use`, la funzione delle sue stanze), la tavolozza, le finestre, il ritmo delle campate, i balconi, i marcapiani, la cornice, lo zoccolo (anche il pian terreno tutto di mattoni, `brick`), il pian terreno, il tetto, il graticcio, la grana del muro; dal T593 anche come si vede da fuori la tromba delle scale (`stairwell`: le finestre delle stanze, una feritoia vetrata a ogni piano, nessuna), se le sue stanze prendono il soppalco (`mezzanine`) e le funzioni delle sue stanze (`rooms`, al pian terreno e sopra, la più grande prima). È un dato del modulo accanto al set (`typologies`), letto dai due passi, tenuto dal kernel alla coerenza della quinta prova: i dati (`typologyErrors`, nel validatore dei moduli) e la prova misurata (`proveTypology`) (T568, T592, T593).
 - **Dove vive**: `src/kernel/complex.ts`, `tools/bricks/massings.ts`
 - **Da non usare**: «archetipo» (del personaggio), «stile» (della guida dell'Artista), «tipo» da solo
 - **Fermo**: `typologies` dei manifest e i loro campi.
+
+### Prova di una tipologia
+- **Inglese**: `proveTypology`, `probeXml`, `PROBE_MASSING`, `TypologyProof`, `TYPOLOGY_COHERENCE`
+- **Definizione**: il controllo misurato di una tipologia: un edificio solo di 4 × 3 vani e tre piani sul lotto di un luogo, con la tromba delle scale su un lato, fatto dai passi del complesso nel set del suo modulo e misurato con la coerenza delle facciate; regge se le finestre stanno una sopra l'altra, le campate a ritmo, i lati hanno un'apertura e forme e colori restano entro `TYPOLOGY_COHERENCE` (T593).
+- **Dove vive**: `src/kernel/complex.ts`
+- **Da non usare**: «test della tipologia», «sonda» nei testi
+
+### Coerenza delle facciate
+- **Inglese**: `facadeCoherence`, `Coherence`, `CoherenceOptions`
+- **Definizione**: ciò che l'occhio legge come «un edificio», in numeri, sui voxel di un complesso prima dello stiramento: le finestre una sopra l'altra (`aligned`), le campate di una fila allo stesso passo (`rhythm`), i lati con un'apertura (`filled`), le forme di finestra (`shapes`) e i colori (`colours`) di un edificio; dalla quinta prova (T568) nel kernel (T593).
+- **Dove vive**: `src/kernel/coherence.ts`
+- **Da non usare**: «consistenza»
 
 ### Programma della massa
 - **Inglese**: `MassingSpec`, `massingsErrors`, `runMassing`, `preparedGround`, `massingFor`, `FIRST_BUILDING_SYMBOL`, `GROUND_BAYS`

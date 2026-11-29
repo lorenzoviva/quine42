@@ -3,7 +3,7 @@
 <sequence values="BCQr" size="32 32 32" name="portico-archi">
   <color symbol="C" value="e6cf96" name="cornice"/>
   <color symbol="Q" value="cbbfae" name="pilastro"/>
-  <color symbol="r" value="8e8a84" name="strada"/>
+  <color symbol="r" value="6a6866" name="strada"/>
   <box at="15.5 15.5 0" size="32 32 1" color="r"/>
   <box at="1 1 1" size="3 3 31" color="Q"/>
   <box at="30 1 1" size="3 3 31" color="Q"/>

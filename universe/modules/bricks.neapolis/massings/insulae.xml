@@ -1,7 +1,7 @@
 <!-- Massing "insulae" of the complexes of neapolis (T592, from the fifth trial T568): a MarkovJunior program on the grid of bays the kernel
      prepares (src/kernel/complex.ts, preparedGround), with the layer of the buildings on top and the choice of every building's typology;
      written by tools/bricks/massings.ts. -->
-<sequence values="ASUYOwxsabcdmnoefgEFGHBRqQkKTVPNZ#100#101#102#103#104#105#106#107#108#109#110#111#112#113#114#115#116#117#118#119" symmetry="(xy)">
+<sequence values="ASUYOwxsabcdmnoefgEFGHBRqQkKTVPNZ#100#101#102#103#104#105#106#107#108#109#110#111#112#113#114#115#116#117#118#119#120#121#122#123#124#125#126#127#128#129#130#131" symmetry="(xy)">
   <union symbol="~" values="SO"/>
   <!-- the ring of building along the streets, two bays deep; the rest of the lot is the courtyard -->
   <prl in="~U" out="*w"/>
@@ -102,11 +102,14 @@
   <!-- T568: the choice, once per palazzo, on the layer of the buildings -->
   <prl in="[a]" out="s" p="0.22" steps="1"/>
   <one>
-    <rule in="s" out="#100" p="0.3"/>
-    <rule in="s" out="#104" p="0.25"/>
-    <rule in="s" out="#108" p="0.2"/>
-    <rule in="s" out="#112" p="0.15"/>
-    <rule in="s" out="#116" p="0.1"/>
+    <rule in="s" out="#100" p="0.14"/>
+    <rule in="s" out="#104" p="0.11"/>
+    <rule in="s" out="#108" p="0.09"/>
+    <rule in="s" out="#112" p="0.09"/>
+    <rule in="s" out="#116" p="0.18"/>
+    <rule in="s" out="#120" p="0.12"/>
+    <rule in="s" out="#124" p="0.1"/>
+    <rule in="s" out="#128" p="0.13"/>
   </one>
   <markov>
     <color symbol="#100" value="808080"/>
@@ -129,6 +132,18 @@
     <color symbol="#117" value="808080"/>
     <color symbol="#118" value="808080"/>
     <color symbol="#119" value="808080"/>
+    <color symbol="#120" value="808080"/>
+    <color symbol="#121" value="808080"/>
+    <color symbol="#122" value="808080"/>
+    <color symbol="#123" value="808080"/>
+    <color symbol="#124" value="808080"/>
+    <color symbol="#125" value="808080"/>
+    <color symbol="#126" value="808080"/>
+    <color symbol="#127" value="808080"/>
+    <color symbol="#128" value="808080"/>
+    <color symbol="#129" value="808080"/>
+    <color symbol="#130" value="808080"/>
+    <color symbol="#131" value="808080"/>
     <all>
       <rule in="#100[a]" out="#100#100"/>
       <rule in="#101[meE]" out="#101#101"/>
@@ -150,28 +165,52 @@
       <rule in="#117[meE]" out="#117#117"/>
       <rule in="#118[nfF]" out="#118#118"/>
       <rule in="#119[ogG]" out="#119#119"/>
+      <rule in="#120[a]" out="#120#120"/>
+      <rule in="#121[meE]" out="#121#121"/>
+      <rule in="#122[nfF]" out="#122#122"/>
+      <rule in="#123[ogG]" out="#123#123"/>
+      <rule in="#124[a]" out="#124#124"/>
+      <rule in="#125[meE]" out="#125#125"/>
+      <rule in="#126[nfF]" out="#126#126"/>
+      <rule in="#127[ogG]" out="#127#127"/>
+      <rule in="#128[a]" out="#128#128"/>
+      <rule in="#129[meE]" out="#129#129"/>
+      <rule in="#130[nfF]" out="#130#130"/>
+      <rule in="#131[ogG]" out="#131#131"/>
     </all>
     <one>
-      <rule in="[a]" out="#100" p="0.3"/>
-      <rule in="[meE]" out="#101" p="0.3"/>
-      <rule in="[nfF]" out="#102" p="0.3"/>
-      <rule in="[ogG]" out="#103" p="0.3"/>
-      <rule in="[a]" out="#104" p="0.25"/>
-      <rule in="[meE]" out="#105" p="0.25"/>
-      <rule in="[nfF]" out="#106" p="0.25"/>
-      <rule in="[ogG]" out="#107" p="0.25"/>
-      <rule in="[a]" out="#108" p="0.2"/>
-      <rule in="[meE]" out="#109" p="0.2"/>
-      <rule in="[nfF]" out="#110" p="0.2"/>
-      <rule in="[ogG]" out="#111" p="0.2"/>
-      <rule in="[a]" out="#112" p="0.15"/>
-      <rule in="[meE]" out="#113" p="0.15"/>
-      <rule in="[nfF]" out="#114" p="0.15"/>
-      <rule in="[ogG]" out="#115" p="0.15"/>
-      <rule in="[a]" out="#116" p="0.1"/>
-      <rule in="[meE]" out="#117" p="0.1"/>
-      <rule in="[nfF]" out="#118" p="0.1"/>
-      <rule in="[ogG]" out="#119" p="0.1"/>
+      <rule in="[a]" out="#100" p="0.14"/>
+      <rule in="[meE]" out="#101" p="0.14"/>
+      <rule in="[nfF]" out="#102" p="0.14"/>
+      <rule in="[ogG]" out="#103" p="0.14"/>
+      <rule in="[a]" out="#104" p="0.11"/>
+      <rule in="[meE]" out="#105" p="0.11"/>
+      <rule in="[nfF]" out="#106" p="0.11"/>
+      <rule in="[ogG]" out="#107" p="0.11"/>
+      <rule in="[a]" out="#108" p="0.09"/>
+      <rule in="[meE]" out="#109" p="0.09"/>
+      <rule in="[nfF]" out="#110" p="0.09"/>
+      <rule in="[ogG]" out="#111" p="0.09"/>
+      <rule in="[a]" out="#112" p="0.09"/>
+      <rule in="[meE]" out="#113" p="0.09"/>
+      <rule in="[nfF]" out="#114" p="0.09"/>
+      <rule in="[ogG]" out="#115" p="0.09"/>
+      <rule in="[a]" out="#116" p="0.18"/>
+      <rule in="[meE]" out="#117" p="0.18"/>
+      <rule in="[nfF]" out="#118" p="0.18"/>
+      <rule in="[ogG]" out="#119" p="0.18"/>
+      <rule in="[a]" out="#120" p="0.12"/>
+      <rule in="[meE]" out="#121" p="0.12"/>
+      <rule in="[nfF]" out="#122" p="0.12"/>
+      <rule in="[ogG]" out="#123" p="0.12"/>
+      <rule in="[a]" out="#124" p="0.1"/>
+      <rule in="[meE]" out="#125" p="0.1"/>
+      <rule in="[nfF]" out="#126" p="0.1"/>
+      <rule in="[ogG]" out="#127" p="0.1"/>
+      <rule in="[a]" out="#128" p="0.13"/>
+      <rule in="[meE]" out="#129" p="0.13"/>
+      <rule in="[nfF]" out="#130" p="0.13"/>
+      <rule in="[ogG]" out="#131" p="0.13"/>
     </one>
   </markov>
 </sequence>

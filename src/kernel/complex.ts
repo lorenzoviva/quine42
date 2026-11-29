@@ -35,8 +35,9 @@ import { DX, DY, DZ, waveBytes, WfcSolver } from '../mj/wfc';
 import { hash32, hashStr, Rng } from './rng';
 import type { FileMap } from './types';
 import { BAY, BRICK_VPT, MASSING_ROLES, STOREY, brickSetErrors, goes, reachedBays, sidesMeet, stacks, stretchVoxels, structuralSet, walkable, type BrickSet, type BrickSetSpec, type Fabric, type Pattern } from './bricks';
-import { BUILDING_USES, builtRole, cellMasks, fabricRecord, type BuildingUse, type FabricRecord, type Masks, type RoomUse } from './brickfabric';
+import { BUILDING_USES, ROOM_USES, builtRole, cellMasks, fabricRecord, type BuildingUse, type FabricRecord, type Masks, type RoomUse } from './brickfabric';
 import { dressFacades, roofComplex, roofPlans, type FacadeRun, type RoofKind, type RoofRun } from './complexpasses';
+import { facadeCoherence, type Coherence } from './coherence';
 import { walkIn } from './forms';
 
 // ---------------------------------------------------------------- the format: massings and typologies beside the set (D9)
@@ -103,9 +104,24 @@ export interface TypologyPalette {
 }
 export const PALETTE_KEYS = ['wall', 'wall2', 'trim', 'frame', 'shutter', 'roof', 'roof2', 'terrace', 'core', 'slab', 'accent', 'sign'] as const;
 
+/** How a building's stair core reads from outside (T593, the author's «tromba delle scale» of T543's palazzine). */
+export const STAIRWELLS = ['windows', 'strip', 'blind'] as const;
+export type Stairwell = (typeof STAIRWELLS)[number];
+
 /**
- * A typology (T568): what a building chooses once, before the wave, the same for all its facades and storeys. M2 reads it as the module says
- * it; M3 adds the kernel's checks of the coherence and the Council that writes them.
+ * The functions of a building's rooms as its typology says them (T593, the author's 29/11: a tavern, a saloon, a hotel room...): on the
+ * ground and on the storeys above, the largest room first; the rooms past the list take its last. Absent, the kernel's of its `use`
+ * (`assignRoomUses`).
+ */
+export interface TypologyRooms {
+  ground?: RoomUse[];
+  upper?: RoomUse[];
+}
+
+/**
+ * A typology (T568, T593): what a building chooses once, before the wave, the same for all its facades and storeys. The module says it as
+ * data (ADR-0297); the kernel holds it to the coherence of the fifth trial (`typologyErrors`, `proveTypology`, ADR-0299); the Council writes
+ * it (D2 A: the Architect the forms, the Artist the palette).
  */
 export interface TypologySpec {
   id: string;
@@ -124,7 +140,7 @@ export interface TypologySpec {
   balconies: 'none' | 'first' | 'all' | 'top';
   courses: boolean;
   cornice: 'cornice' | 'plain' | 'eaves' | 'none';
-  plinth: 'basalt' | 'rusticated' | 'stone' | 'none';
+  plinth: (typeof PLINTHS)[number];
   ground: 'shops' | 'dwelling' | 'pilotis';
   roof: 'pitched' | 'hipped';
   /** The roof's rise for a voxel inward: 1 (45°) or 0.5 (the low roofs of the south). */
@@ -138,7 +154,16 @@ export interface TypologySpec {
   panels?: boolean;
   /** Fins at the edges of the bays (a tower). */
   fins?: boolean;
+  /** How its stair core reads from outside (T593): the rooms' windows (absent), a tall slit a storey one over the other, none. */
+  stairwell?: Stairwell;
+  /** Whether its rooms may take the mezzanine (the set's brick with the tag `mezzanine`, T591); absent, they may. */
+  mezzanine?: boolean;
+  /** The functions of its rooms (T593); absent, the kernel's of its `use`. */
+  rooms?: TypologyRooms;
 }
+
+/** The plinths of a ground storey: the dark stone band, the rustication, a stone band, the whole storey in brick (T543's, T593), none. */
+export const PLINTHS = ['basalt', 'rusticated', 'stone', 'brick', 'none'] as const;
 
 const NAME_RE = /^[a-z0-9][a-z0-9-]{0,39}$/;
 const MASSING_PROGRAM_RE = /^massings\/[a-z0-9][a-z0-9-]{0,39}\.xml$/;
@@ -193,15 +218,85 @@ export function typologiesErrors(raw: unknown): string[] {
     if (!whole(t.sill, 0, 24) || !whole(t.height, 4, 28) || !whole(t.width, 4, 26)) out.push(`${at}: sill, height e width in voxel di un piano di 32`);
     if (!oneOf(['none', 'first', 'all', 'top'], t.balconies)) out.push(`${at}: balconies none, first, all o top`);
     if (!oneOf(['cornice', 'plain', 'eaves', 'none'], t.cornice)) out.push(`${at}: cornice cornice, plain, eaves o none`);
-    if (!oneOf(['basalt', 'rusticated', 'stone', 'none'], t.plinth)) out.push(`${at}: plinth basalt, rusticated, stone o none`);
+    if (!oneOf(PLINTHS, t.plinth)) out.push(`${at}: plinth uno tra ${PLINTHS.join(', ')}`);
     if (!oneOf(['shops', 'dwelling', 'pilotis'], t.ground)) out.push(`${at}: ground shops, dwelling o pilotis`);
     if (!oneOf(['pitched', 'hipped'], t.roof)) out.push(`${at}: roof pitched o hipped`);
     if (!oneOf([1, 0.5], t.slope)) out.push(`${at}: slope 1 o 0.5`);
     if (!whole(t.chimneys, 0, 4)) out.push(`${at}: chimneys da 0 a 4`);
     if (!oneOf(['smooth', 'stone', 'brick', 'concrete'], t.texture)) out.push(`${at}: texture smooth, stone, brick o concrete`);
     for (const f of ['courses', 'dormers', 'timber', 'signs'] as const) if (typeof t[f] !== 'boolean') out.push(`${at}: ${f} booleano`);
-    for (const f of ['panels', 'fins'] as const) if (t[f] !== undefined && typeof t[f] !== 'boolean') out.push(`${at}: ${f} booleano`);
+    for (const f of ['panels', 'fins', 'mezzanine'] as const) if (t[f] !== undefined && typeof t[f] !== 'boolean') out.push(`${at}: ${f} booleano`);
+    if (t.stairwell !== undefined && !oneOf(STAIRWELLS, t.stairwell)) out.push(`${at}: stairwell uno tra ${STAIRWELLS.join(', ')}`);
+    if (t.rooms !== undefined) {
+      const r = t.rooms;
+      const list = (v: unknown) => v === undefined || (Array.isArray(v) && v.length >= 1 && v.length <= 8 && v.every((u) => oneOf(ROOM_USES, u)));
+      if (!isObj(r) || Object.keys(r).some((k) => k !== 'ground' && k !== 'upper') || !list(r.ground) || !list(r.upper)) out.push(`${at}: rooms { ground, upper }, da 1 a 8 funzioni tra ${ROOM_USES.join(', ')}`);
+    }
+    // The coherence of its data (T593): only if its shape holds.
+    if (!out.some((e) => e.startsWith(`${at}:`))) for (const e of typologyErrors(t as unknown as TypologySpec)) out.push(`${at}: ${e}`);
   }
+  return out;
+}
+
+/**
+ * The thresholds of a typology's coherence (T593, ADR-0299), from the measures of the fifth trial (docs/design/strutture-modulari.md § 14.4:
+ * windows one over the other 92-100 %, bays at one step 62-86 %, sides with an opening 89-100 %, one shape of window and one colour a
+ * building): `reads`, how far (the three channels together, 0-765) what must read on a wall stands from it, the measure's own bound of «a
+ * colour and its shades»; the others what the probe of a typology (`proveTypology`) must measure (the windows aligned from 85 %: on the
+ * probe's ground the doors stand under the windows of a ribbon, and the seed's coherent typologies measure 88-100 %).
+ */
+export const TYPOLOGY_COHERENCE = { reads: 64, aligned: 0.85, rhythm: 0.6, filled: 0.8, shapes: 2, colours: 4 } as const;
+
+/** The colour of the glass of every complex (the facades' shared material). */
+export const GLASS_COLOUR = '4f7fa8';
+
+/** How far two hex colours stand, the three channels together (0-765). */
+export function colourDistance(a: string, b: string): number {
+  const p = (h: string) => {
+    const n = parseInt(h.replace('#', ''), 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  };
+  const x = p(a), y = p(b);
+  return Math.abs(x[0] - y[0]) + Math.abs(x[1] - y[1]) + Math.abs(x[2] - y[2]);
+}
+
+/** The rooms only a public building has (its hall), and the hotel rooms only an inn. */
+const PUBLIC_ROOMS: readonly RoomUse[] = ['shop', 'tavern', 'saloon', 'bar', 'dining-hall'];
+
+/**
+ * What is incoherent in a typology's data (T593, rule 2; its shape is `typologiesErrors`'): the windows that do not fit their share of the
+ * bay or their storey (a window the facade could not lay out is a building without windows), the balconies of a window that has no French
+ * one, the panels without a ribbon, a timber frame on concrete, a shop without shops on the ground; the colours that must read on the wall and
+ * would be its shade (the frames, the sills and the cornices, the shutters, the roof, the glass; the beams, the panels and the fins where it
+ * has them); the rooms of a public hall in a dwelling, the hotel rooms outside an inn. Empty: coherent as data; `proveTypology` measures it.
+ */
+export function typologyErrors(t: TypologySpec): string[] {
+  const out: string[] = [];
+  const w = t.window;
+  const axes = w === 'ribbon' || w === 'glazing' ? 1 : t.pitch === 2 ? 2 : 1;
+  const margin = w === 'shutters' || w === 'small' ? 8 : 2;
+  if (w !== 'ribbon' && w !== 'twin' && t.width + margin > BAY / axes)
+    out.push(`finestre: ${t.width} voxel${margin === 8 ? ' con le persiane' : ''} non stanno in ${axes === 2 ? 'mezza campata' : 'una campata'} (al più ${BAY / axes - margin})`);
+  if (t.sill < 3) out.push(`finestre: il davanzale a ${t.sill} voxel tocca il marcapiano (almeno 3)`);
+  if (t.sill + t.height > STOREY - 2) out.push(`finestre: davanzale ${t.sill} e altezza ${t.height} passano il piano (al più ${STOREY - 2} in tutto)`);
+  if (t.balconies !== 'none' && w !== 'shutters' && w !== 'framed') out.push(`balconies ${t.balconies}: un balcone vuole la portafinestra, solo con window shutters o framed`);
+  if (t.panels && w !== 'ribbon') out.push('panels: i pannelli stanno sotto un nastro di finestre (window ribbon)');
+  if (t.timber && t.texture === 'concrete') out.push('timber: il graticcio non sta sul cemento');
+  if (t.use === 'shop' && t.ground !== 'shops') out.push('use shop: una bottega vuole ground shops');
+  const p = t.palette;
+  const reads: Array<[string, string, boolean]> = [
+    ['frame', p.frame, true],
+    ['trim', p.trim, true],
+    ['roof', p.roof, true],
+    ['shutter', p.shutter, w === 'shutters' || w === 'small'],
+    ['accent', p.accent, t.timber || !!t.panels || !!t.fins],
+  ];
+  for (const [key, colour, wanted] of reads)
+    if (wanted && colourDistance(colour, p.wall) < TYPOLOGY_COHERENCE.reads) out.push(`palette.${key} ${colour} è una sfumatura del muro ${p.wall}: non si legge (distanza ${colourDistance(colour, p.wall)}, almeno ${TYPOLOGY_COHERENCE.reads})`);
+  if (colourDistance(GLASS_COLOUR, p.wall) < TYPOLOGY_COHERENCE.reads) out.push(`palette.wall ${p.wall} è del colore del vetro: le finestre non si leggono`);
+  const rooms = [...(t.rooms?.ground ?? []), ...(t.rooms?.upper ?? [])];
+  if (t.use === 'dwelling' && rooms.some((r) => PUBLIC_ROOMS.includes(r))) out.push('rooms: una sala pubblica in un\'abitazione (use dwelling)');
+  if (t.use !== 'inn' && rooms.includes('hotel-room')) out.push('rooms: le camere d\'albergo solo in una locanda (use inn)');
   return out;
 }
 
@@ -640,7 +735,7 @@ export function assemble(set: BrickSet, m: ComplexMassing, buildings: readonly C
  * What the builder makes, as a number: raised when a change of this file, of the two passes or of the set's reading changes the voxels of a
  * complex, so a form kept before (the page's cache on disk, ADR-0108) is made again; it is in the key of every complex's form (`formKey`).
  */
-export const COMPLEX_VERSION = 1;
+export const COMPLEX_VERSION = 2;
 
 /** The milliseconds a complex may take, all its seeds together (the world's longest form, `MAX_FORM_TIME`). */
 export const COMPLEX_TIME = 30_000;
@@ -684,6 +779,8 @@ export interface ComplexResult {
   /** The roofs' kinds, building by building (terraces where a stair leads, D7 A). */
   roofKinds: RoofKind[];
   tries: number;
+  /** The coherence of its facades, measured before the stretch (T593), when asked (`measure`). */
+  coherence?: Coherence;
 }
 
 /** The proof of a seed with the kernel's walk on the final voxels, from outside (D8 A): what the graph reaches, the walk reaches. */
@@ -717,7 +814,7 @@ export function proveComplex(f: Fabric, m: ComplexMassing, reached: Uint8Array, 
  * whose proof leaves a room out passes to the next (`seed + 1000·k`, up to `COMPLEX_RETRIES` and `COMPLEX_TIME`); if none passes, the best
  * proved is kept with its problems. Throws if no seed gives a complex at all (the form fails: the place keeps its lot).
  */
-export function buildComplex(mod: ComplexModule, files: Record<string, string>, massingName: string, seed: number, o: { deadline?: number; retries?: number; bare?: boolean } = {}): ComplexResult {
+export function buildComplex(mod: ComplexModule, files: Record<string, string>, massingName: string, seed: number, o: { deadline?: number; retries?: number; bare?: boolean; measure?: boolean | 'above' } = {}): ComplexResult {
   const t0 = performance.now();
   const until = t0 + (o.deadline ?? COMPLEX_TIME);
   const m = mod.massings.find((x) => x.name === massingName);
@@ -746,7 +843,7 @@ export function buildComplex(mod: ComplexModule, files: Record<string, string>, 
     }
     ms.massing = performance.now() - ta;
     ta = performance.now();
-    const view = { X: massing.X, Y: massing.Y, Z: massing.Z, letter: massing.letter, building: massing.building, shops: (b: number) => buildings[b]?.typology.ground === 'shops' };
+    const view = { X: massing.X, Y: massing.Y, Z: massing.Z, letter: massing.letter, building: massing.building, shops: (b: number) => buildings[b]?.typology.ground === 'shops', allows: allowsOf(buildings) };
     let masks: Masks;
     try {
       masks = cellMasks(set, view);
@@ -790,12 +887,13 @@ export function buildComplex(mod: ComplexModule, files: Record<string, string>, 
       why.push(`seme ${s}: ${(e as Error).message}`);
       continue;
     }
+    const coherence = o.measure ? facadeCoherence(voxels.grid, voxels.colours.palette, massing.X, massing.Y, buildings, { from: o.measure === 'above' ? 1 : 0, core: (x, y, z) => CORE_ROLES.has(massing.letter(x, y, z)) }) : undefined;
     const grid = stretchVoxels(voxels.grid, storey);
     const palette = voxels.colours.palette;
     ta = performance.now();
     const proof = proveComplex(fabric, massing, reached, grid, palette, storey);
     ms.proof = performance.now() - ta;
-    const record = scaledRecord(fabricRecord(fabric, massing.building, (b) => buildings[b]?.typology.use ?? 'dwelling'), storey);
+    const record = scaledRecord(fabricRecord(fabric, massing.building, (b) => buildings[b]?.typology.use ?? 'dwelling', (b) => buildings[b]?.typology.rooms), storey);
     const info: ComplexInfo = {
       setting: mod.setting,
       massing: m.name,
@@ -806,7 +904,7 @@ export function buildComplex(mod: ComplexModule, files: Record<string, string>, 
       proof,
     };
     ms.total = performance.now() - t0;
-    const result: ComplexResult = { grid, palette, info, ms, facades, roofs, roofKinds: plans.map((p) => p.kind), tries: w.tries };
+    const result: ComplexResult = { grid, palette, info, ms, facades, roofs, roofKinds: plans.map((p) => p.kind), tries: w.tries, ...(coherence ? { coherence } : {}) };
     const score = proof.onlyGraph.length + 4 * proof.groundOut.length + (facades.failed + roofs.failed) * 0.5;
     if (score === 0) return result;
     why.push(`seme ${s}: ${[...proof.onlyGraph.map((b) => `solo il grafo ${b}`), ...proof.groundOut.map((b) => `stanza a terra fuori ${b}`)].slice(0, 4).join('; ') || 'un passo non è finito'}`);
@@ -816,6 +914,87 @@ export function buildComplex(mod: ComplexModule, files: Record<string, string>, 
   best.info.problems = why.slice(0, 8);
   best.ms.total = performance.now() - t0;
   return best;
+}
+
+/** The massing's letters of a stair core and its turret (the stairwell the measure sets apart, T593). */
+const CORE_ROLES = new Set([...'qQkKjJTV']);
+
+/** What a building's typology lets its bays take (T593): the mezzanine only where it does not refuse it. */
+function allowsOf(buildings: readonly ComplexBuilding[]): ((b: number, p: Pattern) => boolean) | undefined {
+  if (!buildings.some((b) => b.typology.mezzanine === false)) return undefined;
+  return (b, p) => buildings[b]?.typology.mezzanine !== false || !p.brick.tags.includes('mezzanine');
+}
+
+// ---------------------------------------------------------------- the probe of a typology (T593)
+
+/** The name and the file of the probe's massing, in no module: the kernel's (`probeXml`). */
+export const PROBE_MASSING = 'probe';
+
+/**
+ * The probe of a typology (T593, ADR-0299): one building of 4 × 3 bays and three storeys on the lot of a place, the streets around it, its
+ * stair core on a side (so the stairwell is seen), under a roof; on pilotis if the typology says so. The roles are those of every set of the
+ * seed (`MASSING_ROLES`): a module whose set lacks one cannot probe (its massings are still proved by the complex).
+ */
+export function probeXml(t: Pick<TypologySpec, 'ground'>): string {
+  const g = t.ground === 'pilotis' ? 'P' : 'H';
+  const sym = `#${FIRST_BUILDING_SYMBOL}`;
+  return `<sequence values="ASUOHBFPqQkKjJvwW${sym}" symmetry="(xy)">
+  <color symbol="${sym}" value="808080"/>
+  <one>
+    <rule in="UUUU/UUUU/UUUU" out="vvvv/wvvv/Wvvv"/>
+  </one>
+  <prl>
+    <rule in="A A A A v" out="${sym} A A A v"/>
+    <rule in="A A A A w" out="${sym} A A A w"/>
+    <rule in="A A A A W" out="${sym} A A A W"/>
+  </prl>
+  <prl>
+    <rule in="A A A v" out="F B B ${g}"/>
+    <rule in="A A A w" out="F j k q"/>
+    <rule in="A A A W" out="F J K Q"/>
+  </prl>
+  <prl in="U" out="S"/>
+  <prl in="O" out="S"/>
+</sequence>`;
+}
+
+export interface TypologyProof {
+  /** What the probe measured (undefined if it could not be built). */
+  coherence?: Coherence;
+  /** What falls short of `TYPOLOGY_COHERENCE`, or why the probe could not be built; empty: the typology holds. */
+  problems: string[];
+  ms: number;
+}
+
+/**
+ * Holds a typology to the coherence of the fifth trial (T593, rule 2): its data (`typologyErrors`), then the probe (`probeXml`) built by the
+ * complex's own steps in the module's set and measured (`facadeCoherence`): the windows one over the other, the bays at one step (not for a
+ * window every other bay), the sides with an opening, the shapes of window and the colours of the building within `TYPOLOGY_COHERENCE`;
+ * over a ground of shops or of pilotis from the first storey, the stair core apart (its stairwell is its own).
+ */
+export function proveTypology(mod: ComplexModule, files: Record<string, string>, t: TypologySpec, seed = 1): TypologyProof {
+  const t0 = performance.now();
+  const data = typologyErrors(t);
+  if (data.length) return { problems: data, ms: performance.now() - t0 };
+  const program = `massings/${PROBE_MASSING}.xml`;
+  const probe: ComplexModule = { ...mod, massings: [{ name: PROBE_MASSING, concept: 'la prova di una tipologia', ground: 'lot', program, layers: 4 }], typologies: [t] };
+  let r: ComplexResult;
+  try {
+    r = buildComplex(probe, { ...files, [mod.dir + program]: probeXml(t) }, PROBE_MASSING, seed, { retries: 1, measure: t.ground === 'dwelling' ? true : 'above', deadline: 15_000 });
+  } catch (e) {
+    return { problems: [`la prova non si costruisce: ${(e as Error).message}`], ms: performance.now() - t0 };
+  }
+  const c = r.coherence!;
+  const T = TYPOLOGY_COHERENCE;
+  const problems: string[] = [];
+  const pct = (v: number) => `${Math.round(100 * v)} %`;
+  if (!c.windows) problems.push('nessuna finestra sulle facciate della prova');
+  if (c.aligned !== null && c.aligned < T.aligned) problems.push(`finestre una sopra l'altra ${pct(c.aligned)} (almeno ${pct(T.aligned)})`);
+  if (t.pitch !== 0.5 && c.rhythm !== null && c.rhythm < T.rhythm) problems.push(`campate a ritmo ${pct(c.rhythm)} (almeno ${pct(T.rhythm)})`);
+  if (c.filled < T.filled) problems.push(`lati con un'apertura ${pct(c.filled)} (almeno ${pct(T.filled)})`);
+  if (c.shapes > T.shapes) problems.push(`${c.shapes} forme di finestra (al più ${T.shapes})`);
+  if (c.colours > T.colours) problems.push(`${c.colours} colori sulle facciate (al più ${T.colours})`);
+  return { coherence: c, problems, ms: performance.now() - t0 };
 }
 
 /** A record's boxes at the height of the universe's storeys (D3 A): z from the bricks' 32 to `storey`. */

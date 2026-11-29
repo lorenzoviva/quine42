@@ -48,7 +48,7 @@ describe('il formato: le masse e le tipologie accanto al set, nel modulo (D9)', 
     expect(modules.map((m) => m.setting)).toEqual(['aurora', 'neapolis', 'steampunk']);
     expect(mod('neapolis').massings.map((m) => `${m.name}:${m.ground}:${m.layers}`)).toEqual(['lot:lot:5', 'villa:lot:4', 'tower:lot:11', 'block:block:5']);
     expect(mod('aurora').massings.map((m) => m.ground)).toEqual(['lot', 'block']);
-    expect(modules.map((m) => m.typologies.length)).toEqual([4, 7, 3]);
+    expect(modules.map((m) => m.typologies.length)).toEqual([4, 10, 4]);
     expect(modules.map((m) => m.storey)).toEqual([32, 32, 34]);
     for (const m of modules) for (const t of m.typologies) expect(['dwelling', 'shop', 'tavern', 'saloon', 'bar', 'restaurant', 'inn']).toContain(t.use);
     const v = new Validator({ check: () => undefined } as never);

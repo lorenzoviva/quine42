@@ -1,0 +1,754 @@
+{
+ "aurora": {
+  "probes": {
+   "graticcio-bianco": {
+    "ms": 1674,
+    "coherence": {
+     "buildings": 1,
+     "windows": 32,
+     "doors": 7,
+     "aligned": 1,
+     "rhythm": 1,
+     "rows": 9,
+     "filled": 0.929,
+     "shapes": 1,
+     "colours": 2
+    },
+    "problems": []
+   },
+   "graticcio-ocra": {
+    "ms": 1403,
+    "coherence": {
+     "buildings": 1,
+     "windows": 64,
+     "doors": 7,
+     "aligned": 1,
+     "rhythm": 1,
+     "rows": 9,
+     "filled": 0.929,
+     "shapes": 1,
+     "colours": 2
+    },
+    "problems": []
+   },
+   "pietra": {
+    "ms": 1214,
+    "coherence": {
+     "buildings": 1,
+     "windows": 32,
+     "doors": 7,
+     "aligned": 1,
+     "rhythm": 1,
+     "rows": 9,
+     "filled": 0.929,
+     "shapes": 1,
+     "colours": 1
+    },
+    "problems": []
+   },
+   "intonaco-rosa": {
+    "ms": 1365,
+    "coherence": {
+     "buildings": 1,
+     "windows": 32,
+     "doors": 7,
+     "aligned": 1,
+     "rhythm": 1,
+     "rows": 9,
+     "filled": 0.929,
+     "shapes": 1,
+     "colours": 1
+    },
+    "problems": []
+   }
+  },
+  "complexes": {
+   "lot|1": {
+    "ms": 1093,
+    "seed": 1,
+    "buildings": 1,
+    "drawn": {
+     "pietra": 1
+    },
+    "coherence": {
+     "buildings": 1,
+     "windows": 30,
+     "doors": 3,
+     "aligned": 1,
+     "rhythm": 1,
+     "rows": 6,
+     "filled": 0.917,
+     "shapes": 1,
+     "colours": 1
+    },
+    "outdoorStairBays": 0,
+    "mezzanines": 2,
+    "rooms": {
+     "living": 1,
+     "bedroom": 1
+    },
+    "problems": []
+   },
+   "lot|2": {
+    "ms": 832,
+    "seed": 2,
+    "buildings": 1,
+    "drawn": {
+     "intonaco-rosa": 1
+    },
+    "coherence": {
+     "buildings": 1,
+     "windows": 7,
+     "doors": 3,
+     "aligned": null,
+     "rhythm": 1,
+     "rows": 2,
+     "filled": 1,
+     "shapes": 1,
+     "colours": 2
+    },
+    "outdoorStairBays": 0,
+    "mezzanines": 0,
+    "rooms": {
+     "tavern": 1
+    },
+    "problems": []
+   },
+   "block|1": {
+    "ms": 10336,
+    "seed": 1001,
+    "buildings": 6,
+    "drawn": {
+     "pietra": 2,
+     "graticcio-bianco": 2,
+     "graticcio-ocra": 1,
+     "intonaco-rosa": 1
+    },
+    "coherence": {
+     "buildings": 6,
+     "windows": 98,
+     "doors": 36,
+     "aligned": 1,
+     "rhythm": 0.889,
+     "rows": 18,
+     "filled": 0.969,
+     "shapes": 1,
+     "colours": 2
+    },
+    "outdoorStairBays": 0,
+    "mezzanines": 1,
+    "rooms": {
+     "living": 5,
+     "bedroom": 3,
+     "tavern": 1,
+     "kitchen": 1,
+     "storeroom": 1
+    },
+    "problems": []
+   },
+   "block|2": {
+    "ms": 4870,
+    "seed": 2,
+    "buildings": 5,
+    "drawn": {
+     "graticcio-bianco": 1,
+     "pietra": 1,
+     "intonaco-rosa": 2,
+     "graticcio-ocra": 1
+    },
+    "coherence": {
+     "buildings": 5,
+     "windows": 98,
+     "doors": 52,
+     "aligned": 1,
+     "rhythm": 0.917,
+     "rows": 24,
+     "filled": 0.947,
+     "shapes": 1,
+     "colours": 2
+    },
+    "outdoorStairBays": 0,
+    "mezzanines": 0,
+    "rooms": {
+     "living": 3,
+     "tavern": 1,
+     "entrance": 2,
+     "bedroom": 3,
+     "kitchen": 1,
+     "hotel-room": 1,
+     "bathroom": 1
+    },
+    "problems": []
+   }
+  }
+ },
+ "neapolis": {
+  "probes": {
+   "palazzina-ocra": {
+    "ms": 1483,
+    "coherence": {
+     "buildings": 1,
+     "windows": 26,
+     "doors": 0,
+     "aligned": 1,
+     "rhythm": 1,
+     "rows": 6,
+     "filled": 0.929,
+     "shapes": 2,
+     "colours": 1
+    },
+    "problems": []
+   },
+   "palazzina-rosa": {
+    "ms": 1231,
+    "coherence": {
+     "buildings": 1,
+     "windows": 35,
+     "doors": 4,
+     "aligned": 1,
+     "rhythm": 1,
+     "rows": 9,
+     "filled": 0.929,
+     "shapes": 2,
+     "colours": 1
+    },
+    "problems": []
+   },
+   "palazzina-gialla": {
+    "ms": 1211,
+    "coherence": {
+     "buildings": 1,
+     "windows": 56,
+     "doors": 0,
+     "aligned": 1,
+     "rhythm": 1,
+     "rows": 6,
+     "filled": 1,
+     "shapes": 2,
+     "colours": 2
+    },
+    "problems": []
+   },
+   "palazzina-tufo": {
+    "ms": 1367,
+    "coherence": {
+     "buildings": 1,
+     "windows": 35,
+     "doors": 4,
+     "aligned": 1,
+     "rhythm": 1,
+     "rows": 9,
+     "filled": 0.929,
+     "shapes": 2,
+     "colours": 1
+    },
+    "problems": []
+   },
+   "palazzina-mattoni": {
+    "ms": 1358,
+    "coherence": {
+     "buildings": 1,
+     "windows": 35,
+     "doors": 4,
+     "aligned": 0.914,
+     "rhythm": 1,
+     "rows": 9,
+     "filled": 0.929,
+     "shapes": 2,
+     "colours": 2
+    },
+    "problems": []
+   },
+   "palazzina-travertino": {
+    "ms": 1223,
+    "coherence": {
+     "buildings": 1,
+     "windows": 25,
+     "doors": 0,
+     "aligned": 0.88,
+     "rhythm": 1,
+     "rows": 6,
+     "filled": 0.893,
+     "shapes": 2,
+     "colours": 1
+    },
+    "problems": []
+   },
+   "popolare": {
+    "ms": 1383,
+    "coherence": {
+     "buildings": 1,
+     "windows": 113,
+     "doors": 7,
+     "aligned": 0.876,
+     "rhythm": 0.667,
+     "rows": 9,
+     "filled": 1,
+     "shapes": 2,
+     "colours": 2
+    },
+    "problems": []
+   },
+   "stecca": {
+    "ms": 1252,
+    "coherence": {
+     "buildings": 1,
+     "windows": 35,
+     "doors": 7,
+     "aligned": 1,
+     "rhythm": 1,
+     "rows": 9,
+     "filled": 1,
+     "shapes": 2,
+     "colours": 1
+    },
+    "problems": []
+   },
+   "villetta": {
+    "ms": 1263,
+    "coherence": {
+     "buildings": 1,
+     "windows": 35,
+     "doors": 4,
+     "aligned": 1,
+     "rhythm": 1,
+     "rows": 9,
+     "filled": 0.929,
+     "shapes": 1,
+     "colours": 2
+    },
+    "problems": []
+   },
+   "torre": {
+    "ms": 1303,
+    "coherence": {
+     "buildings": 1,
+     "windows": 94,
+     "doors": 0,
+     "aligned": 1,
+     "rhythm": 1,
+     "rows": 6,
+     "filled": 1,
+     "shapes": 2,
+     "colours": 2
+    },
+    "problems": []
+   }
+  },
+  "complexes": {
+   "lot|1": {
+    "ms": 1434,
+    "seed": 1,
+    "buildings": 2,
+    "drawn": {
+     "stecca": 1,
+     "palazzina-tufo": 1
+    },
+    "coherence": {
+     "buildings": 2,
+     "windows": 69,
+     "doors": 7,
+     "aligned": 0.971,
+     "rhythm": 0.9,
+     "rows": 10,
+     "filled": 0.864,
+     "shapes": 2,
+     "colours": 1
+    },
+    "outdoorStairBays": 8,
+    "mezzanines": 1,
+    "rooms": {
+     "living": 1,
+     "bedroom": 2
+    },
+    "problems": []
+   },
+   "lot|2": {
+    "ms": 1335,
+    "seed": 2,
+    "buildings": 5,
+    "drawn": {
+     "palazzina-ocra": 1,
+     "palazzina-mattoni": 1,
+     "popolare": 1,
+     "palazzina-rosa": 1,
+     "palazzina-travertino": 1
+    },
+    "coherence": {
+     "buildings": 5,
+     "windows": 13,
+     "doors": 12,
+     "aligned": null,
+     "rhythm": 0.667,
+     "rows": 3,
+     "filled": 0.917,
+     "shapes": 1.2,
+     "colours": 2.4
+    },
+    "outdoorStairBays": 4,
+    "mezzanines": 0,
+    "rooms": {
+     "living": 2
+    },
+    "problems": []
+   },
+   "villa|1": {
+    "ms": 762,
+    "seed": 1,
+    "buildings": 1,
+    "drawn": {
+     "villetta": 1
+    },
+    "coherence": {
+     "buildings": 1,
+     "windows": 17,
+     "doors": 5,
+     "aligned": 1,
+     "rhythm": 1,
+     "rows": 4,
+     "filled": 0.917,
+     "shapes": 1,
+     "colours": 1
+    },
+    "outdoorStairBays": 0,
+    "mezzanines": 1,
+    "rooms": {
+     "living": 1
+    },
+    "problems": []
+   },
+   "villa|2": {
+    "ms": 807,
+    "seed": 2,
+    "buildings": 1,
+    "drawn": {
+     "villetta": 1
+    },
+    "coherence": {
+     "buildings": 1,
+     "windows": 18,
+     "doors": 4,
+     "aligned": 1,
+     "rhythm": 1,
+     "rows": 4,
+     "filled": 0.917,
+     "shapes": 1,
+     "colours": 1
+    },
+    "outdoorStairBays": 0,
+    "mezzanines": 0,
+    "rooms": {
+     "living": 1,
+     "bedroom": 1
+    },
+    "problems": []
+   },
+   "tower|1": {
+    "ms": 3495,
+    "seed": 1,
+    "buildings": 1,
+    "drawn": {
+     "torre": 1
+    },
+    "coherence": {
+     "buildings": 1,
+     "windows": 576,
+     "doors": 0,
+     "aligned": 0.889,
+     "rhythm": 0.9,
+     "rows": 40,
+     "filled": 0.9,
+     "shapes": 2,
+     "colours": 2
+    },
+    "outdoorStairBays": 0,
+    "mezzanines": 0,
+    "rooms": {
+     "living": 1,
+     "bedroom": 8
+    },
+    "problems": []
+   },
+   "tower|2": {
+    "ms": 3347,
+    "seed": 2,
+    "buildings": 1,
+    "drawn": {
+     "torre": 1
+    },
+    "coherence": {
+     "buildings": 1,
+     "windows": 560,
+     "doors": 0,
+     "aligned": 0.857,
+     "rhythm": 0.85,
+     "rows": 40,
+     "filled": 0.875,
+     "shapes": 2,
+     "colours": 2
+    },
+    "outdoorStairBays": 0,
+    "mezzanines": 0,
+    "rooms": {
+     "living": 1,
+     "bedroom": 8
+    },
+    "problems": []
+   },
+   "block|1": {
+    "ms": 6405,
+    "seed": 1,
+    "buildings": 9,
+    "drawn": {
+     "stecca": 1,
+     "palazzina-mattoni": 2,
+     "palazzina-gialla": 2,
+     "palazzina-ocra": 2,
+     "popolare": 2
+    },
+    "coherence": {
+     "buildings": 9,
+     "windows": 470,
+     "doors": 59,
+     "aligned": 0.875,
+     "rhythm": 0.658,
+     "rows": 38,
+     "filled": 0.895,
+     "shapes": 1.625,
+     "colours": 1.889
+    },
+    "outdoorStairBays": 12,
+    "mezzanines": 2,
+    "rooms": {
+     "dining-hall": 2,
+     "living": 3,
+     "kitchen": 2,
+     "entrance": 1,
+     "bathroom": 1,
+     "bedroom": 7
+    },
+    "problems": []
+   },
+   "block|2": {
+    "ms": 6311,
+    "seed": 2,
+    "buildings": 12,
+    "drawn": {
+     "palazzina-gialla": 2,
+     "palazzina-mattoni": 1,
+     "popolare": 1,
+     "palazzina-ocra": 2,
+     "palazzina-travertino": 2,
+     "stecca": 3,
+     "palazzina-rosa": 1
+    },
+    "coherence": {
+     "buildings": 12,
+     "windows": 287,
+     "doors": 56,
+     "aligned": 0.815,
+     "rhythm": 0.737,
+     "rows": 38,
+     "filled": 0.865,
+     "shapes": 1.667,
+     "colours": 1.917
+    },
+    "outdoorStairBays": 28,
+    "mezzanines": 3,
+    "rooms": {
+     "dining-hall": 2,
+     "living": 6,
+     "shop": 2,
+     "kitchen": 1,
+     "bathroom": 1,
+     "bedroom": 7
+    },
+    "problems": []
+   }
+  }
+ },
+ "steampunk": {
+  "probes": {
+   "mattoni-rossi": {
+    "ms": 1216,
+    "coherence": {
+     "buildings": 1,
+     "windows": 33,
+     "doors": 6,
+     "aligned": 1,
+     "rhythm": 1,
+     "rows": 9,
+     "filled": 0.929,
+     "shapes": 1,
+     "colours": 1
+    },
+    "problems": []
+   },
+   "mattoni-bruni": {
+    "ms": 1161,
+    "coherence": {
+     "buildings": 1,
+     "windows": 56,
+     "doors": 0,
+     "aligned": 1,
+     "rhythm": 1,
+     "rows": 6,
+     "filled": 1,
+     "shapes": 1,
+     "colours": 1
+    },
+    "problems": []
+   },
+   "ferro-vetro": {
+    "ms": 1020,
+    "coherence": {
+     "buildings": 1,
+     "windows": 36,
+     "doors": 6,
+     "aligned": 1,
+     "rhythm": 1,
+     "rows": 9,
+     "filled": 1,
+     "shapes": 1,
+     "colours": 1
+    },
+    "problems": []
+   },
+   "albergo-ghisa": {
+    "ms": 1052,
+    "coherence": {
+     "buildings": 1,
+     "windows": 33,
+     "doors": 6,
+     "aligned": 1,
+     "rhythm": 1,
+     "rows": 9,
+     "filled": 0.929,
+     "shapes": 2,
+     "colours": 2
+    },
+    "problems": []
+   }
+  },
+  "complexes": {
+   "lot|1": {
+    "ms": 967,
+    "seed": 1,
+    "buildings": 1,
+    "drawn": {
+     "mattoni-rossi": 1
+    },
+    "coherence": {
+     "buildings": 1,
+     "windows": 42,
+     "doors": 2,
+     "aligned": 1,
+     "rhythm": 1,
+     "rows": 8,
+     "filled": 0.917,
+     "shapes": 1,
+     "colours": 1
+    },
+    "outdoorStairBays": 0,
+    "mezzanines": 1,
+    "rooms": {
+     "living": 1,
+     "bedroom": 2
+    },
+    "problems": []
+   },
+   "lot|2": {
+    "ms": 1072,
+    "seed": 2,
+    "buildings": 1,
+    "drawn": {
+     "ferro-vetro": 1
+    },
+    "coherence": {
+     "buildings": 1,
+     "windows": 48,
+     "doors": 8,
+     "aligned": 1,
+     "rhythm": 1,
+     "rows": 12,
+     "filled": 1,
+     "shapes": 1,
+     "colours": 1
+    },
+    "outdoorStairBays": 0,
+    "mezzanines": 2,
+    "rooms": {
+     "bar": 1,
+     "living": 1,
+     "bedroom": 2
+    },
+    "problems": []
+   },
+   "block|1": {
+    "ms": 4663,
+    "seed": 1,
+    "buildings": 3,
+    "drawn": {
+     "ferro-vetro": 1,
+     "mattoni-rossi": 1,
+     "albergo-ghisa": 1
+    },
+    "coherence": {
+     "buildings": 3,
+     "windows": 143,
+     "doors": 18,
+     "aligned": 1,
+     "rhythm": 1,
+     "rows": 26,
+     "filled": 0.958,
+     "shapes": 1.333,
+     "colours": 1.333
+    },
+    "outdoorStairBays": 8,
+    "mezzanines": 3,
+    "rooms": {
+     "bar": 1,
+     "kitchen": 1,
+     "living": 2,
+     "tavern": 1,
+     "bedroom": 4,
+     "hotel-room": 1
+    },
+    "problems": []
+   },
+   "block|2": {
+    "ms": 4191,
+    "seed": 2,
+    "buildings": 4,
+    "drawn": {
+     "mattoni-bruni": 2,
+     "ferro-vetro": 1,
+     "albergo-ghisa": 1
+    },
+    "coherence": {
+     "buildings": 4,
+     "windows": 169,
+     "doors": 18,
+     "aligned": 0.87,
+     "rhythm": 0.808,
+     "rows": 26,
+     "filled": 0.986,
+     "shapes": 1.25,
+     "colours": 1.5
+    },
+    "outdoorStairBays": 8,
+    "mezzanines": 3,
+    "rooms": {
+     "shop": 2,
+     "tavern": 1,
+     "bar": 1,
+     "kitchen": 2,
+     "living": 3,
+     "hotel-room": 1,
+     "bedroom": 1
+    },
+    "problems": []
+   }
+  }
+ }
+}

@@ -1,7 +1,7 @@
 <!-- Brick "cortile-laundry" of the structural set of neapolis (T591): 1 × 1 × 1 bays of 32 × 32 × 32 voxels, written by
      tools/bricks/seme.ts from its builder; B is the air. The kernel runs it and reads its faces from the voxels (src/kernel/bricks.ts). -->
 <sequence values="Bcpqn" size="32 32 32" name="cortile-laundry">
-  <color symbol="c" value="9a948a" name="cortile"/>
+  <color symbol="c" value="8f8c86" name="cortile"/>
   <color symbol="p" value="d8443a" name="panni stesi"/>
   <color symbol="q" value="f4f1e8" name="panni bianchi"/>
   <color symbol="n" value="6b4a2e" name="tronco"/>
