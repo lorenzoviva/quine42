@@ -4,7 +4,17 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CORE, coreIndexProblems, coreProblems, docMap, overviewProblems, unlevelled, type DocLevel } from './livelli';
+import {
+  CORE,
+  coreIndexProblems,
+  coreLinkProblems,
+  coreProblems,
+  detailProblems,
+  docMap,
+  overviewProblems,
+  unlevelled,
+  type DocLevel,
+} from './livelli';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const LABEL: Record<DocLevel, string> = { overview: '1', core: '2', detail: '3', register: 'registro' };
@@ -22,7 +32,9 @@ const problems = [
   ...overviewProblems(ROOT),
   ...coreIndexProblems(core),
   ...coreProblems(core),
+  ...coreLinkProblems(ROOT),
+  ...detailProblems(ROOT),
   ...unlevelled(ROOT).map((p) => `${p} non ha un livello in DOC_LEVELS`),
 ];
 console.log('');
-console.log(problems.length ? problems.map((p) => `- ${p}`).join('\n') : 'I controlli di livello 1, dell’indice e del tetto del nucleo tengono.');
+console.log(problems.length ? problems.map((p) => `- ${p}`).join('\n') : 'I controlli di livello 1, del nucleo e dei dettagli tengono.');
