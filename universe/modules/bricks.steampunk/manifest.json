@@ -1450,5 +1450,33 @@
     "touching": {
       "max": 0
     }
-  }
+  },
+  "quarters": [
+    {
+      "name": "fabbriche",
+      "concept": "il quartiere delle fabbriche",
+      "massings": {
+        "lot": 0.5,
+        "block": 0.5
+      },
+      "typologies": {
+        "mattoni-bruni": 0.45,
+        "ferro-vetro": 0.35,
+        "mattoni-rossi": 0.2
+      }
+    },
+    {
+      "name": "viali",
+      "concept": "i viali degli alberghi",
+      "massings": {
+        "lot": 0.5,
+        "block": 0.5
+      },
+      "typologies": {
+        "albergo-ghisa": 0.4,
+        "mattoni-rossi": 0.4,
+        "ferro-vetro": 0.2
+      }
+    }
+  ]
 }

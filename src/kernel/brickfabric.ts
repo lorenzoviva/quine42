@@ -276,6 +276,8 @@ export function assignRoomUses(rooms: FabricRoom[], use: BuildingUse, plan?: Roo
 export interface PropRecord {
   kind: string;
   box: [number, number, number, number, number, number];
+  /** The model of the library it wears (T595, complexprops.ts), if one took the place of the set's prop. */
+  model?: string;
 }
 
 /** A bay as the record says it: where, which brick and bay of it, what it is, what it carries, its building and its room. */

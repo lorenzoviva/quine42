@@ -1,0 +1,261 @@
+{
+ "aurora": {
+  "quartiere borgo": {
+   "concept": "il borgo delle case a graticcio",
+   "buildings": 7,
+   "drawn": {
+    "intonaco-rosa": 1,
+    "graticcio-ocra": 2,
+    "graticcio-bianco": 4
+   },
+   "weights": {
+    "graticcio-bianco": 0.45,
+    "graticcio-ocra": 0.35,
+    "intonaco-rosa": 0.2
+   },
+   "sides": 0,
+   "same": 0
+  },
+  "quartiere contrada": {
+   "concept": "la contrada delle case di pietra",
+   "buildings": 7,
+   "drawn": {
+    "intonaco-rosa": 1,
+    "pietra": 3,
+    "graticcio-ocra": 3
+   },
+   "weights": {
+    "pietra": 0.6,
+    "graticcio-ocra": 0.2,
+    "intonaco-rosa": 0.2
+   },
+   "sides": 0,
+   "same": 0
+  },
+  "props": {
+   "kinds": [
+    "bush",
+    "cart",
+    "flowers",
+    "fountain",
+    "laundry",
+    "tree",
+    "washhouse",
+    "well"
+   ],
+   "massing": "block",
+   "seed": 1001,
+   "dressed": 105,
+   "kept": 0,
+   "byPlace": {
+    "garden": {
+     "flowers": 54,
+     "bush": 30,
+     "tree": 7,
+     "fountain": 1,
+     "well": 3
+    },
+    "lane": {
+     "cart": 8,
+     "well": 2
+    }
+   },
+   "proof": {
+    "both": 77,
+    "onlyGraph": [],
+    "onlyWalk": 0,
+    "groundOut": [],
+    "ms": 2345.1385999999984
+   },
+   "ms": 22375
+  }
+ },
+ "neapolis": {
+  "quartiere centro": {
+   "concept": "il centro dei palazzi di tufo e di travertino",
+   "buildings": 12,
+   "drawn": {
+    "palazzina-tufo": 4,
+    "palazzina-gialla": 2,
+    "palazzina-mattoni": 5,
+    "palazzina-ocra": 1
+   },
+   "weights": {
+    "palazzina-mattoni": 0.3,
+    "palazzina-travertino": 0.25,
+    "palazzina-tufo": 0.25,
+    "palazzina-ocra": 0.1,
+    "palazzina-gialla": 0.1
+   },
+   "sides": 28,
+   "same": 0
+  },
+  "quartiere rione": {
+   "concept": "il rione delle palazzine colorate",
+   "buildings": 16,
+   "drawn": {
+    "palazzina-rosa": 3,
+    "palazzina-ocra": 3,
+    "palazzina-gialla": 5,
+    "palazzina-tufo": 1,
+    "villetta": 4
+   },
+   "weights": {
+    "palazzina-ocra": 0.25,
+    "palazzina-rosa": 0.25,
+    "palazzina-gialla": 0.2,
+    "palazzina-mattoni": 0.15,
+    "palazzina-tufo": 0.15,
+    "villetta": 1
+   },
+   "sides": 28,
+   "same": 0
+  },
+  "quartiere periferia": {
+   "concept": "la periferia di cemento",
+   "buildings": 20,
+   "drawn": {
+    "popolare": 6,
+    "palazzina-gialla": 3,
+    "stecca": 2,
+    "palazzina-rosa": 1,
+    "villetta": 4,
+    "torre": 4
+   },
+   "weights": {
+    "popolare": 0.5,
+    "stecca": 0.3,
+    "palazzina-gialla": 0.1,
+    "palazzina-rosa": 0.1,
+    "torre": 1,
+    "villetta": 1
+   },
+   "sides": 28,
+   "same": 0
+  },
+  "props": {
+   "kinds": [
+    "antenna",
+    "bench",
+    "bush",
+    "flowers",
+    "fountain",
+    "lamp",
+    "laundry",
+    "pergola",
+    "planter",
+    "solar-panel",
+    "tank",
+    "tree",
+    "washhouse",
+    "well"
+   ],
+   "massing": "block",
+   "seed": 1,
+   "dressed": 92,
+   "kept": 0,
+   "byPlace": {
+    "yard": {
+     "fountain": 2,
+     "washhouse": 11,
+     "laundry": 8,
+     "well": 4,
+     "tree": 5
+    },
+    "street": {
+     "bench": 3,
+     "planter": 4,
+     "lamp": 7
+    },
+    "roof": {
+     "antenna": 24,
+     "washhouse": 7,
+     "laundry": 4,
+     "planter": 11,
+     "pergola": 2
+    }
+   },
+   "proof": {
+    "both": 335,
+    "onlyGraph": [],
+    "onlyWalk": 0,
+    "groundOut": [],
+    "ms": 4176.849399999992
+   },
+   "ms": 7805
+  }
+ },
+ "steampunk": {
+  "quartiere fabbriche": {
+   "concept": "il quartiere delle fabbriche",
+   "buildings": 4,
+   "drawn": {
+    "mattoni-bruni": 2,
+    "mattoni-rossi": 2
+   },
+   "weights": {
+    "mattoni-bruni": 0.45,
+    "ferro-vetro": 0.35,
+    "mattoni-rossi": 0.2
+   },
+   "sides": 0,
+   "same": 0
+  },
+  "quartiere viali": {
+   "concept": "i viali degli alberghi",
+   "buildings": 4,
+   "drawn": {
+    "mattoni-rossi": 3,
+    "ferro-vetro": 1
+   },
+   "weights": {
+    "albergo-ghisa": 0.4,
+    "mattoni-rossi": 0.4,
+    "ferro-vetro": 0.2
+   },
+   "sides": 0,
+   "same": 0
+  },
+  "props": {
+   "kinds": [
+    "antenna",
+    "bush",
+    "cart",
+    "flowers",
+    "fountain",
+    "lamp",
+    "laundry",
+    "solar-panel",
+    "tank",
+    "tree",
+    "washhouse",
+    "well"
+   ],
+   "massing": "block",
+   "seed": 1,
+   "dressed": 81,
+   "kept": 0,
+   "byPlace": {
+    "street": {
+     "lamp": 42,
+     "cart": 6
+    },
+    "yard": {
+     "washhouse": 14,
+     "laundry": 12,
+     "well": 4,
+     "fountain": 2,
+     "tree": 1
+    }
+   },
+   "proof": {
+    "both": 137,
+    "onlyGraph": [],
+    "onlyWalk": 0,
+    "groundOut": [],
+    "ms": 3149.571299999996
+   },
+   "ms": 5864
+  }
+ }
+}

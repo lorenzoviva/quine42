@@ -15,7 +15,7 @@ import type { Setting } from './builders';
 // The choice of the typologies is the kernel's (T594): the same node it adds to a massing the Architect writes.
 export { choiceXml, type Draw } from '../../src/kernel/massing';
 import { choiceXml, type Draw } from '../../src/kernel/massing';
-import type { MassingPremises } from '../../src/kernel/complex';
+import type { MassingPremises, QuarterSpec } from '../../src/kernel/complex';
 
 // ---------------------------------------------------------------- neapolis: T543's insulae
 
@@ -479,3 +479,26 @@ export function massingsOf(setting: Setting): ToolMassing[] {
     { name: 'block', concept: 'un quartiere di officine', ground: 'block', layers: 5, weight: 1, file: 'workshops-block', xml: steampunkXml(d, { buildings: 16, storeys: 5, escapes: 2 }) },
   ];
 }
+
+/**
+ * The quarters of every setting (T595, M5; D10 A to T568): the concentrations a region chooses among (the Cartographer, or the kernel's rule
+ * with the local models), each the weights of the massings and of the typologies («palazzine 60 %, popolari 30 %, una villetta ogni tanto»);
+ * a region that wants others has the Cartographer write a new one. neapolis: the old centre of tufo and travertine, the quarter of the coloured
+ * palazzine, the concrete outskirts with the towers; aurora: the timbered borgo, the stone contrada; the steampunk: the works, the avenues of
+ * the hotels.
+ */
+export const QUARTERS: Record<Setting, QuarterSpec[]> = {
+  neapolis: [
+    { name: 'centro', concept: 'il centro dei palazzi di tufo e di travertino', massings: { lot: 0.6, block: 0.4 }, typologies: { 'palazzina-mattoni': 0.3, 'palazzina-travertino': 0.25, 'palazzina-tufo': 0.25, 'palazzina-ocra': 0.1, 'palazzina-gialla': 0.1 } },
+    { name: 'rione', concept: 'il rione delle palazzine colorate', massings: { lot: 0.6, block: 0.3, villa: 0.1 }, typologies: { 'palazzina-ocra': 0.25, 'palazzina-rosa': 0.25, 'palazzina-gialla': 0.2, 'palazzina-mattoni': 0.15, 'palazzina-tufo': 0.15, villetta: 1 } },
+    { name: 'periferia', concept: 'la periferia di cemento', massings: { lot: 0.4, tower: 0.3, villa: 0.1, block: 0.2 }, typologies: { popolare: 0.5, stecca: 0.3, 'palazzina-gialla': 0.1, 'palazzina-rosa': 0.1, torre: 1, villetta: 1 } },
+  ],
+  aurora: [
+    { name: 'borgo', concept: 'il borgo delle case a graticcio', massings: { lot: 0.6, block: 0.4 }, typologies: { 'graticcio-bianco': 0.45, 'graticcio-ocra': 0.35, 'intonaco-rosa': 0.2 } },
+    { name: 'contrada', concept: 'la contrada delle case di pietra', massings: { lot: 0.7, block: 0.3 }, typologies: { pietra: 0.6, 'graticcio-ocra': 0.2, 'intonaco-rosa': 0.2 } },
+  ],
+  steampunk: [
+    { name: 'fabbriche', concept: 'il quartiere delle fabbriche', massings: { lot: 0.5, block: 0.5 }, typologies: { 'mattoni-bruni': 0.45, 'ferro-vetro': 0.35, 'mattoni-rossi': 0.2 } },
+    { name: 'viali', concept: 'i viali degli alberghi', massings: { lot: 0.5, block: 0.5 }, typologies: { 'albergo-ghisa': 0.4, 'mattoni-rossi': 0.4, 'ferro-vetro': 0.2 } },
+  ],
+};

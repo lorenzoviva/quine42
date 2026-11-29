@@ -349,6 +349,20 @@ export class MockAiModels implements AiModels, DecisionModels {
         if (d.sentBack && change.cross !== undefined) delete change.cross;
         return { terrains: Object.keys(change).length > 1 ? [change] : [], ...(gravity !== undefined ? { gravity } : {}), note: 'Chi passa di lì se ne accorgerà.' };
       }
+      case 'region.quarter':
+        // The quarter of a region (T595): offline the kernel's rule, a quarter of the module drawn from the region (or a new one, if it has none).
+        return d.pick && d.pick !== 'new' ? { quarter: d.pick } : { quarter: 'new', name: 'quartiere', concept: 'il quartiere', massings: (Array.isArray(d.massings) ? d.massings : []).map((massing: string) => ({ massing, weight: 0.5 })), typologies: (Array.isArray(d.typologies) ? d.typologies : []).map((typology: string) => ({ typology, weight: 0.5 })) };
+      case 'typology.forms':
+        // The forms of a typology a region asks for (T595): offline those of a typology of the module of the same use, which hold.
+        return d.forms ?? {};
+      case 'typology.palette':
+        // Its palette (T595): offline that of the same typology, which reads on its walls.
+        return d.palette ?? {};
+      case 'set.brick':
+        // A variant of a bay (T595): offline the bay as it is, which keeps its faces and is walked across.
+        return { name: 'variante', note: 'un vano come gli altri', program: typeof d.example === 'string' ? d.example : '', props: Array.isArray(d.props) ? d.props : [] };
+      // The massing of a region with the world on (T595) is written as the Genesis's.
+      case 'massing.write':
       case 'genesis.massing': {
         // The massing of the universe (T594): offline the sample, houses of two storeys apart in their gardens, every typology drawn alike.
         const ids: string[] = Array.isArray(d.typologies) ? d.typologies : [];

@@ -160,6 +160,10 @@ function exampleOf(mod: ComplexModule, files: Readonly<Record<string, string>>):
 
 export interface MassingRequest {
   mod: ComplexModule;
+  /** The task it is asked as: the Genesis's (`genesis.massing`), or with the world on for a region (`massing.write`, T595). */
+  task?: string;
+  /** What a region asks for (T595): the quarter it wants, in its words; absent, a new kind for the world. */
+  wish?: { region: string; concept: string; look: string };
   /** The module's files (`moduleFiles`). */
   files: Readonly<Record<string, string>>;
   /** What the world is, in a few lines (the bible's head, the theme). */
@@ -196,14 +200,17 @@ MarkovJunior XML with mxgmn's semantics (\`one\`, \`all\`, \`prl\`, \`markov\`, 
     `## The premises of this universe (the kernel measures them on six seeds; a massing that breaks one does not come in)\n${premisesText(premises)}`,
     `## The typologies of its buildings\n${mod.typologies.map((t) => `- \`${t.id}\` (${t.use}): ${t.name}`).join('\n')}`,
     `## A massing of this universe (an example, its choice taken away)\n${exampleOf(mod, files)}`,
-    `Write a NEW massing for the quarters of this world on the lot of a place: another kind than the example (how the buildings stand, how tall, how close, what the free ground is), as this world would build them, within the premises. Say what it promises.`,
+    req.wish
+      ? `Write a NEW massing on the lot of a place for the region «${req.wish.region}», which asks for «${req.wish.concept}»: ${req.wish.look}. Another kind than the example, within the premises. Say what it promises.`
+      : `Write a NEW massing for the quarters of this world on the lot of a place: another kind than the example (how the buildings stand, how tall, how close, what the free ground is), as this world would build them, within the premises. Say what it promises.`,
   ];
   const prompt = lines.join('\n\n');
   const system = [req.guide ?? GUIDE];
   const schema = massingSchema(mod.typologies.map((t) => t.id));
   let ask = prompt;
+  const task = req.task ?? MASSING_TASK;
   for (let calls = 1; calls <= 2; calls++) {
-    const answer = await c.ask<unknown>('sculptor', MASSING_TASK, ask, schema, { system, specialty: 'architect', temperature: 0.4, ...(req.model ? { model: req.model } : {}), ...(req.chi ? { chi: req.chi } : {}), data: { setting: mod.setting, ground: GROUND, typologies: mod.typologies.map((t) => t.id), sample: sampleMassing() } });
+    const answer = await c.ask<unknown>('sculptor', task, ask, schema, { system, specialty: 'architect', temperature: 0.4, ...(req.model ? { model: req.model } : {}), ...(req.chi ? { chi: req.chi } : {}), data: { setting: mod.setting, ground: GROUND, typologies: mod.typologies.map((t) => t.id), sample: sampleMassing() } });
     const read = readMassing(answer, mod, taken);
     let why: string;
     if ('error' in read) why = read.error;
@@ -211,12 +218,12 @@ MarkovJunior XML with mxgmn's semantics (\`one\`, \`all\`, \`prl\`, \`markov\`, 
       const broken = await c.fourthWall(read.spec.concept);
       const proof = broken ? { errors: [`il nome rompe la quarta parete: ${broken}`], measures: [] } : proveMassing(mod, files, read.spec, read.xml, { weave: true });
       if (!proof.errors.length) {
-        c.say('sculptor', 'propone', `massa «${read.spec.concept}» (${read.spec.name}): ${measureText(proof.measures)}`, undefined, MASSING_TASK);
+        c.say('sculptor', 'propone', `massa «${read.spec.concept}» (${read.spec.name}): ${measureText(proof.measures)}`, undefined, task);
         return { spec: read.spec, xml: read.xml, measures: proof.measures, calls };
       }
       why = `${proof.errors.slice(0, 4).join('; ')}${proof.measures.length ? ` (misure: ${measureText(proof.measures)})` : ''}`;
     }
-    c.say('kernel', 'scarta', `massa: ${why.slice(0, 300)}`, 'sculptor', MASSING_TASK);
+    c.say('kernel', 'scarta', `massa: ${why.slice(0, 300)}`, 'sculptor', task);
     ask = `${prompt}\n\nYour answer before does not hold: ${why}. Answer again, the whole massing.`;
   }
   return undefined;

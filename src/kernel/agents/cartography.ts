@@ -173,6 +173,8 @@ export interface PlanStructure {
    * (until the Cartographer chooses them by region, M5), never by the Cartographer; its concept is the massing's.
    */
   complex?: string;
+  /** The quarter of its region (T595), with a complex: the kernel's, from the atlas; its buildings draw their typologies by its weights. */
+  quarter?: string;
 }
 
 export interface PlanContext {
@@ -262,7 +264,9 @@ export function readStructure(s: any): PlanStructure {
   const seed = typeof s?.seed === 'number' && Number.isInteger(s.seed) && s.seed >= 1 && s.seed < 2 ** 31 ? s.seed : undefined;
   // A complex (T592) is named by a simple name of a massing.
   const complex = typeof s?.complex === 'string' && /^[a-z0-9][a-z0-9-]{0,39}$/.test(s.complex) ? s.complex : undefined;
-  return { concept: String(s?.concept ?? s?.concetto ?? '').trim(), ...(size ? { size } : {}), ...(s?.cellar === true ? { cellar: true } : {}), ...(seed !== undefined ? { seed } : {}), ...(complex ? { complex } : {}) };
+  // Its quarter (T595), only with a complex: a simple name of a quarter of the module.
+  const quarter = complex && typeof s?.quarter === 'string' && /^[a-z0-9][a-z0-9-]{0,39}$/.test(s.quarter) ? s.quarter : undefined;
+  return { concept: String(s?.concept ?? s?.concetto ?? '').trim(), ...(size ? { size } : {}), ...(s?.cellar === true ? { cellar: true } : {}), ...(seed !== undefined ? { seed } : {}), ...(complex ? { complex } : {}), ...(quarter ? { quarter } : {}) };
 }
 
 export async function planChunk(c: Council, ctx: PlanContext): Promise<ChunkPlan> {

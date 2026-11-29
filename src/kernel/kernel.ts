@@ -22,8 +22,10 @@ import { DOCK_NEAR, dockOf, islandAtTile, islandOf, islandDraft, islandOfPlace, 
 import { DROWNED, swimTick, TOO_LOADED, TOO_LOADED_EVERY, tooLoadedToSwim } from './swim';
 import { AIR_AGAIN, airOf, ASPHYXIATED, breathOf, breathTick, FULL_OXYGEN, NO_AIR } from './air';
 import { themeOfText } from './themes';
-import { COMPLEX_LIMITS, complexModelId, complexModuleOf, groundTiles, massingFor, moduleFiles, settles, type ComplexModule } from './complex';
+import { COMPLEX_LIMITS, complexErrors, complexModelId, complexModuleOf, complexSeed, groundTiles, massingFor, moduleFiles, quarterOf, settles, type ComplexModule, type MassingSpec, type QuarterSpec } from './complex';
 import { MASSING_GUIDE_PATH, MASSING_TASK, writeMassing } from './agents/architect';
+import { BRICK_TASK, chooseQuarter, MASSING_WRITE_TASK, QUARTER_TASK, ruleQuarter, TYPOLOGY_FORMS_TASK, TYPOLOGY_PALETTE_TASK, writeBrick, writeTypology, type QuarterChoice } from './agents/quarters';
+import { BRICK_LIMITS, type BrickSpec } from './bricks';
 import { Repo, memoryStore, type Commit, type KeyValueStore } from './repo';
 import { councilMayWrite } from './paths';
 import { Corona, campusModel, coronaNearby, coronaShown, tileNear, FOCUSED_RULES, folderOf, TABLETS_MAX, type CoronaTile, type Exhibit, type ShowcaseSource, type StudioItem } from './corona';
@@ -2699,8 +2701,8 @@ export class Kernel {
       }
       // The structures of the world it asks again wear them with a seed of their own; a new concept counts in the hour (T495).
       this.wearAgain(ch, plan);
-      // A place with houses in a world that builds complexes is now and then one (T592; until the Cartographer chooses them, M5).
-      this.askComplex(ch, plan);
+      // A place with houses in a world that builds complexes is now and then one (T592), of the quarter of its region (T595).
+      await this.askComplex(ch, plan);
       // A new plan's stamps cut their buildings for the structures at 16 (T407); a plan of before does not say it, and keeps its stamps.
       plan.vpt = STRUCTURE_VPT;
       // And it swims (T438, ADR-0224): its layout joins it through the water one swims and never digs it; a plan of before does not say it.
@@ -2786,25 +2788,165 @@ export class Kernel {
   /**
    * A new plan in a world that builds complexes (T592, ADR-0297; `universe.json → complexes`): a place far enough from the start whose environment
    * is a settlement (`settles`: houses, a village, a quarter) is, now and then (`COMPLEX_CHANCE`, from the world's seed and the place), a complex of its setting's module:
-   * a massing drawn by its weight, of a block of 2 × 2 places now and then (`COMPLEX_BLOCKS`), on the lot of the place otherwise; its seed from
-   * the place (`reuseSeed`: never the same complex twice). It goes first among the plan's structures: the lot of its block is the largest.
-   * The Cartographer never writes one (until M5): what it may have said is dropped. Never where a Gargantuan structure is asked, in a region
-   * of the master, nor at the start.
+   * of the quarter of its region (T595, `quarterFor`: the Cartographer chose it, the first time), its massing drawn by the quarter's weights
+   * (the module's, for a place in no region), of a block of 2 × 2 places now and then (`COMPLEX_BLOCKS`), on the lot of the place otherwise;
+   * its seed from the place, among many (`complexSeed`: never the same complex twice). It goes first among the plan's structures: the lot of
+   * its block is the largest. The Cartographer never writes one in a plan: what it may have said is dropped. Never where a Gargantuan
+   * structure is asked, in a region of the master, nor at the start.
    */
-  private askComplex(ch: Chunk, plan: ChunkPlan): void {
-    if (plan.structures?.some((s) => s.complex !== undefined)) plan.structures = plan.structures.map((s) => readStructure({ ...s, complex: undefined }));
+  private async askComplex(ch: Chunk, plan: ChunkPlan): Promise<void> {
+    if (plan.structures?.some((s) => s.complex !== undefined || s.quarter !== undefined)) plan.structures = plan.structures.map((s) => readStructure({ ...s, complex: undefined, quarter: undefined }));
     if (this.mirror || this.config.complexes !== true) return;
-    const mod = this.complexModule();
-    if (!mod || Math.max(Math.abs(ch.cx), Math.abs(ch.cy)) < Kernel.COMPLEX_FROM || this.masterRegionOf(ch) || Kernel.asksGargantuan(plan)) return;
+    if (!this.complexModule() || Math.max(Math.abs(ch.cx), Math.abs(ch.cy)) < Kernel.COMPLEX_FROM || this.masterRegionOf(ch) || Kernel.asksGargantuan(plan)) return;
     const seed = this.config.seed;
     if ((hash32(seed, ch.cx, ch.cy, 5920) % 1000) / 1000 >= Kernel.COMPLEX_CHANCE) return;
     // A settlement: its environment says houses, a village, a quarter (never a castle, a temple, a tower, an interior).
     if (!settles(this.content.layouts[plan.layout])) return;
+    const quarter = await this.quarterFor(ch);
+    // The module as the quarter left it (it may have grown).
+    const mod = this.complexModule();
+    if (!mod) return;
     const block = (hash32(seed, ch.cx, ch.cy, 5922) % 1000) / 1000 < Kernel.COMPLEX_BLOCKS;
     const pick = hash32(seed, ch.cx, ch.cy, 5921);
-    const m = (block ? massingFor(mod, 'block', pick) : undefined) ?? massingFor(mod, 'lot', pick);
+    const m = (block ? massingFor(mod, 'block', pick, quarter) : undefined) ?? massingFor(mod, 'lot', pick, quarter);
     if (!m) return;
-    plan.structures = [{ concept: m.concept, complex: m.name, seed: reuseSeed(seed, ch.cx, ch.cy, 0) }, ...(plan.structures ?? []).map(readStructure)];
+    plan.structures = [{ concept: m.concept, complex: m.name, ...(quarter ? { quarter: quarter.name } : {}), seed: complexSeed(seed, ch.cx, ch.cy) }, ...(plan.structures ?? []).map(readStructure)];
+  }
+
+  /** The choices of a quarter under way, by region (T595): the places of a region planned together wait for one choice. */
+  private quarterAsks = new Map<string, Promise<QuarterSpec | undefined>>();
+
+  /**
+   * The quarter of the region of a place (T595, ADR-0302; D10 A to T568): the one the atlas says the region has, if the module has it; else the
+   * Cartographer chooses it now, once for the region (`chooseRegionQuarter`). None for a place in no region (the module's own weights).
+   */
+  private async quarterFor(ch: Pick<Chunk, 'cx' | 'cy'>): Promise<QuarterSpec | undefined> {
+    const mod = this.complexModule();
+    const region = regionAt(this.atlasNow(), ch.cx, ch.cy);
+    if (!mod || !region) return undefined;
+    const known = quarterOf(mod, region.quarter);
+    if (known) return known;
+    let asked = this.quarterAsks.get(region.id);
+    if (!asked) {
+      asked = this.chooseRegionQuarter(region).finally(() => this.quarterAsks.delete(region.id));
+      this.quarterAsks.set(region.id, asked);
+    }
+    return asked;
+  }
+
+  /**
+   * The Cartographer chooses the quarter of a region (`region.quarter`, `chooseQuarter`): one of the module's, or one of its own; what it asks
+   * to grow comes first, within the new structures of the hour (ADR-0247): a typology (the Architect's forms and the Artist's palette,
+   * `writeTypology`, proved) and a massing (`writeMassing` with the world on, proved with the wave). What does not come leaves the quarter
+   * without it (a quarter left with nothing to draw is not written: the kernel's rule then). The quarter, what grew and the region's choice
+   * (`Region.quarter` in the atlas) are one commit of the Council; a quarter written is never changed.
+   */
+  private async chooseRegionQuarter(region: Region): Promise<QuarterSpec | undefined> {
+    const mod = this.complexModule();
+    if (!mod) return undefined;
+    const chosen: Record<string, number> = {};
+    for (const r of this.atlasNow().regions) if (r?.quarter) chosen[r.quarter] = (chosen[r.quarter] ?? 0) + 1;
+    const world = bibleHead(readBible(this.repo.working)) || (this.repo.working[this.config.theme] ?? '');
+    const env = this.content.layouts[region.environment];
+    let choice: QuarterChoice | undefined;
+    try {
+      choice = await chooseQuarter(this.council, { mod, region: { id: region.id, name: region.name, description: region.description, ...(env?.name ? { environment: env.name } : {}) }, world, grow: this.newStructureAllowed(), chosen });
+    } catch (e) {
+      this.council.say('kernel', 'errore', `il quartiere di «${region.name}»: ${(e as Error).message}`, 'cartographer', QUARTER_TASK);
+    }
+    if (!choice) return undefined;
+    const path = `${mod.dir}manifest.json`;
+    let quarter = choice.quarter;
+    let written = false;
+    if (choice.fresh) {
+      const grown = await this.growForQuarter(mod, region, choice);
+      quarter = grown.quarter;
+      let man: Record<string, unknown>;
+      try {
+        man = JSON.parse(this.repo.working[path] ?? '{}');
+      } catch {
+        return undefined;
+      }
+      const listOf = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
+      const bricks = man.bricks && typeof man.bricks === 'object' ? (man.bricks as Record<string, unknown>) : {};
+      const next = { ...man, ...(grown.bricks.length ? { bricks: { ...bricks, bricks: [...listOf(bricks.bricks), ...grown.bricks.map((b) => b.spec)] } } : {}), typologies: [...listOf(man.typologies), ...grown.typologies], massings: [...listOf(man.massings), ...grown.massings.map((m) => m.spec)], quarters: [...listOf(man.quarters), quarter] };
+      const errors = listOf(man.quarters).length >= COMPLEX_LIMITS.quarters ? [`al più ${COMPLEX_LIMITS.quarters} quartieri`] : complexErrors(next);
+      if (errors.length) {
+        this.council.say('kernel', 'scarta', `quartiere «${quarter.concept}» di «${region.name}»: ${errors.slice(0, 3).join('; ')}`, 'cartographer', QUARTER_TASK);
+        this.noteShortfall({ request: `il quartiere di «${region.name}»`, agent: 'cartographer', task: QUARTER_TASK, outcome: 'invalid', reason: errors.slice(0, 3).join('; ') });
+        const rule = ruleQuarter(mod, region.id);
+        if (!rule) return undefined;
+        quarter = rule;
+      } else {
+        for (const m of grown.massings) this.repo.write(`${mod.dir}${m.spec.program}`, `<!-- Massing "${m.spec.name}" of the complexes of ${mod.setting}, written by the Architect for the region «${region.name}» (T595), the choice of the typologies the kernel's. -->\n${m.xml}`);
+        for (const b of grown.bricks) this.repo.write(`${mod.dir}${b.spec.program}`, `<!-- Brick "${b.spec.name}" of the structural set of ${mod.setting}, a variant of ${b.spec.variantOf} written by the Architect for the region «${region.name}» (T595). -->\n${b.xml}`);
+        this.repo.write(path, JSON.stringify(next, null, 2) + '\n');
+        written = true;
+      }
+    }
+    // The region's choice in the atlas: the next places of the region read it.
+    const atlas = readAtlas(this.repo.working);
+    const there = atlas.regions.find((r) => r?.id === region.id);
+    if (there) {
+      there.quarter = quarter.name;
+      this.repo.write(ATLAS_FILE, writeAtlas(atlas));
+    }
+    this.applyFiles({ ...this.repo.working });
+    const c = this.commitContent(`cartografo: il quartiere «${quarter.concept}» di «${region.name}»`, QUARTER_TASK, 'cartographer');
+    this.council.say('cartographer', 'approva', `«${region.name}» è «${quarter.concept}» (${quarter.name}${written ? ', nuovo' : ''}), commit ${c.id}`, undefined, QUARTER_TASK);
+    return quarterOf(this.complexModule() ?? mod, quarter.name) ?? quarter;
+  }
+
+  /**
+   * What a new quarter asked to grow (T595), within the new structures of the hour: the typology the region needs (into the quarter with its
+   * weight) and the massing (likewise). What does not come is a shortfall; the quarter keeps what it had.
+   */
+  private async growForQuarter(mod: ComplexModule, region: Region, choice: QuarterChoice): Promise<{ quarter: QuarterSpec; typologies: ComplexModule['typologies']; massings: Array<{ spec: MassingSpec; xml: string }>; bricks: Array<{ spec: BrickSpec; xml: string }> }> {
+    const quarter: QuarterSpec = { ...choice.quarter, massings: { ...choice.quarter.massings }, typologies: { ...choice.quarter.typologies } };
+    const typologies: ComplexModule['typologies'] = [];
+    const massings: Array<{ spec: MassingSpec; xml: string }> = [];
+    const bricks: Array<{ spec: BrickSpec; xml: string }> = [];
+    const files = moduleFiles(this.repo.working, mod.dir);
+    const lacking = (what: string, task: string, reason: string) => this.noteShortfall({ request: `${what} per «${region.name}»`, agent: 'sculptor', task, outcome: 'invalid', reason });
+    if (choice.typology && mod.typologies.length < COMPLEX_LIMITS.typologies && this.newStructureAllowed()) {
+      this.structureHour.note(this.time);
+      try {
+        const t = await writeTypology(this.council, { mod, files, wish: choice.typology, style: this.repo.working['world/style.md'] ?? '', model: this.sculptors().structure });
+        if (t) {
+          typologies.push(t.typology);
+          quarter.typologies[t.typology.id] = choice.typology.weight;
+        } else lacking(`la tipologia «${choice.typology.name}»`, TYPOLOGY_FORMS_TASK, 'due risposte che non reggono i controlli');
+      } catch (e) {
+        lacking(`la tipologia «${choice.typology.name}»`, TYPOLOGY_FORMS_TASK, (e as Error).message);
+      }
+    }
+    if (choice.massing && mod.massings.length < COMPLEX_LIMITS.massings && this.newStructureAllowed()) {
+      this.structureHour.note(this.time);
+      try {
+        const grownMod: ComplexModule = { ...mod, typologies: [...mod.typologies, ...typologies] };
+        const r = await writeMassing(this.council, { mod: grownMod, files, world: `${region.name}: ${region.description}`, guide: this.repo.working[MASSING_GUIDE_PATH], model: this.sculptors().structure, task: MASSING_WRITE_TASK, wish: { region: region.name, concept: choice.massing.concept, look: choice.massing.look } });
+        if (r) {
+          massings.push({ spec: r.spec, xml: r.xml });
+          quarter.massings[r.spec.name] = choice.massing.weight;
+        } else lacking(`la massa «${choice.massing.concept}»`, MASSING_WRITE_TASK, 'due risposte che non reggono le premesse o il set');
+      } catch (e) {
+        lacking(`la massa «${choice.massing.concept}»`, MASSING_WRITE_TASK, (e as Error).message);
+      }
+    }
+    // A look of its own for the open bays of the region (the set grows, its wave never changes): a variant the quarter's complexes wear.
+    if (choice.brick && mod.spec.bricks.length < BRICK_LIMITS.bricks && this.newStructureAllowed()) {
+      this.structureHour.note(this.time);
+      try {
+        const b = await writeBrick(this.council, { mod, files, wish: choice.brick, model: this.sculptors().structure });
+        if (b) {
+          bricks.push({ spec: b.spec, xml: b.xml });
+          quarter.variants = { ...(quarter.variants ?? {}), [b.spec.name]: choice.brick.weight };
+        } else lacking(`il vano «${choice.brick.look}»`, BRICK_TASK, 'due risposte che non reggono le facce o il cammino');
+      } catch (e) {
+        lacking(`il vano «${choice.brick.look}»`, BRICK_TASK, (e as Error).message);
+      }
+    }
+    return { quarter, typologies, massings, bricks };
   }
 
   /**
@@ -2834,10 +2976,13 @@ export class Kernel {
     }
   }
 
-  /** The model a plan's complex wears (T592), if the universe's module has its massing; else none (the lot keeps the generic structure). */
-  private complexModelFor(massing: string): string | undefined {
+  /**
+   * The model a plan's complex wears (T592), if the universe's module has its massing, of its region's quarter (T595) if the module has it;
+   * else none (the lot keeps the generic structure).
+   */
+  private complexModelFor(massing: string, quarter?: string): string | undefined {
     const mod = this.complexModule();
-    const id = mod && mod.massings.some((m) => m.name === massing) ? complexModelId(mod.setting, massing) : undefined;
+    const id = mod && mod.massings.some((m) => m.name === massing) ? complexModelId(mod.setting, massing, quarterOf(mod, quarter)?.name) : undefined;
     return id && this.forms.info(id) ? id : undefined;
   }
 
@@ -2935,7 +3080,7 @@ export class Kernel {
     const asked = all[at];
     const mod = this.complexModule();
     const first = mod?.massings.find((m) => m.name === asked.complex);
-    const lot = mod && first?.ground === 'block' ? massingFor(mod, 'lot', hash32(this.config.seed, ch.cx, ch.cy, 5921)) : undefined;
+    const lot = mod && first?.ground === 'block' ? massingFor(mod, 'lot', hash32(this.config.seed, ch.cx, ch.cy, 5921), quarterOf(mod, asked.quarter)) : undefined;
     for (const m of [first, lot]) {
       if (!m) continue;
       const shape = complexShapeFor(groundTiles(m.ground), m.ground, S);
@@ -3986,7 +4131,7 @@ export class Kernel {
       // A world whose common houses are not the seed's cottages has its own (ADR-0134), one per class of lot, however many lots.
       const house = req ? undefined : this.terrain?.manifest.commonHouse;
       // A complex (T592) wears its massing's model; one the universe does not have any more, the generic structure (never one to sculpt).
-      const own = req?.complex !== undefined ? this.complexModelFor(req.complex) : req ? this.structureModelFor(req.concept, req.size) : house ? commonHouseModel(house, classe) : undefined;
+      const own = req?.complex !== undefined ? this.complexModelFor(req.complex, req.quarter) : req ? this.structureModelFor(req.concept, req.size) : house ? commonHouseModel(house, classe) : undefined;
       for (const c of [...b.walls, ...b.floor, ...b.doors]) {
         // A tile changed after the layout (an edit of the plan: a building site, a spell) stays as it was changed (T407): before, a lot
         // laid again on a load made it ground.
@@ -11250,7 +11395,9 @@ export class Kernel {
     for (const id of this.modules.keys()) if (e.text.includes(id)) return this.modules.get(id)!.manifestPath;
     const t = e.task ?? '';
     if (t.startsWith('chunk.')) return 'modules/world.layouts/manifest.json';
-    if (t === MASSING_TASK) return this.complexModule()?.dir ? `${this.complexModule()!.dir}manifest.json` : 'world/bible.json';
+    if (t === MASSING_TASK || t === MASSING_WRITE_TASK || t === TYPOLOGY_FORMS_TASK || t === QUARTER_TASK || t === BRICK_TASK) return this.complexModule()?.dir ? `${this.complexModule()!.dir}manifest.json` : 'world/bible.json';
+    // The Artist writes the palette of a typology in its house, with the style guide (T595).
+    if (t === TYPOLOGY_PALETTE_TASK) return 'world/style.md';
     if (t.startsWith('genesis.')) return t === 'genesis.terrain' || t === 'genesis.physics' || t === 'genesis.strata' || t === 'genesis.cover' ? 'modules/world.terrain/manifest.json' : 'world/bible.json';
     if (t.startsWith('content.')) return 'modules/items.base/manifest.json';
     if (t === 'action.judge') return 'modules/core.effects/logic.lua';

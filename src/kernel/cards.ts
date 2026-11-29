@@ -47,6 +47,8 @@ export const CARD_MAKERS: Readonly<Record<string, readonly string[]>> = {
   'genesis.layouts': ['genesis.layouts', 'genesis.strata'],
   'cartographer.environment': ['cartographer.environment'],
   'chunk.plan': ['chunk.plan'],
+  // T595: the quarter of a region and what it asked to grow (a typology, a massing) come into the module of the complexes in one commit.
+  'region.quarter': ['region.quarter', 'typology.forms', 'typology.palette', 'massing.write', 'set.brick'],
   'forge.concept': ['forge.concept', 'forge.code', 'forge.physics', 'forge.review'],
   'model.sculpt': ['model.sculpt', 'model.judge'],
   'model.reuse': ['model.reuse'],

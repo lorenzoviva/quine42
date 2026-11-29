@@ -1418,5 +1418,33 @@
     "green": {
       "min": 0.5
     }
-  }
+  },
+  "quarters": [
+    {
+      "name": "borgo",
+      "concept": "il borgo delle case a graticcio",
+      "massings": {
+        "lot": 0.6,
+        "block": 0.4
+      },
+      "typologies": {
+        "graticcio-bianco": 0.45,
+        "graticcio-ocra": 0.35,
+        "intonaco-rosa": 0.2
+      }
+    },
+    {
+      "name": "contrada",
+      "concept": "la contrada delle case di pietra",
+      "massings": {
+        "lot": 0.7,
+        "block": 0.3
+      },
+      "typologies": {
+        "pietra": 0.6,
+        "graticcio-ocra": 0.2,
+        "intonaco-rosa": 0.2
+      }
+    }
+  ]
 }

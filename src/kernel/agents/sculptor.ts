@@ -145,6 +145,11 @@ export interface SculptRequest {
   desiderio?: string;
   /** A structure's entries of the same concept at the other sizes (ADR-0160): a program that scales is shared, not sculpted again. */
   shareWith?: string[];
+  /**
+   * A prop of the complexes (T595, ADR-0302): from the library it may wear only what the Artist approved (`EXAMPLE_SCORE` and up) or what was
+   * written by hand (a generic of the seed); if none fits, the Sculptor writes it.
+   */
+  approved?: boolean;
   /** It is worn there (T290, ADR-0180): the program has its `<worn>` section for that zone of the body. */
   worn?: WornZone;
   /** A dwelling (T413, ADR-0213), if who asks knows it (a world's common houses); else the words of its concept say it (`dwellingOf`). */

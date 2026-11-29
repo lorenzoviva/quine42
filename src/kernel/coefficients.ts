@@ -146,6 +146,12 @@ export const CENSUS: Array<{ compito: string; agente: string; modo: 'diretta' | 
   // T495 (ADR-0247): the new programs of the structures a plan asks for, an hour of the world, for the whole world; the reuse never counts.
   { compito: 'model.sculpt', agente: 'sculptor', modo: 'diretta', coefficiente: 'models', tetto: 'newStructuresPerHour', nota: 'e revisioni; delle strutture dei luoghi al più «Strutture nuove all’ora» programmi nuovi, il riuso con un seme nuovo non conta' },
   { compito: 'model.judge', agente: 'artist', modo: 'diretta', coefficiente: 'reviews' },
+  // T595 (ADR-0302): the quarter of a region, once, at its first complex; what a region asks to grow is within the new structures of the hour.
+  { compito: 'region.quarter', agente: 'cartographer', modo: 'diretta', coefficiente: 'chunks', nota: 'una volta per regione, al suo primo complesso: un quartiere del modulo o uno nuovo, coi pesi delle masse e delle tipologie' },
+  { compito: 'typology.forms', agente: 'sculptor', modo: 'diretta', coefficiente: 'models', tetto: 'newStructuresPerHour', nota: 'una tipologia che una regione chiede: le forme, dall’Architetto; dentro «Strutture nuove all’ora»' },
+  { compito: 'typology.palette', agente: 'artist', modo: 'diretta', coefficiente: 'models', tetto: 'newStructuresPerHour', nota: 'la tavolozza della tipologia che una regione chiede, dalla guida di stile' },
+  { compito: 'massing.write', agente: 'sculptor', modo: 'diretta', coefficiente: 'models', tetto: 'newStructuresPerHour', nota: 'una massa che una regione chiede, a mondo acceso; dentro «Strutture nuove all’ora»' },
+  { compito: 'set.brick', agente: 'sculptor', modo: 'diretta', coefficiente: 'models', tetto: 'newStructuresPerHour', nota: 'un vano nuovo del set, una variante con le stesse facce, che una regione chiede; dentro «Strutture nuove all’ora»' },
   { compito: 'model.action', agente: 'sculptor', modo: 'diretta', coefficiente: 'actions', nota: '«Altro…» che cambia la forma' },
   // T472: a part of the world from a good model of a trade that has fewer than its parts, at most twice a session per trade (ADR-0243).
   { compito: 'model.part', agente: 'sculptor', modo: 'diretta', coefficiente: 'models', nota: 'dopo un modello con voto ≥ 6: una parte che i modelli del suo mestiere includono, presa se la griglia resta la stessa' },

@@ -1004,9 +1004,9 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Fermo**: i valori di `tags` nei manifest.
 
 ### Prop di un tassello
-- **Inglese**: `BrickProp`, `BRICK_PROPS`, `propBox`, `PropRecord`
-- **Definizione**: una cosa che un tassello porta (un albero, un cespuglio, i panni stesi, una transenna, un lampione, una panca, un pozzo, una fontana, un carretto, un'antenna, una cisterna, un lucernario, i pannelli, le fioriere, una pergola, un lavatoio), detta per tipo e per le sue lettere: il kernel la trova nei voxel e ne scrive il riquadro, perché chi viene dopo la sostituisca col modello della libreria (M5, T591).
-- **Dove vive**: `src/kernel/bricks.ts`, `src/kernel/brickfabric.ts`
+- **Inglese**: `BrickProp`, `BRICK_PROPS`, `propBox`, `PropRecord`, `propModelId`, `PROP_CLASS`, `PROP_VARIANTS`, `variantsOf`, `propFit`, `propFloor`, `PROP_APRON`, `dressProps`, `wantedProps`
+- **Definizione**: una cosa che un tassello porta (un albero, un cespuglio, i panni stesi, una transenna, un lampione, una panca, un pozzo, una fontana, un carretto, un'antenna, una cisterna, un lucernario, i pannelli, le fioriere, una pergola, un lavatoio), detta per tipo e per le sue lettere: il kernel la trova nei voxel e ne scrive il riquadro (T591). Dal T595 un prop di un vano solo all'aperto veste il modello della libreria del suo tipo (`prop-<ambientazione>-<tipo>`: approvato dall'Artista, o scolpito), e un prop ripetuto una variante per posto (la transenna di `neapolis` sul terrazzo: i panni stesi o il lavatoio); il modello sta fuori dalla fascia dei lati e, ad altezza d'uomo, fuori dal **grembiule** davanti al mezzo di un lato aperto (ADR-0302).
+- **Dove vive**: `src/kernel/bricks.ts`, `src/kernel/brickfabric.ts`, `src/kernel/complexprops.ts`
 - **Da non usare**: «decoro», «oggetto» (gli oggetti sono gli `items`)
 - **Fermo**: i valori di `props.kind` nei manifest.
 
@@ -1026,9 +1026,9 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 
 ### Complesso
 - **Inglese**: `buildComplex`, `ComplexModule`, `ComplexInfo`, `ComplexRequest`, `complexModules`, `complexModelId`, `complexModuleOf`, `settles`
-- **Definizione**: molti edifici tessuti insieme da un modulo dell'universo (il set strutturale, le sue masse e le sue tipologie) sul lotto di un luogo o di un blocco di 2 × 2 luoghi: la massa col livello degli edifici, le maschere, l'onda, la ricucitura, i voxel nella tavolozza di ogni edificio, le facciate e i tetti, l'altezza dei piani dell'universo, il collaudo del seme col cammino del kernel e la distinta con le stanze e la loro funzione. Nel mondo è una struttura che indossa il modello `complex-<ambientazione>-<massa>`, una forma fatta dal kernel (non un programma di `models/`); un abitato lontano dalla partenza lo è a volte, in un mondo che lo dice (`universe.json → complexes`, scritto dalla Genesi), finché il Cartografo non li sceglierà per regione (M5) (T592, ADR-0297).
+- **Definizione**: molti edifici tessuti insieme da un modulo dell'universo (il set strutturale, le sue masse e le sue tipologie) sul lotto di un luogo o di un blocco di 2 × 2 luoghi: la massa col livello degli edifici, le maschere, l'onda, la ricucitura, i voxel nella tavolozza di ogni edificio, le facciate e i tetti, l'altezza dei piani dell'universo, il collaudo del seme col cammino del kernel e la distinta con le stanze e la loro funzione. Nel mondo è una struttura che indossa il modello `complex-<ambientazione>-<massa>`, una forma fatta dal kernel (non un programma di `models/`); un abitato lontano dalla partenza lo è a volte, in un mondo che lo dice (`universe.json → complexes`, scritto dalla Genesi), del quartiere della sua regione (T592, ADR-0297; T595, ADR-0302).
 - **Dove vive**: `src/kernel/complex.ts`, `src/kernel/forms.ts`, `src/kernel/kernel.ts`, `src/kernel/block.ts`
-- **Da non usare**: «quartiere» o «isolato» per il concetto (sono ciò che una massa fa), «struttura modulare» da sola
+- **Da non usare**: «quartiere» (è la concentrazione di una regione, T595) o «isolato» per il concetto, «struttura modulare» da sola
 - **Fermo**: gli id `complex-<ambientazione>-<massa>` dei modelli, `structures[].complex` dei piani, `universe.json → complexes`.
 
 ### Tipologia
@@ -1037,6 +1037,20 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Dove vive**: `src/kernel/complex.ts`, `tools/bricks/massings.ts`
 - **Da non usare**: «archetipo» (del personaggio), «stile» (della guida dell'Artista), «tipo» da solo
 - **Fermo**: `typologies` dei manifest e i loro campi.
+
+### Quartiere di una regione
+- **Inglese**: `QuarterSpec`, `quartersErrors`, `quarterOf`, `quarterTypologies`, `wearableTypologies`, `chooseQuarter`, `ruleQuarter`, `complexSeed`
+- **Definizione**: la concentrazione dei complessi di una regione (D10 A di T568): un dato del modulo dei complessi (`quarters`) col nome, ciò che il mondo lo chiama, i pesi delle masse (quanto spesso ognuna sta in un luogo della regione), quelli delle tipologie (quanto spesso ognuna veste un edificio, fra quelle che la sua massa veste) e le quote delle varianti dei vani; il Cartografo lo sceglie per una regione la prima volta che un suo luogo è un complesso, fra quelli del modulo o scrivendone uno nuovo con ciò che deve crescere, e l'atlante lo tiene; scritto, non cambia più. In un quartiere ogni edificio come si vede tira la sua tipologia, mai la stessa di un vicino se ce n'è un'altra (T595, ADR-0302).
+- **Dove vive**: `src/kernel/complex.ts`, `src/kernel/agents/quarters.ts`, `src/kernel/kernel.ts`, `tools/bricks/massings.ts`
+- **Da non usare**: «concentrazione» come nome nel codice, «distretto», «rione» per il concetto (è un nome del mondo)
+- **Fermo**: `quarters` dei manifest e i loro campi (`name`, `concept`, `massings`, `typologies`, `variants`), `Region.quarter` dell'atlante, `structures[].quarter` dei piani, gli id `complex-<ambientazione>-<massa>.<quartiere>`.
+
+### Variante di un vano
+- **Inglese**: `variantOf`, `VARIANT_FAMILIES`, `variantProblems`, `wearVariants`, `writeBrick`, `variantBase`
+- **Definizione**: un tassello con cui il set cresce col mondo (D11 di T568): lo stesso vano di un tassello di un vano solo di strada, cortile o terrazzo con un altro aspetto, le facce del suo tassello e il cammino del kernel che lo attraversa; l'onda non la vede (la struttura di un complesso non cambia mai), e dopo l'onda la indossano, per la loro quota, solo i complessi di un quartiere che la nomina. La scrive l'Architetto quando una regione la chiede (T595, ADR-0302).
+- **Dove vive**: `src/kernel/bricks.ts`, `src/kernel/complex.ts`, `src/kernel/agents/quarters.ts`
+- **Da non usare**: «tassello nuovo» per la variante, «skin», «vestito»
+- **Fermo**: `variantOf` dei tasselli nei manifest.
 
 ### Prova di una tipologia
 - **Inglese**: `proveTypology`, `probeXml`, `PROBE_MASSING`, `TypologyProof`, `TYPOLOGY_COHERENCE`
