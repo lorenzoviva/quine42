@@ -7609,3 +7609,13 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Quando è fatto: commit su `task/T606`; poi l'orchestratore integra T606, e `integra T511` toglie worktree e branch. Sicurezza: da dire nell'esito (tocca `src/session/`).
 - Dipende da: —
 - Esito: task/T511 fuso su task/T606: in `kernel.ts` restano le rune per terra di T600 e il viandante portato di T511, con `carryTick` dopo ogni altro moto; ADR-0298 era già rinumerato su T511; kernel 0.12.10 in `package.json`, `version.ts`, `universe.json`, ADR-0298, indice degli ADR e dettagli; censimento del glossario rigenerato; suite intera (4600 passati) e typecheck verdi coi turni; sicurezza: nessuna superficie nuova oltre a V-052; il browser non serviva (T511 è già stato verificato nel browser).
+
+### T607 · Integrare T594 nel base (conflitti con T593: ADR-0299 e kernel 0.12.11 presi da entrambi) — `da fare`
+- Pipeline: claude · sforzo high · stima 5% · approvato · priorità 0
+- Step: 44
+- Contesto: `integra T594` (M4, le masse per ambientazione: `premises`, `src/kernel/massing.ts`, `genesis.massing`, l'Architetto alla Genesi) si è fermato su conflitti in `AGENTS.md`, `docs/architettura-dettagli.md`, `docs/design/strutture-modulari.md`, `tools/bricks/builders.ts`, `tools/bricks/massings.ts` e nelle masse `houses-block.xml`, `houses-lot.xml` (aurora) e `workshops-block.xml`, `workshops-lot.xml` (steampunk). Nel frattempo è entrato T593 (M3, le tipologie come dato, ADR-0299, kernel 0.12.11, `34eb9cc2`). Nasce da T594: `dossier T594`, `traccia T594`.
+- Cosa fare: nel worktree `git merge task/T594`; due aggiunte nello stesso punto restano entrambe (le tipologie di T593 e le premesse e le scale esterne di T594); nei builder e nelle masse le scale esterne di T594 su `x`/`u` sopra le tipologie di T593, poi rigenerare gli XML delle masse coi builder di `tools/bricks/` invece di fonderli a mano; ADR-0299: se T594 l'ha esteso, una sezione per M3 e una per M4 nello stesso ADR, altrimenti l'ADR di T594 prende il primo numero libero con i rimandi; il kernel di T594 sale a **0.12.12** in `package.json`, `src/kernel/version.ts`, `universe/universe.json` e dove la citano; censimento del glossario rigenerato (`tools/glossario/`); typecheck e suite intera coi turni (`node node_modules/vitest/vitest.mjs run`), che T594 non aveva rilanciato dopo le sue correzioni.
+- Test: suite intera e typecheck coi turni; `tests/massing.test.ts` e i test delle tipologie di T593 verdi.
+- Browser: no.
+- Quando è fatto: commit su `task/T607`; poi l'orchestratore integra T607, e `integra T594` toglie worktree e branch. Sicurezza: da dire nell'esito.
+- Dipende da: —
