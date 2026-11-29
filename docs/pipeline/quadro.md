@@ -3,7 +3,7 @@
 > La fotografia che l'orchestratore riscrive e che chi lo sostituisce legge per prima (`orchestra.md`, punto 7): sotto le 75 righe, niente diario.
 > Gli eventi sono in [`orchestrazione.md`](orchestrazione.md).
 
-Aggiornato il 29/11/2026 08:28 CET, epoca 829 (claude). Crediti: vedi `stato`.
+Aggiornato il 29/11/2026 09:20 CET, epoca 830 (claude). Crediti: vedi `stato`.
 
 ## Stato attuale
 
@@ -41,6 +41,7 @@ Aggiornato il 29/11/2026 08:28 CET, epoca 829 (claude). Crediti: vedi `stato`.
 
 ## Ultime 2 epoche
 
+- **830 (claude):** T511 finito, conflitti → T606.
 - **829 (claude):** T605 e T600 integrati.
 - **828 (claude):** T603 e T592 integrati; T600 in conflitto → T605.
 - **827 (claude):** T600 finito, T604 proposto.
