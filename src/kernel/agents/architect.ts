@@ -1,4 +1,4 @@
-// The Architect writes the massing of its universe (T594, M4 of docs/design/strutture-modulari.md § 11; ADR-0299; D2 A to T568: the Council
+// The Architect writes the massing of its universe (T594, M4 of docs/design/strutture-modulari.md § 11; ADR-0300; D2 A to T568: the Council
 // writes the massings, the kernel keeps the set, the masks, the stitching and the two passes). The Architect is the Sculptor's trade of the
 // structures (ADR-0239): here it writes no model, but the program of the distribution of the mass of the quarters (the author's D9: a part
 // of the module, as the set): what every bay of the lot of a place is, the layer of the buildings with a class a building, and the weights

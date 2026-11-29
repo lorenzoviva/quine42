@@ -2954,7 +2954,7 @@ in tre punti: la collisione, la rete di ogni luogo quando il suo piano si stende
   una gargantuesca, in una regione del master, alla partenza. Il Cartografo non lo scrive (M5 lo farà per regione).
 - **Ai client** (`src/session/files.ts`): `bricks`, `massings`, `typologies` del manifest e i programmi `bricks/`, `massings/` di un modulo col set
   (`COMPLEX_FIELDS`, `COMPLEX_PROGRAM`); le premesse del modulo restano a casa. I test: `tests/complex.test.ts`.
-- **Le premesse e le masse dell'Architetto** (ADR-0299, T594, M4): `premises` del modulo (quelle dell'autore per l'universo) e
+- **Le premesse e le masse dell'Architetto** (ADR-0300, T594, M4): `premises` del modulo (quelle dell'autore per l'universo) e
   `massings[].premises` (ciò che una massa promette), `MassingPremises` con `storeys`, `footprint`, `buildings` per ogni edificio e seme,
   `touching` e `green` in media, ognuna `{ min, max }` (`premisesErrors`); una massa tiene l'intersezione (`premisesFor`). In
   `src/kernel/massing.ts`: `measureMassing` sulle lettere (`STOREY_LETTERS`, gli edifici come si vedono `apartBuildings`), `premisesBroken`,

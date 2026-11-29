@@ -1,4 +1,4 @@
-# ADR-0299 — Le masse per ambientazione: le premesse dell'autore, l'Architetto che scrive la massa del suo universo, le scale esterne dove la massa le posa
+# ADR-0300 — Le masse per ambientazione: le premesse dell'autore, l'Architetto che scrive la massa del suo universo, le scale esterne dove la massa le posa
 
 - **Stato**: accettato
 - **Data**: 2026-11-29

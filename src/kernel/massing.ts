@@ -1,4 +1,4 @@
-// The massings of the complexes as the Council writes them (T594, M4 of the chain of docs/design/strutture-modulari.md § 11; ADR-0299): what
+// The massings of the complexes as the Council writes them (T594, M4 of the chain of docs/design/strutture-modulari.md § 11; ADR-0300): what
 // a massing is measured by, the premises it keeps, the choice of the typologies the kernel adds to it, and the proof a massing passes before
 // it comes into a module of the universe.
 //

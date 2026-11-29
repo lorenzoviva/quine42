@@ -1,4 +1,4 @@
-// The massings as the Council writes them (T594, M4 of docs/design/strutture-modulari.md § 11; ADR-0299): the author's premises for every
+// The massings as the Council writes them (T594, M4 of docs/design/strutture-modulari.md § 11; ADR-0300): the author's premises for every
 // setting in the seed's modules and the massings' own, measured on the letters of a massing (storeys, footprint, buildings, side by side or
 // apart, green) and kept on the seeds of proof; the choice of the typologies the kernel adds to the Architect's program; the proof with
 // the wave of the set; the Architect at the Genesis of a world that builds complexes, with one return when its massing breaks a premise;

@@ -2806,7 +2806,7 @@ export class Kernel {
   }
 
   /**
-   * The massing of the universe (T594, M4, ADR-0299; D2 A and D9 A to T568): at the Genesis of a world that builds complexes, the Architect
+   * The massing of the universe (T594, M4, ADR-0300; D2 A and D9 A to T568): at the Genesis of a world that builds complexes, the Architect
    * writes one for the lot of a place, from the world, within the author's premises for its setting (`writeMassing`, proved with the wave of
    * the set); the kernel keeps it in the universe's module of complexes, beside the seed's, its program in `massings/`. The local models write
    * the sample (houses of two storeys apart). What goes wrong is said and noted; the seed's massings stay.

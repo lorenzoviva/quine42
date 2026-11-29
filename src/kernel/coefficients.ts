@@ -106,7 +106,7 @@ export const CENSUS: Array<{ compito: string; agente: string; modo: 'diretta' | 
   // T546: the cover of every terrain one walks on, from its name and description, once at the Genesis (ADR-0275); the new ones the Landscaper sculpts.
   { compito: 'genesis.cover', agente: 'cartographer', modo: 'non regolabile', nota: GENESIS_ONCE },
   { compito: 'genesis.review', agente: 'arbiter', modo: 'non regolabile', nota: GENESIS_ONCE },
-  // T594: the massing of the quarters of a world that builds complexes, once at the Genesis (ADR-0299): the Architect, the structures' Sculptor.
+  // T594: the massing of the quarters of a world that builds complexes, once at the Genesis (ADR-0300): the Architect, the structures' Sculptor.
   { compito: 'genesis.massing', agente: 'sculptor', modo: 'non regolabile', nota: GENESIS_ONCE },
   { compito: 'genesis.layouts', agente: 'cartographer', modo: 'non regolabile', nota: GENESIS_ONCE },
   // T478: the terrains of the strata and the program of the strata of each environment, once or twice at the Genesis (ADR-0249).
