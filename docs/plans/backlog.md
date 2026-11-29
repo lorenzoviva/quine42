@@ -7778,3 +7778,13 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Browser: no.
 - Quando è fatto: merge committato, kernel 0.12.17, nessun testo perso; poi `integra T622` e `integra T597`.
 - Dipende da: —
+
+### T623 · Integrare T620 (l'ambientazione dei complessi, contratto 0.13) — `da fare`
+- Pipeline: claude · sforzo medium · stima 2% · approvato · priorità 1
+- Step: 44
+- Contesto: `integra T620` il 29/11 20:02 ha trovato conflitti in `package.json`, `src/kernel/version.ts`, `universe/universe.json`: T620 porta il contratto a 0.13 (kernel 0.13.0, migrazione 0.12 → 0.13, ADR-0305), il base è salito intanto a 0.12.16 (T619) e salirà a 0.12.17 con T622/T597, che usa anch'esso ADR-0305. Nasce da T620: `dossier T620`.
+- Cosa fare: dopo l'integrazione di T622 e T597, nel worktree `git merge task/T620`; kernel 0.13.0 ovunque (`src/kernel/version.ts`, `package.json`, `universe/universe.json`, i test che dicono la versione); controllare che la migrazione 0.12 → 0.13 copra anche ciò che T597 ha aggiunto a 0.12.17; l'ADR di T620 al primo numero libero dopo quelli di T597 (e i suoi rimandi in `AGENTS.md`, dettagli, glossario).
+- Test: suite intera e typecheck coi turni.
+- Browser: no.
+- Quando è fatto: merge committato, kernel 0.13.0, nessun testo perso; poi `integra T623` e `integra T620`.
+- Dipende da: T622
