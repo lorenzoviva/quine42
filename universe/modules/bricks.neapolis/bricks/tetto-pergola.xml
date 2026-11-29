@@ -1,0 +1,30 @@
+<!-- Brick "tetto-pergola" of the structural set of neapolis (T591): 1 × 1 × 1 bays of 32 × 32 × 32 voxels, written by
+     tools/bricks/seme.ts from its builder; B is the air. The kernel runs it and reads its faces from the voxels (src/kernel/bricks.ts). -->
+<sequence values="BRwv" size="32 32 32" name="tetto-pergola">
+  <color symbol="R" value="cbbfae" name="lastrico"/>
+  <color symbol="w" value="8a5a32" name="legno"/>
+  <color symbol="v" value="b0407a" name="fiori"/>
+  <box at="15.5 15.5 0" size="32 32 2" color="R"/>
+  <box at="5.5 5.5 2" size="2 2 25" color="w"/>
+  <box at="25.5 5.5 2" size="2 2 25" color="w"/>
+  <box at="5.5 25.5 2" size="2 2 25" color="w"/>
+  <box at="25.5 25.5 2" size="2 2 25" color="w"/>
+  <box at="15.5 5 27" size="22 1 1" color="w"/>
+  <box at="15.5 8 27" size="22 1 1" color="w"/>
+  <box at="15.5 11 27" size="22 1 1" color="w"/>
+  <box at="15.5 14 27" size="22 1 1" color="w"/>
+  <box at="15.5 17 27" size="22 1 1" color="w"/>
+  <box at="15.5 20 27" size="22 1 1" color="w"/>
+  <box at="15.5 23 27" size="22 1 1" color="w"/>
+  <box at="15.5 26 27" size="22 1 1" color="w"/>
+  <box at="10 12 28" size="1 1 1" color="v"/>
+  <box at="20 12 28" size="1 1 1" color="v"/>
+  <box at="6 13 28" size="1 1 1" color="v"/>
+  <box at="16 13 28" size="1 1 1" color="v"/>
+  <box at="12 14 28" size="1 1 1" color="v"/>
+  <box at="22 14 28" size="1 1 1" color="v"/>
+  <box at="8 15 28" size="1 1 1" color="v"/>
+  <box at="18 15 28" size="1 1 1" color="v"/>
+  <box at="14 16 28" size="1 1 1" color="v"/>
+  <box at="24 16 28" size="1 1 1" color="v"/>
+</sequence>

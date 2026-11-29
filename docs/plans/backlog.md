@@ -7540,7 +7540,7 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Quando è fatto: commit su `task/T600`. Sicurezza: campi di solo aspetto, nessuna superficie nuova (da confermare nell'esito).
 - Dipende da: T599.
 
-### T601 · Integrare T591 nel base (conflitto in AGENTS.md, ADR-0294 e kernel 0.12.5 già presi da T551 via T599) — `da fare`
+### T601 · Integrare T591 nel base (conflitto in AGENTS.md, ADR-0294 e kernel 0.12.5 già presi da T551 via T599) — `fatto` (`f57c117f`)
 - Pipeline: claude · sforzo medium · stima 2% · approvato · priorità 0
 - Step: 44
 - Contesto: `integra T591` (M1, il set strutturale come modulo `data`, `bricks.ts`, `brickproof.ts`, `brickfabric.ts`, `InteriorRule.use`) si è fermato su un conflitto in `AGENTS.md`: nel frattempo è entrato T551 via T599 (il vento che trasporta), che ha preso **ADR-0294** e il kernel **0.12.5**, gli stessi numeri usati da T591. Nasce da T591: `dossier T591`, `traccia T591`.
@@ -7549,3 +7549,4 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Browser: no (T591 non lo chiede).
 - Quando è fatto: commit su `task/T601`; poi l'orchestratore integra T601, e `integra T591` toglie worktree e branch. Sicurezza: nessuna superficie nuova.
 - Dipende da: —
+- Esito: T591 fuso in `task/T601`: AGENTS.md risolto tenendo le due aggiunte (generatori dal base con `windborne`/ADR-0294, dati con `bricks`/ADR-0295); il set strutturale è ADR-0295 ovunque, ADR-0294 resta il vento; kernel 0.12.6 in package.json, version.ts, universe.json, ADR-0295 e indice degli ADR; censimento del glossario rigenerato; typecheck e suite intera verdi nei turni (349/349 file). Sicurezza: nessuna superficie nuova.

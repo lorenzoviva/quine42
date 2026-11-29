@@ -1,0 +1,54 @@
+<!-- Brick "soppalco" of the structural set of aurora (T591): 2 × 1 × 2 bays of 32 × 32 × 32 voxels, written by
+     tools/bricks/seme.ts from its builder; B is the air. The kernel runs it and reads its faces from the voxels (src/kernel/bricks.ts). -->
+<sequence values="BWFkYw" size="64 32 64" name="soppalco">
+  <color symbol="W" value="cbbfae" name="muro"/>
+  <color symbol="F" value="a89880" name="solaio"/>
+  <color symbol="k" value="6e6a64" name="gradino"/>
+  <color symbol="Y" value="2a2a2a" name="ringhiera"/>
+  <color symbol="w" value="8a5a32" name="legno"/>
+  <box at="31.5 0.5 0" size="64 2 2" color="F"/>
+  <box at="4.5 16.5 0" size="10 30 2" color="F"/>
+  <box at="35.5 7.5 0" size="52 12 2" color="k"/>
+  <box at="62.5 16.5 0" size="2 30 2" color="F"/>
+  <box at="35.5 22.5 0" size="52 18 2" color="F"/>
+  <box at="31.5 0.5 2" size="64 2 62" color="W"/>
+  <box at="0.5 16.5 2" size="2 30 62" color="W"/>
+  <box at="36.5 7.5 2" size="50 12 1" color="k"/>
+  <box at="62.5 16.5 2" size="2 30 62" color="W"/>
+  <box at="37 7.5 3" size="49 12 1" color="k"/>
+  <box at="38 7.5 4" size="47 12 1" color="k"/>
+  <box at="38.5 7.5 5" size="46 12 1" color="k"/>
+  <box at="39 7.5 6" size="45 12 1" color="k"/>
+  <box at="40 7.5 7" size="43 12 1" color="k"/>
+  <box at="40.5 7.5 8" size="42 12 1" color="k"/>
+  <box at="41 7.5 9" size="41 12 1" color="k"/>
+  <box at="42 7.5 10" size="39 12 1" color="k"/>
+  <box at="42.5 7.5 11" size="38 12 1" color="k"/>
+  <box at="43 7.5 12" size="37 12 1" color="k"/>
+  <box at="44 7.5 13" size="35 12 1" color="k"/>
+  <box at="44.5 7.5 14" size="34 12 1" color="k"/>
+  <box at="45 7.5 15" size="33 12 1" color="k"/>
+  <box at="46 7.5 16" size="31 12 1" color="k"/>
+  <box at="46.5 7.5 17" size="30 12 1" color="k"/>
+  <box at="47 7.5 18" size="29 12 1" color="k"/>
+  <box at="48 7.5 19" size="27 12 1" color="k"/>
+  <box at="48.5 7.5 20" size="26 12 1" color="k"/>
+  <box at="49 7.5 21" size="25 12 1" color="k"/>
+  <box at="50 7.5 22" size="23 12 1" color="k"/>
+  <box at="50.5 7.5 23" size="22 12 1" color="k"/>
+  <box at="51 7.5 24" size="21 12 1" color="k"/>
+  <box at="52 7.5 25" size="19 12 1" color="k"/>
+  <box at="52.5 7.5 26" size="18 12 1" color="k"/>
+  <box at="53 7.5 27" size="17 12 1" color="k"/>
+  <box at="54 7.5 28" size="15 12 1" color="k"/>
+  <box at="54.5 7.5 29" size="14 12 1" color="k"/>
+  <box at="55 7.5 30" size="13 12 1" color="k"/>
+  <box at="56 7.5 31" size="11 12 1" color="k"/>
+  <box at="52.5 7.5 32" size="2 12 1" color="k"/>
+  <box at="57.5 15.5 32" size="8 28 2" color="w"/>
+  <box at="46.5 21.5 32" size="14 16 2" color="w"/>
+  <box at="31.5 30.5 32" size="60 2 32" color="W"/>
+  <box at="53 7.5 33" size="1 12 1" color="k"/>
+  <box at="46.5 14 34" size="14 1 6" color="Y"/>
+  <box at="40 22 34" size="1 15 6" color="Y"/>
+</sequence>

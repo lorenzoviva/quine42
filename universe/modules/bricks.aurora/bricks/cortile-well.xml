@@ -1,0 +1,16 @@
+<!-- Brick "cortile-well" of the structural set of aurora (T591): 1 × 1 × 1 bays of 32 × 32 × 32 voxels, written by
+     tools/bricks/seme.ts from its builder; B is the air. The kernel runs it and reads its faces from the voxels (src/kernel/bricks.ts). -->
+<sequence values="BcSw" size="32 32 32" name="cortile-well">
+  <color symbol="c" value="9a948a" name="cortile"/>
+  <color symbol="S" value="b8ad98" name="pietra"/>
+  <color symbol="w" value="8a5a32" name="legno"/>
+  <box at="15.5 15.5 0" size="32 32 1" color="c"/>
+  <box at="15.5 15.5 1" size="10 10 5" color="S"/>
+  <box at="15.5 11.5 6" size="10 2 1" color="S"/>
+  <box at="11.5 16.5 6" size="2 8 1" color="S"/>
+  <box at="19.5 16.5 6" size="2 8 1" color="S"/>
+  <box at="15.5 19.5 6" size="6 2 1" color="S"/>
+  <box at="15.5 11 7" size="2 1 12" color="w"/>
+  <box at="15.5 20 7" size="2 1 12" color="w"/>
+  <box at="15.5 15.5 18" size="2 8 1" color="w"/>
+</sequence>

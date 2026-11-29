@@ -1,0 +1,6 @@
+<!-- Brick "tetto" of the structural set of aurora (T591): 1 × 1 × 1 bays of 32 × 32 × 32 voxels, written by
+     tools/bricks/seme.ts from its builder; B is the air. The kernel runs it and reads its faces from the voxels (src/kernel/bricks.ts). -->
+<sequence values="BR" size="32 32 32" name="tetto">
+  <color symbol="R" value="cbbfae" name="lastrico"/>
+  <box at="15.5 15.5 0" size="32 32 2" color="R"/>
+</sequence>

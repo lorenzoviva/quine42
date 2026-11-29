@@ -1,0 +1,10 @@
+<!-- Brick "strada-lamp" of the structural set of neapolis (T591): 1 × 1 × 1 bays of 32 × 32 × 32 voxels, written by
+     tools/bricks/seme.ts from its builder; B is the air. The kernel runs it and reads its faces from the voxels (src/kernel/bricks.ts). -->
+<sequence values="BreJ" size="32 32 32" name="strada-lamp">
+  <color symbol="r" value="8e8a84" name="strada"/>
+  <color symbol="e" value="f6d878" name="lampione"/>
+  <color symbol="J" value="4a4a4a" name="metallo"/>
+  <box at="15.5 15.5 0" size="32 32 1" color="r"/>
+  <box at="25.5 25.5 1" size="2 2 26" color="J"/>
+  <box at="25.5 25.5 27" size="6 6 2" color="e"/>
+</sequence>

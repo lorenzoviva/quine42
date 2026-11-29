@@ -1,0 +1,17 @@
+<!-- Brick "corridoio-t" of the structural set of neapolis (T591): 1 × 1 × 1 bays of 32 × 32 × 32 voxels, written by
+     tools/bricks/seme.ts from its builder; B is the air. The kernel runs it and reads its faces from the voxels (src/kernel/bricks.ts). -->
+<sequence values="BWF" size="32 32 32" name="corridoio-t">
+  <color symbol="W" value="cbbfae" name="muro"/>
+  <color symbol="F" value="a89880" name="solaio"/>
+  <box at="15.5 15.5 0" size="32 32 2" color="F"/>
+  <box at="15.5 0.5 2" size="32 2 30" color="W"/>
+  <box at="0.5 5.5 2" size="2 8 30" color="W"/>
+  <box at="30.5 5.5 2" size="2 8 30" color="W"/>
+  <box at="0.5 26.5 2" size="2 10 30" color="W"/>
+  <box at="30.5 26.5 2" size="2 10 30" color="W"/>
+  <box at="5.5 30.5 2" size="8 2 30" color="W"/>
+  <box at="25.5 30.5 2" size="8 2 30" color="W"/>
+  <box at="0.5 15.5 29" size="2 12 3" color="W"/>
+  <box at="30.5 15.5 29" size="2 12 3" color="W"/>
+  <box at="15.5 30.5 29" size="12 2 3" color="W"/>
+</sequence>

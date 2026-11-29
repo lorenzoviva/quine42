@@ -738,9 +738,18 @@ function doorsOf(cells: number[], X: number, Y: number): Array<{ width: number; 
 /**
  * Where a body walks in a model from the outside ground in front of it (+y), the door walked open (`open`): every step a body takes, and the
  * jumps of the world's jump (`jumps`, the default), over what is no higher than `JUMP_UP`, a tile or more away; without them, on foot only
- * (T513: what the front door and the rooms of a house are measured on).
+ * (T513: what the front door and the rooms of a house are measured on). `from` starts it at columns of the grid instead (the feet on the
+ * floor nearest to each height given), `closed` keeps it inside the grid (T591: the walk across a brick, from one of its passages).
  */
-export function walkIn(grid: VoxelGrid, palette: Record<string, PaletteEntry>, vpt: number, base: number, actions: readonly MjxClip[], seed: number, opts: { jumps?: boolean } = {}): Walked {
+export function walkIn(
+  grid: VoxelGrid,
+  palette: Record<string, PaletteEntry>,
+  vpt: number,
+  base: number,
+  actions: readonly MjxClip[],
+  seed: number,
+  opts: { jumps?: boolean; from?: ReadonlyArray<readonly [number, number, number]>; closed?: boolean } = {},
+): Walked {
   let g = grid;
   let opened: number[] | undefined;
   // The door opens with the action `open` (`apri` before the contract 0.5, T308b): measured open, as a body finds it.
@@ -778,8 +787,13 @@ export function walkIn(grid: VoxelGrid, palette: Record<string, PaletteEntry>, v
 
   const seen = new Set<number>();
   const celle: Array<{ x: number; y: number; z: number }> = [];
-  const queue: number[] = [Math.floor(g.X / 2), g.Y + m - 1, base];
-  seen.add(key(queue[0], queue[1], base));
+  const queue: number[] = [];
+  const starts = opts.from?.length ? opts.from.map(([x, y, z]) => [x, y, levels.z[levelAt(levels, x + y * g.X, z)]]) : [[Math.floor(g.X / 2), g.Y + m - 1, base]];
+  for (const [x, y, z] of starts)
+    if (!seen.has(key(x, y, z))) {
+      seen.add(key(x, y, z));
+      queue.push(x, y, z);
+    }
   let head = 0;
   while (head < queue.length) {
     const x = queue[head++];
@@ -790,6 +804,7 @@ export function walkIn(grid: VoxelGrid, palette: Record<string, PaletteEntry>, v
     for (const [nx, ny] of [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]]) {
       if (nx < -m || ny < -m || nx >= g.X + m || ny >= g.Y + m) continue;
       const inside = nx >= 0 && ny >= 0 && nx < g.X && ny < g.Y;
+      if (opts.closed && !inside) continue;
       const to = inside ? levels.z[levelAt(levels, nx + ny * g.X, at)] : base;
       if (Math.abs(to - at) > step || seen.has(key(nx, ny, to))) continue;
       if (blocks(nx, ny, at) || (to !== at && blocks(nx, ny, to))) continue;
