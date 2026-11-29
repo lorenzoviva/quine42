@@ -64,7 +64,7 @@ Le tipologie nuove si vedono addosso agli edifici, insieme a quelle del seme coi
 - **Il recinto che il concetto dice e la massa non posa** («ognuna nel suo recinto»).
 - **I tetti di ardesia scura** di una tipologia, che «inghiottono» le facciate viste dall'alto.
 
-## Ciò che la prova ha trovato e corretto (ADR-0303, kernel 0.12.15)
+## Ciò che la prova ha trovato e corretto (ADR-0304, kernel 0.12.15)
 
 1. **L'interno di un complesso non restava mai.** `setInterior` voleva un programma in `models/`: lo Scenografo pagava una chiamata e nessun
    complesso restava arredato. Ora la voce del complesso tiene solo l'interno (test in `tests/complex.test.ts`).

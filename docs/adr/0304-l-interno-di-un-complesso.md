@@ -1,4 +1,4 @@
-# ADR-0303 — L'interno di un complesso resta sulla sua voce della libreria; il torrino si apre dal pianerottolo
+# ADR-0304 — L'interno di un complesso resta sulla sua voce della libreria; il torrino si apre dal pianerottolo
 
 - **Stato**: accettato
 - **Data**: 2026-11-29
