@@ -3,7 +3,7 @@
 > La fotografia che l'orchestratore riscrive e che chi lo sostituisce legge per prima (`orchestra.md`, punto 7): sotto le 75 righe, niente diario.
 > Gli eventi sono in [`orchestrazione.md`](orchestrazione.md).
 
-Aggiornato il 29/11/2026 22:55 CET, epoca 857 (claude). Crediti: vedi `stato`.
+Aggiornato il 29/11/2026 23:22 CET, epoca 857 (claude). Crediti: vedi `stato`.
 
 ## Stato attuale
 
@@ -16,8 +16,8 @@ Aggiornato il 29/11/2026 22:55 CET, epoca 857 (claude). Crediti: vedi `stato`.
 
 ## Pronti e priorità
 
-- **In corso:** `T520`. `T624` e `T611` (U1, kernel 0.12.18, ADR-0306) integrati il 29/11 22:53: `T612` sbloccato, `T622` può partire. `T615` (neapolis, lotti di più edifici) finito ma con kernel 0.12.18 e ADR-0306 già presi: `T625` (`claude`, p1, dopo `T623`) lo porta a 0.13.1 (ADR al primo libero), poi `integra T625` e `integra T615`. Ordine delle versioni: T624/T611 0.12.18 (ADR-0306) → T622/T597 0.12.19 (ADR-0307) → T623/T620 0.13.0 (ADR-0308) → T625/T615 0.13.1 (ADR-0309). `T610` (scala a pioli, ADR-0305, kernel 0.12.17) integrato il 29/11 21:02. `T620` (ambientazione, contratto 0.13, kernel 0.13.0) finito ma in conflitto sulle versioni: `T623` (`claude`, p1, dopo `T622`) fa il merge a 0.13.0, poi `integra T623` e `integra T620`. `T619` (PNG compresso per l'Artista, kernel 0.12.16) integrato il 29/11 19:24. `T597` (M7) finito ma in conflitto (AGENTS.md, kernel 0.12.15 già preso): `T622` (`claude`, p1, dopo `T624`) fa il merge e porta il kernel a 0.12.19 (ADR di T597 a 0307), poi `integra T622` e `integra T597`. `T581` finito ma in conflitto (AGENTS.md, dettagli): `T621` (`neon`, p1) fa il merge, poi `integra T621` e `integra T581`.
-- **Pronti in coda:** p1 `T612` (U2, max 8 %, browser), `T613` (U3), `T614` (U4); p3 `T520`; p4 `T481`, `T483` (`claude`).
+- **In corso:** nessuno da registrare qui (vedi `stato`). `T520` (debug passo per passo nell'editor MJ, ADR-0308, senza kernel) integrato il 29/11 23:21: gli ADR di T623 e T625 scalano a 0309 e 0310 (li rinumera `integra`). `T624` e `T611` (U1, kernel 0.12.18, ADR-0306) integrati il 29/11 22:53: `T612` sbloccato, `T622` può partire. `T615` (neapolis, lotti di più edifici) finito ma con kernel 0.12.18 e ADR-0306 già presi: `T625` (`claude`, p1, dopo `T623`) lo porta a 0.13.1 (ADR al primo libero), poi `integra T625` e `integra T615`. Ordine delle versioni: T624/T611 0.12.18 (ADR-0306) → T622/T597 0.12.19 (ADR-0307) → T623/T620 0.13.0 (ADR-0309) → T625/T615 0.13.1 (ADR-0310). `T610` (scala a pioli, ADR-0305, kernel 0.12.17) integrato il 29/11 21:02. `T620` (ambientazione, contratto 0.13, kernel 0.13.0) finito ma in conflitto sulle versioni: `T623` (`claude`, p1, dopo `T622`) fa il merge a 0.13.0, poi `integra T623` e `integra T620`. `T619` (PNG compresso per l'Artista, kernel 0.12.16) integrato il 29/11 19:24. `T597` (M7) finito ma in conflitto (AGENTS.md, kernel 0.12.15 già preso): `T622` (`claude`, p1, dopo `T624`) fa il merge e porta il kernel a 0.12.19 (ADR di T597 a 0307), poi `integra T622` e `integra T597`. `T581` finito ma in conflitto (AGENTS.md, dettagli): `T621` (`neon`, p1) fa il merge, poi `integra T621` e `integra T581`.
+- **Pronti in coda:** p1 `T612` (U2, max 8 %, browser), `T613` (U3), `T614` (U4); p4 `T481`, `T483` (`claude`).
 - **Da approvare:** `T369`, `T604`.
 - **Crediti al 29/11 15:55 CET:** `claude` settimana 99 % (reset 3/12 16:59 CET), 5h 90 % (reset 20:19 CET), slot 3; API Anthropic 63,47 $ / 100 $; `agy` 75 % settimana, 89 % 5h (reset 15:58 CET).
 
@@ -36,5 +36,5 @@ Aggiornato il 29/11/2026 22:55 CET, epoca 857 (claude). Crediti: vedi `stato`.
 
 ## Ultime 2 epoche
 
-- **857 (claude):** integrati `T624` e `T611` (0.12.18).
+- **857 (claude):** integrati `T624`, `T611` (0.12.18) e `T520` (ADR-0308).
 - **856 (claude):** `T615` finito, versioni prese → `T625` a 0.13.1 dopo `T623`.
