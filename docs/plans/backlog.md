@@ -7341,7 +7341,7 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Quando è fatto: nucleo sotto i 75 KB, nessuna riga persa.
 - Esito: spostati verbatim comandi, script, `.env` e file uno per uno da `AGENTS.md` alle nuove sezioni `#comandi` e `#struttura` di `docs/architettura-dettagli.md` (commit `7b0ce342`), lasciando nel nucleo i comandi `npm`, 6 famiglie di script e una riga per cartella; aggiunti i link a `#comandi` e `#struttura` in `docs/panoramica.md`; `AGENTS.md` ridotto da 132,78 a 70,00 KiB (71 677 byte, sotto i 75 KB) con 0/237 righe, 0/9 892 sequenze di 5 parole, 0/764 token e 0/153 ADR persi; `tests/documenti.test.ts` 8/8, `tools/documenti/mappa.ts` e `typecheck` (nel turno) verdi, suite completa con `vitest v4.1.12` locale (nel turno) 342/343 file verdi (falliscono solo i 3 test preesistenti di `tests/pipeline.test.ts` sul tetto `agy: 2` di T586, mentre `npm test` nudo nel worktree pesca `vitest v2.1.4` dal livello superiore).
 
-### T580 · P3 (D/T524): le regole lunghe — `da fare` (dipende da T579)
+### T580 · P3 (D/T524): le regole lunghe — `fatto` (`0d7af337`) (dipende da T579)
 - Pipeline: claude · sforzo max · stima 3% · approvato · priorità 3
 - Step: —
 - Contesto: come T578; riga P3 dello studio, risposta 2A: la norma resta nel nucleo intera, senza eccezioni tolte; si sposta il «come».
@@ -7349,6 +7349,7 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Test: `tests/documenti.test.ts`, suite intera e typecheck coi turni.
 - Browser: no.
 - Quando è fatto: ogni regola ≤ 600 caratteri, panoramica invariata, nucleo ≤ 60 KB.
+- Esito: le otto regole oltre 600 caratteri (6, 8d, 8g, 8h, 8i, 8j, 9, 10) dicono la norma in al più 597 caratteri con il rimando `→`, e stanno per intero, identiche, nelle sezioni dei dettagli (`#stack`, `#carte-crediti`, `#multigiocatore`, `#self-hosting`, `#gemini`, `#rete` più `#veicoli`); nella 9 e nella 10 alcuni dettagli normativi (il tetto che un file illeggibile non azzera, il veicolo disegnato come ciò che è) sono solo nella copia per intero; per stare nei 60 KB spostate identiche anche le righe lunghe del Concilio (`#concilio`), lo stack dell'IA (`#gemini`), la storia delle convenzioni della versione (`#stack`) e della lingua interna (`docs/lingua-interna.md` § 3); `AGENTS.md` da 76 030 a 56 324 byte (74,2 → 55,0 KiB), 0/278 righe, 0/799 token e 0/176 ADR persi, 4/10 994 sequenze di 5 parole solo a cavallo del taglio della regola 10; cricchetto in `tests/documenti.test.ts` (`CORE_LIMITS` 60 KiB e 600 caratteri, `coreRules`, `coreProblems`, anche nella mappa); ADR-0301 (aggiorna ADR-0266, precisa ADR-0120), glossario «Tetto del nucleo», panoramica invariata; suite intera nel turno 356/356 file (4 613 test, 1 saltato), typecheck verde; all'integrazione conflitto atteso in `AGENTS.md` con T512 (regola 10, motorino e sella, `saddleOf`, ADR-0300): la sua frase va nella copia per intero in `#veicoli`, la regola breve resta; lo stesso per ogni task che ha toccato le righe spostate.
 
 ### T581 · P4 (D/T524): i dettagli in un file per sottosistema — `da fare` (dipende da T580)
 - Pipeline: neon · sforzo max · stima 3% · approvato · priorità 3
