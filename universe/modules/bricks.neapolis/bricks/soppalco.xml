@@ -3,7 +3,7 @@
 <sequence values="BWFkY" size="64 32 64" name="soppalco">
   <color symbol="W" value="cbbfae" name="muro"/>
   <color symbol="F" value="a89880" name="solaio"/>
-  <color symbol="k" value="6e6a64" name="gradino"/>
+  <color symbol="k" value="cbbfae" name="gradino"/>
   <color symbol="Y" value="2a2a2a" name="ringhiera"/>
   <box at="31.5 0.5 0" size="64 2 2" color="F"/>
   <box at="4.5 16.5 0" size="10 30 2" color="F"/>

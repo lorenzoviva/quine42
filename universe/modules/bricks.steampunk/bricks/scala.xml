@@ -1,8 +1,8 @@
 <!-- Brick "scala" of the structural set of steampunk (T591): 1 × 2 × 2 bays of 32 × 32 × 32 voxels, written by
      tools/bricks/seme.ts from its builder; B is the air. The kernel runs it and reads its faces from the voxels (src/kernel/bricks.ts). -->
 <sequence values="BTk" size="32 64 64" name="scala">
-  <color symbol="T" value="c9a86a" name="muro della scala"/>
-  <color symbol="k" value="6e6a64" name="gradino"/>
+  <color symbol="T" value="7a5a4a" name="muro della scala"/>
+  <color symbol="k" value="7a5a4a" name="gradino"/>
   <box at="0.5 31.5 0" size="2 64 12" color="T"/>
   <box at="15.5 31.5 0" size="28 64 2" color="k"/>
   <box at="30.5 31.5 0" size="2 64 12" color="T"/>

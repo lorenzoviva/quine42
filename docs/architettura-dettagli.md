@@ -2878,7 +2878,7 @@ in tre punti: la collisione, la rete di ogni luogo quando il suo piano si stende
 - **Casa da Grande e riferimento dell'ottima**: **la casa che usa la Grande** (ADR-0213, T413): un'abitazione (detta dalla richiesta, le case comuni, o dalle parole del concetto, `isDwelling`; non un forte, una torre, un tempio) vuole almeno 10 caselle² di pavimento coperto al piano terra e a un altro piano e due stanze a terra (`DWELLING`), misurate dal kernel come il banco dello Scenografo (`storeyFloors`, `dwellingErrors`) e chieste nella richiesta e nel prompt, la villetta offline una di queste; **il riferimento dell'ottima** (ADR-0210, T371, D53): il forte disegnato a mano dall'autore è il metro della qualità migliore, versionato in `lab/banco/riferimento/ottima/` (v1: i tratti di tre semi, l'impronta del file, foto e viste in testo), descritto nel prompt delle strutture entro la misura di prima e mai copiato, con la scala del banco (`lab/banco/riferimento/ottima.ts`: quattordici tratti letti dai soli voxel, il voto su 10) che dice quanto un programma gli si avvicina
 
 <a id="strutture-modulari"></a>
-## Le strutture modulari: il set strutturale
+## Le strutture modulari: il set strutturale e il complesso
 
 - **Il set strutturale come modulo** (ADR-0295, T591; lo studio [`design/strutture-modulari.md`](design/strutture-modulari.md), la catena M nel § 11):
   un modulo `data` con `bricks` nel manifest (`BrickSetSpec`, `src/kernel/bricks.ts`): l'ambientazione, le lettere della struttura (nome, colore,
@@ -2901,6 +2901,39 @@ in tre punti: la collisione, la rete di ogni luogo quando il suo piano si stende
   costruttori dalla quinta prova, `seme.ts` i programmi come scatole di una lettera, `npx vite-node --script tools/bricks/scrivi.ts [-- --check]`):
   la tromba delle scale di T543 in tutti, il soppalco (2 × 1 vani e due piani, il ballatoio di cemento, legno o ferro, la sua scala col piede e
   il pianerottolo), nello steampunk la scala d'emergenza di ferro scuro. `tests/bricks.test.ts` vuole il seme uguale ai costruttori.
+- **Le masse e le tipologie nel modulo** (ADR-0297, T592, M2): accanto a `bricks` il manifest ha `massings` (`MassingSpec`: nome, `concept` nella
+  lingua del mondo, `ground` `lot` o `block`, `program` in `massings/<nome>.xml`, `layers`, `weight`, `flow: "ours"` solo per la massa di T543) e
+  `typologies` (`TypologySpec`: `use` fra `BUILDING_USES`, la tavolozza in dodici parti, `window` fra `WINDOW_KINDS`, `pitch`, `sill`, `height`,
+  `width`, `balconies`, `courses`, `cornice`, `plinth`, `ground`, `roof`, `slope`, `dormers`, `chimneys`, `timber`, `texture`, `signs`, `panels`,
+  `fins`), `bricks.storey` l'altezza di un piano dell'universo (32-48, D3 A); il validatore ne vuole la forma (`complexErrors`). Il seme
+  (`tools/bricks/massings.ts`): `neapolis` l'isolato di T543 coi bassi (`lot`, `block`), la villetta e la torre di dieci piani sul lotto di un luogo
+  (D4 A), sette tipologie; `aurora` le case staccate coi giardini, quattro; lo steampunk le officine, tre, coi piani di 34 voxel.
+- **Il complesso** (`src/kernel/complex.ts`, `buildComplex`): la massa nel motore sulla griglia che il kernel prepara (`preparedGround`: 7 × 7 vani
+  per il lotto di un luogo, 15 × 15 con la croce di strade per un blocco), gli edifici dal livello degli edifici (`#100 + 4k + h`, la tipologia k),
+  le maschere (`cellMasks`), l'onda col risolutore della `wfc` del motore (`weave`, dentro i tetti del mondo), la ricucitura (`stitch`, mai fra
+  due edifici), i voxel nella tavolozza di ogni edificio (`assemble`, `Colours`: al più 255 colori), i due passi del kernel
+  (`src/kernel/complexpasses.ts`: `dressFacades` col programma `FACADE_XML` su un foglio di tutte le facciate, `roofPlans` e `roofComplex` coi
+  programmi `roofXml`; una terrazza solo dove una scala arriva, D7 A), lo stiramento all'altezza dei piani (`stretchVoxels`, `complexStorey`: un
+  blocco di cinque strati al più a 34), il collaudo del seme (`proveComplex`: `walkIn` sui voxel finali da fuori, ogni vano del grafo e ogni
+  stanza dei pian terreni raggiunti, se no il seme seguente, `COMPLEX_RETRIES`, `COMPLEX_TIME`) e la distinta (`fabricRecord`) con la funzione
+  delle stanze. Il collaudo di un set (`proveSet`) cammina i tasselli anche all'altezza dei piani del suo universo. Tempi: un lotto 1,3-3 s, la
+  torre 5-6 s, un blocco 7-11 s.
+- **La forma del complesso** (`src/kernel/forms.ts`): il modello `complex-<ambientazione>-<massa>` (`complexModelId`) le forme lo conoscono dal
+  modulo (`complexOf`, la voce del kernel: `structure`, Enorme o Gargantuesca, a 16, otto semi; `entryTiles`, `structureBox` da `complexBox`; nessuna
+  azione), `request` porta `FormRequest.complex` (la cartella, la massa, i file del modulo, `moduleFiles`), `runForm` lo tesse (`complexForm`, anche nel
+  worker), `formKey` tiene il seme, la massa, il programma della massa e l'impronta dei file del modulo; la forma porta `FormResult.complex`
+  (`ComplexInfo`: gli edifici, la distinta, la prova). L'arredo (`src/kernel/complexinterior.ts`, `furnishComplex`): edificio per edificio su un
+  ritaglio, con la guardia di T409, le regole dello Scenografo per funzione (`RoomsOf` in `interiorRooms` e `furnishWithRules`: la stanza tiene i
+  centri della sua funzione, un mobile sta tutto in essi), al più `COMPLEX_FURNISHING.buildings` edifici; lo Scenografo riceve le funzioni
+  (`MeasuredSeed.of`, `roomUsesOf`, lo schema con `use`).
+- **Nel mondo** (`src/kernel/kernel.ts`): `universe.json → complexes` (scritto dalla Genesi, `chooseNature`, per un tema con un set:
+  `THEME_SETTINGS`; `complexModuleOf`, `Kernel.complexModule`); in un piano nuovo di un abitato (`settles`) lontano dalla partenza
+  (`COMPLEX_FROM`) a volte (`COMPLEX_CHANCE`, `COMPLEX_BLOCKS` dal seme e dal luogo) la struttura del complesso va prima (`askComplex`,
+  `structures[].complex`, il seme `reuseSeed`) e prende il lotto di un blocco (`claimComplexBlock`): il luogo stesso come blocco di 1 × 1 col lotto
+  di 14 (`LEAST_BLOCK`, `complexShapeFor`) o un 2 × 2 col lotto di 30, gli altri tre col piano del kernel; mai fra le taglie rare né dove si chiede
+  una gargantuesca, in una regione del master, alla partenza. Il Cartografo non lo scrive (M5 lo farà per regione).
+- **Ai client** (`src/session/files.ts`): `bricks`, `massings`, `typologies` del manifest e i programmi `bricks/`, `massings/` di un modulo col set
+  (`COMPLEX_FIELDS`, `COMPLEX_PROGRAM`). I test: `tests/complex.test.ts`.
 
 <a id="taglie"></a>
 ## Le taglie

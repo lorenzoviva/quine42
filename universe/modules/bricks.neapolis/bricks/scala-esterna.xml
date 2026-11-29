@@ -1,8 +1,8 @@
 <!-- Brick "scala-esterna" of the structural set of neapolis (T591): 1 × 2 × 2 bays of 32 × 32 × 32 voxels, written by
      tools/bricks/seme.ts from its builder; B is the air. The kernel runs it and reads its faces from the voxels (src/kernel/bricks.ts). -->
 <sequence values="BkQY" size="32 64 64" name="scala-esterna">
-  <color symbol="k" value="6e6a64" name="gradino"/>
-  <color symbol="Q" value="6e6a64" name="pilastro"/>
+  <color symbol="k" value="cbbfae" name="gradino"/>
+  <color symbol="Q" value="cbbfae" name="pilastro"/>
   <color symbol="Y" value="2a2a2a" name="ringhiera"/>
   <box at="15.5 31.5 0" size="32 64 2" color="Q"/>
   <box at="0 0.5 2" size="1 2 6" color="Y"/>
@@ -95,11 +95,11 @@
   <box at="0 58.5 31" size="1 2 6" color="Y"/>
   <box at="31 58.5 31" size="1 2 6" color="Y"/>
   <box at="15.5 61.5 31" size="32 4 1" color="Q"/>
-  <box at="15.5 61.5 32" size="32 4 2" color="k"/>
-  <box at="0 61.5 34" size="1 4 4" color="Y"/>
-  <box at="31 61.5 34" size="1 4 4" color="Y"/>
-  <box at="0 62.5 38" size="1 2 1" color="Y"/>
-  <box at="31 62.5 38" size="1 2 1" color="Y"/>
+  <box at="0 60.5 32" size="1 2 6" color="Y"/>
+  <box at="31 60.5 32" size="1 2 6" color="Y"/>
+  <box at="15.5 62.5 32" size="32 2 2" color="k"/>
+  <box at="0 62.5 34" size="1 2 5" color="Y"/>
+  <box at="31 62.5 34" size="1 2 5" color="Y"/>
   <box at="0 63 39" size="1 1 1" color="Y"/>
   <box at="31 63 39" size="1 1 1" color="Y"/>
 </sequence>

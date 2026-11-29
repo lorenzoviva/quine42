@@ -9,7 +9,7 @@
 
 import type { PaletteEntry } from '../mj/engine';
 import { walkIn } from './forms';
-import { BAY, BRICK_VPT, FACE_STEP, STOREY, reachedBays, sidesMeet, stacks, walkable, fabricVoxels, type Brick, type BrickSet, type Face, type Pattern, type Fabric } from './bricks';
+import { BAY, BRICK_VPT, FACE_STEP, STOREY, reachedBays, sidesMeet, stacks, stretchedHeight, stretchVoxels, walkable, fabricVoxels, type Brick, type BrickSet, type Face, type Pattern, type Fabric } from './bricks';
 
 /** The colours of a set's letters, as the walk reads a palette (no letter of a set is hidden). */
 export const paletteOfSet = (set: BrickSet): Record<string, PaletteEntry> => Object.fromEntries(Object.entries(set.spec.letters).map(([ch, l]) => [ch, { name: l.name, color: `#${l.color}` }]));
@@ -49,8 +49,11 @@ const SIDE = ['+x', '+y', '-x', '-y'];
 /** The ring of wall round a brick on its own, its passages carried out through it (voxels). */
 const PAD = 8;
 
-/** What is wrong with a brick for the kernel's walk: a passage, or a bay its seams name, a body does not get to from its first passage. */
-export function walkBrick(set: BrickSet, brick: Brick): string[] {
+/**
+ * What is wrong with a brick for the kernel's walk: a passage, or a bay its seams name, a body does not get to from its first passage. At
+ * the height of the universe's storeys (`storey`, T592, D3 A): the brick stretched as a complex stretches it.
+ */
+export function walkBrick(set: BrickSet, brick: Brick, storey = STOREY): string[] {
   const own = (set.byBrick.get(brick.name) ?? []).filter((p) => p.t === 0);
   const mouths: Mouth[] = [];
   for (const p of own)
@@ -58,14 +61,14 @@ export function walkBrick(set: BrickSet, brick: Brick): string[] {
       const f = p.faces[d];
       if (!passage(f)) continue;
       const [cx, cy, cz] = p.orig.split(',').map(Number);
-      mouths.push({ bay: [cx, cy, cz], side: d, z: cz * STOREY + f.h, cells: mouthCells(f, d).map(([x, y]) => [cx * BAY + x, cy * BAY + y]), text: `${p.orig} ${SIDE[d]}` });
+      mouths.push({ bay: [cx, cy, cz], side: d, z: stretchedHeight(cz * STOREY + f.h, storey), cells: mouthCells(f, d).map(([x, y]) => [cx * BAY + x, cy * BAY + y]), text: `${p.orig} ${SIDE[d]}` });
     }
   const stand = new Set((brick.walk ?? []).flat().filter((c) => !(brick.void ?? []).includes(c)));
   if (!mouths.length) return stand.size ? [`${brick.name}: nessun passaggio, e i vani ${[...stand].join(' ')} si dicono camminati`] : [];
   // The brick in a ring of wall, each of its passages carried out through the ring as the neighbour that meets it would carry it (its edge
   // columns, on its storey): outside the grid the walk sees the ground at 0, so a body would not stand at the head of a stair by the edge,
   // and without the wall it would walk round what shuts a bay.
-  const v = brick.voxels;
+  const v = stretchVoxels(brick.voxels, storey);
   const M = PAD;
   const X = v.X + 2 * M, Y = v.Y + 2 * M, Z = v.Z;
   const cells = new Uint8Array(X * Y * Z).fill(Math.max(1, set.alphabet.indexOf('W')));
@@ -77,7 +80,7 @@ export function walkBrick(set: BrickSet, brick: Brick): string[] {
       for (let k = 0; k < M; k++) {
         const [ex, ey, tx, ty] =
           m.side === 0 ? [cx * BAY + BAY - 1, cy * BAY + u, v.X + M + k, cy * BAY + u + M] : m.side === 2 ? [0, cy * BAY + u, M - 1 - k, cy * BAY + u + M] : m.side === 1 ? [cx * BAY + u, cy * BAY + BAY - 1, cx * BAY + u + M, v.Y + M + k] : [cx * BAY + u, 0, cx * BAY + u + M, M - 1 - k];
-        for (let z = cz * STOREY; z < (cz + 1) * STOREY; z++) cells[tx + ty * X + z * X * Y] = v.cells[ex + ey * v.X + z * v.X * v.Y];
+        for (let z = cz * storey; z < (cz + 1) * storey; z++) cells[tx + ty * X + z * X * Y] = v.cells[ex + ey * v.X + z * v.X * v.Y];
       }
   }
   const grid = { X, Y, Z, cells, alphabet: set.alphabet };
@@ -85,13 +88,16 @@ export function walkBrick(set: BrickSet, brick: Brick): string[] {
   const walked = walkIn(grid, paletteOfSet(set), BRICK_VPT, 0, [], 1, { jumps: false, from, closed: true });
   const cols = reachedColumns(walked.celle, X);
   const problems: string[] = [];
+  // How far from a passage's floor the feet may stand where the walk finds them (its run lies a body's radius in, on a stair it is a step
+  // or two lower): a face's step, stretched with the storeys.
+  const near = storey === STOREY ? FACE_STEP : Math.ceil(((FACE_STEP + 1) * storey) / STOREY);
   for (const m of mouths.slice(1)) {
-    const ok = m.cells.some(([x, y]) => (cols.get(x + M + (y + M) * X) ?? []).some((z) => Math.abs(z - m.z) <= FACE_STEP));
+    const ok = m.cells.some(([x, y]) => (cols.get(x + M + (y + M) * X) ?? []).some((z) => Math.abs(z - m.z) <= near));
     if (!ok) problems.push(`${brick.name}: dal passaggio ${mouths[0].text} il cammino del kernel non arriva al passaggio ${m.text}`);
   }
   for (const c of stand) {
     const [cx, cy, cz] = c.split(',').map(Number);
-    const ok = walked.celle.some((p) => p.x >= M && p.y >= M && Math.floor((p.x - M) / BAY) === cx && Math.floor((p.y - M) / BAY) === cy && Math.min(brick.size[2] - 1, Math.floor(p.z / STOREY)) === cz);
+    const ok = walked.celle.some((p) => p.x >= M && p.y >= M && Math.floor((p.x - M) / BAY) === cx && Math.floor((p.y - M) / BAY) === cy && Math.min(brick.size[2] - 1, Math.floor(p.z / storey)) === cz);
     if (!ok) problems.push(`${brick.name}: dal passaggio ${mouths[0].text} il cammino del kernel non arriva nel vano ${c}`);
   }
   return problems;
@@ -110,18 +116,18 @@ export interface WalkComparison {
  * Compares the graph of the faces and the kernel's walk on the voxels of a woven grid (study § 7.1): both start from the bays `from` (the walk
  * at the middle of each), and every walkable bay is reached by both or by neither. `closed` keeps the walk in the grid.
  */
-export function compareWalk(w: Fabric, from: readonly number[]): WalkComparison {
+export function compareWalk(w: Fabric, from: readonly number[], storey = STOREY): WalkComparison {
   const { X, Y, Z, set } = w;
   const graph = reachedBays(w, from);
-  const v = fabricVoxels(w);
+  const v = stretchVoxels(fabricVoxels(w), storey);
   const grid = { X: v.X, Y: v.Y, Z: v.Z, cells: v.cells, alphabet: set.alphabet };
   const starts = from.map((i) => {
     const x = i % X, y = Math.floor(i / X) % Y, z = Math.floor(i / (X * Y));
-    return [x * BAY + BAY / 2, y * BAY + BAY / 2, z * STOREY + 2] as const;
+    return [x * BAY + BAY / 2, y * BAY + BAY / 2, stretchedHeight(z * STOREY + 2, storey)] as const;
   });
   const walked = walkIn(grid, paletteOfSet(set), BRICK_VPT, 0, [], 1, { jumps: false, from: starts, closed: true });
   const walk = new Uint8Array(X * Y * Z);
-  for (const c of walked.celle) walk[Math.floor(c.x / BAY) + Math.floor(c.y / BAY) * X + Math.min(Z - 1, Math.floor(c.z / STOREY)) * X * Y] = 1;
+  for (const c of walked.celle) walk[Math.floor(c.x / BAY) + Math.floor(c.y / BAY) * X + Math.min(Z - 1, Math.floor(c.z / storey)) * X * Y] = 1;
   let both = 0;
   const onlyGraph: string[] = [], onlyWalk: string[] = [];
   for (let i = 0; i < X * Y * Z; i++) {
@@ -217,11 +223,16 @@ export interface SetProof {
   ms: number;
 }
 
-/** The proof of a set (D8 A): the faces' checks, the walk across every brick, the test massings walked and compared with the graph. */
-export function proveSet(set: BrickSet): SetProof {
+/**
+ * The proof of a set (D8 A): the faces' checks, the walk across every brick, the test massings walked and compared with the graph; at 32 a
+ * storey and, if the set says another height (`BrickSetSpec.storey`, T592, D3 A), at that one too: a step that the stretch makes too high is
+ * a brick that does not hold in its universe.
+ */
+export function proveSet(set: BrickSet, storey = set.spec.storey ?? STOREY): SetProof {
   const t0 = performance.now();
   const problems = [...set.problems];
-  for (const b of set.bricks) problems.push(...walkBrick(set, b));
+  const heights = storey === STOREY ? [STOREY] : [STOREY, storey];
+  for (const h of heights) for (const b of set.bricks) problems.push(...walkBrick(set, b, h).map((p) => (h === STOREY ? p : `${p} (a ${h} voxel il piano)`)));
   const massings: SetProof['massings'] = [];
   for (const m of testMassings(set)) {
     if ('missing' in m) {
@@ -229,7 +240,7 @@ export function proveSet(set: BrickSet): SetProof {
       continue;
     }
     const conflicts = fabricConflicts(m.weave);
-    const c = compareWalk(m.weave, m.from);
+    const c = compareWalk(m.weave, m.from, storey);
     massings.push({ name: m.name, both: c.both, onlyGraph: c.onlyGraph, onlyWalk: c.onlyWalk, conflicts });
     if (conflicts.length) problems.push(`${m.name}: vani che il set non accosta (${conflicts.join('; ')})`);
     if (c.onlyGraph.length || c.onlyWalk.length) problems.push(`${m.name}: il grafo e il cammino non concordano (solo il grafo: ${c.onlyGraph.join('; ') || '—'}; solo il cammino: ${c.onlyWalk.join('; ') || '—'})`);

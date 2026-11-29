@@ -7564,7 +7564,7 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Dipende da: —
 - Esito: fusione di task/T553: censimento del glossario rigenerato, ADR-0295 resta il set strutturale e ADR-0296 la riparazione dei terreni, kernel 0.12.6 → 0.12.7 (package.json, version.ts, universe.json, ADR-0296 e la sua riga nell'indice); in AGENTS.md e architettura-dettagli.md restano entrambe le aggiunte; typecheck e suite intera verdi coi turni (4564 test passati, 1 saltato); sicurezza: nessuna superficie nuova.
 
-### T603 · Integrare T592 nel base (conflitto nel censimento del glossario, kernel 0.12.7 già preso da T553 via T602) — `da fare`
+### T603 · Integrare T592 nel base (conflitto nel censimento del glossario, kernel 0.12.7 già preso da T553 via T602) — `fatto` (`28950dba`)
 - Pipeline: claude · sforzo medium · stima 2% · approvato · priorità 0
 - Step: 44
 - Contesto: `integra T592` (M2, il complesso nel gioco) si è fermato su un conflitto in `docs/glossario-censimento.md`. Nel frattempo è entrato T553 via T602 (la riparazione dei terreni, ADR-0296, kernel **0.12.7**). L'ADR di T592 è già stato rinumerato in **ADR-0297** (`193d45c1`), ma il kernel di T592 dice ancora 0.12.7. Nasce da T592: `dossier T592`, `traccia T592`.
@@ -7573,6 +7573,7 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Browser: no (T592 è già stato verificato nel browser).
 - Quando è fatto: commit su `task/T603`; poi l'orchestratore integra T603, e `integra T592` toglie worktree e branch. Sicurezza: nessuna superficie nuova.
 - Dipende da: —
+- Esito: T592 fuso in task/T603: censimento del glossario rigenerato, ADR-0296 resta la riparazione dei terreni e i rimandi di T592 vanno ad ADR-0297, kernel 0.12.8 (package.json, version.ts, universe.json, ADR-0297); suite 351/351 e typecheck verdi; niente browser (T592 era già verificato); sicurezza: nessuna superficie nuova.
 
 ### T604 · In multigiocatore le rune generate per terra non arrivano ai client (senza `pos`) — `da fare`
 - Pipeline: claude · sforzo high · stima 3% · priorità 3

@@ -7,7 +7,7 @@
 
 import type { Schema } from '../ai/models';
 import { BODY_R, habitablePartsOf, stepOf } from '../forms';
-import { interiorRooms, INTERIOR_LIMITS, readRules, ROOM_KINDS, ROOM_LEAST, type InteriorRule } from '../furnish';
+import { interiorRooms, INTERIOR_LIMITS, readRules, ROOM_KINDS, ROOM_LEAST, type InteriorRule, type RoomsOf } from '../furnish';
 import { ANIMAL_AREAS, type InteriorPlan } from '../interior';
 import { areasOf } from '../../mj/areas';
 import { partVoxels } from '../../mj/classes';
@@ -26,7 +26,12 @@ export interface CataloguePiece {
 export interface MeasuredSeed {
   seed: number;
   plan: InteriorPlan;
+  /** What the building says of its rooms (T592: a complex's record, the function of every room), so the rules may say it. */
+  of?: RoomsOf;
 }
+
+/** The functions of the rooms of a request's seeds (T592): what the schema offers the rules (`InteriorRule.use`), none for a building without them. */
+export const roomUsesOf = (seeds: readonly MeasuredSeed[]): string[] => [...new Set(seeds.flatMap((s) => (s.of ? interiorRooms(s.plan, undefined, undefined, s.of).flatMap((r) => (r.use ? [r.use] : [])) : [])))].sort();
 
 /** A stratum under the ground the Scenografo may furnish a cellar for (T479, ADR-0253). */
 export interface StratumOption {
@@ -108,7 +113,7 @@ export function describeBuilding(req: Pick<InteriorDesignRequest, 'name' | 'box'
     const { X, Y } = plan;
     const parts = habitablePartsOf(plan.walked, vpt, partVoxels(plan.partsVpt).storey.clear, plan.base);
     const areas = areasOf(plan.built, plan.palette, vpt, plan.base);
-    const rooms = interiorRooms(plan, areas);
+    const rooms = interiorRooms(plan, areas, undefined, req.seeds.find((x) => x.seed === seed)?.of);
     const above = plan.storeys.filter((p) => !p.cellar);
     const cellar = plan.storeys.filter((p) => p.cellar).reduce((s, p) => s + p.area, 0);
     lines.push('', `Seed ${seed}:`);
@@ -168,10 +173,12 @@ export async function designInterior(council: Council, req: InteriorDesignReques
   const knownStrata = strataKeys.length ? new Set(strataKeys.map((s) => s.toLowerCase())) : undefined;
   const system = catalogueText(req.catalogue);
   const description = describeBuilding(req);
-  const data = { model: req.model, catalogue: ids, ...(strataKeys.length ? { strata: strataKeys } : {}), rooms: req.seeds.flatMap((s) => interiorRooms(s.plan).map((r) => ({ storey: r.storey, kind: r.kind, area: r.area, tiles: r.tiles }))) };
+  // The functions of the rooms (T592): a complex says them, and the rules may name them (`use`).
+  const uses = roomUsesOf(req.seeds);
+  const data = { model: req.model, catalogue: ids, ...(strataKeys.length ? { strata: strataKeys } : {}), rooms: req.seeds.flatMap((s) => interiorRooms(s.plan, undefined, undefined, s.of).map((r) => ({ storey: r.storey, kind: r.kind, area: r.area, tiles: r.tiles, ...(r.use ? { use: r.use } : {}) }))) };
   let prompt = `${description}\n\nFurnish this building.`;
   for (let calls = 1; calls <= 2; calls++) {
-    const answer = await council.ask<unknown>('scenographer', INTERIOR_TASK, prompt, interiorSchema(ids, strataKeys), { system, data, ...(opts.chi ? { chi: opts.chi } : {}) });
+    const answer = await council.ask<unknown>('scenographer', INTERIOR_TASK, prompt, interiorSchema(ids, strataKeys, uses), { system, data, ...(opts.chi ? { chi: opts.chi } : {}) });
     const { rules, unknown } = readRules(answer, (id) => known.has(id), knownStrata ? (s) => knownStrata.has(s) : undefined);
     if (rules.length) {
       council.say('scenographer', 'propone', `interni di «${req.name}»: ${rules.length} regole, ${[...new Set(rules.flatMap((r) => r.furniture))].join(', ')}`, undefined, INTERIOR_TASK);

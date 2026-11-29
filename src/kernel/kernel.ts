@@ -22,6 +22,7 @@ import { DOCK_NEAR, dockOf, islandAtTile, islandOf, islandDraft, islandOfPlace, 
 import { DROWNED, swimTick, TOO_LOADED, TOO_LOADED_EVERY, tooLoadedToSwim } from './swim';
 import { AIR_AGAIN, airOf, ASPHYXIATED, breathOf, breathTick, FULL_OXYGEN, NO_AIR } from './air';
 import { themeOfText } from './themes';
+import { complexModelId, complexModuleOf, groundTiles, massingFor, settles, type ComplexModule } from './complex';
 import { Repo, memoryStore, type Commit, type KeyValueStore } from './repo';
 import { councilMayWrite } from './paths';
 import { Corona, campusModel, coronaNearby, coronaShown, tileNear, FOCUSED_RULES, folderOf, TABLETS_MAX, type CoronaTile, type Exhibit, type ShowcaseSource, type StudioItem } from './corona';
@@ -69,7 +70,7 @@ import { isWorldPart, partsInUse, partUsers, WORLD_PART_RE, WORLD_PARTS, type Co
 import { cellarOf, cellarVoxels, entryBox, MODELS_INDEX, withRoot, type ModelInfo } from './forms';
 import { Content, isCategory, normName, specOf } from './content';
 import { gates, layout, type Lot, type LayoutResult, articulationPoints } from './layout';
-import { blockGates, blockKey, blockLevel, blockPlaces, blockRecord, blockShapeFor, blocksAround, inBlock, lotIn, markOf, readBlockMark, readBlocks, reservedCells, sideOf, type Block, type BlockMark } from './block';
+import { blockGates, blockKey, blockLevel, blockPlaces, blockRecord, blockShapeFor, blocksAround, complexShapeFor, inBlock, lotIn, markOf, readBlockMark, readBlocks, reservedCells, sideOf, type Block, type BlockMark } from './block';
 import { AGENTS, Council, readBible, wordsOf, type AgentId, type CatalogEntry, type FeedEntry } from './agents/council';
 import { designEnvironment, drawAtlas, planChunk, readStructure, type ChunkPlan, type PlanContext, type PlannedHouse, type WaterRecord, type Where } from './agents/cartography';
 import { FRESH_EVERY, NEW_STRUCTURES_PER_HOUR, nearestSize, newSeedFor, reusableEntry, reusableOf, reusableStructures, reuseSeed, StructureHour, type ReusableStructure } from './reuse';
@@ -2676,6 +2677,8 @@ export class Kernel {
       }
       // The structures of the world it asks again wear them with a seed of their own; a new concept counts in the hour (T495).
       this.wearAgain(ch, plan);
+      // A place with houses in a world that builds complexes is now and then one (T592; until the Cartographer chooses them, M5).
+      this.askComplex(ch, plan);
       // A new plan's stamps cut their buildings for the structures at 16 (T407); a plan of before does not say it, and keeps its stamps.
       plan.vpt = STRUCTURE_VPT;
       // And it swims (T438, ADR-0224): its layout joins it through the water one swims and never digs it; a plan of before does not say it.
@@ -2735,6 +2738,60 @@ export class Kernel {
     return (plan.structures ?? []).some((s) => readStructure(s).size === 'gargantuan');
   }
 
+  /** Whether a plan has a structure that stands on the lot of a block (T370): a Gargantuan one, or a complex (T592: a block of 1 × 1 or 2 × 2). */
+  private static asksBlock(plan: ChunkPlan): boolean {
+    return (plan.structures ?? []).some((s) => {
+      const r = readStructure(s);
+      return r.size === 'gargantuan' || r.complex !== undefined;
+    });
+  }
+
+  /** The module of complexes of this universe (T592): its theme's setting's, or the one named as it; read again when the files change. */
+  complexModule(): ComplexModule | undefined {
+    const c = this.complexModuleRead;
+    if (c?.files === this.files) return c.mod;
+    const mod = complexModuleOf(this.files, themeOfText(this.files[this.config.theme] ?? '')?.id, this.config.name);
+    this.complexModuleRead = { files: this.files, mod };
+    return mod;
+  }
+  private complexModuleRead?: { files: FileMap; mod?: ComplexModule };
+
+  /** How often a new place with houses is a complex (T592), from how far from the start, how many of them are of a block of 2 × 2. */
+  static COMPLEX_CHANCE = 0.3;
+  static COMPLEX_FROM = 2;
+  static COMPLEX_BLOCKS = 0.35;
+
+  /**
+   * A new plan in a world that builds complexes (T592, ADR-0297; `universe.json → complexes`): a place far enough from the start whose environment
+   * is a settlement (`settles`: houses, a village, a quarter) is, now and then (`COMPLEX_CHANCE`, from the world's seed and the place), a complex of its setting's module:
+   * a massing drawn by its weight, of a block of 2 × 2 places now and then (`COMPLEX_BLOCKS`), on the lot of the place otherwise; its seed from
+   * the place (`reuseSeed`: never the same complex twice). It goes first among the plan's structures: the lot of its block is the largest.
+   * The Cartographer never writes one (until M5): what it may have said is dropped. Never where a Gargantuan structure is asked, in a region
+   * of the master, nor at the start.
+   */
+  private askComplex(ch: Chunk, plan: ChunkPlan): void {
+    if (plan.structures?.some((s) => s.complex !== undefined)) plan.structures = plan.structures.map((s) => readStructure({ ...s, complex: undefined }));
+    if (this.mirror || this.config.complexes !== true) return;
+    const mod = this.complexModule();
+    if (!mod || Math.max(Math.abs(ch.cx), Math.abs(ch.cy)) < Kernel.COMPLEX_FROM || this.masterRegionOf(ch) || Kernel.asksGargantuan(plan)) return;
+    const seed = this.config.seed;
+    if ((hash32(seed, ch.cx, ch.cy, 5920) % 1000) / 1000 >= Kernel.COMPLEX_CHANCE) return;
+    // A settlement: its environment says houses, a village, a quarter (never a castle, a temple, a tower, an interior).
+    if (!settles(this.content.layouts[plan.layout])) return;
+    const block = (hash32(seed, ch.cx, ch.cy, 5922) % 1000) / 1000 < Kernel.COMPLEX_BLOCKS;
+    const pick = hash32(seed, ch.cx, ch.cy, 5921);
+    const m = (block ? massingFor(mod, 'block', pick) : undefined) ?? massingFor(mod, 'lot', pick);
+    if (!m) return;
+    plan.structures = [{ concept: m.concept, complex: m.name, seed: reuseSeed(seed, ch.cx, ch.cy, 0) }, ...(plan.structures ?? []).map(readStructure)];
+  }
+
+  /** The model a plan's complex wears (T592), if the universe's module has its massing; else none (the lot keeps the generic structure). */
+  private complexModelFor(massing: string): string | undefined {
+    const mod = this.complexModule();
+    const id = mod && mod.massings.some((m) => m.name === massing) ? complexModelId(mod.setting, massing) : undefined;
+    return id && this.forms.info(id) ? id : undefined;
+  }
+
   /**
    * The plan of a place of a block that is not the one with the structure (T370): the same place (its name, its environment), nothing
    * else of its own (no thing, rune or structure asked: it is the ring of the structure), the block's mark. The kernel's, without a call.
@@ -2782,6 +2839,7 @@ export class Kernel {
    * or for a structure larger than the largest block, nothing changes: it goes down to the size its own lots take (`claimSizes`).
    */
   private async claimBlock(ch: Chunk, plan: ChunkPlan): Promise<void> {
+    if (!this.mirror && !this.blockOfPlace(ch.cx, ch.cy) && (plan.structures ?? []).some((s) => readStructure(s).complex !== undefined)) return this.claimComplexBlock(ch, plan);
     if (this.mirror || !Kernel.asksGargantuan(plan) || this.blockOfPlace(ch.cx, ch.cy)) return;
     const S = this.config.chunkSize;
     const concept = (plan.structures ?? []).map(readStructure).find((s) => s.size === 'gargantuan')!.concept;
@@ -2813,6 +2871,47 @@ export class Kernel {
       await Promise.all(others.map(([cx, cy]) => this.chunkStore.save(this.recordKey({ cx, cy, key: this.chunkKey(cx, cy) } as Chunk), { plan: this.blockPlan(b, plan) }).catch(() => undefined)));
       return;
     }
+  }
+
+  /**
+   * A complex asked by a new plan (T592, ADR-0297): it takes the lot of a block as large as its ground (`complexShapeFor`): the place's own
+   * (1 × 1, the lot of 14 tiles in its ring of two) or one of 2 × 2 places around it whose other places are free (`blockFree`), as a
+   * Gargantuan structure does (`claimBlock`), never counted among the rare sizes (a city has many). A complex of a block without a free one
+   * becomes one of the place's lot; without either, the plan keeps none.
+   */
+  private async claimComplexBlock(ch: Chunk, plan: ChunkPlan): Promise<void> {
+    const S = this.config.chunkSize;
+    const all = (plan.structures ?? []).map(readStructure);
+    const at = all.findIndex((s) => s.complex !== undefined);
+    const asked = all[at];
+    const mod = this.complexModule();
+    const first = mod?.massings.find((m) => m.name === asked.complex);
+    const lot = mod && first?.ground === 'block' ? massingFor(mod, 'lot', hash32(this.config.seed, ch.cx, ch.cy, 5921)) : undefined;
+    for (const m of [first, lot]) {
+      if (!m) continue;
+      const shape = complexShapeFor(groundTiles(m.ground), m.ground, S);
+      if (!shape) continue;
+      for (const b of blocksAround(ch.cx, ch.cy, shape)) {
+        if (reservedCells(b, S, ch.cx, ch.cy).size === S * S || !this.blockFree(b, ch)) continue;
+        const others = blockPlaces(b).filter(([cx, cy]) => cx !== ch.cx || cy !== ch.cy);
+        const saved = await Promise.all(others.map(([cx, cy]) => this.chunkStore.load(this.recordKey({ cx, cy, key: this.chunkKey(cx, cy) } as Chunk)).catch(() => undefined)));
+        // Checked again after the wait: another place may have been taken meanwhile.
+        if (saved.some(Boolean) || !this.alive(ch) || !this.blockFree(b, ch)) continue;
+        const block: Block = { ...markOf(b), anchor: ch.key };
+        this.blocks.set(blockKey(block), block);
+        this.blockAnchors.set(blockKey(block), plan);
+        plan.block = markOf(b);
+        plan.structures = [{ ...asked, concept: m.concept, complex: m.name }, ...all.filter((_, i) => i !== at)];
+        for (const [cx, cy] of others) {
+          const there = this.chunks.get(this.chunkKey(cx, cy));
+          if (there) there.held = false;
+        }
+        this.council.say('kernel', 'info', `luogo ${ch.key}: «${m.concept}», un complesso, prende il lotto di ${sideOf(b)} × ${sideOf(b)} luoghi da ${b.x},${b.y}`, 'cartographer', 'chunk.plan');
+        await Promise.all(others.map(([cx, cy]) => this.chunkStore.save(this.recordKey({ cx, cy, key: this.chunkKey(cx, cy) } as Chunk), { plan: this.blockPlan(b, plan) }).catch(() => undefined)));
+        return;
+      }
+    }
+    plan.structures = all.filter((_, i) => i !== at);
   }
 
   /**
@@ -3789,7 +3888,7 @@ export class Kernel {
    */
   private structureLots(ch: Pick<Chunk, 'cx' | 'cy' | 'lots'>, plan: ChunkPlan): Lot[] {
     const block = this.blockFor(ch, plan);
-    if (!block || !Kernel.asksGargantuan(plan)) return ch.lots;
+    if (!block || !Kernel.asksBlock(plan)) return ch.lots;
     const anchor = this.blocks.get(blockKey(block))?.anchor;
     if (anchor && anchor !== this.chunkKey(ch.cx, ch.cy)) return ch.lots;
     return [...ch.lots, { ...lotIn(block, this.config.chunkSize, ch.cx, ch.cy), floor: [], walls: [], doors: [] }];
@@ -3803,7 +3902,7 @@ export class Kernel {
     const key = blockKey(b);
     const known = this.blocks.get(key);
     // The place the world knows keeps it; one not known yet is the place whose plan asks for the Gargantuan structure.
-    const anchor = known?.anchor || (Kernel.asksGargantuan(plan) ? ch.key : '');
+    const anchor = known?.anchor || (Kernel.asksBlock(plan) ? ch.key : '');
     if (!known || known.anchor !== anchor) this.blocks.set(key, { ...markOf(b), anchor });
     if (anchor === ch.key) this.blockAnchors.set(key, plan);
   }
@@ -3837,7 +3936,8 @@ export class Kernel {
       const req = wanted.shift();
       // A world whose common houses are not the seed's cottages has its own (ADR-0134), one per class of lot, however many lots.
       const house = req ? undefined : this.terrain?.manifest.commonHouse;
-      const own = req ? this.structureModelFor(req.concept, req.size) : house ? commonHouseModel(house, classe) : undefined;
+      // A complex (T592) wears its massing's model; one the universe does not have any more, the generic structure (never one to sculpt).
+      const own = req?.complex !== undefined ? this.complexModelFor(req.complex) : req ? this.structureModelFor(req.concept, req.size) : house ? commonHouseModel(house, classe) : undefined;
       for (const c of [...b.walls, ...b.floor, ...b.doors]) {
         // A tile changed after the layout (an edit of the plan: a building site, a spell) stays as it was changed (T407): before, a lot
         // laid again on a load made it ground.
@@ -11713,11 +11813,14 @@ export class Kernel {
       raw = {};
     }
     this.worldNature = nature;
-    this.config = { ...this.config, nature };
+    // A world whose theme has a structural set builds complexes (T592, ADR-0297): the Genesis says it, once.
+    const id = themeOfText(theme)?.id;
+    const complexes = !!id && !!complexModuleOf(this.files, id, '') ? { complexes: true as const } : {};
+    this.config = { ...this.config, nature, ...complexes };
     this.trialDrafts = undefined;
     // The void is in the palette of a world of the void only (T445).
     this.palette = this.paletteOf(this.terrain?.manifest.tiles);
-    this.writeCommanded('universe.json', JSON.stringify({ ...raw, nature }, null, 2) + '\n');
+    this.writeCommanded('universe.json', JSON.stringify({ ...raw, nature, ...complexes }, null, 2) + '\n');
   }
 
   /** `universe.json → ai` as it was when the match started (T247, ADR-0133); undefined when no match is under way. */

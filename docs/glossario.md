@@ -691,8 +691,8 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Fermo**: `lotti` del protocollo.
 
 ### Blocco
-- **Inglese**: `block`, `Block`, `BlockMark`, `blocks`, `blockLot`, `blockPlaces`, `blockOfPlace`; il suo lato in luoghi `side` (`sideOf`, `BLOCK`, `MAX_BLOCK`), il lato del suo lotto in caselle `lot` (`lotSideOf`), la sua forma `BlockShape` (`blockShapeFor`), l'anello `RING`
-- **Definizione**: luoghi in un quadrato, 2 × 2 o 3 × 3, con nel mezzo il lotto di una struttura gargantuesca (quanto la struttura e mai sotto 25 × 25 caselle: 32 × 32 per una nuova a 16 voxel per casella, fino a 50 × 50 su 3 × 3) e attorno l'anello dei loro sentieri; il luogo che l'ha chiesta tiene la struttura, gli altri hanno il piano del kernel (T370, ADR-0206; il lato dalla voce della struttura, T404, ADR-0208). Il lato di un blocco non è la taglia di una struttura (`size`).
+- **Inglese**: `block`, `Block`, `BlockMark`, `blocks`, `blockLot`, `blockPlaces`, `blockOfPlace`; il suo lato in luoghi `side` (`sideOf`, `BLOCK`, `MAX_BLOCK`, `LEAST_BLOCK`), il lato del suo lotto in caselle `lot` (`lotSideOf`), la sua forma `BlockShape` (`blockShapeFor`, `complexShapeFor`), l'anello `RING`
+- **Definizione**: luoghi in un quadrato, 2 × 2 o 3 × 3, con nel mezzo il lotto di una struttura gargantuesca (quanto la struttura e mai sotto 25 × 25 caselle: 32 × 32 per una nuova a 16 voxel per casella, fino a 50 × 50 su 3 × 3) e attorno l'anello dei loro sentieri; il luogo che l'ha chiesta tiene la struttura, gli altri hanno il piano del kernel (T370, ADR-0206; il lato dalla voce della struttura, T404, ADR-0208). Un complesso sta sul lotto di un blocco di 2 × 2 (30 caselle) o di un blocco di 1 × 1, il lotto di un luogo solo (14 caselle nell'anello di due, T592, ADR-0297). Il lato di un blocco non è la taglia di una struttura (`size`).
 - **Dove vive**: `src/kernel/block.ts`, `src/kernel/kernel.ts`
 - **Da non usare**: `megachunk`, `quadrante`, `gruppo di luoghi`
 - **Fermo**: `block` nei piani di `maps/` (con `side` e `lot`) e nel protocollo, `blocks` in `world/state.json` (`anchor`, `side`, `lot`).
@@ -990,9 +990,9 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Fermo**: i valori di `props.kind` nei manifest.
 
 ### Funzione di una stanza
-- **Inglese**: `RoomUse`, `ROOM_USES`, `assignRoomUses`, `FabricRoom`, `fabricRooms`, `BuildingUse`, `BUILDING_USES`
-- **Definizione**: a che cosa serve una stanza di un complesso (le stanze: i vani di stanza dello stesso edificio i cui lati aperti si incontrano, mai attraverso una porta): in un'abitazione ingresso, soggiorno, camera, cucina, bagno, ripostiglio; in una bottega la bottega; in un edificio pubblico taverna, saloon, bar, sala del ristorante, cucina, stanza d'albergo, ripostiglio; il kernel la dà da ciò che l'edificio è (`BuildingUse`, della tipologia), dal piano, dalla grandezza e dalla porta da fuori, e lo Scenografo la legge nelle sue regole (`InteriorRule.use`, T591).
-- **Dove vive**: `src/kernel/brickfabric.ts`, `src/kernel/furnish.ts`, `src/kernel/agents/scenographer.ts`
+- **Inglese**: `RoomUse`, `ROOM_USES`, `assignRoomUses`, `FabricRoom`, `fabricRooms`, `BuildingUse`, `BUILDING_USES`, `roomUseAt`, `RoomsOf`, `roomUsesOf`, `furnishComplex`
+- **Definizione**: a che cosa serve una stanza di un complesso (le stanze: i vani di stanza dello stesso edificio i cui lati aperti si incontrano, mai attraverso una porta): in un'abitazione ingresso, soggiorno, camera, cucina, bagno, ripostiglio; in una bottega la bottega; in un edificio pubblico taverna, saloon, bar, sala del ristorante, cucina, stanza d'albergo, ripostiglio; il kernel la dà da ciò che l'edificio è (`BuildingUse`, della tipologia), dal piano, dalla grandezza e dalla porta da fuori, e lo Scenografo la legge nelle sue regole (`InteriorRule.use`, T591); dal T592 la richiesta dello Scenografo per un complesso dice la funzione di ogni stanza e lo schema la offre, e l'arredo del complesso, edificio per edificio, posa una regola solo nei vani della funzione che dice.
+- **Dove vive**: `src/kernel/brickfabric.ts`, `src/kernel/furnish.ts`, `src/kernel/agents/scenographer.ts`, `src/kernel/complexinterior.ts`
 - **Da non usare**: «tipo di stanza» (è `RoomKind`: sala, stanza, piccola, cantina), «destinazione»
 - **Fermo**: i valori di `use` nelle regole dello Scenografo.
 
@@ -1001,7 +1001,63 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Definizione**: ciò che il kernel scrive di un complesso, vano per vano: il tassello e la sua simmetria, i tag, i props col loro riquadro, l'edificio e la stanza; e le stanze con la loro funzione. È ciò che M2 scrive nella forma e dà allo Scultore e allo Scenografo, perché i passi dopo l'onda restino coerenti con ciò che l'onda ha fatto (T591).
 - **Dove vive**: `src/kernel/brickfabric.ts`
 - **Da non usare**: «scheda» (è degli individui), «registro» (del Concilio), «inventario»
-- **Fermo**: nessuno (finché M2 non la salva).
+- **Fermo**: nessuno (sta nella forma del complesso, `FormResult.complex`, rifatta dal seme; non si salva).
+
+### Complesso
+- **Inglese**: `buildComplex`, `ComplexModule`, `ComplexInfo`, `ComplexRequest`, `complexModules`, `complexModelId`, `complexModuleOf`, `settles`
+- **Definizione**: molti edifici tessuti insieme da un modulo dell'universo (il set strutturale, le sue masse e le sue tipologie) sul lotto di un luogo o di un blocco di 2 × 2 luoghi: la massa col livello degli edifici, le maschere, l'onda, la ricucitura, i voxel nella tavolozza di ogni edificio, le facciate e i tetti, l'altezza dei piani dell'universo, il collaudo del seme col cammino del kernel e la distinta con le stanze e la loro funzione. Nel mondo è una struttura che indossa il modello `complex-<ambientazione>-<massa>`, una forma fatta dal kernel (non un programma di `models/`); un abitato lontano dalla partenza lo è a volte, in un mondo che lo dice (`universe.json → complexes`, scritto dalla Genesi), finché il Cartografo non li sceglierà per regione (M5) (T592, ADR-0297).
+- **Dove vive**: `src/kernel/complex.ts`, `src/kernel/forms.ts`, `src/kernel/kernel.ts`, `src/kernel/block.ts`
+- **Da non usare**: «quartiere» o «isolato» per il concetto (sono ciò che una massa fa), «struttura modulare» da sola
+- **Fermo**: gli id `complex-<ambientazione>-<massa>` dei modelli, `structures[].complex` dei piani, `universe.json → complexes`.
+
+### Tipologia
+- **Inglese**: `TypologySpec`, `TypologyPalette`, `typologiesErrors`, `WINDOW_KINDS`
+- **Definizione**: ciò che un edificio di un complesso sceglie una volta, prima dell'onda: a che cosa serve (`use`, la funzione delle sue stanze), la tavolozza, le finestre, il ritmo delle campate, i balconi, i marcapiani, la cornice, lo zoccolo, il pian terreno, il tetto, il graticcio, la grana del muro; nel modulo accanto al set (`typologies`), letta dai due passi (T568, T592; i controlli della coerenza e chi le scrive con M3).
+- **Dove vive**: `src/kernel/complex.ts`, `tools/bricks/massings.ts`
+- **Da non usare**: «archetipo» (del personaggio), «stile» (della guida dell'Artista), «tipo» da solo
+- **Fermo**: `typologies` dei manifest e i loro campi.
+
+### Programma della massa
+- **Inglese**: `MassingSpec`, `massingsErrors`, `runMassing`, `preparedGround`, `massingFor`, `FIRST_BUILDING_SYMBOL`, `GROUND_BAYS`
+- **Definizione**: il programma MarkovJunior di un modulo che scrive la massa di un complesso sulla griglia di vani che il kernel prepara (l'anello del lotto, la croce di strade di un blocco), col **livello degli edifici** in cima: ogni colonna di un edificio tiene il simbolo `#100 + 4k + h`, la tipologia k, tirato una volta dal programma stesso (la scelta); nel modulo accanto al set (`massings`, i programmi in `massings/`), su un terreno, il lotto di un luogo o di un blocco (T568, T592).
+- **Dove vive**: `src/kernel/complex.ts`, `universe/modules/bricks.neapolis/massings/`, `tools/bricks/massings.ts`
+- **Da non usare**: «distribuzione della massa» per il programma
+- **Fermo**: `massings` dei manifest (`name`, `concept`, `ground`, `program`, `layers`, `weight`, `flow`).
+
+### Ricucitura
+- **Inglese**: `stitch`, `wantedBay`, `fabricSources`, `weave`
+- **Definizione**: ciò che il kernel fa dopo l'onda di un complesso: dove un vano che la regola 10 vuole (stanze, corridoi, scale, la tromba delle scale, i terrazzi) non si raggiunge e uno raggiunto gli sta accanto, i due vani sono vestiti di nuovo con motivi che le loro maschere permettono, con un passaggio fra loro; le maschere tengono i muri di confine (T543, T568, nel kernel con T592).
+- **Dove vive**: `src/kernel/complex.ts`
+- **Da non usare**: «riparazione» (è dell'Ingegnere sul codice che fallisce)
+- **Fermo**: nessuno.
+
+### Vestizione delle facciate
+- **Inglese**: `dressFacades`, `FACADE_XML`, `FacadeRun`
+- **Definizione**: il passo sopra la massa che impagina e disegna le facciate di un complesso: il kernel gli assi delle finestre dal ritmo delle campate (gli stessi a ogni piano), i piani dei balconi, i marcapiani, la cornice, lo zoccolo, i pluviali, le insegne, il graticcio, le lame; un programma MarkovJunior del kernel, uno per ogni ambientazione, li disegna su un foglio con tutte le facciate, rimesse poi nella tavolozza del loro edificio (T568, T592).
+- **Dove vive**: `src/kernel/complexpasses.ts`
+- **Da non usare**: «vestizione» da sola (la `map` di T557), «veste» (del sito)
+- **Fermo**: nessuno.
+
+### Passo dei tetti
+- **Inglese**: `roofComplex`, `roofPlans`, `roofXml`, `RoofPlan`, `ROOF_KINDS`
+- **Definizione**: il passo che alza i tetti di un complesso sul contorno della massa: una terrazza resta solo dove una scala arriva (D7 di T568), gli altri tetti a padiglione o a falde con la pendenza, i comignoli e gli abbaini della tipologia; un programma MarkovJunior del kernel per tipo e pendenza (T568, T592).
+- **Dove vive**: `src/kernel/complexpasses.ts`
+- **Da non usare**: «copertura» (è dei terreni)
+- **Fermo**: nessuno.
+
+### Altezza dei piani
+- **Inglese**: `stretchVoxels`, `stretchedHeight`, `complexStorey`, `STOREY_RANGE`
+- **Definizione**: l'altezza di un piano dei complessi di un universo, in voxel a 16 per casella, la stessa per tutti i suoi edifici (D3 di T568): i tasselli sono scritti a 32 e il kernel stira i voxel del complesso fino a lei, dentro le celle del mondo (un blocco di cinque strati al più a 34); il set si collauda anche a quell'altezza (T592).
+- **Dove vive**: `src/kernel/bricks.ts`, `src/kernel/complex.ts`, `src/kernel/brickproof.ts`
+- **Da non usare**: «interpiano»
+- **Fermo**: `bricks.storey` dei manifest.
+
+### Collaudo del seme
+- **Inglese**: `proveComplex`, `ComplexProof`, `COMPLEX_RETRIES`
+- **Definizione**: la prova di un complesso col cammino del kernel sui voxel finali, coi tetti e le facciate, da fuori: ogni vano che il grafo delle facce raggiunge lo raggiunge il cammino, e ogni stanza di un pian terreno si raggiunge; un seme che ne lascia fuori una passa al seguente, e se nessuno regge si tiene il migliore coi suoi problemi (D8 di T568, T592).
+- **Dove vive**: `src/kernel/complex.ts`
+- **Da non usare**: «collaudo» da solo (è del set)
+- **Fermo**: nessuno.
 
 ### Composizione
 - **Inglese**: `Composition`, `compositionOf`, `varietyError`, `MIN_PART`

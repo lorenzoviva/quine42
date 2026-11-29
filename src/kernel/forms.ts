@@ -24,6 +24,8 @@ import type { FileMap } from './types';
 import { furnishForm, furnitureOf, hasStratumRules, INTERIOR_LIMITS, interiorText, readInterior, type InteriorData, type InteriorSpec } from './furnish';
 import type { PieceBox } from './interior';
 import { withoutPieces } from './fitted';
+import { buildComplex, complexBox, complexModelId, complexModules, COMPLEX_TIME, COMPLEX_VERSION, moduleFiles, type ComplexInfo, type ComplexModule, type MassingSpec } from './complex';
+import { furnishComplex } from './complexinterior';
 
 export const MODELS_DIR = 'models/';
 export const MODELS_INDEX = 'models/index.json';
@@ -190,6 +192,18 @@ export interface FormRequest {
   files?: Record<string, string>;
   /** Its interior (T410, ADR-0214), for a building whose entry has one: `runForm` places the furniture on the grid it makes. */
   interior?: InteriorData;
+  /**
+   * A complex (T592, ADR-0297): `runForm` weaves it from its module (src/kernel/complex.ts) instead of running `xml`, which is its massing's
+   * program; `files` the module's manifest and programs, all a worker needs.
+   */
+  complex?: ComplexRequest;
+}
+
+/** What a form of a complex carries to whoever makes it: the module's folder, the massing, the module's files (`moduleFiles`). */
+export interface ComplexRequest {
+  dir: string;
+  massing: string;
+  files: Record<string, string>;
 }
 
 /** How long a model's program may run, unless its entry in the index says otherwise. */
@@ -211,6 +225,8 @@ export interface FormResult {
    * that is voxels of the building, on the storey one stands on; and its voxels (T514), which leave the instance's grid when it is taken away.
    */
   furniture?: Array<{ id: string; box: PieceBox; cells?: number[] }>;
+  /** A complex (T592): its buildings with their typologies, its rooms with their functions, the record of its bays, the proof of its seed. */
+  complex?: ComplexInfo;
 }
 
 export interface FormRunner {
@@ -859,6 +875,12 @@ export function formKey(q: FormRequest): string {
     const { interior, ...bare } = q;
     return interiorKey(bare, { way: 'data', text: interiorText(interior), seed: interior.seed });
   }
+  // A complex (T592): what its builder makes (`COMPLEX_VERSION`), its module's files by their print, two hashes and the length (the text
+  // of a set is some hundreds of kilobytes, too long a key for the page's store), its massing's program whole.
+  if (q.complex) {
+    const text = JSON.stringify(Object.entries(q.complex.files).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
+    return JSON.stringify(['complex', COMPLEX_VERSION, String(q.seed), q.complex.dir, q.complex.massing, hashStr(text), hashStr(`${text.length}|${text}`), text.length]) + q.xml;
+  }
   const files = q.files && Object.keys(q.files).length ? JSON.stringify(Object.entries(q.files).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) : '';
   return JSON.stringify([String(q.seed), q.size?.map(String) ?? null, q.tint?.symbol ?? null, q.tint?.color ?? null, ...(typeof q.base === 'number' ? [String(q.base)] : [])]) + q.xml + files;
 }
@@ -906,6 +928,7 @@ function sealed(r: FormResult): FormResult {
     actions: Object.freeze(r.actions.map((a) => Object.freeze({ ...a }))) as FormResult['actions'],
     animations: Object.freeze([...r.animations]) as string[],
     ...(r.furniture ? { furniture: Object.freeze(r.furniture.map((p) => Object.freeze({ id: p.id, box: Object.freeze([...p.box]) as PieceBox, ...(p.cells ? { cells: Object.freeze([...p.cells]) as number[] } : {}) }))) as FormResult['furniture'] } : {}),
+    ...(r.complex ? { complex: Object.freeze(r.complex) } : {}),
   });
 }
 
@@ -985,6 +1008,7 @@ export class InlineRunner implements FormRunner {
 
 /** The pure part of running a form (the browser's worker does the same, then makes meshes). */
 export function runForm(q: FormRequest): FormResult & { model: ReturnType<typeof compileMjx>; finished: boolean } {
+  if (q.complex) return complexForm(q);
   if (q.xml.length > MAX_FORM_XML) throw new Mj3Error(`programma troppo lungo (max ${MAX_FORM_XML} caratteri)`);
   const m = compileMjx(q.xml, { ...(q.size ? { size: q.size } : {}), ...(typeof q.base === 'number' ? { base: q.base } : {}), ...(q.files ? { files: q.files, ...(q.model ? { self: q.model } : {}) } : {}) });
   if (q.tint && m.program.palette[q.tint.symbol]) m.program.palette[q.tint.symbol] = { ...m.program.palette[q.tint.symbol], color: q.tint.color };
@@ -1004,8 +1028,37 @@ export function runForm(q: FormRequest): FormResult & { model: ReturnType<typeof
   return furnished ? { ...out, grid: furnished.grid, palette: furnished.palette, furniture: (furnished.items ?? []).map((p) => ({ id: p.id, box: p.box, ...(p.cells ? { cells: p.cells } : {}) })) } : out;
 }
 
+/** What a complex's form is besides its voxels for whoever meshes it: no actions, no animations (a compiled program of nothing). */
+let complexStub: ReturnType<typeof compileMjx> | undefined;
+const stubOf = () => (complexStub ??= compileMjx('<sequence values="B" size="1 1 1"><box at="0 0 0" size="1 1 1" color="B"/></sequence>'));
+
+/**
+ * The form of a complex (T592, ADR-0297): woven from its module as `buildComplex` says, its seed the request's (a later one if the proof of
+ * the walk leaves a room out, D8 A); its interior placed building by building with the functions of its rooms (`furnishComplex`). A module
+ * that does not read, or no seed that holds, throws: the form fails and the lot keeps the generic structure (rule 7).
+ */
+function complexForm(q: FormRequest): FormResult & { model: ReturnType<typeof compileMjx>; finished: boolean } {
+  const c = q.complex!;
+  const mod = complexModules(c.files).find((m) => m.dir === c.dir);
+  if (!mod) throw new Mj3Error(`il modulo del complesso ${c.dir} non si legge`);
+  const r = buildComplex(mod, c.files, c.massing, q.seed, { deadline: Math.min(q.tempo ?? COMPLEX_TIME, COMPLEX_TIME) });
+  const out = { model: stubOf(), finished: true, grid: { X: r.grid.X, Y: r.grid.Y, Z: r.grid.Z, cells: r.grid.cells, alphabet: r.grid.alphabet } as VoxelGrid, palette: r.palette, actions: [], animations: [], complex: r.info };
+  const furnished = q.interior ? furnishComplex(q.interior, out, q.vpt, r.info) : undefined;
+  return furnished ? { ...out, grid: furnished.grid, palette: furnished.palette, furniture: (furnished.items ?? []).map((p) => ({ id: p.id, box: p.box, ...(p.cells ? { cells: p.cells } : {}) })) } : out;
+}
+
+/** A complex of the universe as the forms know it (T592): its module, its massing, the files it reads, the print of them. */
+interface KnownComplex {
+  mod: ComplexModule;
+  massing: MassingSpec;
+  files: Record<string, string>;
+  hash: number;
+}
+
 export class Forms {
   private forms = new Map<string, Form>();
+  /** The complexes the universe's modules make (T592), by the id of the model they wear (`complexModelId`): never a program of `models/`. */
+  private complexes = new Map<string, KnownComplex>();
   private library: Record<string, ModelInfo> = {};
   private files: FileMap = {};
   /** Hash of each program's text and of the files it reads: a form is of a program as it is written now. */
@@ -1046,6 +1099,24 @@ export class Forms {
     } catch {
       this.library = {};
     }
+    this.complexes.clear();
+    for (const mod of complexModules(files)) {
+      const mf = moduleFiles(files, mod.dir);
+      const h = hashStr(JSON.stringify(Object.entries(mf)));
+      for (const m of mod.massings) this.complexes.set(complexModelId(mod.setting, m.name), { mod, massing: m, files: mf, hash: hashStr(`${h}|${m.name}`) });
+    }
+  }
+
+  /** The complex a model is, if it is one (T592). */
+  complexOf(model: string | undefined): { setting: string; massing: MassingSpec; module: string } | undefined {
+    const c = model ? this.complexes.get(model) : undefined;
+    return c && { setting: c.mod.setting, massing: c.massing, module: c.mod.id };
+  }
+
+  /** The entry of a complex as the kernel reads it (T592): a structure of the kernel at 16 voxels a tile, its interior the Scenografo's if any. */
+  private complexEntry(id: string, c: KnownComplex): ModelInfo {
+    const lib = this.library[id];
+    return { class: 'structure', size: c.massing.ground === 'block' ? 'gargantuan' : 'huge', name: c.massing.concept, author: 'kernel', vpt: STRUCTURE_VPT, seeds: 8, ...(lib?.interior ? { interior: lib.interior } : {}) };
   }
 
   /** Every model of the library, by id. */
@@ -1072,6 +1143,8 @@ export class Forms {
   }
 
   info(id: string): ModelInfo | undefined {
+    const c = this.complexes.get(id);
+    if (c) return this.complexEntry(id, c);
     return this.files[`${MODELS_DIR}${id}.xml`] ? (this.library[id] ?? { class: 'object' }) : undefined;
   }
 
@@ -1080,6 +1153,8 @@ export class Forms {
    * it is written. Its cellar from the program's `under` is `cellarVoxels(entry, xml)`.
    */
   entry(id: string): ModelInfo | undefined {
+    const c = this.complexes.get(id);
+    if (c) return this.complexEntry(id, c);
     return withRoot(this.library[id], this.files[`${MODELS_DIR}${id}.xml`]);
   }
 
@@ -1090,6 +1165,8 @@ export class Forms {
 
   /** The hash of a program as it is written now, with the files it reads: what a form of it is a form of. Undefined if there is no such program. */
   hashOf(model: string): number | undefined {
+    const c = this.complexes.get(model);
+    if (c) return c.hash;
     const xml = this.files[`${MODELS_DIR}${model}.xml`];
     if (!xml) return undefined;
     let h = this.hashes.get(model);
@@ -1178,6 +1255,11 @@ export class Forms {
    * interior (T410) carries it, unless `bare` is asked: the building as the Sculptor wrote it.
    */
   request(model: string, seed: number, tint?: string, opts: { bare?: boolean; stratum?: string } = {}): FormRequest | undefined {
+    const c = this.complexes.get(model);
+    if (c) {
+      const interior = opts.bare ? undefined : this.interiorOf(model, seed, opts.stratum);
+      return { xml: c.files[c.mod.dir + c.massing.program] ?? '', seed: instanceSeed(seed), vpt: STRUCTURE_VPT, model, tempo: COMPLEX_TIME, complex: { dir: c.mod.dir, massing: c.massing.name, files: c.files }, ...(interior ? { interior } : {}) };
+    }
     const xml = this.files[`${MODELS_DIR}${model}.xml`];
     if (!xml) return undefined;
     const info = this.entry(model);
@@ -1401,6 +1483,8 @@ export class Forms {
 
   /** The box a large structure's entry runs a program without `size` in (ADR-0160), as the validator must try it; undefined for the other classes. */
   structureBox(model: string): Vec3 | undefined {
+    const c = this.complexes.get(model);
+    if (c) return complexBox(c.mod, c.massing);
     const info = this.entry(model);
     if (!info || info.class !== 'structure') return undefined;
     return [...entryBox(this.classOf(model), info)] as Vec3;
@@ -1411,6 +1495,8 @@ export class Forms {
    * fort: `size="500 500 150"` at 10 voxels a tile, 50 × 50 × 15 tiles), else its entry's (`entryBox`); undefined for another class.
    */
   entryTiles(model: string): [number, number, number] | undefined {
+    const c = this.complexes.get(model);
+    if (c) return complexBox(c.mod, c.massing).map((v) => v / STRUCTURE_VPT) as [number, number, number];
     const info = this.entry(model);
     if (!info || info.class !== 'structure') return undefined;
     const xml = this.files[`${MODELS_DIR}${model}.xml`];
@@ -1423,7 +1509,8 @@ export class Forms {
   /** The program of a model, compiled (for actions). */
   compiled(model: string) {
     const xml = this.files[`${MODELS_DIR}${model}.xml`];
-    if (!xml) return undefined;
+    // A complex has no actions (T592): its doors are open doorways.
+    if (!xml || this.complexes.has(model)) return undefined;
     const info = this.entry(model);
     const size = sizeFor(xml, this.classOf(model), info, cellarVoxels(info, xml));
     const files = this.includesOf(model);

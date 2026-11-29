@@ -1,0 +1,685 @@
+// The two passes over the mass of a complex (T592, M2; docs/design/strutture-modulari.md § 14.2, ADR-0297): the dressing of the facades and
+// the roofs, programs of the kernel (the author's D2 A to T568: one for every setting, in the kernel, never in a brick). Ported from the
+// fifth trial (lab/strutture-modulari/coerenti/facciate.ts, tetti.ts), the values in English (ADR-0153).
+//
+// - **The facades**: the kernel lays out every facade of every building as its typology says, the same for all its facades and storeys (the
+//   window axes from the rhythm of its bays, always on the same columns, so the windows stand one over the other; the storeys of the
+//   balconies; the string courses, the cornice, the plinth; the downpipes; the signs beside a shop's door; the timber frame and the seeds of
+//   its braces; the fins; the panels under a ribbon), and **one MarkovJunior program** (`FACADE_XML`) draws it on a sheet with all the
+//   facades of the complex side by side; the kernel puts every facade back in its building's palette. A facade is the outer two voxels of
+//   the walls of a building's bays that give onto the open (a street, a yard, the air over a lower neighbour), never a party wall.
+// - **The roofs**: for every building the tops of its columns, joined by side at the same layer; a top a stair leads to (a reached bay of a
+//   terrace) stays a terrace (the author's D7 A: never a terrace by chance), the others are roofed, pitched across the long axis of a
+//   rectangle or hipped on any other outline; **one MarkovJunior program** a kind and a slope (`roofXml`) raises the roof level by level on
+//   a crop of the complex (a voxel of roof where all under it is roof or solid), with the chimneys and the dormers its typology asks.
+//
+// Both run in the engine within the world's limits (`FORM_LIMITS`), under the contract's semantics; what they write is only look: a body's
+// way is decided by the bricks and proved by the kernel's walk on the voxels they leave (complex.ts).
+
+import { compileMjx } from '../mj/model';
+import { runOn, type Grid3 } from '../mj/engine';
+import { FORM_LIMITS } from '../mj/run';
+import { hash32 } from './rng';
+import { BAY, STOREY, type Fabric } from './bricks';
+import { builtRole } from './brickfabric';
+import type { ComplexBuilding, ComplexMassing, ComplexVoxels, TypologySpec } from './complex';
+
+const C = BAY, H = STOREY;
+const DXs = [1, 0, -1, 0], DYs = [0, 1, 0, -1];
+
+// ---------------------------------------------------------------- the facades
+
+/** Voxels of the outside in front of a facade, and of the wall. */
+export const FACADE_OUT = 6;
+const WALL = 2;
+/** Rows of a strip on the sheet: the outside, the wall, a row of blocked between two strips. */
+const STRIP = FACADE_OUT + WALL + 1;
+
+/**
+ * The program of the facades. Neutral letters; the kernel's marks: `~` any wall (W smooth, R stone, M brick, E concrete), N a door's frame,
+ * D a doorway, F a storey line with its string course, K J I the cornice's rows (one, two, three voxels out), Z the plinth, j its joints, the
+ * windows a (shutters) b (framed) c (French, over a balcony) n (ribbon) v (great glass) p (small, shutters) i (twin lights) r (arched)
+ * o (porthole), B a balcony's slab, P a downpipe, S a sign, T the timber frame, X H the braces (up to the right, up to the left), V a fin,
+ * U a panel. What it writes: L glass, f g frames, G shutters, k sills and lintels, C cornice, m string course, z plinth, b balcony, y railing,
+ * h pipe, s sign, t timber, u panel, w the grain of the wall.
+ */
+export const FACADE_XML = `<sequence values="AxWRMENDFKJIZjabcnvpiroBPSTXHVULfgGkCmzyhstuwqe" symmetry="(x)">
+  <union symbol="~" values="WRME"/>
+  <union symbol="?" values="abcnvpiro"/>
+  <!-- the arches of the medieval windows and the round of the portholes: their corners become wall -->
+  <all in="*~ ~i" out="** *W" steps="1"/>
+  <all in="*~ ~r" out="** *W" steps="2"/>
+  <all in="*~ ~o" out="** *W" steps="2"/>
+  <all in="~o *~" out="*W **" steps="2"/>
+  <!-- the frames: a voxel of frame around every window (a great glass has a dark wooden one) -->
+  <all>
+    <rule in="~a" out="fa"/>
+    <rule in="~ a" out="f a"/>
+    <rule in="a ~" out="a f"/>
+    <rule in="~b" out="fb"/>
+    <rule in="~ b" out="f b"/>
+    <rule in="b ~" out="b f"/>
+    <rule in="~c" out="fc"/>
+    <rule in="~ c" out="f c"/>
+    <rule in="~p" out="fp"/>
+    <rule in="~ p" out="f p"/>
+    <rule in="p ~" out="p f"/>
+    <rule in="~i" out="ki"/>
+    <rule in="~ i" out="k i"/>
+    <rule in="i ~" out="i k"/>
+    <rule in="~r" out="kr"/>
+    <rule in="~ r" out="k r"/>
+    <rule in="r ~" out="r k"/>
+    <rule in="~o" out="ho"/>
+    <rule in="~ o" out="h o"/>
+    <rule in="o ~" out="o h"/>
+    <rule in="~v" out="gv"/>
+    <rule in="~ v" out="g v"/>
+    <rule in="v ~" out="v g"/>
+    <rule in="~ n" out="k n"/>
+    <rule in="n ~" out="n k"/>
+  </all>
+  <!-- sills under the windows, lintels over them: a voxel out -->
+  <all>
+    <rule in="*/a ./f" out="*/* k/*"/>
+    <rule in="*/b ./f" out="*/* k/*"/>
+    <rule in="*/p ./f" out="*/* k/*"/>
+    <rule in="*/i ./k" out="*/* k/*"/>
+    <rule in="*/r ./k" out="*/* k/*"/>
+    <rule in="*/n ./k" out="*/* k/*"/>
+    <rule in="./f */a" out="k/* */*"/>
+    <rule in="./f */b" out="k/* */*"/>
+    <rule in="./f */p" out="k/* */*"/>
+  </all>
+  <!-- the pediment of a framed window: a second step over its lintel, a voxel wider each side -->
+  <all in="./~ k/f */b" out="q/* */* */*"/>
+  <all in="q./*~" out="qq/**" steps="2"/>
+  <!-- the deep reveal of a great glass: a ring of concrete a voxel out around its frame -->
+  <all>
+    <rule in="../~g" out="k*/**"/>
+    <rule in="./~ */g" out="k/* */*"/>
+  </all>
+  <!-- the shutters: open against the wall either side of the window, four voxels wide -->
+  <all>
+    <rule in=".../~fa" out="G**/***"/>
+    <rule in=".../~fp" out="G**/***"/>
+  </all>
+  <all in="G./*~" out="GG/**" steps="3"/>
+  <!-- the balconies: the slab, its edge, a railing six voxels high on the edge -->
+  <all>
+    <rule in="./B" out="./e"/>
+    <rule in=".B" out=".e"/>
+  </all>
+  <all in=". e" out="y e"/>
+  <all in=". y" out="y y" steps="5"/>
+  <all in="B" out="b"/>
+  <all in="e" out="b"/>
+  <!-- the string courses at the storey lines, a voxel out -->
+  <all in="./F" out="m/m"/>
+  <!-- the cornices: the rows a voxel out, two, three -->
+  <all in="./K" out="C/C"/>
+  <all in="././J" out="C/C/C"/>
+  <all in="./././I" out="C/C/C/C"/>
+  <!-- the plinth a voxel out; its joints stay in -->
+  <all in="./Z" out="z/z"/>
+  <!-- the timber frame, its braces grown along the diagonal until they meet a beam or a window -->
+  <all in="T" out="t"/>
+  <all symmetry="()">
+    <rule in="*~ X*" out="*X **"/>
+    <rule in="~* *H" out="H* **"/>
+  </all>
+  <all>
+    <rule in="X" out="t"/>
+    <rule in="H" out="t"/>
+  </all>
+  <!-- the fins of a tower, three voxels out -->
+  <all in="./V" out="V/V" steps="3"/>
+  <all in="V" out="t"/>
+  <!-- the panels under the ribbons, the downpipes, the signs -->
+  <all in="U" out="u"/>
+  <all in="P" out="h"/>
+  <all in="S" out="s"/>
+  <!-- the windows: glass through the wall -->
+  <all in="?/~" out="L/L"/>
+  <all in="?" out="L"/>
+  <!-- the grain of the wall: stone, brick, a little on concrete -->
+  <prl in="./R" out="*/w" p="0.3" steps="1"/>
+  <prl in="./M" out="*/w" p="0.35" steps="1"/>
+  <prl in="./E" out="*/w" p="0.08" steps="1"/>
+</sequence>`;
+
+/** The letters of the sheet before the program, in order: the program's values and the kernel's marks. */
+const SHEET_LETTERS = ['.', 'x', 'W', 'R', 'M', 'E', 'N', 'D', 'F', 'K', 'J', 'I', 'Z', 'j', 'a', 'b', 'c', 'n', 'v', 'p', 'i', 'r', 'o', 'B', 'P', 'S', 'T', 'X', 'H', 'V', 'U'];
+
+let facadeProgram: ReturnType<typeof compileMjx> | undefined;
+const facadeProgramOf = () => (facadeProgram ??= compileMjx(FACADE_XML, { size: [64, 64, 64] }));
+
+/** A side of a bay of a building that gives onto the open, at a storey. */
+interface Side {
+  b: number;
+  d: number;
+  bx: number;
+  by: number;
+  z: number;
+}
+
+export interface FacadeRun {
+  facades: number;
+  /** Cells of the sheet, its size; the windows and the balconies laid out. */
+  cells: number;
+  sheet: { X: number; Y: number; Z: number };
+  ms: number;
+  windows: number;
+  balconies: number;
+  /** The program of the facades did not finish on the sheet. */
+  failed: number;
+}
+
+const INDOOR = new Set(['room', 'corridor', 'stair', 'core', 'turret']);
+const wallLetter = (a: TypologySpec) => (a.texture === 'stone' ? 'R' : a.texture === 'brick' ? 'M' : a.texture === 'concrete' ? 'E' : 'W');
+
+/** The window axes of a bay (voxels from its start along the facade) as the rhythm of the building's bays says. */
+function axesOf(a: TypologySpec, bayIndex: number): number[] {
+  if (a.window === 'ribbon' || a.window === 'glazing') return [16];
+  if (a.pitch === 2) return [8, 24];
+  if (a.pitch === 0.5) return bayIndex % 2 ? [] : [16];
+  return [16];
+}
+
+/** A hex colour a shade darker (k < 1) or lighter. */
+export function shade(hex: string, k: number): string {
+  const n = parseInt(hex.replace('#', ''), 16);
+  const ch = (s: number) => Math.max(0, Math.min(255, Math.round(((n >> s) & 255) * k)));
+  return ((ch(16) << 16) | (ch(8) << 8) | ch(0)).toString(16).padStart(6, '0');
+}
+
+/**
+ * Dresses the facades of a complex in place: lays out every facade of every building as its typology says, runs the program of the
+ * facades on a sheet with all of them, puts them back in the buildings' palettes. `deadline` the milliseconds the program may run.
+ */
+export function dressFacades(v: ComplexVoxels, m: ComplexMassing, buildings: readonly ComplexBuilding[], f: Fabric, seed: number, deadline = 20_000): FacadeRun {
+  const t0 = performance.now();
+  const g = v.grid;
+  const X = m.X, Y = m.Y;
+  const bmap = v.bmap;
+  const P = f.set.patterns;
+  const alphabet = f.set.alphabet;
+  const sides: Side[] = [];
+  for (const b of buildings)
+    for (const c of b.columns)
+      for (let z = 0; z < c.top; z++) {
+        const p = P[f.at[c.x + c.y * X + z * X * Y]];
+        if (!INDOOR.has(p.brick.family)) continue;
+        for (let d = 0; d < 4; d++) {
+          const nx = c.x + DXs[d], ny = c.y + DYs[d];
+          const inside = nx >= 0 && ny >= 0 && nx < X && ny < Y;
+          const nb = inside ? bmap[nx + ny * X] : -1;
+          // Its own bay at that storey, or another building's: an inner wall or a party wall, never dressed.
+          if (nb >= 0 && builtRole(m.letter(nx, ny, z))) continue;
+          if (p.faces[d].k !== 'W' && p.faces[d].k !== 'D') continue;
+          sides.push({ b: b.index, d, bx: c.x, by: c.y, z });
+        }
+      }
+  const empty: FacadeRun = { facades: 0, cells: 0, sheet: { X: 0, Y: 0, Z: 0 }, ms: performance.now() - t0, windows: 0, balconies: 0, failed: 0 };
+  if (!sides.length) return empty;
+  // The facades: the sides of a building on one line and one orientation.
+  const byLine = new Map<string, Side[]>();
+  for (const s of sides) {
+    const line = s.d % 2 === 0 ? s.bx : s.by;
+    const k = `${s.b}|${s.d}|${line}`;
+    const l = byLine.get(k);
+    if (l) l.push(s);
+    else byLine.set(k, [s]);
+  }
+  type Facade = { b: ComplexBuilding; d: number; line: number; a0: number; nb: number; zTop: number; sides: Side[] };
+  const facades: Facade[] = [];
+  const byIndex = new Map(buildings.map((b) => [b.index, b]));
+  for (const [k, ss] of byLine) {
+    const [bi, d, line] = k.split('|').map(Number);
+    const along = ss.map((s) => (d % 2 === 0 ? s.by : s.bx));
+    const a0 = Math.min(...along), a1 = Math.max(...along);
+    const zTop = Math.max(...ss.map((s) => s.z)) + 1;
+    facades.push({ b: byIndex.get(bi)!, d, line, a0, nb: a1 - a0 + 1, zTop, sides: ss });
+  }
+  // The voxel of the complex at (u, v, z) of a facade: u along it (from the start of its first bay), v from the far outside (0) to the wall.
+  const at = (fc: Facade, u: number, vv: number, z: number): [number, number, number] => {
+    const along = fc.a0 * C + u;
+    const off = vv - FACADE_OUT; // 0, 1 the wall; < 0 the outside
+    const base = fc.line * C;
+    if (fc.d === 3) return [along, base + off, z];
+    if (fc.d === 1) return [along, base + C - 1 - off, z];
+    if (fc.d === 2) return [base + off, along, z];
+    return [base + C - 1 - off, along, z];
+  };
+  // The sheet: the facades as strips, side by side along x up to 512 voxels, rows of strips along y.
+  const W = Math.min(512, Math.max(...facades.map((fc) => fc.nb * C), 32));
+  let cx = 0, cy = 0, rowH = 0;
+  const place: Array<{ fc: Facade; x: number; y: number }> = [];
+  for (const fc of [...facades].sort((a, b) => b.nb - a.nb || a.b.index - b.b.index || a.d - b.d || a.line - b.line)) {
+    const w = fc.nb * C;
+    if (cx + w > W) (cx = 0), (cy += STRIP), (rowH = 0);
+    place.push({ fc, x: cx, y: cy });
+    cx += w;
+    rowH = STRIP;
+  }
+  const SX = W, SY = cy + rowH, SZ = Math.max(...facades.map((fc) => fc.zTop * H + 2), 1);
+  if (SX * SY * SZ > FORM_LIMITS.cells) return { ...empty, failed: 1 };
+  const L = (ch: string) => SHEET_LETTERS.indexOf(ch);
+  const sheet = new Uint8Array(SX * SY * SZ).fill(L('x'));
+  const put = (x: number, y: number, z: number, ch: string) => {
+    if (x >= 0 && y >= 0 && z >= 0 && x < SX && y < SY && z < SZ) sheet[x + y * SX + z * SX * SY] = L(ch);
+  };
+  const get = (x: number, y: number, z: number) => (x >= 0 && y >= 0 && z >= 0 && x < SX && y < SY && z < SZ ? SHEET_LETTERS[sheet[x + y * SX + z * SX * SY]] : 'x');
+  const solidAt = (gx: number, gy: number, gz: number) => gx < 0 || gy < 0 || gz < 0 || gx >= g.X || gy >= g.Y || gz >= g.Z || g.cells[gx + gy * g.X + gz * g.X * g.Y] !== 0;
+  let windows = 0, balconies = 0;
+  for (const { fc, x: sx, y: sy } of place) {
+    const a = fc.b.typology;
+    const wl = wallLetter(a);
+    const exposed = new Set(fc.sides.map((s) => `${(fc.d % 2 === 0 ? s.by : s.bx) - fc.a0},${s.z}`));
+    // The wall and the outside, from the wave's bricks and the complex's voxels.
+    for (const s of fc.sides) {
+      const k = (fc.d % 2 === 0 ? s.by : s.bx) - fc.a0;
+      const p = P[f.at[s.bx + s.by * X + s.z * X * Y]];
+      for (let z = 0; z < H; z++)
+        for (let u = 0; u < C; u++) {
+          const U = k * C + u, Z = s.z * H + z;
+          for (let vv = 0; vv < FACADE_OUT + WALL; vv++) {
+            const [gx, gy, gz] = at(fc, U, vv, Z);
+            if (vv >= FACADE_OUT) {
+              // The wall: the bay's own voxels on that side (u along the facade, the depth into the bay).
+              const ch = alphabet[p.voxels.get(gx - s.bx * C, gy - s.by * C, z)];
+              put(sx + U, sy + vv, Z, ch === '.' ? 'D' : z < 2 ? 'F' : ch === 'N' ? 'N' : wl);
+            } else put(sx + U, sy + vv, Z, solidAt(gx, gy, gz) ? 'x' : '.');
+          }
+        }
+    }
+    // The cornice's rows at the top of every column of the facade (under its roof's slab, the slab's edge).
+    const tops = new Map<number, number>();
+    for (const s of fc.sides) {
+      const k = (fc.d % 2 === 0 ? s.by : s.bx) - fc.a0;
+      tops.set(k, Math.max(tops.get(k) ?? 0, s.z + 1));
+    }
+    for (const [k, top] of tops) {
+      const zt = top * H;
+      for (let u = 0; u < C; u++) for (let z = zt; z < zt + 2; z++) for (let vv = FACADE_OUT; vv < FACADE_OUT + WALL; vv++) put(sx + k * C + u, sy + vv, z, wl);
+      for (let u = 0; u < C; u++)
+        for (let z = zt - 4; z < zt + 2; z++) {
+          if (get(sx + k * C + u, sy + FACADE_OUT, z) === 'D') continue;
+          const row = z - zt;
+          let ch: string | undefined;
+          if (a.cornice === 'cornice') ch = row >= 0 ? 'I' : row >= -2 ? 'J' : 'K';
+          else if (a.cornice === 'plain') ch = row >= -2 ? 'K' : undefined;
+          else if (a.cornice === 'eaves') ch = row >= 0 ? 'K' : undefined;
+          if (ch) put(sx + k * C + u, sy + FACADE_OUT, z, ch);
+        }
+      // The gutter under the eave of a pitched roof: a channel two voxels out, at the slab.
+      if (a.cornice === 'eaves') for (let u = 0; u < C; u++) if (get(sx + k * C + u, sy + FACADE_OUT - 2, zt + 1) === '.') put(sx + k * C + u, sy + FACADE_OUT - 2, zt + 1, 'P');
+    }
+    for (const s of fc.sides) {
+      const k = (fc.d % 2 === 0 ? s.by : s.bx) - fc.a0;
+      const z0 = s.z * H;
+      const wallAt = (u: number, z: number) => '~WRME'.includes(get(sx + k * C + u, sy + FACADE_OUT, z)) && '~WRME'.includes(get(sx + k * C + u, sy + FACADE_OUT + 1, z));
+      // The storey line: the string course (or the wall's own grain).
+      for (let u = 0; u < C; u++) for (const z of [z0, z0 + 1]) if (get(sx + k * C + u, sy + FACADE_OUT, z) === 'F') put(sx + k * C + u, sy + FACADE_OUT, z, a.courses && s.z > 0 ? 'F' : wl);
+      // The timber frame: posts at the bay's edges, beams over the storey line and under the next.
+      if (a.timber)
+        for (let u = 0; u < C; u++)
+          for (let z = 2; z < H; z++) {
+            const post = u <= 1 || u >= C - 2;
+            const beam = z <= 3 || z >= H - 2;
+            if ((post || beam) && wallAt(u, z0 + z)) put(sx + k * C + u, sy + FACADE_OUT, z0 + z, 'T');
+          }
+      // The windows, on the axes of the rhythm: the same columns on every storey.
+      const ground = s.z === 0;
+      const balconyHere = !ground && (a.balconies === 'all' || (a.balconies === 'first' && s.z === 1) || (a.balconies === 'top' && s.z === fc.b.storeys - 1));
+      const bayIndex = fc.d % 2 === 0 ? s.by : s.bx;
+      const kind = a.window;
+      const rects: Array<{ u0: number; u1: number; z0: number; z1: number; ch: string }> = [];
+      if (kind === 'ribbon') rects.push({ u0: 3, u1: 28, z0: z0 + a.sill, z1: z0 + a.sill + a.height - 1, ch: 'n' });
+      else if (kind === 'glazing') rects.push({ u0: 16 - Math.floor(a.width / 2), u1: 16 + Math.ceil(a.width / 2) - 1, z0: z0 + a.sill, z1: z0 + a.sill + a.height - 1, ch: 'v' });
+      else
+        for (const ax of axesOf(a, bayIndex)) {
+          const w = a.width;
+          const ch = balconyHere && (kind === 'shutters' || kind === 'framed') ? 'c' : kind === 'shutters' ? 'a' : kind === 'framed' ? 'b' : kind === 'small' ? 'p' : kind === 'twin' ? 'i' : kind === 'arched' ? 'r' : 'o';
+          const zs = ch === 'c' ? z0 + 2 : z0 + a.sill;
+          const ze = ch === 'c' ? z0 + 2 + 24 : z0 + a.sill + a.height - 1;
+          if (kind === 'twin') {
+            rects.push({ u0: ax - 6, u1: ax - 2, z0: zs, z1: ze, ch });
+            rects.push({ u0: ax + 1, u1: ax + 5, z0: zs, z1: ze, ch });
+          } else rects.push({ u0: ax - Math.floor(w / 2), u1: ax + Math.ceil(w / 2) - 1, z0: zs, z1: ze, ch });
+        }
+      for (const r of rects) {
+        // Only on a wall whole around it (never over a door, a frame, the corner of the bay); a French window goes down to the storey line.
+        let ok = true;
+        for (let z = r.ch === 'c' ? r.z0 : r.z0 - 1; z <= r.z1 + 1 && ok; z++) for (let u = r.u0 - 1; u <= r.u1 + 1 && ok; u++) if (u < 0 || u >= C || (!wallAt(u, z) && !(a.timber && get(sx + k * C + u, sy + FACADE_OUT, z) === 'T'))) ok = false;
+        if (!ok) continue;
+        windows++;
+        for (let z = r.z0; z <= r.z1; z++) for (let u = r.u0; u <= r.u1; u++) put(sx + k * C + u, sy + FACADE_OUT, z, r.ch);
+        // A ribbon's mullions every seven voxels; the panels under it.
+        if (r.ch === 'n') {
+          for (let z = r.z0; z <= r.z1; z++) for (let u = r.u0 + 6; u < r.u1; u += 7) put(sx + k * C + u, sy + FACADE_OUT, z, 'N');
+          if (a.panels) for (let z = z0 + 3; z < r.z0 - 1; z++) for (let u = r.u0; u <= r.u1; u++) if (wallAt(u, z)) put(sx + k * C + u, sy + FACADE_OUT, z, 'U');
+        }
+        // The braces of a timber frame: from the lower corners of the panels either side of the window, up toward it.
+        if (a.timber) {
+          if (r.u0 >= 7) put(sx + k * C + 2, sy + FACADE_OUT, z0 + 5, 'X');
+          if (r.u1 <= C - 8) put(sx + k * C + C - 3, sy + FACADE_OUT, z0 + 5, 'H');
+        }
+        // The balcony: a slab four voxels out, two wider than the window each side, at the storey line; only over the open.
+        if (r.ch === 'c') {
+          let free = true;
+          for (let vv = FACADE_OUT - 4; vv < FACADE_OUT && free; vv++) for (let u = r.u0 - 2; u <= r.u1 + 2 && free; u++) for (let z = z0; z < z0 + 9; z++) if (get(sx + k * C + u, sy + vv, z) !== '.') free = false;
+          if (free) {
+            balconies++;
+            for (let vv = FACADE_OUT - 4; vv < FACADE_OUT; vv++) for (let u = r.u0 - 2; u <= r.u1 + 2; u++) for (const z of [z0, z0 + 1]) put(sx + k * C + u, sy + vv, z, 'B');
+          }
+        }
+      }
+      // The plinth of the ground storey, on the wall the windows and the doors left (it never takes their place).
+      if (s.z === 0 && a.plinth !== 'none') {
+        const top = a.plinth === 'rusticated' ? H - 3 : a.plinth === 'stone' ? 10 : 7;
+        for (let u = 0; u < C; u++)
+          for (let z = 2; z <= top; z++) {
+            if (!wallAt(u, z)) continue;
+            const joint = a.plinth === 'rusticated' && (z % 6 === 1 || (u + (Math.floor(z / 6) % 2) * 4) % 8 === 0);
+            put(sx + k * C + u, sy + FACADE_OUT, z, joint ? 'j' : 'Z');
+          }
+      }
+      // The fins: at the bay's edges, the whole storey.
+      if (a.fins) for (const u of [0, 1, C - 2, C - 1]) for (let z = z0 + 2; z < z0 + H; z++) if (wallAt(u, z)) put(sx + k * C + u, sy + FACADE_OUT, z, 'V');
+      // A sign beside a shop's door on the street: a board hung out of the wall.
+      if (ground && a.signs && get(sx + k * C + 16, sy + FACADE_OUT, 10) === 'D' && hash32(seed, s.bx, s.by, s.d) % 3 !== 0)
+        for (let vv = FACADE_OUT - 5; vv < FACADE_OUT; vv++) for (let z = 18; z <= 24; z++) for (const u of [24, 25]) if (get(sx + k * C + u, sy + vv, z) === '.') put(sx + k * C + u, sy + vv, z, 'S');
+    }
+    // The downpipes at the two ends of the facade, from the cornice to the ground.
+    if (a.cornice !== 'none')
+      for (const U of [2, fc.nb * C - 3]) {
+        const k = Math.floor(U / C);
+        const top = tops.get(k);
+        if (top === undefined) continue;
+        for (let z = 2; z < top * H; z++) if (get(sx + U, sy + FACADE_OUT - 1, z) === '.' && exposed.has(`${k},${Math.floor(z / H)}`)) put(sx + U, sy + FACADE_OUT - 1, z, 'P');
+      }
+  }
+  // The program, on the sheet.
+  const grid: Grid3 = { X: SX, Y: SY, Z: SZ, cells: sheet, alphabet: [...SHEET_LETTERS], log: [], epoch: 0 };
+  const r = runOn(grid, facadeProgramOf().program, hash32(seed, 777), 4_000_000, FORM_LIMITS, { deadline });
+  if (!r.finished) return { ...empty, facades: facades.length, cells: SX * SY * SZ, sheet: { X: SX, Y: SY, Z: SZ }, ms: performance.now() - t0, failed: 1 };
+  // Back into the complex, in every building's palette.
+  for (const { fc, x: sx, y: sy } of place) {
+    const a = fc.b.typology, p = a.palette;
+    const c = (key: string, name: string, color: string) => v.colours.code(`${a.id}:facade:${key}`, name, color);
+    const glass = v.colours.code('shared:glass', 'vetro', '4f7fa8');
+    const iron = v.colours.code('shared:railing', 'ringhiera', '2a2a2a');
+    const table: Record<string, number> = {
+      W: c('W', 'muro', p.wall), R: c('W', 'muro', p.wall), M: c('W', 'muro', p.wall), E: c('W', 'muro', p.wall), F: c('W', 'muro', p.wall),
+      w: c('w', 'muro', shade(p.wall, a.texture === 'brick' ? 0.82 : 0.9)),
+      N: c('f', 'telaio', p.frame), f: c('f', 'telaio', p.frame), g: c('g', 'telaio di legno', p.accent),
+      L: glass, G: c('G', 'persiana', p.shutter),
+      k: c('k', 'davanzale', p.trim), q: c('k', 'davanzale', p.trim), C: c('C', 'cornice', p.trim), m: c('m', 'marcapiano', p.trim),
+      z: c('z', 'zoccolo', p.wall2), j: c('j', 'zoccolo', shade(p.wall2, 0.8)), Z: c('z', 'zoccolo', p.wall2),
+      b: c('b', 'balcone', p.trim), y: iron, h: c('h', 'pluviale', a.texture === 'brick' ? 'b87333' : '4a4a4a'),
+      s: c('s', 'insegna', p.sign), t: c('t', 'travi', p.accent), u: c('u', 'pannello', p.accent),
+    };
+    const topOf = new Map<number, number>();
+    for (const s of fc.sides) {
+      const k = (fc.d % 2 === 0 ? s.by : s.bx) - fc.a0;
+      topOf.set(k, Math.max(topOf.get(k) ?? 0, s.z));
+    }
+    for (const s of fc.sides) {
+      const k = (fc.d % 2 === 0 ? s.by : s.bx) - fc.a0;
+      // The bay's side and, over the top storey, the slab's edge (the cornice's top rows).
+      const zEnd = s.z * H + H + (s.z === topOf.get(k) ? 2 : 0);
+      for (let z = s.z * H; z < zEnd; z++)
+        for (let u = 0; u < C; u++)
+          for (let vv = 0; vv < FACADE_OUT + WALL; vv++) {
+            const ch = grid.alphabet[grid.cells[sx + k * C + u + (sy + vv) * SX + z * SX * SY]];
+            if (ch === '.' || ch === 'x' || ch === 'D') continue;
+            const to = table[ch];
+            if (to === undefined) continue;
+            const [gx, gy, gz] = at(fc, k * C + u, vv, z);
+            if (gx < 0 || gy < 0 || gz < 0 || gx >= g.X || gy >= g.Y || gz >= g.Z) continue;
+            g.cells[gx + gy * g.X + gz * g.X * g.Y] = to;
+          }
+    }
+  }
+  g.alphabet = v.colours.alphabet;
+  return { facades: facades.length, cells: SX * SY * SZ, sheet: { X: SX, Y: SY, Z: SZ }, ms: performance.now() - t0, windows, balconies, failed: 0 };
+}
+
+// ---------------------------------------------------------------- the roofs
+
+export const ROOF_KINDS = ['terrace', 'hipped', 'pitched-x', 'pitched-y'] as const;
+export type RoofKind = (typeof ROOF_KINDS)[number];
+
+export interface RoofPlan {
+  building: ComplexBuilding;
+  /** The layer of bays of the roof: its slab at z = layer · 32. */
+  layer: number;
+  bays: Array<[number, number]>;
+  kind: RoofKind;
+  /** A stair leads to it (a terrace), or nothing does. */
+  reached: boolean;
+}
+
+/**
+ * The roofs of a complex: for every building the bays at the top of its columns (a terrace's or a pitched roof's slab, not the turret),
+ * joined by side at the same layer. A roof a stair leads to (a reached bay of a terrace, `R`, after the stitching) stays a terrace (D7 A);
+ * the others are roofed as the building's typology says: pitched across the long axis of a rectangle, hipped on any other outline.
+ */
+export function roofPlans(m: ComplexMassing, buildings: readonly ComplexBuilding[], f: Fabric, reached: Uint8Array): RoofPlan[] {
+  const X = m.X, Y = m.Y;
+  const out: RoofPlan[] = [];
+  for (const b of buildings) {
+    const tops = new Map<string, number>();
+    for (const c of b.columns) {
+      const L = m.letter(c.x, c.y, c.top);
+      if (L === 'R' || L === 'F') tops.set(`${c.x},${c.y}`, c.top);
+    }
+    const seen = new Set<string>();
+    for (const [k, layer] of tops) {
+      if (seen.has(k)) continue;
+      const bays: Array<[number, number]> = [];
+      const stack = [k];
+      seen.add(k);
+      while (stack.length) {
+        const [x, y] = stack.pop()!.split(',').map(Number);
+        bays.push([x, y]);
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const n = `${x + dx},${y + dy}`;
+          if (!seen.has(n) && tops.get(n) === layer) seen.add(n), stack.push(n);
+        }
+      }
+      bays.sort((p, q) => p[1] - q[1] || p[0] - q[0]);
+      const isReached = bays.some(([x, y]) => m.letter(x, y, layer) === 'R' && reached[x + y * X + layer * X * Y] && f.set.patterns[f.at[x + y * X + layer * X * Y]].brick.family === 'roof');
+      let kind: RoofKind;
+      if (isReached) kind = 'terrace';
+      else if (b.typology.roof === 'hipped') kind = 'hipped';
+      else {
+        const xs = bays.map((p) => p[0]), ys = bays.map((p) => p[1]);
+        const w = Math.max(...xs) - Math.min(...xs) + 1, d = Math.max(...ys) - Math.min(...ys) + 1;
+        kind = w * d !== bays.length ? 'hipped' : w >= d ? 'pitched-x' : 'pitched-y';
+      }
+      out.push({ building: b, layer, bays, kind, reached: isReached });
+    }
+  }
+  return out;
+}
+
+/** The program of a roof of a kind and a slope (a voxel up for one inward, or for two). */
+export function roofXml(kind: Exclude<RoofKind, 'terrace'>, slope: 1 | 0.5): string {
+  const r = slope === 1 ? 1 : 2;
+  const n = 2 * r + 1;
+  // The window of a rule: n × n under the hipped roof, n along y (the ridge along x) or along x (the ridge along y) under the pitched one.
+  const [nx, ny] = kind === 'hipped' ? [n, n] : kind === 'pitched-x' ? [1, n] : [n, 1];
+  const [cx, cy] = kind === 'hipped' ? [r, r] : kind === 'pitched-x' ? [0, r] : [r, 0];
+  const layer = (fn: (x: number, y: number) => string) => [...Array(ny)].map((_v, y) => [...Array(nx)].map((_w, x) => fn(x, y)).join('')).join('/');
+  // The cells under the new one all roof or solid (U), the one right under it roof; the new one alternates a and b.
+  const rise = (center: string, write: string) => {
+    const at = (x: number, y: number) => x === cx && y === cy;
+    const inTop = layer((x, y) => (at(x, y) ? '.' : '*'));
+    const inBottom = layer((x, y) => (at(x, y) ? center : 'U'));
+    const outTop = layer((x, y) => (at(x, y) ? write : '*'));
+    const outBottom = layer(() => '*');
+    return `<rule in="${inTop} ${inBottom}" out="${outTop} ${outBottom}"/>`;
+  };
+  const gable = kind === 'pitched-x' ? ['<rule in=".a" out=".w"/>', '<rule in=".b" out=".w"/>', '<rule in="a." out="w."/>', '<rule in="b." out="w."/>'] : kind === 'pitched-y' ? ['<rule in="./a" out="./w"/>', '<rule in="./b" out="./w"/>', '<rule in="a/." out="w/."/>', '<rule in="b/." out="w/."/>'] : [];
+  return `<sequence values="Oxucdgabwk" symmetry="()">
+  <union symbol="U" values="uabxcdgw"/>
+  <!-- the dormers: their walls and their window rise from the slab -->
+  <all in=". d" out="d d" steps="12"/>
+  <all in=". g" out="g g" steps="10"/>
+  <all in="[.ab] g" out="* d" steps="2"/>
+  <!-- the roof, a level at a time: a voxel where all under it is roof or solid, the tiles of a row and of the next -->
+  <all>
+    ${rise('[ub]', 'a')}
+    ${rise('a', 'b')}
+    ${rise('d', 'a')}
+  </all>
+  ${gable.length ? `<!-- the gables are wall -->\n  <all>\n    ${gable.join('\n    ')}\n  </all>` : ''}
+  <!-- the chimneys through the roof, above it, capped -->
+  <all in="[abu] c" out="c c"/>
+  <all in=". c" out="c c" steps="7"/>
+  <all in=". c" out="k c" steps="1"/>
+</sequence>`;
+}
+
+const roofPrograms = new Map<string, ReturnType<typeof compileMjx>>();
+function roofProgramOf(kind: Exclude<RoofKind, 'terrace'>, slope: 1 | 0.5) {
+  const k = `${kind}|${slope}`;
+  let p = roofPrograms.get(k);
+  if (!p) roofPrograms.set(k, (p = compileMjx(roofXml(kind, slope), { size: [64, 64, 64] })));
+  return p;
+}
+
+export interface RoofRun {
+  plans: RoofPlan[];
+  ms: number;
+  /** The largest crop a roof ran on, its cells; the chimneys and the dormers written. */
+  cells: number;
+  chimneys: number;
+  dormers: number;
+  /** Roofs whose program did not finish (none expected): the slab stays flat. */
+  failed: number;
+}
+
+/**
+ * Roofs a complex in place: every pitched plan in its crop (a bay around it, from its slab up), the program run by the engine, what it
+ * wrote put back in the building's palette. A terrace stays as the wave and the stitching left it. `deadline` the milliseconds of each roof.
+ */
+export function roofComplex(v: ComplexVoxels, m: ComplexMassing, plans: readonly RoofPlan[], seed: number, deadline = 10_000): RoofRun {
+  const t0 = performance.now();
+  const g = v.grid;
+  const X = m.X, Y = m.Y;
+  let cells = 0, chimneys = 0, dormers = 0, failed = 0;
+  for (const plan of plans) {
+    if (plan.kind === 'terrace') continue;
+    const a = plan.building.typology;
+    const own = new Set(plan.bays.map(([x, y]) => `${x},${y}`));
+    const xs = plan.bays.map((p) => p[0]), ys = plan.bays.map((p) => p[1]);
+    const bx0 = Math.min(...xs) - 1, by0 = Math.min(...ys) - 1, bx1 = Math.max(...xs) + 1, by1 = Math.max(...ys) + 1;
+    const z0 = plan.layer * H + 2;
+    // The roof's height: what its outline asks at its slope, within the grid (a deep footprint at 45° may not fit: then the low slope).
+    const depth = Math.min(bx1 - bx0 - 1, by1 - by0 - 1) * C;
+    let slope: 1 | 0.5 = a.slope;
+    const room = g.Z - z0 - 1;
+    if (slope === 1 && depth / 2 + 10 > room) slope = 0.5;
+    const top = Math.min(g.Z, z0 + Math.ceil((slope * depth) / 2) + 14);
+    const ox = bx0 * C, oy = by0 * C;
+    const W = (bx1 - bx0 + 1) * C, D = (by1 - by0 + 1) * C, Z = top - z0;
+    if (Z < 4) continue;
+    cells = Math.max(cells, W * D * Z);
+    // The crop: solid is x, air is air; the roof's own bays cleared above the slab (their parapets and what stood on them go).
+    const alphabet = ['.', 'x', 'u', 'c', 'd', 'g'];
+    const L = (ch: string) => alphabet.indexOf(ch);
+    const cellsOf = new Uint8Array(W * D * Z);
+    const inside = (gx: number, gy: number) => gx >= 0 && gy >= 0 && gx < g.X && gy < g.Y;
+    for (let z = 0; z < Z; z++)
+      for (let y = 0; y < D; y++)
+        for (let x = 0; x < W; x++) {
+          const gx = ox + x, gy = oy + y, gz = z0 + z;
+          if (!inside(gx, gy)) continue;
+          if (own.has(`${Math.floor(gx / C)},${Math.floor(gy / C)}`)) g.cells[gx + gy * g.X + gz * g.X * g.Y] = 0;
+          cellsOf[x + y * W + z * W * D] = g.cells[gx + gy * g.X + gz * g.X * g.Y] ? L('x') : L('.');
+        }
+    // The footprint on the slab, and the eaves: two voxels over a side that gives onto the open (no building at that height there).
+    const isOpen = (bx: number, by: number) => {
+      if (bx < 0 || by < 0 || bx >= X || by >= Y) return true;
+      if (own.has(`${bx},${by}`)) return false;
+      return !builtRole(m.letter(bx, by, plan.layer));
+    };
+    const eave = plan.kind === 'hipped' ? [true, true, true, true] : plan.kind === 'pitched-x' ? [false, true, false, true] : [true, false, true, false];
+    const foot = (x: number, y: number) => {
+      if (x < 0 || y < 0 || x >= W || y >= D) return;
+      if (cellsOf[x + y * W] === L('.')) cellsOf[x + y * W] = L('u');
+    };
+    for (const [bx, by] of plan.bays) {
+      for (let y = 0; y < C; y++) for (let x = 0; x < C; x++) cellsOf[(bx - bx0) * C + x + ((by - by0) * C + y) * W] = L('u');
+      for (let d = 0; d < 4; d++) {
+        if (!eave[d] || !isOpen(bx + DXs[d], by + DYs[d])) continue;
+        for (let k = 0; k < C; k++)
+          for (let o = 1; o <= 2; o++) {
+            const lx = (bx - bx0) * C, ly = (by - by0) * C;
+            if (d === 0) foot(lx + C - 1 + o, ly + k);
+            if (d === 2) foot(lx - o, ly + k);
+            if (d === 1) foot(lx + k, ly + C - 1 + o);
+            if (d === 3) foot(lx + k, ly - o);
+          }
+      }
+    }
+    // The chimneys: the typology's number, on the bays farthest from the eaves (by a hash among the equal ones), 4 × 4 in the bay's middle.
+    const dist = new Map<string, number>();
+    for (const [bx, by] of plan.bays) {
+      let dmin = 99;
+      for (let r = 0; r < 8 && dmin === 99; r++)
+        for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (Math.max(Math.abs(dx), Math.abs(dy)) === r && !own.has(`${bx + dx},${by + dy}`)) dmin = Math.min(dmin, r);
+      dist.set(`${bx},${by}`, dmin);
+    }
+    const ranked = [...plan.bays].sort((p, q) => dist.get(`${q[0]},${q[1]}`)! - dist.get(`${p[0]},${p[1]}`)! || hash32(seed, p[0], p[1], 7) - hash32(seed, q[0], q[1], 7));
+    for (const [bx, by] of ranked.slice(0, Math.min(a.chimneys, Math.max(1, Math.floor(plan.bays.length / 2))))) {
+      const lx = (bx - bx0) * C + 9 + (hash32(seed, bx, by, 3) % 10), ly = (by - by0) * C + 9 + (hash32(seed, bx, by, 5) % 10);
+      for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) cellsOf[lx + x + (ly + y) * W] = L('c');
+      chimneys++;
+    }
+    // The dormers: on the eaves of a roof at least two bays deep, one in every other bay of an eave, in its middle.
+    if (a.dormers && Math.min(bx1 - bx0 - 1, by1 - by0 - 1) >= 2)
+      for (const [bx, by] of plan.bays)
+        for (let d = 0; d < 4; d++) {
+          if (!eave[d] || !isOpen(bx + DXs[d], by + DYs[d])) continue;
+          if ((bx + by) % 2) continue;
+          const lx = (bx - bx0) * C, ly = (by - by0) * C;
+          for (let v2 = 0; v2 < 10; v2++)
+            for (let u = 11; u <= 20; u++) {
+              const [x, y] = d === 0 ? [lx + C - 1 - v2, ly + u] : d === 2 ? [lx + v2, ly + u] : d === 1 ? [lx + u, ly + C - 1 - v2] : [lx + u, ly + v2];
+              cellsOf[x + y * W] = L('d');
+              if (v2 === 0 && u >= 14 && u <= 17) cellsOf[x + y * W + 2 * W * D] = L('g');
+            }
+          dormers++;
+        }
+    const grid: Grid3 = { X: W, Y: D, Z, cells: cellsOf, alphabet, log: [], epoch: 0 };
+    const r = runOn(grid, roofProgramOf(plan.kind, slope).program, hash32(seed, plan.building.index, plan.layer), 2_000_000, FORM_LIMITS, { deadline });
+    if (!r.finished) failed++;
+    // Back into the complex, in the building's palette.
+    const code = (key: string, name: string, color: string) => v.colours.code(`${a.id}:roof:${key}`, name, color);
+    const write: Record<string, number> = {
+      u: code('a', 'tegole', a.palette.roof),
+      a: code('a', 'tegole', a.palette.roof),
+      b: code('b', 'tegole', a.palette.roof2),
+      w: code('w', 'timpano', a.palette.wall),
+      d: code('w', 'timpano', a.palette.wall),
+      c: code('c', 'comignolo', a.palette.wall2),
+      k: code('k', 'comignolo', a.palette.trim),
+      g: v.colours.code('shared:glass', 'vetro', '4f7fa8'),
+    };
+    for (let z = 0; z < Z; z++)
+      for (let y = 0; y < D; y++)
+        for (let x = 0; x < W; x++) {
+          const ch = grid.alphabet[grid.cells[x + y * W + z * W * D]];
+          const to = write[ch];
+          if (to === undefined) continue;
+          const gx = ox + x, gy = oy + y;
+          if (inside(gx, gy)) g.cells[gx + gy * g.X + (z0 + z) * g.X * g.Y] = to;
+        }
+  }
+  g.alphabet = v.colours.alphabet;
+  return { plans: [...plans], ms: performance.now() - t0, cells, chimneys, dormers, failed };
+}
