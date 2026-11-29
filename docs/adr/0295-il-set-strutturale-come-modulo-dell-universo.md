@@ -1,4 +1,4 @@
-# ADR-0294 — Il set strutturale come modulo dell'universo, letto e collaudato dal kernel
+# ADR-0295 — Il set strutturale come modulo dell'universo, letto e collaudato dal kernel
 
 - **Stato**: accettato
 - **Data**: 2026-11-29

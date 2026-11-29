@@ -1,4 +1,4 @@
-// The structural sets of the seed and their proof (T591, ADR-0294): the module format, the faces read from the programs, the walk of the
+// The structural sets of the seed and their proof (T591, ADR-0295): the module format, the faces read from the programs, the walk of the
 // kernel across every brick and on the test massings, the masks from a massing, the rooms and their functions, the record with the tags and
 // the props, and the Scenografo's rules by function. Offline: no model is called.
 

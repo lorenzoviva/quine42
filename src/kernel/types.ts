@@ -384,7 +384,7 @@ export interface Manifest {
   loot?: Record<string, LootTable>;
   layouts?: Record<string, EnvironmentDef>;
   /**
-   * A structural set (data modules, T591, ADR-0294): the bricks a complex is woven of, each with its MarkovJunior program in the module's
+   * A structural set (data modules, T591, ADR-0295): the bricks a complex is woven of, each with its MarkovJunior program in the module's
    * folder (`bricks/<name>.xml`), its tags and its props; the kernel reads the faces from the voxels (`src/kernel/bricks.ts`).
    */
   bricks?: BrickSetSpec;

@@ -907,14 +907,14 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 
 ### Tassello
 - **Inglese**: `Brick`, `BrickSpec`, `loadBricks`, `BRICK_FAMILIES`, `BrickVoxels`
-- **Definizione**: il mattone di un complesso delle strutture modulari: uno o più vani (2 × 2 caselle e un piano l'uno, 32 × 32 × 32 voxel), un programma MarkovJunior della cartella del suo modulo, col peso, le lettere della massa su cui sta (`roles`), le cuciture per cui si cammina, i vani dove nessuno sta (`void`), i tag e i props; le facce non si dichiarano, il kernel le legge dai voxel (T591, ADR-0294; lo studio `docs/design/strutture-modulari.md`).
+- **Definizione**: il mattone di un complesso delle strutture modulari: uno o più vani (2 × 2 caselle e un piano l'uno, 32 × 32 × 32 voxel), un programma MarkovJunior della cartella del suo modulo, col peso, le lettere della massa su cui sta (`roles`), le cuciture per cui si cammina, i vani dove nessuno sta (`void`), i tag e i props; le facce non si dichiarano, il kernel le legge dai voxel (T591, ADR-0295; lo studio `docs/design/strutture-modulari.md`).
 - **Dove vive**: `src/kernel/bricks.ts`, `universe/modules/bricks.neapolis/`, `tools/bricks/builders.ts`
 - **Da non usare**: `modulo` (è il modulo dell'universo), `blocco` (il blocco di luoghi), `pezzo` (`<pieces>`), `parte` (le parti del mondo), `tessera` (del tileset)
 - **Fermo**: `bricks` dei manifest, i campi di ogni tassello (`name`, `family`, `size`, `weight`, `roles`, `walk`, `void`, `tags`, `props`, `program`).
 
 ### Set strutturale
 - **Inglese**: `BrickSet`, `BrickSetSpec`, `brickSet`, `structuralSet`, `brickModules`, `BAY`, `STOREY`
-- **Definizione**: i tasselli di un'ambientazione che dicono solo la struttura (stanze, corridoi, porte, scale, la tromba delle scale, soppalchi, portici, cortili, giardini, terrazzi), uno per ambientazione: l'aspetto lo danno la tipologia di ogni edificio e i due passi sopra la massa. È un modulo `data` dell'universo, autosufficiente: il manifest con `bricks` e un programma per tassello in `bricks/`, portato in un altro universo tutto intero (T591, ADR-0294).
+- **Definizione**: i tasselli di un'ambientazione che dicono solo la struttura (stanze, corridoi, porte, scale, la tromba delle scale, soppalchi, portici, cortili, giardini, terrazzi), uno per ambientazione: l'aspetto lo danno la tipologia di ogni edificio e i due passi sopra la massa. È un modulo `data` dell'universo, autosufficiente: il manifest con `bricks` e un programma per tassello in `bricks/`, portato in un altro universo tutto intero (T591, ADR-0295).
 - **Dove vive**: `src/kernel/bricks.ts`, `universe/modules/bricks.aurora/`, `tools/bricks/seme.ts`
 - **Da non usare**: «tileset» per il set strutturale (è il tileset di MarkovJunior), «set» da solo per quelli che portano l'aspetto (T543, T559)
 - **Fermo**: gli id `bricks.<ambientazione>` dei moduli del seme.

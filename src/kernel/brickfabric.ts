@@ -1,4 +1,4 @@
-// What the kernel makes of a structural set around the wave (T591, ADR-0294; docs/design/strutture-modulari.md § 11 M1, § 14.2): the masks
+// What the kernel makes of a structural set around the wave (T591, ADR-0295; docs/design/strutture-modulari.md § 11 M1, § 14.2): the masks
 // of every bay from the massing (T568's `cellMasks`, the map of the wave: the party wall, the shops, the door at the head of an outdoor stair,
 // the fences, the edges of the grid), the rooms of a woven grid and the function of each (the author's 29/11, point 2: a dwelling's entrance,
 // living room, bedrooms, kitchen, bathroom, storeroom; a public building's tavern, saloon, bar, dining hall, kitchen, hotel rooms), and the

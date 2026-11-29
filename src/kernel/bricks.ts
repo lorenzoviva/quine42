@@ -1,4 +1,4 @@
-// The structural set of the modular structures (T591, ADR-0294; docs/design/strutture-modulari.md § 4, § 11 M1, § 14): the bricks (`Brick`,
+// The structural set of the modular structures (T591, ADR-0295; docs/design/strutture-modulari.md § 4, § 11 M1, § 14): the bricks (`Brick`,
 // «tasselli») a complex is woven of, as a module of the universe. A set says only the structure — rooms, corridors, doors, stairs, the stair
 // core, porticoes, yards, gardens, terraces — and one set serves a whole setting: the look of a building is its typology's (M3) and the
 // passes over the mass (the facades and the roofs, M2).

@@ -423,7 +423,7 @@ export class Validator {
       if (!Number.isInteger(s.max) || s.max < 0 || s.max > 16) err('spawn.max deve essere un intero 0..16');
     }
     if (m.takeable !== undefined && typeof m.takeable !== 'boolean') err('takeable deve essere true o false');
-    // A structural set (T591, ADR-0294): only in a data module, its shape bounded; its programs run where the set is read (`structuralSet`).
+    // A structural set (T591, ADR-0295): only in a data module, its shape bounded; its programs run where the set is read (`structuralSet`).
     if (m.bricks !== undefined) {
       if (m.kind !== 'data') err('bricks vale solo in un modulo data');
       for (const e of brickSetErrors(m.bricks)) err(e);

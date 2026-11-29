@@ -2849,7 +2849,7 @@ in tre punti: la collisione, la rete di ogni luogo quando il suo piano si stende
 <a id="strutture-modulari"></a>
 ## Le strutture modulari: il set strutturale
 
-- **Il set strutturale come modulo** (ADR-0294, T591; lo studio [`design/strutture-modulari.md`](design/strutture-modulari.md), la catena M nel § 11):
+- **Il set strutturale come modulo** (ADR-0295, T591; lo studio [`design/strutture-modulari.md`](design/strutture-modulari.md), la catena M nel § 11):
   un modulo `data` con `bricks` nel manifest (`BrickSetSpec`, `src/kernel/bricks.ts`): l'ambientazione, le lettere della struttura (nome, colore,
   `own` la parte della tavolozza di un edificio che le ridipinge), i tasselli (famiglia, grandezza in vani da 32 × 32 × 32 voxel, peso,
   `indoor`, `covered`, i ruoli della massa `roles` per vano, le cuciture `walk`, i vuoti `void`, i `tags` di `BRICK_TAGS`, i `props` di

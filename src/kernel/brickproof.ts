@@ -1,4 +1,4 @@
-// The proof of a structural set with the kernel's walk (T591, ADR-0294; the author's D8 to T568, study § 4.3 points 4-5, § 14.7 point 3).
+// The proof of a structural set with the kernel's walk (T591, ADR-0295; the author's D8 to T568, study § 4.3 points 4-5, § 14.7 point 3).
 // The faces say where one enters a bay, not whether one gets across it: in the fifth trial the walk found three bricks of T543 that shut a
 // door the faces called open (the poles of the laundry before the middle of a side, a crown at a man's height, a bench before a door). So a
 // set passes only if (1) in every brick a body walks from one of its passages to every other and to every bay its seams say one stands in (a

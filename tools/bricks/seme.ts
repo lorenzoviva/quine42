@@ -1,4 +1,4 @@
-// Writes the structural sets of the seed (T591, ADR-0294): one module a setting, universe/modules/bricks.<setting>/, its manifest with the
+// Writes the structural sets of the seed (T591, ADR-0295): one module a setting, universe/modules/bricks.<setting>/, its manifest with the
 // set (`bricks`, the format of src/kernel/bricks.ts) and a MarkovJunior program of boxes for every brick in bricks/<name>.xml (rule 11).
 // The programs come from the builders (builders.ts): the voxels of a brick cut into the fewest boxes of one letter this greedy pass finds,
 // so a program redraws its brick exactly. The kernel reads only what is written here.

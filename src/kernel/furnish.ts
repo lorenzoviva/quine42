@@ -58,7 +58,7 @@ export interface InteriorRule {
    */
   stratum?: string;
   /**
-   * The function of the room (T591, ADR-0294: the entrance, the kitchen, a bedroom, the tavern…), where the building's record says it (the
+   * The function of the room (T591, ADR-0295: the entrance, the kitchen, a bedroom, the tavern…), where the building's record says it (the
    * rooms of a complex, `fabricRecord`); left out, any. A room whose function is not known matches only the rules that do not name one.
    */
   use?: RoomUse;

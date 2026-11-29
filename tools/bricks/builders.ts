@@ -1,4 +1,4 @@
-// The builders of the structural sets of the seed (T591, ADR-0294; docs/design/strutture-modulari.md § 11 M1, § 14). They are the bricks of
+// The builders of the structural sets of the seed (T591, ADR-0295; docs/design/strutture-modulari.md § 11 M1, § 14). They are the bricks of
 // the fifth trial (lab/strutture-modulari/coerenti/tasselli.ts, T568), which were T543's without windows nor decoration, written here as
 // parametric TypeScript once: `seme.ts` turns every brick into a MarkovJunior program of boxes (rule 11) and writes the module of a
 // setting into universe/modules/bricks.<setting>/. The kernel never imports this file: it reads the programs, runs them, and reads the faces
