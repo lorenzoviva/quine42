@@ -7738,7 +7738,7 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Quando è fatto: come sopra; suite e typecheck verdi; nell'esito la proposta del task B.
 - Dipende da: T596, T597.
 
-### T619 · La tavola dell'Artista sotto il corpo dei varchi — `da fare`
+### T619 · La tavola dell'Artista sotto il corpo dei varchi — `fatto` (`b016fe96`)
 - Pipeline: claude · sforzo medium · stima 2% · approvato · priorità 1
 - Step: 44
 - Contesto: D4 di T596, A (autore 29/11): `views` dello Scultore usa `pngDataUrl`, un PNG senza compressione; la tavola dei quattro lati di un complesso pesa ~6 MB e i varchi ne accettano 2 (il 413 della prova). Le strutture grandi restano senza voto. Il corpo limitato dei varchi resta (regola 9). Nasce da T596: `dossier T596`.
@@ -7747,6 +7747,7 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Browser: no.
 - Quando è fatto: la tavola di un complesso resta sotto il corpo dei varchi; suite e typecheck verdi.
 - Dipende da: T596.
+- Esito: `encodePng` comprime davvero (filtri per riga e deflate puro, anche nel browser): la tavola di un isolato passa da 17 MB a ~320 KB. `views` resta sotto `VIEW_BYTES` (1 MB, metà di `MAX_BODY`) e dimezza la tavola se non basta. Test su un complesso e su una Gargantuesca di rumore in `tests/png.test.ts`; kernel 0.12.16; suite 361/361 file e typecheck verdi. Non provato: una chiamata vera all'Artista con un complesso (il 413 assente è provato solo offline). Sicurezza: nessuna superficie nuova, il corpo dei varchi non cambia.
 
 ### T620 · L'ambientazione detta in universe.json — `da fare`
 - Pipeline: claude · sforzo high · stima 3% · approvato · priorità 1
