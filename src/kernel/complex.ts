@@ -34,7 +34,8 @@ import { numberedSymbol, symbolName } from '../mj/symbols';
 import { DX, DY, DZ, waveBytes, WfcSolver } from '../mj/wfc';
 import { hash32, hashStr, Rng } from './rng';
 import type { FileMap } from './types';
-import { BAY, BRICK_VPT, MASSING_ROLES, STOREY, brickSetErrors, goes, reachedBays, sidesMeet, stacks, stretchVoxels, structuralSet, walkable, type BrickSet, type BrickSetSpec, type Fabric, type Pattern } from './bricks';
+import { BAY, BRICK_VPT, MASSING_ROLES, STOREY, brickSetErrors, goes, reachedBays, sidesMeet, stacks, stretchVoxels, structuralSet, transform, walkable, type Brick, type BrickProp, type BrickSet, type BrickSetSpec, type Fabric, type Pattern } from './bricks';
+import { dressProps, type PropPiece, type PropsRun } from './complexprops';
 import { BUILDING_USES, ROOM_USES, builtRole, cellMasks, fabricRecord, type BuildingUse, type FabricRecord, type Masks, type RoomUse } from './brickfabric';
 import { dressFacades, roofComplex, roofPlans, type FacadeRun, type RoofKind, type RoofRun } from './complexpasses';
 import { facadeCoherence, type Coherence } from './coherence';
@@ -61,7 +62,7 @@ export const STOREY_RANGE = { min: STOREY, max: 48 } as const;
 export const FIRST_BUILDING_SYMBOL = 100;
 
 /** The bounds of what a module says of its complexes (rule 7). */
-export const COMPLEX_LIMITS = { massings: 12, typologies: 16, layers: 12, program: 60_000, name: 40, concept: 80 } as const;
+export const COMPLEX_LIMITS = { massings: 12, typologies: 16, layers: 12, program: 60_000, name: 40, concept: 80, quarters: 24 } as const;
 
 /** A massing of the module: a program on the grid of bays of a ground (T568's, `lab/strutture-modulari/coerenti/masse.ts`). */
 export interface MassingSpec {
@@ -218,6 +219,33 @@ export interface TypologySpec {
   mezzanine?: boolean;
   /** The functions of its rooms (T593); absent, the kernel's of its `use`. */
   rooms?: TypologyRooms;
+  /**
+   * The massings whose buildings it may dress (T595, M5) besides those whose program draws it (its symbols in the program): a typology the
+   * Council writes for the quarter of a region names the massing it is for, and the kernel draws it there by the quarter's weights.
+   */
+  massings?: string[];
+}
+
+/**
+ * A quarter (T595, M5; D10 A to T568): the concentration of a region, the program of the distribution of the mass the author's D9 wants in the
+ * module (it travels with the set): how often each massing of the module stands in a place of the region, and how often each typology dresses
+ * a building there («palazzine 60 %, popolari 30 %, una villetta ogni tanto»). The Cartographer chooses one for a region, or writes it; a
+ * quarter written is never changed (the complexes seen keep their buildings): a region that wants other weights gets a new one.
+ */
+export interface QuarterSpec {
+  /** A simple name, unique in the module. */
+  name: string;
+  /** What the world calls such a quarter, in the world's language. */
+  concept: string;
+  /** Massing name → weight (0-1): the massings a place of the region is drawn from, by ground; absent or 0 never. */
+  massings: Record<string, number>;
+  /** Typology id → weight (0-1): what each building drew is drawn again by these, among the typologies its massing may dress; absent or 0 never. */
+  typologies: Record<string, number>;
+  /**
+   * Variant of a brick of the set → the share (0-1) of the bays woven with its brick that wear it (T595: the set grown for this quarter); a
+   * complex of another quarter, or of none, never wears it.
+   */
+  variants?: Record<string, number>;
 }
 
 /** The plinths of a ground storey: the dark stone band, the rustication, a stone band, the whole storey in brick (T543's, T593), none. */
@@ -286,6 +314,7 @@ export function typologiesErrors(raw: unknown): string[] {
     for (const f of ['courses', 'dormers', 'timber', 'signs'] as const) if (typeof t[f] !== 'boolean') out.push(`${at}: ${f} booleano`);
     for (const f of ['panels', 'fins', 'mezzanine'] as const) if (t[f] !== undefined && typeof t[f] !== 'boolean') out.push(`${at}: ${f} booleano`);
     if (t.stairwell !== undefined && !oneOf(STAIRWELLS, t.stairwell)) out.push(`${at}: stairwell uno tra ${STAIRWELLS.join(', ')}`);
+    if (t.massings !== undefined && (!Array.isArray(t.massings) || t.massings.length > COMPLEX_LIMITS.massings || !t.massings.every((m) => typeof m === 'string' && NAME_RE.test(m)))) out.push(`${at}: massings, i nomi delle masse che veste (al più ${COMPLEX_LIMITS.massings})`);
     if (t.rooms !== undefined) {
       const r = t.rooms;
       const list = (v: unknown) => v === undefined || (Array.isArray(v) && v.length >= 1 && v.length <= 8 && v.every((u) => oneOf(ROOM_USES, u)));
@@ -359,9 +388,66 @@ export function typologyErrors(t: TypologySpec): string[] {
   return out;
 }
 
-/** What is wrong with the complexes a manifest says: its massings and typologies, and the storey of its set (`bricks.storey`). */
-export function complexErrors(m: { bricks?: unknown; massings?: unknown; typologies?: unknown; premises?: unknown }): string[] {
+/** A weight of a quarter: a number from 0 to 1. */
+const weightOk = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 1;
+
+/**
+ * What is wrong with a manifest's `quarters` (T595, rule 2): a simple name each, unique, its concept, weights from 0 to 1 only for the
+ * module's massings and typologies, a massing and a typology at least with a weight.
+ */
+export function quartersErrors(raw: unknown, massings: readonly string[], typologies: readonly string[], variants: readonly string[] = []): string[] {
+  if (!Array.isArray(raw)) return ['quarters deve essere una lista'];
   const out: string[] = [];
+  if (raw.length > COMPLEX_LIMITS.quarters) out.push(`quarters: al più ${COMPLEX_LIMITS.quarters}`);
+  const names = new Set<string>();
+  for (const q of raw) {
+    if (!isObj(q) || typeof q.name !== 'string' || !NAME_RE.test(q.name)) {
+      out.push('un quartiere senza un nome semplice');
+      continue;
+    }
+    const at = `quartiere ${q.name}`;
+    if (names.has(q.name)) out.push(`${at}: nome ripetuto`);
+    names.add(q.name);
+    if (typeof q.concept !== 'string' || !q.concept.trim() || q.concept.length > COMPLEX_LIMITS.concept) out.push(`${at}: concept, ciò che il mondo lo chiama`);
+    for (const [field, known] of [['massings', massings], ['typologies', typologies]] as const) {
+      const w = q[field];
+      if (!isObj(w)) {
+        out.push(`${at}: ${field}, un peso da 0 a 1 per nome`);
+        continue;
+      }
+      const bad = Object.keys(w).filter((k) => !known.includes(k));
+      if (bad.length) out.push(`${at}: ${field} che il modulo non ha: ${bad.slice(0, 4).join(', ')}`);
+      if (Object.values(w).some((v) => !weightOk(v))) out.push(`${at}: ${field}, ogni peso da 0 a 1`);
+      if (!Object.values(w).some((v) => weightOk(v) && v > 0)) out.push(`${at}: ${field}, almeno uno con un peso`);
+    }
+    if (q.variants !== undefined) {
+      const w = q.variants;
+      if (!isObj(w) || Object.values(w).some((v) => !weightOk(v))) out.push(`${at}: variants, una quota da 0 a 1 per variante`);
+      else {
+        const bad = Object.keys(w).filter((k) => !variants.includes(k));
+        if (bad.length) out.push(`${at}: variants che il set non ha: ${bad.slice(0, 4).join(', ')}`);
+      }
+    }
+  }
+  return out;
+}
+
+/** What is wrong with the complexes a manifest says: its massings and typologies, and the storey of its set (`bricks.storey`). */
+export function complexErrors(m: { bricks?: unknown; massings?: unknown; typologies?: unknown; premises?: unknown; quarters?: unknown }): string[] {
+  const out: string[] = [];
+  if (m.quarters !== undefined) {
+    if (m.massings === undefined) out.push('quarters sta accanto a massings: i quartieri scelgono fra le masse e le tipologie del modulo');
+    else {
+      const names = (v: unknown, key: 'name' | 'id') => (Array.isArray(v) ? v.flatMap((x) => (isObj(x) && typeof x[key] === 'string' ? [x[key] as string] : [])) : []);
+      const variants = isObj(m.bricks) && Array.isArray(m.bricks.bricks) ? m.bricks.bricks.flatMap((b) => (isObj(b) && typeof b.name === 'string' && typeof b.variantOf === 'string' ? [b.name] : [])) : [];
+      out.push(...quartersErrors(m.quarters, names(m.massings, 'name'), names(m.typologies, 'id'), variants));
+    }
+  }
+  // The massings a typology says it dresses (T595) are the module's.
+  if (Array.isArray(m.typologies) && Array.isArray(m.massings)) {
+    const known = new Set(m.massings.flatMap((x) => (isObj(x) && typeof x.name === 'string' ? [x.name] : [])));
+    for (const t of m.typologies) if (isObj(t) && Array.isArray(t.massings) && t.massings.some((x) => typeof x === 'string' && !known.has(x))) out.push(`tipologia ${String(t.id)}: massings che il modulo non ha`);
+  }
   if (m.premises !== undefined) {
     if (m.massings === undefined) out.push('premises sta accanto a massings: le premesse delle masse del modulo');
     out.push(...premisesErrors(m.premises));
@@ -389,6 +475,8 @@ export interface ComplexModule {
   storey: number;
   /** The author's premises for the universe (T594): what every massing of the module keeps, beside its own. */
   premises?: MassingPremises;
+  /** The quarters of the module (T595): the concentrations its regions choose among. */
+  quarters: QuarterSpec[];
 }
 
 /** The modules of a universe that make complexes (a valid set, massings and typologies), in the order of their ids. */
@@ -407,7 +495,7 @@ export function complexModules(files: FileMap): ComplexModule[] {
     if (brickSetErrors(raw.bricks).length || complexErrors(raw).length) continue;
     const spec = raw.bricks as unknown as BrickSetSpec;
     const storey = typeof (raw.bricks as Record<string, unknown>).storey === 'number' ? ((raw.bricks as Record<string, unknown>).storey as number) : STOREY;
-    out.push({ id: String(raw.id), dir: path.slice(0, -'manifest.json'.length), setting: spec.setting, spec, massings: raw.massings as MassingSpec[], typologies: raw.typologies as TypologySpec[], storey, ...(isObj(raw.premises) ? { premises: raw.premises as MassingPremises } : {}) });
+    out.push({ id: String(raw.id), dir: path.slice(0, -'manifest.json'.length), setting: spec.setting, spec, massings: raw.massings as MassingSpec[], typologies: raw.typologies as TypologySpec[], storey, ...(isObj(raw.premises) ? { premises: raw.premises as MassingPremises } : {}), quarters: Array.isArray(raw.quarters) ? (raw.quarters as QuarterSpec[]) : [] });
   }
   return out;
 }
@@ -462,8 +550,11 @@ export function complexModuleOf(files: FileMap, theme: string | undefined, name:
   return (name ? mods.find((m) => m.setting === name) : undefined) ?? mods.find((m) => m.setting === setting);
 }
 
-/** The model a complex of a massing wears in the world (forms.ts): one id a module and a massing, never a program of `models/`. */
-export const complexModelId = (setting: string, massing: string): string => `complex-${setting}-${massing}`.slice(0, 60);
+/**
+ * The model a complex of a massing wears in the world (forms.ts): one id a module and a massing, never a program of `models/`; with the
+ * quarter of its region (T595) after a dot, which no simple name holds.
+ */
+export const complexModelId = (setting: string, massing: string, quarter?: string): string => `complex-${setting}-${massing}`.slice(0, 60) + (quarter ? `.${quarter}` : '');
 export const isComplexModel = (id: string | undefined): boolean => !!id && id.startsWith('complex-');
 
 /** The files a complex reads: its module's manifest and programs (what its form's key is made of, and what a worker receives). */
@@ -486,6 +577,9 @@ function setOf(mod: ComplexModule, files: Record<string, string>): BrickSet {
   if (!got.set) throw new Error(`il set ${mod.setting} non si legge: ${got.errors.slice(0, 3).join('; ')}`);
   return got.set;
 }
+
+/** The structural set of a module of complexes, read once by the print of its files (T595: the props' fits read it); throws if it does not read. */
+export const complexSet = (mod: ComplexModule, files: Record<string, string>): BrickSet => setOf(mod, files);
 
 // ---------------------------------------------------------------- the massing
 
@@ -530,8 +624,71 @@ export interface ComplexBuilding {
 
 const massingPrograms = new Map<string, ReturnType<typeof compileMjx>>();
 
-/** Runs a massing at a seed (the engine, its program from the module): its letters and its buildings, the typology each drew. Throws why not. */
-export function runMassing(mod: ComplexModule, m: MassingSpec, xml: string, seed: number, deadline = 10_000): { massing: ComplexMassing; buildings: ComplexBuilding[]; ms: number } {
+/**
+ * The typologies a building of class `h` of a massing may wear (T595), by their index in the module: those its program draws for that class
+ * (a symbol `#100 + 4k + h` in it), and those that name the massing (`TypologySpec.massings`, what the Council writes for a quarter).
+ */
+export function wearableTypologies(mod: Pick<ComplexModule, 'typologies'>, m: Pick<MassingSpec, 'name'>, xml: string): (h: number) => number[] {
+  const drawn = new Set((xml.match(/#\d{3,}/g) ?? []).map((s) => Number(s.slice(1)) - FIRST_BUILDING_SYMBOL).filter((n) => n >= 0));
+  return (h) => mod.typologies.flatMap((t, k) => (drawn.has(4 * k + h) || t.massings?.includes(m.name) ? [k] : []));
+}
+
+/** The buildings of a massing as one sees them, with what their program drew: the columns of one symbol side by side, its typology and class. */
+interface DrawnPart {
+  columns: Array<{ x: number; y: number }>;
+  k: number;
+  h: number;
+}
+
+/**
+ * The typologies of a quarter (T595, D10 A): every building as one sees it (the columns of one symbol side by side: two houses apart are two)
+ * draws its own, once, before the wave, by the quarter's weights among those its massing may dress (`wearableTypologies`), from its seed and
+ * its first column (never from the order things happened in); a building beside one that drew a typology takes another, if the quarter has
+ * another for it (never the same building twice side by side). A building the quarter has no weight for keeps what its program drew.
+ * Pure and stable: a typology the module gains later, with no weight in this quarter, changes nothing.
+ */
+export function quarterTypologies(mod: Pick<ComplexModule, 'typologies'>, m: Pick<MassingSpec, 'name'>, xml: string, q: Pick<QuarterSpec, 'typologies'>, parts: readonly DrawnPart[], X: number, Y: number, seed: number): number[] {
+  const can = wearableTypologies(mod, m, xml);
+  const owner = new Int32Array(X * Y).fill(-1);
+  parts.forEach((p, i) => p.columns.forEach((c) => (owner[c.x + c.y * X] = i)));
+  const weight = (k: number) => {
+    const w = q.typologies[mod.typologies[k].id];
+    return typeof w === 'number' && Number.isFinite(w) && w > 0 ? Math.min(1, w) : 0;
+  };
+  const out: number[] = [];
+  parts.forEach((p, i) => {
+    const options = can(p.h).filter((k) => weight(k) > 0);
+    if (!options.length) return out.push(p.k);
+    const near = new Set<number>();
+    for (const c of p.columns)
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const x = c.x + dx, y = c.y + dy;
+        const j = x >= 0 && y >= 0 && x < X && y < Y ? owner[x + y * X] : -1;
+        if (j >= 0 && j < i) near.add(out[j]);
+      }
+    const fresh = options.filter((k) => !near.has(k));
+    const pool = fresh.length ? fresh : options;
+    const total = pool.reduce((n, k) => n + weight(k), 0);
+    const first = p.columns.reduce((a, c) => (c.y < a.y || (c.y === a.y && c.x < a.x) ? c : a));
+    let at = (hash32(seed, 5953, first.x, first.y, p.h) / 2 ** 32) * total;
+    let pick = pool[pool.length - 1];
+    for (const k of pool) {
+      at -= weight(k);
+      if (at < 0) {
+        pick = k;
+        break;
+      }
+    }
+    out.push(pick);
+  });
+  return out;
+}
+
+/**
+ * Runs a massing at a seed (the engine, its program from the module): its letters and its buildings, the typology each drew; with a quarter
+ * (T595) every building as one sees it is its own, with the typology the quarter draws for it (`quarterTypologies`). Throws why not.
+ */
+export function runMassing(mod: ComplexModule, m: MassingSpec, xml: string, seed: number, deadline = 10_000, quarter?: Pick<QuarterSpec, 'typologies'>): { massing: ComplexMassing; buildings: ComplexBuilding[]; ms: number } {
   const t0 = performance.now();
   const grid = preparedGround(m.ground, m.layers);
   const semantics: Semantics = m.flow === 'ours' ? 'ours' : 'mj';
@@ -557,9 +714,15 @@ export function runMassing(mod: ComplexModule, m: MassingSpec, xml: string, seed
     for (let y = 0; y < Y; y++)
       for (let x = 0; x < X; x++) if (!(letterAt(x, y, z) in MASSING_ROLES)) throw new Error(`la massa ${m.name} lascia "${symbolName(letterAt(x, y, z))}" in ${x},${y},${z}`);
   // The layer of the buildings: a symbol a building, its typology the k of `#100 + 4k + h`.
-  const bmap = new Int32Array(X * Y).fill(-1);
+  let bmap = new Int32Array(X * Y).fill(-1);
   const bySymbol = new Map<string, ComplexBuilding>();
-  const buildings: ComplexBuilding[] = [];
+  let buildings: ComplexBuilding[] = [];
+  const drew = new Map<ComplexBuilding, { k: number; h: number }>();
+  const topOf = (x: number, y: number) => {
+    let top = 0;
+    for (let z = 0; z < Z; z++) if (builtRole(letterAt(x, y, z))) top = z;
+    return top;
+  };
   for (let y = 0; y < Y; y++)
     for (let x = 0; x < X; x++) {
       const ch = raw(x, y, Z);
@@ -572,16 +735,63 @@ export function runMassing(mod: ComplexModule, m: MassingSpec, xml: string, seed
         b = { index: buildings.length, typology: mod.typologies[k], columns: [], storeys: 0, box: { x0: x, y0: y, x1: x, y1: y } };
         bySymbol.set(ch, b);
         buildings.push(b);
+        drew.set(b, { k, h: n % 4 });
       }
-      let top = 0;
-      for (let z = 0; z < Z; z++) if (builtRole(letterAt(x, y, z))) top = z;
+      const top = topOf(x, y);
       b.columns.push({ x, y, top });
       b.storeys = Math.max(b.storeys, top);
       b.box = { x0: Math.min(b.box.x0, x), y0: Math.min(b.box.y0, y), x1: Math.max(b.box.x1, x), y1: Math.max(b.box.y1, y) };
       bmap[x + y * X] = b.index;
     }
-  const massing: ComplexMassing = { X, Y, Z, letter: letterAt, building: (x, y) => (x < 0 || y < 0 || x >= X || y >= Y ? -1 : bmap[x + y * X]) };
+  if (quarter) ({ buildings, bmap } = quarterBuildings(mod, m, xml, quarter, buildings, drew, X, Y, seed));
+  const map = bmap;
+  const massing: ComplexMassing = { X, Y, Z, letter: letterAt, building: (x, y) => (x < 0 || y < 0 || x >= X || y >= Y ? -1 : map[x + y * X]) };
   return { massing, buildings, ms: performance.now() - t0 };
+}
+
+/**
+ * The buildings of a massing in a quarter (T595): every building as one sees it its own (the columns of one symbol side by side), in the order
+ * of its first column, with the typology the quarter draws for it (`quarterTypologies`).
+ */
+function quarterBuildings(mod: ComplexModule, m: MassingSpec, xml: string, q: Pick<QuarterSpec, 'typologies'>, drawn: readonly ComplexBuilding[], drew: ReadonlyMap<ComplexBuilding, { k: number; h: number }>, X: number, Y: number, seed: number): { buildings: ComplexBuilding[]; bmap: Int32Array } {
+  const parts: Array<DrawnPart & { cols: ComplexBuilding['columns'] }> = [];
+  for (const b of drawn) {
+    const d = drew.get(b)!;
+    for (const part of apartColumns(b.columns)) parts.push({ columns: part, cols: part, k: d.k, h: d.h });
+  }
+  const firstOf = (p: { columns: Array<{ x: number; y: number }> }) => p.columns.reduce((n, c) => Math.min(n, c.x + c.y * X), Infinity);
+  parts.sort((a, b) => firstOf(a) - firstOf(b));
+  const ks = quarterTypologies(mod, m, xml, q, parts, X, Y, seed);
+  const bmap = new Int32Array(X * Y).fill(-1);
+  const buildings = parts.map((p, index): ComplexBuilding => {
+    for (const c of p.cols) bmap[c.x + c.y * X] = index;
+    const xs = p.cols.map((c) => c.x), ys = p.cols.map((c) => c.y);
+    return { index, typology: mod.typologies[ks[index]], columns: p.cols, storeys: Math.max(0, ...p.cols.map((c) => c.top)), box: { x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) } };
+  });
+  return { buildings, bmap };
+}
+
+/** The columns of a building side by side, part by part (two houses apart with one symbol are two). */
+export function apartColumns<C extends { x: number; y: number }>(columns: readonly C[]): C[][] {
+  const left = new Map(columns.map((c) => [`${c.x},${c.y}`, c]));
+  const out: C[][] = [];
+  for (const start of columns) {
+    if (!left.has(`${start.x},${start.y}`)) continue;
+    const part: C[] = [];
+    const stack = [start];
+    left.delete(`${start.x},${start.y}`);
+    while (stack.length) {
+      const c = stack.pop()!;
+      part.push(c);
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const key = `${c.x + dx},${c.y + dy}`;
+        const n = left.get(key);
+        if (n) left.delete(key), stack.push(n);
+      }
+    }
+    out.push(part.sort((a, b) => a.y - b.y || a.x - b.x));
+  }
+  return out;
 }
 
 // ---------------------------------------------------------------- the wave and the stitching
@@ -821,6 +1031,8 @@ export interface ComplexProof {
 export interface ComplexInfo {
   setting: string;
   massing: string;
+  /** The quarter of its region (T595), if it was woven in one: its buildings drew their typologies by its weights. */
+  quarter?: string;
   /** The seed the complex was made at (the one asked, or a later one, D8 A). */
   seed: number;
   /** Voxels a storey (D3 A). */
@@ -832,6 +1044,10 @@ export interface ComplexInfo {
   /** The proof of the seed it was made at; `problems` if no seed passed (the best one is kept: rule 7, a complex never breaks the place). */
   proof: ComplexProof;
   problems?: string[];
+  /** The props of its bays (T595): how many wear a model of the library, how many stayed the set's. */
+  props?: { dressed: number; kept: number };
+  /** The bays that wear a variant of their brick (T595), the set grown with the world. */
+  variants?: number;
 }
 
 export interface ComplexResult {
@@ -879,11 +1095,13 @@ export function proveComplex(f: Fabric, m: ComplexMassing, reached: Uint8Array, 
  * whose proof leaves a room out passes to the next (`seed + 1000·k`, up to `COMPLEX_RETRIES` and `COMPLEX_TIME`); if none passes, the best
  * proved is kept with its problems. Throws if no seed gives a complex at all (the form fails: the place keeps its lot).
  */
-export function buildComplex(mod: ComplexModule, files: Record<string, string>, massingName: string, seed: number, o: { deadline?: number; retries?: number; bare?: boolean; measure?: boolean | 'above' } = {}): ComplexResult {
+export function buildComplex(mod: ComplexModule, files: Record<string, string>, massingName: string, seed: number, o: { deadline?: number; retries?: number; bare?: boolean; measure?: boolean | 'above'; quarter?: string; props?: Readonly<Partial<Record<BrickProp, PropPiece>>> } = {}): ComplexResult {
   const t0 = performance.now();
   const until = t0 + (o.deadline ?? COMPLEX_TIME);
   const m = mod.massings.find((x) => x.name === massingName);
   if (!m) throw new Error(`il modulo ${mod.id} non ha la massa ${massingName}`);
+  // The quarter of its region (T595): a name the module no longer has weaves as the module's own draw.
+  const quarter = quarterOf(mod, o.quarter);
   const xml = files[mod.dir + m.program];
   if (xml === undefined) throw new Error(`manca ${mod.dir}${m.program}`);
   if (xml.length > COMPLEX_LIMITS.program) throw new Error(`il programma della massa ${m.name} è troppo lungo`);
@@ -901,7 +1119,7 @@ export function buildComplex(mod: ComplexModule, files: Record<string, string>, 
     let ta = performance.now();
     let massing: ComplexMassing, buildings: ComplexBuilding[];
     try {
-      ({ massing, buildings } = runMassing(mod, m, xml, s, Math.min(10_000, left())));
+      ({ massing, buildings } = runMassing(mod, m, xml, s, Math.min(10_000, left()), quarter));
     } catch (e) {
       why.push(`seme ${s}: ${(e as Error).message}`);
       continue;
@@ -931,46 +1149,86 @@ export function buildComplex(mod: ComplexModule, files: Record<string, string>, 
     stitch(fabric, masks, sources, (p, i) => wanted(p, i, massing.X, massing.Y));
     const reached = reachedBays(fabric, sources);
     ms.stitch = performance.now() - ta;
-    ta = performance.now();
-    let voxels: ComplexVoxels;
-    let facades: FacadeRun = { facades: 0, cells: 0, sheet: { X: 0, Y: 0, Z: 0 }, ms: 0, windows: 0, balconies: 0, failed: 0 };
-    let roofs: RoofRun = { plans: [], ms: 0, cells: 0, chimneys: 0, dormers: 0, failed: 0 };
-    let plans: ReturnType<typeof roofPlans> = [];
-    try {
-      voxels = assemble(set, massing, buildings, fabric.at);
-      ms.voxels = performance.now() - ta;
-      plans = roofPlans(massing, buildings, fabric, reached);
+    // The voxels, the props, the two passes, the stretch and the proof of the seed; `only` the bays whose props may wear a model (T595).
+    const dressed = (only?: (bay: number) => boolean): { result: ComplexResult; score: number } => {
+      let ta = performance.now();
+      const ms2 = { ...ms };
+      let facades: FacadeRun = { facades: 0, cells: 0, sheet: { X: 0, Y: 0, Z: 0 }, ms: 0, windows: 0, balconies: 0, failed: 0 };
+      let roofs: RoofRun = { plans: [], ms: 0, cells: 0, chimneys: 0, dormers: 0, failed: 0 };
+      // The variants of the set's bricks (T595): drawn after the wave, bay by bay; the same faces, so the same structure.
+      const worn = wearVariants(set, fabric.at, s, quarter?.variants, only);
+      const fab: Fabric = { ...fabric, set: worn.set, at: worn.at };
+      const voxels = assemble(fab.set, massing, buildings, fab.at);
+      // The props of the bays from their tags (T595): the models of the library in place of the set's, before the passes, as they stood.
+      let props: PropsRun | undefined;
+      if (o.props && !o.bare) {
+        const cols = voxels.colours;
+        const code = (key: string, name: string, colour: string) => {
+          try {
+            return cols.code(key, name, colour);
+          } catch {
+            return undefined;
+          }
+        };
+        props = dressProps(fab.set, fab, { X: voxels.grid.X, Y: voxels.grid.Y, cells: voxels.grid.cells, code }, o.props, s, storey, only);
+      }
+      ms2.voxels = performance.now() - ta;
+      const plans = roofPlans(massing, buildings, fab, reached);
       if (!o.bare) {
         ta = performance.now();
-        facades = dressFacades(voxels, massing, buildings, fabric, s, Math.min(20_000, left()));
-        ms.facades = performance.now() - ta;
+        facades = dressFacades(voxels, massing, buildings, fab, s, Math.min(20_000, left()));
+        ms2.facades = performance.now() - ta;
         ta = performance.now();
         roofs = roofComplex(voxels, massing, plans, s, Math.min(10_000, left()));
-        ms.roofs = performance.now() - ta;
+        ms2.roofs = performance.now() - ta;
+      }
+      const coherence = o.measure ? facadeCoherence(voxels.grid, voxels.colours.palette, massing.X, massing.Y, buildings, { from: o.measure === 'above' ? 1 : 0, core: (x, y, z) => CORE_ROLES.has(massing.letter(x, y, z)) }) : undefined;
+      const grid = stretchVoxels(voxels.grid, storey);
+      const palette = voxels.colours.palette;
+      ta = performance.now();
+      const proof = proveComplex(fab, massing, reached, grid, palette, storey);
+      ms2.proof = performance.now() - ta;
+      const record = scaledRecord(withDressed(fabricRecord(fab, massing.building, (b) => buildings[b]?.typology.use ?? 'dwelling', (b) => buildings[b]?.typology.rooms), fab, props), storey);
+      const info: ComplexInfo = {
+        setting: mod.setting,
+        massing: m.name,
+        ...(quarter ? { quarter: quarter.name } : {}),
+        ...(props ? { props: { dressed: props.dressed.length, kept: props.kept } } : {}),
+        ...(worn.worn ? { variants: worn.worn } : {}),
+        seed: s,
+        storey,
+        buildings: buildings.map((b) => ({ typology: b.typology.id, name: b.typology.name, use: b.typology.use, storeys: b.storeys, box: [b.box.x0, b.box.y0, b.box.x1, b.box.y1] })),
+        record,
+        proof,
+      };
+      ms2.total = performance.now() - t0;
+      const result: ComplexResult = { grid, palette, info, ms: ms2, facades, roofs, roofKinds: plans.map((p) => p.kind), tries: w.tries, ...(coherence ? { coherence } : {}) };
+      return { result, score: proof.onlyGraph.length + 4 * proof.groundOut.length + (facades.failed + roofs.failed) * 0.5 };
+    };
+    let done: { result: ComplexResult; score: number };
+    try {
+      done = dressed();
+      // A model of the library that closes a way the set's prop left open (T595, rule 10): the bays beside what the walk lost keep the set's
+      // props; if it is still lost, every bay does. Never a complex worse than without them.
+      if (done.score > 0 && done.result.info.props?.dressed) {
+        const lost = [...done.result.info.proof.onlyGraph, ...done.result.info.proof.groundOut].map((t) => t.split(' ')[0].split(',').map(Number));
+        const X = massing.X, Y = massing.Y;
+        const far = (bay: number) => {
+          const x = bay % X, y = Math.floor(bay / X) % Y;
+          return !lost.some(([lx, ly]) => Math.abs(lx - x) <= 1 && Math.abs(ly - y) <= 1);
+        };
+        for (const only of [far, () => false]) {
+          const again = dressed(only);
+          if (again.score < done.score) done = again;
+          if (done.score === 0) break;
+        }
       }
     } catch (e) {
       why.push(`seme ${s}: ${(e as Error).message}`);
       continue;
     }
-    const coherence = o.measure ? facadeCoherence(voxels.grid, voxels.colours.palette, massing.X, massing.Y, buildings, { from: o.measure === 'above' ? 1 : 0, core: (x, y, z) => CORE_ROLES.has(massing.letter(x, y, z)) }) : undefined;
-    const grid = stretchVoxels(voxels.grid, storey);
-    const palette = voxels.colours.palette;
-    ta = performance.now();
-    const proof = proveComplex(fabric, massing, reached, grid, palette, storey);
-    ms.proof = performance.now() - ta;
-    const record = scaledRecord(fabricRecord(fabric, massing.building, (b) => buildings[b]?.typology.use ?? 'dwelling', (b) => buildings[b]?.typology.rooms), storey);
-    const info: ComplexInfo = {
-      setting: mod.setting,
-      massing: m.name,
-      seed: s,
-      storey,
-      buildings: buildings.map((b) => ({ typology: b.typology.id, name: b.typology.name, use: b.typology.use, storeys: b.storeys, box: [b.box.x0, b.box.y0, b.box.x1, b.box.y1] })),
-      record,
-      proof,
-    };
-    ms.total = performance.now() - t0;
-    const result: ComplexResult = { grid, palette, info, ms, facades, roofs, roofKinds: plans.map((p) => p.kind), tries: w.tries, ...(coherence ? { coherence } : {}) };
-    const score = proof.onlyGraph.length + 4 * proof.groundOut.length + (facades.failed + roofs.failed) * 0.5;
+    const { result, score } = done;
+    const proof = result.info.proof;
     if (score === 0) return result;
     why.push(`seme ${s}: ${[...proof.onlyGraph.map((b) => `solo il grafo ${b}`), ...proof.groundOut.map((b) => `stanza a terra fuori ${b}`)].slice(0, 4).join('; ') || 'un passo non è finito'}`);
     if (score < bestScore) (best = result), (bestScore = score);
@@ -1062,6 +1320,63 @@ export function proveTypology(mod: ComplexModule, files: Record<string, string>,
   return { coherence: c, problems, ms: performance.now() - t0 };
 }
 
+/**
+ * The variants of the bricks of a woven complex (T595): of a quarter that says them (`QuarterSpec.variants`, the share of the bays of their
+ * brick each one takes), every bay whose brick has one wears it or the brick, drawn from the seed and the bay (`only`: the bays that may);
+ * the variant's pattern is the brick's in the same symmetry with the variant's voxels, the same faces (`variantProblems`), so the graph, the
+ * masks and the stitching of the wave hold as they were.
+ */
+export function wearVariants(set: BrickSet, at: Int32Array, seed: number, shares: Readonly<Record<string, number>> | undefined, only?: (bay: number) => boolean): { set: BrickSet; at: Int32Array; worn: number } {
+  if (!set.variants.size || !shares || !Object.values(shares).some((v) => v > 0)) return { set, at, worn: 0 };
+  const patterns = [...set.patterns];
+  const made = new Map<string, number>();
+  const out = new Int32Array(at);
+  let worn = 0;
+  for (let i = 0; i < at.length; i++) {
+    const p = set.patterns[at[i]];
+    const vs = (set.variants.get(p.brick.name) ?? []).filter((v) => (shares[v.name] ?? 0) > 0);
+    if (!vs.length || (only && !only(i))) continue;
+    // The shares of the variants, the rest the brick's (more than all of them: each its part of all).
+    const sum = vs.reduce((n, v) => n + Math.min(1, shares[v.name]), 0);
+    let r = (hash32(seed, 5971, i) / 2 ** 32) * Math.max(1, sum);
+    let v: Brick | undefined;
+    for (const x of vs) {
+      r -= Math.min(1, shares[x.name]);
+      if (r < 0) {
+        v = x;
+        break;
+      }
+    }
+    if (!v) continue;
+    const key = `${v.name}|${p.t}`;
+    let k = made.get(key);
+    if (k === undefined) {
+      k = patterns.length;
+      patterns.push({ ...p, index: k, brick: v, voxels: transform(v.voxels, p.t) });
+      made.set(key, k);
+    }
+    out[i] = k;
+    worn++;
+  }
+  return { set: { ...set, patterns, weights: patterns.map((p) => p.weight) }, at: out, worn };
+}
+
+/** The record with the props that wear a model of the library (T595): their kind, their model, their box as dressed. */
+function withDressed(r: FabricRecord, f: Fabric, run: PropsRun | undefined): FabricRecord {
+  if (!run?.dressed.length) return r;
+  const byAt = new Map(r.bays.map((b, i) => [b.at.join(','), i]));
+  const bays = r.bays.map((b) => (b.props ? { ...b, props: b.props.map((p) => ({ ...p })) } : b));
+  for (const d of run.dressed) {
+    const x = d.bay % f.X, y = Math.floor(d.bay / f.X) % f.Y, z = Math.floor(d.bay / (f.X * f.Y));
+    const i = byAt.get(`${x},${y},${z}`);
+    const was = f.set.patterns[f.at[d.bay]].brick.props?.[d.prop]?.kind;
+    const list = i !== undefined ? bays[i].props : undefined;
+    const j = list ? list.findIndex((p) => p.kind === was && !p.model) : -1;
+    if (list && j >= 0) list[j] = { kind: d.kind, box: d.box, model: d.model };
+  }
+  return { ...r, bays };
+}
+
 /** A record's boxes at the height of the universe's storeys (D3 A): z from the bricks' 32 to `storey`. */
 function scaledRecord(r: FabricRecord, storey: number): FabricRecord {
   if (storey === STOREY) return r;
@@ -1079,15 +1394,31 @@ export function roomUseAt(info: Pick<ComplexInfo, 'record' | 'storey'>): (x: num
   return (x, y, z) => byBay.get(`${Math.floor(x / BAY)},${Math.floor(y / BAY)},${Math.floor(z / info.storey)}`);
 }
 
-/** The local models' choice of a massing for a ground (rule 7: by weight, from the place), or undefined if the module has none of it. */
-export function massingFor(mod: ComplexModule, ground: ComplexGround, pick: number): MassingSpec | undefined {
-  const list = mod.massings.filter((m) => m.ground === ground && (m.weight ?? 1) > 0);
-  const total = list.reduce((n, m) => n + (m.weight ?? 1), 0);
+/**
+ * The choice of a massing for a ground (rule 7: by weight, from the place), or undefined if the module has none of it: by the module's weights,
+ * or by the quarter of the region (T595), which may want none on that ground.
+ */
+export function massingFor(mod: ComplexModule, ground: ComplexGround, pick: number, quarter?: Pick<QuarterSpec, 'massings'>): MassingSpec | undefined {
+  const weightOf = (m: MassingSpec) => {
+    const w = quarter ? quarter.massings[m.name] : (m.weight ?? 1);
+    return typeof w === 'number' && Number.isFinite(w) && w > 0 ? w : 0;
+  };
+  const list = mod.massings.filter((m) => m.ground === ground && weightOf(m) > 0);
+  const total = list.reduce((n, m) => n + weightOf(m), 0);
   if (!total) return undefined;
   let at = (pick % 1_000_000) / 1_000_000 * total;
   for (const m of list) {
-    at -= m.weight ?? 1;
+    at -= weightOf(m);
     if (at < 0) return m;
   }
   return list[list.length - 1];
 }
+
+/** The seeds a complex of a place takes (T595): many, so two places never weave the same complex (a structure worn again has 4096). */
+export const COMPLEX_SEED_SPAN = 2 ** 24;
+
+/** The seed of the complex of a place (T595): from the world's seed and the place (shared seeds, ADR-0055), one of `COMPLEX_SEED_SPAN`. */
+export const complexSeed = (worldSeed: number, cx: number, cy: number): number => 1 + (hash32(worldSeed, cx, cy, 5950) % COMPLEX_SEED_SPAN);
+
+/** The quarter of a module by name (T595), if it has it. */
+export const quarterOf = (mod: Pick<ComplexModule, 'quarters'>, name: string | undefined): QuarterSpec | undefined => (name ? mod.quarters.find((q) => q.name === name) : undefined);

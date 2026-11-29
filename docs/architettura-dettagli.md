@@ -147,6 +147,7 @@ npx vite-node lab/scripts/strutture-modulari-estratte.ts -- [--semi 8] [--univer
 npx vite-node lab/scripts/strutture-modulari-conferma.ts -- [--semi 8] [--foto] [--json f]  # la quarta prova delle strutture modulari (T559, docs/design/strutture-modulari.md § 13, lab/strutture-modulari/conferma/README.md): i set estratti dai modelli ricchi del banco (`lab/banco/conferma/`: `moderna`, `steampunk`, `locanda`, due modelli ciascuno) con l'estrattore di T557 affinato (i piani portati sui vani, i mobili e le scale per forma, le scale fatte rampa), le masse come inviluppi (ville, officine, locande) sulle impronte che ogni set regge (misurate), il programma intero sul motore del gioco nei tetti del mondo su un lotto e su un blocco; la regola 10 con e senza la ricucitura, il cammino del kernel, le stanze, la varianza, il dettaglio in numeri accanto ai quartieri di T543, le foto accanto ai modelli d'origine e `moderna` accanto alla `villa` di T543; senza chiamate, scrive solo in lab/
 npx vite-node lab/scripts/strutture-modulari-coerenti.ts -- [--semi 4] [--foto] [--json f]  # la quinta prova delle strutture modulari (T568, docs/design/strutture-modulari.md § 14 e § 11, lab/strutture-modulari/coerenti/README.md): il set di T543 ridotto alla struttura (un set per ambientazione), la tipologia scelta una volta per edificio dalla massa prima dell'onda (il livello degli edifici, i muri di confine e le altre maschere dell'onda), la vestizione delle facciate (il kernel impagina, un programma MarkovJunior disegna) e il passo dei tetti (un programma MarkovJunior sul contorno, una terrazza solo dove una scala arriva), le masse per universo (neapolis con i bassi, la villetta e la torre; aurora, case staccate coi giardini; lo steampunk); la regola 10 con e senza ricucitura, il cammino del kernel sull'intero lotto e blocco, le stanze, la varianza fra semi e fra edifici, i tempi nei tetti del mondo, la coerenza e il dettaglio in numeri accanto a T543 e T559, le premesse delle masse, le foto accanto a T543 e T559; senza chiamate, scrive solo in lab/
 npx vite-node lab/scripts/strutture-tipologie.ts -- [--foto] [--semi 2] [--json f]  # le tipologie come dato (T593, M3, ADR-0299, lab/strutture-modulari/tipologie/README.md): ogni tipologia del seme ai controlli del kernel (`typologyErrors`, la prova misurata `proveTypology`), i complessi del seme di ogni ambientazione misurati (la coerenza delle facciate, le tipologie tirate, le scale esterne, i soppalchi, le funzioni delle stanze) e fotografati; senza chiamate, scrive solo in lab/
+npx vite-node lab/scripts/strutture-quartieri.ts -- [--foto] [--semi 4] [--json f]  # i quartieri e i props dai tag (T595, M5, ADR-0302, lab/strutture-modulari/quartieri/README.md): per ogni quartiere del seme le tipologie tirate dagli edifici contro i suoi pesi e gli edifici accanto con la stessa tipologia; i props dei tasselli vestiti coi modelli scritti a mano del seme della loro classe (quanti, per posto, le varianti) col collaudo del seme, le foto prima e dopo; senza chiamate, scrive solo in lab/
 npx vite-node lab/scripts/migrazione-0-11.ts -- [--seme [--prima <ref>]] [--universi <cartella>…] [--semi 1,2] [--solo id,…] [--md f] [--json f]  # la migrazione 0.10 → 0.11 misurata (T533, ADR-0278, lab/banco/conformita/migrazione.md): ogni programma prima (col flusso di prima) e dopo (portato, con la semantica dell'originale) come il gioco ne fa le forme: le riscritture esatte uguali col flusso di prima, ciò che finisce, i programmi che non tirano a caso voxel per voxel, il validatore prima e dopo, ciò che il porto lascia a mano e il comando che mette ciò che non regge in fila per lo Scultore; senza chiamate, non scrive; `mj-0-11.ts -- [--scrivi] [--strati] <cartella o file…>` porta i programmi di una cartella con la stessa funzione (non gli universi dentro, i modelli di mxgmn, i programmi delle differenze né quelli fatti a mano dall'autore, salvo `--anche`)
 npx vite-node lab/scripts/esporta-mj.ts -- <programma.xml> [--size X,Y,Z] [--out cartella] | --seme | --programmi | --mxgmn [--semi 1,2,3]  # l'esportazione verso MarkovJunior di mxgmn (T538, ADR-0283, lab/banco/conformita/esportazione.md): un programma come cartella che l'originale legge (models.xml, il programma, i campioni, la griglia di partenza start.txt e start.vox), o ciò che non si esporta e perché; con --seme, --programmi e --mxgmn l'esportato nel riferimento contro il nostro motore o contro il testo dell'originale; senza chiamate, scrive solo la cartella o i rapporti detti
 npx vite-node lab/scripts/mj-simboli.ts -- --scrivi [<cartella>…]  # porta i programmi ai simboli del contratto 0.6 (una cifra da sola → `#` e la cifra) con la funzione della migrazione; senza cartelle universe/models e lab/, gli universi dentro esclusi (ADR-0175)
@@ -2971,7 +2972,7 @@ in tre punti: la collisione, la rete di ogni luogo quando il suo piano si stende
   (`COMPLEX_FROM`) a volte (`COMPLEX_CHANCE`, `COMPLEX_BLOCKS` dal seme e dal luogo) la struttura del complesso va prima (`askComplex`,
   `structures[].complex`, il seme `reuseSeed`) e prende il lotto di un blocco (`claimComplexBlock`): il luogo stesso come blocco di 1 × 1 col lotto
   di 14 (`LEAST_BLOCK`, `complexShapeFor`) o un 2 × 2 col lotto di 30, gli altri tre col piano del kernel; mai fra le taglie rare né dove si chiede
-  una gargantuesca, in una regione del master, alla partenza. Il Cartografo non lo scrive (M5 lo farà per regione).
+  una gargantuesca, in una regione del master, alla partenza. Il Cartografo non lo scrive nel piano: sceglie il quartiere della regione (ADR-0302, sotto).
 - **Ai client** (`src/session/files.ts`): `bricks`, `massings`, `typologies` del manifest e i programmi `bricks/`, `massings/` di un modulo col set
   (`COMPLEX_FIELDS`, `COMPLEX_PROGRAM`); le premesse del modulo restano a casa. I test: `tests/complex.test.ts`.
 - **Le tipologie come dato** (ADR-0299, T593, M3): la tipologia dice anche la tromba delle scale vista da fuori (`stairwell`: `windows`, `strip` una
@@ -3008,6 +3009,41 @@ in tre punti: la collisione, la rete di ogni luogo quando il suo piano si stende
   steampunk solo sul piede `x` e la testa `u` della massa (`GroundKit.stairs`), mai in un cortile né su un terrazzo;
   dove le posano le masse lo dicono le tipologie come dato (sopra, T593: al più un profferlo in un blocco di `aurora`, due scale d'emergenza in uno
   dello steampunk, nessuna sul lotto di un luogo). I test: `tests/massing.test.ts`.
+- **I quartieri delle regioni e ciò che cresce** (ADR-0302, T595, M5): il **quartiere** è un dato del modulo (`quarters`, `QuarterSpec`: il
+  nome, ciò che il mondo lo chiama, i pesi 0-1 delle masse e delle tipologie, le quote delle varianti dei vani; `quartersErrors` in
+  `complexErrors`); scritto non cambia più. La prima volta che un luogo di una regione è un complesso (`askComplex`, ora asincrona) il
+  Cartografo sceglie il quartiere della regione (`region.quarter`, `chooseQuarter` in `src/kernel/agents/quarters.ts`; i luoghi pianificati
+  insieme aspettano una scelta sola, `quarterFor`), fra quelli del modulo o uno nuovo; la regola del kernel e dei modelli locali è
+  `ruleQuarter`; l'atlante lo tiene (`Region.quarter`), il piano anche (`structures[].quarter`), e il complesso indossa
+  `complex-<ambientazione>-<massa>.<quartiere>` (`complexModelId`, le forme ne registrano uno per massa e quartiere; `ComplexRequest.quarter`
+  nella chiave). La massa del luogo si tira coi pesi del quartiere (`massingFor`); in `runMassing` ogni edificio come si vede
+  (`apartColumns`) tira la sua tipologia coi pesi del quartiere fra quelle che la massa veste (`wearableTypologies`: i simboli del programma
+  e `TypologySpec.massings`), dal seme e dalla prima colonna, mai quella di un vicino se ce n'è un'altra (`quarterTypologies`); il seme di un
+  complesso di un luogo è uno di 2²⁴ (`complexSeed`). Un quartiere nuovo può chiedere di crescere, dentro le strutture nuove dell'ora
+  (`newStructureAllowed`, `structureHour`; `growForQuarter`): una **tipologia** (`writeTypology`: le forme dall'Architetto,
+  `typology.forms`; la tavolozza dall'Artista con la guida di stile, `typology.palette`; `typologiesErrors` e `proveTypology`, un ritorno a
+  chi riguarda: la tavolozza all'Artista, il resto all'Architetto), una **massa** (`writeMassing` col compito `massing.write` e il desiderio
+  della regione) e una **variante di un vano** (`writeBrick`, `set.brick`); quartiere, crescita e atlante in un commit del Concilio. I seme:
+  `tools/bricks/massings.ts` (`QUARTERS`).
+- **Le varianti dei vani** (ADR-0302): un tassello con `variantOf` è una variante di un tassello di un vano solo di strada, cortile o terrazzo
+  (`VARIANT_FAMILIES`), della sua famiglia, coi suoi ruoli; `brickSet` non ne fa motivi dell'onda e le tiene in `BrickSet.variants` se le
+  facce sono quelle del tassello (`variantProblems`: i quattro lati e il pavimento); `proveSet` le cammina al suo posto. Dopo l'onda
+  `wearVariants` dà a ogni vano del tassello una variante per la quota del quartiere (`QuarterSpec.variants`), dal seme e dal vano: il motivo
+  del tassello nella stessa simmetria coi voxel della variante, quindi grafo, maschere e ricucitura restano; un complesso senza quartiere o di
+  un altro quartiere non la indossa mai. L'Architetto la scrive per una regione (`writeBrick`, la base `variantBase`, i controlli
+  `brickProblems`: la forma, il programma, le facce, il cammino, i props).
+- **I props dai tag** (ADR-0302, `src/kernel/complexprops.ts`): i props dei tasselli di un vano solo all'aperto (`replaceable`) vestono il
+  modello della libreria `prop-<ambientazione>-<tipo>` (`propModelId`, `PROP_CLASS`, `PROP_WORDS`; il lucernario no) e, per posto, una variante
+  (`PROP_VARIANTS`, `variantsOf`: sul terrazzo i panni stesi o il lavatoio con la tettoia al posto della transenna di `neapolis`), tirata dal
+  seme e dal vano (`dressProps`, prima dei due passi). Il `ModelDirector` li chiede quando un complesso è a portata (`missing`, `wantedProps`,
+  `SculptRequest.approved`: `model.reuse` offre solo i modelli col voto dell'Artista ≥ `EXAMPLE_SCORE` o scritti a mano, poi lo Scultore). Un
+  modello entra (`propFit`, in cache): fuori dalla fascia dei lati (`PROP_BAND`), ciò che sta ad altezza d'uomo fuori dal grembiule davanti
+  al mezzo di ogni lato aperto (`propFloor`, `PROP_APRON`), vicino a dove stava il prop, la scala più grande che regge (`PROP_SCALES`), solo
+  nell'aria, se il vano tiene le facce (`faceKeeps`) e il cammino del tassello (`walkBrick`). Le forme portano i modelli che la libreria ha
+  (`ComplexRequest.props`, nella chiave e nell'impronta `hashOf`; `furniturePiece` a 16 voxel per casella), la distinta dice il modello
+  (`PropRecord.model`), la forma quanti (`ComplexInfo.props`, `ComplexInfo.variants`). Se il collaudo del seme perde qualcosa coi modelli e le
+  varianti, i vani accanto tornano come il set li ha, poi tutti (`buildComplex`): mai un complesso peggiore di prima. Misure e foto:
+  `npx vite-node lab/scripts/strutture-quartieri.ts -- --foto`, in `lab/strutture-modulari/quartieri/`. I test: `tests/quarters.test.ts`.
 
 <a id="taglie"></a>
 ## Le taglie

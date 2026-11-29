@@ -98,7 +98,17 @@ export interface BrickSpec {
   note?: string;
   /** Its MarkovJunior program, a path in the module's folder (`bricks/<name>.xml`). */
   program: string;
+  /**
+   * A variant of another brick of the set (T595, M5: the set that grows with the world): the same bay with another look (a yard with a
+   * pergola, a terrace with a water tower), its faces the brick's own. The wave never sees it: a bay woven with the brick wears it only in a
+   * complex of a quarter that says it (`QuarterSpec.variants`, its share), drawn after the wave (`wearVariants`), so the structure of a
+   * complex never changes when the set grows, nor does a complex of another quarter.
+   */
+  variantOf?: string;
 }
+
+/** The families whose bricks may have variants (T595): the open bays of one bay, where the look of a quarter is. */
+export const VARIANT_FAMILIES: readonly BrickFamily[] = ['street', 'yard', 'roof'];
 
 export interface BrickSetSpec {
   /** The setting (or the planet, M7) the set is for. */
@@ -173,6 +183,14 @@ export function brickSetErrors(raw: unknown): string[] {
     }
     if (b.note !== undefined && (typeof b.note !== 'string' || b.note.length > 200)) out.push(`${at}: note, un testo breve`);
     if (typeof b.program !== 'string' || !PROGRAM_RE.test(b.program)) out.push(`${at}: program, "bricks/<nome>.xml" nella cartella del modulo`);
+    if (b.variantOf !== undefined) {
+      // A variant (T595): of a brick of the set that is no variant, of one bay and of an open family, the same family, roles and inside.
+      const base = bricks.find((x) => isObj(x) && x.name === b.variantOf && x.variantOf === undefined) as Record<string, unknown> | undefined;
+      const one = (v: unknown) => Array.isArray(v) && v.every((n) => n === 1);
+      if (!base) out.push(`${at}: variantOf, il nome di un tassello del set che non è una variante`);
+      else if (!one(base.size) || !one(b.size) || !has(VARIANT_FAMILIES, base.family) || b.family !== base.family || b.indoor !== base.indoor || b.covered !== base.covered || JSON.stringify(b.roles) !== JSON.stringify(base.roles))
+        out.push(`${at}: una variante è di un vano solo, della famiglia, dei ruoli e del dentro del suo tassello (${VARIANT_FAMILIES.join(', ')})`);
+    }
   }
   return out;
 }
@@ -429,13 +447,26 @@ export interface BrickSet {
   faces: Array<{ brick: string; cell: string; faces: string[] }>;
   problems: string[];
   byBrick: Map<string, Pattern[]>;
+  /** The variants of its bricks (T595), by the brick's name: what a bay woven with it may wear, after the wave. */
+  variants: Map<string, Brick[]>;
 }
 
 /** The patterns of a set, its propagator (`src/mj/wfc.ts`'s), and the checks of the faces (study § 4.3, points 1-3). */
-export function brickSet(spec: BrickSetSpec, bricks: readonly Brick[]): BrickSet {
+export function brickSet(spec: BrickSetSpec, all: readonly Brick[]): BrickSet {
   const patterns: Pattern[] = [];
   const faces: BrickSet['faces'] = [];
   const problems: string[] = [];
+  // The variants (T595) are no patterns of the wave: a bay woven with their brick wears them after it.
+  const bricks = all.filter((b) => b.variantOf === undefined);
+  const variants = new Map<string, Brick[]>();
+  for (const v of all) {
+    if (v.variantOf === undefined) continue;
+    const base = bricks.find((b) => b.name === v.variantOf);
+    if (!base) continue;
+    const bad = variantProblems(base, v);
+    if (bad.length) problems.push(...bad);
+    else variants.set(base.name, [...(variants.get(base.name) ?? []), v]);
+  }
   for (const m of bricks) {
     const whole = m.voxels;
     const [sx, sy, sz] = m.size;
@@ -526,7 +557,22 @@ export function brickSet(spec: BrickSetSpec, bricks: readonly Brick[]): BrickSet
   }
   const byBrick = new Map<string, Pattern[]>();
   for (const p of patterns) byBrick.set(p.brick.name, [...(byBrick.get(p.brick.name) ?? []), p]);
-  return { spec, alphabet: alphabetOf(spec), bricks: [...bricks], patterns, weights: patterns.map((p) => p.weight), propagator, faces, problems, byBrick };
+  return { spec, alphabet: alphabetOf(spec), bricks: [...bricks], patterns, weights: patterns.map((p) => p.weight), propagator, faces, problems, byBrick, variants };
+}
+
+/**
+ * What keeps a variant from standing in its brick's place (T595): another size, or a face of its bay that is not the brick's (the four sides,
+ * the floor): the wave knew the brick's faces, and its neighbours meet those.
+ */
+export function variantProblems(base: Pick<Brick, 'name' | 'size' | 'indoor' | 'voxels'>, v: Pick<Brick, 'name' | 'size' | 'voxels'>): string[] {
+  if (![...base.size, ...v.size].every((n) => n === 1)) return [`${v.name}: una variante è di un vano solo`];
+  const out: string[] = [];
+  for (let d = 0; d < 4; d++) {
+    const a = faceText(sideFace(base.voxels, d, base.indoor)), b = faceText(sideFace(v.voxels, d, base.indoor));
+    if (a !== b) out.push(`${v.name}: il lato ${['+x', '+y', '-x', '-y'][d]} è ${b}, quello di ${base.name} ${a}`);
+  }
+  if (faceText(bottomFace(base.voxels)) !== faceText(bottomFace(v.voxels))) out.push(`${v.name}: il pavimento non è quello di ${base.name}`);
+  return out;
 }
 
 /** The box of a prop in a block (inclusive voxel bounds), by its letters, or undefined where none of them is. */

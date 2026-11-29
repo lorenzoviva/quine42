@@ -233,6 +233,12 @@ export function proveSet(set: BrickSet, storey = set.spec.storey ?? STOREY): Set
   const problems = [...set.problems];
   const heights = storey === STOREY ? [STOREY] : [STOREY, storey];
   for (const h of heights) for (const b of set.bricks) problems.push(...walkBrick(set, b, h).map((p) => (h === STOREY ? p : `${p} (a ${h} voxel il piano)`)));
+  // The variants (T595) in their brick's place: its passages, their voxels.
+  for (const h of heights)
+    for (const [name, vs] of set.variants) {
+      const b = set.bricks.find((x) => x.name === name);
+      if (b) for (const v of vs) problems.push(...walkBrick(set, { ...b, voxels: v.voxels }, h).map((p) => `${v.name}, variante di ${p}${h === STOREY ? '' : ` (a ${h} voxel il piano)`}`));
+    }
   const massings: SetProof['massings'] = [];
   for (const m of testMassings(set)) {
     if ('missing' in m) {

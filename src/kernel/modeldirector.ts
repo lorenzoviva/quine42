@@ -20,6 +20,8 @@ import { coverOf } from './cover';
 import { isLine } from './align';
 import { vehicleSpecOf } from './vehicle';
 import { COUNCIL_ORIGINS, vehicleClassFor } from './vehicleclaim';
+import { isComplexModel } from './complex';
+import { PROP_CLASS, PROP_WORDS, propModelId, wantedProps } from './complexprops';
 
 /**
  * The classes whose missing models may wear one of the library before the Sculptor is asked (T349, ADR-0157 §4.1, D45.2): furniture,
@@ -215,6 +217,15 @@ export class ModelDirector {
       const known = reusableOf(k.reusable(), s.concept)?.entries.map((e) => e.id) ?? [];
       out.push({ id: s.model!, nome: s.concept, shareWith: [...new Set([...structureSiblings(s.concept), ...known])].filter((x) => x !== s.model), aspetto: `${s.concept}: a building one enters, with the door at the front${cellar ? ', with a cellar under it' : ''}${place ? `, at «${place.name}» (${place.description})` : ''}`, classe: s.class, ...(s.size ? { taglia: s.size } : {}), contesto: place?.name, ...(s.model!.startsWith(COMMON_HOUSE) ? { dwelling: true } : {}), ...(cellar ? { cellar } : {}), ...(strata.length ? { strata } : {}) });
     }
+    // The props of the complexes from their tags (T595, ADR-0302): once a complex stands in reach, the models of the library its bricks' props
+    // wear (the Artist's, by `model.reuse`, or sculpted if none fits), a kind and its variants by place.
+    const complexes = k.complexModule();
+    if (complexes && structures.some(({ id }) => isComplexModel((k.ecs.get(id, 'structure') as { model?: string } | undefined)?.model)))
+      for (const kind of wantedProps(complexes.spec.bricks)) {
+        const id = propModelId(complexes.setting, kind);
+        if (!lacks(id)) continue;
+        out.push({ id, nome: PROP_WORDS[kind].name, aspetto: `${PROP_WORDS[kind].look}, as the quarters of this world have it`, classe: PROP_CLASS[kind]!, contesto: 'nei cortili, nei giardini, sui terrazzi e lungo le strade dei quartieri', approved: true });
+      }
     for (const [code, t] of Object.entries(k.palette)) {
       if (code === '?' || !lacks(t.model)) continue;
       // A line (T549, ADR-0280): its model is the arm, half of a piece from the middle of a tile to its edge, which the kernel turns toward the neighbours.
@@ -280,6 +291,8 @@ export class ModelDirector {
       // Not the parts of the seed (`part-…`, T417: a stair, a cellar alone is not a building); a request with a cellar only what has one.
       if (id === req.id || id === REUSE_NEW || info.class !== req.classe || info.sound || /^(corona-|schermo-|circuito-|part-)/.test(id)) continue;
       if (req.cellar && !cellarOf(info)) continue;
+      // A prop of the complexes (T595) wears only what the Artist approved, or what was written by hand.
+      if (req.approved && (info.score ?? (GENERIC.has(id) ? EXAMPLE_SCORE : 0)) < EXAMPLE_SCORE) continue;
       const s = k.forms.usable(id) ? this.wearable(req, id) : undefined;
       if (s) out.push({ id, name: info.name ?? id, xml: s.xml });
     }

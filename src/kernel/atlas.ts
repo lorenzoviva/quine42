@@ -55,6 +55,11 @@ export interface Region {
    * the places (`regionAt` passes over it): its environment was the first place's, and the island's places choose their own.
    */
   island?: string;
+  /**
+   * The quarter of the region (T595, ADR-0302): the name of a quarter of the universe's module of complexes, the concentration of its massings
+   * and typologies, which the Cartographer chose the first time a place of the region was a complex. Absent: not chosen yet.
+   */
+  quarter?: string;
 }
 
 export interface Atlas {

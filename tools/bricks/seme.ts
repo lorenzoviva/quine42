@@ -7,7 +7,7 @@
 //   npx vite-node --script tools/bricks/scrivi.ts -- --check  says whether the seed is what the builders write (tests/bricks.test.ts does too)
 
 import { Block, C, H, KITS, LETTERS, structuralSet, type Setting, type ToolBrick } from './builders';
-import { massingsOf, OUTSIDE, PREMISES, STOREYS, TYPOLOGIES } from './massings';
+import { massingsOf, OUTSIDE, PREMISES, QUARTERS, STOREYS, TYPOLOGIES } from './massings';
 
 /** What a setting is called in the module, in the world's language. */
 const TITLES: Record<Setting, string> = {
@@ -129,6 +129,8 @@ export function seedFiles(): Record<string, string> {
       typologies: TYPOLOGIES[setting],
       // The author's premises for the setting (T594, M4): what every massing of the module keeps, the seed's and the Architect's.
       premises: PREMISES[setting],
+      // The quarters (T595, M5): the concentrations of the massings and of the typologies the regions of the world choose among.
+      quarters: QUARTERS[setting],
     };
     out[`${dir}manifest.json`] = JSON.stringify(manifest, null, 2) + '\n';
     for (const b of bricks) out[`${dir}bricks/${b.name}.xml`] = programOf(setting, b);

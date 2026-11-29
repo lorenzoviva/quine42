@@ -21,10 +21,12 @@ import { symbolOf } from '../mj/symbols';
 import { hashStr, instanceSeed } from './rng';
 import { internalFields, internalModelInfo } from './internalNames';
 import type { FileMap } from './types';
-import { furnishForm, furnitureOf, hasStratumRules, INTERIOR_LIMITS, interiorText, readInterior, type InteriorData, type InteriorSpec } from './furnish';
+import { furnishForm, furnitureOf, furniturePiece, hasStratumRules, INTERIOR_LIMITS, interiorText, readInterior, type InteriorData, type InteriorSpec } from './furnish';
 import type { PieceBox } from './interior';
 import { withoutPieces } from './fitted';
-import { buildComplex, complexBox, complexModelId, complexModules, COMPLEX_TIME, COMPLEX_VERSION, moduleFiles, type ComplexInfo, type ComplexModule, type MassingSpec } from './complex';
+import { buildComplex, complexBox, complexModelId, complexModules, COMPLEX_TIME, COMPLEX_VERSION, moduleFiles, type ComplexInfo, type ComplexModule, type MassingSpec, type QuarterSpec } from './complex';
+import { propModelId, wantedProps, type PropPiece } from './complexprops';
+import { BRICK_VPT, type BrickProp } from './bricks';
 import { furnishComplex } from './complexinterior';
 
 export const MODELS_DIR = 'models/';
@@ -199,11 +201,16 @@ export interface FormRequest {
   complex?: ComplexRequest;
 }
 
-/** What a form of a complex carries to whoever makes it: the module's folder, the massing, the module's files (`moduleFiles`). */
+/**
+ * What a form of a complex carries to whoever makes it: the module's folder, the massing, the module's files (`moduleFiles`); the quarter of
+ * its region (T595) and the models of the library its props wear, by kind (each as its program runs, at seed 1).
+ */
 export interface ComplexRequest {
   dir: string;
   massing: string;
   files: Record<string, string>;
+  quarter?: string;
+  props?: Partial<Record<BrickProp, FormRequest>>;
 }
 
 /** How long a model's program may run, unless its entry in the index says otherwise. */
@@ -879,7 +886,10 @@ export function formKey(q: FormRequest): string {
   // of a set is some hundreds of kilobytes, too long a key for the page's store), its massing's program whole.
   if (q.complex) {
     const text = JSON.stringify(Object.entries(q.complex.files).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
-    return JSON.stringify(['complex', COMPLEX_VERSION, String(q.seed), q.complex.dir, q.complex.massing, hashStr(text), hashStr(`${text.length}|${text}`), text.length]) + q.xml;
+    // The quarter and the props' models (T595) only where said: the key of every other complex stays what it was.
+    const props = q.complex.props && Object.keys(q.complex.props).length ? Object.entries(q.complex.props).sort(([a], [b]) => (a < b ? -1 : 1)).map(([k, r]) => `${k}:${hashStr(formKey(r!))}`).join(',') : undefined;
+    const more = [...(q.complex.quarter ? [`quarter:${q.complex.quarter}`] : []), ...(props ? [`props:${props}`] : [])];
+    return JSON.stringify(['complex', COMPLEX_VERSION, String(q.seed), q.complex.dir, q.complex.massing, hashStr(text), hashStr(`${text.length}|${text}`), text.length, ...more]) + q.xml;
   }
   const files = q.files && Object.keys(q.files).length ? JSON.stringify(Object.entries(q.files).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) : '';
   return JSON.stringify([String(q.seed), q.size?.map(String) ?? null, q.tint?.symbol ?? null, q.tint?.color ?? null, ...(typeof q.base === 'number' ? [String(q.base)] : [])]) + q.xml + files;
@@ -1041,18 +1051,36 @@ function complexForm(q: FormRequest): FormResult & { model: ReturnType<typeof co
   const c = q.complex!;
   const mod = complexModules(c.files).find((m) => m.dir === c.dir);
   if (!mod) throw new Mj3Error(`il modulo del complesso ${c.dir} non si legge`);
-  const r = buildComplex(mod, c.files, c.massing, q.seed, { deadline: Math.min(q.tempo ?? COMPLEX_TIME, COMPLEX_TIME) });
+  const props = complexProps(c.props);
+  const r = buildComplex(mod, c.files, c.massing, q.seed, { deadline: Math.min(q.tempo ?? COMPLEX_TIME, COMPLEX_TIME), ...(c.quarter ? { quarter: c.quarter } : {}), ...(props ? { props } : {}) });
   const out = { model: stubOf(), finished: true, grid: { X: r.grid.X, Y: r.grid.Y, Z: r.grid.Z, cells: r.grid.cells, alphabet: r.grid.alphabet } as VoxelGrid, palette: r.palette, actions: [], animations: [], complex: r.info };
   const furnished = q.interior ? furnishComplex(q.interior, out, q.vpt, r.info) : undefined;
   return furnished ? { ...out, grid: furnished.grid, palette: furnished.palette, furniture: (furnished.items ?? []).map((p) => ({ id: p.id, box: p.box, ...(p.cells ? { cells: p.cells } : {}) })) } : out;
 }
 
-/** A complex of the universe as the forms know it (T592): its module, its massing, the files it reads, the print of them. */
+/**
+ * The pieces of the props' models of a complex (T595): each model run as its request says and brought to the set's density (`furniturePiece`,
+ * kept by key); a model that draws nothing is left out, and its props stay the set's.
+ */
+function complexProps(reqs: ComplexRequest['props']): Partial<Record<BrickProp, PropPiece>> | undefined {
+  if (!reqs) return undefined;
+  const out: Partial<Record<BrickProp, PropPiece>> = {};
+  for (const [kind, q] of Object.entries(reqs) as Array<[BrickProp, FormRequest]>) {
+    const piece = q.model ? furniturePiece(q.model, q, BRICK_VPT) : undefined;
+    if (piece) out[kind] = { ...piece, model: q.model! };
+  }
+  return Object.keys(out).length ? out : undefined;
+}
+
+/** A complex of the universe as the forms know it (T592): its module, its massing, the quarter of its region (T595), the files it reads, the print of them. */
 interface KnownComplex {
   mod: ComplexModule;
   massing: MassingSpec;
+  quarter?: QuarterSpec;
   files: Record<string, string>;
   hash: number;
+  /** The prop kinds its set may dress from the library (T595), with their models' ids. */
+  props: Array<{ kind: BrickProp; model: string }>;
 }
 
 export class Forms {
@@ -1102,15 +1130,22 @@ export class Forms {
     this.complexes.clear();
     for (const mod of complexModules(files)) {
       const mf = moduleFiles(files, mod.dir);
-      const h = hashStr(JSON.stringify(Object.entries(mf)));
-      for (const m of mod.massings) this.complexes.set(complexModelId(mod.setting, m.name), { mod, massing: m, files: mf, hash: hashStr(`${h}|${m.name}`) });
+      // The props' models of the library (T595): a model sculpted or worn later is another print, and the complexes are made again with it.
+      const props = wantedProps(mod.spec.bricks).map((kind) => ({ kind, model: propModelId(mod.setting, kind) }));
+      const worn = props.map((p) => `${p.model}:${this.files[`${MODELS_DIR}${p.model}.xml`] !== undefined ? this.hashOf(p.model) : '-'}`).join(',');
+      const h = hashStr(`${JSON.stringify(Object.entries(mf))}|${worn}`);
+      for (const m of mod.massings) {
+        this.complexes.set(complexModelId(mod.setting, m.name), { mod, massing: m, files: mf, hash: hashStr(`${h}|${m.name}`), props });
+        // One for every quarter of the module (T595): the same massing, the typologies drawn by the quarter's weights.
+        for (const q of mod.quarters) this.complexes.set(complexModelId(mod.setting, m.name, q.name), { mod, massing: m, quarter: q, files: mf, hash: hashStr(`${h}|${m.name}|${q.name}`), props });
+      }
     }
   }
 
   /** The complex a model is, if it is one (T592). */
-  complexOf(model: string | undefined): { setting: string; massing: MassingSpec; module: string } | undefined {
+  complexOf(model: string | undefined): { setting: string; massing: MassingSpec; module: string; quarter?: string } | undefined {
     const c = model ? this.complexes.get(model) : undefined;
-    return c && { setting: c.mod.setting, massing: c.massing, module: c.mod.id };
+    return c && { setting: c.mod.setting, massing: c.massing, module: c.mod.id, ...(c.quarter ? { quarter: c.quarter.name } : {}) };
   }
 
   /** The entry of a complex as the kernel reads it (T592): a structure of the kernel at 16 voxels a tile, its interior the Scenografo's if any. */
@@ -1258,7 +1293,13 @@ export class Forms {
     const c = this.complexes.get(model);
     if (c) {
       const interior = opts.bare ? undefined : this.interiorOf(model, seed, opts.stratum);
-      return { xml: c.files[c.mod.dir + c.massing.program] ?? '', seed: instanceSeed(seed), vpt: STRUCTURE_VPT, model, tempo: COMPLEX_TIME, complex: { dir: c.mod.dir, massing: c.massing.name, files: c.files }, ...(interior ? { interior } : {}) };
+      // The props' models the library has (T595), each at its first seed, bare, as the furniture of an interior.
+      const props: Partial<Record<BrickProp, FormRequest>> = {};
+      for (const p of c.props) {
+        const r = this.usable(p.model) ? this.request(p.model, 1, undefined, { bare: true }) : undefined;
+        if (r) props[p.kind] = r;
+      }
+      return { xml: c.files[c.mod.dir + c.massing.program] ?? '', seed: instanceSeed(seed), vpt: STRUCTURE_VPT, model, tempo: COMPLEX_TIME, complex: { dir: c.mod.dir, massing: c.massing.name, files: c.files, ...(c.quarter ? { quarter: c.quarter.name } : {}), ...(Object.keys(props).length ? { props } : {}) }, ...(interior ? { interior } : {}) };
     }
     const xml = this.files[`${MODELS_DIR}${model}.xml`];
     if (!xml) return undefined;

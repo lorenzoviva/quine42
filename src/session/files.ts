@@ -31,7 +31,7 @@ const MANIFEST_FIELDS = ['id', 'name', 'kind', 'version', 'description', 'order'
  * What a client reads of a module of complexes (T592, ADR-0297): the structural set, its massings and its typologies, with their programs
  * (`bricks/`, `massings/`), as the models of `models/`: a client weaves the complexes it draws and walks, as it runs every model.
  */
-const COMPLEX_FIELDS = ['bricks', 'massings', 'typologies'];
+const COMPLEX_FIELDS = ['bricks', 'massings', 'typologies', 'quarters'];
 const COMPLEX_PROGRAM = /^modules\/[^/]+\/(?:bricks|massings)\/[a-z0-9][a-z0-9-]{0,39}\.xml$/;
 /** What a client reads of a vehicle (T442): what it moves on and how fast; the client stands on its deck, carries it on and makes its menu with it. */
 const VEHICLE_FIELDS = ['medium', 'speed', 'accel', 'turn', 'draught'];
