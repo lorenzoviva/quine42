@@ -3,11 +3,11 @@
 > La fotografia che l'orchestratore riscrive e che chi lo sostituisce legge per prima (`orchestra.md`, punto 7): sotto le 75 righe, niente diario.
 > Gli eventi sono in [`orchestrazione.md`](orchestrazione.md).
 
-Aggiornato il 29/11/2026 13:25 CET, epoca 837 (claude). Crediti: vedi `stato`.
+Aggiornato il 29/11/2026 14:05 CET, epoca 838 (claude). Crediti: vedi `stato`.
 
 ## Stato attuale
 
-- **Orchestratore su `claude`** (epoca 837): settimana `week all models` 4 %, 5h 72 % (reset 16:00 CET).
+- **Orchestratore su `claude`** (epoca 838): settimana `week all models` 3 %, 5h 59 % (reset 16:00 CET).
 - **Obiettivo imminente (scadenza 1/12):** chiudere la catena **M** (`T591`-`T595` a p1) prima di rigenerare dal seme coi **~36,53 $ residui** di crediti API Anthropic (63,47 $ / 100 $ già spesi sul giro `a1` di 5 universi, finito il 28/11). Termine di sicurezza: se `T595` non è integrato entro il **30/11 22:00 CET**, si rigenera comunque.
 - **Catena A1 (allineamento MJ, step 44):** chiusa (T525-T539 + T571 integrati).
 - **Strutture modulari (step 44, catena M):** **T591 (M1, ADR-0295)** e **T592 (M2, ADR-0297)** integrati (kernel 0.12.8). **T593 (M3, ADR-0299, kernel 0.12.11)** integrato (`34eb9cc2`; il Concilio che scrive le tipologie passa a M5). **T594 (M4)** finito, `integra` fermo sui conflitti con T593: **T607** (p0, `claude`) li risolve, kernel 0.12.13; pronto `T598` (sottosuolo, p3); bloccati `T595`-`T597`.
@@ -16,8 +16,8 @@ Aggiornato il 29/11/2026 13:25 CET, epoca 837 (claude). Crediti: vedi `stato`.
 
 ## Pronti e priorità
 
-- **In corso / pronto:** `T580` in corso (p3); `T607` (p0) parte al prossimo controllo; poi `integra T607`, `integra T594`, e parte `T595` (M5).
-- **Pronti in coda (tutti su `claude`):** p3 `T520`, `T580`, `T598`; p4 `T481`, `T483`.
+- **In corso / pronto:** `T607` (p0) parte al prossimo controllo; poi `integra T607`, `integra T594`, parte `T595` (M5) e `T608` (p1: integra T580, conflitto in `AGENTS.md` con T512; poi `integra T580`).
+- **Pronti in coda (tutti su `claude`):** p3 `T520`, `T598`; p4 `T481`, `T483`. `T580` finito (nucleo di `AGENTS.md` a 55 KiB, ADR-0301), da integrare via `T608`.
 - **Da approvare:** `T369`, `T604`.
 - **Crediti al 29/11 11:00 CET:** `claude` 5h 0 % (reset 11:00 CET), settimana Opus 1 % (`week all models` 7 %, reset 3/12 17:00 CET); API Anthropic 63,47 $ / 100 $ (generatore acceso, fermo: nessun universo in coda); `agy` Gemini/Neon/Hydrogen 78 % settimana, 100 % 5h (reset 15:56 CET); `agy-opus` 100 %.
 
@@ -36,5 +36,5 @@ Aggiornato il 29/11/2026 13:25 CET, epoca 837 (claude). Crediti: vedi `stato`.
 
 ## Ultime 2 epoche
 
+- **838 (claude):** `T580` finito, `integra` fermo su `AGENTS.md` → `T608` (p1, dopo T607).
 - **837 (claude):** `T512` integrato (kernel 0.12.12, ADR-0300); `T607` spostato a 0.12.13 / ADR-0301.
-- **836 (claude):** `T594` finito, conflitti con T593 → `T607` (p0).
