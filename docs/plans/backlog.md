@@ -7620,3 +7620,12 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Browser: no.
 - Quando è fatto: commit su `task/T607`; poi l'orchestratore integra T607, e `integra T594` toglie worktree e branch. Sicurezza: da dire nell'esito.
 - Dipende da: —
+
+### T608 · Integrare T580 nel base (conflitto in `AGENTS.md` con T512 e, dopo, con T607) — `da fare`
+- Pipeline: claude · sforzo high · stima 6% · approvato · priorità 1
+- Contesto: `integra T580` (il nucleo di `AGENTS.md` sotto i 60 KiB, le regole oltre 600 caratteri accorciate col rimando `→` e copiate per intero nei dettagli, il cricchetto `CORE_LIMITS` in `tests/documenti.test.ts`, ADR-0301) si è fermato su un conflitto in `AGENTS.md`: nel frattempo è entrato T512 (motorino e sella, `saddleOf`, ADR-0300, kernel 0.12.12, `f6f5f436`) e, prima di questo task, entrerà T607 (integrazione di T594, kernel 0.12.13, che può prendere anch'esso ADR-0301). Nasce da T580: `dossier T580`, `traccia T580`.
+- Cosa fare: nel worktree `git merge task/T580`; in `AGENTS.md` tiene la forma breve di T580 delle regole, e ogni frase che T512, T593, T594/T607 o altri hanno aggiunto alle righe spostate va nella copia per intero nella sezione dei dettagli (`#veicoli` per la sella, `#rete`, `#concilio`, `#gemini`, `#stack`…), identica a quella del base; se ADR-0301 è già preso, l'ADR di T580 prende il primo numero libero con i rimandi; `AGENTS.md` resta sotto `CORE_LIMITS` (60 KiB, regole ≤ 600 caratteri); typecheck e suite intera coi turni (`node node_modules/vitest/vitest.mjs run`), `tests/documenti.test.ts` verde.
+- Test: suite intera e typecheck coi turni; `tests/documenti.test.ts` verde.
+- Browser: no.
+- Quando è fatto: commit su `task/T608`; poi l'orchestratore integra T608, e `integra T580` toglie worktree e branch. Sicurezza: nessuna superficie nuova (solo documenti).
+- Dipende da: T607
