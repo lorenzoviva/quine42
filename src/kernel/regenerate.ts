@@ -25,7 +25,7 @@ import { COUNCIL_ORIGINS, vehicleClassFor, vehicleWears } from './vehicleclaim';
 import type { Usage } from './ai/models';
 
 /**
- * The modes of a regeneration: the models (`--rigenera modelli`, T411) and the terrains (`--rigenera terreno`, T553, ADR-0295: the cover, the
+ * The modes of a regeneration: the models (`--rigenera modelli`, T411) and the terrains (`--rigenera terreno`, T553, ADR-0296: the cover, the
  * wind and the arms of the lines by the Cartographer and the Landscaper, `terrainRepairSteps`).
  */
 export type RegenMode = 'modelli' | 'terreno';

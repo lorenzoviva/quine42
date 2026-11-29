@@ -4874,7 +4874,7 @@ export class Kernel {
   }
 
   /**
-   * The repair of the terrains of a universe of before (T553, ADR-0295, D6 B of T509): what the Council said of some terrains (their cover,
+   * The repair of the terrains of a universe of before (T553, ADR-0296, D6 B of T509): what the Council said of some terrains (their cover,
    * what the wind lifts from them, their line and its arm) written into the terrains' manifest, only the fields `TERRAIN_REPAIR_FIELDS`, one
    * commit of the Council after the validator; nothing on a mirror nor on a universe that is only read, nor where the world would break. Only
    * the deferred regeneration (`npm run genera -- <u> --rigenera terreno`) calls it, never Lua nor a client.

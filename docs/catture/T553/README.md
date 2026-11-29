@@ -1,6 +1,6 @@
 # T553 — La prova pagata del terreno ricco (C9), le foto e il costo
 
-Tre esecuzioni su Gemini diretto (`lab/scripts/terreno-ricco-prova.ts`, ADR-0295), la chiave dal `.env` della cartella principale, un
+Tre esecuzioni su Gemini diretto (`lab/scripts/terreno-ricco-prova.ts`, ADR-0296), la chiave dal `.env` della cartella principale, un
 registro e un tetto di 1,5 $ su tutte (`conto.txt` è il registro per universo, modello e compito). Copie nel worktree: `mesa` e
 `neapolis` clonate da quelle della run #2 (le stesse delle foto di T549), `polvere` un universo nuovo. Lo Scultore è quello dell'universo
 (il Paesaggista su 3.1 Flash-Lite, due programmi, l'Artista su 3.5 Flash). Le foto: preview della build, `?skip&offline` (nessuna chiamata

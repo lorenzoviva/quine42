@@ -1,4 +1,4 @@
-# ADR-0295 — La riparazione dei terreni col Paesaggista e il vento alla Genesi
+# ADR-0296 — La riparazione dei terreni col Paesaggista e il vento alla Genesi
 
 - **Stato**: accettato
 - **Data**: 2026-11-29

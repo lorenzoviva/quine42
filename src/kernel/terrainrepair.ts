@@ -1,4 +1,4 @@
-// The repair of the terrains by the Landscaper (T553, ADR-0295, D6 B of T509): a universe of before, whose terrains say no cover, no wind and
+// The repair of the terrains by the Landscaper (T553, ADR-0296, D6 B of T509): a universe of before, whose terrains say no cover, no wind and
 // no line, takes them by their names from the seed (ADR-0275, ADR-0280, ADR-0294), in memory and without a call. This repair is the paid one
 // the master asks for a universe of their own (`npm run genera -- <u> --rigenera terreno`): the Cartographer chooses the cover of every terrain
 // one walks on that says none and what the wind lifts from it (`chooseCover`, the Genesis's task, only on those terrains; where it says no

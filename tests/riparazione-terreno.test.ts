@@ -1,4 +1,4 @@
-// The repair of the terrains by the Landscaper (T553, ADR-0295, D6 B of T509): the Cartographer says at the Genesis what the wind lifts from
+// The repair of the terrains by the Landscaper (T553, ADR-0296, D6 B of T509): the Cartographer says at the Genesis what the wind lifts from
 // every terrain one walks on, with its cover (`chooseCover`, `windOf`); `npm run genera -- <u> --rigenera terreno` gives a universe of before
 // the cover and the wind of the terrains that say none and an arm of its own to every line that wears the seed's, and the Landscaper sculpts
 // the covers and the arms the library lacks; what the terrains already say stays.

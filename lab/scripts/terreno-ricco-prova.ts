@@ -1,5 +1,5 @@
 // The paid trial of the rich ground (T553, C9 of docs/design/terreno-ricco.md): the Genesis of a new world and the repair of the terrains of a
-// universe of before (`--rigenera terreno`, ADR-0295) with the real Cartographer and Landscaper on Gemini, the key from the main checkout's .env
+// universe of before (`--rigenera terreno`, ADR-0296) with the real Cartographer and Landscaper on Gemini, the key from the main checkout's .env
 // (never printed), every call in a ledger of its own with a ceiling in dollars over all the runs (the ledger is read again before every step).
 // The universes are those of `universes/` of this checkout: copies, never the author's.
 //

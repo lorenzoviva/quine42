@@ -186,7 +186,7 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 
 ### Riparazione dei terreni
 - **Inglese**: `terrainRepairSteps`, `terrainRepairPlan`, `TerrainRepairPlan`, `fallbackPatch`, `Kernel.repairTerrains`, `TERRAIN_REPAIR_FIELDS`, `TERRAIN_REPAIR_CLASSES`, `ownArmId`, `beforeTag`, `rolledBy`, il modo `terreno` di `--rigenera`
-- **Definizione**: la riparazione a pagamento di un universo di prima (D6 B di T509): il Cartografo sceglie la copertura e ciò che il vento porta dei terreni della terra che si cammina che non li dicono, ogni linea che porta il braccio del seme ne prende uno suo, il Paesaggista scolpisce le coperture e i bracci che la libreria non ha; dove non riesce torna quello del seme. Ciò che i terreni già dicono resta (ADR-0295).
+- **Definizione**: la riparazione a pagamento di un universo di prima (D6 B di T509): il Cartografo sceglie la copertura e ciò che il vento porta dei terreni della terra che si cammina che non li dicono, ogni linea che porta il braccio del seme ne prende uno suo, il Paesaggista scolpisce le coperture e i bracci che la libreria non ha; dove non riesce torna quello del seme. Ciò che i terreni già dicono resta (ADR-0296).
 - **Dove vive**: `src/kernel/terrainrepair.ts`, `Kernel.repairTerrains`, `tools/generazione/genera.ts` (`npm run genera -- <u> --rigenera terreno`), `lab/scripts/terreno-ricco-prova.ts` (la prova pagata su Gemini)
 - **Da non usare**: `migrazione` (non è del contratto), `rigenerazione dei modelli` (è l'altro modo, T411)
 - **Fermo**: il tag `prima-della-rigenerazione-terreno`, il file `universes/.generation/<u>.rigenera-terreno.json`.

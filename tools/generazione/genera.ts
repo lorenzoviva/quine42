@@ -31,7 +31,7 @@
 //   --giro <nome>                      a run of its own (T436): its progress in universes/.generation/<universo>.rigenera-modelli-<nome>.json,
 //                                      so types and environments a run of the generator did are done again; the generator's file stays
 //
-// The repair of the terrains (T553, ADR-0295): `npm run genera -- <universo> --rigenera terreno [--modelli <n>] [--tetto <%>]` gives a universe of
+// The repair of the terrains (T553, ADR-0296): `npm run genera -- <universo> --rigenera terreno [--modelli <n>] [--tetto <%>]` gives a universe of
 // before the cover, the wind and the arms of its lines by the Council (the Cartographer chooses for the terrains that say none, the Landscaper
 // sculpts the covers and the arms the library lacks) instead of the seed's by the names; what its terrains say stays. Tag of before
 // `prima-della-rigenerazione-terreno`, progress in universes/.generation/<universo>.rigenera-terreno.json; the universe's own Sculptor.

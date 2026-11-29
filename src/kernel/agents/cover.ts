@@ -156,7 +156,7 @@ const GENESIS_COVER_SCHEMA: Schema = {
 };
 
 /**
- * What the Cartographer said the wind lifts from a terrain (T553, ADR-0295), read without trusting (`readWindborne`): particles of the ground
+ * What the Cartographer said the wind lifts from a terrain (T553, ADR-0296), read without trusting (`readWindborne`): particles of the ground
  * (never the spray, the sea's), at most one thing and only among `rolling`; an empty list where it said none. Undefined where it said nothing
  * it may say (not a list, or only what is dropped): the field stays unsaid, and the terrain's name says it (`windborneByName`).
  */
