@@ -7773,8 +7773,8 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Pipeline: claude · sforzo medium · stima 2% · approvato · priorità 1
 - Step: 44
 - Contesto: `integra T597` il 29/11 18:47 ha trovato un conflitto in `AGENTS.md` (la riga «Strutture modulari» dell'indice: il base ha `ADR-0295, 0297, 0299, 0301-0303` da T596, T597 aggiunge i quartieri per pianeta, la sala della stazione e il suo ADR, rinumerato 0305). T597 alza il kernel a 0.12.15, già preso da T596. Nasce da T597: `dossier T597`.
-- Cosa fare: nel worktree `git merge task/T597`; nella riga dell'indice tenere entrambe le aggiunte (≤ 300 caratteri, nucleo entro il tetto) con `ADR-0295, 0297, 0299, 0301-0303, 0305`; controllare che i rimandi di T597 a ADR-0304 dicano 0305; kernel a 0.12.16 (`src/kernel/version.ts`, `package.json`, `universe/universe.json`, i test che dicono la versione).
+- Cosa fare: nel worktree `git merge task/T597`; nella riga dell'indice tenere entrambe le aggiunte (≤ 300 caratteri, nucleo entro il tetto) con `ADR-0295, 0297, 0299, 0301-0303, 0305`; controllare che i rimandi di T597 a ADR-0304 dicano 0305; kernel a 0.12.17 (0.12.16 l'ha preso T619; `src/kernel/version.ts`, `package.json`, `universe/universe.json`, i test che dicono la versione).
 - Test: suite intera e typecheck coi turni.
 - Browser: no.
-- Quando è fatto: merge committato, kernel 0.12.16, nessun testo perso; poi `integra T622` e `integra T597`.
+- Quando è fatto: merge committato, kernel 0.12.17, nessun testo perso; poi `integra T622` e `integra T597`.
 - Dipende da: —
