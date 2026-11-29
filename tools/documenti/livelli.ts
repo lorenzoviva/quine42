@@ -41,10 +41,10 @@ export const CHARS_PER_TOKEN = 3.5;
 
 /** Every document of docs/ and the core, with its level. A new file or folder at the top of docs/ gets a line here (a folder, or files inside it). */
 export const DOC_LEVELS: DocEntry[] = [
-  { path: OVERVIEW, level: 'overview', readers: "l'autore e ogni agente, per primo e intero" },
-  { path: CORE, level: 'core', readers: 'ogni sessione, intero: CLAUDE.md e GEMINI.md lo importano' },
-  { path: 'CLAUDE.md', level: 'core', readers: 'Claude Code, con il nucleo' },
-  { path: 'GEMINI.md', level: 'core', readers: 'Gemini CLI, con il nucleo' },
+  { path: OVERVIEW, level: 'overview', readers: "l'autore e ogni agente, per primo e intero: CLAUDE.md e GEMINI.md la importano" },
+  { path: CORE, level: 'core', readers: 'ogni sessione, intero: CLAUDE.md e GEMINI.md lo importano dopo la panoramica' },
+  { path: 'CLAUDE.md', level: 'core', readers: 'Claude Code, con la panoramica e il nucleo' },
+  { path: 'GEMINI.md', level: 'core', readers: 'Gemini CLI, con la panoramica e il nucleo' },
   { path: DETAILS, level: 'detail', readers: 'la sezione del sottosistema che il task tocca' },
   { path: 'docs/glossario.md', level: 'detail', readers: 'chi conia o cerca un nome; tests/glossario.test.ts' },
   { path: 'docs/lingua-interna.md', level: 'detail', readers: 'chi tocca un nome su disco, sul filo o in Lua' },
@@ -284,6 +284,46 @@ export function overviewProblems(root: string): string[] {
   }
 
   if (!linksOf(core).some((l) => l.href === OVERVIEW)) problems.push(`${CORE} non rimanda alla panoramica (${OVERVIEW})`);
+  return problems;
+}
+
+/** The entry files that import the overview before the core, and the pipeline guides that name it (P7 of T524, ADR-0266). */
+export const OVERVIEW_IMPORTERS = [
+  { file: 'CLAUDE.md', overview: '@docs/panoramica.md', core: '@AGENTS.md' },
+  { file: 'GEMINI.md', overview: '@./docs/panoramica.md', core: '@./AGENTS.md' },
+] as const;
+
+export const OVERVIEW_PIPELINE_DOCS = ['docs/pipeline/orchestra.md', 'docs/pipeline/pianifica.md'] as const;
+
+/** Checks that an entry file imports the overview on its own line before the core. */
+export function importOrderProblems(file: string, text: string, overviewImport: string, coreImport: string): string[] {
+  const lines = text.replace(/\r/g, '').split('\n').map((l) => l.trim());
+  const oi = lines.indexOf(overviewImport);
+  const ci = lines.indexOf(coreImport);
+  const problems: string[] = [];
+  if (oi < 0) problems.push(`${file} non importa la panoramica (${overviewImport})`);
+  if (ci < 0) problems.push(`${file} non importa il nucleo (${coreImport})`);
+  if (oi >= 0 && ci >= 0 && oi > ci) problems.push(`${file} importa il nucleo prima della panoramica`);
+  return problems;
+}
+
+/** What is wrong with who loads the overview: CLAUDE.md and GEMINI.md import it before the core; orchestra.md and pianifica.md name it. */
+export function overviewLoadingProblems(root: string): string[] {
+  const read = (file: string) => fs.readFileSync(path.join(root, file), 'utf8');
+  const problems: string[] = [];
+  for (const { file, overview, core } of OVERVIEW_IMPORTERS) {
+    problems.push(...importOrderProblems(file, read(file), overview, core));
+  }
+  for (const file of OVERVIEW_PIPELINE_DOCS) {
+    const text = read(file);
+    const linksOverview = linksOf(text).some(
+      (l) => path.posix.normalize(path.posix.join(path.posix.dirname(file), l.href.split('#')[0])) === OVERVIEW,
+    );
+    if (!text.includes(OVERVIEW) && !linksOverview) {
+      problems.push(`${file} non nomina la panoramica (${OVERVIEW})`);
+    }
+    problems.push(...brokenLinks(root, file).filter((p) => p.includes('panoramica.md')));
+  }
   return problems;
 }
 

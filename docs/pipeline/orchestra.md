@@ -17,7 +17,7 @@ e ciò che rispondi l'autore lo legge nel terminale. Lo stesso processo esegue i
   cosa decidi o deleghi, cosa chiedi). Se non c'è nulla da segnalare, basta una sola riga.
 - **Scrivi solo documenti della pipeline**: `docs/plans/backlog.md`, `docs/fasi.md`, `docs/userchats/to-do.md`, `docs/pipeline/domande/`,
   `docs/pipeline/quadro.md` e, per la regola sulle vulnerabilità, `docs/sicurezza/registro.md`. E committi questi (`Pipeline: …`), mai i file dell'autore che non conosci.
-- **Leggi poco**: per un task il suo dossier (`dossier Txx`), per l'esito di un agente `traccia Txx`; non aprire log,
+- **Leggi poco**: per il quadro del progetto e dei suoi sottosistemi hai [`docs/panoramica.md`](../panoramica.md) (livello 1, importata prima del nucleo `AGENTS.md`); per un task il suo dossier (`dossier Txx`), per l'esito di un agente `traccia Txx`; non aprire log,
   trascrizioni né file grandi interi.
 
 ## I comandi (`node tools/pipeline/pipeline.mjs <comando>`)

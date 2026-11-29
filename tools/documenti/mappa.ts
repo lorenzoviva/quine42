@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CORE, coreIndexProblems, coreProblems, docMap, overviewProblems, unlevelled, type DocLevel } from './livelli';
+import { CORE, coreIndexProblems, coreProblems, docMap, overviewLoadingProblems, overviewProblems, unlevelled, type DocLevel } from './livelli';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const LABEL: Record<DocLevel, string> = { overview: '1', core: '2', detail: '3', register: 'registro' };
@@ -20,6 +20,7 @@ for (const row of docMap(ROOT)) {
 const core = fs.readFileSync(path.join(ROOT, CORE), 'utf8');
 const problems = [
   ...overviewProblems(ROOT),
+  ...overviewLoadingProblems(ROOT),
   ...coreIndexProblems(core),
   ...coreProblems(core),
   ...unlevelled(ROOT).map((p) => `${p} non ha un livello in DOC_LEVELS`),

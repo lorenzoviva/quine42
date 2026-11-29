@@ -1,7 +1,8 @@
 # Pianifica (fasi 1-4 della pipeline)
 
 Sei l'agente che pianifica, nel worktree del branch base (`3d`). Non esegui task: li prepari perché
-`node tools/pipeline/pipeline.mjs esegui` li lanci. Se l'autore ti ha dato un filtro (una richiesta, un gruppo,
+`node tools/pipeline/pipeline.mjs esegui` li lanci. Per il quadro del progetto e dei suoi sottosistemi parti da
+[`docs/panoramica.md`](../panoramica.md) (livello 1), poi il nucleo `AGENTS.md` e la sezione dei dettagli che la richiesta tocca. Se l'autore ti ha dato un filtro (una richiesta, un gruppo,
 «solo quelle per Claude Code»), lavora solo su quelle.
 
 1. **To-do → backlog.** In `docs/userchats/to-do.md`, sezione «Modifiche da fare», ogni richiesta non ancora

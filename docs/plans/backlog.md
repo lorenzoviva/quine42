@@ -7378,7 +7378,7 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Browser: no.
 - Quando è fatto: rapporto con token, tempi, i casi in cui ha aiutato; nulla installato nel progetto.
 
-### T584 · P7 (D/T524): chi carica la panoramica — `da fare` (dipende da T580)
+### T584 · P7 (D/T524): chi carica la panoramica — `fatto` (`6f6f8406`) (dipende da T580)
 - Pipeline: neon · sforzo max · stima 1% · approvato · priorità 3
 - Step: —
 - Contesto: come T578; riga P7 dello studio, risposta 5A.
@@ -7386,6 +7386,7 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Test: `tests/documenti.test.ts`, `tests/pipeline.test.ts` se tocca il prompt dei task; suite intera e typecheck coi turni.
 - Browser: no.
 - Quando è fatto: la traccia di un task lanciato dalla pipeline dice che ha letto la panoramica.
+- Esito: `CLAUDE.md` (`@docs/panoramica.md`) e `GEMINI.md` (`@./docs/panoramica.md`) importano `docs/panoramica.md` prima di `AGENTS.md`; `docs/pipeline/orchestra.md`, `docs/pipeline/pianifica.md`, `tools/pipeline/orchestra.mjs` (`startPage`), `tools/pipeline/config.json` e `tests/fixtures/pipeline-config.json` nominano `docs/panoramica.md` prima di `AGENTS.md`; `tools/pipeline/pipeline.mjs` (`traceOf`, `traccia`), `tools/pipeline/web.mjs` e `docs/pipeline/README.md` rilevano e mostrano la lettura della panoramica (`overview`, senza falsi positivi dal prompt o da import non risolti); aggiunti `overviewLoadingProblems`/`importOrderProblems` in `tools/documenti/livelli.ts` e `mappa.ts`, aggiornato `docs/design/documentazione.md`, aggiunti test in `tests/documenti.test.ts` e `tests/pipeline.test.ts` (incluso `traccia` da CLI); `typecheck` e suite completa verdi nei turni (360/360 file, 4 658 passati, 1 saltato con vitest v4 locale; commit `6f6f8406`); non provata un'esecuzione live di un task da `pipeline.mjs esegui` (non lanciabile dal worktree isolato: verificati solo i controlli su trascrizioni simulate di Claude e agy).
 
 ### T585 · La via diretta verso le API di Anthropic: `AnthropicGate` — `fatto` (`5e4d6bfd`)
 - Pipeline: claude · sforzo high · stima 7% · approvato · priorità 1

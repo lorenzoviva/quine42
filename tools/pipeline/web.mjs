@@ -1852,7 +1852,7 @@ export function renderHtml() {
       const conv = tr?.conversazione || [];
       patchText(document.getElementById('modal-conv-count'), String(conv.length));
       patchHtml(document.getElementById('modal-trace-meta'), tr
-        ? \`AGENTS.md: <strong style="color:\${tr.agents ? 'var(--green)' : 'var(--amber)'}">\${tr.agents ? 'letto ✓' : 'non rilevato'}</strong> · stato: <strong>\${esc(tr.run?.stato || '—')}</strong>\`
+        ? \`Panoramica: <strong style="color:\${tr.overview ? 'var(--green)' : 'var(--amber)'}">\${tr.overview ? 'letta ✓' : 'non rilevata'}</strong> · AGENTS.md: <strong style="color:\${tr.agents ? 'var(--green)' : 'var(--amber)'}">\${tr.agents ? 'letto ✓' : 'non rilevato'}</strong> · stato: <strong>\${esc(tr.run?.stato || '—')}</strong>\`
         : 'Nessuna esecuzione registrata');
 
       const convEl = document.getElementById('mtab-conv');
