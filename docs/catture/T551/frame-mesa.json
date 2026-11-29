@@ -1,0 +1,1624 @@
+{
+  "env": {
+    "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 2070 (0x00001F07) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "size": [
+      1904,
+      985
+    ],
+    "timer": true,
+    "cores": 12,
+    "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+    "webgpu": true
+  },
+  "windy": {
+    "ok": true,
+    "wind": "wind",
+    "declared": false
+  },
+  "rows": [
+    {
+      "label": "avvio, fino al kernel pronto (5.3 s)",
+      "seconds": 6.822400000002236,
+      "fps": 0.8794559099434266,
+      "frameJs": {
+        "median": 393.0999999977648,
+        "p95": 1514,
+        "mean": 468.6499999997516
+      },
+      "tickMs": 9.308333333271245,
+      "tickP95": 21.149999999441206,
+      "ticksPerSecond": 1.7589118198868532,
+      "renderMs": {
+        "median": 14.400000002235174,
+        "mean": 124.0666666670392,
+        "p95": 516.6000000014901
+      },
+      "otherMs": 325.96666666616994,
+      "gpuMs": {
+        "median": 474.843168,
+        "mean": 342.34507199999996,
+        "p95": 876.236032,
+        "n": 4
+      },
+      "calls": 43,
+      "triangles": 2823,
+      "parts": {
+        "disegno: passate three.js (bloom.render)": 97.29713883630428,
+        "kernel: resto del tick": 10.963883675219774,
+        "kernel: Lua (sistemi, hook)": 9.498123827498217,
+        "disegno: rune": 5.37933864959079,
+        "disegno: luoghi (mesh del terreno)": 4.030839587240705,
+        "disegno: entità": 1.5390478424009968,
+        "kernel: solidi": 0.49835834820348845,
+        "disegno: ciò che il vento porta": 0.4250703568002791,
+        "kernel: deriva (ciò che il vento porta)": 0.29315197052718034,
+        "kernel: sviluppo dei luoghi": 0.24917917492080136,
+        "kernel: rune": 0.23452157565729093,
+        "disegno: resto di render": 0.20520637822234622,
+        "kernel: syncRunes": 0.17589118242551582,
+        "kernel: luoghi (updateChunks)": 0.14657598553660922,
+        "kernel: altezze": 0.13191838681913687,
+        "disegno: testi 2D": 0.10260318938419216,
+        "disegno: corona": 0.087945591758796,
+        "disegno: viandante": 0.029315196888906603,
+        "kernel: studio (archive)": 0.01465759871747235,
+        "kernel: acqua": 0.01465759871747235,
+        "disegno: carico dell anello": 0.01465759871747235,
+        "kernel: società (npc.tick)": 0.014657598171434253,
+        "disegno: luci": 0
+      },
+      "perTick": {
+        "kernel: resto del tick": 6.233333332153658,
+        "kernel: Lua (sistemi, hook)": 5.4000000000620885,
+        "kernel: solidi": 0.28333333289871615,
+        "kernel: deriva (ciò che il vento porta)": 0.16666666697710752,
+        "kernel: sviluppo dei luoghi": 0.14166666691501936,
+        "kernel: rune": 0.13333333314706883,
+        "kernel: syncRunes": 0.10000000024835269,
+        "kernel: luoghi (updateChunks)": 0.0833333336437742,
+        "kernel: altezze": 0.07500000018626451,
+        "kernel: studio (archive)": 0.008333333457509676,
+        "kernel: acqua": 0.008333333457509676,
+        "kernel: società (npc.tick)": 0.008333333147068819
+      },
+      "perFrame": {
+        "disegno: passate three.js (bloom.render)": 110.63333333283663,
+        "disegno: rune": 6.116666667163372,
+        "disegno: luoghi (mesh del terreno)": 4.583333333333333,
+        "disegno: entità": 1.75,
+        "disegno: ciò che il vento porta": 0.48333333370586234,
+        "disegno: resto di render": 0.23333333246409893,
+        "disegno: testi 2D": 0.11666666654249032,
+        "disegno: corona": 0.1000000008692344,
+        "disegno: viandante": 0.03333333320915699,
+        "disegno: carico dell anello": 0.016666666915019352,
+        "disegno: luci": 0
+      },
+      "perFrameWorst": {
+        "disegno: luoghi (mesh del terreno)": {
+          "p99": 17.699999999254942,
+          "max": 17.699999999254942,
+          "over4": 3
+        },
+        "disegno: entità": {
+          "p99": 9.199999999254942,
+          "max": 9.199999999254942,
+          "over4": 1
+        },
+        "disegno: rune": {
+          "p99": 36.600000001490116,
+          "max": 36.600000001490116,
+          "over4": 1
+        },
+        "disegno: viandante": {
+          "p99": 0.10000000149011612,
+          "max": 0.10000000149011612,
+          "over4": 0
+        },
+        "disegno: corona": {
+          "p99": 0.20000000298023224,
+          "max": 0.20000000298023224,
+          "over4": 0
+        },
+        "disegno: luci": {
+          "p99": 0,
+          "max": 0,
+          "over4": 0
+        },
+        "disegno: ciò che il vento porta": {
+          "p99": 1.3999999985098839,
+          "max": 1.3999999985098839,
+          "over4": 0
+        },
+        "disegno: passate three.js (bloom.render)": {
+          "p99": 510.30000000074506,
+          "max": 510.30000000074506,
+          "over4": 3
+        },
+        "disegno: carico dell anello": {
+          "p99": 0.10000000149011612,
+          "max": 0.10000000149011612,
+          "over4": 0
+        },
+        "disegno: testi 2D": {
+          "p99": 0.30000000074505806,
+          "max": 0.30000000074505806,
+          "over4": 0
+        },
+        "disegno: resto di render": {
+          "p99": 0.5999999977648258,
+          "max": 0.5999999977648258,
+          "over4": 0
+        }
+      },
+      "terrain": {
+        "jobs": 4,
+        "median": 859.8000000007451,
+        "p95": 883.1999999992549,
+        "max": 883.1999999992549
+      },
+      "workers": {
+        "workers": 5,
+        "jobs": 10,
+        "forms": 6,
+        "formMs": {
+          "median": 1620.699999999255,
+          "p95": 3000,
+          "max": 3000
+        },
+        "busyShare": 0.3853629221386013,
+        "stillOpen": 5
+      },
+      "long": {
+        "n": 5,
+        "ms": 2728,
+        "max": 1518
+      },
+      "slowest": [
+        {
+          "model": "corona-concilio",
+          "ms": 3000
+        },
+        {
+          "model": "corona-nucleo",
+          "ms": 2043.800000000745
+        },
+        {
+          "model": "corona-universo",
+          "ms": 1620.699999999255
+        },
+        {
+          "model": "corona-mondo",
+          "ms": 1593
+        },
+        {
+          "model": "corona-luoghi",
+          "ms": 1405.5
+        },
+        {
+          "model": "corona-sistemi",
+          "ms": 1398.199999999255
+        }
+      ],
+      "kernelAt": 5.277
+    },
+    {
+      "label": "caricamento a freddo (fino a 12 s dopo il kernel)",
+      "seconds": 12.281300000000744,
+      "fps": 61.149878270211985,
+      "frameJs": {
+        "median": 12.199999999254942,
+        "p95": 31.200000002980232,
+        "mean": 14.677896138454246
+      },
+      "tickMs": 6.604057971069563,
+      "tickP95": 8.900000000372529,
+      "ticksPerSecond": 56.1829773720989,
+      "renderMs": {
+        "median": 6.5,
+        "mean": 8.51211717701486,
+        "p95": 13.800000000745058
+      },
+      "otherMs": 0.09813581891209086,
+      "gpuMs": {
+        "median": 5.541888,
+        "mean": 7.561557787234044,
+        "p95": 13.343104,
+        "n": 752
+      },
+      "calls": 312,
+      "triangles": 7865639,
+      "parts": {
+        "kernel: Lua (sistemi, hook)": 270.8100933890308,
+        "disegno: passate three.js (bloom.render)": 229.24283259446963,
+        "disegno: entità": 139.20350452117384,
+        "kernel: solidi": 41.03800086309832,
+        "disegno: ciò che il vento porta": 40.468028628888625,
+        "disegno: testi 2D": 39.02681312244762,
+        "disegno: luoghi (mesh del terreno)": 33.807495941479935,
+        "kernel: resto del tick": 29.565274044940516,
+        "kernel: altezze": 16.2849209777233,
+        "disegno: resto di render": 15.04726698774667,
+        "kernel: rune": 12.580101451720292,
+        "disegno: corona": 11.9368470768735,
+        "disegno: rune": 9.518536304507373,
+        "kernel: deriva (ciò che il vento porta)": 7.0269434072773285,
+        "kernel: sviluppo dei luoghi": 2.687011958847653,
+        "kernel: luoghi (updateChunks)": 2.491592909363257,
+        "disegno: viandante": 1.946048058500336,
+        "kernel: società (npc.tick)": 1.2457964551366238,
+        "kernel: studio (archive)": 0.30127103771827307,
+        "kernel: syncRunes": 0.22798889313788503,
+        "disegno: luci": 0.21170397343445227,
+        "disegno: carico dell anello": 0.10585198671722613,
+        "kernel: acqua": 0.06513968336368535
+      },
+      "perTick": {
+        "kernel: Lua (sistemi, hook)": 4.820144927447688,
+        "kernel: solidi": 0.7304347826086957,
+        "kernel: resto del tick": 0.5262318842436956,
+        "kernel: altezze": 0.2898550724691671,
+        "kernel: rune": 0.2239130434188722,
+        "kernel: deriva (ciò che il vento porta)": 0.12507246386637721,
+        "kernel: sviluppo dei luoghi": 0.04782608691332997,
+        "kernel: luoghi (updateChunks)": 0.04434782608371714,
+        "kernel: società (npc.tick)": 0.022173913049957028,
+        "kernel: studio (archive)": 0.005362318834100944,
+        "kernel: syncRunes": 0.004057971004774605,
+        "kernel: acqua": 0.0011594202801369238
+      },
+      "perFrame": {
+        "disegno: passate three.js (bloom.render)": 3.748868175689255,
+        "disegno: entità": 2.2764314248681705,
+        "disegno: ciò che il vento porta": 0.6617842876165113,
+        "disegno: testi 2D": 0.6382157123844807,
+        "disegno: luoghi (mesh del terreno)": 0.5528628494089517,
+        "disegno: resto di render": 0.24607190420322825,
+        "disegno: corona": 0.1952063914849739,
+        "disegno: rune": 0.15565912106065713,
+        "disegno: viandante": 0.03182423438197287,
+        "disegno: luci": 0.003462050611106121,
+        "disegno: carico dell anello": 0.0017310253055530605
+      },
+      "perFrameWorst": {
+        "disegno: luoghi (mesh del terreno)": {
+          "p99": 4.900000002235174,
+          "max": 14.699999999254942,
+          "over4": 11
+        },
+        "disegno: entità": {
+          "p99": 5.5,
+          "max": 65.70000000298023,
+          "over4": 19
+        },
+        "disegno: rune": {
+          "p99": 0.4000000022351742,
+          "max": 3,
+          "over4": 0
+        },
+        "disegno: viandante": {
+          "p99": 0.19999999925494194,
+          "max": 3.5,
+          "over4": 0
+        },
+        "disegno: corona": {
+          "p99": 3.800000000745058,
+          "max": 17.199999999254942,
+          "over4": 6
+        },
+        "disegno: luci": {
+          "p99": 0.10000000149011612,
+          "max": 0.10000000149011612,
+          "over4": 0
+        },
+        "disegno: ciò che il vento porta": {
+          "p99": 1.8999999985098839,
+          "max": 2.199999999254942,
+          "over4": 0
+        },
+        "disegno: passate three.js (bloom.render)": {
+          "p99": 8.299999997019768,
+          "max": 178.20000000298023,
+          "over4": 105
+        },
+        "disegno: carico dell anello": {
+          "p99": 0.10000000149011612,
+          "max": 0.10000000149011612,
+          "over4": 0
+        },
+        "disegno: testi 2D": {
+          "p99": 1.7999999970197678,
+          "max": 15.699999999254942,
+          "over4": 3
+        },
+        "disegno: resto di render": {
+          "p99": 2.5,
+          "max": 5.399999998509884,
+          "over4": 1
+        }
+      },
+      "terrain": {
+        "jobs": 98,
+        "median": 14.399999998509884,
+        "p95": 162,
+        "max": 232.20000000298023
+      },
+      "workers": {
+        "workers": 5,
+        "jobs": 351,
+        "forms": 253,
+        "formMs": {
+          "median": 37.399999998509884,
+          "p95": 415.69999999925494,
+          "max": 2856.300000000745
+        },
+        "busyShare": 0.47605058096400527,
+        "stillOpen": 0
+      },
+      "long": {
+        "n": 8,
+        "ms": 1073,
+        "max": 284
+      },
+      "slowest": [
+        {
+          "model": "corona-magia",
+          "ms": 2856.300000000745
+        },
+        {
+          "model": "corona-cose",
+          "ms": 1186.699999999255
+        },
+        {
+          "model": "circuito-3D",
+          "ms": 1041.3999999985099
+        },
+        {
+          "model": "circuito-3D",
+          "ms": 1022.9000000022352
+        },
+        {
+          "model": "circuito-3D",
+          "ms": 998.0999999977648
+        },
+        {
+          "model": "corona-persone",
+          "ms": 953.3000000007451
+        },
+        {
+          "model": "corona-galleria",
+          "ms": 948.3000000007451
+        },
+        {
+          "model": "circuito-3D",
+          "ms": 904.6999999992549
+        }
+      ],
+      "settled": 12,
+      "kernelAt": 5.277
+    },
+    {
+      "label": "la partenza col vento, la camera più lontana, le particelle nascoste",
+      "seconds": 6.019599999997765,
+      "fps": 100.33889294973491,
+      "frameJs": {
+        "median": 10.699999999254942,
+        "p95": 14.599999997764826,
+        "mean": 9.547350993447795
+      },
+      "tickMs": 5.916620498610831,
+      "tickP95": 8.099999997764826,
+      "ticksPerSecond": 59.970762176911094,
+      "renderMs": {
+        "median": 5.5,
+        "mean": 5.935761589378069,
+        "p95": 8.200000002980232
+      },
+      "otherMs": 0.07533112592649775,
+      "gpuMs": {
+        "median": 5.138432,
+        "mean": 5.240726198675497,
+        "p95": 6.35392,
+        "n": 604
+      },
+      "calls": 305,
+      "triangles": 7848606,
+      "parts": {
+        "disegno: passate three.js (bloom.render)": 287.4111236649127,
+        "kernel: Lua (sistemi, hook)": 240.13223469511834,
+        "disegno: entità": 204.36573859218456,
+        "kernel: solidi": 51.34892683802152,
+        "disegno: testi 2D": 44.986377824509404,
+        "kernel: altezze": 25.433583628313766,
+        "disegno: luoghi (mesh del terreno)": 23.838793281498138,
+        "kernel: resto del tick": 17.19383349030991,
+        "disegno: resto di render": 12.127051632579853,
+        "disegno: rune": 11.529005249893837,
+        "kernel: rune": 11.063858063910368,
+        "disegno: corona": 8.405874135429189,
+        "kernel: deriva (ciò che il vento porta)": 5.349192626123276,
+        "kernel: luoghi (updateChunks)": 2.2758987300708915,
+        "disegno: viandante": 2.1429995327494855,
+        "kernel: sviluppo dei luoghi": 1.5781779551182769,
+        "disegno: luci": 0.33224798989978443,
+        "disegno: carico dell anello": 0.29902319227129825,
+        "kernel: società (npc.tick)": 0.19934879257837845,
+        "kernel: studio (archive)": 0.16612399556875235,
+        "disegno: ciò che il vento porta": 0.1495115958262191,
+        "kernel: syncRunes": 0.0498371992275998,
+        "kernel: acqua": 0.033224798866206426
+      },
+      "perTick": {
+        "kernel: Lua (sistemi, hook)": 4.004155124571184,
+        "kernel: solidi": 0.8562326869640985,
+        "kernel: altezze": 0.4240997230164562,
+        "kernel: resto del tick": 0.2867036013247399,
+        "kernel: rune": 0.18448753463016654,
+        "kernel: deriva (ciò che il vento porta)": 0.08919667571246459,
+        "kernel: luoghi (updateChunks)": 0.03795013849177189,
+        "kernel: sviluppo dei luoghi": 0.02631578952528103,
+        "kernel: società (npc.tick)": 0.00332409970028909,
+        "kernel: studio (archive)": 0.0027700831128124387,
+        "kernel: syncRunes": 0.0008310249431311589,
+        "kernel: acqua": 0.0005540166184347422
+      },
+      "perFrame": {
+        "disegno: passate three.js (bloom.render)": 2.864403973530904,
+        "disegno: entità": 2.036754966935525,
+        "disegno: testi 2D": 0.4483443707819806,
+        "disegno: luoghi (mesh del terreno)": 0.23758278151863063,
+        "disegno: resto di render": 0.12086092716465328,
+        "disegno: rune": 0.11490066225535625,
+        "disegno: corona": 0.08377483434703768,
+        "disegno: viandante": 0.021357615873069558,
+        "disegno: luci": 0.0033112582781456954,
+        "disegno: carico dell anello": 0.002980132463900064,
+        "disegno: ciò che il vento porta": 0.0014900662288661825
+      },
+      "perFrameWorst": {
+        "disegno: luoghi (mesh del terreno)": {
+          "p99": 0.6000000014901161,
+          "max": 1.199999999254942,
+          "over4": 0
+        },
+        "disegno: entità": {
+          "p99": 3.800000000745058,
+          "max": 6.099999997764826,
+          "over4": 5
+        },
+        "disegno: rune": {
+          "p99": 0.29999999701976776,
+          "max": 0.4000000022351742,
+          "over4": 0
+        },
+        "disegno: viandante": {
+          "p99": 0.10000000149011612,
+          "max": 0.19999999925494194,
+          "over4": 0
+        },
+        "disegno: corona": {
+          "p99": 0.20000000298023224,
+          "max": 0.30000000074505806,
+          "over4": 0
+        },
+        "disegno: luci": {
+          "p99": 0.10000000149011612,
+          "max": 0.10000000149011612,
+          "over4": 0
+        },
+        "disegno: ciò che il vento porta": {
+          "p99": 0.09999999776482582,
+          "max": 0.10000000149011612,
+          "over4": 0
+        },
+        "disegno: passate three.js (bloom.render)": {
+          "p99": 7.800000000745058,
+          "max": 12.100000001490116,
+          "over4": 46
+        },
+        "disegno: carico dell anello": {
+          "p99": 0.10000000149011612,
+          "max": 0.10000000149011612,
+          "over4": 0
+        },
+        "disegno: testi 2D": {
+          "p99": 0.9000000022351742,
+          "max": 1.5,
+          "over4": 0
+        },
+        "disegno: resto di render": {
+          "p99": 1,
+          "max": 2.399999998509884,
+          "over4": 0
+        }
+      },
+      "terrain": {
+        "jobs": 0,
+        "median": 0,
+        "p95": 0,
+        "max": 0
+      },
+      "workers": {
+        "workers": 0,
+        "jobs": 0,
+        "forms": 0,
+        "formMs": {
+          "median": 0,
+          "p95": 0,
+          "max": 0
+        },
+        "busyShare": 0,
+        "stillOpen": 0
+      },
+      "long": {
+        "n": 0,
+        "ms": 0,
+        "max": 0
+      },
+      "slowest": []
+    },
+    {
+      "label": "come il mondo le perde (726 particelle, tetto 2000)",
+      "seconds": 6.028300000000745,
+      "fps": 91.56810377717296,
+      "frameJs": {
+        "median": 11.5,
+        "p95": 15.200000002980232,
+        "mean": 10.486594202975486
+      },
+      "tickMs": 5.896408839768715,
+      "tickP95": 7.800000000745058,
+      "ticksPerSecond": 60.05009704227648,
+      "renderMs": {
+        "median": 6.199999999254942,
+        "mean": 6.540579710162474,
+        "p95": 8.399999998509884
+      },
+      "otherMs": 0.07916666673280406,
+      "gpuMs": {
+        "median": 5.294048,
+        "mean": 5.434378492753622,
+        "p95": 6.829248,
+        "n": 552
+      },
+      "calls": 308,
+      "triangles": 7857270,
+      "parts": {
+        "disegno: passate three.js (bloom.render)": 253.9024268824086,
+        "kernel: Lua (sistemi, hook)": 241.47769687162702,
+        "disegno: entità": 185.2595258918023,
+        "disegno: ciò che il vento porta": 67.21629647437217,
+        "kernel: solidi": 51.855415297630245,
+        "disegno: testi 2D": 40.90705506154914,
+        "kernel: altezze": 24.700164224535307,
+        "disegno: luoghi (mesh del terreno)": 21.316125620525725,
+        "kernel: resto del tick": 16.472305620312603,
+        "disegno: rune": 10.716122287640125,
+        "kernel: rune": 10.566826460949786,
+        "disegno: resto di render": 10.052585298185866,
+        "disegno: corona": 7.730205866303286,
+        "kernel: deriva (ciò che il vento porta)": 4.6613473102385035,
+        "kernel: sviluppo dei luoghi": 1.857903556629469,
+        "kernel: luoghi (updateChunks)": 1.8081382759162972,
+        "disegno: viandante": 1.4763697882957871,
+        "kernel: società (npc.tick)": 0.36494534225324726,
+        "disegno: luci": 0.24882636834174215,
+        "kernel: studio (archive)": 0.16588424720907338,
+        "kernel: syncRunes": 0.13270739690210492,
+        "disegno: carico dell anello": 0.08294212360453669,
+        "kernel: acqua": 0.016588424844500734
+      },
+      "perTick": {
+        "kernel: Lua (sistemi, hook)": 4.021270718374058,
+        "kernel: solidi": 0.8635359117092348,
+        "kernel: altezze": 0.41132596683642153,
+        "kernel: resto del tick": 0.27430939218492467,
+        "kernel: rune": 0.17596685070318083,
+        "kernel: deriva (ciò che il vento porta)": 0.07762430936550896,
+        "kernel: sviluppo dei luoghi": 0.030939226548151417,
+        "kernel: luoghi (updateChunks)": 0.030110497151125862,
+        "kernel: società (npc.tick)": 0.006077348084821885,
+        "kernel: studio (archive)": 0.0027624309598082335,
+        "kernel: syncRunes": 0.002209944753439387,
+        "kernel: acqua": 0.0002762430980389948
+      },
+      "perFrame": {
+        "disegno: passate three.js (bloom.render)": 2.77282608691198,
+        "disegno: entità": 2.0231884056769744,
+        "disegno: ciò che il vento porta": 0.7340579710806302,
+        "disegno: testi 2D": 0.4467391304847231,
+        "disegno: luoghi (mesh del terreno)": 0.23278985521418677,
+        "disegno: rune": 0.117028985482951,
+        "disegno: resto di render": 0.10978260861061838,
+        "disegno: corona": 0.08442028989826424,
+        "disegno: viandante": 0.0161231883963489,
+        "disegno: luci": 0.0027173912975991116,
+        "disegno: carico dell anello": 0.0009057971081979897
+      },
+      "perFrameWorst": {
+        "disegno: luoghi (mesh del terreno)": {
+          "p99": 0.6000000014901161,
+          "max": 1.3999999985098839,
+          "over4": 0
+        },
+        "disegno: entità": {
+          "p99": 4,
+          "max": 5.899999998509884,
+          "over4": 3
+        },
+        "disegno: rune": {
+          "p99": 0.30000000074505806,
+          "max": 0.4000000022351742,
+          "over4": 0
+        },
+        "disegno: viandante": {
+          "p99": 0.10000000149011612,
+          "max": 0.10000000149011612,
+          "over4": 0
+        },
+        "disegno: corona": {
+          "p99": 0.20000000298023224,
+          "max": 0.30000000074505806,
+          "over4": 0
+        },
+        "disegno: luci": {
+          "p99": 0.10000000149011612,
+          "max": 0.10000000149011612,
+          "over4": 0
+        },
+        "disegno: ciò che il vento porta": {
+          "p99": 1.800000000745058,
+          "max": 3.099999997764826,
+          "over4": 0
+        },
+        "disegno: passate three.js (bloom.render)": {
+          "p99": 6.199999999254942,
+          "max": 10.199999999254942,
+          "over4": 21
+        },
+        "disegno: carico dell anello": {
+          "p99": 0,
+          "max": 0.10000000149011612,
+          "over4": 0
+        },
+        "disegno: testi 2D": {
+          "p99": 1,
+          "max": 1.3999999985098839,
+          "over4": 0
+        },
+        "disegno: resto di render": {
+          "p99": 0.8999999985098839,
+          "max": 1.3999999985098839,
+          "over4": 0
+        }
+      },
+      "terrain": {
+        "jobs": 0,
+        "median": 0,
+        "p95": 0,
+        "max": 0
+      },
+      "workers": {
+        "workers": 0,
+        "jobs": 0,
+        "forms": 0,
+        "formMs": {
+          "median": 0,
+          "p95": 0,
+          "max": 0
+        },
+        "busyShare": 0,
+        "stillOpen": 0
+      },
+      "long": {
+        "n": 0,
+        "ms": 0,
+        "max": 0
+      },
+      "slowest": [],
+      "particles": {
+        "drawn": 726,
+        "ms": 0.8,
+        "cap": 2000,
+        "room": 8000,
+        "kinds": {
+          "snow": 98,
+          "pollen": 284,
+          "fluff": 568,
+          "leaf": 310,
+          "dust": 62
+        }
+      }
+    },
+    {
+      "label": "al tetto 1000 (996 particelle, le nascite spinte)",
+      "seconds": 6.038199999999255,
+      "fps": 83.46858335266506,
+      "frameJs": {
+        "median": 11.600000001490116,
+        "p95": 17.800000000745058,
+        "mean": 11.507936507825637
+      },
+      "tickMs": 6.0077134986862175,
+      "tickP95": 8.699999999254942,
+      "ticksPerSecond": 60.11725348614567,
+      "renderMs": {
+        "median": 6.5,
+        "mean": 7.10456349194375,
+        "p95": 10.400000002235174
+      },
+      "otherMs": 0.07638888885193164,
+      "gpuMs": {
+        "median": 5.668864,
+        "mean": 5.8965267936507955,
+        "p95": 7.553344,
+        "n": 504
+      },
+      "calls": 308,
+      "triangles": 7860572,
+      "parts": {
+        "disegno: passate three.js (bloom.render)": 247.3419230964795,
+        "kernel: Lua (sistemi, hook)": 243.94687157872445,
+        "disegno: entità": 175.00248418516045,
+        "disegno: ciò che il vento porta": 80.80222581878132,
+        "kernel: solidi": 54.486436354594964,
+        "disegno: testi 2D": 39.3329137828748,
+        "kernel: altezze": 23.914411593555922,
+        "disegno: luoghi (mesh del terreno)": 20.254380443395313,
+        "kernel: resto del tick": 17.869563780124814,
+        "kernel: rune": 11.67566493387665,
+        "disegno: resto di render": 11.062899536020927,
+        "disegno: rune": 10.085787153016051,
+        "disegno: corona": 7.253817365382337,
+        "kernel: deriva (ciò che il vento porta)": 4.537776156360735,
+        "kernel: sviluppo dei luoghi": 2.086714582829501,
+        "kernel: luoghi (updateChunks)": 2.0370309009051395,
+        "disegno: viandante": 1.672683908352544,
+        "kernel: società (npc.tick)": 0.43059189664379555,
+        "kernel: studio (archive)": 0.16561226793992134,
+        "disegno: luci": 0.14905104207135988,
+        "disegno: carico dell anello": 0.04968368007349951,
+        "kernel: syncRunes": 0.016561227102469024,
+        "kernel: acqua": 0
+      },
+      "perTick": {
+        "kernel: Lua (sistemi, hook)": 4.057851239577059,
+        "kernel: solidi": 0.9063360881440075,
+        "kernel: altezze": 0.3977961434826214,
+        "kernel: resto del tick": 0.2972451791105684,
+        "kernel: rune": 0.19421487604332036,
+        "kernel: deriva (ciò che il vento porta)": 0.07548209362901932,
+        "kernel: sviluppo dei luoghi": 0.03471074378523288,
+        "kernel: luoghi (updateChunks)": 0.033884297481663626,
+        "kernel: società (npc.tick)": 0.007162534408579188,
+        "kernel: studio (archive)": 0.0027548209263766107,
+        "kernel: syncRunes": 0.00027548209776891494,
+        "kernel: acqua": 0
+      },
+      "perFrame": {
+        "disegno: passate three.js (bloom.render)": 2.9632936508749568,
+        "disegno: entità": 2.096626984140289,
+        "disegno: ciò che il vento porta": 0.9680555554343357,
+        "disegno: testi 2D": 0.4712301587375502,
+        "disegno: luoghi (mesh del terreno)": 0.24265873014542555,
+        "disegno: resto di render": 0.13253968249681214,
+        "disegno: rune": 0.12083333330820241,
+        "disegno: corona": 0.08690476193580599,
+        "disegno: viandante": 0.020039682490898977,
+        "disegno: luci": 0.001785714290149155,
+        "disegno: carico dell anello": 0.000595238089324936
+      },
+      "perFrameWorst": {
+        "disegno: luoghi (mesh del terreno)": {
+          "p99": 0.6999999992549419,
+          "max": 0.8000000007450581,
+          "over4": 0
+        },
+        "disegno: entità": {
+          "p99": 4.300000000745058,
+          "max": 5.600000001490116,
+          "over4": 8
+        },
+        "disegno: rune": {
+          "p99": 0.30000000074505806,
+          "max": 0.5,
+          "over4": 0
+        },
+        "disegno: viandante": {
+          "p99": 0.10000000149011612,
+          "max": 0.19999999925494194,
+          "over4": 0
+        },
+        "disegno: corona": {
+          "p99": 0.20000000298023224,
+          "max": 0.30000000074505806,
+          "over4": 0
+        },
+        "disegno: luci": {
+          "p99": 0.10000000149011612,
+          "max": 0.10000000149011612,
+          "over4": 0
+        },
+        "disegno: ciò che il vento porta": {
+          "p99": 2.399999998509884,
+          "max": 2.899999998509884,
+          "over4": 0
+        },
+        "disegno: passate three.js (bloom.render)": {
+          "p99": 6.799999997019768,
+          "max": 8.800000000745058,
+          "over4": 51
+        },
+        "disegno: carico dell anello": {
+          "p99": 0,
+          "max": 0.10000000149011612,
+          "over4": 0
+        },
+        "disegno: testi 2D": {
+          "p99": 1,
+          "max": 2.100000001490116,
+          "over4": 0
+        },
+        "disegno: resto di render": {
+          "p99": 0.8999999947845936,
+          "max": 2.099999997764826,
+          "over4": 0
+        }
+      },
+      "terrain": {
+        "jobs": 0,
+        "median": 0,
+        "p95": 0,
+        "max": 0
+      },
+      "workers": {
+        "workers": 0,
+        "jobs": 0,
+        "forms": 0,
+        "formMs": {
+          "median": 0,
+          "p95": 0,
+          "max": 0
+        },
+        "busyShare": 0,
+        "stillOpen": 0
+      },
+      "long": {
+        "n": 0,
+        "ms": 0,
+        "max": 0
+      },
+      "slowest": [],
+      "particles": {
+        "drawn": 996,
+        "ms": 0.9,
+        "cap": 1000,
+        "room": 8000,
+        "kinds": {
+          "snow": 98,
+          "pollen": 284,
+          "fluff": 568,
+          "leaf": 310,
+          "dust": 62
+        }
+      }
+    },
+    {
+      "label": "al tetto 2000 (1997 particelle, le nascite spinte)",
+      "seconds": 6.029,
+      "fps": 77.2930834300879,
+      "frameJs": {
+        "median": 12.599999997764826,
+        "p95": 18,
+        "mean": 12.48326180274938
+      },
+      "tickMs": 6.101657458658212,
+      "tickP95": 9,
+      "ticksPerSecond": 60.04312489633438,
+      "renderMs": {
+        "median": 7.299999997019768,
+        "mean": 7.65815450638021,
+        "p95": 10
+      },
+      "otherMs": 0.08519313320549517,
+      "gpuMs": {
+        "median": 6.071936,
+        "mean": 6.250190145922748,
+        "p95": 7.653856,
+        "n": 466
+      },
+      "calls": 308,
+      "triangles": 7872498,
+      "parts": {
+        "kernel: Lua (sistemi, hook)": 239.82418311593307,
+        "disegno: passate three.js (bloom.render)": 227.367722680664,
+        "disegno: entità": 155.01741582253104,
+        "disegno: ciò che il vento porta": 129.82252445260394,
+        "kernel: solidi": 60.93879582180888,
+        "disegno: testi 2D": 35.86000994312504,
+        "kernel: altezze": 24.000663462291605,
+        "kernel: resto del tick": 19.091059883068127,
+        "disegno: luoghi (mesh del terreno)": 17.498756016313113,
+        "kernel: rune": 11.826173489337776,
+        "disegno: resto di render": 9.006468735191632,
+        "disegno: rune": 8.84060374743647,
+        "disegno: corona": 6.833637428285669,
+        "kernel: deriva (ciò che il vento porta)": 5.357439033619146,
+        "kernel: luoghi (updateChunks)": 2.355282805856335,
+        "kernel: sviluppo dei luoghi": 2.222590813922099,
+        "disegno: viandante": 1.3932658800894515,
+        "kernel: società (npc.tick)": 0.48100845948501814,
+        "disegno: luci": 0.24879747885221432,
+        "kernel: studio (archive)": 0.21562448303128856,
+        "kernel: acqua": 0.03317299767461142,
+        "disegno: carico dell anello": 0.0331729970567162,
+        "kernel: syncRunes": 0.01658649883730571
+      },
+      "perTick": {
+        "kernel: Lua (sistemi, hook)": 3.99419889504409,
+        "kernel: solidi": 1.0149171270985795,
+        "kernel: altezze": 0.3997237569451826,
+        "kernel: resto del tick": 0.3179558012017064,
+        "kernel: rune": 0.19696132587629128,
+        "kernel: deriva (ciò che il vento porta)": 0.08922651915383932,
+        "kernel: luoghi (updateChunks)": 0.03922651943786697,
+        "kernel: sviluppo dei luoghi": 0.0370165746329733,
+        "kernel: società (npc.tick)": 0.00801104972993142,
+        "kernel: studio (archive)": 0.003591160243634361,
+        "kernel: acqua": 0.0005524861960779896,
+        "kernel: syncRunes": 0.0002762430980389948
+      },
+      "perFrame": {
+        "disegno: passate three.js (bloom.render)": 2.9416309013770885,
+        "disegno: entità": 2.00557939912884,
+        "disegno: ciò che il vento porta": 1.6796137337440968,
+        "disegno: testi 2D": 0.46394849774055985,
+        "disegno: luoghi (mesh del terreno)": 0.22639484983337282,
+        "disegno: resto di render": 0.11652360515980761,
+        "disegno: rune": 0.11437768238904394,
+        "disegno: corona": 0.08841201728569592,
+        "disegno: viandante": 0.018025751053775328,
+        "disegno: luci": 0.003218884120171674,
+        "disegno: carico dell anello": 0.00042918454775738615
+      },
+      "perFrameWorst": {
+        "disegno: luoghi (mesh del terreno)": {
+          "p99": 0.3999999985098839,
+          "max": 0.5,
+          "over4": 0
+        },
+        "disegno: entità": {
+          "p99": 4,
+          "max": 7.199999999254942,
+          "over4": 4
+        },
+        "disegno: rune": {
+          "p99": 0.30000000074505806,
+          "max": 0.30000000074505806,
+          "over4": 0
+        },
+        "disegno: viandante": {
+          "p99": 0.10000000149011612,
+          "max": 0.10000000149011612,
+          "over4": 0
+        },
+        "disegno: corona": {
+          "p99": 0.20000000298023224,
+          "max": 1.0999999977648258,
+          "over4": 0
+        },
+        "disegno: luci": {
+          "p99": 0.10000000149011612,
+          "max": 0.10000000149011612,
+          "over4": 0
+        },
+        "disegno: ciò che il vento porta": {
+          "p99": 4.199999999254942,
+          "max": 7.199999999254942,
+          "over4": 6
+        },
+        "disegno: passate three.js (bloom.render)": {
+          "p99": 5.600000001490116,
+          "max": 12.900000002235174,
+          "over4": 30
+        },
+        "disegno: carico dell anello": {
+          "p99": 0,
+          "max": 0.10000000149011612,
+          "over4": 0
+        },
+        "disegno: testi 2D": {
+          "p99": 1,
+          "max": 1.5999999977648258,
+          "over4": 0
+        },
+        "disegno: resto di render": {
+          "p99": 0.8999999947845936,
+          "max": 1.3999999985098839,
+          "over4": 0
+        }
+      },
+      "terrain": {
+        "jobs": 0,
+        "median": 0,
+        "p95": 0,
+        "max": 0
+      },
+      "workers": {
+        "workers": 0,
+        "jobs": 0,
+        "forms": 0,
+        "formMs": {
+          "median": 0,
+          "p95": 0,
+          "max": 0
+        },
+        "busyShare": 0,
+        "stillOpen": 0
+      },
+      "long": {
+        "n": 0,
+        "ms": 0,
+        "max": 0
+      },
+      "slowest": [],
+      "particles": {
+        "drawn": 1997,
+        "ms": 1.8,
+        "cap": 2000,
+        "room": 8000,
+        "kinds": {
+          "snow": 98,
+          "pollen": 284,
+          "fluff": 568,
+          "leaf": 310,
+          "dust": 62
+        }
+      }
+    },
+    {
+      "label": "al tetto 4000 (3982 particelle, le nascite spinte)",
+      "seconds": 6.031700000002981,
+      "fps": 66.48208631062583,
+      "frameJs": {
+        "median": 14.300000000745058,
+        "p95": 21.100000001490116,
+        "mean": 14.539900249385848
+      },
+      "tickMs": 6.020994475162819,
+      "tickP95": 8.899999998509884,
+      "ticksPerSecond": 60.01624749238542,
+      "renderMs": {
+        "median": 8.600000001490116,
+        "mean": 9.028428927612053,
+        "p95": 11.399999998509884
+      },
+      "otherMs": 0.07605985042980484,
+      "gpuMs": {
+        "median": 6.617024,
+        "mean": 6.693286783042399,
+        "p95": 7.998624,
+        "n": 401
+      },
+      "calls": 308,
+      "triangles": 7896410,
+      "parts": {
+        "kernel: Lua (sistemi, hook)": 244.02738862846826,
+        "disegno: ciò che il vento porta": 212.14582953410445,
+        "disegno: passate three.js (bloom.render)": 186.53116037385996,
+        "disegno: entità": 132.79838188355765,
+        "kernel: solidi": 55.937795312008554,
+        "disegno: testi 2D": 30.07444003657641,
+        "kernel: altezze": 23.69149659027109,
+        "kernel: resto del tick": 17.04328797563716,
+        "disegno: luoghi (mesh del terreno)": 15.186431681842237,
+        "kernel: rune": 11.273770241629855,
+        "disegno: resto di render": 8.704013795638035,
+        "disegno: rune": 7.493741399478192,
+        "disegno: corona": 6.084520114873928,
+        "kernel: deriva (ciò che il vento porta)": 4.5758243916060195,
+        "kernel: luoghi (updateChunks)": 2.105542384895462,
+        "kernel: sviluppo dei luoghi": 1.972909795481401,
+        "disegno: viandante": 1.0113235095682764,
+        "kernel: studio (archive)": 0.38131870089601644,
+        "kernel: società (npc.tick)": 0.232107033636272,
+        "disegno: luci": 0.18236981183397583,
+        "kernel: syncRunes": 0.09947444298697371,
+        "kernel: acqua": 0.016579074139971603,
+        "disegno: carico dell anello": 0.016579073522352973
+      },
+      "perTick": {
+        "kernel: Lua (sistemi, hook)": 4.066022099422816,
+        "kernel: solidi": 0.9320441988497479,
+        "kernel: altezze": 0.3947513811701898,
+        "kernel: resto del tick": 0.2839779007809432,
+        "kernel: rune": 0.1878453037747856,
+        "kernel: deriva (ciò che il vento porta)": 0.07624309387531399,
+        "kernel: luoghi (updateChunks)": 0.03508287293640948,
+        "kernel: sviluppo dei luoghi": 0.03287292821384267,
+        "kernel: studio (archive)": 0.0063535911828608805,
+        "kernel: società (npc.tick)": 0.003867403300509927,
+        "kernel: syncRunes": 0.0016574585573613974,
+        "kernel: acqua": 0.0002762430980389948
+      },
+      "perFrame": {
+        "disegno: ciò che il vento porta": 3.1910224438939903,
+        "disegno: passate three.js (bloom.render)": 2.805735660916626,
+        "disegno: entità": 1.9975062344325452,
+        "disegno: testi 2D": 0.4523690772286972,
+        "disegno: luoghi (mesh del terreno)": 0.228428927619484,
+        "disegno: resto di render": 0.1309226932947029,
+        "disegno: rune": 0.11271820448692005,
+        "disegno: corona": 0.0915211969498833,
+        "disegno: viandante": 0.01521197010639897,
+        "disegno: luci": 0.0027431421297744027,
+        "disegno: carico dell anello": 0.00024937655302949085
+      },
+      "perFrameWorst": {
+        "disegno: luoghi (mesh del terreno)": {
+          "p99": 0.5,
+          "max": 1.199999999254942,
+          "over4": 0
+        },
+        "disegno: entità": {
+          "p99": 3.699999999254942,
+          "max": 5,
+          "over4": 2
+        },
+        "disegno: rune": {
+          "p99": 0.30000000074505806,
+          "max": 0.4000000022351742,
+          "over4": 0
+        },
+        "disegno: viandante": {
+          "p99": 0.10000000149011612,
+          "max": 0.10000000149011612,
+          "over4": 0
+        },
+        "disegno: corona": {
+          "p99": 0.20000000298023224,
+          "max": 0.30000000074505806,
+          "over4": 0
+        },
+        "disegno: luci": {
+          "p99": 0.10000000149011612,
+          "max": 0.10000000149011612,
+          "over4": 0
+        },
+        "disegno: ciò che il vento porta": {
+          "p99": 5.800000000745058,
+          "max": 8.599999997764826,
+          "over4": 31
+        },
+        "disegno: passate three.js (bloom.render)": {
+          "p99": 5.899999998509884,
+          "max": 9.100000001490116,
+          "over4": 15
+        },
+        "disegno: carico dell anello": {
+          "p99": 0,
+          "max": 0.09999999776482582,
+          "over4": 0
+        },
+        "disegno: testi 2D": {
+          "p99": 0.8000000007450581,
+          "max": 1.199999999254942,
+          "over4": 0
+        },
+        "disegno: resto di render": {
+          "p99": 0.9000000022351742,
+          "max": 1.5,
+          "over4": 0
+        }
+      },
+      "terrain": {
+        "jobs": 0,
+        "median": 0,
+        "p95": 0,
+        "max": 0
+      },
+      "workers": {
+        "workers": 0,
+        "jobs": 0,
+        "forms": 0,
+        "formMs": {
+          "median": 0,
+          "p95": 0,
+          "max": 0
+        },
+        "busyShare": 0,
+        "stillOpen": 0
+      },
+      "long": {
+        "n": 0,
+        "ms": 0,
+        "max": 0
+      },
+      "slowest": [],
+      "particles": {
+        "drawn": 3982,
+        "ms": 3,
+        "cap": 4000,
+        "room": 8000,
+        "kinds": {
+          "snow": 98,
+          "pollen": 284,
+          "fluff": 568,
+          "leaf": 310,
+          "dust": 62
+        }
+      }
+    },
+    {
+      "label": "al tetto 8000 (7976 particelle, le nascite spinte)",
+      "seconds": 6.0266000000014905,
+      "fps": 50.940828991458545,
+      "frameJs": {
+        "median": 18.300000000745058,
+        "p95": 24.700000002980232,
+        "mean": 19.162214983934202
+      },
+      "tickMs": 5.828453038741952,
+      "tickP95": 8.100000001490116,
+      "ticksPerSecond": 60.06703613976545,
+      "renderMs": {
+        "median": 11.800000000745058,
+        "mean": 12.213680781691005,
+        "p95": 15
+      },
+      "otherMs": 0.07589576568102603,
+      "gpuMs": {
+        "median": 7.51616,
+        "mean": 7.663513120521173,
+        "p95": 9.408384,
+        "n": 307
+      },
+      "calls": 308,
+      "triangles": 7944156,
+      "parts": {
+        "disegno: ciò che il vento porta": 316.76235356639785,
+        "kernel: Lua (sistemi, hook)": 236.02030996876562,
+        "disegno: passate three.js (bloom.render)": 151.992831783402,
+        "disegno: entità": 100.8860717553559,
+        "kernel: solidi": 53.69528423763133,
+        "kernel: altezze": 23.379683403324435,
+        "disegno: testi 2D": 23.346497187600203,
+        "kernel: resto del tick": 16.576510801859285,
+        "disegno: luoghi (mesh del terreno)": 10.984634782565978,
+        "kernel: rune": 10.785517538908163,
+        "disegno: resto di render": 6.371751899661565,
+        "disegno: rune": 5.7744001581797155,
+        "disegno: corona": 4.911558756426973,
+        "kernel: deriva (ciò che il vento porta)": 4.612882883522555,
+        "kernel: luoghi (updateChunks)": 2.4060000638992554,
+        "kernel: sviluppo dei luoghi": 1.8418345344327915,
+        "disegno: viandante": 1.012179335423316,
+        "kernel: studio (archive)": 0.39823449411518613,
+        "kernel: società (npc.tick)": 0.2820827675148678,
+        "disegno: luci": 0.09955862368333185,
+        "kernel: syncRunes": 0.049779311841665924,
+        "kernel: acqua": 0.049779311223524636,
+        "disegno: carico dell anello": 0.033186207688396856
+      },
+      "perTick": {
+        "kernel: Lua (sistemi, hook)": 3.9292817681163386,
+        "kernel: solidi": 0.8939226518966545,
+        "kernel: altezze": 0.38922651933290026,
+        "kernel: resto del tick": 0.2759668508246129,
+        "kernel: rune": 0.17955801104972377,
+        "kernel: deriva (ciò che il vento porta)": 0.07679558007139198,
+        "kernel: luoghi (updateChunks)": 0.0400552485776211,
+        "kernel: sviluppo dei luoghi": 0.030662983439821566,
+        "kernel: studio (archive)": 0.0066298342603181605,
+        "kernel: società (npc.tick)": 0.004696132615208626,
+        "kernel: syncRunes": 0.0008287292838261273,
+        "kernel: acqua": 0.00082872927353527
+      },
+      "perFrame": {
+        "disegno: ciò che il vento porta": 6.218241042357412,
+        "disegno: passate three.js (bloom.render)": 2.9837133551338013,
+        "disegno: entità": 1.9804560261921114,
+        "disegno: testi 2D": 0.4583061887649061,
+        "disegno: luoghi (mesh del terreno)": 0.21563517908999508,
+        "disegno: resto di render": 0.1250814332199019,
+        "disegno: rune": 0.11335504883809276,
+        "disegno: corona": 0.09641693811560298,
+        "disegno: viandante": 0.019869706784572196,
+        "disegno: luci": 0.0019543973989906063,
+        "disegno: carico dell anello": 0.0006514657956187034
+      },
+      "perFrameWorst": {
+        "disegno: luoghi (mesh del terreno)": {
+          "p99": 0.3999999985098839,
+          "max": 0.5,
+          "over4": 0
+        },
+        "disegno: entità": {
+          "p99": 3.800000000745058,
+          "max": 4.5,
+          "over4": 2
+        },
+        "disegno: rune": {
+          "p99": 0.29999999701976776,
+          "max": 0.3999999985098839,
+          "over4": 0
+        },
+        "disegno: viandante": {
+          "p99": 0.10000000149011612,
+          "max": 0.19999999925494194,
+          "over4": 0
+        },
+        "disegno: corona": {
+          "p99": 0.29999999701976776,
+          "max": 1.5,
+          "over4": 0
+        },
+        "disegno: luci": {
+          "p99": 0.10000000149011612,
+          "max": 0.10000000149011612,
+          "over4": 0
+        },
+        "disegno: ciò che il vento porta": {
+          "p99": 9.899999998509884,
+          "max": 12.199999999254942,
+          "over4": 307
+        },
+        "disegno: passate three.js (bloom.render)": {
+          "p99": 6.300000000745058,
+          "max": 8.400000002235174,
+          "over4": 22
+        },
+        "disegno: carico dell anello": {
+          "p99": 0,
+          "max": 0.10000000149011612,
+          "over4": 0
+        },
+        "disegno: testi 2D": {
+          "p99": 0.9000000022351742,
+          "max": 1.6000000014901161,
+          "over4": 0
+        },
+        "disegno: resto di render": {
+          "p99": 0.8000000007450581,
+          "max": 1.0000000037252903,
+          "over4": 0
+        }
+      },
+      "terrain": {
+        "jobs": 0,
+        "median": 0,
+        "p95": 0,
+        "max": 0
+      },
+      "workers": {
+        "workers": 0,
+        "jobs": 0,
+        "forms": 0,
+        "formMs": {
+          "median": 0,
+          "p95": 0,
+          "max": 0
+        },
+        "busyShare": 0,
+        "stillOpen": 0
+      },
+      "long": {
+        "n": 0,
+        "ms": 0,
+        "max": 0
+      },
+      "slowest": [],
+      "particles": {
+        "drawn": 7976,
+        "ms": 5.9,
+        "cap": 8000,
+        "room": 8000,
+        "kinds": {
+          "snow": 98,
+          "pollen": 284,
+          "fluff": 568,
+          "leaf": 310,
+          "dust": 62
+        }
+      }
+    },
+    {
+      "label": "i cespugli rotolanti (32, in media 13.6 caselle fatte) e le particelle",
+      "seconds": 6.042900000002235,
+      "fps": 80.42496152506583,
+      "frameJs": {
+        "median": 12.600000001490116,
+        "p95": 17.100000001490116,
+        "mean": 11.983539094527563
+      },
+      "tickMs": 5.911845730037811,
+      "tickP95": 7.800000000745058,
+      "ticksPerSecond": 60.070495953907184,
+      "renderMs": {
+        "median": 7,
+        "mean": 7.491769547164133,
+        "p95": 9.899999998509884
+      },
+      "otherMs": 0.07613168727345918,
+      "gpuMs": {
+        "median": 6.058336,
+        "mean": 6.204580740740748,
+        "p95": 7.604256,
+        "n": 486
+      },
+      "calls": 354,
+      "triangles": 7967733,
+      "parts": {
+        "disegno: passate three.js (bloom.render)": 252.4119214254008,
+        "kernel: Lua (sistemi, hook)": 228.5161098144929,
+        "disegno: entità": 186.466762652676,
+        "disegno: ciò che il vento porta": 72.94510913828756,
+        "kernel: solidi": 50.538648653170306,
+        "disegno: testi 2D": 44.23372883151181,
+        "kernel: altezze": 24.673583876145603,
+        "kernel: deriva (ciò che il vento porta)": 20.056595354261255,
+        "disegno: luoghi (mesh del terreno)": 18.136987207751954,
+        "kernel: resto del tick": 16.101540641882163,
+        "kernel: rune": 10.442006327259163,
+        "disegno: rune": 10.094491058081154,
+        "disegno: resto di render": 9.134686986059451,
+        "disegno: corona": 7.248175535727797,
+        "kernel: luoghi (updateChunks)": 2.2836717483642843,
+        "kernel: sviluppo dei luoghi": 1.7872213685799274,
+        "disegno: viandante": 1.5389961762218531,
+        "kernel: società (npc.tick)": 0.34751526671211336,
+        "kernel: studio (archive)": 0.29787022614448716,
+        "disegno: luci": 0.21512849802984943,
+        "disegno: carico dell anello": 0.09929007558698702,
+        "kernel: syncRunes": 0.06619338372465801,
+        "kernel: acqua": 0.016548345622927542
+      },
+      "perTick": {
+        "kernel: Lua (sistemi, hook)": 3.8041322314008537,
+        "kernel: solidi": 0.8413223139018067,
+        "kernel: altezze": 0.4107438016672601,
+        "kernel: deriva (ciò che il vento porta)": 0.3338842977033338,
+        "kernel: resto del tick": 0.2680440769831011,
+        "kernel: rune": 0.17382920119839596,
+        "kernel: luoghi (updateChunks)": 0.038016528948197355,
+        "kernel: sviluppo dei luoghi": 0.029752066138279996,
+        "kernel: società (npc.tick)": 0.00578512398130966,
+        "kernel: studio (archive)": 0.004958677657215391,
+        "kernel: syncRunes": 0.0011019283705506443,
+        "kernel: acqua": 0.0002754820875064072
+      },
+      "perFrame": {
+        "disegno: passate three.js (bloom.render)": 3.138477366218351,
+        "disegno: entità": 2.3185185185890385,
+        "disegno: ciò che il vento porta": 0.9069958847981913,
+        "disegno: testi 2D": 0.5499999999095506,
+        "disegno: luoghi (mesh del terreno)": 0.22551440328758193,
+        "disegno: rune": 0.1255144033228419,
+        "disegno: resto di render": 0.11358024688905159,
+        "disegno: corona": 0.0901234566766784,
+        "disegno: viandante": 0.01913580245533843,
+        "disegno: luci": 0.002674897120874605,
+        "disegno: carico dell anello": 0.001234567896635444
+      },
+      "perFrameWorst": {
+        "disegno: luoghi (mesh del terreno)": {
+          "p99": 0.5999999977648258,
+          "max": 0.8999999985098839,
+          "over4": 0
+        },
+        "disegno: entità": {
+          "p99": 4.399999998509884,
+          "max": 5.300000000745058,
+          "over4": 8
+        },
+        "disegno: rune": {
+          "p99": 0.30000000074505806,
+          "max": 0.3999999985098839,
+          "over4": 0
+        },
+        "disegno: viandante": {
+          "p99": 0.10000000149011612,
+          "max": 0.19999999925494194,
+          "over4": 0
+        },
+        "disegno: corona": {
+          "p99": 0.20000000298023224,
+          "max": 0.30000000074505806,
+          "over4": 0
+        },
+        "disegno: luci": {
+          "p99": 0.10000000149011612,
+          "max": 0.10000000149011612,
+          "over4": 0
+        },
+        "disegno: ciò che il vento porta": {
+          "p99": 2.099999997764826,
+          "max": 3.2999999970197678,
+          "over4": 0
+        },
+        "disegno: passate three.js (bloom.render)": {
+          "p99": 6.699999999254942,
+          "max": 7.199999999254942,
+          "over4": 45
+        },
+        "disegno: carico dell anello": {
+          "p99": 0.09999999776482582,
+          "max": 0.10000000149011612,
+          "over4": 0
+        },
+        "disegno: testi 2D": {
+          "p99": 1.300000000745058,
+          "max": 1.5,
+          "over4": 0
+        },
+        "disegno: resto di render": {
+          "p99": 0.8000000007450581,
+          "max": 0.8999999985098839,
+          "over4": 0
+        }
+      },
+      "terrain": {
+        "jobs": 0,
+        "median": 0,
+        "p95": 0,
+        "max": 0
+      },
+      "workers": {
+        "workers": 0,
+        "jobs": 0,
+        "forms": 0,
+        "formMs": {
+          "median": 0,
+          "p95": 0,
+          "max": 0
+        },
+        "busyShare": 0,
+        "stillOpen": 0
+      },
+      "long": {
+        "n": 0,
+        "ms": 0,
+        "max": 0
+      },
+      "slowest": [],
+      "rolled": {
+        "ok": true,
+        "n": 32
+      },
+      "went": [
+        13.134033559971854,
+        11.118333783056437,
+        9.062953080861249,
+        7.246591958599053,
+        13.334134579815432,
+        11.870133066351533,
+        10.656391561940648,
+        10.032008148429568,
+        14.931024106663433,
+        14.772325321340636,
+        15.154772558559978,
+        16.944712387772167,
+        17.26303951363184,
+        18.742090569954318,
+        20.85474446265822,
+        23.106993364766403,
+        18.896097038531497,
+        16.56354781188327,
+        20.989138491364578,
+        22.64158940394667,
+        18.621009586186503,
+        19.767527359295716,
+        15.60174532451574,
+        10.668817417831946,
+        16.768776857580956,
+        14.60086295796151,
+        3.338999678479558,
+        3.9571639237024567,
+        0,
+        12.832256017886744,
+        10.715312889954456,
+        0
+      ]
+    }
+  ]
+}

@@ -59,6 +59,9 @@ export class WindborneLayer {
   private solid: Pool;
   private soft: Pool;
   private spare: Particle[] = [];
+  private tiles = new Map<number, TileSeen>();
+  private tilesAt = -1;
+  private tilesOf?: object;
   private budget = 0;
   private bytes?: { view: WindView; bytes: Uint8Array };
   /** The most particles together (the measuring tools may move it, within the meshes' room). */
@@ -128,18 +131,36 @@ export class WindborneLayer {
     this.drawn = this.born = 0;
   }
 
-  /** The height a particle lies down on: the ground (lowered by the inset of a road), or the water's top. */
-  private floorAt(k: Kernel, code: string, x: number, y: number): number {
-    const t = k.palette[code];
-    const inset = typeof t?.inset === 'number' && Number.isFinite(t.inset) ? t.inset : 0;
-    return k.groundAt(x, y) + (t?.layer === 'liquid' ? WATER_Y : inset);
+  /**
+   * A tile as the particles read it: its code (undefined where no place is loaded) and the height a particle lies down on (the ground,
+   * lowered by the inset of a road, or the water's top). Kept for half a second: thousands of particles cross a tile a second, and the
+   * kernel's ground asks every loaded place whether its levels are fresh.
+   */
+  private tile(k: Kernel, col: number, row: number, t: number): TileSeen {
+    if (t - this.tilesAt > 0.5 || t < this.tilesAt || this.tilesOf !== k.palette) {
+      this.tiles.clear();
+      this.tilesAt = t;
+      this.tilesOf = k.palette;
+    }
+    // Within a frame's reach two tiles are never 2^22 rows apart: the key is the pair.
+    const key = col * 4194304 + row;
+    let e = this.tiles.get(key);
+    if (!e) {
+      const code = k.tileAt(col, row);
+      const def = code === undefined ? undefined : k.palette[code];
+      const inset = typeof def?.inset === 'number' && Number.isFinite(def.inset) ? def.inset : 0;
+      e = { code, ground: code === undefined ? 0 : k.groundAt(col + 0.5, row + 0.5) + (def?.layer === 'liquid' ? WATER_Y : inset), liquid: def?.layer === 'liquid' };
+      this.tiles.set(key, e);
+    }
+    return e;
   }
 
   /** A candidate tile within reach: maybe a particle of what its terrain sheds, if the wind there takes it. Whether one was born. */
   private birth(k: Kernel, center: { x: number; y: number }, t: number, windAt: (x: number, y: number) => [number, number]): boolean {
     const R = WINDBORNE.reach;
     const col = Math.floor(center.x + (Math.random() * 2 - 1) * R), row = Math.floor(center.y + (Math.random() * 2 - 1) * R);
-    const code = k.tileAt(col, row);
+    const here = this.tile(k, col, row, t);
+    const code = here.code;
     if (code === undefined) return false;
     const shed = k.shedding(code).particles;
     if (!shed.length) return false;
@@ -158,7 +179,7 @@ export class WindborneLayer {
     let x = col + Math.random(), y = row + Math.random(), push: [number, number] = [0, 0];
     if (s.shore) {
       // The spray: where this water meets a land, on the edge, when the wave there breaks (the foam's breath of sea.ts).
-      const edge = this.shoreOf(k, col, row);
+      const edge = this.shoreOf(k, col, row, t);
       if (!edge) return false;
       const along = Math.random();
       x = col + 0.5 + edge[0] * (0.5 - 0.05 - Math.random() * 0.3) + (edge[0] === 0 ? along - 0.5 : 0);
@@ -168,7 +189,8 @@ export class WindborneLayer {
     }
     const pool = look.translucent ? this.soft : this.solid;
     const p = this.spare.pop() ?? ({} as Particle);
-    const ground = this.floorAt(k, code, x, y);
+    // Born inside its tile (the spray too: within half a tile of its middle, on the water side of the edge).
+    const ground = here.ground;
     const range = k.palette[code]?.layer === 'vegetation' && look.crown ? look.crown : look.birth;
     const tint = s.color ?? (look.tinted ? k.palette[code]?.color : undefined);
     const rgb = tint ? lighter(tint, (look.tinted ? 0.2 : 0) + Math.random() * 0.15) : lighter(look.colors[Math.floor(Math.random() * look.colors.length)]!, Math.random() * 0.1);
@@ -204,12 +226,12 @@ export class WindborneLayer {
   }
 
   /** The way from a water tile to a land beside it (one of the four), if it is a shore: the land not water, loaded. */
-  private shoreOf(k: Kernel, col: number, row: number): [number, number] | undefined {
+  private shoreOf(k: Kernel, col: number, row: number, t: number): [number, number] | undefined {
     const start = Math.floor(Math.random() * 4);
     for (let i = 0; i < 4; i++) {
       const [dx, dy] = SIDES[(start + i) % 4]!;
-      const n = k.tileAt(col + dx, row + dy);
-      if (n !== undefined && k.palette[n]?.layer !== 'liquid') return [dx, dy];
+      const n = this.tile(k, col + dx, row + dy, t);
+      if (n.code !== undefined && !n.liquid) return [dx, dy];
     }
     return undefined;
   }
@@ -223,15 +245,16 @@ export class WindborneLayer {
     let n = 0;
     for (let i = 0; i < list.length; i++) {
       const p = list[i]!;
-      let alive = moteStep(p, p.look, dt, windAt(p.x, p.y), t) && Math.abs(p.x - center.x) < far && Math.abs(p.y - center.y) < far;
+      // What lies on the ground the wind no longer takes: its wind is not asked.
+      let alive = moteStep(p, p.look, dt, p.lying >= 0 ? LYING : windAt(p.x, p.y), t) && Math.abs(p.x - center.x) < far && Math.abs(p.y - center.y) < far;
       if (alive && (Math.floor(p.x) !== p.col || Math.floor(p.y) !== p.row)) {
         // Over another tile: the ground under it again (a place not loaded: it is gone).
         p.col = Math.floor(p.x);
         p.row = Math.floor(p.y);
-        const code = k.tileAt(p.col, p.row);
-        if (code === undefined) alive = false;
+        const under = this.tile(k, p.col, p.row, t);
+        if (under.code === undefined) alive = false;
         else {
-          p.ground = this.floorAt(k, code, p.x, p.y);
+          p.ground = under.ground;
           if (p.h < p.ground) p.h = p.ground;
         }
       }
@@ -279,6 +302,16 @@ export class WindborneLayer {
     }
     return n;
   }
+}
+
+/** The wind a particle lying on the ground is given: none (the step does not read it). */
+const LYING: readonly [number, number] = [0, 0];
+
+/** A tile as the particles read it (`WindborneLayer.tile`). */
+interface TileSeen {
+  code: string | undefined;
+  ground: number;
+  liquid: boolean;
 }
 
 const SIDES: ReadonlyArray<readonly [number, number]> = [

@@ -164,14 +164,13 @@ export function windInView(view: WindView, bytes: Uint8Array, x: number, y: numb
   const i0 = Math.max(0, Math.min(view.w - 1, Math.floor(fx))), j0 = Math.max(0, Math.min(view.h - 1, Math.floor(fy)));
   const i1 = Math.min(view.w - 1, i0 + 1), j1 = Math.min(view.h - 1, j0 + 1);
   const u = Math.max(0, Math.min(1, fx - i0)), v = Math.max(0, Math.min(1, fy - j0));
-  const at = (i: number, j: number, k: number) => unquant(bytes[(j * view.w + i) * 2 + k]!);
-  const lerp = (k: number) => {
-    const top = at(i0, j0, k) * (1 - u) + at(i1, j0, k) * u;
-    const bottom = at(i0, j1, k) * (1 - u) + at(i1, j1, k) * u;
-    return top * (1 - v) + bottom * v;
-  };
-  out[0] = lerp(0);
-  out[1] = lerp(1);
+  // The four cells' bytes, without a closure: the same sums as ever, in the same order.
+  const a = (j0 * view.w + i0) * 2, b = (j0 * view.w + i1) * 2, c = (j1 * view.w + i0) * 2, d = (j1 * view.w + i1) * 2;
+  for (let k = 0; k < 2; k++) {
+    const top = unquant(bytes[a + k]!) * (1 - u) + unquant(bytes[b + k]!) * u;
+    const bottom = unquant(bytes[c + k]!) * (1 - u) + unquant(bytes[d + k]!) * u;
+    out[k] = top * (1 - v) + bottom * v;
+  }
   return out;
 }
 

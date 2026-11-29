@@ -42,7 +42,7 @@ onde sulla riva, e molti, non 16; e la copertura (ADR-0269) deve poterci dire le
    viandante, ognuna come dice il tasso del suo terreno e la forza del vento lì, mosse dalla **vista grossolana del vento** che il client ha già
    (ADR-0255: la stessa in uno specchio), a istanze di una scatoletta colorata, una InstancedMesh per le solide e una per le morbide (polvere e
    spruzzaglia), senza ombre né inchiostro, solo la parte disegnata mandata alla GPU. **Il tetto** si misura sul frame (`misura-frame.mjs
-   --vento`): `WINDBORNE.max`, 3000 particelle insieme. Mai nello stato, mai sul filo (al client va solo il campo del terreno: `windborne` è
+   --vento`): `WINDBORNE.max`, 2000 particelle insieme. Mai nello stato, mai sul filo (al client va solo il campo del terreno: `windborne` è
    nei `TILE_FIELDS`), ogni client le sue; senza vento nessuna, come prima. Nascoste nella corona, negli interni e sul viaggio fra le stelle.
 6. **Le cose portate, fisiche**: `physics.drift` 0-1 nel manifest (`driftOf`): solo una cosa leggera (al più `DRIFT.maxMass`, 5), mai
    qualcuno, un oggetto, un veicolo, un muro che non si spinge; non detta, ciò che il nome dice un cespuglio rotolante (`saysDrift`,
@@ -77,8 +77,10 @@ onde sulla riva, e molti, non 16; e la copertura (ADR-0269) deve poterci dire le
 - Il seme ha un modulo e un modello in più (`object.tumbleweed`, `tumbleweed.xml`); i suoi terreni prendono le particelle del loro nome
   (prato, sentiero, bosco, mare, campo arato, sabbia, neve, grano maturo, ceppaia, secca) appena il mondo ha un vento: `aurora`, senza
   vento, si vede come prima.
-- **Le misure** (`misura-frame.mjs --vento`, la RTX 2070 di T331) sono in `docs/architettura-dettagli.md#automi`; il tetto di 3000 particelle
-  vi sta con il margine.
+- **Le misure** (`misura-frame.mjs --vento --universo mesa`, la RTX 2070 di T331, mediane): il passo delle particelle costa circa 0,8 µs a
+  particella sul thread della pagina e la GPU 0,4 ms a mille; come le terre di `mesa` le perdono (726) +0,73 ms di JS, al tetto di 2000
+  +1,68 ms di JS e +0,9 di GPU (le entità costano 2 ms), a 4000 +3,2, a 8000 +6,2: il tetto è 2000. 32 cose portate 0,33 ms a tick nel
+  kernel. I numeri e le foto in `docs/architettura-dettagli.md#automi` e `docs/catture/T551/`.
 - Lua non ha API nuove: legge `body.drift` e il componente `drift` come copie, come ogni componente; non scrive la via.
 
 ## Non fatto

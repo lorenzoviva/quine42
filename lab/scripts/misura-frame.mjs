@@ -40,7 +40,7 @@
 // thing stands where it stood with its look), and the meadow made denser with a commit (`setCover`, four tufts a tile and more): the frame
 // with it and, past the cap, how many the layer leaves to the farther places.
 //
-// `--vento [--universo <nome>] [--tetti 1000,3000,6000,12000] [--foto <cartella>]` (T551, ADR-0293): what the wind carries. Where the
+// `--vento [--universo <nome>] [--tetti 1000,2000,4000,8000] [--foto <cartella>]` (T551, ADR-0293): what the wind carries. Where the
 // universe has no wind one is declared (a commit of the throwaway checkout); at the start with the camera at its farthest: the frames with the
 // particles hidden, as the terrains around shed them, then filled to each cap; then `DRIFT.moving` tumbleweeds rolled around the wanderer.
 //
@@ -698,7 +698,7 @@ automi: ${JSON.stringify(auto)}`);
     await sleep(seconds * 1000);
     rows.push({ ...summary('la partenza col vento, la camera più lontana, le particelle nascoste', await page.eval(TAKE)) });
     // As the world sheds them: the default cap, the births as the terrains say.
-    const cap0 = (await layer(3000, 1, false)).cap;
+    const cap0 = (await layer(2000, 1, false)).cap;
     await sleep(10_000);
     const natural = await layer(cap0, 1, false);
     await shot('2-le-particelle', 0);
@@ -708,13 +708,13 @@ automi: ${JSON.stringify(auto)}`);
     const naturalAfter = await layer(cap0, 1, false);
     rows.push({ ...summary(`come il mondo le perde (${naturalAfter.drawn} particelle, tetto ${cap0})`, await page.eval(TAKE)), particles: naturalAfter });
     console.log(`come il mondo le perde: ${natural.drawn} → ${naturalAfter.drawn} particelle, il passo dell'ultimo frame ${naturalAfter.ms} ms`);
-    for (const cap of (opt('tetti') ?? '1000,3000,6000,12000').split(',').map(Number)) {
+    for (const cap of (opt('tetti') ?? '1000,2000,4000,8000').split(',').map(Number)) {
       let s = await layer(cap, 60, false);
       for (let i = 0; i < 40 && s.drawn < Math.min(cap, s.room) * 0.95; i++) {
         await sleep(500);
         s = await layer(cap, 60, false);
       }
-      if (cap === 6000) await shot(`3-al-tetto-${cap}`, 0);
+      if (cap === 4000) await shot(`3-al-tetto-${cap}`, 0);
       await page.eval(RESET);
       await sleep(seconds * 1000);
       const after = await layer(cap, 60, false);

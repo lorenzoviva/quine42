@@ -43,11 +43,11 @@ export const PARTICLE_LOOK: Readonly<Record<ParticleKind, ParticleLook>> = {
 };
 
 /**
- * The particles of the window: at most `max` (measured on the frame, T551: the default holds the frame where it was on the RTX 2070 of
- * T331), born on the tiles within `reach` of the wanderer (a square, tiles each side of them), `tries` candidates a tile a second at a full
+ * The particles of the window: at most `max` (measured on the frame, T551, `misura-frame.mjs --vento` on the RTX 2070 of T331: the step
+ * costs about 0.8 µs a particle on the page's thread and the GPU 0.4 ms a thousand; at 2000 about 1.6 ms, less than the entities), born on the tiles within `reach` of the wanderer (a square, tiles each side of them), `tries` candidates a tile a second at a full
  * wind (each born as its terrain's rate says), `speed` the tiles a second of a full wind, dead beyond `reach × 1.5`.
  */
-export const WINDBORNE = { max: 3000, reach: 24, tries: 0.35, speed: 3.5, far: 1.5 } as const;
+export const WINDBORNE = { max: 2000, reach: 24, tries: 0.35, speed: 3.5, far: 1.5 } as const;
 
 /** The breath of the foam on a shore (sea.ts's shader: it comes in highest where the sine is 1): 0-1, a wave breaks as it nears 1. */
 export function breaking(t: number, phase: number): number {
@@ -90,7 +90,7 @@ export function moteStep(m: Mote, look: ParticleLook, dt: number, wind: readonly
   m.vx += (tx - m.vx) * k;
   m.vy += (ty - m.vy) * k;
   // The swing across the way: a sine of its own, across the wind.
-  const len = Math.hypot(wind[0], wind[1]);
+  const len = Math.sqrt(wind[0] * wind[0] + wind[1] * wind[1]);
   const sw = look.flutter * Math.sin(t * 3.1 + m.phase) * Math.min(1, len * 1.5 + 0.3);
   const nx = len > 1e-6 ? -wind[1] / len : 0, ny = len > 1e-6 ? wind[0] / len : 0;
   m.x += (m.vx + nx * sw) * dt;
