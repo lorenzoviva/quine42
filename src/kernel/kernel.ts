@@ -2761,7 +2761,7 @@ export class Kernel {
   static COMPLEX_BLOCKS = 0.35;
 
   /**
-   * A new plan in a world that builds complexes (T592, ADR-0296; `universe.json → complexes`): a place far enough from the start whose environment
+   * A new plan in a world that builds complexes (T592, ADR-0297; `universe.json → complexes`): a place far enough from the start whose environment
    * is a settlement (`settles`: houses, a village, a quarter) is, now and then (`COMPLEX_CHANCE`, from the world's seed and the place), a complex of its setting's module:
    * a massing drawn by its weight, of a block of 2 × 2 places now and then (`COMPLEX_BLOCKS`), on the lot of the place otherwise; its seed from
    * the place (`reuseSeed`: never the same complex twice). It goes first among the plan's structures: the lot of its block is the largest.
@@ -2873,7 +2873,7 @@ export class Kernel {
   }
 
   /**
-   * A complex asked by a new plan (T592, ADR-0296): it takes the lot of a block as large as its ground (`complexShapeFor`): the place's own
+   * A complex asked by a new plan (T592, ADR-0297): it takes the lot of a block as large as its ground (`complexShapeFor`): the place's own
    * (1 × 1, the lot of 14 tiles in its ring of two) or one of 2 × 2 places around it whose other places are free (`blockFree`), as a
    * Gargantuan structure does (`claimBlock`), never counted among the rare sizes (a city has many). A complex of a block without a free one
    * becomes one of the place's lot; without either, the plan keeps none.
@@ -11767,7 +11767,7 @@ export class Kernel {
       raw = {};
     }
     this.worldNature = nature;
-    // A world whose theme has a structural set builds complexes (T592, ADR-0296): the Genesis says it, once.
+    // A world whose theme has a structural set builds complexes (T592, ADR-0297): the Genesis says it, once.
     const id = themeOfText(theme)?.id;
     const complexes = !!id && !!complexModuleOf(this.files, id, '') ? { complexes: true as const } : {};
     this.config = { ...this.config, nature, ...complexes };

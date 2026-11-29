@@ -432,7 +432,7 @@ export class Validator {
       if (m.kind !== 'data') err('bricks vale solo in un modulo data');
       for (const e of brickSetErrors(m.bricks)) err(e);
     }
-    // Its complexes (T592, ADR-0296): the massings and the typologies beside the set, the height of its storeys; the programs run where a complex is made.
+    // Its complexes (T592, ADR-0297): the massings and the typologies beside the set, the height of its storeys; the programs run where a complex is made.
     if (m.bricks !== undefined || m.massings !== undefined || m.typologies !== undefined) for (const e of complexErrors(m)) err(e);
     // Only a thing of the world is taken (T292): not someone, not an item (it is one already), not what the world is made of.
     if (m.takeable === true && (m.kind !== 'entity' || m.persona !== undefined)) err('takeable vale solo per le cose del mondo (kind entity, senza persona)');

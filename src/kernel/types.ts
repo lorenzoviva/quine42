@@ -402,11 +402,11 @@ export interface Manifest {
    */
   bricks?: BrickSetSpec;
   /**
-   * The massings of the complexes woven of the module's set (T592, ADR-0296): MarkovJunior programs in the module's folder
+   * The massings of the complexes woven of the module's set (T592, ADR-0297): MarkovJunior programs in the module's folder
    * (`massings/<name>.xml`), each on a ground (the lot of one place, the lot of a block), with the layer of the buildings (`src/kernel/complex.ts`).
    */
   massings?: MassingSpec[];
-  /** The typologies a massing's buildings draw among (T592, ADR-0296): what a building chooses once, before the wave; M3 adds the checks. */
+  /** The typologies a massing's buildings draw among (T592, ADR-0297): what a building chooses once, before the wave; M3 adds the checks. */
   typologies?: TypologySpec[];
   /** An interface panel drawn by the kernel (slots, bars, texts, buttons); the module's Lua reacts. */
   ui?: UiPanel;
@@ -545,7 +545,7 @@ export interface UniverseConfig {
    */
   cardChoice?: CardChoice;
   /**
-   * The world builds complexes (T592, ADR-0296): its new places that have houses are woven, now and then, from the module of its setting's
+   * The world builds complexes (T592, ADR-0297): its new places that have houses are woven, now and then, from the module of its setting's
    * structural set (`src/kernel/complex.ts`). The Genesis writes it for a world whose theme has a set; a universe of before does not say it.
    */
   complexes?: boolean;

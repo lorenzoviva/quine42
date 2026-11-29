@@ -1,4 +1,4 @@
-// The complexes of the modular structures in the game (T592, M2 of docs/design/strutture-modulari.md § 11; ADR-0296): the massings and
+// The complexes of the modular structures in the game (T592, M2 of docs/design/strutture-modulari.md § 11; ADR-0297): the massings and
 // the typologies beside the structural set in its module, a complex woven on the lot of one place and on the lot of a block of 2 × 2
 // places (the massing, the masks, the wave, the stitching, the voxels in every building's palette, the facades and the roofs, the proof of
 // the seed with the kernel's walk), the height of the storeys of a universe (D3 A), the tower on the lot of one place (D4 A), the terraces

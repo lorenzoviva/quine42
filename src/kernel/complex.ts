@@ -1,4 +1,4 @@
-// The complex of the modular structures in the game (T592, M2 of the chain of docs/design/strutture-modulari.md § 11; ADR-0296). A complex
+// The complex of the modular structures in the game (T592, M2 of the chain of docs/design/strutture-modulari.md § 11; ADR-0297). A complex
 // is many buildings woven at once on the lot of one place or on the lot of a block of 2 × 2 places (ADR-0206, ADR-0208), from a module of
 // the universe (ADR-0295: the structural set, `bricks`; here beside it the massings and the typologies, the author's D9 to T568), in the
 // order of the fifth trial (lab/strutture-modulari/coerenti/, T568), all of it in the kernel:

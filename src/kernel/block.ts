@@ -209,7 +209,7 @@ export function readBlockMark(v: unknown): BlockMark | undefined {
 }
 
 /**
- * The block a complex of a ground asks for (T592, ADR-0296): the lot of one place (1 × 1, its lot 14 tiles in a place of 18 with the ring of
+ * The block a complex of a ground asks for (T592, ADR-0297): the lot of one place (1 × 1, its lot 14 tiles in a place of 18 with the ring of
  * two) or the lot of a block of 2 × 2 places (30 tiles in 36): the tiles its grid takes (`groundTiles`); none if the places are too small.
  */
 export function complexShapeFor(tiles: number, ground: 'lot' | 'block', S: number): BlockShape | undefined {

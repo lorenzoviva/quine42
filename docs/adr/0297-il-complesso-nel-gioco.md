@@ -1,4 +1,4 @@
-# ADR-0296 — Il complesso nel gioco: la massa, l'onda, i due passi del kernel, sul lotto di un luogo e di un blocco
+# ADR-0297 — Il complesso nel gioco: la massa, l'onda, i due passi del kernel, sul lotto di un luogo e di un blocco
 
 - **Stato**: accettato
 - **Data**: 2026-11-29

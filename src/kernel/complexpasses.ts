@@ -1,4 +1,4 @@
-// The two passes over the mass of a complex (T592, M2; docs/design/strutture-modulari.md § 14.2, ADR-0296): the dressing of the facades and
+// The two passes over the mass of a complex (T592, M2; docs/design/strutture-modulari.md § 14.2, ADR-0297): the dressing of the facades and
 // the roofs, programs of the kernel (the author's D2 A to T568: one for every setting, in the kernel, never in a brick). Ported from the
 // fifth trial (lab/strutture-modulari/coerenti/facciate.ts, tetti.ts), the values in English (ADR-0153).
 //

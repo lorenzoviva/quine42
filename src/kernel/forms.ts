@@ -193,7 +193,7 @@ export interface FormRequest {
   /** Its interior (T410, ADR-0214), for a building whose entry has one: `runForm` places the furniture on the grid it makes. */
   interior?: InteriorData;
   /**
-   * A complex (T592, ADR-0296): `runForm` weaves it from its module (src/kernel/complex.ts) instead of running `xml`, which is its massing's
+   * A complex (T592, ADR-0297): `runForm` weaves it from its module (src/kernel/complex.ts) instead of running `xml`, which is its massing's
    * program; `files` the module's manifest and programs, all a worker needs.
    */
   complex?: ComplexRequest;
@@ -1033,7 +1033,7 @@ let complexStub: ReturnType<typeof compileMjx> | undefined;
 const stubOf = () => (complexStub ??= compileMjx('<sequence values="B" size="1 1 1"><box at="0 0 0" size="1 1 1" color="B"/></sequence>'));
 
 /**
- * The form of a complex (T592, ADR-0296): woven from its module as `buildComplex` says, its seed the request's (a later one if the proof of
+ * The form of a complex (T592, ADR-0297): woven from its module as `buildComplex` says, its seed the request's (a later one if the proof of
  * the walk leaves a room out, D8 A); its interior placed building by building with the functions of its rooms (`furnishComplex`). A module
  * that does not read, or no seed that holds, throws: the form fails and the lot keeps the generic structure (rule 7).
  */

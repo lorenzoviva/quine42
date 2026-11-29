@@ -2897,7 +2897,7 @@ in tre punti: la collisione, la rete di ogni luogo quando il suo piano si stende
   costruttori dalla quinta prova, `seme.ts` i programmi come scatole di una lettera, `npx vite-node --script tools/bricks/scrivi.ts [-- --check]`):
   la tromba delle scale di T543 in tutti, il soppalco (2 × 1 vani e due piani, il ballatoio di cemento, legno o ferro, la sua scala col piede e
   il pianerottolo), nello steampunk la scala d'emergenza di ferro scuro. `tests/bricks.test.ts` vuole il seme uguale ai costruttori.
-- **Le masse e le tipologie nel modulo** (ADR-0296, T592, M2): accanto a `bricks` il manifest ha `massings` (`MassingSpec`: nome, `concept` nella
+- **Le masse e le tipologie nel modulo** (ADR-0297, T592, M2): accanto a `bricks` il manifest ha `massings` (`MassingSpec`: nome, `concept` nella
   lingua del mondo, `ground` `lot` o `block`, `program` in `massings/<nome>.xml`, `layers`, `weight`, `flow: "ours"` solo per la massa di T543) e
   `typologies` (`TypologySpec`: `use` fra `BUILDING_USES`, la tavolozza in dodici parti, `window` fra `WINDOW_KINDS`, `pitch`, `sill`, `height`,
   `width`, `balconies`, `courses`, `cornice`, `plinth`, `ground`, `roof`, `slope`, `dormers`, `chimneys`, `timber`, `texture`, `signs`, `panels`,

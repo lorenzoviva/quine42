@@ -169,7 +169,7 @@ export interface PlanStructure {
    */
   seed?: number;
   /**
-   * A complex (T592, ADR-0296): the name of the massing of the universe's module it is woven from, written by the kernel when the plan is new
+   * A complex (T592, ADR-0297): the name of the massing of the universe's module it is woven from, written by the kernel when the plan is new
    * (until the Cartographer chooses them by region, M5), never by the Cartographer; its concept is the massing's.
    */
   complex?: string;

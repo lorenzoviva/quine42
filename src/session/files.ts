@@ -27,7 +27,7 @@ const LOBBY_AI_FIELDS = ['textModel', 'sculptors', 'coefficients', 'minimums', '
  */
 const MANIFEST_FIELDS = ['id', 'name', 'kind', 'version', 'description', 'order', 'physics', 'tags', 'item', 'roof', 'ui', 'card', 'takeable'];
 /**
- * What a client reads of a module of complexes (T592, ADR-0296): the structural set, its massings and its typologies, with their programs
+ * What a client reads of a module of complexes (T592, ADR-0297): the structural set, its massings and its typologies, with their programs
  * (`bricks/`, `massings/`), as the models of `models/`: a client weaves the complexes it draws and walks, as it runs every model.
  */
 const COMPLEX_FIELDS = ['bricks', 'massings', 'typologies'];

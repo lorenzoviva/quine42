@@ -1,4 +1,4 @@
-// The interior of a complex (T592, M2; ADR-0296): the author's 29/11 asked that the functions of the rooms reach whoever furnishes, so the
+// The interior of a complex (T592, M2; ADR-0297): the author's 29/11 asked that the functions of the rooms reach whoever furnishes, so the
 // Scenografo's rules say a function (`InteriorRule.use`: the kitchen, a bedroom, the tavern…) and the kernel places them where the complex's
 // record says that room is. A complex is many buildings: it is furnished building by building, each on a crop of the complex with a bay
 // around it (the street or the yard one enters from), with the way of data of T410 (`furnishWithRules`: the guard of T409 keeps the doors,

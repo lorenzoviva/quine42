@@ -1,4 +1,4 @@
-// The massings and the typologies of the seed's complexes (T592, M2; ADR-0296; docs/design/strutture-modulari.md § 14.3): the programs and
+// The massings and the typologies of the seed's complexes (T592, M2; ADR-0297; docs/design/strutture-modulari.md § 14.3): the programs and
 // the choices of the fifth trial (lab/strutture-modulari/coerenti/masse.ts and edifici.ts, T568), written here once and by `seme.ts` into
 // the modules of the structural sets, beside `bricks` (`massings`, `typologies`; the author's D9: the package is a module of the universe,
 // the programme of the distribution of the mass too). The kernel never imports this file: it reads the module (src/kernel/complex.ts).
