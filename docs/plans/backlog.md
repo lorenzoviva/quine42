@@ -6383,7 +6383,7 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Esito: implementato R4 (il fondale, ADR-0259, kernel 0.10.35): letto opaco a strati sotto acqua nuotabile trasparente (`SEA_MAT.clear`, `waterAlpha`, parità worker byte per byte; lava opaca e `Hills` invariati), `Kernel.bedAt`/`bedLevelAt`/`bedStratumAt`, `WaterWorld.bed`, strati secche/porto, posto `underwater` del Cartografo con `below` senza bloccare la superficie, e `ChunkView.bed` server → client validato con `readRelief` e `bed <= relief` (sicurezza: nessun nuovo messaggio client → server né API Lua, generatore Lua mai esposto ai client). Manca solo la verifica visiva nel browser; nota: `tests/site-video.test.ts` nella suite completa è fallito per `ENOSPC` su disco `C:` (2,1 GB liberi), estraneo al task.
 
 ### T481 · R5 · Immergersi (riga 8 di T459) — `da fare`
-- Pipeline: claude · sforzo extra · stima 5% · approvato · priorità 4
+- Pipeline: claude · sforzo extra · stima 5% · priorità 4
 - Step: 45
 - Dipende da: T480
 - Contesto: § 3.3; l'ossigeno di T446.
@@ -6398,7 +6398,7 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Esito: implementata la primitiva degli automi cellulari (A0 di T459, D3: `flow` a 2 celle/casella per lato, `wind`, `diffuse`, `table`, `rules` su `Stepper`) con carico statico fisso a 2.0 ms/tick (48.000 celle/automa), compito `physics.automaton` del Fisico e Referente, API Lua `world.field` / `world.field_add`, fermo su `pace: hold`, ADR-0254, glossario, documentazione, versione kernel `0.10.30` e test completi (`typecheck`, `npm test` 302/302, `build` verdi); non è provata una chiamata reale a Gemini (solo `MockAiModels` offline) e il rendering dei campi resta ai passi A1/A2; sicurezza: registrata e coperta V-048 in `docs/sicurezza/registro.md`, `tools/sicurezza/catalogo.mjs` e `tests/sicurezza/automi.test.ts` (tetti per chiamata/tick di `world.field_add`, copie fresche di `world.field`, rifiuto sui client specchio e per non-master, limiti statici e nodi ammessi per `rules`).
 
 ### T483 · A1 · L'acqua che scorre (riga 10 di T459) — `da fare`
-- Pipeline: claude · sforzo extra · stima 5% · approvato · priorità 4
+- Pipeline: claude · sforzo extra · stima 5% · priorità 4
 - Step: 45
 - Dipende da: T475, T482
 - Contesto: § 5.2; D3: `flow` a due celle per lato di casella, il passo stabile a quella risoluzione (§ 1.5), il frame misurato nel browser.
@@ -7372,7 +7372,7 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Quando è fatto: come la riga P5.
 
 ### T583 · P6 (D/T524): la prova di graphify sul codice del kernel, per gli agenti della pipeline — `da fare` (dipende da T580)
-- Pipeline: claude · sforzo max · stima 2% · approvato · priorità 3
+- Pipeline: claude · sforzo max · stima 2% · priorità 3
 - Step: —
 - Contesto: risposta 4A dell'autore (28/11), col permesso di installarlo **in un ambiente a parte** (ADR-0045). Precisazione dell'autore: il grafo dell'universo esiste già ed è del kernel (`src/kernel/graph.ts`), qui si parla **solo del grafo del codice** (chi chiama chi nel kernel e nel resto del repository) **per gli agenti della pipeline**, nessun legame col Concilio. Gli agenti in parallelo lavorano in worktree separati: la prova dice anche dove sta il grafo (uno per worktree, rigenerato, o uno del base che invecchia) e come lo leggono i task senza un hook condiviso in `.claude/settings.json`.
 - Cosa fare: la riga P6 dello studio: graphify installato fuori dal progetto, solo codice, offline (`GRAPHIFY_BACKEND=none`), su una copia; tre task chiusi rifatti con e senza il rapporto del grafo, token e tempi; la decisione nell'ADR-0045 o in uno nuovo, come domanda all'autore in `docs/pipeline/domande/T583.md`.
@@ -7816,3 +7816,59 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Quando è fatto: merge committato, kernel 0.13.1, suite intera verde; poi `integra T625` e `integra T615`.
 - Dipende da: T623
 
+
+### T626 · A1 La rotta dell'assistente dell'editor (`POST /api/assistant`) — `da fare`
+- Pipeline: claude · sforzo high · stima 3% · priorità 3
+- Contesto: D/T521 chiusa dall'autore il 30/11 con tutti i consigli (`domande/T521.md`): 1A solo la chiave OpenRouter del giocatore (da soli sul PC anche le chiavi dell'autore), niente A7 per ora, la via B (crediti del sito) quando i pagamenti saranno accesi; 2A Flash predefinito, Opus forte, Sonnet e Haiku aggiunti; 3A codice in testo + foto 3/4, niente cattura della pagina; 4A sostituzioni in un diff a pezzi, compilate prima; 5A il codice di adesso + domanda e spiegazione di prima. Studio `docs/design/assistente-editor.md` (§ 3-12); nasce da T521: `dossier T521`.
+- Cosa fare: la riga A1 del § 12: la rotta `POST /api/assistant` col corpo rifatto da campi nominati e i loro tetti (§ 11.2), il prompt costruito dal server (nucleo dello Scultore, sezione del mestiere da `specialtyOf`, sezione nuova `universe/prompts/agents/sculptor/editor.md`, dal seme; § 7), la via A in produzione (`gate.forward` con `[who.id]`, mai `withServerKey`, 402 senza chiave; § 3) e la via B nel plugin di Vite (Gemini a `GeminiGate`, Claude ad `AnthropicGate`, altrimenti OpenRouter), `provider.zdr` e `data_collection: 'deny'`, il ritmo per account (regola 8e), `gate`, l'elenco delle rotte del server di produzione e la CSP, 404 con `laboratori` spento (§ 9); ADR che aggiorna ADR-0169; voci nel registro della sicurezza per ciò che i test non chiudono.
+- Test: offline, anche `tests/sicurezza/` (senza chiave 402, con la chiave di un altro mai, campi in più scartati, tetti, ritmo, 404 senza laboratori, nessun adattatore nel `dist/` dei laboratori); suite intera e typecheck coi turni.
+- Browser: no.
+- Quando è fatto: la rotta con le due vie, i test e l'ADR; AGENTS.md (una riga) e `architettura-dettagli.md`; glossario; suite e typecheck verdi. Sicurezza: le voci aggiunte o «nessuna superficie nuova».
+- Dipende da: T521
+
+### T627 · A2 Sonnet 5.5 e Haiku 5.5 nell'elenco di OpenRouter — `da fare`
+- Pipeline: claude · sforzo medium · stima 1% · priorità 3
+- Contesto: D/T521 chiusa dall'autore il 30/11 con tutti i consigli (`domande/T521.md`): 1A solo la chiave OpenRouter del giocatore (da soli sul PC anche le chiavi dell'autore), niente A7 per ora, la via B (crediti del sito) quando i pagamenti saranno accesi; 2A Flash predefinito, Opus forte, Sonnet e Haiku aggiunti; 3A codice in testo + foto 3/4, niente cattura della pagina; 4A sostituzioni in un diff a pezzi, compilate prima; 5A il codice di adesso + domanda e spiegazione di prima. Studio `docs/design/assistente-editor.md` (§ 3-12); nasce da T521: `dossier T521`.
+- Cosa fare: la riga A2 del § 12: Sonnet 5.5 e Haiku 5.5 in `OPENROUTER_MODELS` seguendo `docs/guide/nuovo-modello.md` (id fissi, endpoint letti, `zdr` di ogni endpoint, `response_format`, `cacheSystem`, la risoluzione delle immagini, i prezzi in `prices.ts`); dire ciò che lo studio non ha provato (la risoluzione delle immagini su OpenRouter, gli endpoint a ritenzione zero).
+- Test: offline (elenco, prezzi, corpo della richiesta); suite intera e typecheck coi turni.
+- Browser: no.
+- Quando è fatto: i due modelli nell'elenco coi loro prezzi e le loro proprietà verificate; suite e typecheck verdi.
+- Dipende da: —
+
+### T628 · A3 Gli allegati dell'assistente, puri — `da fare`
+- Pipeline: claude · sforzo high · stima 2.5% · priorità 3
+- Contesto: D/T521 chiusa dall'autore il 30/11 con tutti i consigli (`domande/T521.md`): 1A solo la chiave OpenRouter del giocatore (da soli sul PC anche le chiavi dell'autore), niente A7 per ora, la via B (crediti del sito) quando i pagamenti saranno accesi; 2A Flash predefinito, Opus forte, Sonnet e Haiku aggiunti; 3A codice in testo + foto 3/4, niente cattura della pagina; 4A sostituzioni in un diff a pezzi, compilate prima; 5A il codice di adesso + domanda e spiegazione di prima. Studio `docs/design/assistente-editor.md` (§ 3-12); nasce da T521: `dossier T521`.
+- Cosa fare: la riga A3 del § 12: `compactState` nel debugger (lo stato ridotto ai nodi che hanno agito), la foto 3/4 e i voxel di un passo nei worker (mai sul thread della pagina, al più 1024 px; § 10), la porzione (selezione o nodo), i token stimati per fornitore coi rapporti del § 5, il corpo della richiesta coi titoli del § 7 e la memoria della domanda di prima (5A).
+- Test: offline sui tetti e sulle grandezze (token stimati contro le misure del § 5, foto entro 1024 px e 1 MB, stato entro 64 KB); suite intera e typecheck coi turni.
+- Browser: no.
+- Quando è fatto: gli allegati e il corpo della richiesta come funzioni pure provate; suite e typecheck verdi.
+- Dipende da: T626
+
+### T629 · A4 Il pannello dell'assistente nell'editor MJ — `da fare`
+- Pipeline: claude · sforzo high · stima 3% · priorità 3
+- Contesto: D/T521 chiusa dall'autore il 30/11 con tutti i consigli (`domande/T521.md`): 1A solo la chiave OpenRouter del giocatore (da soli sul PC anche le chiavi dell'autore), niente A7 per ora, la via B (crediti del sito) quando i pagamenti saranno accesi; 2A Flash predefinito, Opus forte, Sonnet e Haiku aggiunti; 3A codice in testo + foto 3/4, niente cattura della pagina; 4A sostituzioni in un diff a pezzi, compilate prima; 5A il codice di adesso + domanda e spiegazione di prima. Studio `docs/design/assistente-editor.md` (§ 3-12); nasce da T521: `dossier T521`.
+- Cosa fare: la riga A4 del § 12: il pannello sotto l'editor (nel posto della barra del debugger, T520): la domanda, le caselle degli allegati con token e prezzo stimati, il modello (Flash predefinito, Opus forte, Sonnet e Haiku; 2A), il collegamento della chiave di OpenRouter (T364) quando manca, la risposta come testo (mai `innerHTML`), il costo detto; il telefono (a tutta larghezza sotto 800 px).
+- Test: offline sulle parti pure del pannello; suite intera e typecheck coi turni.
+- Browser: sì (l'editor del laboratorio da soli: una domanda con la foto e il codice, il costo, senza chiave il pulsante del collegamento; su desktop e a larghezza di telefono).
+- Quando è fatto: il pannello che chiede e mostra la risposta e il costo, provato nel browser; suite e typecheck verdi.
+- Dipende da: T628
+
+### T630 · A5 Le modifiche dell'assistente: il diff a pezzi — `da fare`
+- Pipeline: claude · sforzo high · stima 3% · priorità 3
+- Contesto: D/T521 chiusa dall'autore il 30/11 con tutti i consigli (`domande/T521.md`): 1A solo la chiave OpenRouter del giocatore (da soli sul PC anche le chiavi dell'autore), niente A7 per ora, la via B (crediti del sito) quando i pagamenti saranno accesi; 2A Flash predefinito, Opus forte, Sonnet e Haiku aggiunti; 3A codice in testo + foto 3/4, niente cattura della pagina; 4A sostituzioni in un diff a pezzi, compilate prima; 5A il codice di adesso + domanda e spiegazione di prima. Studio `docs/design/assistente-editor.md` (§ 3-12); nasce da T521: `dossier T521`.
+- Cosa fare: la riga A5 del § 12 e il § 8: lo schema della risposta (`say`, `edits`, `program` solo per i programmi piccoli), le sostituzioni applicate al testo di quando la domanda è partita e riapplicate al testo cambiato (quelle che non trovano il `find` dette non applicabili), il diff a pezzi con accetta, scarta e «Accetta tutto», la compilazione (`compileMjx`) prima di accettare, l'annullamento in un passo, «Correggi» a pagamento e mai da solo.
+- Test: offline (applicazione delle sostituzioni, testo cambiato, `find` ambigui o assenti, programma intero oltre il tetto tolto); suite intera e typecheck coi turni.
+- Browser: sì (una modifica proposta accettata a pezzi, compilata, annullata; «Correggi» su un errore).
+- Quando è fatto: le modifiche si applicano solo col sì dell'utente, compilate prima, provate nel browser; suite e typecheck verdi.
+- Dipende da: T629
+
+### T631 · A6 La prova pagata dell'assistente — `da fare`
+- Pipeline: claude · sforzo medium · stima 0.5% · priorità 3
+- Contesto: D/T521 chiusa dall'autore il 30/11 con tutti i consigli (`domande/T521.md`): 1A solo la chiave OpenRouter del giocatore (da soli sul PC anche le chiavi dell'autore), niente A7 per ora, la via B (crediti del sito) quando i pagamenti saranno accesi; 2A Flash predefinito, Opus forte, Sonnet e Haiku aggiunti; 3A codice in testo + foto 3/4, niente cattura della pagina; 4A sostituzioni in un diff a pezzi, compilate prima; 5A il codice di adesso + domanda e spiegazione di prima. Studio `docs/design/assistente-editor.md` (§ 3-12); nasce da T521: `dossier T521`.
+- Cosa fare: la riga A6 del § 12: dieci domande vere su tre modelli del seme (un mobile, un albero, una struttura) e tre modelli dell'IA; quante sostituzioni si applicano e compilano, il costo vero contro la stima, Gemini a risoluzione bassa contro alta; tetto 2 $; i risultati nello studio e le regolazioni che ne seguono (la risoluzione predefinita, i rapporti dei token).
+- Test: nessuno nuovo (prova pagata); suite intera e typecheck coi turni se cambia codice.
+- Browser: sì (le domande dal pannello dell'editor).
+- Quando è fatto: le misure nello studio, il costo entro 2 $ (oltre lo 0,5 % della stima), le regolazioni fatte; suite e typecheck verdi.
+- Dipende da: T630
+
+Nota (D/T521): A7, l'assistente coi crediti del sito sulla chiave del server con la commissione (riga A7 del § 12 di `docs/design/assistente-editor.md`), si pianifica quando i pagamenti saranno accesi in produzione.
