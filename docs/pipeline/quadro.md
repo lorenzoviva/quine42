@@ -16,7 +16,7 @@ Aggiornato il 29/11/2026 14:05 CET, epoca 838 (claude). Crediti: vedi `stato`.
 
 ## Pronti e priorità
 
-- **In corso / pronto:** `T607` (p0) parte al prossimo controllo; poi `integra T607`, `integra T594`, parte `T595` (M5) e `T608` (p1: integra T580, conflitto in `AGENTS.md` con T512; poi `integra T580`).
+- **In corso:** `T607` (p0) lanciato 13:11Z con stima forzata a 1 % (settimana Claude al 3 % residuo, l'autore fa il reset); poi `integra T607`, `integra T594`, parte `T595` (M5) e `T608` (p1: integra T580, conflitto in `AGENTS.md` con T512; poi `integra T580`).
 - **Pronti in coda (tutti su `claude`):** p3 `T520`, `T598`; p4 `T481`, `T483`. `T580` finito (nucleo di `AGENTS.md` a 55 KiB, ADR-0301), da integrare via `T608`.
 - **Da approvare:** `T369`, `T604`.
 - **Crediti al 29/11 11:00 CET:** `claude` 5h 0 % (reset 11:00 CET), settimana Opus 1 % (`week all models` 7 %, reset 3/12 17:00 CET); API Anthropic 63,47 $ / 100 $ (generatore acceso, fermo: nessun universo in coda); `agy` Gemini/Neon/Hydrogen 78 % settimana, 100 % 5h (reset 15:56 CET); `agy-opus` 100 %.
