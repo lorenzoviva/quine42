@@ -492,7 +492,7 @@ export function complexModules(files: FileMap): ComplexModule[] {
       continue;
     }
     if (!isObj(raw) || raw.kind !== 'data' || !isObj(raw.bricks) || raw.massings === undefined) continue;
-    if (brickSetErrors(raw.bricks).length || complexErrors(raw).length) continue;
+    if (brickSetErrors(raw.bricks, 'surface').length || complexErrors(raw).length) continue;
     const spec = raw.bricks as unknown as BrickSetSpec;
     const storey = typeof (raw.bricks as Record<string, unknown>).storey === 'number' ? ((raw.bricks as Record<string, unknown>).storey as number) : STOREY;
     out.push({ id: String(raw.id), dir: path.slice(0, -'manifest.json'.length), setting: spec.setting, spec, massings: raw.massings as MassingSpec[], typologies: raw.typologies as TypologySpec[], storey, ...(isObj(raw.premises) ? { premises: raw.premises as MassingPremises } : {}), quarters: Array.isArray(raw.quarters) ? (raw.quarters as QuarterSpec[]) : [] });

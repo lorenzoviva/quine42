@@ -387,7 +387,14 @@ export interface Ground {
  * no higher than a step is reached from the ground; a higher one only going to a floor of a neighbouring column at
  * most a step higher or lower: a stair is a ramp, a wall is not, and the stair leads to the floor above.
  */
-export function bodyGround(g: VoxelGrid, palette: Record<string, PaletteEntry>, vpt = VPT, base = 0, hole?: Uint8Array): Ground & { cellar?: boolean } {
+export function bodyGround(
+  g: VoxelGrid,
+  palette: Record<string, PaletteEntry>,
+  vpt = VPT,
+  base = 0,
+  hole?: Uint8Array,
+  from?: ReadonlyArray<readonly [number, number, number]>,
+): Ground & { cellar?: boolean } {
   if (base > 0) return cellarGround(g, palette, vpt, base, hole);
   const step = stepOf(vpt);
   const levels = surfaces(g, palette, step + 1, Math.ceil(0.7 * vpt));
@@ -395,6 +402,14 @@ export function bodyGround(g: VoxelGrid, palette: Record<string, PaletteEntry>, 
   const reached = new Uint8Array(z.length);
   const queue: number[] = [];
   for (let i = 0; i < g.X * g.Y; i++) if (z[start[i]] <= step && !block[start[i]]) (reached[start[i]] = 1), queue.push(start[i], i);
+  // The floors a walk is given to start from (T611): reached as the bottom's are, so a floor high in the grid (the platform of the metro, six
+  // voxels up) is one a body stands on when the walk starts there.
+  for (const [x, y, at] of from ?? []) {
+    if (x < 0 || y < 0 || x >= g.X || y >= g.Y) continue;
+    const i = x + y * g.X;
+    const l = levelAt(levels, i, at);
+    if (!reached[l] && !block[l]) (reached[l] = 1), queue.push(l, i);
+  }
   reach(g, levels, reached, queue, step);
   for (let l = 0; l < block.length; l++) if (!reached[l]) block[l] = 1;
   const floor = floors(g, palette);
@@ -477,10 +492,11 @@ function cellarGround(g: VoxelGrid, palette: Record<string, PaletteEntry>, vpt: 
 
 /**
  * What a body stands on in a model laid `base` voxels under the ground (T52b): with its cellar if the cellar holds
- * (every floor under the ground reached from the ground floor), else as if the earth filled what is under the ground.
+ * (every floor under the ground reached from the ground floor), else as if the earth filled what is under the ground. `from`, for a model
+ * on its ground (`base` 0): floors reached besides the bottom's (`bodyGround`).
  */
-export function groundOfForm(g: VoxelGrid, palette: Record<string, PaletteEntry>, vpt: number, base: number): Ground {
-  if (base <= 0) return bodyGround(g, palette, vpt);
+export function groundOfForm(g: VoxelGrid, palette: Record<string, PaletteEntry>, vpt: number, base: number, from?: ReadonlyArray<readonly [number, number, number]>): Ground {
+  if (base <= 0) return bodyGround(g, palette, vpt, 0, undefined, from);
   const hole = holesOf(g, palette, base);
   const withCellar = hole && bodyGround(g, palette, vpt, base, hole);
   if (withCellar?.cellar) return withCellar;
@@ -762,7 +778,9 @@ function doorsOf(cells: number[], X: number, Y: number): Array<{ width: number; 
  * Where a body walks in a model from the outside ground in front of it (+y), the door walked open (`open`): every step a body takes, and the
  * jumps of the world's jump (`jumps`, the default), over what is no higher than `JUMP_UP`, a tile or more away; without them, on foot only
  * (T513: what the front door and the rooms of a house are measured on). `from` starts it at columns of the grid instead (the feet on the
- * floor nearest to each height given), `closed` keeps it inside the grid (T591: the walk across a brick, from one of its passages).
+ * floor nearest to each height given), `closed` keeps it inside the grid (T591: the walk across a brick, from one of its passages);
+ * `fromFloors` (T611) makes the floors of `from` reached floors as those at the bottom of the grid are, so a walk may start on a floor high
+ * in a brick (the platform of the metro), not only on one within a step of its bottom (a model on its ground only, `base` 0).
  */
 export function walkIn(
   grid: VoxelGrid,
@@ -771,7 +789,7 @@ export function walkIn(
   base: number,
   actions: readonly MjxClip[],
   seed: number,
-  opts: { jumps?: boolean; from?: ReadonlyArray<readonly [number, number, number]>; closed?: boolean } = {},
+  opts: { jumps?: boolean; from?: ReadonlyArray<readonly [number, number, number]>; closed?: boolean; fromFloors?: boolean } = {},
 ): Walked {
   let g = grid;
   let opened: number[] | undefined;
@@ -786,7 +804,7 @@ export function walkIn(
     for (let i = 0; i < grid.cells.length; i++) if (grid.alphabet[grid.cells[i]] !== copy.alphabet[copy.cells[i]]) opened.push(i);
   }
 
-  const ground = groundOfForm(g, palette, vpt, base);
+  const ground = groundOfForm(g, palette, vpt, base, opts.fromFloors ? opts.from : undefined);
   const f = { result: { grid: g }, vpt, base } as unknown as Form;
   const { levels } = ground;
   const step = stepOf(vpt);

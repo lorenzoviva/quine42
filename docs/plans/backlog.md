@@ -7790,7 +7790,7 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Quando è fatto: merge committato, kernel 0.13.0, nessun testo perso; poi `integra T623` e `integra T620`.
 - Dipende da: T622
 
-### T624 · Integrare T611 (U1, il set del sottosuolo) — `da fare`
+### T624 · Integrare T611 (U1, il set del sottosuolo) — `fatto` (`2c49a5f6`)
 - Pipeline: claude · sforzo medium · stima 2% · approvato · priorità 1
 - Step: 44
 - Contesto: `integra T611` il 29/11 21:33 ha trovato conflitti in `package.json`, `src/kernel/version.ts`, `universe/universe.json`: T611 porta il kernel a 0.12.18 (ADR-0306), il base è a 0.12.17 con T610. T611 ha lasciato tre test falliti per la versione del seme e la suite intera non rifatta. Nasce da T611: `dossier T611`.
@@ -7799,6 +7799,7 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Browser: no.
 - Quando è fatto: merge committato, kernel 0.12.18, suite intera verde; poi `integra T624` e `integra T611`.
 - Dipende da: —
+- Esito: merge di T611 committato, kernel 0.12.18 in `version.ts`, `package.json` e `universe/universe.json`; ADR-0305 e ADR-0306 entrambi; documenti fusi senza conflitti; suite intera (4683 verdi, 1 saltato) e typecheck verdi coi turni; mancano `integra T624` e `integra T611`.
 
 ### T625 · Integrare T615 (neapolis, lotti di più edifici) — `da fare`
 - Pipeline: claude · sforzo medium · stima 2% · approvato · priorità 1

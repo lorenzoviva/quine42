@@ -34,7 +34,7 @@ import { terrainPhysicsErrors } from './nature';
 import { grainErrors } from './grain';
 import { coverErrors } from './cover';
 import { insetErrors } from './inset';
-import { brickSetErrors } from './bricks';
+import { brickSetErrors, underSetErrors } from './bricks';
 import { complexErrors } from './complex';
 import { cutErrors } from './cut';
 import { alignErrors } from './align';
@@ -432,7 +432,12 @@ export class Validator {
     // A structural set (T591, ADR-0295): only in a data module, its shape bounded; its programs run where the set is read (`structuralSet`).
     if (m.bricks !== undefined) {
       if (m.kind !== 'data') err('bricks vale solo in un modulo data');
-      for (const e of brickSetErrors(m.bricks)) err(e);
+      for (const e of brickSetErrors(m.bricks, 'surface')) err(e);
+    }
+    // The set of its underground (T611, U1): beside the surface's, in the same data module, its programs in under/.
+    if (m.under !== undefined) {
+      if (m.kind !== 'data') err('under vale solo in un modulo data');
+      for (const e of underSetErrors(m as unknown as Record<string, unknown>)) err(e);
     }
     // Its complexes (T592, ADR-0297): the massings and the typologies beside the set, the height of its storeys; the programs run where a complex is made.
     if (m.bricks !== undefined || m.massings !== undefined || m.typologies !== undefined || m.premises !== undefined) for (const e of complexErrors(m)) err(e);

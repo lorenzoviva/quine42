@@ -3083,6 +3083,23 @@ in tre punti: la collisione, la rete di ogni luogo quando il suo piano si stende
   (`PropRecord.model`), la forma quanti (`ComplexInfo.props`, `ComplexInfo.variants`). Se il collaudo del seme perde qualcosa coi modelli e le
   varianti, i vani accanto tornano come il set li ha, poi tutti (`buildComplex`): mai un complesso peggiore di prima. Misure e foto:
   `npx vite-node lab/scripts/strutture-quartieri.ts -- --foto`, in `lab/strutture-modulari/quartieri/`. I test: `tests/quarters.test.ts`.
+- **Il set del sottosuolo** (ADR-0306, T611, U1 dello studio [`design/sottosuolo-a-blocchi.md`](design/sottosuolo-a-blocchi.md)): accanto a
+  `bricks` il manifest del modulo può avere `under`, lo stesso `BrickSetSpec` con `layer: "under"` (`BRICK_LAYERS`, `layerOf`): i ruoli dei
+  tasselli sono le lettere della **massa del sottosuolo** (`UNDER_ROLES`: la terra `E`, la cantina `C`, la fogna `W`, il tombino `M`, la
+  galleria `G`, il binario della stazione `I`, la banchina `P` e i due vani di ogni scala, `q Q` della cantina, `s Z` di servizio, `p X` il piede
+  della metropolitana, `k K` il segmento sotto la bocca; alcune lettere sono quelle della superficie con un altro senso: lo strato del set dice
+  quale tabella vale), i tag anche quelli di `UNDER_TAGS` (`earth`, `cellar`, `sewer`, `manhole`, `tunnel`, `station`, `platform`), i
+  programmi in `under/<nome>.xml`. Il validatore (`brickSetErrors(raw, layer)`, `underSetErrors`): `under` solo in un modulo `data` accanto a
+  `bricks`, dello stesso `setting`, nessun tassello col nome di uno della superficie; `bricks` è sempre la superficie. `brickModules` dà il set
+  del sottosuolo che regge (`under`); `complexModules` e le forme lo ignorano: lo tesse U2 (T612). **Il collaudo**: `walkBrick` cammina dai
+  pavimenti dei passaggi (`walkIn` con `fromFloors`, che fa raggiunti i pavimenti da cui parte, anche alti nella griglia: la banchina a sei voxel
+  dal fondo; `bodyGround` e `groundOfForm` con `from`); un segmento di scala con la tromba e senza passaggi suoi si collauda solo impilato
+  (`stackedOnly`), e `proveSet` vuole una massa di prova che lo impili; le masse di prova del sottosuolo (`underTestMassings`, per lettere, la
+  terra attorno, `compareWalk` con `fromFloors`): la cantina sotto il nucleo, la fogna con la scala di servizio e il tombino, la scala della
+  metropolitana dalla banchina al segmento sotto la bocca col binario della stazione e le gallerie (0,3 s). **Il seme**: `bricks.neapolis` col
+  set di T598 (35 tasselli, `tools/bricks/under.ts`, scritto da `seme.ts`): la banchina un gradino sopra il letto del binario nel piano di 32
+  (D1 A di T598); le scatole MarkovJunior sono le stesse della prova. Ai client `under` e `under/` non arrivano ancora (regola 8f: li nominerà U2).
+  I test: `tests/sottosuolo.test.ts`.
 
 <a id="taglie"></a>
 ## Le taglie

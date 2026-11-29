@@ -1,0 +1,15 @@
+<!-- Brick "galleria" of the structural set of the underground of neapolis (T611): 1 × 1 × 1 bays of 32 × 32 × 32 voxels,
+     written by tools/bricks/seme.ts from its builder (tools/bricks/under.ts); B is the air. The kernel runs it and reads its faces. -->
+<sequence values="BFbS" size="32 32 32" name="galleria">
+  <color symbol="F" value="9a978f" name="cemento"/>
+  <color symbol="b" value="6f6f73" name="binario"/>
+  <color symbol="S" value="7d776d" name="pietrisco"/>
+  <box at="15.5 15.5 0" size="32 32 2" color="F"/>
+  <box at="15.5 0.5 2" size="32 2 30" color="F"/>
+  <box at="15.5 11.5 2" size="32 20 1" color="S"/>
+  <box at="15.5 26.5 2" size="32 10 4" color="F"/>
+  <box at="15.5 7.5 3" size="32 2 1" color="b"/>
+  <box at="15.5 15.5 3" size="32 2 1" color="b"/>
+  <box at="15.5 30.5 6" size="32 2 26" color="F"/>
+  <box at="15.5 2 28" size="32 1 4" color="F"/>
+</sequence>
