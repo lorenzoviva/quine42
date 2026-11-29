@@ -3,7 +3,7 @@
 > La fotografia che l'orchestratore riscrive e che chi lo sostituisce legge per prima (`orchestra.md`, punto 7): sotto le 75 righe, niente diario.
 > Gli eventi sono in [`orchestrazione.md`](orchestrazione.md).
 
-Aggiornato il 29/11/2026 09:20 CET, epoca 830 (claude). Crediti: vedi `stato`.
+Aggiornato il 29/11/2026 09:40 CET, epoca 831 (claude). Crediti: vedi `stato`.
 
 ## Stato attuale
 
@@ -17,7 +17,7 @@ Aggiornato il 29/11/2026 09:20 CET, epoca 830 (claude). Crediti: vedi `stato`.
 
 ## Pronti e priorità
 
-- **In corso:** T606 (p0, fusione di T511 «portato da»: conflitti in versione e `kernel.ts`, ADR-0298, kernel 0.12.10), poi `integra T511` (sblocca T512). **T592 (M2, ADR-0297) integrato** via T603 (kernel 0.12.8): pronti **T593** e **T594** (M3, M4, p1). Proposto T604 (rune per terra in molti, p3, da approvare). **T553 (C9) integrato** via T602 (`5fdfc930`, ADR-0296). **T591 (M1) integrato** via T601 (`146def71`, ADR-0295).
+- **T511 («portato da», ADR-0298, kernel 0.12.10) integrato** via T606 (`dda7d37b`): pronto **T512**. **T592 (M2, ADR-0297) integrato** via T603 (kernel 0.12.8): pronti **T593** e **T594** (M3, M4, p1). Proposto T604 (rune per terra in molti, p3, da approvare). **T553 (C9) integrato** via T602 (`5fdfc930`, ADR-0296). **T591 (M1) integrato** via T601 (`146def71`, ADR-0295).
 - **Crediti al 29/11 02:50 CET:** `claude` 5h 70 % (reset 05:59 CET), settimana 20 % (l'autore la resetta a mano il 29/11 al 100 %, vedi in cima); API Anthropic 63,47 $ di 100 $; `agy` Gemini 78 %.
 - **Pronti in coda (su `claude`):** p2 `T600`; p3 `T511`, `T520`; p4 `T481`, `T483`. `daApprovare`: `T369`.
 
@@ -41,6 +41,7 @@ Aggiornato il 29/11/2026 09:20 CET, epoca 830 (claude). Crediti: vedi `stato`.
 
 ## Ultime 2 epoche
 
+- **831 (claude):** T606 e T511 integrati.
 - **830 (claude):** T511 finito, conflitti → T606.
 - **829 (claude):** T605 e T600 integrati.
 - **828 (claude):** T603 e T592 integrati; T600 in conflitto → T605.
