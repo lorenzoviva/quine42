@@ -1,4 +1,4 @@
-# ADR-0297 — Portato da: ogni entità può ancorare il suo moto a un'altra
+# ADR-0298 — Portato da: ogni entità può ancorare il suo moto a un'altra
 
 - **Stato**: accettato
 - **Data**: 2026-11-29

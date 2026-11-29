@@ -1,4 +1,4 @@
-// The carriers of the tests of «portato da» (T511, ADR-0297): a drone one hangs from (its code carries), a mule one climbs on (a rule of the
+// The carriers of the tests of «portato da» (T511, ADR-0298): a drone one hangs from (its code carries), a mule one climbs on (a rule of the
 // Council carries), a crate, a wagon of land; a field of ground to try them on, alone or in a game of many with a thin client each. Used by
 // `portato.test.ts`, `portato-molti.test.ts` and the suite of the vulnerabilities (`sicurezza/portato.test.ts`, V-052).
 

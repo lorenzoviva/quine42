@@ -1,4 +1,4 @@
-// «Portato da» (T511, ADR-0297): an entity anchors its motion to another's. The pure functions first (the limits, the point in the world, the
+// «Portato da» (T511, ADR-0298): an entity anchors its motion to another's. The pure functions first (the limits, the point in the world, the
 // chains, the wire read without trusting it); then the kernel alone: a thing and a wanderer follow what carries them (turning with it, lifted
 // over its feet), the wanderer does not walk nor jump and always gets off from the menu; what stops a body stops what is carried, which stays
 // there, let go; who carries gone, what it carried stays; a chain of wagons follows its engine, never in a circle, never longer than the

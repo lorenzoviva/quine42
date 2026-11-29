@@ -1,4 +1,4 @@
-// V-052 (T511, ADR-0297): «portato da», a body anchored to another's motion. What carries a body takes it where it goes: a carry that the
+// V-052 (T511, ADR-0298): «portato da», a body anchored to another's motion. What carries a body takes it where it goes: a carry that the
 // world's code could give another wanderer would take them anywhere (the kidnapping of ADR-0232), one that went through walls would make what
 // seems impassable passable (rule 10), a circle or an endless chain would stop the tick (rule 7). So: Lua asks (`world.carry`), the kernel checks;
 // the component is never Lua's to write or to make, what is carried is where the kernel puts it (a copy for Lua); in a game of many a wanderer

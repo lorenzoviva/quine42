@@ -189,7 +189,7 @@ export const CAPSULE = 'vehicle.capsule';
 /** What is never cargo of a vehicle (T439): someone (people, animals, wanderers), a building, another vehicle, a rune. */
 const NOT_CARGO = ['vehicle', 'mind', 'identity', 'wander', 'structure', 'remote', 'player', 'rune'];
 
-/** What is never carried by another nor carries (T511, ADR-0297): a building, a rune, a piece of an interior (the kernel's), the carpet. */
+/** What is never carried by another nor carries (T511, ADR-0298): a building, a rune, a piece of an interior (the kernel's), the carpet. */
 const NOT_CARRIED = ['structure', 'rune', 'fitted', 'carpet'];
 /** Why something carried is let go (T511): a word (the menu, Lua), what stops it, who carried it gone. */
 type ReleaseWhy = 'command' | 'lua' | 'blocked' | 'gone';
@@ -1158,7 +1158,7 @@ export class Kernel {
       vehicle: (id) => this.vehicleView(id),
       vehicle_set: (id, thrust, steer, power, anchored, helm) => this.askVehicle(id, { thrust, steer, power, anchored, helm }),
       vehicle_of: (id) => this.vehicleUnder(id),
-      // Carried by (T511, ADR-0297): asked of the kernel, never written; the kernel carries and lets go.
+      // Carried by (T511, ADR-0298): asked of the kernel, never written; the kernel carries and lets go.
       carry: (id, by, lx, ly, lz, yaw, leave) => this.carryAsked(id, by, lx, ly, lz, yaw, leave),
       release: (id) => !this.mirror && typeof id === 'number' && this.release(id, 'lua'),
       carrier: (id) => this.carrierSeenByLua(id),
@@ -8724,7 +8724,7 @@ export class Kernel {
     return p ? this.deckAt(p.x, p.y, p.z) : undefined;
   }
 
-  // --- Carried by (T511, ADR-0297): an entity anchors its motion to another's -------------------------------------------------------
+  // --- Carried by (T511, ADR-0298): an entity anchors its motion to another's -------------------------------------------------------
 
   /** What carries an entity now and where on it (T511): the component read without trusting it; undefined if nothing does. */
   carrierOf(id: Id): Carrier | undefined {
@@ -8912,7 +8912,7 @@ export class Kernel {
   }
 
   /**
-   * `id` is carried by `by` from now on (T511, ADR-0297): at a point of its frame (`at`; what it does not say: where `id` is now, as it stands),
+   * `id` is carried by `by` from now on (T511, ADR-0298): at a point of its frame (`at`; what it does not say: where `id` is now, as it stands),
    * within `CARRY_REACH` of its middle and `CARRY_LIFT` over its feet. Never a building, a rune, a piece of an interior, the carpet; never itself,
    * in a circle (`by` carried, all the way up, by `id`), in a chain longer than `MAX_CHAIN`, beyond `MAX_CARRIED` in the world, farther than
    * `HOLD_REACH`. A wanderer only by their own doing: in a game of many the body of the one acting (an action of theirs), never another's
@@ -8995,7 +8995,7 @@ export class Kernel {
   }
 
   /**
-   * What is carried goes with who carries it (T511, ADR-0297), once everything else has moved this tick (the vehicles, the systems, the jumps
+   * What is carried goes with who carries it (T511, ADR-0298), once everything else has moved this tick (the vehicles, the systems, the jumps
    * and the climbs): from the roots of the chains down, each to its point of its carrier, where a body of its kind may be and by a way it may go
    * (rule 10); else it stays where it was, let go. Who carries gone or out of the world, what it carried stays; a chain that closes or is longer
    * than the kernel's is broken (rule 7). Never in a mirror: the server carries, its mirror shows it (`showCarried`).

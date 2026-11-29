@@ -29,7 +29,7 @@ export interface Me {
   y: number;
   facing: string;
   /**
-   * What carries this wanderer (T511, ADR-0297): who (an entity's id, or a wanderer's), the point of its frame, the height, the turn, the words
+   * What carries this wanderer (T511, ADR-0298): who (an entity's id, or a wanderer's), the point of its frame, the height, the turn, the words
    * to get off. The mirror puts them there on what it draws and does not walk them; nothing while nothing carries them.
    */
   carrier?: CarrierView;

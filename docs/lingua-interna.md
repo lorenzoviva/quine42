@@ -324,7 +324,7 @@ posto di un pannello sul filo).
 
 - **Dove si legge**: `src/kernel/types.ts (EFFECT_TYPES)`, `src/kernel/validator.ts`, `core.effects (logic.lua)`, `manifest → items[].effects, actions[].effects, spells`, `world/rules.json`
 - **Tocca**: disco, Lua, prompt · **lingua**: inglese · **task**: T307a, contratto 0.2
-- **Nota**: `carry` (T511, ADR-0297: chi agisce è portato da ciò su cui agisce) nasce inglese; `fatti_portare` è solo la parola del concetto, nessun universo l’ha scritta
+- **Nota**: `carry` (T511, ADR-0298: chi agisce è portato da ciò su cui agisce) nasce inglese; `fatti_portare` è solo la parola del concetto, nessun universo l’ha scritta
 
 | italiano | interno |
 |---|---|
@@ -1541,7 +1541,7 @@ posto di un pannello sul filo).
 
 - **Dove si legge**: `src/session/protocol.ts (ClientMsg, ServerMsg)`, `src/session/server.ts (LIMITS)`, `src/session/thin.ts`, `src/session/client.ts`
 - **Tocca**: filo · **lingua**: inglese · **task**: T308b, contratto 0.5
-- **Nota**: `card` (T296, ADR-0172: il master toglie una carta portata), `pace` (T373, ADR-0196: il ritmo del mondo), `region` (T375, ADR-0201: le regioni del master), `jump` (T477, ADR-0252: il salto che il server fa) e `release` (T511, ADR-0297: lo sgancio di chi è portato) nascono inglesi; `carta`, `ritmo`, `regione`, `salto` e `scendi` sono solo le parole del concetto, nessun client le ha mandate
+- **Nota**: `card` (T296, ADR-0172: il master toglie una carta portata), `pace` (T373, ADR-0196: il ritmo del mondo), `region` (T375, ADR-0201: le regioni del master), `jump` (T477, ADR-0252: il salto che il server fa) e `release` (T511, ADR-0298: lo sgancio di chi è portato) nascono inglesi; `carta`, `ritmo`, `regione`, `salto` e `scendi` sono solo le parole del concetto, nessun client le ha mandate
 
 | italiano | interno |
 |---|---|

@@ -1,4 +1,4 @@
-// «Portato da» (T511, ADR-0297): an entity anchors its motion to another's. A primitive of the kernel, not a horse nor a train wired in: the
+// «Portato da» (T511, ADR-0298): an entity anchors its motion to another's. A primitive of the kernel, not a horse nor a train wired in: the
 // component `carrier`, written only by the kernel on what is carried, says who carries it (`by`), the point of its frame it holds to (`lx`,
 // `ly`: tiles from its middle, +y where it faces), how high over its feet (`lz`) and how it is turned (`yaw`). At every tick the kernel puts
 // it there, where a body may be (rule 10), and lets it go on a word, on what stops it, when who carries it is gone. The Council makes of it a

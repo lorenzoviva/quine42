@@ -103,7 +103,7 @@ export interface Host {
   /** The vehicle whose deck an entity (a wanderer's body, a thing) stands on (T439), or undefined. */
   vehicle_of(id: number): number | undefined;
   /**
-   * Carries `id` by `by` (T511, ADR-0297): at a point of its frame (`lx`, `ly` tiles from its middle, +y where it faces, within `CARRY_REACH`;
+   * Carries `id` by `by` (T511, ADR-0298): at a point of its frame (`lx`, `ly` tiles from its middle, +y where it faces, within `CARRY_REACH`;
    * `lz` over its feet, within `CARRY_LIFT`; `yaw` its turn), each nil for where `id` is now; `leave` the words to get off a wanderer is given.
    * The kernel checks it all (no circle, no chain beyond `MAX_CHAIN`, a wanderer only by their own doing in a game of many, the place a body
    * may be): false when not. Never where it goes after: the kernel carries.
