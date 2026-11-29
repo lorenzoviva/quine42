@@ -89,6 +89,7 @@ export const INTERNAL_NAMES: readonly NameDomain[] = [
       contenitore: 'container', terreno: 'terrain', rilievo: 'relief', fuoco: 'fire', luce: 'light', scudo: 'shield', spingi: 'push',
       evoca: 'summon', legame: 'bond', ricordo: 'memory', nascita: 'birth', stato: 'state', togli_stato: 'remove_state', fatti_portare: 'carry',
     },
+    note: '`carry` (T511, ADR-0297: chi agisce è portato da ciò su cui agisce) nasce inglese; `fatti_portare` è solo la parola del concetto, nessun universo l’ha scritta',
   }),
   d({
     id: 'campi-effetti',
@@ -101,7 +102,7 @@ export const INTERNAL_NAMES: readonly NameDomain[] = [
     names: {
       tipo: 'type', fame: 'hunger', sete: 'thirst', energia: 'energy', salute: 'health', oggetto: 'item', quantita: 'quantity', capienza: 'capacity',
       bottino: 'loot', a: 'to', da: 'from', raggio: 'radius', durata: 'duration', forza: 'force', modulo: 'module', legame: 'bond', testo: 'text',
-      peso: 'weight', nome: 'name', velocita: 'speed', luce: 'light', altezza: 'height', scendi: 'leave',
+      peso: 'weight', nome: 'name', velocita: 'speed', luce: 'light',
     },
     note: 'i nomi dei bisogni sono già inglesi nel componente `needs`: l’effetto prende gli stessi',
   }),
@@ -753,9 +754,9 @@ export const INTERNAL_NAMES: readonly NameDomain[] = [
       altro: 'other', chat: 'chat', dici: 'say', dai: 'give', oggetto: 'item', contenitore: 'container', fabbrica: 'craft', pannello: 'panel',
       casella: 'tile', ramo: 'branch', pubblica: 'publish', segui: 'follow', agente: 'agent', ricarica: 'recharge', ingresso: 'welcome',
       aggiorna: 'update', correzione: 'correction', esito: 'result', rifiuto: 'refusal', mondo: 'world', concilio: 'council', file: 'file',
-      carta: 'card', ritmo: 'pace', regione: 'region', salto: 'jump',
+      carta: 'card', ritmo: 'pace', regione: 'region', salto: 'jump', scendi: 'release',
     },
-    note: '`card` (T296, ADR-0172: il master toglie una carta portata), `pace` (T373, ADR-0196: il ritmo del mondo), `region` (T375, ADR-0201: le regioni del master) e `jump` (T477, ADR-0252: il salto che il server fa) nascono inglesi; `carta`, `ritmo`, `regione` e `salto` sono solo le parole del concetto, nessun client le ha mandate',
+    note: '`card` (T296, ADR-0172: il master toglie una carta portata), `pace` (T373, ADR-0196: il ritmo del mondo), `region` (T375, ADR-0201: le regioni del master), `jump` (T477, ADR-0252: il salto che il server fa) e `release` (T511, ADR-0297: lo sgancio di chi è portato) nascono inglesi; `carta`, `ritmo`, `regione`, `salto` e `scendi` sono solo le parole del concetto, nessun client le ha mandate',
   }),
   d({
     id: 'valori-filo',

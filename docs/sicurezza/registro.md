@@ -584,6 +584,17 @@ Modello di una voce:
 - Test: `tests/sicurezza/registri-spesa.test.ts`, `tests/abbonamenti-api.test.ts`
 - Esito: chiusa da T587 (ADR-0292), 28/11/2026, branch `task/T587`. Non provato con un vero salto della corrente: i test scrivono a mano i byte nulli e il JSON troncato.
 
+### V-052 · Portato da: ciò che il codice del mondo chiede a ciò che porta un corpo, e i viandanti
+- Gravità: media
+- Stato: `chiusa`
+- Superficie: l'API Lua dell'aggancio (`world.carry`, `world.release`, `world.carrier`, `world.carrying`: `Host`, `prelude.lua`, `LUA_API`), `Kernel.carry`, `release`, `releaseMe`, `carryAsked`, `carryTick`, `carriedFits`, `withoutSolids` in `src/kernel/kernel.ts`, l'`Host` che dà i componenti (`get`, `set`, `spawnFromLua`), l'effetto `carry` (`validateEffects`, `applyEffects`), `saneCarrier`, `askedOffset`, `carrierChain`, `readCarrierView` in `src/kernel/carrier.ts`; sul filo `carrier` di `EntityView`, `OtherView`, `Me` e della correzione, il messaggio `release`, i passi mentre il server porta il corpo (`SessionServer.step`, `carriedBody`, `landed`, `outOfReach`)
+- Proprietà violata: ciò che porta un corpo lo porta dove va: un aggancio che il codice del mondo potesse dare a un altro viandante lo porterebbe ovunque (il rapimento di ADR-0232), uno che passasse i muri farebbe percorribile ciò che sembra invalicabile (regola 10), un cerchio o una catena senza fine fermerebbero il tick (regola 7); un client che dicesse di camminare mentre è portato andrebbe dove vuole; ciò che arriva dal filo non porta lo specchio in uno stato senza senso
+- Prova: test (T511)
+- Contromisura: Lua chiede (`world.carry`: due id, il punto entro `CARRY_REACH` e `CARRY_LIFT` o niente, altrimenti niente aggancio) e il kernel controlla e porta; il componente `carrier` non si scrive (`set` lo rifiuta) né nasce da `ecs.spawn` (`spawnFromLua` lo toglie), Lua lo legge come copia e legge come copia la `pos` di ciò che è portato (non dei viandanti): i sistemi non lo muovono. Niente cerchi, catene al più `MAX_CHAIN`, al più `MAX_CARRIED` portati, niente da più di `HOLD_REACH`; il tick rompe un cerchio fatto a mano. Il punto e la strada fino a lui, a passi di `CARRY_STEP`, devono essere liberi per il corpo di ciò che è portato, la propria catena esclusa, e un salto di più di `MAX_LEAP` in un tick lo lascia: niente porta un corpo in un muro né oltre un dislivello che non salirebbe. In una partita di molti il codice del mondo aggancia solo il corpo del viandante che agisce, con una sua azione (dentro il suo `as`, `acting`), mai un altro né da un sistema che gira per il mondo; lo sgancio è sempre di chi è portato (il menu, il messaggio `release`, senza condizioni) e il viandante portato non è mai nel salto né sulla parete. Mentre il server lo porta un client non fa passi: quelli che dice sono tenuti e confrontati quando lo lascia (`carriedBody`, `landed`), anche detti «sul ponte» (`step.on`); la correzione dice anche che nessuno lo porta più. Sul filo `carrier` è un id e quattro numeri (le parole per scendere solo a chi è portato), letti senza fidarsi (`readCarrierView`: un id intero sicuro o un testo corto, i numeri entro i tetti); uno specchio non aggancia e non lascia niente
+- Task: T511
+- Test: `tests/sicurezza/portato.test.ts`, `tests/portato.test.ts`, `tests/portato-molti.test.ts`
+- Esito: chiusa da T511 (ADR-0297), 29/11/2026, branch `task/T511`: le contromisure nascono con la primitiva. Non provato su una rete vera (i collegamenti finti dei test e due schede su un server di sviluppo).
+
 ## Le prove dell'autore
 
 Chi prova ogni voce (T137). Le lettere sono le prove `V-NNN.x`: del kit (`npm run sicurezza:prove`, `tools/sicurezza/catalogo.mjs`) e di [`prove-f12.md`](prove-f12.md); i test stanno in `tests/sicurezza/`. Le misure in [`esiti/`](esiti/). `tests/sicurezza-kit.test.ts` controlla che la tabella e il catalogo dicano le stesse prove: una voce nuova ha qui la sua riga.
@@ -641,6 +652,7 @@ Chi prova ogni voce (T137). Le lettere sono le prove `V-NNN.x`: del kit (`npm ru
 | V-049 | — | — | `vento.test.ts` | il vento sul filo si prova sul kernel e sul server di sessione coi collegamenti finti, `world.wind` dentro la sandbox: tests/sicurezza/vento.test.ts |
 | V-050 | — | — | `anthropic.test.ts` | il kit non ha la chiave di Anthropic e non esce sulla rete: il varco si prova con Anthropic finto, tests/sicurezza/anthropic.test.ts |
 | V-051 | — | — | `registri-spesa.test.ts` | un file di spesa rovinato da un crash non si fa da fuori: lo prova tests/sicurezza/registri-spesa.test.ts scrivendo a mano byte nulli e JSON troncato |
+| V-052 | — | — | `portato.test.ts` | ciò che porta un corpo si prova sul kernel, nella sandbox e sul server di sessione coi collegamenti finti: tests/sicurezza/portato.test.ts |
 
 ## Ciò che nessuna voce copre ancora
 
