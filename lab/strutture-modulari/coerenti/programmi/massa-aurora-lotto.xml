@@ -1,0 +1,82 @@
+<sequence values="ASUOYGHBRFqQkKjJxuzZLabcdDeE#100#101#102#104#105#106#108#109#110#112#113#114" symmetry="(xy)">
+  <!-- the houses, apart -->
+  <one steps="6">
+    <rule in="[USOL][USOL][USOL][USOL][USOL]/[USOL]UUU[USOL]/[USOL]UUU[USOL]/[USOL]UUU[USOL]/[USOL][USOL][USOL][USOL][USOL]" out="*****/*aaa*/*aaa*/*aaa*/*****" p="0.3"/>
+    <rule in="[USOL][USOL][USOL][USOL][USOL]/[USOL]UUU[USOL]/[USOL]UUU[USOL]/[USOL]UUU[USOL]/[USOL][USOL][USOL][USOL][USOL]" out="*****/*bbb*/*dbb*/*Dbb*/*****" p="0.6"/>
+    <rule in="[USOL][USOL][USOL][USOL][USOL]/[USOL]UUU[USOL]/[USOL]UUU[USOL]/[USOL]UUU[USOL]/[USOL][USOL][USOL][USOL][USOL]" out="*****/*ccc*/*ecc*/*Ecc*/*****" p="0.45"/>
+    <rule in="[USOL][USOL][USOL][USOL]/[USOL]UU[USOL]/[USOL]UU[USOL]/[USOL]UU[USOL]/[USOL][USOL][USOL][USOL]" out="****/*aa*/*aa*/*aa*/****" p="0.5"/>
+    <rule in="*[USOL]**/*[USO]**/[USOL][USO][USOL][USOL]/[USOL]UU[USOL]/[USOL]UU[USOL]/[USOL]UU[USOL]/[USOL][USOL][USOL][USOL]" out="*L**/*x**/*u**/*bb*/*bb*/*bb*/****" p="0.4"/>
+    <rule in="**[USOL]**/**[USO]**/[USOL][USOL][USO][USOL][USOL]/[USOL]UUU[USOL]/[USOL]UUU[USOL]/[USOL][USOL][USOL][USOL][USOL]" out="**L**/**x**/**u**/*bbb*/*bbb*/*****" p="0.4"/>
+    <rule in="[USOL][USOL][USOL][USOL]/[USOL]UU[USOL]/[USOL]UU[USOL]/[USOL][USOL][USOL][USOL]" out="****/*aa*/*aa*/****" p="0.35"/>
+    <rule in="*[USOL]**/*[USO]**/[USOL][USO][USOL][USOL]/[USOL]UU[USOL]/[USOL]UU[USOL]/[USOL][USOL][USOL][USOL]" out="*L**/*x**/*u**/*bb*/*bb*/****" p="0.25"/>
+  </one>
+  <!-- the layer of the buildings: every house its class (the core's bays the house's) -->
+  <prl>
+    <rule in="A A A A A a" out="a A A A A a"/>
+    <rule in="A A A A A b" out="b A A A A b"/>
+    <rule in="A A A A A d" out="b A A A A d"/>
+    <rule in="A A A A A D" out="b A A A A D"/>
+    <rule in="A A A A A c" out="c A A A A c"/>
+    <rule in="A A A A A e" out="c A A A A e"/>
+    <rule in="A A A A A E" out="c A A A A E"/>
+  </prl>
+  <!-- up: the storeys, the core's segments without the turret, the stair's top, the slab of the pitched roof -->
+  <prl>
+    <rule in="A a" out="F H"/>
+    <rule in="A A b" out="F B H"/>
+    <rule in="A A A c" out="F B B H"/>
+    <rule in="A A d" out="F j q"/>
+    <rule in="A A D" out="F J Q"/>
+    <rule in="A A A e" out="F j k q"/>
+    <rule in="A A A E" out="F J K Q"/>
+    <rule in="A x" out="z x"/>
+    <rule in="A u" out="Z u"/>
+  </prl>
+  <!-- the free bays are gardens; the ring, the block's streets and the stairs' approaches lanes -->
+  <prl in="U" out="G"/>
+  <prl in="O" out="S"/>
+  <prl in="L" out="S"/>
+  <!-- the choice: once per house -->
+  <markov>
+    <color symbol="#100" value="808080"/>
+    <color symbol="#101" value="808080"/>
+    <color symbol="#102" value="808080"/>
+    <color symbol="#104" value="808080"/>
+    <color symbol="#105" value="808080"/>
+    <color symbol="#106" value="808080"/>
+    <color symbol="#108" value="808080"/>
+    <color symbol="#109" value="808080"/>
+    <color symbol="#110" value="808080"/>
+    <color symbol="#112" value="808080"/>
+    <color symbol="#113" value="808080"/>
+    <color symbol="#114" value="808080"/>
+    <all>
+      <rule in="#100[a]" out="#100#100"/>
+      <rule in="#101[b]" out="#101#101"/>
+      <rule in="#102[c]" out="#102#102"/>
+      <rule in="#104[a]" out="#104#104"/>
+      <rule in="#105[b]" out="#105#105"/>
+      <rule in="#106[c]" out="#106#106"/>
+      <rule in="#108[a]" out="#108#108"/>
+      <rule in="#109[b]" out="#109#109"/>
+      <rule in="#110[c]" out="#110#110"/>
+      <rule in="#112[a]" out="#112#112"/>
+      <rule in="#113[b]" out="#113#113"/>
+      <rule in="#114[c]" out="#114#114"/>
+    </all>
+    <one>
+      <rule in="[a]" out="#100" p="0.35"/>
+      <rule in="[b]" out="#101" p="0.35"/>
+      <rule in="[c]" out="#102" p="0.35"/>
+      <rule in="[a]" out="#104" p="0.25"/>
+      <rule in="[b]" out="#105" p="0.25"/>
+      <rule in="[c]" out="#106" p="0.25"/>
+      <rule in="[a]" out="#108" p="0.25"/>
+      <rule in="[b]" out="#109" p="0.25"/>
+      <rule in="[c]" out="#110" p="0.25"/>
+      <rule in="[a]" out="#112" p="0.2"/>
+      <rule in="[b]" out="#113" p="0.2"/>
+      <rule in="[c]" out="#114" p="0.2"/>
+    </one>
+  </markov>
+</sequence>

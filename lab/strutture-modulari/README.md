@@ -1,7 +1,10 @@
 # Il prototipo delle strutture modulari (T522)
 
 > La **seconda prova** (T543, 27/11: il set grande di 151 tasselli in tre stili, la massa come programma MarkovJunior, la via A contro la B, la
-> ricucitura dopo l'onda) è in [`grande/`](grande/README.md); lo studio aggiornato nel § 10.2 e nel § 11. Qui resta la prima, com'era.
+> ricucitura dopo l'onda) è in [`grande/`](grande/README.md); lo studio aggiornato nel § 10.2 e nel § 11. La terza (T557) è in
+> [`estratti/`](estratti/README.md), la quarta (T559) in [`conferma/`](conferma/README.md); la **quinta** (T568, 29/11: il set di T543 ridotto alla
+> struttura, una tipologia per edificio scelta dalla massa, la vestizione delle facciate e i tetti come programmi MarkovJunior, le masse per
+> universo) in [`coerenti/`](coerenti/README.md), § 14 dello studio. Qui resta la prima, com'era.
 
 Lo studio è [`docs/design/strutture-modulari.md`](../../docs/design/strutture-modulari.md). Qui un set di **tasselli** nello stile delle palazzine
 di `neapolis`, la lettura delle loro facce dai voxel come la farebbe il kernel, il **tessuto** a WFC sopra 3 × 3 luoghi (col risolutore della

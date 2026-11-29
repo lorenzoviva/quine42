@@ -1,0 +1,33 @@
+<sequence values="Oxucdgabwk" symmetry="()">
+  <union symbol="U" values="uabxcdgw"/>
+  <color symbol="x" value="555555"/>
+  <color symbol="u" value="b5562f"/>
+  <color symbol="a" value="b5562f"/>
+  <color symbol="b" value="9c4527"/>
+  <color symbol="c" value="8c8273"/>
+  <color symbol="k" value="4a4640"/>
+  <color symbol="d" value="d8d0c0"/>
+  <color symbol="g" value="4f7fa8"/>
+  <color symbol="w" value="d8d0c0"/>
+  <!-- the dormers: their walls and their window rise from the slab -->
+  <all in=". d" out="d d" steps="12"/>
+  <all in=". g" out="g g" steps="10"/>
+  <all in="[.ab] g" out="* d" steps="2"/>
+  <!-- the roof, a level at a time: a voxel where all under it is roof or solid, the tiles of a row and of the next -->
+  <all>
+    <rule in="*/*/./*/* U/U/[ub]/U/U" out="*/*/a/*/* */*/*/*/*"/>
+    <rule in="*/*/./*/* U/U/a/U/U" out="*/*/b/*/* */*/*/*/*"/>
+    <rule in="*/*/./*/* U/U/d/U/U" out="*/*/a/*/* */*/*/*/*"/>
+  </all>
+  <!-- the gables are wall -->
+  <all>
+    <rule in=".a" out=".w"/>
+    <rule in=".b" out=".w"/>
+    <rule in="a." out="w."/>
+    <rule in="b." out="w."/>
+  </all>
+  <!-- the chimneys through the roof, above it, capped -->
+  <all in="[abu] c" out="c c"/>
+  <all in=". c" out="c c" steps="7"/>
+  <all in=". c" out="k c" steps="1"/>
+</sequence>

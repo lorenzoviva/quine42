@@ -1,0 +1,150 @@
+<sequence values="AxWRMENDFKJIZjabcnvpiroBPSTXHVULfgGkCmzyhstuwqe" symmetry="(x)">
+  <union symbol="~" values="WRME"/>
+  <union symbol="?" values="abcnvpiro"/>
+  <color symbol="x" value="555555"/>
+  <color symbol="W" value="d9a54a"/>
+  <color symbol="R" value="c9a86a"/>
+  <color symbol="M" value="a4523a"/>
+  <color symbol="E" value="a39d90"/>
+  <color symbol="N" value="2e2a26"/>
+  <color symbol="D" value="000000"/>
+  <color symbol="F" value="e6cf96"/>
+  <color symbol="K" value="e6cf96"/>
+  <color symbol="J" value="e6cf96"/>
+  <color symbol="I" value="e6cf96"/>
+  <color symbol="Z" value="6e6a64"/>
+  <color symbol="j" value="5a5650"/>
+  <color symbol="a" value="4f7fa8"/>
+  <color symbol="b" value="4f7fa8"/>
+  <color symbol="c" value="4f7fa8"/>
+  <color symbol="n" value="4f7fa8"/>
+  <color symbol="v" value="4f7fa8"/>
+  <color symbol="p" value="4f7fa8"/>
+  <color symbol="i" value="4f7fa8"/>
+  <color symbol="r" value="4f7fa8"/>
+  <color symbol="o" value="4f7fa8"/>
+  <color symbol="B" value="e6cf96"/>
+  <color symbol="P" value="3a3a3a"/>
+  <color symbol="S" value="7a2e22"/>
+  <color symbol="T" value="4a3424"/>
+  <color symbol="X" value="4a3424"/>
+  <color symbol="H" value="4a3424"/>
+  <color symbol="V" value="c9a04a"/>
+  <color symbol="U" value="5b8aa0"/>
+  <color symbol="L" value="4f7fa8"/>
+  <color symbol="f" value="2e2a26"/>
+  <color symbol="g" value="5a3a22"/>
+  <color symbol="G" value="2a6b34"/>
+  <color symbol="k" value="e6cf96"/>
+  <color symbol="C" value="e6cf96"/>
+  <color symbol="m" value="e6cf96"/>
+  <color symbol="z" value="6e6a64"/>
+  <color symbol="y" value="2a2a2a"/>
+  <color symbol="h" value="3a3a3a"/>
+  <color symbol="s" value="7a2e22"/>
+  <color symbol="t" value="4a3424"/>
+  <color symbol="u" value="5b8aa0"/>
+  <color symbol="w" value="c99a44"/>
+  <color symbol="q" value="e6cf96"/>
+  <color symbol="e" value="e6cf96"/>
+  <!-- the arches of the medieval windows and the round of the portholes: their corners become wall -->
+  <all in="*~ ~i" out="** *W" steps="1"/>
+  <all in="*~ ~r" out="** *W" steps="2"/>
+  <all in="*~ ~o" out="** *W" steps="2"/>
+  <all in="~o *~" out="*W **" steps="2"/>
+  <!-- the frames: a voxel of frame around every window (a great glass has a dark wooden one) -->
+  <all>
+    <rule in="~a" out="fa"/>
+    <rule in="~ a" out="f a"/>
+    <rule in="a ~" out="a f"/>
+    <rule in="~b" out="fb"/>
+    <rule in="~ b" out="f b"/>
+    <rule in="b ~" out="b f"/>
+    <rule in="~c" out="fc"/>
+    <rule in="~ c" out="f c"/>
+    <rule in="~p" out="fp"/>
+    <rule in="~ p" out="f p"/>
+    <rule in="p ~" out="p f"/>
+    <rule in="~i" out="ki"/>
+    <rule in="~ i" out="k i"/>
+    <rule in="i ~" out="i k"/>
+    <rule in="~r" out="kr"/>
+    <rule in="~ r" out="k r"/>
+    <rule in="r ~" out="r k"/>
+    <rule in="~o" out="ho"/>
+    <rule in="~ o" out="h o"/>
+    <rule in="o ~" out="o h"/>
+    <rule in="~v" out="gv"/>
+    <rule in="~ v" out="g v"/>
+    <rule in="v ~" out="v g"/>
+    <rule in="~ n" out="k n"/>
+    <rule in="n ~" out="n k"/>
+  </all>
+  <!-- sills under the windows, lintels over them: a voxel out -->
+  <all>
+    <rule in="*/a ./f" out="*/* k/*"/>
+    <rule in="*/b ./f" out="*/* k/*"/>
+    <rule in="*/p ./f" out="*/* k/*"/>
+    <rule in="*/i ./k" out="*/* k/*"/>
+    <rule in="*/r ./k" out="*/* k/*"/>
+    <rule in="*/n ./k" out="*/* k/*"/>
+    <rule in="./f */a" out="k/* */*"/>
+    <rule in="./f */b" out="k/* */*"/>
+    <rule in="./f */p" out="k/* */*"/>
+  </all>
+  <!-- the pediment of a framed window: a second step over its lintel, a voxel wider each side -->
+  <all in="./~ k/f */b" out="q/* */* */*"/>
+  <all in="q./*~" out="qq/**" steps="2"/>
+  <!-- the deep reveal of a great glass: a ring of concrete a voxel out around its frame -->
+  <all>
+    <rule in="../~g" out="k*/**"/>
+    <rule in="./~ */g" out="k/* */*"/>
+  </all>
+  <!-- the shutters: open against the wall either side of the window, four voxels wide -->
+  <all>
+    <rule in=".../~fa" out="G**/***"/>
+    <rule in=".../~fp" out="G**/***"/>
+  </all>
+  <all in="G./*~" out="GG/**" steps="3"/>
+  <!-- the balconies: the slab, its edge, a railing six voxels high on the edge -->
+  <all>
+    <rule in="./B" out="./e"/>
+    <rule in=".B" out=".e"/>
+  </all>
+  <all in=". e" out="y e"/>
+  <all in=". y" out="y y" steps="5"/>
+  <all in="B" out="b"/>
+  <all in="e" out="b"/>
+  <!-- the string courses at the storey lines, a voxel out -->
+  <all in="./F" out="m/m"/>
+  <!-- the cornices: the rows a voxel out, two, three -->
+  <all in="./K" out="C/C"/>
+  <all in="././J" out="C/C/C"/>
+  <all in="./././I" out="C/C/C/C"/>
+  <!-- the plinth a voxel out; its joints stay in -->
+  <all in="./Z" out="z/z"/>
+  <!-- the timber frame, its braces grown along the diagonal until they meet a beam or a window -->
+  <all in="T" out="t"/>
+  <all symmetry="()">
+    <rule in="*~ X*" out="*X **"/>
+    <rule in="~* *H" out="H* **"/>
+  </all>
+  <all>
+    <rule in="X" out="t"/>
+    <rule in="H" out="t"/>
+  </all>
+  <!-- the fins of a tower, three voxels out -->
+  <all in="./V" out="V/V" steps="3"/>
+  <all in="V" out="t"/>
+  <!-- the panels under the ribbons, the downpipes, the signs -->
+  <all in="U" out="u"/>
+  <all in="P" out="h"/>
+  <all in="S" out="s"/>
+  <!-- the windows: glass through the wall -->
+  <all in="?/~" out="L/L"/>
+  <all in="?" out="L"/>
+  <!-- the grain of the wall: stone, brick, a little on concrete -->
+  <prl in="./R" out="*/w" p="0.3" steps="1"/>
+  <prl in="./M" out="*/w" p="0.35" steps="1"/>
+  <prl in="./E" out="*/w" p="0.08" steps="1"/>
+</sequence>
