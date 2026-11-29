@@ -7513,7 +7513,7 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Dipende da: T595.
 - Esito: prova pagata M6 per neapolis, aurora e orichalcum, ~1,75 $ di 4 (via diretta ad Anthropic; secondo giro 1,31 $ per 56 chiamate in `chiamate.jsonl`, primo giro ~0,4-0,5 $). Entrate 5 masse su 6 (al primo giro 0 su 5 per neapolis), 9 tipologie su 9, 5 interni su 5; nei complessi costruiti si raggiunge tutto il pian terreno, finestre allineate al 100 %; voti dell'Artista 5-6 (soprattutto «un edificio solo sul lotto»). Corretti nel kernel (ADR-0303, 0.12.15): l'arredo dei complessi non veniva salvato (`setInterior`); il torrino si apre solo oltre `T` (`turretErrors`, prompt e guida dell'Architetto). Script `lab/scripts/strutture-prova-pagata.ts`, misure e foto in `lab/strutture-modulari/prova-pagata/`; suite 360/360 file e typecheck verdi. Domande D1-D5 in `docs/pipeline/domande/T596.md`. Non provato: due masse cadute per l'onda senza motivo utile (D3), due semi di orichalcum che non si costruiscono (D2), i props vestiti coi modelli della libreria (la prova ha usato quelli del set), orichalcum preso per nome (D5); sicurezza: nessuna superficie nuova (una voce della libreria scritta dal kernel, nessuna rotta, niente a Lua).
 
-### T597 · M7 I pianeti e le stazioni coi complessi — `da fare`
+### T597 · M7 I pianeti e le stazioni coi complessi — `fatto` (`9fa427e1`)
 - Pipeline: claude · sforzo high · stima 5% · approvato · priorità 1
 - Step: 44
 - Contesto: riga M7 del § 11; D11 A.
@@ -7521,6 +7521,7 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Browser: no.
 - Quando è fatto: come la riga M7; suite e typecheck verdi.
 - Dipende da: T595.
+- Esito: M7: i quartieri di una fascia (`QuarterSpec.band`, `quartersOfBand`; il primo di un pianeta dal Cartografo o dalla regola del kernel `bandQuarterRule`; il set condiviso; nessun complesso attorno all'approdo di un pianeta); la sala della stazione del vuoto come complesso (massa `station` con `body: station`, solo su un luogo tutto di pavimento di una stazione: la sala di due piani con la cupola, i moduli dello scafo tranne nello steampunk, le passerelle; tipologie `stazione-cupola` e `stazione-modulo` in coda in ogni modulo del seme); la cupola come tetto (`roof: dome`, `domeXml`); i complessi dipinti nel globo da lontano (`complexDrawn` puro, `Kernel.planetComplexAt`, `complexRise` in `levelGeometry`, stima `GLOBE_SETTLED` per i luoghi non pianificati); ADR-0304, kernel 0.12.15, `tests/stazioni-pianeti.test.ts` (12), misure e foto in `lab/strutture-modulari/stazione/`; typecheck verde; suite intera 358/361 file, i 3 falliti (la versione 0.12.15 nel seme) corretti e verdi rilanciati da soli, `rigenera.test.ts` e `sicurezza/mondo.test.ts` falliti in una prima run poi bloccata, verdi da soli e nella run completa; non provato: le chiamate vere al Cartografo per un pianeta (solo modelli locali), il globo nel browser, i moli come approdi delle capsule (sono passerelle fino al bordo del lotto, gli approdi restano del kernel); sicurezza: nessuna superficie nuova.
 
 ### T598 · Studio: il sottosuolo a blocchi (fogne e metropolitana esplorabili) — `fatto` (`2def60eb`)
 - Pipeline: claude · sforzo high · stima 4% · approvato · priorità 1
