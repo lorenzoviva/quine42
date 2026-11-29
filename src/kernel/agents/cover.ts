@@ -9,6 +9,7 @@ import type { Council } from './council';
 import type { TerrainDef } from '../types';
 import { COVER_LIMITS, COVER_TEXT, coverModelId, coverOf, coversGround, readCover } from '../cover';
 import { cleanText } from '../cleantext';
+import { PARTICLE_KINDS, readWindborne, WINDBORNE_LIMITS, type Windborne } from '../windborne';
 
 export const COVER_TASK = 'terrain.cover';
 
@@ -119,6 +120,9 @@ export const GENESIS_COVER_TASK = 'genesis.cover';
 /** The new covers a Genesis asks the Landscaper for at most (T546): the world's whole undergrowth, shared among its terrains. */
 export const MAX_NEW_COVERS = 6;
 
+/** The particles the Cartographer may say the wind lifts from the ground (T553): all but the spray, the sea's at the shore. */
+const BLOWN: string[] = PARTICLE_KINDS.filter((k) => k !== 'spray');
+
 const GENESIS_COVER_SCHEMA: Schema = {
   type: 'OBJECT',
   properties: {
@@ -129,6 +133,20 @@ const GENESIS_COVER_SCHEMA: Schema = {
         properties: {
           code: { type: 'STRING' },
           cover: (COVER_SCHEMA.properties as Record<string, Schema>).cover!,
+          windborne: {
+            type: 'ARRAY',
+            description: 'what the wind lifts from it: particles of a kind, or a thing of the list the wind rolls; rate how much at a full wind, 0-1; an empty list where the wind takes nothing',
+            items: {
+              type: 'OBJECT',
+              properties: {
+                kind: { type: 'STRING', enum: BLOWN },
+                module: { type: 'STRING', description: 'only a thing of the list the wind rolls, instead of a kind' },
+                rate: { type: 'NUMBER' },
+                color: { type: 'STRING', description: 'optional, the colour of the particles, #rrggbb' },
+              },
+              required: ['rate'],
+            },
+          },
         },
         required: ['code', 'cover'],
       },
@@ -138,18 +156,33 @@ const GENESIS_COVER_SCHEMA: Schema = {
 };
 
 /**
+ * What the Cartographer said the wind lifts from a terrain (T553, ADR-0296), read without trusting (`readWindborne`): particles of the ground
+ * (never the spray, the sea's), at most one thing and only among `rolling`; an empty list where it said none. Undefined where it said nothing
+ * it may say (not a list, or only what is dropped): the field stays unsaid, and the terrain's name says it (`windborneByName`).
+ */
+export function windOf(raw: unknown, rolling: readonly string[] = []): Windborne[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  if (!raw.length) return [];
+  const kept = (readWindborne(raw, true) ?? []).filter((w) => (w.module ? rolling.includes(w.module) : w.kind !== 'spray'));
+  const out = [...kept.filter((w) => !w.module), ...kept.filter((w) => w.module).slice(0, 1)];
+  return out.length ? out : undefined;
+}
+
+/**
  * The cover of every terrain one walks on (T546, ADR-0275), chosen at the Genesis by the Cartographer from the terrain's name and
  * description: a cover of the library (`library`: the seed's and the cards'), or a new one with its name and look, which the
  * `ModelDirector` puts in the Landscaper's queue; at most `MAX_NEW_COVERS` new ones in all, the first said. Every terrain of the ground gets
  * its field, an empty list where nothing grows (so that the repair by the name never adds to what the Genesis chose); the palette given
- * is not changed, a new one comes back. Read without trusting (`namedKinds`, `readCover`).
+ * is not changed, a new one comes back. Read without trusting (`namedKinds`, `readCover`). With it, what the wind lifts from each (T553,
+ * `windOf`): particles, or on arid ground one of the things of `rolling` (the seed's tumbleweed).
  */
 export async function chooseCover(
   c: Council,
   palette: Record<string, TerrainDef>,
   library: ReadonlyArray<{ id: string; name: string }>,
-  opts: { theme: string; taken?: (id: string) => boolean; breaks?: (text: string) => boolean },
+  opts: { theme: string; taken?: (id: string) => boolean; breaks?: (text: string) => boolean; rolling?: readonly string[] },
 ): Promise<{ palette: Record<string, TerrainDef>; fresh: string[] }> {
+  const rolling = opts.rolling ?? [];
   const ground = Object.entries(palette).filter(([code, t]) => code !== '?' && coversGround(t));
   if (!ground.length) return { palette, fresh: [] };
   const r = await c.ask<{ terrains?: Array<{ code?: unknown; cover?: unknown }> }>(
@@ -160,6 +193,7 @@ export async function chooseCover(
       `The terrains one walks on:\n${ground.map(([code, t]) => `${code} ${t.name}${t.description ? `: ${t.description}` : ''}`).join('\n')}`,
       library.length ? `The covers the library has (program: name):\n${library.map((m) => `${m.id}: ${m.name}`).join('\n')}` : 'The library has no covers yet.',
       `For each terrain at most ${COVER_LIMITS.kinds} kinds, each ${COVER_LIMITS.density.join('-')} a tile on average (0.2 here and there, 1 a living meadow, 2 a thick one, 4 a dense undergrowth); an empty list where the ground is trodden or bare: paths, roads, squares, pavements, floors, bare rock, snow, ice, mud. Use a cover of the list where one fits (its program as model); otherwise a new one, without a model: its name in the language of the world and what one small piece of it looks like (low, a few voxels, its tips lighter than its foot), which the Landscaper sculpts. At most ${MAX_NEW_COVERS} new covers in the whole world: share them among the terrains.`,
+      `For each terrain also what the wind lifts from it, only how it looks: ${BLOWN.join(', ')} (the leaves of a wood, the petals of a flowering field, the pollen and the fluff of a meadow, the chaff of ripe wheat, the dust of a beaten track, the sand of a dune, the snow of a frosted height), at most ${WINDBORNE_LIMITS.terrain} kinds, each 0-1 at a full wind (0.2 a little, 0.5 much); an empty list where the wind takes nothing (a paved road, a floor, wet mud).${rolling.length ? ` On arid ground the wind may roll a thing of the world instead (module, at most one a terrain): ${rolling.join(', ')}.` : ''}`,
     ].join('\n\n'),
     GENESIS_COVER_SCHEMA,
     { data: { terrains: ground.map(([code, t]) => ({ code, name: t.name, description: t.description ?? '' })), library }, temperature: 0.4 },
@@ -169,7 +203,12 @@ export async function chooseCover(
   const fresh = new Map<string, { name: string; look: string }>();
   const out: Record<string, TerrainDef> = { ...palette };
   const said = new Map<string, unknown>();
-  for (const t of Array.isArray(r.terrains) ? r.terrains : []) if (t && typeof t.code === 'string' && !said.has(t.code)) said.set(t.code, t.cover);
+  const blown = new Map<string, unknown>();
+  for (const t of Array.isArray(r.terrains) ? r.terrains : [])
+    if (t && typeof t.code === 'string' && !said.has(t.code)) {
+      said.set(t.code, t.cover);
+      blown.set(t.code, (t as { windborne?: unknown }).windborne);
+    }
   for (const [code, t] of ground) {
     const kinds = namedKinds(said.get(code), (id) => known.has(id) || fresh.has(id), opts.taken ?? (() => false), opts.breaks).flatMap((k) => {
       if (known.has(k.model)) return [k];
@@ -179,7 +218,8 @@ export async function chooseCover(
       fresh.set(k.model, { name: k.name, look: k.look });
       return [k];
     });
-    out[code] = { ...t, cover: readCover(kinds) ?? [] };
+    const wind = windOf(blown.get(code), rolling);
+    out[code] = { ...t, cover: readCover(kinds) ?? [], ...(wind ? { windborne: wind } : {}) };
   }
   return { palette: out, fresh: [...fresh.keys()] };
 }

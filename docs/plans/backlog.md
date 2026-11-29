@@ -7552,7 +7552,7 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Dipende da: —
 - Esito: T591 fuso in `task/T601`: AGENTS.md risolto tenendo le due aggiunte (generatori dal base con `windborne`/ADR-0294, dati con `bricks`/ADR-0295); il set strutturale è ADR-0295 ovunque, ADR-0294 resta il vento; kernel 0.12.6 in package.json, version.ts, universe.json, ADR-0295 e indice degli ADR; censimento del glossario rigenerato; typecheck e suite intera verdi nei turni (349/349 file). Sicurezza: nessuna superficie nuova.
 
-### T602 · Integrare T553 nel base (conflitto nel censimento del glossario, kernel 0.12.6 già preso da T591 via T601) — `da fare`
+### T602 · Integrare T553 nel base (conflitto nel censimento del glossario, kernel 0.12.6 già preso da T591 via T601) — `fatto` (`2f6835bd`)
 - Pipeline: claude · sforzo medium · stima 2% · approvato · priorità 0
 - Step: 45
 - Contesto: `integra T553` (C9, la prova pagata della copertura e la riparazione dei terreni `--rigenera terreno`) si è fermato su un conflitto in `docs/glossario-censimento.md`. Nel frattempo è entrato T591 via T601 (il set strutturale, ADR-0295, kernel **0.12.6**). L'ADR di T553 è già stato rinumerato in **ADR-0296** (`1808b44c`), ma il kernel di T553 dice ancora 0.12.6. Nasce da T553: `dossier T553`, `traccia T553`.
@@ -7561,3 +7561,4 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Browser: no (T553 è già stato verificato nel browser).
 - Quando è fatto: commit su `task/T602`; poi l'orchestratore integra T602, e `integra T553` toglie worktree e branch. Sicurezza: nessuna superficie nuova.
 - Dipende da: —
+- Esito: fusione di task/T553: censimento del glossario rigenerato, ADR-0295 resta il set strutturale e ADR-0296 la riparazione dei terreni, kernel 0.12.6 → 0.12.7 (package.json, version.ts, universe.json, ADR-0296 e la sua riga nell'indice); in AGENTS.md e architettura-dettagli.md restano entrambe le aggiunte; typecheck e suite intera verdi coi turni (4564 test passati, 1 saltato); sicurezza: nessuna superficie nuova.
