@@ -7517,3 +7517,13 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Browser: no.
 - Quando è fatto: prova nel laboratorio, studio e domande.
 - Dipende da: T592.
+
+### T599 · Integrare T551 nel base (conflitto in AGENTS.md, ADR-0293 e kernel 0.12.4 già presi da T590) — `da fare`
+- Pipeline: claude · sforzo medium · stima 2% · approvato · priorità 0
+- Step: 45
+- Contesto: `integra T551` (C7, ciò che il vento porta: `TerrainDef.windborne`, `physics.drift`) si è fermato su un conflitto in `AGENTS.md`: nel frattempo è entrato T590 (Neon Scultore delle strutture sulla via di Google), che ha preso lui **ADR-0293** e il kernel **0.12.4**, gli stessi numeri usati da T551. Nasce da T551: `dossier T551`, `traccia T551`.
+- Cosa fare: nel worktree `git merge task/T551`; l'ADR di T551 diventa **ADR-0294** (file, titolo, indice degli ADR, ogni rimando nel codice, nei documenti e in AGENTS.md), ADR-0293 resta quello di Neon; il kernel di T551 sale a **0.12.5** in `package.json`, `src/kernel/version.ts`, `universe/universe.json` (e dove i test la citano); in `AGENTS.md` le due aggiunte restano entrambe, righe brevi nel nucleo e i dettagli in `architettura-dettagli.md`; il censimento del glossario si rigenera con `node tools/glossario/glossario.mjs` se serve; typecheck e suite intera coi turni (`node node_modules/vitest/vitest.mjs run`).
+- Test: suite intera e typecheck coi turni; `tests/documenti.test.ts`, `tests/pipeline.test.ts` verdi.
+- Browser: no (T551 è già verificato nel browser).
+- Quando è fatto: commit su `task/T599`; poi l'orchestratore integra T599, e `integra T551` toglie worktree e branch. Sicurezza: nessuna superficie nuova.
+- Dipende da: —
