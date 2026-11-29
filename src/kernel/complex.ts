@@ -84,6 +84,11 @@ export interface MassingSpec {
    * (`proveMassing`, massing.ts); beside the module's `premises`, the author's for the universe, which every massing of the module keeps.
    */
   premises?: MassingPremises;
+  /**
+   * A building on a lot of its own (T615, D1 of T596: neapolis's tower): the module's bound on the number of buildings does not hold for it,
+   * only its own. Only the seed's modules say it; a massing the Council writes never does (agents/architect.ts builds its spec).
+   */
+  landmark?: true;
 }
 
 /** A bound of a premise: absent, no bound on that side. */
@@ -279,6 +284,7 @@ export function massingsErrors(raw: unknown): string[] {
     if (m.weight !== undefined && (typeof m.weight !== 'number' || !Number.isFinite(m.weight) || m.weight < 0 || m.weight > 100)) out.push(`${at}: weight un numero da 0 a 100`);
     if (m.flow !== undefined && m.flow !== 'ours') out.push(`${at}: flow, solo "ours" (il flusso di prima)`);
     if (m.premises !== undefined) out.push(...premisesErrors(m.premises, `${at}: premises`));
+    if (m.landmark !== undefined && m.landmark !== true) out.push(`${at}: landmark, solo true (un edificio sul suo lotto)`);
   }
   return out;
 }

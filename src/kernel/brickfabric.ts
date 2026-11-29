@@ -112,7 +112,11 @@ export function cellMasks(set: BrickSet, m: MassingView): Masks {
           if (sx === 1 && sy === 1 && sz === 1) return true;
           const [TX, TY] = p.t % 2 ? [sy, sx] : [sx, sy];
           const [cx, cy, cz] = p.cell;
-          return x - cx >= 0 && y - cy >= 0 && z - cz >= 0 && x - cx + TX <= X && y - cy + TY <= Y && z - cz + sz <= Z;
+          if (!(x - cx >= 0 && y - cy >= 0 && z - cz >= 0 && x - cx + TX <= X && y - cy + TY <= Y && z - cz + sz <= Z)) return false;
+          // A brick of more bays stays in one building (T615): its inner faces are passages, and across a party wall they would open
+          // one building onto another (the masks see only a bay's outer faces).
+          if (b >= 0) for (let j = 0; j < TY; j++) for (let i = 0; i < TX; i++) if (m.building(x - cx + i, y - cy + j) !== b) return false;
+          return true;
         });
         const base = byRole.get(L)!;
         if (L === 'G') {

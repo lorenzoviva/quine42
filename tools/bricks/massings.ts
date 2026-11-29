@@ -4,8 +4,9 @@
 // the programme of the distribution of the mass too). The kernel never imports this file: it reads the module (src/kernel/complex.ts).
 //
 // - `neapolis`: T543's insulae («perfect, it stays», the author), with the copy of every palazzo into the layer of the buildings and the
-//   choice at the end (under the flow of before, as T543 measured it), the palazzi of one storey split in «bassi» (D6 A); on lots of their
-//   own the brutalist villa and the tower of ten storeys (D4 A: a tower on the lot of one place, beside the blocks).
+//   choice at the end (under the flow of before, as T543 measured it), the palazzi of one storey split in «bassi» (D6 A), two palazzi of
+//   different heights at least on every lot (T615); on lots of their own the brutalist villa with its annexes and the tower of ten storeys
+//   (D4 A: a tower on the lot of one place, beside the blocks; the only massing with one building, T615).
 // - `aurora` (medieval): never more than three storeys, small houses never stuck together, apart by a lane or a garden; pitched roofs.
 // - `steampunk` (orichalcum): in between, footprints of 3 × 3 and 3 × 4 bays apart by a lane or a yard, two to four storeys, the turret on
 //   some of them.
@@ -116,10 +117,26 @@ const COPY = `<prl>
   </prl>
   <!-- up:`;
 
+/**
+ * Two palazzi of different heights side by side on every lot (T615, D1 of T596): a seed `s` with its partner `z` before T543's seeds, the
+ * seed taking its height as T543's do and `z` another one. Without it one seed of four, alone or with others of its height, grew into a
+ * palazzo all around the courtyard (one building on the lot of a place, on a quarter of the seeds).
+ */
+const PAIR = `<one in="ww" out="sz" steps="1"/>
+  <prl in="s" out="d" p="0.2" steps="1"/>
+  <prl in="s" out="c" p="0.35" steps="1"/>
+  <prl in="s" out="b" p="0.5" steps="1"/>
+  <prl in="s" out="a"/>
+  <one>
+    ${[...'abcd'].flatMap((h) => [...'abcd'].filter((o) => o !== h).map((o) => `<rule in="${h}z" out="${h}${o}"/>`)).join('\n    ')}
+  </one>
+  <prl in="w" out="s" p="0.13" steps="1"/>`;
+
 /** T543's program with the copy and the choice (the palazzi of one storey split into buildings of their own, the «bassi», D6 A). */
 export function neapolisXml(draw: Draw): string {
   const choice = choiceXml(draw, NEAPOLIS_CLASSES, { 0: 0.22 });
-  return T543_MASSING.replace('values="ASUYOwxsabcdmnoefgEFGHBRqQkKTVPNZ"', `values="ASUYOwxsabcdmnoefgEFGHBRqQkKTVPNZ${choice.symbols}"`)
+  return T543_MASSING.replace('values="ASUYOwxsabcdmnoefgEFGHBRqQkKTVPNZ"', `values="ASUYOwxsabcdmnoefgEFGHBRqQkKTVPNZz${choice.symbols}"`)
+    .replace('<prl in="w" out="s" p="0.13" steps="1"/>', PAIR)
     .replace('<!-- up:', COPY)
     .replace(/<\/sequence>\s*$/, `  <!-- T568: the choice, once per palazzo, on the layer of the buildings -->\n  ${choice.xml}\n</sequence>`);
 }
@@ -273,17 +290,28 @@ export function steampunkXml(draw: Draw, o: { buildings: number; storeys: number
 </sequence>`;
 }
 
-/** The villa of neapolis (of the rich, brutalist): 3 × 3 bays and two storeys in its garden, the core up to the turret, its roof a terrace. */
+/**
+ * The villa of neapolis (of the rich, brutalist): 3 × 3 bays and two storeys in a corner of its garden, the core up to the turret, its roof a
+ * terrace; one or two annexes of one storey along the street (T615: the lot of a place is a small quarter, never one house alone on it).
+ */
 export function villaXml(draw: Draw, storeys: number): string {
-  const choice = choiceXml(draw, ['v']);
-  return `<sequence values="ASUOYGHBRFqQkKTVvwW${choice.symbols}" symmetry="(xy)">
+  const choice = choiceXml(draw, ['v', 'g']);
+  return `<sequence values="ASUOYGHBRFqQkKTVvwWg${choice.symbols}" symmetry="(xy)">
+  <!-- the villa in a corner of the lot (T615: never alone on it), the core on the street or on the garden -->
   <one>
-    ${placeRule(['vvv', 'wvv', 'Wvv'], 1)}
+    <rule in="OOOOO/OUUUU/OUUUU/OUUUU/OUUUU" out="*****/*vvv*/*wvv*/*Wvv*/*****"/>
+    <rule in="OOOOO/OUUUU/OUUUU/OUUUU/OUUUU" out="*****/*vvv*/*vvw*/*vvW*/*****"/>
+  </one>
+  <!-- one or two annexes of one storey along the street, apart from the villa by the garden: the garage, the studio, the guests' -->
+  <one steps="2">
+    ${placeRule(['ggg'], 1)}
+    ${placeRule(['gg'], 1)}
   </one>
   <prl>
-    ${copyRules({ v: 'v', w: 'v', W: 'v' }, storeys)}
+    ${copyRules({ v: 'v', w: 'v', W: 'v', g: 'g' }, storeys)}
   </prl>
   <prl>
+    <rule in="${col(['g', 'A'])}" out="${col(['H', 'R'])}"/>
     <rule in="${col(['v', 'A', 'A'])}" out="${col(['H', 'B', 'R'])}"/>
     <rule in="${col(['w', 'A', 'A'])}" out="${col(['q', 'k', 'T'])}"/>
     <rule in="${col(['W', 'A', 'A'])}" out="${col(['Q', 'K', 'V'])}"/>
@@ -440,6 +468,8 @@ export interface ToolMassing {
   xml: string;
   /** What it promises of its buildings (T594), beside the setting's `PREMISES`. */
   premises?: MassingPremises;
+  /** A building on a lot of its own (T615: neapolis's tower): the setting's bound on the buildings does not hold for it. */
+  landmark?: true;
 }
 
 /**
@@ -449,7 +479,7 @@ export interface ToolMassing {
  */
 export const PREMISES: Record<Setting, MassingPremises> = {
   aurora: { storeys: { max: 3 }, footprint: { max: 12 }, touching: { max: 0 }, green: { min: 0.5 } },
-  neapolis: { storeys: { max: 10 } },
+  neapolis: { storeys: { max: 10 }, buildings: { min: 2 } },
   steampunk: { storeys: { min: 2, max: 4 }, footprint: { max: 16 }, touching: { max: 0 } },
 };
 
@@ -461,8 +491,8 @@ export function massingsOf(setting: Setting): ToolMassing[] {
     const insulae = neapolisXml(draw(T, { 'palazzina-ocra': 0.14, 'palazzina-rosa': 0.11, 'palazzina-gialla': 0.09, 'palazzina-tufo': 0.09, 'palazzina-mattoni': 0.18, 'palazzina-travertino': 0.12, popolare: 0.1, stecca: 0.13 }));
     return [
       { name: 'lot', concept: 'un isolato di palazzine', ground: 'lot', layers: 5, weight: 2, flow: 'ours', file: 'insulae', xml: insulae, premises: { storeys: { max: 4 }, touching: { min: 0.5 } } },
-      { name: 'villa', concept: 'una villetta di cemento', ground: 'lot', layers: 4, weight: 1, file: 'villa', xml: villaXml(draw(T, { villetta: 1 }), 4), premises: { buildings: { max: 1 }, storeys: { max: 3 }, green: { min: 0.5 } } },
-      { name: 'tower', concept: 'una torre di cemento', ground: 'lot', layers: 11, weight: 1, file: 'tower', xml: towerXml(draw(T, { torre: 1 }), 10), premises: { buildings: { max: 1 }, storeys: { min: 8 } } },
+      { name: 'villa', concept: 'una villetta di cemento', ground: 'lot', layers: 4, weight: 1, file: 'villa', xml: villaXml(draw(T, { villetta: 1 }), 4), premises: { buildings: { max: 3 }, storeys: { max: 3 }, green: { min: 0.5 } } },
+      { name: 'tower', concept: 'una torre di cemento', ground: 'lot', layers: 11, weight: 1, file: 'tower', xml: towerXml(draw(T, { torre: 1 }), 10), premises: { buildings: { max: 1 }, storeys: { min: 8 } }, landmark: true },
       { name: 'block', concept: 'un quartiere di palazzine', ground: 'block', layers: 5, weight: 1, flow: 'ours', file: 'insulae', xml: insulae, premises: { storeys: { max: 4 }, touching: { min: 0.5 } } },
     ];
   }

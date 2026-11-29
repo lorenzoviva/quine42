@@ -27,7 +27,7 @@ describe('le premesse del seme', () => {
   it("ogni ambientazione ha le premesse dell'autore, e ogni massa del seme le tiene su sei semi", () => {
     expect(mod('aurora').premises).toEqual({ storeys: { max: 3 }, footprint: { max: 12 }, touching: { max: 0 }, green: { min: 0.5 } });
     expect(mod('steampunk').premises?.storeys).toEqual({ min: 2, max: 4 });
-    expect(mod('neapolis').premises?.storeys).toEqual({ max: 10 });
+    expect(mod('neapolis').premises).toEqual({ storeys: { max: 10 }, buildings: { min: 2 } });
     for (const m of modules)
       for (const spec of m.massings) {
         const files = filesOf(m);
@@ -54,6 +54,32 @@ describe('le premesse del seme', () => {
     }
     // The bassi: on some seed a palazzo of one storey stands beside the taller ones, a building of its own.
     expect([1, 2, 3, 4, 5, 6].some((s) => measure('neapolis', 'block', s).storeys.min === 1)).toBe(true);
+  });
+
+  it('a neapolis il lotto di un luogo è un quartiere: almeno due edifici di altezze diverse, la villetta coi suoi annessi; la torre è una massa a sé (T615)', () => {
+    const n = mod('neapolis');
+    const measure = (name: string, seed: number) => {
+      const spec = n.massings.find((x) => x.name === name)!;
+      const r = runMassing(n, spec, filesOf(n)[n.dir + spec.program], seed);
+      return measureMassing(r.massing, r.buildings, seed);
+    };
+    for (let seed = 1; seed <= 12; seed++) {
+      const lot = measure('lot', seed);
+      expect(lot.buildings, `lotto, seme ${seed}`).toBeGreaterThanOrEqual(2);
+      const villa = measure('villa', seed);
+      expect(villa.buildings, `villetta, seme ${seed}`).toBeGreaterThanOrEqual(2);
+      expect(villa.storeys).toMatchObject({ min: 1, max: 2 });
+      expect(villa.touching).toBe(0);
+    }
+    // The tower keeps only its own bound on the buildings, the others the module's too.
+    const tower = n.massings.find((x) => x.name === 'tower')!;
+    expect(tower.landmark).toBe(true);
+    expect(premisesFor(n, tower).buildings).toEqual({ max: 1 });
+    expect(premisesFor(n, n.massings.find((x) => x.name === 'lot')!).buildings).toEqual({ min: 2 });
+    // A massing the Council writes is never a landmark: the module's bound holds, and a single house breaks it.
+    expect(premisesFor(n, { premises: { buildings: { max: 1 } } }).buildings).toEqual({ min: 2, max: 1 });
+    expect(premisesBroken([{ ...measure('tower', 1) }], premisesFor(n, {})).join()).toContain('edifici 1 al seme 1, la premessa almeno 2');
+    expect(complexErrors({ massings: [{ ...tower, landmark: 'sì' }], typologies: n.typologies }).join()).toContain('landmark');
   });
 
   it('due case lontane con la stessa tipologia sono due edifici per le premesse', () => {

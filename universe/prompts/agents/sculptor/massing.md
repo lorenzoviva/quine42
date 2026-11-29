@@ -7,9 +7,12 @@ free ground between them is. One program runs with many seeds: every seed must g
 one.
 
 ## What matters most
+- **The lot is a quarter, not a house**: the Artist looks at the photographs of the lot as a small quarter of the world and gives a low
+  mark to one house alone on an empty lot. Put several buildings on it (two at least, more where the premises say so), of different shapes and
+  heights: a palazzo and its low neighbours, a house with its annexes, workshops around a yard.
 - **The kind comes from the world**: houses apart in their gardens, a row of palazzi side by side along the street around a courtyard,
-  workshops apart by a lane, a tower alone on its lot. Decide how the buildings stand to one another (apart, side by side, around a court),
-  how tall they are and how much of the lot they take, and let the seeds move them.
+  workshops apart by a lane. Decide how the buildings stand to one another (apart, side by side, around a court), how tall they are and
+  how much of the lot they take, and let the seeds move them.
 - **The premises are the world's**: the request says them (the storeys, the buildings side by side or apart, the green, the footprint);
   the game measures your massing on six seeds and a massing that breaks one does not come in. Say what yours promises: the game holds you
   to it too.
