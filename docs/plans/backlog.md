@@ -7723,7 +7723,7 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Quando è fatto: i complessi di orichalcum nelle foto mostrano schiere, terrazzini, ponti, scale esterne, tubi e ciminiere in metallo; suite e typecheck verdi.
 - Dipende da: T596, T620 (orichalcum riconosciuto come steampunk).
 
-### T617 · Il collaudo di una massa su tre semi, e il seme seguente nel mondo — `da fare`
+### T617 · Il collaudo di una massa su tre semi, e il seme seguente nel mondo — `fatto` (`9b6c26b0`)
 - Pipeline: claude · sforzo high · stima 3% · approvato · priorità 1
 - Step: 44
 - Contesto: D2 di T596, A (autore 29/11): il collaudo di una massa tesse solo il primo seme; due semi su tre delle officine di `orichalcum` non si tessono e il complesso non nascerebbe. Nasce da T596: `dossier T596`. Tocca il collaudo delle masse e `buildComplex` come T597: dopo T597 per non scontrarsi.
@@ -7732,6 +7732,7 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Browser: no.
 - Quando è fatto: come sopra; suite e typecheck verdi.
 - Dipende da: T596, T597.
+- Esito: il collaudo delle masse tesse tre semi (`MASSING_WEAVE_SEEDS`, l'onda di ognuno da sé; il cammino al seme o ai due seguenti come prima) e una massa che uno non tesse torna all'Architetto come fragile col seme e il motivo (anche nel prompt); nel mondo `buildComplex` prova il seme seguente per conto (`nextComplexSeed`, 8 semi, `COMPLEX_RETRIES` 7), un seme perso per il tempo fa il complesso `late` (mezza forma, non in cache), e se nessuno si tesse la forma fallisce e il kernel scrive la mancanza della massa (`complexFailed`, `genesis.massing`, `fault`); `COMPLEX_VERSION` 3; ADR-0309, kernel 0.12.20, `tests/complessi-semi.test.ts` (3: la massa fragile delle officine scartata, il seme seguente deterministico 2→5002, la mancanza dal kernel); suite intera 367/367 file e typecheck verdi; non provato: le chiamate vere all'Architetto (solo modelli locali e la massa della prova pagata); sicurezza: nessuna superficie nuova.
 
 ### T618 · Il motivo quando l'onda di una massa non si chiude — `da fare`
 - Pipeline: claude · sforzo high · stima 4% · approvato · priorità 1

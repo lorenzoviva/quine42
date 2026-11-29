@@ -22,7 +22,7 @@ import { DOCK_NEAR, dockOf, islandAtTile, islandOf, islandDraft, islandOfPlace, 
 import { DROWNED, swimTick, TOO_LOADED, TOO_LOADED_EVERY, tooLoadedToSwim } from './swim';
 import { AIR_AGAIN, airOf, ASPHYXIATED, breathOf, breathTick, FULL_OXYGEN, NO_AIR } from './air';
 import { themeOfText } from './themes';
-import { bandQuarterRule, COMPLEX_DRAW, COMPLEX_LIMITS, complexDrawn, complexErrors, complexModelId, complexModuleOf, complexSeed, groundTiles, massingFor, moduleFiles, quarterOf, quartersOfBand, settles, type ComplexModule, type MassingSpec, type QuarterSpec } from './complex';
+import { bandQuarterRule, COMPLEX_DRAW, COMPLEX_LIMITS, complexDrawn, complexErrors, complexModelId, isComplexModel, complexModuleOf, complexSeed, groundTiles, massingFor, moduleFiles, quarterOf, quartersOfBand, settles, type ComplexModule, type MassingSpec, type QuarterSpec } from './complex';
 import { MASSING_GUIDE_PATH, MASSING_TASK, writeMassing } from './agents/architect';
 import { BRICK_TASK, chooseQuarter, MASSING_WRITE_TASK, QUARTER_TASK, ruleQuarter, simpleName, TYPOLOGY_FORMS_TASK, TYPOLOGY_PALETTE_TASK, writeBrick, writeTypology, type QuarterChoice } from './agents/quarters';
 import { BRICK_LIMITS, type BrickSpec } from './bricks';
@@ -11438,10 +11438,23 @@ export class Kernel {
     if (!anyVisible(f.result.grid, f.result.palette)) this.cardBroke(f.model, 'empty', breakReason('empty', { seed: f.seed }));
   }
 
-  /** A form failed: a brought card's program that threw, or whose worker stopped or did not answer, is broken. */
+  /**
+   * A form failed: a brought card's program that threw, or whose worker stopped or did not answer, is broken. A complex none of whose seeds
+   * weaves (T617: the place's, then the next ones, `COMPLEX_RETRIES`) is a shortfall of the Architect's massing: the lot keeps the generic.
+   */
   private formFailed(f: Form): void {
+    // A furnished one that failed is made again bare (`Forms.settled`): the bare one says it, once.
+    if (isComplexModel(f.model) && !f.furnished && this.forms.current(f)) this.complexFailed(f);
     if (this.broken.has(f.model) || !this.isBrought(f.model) || !this.forms.current(f)) return;
     this.cardBroke(f.model, 'fault', breakReason('fault', { seed: f.seed, error: f.error }));
+  }
+
+  /** The shortfall of a complex that does not weave at any seed of its chain (T617): its massing by name, the seed of its place. */
+  private complexFailed(f: Form): void {
+    const mod = this.complexModule();
+    const m = mod?.massings.find((x) => f.model === complexModelId(mod.setting, x.name) || f.model.startsWith(`${complexModelId(mod.setting, x.name)}.`));
+    const what = m ? `il complesso «${m.concept}» (${m.name})` : `il complesso ${f.model}`;
+    this.noteShortfall({ request: what, agent: 'sculptor', task: MASSING_TASK, outcome: 'fault', reason: `al seme ${f.seed}: ${f.error ?? 'non si tesse'}` });
   }
 
   /**
