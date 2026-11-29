@@ -16,20 +16,18 @@
     "solid": true,
     "radius": 0.42
   },
+  "vehicle": {
+    "medium": "land",
+    "speed": 5,
+    "accel": 2.5,
+    "turn": 1.6
+  },
   "components": {
     "serbatoio": {
       "miscela": 2
     }
   },
   "actions": [
-    {
-      "id": "monta",
-      "label": "Monta e accendi"
-    },
-    {
-      "id": "smonta",
-      "label": "Scendi dal motorino"
-    },
     {
       "id": "rifornisci",
       "label": "Fai la miscela",

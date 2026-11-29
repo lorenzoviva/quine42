@@ -2216,6 +2216,25 @@ ADR-0123. Un programma sonoro è un programma MarkovJunior con `<sound>` sulla r
   si presentano come veicoli prendono `vehicleFor(medium)`, `solid: true`, `pushable: false`, niente `vel`; la classe `vessel` sull'acqua solo
   se il modello non è nell'indice né in `models/`; un commit del kernel «riparazione: si guidano …», mai in uno specchio, nel banco o in un
   universo di sola lettura. `lab/scripts/veicoli-finti.ts` lo dice di un universo sul disco. `tests/veicoli-concilio.test.ts`.
+- **La sella e il motorino** (ADR-0300, T512, kernel 0.12.12): il motorino di `neapolis` (run 2 della beta) era un mobile: «Monta e accendi»
+  dava uno stato di velocità e lo lasciava in seconda fila. Due cause: il nome non era fra le parole dei mezzi, e il modulo è scritto a mano dal
+  banco degli universi cloud (`lab/banco/universi-cloud`), senza `origin`, che la riparazione lascia. **Le parole**: in `IT_HEADS` e
+  `EN_WORDS` di terra ciò che va sulle sue ruote col motore o coi pedali (motorino, scooter, ciclomotore, moto, bicicletta, triciclo, monopattino,
+  auto, furgone, camion, taxi, jeep, trattore; scooter, moped, motorbike, bicycle, car ma non dopo rail/cable/tram/mine/street, van, truck…),
+  così la Fucina e il validatore dei moduli forgiati lo trattano come la chiatta. **La riparazione del banco**: `BENCH_RIDES` (in
+  `vehicleclaim.ts`) nomina per universo e modulo i pochi veicoli finti del banco (oggi il solo `obj.motorino` di `neapolis`): senza
+  `origin` e col nome di allora prendono `vehicle` coi numeri di ciò che sono (velocità 5, abbrivio 2,5, giro 1,6) e perdono le azioni che
+  fingevano la corsa (`monta`, `smonta`); il banco lo dice da sé (il manifest con `vehicle`, il Lua con la sola miscela), così un'installazione
+  nuova non ripara niente. **La sella** (`Kernel.saddleOf`): un veicolo sul cui ponte non sta un corpo in nessun punto (`boardingSpot` senza
+  distanza: il motorino è largo 4-6 voxel su 20) porta chi sale con la primitiva «portato da» (`#portato`): «Sali» (`boardDeck`, entro
+  `BOARD_REACH` dal suo mezzo, `saddleNear`) dà `carrier { by: veicolo, lx 0, ly 0, lz: la cima della forma sopra il mezzo (`topUnder` entro
+  `SADDLE_SPAN`), yaw 0, leave «Scendi» }` e il timone; `aboard()` dice il veicolo che porta in sella, così il menu è quello della guida e
+  `driveVehicle` tiene il timone; `carryAboard` lo salta, `carryTick` lo porta. «Scendi» (`leaveDeck`) lascia la guida e la sella e posa
+  accanto dove il corpo sta, o, senza posto, dove si è (mai trattenuti); la voce «Scendi» di `carryActions` tace per un veicolo, ne basta una.
+  Una sella tiene un corpo solo (occupata se porta un viandante, in uno specchio un `remote`). In molti come «portato da»: l'azione del
+  viandante che agisce, il server porta, lo specchio mostra, i tasti col messaggio `keys`. `tests/motorino.test.ts` (la riparazione di una
+  copia di `neapolis`, la sella, la guida, l'acqua che ferma le ruote), `tests/motorino-molti.test.ts` (Anna dal suo client, Bruno che non sale
+  su una sella presa).
 - **Lua** (V-045): `world.vehicle(id)` (una copia, con `aboard` e `helm` come corpi), `world.vehicle_set(id, t)` (`power` 0…1; `thrust` e `steer`
   −1…1 solo senza timoniere; `anchored`; `helm` a un viandante sul ponte, in silenzio se non può, o `false`), `world.vehicle_of(id)`. La `pos` e
   il `vehicle` di un veicolo arrivano a Lua come copie, `vehicle` non si scrive né nasce da `ecs.spawn`. `mech.barca` di T183 è il vento sulla

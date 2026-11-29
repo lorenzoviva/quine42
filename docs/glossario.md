@@ -592,6 +592,13 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Da non usare**: `sedile` (il sedile a mano di T183 non c'è più), `seduto`, `imbarcato`
 - **Fermo**: —
 
+### Sella
+- **Inglese**: `saddleOf`, `saddleNear`, `SADDLE_SPAN`, `BENCH_RIDES`
+- **Definizione**: dove sta chi sale su un veicolo sul cui ponte non sta un corpo (un motorino, una bicicletta, una canoa): la cima della sua forma sopra il suo mezzo; chi sale vi è portato dal veicolo con la primitiva «portato da» e lo guida, chi scende va accanto. Una sella tiene un corpo solo. È a bordo come chi sta sul ponte (T512, ADR-0300).
+- **Dove vive**: `src/kernel/kernel.ts`, `src/kernel/vehicleclaim.ts`
+- **Da non usare**: `groppa` (per un veicolo; la groppa è di una bestia, che porta con una regola del Concilio), `sellino`
+- **Fermo**: —
+
 ### Timone
 - **Inglese**: `helm`, `takeHelm`, `leaveHelm`, `atHelm`, `nearHelm`, `HELM_REACH`, `helmOrders`, `HELM_STILLS`, `HELM_VIEW`, `ZOOM.helm`, `seizesHelm`
 - **Definizione**: chi governa un veicolo: lo prende dal menu chi è sul ponte, se è libero (vicino alla sua area `helm`, se la forma ne ha una, T440); non cammina, i suoi tasti spingono (su, giù) e girano la prua (sinistra, destra); lo lascia dal menu o scendendo. In molti anche da un client (i tasti col messaggio `keys`); uno tenuto da un altro lo prende solo il master, o chiunque se la partita dice `pvp` (T442, ADR-0232). Sui carri «la guida» (T439, ADR-0227).

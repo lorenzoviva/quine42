@@ -1,6 +1,6 @@
 {
   "name": "aurora",
-  "kernel": "0.12.11",
+  "kernel": "0.12.12",
   "kernels": {
     "from": "0.12"
   },

@@ -6720,13 +6720,14 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Quando è fatto: la primitiva nel kernel con ADR, test verdi, vista nel browser.
 - Esito: la primitiva «portato da» (ADR-0297, kernel 0.12.8): componente `carrier` scritto solo dal kernel, `carryTick` dopo ogni altro moto con regola 10 e collisione (la propria catena esclusa), sgancio a comando/ostacolo/chi porta sparito, catene senza cerchi fino a 8, il veicolo portato come vagone; l'effetto `carry` e `world.carry/release/carrier/carrying`; in molti solo il viandante che agisce, lo sgancio sempre suo, il server porta, lo specchio mostra, nessun passo mentre si è portati, il messaggio `release`; V-052; test nuovi in `tests/portato*.test.ts` e `tests/sicurezza/portato.test.ts`, suite intera (lanciata col vitest del progetto) e typecheck verdi; manca: il legame salvato, i vagoni a perno, le persone che salgono da sé (il motorino è T512); non provato: rete vera, Gemini.
 
-### T512 · Il motorino di `neapolis` si guida — `da fare`
+### T512 · Il motorino di `neapolis` si guida — `fatto` (`5489c9ca`)
 - Pipeline: claude · sforzo high · stima 2% · approvato · priorità 3
 - Contesto: run #2 (26/11): i motorini di `neapolis` sono ancora mobili; «sali e metti in moto» dà solo un messaggio. ADR-0244 dice che ciò che il nome dice un mezzo si guida (`vehicleMediumIn`, `repairVehicleClaims`). `dossier T487`; le copie della run in `beta-run-2`.
 - Cosa fare: perché il motorino sfugge (le parole di `vehicleMediumIn`: motorino, scooter, moto, bicicletta…; il concetto del Narratore), la riparazione all'avvio che gli dà `vehicle` di terra, e il posto dove il viandante sta (il ponte, o la sella con la primitiva di T511); mai mobili che fingono un mezzo.
 - Test: `repairVehicleClaims` su una copia di neapolis dà `vehicle` al motorino; il veicolo si muove sul suo terreno.
 - Browser: sì (neapolis, salire e guidare).
 - Quando è fatto: il motorino si guida in neapolis, test verdi. Dipende da T511.
+- Esito: il motorino di neapolis si guida (ADR-0300, kernel 0.12.12): parole dei mezzi su ruote in `vehicleMediumIn`; `BENCH_RIDES` ripara il motorino del banco cloud scritto a mano (vehicle di terra, via «monta»/«smonta») e il banco lo dice da sé; un veicolo sul cui ponte non sta un corpo porta chi sale in sella con `carrier` (T511) e gli dà la guida, «Scendi» accanto, un corpo per sella, anche in molti; test nuovi `tests/motorino.test.ts` e `tests/motorino-molti.test.ts`, suite intera e typecheck verdi; sicurezza: nessuna superficie nuova; manca: la sella non si salva, la posa seduta è del renderer, la miscela non conta per guidare; non provato: due schede nel browser, Gemini.
 
 ### T513 · Gli interni di `sidera`: un mobile davanti all'ingresso e una stanza senza porta — `fatto` (`c8e3e3cb`)
 - Pipeline: claude · sforzo high · stima 3% · approvato · priorità 1
