@@ -5464,7 +5464,7 @@ export class Kernel {
       comps.inventory = inv;
     }
     if (man.physics?.pushable && !comps.vel && !piece) comps.vel = { x: 0, y: 0 };
-    // A thing the wind carries (T551, ADR-0293): its drift in its body (the clients roll it), its way in `drift`, which only the kernel
+    // A thing the wind carries (T551, ADR-0294): its drift in its body (the clients roll it), its way in `drift`, which only the kernel
     // writes and steps (`driftTick`); without `vel`, so the pushes of Lua (sys.physics) leave it to the kernel, which pushes it too.
     delete comps.drift;
     const drift = piece || vehicle ? 0 : driftOf(man);
@@ -11468,13 +11468,13 @@ export class Kernel {
     if (view && bytes) this.windSaid = { view, bytes };
   }
 
-  // --- What the wind carries (T551, ADR-0293) ------------------------------------------------------------------------------------------
+  // --- What the wind carries (T551, ADR-0294) ------------------------------------------------------------------------------------------
 
   /** What the wind takes from each terrain, made once a palette (the palette is made again when the files change). */
   private sheddings = new WeakMap<Record<string, TerrainDef>, Map<string, Shedding>>();
 
   /**
-   * What the wind takes from a terrain of this world (T551, ADR-0293): its particles (the renderer draws them, only how it looks) and the
+   * What the wind takes from a terrain of this world (T551, ADR-0294): its particles (the renderer draws them, only how it looks) and the
    * things it rolls over it (the kernel puts them on its places), from what it and its cover say or, unsaid, their names.
    */
   shedding(code: string | undefined): Shedding {
@@ -11498,7 +11498,7 @@ export class Kernel {
   }
 
   /**
-   * The things the wind rolls over the terrains of a place that has just come into the world (T551, ADR-0293): of every terrain that says
+   * The things the wind rolls over the terrains of a place that has just come into the world (T551, ADR-0294): of every terrain that says
    * one (or whose name does: the seed's tumbleweed on an arid ground), as many as its rate and its tiles say (`thingsOnPlace`), at most
    * `DRIFT.perPlace` a place, on tiles of it the seed picks (never a lot nor a door, never where a thing does not stand). Never in its plan:
    * made again with the place, as the capsule of a landing; one that rolled into another place loaded is not made twice. Only in a world
@@ -11543,7 +11543,7 @@ export class Kernel {
   }
 
   /**
-   * The things the wind carries move (T551, ADR-0293), before the solids are made again: the nearest a wanderer (at most `DRIFT.moving`,
+   * The things the wind carries move (T551, ADR-0294), before the solids are made again: the nearest a wanderer (at most `DRIFT.moving`,
    * within `DRIFT.reach`) take the wind's way where they are as their drift says (`driftWay`), with a gust of their own from who they are and
    * the world's time; a wanderer walking into one pushes it, as `sys.physics` pushes what is pushed; each goes axis by axis where it fits
    * (`driftFits`) and against what stops it keeps a little of its way, back. Gone into another place, it is of that place. The others rest:

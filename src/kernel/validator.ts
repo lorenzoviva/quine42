@@ -461,7 +461,7 @@ export class Validator {
         if (t && typeof t === 'object') for (const e of cutErrors(code, t)) errors.push(`${path}: ${e}`);
         // Its alignment (T549, ADR-0280): only how it looks, `line` or `none`, a line only on the ground, a wall or the vegetation.
         if (t && typeof t === 'object') for (const e of alignErrors(code, t)) errors.push(`${path}: ${e}`);
-        // What the wind takes from it (T551, ADR-0293): particles of a kind the kernel knows (the spray only of a liquid) or a thing of the world.
+        // What the wind takes from it (T551, ADR-0294): particles of a kind the kernel knows (the spray only of a liquid) or a thing of the world.
         if (t && typeof t === 'object') for (const e of windborneErrors(code, t.windborne, 'tile', t.layer === 'liquid')) errors.push(`${path}: ${e}`);
       }
     }

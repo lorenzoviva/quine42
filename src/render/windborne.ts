@@ -1,4 +1,4 @@
-// What the wind carries, the particles (T551, ADR-0293): the leaves of the woods, the petals of an orchard, the pollen and the fluff of the
+// What the wind carries, the particles (T551, ADR-0294): the leaves of the woods, the petals of an orchard, the pollen and the fluff of the
 // meadows, the chaff of the wheat, the dust of a beaten track, the sand of a dune, the snow of a frosted height, the spray where a wave breaks
 // on a shore. Only drawing: born on the tiles around the wanderer whose terrain (or cover) sheds them (`Kernel.shedding`), carried by the coarse
 // view of the world's wind the client already has (`Kernel.windView`, the same in a mirror), as instances of one small box, coloured each:

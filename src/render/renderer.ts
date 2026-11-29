@@ -77,7 +77,7 @@ export class Renderer {
   private lights: Lights;
   /** The smoke of what burns, carried by the wind (T484). */
   private smoke: Smoke;
-  /** What the wind carries (T551, ADR-0293): leaves, petals, pollen, fluff, chaff, dust, sand, snow, the spray of the shores. */
+  /** What the wind carries (T551, ADR-0294): leaves, petals, pollen, fluff, chaff, dust, sand, snow, the spray of the shores. */
   readonly windborne: WindborneLayer;
   /** The coarse wind in the texture now (T484): a new view, a new texture. */
   private windShown?: WindView;

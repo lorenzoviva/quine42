@@ -1,4 +1,4 @@
-// What the wind carries on screen (T551, ADR-0293): the numbers of the particles apart from three.js, as seawave.ts for the sea: how each
+// What the wind carries on screen (T551, ADR-0294): the numbers of the particles apart from three.js, as seawave.ts for the sea: how each
 // kind looks and moves, where one is born, one step. What a terrain sheds the kernel says (`Kernel.shedding`, src/kernel/windborne.ts); the
 // coarse view of the wind a client already has (`WindView`) moves them. Nothing of it is data, nothing goes on the wire, every client its own.
 

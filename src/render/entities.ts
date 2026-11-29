@@ -181,7 +181,7 @@ const TURN = new THREE.Quaternion();
 const MIDDLE = new THREE.Vector3();
 
 /**
- * A thing the wind carries rolls (T551, ADR-0293): its body turns about the level axis across the way it went this frame, by the way over its
+ * A thing the wind carries rolls (T551, ADR-0294): its body turns about the level axis across the way it went this frame, by the way over its
  * radius, about its own middle (so it rolls, not swings from its foot), and hops a little as it goes, more the faster. Only drawing.
  */
 export function rollOn(v: EntityView, dx: number, dy: number, r: number, yaw: number, dt: number): void {

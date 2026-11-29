@@ -1,4 +1,4 @@
-<!-- Tumbleweed (T551, ADR-0293: the seed's thing the wind rolls, written by hand): a ball of dry brush, hollow. The seed picks where a few
+<!-- Tumbleweed (T551, ADR-0294: the seed's thing the wind rolls, written by hand): a ball of dry brush, hollow. The seed picks where a few
      tips start on the ball's shell and how they wander along it, curling into twigs; the shell is never full, so the light passes through. -->
 <sequence values="BTSDVr" size="14 14 14" name="Cespuglio rotolante">
   <color symbol="T" value="b8955e" name="sterpi"/>

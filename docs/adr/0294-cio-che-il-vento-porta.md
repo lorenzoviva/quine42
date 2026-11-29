@@ -1,4 +1,4 @@
-# ADR-0293 — Ciò che il vento porta: le particelle e le cose, una primitiva a due livelli
+# ADR-0294 — Ciò che il vento porta: le particelle e le cose, una primitiva a due livelli
 
 - **Stato**: accettato
 - **Data**: 2026-11-29

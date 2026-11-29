@@ -31,7 +31,7 @@ export interface CoverKind {
   /** What it shows, for the Landscaper (T546): a tuft of what grass, what stones. */
   look?: string;
   /**
-   * What the wind takes from it (T551, ADR-0293): at most two kinds of particles (the leaves of a shrub, the fluff of a tuft), only how it
+   * What the wind takes from it (T551, ADR-0294): at most two kinds of particles (the leaves of a shrub, the fluff of a tuft), only how it
    * looks; unsaid, what its program's id says (`sheddingOf`); an empty list, none. Never a thing of the world: that is the terrain's.
    */
   windborne?: Windborne[];

@@ -116,7 +116,7 @@ export interface PhysicsSpec {
   vehicle_accel?: number;
   vehicle_turn?: number;
   draught?: string;
-  /** How much the world's wind carries it (T551, ADR-0293), 0-1: only a light, dry thing (a tumbleweed); 0 or nothing for the rest. */
+  /** How much the world's wind carries it (T551, ADR-0294), 0-1: only a light, dry thing (a tumbleweed); 0 or nothing for the rest. */
   drift?: number;
   note?: string;
 }
@@ -368,7 +368,7 @@ export function assembleManifest(id: string, concept: Concept, physics: PhysicsS
   if (concept.type === 'object' && concept.container) m.container = { size: Math.round(clamp(concept.container.capacity, 2, 16, 6)), loot: slug(concept.container.loot || 'comune') };
   // A chest that cannot be opened is incoherent: furniture that holds things always does.
   else if (concept.type === 'object' && FURNITURE.test(concept.name)) m.container = { size: 8, loot: /credenz|madia|dispens|cucin|cupboard|pantry|kitchen/i.test(concept.name) ? 'cucina' : /banco|bottega|attrezz|counter|workshop|tool/i.test(concept.name) ? 'bottega' : 'cassa' };
-  // What the wind carries (T551, ADR-0293): a light thing of the world, never someone nor an item; pushed, so a wanderer walks it aside.
+  // What the wind carries (T551, ADR-0294): a light thing of the world, never someone nor an item; pushed, so a wanderer walks it aside.
   const drift = readDrift(physics.drift);
   if (drift && concept.type === 'object' && m.physics!.mass! <= DRIFT.maxMass) m.physics = { ...m.physics!, drift, pushable: true };
   if (m.physics!.pushable) m.components!.vel = { x: 0, y: 0 };

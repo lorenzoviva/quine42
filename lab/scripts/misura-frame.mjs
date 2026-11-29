@@ -40,7 +40,7 @@
 // thing stands where it stood with its look), and the meadow made denser with a commit (`setCover`, four tufts a tile and more): the frame
 // with it and, past the cap, how many the layer leaves to the farther places.
 //
-// `--vento [--universo <nome>] [--tetti 1000,2000,4000,8000] [--foto <cartella>]` (T551, ADR-0293): what the wind carries. Where the
+// `--vento [--universo <nome>] [--tetti 1000,2000,4000,8000] [--foto <cartella>]` (T551, ADR-0294): what the wind carries. Where the
 // universe has no wind one is declared (a commit of the throwaway checkout); at the start with the camera at its farthest: the frames with the
 // particles hidden, as the terrains around shed them, then filled to each cap; then `DRIFT.moving` tumbleweeds rolled around the wanderer.
 //
@@ -663,7 +663,7 @@ automi: ${JSON.stringify(auto)}`);
     ws.close();
     if (out) fs.writeFileSync(out, JSON.stringify({ env, rows }, null, 2));
   } else if (argv.includes('--vento')) {
-    // What the wind carries (T551, ADR-0293): where the universe has no wind, the measure declares one (a commit of the throwaway checkout,
+    // What the wind carries (T551, ADR-0294): where the universe has no wind, the measure declares one (a commit of the throwaway checkout,
     // as `--sottobosco --gioco` does with the cover); at the start with the camera at its farthest, the same hour: the frames with the
     // particles hidden, as the world sheds them, then filled to each cap (`--tetti`, the births pushed until it is full); then the things
     // the wind rolls, `DRIFT.moving` tumbleweeds around the wanderer. With `--foto` the photos, far and near.

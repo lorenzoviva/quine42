@@ -1,4 +1,4 @@
-// What the wind carries (T551, C7 of docs/design/terreno-ricco.md, ADR-0293): one primitive at two levels, both hung on the world's wind
+// What the wind carries (T551, C7 of docs/design/terreno-ricco.md, ADR-0294): one primitive at two levels, both hung on the world's wind
 // (ADR-0255, `wind.ts`).
 //
 // 1. The particles, only how the world looks: what the wind takes from a terrain or from its cover (the leaves of a wood, the pollen and the

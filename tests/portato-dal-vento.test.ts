@@ -1,4 +1,4 @@
-// What the wind carries (T551, C7 of docs/design/terreno-ricco.md, ADR-0293): the two levels of one primitive. The particles a terrain or its
+// What the wind carries (T551, C7 of docs/design/terreno-ricco.md, ADR-0294): the two levels of one primitive. The particles a terrain or its
 // cover sheds (only how it looks: read without trusting, by the name for the universes of before, the spray only at the shore, never on the
 // wire but as the terrain's field, stepped on the client) and the things the wind rolls (`physics.drift`: the kernel's step, few under a cap,
 // pushed by a wanderer, stopped by what is solid, on the server in a game of many; the seed's tumbleweed on an arid ground; the Physicist
