@@ -961,6 +961,13 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Da non usare**: «tileset» per il set strutturale (è il tileset di MarkovJunior), «set» da solo per quelli che portano l'aspetto (T543, T559)
 - **Fermo**: gli id `bricks.<ambientazione>` dei moduli del seme.
 
+### Set del sottosuolo
+- **Inglese**: `under` (il campo del manifest), `BrickLayer`, `BRICK_LAYERS`, `layerOf`, `UNDER_ROLES`, `UNDER_TAGS`, `underSetErrors`, `underTestMassings`
+- **Definizione**: il set strutturale di ciò che sta sotto i complessi di un'ambientazione (la terra, le cantine, le fogne col tombino, la galleria, il binario della stazione e la banchina della metropolitana, le scale a segmenti), accanto al set della superficie nello stesso modulo: il formato è quello dei tasselli con `layer: "under"`, le lettere della **massa del sottosuolo** (`UNDER_ROLES`, una lettera per vano, così due spazi sotto terra non si sovrappongono), i suoi tag (`earth`, `cellar`, `sewer`, `manhole`, `tunnel`, `station`, `platform`) e i programmi in `under/`; il collaudo lo cammina dai pavimenti dei passaggi e sulle sue masse di prova (T611, ADR-0306; lo studio `docs/design/sottosuolo-a-blocchi.md`).
+- **Dove vive**: `src/kernel/bricks.ts`, `src/kernel/brickproof.ts`, `universe/modules/bricks.neapolis/under/`, `tools/bricks/under.ts`
+- **Da non usare**: «strato» per il set (gli strati sono quelli del terreno, ADR-0249), «cantina» per tutto il sottosuolo (le cantine dei modelli sono di ADR-0091), «dungeon»
+- **Fermo**: `under` dei manifest, `layer`, le lettere del sottosuolo nei `roles`, i valori dei suoi tag.
+
 ### Faccia di un vano
 - **Inglese**: `Face`, `sideFace`, `bottomFace`, `sidesMeet`, `stacks`, `faceText`
 - **Definizione**: ciò che un lato di un vano è per chi gli sta accanto, letto dai voxel sulla fascia dei suoi due strati esterni e del primo dentro: aria, muro, parapetto, passaggio (aperto, dentro o fuori, con l'altezza del pavimento e dove sta lungo il lato) o porta; sopra e sotto un solaio o l'aperto; due vani si accostano solo dove le facce si incontrano (la regola 10 in piccolo, T543, T591).
@@ -997,8 +1004,8 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Fermo**: nessuno.
 
 ### Collaudo di un set
-- **Inglese**: `proveSet`, `walkBrick`, `testMassings`, `compareWalk`, `fabricConflicts`, `SetProof`
-- **Definizione**: la prova di un set strutturale col cammino del kernel (`walkIn`, a piedi): in ogni tassello un corpo va da un suo passaggio a ogni altro e in ogni vano che le cuciture dicono camminato (la scala si sale, il ballatoio del soppalco si raggiunge), e su una massa di prova tessuta a mano (la tromba delle scale dalla strada al torrino, una casa col soppalco) il cammino sui voxel arriva negli stessi vani del grafo delle facce: ciò che chiude una porta senza che le facce lo dicano non passa (D8 di T568, T591).
+- **Inglese**: `proveSet`, `walkBrick`, `testMassings`, `compareWalk`, `fabricConflicts`, `SetProof`, `stackedOnly`, `fromFloors`
+- **Definizione**: la prova di un set strutturale col cammino del kernel (`walkIn`, a piedi): in ogni tassello un corpo va da un suo passaggio a ogni altro e in ogni vano che le cuciture dicono camminato (la scala si sale, il ballatoio del soppalco si raggiunge), e su una massa di prova tessuta a mano (la tromba delle scale dalla strada al torrino, una casa col soppalco) il cammino sui voxel arriva negli stessi vani del grafo delle facce: ciò che chiude una porta senza che le facce lo dicano non passa (D8 di T568, T591). Il cammino parte dal pavimento dei passaggi (`fromFloors`, T611: la banchina a sei voxel dal fondo), e un segmento di scala senza passaggi suoi si collauda solo impilato in una massa di prova (`stackedOnly`).
 - **Dove vive**: `src/kernel/brickproof.ts`, `src/kernel/forms.ts`
 - **Da non usare**: «verifica del set», «test del set»
 - **Fermo**: nessuno.

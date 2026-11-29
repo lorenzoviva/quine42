@@ -37,7 +37,13 @@ export const BRICK_TAGS = [
   'room', 'entrance', 'door', 'corridor', 'stair', 'stairwell', 'turret', 'outdoor-stair', 'fire-escape', 'mezzanine', 'terrace', 'roof',
   'yard', 'garden', 'fence', 'street', 'lane', 'portico', 'bridge', 'air',
 ] as const;
-export type BrickTag = (typeof BRICK_TAGS)[number];
+/**
+ * What a brick of the underground is (T611, U1 of docs/design/sottosuolo-a-blocchi.md): the earth, the cellars, the sewers and their manholes,
+ * the metro's tunnels, its station and its platforms. Only a set of the underground (`layer: "under"`) says them, beside the surface's tags
+ * its bricks share (a cellar is a `room`, its stair a `stair`).
+ */
+export const UNDER_TAGS = ['earth', 'cellar', 'sewer', 'manhole', 'tunnel', 'station', 'platform'] as const;
+export type BrickTag = (typeof BRICK_TAGS)[number] | (typeof UNDER_TAGS)[number];
 
 /** The props a brick may carry: what M5 may replace with a model of the library (a tree with the Artist's tree, the laundry…). */
 export const BRICK_PROPS = [
@@ -57,6 +63,27 @@ export const MASSING_ROLES: Readonly<Record<string, string>> = {
   K: 'stair core, storey (flights)', T: 'turret (landing)', V: 'turret (well)', j: 'top of the core (landing)', J: 'top of the core (well)',
   N: 'bridge', x: 'foot of an outdoor stair', u: 'head of an outdoor stair', z: 'over the foot of an outdoor stair', Z: 'over its head',
 };
+
+/**
+ * The letters of the massing of the underground (T611, U1; the study's § 3): the layers of bays under a complex, one letter a bay, so two
+ * spaces under the ground never overlap. Some letters are the surface's with another sense: the layer of the set says which table holds.
+ */
+export const UNDER_ROLES: Readonly<Record<string, string>> = {
+  E: 'earth', C: 'cellar', q: 'foot of a cellar stair (landing)', Q: 'foot of a cellar stair (flights)', W: 'sewer', M: 'manhole',
+  s: 'foot of a service stair of the sewers (landing)', Z: 'foot of a service stair (flights)', G: 'tunnel of the metro', I: 'track of a station',
+  P: 'platform', p: 'foot of a metro stair (landing)', X: 'foot of a metro stair (flights)', k: 'metro stair under its mouth (landing)',
+  K: 'metro stair under its mouth (flights)',
+};
+
+/** The layers a structural set is for: over the ground (the complexes; absent says it) or under it (T611). */
+export const BRICK_LAYERS = ['surface', 'under'] as const;
+export type BrickLayer = (typeof BRICK_LAYERS)[number];
+
+/** The layer of a set, the letters of its massing, the tags it may say, the folder of its programs in the module. */
+export const layerOf = (spec: { layer?: unknown }): BrickLayer => (spec.layer === 'under' ? 'under' : 'surface');
+export const rolesOfLayer = (layer: BrickLayer): Readonly<Record<string, string>> => (layer === 'under' ? UNDER_ROLES : MASSING_ROLES);
+export const tagsOfLayer = (layer: BrickLayer): readonly string[] => (layer === 'under' ? [...BRICK_TAGS, ...UNDER_TAGS] : BRICK_TAGS);
+export const programDirOf = (layer: BrickLayer): string => (layer === 'under' ? 'under' : 'bricks');
 
 /** The bounds of a set (rule 7: what the Council will write is bounded). */
 export const BRICK_LIMITS = { bricks: 96, letters: 48, side: 3, props: 4, tags: 6, program: 200_000, name: 40 } as const;
@@ -114,6 +141,11 @@ export interface BrickSetSpec {
   /** The setting (or the planet, M7) the set is for. */
   setting: string;
   /**
+   * The layer (T611): `under` for the set of the underground (the manifest's `under`, beside `bricks`), whose bricks stand on the letters of
+   * `UNDER_ROLES`, may say the tags of `UNDER_TAGS` and have their programs in `under/<name>.xml`; absent, the surface.
+   */
+  layer?: BrickLayer;
+  /**
    * The height of a storey of the complexes woven of it, in voxels at 16 a tile (T592, D3 A to T568: per universe, the same for all its
    * buildings): the bricks are written at 32 and the kernel stretches a complex's voxels to it (`stretchStoreys`). 32 if it says none.
    */
@@ -124,15 +156,26 @@ export interface BrickSetSpec {
 
 const NAME_RE = /^[a-z0-9][a-z0-9-]{0,39}$/;
 const CELL_RE = /^\d,\d,\d$/;
-const PROGRAM_RE = /^bricks\/[a-z0-9][a-z0-9-]{0,39}\.xml$/;
+const PROGRAM_RE: Record<BrickLayer, RegExp> = { surface: /^bricks\/[a-z0-9][a-z0-9-]{0,39}\.xml$/, under: /^under\/[a-z0-9][a-z0-9-]{0,39}\.xml$/ };
 const HEX = /^[0-9a-f]{6}$/i;
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 const has = <T extends string>(list: readonly T[], v: unknown): v is T => typeof v === 'string' && (list as readonly string[]).includes(v);
 
-/** What is wrong with the shape of a manifest's `bricks` (rule 2: what the Council writes goes through the validator). */
-export function brickSetErrors(raw: unknown): string[] {
+/**
+ * What is wrong with the shape of a manifest's `bricks` or `under` (rule 2: what the Council writes goes through the validator). `want` is the
+ * layer the field holds: the set of the underground says `layer: "under"`, the surface's says none (or `surface`); without, either.
+ */
+export function brickSetErrors(raw: unknown, want?: BrickLayer): string[] {
   const out: string[] = [];
-  if (!isObj(raw)) return ['bricks deve essere un oggetto (setting, letters, bricks)'];
+  const field = want === 'under' ? 'under' : 'bricks';
+  if (!isObj(raw)) return [`${field} deve essere un oggetto (setting, letters, bricks)`];
+  if (raw.layer !== undefined && !has(BRICK_LAYERS, raw.layer)) out.push(`${field}.layer: uno tra ${BRICK_LAYERS.join(', ')}`);
+  // The field says the layer its bricks are read in; the layer the set says must be the same.
+  const layer = want ?? layerOf(raw);
+  if (want && layerOf(raw) !== want) out.push(want === 'under' ? 'under è il set del sottosuolo: vuole layer "under"' : 'bricks è il set della superficie: quello del sottosuolo sta in under');
+  const roles = rolesOfLayer(layer);
+  const tags = tagsOfLayer(layer);
+  const dir = programDirOf(layer);
   if (typeof raw.setting !== 'string' || !NAME_RE.test(raw.setting)) out.push('bricks.setting deve essere un nome semplice (es. "neapolis")');
   const letters = isObj(raw.letters) ? raw.letters : undefined;
   if (!letters) out.push('bricks.letters deve essere un oggetto: lettera → { name, color, own? }');
@@ -169,12 +212,12 @@ export function brickSetErrors(raw: unknown): string[] {
     else
       for (const [cell, ls] of Object.entries(b.roles)) {
         if (cell !== '*' && !CELL_RE.test(cell)) out.push(`${at}: roles.${cell} non è un vano ("x,y,z" o "*")`);
-        if (typeof ls !== 'string' || [...ls].some((l) => !(l in MASSING_ROLES))) out.push(`${at}: roles.${cell} vuole lettere della massa (${Object.keys(MASSING_ROLES).join('')})`);
+        if (typeof ls !== 'string' || [...ls].some((l) => !(l in roles))) out.push(`${at}: roles.${cell} vuole lettere della massa${layer === 'under' ? ' del sottosuolo' : ''} (${Object.keys(roles).join('')})`);
       }
     for (const f of ['walk'] as const)
       if (b[f] !== undefined && (!Array.isArray(b[f]) || !(b[f] as unknown[]).every((p) => Array.isArray(p) && p.length === 2 && p.every((c) => typeof c === 'string' && CELL_RE.test(c))))) out.push(`${at}: walk, coppie di vani "x,y,z"`);
     if (b.void !== undefined && (!Array.isArray(b.void) || !b.void.every((c) => typeof c === 'string' && CELL_RE.test(c)))) out.push(`${at}: void, una lista di vani "x,y,z"`);
-    if (!Array.isArray(b.tags) || !b.tags.length || b.tags.length > BRICK_LIMITS.tags || !b.tags.every((t) => has(BRICK_TAGS, t))) out.push(`${at}: tags, da 1 a ${BRICK_LIMITS.tags} tra ${BRICK_TAGS.join(', ')}`);
+    if (!Array.isArray(b.tags) || !b.tags.length || b.tags.length > BRICK_LIMITS.tags || !b.tags.every((t) => has(tags, t))) out.push(`${at}: tags, da 1 a ${BRICK_LIMITS.tags} tra ${tags.join(', ')}`);
     if (b.props !== undefined) {
       if (!Array.isArray(b.props) || b.props.length > BRICK_LIMITS.props) out.push(`${at}: props, al più ${BRICK_LIMITS.props}`);
       else
@@ -182,7 +225,7 @@ export function brickSetErrors(raw: unknown): string[] {
           if (!isObj(p) || !has(BRICK_PROPS, p.kind) || typeof p.letters !== 'string' || !p.letters || (letters && [...p.letters].some((l) => !(l in letters)))) out.push(`${at}: un prop vuole kind (${BRICK_PROPS.join(', ')}) e le sue lettere`);
     }
     if (b.note !== undefined && (typeof b.note !== 'string' || b.note.length > 200)) out.push(`${at}: note, un testo breve`);
-    if (typeof b.program !== 'string' || !PROGRAM_RE.test(b.program)) out.push(`${at}: program, "bricks/<nome>.xml" nella cartella del modulo`);
+    if (typeof b.program !== 'string' || !PROGRAM_RE[layer].test(b.program)) out.push(`${at}: program, "${dir}/<nome>.xml" nella cartella del modulo`);
     if (b.variantOf !== undefined) {
       // A variant (T595): of a brick of the set that is no variant, of one bay and of an open family, the same family, roles and inside.
       const base = bricks.find((x) => isObj(x) && x.name === b.variantOf && x.variantOf === undefined) as Record<string, unknown> | undefined;
@@ -694,9 +737,12 @@ export function structuralSet(spec: BrickSetSpec, files: FileMap, dir: string): 
   return { set, errors: [] };
 }
 
-/** The modules of a universe that hold a structural set, by setting: path of the module's folder and the spec. */
-export function brickModules(files: FileMap): Array<{ id: string; dir: string; spec: BrickSetSpec }> {
-  const out: Array<{ id: string; dir: string; spec: BrickSetSpec }> = [];
+/**
+ * The modules of a universe that hold a structural set, by setting: path of the module's folder and the spec; the set of its underground
+ * (`under`, T611) where the module has one whose shape holds.
+ */
+export function brickModules(files: FileMap): Array<{ id: string; dir: string; spec: BrickSetSpec; under?: BrickSetSpec }> {
+  const out: Array<{ id: string; dir: string; spec: BrickSetSpec; under?: BrickSetSpec }> = [];
   for (const path of Object.keys(files).sort()) {
     const m = /^modules\/([^/]+)\/manifest\.json$/.exec(path);
     if (!m) continue;
@@ -706,8 +752,25 @@ export function brickModules(files: FileMap): Array<{ id: string; dir: string; s
     } catch {
       continue;
     }
-    if (!isObj(raw) || raw.kind !== 'data' || !isObj(raw.bricks) || brickSetErrors(raw.bricks).length) continue;
-    out.push({ id: String(raw.id), dir: path.slice(0, -'manifest.json'.length), spec: raw.bricks as unknown as BrickSetSpec });
+    if (!isObj(raw) || raw.kind !== 'data' || !isObj(raw.bricks) || brickSetErrors(raw.bricks, 'surface').length) continue;
+    const under = raw.under !== undefined && !underSetErrors(raw).length ? (raw.under as unknown as BrickSetSpec) : undefined;
+    out.push({ id: String(raw.id), dir: path.slice(0, -'manifest.json'.length), spec: raw.bricks as unknown as BrickSetSpec, ...(under ? { under } : {}) });
   }
+  return out;
+}
+
+/**
+ * What is wrong with the set of the underground of a module (T611, U1): the manifest's `under` beside its `bricks`, with the shape of a
+ * set of the underground (`brickSetErrors` with `under`), of the same setting, no brick named as one of the surface (one module, two
+ * folders of programs: a name says one brick).
+ */
+export function underSetErrors(manifest: Record<string, unknown>): string[] {
+  const under = manifest.under;
+  if (under === undefined) return [];
+  if (!isObj(manifest.bricks)) return ['under, il set del sottosuolo, sta accanto a bricks, il set della superficie'];
+  const out = brickSetErrors(under, 'under');
+  if (isObj(under) && under.setting !== manifest.bricks.setting) out.push('under.setting deve essere quello di bricks');
+  const surface = new Set(Array.isArray(manifest.bricks.bricks) ? manifest.bricks.bricks.map((b) => (isObj(b) ? b.name : undefined)) : []);
+  if (isObj(under) && Array.isArray(under.bricks)) for (const b of under.bricks) if (isObj(b) && surface.has(b.name)) out.push(`under: il tassello ${String(b.name)} ha il nome di uno della superficie`);
   return out;
 }

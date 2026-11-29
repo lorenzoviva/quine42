@@ -1393,6 +1393,846 @@
       }
     ]
   },
+  "under": {
+    "setting": "neapolis",
+    "layer": "under",
+    "letters": {
+      "E": {
+        "name": "terra",
+        "color": "6b5442"
+      },
+      "V": {
+        "name": "tufo",
+        "color": "c9b37a"
+      },
+      "o": {
+        "name": "mattoni della fogna",
+        "color": "8a4e3a"
+      },
+      "a": {
+        "name": "acqua di fogna",
+        "color": "4f6b4a"
+      },
+      "F": {
+        "name": "cemento",
+        "color": "9a978f"
+      },
+      "T": {
+        "name": "muro della scala",
+        "color": "b8b2a6"
+      },
+      "k": {
+        "name": "gradino",
+        "color": "8d8a84"
+      },
+      "N": {
+        "name": "telaio",
+        "color": "5c5248"
+      },
+      "b": {
+        "name": "binario",
+        "color": "6f6f73"
+      },
+      "i": {
+        "name": "piastrelle",
+        "color": "e9e4d8"
+      },
+      "J": {
+        "name": "ferro",
+        "color": "3e4247"
+      },
+      "w": {
+        "name": "legno delle botti",
+        "color": "7a5230"
+      },
+      "Y": {
+        "name": "ringhiera",
+        "color": "4a4d52"
+      },
+      "S": {
+        "name": "pietrisco",
+        "color": "7d776d"
+      }
+    },
+    "bricks": [
+      {
+        "name": "terra",
+        "family": "air",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 1,
+        "indoor": false,
+        "covered": true,
+        "roles": {
+          "*": "E"
+        },
+        "tags": [
+          "earth"
+        ],
+        "note": "terra piena",
+        "program": "under/terra.xml"
+      },
+      {
+        "name": "cantina-oooo",
+        "family": "room",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 1,
+        "indoor": true,
+        "covered": true,
+        "roles": {
+          "*": "C"
+        },
+        "tags": [
+          "room",
+          "cellar"
+        ],
+        "note": "cantina di tufo",
+        "program": "under/cantina-oooo.xml"
+      },
+      {
+        "name": "cantina-ooow",
+        "family": "room",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 1,
+        "indoor": true,
+        "covered": true,
+        "roles": {
+          "*": "C"
+        },
+        "tags": [
+          "room",
+          "cellar"
+        ],
+        "note": "cantina di tufo",
+        "program": "under/cantina-ooow.xml"
+      },
+      {
+        "name": "cantina-dooo",
+        "family": "room",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 1,
+        "indoor": true,
+        "covered": true,
+        "roles": {
+          "*": "C"
+        },
+        "tags": [
+          "room",
+          "cellar",
+          "door"
+        ],
+        "note": "cantina di tufo",
+        "program": "under/cantina-dooo.xml"
+      },
+      {
+        "name": "cantina-ooww",
+        "family": "room",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 1,
+        "indoor": true,
+        "covered": true,
+        "roles": {
+          "*": "C"
+        },
+        "tags": [
+          "room",
+          "cellar"
+        ],
+        "note": "cantina di tufo",
+        "program": "under/cantina-ooww.xml"
+      },
+      {
+        "name": "cantina-doow",
+        "family": "room",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 1,
+        "indoor": true,
+        "covered": true,
+        "roles": {
+          "*": "C"
+        },
+        "tags": [
+          "room",
+          "cellar",
+          "door"
+        ],
+        "note": "cantina di tufo",
+        "program": "under/cantina-doow.xml"
+      },
+      {
+        "name": "cantina-owow",
+        "family": "room",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 1,
+        "indoor": true,
+        "covered": true,
+        "roles": {
+          "*": "C"
+        },
+        "tags": [
+          "room",
+          "cellar"
+        ],
+        "note": "cantina di tufo",
+        "program": "under/cantina-owow.xml"
+      },
+      {
+        "name": "cantina-dowo",
+        "family": "room",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 1,
+        "indoor": true,
+        "covered": true,
+        "roles": {
+          "*": "C"
+        },
+        "tags": [
+          "room",
+          "cellar",
+          "door"
+        ],
+        "note": "cantina di tufo",
+        "program": "under/cantina-dowo.xml"
+      },
+      {
+        "name": "cantina-owww",
+        "family": "room",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 1,
+        "indoor": true,
+        "covered": true,
+        "roles": {
+          "*": "C"
+        },
+        "tags": [
+          "room",
+          "cellar"
+        ],
+        "note": "cantina di tufo",
+        "program": "under/cantina-owww.xml"
+      },
+      {
+        "name": "cantina-doww",
+        "family": "room",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 1,
+        "indoor": true,
+        "covered": true,
+        "roles": {
+          "*": "C"
+        },
+        "tags": [
+          "room",
+          "cellar",
+          "door"
+        ],
+        "note": "cantina di tufo",
+        "program": "under/cantina-doww.xml"
+      },
+      {
+        "name": "cantina-dwow",
+        "family": "room",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 1,
+        "indoor": true,
+        "covered": true,
+        "roles": {
+          "*": "C"
+        },
+        "tags": [
+          "room",
+          "cellar",
+          "door"
+        ],
+        "note": "cantina di tufo",
+        "program": "under/cantina-dwow.xml"
+      },
+      {
+        "name": "cantina-wwww",
+        "family": "room",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 1,
+        "indoor": true,
+        "covered": true,
+        "roles": {
+          "*": "C"
+        },
+        "tags": [
+          "room",
+          "cellar"
+        ],
+        "note": "cantina di tufo",
+        "program": "under/cantina-wwww.xml"
+      },
+      {
+        "name": "cantina-dwww",
+        "family": "room",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 1,
+        "indoor": true,
+        "covered": true,
+        "roles": {
+          "*": "C"
+        },
+        "tags": [
+          "room",
+          "cellar",
+          "door"
+        ],
+        "note": "cantina di tufo",
+        "program": "under/cantina-dwww.xml"
+      },
+      {
+        "name": "fogna-fondo",
+        "family": "corridor",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 0.3,
+        "indoor": false,
+        "covered": true,
+        "roles": {
+          "*": "W"
+        },
+        "tags": [
+          "sewer"
+        ],
+        "note": "fogna a volta di mattoni col canale",
+        "program": "under/fogna-fondo.xml"
+      },
+      {
+        "name": "fogna",
+        "family": "corridor",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 1,
+        "indoor": false,
+        "covered": true,
+        "roles": {
+          "*": "W"
+        },
+        "tags": [
+          "sewer"
+        ],
+        "note": "fogna a volta di mattoni col canale",
+        "program": "under/fogna.xml"
+      },
+      {
+        "name": "fogna-curva",
+        "family": "corridor",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 0.6,
+        "indoor": false,
+        "covered": true,
+        "roles": {
+          "*": "W"
+        },
+        "tags": [
+          "sewer"
+        ],
+        "note": "fogna a volta di mattoni col canale",
+        "program": "under/fogna-curva.xml"
+      },
+      {
+        "name": "fogna-t",
+        "family": "corridor",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 0.5,
+        "indoor": false,
+        "covered": true,
+        "roles": {
+          "*": "W"
+        },
+        "tags": [
+          "sewer"
+        ],
+        "note": "fogna a volta di mattoni col canale",
+        "program": "under/fogna-t.xml"
+      },
+      {
+        "name": "fogna-croce",
+        "family": "corridor",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 0.4,
+        "indoor": false,
+        "covered": true,
+        "roles": {
+          "*": "W"
+        },
+        "tags": [
+          "sewer"
+        ],
+        "note": "fogna a volta di mattoni col canale",
+        "program": "under/fogna-croce.xml"
+      },
+      {
+        "name": "tombino",
+        "family": "corridor",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 1,
+        "indoor": false,
+        "covered": true,
+        "roles": {
+          "*": "M"
+        },
+        "tags": [
+          "sewer",
+          "manhole"
+        ],
+        "note": "fogna col tombino e la scala alla marinara",
+        "program": "under/tombino.xml"
+      },
+      {
+        "name": "galleria",
+        "family": "corridor",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 1,
+        "indoor": false,
+        "covered": true,
+        "roles": {
+          "*": "G"
+        },
+        "tags": [
+          "tunnel"
+        ],
+        "note": "galleria della metropolitana col camminamento di servizio",
+        "program": "under/galleria.xml"
+      },
+      {
+        "name": "binario-stazione",
+        "family": "corridor",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 1,
+        "indoor": false,
+        "covered": true,
+        "roles": {
+          "*": "I"
+        },
+        "tags": [
+          "tunnel",
+          "station"
+        ],
+        "note": "binario della stazione col ciglio della banchina",
+        "program": "under/binario-stazione.xml"
+      },
+      {
+        "name": "banchina-oooo",
+        "family": "room",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 1,
+        "indoor": false,
+        "covered": true,
+        "roles": {
+          "*": "P"
+        },
+        "tags": [
+          "platform",
+          "station"
+        ],
+        "note": "banchina della stazione, a piastrelle",
+        "program": "under/banchina-oooo.xml"
+      },
+      {
+        "name": "banchina-ooow",
+        "family": "room",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 1,
+        "indoor": false,
+        "covered": true,
+        "roles": {
+          "*": "P"
+        },
+        "tags": [
+          "platform",
+          "station"
+        ],
+        "note": "banchina della stazione, a piastrelle",
+        "program": "under/banchina-ooow.xml"
+      },
+      {
+        "name": "banchina-dooo",
+        "family": "room",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 1,
+        "indoor": false,
+        "covered": true,
+        "roles": {
+          "*": "P"
+        },
+        "tags": [
+          "platform",
+          "station"
+        ],
+        "note": "banchina della stazione, a piastrelle",
+        "program": "under/banchina-dooo.xml"
+      },
+      {
+        "name": "banchina-ooww",
+        "family": "room",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 1,
+        "indoor": false,
+        "covered": true,
+        "roles": {
+          "*": "P"
+        },
+        "tags": [
+          "platform",
+          "station"
+        ],
+        "note": "banchina della stazione, a piastrelle",
+        "program": "under/banchina-ooww.xml"
+      },
+      {
+        "name": "banchina-doow",
+        "family": "room",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 1,
+        "indoor": false,
+        "covered": true,
+        "roles": {
+          "*": "P"
+        },
+        "tags": [
+          "platform",
+          "station"
+        ],
+        "note": "banchina della stazione, a piastrelle",
+        "program": "under/banchina-doow.xml"
+      },
+      {
+        "name": "banchina-owow",
+        "family": "room",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 1,
+        "indoor": false,
+        "covered": true,
+        "roles": {
+          "*": "P"
+        },
+        "tags": [
+          "platform",
+          "station"
+        ],
+        "note": "banchina della stazione, a piastrelle",
+        "program": "under/banchina-owow.xml"
+      },
+      {
+        "name": "banchina-dowo",
+        "family": "room",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 1,
+        "indoor": false,
+        "covered": true,
+        "roles": {
+          "*": "P"
+        },
+        "tags": [
+          "platform",
+          "station"
+        ],
+        "note": "banchina della stazione, a piastrelle",
+        "program": "under/banchina-dowo.xml"
+      },
+      {
+        "name": "banchina-owww",
+        "family": "room",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 1,
+        "indoor": false,
+        "covered": true,
+        "roles": {
+          "*": "P"
+        },
+        "tags": [
+          "platform",
+          "station"
+        ],
+        "note": "banchina della stazione, a piastrelle",
+        "program": "under/banchina-owww.xml"
+      },
+      {
+        "name": "banchina-doww",
+        "family": "room",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 1,
+        "indoor": false,
+        "covered": true,
+        "roles": {
+          "*": "P"
+        },
+        "tags": [
+          "platform",
+          "station"
+        ],
+        "note": "banchina della stazione, a piastrelle",
+        "program": "under/banchina-doww.xml"
+      },
+      {
+        "name": "banchina-dwow",
+        "family": "room",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 1,
+        "indoor": false,
+        "covered": true,
+        "roles": {
+          "*": "P"
+        },
+        "tags": [
+          "platform",
+          "station"
+        ],
+        "note": "banchina della stazione, a piastrelle",
+        "program": "under/banchina-dwow.xml"
+      },
+      {
+        "name": "scala-cantina",
+        "family": "core",
+        "size": [
+          1,
+          2,
+          1
+        ],
+        "weight": 1,
+        "indoor": true,
+        "covered": true,
+        "shaft": {
+          "top": true
+        },
+        "roles": {
+          "0,0,0": "q",
+          "0,1,0": "Q"
+        },
+        "walk": [
+          [
+            "0,0,0",
+            "0,1,0"
+          ]
+        ],
+        "tags": [
+          "stair",
+          "stairwell",
+          "cellar"
+        ],
+        "note": "piede della tromba delle scale, in cantina",
+        "program": "under/scala-cantina.xml"
+      },
+      {
+        "name": "scala-servizio",
+        "family": "core",
+        "size": [
+          1,
+          2,
+          1
+        ],
+        "weight": 1,
+        "indoor": false,
+        "covered": true,
+        "shaft": {
+          "top": true
+        },
+        "roles": {
+          "0,0,0": "s",
+          "0,1,0": "Z"
+        },
+        "walk": [
+          [
+            "0,0,0",
+            "0,1,0"
+          ]
+        ],
+        "tags": [
+          "stair",
+          "sewer"
+        ],
+        "note": "scala di servizio della fogna, dalla strada",
+        "program": "under/scala-servizio.xml"
+      },
+      {
+        "name": "scala-metro-fondo",
+        "family": "core",
+        "size": [
+          1,
+          2,
+          1
+        ],
+        "weight": 1,
+        "indoor": false,
+        "covered": true,
+        "shaft": {
+          "top": true
+        },
+        "roles": {
+          "0,0,0": "p",
+          "0,1,0": "X"
+        },
+        "walk": [
+          [
+            "0,0,0",
+            "0,1,0"
+          ]
+        ],
+        "tags": [
+          "stair",
+          "station"
+        ],
+        "note": "scala della metropolitana, sulla banchina",
+        "program": "under/scala-metro-fondo.xml"
+      },
+      {
+        "name": "scala-metro-mezzo",
+        "family": "core",
+        "size": [
+          1,
+          2,
+          1
+        ],
+        "weight": 1,
+        "indoor": false,
+        "covered": true,
+        "shaft": {
+          "top": true,
+          "bottom": true
+        },
+        "roles": {
+          "0,0,0": "k",
+          "0,1,0": "K"
+        },
+        "walk": [
+          [
+            "0,0,0",
+            "0,1,0"
+          ]
+        ],
+        "tags": [
+          "stair",
+          "station"
+        ],
+        "note": "scala della metropolitana, sotto la bocca",
+        "program": "under/scala-metro-mezzo.xml"
+      }
+    ]
+  },
   "massings": [
     {
       "name": "lot",

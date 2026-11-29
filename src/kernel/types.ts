@@ -411,6 +411,11 @@ export interface Manifest {
    */
   bricks?: BrickSetSpec;
   /**
+   * The structural set of the underground beside it (T611, U1 of docs/design/sottosuolo-a-blocchi.md): the same format with `layer: "under"`,
+   * the letters of `UNDER_ROLES` and the tags of `UNDER_TAGS`, its programs in `under/<name>.xml`: the earth, the cellars, the sewers, the metro.
+   */
+  under?: BrickSetSpec;
+  /**
    * The massings of the complexes woven of the module's set (T592, ADR-0297): MarkovJunior programs in the module's folder
    * (`massings/<name>.xml`), each on a ground (the lot of one place, the lot of a block), with the layer of the buildings (`src/kernel/complex.ts`).
    */

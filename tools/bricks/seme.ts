@@ -8,6 +8,7 @@
 
 import { Block, C, H, KITS, LETTERS, structuralSet, type Setting, type ToolBrick } from './builders';
 import { massingsOf, OUTSIDE, PREMISES, QUARTERS, STOREYS, TYPOLOGIES } from './massings';
+import { UNDER_LETTERS, underBricks } from './under';
 
 /** What a setting is called in the module, in the world's language. */
 const TITLES: Record<Setting, string> = {
@@ -76,6 +77,46 @@ export function programOf(setting: Setting, brick: ToolBrick): string {
   return lines.join('\n');
 }
 
+/** The program of a brick of the underground (T611): its letters with their colours (the underground's), its boxes. */
+export function underProgramOf(brick: ToolBrick): string {
+  const b = brick.build();
+  const boxes = boxesOf(b);
+  const used = Object.keys(UNDER_LETTERS).filter((ch) => boxes.some((x) => x.ch === ch));
+  return [
+    `<!-- Brick "${brick.name}" of the structural set of the underground of neapolis (T611): ${brick.size.join(' × ')} bays of ${C} × ${C} × ${H} voxels,`,
+    `     written by tools/bricks/seme.ts from its builder (tools/bricks/under.ts); B is the air. The kernel runs it and reads its faces. -->`,
+    `<sequence values="B${used.join('')}" size="${b.X} ${b.Y} ${b.Z}" name="${brick.name}">`,
+    ...used.map((ch) => `  <color symbol="${ch}" value="${UNDER_LETTERS[ch].color}" name="${UNDER_LETTERS[ch].name}"/>`),
+    ...boxes.map((x) => `  <box at="${num(x.x + (x.w - 1) / 2)} ${num(x.y + (x.d - 1) / 2)} ${x.z}" size="${x.w} ${x.d} ${x.h}" color="${x.ch}"/>`),
+    ...(boxes.length ? [] : ['  <box at="0 0 0" size="1 1 1" color="B"/>']),
+    '</sequence>',
+    '',
+  ].join('\n');
+}
+
+/** The bricks of a set as the manifest says them (without their builders), their programs in `dir` of the module. */
+const specOf = (bricks: ToolBrick[], dir: string) =>
+  bricks.map((b) => ({
+    name: b.name,
+    family: b.family,
+    size: b.size,
+    weight: b.weight,
+    indoor: b.indoor,
+    covered: b.covered,
+    ...(b.spans ? { spans: true } : {}),
+    ...(b.shaft ? { shaft: b.shaft } : {}),
+    roles: b.roles,
+    ...(b.walk ? { walk: b.walk } : {}),
+    ...(b.void ? { void: b.void } : {}),
+    tags: b.tags,
+    ...(b.props?.length ? { props: b.props } : {}),
+    note: b.note,
+    program: `${dir}/${b.name}.xml`,
+  }));
+
+/** The settings whose module has the set of the underground (T611, U1: neapolis, the cellars, the sewers and the metro of T598). */
+const UNDER: Partial<Record<Setting, () => ToolBrick[]>> = { neapolis: underBricks };
+
 /** The program of a massing as the module keeps it: a comment that says where it comes from, then the program. */
 function massingProgram(setting: Setting, file: string, xml: string): string {
   return [
@@ -93,6 +134,7 @@ export function seedFiles(): Record<string, string> {
   for (const setting of Object.keys(KITS) as Setting[]) {
     const bricks = structuralSet(KITS[setting]);
     const massings = massingsOf(setting);
+    const under = UNDER[setting]?.();
     const dir = `modules/bricks.${setting}/`;
     const manifest = {
       id: `bricks.${setting}`,
@@ -106,24 +148,10 @@ export function seedFiles(): Record<string, string> {
         // The height of a storey of its complexes (T592, D3 A: per universe).
         storey: STOREYS[setting],
         letters: Object.fromEntries(Object.entries(LETTERS).map(([ch, l]) => [ch, { name: l.name, color: colourOf(setting, ch), ...(l.own ? { own: l.own } : {}) }])),
-        bricks: bricks.map((b) => ({
-          name: b.name,
-          family: b.family,
-          size: b.size,
-          weight: b.weight,
-          indoor: b.indoor,
-          covered: b.covered,
-          ...(b.spans ? { spans: true } : {}),
-          ...(b.shaft ? { shaft: b.shaft } : {}),
-          roles: b.roles,
-          ...(b.walk ? { walk: b.walk } : {}),
-          ...(b.void ? { void: b.void } : {}),
-          tags: b.tags,
-          ...(b.props?.length ? { props: b.props } : {}),
-          note: b.note,
-          program: `bricks/${b.name}.xml`,
-        })),
+        bricks: specOf(bricks, 'bricks'),
       },
+      // The set of the underground (T611, U1), beside the surface's: its letters, its bricks, its programs in under/.
+      ...(under ? { under: { setting, layer: 'under', letters: UNDER_LETTERS, bricks: specOf(under, 'under') } } : {}),
       // The massings and the typologies of its complexes (T592, M2, beside the set: the author's D9 to T568), their programs in massings/.
       massings: massings.map((m) => ({ name: m.name, concept: m.concept, ground: m.ground, program: `massings/${m.file}.xml`, layers: m.layers, weight: m.weight, ...(m.flow ? { flow: m.flow } : {}), ...(m.premises ? { premises: m.premises } : {}) })),
       typologies: TYPOLOGIES[setting],
@@ -134,6 +162,7 @@ export function seedFiles(): Record<string, string> {
     };
     out[`${dir}manifest.json`] = JSON.stringify(manifest, null, 2) + '\n';
     for (const b of bricks) out[`${dir}bricks/${b.name}.xml`] = programOf(setting, b);
+    for (const b of under ?? []) out[`${dir}under/${b.name}.xml`] = underProgramOf(b);
     for (const m of massings) out[`${dir}massings/${m.file}.xml`] = massingProgram(setting, m.file, m.xml);
   }
   return out;
