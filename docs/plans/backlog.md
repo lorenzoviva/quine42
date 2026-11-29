@@ -7519,7 +7519,7 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Quando è fatto: come la riga M7; suite e typecheck verdi.
 - Dipende da: T595.
 
-### T598 · Studio: il sottosuolo a blocchi (fogne e metropolitana esplorabili) — `da fare`
+### T598 · Studio: il sottosuolo a blocchi (fogne e metropolitana esplorabili) — `fatto` (`2def60eb`)
 - Pipeline: claude · sforzo high · stima 4% · approvato · priorità 1
 - Step: 44
 - Contesto: proposta dell'autore a D6 di T568 (29/11, `docs/userchats/to-do-2026-11-29.md`): il sottosuolo gestito con la massa come i blocchi, perché gli spazi sotterranei non si sovrappongano (in neapolis fogne e metropolitana esplorabili). Cantine e strati di oggi: ADR-0249, ADR-0253, `docs/architettura-dettagli.md#sotterranei`. Proposta dell'orchestratore, da approvare.
@@ -7527,6 +7527,7 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Browser: no.
 - Quando è fatto: prova nel laboratorio, studio e domande.
 - Dipende da: T592.
+- Esito: studio del sottosuolo a blocchi nel laboratorio, senza chiamate e senza codice del gioco: massa del sottosuolo (una lettera per vano, niente si sovrappone), set di 35 tasselli nel formato di T591 con l'onda del kernel, giunti col complesso (nucleo che scende in cantina, bocche, tombini); cammino dalla strada su tutti i vani sotterranei in 6/6 blocchi e nei 4/6 lotti con qualcosa sotto, regola delle cantine rispettata, 1,7-4,9 s e +14 MB per blocco; studio `docs/design/sottosuolo-a-blocchi.md` con catena U1-U4 (~22 %), domande D/T598 aperte (D1-D6); non provato: browser e gioco, universi diversi da neapolis, reti fra blocchi, massa come programma MarkovJunior.
 
 ### T599 · Integrare T551 nel base (conflitto in AGENTS.md, ADR-0293 e kernel 0.12.4 già presi da T590) — `fatto` (`0bb54af9`)
 - Pipeline: claude · sforzo medium · stima 2% · approvato · priorità 0

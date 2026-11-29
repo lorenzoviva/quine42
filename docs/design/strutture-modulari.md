@@ -654,6 +654,9 @@ sostituisce questa:
 | M7 | **I pianeti e le stazioni**: masse e tipologie per fascia (ADR-0236, D11), la stazione del vuoto come complesso (corridoi, cupole, moli d'attracco), i complessi nel globo da lontano (la massa dipinta nei livelli grossi) | claude · high · 5% | M5 |
 | M8 | **(Da una risposta) Ciò che questa prova non ha fatto**: l'altezza dei piani per edificio (D3), le facciate a densità doppia (D5); la via B del tessitore resta rimandata (§ 10.2) | — | D3, D5 |
 
+**Il sottosuolo** (T598, la proposta dell'autore a D6): la massa anche sotto i complessi (cantine, fogne, metropolitana, una lettera per vano), lo
+studio a parte in [`sottosuolo-a-blocchi.md`](sottosuolo-a-blocchi.md) con la sua catena (U1-U4, circa il 22 %, da approvare: `domande/T598.md`).
+
 L'ordine: M1 → M2 → M3 e M4 → M5 → M6; M7 dopo M5. In tutto M1-M7 circa il **38 %** della scala più la prova pagata (la catena di T557 era il 33 %:
 le tipologie sono un passo in più, l'estrattore un passo in meno). **L'ADR** (da scrivere con M1): il complesso come set strutturale, tipologie per
 edificio scelte dalla massa prima dell'onda, muri di confine, vestizione delle facciate e passo dei tetti come programmi MarkovJunior del kernel; la
