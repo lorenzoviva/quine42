@@ -105,7 +105,7 @@ describe('il proxy di Gemini', () => {
     expect((await ask(g, { url: '/api/gemini/models/gemini-9-costosissimo:generateContent' })).status).toBe(403);
     expect((await ask(g, { url: '/api/gemini/models/altro-modello:generateContent' })).status).toBe(404);
     expect(calls).toHaveLength(0);
-    for (const m of [MODEL, 'gemini-3.8-flash', 'gemini-4-argon', 'gemini-3.5-flash']) expect(g.allows(m), m).toBe(true);
+    for (const m of [MODEL, 'gemini-3.8-flash', 'gemini-4-argon', 'gemini-4-neon', 'gemini-3.5-flash']) expect(g.allows(m), m).toBe(true);
   });
 
   it('V-002 un modello chiesto da un universo è ammesso, e costa come il più caro', async () => {

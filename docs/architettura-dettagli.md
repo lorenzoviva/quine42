@@ -660,9 +660,9 @@ site/                   il sito web (ADR-0095, T97): landing (il palco 3D carica
   **Le spese della partita** (ADR-0188, T372): con le regolazioni il master sceglie chi paga, `settings.game.expenses` (`LobbySettings`): `shared` (assente: ognuno le sue, le comuni divise) o `master` (ogni chiamata del mondo e dei viandanti al master). È l'unico campo di `game` che cambia dopo la Genesi, e solo da qui: `applySettings` lo ripara (`expensesIn`: da soli non c'è nessuno per cui pagare, un valore ignoto resta quello di prima) e lo scrive (`setExpenses`, `shared` come niente), rifiutato a partita in corso come il resto; `keepGame` riscrive un `universe.json` che dice altro. Esce ai client in `GAME_FIELDS`: la lobby di un giocatore dice «paga il master», non chiede un tetto né il tetto minimo (il server non applica `minimums.cap` né `setSessionCap` a chi non paga, e il suo tetto non si somma ai budget); quella del master ha la scelta (`#lobby-spese`) e dice che il suo tetto è quello di tutti.
 
   **Lo Scultore delle strutture** (ADR-0207, T398, D57): una manopola come le altre, `ai.sculptorTier` (`SculptorTier`): `standard` (assente: ADR-0205,
-  Argon e su OpenRouter Opus 5.5 dall'1/12), `strong` «performante» (Opus 5.5 su OpenRouter da subito), `max` «massimo» (Fable 5.1 su OpenRouter,
+  Argon, dall'1/12 Neon sulla via di Google e Opus 5.5 su OpenRouter, ADR-0293), `strong` «performante» (Opus 5.5 su OpenRouter da subito), `max` «massimo» (Fable 5.1 su OpenRouter,
   `claude-fable-5-1` nell'elenco dell'adattatore). Solo le strutture e le importanti; sopra `standard` vince sul modello della classe; sulla via di
-  Google solo i Gemini, ogni livello è Argon (`sculptorsOn(…, tier)`, `TIER_MODELS`). Entra solo come una delle tre parole (`repairAiSettings`,
+  Google solo i Gemini, ogni livello è Argon, Neon dall'1/12 (`sculptorsOn(…, tier)`, `TIER_MODELS`). Entra solo come una delle tre parole (`repairAiSettings`,
   `repairSculptorTier` in `readConfig`), si fissa entrando come il resto. La Genesi e la lobby (`src/ui/sculptortier.ts`: `#genesi-scultore-livello`,
   `#lobby-scultore-livello`) mostrano per ogni livello il modello e il costo di una struttura di un concetto nuovo sulla via del mondo (`sculptorTiers`,
   `structureCost` coi pesi di `STRUCTURE_SCULPT`: 0,29 $ Argon, 0,58 Opus, 1,44 Fable al 17/11), la stima oraria che segue (2,67 / 3,83 / 7,29 $ su
@@ -2661,7 +2661,9 @@ in tre punti: la collisione, la rete di ogni luogo quando il suo piano si stende
   aria sul lato basso; il contratto vuole dieci voxel liberi prima del primo gradino (il corpo sale in linea) e pavimento oltre il sedicesimo.
   Il banco (`lab/banco/taglie/`): la villetta (`MOCK_STRUCTURE_PROGRAM`) e la rocca (`scultore-rocca.xml`) scritte a mano come lo Scultore,
   con `--viste` il ritorno; nel laboratorio 3D accanto a fattoria e forte. Il giro su Gemini è T355. **Chi le scrive**: Argon a ogni taglia (T395,
-  D58); dall'1/12, su un mondo che va su OpenRouter, Opus 5.5 (11 su 12 a 0,75 $ per riuscita nel giro di T392; `sculptorsOn`, ADR-0205, in `#gemini`).
+  D58); dall'1/12, su un mondo che va su OpenRouter, Opus 5.5 (11 su 12 a 0,75 $ per riuscita nel giro di T392; `sculptorsOn`, ADR-0205, in `#gemini`),
+  e sulla via di Google Gemini 4 Neon (11 su 12 a 0,63 $ per riuscita nel giro pagato di T577, contro 0,74 $ di Argon al prezzo doppio;
+  `googleStructure`, `googleFrom`, il prezzo letto il 29/11 in `prices.ts`, `NEON_READ_ON`; ADR-0293, T590, kernel 0.12.4).
 - **Il lotto di più luoghi** (ADR-0206, T370, contratto 0.8, D53 opzione 1): la **gargantuesca delle strutture** è 25 × 25 × 8 caselle
   (`GARGANTUAN_LOT`, `tilesOf`: 500 × 500 × 160 voxel a 20 per casella, `STRUCTURE_SIDE` 500, `FORM_LIMITS` 40 milioni di celle), la misura del
   forte disegnato a mano dall'autore a 20 voxel per casella (`lab/mjx/models/handmade/forte-handmade.xml`; la sua voce lo vuole a 10, 50 × 50 su
@@ -2923,7 +2925,7 @@ Il kernel è in console come `window.quine` (o `window.rune`) in singola e per i
   `hourlyPace` sui secondi giocati, `UsageLog.played`, dopo `PACE_SECONDS`); al master e da soli quello del mondo, agli altri viandanti
   ciò che hanno chiesto e, dove ognuno paga, le spese comuni; in molti lo manda il server nello stato del viandante (`MyState.spend`,
   `shownSpend`; lo specchio lo legge con `readSpend`). Solo nell'interfaccia, mai nel mondo (regola 0). La stima della lobby conta la cache
-  implicita misurata per modello (`IMPLICIT_CACHE`: Flash-Lite 0,8 del prefisso, 3.8 Flash 0,25, Argon 0,05, 3.5 Flash 0, un modello non
+  implicita misurata per modello (`IMPLICIT_CACHE`: Flash-Lite 0,8 del prefisso, 3.8 Flash 0,25, Argon 0,05, Neon 0,05 dal giro di T577, 3.5 Flash 0, un modello non
   misurato 0,6; si rimisura con `lab/scripts/cache-registro.ts` sul registro di un universo), i token di risposta del registro della run e il
   tetto delle strutture nuove (`newStructuresCeiling`); il confronto con il cammino e con la run è in `lab/banco/run-1/consumi.md` § 7. `GeminiAiModels` non ripete mai una richiesta scaduta (può essere stata pagata); ripete solo 429/5xx.
 

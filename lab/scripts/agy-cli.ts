@@ -5,7 +5,7 @@
 // (`cliEnv`: no key, no `.env`), the Sculptor's system prompt at the head of the one message (`--input-format stream-json`), and the
 // photos of a revision as PNG files in that folder, which the model opens with `view_file` (the stream takes text blocks only).
 // What the model read with a tool and every file it wrote are kept in the call. The dollars are what the tokens agy says would cost at
-// the API list of Gemini 4 Neon (`NEON_LIST`, the announcement of 18/11: the kernel's `prices.ts` does not list it); the dollars of the
+// the API list of Gemini 4 Neon (`NEON_LIST`, the announcement of 18/11, the same as `prices.ts` since T590); the dollars of the
 // Sculptor's own request at the API, without agy's prompt and tools, come from `countTokens` when the bench gives it.
 
 import { execFileSync } from 'node:child_process';
@@ -19,12 +19,12 @@ import { cliEnv, promptWithSchema, runCli } from '../../tools/abbonamenti/servi'
 // @ts-expect-error pipeline.mjs is untyped plain JS
 import { parseUsage } from '../../tools/pipeline/pipeline.mjs';
 
-/** Gemini 4 Neon at the API, dollars per million tokens (the announcement of 18/11, `docs/pipeline/modelli.md` 1.4). */
+/** Gemini 4 Neon at the API, dollars per million tokens (the announcement of 18/11, `docs/pipeline/modelli.md` 1.4; read on Google's page on 29/11, T590). */
 export const NEON_LIST = { input: 3, cached: 0.15, output: 15 };
 
 /**
  * T577: a call of Gemini 4 Neon through the key, priced on the bench at its API list (`NEON_LIST`, the announcement of 18/11) while the kernel's
- * `prices.ts` does not list it: its dollars in `usd`, so that the register and the cap count them (`callCost` takes `usd` first). The cache
+ * `prices.ts` did not list it (it does since T590: then the call goes as it came): its dollars in `usd`, so that the register and the cap count them (`callCost` takes `usd` first). The cache
  * Google says (`cached`, the implicit one) at the cached price; the thinking as output. Any other model, or a call already priced, as it came.
  */
 export function listedNeon(r: CallRecord): CallRecord {

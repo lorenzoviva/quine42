@@ -450,7 +450,7 @@ export interface AiConfig {
   maxCast?: number;
   /** The Sculptor's model per class and the Artist's (agents/sculptor.ts → DEFAULT_SCULPTORS). */
   sculptors?: Partial<import('./agents/sculptor').SculptorAiModels>;
-  /** The structures' Sculptor (T398, D57): `standard` (absent), `strong` (Opus 5.5) or `max` (Fable 5.1), on OpenRouter; on Google's route Argon. */
+  /** The structures' Sculptor (T398, D57): `standard` (absent), `strong` (Opus 5.5) or `max` (Fable 5.1), on OpenRouter; on Google's route Argon, Neon from 1/12 (T590). */
   sculptorTier?: import('./agents/sculptor').SculptorTier;
   /** New models the Sculptor writes by itself per session. */
   maxModels?: number;

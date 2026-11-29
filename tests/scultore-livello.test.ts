@@ -37,9 +37,10 @@ describe('i tre livelli dello Scultore delle strutture', () => {
     expect(sculptorsOn({ structure: 'gemini-3.8-flash' }, 'openrouter', before, 'strong').structure).toBe(OPUS);
   });
 
-  it('sulla via di Google solo i Gemini: ogni livello scrive con Argon', () => {
+  it('sulla via di Google solo i Gemini: ogni livello scrive con Argon, dall’1/12 con Neon (T590)', () => {
     for (const tier of ['standard', 'strong', 'max'] as const) {
-      for (const day of ['2026-11-17', '2026-12-02']) expect(sculptorsOn({}, 'google', day, tier)).toMatchObject({ structure: 'gemini-4-argon', important: 'gemini-4-argon' });
+      expect(sculptorsOn({}, 'google', '2026-11-17', tier)).toMatchObject({ structure: 'gemini-4-argon', important: 'gemini-4-argon' });
+      expect(sculptorsOn({}, 'google', '2026-12-02', tier)).toMatchObject({ structure: 'gemini-4-neon', important: 'gemini-4-neon' });
     }
   });
 
@@ -114,7 +115,8 @@ describe('nel kernel: una regolazione come le altre', () => {
     expect(k.sculptors().structure).toBe(OPUS);
     const google = await boot(new MockAiModels());
     google.setAi({ sculptorTier: 'max' });
-    expect(google.sculptors().structure).toBe('gemini-4-argon');
+    expect(google.sculptors().structure).toBe(sculptorsOn({}, 'google').structure);
+    expect(['gemini-4-argon', 'gemini-4-neon']).toContain(google.sculptors().structure);
   });
 
   it('a partita in corso non cambia, nemmeno per il master', async () => {

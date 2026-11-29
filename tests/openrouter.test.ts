@@ -167,7 +167,8 @@ describe('gli id e i prezzi', () => {
   });
 
   it('i modelli che il gioco nomina sono tutti nell’elenco', () => {
-    const named = new Set([JSON.parse(bundledFiles['universe.json']).ai.textModel, ACTOR_MODEL, ...Object.values(DEFAULT_SCULPTORS).filter((m): m is string => typeof m === 'string' && m.startsWith('gemini-')), ...pricedAiModels()]);
+    const named = new Set([JSON.parse(bundledFiles['universe.json']).ai.textModel, ACTOR_MODEL, ...Object.entries(DEFAULT_SCULPTORS).filter(([k]) => k !== 'googleStructure').map(([, m]) => m).filter((m): m is string => typeof m === 'string' && m.startsWith('gemini-')), ...pricedAiModels()]);
+    // Gemini 4 Neon only on Google's route (T590, ADR-0293): OpenRouter does not have it, and neither the lobby nor OpenRouter's route names it.
     for (const m of named) expect(openRouterId(m), m).toBeDefined();
   });
 
