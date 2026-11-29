@@ -7441,3 +7441,79 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Browser: no.
 - Quando è fatto: dall'1/12 sulla via di Google le strutture e le importanti vanno a Neon, prima ad Argon (test con la data); prezzo con la fonte; suite e typecheck verdi. Mai stampare la chiave. Sicurezza: nessuna superficie nuova (o la voce).
 - Esito: dall'1/12 sulla via di Google le strutture e le importanti vanno a `gemini-4-neon`, prima ad Argon (`googleStructure`/`googleFrom` in `sculptorsOn`; OpenRouter e la via diretta restano su Opus); il prezzo di Neon letto sulla pagina di Google il 29/11 (3 / 0,15 / 15 $, solo cache implicita, nessun cambio annunciato, `NEON_READ_ON`) in `prices.ts`; `IMPLICIT_CACHE` di Neon 0,05; la Genesi e la lobby dicono «Neon» sulla via di Google; Neon non è tra i modelli scelti dalla lobby (`pricedAiModels`) perché OpenRouter non l'ha; nuovo `tests/neon-scultore.test.ts`, aggiornati i test con le date; ADR-0293, `AGENTS.md`, dettagli e glossario, kernel 0.12.4 (anche nel `universe.json` del seme); suite intera 347/347 file e typecheck verdi; non provati su una partita vera la latenza (la più lunga 110 s nel banco, contro i 120 s di `ai.timeout`) e il costo reale; il censimento del glossario non è rigenerato; il punto del seme nel prompt dell'Architetto resta un task a parte. Sicurezza: nessuna superficie nuova (un modello in più nei prezzi, che è già il confine del varco).
+
+### T591 · M1 Il set strutturale, le maschere e le funzioni delle stanze nel kernel — `da fare`
+- Pipeline: claude · sforzo high · stima 7% · approvato · priorità 2
+- Step: 44
+- Contesto: D/T568 chiusa dall'autore il 29/11, A a tutte (`docs/pipeline/domande/T568.md`; il testo in `docs/userchats/to-do-2026-11-29.md`). Nasce da T568: `dossier T568`; lo studio `docs/design/strutture-modulari.md` § 11 (riga M1) e § 14; il laboratorio `lab/strutture-modulari/coerenti/` e `grande/`.
+- Cosa fare: la riga M1 del § 11 (i tasselli strutturali come programmi MarkovJunior del seme, le facce lette dal kernel, le maschere dalla massa, il collaudo del set col cammino del kernel, D8 A), più le note dell'autore del 29/11: (1) **ogni tassello ha i suoi tag** (che cosa è: stanza, scala interna, tromba delle scale, scala esterna, scala d'emergenza, soppalco, terrazza, corte, giardino, recinto; e i props che porta: albero, cespuglio, panni stesi, transenna…), letti dal kernel e scritti nella forma, perché lo Scenografo e chi viene dopo sappiano che cosa c'è e possano sostituire i props (il passo M5); (2) **la funzione di ogni stanza** (abitazione: ingresso, soggiorno, camera, cucina, bagno, ripostiglio; edifici pubblici: taverna, saloon, bar, sala del ristorante, cucina, stanza d'albergo, ripostiglio), come dato della forma che arriva allo Scultore e allo Scenografo (`interior.design`); (3) nel set la **tromba delle scale interna** di T543 e le **mezzanine/soppalchi**, con la regola 10 (`walkIn`); (4) il pacchetto (set, tipologie, programma della massa) come **modulo dell'universo** autosufficiente, trasportabile e iniettabile (D9, regola 5): il formato si decide qui; l'ADR del § 11 e il glossario (§ 15); test offline.
+- Test: offline, set e collaudo; suite intera e typecheck coi turni.
+- Browser: no.
+- Quando è fatto: set strutturale nel kernel coi tag e le funzioni delle stanze, collaudo col cammino, formato del modulo, ADR; suite e typecheck verdi. Sicurezza: nessuna superficie nuova (o la voce).
+
+### T592 · M2 Il complesso nel gioco coi due passi — `da fare`
+- Pipeline: claude · sforzo max · stima 8% · approvato · priorità 2
+- Step: 44
+- Contesto: riga M2 del § 11 di `docs/design/strutture-modulari.md`; nasce da T568 (`dossier T568`); D3, D4, D5, D7 A di `domande/T568.md`.
+- Cosa fare: la riga M2 (massa dell'Architetto col livello degli edifici, onda con le maschere, ricucitura, tavolozza per edificio, facciate e tetti come programmi del kernel, lotto e blocco, collaudo del seme col cammino, cache delle forme), con l'altezza dei piani per universo (D3 A), le torri sul lotto di un luogo (D4 A), le facciate a 16 (D5 A), le terrazze solo dove arriva una scala (D7 A); i tag e le funzioni delle stanze di T591 arrivano allo Scenografo che arreda.
+- Test: offline; suite intera e typecheck coi turni.
+- Browser: sì: entrare in una bottega, salire la tromba delle scale fino al terrazzo, salire una scala esterna e un soppalco.
+- Quando è fatto: un complesso nel gioco su lotto e blocco, verificato nel browser; suite e typecheck verdi. Sicurezza: nessuna superficie nuova (o la voce).
+- Dipende da: T591.
+
+### T593 · M3 Le tipologie come dato e quelle del seme — `da fare`
+- Pipeline: claude · sforzo high · stima 5% · approvato · priorità 2
+- Step: 44
+- Contesto: riga M3 del § 11; D2 A, D9 A di `domande/T568.md`; le note dell'autore del 29/11 (`docs/userchats/to-do-2026-11-29.md`).
+- Cosa fare: la riga M3, con le note dell'autore sulle tipologie del seme: (1) **neapolis**: entrambe le architetture, le palazzine di T543 (con la tromba delle scale e il pian terreno che sembra di mattoni, «le facciate di marmo di Roma») e quelle di T568, con un tocco **brutalista** (cemento, asfalto, il grigio degli anni '90: tavolozza più fredda e grigia, villette e grattacieli brutalisti); (2) **medievale e steampunk**: le scale **dentro** più che fuori (scale esterne rare); nello steampunk la **scala d'emergenza esterna di metallo scuro** sul mattonato e i **soppalchi di metallo**; (3) la tipologia dice quali funzioni hanno le sue stanze (abitazione, taverna, saloon, albergo…, T591); l'Artista la tavolozza, l'Architetto le forme.
+- Test: offline, controlli delle tipologie; suite intera e typecheck coi turni.
+- Browser: no.
+- Quando è fatto: tipologie come dato coi controlli, quelle del seme per ambientazione con le note dell'autore, foto delle tre ambientazioni in `lab/`; suite e typecheck verdi.
+- Dipende da: T592.
+
+### T594 · M4 Le masse per ambientazione — `da fare`
+- Pipeline: claude · sforzo high · stima 5% · approvato · priorità 2
+- Step: 44
+- Contesto: riga M4 del § 11; D4, D6, D9 A di `domande/T568.md` (il programma della massa è parte del modulo, T591).
+- Cosa fare: la riga M4 (la massa scritta dall'Architetto per universo o pianeta coi controlli delle premesse dell'autore; le tre del laboratorio nel seme; la torre sul lotto di un luogo; i bassi di neapolis).
+- Test: offline; suite intera e typecheck coi turni.
+- Browser: no.
+- Quando è fatto: masse nel seme e scritte dal Concilio coi controlli; suite e typecheck verdi.
+- Dipende da: T592.
+
+### T595 · M5 Tipologie, masse e set che crescono a mondo acceso, le concentrazioni, i props dai tag — `da fare`
+- Pipeline: claude · sforzo xhigh · stima 7% · approvato · priorità 2
+- Step: 44
+- Contesto: riga M5 del § 11; D10, D11 A; la nota dell'autore del 29/11 sui props (`docs/userchats/to-do-2026-11-29.md`).
+- Cosa fare: la riga M5 (il Cartografo sceglie per regione la massa e i pesi delle tipologie; tipologie nuove dentro ADR-0247; mai lo stesso edificio due volte; crescono anche il set e i programmi della massa), più **i props dai tag** (T591): alberi, cespugli e ogni altro prop di un tassello sostituiti dal modello della libreria della stessa classe approvato dall'Artista (`model.reuse`), o scolpito se manca; un tassello-prop ripetuto ovunque prende una variante per posto (la transenna di neapolis: sul tetto i panni stesi o un lavatoio con la tettoia).
+- Test: offline; suite intera e typecheck coi turni.
+- Browser: no.
+- Quando è fatto: concentrazioni per regione, crescita a mondo acceso, props sostituiti dai tag coi modelli della libreria; suite e typecheck verdi.
+- Dipende da: T593, T594.
+
+### T596 · M6 La prova pagata delle strutture modulari — `da fare`
+- Pipeline: claude · sforzo high · stima 3% · approvato · priorità 2
+- Step: 44
+- Contesto: riga M6 del § 11. Il tetto di spesa della prova lo chiede all'autore prima di spendere (`docs/pipeline/domande/T596.md`).
+- Cosa fare: l'Architetto e l'Artista scrivono masse e tipologie per `neapolis`, `aurora`, `orichalcum`; complessi misurati e fotografati come in T568, interni arredati dallo Scenografo con le funzioni delle stanze, voto dell'Artista, costo.
+- Browser: no (foto dal laboratorio).
+- Quando è fatto: misure, foto e costo; domande in `domande/T596.md`.
+- Dipende da: T595.
+
+### T597 · M7 I pianeti e le stazioni coi complessi — `da fare`
+- Pipeline: claude · sforzo high · stima 5% · approvato · priorità 3
+- Step: 44
+- Contesto: riga M7 del § 11; D11 A.
+- Cosa fare: la riga M7 (masse e tipologie per fascia, ADR-0236; la stazione del vuoto come complesso; i complessi nel globo da lontano).
+- Browser: no.
+- Quando è fatto: come la riga M7; suite e typecheck verdi.
+- Dipende da: T595.
+
+### T598 · Studio: il sottosuolo a blocchi (fogne e metropolitana esplorabili) — `da fare`
+- Pipeline: claude · sforzo high · stima 4% · priorità 3
+- Step: 44
+- Contesto: proposta dell'autore a D6 di T568 (29/11, `docs/userchats/to-do-2026-11-29.md`): il sottosuolo gestito con la massa come i blocchi, perché gli spazi sotterranei non si sovrappongano (in neapolis fogne e metropolitana esplorabili). Cantine e strati di oggi: ADR-0249, ADR-0253, `docs/architettura-dettagli.md#sotterranei`. Proposta dell'orchestratore, da approvare.
+- Cosa fare: in `lab/` e senza chiamate: una massa del sottosuolo per blocco (cantine, fogne, gallerie e stazioni della metropolitana) che non si sovrappongono e si collegano a scale e tombini della superficie, col set strutturale di T591; misure (regola 10, tempi, memoria); studio con la catena e le domande in `domande/T598.md`.
+- Browser: no.
+- Quando è fatto: prova nel laboratorio, studio e domande.
+- Dipende da: T592.
