@@ -3,7 +3,7 @@
 > La fotografia che l'orchestratore riscrive e che chi lo sostituisce legge per prima (`orchestra.md`, punto 7): sotto le 75 righe, niente diario.
 > Gli eventi sono in [`orchestrazione.md`](orchestrazione.md).
 
-Aggiornato il 29/11/2026 16:10 CET, epoca 846 (claude). Crediti: vedi `stato`.
+Aggiornato il 29/11/2026 16:33 CET, epoca 847 (claude). Crediti: vedi `stato`.
 
 ## Stato attuale
 
@@ -16,8 +16,8 @@ Aggiornato il 29/11/2026 16:10 CET, epoca 846 (claude). Crediti: vedi `stato`.
 
 ## Pronti e priorità
 
-- **In corso:** `T598` (`claude`, p1, high), `T596` (`claude`, M6, prova pagata a 4 $ sulla via diretta). `T608` fatto ma `integra T608` fermo su `AGENTS.md` (T595, ADR-0302): **`T609`** (`hydrogen`, extra, p1) lo risolve; poi `integra T609`, `integra T608`, `integra T580`.
-- **Pronti in coda:** p1 `T609` (`hydrogen`), `T597` (`claude`, 5 %); p3 `T520`; p4 `T481`, `T483` (`claude`).
+- **In corso:** `T598` (`claude`, p1, high), `T596` (`claude`, M6, prova pagata a 4 $ sulla via diretta). `T609`, `T608` e `T580` integrati il 29/11 16:32 (nucleo di AGENTS.md breve, ADR-0303).
+- **Pronti in coda:** p1 `T597` (`claude`, 5 %); p3 `T520`; p4 `T481`, `T483` (`claude`).
 - **Da approvare:** `T369`, `T604`.
 - **Crediti al 29/11 15:55 CET:** `claude` settimana 99 % (reset 3/12 16:59 CET), 5h 90 % (reset 20:19 CET), slot 3; API Anthropic 63,47 $ / 100 $; `agy` 75 % settimana, 89 % 5h (reset 15:58 CET).
 
@@ -36,5 +36,5 @@ Aggiornato il 29/11/2026 16:10 CET, epoca 846 (claude). Crediti: vedi `stato`.
 
 ## Ultime 2 epoche
 
+- **847 (claude):** integrati `T609`, `T608`, `T580` (ADR-0303).
 - **843 (claude):** `T595` integrato (kernel 0.12.14); `T596`, `T597` sbloccati.
-- **842 (neon):** sbloccato `fermoFino` su `claude`/`sonnet`/`haiku` dopo il reset (100 % / 100 %); `T597` e `T598` portati a p1; `T608` spostato su `hydrogen` (extra, 2 %, p1) per lasciare Claude alla catena M.
