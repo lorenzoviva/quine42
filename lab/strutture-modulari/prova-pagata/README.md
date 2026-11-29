@@ -81,7 +81,8 @@ Le tipologie nuove si vedono addosso agli edifici, insieme a quelle del seme coi
   (e uno della prima massa delle file). Nel mondo quel complesso non nascerebbe.
 - **Un edificio solo**: le premesse lo permettono, e l'Artista lo boccia.
 - **L'immagine dell'Artista nel gioco**: `views` usa `pngDataUrl` (PNG non compresso). Una tavola di un complesso pesa ~6 MB, oltre il
-  corpo dei varchi (2 MB): qui il 413. La prova ha usato il PNG compresso del laboratorio (~70 KB).
+  corpo dei varchi (2 MB): qui il 413. La prova ha usato il PNG compresso del laboratorio (~70 KB). Corretto da T619: `encodePng`
+  comprime (deflate vero) e `views` sta sotto `VIEW_BYTES`.
 - **`orichalcum` non ha i complessi nel gioco**: il testo del suo tema non è più quello del seme, parola per parola, e `complexModuleOf` non
   ne riconosce l'ambientazione. La prova l'ha presa per nome (`steampunk`).
 - **I props**: qui sono quelli del set. Il gioco li veste coi modelli della libreria approvati dall'Artista (T595), che la prova non ha
