@@ -243,6 +243,30 @@ export function withChoice(xml: string, typologies: readonly TypologySpec[], wei
 
 // ---------------------------------------------------------------- the proof
 
+/**
+ * The turrets that open on nothing (T596): the turret of a core (`T` the landing, `V` the flight, the set's `torrino`, the same in every
+ * setting) has its door only on the side of `T` away from `V`, so the bay there on the same layer must be a terrace (`R`); else the wave of
+ * the set cannot close («le condizioni iniziali sono contraddittorie»), which says nothing the Architect can mend. Said bay by bay, before the wave.
+ */
+export function turretErrors(m: Pick<ComplexMassing, 'X' | 'Y' | 'Z' | 'letter'>): string[] {
+  const out: string[] = [];
+  const sides = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const;
+  for (let z = 0; z < m.Z; z++)
+    for (let y = 0; y < m.Y; y++)
+      for (let x = 0; x < m.X; x++) {
+        if (m.letter(x, y, z) !== 'T') continue;
+        const d = sides.find(([dx, dy]) => m.letter(x + dx, y + dy, z) === 'V');
+        if (!d) {
+          out.push(`il torrino in ${x},${y},${z} non ha la sua rampa (\`V\` accanto a \`T\`)`);
+          continue;
+        }
+        const bx = x - d[0], by = y - d[1];
+        const there = m.letter(bx, by, z);
+        if (there !== 'R') out.push(`il torrino in ${x},${y},${z} si apre solo dal lato di \`T\` opposto a \`V\`, verso ${bx},${by}: lì ci vuole una terrazza \`R\` sullo stesso strato, non \`${there}\``);
+      }
+  return out;
+}
+
 export interface MassingProof {
   errors: string[];
   measures: MassingMeasure[];
@@ -270,6 +294,11 @@ export function proveMassing(mod: ComplexModule, files: Readonly<Record<string, 
     }
     if (!run.buildings.length) {
       errors.push(`seme ${seed}: nessun edificio nel livello degli edifici (una classe ${BUILDING_CLASSES.join(' ')} su ogni colonna di un edificio, in cima)`);
+      continue;
+    }
+    const shut = turretErrors(run.massing);
+    if (shut.length) {
+      errors.push(...shut.slice(0, 2).map((e) => `seme ${seed}: ${e}`));
       continue;
     }
     const m = measureMassing(run.massing, run.buildings, seed);

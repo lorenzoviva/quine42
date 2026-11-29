@@ -277,6 +277,24 @@ describe('nel mondo', () => {
     expect(plain.chunks.get(key)!.plan!.block).toBeUndefined();
   }, 60_000);
 
+  it('lo Scenografo arreda un complesso: l’interno resta sulla sua voce della libreria e il complesso lo porta (T596)', async () => {
+    const k = await Kernel.boot({ files: withComplexes(true), store: memoryStore(), ai: new MockAiModels(), chunks: new MemoryChunks() });
+    const mod = k.complexModule()!;
+    const id = complexModelId(mod.setting, mod.massings[0].name);
+    const piece = k.forms.furniture()[0];
+    expect(k.furnishing.wants(id)).toBe(true);
+    expect(k.setInterior(id, { rules: [{ furniture: [piece], count: 2 }], author: 'prova' }, 'scenografo: prova')).toBe(true);
+    // Still the kernel's complex, never a program of models/ to sculpt; its entry the interior only.
+    expect(k.forms.complexOf(id)?.massing.name).toBe(mod.massings[0].name);
+    expect(k.repo.working[`models/${id}.xml`]).toBeUndefined();
+    expect(k.forms.interiorSpec(id)?.rules[0].furniture).toEqual([piece]);
+    expect(k.forms.request(id, 1)?.interior).toBeDefined();
+    expect(k.forms.request(id, 1, undefined, { bare: true })?.interior).toBeUndefined();
+    expect(k.furnishing.wants(id)).toBe(false);
+    // A model the library does not have, nor the module, still has no interior.
+    expect(k.setInterior('complex-nessuno-niente', { rules: [{ furniture: [piece], count: 1 }], author: 'prova' }, 'x')).toBe(false);
+  });
+
   it('sceglie le masse per peso e solo negli abitati', () => {
     const n = mod('neapolis');
     const picks = new Set(Array.from({ length: 40 }, (_v, i) => massingFor(n, 'lot', i * 25_013)?.name));

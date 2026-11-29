@@ -1,0 +1,12 @@
+
+== neapolis
+  ambientazione neapolis, modulo bricks.neapolis: 4 masse, 10 tipologie del seme
+  -- massa 1 (della Genesi)
+    · genesis.massing claude-opus-5-5: 10452 → 3319 token, 0.1162 $ (in tutto 0.1162 $)
+  [kernel → sculptor] scarta: massa: nessun seme regge il complesso neapolis/cortina-di-palazzine: seme 1: l'onda non si chiude (le condizioni iniziali sono contraddittorie) | seme 1001: l'onda non si chiude (le condizioni iniziali sono contraddittor
+    · genesis.massing claude-opus-5-5: 10654 → 2745 token, 0.0669 $ (in tutto 0.1831 $)
+  [kernel → sculptor] scarta: massa: nessun seme regge il complesso neapolis/palazzine-nel-verde: seme 1: l'onda non si chiude (le condizioni iniziali sono contraddittorie) | seme 1001: l'onda non si chiude (le condizioni iniziali sono contraddittori
+  -- massa 2 (la regione chiede «isolato a corte del Novecento»)
+    · massing.write claude-opus-5-5: 10500 → 3696 token, 0.0853 $ (in tutto 0.2684 $)
+  [kernel → sculptor] scarta: massa: nessun seme regge il complesso neapolis/corte-novecento-girandola: seme 1: l'onda non si chiude (le condizioni iniziali sono contraddittorie) | seme 1001: l'onda non si chiude (le condizioni iniziali sono contradd
+FINE

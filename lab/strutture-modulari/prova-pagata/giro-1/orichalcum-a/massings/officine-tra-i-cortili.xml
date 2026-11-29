@@ -1,0 +1,34 @@
+<!-- Massing "officine-tra-i-cortili" of the complexes of steampunk, written by the Architect in the paid trial (T596). -->
+<sequence values="ASUOGYHBFqQkKjJbwWenNc#100#101#104#105#108#109#112#113" symmetry="(xy)"><one steps="4"><rule in="[USO][USO][USO][USO]/[USO]UU[USO]/[USO]UU[USO]/[USO]UU[USO]/[USO][USO][USO][USO]" out="****/*bb*/*wb*/*Wb*/****"/><rule in="[USO][USO][USO][USO]/[USO]UU[USO]/[USO]UU[USO]/[USO]UU[USO]/[USO][USO][USO][USO]" out="****/*ee*/*ne*/*Ne*/****"/><rule in="[USO][USO][USO][USO]/[USO]UU[USO]/[USO]UU[USO]/[USO][USO][USO][USO]" out="****/*ee*/*nN*/****"/></one><prl><rule in="A A A A A b" out="b A A A A b"/><rule in="A A A A A w" out="b A A A A w"/><rule in="A A A A A W" out="b A A A A W"/><rule in="A A A A A e" out="c A A A A e"/><rule in="A A A A A n" out="c A A A A n"/><rule in="A A A A A N" out="c A A A A N"/></prl><prl><rule in="A A A b" out="F B B H"/><rule in="A A A w" out="F j k q"/><rule in="A A A W" out="F J K Q"/><rule in="A A e" out="F B H"/><rule in="A A n" out="F j q"/><rule in="A A N" out="F J Q"/></prl><prl in="U" out="Y" p="0.3" steps="1"/><prl in="U" out="G"/><prl in="O" out="S"/>
+  <!-- the choice, once per building (the kernel's, T594) -->
+  <markov>
+    <color symbol="#100" value="808080"/>
+    <color symbol="#101" value="808080"/>
+    <color symbol="#104" value="808080"/>
+    <color symbol="#105" value="808080"/>
+    <color symbol="#108" value="808080"/>
+    <color symbol="#109" value="808080"/>
+    <color symbol="#112" value="808080"/>
+    <color symbol="#113" value="808080"/>
+    <all>
+      <rule in="#100[b]" out="#100#100"/>
+      <rule in="#101[c]" out="#101#101"/>
+      <rule in="#104[b]" out="#104#104"/>
+      <rule in="#105[c]" out="#105#105"/>
+      <rule in="#108[b]" out="#108#108"/>
+      <rule in="#109[c]" out="#109#109"/>
+      <rule in="#112[b]" out="#112#112"/>
+      <rule in="#113[c]" out="#113#113"/>
+    </all>
+    <one>
+      <rule in="[b]" out="#100" p="0.25"/>
+      <rule in="[c]" out="#101" p="0.25"/>
+      <rule in="[b]" out="#104" p="0.5"/>
+      <rule in="[c]" out="#105" p="0.5"/>
+      <rule in="[b]" out="#108" p="0.2"/>
+      <rule in="[c]" out="#109" p="0.2"/>
+      <rule in="[b]" out="#112" p="0.05"/>
+      <rule in="[c]" out="#113" p="0.05"/>
+    </one>
+  </markov>
+</sequence>

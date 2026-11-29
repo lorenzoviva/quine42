@@ -25,6 +25,6 @@ one.
 - Then the layer of the buildings: copy over every column of a building one class letter (`a`-`d`), the same for the building, two
   buildings side by side two letters.
 - Then the columns up: the ground room, the rooms above, the top (`F` under a pitched roof, `R` a terrace by a turret), the core's
-  segments.
+  segments. The turret's door is only on the side of `T` away from `V`: the bay beyond `T`, in the core's line, is a terrace `R`.
 - Then the free ground: what is left of `U` becomes `G`, `Y` or `S`, and the ring `O` becomes `S`.
 - Every node that could run forever has `steps`. Do not write the choice of the typologies: the game adds it by your weights.

@@ -1,0 +1,10 @@
+
+== neapolis
+  ambientazione neapolis, modulo bricks.neapolis: 4 masse, 10 tipologie del seme
+  -- massa 1 (della Genesi)
+    · genesis.massing claude-opus-5-5: 10452 → 3076 token, 0.0727 $ (in tutto 0.0727 $)
+  [kernel → sculptor] scarta: massa: seme 2: nessun edificio nel livello degli edifici (una classe a b c d su ogni colonna di un edificio, in cima) (misure: edifici 1-2, piani 5-5, vani a edificio 4-4, accostati 0, verde 0.364, densità 0.256)
+    · genesis.massing claude-opus-5-5: 10569 → 1893 token, 0.0495 $ (in tutto 0.1222 $)
+  [kernel → sculptor] scarta: massa: quota di verde della terra libera 1 in media, la premessa da 0.25 a 0.55 (misure: edifici 2-3, piani 4-4, vani a edificio 4-4, accostati 0, verde 1, densità 0.453)
+
+In tutto 2 chiamate pagate, 0.1222 $ (tetto 4 $). Misure in lab\strutture-modulari\prova-pagata.

@@ -7,7 +7,7 @@
 import { describe, expect, it } from 'vitest';
 import { bundledFiles } from '../src/kernel/bundle';
 import { buildComplex, complexErrors, complexModelId, complexModules, moduleFiles, premisesErrors, runMassing, type ComplexModule } from '../src/kernel/complex';
-import { apartBuildings, choiceXml, measureMassing, premisesBroken, premisesFor, proveMassing, withChoice } from '../src/kernel/massing';
+import { apartBuildings, choiceXml, measureMassing, premisesBroken, premisesFor, proveMassing, turretErrors, withChoice } from '../src/kernel/massing';
 import { declaredPremises, MASSING_TASK, readMassing, sampleMassing, writeMassing } from '../src/kernel/agents/architect';
 import { Council } from '../src/kernel/agents/council';
 import { CENSUS } from '../src/kernel/coefficients';
@@ -188,5 +188,17 @@ describe('le scale esterne', () => {
     expect(seeds.reduce((n, s) => n + feet('steampunk', 'block', s), 0)).toBeGreaterThan(0);
     expect(seeds.every((s) => feet('aurora', 'lot', s) === 0)).toBe(true);
     expect(seeds.every((s) => feet('aurora', 'block', s) <= 2)).toBe(true);
+  });
+});
+
+describe('il torrino si apre dal pianerottolo (T596)', () => {
+  const grid = (rows: string[]) => ({ X: rows[0].length, Y: rows.length, Z: 1, letter: (x: number, y: number) => rows[y]?.[x] ?? 'A' });
+  it('vuole una terrazza R oltre T, sulla linea del nucleo; le terrazze solo di lato non bastano, e il motivo dice dove', () => {
+    expect(turretErrors(grid(['RTV', 'RRR']))).toEqual([]);
+    expect(turretErrors(grid(['VTR']))).toEqual([]);
+    const side = turretErrors(grid(['TV', 'RR']));
+    expect(side).toHaveLength(1);
+    expect(side[0]).toContain('verso -1,0');
+    expect(turretErrors(grid(['TR']))[0]).toContain('non ha la sua rampa');
   });
 });

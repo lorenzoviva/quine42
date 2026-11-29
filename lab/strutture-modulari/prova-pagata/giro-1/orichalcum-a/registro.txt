@@ -1,0 +1,51 @@
+
+== orichalcum
+  (il kernel non riconosce il tema di orichalcum: il modulo bricks.steampunk per nome)
+  ambientazione steampunk, modulo bricks.steampunk: 2 masse, 4 tipologie del seme
+  -- massa 1 (della Genesi)
+    · genesis.massing claude-opus-5-5: 10433 → 2828 token, 0.1064 $ (in tutto 0.7200 $)
+  [sculptor] propone: massa «Borgo delle officine sparse, ognuna col suo orto e il cortile di servizio» (officine-tra-i-cortili): edifici 1-3, piani 2-3, vani a edificio 4-6, accostati 0, verde 0.606, densità 0.373
+     «Borgo delle officine sparse, ognuna col suo orto e il cortile di servizio» (officine-tra-i-cortili), 1 chiamate: edifici 1-3, piani 2-3, vani a edificio 4-6, accostati 0, verde 0.606, densità 0.373
+  -- massa 2 (la regione chiede «fila di case operaie presso le fonderie»)
+    · massing.write claude-opus-5-5: 10574 → 2875 token, 0.0690 $ (in tutto 0.7890 $)
+  [sculptor] propone: massa «case operaie in fila presso le fonderie, coi cortiletti dietro» (file-operaie-fonderie): edifici 1-3, piani 2-4, vani a edificio 4-6, accostati 0, verde 0.584, densità 0.307
+     «case operaie in fila presso le fonderie, coi cortiletti dietro» (file-operaie-fonderie), 1 chiamate: edifici 1-3, piani 2-4, vani a edificio 4-6, accostati 0, verde 0.584, densità 0.307
+  -- tipologia «casa operaia di mattoni» per officine-tra-i-cortili
+    · typology.forms claude-opus-5-5: 8984 → 186 token, 0.0476 $ (in tutto 0.8366 $)
+    · typology.palette claude-sonnet-5-5: 4306 → 122 token, 0.0114 $ (in tutto 0.8479 $)
+  [kernel → sculptor] scarta: tipologia «casa operaia di mattoni»: finestre una sopra l'altra 83 % (almeno 85 %)
+    · typology.forms claude-opus-5-5: 9029 → 186 token, 0.0097 $ (in tutto 0.8576 $)
+  [sculptor] propone: tipologia «casa operaia di mattoni» (casa-operaia-di-mattoni) per la massa officine-tra-i-cortili
+  -- tipologia «palazzina dei capisquadra» per file-operaie-fonderie
+    · typology.forms claude-opus-5-5: 9213 → 202 token, 0.0107 $ (in tutto 0.8683 $)
+    · typology.palette claude-sonnet-5-5: 4332 → 123 token, 0.0041 $ (in tutto 0.8724 $)
+  [sculptor] propone: tipologia «palazzina dei capisquadra» (palazzina-dei-capisquadra) per la massa file-operaie-fonderie
+  -- tipologia «officina con vetrine» per officine-tra-i-cortili
+    · typology.forms claude-opus-5-5: 9446 → 199 token, 0.0116 $ (in tutto 0.8840 $)
+    · typology.palette claude-sonnet-5-5: 4313 → 128 token, 0.0041 $ (in tutto 0.8881 $)
+  [sculptor] propone: tipologia «officina con vetrine» (officina-con-vetrine) per la massa officine-tra-i-cortili
+  -- l'interno di complex-steampunk-officine-tra-i-cortili.prova
+  [scenographer] propone: l'interno di «Borgo delle officine sparse, ognuna col suo orto e il cortile di servizio»
+    · interior.design claude-sonnet-5-5: 5666 → 381 token, 0.0175 $ (in tutto 0.9056 $)
+  [scenographer] propone: interni di «Borgo delle officine sparse, ognuna col suo orto e il cortile di servizio»: 7 regole, banco, steampunk-caldaia-a-pressione, credenza, steampunk-stufa-in-ghisa, valvola-manometro, furniture, barile, steampunk-
+  [kernel] approva: interno di «Borgo delle officine sparse, ognuna col suo orto e il cortile di servizio» (complex-steampunk-officine-tra-i-cortili.prova) → 7 regole, commit 62aaa92
+     Lo Scenografo ha arredato «Borgo delle officine sparse, ognuna col suo orto e il cortile di servizio» (7 regole).
+     seme 1: l'Artista non ha guardato: Anthropic claude-sonnet-5-5: 413 richiesta troppo grande
+     seme 1: 1 edifici, regola 10 17 vani (solo grafo 0, pian terreno fuori 0), finestre allineate 100 %, campate 100 %, 2610 ms
+     seme 2: l'Artista non ha guardato: Anthropic claude-sonnet-5-5: 413 richiesta troppo grande
+     seme 2: 1 edifici, regola 10 11 vani (solo grafo 0, pian terreno fuori 0), finestre allineate 100 %, campate 100 %, 2092 ms
+     seme 3: l'Artista non ha guardato: Anthropic claude-sonnet-5-5: 413 richiesta troppo grande
+     seme 3: 1 edifici, regola 10 11 vani (solo grafo 0, pian terreno fuori 0), finestre allineate 100 %, campate 100 %, 2403 ms
+  -- l'interno di complex-steampunk-file-operaie-fonderie.prova
+  [scenographer] propone: l'interno di «case operaie in fila presso le fonderie, coi cortiletti dietro»
+    · interior.design claude-sonnet-5-5: 5334 → 297 token, 0.0046 $ (in tutto 0.9102 $)
+  [scenographer] propone: interni di «case operaie in fila presso le fonderie, coi cortiletti dietro»: 7 regole, cellar-shelf, cellar-rack, barile, steampunk-stufa-in-ghisa, credenza, banco, steampunk-caldaia-a-pressione, furniture, steampunk-pom
+  [kernel] approva: interno di «case operaie in fila presso le fonderie, coi cortiletti dietro» (complex-steampunk-file-operaie-fonderie.prova) → 7 regole, commit f91ea63
+     Lo Scenografo ha arredato «case operaie in fila presso le fonderie, coi cortiletti dietro» (7 regole).
+     seme 1: l'Artista non ha guardato: Anthropic claude-sonnet-5-5: 413 richiesta troppo grande
+     seme 1: 1 edifici, regola 10 23 vani (solo grafo 0, pian terreno fuori 0), finestre allineate 100 %, campate 100 %, 1750 ms
+     seme 2: l'Artista non ha guardato: Anthropic claude-sonnet-5-5: 413 richiesta troppo grande
+     seme 2: 1 edifici, regola 10 23 vani (solo grafo 0, pian terreno fuori 0), finestre allineate 86 %, campate 75 %, 2295 ms
+  orichalcum: nessun seme regge il complesso steampunk/file-operaie-fonderie: seme 3: l'onda non si chiude (le condizioni iniziali sono contraddittorie) | seme 1003: l'onda non si chiude (le condizioni iniziali sono contraddittorie) | seme 2003: l'onda non si chiude (le condizioni iniziali sono contraddittorie)
+
+In tutto 31 chiamate pagate, 0.9102 $ (tetto 3.4 $). Misure in lab\strutture-modulari\prova-pagata.
