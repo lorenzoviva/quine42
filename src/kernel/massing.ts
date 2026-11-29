@@ -12,8 +12,9 @@
 // - **The choice** (`choiceXml`, `withChoice`): the layer of the buildings holds a class a column (`a`-`d`: one letter a building, two buildings
 //   side by side two letters); the kernel adds the node that draws every building's typology once, by the weights, before the wave (T568).
 // - **The proof** (`proveMassing`): the shape, the program run on the seeds of proof (it ends, it leaves only the letters of `MASSING_ROLES`,
-//   every seed has a building, every building a storey), the premises, and the wave of the module's set on the lot of a place, with the
-//   kernel's walk (`buildComplex`, bare: the passes do not change what is reached).
+//   every seed has a building, every building a storey), the premises, and the wave of the module's set on the lot of a place at three seeds
+//   (`MASSING_WEAVE_SEEDS`, T617: a massing one of them does not weave is fragile, and does not come in), with the kernel's walk
+//   (`buildComplex`, bare: the passes do not change what is reached).
 
 import { buildComplex, COMPLEX_GROUNDS, COMPLEX_LIMITS, FIRST_BUILDING_SYMBOL, massingsErrors, PREMISE_KEYS, runMassing, type ComplexBuilding, type ComplexModule, type ComplexMassing, type MassingPremises, type MassingSpec, type PremiseBound, type TypologySpec } from './complex';
 
@@ -25,6 +26,14 @@ export const BUILDING_CLASSES = ['a', 'b', 'c', 'd'] as const;
 
 /** The seeds a massing is proved on (rule 2): its premises hold on all of them. */
 export const MASSING_PROOF_SEEDS = [1, 2, 3, 4, 5, 6] as const;
+
+/**
+ * The seeds the proof weaves (T617, D2 A of T596): the wave of each closes on its own, never at its next, as every massing of the seed weaves
+ * at each of the six; the walk reaches every room of the ground at the seed or at one of the two after it (D8 A, as before). A massing one
+ * of them does not weave goes back to the Architect with the seed and why; the world, where a place's seed does not weave, takes the next
+ * (`COMPLEX_RETRIES`).
+ */
+export const MASSING_WEAVE_SEEDS = [1, 2, 3] as const;
 
 /** A spread of a measure over the buildings of a seed. */
 export interface Spread {
@@ -276,10 +285,11 @@ export interface MassingProof {
 /**
  * Whether a massing may come into its module (rule 2): its shape, its program run on the seeds of proof (it ends, leaves only the letters of
  * the massing, a building at least on every seed, a storey in every building), the premises of the module and its own; with `weave`, the
- * wave of the module's set closes on a seed and the kernel's walk reaches every room of its ground storeys (`buildComplex`, bare). `files`
- * the module's files (`moduleFiles`); the program is `xml`, not yet among them.
+ * wave of the module's set closes on each of `MASSING_WEAVE_SEEDS` (each on its own, T617) and the kernel's walk reaches every room of their
+ * ground storeys (at the seed or at one of the two after it; `buildComplex`, bare). `files` the module's files (`moduleFiles`); the program is `xml`, not yet among them;
+ * `deadline` the milliseconds of each seed's weave.
  */
-export function proveMassing(mod: ComplexModule, files: Readonly<Record<string, string>>, spec: MassingSpec, xml: string, o: { weave?: boolean; seeds?: readonly number[]; deadline?: number } = {}): MassingProof {
+export function proveMassing(mod: ComplexModule, files: Readonly<Record<string, string>>, spec: MassingSpec, xml: string, o: { weave?: boolean; seeds?: readonly number[]; weaveSeeds?: readonly number[]; deadline?: number } = {}): MassingProof {
   const errors = massingsErrors([spec]);
   if (xml.length > COMPLEX_LIMITS.program) errors.push(`il programma è lungo ${xml.length} caratteri, al più ${COMPLEX_LIMITS.program}`);
   if (!(COMPLEX_GROUNDS as readonly string[]).includes(spec.ground)) return { errors, measures: [] };
@@ -310,12 +320,22 @@ export function proveMassing(mod: ComplexModule, files: Readonly<Record<string, 
   errors.push(...premisesBroken(measures, premisesFor(mod, spec)));
   if (errors.length || !o.weave) return { errors, measures };
   const trial: ComplexModule = { ...mod, massings: [...mod.massings.filter((m) => m.name !== spec.name), spec] };
-  try {
-    const r = buildComplex(trial, { ...files, [mod.dir + spec.program]: xml }, spec.name, MASSING_PROOF_SEEDS[0], { bare: true, retries: 2, deadline: o.deadline ?? 25_000 });
-    if (r.info.problems?.length) errors.push(`il set non la regge del tutto: ${r.info.problems.slice(0, 2).join(' | ')}`);
-  } catch (e) {
-    errors.push((e as Error).message);
+  const trialFiles = { ...files, [mod.dir + spec.program]: xml };
+  const seeds = o.weaveSeeds ?? MASSING_WEAVE_SEEDS;
+  const failed: string[] = [];
+  for (const seed of seeds) {
+    try {
+      // The wave closes at the seed itself; the walk, as the world reaches it, at the seed or at one of the two after it.
+      let r = buildComplex(trial, trialFiles, spec.name, seed, { bare: true, retries: 0, deadline: o.deadline ?? 25_000 });
+      if (r.info.problems?.length) r = buildComplex(trial, trialFiles, spec.name, seed, { bare: true, retries: 2, deadline: o.deadline ?? 25_000 });
+      if (r.info.problems?.length) failed.push(`seme ${seed}: il set non la regge del tutto: ${r.info.problems.slice(0, 2).join(' | ')}`);
+    } catch (e) {
+      // The chain of one seed says it as `seme <n>: why`.
+      const why = (e as Error).message.replace(/^nessun seme regge [^:]*: /, '');
+      failed.push(why.startsWith(`seme ${seed}:`) ? why : `seme ${seed}: ${why}`);
+    }
   }
+  if (failed.length) errors.push(`la massa è fragile: regge a ${seeds.length - failed.length} semi su ${seeds.length}, e deve reggere a tutti`, ...failed);
   return { errors, measures };
 }
 

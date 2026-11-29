@@ -991,7 +991,7 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 
 ### Premessa della massa
 - **Inglese**: `MassingPremises`, `PremiseBound`, `premisesErrors`, `premisesFor`, `measureMassing`, `MassingMeasure`, `premisesBroken`, `proveMassing`, `apartBuildings`
-- **Definizione**: ciò che una massa tiene dei suoi edifici, un limite `{ min, max }` misurato dal kernel sulle lettere della massa nei sei semi di prova: i piani di stanze e i vani di ogni edificio, gli edifici di un seme, la quota degli edifici accostati a un altro e la quota di giardino della terra libera in media; quelle dell'autore per l'universo stanno nel modulo (`premises`), quelle che una massa promette nella sua voce, e una massa tiene le une e le altre; una massa che ne rompe una non entra (T594, ADR-0301).
+- **Definizione**: ciò che una massa tiene dei suoi edifici, un limite `{ min, max }` misurato dal kernel sulle lettere della massa nei sei semi di prova (l'onda del set, invece, sui primi tre, `MASSING_WEAVE_SEEDS`: una massa che uno non tesse è fragile, T617): i piani di stanze e i vani di ogni edificio, gli edifici di un seme, la quota degli edifici accostati a un altro e la quota di giardino della terra libera in media; quelle dell'autore per l'universo stanno nel modulo (`premises`), quelle che una massa promette nella sua voce, e una massa tiene le une e le altre; una massa che ne rompe una non entra (T594, ADR-0301).
 - **Dove vive**: `src/kernel/complex.ts`, `src/kernel/massing.ts`, `src/kernel/agents/architect.ts`
 - **Da non usare**: «vincolo», «requisito», «regola» (le regole sono del mondo)
 - **Fermo**: i campi di `premises` nei manifest (`storeys`, `footprint`, `buildings`, `touching`, `green`, `min`, `max`).
@@ -1128,8 +1128,8 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Fermo**: `bricks.storey` dei manifest.
 
 ### Collaudo del seme
-- **Inglese**: `proveComplex`, `ComplexProof`, `COMPLEX_RETRIES`
-- **Definizione**: la prova di un complesso col cammino del kernel sui voxel finali, coi tetti e le facciate, da fuori: ogni vano che il grafo delle facce raggiunge lo raggiunge il cammino, e ogni stanza di un pian terreno si raggiunge; un seme che ne lascia fuori una passa al seguente, e se nessuno regge si tiene il migliore coi suoi problemi (D8 di T568, T592).
+- **Inglese**: `proveComplex`, `ComplexProof`, `COMPLEX_RETRIES`, `nextComplexSeed`
+- **Definizione**: la prova di un complesso col cammino del kernel sui voxel finali, coi tetti e le facciate, da fuori: ogni vano che il grafo delle facce raggiunge lo raggiunge il cammino, e ogni stanza di un pian terreno si raggiunge; un seme che ne lascia fuori una, o la cui onda non si chiude, passa al seguente (per conto, mai per orologio, fino a otto: T617, ADR-0309), e se nessuno regge si tiene il migliore coi suoi problemi (D8 di T568, T592); se nessuno si tesse, la mancanza della massa.
 - **Dove vive**: `src/kernel/complex.ts`
 - **Da non usare**: «collaudo» da solo (è del set)
 - **Fermo**: nessuno.

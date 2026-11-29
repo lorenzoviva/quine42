@@ -1032,12 +1032,19 @@ export function assemble(set: BrickSet, m: ComplexMassing, buildings: readonly C
  * What the builder makes, as a number: raised when a change of this file, of the two passes or of the set's reading changes the voxels of a
  * complex, so a form kept before (the page's cache on disk, ADR-0108) is made again; it is in the key of every complex's form (`formKey`).
  */
-export const COMPLEX_VERSION = 2;
+export const COMPLEX_VERSION = 3;
 
 /** The milliseconds a complex may take, all its seeds together (the world's longest form, `MAX_FORM_TIME`). */
 export const COMPLEX_TIME = 30_000;
-/** Seeds past the one asked a complex tries (the next ones by 1000), when the wave refuses or the walk leaves a room out (D8 A). */
-export const COMPLEX_RETRIES = 3;
+/**
+ * Seeds past the one asked a complex tries (the next ones by 1000, `nextComplexSeed`), when the wave refuses or the walk leaves a room out
+ * (D8 A); eight in all (T617, D2 A of T596): a seed of a place that does not weave takes the next that does, the same for everyone (`#semi`),
+ * and past the last the form fails and the world notes the shortfall. A wave that refuses refuses at once (~0,2 s): the time is the waves'.
+ */
+export const COMPLEX_RETRIES = 7;
+
+/** The seed a complex tries after `seed` (T617): by count, never by the clock, so every kernel takes the same. */
+export const nextComplexSeed = (seed: number, k: number): number => (seed + 1000 * k) >>> 0;
 
 /** What the proof of a seed found (D8 A): bays reached by the graph and by the walk, by one only, rooms of the ground left out. */
 export interface ComplexProof {
@@ -1068,6 +1075,11 @@ export interface ComplexInfo {
   problems?: string[];
   /** The props of its bays (T595): how many wear a model of the library, how many stayed the set's. */
   props?: { dressed: number; kept: number };
+  /**
+   * A seed before the one taken lost to the clock, not to its wave (T617): another machine may take another, so the form is half a one, never
+   * kept (`finished` false, ADR-0108).
+   */
+  late?: true;
   /** The bays that wear a variant of their brick (T595), the set grown with the world. */
   variants?: number;
 }
@@ -1114,8 +1126,9 @@ export function proveComplex(f: Fabric, m: ComplexMassing, reached: Uint8Array, 
 
 /**
  * A complex of a module's massing at a seed, from the massing to the record (the steps of the header). A seed whose wave does not close or
- * whose proof leaves a room out passes to the next (`seed + 1000·k`, up to `COMPLEX_RETRIES` and `COMPLEX_TIME`); if none passes, the best
- * proved is kept with its problems. Throws if no seed gives a complex at all (the form fails: the place keeps its lot).
+ * whose proof leaves a room out passes to the next (`nextComplexSeed`, up to `COMPLEX_RETRIES` and `COMPLEX_TIME`); if none passes, the best
+ * proved is kept with its problems. Throws if no seed gives a complex at all (the form fails: the place keeps its lot, the world notes the
+ * shortfall). A chain the clock cut (a wave out of time, the seeds' time over) says `late` (T617).
  */
 export function buildComplex(mod: ComplexModule, files: Record<string, string>, massingName: string, seed: number, o: { deadline?: number; retries?: number; bare?: boolean; measure?: boolean | 'above'; quarter?: string; props?: Readonly<Partial<Record<BrickProp, PropPiece>>> } = {}): ComplexResult {
   const t0 = performance.now();
@@ -1133,9 +1146,16 @@ export function buildComplex(mod: ComplexModule, files: Record<string, string>, 
   let bestScore = Infinity;
   const why: string[] = [];
   const retries = o.retries ?? COMPLEX_RETRIES;
+  let late = false;
+  let tried = 0;
   for (let k = 0; k <= retries; k++) {
-    if (k > 0 && performance.now() > until) break;
-    const s = (seed + 1000 * k) >>> 0;
+    if (k > 0 && performance.now() > until) {
+      late = true;
+      why.push(`fuori tempo dopo ${k} semi`);
+      break;
+    }
+    const s = nextComplexSeed(seed, k);
+    tried++;
     const left = () => Math.max(1000, until - performance.now());
     const ms = { massing: 0, masks: 0, wave: 0, stitch: 0, voxels: 0, facades: 0, roofs: 0, proof: 0, total: 0 };
     let ta = performance.now();
@@ -1161,6 +1181,7 @@ export function buildComplex(mod: ComplexModule, files: Record<string, string>, 
     const w = weave(set, masks, massing.X, massing.Y, massing.Z, s, Math.min(20_000, left()));
     ms.wave = performance.now() - ta;
     if (!w.at) {
+      if (w.why === 'fuori tempo') late = true;
       why.push(`seme ${s}: l'onda non si chiude (${w.why ?? 'nessun tentativo'})`);
       continue;
     }
@@ -1251,12 +1272,16 @@ export function buildComplex(mod: ComplexModule, files: Record<string, string>, 
     }
     const { result, score } = done;
     const proof = result.info.proof;
-    if (score === 0) return result;
+    if (score === 0) {
+      if (late) result.info.late = true;
+      return result;
+    }
     why.push(`seme ${s}: ${[...proof.onlyGraph.map((b) => `solo il grafo ${b}`), ...proof.groundOut.map((b) => `stanza a terra fuori ${b}`)].slice(0, 4).join('; ') || 'un passo non è finito'}`);
     if (score < bestScore) (best = result), (bestScore = score);
   }
-  if (!best) throw new Error(`nessun seme regge il complesso ${mod.setting}/${m.name}: ${why.slice(0, 3).join(' | ')}`);
+  if (!best) throw new Error(`nessun seme regge il complesso ${mod.setting}/${m.name} (${tried} da ${seed}${late ? ', fuori tempo' : ''}): ${why.slice(0, 3).join(' | ')}`);
   best.info.problems = why.slice(0, 8);
+  if (late) best.info.late = true;
   best.ms.total = performance.now() - t0;
   return best;
 }
