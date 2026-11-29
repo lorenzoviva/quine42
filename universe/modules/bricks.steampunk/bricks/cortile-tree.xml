@@ -1,7 +1,7 @@
 <!-- Brick "cortile-tree" of the structural set of steampunk (T591): 1 × 1 × 1 bays of 32 × 32 × 32 voxels, written by
      tools/bricks/seme.ts from its builder; B is the air. The kernel runs it and reads its faces from the voxels (src/kernel/bricks.ts). -->
 <sequence values="Bchn" size="32 32 32" name="cortile-tree">
-  <color symbol="c" value="9a948a" name="cortile"/>
+  <color symbol="c" value="7e7872" name="cortile"/>
   <color symbol="h" value="3f7a3a" name="chioma"/>
   <color symbol="n" value="6b4a2e" name="tronco"/>
   <box at="15.5 15.5 0" size="32 32 1" color="c"/>

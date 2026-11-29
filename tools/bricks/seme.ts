@@ -7,6 +7,7 @@
 //   npx vite-node --script tools/bricks/scrivi.ts -- --check  says whether the seed is what the builders write (tests/bricks.test.ts does too)
 
 import { Block, C, H, KITS, LETTERS, structuralSet, type Setting, type ToolBrick } from './builders';
+import { massingsOf, OUTSIDE, STOREYS, TYPOLOGIES } from './massings';
 
 /** What a setting is called in the module, in the world's language. */
 const TITLES: Record<Setting, string> = {
@@ -53,6 +54,9 @@ export function boxesOf(b: Block): Array<{ x: number; y: number; z: number; w: n
 
 const num = (v: number) => (Number.isInteger(v) ? String(v) : v.toFixed(1));
 
+/** The colour of a letter in a setting (T592): the ground and the parts a building repaints, as they stand outside any building, are the setting's. */
+const colourOf = (setting: Setting, ch: string): string => OUTSIDE[setting][ch] ?? LETTERS[ch].color;
+
 /** The program of a brick: its letters with their colours, its boxes (`at` the centre of the base, as the dialect says). */
 export function programOf(setting: Setting, brick: ToolBrick): string {
   const b = brick.build();
@@ -62,7 +66,7 @@ export function programOf(setting: Setting, brick: ToolBrick): string {
     `<!-- Brick "${brick.name}" of the structural set of ${setting} (T591): ${brick.size.join(' × ')} bays of ${C} × ${C} × ${H} voxels, written by`,
     `     tools/bricks/seme.ts from its builder; B is the air. The kernel runs it and reads its faces from the voxels (src/kernel/bricks.ts). -->`,
     `<sequence values="B${used.join('')}" size="${b.X} ${b.Y} ${b.Z}" name="${brick.name}">`,
-    ...used.map((ch) => `  <color symbol="${ch}" value="${LETTERS[ch].color}" name="${LETTERS[ch].name}"/>`),
+    ...used.map((ch) => `  <color symbol="${ch}" value="${colourOf(setting, ch)}" name="${LETTERS[ch].name}"/>`),
     ...boxes.map((x) => `  <box at="${num(x.x + (x.w - 1) / 2)} ${num(x.y + (x.d - 1) / 2)} ${x.z}" size="${x.w} ${x.d} ${x.h}" color="${x.ch}"/>`),
     // A program has a node at least: the air is a box of air.
     ...(boxes.length ? [] : ['  <box at="0 0 0" size="1 1 1" color="B"/>']),
@@ -72,11 +76,23 @@ export function programOf(setting: Setting, brick: ToolBrick): string {
   return lines.join('\n');
 }
 
+/** The program of a massing as the module keeps it: a comment that says where it comes from, then the program. */
+function massingProgram(setting: Setting, file: string, xml: string): string {
+  return [
+    `<!-- Massing "${file}" of the complexes of ${setting} (T592, from the fifth trial T568): a MarkovJunior program on the grid of bays the kernel`,
+    `     prepares (src/kernel/complex.ts, preparedGround), with the layer of the buildings on top and the choice of every building's typology;`,
+    `     written by tools/bricks/massings.ts. -->`,
+    xml,
+    '',
+  ].join('\n');
+}
+
 /** The files of the seed's structural sets, path → content (universe-relative). */
 export function seedFiles(): Record<string, string> {
   const out: Record<string, string> = {};
   for (const setting of Object.keys(KITS) as Setting[]) {
     const bricks = structuralSet(KITS[setting]);
+    const massings = massingsOf(setting);
     const dir = `modules/bricks.${setting}/`;
     const manifest = {
       id: `bricks.${setting}`,
@@ -87,7 +103,9 @@ export function seedFiles(): Record<string, string> {
       description: DESCRIPTIONS[setting],
       bricks: {
         setting,
-        letters: Object.fromEntries(Object.entries(LETTERS).map(([ch, l]) => [ch, { name: l.name, color: l.color, ...(l.own ? { own: l.own } : {}) }])),
+        // The height of a storey of its complexes (T592, D3 A: per universe).
+        storey: STOREYS[setting],
+        letters: Object.fromEntries(Object.entries(LETTERS).map(([ch, l]) => [ch, { name: l.name, color: colourOf(setting, ch), ...(l.own ? { own: l.own } : {}) }])),
         bricks: bricks.map((b) => ({
           name: b.name,
           family: b.family,
@@ -106,9 +124,13 @@ export function seedFiles(): Record<string, string> {
           program: `bricks/${b.name}.xml`,
         })),
       },
+      // The massings and the typologies of its complexes (T592, M2, beside the set: the author's D9 to T568), their programs in massings/.
+      massings: massings.map((m) => ({ name: m.name, concept: m.concept, ground: m.ground, program: `massings/${m.file}.xml`, layers: m.layers, weight: m.weight, ...(m.flow ? { flow: m.flow } : {}) })),
+      typologies: TYPOLOGIES[setting],
     };
     out[`${dir}manifest.json`] = JSON.stringify(manifest, null, 2) + '\n';
     for (const b of bricks) out[`${dir}bricks/${b.name}.xml`] = programOf(setting, b);
+    for (const m of massings) out[`${dir}massings/${m.file}.xml`] = massingProgram(setting, m.file, m.xml);
   }
   return out;
 }

@@ -93,11 +93,12 @@
   <box at="15.5 60.5 30" size="32 6 1" color="J"/>
   <box at="0 58.5 31" size="1 2 6" color="Y"/>
   <box at="31 58.5 31" size="1 2 6" color="Y"/>
-  <box at="15.5 61.5 31" size="32 4 3" color="J"/>
-  <box at="0 61.5 34" size="1 4 4" color="Y"/>
-  <box at="31 61.5 34" size="1 4 4" color="Y"/>
-  <box at="0 62.5 38" size="1 2 1" color="Y"/>
-  <box at="31 62.5 38" size="1 2 1" color="Y"/>
+  <box at="15.5 61.5 31" size="32 4 1" color="J"/>
+  <box at="0 60.5 32" size="1 2 6" color="Y"/>
+  <box at="31 60.5 32" size="1 2 6" color="Y"/>
+  <box at="15.5 62.5 32" size="32 2 2" color="J"/>
+  <box at="0 62.5 34" size="1 2 5" color="Y"/>
+  <box at="31 62.5 34" size="1 2 5" color="Y"/>
   <box at="0 63 39" size="1 1 1" color="Y"/>
   <box at="31 63 39" size="1 1 1" color="Y"/>
 </sequence>

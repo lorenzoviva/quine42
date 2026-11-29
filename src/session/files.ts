@@ -26,6 +26,12 @@ const LOBBY_AI_FIELDS = ['textModel', 'sculptors', 'coefficients', 'minimums', '
  * `takeable` (T292): the client's menu offers «Prendi», and makes the item of a thing carried, with its name and look.
  */
 const MANIFEST_FIELDS = ['id', 'name', 'kind', 'version', 'description', 'order', 'physics', 'tags', 'item', 'roof', 'ui', 'card', 'takeable'];
+/**
+ * What a client reads of a module of complexes (T592, ADR-0296): the structural set, its massings and its typologies, with their programs
+ * (`bricks/`, `massings/`), as the models of `models/`: a client weaves the complexes it draws and walks, as it runs every model.
+ */
+const COMPLEX_FIELDS = ['bricks', 'massings', 'typologies'];
+const COMPLEX_PROGRAM = /^modules\/[^/]+\/(?:bricks|massings)\/[a-z0-9][a-z0-9-]{0,39}\.xml$/;
 /** What a client reads of a vehicle (T442): what it moves on and how fast; the client stands on its deck, carries it on and makes its menu with it. */
 const VEHICLE_FIELDS = ['medium', 'speed', 'accel', 'turn', 'draught'];
 /** Only for the modules that make up the client's own wanderer and carpet: the others' entities come from the server. */
@@ -86,7 +92,7 @@ function manifestShown(m: Fields, logic: boolean): Fields {
     ['spells', eachValue(m.spells, (s) => only(s, SPELL_FIELDS))],
     ['vehicle', m.vehicle === undefined ? undefined : only(m.vehicle, VEHICLE_FIELDS)],
   ];
-  return { ...only(m, MANIFEST_FIELDS), ...(own ? only(m, OWN_FIELDS) : {}), ...Object.fromEntries(parts.filter(([, v]) => v !== undefined)) };
+  return { ...only(m, MANIFEST_FIELDS), ...(own ? only(m, OWN_FIELDS) : {}), ...(m.kind === 'data' && m.bricks !== undefined ? only(m, COMPLEX_FIELDS) : {}), ...Object.fromEntries(parts.filter(([, v]) => v !== undefined)) };
 }
 
 /** The settings a client reads, with these fields of `ai` if any. A file that cannot be read says nothing. */
@@ -114,6 +120,17 @@ function atlasShown(text: string | undefined): string | undefined {
   return JSON.stringify({ regions }, null, 2) + '\n';
 }
 
+/** The folders of the data modules with a structural set (T592): only their programs go to the client. */
+function complexDirs(files: FileMap): Set<string> {
+  const out = new Set<string>();
+  for (const [path, text] of Object.entries(files)) {
+    if (!/^modules\/[^/]+\/manifest\.json$/.test(path)) continue;
+    const m = parsed(text);
+    if (m && m.kind === 'data' && m.bricks !== undefined) out.add(path.slice(0, -'manifest.json'.length));
+  }
+  return out;
+}
+
 /**
  * The files a player's client gets (T41, T130): what it draws and walks with. Of `universe.json` and of the modules' manifests
  * only the fields named above; the models, the relief and the atlas; the code only of the systems the client runs itself
@@ -122,6 +139,7 @@ function atlasShown(text: string | undefined): string | undefined {
  */
 export function playerFiles(files: FileMap): FileMap {
   const out: FileMap = {};
+  let complexes: Set<string> | undefined;
   for (const [path, text] of Object.entries(files)) {
     if (shownWhole(path)) out[path] = text;
     if (path === ATLAS_FILE) {
@@ -132,6 +150,8 @@ export function playerFiles(files: FileMap): FileMap {
       const shown = configShown(text, UNIVERSE_FIELDS);
       if (shown !== undefined) out[path] = shown;
     }
+    // The programs of a module of complexes (T592): look, as the models are.
+    if (COMPLEX_PROGRAM.test(path) && (complexes ??= complexDirs(files)).has(/^modules\/[^/]+\//.exec(path)![0])) out[path] = text;
     if (!/^modules\/[^/]+\/manifest\.json$/.test(path)) continue;
     // Unreadable: it is the server's fault, and its text may be anything. The client goes without that module.
     const m = parsed(text);

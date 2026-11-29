@@ -188,6 +188,8 @@ export function readConfig(files: FileMap): { config: UniverseConfig; error?: st
         nature: natureOfUniverse(parsed.nature, files[typeof parsed.theme === 'string' ? parsed.theme : DEFAULT_CONFIG.theme]),
         // Only what the store writes opens the choice of the cards (T295): anything else is closed.
         cardChoice: parsed.cardChoice === 'seed' || parsed.cardChoice === 'clone' ? parsed.cardChoice : undefined,
+        // Only true says it (T592): anything else, none.
+        complexes: parsed.complexes === true ? true : undefined,
       },
     };
   } catch (e) {

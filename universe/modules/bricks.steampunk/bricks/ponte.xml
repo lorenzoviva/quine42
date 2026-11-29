@@ -2,7 +2,7 @@
      tools/bricks/seme.ts from its builder; B is the air. The kernel runs it and reads its faces from the voxels (src/kernel/bricks.ts). -->
 <sequence values="BFCY" size="32 32 32" name="ponte">
   <color symbol="F" value="a89880" name="solaio"/>
-  <color symbol="C" value="e6cf96" name="cornice"/>
+  <color symbol="C" value="3a3a3a" name="cornice"/>
   <color symbol="Y" value="2a2a2a" name="ringhiera"/>
   <box at="1 15.5 0" size="3 32 1" color="C"/>
   <box at="15.5 15.5 0" size="26 32 2" color="F"/>

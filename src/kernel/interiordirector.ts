@@ -4,6 +4,7 @@
 // Within a cap per session and the coefficient of interiors (`interiors`, ADR-0133); like the Sculptor and the Musician, not with the local
 // models by itself (offline the director is called by hand, from the console or a test).
 
+import { roomUseAt } from './complex';
 import { BudgetError } from './ai/models';
 import { designInterior, INTERIOR_TASK, type CataloguePiece, type MeasuredSeed, type StratumOption } from './agents/scenographer';
 import { interiorGap } from './coefficients';
@@ -112,7 +113,9 @@ export class InteriorDirector {
         if (!f?.result) continue;
         const g = f.result.grid;
         box = [g.X, g.Y, g.Z];
-        seeds.push({ seed: s, plan: interiorPlan({ grid: g, palette: f.result.palette, vpt: f.vpt, base: f.base, actions, seed: s }) });
+        // A complex (T592) says the function of every room: the Scenografo reads it, and may give a rule to the kitchens, to the tavern.
+        const info = f.result.complex;
+        seeds.push({ seed: s, plan: interiorPlan({ grid: g, palette: f.result.palette, vpt: f.vpt, base: f.base, actions, seed: s }), ...(info ? { of: { useOf: roomUseAt(info) } } : {}) });
       }
       if (!seeds.some((s) => furnishable(s.plan))) {
         this.skip.add(model);

@@ -174,10 +174,22 @@ export interface InteriorRoom {
 }
 
 /**
+ * What a building says of its rooms besides their floor (T592): the function of the room a voxel stands in (a complex's record,
+ * `roomUseAt`), and which columns are of the building being furnished (a complex is furnished building by building, on a crop).
+ */
+export interface RoomsOf {
+  useOf?: (x: number, y: number, z: number) => RoomUse | undefined;
+  keep?: (x: number, y: number) => boolean;
+}
+
+/**
  * The rooms of a building's plan, storey by storey above the ground, the largest first (the bench's `arredaDati`, T303); then the cellar's
  * (T419), its storey -1: after the others, so what a building's rules place above the ground is the same with or without a cellar rule.
+ * With `of` (T592) every room takes the function most of its centres stand in and keeps only the centres of that function (the record's
+ * room: a corridor beside it is not furnished as the kitchen); one with no function (a corridor, a stair) and one whose centres are mostly
+ * out of `keep` are left out.
  */
-export function interiorRooms(plan: InteriorPlan, areas: AreaMap = areasOf(plan.built, plan.palette, plan.vpt, plan.base), stratum?: string): InteriorRoom[] {
+export function interiorRooms(plan: InteriorPlan, areas: AreaMap = areasOf(plan.built, plan.palette, plan.vpt, plan.base), stratum?: string, of: RoomsOf = {}): InteriorRoom[] {
   const { X, vpt } = plan;
   const tileArea = new Map<string, string>();
   for (const [a, ts] of Object.entries(areas)) for (const [x, y] of ts) tileArea.set(`${x},${y}`, a);
@@ -195,7 +207,20 @@ export function interiorRooms(plan: InteriorPlan, areas: AreaMap = areasOf(plan.
       }
       const area = [...count.entries()].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))[0]?.[0];
       const kind: RoomKind = p.cellar ? 'cellar' : n === 0 ? 'hall' : tiles >= ROOM_LEAST ? 'room' : 'small';
-      out.push({ storey: p.cellar ? -1 : storey, kind, tiles, ...(area ? { area } : {}), ...(p.cellar && stratum ? { stratum } : {}), cells, at });
+      if (of.keep && cells.filter((i) => of.keep!(i % X, Math.floor(i / X))).length * 2 <= cells.length) return;
+      let use: RoomUse | undefined;
+      let own = cells;
+      if (of.useOf) {
+        const uses = new Map<RoomUse, number>();
+        for (const i of cells) {
+          const u = of.useOf(i % X, Math.floor(i / X), p.z);
+          if (u) uses.set(u, (uses.get(u) ?? 0) + 1);
+        }
+        use = [...uses.entries()].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))[0]?.[0];
+        if (!use) return;
+        own = cells.filter((i) => of.useOf!(i % X, Math.floor(i / X), p.z) === use);
+      }
+      out.push({ storey: p.cellar ? -1 : storey, kind, tiles: own === cells ? tiles : own.length / (vpt * vpt), ...(area ? { area } : {}), ...(p.cellar && stratum ? { stratum } : {}), ...(use ? { use } : {}), cells: own, at });
     });
     if (!p.cellar) storey++;
   }
@@ -440,7 +465,7 @@ export const FURNISH_CAPS = { pieces: 64, guard: 96, walks: 12 } as const;
  * and kept only if the guard lets it (`InteriorGuard`, T409). The building's letters stay; the furniture's colours join its alphabet, one
  * letter per colour, never past the 255 a grid holds.
  */
-export function furnishWithRules(plan: InteriorPlan, rules: readonly InteriorRule[], pieces: ReadonlyMap<string, FurniturePiece>, seed: number, guard = new InteriorGuard(plan), stratum?: string): Furnished {
+export function furnishWithRules(plan: InteriorPlan, rules: readonly InteriorRule[], pieces: ReadonlyMap<string, FurniturePiece>, seed: number, guard = new InteriorGuard(plan), stratum?: string, of: RoomsOf = {}): Furnished {
   const built = plan.built;
   const { X, Y, Z, vpt } = plan;
   const XY = X * Y;
@@ -514,7 +539,7 @@ export function furnishWithRules(plan: InteriorPlan, rules: readonly InteriorRul
   /** The pieces kept, in the order they were placed, and what each is. */
   const kept: number[][] = [];
   const items: NonNullable<Furnished['items']> = [];
-  for (const room of interiorRooms(plan, undefined, stratum)) {
+  for (const room of interiorRooms(plan, undefined, stratum, of)) {
     if (tried >= FURNISH_CAPS.pieces || walks >= FURNISH_CAPS.guard) break;
     const rule = ruleFor(rules, room);
     if (!rule) continue;
@@ -595,7 +620,8 @@ export function furnishWithRules(plan: InteriorPlan, rules: readonly InteriorRul
         for (let y = 0; y < piece.Y && ok; y++)
           for (let x = 0; x < piece.X && ok; x++) {
             const i = x0 + x + (y0 + y) * X;
-            if (!p.free[i] || solidAt(i + p.z * XY) || animals?.[i]) ok = false;
+            // A room with a function (T592): the piece stands all in the bays of that function, never across into the corridor beside it.
+            if (!p.free[i] || solidAt(i + p.z * XY) || animals?.[i] || (room.use && of.useOf && of.useOf(i % X, Math.floor(i / X), p.z) !== room.use)) ok = false;
             for (const j of [i - STRIDE, i + STRIDE, i - STRIDE * X, i + STRIDE * X]) if (j >= 0 && j < XY && solidAt(j + p.z * XY) && !p.free[j] && !p.kept[j]) wall = true;
           }
         if (!ok || !wall) continue;
@@ -717,14 +743,20 @@ export function furnishWithRules(plan: InteriorPlan, rules: readonly InteriorRul
  * door walked open, `actions`), the furniture run and resampled, the rules placed. Undefined when nothing could be placed or something
  * threw: the building stays as it was built (rule 7: an interior never breaks a building).
  */
+/** The pieces an interior's rules name, run and resampled to a building's density (the ones that cannot be made are left out). */
+export function interiorPieces(i: InteriorData, vpt: number): Map<string, FurniturePiece> {
+  const pieces = new Map<string, FurniturePiece>();
+  for (const id of furnitureOf(i.rules)) {
+    const q = i.furniture[id];
+    const piece = q ? furniturePiece(id, q, vpt) : undefined;
+    if (piece) pieces.set(id, piece);
+  }
+  return pieces;
+}
+
 export function furnishForm(i: InteriorData, built: Pick<FormResult, 'grid' | 'palette'>, vpt: number, actions: readonly MjxClip[]): Furnished | undefined {
   try {
-    const pieces = new Map<string, FurniturePiece>();
-    for (const id of furnitureOf(i.rules)) {
-      const q = i.furniture[id];
-      const piece = q ? furniturePiece(id, q, vpt) : undefined;
-      if (piece) pieces.set(id, piece);
-    }
+    const pieces = interiorPieces(i, vpt);
     if (!pieces.size) return undefined;
     const base = i.base > 0 && i.base < built.grid.Z ? i.base : 0;
     const plan = interiorPlan({ grid: built.grid, palette: built.palette, vpt, base, actions, seed: i.seed });

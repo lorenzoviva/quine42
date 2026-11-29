@@ -168,6 +168,11 @@ export interface PlanStructure {
    * library has (`reuseSeed`, from the place), never by the Cartographer; absent, the seed of its lot (`seedFor`), as ever.
    */
   seed?: number;
+  /**
+   * A complex (T592, ADR-0296): the name of the massing of the universe's module it is woven from, written by the kernel when the plan is new
+   * (until the Cartographer chooses them by region, M5), never by the Cartographer; its concept is the massing's.
+   */
+  complex?: string;
 }
 
 export interface PlanContext {
@@ -255,7 +260,9 @@ export function readStructure(s: any): PlanStructure {
   const size = sizeOf(internalName('taglie', String(s?.size ?? s?.taglia ?? '').trim().toLowerCase()))?.id ?? (s?.importante === true ? 'huge' : undefined);
   // The seed of a structure worn again (T495) is the kernel's: a whole number of its span, else none.
   const seed = typeof s?.seed === 'number' && Number.isInteger(s.seed) && s.seed >= 1 && s.seed < 2 ** 31 ? s.seed : undefined;
-  return { concept: String(s?.concept ?? s?.concetto ?? '').trim(), ...(size ? { size } : {}), ...(s?.cellar === true ? { cellar: true } : {}), ...(seed !== undefined ? { seed } : {}) };
+  // A complex (T592) is named by a simple name of a massing.
+  const complex = typeof s?.complex === 'string' && /^[a-z0-9][a-z0-9-]{0,39}$/.test(s.complex) ? s.complex : undefined;
+  return { concept: String(s?.concept ?? s?.concetto ?? '').trim(), ...(size ? { size } : {}), ...(s?.cellar === true ? { cellar: true } : {}), ...(seed !== undefined ? { seed } : {}), ...(complex ? { complex } : {}) };
 }
 
 export async function planChunk(c: Council, ctx: PlanContext): Promise<ChunkPlan> {

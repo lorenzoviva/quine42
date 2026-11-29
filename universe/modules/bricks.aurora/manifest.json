@@ -7,15 +7,16 @@
   "description": "Le stanze, la tromba delle scale, i soppalchi di legno, il profferlo, i vialetti e i giardini col recinto delle case di Aurora: la struttura soltanto.",
   "bricks": {
     "setting": "aurora",
+    "storey": 32,
     "letters": {
       "W": {
         "name": "muro",
-        "color": "cbbfae",
+        "color": "ddd3bf",
         "own": "wall"
       },
       "T": {
         "name": "muro della scala",
-        "color": "c9a86a",
+        "color": "ddd3bf",
         "own": "core"
       },
       "F": {
@@ -25,7 +26,7 @@
       },
       "C": {
         "name": "cornice",
-        "color": "e6cf96",
+        "color": "5a3a22",
         "own": "trim"
       },
       "R": {
@@ -40,25 +41,25 @@
       },
       "k": {
         "name": "gradino",
-        "color": "6e6a64",
+        "color": "ddd3bf",
         "own": "tread"
       },
       "Q": {
         "name": "pilastro",
-        "color": "6e6a64",
+        "color": "ddd3bf",
         "own": "pillar"
       },
       "r": {
         "name": "strada",
-        "color": "8e8a84"
+        "color": "9a8a70"
       },
       "c": {
         "name": "cortile",
-        "color": "9a948a"
+        "color": "a8977a"
       },
       "l": {
         "name": "vialetto",
-        "color": "a59e90"
+        "color": "a08c6c"
       },
       "g": {
         "name": "prato",
@@ -66,7 +67,7 @@
       },
       "f": {
         "name": "recinto",
-        "color": "3a3a3a"
+        "color": "6b4a2e"
       },
       "L": {
         "name": "vetro",
@@ -1232,5 +1233,169 @@
         "program": "bricks/aria.xml"
       }
     ]
-  }
+  },
+  "massings": [
+    {
+      "name": "lot",
+      "concept": "un gruppo di case con i giardini",
+      "ground": "lot",
+      "program": "massings/houses-lot.xml",
+      "layers": 5,
+      "weight": 1
+    },
+    {
+      "name": "block",
+      "concept": "un borgo di case con i giardini",
+      "ground": "block",
+      "program": "massings/houses-block.xml",
+      "layers": 5,
+      "weight": 1
+    }
+  ],
+  "typologies": [
+    {
+      "pitch": 1,
+      "sill": 10,
+      "height": 10,
+      "width": 8,
+      "balconies": "none",
+      "courses": false,
+      "cornice": "eaves",
+      "plinth": "stone",
+      "ground": "dwelling",
+      "roof": "pitched",
+      "slope": 1,
+      "dormers": false,
+      "chimneys": 1,
+      "timber": true,
+      "texture": "smooth",
+      "signs": false,
+      "id": "graticcio-bianco",
+      "name": "casa a graticcio, intonaco bianco e travi scure, finestrelle con gli scuri, tetto a falde di coppi",
+      "use": "dwelling",
+      "window": "small",
+      "palette": {
+        "wall2": "8c8273",
+        "frame": "4a3424",
+        "shutter": "6b4a2e",
+        "roof2": "9c4527",
+        "terrace": "cbbfae",
+        "core": "ddd3bf",
+        "slab": "6b4a2e",
+        "accent": "4a3424",
+        "sign": "7a2e22",
+        "wall": "ece4d2",
+        "trim": "4a3424",
+        "roof": "b5562f"
+      }
+    },
+    {
+      "pitch": 1,
+      "sill": 9,
+      "height": 12,
+      "width": 12,
+      "balconies": "none",
+      "courses": false,
+      "cornice": "eaves",
+      "plinth": "stone",
+      "ground": "dwelling",
+      "roof": "hipped",
+      "slope": 1,
+      "dormers": true,
+      "chimneys": 1,
+      "timber": true,
+      "texture": "smooth",
+      "signs": false,
+      "id": "graticcio-ocra",
+      "name": "casa a graticcio ocra, bifore, tetto a padiglione d’ardesia con gli abbaini",
+      "use": "dwelling",
+      "window": "twin",
+      "palette": {
+        "wall2": "857a68",
+        "frame": "5a3a22",
+        "shutter": "5a3a22",
+        "roof2": "4c5157",
+        "terrace": "cbbfae",
+        "core": "c9a868",
+        "slab": "5a3a22",
+        "accent": "5a3a22",
+        "sign": "7a2e22",
+        "wall": "d9b778",
+        "trim": "5a3a22",
+        "roof": "5a5f66"
+      }
+    },
+    {
+      "pitch": 1,
+      "sill": 9,
+      "height": 13,
+      "width": 8,
+      "balconies": "none",
+      "courses": false,
+      "cornice": "eaves",
+      "plinth": "none",
+      "ground": "dwelling",
+      "roof": "pitched",
+      "slope": 1,
+      "dormers": false,
+      "chimneys": 2,
+      "timber": false,
+      "texture": "stone",
+      "signs": false,
+      "id": "pietra",
+      "name": "casa di pietra, finestre ad arco, tetto a falde di coppi, due comignoli",
+      "use": "dwelling",
+      "window": "arched",
+      "palette": {
+        "wall2": "93866f",
+        "frame": "5a3a22",
+        "shutter": "5a3a22",
+        "roof2": "9c4527",
+        "terrace": "cbbfae",
+        "core": "9a8c76",
+        "slab": "6b4a2e",
+        "accent": "c4b8a4",
+        "sign": "7a2e22",
+        "wall": "a89a84",
+        "trim": "c4b8a4",
+        "roof": "b5562f"
+      }
+    },
+    {
+      "pitch": 1,
+      "sill": 9,
+      "height": 12,
+      "width": 8,
+      "balconies": "none",
+      "courses": true,
+      "cornice": "plain",
+      "plinth": "stone",
+      "ground": "dwelling",
+      "roof": "hipped",
+      "slope": 1,
+      "dormers": false,
+      "chimneys": 1,
+      "timber": false,
+      "texture": "smooth",
+      "signs": true,
+      "id": "intonaco-rosa",
+      "name": "locanda intonacata di rosa, scuri verdi, cornice di pietra, tetto a padiglione, l’insegna",
+      "use": "inn",
+      "window": "small",
+      "palette": {
+        "wall2": "8c8273",
+        "frame": "4a3424",
+        "shutter": "3f6b45",
+        "roof2": "9c4527",
+        "terrace": "cbbfae",
+        "core": "c99888",
+        "slab": "6b4a2e",
+        "accent": "efe6d6",
+        "sign": "7a2e22",
+        "wall": "d9a89a",
+        "trim": "efe6d6",
+        "roof": "b5562f"
+      }
+    }
+  ]
 }

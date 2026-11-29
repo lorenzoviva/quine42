@@ -1,8 +1,8 @@
 <!-- Brick "portico" of the structural set of aurora (T591): 1 × 1 × 1 bays of 32 × 32 × 32 voxels, written by
      tools/bricks/seme.ts from its builder; B is the air. The kernel runs it and reads its faces from the voxels (src/kernel/bricks.ts). -->
 <sequence values="BQr" size="32 32 32" name="portico">
-  <color symbol="Q" value="6e6a64" name="pilastro"/>
-  <color symbol="r" value="8e8a84" name="strada"/>
+  <color symbol="Q" value="ddd3bf" name="pilastro"/>
+  <color symbol="r" value="9a8a70" name="strada"/>
   <box at="15.5 15.5 0" size="32 32 1" color="r"/>
   <box at="1 1 1" size="3 3 31" color="Q"/>
   <box at="30 1 1" size="3 3 31" color="Q"/>

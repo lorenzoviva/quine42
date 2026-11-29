@@ -1,6 +1,7 @@
 import type { CardStamp } from './cards';
 import type { VehicleSaid } from './vehicle';
 import type { BrickSetSpec } from './bricks';
+import type { MassingSpec, TypologySpec } from './complex';
 
 export type FileMap = Record<string, string>;
 
@@ -400,6 +401,13 @@ export interface Manifest {
    * folder (`bricks/<name>.xml`), its tags and its props; the kernel reads the faces from the voxels (`src/kernel/bricks.ts`).
    */
   bricks?: BrickSetSpec;
+  /**
+   * The massings of the complexes woven of the module's set (T592, ADR-0296): MarkovJunior programs in the module's folder
+   * (`massings/<name>.xml`), each on a ground (the lot of one place, the lot of a block), with the layer of the buildings (`src/kernel/complex.ts`).
+   */
+  massings?: MassingSpec[];
+  /** The typologies a massing's buildings draw among (T592, ADR-0296): what a building chooses once, before the wave; M3 adds the checks. */
+  typologies?: TypologySpec[];
   /** An interface panel drawn by the kernel (slots, bars, texts, buttons); the module's Lua reacts. */
   ui?: UiPanel;
   /** Magic (data modules): runes by token, incantations by sequence of tokens. */
@@ -536,6 +544,11 @@ export interface UniverseConfig {
    * `clone` (until the first wanderer enters). Absent: closed, as in every universe made before it. The kernel closes it, the store opens it.
    */
   cardChoice?: CardChoice;
+  /**
+   * The world builds complexes (T592, ADR-0296): its new places that have houses are woven, now and then, from the module of its setting's
+   * structural set (`src/kernel/complex.ts`). The Genesis writes it for a world whose theme has a set; a universe of before does not say it.
+   */
+  complexes?: boolean;
 }
 
 /** Where a universe that may still bring cards was born (T295). */

@@ -1,7 +1,7 @@
 <!-- Brick "strada-cart" of the structural set of aurora (T591): 1 × 1 × 1 bays of 32 × 32 × 32 voxels, written by
      tools/bricks/seme.ts from its builder; B is the air. The kernel runs it and reads its faces from the voxels (src/kernel/bricks.ts). -->
 <sequence values="BlwJ" size="32 32 32" name="strada-cart">
-  <color symbol="l" value="a59e90" name="vialetto"/>
+  <color symbol="l" value="a08c6c" name="vialetto"/>
   <color symbol="w" value="8a5a32" name="legno"/>
   <color symbol="J" value="4a4a4a" name="metallo"/>
   <box at="15.5 15.5 0" size="32 32 1" color="l"/>

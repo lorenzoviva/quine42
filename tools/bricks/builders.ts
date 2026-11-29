@@ -247,7 +247,9 @@ function stair(kind: 'inside' | 'outside' | 'iron'): () => Block {
       if (outdoor) for (const x of [x0, x1]) b.fill(x, x, y, y, top, top + 5, 'Y');
     }
     if (outdoor) {
-      b.fill(x0, x1, 2 * C - 4, 2 * C - 1, 32, 33, kind === 'iron' ? 'J' : 'k');
+      // The landing at its head, at the storey's slab: two rows, so the last step onto it is of two voxels (T592: a step of three, the most
+      // a body climbs at 32 a storey, would be four in a universe whose storeys are taller, D3 A).
+      b.fill(x0, x1, 2 * C - 2, 2 * C - 1, 32, 33, kind === 'iron' ? 'J' : 'k');
       return b;
     }
     for (const xw of [0, C - 2]) {

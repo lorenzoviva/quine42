@@ -1,0 +1,29 @@
+<!-- Massing "villa" of the complexes of neapolis (T592, from the fifth trial T568): a MarkovJunior program on the grid of bays the kernel
+     prepares (src/kernel/complex.ts, preparedGround), with the layer of the buildings on top and the choice of every building's typology;
+     written by tools/bricks/massings.ts. -->
+<sequence values="ASUOYGHBRFqQkKTVvwW#120" symmetry="(xy)">
+  <one>
+    <rule in="[USOL][USOL][USOL][USOL][USOL]/[USOL]UUU[USOL]/[USOL]UUU[USOL]/[USOL]UUU[USOL]/[USOL][USOL][USOL][USOL][USOL]" out="*****/*vvv*/*wvv*/*Wvv*/*****" p="1"/>
+  </one>
+  <prl>
+    <rule in="A A A A v" out="v A A A v"/>
+    <rule in="A A A A w" out="v A A A w"/>
+    <rule in="A A A A W" out="v A A A W"/>
+  </prl>
+  <prl>
+    <rule in="A A v" out="R B H"/>
+    <rule in="A A w" out="T k q"/>
+    <rule in="A A W" out="V K Q"/>
+  </prl>
+  <prl in="U" out="G"/>
+  <prl in="O" out="S"/>
+  <markov>
+    <color symbol="#120" value="808080"/>
+    <all>
+      <rule in="#120[v]" out="#120#120"/>
+    </all>
+    <one>
+      <rule in="[v]" out="#120" p="1"/>
+    </one>
+  </markov>
+</sequence>

@@ -42,7 +42,9 @@ describe('the shape of a block', () => {
     expect(blockRecord({ x: 1, y: 2, side: 3, lot: 50, anchor: '1,2' })).toEqual({ anchor: '1,2', side: 3, lot: 50 });
     expect(readBlockMark({ x: 1, y: 2, side: 3, lot: 50 })).toEqual({ x: 1, y: 2, side: 3, lot: 50 });
     expect(readBlockMark({ x: 1, y: 2, side: 2, lot: 25 })).toEqual({ x: 1, y: 2 });
-    for (const v of [{ x: 1, y: 2, side: 4 }, { x: 1, y: 2, side: 1 }, { x: 1, y: 2, side: 2.5 }, { x: 1, y: 2, lot: 0 }, { x: 1, y: 2, lot: '50' }, { x: 1, y: 2, side: null }]) expect(readBlockMark(v), JSON.stringify(v)).toBeUndefined();
+    // A block of one place is a complex's on the lot of a place (T592, ADR-0296).
+    expect(readBlockMark({ x: 1, y: 2, side: 1, lot: 14 })).toEqual({ x: 1, y: 2, side: 1, lot: 14 });
+    for (const v of [{ x: 1, y: 2, side: 4 }, { x: 1, y: 2, side: 0 }, { x: 1, y: 2, side: 2.5 }, { x: 1, y: 2, lot: 0 }, { x: 1, y: 2, lot: '50' }, { x: 1, y: 2, side: null }]) expect(readBlockMark(v), JSON.stringify(v)).toBeUndefined();
     expect(readBlocks({ '2,3': '3,4', '5,5': { anchor: '7,7', side: 3, lot: 50 }, '9,9': { anchor: '11,11' }, '0,0': { anchor: '1,1', side: 9 }, '4,4': { side: 3 } })).toEqual([
       { x: 2, y: 3, anchor: '3,4' },
       { x: 5, y: 5, side: 3, lot: 50, anchor: '7,7' },

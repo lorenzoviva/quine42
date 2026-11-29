@@ -1,0 +1,849 @@
+// The complex of the modular structures in the game (T592, M2 of the chain of docs/design/strutture-modulari.md § 11; ADR-0296). A complex
+// is many buildings woven at once on the lot of one place or on the lot of a block of 2 × 2 places (ADR-0206, ADR-0208), from a module of
+// the universe (ADR-0295: the structural set, `bricks`; here beside it the massings and the typologies, the author's D9 to T568), in the
+// order of the fifth trial (lab/strutture-modulari/coerenti/, T568), all of it in the kernel:
+//
+//   1. the **massing**, a MarkovJunior program of the module (`massings`), run by the engine on the grid of bays the kernel prepares (the
+//      ring of the lot, the cross of streets of a block): what every bay is (`MASSING_ROLES`), and on top the **layer of the buildings**,
+//      every column of a building holding its symbol, drawn once by the program itself (the choice): its typology (`typologies`), before
+//      the wave;
+//   2. the **masks** of every bay (`cellMasks`, brickfabric.ts): the party walls, the shops' doors, the door at the head of an outdoor
+//      stair, the fences of the gardens;
+//   3. the **wave** on the set with its masks, the solver of the engine's `wfc` (`WfcSolver`) within the world's ceilings; a seed whose
+//      wave does not close passes to the next;
+//   4. the **stitching** (T543's, with the masks: never between two buildings): where a bay rule 10 wants is not reached and a reached
+//      one stands beside it, the two are dressed again with a passage between;
+//   5. the **voxels**, every bay in its building's palette (its typology's), the outdoor stair in the one of the house it climbs to;
+//   6. the **two passes** of the kernel (complexpasses.ts): the facades and the roofs, a terrace only where a stair leads (D7 A);
+//   7. the **height of the storeys** of the universe (D3 A, `bricks.storey`): the voxels stretched from the 32 a storey of the bricks;
+//   8. the **proof of the seed** with the kernel's walk (D8 A, `walkIn` on the final voxels, from outside): every bay the graph of the faces
+//      reaches the walk reaches, and every room of a ground storey is reached; a seed that leaves one out passes to the next;
+//   9. the **record** (`fabricRecord`): bay by bay the brick, its tags and props, the building and the room, and the rooms with their
+//      function (`BuildingUse` from the typology), what the Scenografo reads (the author's 29/11: the rooms' functions reach whoever
+//      furnishes).
+//
+// Everything is a function of (module, massing, seed): no draw from the clock, the same voxels on every machine. What the voxels are for a
+// body (collision, floors, the walk) is the kernel's as for every form; the complex is a form (forms.ts, `FormRequest.complex`) with its own
+// key, made by `runForm` here and in the browser's worker.
+
+import { compileMjx } from '../mj/model';
+import { runOn, type Grid3, type PaletteEntry, type Vec3 } from '../mj/engine';
+import { FORM_LIMITS } from '../mj/run';
+import type { Semantics } from '../mj/random';
+import { numberedSymbol, symbolName } from '../mj/symbols';
+import { DX, DY, DZ, waveBytes, WfcSolver } from '../mj/wfc';
+import { hash32, hashStr, Rng } from './rng';
+import type { FileMap } from './types';
+import { BAY, BRICK_VPT, MASSING_ROLES, STOREY, brickSetErrors, goes, reachedBays, sidesMeet, stacks, stretchVoxels, structuralSet, walkable, type BrickSet, type BrickSetSpec, type Fabric, type Pattern } from './bricks';
+import { BUILDING_USES, builtRole, cellMasks, fabricRecord, type BuildingUse, type FabricRecord, type Masks, type RoomUse } from './brickfabric';
+import { dressFacades, roofComplex, roofPlans, type FacadeRun, type RoofKind, type RoofRun } from './complexpasses';
+import { walkIn } from './forms';
+
+// ---------------------------------------------------------------- the format: massings and typologies beside the set (D9)
+
+/** Where a complex stands: the lot of one place, the lot of a block of 2 × 2 places. */
+export const COMPLEX_GROUNDS = ['lot', 'block'] as const;
+export type ComplexGround = (typeof COMPLEX_GROUNDS)[number];
+
+/**
+ * Bays a side of a ground's grid, its ring included (T543): the lot of one place, 7 × 7 bays, 224 voxels, 14 tiles at 16 a tile (a place of
+ * 18 with a ring of two); the lot of a block of 2 × 2 places, 15 × 15 bays with a cross of streets through it, 480 voxels, 30 tiles.
+ */
+export const GROUND_BAYS: Readonly<Record<ComplexGround, number>> = { lot: 7, block: 15 };
+/** The tiles a side of a ground's grid takes at `BRICK_VPT`. */
+export const groundTiles = (g: ComplexGround): number => (GROUND_BAYS[g] * BAY) / BRICK_VPT;
+
+/** The heights of a storey a universe may choose (D3 A to T568), in voxels at 16 a tile: never under the bricks' 32 (a body needs it). */
+export const STOREY_RANGE = { min: STOREY, max: 48 } as const;
+
+/** The first number of the buildings' symbols in a massing: `#100 + 4k + h` is a building of the typology k (h a class the program keeps). */
+export const FIRST_BUILDING_SYMBOL = 100;
+
+/** The bounds of what a module says of its complexes (rule 7). */
+export const COMPLEX_LIMITS = { massings: 12, typologies: 16, layers: 12, program: 60_000, name: 40, concept: 80 } as const;
+
+/** A massing of the module: a program on the grid of bays of a ground (T568's, `lab/strutture-modulari/coerenti/masse.ts`). */
+export interface MassingSpec {
+  /** A simple name, unique in the module. */
+  name: string;
+  /** What the world calls a complex of it (in the world's language): the concept of its structure. */
+  concept: string;
+  ground: ComplexGround;
+  /** Its MarkovJunior program, a path in the module's folder (`massings/<name>.xml`). */
+  program: string;
+  /** Layers of bays (the storeys and the roofs over them); the grid has one more on top, the layer of the buildings. */
+  layers: number;
+  /** How often the local models ask it among the module's of its ground (default 1). */
+  weight?: number;
+  /** The flow of before (T543's massing, measured under it): absent, the contract's semantics. */
+  flow?: 'ours';
+}
+
+export const WINDOW_KINDS = ['shutters', 'framed', 'ribbon', 'glazing', 'small', 'twin', 'arched', 'porthole'] as const;
+export type WindowKind = (typeof WINDOW_KINDS)[number];
+
+/** The colours of a typology (hex, rrggbb). */
+export interface TypologyPalette {
+  wall: string;
+  /** The plinth, the rustication, the treads and the pillars, the second wall of a style. */
+  wall2: string;
+  /** String courses, cornices, sills, the caps of the parapets. */
+  trim: string;
+  frame: string;
+  shutter: string;
+  /** The roof tiles, two shades (one row and the next). */
+  roof: string;
+  roof2: string;
+  terrace: string;
+  core: string;
+  slab: string;
+  /** The timber frame, the fins of a tower, the panels of a tenement. */
+  accent: string;
+  sign: string;
+}
+export const PALETTE_KEYS = ['wall', 'wall2', 'trim', 'frame', 'shutter', 'roof', 'roof2', 'terrace', 'core', 'slab', 'accent', 'sign'] as const;
+
+/**
+ * A typology (T568): what a building chooses once, before the wave, the same for all its facades and storeys. M2 reads it as the module says
+ * it; M3 adds the kernel's checks of the coherence and the Council that writes them.
+ */
+export interface TypologySpec {
+  id: string;
+  /** What one sees, in the world's language. */
+  name: string;
+  /** What the building is for (`BuildingUse`): the function of its rooms. */
+  use: BuildingUse;
+  palette: TypologyPalette;
+  window: WindowKind;
+  /** Windows a bay: 1 in the middle, 2 at a quarter and three quarters, 0.5 every other bay. */
+  pitch: 1 | 2 | 0.5;
+  /** Sill and height of a window above the storey's floor, its width (voxels, a storey 32). */
+  sill: number;
+  height: number;
+  width: number;
+  balconies: 'none' | 'first' | 'all' | 'top';
+  courses: boolean;
+  cornice: 'cornice' | 'plain' | 'eaves' | 'none';
+  plinth: 'basalt' | 'rusticated' | 'stone' | 'none';
+  ground: 'shops' | 'dwelling' | 'pilotis';
+  roof: 'pitched' | 'hipped';
+  /** The roof's rise for a voxel inward: 1 (45°) or 0.5 (the low roofs of the south). */
+  slope: 1 | 0.5;
+  dormers: boolean;
+  chimneys: number;
+  timber: boolean;
+  texture: 'smooth' | 'stone' | 'brick' | 'concrete';
+  signs: boolean;
+  /** Panels under the ribbons of windows (the tenements). */
+  panels?: boolean;
+  /** Fins at the edges of the bays (a tower). */
+  fins?: boolean;
+}
+
+const NAME_RE = /^[a-z0-9][a-z0-9-]{0,39}$/;
+const MASSING_PROGRAM_RE = /^massings\/[a-z0-9][a-z0-9-]{0,39}\.xml$/;
+const HEX = /^[0-9a-f]{6}$/i;
+const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
+const oneOf = <T extends string | number>(list: readonly T[], v: unknown): v is T => (list as readonly unknown[]).includes(v);
+const whole = (v: unknown, lo: number, hi: number): v is number => typeof v === 'number' && Number.isInteger(v) && v >= lo && v <= hi;
+
+/** What is wrong with a manifest's `massings` (rule 2). */
+export function massingsErrors(raw: unknown): string[] {
+  if (!Array.isArray(raw) || !raw.length) return ['massings deve essere una lista non vuota'];
+  const out: string[] = [];
+  if (raw.length > COMPLEX_LIMITS.massings) out.push(`massings: al più ${COMPLEX_LIMITS.massings}`);
+  const names = new Set<string>();
+  for (const m of raw) {
+    if (!isObj(m) || typeof m.name !== 'string' || !NAME_RE.test(m.name)) {
+      out.push('una massa senza un nome semplice');
+      continue;
+    }
+    const at = `massa ${m.name}`;
+    if (names.has(m.name)) out.push(`${at}: nome ripetuto`);
+    names.add(m.name);
+    if (typeof m.concept !== 'string' || !m.concept.trim() || m.concept.length > COMPLEX_LIMITS.concept) out.push(`${at}: concept, ciò che il mondo la chiama`);
+    if (!oneOf(COMPLEX_GROUNDS, m.ground)) out.push(`${at}: ground uno tra ${COMPLEX_GROUNDS.join(', ')}`);
+    if (typeof m.program !== 'string' || !MASSING_PROGRAM_RE.test(m.program)) out.push(`${at}: program, "massings/<nome>.xml" nella cartella del modulo`);
+    if (!whole(m.layers, 2, COMPLEX_LIMITS.layers)) out.push(`${at}: layers, un intero da 2 a ${COMPLEX_LIMITS.layers}`);
+    if (m.weight !== undefined && (typeof m.weight !== 'number' || !Number.isFinite(m.weight) || m.weight < 0 || m.weight > 100)) out.push(`${at}: weight un numero da 0 a 100`);
+    if (m.flow !== undefined && m.flow !== 'ours') out.push(`${at}: flow, solo "ours" (il flusso di prima)`);
+  }
+  return out;
+}
+
+/** What is wrong with a manifest's `typologies` (rule 2): the shape the passes read; M3 adds the checks of the coherence. */
+export function typologiesErrors(raw: unknown): string[] {
+  if (!Array.isArray(raw) || !raw.length) return ['typologies deve essere una lista non vuota'];
+  const out: string[] = [];
+  if (raw.length > COMPLEX_LIMITS.typologies) out.push(`typologies: al più ${COMPLEX_LIMITS.typologies}`);
+  const ids = new Set<string>();
+  for (const t of raw) {
+    if (!isObj(t) || typeof t.id !== 'string' || !NAME_RE.test(t.id)) {
+      out.push('una tipologia senza un id semplice');
+      continue;
+    }
+    const at = `tipologia ${t.id}`;
+    if (ids.has(t.id)) out.push(`${at}: id ripetuto`);
+    ids.add(t.id);
+    if (typeof t.name !== 'string' || !t.name.trim() || t.name.length > 200) out.push(`${at}: name, ciò che si vede`);
+    if (!oneOf(BUILDING_USES, t.use)) out.push(`${at}: use uno tra ${BUILDING_USES.join(', ')}`);
+    if (!isObj(t.palette) || PALETTE_KEYS.some((k) => typeof (t.palette as Record<string, unknown>)[k] !== 'string' || !HEX.test((t.palette as Record<string, string>)[k]))) out.push(`${at}: palette, ${PALETTE_KEYS.join(', ')} (rrggbb)`);
+    if (!oneOf(WINDOW_KINDS, t.window)) out.push(`${at}: window uno tra ${WINDOW_KINDS.join(', ')}`);
+    if (!oneOf([1, 2, 0.5], t.pitch)) out.push(`${at}: pitch 1, 2 o 0.5`);
+    if (!whole(t.sill, 0, 24) || !whole(t.height, 4, 28) || !whole(t.width, 4, 26)) out.push(`${at}: sill, height e width in voxel di un piano di 32`);
+    if (!oneOf(['none', 'first', 'all', 'top'], t.balconies)) out.push(`${at}: balconies none, first, all o top`);
+    if (!oneOf(['cornice', 'plain', 'eaves', 'none'], t.cornice)) out.push(`${at}: cornice cornice, plain, eaves o none`);
+    if (!oneOf(['basalt', 'rusticated', 'stone', 'none'], t.plinth)) out.push(`${at}: plinth basalt, rusticated, stone o none`);
+    if (!oneOf(['shops', 'dwelling', 'pilotis'], t.ground)) out.push(`${at}: ground shops, dwelling o pilotis`);
+    if (!oneOf(['pitched', 'hipped'], t.roof)) out.push(`${at}: roof pitched o hipped`);
+    if (!oneOf([1, 0.5], t.slope)) out.push(`${at}: slope 1 o 0.5`);
+    if (!whole(t.chimneys, 0, 4)) out.push(`${at}: chimneys da 0 a 4`);
+    if (!oneOf(['smooth', 'stone', 'brick', 'concrete'], t.texture)) out.push(`${at}: texture smooth, stone, brick o concrete`);
+    for (const f of ['courses', 'dormers', 'timber', 'signs'] as const) if (typeof t[f] !== 'boolean') out.push(`${at}: ${f} booleano`);
+    for (const f of ['panels', 'fins'] as const) if (t[f] !== undefined && typeof t[f] !== 'boolean') out.push(`${at}: ${f} booleano`);
+  }
+  return out;
+}
+
+/** What is wrong with the complexes a manifest says: its massings and typologies, and the storey of its set (`bricks.storey`). */
+export function complexErrors(m: { bricks?: unknown; massings?: unknown; typologies?: unknown }): string[] {
+  const out: string[] = [];
+  if ((m.massings !== undefined || m.typologies !== undefined) && m.bricks === undefined) out.push('massings e typologies stanno accanto a bricks, nel modulo del set strutturale');
+  if (m.massings !== undefined) out.push(...massingsErrors(m.massings));
+  if (m.typologies !== undefined) out.push(...typologiesErrors(m.typologies));
+  if ((m.massings === undefined) !== (m.typologies === undefined)) out.push('massings e typologies vanno insieme: la massa sceglie fra le tipologie');
+  const storey = isObj(m.bricks) ? m.bricks.storey : undefined;
+  if (storey !== undefined && !whole(storey, STOREY_RANGE.min, STOREY_RANGE.max)) out.push(`bricks.storey: l'altezza di un piano, un intero da ${STOREY_RANGE.min} a ${STOREY_RANGE.max} voxel`);
+  return out;
+}
+
+// ---------------------------------------------------------------- the modules of complexes
+
+/** A module of the universe that makes complexes: its set, its massings and typologies, the height of its storeys. */
+export interface ComplexModule {
+  id: string;
+  /** The module's folder (`modules/<id>/`). */
+  dir: string;
+  setting: string;
+  spec: BrickSetSpec;
+  massings: MassingSpec[];
+  typologies: TypologySpec[];
+  storey: number;
+}
+
+/** The modules of a universe that make complexes (a valid set, massings and typologies), in the order of their ids. */
+export function complexModules(files: FileMap): ComplexModule[] {
+  const out: ComplexModule[] = [];
+  for (const path of Object.keys(files).sort()) {
+    const m = /^modules\/([^/]+)\/manifest\.json$/.exec(path);
+    if (!m) continue;
+    let raw: unknown;
+    try {
+      raw = JSON.parse(files[path]);
+    } catch {
+      continue;
+    }
+    if (!isObj(raw) || raw.kind !== 'data' || !isObj(raw.bricks) || raw.massings === undefined) continue;
+    if (brickSetErrors(raw.bricks).length || complexErrors(raw).length) continue;
+    const spec = raw.bricks as unknown as BrickSetSpec;
+    const storey = typeof (raw.bricks as Record<string, unknown>).storey === 'number' ? ((raw.bricks as Record<string, unknown>).storey as number) : STOREY;
+    out.push({ id: String(raw.id), dir: path.slice(0, -'manifest.json'.length), setting: spec.setting, spec, massings: raw.massings as MassingSpec[], typologies: raw.typologies as TypologySpec[], storey });
+  }
+  return out;
+}
+
+/**
+ * The height of a complex's storeys (D3 A): its module's, within the world's cells (`FORM_LIMITS`): a block of five layers holds at most 34
+ * voxels a storey, the lot of a place 48 at eleven layers.
+ */
+export function complexStorey(mod: Pick<ComplexModule, 'storey'>, m: Pick<MassingSpec, 'ground' | 'layers'>): number {
+  const side = GROUND_BAYS[m.ground] * BAY;
+  return Math.max(STOREY, Math.min(mod.storey, Math.floor(FORM_LIMITS.cells / (side * side * m.layers))));
+}
+
+/** The box of a complex in voxels: its ground's side, its layers at the height of its storeys. */
+export function complexBox(mod: Pick<ComplexModule, 'storey'>, m: Pick<MassingSpec, 'ground' | 'layers'>): Vec3 {
+  const side = GROUND_BAYS[m.ground] * BAY;
+  return [side, side, m.layers * complexStorey(mod, m)];
+}
+
+/** The words of an environment that is a settlement, in Italian and in English (the world's language and the internal one, ADR-0165). */
+const SETTLEMENT_WORDS = {
+  yes: [
+    /\b(casa|case|casette|borgo|borghi|villaggio|villaggi|paese|paesi|quartiere|quartieri|isolato|isolati|rione|rioni|palazzo|palazzi|palazzina|palazzine|condominio|condomini|cittadina|vicolo|vicoli|botteghe|officine|capanne)\b/,
+    /\b(houses|village|villages|town|towns|city|quarter|quarters|district|districts|neighbourhood|neighborhood|tenements|workshops|shops|hamlet|huts)\b/,
+  ],
+  no: [
+    /\b(fort[ei]|fortezza|fortino|castell[oi]|rocca|torre|torri|tempio|templi|santuario|monastero|abbazia|convento|caserma|bastione|cittadella|tana|rovine|sotterraneo)\b/,
+    /\b(forts?|fortress|castles?|keep|towers?|temples?|shrines?|monastery|abbey|barracks|bastion|citadel|lair|ruins|dungeon)\b/,
+  ],
+};
+
+/**
+ * Whether an environment is a settlement a complex may stand in (T592): open to the sky (not an interior), and its name or its description
+ * says houses, a village, a quarter, a town; never a fort, a temple, a tower, a lair, ruins.
+ */
+export function settles(env: { name?: string; description?: string; environment?: string } | undefined): boolean {
+  if (!env || env.environment === 'indoor') return false;
+  const t = `${env.name ?? ''} ${env.description ?? ''}`.toLowerCase();
+  return SETTLEMENT_WORDS.yes.some((re) => re.test(t)) && !SETTLEMENT_WORDS.no.some((re) => re.test(t));
+}
+
+/** The setting of the seed's sets each theme of the Genesis builds with (`WORLD_THEMES`): a theme written by hand, none. */
+export const THEME_SETTINGS: Readonly<Record<string, string>> = { medievale: 'aurora', steampunk: 'steampunk', moderno: 'neapolis' };
+
+/**
+ * The module of complexes of a universe (T592): the one named as the universe (`neapolis`, `aurora`), else the one of its theme's setting
+ * (`orichalcum`, steampunk); none for a world of its own (until its Council writes a set, M5).
+ */
+export function complexModuleOf(files: FileMap, theme: string | undefined, name: string): ComplexModule | undefined {
+  const mods = complexModules(files);
+  const setting = theme ? THEME_SETTINGS[theme] : undefined;
+  return (name ? mods.find((m) => m.setting === name) : undefined) ?? mods.find((m) => m.setting === setting);
+}
+
+/** The model a complex of a massing wears in the world (forms.ts): one id a module and a massing, never a program of `models/`. */
+export const complexModelId = (setting: string, massing: string): string => `complex-${setting}-${massing}`.slice(0, 60);
+export const isComplexModel = (id: string | undefined): boolean => !!id && id.startsWith('complex-');
+
+/** The files a complex reads: its module's manifest and programs (what its form's key is made of, and what a worker receives). */
+export function moduleFiles(files: FileMap, dir: string): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const p of Object.keys(files).sort()) if (p.startsWith(dir) && (p === `${dir}manifest.json` || p.endsWith('.xml'))) out[p] = files[p];
+  return out;
+}
+
+/** The structural sets read, by the hash of their module's files: a worker reads a set once, whatever number of complexes it makes. */
+const setCache = new Map<number, { set?: BrickSet; errors: string[] }>();
+function setOf(mod: ComplexModule, files: Record<string, string>): BrickSet {
+  const key = hashStr(Object.keys(files).filter((p) => p.endsWith('manifest.json') || p.includes('/bricks/')).map((p) => `${p}\n${files[p]}`).join('\n'));
+  let got = setCache.get(key);
+  if (!got) {
+    got = structuralSet(mod.spec, files, mod.dir);
+    if (setCache.size > 8) setCache.delete(setCache.keys().next().value!);
+    setCache.set(key, got);
+  }
+  if (!got.set) throw new Error(`il set ${mod.setting} non si legge: ${got.errors.slice(0, 3).join('; ')}`);
+  return got.set;
+}
+
+// ---------------------------------------------------------------- the massing
+
+/**
+ * The grid a massing starts from, a cell a bay and a layer a storey, as the kernel prepares it with what the world says (T543): `O` the ring
+ * around the lot, `S` the cross of streets through a block, `U` where the massing works; `layers` of bays and the layer of the buildings.
+ */
+export function preparedGround(ground: ComplexGround, layers: number): Grid3 {
+  const n = GROUND_BAYS[ground];
+  const X = n, Y = n, Z = layers + 1;
+  const cells = new Uint8Array(X * Y * Z);
+  const mid = (n - 2 - 1) / 2;
+  for (let y = 0; y < Y; y++)
+    for (let x = 0; x < X; x++) {
+      const ring = x === 0 || y === 0 || x === X - 1 || y === Y - 1;
+      const street = ground === 'block' && (x - 1 === mid || y - 1 === mid);
+      cells[x + y * X] = ring ? 3 : street ? 1 : 2;
+    }
+  return { X, Y, Z, cells, alphabet: ['.', 'S', 'U', 'O'], log: [], epoch: 0 };
+}
+
+/** A massing as the complex reads it: the letter of every bay (`MASSING_ROLES`), the building of every column. */
+export interface ComplexMassing {
+  X: number;
+  Y: number;
+  /** Layers of bays (the layer of the buildings not counted). */
+  Z: number;
+  /** The letter of a bay; out of the grid the street on the ground, the air above. */
+  letter: (x: number, y: number, z: number) => string;
+  /** The building of a column (an index into `buildings`), -1 none. */
+  building: (x: number, y: number) => number;
+}
+
+/** A building of a complex: the typology it drew, its columns with the layer of the top of each, its tallest. */
+export interface ComplexBuilding {
+  index: number;
+  typology: TypologySpec;
+  columns: Array<{ x: number; y: number; top: number }>;
+  storeys: number;
+  box: { x0: number; y0: number; x1: number; y1: number };
+}
+
+const massingPrograms = new Map<string, ReturnType<typeof compileMjx>>();
+
+/** Runs a massing at a seed (the engine, its program from the module): its letters and its buildings, the typology each drew. Throws why not. */
+export function runMassing(mod: ComplexModule, m: MassingSpec, xml: string, seed: number, deadline = 10_000): { massing: ComplexMassing; buildings: ComplexBuilding[]; ms: number } {
+  const t0 = performance.now();
+  const grid = preparedGround(m.ground, m.layers);
+  const semantics: Semantics = m.flow === 'ours' ? 'ours' : 'mj';
+  const key = `${semantics}|${grid.X},${grid.Y},${grid.Z}|${xml}`;
+  let p = massingPrograms.get(key);
+  if (!p) {
+    p = compileMjx(xml, { size: [grid.X, grid.Y, grid.Z], semantics });
+    if (massingPrograms.size > 32) massingPrograms.delete(massingPrograms.keys().next().value!);
+    massingPrograms.set(key, p);
+  }
+  const { X, Y } = grid;
+  const Z = m.layers;
+  const r = runOn(grid, p.program, hash32(seed, 4321), 4_000_000, FORM_LIMITS, { deadline, semantics });
+  if (!r.finished) throw new Error(`la massa ${m.name} non finisce`);
+  if (grid.X !== X || grid.Y !== Y || grid.Z !== Z + 1) throw new Error(`la massa ${m.name} cambia la griglia`);
+  const raw = (x: number, y: number, z: number) => grid.alphabet[grid.cells[x + y * X + z * X * Y]];
+  const letterAt = (x: number, y: number, z: number) => {
+    if (x < 0 || y < 0 || x >= X || y >= Y || z < 0 || z >= Z) return z === 0 ? 'S' : 'A';
+    const ch = raw(x, y, z);
+    return ch === '.' ? 'A' : ch;
+  };
+  for (let z = 0; z < Z; z++)
+    for (let y = 0; y < Y; y++)
+      for (let x = 0; x < X; x++) if (!(letterAt(x, y, z) in MASSING_ROLES)) throw new Error(`la massa ${m.name} lascia "${symbolName(letterAt(x, y, z))}" in ${x},${y},${z}`);
+  // The layer of the buildings: a symbol a building, its typology the k of `#100 + 4k + h`.
+  const bmap = new Int32Array(X * Y).fill(-1);
+  const bySymbol = new Map<string, ComplexBuilding>();
+  const buildings: ComplexBuilding[] = [];
+  for (let y = 0; y < Y; y++)
+    for (let x = 0; x < X; x++) {
+      const ch = raw(x, y, Z);
+      const name = symbolName(ch);
+      const n = name.startsWith('#') ? Number(name.slice(1)) - FIRST_BUILDING_SYMBOL : -1;
+      const k = n >= 0 ? Math.floor(n / 4) : -1;
+      if (k < 0 || k >= mod.typologies.length) continue;
+      let b = bySymbol.get(ch);
+      if (!b) {
+        b = { index: buildings.length, typology: mod.typologies[k], columns: [], storeys: 0, box: { x0: x, y0: y, x1: x, y1: y } };
+        bySymbol.set(ch, b);
+        buildings.push(b);
+      }
+      let top = 0;
+      for (let z = 0; z < Z; z++) if (builtRole(letterAt(x, y, z))) top = z;
+      b.columns.push({ x, y, top });
+      b.storeys = Math.max(b.storeys, top);
+      b.box = { x0: Math.min(b.box.x0, x), y0: Math.min(b.box.y0, y), x1: Math.max(b.box.x1, x), y1: Math.max(b.box.y1, y) };
+      bmap[x + y * X] = b.index;
+    }
+  const massing: ComplexMassing = { X, Y, Z, letter: letterAt, building: (x, y) => (x < 0 || y < 0 || x >= X || y >= Y ? -1 : bmap[x + y * X]) };
+  return { massing, buildings, ms: performance.now() - t0 };
+}
+
+// ---------------------------------------------------------------- the wave and the stitching
+
+/** The ceilings of a complex's wave: the world's (`WORLD_NODE_LIMITS` of the validator), the engine's tries. */
+export const COMPLEX_WAVE = { cells: 32_768, bytes: 32 * 2 ** 20, patterns: 1024, tries: 100 } as const;
+
+/** The wave of a massing with its masks: the engine's solver, the bans of every bay in the order of the cells, the generator from the seed. */
+export function weave(set: BrickSet, masks: Masks, X: number, Y: number, Z: number, seed: number, deadline = 20_000): { at?: Int32Array; tries: number; ms: number; why?: string } {
+  const t0 = performance.now();
+  const P = set.patterns.length;
+  if (X * Y * Z > COMPLEX_WAVE.cells || P > COMPLEX_WAVE.patterns || waveBytes(X * Y * Z, P, 6, false) > COMPLEX_WAVE.bytes) return { tries: 0, ms: 0, why: 'oltre i tetti del mondo' };
+  const solver = new WfcSolver({ MX: X, MY: Y, MZ: Z, weights: set.weights, propagator: set.propagator, periodic: false, shannon: false });
+  for (let i = 0; i < X * Y * Z; i++) {
+    const mask = masks.at[i];
+    for (let t = 0; t < P; t++) if (!mask[t] && solver.allows(i, t)) solver.ban(i, t);
+  }
+  const now = () => performance.now();
+  const out = solver.solve(new Rng(seed), COMPLEX_WAVE.tries, now() + deadline, now);
+  return { ...(out.observed ? { at: out.observed } : {}), tries: out.observed ? out.tries + 1 : out.tries, ms: now() - t0, ...(out.why ? { why: out.why } : out.late ? { why: 'fuori tempo' } : {}) };
+}
+
+/** The bays a body may come from: the walkable bays of the ground on the streets and on the ring around the grid (the place around). */
+export function fabricSources(f: Fabric, m: ComplexMassing): number[] {
+  const out: number[] = [];
+  for (let y = 0; y < f.Y; y++)
+    for (let x = 0; x < f.X; x++) {
+      const ring = x === 0 || y === 0 || x === f.X - 1 || y === f.Y - 1;
+      if ((ring || m.letter(x, y, 0) === 'S') && walkable(f.set.patterns[f.at[x + y * f.X]])) out.push(x + y * f.X);
+    }
+  return out;
+}
+
+/**
+ * What rule 10 wants reached in a complex: rooms, corridors, stairs, cores, the turret, and the terraces (`R`: lived in, where a stair leads);
+ * the slab of a pitched roof (`F`) is not a place one goes.
+ */
+export const wantedBay = (m: ComplexMassing) => (p: Pattern, i: number, X: number, Y: number): boolean => {
+  if (['room', 'corridor', 'stair', 'core', 'turret'].includes(p.brick.family)) return true;
+  if (p.brick.family !== 'roof') return false;
+  return m.letter(i % X, Math.floor(i / X) % Y, Math.floor(i / (X * Y))) === 'R';
+};
+
+/**
+ * T543's stitching with the kernel's masks: where a wanted bay is not reached and a reached one stands beside it, the two bays are dressed
+ * again with patterns their masks allow, of the same family, that meet every neighbour and lose no passage, with a passage there. The masks
+ * hold the party walls: the stitching never opens a building onto another. In place on `f.at`.
+ */
+export function stitch(f: Fabric, masks: Masks, sources: readonly number[], wanted: (p: Pattern, i: number) => boolean, rounds = 4000): { opened: number; lost: number } {
+  const { X, Y, Z, at, set } = f;
+  const P = set.patterns;
+  const index = (x: number, y: number, z: number) => (x < 0 || y < 0 || z < 0 || x >= X || y >= Y || z >= Z ? -1 : x + y * X + z * X * Y);
+  const dressings = (i: number, d: number, skip: number): Pattern[] => {
+    const p = P[at[i]];
+    if (p.brick.size.some((n) => n !== 1)) return [];
+    const x = i % X, y = Math.floor(i / X) % Y, z = Math.floor(i / (X * Y));
+    const mask = masks.at[i];
+    const out: Pattern[] = [];
+    for (const q of P) {
+      if (!mask[q.index] || q.brick.family !== p.brick.family || q.brick.size.some((n) => n !== 1)) continue;
+      if (q.faces[d].k !== 'P' && q.faces[d].k !== 'D') continue;
+      let ok = true;
+      for (let e = 0; e < 6 && ok; e++) {
+        const j = index(x + DX[e], y + DY[e], z + DZ[e]);
+        if (j < 0 || j === skip) continue;
+        const n = P[at[j]];
+        ok = e < 4 ? sidesMeet(q.faces[e], n.faces[(e + 2) % 4]) : e === 4 ? stacks(q.faces[4], n.faces[5], !!n.brick.spans) : stacks(n.faces[4], q.faces[5], !!q.brick.spans);
+        if (ok && e < 4 && goes(p, n, e)) ok = goes(q, n, e);
+      }
+      if (ok) out.push(q);
+    }
+    return out.sort((a, b) => (b.brick === p.brick ? 1 : 0) - (a.brick === p.brick ? 1 : 0) || b.weight - a.weight || a.index - b.index);
+  };
+  let opened = 0;
+  const seen = reachedBays(f, sources);
+  const flood = (start: number) => {
+    const stack = [start];
+    seen[start] = 1;
+    while (stack.length) {
+      const i = stack.pop()!;
+      const x = i % X, y = Math.floor(i / X) % Y, z = Math.floor(i / (X * Y));
+      for (let e = 0; e < 6; e++) {
+        const j = index(x + DX[e], y + DY[e], z + DZ[e]);
+        if (j < 0 || seen[j] || !goes(P[at[i]], P[at[j]], e)) continue;
+        seen[j] = 1;
+        stack.push(j);
+      }
+    }
+  };
+  for (let round = 0; round < rounds; round++) {
+    let done = false;
+    outer: for (let z = 0; z < Z; z++)
+      for (let y = 0; y < Y; y++)
+        for (let x = 0; x < X; x++) {
+          const i = x + y * X + z * X * Y;
+          const pb = P[at[i]];
+          if (seen[i] || !walkable(pb) || !wanted(pb, i)) continue;
+          for (let d = 0; d < 4; d++) {
+            const j = index(x + DX[d], y + DY[d], z);
+            if (j < 0 || !seen[j]) continue;
+            const pa = P[at[j]];
+            const od = (d + 2) % 4;
+            if (!walkable(pa) || goes(pa, pb, od)) continue;
+            const sidesA = pa.faces[od].k === 'P' || pa.faces[od].k === 'D' ? [pa, ...dressings(j, od, i)] : dressings(j, od, i);
+            if (!sidesA.length) continue;
+            const sidesB = pb.faces[d].k === 'P' || pb.faces[d].k === 'D' ? [pb, ...dressings(i, d, j)] : dressings(i, d, j);
+            for (const qa of sidesA)
+              for (const qb of sidesB) {
+                if (!sidesMeet(qa.faces[od], qb.faces[d]) || !goes(qa, qb, od)) continue;
+                at[j] = qa.index;
+                at[i] = qb.index;
+                opened += (qa !== pa ? 1 : 0) + (qb !== pb ? 1 : 0);
+                flood(i);
+                done = true;
+                break outer;
+              }
+          }
+        }
+    if (!done) break;
+  }
+  const after = reachedBays(f, sources);
+  let lost = 0;
+  for (let i = 0; i < at.length; i++) if (!after[i] && walkable(P[at[i]]) && wanted(P[at[i]], i)) lost++;
+  return { opened, lost };
+}
+
+// ---------------------------------------------------------------- the voxels, in the buildings' palettes
+
+/**
+ * The letters of a complex's voxels: one engine character (a numbered symbol) for every colour the complex uses, with its name and colour,
+ * at most 255 (the engine's cells are bytes): the shared ones, the outside's, and for every typology in play its own materials.
+ */
+export class Colours {
+  readonly alphabet: string[] = ['.'];
+  readonly palette: Record<string, PaletteEntry> = {};
+  private byKey = new Map<string, number>();
+  code(key: string, name: string, color: string): number {
+    let i = this.byKey.get(key);
+    if (i !== undefined) return i;
+    i = this.alphabet.length;
+    if (i > 255) throw new Error('più di 255 colori in un complesso');
+    const ch = numberedSymbol(10 + i);
+    this.alphabet.push(ch);
+    this.palette[ch] = { name, color: `#${color.replace('#', '')}` };
+    this.byKey.set(key, i);
+    return i;
+  }
+}
+
+/** The voxels of a complex: its grid in the letters of `colours`, the building of every column of bays (-1 none). */
+export interface ComplexVoxels {
+  grid: Grid3;
+  colours: Colours;
+  bmap: Int32Array;
+}
+
+/** What a building's palette gives a part a structural letter names (`BrickLetter.own`). */
+const PART: Record<string, keyof TypologyPalette> = { wall: 'wall', core: 'core', slab: 'slab', trim: 'trim', terrace: 'terrace', frame: 'frame', tread: 'wall2', pillar: 'wall2' };
+
+/** The table from the set's codes to the complex's for a building of typology `a` (or the outside, without one). */
+function structureTable(set: BrickSet, cols: Colours, a: TypologySpec | undefined): Uint16Array {
+  const out = new Uint16Array(set.alphabet.length);
+  set.alphabet.forEach((ch, i) => {
+    if (i === 0) return;
+    const l = set.spec.letters[ch];
+    const part = l?.own ? PART[l.own] : undefined;
+    if (part && a) out[i] = cols.code(`${a.id}:${ch}`, l.name, a.palette[part]);
+    else out[i] = cols.code(`set:${ch}`, l?.name ?? ch, l?.color ?? '888888');
+  });
+  return out;
+}
+
+/** The complex's grid from the wave (`at`, a pattern a bay), every bay in its building's palette. */
+export function assemble(set: BrickSet, m: ComplexMassing, buildings: readonly ComplexBuilding[], at: Int32Array, colours = new Colours()): ComplexVoxels {
+  const X = m.X, Y = m.Y, Z = m.Z;
+  const C = BAY, H = STOREY;
+  const GX = X * C, GY = Y * C, GZ = Z * H;
+  const cells = new Uint8Array(GX * GY * GZ);
+  const bmap = new Int32Array(X * Y);
+  for (let y = 0; y < Y; y++) for (let x = 0; x < X; x++) bmap[x + y * X] = m.building(x, y);
+  const outside = structureTable(set, colours, undefined);
+  const tables = buildings.map((b) => structureTable(set, colours, b.typology));
+  for (let bz = 0; bz < Z; bz++)
+    for (let by = 0; by < Y; by++)
+      for (let bx = 0; bx < X; bx++) {
+        const p = set.patterns[at[bx + by * X + bz * X * Y]];
+        if (p.brick.family === 'air') continue;
+        let b = bmap[bx + by * X];
+        // An outdoor stair is of the building it climbs to (the one beside its bays); a bridge, a street, a yard the setting's.
+        if (b < 0 && p.brick.family === 'xstair')
+          for (let d = 0; d < 4; d++) {
+            const nx = bx + DX[d], ny = by + DY[d];
+            if (nx >= 0 && ny >= 0 && nx < X && ny < Y && bmap[nx + ny * X] >= 0) {
+              b = bmap[nx + ny * X];
+              break;
+            }
+          }
+        const table = b >= 0 && p.brick.family !== 'bridge' ? tables[b] : outside;
+        const v = p.voxels.cells;
+        for (let z = 0; z < H; z++)
+          for (let y = 0; y < C; y++) {
+            const row = bx * C + (by * C + y) * GX + (bz * H + z) * GX * GY;
+            const src = y * C + z * C * C;
+            for (let x = 0; x < C; x++) {
+              const c = v[src + x];
+              if (c) cells[row + x] = table[c];
+            }
+          }
+      }
+  return { grid: { X: GX, Y: GY, Z: GZ, cells, alphabet: colours.alphabet, log: [], epoch: 0 }, colours, bmap };
+}
+
+// ---------------------------------------------------------------- the complex
+
+/**
+ * What the builder makes, as a number: raised when a change of this file, of the two passes or of the set's reading changes the voxels of a
+ * complex, so a form kept before (the page's cache on disk, ADR-0108) is made again; it is in the key of every complex's form (`formKey`).
+ */
+export const COMPLEX_VERSION = 1;
+
+/** The milliseconds a complex may take, all its seeds together (the world's longest form, `MAX_FORM_TIME`). */
+export const COMPLEX_TIME = 30_000;
+/** Seeds past the one asked a complex tries (the next ones by 1000), when the wave refuses or the walk leaves a room out (D8 A). */
+export const COMPLEX_RETRIES = 3;
+
+/** What the proof of a seed found (D8 A): bays reached by the graph and by the walk, by one only, rooms of the ground left out. */
+export interface ComplexProof {
+  both: number;
+  onlyGraph: string[];
+  onlyWalk: number;
+  /** Bays of rooms and corridors of a ground storey nobody reaches (rule 10: every room on the ground is reached from a door). */
+  groundOut: string[];
+  ms: number;
+}
+
+/** What the form of a complex says besides its voxels: for the cursor, the Narrator and the Scenografo (`FormResult.complex`). */
+export interface ComplexInfo {
+  setting: string;
+  massing: string;
+  /** The seed the complex was made at (the one asked, or a later one, D8 A). */
+  seed: number;
+  /** Voxels a storey (D3 A). */
+  storey: number;
+  /** The buildings: the typology each drew, its use, its storeys, its box in bays. */
+  buildings: Array<{ typology: string; name: string; use: BuildingUse; storeys: number; box: [number, number, number, number] }>;
+  /** The rooms with their function (`fabricRecord`), and the bays with their tags and props, boxes in the complex's voxels. */
+  record: FabricRecord;
+  /** The proof of the seed it was made at; `problems` if no seed passed (the best one is kept: rule 7, a complex never breaks the place). */
+  proof: ComplexProof;
+  problems?: string[];
+}
+
+export interface ComplexResult {
+  grid: Grid3;
+  palette: Record<string, PaletteEntry>;
+  info: ComplexInfo;
+  ms: { massing: number; masks: number; wave: number; stitch: number; voxels: number; facades: number; roofs: number; proof: number; total: number };
+  facades: FacadeRun;
+  roofs: RoofRun;
+  /** The roofs' kinds, building by building (terraces where a stair leads, D7 A). */
+  roofKinds: RoofKind[];
+  tries: number;
+}
+
+/** The proof of a seed with the kernel's walk on the final voxels, from outside (D8 A): what the graph reaches, the walk reaches. */
+export function proveComplex(f: Fabric, m: ComplexMassing, reached: Uint8Array, grid: Grid3, palette: Record<string, PaletteEntry>, storey: number): ComplexProof {
+  const t0 = performance.now();
+  const walked = walkIn({ X: grid.X, Y: grid.Y, Z: grid.Z, cells: grid.cells, alphabet: grid.alphabet }, palette, BRICK_VPT, 0, [], 1);
+  const { X, Y, Z } = f;
+  const byWalk = new Uint8Array(X * Y * Z);
+  for (const c of walked.celle) {
+    const bx = Math.floor(c.x / BAY), by = Math.floor(c.y / BAY), bz = Math.min(Z - 1, Math.floor(c.z / storey));
+    if (bx >= 0 && by >= 0 && bx < X && by < Y) byWalk[bx + by * X + bz * X * Y] = 1;
+  }
+  const wanted = wantedBay(m);
+  let both = 0, onlyWalk = 0;
+  const onlyGraph: string[] = [], groundOut: string[] = [];
+  for (let i = 0; i < X * Y * Z; i++) {
+    const p = f.set.patterns[f.at[i]];
+    if (!walkable(p) || !wanted(p, i, X, Y)) continue;
+    const x = i % X, y = Math.floor(i / X) % Y, z = Math.floor(i / (X * Y));
+    const a = !!reached[i], b = !!byWalk[i];
+    if (a && b) both++;
+    else if (a) onlyGraph.push(`${x},${y},${z} ${p.brick.name}`);
+    else if (b) onlyWalk++;
+    if (z === 0 && !a && !b && (p.brick.family === 'room' || p.brick.family === 'corridor') && m.building(x, y) >= 0) groundOut.push(`${x},${y},0 ${p.brick.name}`);
+  }
+  return { both, onlyGraph, onlyWalk, groundOut, ms: performance.now() - t0 };
+}
+
+/**
+ * A complex of a module's massing at a seed, from the massing to the record (the steps of the header). A seed whose wave does not close or
+ * whose proof leaves a room out passes to the next (`seed + 1000·k`, up to `COMPLEX_RETRIES` and `COMPLEX_TIME`); if none passes, the best
+ * proved is kept with its problems. Throws if no seed gives a complex at all (the form fails: the place keeps its lot).
+ */
+export function buildComplex(mod: ComplexModule, files: Record<string, string>, massingName: string, seed: number, o: { deadline?: number; retries?: number; bare?: boolean } = {}): ComplexResult {
+  const t0 = performance.now();
+  const until = t0 + (o.deadline ?? COMPLEX_TIME);
+  const m = mod.massings.find((x) => x.name === massingName);
+  if (!m) throw new Error(`il modulo ${mod.id} non ha la massa ${massingName}`);
+  const xml = files[mod.dir + m.program];
+  if (xml === undefined) throw new Error(`manca ${mod.dir}${m.program}`);
+  if (xml.length > COMPLEX_LIMITS.program) throw new Error(`il programma della massa ${m.name} è troppo lungo`);
+  const set = setOf(mod, files);
+  const storey = complexStorey(mod, m);
+  let best: ComplexResult | undefined;
+  let bestScore = Infinity;
+  const why: string[] = [];
+  const retries = o.retries ?? COMPLEX_RETRIES;
+  for (let k = 0; k <= retries; k++) {
+    if (k > 0 && performance.now() > until) break;
+    const s = (seed + 1000 * k) >>> 0;
+    const left = () => Math.max(1000, until - performance.now());
+    const ms = { massing: 0, masks: 0, wave: 0, stitch: 0, voxels: 0, facades: 0, roofs: 0, proof: 0, total: 0 };
+    let ta = performance.now();
+    let massing: ComplexMassing, buildings: ComplexBuilding[];
+    try {
+      ({ massing, buildings } = runMassing(mod, m, xml, s, Math.min(10_000, left())));
+    } catch (e) {
+      why.push(`seme ${s}: ${(e as Error).message}`);
+      continue;
+    }
+    ms.massing = performance.now() - ta;
+    ta = performance.now();
+    const view = { X: massing.X, Y: massing.Y, Z: massing.Z, letter: massing.letter, building: massing.building, shops: (b: number) => buildings[b]?.typology.ground === 'shops' };
+    let masks: Masks;
+    try {
+      masks = cellMasks(set, view);
+    } catch (e) {
+      why.push(`seme ${s}: ${(e as Error).message}`);
+      continue;
+    }
+    ms.masks = performance.now() - ta;
+    ta = performance.now();
+    const w = weave(set, masks, massing.X, massing.Y, massing.Z, s, Math.min(20_000, left()));
+    ms.wave = performance.now() - ta;
+    if (!w.at) {
+      why.push(`seme ${s}: l'onda non si chiude (${w.why ?? 'nessun tentativo'})`);
+      continue;
+    }
+    ta = performance.now();
+    const fabric: Fabric = { set, X: massing.X, Y: massing.Y, Z: massing.Z, at: w.at };
+    const sources = fabricSources(fabric, massing);
+    const wanted = wantedBay(massing);
+    stitch(fabric, masks, sources, (p, i) => wanted(p, i, massing.X, massing.Y));
+    const reached = reachedBays(fabric, sources);
+    ms.stitch = performance.now() - ta;
+    ta = performance.now();
+    let voxels: ComplexVoxels;
+    let facades: FacadeRun = { facades: 0, cells: 0, sheet: { X: 0, Y: 0, Z: 0 }, ms: 0, windows: 0, balconies: 0, failed: 0 };
+    let roofs: RoofRun = { plans: [], ms: 0, cells: 0, chimneys: 0, dormers: 0, failed: 0 };
+    let plans: ReturnType<typeof roofPlans> = [];
+    try {
+      voxels = assemble(set, massing, buildings, fabric.at);
+      ms.voxels = performance.now() - ta;
+      plans = roofPlans(massing, buildings, fabric, reached);
+      if (!o.bare) {
+        ta = performance.now();
+        facades = dressFacades(voxels, massing, buildings, fabric, s, Math.min(20_000, left()));
+        ms.facades = performance.now() - ta;
+        ta = performance.now();
+        roofs = roofComplex(voxels, massing, plans, s, Math.min(10_000, left()));
+        ms.roofs = performance.now() - ta;
+      }
+    } catch (e) {
+      why.push(`seme ${s}: ${(e as Error).message}`);
+      continue;
+    }
+    const grid = stretchVoxels(voxels.grid, storey);
+    const palette = voxels.colours.palette;
+    ta = performance.now();
+    const proof = proveComplex(fabric, massing, reached, grid, palette, storey);
+    ms.proof = performance.now() - ta;
+    const record = scaledRecord(fabricRecord(fabric, massing.building, (b) => buildings[b]?.typology.use ?? 'dwelling'), storey);
+    const info: ComplexInfo = {
+      setting: mod.setting,
+      massing: m.name,
+      seed: s,
+      storey,
+      buildings: buildings.map((b) => ({ typology: b.typology.id, name: b.typology.name, use: b.typology.use, storeys: b.storeys, box: [b.box.x0, b.box.y0, b.box.x1, b.box.y1] })),
+      record,
+      proof,
+    };
+    ms.total = performance.now() - t0;
+    const result: ComplexResult = { grid, palette, info, ms, facades, roofs, roofKinds: plans.map((p) => p.kind), tries: w.tries };
+    const score = proof.onlyGraph.length + 4 * proof.groundOut.length + (facades.failed + roofs.failed) * 0.5;
+    if (score === 0) return result;
+    why.push(`seme ${s}: ${[...proof.onlyGraph.map((b) => `solo il grafo ${b}`), ...proof.groundOut.map((b) => `stanza a terra fuori ${b}`)].slice(0, 4).join('; ') || 'un passo non è finito'}`);
+    if (score < bestScore) (best = result), (bestScore = score);
+  }
+  if (!best) throw new Error(`nessun seme regge il complesso ${mod.setting}/${m.name}: ${why.slice(0, 3).join(' | ')}`);
+  best.info.problems = why.slice(0, 8);
+  best.ms.total = performance.now() - t0;
+  return best;
+}
+
+/** A record's boxes at the height of the universe's storeys (D3 A): z from the bricks' 32 to `storey`. */
+function scaledRecord(r: FabricRecord, storey: number): FabricRecord {
+  if (storey === STOREY) return r;
+  const z = (v: number) => Math.floor((v * storey) / STOREY);
+  return { ...r, bays: r.bays.map((b) => (b.props ? { ...b, props: b.props.map((p) => ({ ...p, box: [p.box[0], p.box[1], z(p.box[2]), p.box[3], p.box[4], z(p.box[5] + 1) - 1] as typeof p.box })) } : b)) };
+}
+
+/**
+ * The function of the room a voxel of a complex stands in (the bay under a body's feet, on its storey), from the record: what the furnishing
+ * reads to match the Scenografo's rules by function (`InteriorRule.use`).
+ */
+export function roomUseAt(info: Pick<ComplexInfo, 'record' | 'storey'>): (x: number, y: number, z: number) => RoomUse | undefined {
+  const byBay = new Map<string, RoomUse>();
+  for (const r of info.record.rooms) if (r.use) for (const [bx, by, bz] of r.bays) byBay.set(`${bx},${by},${bz}`, r.use);
+  return (x, y, z) => byBay.get(`${Math.floor(x / BAY)},${Math.floor(y / BAY)},${Math.floor(z / info.storey)}`);
+}
+
+/** The local models' choice of a massing for a ground (rule 7: by weight, from the place), or undefined if the module has none of it. */
+export function massingFor(mod: ComplexModule, ground: ComplexGround, pick: number): MassingSpec | undefined {
+  const list = mod.massings.filter((m) => m.ground === ground && (m.weight ?? 1) > 0);
+  const total = list.reduce((n, m) => n + (m.weight ?? 1), 0);
+  if (!total) return undefined;
+  let at = (pick % 1_000_000) / 1_000_000 * total;
+  for (const m of list) {
+    at -= m.weight ?? 1;
+    if (at < 0) return m;
+  }
+  return list[list.length - 1];
+}
