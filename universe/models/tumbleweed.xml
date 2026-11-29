@@ -1,0 +1,28 @@
+<!-- Tumbleweed (T551, ADR-0294: the seed's thing the wind rolls, written by hand): a ball of dry brush, hollow. The seed picks where a few
+     tips start on the ball's shell and how they wander along it, curling into twigs; the shell is never full, so the light passes through. -->
+<sequence values="BTSDVr" size="14 14 14" name="Cespuglio rotolante">
+  <color symbol="T" value="b8955e" name="sterpi"/>
+  <color symbol="S" value="d6b884" name="sterpi chiari"/>
+  <color symbol="D" value="86663b" name="sterpi scuri"/>
+  <color symbol="V" hidden="True" name="il guscio della palla"/>
+  <color symbol="r" hidden="True" name="punta di uno sterpo"/>
+  <!-- The shell: a ball of 13 with a hollow of 7 inside it -->
+  <ellipsoid at="7 7 0" size="13 13 13" color="V"/>
+  <ellipsoid at="7 7 3" size="7 7 7" color="B"/>
+  <!-- The tips: from eight to ten, anywhere on the shell -->
+  <one steps="8" in="V" out="r"/>
+  <prl steps="1" in="V" out="r" p="0.004"/>
+  <!-- The twigs: every tip wanders along the shell, leaving brush behind -->
+  <one steps="260" symmetry="(xyz)">
+    <rule in="rV" out="Tr"/>
+    <rule in="r* *V" out="T* *r"/>
+  </one>
+  <all in="r" out="T"/>
+  <!-- A few loose sprigs where the twigs left the shell bare -->
+  <prl steps="1" in="V" out="T" p="0.07"/>
+  <all in="V" out="B"/>
+  <prl steps="1">
+    <rule in="T" out="S" p="0.3"/>
+    <rule in="T" out="D" p="0.2"/>
+  </prl>
+</sequence>

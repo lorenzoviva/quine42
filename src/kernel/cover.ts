@@ -17,6 +17,7 @@
 
 import { hash32, hashStr } from './rng';
 import { cleanText } from './cleantext';
+import { readWindborne, windborneErrors, type Windborne } from './windborne';
 
 /**
  * A kind of cover of a terrain: a program of `models/` (class `cover`) and how many of it stand on a tile, on average. A kind the library
@@ -29,6 +30,11 @@ export interface CoverKind {
   name?: string;
   /** What it shows, for the Landscaper (T546): a tuft of what grass, what stones. */
   look?: string;
+  /**
+   * What the wind takes from it (T551, ADR-0294): at most two kinds of particles (the leaves of a shrub, the fluff of a tuft), only how it
+   * looks; unsaid, what its program's id says (`sheddingOf`); an empty list, none. Never a thing of the world: that is the terrain's.
+   */
+  windborne?: Windborne[];
 }
 
 /** The prefix of the programs of cover the kernel names (T546): `cover-` and the words of their name. */
@@ -100,7 +106,9 @@ export function readCover(raw: unknown): CoverKind[] | null | undefined {
     // What a kind still to sculpt is (T546): kept where it is a text, dropped where it is not.
     const name = coverText((k as { name?: unknown }).name, COVER_TEXT.name);
     const look = coverText((k as { look?: unknown }).look, COVER_TEXT.look);
-    out.push({ model, density: d, ...(name ? { name } : {}), ...(look ? { look } : {}) });
+    // What the wind takes from it (T551): kept where it is a list of particles (an empty one too: it says none).
+    const wind = readWindborne((k as { windborne?: unknown }).windborne, false);
+    out.push({ model, density: d, ...(name ? { name } : {}), ...(look ? { look } : {}), ...(wind !== undefined ? { windborne: wind ?? [] } : {}) });
   }
   return out.length ? out : null;
 }
@@ -127,6 +135,8 @@ export function coverErrors(code: string, raw: unknown): string[] {
     const { name, look } = k as { name?: unknown; look?: unknown };
     if (name !== undefined && !coverText(name, COVER_TEXT.name)) errors.push(`tile "${code}": cover.name è un testo di una riga, al più ${COVER_TEXT.name} caratteri`);
     if (look !== undefined && !coverText(look, COVER_TEXT.look)) errors.push(`tile "${code}": cover.look è un testo di una riga, al più ${COVER_TEXT.look} caratteri`);
+    // What the wind takes from it (T551): particles only, at most two kinds.
+    errors.push(...windborneErrors(code, (k as { windborne?: unknown }).windborne, 'cover'));
   }
   return errors;
 }

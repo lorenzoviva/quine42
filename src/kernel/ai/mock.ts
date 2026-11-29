@@ -18,6 +18,7 @@ import { parseXml, type XmlElement } from '../../mj/xml';
 import { RESERVED_PART_SYMBOLS } from '../worldparts';
 import { mockVesselProgram } from './mockVessel';
 import { vehicleMediumIn } from '../vehicleclaim';
+import { saysDrift } from '../windborne';
 import { STRATA_EXAMPLE } from '../strata';
 
 const PLACES: Record<string, { nouns: string[]; descr: string[] }> = {
@@ -878,9 +879,10 @@ export class MockAiModels implements AiModels, DecisionModels {
     const objects: Array<{ module: string; where: string }> = [];
     // In the order of the ids of before T307b (`obj.letto`, not `obj.bed`): the offline worlds of the seed stay the ones they were.
     const legacy = (id: string) => italianName('moduli-seme', id);
-    // A vehicle the catalogue offers (T487) is apart: only where it can move, and the draws of the rest stay the ones they were.
+    // A vehicle the catalogue offers (T487) is apart: only where it can move, and the draws of the rest stay the ones they were. What the wind
+    // carries (T551) too: the kernel rolls it over the terrains that say it, the offline cartographer never puts it in a plan.
     const ride = ctx.catalog.find((m) => m.kind === 'vehicle');
-    for (const m of [...ctx.catalog].filter((x) => x.kind !== 'vehicle').sort((a, b) => (legacy(a.id) < legacy(b.id) ? -1 : legacy(a.id) > legacy(b.id) ? 1 : 0))) {
+    for (const m of [...ctx.catalog].filter((x) => x.kind !== 'vehicle' && !saysDrift(x.name)).sort((a, b) => (legacy(a.id) < legacy(b.id) ? -1 : legacy(a.id) > legacy(b.id) ? 1 : 0))) {
       if (objects.length >= 6) break;
       const p = m.kind === 'furniture' ? 0.45 : m.kind === 'npc' ? 0.35 : 0.25;
       if (rng.chance(p)) objects.push({ module: m.id, where: m.kind === 'furniture' ? 'inside' : 'outside' });
@@ -957,7 +959,9 @@ export class MockAiModels implements AiModels, DecisionModels {
     const controls = c.controls ?? [];
     // A vehicle (T487): a barge's numbers, a cart's; the draught shallow, it floats on every water.
     const ride = c.vehicle && c.vehicle !== 'none' ? { vehicle_speed: c.vehicle === 'land' ? 3 : 2.5, vehicle_accel: 1, vehicle_turn: 0.7, ...(c.vehicle === 'water' ? { draught: 'shallow' } : {}) } : {};
-    return { solid: !npc && !item, pushable: false, mass: npc ? 70 : item ? 0.5 : 40, friction: 0.6, radius: npc ? 0.35 : item ? 0.25 : 0.45, speed: npc ? 1.1 : 0, weight: item ? 1 : 0, stackable: item && EDIBLE.includes(words(c.name ?? '')[0] ?? ''), max_stack: 10, equippable: item && !controls.some((x) => x.action === 'use'), ...ride };
+    // A careful physicist (T551): what the wind rolls (a tumbleweed) is light, pushed, and drifts.
+    const rolls = c.type === 'object' && !(c.vehicle && c.vehicle !== 'none') && (saysDrift(c.name) || saysDrift(c.description));
+    return { solid: !npc && !item && !rolls, pushable: rolls, mass: npc ? 70 : item ? 0.5 : rolls ? 0.4 : 40, friction: rolls ? 0.3 : 0.6, radius: npc ? 0.35 : item ? 0.25 : rolls ? 0.32 : 0.45, speed: npc ? 1.1 : 0, weight: item ? 1 : 0, stackable: item && EDIBLE.includes(words(c.name ?? '')[0] ?? ''), max_stack: 10, equippable: item && !controls.some((x) => x.action === 'use'), ...ride, ...(rolls ? { drift: 0.8 } : {}) };
   }
 
   private code(c: Concept): string {
