@@ -3,26 +3,27 @@
 > La fotografia che l'orchestratore riscrive e che chi lo sostituisce legge per prima (`orchestra.md`, punto 7): sotto le 75 righe, niente diario.
 > Gli eventi sono in [`orchestrazione.md`](orchestrazione.md).
 
-Aggiornato il 29/11/2026 16:33 CET, epoca 847 (claude). Crediti: vedi `stato`.
+Aggiornato il 29/11/2026 16:47 CET, epoca 848 (claude). Crediti: vedi `stato`.
 
 ## Stato attuale
 
 - **Orchestratore su `claude`** (epoca 843, dopo il reset).
-- **Obiettivo imminente (scadenza 1/12):** chiudere la catena **M** (`T591`-`T595` a p1, più `T596`-`T598` a p1) prima di rigenerare dal seme coi **~36,53 $ residui** di crediti API Anthropic (63,47 $ / 100 $ già spesi sul giro `a1` di 5 universi, finito il 28/11). `T595` integrato il 29/11 15:53; restano `T596`-`T598` (termine 30/11 22:00 CET).
+- **Obiettivo imminente (scadenza 1/12):** chiudere la catena **M** (`T591`-`T595` a p1, più `T596`-`T598` a p1) prima di rigenerare dal seme coi **~36,53 $ residui** di crediti API Anthropic (63,47 $ / 100 $ già spesi sul giro `a1` di 5 universi, finito il 28/11). `T595` integrato il 29/11 15:53; `T598` integrato il 29/11 16:46; restano `T596`, `T597` (termine 30/11 22:00 CET).
 - **Catena A1 (allineamento MJ, step 44):** chiusa (T525-T539 + T571 integrati).
-- **Strutture modulari (step 44, catena M):** **T591 (M1, ADR-0295)**, **T592 (M2, ADR-0297)**, **T593 (M3, ADR-0299, kernel 0.12.11)** **T594 (M4, ADR-0301, via T607, kernel 0.12.13)** e **T595 (M5, quartieri, ADR-0302, kernel 0.12.14)** integrati. **T598** (sottosuolo) in corso; **T596** (M6) e **T597** (M7) pronti a p1.
+- **Strutture modulari (step 44, catena M):** **T591 (M1, ADR-0295)**, **T592 (M2, ADR-0297)**, **T593 (M3, ADR-0299, kernel 0.12.11)** **T594 (M4, ADR-0301, via T607, kernel 0.12.13)** e **T595 (M5, quartieri, ADR-0302, kernel 0.12.14)** integrati. **T598** (studio del sottosuolo, catena U1-U4 ~22 %) integrato, domande D1-D6 all'autore; **T596** (M6) in corso, **T597** (M7) pronto a p1.
 - **Terreno 3D e copertura (step 45):** rilievo vero, fondale, cascate, strati, regola 10 e copertura C1-C10 (`T545`-`T553`, `T600`) integrati (kernel 0.12.9). Proposto `T604` (rune per terra in molti, p3, da approvare).
 - **Fasi e piattaforma:** Fase I/II in corso (run #2: `T510`-`T514` integrati; `T512` motorino, ADR-0300, kernel 0.12.12); via diretta Anthropic (`T585`, `T587`) integrata; Fase IV open beta preparata (da provare su VM con `T45f`). Acqua/spazio (step 37): restano `T444`, `T450`.
 
 ## Pronti e priorità
 
-- **In corso:** `T598` (`claude`, p1, high), `T596` (`claude`, M6, prova pagata a 4 $ sulla via diretta). `T609`, `T608` e `T580` integrati il 29/11 16:32 (nucleo di AGENTS.md breve, ADR-0303).
+- **In corso:** `T596` (`claude`, M6, prova pagata a 4 $ sulla via diretta), `T581` e `T584` (`neon`, max).
 - **Pronti in coda:** p1 `T597` (`claude`, 5 %); p3 `T520`; p4 `T481`, `T483` (`claude`).
 - **Da approvare:** `T369`, `T604`.
 - **Crediti al 29/11 15:55 CET:** `claude` settimana 99 % (reset 3/12 16:59 CET), 5h 90 % (reset 20:19 CET), slot 3; API Anthropic 63,47 $ / 100 $; `agy` 75 % settimana, 89 % 5h (reset 15:58 CET).
 
 ## Attese dall'autore
 
+- **D1-D6 di T598** (sottosuolo: proporzioni metro, reti fra blocchi, tombini, dove, chi scrive la massa, catena U1-U4): chieste il 29/11 16:47, consigli tutti A.
 - **Approvazioni pendenti:** `T369`, `T604` (rune per terra in molti, p3).
 - **Rigenerazione dal seme (decisa 29/11 03:15):** `T591`-`T595` integrati: ora l'autore può decidere quali universi e con che tetto sui ~36,53 $ API residui (niente task, niente `--rigenera` della casa comune; termine 30/11 22:00 CET).
 - **Aperte a lungo termine:** D3.4 (Fase VI), `T45f` (`domande/T45f.md`), V1-V12 di D35 prima del lancio.
@@ -36,5 +37,5 @@ Aggiornato il 29/11/2026 16:33 CET, epoca 847 (claude). Crediti: vedi `stato`.
 
 ## Ultime 2 epoche
 
+- **848 (claude):** `T598` integrato, chieste D1-D6.
 - **847 (claude):** integrati `T609`, `T608`, `T580` (ADR-0303).
-- **843 (claude):** `T595` integrato (kernel 0.12.14); `T596`, `T597` sbloccati.
