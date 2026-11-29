@@ -1599,6 +1599,10 @@ strati del mondo e programma degli strati di ogni ambiente (`genesis.strata`, pr
   `MAX_UNCOVERED` a luogo, rimessa a ogni caricamento con l'origine `<luogo>#u…`), mai più disegnata come copertura; ai client sottili solo le
   chiavi (`ChunkView.uncovered`, `readUncoveredKeys`). Da Lua `world.cover_at` e `world.uncover`. `tests/copertura.test.ts`; le foto e le
   misure del frame in `docs/catture/T545/`, `node lab/scripts/misura-frame.mjs <porta> --sottobosco --gioco`.
+  **In molti** (T600, kernel 0.12.9) ogni client sparge e disegna da sé ciò che il terreno dice del suo aspetto: `grain`, `cover`, `inset`, `align`,
+  `windborne` e `cut` (solo perché un terreno che scava non prende il rientro del nome: la terra la muove il server, `ChunkView.ramps`) sono in
+  `TILE_FIELDS`, l'interruttore `coverByName` in `MANIFEST_FIELDS` (`src/session/files.ts`, regola 8f); lo specchio tiene le caselle delle rune
+  per terra (`runeTiles`) come da solo. `tests/copertura-in-molti.test.ts`.
 - **Il Paesaggista della copertura** (ADR-0275, T546, C2 di `docs/design/terreno-ricco.md`, kernel 0.10.47): chi la sceglie e chi la scolpisce.
   **Alla Genesi** il Cartografo (`genesis.cover`, `chooseCover` in `src/kernel/agents/cover.ts`, dopo la fisica dei terreni) dà a ogni terreno
   della terra che si cammina, dal nome e dalla descrizione, al più tre tipi fra le coperture della libreria (`coverLibrary`) o nuovi, col
