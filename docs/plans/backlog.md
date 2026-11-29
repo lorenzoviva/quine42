@@ -7573,3 +7573,13 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Browser: no (T592 è già stato verificato nel browser).
 - Quando è fatto: commit su `task/T603`; poi l'orchestratore integra T603, e `integra T592` toglie worktree e branch. Sicurezza: nessuna superficie nuova.
 - Dipende da: —
+
+### T604 · In multigiocatore le rune generate per terra non arrivano ai client (senza `pos`) — `da fare`
+- Pipeline: claude · sforzo high · stima 3% · priorità 3
+- Step: 45
+- Contesto: trovato da T600 e non corretto: in una partita di molti le rune che il mondo genera per terra non arrivano ai client sottili, perché non hanno `pos` (il filo le scarta o il client non sa dove disegnarle). Nasce da T600: `dossier T600`, `traccia T600`. Regola 8f: ciò che esce è un elenco.
+- Cosa fare: trovare dove le rune per terra perdono la posizione nel passaggio al client (`src/session/`, lo specchio del kernel), dar loro la posizione che hanno nel mondo senza far uscire campi non nominati; un test del filo che un client sottile riceva e veda le rune per terra come il server.
+- Test: test del filo in `tests/`, suite intera e typecheck coi turni.
+- Browser: sì, due schede in multigiocatore, le rune per terra visibili nel client del giocatore.
+- Quando è fatto: commit su `task/T604`. Sicurezza: da dire nell'esito (tocca `src/session/`).
+- Dipende da: T600.
