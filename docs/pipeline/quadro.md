@@ -3,20 +3,20 @@
 > La fotografia che l'orchestratore riscrive e che chi lo sostituisce legge per prima (`orchestra.md`, punto 7): sotto le 75 righe, niente diario.
 > Gli eventi sono in [`orchestrazione.md`](orchestrazione.md).
 
-Aggiornato il 29/11/2026 11:45 CET, epoca 835 (claude). Crediti: vedi `stato`.
+Aggiornato il 29/11/2026 12:35 CET, epoca 836 (claude). Crediti: vedi `stato`.
 
 ## Stato attuale
 
 - **Orchestratore di nuovo su `claude`** (epoca 835): settimana `week all models` 6 %, 5h 94 % (reset 16:00 CET).
 - **Obiettivo imminente (scadenza 1/12):** chiudere la catena **M** (`T591`-`T595` a p1) prima di rigenerare dal seme coi **~36,53 $ residui** di crediti API Anthropic (63,47 $ / 100 $ già spesi sul giro `a1` di 5 universi, finito il 28/11). Termine di sicurezza: se `T595` non è integrato entro il **30/11 22:00 CET**, si rigenera comunque.
 - **Catena A1 (allineamento MJ, step 44):** chiusa (T525-T539 + T571 integrati).
-- **Strutture modulari (step 44, catena M):** **T591 (M1, ADR-0295)** e **T592 (M2, ADR-0297)** integrati (kernel 0.12.8). **T593 (M3, ADR-0299, kernel 0.12.11)** integrato (`34eb9cc2`; il Concilio che scrive le tipologie passa a M5). **T594 (M4)** in corso su `claude`; pronto `T598` (sottosuolo, p3); bloccati `T595`-`T597`.
+- **Strutture modulari (step 44, catena M):** **T591 (M1, ADR-0295)** e **T592 (M2, ADR-0297)** integrati (kernel 0.12.8). **T593 (M3, ADR-0299, kernel 0.12.11)** integrato (`34eb9cc2`; il Concilio che scrive le tipologie passa a M5). **T594 (M4)** finito, `integra` fermo sui conflitti con T593: **T607** (p0, `claude`) li risolve, kernel 0.12.12; pronto `T598` (sottosuolo, p3); bloccati `T595`-`T597`.
 - **Terreno 3D e copertura (step 45):** rilievo vero, fondale, cascate, strati, regola 10 e copertura C1-C10 (`T545`-`T553`, `T600`) integrati (kernel 0.12.9). Proposto `T604` (rune per terra in molti, p3, da approvare).
 - **Fasi e piattaforma:** Fase I/II in corso (run #2: `T510`, `T511` ADR-0298 kernel 0.12.10, `T513`, `T514` integrati; pronto `T512`); via diretta Anthropic (`T585`, `T587`) integrata; Fase IV open beta preparata (da provare su VM con `T45f`). Acqua/spazio (step 37): restano `T444`, `T450`.
 
 ## Pronti e priorità
 
-- **In corso:** `T594` (M4, p1, `claude`).
+- **In corso / pronto:** `T607` (integrare T594, p0, `claude`); poi `integra T607`, `integra T594`, e parte `T595` (M5).
 - **Pronti in coda (tutti su `claude`):** p3 `T512`, `T520`, `T580`, `T598`; p4 `T481`, `T483`.
 - **Da approvare:** `T369`, `T604`.
 - **Crediti al 29/11 11:00 CET:** `claude` 5h 0 % (reset 11:00 CET), settimana Opus 1 % (`week all models` 7 %, reset 3/12 17:00 CET); API Anthropic 63,47 $ / 100 $ (generatore acceso, fermo: nessun universo in coda); `agy` Gemini/Neon/Hydrogen 78 % settimana, 100 % 5h (reset 15:56 CET); `agy-opus` 100 %.
@@ -36,5 +36,5 @@ Aggiornato il 29/11/2026 11:45 CET, epoca 835 (claude). Crediti: vedi `stato`.
 
 ## Ultime 2 epoche
 
+- **836 (claude):** `T594` finito, conflitti con T593 → `T607` (p0).
 - **835 (claude):** `T593` integrato; `T594` lanciato.
-- **833 (neon):** subentro per `claude` sotto il 2 %; `T593` in pausa sul limite 5h.
