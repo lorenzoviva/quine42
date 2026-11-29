@@ -31,6 +31,11 @@
 //   --giro <nome>                      a run of its own (T436): its progress in universes/.generation/<universo>.rigenera-modelli-<nome>.json,
 //                                      so types and environments a run of the generator did are done again; the generator's file stays
 //
+// The repair of the terrains (T553, ADR-0295): `npm run genera -- <universo> --rigenera terreno [--modelli <n>] [--tetto <%>]` gives a universe of
+// before the cover, the wind and the arms of its lines by the Council (the Cartographer chooses for the terrains that say none, the Landscaper
+// sculpts the covers and the arms the library lacks) instead of the seed's by the names; what its terrains say stays. Tag of before
+// `prima-della-rigenerazione-terreno`, progress in universes/.generation/<universo>.rigenera-terreno.json; the universe's own Sculptor.
+//
 // Local only: it never runs on the production server (which does not have it) and never on a universe with a world lit.
 
 import { execFile } from 'node:child_process';
@@ -56,7 +61,8 @@ import { CLASSES } from '../../src/mj/classes';
 import type { MjNode } from '../../src/kernel/mj';
 import { INTERNAL_HEADER, prepareUniverse, SEED_FILE, seedHashes, UniverseChunks, UniverseClient, type UniverseSnapshot } from '../../src/kernel/universes';
 import { DeferredModels, deferredTable, runDeferred, StepChunks, StepGate, type DeferredOutcome, type DeferredStorage, type WeeklyUsage } from '../../src/kernel/deferred';
-import { BEFORE_REGENERATION, REGEN_CLASSES, REGEN_EFFORT, REGEN_MODEL, REGEN_MODES, regenerationSteps, regenKind, type RegenMode } from '../../src/kernel/regenerate';
+import { terrainRepairSteps } from '../../src/kernel/terrainrepair';
+import { beforeTag, REGEN_CLASSES, REGEN_EFFORT, REGEN_MODEL, REGEN_MODES, regenerationSteps, regenKind, type RegenMode } from '../../src/kernel/regenerate';
 import { serverPath } from '../../server/folders';
 import { AnthropicGate, anthropicSettings } from '../../server/anthropicProxy';
 import { AnthropicAiModels, ANTHROPIC_MODELS, EFFORTS, isClaude, type Effort } from '../../src/kernel/ai/anthropic';
@@ -321,8 +327,9 @@ export async function regenerateUniverse(o: RegenerateOptions): Promise<Deferred
     // Nobody serving the queue: every call would wait an hour and fail; better to say it now (the pipeline starts the queue with the command).
     if (!o.queue && !direct && !(await queueServed(o.dir, o.queueWait ?? QUEUE_WAIT_MS))) return failed('nessuno serve la coda degli abbonamenti (npm run abbonamento)');
     const up = await prepared(o, client, snap, async () => {
-      const tag = await tagUniverse(path.join(o.dir, o.name), BEFORE_REGENERATION);
-      o.log?.(tag === 'made' ? `lo stato di prima resta nella storia dell'universo: tag ${BEFORE_REGENERATION}` : tag === 'there' ? `tag ${BEFORE_REGENERATION}: c'era già, resta dov'era` : `nessun commit da segnare con ${BEFORE_REGENERATION}`);
+      const before = beforeTag(mode);
+      const tag = await tagUniverse(path.join(o.dir, o.name), before);
+      o.log?.(tag === 'made' ? `lo stato di prima resta nella storia dell'universo: tag ${before}` : tag === 'there' ? `tag ${before}: c'era già, resta dov'era` : `nessun commit da segnare con ${before}`);
     });
     if ('esito' in up) return up;
     if (o.giro !== undefined && !RUN_NAME_RE.test(o.giro)) return failed(`nome del giro non valido: ${o.giro}`);
@@ -341,13 +348,14 @@ export async function regenerateUniverse(o: RegenerateOptions): Promise<Deferred
       luoghi: 0,
       interrupted: o.interrupted,
       log: o.log,
-      steps: (k, done) => regenerationSteps(k, { ...(o.classi ? { classes: o.classi } : {}), ...(o.tipi ? { only: o.tipi } : {}), ...(o.modelli !== undefined ? { max: o.modelli } : {}), ...(o.ambienti ? { environments: o.ambienti } : {}), model, seedLayouts: layouts, log: o.log }, done),
+      steps: (k, done) => mode === 'terreno' ? terrainRepairSteps(k, { ...(o.modelli !== undefined ? { max: o.modelli } : {}), log: o.log }, done) : regenerationSteps(k, { ...(o.classi ? { classes: o.classi } : {}), ...(o.tipi ? { only: o.tipi } : {}), ...(o.modelli !== undefined ? { max: o.modelli } : {}), ...(o.ambienti ? { environments: o.ambienti } : {}), model, seedLayouts: layouts, log: o.log }, done),
     });
   });
 }
 
 const USAGE = [
   'uso: npm run genera -- <universo> [--partita singola|multigiocatore] [--tema <id> | --testo "<testo>"] [--luoghi <n>] [--modelli <n>] [--brani <n>] [--tetto <%>] [--modello <id>] [--sforzo <livello>] [--via diretta|coda] [--env <file>] [--universi <cartella>]',
+  '     npm run genera -- <universo> --rigenera terreno [--modelli <n>] [--tetto <%>] [--via diretta|coda] [--env <file>] [--universi <cartella>]',
   '     npm run genera -- <universo> --rigenera modelli [--tipi <id,…>] [--classi <classe,…>] [--modelli <n>] [--tetto <%>] [--modello <id>] [--sforzo <livello>] [--ambienti <id,…>] [--giro <nome>] [--via diretta|coda] [--env <file>] [--universi <cartella>]',
 ].join('\n');
 

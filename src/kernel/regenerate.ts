@@ -24,9 +24,12 @@ import { vehicleSpecOf, type VehicleMedium } from './vehicle';
 import { COUNCIL_ORIGINS, vehicleClassFor, vehicleWears } from './vehicleclaim';
 import type { Usage } from './ai/models';
 
-/** The modes of a regeneration: today only the models (`--rigenera modelli`). */
-export type RegenMode = 'modelli';
-export const REGEN_MODES: readonly RegenMode[] = ['modelli'];
+/**
+ * The modes of a regeneration: the models (`--rigenera modelli`, T411) and the terrains (`--rigenera terreno`, T553, ADR-0295: the cover, the
+ * wind and the arms of the lines by the Cartographer and the Landscaper, `terrainRepairSteps`).
+ */
+export type RegenMode = 'modelli' | 'terreno';
+export const REGEN_MODES: readonly RegenMode[] = ['modelli', 'terreno'];
 /** The name of a mode's progress beside the universes (`universes/.generation/<nome>.rigenera-modelli.json`). */
 export const regenKind = (mode: RegenMode): string => `rigenera-${mode}`;
 
@@ -40,6 +43,9 @@ export const REGEN_CLASSES: readonly string[] = ['furniture', 'structure', 'buil
 
 /** The tag the state of before stays under, in the universe's history (the author, 17/11): put once, before the first regeneration. */
 export const BEFORE_REGENERATION = 'prima-della-rigenerazione';
+
+/** The tag of the state of before of a mode (T553): the models' of T411 as it was, the terrains' its own (a universe whose models were done keeps it). */
+export const beforeTag = (mode: RegenMode): string => (mode === 'modelli' ? BEFORE_REGENERATION : `${BEFORE_REGENERATION}-${mode}`);
 
 /** The model of the CLI that sculpts, judges and furnishes (the author, T411: the stable Sculptor on Opus 5.5) and its effort, the bench's (T406, T413). */
 export const REGEN_MODEL = 'claude-opus-5-5';
