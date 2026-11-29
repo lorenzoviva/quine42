@@ -32,8 +32,9 @@ const VEHICLE_FIELDS = ['medium', 'speed', 'accel', 'turn', 'draught'];
 const OWN_FIELDS = ['components', 'singleton', 'persist'];
 const APPEARANCE_FIELDS = ['glyph', 'color', 'model', 'class', 'size'];
 const ITEM_FIELDS = ['id', 'name', 'description', 'category', 'weight', 'stack', 'tags', 'glyph', 'color', 'model', 'equippable', 'effects', 'container', 'module', 'bonus', 'slot', 'card'];
-// How a body crosses a tile (T437, ADR-0224): the client predicts its own wanderer's steps, and draws who swims.
-const TILE_FIELDS = ['name', 'color', 'solid', 'speed', 'description', 'layer', 'indoor', 'model', 'cross', 'depth', 'fatigue', 'air'];
+// How a body crosses a tile (T437, ADR-0224): the client predicts its own wanderer's steps, and draws who swims. What the wind takes from it
+// (T551, ADR-0293): the client draws the particles itself, from the wind's coarse view.
+const TILE_FIELDS = ['name', 'color', 'solid', 'speed', 'description', 'layer', 'indoor', 'model', 'cross', 'depth', 'fatigue', 'air', 'windborne'];
 const RECIPE_FIELDS = ['id', 'name', 'inputs', 'tools', 'output', 'card'];
 const RUNE_FIELDS = ['name', 'glyph', 'color', 'element', 'description', 'card'];
 const SPELL_FIELDS = ['name', 'description', 'cost', 'card'];

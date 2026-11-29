@@ -1,0 +1,27 @@
+{
+  "id": "object.tumbleweed",
+  "name": "Cespuglio rotolante",
+  "kind": "entity",
+  "version": "0.1.0",
+  "origin": "esempio",
+  "description": "Una palla di sterpi secchi che il vento fa rotolare sulla terra arida.",
+  "context": "praterie, steppe e deserti dove soffia il vento",
+  "appearance": {
+    "model": "tumbleweed",
+    "class": "bush",
+    "glyph": "@",
+    "color": "#b8955e",
+    "look": "una palla cava di sterpi secchi e intrecciati, color paglia"
+  },
+  "physics": {
+    "solid": false,
+    "pushable": true,
+    "radius": 0.32,
+    "mass": 0.4,
+    "friction": 0.3,
+    "drift": 0.85
+  },
+  "tags": [
+    "tagliabile"
+  ]
+}

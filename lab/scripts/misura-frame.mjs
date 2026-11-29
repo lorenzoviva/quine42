@@ -40,6 +40,10 @@
 // thing stands where it stood with its look), and the meadow made denser with a commit (`setCover`, four tufts a tile and more): the frame
 // with it and, past the cap, how many the layer leaves to the farther places.
 //
+// `--vento [--universo <nome>] [--tetti 1000,3000,6000,12000] [--foto <cartella>]` (T551, ADR-0293): what the wind carries. Where the
+// universe has no wind one is declared (a commit of the throwaway checkout); at the start with the camera at its farthest: the frames with the
+// particles hidden, as the terrains around shed them, then filled to each cap; then `DRIFT.moving` tumbleweeds rolled around the wanderer.
+//
 // `--strade <universo> [--foto <cartella>]` (T509): roads, sidewalks and rails of a universe of `universes/` near its start, as drawn
 // today and with the curb and the aligned rails of lab/terreno-ricco/strade.ts (photos only).
 //
@@ -198,6 +202,9 @@ const WRAP = `(() => {
   got.render = wrap(v, 'render', 'disegno: resto di render', 'render');
   got.syncChunks = wrap(v, 'syncChunks', 'disegno: luoghi (mesh del terreno)');
   got.entities = wrap(v.entities, 'update', 'disegno: entità');
+  // What the wind carries (T551): the particles on the page, the things in the tick.
+  got.windborne = wrap(v.windborne, 'update', 'disegno: ciò che il vento porta');
+  got.drift = wrap(k, 'driftTick', 'kernel: deriva (ciò che il vento porta)');
   got.runesView = wrap(v.runes, 'update', 'disegno: rune');
   got.wanderer = wrap(v.wanderer, 'update', 'disegno: viandante');
   got.corona = wrap(v.corona, 'update', 'disegno: corona');
@@ -525,7 +532,7 @@ try {
   await page.eval(RESET);
   const settled = await settle(page);
   rows.push({ ...summary(`caricamento a freddo (fino a ${settled} s dopo il kernel)`, await page.eval(TAKE)), settled, kernelAt });
-  for (const [scene, go] of Object.entries(opt('blocco') || opt('viaggio') || opt('strade') || argv.includes('--terreno') || argv.includes('--sottobosco') || argv.includes('--mesh') ? {} : SCENES)) {
+  for (const [scene, go] of Object.entries(opt('blocco') || opt('viaggio') || opt('strade') || argv.includes('--terreno') || argv.includes('--sottobosco') || argv.includes('--mesh') || argv.includes('--vento') ? {} : SCENES)) {
     await page.eval(go);
     await settle(page, 60);
     await page.eval(RESET);
@@ -655,6 +662,89 @@ automi: ${JSON.stringify(auto)}`);
     await json(`http://127.0.0.1:${debugPort}/json/close/${target.id}`).catch(() => {});
     ws.close();
     if (out) fs.writeFileSync(out, JSON.stringify({ env, rows }, null, 2));
+  } else if (argv.includes('--vento')) {
+    // What the wind carries (T551, ADR-0293): where the universe has no wind, the measure declares one (a commit of the throwaway checkout,
+    // as `--sottobosco --gioco` does with the cover); at the start with the camera at its farthest, the same hour: the frames with the
+    // particles hidden, as the world sheds them, then filled to each cap (`--tetti`, the births pushed until it is full); then the things
+    // the wind rolls, `DRIFT.moving` tumbleweeds around the wanderer. With `--foto` the photos, far and near.
+    const photos = opt('foto');
+    if (photos) fs.mkdirSync(photos, { recursive: true });
+    const shot = async (name, zoom) => {
+      if (!photos) return;
+      if (zoom) await page.eval(`window.view.zoomTo(${zoom})`);
+      await sleep(1500);
+      const { data } = await page.send('Page.captureScreenshot', { format: 'jpeg', quality: 82 });
+      fs.writeFileSync(path.join(photos, `${name}.jpg`), Buffer.from(data, 'base64'));
+      if (zoom) await page.eval('window.view.zoomTo(15)');
+      await sleep(800);
+    };
+    const windy = await page.eval(`(() => {
+      const k = window.quine;
+      k.carpet().active = false;
+      k.daylight = () => 1;
+      if (k.windId()) return { ok: true, wind: k.windId(), declared: false };
+      const r = k.applyAutomata([{ id: 'wind', family: 'wind', cell: 1, hz: 10, prevailing: [0.06, 0.03], layerHeight: 32 }], 'il vento della misura (T551)');
+      return { ok: !!r.ok, wind: k.windId(), declared: true, reason: r.reason };
+    })()`);
+    console.log(`\nvento: ${JSON.stringify(windy)}`);
+    await page.eval('window.view.zoomTo(15)');
+    await settle(page, 60);
+    const layer = (cap, boost, hidden) =>
+      page.eval(`(() => { const w = window.view.windborne; w.cap = ${cap}; w.boost = ${boost}; w.hidden = ${hidden}; const k = window.quine, c = k.wandererCarpet(); const kinds = {}; for (let dy = -24; dy < 24; dy += 2) for (let dx = -24; dx < 24; dx += 2) { const code = k.tileAt(Math.floor(c.x) + dx, Math.floor(c.y) + dy); for (const p of code === undefined ? [] : k.shedding(code).particles) kinds[p.kind] = (kinds[p.kind] ?? 0) + 1; } return { drawn: w.drawn, ms: Math.round(w.ms * 100) / 100, cap: w.cap, room: w.room, kinds }; })()`);
+    const off = await layer(0, 1, true);
+    console.log(`ciò che le terre attorno perdono nel vento (caselle campionate a due a due): ${JSON.stringify(off.kinds)}`);
+    await shot('1-senza-particelle', 0);
+    await page.eval(RESET);
+    await sleep(seconds * 1000);
+    rows.push({ ...summary('la partenza col vento, la camera più lontana, le particelle nascoste', await page.eval(TAKE)) });
+    // As the world sheds them: the default cap, the births as the terrains say.
+    const cap0 = (await layer(3000, 1, false)).cap;
+    await sleep(10_000);
+    const natural = await layer(cap0, 1, false);
+    await shot('2-le-particelle', 0);
+    await shot('2-le-particelle-vicino', 5);
+    await page.eval(RESET);
+    await sleep(seconds * 1000);
+    const naturalAfter = await layer(cap0, 1, false);
+    rows.push({ ...summary(`come il mondo le perde (${naturalAfter.drawn} particelle, tetto ${cap0})`, await page.eval(TAKE)), particles: naturalAfter });
+    console.log(`come il mondo le perde: ${natural.drawn} → ${naturalAfter.drawn} particelle, il passo dell'ultimo frame ${naturalAfter.ms} ms`);
+    for (const cap of (opt('tetti') ?? '1000,3000,6000,12000').split(',').map(Number)) {
+      let s = await layer(cap, 60, false);
+      for (let i = 0; i < 40 && s.drawn < Math.min(cap, s.room) * 0.95; i++) {
+        await sleep(500);
+        s = await layer(cap, 60, false);
+      }
+      if (cap === 6000) await shot(`3-al-tetto-${cap}`, 0);
+      await page.eval(RESET);
+      await sleep(seconds * 1000);
+      const after = await layer(cap, 60, false);
+      rows.push({ ...summary(`al tetto ${cap} (${after.drawn} particelle, le nascite spinte)`, await page.eval(TAKE)), particles: after });
+    }
+    await layer(cap0, 1, false);
+    // The things the wind rolls: as many as the kernel moves, around the wanderer, on what the wind blows over.
+    const rolled = await page.eval(`(() => {
+      const k = window.quine, c = k.wandererCarpet(), m = k.modules.get('object.tumbleweed');
+      if (!m) return { ok: false };
+      const ids = [];
+      for (let i = 0; i < 32 && ids.length < 32; i++) {
+        const a = (i / 32) * Math.PI * 2, r = 3 + (i % 4) * 2;
+        const x = c.x + Math.cos(a) * r, y = c.y + Math.sin(a) * r;
+        if (k.tileAt(Math.floor(x), Math.floor(y)) === undefined) continue;
+        ids.push(k.spawnModuleEntity(m, x, y));
+      }
+      window.__t551 = { ids, from: ids.map((id) => ({ ...k.ecs.get(id, 'pos') })) };
+      return { ok: true, n: ids.length };
+    })()`);
+    await settle(page, 30);
+    await shot('4-i-cespugli-rotolanti-vicino', 6);
+    await page.eval(RESET);
+    await sleep(seconds * 1000);
+    const went = await page.eval(`(() => { const k = window.quine, t = window.__t551; return t.ids.map((id, i) => { const p = k.ecs.get(id, 'pos'); return p ? Math.hypot(p.x - t.from[i].x, p.y - t.from[i].y) : -1; }); })()`);
+    const mean = went.filter((d) => d >= 0).reduce((a, d) => a + d, 0) / Math.max(1, went.filter((d) => d >= 0).length);
+    rows.push({ ...summary(`i cespugli rotolanti (${rolled.n}, in media ${mean.toFixed(1)} caselle fatte) e le particelle`, await page.eval(TAKE)), rolled, went });
+    await json(`http://127.0.0.1:${debugPort}/json/close/${target.id}`).catch(() => {});
+    ws.close();
+    if (out) fs.writeFileSync(out, JSON.stringify({ env, windy, rows }, null, 2));
   } else if (argv.includes('--sottobosco') && argv.includes('--gioco')) {
     // The game's cover (T545): the layer of the window hidden, then shown, at the start with the camera at its farthest.
     const photos = opt('foto');

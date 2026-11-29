@@ -152,11 +152,15 @@ export function readWindView(raw: unknown): WindView | undefined {
 
 /**
  * The wind of a view at a point of the world (tiles), in the world's units: between the middles of its cells, as a texture reads it; beyond
- * its window the prevailing wind.
+ * its window the prevailing wind. Into `out` where it is given (T551: the particles ask it thousands of times a frame), else a new pair.
  */
-export function windInView(view: WindView, bytes: Uint8Array, x: number, y: number): [number, number] {
+export function windInView(view: WindView, bytes: Uint8Array, x: number, y: number, out: [number, number] = [0, 0]): [number, number] {
   const fx = (x - view.x) / view.cell - 0.5, fy = (y - view.y) / view.cell - 0.5;
-  if (!(fx >= -0.5 && fy >= -0.5 && fx <= view.w - 0.5 && fy <= view.h - 0.5)) return [view.p[0], view.p[1]];
+  if (!(fx >= -0.5 && fy >= -0.5 && fx <= view.w - 0.5 && fy <= view.h - 0.5)) {
+    out[0] = view.p[0];
+    out[1] = view.p[1];
+    return out;
+  }
   const i0 = Math.max(0, Math.min(view.w - 1, Math.floor(fx))), j0 = Math.max(0, Math.min(view.h - 1, Math.floor(fy)));
   const i1 = Math.min(view.w - 1, i0 + 1), j1 = Math.min(view.h - 1, j0 + 1);
   const u = Math.max(0, Math.min(1, fx - i0)), v = Math.max(0, Math.min(1, fy - j0));
@@ -166,7 +170,9 @@ export function windInView(view: WindView, bytes: Uint8Array, x: number, y: numb
     const bottom = at(i0, j1, k) * (1 - u) + at(i1, j1, k) * u;
     return top * (1 - v) + bottom * v;
   };
-  return [lerp(0), lerp(1)];
+  out[0] = lerp(0);
+  out[1] = lerp(1);
+  return out;
 }
 
 // --- Base64, without the browser's nor Node's ----------------------------------------------------------------------------------------

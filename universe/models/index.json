@@ -1112,5 +1112,10 @@
   "class": "arm",
   "name": "Tubo",
   "author": "procedurale, a mano (T549, i bracci del seme)"
+ },
+ "tumbleweed": {
+  "class": "bush",
+  "name": "Cespuglio rotolante",
+  "author": "procedurale, a mano (T551, ciò che il vento porta)"
  }
 }

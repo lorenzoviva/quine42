@@ -36,6 +36,7 @@ import { coverErrors } from './cover';
 import { insetErrors } from './inset';
 import { cutErrors } from './cut';
 import { alignErrors } from './align';
+import { driftErrors, windborneErrors } from './windborne';
 import { streetErrors } from './streets';
 import { vehicleSpecErrors, type VehicleMedium } from './vehicle';
 import { vehicleClaimErrors } from './vehicleclaim';
@@ -414,6 +415,8 @@ export class Validator {
       for (const k of ['radius', 'mass', 'friction', 'speed'])
         if (m.physics[k] !== undefined && (typeof m.physics[k] !== 'number' || !Number.isFinite(m.physics[k]))) err(`physics.${k} deve essere un numero`);
       if (m.physics.radius !== undefined && (m.physics.radius < 0.1 || m.physics.radius > 0.6)) err('physics.radius deve stare tra 0.1 e 0.6');
+      // How much the world's wind carries it (T551): 0-1, only for something light.
+      for (const e of driftErrors(m.physics)) err(e);
     }
     if (m.spawn) {
       const s = m.spawn;
@@ -458,6 +461,8 @@ export class Validator {
         if (t && typeof t === 'object') for (const e of cutErrors(code, t)) errors.push(`${path}: ${e}`);
         // Its alignment (T549, ADR-0280): only how it looks, `line` or `none`, a line only on the ground, a wall or the vegetation.
         if (t && typeof t === 'object') for (const e of alignErrors(code, t)) errors.push(`${path}: ${e}`);
+        // What the wind takes from it (T551, ADR-0293): particles of a kind the kernel knows (the spray only of a liquid) or a thing of the world.
+        if (t && typeof t === 'object') for (const e of windborneErrors(code, t.windborne, 'tile', t.layer === 'liquid')) errors.push(`${path}: ${e}`);
       }
     }
     if (m.strata !== undefined) for (const e of strataErrors(m.strata)) err(e);

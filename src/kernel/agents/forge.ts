@@ -18,6 +18,7 @@ import { ownModelId } from '../modeldirector';
 import { AGENTS, type AgentId, type Council } from './council';
 import { VEHICLE_LIMITS, VEHICLE_MEDIA, type VehicleMedium } from '../vehicle';
 import { vehicleClassFor, vehicleFor, vehicleMediumIn } from '../vehicleclaim';
+import { DRIFT, readDrift } from '../windborne';
 
 export type ForgeOrigin = 'genesi' | 'agente' | 'cartografo' | 'combinazione';
 
@@ -115,6 +116,8 @@ export interface PhysicsSpec {
   vehicle_accel?: number;
   vehicle_turn?: number;
   draught?: string;
+  /** How much the world's wind carries it (T551, ADR-0293), 0-1: only a light, dry thing (a tumbleweed); 0 or nothing for the rest. */
+  drift?: number;
   note?: string;
 }
 
@@ -207,6 +210,7 @@ const PHYSICS_SCHEMA: Schema = {
     vehicle_accel: { type: 'NUMBER', description: `only for a vehicle: how fast it gathers way, tiles a second squared (${VEHICLE_LIMITS.accel.join('-')})` },
     vehicle_turn: { type: 'NUMBER', description: `only for a vehicle: how fast its bow turns at full way, radians a second (${VEHICLE_LIMITS.turn.join('-')})` },
     draught: { type: 'STRING', enum: ['shallow', 'deep'], description: 'only for a vehicle on the water: shallow floats on every water, deep only on the sea' },
+    drift: { type: 'NUMBER', description: `only for a light, dry thing the world's wind rolls or carries over the ground (a tumbleweed 0.8, a heap of dry leaves 0.4), at most ${DRIFT.maxMass} of mass: how much the wind carries it, 0-1; 0 or nothing for everything else` },
     note: { type: 'STRING' },
   },
   required: ['solid', 'pushable', 'mass', 'friction', 'radius', 'speed', 'weight', 'stackable', 'max_stack', 'equippable'],
@@ -364,6 +368,9 @@ export function assembleManifest(id: string, concept: Concept, physics: PhysicsS
   if (concept.type === 'object' && concept.container) m.container = { size: Math.round(clamp(concept.container.capacity, 2, 16, 6)), loot: slug(concept.container.loot || 'comune') };
   // A chest that cannot be opened is incoherent: furniture that holds things always does.
   else if (concept.type === 'object' && FURNITURE.test(concept.name)) m.container = { size: 8, loot: /credenz|madia|dispens|cucin|cupboard|pantry|kitchen/i.test(concept.name) ? 'cucina' : /banco|bottega|attrezz|counter|workshop|tool/i.test(concept.name) ? 'bottega' : 'cassa' };
+  // What the wind carries (T551, ADR-0293): a light thing of the world, never someone nor an item; pushed, so a wanderer walks it aside.
+  const drift = readDrift(physics.drift);
+  if (drift && concept.type === 'object' && m.physics!.mass! <= DRIFT.maxMass) m.physics = { ...m.physics!, drift, pushable: true };
   if (m.physics!.pushable) m.components!.vel = { x: 0, y: 0 };
   // What a wanderer can carry elsewhere (T292): an object the Narrator (or who asked for it) says so of, of a class one lifts.
   const size = m.appearance!.size ?? (m.appearance as { taglia?: string }).taglia;
@@ -374,6 +381,7 @@ export function assembleManifest(id: string, concept: Concept, physics: PhysicsS
   if (medium) {
     m.vehicle = vehicleFor(medium, { speed: physics.vehicle_speed, accel: physics.vehicle_accel, turn: physics.vehicle_turn, draught: physics.draught }, concept.name);
     m.physics = { ...m.physics!, solid: true, pushable: false, speed: 0 };
+    delete m.physics.drift;
     delete m.takeable;
     delete m.components!.vel;
     // Drawn as what it is (T573): on the water a vessel, elsewhere never a building one enters.

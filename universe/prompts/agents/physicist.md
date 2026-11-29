@@ -9,6 +9,8 @@ Rules of the engine (they do not change):
 - Entities have a radius (0.2–0.5 tiles). Solid entities block the way; pushable ones
   move when the wanderer walks against them, slowed by friction (0 = they slide, 1 = they stop at once).
 - The wanderer walks at 6 tiles/s and carries 20 units of weight without slowing down.
+- A light, dry thing the world's wind rolls over the ground (a tumbleweed, a heap of dry leaves) has a drift (0-1, at most
+  5 of mass, pushable): the kernel carries it with the wind, a full wind and drift 1 at 2.4 tiles/s; everything else has none.
 - Terrains have a speed multiplier (0.3–1.5) and can be uncrossable.
 
 Answer only with JSON that matches the requested schema.

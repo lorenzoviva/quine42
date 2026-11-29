@@ -14,6 +14,7 @@ import type { CoronaView, StudioRoom } from './coronaview';
 import { aerial, CARTOON, CARTOON_BLOOM_RADIUS, CARTOON_HEMI, CARTOON_INDOORS, CARTOON_STUDIO, cartoonLight, SHADE, SHADOW_INTENSITY, SHADOW_RADIUS, SUN_FROM } from './cartoon';
 import { CUT, cutBackOf, U, windToTexture } from './materials';
 import { Smoke } from './smoke';
+import { WindborneLayer } from './windborne';
 import { viewBytes, type WindView } from '../kernel/wind';
 import { Overlay } from './overlay';
 import { CRACK, GLITCH_EASE, crackLevel } from './glitch';
@@ -76,6 +77,8 @@ export class Renderer {
   private lights: Lights;
   /** The smoke of what burns, carried by the wind (T484). */
   private smoke: Smoke;
+  /** What the wind carries (T551, ADR-0293): leaves, petals, pollen, fluff, chaff, dust, sand, snow, the spray of the shores. */
+  readonly windborne: WindborneLayer;
   /** The coarse wind in the texture now (T484): a new view, a new texture. */
   private windShown?: WindView;
   /**
@@ -141,6 +144,7 @@ export class Renderer {
     this.wanderer = new Wanderer(this.scene);
     this.lights = new Lights(this.scene);
     this.smoke = new Smoke(this.scene);
+    this.windborne = new WindborneLayer(this.scene);
     this.yaw = (kernel.input.turn * Math.PI) / 2;
     this.yawGoal = this.yaw;
     this.overlay = new Overlay(overlay, this.camera);
@@ -493,6 +497,8 @@ export class Renderer {
     }
     this.lights.update(k, studio ? 0 : night, { ox, oy }, this.t, watch ? { x: 0, y: 0 } : p);
     this.smoke.update(k, dt, { ox, oy }, !interior && !revealed && k.zone === 'sim');
+    // Not on a voyage alone among the stars (T449): the places are hidden, and so is what their wind carries.
+    this.windborne.update(k, dt, this.t, { ox, oy }, watch ?? k.wandererCarpet(), !interior && !revealed && !alone && k.zone === 'sim');
     this.flash.intensity = this.flashUntil > this.t ? 6 * ((this.flashUntil - this.t) / 0.6) : 0;
 
     // The camera follows the wanderer, from above.

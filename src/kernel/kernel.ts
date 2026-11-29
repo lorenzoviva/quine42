@@ -15,6 +15,7 @@ import { COVER_PREFIX, coverErrors, coverInstance, coverOf, coverOnTile, coversG
 import { askAutomaton, askReshape, AUTOMATON_TASK, RESHAPE_TASK } from './agents/physicist';
 import { AutomataEngine, automatonWords, cloneAutomata, validateAutomaton, type AutomatonSpec, type FieldSample } from './automata';
 import { readWindView, relativeWind, sailPush, viewBytes, viewCorner, WIND_VIEW, windHere, windInView, windSpecOf, windViewOf, type WindHere, type WindView } from './wind';
+import { DRIFT, driftOf, driftWay, sheddingOf, thingsOnPlace, type Shedding } from './windborne';
 import { climatesOf, clockDay, crossingOf, DEFAULT_NATURE, gaitOf, gravityOf, isVoid, leapOf, offClimate, repairNature, sameNature, stillLight, terrainPhysics, VOID_CODE, voidTerrain, type WorldNature } from './nature';
 import { DOCK_NEAR, dockOf, islandAtTile, islandOf, islandDraft, islandOfPlace, islandPlaces, islandRelief, islandsNear, ISLANDS_REACH, MAX_ISLANDS_SEEN, OPEN_SEA, OPEN_VOID, voidDraft, voidGates, type Dock, type Island, type Lattice } from './islands';
 import { DROWNED, swimTick, TOO_LOADED, TOO_LOADED_EVERY, tooLoadedToSwim } from './swim';
@@ -1679,11 +1680,12 @@ export class Kernel {
 
   /**
    * Placeable world modules (people, animals, furniture, things), for the Cartographer. Not a vehicle (T439): a place would put a boat on its
-   * ground; who makes them is Lua, and the ports (T443).
+   * ground; who makes them is Lua, and the ports (T443). What the wind carries (T551) only in a world with wind: elsewhere it would lie still.
    */
   catalog(): CatalogEntry[] {
+    const windy = !!this.windId();
     return [...this.modules.values()]
-      .filter((m) => m.manifest.kind === 'entity' && !this.vehicleSpecFor(m.manifest))
+      .filter((m) => m.manifest.kind === 'entity' && !this.vehicleSpecFor(m.manifest) && (windy || !(driftOf(m.manifest) > 0)))
       .map((m) => ({ id: m.manifest.id, name: m.manifest.name, kind: m.manifest.persona ? 'npc' : m.manifest.container ? 'furniture' : 'object', tiles: m.manifest.spawn?.tiles ?? [], context: m.manifest.context ?? m.manifest.description ?? '' }));
   }
 
@@ -3576,6 +3578,8 @@ export class Kernel {
     if (away !== undefined) this.npc.onReturn(ch.key, away);
     // The capsules of its landings (T448).
     this.dockCapsules(ch);
+    // The things the wind rolls over its terrains (T551).
+    this.scatterWindborne(ch);
     this.bus.emit('chunk:planned', { key: ch.key });
     // A place of a filler region (T375) asks nothing, not even the rhythms its exploring would beat: the master filled it so as not to pay for it.
     ch.asks = undefined;
@@ -5460,6 +5464,15 @@ export class Kernel {
       comps.inventory = inv;
     }
     if (man.physics?.pushable && !comps.vel && !piece) comps.vel = { x: 0, y: 0 };
+    // A thing the wind carries (T551, ADR-0293): its drift in its body (the clients roll it), its way in `drift`, which only the kernel
+    // writes and steps (`driftTick`); without `vel`, so the pushes of Lua (sys.physics) leave it to the kernel, which pushes it too.
+    delete comps.drift;
+    const drift = piece || vehicle ? 0 : driftOf(man);
+    if (drift > 0) {
+      comps.body.drift = drift;
+      comps.drift = { vx: 0, vy: 0 };
+      delete comps.vel;
+    }
     if (man.physics?.speed && comps.wander) comps.wander.speed = man.physics.speed;
     if (chunkKey) comps.chunk = { key: chunkKey };
     if (origin) comps.origin = { key: origin };
@@ -11405,9 +11418,7 @@ export class Kernel {
     const id = this.windId();
     if (!id || !this.automata.active) return undefined;
     this.automata.syncWindow();
-    const s = this.automata.sample(id, x, y);
-    const v = s && typeof s === 'object' ? relativeWind(s.vx, s.vy) : relativeWind(...(this.automata.prevailing(id) ?? [0, 0]));
-    return windHere(v[0], v[1]);
+    return this.windSample(id, x, y);
   }
 
   /**
@@ -11455,6 +11466,160 @@ export class Kernel {
     const view = readWindView(raw);
     const bytes = view && viewBytes(view);
     if (view && bytes) this.windSaid = { view, bytes };
+  }
+
+  // --- What the wind carries (T551, ADR-0293) ------------------------------------------------------------------------------------------
+
+  /** What the wind takes from each terrain, made once a palette (the palette is made again when the files change). */
+  private sheddings = new WeakMap<Record<string, TerrainDef>, Map<string, Shedding>>();
+
+  /**
+   * What the wind takes from a terrain of this world (T551, ADR-0293): its particles (the renderer draws them, only how it looks) and the
+   * things it rolls over it (the kernel puts them on its places), from what it and its cover say or, unsaid, their names.
+   */
+  shedding(code: string | undefined): Shedding {
+    const pal = this.palette;
+    let m = this.sheddings.get(pal);
+    if (!m) this.sheddings.set(pal, (m = new Map()));
+    const key = code ?? '';
+    let s = m.get(key);
+    if (!s) {
+      const t = code ? pal[code] : undefined;
+      m.set(key, (s = sheddingOf(t, coverOf(t), (id) => this.modules.has(id))));
+    }
+    return s;
+  }
+
+  /** The world's wind at a point from the automaton `id`, its window already synced (T551: once a tick, not once a thing). */
+  private windSample(id: string, x: number, y: number): WindHere {
+    const s = this.automata.sample(id, x, y);
+    const v = s && typeof s === 'object' ? relativeWind(s.vx, s.vy) : relativeWind(...(this.automata.prevailing(id) ?? [0, 0]));
+    return windHere(v[0], v[1]);
+  }
+
+  /**
+   * The things the wind rolls over the terrains of a place that has just come into the world (T551, ADR-0293): of every terrain that says
+   * one (or whose name does: the seed's tumbleweed on an arid ground), as many as its rate and its tiles say (`thingsOnPlace`), at most
+   * `DRIFT.perPlace` a place, on tiles of it the seed picks (never a lot nor a door, never where a thing does not stand). Never in its plan:
+   * made again with the place, as the capsule of a landing; one that rolled into another place loaded is not made twice. Only in a world
+   * with wind, never in a mirror (the world makes them, the clients see them).
+   */
+  private scatterWindborne(ch: Chunk): void {
+    if (this.mirror || !this.windId()) return;
+    const S = this.config.chunkSize;
+    const lotted = new Set<number>();
+    for (const l of ch.lots) for (const t of [...l.floor, ...l.doors]) lotted.add(t);
+    const tilesOf = new Map<string, number[]>();
+    for (let i = 0; i < ch.tiles.length; i++) {
+      const code = ch.tiles[i]!;
+      if (lotted.has(i) || !this.shedding(code).things.length) continue;
+      (tilesOf.get(code) ?? tilesOf.set(code, []).get(code)!).push(i);
+    }
+    if (!tilesOf.size) return;
+    const alive = new Set<string>();
+    for (const e of this.ecs.query('origin', 'drift')) alive.add(String(this.ecs.get(e, 'origin').key));
+    let n = 0;
+    for (const [code, tiles] of tilesOf)
+      for (const th of this.shedding(code).things) {
+        const m = this.modules.get(th.module);
+        if (!m || !(driftOf(m.manifest) > 0)) continue;
+        const salt = hashStr(`${code}:${th.module}`);
+        const want = thingsOnPlace(tiles.length, th.rate, (hash32(this.config.seed, ch.cx, ch.cy, salt) & 1023) / 1024, DRIFT.perPlace - n);
+        const r = Number(m.manifest.physics?.radius) || 0.35;
+        for (let j = 0; j < want; j++) {
+          const origin = `${ch.key}#w${n++}`;
+          if (this.consumed.has(origin) || alive.has(origin)) continue;
+          const tile = tiles[hash32(this.config.seed, ch.cx, ch.cy, salt, j + 1) % tiles.length]!;
+          const x = ch.cx * S + (tile % S) + 0.5, y = ch.cy * S + Math.floor(tile / S) + 0.5;
+          if (this.driftFits(x, y, r)) this.spawnModuleEntity(m, x, y, ch.key, origin);
+        }
+      }
+  }
+
+  /** Where a thing the wind carries fits (T551): its box all on the loaded world, where a thing stands (`free`: not the water, not what is solid, not a rise). */
+  private driftFits(x: number, y: number, r: number, z?: number): boolean {
+    for (const [dx, dy] of [[-r, -r], [r, -r], [-r, r], [r, r]]) if (this.tileAt(Math.floor(x + dx), Math.floor(y + dy)) === undefined) return false;
+    return this.free(x, y, r, z);
+  }
+
+  /**
+   * The things the wind carries move (T551, ADR-0293), before the solids are made again: the nearest a wanderer (at most `DRIFT.moving`,
+   * within `DRIFT.reach`) take the wind's way where they are as their drift says (`driftWay`), with a gust of their own from who they are and
+   * the world's time; a wanderer walking into one pushes it, as `sys.physics` pushes what is pushed; each goes axis by axis where it fits
+   * (`driftFits`) and against what stops it keeps a little of its way, back. Gone into another place, it is of that place. The others rest:
+   * the wind moves nothing nobody is near. Not in a mirror (the server moves them, as every entity); while the world is held (`pace`) the
+   * wind does not take them, a push still does.
+   */
+  private driftTick(dt: number): void {
+    if (this.mirror || !(dt > 0) || !Number.isFinite(dt)) return;
+    const all = this.ecs.query('drift', 'pos', 'body');
+    if (!all.length) return;
+    const walkers: Array<{ x: number; y: number; r: number }> = [];
+    for (const w of this.wanderersById.keys())
+      this.as(w, () => {
+        if (this.dying.has(w) || this.corona.isInterior(this.wandererPos().x)) return;
+        const c = this.wandererCarpet();
+        if (Number.isFinite(c?.x) && Number.isFinite(c?.y)) walkers.push({ x: c.x, y: c.y, r: Number(this.ecs.get(this.wandererEntity, 'body')?.r) || BODY_R });
+      });
+    const near: Array<{ id: Id; d: number }> = [];
+    for (const id of all) {
+      const p = this.ecs.get(id, 'pos'), way = this.ecs.get(id, 'drift');
+      if (!Number.isFinite(p?.x) || !Number.isFinite(p?.y) || !way) continue;
+      let d = Infinity;
+      for (const w of walkers) d = Math.min(d, Math.hypot(p.x - w.x, p.y - w.y));
+      if (d <= DRIFT.reach) near.push({ id, d });
+      else way.vx = way.vy = 0;
+    }
+    near.sort((a, b) => a.d - b.d || a.id - b.id);
+    const windId = this.paceHeld() ? undefined : this.windId();
+    const windy = !!windId && this.automata.active;
+    if (windy) this.automata.syncWindow();
+    const S = this.config.chunkSize;
+    for (let i = 0; i < near.length; i++) {
+      const id = near[i]!.id;
+      const way = this.ecs.get(id, 'drift');
+      if (i >= DRIFT.moving) {
+        way.vx = way.vy = 0;
+        continue;
+      }
+      const p = this.ecs.get(id, 'pos'), b = this.ecs.get(id, 'body');
+      const r = Number(b?.r) || 0.35;
+      const who = hashStr(String(this.ecs.get(id, 'origin')?.key ?? id));
+      const gust = Math.sin(this.time * (0.8 + (who & 7) * 0.12) + (who % 628) / 100);
+      const next = driftWay(way, windy ? this.windSample(windId!, p.x, p.y) : undefined, Number(b?.drift) || 0, dt, gust);
+      way.vx = next.vx;
+      way.vy = next.vy;
+      // A wanderer walking into it: out of the overlap at once, and a little of the way (sys.physics's push, for a light thing).
+      for (const w of walkers) {
+        const dx = p.x - w.x, dy = p.y - w.y, d = Math.hypot(dx, dy), reach = r + w.r;
+        if (!(d < reach) || d < 1e-3) continue;
+        const push = reach - d, ux = dx / d, uy = dy / d;
+        if (this.driftFits(p.x + ux * push, p.y, r, p.z)) p.x += ux * push;
+        if (this.driftFits(p.x, p.y + uy * push, r, p.z)) p.y += uy * push;
+        way.vx = ux * (push / dt) * 0.3;
+        way.vy = uy * (push / dt) * 0.3;
+      }
+      const cap = DRIFT.speed * 3;
+      way.vx = Math.max(-cap, Math.min(cap, way.vx));
+      way.vy = Math.max(-cap, Math.min(cap, way.vy));
+      const was = this.chunkKey(Math.floor(p.x / S), Math.floor(p.y / S));
+      const nx = p.x + way.vx * dt;
+      if (nx !== p.x) {
+        if (this.driftFits(nx, p.y, r, p.z)) p.x = nx;
+        else way.vx = -way.vx * DRIFT.bounce;
+      }
+      const ny = p.y + way.vy * dt;
+      if (ny !== p.y) {
+        if (this.driftFits(p.x, ny, r, p.z)) p.y = ny;
+        else way.vy = -way.vy * DRIFT.bounce;
+      }
+      if (Math.abs(way.vx) < 1e-3) way.vx = 0;
+      if (Math.abs(way.vy) < 1e-3) way.vy = 0;
+      // It belongs to where it is now, as what lies there: it goes when that place goes.
+      const now = this.chunkKey(Math.floor(p.x / S), Math.floor(p.y / S));
+      const ch = this.ecs.get(id, 'chunk');
+      if (now !== was && ch) ch.key = now;
+    }
   }
 
   /**
@@ -14420,6 +14585,8 @@ export class Kernel {
     }
     // The vehicles (T439) before the solids: they move, and who stands on them with them.
     this.vehicleTick(dt);
+    // What the wind carries (T551): the few things it rolls, nearest the wanderers.
+    this.driftTick(dt);
     const helmsmen = this.helmsmen();
     this.rebuildSolids();
     for (const w of this.wanderersById.keys()) this.as(w, () => (this.wandererComp().load = totalWeight(this.inventory(), this.itemSpec) / this.carryCapacity()));
