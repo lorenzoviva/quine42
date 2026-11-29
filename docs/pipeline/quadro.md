@@ -16,8 +16,8 @@ Aggiornato il 29/11/2026 20:03 CET, epoca 854 (claude). Crediti: vedi `stato`.
 
 ## Pronti e priorità
 
-- **In corso:** nessuno. `T620` (ambientazione, contratto 0.13, kernel 0.13.0) finito ma in conflitto sulle versioni: `T623` (`claude`, p1, dopo `T622`) fa il merge a 0.13.0, poi `integra T623` e `integra T620`. `T619` (PNG compresso per l'Artista, kernel 0.12.16) integrato il 29/11 19:24. `T597` (M7) finito ma in conflitto (AGENTS.md, kernel 0.12.15 già preso): `T622` (`claude`, p1) fa il merge e porta il kernel a 0.12.17, poi `integra T622` e `integra T597`. `T581` finito ma in conflitto (AGENTS.md, dettagli): `T621` (`neon`, p1) fa il merge, poi `integra T621` e `integra T581`.
-- **Pronti in coda:** p1 `T610` (scala a pioli, 5 %, browser), `T611` (U1, 5 %); poi `T612` (U2, max 8 %, browser), `T613` (U3), `T614` (U4); p3 `T520`; p4 `T481`, `T483` (`claude`).
+- **In corso:** `T611` (U1). `T610` (scala a pioli, ADR-0305, kernel 0.12.17) integrato il 29/11 21:02. `T620` (ambientazione, contratto 0.13, kernel 0.13.0) finito ma in conflitto sulle versioni: `T623` (`claude`, p1, dopo `T622`) fa il merge a 0.13.0, poi `integra T623` e `integra T620`. `T619` (PNG compresso per l'Artista, kernel 0.12.16) integrato il 29/11 19:24. `T597` (M7) finito ma in conflitto (AGENTS.md, kernel 0.12.15 già preso): `T622` (`claude`, p1) fa il merge e porta il kernel a 0.12.18 (ADR di T597 a 0306), poi `integra T622` e `integra T597`. `T581` finito ma in conflitto (AGENTS.md, dettagli): `T621` (`neon`, p1) fa il merge, poi `integra T621` e `integra T581`.
+- **Pronti in coda:** p1 `T612` (U2, max 8 %, browser), `T613` (U3), `T614` (U4); p3 `T520`; p4 `T481`, `T483` (`claude`).
 - **Da approvare:** `T369`, `T604`.
 - **Crediti al 29/11 15:55 CET:** `claude` settimana 99 % (reset 3/12 16:59 CET), 5h 90 % (reset 20:19 CET), slot 3; API Anthropic 63,47 $ / 100 $; `agy` 75 % settimana, 89 % 5h (reset 15:58 CET).
 
@@ -36,5 +36,5 @@ Aggiornato il 29/11/2026 20:03 CET, epoca 854 (claude). Crediti: vedi `stato`.
 
 ## Ultime 2 epoche
 
-- **854 (claude):** `T620` in conflitto → `T623` dopo `T622`.
+- **854 (claude):** `T610` integrato; `T620` in conflitto → `T623` dopo `T622`.
 - **853 (claude):** `T619` integrato; `T622` ora a kernel 0.12.17.
