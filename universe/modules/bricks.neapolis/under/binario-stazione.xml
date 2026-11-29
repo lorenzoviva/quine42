@@ -1,0 +1,16 @@
+<!-- Brick "binario-stazione" of the structural set of the underground of neapolis (T611): 1 × 1 × 1 bays of 32 × 32 × 32 voxels,
+     written by tools/bricks/seme.ts from its builder (tools/bricks/under.ts); B is the air. The kernel runs it and reads its faces. -->
+<sequence values="BFbiS" size="32 32 32" name="binario-stazione">
+  <color symbol="F" value="9a978f" name="cemento"/>
+  <color symbol="b" value="6f6f73" name="binario"/>
+  <color symbol="i" value="e9e4d8" name="piastrelle"/>
+  <color symbol="S" value="7d776d" name="pietrisco"/>
+  <box at="15.5 0.5 0" size="32 2 32" color="i"/>
+  <box at="15.5 16.5 0" size="32 30 2" color="F"/>
+  <box at="15.5 11.5 2" size="32 20 1" color="S"/>
+  <box at="15.5 26.5 2" size="32 10 3" color="F"/>
+  <box at="15.5 7.5 3" size="32 2 1" color="b"/>
+  <box at="15.5 15.5 3" size="32 2 1" color="b"/>
+  <box at="15.5 22 5" size="32 1 1" color="i"/>
+  <box at="15.5 27 5" size="32 9 1" color="F"/>
+</sequence>

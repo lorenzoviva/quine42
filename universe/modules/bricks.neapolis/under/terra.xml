@@ -1,0 +1,6 @@
+<!-- Brick "terra" of the structural set of the underground of neapolis (T611): 1 × 1 × 1 bays of 32 × 32 × 32 voxels,
+     written by tools/bricks/seme.ts from its builder (tools/bricks/under.ts); B is the air. The kernel runs it and reads its faces. -->
+<sequence values="BE" size="32 32 32" name="terra">
+  <color symbol="E" value="6b5442" name="terra"/>
+  <box at="15.5 15.5 0" size="32 32 32" color="E"/>
+</sequence>

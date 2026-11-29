@@ -1,0 +1,16 @@
+<!-- Brick "banchina-dowo" of the structural set of the underground of neapolis (T611): 1 × 1 × 1 bays of 32 × 32 × 32 voxels,
+     written by tools/bricks/seme.ts from its builder (tools/bricks/under.ts); B is the air. The kernel runs it and reads its faces. -->
+<sequence values="BFNi" size="32 32 32" name="banchina-dowo">
+  <color symbol="F" value="9a978f" name="cemento"/>
+  <color symbol="N" value="5c5248" name="telaio"/>
+  <color symbol="i" value="e9e4d8" name="piastrelle"/>
+  <box at="15.5 0.5 0" size="32 2 6" color="i"/>
+  <box at="15.5 15.5 0" size="32 28 6" color="F"/>
+  <box at="15.5 30.5 0" size="32 2 32" color="i"/>
+  <box at="4 0.5 6" size="9 2 26" color="i"/>
+  <box at="9 0 6" size="1 1 26" color="N"/>
+  <box at="22 0 6" size="1 1 26" color="N"/>
+  <box at="27 0.5 6" size="9 2 26" color="i"/>
+  <box at="9 1 6" size="1 1 26" color="i"/>
+  <box at="22 1 6" size="1 1 26" color="i"/>
+</sequence>

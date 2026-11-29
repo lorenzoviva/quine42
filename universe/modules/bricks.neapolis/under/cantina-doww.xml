@@ -1,0 +1,22 @@
+<!-- Brick "cantina-doww" of the structural set of the underground of neapolis (T611): 1 × 1 × 1 bays of 32 × 32 × 32 voxels,
+     written by tools/bricks/seme.ts from its builder (tools/bricks/under.ts); B is the air. The kernel runs it and reads its faces. -->
+<sequence values="BVN" size="32 32 32" name="cantina-doww">
+  <color symbol="V" value="c9b37a" name="tufo"/>
+  <color symbol="N" value="5c5248" name="telaio"/>
+  <box at="15.5 15.5 0" size="32 32 2" color="V"/>
+  <box at="4 0.5 2" size="9 2 30" color="V"/>
+  <box at="9 0 2" size="1 1 28" color="N"/>
+  <box at="22 0 2" size="1 1 28" color="N"/>
+  <box at="27 0.5 2" size="9 2 30" color="V"/>
+  <box at="9 1 2" size="1 1 30" color="V"/>
+  <box at="22 1 2" size="1 1 30" color="V"/>
+  <box at="0.5 16.5 2" size="2 30 30" color="V"/>
+  <box at="16.5 30.5 2" size="30 2 30" color="V"/>
+  <box at="15.5 0 29" size="12 1 1" color="N"/>
+  <box at="15.5 1.5 29" size="12 2 3" color="V"/>
+  <box at="5.5 2 29" size="8 1 3" color="V"/>
+  <box at="26.5 2 29" size="10 1 3" color="V"/>
+  <box at="2 16 29" size="1 27 3" color="V"/>
+  <box at="17 29 29" size="29 1 3" color="V"/>
+  <box at="15.5 0 30" size="14 1 2" color="V"/>
+</sequence>
