@@ -192,21 +192,27 @@ function copyRules(letters: Record<string, string>, storeys: number): string {
     .join('\n    ');
 }
 
-/** The houses of aurora: apart, at most three storeys, the core in a corner or the «profferlo», gardens around, every roof pitched. */
-export function auroraXml(draw: Draw, o: { houses: number; storeys: number }): string {
+/**
+ * The houses of aurora: apart, at most three storeys, the core in a corner (the stair inside: the author's 29/11, T593), the «profferlo»
+ * (the stair outside) on at most `stairs` of them, gardens around, every roof pitched.
+ */
+export function auroraXml(draw: Draw, o: { houses: number; storeys: number; stairs: number }): string {
   const choice = choiceXml(draw, ['a', 'b', 'c']);
   return `<sequence values="ASUOYGHBRFqQkKjJxuzZLabcdDeE${choice.symbols}" symmetry="(xy)">
-  <!-- the houses, apart -->
+  <!-- the houses, apart, their stair inside (the core); then, where there is still room, at most ${o.stairs} with the profferlo (T593: the
+       count decides, not p: under the contract's semantics a rule's p in a one is no weight) -->
   <one steps="${o.houses}">
-    ${placeRule(['aaa', 'aaa', 'aaa'], 0.3)}
-    ${placeRule(['bbb', 'dbb', 'Dbb'], 0.6)}
-    ${placeRule(['ccc', 'ecc', 'Ecc'], 0.45)}
-    ${placeRule(['aa', 'aa', 'aa'], 0.5)}
-    ${placeRule(['bb', 'bb', 'bb'], 0.4, 0)}
-    ${placeRule(['bbb', 'bbb'], 0.4, 1)}
-    ${placeRule(['aa', 'aa'], 0.35)}
-    ${placeRule(['bb', 'bb'], 0.25, 0)}
-  </one>
+    ${placeRule(['aaa', 'aaa', 'aaa'], 1)}
+    ${placeRule(['bbb', 'dbb', 'Dbb'], 1)}
+    ${placeRule(['ccc', 'ecc', 'Ecc'], 1)}
+    ${placeRule(['aa', 'aa', 'aa'], 1)}
+    ${placeRule(['aa', 'aa'], 1)}
+  </one>${o.stairs ? `
+  <one steps="${o.stairs}">
+    ${placeRule(['bb', 'bb', 'bb'], 1, 0)}
+    ${placeRule(['bbb', 'bbb'], 1, 1)}
+    ${placeRule(['bb', 'bb'], 1, 0)}
+  </one>` : ''}
   <!-- the layer of the buildings: every house its class (the core's bays the house's) -->
   <prl>
     ${copyRules({ a: 'a', b: 'b', d: 'b', D: 'b', c: 'c', e: 'c', E: 'c' }, o.storeys)}
@@ -232,16 +238,24 @@ export function auroraXml(draw: Draw, o: { houses: number; storeys: number }): s
 </sequence>`;
 }
 
-/** The workshops of steampunk: 3 × 3 and 3 × 4 footprints apart by a lane or a yard, two to four storeys, the turret on some. */
-export function steampunkXml(draw: Draw, o: { buildings: number; storeys: number }): string {
+/**
+ * The workshops of steampunk: 3 × 3 and 3 × 4 footprints apart by a lane or a yard, two to four storeys, the turret on some; the fire escape
+ * of dark iron against the brick of `escapes` of them, to a door on the first storey (T593: the wave no longer scatters it in the yards).
+ */
+export function steampunkXml(draw: Draw, o: { buildings: number; storeys: number; escapes: number }): string {
   const choice = choiceXml(draw, ['b', 'c', 'd']);
-  const LAND = 'efgimp', FLIGHT = 'rstuvw';
+  const LAND = 'efgimp', FLIGHT = 'rstavw'; // never x u z Z L: the fire escape's
   const kinds: Array<{ h: string; n: number; land: string; flight: string; turret: boolean }> = [];
   ['b', 'c', 'd'].forEach((h, i) => {
     kinds.push({ h, n: i + 2, land: LAND[i], flight: FLIGHT[i], turret: true });
     kinds.push({ h, n: i + 2, land: LAND[i + 3], flight: FLIGHT[i + 3], turret: false });
   });
   const place: string[] = [];
+  const escapes: string[] = [];
+  for (const k of kinds) {
+    escapes.push(placeRule([k.h.repeat(3), k.land + k.h.repeat(2), k.flight + k.h.repeat(2), k.h.repeat(3)], 1, 1));
+    escapes.push(placeRule([k.h.repeat(3), k.land + k.h.repeat(2), k.flight + k.h.repeat(2)], 1, 2));
+  }
   for (const k of kinds) {
     const w34 = k.n >= 3 ? 0.5 : 0.25, w33 = k.n === 2 ? 0.4 : 0.3;
     const t = k.turret ? 0.45 : 0.55;
@@ -261,16 +275,22 @@ export function steampunkXml(draw: Draw, o: { buildings: number; storeys: number
     up.push(`<rule in="${col([k.land, ...Array(k.n).fill('A')])}" out="${col(['q', ...mid, ...(k.turret ? ['k', 'T'] : ['j', 'F'])])}"/>`);
     up.push(`<rule in="${col([k.flight, ...Array(k.n).fill('A')])}" out="${col(['Q', ...midQ, ...(k.turret ? ['K', 'V'] : ['J', 'F'])])}"/>`);
   }
-  return `<sequence values="ASUOYGHBRFqQkKTVjJbcd${LAND}${FLIGHT}${choice.symbols}" symmetry="(xy)">
+  return `<sequence values="ASUOYGHBRFqQkKTVjJbcdxuzZL${LAND}${FLIGHT}${choice.symbols}" symmetry="(xy)">
+  <!-- the fire escapes first (T593: the stairs inside, the iron one outside on a few, a door at its head), then the others -->${o.escapes ? `
+  <one steps="${o.escapes}">
+    ${escapes.join('\n    ')}
+  </one>` : ''}
   <one steps="${o.buildings}">
     ${place.join('\n    ')}
   </one>
   <prl>
     ${copyRules(copy, o.storeys)}
   </prl>
-  <!-- up -->
+  <!-- up, and the fire escape to the first storey -->
   <prl>
     ${up.join('\n    ')}
+    <rule in="${col(['x', 'A'])}" out="${col(['x', 'z'])}"/>
+    <rule in="${col(['u', 'A'])}" out="${col(['u', 'Z'])}"/>
   </prl>
   <!-- a building whose core has the turret: its roof is a terrace (R), the turret's door opens on it; the others' stay pitched (F) -->
   <all in="TF" out="TR"/>
@@ -278,6 +298,7 @@ export function steampunkXml(draw: Draw, o: { buildings: number; storeys: number
   <all in="RF" out="RR"/>
   <prl in="U" out="Y"/>
   <prl in="O" out="S"/>
+  <prl in="L" out="Y"/>
   ${choice.xml}
 </sequence>`;
 }
@@ -340,7 +361,7 @@ export interface ToolTypology {
   balconies: 'none' | 'first' | 'all' | 'top';
   courses: boolean;
   cornice: 'cornice' | 'plain' | 'eaves' | 'none';
-  plinth: 'basalt' | 'rusticated' | 'stone' | 'none';
+  plinth: 'basalt' | 'rusticated' | 'stone' | 'brick' | 'none';
   ground: 'shops' | 'dwelling' | 'pilotis';
   roof: 'pitched' | 'hipped';
   slope: 1 | 0.5;
@@ -351,7 +372,15 @@ export interface ToolTypology {
   signs: boolean;
   panels?: boolean;
   fins?: boolean;
+  /** How the stair core reads from outside (T593): the rooms' windows (absent), a tall slit a storey, none. */
+  stairwell?: 'windows' | 'strip' | 'blind';
+  /** Whether its rooms may take the mezzanine (absent: they may). */
+  mezzanine?: boolean;
+  /** The functions of its rooms (T593), the largest first; absent, the kernel's of its use. */
+  rooms?: { ground?: RoomFunction[]; upper?: RoomFunction[] };
 }
+
+type RoomFunction = 'entrance' | 'living' | 'bedroom' | 'kitchen' | 'bathroom' | 'storeroom' | 'shop' | 'tavern' | 'saloon' | 'bar' | 'dining-hall' | 'hotel-room';
 
 type PaletteOf = ToolTypology['palette'];
 const P = (p: Partial<PaletteOf> & Pick<PaletteOf, 'wall' | 'trim' | 'roof'>): PaletteOf => ({
@@ -371,30 +400,44 @@ const BASE: Omit<ToolTypology, 'id' | 'name' | 'use' | 'palette' | 'window'> = {
   pitch: 1, sill: 8, height: 14, width: 10, balconies: 'none', courses: true, cornice: 'plain', plinth: 'none', ground: 'dwelling', roof: 'hipped', slope: 0.5, dormers: false, chimneys: 1, timber: false, texture: 'smooth', signs: false,
 };
 
-/** The typologies of neapolis: T543's palazzine in four palettes and windows, the tenements, the brutalist villa and tower. */
+/**
+ * The typologies of neapolis (T593, the author's 29/11): both architectures, T568's palazzine and T543's (the ground storey of brick, «the
+ * facades of marble of Rome», the stairwell read from outside), with a brutalist touch: the colours colder and greyer (concrete, asphalt,
+ * the grey of the nineties), the tenements and the slab of bare concrete, the brutalist villa and tower.
+ */
 const NEAPOLIS: ToolTypology[] = [
-  { ...BASE, id: 'palazzina-ocra', name: 'palazzina d’intonaco ocra, persiane verdi, balconi al piano nobile, botteghe', use: 'shop', window: 'shutters', balconies: 'first', cornice: 'cornice', plinth: 'basalt', ground: 'shops', signs: true, palette: P({ wall: 'd9a54a', wall2: '6e6a64', trim: 'e6cf96', roof: 'c0683e', roof2: 'a85a36', shutter: '2a6b34', core: 'c9a86a' }) },
-  { ...BASE, id: 'palazzina-rosa', name: 'palazzina rosa, finestre incorniciate, un balcone a ogni piano', use: 'dwelling', window: 'framed', balconies: 'all', cornice: 'cornice', plinth: 'rusticated', palette: P({ wall: 'e6a8a0', wall2: 'd49488', trim: 'f3ece0', roof: 'c0683e', roof2: 'a85a36', shutter: '3a5a40', frame: '3a2a20', core: 'd49488' }) },
-  { ...BASE, id: 'palazzina-gialla', name: 'palazzina gialla, due finestre a campata con le persiane, la trattoria a terra', use: 'restaurant', window: 'shutters', pitch: 2, width: 8, balconies: 'top', cornice: 'cornice', plinth: 'basalt', ground: 'shops', signs: true, palette: P({ wall: 'e8c35a', wall2: '6e6a64', trim: 'f0e6cc', roof: 'c0683e', roof2: 'a85a36', shutter: '6b4a2e', core: 'd8b04a' }) },
-  { ...BASE, id: 'palazzina-tufo', name: 'palazzina di tufo a vista, finestre incorniciate di piperno, balconi al piano nobile', use: 'dwelling', window: 'framed', balconies: 'first', courses: false, cornice: 'cornice', plinth: 'basalt', texture: 'stone', palette: P({ wall: 'c9a86a', wall2: '6e6a64', trim: '7a7670', roof: 'b0603a', roof2: '985034', shutter: '5b6b6b', frame: '4a4640', core: 'b8975c' }) },
-  { ...BASE, id: 'popolare', name: 'casa popolare di cemento a vista, nastri di finestre e pannelli azzurri, tutte uguali', use: 'dwelling', window: 'ribbon', height: 10, sill: 11, cornice: 'none', texture: 'concrete', roof: 'hipped', panels: true, palette: P({ wall: 'a39d90', wall2: '8f897d', trim: '7d786e', roof: '8a8278', roof2: '7c756c', terrace: '8a8278', frame: '3a3a3a', accent: '5b8aa0', core: '948e82' }) },
-  { ...BASE, id: 'villetta', name: 'villetta brutalista: cemento, legno e vetrate, la terrazza con la pergola', use: 'dwelling', window: 'glazing', width: 22, sill: 3, height: 24, cornice: 'none', texture: 'concrete', palette: P({ wall: 'b8b2a6', wall2: '9c968a', trim: '8c867a', roof: '8a8278', terrace: 'c8c0b0', frame: '5a3a22', accent: '8a5a32', core: 'aaa498' }) },
-  { ...BASE, id: 'torre', name: 'torre brutalista su pilotis, nastri di finestre fra lame di cemento', use: 'dwelling', window: 'ribbon', height: 12, sill: 9, cornice: 'none', ground: 'pilotis', texture: 'concrete', fins: true, palette: P({ wall: '8f8a80', wall2: '7a756b', trim: '6b675f', roof: '6e6a64', terrace: '9a948a', frame: '2e2e2e', accent: 'c9a04a', core: '858076' }) },
+  // T568's palazzine, the colours gone colder.
+  { ...BASE, id: 'palazzina-ocra', name: 'palazzina d’intonaco ocra spento, persiane verdi, balconi al piano nobile, botteghe', use: 'shop', window: 'shutters', balconies: 'first', cornice: 'cornice', plinth: 'basalt', ground: 'shops', signs: true, palette: P({ wall: 'c2a372', wall2: '5e5c5a', trim: 'ddd6c6', roof: 'a0614a', roof2: '8c5642', shutter: '3d5e48', core: 'b39a70' }) },
+  { ...BASE, id: 'palazzina-rosa', name: 'palazzina rosa antico, finestre incorniciate, un balcone a ogni piano', use: 'dwelling', window: 'framed', balconies: 'all', cornice: 'cornice', plinth: 'rusticated', palette: P({ wall: 'c9a39c', wall2: 'b8948d', trim: 'e8e4dc', roof: 'a0614a', roof2: '8c5642', shutter: '465a4c', frame: '3a302a', core: 'b8948d' }) },
+  { ...BASE, id: 'palazzina-gialla', name: 'palazzina gialla, due finestre a campata con le persiane, la trattoria a terra', use: 'restaurant', window: 'shutters', pitch: 2, width: 8, balconies: 'top', cornice: 'cornice', plinth: 'basalt', ground: 'shops', signs: true, rooms: { ground: ['dining-hall', 'kitchen', 'storeroom'] }, palette: P({ wall: 'cdb67c', wall2: '5e5c5a', trim: 'ece6d4', roof: 'a0614a', roof2: '8c5642', shutter: '5e4a38', core: 'bfa86e' }) },
+  { ...BASE, id: 'palazzina-tufo', name: 'palazzina di tufo a vista, finestre incorniciate di piperno, balconi al piano nobile', use: 'dwelling', window: 'framed', balconies: 'first', courses: false, cornice: 'cornice', plinth: 'basalt', texture: 'stone', palette: P({ wall: 'b9a479', wall2: '5e5c5a', trim: '6e6c68', roof: 'a0614a', roof2: '8c5642', shutter: '5b6b6b', frame: '3e3c38', core: 'a8936a' }) },
+  // T543's palazzine (T593): the plastered tufo over a ground storey of brick, the stairwell a slit a storey.
+  { ...BASE, id: 'palazzina-mattoni', name: 'palazzina d’intonaco ocra sul pian terreno di mattoni, la tromba delle scale a vista, persiane verdi', use: 'dwelling', window: 'shutters', balconies: 'first', cornice: 'cornice', plinth: 'brick', stairwell: 'strip', palette: P({ wall: 'c9a05a', wall2: '94573e', trim: 'e4dcc8', roof: 'a0614a', roof2: '8c5642', shutter: '2f5f3a', frame: '2e2a26', core: 'b89050' }) },
+  { ...BASE, id: 'palazzina-travertino', name: 'palazzo d’intonaco grigio sul bugnato di travertino, finestre incorniciate, la tromba delle scale a vista, botteghe', use: 'shop', window: 'framed', balconies: 'first', cornice: 'cornice', plinth: 'rusticated', ground: 'shops', signs: true, stairwell: 'strip', palette: P({ wall: 'a9a49a', wall2: 'd8d0bc', trim: 'ece8de', roof: '8a6a5a', roof2: '785c4e', frame: '2e2c2a', shutter: '4a4c48', core: '9c978c' }) },
+  // The brutalist: bare concrete, ribbons and slits, the grey of the nineties.
+  { ...BASE, id: 'popolare', name: 'casa popolare di cemento a vista, nastri di finestre e pannelli azzurri, tutte uguali', use: 'dwelling', window: 'ribbon', height: 10, sill: 11, cornice: 'none', texture: 'concrete', roof: 'hipped', panels: true, stairwell: 'strip', mezzanine: false, palette: P({ wall: 'a19e96', wall2: '8c8982', trim: '76736c', roof: '7e7c78', roof2: '72706c', terrace: '86837e', frame: '3a3a3a', accent: '5b8aa0', core: '94918a' }) },
+  { ...BASE, id: 'stecca', name: 'stecca brutalista di cemento grezzo, finestre quadrate in fila, balconi a ogni piano, la tromba delle scale a vista', use: 'dwelling', window: 'framed', width: 12, height: 14, sill: 8, balconies: 'all', courses: false, cornice: 'none', texture: 'concrete', stairwell: 'strip', mezzanine: false, palette: P({ wall: '8e8b85', wall2: '6f6c67', trim: '6a6762', roof: '6e6c68', roof2: '64625e', terrace: '7e7b76', frame: '2e2e2e', shutter: '3a3a3a', core: '85827c' }) },
+  { ...BASE, id: 'villetta', name: 'villetta brutalista: cemento, legno e vetrate, la terrazza con la pergola', use: 'dwelling', window: 'glazing', width: 22, sill: 3, height: 24, cornice: 'none', texture: 'concrete', palette: P({ wall: 'b0aca4', wall2: '96928a', trim: '86827a', roof: '7e7a74', terrace: 'bcb6aa', frame: '4a3828', accent: '7a5032', core: 'a4a098' }) },
+  { ...BASE, id: 'torre', name: 'torre brutalista su pilotis, nastri di finestre fra lame di cemento, la tromba delle scale a vista', use: 'dwelling', window: 'ribbon', height: 12, sill: 9, cornice: 'none', ground: 'pilotis', texture: 'concrete', fins: true, stairwell: 'strip', mezzanine: false, palette: P({ wall: '8f8a80', wall2: '7a756b', trim: '6b675f', roof: '6e6a64', terrace: '9a948a', frame: '2e2e2e', accent: 'c9a04a', core: '858076' }) },
 ];
 
-/** The typologies of aurora (medieval): timber-framed, stone, plastered houses; steep roofs, chimneys, dormers on some. */
+/** The typologies of aurora (medieval): timber-framed, stone, plastered houses; steep roofs, chimneys, dormers on some; the inn with its tavern. */
 const AURORA: ToolTypology[] = [
   { ...BASE, id: 'graticcio-bianco', name: 'casa a graticcio, intonaco bianco e travi scure, finestrelle con gli scuri, tetto a falde di coppi', use: 'dwelling', window: 'small', width: 8, height: 10, sill: 10, courses: false, cornice: 'eaves', plinth: 'stone', roof: 'pitched', slope: 1, timber: true, chimneys: 1, palette: P({ wall: 'ece4d2', wall2: '8c8273', trim: '4a3424', roof: 'b5562f', roof2: '9c4527', frame: '4a3424', shutter: '6b4a2e', accent: '4a3424', core: 'ddd3bf', slab: '6b4a2e' }) },
   { ...BASE, id: 'graticcio-ocra', name: 'casa a graticcio ocra, bifore, tetto a padiglione d’ardesia con gli abbaini', use: 'dwelling', window: 'twin', width: 12, height: 12, sill: 9, courses: false, cornice: 'eaves', plinth: 'stone', roof: 'hipped', slope: 1, dormers: true, timber: true, chimneys: 1, palette: P({ wall: 'd9b778', wall2: '857a68', trim: '5a3a22', roof: '5a5f66', roof2: '4c5157', frame: '5a3a22', shutter: '5a3a22', accent: '5a3a22', core: 'c9a868', slab: '5a3a22' }) },
   { ...BASE, id: 'pietra', name: 'casa di pietra, finestre ad arco, tetto a falde di coppi, due comignoli', use: 'dwelling', window: 'arched', width: 8, height: 13, sill: 9, courses: false, cornice: 'eaves', plinth: 'none', roof: 'pitched', slope: 1, texture: 'stone', chimneys: 2, palette: P({ wall: 'a89a84', wall2: '93866f', trim: 'c4b8a4', roof: 'b5562f', roof2: '9c4527', frame: '5a3a22', shutter: '5a3a22', core: '9a8c76', slab: '6b4a2e' }) },
-  { ...BASE, id: 'intonaco-rosa', name: 'locanda intonacata di rosa, scuri verdi, cornice di pietra, tetto a padiglione, l’insegna', use: 'inn', window: 'small', width: 8, height: 12, sill: 9, courses: true, cornice: 'plain', plinth: 'stone', roof: 'hipped', slope: 1, chimneys: 1, signs: true, palette: P({ wall: 'd9a89a', wall2: '8c8273', trim: 'efe6d6', roof: 'b5562f', roof2: '9c4527', frame: '4a3424', shutter: '3f6b45', core: 'c99888', slab: '6b4a2e' }) },
+  { ...BASE, id: 'intonaco-rosa', name: 'locanda intonacata di rosa, scuri verdi, cornice di pietra, tetto a padiglione, l’insegna', use: 'inn', window: 'small', width: 8, height: 12, sill: 9, courses: true, cornice: 'plain', plinth: 'stone', roof: 'hipped', slope: 1, chimneys: 1, signs: true, rooms: { ground: ['tavern', 'kitchen', 'storeroom'] }, palette: P({ wall: 'd9a89a', wall2: '8c8273', trim: 'efe6d6', roof: 'b5562f', roof2: '9c4527', frame: '4a3424', shutter: '3f6b45', core: 'c99888', slab: '6b4a2e' }) },
 ];
 
-/** The typologies of steampunk (orichalcum): brick and iron, copper roofs gone green, tall chimneys. */
+/**
+ * The typologies of steampunk (orichalcum): brick and iron, copper roofs gone green, tall chimneys; the mezzanines of metal (the set's), the
+ * fire escape of dark iron on the brick (rare: the stairs inside, T593); the hotel of yellow brick with its iron balconies.
+ */
 const STEAMPUNK: ToolTypology[] = [
   { ...BASE, id: 'mattoni-rossi', name: 'casa di mattoni rossi, alte finestre ad arco cerchiate di ferro, tetto di rame verde', use: 'dwelling', window: 'arched', width: 10, height: 18, sill: 6, cornice: 'plain', plinth: 'stone', roof: 'pitched', slope: 1, texture: 'brick', chimneys: 2, palette: P({ wall: 'a4523a', wall2: '5c5650', trim: '3a3a3a', roof: '5e9e8a', roof2: '4e8a76', frame: '2b2b2b', shutter: '2b2b2b', terrace: '7a6a5a', core: '8e4430', slab: '5c4a3a' }) },
   { ...BASE, id: 'mattoni-bruni', name: 'officina di mattoni bruni, oblò a due a due, tetto di rame, l’insegna', use: 'shop', window: 'porthole', pitch: 2, width: 9, height: 9, sill: 12, cornice: 'plain', plinth: 'stone', roof: 'hipped', slope: 1, texture: 'brick', chimneys: 3, signs: true, ground: 'shops', palette: P({ wall: '7a4a32', wall2: '4e4842', trim: '2e2e2e', roof: 'b87333', roof2: 'a06428', frame: '2b2b2b', shutter: '2b2b2b', terrace: '6a5a4a', core: '6a3e28', slab: '4e3e30' }) },
-  { ...BASE, id: 'ferro-vetro', name: 'laboratorio di ferro e vetro, vetrate a griglia, mattoni scuri, il bar a terra', use: 'bar', window: 'glazing', width: 20, height: 20, sill: 5, cornice: 'plain', plinth: 'stone', roof: 'pitched', slope: 1, texture: 'brick', chimneys: 1, palette: P({ wall: '5e4038', wall2: '3e3a36', trim: '262626', roof: '5e9e8a', roof2: '4e8a76', frame: '1e1e1e', shutter: '1e1e1e', terrace: '5a4a3e', core: '503630', slab: '3e3028' }) },
+  { ...BASE, id: 'ferro-vetro', name: 'laboratorio di ferro e vetro, vetrate a griglia, mattoni scuri, il bar a terra', use: 'bar', window: 'glazing', width: 20, height: 20, sill: 5, cornice: 'plain', plinth: 'stone', roof: 'pitched', slope: 1, texture: 'brick', chimneys: 1, stairwell: 'strip', rooms: { ground: ['bar', 'kitchen', 'storeroom'] }, palette: P({ wall: '5e4038', wall2: '3e3a36', trim: '262626', roof: '5e9e8a', roof2: '4e8a76', frame: '1e1e1e', shutter: '1e1e1e', terrace: '5a4a3e', core: '503630', slab: '3e3028' }) },
+  { ...BASE, id: 'albergo-ghisa', name: 'albergo di mattoni gialli e ghisa, finestre incorniciate, balconi di ferro a ogni piano, tetto d’ardesia', use: 'inn', window: 'framed', width: 10, height: 16, sill: 7, balconies: 'all', cornice: 'cornice', plinth: 'stone', roof: 'hipped', slope: 1, texture: 'brick', chimneys: 2, signs: true, rooms: { ground: ['tavern', 'kitchen', 'storeroom'] }, palette: P({ wall: 'b89058', wall2: '4e4842', trim: '2b2b2b', roof: '5a5a5e', roof2: '4c4c50', frame: '2b2b2b', shutter: '2b2b2b', terrace: '6a5a4a', core: 'a88050', slab: '4e3e30' }) },
 ];
 
 export const TYPOLOGIES: Record<Setting, ToolTypology[]> = { neapolis: NEAPOLIS, aurora: AURORA, steampunk: STEAMPUNK };
@@ -404,7 +447,7 @@ export const TYPOLOGIES: Record<Setting, ToolTypology[]> = { neapolis: NEAPOLIS,
  * and the parts a building's palette repaints, as they stand on a street, a bridge, a yard. The set's letters say them in each module.
  */
 export const OUTSIDE: Record<Setting, Record<string, string>> = {
-  neapolis: { r: '8e8a84', c: '9a948a', l: 'a59e90', g: '6f9a4a', f: '3a3a3a', W: 'cbbfae', T: 'cbbfae', F: 'a89880', C: 'e6cf96', R: 'cbbfae', N: '2e2a26', k: 'cbbfae', Q: 'cbbfae' },
+  neapolis: { r: '6a6866', c: '8f8c86', l: '9e9a92', g: '6f9a4a', f: '3a3a3a', W: 'cbbfae', T: 'cbbfae', F: 'a89880', C: 'e6cf96', R: 'cbbfae', N: '2e2a26', k: 'cbbfae', Q: 'cbbfae' },
   aurora: { r: '9a8a70', c: 'a8977a', l: 'a08c6c', g: '6f9a4a', f: '6b4a2e', W: 'ddd3bf', T: 'ddd3bf', F: 'a89880', C: '5a3a22', R: 'cbbfae', N: '2e2a26', k: 'ddd3bf', Q: 'ddd3bf' },
   steampunk: { r: '6e6a66', c: '7e7872', l: '76706a', g: '5f7f45', f: '2e2e2e', W: '7a5a4a', T: '7a5a4a', F: 'a89880', C: '3a3a3a', R: 'cbbfae', N: '2e2a26', k: '7a5a4a', Q: '7a5a4a' },
 };
@@ -431,7 +474,8 @@ export interface ToolMassing {
 export function massingsOf(setting: Setting): ToolMassing[] {
   const T = TYPOLOGIES[setting];
   if (setting === 'neapolis') {
-    const insulae = neapolisXml(draw(T, { 'palazzina-ocra': 0.3, 'palazzina-rosa': 0.25, 'palazzina-gialla': 0.2, 'palazzina-tufo': 0.15, popolare: 0.1 }));
+    // Both architectures (T593): T568's palazzine and T543's, the brutalist slab and the tenements among them.
+    const insulae = neapolisXml(draw(T, { 'palazzina-ocra': 0.14, 'palazzina-rosa': 0.11, 'palazzina-gialla': 0.09, 'palazzina-tufo': 0.09, 'palazzina-mattoni': 0.18, 'palazzina-travertino': 0.12, popolare: 0.1, stecca: 0.13 }));
     return [
       { name: 'lot', concept: 'un isolato di palazzine', ground: 'lot', layers: 5, weight: 2, flow: 'ours', file: 'insulae', xml: insulae },
       { name: 'villa', concept: 'una villetta di cemento', ground: 'lot', layers: 4, weight: 1, file: 'villa', xml: villaXml(draw(T, { villetta: 1 }), 4) },
@@ -442,13 +486,13 @@ export function massingsOf(setting: Setting): ToolMassing[] {
   if (setting === 'aurora') {
     const d = draw(T, { 'graticcio-bianco': 0.35, 'graticcio-ocra': 0.25, pietra: 0.25, 'intonaco-rosa': 0.2 });
     return [
-      { name: 'lot', concept: 'un gruppo di case con i giardini', ground: 'lot', layers: 5, weight: 1, file: 'houses-lot', xml: auroraXml(d, { houses: 6, storeys: 5 }) },
-      { name: 'block', concept: 'un borgo di case con i giardini', ground: 'block', layers: 5, weight: 1, file: 'houses-block', xml: auroraXml(d, { houses: 40, storeys: 5 }) },
+      { name: 'lot', concept: 'un gruppo di case con i giardini', ground: 'lot', layers: 5, weight: 1, file: 'houses-lot', xml: auroraXml(d, { houses: 6, storeys: 5, stairs: 0 }) },
+      { name: 'block', concept: 'un borgo di case con i giardini', ground: 'block', layers: 5, weight: 1, file: 'houses-block', xml: auroraXml(d, { houses: 40, storeys: 5, stairs: 1 }) },
     ];
   }
-  const d = draw(T, { 'mattoni-rossi': 0.4, 'mattoni-bruni': 0.35, 'ferro-vetro': 0.25 });
+  const d = draw(T, { 'mattoni-rossi': 0.35, 'mattoni-bruni': 0.3, 'ferro-vetro': 0.2, 'albergo-ghisa': 0.15 });
   return [
-    { name: 'lot', concept: 'un cortile di officine', ground: 'lot', layers: 5, weight: 1, file: 'workshops-lot', xml: steampunkXml(d, { buildings: 2, storeys: 5 }) },
-    { name: 'block', concept: 'un quartiere di officine', ground: 'block', layers: 5, weight: 1, file: 'workshops-block', xml: steampunkXml(d, { buildings: 16, storeys: 5 }) },
+    { name: 'lot', concept: 'un cortile di officine', ground: 'lot', layers: 5, weight: 1, file: 'workshops-lot', xml: steampunkXml(d, { buildings: 2, storeys: 5, escapes: 0 }) },
+    { name: 'block', concept: 'un quartiere di officine', ground: 'block', layers: 5, weight: 1, file: 'workshops-block', xml: steampunkXml(d, { buildings: 16, storeys: 5, escapes: 2 }) },
   ];
 }

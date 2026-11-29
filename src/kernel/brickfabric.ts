@@ -22,6 +22,8 @@ export interface MassingView {
   letter: (x: number, y: number, z: number) => string;
   building: (x: number, y: number) => number;
   shops?: (building: number) => boolean;
+  /** Whether a building's bays may take a pattern (T593: its typology refuses the mezzanine); absent, any. */
+  allows?: (building: number, p: Pattern) => boolean;
 }
 
 /** The massing's letters that are a building's bays: everything but streets, yards, gardens, the air, bridges and outdoor stairs. */
@@ -101,6 +103,10 @@ export function cellMasks(set: BrickSet, m: MassingView): Masks {
             counts.stairDoors++;
           }
         }
+        if (b >= 0 && m.allows) {
+          const allows = m.allows;
+          soft.push((p) => allows(b, p));
+        }
         want.push((p) => {
           const [sx, sy, sz] = p.brick.size;
           if (sx === 1 && sy === 1 && sz === 1) return true;
@@ -146,6 +152,12 @@ export type BuildingUse = (typeof BUILDING_USES)[number];
 /** The function of a room (the author's list of 29/11, and the shop of neapolis's ground storeys). */
 export const ROOM_USES = ['entrance', 'living', 'bedroom', 'kitchen', 'bathroom', 'storeroom', 'shop', 'tavern', 'saloon', 'bar', 'dining-hall', 'hotel-room'] as const;
 export type RoomUse = (typeof ROOM_USES)[number];
+
+/** The functions of a building's rooms a typology says (T593, `TypologySpec.rooms`): on the ground and above, the largest room first. */
+export interface RoomPlan {
+  ground?: readonly RoomUse[];
+  upper?: readonly RoomUse[];
+}
 
 /** The public hall of a public building: what its largest room on the ground is. */
 const HALL: Partial<Record<BuildingUse, RoomUse>> = { tavern: 'tavern', saloon: 'saloon', bar: 'bar', restaurant: 'dining-hall', inn: 'tavern', shop: 'shop' };
@@ -220,11 +232,12 @@ export function fabricRooms(w: Fabric, building: (x: number, y: number) => numbe
  * the ground the entrance (when there are three rooms or more), the living room, the kitchen, the bathroom, the storeroom; above, bedrooms
  * and a bathroom (the smallest of a storey of three rooms or more). A shop: the shop on the ground, storerooms behind it, the dwelling above.
  * A public building: its hall on the ground (the tavern, the saloon, the bar, the dining hall), the kitchen, the storerooms; above, an inn's
- * hotel rooms, the others the keeper's dwelling.
+ * hotel rooms, the others the keeper's dwelling. A typology that says its rooms (`plan`, T593) has them on the storeys it says.
  */
-export function assignRoomUses(rooms: FabricRoom[], use: BuildingUse): void {
+export function assignRoomUses(rooms: FabricRoom[], use: BuildingUse, plan?: RoomPlan): void {
   const storeys = [...new Set(rooms.map((r) => r.storey))].sort((a, b) => a - b);
   const bySize = (rs: FabricRoom[]) => [...rs].sort((a, b) => b.tiles - a.tiles || a.bays[0] - b.bays[0]);
+
   const single = storeys.length === 1;
   storeys.forEach((s, n) => {
     const rs = bySize(rooms.filter((r) => r.storey === s));
@@ -249,6 +262,12 @@ export function assignRoomUses(rooms: FabricRoom[], use: BuildingUse): void {
     }
     rs.forEach((r, k) => (r.use = rs.length >= 3 && k === rs.length - 1 ? 'bathroom' : 'bedroom'));
   });
+  // The typology's own (T593): its list for the storey, the largest room first, the rest the list's last; a storey it does not say keeps ours.
+  if (plan)
+    storeys.forEach((s, n) => {
+      const list = n === 0 ? plan.ground : plan.upper;
+      if (list?.length) bySize(rooms.filter((r) => r.storey === s)).forEach((r, k) => (r.use = list[Math.min(k, list.length - 1)]));
+    });
 }
 
 // ---------------------------------------------------------------- the record of a complex
@@ -280,10 +299,10 @@ export interface FabricRecord {
  * The record of a woven grid: every bay but the air, with its brick's tags, its props found in its voxels (by their letters, the box placed
  * in the complex), its building and its room; and the rooms with their function, where `useOf` says what each building is for.
  */
-export function fabricRecord(w: Fabric, building: (x: number, y: number) => number = () => 0, useOf?: (building: number) => BuildingUse): FabricRecord {
+export function fabricRecord(w: Fabric, building: (x: number, y: number) => number = () => 0, useOf?: (building: number) => BuildingUse, planOf?: (building: number) => RoomPlan | undefined): FabricRecord {
   const { X, Y, at, set } = w;
   const rooms = fabricRooms(w, building);
-  if (useOf) for (const b of new Set(rooms.map((r) => r.building))) assignRoomUses(rooms.filter((r) => r.building === b), useOf(b));
+  if (useOf) for (const b of new Set(rooms.map((r) => r.building))) assignRoomUses(rooms.filter((r) => r.building === b), useOf(b), planOf?.(b));
   const roomAt = new Map<number, number>();
   rooms.forEach((r, k) => r.bays.forEach((i) => roomAt.set(i, k)));
   const pos = (i: number): [number, number, number] => [i % X, Math.floor(i / X) % Y, Math.floor(i / (X * Y))];

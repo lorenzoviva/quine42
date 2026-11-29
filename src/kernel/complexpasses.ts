@@ -161,6 +161,8 @@ interface Side {
   bx: number;
   by: number;
   z: number;
+  /** A side of the stair core or of its turret (T593: the typology's `stairwell`). */
+  core: boolean;
 }
 
 export interface FacadeRun {
@@ -217,7 +219,7 @@ export function dressFacades(v: ComplexVoxels, m: ComplexMassing, buildings: rea
           // Its own bay at that storey, or another building's: an inner wall or a party wall, never dressed.
           if (nb >= 0 && builtRole(m.letter(nx, ny, z))) continue;
           if (p.faces[d].k !== 'W' && p.faces[d].k !== 'D') continue;
-          sides.push({ b: b.index, d, bx: c.x, by: c.y, z });
+          sides.push({ b: b.index, d, bx: c.x, by: c.y, z, core: p.brick.family === 'core' || p.brick.family === 'turret' });
         }
       }
   const empty: FacadeRun = { facades: 0, cells: 0, sheet: { X: 0, Y: 0, Z: 0 }, ms: performance.now() - t0, windows: 0, balconies: 0, failed: 0 };
@@ -334,8 +336,12 @@ export function dressFacades(v: ComplexVoxels, m: ComplexMassing, buildings: rea
       const balconyHere = !ground && (a.balconies === 'all' || (a.balconies === 'first' && s.z === 1) || (a.balconies === 'top' && s.z === fc.b.storeys - 1));
       const bayIndex = fc.d % 2 === 0 ? s.by : s.bx;
       const kind = a.window;
-      const rects: Array<{ u0: number; u1: number; z0: number; z1: number; ch: string }> = [];
-      if (kind === 'ribbon') rects.push({ u0: 3, u1: 28, z0: z0 + a.sill, z1: z0 + a.sill + a.height - 1, ch: 'n' });
+      const rects: Array<{ u0: number; u1: number; z0: number; z1: number; ch: string; slit?: boolean }> = [];
+      // The stair core as its typology says (T593): a tall slit a storey, one over the other (the stairwell read from outside), or none.
+      if (s.core && a.stairwell === 'strip') rects.push({ u0: 13, u1: 18, z0: z0 + 4, z1: z0 + 27, ch: 'n', slit: true });
+      else if (s.core && a.stairwell === 'blind') {
+        // a blind core: no window
+      } else if (kind === 'ribbon') rects.push({ u0: 3, u1: 28, z0: z0 + a.sill, z1: z0 + a.sill + a.height - 1, ch: 'n' });
       else if (kind === 'glazing') rects.push({ u0: 16 - Math.floor(a.width / 2), u1: 16 + Math.ceil(a.width / 2) - 1, z0: z0 + a.sill, z1: z0 + a.sill + a.height - 1, ch: 'v' });
       else
         for (const ax of axesOf(a, bayIndex)) {
@@ -350,13 +356,20 @@ export function dressFacades(v: ComplexVoxels, m: ComplexMassing, buildings: rea
         }
       for (const r of rects) {
         // Only on a wall whole around it (never over a door, a frame, the corner of the bay); a French window goes down to the storey line.
+        // The stairwell's slit glazes the core's own openings it covers (T593): a hole inside it, never one of its border.
         let ok = true;
-        for (let z = r.ch === 'c' ? r.z0 : r.z0 - 1; z <= r.z1 + 1 && ok; z++) for (let u = r.u0 - 1; u <= r.u1 + 1 && ok; u++) if (u < 0 || u >= C || (!wallAt(u, z) && !(a.timber && get(sx + k * C + u, sy + FACADE_OUT, z) === 'T'))) ok = false;
+        const inside = (u: number, z: number) => u >= r.u0 && u <= r.u1 && z >= r.z0 && z <= r.z1;
+        for (let z = r.ch === 'c' ? r.z0 : r.z0 - 1; z <= r.z1 + 1 && ok; z++)
+          for (let u = r.u0 - 1; u <= r.u1 + 1 && ok; u++) {
+            if (u < 0 || u >= C) ok = false;
+            else if (r.slit && inside(u, z) && get(sx + k * C + u, sy + FACADE_OUT, z) === 'D') continue;
+            else if (!wallAt(u, z) && !(a.timber && get(sx + k * C + u, sy + FACADE_OUT, z) === 'T')) ok = false;
+          }
         if (!ok) continue;
         windows++;
         for (let z = r.z0; z <= r.z1; z++) for (let u = r.u0; u <= r.u1; u++) put(sx + k * C + u, sy + FACADE_OUT, z, r.ch);
         // A ribbon's mullions every seven voxels; the panels under it.
-        if (r.ch === 'n') {
+        if (r.ch === 'n' && !r.slit) {
           for (let z = r.z0; z <= r.z1; z++) for (let u = r.u0 + 6; u < r.u1; u += 7) put(sx + k * C + u, sy + FACADE_OUT, z, 'N');
           if (a.panels) for (let z = z0 + 3; z < r.z0 - 1; z++) for (let u = r.u0; u <= r.u1; u++) if (wallAt(u, z)) put(sx + k * C + u, sy + FACADE_OUT, z, 'U');
         }
@@ -377,11 +390,13 @@ export function dressFacades(v: ComplexVoxels, m: ComplexMassing, buildings: rea
       }
       // The plinth of the ground storey, on the wall the windows and the doors left (it never takes their place).
       if (s.z === 0 && a.plinth !== 'none') {
-        const top = a.plinth === 'rusticated' ? H - 3 : a.plinth === 'stone' ? 10 : 7;
+        // The whole storey in brick (T543's palazzine, the author's «facades of marble of Rome», T593): courses of three, joints staggered.
+        const top = a.plinth === 'rusticated' || a.plinth === 'brick' ? H - 3 : a.plinth === 'stone' ? 10 : 7;
         for (let u = 0; u < C; u++)
           for (let z = 2; z <= top; z++) {
             if (!wallAt(u, z)) continue;
-            const joint = a.plinth === 'rusticated' && (z % 6 === 1 || (u + (Math.floor(z / 6) % 2) * 4) % 8 === 0);
+            const joint =
+              a.plinth === 'rusticated' ? z % 6 === 1 || (u + (Math.floor(z / 6) % 2) * 4) % 8 === 0 : a.plinth === 'brick' ? z % 3 === 1 || (u + (Math.floor(z / 3) % 2) * 3) % 6 === 0 : false;
             put(sx + k * C + u, sy + FACADE_OUT, z, joint ? 'j' : 'Z');
           }
       }

@@ -1,7 +1,7 @@
 <!-- Massing "tower" of the complexes of neapolis (T592, from the fifth trial T568): a MarkovJunior program on the grid of bays the kernel
      prepares (src/kernel/complex.ts, preparedGround), with the layer of the buildings on top and the choice of every building's typology;
      written by tools/bricks/massings.ts. -->
-<sequence values="ASUOYGHBRFPqQkKTVtwW#124" symmetry="(xy)">
+<sequence values="ASUOYGHBRFPqQkKTVtwW#136" symmetry="(xy)">
   <one>
     <rule in="UUUU/UUUU/UUUU/UUUU" out="tttt/twtt/tWtt/tttt"/>
   </one>
@@ -18,12 +18,12 @@
   <prl in="U" out="Y"/>
   <prl in="O" out="S"/>
   <markov>
-    <color symbol="#124" value="808080"/>
+    <color symbol="#136" value="808080"/>
     <all>
-      <rule in="#124[t]" out="#124#124"/>
+      <rule in="#136[t]" out="#136#136"/>
     </all>
     <one>
-      <rule in="[t]" out="#124" p="1"/>
+      <rule in="[t]" out="#136" p="1"/>
     </one>
   </markov>
 </sequence>

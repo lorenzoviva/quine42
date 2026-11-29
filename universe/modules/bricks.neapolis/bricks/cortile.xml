@@ -1,6 +1,6 @@
 <!-- Brick "cortile" of the structural set of neapolis (T591): 1 × 1 × 1 bays of 32 × 32 × 32 voxels, written by
      tools/bricks/seme.ts from its builder; B is the air. The kernel runs it and reads its faces from the voxels (src/kernel/bricks.ts). -->
 <sequence values="Bc" size="32 32 32" name="cortile">
-  <color symbol="c" value="9a948a" name="cortile"/>
+  <color symbol="c" value="8f8c86" name="cortile"/>
   <box at="15.5 15.5 0" size="32 32 1" color="c"/>
 </sequence>

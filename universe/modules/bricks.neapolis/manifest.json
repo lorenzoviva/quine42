@@ -51,15 +51,15 @@
       },
       "r": {
         "name": "strada",
-        "color": "8e8a84"
+        "color": "6a6866"
       },
       "c": {
         "name": "cortile",
-        "color": "9a948a"
+        "color": "8f8c86"
       },
       "l": {
         "name": "vialetto",
-        "color": "a59e90"
+        "color": "9e9a92"
       },
       "g": {
         "name": "prato",
@@ -879,7 +879,7 @@
           2,
           2
         ],
-        "weight": 0.2,
+        "weight": 0.03,
         "indoor": false,
         "covered": false,
         "roles": {
@@ -1448,22 +1448,22 @@
       "texture": "smooth",
       "signs": true,
       "id": "palazzina-ocra",
-      "name": "palazzina d’intonaco ocra, persiane verdi, balconi al piano nobile, botteghe",
+      "name": "palazzina d’intonaco ocra spento, persiane verdi, balconi al piano nobile, botteghe",
       "use": "shop",
       "window": "shutters",
       "palette": {
-        "wall2": "6e6a64",
+        "wall2": "5e5c5a",
         "frame": "2e2a26",
-        "shutter": "2a6b34",
-        "roof2": "a85a36",
+        "shutter": "3d5e48",
+        "roof2": "8c5642",
         "terrace": "cbbfae",
-        "core": "c9a86a",
+        "core": "b39a70",
         "slab": "a89880",
-        "accent": "e6cf96",
+        "accent": "ddd6c6",
         "sign": "7a2e22",
-        "wall": "d9a54a",
-        "trim": "e6cf96",
-        "roof": "c0683e"
+        "wall": "c2a372",
+        "trim": "ddd6c6",
+        "roof": "a0614a"
       }
     },
     {
@@ -1484,22 +1484,22 @@
       "texture": "smooth",
       "signs": false,
       "id": "palazzina-rosa",
-      "name": "palazzina rosa, finestre incorniciate, un balcone a ogni piano",
+      "name": "palazzina rosa antico, finestre incorniciate, un balcone a ogni piano",
       "use": "dwelling",
       "window": "framed",
       "palette": {
-        "wall2": "d49488",
-        "frame": "3a2a20",
-        "shutter": "3a5a40",
-        "roof2": "a85a36",
+        "wall2": "b8948d",
+        "frame": "3a302a",
+        "shutter": "465a4c",
+        "roof2": "8c5642",
         "terrace": "cbbfae",
-        "core": "d49488",
+        "core": "b8948d",
         "slab": "a89880",
-        "accent": "f3ece0",
+        "accent": "e8e4dc",
         "sign": "7a2e22",
-        "wall": "e6a8a0",
-        "trim": "f3ece0",
-        "roof": "c0683e"
+        "wall": "c9a39c",
+        "trim": "e8e4dc",
+        "roof": "a0614a"
       }
     },
     {
@@ -1523,19 +1523,26 @@
       "name": "palazzina gialla, due finestre a campata con le persiane, la trattoria a terra",
       "use": "restaurant",
       "window": "shutters",
+      "rooms": {
+        "ground": [
+          "dining-hall",
+          "kitchen",
+          "storeroom"
+        ]
+      },
       "palette": {
-        "wall2": "6e6a64",
+        "wall2": "5e5c5a",
         "frame": "2e2a26",
-        "shutter": "6b4a2e",
-        "roof2": "a85a36",
+        "shutter": "5e4a38",
+        "roof2": "8c5642",
         "terrace": "cbbfae",
-        "core": "d8b04a",
+        "core": "bfa86e",
         "slab": "a89880",
-        "accent": "f0e6cc",
+        "accent": "ece6d4",
         "sign": "7a2e22",
-        "wall": "e8c35a",
-        "trim": "f0e6cc",
-        "roof": "c0683e"
+        "wall": "cdb67c",
+        "trim": "ece6d4",
+        "roof": "a0614a"
       }
     },
     {
@@ -1560,18 +1567,92 @@
       "use": "dwelling",
       "window": "framed",
       "palette": {
-        "wall2": "6e6a64",
-        "frame": "4a4640",
+        "wall2": "5e5c5a",
+        "frame": "3e3c38",
         "shutter": "5b6b6b",
-        "roof2": "985034",
+        "roof2": "8c5642",
         "terrace": "cbbfae",
-        "core": "b8975c",
+        "core": "a8936a",
         "slab": "a89880",
-        "accent": "7a7670",
+        "accent": "6e6c68",
         "sign": "7a2e22",
-        "wall": "c9a86a",
-        "trim": "7a7670",
-        "roof": "b0603a"
+        "wall": "b9a479",
+        "trim": "6e6c68",
+        "roof": "a0614a"
+      }
+    },
+    {
+      "pitch": 1,
+      "sill": 8,
+      "height": 14,
+      "width": 10,
+      "balconies": "first",
+      "courses": true,
+      "cornice": "cornice",
+      "plinth": "brick",
+      "ground": "dwelling",
+      "roof": "hipped",
+      "slope": 0.5,
+      "dormers": false,
+      "chimneys": 1,
+      "timber": false,
+      "texture": "smooth",
+      "signs": false,
+      "id": "palazzina-mattoni",
+      "name": "palazzina d’intonaco ocra sul pian terreno di mattoni, la tromba delle scale a vista, persiane verdi",
+      "use": "dwelling",
+      "window": "shutters",
+      "stairwell": "strip",
+      "palette": {
+        "wall2": "94573e",
+        "frame": "2e2a26",
+        "shutter": "2f5f3a",
+        "roof2": "8c5642",
+        "terrace": "cbbfae",
+        "core": "b89050",
+        "slab": "a89880",
+        "accent": "e4dcc8",
+        "sign": "7a2e22",
+        "wall": "c9a05a",
+        "trim": "e4dcc8",
+        "roof": "a0614a"
+      }
+    },
+    {
+      "pitch": 1,
+      "sill": 8,
+      "height": 14,
+      "width": 10,
+      "balconies": "first",
+      "courses": true,
+      "cornice": "cornice",
+      "plinth": "rusticated",
+      "ground": "shops",
+      "roof": "hipped",
+      "slope": 0.5,
+      "dormers": false,
+      "chimneys": 1,
+      "timber": false,
+      "texture": "smooth",
+      "signs": true,
+      "id": "palazzina-travertino",
+      "name": "palazzo d’intonaco grigio sul bugnato di travertino, finestre incorniciate, la tromba delle scale a vista, botteghe",
+      "use": "shop",
+      "window": "framed",
+      "stairwell": "strip",
+      "palette": {
+        "wall2": "d8d0bc",
+        "frame": "2e2c2a",
+        "shutter": "4a4c48",
+        "roof2": "785c4e",
+        "terrace": "cbbfae",
+        "core": "9c978c",
+        "slab": "a89880",
+        "accent": "ece8de",
+        "sign": "7a2e22",
+        "wall": "a9a49a",
+        "trim": "ece8de",
+        "roof": "8a6a5a"
       }
     },
     {
@@ -1596,19 +1677,59 @@
       "use": "dwelling",
       "window": "ribbon",
       "panels": true,
+      "stairwell": "strip",
+      "mezzanine": false,
       "palette": {
-        "wall2": "8f897d",
+        "wall2": "8c8982",
         "frame": "3a3a3a",
         "shutter": "2a6b34",
-        "roof2": "7c756c",
-        "terrace": "8a8278",
-        "core": "948e82",
+        "roof2": "72706c",
+        "terrace": "86837e",
+        "core": "94918a",
         "slab": "a89880",
         "accent": "5b8aa0",
         "sign": "7a2e22",
-        "wall": "a39d90",
-        "trim": "7d786e",
-        "roof": "8a8278"
+        "wall": "a19e96",
+        "trim": "76736c",
+        "roof": "7e7c78"
+      }
+    },
+    {
+      "pitch": 1,
+      "sill": 8,
+      "height": 14,
+      "width": 12,
+      "balconies": "all",
+      "courses": false,
+      "cornice": "none",
+      "plinth": "none",
+      "ground": "dwelling",
+      "roof": "hipped",
+      "slope": 0.5,
+      "dormers": false,
+      "chimneys": 1,
+      "timber": false,
+      "texture": "concrete",
+      "signs": false,
+      "id": "stecca",
+      "name": "stecca brutalista di cemento grezzo, finestre quadrate in fila, balconi a ogni piano, la tromba delle scale a vista",
+      "use": "dwelling",
+      "window": "framed",
+      "stairwell": "strip",
+      "mezzanine": false,
+      "palette": {
+        "wall2": "6f6c67",
+        "frame": "2e2e2e",
+        "shutter": "3a3a3a",
+        "roof2": "64625e",
+        "terrace": "7e7b76",
+        "core": "85827c",
+        "slab": "a89880",
+        "accent": "6a6762",
+        "sign": "7a2e22",
+        "wall": "8e8b85",
+        "trim": "6a6762",
+        "roof": "6e6c68"
       }
     },
     {
@@ -1633,18 +1754,18 @@
       "use": "dwelling",
       "window": "glazing",
       "palette": {
-        "wall2": "9c968a",
-        "frame": "5a3a22",
+        "wall2": "96928a",
+        "frame": "4a3828",
         "shutter": "2a6b34",
-        "roof2": "8a8278",
-        "terrace": "c8c0b0",
-        "core": "aaa498",
+        "roof2": "7e7a74",
+        "terrace": "bcb6aa",
+        "core": "a4a098",
         "slab": "a89880",
-        "accent": "8a5a32",
+        "accent": "7a5032",
         "sign": "7a2e22",
-        "wall": "b8b2a6",
-        "trim": "8c867a",
-        "roof": "8a8278"
+        "wall": "b0aca4",
+        "trim": "86827a",
+        "roof": "7e7a74"
       }
     },
     {
@@ -1665,10 +1786,12 @@
       "texture": "concrete",
       "signs": false,
       "id": "torre",
-      "name": "torre brutalista su pilotis, nastri di finestre fra lame di cemento",
+      "name": "torre brutalista su pilotis, nastri di finestre fra lame di cemento, la tromba delle scale a vista",
       "use": "dwelling",
       "window": "ribbon",
       "fins": true,
+      "stairwell": "strip",
+      "mezzanine": false,
       "palette": {
         "wall2": "7a756b",
         "frame": "2e2e2e",

@@ -2,16 +2,14 @@
      prepares (src/kernel/complex.ts, preparedGround), with the layer of the buildings on top and the choice of every building's typology;
      written by tools/bricks/massings.ts. -->
 <sequence values="ASUOYGHBRFqQkKjJxuzZLabcdDeE#100#101#102#104#105#106#108#109#110#112#113#114" symmetry="(xy)">
-  <!-- the houses, apart -->
+  <!-- the houses, apart, their stair inside (the core); then, where there is still room, at most 0 with the profferlo (T593: the
+       count decides, not p: under the contract's semantics a rule's p in a one is no weight) -->
   <one steps="6">
-    <rule in="[USOL][USOL][USOL][USOL][USOL]/[USOL]UUU[USOL]/[USOL]UUU[USOL]/[USOL]UUU[USOL]/[USOL][USOL][USOL][USOL][USOL]" out="*****/*aaa*/*aaa*/*aaa*/*****" p="0.3"/>
-    <rule in="[USOL][USOL][USOL][USOL][USOL]/[USOL]UUU[USOL]/[USOL]UUU[USOL]/[USOL]UUU[USOL]/[USOL][USOL][USOL][USOL][USOL]" out="*****/*bbb*/*dbb*/*Dbb*/*****" p="0.6"/>
-    <rule in="[USOL][USOL][USOL][USOL][USOL]/[USOL]UUU[USOL]/[USOL]UUU[USOL]/[USOL]UUU[USOL]/[USOL][USOL][USOL][USOL][USOL]" out="*****/*ccc*/*ecc*/*Ecc*/*****" p="0.45"/>
-    <rule in="[USOL][USOL][USOL][USOL]/[USOL]UU[USOL]/[USOL]UU[USOL]/[USOL]UU[USOL]/[USOL][USOL][USOL][USOL]" out="****/*aa*/*aa*/*aa*/****" p="0.5"/>
-    <rule in="*[USOL]**/*[USO]**/[USOL][USO][USOL][USOL]/[USOL]UU[USOL]/[USOL]UU[USOL]/[USOL]UU[USOL]/[USOL][USOL][USOL][USOL]" out="*L**/*x**/*u**/*bb*/*bb*/*bb*/****" p="0.4"/>
-    <rule in="**[USOL]**/**[USO]**/[USOL][USOL][USO][USOL][USOL]/[USOL]UUU[USOL]/[USOL]UUU[USOL]/[USOL][USOL][USOL][USOL][USOL]" out="**L**/**x**/**u**/*bbb*/*bbb*/*****" p="0.4"/>
-    <rule in="[USOL][USOL][USOL][USOL]/[USOL]UU[USOL]/[USOL]UU[USOL]/[USOL][USOL][USOL][USOL]" out="****/*aa*/*aa*/****" p="0.35"/>
-    <rule in="*[USOL]**/*[USO]**/[USOL][USO][USOL][USOL]/[USOL]UU[USOL]/[USOL]UU[USOL]/[USOL][USOL][USOL][USOL]" out="*L**/*x**/*u**/*bb*/*bb*/****" p="0.25"/>
+    <rule in="[USOL][USOL][USOL][USOL][USOL]/[USOL]UUU[USOL]/[USOL]UUU[USOL]/[USOL]UUU[USOL]/[USOL][USOL][USOL][USOL][USOL]" out="*****/*aaa*/*aaa*/*aaa*/*****" p="1"/>
+    <rule in="[USOL][USOL][USOL][USOL][USOL]/[USOL]UUU[USOL]/[USOL]UUU[USOL]/[USOL]UUU[USOL]/[USOL][USOL][USOL][USOL][USOL]" out="*****/*bbb*/*dbb*/*Dbb*/*****" p="1"/>
+    <rule in="[USOL][USOL][USOL][USOL][USOL]/[USOL]UUU[USOL]/[USOL]UUU[USOL]/[USOL]UUU[USOL]/[USOL][USOL][USOL][USOL][USOL]" out="*****/*ccc*/*ecc*/*Ecc*/*****" p="1"/>
+    <rule in="[USOL][USOL][USOL][USOL]/[USOL]UU[USOL]/[USOL]UU[USOL]/[USOL]UU[USOL]/[USOL][USOL][USOL][USOL]" out="****/*aa*/*aa*/*aa*/****" p="1"/>
+    <rule in="[USOL][USOL][USOL][USOL]/[USOL]UU[USOL]/[USOL]UU[USOL]/[USOL][USOL][USOL][USOL]" out="****/*aa*/*aa*/****" p="1"/>
   </one>
   <!-- the layer of the buildings: every house its class (the core's bays the house's) -->
   <prl>

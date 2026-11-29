@@ -354,14 +354,20 @@ export interface GroundKit {
   deck: string;
   /** The outdoor stair: the stone flight of a profferlo, or the fire escape of dark iron. */
   outdoorStair: 'outside' | 'iron';
+  /**
+   * How often the wave takes the mezzanine, the straight stair inside and the outdoor stair (T593, the author's 29/11: in aurora and in the
+   * steampunk the stairs inside rather than out, the outdoor ones rare; the steampunk's mezzanines of metal). The outdoor stairs of aurora and
+   * the steampunk are the massing's (a profferlo, a fire escape against a building with a door at its head), not the wave's in a yard.
+   */
+  weights: { mezzanine: number; stair: number; outdoorStair: number };
 }
 
 export type Setting = 'neapolis' | 'aurora' | 'steampunk';
 
 export const KITS: Record<Setting, GroundKit> = {
-  neapolis: { street: 'r', streetThings: [['lamp', 0.5], ['bench', 0.3]], yardThings: [['tree', 0.6], ['well', 0.5], ['laundry', 0.4]], gardenThings: [['tree', 0.8], ['fountain', 0.3], ['bush', 0.6]], roofThings: [['antenna', 0.5], ['laundry', 0.6], ['tank', 0.6], ['skylight', 0.3], ['plants', 0.4], ['pergola', 0.3], ['solar', 0.2]], deck: 'F', outdoorStair: 'outside' },
-  aurora: { street: 'l', streetThings: [['cart', 0.15], ['well', 0.1]], yardThings: [['tree', 0.6], ['well', 0.4], ['laundry', 0.3]], gardenThings: [['tree', 1], ['bush', 0.8], ['grass', 0.6], ['well', 0.2]], roofThings: [], deck: 'w', outdoorStair: 'outside' },
-  steampunk: { street: 'r', streetThings: [['lamp', 0.6], ['cart', 0.2]], yardThings: [['laundry', 0.3], ['tree', 0.2], ['well', 0.2]], gardenThings: [['tree', 0.6], ['bush', 0.5]], roofThings: [['tank', 0.8], ['antenna', 0.4], ['solar', 0.3]], deck: 'J', outdoorStair: 'iron' },
+  neapolis: { street: 'r', streetThings: [['lamp', 0.5], ['bench', 0.3]], yardThings: [['tree', 0.6], ['well', 0.5], ['laundry', 0.4]], gardenThings: [['tree', 0.8], ['fountain', 0.3], ['bush', 0.6]], roofThings: [['antenna', 0.5], ['laundry', 0.6], ['tank', 0.6], ['skylight', 0.3], ['plants', 0.4], ['pergola', 0.3], ['solar', 0.2]], deck: 'F', outdoorStair: 'outside', weights: { mezzanine: 0.4, stair: 0.3, outdoorStair: 0.03 } },
+  aurora: { street: 'l', streetThings: [['cart', 0.15], ['well', 0.1]], yardThings: [['tree', 0.6], ['well', 0.4], ['laundry', 0.3]], gardenThings: [['tree', 1], ['bush', 0.8], ['grass', 0.6], ['well', 0.2]], roofThings: [], deck: 'w', outdoorStair: 'outside', weights: { mezzanine: 0.4, stair: 0.6, outdoorStair: 0.002 } },
+  steampunk: { street: 'r', streetThings: [['lamp', 0.6], ['cart', 0.2]], yardThings: [['laundry', 0.3], ['tree', 0.2], ['well', 0.2]], gardenThings: [['tree', 0.6], ['bush', 0.5]], roofThings: [['tank', 0.8], ['antenna', 0.4], ['solar', 0.3]], deck: 'J', outdoorStair: 'iron', weights: { mezzanine: 1, stair: 0.6, outdoorStair: 0.002 } },
 };
 
 /** The structural set of a setting (T568's, with the tags, the props, the mezzanine and the fire escape). */
@@ -399,10 +405,10 @@ export function structuralSet(kit: GroundKit): ToolBrick[] {
   add('corridoio-croce', 'corridor', 0.2, corridor([], [PX, PY, NX, NY]), { ...Co, tags: ['corridor'], note: 'incrocio di corridoi' });
   add('corridoio-porta', 'corridor', 0.5, corridor([NX], [PY, NY], [PX]), { ...Co, tags: ['corridor', 'door'], note: 'corridoio con una porta' });
   add('corridoio-fondo', 'corridor', 0.2, corridor([PX, NX, NY], [PY]), { ...Co, tags: ['corridor'], note: 'fondo di un corridoio' });
-  B.push({ name: 'soppalco', family: 'room', size: [2, 1, 2], weight: 0.4, indoor: true, covered: true, roles: { '0,0,0': 'HB', '1,0,0': 'HB', '0,0,1': 'B', '1,0,1': 'B' }, walk: [['0,0,0', '1,0,0'], ['1,0,0', '1,0,1'], ['0,0,0', '1,0,1']], void: ['0,0,1'], tags: ['room', 'mezzanine', 'stair'], note: 'stanza alta due piani col soppalco e la sua scala', build: mezzanine(kit.deck) });
-  B.push({ name: 'scala', family: 'stair', size: [1, 2, 2], weight: 0.3, indoor: true, covered: true, roles: { '0,0,0': 'HB', '0,1,0': 'HB', '0,0,1': 'B', '0,1,1': 'B' }, walk: [['0,0,0', '0,1,0'], ['0,1,0', '0,1,1']], void: ['0,0,1'], tags: ['stair'], note: 'scala interna dritta', build: stair('inside') });
+  B.push({ name: 'soppalco', family: 'room', size: [2, 1, 2], weight: kit.weights.mezzanine, indoor: true, covered: true, roles: { '0,0,0': 'HB', '1,0,0': 'HB', '0,0,1': 'B', '1,0,1': 'B' }, walk: [['0,0,0', '1,0,0'], ['1,0,0', '1,0,1'], ['0,0,0', '1,0,1']], void: ['0,0,1'], tags: ['room', 'mezzanine', 'stair'], note: 'stanza alta due piani col soppalco e la sua scala', build: mezzanine(kit.deck) });
+  B.push({ name: 'scala', family: 'stair', size: [1, 2, 2], weight: kit.weights.stair, indoor: true, covered: true, roles: { '0,0,0': 'HB', '0,1,0': 'HB', '0,0,1': 'B', '0,1,1': 'B' }, walk: [['0,0,0', '0,1,0'], ['0,1,0', '0,1,1']], void: ['0,0,1'], tags: ['stair'], note: 'scala interna dritta', build: stair('inside') });
   const iron = kit.outdoorStair === 'iron';
-  B.push({ name: iron ? 'scala-emergenza' : 'scala-esterna', family: 'xstair', size: [1, 2, 2], weight: 0.2, indoor: false, covered: false, roles: { '0,0,0': 'YRx', '0,1,0': 'YRu', '0,0,1': 'Az', '0,1,1': 'AZ' }, walk: [['0,0,0', '0,1,0'], ['0,1,0', '0,1,1']], void: ['0,0,1'], tags: iron ? ['outdoor-stair', 'fire-escape'] : ['outdoor-stair'], note: iron ? "scala d'emergenza di ferro scuro" : 'scala esterna (il profferlo)', build: stair(kit.outdoorStair) });
+  B.push({ name: iron ? 'scala-emergenza' : 'scala-esterna', family: 'xstair', size: [1, 2, 2], weight: kit.weights.outdoorStair, indoor: false, covered: false, roles: { '0,0,0': 'YRx', '0,1,0': 'YRu', '0,0,1': 'Az', '0,1,1': 'AZ' }, walk: [['0,0,0', '0,1,0'], ['0,1,0', '0,1,1']], void: ['0,0,1'], tags: iron ? ['outdoor-stair', 'fire-escape'] : ['outdoor-stair'], note: iron ? "scala d'emergenza di ferro scuro" : 'scala esterna (il profferlo)', build: stair(kit.outdoorStair) });
   const shaftWalk: Array<[string, string]> = [['0,0,0', '0,1,0']];
   B.push({ name: 'nucleo-terra', family: 'core', size: [1, 2, 1], weight: 1, indoor: true, covered: true, shaft: { top: true }, roles: { '0,0,0': 'q', '0,1,0': 'Q' }, walk: shaftWalk, tags: ['stairwell'], note: 'tromba delle scale, pian terreno', build: core('ground') });
   B.push({ name: 'nucleo-piano', family: 'core', size: [1, 2, 1], weight: 1, indoor: true, covered: true, shaft: { top: true, bottom: true }, roles: { '0,0,0': 'k', '0,1,0': 'K' }, walk: shaftWalk, tags: ['stairwell'], note: 'tromba delle scale, un piano', build: core('storey') });

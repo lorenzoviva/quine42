@@ -775,7 +775,7 @@
           1,
           2
         ],
-        "weight": 0.4,
+        "weight": 1,
         "indoor": true,
         "covered": true,
         "roles": {
@@ -817,7 +817,7 @@
           2,
           2
         ],
-        "weight": 0.3,
+        "weight": 0.6,
         "indoor": true,
         "covered": true,
         "roles": {
@@ -853,7 +853,7 @@
           2,
           2
         ],
-        "weight": 0.2,
+        "weight": 0.002,
         "indoor": false,
         "covered": false,
         "roles": {
@@ -1372,6 +1372,14 @@
       "name": "laboratorio di ferro e vetro, vetrate a griglia, mattoni scuri, il bar a terra",
       "use": "bar",
       "window": "glazing",
+      "stairwell": "strip",
+      "rooms": {
+        "ground": [
+          "bar",
+          "kitchen",
+          "storeroom"
+        ]
+      },
       "palette": {
         "wall2": "3e3a36",
         "frame": "1e1e1e",
@@ -1385,6 +1393,49 @@
         "wall": "5e4038",
         "trim": "262626",
         "roof": "5e9e8a"
+      }
+    },
+    {
+      "pitch": 1,
+      "sill": 7,
+      "height": 16,
+      "width": 10,
+      "balconies": "all",
+      "courses": true,
+      "cornice": "cornice",
+      "plinth": "stone",
+      "ground": "dwelling",
+      "roof": "hipped",
+      "slope": 1,
+      "dormers": false,
+      "chimneys": 2,
+      "timber": false,
+      "texture": "brick",
+      "signs": true,
+      "id": "albergo-ghisa",
+      "name": "albergo di mattoni gialli e ghisa, finestre incorniciate, balconi di ferro a ogni piano, tetto d’ardesia",
+      "use": "inn",
+      "window": "framed",
+      "rooms": {
+        "ground": [
+          "tavern",
+          "kitchen",
+          "storeroom"
+        ]
+      },
+      "palette": {
+        "wall2": "4e4842",
+        "frame": "2b2b2b",
+        "shutter": "2b2b2b",
+        "roof2": "4c4c50",
+        "terrace": "6a5a4a",
+        "core": "a88050",
+        "slab": "4e3e30",
+        "accent": "2b2b2b",
+        "sign": "7a2e22",
+        "wall": "b89058",
+        "trim": "2b2b2b",
+        "roof": "5a5a5e"
       }
     }
   ]
