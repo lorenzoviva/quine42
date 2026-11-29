@@ -7551,3 +7551,13 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Quando è fatto: commit su `task/T601`; poi l'orchestratore integra T601, e `integra T591` toglie worktree e branch. Sicurezza: nessuna superficie nuova.
 - Dipende da: —
 - Esito: T591 fuso in `task/T601`: AGENTS.md risolto tenendo le due aggiunte (generatori dal base con `windborne`/ADR-0294, dati con `bricks`/ADR-0295); il set strutturale è ADR-0295 ovunque, ADR-0294 resta il vento; kernel 0.12.6 in package.json, version.ts, universe.json, ADR-0295 e indice degli ADR; censimento del glossario rigenerato; typecheck e suite intera verdi nei turni (349/349 file). Sicurezza: nessuna superficie nuova.
+
+### T602 · Integrare T553 nel base (conflitto nel censimento del glossario, kernel 0.12.6 già preso da T591 via T601) — `da fare`
+- Pipeline: claude · sforzo medium · stima 2% · approvato · priorità 0
+- Step: 45
+- Contesto: `integra T553` (C9, la prova pagata della copertura e la riparazione dei terreni `--rigenera terreno`) si è fermato su un conflitto in `docs/glossario-censimento.md`. Nel frattempo è entrato T591 via T601 (il set strutturale, ADR-0295, kernel **0.12.6**). L'ADR di T553 è già stato rinumerato in **ADR-0296** (`1808b44c`), ma il kernel di T553 dice ancora 0.12.6. Nasce da T553: `dossier T553`, `traccia T553`.
+- Cosa fare: nel worktree `git merge task/T553`; l'ADR di T553 resta **ADR-0296** e ADR-0295 resta il set strutturale (controlla i rimandi nel codice, nei documenti, nel glossario e in AGENTS.md); il kernel di T553 sale a **0.12.7** in `package.json`, `src/kernel/version.ts`, `universe/universe.json`, ADR-0296 (e dove i test la citano); in `AGENTS.md` e `architettura-dettagli.md` le due aggiunte restano entrambe; il censimento del glossario si rigenera con `node tools/glossario/glossario.mjs`; typecheck e suite intera coi turni (`node node_modules/vitest/vitest.mjs run`).
+- Test: suite intera e typecheck coi turni; `tests/documenti.test.ts`, `tests/pipeline.test.ts` verdi.
+- Browser: no (T553 è già stato verificato nel browser).
+- Quando è fatto: commit su `task/T602`; poi l'orchestratore integra T602, e `integra T553` toglie worktree e branch. Sicurezza: nessuna superficie nuova.
+- Dipende da: —
