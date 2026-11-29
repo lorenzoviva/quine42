@@ -3118,3 +3118,190 @@ button.btn-primary:hover {
   margin: 4px 0 0;
   padding-left: 18px;
 }
+
+/* The debugger, a step at a time (T520): the bar over the code, the lit lines, the gutter's marks, the tooltip over a node */
+.debug-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 3px 12px;
+  background: #121620;
+  border-bottom: 1px solid var(--border);
+  font-size: 11px;
+  color: var(--text-dim);
+  flex-shrink: 0;
+}
+
+.debug-bar button {
+  padding: 2px 7px;
+  font-size: 11px;
+}
+
+.debug-bar button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.debug-bar.active {
+  background: rgba(250, 204, 21, 0.06);
+  border-bottom-color: rgba(250, 204, 21, 0.3);
+}
+
+.debug-bar .btn-debug.active {
+  border-color: rgba(250, 204, 21, 0.6);
+  color: #facc15;
+}
+
+.debug-controls {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.debug-controls.hidden,
+.debug-controls .hidden {
+  display: none;
+}
+
+.debug-controls input[type='number'] {
+  width: 64px;
+  padding: 2px 4px;
+  font-size: 11px;
+  background: #0c0e14;
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+
+.debug-status {
+  flex: 1;
+  min-width: 160px;
+  font-family: var(--editor-font);
+  font-size: 10.5px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.debug-status[data-kind='error'] {
+  color: var(--rose);
+  white-space: normal;
+}
+
+.debug-status[data-kind='busy'] {
+  color: #facc15;
+}
+
+/* Under the coloured layer, which is transparent: the lines it lights follow the textarea's vertical scroll */
+.debug-lines {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.debug-lines.hidden {
+  display: none;
+}
+
+.debug-lines-inner {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 12px;
+}
+
+.debug-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 20px;
+}
+
+.debug-line.current {
+  background: rgba(250, 204, 21, 0.2);
+  box-shadow: inset 3px 0 #facc15;
+}
+
+.debug-line.chain {
+  background: rgba(250, 204, 21, 0.07);
+}
+
+.debug-line.rule {
+  background: rgba(16, 185, 129, 0.14);
+  box-shadow: inset 3px 0 var(--emerald);
+}
+
+.gutter-line.bp {
+  color: #fff;
+}
+
+.gutter-line.bp::before {
+  content: '●';
+  position: absolute;
+  left: 5px;
+  font-size: 11px;
+  color: var(--rose);
+}
+
+.gutter-line.bp-off::before {
+  color: rgba(244, 63, 94, 0.4);
+}
+
+.gutter-line.ran {
+  color: var(--emerald);
+}
+
+.gutter-line.chain {
+  background: rgba(250, 204, 21, 0.06);
+}
+
+.gutter-line.current {
+  background: rgba(250, 204, 21, 0.22);
+  color: #facc15;
+  font-weight: 700;
+}
+
+.gutter-line.current::after {
+  content: '▶';
+  position: absolute;
+  left: 16px;
+  font-size: 9px;
+  color: #facc15;
+}
+
+.debug-tip {
+  position: fixed;
+  z-index: 1000;
+  max-width: min(520px, calc(100vw - 16px));
+  padding: 8px 10px;
+  background: rgba(12, 14, 20, 0.97);
+  border: 1px solid rgba(250, 204, 21, 0.4);
+  border-radius: 6px;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.5);
+  font-family: var(--editor-font);
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--text);
+  pointer-events: none;
+}
+
+.debug-tip b {
+  display: block;
+  color: #facc15;
+  margin-bottom: 3px;
+  font-weight: 600;
+}
+
+.debug-tip div {
+  color: var(--text-muted);
+}
+
+.debug-tip.hidden {
+  display: none;
+}

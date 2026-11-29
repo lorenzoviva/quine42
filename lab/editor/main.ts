@@ -32,6 +32,7 @@ import {
   deleteShapeFromXml,
   setLetterColorInXml,
   threeToVoxel,
+  voxelToThree,
   findShapeAtVoxel,
   getShapeVoxelBounds,
   moveShapesInXml,
@@ -42,6 +43,7 @@ import {
   alignShapeAt,
 } from './cad';
 import { MJ_PALETTE } from '../../src/mj/palette';
+import type { Vec3 } from '../../src/mj/engine';
 import { symbolOf } from '../../src/mj/symbols';
 import { rootVptOf } from '../../src/mj/model';
 import type { PaletteEntry } from '../../src/mj/engine';
@@ -49,6 +51,7 @@ import { startCards, type CardsBar } from '../handmade/bar';
 import { boxFor } from '../handmade/logic';
 import { bindExportMj } from './exportmj';
 import { PlaybackController, continueTracks, getOrComputeFrameMesh, relookTracks, type PlaybackTrack } from './playback';
+import { startDebugger, type DebugUi } from './debugui';
 import {
   type RuleNodeType,
   type SymmetryType,
@@ -553,6 +556,8 @@ const playbackFpsSelect = $<HTMLSelectElement>('playback-fps-select');
 
 const playbackController = new PlaybackController();
 let currentPalette: Record<string, PaletteEntry> = {};
+/** The debugger, a step at a time (T520): started once the page is set up (`startDebugger` below). */
+let debugUi: DebugUi | null = null;
 
 
 function updateGutter(lineCount: number, errorLine?: number) {
@@ -562,10 +567,11 @@ function updateGutter(lineCount: number, errorLine?: number) {
     const lineEl = document.createElement('div');
     lineEl.className = 'gutter-line' + (errorLine === i ? ' error-line' : '');
     lineEl.textContent = String(i);
-    lineEl.onclick = () => jumpToLine(i);
+    lineEl.onclick = () => (debugUi && errorLine !== i ? debugUi.gutterClick(i) : jumpToLine(i));
     frag.appendChild(lineEl);
   }
   gutter.appendChild(frag);
+  debugUi?.decorateGutter();
 }
 
 function syncScroll() {
@@ -575,6 +581,7 @@ function syncScroll() {
   highlightLayer.scrollLeft = 0;
   codeOutput.style.transform = `translate(${-codeInput.scrollLeft}px, ${-codeInput.scrollTop}px)`;
   gutter.scrollTop = codeInput.scrollTop;
+  debugUi?.scrolled();
 }
 
 function updateCursorPos() {
@@ -931,6 +938,7 @@ function onCodeChange() {
   syncPaletteState();
 
   dispatchRender({ kind: 'edit', request: code, now: performance.now() });
+  debugUi?.edited();
 }
 
 // ------------------------------------------------------------------ CAD Ghost & Raycasting
@@ -1912,6 +1920,7 @@ playbackController.onStateChange((state) => {
 playbackController.onFrameChange((frame, state) => {
   const meshData = frame.mesh ?? getOrComputeFrameMesh(frame, currentPalette, currentVpt);
   applyFrameMesh(meshData);
+  showDebugBox(undefined);
 
   playbackSlider.value = String(state.frameIndex);
   playbackFrameIndicator.textContent = `${frame.label} (${frame.grid.solidCount ?? 0} vox)`;
@@ -1922,6 +1931,52 @@ playbackController.onFrameChange((frame, state) => {
     updateSelectionBoxes();
   }
 });
+
+// ------------------------------------------------------------------ The debugger (T520)
+
+/** The cells the debugger's last step changed, as a box in the viewport. */
+let debugBox: THREE.Box3Helper | null = null;
+
+function showDebugBox(box: { min: Vec3; max: Vec3 } | undefined, size?: Vec3) {
+  if (debugBox) {
+    scene.remove(debugBox);
+    debugBox.dispose();
+    debugBox = null;
+  }
+  if (!box || !size) return;
+  const grid = { X: size[0], Y: size[1], Z: size[2] };
+  const a = voxelToThree(box.min, grid, currentVpt);
+  const b = voxelToThree(box.max, grid, currentVpt);
+  debugBox = new THREE.Box3Helper(new THREE.Box3(new THREE.Vector3(...a).min(new THREE.Vector3(...b)), new THREE.Vector3(...a).max(new THREE.Vector3(...b))), new THREE.Color(0xfacc15));
+  scene.add(debugBox);
+}
+
+debugUi = startDebugger({
+  codeInput,
+  gutter,
+  request: () => {
+    const xml = codeInput.value;
+    const files = labIncludes(xml);
+    const box = boxFor(xml, cardMeta.class, cardMeta.size);
+    return { xml, seed: parseInt(seedInput.value, 10) || 1, vpt: parseInt(vptSelect.value, 10) || 20, ...(box ? { size: box } : {}), ...(Object.keys(files).length ? { files } : {}) };
+  },
+  show: (mesh, info, box, size) => {
+    currentVpt = parseInt(vptSelect.value, 10) || currentVpt;
+    applyFrameMesh(mesh);
+    gridDims = { X: size[0], Y: size[1], Z: size[2] };
+    viewportInfo.textContent = info;
+    showDebugBox(box, size);
+  },
+  restore: () => {
+    showDebugBox(undefined);
+    const frame = playbackController.getCurrentFrame();
+    if (!frame) return;
+    applyFrameMesh(frame.mesh ?? getOrComputeFrameMesh(frame, currentPalette, currentVpt));
+    gridDims = frame.grid;
+    viewportInfo.textContent = `Griglia ${frame.grid.X}×${frame.grid.Y}×${frame.grid.Z} · ${frame.grid.solidCount?.toLocaleString('it') ?? 0} voxel · ${frame.label}`;
+  },
+});
+debugUi.decorateGutter();
 
 playbackTrackSelect.addEventListener('change', () => {
   playbackController.selectTrack(playbackTrackSelect.value);

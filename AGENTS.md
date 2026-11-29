@@ -121,7 +121,7 @@ src/                    bootstrap (main.ts) e strumenti del master caricati a ri
     npc/                le persone del mondo dietro la facciata Npc/NpcHost (da fuori solo npc/index.ts e npc/model.ts, ADR-0166)
     ai/                 adattatori Gemini, OpenRouter, Jev, modelli locali, cache esplicita, prezzi, consumi, coda abbonamenti
     agents/             gli agenti del Concilio (Narratore, Cartografo, Scultore, Artista, Fisico, Ingegnere, Arbitro, Referente, Musicista, Scenografo, Attore)
-  mj/                   MarkovJunior del gioco: motore 3D, parser/export/porting, infer/wfc/convchain, mesh, rig/hold/worn, navi, suono e sintesi, foto a cartone, analisi e traccia (ADR-0036, 0038)
+  mj/                   MarkovJunior del gioco: motore 3D, parser/export/porting, infer/wfc/convchain, mesh, rig/hold/worn, navi, suono e sintesi, foto a cartone, analisi, traccia e debugger (ADR-0036, 0038, 0308)
   render/               renderer three.js: camera 3/4, terreno e forme in worker, pianeti, entità, impugnato/vestito, corona e interni, cartone, bloom, overlay
   audio/                suono nel gioco: direttore, rendering in worker, preparazione partitura ed effetti (ADR-0126)
   ui/                   HUD, tocco, profilo, inventario, azioni, chat, lobby, pannelli del master, grafo, consumo e collegamento OpenRouter

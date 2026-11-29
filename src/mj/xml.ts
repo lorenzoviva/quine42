@@ -6,6 +6,8 @@ export interface XmlElement {
   attrs: Record<string, string>;
   children: XmlElement[];
   line: number;
+  /** The line it ends on: of its `/>` or of its closing tag (T520: the debugger finds the node under a line). */
+  end?: number;
   /** The text inside the element, if it has any besides spaces (comments left out, entities decoded). */
   text?: string;
 }
@@ -56,6 +58,7 @@ export function parseXml(src: string): XmlElement[] {
       const open = stack.pop();
       if (!open) throw new XmlError(`riga ${line}: </${m[1]}> senza apertura`);
       if (open.name !== m[1]) throw new XmlError(`riga ${line}: </${m[1]}> chiude <${open.name}> (aperto alla riga ${open.line})`);
+      open.end = line;
       advance(i + m[0].length);
       continue;
     }
@@ -68,6 +71,7 @@ export function parseXml(src: string): XmlElement[] {
       const ws = /^\s*/.exec(src.slice(i))![0];
       advance(i + ws.length);
       if (src.startsWith('/>', i)) {
+        el.end = line;
         advance(i + 2);
         (stack.length ? stack[stack.length - 1].children : roots).push(el);
         break;

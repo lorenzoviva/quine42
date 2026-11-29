@@ -1390,6 +1390,18 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Dove vive**: `src/mj/export.ts`; `lab/editor/exportmj.ts`, `lab/scripts/esporta-mj.ts`, `lab/banco/conformita/esporta.ts`
 - **Da non usare**: `traduzione` (è il testo dell'originale letto da noi), `conversione`
 
+### Debugger dell'editor
+- **Inglese**: `MjDebugger`, `DebugState`, `DebugNode`, `DebugGoal`, `DebugMatches`, `nodeTip`
+- **Definizione**: la corsa di un programma nell'editor un passo alla volta, come il debugger del codice: la riga del nodo che ha fatto l'ultimo passo accesa, i punti d'interruzione sulle righe, per ogni nodo ciò che ha fatto finora e, per un nodo di regole, le sue corrispondenze sulla griglia di ora con la stima delle sostituzioni. Un passo del debugger è un nodo che agisce; il suo numero è quello della corsa (ADR-0308).
+- **Dove vive**: `src/mj/debug.ts`; `lab/editor/debugworker.ts`, `lab/editor/debugui.ts`
+- **Da non usare**: `traccia` (è il testo di tutta la corsa, ADR-0118), `profiler`
+
+### Cursore della corsa
+- **Inglese**: `RunCursor`, `RunLoop`
+- **Definizione**: la corsa di `run` fatta qualche turno alla volta, che fra due chiamate aspetta com'è (griglia, nodi, generatore): comunque la si tagli, gli stessi passi e la stessa griglia voxel per voxel. Non è lo `Stepper` (ADR-0164), che fa un'altra corsa su una griglia data (ADR-0308).
+- **Dove vive**: `src/mj/engine.ts`
+- **Da non usare**: `stepper` per lui
+
 ### Campo di potenziale
 - **Inglese**: `field`, `FieldSpec`, `fieldPotential`
 - **Definizione**: in un nodo di regole di un programma, per una lettera, la distanza di ogni cella dalla cella `to` più vicina passando solo per le celle `on` (con `from` è rovesciato: il nodo se ne allontana); il nodo preferisce le corrispondenze che scrivono quella lettera dove il campo scende. Il suo valore in una cella è il potenziale; -1 dove non arriva (ADR-0173).
