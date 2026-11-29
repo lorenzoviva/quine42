@@ -1401,7 +1401,15 @@
       "program": "massings/insulae.xml",
       "layers": 5,
       "weight": 2,
-      "flow": "ours"
+      "flow": "ours",
+      "premises": {
+        "storeys": {
+          "max": 4
+        },
+        "touching": {
+          "min": 0.5
+        }
+      }
     },
     {
       "name": "villa",
@@ -1409,7 +1417,18 @@
       "ground": "lot",
       "program": "massings/villa.xml",
       "layers": 4,
-      "weight": 1
+      "weight": 1,
+      "premises": {
+        "buildings": {
+          "max": 1
+        },
+        "storeys": {
+          "max": 3
+        },
+        "green": {
+          "min": 0.5
+        }
+      }
     },
     {
       "name": "tower",
@@ -1417,7 +1436,15 @@
       "ground": "lot",
       "program": "massings/tower.xml",
       "layers": 11,
-      "weight": 1
+      "weight": 1,
+      "premises": {
+        "buildings": {
+          "max": 1
+        },
+        "storeys": {
+          "min": 8
+        }
+      }
     },
     {
       "name": "block",
@@ -1426,7 +1453,15 @@
       "program": "massings/insulae.xml",
       "layers": 5,
       "weight": 1,
-      "flow": "ours"
+      "flow": "ours",
+      "premises": {
+        "storeys": {
+          "max": 4
+        },
+        "touching": {
+          "min": 0.5
+        }
+      }
     }
   ],
   "typologies": [
@@ -1807,5 +1842,10 @@
         "roof": "6e6a64"
       }
     }
-  ]
+  ],
+  "premises": {
+    "storeys": {
+      "max": 10
+    }
+  }
 }

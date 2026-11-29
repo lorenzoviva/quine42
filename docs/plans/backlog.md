@@ -7611,7 +7611,7 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Dipende da: —
 - Esito: task/T511 fuso su task/T606: in `kernel.ts` restano le rune per terra di T600 e il viandante portato di T511, con `carryTick` dopo ogni altro moto; ADR-0298 era già rinumerato su T511; kernel 0.12.10 in `package.json`, `version.ts`, `universe.json`, ADR-0298, indice degli ADR e dettagli; censimento del glossario rigenerato; suite intera (4600 passati) e typecheck verdi coi turni; sicurezza: nessuna superficie nuova oltre a V-052; il browser non serviva (T511 è già stato verificato nel browser).
 
-### T607 · Integrare T594 nel base (conflitti con T593: ADR-0299 e kernel 0.12.11 presi da entrambi; ora kernel 0.12.13) — `da fare`
+### T607 · Integrare T594 nel base (conflitti con T593: ADR-0299 e kernel 0.12.11 presi da entrambi; ora kernel 0.12.13) — `fatto` (`29d3d0a4`)
 - Pipeline: claude · sforzo high · stima 1% · approvato · priorità 0
 - Step: 44
 - Contesto: `integra T594` (M4, le masse per ambientazione: `premises`, `src/kernel/massing.ts`, `genesis.massing`, l'Architetto alla Genesi) si è fermato su conflitti in `AGENTS.md`, `docs/architettura-dettagli.md`, `docs/design/strutture-modulari.md`, `tools/bricks/builders.ts`, `tools/bricks/massings.ts` e nelle masse `houses-block.xml`, `houses-lot.xml` (aurora) e `workshops-block.xml`, `workshops-lot.xml` (steampunk). Nel frattempo è entrato T593 (M3, le tipologie come dato, ADR-0299, kernel 0.12.11, `34eb9cc2`). Nasce da T594: `dossier T594`, `traccia T594`.
@@ -7620,6 +7620,7 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Browser: no.
 - Quando è fatto: commit su `task/T607`; poi l'orchestratore integra T607, e `integra T594` toglie worktree e branch. Sicurezza: da dire nell'esito.
 - Dipende da: —
+- Esito: merge di T594 su T607 (`29d3d0a4`): conflitti risolti con le tipologie e i pesi di T593 come base e le scale esterne di T594 solo su `x`/`u` sopra (tolti i profferli e la scala sul davanti di T594, che doppiavano quelli di T593; un profferlo in un blocco di aurora, non due); masse e manifest rigenerati coi builder (`scrivi.ts --check` uguale); ADR di T594 → ADR-0301 coi rimandi ad ADR-0299; kernel 0.12.13; censimento del glossario rigenerato; typecheck verde; suite intera 4628/4630 con 1 caduta di `tests/documenti.test.ts` (riga dell'indice di `AGENTS.md` oltre 300 caratteri), corretta e riprovata con `documenti`, `massing` e `typologies` verdi, la suite intera non rilanciata dopo la correzione; non provati: scale nuove nel browser, Architetto vero; sicurezza: nessuna superficie nuova (un campo di manifest controllato e programmi MarkovJunior nei tetti del motore, niente a Lua, al server o ai client).
 
 ### T608 · Integrare T580 nel base (conflitto in `AGENTS.md` con T512 e, dopo, con T607) — `da fare`
 - Pipeline: claude · sforzo high · stima 6% · approvato · priorità 1

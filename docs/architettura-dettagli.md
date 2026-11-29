@@ -2973,7 +2973,7 @@ in tre punti: la collisione, la rete di ogni luogo quando il suo piano si stende
   di 14 (`LEAST_BLOCK`, `complexShapeFor`) o un 2 × 2 col lotto di 30, gli altri tre col piano del kernel; mai fra le taglie rare né dove si chiede
   una gargantuesca, in una regione del master, alla partenza. Il Cartografo non lo scrive (M5 lo farà per regione).
 - **Ai client** (`src/session/files.ts`): `bricks`, `massings`, `typologies` del manifest e i programmi `bricks/`, `massings/` di un modulo col set
-  (`COMPLEX_FIELDS`, `COMPLEX_PROGRAM`). I test: `tests/complex.test.ts`.
+  (`COMPLEX_FIELDS`, `COMPLEX_PROGRAM`); le premesse del modulo restano a casa. I test: `tests/complex.test.ts`.
 - **Le tipologie come dato** (ADR-0299, T593, M3): la tipologia dice anche la tromba delle scale vista da fuori (`stairwell`: `windows`, `strip` una
   feritoia vetrata a ogni piano che copre le aperture del nucleo, `blind`), lo zoccolo di tutto il pian terreno di mattoni (`plinth: brick`, i giunti
   a corsi di tre voxel sfalsati), se le sue stanze prendono il soppalco (`mezzanine`, `MassingView.allows` nelle maschere) e le funzioni delle sue
@@ -2993,6 +2993,21 @@ in tre punti: la collisione, la rete di ogni luogo quando il suo piano si stende
   la sparge più nei cortili), i soppalchi di ferro più frequenti, l'albergo di mattoni gialli e ghisa. Nei nodi `one` di una massa, sotto la
   semantica del contratto, il `p` di una regola non pesa: decide il numero dei passi. Misure e foto: `npx vite-node lab/scripts/strutture-tipologie.ts
   -- --foto`, in `lab/strutture-modulari/tipologie/`.
+- **Le premesse e le masse dell'Architetto** (ADR-0301, T594, M4): `premises` del modulo (quelle dell'autore per l'universo) e
+  `massings[].premises` (ciò che una massa promette), `MassingPremises` con `storeys`, `footprint`, `buildings` per ogni edificio e seme,
+  `touching` e `green` in media, ognuna `{ min, max }` (`premisesErrors`); una massa tiene l'intersezione (`premisesFor`). In
+  `src/kernel/massing.ts`: `measureMassing` sulle lettere (`STOREY_LETTERS`, gli edifici come si vedono `apartBuildings`), `premisesBroken`,
+  `choiceXml` e `withChoice` (la scelta delle tipologie che il kernel aggiunge, la stessa del seme), `proveMassing` (forma, sei semi
+  `MASSING_PROOF_SEEDS`, premesse, con `weave` l'onda e il cammino col `buildComplex` senza i passi). L'Architetto
+  (`src/kernel/agents/architect.ts`, `writeMassing`, compito `genesis.massing`, lo Scultore delle strutture con la specialità `architect` e la
+  guida `prompts/agents/sculptor/massing.md`) scrive alla Genesi una massa del lotto di un luogo per il suo universo
+  (`Kernel.genesisMassing`, dopo la Fucina): la griglia, le lettere, come sta un edificio, il livello degli edifici con le classi `a`-`d`, le
+  premesse, le tipologie, un esempio del modulo; un ritorno col motivo e le misure; i modelli locali il campione (`sampleMassing`). Il seme
+  (`tools/bricks/massings.ts`, `PREMISES`): `aurora` ≤ 3 piani, ≤ 12 vani, mai accostate, verde ≥ 0,5; `neapolis` ≤ 10 piani, l'isolato
+  accostato ≥ 0,5, la villetta sola, la torre ≥ 8 piani; lo steampunk 2-4 piani, ≤ 16 vani, staccate. Le scale esterne di `aurora` e dello
+  steampunk solo sul piede `x` e la testa `u` della massa (`GroundKit.stairs`), mai in un cortile né su un terrazzo;
+  dove le posano le masse lo dicono le tipologie come dato (sopra, T593: al più un profferlo in un blocco di `aurora`, due scale d'emergenza in uno
+  dello steampunk, nessuna sul lotto di un luogo). I test: `tests/massing.test.ts`.
 
 <a id="taglie"></a>
 ## Le taglie

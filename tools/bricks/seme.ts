@@ -7,7 +7,7 @@
 //   npx vite-node --script tools/bricks/scrivi.ts -- --check  says whether the seed is what the builders write (tests/bricks.test.ts does too)
 
 import { Block, C, H, KITS, LETTERS, structuralSet, type Setting, type ToolBrick } from './builders';
-import { massingsOf, OUTSIDE, STOREYS, TYPOLOGIES } from './massings';
+import { massingsOf, OUTSIDE, PREMISES, STOREYS, TYPOLOGIES } from './massings';
 
 /** What a setting is called in the module, in the world's language. */
 const TITLES: Record<Setting, string> = {
@@ -125,8 +125,10 @@ export function seedFiles(): Record<string, string> {
         })),
       },
       // The massings and the typologies of its complexes (T592, M2, beside the set: the author's D9 to T568), their programs in massings/.
-      massings: massings.map((m) => ({ name: m.name, concept: m.concept, ground: m.ground, program: `massings/${m.file}.xml`, layers: m.layers, weight: m.weight, ...(m.flow ? { flow: m.flow } : {}) })),
+      massings: massings.map((m) => ({ name: m.name, concept: m.concept, ground: m.ground, program: `massings/${m.file}.xml`, layers: m.layers, weight: m.weight, ...(m.flow ? { flow: m.flow } : {}), ...(m.premises ? { premises: m.premises } : {}) })),
       typologies: TYPOLOGIES[setting],
+      // The author's premises for the setting (T594, M4): what every massing of the module keeps, the seed's and the Architect's.
+      premises: PREMISES[setting],
     };
     out[`${dir}manifest.json`] = JSON.stringify(manifest, null, 2) + '\n';
     for (const b of bricks) out[`${dir}bricks/${b.name}.xml`] = programOf(setting, b);
