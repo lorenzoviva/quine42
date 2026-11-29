@@ -6800,13 +6800,14 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Quando è fatto: debug passo per passo nel forte con l'istruzione illuminata e i conti; test verdi. Dipende da T518. Se troppo grande, spezzalo (traccia per riga; interfaccia).
 - Esito: debug passo per passo nell'editor MJ: `RunCursor` (la corsa di `run` a pezzi, identica voxel per voxel), `countMatches`, `compileMjx(…, { sources: true })`, `MjDebugger` puro e serializzabile (`src/mj/debug.ts`, per T521), un worker del debug a fette con la pausa, la barra Debug/Passo/Nodo/N passi/Continua/Pausa, i punti d'interruzione sui numeri di riga (nodo, contenitore all'entrata, regola), la riga del passo illuminata, il suggerimento coi conti e la stima (`one` 1 su 26, `prl p=0.5` 13 su 26, `all` al più 26 su 26), la scatola delle celle cambiate; ADR-0308, dettagli, glossario; 23 test nuovi, suite intera e typecheck verdi. Manca il passo indietro (si torna con ⟲). Non provato: il tocco su un telefono vero. Sul forte il `prl` della riga 64 gira a vuoto (≈700 mila passi senza celle).
 
-### T521 · Studio: l'assistente IA nell'editor MJ (vibe coding) — `da fare`
+### T521 · Studio: l'assistente IA nell'editor MJ (vibe coding) — `fatto` (`3d930437`)
 - Pipeline: claude · sforzo high · stima 2.5% · approvato · priorità 3
 - Contesto: l'autore il 26/11: un assistente nell'editor con API a consumo; l'utente scrive un prompt e sceglie cosa includere: la foto 3/4 del risultato (come all'Artista); il codice intero, una porzione o niente; uno o più passi della traccia, come screenshot del laboratorio (codice e render insieme, attento al telefono) o come dati strutturati (i dati del debugger; il render come cattura, foto 3/4 o voxel se pesa meno).
 - Cosa fare: studio in `docs/design/assistente-editor.md`: chi paga e con che chiave (regola 9: la chiave mai al browser; `OpenRouterGate` con la chiave del giocatore, `GeminiGate` in locale), quali modelli, i formati e i token di ogni allegato (misurati: foto, codice, traccia, voxel), il prompt (lo Scultore del mestiere?), l'applicazione delle modifiche proposte (diff accettato dall'utente), i laboratori dei giocatori (ADR-0169), la sicurezza; la catena dei task e le domande col consiglio.
 - Test: nessuno (studio); misure dei token con `countTokens`.
 - Browser: no.
 - Quando è fatto: studio con misure, catena e domande. Dipende da T520 (i dati del debugger).
+- Esito: studio `docs/design/assistente-editor.md` con le misure dei token, la catena A1-A6 (+ A7 facoltativo) e le domande col consiglio in `docs/pipeline/domande/T521.md`; script `lab/scripts/assistente-token.ts`; suite intera e typecheck verdi; commit 3d930437. Non provato: la risoluzione delle immagini su OpenRouter, gli endpoint a ritenzione zero di ogni modello (task A2) e i byte di uno screenshot vero.
 
 ### T522 · Studio: strutture modulari e «seamless» (blocchi composti, WFC alla marian42, pianeti) — `fatto` (`419d20ab`)
 - Pipeline: claude · sforzo max · stima 4% · approvato · priorità 1
