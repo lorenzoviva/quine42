@@ -1,0 +1,1809 @@
+{
+ "date": "2026-11-29T15:47:13.112Z",
+ "offline": false,
+ "cap": 3.4,
+ "results": {
+  "neapolis": {
+   "setting": "neapolis",
+   "module": "bricks.neapolis",
+   "seedMassings": [
+    "lot",
+    "villa",
+    "tower",
+    "block"
+   ],
+   "seedTypologies": [
+    "palazzina-ocra",
+    "palazzina-rosa",
+    "palazzina-gialla",
+    "palazzina-tufo",
+    "palazzina-mattoni",
+    "palazzina-travertino",
+    "popolare",
+    "stecca",
+    "villetta",
+    "torre"
+   ],
+   "massings": [
+    {
+     "name": "palazzine-staccate-al-giardino",
+     "concept": "Parco di palazzine: due case di tre piani staccate fra giardini e cortili",
+     "calls": 1,
+     "measures": [
+      {
+       "seed": 1,
+       "buildings": 1,
+       "storeys": {
+        "min": 3,
+        "max": 3,
+        "mean": 3
+       },
+       "footprint": {
+        "min": 9,
+        "max": 9,
+        "mean": 9
+       },
+       "touching": 0,
+       "gap": 0,
+       "green": 0.625,
+       "density": 0.36
+      },
+      {
+       "seed": 2,
+       "buildings": 1,
+       "storeys": {
+        "min": 3,
+        "max": 3,
+        "mean": 3
+       },
+       "footprint": {
+        "min": 9,
+        "max": 9,
+        "mean": 9
+       },
+       "touching": 0,
+       "gap": 0,
+       "green": 0.5,
+       "density": 0.36
+      },
+      {
+       "seed": 3,
+       "buildings": 1,
+       "storeys": {
+        "min": 3,
+        "max": 3,
+        "mean": 3
+       },
+       "footprint": {
+        "min": 6,
+        "max": 6,
+        "mean": 6
+       },
+       "touching": 0,
+       "gap": 0,
+       "green": 0.474,
+       "density": 0.24
+      },
+      {
+       "seed": 4,
+       "buildings": 1,
+       "storeys": {
+        "min": 3,
+        "max": 3,
+        "mean": 3
+       },
+       "footprint": {
+        "min": 9,
+        "max": 9,
+        "mean": 9
+       },
+       "touching": 0,
+       "gap": 0,
+       "green": 0.625,
+       "density": 0.36
+      },
+      {
+       "seed": 5,
+       "buildings": 1,
+       "storeys": {
+        "min": 3,
+        "max": 3,
+        "mean": 3
+       },
+       "footprint": {
+        "min": 9,
+        "max": 9,
+        "mean": 9
+       },
+       "touching": 0,
+       "gap": 0,
+       "green": 0.438,
+       "density": 0.36
+      },
+      {
+       "seed": 6,
+       "buildings": 2,
+       "storeys": {
+        "min": 3,
+        "max": 3,
+        "mean": 3
+       },
+       "footprint": {
+        "min": 6,
+        "max": 6,
+        "mean": 6
+       },
+       "touching": 0,
+       "gap": 1,
+       "green": 0.769,
+       "density": 0.48
+      }
+     ]
+    }
+   ],
+   "typologies": [
+    {
+     "id": "palazzo-umbertino",
+     "name": "palazzo umbertino",
+     "massing": "palazzine-staccate-al-giardino",
+     "calls": 2
+    },
+    {
+     "id": "casa-popolare-degli-anni-cinquan",
+     "name": "casa popolare degli anni Cinquanta",
+     "massing": "palazzine-staccate-al-giardino",
+     "calls": 2
+    },
+    {
+     "id": "palazzetto-con-botteghe",
+     "name": "palazzetto con botteghe",
+     "massing": "palazzine-staccate-al-giardino",
+     "calls": 2
+    }
+   ],
+   "interiors": [
+    {
+     "model": "complex-neapolis-palazzine-staccate-al-giardino.prova",
+     "ok": true,
+     "summary": "Lo Scenografo ha arredato «Parco di palazzine: due case di tre piani staccate fra giardini e cortili» (7 regole)."
+    }
+   ],
+   "complexes": [
+    {
+     "massing": "palazzine-staccate-al-giardino",
+     "seed": 1,
+     "buildings": [
+      {
+       "typology": "casa-popolare-degli-anni-cinquan",
+       "use": "dwelling",
+       "storeys": 3
+      }
+     ],
+     "measure": {
+      "seed": 1,
+      "buildings": 1,
+      "storeys": {
+       "min": 3,
+       "max": 3,
+       "mean": 3
+      },
+      "footprint": {
+       "min": 9,
+       "max": 9,
+       "mean": 9
+      },
+      "touching": 0,
+      "gap": 0,
+      "green": 0.625,
+      "density": 0.36
+     },
+     "proof": {
+      "both": 26,
+      "onlyGraph": 0,
+      "onlyWalk": 0,
+      "groundOut": 0
+     },
+     "coherence": {
+      "buildings": 1,
+      "windows": 31,
+      "doors": 5,
+      "aligned": 1,
+      "rhythm": 1,
+      "rows": 6,
+      "filled": 1,
+      "shapes": 2,
+      "colours": 1
+     },
+     "roofs": {
+      "pitched-x": 1
+     },
+     "ms": 1870,
+     "furnished": true,
+     "vote": {
+      "score": 5,
+      "recognizable": true,
+      "problems": [
+       "The brief asks for two detached three-storey houses, but every view shows a single building; the second house is missing or hidden, so the 'park of palazzine' reads as one lone block in a yard",
+       "The roof is a huge pitched slab of red tiles, taller than the facade in the side views. It looks like a barn or a church, not a flat-roofed 1990s Neapolitan building with antennas; the style guide asks for flat roofs",
+       "The roof's fine horizontal stripes are a dust of marks, not one solid colour with a clean outline",
+       "The facade has the same pink as the gable; windows are small dark-blue slits with black balconies that blur together, and the green shutters from the guide are missing",
+       "The front door is hard to find at ground level and does not stand apart from the wall in tone",
+       "The lot is a dark-grey slab with the building off-centre; the green gardens and courtyards are small patches with no clear paths, and the grass tones (light/dark) do not read as distinct parts",
+       "Lamp posts are scattered all around the edge in a regular dotted pattern, tiny and fussy, and the yellow tips compete as accents",
+       "Trees are cubic blocks on thin trunks, small against the building, and the tiny pink flowers are micro-voxel dust",
+       "The cast shadow is a dark flat shape that is not tied to the light bands, and it falls differently from view to view",
+       "Side and back facades are nearly identical in rhythm and have no clear detail (no clothes lines, antennas or balcony ironwork) to give the 1950s social-housing character"
+      ],
+      "advice": [
+       "Show two separate three-storey houses with a courtyard or garden between them, and make sure both appear from every side",
+       "Flatten the roof: a flat terrace with a darker parapet band and a few antennas, or at most a very low roof in one solid terracotta tone with no stripes",
+       "Make the facade a clean plaster ochre or pink, with windows in a dedicated dark letter and green shutters as a separate part; keep balconies as a single dark iron band",
+       "Mark the door as a clear dark-wood block with a small step or canopy so it reads from afar",
+       "Cut the number of lamp posts to four or five at corners and entrances, and keep the yellow accent only for them",
+       "Round the tree crowns into squat, full, plane-tree-like shapes in one green with a darker trunk, and make them bigger; remove the pink voxel dust or turn it into a single flower bed",
+       "Give the garden paths in light tufa and the grass in one green, and paint the asphalt lighter so building and ground stand apart",
+       "Let the shadow come from the light bands only, short and cool, the same way in every view"
+      ]
+     }
+    },
+    {
+     "massing": "palazzine-staccate-al-giardino",
+     "seed": 2,
+     "buildings": [
+      {
+       "typology": "palazzo-umbertino",
+       "use": "dwelling",
+       "storeys": 3
+      }
+     ],
+     "measure": {
+      "seed": 2,
+      "buildings": 1,
+      "storeys": {
+       "min": 3,
+       "max": 3,
+       "mean": 3
+      },
+      "footprint": {
+       "min": 9,
+       "max": 9,
+       "mean": 9
+      },
+      "touching": 0,
+      "gap": 0,
+      "green": 0.5,
+      "density": 0.36
+     },
+     "proof": {
+      "both": 26,
+      "onlyGraph": 0,
+      "onlyWalk": 0,
+      "groundOut": 0
+     },
+     "coherence": {
+      "buildings": 1,
+      "windows": 29,
+      "doors": 4,
+      "aligned": 1,
+      "rhythm": 1,
+      "rows": 6,
+      "filled": 0.917,
+      "shapes": 2,
+      "colours": 2
+     },
+     "roofs": {
+      "hipped": 1
+     },
+     "ms": 2231,
+     "furnished": true,
+     "vote": {
+      "score": 5,
+      "recognizable": true,
+      "problems": [
+       "The brief promises two detached houses of three floors, but only one palazzina appears, so the block reads as a single building on a lot.",
+       "The red-tile roof is huge and as tall as the facade, with concentric stepped rings that look like a maze or a spiral target. It dominates the picture and is not a flat Mediterranean roof with antennas.",
+       "The facade is small next to the roof. Windows, shutters and balconies are tiny and thin. The door blurs into the ochre wall and the stone base, and the floors look alike.",
+       "The dormer and skylight marks on the roof are scattered micro-dots with no clear shape.",
+       "The gardens are green patches with a dust of tiny bushes and flowers. Paths, courtyards and lawns are all muted grey-brown and hard to tell apart.",
+       "The streetlamps and small brown bollards are tiny scattered voxels with no function. The fountains are barely visible.",
+       "The dark asphalt lot is flat and empty, with no street, no pavement and no sense of a city by the sea. The saturated accents are missing, apart from the roof, which is the wrong thing to stress.",
+       "The building sits on a thin dark slab that looks like a plate, and the large cast shadow is painted on the ground, against the rule that light bands make the shadows."
+      ],
+      "advice": [
+       "Add the second palazzina, detached, with a garden or courtyard between the two, so the block matches its name.",
+       "Flatten the roof: a flat terrace with a parapet, a few dark antennas and a small stair hut. If tiles stay, use a low hipped roof with one plain tone and one darker band, not rings.",
+       "Make the facade taller and broader than the roof, with squat floors, wide iron balconies in a dark tone, and green shutters in a clear dark band against the ochre plaster.",
+       "Make the door a dark, solid, larger mark framed by a light stone surround, and give the base a distinct tufa tone.",
+       "Merge the bushes into a few round plane-tree crowns on brown trunks and a few clear hedge blocks. Remove the single flower voxels.",
+       "Separate the ground into clear zones: light basolato for the courtyard, a darker asphalt street on one side, a warm gravel path, and a muted green lawn.",
+       "Group the lamps along the street in a regular row, and make the fountain a larger blue block with a pale rim.",
+       "Add one or two saturated accents on things that matter, such as a red awning or a green kiosk, and remove the painted shadow."
+      ]
+     }
+    },
+    {
+     "massing": "palazzine-staccate-al-giardino",
+     "seed": 3,
+     "buildings": [
+      {
+       "typology": "palazzo-umbertino",
+       "use": "dwelling",
+       "storeys": 3
+      }
+     ],
+     "measure": {
+      "seed": 1003,
+      "buildings": 1,
+      "storeys": {
+       "min": 3,
+       "max": 3,
+       "mean": 3
+      },
+      "footprint": {
+       "min": 9,
+       "max": 9,
+       "mean": 9
+      },
+      "touching": 0,
+      "gap": 0,
+      "green": 0.5,
+      "density": 0.36
+     },
+     "proof": {
+      "both": 26,
+      "onlyGraph": 0,
+      "onlyWalk": 0,
+      "groundOut": 0
+     },
+     "coherence": {
+      "buildings": 1,
+      "windows": 29,
+      "doors": 4,
+      "aligned": 1,
+      "rhythm": 1,
+      "rows": 6,
+      "filled": 0.917,
+      "shapes": 2,
+      "colours": 2
+     },
+     "roofs": {
+      "hipped": 1
+     },
+     "ms": 2435,
+     "furnished": true,
+     "vote": {
+      "score": 5,
+      "recognizable": true,
+      "problems": [
+       "Il brief parla di due case staccate, ma in ogni vista si legge una sola palazzina: l'altra è nascosta o assente, e il blocco sembra un edificio isolato su un lotto vuoto.",
+       "Il tetto è un'enorme piramide rossa a spirali di contorni scuri, più alta della facciata. Non somiglia al tetto piano con antenne della guida di stile e schiaccia l'edificio. Le righe concentriche sono un rumore di linee, non una fascia piatta.",
+       "Le abbaini sul tetto sono micro-voxel chiari sparsi, piccoli e confusi, non segni puliti.",
+       "La facciata ha troppe finestre e persiane piccole e ripetute. Il blu delle finestre e il verde delle persiane sono scuri e vicini, quindi le persiane si perdono. Mancano balconi di ferro e panni stesi, e la porta del piano terra non si stacca dalla base di tufo.",
+       "Il lotto è quasi vuoto: asfalto grigio scuro e prato senza forme. I cortili e i giardini non sono delimitati da muretti o recinti leggibili, e le piante sono puntini sparsi con fiorellini minuscoli.",
+       "I lampioni sono esili, troppo numerosi e allineati lungo il bordo. Le ombre lunghe e scure sono dipinte e incoerenti fra le viste, mentre la guida le vuole corte e fredde, fatte dalle fasce di luce.",
+       "Piccoli oggetti marroni (barili o vasi) sparsi sul bordo non si capiscono."
+      ],
+      "advice": [
+       "Mostra due palazzine staccate in ogni lotto, di altezza simile ma con disposizione diversa, con in mezzo un cortile e un giardino ben definiti.",
+       "Abbassa il tetto e rendilo piano o a falda bassa, con cornicione scuro e due antenne. Se resta a coppo, fallo di un solo rosso pieno con una sola linea di colmo, senza righe concentriche.",
+       "Riduci le finestre a tre grandi per piano, con persiane verdi più chiare del vetro. Aggiungi un balcone di ferro scuro e un portone più scuro del tufo, ben incorniciato.",
+       "Dai al giardino muretti o siepi a blocchi tondeggianti, e platani con chioma tonda e tronco staccato. Usa un vialetto chiaro di basolato per collegare portoni e cancello.",
+       "Togli metà dei lampioni, rendili più tozzi e mettili solo agli accessi. Lascia che le ombre siano fasce corte e fredde, uguali da ogni lato.",
+       "Cancella gli oggetti marroni sparsi o trasformali in cose riconoscibili, come una panchina o un motorino, e aggiungi un accento saturo solo sul portone o su un'insegna."
+      ]
+     }
+    }
+   ],
+   "failed": [
+    "massa 2: due risposte che non reggono"
+   ],
+   "usd": 0.40057660000000006
+  },
+  "aurora": {
+   "setting": "aurora",
+   "module": "bricks.aurora",
+   "seedMassings": [
+    "lot",
+    "block"
+   ],
+   "seedTypologies": [
+    "graticcio-bianco",
+    "graticcio-ocra",
+    "pietra",
+    "intonaco-rosa"
+   ],
+   "massings": [
+    {
+     "name": "cascine-sparse",
+     "concept": "Cascinali sparsi tra gli orti",
+     "calls": 1,
+     "measures": [
+      {
+       "seed": 1,
+       "buildings": 3,
+       "storeys": {
+        "min": 1,
+        "max": 2,
+        "mean": 1.667
+       },
+       "footprint": {
+        "min": 2,
+        "max": 6,
+        "mean": 4
+       },
+       "touching": 0,
+       "gap": 1,
+       "green": 0.923,
+       "density": 0.48
+      },
+      {
+       "seed": 2,
+       "buildings": 3,
+       "storeys": {
+        "min": 1,
+        "max": 2,
+        "mean": 1.333
+       },
+       "footprint": {
+        "min": 2,
+        "max": 6,
+        "mean": 3.333
+       },
+       "touching": 0,
+       "gap": 1,
+       "green": 0.867,
+       "density": 0.4
+      },
+      {
+       "seed": 3,
+       "buildings": 3,
+       "storeys": {
+        "min": 1,
+        "max": 2,
+        "mean": 1.667
+       },
+       "footprint": {
+        "min": 2,
+        "max": 4,
+        "mean": 3.333
+       },
+       "touching": 0,
+       "gap": 1,
+       "green": 0.733,
+       "density": 0.4
+      },
+      {
+       "seed": 4,
+       "buildings": 3,
+       "storeys": {
+        "min": 2,
+        "max": 2,
+        "mean": 2
+       },
+       "footprint": {
+        "min": 4,
+        "max": 6,
+        "mean": 4.667
+       },
+       "touching": 0,
+       "gap": 1,
+       "green": 1,
+       "density": 0.56
+      },
+      {
+       "seed": 5,
+       "buildings": 3,
+       "storeys": {
+        "min": 1,
+        "max": 2,
+        "mean": 1.333
+       },
+       "footprint": {
+        "min": 2,
+        "max": 6,
+        "mean": 3.333
+       },
+       "touching": 0,
+       "gap": 1,
+       "green": 0.867,
+       "density": 0.4
+      },
+      {
+       "seed": 6,
+       "buildings": 3,
+       "storeys": {
+        "min": 1,
+        "max": 2,
+        "mean": 1.667
+       },
+       "footprint": {
+        "min": 2,
+        "max": 4,
+        "mean": 3.333
+       },
+       "touching": 0,
+       "gap": 1,
+       "green": 1,
+       "density": 0.4
+      }
+     ]
+    },
+    {
+     "name": "borgo-case-sparse-orti",
+     "concept": "borgo di case sparse con orti, ognuna nel suo recinto",
+     "calls": 1,
+     "measures": [
+      {
+       "seed": 1,
+       "buildings": 4,
+       "storeys": {
+        "min": 1,
+        "max": 1,
+        "mean": 1
+       },
+       "footprint": {
+        "min": 2,
+        "max": 3,
+        "mean": 2.25
+       },
+       "touching": 0,
+       "gap": 1,
+       "green": 1,
+       "density": 0.36
+      },
+      {
+       "seed": 2,
+       "buildings": 4,
+       "storeys": {
+        "min": 1,
+        "max": 2,
+        "mean": 1.25
+       },
+       "footprint": {
+        "min": 2,
+        "max": 4,
+        "mean": 2.75
+       },
+       "touching": 0,
+       "gap": 1,
+       "green": 1,
+       "density": 0.44
+      },
+      {
+       "seed": 3,
+       "buildings": 4,
+       "storeys": {
+        "min": 1,
+        "max": 2,
+        "mean": 1.25
+       },
+       "footprint": {
+        "min": 2,
+        "max": 4,
+        "mean": 2.75
+       },
+       "touching": 0,
+       "gap": 1,
+       "green": 1,
+       "density": 0.44
+      },
+      {
+       "seed": 4,
+       "buildings": 4,
+       "storeys": {
+        "min": 1,
+        "max": 1,
+        "mean": 1
+       },
+       "footprint": {
+        "min": 2,
+        "max": 4,
+        "mean": 2.75
+       },
+       "touching": 0,
+       "gap": 1,
+       "green": 1,
+       "density": 0.44
+      },
+      {
+       "seed": 5,
+       "buildings": 4,
+       "storeys": {
+        "min": 1,
+        "max": 1,
+        "mean": 1
+       },
+       "footprint": {
+        "min": 2,
+        "max": 4,
+        "mean": 2.75
+       },
+       "touching": 0,
+       "gap": 1,
+       "green": 1,
+       "density": 0.44
+      },
+      {
+       "seed": 6,
+       "buildings": 3,
+       "storeys": {
+        "min": 1,
+        "max": 2,
+        "mean": 1.333
+       },
+       "footprint": {
+        "min": 2,
+        "max": 6,
+        "mean": 3.667
+       },
+       "touching": 0,
+       "gap": 1,
+       "green": 1,
+       "density": 0.44
+      }
+     ]
+    }
+   ],
+   "typologies": [
+    {
+     "id": "casa-a-graticcio",
+     "name": "casa a graticcio",
+     "massing": "cascine-sparse",
+     "calls": 2
+    },
+    {
+     "id": "casa-di-pietra-del-mugnaio",
+     "name": "casa di pietra del mugnaio",
+     "massing": "borgo-case-sparse-orti",
+     "calls": 2
+    },
+    {
+     "id": "bottega-del-fabbro",
+     "name": "bottega del fabbro",
+     "massing": "cascine-sparse",
+     "calls": 2
+    }
+   ],
+   "interiors": [
+    {
+     "model": "complex-aurora-cascine-sparse.prova",
+     "ok": true,
+     "summary": "Lo Scenografo ha arredato «Cascinali sparsi tra gli orti» (9 regole)."
+    },
+    {
+     "model": "complex-aurora-borgo-case-sparse-orti.prova",
+     "ok": true,
+     "summary": "Lo Scenografo ha arredato «borgo di case sparse con orti, ognuna nel suo recinto» (4 regole)."
+    }
+   ],
+   "complexes": [
+    {
+     "massing": "cascine-sparse",
+     "seed": 1,
+     "buildings": [
+      {
+       "typology": "casa-a-graticcio",
+       "use": "dwelling",
+       "storeys": 2
+      },
+      {
+       "typology": "casa-a-graticcio",
+       "use": "dwelling",
+       "storeys": 1
+      },
+      {
+       "typology": "casa-a-graticcio",
+       "use": "dwelling",
+       "storeys": 2
+      }
+     ],
+     "measure": {
+      "seed": 1001,
+      "buildings": 3,
+      "storeys": {
+       "min": 1,
+       "max": 2,
+       "mean": 1.667
+      },
+      "footprint": {
+       "min": 2,
+       "max": 6,
+       "mean": 4.667
+      },
+      "touching": 0,
+      "gap": 1,
+      "green": 0.636,
+      "density": 0.56
+     },
+     "proof": {
+      "both": 24,
+      "onlyGraph": 0,
+      "onlyWalk": 0,
+      "groundOut": 0
+     },
+     "coherence": {
+      "buildings": 3,
+      "windows": 26,
+      "doors": 16,
+      "aligned": 1,
+      "rhythm": 1,
+      "rows": 4,
+      "filled": 0.913,
+      "shapes": 1,
+      "colours": 2.333
+     },
+     "roofs": {
+      "pitched-x": 2,
+      "pitched-y": 1
+     },
+     "ms": 2048,
+     "furnished": true,
+     "vote": {
+      "score": 6,
+      "recognizable": true,
+      "problems": [
+       "Il nome promette cascinali sparsi tra gli orti, ma le case sono addossate in un blocco compatto e gli orti sono piccole toppe verdi ai margini: manca il senso di spazio aperto e di campagna.",
+       "I tetti rossi occupano quasi tutta l'immagine in due vedute e sono saturi e ripetitivi: l'accento non è più raro e l'ambiente non è smorzato.",
+       "Le facciate a graticcio sono poco leggibili: i travi scuri si perdono e le pareti color crema sono piatte, così non si capisce che sono case a graticcio.",
+       "Le finestre blu con scuri marroni sono molte e minute, quasi polvere di dettagli; porte e muro hanno tono simile e si staccano poco.",
+       "Gli orti sono piccoli e con punti sparsi di rosa e verde scuro, che sembrano micro-voxel e non segni puliti; non si capiscono file o aiuole.",
+       "Il terreno è un'unica distesa marrone uniforme senza strade, sentieri o recinti, e le panche o botti scure sparse sono poco riconoscibili.",
+       "Il tetto della casa bassa in primo piano nella vista di sinistra e il piccolo corpo laterale si fondono con i volumi vicini; le ombre lunghe sono grigie e opache, non fredde e corte.",
+       "Le case sono alte e snelle, non tozze, e i tetti sono molto grandi rispetto ai muri: le proporzioni sono lontane da case basse e accoglienti."
+      ],
+      "advice": [
+       "Allarga i lotti: stacca le case una dall'altra e riempi lo spazio con orti ben visibili, a file di un colore pieno ciascuna, con recinti bassi di assi scure.",
+       "Abbassa le case e accorcia i tetti: muri più alti rispetto al tetto, falde più tozze, così si vede la facciata a graticcio.",
+       "Disegna il graticcio con travi scure spesse e nette (verticali, orizzontali e una diagonale) su un muro chiaro e uniforme; riduci il numero di finestre e fanne di più grandi e pulite.",
+       "Scurisci le porte e dai ai tetti due toni di rosso mattone, tenendo i muri più chiari per staccare tetto e muro; vari qualche tetto in tono ocra o paglia per smorzare.",
+       "Aggiungi un sentiero di terra più chiaro o di pietra grigia tra le case e il pozzo, e un prato verde caldo attorno, invece del marrone uniforme.",
+       "Sostituisci i puntini degli orti con file di ortaggi e alberelli tondi e compatti, in un solo colore per parte.",
+       "Usa ombre corte e fredde dalle fasce di luce, più chiare e bluastre."
+      ]
+     }
+    },
+    {
+     "massing": "cascine-sparse",
+     "seed": 2,
+     "buildings": [
+      {
+       "typology": "graticcio-bianco",
+       "use": "dwelling",
+       "storeys": 2
+      },
+      {
+       "typology": "graticcio-bianco",
+       "use": "dwelling",
+       "storeys": 1
+      },
+      {
+       "typology": "bottega-del-fabbro",
+       "use": "shop",
+       "storeys": 1
+      }
+     ],
+     "measure": {
+      "seed": 2,
+      "buildings": 3,
+      "storeys": {
+       "min": 1,
+       "max": 2,
+       "mean": 1.333
+      },
+      "footprint": {
+       "min": 2,
+       "max": 6,
+       "mean": 3.333
+      },
+      "touching": 0,
+      "gap": 1,
+      "green": 0.867,
+      "density": 0.4
+     },
+     "proof": {
+      "both": 15,
+      "onlyGraph": 0,
+      "onlyWalk": 0,
+      "groundOut": 0
+     },
+     "coherence": {
+      "buildings": 3,
+      "windows": 15,
+      "doors": 15,
+      "aligned": 1,
+      "rhythm": 1,
+      "rows": 2,
+      "filled": 0.938,
+      "shapes": 1,
+      "colours": 2.667
+     },
+     "roofs": {
+      "pitched-x": 3
+     },
+     "ms": 1691,
+     "furnished": true,
+     "vote": {
+      "score": 6,
+      "recognizable": true,
+      "problems": [
+       "The roofs of tiled terracotta read well, but the roof is a single flat orange mass with fine horizontal stripes that look like dust of lines, and it swallows the facades below it.",
+       "The buildings are tall and narrow with big roofs, not low squat houses; the main house is almost a tower from the side, and the proportions are not those of low farmhouses.",
+       "The smith's shop is not recognisable: no forge, no chimney with a clear shape, no anvil, no awning; it looks like another house.",
+       "The facades are crowded with many tiny windows, shutters and beams: dark marks look like scattered voxels, and the white plaster and dark timber do not read as clear timber framing.",
+       "The gardens are a muddle of tiny dots (pink and dark green) that look like dust; the vegetable plots have no rows or beds, and they do not read as 'orti'.",
+       "The ground is a flat brown with no paths or street between the houses, and the lot's frame is the same tone as the earth, so the buildings seem to float on a board.",
+       "The accents are not few: the orange of all roofs is saturated and equal everywhere, so no building stands out as the important one.",
+       "Dark and green plots on the right side are almost the same tone and blur, and the cast shadows are painted as grey blocks on the ground."
+      ],
+      "advice": [
+       "Lower the walls and widen the houses so that they are squat, with the roof about three fifths of the height, and give the main house a clear golden proportion between roof and wall.",
+       "Give the smith a mark that is its own: a stout stone chimney with a dark mouth, an open forge side with an anvil and a hanging iron sign without writing, and a darker roof or a stone base.",
+       "Simplify the facades: one door, two or three windows per face, with shutters in a single solid brown and beams as few thick dark lines, so the plaster and timber read as outlines.",
+       "Make each roof a single orange with one lighter band and one darker band, and drop the thin tile stripes; keep the red only for one or two roofs and mute the others in ocra or grey.",
+       "Draw the gardens as a few long beds with rows in two greens and a dark earth line, with the pink flowers as a few clean marks, not scattered dots.",
+       "Add a clear beaten path of lighter ocra between the doors and a low stone or wattle fence round the plots, and give the lot a lighter, more muted ground so the buildings stand out from it."
+      ]
+     }
+    },
+    {
+     "massing": "cascine-sparse",
+     "seed": 3,
+     "buildings": [
+      {
+       "typology": "graticcio-ocra",
+       "use": "dwelling",
+       "storeys": 2
+      },
+      {
+       "typology": "casa-a-graticcio",
+       "use": "dwelling",
+       "storeys": 2
+      },
+      {
+       "typology": "casa-a-graticcio",
+       "use": "dwelling",
+       "storeys": 1
+      }
+     ],
+     "measure": {
+      "seed": 1003,
+      "buildings": 3,
+      "storeys": {
+       "min": 1,
+       "max": 2,
+       "mean": 1.667
+      },
+      "footprint": {
+       "min": 2,
+       "max": 6,
+       "mean": 4.667
+      },
+      "touching": 0,
+      "gap": 1,
+      "green": 1,
+      "density": 0.56
+     },
+     "proof": {
+      "both": 24,
+      "onlyGraph": 0,
+      "onlyWalk": 0,
+      "groundOut": 0
+     },
+     "coherence": {
+      "buildings": 3,
+      "windows": 44,
+      "doors": 12,
+      "aligned": 1,
+      "rhythm": 0.75,
+      "rows": 4,
+      "filled": 0.913,
+      "shapes": 1,
+      "colours": 2.333
+     },
+     "roofs": {
+      "hipped": 1,
+      "pitched-x": 1,
+      "pitched-y": 1
+     },
+     "ms": 1510,
+     "furnished": true,
+     "vote": {
+      "score": 6,
+      "recognizable": true,
+      "problems": [
+       "The two-storey half-timbered houses with red-tile and slate roofs read as a medieval hamlet, but the block looks more like a tight cluster of tall townhouses than 'cascinali sparsi tra gli orti': the buildings crowd together and the gardens are only thin strips between them.",
+       "The slate hip roof is covered in concentric dark lines like a maze or fingerprint; this is a busy dust of marks and not a flat band of tone, and it fights the cartoon style.",
+       "The dormers on the slate roof are tiny, thin tan slivers that sit on the roof edge and float. They read as stray voxels, not as dormers.",
+       "The gable ends of the tile roofs have a pale chevron mark that looks like a symbol or sign. The red roofs are very large and tall, with a long column of fine stripes; the roofs overwhelm the low walls and the proportions are not squat.",
+       "The walls are fairly clear, but the ochre and cream facades with many small windows and timber marks are busy. Doors are dark and small, and in places they blend with the window shutters.",
+       "The orti are plain green with scattered purple and dark dots, which look like speckles and not like rows of vegetables or beds. The saturated purple dots are accents on things that do not matter.",
+       "The wells and carts are tiny and barely legible; the dark shadow on the ground is a large flat slab. The lot is an empty brown square with no path or lane connecting the houses, so the streets do not read."
+      ],
+      "advice": [
+       "Spread the houses further apart and make them lower and squatter, with wider gardens between them, so that they read as scattered farmhouses.",
+       "Replace the maze pattern on the slate roof with two or three flat bands of grey (light and dark), with one dark line at the ridge and the eaves.",
+       "Make the dormers solid small gabled boxes with their own roof tone, sitting well inside the slope, or drop them.",
+       "Remove the pale chevron on the gables; mark the gable with a simple wooden beam in dark brown. Lower the roof height a little to get closer to the 8 to 5 ratio between wall and roof.",
+       "Darken the doors to a solid deep brown and give them a lighter lintel or step; make the shutters a different tone from the door. Cut some of the windows to a few clean marks.",
+       "Lay the orti out as straight rows or beds in two greens with a dark furrow, and keep a single accent colour (a red cabbage patch, say) in a few places.",
+       "Add a beaten path of lighter ochre earth between the doors and the well, and make the wells and carts a little bigger with a clear dark outline."
+      ]
+     }
+    },
+    {
+     "massing": "borgo-case-sparse-orti",
+     "seed": 1,
+     "buildings": [
+      {
+       "typology": "casa-di-pietra-del-mugnaio",
+       "use": "dwelling",
+       "storeys": 1
+      },
+      {
+       "typology": "casa-di-pietra-del-mugnaio",
+       "use": "dwelling",
+       "storeys": 1
+      },
+      {
+       "typology": "casa-di-pietra-del-mugnaio",
+       "use": "dwelling",
+       "storeys": 1
+      },
+      {
+       "typology": "casa-di-pietra-del-mugnaio",
+       "use": "dwelling",
+       "storeys": 1
+      }
+     ],
+     "measure": {
+      "seed": 1,
+      "buildings": 4,
+      "storeys": {
+       "min": 1,
+       "max": 1,
+       "mean": 1
+      },
+      "footprint": {
+       "min": 2,
+       "max": 3,
+       "mean": 2.25
+      },
+      "touching": 0,
+      "gap": 1,
+      "green": 1,
+      "density": 0.36
+     },
+     "proof": {
+      "both": 9,
+      "onlyGraph": 0,
+      "onlyWalk": 0,
+      "groundOut": 0
+     },
+     "coherence": {
+      "buildings": 4,
+      "windows": 11,
+      "doors": 15,
+      "aligned": null,
+      "rhythm": 1,
+      "rows": 2,
+      "filled": 1,
+      "shapes": 1,
+      "colours": 2
+     },
+     "roofs": {
+      "pitched-x": 3,
+      "pitched-y": 1
+     },
+     "ms": 1251,
+     "furnished": true,
+     "vote": {
+      "score": 5,
+      "recognizable": true,
+      "problems": [
+       "The roofs are almost black slate and take up most of the picture, so they swallow the walls. From above the stone walls are only thin strips, and the houses read as dark blocks.",
+       "The tall narrow gable houses are far too steep and high, like towers or spires, and out of scale with the low squat cottages. The tallest roof is about four times the wall height, which breaks the cosy low-house style.",
+       "The brief asked for scattered houses each in its own enclosure, but there are no fences or walls. The houses touch or cluster together on one green patch, so there is no sense of separate plots.",
+       "The gardens are a dust of tiny dark green and magenta voxels with no clear beds or rows. They read as noise, not as vegetable plots.",
+       "The pale chevron mark on the tall roofs is a stray symbol that does not belong to any part. The small light marks on the low roofs (chimneys or skylights) are unclear.",
+       "Doors and windows are tiny. The brown doors sit close in tone to the stone walls, and the saturated blue windows are repeated everywhere, so they are no longer accents.",
+       "The dirt ground is a flat brown with no path or street. The carts and the well are scattered at the edges, are hard to read, and seem to float without any link to the houses.",
+       "The mill, the miller's trade, is not recognisable: there is no wheel, no sacks and no millstone to mark the miller's stone house among the others."
+      ],
+      "advice": [
+       "Lighten and warm the roofs to a brick red or a warm grey-brown, and let only the miller's roof be a saturated accent. Then the walls and roofs separate clearly.",
+       "Lower and widen the tall gable roofs, with a pitch about 8 to 5 against the wall, so they match the squat cottages. Round off or drop the tower look.",
+       "Draw a low fence or stone wall around each plot, with a gate facing the path, so each house sits in its own enclosure.",
+       "Make the gardens clean beds: a few rectangles of a single muted green or ochre with a dark furrow line, and only a few red or magenta dots on one or two plots.",
+       "Remove the chevron marks. Mark the chimney with a single dark solid block on the ridge.",
+       "Make the doors darker wood and larger than the windows, and give the windows a pale frame. Use the saturated blue only for the miller's house.",
+       "Add a pale packed-earth path linking the gates and the well, and place the carts beside the doors.",
+       "Give the miller's house a water wheel or a stack of flour sacks beside the door, so it can be told apart from the others at a glance."
+      ]
+     }
+    },
+    {
+     "massing": "borgo-case-sparse-orti",
+     "seed": 2,
+     "buildings": [
+      {
+       "typology": "pietra",
+       "use": "dwelling",
+       "storeys": 1
+      },
+      {
+       "typology": "graticcio-ocra",
+       "use": "dwelling",
+       "storeys": 1
+      },
+      {
+       "typology": "pietra",
+       "use": "dwelling",
+       "storeys": 1
+      },
+      {
+       "typology": "graticcio-bianco",
+       "use": "dwelling",
+       "storeys": 2
+      }
+     ],
+     "measure": {
+      "seed": 2,
+      "buildings": 4,
+      "storeys": {
+       "min": 1,
+       "max": 2,
+       "mean": 1.25
+      },
+      "footprint": {
+       "min": 2,
+       "max": 4,
+       "mean": 2.75
+      },
+      "touching": 0,
+      "gap": 1,
+      "green": 1,
+      "density": 0.44
+     },
+     "proof": {
+      "both": 11,
+      "onlyGraph": 0,
+      "onlyWalk": 0,
+      "groundOut": 0
+     },
+     "coherence": {
+      "buildings": 4,
+      "windows": 26,
+      "doors": 13,
+      "aligned": 1,
+      "rhythm": 1,
+      "rows": 2,
+      "filled": 1,
+      "shapes": 1,
+      "colours": 1.75
+     },
+     "roofs": {
+      "pitched-x": 2,
+      "hipped": 1,
+      "pitched-y": 1
+     },
+     "ms": 1289,
+     "furnished": true,
+     "vote": {
+      "score": 6,
+      "recognizable": true,
+      "problems": [
+       "The brief says «ognuna nel suo recinto», but no fences or walls enclose the houses or gardens. The buildings sit shoulder to shoulder around one shared green, so the lot reads as a courtyard rather than a village of scattered houses.",
+       "The tile-roof orange is a saturated accent and covers most of the picture. It dominates all four views, so the accent is no longer rare and the environment is not muted.",
+       "The slate hip-roof house is a dark grey with a stepped pattern. It looks flat and stepped like a pyramid, with no clear ridge. The dormers are tiny dark dots that blur into the roof.",
+       "The gardens are only a dust of tiny pink and green voxels scattered on the lawn. They do not read as plots with rows or beds, and the marks look like random micro-voxels.",
+       "The houses overlap in the views: the stone house and the tall white one touch or merge, and the roofs are of equal tone. Some houses lose their separation from the next one.",
+       "There are no streets or paths. The ground is one flat brown that merges the lot with the street, with no paving or border to separate yard, road and garden.",
+       "The tall houses have steep, narrow gables and bare walls, so they look like towers rather than low squat houses. The proportions are off compared with the guide's low houses with pitched roofs.",
+       "The small props (well, cart, stall, fork) are tiny and grey-brown, and they hardly stand out from the ground."
+      ],
+      "advice": [
+       "Add low stone walls or wooden fences around each house and its garden, in a pale stone tone with a dark outline, so each one stands in its own enclosure.",
+       "Tone down the roofs: use a softer brick red on one or two main houses and a duller ochre-brown on the others, so the accent stays few and on the things that matter.",
+       "Give the slate roof a clear ridge and two flat tones for its slopes. Make the dormers little blocks with a lighter frame and a dark window.",
+       "Turn the gardens into clean rows or squares of one solid green, with a separate darker green for the furrows. Put a few red marks only on one plot, such as cabbages.",
+       "Leave a strip of lawn or a lane between the houses so that each one is detached, and vary the wall tones (stone grey, ochre, white) next to each other.",
+       "Lower the tall white house and widen it a little, to keep the squat shape. Keep the roof height close to a ratio of 5 to 8 with the wall.",
+       "Mark the street with a lighter packed-earth or cobble band and put the well and cart in front of a door, with a darker outline so they read."
+      ]
+     }
+    },
+    {
+     "massing": "borgo-case-sparse-orti",
+     "seed": 3,
+     "buildings": [
+      {
+       "typology": "graticcio-bianco",
+       "use": "dwelling",
+       "storeys": 1
+      },
+      {
+       "typology": "intonaco-rosa",
+       "use": "inn",
+       "storeys": 1
+      },
+      {
+       "typology": "casa-di-pietra-del-mugnaio",
+       "use": "dwelling",
+       "storeys": 1
+      },
+      {
+       "typology": "casa-di-pietra-del-mugnaio",
+       "use": "dwelling",
+       "storeys": 2
+      }
+     ],
+     "measure": {
+      "seed": 3,
+      "buildings": 4,
+      "storeys": {
+       "min": 1,
+       "max": 2,
+       "mean": 1.25
+      },
+      "footprint": {
+       "min": 2,
+       "max": 4,
+       "mean": 2.75
+      },
+      "touching": 0,
+      "gap": 1,
+      "green": 1,
+      "density": 0.44
+     },
+     "proof": {
+      "both": 11,
+      "onlyGraph": 0,
+      "onlyWalk": 0,
+      "groundOut": 0
+     },
+     "coherence": {
+      "buildings": 4,
+      "windows": 22,
+      "doors": 14,
+      "aligned": 1,
+      "rhythm": 1,
+      "rows": 2,
+      "filled": 1,
+      "shapes": 1,
+      "colours": 2
+     },
+     "roofs": {
+      "pitched-x": 2,
+      "hipped": 1,
+      "pitched-y": 1
+     },
+     "ms": 1227,
+     "furnished": true,
+     "vote": {
+      "score": 5,
+      "recognizable": true,
+      "problems": [
+       "Il blocco non è un borgo di case sparse ognuna nel suo recinto: non si vede alcun recinto, siepe o steccato, e gli edifici sono quasi tutti addossati l'uno all'altro intorno a un prato unico",
+       "Le case a graticcio non si leggono: non si vedono travi scure su intonaco bianco, i muri sono rosa, grigi o pietra punteggiata",
+       "I tetti scuri quasi neri sono enormi e pesanti, dominano il blocco e sono troppo cupi per una luce diurna calda; il tetto grigio a punta alta sembra una torre o un capannone, non una casa bassa e tozza",
+       "Le proporzioni non sono tozze: alcuni tetti a due falde sono altissimi e stretti, molto più dei muri",
+       "Il prato verde con puntini viola e verde scuro è un pulviscolo di micro-voxel: gli orti non si leggono come file o aiuole",
+       "Le pietre dei muri sono rumorose, con tanta grana sparsa che si confonde e indebolisce il contorno",
+       "Muro, porta e finestre sono poco staccati: porte scure su muri grigi scuri si perdono",
+       "L'insegna della locanda e il tetto a padiglione non si distinguono: non c'è un accento chiaro sull'edificio che conta",
+       "I piccoli oggetti (pozzo, panche, carretti) sono minuscoli e sparsi sulla terra battuta, quasi illeggibili",
+       "Le ombre lunghe dipinte sul terreno sono molto scure e le facce dei quattro lati cambiano parecchio, il che fa sembrare gli edifici diversi da una vista all'altra"
+      ],
+      "advice": [
+       "Dai a ogni casa il suo recinto: una siepe bassa o uno steccato di assi scure che chiuda un orto, con un varco davanti alla porta",
+       "Per il graticcio usa intonaco bianco pieno con poche travi scure larghe, un voxel di spessore, dritte e diagonali pulite",
+       "Schiarisci i tetti scuri a un grigio ardesia più caldo o blu-grigio e abbassali; ripeti il rosso mattone solo su pochi tetti come accento",
+       "Accorcia le falde alte: tetti più bassi, larghi e tozzi, circa 5 a 8 rispetto al muro",
+       "Fai gli orti con file di colore pieno, due verdi alternati e un solo accento rosso, al posto di punti sparsi",
+       "Fai le pietre del mulino con due toni di grigio a fasce, senza grana",
+       "Scurisci le porte e schiarisci gli stipiti di pietra, dai alle finestre scuri verdi pieni e ben visibili",
+       "Metti l'insegna della locanda grande e di un colore saturo (ocra o rosso) sporgente sulla facciata",
+       "Ingrandisci pozzi e carretti e tienili vicino alle case, lascia la terra battuta come strada libera tra i recinti"
+      ]
+     }
+    }
+   ],
+   "failed": [],
+   "usd": 0.3275237000000001
+  },
+  "orichalcum": {
+   "setting": "steampunk",
+   "module": "bricks.steampunk",
+   "seedMassings": [
+    "lot",
+    "block"
+   ],
+   "seedTypologies": [
+    "mattoni-rossi",
+    "mattoni-bruni",
+    "ferro-vetro",
+    "albergo-ghisa"
+   ],
+   "massings": [
+    {
+     "name": "officine-tra-i-cortili",
+     "concept": "Borgo delle officine: botteghe di mattoni sparse tra cortili e orti",
+     "calls": 1,
+     "measures": [
+      {
+       "seed": 1,
+       "buildings": 1,
+       "storeys": {
+        "min": 2,
+        "max": 2,
+        "mean": 2
+       },
+       "footprint": {
+        "min": 4,
+        "max": 4,
+        "mean": 4
+       },
+       "touching": 0,
+       "gap": 0,
+       "green": 0.524,
+       "density": 0.16
+      },
+      {
+       "seed": 2,
+       "buildings": 3,
+       "storeys": {
+        "min": 2,
+        "max": 2,
+        "mean": 2
+       },
+       "footprint": {
+        "min": 4,
+        "max": 6,
+        "mean": 4.667
+       },
+       "touching": 0,
+       "gap": 1,
+       "green": 0.545,
+       "density": 0.56
+      },
+      {
+       "seed": 3,
+       "buildings": 3,
+       "storeys": {
+        "min": 2,
+        "max": 2,
+        "mean": 2
+       },
+       "footprint": {
+        "min": 4,
+        "max": 6,
+        "mean": 4.667
+       },
+       "touching": 0,
+       "gap": 1,
+       "green": 0.182,
+       "density": 0.56
+      },
+      {
+       "seed": 4,
+       "buildings": 1,
+       "storeys": {
+        "min": 2,
+        "max": 2,
+        "mean": 2
+       },
+       "footprint": {
+        "min": 4,
+        "max": 4,
+        "mean": 4
+       },
+       "touching": 0,
+       "gap": 0,
+       "green": 0.714,
+       "density": 0.16
+      },
+      {
+       "seed": 5,
+       "buildings": 3,
+       "storeys": {
+        "min": 2,
+        "max": 2,
+        "mean": 2
+       },
+       "footprint": {
+        "min": 4,
+        "max": 6,
+        "mean": 4.667
+       },
+       "touching": 0,
+       "gap": 1,
+       "green": 0.364,
+       "density": 0.56
+      },
+      {
+       "seed": 6,
+       "buildings": 1,
+       "storeys": {
+        "min": 3,
+        "max": 3,
+        "mean": 3
+       },
+       "footprint": {
+        "min": 6,
+        "max": 6,
+        "mean": 6
+       },
+       "touching": 0,
+       "gap": 0,
+       "green": 0.263,
+       "density": 0.24
+      }
+     ]
+    },
+    {
+     "name": "file-operaie-fonderie",
+     "concept": "fila di case operaie presso le fonderie",
+     "calls": 2,
+     "measures": [
+      {
+       "seed": 1,
+       "buildings": 1,
+       "storeys": {
+        "min": 2,
+        "max": 2,
+        "mean": 2
+       },
+       "footprint": {
+        "min": 4,
+        "max": 4,
+        "mean": 4
+       },
+       "touching": 0,
+       "gap": 0,
+       "green": 0.524,
+       "density": 0.16
+      },
+      {
+       "seed": 2,
+       "buildings": 3,
+       "storeys": {
+        "min": 2,
+        "max": 3,
+        "mean": 2.333
+       },
+       "footprint": {
+        "min": 4,
+        "max": 6,
+        "mean": 4.667
+       },
+       "touching": 0,
+       "gap": 1,
+       "green": 0.545,
+       "density": 0.56
+      },
+      {
+       "seed": 3,
+       "buildings": 3,
+       "storeys": {
+        "min": 2,
+        "max": 3,
+        "mean": 2.333
+       },
+       "footprint": {
+        "min": 4,
+        "max": 6,
+        "mean": 4.667
+       },
+       "touching": 0,
+       "gap": 1,
+       "green": 0.182,
+       "density": 0.56
+      },
+      {
+       "seed": 4,
+       "buildings": 1,
+       "storeys": {
+        "min": 2,
+        "max": 2,
+        "mean": 2
+       },
+       "footprint": {
+        "min": 4,
+        "max": 4,
+        "mean": 4
+       },
+       "touching": 0,
+       "gap": 0,
+       "green": 0.714,
+       "density": 0.16
+      },
+      {
+       "seed": 5,
+       "buildings": 3,
+       "storeys": {
+        "min": 2,
+        "max": 3,
+        "mean": 2.333
+       },
+       "footprint": {
+        "min": 4,
+        "max": 6,
+        "mean": 4.667
+       },
+       "touching": 0,
+       "gap": 1,
+       "green": 0.364,
+       "density": 0.56
+      },
+      {
+       "seed": 6,
+       "buildings": 1,
+       "storeys": {
+        "min": 4,
+        "max": 4,
+        "mean": 4
+       },
+       "footprint": {
+        "min": 6,
+        "max": 6,
+        "mean": 6
+       },
+       "touching": 0,
+       "gap": 0,
+       "green": 0.263,
+       "density": 0.24
+      }
+     ]
+    }
+   ],
+   "typologies": [
+    {
+     "id": "casa-operaia-di-mattoni",
+     "name": "casa operaia di mattoni",
+     "massing": "officine-tra-i-cortili",
+     "calls": 3
+    },
+    {
+     "id": "palazzina-dei-capisquadra",
+     "name": "palazzina dei capisquadra",
+     "massing": "file-operaie-fonderie",
+     "calls": 2
+    },
+    {
+     "id": "officina-con-vetrine",
+     "name": "officina con vetrine",
+     "massing": "officine-tra-i-cortili",
+     "calls": 2
+    }
+   ],
+   "interiors": [
+    {
+     "model": "complex-steampunk-officine-tra-i-cortili.prova",
+     "ok": true,
+     "summary": "Lo Scenografo ha arredato «Borgo delle officine: botteghe di mattoni sparse tra cortili e orti» (10 regole)."
+    },
+    {
+     "model": "complex-steampunk-file-operaie-fonderie.prova",
+     "ok": true,
+     "summary": "Lo Scenografo ha arredato «fila di case operaie presso le fonderie» (6 regole)."
+    }
+   ],
+   "complexes": [
+    {
+     "massing": "officine-tra-i-cortili",
+     "seed": 1,
+     "buildings": [
+      {
+       "typology": "officina-con-vetrine",
+       "use": "shop",
+       "storeys": 3
+      }
+     ],
+     "measure": {
+      "seed": 2001,
+      "buildings": 1,
+      "storeys": {
+       "min": 3,
+       "max": 3,
+       "mean": 3
+      },
+      "footprint": {
+       "min": 6,
+       "max": 6,
+       "mean": 6
+      },
+      "touching": 0,
+      "gap": 0,
+      "green": 0.316,
+      "density": 0.24
+     },
+     "proof": {
+      "both": 17,
+      "onlyGraph": 0,
+      "onlyWalk": 0,
+      "groundOut": 0
+     },
+     "coherence": {
+      "buildings": 1,
+      "windows": 22,
+      "doors": 5,
+      "aligned": 1,
+      "rhythm": 1,
+      "rows": 3,
+      "filled": 0.9,
+      "shapes": 1,
+      "colours": 1
+     },
+     "roofs": {
+      "pitched-x": 1
+     },
+     "ms": 2125,
+     "furnished": true,
+     "vote": {
+      "score": 5,
+      "recognizable": true,
+      "problems": [
+       "The block reads as a single tall brick house on a grey slab, not as a 'borgo delle officine' with workshops scattered among courtyards and vegetable gardens: there is only one building, so the sense of a quarter is missing.",
+       "The roof is disproportionate: seen from the side it is a huge slate prism taller than the walls, and the front and back show it as a flat grey box. The shape changes from view to view and does not look like one solid piece.",
+       "The brown chevron marks on the roof gable look like loose sticks or debris, not a chimney or a clear detail. There is no recognisable chimney or boiler pipe, so the steam-age flavour is lost.",
+       "The facade is too regular and domestic: three rows of identical blue windows read as a flat, shop-less house. Nothing says 'officina con vetrine': no wide shop windows, no sign board, no brass or orichalc accent, no boiler or gears.",
+       "The door is dark and blends into the base of the wall, and the ground floor looks the same as the upper floors.",
+       "The brick wall is speckled with noise, a dust of voxels, rather than one flat tone with dark brick marks. The cream bands between floors are fine, though.",
+       "The ground is a flat grey slab with dull green patches. The courtyards and gardens are tiny, the trees are cubes, the fences are thin lines that almost vanish, and the lamps are thin with tiny glow. The open ground does not read as courtyards and vegetable gardens.",
+       "Long hard shadows from the roof fall on the ground as large dark blocks, which conflicts with the rule that shadows come from light bands, not painted shadows.",
+       "The accents are weak: the warm lamps are tiny, and nothing in the saturated brass/flame range marks what matters."
+      ],
+      "advice": [
+       "Add two or three more workshops of different height and width around a courtyard, so the lot reads as a quarter with lanes, yards and gardens between them.",
+       "Make the roof a lower, squat slate gable with a clear ridge, the same on all four sides, and put one or two tall chimneys in brick with a dark band at the top.",
+       "Remove the brown chevron sticks, or turn them into a clear iron pipe with banded joints.",
+       "Give the workshop a ground floor with wide shop windows in pale glass and a dark frame, a coloured board as a sign, and a door in a rust-brown tone clearly lighter or darker than the wall. Keep the upper windows smaller and fewer.",
+       "Paint the brick as one flat red with a dark mortar mark in rows, not a speckle.",
+       "Round the tree crowns into squat balls with a distinct trunk, widen the garden beds with rows of crops, turn the fences into thick posts and a rail, and pave the courtyard in a lighter stone to separate it from the beds.",
+       "Add warm brass or orange accents: a boiler flame in a window, a brass plate, a lit lamp with a bigger yellow glass.",
+       "Soften or shorten the cast shadows so that the flat bands of light carry them."
+      ]
+     }
+    },
+    {
+     "massing": "officine-tra-i-cortili",
+     "seed": 2,
+     "failed": "nessun seme regge il complesso steampunk/officine-tra-i-cortili: seme 2: l'onda non si chiude (le condizioni iniziali sono contraddittorie) | seme 1002: l'onda non si chiude (le condizioni iniziali sono contraddittorie) | seme 2002: l'onda non si chiude (le condizioni iniziali sono contraddittorie)"
+    },
+    {
+     "massing": "officine-tra-i-cortili",
+     "seed": 3,
+     "failed": "nessun seme regge il complesso steampunk/officine-tra-i-cortili: seme 3: l'onda non si chiude (le condizioni iniziali sono contraddittorie) | seme 1003: l'onda non si chiude (le condizioni iniziali sono contraddittorie) | seme 2003: l'onda non si chiude (le condizioni iniziali sono contraddittorie)"
+    },
+    {
+     "massing": "file-operaie-fonderie",
+     "seed": 1,
+     "buildings": [
+      {
+       "typology": "ferro-vetro",
+       "use": "bar",
+       "storeys": 4
+      }
+     ],
+     "measure": {
+      "seed": 2001,
+      "buildings": 1,
+      "storeys": {
+       "min": 4,
+       "max": 4,
+       "mean": 4
+      },
+      "footprint": {
+       "min": 6,
+       "max": 6,
+       "mean": 6
+      },
+      "touching": 0,
+      "gap": 0,
+      "green": 0.316,
+      "density": 0.24
+     },
+     "proof": {
+      "both": 23,
+      "onlyGraph": 0,
+      "onlyWalk": 0,
+      "groundOut": 0
+     },
+     "coherence": {
+      "buildings": 1,
+      "windows": 36,
+      "doors": 4,
+      "aligned": 1,
+      "rhythm": 1,
+      "rows": 4,
+      "filled": 1,
+      "shapes": 1,
+      "colours": 1
+     },
+     "roofs": {
+      "pitched-x": 1
+     },
+     "ms": 2949,
+     "furnished": true,
+     "vote": {
+      "score": 5,
+      "recognizable": true,
+      "problems": [
+       "Il blocco legge come un'unica torre di mattoni e non come una fila di case operaie: c'è un solo edificio, alto e isolato sul lotto, senza vicini allineati.",
+       "Il tetto verde rame è enorme e altissimo, specie nelle viste destra e sinistra, dove sembra un secondo edificio sopra la casa e rompe le proporzioni (tetto più alto dei piani abitati).",
+       "Il tetto è verde chiaro e vivace, non ardesia grigia: è il colore più forte della scena e prevale su mattoni e accenti, invece di restare smorzato.",
+       "Il tetto a doghe fitte e il muro a mattoni puntinati sono polvere di micro-voxel: la grana scura dei mattoni non è un segno pulito e le parti si impastano.",
+       "Il mattone è molto scuro e le fasce tra i piani sono quasi dello stesso tono: il muro risulta un blocco cupo, con poco stacco tra infissi, fasce e parete.",
+       "Mancano comignoli e fumo, e l'insegna o il bar a terra non si leggono: la porta è piccola e scura, senza tettoia o vetrina, quindi non si capisce che sia un bar.",
+       "Le vetrate a griglia del laboratorio di ferro e vetro non si vedono: le finestre sono semplici riquadri blu uguali, senza telaio di ferro.",
+       "Le recinzioni a filo sottile e i lampioni esili sono segni sparsi, quasi invisibili, e danno un effetto di polvere sul piazzale.",
+       "Il tetto è un lungo prisma con un segno scuro sul colmo che non ha significato (un tubo o un camino spezzato?).",
+       "Le ombre lunghe sul terreno sono dipinte come grandi macchie scure e non vengono dalle fasce di luce; il lotto è vuoto e sproporzionato rispetto alla casa."
+      ],
+      "advice": [
+       "Allinea due o tre case strette contro un lato del lotto, con altezze e tetti a falda leggermente diversi, così da leggere una fila operaia.",
+       "Abbassa il tetto a circa 3/5 dell'altezza del muro (rapporto aureo) e dagli una falda più tozza.",
+       "Rendi il tetto grigio ardesia con due toni piatti e una sola fascia di colmo scura; riserva il verde rame a una grondaia o a un dettaglio.",
+       "Fai i mattoni di un rosso spento pieno, con poche fasce scure di corso al posto della grana; schiarisci il muro e scurisci le fasce tra i piani.",
+       "Aggiungi comignoli grossi in cima, uno per casa, con un cappello scuro e un filo di fumo.",
+       "Dai al bar a terra una porta larga con tettoia ottone e un'insegna colorata senza scritte; fai le vetrate del laboratorio con montanti di ferro scuri a griglia sul vetro blu o giallo caldo.",
+       "Ingrossa lampioni e recinti di un voxel e dai ai lampioni il vetro giallo luminoso, unico accento saturo.",
+       "Riempi il piazzale con pochi elementi grossi (una caldaia, una cisterna, tubi con giunti a fascia) e togli le ombre dipinte."
+      ]
+     }
+    },
+    {
+     "massing": "file-operaie-fonderie",
+     "seed": 2,
+     "buildings": [
+      {
+       "typology": "albergo-ghisa",
+       "use": "inn",
+       "storeys": 3
+      }
+     ],
+     "measure": {
+      "seed": 1002,
+      "buildings": 1,
+      "storeys": {
+       "min": 3,
+       "max": 3,
+       "mean": 3
+      },
+      "footprint": {
+       "min": 6,
+       "max": 6,
+       "mean": 6
+      },
+      "touching": 0,
+      "gap": 0,
+      "green": 0.368,
+      "density": 0.24
+     },
+     "proof": {
+      "both": 17,
+      "onlyGraph": 0,
+      "onlyWalk": 0,
+      "groundOut": 0
+     },
+     "coherence": {
+      "buildings": 1,
+      "windows": 23,
+      "doors": 4,
+      "aligned": 1,
+      "rhythm": 1,
+      "rows": 3,
+      "filled": 0.9,
+      "shapes": 2,
+      "colours": 2
+     },
+     "roofs": {
+      "hipped": 1
+     },
+     "ms": 2322,
+     "furnished": true,
+     "vote": {
+      "score": 5,
+      "recognizable": true,
+      "problems": [
+       "Il blocco si legge come un'unica casa alta su un lotto quasi vuoto, non come una fila di case operaie: manca la sequenza di edifici stretti e vicini presso le fonderie.",
+       "Nessuna fonderia, nessun comignolo alto o fumo, nessun elemento industriale: il tema a vapore e ghisa non si vede.",
+       "Il muro giallo è un tono granuloso e puntinato (polvere di voxel), non una fascia piatta; i mattoni non sono segni scuri dedicati.",
+       "I balconi di ferro a ogni piano non si leggono: ci sono solo fasce scure orizzontali e finestre blu uguali, senza ringhiere sporgenti.",
+       "Il tetto d'ardesia ha linee concentriche sottili e rumorose, con macchie scure sparse che sembrano disturbo; il tetto è troppo grande e pesante rispetto al corpo.",
+       "La porta è piccola e quasi si confonde con la base scura; l'ingresso dell'albergo non ha insegna né tettoia che lo mettano in risalto.",
+       "Troppi lampioni sparsi in modo uniforme sul bordo del lotto, piccoli e uguali: sono briciole di giallo che rubano l'accento; le ombre dipinte sul terreno sono blocchi scuri duri.",
+       "Le aiuole e le recinzioni sottili sono segni deboli e disordinati; panchine e alberelli sono minuscoli e sparsi, il lotto è privo di strade o selciato chiari.",
+       "Il verde del prato fuori dal lotto è saturo e chiaro e domina rispetto all'ambiente che dovrebbe essere smorzato."
+      ],
+      "advice": [
+       "Affianca tre o quattro case strette e alte, a schiera, di altezze e colori di mattone leggermente diversi, con comignoli alti e tozzi; metti una fonderia con grande camino sul fondo.",
+       "Rendi il muro un solo colore pieno e aggiungi i mattoni come poche file di segni scuri; usa un giallo o un rosso spento ben staccato dalle cornici.",
+       "Fai i balconi come lastre di ghisa scura sporgenti con ringhiera a doghe larghe, in un tono più scuro del muro; incornicia le finestre di chiaro per staccarle.",
+       "Semplifica il tetto in due o tre fasce di ardesia piatte, più basso e tozzo, con un comignolo di mattoni ben visibile.",
+       "Fai la porta più larga, di bruno ruggine, con un gradino e una tavola colorata come insegna sopra; l'ottone come accento.",
+       "Riduci i lampioni a pochi, grossi, vicino all'ingresso e lungo la via; disegna una strada di selciato grigio ardesia continua con marciapiede.",
+       "Smorza il verde del terreno verso il verde rame e raggruppa le aiuole in pochi riquadri chiari con bordo scuro."
+      ]
+     }
+    },
+    {
+     "massing": "file-operaie-fonderie",
+     "seed": 3,
+     "buildings": [
+      {
+       "typology": "mattoni-rossi",
+       "use": "dwelling",
+       "storeys": 3
+      }
+     ],
+     "measure": {
+      "seed": 3003,
+      "buildings": 1,
+      "storeys": {
+       "min": 3,
+       "max": 3,
+       "mean": 3
+      },
+      "footprint": {
+       "min": 6,
+       "max": 6,
+       "mean": 6
+      },
+      "touching": 0,
+      "gap": 0,
+      "green": 0.211,
+      "density": 0.24
+     },
+     "proof": {
+      "both": 17,
+      "onlyGraph": 0,
+      "onlyWalk": 0,
+      "groundOut": 0
+     },
+     "coherence": {
+      "buildings": 1,
+      "windows": 23,
+      "doors": 4,
+      "aligned": 1,
+      "rhythm": 1,
+      "rows": 3,
+      "filled": 0.9,
+      "shapes": 1,
+      "colours": 1
+     },
+     "roofs": {
+      "pitched-x": 1
+     },
+     "ms": 3073,
+     "furnished": true,
+     "vote": {
+      "score": 6,
+      "recognizable": true,
+      "problems": [
+       "It is meant to be a row of workers' houses, but only one tall house stands on the lot. It reads as a single building, not a block or a row.",
+       "The green copper roof is huge and tall, almost as tall as the walls. In the side views it becomes a steep spike. It dominates the whole picture and is not squat.",
+       "The roof is a flat green mass with fine stripes, which looks like dust. The red chevrons on the sides are thin and odd, and the chimneys are thin dark slivers that barely read.",
+       "The brick wall is a noisy speckle of reds, not a flat tone. The windows are small blue arches with weak iron rims, and the door is a dark slot that blends into the wall.",
+       "The lot is a large empty grey plane with thin lampposts scattered about. The small green patches, the carts and the wells are tiny and unclear. Nothing says foundries: no smoke, no pipes, no boilers, no brass.",
+       "The saturated accents are hardly there. The lamps are small and the windows are not warm and lit. The long cold shadow looks painted on, not made by bands of light.",
+       "The side-view gable is a red triangle with no window or detail, so it looks flat and unfinished."
+      ],
+      "advice": [
+       "Put 3 or 4 narrow, tall brick houses side by side, sharing party walls, with chimneys of different heights, so that it reads as a terrace row.",
+       "Make the roofs lower and squatter, in sloping slate or copper-green planes, one flat tone each, with a dark ridge band. Take away the fine stripes and the chevrons.",
+       "Make the brick one muted brick-red tone, with dark horizontal bands for the floors. Make the windows larger with a clear dark iron frame, and light them yellow-warm in a few of them.",
+       "Make the doors a bright, distinct colour (rust-brown with a brass step) and a bit larger, with a small awning or a step to mark them.",
+       "Give the street a foundry flavour: a fat chimney, a pipe with band joints, a boiler or a gear, a little glowing orange flame. Add a paved road, and make the carts and the wells bigger blocks.",
+       "Make the lampposts thicker, with a larger yellow glass. Keep the shadow to simple cold bands.",
+       "Fill the empty ground with a few clean marks (cobbles, a gutter) and group the green patches into a few bigger, simpler shapes."
+      ]
+     }
+    }
+   ],
+   "failed": [],
+   "usd": 0.5833899999999999
+  }
+ },
+ "spent": 1.3114903
+}

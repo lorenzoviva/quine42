@@ -11187,8 +11187,9 @@ export class Kernel {
   }
 
   /**
-   * The Scenografo's interior of a building, on its entry of the library (T410, ADR-0214): only a structure the index has; a commit of the
-   * Council (`models/` is its to write), with no card of its own (the interior is part of the building's, as its model).
+   * The Scenografo's interior of a building, on its entry of the library (T410, ADR-0214): only a structure the index has, or a complex of
+   * the universe's module (T596: its entry the interior only, the kernel makes the rest); a commit of the Council (`models/` is its to write),
+   * with no card of its own (the interior is part of the building's, as its model).
    */
   setInterior(id: string, spec: InteriorSpec, message: string): boolean {
     let index: Record<string, ModelInfo> = {};
@@ -11197,7 +11198,10 @@ export class Kernel {
     } catch {
       return false;
     }
-    if (!index[id] || index[id].class !== 'structure' || this.repo.working[`models/${id}.xml`] === undefined) return false;
+    // A complex (T592) has no program of models/: its entry holds only what the kernel does not make again, the interior (T596).
+    const complex = this.forms.complexOf(id) ? this.forms.info(id) : undefined;
+    if (complex) index[id] = { class: complex.class, ...(complex.size ? { size: complex.size } : {}), name: complex.name ?? id, author: 'kernel' };
+    else if (!index[id] || index[id].class !== 'structure' || this.repo.working[`models/${id}.xml`] === undefined) return false;
     index[id] = { ...index[id], interior: spec };
     this.repo.write(MODELS_INDEX, JSON.stringify(index, null, 1) + '\n');
     this.applyFiles({ ...this.repo.working });

@@ -1,0 +1,40 @@
+<!-- Massing "palazzine-staccate-al-giardino" of the complexes of neapolis, written by the Architect in the paid trial (T596). -->
+<sequence values="ASUOYGHBFqQkKjJmnerstab#100#101#104#105#108#109#112#113#116#117" symmetry="(xy)"><one steps="1"><rule in="[UO][UO][UO][UO]/[UO]UU[UO]/[UO]UU[UO]/[UO]UU[UO]/[UO][UO][UO][UO]" out="****/*mn*/*ee*/*ee*/****"/><rule in="[UO][UO][UO][UO][UO]/[UO]UUU[UO]/[UO]UUU[UO]/[UO]UUU[UO]/[UO][UO][UO][UO][UO]" out="*****/*emn*/*eee*/*eee*/*****"/></one><one steps="1"><rule in="[UO][UO][UO][UO]/[UO]UU[UO]/[UO]UU[UO]/[UO]UU[UO]/[UO][UO][UO][UO]" out="****/*rs*/*tt*/*tt*/****"/><rule in="[UO][UO][UO][UO][UO]/[UO]UUU[UO]/[UO]UUU[UO]/[UO]UUU[UO]/[UO][UO][UO][UO][UO]" out="*****/*trs*/*ttt*/*ttt*/*****"/></one><prl><rule in="A A A A m" out="a F j k q"/><rule in="A A A A n" out="a F J K Q"/><rule in="A A A A e" out="a F B B H"/><rule in="A A A A r" out="b F j k q"/><rule in="A A A A s" out="b F J K Q"/><rule in="A A A A t" out="b F B B H"/></prl><prl in="U" out="G" p="0.6" steps="1"/><prl in="U" out="Y"/><prl in="O" out="S"/>
+  <!-- the choice, once per building (the kernel's, T594) -->
+  <markov>
+    <color symbol="#100" value="808080"/>
+    <color symbol="#101" value="808080"/>
+    <color symbol="#104" value="808080"/>
+    <color symbol="#105" value="808080"/>
+    <color symbol="#108" value="808080"/>
+    <color symbol="#109" value="808080"/>
+    <color symbol="#112" value="808080"/>
+    <color symbol="#113" value="808080"/>
+    <color symbol="#116" value="808080"/>
+    <color symbol="#117" value="808080"/>
+    <all>
+      <rule in="#100[a]" out="#100#100"/>
+      <rule in="#101[b]" out="#101#101"/>
+      <rule in="#104[a]" out="#104#104"/>
+      <rule in="#105[b]" out="#105#105"/>
+      <rule in="#108[a]" out="#108#108"/>
+      <rule in="#109[b]" out="#109#109"/>
+      <rule in="#112[a]" out="#112#112"/>
+      <rule in="#113[b]" out="#113#113"/>
+      <rule in="#116[a]" out="#116#116"/>
+      <rule in="#117[b]" out="#117#117"/>
+    </all>
+    <one>
+      <rule in="[a]" out="#100" p="0.25"/>
+      <rule in="[b]" out="#101" p="0.25"/>
+      <rule in="[a]" out="#104" p="0.25"/>
+      <rule in="[b]" out="#105" p="0.25"/>
+      <rule in="[a]" out="#108" p="0.2"/>
+      <rule in="[b]" out="#109" p="0.2"/>
+      <rule in="[a]" out="#112" p="0.2"/>
+      <rule in="[b]" out="#113" p="0.2"/>
+      <rule in="[a]" out="#116" p="0.1"/>
+      <rule in="[b]" out="#117" p="0.1"/>
+    </one>
+  </markov>
+</sequence>

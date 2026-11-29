@@ -3000,7 +3000,9 @@ in tre punti: la collisione, la rete di ogni luogo quando il suo piano si stende
   (`ComplexInfo`: gli edifici, la distinta, la prova). L'arredo (`src/kernel/complexinterior.ts`, `furnishComplex`): edificio per edificio su un
   ritaglio, con la guardia di T409, le regole dello Scenografo per funzione (`RoomsOf` in `interiorRooms` e `furnishWithRules`: la stanza tiene i
   centri della sua funzione, un mobile sta tutto in essi), al più `COMPLEX_FURNISHING.buildings` edifici; lo Scenografo riceve le funzioni
-  (`MeasuredSeed.of`, `roomUsesOf`, lo schema con `use`).
+  (`MeasuredSeed.of`, `roomUsesOf`, lo schema con `use`). Le regole che sceglie restano sulla voce del complesso in `models/index.json`
+  (`Kernel.setInterior`, T596, ADR-0304): una voce del kernel con la classe, la taglia, il nome e l'interno soltanto, mai un programma in `models/`;
+  prima di T596 `setInterior` voleva il programma e l'interno di un complesso non restava mai.
 - **Nel mondo** (`src/kernel/kernel.ts`): `universe.json → complexes` (scritto dalla Genesi, `chooseNature`, per un tema con un set:
   `THEME_SETTINGS`; `complexModuleOf`, `Kernel.complexModule`); in un piano nuovo di un abitato (`settles`) lontano dalla partenza
   (`COMPLEX_FROM`) a volte (`COMPLEX_CHANCE`, `COMPLEX_BLOCKS` dal seme e dal luogo) la struttura del complesso va prima (`askComplex`,
@@ -3033,7 +3035,8 @@ in tre punti: la collisione, la rete di ogni luogo quando il suo piano si stende
   `touching` e `green` in media, ognuna `{ min, max }` (`premisesErrors`); una massa tiene l'intersezione (`premisesFor`). In
   `src/kernel/massing.ts`: `measureMassing` sulle lettere (`STOREY_LETTERS`, gli edifici come si vedono `apartBuildings`), `premisesBroken`,
   `choiceXml` e `withChoice` (la scelta delle tipologie che il kernel aggiunge, la stessa del seme), `proveMassing` (forma, sei semi
-  `MASSING_PROOF_SEEDS`, premesse, con `weave` l'onda e il cammino col `buildComplex` senza i passi). L'Architetto
+  `MASSING_PROOF_SEEDS`, il torrino che si apre su una terrazza oltre `T`, `turretErrors`, T596, ADR-0304, premesse, con `weave` l'onda e il
+  cammino col `buildComplex` senza i passi). L'Architetto
   (`src/kernel/agents/architect.ts`, `writeMassing`, compito `genesis.massing`, lo Scultore delle strutture con la specialità `architect` e la
   guida `prompts/agents/sculptor/massing.md`) scrive alla Genesi una massa del lotto di un luogo per il suo universo
   (`Kernel.genesisMassing`, dopo la Fucina): la griglia, le lettere, come sta un edificio, il livello degli edifici con le classi `a`-`d`, le

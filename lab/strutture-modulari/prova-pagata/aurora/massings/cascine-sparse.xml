@@ -1,0 +1,46 @@
+<!-- Massing "cascine-sparse" of the complexes of aurora, written by the Architect in the paid trial (T596). -->
+<sequence values="ASUOGYHBFqQjJabdD#100#101#102#104#105#106#108#109#110#112#113#114" symmetry="(xy)"><one steps="3"><rule in="[USO][USO][USO][USO]/[USO]UU[USO]/[USO]UU[USO]/[USO][USO][USO][USO]" out="****/*aa*/*aa*/****"/><rule in="[USO][USO][USO][USO]/[USO]UU[USO]/[USO]UU[USO]/[USO][USO][USO][USO]" out="****/*bb*/*dD*/****"/><rule in="[USO][USO][USO][USO]/[USO]UU[USO]/[USO][USO][USO][USO]" out="****/*aa*/****"/><rule in="[USO][USO][USO][USO][USO]/[USO]UUU[USO]/[USO]UUU[USO]/[USO][USO][USO][USO][USO]" out="*****/*bbb*/*bdD*/*****"/></one><prl><rule in="A A A a" out="a A A a"/><rule in="A A A b" out="b A A b"/><rule in="A A A d" out="b A A d"/><rule in="A A A D" out="b A A D"/></prl><prl><rule in="A A a" out="A F H"/><rule in="A A b" out="F B H"/><rule in="A A d" out="F j q"/><rule in="A A D" out="F J Q"/></prl><prl in="U" out="Y" p="0.1" steps="1"/><prl in="U" out="G"/><prl in="O" out="S"/>
+  <!-- the choice, once per building (the kernel's, T594) -->
+  <markov>
+    <color symbol="#100" value="808080"/>
+    <color symbol="#101" value="808080"/>
+    <color symbol="#102" value="808080"/>
+    <color symbol="#104" value="808080"/>
+    <color symbol="#105" value="808080"/>
+    <color symbol="#106" value="808080"/>
+    <color symbol="#108" value="808080"/>
+    <color symbol="#109" value="808080"/>
+    <color symbol="#110" value="808080"/>
+    <color symbol="#112" value="808080"/>
+    <color symbol="#113" value="808080"/>
+    <color symbol="#114" value="808080"/>
+    <all>
+      <rule in="#100[a]" out="#100#100"/>
+      <rule in="#101[b]" out="#101#101"/>
+      <rule in="#102[d]" out="#102#102"/>
+      <rule in="#104[a]" out="#104#104"/>
+      <rule in="#105[b]" out="#105#105"/>
+      <rule in="#106[d]" out="#106#106"/>
+      <rule in="#108[a]" out="#108#108"/>
+      <rule in="#109[b]" out="#109#109"/>
+      <rule in="#110[d]" out="#110#110"/>
+      <rule in="#112[a]" out="#112#112"/>
+      <rule in="#113[b]" out="#113#113"/>
+      <rule in="#114[d]" out="#114#114"/>
+    </all>
+    <one>
+      <rule in="[a]" out="#100" p="0.35"/>
+      <rule in="[b]" out="#101" p="0.35"/>
+      <rule in="[d]" out="#102" p="0.35"/>
+      <rule in="[a]" out="#104" p="0.2"/>
+      <rule in="[b]" out="#105" p="0.2"/>
+      <rule in="[d]" out="#106" p="0.2"/>
+      <rule in="[a]" out="#108" p="0.35"/>
+      <rule in="[b]" out="#109" p="0.35"/>
+      <rule in="[d]" out="#110" p="0.35"/>
+      <rule in="[a]" out="#112" p="0.1"/>
+      <rule in="[b]" out="#113" p="0.1"/>
+      <rule in="[d]" out="#114" p="0.1"/>
+    </one>
+  </markov>
+</sequence>

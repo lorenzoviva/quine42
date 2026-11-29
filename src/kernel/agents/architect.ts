@@ -190,6 +190,7 @@ The lot of a place: ${n} × ${n} bays (a bay is 2 × 2 tiles, ${mod.storey} voxe
     `## The letters a bay may end as (below the layer of the buildings, nothing else)\n${rolesText()}`,
     `## How a building stands
 - Its columns: a room on the ground (\`H\`, or \`P\` a portico or pilotis), rooms above (\`B\`), then its top: \`F\` the slab under a pitched roof, or \`R\` a terrace, only where a stair leads (the turret \`T\` \`V\` of its core).
+- The turret opens only from its landing: its door is on the side of \`T\` away from \`V\`, so in the core's line, beyond \`T\`, on the same layer, there must be a terrace \`R\` (a turret with terraces only beside it opens on nothing, and the massing does not come in). A building with a turret is at least three bays long in the core's direction: \`R T V\` on top, rooms under that \`R\`.
 - Every building of two storeys or more has its stair core: two bays side by side, the landing and the flights (\`q\` \`Q\` on the ground, \`k\` \`K\` a storey, \`j\` \`J\` the top under the roof with \`F\` over them, or \`T\` \`V\` the turret onto the terrace), or rooms with the stair inside (two storeys at most).
 - An outdoor stair only where you put it: its foot \`x\` and its head \`u\` on the ground, in a row toward the house (the head against a room of the first storey), \`z\` over the foot and \`Z\` over the head; few, the houses are entered from the street and climbed inside.
 - The free ground: \`G\` garden, \`Y\` yard, \`S\` street or lane.`,
