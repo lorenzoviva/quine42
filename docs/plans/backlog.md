@@ -7529,7 +7529,7 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Dipende da: —
 
 ### T600 · In multigiocatore la copertura dei terreni non arriva ai client (`cover` fuori da `TILE_FIELDS`) — `da fare`
-- Pipeline: claude · sforzo high · stima 3% · priorità 2
+- Pipeline: claude · sforzo high · stima 3% · approvato · priorità 2
 - Step: 45
 - Contesto: trovato da T551 e non corretto: dal T545 il campo `cover` dei terreni (e ora `windborne` di T551) non è fra i campi che `src/session/files.ts` manda ai client (`TILE_FIELDS`), così in una partita di molti i client non disegnano la copertura. Nasce da T551 e T545: `dossier T551`, `dossier T545`. Regola 8f: un campo esce solo se nominato.
 - Cosa fare: nominare in `TILE_FIELDS` i campi di solo aspetto dei terreni che il client disegna (`cover`, `grain`, `inset`, `align`, `windborne`, se mancano), con un test che un client sottile li riceva e li disegni; nessun campo che non sia aspetto.
