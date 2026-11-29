@@ -2,6 +2,7 @@
 
 L'elenco unico (richiesta dell'autore, 04/11): l'orchestratore lo tiene aggiornato e lo riporta in chat. I numeri non cambiano; una risposta toglie la riga.
 
+- **D/T598 (29/11 — il sottosuolo a blocchi, `domande/T598.md`, studio `docs/design/sottosuolo-a-blocchi.md`, catena U1-U4 ~22 %):** 1) proporzioni della metropolitana: banchina un gradino sopra il binario nel piano di 32 (A, consiglio, B col treno); 2) reti fra blocchi: regola per rete con le linee del kernel (A, consiglio, B come primo passo); 3) tombini che si arrampicano e si aprono, con la scala di servizio (A, consiglio); 4) dove: ogni ambientazione con le sue premesse, prima `neapolis` (A, consiglio); 5) la massa del sottosuolo scritta come quella di sopra, l'Architetto alla Genesi (A, consiglio); 6) la catena U1-U4 dopo M5 (A, consiglio).
 - **D/T577 (chiusa, autore 29/11: opzione 1 → T590, Neon al posto di Argon sulla via di Google dall'1/12)**
 - **D/T539 (chiusa, autore 28/11: 1A tre giri col tetto di 5 $ → T571; 2A semi delle istanze mescolati, contratto 0.12 → T570, prima della prova)**
 - **D/T516 (chiusa, autore 28/11: opzione 1 → tetti a 2, T576; giro di Neon via API approvato col tetto di 10 $ → T577)**

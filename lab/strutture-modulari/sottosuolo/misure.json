@@ -1,0 +1,1129 @@
+{
+ "set": {
+  "bricks": 35,
+  "patterns": 183,
+  "ms": 394,
+  "errors": [],
+  "format": [
+   "tassello terra: roles.* vuole lettere della massa (ASYGPHBRFqQkKTVjJNxuzZ)",
+   "tassello terra: tags, da 1 a 6 tra room, entrance, door, corridor, stair, stairwell, turret, outdoor-stair, fire-escape, mezzanine, terrace, roof, yard, garden, fence, street, lane, portico, bridge, air",
+   "tassello cantina-oooo: roles.* vuole lettere della massa (ASYGPHBRFqQkKTVjJNxuzZ)",
+   "tassello cantina-oooo: tags, da 1 a 6 tra room, entrance, door, corridor, stair, stairwell, turret, outdoor-stair, fire-escape, mezzanine, terrace, roof, yard, garden, fence, street, lane, portico, bridge, air",
+   "tassello cantina-ooow: roles.* vuole lettere della massa (ASYGPHBRFqQkKTVjJNxuzZ)",
+   "tassello cantina-ooow: tags, da 1 a 6 tra room, entrance, door, corridor, stair, stairwell, turret, outdoor-stair, fire-escape, mezzanine, terrace, roof, yard, garden, fence, street, lane, portico, bridge, air",
+   "tassello cantina-dooo: roles.* vuole lettere della massa (ASYGPHBRFqQkKTVjJNxuzZ)",
+   "tassello cantina-dooo: tags, da 1 a 6 tra room, entrance, door, corridor, stair, stairwell, turret, outdoor-stair, fire-escape, mezzanine, terrace, roof, yard, garden, fence, street, lane, portico, bridge, air",
+   "tassello cantina-ooww: roles.* vuole lettere della massa (ASYGPHBRFqQkKTVjJNxuzZ)",
+   "tassello cantina-ooww: tags, da 1 a 6 tra room, entrance, door, corridor, stair, stairwell, turret, outdoor-stair, fire-escape, mezzanine, terrace, roof, yard, garden, fence, street, lane, portico, bridge, air",
+   "tassello cantina-doow: roles.* vuole lettere della massa (ASYGPHBRFqQkKTVjJNxuzZ)",
+   "tassello cantina-doow: tags, da 1 a 6 tra room, entrance, door, corridor, stair, stairwell, turret, outdoor-stair, fire-escape, mezzanine, terrace, roof, yard, garden, fence, street, lane, portico, bridge, air",
+   "tassello cantina-owow: roles.* vuole lettere della massa (ASYGPHBRFqQkKTVjJNxuzZ)",
+   "tassello cantina-owow: tags, da 1 a 6 tra room, entrance, door, corridor, stair, stairwell, turret, outdoor-stair, fire-escape, mezzanine, terrace, roof, yard, garden, fence, street, lane, portico, bridge, air",
+   "tassello cantina-dowo: roles.* vuole lettere della massa (ASYGPHBRFqQkKTVjJNxuzZ)",
+   "tassello cantina-dowo: tags, da 1 a 6 tra room, entrance, door, corridor, stair, stairwell, turret, outdoor-stair, fire-escape, mezzanine, terrace, roof, yard, garden, fence, street, lane, portico, bridge, air",
+   "tassello cantina-owww: roles.* vuole lettere della massa (ASYGPHBRFqQkKTVjJNxuzZ)",
+   "tassello cantina-owww: tags, da 1 a 6 tra room, entrance, door, corridor, stair, stairwell, turret, outdoor-stair, fire-escape, mezzanine, terrace, roof, yard, garden, fence, street, lane, portico, bridge, air",
+   "tassello cantina-doww: roles.* vuole lettere della massa (ASYGPHBRFqQkKTVjJNxuzZ)",
+   "tassello cantina-doww: tags, da 1 a 6 tra room, entrance, door, corridor, stair, stairwell, turret, outdoor-stair, fire-escape, mezzanine, terrace, roof, yard, garden, fence, street, lane, portico, bridge, air",
+   "tassello cantina-dwow: roles.* vuole lettere della massa (ASYGPHBRFqQkKTVjJNxuzZ)",
+   "tassello cantina-dwow: tags, da 1 a 6 tra room, entrance, door, corridor, stair, stairwell, turret, outdoor-stair, fire-escape, mezzanine, terrace, roof, yard, garden, fence, street, lane, portico, bridge, air",
+   "tassello cantina-wwww: roles.* vuole lettere della massa (ASYGPHBRFqQkKTVjJNxuzZ)",
+   "tassello cantina-wwww: tags, da 1 a 6 tra room, entrance, door, corridor, stair, stairwell, turret, outdoor-stair, fire-escape, mezzanine, terrace, roof, yard, garden, fence, street, lane, portico, bridge, air",
+   "tassello cantina-dwww: roles.* vuole lettere della massa (ASYGPHBRFqQkKTVjJNxuzZ)",
+   "tassello cantina-dwww: tags, da 1 a 6 tra room, entrance, door, corridor, stair, stairwell, turret, outdoor-stair, fire-escape, mezzanine, terrace, roof, yard, garden, fence, street, lane, portico, bridge, air",
+   "tassello fogna-fondo: roles.* vuole lettere della massa (ASYGPHBRFqQkKTVjJNxuzZ)",
+   "tassello fogna-fondo: tags, da 1 a 6 tra room, entrance, door, corridor, stair, stairwell, turret, outdoor-stair, fire-escape, mezzanine, terrace, roof, yard, garden, fence, street, lane, portico, bridge, air",
+   "tassello fogna: roles.* vuole lettere della massa (ASYGPHBRFqQkKTVjJNxuzZ)",
+   "tassello fogna: tags, da 1 a 6 tra room, entrance, door, corridor, stair, stairwell, turret, outdoor-stair, fire-escape, mezzanine, terrace, roof, yard, garden, fence, street, lane, portico, bridge, air",
+   "tassello fogna-curva: roles.* vuole lettere della massa (ASYGPHBRFqQkKTVjJNxuzZ)",
+   "tassello fogna-curva: tags, da 1 a 6 tra room, entrance, door, corridor, stair, stairwell, turret, outdoor-stair, fire-escape, mezzanine, terrace, roof, yard, garden, fence, street, lane, portico, bridge, air",
+   "tassello fogna-t: roles.* vuole lettere della massa (ASYGPHBRFqQkKTVjJNxuzZ)",
+   "tassello fogna-t: tags, da 1 a 6 tra room, entrance, door, corridor, stair, stairwell, turret, outdoor-stair, fire-escape, mezzanine, terrace, roof, yard, garden, fence, street, lane, portico, bridge, air",
+   "tassello fogna-croce: roles.* vuole lettere della massa (ASYGPHBRFqQkKTVjJNxuzZ)",
+   "tassello fogna-croce: tags, da 1 a 6 tra room, entrance, door, corridor, stair, stairwell, turret, outdoor-stair, fire-escape, mezzanine, terrace, roof, yard, garden, fence, street, lane, portico, bridge, air",
+   "tassello tombino: roles.* vuole lettere della massa (ASYGPHBRFqQkKTVjJNxuzZ)",
+   "tassello tombino: tags, da 1 a 6 tra room, entrance, door, corridor, stair, stairwell, turret, outdoor-stair, fire-escape, mezzanine, terrace, roof, yard, garden, fence, street, lane, portico, bridge, air",
+   "tassello galleria: tags, da 1 a 6 tra room, entrance, door, corridor, stair, stairwell, turret, outdoor-stair, fire-escape, mezzanine, terrace, roof, yard, garden, fence, street, lane, portico, bridge, air",
+   "tassello binario-stazione: roles.* vuole lettere della massa (ASYGPHBRFqQkKTVjJNxuzZ)",
+   "tassello binario-stazione: tags, da 1 a 6 tra room, entrance, door, corridor, stair, stairwell, turret, outdoor-stair, fire-escape, mezzanine, terrace, roof, yard, garden, fence, street, lane, portico, bridge, air",
+   "tassello banchina-oooo: tags, da 1 a 6 tra room, entrance, door, corridor, stair, stairwell, turret, outdoor-stair, fire-escape, mezzanine, terrace, roof, yard, garden, fence, street, lane, portico, bridge, air",
+   "tassello banchina-ooow: tags, da 1 a 6 tra room, entrance, door, corridor, stair, stairwell, turret, outdoor-stair, fire-escape, mezzanine, terrace, roof, yard, garden, fence, street, lane, portico, bridge, air",
+   "tassello banchina-dooo: tags, da 1 a 6 tra room, entrance, door, corridor, stair, stairwell, turret, outdoor-stair, fire-escape, mezzanine, terrace, roof, yard, garden, fence, street, lane, portico, bridge, air",
+   "tassello banchina-ooww: tags, da 1 a 6 tra room, entrance, door, corridor, stair, stairwell, turret, outdoor-stair, fire-escape, mezzanine, terrace, roof, yard, garden, fence, street, lane, portico, bridge, air",
+   "tassello banchina-doow: tags, da 1 a 6 tra room, entrance, door, corridor, stair, stairwell, turret, outdoor-stair, fire-escape, mezzanine, terrace, roof, yard, garden, fence, street, lane, portico, bridge, air",
+   "tassello banchina-owow: tags, da 1 a 6 tra room, entrance, door, corridor, stair, stairwell, turret, outdoor-stair, fire-escape, mezzanine, terrace, roof, yard, garden, fence, street, lane, portico, bridge, air",
+   "tassello banchina-dowo: tags, da 1 a 6 tra room, entrance, door, corridor, stair, stairwell, turret, outdoor-stair, fire-escape, mezzanine, terrace, roof, yard, garden, fence, street, lane, portico, bridge, air",
+   "tassello banchina-owww: tags, da 1 a 6 tra room, entrance, door, corridor, stair, stairwell, turret, outdoor-stair, fire-escape, mezzanine, terrace, roof, yard, garden, fence, street, lane, portico, bridge, air",
+   "tassello banchina-doww: tags, da 1 a 6 tra room, entrance, door, corridor, stair, stairwell, turret, outdoor-stair, fire-escape, mezzanine, terrace, roof, yard, garden, fence, street, lane, portico, bridge, air",
+   "tassello banchina-dwow: tags, da 1 a 6 tra room, entrance, door, corridor, stair, stairwell, turret, outdoor-stair, fire-escape, mezzanine, terrace, roof, yard, garden, fence, street, lane, portico, bridge, air",
+   "tassello scala-cantina: tags, da 1 a 6 tra room, entrance, door, corridor, stair, stairwell, turret, outdoor-stair, fire-escape, mezzanine, terrace, roof, yard, garden, fence, street, lane, portico, bridge, air",
+   "tassello scala-servizio: roles.0,0,0 vuole lettere della massa (ASYGPHBRFqQkKTVjJNxuzZ)",
+   "tassello scala-servizio: tags, da 1 a 6 tra room, entrance, door, corridor, stair, stairwell, turret, outdoor-stair, fire-escape, mezzanine, terrace, roof, yard, garden, fence, street, lane, portico, bridge, air",
+   "tassello scala-metro-fondo: roles.0,0,0 vuole lettere della massa (ASYGPHBRFqQkKTVjJNxuzZ)",
+   "tassello scala-metro-fondo: roles.0,1,0 vuole lettere della massa (ASYGPHBRFqQkKTVjJNxuzZ)",
+   "tassello scala-metro-fondo: tags, da 1 a 6 tra room, entrance, door, corridor, stair, stairwell, turret, outdoor-stair, fire-escape, mezzanine, terrace, roof, yard, garden, fence, street, lane, portico, bridge, air",
+   "tassello scala-metro-mezzo: tags, da 1 a 6 tra room, entrance, door, corridor, stair, stairwell, turret, outdoor-stair, fire-escape, mezzanine, terrace, roof, yard, garden, fence, street, lane, portico, bridge, air"
+  ],
+  "brickWalks": {
+   "banchina-oooo": [
+    "banchina-oooo: dal passaggio 0,0,0 +x il cammino del kernel non arriva al passaggio 0,0,0 -x"
+   ],
+   "banchina-ooow": [
+    "banchina-ooow: dal passaggio 0,0,0 +x il cammino del kernel non arriva al passaggio 0,0,0 -x"
+   ],
+   "banchina-dooo": [
+    "banchina-dooo: dal passaggio 0,0,0 +x il cammino del kernel non arriva al passaggio 0,0,0 -x",
+    "banchina-dooo: dal passaggio 0,0,0 +x il cammino del kernel non arriva al passaggio 0,0,0 -y"
+   ],
+   "banchina-doow": [
+    "banchina-doow: dal passaggio 0,0,0 +x il cammino del kernel non arriva al passaggio 0,0,0 -y"
+   ],
+   "banchina-owow": [
+    "banchina-owow: dal passaggio 0,0,0 +x il cammino del kernel non arriva al passaggio 0,0,0 -x"
+   ],
+   "banchina-dowo": [
+    "banchina-dowo: dal passaggio 0,0,0 +x il cammino del kernel non arriva al passaggio 0,0,0 -x",
+    "banchina-dowo: dal passaggio 0,0,0 +x il cammino del kernel non arriva al passaggio 0,0,0 -y"
+   ],
+   "banchina-doww": [
+    "banchina-doww: dal passaggio 0,0,0 +x il cammino del kernel non arriva al passaggio 0,0,0 -y"
+   ],
+   "banchina-dwow": [
+    "banchina-dwow: dal passaggio 0,0,0 +x il cammino del kernel non arriva al passaggio 0,0,0 -x"
+   ],
+   "scala-metro-fondo": [
+    "scala-metro-fondo: dal passaggio 0,0,0 -y il cammino del kernel non arriva nel vano 0,1,0"
+   ],
+   "scala-metro-mezzo": [
+    "scala-metro-mezzo: nessun passaggio, e i vani 0,0,0 0,1,0 si dicono camminati"
+   ]
+  }
+ },
+ "block|1": {
+  "surfaceSeed": 1,
+  "waveSeed": 1,
+  "bays": {
+   "terra": 409,
+   "galleria": 12,
+   "binario della stazione": 3,
+   "banchina": 3,
+   "scala della metropolitana, piede (pianerottolo)": 1,
+   "scala della metropolitana, piede (rampe)": 1,
+   "cantina": 13,
+   "piede della scala della cantina (pianerottolo)": 3,
+   "piede della scala della cantina (rampe)": 3,
+   "scala della metropolitana sotto la bocca (pianerottolo)": 1,
+   "scala della metropolitana sotto la bocca (rampe)": 1
+  },
+  "stairs": [
+   "cellar 10,1→11,1",
+   "cellar 5,8→4,8",
+   "cellar 9,8→8,8",
+   "metro 8,14→9,14"
+  ],
+  "manholes": 0,
+  "exits": [
+   "metro 0,13,0 -x",
+   "metro 14,13,0 +x"
+  ],
+  "refused": 1,
+  "dropped": [
+   "sewer"
+  ],
+  "overlaps": 0,
+  "wave": {
+   "tries": 1,
+   "ms": 410
+  },
+  "walk": {
+   "wanted": 41,
+   "reached": 41,
+   "missing": [],
+   "onlyGraph": [],
+   "onlyWalk": 0
+  },
+  "cellarRule": true,
+  "surface": {
+   "before": 446,
+   "lost": 1,
+   "gained": 0,
+   "lostBays": [
+    "9,14,0 strada"
+   ],
+   "gainedBays": []
+  },
+  "changed": {
+   "cores": 11466,
+   "mouths": 3735,
+   "covers": 0
+  },
+  "climbs": [],
+  "grid": {
+   "voxels": "480×480×224",
+   "mb": 49,
+   "underMb": 14
+  },
+  "memory": {
+   "rssMb": 708,
+   "heapDeltaMb": 146,
+   "buffersDeltaMb": 114
+  },
+  "ms": {
+   "complex": 13346,
+   "massing": 52,
+   "wave": 410,
+   "join": 411,
+   "ground": 1242,
+   "walk": 7884,
+   "walkBefore": 5909,
+   "total": 29361
+  }
+ },
+ "block|2": {
+  "surfaceSeed": 2,
+  "waveSeed": 2,
+  "bays": {
+   "terra": 372,
+   "galleria": 12,
+   "binario della stazione": 3,
+   "banchina": 3,
+   "scala della metropolitana, piede (pianerottolo)": 1,
+   "scala della metropolitana, piede (rampe)": 1,
+   "fogna": 25,
+   "cantina": 17,
+   "piede della scala della cantina (pianerottolo)": 4,
+   "tombino": 4,
+   "piede della scala della cantina (rampe)": 4,
+   "scala di servizio della fogna (pianerottolo)": 1,
+   "scala di servizio della fogna (rampe)": 1,
+   "scala della metropolitana sotto la bocca (pianerottolo)": 1,
+   "scala della metropolitana sotto la bocca (rampe)": 1
+  },
+  "stairs": [
+   "cellar 6,2→6,3",
+   "cellar 12,4→12,5",
+   "cellar 9,11→9,10",
+   "cellar 5,13→4,13",
+   "metro 10,14→11,14",
+   "service 0,8→0,9"
+  ],
+  "manholes": 4,
+  "exits": [
+   "metro 0,13,0 -x",
+   "metro 14,13,0 +x",
+   "sewer 7,0,1 -y",
+   "sewer 7,14,1 +y",
+   "sewer 0,7,1 -x",
+   "sewer 14,7,1 +x"
+  ],
+  "refused": 0,
+  "dropped": [],
+  "overlaps": 0,
+  "wave": {
+   "tries": 1,
+   "ms": 243
+  },
+  "walk": {
+   "wanted": 78,
+   "reached": 78,
+   "missing": [],
+   "onlyGraph": [],
+   "onlyWalk": 0
+  },
+  "cellarRule": true,
+  "surface": {
+   "before": 433,
+   "lost": 2,
+   "gained": 0,
+   "lostBays": [
+    "11,14,0 strada",
+    "0,9,0 cortile-tree"
+   ],
+   "gainedBays": []
+  },
+  "changed": {
+   "cores": 15288,
+   "mouths": 9609,
+   "covers": 384
+  },
+  "climbs": [
+   {
+    "voxels": 29,
+    "tiles": 1.8125,
+    "climbable": true
+   },
+   {
+    "voxels": 29,
+    "tiles": 1.8125,
+    "climbable": true
+   },
+   {
+    "voxels": 29,
+    "tiles": 1.8125,
+    "climbable": true
+   },
+   {
+    "voxels": 29,
+    "tiles": 1.8125,
+    "climbable": true
+   }
+  ],
+  "grid": {
+   "voxels": "480×480×224",
+   "mb": 49,
+   "underMb": 14
+  },
+  "memory": {
+   "rssMb": 688,
+   "heapDeltaMb": -72,
+   "buffersDeltaMb": 47
+  },
+  "ms": {
+   "complex": 11304,
+   "massing": 17,
+   "wave": 243,
+   "join": 309,
+   "ground": 1003,
+   "walk": 8604,
+   "walkBefore": 7731,
+   "total": 29366
+  }
+ },
+ "block|3": {
+  "surfaceSeed": 3,
+  "waveSeed": 3,
+  "bays": {
+   "terra": 393,
+   "galleria": 12,
+   "binario della stazione": 3,
+   "scala della metropolitana, piede (rampe)": 1,
+   "scala della metropolitana, piede (pianerottolo)": 1,
+   "banchina": 3,
+   "fogna": 25,
+   "tombino": 4,
+   "cantina": 2,
+   "piede della scala della cantina (pianerottolo)": 1,
+   "piede della scala della cantina (rampe)": 1,
+   "scala della metropolitana sotto la bocca (rampe)": 1,
+   "scala della metropolitana sotto la bocca (pianerottolo)": 1,
+   "scala di servizio della fogna (rampe)": 1,
+   "scala di servizio della fogna (pianerottolo)": 1
+  },
+  "stairs": [
+   "cellar 9,9→10,9",
+   "metro 4,10→3,10",
+   "service 6,14→5,14"
+  ],
+  "manholes": 4,
+  "exits": [
+   "metro 0,9,0 -x",
+   "metro 14,9,0 +x",
+   "sewer 7,0,1 -y",
+   "sewer 7,14,1 +y",
+   "sewer 0,7,1 -x",
+   "sewer 14,7,1 +x"
+  ],
+  "refused": 0,
+  "dropped": [],
+  "overlaps": 0,
+  "wave": {
+   "tries": 1,
+   "ms": 367
+  },
+  "walk": {
+   "wanted": 57,
+   "reached": 57,
+   "missing": [],
+   "onlyGraph": [],
+   "onlyWalk": 0
+  },
+  "cellarRule": true,
+  "surface": {
+   "before": 467,
+   "lost": 2,
+   "gained": 0,
+   "lostBays": [
+    "5,14,0 strada",
+    "3,10,0 cortile-laundry"
+   ],
+   "gainedBays": []
+  },
+  "changed": {
+   "cores": 3822,
+   "mouths": 7146,
+   "covers": 384
+  },
+  "climbs": [
+   {
+    "voxels": 29,
+    "tiles": 1.8125,
+    "climbable": true
+   },
+   {
+    "voxels": 29,
+    "tiles": 1.8125,
+    "climbable": true
+   },
+   {
+    "voxels": 29,
+    "tiles": 1.8125,
+    "climbable": true
+   },
+   {
+    "voxels": 29,
+    "tiles": 1.8125,
+    "climbable": true
+   }
+  ],
+  "grid": {
+   "voxels": "480×480×224",
+   "mb": 49,
+   "underMb": 14
+  },
+  "memory": {
+   "rssMb": 856,
+   "heapDeltaMb": 174,
+   "buffersDeltaMb": 46
+  },
+  "ms": {
+   "complex": 17465,
+   "massing": 23,
+   "wave": 367,
+   "join": 420,
+   "ground": 1648,
+   "walk": 10630,
+   "walkBefore": 8199,
+   "total": 38897
+  }
+ },
+ "block|4": {
+  "surfaceSeed": 4,
+  "waveSeed": 4,
+  "bays": {
+   "terra": 393,
+   "banchina": 3,
+   "scala della metropolitana, piede (pianerottolo)": 1,
+   "scala della metropolitana, piede (rampe)": 1,
+   "galleria": 12,
+   "binario della stazione": 3,
+   "fogna": 25,
+   "scala della metropolitana sotto la bocca (pianerottolo)": 1,
+   "scala della metropolitana sotto la bocca (rampe)": 1,
+   "tombino": 4,
+   "scala di servizio della fogna (rampe)": 1,
+   "scala di servizio della fogna (pianerottolo)": 1,
+   "cantina": 2,
+   "piede della scala della cantina (pianerottolo)": 1,
+   "piede della scala della cantina (rampe)": 1
+  },
+  "stairs": [
+   "cellar 8,10→8,11",
+   "metro 12,0→13,0",
+   "service 0,6→0,5"
+  ],
+  "manholes": 4,
+  "exits": [
+   "metro 0,1,0 -x",
+   "metro 14,1,0 +x",
+   "sewer 7,0,1 -y",
+   "sewer 7,14,1 +y",
+   "sewer 0,7,1 -x",
+   "sewer 14,7,1 +x"
+  ],
+  "refused": 0,
+  "dropped": [],
+  "overlaps": 0,
+  "wave": {
+   "tries": 1,
+   "ms": 354
+  },
+  "walk": {
+   "wanted": 57,
+   "reached": 57,
+   "missing": [],
+   "onlyGraph": [],
+   "onlyWalk": 0
+  },
+  "cellarRule": true,
+  "surface": {
+   "before": 465,
+   "lost": 2,
+   "gained": 0,
+   "lostBays": [
+    "0,5,0 strada",
+    "13,0,0 strada"
+   ],
+   "gainedBays": []
+  },
+  "changed": {
+   "cores": 3822,
+   "mouths": 6887,
+   "covers": 384
+  },
+  "climbs": [
+   {
+    "voxels": 29,
+    "tiles": 1.8125,
+    "climbable": true
+   },
+   {
+    "voxels": 29,
+    "tiles": 1.8125,
+    "climbable": true
+   },
+   {
+    "voxels": 29,
+    "tiles": 1.8125,
+    "climbable": true
+   },
+   {
+    "voxels": 29,
+    "tiles": 1.8125,
+    "climbable": true
+   }
+  ],
+  "grid": {
+   "voxels": "480×480×224",
+   "mb": 49,
+   "underMb": 14
+  },
+  "memory": {
+   "rssMb": 759,
+   "heapDeltaMb": -112,
+   "buffersDeltaMb": -44
+  },
+  "ms": {
+   "complex": 12431,
+   "massing": 26,
+   "wave": 354,
+   "join": 326,
+   "ground": 1269,
+   "walk": 10136,
+   "walkBefore": 7462,
+   "total": 32132
+  }
+ },
+ "block|5": {
+  "surfaceSeed": 5,
+  "waveSeed": 5,
+  "bays": {
+   "terra": 400,
+   "fogna": 25,
+   "piede della scala della cantina (rampe)": 3,
+   "piede della scala della cantina (pianerottolo)": 3,
+   "cantina": 13,
+   "tombino": 4,
+   "scala di servizio della fogna (pianerottolo)": 1,
+   "scala di servizio della fogna (rampe)": 1
+  },
+  "stairs": [
+   "cellar 5,3→5,2",
+   "cellar 9,5→8,5",
+   "cellar 2,13→3,13",
+   "service 14,8→14,9"
+  ],
+  "manholes": 4,
+  "exits": [
+   "sewer 7,0,1 -y",
+   "sewer 7,14,1 +y",
+   "sewer 0,7,1 -x",
+   "sewer 14,7,1 +x"
+  ],
+  "refused": 0,
+  "dropped": [
+   "metro"
+  ],
+  "overlaps": 0,
+  "wave": {
+   "tries": 1,
+   "ms": 321
+  },
+  "walk": {
+   "wanted": 50,
+   "reached": 50,
+   "missing": [],
+   "onlyGraph": [],
+   "onlyWalk": 0
+  },
+  "cellarRule": true,
+  "surface": {
+   "before": 451,
+   "lost": 1,
+   "gained": 0,
+   "lostBays": [
+    "14,9,0 strada"
+   ],
+   "gainedBays": []
+  },
+  "changed": {
+   "cores": 11466,
+   "mouths": 3443,
+   "covers": 384
+  },
+  "climbs": [
+   {
+    "voxels": 29,
+    "tiles": 1.8125,
+    "climbable": true
+   },
+   {
+    "voxels": 29,
+    "tiles": 1.8125,
+    "climbable": true
+   },
+   {
+    "voxels": 29,
+    "tiles": 1.8125,
+    "climbable": true
+   },
+   {
+    "voxels": 29,
+    "tiles": 1.8125,
+    "climbable": true
+   }
+  ],
+  "grid": {
+   "voxels": "480×480×224",
+   "mb": 49,
+   "underMb": 14
+  },
+  "memory": {
+   "rssMb": 737,
+   "heapDeltaMb": -36,
+   "buffersDeltaMb": 38
+  },
+  "ms": {
+   "complex": 13980,
+   "massing": 19,
+   "wave": 321,
+   "join": 359,
+   "ground": 1214,
+   "walk": 8422,
+   "walkBefore": 7360,
+   "total": 31811
+  }
+ },
+ "block|6": {
+  "surfaceSeed": 6,
+  "waveSeed": 6,
+  "bays": {
+   "terra": 385,
+   "scala della metropolitana, piede (rampe)": 1,
+   "scala della metropolitana, piede (pianerottolo)": 1,
+   "banchina": 3,
+   "galleria": 12,
+   "binario della stazione": 3,
+   "fogna": 25,
+   "tombino": 4,
+   "scala di servizio della fogna (rampe)": 1,
+   "cantina": 6,
+   "scala di servizio della fogna (pianerottolo)": 1,
+   "piede della scala della cantina (pianerottolo)": 3,
+   "piede della scala della cantina (rampe)": 3,
+   "scala della metropolitana sotto la bocca (rampe)": 1,
+   "scala della metropolitana sotto la bocca (pianerottolo)": 1
+  },
+  "stairs": [
+   "cellar 9,6→10,6",
+   "cellar 4,9→3,9",
+   "cellar 10,12→11,12",
+   "metro 4,10→3,10",
+   "service 0,6→0,5"
+  ],
+  "manholes": 4,
+  "exits": [
+   "metro 0,11,0 -x",
+   "metro 14,11,0 +x",
+   "sewer 7,0,1 -y",
+   "sewer 7,14,1 +y",
+   "sewer 0,7,1 -x",
+   "sewer 14,7,1 +x"
+  ],
+  "refused": 0,
+  "dropped": [],
+  "overlaps": 0,
+  "wave": {
+   "tries": 1,
+   "ms": 342
+  },
+  "walk": {
+   "wanted": 65,
+   "reached": 65,
+   "missing": [],
+   "onlyGraph": [],
+   "onlyWalk": 0
+  },
+  "cellarRule": true,
+  "surface": {
+   "before": 501,
+   "lost": 2,
+   "gained": 0,
+   "lostBays": [
+    "3,10,0 cortile-laundry",
+    "0,5,0 cortile-laundry"
+   ],
+   "gainedBays": []
+  },
+  "changed": {
+   "cores": 11466,
+   "mouths": 7473,
+   "covers": 384
+  },
+  "climbs": [
+   {
+    "voxels": 29,
+    "tiles": 1.8125,
+    "climbable": true
+   },
+   {
+    "voxels": 29,
+    "tiles": 1.8125,
+    "climbable": true
+   },
+   {
+    "voxels": 29,
+    "tiles": 1.8125,
+    "climbable": true
+   },
+   {
+    "voxels": 29,
+    "tiles": 1.8125,
+    "climbable": true
+   }
+  ],
+  "grid": {
+   "voxels": "480×480×224",
+   "mb": 49,
+   "underMb": 14
+  },
+  "memory": {
+   "rssMb": 1008,
+   "heapDeltaMb": 235,
+   "buffersDeltaMb": 62
+  },
+  "ms": {
+   "complex": 13424,
+   "massing": 18,
+   "wave": 342,
+   "join": 463,
+   "ground": 1417,
+   "walk": 11152,
+   "walkBefore": 9360,
+   "total": 36340
+  }
+ },
+ "lot|1": {
+  "surfaceSeed": 1,
+  "waveSeed": 1,
+  "bays": {
+   "terra": 90,
+   "cantina": 6,
+   "piede della scala della cantina (pianerottolo)": 1,
+   "piede della scala della cantina (rampe)": 1
+  },
+  "stairs": [
+   "cellar 4,2→4,3"
+  ],
+  "manholes": 0,
+  "exits": [],
+  "refused": 5,
+  "dropped": [
+   "sewer"
+  ],
+  "overlaps": 0,
+  "wave": {
+   "tries": 1,
+   "ms": 59
+  },
+  "walk": {
+   "wanted": 8,
+   "reached": 8,
+   "missing": [],
+   "onlyGraph": [],
+   "onlyWalk": 0
+  },
+  "cellarRule": true,
+  "surface": {
+   "before": 132,
+   "lost": 0,
+   "gained": 0,
+   "lostBays": [],
+   "gainedBays": []
+  },
+  "changed": {
+   "cores": 3822,
+   "mouths": 0,
+   "covers": 0
+  },
+  "climbs": [],
+  "grid": {
+   "voxels": "224×224×224",
+   "mb": 11,
+   "underMb": 3
+  },
+  "memory": {
+   "rssMb": 1097,
+   "heapDeltaMb": 72,
+   "buffersDeltaMb": 34
+  },
+  "ms": {
+   "complex": 2759,
+   "massing": 11,
+   "wave": 59,
+   "join": 66,
+   "ground": 256,
+   "walk": 2545,
+   "walkBefore": 2220,
+   "total": 7944
+  }
+ },
+ "lot|2": {
+  "surfaceSeed": 2,
+  "waveSeed": 2,
+  "bays": {
+   "terra": 89,
+   "fogna": 6,
+   "tombino": 1,
+   "scala di servizio della fogna (pianerottolo)": 1,
+   "scala di servizio della fogna (rampe)": 1
+  },
+  "stairs": [
+   "service 6,1→6,2"
+  ],
+  "manholes": 1,
+  "exits": [
+   "sewer 0,0,1 -x",
+   "sewer 6,0,1 +x"
+  ],
+  "refused": 0,
+  "dropped": [],
+  "overlaps": 0,
+  "wave": {
+   "tries": 1,
+   "ms": 75
+  },
+  "walk": {
+   "wanted": 9,
+   "reached": 9,
+   "missing": [],
+   "onlyGraph": [],
+   "onlyWalk": 0
+  },
+  "cellarRule": true,
+  "surface": {
+   "before": 49,
+   "lost": 1,
+   "gained": 0,
+   "lostBays": [
+    "6,2,0 strada"
+   ],
+   "gainedBays": []
+  },
+  "changed": {
+   "cores": 0,
+   "mouths": 3554,
+   "covers": 96
+  },
+  "climbs": [
+   {
+    "voxels": 29,
+    "tiles": 1.8125,
+    "climbable": true
+   }
+  ],
+  "grid": {
+   "voxels": "224×224×224",
+   "mb": 11,
+   "underMb": 3
+  },
+  "memory": {
+   "rssMb": 596,
+   "heapDeltaMb": -430,
+   "buffersDeltaMb": -193
+  },
+  "ms": {
+   "complex": 2867,
+   "massing": 12,
+   "wave": 75,
+   "join": 74,
+   "ground": 207,
+   "walk": 1092,
+   "walkBefore": 772,
+   "total": 5115
+  }
+ },
+ "lot|3": {
+  "surfaceSeed": 3,
+  "waveSeed": 3,
+  "bays": {
+   "terra": 89,
+   "fogna": 6,
+   "tombino": 1,
+   "scala di servizio della fogna (pianerottolo)": 1,
+   "scala di servizio della fogna (rampe)": 1
+  },
+  "stairs": [
+   "service 0,1→0,2"
+  ],
+  "manholes": 1,
+  "exits": [
+   "sewer 0,0,1 -x",
+   "sewer 6,0,1 +x"
+  ],
+  "refused": 0,
+  "dropped": [],
+  "overlaps": 0,
+  "wave": {
+   "tries": 1,
+   "ms": 95
+  },
+  "walk": {
+   "wanted": 9,
+   "reached": 9,
+   "missing": [],
+   "onlyGraph": [],
+   "onlyWalk": 0
+  },
+  "cellarRule": true,
+  "surface": {
+   "before": 103,
+   "lost": 1,
+   "gained": 0,
+   "lostBays": [
+    "0,2,0 strada"
+   ],
+   "gainedBays": []
+  },
+  "changed": {
+   "cores": 0,
+   "mouths": 4232,
+   "covers": 96
+  },
+  "climbs": [
+   {
+    "voxels": 29,
+    "tiles": 1.8125,
+    "climbable": true
+   }
+  ],
+  "grid": {
+   "voxels": "224×224×224",
+   "mb": 11,
+   "underMb": 3
+  },
+  "memory": {
+   "rssMb": 690,
+   "heapDeltaMb": 53,
+   "buffersDeltaMb": 38
+  },
+  "ms": {
+   "complex": 2859,
+   "massing": 14,
+   "wave": 95,
+   "join": 78,
+   "ground": 269,
+   "walk": 1661,
+   "walkBefore": 1353,
+   "total": 6351
+  }
+ },
+ "lot|4": {
+  "surfaceSeed": 4,
+  "waveSeed": 4,
+  "bays": {
+   "terra": 98
+  },
+  "stairs": [],
+  "manholes": 0,
+  "exits": [],
+  "refused": 2,
+  "dropped": [
+   "sewer"
+  ],
+  "overlaps": 0,
+  "wave": {
+   "tries": 1,
+   "ms": 82
+  },
+  "walk": {
+   "wanted": 0,
+   "reached": 0,
+   "missing": [],
+   "onlyGraph": [],
+   "onlyWalk": 0
+  },
+  "cellarRule": null,
+  "surface": {
+   "before": 143,
+   "lost": 0,
+   "gained": 0,
+   "lostBays": [],
+   "gainedBays": []
+  },
+  "changed": {
+   "cores": 0,
+   "mouths": 0,
+   "covers": 0
+  },
+  "climbs": [],
+  "grid": {
+   "voxels": "224×224×224",
+   "mb": 11,
+   "underMb": 3
+  },
+  "memory": {
+   "rssMb": 683,
+   "heapDeltaMb": 9,
+   "buffersDeltaMb": -18
+  },
+  "ms": {
+   "complex": 3477,
+   "massing": 8,
+   "wave": 82,
+   "join": 71,
+   "ground": 551,
+   "walk": 3257,
+   "walkBefore": 3308,
+   "total": 10819
+  }
+ },
+ "lot|5": {
+  "surfaceSeed": 5,
+  "waveSeed": 5,
+  "bays": {
+   "terra": 85,
+   "fogna": 6,
+   "tombino": 1,
+   "scala di servizio della fogna (pianerottolo)": 1,
+   "piede della scala della cantina (rampe)": 1,
+   "scala di servizio della fogna (rampe)": 1,
+   "piede della scala della cantina (pianerottolo)": 1,
+   "cantina": 2
+  },
+  "stairs": [
+   "cellar 5,2→5,1",
+   "service 0,1→0,2"
+  ],
+  "manholes": 1,
+  "exits": [
+   "sewer 0,0,1 -x",
+   "sewer 6,0,1 +x"
+  ],
+  "refused": 3,
+  "dropped": [],
+  "overlaps": 0,
+  "wave": {
+   "tries": 1,
+   "ms": 85
+  },
+  "walk": {
+   "wanted": 13,
+   "reached": 13,
+   "missing": [],
+   "onlyGraph": [],
+   "onlyWalk": 0
+  },
+  "cellarRule": true,
+  "surface": {
+   "before": 120,
+   "lost": 1,
+   "gained": 0,
+   "lostBays": [
+    "0,2,0 strada"
+   ],
+   "gainedBays": []
+  },
+  "changed": {
+   "cores": 3822,
+   "mouths": 3556,
+   "covers": 96
+  },
+  "climbs": [
+   {
+    "voxels": 29,
+    "tiles": 1.8125,
+    "climbable": true
+   }
+  ],
+  "grid": {
+   "voxels": "224×224×224",
+   "mb": 11,
+   "underMb": 3
+  },
+  "memory": {
+   "rssMb": 757,
+   "heapDeltaMb": 70,
+   "buffersDeltaMb": 35
+  },
+  "ms": {
+   "complex": 4168,
+   "massing": 18,
+   "wave": 85,
+   "join": 71,
+   "ground": 306,
+   "walk": 2928,
+   "walkBefore": 2437,
+   "total": 10034
+  }
+ },
+ "lot|6": {
+  "surfaceSeed": 6,
+  "waveSeed": 6,
+  "bays": {
+   "terra": 98
+  },
+  "stairs": [],
+  "manholes": 0,
+  "exits": [],
+  "refused": 1,
+  "dropped": [
+   "sewer"
+  ],
+  "overlaps": 0,
+  "wave": {
+   "tries": 1,
+   "ms": 59
+  },
+  "walk": {
+   "wanted": 0,
+   "reached": 0,
+   "missing": [],
+   "onlyGraph": [],
+   "onlyWalk": 0
+  },
+  "cellarRule": null,
+  "surface": {
+   "before": 49,
+   "lost": 0,
+   "gained": 0,
+   "lostBays": [],
+   "gainedBays": []
+  },
+  "changed": {
+   "cores": 0,
+   "mouths": 0,
+   "covers": 0
+  },
+  "climbs": [],
+  "grid": {
+   "voxels": "224×224×224",
+   "mb": 11,
+   "underMb": 3
+  },
+  "memory": {
+   "rssMb": 601,
+   "heapDeltaMb": -131,
+   "buffersDeltaMb": -60
+  },
+  "ms": {
+   "complex": 2608,
+   "massing": 7,
+   "wave": 59,
+   "join": 71,
+   "ground": 420,
+   "walk": 890,
+   "walkBefore": 854,
+   "total": 4925
+  }
+ }
+}
