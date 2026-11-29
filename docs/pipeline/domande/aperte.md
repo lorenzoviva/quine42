@@ -2,6 +2,7 @@
 
 L'elenco unico (richiesta dell'autore, 04/11): l'orchestratore lo tiene aggiornato e lo riporta in chat. I numeri non cambiano; una risposta toglie la riga.
 
+- **D/T521 (30/11 — l'assistente dell'editor MJ, `domande/T521.md`, studio `docs/design/assistente-editor.md`, catena A1-A6 ~13 %, A7 facoltativo):** 1) chi paga: A solo la chiave OpenRouter del giocatore (da soli anche le tue), B anche i crediti del sito (A7), C la chiave del server; consiglio A ora, B coi pagamenti; 2) modelli: A Flash predefinito, Opus forte, Sonnet e Haiku aggiunti a OpenRouter (consiglio); 3) screenshot: A codice in testo + foto 3/4 (consiglio), B cattura vera; 4) modifiche: A sostituzioni in un diff, compilate prima (consiglio), B programma intero; 5) memoria: A codice di adesso + domanda e spiegazione di prima (consiglio), B tutta, C nessuna.
 - **D/T577 (chiusa, autore 29/11: opzione 1 → T590, Neon al posto di Argon sulla via di Google dall'1/12)**
 - **D/T539 (chiusa, autore 28/11: 1A tre giri col tetto di 5 $ → T571; 2A semi delle istanze mescolati, contratto 0.12 → T570, prima della prova)**
 - **D/T516 (chiusa, autore 28/11: opzione 1 → tetti a 2, T576; giro di Neon via API approvato col tetto di 10 $ → T577)**
