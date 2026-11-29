@@ -3,7 +3,7 @@
 > La fotografia che l'orchestratore riscrive e che chi lo sostituisce legge per prima (`orchestra.md`, punto 7): sotto le 75 righe, niente diario.
 > Gli eventi sono in [`orchestrazione.md`](orchestrazione.md).
 
-Aggiornato il 29/11/2026 17:45 CET, epoca 852 (claude). Crediti: vedi `stato`.
+Aggiornato il 29/11/2026 19:25 CET, epoca 853 (claude). Crediti: vedi `stato`.
 
 ## Stato attuale
 
@@ -16,7 +16,7 @@ Aggiornato il 29/11/2026 17:45 CET, epoca 852 (claude). Crediti: vedi `stato`.
 
 ## Pronti e priorità
 
-- **In corso:** `T619`. `T584` integrato il 29/11 17:43. `T597` (M7) finito ma in conflitto (AGENTS.md, kernel 0.12.15 già preso): `T622` (`claude`, p1) fa il merge e porta il kernel a 0.12.16, poi `integra T622` e `integra T597`. `T581` finito ma in conflitto (AGENTS.md, dettagli): `T621` (`neon`, p1) fa il merge, poi `integra T621` e `integra T581`.
+- **In corso:** nessuno. `T619` (PNG compresso per l'Artista, kernel 0.12.16) integrato il 29/11 19:24. `T597` (M7) finito ma in conflitto (AGENTS.md, kernel 0.12.15 già preso): `T622` (`claude`, p1) fa il merge e porta il kernel a 0.12.17, poi `integra T622` e `integra T597`. `T581` finito ma in conflitto (AGENTS.md, dettagli): `T621` (`neon`, p1) fa il merge, poi `integra T621` e `integra T581`.
 - **Pronti in coda:** p1 `T610` (scala a pioli, 5 %, browser), `T611` (U1, 5 %); poi `T612` (U2, max 8 %, browser), `T613` (U3), `T614` (U4); p3 `T520`; p4 `T481`, `T483` (`claude`).
 - **Da approvare:** `T369`, `T604`.
 - **Crediti al 29/11 15:55 CET:** `claude` settimana 99 % (reset 3/12 16:59 CET), 5h 90 % (reset 20:19 CET), slot 3; API Anthropic 63,47 $ / 100 $; `agy` 75 % settimana, 89 % 5h (reset 15:58 CET).
@@ -36,5 +36,5 @@ Aggiornato il 29/11/2026 17:45 CET, epoca 852 (claude). Crediti: vedi `stato`.
 
 ## Ultime 2 epoche
 
+- **853 (claude):** `T619` integrato; `T622` ora a kernel 0.12.17.
 - **852 (claude):** `T584` integrato; `T597` in conflitto → `T622`.
-- **851 (claude):** `T581` in conflitto → `T621` (integrarlo, `neon`, p1).
