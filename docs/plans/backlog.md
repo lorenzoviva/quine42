@@ -7767,7 +7767,7 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 ### T621 · Integrare T581 (i dettagli in un file per sottosistema) — `da fare`
 - Pipeline: neon · sforzo high · stima 2% · approvato · priorità 1
 - Step: —
-- Contesto: `integra T581` il 29/11 17:28 ha trovato conflitti in `AGENTS.md` e `docs/architettura-dettagli.md`: dopo il ramo di T581 il base ha aggiunto testo ai dettagli (T595, T596, T598 e altri) e righe al nucleo. Nasce da T581: `dossier T581`.
+- Contesto: `integra T581` il 29/11 17:28 ha trovato conflitti in `AGENTS.md` e `docs/architettura-dettagli.md`: da quando è nato il ramo di T581 il base ha aggiunto testo ai dettagli (T595, T596, T598 e altri) e righe al nucleo. Nasce da T581: `dossier T581`.
 - Cosa fare: nel worktree `git merge task/T581`; ogni aggiunta del base a una sezione di `docs/architettura-dettagli.md` va nel suo `docs/architettura/<ancora>.md` (niente testo perso, le due aggiunte nello stesso punto restano entrambe); `architettura-dettagli.md` resta l'indice; in `AGENTS.md` si tengono le righe nuove del base con i rimandi `→ <nome>.md` e il nucleo entro il suo tetto; ADR di T581 è 0305.
 - Test: `tests/documenti.test.ts`, suite intera e typecheck coi turni.
 - Browser: no.
@@ -7789,7 +7789,7 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Pipeline: claude · sforzo medium · stima 2% · approvato · priorità 1
 - Step: 44
 - Contesto: `integra T620` il 29/11 20:02 ha trovato conflitti in `package.json`, `src/kernel/version.ts`, `universe/universe.json`: T620 porta il contratto a 0.13 (kernel 0.13.0, migrazione 0.12 → 0.13, ADR-0305), il base è salito intanto a 0.12.16 (T619) e a 0.12.17 con T610 (ADR-0305, la scala a pioli) e salirà a 0.12.18 con T624/T611 (ADR-0306) e a 0.12.19 con T622/T597 (ADR-0307). Nasce da T620: `dossier T620`.
-- Cosa fare: dopo l'integrazione di T622 e T597, nel worktree `git merge task/T620`; kernel 0.13.0 ovunque (`src/kernel/version.ts`, `package.json`, `universe/universe.json`, i test che dicono la versione); controllare che la migrazione 0.12 → 0.13 copra anche ciò che T610, T611 e T597 hanno aggiunto (0.12.17-0.12.19, compreso il set `under` del sottosuolo); l'ADR di T620 al primo numero libero (0308 se T597 ha preso 0307) (e i suoi rimandi in `AGENTS.md`, dettagli, glossario).
+- Cosa fare: nel worktree `git merge task/T620`; kernel 0.13.0 ovunque (`src/kernel/version.ts`, `package.json`, `universe/universe.json`, i test che dicono la versione); controllare che la migrazione 0.12 → 0.13 copra anche ciò che T610, T611 e T597 hanno aggiunto (0.12.17-0.12.19, compreso il set `under` del sottosuolo); l'ADR di T620 al primo numero libero (0308 se T597 ha preso 0307) (e i suoi rimandi in `AGENTS.md`, dettagli, glossario).
 - Test: suite intera e typecheck coi turni.
 - Browser: no.
 - Quando è fatto: merge committato, kernel 0.13.0, nessun testo perso; poi `integra T623` e `integra T620`.
@@ -7810,7 +7810,7 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Pipeline: claude · sforzo medium · stima 2% · approvato · priorità 1
 - Step: 44
 - Contesto: T615 è finito il 29/11 22:27 portando il kernel a 0.12.18 con ADR-0306, numeri già presi da T611 (via T624); dopo vengono 0.12.19/ADR-0307 (T622/T597) e 0.13.0/ADR-0308 (T623/T620). Per non spostare la catena già decisa, T615 entra per ultimo. Tocca `cellMasks` (un tassello di più vani in un edificio solo, per ogni set), le premesse e la massa `landmark` di neapolis, le insulae, la villetta e il prompt dell'Architetto. Nasce da T615: `dossier T615`.
-- Cosa fare: dopo l'integrazione di T623 e T620, nel worktree `git merge task/T615`; kernel 0.13.1 ovunque (`src/kernel/version.ts`, `package.json`, `universe/universe.json`, i test che dicono la versione); l'ADR di T615 al primo numero libero (0309 se T620 ha preso 0308) coi suoi rimandi in `AGENTS.md`, dettagli e glossario; controllare che il campo nuovo del manifest stia anche nella migrazione 0.12 → 0.13 di T620 se serve, e che `cellMasks` regga il set `under` di T611 e i complessi di T597; tenere entrambe le aggiunte dove si toccano gli stessi documenti.
+- Cosa fare: nel worktree `git merge task/T615`; kernel 0.13.1 ovunque (`src/kernel/version.ts`, `package.json`, `universe/universe.json`, i test che dicono la versione); l'ADR di T615 al primo numero libero (0309 se T620 ha preso 0308) coi suoi rimandi in `AGENTS.md`, dettagli e glossario; controllare che il campo nuovo del manifest stia anche nella migrazione 0.12 → 0.13 di T620 se serve, e che `cellMasks` regga il set `under` di T611 e i complessi di T597; tenere entrambe le aggiunte dove si toccano gli stessi documenti.
 - Test: suite intera e typecheck coi turni.
 - Browser: no.
 - Quando è fatto: merge committato, kernel 0.13.1, suite intera verde; poi `integra T625` e `integra T615`.
