@@ -87,7 +87,7 @@ export const INTERNAL_NAMES: readonly NameDomain[] = [
     names: {
       messaggio: 'message', bisogni: 'needs', crea_oggetto: 'create_item', consuma: 'consume', distruggi: 'destroy', apri: 'open',
       contenitore: 'container', terreno: 'terrain', rilievo: 'relief', fuoco: 'fire', luce: 'light', scudo: 'shield', spingi: 'push',
-      evoca: 'summon', legame: 'bond', ricordo: 'memory', nascita: 'birth', stato: 'state', togli_stato: 'remove_state',
+      evoca: 'summon', legame: 'bond', ricordo: 'memory', nascita: 'birth', stato: 'state', togli_stato: 'remove_state', fatti_portare: 'carry',
     },
   }),
   d({
@@ -101,7 +101,7 @@ export const INTERNAL_NAMES: readonly NameDomain[] = [
     names: {
       tipo: 'type', fame: 'hunger', sete: 'thirst', energia: 'energy', salute: 'health', oggetto: 'item', quantita: 'quantity', capienza: 'capacity',
       bottino: 'loot', a: 'to', da: 'from', raggio: 'radius', durata: 'duration', forza: 'force', modulo: 'module', legame: 'bond', testo: 'text',
-      peso: 'weight', nome: 'name', velocita: 'speed', luce: 'light',
+      peso: 'weight', nome: 'name', velocita: 'speed', luce: 'light', altezza: 'height', scendi: 'leave',
     },
     note: 'i nomi dei bisogni sono già inglesi nel componente `needs`: l’effetto prende gli stessi',
   }),

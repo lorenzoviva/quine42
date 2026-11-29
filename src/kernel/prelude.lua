@@ -867,6 +867,26 @@ local function make_api()
       return host.vehicle_set(id, t.thrust, t.steer, t.power, t.anchored, t.helm)
     end,
     vehicle_of = function(id) return host.vehicle_of(id) end,
+    -- Carried by (T511, ADR-0297): asked of the kernel, which checks it and carries; never where it goes after.
+    carry = function(id, by, t)
+      if type(id) ~= "number" or type(by) ~= "number" then return false end
+      -- A table, or a copy the kernel gave (`world.carrier` of another): its fields are read one by one.
+      if t ~= nil and type(t) ~= "table" and type(t) ~= "userdata" then return false end
+      t = t or {}
+      return host.carry(id, by, t.lx, t.ly, t.lz, t.yaw, t.leave)
+    end,
+    release = function(id)
+      if type(id) ~= "number" then return false end
+      return host.release(id)
+    end,
+    carrier = function(id)
+      if type(id) ~= "number" then return nil end
+      return host.carrier(id)
+    end,
+    carrying = function(id)
+      if type(id) ~= "number" then return {} end
+      return host.carrying(id)
+    end,
   }
   local inventory = {
     add = function(id, item, n) return host.inv_add(id, tostring(item), n or 1) end,

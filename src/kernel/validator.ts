@@ -44,6 +44,7 @@ import { vehicleClaimErrors } from './vehicleclaim';
 import { worldPartErrors } from './worldparts';
 import { useError, type UseWorld } from './itemuse';
 import { CLIMB } from './network';
+import { CARRY_LIFT, leaveWords } from './carrier';
 
 const KINDS: ModuleKind[] = ['system', 'entity', 'item', 'player', 'generator', 'data'];
 const LAYERS = ['ground', 'floor', 'wall', 'door', 'liquid', 'vegetation', 'rock'];
@@ -340,7 +341,7 @@ const HEX_RE = /^#[0-9a-f]{6}$/i;
 /** The Lua API (prelude.lua): generated code may only call these. */
 export const LUA_API: Record<string, string[]> = {
   ecs: ['each', 'get', 'set', 'spawn', 'destroy', 'first'],
-  world: ['free', 'free_real', 'tile', 'speed_at', 'spawn', 'player', 'player_pos', 'nearest', 'has_tag', 'break_entity', 'say', 'speak', 'set_tile', 'open', 'make_container', 'store_get', 'store_set', 'wanderers', 'path', 'find_tile', 'act', 'venture', 'venture_bring', 'nature', 'vehicle', 'vehicle_set', 'vehicle_of', 'region_at', 'air_at', 'stratum_at', 'cover_at', 'uncover', 'field', 'field_add', 'wind', 'islands'],
+  world: ['free', 'free_real', 'tile', 'speed_at', 'spawn', 'player', 'player_pos', 'nearest', 'has_tag', 'break_entity', 'say', 'speak', 'set_tile', 'open', 'make_container', 'store_get', 'store_set', 'wanderers', 'path', 'find_tile', 'act', 'venture', 'venture_bring', 'nature', 'vehicle', 'vehicle_set', 'vehicle_of', 'carry', 'release', 'carrier', 'carrying', 'region_at', 'air_at', 'stratum_at', 'cover_at', 'uncover', 'field', 'field_add', 'wind', 'islands'],
   inventory: ['add', 'remove', 'count', 'equipped'],
   input: ['held'],
   bus: ['emit'],
@@ -838,6 +839,12 @@ export function validateEffects(raw: unknown, ctx: EffectContext): EffectVerdict
       case 'birth':
         out.effects.push({ type, ...(typeof e.name === 'string' && e.name.trim() ? { name: e.name.trim().slice(0, 30) } : {}) });
         break;
+      // Carried by what one acts on (T511): how high on it, within the kernel's lift, and the words to get off, a short text.
+      case 'carry': {
+        const leave = leaveWords(e.leave);
+        out.effects.push({ type, ...(e.height !== undefined && e.height !== null ? { height: Math.round(num(e.height, 0, CARRY_LIFT, 1) * 100) / 100 } : {}), ...(leave ? { leave } : {}) });
+        break;
+      }
       default:
         out.dropped.push(`effetto sconosciuto «${type}»`);
     }
@@ -898,5 +905,7 @@ export function describeEffect(e: Effect, names: EffectNames): string {
     }
     case 'remove_state':
       return `toglie lo stato «${e.name}»`;
+    case 'carry':
+      return `porta chi agisce con ciò su cui agisce${e.height !== undefined ? `, a ${e.height} caselle` : ''}${e.leave ? ` (per scendere: «${e.leave}»)` : ''}`;
   }
 }

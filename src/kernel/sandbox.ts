@@ -102,6 +102,19 @@ export interface Host {
   vehicle_set(id: number, thrust?: unknown, steer?: unknown, power?: unknown, anchored?: unknown, helm?: unknown): boolean;
   /** The vehicle whose deck an entity (a wanderer's body, a thing) stands on (T439), or undefined. */
   vehicle_of(id: number): number | undefined;
+  /**
+   * Carries `id` by `by` (T511, ADR-0297): at a point of its frame (`lx`, `ly` tiles from its middle, +y where it faces, within `CARRY_REACH`;
+   * `lz` over its feet, within `CARRY_LIFT`; `yaw` its turn), each nil for where `id` is now; `leave` the words to get off a wanderer is given.
+   * The kernel checks it all (no circle, no chain beyond `MAX_CHAIN`, a wanderer only by their own doing in a game of many, the place a body
+   * may be): false when not. Never where it goes after: the kernel carries.
+   */
+  carry(id: unknown, by: unknown, lx?: unknown, ly?: unknown, lz?: unknown, yaw?: unknown, leave?: unknown): boolean;
+  /** Lets go of what `id` is carried by (T511): it stays where it is; false if nothing carried it. */
+  release(id: unknown): boolean;
+  /** What carries `id` (T511): a copy `{by, lx, ly, lz, yaw, leave}`, or undefined. */
+  carrier(id: unknown): unknown;
+  /** What `id` carries (T511), directly: the ids, a list. */
+  carrying(id: unknown): number[];
   time(): number;
   log(msg: string): void;
   emit(name: string, data: unknown): void;
@@ -459,6 +472,10 @@ function emptyHost(): Host {
     vehicle: () => undefined,
     vehicle_set: () => false,
     vehicle_of: () => undefined,
+    carry: () => false,
+    release: () => false,
+    carrier: () => undefined,
+    carrying: () => [],
     time: () => 0,
     log: () => {},
     emit: () => {},

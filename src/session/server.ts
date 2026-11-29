@@ -673,6 +673,9 @@ export class SessionServer {
       }
       case 'inscribe':
         return this.answer(c, seq, this.act(c, () => k.inscribePhrase()));
+      // Getting off what carries them (T511): always, whatever carries them; the kernel lets go of them where it has them.
+      case 'release':
+        return this.answer(c, seq, this.act(c, () => k.releaseMe()));
       case 'cast':
         return this.later(c, seq, () => k.castSpell());
       case 'item':
@@ -900,7 +903,8 @@ export class SessionServer {
       to = { x: wx, y: wy };
     }
     if (!Number.isFinite(to.x) || !Number.isFinite(to.y) || Math.hypot(to.x - at.x, to.y - at.y) > FAR) return this.correct(c, seq);
-    // In a jump or on a climb (T477) the server carries the body: no step counts, the last one is looked at once it has landed (`landed`).
+    // In a jump or on a climb (T477), or carried by something (T511), the server carries the body: no step counts, the last one is looked at
+    // once it has landed or been let go (`landed`): a client that walks while carried is put back where the server has them.
     if (k.carriedBody(c.id)) {
       c.claim = { seq, x: to.x, y: to.y };
       return;
@@ -952,11 +956,12 @@ export class SessionServer {
     return pose && Math.hypot(pose.x - at.x, pose.y - at.y) <= this.near ? pose : undefined;
   }
 
-  /** The client's wanderer is where the server has them (T442: on a deck, there on it too). */
+  /** The client's wanderer is where the server has them (T442: on a deck, there on it too), and what carries them now (T511), if anything. */
   private correct(c: Client, seq: number): void {
     const at = this.kernel.wandererAt(c.id);
     if (!at) return;
-    c.link.send({ t: 'correction', seq, x: round(at.x), y: round(at.y), ...this.deckOf(at.entity) });
+    const carrier = this.kernel.carrierSeen(at.entity, true);
+    c.link.send({ t: 'correction', seq, x: round(at.x), y: round(at.y), ...this.deckOf(at.entity), ...(carrier ? { carrier } : {}) });
   }
 
   /** Where an entity stands on a vehicle's deck (T442), as the wire says it; nothing when it stands on none. */
@@ -1025,6 +1030,8 @@ export class SessionServer {
     const at = k.wandererAt(c.id)!;
     // The vehicle one stands on (T442) is at hand from all its deck: its middle may be farther than a step (a galleon).
     if (k.ecs.has(id, 'vehicle') && k.carriedOn(at.entity)?.vehicle === id) return undefined;
+    // What carries them (T511) is at hand, wherever on it they are held.
+    if (k.carrierOf(at.entity)?.by === id) return undefined;
     // Beside its deck (T448), whose place one climbs to is within `BOARD_REACH`: its middle may be farther (the stern of a galleon).
     if (k.ecs.has(id, 'vehicle') && k.as(c.id, () => k.canBoard(id))) return undefined;
     return Math.hypot(p.x - at.x, p.y - at.y) > this.reach ? 'è troppo lontano' : undefined;
@@ -1111,7 +1118,9 @@ export class SessionServer {
     c.paceSeen = paceKey;
     const at = k.wandererAt(c.id);
     if (!at) return out;
-    const me: Me = { x: round(at.x), y: round(at.y), facing: at.facing };
+    // What carries them (T511): their mirror puts them there and does not walk them; the words to get off are theirs.
+    const carrier = k.carrierSeen(at.entity, true);
+    const me: Me = { x: round(at.x), y: round(at.y), facing: at.facing, ...(carrier ? { carrier } : {}) };
     const meKey = JSON.stringify(me);
     if (meKey !== c.me) out.me = me;
     c.me = meKey;
@@ -1198,9 +1207,10 @@ export class SessionServer {
       inSight.add(id);
       const look = this.lookOf(id);
       const key = JSON.stringify(look);
-      // Where it is: the place, and on a deck where on it (T442); a vehicle's way and its helm with every move of it.
+      // Where it is: the place, and on a deck where on it (T442); a vehicle's way and its helm with every move of it; what carries it (T511).
       const vehicle = k.vehicleSeen(id);
-      const where: EntityView = { id, x: round(p.x), y: round(p.y), ...this.deckOf(id), ...(vehicle ? { vehicle } : {}) };
+      const carrier = k.carrierSeen(id);
+      const where: EntityView = { id, x: round(p.x), y: round(p.y), ...this.deckOf(id), ...(vehicle ? { vehicle } : {}), ...(carrier ? { carrier } : {}) };
       const at = JSON.stringify(where);
       const seen = c.things.get(id);
       if (!seen || seen.look !== key) things.push({ ...where, ...look });
@@ -1229,7 +1239,8 @@ export class SessionServer {
       // What they wear (T290): the ids by zone, read as the kernel reads them; of the inventory nothing else.
       const worn = wornItems(inv, (item) => k.wornZone(item));
       const dressed = Object.keys(worn).length > 0;
-      const v: OtherView = { id: w.id, name: w.name, x: round(o.x), y: round(o.y), ...this.deckOf(o.entity), facing: o.facing, ...(form ? { form } : {}), ...(b ? { text: b.text } : {}), ...(intro ? { introduction: intro } : {}), ...(held ? { held } : {}), ...(heldSeed !== undefined ? { heldSeed } : {}), ...(dressed ? { worn } : {}) };
+      const carrier = k.carrierSeen(o.entity);
+      const v: OtherView = { id: w.id, name: w.name, x: round(o.x), y: round(o.y), ...this.deckOf(o.entity), ...(carrier ? { carrier } : {}), facing: o.facing, ...(form ? { form } : {}), ...(b ? { text: b.text } : {}), ...(intro ? { introduction: intro } : {}), ...(held ? { held } : {}), ...(heldSeed !== undefined ? { heldSeed } : {}), ...(dressed ? { worn } : {}) };
       const key = JSON.stringify(v);
       if (c.others.get(w.id) !== key) others.push(v);
       c.others.set(w.id, key);
@@ -1259,8 +1270,9 @@ export class SessionServer {
     // What an individual wears (T353): the ids by zone, read as the kernel reads them; of its inventory nothing else.
     const inv = k.ecs.get(id, 'inventory');
     const worn = inv?.worn ? wornItems(inv, (item) => k.wornZone(item)) : {};
-    // A vehicle's form turns with every move (T442): its heading goes in `vehicle`, not in what it is.
-    if (form && k.ecs.has(id, 'vehicle')) delete form.yaw;
+    // A vehicle's form turns with every move (T442): its heading goes in `vehicle`, not in what it is; so what is carried (T511), turned
+    // with what carries it by its mirror.
+    if (form && (k.ecs.has(id, 'vehicle') || k.ecs.has(id, 'carrier'))) delete form.yaw;
     return {
       ...(m ? { m: String(m) } : {}),
       ...(form ? { form } : {}),
