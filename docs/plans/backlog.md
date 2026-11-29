@@ -7518,7 +7518,7 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Quando è fatto: prova nel laboratorio, studio e domande.
 - Dipende da: T592.
 
-### T599 · Integrare T551 nel base (conflitto in AGENTS.md, ADR-0293 e kernel 0.12.4 già presi da T590) — `da fare`
+### T599 · Integrare T551 nel base (conflitto in AGENTS.md, ADR-0293 e kernel 0.12.4 già presi da T590) — `fatto` (`0bb54af9`)
 - Pipeline: claude · sforzo medium · stima 2% · approvato · priorità 0
 - Step: 45
 - Contesto: `integra T551` (C7, ciò che il vento porta: `TerrainDef.windborne`, `physics.drift`) si è fermato su un conflitto in `AGENTS.md`: nel frattempo è entrato T590 (Neon Scultore delle strutture sulla via di Google), che ha preso lui **ADR-0293** e il kernel **0.12.4**, gli stessi numeri usati da T551. Nasce da T551: `dossier T551`, `traccia T551`.
@@ -7527,6 +7527,7 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Browser: no (T551 è già verificato nel browser).
 - Quando è fatto: commit su `task/T599`; poi l'orchestratore integra T599, e `integra T551` toglie worktree e branch. Sicurezza: nessuna superficie nuova.
 - Dipende da: —
+- Esito: T551 fuso in task/T599: ADR del vento come ADR-0294 con la sua riga nell'indice, ADR-0293 resta quello di Neon, kernel 0.12.5; in AGENTS.md lo Scultore tiene Neon e il Fisico la deriva; censimento del glossario rigenerato; typecheck e suite intera verdi coi turni (4545 test passati, 1 saltato). Il backlog non è toccato da questa fusione. Sicurezza: nessuna superficie nuova.
 
 ### T600 · In multigiocatore la copertura dei terreni non arriva ai client (`cover` fuori da `TILE_FIELDS`) — `da fare`
 - Pipeline: claude · sforzo high · stima 3% · approvato · priorità 2

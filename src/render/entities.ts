@@ -52,6 +52,8 @@ export interface EntityView {
   star?: { middle: number };
   /** The vehicle's deck it stood on last frame, and where on it (T442): what counts for its legs is the walking on it. */
   deck?: { id: Id; lx: number; ly: number };
+  /** A thing the wind carries (T551): how its body has rolled, the height of its middle, how its own body stood, the way rolled (for the hop). */
+  rolling?: { q: THREE.Quaternion; middle: number; base: THREE.Vector3; way: number };
 }
 
 /** Bodies go up and down the steps of the relief (and of a house) in a moment, not at once; far jumps are at once. */
@@ -171,6 +173,42 @@ export function turnTowards(v: { yaw: number; root: THREE.Object3D }, goal: numb
   d = Math.atan2(Math.sin(d), Math.cos(d));
   v.yaw += d * Math.min(1, dt * 10);
   v.root.rotation.y = v.yaw;
+}
+
+const UP = new THREE.Vector3(0, 1, 0);
+const AXIS = new THREE.Vector3();
+const TURN = new THREE.Quaternion();
+const MIDDLE = new THREE.Vector3();
+
+/**
+ * A thing the wind carries rolls (T551, ADR-0294): its body turns about the level axis across the way it went this frame, by the way over its
+ * radius, about its own middle (so it rolls, not swings from its foot), and hops a little as it goes, more the faster. Only drawing.
+ */
+export function rollOn(v: EntityView, dx: number, dy: number, r: number, yaw: number, dt: number): void {
+  if (!v.rolling) {
+    let lo = Infinity, hi = -Infinity;
+    v.body.traverse((o) => {
+      if (!(o instanceof THREE.Mesh)) return;
+      if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+      lo = Math.min(lo, o.geometry.boundingBox!.min.y);
+      hi = Math.max(hi, o.geometry.boundingBox!.max.y);
+    });
+    v.rolling = { q: v.body.quaternion.clone(), middle: Number.isFinite(lo) && Number.isFinite(hi) ? (lo + hi) / 2 : r, base: v.body.position.clone(), way: 0 };
+  }
+  const ro = v.rolling;
+  const d = Math.hypot(dx, dy);
+  if (d > 1e-5 && d < 2) {
+    // The axis across the way, in the frame of the root (turned by the thing's yaw).
+    AXIS.set(dy / d, 0, -dx / d).applyAxisAngle(UP, -yaw);
+    ro.q.premultiply(TURN.setFromAxisAngle(AXIS, d / Math.max(0.1, r)));
+    ro.way += d;
+  }
+  v.body.quaternion.copy(ro.q);
+  // About its middle: the body moved by what the turn moves the middle.
+  MIDDLE.set(0, ro.middle, 0).applyQuaternion(ro.q);
+  v.body.position.set(ro.base.x - MIDDLE.x, ro.base.y + ro.middle - MIDDLE.y, ro.base.z - MIDDLE.z);
+  const speed = dt > 0 ? d / dt : 0;
+  v.root.position.y += Math.abs(Math.sin((ro.way * Math.PI) / (2.4 * Math.max(0.1, r)))) * 0.14 * Math.min(1, speed / 1.5);
 }
 
 export class Entities {
@@ -323,6 +361,9 @@ export class Entities {
         // Where it faces, at every frame (T439): a vehicle turns, and what lies on its deck with it.
         const yaw = k.ecs.get(id, 'form')?.yaw;
         if (Number.isFinite(yaw)) v.root.rotation.y = yaw;
+        // What the wind carries rolls on the way it goes (T551): only drawing, from where the kernel (or the server) moved it.
+        const drift = Number(k.ecs.get(id, 'body')?.drift);
+        if (drift > 0) rollOn(v, dx, dy, Number(k.ecs.get(id, 'body')?.r) || 0.35, Number.isFinite(yaw) ? yaw : 0, dt);
         // A vehicle on the water rolls with the swell and leaves its wake (T451): rendering only.
         if (k.ecs.has(id, 'vehicle')) {
           hulls.add(id);

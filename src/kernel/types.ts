@@ -40,6 +40,11 @@ export interface Physics {
   friction?: number;
   /** Own walking speed (NPCs), cells per second. */
   speed?: number;
+  /**
+   * How much the world's wind carries it (T551, ADR-0294), 0-1: a tumbleweed rolls with it, a heap of dry leaves goes a little; only a
+   * light thing (`DRIFT.maxMass`), never someone, an item nor a vehicle. The kernel steps it (`driftTick`); unsaid, what its name says.
+   */
+  drift?: number;
 }
 
 export interface SpawnRule {
@@ -138,6 +143,13 @@ export interface TerrainDef {
    * the plans with the mark (`ChunkPlan.cuts`). Unsaid, none (and the name says no cut). A terrain that digs takes no inset by its name.
    */
   cut?: number;
+  /**
+   * What the wind takes from it (T551, ADR-0294; `src/kernel/windborne.ts`): at most three entries, particles of a `kind` (leaves, petals,
+   * pollen, fluff, chaff, dust, sand, snow; on a liquid the `spray` where the waves break on its shore), only how it looks and never on the
+   * wire nor in the state, or a thing of the world (`module`, with its `physics.drift`) the kernel puts on its places from the seed; `rate`
+   * 0-1. Unsaid, what its name says (`windborneByName`); an empty list, none. Nothing of it moves without the world's wind.
+   */
+  windborne?: import('./windborne').Windborne[];
 }
 
 export const ITEM_CATEGORIES = ['food', 'drink', 'medicine', 'tool', 'weapon', 'material', 'light', 'clothing', 'container', 'magic', 'misc'] as const;
