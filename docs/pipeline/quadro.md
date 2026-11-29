@@ -10,7 +10,7 @@ Aggiornato il 29/11/2026 17:20 CET, epoca 850 (claude). Crediti: vedi `stato`.
 - **Orchestratore su `claude`** (epoca 843, dopo il reset).
 - **Obiettivo imminente (scadenza 1/12):** chiudere la catena **M** (`T591`-`T595` a p1, più `T596`-`T598` a p1) prima di rigenerare dal seme coi **~36,53 $ residui** di crediti API Anthropic (63,47 $ / 100 $ già spesi sul giro `a1` di 5 universi, finito il 28/11). `T595` integrato il 29/11 15:53; `T598` integrato il 29/11 16:46; `T596` integrato il 29/11 17:15 (kernel 0.12.15, ADR-0304, ~1,75 $ API: residui ~34,8 $); restano `T597` e la catena del sottosuolo `T610`-`T614` (termine 30/11 22:00 CET).
 - **Catena A1 (allineamento MJ, step 44):** chiusa (T525-T539 + T571 integrati).
-- **Strutture modulari (step 44, catena M):** **T591 (M1, ADR-0295)**, **T592 (M2, ADR-0297)**, **T593 (M3, ADR-0299, kernel 0.12.11)** **T594 (M4, ADR-0301, via T607, kernel 0.12.13)** e **T595 (M5, quartieri, ADR-0302, kernel 0.12.14)** integrati. **T598** (studio del sottosuolo, catena U1-U4 ~22 %) integrato; D1-D6 chiuse dall'autore (A a tutte, D3 con la **scala a pioli** del kernel, `T610`) → catena U1-U4 `T611`-`T614` a p1, da finire prima della rigenerazione; **T596** (M6) integrato, D1-D5 chieste; **T597** (M7) in corso.
+- **Strutture modulari (step 44, catena M):** **T591 (M1, ADR-0295)**, **T592 (M2, ADR-0297)**, **T593 (M3, ADR-0299, kernel 0.12.11)** **T594 (M4, ADR-0301, via T607, kernel 0.12.13)** e **T595 (M5, quartieri, ADR-0302, kernel 0.12.14)** integrati. **T598** (studio del sottosuolo, catena U1-U4 ~22 %) integrato; D1-D6 chiuse dall'autore (A a tutte, D3 con la **scala a pioli** del kernel, `T610`) → catena U1-U4 `T611`-`T614` a p1, da finire prima della rigenerazione; **T596** (M6) integrato, D1-D5 chiuse → `T615`-`T620` a p1 (prima della rigenerazione); **T597** (M7) in corso.
 - **Terreno 3D e copertura (step 45):** rilievo vero, fondale, cascate, strati, regola 10 e copertura C1-C10 (`T545`-`T553`, `T600`) integrati (kernel 0.12.9). Proposto `T604` (rune per terra in molti, p3, da approvare).
 - **Fasi e piattaforma:** Fase I/II in corso (run #2: `T510`-`T514` integrati; `T512` motorino, ADR-0300, kernel 0.12.12); via diretta Anthropic (`T585`, `T587`) integrata; Fase IV open beta preparata (da provare su VM con `T45f`). Acqua/spazio (step 37): restano `T444`, `T450`.
 
@@ -23,7 +23,6 @@ Aggiornato il 29/11/2026 17:20 CET, epoca 850 (claude). Crediti: vedi `stato`.
 
 ## Attese dall'autore
 
-- **D/T596 D1-D5** (dopo la prova pagata; i task nascono dalle risposte, D4 e D5 prima della rigenerazione).
 - **Approvazioni pendenti:** `T369`, `T604` (rune per terra in molti, p3).
 - **Rigenerazione dal seme (decisa 29/11 03:15):** `T591`-`T595` integrati: ora l'autore può decidere quali universi e con che tetto sui ~36,53 $ API residui (niente task, niente `--rigenera` della casa comune; termine 30/11 22:00 CET).
 - **Aperte a lungo termine:** D3.4 (Fase VI), `T45f` (`domande/T45f.md`), V1-V12 di D35 prima del lancio.
@@ -37,5 +36,5 @@ Aggiornato il 29/11/2026 17:20 CET, epoca 850 (claude). Crediti: vedi `stato`.
 
 ## Ultime 2 epoche
 
-- **850 (claude):** `T596` integrato (ADR-0303 → ADR-0304), chieste D1-D5.
+- **850 (claude):** `T596` integrato (ADR-0303 → ADR-0304), D1-D5 chiuse → `T615`-`T620` a p1.
 - **849 (claude):** D/T598 chiuse (A, più la scala a pioli) → `T610`-`T614` approvati a p1.

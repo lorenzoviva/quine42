@@ -7696,3 +7696,63 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Browser: no.
 - Quando è fatto: commit su `task/T609`; poi l'orchestratore integra T609, e `integra T608` e `integra T580` tolgono worktree e branch. Sicurezza: nessuna superficie nuova (solo documenti).
 - Esito: merge di `task/T608` su `task/T609` (`1784d6ec`) dopo T595 (`ADR-0302`): `AGENTS.md` (57 036 B ≤ 60 KiB, regole ≤ 597 car., indice ≤ 297 car.) tiene la forma breve di T580/T608 con il riassunto di T595 su `Cartografo`, `Artista`, `Scultore`, `Manifest` (`quarters`) e indice `#strutture-modulari`; `docs/architettura-dettagli.md#concilio` ha le righe intere identiche al base; ADR di T580 a `ADR-0303` con rimandi e tabella in `docs/adr/README.md` allineati (corretto anche `0266 → 0303`); `turno typecheck` (codice 0) e `turno test` (`360/360` file, `4655 passed | 1 skipped`, `tests/documenti.test.ts` `11/11`, `tests/glossario.test.ts` `6/6`, `tests/quarters.test.ts` `18/18`) verdi; non rigenerato `docs/glossario-censimento.md`; sicurezza: nessuna superficie nuova (solo documenti).
+
+### T615 · Le masse di neapolis come nella prova delle tipologie, e più edifici sul lotto — `da fare`
+- Pipeline: claude · sforzo high · stima 5% · approvato · priorità 1
+- Step: 44
+- Contesto: D1 di T596 (`domande/T596.md`): sui semi della prova pagata le masse di `neapolis` e `orichalcum` posano un edificio solo (7 voti su 13 dell'Artista: «una casa sola su un lotto vuoto»). Risposta dell'autore del 29/11: «le masse di neapolis erano più interessanti per la generazione con le tipologie: `lab/strutture-modulari/tipologie/foto`» (le foto di T568: `neapolis-blocco.png`, `neapolis-lotti.png`, `neapolis-tipologie.png`). Nasce da T596 e T568: `dossier T596`, `dossier T568`. Orichalcum ha il suo task (T616). Deve entrare prima della rigenerazione dal seme (termine 30/11 22:00 CET).
+- Cosa fare: confrontare le masse e le premesse di `bricks.neapolis` di oggi con ciò che generava la prova delle tipologie di T568 (lo script della prova, le foto sopra) e riportare nel seme (`tools/bricks/`) la distribuzione di allora: più edifici sul lotto di un luogo, varietà di forme e altezze, tranne la torre, che resta una massa sua; le premesse vogliono almeno due edifici sul lotto (`buildings.min` 2 o l'equivalente) dove non è la torre, e il prompt dell'Architetto dice che il lotto si guarda come un quartiere (B di D1). Foto prima/dopo in `lab/strutture-modulari/` accanto a quelle di T568, offline con le masse del seme.
+- Test: offline (le premesse, il collaudo delle masse del seme); suite intera e typecheck coi turni.
+- Browser: no (le foto del laboratorio bastano all'autore).
+- Quando è fatto: le masse di neapolis del seme posano più edifici come nelle foto di T568; foto prima/dopo; suite e typecheck verdi.
+- Dipende da: T596.
+
+### T616 · Orichalcum: villette a schiera in metallo, ponti, scale esterne, tubi e ciminiere — `da fare`
+- Pipeline: claude · sforzo max · stima 8% · approvato · priorità 1
+- Step: 44
+- Contesto: D1 di T596, risposta dell'autore del 29/11: le masse di `orichalcum` (set `bricks.steampunk`) «erano ben distribuite, anche se lo farei diverso: tipo villette a schiera con terrazzino in metallo, ponti in metallo, scale esterne in metallo, tubi che escono dalla facciata e rientrano in altri punti, ciminiere in metallo (tipo industriali)». Foto di prima: `lab/strutture-modulari/tipologie/foto/steampunk-*.png` e `lab/strutture-modulari/prova-pagata/`. Nasce da T596 e T568: `dossier T596`. Prima della rigenerazione dal seme (termine 30/11 22:00 CET).
+- Cosa fare: ridisegnare il set `bricks.steampunk` del seme (`tools/bricks/`): masse a schiera di villette col terrazzino in metallo; ponti in metallo fra edifici (camminabili, regola 10, col collaudo del cammino); scale esterne in metallo che portano davvero ai piani o alle terrazze; tubi che escono da una facciata e rientrano in un altro punto (solo aspetto, come linea di tasselli o props); ciminiere industriali in metallo sul tetto; tipologie e tavolozza coerenti. Le premesse con almeno due edifici sul lotto (come T615). Foto prima/dopo dei complessi in `lab/strutture-modulari/`.
+- Test: offline (collaudo delle masse col cammino, finestre e facce); suite intera e typecheck coi turni.
+- Browser: no (foto del laboratorio; la prova nel gioco la fa la rigenerazione).
+- Quando è fatto: i complessi di orichalcum nelle foto mostrano schiere, terrazzini, ponti, scale esterne, tubi e ciminiere in metallo; suite e typecheck verdi.
+- Dipende da: T596, T620 (orichalcum riconosciuto come steampunk).
+
+### T617 · Il collaudo di una massa su tre semi, e il seme seguente nel mondo — `da fare`
+- Pipeline: claude · sforzo high · stima 3% · approvato · priorità 1
+- Step: 44
+- Contesto: D2 di T596, A (autore 29/11): il collaudo di una massa tesse solo il primo seme; due semi su tre delle officine di `orichalcum` non si tessono e il complesso non nascerebbe. Nasce da T596: `dossier T596`. Tocca il collaudo delle masse e `buildComplex` come T597: dopo T597 per non scontrarsi.
+- Cosa fare: il collaudo delle masse tesse tre semi e scarta la massa se uno non si tesse (il motivo all'Architetto); nel mondo, dove il seme di un luogo non si tesse, il kernel prova il seme seguente deterministico (lo stesso per tutti, `#semi`) finché uno si tesse, entro un tetto, poi la mancanza. Versione del kernel come ADR-0136.
+- Test: offline (una massa fragile scartata; il seme seguente nel mondo, deterministico); suite intera e typecheck coi turni.
+- Browser: no.
+- Quando è fatto: come sopra; suite e typecheck verdi.
+- Dipende da: T596, T597.
+
+### T618 · Il motivo quando l'onda di una massa non si chiude — `da fare`
+- Pipeline: claude · sforzo high · stima 4% · approvato · priorità 1
+- Step: 44
+- Contesto: D3 di T596, A (autore 29/11): due masse (la corte di `neapolis`, il primo tentativo delle file di `orichalcum`) sono cadute col solo «le condizioni iniziali sono contraddittorie», e l'Architetto non sa cosa cambiare; la prova le ha capite per esclusione. Nasce da T596: `dossier T596` (README di `lab/strutture-modulari/prova-pagata/`). B di D3 (le regole dei tasselli nel prompt) viene dopo, con ciò che questo trova: proporlo come task nell'esito.
+- Cosa fare: quando l'onda non si chiude, il kernel cerca i vani della massa che la contraddicono (togliendone uno alla volta, entro un tetto di tentativi e di tempo) e li dice nel motivo che torna all'Architetto (quale vano, dove, quale faccia del set non si accorda); test sulle due masse cadute della prova. Versione del kernel come ADR-0136.
+- Test: offline (le due masse della prova danno un motivo che nomina il vano); suite intera e typecheck coi turni.
+- Browser: no.
+- Quando è fatto: come sopra; suite e typecheck verdi; nell'esito la proposta del task B.
+- Dipende da: T596, T597.
+
+### T619 · La tavola dell'Artista sotto il corpo dei varchi — `da fare`
+- Pipeline: claude · sforzo medium · stima 2% · approvato · priorità 1
+- Step: 44
+- Contesto: D4 di T596, A (autore 29/11): `views` dello Scultore usa `pngDataUrl`, un PNG senza compressione; la tavola dei quattro lati di un complesso pesa ~6 MB e i varchi ne accettano 2 (il 413 della prova). Le strutture grandi restano senza voto. Il corpo limitato dei varchi resta (regola 9). Nasce da T596: `dossier T596`.
+- Cosa fare: `pngDataUrl` comprime davvero (deflate, anche nel browser), o `views` rimpicciolisce la tavola sotto un tetto di byte; un test sulla tavola di un complesso e di una struttura Gargantuesca sotto il tetto.
+- Test: offline; suite intera e typecheck coi turni.
+- Browser: no.
+- Quando è fatto: la tavola di un complesso resta sotto il corpo dei varchi; suite e typecheck verdi.
+- Dipende da: T596.
+
+### T620 · L'ambientazione detta in universe.json — `da fare`
+- Pipeline: claude · sforzo high · stima 3% · approvato · priorità 1
+- Step: 44
+- Contesto: D5 di T596, A (l'autore il 29/11 la considera risolta con la risposta su orichalcum steampunk di D1): il tema di `orichalcum` non è più identico a quello del seme, `complexModuleOf` non ne riconosce l'ambientazione e coi complessi accesi non avrebbe complessi. Nasce da T596: `dossier T596`. Prima della rigenerazione dal seme (termine 30/11 22:00 CET).
+- Cosa fare: `universe.json → complexes` (o un campo accanto) dice l'ambientazione (`"steampunk"`, `"neapolis"`, `"aurora"`…), scritta dalla Genesi; per gli universi di prima una migrazione la ricava dal nome o dal titolo del tema (orichalcum → steampunk), e il master la può scegliere; `complexModuleOf` legge il campo prima del testo. Versione del kernel e migrazione come ADR-0136 (`src/kernel/migrations.ts`).
+- Test: offline (orichalcum su disco riconosciuto come steampunk dopo la migrazione; un universo nuovo dalla Genesi); suite intera e typecheck coi turni.
+- Browser: no.
+- Quando è fatto: come sopra; suite e typecheck verdi.
+- Dipende da: T596.
