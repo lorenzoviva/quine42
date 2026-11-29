@@ -1,15 +1,19 @@
 // The documentation in levels (T524, ADR-0266): level 1 fits two pages, says no state of the day, reaches every link, has a line
-// for every inviolable rule of the core and a link for every section of the details; every document at the top of docs/ has a level.
+// for every inviolable rule of the core and a link for every section of the details; every document at the top of docs/ has a level;
+// the core stays within its ratchet and each of its rules within its characters (T580).
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   CORE,
   CORE_INDEX_LINE_LIMIT,
+  CORE_LIMITS,
   anchorsOf,
   coreIndexEntries,
   coreIndexProblems,
+  coreProblems,
   coreRuleIds,
+  coreRules,
   linksOf,
   overviewProblems,
   overviewRuleIds,
@@ -28,6 +32,10 @@ describe('i livelli della documentazione', () => {
 
   it(`ogni voce dell'indice del nucleo sta in una riga entro ${CORE_INDEX_LINE_LIMIT} caratteri`, () => {
     expect(coreIndexProblems(fs.readFileSync(path.join(ROOT, CORE), 'utf8'))).toEqual([]);
+  });
+
+  it(`il nucleo sta nel suo tetto a cricchetto (${CORE_LIMITS.bytes / 1024} KB) e ogni regola in ${CORE_LIMITS.rule} caratteri`, () => {
+    expect(coreProblems(fs.readFileSync(path.join(ROOT, CORE), 'utf8'))).toEqual([]);
   });
 
   it('ogni documento in cima a docs/ ha un livello', () => {
@@ -57,6 +65,39 @@ describe('ciò che i controlli leggono', () => {
     const overview = '## Le regole inviolabili, una riga ciascuna\n\n- **0** Uno.\n- **8b-bis** Tre.\n## Altro\n- **9** fuori\n';
     expect(overviewRuleIds(overview)).toEqual(['0', '8b-bis']);
     expect(sectionOf(overview, 'Altro').trim()).toBe('- **9** fuori');
+  });
+
+  it('una regola del nucleo va dal suo numero alla prossima, con le righe che la continuano, e si misura in caratteri', () => {
+    const core = [
+      '# Nucleo',
+      '## Regole inviolabili',
+      '',
+      'Ogni regola dice la norma: questa riga non è una regola.',
+      '',
+      '0. **Uno**: breve.',
+      '6. **Due**: prima riga',
+      '   seconda riga',
+      `9. **Tre**: ${'à'.repeat(CORE_LIMITS.rule)}`,
+      '## Stack',
+      '11. **fuori**',
+    ].join('\n');
+    const rules = coreRules(core);
+    expect(rules.map((r) => ({ id: r.id, line: r.line }))).toEqual([
+      { id: '0', line: 6 },
+      { id: '6', line: 7 },
+      { id: '9', line: 9 },
+    ]);
+    expect(rules[1].text).toBe('6. **Due**: prima riga\n   seconda riga');
+    expect(rules[1].chars).toBe(38);
+    expect(coreProblems(core)).toEqual([expect.stringContaining(`${CORE}:9: la regola 9 ha ${CORE_LIMITS.rule + 12} caratteri`)]);
+  });
+
+  it('il tetto del nucleo si misura in byte UTF-8, senza contare i ritorni a capo di Windows', () => {
+    const at = `${'a'.repeat(1023)}\n`.repeat(CORE_LIMITS.bytes / 1024);
+    expect(coreProblems(at)).toEqual([]);
+    expect(coreProblems(at.replace(/\n/g, '\r\n'))).toEqual([]);
+    expect(coreProblems(`${at}a`)).toEqual([expect.stringContaining(`${CORE_LIMITS.bytes + 1} byte`)]);
+    expect(coreProblems('è'.repeat(CORE_LIMITS.bytes / 2 + 1))).toHaveLength(1);
   });
 
   it('un task o una versione sono stati del giorno, il resto no', () => {
