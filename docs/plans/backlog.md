@@ -7533,7 +7533,7 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Dipende da: —
 - Esito: T551 fuso in task/T599: ADR del vento come ADR-0294 con la sua riga nell'indice, ADR-0293 resta quello di Neon, kernel 0.12.5; in AGENTS.md lo Scultore tiene Neon e il Fisico la deriva; censimento del glossario rigenerato; typecheck e suite intera verdi coi turni (4545 test passati, 1 saltato). Il backlog non è toccato da questa fusione. Sicurezza: nessuna superficie nuova.
 
-### T600 · In multigiocatore la copertura dei terreni non arriva ai client (`cover` fuori da `TILE_FIELDS`) — `da fare`
+### T600 · In multigiocatore la copertura dei terreni non arriva ai client (`cover` fuori da `TILE_FIELDS`) — `fatto` (`6105d74c`)
 - Pipeline: claude · sforzo high · stima 3% · approvato · priorità 2
 - Step: 45
 - Contesto: trovato da T551 e non corretto: dal T545 il campo `cover` dei terreni (e ora `windborne` di T551) non è fra i campi che `src/session/files.ts` manda ai client (`TILE_FIELDS`), così in una partita di molti i client non disegnano la copertura. Nasce da T551 e T545: `dossier T551`, `dossier T545`. Regola 8f: un campo esce solo se nominato.
@@ -7542,6 +7542,7 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Browser: sì, due schede in multigiocatore, la copertura visibile nel client.
 - Quando è fatto: commit su `task/T600`. Sicurezza: campi di solo aspetto, nessuna superficie nuova (da confermare nell'esito).
 - Dipende da: T599.
+- Esito: in molti i client ricevono e disegnano l'aspetto dei terreni: `grain`, `cover`, `inset`, `align` e `cut` in `TILE_FIELDS` (`cut` solo perché un terreno che scava non prende il rientro del nome; `windborne` c'era già), `coverByName` in `MANIFEST_FIELDS`; lo specchio aggiorna `runeTiles` a ogni tick (kernel 0.12.8); test del filo in `tests/copertura-in-molti.test.ts` (campi, aspetto e istanze uguali al server, cambio a mondo acceso), suite intera e typecheck verdi coi turni; trovato e non corretto: in multigiocatore le rune generate per terra non arrivano ai client (non hanno `pos`), da farne un task; sicurezza: nessuna superficie nuova (solo campi di dati dei terreni, nessuna rotta).
 
 ### T601 · Integrare T591 nel base (conflitto in AGENTS.md, ADR-0294 e kernel 0.12.5 già presi da T551 via T599) — `fatto` (`f57c117f`)
 - Pipeline: claude · sforzo medium · stima 2% · approvato · priorità 0
