@@ -1,7 +1,7 @@
 // The documentation in levels (T524, ADR-0266): level 1 fits two pages, says no state of the day, reaches every link, has a line
 // for every inviolable rule of the core and a link for every subsystem file of the details; every document at the top of docs/ has a level;
 // the core stays within its ratchet and each of its rules within its characters (T580); the details live in one file per subsystem while the
-// index preserves every old anchor and leads to its file (T581, ADR-0304).
+// index preserves every old anchor and leads to its file (T581, ADR-0305).
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';

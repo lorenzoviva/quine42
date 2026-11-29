@@ -1,4 +1,4 @@
-# ADR-0304 — I dettagli dell'architettura in un file per sottosistema
+# ADR-0305 — I dettagli dell'architettura in un file per sottosistema
 
 Data: 2026-11-29 · Stato: accettato (T581, P4 della catena di ADR-0266) · Aggiorna: ADR-0120 (i sottosistemi in un solo file `docs/architettura-dettagli.md`), ADR-0266 (la documentazione a livelli) · Riferimenti: [D/T524](../pipeline/domande/T524.md), risposta 3A; lo studio [`docs/design/documentazione.md`](../design/documentazione.md) § 4
 
