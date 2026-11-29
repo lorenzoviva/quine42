@@ -1,0 +1,36 @@
+<!-- Brick "nucleo-cima" of the structural set of steampunk (T591): 1 × 2 × 1 bays of 32 × 32 × 32 voxels, written by
+     tools/bricks/seme.ts from its builder; B is the air. The kernel runs it and reads its faces from the voxels (src/kernel/bricks.ts). -->
+<sequence values="BTFNkY" size="32 64 32" name="nucleo-cima">
+  <color symbol="T" value="c9a86a" name="muro della scala"/>
+  <color symbol="F" value="a89880" name="solaio"/>
+  <color symbol="N" value="2e2a26" name="telaio"/>
+  <color symbol="k" value="6e6a64" name="gradino"/>
+  <color symbol="Y" value="2a2a2a" name="ringhiera"/>
+  <box at="15.5 0.5 0" size="32 2 2" color="T"/>
+  <box at="0.5 32.5 0" size="2 62 12" color="T"/>
+  <box at="15.5 7.5 0" size="28 12 2" color="k"/>
+  <box at="30.5 32.5 0" size="2 62 12" color="T"/>
+  <box at="15.5 31.5 0" size="2 36 8" color="T"/>
+  <box at="23 15.5 0" size="13 4 1" color="k"/>
+  <box at="15.5 62.5 0" size="28 2 12" color="T"/>
+  <box at="23 14.5 1" size="13 2 1" color="k"/>
+  <box at="4 0.5 2" size="9 2 28" color="T"/>
+  <box at="9 0 2" size="1 1 28" color="N"/>
+  <box at="22 0 2" size="1 1 28" color="N"/>
+  <box at="27 0.5 2" size="9 2 28" color="T"/>
+  <box at="9 1 2" size="1 1 28" color="T"/>
+  <box at="22 1 2" size="1 1 28" color="T"/>
+  <box at="8 14 2" size="13 1 6" color="Y"/>
+  <box at="0.5 15.5 12" size="2 28 18" color="T"/>
+  <box at="30.5 15.5 12" size="2 28 18" color="T"/>
+  <box at="0.5 48.5 12" size="2 30 18" color="T"/>
+  <box at="30.5 48.5 12" size="2 30 18" color="T"/>
+  <box at="7.5 62.5 12" size="12 2 18" color="T"/>
+  <box at="23.5 62.5 12" size="12 2 18" color="T"/>
+  <box at="0.5 31.5 25" size="2 4 5" color="T"/>
+  <box at="30.5 31.5 25" size="2 4 5" color="T"/>
+  <box at="15.5 62.5 25" size="4 2 5" color="T"/>
+  <box at="15.5 0 29" size="12 1 1" color="N"/>
+  <box at="15.5 1 29" size="12 1 1" color="T"/>
+  <box at="15.5 31.5 30" size="32 64 2" color="F"/>
+</sequence>

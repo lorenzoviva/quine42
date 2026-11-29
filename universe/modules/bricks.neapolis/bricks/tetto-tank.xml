@@ -1,0 +1,10 @@
+<!-- Brick "tetto-tank" of the structural set of neapolis (T591): 1 × 1 × 1 bays of 32 × 32 × 32 voxels, written by
+     tools/bricks/seme.ts from its builder; B is the air. The kernel runs it and reads its faces from the voxels (src/kernel/bricks.ts). -->
+<sequence values="BTRJ" size="32 32 32" name="tetto-tank">
+  <color symbol="T" value="c9a86a" name="muro della scala"/>
+  <color symbol="R" value="cbbfae" name="lastrico"/>
+  <color symbol="J" value="4a4a4a" name="metallo"/>
+  <box at="15.5 15.5 0" size="32 32 2" color="R"/>
+  <box at="15.5 15.5 2" size="12 12 2" color="T"/>
+  <box at="15.5 15.5 4" size="10 10 10" color="J"/>
+</sequence>

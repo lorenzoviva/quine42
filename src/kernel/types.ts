@@ -1,5 +1,6 @@
 import type { CardStamp } from './cards';
 import type { VehicleSaid } from './vehicle';
+import type { BrickSetSpec } from './bricks';
 
 export type FileMap = Record<string, string>;
 
@@ -382,6 +383,11 @@ export interface Manifest {
   recipes?: Recipe[];
   loot?: Record<string, LootTable>;
   layouts?: Record<string, EnvironmentDef>;
+  /**
+   * A structural set (data modules, T591, ADR-0294): the bricks a complex is woven of, each with its MarkovJunior program in the module's
+   * folder (`bricks/<name>.xml`), its tags and its props; the kernel reads the faces from the voxels (`src/kernel/bricks.ts`).
+   */
+  bricks?: BrickSetSpec;
   /** An interface panel drawn by the kernel (slots, bars, texts, buttons); the module's Lua reacts. */
   ui?: UiPanel;
   /** Magic (data modules): runes by token, incantations by sequence of tokens. */

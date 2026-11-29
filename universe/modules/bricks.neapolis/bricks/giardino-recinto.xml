@@ -1,0 +1,27 @@
+<!-- Brick "giardino-recinto" of the structural set of neapolis (T591): 1 × 1 × 1 bays of 32 × 32 × 32 voxels, written by
+     tools/bricks/seme.ts from its builder; B is the air. The kernel runs it and reads its faces from the voxels (src/kernel/bricks.ts). -->
+<sequence values="Bgf" size="32 32 32" name="giardino-recinto">
+  <color symbol="g" value="6f9a4a" name="prato"/>
+  <color symbol="f" value="3a3a3a" name="recinto"/>
+  <box at="15.5 15.5 0" size="32 32 1" color="g"/>
+  <box at="0 0 1" size="1 1 6" color="f"/>
+  <box at="2 0 1" size="1 1 6" color="f"/>
+  <box at="4 0 1" size="1 1 6" color="f"/>
+  <box at="6 0 1" size="1 1 6" color="f"/>
+  <box at="8 0 1" size="1 1 6" color="f"/>
+  <box at="22 0 1" size="1 1 6" color="f"/>
+  <box at="24 0 1" size="1 1 6" color="f"/>
+  <box at="26 0 1" size="1 1 6" color="f"/>
+  <box at="28 0 1" size="1 1 6" color="f"/>
+  <box at="30 0 1" size="1 1 6" color="f"/>
+  <box at="1 0 6" size="1 1 1" color="f"/>
+  <box at="3 0 6" size="1 1 1" color="f"/>
+  <box at="5 0 6" size="1 1 1" color="f"/>
+  <box at="7 0 6" size="1 1 1" color="f"/>
+  <box at="9 0 6" size="1 1 1" color="f"/>
+  <box at="23 0 6" size="1 1 1" color="f"/>
+  <box at="25 0 6" size="1 1 1" color="f"/>
+  <box at="27 0 6" size="1 1 1" color="f"/>
+  <box at="29 0 6" size="1 1 1" color="f"/>
+  <box at="31 0 6" size="1 1 1" color="f"/>
+</sequence>

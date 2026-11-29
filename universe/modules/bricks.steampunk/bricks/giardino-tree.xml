@@ -1,0 +1,10 @@
+<!-- Brick "giardino-tree" of the structural set of steampunk (T591): 1 × 1 × 1 bays of 32 × 32 × 32 voxels, written by
+     tools/bricks/seme.ts from its builder; B is the air. The kernel runs it and reads its faces from the voxels (src/kernel/bricks.ts). -->
+<sequence values="Bghn" size="32 32 32" name="giardino-tree">
+  <color symbol="g" value="6f9a4a" name="prato"/>
+  <color symbol="h" value="3f7a3a" name="chioma"/>
+  <color symbol="n" value="6b4a2e" name="tronco"/>
+  <box at="15.5 15.5 0" size="32 32 1" color="g"/>
+  <box at="15.5 15.5 1" size="4 4 26" color="n"/>
+  <box at="15.5 15.5 27" size="20 20 5" color="h"/>
+</sequence>

@@ -25,6 +25,7 @@ import { BODY_R, formKey, runForm, stepOf, storeysOf, walkIn, type FormRequest, 
 import { boxOf, InteriorGuard, interiorPlan, NARROW, roomsOf, type Furnished, type InteriorPlan, type Refusal, type StoreyPlan } from './interior';
 import { hashStr, Rng } from './rng';
 import { sameStratum } from './strata';
+import { ROOM_USES, type RoomUse } from './brickfabric';
 
 /**
  * The kinds of room a rule may name (T303): the largest of its storey, another of `ROOM_LEAST` tiles² or more, the others; and the cellar,
@@ -56,6 +57,11 @@ export interface InteriorRule {
    * Only for the cellar (`room: 'cellar'`): ignored on a rule for another room.
    */
   stratum?: string;
+  /**
+   * The function of the room (T591, ADR-0294: the entrance, the kitchen, a bedroom, the tavern…), where the building's record says it (the
+   * rooms of a complex, `fabricRecord`); left out, any. A room whose function is not known matches only the rules that do not name one.
+   */
+  use?: RoomUse;
   /** Ids of furniture of the library; for each piece one of them at random (an id said twice is chosen twice as often). */
   furniture: string[];
   count: number;
@@ -114,7 +120,8 @@ export function readRules(raw: unknown, known: (id: string) => boolean, knownStr
     // A rule that names a stratum without a room or storey above ground is a cellar rule; on an above-ground room `stratum` is ignored.
     if (!room && storey === undefined && validStratum) room = 'cellar';
     const stratum = room === 'cellar' ? validStratum : undefined;
-    rules.push({ ...(storey !== undefined ? { storey } : {}), ...(area ? { area } : {}), ...(room ? { room } : {}), ...(stratum ? { stratum } : {}), furniture, count });
+    const use = typeof o.use === 'string' && (ROOM_USES as readonly string[]).includes(o.use) ? (o.use as RoomUse) : undefined;
+    rules.push({ ...(storey !== undefined ? { storey } : {}), ...(area ? { area } : {}), ...(room ? { room } : {}), ...(stratum ? { stratum } : {}), ...(use ? { use } : {}), furniture, count });
   }
   return { rules, unknown: [...unknown] };
 }
@@ -159,6 +166,8 @@ export interface InteriorRoom {
   area?: string;
   /** The stratum the cellar is dug into (T479, ADR-0253), only on rooms of kind `cellar`. */
   stratum?: string;
+  /** Its function, where the building's record says it (T591). */
+  use?: RoomUse;
   /** Its body centres, `x + y·X`, on `plan.storeys[at]`. */
   cells: number[];
   at: number;
@@ -198,11 +207,12 @@ export function interiorRooms(plan: InteriorPlan, areas: AreaMap = areasOf(plan.
  * before, written when the cellar stayed empty, do not spill into it. A rule that names a `stratum` (T479) matches only a cellar dug into
  * that stratum; a cellar rule without `stratum` matches any cellar stratum as a fallback.
  */
-export const ruleFor = (rules: readonly InteriorRule[], r: Pick<InteriorRoom, 'storey' | 'kind' | 'area' | 'stratum'>): InteriorRule | undefined =>
+export const ruleFor = (rules: readonly InteriorRule[], r: Pick<InteriorRoom, 'storey' | 'kind' | 'area' | 'stratum' | 'use'>): InteriorRule | undefined =>
   rules.find(
     (x) =>
       (x.storey === undefined || x.storey === r.storey) &&
       (!x.area || x.area === r.area) &&
+      (!x.use || x.use === r.use) &&
       (x.room ? x.room === r.kind : r.kind !== 'cellar') &&
       (!x.stratum || (r.kind === 'cellar' && sameStratum(x.stratum, r.stratum))),
   );
