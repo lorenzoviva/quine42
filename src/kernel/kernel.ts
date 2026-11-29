@@ -12,6 +12,7 @@ import { keptNature, crossingChanged, reshapedGravity, reshapedTerrain, reshaped
 import { askCover, COVER_TASK, namedKinds } from './agents/cover';
 import { withAlignByName } from './align';
 import { COVER_PREFIX, coverErrors, coverInstance, coverOf, coverOnTile, coversGround, MAX_UNCOVERED, readCover, readUncovered, uncoveredKey, withCoverByName, type CoverInstance, type CoverKind, type Uncovered } from './cover';
+import { rolledBy, TERRAIN_REPAIR_FIELDS } from './terrainrepair';
 import { askAutomaton, askReshape, AUTOMATON_TASK, RESHAPE_TASK } from './agents/physicist';
 import { AutomataEngine, automatonWords, cloneAutomata, validateAutomaton, type AutomatonSpec, type FieldSample } from './automata';
 import { readWindView, relativeWind, sailPush, viewBytes, viewCorner, WIND_VIEW, windHere, windInView, windSpecOf, windViewOf, type WindHere, type WindView } from './wind';
@@ -4870,6 +4871,51 @@ export class Kernel {
     const said = on ? 'accesa: i terreni che non dicono una copertura prendono quella del seme che dice il loro nome' : 'spenta: un terreno che non dice una copertura resta nudo';
     this.repo.commit(`copertura dal nome ${on ? 'accesa' : 'spenta'}`, 'player');
     return { ok: true, text: `Copertura dal nome ${said}.` };
+  }
+
+  /**
+   * The repair of the terrains of a universe of before (T553, ADR-0296, D6 B of T509): what the Council said of some terrains (their cover,
+   * what the wind lifts from them, their line and its arm) written into the terrains' manifest, only the fields `TERRAIN_REPAIR_FIELDS`, one
+   * commit of the Council after the validator; nothing on a mirror nor on a universe that is only read, nor where the world would break. Only
+   * the deferred regeneration (`npm run genera -- <u> --rigenera terreno`) calls it, never Lua nor a client.
+   */
+  repairTerrains(patch: Record<string, Partial<TerrainDef>>, message: string): { ok: true; codes: string[] } | { ok: false; reason: string } {
+    if (this.mirror) return { ok: false, reason: 'solo il mondo cambia i suoi terreni' };
+    if (this.readOnly() !== undefined) return { ok: false, reason: 'questo universo si legge soltanto' };
+    const path = this.terrain?.manifestPath;
+    if (!path || !this.repo.working[path]) return { ok: false, reason: 'il mondo non ha i suoi terreni' };
+    let man: { tiles?: Record<string, TerrainDef> };
+    try {
+      man = JSON.parse(this.repo.working[path]!);
+    } catch {
+      return { ok: false, reason: 'i terreni del mondo non si leggono' };
+    }
+    const codes: string[] = [];
+    for (const [code, fields] of Object.entries(patch)) {
+      const tile = man.tiles && Object.hasOwn(man.tiles, code) ? man.tiles[code] : undefined;
+      if (!tile || typeof tile !== 'object') continue;
+      let changed = false;
+      for (const f of TERRAIN_REPAIR_FIELDS) {
+        if (!Object.hasOwn(fields, f) || JSON.stringify(tile[f]) === JSON.stringify(fields[f])) continue;
+        (tile as unknown as Record<string, unknown>)[f] = fields[f];
+        changed = true;
+      }
+      if (changed) codes.push(code);
+    }
+    if (!codes.length) return { ok: false, reason: 'niente cambia' };
+    const text = JSON.stringify(man, null, 2) + '\n';
+    const invalid = this.validator.validateFile(path, text);
+    if (invalid.length) return { ok: false, reason: invalid.join(' · ') };
+    const prev = this.repo.working[path] ?? null;
+    this.repo.write(path, text);
+    this.applyFiles({ ...this.repo.working });
+    if (this.faults.list().some((f) => f.key === `manifest:${path}`)) {
+      this.repo.write(path, prev);
+      this.applyFiles({ ...this.repo.working });
+      return { ok: false, reason: 'il mondo si romperebbe' };
+    }
+    this.repo.commit(message, 'agent');
+    return { ok: true, codes };
   }
 
   /** The water's steps (T51b): `WATER_STEPS` every `WATER_EVERY` ticks while it moves; what one sees changes in the plans. */
@@ -13877,9 +13923,11 @@ export class Kernel {
       );
       for (const [p, src] of Object.entries(plan.files)) this.repo.write(p, src);
       this.stampContent('genesis.layouts', 'cartographer', COMUNE);
-      // Example content shipped on disk makes room for the generated world.
+      // Example content shipped on disk makes room for the generated world; a thing the wind rolls that the Cartographer gave a terrain
+      // (`windborne`, the seed's tumbleweed, T553) stays, or it would never come into the new world.
+      const rolled = rolledBy(plan.files['modules/world.terrain/manifest.json']);
       for (const m of this.modules.values()) {
-        if (m.manifest.origin !== 'esempio') continue;
+        if (m.manifest.origin !== 'esempio' || rolled.has(m.manifest.id)) continue;
         for (const p of Object.keys(this.repo.working)) if (p.startsWith(m.dir)) this.repo.write(p, null);
       }
       this.applyFiles({ ...this.repo.working });

@@ -19,6 +19,7 @@ import { BASE_GROUND, INSET_LIMITS, readInset } from '../inset';
 import { CUT_LIMITS, readCut } from '../cut';
 import { ALIGN_LAYERS, readAlign } from '../align';
 import { chooseCover } from './cover';
+import { TUMBLEWEED } from '../windborne';
 
 /**
  * Codes the procedural draft and the kernel rely on: every palette must define them. Their layer and how a body crosses them (T437,
@@ -342,6 +343,11 @@ export function coverLibrary(files: FileMap): Array<{ id: string; name: string }
   }
 }
 
+/** The things the wind may roll over a terrain that a universe has (T553): the seed's tumbleweed, where its module is there. */
+export function rollingOf(files: FileMap): string[] {
+  return files[`modules/${TUMBLEWEED}/manifest.json`] !== undefined ? [TUMBLEWEED] : [];
+}
+
 /**
  * The cover of the terrains one walks on, at the Genesis (T546): the Cartographer chooses it (`chooseCover`) among the covers of the library
  * or new ones within the fourth wall; what goes wrong is said, and the terrains say nothing (the repair by the name gives them the seed's).
@@ -355,7 +361,7 @@ async function genesisCover(c: Council, palette: Record<string, TerrainDef>, bas
   }
   const words = wordsOf(base);
   try {
-    const r = await chooseCover(c, palette, coverLibrary(base), { theme, taken: (id) => !!index[id] && index[id]!.class !== 'cover', breaks: (text) => metaBreak(text, words) !== undefined });
+    const r = await chooseCover(c, palette, coverLibrary(base), { theme, taken: (id) => !!index[id] && index[id]!.class !== 'cover', breaks: (text) => metaBreak(text, words) !== undefined, rolling: rollingOf(base) });
     const said = Object.entries(r.palette).flatMap(([code, t]) => (t.cover?.length ? [`${code}=${t.cover.map((k) => `${k.name ?? k.model} ${k.density}`).join('+')}`] : []));
     c.say('cartographer', 'propone', `copertura: ${said.join(', ') || 'nessuna'}${r.fresh.length ? `; da scolpire: ${r.fresh.join(', ')}` : ''}`, undefined, 'genesis.cover');
     return r.palette;
