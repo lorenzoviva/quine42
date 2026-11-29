@@ -486,11 +486,16 @@ describe('piani e finestra delle 5 ore (ADR-0119)', () => {
 });
 
 describe('il contesto dei task e il backlog (ADR-0119)', () => {
-  it('il prompt manda a .pipeline-task.md e tiene gli agenti fuori dal backlog', () => {
+  it('il prompt manda a .pipeline-task.md, nomina la panoramica prima del nucleo e tiene gli agenti fuori dal backlog', () => {
     const c = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../tools/pipeline/config.json'), 'utf8'));
-    expect(c.prompt).toContain('.pipeline-task.md');
-    expect(c.prompt).toMatch(/non leggere e non modificare `docs\/plans\/backlog\.md`/i);
-    for (const k of ['{id}', '{dir}', '{branch}', '{base}']) expect(c.prompt).toContain(k);
+    const fixture = JSON.parse(fs.readFileSync(path.resolve(__dirname, 'fixtures/pipeline-config.json'), 'utf8'));
+    for (const cfg of [c, fixture]) {
+      expect(cfg.prompt).toContain('.pipeline-task.md');
+      expect(cfg.prompt).toContain('docs/panoramica.md');
+      expect(cfg.prompt.indexOf('docs/panoramica.md')).toBeLessThan(cfg.prompt.indexOf('AGENTS.md'));
+      expect(cfg.prompt).toMatch(/non leggere e non modificare `docs\/plans\/backlog\.md`/i);
+      for (const k of ['{id}', '{dir}', '{branch}', '{base}']) expect(cfg.prompt).toContain(k);
+    }
     expect(fs.readFileSync(path.resolve(__dirname, '../.gitignore'), 'utf8')).toMatch(/^\.pipeline-task\.md$/m);
   });
 
@@ -1162,6 +1167,9 @@ describe('orchestra', () => {
       maxLen: 200,
       quadro: path.resolve(__dirname, '../docs/pipeline/quadro.md'),
     });
+    // Nomina la panoramica prima del nucleo
+    expect(page).toContain('docs/panoramica.md');
+    expect(page.indexOf('docs/panoramica.md')).toBeLessThan(page.indexOf('AGENTS.md'));
     // Niente indice intero dei task
     expect(page).not.toContain('## Indice dei task');
     expect(page).not.toContain('node tools/pipeline/pipeline.mjs indice');
@@ -1321,6 +1329,8 @@ describe('interfaccia web della pipeline (T69)', () => {
     expect(res.data.dossier.markdown).toContain('# Dossier di T2');
     expect(res.data.dossier.deps).toEqual(['T1']);
     expect(res.data.traccia.agents).toBe(true);
+    expect(res.data.traccia.overview).toBe(false);
+    expect(W.renderHtml()).toContain('Panoramica:');
     expect(res.data.traccia.conversazione.map((c: any) => c.ruolo)).toEqual(['utente', 'pensiero', 'strumento', 'agente']);
     expect(res.data.traccia.conversazione[2]).toMatchObject({ nome: 'Read', argomenti: 'AGENTS.md' });
   });
@@ -1878,7 +1888,7 @@ describe('spegnere la pipeline (T85)', () => {
 });
 
 type Usage = { chiamate: number; input: number; cache: number; scritti: number; output: number };
-type Trace = { sessione?: string; file?: string; riprendi?: string; consumo: Usage; ultime: string[]; agents: boolean };
+type Trace = { sessione?: string; file?: string; riprendi?: string; consumo: Usage; ultime: string[]; agents: boolean; overview: boolean };
 type Tracing = {
   traceOf(id: string, opts?: unknown): Trace | undefined;
   findAgyConversation(o: { home: string; dir?: string; id?: string; dal?: string }): string | undefined;
@@ -1954,6 +1964,7 @@ describe('tracciare le conversazioni in corso (T86)', () => {
     expect(t.file).toBe(path.join(w.home, '.claude', 'projects', 'progetto', 'sess-t1.jsonl'));
     expect(t.riprendi).toBe(`cd "${w.wt('t1')}" && claude --resume sess-t1`);
     expect(t.agents).toBe(true);
+    expect(t.overview).toBe(false);
     expect(t.consumo).toEqual({ chiamate: 2, input: 15, cache: 3000, scritti: 200, output: 70 });
     expect(t.ultime).toEqual(['pensiero: penso', 'strumento: Bash npm test', 'agente: fatto il primo pezzo']);
   });
@@ -1966,9 +1977,61 @@ describe('tracciare le conversazioni in corso (T86)', () => {
     expect(t.sessione).toBe('conv-t2');
     expect(t.riprendi).toBe(`cd "${w.wt('t2')}" && agy --conversation conv-t2`);
     expect(t.agents).toBe(true);
+    expect(t.overview).toBe(false);
     // agy counts the cache inside input_tokens.
     expect(t.consumo).toEqual({ chiamate: 2, input: 1500, cache: 5500, scritti: 0, output: 100 });
     expect(t.ultime.at(-1)).toBe('agente: scrivo i test');
+  });
+
+  it('traccia riconosce se il task ha letto la panoramica (Claude e agy), senza falsi positivi dal prompt (T584)', () => {
+    const w = world();
+    const created = w.ago(5);
+    // Claude: il solo nome `docs/panoramica.md` nel prompt non basta; il contenuto (import da CLAUDE.md o Read) sì.
+    write(path.join(w.home, '.claude', 'projects', 'progetto', 'sess-c-no.jsonl'), jsonl([
+      { type: 'user', message: { content: 'Leggi `.pipeline-task.md`, `docs/panoramica.md` e `AGENTS.md`.' } },
+    ]));
+    write(path.join(w.home, '.claude', 'projects', 'progetto', 'sess-c-ok.jsonl'), jsonl([
+      { type: 'attachment', attachment: { type: 'instructions', files: [{ path: 'docs/panoramica.md', content: '# QUINE42 in breve\n' }] } },
+      { type: 'user', message: { content: 'Regole inviolabili' } },
+    ]));
+    // agy: il prompt (`docs/panoramica.md`) e un import non risolto (`@./docs/panoramica.md`) non bastano;
+    // il percorso risolto (read_file o <RULE[...]>) o il titolo `# QUINE42 in breve` sì.
+    write(brain(w.home, 'conv-a-no'), jsonl([
+      { type: 'USER_INPUT', source: 'USER_EXPLICIT', created_at: created, content: 'Leggi `docs/panoramica.md` e `@./docs/panoramica.md`.' },
+    ]));
+    write(brain(w.home, 'conv-a-read'), jsonl([
+      { type: 'USER_INPUT', source: 'USER_EXPLICIT', created_at: created, content: 'Leggi `docs/panoramica.md`.' },
+      { type: 'PLANNER_RESPONSE', created_at: created, tool_calls: [{ name: 'read_file', args: { Path: `${w.wt('ta')}\\docs\\panoramica.md` } }] },
+    ]));
+    write(path.join(w.home, '.gemini', 'antigravity-cli', 'conversations', 'conv-a-rule.db'), '<RULE[H:\\repo\\docs\\panoramica.md]>\n# QUINE42 in breve\n</RULE>');
+    const runs = JSON.parse(fsMod.readFileSync(path.join(w.stateDir, 'esecuzioni.json'), 'utf8'));
+    Object.assign(runs, {
+      TCN: { id: 'TCN', provider: 'claude', stato: 'finito', tentativi: 1, sessione: 'sess-c-no', inizio: created, dir: w.wt('tcn') },
+      TCO: { id: 'TCO', provider: 'claude', stato: 'finito', tentativi: 1, sessione: 'sess-c-ok', inizio: created, dir: w.wt('tco') },
+      TAN: { id: 'TAN', provider: 'gemini', stato: 'finito', tentativi: 1, sessione: 'conv-a-no', inizio: created, dir: w.wt('tan') },
+      TAR: { id: 'TAR', provider: 'gemini', stato: 'finito', tentativi: 1, sessione: 'conv-a-read', inizio: created, dir: w.wt('tar') },
+      TAU: { id: 'TAU', provider: 'gemini', stato: 'finito', tentativi: 1, sessione: 'conv-a-rule', inizio: created, dir: w.wt('tau') },
+    });
+    write(path.join(w.stateDir, 'esecuzioni.json'), JSON.stringify(runs));
+
+    expect(P.traceOf('TCN', w.opts)?.overview).toBe(false);
+    expect(P.traceOf('TCO', w.opts)?.overview).toBe(true);
+    expect(P.traceOf('TAN', w.opts)?.overview).toBe(false);
+    expect(P.traceOf('TAR', w.opts)?.overview).toBe(true);
+    expect(P.traceOf('TAU', w.opts)?.overview).toBe(true);
+
+    // Anche il comando `traccia <Txx>` stampa lo stato della panoramica prima di AGENTS.md.
+    const cfgPath = path.join(w.stateDir, 'config.json');
+    write(cfgPath, JSON.stringify(config));
+    const cli = (id: string) => execFileSync(process.execPath, [path.resolve(__dirname, '../tools/pipeline/pipeline.mjs'), 'traccia', id], {
+      encoding: 'utf8',
+      env: { ...process.env, PIPELINE_STATE: w.stateDir, PIPELINE_CONFIG: cfgPath, USERPROFILE: w.home, HOME: w.home },
+    });
+    const outOk = cli('TCO');
+    expect(outOk).toContain('docs/panoramica.md: letta');
+    expect(outOk).toContain('AGENTS.md: letto');
+    expect(outOk.indexOf('docs/panoramica.md:')).toBeLessThan(outOk.indexOf('AGENTS.md:'));
+    expect(cli('TCN')).toContain('docs/panoramica.md: NON trovata nella conversazione');
   });
 
   it('all\'avvio di agy l\'id della conversazione si salva appena agy la scrive', async () => {

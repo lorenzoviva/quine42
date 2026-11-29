@@ -1518,7 +1518,7 @@ export function resumeCommand(conf, sessione, dir) {
 
 /**
  * The trace of a task's run: where its CLI keeps the whole conversation, the command that resumes it, whether the agent
- * had `AGENTS.md`, what it has used so far, its last steps, and the closing summary from the log. For a run of agy still
+ * had `docs/panoramica.md` and `AGENTS.md`, what it has used so far, its last steps, and the closing summary from the log. For a run of agy still
  * without its id (agy says it only at the end) the conversation is looked for on disk (`findAgyConversation`).
  */
 export function traceOf(id, opts) {
@@ -1536,14 +1536,19 @@ export function traceOf(id, opts) {
   const { file, transcriptFile } = found;
   const exists = Boolean((file && fs.existsSync(file)) || (transcriptFile && fs.existsSync(transcriptFile)));
   const rawCheck = file && fs.existsSync(file) ? fs.readFileSync(file).toString('latin1') : transcriptFile && fs.existsSync(transcriptFile) ? fs.readFileSync(transcriptFile, 'utf8') : '';
-  const agents = isClaude ? rawCheck.includes('Regole inviolabili') : /[\\/]AGENTS\.md/.test(rawCheck);
   const log = runLog(p.logs, run);
   const logText = fs.existsSync(log) ? fs.readFileSync(log, 'utf8') : '';
   const out = logText ? readOutput(logText) : undefined;
   const convText = transcriptFile && fs.existsSync(transcriptFile) ? fs.readFileSync(transcriptFile, 'utf8') : '';
+  const hasAgents = (text) => (isClaude ? text.includes('Regole inviolabili') : /[\\/]AGENTS\.md/.test(text));
+  const agents = hasAgents(rawCheck) || (!isClaude && file !== transcriptFile && hasAgents(convText));
+  // The prompt itself names `docs/panoramica.md` and `GEMINI.md` writes `@./docs/panoramica.md`, so a bare relative match would fire
+  // even when the overview was never loaded: look for its heading or a resolved path (not preceded by `.`).
+  const hasOverview = (text) => (isClaude ? text.includes('QUINE42 in breve') : text.includes('QUINE42 in breve') || /(?<![.\\/])[\\/]+docs[\\/]+panoramica\.md/.test(text));
+  const overview = hasOverview(rawCheck) || (!isClaude && file !== transcriptFile && hasOverview(convText));
   const conversazione = convText ? parseConversation(convText, isClaude) : [];
   return {
-    id, run, sessione, file: file ?? transcriptFile, transcriptFile, exists, agents, log, logText, out, conversazione,
+    id, run, sessione, file: file ?? transcriptFile, transcriptFile, exists, agents, overview, log, logText, out, conversazione,
     riprendi: resumeCommand(conf, sessione, run.dir), consumo: usageOf(convText), ultime: lastSteps(conversazione),
   };
 }
@@ -1594,11 +1599,12 @@ function trace(id) {
   if (id === 'orchestratore') { traceOrchestratorCli(); return; }
   const t = traceOf(id);
   if (!t) { console.log(`${id}: nessuna esecuzione in .pipeline/esecuzioni.json`); return; }
-  const { run, file, exists, agents, log, out } = t;
+  const { run, file, exists, agents, overview, log, out } = t;
   console.log(`${id} su ${run.provider} (${modelOf(run.provider)})${run.sforzo ? `, sforzo ${run.sforzo}` : ''}, ${run.tentativi} tentativo/i, ${run.stato}${run.esito ? ` — ${run.esito}` : ''}`);
   for (const a of run.precedenti ?? []) console.log(attemptLine(a));
   console.log(`Conversazione: ${t.sessione ?? '(id non ancora noto)'} · ${exists ? file : '(file non trovato)'}`);
   if (t.riprendi) console.log(`Riprendila con: ${t.riprendi}`);
+  console.log(`docs/panoramica.md: ${exists ? (overview ? 'letta' : 'NON trovata nella conversazione') : '?'}`);
   console.log(`AGENTS.md: ${exists ? (agents ? 'letto' : 'NON trovato nella conversazione') : '?'}`);
   console.log(`Consumo finora: ${tokens(t.consumo)}${out?.cost !== undefined ? ` · ${out.cost.toFixed(2)} $` : ''}`);
   if (t.ultime.length) console.log(`\n--- Ultime azioni ---\n${t.ultime.join('\n')}`);

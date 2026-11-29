@@ -190,7 +190,7 @@ export function startPage(s, reason, opts = {}) {
   return [
     `# Avvio dell'epoca ${s.epoca} dell'orchestratore (${s.provider})`,
     '',
-    `Motivo: ${reason}. Sei l'orchestratore della pipeline di QUINE42: segui \`docs/pipeline/orchestra.md\` (leggilo ora, e \`AGENTS.md\`).`,
+    `Motivo: ${reason}. Sei l'orchestratore della pipeline di QUINE42: segui \`docs/pipeline/orchestra.md\` (leggilo ora, con \`docs/panoramica.md\` e \`AGENTS.md\`).`,
     'Il processo che ti fa girare (`node tools/pipeline/pipeline.mjs orchestra`) ti porta i messaggi dell\'autore e gli eventi della pipeline;',
     'ciò che rispondi l\'autore lo legge nel terminale. Risposte brevi ed essenziali (fatti e decisioni, poche righe). Non fare lavoro sul codice: decidi e delega.',
     '',

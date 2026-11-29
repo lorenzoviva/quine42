@@ -14,7 +14,9 @@ import {
   coreProblems,
   coreRuleIds,
   coreRules,
+  importOrderProblems,
   linksOf,
+  overviewLoadingProblems,
   overviewProblems,
   overviewRuleIds,
   sectionOf,
@@ -28,6 +30,10 @@ const ROOT = path.resolve(__dirname, '..');
 describe('i livelli della documentazione', () => {
   it('la panoramica tiene: tetto, link, regole, sezioni, il rimando dal nucleo', () => {
     expect(overviewProblems(ROOT)).toEqual([]);
+  });
+
+  it('CLAUDE.md e GEMINI.md importano la panoramica prima del nucleo; orchestra.md e pianifica.md la nominano', () => {
+    expect(overviewLoadingProblems(ROOT)).toEqual([]);
   });
 
   it(`ogni voce dell'indice del nucleo sta in una riga entro ${CORE_INDEX_LINE_LIMIT} caratteri`, () => {
@@ -129,5 +135,19 @@ describe('ciò che i controlli leggono', () => {
     expect(coreIndexProblems(doc)).toHaveLength(2);
     expect(coreIndexProblems(`## Indice architettura del gioco e sottosistemi\n${short}\n`)).toEqual([]);
     expect(coreIndexProblems('## Altro\n')).toEqual([`${CORE} non ha l'indice dei sottosistemi`]);
+  });
+
+  it('controlla che la panoramica sia importata prima del nucleo, con LF o CRLF', () => {
+    expect(importOrderProblems('CLAUDE.md', '@docs/panoramica.md\n@AGENTS.md\n', '@docs/panoramica.md', '@AGENTS.md')).toEqual([]);
+    expect(importOrderProblems('GEMINI.md', '@./docs/panoramica.md\r\n@./AGENTS.md\r\n', '@./docs/panoramica.md', '@./AGENTS.md')).toEqual([]);
+    expect(importOrderProblems('CLAUDE.md', '@AGENTS.md\n@docs/panoramica.md\n', '@docs/panoramica.md', '@AGENTS.md')).toEqual([
+      'CLAUDE.md importa il nucleo prima della panoramica',
+    ]);
+    expect(importOrderProblems('CLAUDE.md', '@AGENTS.md\n', '@docs/panoramica.md', '@AGENTS.md')).toEqual([
+      'CLAUDE.md non importa la panoramica (@docs/panoramica.md)',
+    ]);
+    expect(importOrderProblems('GEMINI.md', '@./docs/panoramica.md\n', '@./docs/panoramica.md', '@./AGENTS.md')).toEqual([
+      'GEMINI.md non importa il nucleo (@./AGENTS.md)',
+    ]);
   });
 });

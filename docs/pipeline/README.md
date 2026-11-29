@@ -213,7 +213,7 @@ Ogni esecuzione lascia la conversazione intera dove la tiene la sua CLI, anche d
 `~/.claude/projects/<cartella del worktree>/<sessione>.jsonl` (si riapre con `claude --resume <sessione>` dalla cartella del
 worktree), Antigravity in `~/.gemini/antigravity-cli/conversations/<id>.db` (SQLite; `agy --conversation <id>`). L'id è in
 `.pipeline/esecuzioni.json`, l'uscita finale in `.pipeline/log/<Txx>.<tentativo>.log`. `traccia <Txx>` li trova, dice se l'agente ha
-avuto `AGENTS.md` (Claude lo riceve da `CLAUDE.md`, che lo importa; Antigravity lo apre) e stampa il suo riepilogo finale.
+avuto `docs/panoramica.md` e `AGENTS.md` (importati da `CLAUDE.md` e `GEMINI.md`, o aperti) e stampa il suo riepilogo finale.
 Anche **mentre il task lavora** (T86): l'id e il comando per riprendere la conversazione (per seguirla o suggerire), il consumo finora
 letto dalla trascrizione (chiamate, token nuovi, dalla cache, scritti in cache, in uscita; agy conta la cache dentro i token in ingresso)
 e le ultime azioni. Claude ha l'id dall'avvio (`--session-id`); agy non lo accetta e lo dice solo alla fine, così la pipeline lo legge
