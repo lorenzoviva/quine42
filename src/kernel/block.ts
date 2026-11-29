@@ -23,6 +23,9 @@ export const MAX_BLOCK = 3;
 /** Tiles of ring a block keeps on every side of its lot at least: the edge of the lot one walks and the border of the places. */
 export const RING = 2;
 
+/** The fewest places a side of a block may have (T592): a complex on the lot of one place is a block of 1 × 1, its lot the place less its ring. */
+export const LEAST_BLOCK = 1;
+
 /** A block, by its top-left place (chunk coordinates); its side in places and its lot in tiles when they are not `BLOCK` and `GARGANTUAN_LOT`. */
 export interface BlockMark {
   x: number;
@@ -200,9 +203,19 @@ export function readBlockMark(v: unknown): BlockMark | undefined {
   if (!v || typeof v !== 'object' || Array.isArray(v)) return undefined;
   const { x, y, side, lot } = v as Record<string, unknown>;
   if (!Number.isSafeInteger(x) || !Number.isSafeInteger(y)) return undefined;
-  const n = wholeIn(side, BLOCK, MAX_BLOCK), l = wholeIn(lot, 1, 1000);
+  const n = wholeIn(side, LEAST_BLOCK, MAX_BLOCK), l = wholeIn(lot, 1, 1000);
   if (n === null || l === null) return undefined;
   return markOf({ x: x as number, y: y as number, ...(n !== undefined ? { side: n } : {}), ...(l !== undefined ? { lot: l } : {}) });
+}
+
+/**
+ * The block a complex of a ground asks for (T592, ADR-0297): the lot of one place (1 × 1, its lot 14 tiles in a place of 18 with the ring of
+ * two) or the lot of a block of 2 × 2 places (30 tiles in 36): the tiles its grid takes (`groundTiles`); none if the places are too small.
+ */
+export function complexShapeFor(tiles: number, ground: 'lot' | 'block', S: number): BlockShape | undefined {
+  const side = ground === 'lot' ? LEAST_BLOCK : BLOCK;
+  const lot = Math.ceil(tiles - 1e-9);
+  return side * S - 2 * RING >= lot ? { side, lot } : undefined;
 }
 
 /**

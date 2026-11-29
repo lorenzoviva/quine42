@@ -1,0 +1,177 @@
+<!-- Massing "insulae" of the complexes of neapolis (T592, from the fifth trial T568): a MarkovJunior program on the grid of bays the kernel
+     prepares (src/kernel/complex.ts, preparedGround), with the layer of the buildings on top and the choice of every building's typology;
+     written by tools/bricks/massings.ts. -->
+<sequence values="ASUYOwxsabcdmnoefgEFGHBRqQkKTVPNZ#100#101#102#103#104#105#106#107#108#109#110#111#112#113#114#115#116#117#118#119" symmetry="(xy)">
+  <union symbol="~" values="SO"/>
+  <!-- the ring of building along the streets, two bays deep; the rest of the lot is the courtyard -->
+  <prl in="~U" out="*w"/>
+  <prl in="wU" out="wx"/>
+  <!-- palazzi along the front: seeds of four heights, grown in turn along the front, the back row as its front -->
+  <prl in="w" out="s" p="0.13" steps="1"/>
+  <prl in="s" out="d" p="0.2" steps="1"/>
+  <prl in="s" out="c" p="0.35" steps="1"/>
+  <prl in="s" out="b" p="0.5" steps="1"/>
+  <prl in="s" out="a"/>
+  <one>
+    <rule in="aw" out="aa"/>
+    <rule in="bw" out="bb"/>
+    <rule in="cw" out="cc"/>
+    <rule in="dw" out="dd"/>
+  </one>
+  <prl in="w" out="a"/>
+  <all>
+    <rule in="ax" out="aa"/>
+    <rule in="bx" out="bb"/>
+    <rule in="cx" out="cc"/>
+    <rule in="dx" out="dd"/>
+  </all>
+  <prl in="x" out="a"/>
+  <!-- one stair core per palazzo of two storeys or more, where three bays of it stand side by side; the palazzo is marked as served -->
+  <markov>
+    <all>
+      <rule in="Gd" out="Go"/>
+      <rule in="gd" out="go"/>
+      <rule in="od" out="oo"/>
+      <rule in="Fc" out="Fn"/>
+      <rule in="fc" out="fn"/>
+      <rule in="nc" out="nn"/>
+      <rule in="Eb" out="Em"/>
+      <rule in="eb" out="em"/>
+      <rule in="mb" out="mm"/>
+    </all>
+    <one>
+      <rule in="ddd/ddd" out="ogG/ooo"/>
+      <rule in="ccc/ccc" out="nfF/nnn"/>
+      <rule in="bbb/bbb" out="meE/mmm"/>
+    </one>
+  </markov>
+  <!-- a palazzo with no room for a core stays of one storey -->
+  <prl>
+    <rule in="b" out="a"/>
+    <rule in="c" out="a"/>
+    <rule in="d" out="a"/>
+  </prl>
+  <prl>
+    <rule in="A A A A A a" out="a A A A A a"/>
+    <rule in="A A A A A m" out="m A A A A m"/>
+    <rule in="A A A A A n" out="n A A A A n"/>
+    <rule in="A A A A A o" out="o A A A A o"/>
+    <rule in="A A A A A e" out="e A A A A e"/>
+    <rule in="A A A A A E" out="E A A A A E"/>
+    <rule in="A A A A A f" out="f A A A A f"/>
+    <rule in="A A A A A F" out="F A A A A F"/>
+    <rule in="A A A A A g" out="g A A A A g"/>
+    <rule in="A A A A A G" out="G A A A A G"/>
+  </prl>
+  <!-- up: every bay of a palazzo its storeys and its roof, the core its segments and the turret on the roof -->
+  <prl>
+    <rule in="A a" out="R H"/>
+    <rule in="A A m" out="R B H"/>
+    <rule in="A A A n" out="R B B H"/>
+    <rule in="A A A A o" out="R B B B H"/>
+    <rule in="A A e" out="T k q"/>
+    <rule in="A A E" out="V K Q"/>
+    <rule in="A A A f" out="T k k q"/>
+    <rule in="A A A F" out="V K K Q"/>
+    <rule in="A A A A g" out="T k k k q"/>
+    <rule in="A A A A G" out="V K K K Q"/>
+  </prl>
+  <!-- a bay of a palazzo that no other bay of its storey touches (a core beside it, the air around) is the roof of its column: it would
+       have no way in; what stood above it is air -->
+  <union symbol="!" values="ARKQVNT"/>
+  <markov>
+    <all in="*!*/!B!/*!*" out="***/*R*/***"/>
+    <all in="R R" out="A R"/>
+    <all in="B A" out="A A"/>
+    <all in="R A" out="A A"/>
+  </markov>
+  <!-- the courtyard, and the androne that reaches it from the street, one for every courtyard that can have one -->
+  <prl in="U" out="Y"/>
+  <markov>
+    <all in="ZY" out="ZZ"/>
+    <one in="~/H/H/Y" out="*/P/P/Z"/>
+  </markov>
+  <prl in="Z" out="Y"/>
+  <!-- some porticoes on the streets; bridges over a street on the first storey and between two roofs, only where the air is on their two sides (never two crossing) -->
+  <prl in="SH" out="SP" p="0.12" steps="1"/>
+  <prl in="PHP" out="PPP" steps="1"/>
+  <prl in="*A*/BAB/*A* ***/*S*/***" out="***/BNB/*** ***/***/***" p="0.3" steps="1"/>
+  <prl in="*A*/RAR/*A*" out="***/RNR/***" p="0.35" steps="1"/>
+  <prl in="NN" out="AA" steps="1"/>
+  <prl in="O" out="Y"/>
+  <!-- T568: the choice, once per palazzo, on the layer of the buildings -->
+  <prl in="[a]" out="s" p="0.22" steps="1"/>
+  <one>
+    <rule in="s" out="#100" p="0.3"/>
+    <rule in="s" out="#104" p="0.25"/>
+    <rule in="s" out="#108" p="0.2"/>
+    <rule in="s" out="#112" p="0.15"/>
+    <rule in="s" out="#116" p="0.1"/>
+  </one>
+  <markov>
+    <color symbol="#100" value="808080"/>
+    <color symbol="#101" value="808080"/>
+    <color symbol="#102" value="808080"/>
+    <color symbol="#103" value="808080"/>
+    <color symbol="#104" value="808080"/>
+    <color symbol="#105" value="808080"/>
+    <color symbol="#106" value="808080"/>
+    <color symbol="#107" value="808080"/>
+    <color symbol="#108" value="808080"/>
+    <color symbol="#109" value="808080"/>
+    <color symbol="#110" value="808080"/>
+    <color symbol="#111" value="808080"/>
+    <color symbol="#112" value="808080"/>
+    <color symbol="#113" value="808080"/>
+    <color symbol="#114" value="808080"/>
+    <color symbol="#115" value="808080"/>
+    <color symbol="#116" value="808080"/>
+    <color symbol="#117" value="808080"/>
+    <color symbol="#118" value="808080"/>
+    <color symbol="#119" value="808080"/>
+    <all>
+      <rule in="#100[a]" out="#100#100"/>
+      <rule in="#101[meE]" out="#101#101"/>
+      <rule in="#102[nfF]" out="#102#102"/>
+      <rule in="#103[ogG]" out="#103#103"/>
+      <rule in="#104[a]" out="#104#104"/>
+      <rule in="#105[meE]" out="#105#105"/>
+      <rule in="#106[nfF]" out="#106#106"/>
+      <rule in="#107[ogG]" out="#107#107"/>
+      <rule in="#108[a]" out="#108#108"/>
+      <rule in="#109[meE]" out="#109#109"/>
+      <rule in="#110[nfF]" out="#110#110"/>
+      <rule in="#111[ogG]" out="#111#111"/>
+      <rule in="#112[a]" out="#112#112"/>
+      <rule in="#113[meE]" out="#113#113"/>
+      <rule in="#114[nfF]" out="#114#114"/>
+      <rule in="#115[ogG]" out="#115#115"/>
+      <rule in="#116[a]" out="#116#116"/>
+      <rule in="#117[meE]" out="#117#117"/>
+      <rule in="#118[nfF]" out="#118#118"/>
+      <rule in="#119[ogG]" out="#119#119"/>
+    </all>
+    <one>
+      <rule in="[a]" out="#100" p="0.3"/>
+      <rule in="[meE]" out="#101" p="0.3"/>
+      <rule in="[nfF]" out="#102" p="0.3"/>
+      <rule in="[ogG]" out="#103" p="0.3"/>
+      <rule in="[a]" out="#104" p="0.25"/>
+      <rule in="[meE]" out="#105" p="0.25"/>
+      <rule in="[nfF]" out="#106" p="0.25"/>
+      <rule in="[ogG]" out="#107" p="0.25"/>
+      <rule in="[a]" out="#108" p="0.2"/>
+      <rule in="[meE]" out="#109" p="0.2"/>
+      <rule in="[nfF]" out="#110" p="0.2"/>
+      <rule in="[ogG]" out="#111" p="0.2"/>
+      <rule in="[a]" out="#112" p="0.15"/>
+      <rule in="[meE]" out="#113" p="0.15"/>
+      <rule in="[nfF]" out="#114" p="0.15"/>
+      <rule in="[ogG]" out="#115" p="0.15"/>
+      <rule in="[a]" out="#116" p="0.1"/>
+      <rule in="[meE]" out="#117" p="0.1"/>
+      <rule in="[nfF]" out="#118" p="0.1"/>
+      <rule in="[ogG]" out="#119" p="0.1"/>
+    </one>
+  </markov>
+</sequence>

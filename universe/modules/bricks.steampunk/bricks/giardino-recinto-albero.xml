@@ -1,8 +1,8 @@
 <!-- Brick "giardino-recinto-albero" of the structural set of steampunk (T591): 1 × 1 × 1 bays of 32 × 32 × 32 voxels, written by
      tools/bricks/seme.ts from its builder; B is the air. The kernel runs it and reads its faces from the voxels (src/kernel/bricks.ts). -->
 <sequence values="Bgfhn" size="32 32 32" name="giardino-recinto-albero">
-  <color symbol="g" value="6f9a4a" name="prato"/>
-  <color symbol="f" value="3a3a3a" name="recinto"/>
+  <color symbol="g" value="5f7f45" name="prato"/>
+  <color symbol="f" value="2e2e2e" name="recinto"/>
   <color symbol="h" value="3f7a3a" name="chioma"/>
   <color symbol="n" value="6b4a2e" name="tronco"/>
   <box at="15.5 15.5 0" size="32 32 1" color="g"/>

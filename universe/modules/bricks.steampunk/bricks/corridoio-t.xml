@@ -1,7 +1,7 @@
 <!-- Brick "corridoio-t" of the structural set of steampunk (T591): 1 × 1 × 1 bays of 32 × 32 × 32 voxels, written by
      tools/bricks/seme.ts from its builder; B is the air. The kernel runs it and reads its faces from the voxels (src/kernel/bricks.ts). -->
 <sequence values="BWF" size="32 32 32" name="corridoio-t">
-  <color symbol="W" value="cbbfae" name="muro"/>
+  <color symbol="W" value="7a5a4a" name="muro"/>
   <color symbol="F" value="a89880" name="solaio"/>
   <box at="15.5 15.5 0" size="32 32 2" color="F"/>
   <box at="15.5 0.5 2" size="32 2 30" color="W"/>

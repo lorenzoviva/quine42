@@ -16,7 +16,8 @@ import { sharedForms, type FormBacking, type FormResult } from '../../src/kernel
  */
 export function engineVersion(root = process.cwd()): string {
   const dir = path.join(root, 'src/mj');
-  const kernel = ['rng.ts', 'forms.ts', 'furnish.ts', 'interior.ts'].map((f) => path.join(root, 'src/kernel', f));
+  // A complex (T592) is made by its builder, its two passes, its set and its interior.
+  const kernel = ['rng.ts', 'forms.ts', 'furnish.ts', 'interior.ts', 'complex.ts', 'complexpasses.ts', 'complexinterior.ts', 'bricks.ts', 'brickfabric.ts'].map((f) => path.join(root, 'src/kernel', f));
   const sources = [...fs.readdirSync(dir).sort().map((f) => path.join(dir, f)), ...kernel, path.join(root, 'tests/setup/forms-disk.ts')];
   const hash = crypto.createHash('sha256');
   // A file that is not there (a root made by a test) adds its name only.
@@ -27,7 +28,7 @@ export function engineVersion(root = process.cwd()): string {
 /** A length, the result without its cells as JSON, the cells. */
 function encode(r: FormResult): Buffer {
   const { X, Y, Z, alphabet } = r.grid;
-  const head = Buffer.from(JSON.stringify({ X, Y, Z, alphabet, palette: r.palette, actions: r.actions, animations: r.animations, ...(r.furniture ? { furniture: r.furniture } : {}) }));
+  const head = Buffer.from(JSON.stringify({ X, Y, Z, alphabet, palette: r.palette, actions: r.actions, animations: r.animations, ...(r.furniture ? { furniture: r.furniture } : {}), ...(r.complex ? { complex: r.complex } : {}) }));
   const size = Buffer.alloc(4);
   size.writeUInt32LE(head.length);
   return Buffer.concat([size, head, r.grid.cells]);
@@ -39,10 +40,10 @@ function decode(b: Buffer): FormResult | undefined {
   const end = 4 + b.readUInt32LE(0);
   if (end > b.length) return undefined;
   try {
-    const { X, Y, Z, alphabet, palette, actions, animations, furniture } = JSON.parse(b.toString('utf8', 4, end));
+    const { X, Y, Z, alphabet, palette, actions, animations, furniture, complex } = JSON.parse(b.toString('utf8', 4, end));
     if (X * Y * Z !== b.length - end) return undefined;
     // A copy: the buffer of a small file may be shared with others in node's pool.
-    return { grid: { X, Y, Z, alphabet, cells: new Uint8Array(b.subarray(end)) }, palette, actions, animations, ...(furniture ? { furniture } : {}) };
+    return { grid: { X, Y, Z, alphabet, cells: new Uint8Array(b.subarray(end)) }, palette, actions, animations, ...(furniture ? { furniture } : {}), ...(complex ? { complex } : {}) };
   } catch {
     return undefined;
   }

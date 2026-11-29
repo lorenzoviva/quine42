@@ -103,6 +103,11 @@ export interface BrickSpec {
 export interface BrickSetSpec {
   /** The setting (or the planet, M7) the set is for. */
   setting: string;
+  /**
+   * The height of a storey of the complexes woven of it, in voxels at 16 a tile (T592, D3 A to T568: per universe, the same for all its
+   * buildings): the bricks are written at 32 and the kernel stretches a complex's voxels to it (`stretchStoreys`). 32 if it says none.
+   */
+  storey?: number;
   letters: Record<string, BrickLetter>;
   bricks: BrickSpec[];
 }
@@ -613,6 +618,27 @@ export function fabricVoxels(w: Fabric): BrickVoxels {
       }
   return out;
 }
+
+/**
+ * Voxels stretched to the height of a universe's storeys (T592, D3 A): every layer from the bricks' `STOREY` a storey to `storey`, the
+ * nearest below, so a column solid up to h is solid up to ⌈h · storey / 32⌉. A step of one or two voxels stays within a body's step up to 48
+ * a storey (a step of three would not: the bricks have none where a body walks, and the proof of a set walks them stretched). The same
+ * cells when `storey` is 32.
+ */
+export function stretchVoxels<T extends { X: number; Y: number; Z: number; cells: Uint8Array }>(g: T, storey: number): T {
+  if (storey === STOREY || g.Z % STOREY) return g;
+  const Z = (g.Z / STOREY) * storey;
+  const layer = g.X * g.Y;
+  const cells = new Uint8Array(layer * Z);
+  for (let z = 0; z < Z; z++) {
+    const from = Math.min(g.Z - 1, Math.floor((z * STOREY) / storey));
+    cells.set(g.cells.subarray(from * layer, (from + 1) * layer), z * layer);
+  }
+  return { ...g, Z, cells };
+}
+
+/** A height in voxels of the bricks (32 a storey) at the height of a universe's storeys: the top of a column solid up to it. */
+export const stretchedHeight = (h: number, storey: number): number => (storey === STOREY ? h : Math.ceil((h * storey) / STOREY));
 
 /** A structural set read from a module: its spec, the bricks run, the set; the errors of the programs. */
 export function structuralSet(spec: BrickSetSpec, files: FileMap, dir: string): { set?: BrickSet; errors: string[] } {
