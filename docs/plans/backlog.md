@@ -7065,13 +7065,14 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Browser: no. Quando è fatto: test verdi.
 - Esito: `SEEDS` porta alberi e rocce a 4 semi e copertura a 8, `tileForms`/`terrainmesh.ts` leggono `tileSeeds` per modello (`TILE_SEEDS` 4 come ripiego), `FORMS_DB_VERSION` resta 6 con test di persistenza su `IdbFormStore` finto, `impronta-terreno.ts` aggiornata con ragione (`c7fa6196dd6de0c8`), ADR-0270, kernel `0.10.44`; `npm run typecheck` e `npm test` (322/322 file) verdi; non provato in un browser reale.
 
-### T553 · C9 La prova pagata del terreno ricco — `da fare`
+### T553 · C9 La prova pagata del terreno ricco — `fatto` (`1808b44c`)
 - Pipeline: claude · sforzo high · stima 2.5% · approvato · priorità 2
 - Step: 45
 - Dipende da: T546, T549, T551
 - Contesto: § 7 (C9); D6 B per una copertura propria, D7 A (`mesa` resta collinare).
 - Cosa fare: la Genesi di un mondo nuovo e la riparazione di `mesa` e `neapolis` col Paesaggista vero (copertura, braccio dei binari, ciò che il vento porta), su copie, tetto ~1,5 $ sul registro; foto e costo.
 - Browser: sì. Quando è fatto: rapporto con foto e costo.
+- Esito: prova pagata su Gemini, 1,09 $ (tetto 1,5 $): `mesa` 0,18 $, `neapolis` 0,16 $, Genesi Far West `polvere` 0,75 $; il Cartografo scrive anche ciò che il vento porta alla Genesi; nuova riparazione dei terreni `--rigenera terreno` (Cartografo, Paesaggista, ritorno al seme dove fallisce, ADR-0295, kernel 0.12.6); corretta la Genesi che toglieva il cespuglio rotolante; il Paesaggista su Flash-Lite fa 3 bracci su 7 e coperture da 2-6/10; la Genesi non ha creato binari; una chiamata `content.physics` da 0,10 $ da guardare; non provati la coda, la via diretta ad Anthropic e il multigiocatore; sicurezza: nessuna superficie nuova.
 
 ### T554 · Integrare T545 nel base (conflitto in AGENTS.md) — `fatto` (`9bb3fa2a`)
 - Pipeline: claude · sforzo medium · stima 1% · approvato · priorità 0
