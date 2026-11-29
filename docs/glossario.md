@@ -1039,11 +1039,25 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Fermo**: `typologies` dei manifest e i loro campi.
 
 ### Quartiere di una regione
-- **Inglese**: `QuarterSpec`, `quartersErrors`, `quarterOf`, `quarterTypologies`, `wearableTypologies`, `chooseQuarter`, `ruleQuarter`, `complexSeed`
-- **Definizione**: la concentrazione dei complessi di una regione (D10 A di T568): un dato del modulo dei complessi (`quarters`) col nome, ciò che il mondo lo chiama, i pesi delle masse (quanto spesso ognuna sta in un luogo della regione), quelli delle tipologie (quanto spesso ognuna veste un edificio, fra quelle che la sua massa veste) e le quote delle varianti dei vani; il Cartografo lo sceglie per una regione la prima volta che un suo luogo è un complesso, fra quelli del modulo o scrivendone uno nuovo con ciò che deve crescere, e l'atlante lo tiene; scritto, non cambia più. In un quartiere ogni edificio come si vede tira la sua tipologia, mai la stessa di un vicino se ce n'è un'altra (T595, ADR-0302).
+- **Inglese**: `QuarterSpec`, `quartersErrors`, `quarterOf`, `quarterTypologies`, `wearableTypologies`, `chooseQuarter`, `ruleQuarter`, `complexSeed`, `quartersOfBand`, `bandQuarterRule`
+- **Definizione**: la concentrazione dei complessi di una regione (D10 A di T568): un dato del modulo dei complessi (`quarters`) col nome, ciò che il mondo lo chiama, i pesi delle masse (quanto spesso ognuna sta in un luogo della regione), quelli delle tipologie (quanto spesso ognuna veste un edificio, fra quelle che la sua massa veste) e le quote delle varianti dei vani; il Cartografo lo sceglie per una regione la prima volta che un suo luogo è un complesso, fra quelli del modulo o scrivendone uno nuovo con ciò che deve crescere, e l'atlante lo tiene; scritto, non cambia più. In un quartiere ogni edificio come si vede tira la sua tipologia, mai la stessa di un vicino se ce n'è un'altra (T595, ADR-0302). In un mondo coi pianeti un quartiere è di una **fascia** (`band`): le città di un pianeta tirano solo i suoi, il primo scritto per il pianeta quando un suo luogo è il primo complesso, dal Cartografo o, coi modelli locali, dalla regola del kernel (un quartiere della terra coi pesi tirati di nuovo dal seme del pianeta); mai uno della terra o di un altro pianeta (T597, ADR-0304).
 - **Dove vive**: `src/kernel/complex.ts`, `src/kernel/agents/quarters.ts`, `src/kernel/kernel.ts`, `tools/bricks/massings.ts`
 - **Da non usare**: «concentrazione» come nome nel codice, «distretto», «rione» per il concetto (è un nome del mondo)
-- **Fermo**: `quarters` dei manifest e i loro campi (`name`, `concept`, `massings`, `typologies`, `variants`), `Region.quarter` dell'atlante, `structures[].quarter` dei piani, gli id `complex-<ambientazione>-<massa>.<quartiere>`.
+- **Fermo**: `quarters` dei manifest e i loro campi (`name`, `concept`, `massings`, `typologies`, `variants`, `band`), `Region.quarter` dell'atlante, `structures[].quarter` dei piani, gli id `complex-<ambientazione>-<massa>.<quartiere>`.
+
+### Sala della stazione
+- **Inglese**: `MassingSpec`, `MassingBody`, `MASSING_BODIES`, `complexDrawn`
+- **Definizione**: il complesso di un luogo di una stazione del vuoto (D11 A di T568): la massa `station` del modulo dei complessi (`body: station`, sul lotto di un luogo), una sala di due piani con la tromba delle scale dentro e la **cupola** per tetto, i moduli bassi dello scafo accanto dove l'ambientazione lascia un edificio di un piano, staccati, e le **passerelle** che da un edificio vanno dritte al bordo del lotto, sul pavimento della stazione. Sta solo su un luogo tutto di pavimento di una stazione, e lì solo una massa di stazione; mai su un asteroide, mai alla partenza (T597, ADR-0304).
+- **Dove vive**: `src/kernel/complex.ts`, `src/kernel/kernel.ts`, `tools/bricks/massings.ts`
+- **Da non usare**: «molo» o «attracco» per le passerelle (l'approdo della capsula è un'altra cosa, sul bordo della stazione), «base»
+- **Fermo**: `body` delle `massings` dei manifest, la massa `station` e le tipologie `stazione-cupola` e `stazione-modulo` del seme.
+
+### Cupola
+- **Inglese**: `domeXml`, `DOME`, `ROOF_SHAPES`
+- **Definizione**: il tetto di una tipologia (`roof: dome`) che il passo dei tetti alza sull'ellisse dentro il contorno della cima di un edificio: il tamburo dritto, poi il guscio che si chiude, ripido in basso e più piatto in cima, a fasce dei due colori del tetto; il solaio attorno resta un solaio. Un programma MarkovJunior del kernel come gli altri tetti (T597, ADR-0304).
+- **Dove vive**: `src/kernel/complexpasses.ts`, `src/kernel/complex.ts`
+- **Da non usare**: «volta» (è dentro), «calotta»
+- **Fermo**: il valore `dome` di `roof` nelle `typologies`.
 
 ### Variante di un vano
 - **Inglese**: `variantOf`, `VARIANT_FAMILIES`, `variantProblems`, `wearVariants`, `writeBrick`, `variantBase`

@@ -228,6 +228,15 @@ export function cellHeight(def: Pick<TerrainDef, 'layer' | 'solid'> | undefined,
 }
 
 /**
+ * How high a cell where a complex stands is over its ground (T597, M7): near, where a cell is a few places, the complex as tall as it is
+ * (`tall`, tiles); farther, a step over the rock, so that from afar the towns of a planet read on its globe as the highest voxels.
+ */
+export const COMPLEX_NEAR = 64;
+export function complexRise(cell: number, tall: number): number {
+  return cell <= COMPLEX_NEAR ? Math.max(0, tall) : 3.5 * Math.min(cell * 0.12, 0.25 + cell * 0.04);
+}
+
+/**
  * The level a viewer wants at a distance (tiles) with a pixel of `pixel` radians: the one whose cells look about `PX` pixels wide there, as a
  * fraction (its part over the whole is how far the next finer one has faded in). Clamped to the levels.
  */

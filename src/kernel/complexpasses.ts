@@ -463,7 +463,7 @@ export function dressFacades(v: ComplexVoxels, m: ComplexMassing, buildings: rea
 
 // ---------------------------------------------------------------- the roofs
 
-export const ROOF_KINDS = ['terrace', 'hipped', 'pitched-x', 'pitched-y'] as const;
+export const ROOF_KINDS = ['terrace', 'hipped', 'pitched-x', 'pitched-y', 'dome'] as const;
 export type RoofKind = (typeof ROOF_KINDS)[number];
 
 export interface RoofPlan {
@@ -509,6 +509,7 @@ export function roofPlans(m: ComplexMassing, buildings: readonly ComplexBuilding
       let kind: RoofKind;
       if (isReached) kind = 'terrace';
       else if (b.typology.roof === 'hipped') kind = 'hipped';
+      else if (b.typology.roof === 'dome') kind = 'dome';
       else {
         const xs = bays.map((p) => p[0]), ys = bays.map((p) => p[1]);
         const w = Math.max(...xs) - Math.min(...xs) + 1, d = Math.max(...ys) - Math.min(...ys) + 1;
@@ -520,8 +521,46 @@ export function roofPlans(m: ComplexMassing, buildings: readonly ComplexBuilding
   return out;
 }
 
+/**
+ * The program of a dome (T597, M7: the halls of a station of the void): on its round footprint (the kernel's, the ellipse in the outline of the
+ * building's top) the drum rises straight, then the shell closes in, steep at first and flatter at the top (a voxel in for two up, for one,
+ * for two in), the bands of its panes in turn. A level at a time, as the other roofs.
+ */
+export function domeXml(drum: number, steep: number): string {
+  const ring = (r: number, center: string, write: string) => {
+    const n = 2 * r + 1;
+    const layer = (fn: (x: number, y: number) => string) => [...Array(n)].map((_v, y) => [...Array(n)].map((_w, x) => fn(x, y)).join('')).join('/');
+    const at = (x: number, y: number) => x === r && y === r;
+    return `<rule in="${layer((x, y) => (at(x, y) ? '.' : '*'))} ${layer((x, y) => (at(x, y) ? center : 'U'))}" out="${layer((x, y) => (at(x, y) ? write : '*'))} ${layer(() => '*')}"/>`;
+  };
+  const straight = `<all>
+    <rule in=". [ub]" out="a *"/>
+    <rule in=". a" out="b *"/>
+  </all>`;
+  return `<sequence values="Oxucdgabwk" symmetry="()">
+  <union symbol="U" values="uabx"/>
+  <!-- the drum: the footprint rises straight -->
+  ${straight.replace('<all>', `<all steps="${drum}">`)}
+  <!-- the shell, steep: a level straight, a level in, ${steep} times -->
+  ${[...Array(steep)].map(() => `${straight.replace('<all>', '<all steps="1">')}
+  <all steps="1">
+    ${ring(1, '[ub]', 'a')}
+    ${ring(1, 'a', 'b')}
+  </all>`).join('\n  ')}
+  <!-- then a voxel in for one up, ${steep} times, and the crown, flatter -->
+  <all steps="${steep}">
+    ${ring(1, '[ub]', 'a')}
+    ${ring(1, 'a', 'b')}
+  </all>
+  <all>
+    ${ring(2, '[ub]', 'a')}
+    ${ring(2, 'a', 'b')}
+  </all>
+</sequence>`;
+}
+
 /** The program of a roof of a kind and a slope (a voxel up for one inward, or for two). */
-export function roofXml(kind: Exclude<RoofKind, 'terrace'>, slope: 1 | 0.5): string {
+export function roofXml(kind: Exclude<RoofKind, 'terrace' | 'dome'>, slope: 1 | 0.5): string {
   const r = slope === 1 ? 1 : 2;
   const n = 2 * r + 1;
   // The window of a rule: n × n under the hipped roof, n along y (the ridge along x) or along x (the ridge along y) under the pitched one.
@@ -562,9 +601,12 @@ const roofPrograms = new Map<string, ReturnType<typeof compileMjx>>();
 function roofProgramOf(kind: Exclude<RoofKind, 'terrace'>, slope: 1 | 0.5) {
   const k = `${kind}|${slope}`;
   let p = roofPrograms.get(k);
-  if (!p) roofPrograms.set(k, (p = compileMjx(roofXml(kind, slope), { size: [64, 64, 64] })));
+  if (!p) roofPrograms.set(k, (p = compileMjx(kind === 'dome' ? domeXml(DOME.drum, DOME.steep) : roofXml(kind, slope), { size: [64, 64, 64] })));
   return p;
 }
+
+/** The dome of a hall (T597): the voxels of its drum, the steep steps of its shell; its height, a share of its round footprint's width. */
+export const DOME = { drum: 6, steep: 5, height: 0.62 } as const;
 
 export interface RoofRun {
   plans: RoofPlan[];
@@ -598,7 +640,8 @@ export function roofComplex(v: ComplexVoxels, m: ComplexMassing, plans: readonly
     let slope: 1 | 0.5 = a.slope;
     const room = g.Z - z0 - 1;
     if (slope === 1 && depth / 2 + 10 > room) slope = 0.5;
-    const top = Math.min(g.Z, z0 + Math.ceil((slope * depth) / 2) + 14);
+    const dome = plan.kind === 'dome';
+    const top = Math.min(g.Z, z0 + (dome ? Math.ceil(depth * DOME.height) + 4 : Math.ceil((slope * depth) / 2) + 14));
     const ox = bx0 * C, oy = by0 * C;
     const W = (bx1 - bx0 + 1) * C, D = (by1 - by0 + 1) * C, Z = top - z0;
     if (Z < 4) continue;
@@ -622,13 +665,16 @@ export function roofComplex(v: ComplexVoxels, m: ComplexMassing, plans: readonly
       if (own.has(`${bx},${by}`)) return false;
       return !builtRole(m.letter(bx, by, plan.layer));
     };
-    const eave = plan.kind === 'hipped' ? [true, true, true, true] : plan.kind === 'pitched-x' ? [false, true, false, true] : [true, false, true, false];
+    const eave = dome ? [false, false, false, false] : plan.kind === 'hipped' ? [true, true, true, true] : plan.kind === 'pitched-x' ? [false, true, false, true] : [true, false, true, false];
     const foot = (x: number, y: number) => {
       if (x < 0 || y < 0 || x >= W || y >= D) return;
       if (cellsOf[x + y * W] === L('.')) cellsOf[x + y * W] = L('u');
     };
+    // A dome stands on the ellipse inside the outline of its bays (a voxel in from their edge), round; the slab around it stays a slab.
+    const ex = ((bx1 - bx0 - 1) * C) / 2 - 1, ey = ((by1 - by0 - 1) * C) / 2 - 1;
+    const round = (x: number, y: number) => ((x + 0.5 - C - ex - 1) / ex) ** 2 + ((y + 0.5 - C - ey - 1) / ey) ** 2 <= 1;
     for (const [bx, by] of plan.bays) {
-      for (let y = 0; y < C; y++) for (let x = 0; x < C; x++) cellsOf[(bx - bx0) * C + x + ((by - by0) * C + y) * W] = L('u');
+      for (let y = 0; y < C; y++) for (let x = 0; x < C; x++) if (!dome || round((bx - bx0) * C + x, (by - by0) * C + y)) cellsOf[(bx - bx0) * C + x + ((by - by0) * C + y) * W] = L('u');
       for (let d = 0; d < 4; d++) {
         if (!eave[d] || !isOpen(bx + DXs[d], by + DYs[d])) continue;
         for (let k = 0; k < C; k++)
@@ -676,13 +722,13 @@ export function roofComplex(v: ComplexVoxels, m: ComplexMassing, plans: readonly
     // Back into the complex, in the building's palette.
     const code = (key: string, name: string, color: string) => v.colours.code(`${a.id}:roof:${key}`, name, color);
     const write: Record<string, number> = {
-      u: code('a', 'tegole', a.palette.roof),
-      a: code('a', 'tegole', a.palette.roof),
-      b: code('b', 'tegole', a.palette.roof2),
+      u: code('a', dome ? 'cupola' : 'tegole', a.palette.roof),
+      a: code('a', dome ? 'cupola' : 'tegole', a.palette.roof),
+      b: code('b', dome ? 'cupola' : 'tegole', a.palette.roof2),
       w: code('w', 'timpano', a.palette.wall),
       d: code('w', 'timpano', a.palette.wall),
       c: code('c', 'comignolo', a.palette.wall2),
-      k: code('k', 'comignolo', a.palette.trim),
+      k: code('k', dome ? 'lanterna' : 'comignolo', a.palette.trim),
       g: v.colours.code('shared:glass', 'vetro', '4f7fa8'),
     };
     for (let z = 0; z < Z; z++)

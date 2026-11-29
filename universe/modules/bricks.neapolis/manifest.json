@@ -1462,6 +1462,15 @@
           "min": 0.5
         }
       }
+    },
+    {
+      "name": "station",
+      "concept": "una sala della stazione con la cupola",
+      "ground": "lot",
+      "program": "massings/station.xml",
+      "layers": 5,
+      "weight": 1,
+      "body": "station"
     }
   ],
   "typologies": [
@@ -1840,6 +1849,80 @@
         "wall": "8f8a80",
         "trim": "6b675f",
         "roof": "6e6a64"
+      }
+    },
+    {
+      "pitch": 1,
+      "sill": 5,
+      "height": 20,
+      "width": 20,
+      "balconies": "none",
+      "courses": false,
+      "cornice": "none",
+      "plinth": "none",
+      "ground": "dwelling",
+      "roof": "dome",
+      "slope": 1,
+      "dormers": false,
+      "chimneys": 0,
+      "timber": false,
+      "texture": "concrete",
+      "signs": false,
+      "id": "stazione-cupola",
+      "name": "sala della stazione: pannelli di cemento chiaro, vetrate, la cupola di vetro azzurro",
+      "use": "dwelling",
+      "window": "glazing",
+      "mezzanine": false,
+      "palette": {
+        "wall2": "a8a6a0",
+        "frame": "303438",
+        "shutter": "2a6b34",
+        "roof2": "6e98b0",
+        "terrace": "b8b6b0",
+        "core": "bcbab4",
+        "slab": "a89880",
+        "accent": "d08a3a",
+        "sign": "7a2e22",
+        "wall": "c8c6c0",
+        "trim": "68666a",
+        "roof": "86aec4"
+      }
+    },
+    {
+      "pitch": 1,
+      "sill": 9,
+      "height": 12,
+      "width": 10,
+      "balconies": "none",
+      "courses": true,
+      "cornice": "none",
+      "plinth": "none",
+      "ground": "dwelling",
+      "roof": "hipped",
+      "slope": 0.5,
+      "dormers": false,
+      "chimneys": 0,
+      "timber": false,
+      "texture": "concrete",
+      "signs": false,
+      "id": "stazione-modulo",
+      "name": "modulo dello scafo: pannelli chiari a strisce arancio, finestre quadrate incorniciate",
+      "use": "dwelling",
+      "window": "framed",
+      "mezzanine": false,
+      "palette": {
+        "wall2": "b4b2ac",
+        "frame": "303438",
+        "shutter": "2a6b34",
+        "roof2": "7c7e82",
+        "terrace": "b8b6b0",
+        "core": "c4c2bc",
+        "slab": "a89880",
+        "accent": "c87a34",
+        "sign": "7a2e22",
+        "wall": "d4d2cc",
+        "trim": "c87a34",
+        "roof": "8a8c90"
       }
     }
   ],

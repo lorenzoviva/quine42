@@ -2395,6 +2395,11 @@ ADR-0123. Un programma sonoro è un programma MarkovJunior con `<sound>` sulla r
   onde dall'attributo `seaPhase` (`swellPhases`, in doppia precisione) e la schiuma da `foamPhase`; la scia relativa al primo sbuffo.
 - **Le misure** (`lab/scripts/misura-frame.mjs --viaggio <universo>`): sono nell'ADR-0236; i long task del viaggio cadono dopo il salto, quando
   arrivano i luoghi nuovi del pianeta, come in un caricamento a freddo.
+- **I complessi nel globo** (ADR-0304, T597): `Kernel.planetComplexAt(k, x, y)` dice, per il punto che una cella campiona, la massa che il luogo
+  ha (il piano di un luogo pianificato e caricato) o avrebbe (il primo tiro di `askComplex`, `complexDrawn`, puro, su una parte `GLOBE_SETTLED`
+  dei luoghi, coi pesi del primo quartiere del pianeta): i piani, l'altezza di un piano, il colore del muro della tipologia più pesata.
+  `levelGeometry` alza la cella sopra il suo suolo (`complexRise`: fino a `COMPLEX_NEAR` caselle quanto il complesso è alto, oltre un gradino
+  sopra la roccia) col colore del muro. Solo disegno: fuori dalla cache dei livelli e dal filo.
 - **Test**: `tests/pianeti.test.ts` (la natura, le fasce, la terra e il rilievo, lo spazioporto, il viaggio, il filo, i livelli, l'origine mobile).
 - **Riepilogo pianeti, spazioporto, viaggio, LOD e origine mobile** (ADR-0236, T449, la via C1 di D64): fasce lontane dello stesso piano (`nature.planets`, solo nel vuoto, al più 8; la fascia 0 è l'orbita; `bandOf`, `natureAt`), la terra del generatore attorno al loro centro col loro seme (`planetLocal`, `planetTile`), il loro rilievo col loro mare al livello del mondo (`BandedRelief`), la loro gravità, il loro cielo e il loro giorno; lo spazioporto con la capsula (`planetDock`); il viaggio ai comandi di un veicolo del vuoto («Rotta per …», `travelTo`, `transit` del veicolo, 16 s, a metà il kernel sposta lo scorrimento del tappeto di chi è a bordo e mai la sua posizione nel cerchio); a schermo il veicolo sale sopra il corpo lasciato e scende sull'altro, il globo a livelli di dettaglio precalcolati nelle pause e tenuti nel browser (`PlanetLod`, `src/render/planet.ts`), il più fine che entra a retino complementare sul più grosso, i luoghi veri sotto le 160 caselle; l'origine mobile del renderer (i vertici di un luogo relativi al suo angolo, le fasi delle onde in doppia precisione, il taglio relativo); `tests/pianeti.test.ts`
 
@@ -3078,6 +3083,20 @@ in tre punti: la collisione, la rete di ogni luogo quando il suo piano si stende
   (`PropRecord.model`), la forma quanti (`ComplexInfo.props`, `ComplexInfo.variants`). Se il collaudo del seme perde qualcosa coi modelli e le
   varianti, i vani accanto tornano come il set li ha, poi tutti (`buildComplex`): mai un complesso peggiore di prima. Misure e foto:
   `npx vite-node lab/scripts/strutture-quartieri.ts -- --foto`, in `lab/strutture-modulari/quartieri/`. I test: `tests/quarters.test.ts`.
+- **I pianeti e le stazioni** (ADR-0304, T597, M7; D11 A di T568): un quartiere può dire la sua **fascia** (`QuarterSpec.band`, 0-8,
+  `quartersOfBand`): in un mondo coi pianeti un luogo tira solo quelli della sua fascia, in uno senza solo quelli senza fascia; il set resta
+  condiviso. Su un pianeta (`quarterFor`) una regione sceglie fra i quartieri del pianeta (il nuovo prende la fascia), un luogo fuori dalle
+  regioni ha il primo quartiere del pianeta, chiesto al Cartografo come per una regione (`bandRegion`: il nome e la natura del pianeta) o, senza
+  risposta che regge e coi modelli locali, la regola del kernel (`bandQuarterRule`: un quartiere della terra tirato dal seme del pianeta coi pesi
+  tirati di nuovo); al Cartografo vanno solo i quartieri della fascia e le masse delle città. Mai un complesso attorno all'approdo di un pianeta
+  (`complexFar`). La **sala della stazione**: una massa con `body: station` (`MASSING_BODIES`, solo `ground: lot`) sta solo su una stazione e lì
+  sola (`massingFor(…, body)`); in `askComplex` un luogo dell'orbita di un mondo del vuoto tutto di pavimento di una stazione tira il complesso
+  (`complexDrawn`) e veste la massa della stazione, qualunque ambiente abbia, senza quartiere; un asteroide mai. Il seme (`stationXml`, la massa
+  `station` di ogni modulo, le tipologie `stazione-cupola` e `stazione-modulo` in coda): la sala di 3 × 3 vani e due piani con la scala dentro e
+  la **cupola**, i moduli bassi dello scafo dove l'ambientazione lascia un piano solo, le passerelle dritte al bordo del lotto; gli approdi delle
+  capsule restano del kernel. La cupola è un tetto delle tipologie (`roof: dome`, `ROOF_SHAPES`): `roofComplex` la alza sull'ellisse dentro il
+  contorno della cima col programma `domeXml` (`DOME`: il tamburo, il guscio ripido, a 45°, poi piatto). Misure e foto:
+  `npx vite-node lab/scripts/strutture-stazione.ts -- --foto`, in `lab/strutture-modulari/stazione/`. I test: `tests/stazioni-pianeti.test.ts`.
 
 <a id="taglie"></a>
 ## Le taglie

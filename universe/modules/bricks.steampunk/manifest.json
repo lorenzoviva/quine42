@@ -1276,6 +1276,15 @@
       "program": "massings/workshops-block.xml",
       "layers": 5,
       "weight": 1
+    },
+    {
+      "name": "station",
+      "concept": "una sala della stazione con la cupola",
+      "ground": "lot",
+      "program": "massings/station.xml",
+      "layers": 5,
+      "weight": 1,
+      "body": "station"
     }
   ],
   "typologies": [
@@ -1436,6 +1445,43 @@
         "wall": "b89058",
         "trim": "2b2b2b",
         "roof": "5a5a5e"
+      }
+    },
+    {
+      "pitch": 1,
+      "sill": 6,
+      "height": 18,
+      "width": 10,
+      "balconies": "none",
+      "courses": true,
+      "cornice": "plain",
+      "plinth": "stone",
+      "ground": "dwelling",
+      "roof": "dome",
+      "slope": 1,
+      "dormers": false,
+      "chimneys": 0,
+      "timber": false,
+      "texture": "brick",
+      "signs": false,
+      "id": "stazione-cupola",
+      "name": "sala della stazione di ferro scuro e ottone, alte finestre ad arco, la cupola di vetro a costoloni",
+      "use": "dwelling",
+      "window": "arched",
+      "mezzanine": false,
+      "palette": {
+        "wall2": "4e4842",
+        "frame": "2b2b2b",
+        "shutter": "2b2b2b",
+        "roof2": "b08a3a",
+        "terrace": "6a5a4a",
+        "core": "4e4038",
+        "slab": "4e3e30",
+        "accent": "b08a3a",
+        "sign": "7a2e22",
+        "wall": "584a40",
+        "trim": "b08a3a",
+        "roof": "96b8b4"
       }
     }
   ],

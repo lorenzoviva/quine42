@@ -11,8 +11,9 @@
 
 import * as THREE from 'three';
 import type { Kernel } from '../kernel/kernel';
-import { cellHeight, globePoint, GLOBE_RADIUS, LOD_CELLS, LOD_VERSION, lodCell, lodPoint, lodWanted, onGlobe, PlanetLod, planetPlace } from '../kernel/planets';
+import { cellHeight, complexRise, globePoint, GLOBE_RADIUS, LOD_CELLS, LOD_VERSION, lodCell, lodPoint, lodWanted, onGlobe, PlanetLod, planetPlace } from '../kernel/planets';
 import { LEVEL } from '../kernel/relief';
+import { BRICK_VPT } from '../kernel/bricks';
 import { SUN_FROM } from './cartoon';
 import { Stars } from './stars';
 
@@ -77,6 +78,8 @@ export function levelGeometry(k: Kernel, band: number, L: number, codes: string)
   const pal = k.palette;
   const cells = [...codes];
   const heights = new Float64Array(N * N).fill(NaN);
+  // The complexes the kernel says stand where a cell samples (T597): their walls' colour, raised over the ground (`complexRise`).
+  const built = new Map<number, string>();
   for (let j = 0; j < N; j++)
     for (let i = 0; i < N; i++) {
       const code = cells[j * N + i];
@@ -84,7 +87,13 @@ export function levelGeometry(k: Kernel, band: number, L: number, codes: string)
       const def = pal[code];
       const [px, py] = lodPoint(L, i, j);
       const relief = c <= 256 ? (Math.max(sea, k.relief.level(x0 + Math.floor(px), Math.floor(py))) - sea) * LEVEL : 0;
-      heights[j * N + i] = def?.layer === 'liquid' ? 0 : cellHeight(def, c, relief);
+      if (def?.layer === 'liquid') {
+        heights[j * N + i] = 0;
+        continue;
+      }
+      const town = def?.layer === 'void' ? undefined : k.planetComplexAt(band, Math.floor(px), Math.floor(py));
+      if (town) built.set(j * N + i, town.color);
+      heights[j * N + i] = town ? cellHeight({ layer: 'ground', solid: false }, c, relief) + complexRise(c, (town.storeys * town.storey) / BRICK_VPT) : cellHeight(def, c, relief);
     }
   const pos: number[] = [], nor: number[] = [], col: number[] = [], cell: number[] = [];
   const a = new THREE.Vector3(), b = new THREE.Vector3(), d = new THREE.Vector3(), n = new THREE.Vector3();
@@ -105,11 +114,12 @@ export function levelGeometry(k: Kernel, band: number, L: number, codes: string)
       const h = heights[j * N + i]!;
       if (Number.isNaN(h)) continue;
       const def = pal[cells[j * N + i]!];
+      const town = built.get(j * N + i);
       const u0 = (i - N / 2) * c, v0 = (j - N / 2) * c, u1 = u0 + c, v1 = v0 + c;
       const cu = u0 + c / 2, cv = v0 + c / 2;
       const shade = 0.94 + ((i * 7 + j * 13) % 9) / 100;
-      quad([globePoint(u0, v0, h), globePoint(u0, v1, h), globePoint(u1, v1, h), globePoint(u1, v0, h)], rgbOf(def?.color, shade), cu, cv);
-      const side = rgbOf(def?.color, 0.7 * shade);
+      quad([globePoint(u0, v0, h), globePoint(u0, v1, h), globePoint(u1, v1, h), globePoint(u1, v0, h)], rgbOf(town ?? def?.color, shade), cu, cv);
+      const side = rgbOf(town ?? def?.color, 0.7 * shade);
       for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
         const ni = i + di, nj = j + dj;
         const inside = ni >= 0 && nj >= 0 && ni < N && nj < N;

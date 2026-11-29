@@ -45,9 +45,9 @@ const complex = (setting: string, massing: string, seed = 1, storey?: number): C
 describe('il formato: le masse e le tipologie accanto al set, nel modulo (D9)', () => {
   it('ogni set del seme ha le sue masse, le sue tipologie e l’altezza dei suoi piani; il validatore le controlla', () => {
     expect(modules.map((m) => m.setting)).toEqual(['aurora', 'neapolis', 'steampunk']);
-    expect(mod('neapolis').massings.map((m) => `${m.name}:${m.ground}:${m.layers}`)).toEqual(['lot:lot:5', 'villa:lot:4', 'tower:lot:11', 'block:block:5']);
-    expect(mod('aurora').massings.map((m) => m.ground)).toEqual(['lot', 'block']);
-    expect(modules.map((m) => m.typologies.length)).toEqual([4, 10, 4]);
+    expect(mod('neapolis').massings.map((m) => `${m.name}:${m.ground}:${m.layers}`)).toEqual(['lot:lot:5', 'villa:lot:4', 'tower:lot:11', 'block:block:5', 'station:lot:5']);
+    expect(mod('aurora').massings.map((m) => m.ground)).toEqual(['lot', 'block', 'lot']);
+    expect(modules.map((m) => m.typologies.length)).toEqual([6, 12, 5]);
     expect(modules.map((m) => m.storey)).toEqual([32, 32, 34]);
     for (const m of modules) for (const t of m.typologies) expect(['dwelling', 'shop', 'tavern', 'saloon', 'bar', 'restaurant', 'inn']).toContain(t.use);
     const v = new Validator({ check: () => undefined } as never);
