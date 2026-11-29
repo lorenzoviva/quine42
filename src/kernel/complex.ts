@@ -77,6 +77,64 @@ export interface MassingSpec {
   weight?: number;
   /** The flow of before (T543's massing, measured under it): absent, the contract's semantics. */
   flow?: 'ours';
+  /**
+   * What it promises of its buildings (T594, M4): the kernel measures it on the seeds of proof and a massing that breaks them does not come in
+   * (`proveMassing`, massing.ts); beside the module's `premises`, the author's for the universe, which every massing of the module keeps.
+   */
+  premises?: MassingPremises;
+}
+
+/** A bound of a premise: absent, no bound on that side. */
+export interface PremiseBound {
+  min?: number;
+  max?: number;
+}
+
+/**
+ * The premises of a massing (T594, M4; the author's of 28/11: how tall, apart or side by side, how much green, how large), measured on the
+ * massing's letters (massing.ts, `measureMassing`): `storeys` and `footprint` hold for every building of every seed (storeys of rooms, bays
+ * of ground), `buildings` for every seed; `touching` (the share of the buildings with a column beside another's) and `green` (the share of
+ * the open ground inside the ring that is a garden) on average over the seeds.
+ */
+export interface MassingPremises {
+  storeys?: PremiseBound;
+  footprint?: PremiseBound;
+  buildings?: PremiseBound;
+  touching?: PremiseBound;
+  green?: PremiseBound;
+}
+export const PREMISE_KEYS = ['storeys', 'footprint', 'buildings', 'touching', 'green'] as const;
+/** The range of every premise: the shares 0-1, the storeys up to the layers, the bays up to a block's, the buildings to a hundred. */
+export const PREMISE_RANGE: Readonly<Record<(typeof PREMISE_KEYS)[number], { lo: number; hi: number; whole: boolean }>> = {
+  storeys: { lo: 0, hi: 12, whole: true },
+  footprint: { lo: 1, hi: 225, whole: true },
+  buildings: { lo: 1, hi: 100, whole: true },
+  touching: { lo: 0, hi: 1, whole: false },
+  green: { lo: 0, hi: 1, whole: false },
+};
+
+/** What is wrong with premises (rule 2): known keys, bounds in their range, the min under the max. */
+export function premisesErrors(raw: unknown, at = 'premises'): string[] {
+  if (!isObj(raw)) return [`${at}: un oggetto`];
+  const out: string[] = [];
+  for (const [k, v] of Object.entries(raw)) {
+    const r = PREMISE_RANGE[k as (typeof PREMISE_KEYS)[number]];
+    if (!r) {
+      out.push(`${at}: ${k} non è una premessa (${PREMISE_KEYS.join(', ')})`);
+      continue;
+    }
+    if (!isObj(v) || Object.keys(v).some((x) => x !== 'min' && x !== 'max') || (v.min === undefined && v.max === undefined)) {
+      out.push(`${at}.${k}: { min, max }, almeno uno`);
+      continue;
+    }
+    for (const side of ['min', 'max'] as const) {
+      const n = v[side];
+      if (n === undefined) continue;
+      if (typeof n !== 'number' || !Number.isFinite(n) || n < r.lo || n > r.hi || (r.whole && !Number.isInteger(n))) out.push(`${at}.${k}.${side}: ${r.whole ? 'un intero' : 'un numero'} da ${r.lo} a ${r.hi}`);
+    }
+    if (typeof v.min === 'number' && typeof v.max === 'number' && v.min > v.max) out.push(`${at}.${k}: min oltre max`);
+  }
+  return out;
 }
 
 export const WINDOW_KINDS = ['shutters', 'framed', 'ribbon', 'glazing', 'small', 'twin', 'arched', 'porthole'] as const;
@@ -167,6 +225,7 @@ export function massingsErrors(raw: unknown): string[] {
     if (!whole(m.layers, 2, COMPLEX_LIMITS.layers)) out.push(`${at}: layers, un intero da 2 a ${COMPLEX_LIMITS.layers}`);
     if (m.weight !== undefined && (typeof m.weight !== 'number' || !Number.isFinite(m.weight) || m.weight < 0 || m.weight > 100)) out.push(`${at}: weight un numero da 0 a 100`);
     if (m.flow !== undefined && m.flow !== 'ours') out.push(`${at}: flow, solo "ours" (il flusso di prima)`);
+    if (m.premises !== undefined) out.push(...premisesErrors(m.premises, `${at}: premises`));
   }
   return out;
 }
@@ -206,8 +265,12 @@ export function typologiesErrors(raw: unknown): string[] {
 }
 
 /** What is wrong with the complexes a manifest says: its massings and typologies, and the storey of its set (`bricks.storey`). */
-export function complexErrors(m: { bricks?: unknown; massings?: unknown; typologies?: unknown }): string[] {
+export function complexErrors(m: { bricks?: unknown; massings?: unknown; typologies?: unknown; premises?: unknown }): string[] {
   const out: string[] = [];
+  if (m.premises !== undefined) {
+    if (m.massings === undefined) out.push('premises sta accanto a massings: le premesse delle masse del modulo');
+    out.push(...premisesErrors(m.premises));
+  }
   if ((m.massings !== undefined || m.typologies !== undefined) && m.bricks === undefined) out.push('massings e typologies stanno accanto a bricks, nel modulo del set strutturale');
   if (m.massings !== undefined) out.push(...massingsErrors(m.massings));
   if (m.typologies !== undefined) out.push(...typologiesErrors(m.typologies));
@@ -229,6 +292,8 @@ export interface ComplexModule {
   massings: MassingSpec[];
   typologies: TypologySpec[];
   storey: number;
+  /** The author's premises for the universe (T594): what every massing of the module keeps, beside its own. */
+  premises?: MassingPremises;
 }
 
 /** The modules of a universe that make complexes (a valid set, massings and typologies), in the order of their ids. */
@@ -247,7 +312,7 @@ export function complexModules(files: FileMap): ComplexModule[] {
     if (brickSetErrors(raw.bricks).length || complexErrors(raw).length) continue;
     const spec = raw.bricks as unknown as BrickSetSpec;
     const storey = typeof (raw.bricks as Record<string, unknown>).storey === 'number' ? ((raw.bricks as Record<string, unknown>).storey as number) : STOREY;
-    out.push({ id: String(raw.id), dir: path.slice(0, -'manifest.json'.length), setting: spec.setting, spec, massings: raw.massings as MassingSpec[], typologies: raw.typologies as TypologySpec[], storey });
+    out.push({ id: String(raw.id), dir: path.slice(0, -'manifest.json'.length), setting: spec.setting, spec, massings: raw.massings as MassingSpec[], typologies: raw.typologies as TypologySpec[], storey, ...(isObj(raw.premises) ? { premises: raw.premises as MassingPremises } : {}) });
   }
   return out;
 }

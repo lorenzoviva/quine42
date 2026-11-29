@@ -12,40 +12,10 @@
 
 import type { Setting } from './builders';
 
-/** The first number of the buildings' symbols: `#100 + 4k + h` (k the typology, h the class it was drawn for). */
-export const FIRST_SYMBOL = 100;
-
-export interface Draw {
-  typologies: Array<{ id: string; weight: number }>;
-}
-
-/**
- * The choice, a MarkovJunior node on the layer of the buildings: a building whose columns hold one of `classes[h]` not yet chosen gets a
- * typology k, drawn by weight (`one`), and the symbol floods its columns of the same class (`all`): one symbol per building, before the wave.
- */
-export function choiceXml(draw: Draw, classes: string[], split: Record<number, number> = {}): { xml: string; symbols: string } {
-  const sym = (k: number, h: number) => `#${FIRST_SYMBOL + k * 4 + h}`;
-  const flood: string[] = [];
-  const seed: string[] = [];
-  draw.typologies.forEach((a, k) =>
-    classes.forEach((cls, h) => {
-      if (a.weight <= 0) return;
-      flood.push(`<rule in="${sym(k, h)}[${cls}]" out="${sym(k, h)}${sym(k, h)}"/>`);
-      seed.push(`<rule in="[${cls}]" out="${sym(k, h)}" p="${a.weight}"/>`);
-    }),
-  );
-  const used = draw.typologies.flatMap((a, k) => (a.weight > 0 ? classes.map((_c, h) => sym(k, h)) : []));
-  const colors = used.map((s) => `<color symbol="${s}" value="808080"/>`).join('\n    ');
-  // A class split into several buildings (the low palazzi of a row, each its own: they have no core to share).
-  const pre = Object.entries(split)
-    .map(([h, p]) => {
-      const k = Number(h);
-      const rules = draw.typologies.flatMap((a, i) => (a.weight > 0 ? [`<rule in="s" out="${sym(i, k)}" p="${a.weight}"/>`] : [])).join('\n    ');
-      return `<prl in="[${classes[k]}]" out="s" p="${p}" steps="1"/>\n  <one>\n    ${rules}\n  </one>\n  `;
-    })
-    .join('');
-  return { xml: `${pre}<markov>\n    ${colors}\n    <all>\n      ${flood.join('\n      ')}\n    </all>\n    <one>\n      ${seed.join('\n      ')}\n    </one>\n  </markov>`, symbols: used.join('') };
-}
+// The choice of the typologies is the kernel's (T594): the same node it adds to a massing the Architect writes.
+export { choiceXml, type Draw } from '../../src/kernel/massing';
+import { choiceXml, type Draw } from '../../src/kernel/massing';
+import type { MassingPremises } from '../../src/kernel/complex';
 
 // ---------------------------------------------------------------- neapolis: T543's insulae
 
@@ -193,19 +163,25 @@ function copyRules(letters: Record<string, string>, storeys: number): string {
 }
 
 /** The houses of aurora: apart, at most three storeys, the core in a corner or the «profferlo», gardens around, every roof pitched. */
-export function auroraXml(draw: Draw, o: { houses: number; storeys: number }): string {
+export function auroraXml(draw: Draw, o: { houses: number; storeys: number; stairs: number }): string {
   const choice = choiceXml(draw, ['a', 'b', 'c']);
+  // T594 (the author's of 29/11: too many outdoor stairs): the houses with the «profferlo» first and few (`stairs`), then the others.
+  const stairs = o.stairs
+    ? `<one steps="${o.stairs}">
+    ${placeRule(['bb', 'bb', 'bb'], 0.4, 0)}
+    ${placeRule(['bbb', 'bbb'], 0.4, 1)}
+    ${placeRule(['bb', 'bb'], 0.25, 0)}
+  </one>
+  `
+    : '';
   return `<sequence values="ASUOYGHBRFqQkKjJxuzZLabcdDeE${choice.symbols}" symmetry="(xy)">
   <!-- the houses, apart -->
-  <one steps="${o.houses}">
+  ${stairs}<one steps="${o.houses}">
     ${placeRule(['aaa', 'aaa', 'aaa'], 0.3)}
     ${placeRule(['bbb', 'dbb', 'Dbb'], 0.6)}
     ${placeRule(['ccc', 'ecc', 'Ecc'], 0.45)}
     ${placeRule(['aa', 'aa', 'aa'], 0.5)}
-    ${placeRule(['bb', 'bb', 'bb'], 0.4, 0)}
-    ${placeRule(['bbb', 'bbb'], 0.4, 1)}
     ${placeRule(['aa', 'aa'], 0.35)}
-    ${placeRule(['bb', 'bb'], 0.25, 0)}
   </one>
   <!-- the layer of the buildings: every house its class (the core's bays the house's) -->
   <prl>
@@ -235,7 +211,7 @@ export function auroraXml(draw: Draw, o: { houses: number; storeys: number }): s
 /** The workshops of steampunk: 3 × 3 and 3 × 4 footprints apart by a lane or a yard, two to four storeys, the turret on some. */
 export function steampunkXml(draw: Draw, o: { buildings: number; storeys: number }): string {
   const choice = choiceXml(draw, ['b', 'c', 'd']);
-  const LAND = 'efgimp', FLIGHT = 'rstuvw';
+  const LAND = 'efgimp', FLIGHT = 'rstovw';
   const kinds: Array<{ h: string; n: number; land: string; flight: string; turret: boolean }> = [];
   ['b', 'c', 'd'].forEach((h, i) => {
     kinds.push({ h, n: i + 2, land: LAND[i], flight: FLIGHT[i], turret: true });
@@ -247,6 +223,8 @@ export function steampunkXml(draw: Draw, o: { buildings: number; storeys: number
     const t = k.turret ? 0.45 : 0.55;
     place.push(placeRule([k.h.repeat(3), k.land + k.h.repeat(2), k.flight + k.h.repeat(2), k.h.repeat(3)], w34 * t));
     place.push(placeRule([k.h.repeat(3), k.land + k.h.repeat(2), k.flight + k.h.repeat(2)], w33 * t));
+    // T594: now and then the fire escape of dark iron on the front, where the massing puts it (the author's of 29/11), to the first storey.
+    if (!k.turret) place.push(placeRule([k.h.repeat(3), k.land + k.h.repeat(2), k.flight + k.h.repeat(2)], w33 * 0.2, 2));
   }
   const copy: Record<string, string> = { b: 'b', c: 'c', d: 'd' };
   for (const k of kinds) (copy[k.land] = k.h), (copy[k.flight] = k.h);
@@ -255,13 +233,14 @@ export function steampunkXml(draw: Draw, o: { buildings: number; storeys: number
     const n = 'bcd'.indexOf(h) + 2;
     up.push(`<rule in="${col([h, ...Array(n).fill('A')])}" out="${col(['H', ...Array(n - 1).fill('B'), 'F'])}"/>`);
   }
+  up.push(`<rule in="${col(['x', 'A'])}" out="${col(['x', 'z'])}"/>`, `<rule in="${col(['u', 'A'])}" out="${col(['u', 'Z'])}"/>`);
   for (const k of kinds) {
     const mid = Array(Math.max(0, k.n - 2)).fill('k');
     const midQ = Array(Math.max(0, k.n - 2)).fill('K');
     up.push(`<rule in="${col([k.land, ...Array(k.n).fill('A')])}" out="${col(['q', ...mid, ...(k.turret ? ['k', 'T'] : ['j', 'F'])])}"/>`);
     up.push(`<rule in="${col([k.flight, ...Array(k.n).fill('A')])}" out="${col(['Q', ...midQ, ...(k.turret ? ['K', 'V'] : ['J', 'F'])])}"/>`);
   }
-  return `<sequence values="ASUOYGHBRFqQkKTVjJbcd${LAND}${FLIGHT}${choice.symbols}" symmetry="(xy)">
+  return `<sequence values="ASUOYGHBRFqQkKTVjJxuzZLbcd${LAND}${FLIGHT}${choice.symbols}" symmetry="(xy)">
   <one steps="${o.buildings}">
     ${place.join('\n    ')}
   </one>
@@ -278,6 +257,7 @@ export function steampunkXml(draw: Draw, o: { buildings: number; storeys: number
   <all in="RF" out="RR"/>
   <prl in="U" out="Y"/>
   <prl in="O" out="S"/>
+  <prl in="L" out="S"/>
   ${choice.xml}
 </sequence>`;
 }
@@ -425,7 +405,20 @@ export interface ToolMassing {
   /** Its file in the module (two massings may share one: T543's insulae on a lot and on a block). */
   file: string;
   xml: string;
+  /** What it promises of its buildings (T594), beside the setting's `PREMISES`. */
+  premises?: MassingPremises;
 }
+
+/**
+ * The author's premises for every setting (T594, M4; the author's of 28/11, docs/design/strutture-modulari.md § 14.3), what every massing of
+ * the module keeps, the seed's and the Architect's: aurora never more than three storeys, small houses never stuck together, gardens around
+ * them; neapolis up to the tower of ten storeys; the steampunk in between, two to four storeys, workshops apart by a lane or a yard.
+ */
+export const PREMISES: Record<Setting, MassingPremises> = {
+  aurora: { storeys: { max: 3 }, footprint: { max: 12 }, touching: { max: 0 }, green: { min: 0.5 } },
+  neapolis: { storeys: { max: 10 } },
+  steampunk: { storeys: { min: 2, max: 4 }, footprint: { max: 16 }, touching: { max: 0 } },
+};
 
 /** The massings of a setting, with their programs. */
 export function massingsOf(setting: Setting): ToolMassing[] {
@@ -433,17 +426,17 @@ export function massingsOf(setting: Setting): ToolMassing[] {
   if (setting === 'neapolis') {
     const insulae = neapolisXml(draw(T, { 'palazzina-ocra': 0.3, 'palazzina-rosa': 0.25, 'palazzina-gialla': 0.2, 'palazzina-tufo': 0.15, popolare: 0.1 }));
     return [
-      { name: 'lot', concept: 'un isolato di palazzine', ground: 'lot', layers: 5, weight: 2, flow: 'ours', file: 'insulae', xml: insulae },
-      { name: 'villa', concept: 'una villetta di cemento', ground: 'lot', layers: 4, weight: 1, file: 'villa', xml: villaXml(draw(T, { villetta: 1 }), 4) },
-      { name: 'tower', concept: 'una torre di cemento', ground: 'lot', layers: 11, weight: 1, file: 'tower', xml: towerXml(draw(T, { torre: 1 }), 10) },
-      { name: 'block', concept: 'un quartiere di palazzine', ground: 'block', layers: 5, weight: 1, flow: 'ours', file: 'insulae', xml: insulae },
+      { name: 'lot', concept: 'un isolato di palazzine', ground: 'lot', layers: 5, weight: 2, flow: 'ours', file: 'insulae', xml: insulae, premises: { storeys: { max: 4 }, touching: { min: 0.5 } } },
+      { name: 'villa', concept: 'una villetta di cemento', ground: 'lot', layers: 4, weight: 1, file: 'villa', xml: villaXml(draw(T, { villetta: 1 }), 4), premises: { buildings: { max: 1 }, storeys: { max: 3 }, green: { min: 0.5 } } },
+      { name: 'tower', concept: 'una torre di cemento', ground: 'lot', layers: 11, weight: 1, file: 'tower', xml: towerXml(draw(T, { torre: 1 }), 10), premises: { buildings: { max: 1 }, storeys: { min: 8 } } },
+      { name: 'block', concept: 'un quartiere di palazzine', ground: 'block', layers: 5, weight: 1, flow: 'ours', file: 'insulae', xml: insulae, premises: { storeys: { max: 4 }, touching: { min: 0.5 } } },
     ];
   }
   if (setting === 'aurora') {
     const d = draw(T, { 'graticcio-bianco': 0.35, 'graticcio-ocra': 0.25, pietra: 0.25, 'intonaco-rosa': 0.2 });
     return [
-      { name: 'lot', concept: 'un gruppo di case con i giardini', ground: 'lot', layers: 5, weight: 1, file: 'houses-lot', xml: auroraXml(d, { houses: 6, storeys: 5 }) },
-      { name: 'block', concept: 'un borgo di case con i giardini', ground: 'block', layers: 5, weight: 1, file: 'houses-block', xml: auroraXml(d, { houses: 40, storeys: 5 }) },
+      { name: 'lot', concept: 'un gruppo di case con i giardini', ground: 'lot', layers: 5, weight: 1, file: 'houses-lot', xml: auroraXml(d, { houses: 6, storeys: 5, stairs: 0 }) },
+      { name: 'block', concept: 'un borgo di case con i giardini', ground: 'block', layers: 5, weight: 1, file: 'houses-block', xml: auroraXml(d, { houses: 40, storeys: 5, stairs: 2 }) },
     ];
   }
   const d = draw(T, { 'mattoni-rossi': 0.4, 'mattoni-bruni': 0.35, 'ferro-vetro': 0.25 });

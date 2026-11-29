@@ -857,8 +857,8 @@
         "indoor": false,
         "covered": false,
         "roles": {
-          "0,0,0": "YRx",
-          "0,1,0": "YRu",
+          "0,0,0": "x",
+          "0,1,0": "u",
           "0,0,1": "Az",
           "0,1,1": "AZ"
         },
@@ -1387,5 +1387,17 @@
         "roof": "5e9e8a"
       }
     }
-  ]
+  ],
+  "premises": {
+    "storeys": {
+      "min": 2,
+      "max": 4
+    },
+    "footprint": {
+      "max": 16
+    },
+    "touching": {
+      "max": 0
+    }
+  }
 }

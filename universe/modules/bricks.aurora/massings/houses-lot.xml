@@ -8,10 +8,7 @@
     <rule in="[USOL][USOL][USOL][USOL][USOL]/[USOL]UUU[USOL]/[USOL]UUU[USOL]/[USOL]UUU[USOL]/[USOL][USOL][USOL][USOL][USOL]" out="*****/*bbb*/*dbb*/*Dbb*/*****" p="0.6"/>
     <rule in="[USOL][USOL][USOL][USOL][USOL]/[USOL]UUU[USOL]/[USOL]UUU[USOL]/[USOL]UUU[USOL]/[USOL][USOL][USOL][USOL][USOL]" out="*****/*ccc*/*ecc*/*Ecc*/*****" p="0.45"/>
     <rule in="[USOL][USOL][USOL][USOL]/[USOL]UU[USOL]/[USOL]UU[USOL]/[USOL]UU[USOL]/[USOL][USOL][USOL][USOL]" out="****/*aa*/*aa*/*aa*/****" p="0.5"/>
-    <rule in="*[USOL]**/*[USO]**/[USOL][USO][USOL][USOL]/[USOL]UU[USOL]/[USOL]UU[USOL]/[USOL]UU[USOL]/[USOL][USOL][USOL][USOL]" out="*L**/*x**/*u**/*bb*/*bb*/*bb*/****" p="0.4"/>
-    <rule in="**[USOL]**/**[USO]**/[USOL][USOL][USO][USOL][USOL]/[USOL]UUU[USOL]/[USOL]UUU[USOL]/[USOL][USOL][USOL][USOL][USOL]" out="**L**/**x**/**u**/*bbb*/*bbb*/*****" p="0.4"/>
     <rule in="[USOL][USOL][USOL][USOL]/[USOL]UU[USOL]/[USOL]UU[USOL]/[USOL][USOL][USOL][USOL]" out="****/*aa*/*aa*/****" p="0.35"/>
-    <rule in="*[USOL]**/*[USO]**/[USOL][USO][USOL][USOL]/[USOL]UU[USOL]/[USOL]UU[USOL]/[USOL][USOL][USOL][USOL]" out="*L**/*x**/*u**/*bb*/*bb*/****" p="0.25"/>
   </one>
   <!-- the layer of the buildings: every house its class (the core's bays the house's) -->
   <prl>

@@ -2953,7 +2953,21 @@ in tre punti: la collisione, la rete di ogni luogo quando il suo piano si stende
   di 14 (`LEAST_BLOCK`, `complexShapeFor`) o un 2 × 2 col lotto di 30, gli altri tre col piano del kernel; mai fra le taglie rare né dove si chiede
   una gargantuesca, in una regione del master, alla partenza. Il Cartografo non lo scrive (M5 lo farà per regione).
 - **Ai client** (`src/session/files.ts`): `bricks`, `massings`, `typologies` del manifest e i programmi `bricks/`, `massings/` di un modulo col set
-  (`COMPLEX_FIELDS`, `COMPLEX_PROGRAM`). I test: `tests/complex.test.ts`.
+  (`COMPLEX_FIELDS`, `COMPLEX_PROGRAM`); le premesse del modulo restano a casa. I test: `tests/complex.test.ts`.
+- **Le premesse e le masse dell'Architetto** (ADR-0299, T594, M4): `premises` del modulo (quelle dell'autore per l'universo) e
+  `massings[].premises` (ciò che una massa promette), `MassingPremises` con `storeys`, `footprint`, `buildings` per ogni edificio e seme,
+  `touching` e `green` in media, ognuna `{ min, max }` (`premisesErrors`); una massa tiene l'intersezione (`premisesFor`). In
+  `src/kernel/massing.ts`: `measureMassing` sulle lettere (`STOREY_LETTERS`, gli edifici come si vedono `apartBuildings`), `premisesBroken`,
+  `choiceXml` e `withChoice` (la scelta delle tipologie che il kernel aggiunge, la stessa del seme), `proveMassing` (forma, sei semi
+  `MASSING_PROOF_SEEDS`, premesse, con `weave` l'onda e il cammino col `buildComplex` senza i passi). L'Architetto
+  (`src/kernel/agents/architect.ts`, `writeMassing`, compito `genesis.massing`, lo Scultore delle strutture con la specialità `architect` e la
+  guida `prompts/agents/sculptor/massing.md`) scrive alla Genesi una massa del lotto di un luogo per il suo universo
+  (`Kernel.genesisMassing`, dopo la Fucina): la griglia, le lettere, come sta un edificio, il livello degli edifici con le classi `a`-`d`, le
+  premesse, le tipologie, un esempio del modulo; un ritorno col motivo e le misure; i modelli locali il campione (`sampleMassing`). Il seme
+  (`tools/bricks/massings.ts`, `PREMISES`): `aurora` ≤ 3 piani, ≤ 12 vani, mai accostate, verde ≥ 0,5; `neapolis` ≤ 10 piani, l'isolato
+  accostato ≥ 0,5, la villetta sola, la torre ≥ 8 piani; lo steampunk 2-4 piani, ≤ 16 vani, staccate. Le scale esterne di `aurora` e dello
+  steampunk solo sul piede `x` e la testa `u` della massa (`GroundKit.stairs`); `aurora` posa i profferli prima e pochi (nessuno sul lotto,
+  due al più in un blocco), lo steampunk ogni tanto la scala d'emergenza sul davanti. I test: `tests/massing.test.ts`.
 
 <a id="taglie"></a>
 ## Le taglie

@@ -1,0 +1,301 @@
+// The massings of the complexes as the Council writes them (T594, M4 of the chain of docs/design/strutture-modulari.md § 11; ADR-0299): what
+// a massing is measured by, the premises it keeps, the choice of the typologies the kernel adds to it, and the proof a massing passes before
+// it comes into a module of the universe.
+//
+// - **The measures** (`measureMassing`): the fifth trial's premises (lab/strutture-modulari/coerenti/coerenza.ts, `premisesOf`, T568), read on
+//   the massing's letters instead of the voxels: how many buildings, the storeys of rooms of each, the bays each covers, the share of the
+//   buildings with a column beside another's (side by side or apart), the gap to the nearest, the green of the open ground, the density.
+// - **The premises** (`MassingPremises`, complex.ts): what the author said of every universe on 28/11 (aurora never more than three storeys,
+//   small houses apart with their gardens; neapolis T543's insulae side by side, the villa, the tower of ten storeys; the steampunk in
+//   between), in the module (`premises`, every massing of it keeps them) and in a massing (its own, what it promises). A massing that breaks
+//   one on the seeds of proof does not come in (rule 2), and goes back to the Architect with the reason.
+// - **The choice** (`choiceXml`, `withChoice`): the layer of the buildings holds a class a column (`a`-`d`: one letter a building, two buildings
+//   side by side two letters); the kernel adds the node that draws every building's typology once, by the weights, before the wave (T568).
+// - **The proof** (`proveMassing`): the shape, the program run on the seeds of proof (it ends, it leaves only the letters of `MASSING_ROLES`,
+//   every seed has a building, every building a storey), the premises, and the wave of the module's set on the lot of a place, with the
+//   kernel's walk (`buildComplex`, bare: the passes do not change what is reached).
+
+import { buildComplex, COMPLEX_GROUNDS, COMPLEX_LIMITS, FIRST_BUILDING_SYMBOL, massingsErrors, PREMISE_KEYS, runMassing, type ComplexBuilding, type ComplexModule, type ComplexMassing, type MassingPremises, type MassingSpec, type PremiseBound, type TypologySpec } from './complex';
+
+/** The letters of a storey one lives in: rooms, porticoes and pilotis, the stair core's segments under the roof. */
+export const STOREY_LETTERS: ReadonlySet<string> = new Set([...'HBPqQkKjJ']);
+
+/** The classes the layer of the buildings may hold in a massing the Council writes: one letter a building, the kernel's choice reads them. */
+export const BUILDING_CLASSES = ['a', 'b', 'c', 'd'] as const;
+
+/** The seeds a massing is proved on (rule 2): its premises hold on all of them. */
+export const MASSING_PROOF_SEEDS = [1, 2, 3, 4, 5, 6] as const;
+
+/** A spread of a measure over the buildings of a seed. */
+export interface Spread {
+  min: number;
+  max: number;
+  mean: number;
+}
+
+/** What the kernel measures of a massing at a seed (the fifth trial's premises, on the letters). */
+export interface MassingMeasure {
+  seed: number;
+  buildings: number;
+  /** Storeys of rooms of the buildings (`STOREY_LETTERS` in a column, the tallest column of a building). */
+  storeys: Spread;
+  /** Bays of ground a building covers. */
+  footprint: Spread;
+  /** The share of the buildings with a column beside a column of another one. */
+  touching: number;
+  /** Bays of open ground from a building to the nearest other one, on average (0 side by side). */
+  gap: number;
+  /** The share of the open ground inside the ring that is a garden (`G`). */
+  green: number;
+  /** The share of the ground inside the ring under a building. */
+  density: number;
+}
+
+const round = (v: number) => Math.round(v * 1000) / 1000;
+const spread = (vs: number[]): Spread => (vs.length ? { min: Math.min(...vs), max: Math.max(...vs), mean: round(vs.reduce((a, b) => a + b, 0) / vs.length) } : { min: 0, max: 0, mean: 0 });
+
+/**
+ * The buildings of a massing as one sees them: the columns of a building side by side. Two houses apart that drew the same typology and
+ * class hold the same symbol (the choice draws by symbol), and are two buildings to the eye and to the premises.
+ */
+export function apartBuildings(buildings: readonly ComplexBuilding[]): Array<Pick<ComplexBuilding, 'columns'>> {
+  const out: Array<Pick<ComplexBuilding, 'columns'>> = [];
+  for (const b of buildings) {
+    const left = new Map(b.columns.map((c) => [`${c.x},${c.y}`, c]));
+    for (const start of b.columns) {
+      if (!left.has(`${start.x},${start.y}`)) continue;
+      const part: ComplexBuilding['columns'] = [];
+      const stack = [start];
+      left.delete(`${start.x},${start.y}`);
+      while (stack.length) {
+        const c = stack.pop()!;
+        part.push(c);
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const k = `${c.x + dx},${c.y + dy}`;
+          const n = left.get(k);
+          if (n) left.delete(k), stack.push(n);
+        }
+      }
+      out.push({ columns: part });
+    }
+  }
+  return out;
+}
+
+/** The measures of a massing run (`runMassing`), on its buildings as one sees them (`apartBuildings`). */
+export function measureMassing(m: ComplexMassing, drawn: readonly ComplexBuilding[], seed = 0): MassingMeasure {
+  const { X, Y, Z } = m;
+  const buildings = apartBuildings(drawn);
+  const storeysOf = (x: number, y: number) => {
+    let n = 0;
+    for (let z = 0; z < Z; z++) if (STOREY_LETTERS.has(m.letter(x, y, z))) n++;
+    return n;
+  };
+  const storeys = buildings.map((b) => Math.max(0, ...b.columns.map((c) => storeysOf(c.x, c.y))));
+  let touching = 0, gapSum = 0, gapN = 0;
+  for (const b of buildings) {
+    let touch = false, nearest = Infinity;
+    for (const c of b.columns)
+      for (const o of buildings) {
+        if (o === b) continue;
+        for (const d of o.columns) {
+          if (Math.abs(d.x - c.x) + Math.abs(d.y - c.y) === 1) touch = true;
+          nearest = Math.min(nearest, Math.max(Math.abs(d.x - c.x), Math.abs(d.y - c.y)) - 1);
+        }
+      }
+    if (touch) touching++;
+    if (nearest < Infinity) (gapSum += Math.max(0, nearest)), gapN++;
+  }
+  let inner = 0, built = 0, open = 0, green = 0;
+  for (let y = 1; y < Y - 1; y++)
+    for (let x = 1; x < X - 1; x++) {
+      inner++;
+      if (m.building(x, y) >= 0) built++;
+      else {
+        open++;
+        if (m.letter(x, y, 0) === 'G') green++;
+      }
+    }
+  return {
+    seed,
+    buildings: buildings.length,
+    storeys: spread(storeys),
+    footprint: spread(buildings.map((b) => b.columns.length)),
+    touching: round(buildings.length ? touching / buildings.length : 0),
+    gap: round(gapN ? gapSum / gapN : 0),
+    green: round(open ? green / open : 0),
+    density: round(inner ? built / inner : 0),
+  };
+}
+
+/** Two bounds as one: the higher min, the lower max (what both promise). */
+const meet = (a: PremiseBound | undefined, b: PremiseBound | undefined): PremiseBound | undefined => {
+  if (!a) return b;
+  if (!b) return a;
+  const min = a.min === undefined ? b.min : b.min === undefined ? a.min : Math.max(a.min, b.min);
+  const max = a.max === undefined ? b.max : b.max === undefined ? a.max : Math.min(a.max, b.max);
+  return { ...(min !== undefined ? { min } : {}), ...(max !== undefined ? { max } : {}) };
+};
+
+/** The premises a massing of a module keeps: the module's (the author's for the universe) and its own. */
+export function premisesFor(mod: Pick<ComplexModule, 'premises'>, m: Pick<MassingSpec, 'premises'>): MassingPremises {
+  const out: MassingPremises = {};
+  for (const k of PREMISE_KEYS) {
+    const b = meet(mod.premises?.[k], m.premises?.[k]);
+    if (b && (b.min !== undefined || b.max !== undefined)) out[k] = b;
+  }
+  return out;
+}
+
+const PREMISE_WORDS: Readonly<Record<(typeof PREMISE_KEYS)[number], string>> = {
+  storeys: 'piani di un edificio',
+  footprint: 'vani di un edificio',
+  buildings: 'edifici',
+  touching: 'quota degli edifici accostati a un altro',
+  green: 'quota di verde della terra libera',
+};
+
+const outOf = (v: number, b: PremiseBound) => (b.min !== undefined && v < b.min) || (b.max !== undefined && v > b.max);
+const boundText = (b: PremiseBound) => (b.min !== undefined && b.max !== undefined ? `da ${b.min} a ${b.max}` : b.min !== undefined ? `almeno ${b.min}` : `al più ${b.max}`);
+
+/** What a massing's measures break of its premises (the reasons, in the words the Council reads back), none if it keeps them all. */
+export function premisesBroken(measures: readonly MassingMeasure[], p: MassingPremises): string[] {
+  const out: string[] = [];
+  if (!measures.length) return out;
+  for (const k of ['storeys', 'footprint'] as const) {
+    const b = p[k];
+    if (!b) continue;
+    const lo = Math.min(...measures.map((m) => m[k].min)), hi = Math.max(...measures.map((m) => m[k].max));
+    if ((b.min !== undefined && lo < b.min) || (b.max !== undefined && hi > b.max)) out.push(`${PREMISE_WORDS[k]} ${lo === hi ? lo : `da ${lo} a ${hi}`}, la premessa ${boundText(b)}`);
+  }
+  if (p.buildings) {
+    const bad = measures.filter((m) => outOf(m.buildings, p.buildings!));
+    if (bad.length) out.push(`${PREMISE_WORDS.buildings} ${bad.map((m) => `${m.buildings} al seme ${m.seed}`).slice(0, 3).join(', ')}, la premessa ${boundText(p.buildings)}`);
+  }
+  for (const k of ['touching', 'green'] as const) {
+    const b = p[k];
+    if (!b) continue;
+    const mean = round(measures.reduce((a, m) => a + m[k], 0) / measures.length);
+    if (outOf(mean, b)) out.push(`${PREMISE_WORDS[k]} ${mean} in media, la premessa ${boundText(b)}`);
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------- the choice of the typologies
+
+/** The weights of a massing's typologies, by the index of the typology in the module (0 the ones it never draws). */
+export interface Draw {
+  typologies: Array<{ id: string; weight: number }>;
+}
+
+/**
+ * The choice (T568), a MarkovJunior node on the layer of the buildings: a building whose columns hold one of `classes[h]` not yet chosen
+ * gets a typology k, drawn by weight (`one`), and the symbol `#100 + 4k + h` floods its columns of the same class (`all`): one symbol per
+ * building, before the wave. `split` breaks a class into several buildings first (the «bassi» of neapolis, D6 A). Its symbols go in the
+ * program's `values`.
+ */
+export function choiceXml(draw: Draw, classes: readonly string[], split: Record<number, number> = {}): { xml: string; symbols: string } {
+  const sym = (k: number, h: number) => `#${FIRST_BUILDING_SYMBOL + k * 4 + h}`;
+  const flood: string[] = [];
+  const seed: string[] = [];
+  draw.typologies.forEach((a, k) =>
+    classes.forEach((cls, h) => {
+      if (a.weight <= 0) return;
+      flood.push(`<rule in="${sym(k, h)}[${cls}]" out="${sym(k, h)}${sym(k, h)}"/>`);
+      seed.push(`<rule in="[${cls}]" out="${sym(k, h)}" p="${a.weight}"/>`);
+    }),
+  );
+  const used = draw.typologies.flatMap((a, k) => (a.weight > 0 ? classes.map((_c, h) => sym(k, h)) : []));
+  const colors = used.map((s) => `<color symbol="${s}" value="808080"/>`).join('\n    ');
+  // A class split into several buildings (the low palazzi of a row, each its own: they have no core to share).
+  const pre = Object.entries(split)
+    .map(([h, p]) => {
+      const k = Number(h);
+      const rules = draw.typologies.flatMap((a, i) => (a.weight > 0 ? [`<rule in="s" out="${sym(i, k)}" p="${a.weight}"/>`] : [])).join('\n    ');
+      return `<prl in="[${classes[k]}]" out="s" p="${p}" steps="1"/>\n  <one>\n    ${rules}\n  </one>\n  `;
+    })
+    .join('');
+  return { xml: `${pre}<markov>\n    ${colors}\n    <all>\n      ${flood.join('\n      ')}\n    </all>\n    <one>\n      ${seed.join('\n      ')}\n    </one>\n  </markov>`, symbols: used.join('') };
+}
+
+/** Whether a program already draws the buildings' typologies itself (a symbol `#1nn` of the layer of the buildings). */
+const drawsItself = (xml: string): boolean => /#1\d\d\b/.test(xml);
+
+/**
+ * A massing the Council wrote with the choice the kernel adds (T594): its root a `<sequence values="…">` whose letters hold the classes of
+ * the buildings it uses (`BUILDING_CLASSES`); the choice by the weights (typology id → weight, the rest 0) goes last, its symbols in the
+ * values. A program that draws itself stays as it is. Throws why not.
+ */
+export function withChoice(xml: string, typologies: readonly TypologySpec[], weights: Readonly<Record<string, number>>): string {
+  if (drawsItself(xml)) return xml;
+  const root = /^((?:\s*<!--[\s\S]*?-->)*\s*<sequence\b[^>]*?\bvalues=")([^"]*)(")/.exec(xml);
+  if (!root) throw new Error('il programma comincia con <sequence values="…">');
+  const end = xml.lastIndexOf('</sequence>');
+  if (end < 0 || xml.slice(end + '</sequence>'.length).trim()) throw new Error('il programma finisce con </sequence>');
+  const classes = BUILDING_CLASSES.filter((c) => root[2].includes(c));
+  if (!classes.length) throw new Error(`i valori non hanno nessuna classe degli edifici (${BUILDING_CLASSES.join(' ')})`);
+  const draw: Draw = { typologies: typologies.map((t) => ({ id: t.id, weight: Math.max(0, Math.min(1, Number(weights[t.id]) || 0)) })) };
+  if (!draw.typologies.some((t) => t.weight > 0)) throw new Error('nessuna tipologia ha un peso');
+  const choice = choiceXml(draw, classes);
+  const body = xml.slice(root[0].length, end);
+  return `${root[1]}${root[2]}${choice.symbols}${root[3]}${body.replace(/\s*$/, '')}\n  <!-- the choice, once per building (the kernel's, T594) -->\n  ${choice.xml}\n</sequence>\n`;
+}
+
+// ---------------------------------------------------------------- the proof
+
+export interface MassingProof {
+  errors: string[];
+  measures: MassingMeasure[];
+}
+
+/**
+ * Whether a massing may come into its module (rule 2): its shape, its program run on the seeds of proof (it ends, leaves only the letters of
+ * the massing, a building at least on every seed, a storey in every building), the premises of the module and its own; with `weave`, the
+ * wave of the module's set closes on a seed and the kernel's walk reaches every room of its ground storeys (`buildComplex`, bare). `files`
+ * the module's files (`moduleFiles`); the program is `xml`, not yet among them.
+ */
+export function proveMassing(mod: ComplexModule, files: Readonly<Record<string, string>>, spec: MassingSpec, xml: string, o: { weave?: boolean; seeds?: readonly number[]; deadline?: number } = {}): MassingProof {
+  const errors = massingsErrors([spec]);
+  if (xml.length > COMPLEX_LIMITS.program) errors.push(`il programma è lungo ${xml.length} caratteri, al più ${COMPLEX_LIMITS.program}`);
+  if (!(COMPLEX_GROUNDS as readonly string[]).includes(spec.ground)) return { errors, measures: [] };
+  if (errors.length) return { errors, measures: [] };
+  const measures: MassingMeasure[] = [];
+  for (const seed of o.seeds ?? MASSING_PROOF_SEEDS) {
+    let run: ReturnType<typeof runMassing>;
+    try {
+      run = runMassing(mod, spec, xml, seed, 5_000);
+    } catch (e) {
+      errors.push(`seme ${seed}: ${(e as Error).message}`);
+      continue;
+    }
+    if (!run.buildings.length) {
+      errors.push(`seme ${seed}: nessun edificio nel livello degli edifici (una classe ${BUILDING_CLASSES.join(' ')} su ogni colonna di un edificio, in cima)`);
+      continue;
+    }
+    const m = measureMassing(run.massing, run.buildings, seed);
+    if (m.storeys.min < 1) errors.push(`seme ${seed}: un edificio senza un piano di stanze (${[...STOREY_LETTERS].join('')})`);
+    measures.push(m);
+  }
+  if (errors.length) return { errors: errors.slice(0, 6), measures };
+  errors.push(...premisesBroken(measures, premisesFor(mod, spec)));
+  if (errors.length || !o.weave) return { errors, measures };
+  const trial: ComplexModule = { ...mod, massings: [...mod.massings.filter((m) => m.name !== spec.name), spec] };
+  try {
+    const r = buildComplex(trial, { ...files, [mod.dir + spec.program]: xml }, spec.name, MASSING_PROOF_SEEDS[0], { bare: true, retries: 2, deadline: o.deadline ?? 25_000 });
+    if (r.info.problems?.length) errors.push(`il set non la regge del tutto: ${r.info.problems.slice(0, 2).join(' | ')}`);
+  } catch (e) {
+    errors.push((e as Error).message);
+  }
+  return { errors, measures };
+}
+
+/** The measures of a massing in a line (what the Council is told and the feed says). */
+export const measureText = (ms: readonly MassingMeasure[]): string => {
+  if (!ms.length) return 'nessuna misura';
+  const avg = (f: (m: MassingMeasure) => number) => round(ms.reduce((a, m) => a + f(m), 0) / ms.length);
+  return `edifici ${Math.min(...ms.map((m) => m.buildings))}-${Math.max(...ms.map((m) => m.buildings))}, piani ${Math.min(...ms.map((m) => m.storeys.min))}-${Math.max(...ms.map((m) => m.storeys.max))}, vani a edificio ${Math.min(...ms.map((m) => m.footprint.min))}-${Math.max(...ms.map((m) => m.footprint.max))}, accostati ${avg((m) => m.touching)}, verde ${avg((m) => m.green)}, densità ${avg((m) => m.density)}`;
+};
+
+/** The premises in a line (what the Architect reads). */
+export const premisesText = (p: MassingPremises): string =>
+  PREMISE_KEYS.flatMap((k) => (p[k] ? [`${PREMISE_WORDS[k]} ${boundText(p[k]!)}`] : [])).join('; ') || 'nessuna';

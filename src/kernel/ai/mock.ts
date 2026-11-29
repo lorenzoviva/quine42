@@ -349,6 +349,18 @@ export class MockAiModels implements AiModels, DecisionModels {
         if (d.sentBack && change.cross !== undefined) delete change.cross;
         return { terrains: Object.keys(change).length > 1 ? [change] : [], ...(gravity !== undefined ? { gravity } : {}), note: 'Chi passa di lì se ne accorgerà.' };
       }
+      case 'genesis.massing': {
+        // The massing of the universe (T594): offline the sample, houses of two storeys apart in their gardens, every typology drawn alike.
+        const ids: string[] = Array.isArray(d.typologies) ? d.typologies : [];
+        return {
+          name: 'case-sparse',
+          concept: 'case sparse con i giardini',
+          layers: 4,
+          program: typeof d.sample === 'string' ? d.sample : '',
+          weights: ids.map((typology) => ({ typology, weight: 0.5 })),
+          premises: { storeysMax: 2, touchingMax: 0 },
+        };
+      }
       case 'genesis.cover': {
         // The cover at the Genesis (T546): by the words of each terrain's name and description, the library's covers where they fit, and one
         // new one for a tilled garden (so that the Landscaper's queue is seen offline too).

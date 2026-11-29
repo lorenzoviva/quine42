@@ -22,7 +22,8 @@ import { DOCK_NEAR, dockOf, islandAtTile, islandOf, islandDraft, islandOfPlace, 
 import { DROWNED, swimTick, TOO_LOADED, TOO_LOADED_EVERY, tooLoadedToSwim } from './swim';
 import { AIR_AGAIN, airOf, ASPHYXIATED, breathOf, breathTick, FULL_OXYGEN, NO_AIR } from './air';
 import { themeOfText } from './themes';
-import { complexModelId, complexModuleOf, groundTiles, massingFor, settles, type ComplexModule } from './complex';
+import { COMPLEX_LIMITS, complexModelId, complexModuleOf, groundTiles, massingFor, moduleFiles, settles, type ComplexModule } from './complex';
+import { MASSING_GUIDE_PATH, MASSING_TASK, writeMassing } from './agents/architect';
 import { Repo, memoryStore, type Commit, type KeyValueStore } from './repo';
 import { councilMayWrite } from './paths';
 import { Corona, campusModel, coronaNearby, coronaShown, tileNear, FOCUSED_RULES, folderOf, TABLETS_MAX, type CoronaTile, type Exhibit, type ShowcaseSource, type StudioItem } from './corona';
@@ -71,7 +72,7 @@ import { cellarOf, cellarVoxels, entryBox, MODELS_INDEX, withRoot, type ModelInf
 import { Content, isCategory, normName, specOf } from './content';
 import { gates, layout, type Lot, type LayoutResult, articulationPoints } from './layout';
 import { blockGates, blockKey, blockLevel, blockPlaces, blockRecord, blockShapeFor, blocksAround, complexShapeFor, inBlock, lotIn, markOf, readBlockMark, readBlocks, reservedCells, sideOf, type Block, type BlockMark } from './block';
-import { AGENTS, Council, readBible, wordsOf, type AgentId, type CatalogEntry, type FeedEntry } from './agents/council';
+import { AGENTS, bibleHead, Council, readBible, wordsOf, type AgentId, type CatalogEntry, type FeedEntry } from './agents/council';
 import { designEnvironment, drawAtlas, planChunk, readStructure, type ChunkPlan, type PlanContext, type PlannedHouse, type WaterRecord, type Where } from './agents/cartography';
 import { FRESH_EVERY, NEW_STRUCTURES_PER_HOUR, nearestSize, newSeedFor, reusableEntry, reusableOf, reusableStructures, reuseSeed, StructureHour, type ReusableStructure } from './reuse';
 import { DEEP, WaterFlow, WET, type WaterChange } from './water';
@@ -2802,6 +2803,33 @@ export class Kernel {
     const m = (block ? massingFor(mod, 'block', pick) : undefined) ?? massingFor(mod, 'lot', pick);
     if (!m) return;
     plan.structures = [{ concept: m.concept, complex: m.name, seed: reuseSeed(seed, ch.cx, ch.cy, 0) }, ...(plan.structures ?? []).map(readStructure)];
+  }
+
+  /**
+   * The massing of the universe (T594, M4, ADR-0299; D2 A and D9 A to T568): at the Genesis of a world that builds complexes, the Architect
+   * writes one for the lot of a place, from the world, within the author's premises for its setting (`writeMassing`, proved with the wave of
+   * the set); the kernel keeps it in the universe's module of complexes, beside the seed's, its program in `massings/`. The local models write
+   * the sample (houses of two storeys apart). What goes wrong is said and noted; the seed's massings stay.
+   */
+  private async genesisMassing(): Promise<void> {
+    if (this.config.complexes !== true) return;
+    const mod = this.complexModule();
+    if (!mod || mod.massings.length >= COMPLEX_LIMITS.massings) return;
+    const path = `${mod.dir}manifest.json`;
+    const lacking = (outcome: 'invalid' | 'error', reason: string) => this.noteShortfall({ request: 'la massa dei quartieri', agent: 'sculptor', task: MASSING_TASK, outcome, reason });
+    try {
+      const world = bibleHead(readBible(this.repo.working)) || (this.repo.working[this.config.theme] ?? '');
+      const r = await writeMassing(this.council, { mod, files: moduleFiles(this.repo.working, mod.dir), world, guide: this.repo.working[MASSING_GUIDE_PATH], model: this.sculptors().structure });
+      if (!r) return lacking('invalid', 'due risposte che non reggono le premesse o il set');
+      const man = JSON.parse(this.repo.working[path] ?? '{}') as { massings?: unknown[] };
+      man.massings = [...(Array.isArray(man.massings) ? man.massings : []), r.spec];
+      this.repo.write(`${mod.dir}${r.spec.program}`, `<!-- Massing "${r.spec.name}" of the complexes of ${mod.setting}, written by the Architect at the Genesis (T594), the choice of the typologies the kernel's. -->\n${r.xml}`);
+      this.repo.write(path, JSON.stringify(man, null, 2) + '\n');
+      this.applyFiles({ ...this.repo.working });
+    } catch (e) {
+      this.council.say('kernel', 'errore', `la massa dei quartieri: ${(e as Error).message}`, undefined, MASSING_TASK);
+      lacking('error', (e as Error).message);
+    }
   }
 
   /** The model a plan's complex wears (T592), if the universe's module has its massing; else none (the lot keeps the generic structure). */
@@ -11177,6 +11205,7 @@ export class Kernel {
     for (const id of this.modules.keys()) if (e.text.includes(id)) return this.modules.get(id)!.manifestPath;
     const t = e.task ?? '';
     if (t.startsWith('chunk.')) return 'modules/world.layouts/manifest.json';
+    if (t === MASSING_TASK) return this.complexModule()?.dir ? `${this.complexModule()!.dir}manifest.json` : 'world/bible.json';
     if (t.startsWith('genesis.')) return t === 'genesis.terrain' || t === 'genesis.physics' || t === 'genesis.strata' || t === 'genesis.cover' ? 'modules/world.terrain/manifest.json' : 'world/bible.json';
     if (t.startsWith('content.')) return 'modules/items.base/manifest.json';
     if (t === 'action.judge') return 'modules/core.effects/logic.lua';
@@ -14493,6 +14522,9 @@ export class Kernel {
         }
       };
       await Promise.all([worker(), worker()]);
+      // The massing of the universe's quarters (T594, M4): the Architect's, beside the seed's of its setting.
+      onProgress?.('L’Architetto disegna la massa dei quartieri');
+      await this.genesisMassing();
       const path = 'modules/core.player/manifest.json';
       const man = JSON.parse(this.repo.working[path]);
       man.appearance = { glyph: '@', color: '#ffffff', look: plan.wandererPrompt };
