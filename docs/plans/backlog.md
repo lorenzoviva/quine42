@@ -7529,6 +7529,57 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Dipende da: T592.
 - Esito: studio del sottosuolo a blocchi nel laboratorio, senza chiamate e senza codice del gioco: massa del sottosuolo (una lettera per vano, niente si sovrappone), set di 35 tasselli nel formato di T591 con l'onda del kernel, giunti col complesso (nucleo che scende in cantina, bocche, tombini); cammino dalla strada su tutti i vani sotterranei in 6/6 blocchi e nei 4/6 lotti con qualcosa sotto, regola delle cantine rispettata, 1,7-4,9 s e +14 MB per blocco; studio `docs/design/sottosuolo-a-blocchi.md` con catena U1-U4 (~22 %), domande D/T598 aperte (D1-D6); non provato: browser e gioco, universi diversi da neapolis, reti fra blocchi, massa come programma MarkovJunior.
 
+### T610 · La scala a pioli: primitiva del kernel per arrampicarsi senza mezzo — `da fare`
+- Pipeline: claude · sforzo high · stima 5% · approvato · priorità 1
+- Step: 44
+- Contesto: richiesta dell'autore del 29/11 (risposta a D3 di T598): una **scala a pioli** come primitiva del kernel che il Concilio riusa in molti contesti (fra cui il tombino di `neapolis`), sfruttando l'arrampicata di ADR-0252 (`src/kernel/climb.ts`, `docs/architettura-dettagli.md#regole-effetti`, `#rete`) **senza il bisogno del mezzo** (picchetto, corda, stato `climb`). Nasce da T598: `dossier T598`, studio `docs/design/sottosuolo-a-blocchi.md` (§ tombini, punto 9 delle scoperte), `domande/T598.md` D3.
+- Cosa fare: una scala a pioli posata su una parete (un mobile/entità del kernel con il suo modello MarkovJunior nel seme, o un ruolo/tag di un tassello del set strutturale di T591; la forma la decide l'agente, con ADR) che dà la portata dell'arrampicata a chiunque la usi in quel punto (`climbOf`/`climbOffer` la vedono come mezzo del luogo, entro `CLIMB`, senza fatica della corda o con una fatica minore), su e giù («Sali la scala», «Scendi la scala» nella lingua del mondo); valida anche in molti (il server rifà `_climb`, ADR-0252, V-047); le persone possono usarla se il kernel lo regge, altrimenti detto; il Concilio la posa (Cartografo, Scenografo, Architetto nei tasselli, Ingegnere/Lua se serve un'API: la regola di `Host` + `prelude.lua` + `LUA_API` + prompt + AGENTS.md), il validatore la controlla (una scala più alta di `CLIMB` no; la regola 10: ciò che sembra una scala si sale). Pensata per i tombini di U2 (T612): la fogna dal tombino si raggiunge per la scala, senza mezzo.
+- Test: offline (climb, validatore, multigiocatore); suite intera e typecheck coi turni.
+- Browser: sì (salire e scendere una scala a pioli in un universo di prova, da soli; la foto).
+- Quando è fatto: la scala a pioli nel kernel, riusabile dal Concilio, provata; ADR, AGENTS.md (una riga) e `architettura-dettagli.md`; glossario; kernel Z+1; suite e typecheck verdi. Sicurezza: dire se c'è superficie nuova.
+- Dipende da: —
+
+### T611 · U1 Il set del sottosuolo nel kernel — `da fare`
+- Pipeline: claude · sforzo high · stima 5% · approvato · priorità 1
+- Step: 44
+- Contesto: riga U1 del § 7 di `docs/design/sottosuolo-a-blocchi.md`; l'autore ha approvato il 29/11 D1-D6 di T598 tutte **A** (`domande/T598.md`), con la scala a pioli di T610 al posto del mezzo per i tombini (D3). Nasce da T598: `dossier T598`; laboratorio `lab/strutture-modulari/sottosuolo/`. Priorità: deve entrare prima della rigenerazione dal seme (termine 30/11 22:00 CET).
+- Cosa fare: la riga U1 (`layer: "under"` e le lettere del sottosuolo, `UNDER_ROLES`, i tag nuovi, il validatore del formato; `walkBrick` dalle bocche dei passaggi; `testMassings` del sottosuolo; il seme `bricks.neapolis` col set del sottosuolo della prova, da `tools/bricks/`); D1 A: la banchina un gradino sopra il binario nel piano di 32.
+- Test: offline; suite intera e typecheck coi turni.
+- Browser: no.
+- Quando è fatto: come la riga U1; suite e typecheck verdi.
+- Dipende da: T598.
+
+### T612 · U2 Il sottosuolo del complesso nel gioco — `da fare`
+- Pipeline: claude · sforzo max · stima 8% · approvato · priorità 1
+- Step: 44
+- Contesto: riga U2 del § 7 di `docs/design/sottosuolo-a-blocchi.md`; D1-D6 di T598 A; D3 con la scala a pioli di T610 (il tombino si sale e si scende per la scala, senza mezzo, e si apre con un'azione; la fogna ha comunque la scala di servizio). Nasce da T598 (`dossier T598`) e T610 (`dossier T610`). Tocca `buildComplex` come T595/T597.
+- Cosa fare: la riga U2 (il programma del sottosuolo di una massa con le bocche prima, che tiene i posti delle bocche di tutte le reti; le maschere, l'onda, i giunti come passo del kernel; il collaudo del seme con la regola delle cantine e il cammino; la forma con la `base`, la scatola, il buco, la terra per colonna); B di D2 come primo passo (ogni blocco autosufficiente); i tombini con la scala a pioli.
+- Test: offline; suite intera e typecheck coi turni.
+- Browser: sì (in `neapolis`: scendere in cantina dal nucleo, nella fogna dalla scala di servizio e dal tombino per la scala a pioli, alla banchina dalla bocca; il taglio verso la camera).
+- Quando è fatto: come la riga U2, verificata nel browser; suite e typecheck verdi.
+- Dipende da: T610, T611.
+
+### T613 · U3 Le reti del sottosuolo fra blocchi — `da fare`
+- Pipeline: claude · sforzo high · stima 5% · approvato · priorità 1
+- Step: 44
+- Contesto: riga U3 del § 7 di `docs/design/sottosuolo-a-blocchi.md`; D2 A (regola per rete come per i luoghi; linee della metropolitana e dorsali delle fogne disegnate dal kernel sulla scala del mondo, come le strade larghe, ADR-0271). Nasce da T598 e T612.
+- Cosa fare: la riga U3 (le linee e le dorsali del mondo date ai blocchi, le cuciture, la regola per rete, le mancanze dove una rete rinuncia).
+- Test: offline; suite intera e typecheck coi turni.
+- Browser: no.
+- Quando è fatto: come la riga U3; suite e typecheck verdi.
+- Dipende da: T612.
+
+### T614 · U4 Il sottosuolo per universo e l'Architetto — `da fare`
+- Pipeline: claude · sforzo high · stima 4% · approvato · priorità 1
+- Step: 44
+- Contesto: riga U4 del § 7 di `docs/design/sottosuolo-a-blocchi.md`; D4 A (ogni ambientazione con le sue premesse, `neapolis` prima), D5 A (la massa del sottosuolo come quella di sopra, M4/ADR-0301: programmi del seme a mano, l'Architetto alla Genesi entro le premesse dell'autore, il kernel prova). Nasce da T598 e T612.
+- Cosa fare: la riga U4 (premesse e programmi del sottosuolo di `aurora`, cantine e cripte, e dello steampunk, fogne e gallerie del vapore; l'Architetto che li scrive alla Genesi; la scala a pioli di T610 dove serve).
+- Test: offline (modelli locali); suite intera e typecheck coi turni.
+- Browser: no.
+- Quando è fatto: come la riga U4; suite e typecheck verdi.
+- Dipende da: T612, T613.
+
+
 ### T599 · Integrare T551 nel base (conflitto in AGENTS.md, ADR-0293 e kernel 0.12.4 già presi da T590) — `fatto` (`0bb54af9`)
 - Pipeline: claude · sforzo medium · stima 2% · approvato · priorità 0
 - Step: 45
