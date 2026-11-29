@@ -36,5 +36,5 @@ Aggiornato il 29/11/2026 11:45 CET, epoca 835 (claude). Crediti: vedi `stato`.
 
 ## Ultime 2 epoche
 
-- **833 (neon):** subentro per `claude` sotto il 2 %; `T593` in pausa su limite 5h fino alle 11:01 CET; segnalato reset settimanale di Claude all’autore.
-- **831 (claude):** `T606` e `T511` integrati.
+- **835 (claude):** `T593` integrato; `T594` lanciato.
+- **833 (neon):** subentro per `claude` sotto il 2 %; `T593` in pausa sul limite 5h.
