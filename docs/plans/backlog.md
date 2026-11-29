@@ -7800,3 +7800,13 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Quando è fatto: merge committato, kernel 0.12.18, suite intera verde; poi `integra T624` e `integra T611`.
 - Dipende da: —
 
+### T625 · Integrare T615 (neapolis, lotti di più edifici) — `da fare`
+- Pipeline: claude · sforzo medium · stima 2% · approvato · priorità 1
+- Step: 44
+- Contesto: T615 è finito il 29/11 22:27 portando il kernel a 0.12.18 con ADR-0306, numeri già presi da T611 (via T624); dopo vengono 0.12.19/ADR-0307 (T622/T597) e 0.13.0/ADR-0308 (T623/T620). Per non spostare la catena già decisa, T615 entra per ultimo. Tocca `cellMasks` (un tassello di più vani in un edificio solo, per ogni set), le premesse e la massa `landmark` di neapolis, le insulae, la villetta e il prompt dell'Architetto. Nasce da T615: `dossier T615`.
+- Cosa fare: dopo l'integrazione di T623 e T620, nel worktree `git merge task/T615`; kernel 0.13.1 ovunque (`src/kernel/version.ts`, `package.json`, `universe/universe.json`, i test che dicono la versione); l'ADR di T615 al primo numero libero (0309 se T620 ha preso 0308) coi suoi rimandi in `AGENTS.md`, dettagli e glossario; controllare che il campo nuovo del manifest stia anche nella migrazione 0.12 → 0.13 di T620 se serve, e che `cellMasks` regga il set `under` di T611 e i complessi di T597; tenere entrambe le aggiunte dove si toccano gli stessi documenti.
+- Test: suite intera e typecheck coi turni.
+- Browser: no.
+- Quando è fatto: merge committato, kernel 0.13.1, suite intera verde; poi `integra T625` e `integra T615`.
+- Dipende da: T623
+
