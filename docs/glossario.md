@@ -267,6 +267,13 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Da non usare**: «scalare» (in un identificatore: `climb`), «salire» (è anche il gradino e la scala), «issarsi»
 - **Fermo**: `climb` di un bonus e di uno stato, l'azione `_climb` del menu, il messaggio `jump`.
 
+### Scala a pioli
+- **Inglese**: `ladder` (il campo del manifest, `{ reach }`), `ladderOf`, `ladderFace`, `ladderSeat`, `climbTarget`, `LADDER_WORDS`, `LADDER_FATIGUE`
+- **Definizione**: una cosa del mondo che il kernel appoggia a una parete del terreno, al piede, sul bordo della casella e girata verso la parete: un mezzo del luogo, che dà l'arrampicata su quella parete (entro la sua portata, al più tre caselle) a chiunque la usi, senza corda e con metà della fatica. «Sali la scala» e «Scendi la scala» nel menu della casella sopra o sotto e della scala stessa. Dove nessuna parete è vicina il kernel non la mette. In molti la sale il server. Le persone non la usano. Nel seme il modulo `object.ladder` (T610, ADR-0305).
+- **Dove vive**: `src/kernel/climb.ts`, `src/kernel/kernel.ts` (`climbOffer`, `ladderSeat`, `placementsOf`), `src/kernel/validator.ts`, `universe/modules/object.ladder/`, `universe/models/ladder.xml`, `src/render/entities.ts`
+- **Da non usare**: «scaletta», «scala» da sola in un identificatore (è anche la scala di un edificio e la scala di misura), `stair`
+- **Fermo**: il campo `ladder` del manifest e `reach`, l'id `object.ladder`, l'azione `_climb`.
+
 ### Rete
 - **Inglese**: `network`, `Network`, `placeNetwork`, `networkOf`, `PlaceGround`, `NetworkRules`, `apart`, `stranded`
 - **Definizione**: ciò che di un luogo è unito sui gradini al suo primo varco: gli altri varchi, le porte, l'orlo del lotto di un blocco e di un approdo, i sentieri, i moli, la partenza del mondo; lì il kernel mette ciò che il mondo dà per raggiungibile, e le persone vi camminano. Derivata dal piano, mai salvata; dove un dislivello ne stacca un pezzo il kernel scava una rampa, e ciò che nessuna rampa raggiunge resta staccato e il kernel lo dice (T474, ADR-0250).

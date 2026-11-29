@@ -133,8 +133,8 @@ export function climbLine(at: Point, r: number, col: number, row: number, toCol:
   return { face: { x, y: faceAt }, to: { x, y: topAt } };
 }
 
-/** A climb as the kernel starts it: the line, the heights, the seconds of each part and the energy a second on the face. */
-export function startClimb(from: Point, line: { face: Point; to: Point }, h0: number, h1: number, rise: number, gravity = 1, health?: number): ClimbComp {
+/** A climb as the kernel starts it: the line, the heights, the seconds of each part and the energy a second on the face (`fatigue` of it: a ladder's less, T610). */
+export function startClimb(from: Point, line: { face: Point; to: Point }, h0: number, h1: number, rise: number, gravity = 1, health?: number, fatigue = 1): ClimbComp {
   const climb = Math.max(0.2, faceSeconds(rise, gravity));
   return {
     from: { ...from },
@@ -147,7 +147,7 @@ export function startClimb(from: Point, line: { face: Point; to: Point }, h0: nu
     approach: CLIMB_STEP_OFF,
     climb,
     leave: CLIMB_STEP_OFF,
-    cost: faceEnergy(rise, gravity) / climb,
+    cost: (faceEnergy(rise, gravity) * (finite(fatigue) ? Math.max(0, Math.min(1, fatigue)) : 1)) / climb,
     ...(finite(health) ? { health } : {}),
   };
 }
@@ -191,3 +191,72 @@ export function climbPoint(c: ClimbComp): { x: number; y: number; z: number; s: 
 
 /** Where a body that falls off a climb ends: the foot of the face, on the low side (where it started going up, where it was going down). */
 export const fallPoint = (c: ClimbComp): { x: number; y: number; z: number } => (c.rise > 0 ? { ...c.from, z: c.h0 } : { ...c.to, z: c.h1 });
+
+// --- The rung ladder (T610, ADR-0305) ---------------------------------------------------------------------------------------------
+// A thing of the world leaned on a face of the terrain, from the tile at its foot to the tile above: a means of the place, which gives the
+// reach of the climb to whoever uses it there, up and down, without a means of their own and with less fatigue. The kernel leans it (`seat`):
+// at its foot, `LADDER_GAP` from the edge, turned toward the face (a quarter turn in its form's `yaw`); where no face is near, there is none.
+
+/** What a ladder costs of the energy a face costs with a rope: half (the rungs hold the body). */
+export const LADDER_FATIGUE = 0.5;
+/** How far from the edge of the face the ladder's middle stands, on the tile at its foot (tiles). */
+export const LADDER_GAP = 0.1;
+/** How far from the point it is put at a ladder is leaned (tiles, to the middle of the edge of a face). */
+export const LADDER_SEAT = 1.6;
+/** The tiles a ladder's model is high: the face it leans on, at most `CLIMB` (three tiles). */
+export const LADDER_TILES = 3;
+
+/** What the world says of a ladder: the menu's words. */
+export const LADDER_WORDS = { up: 'Sali la scala', down: 'Scendi la scala' } as const;
+
+/** A ladder as the kernel reads it from its manifest: the levels it reaches, within `CLIMB`. */
+export interface LadderSpec {
+  reach: number;
+}
+
+/** The ladder of a manifest (`ladder: true` or `{ reach }`), read without trusting it: undefined if it is not one. */
+export function ladderOf(m: { ladder?: unknown } | undefined): LadderSpec | undefined {
+  const l = m?.ladder;
+  if (l === true) return { reach: CLIMB };
+  if (!l || typeof l !== 'object') return undefined;
+  const r = (l as { reach?: unknown }).reach;
+  if (r === undefined) return { reach: CLIMB };
+  const reach = climbLevels(r);
+  return reach > STEP ? { reach } : undefined;
+}
+
+/** Why a manifest's ladder is refused (the validator): its shape, and a ladder higher than any climb (`CLIMB`) or that a step walks. */
+export function ladderErrors(l: unknown): string[] {
+  if (l === true) return [];
+  if (!l || typeof l !== 'object' || Array.isArray(l)) return ['ladder deve essere true o { "reach": livelli }'];
+  const r = (l as { reach?: unknown }).reach;
+  const extra = Object.keys(l).filter((k) => k !== 'reach');
+  const out = extra.length ? [`ladder: campi sconosciuti (${extra.join(', ')})`] : [];
+  if (r !== undefined && (typeof r !== 'number' || !Number.isInteger(r) || r <= STEP || r > CLIMB)) out.push(`ladder.reach deve essere un intero fra ${STEP + 1} e ${CLIMB} livelli: una scala più alta di tre caselle non si sale, una più bassa di un gradino non serve`);
+  return out;
+}
+
+/** The yaw of a ladder leaned toward the face on the side (dx, dy) of its tile: the front of its model (large y) toward the face. */
+export const ladderYaw = (dx: number, dy: number): number => Math.atan2(dx, dy);
+
+/** The side of its tile a ladder leans on, from its yaw: a quarter turn, else none (a ladder the kernel did not lean). */
+export function ladderSide(yaw: unknown): { dx: number; dy: number } | undefined {
+  if (!finite(yaw)) return undefined;
+  const q = yaw / (Math.PI / 2);
+  if (Math.abs(q - Math.round(q)) > 1e-3) return undefined;
+  const dx = Math.round(Math.sin(yaw)), dy = Math.round(Math.cos(yaw));
+  return Math.abs(dx) + Math.abs(dy) === 1 ? { dx, dy } : undefined;
+}
+
+/** Where a ladder leaned on the side (dx, dy) of the tile (col, row) stands: by the middle of that edge, `LADDER_GAP` inside the tile. */
+export const ladderPoint = (col: number, row: number, dx: number, dy: number): Point => ({ x: col + 0.5 + dx * (0.5 - LADDER_GAP), y: row + 0.5 + dy * (0.5 - LADDER_GAP) });
+
+/** Whether a thing stands where a ladder leaned on that side of its tile stands (within a hair): else it is not leaned on anything. */
+export function ladderSeated(p: Point, side: { dx: number; dy: number }): boolean {
+  if (!finite(p?.x) || !finite(p?.y)) return false;
+  const at = ladderPoint(Math.floor(p.x), Math.floor(p.y), side.dx, side.dy);
+  return Math.abs(at.x - p.x) < 0.02 && Math.abs(at.y - p.y) < 0.02;
+}
+
+/** How high a ladder's model is drawn on a face of `rise` levels (a share of its `LADDER_TILES`): the face and a rung over the top. */
+export const ladderScale = (rise: number): number => (finite(rise) ? Math.max(0.2, Math.min(1.1, (Math.abs(rise) / 4 + 0.2) / LADDER_TILES)) : 1);

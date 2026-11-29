@@ -1,0 +1,34 @@
+<!-- A rung ladder (T610, ADR-0305: written by hand): two rails and a rung every quarter of a tile, three tiles high, its back against the face
+     it leans on (the front, large y). The kernel leans it by the edge of a cliff and draws it as high as the face; the seed weathers the wood,
+     darkens a rung here and there and gives the top a pair of iron hooks or not. -->
+<sequence values="BRrPpHV" size="20 20 60" name="Scala a pioli">
+  <color symbol="R" value="7a5532" name="montante"/>
+  <color symbol="r" value="5e3f22" name="montante consumato"/>
+  <color symbol="P" value="a07c4c" name="piolo"/>
+  <color symbol="p" value="85643c" name="piolo scuro"/>
+  <color symbol="H" value="4a4a50" name="gancio"/>
+  <color symbol="V" hidden="True" name="dove possono stare i ganci"/>
+  <!-- The two rails, the whole height -->
+  <box at="3.5 10.5 0" size="2 2 60" color="R"/>
+  <box at="15.5 10.5 0" size="2 2 60" color="R"/>
+  <!-- A rung every five voxels -->
+  <box at="9.5 10 3" size="10 1 1" color="P"/>
+  <box at="9.5 10 8" size="10 1 1" color="P"/>
+  <box at="9.5 10 13" size="10 1 1" color="P"/>
+  <box at="9.5 10 18" size="10 1 1" color="P"/>
+  <box at="9.5 10 23" size="10 1 1" color="P"/>
+  <box at="9.5 10 28" size="10 1 1" color="P"/>
+  <box at="9.5 10 33" size="10 1 1" color="P"/>
+  <box at="9.5 10 38" size="10 1 1" color="P"/>
+  <box at="9.5 10 43" size="10 1 1" color="P"/>
+  <box at="9.5 10 48" size="10 1 1" color="P"/>
+  <box at="9.5 10 53" size="10 1 1" color="P"/>
+  <box at="9.5 10 58" size="10 1 1" color="P"/>
+  <!-- The seed: the hooks at the top or not, the wood weathered -->
+  <box at="3.5 12 58" size="2 1 2" color="V"/>
+  <box at="15.5 12 58" size="2 1 2" color="V"/>
+  <prl in="V" out="H" p="0.5" steps="1"/>
+  <all in="V" out="B"/>
+  <prl in="R" out="r" p="0.2" steps="1"/>
+  <prl in="P" out="p" p="0.15" steps="1"/>
+</sequence>

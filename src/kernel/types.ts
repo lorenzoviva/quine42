@@ -367,6 +367,12 @@ export interface Manifest {
    * Who stands on its deck goes with it, who holds its helm steers it; only an entity that is not someone nor a thing one takes.
    */
   vehicle?: VehicleSaid;
+  /**
+   * A rung ladder (T610, ADR-0305): a thing of the world the kernel leans on a face of the terrain, which gives whoever uses it the climb up and
+   * down that face (`reach` levels, within `CLIMB`; `true` is three tiles) without a means of their own. Only an entity that is not someone, not
+   * taken, not a vehicle, not carried by the wind.
+   */
+  ladder?: true | { reach?: number };
   /** Character sheet for NPCs: the LLM plays this individual. */
   persona?: string;
   /** Module ids an NPC carries (can give them away). */

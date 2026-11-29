@@ -7531,7 +7531,7 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Dipende da: T592.
 - Esito: studio del sottosuolo a blocchi nel laboratorio, senza chiamate e senza codice del gioco: massa del sottosuolo (una lettera per vano, niente si sovrappone), set di 35 tasselli nel formato di T591 con l'onda del kernel, giunti col complesso (nucleo che scende in cantina, bocche, tombini); cammino dalla strada su tutti i vani sotterranei in 6/6 blocchi e nei 4/6 lotti con qualcosa sotto, regola delle cantine rispettata, 1,7-4,9 s e +14 MB per blocco; studio `docs/design/sottosuolo-a-blocchi.md` con catena U1-U4 (~22 %), domande D/T598 aperte (D1-D6); non provato: browser e gioco, universi diversi da neapolis, reti fra blocchi, massa come programma MarkovJunior.
 
-### T610 · La scala a pioli: primitiva del kernel per arrampicarsi senza mezzo — `da fare`
+### T610 · La scala a pioli: primitiva del kernel per arrampicarsi senza mezzo — `fatto` (`d522bfbd`)
 - Pipeline: claude · sforzo high · stima 5% · approvato · priorità 1
 - Step: 44
 - Contesto: richiesta dell'autore del 29/11 (risposta a D3 di T598): una **scala a pioli** come primitiva del kernel che il Concilio riusa in molti contesti (fra cui il tombino di `neapolis`), sfruttando l'arrampicata di ADR-0252 (`src/kernel/climb.ts`, `docs/architettura-dettagli.md#regole-effetti`, `#rete`) **senza il bisogno del mezzo** (picchetto, corda, stato `climb`). Nasce da T598: `dossier T598`, studio `docs/design/sottosuolo-a-blocchi.md` (§ tombini, punto 9 delle scoperte), `domande/T598.md` D3.
@@ -7540,6 +7540,7 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Browser: sì (salire e scendere una scala a pioli in un universo di prova, da soli; la foto).
 - Quando è fatto: la scala a pioli nel kernel, riusabile dal Concilio, provata; ADR, AGENTS.md (una riga) e `architettura-dettagli.md`; glossario; kernel Z+1; suite e typecheck verdi. Sicurezza: dire se c'è superficie nuova.
 - Dipende da: —
+- Esito: scala a pioli nel kernel (campo `ladder` del manifest, modulo del seme `object.ladder` col modello `ladder.xml`; posa del kernel `ladderSeat` alla parete più vicina o niente; `climbOffer` la vede come mezzo del luogo per chiunque, metà fatica, «Sali la scala»/«Scendi la scala» anche dal menu della scala; validatore; Cartografo col catalogo `ladder` e `placementsOf` al piede di una parete verso un'enclave; Cartografo offline la esclude dalle estrazioni; al client solo `ladder.reach`; il server rifà l'arrampicata), ADR-0305, AGENTS.md, dettagli, glossario, kernel 0.12.17, fixture MarkovJunior con le 2 impronte della scala, `tests/scala-a-pioli.test.ts`; suite (362 file) e typecheck verdi; sicurezza: nessuna superficie nuova (un campo in più al client, `ladder.reach`); non fatto: le persone non usano le scale (la rete non le conta), solo pareti del terreno e non i piani dei modelli (il tombino in T612 dovrà portare lì l'arrampicata); `npm test` nel worktree prende il vitest sbagliato, suite lanciata con `node node_modules/vitest/vitest.mjs run` nel turno.
 
 ### T611 · U1 Il set del sottosuolo nel kernel — `da fare`
 - Pipeline: claude · sforzo high · stima 5% · approvato · priorità 1

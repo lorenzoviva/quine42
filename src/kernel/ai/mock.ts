@@ -910,7 +910,7 @@ export class MockAiModels implements AiModels, DecisionModels {
     // A vehicle the catalogue offers (T487) is apart: only where it can move, and the draws of the rest stay the ones they were. What the wind
     // carries (T551) too: the kernel rolls it over the terrains that say it, the offline cartographer never puts it in a plan.
     const ride = ctx.catalog.find((m) => m.kind === 'vehicle');
-    for (const m of [...ctx.catalog].filter((x) => x.kind !== 'vehicle' && !saysDrift(x.name)).sort((a, b) => (legacy(a.id) < legacy(b.id) ? -1 : legacy(a.id) > legacy(b.id) ? 1 : 0))) {
+    for (const m of [...ctx.catalog].filter((x) => x.kind !== 'vehicle' && x.kind !== 'ladder' && !saysDrift(x.name)).sort((a, b) => (legacy(a.id) < legacy(b.id) ? -1 : legacy(a.id) > legacy(b.id) ? 1 : 0))) {
       if (objects.length >= 6) break;
       const p = m.kind === 'furniture' ? 0.45 : m.kind === 'npc' ? 0.35 : 0.25;
       if (rng.chance(p)) objects.push({ module: m.id, where: m.kind === 'furniture' ? 'inside' : 'outside' });
@@ -928,6 +928,8 @@ export class MockAiModels implements AiModels, DecisionModels {
     const cellar = Math.max(Math.abs(ctx.cx), Math.abs(ctx.cy)) >= CELLAR_FROM && ctx.catalog.some((m) => m.id === CELLAR_THING) && new Rng(hashStr(`cellar|${ctx.cx}|${ctx.cy}`)).chance(CELLAR_CHANCE);
     // Where the place keeps an enclave (T474: only with a relief that has cliffs, never in a place of today), a chest up there.
     const ledge = !!ctx.relief?.enclaves && ctx.catalog.some((m) => m.id === CELLAR_THING);
+    // A rung ladder (T610) is apart too, so the draws of the rest stay the ones they were: where the place keeps an enclave, one to reach it.
+    const ladder = ctx.relief?.enclaves ? ctx.catalog.find((m) => m.kind === 'ladder') : undefined;
     // Where the place has a seabed (T480: only in true-relief worlds with swimmable water), a sunken chest on the bed, drawn apart.
     // The chest is the seed's or, in a world of its own, a chest the Forge made (T540: the Pirates' ship's chest).
     const chest = ctx.catalog.find((m) => m.id === CELLAR_THING) ?? ctx.catalog.find((m) => m.kind === 'furniture' && CHEST_RE.test(m.name));
@@ -935,7 +937,7 @@ export class MockAiModels implements AiModels, DecisionModels {
     return {
       place: { name: `${rng.pick(lex.nouns)} ${rng.pick(SUFFIX)}`, description: rng.pick(lex.descr) },
       environment: ambiente,
-      objects: [...objects, ...(cellar ? [{ module: CELLAR_THING, where: 'under' }] : []), ...(ledge ? [{ module: CELLAR_THING, where: 'enclave' }] : []), ...(sunken ? [{ module: chest!.id, where: 'underwater' }] : []), ...(ride ? [{ module: ride.id, where: 'outside' }] : [])],
+      objects: [...objects, ...(cellar ? [{ module: CELLAR_THING, where: 'under' }] : []), ...(ledge ? [{ module: CELLAR_THING, where: 'enclave' }] : []), ...(ladder ? [{ module: ladder.id, where: 'outside' }] : []), ...(sunken ? [{ module: chest!.id, where: 'underwater' }] : []), ...(ride ? [{ module: ride.id, where: 'outside' }] : [])],
       ground: ctx.wanted.length && rng.chance(0.5) ? [rng.pick(ctx.wanted)] : [],
       fresh: [],
       runes,

@@ -277,6 +277,7 @@ export async function planChunk(c: Council, ctx: PlanContext): Promise<ChunkPlan
     ctx.start ? 'It is the starting square: choose an inhabited, welcoming environment.' : '',
     ctx.region ? `This place belongs to the region «${ctx.region.name}» (${ctx.region.description}): its name and what is in it must belong to the region (e.g. «${ctx.region.name} — the north gate», in the language of the world).` : '',
     `Things and characters: 2-6 entries in "objects", "module" = EXACTLY one of the ids below; "where": inside (in the buildings), outside, anywhere, under (in the cellar of a structure with "cellar": true). Furnish the interiors (beds, tables, cupboards, chests) and people the place: about one place in two has at least one character; vary the characters (do not always put the same kind, and never the same as the neighbouring places).\n${ctx.catalog.map((m) => `- ${m.id} «${m.name}» [${m.kind}]: ${m.context}`).join('\n')}`,
+    ctx.catalog.some((m) => m.kind === 'ladder') ? LADDER_LINE : '',
     ctx.catalog.some((m) => m.kind === 'vehicle') ? 'A [vehicle] is ridden and steered (a boat, a barge, a cart): it is offered only where this place has room for it to move; at most one per place, with "where": outside, only where the place calls for it (a harbour, a landing, a ford); the kernel puts it where it floats or rolls.' : '',
     `"ground": 0-4 names of common things lying on the ground here (new ones too, if consistent).${ctx.wanted.length ? ` If it makes sense, include something people have talked about: ${ctx.wanted.join(', ')}.` : ''}`,
     '"fresh": almost always empty; only a concrete thing or a character the place calls for and that does not exist among the modules; for a thing, "takeable": true if a wanderer could lift it and set it down elsewhere (a chest, a stool), false if it is fixed or built in place (a well, an oven, a statue).',
@@ -386,6 +387,13 @@ export function reliefLine(relief: PlanContext['relief']): string {
   }
   return parts.join(' ');
 }
+
+/**
+ * What the Cartographer is told of a rung ladder (T610, ADR-0305): the kernel leans it on a cliff of the place, and anyone goes up and down it
+ * without a rope; only where the place has cliffs, best where it reaches a ledge.
+ */
+export const LADDER_LINE =
+  'A [ladder] is a rung ladder: the kernel leans it on a cliff of this place (a face of at most three tiles), from its foot to the ground above, and anyone goes up and down it without a rope. Put one, "where": outside, only where the relief has cliffs between terraces or ledges, best where it reaches a ledge that has something worth finding; where there is no cliff the kernel leaves it out.';
 
 /** The island's name and a line about it, as the Cartographer gives them with the first place on it (T441). */
 const ISLAND_SCHEMA: Schema = { type: 'OBJECT', properties: { name: { type: 'STRING' }, description: { type: 'STRING' } }, required: ['name', 'description'] };

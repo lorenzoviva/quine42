@@ -20,6 +20,7 @@ import { dressedFor, wornBy } from './dressed';
 import { isStar, starPulse } from './star';
 import { Sea, seaLift, waterTopOf } from './sea';
 import { onDeck, toWorld } from '../kernel/vehicle';
+import { ladderScale } from '../kernel/climb';
 
 export interface Limb {
   pivot: THREE.Object3D;
@@ -293,6 +294,9 @@ export class Entities {
     this.world.add(root);
     const yaw = figure ? hash32(id) % 6 : (fc?.yaw ?? 0);
     root.rotation.y = yaw;
+    // A rung ladder (T610): as high as the face it leans on, the model of three tiles drawn shorter.
+    const ladder = !figure && !item ? k.ladderFace(id) : undefined;
+    if (ladder) root.scale.y = ladderScale(ladder.rise);
     // An item without a model of its own is the star (T430): it stretches around its middle.
     let star: EntityView['star'];
     if (model && item && isStar(fc?.model)) {
