@@ -7632,3 +7632,11 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Browser: no.
 - Quando è fatto: commit su `task/T608`; poi l'orchestratore integra T608, e `integra T580` toglie worktree e branch. Sicurezza: nessuna superficie nuova (solo documenti).
 - Dipende da: T607
+
+### T609 · Integrare T608 nel base (conflitto in `AGENTS.md` con T595) — `da fare`
+- Pipeline: hydrogen · sforzo extra · stima 2% · approvato · priorità 1
+- Contesto: `integra T608` (la risoluzione dell'integrazione di T580: il nucleo di `AGENTS.md` sotto i 60 KiB, le regole accorciate col rimando `→` e copiate per intero nei dettagli) si è fermato su un conflitto in `AGENTS.md`: nel frattempo è entrato T595 (M5, quartieri delle regioni, ADR-0302, kernel 0.12.14, `c72c4a76`), che ha preso ADR-0302, il numero che T608 aveva dato all'ADR di T580. Nasce da T608: `dossier T608`, `traccia T608`.
+- Cosa fare: nel worktree `git merge task/T608`; in `AGENTS.md` tiene la forma breve di T580/T608 delle regole, e ogni frase che T595 ha aggiunto alle righe spostate (Cartografo `region.quarter`, Artista `typology.palette`, Scultore `typology.forms`/`massing.write`/`set.brick`, manifest `quarters`, l'indice `#strutture-modulari`) va nella copia per intero nella sezione dei dettagli, identica a quella del base; l'ADR di T580 prende il primo numero libero (non 0302) con tutti i rimandi; `AGENTS.md` resta sotto `CORE_LIMITS` (60 KiB, regole ≤ 600 caratteri); typecheck e suite intera coi turni (`node node_modules/vitest/vitest.mjs run`), `tests/documenti.test.ts` verde.
+- Test: suite intera e typecheck coi turni; `tests/documenti.test.ts` verde.
+- Browser: no.
+- Quando è fatto: commit su `task/T609`; poi l'orchestratore integra T609, e `integra T608` e `integra T580` tolgono worktree e branch. Sicurezza: nessuna superficie nuova (solo documenti).
