@@ -23,14 +23,15 @@ const LEAD = String.raw`(?:(?:l['’]|un['’])\s*|(?:la|il|lo|una|un|uno|le|i|g
  */
 const IT_HEADS: Record<VehicleMedium, string> = {
   water: 'barca|barche|barchetta|barchette|barcone|barconi|barcaccia|chiatta|chiatte|chiattone|chiattoni|zattera|zattere|canoa|canoe|piroga|piroghe|kayak|gondola|gondole|battello|battelli|traghetto|traghetti|piroscafo|piroscafi|vaporetto|vaporetti|nave|navi|veliero|velieri|scialuppa|scialuppe|peschereccio|pescherecci|gozzo|gozzi|brigantino|brigantini|galeone|galeoni|caravella|caravelle|vascello|vascelli|goletta|golette|feluca|feluche|giunca|giunche|catamarano|catamarani|motoscafo|motoscafi|rimorchiatore|rimorchiatori|sandolo|sandoli|imbarcazione|imbarcazioni|natante|natanti|drakkar',
-  land: 'carro|carri|carretto|carretti|carretta|carrette|carrozza|carrozze|calesse|calessi|diligenza|diligenze|biroccio|birocci|barroccio|barrocci|slitta|slitte|biga|bighe|cocchio|cocchi|landò|risciò',
+  // What rolls on its own wheels with an engine or pedals (T512: the «motorino» of `neapolis`): a rider in the saddle steers it.
+  land: 'carro|carri|carretto|carretti|carretta|carrette|carrozza|carrozze|calesse|calessi|diligenza|diligenze|biroccio|birocci|barroccio|barrocci|slitta|slitte|biga|bighe|cocchio|cocchi|landò|risciò|motorino|motorini|scooter|ciclomotore|ciclomotori|moto|motocicletta|motociclette|motocarro|motocarri|motocarrozzetta|bicicletta|biciclette|bici|triciclo|tricicli|monopattino|monopattini|automobile|automobili|auto|utilitaria|utilitarie|furgone|furgoni|furgoncino|furgoncini|camion|camioncino|camioncini|taxi|jeep|trattore|trattori',
   void: 'capsula|capsule|navetta|navette',
 };
 
 /** The same in English (a model may slip into it), anywhere in the first words of a name: «Steam barge», «Old fishing boat». */
 const EN_WORDS: Record<VehicleMedium, string> = {
   water: 'boats?|barges?|rafts?|canoes?|kayaks?|gondolas?|ferry|ferries|steamboats?|steamers?|ships?|sailboats?|rowboats?|dinghy|dinghies|skiffs?|punts?|sloops?|schooners?|galleons?|brigs?|brigantines?|caravels?|longships?|catamarans?|tugboats?|lifeboats?|riverboats?|houseboats?|keelboats?',
-  land: 'carts?|wagons?|waggons?|carriages?|stagecoach(?:es)?|buggy|buggies|chariots?|sleds?|sledges?|sleighs?|oxcarts?|handcarts?',
+  land: 'carts?|wagons?|waggons?|carriages?|stagecoach(?:es)?|buggy|buggies|chariots?|sleds?|sledges?|sleighs?|oxcarts?|handcarts?|scooters?|mopeds?|motorbikes?|motorcycles?|bikes?|bicycles?|tricycles?|(?<!(?:rail|cable|tram|mine|street)\\s)cars?|automobiles?|trucks?|vans?|jeeps?|taxis?|taxicabs?|tractors?|rickshaws?',
   void: 'capsules?|shuttles?',
 };
 
@@ -169,24 +170,38 @@ const MEDIUM_WORDS: Record<VehicleMedium, string> = { water: "sull'acqua", land:
 // --- The repair of the universes made before --------------------------------------------------------------------------------------
 
 /**
+ * The vehicles in disguise of the universes written by hand for the kernel's bench (T512, `lab/banco/universi-cloud`, installed by
+ * `npm run universi:cloud`): their modules say no origin, as what the author writes, so the repair would leave them; these few, named by the
+ * universe and the module, are the kernel's own content, and take `vehicle` as the Council's do, with the numbers of what they are and
+ * without the actions of their menu that faked the ride (the «Monta e accendi» of the `neapolis` motorino gave a state of speed and
+ * left the scooter where it was). The bench itself says `vehicle` from now on: this is for the copies installed before.
+ */
+export const BENCH_RIDES: Readonly<Record<string, Readonly<Record<string, { name: string; vehicle: { speed: number; accel: number; turn: number }; drop: readonly string[] }>>>> = {
+  neapolis: { 'obj.motorino': { name: 'Motorino', vehicle: { speed: 5, accel: 2.5, turn: 1.6 }, drop: ['monta', 'smonta'] } },
+};
+
+/**
  * The universes made before T487 (T487 point 4): the modules the Council forged that present themselves as vehicles and have no `vehicle`
  * (the barge of `orichalcum`) take it from the kernel, with the medium their name says and the medium's numbers; solid, not pushed, not
  * taken. A vehicle of the Council, repaired now or before, says the class of its medium (T573, `vehicleClassFor`: on the water a vessel, so
  * the Sculptor makes it float): the «gozzo» of `neapolis`, made before as a structure, was repaired keeping the house it had been sculpted
  * as, and was driven as a palace. Its model of another class stays in the library, but the kernel does not let a vehicle wear it
  * (`vehicleWears`): the generic of its class until the Sculptor makes it anew under the same id. What is written by hand or is someone is left
- * as it is. Pure: the files changed (none, most times), the modules that take `vehicle` and those that change class only.
+ * as it is, but the few of the bench the kernel names (`BENCH_RIDES`, T512: the motorino of `neapolis`). Pure: the files changed (none, most times), the modules that take `vehicle` and those that change class only.
  */
 export function repairVehicleClaims(files: FileMap): { changes: Record<string, string>; repaired: string[]; reclassed: string[] } {
   const changes: Record<string, string> = {};
   const repaired: string[] = [];
   const reclassed: string[] = [];
-  let geography: unknown;
+  let geography: unknown, name: unknown;
   try {
-    geography = JSON.parse(files['universe.json'] ?? '{}')?.nature?.geography;
+    const cfg = JSON.parse(files['universe.json'] ?? '{}');
+    geography = cfg?.nature?.geography;
+    name = cfg?.name;
   } catch {
     geography = undefined;
   }
+  const benchOf = (typeof name === 'string' && Object.hasOwn(BENCH_RIDES, name) ? BENCH_RIDES[name] : undefined) ?? {};
   const media = worldMedia(geography);
   for (const path of Object.keys(files).sort()) {
     if (!/^modules\/[^/]+\/manifest\.json$/.test(path)) continue;
@@ -196,14 +211,18 @@ export function repairVehicleClaims(files: FileMap): { changes: Record<string, s
     } catch {
       continue;
     }
-    if (!m || typeof m !== 'object' || Array.isArray(m) || !COUNCIL_ORIGINS.has(m.origin) || m.persona !== undefined) continue;
+    if (!m || typeof m !== 'object' || Array.isArray(m) || m.persona !== undefined) continue;
+    // The bench's (T512): a module of its universe, never changed into something else (its name still the same).
+    const bench = m.origin === undefined && typeof m.id === 'string' && Object.hasOwn(benchOf, m.id) ? benchOf[m.id] : undefined;
+    if (!COUNCIL_ORIGINS.has(m.origin) && !(bench && m.name === bench.name)) continue;
     let medium: VehicleMedium | undefined;
     let claimed = false;
     if (m.vehicle === undefined) {
       if (m.takeable === true) continue;
       medium = claimedMedium(m as Manifest, media);
       if (!medium) continue;
-      m.vehicle = vehicleFor(medium);
+      m.vehicle = vehicleFor(medium, bench?.vehicle, m.name);
+      if (bench && Array.isArray(m.actions)) m.actions = m.actions.filter((a: unknown) => !(a && typeof a === 'object' && bench.drop.includes((a as { id?: unknown }).id as string)));
       m.physics = { ...(m.physics && typeof m.physics === 'object' ? m.physics : {}), solid: true, pushable: false };
       if (m.components && typeof m.components === 'object') delete m.components.vel;
       claimed = true;

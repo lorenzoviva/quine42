@@ -112,7 +112,7 @@ import { outList, overPiece, PIECE_SEED, PIECE_STORE, pieceFrame, pieceKeys, pie
 import { bandOfPlace, bandOfTile, destinations, natureOfBand, padTiles, planetDock, planetLocal, planetPlace, planetSeed, TRAVEL_JUMP, TRAVEL_SECONDS, TRAVEL_WORDS, type Transit } from './planets';
 import { COUNCIL_ORIGINS, repairVehicleClaims, vehicleClassFor, vehicleSpot, vehicleWears, worldMedia, type VehicleSpot } from './vehicleclaim';
 import { BOARD_REACH, carried, carries, discPoints, facingOf, HELM_REACH, helmOrders, hullPoints, LEAVE_REACH, MAX_VEHICLES, newVehicle, onDeck, PUSH_REACH, PUSH_STEP, readVehicles, saneVehicle, toWorld, turnBetween, underKeel, VEHICLE_WORDS, vehicleSpecOf, vehicleStep, type VehicleMedium, type VehiclePose, type VehicleRecord, type VehicleSpec, type VehicleState, type VehicleView } from './vehicle';
-import { askedOffset, CARRY_STEP, CARRY_WORDS, carriedAt, carrierChain, headingOfFacing, heightUnder, HOLD_REACH, leaveWords, MAX_CARRIED, MAX_CHAIN, MAX_LEAP, offsetOf, saneCarrier, type Carrier, type CarrierPose, type CarrierView } from './carrier';
+import { askedOffset, CARRY_LIFT, CARRY_STEP, CARRY_WORDS, carriedAt, carrierChain, headingOfFacing, heightUnder, HOLD_REACH, leaveWords, MAX_CARRIED, MAX_CHAIN, MAX_LEAP, offsetOf, saneCarrier, type Carrier, type CarrierPose, type CarrierView } from './carrier';
 
 /** A solid entity with a model, as collision sees it: where it is, its form, where it blocks and its floors. */
 /** What a body walks in and around a structure (`Kernel.insideWalk`, T513): its cells, their groups, how a cell is walked again. */
@@ -176,6 +176,8 @@ const DECK_SLACK = 0.05;
  * beside a land, the deep water for who carries too much) the deck there does, if it is within a step: from the edge into a capsule.
  */
 const DECK_STEP = UNDER_STEP;
+/** How far from the middle of a vehicle's form its saddle is looked for (tiles, T512): the top of what is there is where one sits. */
+const SADDLE_SPAN = 0.15;
 /** The synthetic rise of the tests and of the console (T474, `syntheticRise`): levels over the land, by the world's coordinates. */
 interface Rise {
   fn: (col: number, row: number) => number;
@@ -193,7 +195,7 @@ const NOT_CARGO = ['vehicle', 'mind', 'identity', 'wander', 'structure', 'remote
 /** What is never carried by another nor carries (T511, ADR-0298): a building, a rune, a piece of an interior (the kernel's), the carpet. */
 const NOT_CARRIED = ['structure', 'rune', 'fitted', 'carpet'];
 /** Why something carried is let go (T511): a word (the menu, Lua), what stops it, who carried it gone. */
-type ReleaseWhy = 'command' | 'lua' | 'blocked' | 'gone';
+type ReleaseWhy = 'command' | 'lua' | 'blocked' | 'gone' | 'off';
 
 /** A jump under way (T56b), on the wanderer: from and to in carpet space, the floors there, how high it goes, its clock. */
 export interface JumpComp {
@@ -7837,10 +7839,12 @@ export class Kernel {
     return this.decks.length > 0 && this.deckAt(x, y, this.floorAt(x, y)) !== undefined;
   }
 
-  /** The vehicle under the feet of the wanderer acting (T439), in the simulation. */
+  /** The vehicle under the feet of the wanderer acting (T439), in the simulation; or the one whose saddle carries them (T512, `saddleOf`). */
   aboard(): Id | undefined {
     const p = this.wandererPos();
     if (!p || this.corona.isInterior(p.x) || !(Math.hypot(p.x, p.y) < this.config.circleRadius)) return undefined;
+    const by = this.carrierOf(this.wandererEntity)?.by;
+    if (by !== undefined && this.vehicleOf(by)) return by;
     const c = this.wandererCarpet();
     return this.deckAt(c.x, c.y, p.z);
   }
@@ -8178,8 +8182,15 @@ export class Kernel {
         const z = this.groundAt(x, y);
         if (this.deckAt(x, y, z) === undefined && !this.overHull(id, x, y, r) && this.bodyFree(x, y, r, z)) spot = { x, y, z };
       }
+    // In the saddle (T512): off it, always (nobody is carried where they do not want to go), beside it if there is room, else where they are.
+    const seated = this.carrierOf(this.wandererEntity)?.by === id;
+    if (!spot && seated) {
+      if (got.v.helm === this.wanderer().id) this.letGoHelm(id, got.v, got.spec);
+      return this.release(this.wandererEntity, 'command');
+    }
     if (!spot) return void this.message(words.noRoom, 'warn'), false;
     if (got.v.helm === this.wanderer().id) this.letGoHelm(id, got.v, got.spec);
+    if (seated) this.release(this.wandererEntity, 'off');
     this.ecs.remove(this.wandererEntity, 'jump');
     this.shiftWanderer(spot.x - c.x, spot.y - c.y);
     p.z = spot.z;
@@ -8193,7 +8204,7 @@ export class Kernel {
    * place of it is within `BOARD_REACH` tiles, else the place of the deck nearest them; a place of this deck where the body is free. The
    * disc of a vehicle with no form yet is its middle.
    */
-  private boardingSpot(id: Id): { x: number; y: number; z: number } | undefined {
+  private boardingSpot(id: Id, reach = BOARD_REACH): { x: number; y: number; z: number } | undefined {
     const d = this.decks.find((e) => e.id === id);
     const at = this.wandererPos();
     if (!d || !at || this.corona.isInterior(at.x)) return undefined;
@@ -8216,7 +8227,7 @@ export class Kernel {
       let best: { x: number; y: number; z: number } | undefined, far = Infinity;
       for (const [x, y] of list) {
         const dist = Math.hypot(x - c.x, y - c.y);
-        if (dist > BOARD_REACH + 1e-9 || dist >= far) continue;
+        if (dist > reach + 1e-9 || dist >= far) continue;
         const z = this.floorAt(x, y);
         if (this.deckAt(x, y, z) !== id || !this.bodyFree(x, y, r, z)) continue;
         [best, far] = [{ x, y, z }, dist];
@@ -8226,9 +8237,33 @@ export class Kernel {
     return undefined;
   }
 
-  /** Whether the wanderer acting, on no deck, climbs aboard a vehicle from where they are (T448): a place of its deck within `BOARD_REACH`. */
+  /** Whether the wanderer acting, on no deck, climbs aboard a vehicle from where they are (T448): a place of its deck within `BOARD_REACH`, or its saddle (T512). */
   canBoard(id: Id): boolean {
-    return !!this.vehicleOf(id) && this.aboard() === undefined && this.boardingSpot(id) !== undefined;
+    return !!this.vehicleOf(id) && this.aboard() === undefined && (this.boardingSpot(id) !== undefined || this.saddleNear(id) !== undefined);
+  }
+
+  /**
+   * The saddle of a vehicle (T512, ADR-0300): a vehicle whose deck holds no body anywhere (a scooter, a bicycle, a canoe: nowhere on its form
+   * may one stand) carries who rides it with the primitive of T511, at the top of its form over its middle, facing its bow. The point in its
+   * frame; undefined if its deck holds someone (then one climbs onto it, `boardingSpot`), or its form is not ready (its disc is the deck).
+   */
+  private saddleOf(id: Id): Pick<Carrier, 'lx' | 'ly' | 'lz' | 'yaw'> | undefined {
+    const s = this.decks.find((e) => e.id === id)?.s;
+    if (!s?.form.result || this.boardingSpot(id, Infinity) !== undefined) return undefined;
+    // One body in a saddle: taken while it carries a wanderer (in a mirror another's avatar, `remote`).
+    if ((this.carriedIndex().get(id) ?? []).some((e) => this.wandererOf(e) !== undefined || this.ecs.has(e, 'remote'))) return undefined;
+    const top = topUnder(s.form, s.levels, -SADDLE_SPAN, -SADDLE_SPAN, SADDLE_SPAN, SADDLE_SPAN) ?? 0;
+    return { lx: 0, ly: 0, lz: Math.min(CARRY_LIFT, Math.max(0, top)), yaw: 0 };
+  }
+
+  /** The saddle of a vehicle within `BOARD_REACH` of the wanderer acting (T512), on no deck and carried by nothing. */
+  private saddleNear(id: Id): Pick<Carrier, 'lx' | 'ly' | 'lz' | 'yaw'> | undefined {
+    const pose = this.vehiclePose(id);
+    const at = this.wandererPos();
+    if (!pose || !at || this.corona.isInterior(at.x) || this.ecs.has(this.wandererEntity, 'carrier')) return undefined;
+    const c = this.wandererCarpet();
+    if (Math.hypot(c.x - pose.x, c.y - pose.y) > BOARD_REACH + 1e-9) return undefined;
+    return this.saddleOf(id);
   }
 
   /**
@@ -8240,6 +8275,14 @@ export class Kernel {
     if (!got || this.mirror || this.aboard() !== undefined || got.v.transit) return false;
     const words = VEHICLE_WORDS[got.spec.medium];
     const spot = this.boardingSpot(id);
+    // Its saddle (T512): carried by it, and at its helm (the one who rides it steers it).
+    const seat = spot ? undefined : this.saddleNear(id);
+    if (seat) {
+      if (!this.carry(this.wandererEntity, id, { ...seat, leave: words.over }, true)) return false;
+      this.message(words.boarded);
+      this.takeHelm(id);
+      return true;
+    }
     if (!spot) return void this.message(words.noDeck, 'warn'), false;
     const c = this.wandererCarpet(), p = this.wandererPos();
     this.ecs.remove(this.wandererEntity, 'jump');
@@ -8653,7 +8696,7 @@ export class Kernel {
     const { v, spec } = got;
     const w = VEHICLE_WORDS[spec.medium];
     // Beside it (T448): climbing aboard, from the head of a pier, the edge of a land, the ground beside a cart.
-    if (this.aboard() !== id) return this.aboard() === undefined && this.boardingSpot(id) ? [{ id: 'board', label: w.board, enabled: true }] : [];
+    if (this.aboard() !== id) return this.canBoard(id) ? [{ id: 'board', label: w.board, enabled: true }] : [];
     const out: ActionOption[] = [];
     // Under way (T449): where it goes, and nothing else but the controls let go.
     if (v.transit) {
@@ -9091,6 +9134,8 @@ export class Kernel {
   /** What the menu of `id` offers the wanderer acting about being carried (T511): getting off, when `id` carries them; always there. */
   private carryActions(id: Id): ActionOption[] {
     const c = this.carrierOf(this.wandererEntity);
+    // The saddle of a vehicle (T512): its menu says getting off, beside it (`leaveDeck`).
+    if (c?.by === id && this.vehicleOf(id)) return [];
     return c?.by === id ? [{ id: 'release', label: c.leave ?? CARRY_WORDS.leave, enabled: true }] : [];
   }
 
