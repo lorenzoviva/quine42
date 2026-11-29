@@ -7542,7 +7542,7 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Dipende da: —
 - Esito: scala a pioli nel kernel (campo `ladder` del manifest, modulo del seme `object.ladder` col modello `ladder.xml`; posa del kernel `ladderSeat` alla parete più vicina o niente; `climbOffer` la vede come mezzo del luogo per chiunque, metà fatica, «Sali la scala»/«Scendi la scala» anche dal menu della scala; validatore; Cartografo col catalogo `ladder` e `placementsOf` al piede di una parete verso un'enclave; Cartografo offline la esclude dalle estrazioni; al client solo `ladder.reach`; il server rifà l'arrampicata), ADR-0305, AGENTS.md, dettagli, glossario, kernel 0.12.17, fixture MarkovJunior con le 2 impronte della scala, `tests/scala-a-pioli.test.ts`; suite (362 file) e typecheck verdi; sicurezza: nessuna superficie nuova (un campo in più al client, `ladder.reach`); non fatto: le persone non usano le scale (la rete non le conta), solo pareti del terreno e non i piani dei modelli (il tombino in T612 dovrà portare lì l'arrampicata); `npm test` nel worktree prende il vitest sbagliato, suite lanciata con `node node_modules/vitest/vitest.mjs run` nel turno.
 
-### T611 · U1 Il set del sottosuolo nel kernel — `da fare`
+### T611 · U1 Il set del sottosuolo nel kernel — `fatto` (`85e637dd`)
 - Pipeline: claude · sforzo high · stima 5% · approvato · priorità 1
 - Step: 44
 - Contesto: riga U1 del § 7 di `docs/design/sottosuolo-a-blocchi.md`; l'autore ha approvato il 29/11 D1-D6 di T598 tutte **A** (`domande/T598.md`), con la scala a pioli di T610 al posto del mezzo per i tombini (D3). Nasce da T598: `dossier T598`; laboratorio `lab/strutture-modulari/sottosuolo/`. Priorità: deve entrare prima della rigenerazione dal seme (termine 30/11 22:00 CET).
@@ -7551,6 +7551,7 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Browser: no.
 - Quando è fatto: come la riga U1; suite e typecheck verdi.
 - Dipende da: T598.
+- Esito: il set del sottosuolo nel kernel (ADR-0306, kernel 0.12.18 perché 0.12.17 è già preso in `3d` da T610): `under` con `layer: "under"` accanto a `bricks`, `UNDER_ROLES`, `UNDER_TAGS`, programmi in `under/`, validatore per strato (`underSetErrors`); `walkIn` con `fromFloors` e `walkBrick` dai pavimenti dei passaggi; segmenti di scala collaudati solo impilati (`stackedOnly`); tre masse di prova del sottosuolo (`underTestMassings`), collaudo intero verde in 0,3 s; il seme `bricks.neapolis` col set di T598 (35 tasselli, la banchina un gradino sopra il binario, D1 A); `tests/sottosuolo.test.ts`; typecheck verde; suite intera 4673 verdi e 3 falliti per la versione del seme in `universe/universe.json`, corretta, con i tre file rilanciati verdi ma la suite intera non rifatta; manca: il complesso che tesse il sottosuolo (U2) e `under` ai client (regola 8f); le forme dei complessi di neapolis si rifanno una volta; non provato nel gioco né nel browser; sicurezza: nessuna superficie nuova.
 
 ### T612 · U2 Il sottosuolo del complesso nel gioco — `da fare`
 - Pipeline: claude · sforzo max · stima 8% · approvato · priorità 1
