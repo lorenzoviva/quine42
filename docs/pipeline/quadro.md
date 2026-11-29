@@ -3,7 +3,7 @@
 > La fotografia che l'orchestratore riscrive e che chi lo sostituisce legge per prima (`orchestra.md`, punto 7): sotto le 75 righe, niente diario.
 > Gli eventi sono in [`orchestrazione.md`](orchestrazione.md).
 
-Aggiornato il 29/11/2026 08:05 CET, epoca 828 (claude). Crediti: vedi `stato`.
+Aggiornato il 29/11/2026 08:28 CET, epoca 829 (claude). Crediti: vedi `stato`.
 
 ## Stato attuale
 
@@ -12,7 +12,7 @@ Aggiornato il 29/11/2026 08:05 CET, epoca 828 (claude). Crediti: vedi `stato`.
 - **Obiettivo imminente (scadenza 1/12):** arrivare al **28-29/11** col nuovo motore MarkovJunior allineato (catena **A1**, T525-T535) e le prove sulle strutture modulari chiuse, per lanciare la generazione degli universi coi **100 $ di crediti API Anthropic** (scadono l'1/12; generatore già predisposto con **T542** integrato). **Soglia concordata:** aspettare al massimo il **27 o 28 sera**; se catena/ecosistema non sono pronti, partire comunque con la generazione per non sprecare i 100 $.
 - **Catena A1 (allineamento MJ, step 44, p0):** integrati T525-T531 (ultimo **T530**, `84e23405`, via T560: `wfc`/`search`, ADR-0276, 36/36 modelli 3D voxel per voxel). **T532** (A1-7 prestazioni, ADR-0277) **integrato** (`70a8128b`): seme con mj 51 s → 10,7 s, universi 180 → 82 s, memoria 387 → 56 MB. **T533** (A1-8, migrazione 0.10→0.11, ADR-0278, kernel 0.11.0) **integrato** con T561 (`0a11458e`); **T534** (A1-9, perché un programma non finisce, ADR-0279, kernel 0.11.1) **integrato** (`6c63690b`; suite intera non rifatta dopo l’ultima correzione); **T535** (A1-10, prompt dello Scultore) **integrato** via T563 (`6c84120d`): **catena A1 chiusa**; a p2 **T536** (A1-11, esempi di mxgmn per mestiere, ADR-0281, kernel 0.11.3) **integrato**; **T537** (A1-12, varianza fra i semi, ADR-0282) **integrato** via T566 (`b1931b7d`, kernel 0.11.4); **T538** (A1-13, esportazione verso mxgmn, ADR-0283) **integrato** via T567 (`4dfdf05f`); **T539** (A1-14, misura della varianza) **integrato** (`959e49ea`), T571 (prova pagata) integrato: i prompt A1 non alzano varianza né qualità su Opus.
 - **Strutture modulari (step 44):** quinta prova **T568** approvata dall'autore («abbiamo trovato la quadra»); D/T568 chiusa A a tutte → catena **T591-T597** (M1-M7, ~40 %, tutte approvate, p2/p3) con le sue note (tag dei tasselli e funzioni delle stanze, tromba delle scale e soppalchi, palazzine di T543 + brutalismo a neapolis, scale interne nel medievale/steampunk, scala d'emergenza di metallo, props sostituiti dalla libreria, pacchetto come modulo); **T598** studio del sottosuolo a blocchi, proposta da approvare. Testo in `docs/userchats/to-do-2026-11-29.md`.
-- **Terreno 3D e copertura (step 45):** rilievo vero, fondale, cascate, strati e regola 10 integrati (T474-T480, T482, T509); copertura C1 (`T545`), C2 (`T546`, ADR-0275), C3 (`T547`), C4 (`T548`), C8 (`T552`) integrati; C5 (`T549`, ADR-0280) integrato via T565; C6 (`T550`, scavo, ADR-0284, kernel 0.11.5) integrato; C7 (`T551`, vento che trasporta, ADR-0294, kernel 0.12.5) integrato via T599; C9 (`T553`, ADR-0296, kernel 0.12.7) integrato via T602 (`5fdfc930`); pronto T600 (copertura in multigiocatore).
+- **Terreno 3D e copertura (step 45):** rilievo vero, fondale, cascate, strati e regola 10 integrati (T474-T480, T482, T509); copertura C1 (`T545`), C2 (`T546`, ADR-0275), C3 (`T547`), C4 (`T548`), C8 (`T552`) integrati; C5 (`T549`, ADR-0280) integrato via T565; C6 (`T550`, scavo, ADR-0284, kernel 0.11.5) integrato; C7 (`T551`, vento che trasporta, ADR-0294, kernel 0.12.5) integrato via T599; C9 (`T553`, ADR-0296, kernel 0.12.7) integrato via T602 (`5fdfc930`); C10 (`T600`) integrato via T605 (kernel 0.12.9).
 - **Fasi e piattaforma:** Fase I/II in corso (run #2: T510, T513, T514 integrati; pronto T511→T512); Fase IV open beta preparata (T361-T368 integrati: OpenRouter PKCE + ZDR, `QUINE_PAGAMENTI=spenti`, inviti, Dockerfile/compose, `site/ia.html`; da provare su VM con T45f). Acqua/spazio (step 37): integrati T437-T449; restano T444, T450.
 
 ## Pronti e priorità
@@ -41,6 +41,7 @@ Aggiornato il 29/11/2026 08:05 CET, epoca 828 (claude). Crediti: vedi `stato`.
 
 ## Ultime 2 epoche
 
+- **829 (claude):** T605 e T600 integrati.
 - **828 (claude):** T603 e T592 integrati; T600 in conflitto → T605.
 - **827 (claude):** T600 finito, T604 proposto.
 - **826 (claude):** T592 finito, T603 per la fusione.
