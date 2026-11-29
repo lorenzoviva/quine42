@@ -3,7 +3,7 @@
 > Il riferimento dei sottosistemi: si legge la sezione che serve quando un task tocca quell'area. Il nucleo, con le **regole inviolabili**,
 > è [`AGENTS.md`](../AGENTS.md), che vince in caso di dubbio e rimanda qui dal suo «Indice architettura del gioco e sottosistemi». Perché è
 > diviso: [ADR-0120](adr/0120-agents-nucleo-e-dettagli.md). Di ogni regola il nucleo tiene la norma; il suo «come», con la regola per intero
-> («La regola N per intero»), sta nella sezione del suo sottosistema ([ADR-0302](adr/0302-il-tetto-del-nucleo-e-le-regole-brevi.md)), come
+> («La regola N per intero»), sta nella sezione del suo sottosistema ([ADR-0303](adr/0303-il-tetto-del-nucleo-e-le-regole-brevi.md)), come
 > le righe intere del Concilio (`#concilio`) e dello stack dell'IA (`#gemini`). I percorsi qui sotto sono relativi alla radice del repository.
 
 ## Indice

@@ -1,4 +1,4 @@
-# ADR-0302 — Il tetto del nucleo a cricchetto e le regole brevi
+# ADR-0303 — Il tetto del nucleo a cricchetto e le regole brevi
 
 Data: 2026-11-29 · Stato: accettato (T580, P3 della catena di ADR-0266; integrato con T608, portato da 0301 a 0302) · Aggiorna: ADR-0266 (la documentazione a livelli); precisa ADR-0120
 (le regole inviolabili non si spostano) · Riferimenti: [D/T524](../pipeline/domande/T524.md), risposte 1A e 2A; lo studio

@@ -112,7 +112,7 @@ Fatti con questo task (`tests/documenti.test.ts`, funzioni in `tools/documenti/l
 
 Fatti nella catena: le righe dell'indice entro 300 caratteri (P1); il tetto del nucleo **a cricchetto**, 60 KB (un numero nel test che i
 task della catena abbassano e nessun altro alza: chi ha bisogno di spazio sposta qualcosa al livello 3), e ogni regola entro 600 caratteri
-(P3, `coreProblems`, ADR-0302). Da fare: i link di tutti i documenti di livello 2 e 3, niente numeri di task nel nucleo, il quadro misurato
+(P3, `coreProblems`, ADR-0303). Da fare: i link di tutti i documenti di livello 2 e 3, niente numeri di task nel nucleo, il quadro misurato
 in caratteri.
 
 ### 2.3 Che cosa cambia per gli agenti

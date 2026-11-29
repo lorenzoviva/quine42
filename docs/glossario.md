@@ -2780,7 +2780,7 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 
 ### Tetto del nucleo
 - **Inglese**: `CORE_LIMITS`, `coreProblems`, `coreRules`
-- **Definizione**: il limite di `AGENTS.md` (ADR-0302): 60 KB **a cricchetto**, un numero che solo i task della catena dei documenti (ADR-0266) abbassano e nessuno alza, e 600 caratteri per ogni regola inviolabile, che dice la norma con le sue eccezioni; chi ha bisogno di spazio sposta nei dettagli il «come» (funzioni, file, casi), e la regola vi sta anche per intero. `tests/documenti.test.ts` lo controlla.
+- **Definizione**: il limite di `AGENTS.md` (ADR-0303): 60 KB **a cricchetto**, un numero che solo i task della catena dei documenti (ADR-0266) abbassano e nessuno alza, e 600 caratteri per ogni regola inviolabile, che dice la norma con le sue eccezioni; chi ha bisogno di spazio sposta nei dettagli il «come» (funzioni, file, casi), e la regola vi sta anche per intero. `tests/documenti.test.ts` lo controlla.
 - **Dove vive**: `tools/documenti/livelli.ts`, `tests/documenti.test.ts`
 - **Da non usare**: nessuno
 

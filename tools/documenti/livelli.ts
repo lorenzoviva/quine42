@@ -29,7 +29,7 @@ export const OVERVIEW_LIMITS = { chars: 10_000, lines: 120 };
 export const CORE_INDEX_LINE_LIMIT = 300;
 
 /**
- * The ratchet on the core (P3 of T524, the answers 1A and 2A of D/T524, ADR-0302). `bytes`: AGENTS.md in UTF-8, a KB of 1024 bytes as in
+ * The ratchet on the core (P3 of T524, the answers 1A and 2A of D/T524, ADR-0303). `bytes`: AGENTS.md in UTF-8, a KB of 1024 bytes as in
  * the map; only the tasks of the chain of ADR-0266 lower it and nobody raises it, so whoever needs room moves the «how» of something to the
  * details. `rule`: the characters of an inviolable rule, which says its norm with its exceptions; its functions, files and cases live in the
  * section of the details it names after the arrow.
