@@ -24,8 +24,9 @@ const LOBBY_AI_FIELDS = ['textModel', 'sculptors', 'coefficients', 'minimums', '
  * Council reads: `persona`, `lore`, `context`, `prompts`, `origin`; nor `cases`. A field added to `Manifest` stays home until it is
  * named here. `card` is on the list because anyone may read it (`publicFiles`, ADR-0102). `ui` is whole: it is the panel drawn.
  * `takeable` (T292): the client's menu offers «Prendi», and makes the item of a thing carried, with its name and look.
+ * `coverByName` (T600): the master's switch of the cover by the name (ADR-0275), on the terrains' manifest; the client scatters the cover itself.
  */
-const MANIFEST_FIELDS = ['id', 'name', 'kind', 'version', 'description', 'order', 'physics', 'tags', 'item', 'roof', 'ui', 'card', 'takeable'];
+const MANIFEST_FIELDS = ['id', 'name', 'kind', 'version', 'description', 'order', 'physics', 'tags', 'item', 'roof', 'ui', 'card', 'takeable', 'coverByName'];
 /** What a client reads of a vehicle (T442): what it moves on and how fast; the client stands on its deck, carries it on and makes its menu with it. */
 const VEHICLE_FIELDS = ['medium', 'speed', 'accel', 'turn', 'draught'];
 /** Only for the modules that make up the client's own wanderer and carpet: the others' entities come from the server. */
@@ -33,8 +34,10 @@ const OWN_FIELDS = ['components', 'singleton', 'persist'];
 const APPEARANCE_FIELDS = ['glyph', 'color', 'model', 'class', 'size'];
 const ITEM_FIELDS = ['id', 'name', 'description', 'category', 'weight', 'stack', 'tags', 'glyph', 'color', 'model', 'equippable', 'effects', 'container', 'module', 'bonus', 'slot', 'card'];
 // How a body crosses a tile (T437, ADR-0224): the client predicts its own wanderer's steps, and draws who swims. What the wind takes from it
-// (T551, ADR-0294): the client draws the particles itself, from the wind's coarse view.
-const TILE_FIELDS = ['name', 'color', 'solid', 'speed', 'description', 'layer', 'indoor', 'model', 'cross', 'depth', 'fatigue', 'air', 'windborne'];
+// (T551, ADR-0294): the client draws the particles itself, from the wind's coarse view. How its ground looks (T600), as every client draws it
+// itself: the grain (ADR-0267), the cover (ADR-0269), the inset (ADR-0271), the line (ADR-0280); and the cut (ADR-0284) only because a terrain
+// that digs takes no inset by its name: the earth it moves comes from the server (`ChunkView.ramps`), the client never digs.
+const TILE_FIELDS = ['name', 'color', 'solid', 'speed', 'description', 'layer', 'indoor', 'model', 'cross', 'depth', 'fatigue', 'air', 'windborne', 'grain', 'cover', 'inset', 'align', 'cut'];
 const RECIPE_FIELDS = ['id', 'name', 'inputs', 'tools', 'output', 'card'];
 const RUNE_FIELDS = ['name', 'glyph', 'color', 'element', 'description', 'card'];
 const SPELL_FIELDS = ['name', 'description', 'cost', 'card'];

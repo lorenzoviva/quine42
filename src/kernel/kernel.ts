@@ -14688,6 +14688,8 @@ export class Kernel {
     this.paceTick();
     if (this.campusVersion !== this.forms.version) this.placeCampus();
     this.rebuildSolids();
+    // The runes on the ground as the server's come (T600): the cover is never drawn over one (`coverBare`), as alone; nothing compiles them here.
+    this.runeTiles = tileIndex(this.runeList());
     // At the helm (T442) the wanderer of this client does not walk: their keys go to the server, which steers.
     const steering = this.atHelm() !== undefined;
     for (const s of this.systems) {
