@@ -184,10 +184,14 @@ export class SessionClient {
         if (this.notices.length > 100) this.notices.splice(0, this.notices.length - 100);
         this.apply(m);
         break;
-      case 'correction':
+      case 'correction': {
         this.corrections++;
-        if (this.me) this.me = { ...this.me, x: m.x, y: m.y };
+        // Where the server has them, and what carries them now (T511), or nothing.
+        if (!this.me) break;
+        const { carrier: _carrier, ...me } = this.me;
+        this.me = { ...me, x: m.x, y: m.y, ...(m.carrier ? { carrier: m.carrier } : {}) };
         break;
+      }
       case 'file': {
         const files = { ...this.files };
         for (const [p, v] of Object.entries(m.files)) {
@@ -229,7 +233,7 @@ export class SessionClient {
         this.entities.set(t.id, t);
         continue;
       }
-      const { on: _on, lx: _lx, ly: _ly, vehicle: _vehicle, ...look } = this.entities.get(t.id) ?? t;
+      const { on: _on, lx: _lx, ly: _ly, vehicle: _vehicle, carrier: _carrier, ...look } = this.entities.get(t.id) ?? t;
       this.entities.set(t.id, { ...look, ...t });
     }
     for (const id of m.gone ?? []) this.entities.delete(id);

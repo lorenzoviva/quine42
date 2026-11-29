@@ -63,7 +63,7 @@ Ognuno ha una sezione di [`architettura-dettagli.md`](architettura-dettagli.md),
   [geografia](architettura-dettagli.md#geografia) · [rilievo](architettura-dettagli.md#rilievo) · [rete e gradini](architettura-dettagli.md#rete) ·
   [acqua](architettura-dettagli.md#acqua) · [automi](architettura-dettagli.md#automi) · [fisica e natura](architettura-dettagli.md#fisica) ·
   [sotterranei](architettura-dettagli.md#sotterranei) · [lotti e strutture](architettura-dettagli.md#lotti) · [taglie](architettura-dettagli.md#taglie) ·
-  [strutture modulari](architettura-dettagli.md#strutture-modulari) · [veicoli](architettura-dettagli.md#veicoli) · [pianeti](architettura-dettagli.md#pianeti) ·
+  [strutture modulari](architettura-dettagli.md#strutture-modulari) · [veicoli](architettura-dettagli.md#veicoli) · [portato da](architettura-dettagli.md#portato) · [pianeti](architettura-dettagli.md#pianeti) ·
   [semi](architettura-dettagli.md#semi) · [grafo del mondo](architettura-dettagli.md#grafo)
 - **Le persone e le regole**: [regole ed effetti](architettura-dettagli.md#regole-effetti) · [società](architettura-dettagli.md#societa) ·
   [partita e viandanti](architettura-dettagli.md#partita-viandanti) · [corona](architettura-dettagli.md#corona) ·

@@ -25,6 +25,7 @@ import { isThing } from '../kernel/moving';
 import { ENTITY_PARTS, isMove, type OnDeck } from './protocol';
 import { outList, readFitted } from '../kernel/fitted';
 import { coast, offDeck, onDeck, readVehicleView, turnBetween, type VehiclePose, type VehicleView } from '../kernel/vehicle';
+import { readCarrierView, type CarrierView } from '../kernel/carrier';
 import { readRelief, SEA_DRAFT } from '../kernel/relief';
 import { readStrata } from '../kernel/strata';
 import { readMoved } from '../kernel/network';
@@ -76,6 +77,12 @@ export class ThinClient {
   private ships = new Map<Id, { pose: VehiclePose; speed: number; turn: number; at: number }>();
   /** What stands on a vehicle's deck (T442), by its entity here: the vehicle here and the point of its deck the server last had it at. */
   private onDecks = new Map<Id, { ship: Id; lx: number; ly: number }>();
+  /**
+   * What something carries (T511), by its entity here: who carries it as the server says (an entity's id there, or a wanderer's) and its point;
+   * and this client's own wanderer, while the server carries them (`Me.carrier`). The mirror puts them where their carrier is here.
+   */
+  private hooks = new Map<Id, CarrierView>();
+  private myHook?: CarrierView;
   /** Entities picked up here and not yet confirmed: the server's updates do not bring them back meanwhile. */
   private hidden = new Set<number>();
   /** Entities to set again as the server has them, once its next update has come (an optimistic change that may not hold). */
@@ -113,6 +120,7 @@ export class ThinClient {
     if (s.me) {
       this.putMe(s.me.x, s.me.y);
       this.lastStep = { x: s.me.x, y: s.me.y, t: 0 };
+      this.myHook = readCarrierView(s.me.carrier);
     }
     const pl = k.wandererComp();
     if (pl && s.me) pl.facing = s.me.facing;
@@ -171,6 +179,8 @@ export class ThinClient {
         p.y += (to.y - p.y) * f;
       }
     }
+    // What is carried (T511) where what carries it is now here, this wanderer too.
+    this.carryHere();
     // The keys held, for the systems that run on the server (T263); at the helm they steer (T442).
     this.session.keys(HELD.filter((a) => k.input.isHeld(a)));
     const at = k.wandererCarpet();
@@ -180,8 +190,9 @@ export class ThinClient {
     const pose = deck !== undefined ? k.vehiclePose(deck) : undefined;
     const [sx, sy] = on !== undefined && pose ? onDeck(pose, at.x, at.y) : [at.x, at.y];
     const still = this.lastStep.on === (pose ? on : undefined) && Math.hypot(sx - this.lastStep.x, sy - this.lastStep.y) <= 0.005;
-    // In a jump or on a climb (T477) the server carries the body as this mirror does: no step until it has landed.
-    const carried = k.ecs.has(k.wandererEntity, 'jump') || k.ecs.has(k.wandererEntity, 'climb');
+    // In a jump or on a climb (T477) the server carries the body as this mirror does: no step until it has landed; nor while something carries
+    // them (T511): the server puts them where it holds them, and corrects them once it lets go.
+    const carried = k.ecs.has(k.wandererEntity, 'jump') || k.ecs.has(k.wandererEntity, 'climb') || k.ecs.has(k.wandererEntity, 'carrier');
     if (this.clock - this.lastStep.t >= STEP_EVERY && !still && !carried) {
       if (on !== undefined && pose) {
         this.lastStep = { x: sx, y: sy, t: this.clock, on };
@@ -214,6 +225,8 @@ export class ThinClient {
         this.ships.delete(id);
         continue;
       }
+      // A wagon (T511) goes where what carries it is here (`carryHere`), not on its own way.
+      if (this.hooks.has(id)) continue;
       const age = this.clock - s.at;
       const there = coast(s.pose, s.speed, s.turn, Math.min(age, COAST));
       const now = k.vehiclePose(id);
@@ -247,6 +260,29 @@ export class ThinClient {
     }
   }
 
+  /**
+   * What is carried (T511) goes where what carries it is here: the server says who carries what (`carrier`, by its ids), this mirror has where
+   * each carrier is now (a vehicle carried on, someone gliding, this wanderer walking); the kernel puts each at its point of it, from the roots
+   * of the chains down (`showCarried`), so that nothing trembles on what carries it. This client's own wanderer too, while the server carries
+   * them: they do not walk, and their keys go to the server. Who carries not here (yet): it stays where the server last had it.
+   */
+  private carryHere(): void {
+    const k = this.k;
+    if (!this.hooks.size && !this.myHook && !k.ecs.has(k.wandererEntity, 'carrier')) return;
+    const here = (by: number | string): Id | undefined => (typeof by === 'number' ? this.local.get(by) : by === this.session.id ? k.wandererEntity : this.others.get(by));
+    const hold = (id: Id, h: CarrierView | undefined) => {
+      const by = h ? here(h.by) : undefined;
+      if (!h || by === undefined || by === id || !k.ecs.alive.has(by)) return k.ecs.remove(id, 'carrier');
+      k.ecs.set(id, 'carrier', { by, lx: h.lx, ly: h.ly, lz: h.lz, yaw: h.yaw, ...(h.leave ? { leave: h.leave } : {}) });
+    };
+    for (const [id, h] of this.hooks) {
+      if (!k.ecs.alive.has(id)) this.hooks.delete(id);
+      else hold(id, h);
+    }
+    hold(k.wandererEntity, this.myHook);
+    k.showCarried();
+  }
+
   // --- What the server says ----------------------------------------------------------------------
 
   private receive(m: ServerMsg): void {
@@ -275,11 +311,17 @@ export class ThinClient {
           if (e !== undefined) {
             this.k.ecs.destroy(e);
             this.onDecks.delete(e);
+            this.hooks.delete(e);
           }
           this.others.delete(id);
         }
         if (m.players && this.session.master) this.players();
-        if (m.me) this.carried(m.me.x, m.me.y);
+        if (m.me) {
+          this.carried(m.me.x, m.me.y);
+          // What carries them now (T511), or nothing: let go, the server's correction puts them where it has them.
+          this.myHook = readCarrierView(m.me.carrier);
+          if (!this.myHook) this.k.ecs.remove(this.k.wandererEntity, 'carrier');
+        }
         if (m.state || this.adopt) this.state();
         // What waited for the wanderer's state (T477): it has come.
         if (m.state) for (const w of this.waitingState.splice(0)) if (w.until >= this.clock) w.fn();
@@ -322,6 +364,9 @@ export class ThinClient {
     this.targets.clear();
     this.ships.clear();
     this.onDecks.clear();
+    this.hooks.clear();
+    this.myHook = undefined;
+    k.ecs.remove(k.wandererEntity, 'carrier');
     this.hidden.clear();
     this.recheck.clear();
     this.pending = 0;
@@ -341,6 +386,7 @@ export class ThinClient {
     if (s.me) {
       this.putMe(s.me.x, s.me.y);
       this.lastStep = { x: s.me.x, y: s.me.y, t: this.clock };
+      this.myHook = readCarrierView(s.me.carrier);
     }
     this.state();
     this.told = [...(s.state.hand?.tokens ?? [])];
@@ -397,7 +443,10 @@ export class ThinClient {
    * The server put the wanderer here: in the world, or (T442) at a point of a vehicle's deck, which goes where this client has the deck: the
    * deck here and the server's are a moment apart, the point of it is the same.
    */
-  private correction(m: { x: number; y: number } & OnDeck): void {
+  private correction(m: { x: number; y: number; carrier?: unknown } & OnDeck): void {
+    // What carries them now (T511), as the server says with the correction: let go, nothing here puts them back on what carried them.
+    this.myHook = readCarrierView(m.carrier);
+    if (!this.myHook) this.k.ecs.remove(this.k.wandererEntity, 'carrier');
     const ship = typeof m.on === 'number' ? this.local.get(m.on) : undefined;
     const pose = ship !== undefined ? this.k.vehiclePose(ship) : undefined;
     const lx = Number(m.lx), ly = Number(m.ly);
@@ -490,10 +539,19 @@ export class ThinClient {
    * Where the server has an entity: a vehicle (T442) carries on from its word; what stands on a deck goes to its point of it, where the deck
    * is here; anything else glides to where it is. `fresh`: it was just made here, where the server has it.
    */
-  private place(id: Id, t: { x: number; y: number; vehicle?: unknown } & OnDeck, fresh: boolean): void {
+  private place(id: Id, t: { x: number; y: number; vehicle?: unknown; carrier?: unknown } & OnDeck, fresh: boolean): void {
+    // Carried (T511): where what carries it holds it here (`carryHere`), neither gliding on its own nor on a deck.
+    const hook = readCarrierView(t.carrier);
+    if (hook) this.hooks.set(id, hook);
+    else if (this.hooks.delete(id)) this.k.ecs.remove(id, 'carrier');
     const v = readVehicleView(t.vehicle);
     if (v) return this.ship(id, t, v, fresh);
     this.ships.delete(id);
+    if (hook) {
+      this.targets.delete(id);
+      this.onDecks.delete(id);
+      return;
+    }
     const ship = typeof t.on === 'number' ? this.local.get(t.on) : undefined;
     const lx = Number(t.lx), ly = Number(t.ly);
     if (ship !== undefined && this.ships.has(ship) && Number.isFinite(lx) && Number.isFinite(ly) && Math.abs(lx) <= DECK_REACH && Math.abs(ly) <= DECK_REACH) {
@@ -582,6 +640,7 @@ export class ThinClient {
       this.k.ecs.destroy(id);
       this.ships.delete(id);
       this.onDecks.delete(id);
+      this.hooks.delete(id);
     }
     this.local.delete(sid);
     if (id !== undefined) this.server.delete(id);
@@ -607,7 +666,9 @@ export class ThinClient {
     const seed = held && typeof o.heldSeed === 'number' && Number.isInteger(o.heldSeed) && Math.abs(o.heldSeed) < 1e9 ? o.heldSeed : undefined;
     // What they wear (T290): the zones and a text of an id for each, whatever else came is left out.
     const worn = readWorn(o.worn);
-    k.ecs.set(id, 'remote', { id: o.id, name: o.name, introduction: o.introduction ?? '', ...(held ? { held } : {}), ...(seed !== undefined ? { heldSeed: seed } : {}), ...(worn ? { worn } : {}) });
+    // Where they face (T511): what they carry is turned with them here as on the server.
+    const facing = o.facing === 'up' || o.facing === 'left' || o.facing === 'right' ? o.facing : 'down';
+    k.ecs.set(id, 'remote', { id: o.id, name: o.name, facing, introduction: o.introduction ?? '', ...(held ? { held } : {}), ...(seed !== undefined ? { heldSeed: seed } : {}), ...(worn ? { worn } : {}) });
     k.ecs.set(id, 'identity', { name: o.name });
     if (o.form) k.ecs.set(id, 'form', { ...o.form });
     if (o.text) this.say(id, o.text);
@@ -1074,6 +1135,9 @@ export class ThinClient {
     });
     if (rune !== undefined) return this.perform(rune, 'raccogli');
     const target = k.targetInFront();
+    // Carried (T511, as alone): the menu of what carries them, whatever is in front; getting off is there, always.
+    const by = k.carrierOf(k.wandererEntity)?.by;
+    if (by !== undefined && k.ecs.alive.has(by)) return k.openTileMenu(col + dx, row + dy, by);
     // At the helm, or on a deck with nothing else in front (T442, as alone): the vehicle's menu; what is chosen the server does.
     const deck = k.aboard();
     if (deck !== undefined && (target === undefined || target === deck || k.atHelm() === deck)) return k.openTileMenu(col + dx, row + dy, deck);
@@ -1092,6 +1156,8 @@ export class ThinClient {
 
   private async perform(id: Id, action: string): Promise<void> {
     const k = this.k;
+    // Getting off what carries them (T511): the server lets go of them, whatever carries them; its correction puts them where it has them.
+    if (action === 'release') return void (await this.show(this.session.act({ t: 'release' })));
     const other = k.otherWanderer(id);
     if (other !== undefined) {
       if (action === 'parla') return void k.bus.emit('ui:chat', { id, name: k.nameOf(id) });

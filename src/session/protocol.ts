@@ -13,6 +13,7 @@ import type { WornZone } from '../kernel/wearing';
 import type { WorldPace } from '../kernel/worldPace';
 import type { RegionRequest } from '../kernel/atlas';
 import type { VehicleView } from '../kernel/vehicle';
+import type { CarrierView } from '../kernel/carrier';
 import type { SpendView } from '../kernel/ai/usage';
 import type { WindView } from '../kernel/wind';
 
@@ -27,6 +28,11 @@ export interface Me {
   x: number;
   y: number;
   facing: string;
+  /**
+   * What carries this wanderer (T511, ADR-0298): who (an entity's id, or a wanderer's), the point of its frame, the height, the turn, the words
+   * to get off. The mirror puts them there on what it draws and does not walk them; nothing while nothing carries them.
+   */
+  carrier?: CarrierView;
 }
 
 export interface MyState {
@@ -111,6 +117,8 @@ export interface EntityView extends OnDeck {
   y: number;
   /** A vehicle (T442): its heading, way and turn, the anchor, who holds the helm; its form comes without `yaw`, which is its heading. */
   vehicle?: VehicleView;
+  /** What carries it (T511): who (an entity's id, or a wanderer's), its point, height and turn; the mirror puts it there on what it draws. */
+  carrier?: CarrierView;
   /** Its module, or the item it is on the ground. */
   m?: string;
   form?: FormView;
@@ -133,7 +141,7 @@ export interface EntityView extends OnDeck {
 export const ENTITY_PARTS = ['pickup', 'rune', 'body', 'interact', 'light', 'fire', 'activity', 'wander', 'container', 'identity', 'mind', 'placed', 'below', 'fitted'] as const;
 
 /** The fields of an `EntityView` that only say where it is (T442): a view with no other is a move, the look stays as it was. */
-export const MOVE_FIELDS: ReadonlySet<string> = new Set(['id', 'x', 'y', 'on', 'lx', 'ly', 'vehicle']);
+export const MOVE_FIELDS: ReadonlySet<string> = new Set(['id', 'x', 'y', 'on', 'lx', 'ly', 'vehicle', 'carrier']);
 
 /** Whether a view of an entity only says where it is (a move), not what it is. */
 export const isMove = (t: object): boolean => Object.keys(t).every((k) => MOVE_FIELDS.has(k));
@@ -145,6 +153,8 @@ export interface OtherView extends OnDeck {
   x: number;
   y: number;
   facing: string;
+  /** What carries them (T511), as `EntityView.carrier`. */
+  carrier?: CarrierView;
   form?: FormView;
   /** What they are saying, while they say it. */
   text?: string;
@@ -176,6 +186,8 @@ export type ClientMsg =
   | { t: 'step'; seq: number; x: number; y: number; on?: number }
   /** The directions the wanderer holds, in the world's terms (T263): what `input.held(action, id)` reads on the server. No answer. */
   | { t: 'keys'; held: string[] }
+  /** The wanderer gets off what carries them (T511): always theirs to do; the server lets go of them where it has them. */
+  | { t: 'release'; seq: number }
   /**
    * A jump (T477): toward (`dx`, `dy`), where the client's keys or face point. The server jumps on its world (`Kernel.jump`) and carries the
    * body; no step of the client counts until it lands, and where it lands is the server's. No answer: refused, a correction.
@@ -262,8 +274,11 @@ export type ServerMsg =
    * class in their place, as the world does, and the master's console shows why.
    */
   | ({ t: 'update'; me?: Me; state?: MyState; chunks?: ChunkView[]; entities?: EntityView[]; gone?: number[]; wanderers?: OtherView[]; departed?: string[]; players?: PlayerSpot[]; notices?: Notice[]; broken?: BrokenCard[]; pace?: WorldPace; wind?: WindView | null } & Clock)
-  /** The step was not possible (too fast, through a wall), or the world moved them (T442: a hull's push, over the side): the wanderer is here; on a deck, there on it too. */
-  | ({ t: 'correction'; seq: number; x: number; y: number } & OnDeck)
+  /**
+   * The step was not possible (too fast, through a wall), or the world moved them (T442: a hull's push, over the side): the wanderer is here; on a
+   * deck, there on it too; and what carries them now (T511), or nothing: a correction that lets them go comes before the update that would say it.
+   */
+  | ({ t: 'correction'; seq: number; x: number; y: number; carrier?: CarrierView } & OnDeck)
   /**
    * What came of a message: what the world said back meanwhile, and the answer if there is one; the container it
    * opened or changed, with what is in it, and the slot of a bag it opened.

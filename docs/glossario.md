@@ -634,6 +634,13 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Da non usare**: `ormeggio` (è del porto: il molo, T443), `parcheggio`
 - **Fermo**: `anchored` nel componente `vehicle` e in `world/state.json → vehicles`.
 
+### Portato da
+- **Inglese**: `carrier`, `Carrier`, `carry`, `release`, `releaseMe`, `carryTick`, `carrierPose`, `carriedAt`, `carrierChain`, `showCarried`, `carryHere`, `CARRY_REACH`, `CARRY_LIFT`, `MAX_CHAIN`, `MAX_CARRIED`, `CARRY_WORDS`
+- **Definizione**: un'entità che ancora il suo moto a quello di un'altra, chi porta (una cosa, una persona del mondo, un veicolo, un viandante): un punto fisso del suo riferimento, un'altezza sui suoi piedi e un giro; il kernel la mette lì a ogni tick, dove un corpo di quel tipo può stare e per una strada che può fare, e la lascia a comando, sull'ostacolo o quando chi porta sparisce (lo **sgancio**). Chi porta può essere portato (vagone dietro vagone), mai in cerchio e al più `MAX_CHAIN` anelli; un veicolo portato è un vagone. Il viandante portato non cammina e scende sempre dal menu di chi lo porta; in molti lo fa portare solo una sua azione. Il Concilio lo concede con l'effetto `carry` di una regola o col codice (`world.carry`); in molti il server porta e lo specchio mostra (T511, ADR-0298).
+- **Dove vive**: `src/kernel/carrier.ts`, `src/kernel/kernel.ts`, `src/session/thin.ts`
+- **Da non usare**: `trasportato`, `rimorchio`, `traino` (per la primitiva: il treno, la sella, il drone sono ciò che il Concilio ne fa)
+- **Fermo**: `carrier` come componente e sul filo (`EntityView.carrier`, `OtherView.carrier`, `Me.carrier`, la correzione), il messaggio `release`, l'effetto `carry` (`height`, `leave`), `world.carry`, `world.release`, `world.carrier`, `world.carrying`.
+
 ### Onda lunga
 - **Inglese**: `swell`, `SWELL`, `swellAt`, `seaSwell`, `seaWeight`, `seaLift`
 - **Definizione**: il moto dell'acqua a schermo: tre onde sinusoidali di dove sta un punto del tappeto e del tempo, le creste più chiare; ferma dove l'acqua tocca altro (la riva, l'acqua di un altro livello), piena in mare aperto; chi nuota ci galleggia sopra. Solo disegno, nessun dato (T451).

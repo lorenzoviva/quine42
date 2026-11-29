@@ -792,6 +792,8 @@ export class MockAiModels implements AiModels, DecisionModels {
     if (has('innalz', 'sollev')) return { possible: true, story: 'La terra si solleva.', effects: [{ type: 'relief', delta: 2, radius: 1 }], repeatable: true, label };
     if (has('abbass', 'spian')) return { possible: true, story: 'La terra si abbassa.', effects: [{ type: 'relief', delta: -2, radius: 1 }], repeatable: true, label };
     if (has('spin', 'calc')) return { possible: true, story: `Dai una spinta a ${name}.`, effects: [{ type: 'push', force: 2 }], repeatable: true, label };
+    // Carried (T511): what one hangs from, climbs on the back of, gets into the pocket of, goes where it goes.
+    if (d.target?.kind !== 'another wanderer' && has('append', 'groppa', 'spall', 'taschin', 'agganci', 'portar')) return { possible: true, story: `Ti tieni stretto a ${name}: dove va, vai anche tu.`, effects: [{ type: 'carry', height: 1, leave: 'Lasciati andare' }], repeatable: true, label };
     // A cliff (T477): roped up, the wanderer climbs it for a while.
     if (has('arrampic', 'scalo', 'scalar', 'aggrapp')) return { possible: true, story: 'Ti leghi la corda alla vita e cerchi gli appigli nella roccia.', effects: [{ type: 'state', name: 'in arrampicata', climb: 12, duration: 30 }], repeatable: true, label: 'Arrampicati' };
     if (has('mont', 'cavalc', 'sell')) return { possible: true, story: `Sali in sella: ${name} sbuffa e parte al trotto.`, effects: [{ type: 'state', name: 'a cavallo', speed: 1.8, weight: 30, duration: 0 }], repeatable: true, label: 'Monta in sella' };
