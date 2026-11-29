@@ -7585,3 +7585,13 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Browser: sì, due schede in multigiocatore, le rune per terra visibili nel client del giocatore.
 - Quando è fatto: commit su `task/T604`. Sicurezza: da dire nell'esito (tocca `src/session/`).
 - Dipende da: T600.
+
+### T605 · Integrare T600 nel base (conflitto in `src/session/files.ts`, kernel 0.12.8 già preso da T592 via T603) — `da fare`
+- Pipeline: claude · sforzo medium · stima 2% · approvato · priorità 0
+- Step: 45
+- Contesto: `integra T600` (C10, la copertura dei terreni in multigiocatore) si è fermato su un conflitto in `src/session/files.ts`. Nel frattempo è entrato T592 via T603 (il complesso nel gioco, ADR-0297, kernel **0.12.8**), che tocca anche lui ciò che esce verso i client. Nasce da T600: `dossier T600`, `traccia T600`. Regola 8f: ciò che esce è un elenco.
+- Cosa fare: nel worktree `git merge task/T600`; in `src/session/files.ts` restano entrambe le aggiunte (i campi di T592 e quelli della copertura di T600: `grain`, `cover`, `inset`, `align`, `cut`); il kernel di T600 sale a **0.12.9** in `package.json`, `src/kernel/version.ts`, `universe/universe.json` (e dove i test o un ADR di T600 la citano); typecheck e suite intera coi turni (`node node_modules/vitest/vitest.mjs run`).
+- Test: suite intera e typecheck coi turni; `tests/copertura-in-molti.test.ts` e `tests/sicurezza/` verdi.
+- Browser: no (T600 è già stato verificato nel browser).
+- Quando è fatto: commit su `task/T605`; poi l'orchestratore integra T605, e `integra T600` toglie worktree e branch. Sicurezza: da dire nell'esito (tocca `src/session/`).
+- Dipende da: —
