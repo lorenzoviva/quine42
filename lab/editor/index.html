@@ -82,6 +82,22 @@
             </div>
           </div>
 
+          <!-- The debugger, a step at a time (T520): the line of the node that made the last step lit, breakpoints in the gutter -->
+          <div id="debug-bar" class="debug-bar" aria-label="Debug passo per passo">
+            <button id="btn-debug" class="btn-debug" title="Debug passo per passo: la corsa si ferma prima del primo passo, la riga del nodo che agisce si accende; clic sui numeri di riga per i punti d’interruzione">🐞 Debug</button>
+            <span id="debug-controls" class="debug-controls hidden">
+              <button id="btn-dbg-step" title="Un passo: fino al prossimo nodo che agisce (F11)">↓ Passo</button>
+              <button id="btn-dbg-node" title="Avanti di un nodo: fino al primo passo di un nodo diverso (F10)">⤼ Nodo</button>
+              <input id="dbg-n" type="number" min="1" max="1000000" value="10" title="Quanti passi" aria-label="Quanti passi" />
+              <button id="btn-dbg-steps" title="Avanti di tanti passi quanti ne dice il numero">⏩ Passi</button>
+              <button id="btn-dbg-continue" title="Fino al prossimo punto d’interruzione, o alla fine (F8)">▶ Continua</button>
+              <button id="btn-dbg-pause" class="hidden" title="Ferma la corsa dove è (F8)">⏸ Pausa</button>
+              <button id="btn-dbg-restart" title="Da capo: la griglia prima del primo passo">⟲</button>
+              <button id="btn-dbg-exit" title="Esci dal debug: torna al modello">✕</button>
+            </span>
+            <span id="debug-status" class="debug-status" aria-live="polite"></span>
+          </div>
+
           <!-- XML Tag Attribute Inspector Bar (declared & defaults) -->
           <div id="tag-inspector-bar" class="tag-inspector-bar hidden" aria-live="polite">
             <div class="tag-badge-group">
@@ -93,6 +109,7 @@
           <div class="editor-container">
             <div id="gutter" aria-hidden="true"></div>
             <div class="editor-text-wrapper">
+              <div id="debug-lines" class="debug-lines hidden" aria-hidden="true"><div id="debug-lines-inner" class="debug-lines-inner"></div></div>
               <pre id="highlight-layer" class="highlight-layer" aria-hidden="true"><code id="code-output"></code></pre>
               <textarea
                 id="code-input"
@@ -917,6 +934,8 @@
       </div>
     </div>
 
+    <!-- The debugger's tooltip over a node (T520) -->
+    <div id="debug-tip" class="debug-tip hidden" role="tooltip"></div>
     <script type="module" src="./main.ts"></script>
   </body>
 </html>

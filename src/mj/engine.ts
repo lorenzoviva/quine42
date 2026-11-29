@@ -3832,7 +3832,7 @@ class WatchedRunner extends Runner {
     const from = g.log.length;
     const epoch = g.epoch;
     if (!this.inner.go(g, rng)) return false;
-    this.watch.step({ node: this.node, grid: g, from, epoch, fired: this.inner.fired, ...(this.inner.note ? { note: this.inner.note } : {}) });
+    this.watch.step({ node: this.node, grid: g, from, epoch, fired: this.inner.fired, count: this.inner.count, ...(this.inner.note ? { note: this.inner.note } : {}) });
     return true;
   }
 }
@@ -3973,6 +3973,8 @@ export interface NodeStep {
   epoch: number;
   /** Times each rule of the node has been applied so far. */
   fired: readonly number[];
+  /** Its steps since it last started again (what its `steps` counts): the debugger shows them against the limit (T520). */
+  count?: number;
   /** What the node found out on its own (a search's trajectory). */
   note?: string;
 }
@@ -3993,7 +3995,7 @@ export interface Snapshot {
 
 function exec(root: Runner, g: Grid3, seed: number, maxSteps: number, t0: number, trace: Trace = [], opts: RunOptions = {}): RunResult & { snapshots?: Snapshot[] } {
   const outer = current;
-  current = { g, ...(opts.deadline ? { deadline: t0 + opts.deadline } : {}), ...(opts.ceilings ? { ceilings: opts.ceilings } : {}), ...(opts.semantics === 'mj' ? { semantics: 'mj' as const } : {}) };
+  current = runContext(g, t0, opts);
   try {
     return execIn(root, g, seed, maxSteps, t0, trace, opts);
   } finally {
@@ -4015,24 +4017,60 @@ function execIn(root: Runner, g: Grid3, seed: number, maxSteps: number, t0: numb
 }
 
 function execSteps(root: Runner, g: Grid3, seed: number, maxSteps: number, t0: number, trace: Trace, opts: RunOptions): RunResult & { snapshots?: Snapshot[] } {
-  root.reset();
-  const rng = opts.random ?? randomFor(opts.semantics, seed);
-  // Under the original's semantics every turn is a step (Interpreter.Run), the last one too, in which the root finds nothing and the run
-  // ends (T527, ADR-0268); in ours a step is a turn in which something was done. The turn goes to the branch that has it, the root first
-  // (T528): the run ends when none has it.
-  const everyTurn = opts.semantics === 'mj';
-  if (everyTurn && current) current.branch = root as OriginalBranch;
-  let steps = 0;
-  let late = false;
-  let ended = false;
-  const keep = opts.snapshots ?? 0;
-  const shots: Snapshot[] = [];
-  let every = 1;
-  const shoot = () => shots.push({ X: g.X, Y: g.Y, Z: g.Z, cells: new Uint8Array(g.cells), step: steps });
-  if (keep) shoot();
-  opts.watch?.start(g);
-  const ctx = current;
-  while (steps < maxSteps) {
+  const loop = new RunLoop(root, g, seed, maxSteps, t0, trace, opts);
+  while (loop.turn());
+  return loop.result();
+}
+
+/**
+ * A run between its turns (T520): what `execSteps` keeps along its loop, so that the same run may also go a few turns at a time
+ * (`RunCursor`). Made and turned inside the run's `current` (`exec`, or the cursor's own).
+ */
+class RunLoop {
+  readonly rng: RunRandom;
+  /**
+   * Under the original's semantics every turn is a step (Interpreter.Run), the last one too, in which the root finds nothing and the run
+   * ends (T527, ADR-0268); in ours a step is a turn in which something was done. The turn goes to the branch that has it, the root first
+   * (T528): the run ends when none has it.
+   */
+  readonly everyTurn: boolean;
+  steps = 0;
+  late = false;
+  ended = false;
+  private readonly keep: number;
+  private readonly shots: Snapshot[] = [];
+  private every = 1;
+  private readonly ctx: typeof current;
+  constructor(
+    private readonly root: Runner,
+    readonly g: Grid3,
+    seed: number,
+    private readonly maxSteps: number,
+    private readonly t0: number,
+    private readonly trace: Trace,
+    private readonly opts: RunOptions,
+  ) {
+    root.reset();
+    this.rng = opts.random ?? randomFor(opts.semantics, seed);
+    this.everyTurn = opts.semantics === 'mj';
+    if (this.everyTurn && current) current.branch = root as OriginalBranch;
+    this.keep = opts.snapshots ?? 0;
+    if (this.keep) this.shoot();
+    opts.watch?.start(g);
+    this.ctx = current;
+  }
+  private shoot(): void {
+    const g = this.g;
+    this.shots.push({ X: g.X, Y: g.Y, Z: g.Z, cells: new Uint8Array(g.cells), step: this.steps });
+  }
+  /** Whether the run is over: it ended, ran out of time or out of steps. */
+  get over(): boolean {
+    return this.ended || this.late || this.steps >= this.maxSteps;
+  }
+  /** One turn of the run; false once it is over. */
+  turn(): boolean {
+    if (this.over) return false;
+    const { g, ctx, rng, everyTurn } = this;
     let went: boolean;
     try {
       if (everyTurn) {
@@ -4042,48 +4080,54 @@ function execSteps(root: Runner, g: Grid3, seed: number, maxSteps: number, t0: n
       } else {
         // Where the turn begins in the log: the nodes that match in it look at the changes from here at their next step (T527).
         if (ctx !== undefined) ctx.turn = g.log.length;
-        went = root.go(g, rng);
+        went = this.root.go(g, rng);
       }
     } catch (e) {
       // A search out of time: the run ends here, not finished (T334).
       if (!(e instanceof Mj3Late)) throw e;
-      late = true;
-      break;
+      this.late = true;
+      return false;
     }
-    if (everyTurn) steps++;
+    if (everyTurn) this.steps++;
     if (!went) {
-      ended = true;
-      break;
+      this.ended = true;
+      return false;
     }
-    if (!everyTurn) steps++;
-    if (keep && steps % every === 0) {
-      shoot();
+    if (!everyTurn) this.steps++;
+    if (this.keep && this.steps % this.every === 0) {
+      this.shoot();
       // Too many: keep one in two and take them half as often.
-      if (shots.length > 2 * keep) {
+      const shots = this.shots;
+      if (shots.length > 2 * this.keep) {
         for (let i = 0; i < shots.length / 2; i++) shots[i] = shots[i * 2];
         shots.length = Math.ceil(shots.length / 2);
-        every *= 2;
+        this.every *= 2;
       }
     }
     // At every step: on a large grid one step can take long, and 256 of them were seconds past the deadline. The time of pieces that
     // have their own (T339) is not the run's.
-    if (opts.deadline && Date.now() - t0 - piecesTime > opts.deadline) {
-      late = true;
-      break;
+    if (this.opts.deadline && Date.now() - this.t0 - piecesTime > this.opts.deadline) {
+      this.late = true;
+      return false;
     }
+    return this.steps < this.maxSteps;
   }
-  // The original's last turn changes nothing: the grid of the step before is already the last shot, if it was taken.
-  if (keep && shots[shots.length - 1]?.step !== (everyTurn && ended ? steps - 1 : steps)) shoot();
-  return {
-    grid: g,
-    steps: steps + piecesSteps,
-    // Ours: the run stopped before its budget ran out; the original's: the root found nothing (the run's `current` is null).
-    finished: everyTurn ? ended : steps < maxSteps && !late,
-    ms: Date.now() - t0,
-    unused: trace.filter((t) => t.runner.total === 0).map((t) => (t.runner.why ? `${t.what} — ${t.runner.why}` : t.what)),
-    ...(keep ? { snapshots: shots } : {}),
-    ...(pieceReports.length ? { pieces: pieceReports } : {}),
-  };
+  /** How the run ended (or how it stands, for a cursor that has not finished it). */
+  result(): RunResult & { snapshots?: Snapshot[] } {
+    const { keep, shots, everyTurn, ended, steps, g } = this;
+    // The original's last turn changes nothing: the grid of the step before is already the last shot, if it was taken.
+    if (keep && shots[shots.length - 1]?.step !== (everyTurn && ended ? steps - 1 : steps)) this.shoot();
+    return {
+      grid: g,
+      steps: steps + piecesSteps,
+      // Ours: the run stopped before its budget ran out; the original's: the root found nothing (the run's `current` is null).
+      finished: everyTurn ? ended : steps < this.maxSteps && !this.late,
+      ms: Date.now() - this.t0,
+      unused: this.trace.filter((t) => t.runner.total === 0).map((t) => (t.runner.why ? `${t.what} — ${t.runner.why}` : t.what)),
+      ...(keep ? { snapshots: shots } : {}),
+      ...(pieceReports.length ? { pieces: pieceReports } : {}),
+    };
+  }
 }
 
 /** Whether a program has `<pieces>` (T339), anywhere in its nodes. */
@@ -4100,9 +4144,8 @@ function rootFor(program: Node3, alpha: Alphabet, limits: GridLimits, trace?: Tr
   return mj ? originalRoot(root, program) : root;
 }
 
-/** Runs a program from an empty box. Throws Mj3Error if the program does not compile. */
-export function run(p: Program3, seed: number, maxSteps = 20000, limits: GridLimits = MODEL_LIMITS, opts: RunOptions = {}): RunResult & { snapshots?: Snapshot[] } {
-  const t0 = Date.now();
+/** What a run from an empty box starts from: its root compiled, its grid laid (ground, soil, origin), its options with the semantics. */
+function prepareRun(p: Program3, limits: GridLimits, opts: RunOptions): { root: Runner; g: Grid3; trace: Trace; limits: GridLimits; opts: RunOptions } {
   // A program that runs its detail in pieces may have the larger grids its runner allows (T339): its box, its maps, its waves.
   if (limits.pieces && hasPieces(p?.program)) limits = { ...limits, side: Math.max(limits.side, limits.pieces.side), cells: Math.max(limits.cells, limits.pieces.cells) };
   const [X, Y, Z] = checkSize(p?.size, limits);
@@ -4119,7 +4162,86 @@ export function run(p: Program3, seed: number, maxSteps = 20000, limits: GridLim
   const soilAt = typeof p.soil === 'string' && p.soil.length === 1 ? (p.soilAt && p.soilAt > 0 && p.soilAt < Z ? p.soilAt : 0) : -1;
   if (soilAt >= 0) g.cells.fill(alpha.index(p.soil!), soilAt * X * Y, (soilAt + 1) * X * Y);
   if (typeof p.origin === 'string' && p.origin.length === 1) g.cells[(X >> 1) + (Y >> 1) * X + (p.originAt === 'centre' ? (Z >> 1) * X * Y : Math.max(0, soilAt) * X * Y)] = alpha.index(p.origin);
-  return exec(root, g, seed, maxSteps, t0, trace, { ...opts, semantics });
+  return { root, g, trace, limits, opts: { ...opts, semantics } };
+}
+
+/** The `current` of a run: its grid, its deadline and ceilings, its semantics. */
+const runContext = (g: Grid3, t0: number, opts: RunOptions): NonNullable<typeof current> => ({
+  g,
+  ...(opts.deadline ? { deadline: t0 + opts.deadline } : {}),
+  ...(opts.ceilings ? { ceilings: opts.ceilings } : {}),
+  ...(opts.semantics === 'mj' ? { semantics: 'mj' as const } : {}),
+});
+
+/** Runs a program from an empty box. Throws Mj3Error if the program does not compile. */
+export function run(p: Program3, seed: number, maxSteps = 20000, limits: GridLimits = MODEL_LIMITS, opts: RunOptions = {}): RunResult & { snapshots?: Snapshot[] } {
+  const t0 = Date.now();
+  const r = prepareRun(p, limits, opts);
+  return exec(r.root, r.g, seed, maxSteps, t0, r.trace, r.opts);
+}
+
+/**
+ * The run of `run`, a few turns at a time (T520: the editor's debugger): the same program, seed and budget make the same steps and the
+ * same grid, voxel for voxel, however the turns are cut. Between two calls the run waits as it is: its grid, its nodes, its random numbers;
+ * every other run in between stays its own. `advance` goes on for at most so many turns, and stops early after the turn in which `stop`
+ * says so (a watch that saw what it waited for). No snapshots: who steps keeps what it wants to see.
+ */
+export class RunCursor {
+  readonly grid: Grid3;
+  private readonly loop: RunLoop;
+  private context: NonNullable<typeof current>;
+  /** The pieces of this run (T339): their time, their steps, their reports, kept between calls as `execIn` keeps them along a run. */
+  private pieces: [number, number, PieceReport[]] = [0, 0, []];
+  constructor(p: Program3, seed: number, maxSteps = 20000, limits: GridLimits = MODEL_LIMITS, opts: RunOptions = {}) {
+    const t0 = Date.now();
+    const r = prepareRun(p, limits, { ...opts, snapshots: 0 });
+    this.grid = r.g;
+    this.context = runContext(r.g, t0, r.opts);
+    this.loop = this.within(() => new RunLoop(r.root, r.g, seed, maxSteps, t0, r.trace, r.opts));
+  }
+  /** Steps made so far, as `RunResult.steps` counts them. */
+  get steps(): number {
+    return this.loop.steps + this.pieces[1];
+  }
+  /** The run's own steps so far, as its snapshots count them (not those of its pieces): during a turn, those before it. */
+  get turns(): number {
+    return this.loop.steps;
+  }
+  /** Whether the run is over (ended, out of time, out of steps): `advance` does nothing more. */
+  get over(): boolean {
+    return this.loop.over;
+  }
+  /** Goes on for at most `turns` turns, or until a turn after which `stop()` is true: the turns made. */
+  advance(turns: number, stop?: () => boolean): number {
+    return this.within(() => {
+      let made = 0;
+      while (made < turns && !this.loop.over) {
+        const more = this.loop.turn();
+        made++;
+        if (!more || stop?.()) break;
+      }
+      return made;
+    });
+  }
+  /** How the run stands: `finished` once it is over and ended. */
+  result(): RunResult {
+    return this.within(() => this.loop.result());
+  }
+  private within<T>(fn: () => T): T {
+    const outer = current;
+    const outerPieces = [piecesTime, piecesSteps, pieceReports] as const;
+    current = this.context;
+    [piecesTime, piecesSteps, pieceReports] = this.pieces;
+    try {
+      return fn();
+    } finally {
+      // What the run made its `current` (a census, the branch with the turn) is the run's, as it would be along one `exec`.
+      this.context = current!;
+      this.pieces = [piecesTime, piecesSteps, pieceReports];
+      current = outer;
+      [piecesTime, piecesSteps, pieceReports] = outerPieces;
+    }
+  }
 }
 
 /**
@@ -4231,6 +4353,84 @@ export class Stepper {
     this.steps += made;
     return made;
   }
+}
+
+/** Where the rules of a rule node fit on a grid (T520): per rule, every variant of its symmetry counted, as the node's list holds them. */
+export interface RuleMatches {
+  /** Per rule: the places its input fits, a variant and an origin each (under the original's semantics, the node's matches). */
+  fits: number[];
+  /** Per rule: those of them where it would change at least one cell (in ours, the node's matches). */
+  changes: number[];
+  /** Whether the node's matches are `fits` (the original's semantics, or a node that infers) or `changes` (ours). */
+  inputOnly: boolean;
+}
+
+/**
+ * The matches of a rule node on a grid as it is now (T520, the debugger): what the node would choose from if it went now. The grid's
+ * codes keep their meaning; the node's rules are read with the program's unions. A pure count: nothing of a run is touched.
+ */
+export function countMatches(
+  g: Pick<Grid3, 'X' | 'Y' | 'Z' | 'cells' | 'alphabet'>,
+  p: Pick<Program3, 'palette' | 'unions' | 'semantics'>,
+  node: Extract<Node3, { type: 'one' | 'all' | 'prl' }>,
+): RuleMatches {
+  const alpha = alphabetOf(p, g.alphabet);
+  const mj = semanticsOf(p) === 'mj';
+  const flat = g.Z === 1;
+  const { X, Y, Z, cells } = g;
+  const XY = X * Y;
+  // How many cells of each code: the cells of a pattern are tried rarest first.
+  const tally = new Float64Array(MAX_CODES);
+  for (let i = 0; i < cells.length; i++) tally[cells[i]]++;
+  const weight = (set: Uint8Array) => {
+    let s = 0;
+    for (let c = 0; c < set.length; c++) if (set[c]) s += tally[c];
+    return s;
+  };
+  const sym = node.symmetry ?? 'xy';
+  const fits = node.rules.map(() => 0);
+  const changes = node.rules.map(() => 0);
+  node.rules.forEach((rule, ri) => {
+    const base = { ...parsePattern(rule, alpha), rule: ri };
+    const all = mj ? originalVariants(base, rule.symmetry ?? sym, flat) : variants(base, rule.symmetry ?? sym);
+    for (const v of all) {
+      if (v.dx > X || v.dy > Y || v.dz > Z) continue;
+      const reads: Array<{ off: number; set: Uint8Array; w: number }> = [];
+      const writes: Array<{ off: number; val: number }> = [];
+      for (let k = 0, n = 0; k < v.dz; k++)
+        for (let j = 0; j < v.dy; j++)
+          for (let i = 0; i < v.dx; i++, n++) {
+            const off = i + j * X + k * XY;
+            if (v.input[n] !== -1) {
+              const set = alpha.sets[v.input[n]];
+              reads.push({ off, set, w: weight(set) });
+            }
+            if (v.output[n] !== -1) writes.push({ off, val: v.output[n] });
+          }
+      if (reads.some((r) => r.w === 0)) continue;
+      reads.sort((a, b) => a.w - b.w);
+      const rOff = Int32Array.from(reads, (r) => r.off);
+      const rSet = reads.map((r) => r.set);
+      for (let z = 0; z + v.dz <= Z; z++)
+        for (let y = 0; y + v.dy <= Y; y++)
+          for (let x = 0, o = y * X + z * XY; x + v.dx <= X; x++, o++) {
+            let ok = true;
+            for (let t = 0; t < rOff.length; t++)
+              if (!rSet[t][cells[o + rOff[t]]]) {
+                ok = false;
+                break;
+              }
+            if (!ok) continue;
+            fits[ri]++;
+            for (const w of writes)
+              if (cells[o + w.off] !== w.val) {
+                changes[ri]++;
+                break;
+              }
+          }
+    }
+  });
+  return { fits, changes, inputOnly: mj || !!node.fields?.length || !!node.observe?.length };
 }
 
 export const at = (g: Grid3, x: number, y: number, z: number) => g.alphabet[g.cells[x + y * g.X + z * g.X * g.Y]];

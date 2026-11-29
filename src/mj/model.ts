@@ -88,7 +88,27 @@ export interface MjxModel {
   /** `vpt="N"` on the root (T494, ADR-0246): the density a hand drawn program is drawn for, a default an entry that says its own `vpt` overrides. */
   vpt?: number;
   warnings: string[];
+  /** Where each node of the program is written (T520), when the compiler was asked (`sources`): the debugger lights its line. */
+  sources?: Map<Node3, NodeSource>;
 }
+
+/**
+ * Where a node is written (T520): the element it was compiled from, its first and last line. A node of an imported file says the file
+ * and its lines there, and `via`, the line of the `<import>` in the program that brought it in; a map's or a wave's node and the
+ * sequence the compiler makes of it with their nodes share the element.
+ */
+export interface NodeSource {
+  line: number;
+  end: number;
+  tag: string;
+  file?: string;
+  via?: number;
+  /** The line of each rule of a rule node (the node's own when the rule is written on it). */
+  rules?: number[];
+}
+
+/** The line a node is lit at in the program that was compiled: its own, or that of the `<import>` it came from. */
+export const sourceLine = (s: NodeSource): number => (s.file !== undefined ? (s.via ?? s.line) : s.line);
 
 /** The voxels `under` may say (T494): a cellar of at most 3 tiles at the densest 40 voxels a tile. */
 export const ROOT_UNDER_MAX = 120;
@@ -252,6 +272,10 @@ class Compiler {
   animations: MjxClip[] = [];
   actions: MjxClip[] = [];
   sound?: SoundSettings;
+  /** Where each node is written (T520), only when asked. */
+  sources?: Map<Node3, NodeSource>;
+  /** The line of the `<import>` of the program being compiled now, inside an imported file (T520). */
+  private via?: number;
   /**
    * Strict: MarkovJunior's own checks. Otherwise the shapes models get wrong and whose meaning is clear
    * are mended, with a warning (spaces or repeats in values, a letter used but not declared, an unknown
@@ -391,7 +415,18 @@ class Compiler {
     const root = this.importRoot(el, name);
     if (!ROOT_NODES.has(root.name)) this.fail(el, `models/${name}.xml: <${root.name}> non può essere la radice di un programma`);
     const sym = this.symmetry(el, ctx);
-    return this.inside(name!, () => {
+    const outerVia = this.via;
+    if (this.file === undefined) this.via = el.line;
+    try {
+      return this.importedRoot(root, name!, sym, ctx);
+    } finally {
+      this.via = outerVia;
+    }
+  }
+
+  /** The root of an imported file, compiled inside it (`importNode`). */
+  private importedRoot(root: XmlElement, name: string, sym: Sym, ctx: Ctx): Node3 {
+    return this.inside(name, () => {
       for (const a of ['origin', 'ground', 'soil', 'suolo', 'under', 'vpt'])
         if (root.attrs[a] !== undefined) this.warnings.push(`${this.where(root)}: ${a} vale solo quando il programma si apre da sé, non incluso`);
       const values = this.values(root, root.attrs.values);
@@ -713,7 +748,8 @@ class Compiler {
     (el.name === 'animation' ? this.animations : this.actions).push(clip);
   }
 
-  rules(el: XmlElement, ctx: Ctx, sym: Sym): Rule3[] {
+  /** `lines`, if given, takes the line of each rule (T520). */
+  rules(el: XmlElement, ctx: Ctx, sym: Sym, lines?: number[]): Rule3[] {
     const out: Rule3[] = [];
     const add = (r: XmlElement, own: boolean) => {
       // MarkovJunior ignores `d` (T529): under its semantics the rule is read.
@@ -736,6 +772,7 @@ class Compiler {
         this.fail(r, `in e out devono avere la stessa forma (strati separati da spazi, righe da "/"): in ${shape(rule.in)}, out ${shape(rule.out)}`);
       if (rs !== sym) rule.symmetry = rs;
       out.push(rule);
+      lines?.push(r.line);
     };
     if (this.ownRule(el)) add(el, true);
     for (const c of el.children) {
@@ -748,6 +785,30 @@ class Compiler {
   }
 
   node(el: XmlElement, ctx: Ctx): Node3 | null {
+    if (!this.sources) return this.build(el, ctx);
+    const lines: number[] = [];
+    const n = this.build(el, ctx, lines);
+    if (n) this.record(n, el, lines);
+    return n;
+  }
+
+  /**
+   * Where a node is written (T520). The first element a node is compiled from is its own: an `<import>` gives back the root of its file,
+   * already written there. A map's or a wave's node, wrapped with its nodes in a sequence, is written where the sequence is.
+   */
+  private record(n: Node3, el: XmlElement, rules: number[]): void {
+    const sources = this.sources!;
+    const at = (): NodeSource => ({
+      line: el.line,
+      end: el.end ?? el.line,
+      tag: el.name,
+      ...(this.file !== undefined ? { file: this.file, ...(this.via !== undefined ? { via: this.via } : {}) } : {}),
+    });
+    if (!sources.has(n)) sources.set(n, { ...at(), ...(rules.length ? { rules: [...rules] } : {}) });
+    if (n.type === 'sequence' && (n.grid || n.gated) && n.children[0] && !sources.has(n.children[0])) sources.set(n.children[0], at());
+  }
+
+  private build(el: XmlElement, ctx: Ctx, ruleLines?: number[]): Node3 | null {
     if (el.name === 'union' || el.name === 'color' || el.name === 'sound') return null;
     // A node meant only for 2D grids (MarkovJunior's d="2"), which the original runs all the same (T529, c1): under its semantics it is read.
     if (el.attrs.d === '2' && !this.mj) return null;
@@ -757,7 +818,7 @@ class Compiler {
       if (ctx.inPieces && (inference.observe || inference.search)) this.fail(el, 'dentro pieces: observe e search guardano il futuro di tutta la griglia, vanno prima di pieces (field sì)');
       return {
         type: el.name as 'one' | 'all' | 'prl',
-        rules: this.rules(el, ctx, sym),
+        rules: this.rules(el, ctx, sym, ruleLines),
         steps: this.steps(el),
         symmetry: sym,
         ...(/^true$/i.test(el.attrs.optional ?? '') ? { optional: true } : {}),
@@ -1291,11 +1352,11 @@ export function newNodesIn(m: Pick<MjxModel, 'program'> & Partial<Pick<MjxModel,
  * `original` says the text is MarkovJunior's own, as mxgmn writes it (T531, ADR-0265): every character a symbol (`originalProgram` writes
  * it in ours), its unions where the original finds them, its symmetries by the grid's layers (on a flat grid `(xy)` if it says none), and
  * what the original refuses mended with a warning, or with `strict` an error (`strict` alone is our dialect's checks). Throws Mj3Error with
- * the line.
+ * the line. `sources` (T520) asks where each node is written (`MjxModel.sources`), for the debugger: the program is the same.
  */
 export function compileMjx(
   src: string,
-  opts: { size?: Vec3; strict?: boolean; base?: number; files?: MjxFiles; self?: string; colors?: Readonly<Record<string, string>>; semantics?: Semantics; original?: boolean } = {},
+  opts: { size?: Vec3; strict?: boolean; base?: number; files?: MjxFiles; self?: string; colors?: Readonly<Record<string, string>>; semantics?: Semantics; original?: boolean; sources?: boolean } = {},
 ): MjxModel {
   const port = opts.original ? originalPort(src) : undefined;
   if (port) src = originalProgram(src, port);
@@ -1311,6 +1372,7 @@ export function compileMjx(
   if (mains.length > 1) throw new Mj3Error(`un solo nodo radice (trovati: ${mains.map((m) => `<${m.name}>`).join(', ')}); animazioni, azioni e sezioni <worn> possono stare accanto`);
   const root = mains[0];
   const c = new Compiler(opts.strict === true, opts.files, opts.self, port);
+  if (opts.sources) c.sources = new Map();
   // The contract 0.11 runs every program under the original's semantics (T533, ADR-0278); ours only where asked (the relief).
   const sem: Semantics = opts.semantics ?? DEFAULT_SEMANTICS;
   c.mj = sem === 'mj';
@@ -1374,6 +1436,7 @@ export function compileMjx(
     ...(vpt !== undefined ? { vpt } : {}),
     background: values[0],
     warnings: c.warnings,
+    ...(c.sources ? { sources: c.sources } : {}),
     animations: c.animations,
     actions: c.actions,
     program: {
