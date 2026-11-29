@@ -3,7 +3,7 @@
 > La fotografia che l'orchestratore riscrive e che chi lo sostituisce legge per prima (`orchestra.md`, punto 7): sotto le 75 righe, niente diario.
 > Gli eventi sono in [`orchestrazione.md`](orchestrazione.md).
 
-Aggiornato il 29/11/2026 02:05 CET, epoca 813 (claude). Crediti: vedi `stato`.
+Aggiornato il 29/11/2026 02:35 CET, epoca 814 (claude). Crediti: vedi `stato`.
 
 ## Stato attuale
 
@@ -15,7 +15,7 @@ Aggiornato il 29/11/2026 02:05 CET, epoca 813 (claude). Crediti: vedi `stato`.
 
 ## Pronti e priorità
 
-- **In corso:** T590 (claude, high, p1). **T568 integrato** (`a1628bbd`, quinta prova modulare, D/T568 D1-D11 all’autore, consiglio A). **T577 integrato**, D/T577 chiusa (opzione 1) → **T590** (claude, high, p1, ~4 %, Neon Scultore delle strutture sulla via di Google dall’1/12). **T587 integrato** via T589 (`e3bc13fa`, registri della spesa con `.bak` e `fsync`, `server/spendFile.ts`, ADR-0292, V-051). **T585 integrato** via T588 (`fc14c028`, via diretta ad Anthropic, `AnthropicGate`, ADR-0291, V-050, kernel 0.12.3). **T579 integrato** (catena P: AGENTS.md 133 → 70 KiB, comandi e struttura in `architettura-dettagli.md#comandi` e `#struttura`). **T586 integrato** (`debcae31`, test e documenti al tetto agy/neon 2). **T573 integrato** (veicoli della classe giusta, ADR-0290, kernel 0.12.2; gozzo di neapolis e chiatta di orichalcum: comandi `--rigenera modelli --tipi` nel suo esito). **T572 integrato** (`c0543121`, case alla misura del lotto, ADR-0289, kernel 0.12.2); neapolis riparata con `--ripara` (casa comune a vpt 14, commit 4e1dcf6 nell'universo). **Riparazione T572 fatta (28/11 23:15):** orichalcum riparato (casa comune a vpt 13, d1e3d63 nell'universo); neapolis, aurora, sidera, mesa senza edifici stretti. **Resta, a generatore libero:** `npm run genera -- <universo> --rigenera modelli --tipi <casa comune>` per neapolis (`casa-comune-building-f2e1f8de`, più le 3 Grandi nuove) e orichalcum (`casa-comune-building-ee18c0d6`). Generatore: orichalcum finito (libero per `--ripara`), sidera ripresa dopo il crash delle 20:26Z (registro API ricostruito a 48,17 $ di 100 $). Cartelle `worktrees/t533`, `t534`, `t570` (`.tmp/`) da togliere a mano.
+- **In corso:** T551 (C7, claude). **T590 integrato** (Neon Scultore delle strutture sulla via di Google dall’1/12, ADR-0293, kernel 0.12.4; latenza e costo reali non provati, il punto del seme nel prompt dell’Architetto resta da pianificare). **T568 integrato** (`a1628bbd`, quinta prova modulare, D/T568 D1-D11 all’autore, consiglio A). **T577 integrato**, D/T577 chiusa (opzione 1) → T590 integrato. **T587 integrato** via T589 (`e3bc13fa`, registri della spesa con `.bak` e `fsync`, `server/spendFile.ts`, ADR-0292, V-051). **T585 integrato** via T588 (`fc14c028`, via diretta ad Anthropic, `AnthropicGate`, ADR-0291, V-050, kernel 0.12.3). **T579 integrato** (catena P: AGENTS.md 133 → 70 KiB, comandi e struttura in `architettura-dettagli.md#comandi` e `#struttura`). **T586 integrato** (`debcae31`, test e documenti al tetto agy/neon 2). **T573 integrato** (veicoli della classe giusta, ADR-0290, kernel 0.12.2; gozzo di neapolis e chiatta di orichalcum: comandi `--rigenera modelli --tipi` nel suo esito). **T572 integrato** (`c0543121`, case alla misura del lotto, ADR-0289, kernel 0.12.2); neapolis riparata con `--ripara` (casa comune a vpt 14, commit 4e1dcf6 nell'universo). **Riparazione T572 fatta (28/11 23:15):** orichalcum riparato (casa comune a vpt 13, d1e3d63 nell'universo); neapolis, aurora, sidera, mesa senza edifici stretti. **Resta, a generatore libero:** `npm run genera -- <universo> --rigenera modelli --tipi <casa comune>` per neapolis (`casa-comune-building-f2e1f8de`, più le 3 Grandi nuove) e orichalcum (`casa-comune-building-ee18c0d6`). Generatore: orichalcum finito (libero per `--ripara`), sidera ripresa dopo il crash delle 20:26Z (registro API ricostruito a 48,17 $ di 100 $). Cartelle `worktrees/t533`, `t534`, `t570` (`.tmp/`) da togliere a mano.
 - **Crediti al 28/11 23:31 CET:** `claude` 5h 55 % rimasto (reset 00:59 CET), settimana 25 % (reset 03/12 16:59 CET); `agy` Gemini 78 %; `fable` sospeso.
 - **Pronti in coda (su `claude`):** p2 `T551`; p3 `T511`, `T520`; p4 `T481`, `T483`. `daApprovare`: `T369`.
 
@@ -39,6 +39,7 @@ Aggiornato il 29/11/2026 02:05 CET, epoca 813 (claude). Crediti: vedi `stato`.
 
 ## Ultime 2 epoche
 
+- **814 (claude):** T590 integrato, parte T551.
 - **813 (claude):** T568 integrato, D/T568 all’autore.
 - **811 (claude):** T577 integrato, D/T577 all’autore.
 - **810 (claude):** T568 a p0 su richiesta dell'autore.
