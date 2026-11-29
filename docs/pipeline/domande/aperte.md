@@ -65,5 +65,6 @@ Chiuse il 05/11: D34 → C, inglese lingua interna subito (T306-T310, step 42), 
 T45f a fine Fase I (progetto GCP, hosting, regione); T93 in Fase IV (Managed Payments).
 
 - **T559** (chiusa, autore 28/11: i set estratti non piacciono, D1-D11 superate → T568): `domande/T559.md`.
+- **D/T596** (aperta, presentata 29/11 dopo la prova pagata M6): D1 un edificio solo sul lotto, D2 collaudo su più semi, D3 motivo dell'onda che non si chiude, D4 tavola dell'Artista oltre 2 MB, D5 ambientazione degli universi di prima; consiglio B, A, A poi B, A, A: `domande/T596.md`.
 - **D/T598** (chiusa, autore 29/11: A a tutte, D3 con la scala a pioli → T610-T614): `domande/T598.md`.
 - **D/T568** (chiusa, autore 29/11: A a tutte → T591-T598) (D1-D11, strutture modulari dopo la quinta prova: la via del set strutturale con la tipologia per edificio e i due passi, chi scrive che cosa, l'altezza dei piani, i grattacieli, la densità delle facciate, i bassi, le terrazze, il collaudo col cammino del kernel, tipologie e masse nel seme, concentrazioni, pianeti): `domande/T568.md`, presentate il 29/11/2026; consiglio A a tutte (D2 anche B dopo la prova pagata).
