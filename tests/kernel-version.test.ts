@@ -91,11 +91,11 @@ describe('a universe at boot', () => {
   });
 
   it('of another contract opens standing, with a fault that says why, and is never committed as ours', async () => {
-    const k = await boot(withKernel('0.13.0'));
-    expect(k.faults.get('universe:kernel')?.message).toContain(`del kernel 0.13.0, il kernel è il ${KERNEL_VERSION}`);
+    const k = await boot(withKernel('0.14.0'));
+    expect(k.faults.get('universe:kernel')?.message).toContain(`del kernel 0.14.0, il kernel è il ${KERNEL_VERSION}`);
     const saved = k.saveFile('world/prova.txt', 'x\n');
     expect(saved.committed).toBe(false);
-    expect(JSON.parse(k.repo.working['universe.json']).kernel).toBe('0.13.0');
+    expect(JSON.parse(k.repo.working['universe.json']).kernel).toBe('0.14.0');
   });
 
   it('that does not say it gets the field at its next commit', async () => {
@@ -181,7 +181,7 @@ describe('the range of the kernels a universe runs on (T302)', () => {
     const seed = { ...bundledFiles, 'modules/nuovo/manifest.json': '{"id":"nuovo","kind":"data"}' };
     const out = withKernel('0.0.4', { from: '0.0' });
     expect(upgradeFromSeed(out, seed)).toEqual({ files: out, changes: {}, updated: [] });
-    expect(upgradeFromSeed(withKernel('0.12.0'), seed).updated).toContain('modules/nuovo/manifest.json');
+    expect(upgradeFromSeed(withKernel('0.13.0'), seed).updated).toContain('modules/nuovo/manifest.json');
     // One of a contract before takes nothing either, until it is ported (prepareUniverse, T307a, T307b, T308a, T308b, T342, T310b).
     expect(upgradeFromSeed(withKernel('0.1.2'), seed).updated).toEqual([]);
     expect(upgradeFromSeed(withKernel('0.2.1'), seed).updated).toEqual([]);
@@ -192,6 +192,7 @@ describe('the range of the kernels a universe runs on (T302)', () => {
     expect(upgradeFromSeed(withKernel('0.7.14'), seed).updated).toEqual([]);
     expect(upgradeFromSeed(withKernel('0.8.2'), seed).updated).toEqual([]);
     expect(upgradeFromSeed(withKernel('0.9.21'), seed).updated).toEqual([]);
+    expect(upgradeFromSeed(withKernel('0.12.15'), seed).updated).toEqual([]);
   });
 
   it('a universe without the field opens as before, and gets it at its next commit; one of 0.1 is ported, born again with 0.10', async () => {
@@ -210,17 +211,18 @@ describe('the migrations (T302): one place, three migrations today (T307a, T307b
   const at = (kernel: string, kernels?: unknown): FileMap => ({ 'universe.json': JSON.stringify({ name: 'x', kernel, ...(kernels ? { kernels } : {}) }), 'world/a.txt': 'a' });
   const step = (from: string, to: string): Migration => ({ from, to, descrizione: `da ${from} a ${to}`, migrate: (f) => ({ ...f, 'world/a.txt': `${f['world/a.txt']}>${to}` }) });
 
-  it('there are eleven, 0.1 → 0.2 → 0.3 → 0.4 → 0.5 → 0.6 → 0.7 → 0.8 → 0.9 → 0.10 → 0.11 → 0.12; a universe they do not reach, of this contract or unreadable stays as it is', () => {
-    expect(MIGRATIONS.map((m) => `${m.from}→${m.to}`)).toEqual(['0.1→0.2', '0.2→0.3', '0.3→0.4', '0.4→0.5', '0.5→0.6', '0.6→0.7', '0.7→0.8', '0.8→0.9', '0.9→0.10', '0.10→0.11', '0.11→0.12']);
-    expect(migrateUniverse(at('0.1.1', { from: '0.1' })).applied).toHaveLength(11);
-    expect(migrateUniverse(at('0.2.1', { from: '0.2' })).applied).toHaveLength(10);
-    expect(migrateUniverse(at('0.3.0', { from: '0.3' })).applied).toHaveLength(9);
-    expect(migrateUniverse(at('0.4.0', { from: '0.4' })).applied).toHaveLength(8);
-    expect(migrateUniverse(at('0.5.10', { from: '0.5' })).applied).toHaveLength(7);
-    expect(migrateUniverse(at('0.6.12', { from: '0.6' })).applied).toHaveLength(6);
-    expect(migrateUniverse(at('0.7.14', { from: '0.7' })).applied).toHaveLength(5);
-    expect(migrateUniverse(at('0.8.2', { from: '0.8' })).applied).toHaveLength(4);
-    expect(migrateUniverse(at('0.9.21', { from: '0.9' })).applied).toHaveLength(3);
+  it('there are twelve, 0.1 → 0.2 → 0.3 → 0.4 → 0.5 → 0.6 → 0.7 → 0.8 → 0.9 → 0.10 → 0.11 → 0.12 → 0.13; a universe they do not reach, of this contract or unreadable stays as it is', () => {
+    expect(MIGRATIONS.map((m) => `${m.from}→${m.to}`)).toEqual(['0.1→0.2', '0.2→0.3', '0.3→0.4', '0.4→0.5', '0.5→0.6', '0.6→0.7', '0.7→0.8', '0.8→0.9', '0.9→0.10', '0.10→0.11', '0.11→0.12', '0.12→0.13']);
+    expect(migrateUniverse(at('0.1.1', { from: '0.1' })).applied).toHaveLength(12);
+    expect(migrateUniverse(at('0.2.1', { from: '0.2' })).applied).toHaveLength(11);
+    expect(migrateUniverse(at('0.3.0', { from: '0.3' })).applied).toHaveLength(10);
+    expect(migrateUniverse(at('0.4.0', { from: '0.4' })).applied).toHaveLength(9);
+    expect(migrateUniverse(at('0.5.10', { from: '0.5' })).applied).toHaveLength(8);
+    expect(migrateUniverse(at('0.6.12', { from: '0.6' })).applied).toHaveLength(7);
+    expect(migrateUniverse(at('0.7.14', { from: '0.7' })).applied).toHaveLength(6);
+    expect(migrateUniverse(at('0.8.2', { from: '0.8' })).applied).toHaveLength(5);
+    expect(migrateUniverse(at('0.9.21', { from: '0.9' })).applied).toHaveLength(4);
+    expect(migrateUniverse(at('0.12.15', { from: '0.12' })).applied).toHaveLength(1);
     for (const files of [at('0.0.3'), at(KERNEL_VERSION, { from: KERNEL_CONTRACT }), at('9.9.9'), { 'universe.json': '{ rotto' }, {}]) {
       const r = migrateUniverse(files);
       expect(r.applied).toEqual([]);

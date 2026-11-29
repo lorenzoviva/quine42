@@ -1031,6 +1031,13 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Da non usare**: «quartiere» (è la concentrazione di una regione, T595) o «isolato» per il concetto, «struttura modulare» da sola
 - **Fermo**: gli id `complex-<ambientazione>-<massa>` dei modelli, `structures[].complex` dei piani, `universe.json → complexes`.
 
+### Ambientazione del mondo
+- **Inglese**: `setting`, `setSetting`, `settingFor0_13`, `isSettingName`, `THEME_SETTINGS`
+- **Definizione**: di quale set strutturale sono i complessi di un universo (`aurora`, `neapolis`, `steampunk`: il `setting` del set, `bricks.<ambientazione>`), detta una volta in `universe.json → setting`: la scrive la Genesi coi complessi per un tema dell’elenco, la migrazione 0.12 → 0.13 per un universo di prima dal suo nome o dal titolo del suo tema, e la sceglie il master; il kernel la legge prima del nome e del testo del tema (`complexModuleOf`) (T620, ADR-0305).
+- **Dove vive**: `src/kernel/complex.ts`, `src/kernel/migrations.ts`, `src/kernel/kernel.ts`, `src/kernel/themes.ts`
+- **Da non usare**: «tema» (il testo della Genesi, `prompts/theme.md`), «stile» (della guida dell’Artista)
+- **Fermo**: `universe.json → setting`, i `setting` dei set del seme.
+
 ### Tipologia
 - **Inglese**: `TypologySpec`, `TypologyPalette`, `TypologyRooms`, `typologiesErrors`, `typologyErrors`, `WINDOW_KINDS`, `STAIRWELLS`, `PLINTHS`
 - **Definizione**: ciò che un edificio di un complesso sceglie una volta, prima dell'onda: a che cosa serve (`use`, la funzione delle sue stanze), la tavolozza, le finestre, il ritmo delle campate, i balconi, i marcapiani, la cornice, lo zoccolo (anche il pian terreno tutto di mattoni, `brick`), il pian terreno, il tetto, il graticcio, la grana del muro; dal T593 anche come si vede da fuori la tromba delle scale (`stairwell`: le finestre delle stanze, una feritoia vetrata a ogni piano, nessuna), se le sue stanze prendono il soppalco (`mezzanine`) e le funzioni delle sue stanze (`rooms`, al pian terreno e sopra, la più grande prima). È un dato del modulo accanto al set (`typologies`), letto dai due passi, tenuto dal kernel alla coerenza della quinta prova: i dati (`typologyErrors`, nel validatore dei moduli) e la prova misurata (`proveTypology`) (T568, T592, T593).

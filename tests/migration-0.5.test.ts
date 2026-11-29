@@ -126,7 +126,7 @@ describe('the migration 0.4 → 0.5: a universe of 0.4, file by file', () => {
   const { files, applied } = migrateUniverse(before, TO_0_5);
 
   it('is the fourth migration of the chain, it says what it does, and the universe runs on this kernel', () => {
-    expect(MIGRATIONS.map((m) => `${m.from}→${m.to}`)).toEqual(['0.1→0.2', '0.2→0.3', '0.3→0.4', '0.4→0.5', '0.5→0.6', '0.6→0.7', '0.7→0.8', '0.8→0.9', '0.9→0.10', '0.10→0.11', '0.11→0.12']);
+    expect(MIGRATIONS.map((m) => `${m.from}→${m.to}`)).toEqual(['0.1→0.2', '0.2→0.3', '0.3→0.4', '0.4→0.5', '0.5→0.6', '0.6→0.7', '0.7→0.8', '0.8→0.9', '0.9→0.10', '0.10→0.11', '0.11→0.12', '0.12→0.13']);
     expect(applied).toHaveLength(1);
     expect(applied[0]).toMatch(/^0\.4→0\.5: .*world\.venture/);
     const cfg = json(files['universe.json']);
@@ -135,7 +135,7 @@ describe('the migration 0.4 → 0.5: a universe of 0.4, file by file', () => {
     // The same files give the same files, and a universe of 0.5 stays as it is (for the kernel of 0.5; this one ports it on, T342).
     expect(migrateUniverse(universe04(), TO_0_5).files).toEqual(files);
     expect(migrateUniverse(files, TO_0_5).applied).toEqual([]);
-    expect(migrateUniverse(files).applied).toHaveLength(7);
+    expect(migrateUniverse(files).applied).toHaveLength(8);
   });
 
   it('the manifests: the components they give, their panels\' fields, their cases; the work\'s panel and button', () => {
@@ -177,7 +177,7 @@ describe('the migration 0.4 → 0.5: a universe of 0.4, file by file', () => {
 
   it('prepareUniverse: the chain (0.4 → 0.5 → 0.6 → 0.7 → 0.8 → 0.9 → 0.10), then the seed of today (its sys.work, its Lua)', () => {
     const out = prepareUniverse(universe04(), bundledFiles);
-    expect(out.applied).toHaveLength(8);
+    expect(out.applied).toHaveLength(9);
     expect(json(out.files['universe.json']).kernels).toEqual({ from: KERNEL_CONTRACT });
   });
 });

@@ -554,6 +554,13 @@ export interface UniverseConfig {
    * structural set (`src/kernel/complex.ts`). The Genesis writes it for a world whose theme has a set; a universe of before does not say it.
    */
   complexes?: boolean;
+  /**
+   * The setting of the world (T620, ADR-0305): the `setting` of the structural set its complexes are woven of (`aurora`, `steampunk`,
+   * `neapolis`), said once and never guessed again. The Genesis writes it with `complexes` for a theme of the list; for a universe of
+   * before the migration 0.12 → 0.13 reads it from its name or its theme's title; the master may choose it (`Kernel.setSetting`).
+   * Absent: the kernel reads the setting from the name and the theme's text, as before.
+   */
+  setting?: string;
 }
 
 /** Where a universe that may still bring cards was born (T295). */

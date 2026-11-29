@@ -146,7 +146,7 @@ export class Console {
       case 'ai': {
         const u = k.ai.usage;
         return [
-          ...(k.isMaster() ? [paceRow(k, () => this.tab === 'ai' && this.isOpen && this.render()), this.coverByNameRow()] : []),
+          ...(k.isMaster() ? [paceRow(k, () => this.tab === 'ai' && this.isOpen && this.render()), this.coverByNameRow(), this.settingRow()] : []),
           el('div', { class: 'note' }, `Modelli: ${k.ai.name} (${k.config.ai.textModel}). Chiamate ${u.text}/${k.ai.limits.text}, errori ${u.failures} (scadute ${u.timeouts}), token ${u.inputTokens} (cache ${u.cachedTokens}) → ${u.outputTokens} + ragionamento ${u.thoughtTokens}. Costo: ${tallyLine(k.usage.session)}. Ogni proposta passa dall'Arbitro e dal validatore.`),
           ...k.feed().slice(-150).reverse().map((e) => feedLine(e)),
         ];
@@ -386,6 +386,32 @@ export class Console {
       `Copertura dal nome: ${on ? 'accesa' : 'spenta'} `,
       b,
       el('span', { class: 'note' }, ` I terreni che non dicono una copertura prendono quella del seme che dice il loro nome (prato, bosco, grano, sabbia).${this.coverSaid ? ` ${this.coverSaid}` : ''}`),
+    );
+  }
+
+  private settingSaid = '';
+
+  /**
+   * The master's choice of the world's setting (T620, ADR-0305): of which structural set its complexes are woven (`universe.json → setting`),
+   * among its modules', or none (read from the name and the theme). One commit; the complexes still stand only where the world builds them.
+   */
+  private settingRow(): HTMLElement {
+    const k = this.kernel;
+    const now = k.config.setting ?? '';
+    const choice = el('select', { 'data-setting': now }, el('option', { value: '' }, 'dal nome e dal tema'), ...k.complexSettings().map((s) => el('option', { value: s }, s))) as HTMLSelectElement;
+    choice.value = now;
+    choice.onchange = () => {
+      const r = k.setSetting(choice.value || null);
+      this.settingSaid = r.ok ? `✓ ${r.text}` : `✗ ${r.reason}`;
+      this.render();
+    };
+    const read = k.complexModule()?.setting;
+    return el(
+      'div',
+      { class: 'row' },
+      'Ambientazione: ',
+      choice,
+      el('span', { class: 'note' }, ` Il set strutturale dei complessi del mondo${read ? ` (ora ${read})` : ' (ora nessuno)'}; i complessi ${k.config.complexes ? 'sono accesi' : 'sono spenti'}.${this.settingSaid ? ` ${this.settingSaid}` : ''}`),
     );
   }
 

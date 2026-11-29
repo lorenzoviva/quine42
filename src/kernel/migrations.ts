@@ -10,7 +10,8 @@
 // environment, the ways of a mind, the places of the things, the roles of the stamps, the bonuses) and the kind of every bond as an id;
 // then 0.7 → 0.8 (T370, ADR-0206): the lot of 2 × 2 places of the Gargantuan structures, a contract of the ground and of the plans that
 // changes no file (a plan of before has no block, and stays as it is); then 0.8 → 0.9 (T405, ADR-0209): the structures that grow by rules
-// at 16 voxels a tile, which the entries of before do not take (they say the 20 they were sculpted at).
+// at 16 voxels a tile, which the entries of before do not take (they say the 20 they were sculpted at); … then 0.12 → 0.13 (T620,
+// ADR-0305): the setting of the world, said in universe.json.
 // The universe's places live apart (`maps/`, a chunk store): a migration says how a place's plan is ported too (`migratePlan`), and the
 // kernel ports every plan it reads (`migratePlanRecord`). The kernel runs the chain at boot (`Kernel.boot`), before the files are read; the
 // pages, the worlds of many and the tools run it before they take the seed (`prepareUniverse`, universes.ts), so the seed's new files
@@ -127,6 +128,13 @@ export const MIGRATIONS: readonly Migration[] = [
     descrizione:
       'i semi delle istanze mescolati (T570): il gioco dà ancora alle istanze di un modello i semi 1…N, ma ogni programma gira col suo seme mescolato da un hash (instanceSeed), perché semi consecutivi tirano numeri simili e un modello cambiava poco da un’istanza all’altra; ogni modello cambia aspetto (lo stesso concetto, un’altra istanza), i file dell’universo e i piani restano come sono',
     migrate: (files) => migrate0_12(files),
+  },
+  {
+    from: '0.12',
+    to: '0.13',
+    descrizione:
+      'l’ambientazione del mondo detta (T620): universe.json dice di quale set strutturale sono i suoi complessi (setting: aurora, neapolis, steampunk) e il kernel la legge prima del testo del tema; la migrazione la scrive una volta dal nome dell’universo, se è un’ambientazione, o dal titolo del suo tema, quello inglese del seme o quello italiano di prima (Le Città del Vapore → steampunk); i complessi restano accesi o spenti come erano, il resto non cambia',
+    migrate: (files) => migrate0_13(files),
   },
 ];
 
@@ -1177,7 +1185,7 @@ export const patternFileFor0_6 = (text: string): string => patternLines0_6(text)
  */
 // 0.8 → 0.9 (T405) changes the density of the entries, not the programs: a handmade card keeps its own (ADR-0161).
 // 0.9 → 0.10 (T437) changes the terrains, not the programs. 0.10 → 0.11 (T533) writes a program of before for the original's semantics.
-const PROGRAM_STEPS: Readonly<Record<string, (xml: string) => string>> = { '0.5': programFor0_6, '0.6': (xml) => xml, '0.7': (xml) => xml, '0.8': (xml) => xml, '0.9': (xml) => xml, '0.10': (xml) => programFor0_11(xml), '0.11': (xml) => xml };
+const PROGRAM_STEPS: Readonly<Record<string, (xml: string) => string>> = { '0.5': programFor0_6, '0.6': (xml) => xml, '0.7': (xml) => xml, '0.8': (xml) => xml, '0.9': (xml) => xml, '0.10': (xml) => programFor0_11(xml), '0.11': (xml) => xml, '0.12': (xml) => xml };
 
 /**
  * A program alone, of the contract `contract` (`X.Y`), as this kernel reads it (a handmade card's, T342): ported by every step from there
@@ -1557,4 +1565,44 @@ export function portShortfalls(files: FileMap): Array<Omit<ShortfallNote, 'who'>
 
 function migrate0_12(files: FileMap): FileMap {
   return files;
+}
+
+// --- 0.12 → 0.13 (T620, ADR-0305): the setting of the world said ----------------------------------------------------------------------
+// From 0.13 a universe says its setting (`universe.json → setting`: the structural set its complexes are woven of), and the kernel reads it
+// before the theme's text (`complexModuleOf`), which a universe of before may have in its own words (orichalcum's theme, Italian, is not the
+// seed's word for word). The step writes it once, from what the universe already says: its name, when it is a setting (`aurora`, `neapolis`,
+// `steampunk`), else the title of its theme, the seed's English one or the Italian one of before. The table is this step's, frozen: a theme
+// or a set that comes later does not change what this migration wrote. Nothing else changes; `complexes` stays what it was.
+
+/** The settings of the seed's structural sets when 0.13 was born. */
+const SETTINGS_0_13 = ['aurora', 'neapolis', 'steampunk'] as const;
+
+/** The titles of the themes of the Genesis that have a structural set (`# Theme:` of today, `# Tema:` of before), lowercase, to their setting. */
+const THEME_TITLES_0_13: Readonly<Record<string, (typeof SETTINGS_0_13)[number]>> = {
+  'the kingdom of valmora': 'aurora',
+  'il regno di valmora': 'aurora',
+  'the cities of steam': 'steampunk',
+  'le città del vapore': 'steampunk',
+  'the big city, the nineties': 'neapolis',
+  'la grande città, anni novanta': 'neapolis',
+};
+
+/** The setting a universe of 0.12 says without saying it: its name, else its theme's title (the first line, `# Theme: …` or `# Tema: …`). */
+export function settingFor0_13(name: unknown, theme: string | undefined): string | undefined {
+  if (typeof name === 'string' && (SETTINGS_0_13 as readonly string[]).includes(name)) return name;
+  const title = /^﻿?\s*#\s*(?:theme|tema)\s*:\s*(.+?)\s*$/im.exec((theme ?? '').split(/\r?\n/).find((l) => l.trim()) ?? '')?.[1];
+  return title ? THEME_TITLES_0_13[title.toLowerCase().replace(/\s+/g, ' ')] : undefined;
+}
+
+function migrate0_13(files: FileMap): FileMap {
+  const config = parseJson(files['universe.json'] ?? '');
+  if (!isRecord(config) || typeof config.setting === 'string') return files;
+  const setting = settingFor0_13(config.name, files[typeof config.theme === 'string' ? config.theme : 'prompts/theme.md']);
+  if (!setting) return files;
+  const out: FileMap = {};
+  for (const [p, text] of Object.entries(files)) {
+    if (p === SEED) continue;
+    out[p] = p === 'universe.json' ? rewriteJson(text, (raw) => (isRecord(raw) ? { ...raw, setting } : raw)) : text;
+  }
+  return withSeedFollowing(files, out);
 }

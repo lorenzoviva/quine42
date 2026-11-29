@@ -541,11 +541,13 @@ export function settles(env: { name?: string; description?: string; environment?
 export const THEME_SETTINGS: Readonly<Record<string, string>> = { medievale: 'aurora', steampunk: 'steampunk', moderno: 'neapolis' };
 
 /**
- * The module of complexes of a universe (T592): the one named as the universe (`neapolis`, `aurora`), else the one of its theme's setting
- * (`orichalcum`, steampunk); none for a world of its own (until its Council writes a set, M5).
+ * The module of complexes of a universe (T592): the one of the setting it says (`universe.json → setting`, T620: said once, never guessed
+ * again; none when no module has it), else the one named as the universe (`neapolis`, `aurora`), else the one of its theme's setting
+ * when the theme is a text of the list word for word; none for a world of its own (until its Council writes a set, M5).
  */
-export function complexModuleOf(files: FileMap, theme: string | undefined, name: string): ComplexModule | undefined {
+export function complexModuleOf(files: FileMap, theme: string | undefined, name: string, said?: string): ComplexModule | undefined {
   const mods = complexModules(files);
+  if (said) return mods.find((m) => m.setting === said);
   const setting = theme ? THEME_SETTINGS[theme] : undefined;
   return (name ? mods.find((m) => m.setting === name) : undefined) ?? mods.find((m) => m.setting === setting);
 }
