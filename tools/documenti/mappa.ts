@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CORE, coreIndexProblems, docMap, overviewProblems, unlevelled, type DocLevel } from './livelli';
+import { CORE, coreIndexProblems, coreProblems, docMap, overviewProblems, unlevelled, type DocLevel } from './livelli';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const LABEL: Record<DocLevel, string> = { overview: '1', core: '2', detail: '3', register: 'registro' };
@@ -17,10 +17,12 @@ for (const row of docMap(ROOT)) {
   console.log(`| ${LABEL[row.level]} | \`${row.path}\` | ${row.files} | ${kb(row.bytes)} | ${row.tokens.toLocaleString('it-IT')} | ${row.readers} |`);
 }
 
+const core = fs.readFileSync(path.join(ROOT, CORE), 'utf8');
 const problems = [
   ...overviewProblems(ROOT),
-  ...coreIndexProblems(fs.readFileSync(path.join(ROOT, CORE), 'utf8')),
+  ...coreIndexProblems(core),
+  ...coreProblems(core),
   ...unlevelled(ROOT).map((p) => `${p} non ha un livello in DOC_LEVELS`),
 ];
 console.log('');
-console.log(problems.length ? problems.map((p) => `- ${p}`).join('\n') : 'I controlli di livello 1 e indice del nucleo tengono.');
+console.log(problems.length ? problems.map((p) => `- ${p}`).join('\n') : 'I controlli di livello 1, dell’indice e del tetto del nucleo tengono.');

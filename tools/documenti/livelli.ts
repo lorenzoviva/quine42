@@ -28,6 +28,14 @@ export const OVERVIEW_LIMITS = { chars: 10_000, lines: 120 };
 /** Each entry of the core's subsystem index stays on a single line of at most this many characters (P1 of T524, ADR-0266). */
 export const CORE_INDEX_LINE_LIMIT = 300;
 
+/**
+ * The ratchet on the core (P3 of T524, the answers 1A and 2A of D/T524, ADR-0302). `bytes`: AGENTS.md in UTF-8, a KB of 1024 bytes as in
+ * the map; only the tasks of the chain of ADR-0266 lower it and nobody raises it, so whoever needs room moves the «how» of something to the
+ * details. `rule`: the characters of an inviolable rule, which says its norm with its exceptions; its functions, files and cases live in the
+ * section of the details it names after the arrow.
+ */
+export const CORE_LIMITS = { bytes: 60 * 1024, rule: 600 };
+
 /** A token every 3.5 characters: an estimate for Italian text with code, good enough to compare documents. */
 export const CHARS_PER_TOKEN = 3.5;
 
@@ -132,9 +140,53 @@ export function sectionOf(text: string, title: string): string {
   return lines.slice(start + 1, end < 0 ? undefined : end).join('\n');
 }
 
-/** The ids of the inviolable rules of the core: `0.`, `8b.`, `8b-bis.`, … at the start of a line of their section. */
+export interface CoreRule {
+  id: string;
+  /** The line where the rule starts, from 1. */
+  line: number;
+  text: string;
+  chars: number;
+}
+
+/**
+ * The inviolable rules of the core: each starts with `0.`, `8b.`, `8b-bis.`, … at the start of a line of their section and runs, with its
+ * continuation lines, to the next rule or the end of the section; what comes before the first rule (an introduction) is no rule.
+ */
+export function coreRules(core: string): CoreRule[] {
+  const text = core.replace(/\r/g, '');
+  const lines = sectionOf(text, 'Regole inviolabili').split('\n');
+  // the first line of the section, counted from 1: the heading's index plus two
+  const offset = text.split('\n').findIndex((l) => l.startsWith('## Regole inviolabili')) + 2;
+  const rules: CoreRule[] = [];
+  lines.forEach((line, i) => {
+    const m = /^(\d+[a-z]?(?:-bis)?)\. \*\*/.exec(line);
+    if (m) rules.push({ id: m[1], line: offset + i, text: line, chars: 0 });
+    else if (rules.length && line.trim()) rules[rules.length - 1].text += `\n${line}`;
+  });
+  for (const rule of rules) rule.chars = [...rule.text].length;
+  return rules;
+}
+
+/** The ids of the inviolable rules of the core, in their order. */
 export function coreRuleIds(core: string): string[] {
-  return [...sectionOf(core, 'Regole inviolabili').matchAll(/^(\d+[a-z]?(?:-bis)?)\. \*\*/gm)].map((m) => m[1]);
+  return coreRules(core).map((r) => r.id);
+}
+
+/** What breaks the ratchet of the core: AGENTS.md over its bytes, a rule over its characters (CORE_LIMITS). Empty when it holds. */
+export function coreProblems(core: string): string[] {
+  const problems: string[] = [];
+  const bytes = new TextEncoder().encode(core.replace(/\r/g, '')).length;
+  if (bytes > CORE_LIMITS.bytes) {
+    problems.push(`${CORE} ha ${bytes} byte, più dei ${CORE_LIMITS.bytes} del suo tetto: sposta nei dettagli il «come» di qualcosa`);
+  }
+  for (const rule of coreRules(core)) {
+    if (rule.chars > CORE_LIMITS.rule) {
+      problems.push(
+        `${CORE}:${rule.line}: la regola ${rule.id} ha ${rule.chars} caratteri, più di ${CORE_LIMITS.rule}: funzioni, file e casi vanno nella sezione dei dettagli`,
+      );
+    }
+  }
+  return problems;
 }
 
 /** The ids of the rules the overview gives a line: `- **8b**` in its section. */

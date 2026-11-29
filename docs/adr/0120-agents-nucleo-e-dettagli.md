@@ -1,6 +1,6 @@
 # ADR-0120 — `AGENTS.md` è il nucleo, i sottosistemi stanno in `docs/architettura-dettagli.md`
 
-Data: 2026-11-03 · Stato: accettato · Riferimenti: ADR-0072 (la pipeline), ADR-0119 (il contesto dei task)
+Data: 2026-11-03 · Stato: accettato, precisato da ADR-0302 (T580: di una regola inviolabile non si sposta la norma, il suo «come» sta nei dettagli; il nucleo entro 60 KB) · Riferimenti: ADR-0072 (la pipeline), ADR-0119 (il contesto dei task)
 
 ## Contesto
 
