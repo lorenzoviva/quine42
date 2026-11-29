@@ -1054,7 +1054,11 @@ export class ThinClient {
       // «Altro…» on the tile opens its window here; the words go with freeTileAction.
       if (option === 't:altro') return here.performMenu(option, entity, col, row);
       // A climb (T477): at once here, as alone, and asked of the server; refused, the body is put back where it was.
-      if (option === `t:${CLIMB_ACTION}`) return this.climb(col, row, () => void here.performMenu(option, entity, col, row));
+      // A rung ladder clicked (T610): the server is asked for its other end, the tile the climb goes to.
+      if (option === `t:${CLIMB_ACTION}`) {
+        const aim = k.climbTarget(col, row, entity);
+        return this.climb(aim.col, aim.row, () => void here.performMenu(option, entity, col, row));
+      }
       if (option.startsWith('t:')) await this.carry({ t: 'tile', col, row, action: option.slice(2) });
     };
     k.freeTileAction = async (col, row, text) => {

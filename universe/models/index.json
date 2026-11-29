@@ -105,6 +105,11 @@
   "name": "Cartello",
   "author": "procedurale, a mano (Claude Cloud, T270)"
  },
+ "ladder": {
+  "class": "monument",
+  "name": "Scala a pioli",
+  "author": "a mano (Claude Code, T610)"
+ },
  "object": {
   "class": "object",
   "name": "Cosa (stella)",

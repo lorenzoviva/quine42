@@ -1,0 +1,28 @@
+{
+  "id": "object.ladder",
+  "name": "Scala a pioli",
+  "kind": "entity",
+  "version": "0.1.0",
+  "origin": "esempio",
+  "description": "Una scala di legno a pioli appoggiata a una parete di roccia: chiunque ci sale e ci scende.",
+  "tags": [
+    "scala",
+    "legno"
+  ],
+  "context": "pareti fra due terrazze, cenge, scogli e dirupi da risalire",
+  "lore": "Le scale a pioli le lasciano i pastori e i cercatori sulle pareti che risalgono spesso; chi passa ne rinforza i pioli.",
+  "appearance": {
+    "model": "ladder",
+    "class": "monument",
+    "glyph": "H",
+    "color": "#a07c4c",
+    "look": "una scala di legno a pioli appoggiata alla parete"
+  },
+  "physics": {
+    "solid": false,
+    "radius": 0.2
+  },
+  "ladder": {
+    "reach": 12
+  }
+}

@@ -105,9 +105,9 @@ import { internalComponent, internalEvent, internalFields, internalName, interna
 import { ModuleStores } from './store';
 import { cameraCutAt, UNDER_STEP, undergroundAt, type CameraLine, type Cut, type Underground } from './underground';
 import { bedStratum, dominantCellarStratum, draftStrata, programStrata, readStrata, sampleLotStrata, STRATA_DEPTH, strataDepthOf, strataPalette, stratumRow, summarizePlaceStrata, type LotStratum } from './strata';
-import { addMoved, FLAT_SPAN, keptPass, meansOf, placeNetwork, readRoughness, roughnessOf, STEP, steepOf, type Network, type PlaceGround } from './network';
+import { addMoved, CLIMB, FLAT_SPAN, keptPass, meansOf, placeNetwork, readRoughness, roughnessOf, STEP, steepOf, type Network, type PlaceGround } from './network';
 import { cutOf } from './cut';
-import { CLIMB_ACTION, CLIMB_LOAD, CLIMB_MIN_ENERGY, CLIMB_WORDS, climbable, climbDuration, climbLine, climbOf, climbPoint, fallPoint, onFace, saneClimb, startClimb, type ClimbComp, type ClimbRefusal } from './climb';
+import { CLIMB_ACTION, CLIMB_LOAD, CLIMB_MIN_ENERGY, CLIMB_WORDS, climbable, climbDuration, climbLine, climbOf, climbPoint, fallPoint, LADDER_FATIGUE, LADDER_SEAT, LADDER_WORDS, ladderOf, ladderPoint, ladderSeated, ladderSide, ladderYaw, onFace, saneClimb, startClimb, type ClimbComp, type ClimbRefusal, type LadderSpec } from './climb';
 import { inReach, KERNEL_REACH, nearestCentre, nextPace, squareDistance, type Reach, type Walker } from './reach';
 import { NORMAL_PACE, PACE_NAME, paceGap, placesPerMinute, readPace, samePace, type PaceAnswer, type WorldPace } from './worldPace';
 import { blockShape, cellsOf, discCells, findSpot, itemShape, turnsBetween, type ItemShape, type PlacedRecord, type SpotFailure, type Support } from './placing';
@@ -366,7 +366,8 @@ export interface ShowcaseEntry {
 /** Where a plan puts its runes and entities (cells of the chunk; runes in world columns and rows). */
 interface Placements {
   runes: Array<{ token: string; line: number; col: number; row: number; origin: string }>;
-  objects: Array<{ index: number; cell?: number }>;
+  /** `side` (T610): a ladder's, the side of its tile the face it leans on is. */
+  objects: Array<{ index: number; cell?: number; side?: { dx: number; dy: number } }>;
   ground: Array<{ index: number; item?: string; cell?: number }>;
   loot: Array<{ index: number; item: string; count: number; cell?: number }>;
   pick: (where: Where, solid?: boolean) => number | undefined;
@@ -1182,6 +1183,9 @@ export class Kernel {
         if (this.content.get(module) && !this.modules.has(module)) return this.spawnItem(module, x, y, 1);
         const m = this.modules.get(module);
         if (!m || (m.manifest.kind !== 'entity' && m.manifest.kind !== 'item')) return undefined;
+        // A rung ladder (T610) only where a face is near to lean it on (rule 10: what looks like a ladder is climbed).
+        const ladder = ladderOf(m.manifest);
+        if (ladder && !this.ladderSeat(x, y, ladder.reach)) return undefined;
         return this.spawnModuleEntity(m, x, y);
       },
       player_id: () => this.wandererEntity,
@@ -1712,7 +1716,7 @@ export class Kernel {
     const windy = !!this.windId();
     return [...this.modules.values()]
       .filter((m) => m.manifest.kind === 'entity' && !this.vehicleSpecFor(m.manifest) && (windy || !(driftOf(m.manifest) > 0)))
-      .map((m) => ({ id: m.manifest.id, name: m.manifest.name, kind: m.manifest.persona ? 'npc' : m.manifest.container ? 'furniture' : 'object', tiles: m.manifest.spawn?.tiles ?? [], context: m.manifest.context ?? m.manifest.description ?? '' }));
+      .map((m) => ({ id: m.manifest.id, name: m.manifest.name, kind: m.manifest.persona ? 'npc' : m.manifest.container ? 'furniture' : ladderOf(m.manifest) ? 'ladder' : 'object', tiles: m.manifest.spawn?.tiles ?? [], context: m.manifest.context ?? m.manifest.description ?? '' }));
   }
 
   /**
@@ -3764,9 +3768,35 @@ export class Kernel {
         break;
       }
     });
+    // A rung ladder (T610, ADR-0305): at the foot of a face of this place within its reach, outside, the ledge an enclave if there is one
+    // (what only a climb reaches); none where the place has no face (rule 10: what looks like a ladder is climbed).
+    const SIDES = [{ dx: 1, dy: 0 }, { dx: -1, dy: 0 }, { dx: 0, dy: 1 }, { dx: 0, dy: -1 }];
+    const enclaveSet = new Set(enclave);
+    const pickLadder = (levels: number): { cell: number; side: { dx: number; dy: number } } | undefined => {
+      const found: Array<{ cell: number; side: { dx: number; dy: number }; ledge: boolean }> = [];
+      for (const i of reach) {
+        if (occupied.has(i) || indoorSet.has(i) || piers.has(i)) continue;
+        const c = i % S, r = Math.floor(i / S);
+        for (const side of SIDES) {
+          const nc = c + side.dx, nr = r + side.dy;
+          if (nc < 1 || nc > S - 2 || nr < 1 || nr > S - 2 || indoorSet.has(nr * S + nc)) continue;
+          const col = ch.cx * S + c, row = ch.cy * S + r;
+          if (!this.ladderGround(col, row) || !this.ladderGround(col + side.dx, row + side.dy)) continue;
+          const rise = this.levelAtTile(col + side.dx, row + side.dy) - this.levelAtTile(col, row);
+          if (rise > STEP && rise <= Math.min(levels, CLIMB)) found.push({ cell: i, side, ledge: enclaveSet.has(nr * S + nc) });
+        }
+      }
+      const pool = found.some((f) => f.ledge) ? found.filter((f) => f.ledge) : found;
+      if (!pool.length) return undefined;
+      const f = pool[rng.int(pool.length)];
+      occupied.add(f.cell);
+      return { cell: f.cell, side: f.side };
+    };
     const objects = plan.objects.map((o, index) => {
       const m = this.modules.get(o.module);
       const w = o.where === 'underwater' && m?.manifest.persona ? 'outside' : o.where;
+      const ladder = m ? ladderOf(m.manifest) : undefined;
+      if (ladder) return { index, ...(pickLadder(ladder.reach) ?? {}) };
       return { index, cell: m ? pick(w, this.isSolidModule(m)) : undefined };
     });
     // Things lying around: named by the Cartographer (those not known yet are introduced later), plus what the ground loot table yields.
@@ -3823,7 +3853,7 @@ export class Kernel {
 
     const coef = this.coefficients();
     const loadedOf = (id: string) => this.ecs.query('module').filter((e) => this.ecs.get(e, 'module').id === id).length;
-    for (const { index, cell } of place.objects) {
+    for (const { index, cell, side } of place.objects) {
       const m = this.modules.get(plan.objects[index].module);
       const origin = `${ch.key}#o${index}`;
       if (!m || cell === undefined || this.consumed.has(origin) || this.uniqueTaken(m)) continue;
@@ -3839,8 +3869,9 @@ export class Kernel {
         this.placeVehicle(ch, m, ride, origin, cell);
         continue;
       }
-      const p = at(cell);
-      const sid = inLot(cell);
+      // A ladder (T610): by the edge of the face it leans on; the kernel turns it there as it spawns it.
+      const p = side ? ladderPoint(ch.cx * S + (cell % S), ch.cy * S + Math.floor(cell / S), side.dx, side.dy) : at(cell);
+      const sid = side ? undefined : inLot(cell);
       if (sid !== undefined) void this.placeInside(ch, sid, p, (x, y) => this.spawnModuleEntity(m, x, y, ch.key, origin), this.isSolidModule(m), (x, y) => !this.spotFailure(m.manifest, this.formFor(m.manifest, origin), x, y), plan.objects[index].where === 'under', this.formFor(m.manifest, origin));
       else {
         const eid = this.spawnModuleEntity(m, p.x, p.y, ch.key, origin);
@@ -5798,6 +5829,13 @@ export class Kernel {
       delete comps.wander;
       delete comps.goal;
     }
+    // A rung ladder (T610, ADR-0305): leaned on the face nearest where it is put, turned toward it.
+    const ladder = piece ? undefined : ladderOf(man);
+    const seat = ladder && this.ladderSeat(x, y, ladder.reach);
+    if (seat) {
+      Object.assign(comps.pos, { x: seat.x, y: seat.y });
+      comps.form.yaw = seat.yaw;
+    }
     const done = origin ? this.savedForms.get(origin) : undefined;
     if (done?.length) comps.form.done = [...done];
     if (man.interaction) comps.interact = { type: man.interaction.type };
@@ -6607,9 +6645,10 @@ export class Kernel {
   /**
    * The climb of the wanderer acting to a tile beside theirs (T477): undefined where there is none (not beside them, a rise a body walks, a
    * tile one does not stand on, out of the simulation, on a floor or a deck); else its rise (levels, up > 0), the reach of their means and,
-   * if it is not made, why. Where it is made, the line the body goes along and the heights of its feet.
+   * if it is not made, why. Where it is made, the line the body goes along and the heights of its feet. A rung ladder leaned on that face
+   * (T610, ADR-0305) is a means of the place: its reach for whoever stands there, with less fatigue, along it (`ladder` its entity).
    */
-  climbOffer(col: number, row: number): { rise: number; reach: number; refusal?: ClimbRefusal; climb?: ClimbComp } | undefined {
+  climbOffer(col: number, row: number): { rise: number; reach: number; refusal?: ClimbRefusal; climb?: ClimbComp; ladder?: Id } | undefined {
     if (!Number.isInteger(col) || !Number.isInteger(row) || !this.inSim()) return undefined;
     const at = this.wandererCarpet();
     const fc = Math.floor(at.x), fr = Math.floor(at.y);
@@ -6622,8 +6661,10 @@ export class Kernel {
     if (!def || def.solid || crossingOf(def) !== 'walk' || this.solidTiles.has(`${col},${row}`)) return undefined;
     const rise = this.levelAtTile(col, row) - this.levelAtTile(fc, fr);
     if (Math.abs(rise) <= STEP) return undefined;
-    const reach = this.climbReach();
-    const say = (refusal: ClimbRefusal) => ({ rise, reach, refusal });
+    // The ladder leaned on this face, if one reaches it: the reach of the place, whatever the wanderer holds.
+    const ladder = this.ladderBetween(fc, fr, col, row, Math.abs(rise));
+    const reach = Math.max(this.climbReach(), ladder?.reach ?? 0);
+    const say = (refusal: ClimbRefusal) => ({ rise, reach, refusal, ...(ladder ? { ladder: ladder.id } : {}) });
     if (!climbable(rise)) return say('high');
     if (this.ecs.has(this.wandererEntity, 'jump') || this.ecs.has(this.wandererEntity, 'climb') || this.ecs.has(this.wandererEntity, 'carrier') || this.atHelm() !== undefined) return say('busy');
     const inv = this.inventory();
@@ -6632,12 +6673,95 @@ export class Kernel {
     const energy = Number(this.needs()?.energy);
     if (Number.isFinite(energy) && energy < CLIMB_MIN_ENERGY) return say('tired');
     const r = Number(this.ecs.get(this.wandererEntity, 'body')?.r) || 0.3;
-    const line = climbLine(at, r, fc, fr, col, row, rise > 0);
+    // On a ladder the body goes up and down along it: the face where the ladder stands on its edge.
+    const along = ladder ? (col !== fc ? { x: at.x, y: ladder.at.y } : { x: ladder.at.x, y: at.y }) : at;
+    const line = climbLine(along, r, fc, fr, col, row, rise > 0);
     if (!line) return undefined;
     const h1 = this.groundAt(line.to.x, line.to.y);
     if (!this.bodyFree(line.to.x, line.to.y, r, h1)) return say('room');
     const h0 = this.groundAt(at.x, at.y);
-    return { rise, reach, climb: startClimb(at, line, h0, h1, rise, this.gravity(), Number(this.needs()?.health)) };
+    const climb = startClimb(at, line, h0, h1, rise, this.gravity(), Number(this.needs()?.health), ladder ? LADDER_FATIGUE : 1);
+    return { rise, reach, climb, ...(ladder ? { ladder: ladder.id } : {}) };
+  }
+
+  /** The ladder of a module (T610), if its entity is one: what its manifest says it reaches. */
+  private ladderSpecOf(id: Id): LadderSpec | undefined {
+    const mid = this.ecs.get(id, 'module')?.id;
+    return typeof mid === 'string' ? ladderOf(this.modules.get(mid)?.manifest) : undefined;
+  }
+
+  /**
+   * The face a rung ladder is leaned on (T610, ADR-0305): the tile at its foot, the tile beside it that the face goes up to, the levels between
+   * them now and how many the ladder reaches. Undefined for what is not a ladder, or one the kernel did not lean (not by the edge of its tile,
+   * not turned toward it). The mirror reads it as the server does: from the module, where the ladder stands and where it is turned.
+   */
+  ladderFace(id: Id): { col: number; row: number; toCol: number; toRow: number; rise: number; reach: number } | undefined {
+    const spec = this.ladderSpecOf(id);
+    if (!spec) return undefined;
+    const p = this.ecs.get(id, 'pos');
+    const side = ladderSide(this.ecs.get(id, 'form')?.yaw);
+    if (!p || !side || !ladderSeated(p, side)) return undefined;
+    const col = Math.floor(p.x), row = Math.floor(p.y);
+    const toCol = col + side.dx, toRow = row + side.dy;
+    return { col, row, toCol, toRow, rise: this.levelAtTile(toCol, toRow) - this.levelAtTile(col, row), reach: spec.reach };
+  }
+
+  /** The ladder leaned on the face between two tiles beside each other (T610), from either side, that reaches `rise` levels: the first found. */
+  private ladderBetween(ac: number, ar: number, bc: number, br: number, rise: number): { id: Id; reach: number; at: { x: number; y: number } } | undefined {
+    for (const id of this.ecs.query('module', 'pos')) {
+      const f = this.ladderFace(id);
+      if (!f || f.reach < rise) continue;
+      const same = (f.col === ac && f.row === ar && f.toCol === bc && f.toRow === br) || (f.col === bc && f.row === br && f.toCol === ac && f.toRow === ar);
+      if (same) return { id, reach: f.reach, at: this.ecs.get(id, 'pos') };
+    }
+    return undefined;
+  }
+
+  /** Whether a tile is ground a ladder stands on or goes up to (T610): of the simulation, walked, not solid, not a door. */
+  private ladderGround(col: number, row: number): boolean {
+    const t = this.tileAt(col, row);
+    const def = t ? this.palette[t] : undefined;
+    return !!def && !def.solid && crossingOf(def) === 'walk' && def.layer !== 'door' && !this.solidTiles.has(`${col},${row}`);
+  }
+
+  /**
+   * Where a rung ladder put at (x, y) leans (T610, ADR-0305): on the face nearest to it, within `LADDER_SEAT`, from a tile at its foot around
+   * that point to the tile beside it more than a step and at most `reach` levels (never beyond `CLIMB`) higher; by the edge, turned toward it.
+   * Undefined where no face is near: there the kernel puts no ladder (rule 10).
+   */
+  private ladderSeat(x: number, y: number, reach: number): { x: number; y: number; yaw: number } | undefined {
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return undefined;
+    const fc = Math.floor(x), fr = Math.floor(y);
+    let best: { x: number; y: number; yaw: number } | undefined;
+    let bestD = LADDER_SEAT;
+    for (let j = -1; j <= 1; j++)
+      for (let i = -1; i <= 1; i++) {
+        const col = fc + i, row = fr + j;
+        if (!this.ladderGround(col, row)) continue;
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          if (!this.ladderGround(col + dx, row + dy)) continue;
+          const rise = this.levelAtTile(col + dx, row + dy) - this.levelAtTile(col, row);
+          if (rise <= STEP || rise > Math.min(reach, CLIMB)) continue;
+          const pt = ladderPoint(col, row, dx, dy);
+          const d = Math.hypot(pt.x - x, pt.y - y);
+          if (d < bestD - 1e-9) [best, bestD] = [{ ...pt, yaw: ladderYaw(dx, dy) }, d];
+        }
+      }
+    return best;
+  }
+
+  /**
+   * The tile a climb from a menu goes to (T610): a ladder's other end when the menu is of a ladder whose foot or top the wanderer stands on
+   * (they click the ladder, on their own tile), else the tile of the menu. A thin client asks the server for that tile.
+   */
+  climbTarget(col: number, row: number, entity?: Id): { col: number; row: number } {
+    const f = entity !== undefined && entity >= 0 ? this.ladderFace(entity) : undefined;
+    if (!f) return { col, row };
+    const at = this.wandererCarpet();
+    const fc = Math.floor(at.x), fr = Math.floor(at.y);
+    if (fc === f.col && fr === f.row) return { col: f.toCol, row: f.toRow };
+    if (fc === f.toCol && fr === f.toRow) return { col: f.col, row: f.row };
+    return { col, row };
   }
 
   /**
@@ -9842,8 +9966,11 @@ export class Kernel {
     const held = equippedItem(this.inventory());
     if (t && this.zone === 'sim' && isThing(held)) options.push({ id: `t:${PUT_DOWN}`, label: `Posa ${this.itemInfo(held!).name} qui`, enabled: true });
     // A cliff beside the wanderer (T477): up it or down it, with the means they have; the kernel says what is missing.
-    const cliff = t ? this.climbOffer(col, row) : undefined;
-    if (cliff) options.push({ id: `t:${CLIMB_ACTION}`, label: cliff.rise > 0 ? CLIMB_WORDS.up : CLIMB_WORDS.down, enabled: !!cliff.climb, reason: cliff.climb ? undefined : CLIMB_WORDS.refusal[cliff.refusal ?? 'busy'] });
+    // A rung ladder (T610): from its foot or its top, up or down it, whatever tile it was clicked on.
+    const aim = this.climbTarget(col, row, on);
+    const cliff = t || aim.col !== col || aim.row !== row ? this.climbOffer(aim.col, aim.row) : undefined;
+    const words = cliff?.ladder !== undefined ? LADDER_WORDS : CLIMB_WORDS;
+    if (cliff) options.push({ id: `t:${CLIMB_ACTION}`, label: cliff.rise > 0 ? words.up : words.down, enabled: !!cliff.climb, reason: cliff.climb ? undefined : CLIMB_WORDS.refusal[cliff.refusal ?? 'busy'] });
     if (t) {
       for (const a of t.actions ?? []) if (a.effects?.length) options.push({ id: `t:${a.id}`, label: `${a.label} (${t.name})`, enabled: !a.requires || countItem(this.inventory(), a.requires) > 0, reason: a.requires && countItem(this.inventory(), a.requires) <= 0 ? `serve: ${this.itemInfo(a.requires).name}` : undefined });
       options.push({ id: 't:altro', label: `Altro… (${t.name})`, enabled: true });
@@ -9880,7 +10007,10 @@ export class Kernel {
   async performMenu(option: string, entity: Id, col: number, row: number): Promise<void> {
     if (option.startsWith('e:') && entity >= 0) return this.perform(entity, option.slice(2));
     if (option === 't:altro') return void this.bus.emit('ui:freeaction', { id: -1, col, row, name: this.palette[this.tileAt(col, row) ?? '']?.name ?? 'qui' });
-    if (option === `t:${CLIMB_ACTION}`) return void this.climbTo(col, row);
+    if (option === `t:${CLIMB_ACTION}`) {
+      const aim = this.climbTarget(col, row, entity);
+      return void this.climbTo(aim.col, aim.row);
+    }
     if (option === `t:${PUT_DOWN}`) {
       const at = this.inventory().equipped;
       if (at === null || !isThing(this.inventory().slots[at]?.item)) return this.message(putRefusal('nothing', ''), 'warn');

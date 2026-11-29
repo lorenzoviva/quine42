@@ -41,6 +41,7 @@ import { alignErrors } from './align';
 import { driftErrors, windborneErrors } from './windborne';
 import { streetErrors } from './streets';
 import { vehicleSpecErrors, type VehicleMedium } from './vehicle';
+import { ladderErrors } from './climb';
 import { vehicleClaimErrors } from './vehicleclaim';
 import { worldPartErrors } from './worldparts';
 import { useError, type UseWorld } from './itemuse';
@@ -441,6 +442,11 @@ export class Validator {
     if (m.vehicle !== undefined) {
       for (const e of vehicleSpecErrors(m.vehicle)) err(e);
       if (m.kind !== 'entity' || m.persona !== undefined || m.takeable === true) err('vehicle vale solo per le cose del mondo che non si prendono (kind entity, senza persona né takeable)');
+    }
+    // A rung ladder (T610, ADR-0305): a thing of the world that stays where the kernel leans it, within the climb (rule 10: what looks like a ladder is climbed).
+    if (m.ladder !== undefined) {
+      for (const e of ladderErrors(m.ladder)) err(e);
+      if (m.kind !== 'entity' || m.persona !== undefined || m.takeable === true || m.vehicle !== undefined || m.physics?.solid === true || (typeof m.physics?.drift === 'number' && m.physics.drift > 0)) err('ladder vale solo per le cose del mondo che stanno dove il kernel le appoggia (kind entity, senza persona, takeable, vehicle, drift, né solid)');
     }
     if (m.interaction && !['talk', 'read', 'lua'].includes(m.interaction.type)) err('interaction.type deve essere talk, read o lua');
     if (m.interaction?.type === 'talk' && typeof m.persona !== 'string') err('un personaggio (talk) richiede "persona"');

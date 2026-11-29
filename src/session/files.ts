@@ -35,6 +35,8 @@ const COMPLEX_FIELDS = ['bricks', 'massings', 'typologies', 'quarters'];
 const COMPLEX_PROGRAM = /^modules\/[^/]+\/(?:bricks|massings)\/[a-z0-9][a-z0-9-]{0,39}\.xml$/;
 /** What a client reads of a vehicle (T442): what it moves on and how fast; the client stands on its deck, carries it on and makes its menu with it. */
 const VEHICLE_FIELDS = ['medium', 'speed', 'accel', 'turn', 'draught'];
+/** What a client reads of a rung ladder (T610, ADR-0305): how high it reaches; the client finds the face it leans on and makes its menu with it. */
+const LADDER_FIELDS = ['reach'];
 /** Only for the modules that make up the client's own wanderer and carpet: the others' entities come from the server. */
 const OWN_FIELDS = ['components', 'singleton', 'persist'];
 const APPEARANCE_FIELDS = ['glyph', 'color', 'model', 'class', 'size'];
@@ -94,6 +96,7 @@ function manifestShown(m: Fields, logic: boolean): Fields {
     ['runes', eachValue(m.runes, (r) => only(r, RUNE_FIELDS))],
     ['spells', eachValue(m.spells, (s) => only(s, SPELL_FIELDS))],
     ['vehicle', m.vehicle === undefined ? undefined : only(m.vehicle, VEHICLE_FIELDS)],
+    ['ladder', m.ladder === true ? true : m.ladder === undefined ? undefined : only(m.ladder, LADDER_FIELDS)],
   ];
   return { ...only(m, MANIFEST_FIELDS), ...(own ? only(m, OWN_FIELDS) : {}), ...(m.kind === 'data' && m.bricks !== undefined ? only(m, COMPLEX_FIELDS) : {}), ...Object.fromEntries(parts.filter(([, v]) => v !== undefined)) };
 }
