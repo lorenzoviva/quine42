@@ -1,0 +1,11 @@
+<!-- Brick "giardino-bush" of the structural set of aurora (T591): 1 × 1 × 1 bays of 32 × 32 × 32 voxels, written by
+     tools/bricks/seme.ts from its builder; B is the air. The kernel runs it and reads its faces from the voxels (src/kernel/bricks.ts). -->
+<sequence values="Bghv" size="32 32 32" name="giardino-bush">
+  <color symbol="g" value="6f9a4a" name="prato"/>
+  <color symbol="h" value="3f7a3a" name="chioma"/>
+  <color symbol="v" value="b0407a" name="fiori"/>
+  <box at="15.5 15.5 0" size="32 32 1" color="g"/>
+  <box at="23 8 1" size="5 5 5" color="h"/>
+  <box at="7.5 22.5 1" size="6 6 7" color="h"/>
+  <box at="23 8 6" size="3 3 1" color="v"/>
+</sequence>

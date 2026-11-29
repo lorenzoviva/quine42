@@ -1,0 +1,27 @@
+<!-- Brick "tetto-laundry" of the structural set of neapolis (T591): 1 × 1 × 1 bays of 32 × 32 × 32 voxels, written by
+     tools/bricks/seme.ts from its builder; B is the air. The kernel runs it and reads its faces from the voxels (src/kernel/bricks.ts). -->
+<sequence values="BWCRpqn" size="32 32 32" name="tetto-laundry">
+  <color symbol="W" value="cbbfae" name="muro"/>
+  <color symbol="C" value="e6cf96" name="cornice"/>
+  <color symbol="R" value="cbbfae" name="lastrico"/>
+  <color symbol="p" value="d8443a" name="panni stesi"/>
+  <color symbol="q" value="f4f1e8" name="panni bianchi"/>
+  <color symbol="n" value="6b4a2e" name="tronco"/>
+  <box at="15.5 15.5 0" size="32 32 2" color="R"/>
+  <box at="15.5 0.5 2" size="32 2 5" color="W"/>
+  <box at="3 4 2" size="1 1 28" color="n"/>
+  <box at="28 4 2" size="1 1 28" color="n"/>
+  <box at="15.5 0.5 7" size="32 2 1" color="C"/>
+  <box at="4 4 27" size="1 1 2" color="p"/>
+  <box at="6 4 27" size="1 1 2" color="q"/>
+  <box at="8 4 27" size="1 1 2" color="p"/>
+  <box at="10 4 27" size="1 1 2" color="q"/>
+  <box at="12 4 27" size="1 1 2" color="p"/>
+  <box at="14 4 27" size="1 1 2" color="q"/>
+  <box at="16 4 27" size="1 1 2" color="p"/>
+  <box at="18 4 27" size="1 1 2" color="q"/>
+  <box at="20 4 27" size="1 1 2" color="p"/>
+  <box at="22 4 27" size="1 1 2" color="q"/>
+  <box at="24 4 27" size="1 1 2" color="p"/>
+  <box at="26 4 27" size="1 1 2" color="q"/>
+</sequence>

@@ -391,6 +391,8 @@ export function folderOf(path: string): string {
     // The programs of the trades (T245b) are of the people: the Narrator writes them.
     if (p === 'npc' || p === 'job' || p === 'lavoro') return 'persone';
     if (p === 'runes' || p === 'magic') return 'magia';
+    // The structural sets (T591): programs of the look of things, with the models in the Artist's gallery.
+    if (p === 'bricks') return 'galleria';
     return 'altro';
   }
   if (path.startsWith('prompts/')) return 'concilio';

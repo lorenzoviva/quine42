@@ -1,0 +1,6 @@
+<!-- Brick "giardino" of the structural set of neapolis (T591): 1 × 1 × 1 bays of 32 × 32 × 32 voxels, written by
+     tools/bricks/seme.ts from its builder; B is the air. The kernel runs it and reads its faces from the voxels (src/kernel/bricks.ts). -->
+<sequence values="Bg" size="32 32 32" name="giardino">
+  <color symbol="g" value="6f9a4a" name="prato"/>
+  <box at="15.5 15.5 0" size="32 32 1" color="g"/>
+</sequence>

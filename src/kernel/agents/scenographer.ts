@@ -59,7 +59,7 @@ export interface InteriorDesign {
 }
 
 /** The schema of the answer: the ids of the catalogue as an enum, so a model that keeps to the schema names only what exists. */
-export function interiorSchema(ids: readonly string[], strata?: readonly string[]): Schema {
+export function interiorSchema(ids: readonly string[], strata?: readonly string[], uses?: readonly string[]): Schema {
   return {
     type: 'OBJECT',
     properties: {
@@ -73,6 +73,7 @@ export function interiorSchema(ids: readonly string[], strata?: readonly string[
             area: { type: 'STRING', description: 'the area of the ground under the room, as the request names it; left out, every area' },
             room: { type: 'STRING', enum: [...ROOM_KINDS], description: `hall the largest room of its storey, room another of at least ${ROOM_LEAST} tiles², small the others, cellar the floor under the ground its stair reaches (only a rule that names it furnishes it); left out, every room above the ground` },
             ...(strata?.length ? { stratum: { type: 'STRING', enum: [...strata], description: 'only for room "cellar": the stratum the cellar is dug into (put specific stratum rules before a general cellar fallback rule); left out, any stratum' } } : {}),
+            ...(uses?.length ? { use: { type: 'STRING', enum: [...uses], description: 'the function of the room, as the request names it (a kitchen, a bedroom, the tavern…); left out, any room' } } : {}),
             furniture: { type: 'ARRAY', items: { type: 'STRING', ...(ids.length ? { enum: [...ids] } : {}) }, description: 'ids of the list; for each piece one of them at random' },
             count: { type: 'INTEGER', description: `how many pieces, 1 to ${INTERIOR_LIMITS.count}` },
           },
@@ -136,7 +137,7 @@ export function describeBuilding(req: Pick<InteriorDesignRequest, 'name' | 'box'
       const ceiling = heads[Math.floor(heads.length / 2)];
       const where = [x0 / vpt, y0 / vpt, (x1 + 1) / vpt, (y1 + 1) / vpt].map((v) => Math.round(v * 10) / 10).join(',');
       const at = r.kind === 'cellar' ? `c.${n}: the cellar (z=${z0})` : `${r.storey}.${n}: storey ${r.storey} (z=${z0})`;
-      lines.push(`  ${at}, ${r.kind === 'small' ? 'small room' : r.kind}, ${n1(r.tiles)} tiles², ceiling ${ceiling === Infinity ? 'open sky' : ceiling}, area ${r.area ?? '—'}, ${where}`);
+      lines.push(`  ${at}, ${r.kind === 'small' ? 'small room' : r.kind}${r.use ? ` (${r.use})` : ''}, ${n1(r.tiles)} tiles², ceiling ${ceiling === Infinity ? 'open sky' : ceiling}, area ${r.area ?? '—'}, ${where}`);
     }
     const named = Object.entries(areas).map(([a, ts]) => `${a} ${ts.length} (${ts.slice(0, 24).map(([x, y]) => `${x},${y}`).join(' ')}${ts.length > 24 ? ' …' : ''})`);
     lines.push(`- areas of the ground (tiles of ${vpt} × ${vpt}): ${named.join('; ') || 'none'}`);

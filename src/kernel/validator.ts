@@ -34,6 +34,7 @@ import { terrainPhysicsErrors } from './nature';
 import { grainErrors } from './grain';
 import { coverErrors } from './cover';
 import { insetErrors } from './inset';
+import { brickSetErrors } from './bricks';
 import { cutErrors } from './cut';
 import { alignErrors } from './align';
 import { driftErrors, windborneErrors } from './windborne';
@@ -425,6 +426,11 @@ export class Validator {
       if (!Number.isInteger(s.max) || s.max < 0 || s.max > 16) err('spawn.max deve essere un intero 0..16');
     }
     if (m.takeable !== undefined && typeof m.takeable !== 'boolean') err('takeable deve essere true o false');
+    // A structural set (T591, ADR-0295): only in a data module, its shape bounded; its programs run where the set is read (`structuralSet`).
+    if (m.bricks !== undefined) {
+      if (m.kind !== 'data') err('bricks vale solo in un modulo data');
+      for (const e of brickSetErrors(m.bricks)) err(e);
+    }
     // Only a thing of the world is taken (T292): not someone, not an item (it is one already), not what the world is made of.
     if (m.takeable === true && (m.kind !== 'entity' || m.persona !== undefined)) err('takeable vale solo per le cose del mondo (kind entity, senza persona)');
     // A vehicle (T439, ADR-0227): a thing of the world that carries, within the kernel's limits; not someone, not a thing one takes.

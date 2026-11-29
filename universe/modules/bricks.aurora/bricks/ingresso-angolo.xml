@@ -1,0 +1,18 @@
+<!-- Brick "ingresso-angolo" of the structural set of aurora (T591): 1 × 1 × 1 bays of 32 × 32 × 32 voxels, written by
+     tools/bricks/seme.ts from its builder; B is the air. The kernel runs it and reads its faces from the voxels (src/kernel/bricks.ts). -->
+<sequence values="BWFN" size="32 32 32" name="ingresso-angolo">
+  <color symbol="W" value="cbbfae" name="muro"/>
+  <color symbol="F" value="a89880" name="solaio"/>
+  <color symbol="N" value="2e2a26" name="telaio"/>
+  <box at="15.5 15.5 0" size="32 32 2" color="F"/>
+  <box at="3.5 0.5 2" size="8 2 30" color="W"/>
+  <box at="8 0 2" size="1 1 29" color="N"/>
+  <box at="23 0 2" size="1 1 29" color="N"/>
+  <box at="27.5 0.5 2" size="8 2 30" color="W"/>
+  <box at="8 1 2" size="1 1 30" color="W"/>
+  <box at="23 1 2" size="1 1 30" color="W"/>
+  <box at="30.5 16.5 2" size="2 30 30" color="W"/>
+  <box at="15.5 0 30" size="14 1 1" color="N"/>
+  <box at="15.5 1 30" size="14 1 2" color="W"/>
+  <box at="15.5 0 31" size="16 1 1" color="W"/>
+</sequence>

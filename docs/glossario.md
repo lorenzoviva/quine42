@@ -919,6 +919,83 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Da non usare**: «stanza murata», «stanza irraggiungibile» per il controllo
 - **Fermo**: nessuno (nulla su disco).
 
+### Tassello
+- **Inglese**: `Brick`, `BrickSpec`, `loadBricks`, `BRICK_FAMILIES`, `BrickVoxels`
+- **Definizione**: il mattone di un complesso delle strutture modulari: uno o più vani (2 × 2 caselle e un piano l'uno, 32 × 32 × 32 voxel), un programma MarkovJunior della cartella del suo modulo, col peso, le lettere della massa su cui sta (`roles`), le cuciture per cui si cammina, i vani dove nessuno sta (`void`), i tag e i props; le facce non si dichiarano, il kernel le legge dai voxel (T591, ADR-0295; lo studio `docs/design/strutture-modulari.md`).
+- **Dove vive**: `src/kernel/bricks.ts`, `universe/modules/bricks.neapolis/`, `tools/bricks/builders.ts`
+- **Da non usare**: `modulo` (è il modulo dell'universo), `blocco` (il blocco di luoghi), `pezzo` (`<pieces>`), `parte` (le parti del mondo), `tessera` (del tileset)
+- **Fermo**: `bricks` dei manifest, i campi di ogni tassello (`name`, `family`, `size`, `weight`, `roles`, `walk`, `void`, `tags`, `props`, `program`).
+
+### Set strutturale
+- **Inglese**: `BrickSet`, `BrickSetSpec`, `brickSet`, `structuralSet`, `brickModules`, `BAY`, `STOREY`
+- **Definizione**: i tasselli di un'ambientazione che dicono solo la struttura (stanze, corridoi, porte, scale, la tromba delle scale, soppalchi, portici, cortili, giardini, terrazzi), uno per ambientazione: l'aspetto lo danno la tipologia di ogni edificio e i due passi sopra la massa. È un modulo `data` dell'universo, autosufficiente: il manifest con `bricks` e un programma per tassello in `bricks/`, portato in un altro universo tutto intero (T591, ADR-0295).
+- **Dove vive**: `src/kernel/bricks.ts`, `universe/modules/bricks.aurora/`, `tools/bricks/seme.ts`
+- **Da non usare**: «tileset» per il set strutturale (è il tileset di MarkovJunior), «set» da solo per quelli che portano l'aspetto (T543, T559)
+- **Fermo**: gli id `bricks.<ambientazione>` dei moduli del seme.
+
+### Faccia di un vano
+- **Inglese**: `Face`, `sideFace`, `bottomFace`, `sidesMeet`, `stacks`, `faceText`
+- **Definizione**: ciò che un lato di un vano è per chi gli sta accanto, letto dai voxel sulla fascia dei suoi due strati esterni e del primo dentro: aria, muro, parapetto, passaggio (aperto, dentro o fuori, con l'altezza del pavimento e dove sta lungo il lato) o porta; sopra e sotto un solaio o l'aperto; due vani si accostano solo dove le facce si incontrano (la regola 10 in piccolo, T543, T591).
+- **Dove vive**: `src/kernel/bricks.ts`
+- **Da non usare**: «connettore», «socket»
+- **Fermo**: nessuno (le facce non si salvano: si leggono).
+
+### Tessuto
+- **Inglese**: `Fabric`, `fabricVoxels`, `reachedBays`, `walkable`, `goes`
+- **Definizione**: la griglia di vani di un complesso con il motivo di ognuno (un tassello in una sua simmetria), su cui il grafo delle facce dice dove arriva un corpo; i suoi voxel sono i motivi messi al loro posto (T591; l'onda che lo tesse è di M2).
+- **Dove vive**: `src/kernel/bricks.ts`, `src/kernel/brickfabric.ts`
+- **Da non usare**: «trama» (è delle storie), «composizione» (ciò che una struttura contiene)
+- **Fermo**: nessuno (un tessuto è una funzione del seme, non si salva).
+
+### Massa
+- **Inglese**: `MassingView`, `MASSING_ROLES`, `builtRole`
+- **Definizione**: lo scheletro di un complesso prima dell'onda: la lettera di ogni vano (strada, cortile, giardino, stanza del pian terreno o di sopra, terrazzo, tromba delle scale, torrino, ponte, scala esterna), l'edificio di ogni colonna e se ha le botteghe; un programma MarkovJunior per ambientazione (M2, M4), letto dal kernel così (T591).
+- **Dove vive**: `src/kernel/brickfabric.ts`, `src/kernel/bricks.ts`
+- **Da non usare**: «inviluppo» (la massa letta come volume massimo di T559), «sagoma»
+- **Fermo**: le lettere della massa nei `roles` dei tasselli.
+
+### Maschera
+- **Inglese**: `cellMasks`, `Masks`, `partyWalls`
+- **Definizione**: i motivi che un vano può tenere: quelli della lettera della massa, e sui lati ciò che il suo edificio chiede: mai un passaggio verso un altro edificio (il **muro di confine**), la porta di ogni vano di una bottega sulla strada, la porta in cima alla scala esterna, il recinto del giardino sulla strada e solo lì, nessun tassello di più vani fuori dalla griglia (T568, nel kernel con T591).
+- **Dove vive**: `src/kernel/brickfabric.ts`
+- **Da non usare**: «filtro», «vincolo» da solo
+- **Fermo**: nessuno.
+
+### Collaudo di un set
+- **Inglese**: `proveSet`, `walkBrick`, `testMassings`, `compareWalk`, `fabricConflicts`, `SetProof`
+- **Definizione**: la prova di un set strutturale col cammino del kernel (`walkIn`, a piedi): in ogni tassello un corpo va da un suo passaggio a ogni altro e in ogni vano che le cuciture dicono camminato (la scala si sale, il ballatoio del soppalco si raggiunge), e su una massa di prova tessuta a mano (la tromba delle scale dalla strada al torrino, una casa col soppalco) il cammino sui voxel arriva negli stessi vani del grafo delle facce: ciò che chiude una porta senza che le facce lo dicano non passa (D8 di T568, T591).
+- **Dove vive**: `src/kernel/brickproof.ts`, `src/kernel/forms.ts`
+- **Da non usare**: «verifica del set», «test del set»
+- **Fermo**: nessuno.
+
+### Tag di un tassello
+- **Inglese**: `BrickTag`, `BRICK_TAGS`, `stairwell`, `mezzanine`, `fire-escape`
+- **Definizione**: che cosa è un tassello, detto dal suo modulo e scritto nella distinta del tessuto: stanza, ingresso, porta, corridoio, scala, **tromba delle scale** (`stairwell`, il nucleo di T543), torrino, scala esterna, **scala d'emergenza** (`fire-escape`, di ferro scuro nello steampunk), **soppalco** (`mezzanine`: una stanza alta due piani col ballatoio e la sua scala), terrazzo, tetto, cortile, giardino, recinto, strada, vialetto, portico, ponte, aria (T591).
+- **Dove vive**: `src/kernel/bricks.ts`, `tools/bricks/builders.ts`
+- **Da non usare**: «mezzanino» (per il soppalco), «nucleo» da solo nei testi (è la tromba delle scale)
+- **Fermo**: i valori di `tags` nei manifest.
+
+### Prop di un tassello
+- **Inglese**: `BrickProp`, `BRICK_PROPS`, `propBox`, `PropRecord`
+- **Definizione**: una cosa che un tassello porta (un albero, un cespuglio, i panni stesi, una transenna, un lampione, una panca, un pozzo, una fontana, un carretto, un'antenna, una cisterna, un lucernario, i pannelli, le fioriere, una pergola, un lavatoio), detta per tipo e per le sue lettere: il kernel la trova nei voxel e ne scrive il riquadro, perché chi viene dopo la sostituisca col modello della libreria (M5, T591).
+- **Dove vive**: `src/kernel/bricks.ts`, `src/kernel/brickfabric.ts`
+- **Da non usare**: «decoro», «oggetto» (gli oggetti sono gli `items`)
+- **Fermo**: i valori di `props.kind` nei manifest.
+
+### Funzione di una stanza
+- **Inglese**: `RoomUse`, `ROOM_USES`, `assignRoomUses`, `FabricRoom`, `fabricRooms`, `BuildingUse`, `BUILDING_USES`
+- **Definizione**: a che cosa serve una stanza di un complesso (le stanze: i vani di stanza dello stesso edificio i cui lati aperti si incontrano, mai attraverso una porta): in un'abitazione ingresso, soggiorno, camera, cucina, bagno, ripostiglio; in una bottega la bottega; in un edificio pubblico taverna, saloon, bar, sala del ristorante, cucina, stanza d'albergo, ripostiglio; il kernel la dà da ciò che l'edificio è (`BuildingUse`, della tipologia), dal piano, dalla grandezza e dalla porta da fuori, e lo Scenografo la legge nelle sue regole (`InteriorRule.use`, T591).
+- **Dove vive**: `src/kernel/brickfabric.ts`, `src/kernel/furnish.ts`, `src/kernel/agents/scenographer.ts`
+- **Da non usare**: «tipo di stanza» (è `RoomKind`: sala, stanza, piccola, cantina), «destinazione»
+- **Fermo**: i valori di `use` nelle regole dello Scenografo.
+
+### Distinta del tessuto
+- **Inglese**: `FabricRecord`, `fabricRecord`, `BayRecord`, `describeRooms`
+- **Definizione**: ciò che il kernel scrive di un complesso, vano per vano: il tassello e la sua simmetria, i tag, i props col loro riquadro, l'edificio e la stanza; e le stanze con la loro funzione. È ciò che M2 scrive nella forma e dà allo Scultore e allo Scenografo, perché i passi dopo l'onda restino coerenti con ciò che l'onda ha fatto (T591).
+- **Dove vive**: `src/kernel/brickfabric.ts`
+- **Da non usare**: «scheda» (è degli individui), «registro» (del Concilio), «inventario»
+- **Fermo**: nessuno (finché M2 non la salva).
+
 ### Composizione
 - **Inglese**: `Composition`, `compositionOf`, `varietyError`, `MIN_PART`
 - **Definizione**: ciò che una struttura contiene a una taglia, contato in parti (i pezzi di una lettera di almeno `MIN_PART` voxel) e tipi di parti (le lettere): a una taglia più grande lo stesso programma deve contenere di più, «ciò che entra» (ADR-0179).

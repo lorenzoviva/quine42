@@ -1,0 +1,13 @@
+<!-- Brick "strada-cart" of the structural set of steampunk (T591): 1 × 1 × 1 bays of 32 × 32 × 32 voxels, written by
+     tools/bricks/seme.ts from its builder; B is the air. The kernel runs it and reads its faces from the voxels (src/kernel/bricks.ts). -->
+<sequence values="BrwJ" size="32 32 32" name="strada-cart">
+  <color symbol="r" value="8e8a84" name="strada"/>
+  <color symbol="w" value="8a5a32" name="legno"/>
+  <color symbol="J" value="4a4a4a" name="metallo"/>
+  <box at="15.5 15.5 0" size="32 32 1" color="r"/>
+  <box at="8.5 10.5 1" size="2 2 6" color="J"/>
+  <box at="22.5 10.5 1" size="2 2 6" color="J"/>
+  <box at="8.5 20.5 1" size="2 2 6" color="J"/>
+  <box at="22.5 20.5 1" size="2 2 6" color="J"/>
+  <box at="15.5 15.5 4" size="16 8 6" color="w"/>
+</sequence>

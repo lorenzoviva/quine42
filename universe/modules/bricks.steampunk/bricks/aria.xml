@@ -1,0 +1,5 @@
+<!-- Brick "aria" of the structural set of steampunk (T591): 1 × 1 × 1 bays of 32 × 32 × 32 voxels, written by
+     tools/bricks/seme.ts from its builder; B is the air. The kernel runs it and reads its faces from the voxels (src/kernel/bricks.ts). -->
+<sequence values="B" size="32 32 32" name="aria">
+  <box at="0 0 0" size="1 1 1" color="B"/>
+</sequence>
