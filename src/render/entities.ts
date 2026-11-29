@@ -380,9 +380,11 @@ export class Entities {
         }
         continue;
       }
-      // People stand on what is under them: the ground, a house's floor, a step, the floor above (T53b); another wanderer in the water swims (T438).
-      const swims = k.swimsAt(p.x, p.y, p.z);
-      v.root.position.set(p.x, climb(v.root, swims ? swimFloor(k, p.x, p.y) + seaLift(waterTop, p.x, p.y, t) : onTop(k, p.x, p.y, k.floorAt(p.x, p.y, p.z)), dt), p.y);
+      // People stand on what is under them: the ground, a house's floor, a step, the floor above (T53b); another wanderer in the water swims (T438);
+      // who is carried (T511) is where what carries them holds them, on a saddle, in the air, and does not walk.
+      const held = Number.isFinite(p.z) && k.ecs.has(id, 'carrier');
+      const swims = !held && k.swimsAt(p.x, p.y, p.z);
+      v.root.position.set(p.x, climb(v.root, held ? onTop(k, p.x, p.y, p.z) : swims ? swimFloor(k, p.x, p.y) + seaLift(waterTop, p.x, p.y, t) : onTop(k, p.x, p.y, k.floorAt(p.x, p.y, p.z)), dt), p.y);
       // What they are doing, seen: lying down to sleep.
       const att = k.ecs.get(id, 'activity');
       v.root.rotation.z = att?.kind === 'sleep' && att.still ? Math.PI / 2.2 : 0;
@@ -399,10 +401,10 @@ export class Entities {
       } else v.deck = undefined;
       if (step > 0.0005 && step < 2) {
         turnTowards(v, Math.atan2(wx, wy), dt);
-        v.phase += step * 7;
+        if (!held) v.phase += step * 7;
       }
       if (swims) swimLimbs(v, step > 0.0005 && step < 2, dt, t);
-      else animateLimbs(v, step > 0.0005 && step < 2, dt, t);
+      else animateLimbs(v, !held && step > 0.0005 && step < 2, dt, t);
       // What they hold, in hand (T288): another wanderer's as the server says, an individual's if it has one.
       hold(k, v, heldBy(k, id), MAT.world, t, (o) => (o.userData.entity = id), heldSeedOf(k, id));
     }
@@ -478,11 +480,13 @@ export class Wanderer {
     const moved = Math.hypot(dx, dy);
     this.last = { x: p.x, y: p.y };
     const pcf = k.wandererCarpet();
-    // In the water (T438) the body sinks to the chest; the camera does not follow it down (`lift`).
-    const swims = k.zone === 'sim' && k.swimming();
+    // In the water (T438) the body sinks to the chest; the camera does not follow it down (`lift`). Carried (T511): where what carries them
+    // holds them, on a saddle or in the air; they do not walk.
+    const held = k.zone === 'sim' && Number.isFinite(p.z) && k.ecs.has(k.wandererEntity, 'carrier');
+    const swims = !held && k.zone === 'sim' && k.swimming();
     // A swimmer rides the swell (T451); the camera does not (`sunk` takes it back).
     const ride = swims ? seaLift(waterTopOf(k, WATER_Y), pcf.x, pcf.y, t) : 0;
-    const floor = climb(this.view.root, k.zone === 'sim' ? (swims ? swimFloor(k, pcf.x, pcf.y) + ride : onTop(k, pcf.x, pcf.y, k.floorAt(pcf.x, pcf.y, p.z))) : 0, dt);
+    const floor = climb(this.view.root, k.zone === 'sim' ? (held ? onTop(k, pcf.x, pcf.y, p.z!) : swims ? swimFloor(k, pcf.x, pcf.y) + ride : onTop(k, pcf.x, pcf.y, k.floorAt(pcf.x, pcf.y, p.z))) : 0, dt);
     // A jump (T56b): an arc over what it clears, and its shadow on what is under it, smaller the higher it goes.
     const jump = k.zone === 'sim' ? k.jumping() : undefined;
     // A climb (T477): the feet go up or down the face, whatever the ground under them; the camera does not follow them (`lift`).
@@ -508,7 +512,7 @@ export class Wanderer {
     const on = dp ? { x: (pc.x - dp.x) * Math.cos(yaw) - (pc.y - dp.y) * Math.sin(yaw), y: (pc.x - dp.x) * Math.sin(yaw) + (pc.y - dp.y) * Math.cos(yaw) } : pc;
     const ud = this.view.root.userData;
     const was = ud.deck === deck ? { x: ud.cx ?? on.x, y: ud.cy ?? on.y } : on;
-    const walking = deck !== undefined ? k.atHelm() === undefined && Math.hypot(on.x - was.x, on.y - was.y) > 0.0005 : moved > 0.0005 || Math.hypot(on.x - was.x, on.y - was.y) > 0.0005;
+    const walking = !held && (deck !== undefined ? k.atHelm() === undefined && Math.hypot(on.x - was.x, on.y - was.y) > 0.0005 : moved > 0.0005 || Math.hypot(on.x - was.x, on.y - was.y) > 0.0005);
     ud.deck = deck;
     ud.cx = on.x;
     ud.cy = on.y;

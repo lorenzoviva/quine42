@@ -293,9 +293,12 @@ export type Effect =
   // New mechanics: a state of the wanderer (on horseback, rowing, wearing a backpack…) that changes how
   // fast they go, how much they carry, how far they see, how high they climb (T477: levels, at most `CLIMB`); duration 0 = until taken off.
   | { type: 'state'; name: string; speed?: number; weight?: number; light?: number; climb?: number; duration?: number }
-  | { type: 'remove_state'; name: string };
+  | { type: 'remove_state'; name: string }
+  // Carried (T511, ADR-0298): the wanderer acting goes with what they act on (they climb on it, hang from it, ride it) until they get off;
+  // `height` over its feet (tiles, 0-4, 1 if not said), `leave` the words of the world to get off (the menu; «Scendi» if not said).
+  | { type: 'carry'; height?: number; leave?: string };
 
-export const EFFECT_TYPES = ['message', 'needs', 'create_item', 'consume', 'destroy', 'open', 'container', 'terrain', 'relief', 'fire', 'light', 'shield', 'push', 'summon', 'bond', 'memory', 'birth', 'state', 'remove_state'] as const;
+export const EFFECT_TYPES = ['message', 'needs', 'create_item', 'consume', 'destroy', 'open', 'container', 'terrain', 'relief', 'fire', 'light', 'shield', 'push', 'summon', 'bond', 'memory', 'birth', 'state', 'remove_state', 'carry'] as const;
 export type EffectType = (typeof EFFECT_TYPES)[number];
 
 /**

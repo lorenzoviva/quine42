@@ -111,7 +111,8 @@ import { blockShape, cellsOf, discCells, findSpot, itemShape, turnsBetween, type
 import { outList, overPiece, PIECE_SEED, PIECE_STORE, pieceFrame, pieceKeys, pieceLevels, pieceModule, pieceOrigin, storeNamed, type FittedComp, type PlacedPiece } from './fitted';
 import { bandOfPlace, bandOfTile, destinations, natureOfBand, padTiles, planetDock, planetLocal, planetPlace, planetSeed, TRAVEL_JUMP, TRAVEL_SECONDS, TRAVEL_WORDS, type Transit } from './planets';
 import { COUNCIL_ORIGINS, repairVehicleClaims, vehicleClassFor, vehicleSpot, vehicleWears, worldMedia, type VehicleSpot } from './vehicleclaim';
-import { BOARD_REACH, carried, carries, discPoints, facingOf, HELM_REACH, helmOrders, hullPoints, LEAVE_REACH, MAX_VEHICLES, newVehicle, onDeck, PUSH_REACH, PUSH_STEP, readVehicles, saneVehicle, toWorld, underKeel, VEHICLE_WORDS, vehicleSpecOf, vehicleStep, type VehicleMedium, type VehiclePose, type VehicleRecord, type VehicleSpec, type VehicleState, type VehicleView } from './vehicle';
+import { BOARD_REACH, carried, carries, discPoints, facingOf, HELM_REACH, helmOrders, hullPoints, LEAVE_REACH, MAX_VEHICLES, newVehicle, onDeck, PUSH_REACH, PUSH_STEP, readVehicles, saneVehicle, toWorld, turnBetween, underKeel, VEHICLE_WORDS, vehicleSpecOf, vehicleStep, type VehicleMedium, type VehiclePose, type VehicleRecord, type VehicleSpec, type VehicleState, type VehicleView } from './vehicle';
+import { askedOffset, CARRY_STEP, CARRY_WORDS, carriedAt, carrierChain, headingOfFacing, heightUnder, HOLD_REACH, leaveWords, MAX_CARRIED, MAX_CHAIN, MAX_LEAP, offsetOf, saneCarrier, type Carrier, type CarrierPose, type CarrierView } from './carrier';
 
 /** A solid entity with a model, as collision sees it: where it is, its form, where it blocks and its floors. */
 /** What a body walks in and around a structure (`Kernel.insideWalk`, T513): its cells, their groups, how a cell is walked again. */
@@ -188,6 +189,11 @@ export const CAPSULE = 'vehicle.capsule';
 
 /** What is never cargo of a vehicle (T439): someone (people, animals, wanderers), a building, another vehicle, a rune. */
 const NOT_CARGO = ['vehicle', 'mind', 'identity', 'wander', 'structure', 'remote', 'player', 'rune'];
+
+/** What is never carried by another nor carries (T511, ADR-0298): a building, a rune, a piece of an interior (the kernel's), the carpet. */
+const NOT_CARRIED = ['structure', 'rune', 'fitted', 'carpet'];
+/** Why something carried is let go (T511): a word (the menu, Lua), what stops it, who carried it gone. */
+type ReleaseWhy = 'command' | 'lua' | 'blocked' | 'gone';
 
 /** A jump under way (T56b), on the wanderer: from and to in carpet space, the floors there, how high it goes, its clock. */
 export interface JumpComp {
@@ -618,7 +624,7 @@ const KERNEL_COMPONENTS = new Set(['pos', 'player', 'carpet', 'hand', 'inventory
 /** What a client may say it holds (T263): the four directions, in the world's terms. */
 const HELD_ACTIONS = new Set(['up', 'down', 'left', 'right']);
 
-const KERNEL_EFFECTS = new Set(['relief', 'bond', 'memory', 'birth']);
+const KERNEL_EFFECTS = new Set(['relief', 'bond', 'memory', 'birth', 'carry']);
 /**
  * The effects a core.effects without `handles` is trusted with (T260): none since the contract 0.2 (T307a), whose effects have English
  * names that only a core.effects with `handles` knows; one of 0.1 applied the Italian ones, and would miss them all.
@@ -744,6 +750,12 @@ export class Kernel {
     });
   })();
   private solidForms = new Map<string, Array<SolidForm>>();
+  /**
+   * Where each solid stands in the index of solids (T511): its model's entry, or the tile of one without a model; and who blocks each such
+   * tile. What a chain of carriers carries is checked without its own solids (`withoutSolids`): they go together.
+   */
+  private solidOwners = new Map<Id, SolidForm | string>();
+  private tileOwners = new Map<string, Id[]>();
   /** The solid entities whose model has a cellar (T52b): where the terrain has a hole. */
   private cellars: SolidForm[] = [];
   /** Footprints of instances whose model was changed by an action (the door is open). */
@@ -1072,14 +1084,15 @@ export class Kernel {
         this.touching?.add(id);
         const c = this.ecs.get(id, name) ?? undefined;
         // A line that may not move anyone reads the carpet and the positions, it does not hold them (T37). A vehicle (T439) is read,
-        // never held: where it is and what it is now only the kernel writes (`world.vehicle_set` asks).
-        if (c && (name === 'vehicle' || (name === 'pos' && this.ecs.has(id, 'vehicle')))) return clone(c);
+        // never held: where it is and what it is now only the kernel writes (`world.vehicle_set` asks). So what carries an entity (T511),
+        // and where a carried thing or someone of the world is (`world.carry` asks): the systems that walk the people do not move it.
+        if (c && (name === 'vehicle' || name === 'carrier' || (name === 'pos' && (this.ecs.has(id, 'vehicle') || (this.ecs.has(id, 'carrier') && !this.ecs.has(id, 'player')))))) return clone(c);
         return this.lockedLine && c && (name === 'carpet' || name === 'pos') ? clone(c) : c;
       },
       set: (id, name, data) => {
         this.touching?.add(id);
         // The floor protects what keeps the universe navigable: position, the player, the carpet.
-        if (!this.ecs.alive.has(id) || ['pos', 'module', 'chunk', 'carpet', 'container', 'vehicle', 'fitted'].includes(name) || (id === this.wandererEntity && ['player', 'hand', 'inventory', 'needs', 'slots'].includes(name))) return false;
+        if (!this.ecs.alive.has(id) || ['pos', 'module', 'chunk', 'carpet', 'container', 'vehicle', 'fitted', 'carrier'].includes(name) || (id === this.wandererEntity && ['player', 'hand', 'inventory', 'needs', 'slots'].includes(name))) return false;
         if (data === null || typeof data !== 'object') return false;
         this.ecs.set(id, name, data);
         return true;
@@ -1146,6 +1159,11 @@ export class Kernel {
       vehicle: (id) => this.vehicleView(id),
       vehicle_set: (id, thrust, steer, power, anchored, helm) => this.askVehicle(id, { thrust, steer, power, anchored, helm }),
       vehicle_of: (id) => this.vehicleUnder(id),
+      // Carried by (T511, ADR-0298): asked of the kernel, never written; the kernel carries and lets go.
+      carry: (id, by, lx, ly, lz, yaw, leave) => this.carryAsked(id, by, lx, ly, lz, yaw, leave),
+      release: (id) => !this.mirror && typeof id === 'number' && this.release(id, 'lua'),
+      carrier: (id) => this.carrierSeenByLua(id),
+      carrying: (id) => (typeof id === 'number' && Number.isInteger(id) ? this.carriedBy(id) : []),
       time: () => this.time,
       log: (msg) => this.log('lua', msg),
       emit: (name, data) => this.bus.emit(`lua:${internalEvent(name)}`, data),
@@ -1223,9 +1241,10 @@ export class Kernel {
     const comps = c as Record<string, any>;
     if (comps.pos && !(Number.isFinite(comps.pos.x) && Number.isFinite(comps.pos.y))) return undefined;
     if (comps.rune) this.runesDirty = true;
-    // A vehicle comes only from a module that says one (T439): what Lua makes is not one; nor a piece of an interior (T514), the kernel's.
-    if ('vehicle' in comps || 'fitted' in comps) {
-      const { vehicle: _, fitted: __, ...rest } = comps;
+    // A vehicle comes only from a module that says one (T439): what Lua makes is not one; nor a piece of an interior (T514), the kernel's;
+    // nor something carried (T511): `world.carry` asks the kernel.
+    if ('vehicle' in comps || 'fitted' in comps || 'carrier' in comps) {
+      const { vehicle: _, fitted: __, carrier: ___, ...rest } = comps;
       return this.ecs.spawn(rest);
     }
     return this.ecs.spawn(comps);
@@ -5275,10 +5294,18 @@ export class Kernel {
     return undefined;
   }
 
+  /** The height a solid carried stands at when it is off the ground under it (T511): its feet, where what carries it holds them. */
+  private liftedHeight(id: Id, p: { x: number; y: number; z?: number } | undefined): number | undefined {
+    if (!p || !Number.isFinite(p.z) || !this.ecs.has(id, 'carrier')) return undefined;
+    return Math.abs(p.z! - this.groundAt(p.x, p.y)) > 0.01 ? p.z : undefined;
+  }
+
   /** Where an entity's model is laid (tiles): on the ground under its middle, its cellar under it (T52b); a thing in a cellar on its floor (T417). */
   restsAt(id: Id): number {
     const p = this.ecs.get(id, 'pos');
     if (!p) return 0;
+    // What is carried (T511) stands where what carries it holds it.
+    if (Number.isFinite(p.z) && this.ecs.has(id, 'carrier')) return p.z - this.sunk(id);
     // A thing on a vehicle's deck (T439) stands on it.
     if (this.decks.length && Number.isFinite(p.z) && !this.ecs.has(id, 'vehicle') && this.deckAt(p.x, p.y, p.z) !== undefined) return p.z - this.sunk(id);
     return this.cellarHeight(id, p) ?? this.groundAt(p.x, p.y) - this.sunk(id);
@@ -6208,8 +6235,8 @@ export class Kernel {
    * the server's jump is the one that counts.
    */
   jump(dir?: { x: number; y: number }): boolean {
-    // At the helm (T439) Space is the vehicle's menu, as E: who steers does not jump.
-    if (!this.inSim() || this.ecs.has(this.wandererEntity, 'jump') || this.ecs.has(this.wandererEntity, 'climb') || this.atHelm() !== undefined) return false;
+    // At the helm (T439) Space is the vehicle's menu, as E: who steers does not jump; nor who is carried (T511): Space is the menu of what carries them.
+    if (!this.inSim() || this.ecs.has(this.wandererEntity, 'jump') || this.ecs.has(this.wandererEntity, 'climb') || this.ecs.has(this.wandererEntity, 'carrier') || this.atHelm() !== undefined) return false;
     const pl = this.wandererComp();
     const r = Number(this.ecs.get(this.wandererEntity, 'body')?.r) || 0.3;
     const said = dir && Number.isFinite(dir.x) && Number.isFinite(dir.y) && Math.hypot(dir.x, dir.y) > 1e-6 ? dir : undefined;
@@ -6423,7 +6450,7 @@ export class Kernel {
     const reach = this.climbReach();
     const say = (refusal: ClimbRefusal) => ({ rise, reach, refusal });
     if (!climbable(rise)) return say('high');
-    if (this.ecs.has(this.wandererEntity, 'jump') || this.ecs.has(this.wandererEntity, 'climb') || this.atHelm() !== undefined) return say('busy');
+    if (this.ecs.has(this.wandererEntity, 'jump') || this.ecs.has(this.wandererEntity, 'climb') || this.ecs.has(this.wandererEntity, 'carrier') || this.atHelm() !== undefined) return say('busy');
     const inv = this.inventory();
     if (inv?.slots?.some((x) => !!x && isThing(x.item)) || totalWeight(inv, this.itemSpec) / this.carryCapacity() > CLIMB_LOAD) return say('load');
     if (reach < Math.abs(rise)) return say('means');
@@ -6470,7 +6497,8 @@ export class Kernel {
   /** Whether the kernel carries a wanderer's body now (T477): in a jump or on a climb. The server takes no step of theirs meanwhile. */
   carriedBody(id: string): boolean {
     if (!this.wanderersById.has(id)) return false;
-    return this.as(id, () => this.ecs.has(this.wandererEntity, 'jump') || this.ecs.has(this.wandererEntity, 'climb'));
+    // Carried (T511) too: what carries them takes the body, no step counts until it is let go.
+    return this.as(id, () => this.ecs.has(this.wandererEntity, 'jump') || this.ecs.has(this.wandererEntity, 'climb') || this.ecs.has(this.wandererEntity, 'carrier'));
   }
 
   /**
@@ -7854,7 +7882,8 @@ export class Kernel {
     const bodies = new Set([...this.wanderersById.values()].map((w) => w.entity));
     const out: Id[] = [];
     for (const e of this.ecs.query('pos')) {
-      if (e === id || bodies.has(e) || NOT_CARGO.some((c) => this.ecs.has(e, c))) continue;
+      // What something carries (T511) goes with it, not with the deck under it.
+      if (e === id || bodies.has(e) || NOT_CARGO.some((c) => this.ecs.has(e, c)) || this.ecs.has(e, 'carrier')) continue;
       const p = this.ecs.get(e, 'pos');
       if (!Number.isFinite(p?.x) || !Number.isFinite(p?.y) || Math.abs(p.x - at.x) > reach || Math.abs(p.y - at.y) > reach) continue;
       if (this.deckAt(p.x, p.y, p.z) === id) out.push(e);
@@ -7961,6 +7990,7 @@ export class Kernel {
       if (!old) continue;
       const s: SolidForm = { ...old, x: p.x, y: p.y, yaw: Number(this.ecs.get(d.id, 'form')?.yaw) || 0 };
       d.s = s;
+      this.solidOwners.set(d.id, s);
       cells(s, (key) => (this.solidForms.get(key) ?? this.solidForms.set(key, []).get(key)!).push(s));
     }
   }
@@ -7970,8 +8000,8 @@ export class Kernel {
     const p = this.ecs.get(id, 'pos');
     if (!got || !Number.isFinite(p?.x) || !Number.isFinite(p?.y)) return undefined;
     const { v, spec } = got;
-    // Under way (T449) it does not drive: the voyage moves it, once.
-    if (v.transit) return undefined;
+    // Under way (T449) it does not drive: the voyage moves it, once. Carried (T511, a wagon): what carries it moves it.
+    if (v.transit || this.ecs.has(id, 'carrier')) return undefined;
     const aboard = this.wanderersAboard(id);
     // The helm, held by a wanderer on the deck, alive, not in the air: else it is let go.
     const h = v.helm;
@@ -8027,6 +8057,8 @@ export class Kernel {
   private carryAboard(m: VehicleMove): void {
     for (const w of m.aboard)
       this.as(w, () => {
+        // Who is carried by something (T511) goes with it, not with the deck under them.
+        if (this.ecs.has(this.wandererEntity, 'carrier')) return;
         const c = this.wandererCarpet(), p = this.wandererPos();
         const [x, y] = carried(c.x, c.y, m.from, m.to);
         const r = Number(this.ecs.get(this.wandererEntity, 'body')?.r) || BODY_R;
@@ -8081,6 +8113,8 @@ export class Kernel {
     for (const w of this.wanderersById.keys()) {
       if (m.aboard.includes(w) || this.dying.has(w) || !this.inWorld(w)) continue;
       this.as(w, () => {
+        // Who is carried (T511) is held by what carries them: it lets go of them if the hull leaves no room (`carryTick`).
+        if (this.ecs.has(this.wandererEntity, 'carrier')) return;
         const c = this.wandererCarpet(), p = this.wandererPos();
         if (Math.abs(c.x - m.to.x) > reach || Math.abs(c.y - m.to.y) > reach) return;
         const r = Number(this.ecs.get(this.wandererEntity, 'body')?.r) || BODY_R;
@@ -8553,7 +8587,8 @@ export class Kernel {
    */
   takeHelm(id: Id, who = this.wanderer().id, quiet = false): boolean {
     const got = this.vehicleOf(id);
-    if (!got || this.mirror || !this.wanderersById.has(who)) return false;
+    // A wagon (T511) has no helm of its own: what carries it steers it.
+    if (!got || this.mirror || !this.wanderersById.has(who) || this.ecs.has(id, 'carrier')) return false;
     const { v, spec } = got;
     const words = VEHICLE_WORDS[spec.medium];
     return this.as(who, () => {
@@ -8632,6 +8667,8 @@ export class Kernel {
       const here = this.bandAt(this.ecs.get(id, 'pos').x);
       for (const d of destinations(this.config.nature, this.config.seed, languageOf(this.files))) if (d.band !== here) out.push({ id: `travel:${d.band}`, label: TRAVEL_WORDS.course(d.name), enabled: true });
     }
+    // A wagon (T511): what carries it steers it; from its deck only over the side.
+    if (this.ecs.has(id, 'carrier')) return [{ id: 'over', label: w.over, enabled: true }];
     if (v.helm === me) out.push({ id: 'unhelm', label: w.leave, enabled: true });
     else {
       // Its helm where its form marks one (T440): from elsewhere on the deck the menu says where it is.
@@ -8729,7 +8766,8 @@ export class Kernel {
    * carries on itself, so that what stands on a deck does not tremble on it.
    */
   carriedOn(entity: Id): { vehicle: Id; lx: number; ly: number } | undefined {
-    if (!this.decks.length || !this.ecs.alive.has(entity) || this.ecs.has(entity, 'vehicle')) return undefined;
+    // What something carries (T511) goes to a client where its carrier holds it (`carrierSeen`), not on a deck.
+    if (!this.decks.length || !this.ecs.alive.has(entity) || this.ecs.has(entity, 'vehicle') || this.ecs.has(entity, 'carrier')) return undefined;
     const who = this.wandererOf(entity);
     let vehicle: Id | undefined;
     let at: { x: number; y: number } | undefined;
@@ -8784,6 +8822,379 @@ export class Kernel {
     if (who !== undefined) return this.inWorld(who) ? this.as(who, () => this.aboard()) : undefined;
     const p = this.ecs.get(id, 'pos');
     return p ? this.deckAt(p.x, p.y, p.z) : undefined;
+  }
+
+  // --- Carried by (T511, ADR-0298): an entity anchors its motion to another's -------------------------------------------------------
+
+  /** What carries an entity now and where on it (T511): the component read without trusting it; undefined if nothing does. */
+  carrierOf(id: Id): Carrier | undefined {
+    const raw = this.ecs.alive.has(id) ? this.ecs.get(id, 'carrier') : undefined;
+    return raw ? saneCarrier(raw) : undefined;
+  }
+
+  /** What an entity carries now (T511), directly: the entities whose carrier it is. */
+  carriedBy(by: Id): Id[] {
+    return this.ecs.query('carrier').filter((e) => this.ecs.get(e, 'carrier')?.by === by);
+  }
+
+  /** Who carries whom now (T511): by carrier, the entities it carries. */
+  private carriedIndex(): Map<Id, Id[]> {
+    const out = new Map<Id, Id[]>();
+    for (const e of this.ecs.query('carrier')) {
+      const by = this.ecs.get(e, 'carrier')?.by;
+      if (Number.isInteger(by)) (out.get(by) ?? out.set(by, []).get(by)!).push(e);
+    }
+    return out;
+  }
+
+  /** The wanderers whose body something carries now (T511): they do not walk, their keys are the world's code's to read. */
+  private carriedWanderers(): Set<string> {
+    const out = new Set<string>();
+    if (!this.ecs.query('carrier').length) return out;
+    for (const w of this.wanderersById.values()) if (this.ecs.has(w.entity, 'carrier')) out.add(w.id);
+    return out;
+  }
+
+  /**
+   * Where an entity is for what it carries (T511): its middle (carpet space), the height of its feet, where it faces. A wanderer by their carpet,
+   * their feet where the renderer draws them (in the air of a jump, on a climb), facing their quarter; a vehicle by its heading; in a mirror
+   * another wanderer by the quarter the server says; anything else by the yaw of its form. Undefined for what is not in the world.
+   */
+  carrierPose(id: Id): CarrierPose | undefined {
+    if (!this.ecs.alive.has(id)) return undefined;
+    const who = this.wandererOf(id);
+    if (who !== undefined) {
+      const at = this.wandererAt(who);
+      if (!at || !Number.isFinite(at.x) || !Number.isFinite(at.y)) return undefined;
+      return this.as(who, () => {
+        const p = this.wandererPos();
+        const z = this.climbing()?.y ?? this.jumping()?.y ?? (Number.isFinite(p.z) ? p.z! : this.groundAt(at.x, at.y));
+        return { x: at.x, y: at.y, z, heading: headingOfFacing(at.facing) };
+      });
+    }
+    const p = this.ecs.get(id, 'pos');
+    if (!Number.isFinite(p?.x) || !Number.isFinite(p?.y)) return undefined;
+    const v = this.ecs.get(id, 'vehicle');
+    const facing = this.ecs.get(id, 'remote')?.facing;
+    const yaw = Number.isFinite(v?.heading) ? v.heading : facing ? headingOfFacing(facing) : Number(this.ecs.get(id, 'form')?.yaw);
+    return { x: p.x, y: p.y, z: Number.isFinite(p.z) ? p.z : this.groundAt(p.x, p.y), heading: Number.isFinite(yaw) ? yaw : 0 };
+  }
+
+  /**
+   * The chain an entity is in (T511): its root (who carries it, and who carries that one, up to who is carried by nobody) and all the root
+   * carries, all the way down. They go together: none of them stops another.
+   */
+  private carryGroup(id: Id): Set<Id> {
+    const up = carrierChain(id, (e) => this.carrierOf(e)?.by) ?? [];
+    const root = up.length ? up[up.length - 1] : id;
+    const under = this.carriedIndex();
+    const out = new Set<Id>([root, id]);
+    const queue = [root];
+    while (queue.length)
+      for (const e of under.get(queue.shift()!) ?? [])
+        if (!out.has(e)) {
+          out.add(e);
+          queue.push(e);
+        }
+    return out;
+  }
+
+  /** Runs `fn` with the solids of `ids` out of the index of solids (T511), put back after whatever `fn` does: what goes together does not stop itself. */
+  private withoutSolids<T>(ids: ReadonlySet<Id>, fn: () => T): T {
+    const forms: Array<[string, SolidForm]> = [];
+    const tiles: string[] = [];
+    for (const id of ids) {
+      const o = this.solidOwners.get(id);
+      if (o === undefined) continue;
+      if (typeof o === 'string') {
+        if ((this.tileOwners.get(o) ?? []).every((e) => ids.has(e)) && this.solidTiles.delete(o)) tiles.push(o);
+        continue;
+      }
+      for (let cy = Math.floor(o.y - o.form.reach); cy <= Math.floor(o.y + o.form.reach); cy++)
+        for (let cx = Math.floor(o.x - o.form.reach); cx <= Math.floor(o.x + o.form.reach); cx++) {
+          const key = `${cx},${cy}`;
+          const list = this.solidForms.get(key);
+          const i = list ? list.indexOf(o) : -1;
+          if (i < 0) continue;
+          list!.splice(i, 1);
+          forms.push([key, o]);
+        }
+    }
+    try {
+      return fn();
+    } finally {
+      for (const t of tiles) this.solidTiles.add(t);
+      for (const [key, s] of forms) (this.solidForms.get(key) ?? this.solidForms.set(key, []).get(key)!).push(s);
+    }
+  }
+
+  /** Whether the body of someone of the world, or a solid thing, is free at a point (T511): as `free` (they do not swim), but a deck under it carries it. */
+  private bodyFreeOf(x: number, y: number, r: number, z?: number): boolean {
+    if (![x, y, r].every(Number.isFinite)) return false;
+    let decked = false;
+    for (const [dx, dy] of [[-r, -r], [r, -r], [-r, r], [r, r]]) {
+      if (this.decks.length && this.deckAt(x + dx, y + dy, z, DECK_STEP) !== undefined) decked = true;
+      else if (!this.freeTile(Math.floor(x + dx), Math.floor(y + dy))) return false;
+    }
+    if (!decked && this.acrossRise(x, y, r)) return false;
+    return !this.formBlocks(x, y, r, z);
+  }
+
+  /**
+   * Whether an entity carried may be at a point (T511, rule 10): where a body of its kind may stand. A wanderer as their body (`bodyFree`: the
+   * water they swim, a rise beyond the step, the models at the height of the feet, a deck); a vehicle with its hull (`hullFits`); someone of the
+   * world or a solid thing with its body, as the people walk (they do not swim; a deck carries them); a thing without a body where no wall is.
+   */
+  private carriedFits(id: Id, at: CarrierPose, group: ReadonlySet<Id>): boolean {
+    const r = Number(this.ecs.get(id, 'body')?.r);
+    const who = this.wandererOf(id);
+    if (who !== undefined) return this.as(who, () => this.bodyFree(at.x, at.y, r > 0 ? r : BODY_R, at.z));
+    const spec = this.ecs.has(id, 'vehicle') ? this.vehicleSpec(id) : undefined;
+    if (spec) return this.hullFits(id, spec, { x: at.x, y: at.y, heading: at.heading }, group);
+    if (this.ecs.has(id, 'body')) return this.bodyFreeOf(at.x, at.y, r > 0 ? r : 0.25, at.z);
+    const col = Math.floor(at.x), row = Math.floor(at.y);
+    const t = this.tileAt(col, row);
+    const def = t ? this.palette[t] : undefined;
+    return !!def && !(def.solid && def.layer !== 'liquid') && !this.solidTiles.has(`${col},${row}`);
+  }
+
+  /** Whether the way from where an entity carried is to where it goes is free (T511): every `CARRY_STEP` of it, and its end. */
+  private carriedWay(id: Id, from: CarrierPose, to: CarrierPose, group: ReadonlySet<Id>): boolean {
+    const n = Math.max(1, Math.ceil(Math.hypot(to.x - from.x, to.y - from.y) / CARRY_STEP));
+    const dh = turnBetween(from.heading, to.heading);
+    for (let i = 1; i <= n; i++) {
+      const s = i / n;
+      if (!this.carriedFits(id, { x: from.x + (to.x - from.x) * s, y: from.y + (to.y - from.y) * s, z: from.z + (to.z - from.z) * s, heading: from.heading + dh * s }, group)) return false;
+    }
+    return true;
+  }
+
+  /**
+   * An entity carried goes to its point (T511): a wanderer on their carpet (`shiftWanderer`), their feet there, facing where it faces; a vehicle
+   * with who stands on its deck and what lies on it, as when it moves (`carryAboard`, `pushAside`); anything else with its height, its turn and
+   * its place (what lies there goes when that place goes).
+   */
+  private moveCarried(id: Id, to: CarrierPose): void {
+    const who = this.wandererOf(id);
+    if (who !== undefined)
+      return this.as(who, () => {
+        const c = this.wandererCarpet();
+        this.shiftWanderer(to.x - c.x, to.y - c.y);
+        this.wandererPos().z = to.z;
+        const pl = this.wandererComp();
+        if (pl) pl.facing = facingOf(to.heading);
+      });
+    const p = this.ecs.get(id, 'pos');
+    if (!p) return;
+    const fc: FormComp | undefined = this.ecs.get(id, 'form');
+    const got = this.ecs.has(id, 'vehicle') ? this.vehicleOf(id) : undefined;
+    if (got) {
+      // A wagon (T511): who stands on it, and what lies on it, where they were before it went.
+      const from: Pose = { x: p.x, y: p.y, heading: got.v.heading };
+      const aboard = this.wanderersAboard(id);
+      const things = this.thingsAboard(id, from);
+      Object.assign(p, { x: to.x, y: to.y, z: to.z });
+      got.v.heading = to.heading;
+      if (fc) fc.yaw = to.heading;
+      if (this.berths.has(id)) this.leaveBerth(id);
+      if (!this.decks.some((d) => d.id === id)) return;
+      const m: VehicleMove = { id, from, to: { x: to.x, y: to.y, heading: to.heading }, aboard, things };
+      this.reindexVehicles(new Set([id]));
+      this.carryAboard(m);
+      this.pushAside(m);
+      return;
+    }
+    Object.assign(p, { x: to.x, y: to.y, z: to.z });
+    if (fc) fc.yaw = to.heading;
+    const ch = this.ecs.get(id, 'chunk');
+    const S = this.config.chunkSize;
+    if (ch) ch.key = this.chunkKey(Math.floor(p.x / S), Math.floor(p.y / S));
+  }
+
+  /**
+   * `id` is carried by `by` from now on (T511, ADR-0298): at a point of its frame (`at`; what it does not say: where `id` is now, as it stands),
+   * within `CARRY_REACH` of its middle and `CARRY_LIFT` over its feet. Never a building, a rune, a piece of an interior, the carpet; never itself,
+   * in a circle (`by` carried, all the way up, by `id`), in a chain longer than `MAX_CHAIN`, beyond `MAX_CARRIED` in the world, farther than
+   * `HOLD_REACH`. A wanderer only by their own doing: in a game of many the body of the one acting (an action of theirs), never another's
+   * (nobody is carried where they do not want to go); alone, any (the world's code is theirs to break); never in a jump, on a climb, dying, out of
+   * the world. Where it goes, and the way there, a place its body may be (rule 10). A vehicle carried is nobody's to steer. False (said when
+   * `say`) when not; in a mirror always: the server carries.
+   */
+  carry(id: Id, by: Id, at: Partial<Pick<Carrier, 'lx' | 'ly' | 'lz' | 'yaw'>> & { leave?: unknown } = {}, say = false): boolean {
+    const no = (why: keyof typeof CARRY_WORDS) => {
+      if (say) this.message(CARRY_WORDS[why], 'warn');
+      return false;
+    };
+    if (this.mirror || id === by || !this.ecs.alive.has(id) || !this.ecs.alive.has(by)) return false;
+    if (NOT_CARRIED.some((c) => this.ecs.has(id, c) || this.ecs.has(by, c)) || [...this.singletons.values()].some((s) => s === id || s === by)) return false;
+    const who = this.wandererOf(id);
+    if (who !== undefined) {
+      if (this.manyPlayers() && !(this.acting > 0 && this.wanderer().id === who)) return false;
+      if (!this.inWorld(who) || this.dying.has(who) || this.ecs.has(id, 'jump') || this.ecs.has(id, 'climb')) return no('busy');
+    }
+    const bearer = this.wandererOf(by);
+    if (bearer !== undefined && !this.inWorld(bearer)) return false;
+    // No circle and no chain beyond the kernel's: `by` and its carriers up, and the longest chain `id` carries down.
+    const up = carrierChain(by, (e) => this.carrierOf(e)?.by);
+    if (!up || up.includes(id) || up.length + 1 + heightUnder(id, this.carriedIndex()) > MAX_CHAIN) return false;
+    if (!this.ecs.has(id, 'carrier') && this.ecs.query('carrier').length >= MAX_CARRIED) return false;
+    const pose = this.carrierPose(by), from = this.carrierPose(id);
+    if (!pose || !from) return false;
+    if (Math.hypot(from.x - pose.x, from.y - pose.y) > HOLD_REACH) return no('far');
+    const here = offsetOf(pose, from);
+    const c = saneCarrier({ by, lx: at.lx ?? here.lx, ly: at.ly ?? here.ly, lz: at.lz ?? here.lz, yaw: at.yaw ?? here.yaw, leave: leaveWords(at.leave) });
+    if (!c) return false;
+    const had = this.ecs.get(id, 'carrier');
+    this.ecs.set(id, 'carrier', c);
+    const group = this.carryGroup(id);
+    const to = carriedAt(pose, c);
+    if (!this.withoutSolids(group, () => this.carriedWay(id, from, to, group))) {
+      if (had) this.ecs.set(id, 'carrier', had);
+      else this.ecs.remove(id, 'carrier');
+      return no('blocked');
+    }
+    // A wagon (T511): what carries it steers it, nobody at its helm.
+    const got = this.ecs.has(id, 'vehicle') ? this.vehicleOf(id) : undefined;
+    if (got) {
+      if (got.v.helm !== undefined) this.letGoHelm(id, got.v, got.spec);
+      Object.assign(got.v, { speed: 0, turn: 0, thrust: 0, steer: 0, anchored: true });
+    }
+    this.moveCarried(id, to);
+    this.bus.emit('carrier:carried', { id, by });
+    return true;
+  }
+
+  /**
+   * `id` is carried no more (T511): it stays where it is and comes down onto what is under it (`settleHeights`). A wanderer hears why (their word,
+   * what stopped them, who carried them gone; nothing when the world's code lets them go: it says what it says), and their client where the server
+   * has them (`wanderer:pushed`). False if nothing carried it.
+   */
+  release(id: Id, why: ReleaseWhy = 'command'): boolean {
+    const raw = this.ecs.get(id, 'carrier');
+    if (!raw) return false;
+    this.ecs.remove(id, 'carrier');
+    const who = this.wandererOf(id);
+    if (who !== undefined) {
+      const words = why === 'command' ? `${leaveWords(raw.leave) ?? CARRY_WORDS.leave}.` : why === 'blocked' ? CARRY_WORDS.slipped : why === 'gone' ? CARRY_WORDS.dropped : undefined;
+      if (words) this.tell(who, words, why === 'command' ? 'info' : 'warn');
+      this.bus.emit('wanderer:pushed', { id: who });
+    }
+    this.bus.emit('carrier:released', { id, by: raw.by, why });
+    return true;
+  }
+
+  /** «Scendi» (T511): the wanderer acting lets go of what carries them, always: nobody is carried where they do not want to go. */
+  releaseMe(): boolean {
+    return !this.mirror && this.release(this.wandererEntity, 'command');
+  }
+
+  /** What the menu of `id` offers the wanderer acting about being carried (T511): getting off, when `id` carries them; always there. */
+  private carryActions(id: Id): ActionOption[] {
+    const c = this.carrierOf(this.wandererEntity);
+    return c?.by === id ? [{ id: 'release', label: c.leave ?? CARRY_WORDS.leave, enabled: true }] : [];
+  }
+
+  /**
+   * What is carried goes with who carries it (T511, ADR-0298), once everything else has moved this tick (the vehicles, the systems, the jumps
+   * and the climbs): from the roots of the chains down, each to its point of its carrier, where a body of its kind may be and by a way it may go
+   * (rule 10); else it stays where it was, let go. Who carries gone or out of the world, what it carried stays; a chain that closes or is longer
+   * than the kernel's is broken (rule 7). Never in a mirror: the server carries, its mirror shows it (`showCarried`).
+   */
+  private carryTick(): void {
+    const all = this.ecs.query('carrier');
+    if (!all.length || this.mirror) return;
+    const depth = new Map<Id, number>();
+    for (const e of all) {
+      const up = carrierChain(e, (x) => this.carrierOf(x)?.by);
+      if (up) depth.set(e, up.length);
+      else this.release(e, 'gone');
+    }
+    for (const e of [...depth.keys()].sort((a, b) => depth.get(a)! - depth.get(b)!)) if (this.ecs.has(e, 'carrier')) this.carryOne(e);
+  }
+
+  /** One entity carried, at its turn of `carryTick` (T511): to its point, or let go. */
+  private carryOne(id: Id): void {
+    const c = this.carrierOf(id);
+    if (!c) return void this.ecs.remove(id, 'carrier');
+    const who = this.wandererOf(id), bearer = this.wandererOf(c.by);
+    const pose = bearer !== undefined && !this.inWorld(bearer) ? undefined : this.carrierPose(c.by);
+    if (!pose || NOT_CARRIED.some((x) => this.ecs.has(c.by, x)) || (who !== undefined && (!this.inWorld(who) || this.dying.has(who)))) return void this.release(id, 'gone');
+    const from = this.carrierPose(id);
+    if (!from) return void this.release(id, 'gone');
+    const to = carriedAt(pose, c);
+    if (Math.abs(to.x - from.x) < 1e-9 && Math.abs(to.y - from.y) < 1e-9 && Math.abs(to.z - from.z) < 1e-9 && Math.abs(turnBetween(from.heading, to.heading)) < 1e-9) return;
+    // Farther than a tick may carry (a door, a voyage, Lua putting who carries elsewhere): what it carried stays.
+    if (Math.hypot(to.x - from.x, to.y - from.y) > MAX_LEAP) return void this.release(id, 'blocked');
+    const group = this.carryGroup(id);
+    if (!this.withoutSolids(group, () => this.carriedWay(id, from, to, group))) return void this.release(id, 'blocked');
+    this.moveCarried(id, to);
+  }
+
+  /**
+   * A mirror shows what is carried where its carrier is here (T511): the thin client says who carries what (`carrier`, by the entities of this
+   * mirror) and this puts each, from the roots down, at its point of its carrier as the mirror has it, so that it does not tremble on it; a
+   * vehicle with who stands on its deck (`carryMirrored`), this mirror's own wanderer on their carpet. Nothing is let go here: the server decides.
+   */
+  showCarried(): void {
+    if (!this.mirror) return;
+    const all = this.ecs.query('carrier');
+    if (!all.length) return;
+    const depth = new Map<Id, number>();
+    for (const e of all) {
+      const up = carrierChain(e, (x) => this.carrierOf(x)?.by);
+      if (up) depth.set(e, up.length);
+    }
+    for (const e of [...depth.keys()].sort((a, b) => depth.get(a)! - depth.get(b)!)) {
+      const c = this.carrierOf(e);
+      const pose = c ? this.carrierPose(c.by) : undefined;
+      if (!c || !pose) continue;
+      const to = carriedAt(pose, c);
+      if (e === this.wandererEntity) {
+        const at = this.wandererCarpet(), p = this.wandererPos(), carpet = this.carpet();
+        if (carpet && Number.isFinite(to.x) && Number.isFinite(to.y)) Object.assign(carpet, { ox: carpet.ox + to.x - at.x, oy: carpet.oy + to.y - at.y });
+        p.z = to.z;
+        const pl = this.wandererComp();
+        if (pl) pl.facing = facingOf(to.heading);
+        continue;
+      }
+      if (this.ecs.has(e, 'vehicle') && this.vehicleOf(e)) {
+        this.carryMirrored(e, to);
+        const p = this.ecs.get(e, 'pos');
+        if (p) p.z = to.z;
+        continue;
+      }
+      const p = this.ecs.get(e, 'pos');
+      if (!p) continue;
+      Object.assign(p, { x: to.x, y: to.y, z: to.z });
+      const fc = this.ecs.get(e, 'form');
+      if (fc) fc.yaw = to.heading;
+    }
+  }
+
+  /** What Lua asks (T511, `world.carry`): ids, the point within the kernel's limits (or nothing), the words to get off; false when not. */
+  private carryAsked(id: unknown, by: unknown, lx: unknown, ly: unknown, lz: unknown, yaw: unknown, leave: unknown): boolean {
+    if (typeof id !== 'number' || typeof by !== 'number' || !Number.isInteger(id) || !Number.isInteger(by)) return false;
+    const at = askedOffset(lx, ly, lz, yaw);
+    return at !== false && this.carry(id, by, { ...at, leave });
+  }
+
+  /** What carries an entity, for Lua (T511, `world.carrier`): a copy `{by, lx, ly, lz, yaw, leave}`, or nothing. */
+  private carrierSeenByLua(id: unknown): unknown {
+    const c = typeof id === 'number' && Number.isInteger(id) ? this.carrierOf(id) : undefined;
+    return c ? { ...c } : undefined;
+  }
+
+  /**
+   * What carries an entity as a client sees it (T511, `carrier` in `EntityView`, `OtherView`, `Me`): who (the entity's id, or the wanderer's id
+   * when a wanderer carries), the point, the height and the turn; the words to get off only to the wanderer carried (`mine`). Undefined if
+   * nothing carries it.
+   */
+  carrierSeen(id: Id, mine = false): CarrierView | undefined {
+    const c = this.carrierOf(id);
+    if (!c) return undefined;
+    const r = (n: number, d: number) => Math.round(n * d) / d;
+    const bearer = this.wandererOf(c.by);
+    return { by: bearer ?? c.by, lx: r(c.lx, 1e3), ly: r(c.ly, 1e3), lz: r(c.lz, 1e3), yaw: r(c.yaw, 1e4), ...(mine && c.leave ? { leave: c.leave } : {}) };
   }
 
   /** The vehicles as the save keeps them (T439): those in the world where they are, then those whose module is not here. */
@@ -9074,7 +9485,8 @@ export class Kernel {
 
   /** What can be done to an entity: generic actions, its own actions, the held tool. */
   actionsFor(id: Id): ActionOption[] {
-    const out: ActionOption[] = [];
+    // What carries the wanderer acting (T511): getting off first, always.
+    const out: ActionOption[] = this.carryActions(id);
     // Another wanderer (T43a): one talks to them and gives them what is at hand (the hotbar); «Altro…» if the game allows it (T43b).
     if (this.otherWanderer(id) !== undefined) {
       out.push({ id: 'parla', label: 'Parla', enabled: true });
@@ -9181,6 +9593,9 @@ export class Kernel {
     if (this.ecs.has(this.wandererEntity, 'climb')) return;
     if (this.pickUpRune()) return;
     const { id: target, col, row } = this.inFront();
+    // Carried (T511): the menu of what carries them, whatever is in front; getting off is there, always.
+    const by = this.carrierOf(this.wandererEntity)?.by;
+    if (by !== undefined && this.ecs.alive.has(by)) return this.openTileMenu(col, row, by);
     // At the helm, or on a deck with nothing else in front (T439): the vehicle's menu.
     const deck = this.aboard();
     if (deck !== undefined && (target === undefined || target === deck || this.atHelm() === deck)) return this.openTileMenu(col, row, deck);
@@ -9308,6 +9723,8 @@ export class Kernel {
   }
 
   async perform(id: Id, action: string): Promise<void> {
+    // Getting off what carries them (T511): the wanderer's own, whatever carries them (a thing, someone, another wanderer).
+    if (action === 'release') return void this.releaseMe();
     if (!this.ecs.alive.has(id)) return;
     const other = this.otherWanderer(id);
     if (other !== undefined) {
@@ -9506,7 +9923,8 @@ export class Kernel {
     const b = this.wandererAt(to);
     const me = this.wandererAt(this.wanderer().id);
     if (!b || !me || to === this.wanderer().id) return [];
-    let effects = all.filter((e) => !['bond', 'memory', 'birth', 'destroy', 'open', 'container'].includes(e.type));
+    // Carried (T511) only onto what one acts on, never onto another wanderer by «Altro…».
+    let effects = all.filter((e) => !['bond', 'memory', 'birth', 'destroy', 'open', 'container', 'carry'].includes(e.type));
     const dropped: string[] = [];
     if (this.godMode(to)) {
       dropped.push(...effects.filter((e) => e.type !== 'message').map((e) => e.type));
@@ -12765,6 +13183,12 @@ export class Kernel {
     for (const e of effects) {
       // The social effects are the kernel's, applied where an action is judged: here they do nothing, as before.
       if (e.type === 'bond' || e.type === 'memory' || e.type === 'birth') continue;
+      // Carried by what one acts on (T511): the kernel's, never core.effects'; on its middle, as high as the effect says (1 if not), checked as
+      // every carry (`carry`), said when it does not hold. Nothing to act on (a spell in the air), nothing happens.
+      if (e.type === 'carry') {
+        if (target !== undefined && this.ecs.alive.has(target) && target !== this.wandererEntity) this.carry(this.wandererEntity, target, { lx: 0, ly: 0, lz: e.height ?? 1, leave: e.leave }, true);
+        continue;
+      }
       if (e.type !== 'relief' && !this.effectHandled(e.type)) {
         this.unhandledEffect(e.type);
         continue;
@@ -14739,6 +15163,8 @@ export class Kernel {
     // What the wind carries (T551): the few things it rolls, nearest the wanderers.
     this.driftTick(dt);
     const helmsmen = this.helmsmen();
+    // Who is carried (T511) does not walk either: what carries them takes them.
+    const riders = this.carriedWanderers();
     this.rebuildSolids();
     for (const w of this.wanderersById.keys()) this.as(w, () => (this.wandererComp().load = totalWeight(this.inventory(), this.itemSpec) / this.carryCapacity()));
     this.syncRunes();
@@ -14752,7 +15178,7 @@ export class Kernel {
       const t0 = performance.now();
       this.runningSystem = s.manifest.id;
       // Who holds a helm does not walk (T439): their keys steer the vehicle.
-      if (PER_WANDERER.has(s.manifest.id)) for (const w of this.wanderersById.keys()) !this.remote.has(w) && !(s.manifest.id === HELM_STILLS && helmsmen.has(w)) && this.as(w, () => this.runModule(s.manifest.id, 'update', dt));
+      if (PER_WANDERER.has(s.manifest.id)) for (const w of this.wanderersById.keys()) !this.remote.has(w) && !(s.manifest.id === HELM_STILLS && (helmsmen.has(w) || riders.has(w))) && this.as(w, () => this.runModule(s.manifest.id, 'update', dt));
       else this.runModule(s.manifest.id, 'update', dt);
       this.runningSystem = undefined;
       this.meter.record(s.manifest.id, performance.now() - t0, this.touching.size);
@@ -14772,6 +15198,8 @@ export class Kernel {
         this.jumpTick(dt);
         this.climbTick(dt);
       });
+    // What is carried (T511) goes with who carries it, once everything else has moved.
+    this.carryTick();
     this.keepGods();
     this.syncRunes();
     this.sanitize();
@@ -14793,8 +15221,8 @@ export class Kernel {
     this.rebuildSolids();
     // The runes on the ground as the server's come (T600): the cover is never drawn over one (`coverBare`), as alone; nothing compiles them here.
     this.runeTiles = tileIndex(this.runeList());
-    // At the helm (T442) the wanderer of this client does not walk: their keys go to the server, which steers.
-    const steering = this.atHelm() !== undefined;
+    // At the helm (T442), or carried (T511), the wanderer of this client does not walk: their keys go to the server, which steers or carries.
+    const steering = this.atHelm() !== undefined || this.ecs.has(this.wandererEntity, 'carrier');
     for (const s of this.systems) {
       if (!PER_WANDERER.has(s.manifest.id) || (steering && s.manifest.id === HELM_STILLS)) continue;
       this.runningSystem = s.manifest.id;
@@ -14834,6 +15262,8 @@ export class Kernel {
     this.solidTiles.clear();
     this.solidForms.clear();
     this.solidStamps.clear();
+    this.solidOwners.clear();
+    this.tileOwners.clear();
     this.cellars = [];
     const decks = new Map<Id, SolidForm>();
     for (const id of this.ecs.query('body', 'pos')) {
@@ -14843,19 +15273,26 @@ export class Kernel {
       const p = this.ecs.get(id, 'pos');
       const fc: FormComp | undefined = this.ecs.get(id, 'form');
       const f = fc && this.forms.ready(fc.model, fc.seed, fc.tint, fc.stratum);
-      // A thing that stands in a cellar (T417) or on the seabed (T480) stands at its height, not on the ground/water over it.
-      const stand = this.cellarHeight(id, p);
+      // A thing that stands in a cellar (T417) or on the seabed (T480) stands at its height, not on the ground/water over it; so what is
+      // carried off the ground (T511), on a cart, on a shoulder.
+      const stand = this.cellarHeight(id, p) ?? this.liftedHeight(id, p);
       // What the cover of the places under it depends on (T545): where a still thing stands and whether its form is ready.
       if (this.stillThing(id)) this.stampSolid(id, p, f);
       // A solid thing whose brought model stops nobody (T296, rule 10): the card is isolated, the thing blocks its tile until the generic is ready.
       if (!fc || !f?.foot || (f.footless && this.isBrought(fc.model) && this.cardBroke(fc.model, 'footless', breakReason('footless', { seed: f.seed })))) {
-        if (stand === undefined) this.solidTiles.add(`${Math.floor(p.x)},${Math.floor(p.y)}`);
+        if (stand === undefined) {
+          const tile = `${Math.floor(p.x)},${Math.floor(p.y)}`;
+          this.solidTiles.add(tile);
+          this.solidOwners.set(id, tile);
+          (this.tileOwners.get(tile) ?? this.tileOwners.set(tile, []).get(tile)!).push(id);
+        }
         continue;
       }
       // An entity with a model blocks with its voxels: it is listed in every cell its footprint may reach.
       const s: SolidForm = { id, x: p.x, y: p.y, yaw: fc.yaw, form: f, ...this.groundOf(id, fc, f), ...(stand !== undefined ? { stand } : {}), ...(this.ecs.has(id, 'vehicle') ? { vehicle: true as const } : {}) };
       if (s.vehicle) decks.set(id, s);
       if (s.hole) this.cellars.push(s);
+      this.solidOwners.set(id, s);
       for (let cy = Math.floor(p.y - f.reach); cy <= Math.floor(p.y + f.reach); cy++)
         for (let cx = Math.floor(p.x - f.reach); cx <= Math.floor(p.x + f.reach); cx++) {
           const key = `${cx},${cy}`;
@@ -14921,6 +15358,8 @@ export class Kernel {
         const p = this.wandererPos();
         if (!p) return;
         if (this.corona.isInterior(p.x) || Math.hypot(p.x, p.y) >= this.config.circleRadius) delete p.z;
+        // Carried (T511): the feet where what carries them holds them, in the air or on a saddle.
+        else if (this.ecs.has(this.wandererEntity, 'carrier') && Number.isFinite(p.z)) return;
         else {
           const c = this.wandererCarpet();
           settle(p, c.x, c.y);
@@ -14930,6 +15369,8 @@ export class Kernel {
       if (wanderers.has(id)) continue;
       const p = this.ecs.get(id, 'pos');
       if (!Number.isFinite(p.x) || !Number.isFinite(p.y)) continue;
+      // What is carried (T511) is where what carries it holds it: its height is the carry's.
+      if (Number.isFinite(p.z) && this.ecs.has(id, 'carrier')) continue;
       // A piece of an interior (T514) stands on the floor of its storey, under its own voxels: its height is its building's to say.
       const piece: FittedComp | undefined = this.ecs.get(id, 'fitted');
       if (piece && Number.isFinite(piece.z)) {

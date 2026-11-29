@@ -73,6 +73,10 @@ export function fakeHost() {
     vehicle: () => undefined,
     vehicle_set: () => false,
     vehicle_of: () => undefined,
+    carry: () => false,
+    release: () => false,
+    carrier: () => undefined,
+    carrying: () => [],
   };
   return { host, player, carpet, faults, logs };
 }

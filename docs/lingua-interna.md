@@ -196,10 +196,10 @@ posto di un pannello sul filo).
 
 | dominio | genere | voci | tocca | task (contratto) |
 |---|---|---:|---|---|
-| [Classi dei modelli](#classi) | valori | 13 | disco, prompt | T307a (0.2) |
+| [Classi dei modelli](#classi) | valori | 15 | disco, prompt | T307a (0.2) |
 | [Animazioni delle classi](#animazioni) | valori | 2 | solo codice | T307a (0.2) |
 | [Taglie (D&D)](#taglie) | valori | 6 | disco, prompt | T307a (0.2) |
-| [Effetti (`tipo`)](#effetti) | valori | 19 | disco, Lua, prompt | T307a (0.2) |
+| [Effetti (`tipo`)](#effetti) | valori | 20 | disco, Lua, prompt | T307a (0.2) |
 | [Campi degli effetti](#campi-effetti) | campi | 21 | disco, Lua, prompt | T307a (0.2) |
 | [Categorie degli oggetti](#categorie) | valori | 11 | disco, prompt | T307a (0.2) |
 | [Forme degli oggetti (gli id `forma-…` dei modelli)](#impronte) | valori | 31 | disco, prompt | T307a (0.2) |
@@ -247,7 +247,7 @@ posto di un pannello sul filo).
 | [Campi dei piani dei luoghi (`maps/*.json`)](#campi-piani) | campi | 15 | disco, filo | T308a (0.4) |
 | [Campi di `models/index.json` e attributi dei programmi](#campi-modelli) | campi | 17 | disco, prompt | T308a (0.4) |
 | [Percorsi dell’universo e del server](#percorsi) | percorsi | 17 | disco, filo | T308a (0.4) |
-| [Messaggi del protocollo (`t`)](#messaggi) | valori | 34 | filo | T308b (0.5) |
+| [Messaggi del protocollo (`t`)](#messaggi) | valori | 35 | filo | T308b (0.5) |
 | [Operazioni e stati sul filo](#valori-filo) | valori | 24 | filo | T308b (0.5) |
 | [Campi dei messaggi](#campi-filo) | campi | 53 | filo | T308b (0.5) |
 | [Componenti visibili a Lua](#componenti) | valori | 16 | disco, filo, Lua, prompt | T308b (0.5) |
@@ -266,7 +266,7 @@ posto di un pannello sul filo).
 | [Dove si riapre gli occhi dopo la morte](#ripartenza) | valori | 2 | prompt, solo codice | T310b (0.7) |
 | [Bonus di una cosa indossata o impugnata](#bonus) | valori | 6 | disco, Lua, prompt | T310b (0.7) |
 | [Campi delle risposte del Concilio (gli schemi delle richieste)](#campi-risposte) | campi | 164 | prompt | T310b (0.7) |
-| **totale** | | **1182** | | T307a: 199 · T307b: 303 · T308a: 275 · T308b: 167 · T310b: 238 |
+| **totale** | | **1186** | | T307a: 202 · T307b: 303 · T308a: 275 · T308b: 168 · T310b: 238 |
 
 <a id="classi"></a>
 ### Classi dei modelli (`classi`)
@@ -291,6 +291,7 @@ posto di un pannello sul filo).
 | `grande` | `structure` |
 | `nave` | `vessel` |
 | `copertura` | `cover` |
+| `braccio` | `arm` |
 
 <a id="animazioni"></a>
 ### Animazioni delle classi (`animazioni`)
@@ -323,6 +324,7 @@ posto di un pannello sul filo).
 
 - **Dove si legge**: `src/kernel/types.ts (EFFECT_TYPES)`, `src/kernel/validator.ts`, `core.effects (logic.lua)`, `manifest → items[].effects, actions[].effects, spells`, `world/rules.json`
 - **Tocca**: disco, Lua, prompt · **lingua**: inglese · **task**: T307a, contratto 0.2
+- **Nota**: `carry` (T511, ADR-0298: chi agisce è portato da ciò su cui agisce) nasce inglese; `fatti_portare` è solo la parola del concetto, nessun universo l’ha scritta
 
 | italiano | interno |
 |---|---|
@@ -345,6 +347,7 @@ posto di un pannello sul filo).
 | `nascita` | `birth` |
 | `stato` | `state` |
 | `togli_stato` | `remove_state` |
+| `fatti_portare` | `carry` |
 
 <a id="campi-effetti"></a>
 ### Campi degli effetti (`campi-effetti`)
@@ -1538,7 +1541,7 @@ posto di un pannello sul filo).
 
 - **Dove si legge**: `src/session/protocol.ts (ClientMsg, ServerMsg)`, `src/session/server.ts (LIMITS)`, `src/session/thin.ts`, `src/session/client.ts`
 - **Tocca**: filo · **lingua**: inglese · **task**: T308b, contratto 0.5
-- **Nota**: `card` (T296, ADR-0172: il master toglie una carta portata), `pace` (T373, ADR-0196: il ritmo del mondo), `region` (T375, ADR-0201: le regioni del master) e `jump` (T477, ADR-0252: il salto che il server fa) nascono inglesi; `carta`, `ritmo`, `regione` e `salto` sono solo le parole del concetto, nessun client le ha mandate
+- **Nota**: `card` (T296, ADR-0172: il master toglie una carta portata), `pace` (T373, ADR-0196: il ritmo del mondo), `region` (T375, ADR-0201: le regioni del master), `jump` (T477, ADR-0252: il salto che il server fa) e `release` (T511, ADR-0298: lo sgancio di chi è portato) nascono inglesi; `carta`, `ritmo`, `regione`, `salto` e `scendi` sono solo le parole del concetto, nessun client le ha mandate
 
 | italiano | interno |
 |---|---|
@@ -1576,6 +1579,7 @@ posto di un pannello sul filo).
 | `ritmo` | `pace` |
 | `regione` | `region` |
 | `salto` | `jump` |
+| `scendi` | `release` |
 
 <a id="valori-filo"></a>
 ### Operazioni e stati sul filo (`valori-filo`)
