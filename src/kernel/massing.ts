@@ -194,8 +194,9 @@ export interface Draw {
  * building, before the wave. `split` breaks a class into several buildings first (the «bassi» of neapolis, D6 A). Its symbols go in the
  * program's `values`.
  */
-export function choiceXml(draw: Draw, classes: readonly string[], split: Record<number, number> = {}): { xml: string; symbols: string } {
-  const sym = (k: number, h: number) => `#${FIRST_BUILDING_SYMBOL + k * 4 + h}`;
+export function choiceXml(draw: Draw, classes: readonly string[], split: Record<number, number> = {}, first = 0): { xml: string; symbols: string } {
+  // `first`: the class index of `classes[0]` (T597: two choices in a program, each its typologies, never the same symbol).
+  const sym = (k: number, h: number) => `#${FIRST_BUILDING_SYMBOL + k * 4 + h + first}`;
   const flood: string[] = [];
   const seed: string[] = [];
   draw.typologies.forEach((a, k) =>

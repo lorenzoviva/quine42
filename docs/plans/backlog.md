@@ -7772,7 +7772,7 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Quando è fatto: merge committato, nessun link rotto, nessun testo del base perso; poi `integra T621` e `integra T581`.
 - Dipende da: —
 
-### T622 · Integrare T597 (M7, pianeti e stazioni) — `da fare`
+### T622 · Integrare T597 (M7, pianeti e stazioni) — `fatto` (`97d6475d`)
 - Pipeline: claude · sforzo medium · stima 2% · approvato · priorità 1
 - Step: 44
 - Contesto: `integra T597` il 29/11 18:47 ha trovato un conflitto in `AGENTS.md` (la riga «Strutture modulari» dell'indice: il base ha `ADR-0295, 0297, 0299, 0301-0303` da T596, T597 aggiunge i quartieri per pianeta, la sala della stazione e il suo ADR, rinumerato 0305). T597 alza il kernel a 0.12.15, già preso da T596. Nasce da T597: `dossier T597`.
@@ -7781,6 +7781,7 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Browser: no.
 - Quando è fatto: merge committato, kernel 0.12.19, nessun testo perso; poi `integra T622` e `integra T597`.
 - Dipende da: T624
+- Esito: merge di T597 committato; il suo ADR rinumerato da 0305 a 0307 coi rimandi; riga «Strutture modulari» dell'indice con le aggiunte di T611 e T597 entro 300 caratteri; sezioni dei dettagli tenute entrambe; kernel 0.12.19 in `version.ts`, `package.json`, `universe/universe.json`; suite intera (4695 verdi, 1 saltato) e typecheck verdi coi turni; mancano `integra T622` e `integra T597`.
 
 ### T623 · Integrare T620 (l'ambientazione dei complessi, contratto 0.13) — `da fare`
 - Pipeline: claude · sforzo medium · stima 2% · approvato · priorità 1

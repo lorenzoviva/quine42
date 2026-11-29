@@ -40,6 +40,7 @@ import { BUILDING_USES, ROOM_USES, builtRole, cellMasks, fabricRecord, type Buil
 import { dressFacades, roofComplex, roofPlans, type FacadeRun, type RoofKind, type RoofRun } from './complexpasses';
 import { facadeCoherence, type Coherence } from './coherence';
 import { walkIn } from './forms';
+import { MAX_PLANETS } from './nature';
 
 // ---------------------------------------------------------------- the format: massings and typologies beside the set (D9)
 
@@ -84,7 +85,16 @@ export interface MassingSpec {
    * (`proveMassing`, massing.ts); beside the module's `premises`, the author's for the universe, which every massing of the module keeps.
    */
   premises?: MassingPremises;
+  /**
+   * The body of the void it is woven on (T597, M7; D11 A to T568): `station`, a station of the void (ADR-0233: the corridors of its hulls, its
+   * domes, the decks of its piers); such a massing stands only on a station, and on a station only such a massing. Absent, a town of the land.
+   */
+  body?: MassingBody;
 }
+
+/** The bodies of the void a massing may be for (T597): the station. */
+export const MASSING_BODIES = ['station'] as const;
+export type MassingBody = (typeof MASSING_BODIES)[number];
 
 /** A bound of a premise: absent, no bound on that side. */
 export interface PremiseBound {
@@ -201,7 +211,8 @@ export interface TypologySpec {
   cornice: 'cornice' | 'plain' | 'eaves' | 'none';
   plinth: (typeof PLINTHS)[number];
   ground: 'shops' | 'dwelling' | 'pilotis';
-  roof: 'pitched' | 'hipped';
+  /** The roof: pitched, hipped, or the dome of a hall of a station (T597: round on its outline, its drum and its shell). */
+  roof: (typeof ROOF_SHAPES)[number];
   /** The roof's rise for a voxel inward: 1 (45°) or 0.5 (the low roofs of the south). */
   slope: 1 | 0.5;
   dormers: boolean;
@@ -246,7 +257,15 @@ export interface QuarterSpec {
    * complex of another quarter, or of none, never wears it.
    */
   variants?: Record<string, number>;
+  /**
+   * The band it is of (T597, M7; D11 A to T568: massings and typologies by planet): a planet's (1-8), or the orbit's (0), in a world of the
+   * void with planets; only the places of that band draw it. Absent, a quarter of the world without planets.
+   */
+  band?: number;
 }
+
+/** The roofs a typology may have (T597: the dome). */
+export const ROOF_SHAPES = ['pitched', 'hipped', 'dome'] as const;
 
 /** The plinths of a ground storey: the dark stone band, the rustication, a stone band, the whole storey in brick (T543's, T593), none. */
 export const PLINTHS = ['basalt', 'rusticated', 'stone', 'brick', 'none'] as const;
@@ -279,6 +298,8 @@ export function massingsErrors(raw: unknown): string[] {
     if (m.weight !== undefined && (typeof m.weight !== 'number' || !Number.isFinite(m.weight) || m.weight < 0 || m.weight > 100)) out.push(`${at}: weight un numero da 0 a 100`);
     if (m.flow !== undefined && m.flow !== 'ours') out.push(`${at}: flow, solo "ours" (il flusso di prima)`);
     if (m.premises !== undefined) out.push(...premisesErrors(m.premises, `${at}: premises`));
+    if (m.body !== undefined && !oneOf(MASSING_BODIES, m.body)) out.push(`${at}: body, solo ${MASSING_BODIES.join(', ')}`);
+    if (m.body === 'station' && m.ground !== 'lot') out.push(`${at}: una stazione sta sul lotto di un luogo (ground lot)`);
   }
   return out;
 }
@@ -307,7 +328,7 @@ export function typologiesErrors(raw: unknown): string[] {
     if (!oneOf(['cornice', 'plain', 'eaves', 'none'], t.cornice)) out.push(`${at}: cornice cornice, plain, eaves o none`);
     if (!oneOf(PLINTHS, t.plinth)) out.push(`${at}: plinth uno tra ${PLINTHS.join(', ')}`);
     if (!oneOf(['shops', 'dwelling', 'pilotis'], t.ground)) out.push(`${at}: ground shops, dwelling o pilotis`);
-    if (!oneOf(['pitched', 'hipped'], t.roof)) out.push(`${at}: roof pitched o hipped`);
+    if (!oneOf(ROOF_SHAPES, t.roof)) out.push(`${at}: roof uno tra ${ROOF_SHAPES.join(', ')}`);
     if (!oneOf([1, 0.5], t.slope)) out.push(`${at}: slope 1 o 0.5`);
     if (!whole(t.chimneys, 0, 4)) out.push(`${at}: chimneys da 0 a 4`);
     if (!oneOf(['smooth', 'stone', 'brick', 'concrete'], t.texture)) out.push(`${at}: texture smooth, stone, brick o concrete`);
@@ -420,6 +441,7 @@ export function quartersErrors(raw: unknown, massings: readonly string[], typolo
       if (Object.values(w).some((v) => !weightOk(v))) out.push(`${at}: ${field}, ogni peso da 0 a 1`);
       if (!Object.values(w).some((v) => weightOk(v) && v > 0)) out.push(`${at}: ${field}, almeno uno con un peso`);
     }
+    if (q.band !== undefined && !whole(q.band, 0, MAX_PLANETS)) out.push(`${at}: band, la fascia: 0 l'orbita, da 1 a ${MAX_PLANETS} un pianeta`);
     if (q.variants !== undefined) {
       const w = q.variants;
       if (!isObj(w) || Object.values(w).some((v) => !weightOk(v))) out.push(`${at}: variants, una quota da 0 a 1 per variante`);
@@ -1398,12 +1420,13 @@ export function roomUseAt(info: Pick<ComplexInfo, 'record' | 'storey'>): (x: num
  * The choice of a massing for a ground (rule 7: by weight, from the place), or undefined if the module has none of it: by the module's weights,
  * or by the quarter of the region (T595), which may want none on that ground.
  */
-export function massingFor(mod: ComplexModule, ground: ComplexGround, pick: number, quarter?: Pick<QuarterSpec, 'massings'>): MassingSpec | undefined {
+export function massingFor(mod: ComplexModule, ground: ComplexGround, pick: number, quarter?: Pick<QuarterSpec, 'massings'>, body?: MassingBody): MassingSpec | undefined {
+  // A station of the void draws among the station's massings by their own weights (T597): a quarter weighs the towns of the land.
   const weightOf = (m: MassingSpec) => {
-    const w = quarter ? quarter.massings[m.name] : (m.weight ?? 1);
+    const w = quarter && !body ? quarter.massings[m.name] : (m.weight ?? 1);
     return typeof w === 'number' && Number.isFinite(w) && w > 0 ? w : 0;
   };
-  const list = mod.massings.filter((m) => m.ground === ground && weightOf(m) > 0);
+  const list = mod.massings.filter((m) => m.ground === ground && m.body === body && weightOf(m) > 0);
   const total = list.reduce((n, m) => n + weightOf(m), 0);
   if (!total) return undefined;
   let at = (pick % 1_000_000) / 1_000_000 * total;
@@ -1422,3 +1445,42 @@ export const complexSeed = (worldSeed: number, cx: number, cy: number): number =
 
 /** The quarter of a module by name (T595), if it has it. */
 export const quarterOf = (mod: Pick<ComplexModule, 'quarters'>, name: string | undefined): QuarterSpec | undefined => (name ? mod.quarters.find((q) => q.name === name) : undefined);
+
+/**
+ * The quarters of a module a place of a band may draw (T597, M7; D11 A to T568: massings and typologies by planet): in a world with planets
+ * (`band` a number) those of that band only; in a world without, those of no band (a quarter of a planet never comes down to the land).
+ */
+export const quartersOfBand = (mod: Pick<ComplexModule, 'quarters'>, band: number | undefined): QuarterSpec[] => mod.quarters.filter((q) => q.band === band);
+
+/**
+ * The kernel's rule for a band without a quarter (T597; the local models' answer, rule 7): one of the module's quarters of no band, drawn from
+ * the band's seed, with its weights drawn again from the seed (a planet is never another's copy: the same massings and typologies, other
+ * shares, never 0 where the quarter had them), named after it (`<quarter>-<band>`), of that band. Undefined if the module has none.
+ */
+export function bandQuarterRule(mod: Pick<ComplexModule, 'quarters'>, band: number, seed: number, concept?: string): QuarterSpec | undefined {
+  const base = quartersOfBand(mod, undefined);
+  if (!base.length) return undefined;
+  const q = base[hash32(seed, band, 5970) % base.length];
+  const shake = (w: Record<string, number>, salt: number): Record<string, number> => {
+    const out: Record<string, number> = {};
+    for (const [k, v] of Object.entries(w)) out[k] = v > 0 ? Math.round(Math.min(1, Math.max(0.05, v * (0.4 + (hash32(seed, band, salt, hashStr(k)) % 1200) / 1000))) * 100) / 100 : v;
+    return out;
+  };
+  const taken = new Set(mod.quarters.map((x) => x.name));
+  let name = `${q.name}-${band}`.slice(0, 40);
+  for (let n = 2; taken.has(name); n++) name = `${q.name}-${band}-${n}`.slice(0, 40);
+  return { name, concept: (concept ?? q.concept).slice(0, COMPLEX_LIMITS.concept), massings: shake(q.massings, 5971), typologies: shake(q.typologies, 5972), ...(q.variants ? { variants: { ...q.variants } } : {}), band };
+}
+
+/** How often a new place with houses is a complex (T592), how many of them are of a block of 2 × 2, how far from the start they stand. */
+export const COMPLEX_DRAW = { chance: 0.3, blocks: 0.35, from: 2 } as const;
+
+/**
+ * Whether the seed draws a complex at a place (T592, T597): the first of the draws of `Kernel.askComplex` (a share `chance` of the places, from
+ * the world's seed and the place), pure, so the globe of a planet can paint where the complexes stand without weaving anything; and whether
+ * that complex is of a block (`blocks`). The place must still be a settlement (or a station) when it is planned.
+ */
+export function complexDrawn(seed: number, cx: number, cy: number, chance: number = COMPLEX_DRAW.chance, blocks: number = COMPLEX_DRAW.blocks): { block: boolean; pick: number } | undefined {
+  if ((hash32(seed, cx, cy, 5920) % 1000) / 1000 >= chance) return undefined;
+  return { block: (hash32(seed, cx, cy, 5922) % 1000) / 1000 < blocks, pick: hash32(seed, cx, cy, 5921) };
+}
