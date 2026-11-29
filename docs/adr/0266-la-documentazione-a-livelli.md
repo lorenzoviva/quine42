@@ -1,6 +1,6 @@
 # ADR-0266 — La documentazione a livelli: la panoramica sopra il nucleo
 
-Data: 2026-11-27 · Stato: accettato (T524); il resto della catena aspetta D/T524 · Riferimenti: ADR-0120 (il nucleo e i dettagli),
+Data: 2026-11-27 · Stato: accettato (T524); D/T524 chiusa il 28/11 con la catena P1-P7, aggiornato da ADR-0301 (T580: il nucleo entro 60 KB a cricchetto, le regole in 600 caratteri) · Riferimenti: ADR-0120 (il nucleo e i dettagli),
 ADR-0045 (il grafo del mondo e graphify), ADR-0117 (il glossario) · Studio: [`docs/design/documentazione.md`](../design/documentazione.md)
 
 ## Contesto

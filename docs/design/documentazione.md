@@ -110,9 +110,10 @@ Fatti con questo task (`tests/documenti.test.ts`, funzioni in `tools/documenti/l
 - ogni sezione dei dettagli (`<a id>`) ha un link nella panoramica;
 - il nucleo rimanda alla panoramica; ogni file e cartella in cima a `docs/` ha un livello.
 
-Da fare nella catena: il tetto del nucleo **a cricchetto** (un numero nel test che i task della catena abbassano e nessun altro alza: chi
-ha bisogno di spazio sposta qualcosa al livello 3), le righe dell'indice entro 300 caratteri, i link di tutti i documenti di livello 2 e 3,
-niente numeri di task nel nucleo, il quadro misurato in caratteri.
+Fatti nella catena: le righe dell'indice entro 300 caratteri (P1); il tetto del nucleo **a cricchetto**, 60 KB (un numero nel test che i
+task della catena abbassano e nessun altro alza: chi ha bisogno di spazio sposta qualcosa al livello 3), e ogni regola entro 600 caratteri
+(P3, `coreProblems`, ADR-0301). Da fare: i link di tutti i documenti di livello 2 e 3, niente numeri di task nel nucleo, il quadro misurato
+in caratteri.
 
 ### 2.3 Che cosa cambia per gli agenti
 
