@@ -1077,6 +1077,10 @@ obbligatori; (D5) un set per modello; (D6) le concentrazioni del Cartografo; (D7
   ancora col flusso di prima (`flow: "ours"`); l'altezza dei piani è per universo (D3 A), un blocco di cinque strati al più a 34 voxel; il
   rilievo vero sotto un complesso è il lotto piano di un blocco; nei mondi di molti un blocco si fa in 7-11 s nel processo del mondo (sotto il
   guardiano di 45 s, mai provato con molti complessi caricati insieme).
+- **Visto nel browser (T592)**: nello steampunk l'onda posa le scale d'emergenza anche nei cortili e sui terrazzi (i ruoli `YRx` della scala
+  esterna, dal set di T543), spesso due a due testa contro testa e senza una porta in cima: un cavalcavia di ferro più che una scala
+  d'emergenza. È il «troppe scale esterne» dell'autore del 29/11: da decidere con M4 (la scala esterna solo dove la massa la posa, `x` e
+  `u`, con la porta in cima chiesta dalle maschere).
 
 - **Dopo la quinta prova (T568)**: l'altezza dei piani per edificio (la griglia dei vani ha piani di 32 voxel per tutti: D3) e le facciate a
   densità più alta (D5) non ci sono; le tipologie sono scritte a mano nel laboratorio, non dal Concilio (D2); i tasselli non variano per seme; le
