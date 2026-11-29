@@ -851,7 +851,7 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 
 ### Cache implicita
 - **Inglese**: `IMPLICIT_CACHE`, `implicitCacheShare`, `IMPLICIT_CACHE_SHARE`, `CACHE_MEASURED`
-- **Definizione**: la parte del prefisso stabile di una richiesta che Google serve da sé al prezzo della cache, senza che nessuno la scriva; la stima della lobby la conta per modello, misurata sul registro di un mondo che ha giocato (Flash-Lite 0,8, 3.8 Flash 0,25, Argon 0,05, 3.5 Flash 0; un modello non misurato 0,6; T496, ADR-0248). Non è la cache esplicita, che il varco scrive e paga (ADR-0186).
+- **Definizione**: la parte del prefisso stabile di una richiesta che Google serve da sé al prezzo della cache, senza che nessuno la scriva; la stima della lobby la conta per modello, misurata sul registro di un mondo che ha giocato (Flash-Lite 0,8, 3.8 Flash 0,25, Argon 0,05, Neon 0,05, 3.5 Flash 0; un modello non misurato 0,6; T496, ADR-0248). Non è la cache esplicita, che il varco scrive e paga (ADR-0186).
 - **Dove vive**: `src/kernel/coefficients.ts`, `lab/scripts/cache-registro.ts`
 - **Da non usare**: «cache» da sola quando si parla della stima (si dice quale: implicita o esplicita)
 - **Fermo**: nessuno.
@@ -2165,14 +2165,14 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 
 ### Livello dello Scultore
 - **Inglese**: `SculptorTier`, `sculptorTier`, `TIER_MODELS`, `repairSculptorTier`, `sculptorTiers`
-- **Definizione**: la manopola del master che sceglie lo Scultore delle strutture e delle importanti (T398, ADR-0207): `standard` (il predefinito della via), `strong` «performante» (Opus 5.5 su OpenRouter da subito), `max` «massimo» (Fable 5.1 su OpenRouter); sulla via di Google ogni livello è Argon. In `universe.json → ai`, scelta nella Genesi e nella lobby col costo per struttura, ferma a partita in corso, pagata da chi paga la partita.
+- **Definizione**: la manopola del master che sceglie lo Scultore delle strutture e delle importanti (T398, ADR-0207): `standard` (il predefinito della via), `strong` «performante» (Opus 5.5 su OpenRouter da subito), `max` «massimo» (Fable 5.1 su OpenRouter); sulla via di Google ogni livello è Argon, Neon dall'1/12 (ADR-0293). In `universe.json → ai`, scelta nella Genesi e nella lobby col costo per struttura, ferma a partita in corso, pagata da chi paga la partita.
 - **Dove vive**: `src/kernel/agents/sculptor.ts`, `src/kernel/coefficients.ts`, `src/ui/sculptortier.ts`
 - **Da non usare**: «Scultore premium», «qualità dello Scultore», «tier» nei testi italiani
 - **Fermo**: le parole `standard`, `strong`, `max` su disco.
 
 ### Via dei modelli
 - **Inglese**: `AiRoute`, `aiRoute`, `sculptorsOn`
-- **Definizione**: da dove passano le chiamate del Concilio di un mondo: la chiave di Google (`google`), OpenRouter (`openrouter`, `OpenRouterAiModels`) o, per Claude, la via diretta ad Anthropic (`anthropic`, `AiModels.modelsRoute`, ADR-0291); il kernel la sa da ciò con cui scrive e ne fa dipendere lo Scultore delle strutture (Opus 5.5 su OpenRouter dall'1/12, Argon su Google; T397, ADR-0205) e la stima oraria.
+- **Definizione**: da dove passano le chiamate del Concilio di un mondo: la chiave di Google (`google`), OpenRouter (`openrouter`, `OpenRouterAiModels`) o, per Claude, la via diretta ad Anthropic (`anthropic`, `AiModels.modelsRoute`, ADR-0291); il kernel la sa da ciò con cui scrive e ne fa dipendere lo Scultore delle strutture (dall'1/12 Opus 5.5 su OpenRouter e Neon su Google, prima Argon; T397, ADR-0205, ADR-0293) e la stima oraria.
 - **Dove vive**: `src/kernel/agents/sculptor.ts`, `src/kernel/kernel.ts`, `src/kernel/coefficients.ts`
 - **Da non usare**: «provider» (è la tabella degli abbonamenti, `subscription.ts`), «rotta» (è una route del server)
 

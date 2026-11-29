@@ -359,6 +359,9 @@ export const IMPLICIT_CACHE: Readonly<Record<string, number>> = {
   'gemini-3.8-flash': 0.25,
   'gemini-3.5-flash': 0,
   'gemini-4-argon': 0.05,
+  // T577's paid round (`lab/banco/taglie/modelli/neon.md` § 2): 2 calls of 43 read 8 423 tokens each from the cache, 2,2 % of the input, some
+  // 5 % of the prefix; measured on 29/11.
+  'gemini-4-neon': 0.05,
 };
 /** The share of the stable prefix the implicit cache serves on a model (`IMPLICIT_CACHE`, else the unmeasured one). */
 export const implicitCacheShare = (model: string): number => IMPLICIT_CACHE[model] ?? IMPLICIT_CACHE_SHARE;
@@ -428,7 +431,7 @@ export function structureCost(model: string, date?: string): number {
 
 /**
  * The three tiers of the structures' Sculptor as the Genesis and the lobby show them (T398): on a route, on a day, the model a tier writes the
- * structures with and what one of them costs. On Google's route every tier is Argon (only Gemini there).
+ * structures with and what one of them costs. On Google's route every tier is Argon, Neon from 1/12 (only Gemini there).
  */
 export interface TierView {
   tier: SculptorTier;
@@ -463,7 +466,7 @@ export interface HourLine {
  */
 export function hourlyEstimate(ai: AiConfig, date?: string, opts: { decisions?: boolean; guards?: boolean; route?: AiRoute } = {}): { righe: HourLine[]; chiamate: number; dollari: number } {
   const c = repairCoefficients(ai.coefficients);
-  // The structures' Sculptor depends on the route (T397): Argon on Google's, Opus 5.5 on OpenRouter from 1/12.
+  // The structures' Sculptor depends on the route (T397): Argon until 30/11, then Neon on Google's (T590), Opus 5.5 on OpenRouter.
   const sc: SculptorAiModels = sculptorsOn(internalSculptors(ai.sculptors ?? {}), opts.route ?? 'google', date, repairSculptorTier(ai.sculptorTier));
   const actor = repairActor(ai.actor);
   const text = (n: number, task: string | string[]) => n * callCost(ai.textModel, task, date);
@@ -561,5 +564,8 @@ export function hourlyEstimate(ai: AiConfig, date?: string, opts: { decisions?: 
   return { righe: rows, chiamate: Math.round(rows.reduce((s, r) => s + r.chiamate, 0)), dollari: rows.reduce((s, r) => s + r.dollari, 0) };
 }
 
-/** The models the Genesis screen offers: every priced one. */
+/**
+ * The models the Genesis screen offers: every priced one that every route has (`tests/openrouter.test.ts`). Not Gemini 4 Neon (T590): OpenRouter
+ * does not have it, and it is already the default structures' Sculptor on Google's route from 1/12 (`googleStructure`).
+ */
 export const pricedAiModels = (): string[] => ['gemini-3.1-flash-lite', 'gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-3.8-flash', 'gemini-4-argon', 'gemini-3.1-pro-preview'].filter((m) => priceOf(m));

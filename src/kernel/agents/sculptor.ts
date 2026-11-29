@@ -56,6 +56,13 @@ export interface SculptorAiModels {
    */
   openRouterStructure?: string;
   openRouterFrom?: string;
+  /**
+   * The structures and the important ones on Google's route from `googleFrom` (ISO date; T590, ADR-0293): Gemini 4 Neon, which passed 11 times
+   * out of 12 at 0.63 $ a success (T577) where Argon from 1/12 costs 0.74 $ (its price doubles). Only where the master left those as they are,
+   * as `openRouterStructure`; OpenRouter and the direct route to Anthropic stay as they are (Neon is not on OpenRouter).
+   */
+  googleStructure?: string;
+  googleFrom?: string;
 }
 
 /**
@@ -77,15 +84,19 @@ export const DEFAULT_SCULPTORS: SculptorAiModels = {
   importanteFino: '2026-12-01',
   artist: 'gemini-3.5-flash',
   musician: 'gemini-3.8-flash',
-  // From the day Argon's price doubles (T397, D57, T392's round): on OpenRouter the structures go to Opus 5.5; on Google's route Argon stays.
+  // From the day Argon's price doubles (T397, D57, T392's round): on OpenRouter the structures go to Opus 5.5; on Google's route to
+  // Gemini 4 Neon (T590, D/T577: T577's paid round).
   openRouterStructure: 'claude-opus-5-5',
   openRouterFrom: '2026-12-01',
+  googleStructure: 'gemini-4-neon',
+  googleFrom: '2026-12-01',
 };
 
 /**
  * How far the master goes for the structures' Sculptor (T398, D57), chosen at the Genesis and in the lobby, fixed while a match is under way
  * (`ai.sculptorTier`, absent `standard`): `standard` is T397's (Argon, Opus 5.5 on OpenRouter from `openRouterFrom`); `strong` Opus 5.5 on
- * OpenRouter from today; `max` Fable 5.1 on OpenRouter. On Google's route only Gemini: every tier is Argon there. Whoever pays the match pays it.
+ * OpenRouter from today; `max` Fable 5.1 on OpenRouter. On Google's route only Gemini: every tier is Argon there, Neon from `googleFrom` (T590).
+ * Whoever pays the match pays it.
  */
 export type SculptorTier = 'standard' | 'strong' | 'max';
 export const SCULPTOR_TIERS: readonly SculptorTier[] = ['standard', 'strong', 'max'];
@@ -100,7 +111,8 @@ const onGoogle = (model: string): boolean => /^(models\/)?gemini-/.test(model);
 /**
  * The Sculptor's models of a world (T397): the defaults under what the universe says (`ai.sculptors`), then, on OpenRouter from
  * `openRouterFrom`, `openRouterStructure` for the structures and the important ones the master left as the defaults (Low Detail, a model
- * chosen in the lobby stay); on Google's route a model Google does not have goes back to the default (a universe.json written by hand).
+ * chosen in the lobby stay); on Google's route a model Google does not have goes back to the default (a universe.json written by hand), and
+ * from `googleFrom` the defaults are `googleStructure` (T590).
  * A tier above `standard` (T398) puts its model on the structures and the important ones on OpenRouter, whatever the classes say: it is the
  * master's latest word on them; on Google's route it changes nothing.
  */
@@ -108,8 +120,10 @@ export function sculptorsOn(configured: Partial<SculptorAiModels>, route: AiRout
   const m: SculptorAiModels = { ...DEFAULT_SCULPTORS, ...configured };
   const chosen = tier === 'standard' ? undefined : TIER_MODELS[tier];
   for (const k of ['structure', 'important'] as const) {
-    if (route === 'google' && !onGoogle(m[k])) m[k] = DEFAULT_SCULPTORS[k];
-    else if (reachesClaude(route) && chosen) m[k] = chosen;
+    if (route === 'google') {
+      if (!onGoogle(m[k])) m[k] = DEFAULT_SCULPTORS[k];
+      if (m.googleStructure && m.googleFrom && today >= m.googleFrom && m[k] === DEFAULT_SCULPTORS[k]) m[k] = m.googleStructure;
+    } else if (reachesClaude(route) && chosen) m[k] = chosen;
     else if (reachesClaude(route) && m.openRouterStructure && m.openRouterFrom && today >= m.openRouterFrom && m[k] === DEFAULT_SCULPTORS[k]) m[k] = m.openRouterStructure;
   }
   return m;

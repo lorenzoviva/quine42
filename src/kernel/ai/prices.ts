@@ -31,6 +31,9 @@ export const PRICES: Record<string, Price> = {
   // Both with the implicit cache only (no storage: never cached explicitly).
   'gemini-4-carbon': { input: 2.0, output: 10.0, cached: 0.1, until: '2026-12-01', next: { input: 4.0, output: 20.0, cached: 0.2 } },
   'gemini-4-hydrogen': { input: 1.5, output: 7.5, cached: 0.075 },
+  // Read on NEON_READ_ON (T590): Gemini 4 Neon, the structures' Sculptor on Google's route from 1/12 (ADR-0293), the same as the announcement of
+  // 18/11 that T577's bench priced it at; no change said. The implicit cache only (no storage: never cached explicitly).
+  'gemini-4-neon': { input: 3.0, output: 15.0, cached: 0.15 },
   // The storage of an explicit cache (T351): 0.50 $ per million tokens an hour until the end of 2026, then 1.00 $ (read on
   // STORAGE_READ_ON on the pages that copy Google's; to check on the first bill, as the write: see EXPLICIT_CACHE).
   'gemini-3.8-flash': { input: 0.75, output: 3.75, cached: 0.075, storage: 0.5, until: '2027-01-01', next: { input: 1.5, output: 7.5, cached: 0.15, storage: 1.0 } },
@@ -62,6 +65,9 @@ export const FABLE_PRICES_READ_ON = '2026-11-17';
 
 /** When the price of Gemini 3.5 Flash was read on OpenRouter (T395). */
 export const FLASH_3_5_READ_ON = '2026-11-14';
+
+/** When the price of Gemini 4 Neon was read on Google's page (T590, paid tier, Standard). */
+export const NEON_READ_ON = '2026-11-29';
 
 /** When the prices of Gemini 4 Carbon and Hydrogen were read (T391). */
 export const CARBON_HYDROGEN_READ_ON = '2026-11-14';

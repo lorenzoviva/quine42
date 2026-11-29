@@ -9,11 +9,11 @@ import { usd } from '../kernel/ai/prices';
 import { el } from './dom';
 
 /** A model's name as a player reads it. */
-const MODEL_NAMES: Record<string, string> = { 'claude-opus-5-5': 'Opus 5.5', 'claude-fable-5-1': 'Fable 5.1', 'gemini-4-argon': 'Argon' };
+const MODEL_NAMES: Record<string, string> = { 'claude-opus-5-5': 'Opus 5.5', 'claude-fable-5-1': 'Fable 5.1', 'gemini-4-argon': 'Argon', 'gemini-4-neon': 'Neon' };
 export const modelName = (id: string): string => MODEL_NAMES[id] ?? id;
 
 const WHAT: Record<SculptorTier, string> = {
-  standard: 'il predefinito: Argon, e su OpenRouter Opus 5.5 dall’1/12',
+  standard: 'il predefinito: Argon fino al 30/11, dall’1/12 Neon con la chiave di Google e Opus 5.5 su OpenRouter',
   strong: 'Opus 5.5 su OpenRouter da subito',
   max: 'Fable 5.1 su OpenRouter: il più bravo e il più caro',
 };
@@ -28,7 +28,7 @@ export interface TierPicker {
 
 /**
  * The select of the tiers and the note under it. `route`: the route of the world's models where the page knows it (else Google's, where every
- * tier is Argon). `payer`: who pays a structure, in words (the player alone, the master, the common expenses).
+ * tier is the same Gemini: Argon, Neon from 1/12). `payer`: who pays a structure, in words (the player alone, the master, the common expenses).
  */
 export function tierPicker(id: string, value: SculptorTier, route: AiRoute | undefined, onChange: () => void): TierPicker {
   const select = el('select', { id }, ...(Object.keys(TIER_NAMES) as SculptorTier[]).map((t) => el('option', { value: t }, TIER_NAMES[t]))) as HTMLSelectElement;
@@ -44,7 +44,7 @@ export function tierPicker(id: string, value: SculptorTier, route: AiRoute | und
     const onGoogle = (route ?? 'google') === 'google';
     note.textContent =
       `Scultore delle strutture ${chosen.name}: ${WHAT[chosen.tier]}. ` +
-      (onGoogle ? 'Questo mondo va con la chiave di Google, che ha solo i Gemini: ogni scelta scrive le strutture con Argon e costa uguale. ' : '') +
+      (onGoogle ? `Questo mondo va con la chiave di Google, che ha solo i Gemini: ogni scelta scrive le strutture con ${modelName(chosen.model)} e costa uguale. ` : '') +
       `Una struttura di un concetto nuovo costa circa ${usd(chosen.perStructure)} con ${modelName(chosen.model)}; ${payer}`;
   };
   select.onchange = onChange;

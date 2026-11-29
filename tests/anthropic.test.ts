@@ -159,7 +159,8 @@ describe('la scelta della via', () => {
     expect(sculptorsOn({}, 'anthropic', '2026-11-28').structure).toBe('gemini-4-argon');
     expect(sculptorsOn({}, 'anthropic', '2026-11-28', 'strong').structure).toBe('claude-opus-5-5');
     expect(sculptorsOn({}, 'anthropic', '2026-11-28', 'max').important).toBe('claude-fable-5-1');
-    expect(sculptorsOn({}, 'google', '2026-12-01', 'max').structure).toBe('gemini-4-argon');
+    expect(sculptorsOn({}, 'google', '2026-12-01', 'max').structure).toBe('gemini-4-neon');
+    expect(sculptorsOn({}, 'google', '2026-11-30', 'max').structure).toBe('gemini-4-argon');
   });
 });
 

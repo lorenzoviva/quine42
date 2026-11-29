@@ -63,11 +63,11 @@ describe('lo Scultore delle strutture per via e per data', () => {
   const structure = classOf('structure')!;
   const req = { id: 'struttura-forte-huge', nome: 'forte', aspetto: 'un forte', classe: 'structure', taglia: 'huge' as const };
 
-  it('su Google sempre Argon; su OpenRouter Argon fino al 30/11 e Opus dall’1/12, anche per le importanti', () => {
-    for (const day of ['2026-11-16', '2026-12-01', '2027-03-01']) {
+  it('su Google Argon fino al 30/11 e Neon dall’1/12 (T590); su OpenRouter Argon fino al 30/11 e Opus dall’1/12, anche per le importanti', () => {
+    for (const [day, model] of [['2026-11-16', 'gemini-4-argon'], ['2026-11-30', 'gemini-4-argon'], ['2026-12-01', 'gemini-4-neon'], ['2027-03-01', 'gemini-4-neon']]) {
       const g = sculptorsOn({}, 'google', day);
-      expect(modelFor(req, structure, g, day), day).toBe('gemini-4-argon');
-      expect(modelFor({ ...req, taglia: 'large' }, structure, g, day), day).toBe('gemini-4-argon');
+      expect(modelFor(req, structure, g, day), day).toBe(model);
+      expect(modelFor({ ...req, taglia: 'large' }, structure, g, day), day).toBe(model);
     }
     expect(modelFor(req, structure, sculptorsOn({}, 'openrouter', '2026-11-30'), '2026-11-30')).toBe('gemini-4-argon');
     const or = sculptorsOn({}, 'openrouter', '2026-12-01');
@@ -88,14 +88,15 @@ describe('lo Scultore delle strutture per via e per data', () => {
   });
 
   it('sulla via di Google un modello che Google non ha torna al predefinito (un universe.json scritto a mano)', () => {
-    expect(sculptorsOn({ structure: OPUS, important: OPUS }, 'google', '2026-12-02')).toMatchObject({ structure: 'gemini-4-argon', important: 'gemini-4-argon' });
+    expect(sculptorsOn({ structure: OPUS, important: OPUS }, 'google', '2026-11-30')).toMatchObject({ structure: 'gemini-4-argon', important: 'gemini-4-argon' });
+    expect(sculptorsOn({ structure: OPUS, important: OPUS }, 'google', '2026-12-02')).toMatchObject({ structure: 'gemini-4-neon', important: 'gemini-4-neon' });
   });
 
   it('il kernel sa la sua via: OpenRouter con l’adattatore, Google altrimenti', async () => {
     const boot = (ai: Kernel['ai']) => Kernel.boot({ files: bundledFiles, store: memoryStore(), ai });
     const offline = await boot(new MockAiModels());
     expect(offline.aiRoute()).toBe('google');
-    expect(offline.sculptors().structure).toBe('gemini-4-argon');
+    expect(offline.sculptors().structure).toBe(sculptorsOn({}, 'google').structure);
     const or = await boot(new OpenRouterAiModels({ textModel: 'gemini-3.1-flash-lite', limits: { text: 0 }, fetchImpl: (async () => new Response('{}', { status: 500 })) as unknown as typeof fetch }));
     expect(or.aiRoute()).toBe('openrouter');
     const today = new Date().toISOString().slice(0, 10);
@@ -133,13 +134,13 @@ describe('la stima oraria conta lo Scultore delle strutture della via', () => {
     expect(lite.dollari).toBeLessThan(argon.dollari);
   });
 
-  it('prima dell’1/12 OpenRouter costa come Google; dopo, Opus al prezzo di Argon raddoppiato, con più prefisso dalla cache', () => {
+  it('prima dell’1/12 OpenRouter costa come Google; dopo, Opus su OpenRouter e Neon su Google (T590), che costa meno', () => {
     expect(hourlyEstimate(ai, '2026-11-16', { route: 'openrouter' }).dollari).toBeCloseTo(hourlyEstimate(ai, '2026-11-16').dollari, 9);
     const google = hourlyEstimate(ai, '2026-12-02');
     const or = hourlyEstimate(ai, '2026-12-02', { route: 'openrouter' });
-    // The same list price from 1/12; Argon serves almost nothing from the implicit cache (T496), Opus reads its marked prefix (T468, T473).
-    expect(or.dollari).toBeLessThan(google.dollari);
-    expect(or.dollari).toBeGreaterThan(google.dollari * 0.9);
+    // From 1/12 Neon (3 / 15 $) on Google's route, Opus (4 / 20 $) on OpenRouter, which reads more of its marked prefix (T468, T473): a little more.
+    expect(or.dollari).toBeGreaterThan(google.dollari);
+    expect(or.dollari).toBeLessThan(google.dollari * 1.2);
     expect(or.chiamate).toBe(google.chiamate);
   });
 });
