@@ -7510,7 +7510,7 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Dipende da: T595.
 
 ### T598 · Studio: il sottosuolo a blocchi (fogne e metropolitana esplorabili) — `da fare`
-- Pipeline: claude · sforzo high · stima 4% · priorità 3
+- Pipeline: claude · sforzo high · stima 4% · approvato · priorità 3
 - Step: 44
 - Contesto: proposta dell'autore a D6 di T568 (29/11, `docs/userchats/to-do-2026-11-29.md`): il sottosuolo gestito con la massa come i blocchi, perché gli spazi sotterranei non si sovrappongano (in neapolis fogne e metropolitana esplorabili). Cantine e strati di oggi: ADR-0249, ADR-0253, `docs/architettura-dettagli.md#sotterranei`. Proposta dell'orchestratore, da approvare.
 - Cosa fare: in `lab/` e senza chiamate: una massa del sottosuolo per blocco (cantine, fogne, gallerie e stazioni della metropolitana) che non si sovrappongono e si collegano a scale e tombini della superficie, col set strutturale di T591; misure (regola 10, tempi, memoria); studio con la catena e le domande in `domande/T598.md`.

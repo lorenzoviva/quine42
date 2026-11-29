@@ -3,7 +3,7 @@
 > La fotografia che l'orchestratore riscrive e che chi lo sostituisce legge per prima (`orchestra.md`, punto 7): sotto le 75 righe, niente diario.
 > Gli eventi sono in [`orchestrazione.md`](orchestrazione.md).
 
-Aggiornato il 29/11/2026 03:10 CET, epoca 817 (claude). Crediti: vedi `stato`.
+Aggiornato il 29/11/2026 03:15 CET, epoca 818 (claude). Crediti: vedi `stato`.
 
 ## Stato attuale
 
@@ -27,7 +27,7 @@ Aggiornato il 29/11/2026 03:10 CET, epoca 817 (claude). Crediti: vedi `stato`.
 - **Chiuse il 28/11:** D/T516 (opzione 1, T576; giro Neon via API col tetto di 10 $ → **T577**, claude p1), D/T524 (tutte le proposte → catena **T578-T584**, p3, quasi tutta su hydrogen), D/T530 (non era aperta: decisa in D/T500, spiegata in `domande/T530.md`).
 - Restano D3.4 (Fase VI), T45f (`domande/T45f.md`) e V1-V12 di D35 prima del lancio.
 
-- **Chiesta all'autore (29/11 03:10, rivista col reset):** la catena M (~40 %) entra nella settimana col reset → prima M (T591-T596 a p1, ~10-12 ore di catena), poi rigenerare dal seme coi ~36 $ API già con le strutture modulari; termine di sicurezza: se T595 non è integrato entro il 30/11 alle 22:00 CET si rigenera comunque; niente `--rigenera` della casa comune (M la sostituisce); T598 da approvare.
+- **Decisa dall'autore (29/11 03:15):** prima la catena M (T591-T595 a p1), poi la rigenerazione dal seme coi ~36 $ API già con le strutture modulari; termine di sicurezza: T595 non integrato entro il 30/11 22:00 CET → si rigenera comunque; niente `--rigenera` della casa comune. **Quali universi e con che tetto li decide l'autore dopo: niente task.** T598 approvato a p3. L'autore: le stime di tempo dell'orchestratore sono pessimistiche; se domani mattina M è indietro forza lui la mano, non preoccuparsene.
 - **D/T559 chiusa (28/11):** set di T559 bocciati, T543 resta il riferimento; quinta prova **T568** (claude, max, p0), domande solo alla fine in `domande/T568.md`; nel blocco la premessa dell'autore sulla **massa per universo** (neapolis come T543 + villette e grattacieli brutalisti; aurora ≤ 3 piani, edifici staccati con vialetto e giardinetto; steampunk via di mezzo).
 - **T569** (claude, high, p1, approvato): il generatore fuori dai posti della CLI, non cede ai task, tolta la condizione dell'avanzo (richiesta dell'autore 28/11); vale al riavvio dell'orchestra.
 - **Generazione sui crediti API (sì dell’autore 28/11):** `api: true`, `tettoApi` 100 $, rigenera modelli giro `a1` di neapolis, aurora, orichalcum, sidera, mesa (tag `prima-della-rigenerazione-a1`); riacceso al riavvio (28/11 15:35 CET), riprende neapolis (8,82 $ spesi).
