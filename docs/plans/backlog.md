@@ -7586,7 +7586,7 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Quando è fatto: commit su `task/T604`. Sicurezza: da dire nell'esito (tocca `src/session/`).
 - Dipende da: T600.
 
-### T605 · Integrare T600 nel base (conflitto in `src/session/files.ts`, kernel 0.12.8 già preso da T592 via T603) — `da fare`
+### T605 · Integrare T600 nel base (conflitto in `src/session/files.ts`, kernel 0.12.8 già preso da T592 via T603) — `fatto` (`bd4fe798`)
 - Pipeline: claude · sforzo medium · stima 2% · approvato · priorità 0
 - Step: 45
 - Contesto: `integra T600` (C10, la copertura dei terreni in multigiocatore) si è fermato su un conflitto in `src/session/files.ts`. Nel frattempo è entrato T592 via T603 (il complesso nel gioco, ADR-0297, kernel **0.12.8**), che tocca anche lui ciò che esce verso i client. Nasce da T600: `dossier T600`, `traccia T600`. Regola 8f: ciò che esce è un elenco.
@@ -7595,3 +7595,4 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Browser: no (T600 è già stato verificato nel browser).
 - Quando è fatto: commit su `task/T605`; poi l'orchestratore integra T605, e `integra T600` toglie worktree e branch. Sicurezza: da dire nell'esito (tocca `src/session/`).
 - Dipende da: —
+- Esito: merge di `task/T600` in `task/T605` con il conflitto in `src/session/files.ts` risolto (campi dei complessi di T592 e `coverByName`/copertura di T600 insieme), kernel 0.12.9 nei tre file e nella riga dei dettagli; typecheck e suite intera verdi coi turni (352 file, 4581 test, `tests/copertura-in-molti.test.ts` e `tests/sicurezza/` compresi); nessuna verifica nel browser (non richiesta, T600 era già verificato); sicurezza: nessuna superficie nuova (solo campi di aspetto dei terreni e un campo del manifest negli elenchi di uscita, nessuna rotta).
