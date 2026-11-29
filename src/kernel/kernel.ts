@@ -22,9 +22,9 @@ import { DOCK_NEAR, dockOf, islandAtTile, islandOf, islandDraft, islandOfPlace, 
 import { DROWNED, swimTick, TOO_LOADED, TOO_LOADED_EVERY, tooLoadedToSwim } from './swim';
 import { AIR_AGAIN, airOf, ASPHYXIATED, breathOf, breathTick, FULL_OXYGEN, NO_AIR } from './air';
 import { themeOfText } from './themes';
-import { COMPLEX_LIMITS, complexErrors, complexModelId, complexModuleOf, complexSeed, groundTiles, massingFor, moduleFiles, quarterOf, settles, type ComplexModule, type MassingSpec, type QuarterSpec } from './complex';
+import { bandQuarterRule, COMPLEX_DRAW, COMPLEX_LIMITS, complexDrawn, complexErrors, complexModelId, complexModuleOf, complexSeed, groundTiles, massingFor, moduleFiles, quarterOf, quartersOfBand, settles, type ComplexModule, type MassingSpec, type QuarterSpec } from './complex';
 import { MASSING_GUIDE_PATH, MASSING_TASK, writeMassing } from './agents/architect';
-import { BRICK_TASK, chooseQuarter, MASSING_WRITE_TASK, QUARTER_TASK, ruleQuarter, TYPOLOGY_FORMS_TASK, TYPOLOGY_PALETTE_TASK, writeBrick, writeTypology, type QuarterChoice } from './agents/quarters';
+import { BRICK_TASK, chooseQuarter, MASSING_WRITE_TASK, QUARTER_TASK, ruleQuarter, simpleName, TYPOLOGY_FORMS_TASK, TYPOLOGY_PALETTE_TASK, writeBrick, writeTypology, type QuarterChoice } from './agents/quarters';
 import { BRICK_LIMITS, type BrickSpec } from './bricks';
 import { Repo, memoryStore, type Commit, type KeyValueStore } from './repo';
 import { councilMayWrite } from './paths';
@@ -2785,9 +2785,9 @@ export class Kernel {
   private complexModuleRead?: { files: FileMap; mod?: ComplexModule };
 
   /** How often a new place with houses is a complex (T592), from how far from the start, how many of them are of a block of 2 × 2. */
-  static COMPLEX_CHANCE = 0.3;
-  static COMPLEX_FROM = 2;
-  static COMPLEX_BLOCKS = 0.35;
+  static COMPLEX_CHANCE: number = COMPLEX_DRAW.chance;
+  static COMPLEX_FROM: number = COMPLEX_DRAW.from;
+  static COMPLEX_BLOCKS: number = COMPLEX_DRAW.blocks;
 
   /**
    * A new plan in a world that builds complexes (T592, ADR-0297; `universe.json → complexes`): a place far enough from the start whose environment
@@ -2801,20 +2801,80 @@ export class Kernel {
   private async askComplex(ch: Chunk, plan: ChunkPlan): Promise<void> {
     if (plan.structures?.some((s) => s.complex !== undefined || s.quarter !== undefined)) plan.structures = plan.structures.map((s) => readStructure({ ...s, complex: undefined, quarter: undefined }));
     if (this.mirror || this.config.complexes !== true) return;
-    if (!this.complexModule() || Math.max(Math.abs(ch.cx), Math.abs(ch.cy)) < Kernel.COMPLEX_FROM || this.masterRegionOf(ch) || Kernel.asksGargantuan(plan)) return;
+    if (!this.complexModule() || !this.complexFar(ch) || this.masterRegionOf(ch) || Kernel.asksGargantuan(plan)) return;
     const seed = this.config.seed;
-    if ((hash32(seed, ch.cx, ch.cy, 5920) % 1000) / 1000 >= Kernel.COMPLEX_CHANCE) return;
+    const drawn = complexDrawn(seed, ch.cx, ch.cy, Kernel.COMPLEX_CHANCE, Kernel.COMPLEX_BLOCKS);
+    if (!drawn) return;
+    const first = (m: MassingSpec | undefined, quarter?: QuarterSpec) => {
+      if (m) plan.structures = [{ concept: m.concept, complex: m.name, ...(quarter ? { quarter: quarter.name } : {}), seed: complexSeed(seed, ch.cx, ch.cy) }, ...(plan.structures ?? []).map(readStructure)];
+    };
+    // A station of the void (T597, M7): a place all of its floor is a hall of the station, whatever the Cartographer made of it; its massing
+    // the station's (never a town's), on the lot of the place. An asteroid, and the void between, never.
+    if (this.config.nature.geography === 'void' && this.bandOf(ch.cx) === 0) {
+      const under = this.islandUnder(ch);
+      if (under?.island.body !== 'station' || !ch.draft || [...new Set(ch.draft)].some((c) => isVoid(this.palette[c]))) return;
+      const mod = this.complexModule();
+      if (mod) first(massingFor(mod, 'lot', drawn.pick, undefined, 'station'));
+      return;
+    }
     // A settlement: its environment says houses, a village, a quarter (never a castle, a temple, a tower, an interior).
     if (!settles(this.content.layouts[plan.layout])) return;
     const quarter = await this.quarterFor(ch);
     // The module as the quarter left it (it may have grown).
     const mod = this.complexModule();
     if (!mod) return;
-    const block = (hash32(seed, ch.cx, ch.cy, 5922) % 1000) / 1000 < Kernel.COMPLEX_BLOCKS;
-    const pick = hash32(seed, ch.cx, ch.cy, 5921);
-    const m = (block ? massingFor(mod, 'block', pick, quarter) : undefined) ?? massingFor(mod, 'lot', pick, quarter);
-    if (!m) return;
-    plan.structures = [{ concept: m.concept, complex: m.name, ...(quarter ? { quarter: quarter.name } : {}), seed: complexSeed(seed, ch.cx, ch.cy) }, ...(plan.structures ?? []).map(readStructure)];
+    first((drawn.block ? massingFor(mod, 'block', drawn.pick, quarter) : undefined) ?? massingFor(mod, 'lot', drawn.pick, quarter), quarter);
+  }
+
+  /**
+   * Whether a place is far enough for a complex (T592, T597): from the start of the world, and on a planet from its landing (the spaceport and
+   * the places around it stay the kernel's and the Cartographer's).
+   */
+  private complexFar(ch: Pick<Chunk, 'cx' | 'cy'>): boolean {
+    if (Math.max(Math.abs(ch.cx), Math.abs(ch.cy)) < Kernel.COMPLEX_FROM) return false;
+    const band = this.bandOf(ch.cx);
+    return !band || Math.max(Math.abs(ch.cx - planetPlace(band, this.config.chunkSize)), Math.abs(ch.cy)) >= Kernel.COMPLEX_FROM;
+  }
+
+  /** The band whose quarters a place draws (T597): its planet's, the orbit's (0), or none in a world without planets. */
+  private quarterBand(cx: number): number | undefined {
+    return this.planets().length ? this.bandOf(cx) : undefined;
+  }
+
+  /** The share of the places the seed draws a complex at that the globe of a planet guesses settled, until they are planned (T597). */
+  static GLOBE_SETTLED = 0.4;
+
+  /**
+   * What the globe of a planet paints at a tile of it (T597, M7; the study's § 9: the massing is a function of the seed and of the place, so
+   * the coarse levels of the globe paint the complexes without weaving anything), in the planet's own coordinates as `planetTile`: the
+   * massing a place there has or would have (the plan of a place planned and loaded; else the seed's draw, `complexDrawn`, on a share
+   * `GLOBE_SETTLED` of the places, as the planet's quarter would weigh it), how many storeys and the colour of its walls. Undefined where no
+   * complex stands. Rendering only: it neither counts nor writes anything.
+   */
+  planetComplexAt(k: number, x: number, y: number): { storeys: number; storey: number; color: string } | undefined {
+    const mod = this.config.complexes === true ? this.complexModule() : undefined;
+    if (!mod || k < 1 || k > this.planets().length || !Number.isFinite(x) || !Number.isFinite(y)) return undefined;
+    const S = this.config.chunkSize;
+    const ch = { cx: planetPlace(k, S) + Math.floor(x / S), cy: Math.floor(y / S) };
+    if (!this.complexFar(ch)) return undefined;
+    const quarter = quartersOfBand(mod, k)[0];
+    const planned = this.chunks.get(`${ch.cx},${ch.cy}`)?.plan;
+    let m: MassingSpec | undefined;
+    let wear: string | undefined;
+    if (planned) {
+      const s = (planned.structures ?? []).map(readStructure).find((r) => r.complex !== undefined);
+      m = s && mod.massings.find((x) => x.name === s.complex);
+      wear = s?.quarter;
+    } else {
+      const drawn = complexDrawn(this.config.seed, ch.cx, ch.cy, Kernel.COMPLEX_CHANCE, Kernel.COMPLEX_BLOCKS);
+      if (!drawn || (hash32(this.config.seed, ch.cx, ch.cy, 5973) % 1000) / 1000 >= Kernel.GLOBE_SETTLED) return undefined;
+      m = (drawn.block ? massingFor(mod, 'block', drawn.pick, quarter) : undefined) ?? massingFor(mod, 'lot', drawn.pick, quarter);
+    }
+    if (!m) return undefined;
+    // The walls of the typology the quarter weighs most (the module's first if none): what a complex looks like from far.
+    const weights = quarterOf(mod, wear)?.typologies ?? quarter?.typologies ?? {};
+    const t = [...mod.typologies].sort((a, b) => (weights[b.id] ?? 0) - (weights[a.id] ?? 0))[0];
+    return { storeys: Math.max(1, m.layers - 1), storey: mod.storey, color: `#${t?.palette.wall ?? '9a948a'}` };
   }
 
   /** The choices of a quarter under way, by region (T595): the places of a region planned together wait for one choice. */
@@ -2826,16 +2886,28 @@ export class Kernel {
    */
   private async quarterFor(ch: Pick<Chunk, 'cx' | 'cy'>): Promise<QuarterSpec | undefined> {
     const mod = this.complexModule();
+    if (!mod) return undefined;
+    // On a planet (T597, M7; D11 A to T568) its own quarters: a region's of its band, else the planet's first; never one of the land or of
+    // another planet.
+    const band = this.quarterBand(ch.cx);
     const region = regionAt(this.atlasNow(), ch.cx, ch.cy);
-    if (!mod || !region) return undefined;
-    const known = quarterOf(mod, region.quarter);
-    if (known) return known;
-    let asked = this.quarterAsks.get(region.id);
+    if (!region && band === undefined) return undefined;
+    const known = region ? quarterOf(mod, region.quarter) : quartersOfBand(mod, band)[0];
+    if (known && known.band === band) return known;
+    const asker: Region = region ?? this.bandRegion(band!);
+    let asked = this.quarterAsks.get(asker.id);
     if (!asked) {
-      asked = this.chooseRegionQuarter(region).finally(() => this.quarterAsks.delete(region.id));
-      this.quarterAsks.set(region.id, asked);
+      asked = this.chooseRegionQuarter(asker, band).finally(() => this.quarterAsks.delete(asker.id));
+      this.quarterAsks.set(asker.id, asked);
     }
     return asked;
+  }
+
+  /** A planet as the Cartographer is told it when it chooses the planet's quarter (T597): no region of the atlas, the planet itself. */
+  private bandRegion(band: number): Region {
+    const n = natureOfBand(this.config.nature, band);
+    const name = destinations(this.config.nature, this.config.seed, languageOf(this.files)).find((d) => d.band === band)?.name ?? `${band}`;
+    return { id: `band:${band}`, name, description: `un pianeta (${n.geography}, cielo ${n.sky}): la colonia e le sue città`, environment: '', center: [planetPlace(band, this.config.chunkSize), 0], radius: 0 } as Region;
   }
 
   /**
@@ -2845,20 +2917,33 @@ export class Kernel {
    * without it (a quarter left with nothing to draw is not written: the kernel's rule then). The quarter, what grew and the region's choice
    * (`Region.quarter` in the atlas) are one commit of the Council; a quarter written is never changed.
    */
-  private async chooseRegionQuarter(region: Region): Promise<QuarterSpec | undefined> {
+  private async chooseRegionQuarter(region: Region, band?: number): Promise<QuarterSpec | undefined> {
     const mod = this.complexModule();
     if (!mod) return undefined;
     const chosen: Record<string, number> = {};
     for (const r of this.atlasNow().regions) if (r?.quarter) chosen[r.quarter] = (chosen[r.quarter] ?? 0) + 1;
     const world = bibleHead(readBible(this.repo.working)) || (this.repo.working[this.config.theme] ?? '');
     const env = this.content.layouts[region.environment];
+    // What the Cartographer chooses among (T597): the quarters of the band (a planet's own, or the land's in a world without planets), the
+    // massings of the towns (a station's is the kernel's).
+    const view: ComplexModule = { ...mod, quarters: quartersOfBand(mod, band), massings: mod.massings.filter((m) => !m.body) };
     let choice: QuarterChoice | undefined;
     try {
-      choice = await chooseQuarter(this.council, { mod, region: { id: region.id, name: region.name, description: region.description, ...(env?.name ? { environment: env.name } : {}) }, world, grow: this.newStructureAllowed(), chosen });
+      choice = await chooseQuarter(this.council, { mod: view, region: { id: region.id, name: region.name, description: region.description, ...(env?.name ? { environment: env.name } : {}) }, world, grow: this.newStructureAllowed(), chosen });
     } catch (e) {
       this.council.say('kernel', 'errore', `il quartiere di «${region.name}»: ${(e as Error).message}`, 'cartographer', QUARTER_TASK);
     }
+    // A planet without a quarter of its own and no answer that holds (the local models): the kernel's, a quarter of the land drawn again for it.
+    if (!choice && band !== undefined) {
+      const rule = bandQuarterRule(mod, band, this.bandSeed(band), band ? `le città di ${region.name}` : undefined);
+      if (rule) choice = { quarter: rule, fresh: true };
+    }
     if (!choice) return undefined;
+    // A new quarter is of its band, its name never one the module has.
+    if (choice.fresh) {
+      const taken = new Set(mod.quarters.map((q) => q.name));
+      choice = { ...choice, quarter: { ...choice.quarter, name: taken.has(choice.quarter.name) ? simpleName(choice.quarter.name, taken) : choice.quarter.name, ...(band !== undefined ? { band } : {}) } };
+    }
     const path = `${mod.dir}manifest.json`;
     let quarter = choice.quarter;
     let written = false;
@@ -2878,7 +2963,7 @@ export class Kernel {
       if (errors.length) {
         this.council.say('kernel', 'scarta', `quartiere «${quarter.concept}» di «${region.name}»: ${errors.slice(0, 3).join('; ')}`, 'cartographer', QUARTER_TASK);
         this.noteShortfall({ request: `il quartiere di «${region.name}»`, agent: 'cartographer', task: QUARTER_TASK, outcome: 'invalid', reason: errors.slice(0, 3).join('; ') });
-        const rule = ruleQuarter(mod, region.id);
+        const rule = band !== undefined ? quartersOfBand(mod, band)[0] : ruleQuarter(view, region.id);
         if (!rule) return undefined;
         quarter = rule;
       } else {

@@ -9,7 +9,7 @@
 
 import type { Schema } from '../ai/models';
 import { BUILDING_USES, ROOM_USES, type BuildingUse, type RoomUse } from '../brickfabric';
-import { complexSet, COMPLEX_LIMITS, PALETTE_KEYS, PLINTHS, proveTypology, quartersErrors, STAIRWELLS, typologiesErrors, WINDOW_KINDS, type ComplexModule, type QuarterSpec, type TypologyPalette, type TypologySpec } from '../complex';
+import { complexSet, COMPLEX_LIMITS, PALETTE_KEYS, PLINTHS, ROOF_SHAPES, proveTypology, quartersErrors, STAIRWELLS, typologiesErrors, WINDOW_KINDS, type ComplexModule, type QuarterSpec, type TypologyPalette, type TypologySpec } from '../complex';
 import { BRICK_PROPS, brickSetErrors, loadBricks, propBox, VARIANT_FAMILIES, variantProblems, type Brick, type BrickProp, type BrickSet, type BrickSetSpec, type BrickSpec } from '../bricks';
 import { walkBrick } from '../brickproof';
 import { propPlace, type PropPlace } from '../complexprops';
@@ -249,7 +249,7 @@ export function formsSchema(): Schema {
       cornice: { type: 'STRING', enum: ['cornice', 'plain', 'eaves', 'none'] },
       plinth: { type: 'STRING', enum: [...PLINTHS] },
       ground: { type: 'STRING', enum: ['shops', 'dwelling', 'pilotis'], description: 'the ground storey: shops (a shop wants it), rooms, or pillars' },
-      roof: { type: 'STRING', enum: ['pitched', 'hipped'] },
+      roof: { type: 'STRING', enum: [...ROOF_SHAPES] },
       slope: { type: 'STRING', enum: ['1', '0.5'] },
       dormers: { type: 'BOOLEAN' },
       chimneys: { type: 'INTEGER', description: '0 to 4' },
@@ -314,7 +314,7 @@ export function readForms(raw: unknown): TypologyForms {
     cornice: pick(a.cornice, ['cornice', 'plain', 'eaves', 'none'] as const, 'plain'),
     plinth: pick(a.plinth, PLINTHS, 'none'),
     ground: pick(a.ground, ['shops', 'dwelling', 'pilotis'] as const, 'dwelling'),
-    roof: pick(a.roof, ['pitched', 'hipped'] as const, 'pitched'),
+    roof: pick(a.roof, ROOF_SHAPES, 'pitched'),
     slope: slope === 0.5 ? 0.5 : 1,
     dormers: bool(a.dormers),
     chimneys: int(a.chimneys, 0, 4, 1),

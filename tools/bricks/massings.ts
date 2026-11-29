@@ -316,6 +316,53 @@ export function towerXml(draw: Draw, floors: number): string {
 </sequence>`;
 }
 
+// ---------------------------------------------------------------- the station of the void (T597, M7)
+
+/**
+ * A station of the void (T597, M7; D11 A to T568; ADR-0233: a station is a squared land of floor in the void): on the lot of one of its
+ * places, the domed hall (3 × 3 bays, two storeys, the core inside, its dome the roof), the low modules of the hull beside it (`modules`, at
+ * most two, never where the setting wants every building of two storeys), apart by the decks; from every building a pier runs straight
+ * out to the edge of the lot, to the station's floor around. The open bays a yard of plates, or (`green`) the gardens of the station.
+ */
+export function stationXml(hall: Draw, hull: Draw | undefined, o: { modules: number; green: boolean; piers: number }): string {
+  const halls = choiceXml(hall, ['b'], {}, 1);
+  const hulls = hull ? choiceXml(hull, ['a']) : undefined;
+  return `<sequence values="ASUOYGHBRFqQjJLabdDe${halls.symbols}${hulls?.symbols ?? ''}" symmetry="(xy)">
+  <!-- the domed hall first, its core inside -->
+  <one steps="1">
+    ${placeRule(['bbb', 'dbb', 'Dbb'], 1)}
+  </one>${hull && o.modules ? `
+  <!-- the modules of the hull, where there is room, apart -->
+  <one steps="${o.modules}">
+    ${placeRule(['aa', 'aa'], 1)}
+    ${placeRule(['aaa'], 1)}
+    ${placeRule(['aa'], 1)}
+  </one>` : ''}
+  <!-- the piers: from a side of a building straight out to the ring (the station around), a head that walks and leaves the deck behind -->
+  <one steps="${o.piers}">
+    <rule in="[abdD]U" out="*e"/>
+  </one>
+  <one in="[abdDL]eU" out="*Le"/>
+  <prl in="e" out="L"/>
+  <!-- the layer of the buildings: the hall's core is the hall's -->
+  <prl>
+    ${copyRules({ a: 'a', b: 'b', d: 'b', D: 'b' }, 5)}
+  </prl>
+  <!-- up: the hall two storeys and the slab of its dome, the core to its top; a module a storey and its low roof -->
+  <prl>
+    <rule in="${col(['a', 'A'])}" out="${col(['H', 'F'])}"/>
+    <rule in="${col(['b', 'A', 'A'])}" out="${col(['H', 'B', 'F'])}"/>
+    <rule in="${col(['d', 'A', 'A'])}" out="${col(['q', 'j', 'F'])}"/>
+    <rule in="${col(['D', 'A', 'A'])}" out="${col(['Q', 'J', 'F'])}"/>
+  </prl>
+  <prl in="U" out="${o.green ? 'G' : 'Y'}"/>
+  <prl in="O" out="S"/>
+  <prl in="L" out="S"/>
+  <!-- the choice: once per building, the hall's typologies and the hull's -->
+  ${halls.xml}${hulls ? `\n  ${hulls.xml}` : ''}
+</sequence>`;
+}
+
 // ---------------------------------------------------------------- the typologies (T568's, the values in English)
 
 export interface ToolTypology {
@@ -333,7 +380,7 @@ export interface ToolTypology {
   cornice: 'cornice' | 'plain' | 'eaves' | 'none';
   plinth: 'basalt' | 'rusticated' | 'stone' | 'brick' | 'none';
   ground: 'shops' | 'dwelling' | 'pilotis';
-  roof: 'pitched' | 'hipped';
+  roof: 'pitched' | 'hipped' | 'dome';
   slope: 1 | 0.5;
   dormers: boolean;
   chimneys: number;
@@ -410,7 +457,25 @@ const STEAMPUNK: ToolTypology[] = [
   { ...BASE, id: 'albergo-ghisa', name: 'albergo di mattoni gialli e ghisa, finestre incorniciate, balconi di ferro a ogni piano, tetto d’ardesia', use: 'inn', window: 'framed', width: 10, height: 16, sill: 7, balconies: 'all', cornice: 'cornice', plinth: 'stone', roof: 'hipped', slope: 1, texture: 'brick', chimneys: 2, signs: true, rooms: { ground: ['tavern', 'kitchen', 'storeroom'] }, palette: P({ wall: 'b89058', wall2: '4e4842', trim: '2b2b2b', roof: '5a5a5e', roof2: '4c4c50', frame: '2b2b2b', shutter: '2b2b2b', terrace: '6a5a4a', core: 'a88050', slab: '4e3e30' }) },
 ];
 
-export const TYPOLOGIES: Record<Setting, ToolTypology[]> = { neapolis: NEAPOLIS, aurora: AURORA, steampunk: STEAMPUNK };
+/**
+ * The typologies of the stations of the void (T597, M7), after every setting's own (so the programs of before keep their indices): the domed
+ * hall, its dome of panes, and the module of the hull with its portholes; in the colours of the setting.
+ */
+const STATION: Record<Setting, ToolTypology[]> = {
+  neapolis: [
+    { ...BASE, id: 'stazione-cupola', name: 'sala della stazione: pannelli di cemento chiaro, vetrate, la cupola di vetro azzurro', use: 'dwelling', window: 'glazing', width: 20, height: 20, sill: 5, courses: false, cornice: 'none', roof: 'dome', slope: 1, chimneys: 0, texture: 'concrete', mezzanine: false, palette: P({ wall: 'c8c6c0', wall2: 'a8a6a0', trim: '68666a', roof: '86aec4', roof2: '6e98b0', frame: '303438', terrace: 'b8b6b0', core: 'bcbab4', accent: 'd08a3a' }) },
+    { ...BASE, id: 'stazione-modulo', name: 'modulo dello scafo: pannelli chiari a strisce arancio, finestre quadrate incorniciate', use: 'dwelling', window: 'framed', width: 10, height: 12, sill: 9, courses: true, cornice: 'none', roof: 'hipped', slope: 0.5, chimneys: 0, texture: 'concrete', mezzanine: false, palette: P({ wall: 'd4d2cc', wall2: 'b4b2ac', trim: 'c87a34', roof: '8a8c90', roof2: '7c7e82', frame: '303438', terrace: 'b8b6b0', core: 'c4c2bc', accent: 'c87a34' }) },
+  ],
+  aurora: [
+    { ...BASE, id: 'stazione-cupola', name: 'sala della stazione di pietra chiara, finestre ad arco, la cupola di rame', use: 'dwelling', window: 'arched', width: 8, height: 13, sill: 9, courses: false, cornice: 'eaves', roof: 'dome', slope: 1, chimneys: 0, texture: 'stone', mezzanine: false, palette: P({ wall: 'b8ac96', wall2: '9c907a', trim: 'd4c8b4', roof: '5e9e8a', roof2: '4e8a76', frame: '5a3a22', shutter: '5a3a22', core: 'a89c86', slab: '6b4a2e' }) },
+    { ...BASE, id: 'stazione-modulo', name: 'modulo dello scafo intonacato, travi scure, finestrelle', use: 'dwelling', window: 'small', width: 8, height: 10, sill: 10, courses: false, cornice: 'eaves', plinth: 'stone', roof: 'hipped', slope: 0.5, timber: true, chimneys: 0, palette: P({ wall: 'e4dcc8', wall2: '8c8273', trim: '4a3424', roof: 'b5562f', roof2: '9c4527', frame: '4a3424', shutter: '6b4a2e', accent: '4a3424', core: 'd4ccb8', slab: '6b4a2e' }) },
+  ],
+  steampunk: [
+    { ...BASE, id: 'stazione-cupola', name: 'sala della stazione di ferro scuro e ottone, alte finestre ad arco, la cupola di vetro a costoloni', use: 'dwelling', window: 'arched', width: 10, height: 18, sill: 6, cornice: 'plain', plinth: 'stone', roof: 'dome', slope: 1, texture: 'brick', chimneys: 0, mezzanine: false, palette: P({ wall: '584a40', wall2: '4e4842', trim: 'b08a3a', roof: '96b8b4', roof2: 'b08a3a', frame: '2b2b2b', shutter: '2b2b2b', terrace: '6a5a4a', core: '4e4038', slab: '4e3e30' }) },
+  ],
+};
+
+export const TYPOLOGIES: Record<Setting, ToolTypology[]> = { neapolis: [...NEAPOLIS, ...STATION.neapolis], aurora: [...AURORA, ...STATION.aurora], steampunk: [...STEAMPUNK, ...STATION.steampunk] };
 
 /**
  * The colours of the structure outside any building, by setting (T568's `OUTSIDE`): the ground (streets, yards, lanes, gardens, fences)
@@ -440,6 +505,16 @@ export interface ToolMassing {
   xml: string;
   /** What it promises of its buildings (T594), beside the setting's `PREMISES`. */
   premises?: MassingPremises;
+  /** The body of the void it is for (T597): a station. */
+  body?: 'station';
+}
+
+/** The station of a setting (T597): its hall and, where the setting lets a building be of one storey, the modules of its hull. */
+function stationOf(setting: Setting, T: ToolTypology[]): ToolMassing {
+  const hall = draw(T, { 'stazione-cupola': 1 });
+  const hull = setting === 'steampunk' ? undefined : draw(T, { 'stazione-modulo': 1 });
+  const xml = stationXml(hall, hull, { modules: hull ? 2 : 0, green: setting === 'aurora', piers: setting === 'aurora' ? 1 : 4 });
+  return { name: 'station', concept: 'una sala della stazione con la cupola', ground: 'lot', layers: 5, weight: 1, file: 'station', xml, body: 'station' };
 }
 
 /**
@@ -464,6 +539,7 @@ export function massingsOf(setting: Setting): ToolMassing[] {
       { name: 'villa', concept: 'una villetta di cemento', ground: 'lot', layers: 4, weight: 1, file: 'villa', xml: villaXml(draw(T, { villetta: 1 }), 4), premises: { buildings: { max: 1 }, storeys: { max: 3 }, green: { min: 0.5 } } },
       { name: 'tower', concept: 'una torre di cemento', ground: 'lot', layers: 11, weight: 1, file: 'tower', xml: towerXml(draw(T, { torre: 1 }), 10), premises: { buildings: { max: 1 }, storeys: { min: 8 } } },
       { name: 'block', concept: 'un quartiere di palazzine', ground: 'block', layers: 5, weight: 1, flow: 'ours', file: 'insulae', xml: insulae, premises: { storeys: { max: 4 }, touching: { min: 0.5 } } },
+      stationOf(setting, T),
     ];
   }
   if (setting === 'aurora') {
@@ -471,12 +547,14 @@ export function massingsOf(setting: Setting): ToolMassing[] {
     return [
       { name: 'lot', concept: 'un gruppo di case con i giardini', ground: 'lot', layers: 5, weight: 1, file: 'houses-lot', xml: auroraXml(d, { houses: 6, storeys: 5, stairs: 0 }) },
       { name: 'block', concept: 'un borgo di case con i giardini', ground: 'block', layers: 5, weight: 1, file: 'houses-block', xml: auroraXml(d, { houses: 40, storeys: 5, stairs: 1 }) },
+      stationOf(setting, T),
     ];
   }
   const d = draw(T, { 'mattoni-rossi': 0.35, 'mattoni-bruni': 0.3, 'ferro-vetro': 0.2, 'albergo-ghisa': 0.15 });
   return [
     { name: 'lot', concept: 'un cortile di officine', ground: 'lot', layers: 5, weight: 1, file: 'workshops-lot', xml: steampunkXml(d, { buildings: 2, storeys: 5, escapes: 0 }) },
     { name: 'block', concept: 'un quartiere di officine', ground: 'block', layers: 5, weight: 1, file: 'workshops-block', xml: steampunkXml(d, { buildings: 16, storeys: 5, escapes: 2 }) },
+    stationOf(setting, T),
   ];
 }
 

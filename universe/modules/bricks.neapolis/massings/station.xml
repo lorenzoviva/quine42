@@ -1,0 +1,57 @@
+<!-- Massing "station" of the complexes of neapolis (T592, from the fifth trial T568): a MarkovJunior program on the grid of bays the kernel
+     prepares (src/kernel/complex.ts, preparedGround), with the layer of the buildings on top and the choice of every building's typology;
+     written by tools/bricks/massings.ts. -->
+<sequence values="ASUOYGHBRFqQjJLabdDe#141#144" symmetry="(xy)">
+  <!-- the domed hall first, its core inside -->
+  <one steps="1">
+    <rule in="[USOL][USOL][USOL][USOL][USOL]/[USOL]UUU[USOL]/[USOL]UUU[USOL]/[USOL]UUU[USOL]/[USOL][USOL][USOL][USOL][USOL]" out="*****/*bbb*/*dbb*/*Dbb*/*****" p="1"/>
+  </one>
+  <!-- the modules of the hull, where there is room, apart -->
+  <one steps="2">
+    <rule in="[USOL][USOL][USOL][USOL]/[USOL]UU[USOL]/[USOL]UU[USOL]/[USOL][USOL][USOL][USOL]" out="****/*aa*/*aa*/****" p="1"/>
+    <rule in="[USOL][USOL][USOL][USOL][USOL]/[USOL]UUU[USOL]/[USOL][USOL][USOL][USOL][USOL]" out="*****/*aaa*/*****" p="1"/>
+    <rule in="[USOL][USOL][USOL][USOL]/[USOL]UU[USOL]/[USOL][USOL][USOL][USOL]" out="****/*aa*/****" p="1"/>
+  </one>
+  <!-- the piers: from a side of a building straight out to the ring (the station around), a head that walks and leaves the deck behind -->
+  <one steps="4">
+    <rule in="[abdD]U" out="*e"/>
+  </one>
+  <one in="[abdDL]eU" out="*Le"/>
+  <prl in="e" out="L"/>
+  <!-- the layer of the buildings: the hall's core is the hall's -->
+  <prl>
+    <rule in="A A A A A a" out="a A A A A a"/>
+    <rule in="A A A A A b" out="b A A A A b"/>
+    <rule in="A A A A A d" out="b A A A A d"/>
+    <rule in="A A A A A D" out="b A A A A D"/>
+  </prl>
+  <!-- up: the hall two storeys and the slab of its dome, the core to its top; a module a storey and its low roof -->
+  <prl>
+    <rule in="A a" out="F H"/>
+    <rule in="A A b" out="F B H"/>
+    <rule in="A A d" out="F j q"/>
+    <rule in="A A D" out="F J Q"/>
+  </prl>
+  <prl in="U" out="Y"/>
+  <prl in="O" out="S"/>
+  <prl in="L" out="S"/>
+  <!-- the choice: once per building, the hall's typologies and the hull's -->
+  <markov>
+    <color symbol="#141" value="808080"/>
+    <all>
+      <rule in="#141[b]" out="#141#141"/>
+    </all>
+    <one>
+      <rule in="[b]" out="#141" p="1"/>
+    </one>
+  </markov>
+  <markov>
+    <color symbol="#144" value="808080"/>
+    <all>
+      <rule in="#144[a]" out="#144#144"/>
+    </all>
+    <one>
+      <rule in="[a]" out="#144" p="1"/>
+    </one>
+  </markov>
+</sequence>
