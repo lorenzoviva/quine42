@@ -7756,3 +7756,13 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Browser: no.
 - Quando è fatto: come sopra; suite e typecheck verdi.
 - Dipende da: T596.
+
+### T621 · Integrare T581 (i dettagli in un file per sottosistema) — `da fare`
+- Pipeline: neon · sforzo high · stima 2% · approvato · priorità 1
+- Step: —
+- Contesto: `integra T581` il 29/11 17:28 ha trovato conflitti in `AGENTS.md` e `docs/architettura-dettagli.md`: dopo il ramo di T581 il base ha aggiunto testo ai dettagli (T595, T596, T598 e altri) e righe al nucleo. Nasce da T581: `dossier T581`.
+- Cosa fare: nel worktree `git merge task/T581`; ogni aggiunta del base a una sezione di `docs/architettura-dettagli.md` va nel suo `docs/architettura/<ancora>.md` (niente testo perso, le due aggiunte nello stesso punto restano entrambe); `architettura-dettagli.md` resta l'indice; in `AGENTS.md` si tengono le righe nuove del base con i rimandi `→ <nome>.md` e il nucleo entro il suo tetto; ADR di T581 è 0305.
+- Test: `tests/documenti.test.ts`, suite intera e typecheck coi turni.
+- Browser: no.
+- Quando è fatto: merge committato, nessun link rotto, nessun testo del base perso; poi `integra T621` e `integra T581`.
+- Dipende da: —

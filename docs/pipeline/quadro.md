@@ -3,7 +3,7 @@
 > La fotografia che l'orchestratore riscrive e che chi lo sostituisce legge per prima (`orchestra.md`, punto 7): sotto le 75 righe, niente diario.
 > Gli eventi sono in [`orchestrazione.md`](orchestrazione.md).
 
-Aggiornato il 29/11/2026 17:20 CET, epoca 850 (claude). Crediti: vedi `stato`.
+Aggiornato il 29/11/2026 17:30 CET, epoca 851 (claude). Crediti: vedi `stato`.
 
 ## Stato attuale
 
@@ -16,7 +16,7 @@ Aggiornato il 29/11/2026 17:20 CET, epoca 850 (claude). Crediti: vedi `stato`.
 
 ## Pronti e priorità
 
-- **In corso:** `T597` (`claude`, M7), `T581` e `T584` (`neon`, max).
+- **In corso:** `T597` (`claude`, M7), `T584` (`neon`, max). `T581` finito ma in conflitto (AGENTS.md, dettagli): `T621` (`neon`, p1) fa il merge, poi `integra T621` e `integra T581`.
 - **Pronti in coda:** p1 `T610` (scala a pioli, 5 %, browser), `T611` (U1, 5 %); poi `T612` (U2, max 8 %, browser), `T613` (U3), `T614` (U4); p3 `T520`; p4 `T481`, `T483` (`claude`).
 - **Da approvare:** `T369`, `T604`.
 - **Crediti al 29/11 15:55 CET:** `claude` settimana 99 % (reset 3/12 16:59 CET), 5h 90 % (reset 20:19 CET), slot 3; API Anthropic 63,47 $ / 100 $; `agy` 75 % settimana, 89 % 5h (reset 15:58 CET).
@@ -36,5 +36,5 @@ Aggiornato il 29/11/2026 17:20 CET, epoca 850 (claude). Crediti: vedi `stato`.
 
 ## Ultime 2 epoche
 
+- **851 (claude):** `T581` in conflitto → `T621` (integrarlo, `neon`, p1).
 - **850 (claude):** `T596` integrato (ADR-0303 → ADR-0304), D1-D5 chiuse → `T615`-`T620` a p1.
-- **849 (claude):** D/T598 chiuse (A, più la scala a pioli) → `T610`-`T614` approvati a p1.
