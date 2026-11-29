@@ -7509,7 +7509,7 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Dipende da: T595.
 
 ### T597 · M7 I pianeti e le stazioni coi complessi — `da fare`
-- Pipeline: claude · sforzo high · stima 5% · approvato · priorità 3
+- Pipeline: claude · sforzo high · stima 5% · approvato · priorità 1
 - Step: 44
 - Contesto: riga M7 del § 11; D11 A.
 - Cosa fare: la riga M7 (masse e tipologie per fascia, ADR-0236; la stazione del vuoto come complesso; i complessi nel globo da lontano).
@@ -7518,7 +7518,7 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Dipende da: T595.
 
 ### T598 · Studio: il sottosuolo a blocchi (fogne e metropolitana esplorabili) — `da fare`
-- Pipeline: claude · sforzo high · stima 4% · approvato · priorità 3
+- Pipeline: claude · sforzo high · stima 4% · approvato · priorità 1
 - Step: 44
 - Contesto: proposta dell'autore a D6 di T568 (29/11, `docs/userchats/to-do-2026-11-29.md`): il sottosuolo gestito con la massa come i blocchi, perché gli spazi sotterranei non si sovrappongano (in neapolis fogne e metropolitana esplorabili). Cantine e strati di oggi: ADR-0249, ADR-0253, `docs/architettura-dettagli.md#sotterranei`. Proposta dell'orchestratore, da approvare.
 - Cosa fare: in `lab/` e senza chiamate: una massa del sottosuolo per blocco (cantine, fogne, gallerie e stazioni della metropolitana) che non si sovrappongono e si collegano a scale e tombini della superficie, col set strutturale di T591; misure (regola 10, tempi, memoria); studio con la catena e le domande in `domande/T598.md`.
@@ -7624,7 +7624,7 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Esito: merge di T594 su T607 (`29d3d0a4`): conflitti risolti con le tipologie e i pesi di T593 come base e le scale esterne di T594 solo su `x`/`u` sopra (tolti i profferli e la scala sul davanti di T594, che doppiavano quelli di T593; un profferlo in un blocco di aurora, non due); masse e manifest rigenerati coi builder (`scrivi.ts --check` uguale); ADR di T594 → ADR-0301 coi rimandi ad ADR-0299; kernel 0.12.13; censimento del glossario rigenerato; typecheck verde; suite intera 4628/4630 con 1 caduta di `tests/documenti.test.ts` (riga dell'indice di `AGENTS.md` oltre 300 caratteri), corretta e riprovata con `documenti`, `massing` e `typologies` verdi, la suite intera non rilanciata dopo la correzione; non provati: scale nuove nel browser, Architetto vero; sicurezza: nessuna superficie nuova (un campo di manifest controllato e programmi MarkovJunior nei tetti del motore, niente a Lua, al server o ai client).
 
 ### T608 · Integrare T580 nel base (conflitto in `AGENTS.md` con T512 e, dopo, con T607) — `da fare`
-- Pipeline: claude · sforzo high · stima 1% · approvato · priorità 1
+- Pipeline: hydrogen · sforzo extra · stima 2% · approvato · priorità 1
 - Contesto: `integra T580` (il nucleo di `AGENTS.md` sotto i 60 KiB, le regole oltre 600 caratteri accorciate col rimando `→` e copiate per intero nei dettagli, il cricchetto `CORE_LIMITS` in `tests/documenti.test.ts`, ADR-0301) si è fermato su un conflitto in `AGENTS.md`: nel frattempo è entrato T512 (motorino e sella, `saddleOf`, ADR-0300, kernel 0.12.12, `f6f5f436`) e, prima di questo task, entrerà T607 (integrazione di T594, kernel 0.12.13, che può prendere anch'esso ADR-0301). Nasce da T580: `dossier T580`, `traccia T580`.
 - Cosa fare: nel worktree `git merge task/T580`; in `AGENTS.md` tiene la forma breve di T580 delle regole, e ogni frase che T512, T593, T594/T607 o altri hanno aggiunto alle righe spostate va nella copia per intero nella sezione dei dettagli (`#veicoli` per la sella, `#rete`, `#concilio`, `#gemini`, `#stack`…), identica a quella del base; se ADR-0301 è già preso, l'ADR di T580 prende il primo numero libero con i rimandi; `AGENTS.md` resta sotto `CORE_LIMITS` (60 KiB, regole ≤ 600 caratteri); typecheck e suite intera coi turni (`node node_modules/vitest/vitest.mjs run`), `tests/documenti.test.ts` verde.
 - Test: suite intera e typecheck coi turni; `tests/documenti.test.ts` verde.
