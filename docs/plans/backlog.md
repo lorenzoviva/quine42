@@ -7774,18 +7774,29 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Pipeline: claude · sforzo medium · stima 2% · approvato · priorità 1
 - Step: 44
 - Contesto: `integra T597` il 29/11 18:47 ha trovato un conflitto in `AGENTS.md` (la riga «Strutture modulari» dell'indice: il base ha `ADR-0295, 0297, 0299, 0301-0303` da T596, T597 aggiunge i quartieri per pianeta, la sala della stazione e il suo ADR, rinumerato 0305). T597 alza il kernel a 0.12.15, già preso da T596. Nasce da T597: `dossier T597`.
-- Cosa fare: nel worktree `git merge task/T597`; nella riga dell'indice tenere entrambe le aggiunte (≤ 300 caratteri, nucleo entro il tetto) con `ADR-0295, 0297, 0299, 0301-0303, 0306` (0304 è di T596, 0305 della scala a pioli di T610: l'ADR di T597 va a 0306, coi suoi rimandi); kernel a 0.12.18 (0.12.16 l'ha preso T619, 0.12.17 T610; `src/kernel/version.ts`, `package.json`, `universe/universe.json`, i test che dicono la versione).
+- Cosa fare: nel worktree `git merge task/T597`; nella riga dell'indice tenere entrambe le aggiunte (≤ 300 caratteri, nucleo entro il tetto) con `ADR-0295, 0297, 0299, 0301-0303, 0307` più ciò che T611 vi ha messo (0304 è di T596, 0305 della scala a pioli di T610, 0306 del set del sottosuolo di T611: l'ADR di T597 va a 0307, coi suoi rimandi); kernel a 0.12.19 (0.12.16 l'ha preso T619, 0.12.17 T610, 0.12.18 T611 via T624; `src/kernel/version.ts`, `package.json`, `universe/universe.json`, i test che dicono la versione).
 - Test: suite intera e typecheck coi turni.
 - Browser: no.
-- Quando è fatto: merge committato, kernel 0.12.18, nessun testo perso; poi `integra T622` e `integra T597`.
-- Dipende da: —
+- Quando è fatto: merge committato, kernel 0.12.19, nessun testo perso; poi `integra T622` e `integra T597`.
+- Dipende da: T624
 
 ### T623 · Integrare T620 (l'ambientazione dei complessi, contratto 0.13) — `da fare`
 - Pipeline: claude · sforzo medium · stima 2% · approvato · priorità 1
 - Step: 44
-- Contesto: `integra T620` il 29/11 20:02 ha trovato conflitti in `package.json`, `src/kernel/version.ts`, `universe/universe.json`: T620 porta il contratto a 0.13 (kernel 0.13.0, migrazione 0.12 → 0.13, ADR-0305), il base è salito intanto a 0.12.16 (T619) e a 0.12.17 con T610 (ADR-0305, la scala a pioli) e salirà a 0.12.18 con T622/T597 (ADR-0306). Nasce da T620: `dossier T620`.
-- Cosa fare: dopo l'integrazione di T622 e T597, nel worktree `git merge task/T620`; kernel 0.13.0 ovunque (`src/kernel/version.ts`, `package.json`, `universe/universe.json`, i test che dicono la versione); controllare che la migrazione 0.12 → 0.13 copra anche ciò che T610 e T597 hanno aggiunto (0.12.17, 0.12.18); l'ADR di T620 al primo numero libero (0307 se T597 ha preso 0306) (e i suoi rimandi in `AGENTS.md`, dettagli, glossario).
+- Contesto: `integra T620` il 29/11 20:02 ha trovato conflitti in `package.json`, `src/kernel/version.ts`, `universe/universe.json`: T620 porta il contratto a 0.13 (kernel 0.13.0, migrazione 0.12 → 0.13, ADR-0305), il base è salito intanto a 0.12.16 (T619) e a 0.12.17 con T610 (ADR-0305, la scala a pioli) e salirà a 0.12.18 con T624/T611 (ADR-0306) e a 0.12.19 con T622/T597 (ADR-0307). Nasce da T620: `dossier T620`.
+- Cosa fare: dopo l'integrazione di T622 e T597, nel worktree `git merge task/T620`; kernel 0.13.0 ovunque (`src/kernel/version.ts`, `package.json`, `universe/universe.json`, i test che dicono la versione); controllare che la migrazione 0.12 → 0.13 copra anche ciò che T610, T611 e T597 hanno aggiunto (0.12.17-0.12.19, compreso il set `under` del sottosuolo); l'ADR di T620 al primo numero libero (0308 se T597 ha preso 0307) (e i suoi rimandi in `AGENTS.md`, dettagli, glossario).
 - Test: suite intera e typecheck coi turni.
 - Browser: no.
 - Quando è fatto: merge committato, kernel 0.13.0, nessun testo perso; poi `integra T623` e `integra T620`.
 - Dipende da: T622
+
+### T624 · Integrare T611 (U1, il set del sottosuolo) — `da fare`
+- Pipeline: claude · sforzo medium · stima 2% · approvato · priorità 1
+- Step: 44
+- Contesto: `integra T611` il 29/11 21:33 ha trovato conflitti in `package.json`, `src/kernel/version.ts`, `universe/universe.json`: T611 porta il kernel a 0.12.18 (ADR-0306), il base è a 0.12.17 con T610. T611 ha lasciato tre test falliti per la versione del seme e la suite intera non rifatta. Nasce da T611: `dossier T611`.
+- Cosa fare: nel worktree `git merge task/T611`; kernel 0.12.18 ovunque (`src/kernel/version.ts`, `package.json`, `universe/universe.json`, i test che dicono la versione), ADR-0306 resta a T611; tenere entrambe le aggiunte dove T610 e T611 toccano gli stessi documenti.
+- Test: suite intera e typecheck coi turni.
+- Browser: no.
+- Quando è fatto: merge committato, kernel 0.12.18, suite intera verde; poi `integra T624` e `integra T611`.
+- Dipende da: —
+
