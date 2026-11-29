@@ -1,4 +1,4 @@
-// The planets and the stations with the complexes (T597, M7 of docs/design/strutture-modulari.md § 11; ADR-0304; D11 A to T568): the
+// The planets and the stations with the complexes (T597, M7 of docs/design/strutture-modulari.md § 11; ADR-0305; D11 A to T568): the
 // quarters of a band (a planet's own massings and typologies, the structural set shared), the station of the void as a complex (the domed
 // hall, the modules of the hull, the piers), and what the globe of a planet paints of its complexes from afar. Offline.
 

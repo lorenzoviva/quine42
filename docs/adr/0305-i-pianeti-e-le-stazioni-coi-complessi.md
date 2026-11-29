@@ -1,4 +1,4 @@
-# ADR-0304 — I pianeti e le stazioni coi complessi
+# ADR-0305 — I pianeti e le stazioni coi complessi
 
 - **Stato**: accettato
 - **Data**: 2026-11-29

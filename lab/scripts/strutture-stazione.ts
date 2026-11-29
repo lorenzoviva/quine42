@@ -1,4 +1,4 @@
-// The station of the void as a complex (T597, M7 of docs/design/strutture-modulari.md § 11; ADR-0304): for every setting of the seed, the
+// The station of the void as a complex (T597, M7 of docs/design/strutture-modulari.md § 11; ADR-0305): for every setting of the seed, the
 // massing `station` proved as the kernel proves a massing (`proveMassing`: the shape, the premises of the setting, the wave and the walk on six
 // seeds), its typologies proved (`proveTypology`), and the complexes woven on a few seeds: how many buildings, which typologies, the roofs (the
 // dome of the hall), what the proof of the seed found, how long; with `--foto` a sheet of the seeds from two sides, in

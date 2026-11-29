@@ -3,7 +3,7 @@
 Lo script `npx vite-node lab/scripts/strutture-stazione.ts -- [--semi 4] [--foto]` prova la massa `station` di ogni modulo del seme come il
 kernel prova una massa (`proveMassing`: la forma, le premesse dell'ambientazione, l'onda e il cammino su sei semi), le sue tipologie
 (`proveTypology`) e tesse la sala su qualche seme; con `--foto` un foglio per ambientazione in `foto/`, due lati per seme. Nessun modello
-chiamato. ADR-0304, lo studio `docs/design/strutture-modulari.md` § 9 e § 11 (M7).
+chiamato. ADR-0305, lo studio `docs/design/strutture-modulari.md` § 9 e § 11 (M7).
 
 ## Le misure (4 semi, 29/11)
 
