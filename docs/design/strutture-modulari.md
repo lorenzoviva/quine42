@@ -11,7 +11,8 @@ diverge apposta) · Prototipo: [`lab/strutture-modulari/`](../../lab/strutture-m
 27/11)**: [`lab/strutture-modulari/estratti/`](../../lab/strutture-modulari/estratti/README.md), `npx vite-node lab/scripts/strutture-modulari-estratte.ts`;
 il secondo riquadro, il § 12 e la catena ripianificata nel § 11. **Quarta prova (T559, 28/11)**:
 [`lab/strutture-modulari/conferma/`](../../lab/strutture-modulari/conferma/README.md), `npx vite-node lab/scripts/strutture-modulari-conferma.ts`; il
-primo riquadro e il § 13.
+riquadro «Dopo la quarta prova» e il § 13. **Quinta prova (T568, 29/11)**: [`lab/strutture-modulari/coerenti/`](../../lab/strutture-modulari/coerenti/README.md),
+`npx vite-node lab/scripts/strutture-modulari-coerenti.ts`; il primo riquadro, il § 14 e la catena ripianificata nel § 11.
 
 Niente codice del gioco: lo studio dice che cosa servirebbe, perché, quanto costa e in che ordine; ogni fatto sul kernel di oggi (0.10.x) è
 letto nel codice, col file. Il codice nuovo sta solo in `lab/`: un set di tasselli nello stile delle palazzine di `neapolis`, la lettura delle
@@ -22,7 +23,38 @@ cambiato.
 tessuto, un programma della grandezza di uno o più **vani** (il vano: 2 × 2 caselle e un piano); il **set di tasselli** è ciò che lo Scultore
 scrive una volta per stile; il **tessuto** è ciò che il kernel compone coi tasselli sopra i luoghi; la **massa** è lo scheletro che lo precede
 (quanti piani ha ogni colonna, dove salgono le scale); il **tessuto di base** è la massa vestita senza onda, valido per costruzione. In inglese
-nel codice: `Brick`, `BrickSet`, `Bay`, `Fabric`, `Massing`, `baseFabric` (§ 14).
+nel codice: `Brick`, `BrickSet`, `Bay`, `Fabric`, `Massing`, `baseFabric` (§ 15).
+
+## Dopo la quinta prova (T568, 29/11)
+
+L'autore ha risposto a T559 il 28/11: i set estratti dai modelli del banco sono pieni di dettagli ma **incoerenti, strani, irrealistici**, il tetto
+della locanda diventa una terrazza piatta; **i quartieri di T543 restano il riferimento**. La causa: tasselli di modelli diversi mescolati dalla `wfc`
+vano per vano, senza nessuna scelta che valga per l'edificio intero. E **la massa dipende dall'universo**: in `neapolis` quella di T543 più le
+villette e qualche grattacielo, brutalisti; in `aurora` mai oltre tre piani, case piccole staccate da una strada o da un vialetto, coi giardinetti;
+lo steampunk in mezzo. La quinta prova (§ 14, [`lab/strutture-modulari/coerenti/`](../../lab/strutture-modulari/coerenti/README.md)) riparte dal set
+e dalla via A di T543, senza chiamate. In breve:
+
+1. **La `wfc` decide solo la struttura**: i tasselli di T543 senza finestre né decori (un **set strutturale** per ambientazione, 45-51 tasselli);
+   stanze, porte, corridoi, scale, nuclei, portici, cortili, giardini, terrazze.
+2. **Ogni edificio sceglie una volta, prima dell'onda**: la massa scrive in un **livello degli edifici** un simbolo per edificio, la sua
+   **tipologia** (stile, tavolozza, finestre, ritmo delle campate, balconi, cornici, zoccolo, pian terreno, tetto), tirata a sorte una volta
+   da una regola MarkovJunior della massa stessa; il kernel ne fa le **maschere** dell'onda: **mai un passaggio fra due edifici** (il muro di
+   confine), una porta su ogni vano di una bottega sulla strada, la porta in cima alla scala esterna, il recinto del giardino sulla strada.
+3. **Il dettaglio è un passo di vestizione sopra la massa**: il kernel impagina ogni facciata dalla tipologia (gli stessi assi a ogni piano) e **un
+   programma MarkovJunior** solo la disegna (cornici, persiane, davanzali, timpani, archi, oblò, balconi con la ringhiera, marcapiani, cornicioni,
+   bugnato, pluviali, insegne, il graticcio con le saette, le lame di una torre).
+4. **Il tetto è un passo suo**: un programma MarkovJunior lo alza livello per livello sul contorno della massa (a padiglione o a falde, due
+   pendenze, comignoli, abbaini); **una terrazza resta solo dove una scala arriva**, mai per caso.
+5. **Le masse per ambientazione** misurate contro le premesse: `aurora` 0 % di case che si toccano, mai oltre tre piani, 69 % di verde;
+   `neapolis` la massa di T543 (84 % dei palazzi accostati) coi «bassi» spezzati in edifici loro, la villetta e la torre di dieci piani sui loro lotti.
+6. **La coerenza in numeri, accanto a T543 e T559**: finestre una sopra l'altra 92-100 % (T543 45-57 %, T559 0-39 %), campate a ritmo 62-86 %
+   (T543 4-7 %, T559 0 %), campate con un'apertura 89-100 % (T543 47-50 %), una forma di finestra e un colore per edificio; il dettaglio raddoppiato
+   dalla vestizione (bordi di materiale 20-36 % contro il 13 % di T543).
+7. **La regola 10** dopo la ricucitura: pian terreno 99-100 %, piani alti 97-100 %, scale 100 %; **il cammino del kernel concorda col grafo in tutti
+   gli otto terreni**, dopo aver trovato tre tasselli di T543 che chiudevano una porta senza che le facce lo dicessero. **Nei tetti del mondo**: il
+   motore riscrive l'onda uguale in tutti i terreni, un blocco intero in meno di 5 s.
+8. **La catena** (§ 11) è ripianificata sul set strutturale, le tipologie e i due passi (M1-M7, circa il 38 % più la prova pagata); le domande, comprese
+   quelle di T543 e T559 che valgono ancora, in un file solo: [`docs/pipeline/domande/T568.md`](../pipeline/domande/T568.md).
 
 ## Dopo la quarta prova (T559, 28/11)
 
@@ -602,27 +634,30 @@ lo stesso seme, a metà dei voxel), `via-a-quartiere.png` e `via-a-ricucita-quar
 `via-a-blocco.png` (il lotto di un blocco a tutti i voxel, da due lati), `via-b-luogo-di-mezzo.png`, `via-a-popolare-villa.png` e
 `via-b-popolare-villa.png` (gli altri due stili), `catalogo-<stile>.png` (i 50 tasselli di ogni stile).
 
-## 11. La catena dei task (ripianificata dopo T557, da approvare)
+## 11. La catena dei task (ripianificata dopo T568, da approvare)
 
-La catena M1-M7 di T543 era scritta per tasselli che l'Architetto avrebbe scritto da zero, coi nuclei scala e la ricucitura nel kernel. Le
-risposte del 27/11 a D/T543 e la terza prova (§ 12) la cambiano: i tasselli si **estraggono** dai modelli statici della libreria (nessuna
-chiamata in più per un set), un set è **un programma** con la sua massa e la sua **ricucitura in MarkovJunior**, le masse sono **per
-ambientazione**, i set **crescono a mondo acceso** e **niente serie** allo stesso seme. La sostituisce questa:
+La catena di T557 (l'estrattore nel kernel, il complesso con la ricucitura in MarkovJunior, le masse per ambientazione, i set che crescono, la prova
+pagata, i pianeti, la via B rimandata) era scritta per **set estratti dai modelli statici**: un set per modello, l'aspetto nei tasselli. La risposta
+dell'autore a T559 la cambia (i set estratti sono incoerenti; i quartieri di T543 restano il riferimento; la massa dipende dall'universo) e la quinta
+prova (§ 14) mostra che la coerenza viene da altro: un **set strutturale** (la `wfc` decide solo la struttura), una **tipologia per edificio** scelta
+dalla massa prima dell'onda e **due passi** sopra la massa, le facciate e i tetti. L'estrattore di T557 e T559 esce dalla catena (domanda D1). La
+sostituisce questa:
 
 | | task | provider · sforzo · stima | dipende da |
 |---|---|---|---|
-| M1 | **L'estrattore nel kernel, il set come dato**: `src/kernel/bricks.ts` da `lab/strutture-modulari/estratti/` (la sorgente eseguita come la esegue il gioco, la parte edilizia, i vani di 32 voxel a 16 per casella, la copia senza scale, il cammino, i tasselli di più vani, le facce lette dai voxel pieno o vuoto in blocchi di 8 col pavimento dentro o fuori e la stanza che vuole un soffitto, le coppie osservate, le firme, le copie per la ricucitura: la porta con la soglia, la rampa e il foro, la scala esterna); il set come dato (`models/<set>.json`: una riga a tassello, da quale modello, seme e vano, mai i voxel: il kernel li rifà dalla forma del modello in cache); i controlli del set (ogni firma ha un vicino per lato; le impronte che la massa può chiedere e che il set regge, misurate); il glossario (§ 14); i test sulla locanda del seme (offline) | claude · high · 6% | risposte D1, D2 di T557 |
-| M2 | **Il complesso nel gioco**: il programma unico (massa, `<wfc set stage="sig">`, ricucitura, vestizione, `<wfc set stage="voxels">`) compilato dal kernel, con le unioni della ricucitura e la vestizione generate dal set (l'Architetto scrive la massa, D2); il motore che esegue le due `wfc` del set; i **semi collaudati** (un seme che l'onda rifiuta passa al seguente; il cammino del kernel sui voxel conferma le scale ricucite, e la rampa interna che non regge si toglie dalle copie); il complesso su un lotto e sul lotto di un blocco (ADR-0206/0208); le mesh per vano a istanze (la vestizione dice il vano di ogni cella); la verifica nel browser (entrare dal portone, salire una scala esterna, uscire su un ballatoio) | claude · max · 8% | M1 |
-| M3 | **Le masse per ambientazione**: la massa come programma dell'Architetto per ambientazione o per regione (le palazzine di una città, le taverne del Far West, al più tre piani dove l'ambientazione lo dice), scritta sulle impronte che il set regge (M1 le misura), coi lotti vuoti e le altezze; la richiesta e la risposta, il controllo su una griglia di prova (i semi rifiutati, le stanze raggiunte), il motivo che torna | claude · high · 5% | M2 |
-| M4 | **I set che crescono a mondo acceso, le concentrazioni**: ogni struttura della libreria che regge l'estrazione diventa un set (all'arrivo su un pianeta uno, poi altri man mano che lo Scultore scolpisce modelli statici, senza chiamate in più; più tipi di edificio per pianeta); il Cartografo sceglie un complesso fra quelli del mondo per regione, coi pesi (D6 A); **mai la serie**: un complesso a ogni seme è un'altra disposizione, un'altra onda, un'altra ricucitura; il kernel non lascia lo stesso set oltre una soglia attorno | claude · xhigh · 6% | M2, M3 |
-| M5 | **La prova pagata**: lo Scultore scolpisce modelli statici fatti per essere tagliati (muri sui lati dei vani, il passo delle finestre sul vano, le scale in un vano loro, il tetto raggiungibile), per esempio le palazzine di `neapolis`, il saloon di `mesa`, una stazione del vuoto; i set estratti, i complessi misurati e fotografati, il voto dell'Artista, il costo | claude · high · 3% (più la prova pagata) | M3, M4 |
-| M6 | **I set per pianeta e le stazioni del vuoto**: la libreria dei set per fascia (ADR-0236), il Cartografo che sceglie per pianeta, la stazione del vuoto (ADR-0233) da un modello statico di stazione; da lontano i complessi nel globo (la massa del modello, dipinta nei livelli grossi) | claude · high · 5% | M4 |
-| M7 | **(Rimandato) Il tessitore sopra i luoghi**: la via B, solo se serviranno quartieri senza cuciture fra i luoghi o la sovraimpressione sulle villette che ci sono | claude · max · 9% | M2, una risposta |
+| M1 | **Il set strutturale e le maschere nel kernel**: `src/kernel/bricks.ts` dal laboratorio (`coerenti/tasselli.ts`, `grande/facce.ts`): i tasselli strutturali come programmi MarkovJunior del seme (le stanze in nove fette con porte e portone, i corridoi, il nucleo in segmenti con la cima e il torrino, le scale, i portici, cortili e giardini col recinto, le terrazze e le loro cose), le facce lette dal kernel (le tabelle di T543), le maschere dalla massa (i muri di confine, le botteghe, la porta della scala esterna, i recinti, i bordi della griglia); il **collaudo di un set**: le facce, e il cammino del kernel su ogni tassello e su una massa di prova (niente davanti al mezzo di un lato, D8); il glossario (§ 15); test offline | claude · high · 6% | D1, D8 |
+| M2 | **Il complesso nel gioco**: la massa (un programma dell'Architetto col livello degli edifici e la scelta), l'onda nel motore (la `wfc` del set con la `map` composta dalle maschere), la ricucitura, i voxel nella tavolozza di ogni edificio, i due passi (il foglio delle facciate, i tetti) come programmi del kernel, il complesso su un lotto e sul lotto di un blocco (ADR-0206/0208), il cammino del kernel come collaudo del seme (un seme che fallisce passa al seguente), la cache delle forme del complesso, la verifica nel browser (entrare in una bottega, salire il nucleo fino al terrazzo, salire un profferlo) | claude · max · 8% | M1 |
+| M3 | **Le tipologie come dato**: `models/<tipologia>.json` (stile, tavolozza dalla guida di stile dell'Artista, finestre, ritmo, balconi, cornici, zoccolo, pian terreno, tetto, graticcio, grana) coi controlli del kernel (le misure della coerenza come soglie: finestre allineate, una forma e un colore per edificio); le tipologie del seme per ambientazione (quelle di questa prova, D9); chi le scrive nel Concilio (D2) | claude · high · 5% | M2 |
+| M4 | **Le masse per ambientazione**: l'Architetto scrive la massa del suo universo o del suo pianeta col livello degli edifici, con le premesse dell'autore come controlli (i piani, gli edifici staccati o accostati, il verde, l'impronta); le tre di questa prova nel seme; la torre sul lotto di un luogo (D4); i bassi (D6) | claude · high · 5% | M2 |
+| M5 | **Le tipologie e le masse che crescono a mondo acceso, le concentrazioni**: il Cartografo sceglie per regione la massa e i pesi delle tipologie (D10); una tipologia nuova quando una regione la chiede, dentro le strutture nuove all'ora (ADR-0247); mai lo stesso edificio due volte (ognuno la sua tipologia e il suo seme) | claude · xhigh · 6% | M3, M4 |
+| M6 | **La prova pagata**: l'Architetto e l'Artista scrivono masse e tipologie per due o tre universi (`neapolis`, `aurora`, `orichalcum`); i complessi misurati e fotografati come qui, il voto dell'Artista, il costo | claude · high · 3% (più la prova pagata) | M5 |
+| M7 | **I pianeti e le stazioni**: masse e tipologie per fascia (ADR-0236, D11), la stazione del vuoto come complesso (corridoi, cupole, moli d'attracco), i complessi nel globo da lontano (la massa dipinta nei livelli grossi) | claude · high · 5% | M5 |
+| M8 | **(Da una risposta) Ciò che questa prova non ha fatto**: l'altezza dei piani per edificio (D3), le facciate a densità doppia (D5); la via B del tessitore resta rimandata (§ 10.2) | — | D3, D5 |
 
-L'ordine: M1 → M2 → M3 → M4 → M5; M6 dopo M4; M7 solo se l'autore lo chiede. In tutto M1-M6 circa il 33 % della scala più la prova pagata. **L'ADR**
-(da scrivere con M1): i set estratti dai modelli statici con le facce lette dal kernel; il complesso come un programma (massa, onda, ricucitura in
-MarkovJunior, vestizione, voxel) con le due `wfc` del set come estensione nostra; la ricucitura in MarkovJunior come garanzia della regola 10 dentro
-il complesso, collaudata dal cammino del kernel.
+L'ordine: M1 → M2 → M3 e M4 → M5 → M6; M7 dopo M5. In tutto M1-M7 circa il **38 %** della scala più la prova pagata (la catena di T557 era il 33 %:
+le tipologie sono un passo in più, l'estrattore un passo in meno). **L'ADR** (da scrivere con M1): il complesso come set strutturale, tipologie per
+edificio scelte dalla massa prima dell'onda, muri di confine, vestizione delle facciate e passo dei tetti come programmi MarkovJunior del kernel; la
+ricucitura e il cammino del kernel come garanzia della regola 10, il cammino anche come collaudo del set.
 
 ## 12. La terza prova (T557): i tasselli estratti dai modelli statici, la ricucitura in MarkovJunior
 
@@ -844,7 +879,137 @@ T559 (i piani dai solai, i mobili e le scale per forma, le scale fatte rampa) e 
 inviluppi (l'orlo, la terrazza) e sulle impronte misurate, e veste i lotti (giardini, cortili, recinti: il dettaglio del quartiere di T543);
 i set del seme per ambientazione (D10) vanno in M4. Le stime non cambiano più di un punto ciascuna.
 
-## 14. I nomi proposti
+## 14. La quinta prova (T568): le scelte per edificio, la vestizione delle facciate, i tetti
+
+Il laboratorio è [`lab/strutture-modulari/coerenti/`](../../lab/strutture-modulari/coerenti/README.md), lo script
+`lab/scripts/strutture-modulari-coerenti.ts`; le misure sono la corsa di 4 semi in `misure.json`, le foto in `foto/`, i programmi in `programmi/`.
+Nessun modello è stato chiamato e nessun file del gioco è cambiato.
+
+### 14.1 Che cosa chiedeva l'autore, e la diagnosi
+
+La risposta a T559 (28/11, chat): i set estratti da `lab/banco/conferma/` non piacciono (pieni di dettagli ma incoerenti, strani, irrealistici; il
+tetto della locanda diventa una terrazza piatta); i quartieri di T543 restano il riferimento. La diagnosi, che la prova conferma: nei set estratti
+l'aspetto sta nei tasselli e i tasselli vengono da modelli diversi, quindi la `wfc` mescola facciate diverse vano per vano e **nessuna scelta vale per
+l'edificio intero**. T543 era coerente nello stile perché aveva un set, quindi un aspetto, per quartiere; ma anche lì ogni vano sceglieva da sé
+finestra, balcone, loggia, muro cieco o nicchia: misurate, le file di campate che si ripetono sono il 4-7 %. Il task chiede sei cose (le scelte una
+volta per edificio; il dettaglio come passo di vestizione; il tetto come passo suo; le misure di T543 più la coerenza e il dettaglio; le foto accanto
+a T543 e T559; lo studio e la catena) e una premessa che vale più del resto: **la massa va ragionata per universo** (`neapolis` la massa di T543 più
+villette e grattacieli brutalisti; `aurora` mai oltre tre piani, case staccate coi giardinetti; lo steampunk in mezzo).
+
+### 14.2 Che cosa c'è
+
+- **Il set strutturale** (`tasselli.ts`): i tasselli di T543 senza finestre, balconi, logge, nicchie e marcapiani; le pareti sono muri, porte o il
+  portone; le lettere dell'edificio sono neutre (muro, solaio, cornice, telaio, gradino, pilastro, lastrico), scritte poi nella tavolozza
+  dell'edificio. **Un set per ambientazione** (45-51 tasselli, 232-265 motivi), non uno per stile. In più: la **cima del nucleo** senza torrino (per
+  un tetto a falde), i **giardini** col recinto e il cancello, la **scala esterna** che porta a una porta (il profferlo). Le facce e le loro tabelle
+  sono quelle di T543 (`grande/facce.ts`), lette dal kernel.
+- **La scelta per edificio** (`masse.ts`, `edifici.ts`): ogni massa ha in cima il **livello degli edifici**: ogni colonna di un edificio tiene il
+  simbolo dell'edificio (`#100` e seguenti), e la **scelta** è un nodo MarkovJunior della massa stessa (un `one` tira per peso la tipologia di un
+  edificio non ancora scelto, un `all` la spande sulle sue colonne). La **tipologia** è ciò che l'edificio sceglie una volta: lo stile, la tavolozza
+  (muro, zoccolo, cornice, telaio, persiane, tegole in due toni, lastrico, scala, accento, insegna), le finestre (persiane, incorniciate, nastro,
+  vetrata, piccola, bifora, ad arco, oblò) col davanzale, l'altezza e la larghezza, il **ritmo delle campate** (una finestra a campata, due, una ogni
+  due), i piani dei balconi (nessuno, il piano nobile, tutti, l'ultimo), i marcapiani, la cornice (cornicione, semplice, gronda, nessuna), lo zoccolo
+  (piperno, bugnato, pietra), il pian terreno (botteghe, abitazione, pilotis), il tetto (falde o padiglione, la pendenza, abbaini, comignoli), il
+  graticcio, la grana del muro, le insegne. Sette tipologie in `neapolis` (quattro palazzine, la casa popolare, la villetta, la torre), quattro in
+  `aurora`, tre nello steampunk.
+- **Le maschere dell'onda** (`cellMasks`, la `map` dalla massa): oltre alla lettera, ciò che l'edificio chiede ai suoi vani: **mai un passaggio verso
+  un vano di un altro edificio** (il muro di confine: un edificio è uno solo, e si raggiunge da sé), una porta su ogni vano del pian terreno di una
+  bottega sulla strada, la porta in cima alla scala esterna, il recinto del giardino sulla strada e solo lì, nessun tassello di più vani fuori dalla
+  griglia. Nel motore la `map` è per lettera: il kernel scrive una **lettera composta** per maschera distinta (19-61 per complesso).
+- **L'onda e la ricucitura** (`onda.ts`): la via A di T543 con le maschere; la ricucitura di T543 con le maschere (non apre mai fra due edifici).
+- **La vestizione delle facciate** (`facciate.ts`): il kernel impagina ogni facciata (i lati dei vani di un edificio sul fuori: una strada, un cortile,
+  l'aria sopra un vicino più basso; mai un muro di confine) dalla tipologia: gli assi delle finestre dal ritmo, **gli stessi a ogni piano**; la
+  portafinestra e la lastra del balcone ai piani dei balconi; le righe dei marcapiani, della cornice, dello zoccolo; i pluviali ai capi; le insegne
+  accanto a una porta di bottega; i montanti e le travi del graticcio coi semi delle saette; le lame di una torre; i pannelli sotto i nastri. **Un
+  programma MarkovJunior** (`FACADE_XML`, 5 500 caratteri, uno per tutte le facciate di ogni ambientazione) disegna su un foglio con tutte le facciate
+  del complesso: i telai, le persiane larghe quattro voxel, davanzali e architravi, il timpano della finestra incorniciata, l'arco e l'oblò
+  arrotondando gli angoli, la lastra del balcone e la ringhiera sul suo orlo, marcapiani e cornicioni sporgenti di uno, due, tre voxel, il bugnato coi
+  giunti, le saette del graticcio cresciute in diagonale finché incontrano una trave o una finestra, le lame, i pluviali, le insegne, e per ultima
+  la grana (pietra, mattone, cemento). Il kernel rimette ogni facciata al suo posto nella tavolozza del suo edificio.
+- **I tetti** (`tetti.ts`): per ogni edificio le cime delle sue colonne, unite per lato alla stessa quota; **una terrazza resta solo dove una scala
+  arriva** (un vano di terrazza raggiunto dopo la ricucitura: un torrino, una porta, una scala esterna), le altre cime sono tetti: a falde sull'asse
+  lungo di un rettangolo, a padiglione su ogni altro contorno o dove la tipologia lo dice. **Un programma MarkovJunior** per tipo e pendenza
+  (`roofXml`, 1 100-1 400 caratteri) gira su un ritaglio attorno al tetto: un voxel di tetto dove tutto sotto e attorno è tetto o pieno (a 45° o a 27°,
+  i filari di tegole in due toni, i timpani di muro, la gronda di due voxel sul fuori), gli abbaini (una scatola dal solaio, la finestra davanti, il
+  tettuccio dalla stessa regola), i comignoli attraverso il tetto e sopra, col cappello.
+
+### 14.3 Le masse per ambientazione
+
+| ambientazione | la massa | edifici a blocco | piani (il più alto, in media) | edifici che ne toccano un altro | distanza dal più vicino (vani) | verde della terra libera |
+|---|---|---|---|---|---|---|
+| T543 (il riferimento) | insulae a corte | 7 | 4, 2,1 | 57 % | 0,4 | 2-9 % |
+| `neapolis` | la massa di T543 (le sue regole, il palazzo nel livello degli edifici), i palazzi di un piano spezzati in «bassi»; la villetta e la torre di dieci piani sui loro lotti | 8 | 3,75, 1,75 | 84 % | 0,16 | 0 % |
+| `aurora` | case di 2 × 2 - 3 × 3 vani, un'impronta solo dove il bordo è libero, uno-tre piani, il nucleo o il profferlo, giardini | 5,5 | **2,5 (mai oltre 3)**, 1,8 | **0 %** | **1,1** | **69 %** |
+| steampunk | 3 × 3 e 3 × 4 vani staccati da vicoli e cortili, due-quattro piani, il torrino su poco meno della metà | 3,5 | 4, 3,1 | 0 % | 3,1 | 0 % |
+
+La torre sta sul lotto di un luogo (224 × 224 × 352 voxel, 17,7 milioni di celle): il lotto di un blocco ha 480 × 480 voxel e i 40 milioni di celle
+di `FORM_LIMITS` gli danno al più cinque strati di 32 voxel (D4).
+
+### 14.4 Le misure (4 semi)
+
+| ambientazione | terreno | pian terreno prima / dopo la ricucitura | piani alti prima / dopo | scale | tetti (terrazze, falde o padiglione) | ms in tutto |
+|---|---|---|---|---|---|---|
+| `neapolis` | lotto | 90 / **100 %** | 42 / **97 %** | 100 % | 5, 6 | 1 240 |
+| `neapolis` | blocco | 91 / **99 %** | 70 / **99 %** | 100 % | 19, 33 | 4 990 |
+| `neapolis` | villetta | 96 / **100 %** | 39 / **100 %** | 100 % | 4, 0 | 360 |
+| `neapolis` | torre | — | 72 / **100 %** | 100 % | 4, 0 | 1 370 |
+| `aurora` | lotto | 100 / **100 %** | 100 / **100 %** | — | 0, 6 | 820 |
+| `aurora` | blocco | 100 / **100 %** | 83 / **100 %** | 100 % | 0, 34 | 4 000 |
+| steampunk | lotto | 88 / **100 %** | 71 / **100 %** | 100 % | 1, 3 | 800 |
+| steampunk | blocco | 92 / **100 %** | 47 / **100 %** | 100 % | 7, 9 | 2 830 |
+
+- **Nessun seme rifiutato** in 32 corse (1-9 tentativi dell'onda); **il cammino del kernel** sui voxel finali, coi tetti e le facciate, sull'intero
+  lotto o l'intero blocco, concorda col grafo in tutti gli otto terreni (nessun vano raggiunto da uno solo dei due; 0,5-4 s a cammino).
+- **Nei tetti del mondo**: il nodo `wfc` nel motore con `WORLD_NODE_LIMITS` e `FORM_LIMITS` scrive la griglia del laboratorio in tutti gli otto terreni
+  (1,2-2,1 s; l'onda del blocco 8,5-9,7 MB, 1 125 celle, 232-265 motivi); il foglio delle facciate di un blocco 2-6 milioni di celle, il tetto più grande
+  1,9 milioni; `worldNodeErrors` muto su tutti i quindici programmi. Un blocco intero (massa, maschere, onda, ricucitura, voxel, facciate, tetti) in
+  2,8-5 s: i tetti sono la parte lunga (0,9-2,1 s), poi le facciate e i voxel.
+- **La varianza**: fra due semi la massa cambia il 19-27 % dei vani, le tipologie in gioco distano 0,23-0,56, i colori 0,42-0,56; a massa ferma
+  l'onda cambia il 60-77 % dei vani; **fra gli edifici di un blocco** i colori distano 0,61-0,88 (T543 0,03-0,09).
+
+### 14.5 La coerenza e il dettaglio, accanto a T543 e T559
+
+Il primo blocco di ogni prova, misurato allo stesso modo (`coerenza.ts`: le facciate sui lati aperti, le finestre come macchie di vetro, le porte
+come vuoti dal pavimento; `conferma/dettaglio.ts` per il dettaglio):
+
+| | finestre una sopra l'altra | campate a ritmo | campate con un'apertura | forme di finestra per edificio | colori per edificio | bordi di materiale | rilievo |
+|---|---|---|---|---|---|---|---|
+| T543 `palazzina`, `popolare`, `villa` | 57, 56, 45 % | 4, 7, 4 % | 48, 47, 50 % | 1,5, 2,3, 2,3 | 1 | 13 % | 12-13 % |
+| T559 `moderna`, `steampunk`, `locanda` | 39, 39, 0 % | 0, 0, — | 19, 14, 15 % | 2,5, 5, 1 | 1 | 34, 27, 12 % | 17, 21, 17 % |
+| **T568 `neapolis`, `aurora`, steampunk** | **94, 100, 92 %** | **62, 75, 86 %** | **89, 100, 98 %** | **1,5, 1, 1** | 1,75, 1,8, 1 | **20, 36, 31 %** | **16, 17, 13 %** |
+| T568 senza vestizione né tetti | — | 0-2 % | 9-27 % | — | 1 | 9-11 % | 10-11 % |
+
+La vestizione porta le finestre una sopra l'altra dal 45-57 % di T543 al 92-100 %, le campate a ritmo dal 4-7 % al 62-86 % (ciò che resta fuori: il
+nucleo con le sue feritoie, una porta aperta dalla ricucitura, una scala esterna davanti a una campata), le campate con un'apertura dalla metà a
+quasi tutte; ogni edificio ha una forma di finestra (due dove ha i balconi: la finestra e la portafinestra) e un colore (con lo zoccolo o il
+bugnato dove passa il 15 %). Il dettaglio raddoppia (i bordi di materiale dal 9-11 % della struttura nuda al 20-36 %): `neapolis` sopra T543, `aurora` e
+lo steampunk al livello di T559, ma coerenti. I tetti: in `aurora` tutti a falde o a padiglione, nello steampunk metà, in `neapolis` i bassi e i tetti
+senza scala (i palazzi col torrino tengono il terrazzo di T543); nessuna terrazza per caso.
+
+### 14.6 Le foto
+
+In `lab/strutture-modulari/coerenti/foto/`: **`accanto-a-t543-e-t559.png`** (il blocco del primo seme di T543, T559 e T568 alla stessa vista e
+larghezza della foto di confronto di T559), **`prima-e-dopo-la-vestizione.png`** (`neapolis` e `aurora` coi soli tasselli strutturali e poi vestiti),
+`<ambientazione>-blocco.png` (dal davanti e dal retro, come `via-a-blocco.png` di T543), `neapolis-insula-villetta-torre.png`,
+`<ambientazione>-blocchi-semi.png` e `-lotti.png` (tre semi), **`edifici-da-vicino.png`** (tre edifici per ambientazione a tre pixel per voxel).
+
+### 14.7 Che cosa ha insegnato
+
+1. **La coerenza viene da una scelta per edificio e da due passi che la leggono**, non dal set: lo stesso set strutturale dà palazzine, case
+   popolari, case a graticcio, di pietra e di mattoni. Il set di T559 non poteva: le facciate stavano nei tasselli.
+2. **Un edificio è uno solo se niente passa al vicino**: il muro di confine nelle maschere; ogni edificio si raggiunge da sé.
+3. **Il cammino del kernel vede ciò che le facce non vedono**: tre tasselli di T543 (i pali dei panni davanti al mezzo di un lato, la chioma di un
+   albero ad altezza d'uomo, una panchina davanti a una porta) chiudevano una porta, e un voxel di zoccolo chiudeva il varco rimasto. Va nel collaudo
+   di un set (D8).
+4. **Le scale esterne vogliono l'accesso e la porta**: la regola che posa una casa tiene libera la casella davanti al piede del profferlo; le maschere
+   chiedono la porta in cima. Il nucleo si posa col pianerottolo verso l'interno.
+5. **Le facciate si impaginano nel kernel e si disegnano in MarkovJunior**: gli assi, i piani, le porte e i confini sono del kernel; un programma
+   solo, a regole locali, fa il resto; lo zoccolo va dopo le finestre.
+6. **Il tetto a padiglione è una regola sola** (un voxel dove tutto sotto è tetto o pieno): il padiglione su un rettangolo, le converse su una L,
+   l'appoggio a un muro più alto, il tettuccio di un abbaino; lungo un asse solo, la falda coi timpani.
+7. **La massa per universo si misura**: piani, contatti, distanze e verde dicono subito se una massa rispetta la premessa.
+
+## 15. I nomi proposti
 
 Verificati liberi nel glossario (ADR-0117) e nel codice; entrano nel glossario con M1, quando esistono in `src/` (il test del glossario vuole
 che i nomi inglesi ci siano):
@@ -867,8 +1032,24 @@ che i nomi inglesi ci siano):
 | scala esterna | `outdoorStair` | (T557) la scala della ricucitura in un vano di strada, che sale contro la facciata alla porta del piano di sopra | — |
 | inviluppo | `envelope` | (T559) la massa letta come il volume massimo: l'orlo di un'impronta a terra può essere stanza o porticato, un piano sopra stanza o terrazza (`MassingSpec.roles`) | «sagoma» è della misura dello Scultore |
 | impronte rette | `heldFootprints` | (T559) le impronte e le altezze che l'onda di un set risolve, misurate una volta per set (`impronte.ts`) | «impronta» da sola è quella di una forma (`forms.ts`) |
+| set strutturale | `StructuralSet` | (T568) il set di tasselli che dice solo la struttura (stanze, porte, corridoi, scale, nuclei, portici, cortili, giardini, terrazze), un set per ambientazione; l'aspetto lo danno la tipologia e i due passi | «set» da solo è quello dei tasselli che portano l'aspetto (T543, T559) |
+| tipologia | `Typology` | (T568) ciò che un edificio sceglie una volta, prima dell'onda: stile, tavolozza, finestre, ritmo delle campate, balconi, cornici, zoccolo, pian terreno, tetto | «archetipo» è del personaggio senza individuo (ADR-0222), «stile» è della guida dell'Artista, «tipo» è troppo largo |
+| livello degli edifici | `buildingLayer` | (T568) lo strato in cima alla griglia della massa, dove ogni colonna di un edificio tiene il simbolo dell'edificio (la sua tipologia) | «strato» è del sottosuolo (ADR-0249) |
+| scelta | `choice` | (T568) il nodo della massa che dà a ogni edificio la sua tipologia, una volta, per peso | — |
+| muro di confine | `partyWall` | (T568) la regola delle maschere: nessun passaggio fra due vani di due edifici | — |
+| maschera | `cellMask` | (T568) i motivi che un vano può tenere: la lettera della massa e ciò che l'edificio chiede ai suoi lati; nel motore una lettera composta della `map` | — |
+| vestizione delle facciate | `dressFacades` | (T568) il passo che impagina e disegna le facciate di un complesso (il kernel gli assi, un programma MarkovJunior il resto) | «vestizione» da sola è la `map` di T557 (`dress`) |
+| foglio delle facciate | `facadeSheet` | (T568) la griglia con tutte le facciate di un complesso in strisce, su cui gira il programma delle facciate | — |
+| passo dei tetti | `roofPass` | (T568) il programma che alza un tetto sul contorno della massa, a padiglione o a falde, coi comignoli e gli abbaini | — |
+| cima del nucleo | `coreTop` | (T568) l'ultimo segmento del nucleo, sotto un tetto a falde, senza torrino | «torrino» è la cima che esce sul tetto |
 
-## 15. Le domande per l'autore
+## 16. Le domande per l'autore
+
+Dopo la quinta prova (T568) le domande sono **in un file solo**, [`docs/pipeline/domande/T568.md`](../pipeline/domande/T568.md), raccolte alla fine
+come l'autore ha chiesto: le nuove di T568 e quelle di T543 e T559 che valgono ancora (dette superate o riprese, col consiglio rivisto), ognuna
+con le opzioni e il consiglio. D/T559 è chiusa (D1-D11 superate dalla risposta del 28/11).
+
+Prima, dopo la quarta prova:
 
 Dopo la quarta prova (T559) le domande sono **in un file solo**, [`docs/pipeline/domande/T559.md`](../pipeline/domande/T559.md): le sette di
 T557, riportate per intero e aggiornate coi nuovi estratti (il consiglio rivisto), e le nuove di T559, ognuna con le opzioni e il consiglio, così
@@ -888,8 +1069,14 @@ la A con le tre cose del kernel, la B rimandata; (D2) il formato del set: tassel
 MarkovJunior con le sue righe di vicini; (D3) la stanza più piccola: 2 × 2 vani, 4 × 4 caselle; (D4) i tetti: misurati e ricuciti, non
 obbligatori; (D5) un set per modello; (D6) le concentrazioni del Cartografo; (D7) i set per pianeta.
 
-## 16. Che cosa non è provato
+## 17. Che cosa non è provato
 
+- **Dopo la quinta prova (T568)**: l'altezza dei piani per edificio (la griglia dei vani ha piani di 32 voxel per tutti: D3) e le facciate a
+  densità più alta (D5) non ci sono; le tipologie sono scritte a mano nel laboratorio, non dal Concilio (D2); i tasselli non variano per seme; le
+  maschere, la ricucitura e i due passi sono del laboratorio, il motore ha eseguito l'onda nei tetti del mondo e scritto la stessa griglia, i due
+  programmi della vestizione girano nel motore sui loro fogli; i grattacieli stanno solo sul lotto di un luogo (D4); la massa di `neapolis` gira
+  sotto il flusso di prima (le regole di T543), le altre e i due passi sotto la semantica del contratto; il terreno in piano; niente nel kernel, nel
+  renderer o sul filo.
 - **L'Architetto vero**: che sappia scrivere un set e la sua massa con le facce giuste (le legge il kernel, ma un set che non si chiude torna
   indietro, e quante volte non si sa): M5.
 - **La bellezza**: i tasselli delle due prove sono scatole con finestre in tre tavolozze; le foto mostrano la massa e il tessuto, non ciò che

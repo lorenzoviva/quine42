@@ -1,0 +1,5679 @@
+{
+ "sets": {
+  "neapolis": {
+   "bricks": 51,
+   "patterns": 265,
+   "propagator": 189266,
+   "problems": [],
+   "ms": 430
+  },
+  "aurora": {
+   "bricks": 45,
+   "patterns": 232,
+   "propagator": 141064,
+   "problems": [],
+   "ms": 300
+  },
+  "steampunk": {
+   "bricks": 46,
+   "patterns": 237,
+   "propagator": 146122,
+   "problems": [],
+   "ms": 312
+  }
+ },
+ "programs": {
+  "massa-neapolis-lotto": {
+   "chars": 6828,
+   "worldErrors": []
+  },
+  "massa-neapolis-blocco": {
+   "chars": 6828,
+   "worldErrors": []
+  },
+  "massa-neapolis-villetta": {
+   "chars": 762,
+   "worldErrors": []
+  },
+  "massa-neapolis-torre": {
+   "chars": 837,
+   "worldErrors": []
+  },
+  "massa-aurora-lotto": {
+   "chars": 4177,
+   "worldErrors": []
+  },
+  "massa-aurora-blocco": {
+   "chars": 4178,
+   "worldErrors": []
+  },
+  "massa-steampunk-lotto": {
+   "chars": 5187,
+   "worldErrors": []
+  },
+  "massa-steampunk-blocco": {
+   "chars": 5188,
+   "worldErrors": []
+  },
+  "facciate": {
+   "chars": 5506,
+   "worldErrors": []
+  },
+  "tetto-padiglione-45": {
+   "chars": 1144,
+   "worldErrors": []
+  },
+  "tetto-padiglione-27": {
+   "chars": 1360,
+   "worldErrors": []
+  },
+  "tetto-falde-x-45": {
+   "chars": 1233,
+   "worldErrors": []
+  },
+  "tetto-falde-x-27": {
+   "chars": 1281,
+   "worldErrors": []
+  },
+  "tetto-falde-y-45": {
+   "chars": 1217,
+   "worldErrors": []
+  },
+  "tetto-falde-y-27": {
+   "chars": 1241,
+   "worldErrors": []
+  }
+ },
+ "runs": [
+  {
+   "setting": "neapolis",
+   "ground": "lotto",
+   "seed": 1,
+   "used": 1,
+   "tries": 1,
+   "buildings": 2,
+   "typologies": {
+    "popolare": 1,
+    "palazzina-ocra": 1
+   },
+   "masks": {
+    "distinct": 44,
+    "partyWalls": 54,
+    "shopDoors": 0,
+    "stairDoors": 0,
+    "fences": 0
+   },
+   "before": {
+    "ground": [
+     14,
+     18
+    ],
+    "above": [
+     8,
+     50
+    ],
+    "stairs": [
+     7,
+     16
+    ],
+    "yards": [
+     0,
+     0
+    ],
+    "bridges": [
+     0,
+     0
+    ]
+   },
+   "after": {
+    "ground": [
+     18,
+     18
+    ],
+    "above": [
+     50,
+     50
+    ],
+    "stairs": [
+     16,
+     16
+    ],
+    "yards": [
+     0,
+     0
+    ],
+    "bridges": [
+     0,
+     0
+    ]
+   },
+   "opened": 18,
+   "lost": 0,
+   "terraces": [
+    20,
+    20
+   ],
+   "roofs": {
+    "terraces": 2,
+    "pitched": 0,
+    "chimneys": 0,
+    "dormers": 0,
+    "failed": 0
+   },
+   "facades": {
+    "facades": 10,
+    "windows": 70,
+    "balconies": 9,
+    "sheet": {
+     "X": 160,
+     "Y": 45,
+     "Z": 130
+    },
+    "failed": 0
+   },
+   "rooms": {
+    "rooms": 4,
+    "largest": 10,
+    "square": 4
+   },
+   "used2": 23,
+   "of": 50,
+   "entropy": 4.131,
+   "ms": {
+    "massing": 20,
+    "masks": 25,
+    "wave": 219,
+    "stitch": 4,
+    "voxels": 237,
+    "facades": 512,
+    "roofs": 2,
+    "total": 1020
+   },
+   "coherence": {
+    "buildings": 2,
+    "windows": 184,
+    "doors": 6,
+    "aligned": 0.946,
+    "rhythm": 0.643,
+    "rows": 14,
+    "filled": 0.864,
+    "shapes": 2,
+    "colours": 1.5,
+    "pitched": 0,
+    "flat": 1,
+    "between": 1
+   },
+   "premises": {
+    "buildings": 2,
+    "maxStoreys": 4,
+    "meanStoreys": 3.5,
+    "touching": 1,
+    "gap": 0,
+    "green": 0,
+    "footprint": 12,
+    "density": 0.96
+   },
+   "voxels": 8028160
+  },
+  {
+   "setting": "neapolis",
+   "ground": "lotto",
+   "seed": 2,
+   "used": 2,
+   "tries": 1,
+   "buildings": 3,
+   "typologies": {
+    "palazzina-ocra": 1,
+    "palazzina-gialla": 1,
+    "popolare": 1
+   },
+   "masks": {
+    "distinct": 31,
+    "partyWalls": 32,
+    "shopDoors": 0,
+    "stairDoors": 0,
+    "fences": 0
+   },
+   "before": {
+    "ground": [
+     22,
+     22
+    ],
+    "above": [
+     0,
+     0
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "yards": [
+     1,
+     1
+    ],
+    "bridges": [
+     0,
+     0
+    ]
+   },
+   "after": {
+    "ground": [
+     22,
+     22
+    ],
+    "above": [
+     0,
+     0
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "yards": [
+     1,
+     1
+    ],
+    "bridges": [
+     0,
+     0
+    ]
+   },
+   "opened": 0,
+   "lost": 24,
+   "terraces": [
+    0,
+    24
+   ],
+   "roofs": {
+    "terraces": 0,
+    "pitched": 4,
+    "chimneys": 4,
+    "dormers": 0,
+    "failed": 0
+   },
+   "facades": {
+    "facades": 11,
+    "windows": 13,
+    "balconies": 0,
+    "sheet": {
+     "X": 96,
+     "Y": 81,
+     "Z": 34
+    },
+    "failed": 0
+   },
+   "rooms": {
+    "rooms": 2,
+    "largest": 6,
+    "square": 2
+   },
+   "used2": 24,
+   "of": 50,
+   "entropy": 4.249,
+   "ms": {
+    "massing": 10,
+    "masks": 11,
+    "wave": 199,
+    "stitch": 0,
+    "voxels": 113,
+    "facades": 144,
+    "roofs": 1216,
+    "total": 1693
+   },
+   "coherence": {
+    "buildings": 3,
+    "windows": 28,
+    "doors": 11,
+    "aligned": null,
+    "rhythm": 0.25,
+    "rows": 4,
+    "filled": 0.917,
+    "shapes": 1.333,
+    "colours": 2.667,
+    "pitched": 0,
+    "flat": 1,
+    "between": 1
+   },
+   "premises": {
+    "buildings": 3,
+    "maxStoreys": 1,
+    "meanStoreys": 1,
+    "touching": 1,
+    "gap": 0,
+    "green": 0,
+    "footprint": 8,
+    "density": 0.96
+   },
+   "voxels": 8028160
+  },
+  {
+   "setting": "neapolis",
+   "ground": "lotto",
+   "seed": 3,
+   "used": 3,
+   "tries": 1,
+   "buildings": 3,
+   "typologies": {
+    "palazzina-ocra": 2,
+    "palazzina-tufo": 1
+   },
+   "masks": {
+    "distinct": 47,
+    "partyWalls": 57,
+    "shopDoors": 0,
+    "stairDoors": 0,
+    "fences": 0
+   },
+   "before": {
+    "ground": [
+     14,
+     18
+    ],
+    "above": [
+     16,
+     34
+    ],
+    "stairs": [
+     9,
+     16
+    ],
+    "yards": [
+     0,
+     0
+    ],
+    "bridges": [
+     0,
+     0
+    ]
+   },
+   "after": {
+    "ground": [
+     18,
+     18
+    ],
+    "above": [
+     30,
+     34
+    ],
+    "stairs": [
+     16,
+     16
+    ],
+    "yards": [
+     0,
+     0
+    ],
+    "bridges": [
+     0,
+     0
+    ]
+   },
+   "opened": 8,
+   "lost": 12,
+   "terraces": [
+    12,
+    20
+   ],
+   "roofs": {
+    "terraces": 2,
+    "pitched": 2,
+    "chimneys": 2,
+    "dormers": 0,
+    "failed": 0
+   },
+   "facades": {
+    "facades": 14,
+    "windows": 61,
+    "balconies": 15,
+    "sheet": {
+     "X": 160,
+     "Y": 63,
+     "Z": 130
+    },
+    "failed": 0
+   },
+   "rooms": {
+    "rooms": 4,
+    "largest": 4,
+    "square": 4
+   },
+   "used2": 22,
+   "of": 50,
+   "entropy": 4.176,
+   "ms": {
+    "massing": 9,
+    "masks": 25,
+    "wave": 218,
+    "stitch": 2,
+    "voxels": 198,
+    "facades": 399,
+    "roofs": 374,
+    "total": 1225
+   },
+   "coherence": {
+    "buildings": 3,
+    "windows": 61,
+    "doors": 8,
+    "aligned": 0.857,
+    "rhythm": 0.583,
+    "rows": 12,
+    "filled": 0.802,
+    "shapes": 1.667,
+    "colours": 1.333,
+    "pitched": 0,
+    "flat": 1,
+    "between": 0.765
+   },
+   "premises": {
+    "buildings": 3,
+    "maxStoreys": 4,
+    "meanStoreys": 2.667,
+    "touching": 1,
+    "gap": 0,
+    "green": 0,
+    "footprint": 8,
+    "density": 0.96
+   },
+   "voxels": 8028160
+  },
+  {
+   "setting": "neapolis",
+   "ground": "lotto",
+   "seed": 4,
+   "used": 4,
+   "tries": 1,
+   "buildings": 1,
+   "typologies": {
+    "palazzina-tufo": 1
+   },
+   "masks": {
+    "distinct": 28,
+    "partyWalls": 0,
+    "shopDoors": 0,
+    "stairDoors": 0,
+    "fences": 0
+   },
+   "before": {
+    "ground": [
+     20,
+     20
+    ],
+    "above": [
+     37,
+     62
+    ],
+    "stairs": [
+     12,
+     12
+    ],
+    "yards": [
+     1,
+     1
+    ],
+    "bridges": [
+     0,
+     0
+    ]
+   },
+   "after": {
+    "ground": [
+     20,
+     20
+    ],
+    "above": [
+     62,
+     62
+    ],
+    "stairs": [
+     12,
+     12
+    ],
+    "yards": [
+     1,
+     1
+    ],
+    "bridges": [
+     0,
+     0
+    ]
+   },
+   "opened": 12,
+   "lost": 0,
+   "terraces": [
+    22,
+    22
+   ],
+   "roofs": {
+    "terraces": 1,
+    "pitched": 0,
+    "chimneys": 0,
+    "dormers": 0,
+    "failed": 0
+   },
+   "facades": {
+    "facades": 8,
+    "windows": 82,
+    "balconies": 19,
+    "sheet": {
+     "X": 160,
+     "Y": 45,
+     "Z": 130
+    },
+    "failed": 0
+   },
+   "rooms": {
+    "rooms": 8,
+    "largest": 10,
+    "square": 8
+   },
+   "used2": 29,
+   "of": 50,
+   "entropy": 4.321,
+   "ms": {
+    "massing": 16,
+    "masks": 15,
+    "wave": 206,
+    "stitch": 1,
+    "voxels": 268,
+    "facades": 516,
+    "roofs": 0,
+    "total": 1023
+   },
+   "coherence": {
+    "buildings": 1,
+    "windows": 82,
+    "doors": 8,
+    "aligned": 0.976,
+    "rhythm": 0.688,
+    "rows": 16,
+    "filled": 0.938,
+    "shapes": 2,
+    "colours": 1,
+    "pitched": 0,
+    "flat": 1,
+    "between": 0
+   },
+   "premises": {
+    "buildings": 1,
+    "maxStoreys": 4,
+    "meanStoreys": 4,
+    "touching": 0,
+    "gap": 0,
+    "green": 0,
+    "footprint": 24,
+    "density": 0.96
+   },
+   "voxels": 8028160
+  },
+  {
+   "setting": "neapolis",
+   "ground": "blocco",
+   "seed": 1,
+   "used": 1,
+   "tries": 1,
+   "buildings": 8,
+   "typologies": {
+    "palazzina-gialla": 1,
+    "palazzina-ocra": 1,
+    "palazzina-rosa": 4,
+    "palazzina-tufo": 1,
+    "popolare": 1
+   },
+   "masks": {
+    "distinct": 61,
+    "partyWalls": 146,
+    "shopDoors": 4,
+    "stairDoors": 0,
+    "fences": 0
+   },
+   "before": {
+    "ground": [
+     92,
+     106
+    ],
+    "above": [
+     141,
+     153
+    ],
+    "stairs": [
+     28,
+     28
+    ],
+    "yards": [
+     7,
+     7
+    ],
+    "bridges": [
+     21,
+     31
+    ]
+   },
+   "after": {
+    "ground": [
+     106,
+     106
+    ],
+    "above": [
+     147,
+     153
+    ],
+    "stairs": [
+     28,
+     28
+    ],
+    "yards": [
+     7,
+     7
+    ],
+    "bridges": [
+     27,
+     31
+    ]
+   },
+   "opened": 18,
+   "lost": 44,
+   "terraces": [
+    70,
+    108
+   ],
+   "roofs": {
+    "terraces": 5,
+    "pitched": 10,
+    "chimneys": 10,
+    "dormers": 0,
+    "failed": 0
+   },
+   "facades": {
+    "facades": 40,
+    "windows": 230,
+    "balconies": 155,
+    "sheet": {
+     "X": 416,
+     "Y": 108,
+     "Z": 130
+    },
+    "failed": 0
+   },
+   "rooms": {
+    "rooms": 20,
+    "largest": 21,
+    "square": 20
+   },
+   "used2": 38,
+   "of": 50,
+   "entropy": 4.509,
+   "ms": {
+    "massing": 19,
+    "masks": 42,
+    "wave": 953,
+    "stitch": 7,
+    "voxels": 904,
+    "facades": 1254,
+    "roofs": 1885,
+    "total": 5065
+   },
+   "coherence": {
+    "buildings": 8,
+    "windows": 230,
+    "doors": 52,
+    "aligned": 0.94,
+    "rhythm": 0.619,
+    "rows": 42,
+    "filled": 0.892,
+    "shapes": 1.5,
+    "colours": 1.75,
+    "pitched": 0.125,
+    "flat": 0.875,
+    "between": 0.885
+   },
+   "premises": {
+    "buildings": 8,
+    "maxStoreys": 4,
+    "meanStoreys": 1.75,
+    "touching": 0.875,
+    "gap": 0.125,
+    "green": 0,
+    "footprint": 16,
+    "density": 0.757
+   },
+   "voxels": 36864000
+  },
+  {
+   "setting": "neapolis",
+   "ground": "blocco",
+   "seed": 2,
+   "used": 2,
+   "tries": 9,
+   "buildings": 9,
+   "typologies": {
+    "popolare": 3,
+    "palazzina-gialla": 2,
+    "palazzina-tufo": 1,
+    "palazzina-rosa": 2,
+    "palazzina-ocra": 1
+   },
+   "masks": {
+    "distinct": 65,
+    "partyWalls": 157,
+    "shopDoors": 10,
+    "stairDoors": 0,
+    "fences": 0
+   },
+   "before": {
+    "ground": [
+     98,
+     100
+    ],
+    "above": [
+     73,
+     115
+    ],
+    "stairs": [
+     37,
+     37
+    ],
+    "yards": [
+     5,
+     5
+    ],
+    "bridges": [
+     6,
+     37
+    ]
+   },
+   "after": {
+    "ground": [
+     100,
+     100
+    ],
+    "above": [
+     115,
+     115
+    ],
+    "stairs": [
+     37,
+     37
+    ],
+    "yards": [
+     5,
+     5
+    ],
+    "bridges": [
+     13,
+     37
+    ]
+   },
+   "opened": 25,
+   "lost": 35,
+   "terraces": [
+    71,
+    106
+   ],
+   "roofs": {
+    "terraces": 5,
+    "pitched": 10,
+    "chimneys": 10,
+    "dormers": 0,
+    "failed": 0
+   },
+   "facades": {
+    "facades": 48,
+    "windows": 272,
+    "balconies": 68,
+    "sheet": {
+     "X": 192,
+     "Y": 207,
+     "Z": 98
+    },
+    "failed": 0
+   },
+   "rooms": {
+    "rooms": 21,
+    "largest": 22,
+    "square": 20
+   },
+   "used2": 35,
+   "of": 50,
+   "entropy": 4.473,
+   "ms": {
+    "massing": 22,
+    "masks": 50,
+    "wave": 1273,
+    "stitch": 8,
+    "voxels": 910,
+    "facades": 1219,
+    "roofs": 2109,
+    "total": 5593
+   },
+   "coherence": {
+    "buildings": 9,
+    "windows": 548,
+    "doors": 44,
+    "aligned": 0.801,
+    "rhythm": 0.553,
+    "rows": 38,
+    "filled": 0.844,
+    "shapes": 1.556,
+    "colours": 1.778,
+    "pitched": 0,
+    "flat": 1,
+    "between": 0.892
+   },
+   "premises": {
+    "buildings": 9,
+    "maxStoreys": 3,
+    "meanStoreys": 1.667,
+    "touching": 0.889,
+    "gap": 0.111,
+    "green": 0,
+    "footprint": 14.222,
+    "density": 0.757
+   },
+   "voxels": 36864000
+  },
+  {
+   "setting": "neapolis",
+   "ground": "blocco",
+   "seed": 3,
+   "used": 3,
+   "tries": 2,
+   "buildings": 8,
+   "typologies": {
+    "palazzina-ocra": 3,
+    "palazzina-gialla": 1,
+    "palazzina-tufo": 1,
+    "popolare": 1,
+    "palazzina-rosa": 2
+   },
+   "masks": {
+    "distinct": 62,
+    "partyWalls": 111,
+    "shopDoors": 17,
+    "stairDoors": 0,
+    "fences": 0
+   },
+   "before": {
+    "ground": [
+     101,
+     106
+    ],
+    "above": [
+     118,
+     142
+    ],
+    "stairs": [
+     32,
+     32
+    ],
+    "yards": [
+     5,
+     6
+    ],
+    "bridges": [
+     6,
+     10
+    ]
+   },
+   "after": {
+    "ground": [
+     103,
+     106
+    ],
+    "above": [
+     142,
+     142
+    ],
+    "stairs": [
+     32,
+     32
+    ],
+    "yards": [
+     6,
+     6
+    ],
+    "bridges": [
+     10,
+     10
+    ]
+   },
+   "opened": 27,
+   "lost": 52,
+   "terraces": [
+    73,
+    122
+   ],
+   "roofs": {
+    "terraces": 4,
+    "pitched": 7,
+    "chimneys": 7,
+    "dormers": 0,
+    "failed": 0
+   },
+   "facades": {
+    "facades": 44,
+    "windows": 240,
+    "balconies": 96,
+    "sheet": {
+     "X": 416,
+     "Y": 108,
+     "Z": 130
+    },
+    "failed": 0
+   },
+   "rooms": {
+    "rooms": 25,
+    "largest": 22,
+    "square": 23
+   },
+   "used2": 37,
+   "of": 50,
+   "entropy": 4.558,
+   "ms": {
+    "massing": 7,
+    "masks": 35,
+    "wave": 961,
+    "stitch": 6,
+    "voxels": 788,
+    "facades": 1170,
+    "roofs": 2141,
+    "total": 5107
+   },
+   "coherence": {
+    "buildings": 8,
+    "windows": 243,
+    "doors": 50,
+    "aligned": 0.937,
+    "rhythm": 0.667,
+    "rows": 42,
+    "filled": 0.916,
+    "shapes": 1.5,
+    "colours": 1.75,
+    "pitched": 0,
+    "flat": 1,
+    "between": 0.903
+   },
+   "premises": {
+    "buildings": 8,
+    "maxStoreys": 4,
+    "meanStoreys": 1.875,
+    "touching": 0.75,
+    "gap": 0.25,
+    "green": 0,
+    "footprint": 16,
+    "density": 0.757
+   },
+   "voxels": 36864000
+  },
+  {
+   "setting": "neapolis",
+   "ground": "blocco",
+   "seed": 4,
+   "used": 4,
+   "tries": 1,
+   "buildings": 7,
+   "typologies": {
+    "palazzina-ocra": 3,
+    "palazzina-tufo": 2,
+    "palazzina-rosa": 1,
+    "palazzina-gialla": 1
+   },
+   "masks": {
+    "distinct": 70,
+    "partyWalls": 128,
+    "shopDoors": 26,
+    "stairDoors": 0,
+    "fences": 0
+   },
+   "before": {
+    "ground": [
+     91,
+     107
+    ],
+    "above": [
+     40,
+     122
+    ],
+    "stairs": [
+     24,
+     33
+    ],
+    "yards": [
+     4,
+     4
+    ],
+    "bridges": [
+     8,
+     37
+    ]
+   },
+   "after": {
+    "ground": [
+     107,
+     107
+    ],
+    "above": [
+     122,
+     122
+    ],
+    "stairs": [
+     33,
+     33
+    ],
+    "yards": [
+     4,
+     4
+    ],
+    "bridges": [
+     21,
+     37
+    ]
+   },
+   "opened": 52,
+   "lost": 24,
+   "terraces": [
+    82,
+    106
+   ],
+   "roofs": {
+    "terraces": 5,
+    "pitched": 6,
+    "chimneys": 6,
+    "dormers": 0,
+    "failed": 0
+   },
+   "facades": {
+    "facades": 48,
+    "windows": 207,
+    "balconies": 70,
+    "sheet": {
+     "X": 192,
+     "Y": 225,
+     "Z": 130
+    },
+    "failed": 0
+   },
+   "rooms": {
+    "rooms": 18,
+    "largest": 10,
+    "square": 18
+   },
+   "used2": 35,
+   "of": 50,
+   "entropy": 4.382,
+   "ms": {
+    "massing": 7,
+    "masks": 35,
+    "wave": 932,
+    "stitch": 4,
+    "voxels": 807,
+    "facades": 1113,
+    "roofs": 1289,
+    "total": 4186
+   },
+   "coherence": {
+    "buildings": 7,
+    "windows": 207,
+    "doors": 56,
+    "aligned": 0.902,
+    "rhythm": 0.769,
+    "rows": 39,
+    "filled": 0.913,
+    "shapes": 1.5,
+    "colours": 2,
+    "pitched": 0,
+    "flat": 1,
+    "between": 0.849
+   },
+   "premises": {
+    "buildings": 7,
+    "maxStoreys": 4,
+    "meanStoreys": 1.714,
+    "touching": 0.857,
+    "gap": 0.143,
+    "green": 0,
+    "footprint": 18.286,
+    "density": 0.757
+   },
+   "voxels": 36864000
+  },
+  {
+   "setting": "neapolis",
+   "ground": "villetta",
+   "seed": 1,
+   "used": 1,
+   "tries": 1,
+   "buildings": 1,
+   "typologies": {
+    "villetta": 1
+   },
+   "masks": {
+    "distinct": 20,
+    "partyWalls": 0,
+    "shopDoors": 0,
+    "stairDoors": 0,
+    "fences": 13
+   },
+   "before": {
+    "ground": [
+     7,
+     7
+    ],
+    "above": [
+     3,
+     7
+    ],
+    "stairs": [
+     5,
+     5
+    ],
+    "yards": [
+     16,
+     16
+    ],
+    "bridges": [
+     0,
+     0
+    ]
+   },
+   "after": {
+    "ground": [
+     7,
+     7
+    ],
+    "above": [
+     7,
+     7
+    ],
+    "stairs": [
+     5,
+     5
+    ],
+    "yards": [
+     16,
+     16
+    ],
+    "bridges": [
+     0,
+     0
+    ]
+   },
+   "opened": 2,
+   "lost": 0,
+   "terraces": [
+    7,
+    7
+   ],
+   "roofs": {
+    "terraces": 1,
+    "pitched": 0,
+    "chimneys": 0,
+    "dormers": 0,
+    "failed": 0
+   },
+   "facades": {
+    "facades": 4,
+    "windows": 19,
+    "balconies": 0,
+    "sheet": {
+     "X": 96,
+     "Y": 36,
+     "Z": 66
+    },
+    "failed": 0
+   },
+   "rooms": {
+    "rooms": 2,
+    "largest": 4,
+    "square": 2
+   },
+   "used2": 21,
+   "of": 50,
+   "entropy": 3.872,
+   "ms": {
+    "massing": 9,
+    "masks": 12,
+    "wave": 146,
+    "stitch": 0,
+    "voxels": 101,
+    "facades": 146,
+    "roofs": 0,
+    "total": 415
+   },
+   "coherence": {
+    "buildings": 1,
+    "windows": 19,
+    "doors": 3,
+    "aligned": 1,
+    "rhythm": 0.75,
+    "rows": 8,
+    "filled": 0.917,
+    "shapes": 1,
+    "colours": 1,
+    "pitched": 0,
+    "flat": 1,
+    "between": 0
+   },
+   "premises": {
+    "buildings": 1,
+    "maxStoreys": 2,
+    "meanStoreys": 2,
+    "touching": 0,
+    "gap": 0,
+    "green": 1,
+    "footprint": 9,
+    "density": 0.36
+   },
+   "voxels": 6422528
+  },
+  {
+   "setting": "neapolis",
+   "ground": "villetta",
+   "seed": 2,
+   "used": 2,
+   "tries": 1,
+   "buildings": 1,
+   "typologies": {
+    "villetta": 1
+   },
+   "masks": {
+    "distinct": 20,
+    "partyWalls": 0,
+    "shopDoors": 0,
+    "stairDoors": 0,
+    "fences": 13
+   },
+   "before": {
+    "ground": [
+     7,
+     7
+    ],
+    "above": [
+     1,
+     7
+    ],
+    "stairs": [
+     5,
+     5
+    ],
+    "yards": [
+     16,
+     16
+    ],
+    "bridges": [
+     0,
+     0
+    ]
+   },
+   "after": {
+    "ground": [
+     7,
+     7
+    ],
+    "above": [
+     7,
+     7
+    ],
+    "stairs": [
+     5,
+     5
+    ],
+    "yards": [
+     16,
+     16
+    ],
+    "bridges": [
+     0,
+     0
+    ]
+   },
+   "opened": 2,
+   "lost": 0,
+   "terraces": [
+    7,
+    7
+   ],
+   "roofs": {
+    "terraces": 1,
+    "pitched": 0,
+    "chimneys": 0,
+    "dormers": 0,
+    "failed": 0
+   },
+   "facades": {
+    "facades": 4,
+    "windows": 15,
+    "balconies": 0,
+    "sheet": {
+     "X": 96,
+     "Y": 36,
+     "Z": 66
+    },
+    "failed": 0
+   },
+   "rooms": {
+    "rooms": 1,
+    "largest": 4,
+    "square": 1
+   },
+   "used2": 20,
+   "of": 50,
+   "entropy": 3.76,
+   "ms": {
+    "massing": 1,
+    "masks": 13,
+    "wave": 144,
+    "stitch": 0,
+    "voxels": 102,
+    "facades": 74,
+    "roofs": 0,
+    "total": 336
+   },
+   "coherence": {
+    "buildings": 1,
+    "windows": 15,
+    "doors": 7,
+    "aligned": 1,
+    "rhythm": 0.75,
+    "rows": 8,
+    "filled": 0.917,
+    "shapes": 1,
+    "colours": 1,
+    "pitched": 0,
+    "flat": 1,
+    "between": 0
+   },
+   "premises": {
+    "buildings": 1,
+    "maxStoreys": 2,
+    "meanStoreys": 2,
+    "touching": 0,
+    "gap": 0,
+    "green": 1,
+    "footprint": 9,
+    "density": 0.36
+   },
+   "voxels": 6422528
+  },
+  {
+   "setting": "neapolis",
+   "ground": "villetta",
+   "seed": 3,
+   "used": 3,
+   "tries": 1,
+   "buildings": 1,
+   "typologies": {
+    "villetta": 1
+   },
+   "masks": {
+    "distinct": 20,
+    "partyWalls": 0,
+    "shopDoors": 0,
+    "stairDoors": 0,
+    "fences": 11
+   },
+   "before": {
+    "ground": [
+     7,
+     7
+    ],
+    "above": [
+     7,
+     7
+    ],
+    "stairs": [
+     5,
+     5
+    ],
+    "yards": [
+     16,
+     16
+    ],
+    "bridges": [
+     0,
+     0
+    ]
+   },
+   "after": {
+    "ground": [
+     7,
+     7
+    ],
+    "above": [
+     7,
+     7
+    ],
+    "stairs": [
+     5,
+     5
+    ],
+    "yards": [
+     16,
+     16
+    ],
+    "bridges": [
+     0,
+     0
+    ]
+   },
+   "opened": 0,
+   "lost": 0,
+   "terraces": [
+    7,
+    7
+   ],
+   "roofs": {
+    "terraces": 1,
+    "pitched": 0,
+    "chimneys": 0,
+    "dormers": 0,
+    "failed": 0
+   },
+   "facades": {
+    "facades": 4,
+    "windows": 14,
+    "balconies": 0,
+    "sheet": {
+     "X": 96,
+     "Y": 36,
+     "Z": 66
+    },
+    "failed": 0
+   },
+   "rooms": {
+    "rooms": 1,
+    "largest": 4,
+    "square": 1
+   },
+   "used2": 23,
+   "of": 50,
+   "entropy": 4.029,
+   "ms": {
+    "massing": 1,
+    "masks": 16,
+    "wave": 151,
+    "stitch": 0,
+    "voxels": 100,
+    "facades": 81,
+    "roofs": 0,
+    "total": 349
+   },
+   "coherence": {
+    "buildings": 1,
+    "windows": 14,
+    "doors": 8,
+    "aligned": 1,
+    "rhythm": 0.75,
+    "rows": 8,
+    "filled": 0.917,
+    "shapes": 1,
+    "colours": 1,
+    "pitched": 0,
+    "flat": 1,
+    "between": 0
+   },
+   "premises": {
+    "buildings": 1,
+    "maxStoreys": 2,
+    "meanStoreys": 2,
+    "touching": 0,
+    "gap": 0,
+    "green": 1,
+    "footprint": 9,
+    "density": 0.36
+   },
+   "voxels": 6422528
+  },
+  {
+   "setting": "neapolis",
+   "ground": "villetta",
+   "seed": 4,
+   "used": 4,
+   "tries": 1,
+   "buildings": 1,
+   "typologies": {
+    "villetta": 1
+   },
+   "masks": {
+    "distinct": 20,
+    "partyWalls": 0,
+    "shopDoors": 0,
+    "stairDoors": 0,
+    "fences": 13
+   },
+   "before": {
+    "ground": [
+     6,
+     7
+    ],
+    "above": [
+     0,
+     7
+    ],
+    "stairs": [
+     0,
+     5
+    ],
+    "yards": [
+     16,
+     16
+    ],
+    "bridges": [
+     0,
+     0
+    ]
+   },
+   "after": {
+    "ground": [
+     7,
+     7
+    ],
+    "above": [
+     7,
+     7
+    ],
+    "stairs": [
+     5,
+     5
+    ],
+    "yards": [
+     16,
+     16
+    ],
+    "bridges": [
+     0,
+     0
+    ]
+   },
+   "opened": 3,
+   "lost": 0,
+   "terraces": [
+    7,
+    7
+   ],
+   "roofs": {
+    "terraces": 1,
+    "pitched": 0,
+    "chimneys": 0,
+    "dormers": 0,
+    "failed": 0
+   },
+   "facades": {
+    "facades": 4,
+    "windows": 17,
+    "balconies": 0,
+    "sheet": {
+     "X": 96,
+     "Y": 36,
+     "Z": 66
+    },
+    "failed": 0
+   },
+   "rooms": {
+    "rooms": 2,
+    "largest": 6,
+    "square": 2
+   },
+   "used2": 20,
+   "of": 50,
+   "entropy": 3.825,
+   "ms": {
+    "massing": 1,
+    "masks": 10,
+    "wave": 152,
+    "stitch": 1,
+    "voxels": 95,
+    "facades": 79,
+    "roofs": 0,
+    "total": 338
+   },
+   "coherence": {
+    "buildings": 1,
+    "windows": 17,
+    "doors": 5,
+    "aligned": 1,
+    "rhythm": 0.75,
+    "rows": 8,
+    "filled": 0.917,
+    "shapes": 1,
+    "colours": 1,
+    "pitched": 0,
+    "flat": 1,
+    "between": 0
+   },
+   "premises": {
+    "buildings": 1,
+    "maxStoreys": 2,
+    "meanStoreys": 2,
+    "touching": 0,
+    "gap": 0,
+    "green": 1,
+    "footprint": 9,
+    "density": 0.36
+   },
+   "voxels": 6422528
+  },
+  {
+   "setting": "neapolis",
+   "ground": "torre",
+   "seed": 1,
+   "used": 1,
+   "tries": 1,
+   "buildings": 1,
+   "typologies": {
+    "torre": 1
+   },
+   "masks": {
+    "distinct": 20,
+    "partyWalls": 0,
+    "shopDoors": 0,
+    "stairDoors": 0,
+    "fences": 0
+   },
+   "before": {
+    "ground": [
+     0,
+     0
+    ],
+    "above": [
+     107,
+     126
+    ],
+    "stairs": [
+     21,
+     21
+    ],
+    "yards": [
+     6,
+     6
+    ],
+    "bridges": [
+     0,
+     0
+    ]
+   },
+   "after": {
+    "ground": [
+     0,
+     0
+    ],
+    "above": [
+     126,
+     126
+    ],
+    "stairs": [
+     21,
+     21
+    ],
+    "yards": [
+     6,
+     6
+    ],
+    "bridges": [
+     0,
+     0
+    ]
+   },
+   "opened": 8,
+   "lost": 0,
+   "terraces": [
+    14,
+    14
+   ],
+   "roofs": {
+    "terraces": 1,
+    "pitched": 0,
+    "chimneys": 0,
+    "dormers": 0,
+    "failed": 0
+   },
+   "facades": {
+    "facades": 4,
+    "windows": 144,
+    "balconies": 0,
+    "sheet": {
+     "X": 128,
+     "Y": 36,
+     "Z": 322
+    },
+    "failed": 0
+   },
+   "rooms": {
+    "rooms": 9,
+    "largest": 8,
+    "square": 9
+   },
+   "used2": 24,
+   "of": 50,
+   "entropy": 3.995,
+   "ms": {
+    "massing": 2,
+    "masks": 22,
+    "wave": 412,
+    "stitch": 1,
+    "voxels": 309,
+    "facades": 631,
+    "roofs": 0,
+    "total": 1377
+   },
+   "coherence": {
+    "buildings": 1,
+    "windows": 576,
+    "doors": 0,
+    "aligned": 0.889,
+    "rhythm": 0.9,
+    "rows": 40,
+    "filled": 0.9,
+    "shapes": 2,
+    "colours": 2,
+    "pitched": 0,
+    "flat": 1,
+    "between": 0
+   },
+   "premises": {
+    "buildings": 1,
+    "maxStoreys": 10,
+    "meanStoreys": 10,
+    "touching": 0,
+    "gap": 0,
+    "green": 0,
+    "footprint": 16,
+    "density": 0.64
+   },
+   "voxels": 17661952
+  },
+  {
+   "setting": "neapolis",
+   "ground": "torre",
+   "seed": 2,
+   "used": 2,
+   "tries": 1,
+   "buildings": 1,
+   "typologies": {
+    "torre": 1
+   },
+   "masks": {
+    "distinct": 20,
+    "partyWalls": 0,
+    "shopDoors": 0,
+    "stairDoors": 0,
+    "fences": 0
+   },
+   "before": {
+    "ground": [
+     0,
+     0
+    ],
+    "above": [
+     88,
+     118
+    ],
+    "stairs": [
+     27,
+     27
+    ],
+    "yards": [
+     6,
+     6
+    ],
+    "bridges": [
+     0,
+     0
+    ]
+   },
+   "after": {
+    "ground": [
+     0,
+     0
+    ],
+    "above": [
+     118,
+     118
+    ],
+    "stairs": [
+     27,
+     27
+    ],
+    "yards": [
+     6,
+     6
+    ],
+    "bridges": [
+     0,
+     0
+    ]
+   },
+   "opened": 14,
+   "lost": 0,
+   "terraces": [
+    14,
+    14
+   ],
+   "roofs": {
+    "terraces": 1,
+    "pitched": 0,
+    "chimneys": 0,
+    "dormers": 0,
+    "failed": 0
+   },
+   "facades": {
+    "facades": 4,
+    "windows": 140,
+    "balconies": 0,
+    "sheet": {
+     "X": 128,
+     "Y": 36,
+     "Z": 322
+    },
+    "failed": 0
+   },
+   "rooms": {
+    "rooms": 9,
+    "largest": 8,
+    "square": 7
+   },
+   "used2": 24,
+   "of": 50,
+   "entropy": 4.14,
+   "ms": {
+    "massing": 2,
+    "masks": 20,
+    "wave": 406,
+    "stitch": 1,
+    "voxels": 314,
+    "facades": 752,
+    "roofs": 0,
+    "total": 1495
+   },
+   "coherence": {
+    "buildings": 1,
+    "windows": 560,
+    "doors": 0,
+    "aligned": 0.857,
+    "rhythm": 0.85,
+    "rows": 40,
+    "filled": 0.875,
+    "shapes": 2,
+    "colours": 2,
+    "pitched": 0,
+    "flat": 1,
+    "between": 0
+   },
+   "premises": {
+    "buildings": 1,
+    "maxStoreys": 10,
+    "meanStoreys": 10,
+    "touching": 0,
+    "gap": 0,
+    "green": 0,
+    "footprint": 16,
+    "density": 0.64
+   },
+   "voxels": 17661952
+  },
+  {
+   "setting": "neapolis",
+   "ground": "torre",
+   "seed": 3,
+   "used": 3,
+   "tries": 1,
+   "buildings": 1,
+   "typologies": {
+    "torre": 1
+   },
+   "masks": {
+    "distinct": 20,
+    "partyWalls": 0,
+    "shopDoors": 0,
+    "stairDoors": 0,
+    "fences": 0
+   },
+   "before": {
+    "ground": [
+     0,
+     0
+    ],
+    "above": [
+     76,
+     126
+    ],
+    "stairs": [
+     21,
+     21
+    ],
+    "yards": [
+     3,
+     3
+    ],
+    "bridges": [
+     6,
+     6
+    ]
+   },
+   "after": {
+    "ground": [
+     0,
+     0
+    ],
+    "above": [
+     126,
+     126
+    ],
+    "stairs": [
+     21,
+     21
+    ],
+    "yards": [
+     3,
+     3
+    ],
+    "bridges": [
+     6,
+     6
+    ]
+   },
+   "opened": 16,
+   "lost": 0,
+   "terraces": [
+    14,
+    14
+   ],
+   "roofs": {
+    "terraces": 1,
+    "pitched": 0,
+    "chimneys": 0,
+    "dormers": 0,
+    "failed": 0
+   },
+   "facades": {
+    "facades": 4,
+    "windows": 144,
+    "balconies": 0,
+    "sheet": {
+     "X": 128,
+     "Y": 36,
+     "Z": 322
+    },
+    "failed": 0
+   },
+   "rooms": {
+    "rooms": 12,
+    "largest": 8,
+    "square": 12
+   },
+   "used2": 23,
+   "of": 50,
+   "entropy": 3.937,
+   "ms": {
+    "massing": 1,
+    "masks": 16,
+    "wave": 449,
+    "stitch": 1,
+    "voxels": 311,
+    "facades": 492,
+    "roofs": 0,
+    "total": 1271
+   },
+   "coherence": {
+    "buildings": 1,
+    "windows": 576,
+    "doors": 0,
+    "aligned": 0.889,
+    "rhythm": 0.9,
+    "rows": 40,
+    "filled": 0.9,
+    "shapes": 2,
+    "colours": 2,
+    "pitched": 0,
+    "flat": 1,
+    "between": 0
+   },
+   "premises": {
+    "buildings": 1,
+    "maxStoreys": 10,
+    "meanStoreys": 10,
+    "touching": 0,
+    "gap": 0,
+    "green": 0,
+    "footprint": 16,
+    "density": 0.64
+   },
+   "voxels": 17661952
+  },
+  {
+   "setting": "neapolis",
+   "ground": "torre",
+   "seed": 4,
+   "used": 4,
+   "tries": 1,
+   "buildings": 1,
+   "typologies": {
+    "torre": 1
+   },
+   "masks": {
+    "distinct": 20,
+    "partyWalls": 0,
+    "shopDoors": 0,
+    "stairDoors": 0,
+    "fences": 0
+   },
+   "before": {
+    "ground": [
+     0,
+     0
+    ],
+    "above": [
+     86,
+     126
+    ],
+    "stairs": [
+     21,
+     21
+    ],
+    "yards": [
+     5,
+     5
+    ],
+    "bridges": [
+     6,
+     6
+    ]
+   },
+   "after": {
+    "ground": [
+     0,
+     0
+    ],
+    "above": [
+     126,
+     126
+    ],
+    "stairs": [
+     21,
+     21
+    ],
+    "yards": [
+     5,
+     5
+    ],
+    "bridges": [
+     6,
+     6
+    ]
+   },
+   "opened": 18,
+   "lost": 0,
+   "terraces": [
+    14,
+    14
+   ],
+   "roofs": {
+    "terraces": 1,
+    "pitched": 0,
+    "chimneys": 0,
+    "dormers": 0,
+    "failed": 0
+   },
+   "facades": {
+    "facades": 4,
+    "windows": 144,
+    "balconies": 0,
+    "sheet": {
+     "X": 128,
+     "Y": 36,
+     "Z": 322
+    },
+    "failed": 0
+   },
+   "rooms": {
+    "rooms": 11,
+    "largest": 8,
+    "square": 11
+   },
+   "used2": 28,
+   "of": 50,
+   "entropy": 4.091,
+   "ms": {
+    "massing": 2,
+    "masks": 29,
+    "wave": 479,
+    "stitch": 1,
+    "voxels": 301,
+    "facades": 521,
+    "roofs": 0,
+    "total": 1334
+   },
+   "coherence": {
+    "buildings": 1,
+    "windows": 576,
+    "doors": 0,
+    "aligned": 0.889,
+    "rhythm": 0.9,
+    "rows": 40,
+    "filled": 0.9,
+    "shapes": 2,
+    "colours": 2,
+    "pitched": 0,
+    "flat": 1,
+    "between": 0
+   },
+   "premises": {
+    "buildings": 1,
+    "maxStoreys": 10,
+    "meanStoreys": 10,
+    "touching": 0,
+    "gap": 0,
+    "green": 0,
+    "footprint": 16,
+    "density": 0.64
+   },
+   "voxels": 17661952
+  },
+  {
+   "setting": "aurora",
+   "ground": "lotto",
+   "seed": 1,
+   "used": 1,
+   "tries": 1,
+   "buildings": 1,
+   "typologies": {
+    "intonaco-rosa": 1
+   },
+   "masks": {
+    "distinct": 19,
+    "partyWalls": 0,
+    "shopDoors": 0,
+    "stairDoors": 1,
+    "fences": 13
+   },
+   "before": {
+    "ground": [
+     6,
+     6
+    ],
+    "above": [
+     6,
+     6
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "yards": [
+     17,
+     17
+    ],
+    "bridges": [
+     3,
+     3
+    ]
+   },
+   "after": {
+    "ground": [
+     6,
+     6
+    ],
+    "above": [
+     6,
+     6
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "yards": [
+     17,
+     17
+    ],
+    "bridges": [
+     3,
+     3
+    ]
+   },
+   "opened": 0,
+   "lost": 0,
+   "terraces": [
+    0,
+    0
+   ],
+   "roofs": {
+    "terraces": 0,
+    "pitched": 1,
+    "chimneys": 1,
+    "dormers": 0,
+    "failed": 0
+   },
+   "facades": {
+    "facades": 4,
+    "windows": 16,
+    "balconies": 0,
+    "sheet": {
+     "X": 96,
+     "Y": 36,
+     "Z": 66
+    },
+    "failed": 0
+   },
+   "rooms": {
+    "rooms": 2,
+    "largest": 6,
+    "square": 2
+   },
+   "used2": 16,
+   "of": 44,
+   "entropy": 3.319,
+   "ms": {
+    "massing": 7,
+    "masks": 10,
+    "wave": 146,
+    "stitch": 0,
+    "voxels": 133,
+    "facades": 138,
+    "roofs": 374,
+    "total": 807
+   },
+   "coherence": {
+    "buildings": 1,
+    "windows": 16,
+    "doors": 4,
+    "aligned": 1,
+    "rhythm": 1,
+    "rows": 4,
+    "filled": 1,
+    "shapes": 1,
+    "colours": 1,
+    "pitched": 1,
+    "flat": 0,
+    "between": 0
+   },
+   "premises": {
+    "buildings": 1,
+    "maxStoreys": 2,
+    "meanStoreys": 2,
+    "touching": 0,
+    "gap": 0,
+    "green": 0.895,
+    "footprint": 6,
+    "density": 0.24
+   },
+   "voxels": 8028160
+  },
+  {
+   "setting": "aurora",
+   "ground": "lotto",
+   "seed": 2,
+   "used": 2,
+   "tries": 1,
+   "buildings": 2,
+   "typologies": {
+    "pietra": 1,
+    "intonaco-rosa": 1
+   },
+   "masks": {
+    "distinct": 20,
+    "partyWalls": 0,
+    "shopDoors": 0,
+    "stairDoors": 1,
+    "fences": 10
+   },
+   "before": {
+    "ground": [
+     8,
+     8
+    ],
+    "above": [
+     4,
+     4
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "yards": [
+     14,
+     14
+    ],
+    "bridges": [
+     3,
+     3
+    ]
+   },
+   "after": {
+    "ground": [
+     8,
+     8
+    ],
+    "above": [
+     4,
+     4
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "yards": [
+     14,
+     14
+    ],
+    "bridges": [
+     3,
+     3
+    ]
+   },
+   "opened": 0,
+   "lost": 0,
+   "terraces": [
+    0,
+    0
+   ],
+   "roofs": {
+    "terraces": 0,
+    "pitched": 2,
+    "chimneys": 3,
+    "dormers": 0,
+    "failed": 0
+   },
+   "facades": {
+    "facades": 8,
+    "windows": 19,
+    "balconies": 0,
+    "sheet": {
+     "X": 64,
+     "Y": 72,
+     "Z": 66
+    },
+    "failed": 0
+   },
+   "rooms": {
+    "rooms": 3,
+    "largest": 4,
+    "square": 3
+   },
+   "used2": 14,
+   "of": 44,
+   "entropy": 3.149,
+   "ms": {
+    "massing": 5,
+    "masks": 11,
+    "wave": 140,
+    "stitch": 0,
+    "voxels": 93,
+    "facades": 156,
+    "roofs": 457,
+    "total": 862
+   },
+   "coherence": {
+    "buildings": 2,
+    "windows": 19,
+    "doors": 5,
+    "aligned": 1,
+    "rhythm": null,
+    "rows": 0,
+    "filled": 1,
+    "shapes": 1,
+    "colours": 1.5,
+    "pitched": 1,
+    "flat": 0,
+    "between": 1
+   },
+   "premises": {
+    "buildings": 2,
+    "maxStoreys": 2,
+    "meanStoreys": 1.5,
+    "touching": 0,
+    "gap": 1,
+    "green": 0.824,
+    "footprint": 4,
+    "density": 0.32
+   },
+   "voxels": 8028160
+  },
+  {
+   "setting": "aurora",
+   "ground": "lotto",
+   "seed": 3,
+   "used": 3,
+   "tries": 1,
+   "buildings": 2,
+   "typologies": {
+    "intonaco-rosa": 1,
+    "graticcio-ocra": 1
+   },
+   "masks": {
+    "distinct": 19,
+    "partyWalls": 0,
+    "shopDoors": 0,
+    "stairDoors": 1,
+    "fences": 9
+   },
+   "before": {
+    "ground": [
+     10,
+     10
+    ],
+    "above": [
+     4,
+     4
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "yards": [
+     13,
+     13
+    ],
+    "bridges": [
+     3,
+     3
+    ]
+   },
+   "after": {
+    "ground": [
+     10,
+     10
+    ],
+    "above": [
+     4,
+     4
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "yards": [
+     13,
+     13
+    ],
+    "bridges": [
+     3,
+     3
+    ]
+   },
+   "opened": 0,
+   "lost": 0,
+   "terraces": [
+    0,
+    0
+   ],
+   "roofs": {
+    "terraces": 0,
+    "pitched": 2,
+    "chimneys": 2,
+    "dormers": 5,
+    "failed": 0
+   },
+   "facades": {
+    "facades": 8,
+    "windows": 26,
+    "balconies": 0,
+    "sheet": {
+     "X": 96,
+     "Y": 72,
+     "Z": 66
+    },
+    "failed": 0
+   },
+   "rooms": {
+    "rooms": 3,
+    "largest": 4,
+    "square": 3
+   },
+   "used2": 13,
+   "of": 44,
+   "entropy": 3.057,
+   "ms": {
+    "massing": 7,
+    "masks": 15,
+    "wave": 150,
+    "stitch": 0,
+    "voxels": 85,
+    "facades": 165,
+    "roofs": 478,
+    "total": 902
+   },
+   "coherence": {
+    "buildings": 2,
+    "windows": 26,
+    "doors": 6,
+    "aligned": 1,
+    "rhythm": 0,
+    "rows": 2,
+    "filled": 1,
+    "shapes": 1,
+    "colours": 2.5,
+    "pitched": 1,
+    "flat": 0,
+    "between": 1
+   },
+   "premises": {
+    "buildings": 2,
+    "maxStoreys": 2,
+    "meanStoreys": 1.5,
+    "touching": 0,
+    "gap": 1,
+    "green": 0.867,
+    "footprint": 5,
+    "density": 0.4
+   },
+   "voxels": 8028160
+  },
+  {
+   "setting": "aurora",
+   "ground": "lotto",
+   "seed": 4,
+   "used": 4,
+   "tries": 1,
+   "buildings": 1,
+   "typologies": {
+    "graticcio-bianco": 1
+   },
+   "masks": {
+    "distinct": 19,
+    "partyWalls": 0,
+    "shopDoors": 0,
+    "stairDoors": 1,
+    "fences": 15
+   },
+   "before": {
+    "ground": [
+     4,
+     4
+    ],
+    "above": [
+     4,
+     4
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "yards": [
+     19,
+     19
+    ],
+    "bridges": [
+     3,
+     3
+    ]
+   },
+   "after": {
+    "ground": [
+     4,
+     4
+    ],
+    "above": [
+     4,
+     4
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "yards": [
+     19,
+     19
+    ],
+    "bridges": [
+     3,
+     3
+    ]
+   },
+   "opened": 0,
+   "lost": 0,
+   "terraces": [
+    0,
+    0
+   ],
+   "roofs": {
+    "terraces": 0,
+    "pitched": 1,
+    "chimneys": 1,
+    "dormers": 0,
+    "failed": 0
+   },
+   "facades": {
+    "facades": 4,
+    "windows": 12,
+    "balconies": 0,
+    "sheet": {
+     "X": 64,
+     "Y": 36,
+     "Z": 66
+    },
+    "failed": 0
+   },
+   "rooms": {
+    "rooms": 2,
+    "largest": 4,
+    "square": 2
+   },
+   "used2": 9,
+   "of": 44,
+   "entropy": 2.552,
+   "ms": {
+    "massing": 5,
+    "masks": 14,
+    "wave": 187,
+    "stitch": 0,
+    "voxels": 90,
+    "facades": 96,
+    "roofs": 320,
+    "total": 711
+   },
+   "coherence": {
+    "buildings": 1,
+    "windows": 12,
+    "doors": 4,
+    "aligned": 1,
+    "rhythm": null,
+    "rows": 0,
+    "filled": 1,
+    "shapes": 1,
+    "colours": 2,
+    "pitched": 1,
+    "flat": 0,
+    "between": 0
+   },
+   "premises": {
+    "buildings": 1,
+    "maxStoreys": 2,
+    "meanStoreys": 2,
+    "touching": 0,
+    "gap": 0,
+    "green": 0.905,
+    "footprint": 4,
+    "density": 0.16
+   },
+   "voxels": 8028160
+  },
+  {
+   "setting": "aurora",
+   "ground": "blocco",
+   "seed": 1,
+   "used": 1,
+   "tries": 1,
+   "buildings": 5,
+   "typologies": {
+    "intonaco-rosa": 2,
+    "pietra": 1,
+    "graticcio-ocra": 1,
+    "graticcio-bianco": 1
+   },
+   "masks": {
+    "distinct": 23,
+    "partyWalls": 0,
+    "shopDoors": 0,
+    "stairDoors": 7,
+    "fences": 59
+   },
+   "before": {
+    "ground": [
+     44,
+     44
+    ],
+    "above": [
+     34,
+     36
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "yards": [
+     85,
+     85
+    ],
+    "bridges": [
+     21,
+     21
+    ]
+   },
+   "after": {
+    "ground": [
+     44,
+     44
+    ],
+    "above": [
+     36,
+     36
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "yards": [
+     85,
+     85
+    ],
+    "bridges": [
+     21,
+     21
+    ]
+   },
+   "opened": 2,
+   "lost": 0,
+   "terraces": [
+    0,
+    0
+   ],
+   "roofs": {
+    "terraces": 0,
+    "pitched": 9,
+    "chimneys": 11,
+    "dormers": 14,
+    "failed": 0
+   },
+   "facades": {
+    "facades": 36,
+    "windows": 149,
+    "balconies": 0,
+    "sheet": {
+     "X": 96,
+     "Y": 324,
+     "Z": 66
+    },
+    "failed": 0
+   },
+   "rooms": {
+    "rooms": 12,
+    "largest": 6,
+    "square": 12
+   },
+   "used2": 24,
+   "of": 44,
+   "entropy": 3.76,
+   "ms": {
+    "massing": 9,
+    "masks": 35,
+    "wave": 710,
+    "stitch": 1,
+    "voxels": 489,
+    "facades": 659,
+    "roofs": 2036,
+    "total": 3939
+   },
+   "coherence": {
+    "buildings": 5,
+    "windows": 149,
+    "doors": 39,
+    "aligned": 1,
+    "rhythm": 0.75,
+    "rows": 16,
+    "filled": 1,
+    "shapes": 1,
+    "colours": 1.8,
+    "pitched": 1,
+    "flat": 0,
+    "between": 0.919
+   },
+   "premises": {
+    "buildings": 5,
+    "maxStoreys": 2,
+    "meanStoreys": 1.6,
+    "touching": 0,
+    "gap": 1,
+    "green": 0.68,
+    "footprint": 8.8,
+    "density": 0.26
+   },
+   "voxels": 36864000
+  },
+  {
+   "setting": "aurora",
+   "ground": "blocco",
+   "seed": 2,
+   "used": 2,
+   "tries": 1,
+   "buildings": 6,
+   "typologies": {
+    "pietra": 2,
+    "graticcio-ocra": 1,
+    "intonaco-rosa": 2,
+    "graticcio-bianco": 1
+   },
+   "masks": {
+    "distinct": 27,
+    "partyWalls": 0,
+    "shopDoors": 0,
+    "stairDoors": 4,
+    "fences": 68
+   },
+   "before": {
+    "ground": [
+     38,
+     38
+    ],
+    "above": [
+     27,
+     39
+    ],
+    "stairs": [
+     8,
+     8
+    ],
+    "yards": [
+     93,
+     93
+    ],
+    "bridges": [
+     12,
+     12
+    ]
+   },
+   "after": {
+    "ground": [
+     38,
+     38
+    ],
+    "above": [
+     39,
+     39
+    ],
+    "stairs": [
+     8,
+     8
+    ],
+    "yards": [
+     93,
+     93
+    ],
+    "bridges": [
+     12,
+     12
+    ]
+   },
+   "opened": 4,
+   "lost": 0,
+   "terraces": [
+    0,
+    0
+   ],
+   "roofs": {
+    "terraces": 0,
+    "pitched": 7,
+    "chimneys": 9,
+    "dormers": 8,
+    "failed": 0
+   },
+   "facades": {
+    "facades": 28,
+    "windows": 127,
+    "balconies": 0,
+    "sheet": {
+     "X": 96,
+     "Y": 252,
+     "Z": 98
+    },
+    "failed": 0
+   },
+   "rooms": {
+    "rooms": 12,
+    "largest": 6,
+    "square": 12
+   },
+   "used2": 25,
+   "of": 44,
+   "entropy": 3.81,
+   "ms": {
+    "massing": 6,
+    "masks": 40,
+    "wave": 738,
+    "stitch": 1,
+    "voxels": 501,
+    "facades": 722,
+    "roofs": 1886,
+    "total": 3894
+   },
+   "coherence": {
+    "buildings": 6,
+    "windows": 127,
+    "doors": 34,
+    "aligned": 1,
+    "rhythm": 0.769,
+    "rows": 26,
+    "filled": 0.964,
+    "shapes": 1,
+    "colours": 1.5,
+    "pitched": 1,
+    "flat": 0,
+    "between": 0.883
+   },
+   "premises": {
+    "buildings": 6,
+    "maxStoreys": 3,
+    "meanStoreys": 2,
+    "touching": 0,
+    "gap": 1.333,
+    "green": 0.732,
+    "footprint": 7,
+    "density": 0.249
+   },
+   "voxels": 36864000
+  },
+  {
+   "setting": "aurora",
+   "ground": "blocco",
+   "seed": 3,
+   "used": 3,
+   "tries": 1,
+   "buildings": 5,
+   "typologies": {
+    "pietra": 2,
+    "intonaco-rosa": 2,
+    "graticcio-ocra": 1
+   },
+   "masks": {
+    "distinct": 22,
+    "partyWalls": 0,
+    "shopDoors": 0,
+    "stairDoors": 6,
+    "fences": 56
+   },
+   "before": {
+    "ground": [
+     42,
+     42
+    ],
+    "above": [
+     26,
+     30
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "yards": [
+     86,
+     86
+    ],
+    "bridges": [
+     18,
+     18
+    ]
+   },
+   "after": {
+    "ground": [
+     42,
+     42
+    ],
+    "above": [
+     30,
+     30
+    ],
+    "stairs": [
+     0,
+     0
+    ],
+    "yards": [
+     86,
+     86
+    ],
+    "bridges": [
+     18,
+     18
+    ]
+   },
+   "opened": 2,
+   "lost": 0,
+   "terraces": [
+    0,
+    0
+   ],
+   "roofs": {
+    "terraces": 0,
+    "pitched": 9,
+    "chimneys": 13,
+    "dormers": 5,
+    "failed": 0
+   },
+   "facades": {
+    "facades": 36,
+    "windows": 111,
+    "balconies": 0,
+    "sheet": {
+     "X": 96,
+     "Y": 324,
+     "Z": 66
+    },
+    "failed": 0
+   },
+   "rooms": {
+    "rooms": 13,
+    "largest": 6,
+    "square": 13
+   },
+   "used2": 24,
+   "of": 44,
+   "entropy": 3.758,
+   "ms": {
+    "massing": 9,
+    "masks": 34,
+    "wave": 707,
+    "stitch": 1,
+    "voxels": 454,
+    "facades": 417,
+    "roofs": 1949,
+    "total": 3571
+   },
+   "coherence": {
+    "buildings": 5,
+    "windows": 111,
+    "doors": 35,
+    "aligned": 1,
+    "rhythm": 0.833,
+    "rows": 12,
+    "filled": 1,
+    "shapes": 1,
+    "colours": 1.4,
+    "pitched": 1,
+    "flat": 0,
+    "between": 0.821
+   },
+   "premises": {
+    "buildings": 5,
+    "maxStoreys": 2,
+    "meanStoreys": 1.6,
+    "touching": 0,
+    "gap": 1,
+    "green": 0.677,
+    "footprint": 8.4,
+    "density": 0.249
+   },
+   "voxels": 36864000
+  },
+  {
+   "setting": "aurora",
+   "ground": "blocco",
+   "seed": 4,
+   "used": 4,
+   "tries": 1,
+   "buildings": 6,
+   "typologies": {
+    "graticcio-ocra": 1,
+    "intonaco-rosa": 2,
+    "graticcio-bianco": 2,
+    "pietra": 1
+   },
+   "masks": {
+    "distinct": 27,
+    "partyWalls": 0,
+    "shopDoors": 0,
+    "stairDoors": 5,
+    "fences": 55
+   },
+   "before": {
+    "ground": [
+     49,
+     49
+    ],
+    "above": [
+     43,
+     52
+    ],
+    "stairs": [
+     11,
+     11
+    ],
+    "yards": [
+     77,
+     77
+    ],
+    "bridges": [
+     15,
+     15
+    ]
+   },
+   "after": {
+    "ground": [
+     49,
+     49
+    ],
+    "above": [
+     52,
+     52
+    ],
+    "stairs": [
+     11,
+     11
+    ],
+    "yards": [
+     77,
+     77
+    ],
+    "bridges": [
+     15,
+     15
+    ]
+   },
+   "opened": 4,
+   "lost": 0,
+   "terraces": [
+    0,
+    0
+   ],
+   "roofs": {
+    "terraces": 0,
+    "pitched": 9,
+    "chimneys": 10,
+    "dormers": 14,
+    "failed": 0
+   },
+   "facades": {
+    "facades": 36,
+    "windows": 174,
+    "balconies": 0,
+    "sheet": {
+     "X": 96,
+     "Y": 324,
+     "Z": 98
+    },
+    "failed": 0
+   },
+   "rooms": {
+    "rooms": 15,
+    "largest": 6,
+    "square": 15
+   },
+   "used2": 30,
+   "of": 44,
+   "entropy": 4.092,
+   "ms": {
+    "massing": 9,
+    "masks": 51,
+    "wave": 707,
+    "stitch": 1,
+    "voxels": 532,
+    "facades": 604,
+    "roofs": 2678,
+    "total": 4582
+   },
+   "coherence": {
+    "buildings": 6,
+    "windows": 174,
+    "doors": 44,
+    "aligned": 1,
+    "rhythm": 0.667,
+    "rows": 36,
+    "filled": 0.961,
+    "shapes": 1,
+    "colours": 1.667,
+    "pitched": 1,
+    "flat": 0,
+    "between": 0.879
+   },
+   "premises": {
+    "buildings": 6,
+    "maxStoreys": 3,
+    "meanStoreys": 2,
+    "touching": 0,
+    "gap": 1.167,
+    "green": 0.675,
+    "footprint": 9.167,
+    "density": 0.325
+   },
+   "voxels": 36864000
+  },
+  {
+   "setting": "steampunk",
+   "ground": "lotto",
+   "seed": 1,
+   "used": 1,
+   "tries": 1,
+   "buildings": 1,
+   "typologies": {
+    "mattoni-rossi": 1
+   },
+   "masks": {
+    "distinct": 20,
+    "partyWalls": 0,
+    "shopDoors": 0,
+    "stairDoors": 0,
+    "fences": 0
+   },
+   "before": {
+    "ground": [
+     7,
+     7
+    ],
+    "above": [
+     17,
+     21
+    ],
+    "stairs": [
+     9,
+     9
+    ],
+    "yards": [
+     6,
+     6
+    ],
+    "bridges": [
+     12,
+     12
+    ]
+   },
+   "after": {
+    "ground": [
+     7,
+     7
+    ],
+    "above": [
+     21,
+     21
+    ],
+    "stairs": [
+     9,
+     9
+    ],
+    "yards": [
+     6,
+     6
+    ],
+    "bridges": [
+     12,
+     12
+    ]
+   },
+   "opened": 8,
+   "lost": 0,
+   "terraces": [
+    7,
+    7
+   ],
+   "roofs": {
+    "terraces": 1,
+    "pitched": 0,
+    "chimneys": 0,
+    "dormers": 0,
+    "failed": 0
+   },
+   "facades": {
+    "facades": 4,
+    "windows": 40,
+    "balconies": 0,
+    "sheet": {
+     "X": 96,
+     "Y": 36,
+     "Z": 130
+    },
+    "failed": 0
+   },
+   "rooms": {
+    "rooms": 4,
+    "largest": 6,
+    "square": 4
+   },
+   "used2": 20,
+   "of": 45,
+   "entropy": 3.694,
+   "ms": {
+    "massing": 14,
+    "masks": 14,
+    "wave": 145,
+    "stitch": 1,
+    "voxels": 144,
+    "facades": 143,
+    "roofs": 0,
+    "total": 460
+   },
+   "coherence": {
+    "buildings": 1,
+    "windows": 40,
+    "doors": 4,
+    "aligned": 1,
+    "rhythm": 0.75,
+    "rows": 16,
+    "filled": 0.917,
+    "shapes": 1,
+    "colours": 1,
+    "pitched": 0,
+    "flat": 1,
+    "between": 0
+   },
+   "premises": {
+    "buildings": 1,
+    "maxStoreys": 4,
+    "meanStoreys": 4,
+    "touching": 0,
+    "gap": 0,
+    "green": 0,
+    "footprint": 9,
+    "density": 0.36
+   },
+   "voxels": 8028160
+  },
+  {
+   "setting": "steampunk",
+   "ground": "lotto",
+   "seed": 2,
+   "used": 2,
+   "tries": 1,
+   "buildings": 1,
+   "typologies": {
+    "ferro-vetro": 1
+   },
+   "masks": {
+    "distinct": 20,
+    "partyWalls": 0,
+    "shopDoors": 0,
+    "stairDoors": 0,
+    "fences": 0
+   },
+   "before": {
+    "ground": [
+     10,
+     10
+    ],
+    "above": [
+     16,
+     30
+    ],
+    "stairs": [
+     7,
+     7
+    ],
+    "yards": [
+     10,
+     10
+    ],
+    "bridges": [
+     0,
+     0
+    ]
+   },
+   "after": {
+    "ground": [
+     10,
+     10
+    ],
+    "above": [
+     30,
+     30
+    ],
+    "stairs": [
+     7,
+     7
+    ],
+    "yards": [
+     10,
+     10
+    ],
+    "bridges": [
+     0,
+     0
+    ]
+   },
+   "opened": 4,
+   "lost": 0,
+   "terraces": [
+    0,
+    0
+   ],
+   "roofs": {
+    "terraces": 0,
+    "pitched": 1,
+    "chimneys": 1,
+    "dormers": 0,
+    "failed": 0
+   },
+   "facades": {
+    "facades": 4,
+    "windows": 51,
+    "balconies": 0,
+    "sheet": {
+     "X": 128,
+     "Y": 36,
+     "Z": 130
+    },
+    "failed": 0
+   },
+   "rooms": {
+    "rooms": 4,
+    "largest": 8,
+    "square": 4
+   },
+   "used2": 21,
+   "of": 45,
+   "entropy": 3.966,
+   "ms": {
+    "massing": 10,
+    "masks": 7,
+    "wave": 151,
+    "stitch": 0,
+    "voxels": 137,
+    "facades": 199,
+    "roofs": 301,
+    "total": 805
+   },
+   "coherence": {
+    "buildings": 1,
+    "windows": 56,
+    "doors": 5,
+    "aligned": 1,
+    "rhythm": 0.813,
+    "rows": 16,
+    "filled": 1,
+    "shapes": 1,
+    "colours": 0,
+    "pitched": 0,
+    "flat": 1,
+    "between": 0
+   },
+   "premises": {
+    "buildings": 1,
+    "maxStoreys": 4,
+    "meanStoreys": 4,
+    "touching": 0,
+    "gap": 0,
+    "green": 0,
+    "footprint": 12,
+    "density": 0.48
+   },
+   "voxels": 8028160
+  },
+  {
+   "setting": "steampunk",
+   "ground": "lotto",
+   "seed": 3,
+   "used": 3,
+   "tries": 1,
+   "buildings": 1,
+   "typologies": {
+    "mattoni-bruni": 1
+   },
+   "masks": {
+    "distinct": 20,
+    "partyWalls": 0,
+    "shopDoors": 0,
+    "stairDoors": 0,
+    "fences": 0
+   },
+   "before": {
+    "ground": [
+     10,
+     10
+    ],
+    "above": [
+     17,
+     20
+    ],
+    "stairs": [
+     5,
+     5
+    ],
+    "yards": [
+     7,
+     7
+    ],
+    "bridges": [
+     0,
+     0
+    ]
+   },
+   "after": {
+    "ground": [
+     10,
+     10
+    ],
+    "above": [
+     20,
+     20
+    ],
+    "stairs": [
+     5,
+     5
+    ],
+    "yards": [
+     7,
+     7
+    ],
+    "bridges": [
+     0,
+     0
+    ]
+   },
+   "opened": 2,
+   "lost": 0,
+   "terraces": [
+    0,
+    0
+   ],
+   "roofs": {
+    "terraces": 0,
+    "pitched": 1,
+    "chimneys": 3,
+    "dormers": 0,
+    "failed": 0
+   },
+   "facades": {
+    "facades": 4,
+    "windows": 72,
+    "balconies": 0,
+    "sheet": {
+     "X": 128,
+     "Y": 36,
+     "Z": 98
+    },
+    "failed": 0
+   },
+   "rooms": {
+    "rooms": 3,
+    "largest": 8,
+    "square": 3
+   },
+   "used2": 21,
+   "of": 45,
+   "entropy": 3.837,
+   "ms": {
+    "massing": 8,
+    "masks": 8,
+    "wave": 164,
+    "stitch": 0,
+    "voxels": 122,
+    "facades": 231,
+    "roofs": 578,
+    "total": 1111
+   },
+   "coherence": {
+    "buildings": 1,
+    "windows": 72,
+    "doors": 6,
+    "aligned": 0.833,
+    "rhythm": 0.667,
+    "rows": 12,
+    "filled": 1,
+    "shapes": 1,
+    "colours": 1,
+    "pitched": 1,
+    "flat": 0,
+    "between": 0
+   },
+   "premises": {
+    "buildings": 1,
+    "maxStoreys": 3,
+    "meanStoreys": 3,
+    "touching": 0,
+    "gap": 0,
+    "green": 0,
+    "footprint": 12,
+    "density": 0.48
+   },
+   "voxels": 8028160
+  },
+  {
+   "setting": "steampunk",
+   "ground": "lotto",
+   "seed": 4,
+   "used": 4,
+   "tries": 1,
+   "buildings": 1,
+   "typologies": {
+    "mattoni-bruni": 1
+   },
+   "masks": {
+    "distinct": 20,
+    "partyWalls": 0,
+    "shopDoors": 0,
+    "stairDoors": 0,
+    "fences": 0
+   },
+   "before": {
+    "ground": [
+     3,
+     7
+    ],
+    "above": [
+     15,
+     21
+    ],
+    "stairs": [
+     7,
+     7
+    ],
+    "yards": [
+     8,
+     8
+    ],
+    "bridges": [
+     9,
+     9
+    ]
+   },
+   "after": {
+    "ground": [
+     7,
+     7
+    ],
+    "above": [
+     21,
+     21
+    ],
+    "stairs": [
+     7,
+     7
+    ],
+    "yards": [
+     8,
+     8
+    ],
+    "bridges": [
+     9,
+     9
+    ]
+   },
+   "opened": 3,
+   "lost": 0,
+   "terraces": [
+    0,
+    0
+   ],
+   "roofs": {
+    "terraces": 0,
+    "pitched": 1,
+    "chimneys": 3,
+    "dormers": 0,
+    "failed": 0
+   },
+   "facades": {
+    "facades": 4,
+    "windows": 90,
+    "balconies": 0,
+    "sheet": {
+     "X": 96,
+     "Y": 36,
+     "Z": 130
+    },
+    "failed": 0
+   },
+   "rooms": {
+    "rooms": 4,
+    "largest": 4,
+    "square": 4
+   },
+   "used2": 20,
+   "of": 45,
+   "entropy": 3.907,
+   "ms": {
+    "massing": 13,
+    "masks": 11,
+    "wave": 145,
+    "stitch": 0,
+    "voxels": 143,
+    "facades": 165,
+    "roofs": 331,
+    "total": 808
+   },
+   "coherence": {
+    "buildings": 1,
+    "windows": 90,
+    "doors": 3,
+    "aligned": 0.933,
+    "rhythm": 0.813,
+    "rows": 16,
+    "filled": 1,
+    "shapes": 1,
+    "colours": 1,
+    "pitched": 0,
+    "flat": 1,
+    "between": 0
+   },
+   "premises": {
+    "buildings": 1,
+    "maxStoreys": 4,
+    "meanStoreys": 4,
+    "touching": 0,
+    "gap": 0,
+    "green": 0,
+    "footprint": 9,
+    "density": 0.36
+   },
+   "voxels": 8028160
+  },
+  {
+   "setting": "steampunk",
+   "ground": "blocco",
+   "seed": 1,
+   "used": 1,
+   "tries": 1,
+   "buildings": 4,
+   "typologies": {
+    "mattoni-rossi": 2,
+    "mattoni-bruni": 2
+   },
+   "masks": {
+    "distinct": 23,
+    "partyWalls": 0,
+    "shopDoors": 0,
+    "stairDoors": 0,
+    "fences": 0
+   },
+   "before": {
+    "ground": [
+     27,
+     37
+    ],
+    "above": [
+     17,
+     91
+    ],
+    "stairs": [
+     12,
+     26
+    ],
+    "yards": [
+     28,
+     28
+    ],
+    "bridges": [
+     60,
+     60
+    ]
+   },
+   "after": {
+    "ground": [
+     37,
+     37
+    ],
+    "above": [
+     91,
+     91
+    ],
+    "stairs": [
+     26,
+     26
+    ],
+    "yards": [
+     28,
+     28
+    ],
+    "bridges": [
+     60,
+     60
+    ]
+   },
+   "opened": 18,
+   "lost": 0,
+   "terraces": [
+    10,
+    10
+   ],
+   "roofs": {
+    "terraces": 1,
+    "pitched": 3,
+    "chimneys": 7,
+    "dormers": 0,
+    "failed": 0
+   },
+   "facades": {
+    "facades": 16,
+    "windows": 257,
+    "balconies": 0,
+    "sheet": {
+     "X": 128,
+     "Y": 144,
+     "Z": 130
+    },
+    "failed": 0
+   },
+   "rooms": {
+    "rooms": 17,
+    "largest": 8,
+    "square": 17
+   },
+   "used2": 28,
+   "of": 45,
+   "entropy": 3.895,
+   "ms": {
+    "massing": 18,
+    "masks": 33,
+    "wave": 733,
+    "stitch": 2,
+    "voxels": 650,
+    "facades": 641,
+    "roofs": 1260,
+    "total": 3337
+   },
+   "coherence": {
+    "buildings": 4,
+    "windows": 257,
+    "doors": 16,
+    "aligned": 0.922,
+    "rhythm": 0.857,
+    "rows": 56,
+    "filled": 0.979,
+    "shapes": 1,
+    "colours": 1,
+    "pitched": 0.5,
+    "flat": 0.5,
+    "between": 0.679
+   },
+   "premises": {
+    "buildings": 4,
+    "maxStoreys": 4,
+    "meanStoreys": 3.5,
+    "touching": 0,
+    "gap": 3.5,
+    "green": 0,
+    "footprint": 11.25,
+    "density": 0.266
+   },
+   "voxels": 36864000
+  },
+  {
+   "setting": "steampunk",
+   "ground": "blocco",
+   "seed": 2,
+   "used": 2,
+   "tries": 1,
+   "buildings": 4,
+   "typologies": {
+    "ferro-vetro": 2,
+    "mattoni-rossi": 1,
+    "mattoni-bruni": 1
+   },
+   "masks": {
+    "distinct": 23,
+    "partyWalls": 0,
+    "shopDoors": 0,
+    "stairDoors": 0,
+    "fences": 0
+   },
+   "before": {
+    "ground": [
+     31,
+     31
+    ],
+    "above": [
+     43,
+     58
+    ],
+    "stairs": [
+     22,
+     22
+    ],
+    "yards": [
+     40,
+     40
+    ],
+    "bridges": [
+     60,
+     60
+    ]
+   },
+   "after": {
+    "ground": [
+     31,
+     31
+    ],
+    "above": [
+     58,
+     58
+    ],
+    "stairs": [
+     22,
+     22
+    ],
+    "yards": [
+     40,
+     40
+    ],
+    "bridges": [
+     60,
+     60
+    ]
+   },
+   "opened": 12,
+   "lost": 0,
+   "terraces": [
+    14,
+    14
+   ],
+   "roofs": {
+    "terraces": 2,
+    "pitched": 2,
+    "chimneys": 2,
+    "dormers": 0,
+    "failed": 0
+   },
+   "facades": {
+    "facades": 16,
+    "windows": 140,
+    "balconies": 0,
+    "sheet": {
+     "X": 128,
+     "Y": 144,
+     "Z": 130
+    },
+    "failed": 0
+   },
+   "rooms": {
+    "rooms": 12,
+    "largest": 8,
+    "square": 12
+   },
+   "used2": 27,
+   "of": 45,
+   "entropy": 3.862,
+   "ms": {
+    "massing": 14,
+    "masks": 34,
+    "wave": 745,
+    "stitch": 2,
+    "voxels": 604,
+    "facades": 655,
+    "roofs": 786,
+    "total": 2840
+   },
+   "coherence": {
+    "buildings": 4,
+    "windows": 147,
+    "doors": 14,
+    "aligned": 0.932,
+    "rhythm": 0.795,
+    "rows": 44,
+    "filled": 0.979,
+    "shapes": 1,
+    "colours": 1,
+    "pitched": 0.25,
+    "flat": 0.75,
+    "between": 1
+   },
+   "premises": {
+    "buildings": 4,
+    "maxStoreys": 4,
+    "meanStoreys": 2.75,
+    "touching": 0,
+    "gap": 3.5,
+    "green": 0,
+    "footprint": 9.75,
+    "density": 0.231
+   },
+   "voxels": 36864000
+  },
+  {
+   "setting": "steampunk",
+   "ground": "blocco",
+   "seed": 3,
+   "used": 3,
+   "tries": 1,
+   "buildings": 3,
+   "typologies": {
+    "mattoni-bruni": 3
+   },
+   "masks": {
+    "distinct": 23,
+    "partyWalls": 0,
+    "shopDoors": 0,
+    "stairDoors": 0,
+    "fences": 0
+   },
+   "before": {
+    "ground": [
+     31,
+     31
+    ],
+    "above": [
+     36,
+     69
+    ],
+    "stairs": [
+     24,
+     24
+    ],
+    "yards": [
+     55,
+     55
+    ],
+    "bridges": [
+     48,
+     48
+    ]
+   },
+   "after": {
+    "ground": [
+     31,
+     31
+    ],
+    "above": [
+     69,
+     69
+    ],
+    "stairs": [
+     24,
+     24
+    ],
+    "yards": [
+     55,
+     55
+    ],
+    "bridges": [
+     48,
+     48
+    ]
+   },
+   "opened": 15,
+   "lost": 0,
+   "terraces": [
+    7,
+    7
+   ],
+   "roofs": {
+    "terraces": 1,
+    "pitched": 3,
+    "chimneys": 9,
+    "dormers": 0,
+    "failed": 0
+   },
+   "facades": {
+    "facades": 16,
+    "windows": 286,
+    "balconies": 0,
+    "sheet": {
+     "X": 128,
+     "Y": 144,
+     "Z": 130
+    },
+    "failed": 0
+   },
+   "rooms": {
+    "rooms": 14,
+    "largest": 6,
+    "square": 14
+   },
+   "used2": 25,
+   "of": 45,
+   "entropy": 3.978,
+   "ms": {
+    "massing": 9,
+    "masks": 31,
+    "wave": 741,
+    "stitch": 2,
+    "voxels": 553,
+    "facades": 545,
+    "roofs": 1142,
+    "total": 3023
+   },
+   "coherence": {
+    "buildings": 3,
+    "windows": 286,
+    "doors": 19,
+    "aligned": 0.853,
+    "rhythm": 0.75,
+    "rows": 52,
+    "filled": 1,
+    "shapes": 1,
+    "colours": 1,
+    "pitched": 0.333,
+    "flat": 0.667,
+    "between": 0.074
+   },
+   "premises": {
+    "buildings": 3,
+    "maxStoreys": 4,
+    "meanStoreys": 3,
+    "touching": 0,
+    "gap": 3,
+    "green": 0,
+    "footprint": 13,
+    "density": 0.231
+   },
+   "voxels": 36864000
+  },
+  {
+   "setting": "steampunk",
+   "ground": "blocco",
+   "seed": 4,
+   "used": 4,
+   "tries": 1,
+   "buildings": 3,
+   "typologies": {
+    "mattoni-rossi": 1,
+    "mattoni-bruni": 2
+   },
+   "masks": {
+    "distinct": 23,
+    "partyWalls": 0,
+    "shopDoors": 0,
+    "stairDoors": 0,
+    "fences": 0
+   },
+   "before": {
+    "ground": [
+     33,
+     34
+    ],
+    "above": [
+     37,
+     65
+    ],
+    "stairs": [
+     19,
+     26
+    ],
+    "yards": [
+     42,
+     42
+    ],
+    "bridges": [
+     51,
+     51
+    ]
+   },
+   "after": {
+    "ground": [
+     34,
+     34
+    ],
+    "above": [
+     65,
+     65
+    ],
+    "stairs": [
+     26,
+     26
+    ],
+    "yards": [
+     42,
+     42
+    ],
+    "bridges": [
+     51,
+     51
+    ]
+   },
+   "opened": 12,
+   "lost": 0,
+   "terraces": [
+    27,
+    27
+   ],
+   "roofs": {
+    "terraces": 3,
+    "pitched": 1,
+    "chimneys": 3,
+    "dormers": 0,
+    "failed": 0
+   },
+   "facades": {
+    "facades": 16,
+    "windows": 255,
+    "balconies": 0,
+    "sheet": {
+     "X": 128,
+     "Y": 144,
+     "Z": 130
+    },
+    "failed": 0
+   },
+   "rooms": {
+    "rooms": 11,
+    "largest": 8,
+    "square": 11
+   },
+   "used2": 28,
+   "of": 45,
+   "entropy": 4.025,
+   "ms": {
+    "massing": 12,
+    "masks": 33,
+    "wave": 701,
+    "stitch": 2,
+    "voxels": 536,
+    "facades": 530,
+    "roofs": 285,
+    "total": 2098
+   },
+   "coherence": {
+    "buildings": 3,
+    "windows": 255,
+    "doors": 14,
+    "aligned": 0.914,
+    "rhythm": 0.896,
+    "rows": 48,
+    "filled": 1,
+    "shapes": 1,
+    "colours": 1,
+    "pitched": 0,
+    "flat": 1,
+    "between": 0.678
+   },
+   "premises": {
+    "buildings": 3,
+    "maxStoreys": 4,
+    "meanStoreys": 3,
+    "touching": 0,
+    "gap": 2.333,
+    "green": 0,
+    "footprint": 14,
+    "density": 0.249
+   },
+   "voxels": 36864000
+  }
+ ],
+ "summary": [
+  {
+   "setting": "neapolis",
+   "ground": "lotto",
+   "seeds": 4,
+   "refused": 0,
+   "tries": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "before": {
+    "ground": [
+     70,
+     78
+    ],
+    "above": [
+     61,
+     146
+    ],
+    "stairs": [
+     28,
+     44
+    ]
+   },
+   "after": {
+    "ground": [
+     78,
+     78
+    ],
+    "above": [
+     142,
+     146
+    ],
+    "stairs": [
+     44,
+     44
+    ]
+   },
+   "terraces": [
+    54,
+    86
+   ],
+   "roofs": {
+    "terraces": 5,
+    "pitched": 6,
+    "chimneys": 6,
+    "dormers": 0
+   },
+   "buildings": 2.25,
+   "windows": 56.5,
+   "balconies": 10.75,
+   "rooms": 4.5,
+   "largest": 10,
+   "used": 24.5,
+   "of": 50,
+   "entropy": 4.219,
+   "ms": {
+    "massing": 14,
+    "masks": 19,
+    "wave": 211,
+    "stitch": 2,
+    "voxels": 204,
+    "facades": 393,
+    "roofs": 398,
+    "total": 1240
+   },
+   "coherence": {
+    "buildings": 2.25,
+    "windows": 88.75,
+    "doors": 8.25,
+    "aligned": 0.926,
+    "rhythm": 0.541,
+    "rows": 11.5,
+    "filled": 0.88,
+    "shapes": 1.75,
+    "colours": 1.625,
+    "pitched": 0,
+    "flat": 1,
+    "between": 0.691
+   },
+   "premises": {
+    "buildings": 2.25,
+    "maxStoreys": 3.25,
+    "meanStoreys": 2.792,
+    "touching": 0.75,
+    "gap": 0,
+    "green": 0,
+    "footprint": 13,
+    "density": 0.96
+   },
+   "maxStoreys": 4
+  },
+  {
+   "setting": "neapolis",
+   "ground": "blocco",
+   "seeds": 4,
+   "refused": 0,
+   "tries": [
+    1,
+    9,
+    2,
+    1
+   ],
+   "before": {
+    "ground": [
+     382,
+     419
+    ],
+    "above": [
+     372,
+     532
+    ],
+    "stairs": [
+     121,
+     130
+    ]
+   },
+   "after": {
+    "ground": [
+     416,
+     419
+    ],
+    "above": [
+     526,
+     532
+    ],
+    "stairs": [
+     130,
+     130
+    ]
+   },
+   "terraces": [
+    296,
+    442
+   ],
+   "roofs": {
+    "terraces": 19,
+    "pitched": 33,
+    "chimneys": 33,
+    "dormers": 0
+   },
+   "buildings": 8,
+   "windows": 237.25,
+   "balconies": 97.25,
+   "rooms": 21,
+   "largest": 22,
+   "used": 36.25,
+   "of": 50,
+   "entropy": 4.48,
+   "ms": {
+    "massing": 14,
+    "masks": 41,
+    "wave": 1030,
+    "stitch": 6,
+    "voxels": 852,
+    "facades": 1189,
+    "roofs": 1856,
+    "total": 4988
+   },
+   "coherence": {
+    "buildings": 8,
+    "windows": 307,
+    "doors": 50.5,
+    "aligned": 0.895,
+    "rhythm": 0.652,
+    "rows": 40.25,
+    "filled": 0.891,
+    "shapes": 1.514,
+    "colours": 1.82,
+    "pitched": 0.031,
+    "flat": 0.969,
+    "between": 0.882
+   },
+   "premises": {
+    "buildings": 8,
+    "maxStoreys": 3.75,
+    "meanStoreys": 1.752,
+    "touching": 0.843,
+    "gap": 0.157,
+    "green": 0,
+    "footprint": 16.127,
+    "density": 0.757
+   },
+   "maxStoreys": 4
+  },
+  {
+   "setting": "neapolis",
+   "ground": "villetta",
+   "seeds": 4,
+   "refused": 0,
+   "tries": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "before": {
+    "ground": [
+     27,
+     28
+    ],
+    "above": [
+     11,
+     28
+    ],
+    "stairs": [
+     15,
+     20
+    ]
+   },
+   "after": {
+    "ground": [
+     28,
+     28
+    ],
+    "above": [
+     28,
+     28
+    ],
+    "stairs": [
+     20,
+     20
+    ]
+   },
+   "terraces": [
+    28,
+    28
+   ],
+   "roofs": {
+    "terraces": 4,
+    "pitched": 0,
+    "chimneys": 0,
+    "dormers": 0
+   },
+   "buildings": 1,
+   "windows": 16.25,
+   "balconies": 0,
+   "rooms": 1.5,
+   "largest": 6,
+   "used": 21,
+   "of": 50,
+   "entropy": 3.872,
+   "ms": {
+    "massing": 3,
+    "masks": 13,
+    "wave": 148,
+    "stitch": 0,
+    "voxels": 100,
+    "facades": 95,
+    "roofs": 0,
+    "total": 360
+   },
+   "coherence": {
+    "buildings": 1,
+    "windows": 16.25,
+    "doors": 5.75,
+    "aligned": 1,
+    "rhythm": 0.75,
+    "rows": 8,
+    "filled": 0.917,
+    "shapes": 1,
+    "colours": 1,
+    "pitched": 0,
+    "flat": 1,
+    "between": 0
+   },
+   "premises": {
+    "buildings": 1,
+    "maxStoreys": 2,
+    "meanStoreys": 2,
+    "touching": 0,
+    "gap": 0,
+    "green": 1,
+    "footprint": 9,
+    "density": 0.36
+   },
+   "maxStoreys": 2
+  },
+  {
+   "setting": "neapolis",
+   "ground": "torre",
+   "seeds": 4,
+   "refused": 0,
+   "tries": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "before": {
+    "ground": [
+     0,
+     0
+    ],
+    "above": [
+     357,
+     496
+    ],
+    "stairs": [
+     90,
+     90
+    ]
+   },
+   "after": {
+    "ground": [
+     0,
+     0
+    ],
+    "above": [
+     496,
+     496
+    ],
+    "stairs": [
+     90,
+     90
+    ]
+   },
+   "terraces": [
+    56,
+    56
+   ],
+   "roofs": {
+    "terraces": 4,
+    "pitched": 0,
+    "chimneys": 0,
+    "dormers": 0
+   },
+   "buildings": 1,
+   "windows": 143,
+   "balconies": 0,
+   "rooms": 10.25,
+   "largest": 8,
+   "used": 24.75,
+   "of": 50,
+   "entropy": 4.041,
+   "ms": {
+    "massing": 2,
+    "masks": 22,
+    "wave": 437,
+    "stitch": 1,
+    "voxels": 309,
+    "facades": 599,
+    "roofs": 0,
+    "total": 1369
+   },
+   "coherence": {
+    "buildings": 1,
+    "windows": 572,
+    "doors": 0,
+    "aligned": 0.881,
+    "rhythm": 0.888,
+    "rows": 40,
+    "filled": 0.894,
+    "shapes": 2,
+    "colours": 2,
+    "pitched": 0,
+    "flat": 1,
+    "between": 0
+   },
+   "premises": {
+    "buildings": 1,
+    "maxStoreys": 10,
+    "meanStoreys": 10,
+    "touching": 0,
+    "gap": 0,
+    "green": 0,
+    "footprint": 16,
+    "density": 0.64
+   },
+   "maxStoreys": 10
+  },
+  {
+   "setting": "aurora",
+   "ground": "lotto",
+   "seeds": 4,
+   "refused": 0,
+   "tries": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "before": {
+    "ground": [
+     28,
+     28
+    ],
+    "above": [
+     18,
+     18
+    ],
+    "stairs": [
+     0,
+     0
+    ]
+   },
+   "after": {
+    "ground": [
+     28,
+     28
+    ],
+    "above": [
+     18,
+     18
+    ],
+    "stairs": [
+     0,
+     0
+    ]
+   },
+   "terraces": [
+    0,
+    0
+   ],
+   "roofs": {
+    "terraces": 0,
+    "pitched": 6,
+    "chimneys": 7,
+    "dormers": 5
+   },
+   "buildings": 1.5,
+   "windows": 18.25,
+   "balconies": 0,
+   "rooms": 2.5,
+   "largest": 6,
+   "used": 13,
+   "of": 44,
+   "entropy": 3.019,
+   "ms": {
+    "massing": 6,
+    "masks": 13,
+    "wave": 156,
+    "stitch": 0,
+    "voxels": 100,
+    "facades": 139,
+    "roofs": 407,
+    "total": 821
+   },
+   "coherence": {
+    "buildings": 1.5,
+    "windows": 18.25,
+    "doors": 4.75,
+    "aligned": 1,
+    "rhythm": 0.5,
+    "rows": 1.5,
+    "filled": 1,
+    "shapes": 1,
+    "colours": 1.75,
+    "pitched": 1,
+    "flat": 0,
+    "between": 0.5
+   },
+   "premises": {
+    "buildings": 1.5,
+    "maxStoreys": 2,
+    "meanStoreys": 1.75,
+    "touching": 0,
+    "gap": 0.5,
+    "green": 0.873,
+    "footprint": 4.75,
+    "density": 0.28
+   },
+   "maxStoreys": 2
+  },
+  {
+   "setting": "aurora",
+   "ground": "blocco",
+   "seeds": 4,
+   "refused": 0,
+   "tries": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "before": {
+    "ground": [
+     173,
+     173
+    ],
+    "above": [
+     130,
+     157
+    ],
+    "stairs": [
+     19,
+     19
+    ]
+   },
+   "after": {
+    "ground": [
+     173,
+     173
+    ],
+    "above": [
+     157,
+     157
+    ],
+    "stairs": [
+     19,
+     19
+    ]
+   },
+   "terraces": [
+    0,
+    0
+   ],
+   "roofs": {
+    "terraces": 0,
+    "pitched": 34,
+    "chimneys": 43,
+    "dormers": 41
+   },
+   "buildings": 5.5,
+   "windows": 140.25,
+   "balconies": 0,
+   "rooms": 13,
+   "largest": 6,
+   "used": 25.75,
+   "of": 44,
+   "entropy": 3.855,
+   "ms": {
+    "massing": 8,
+    "masks": 40,
+    "wave": 716,
+    "stitch": 1,
+    "voxels": 494,
+    "facades": 601,
+    "roofs": 2137,
+    "total": 3997
+   },
+   "coherence": {
+    "buildings": 5.5,
+    "windows": 140.25,
+    "doors": 38,
+    "aligned": 1,
+    "rhythm": 0.755,
+    "rows": 22.5,
+    "filled": 0.981,
+    "shapes": 1,
+    "colours": 1.592,
+    "pitched": 1,
+    "flat": 0,
+    "between": 0.876
+   },
+   "premises": {
+    "buildings": 5.5,
+    "maxStoreys": 2.5,
+    "meanStoreys": 1.8,
+    "touching": 0,
+    "gap": 1.125,
+    "green": 0.691,
+    "footprint": 8.342,
+    "density": 0.271
+   },
+   "maxStoreys": 3
+  },
+  {
+   "setting": "steampunk",
+   "ground": "lotto",
+   "seeds": 4,
+   "refused": 0,
+   "tries": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "before": {
+    "ground": [
+     30,
+     34
+    ],
+    "above": [
+     65,
+     92
+    ],
+    "stairs": [
+     28,
+     28
+    ]
+   },
+   "after": {
+    "ground": [
+     34,
+     34
+    ],
+    "above": [
+     92,
+     92
+    ],
+    "stairs": [
+     28,
+     28
+    ]
+   },
+   "terraces": [
+    7,
+    7
+   ],
+   "roofs": {
+    "terraces": 1,
+    "pitched": 3,
+    "chimneys": 7,
+    "dormers": 0
+   },
+   "buildings": 1,
+   "windows": 63.25,
+   "balconies": 0,
+   "rooms": 3.75,
+   "largest": 8,
+   "used": 20.5,
+   "of": 45,
+   "entropy": 3.851,
+   "ms": {
+    "massing": 11,
+    "masks": 10,
+    "wave": 151,
+    "stitch": 0,
+    "voxels": 137,
+    "facades": 185,
+    "roofs": 303,
+    "total": 796
+   },
+   "coherence": {
+    "buildings": 1,
+    "windows": 64.5,
+    "doors": 4.5,
+    "aligned": 0.942,
+    "rhythm": 0.761,
+    "rows": 15,
+    "filled": 0.979,
+    "shapes": 1,
+    "colours": 0.75,
+    "pitched": 0.25,
+    "flat": 0.75,
+    "between": 0
+   },
+   "premises": {
+    "buildings": 1,
+    "maxStoreys": 3.75,
+    "meanStoreys": 3.75,
+    "touching": 0,
+    "gap": 0,
+    "green": 0,
+    "footprint": 10.5,
+    "density": 0.42
+   },
+   "maxStoreys": 4
+  },
+  {
+   "setting": "steampunk",
+   "ground": "blocco",
+   "seeds": 4,
+   "refused": 0,
+   "tries": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "before": {
+    "ground": [
+     122,
+     133
+    ],
+    "above": [
+     133,
+     283
+    ],
+    "stairs": [
+     77,
+     98
+    ]
+   },
+   "after": {
+    "ground": [
+     133,
+     133
+    ],
+    "above": [
+     283,
+     283
+    ],
+    "stairs": [
+     98,
+     98
+    ]
+   },
+   "terraces": [
+    58,
+    58
+   ],
+   "roofs": {
+    "terraces": 7,
+    "pitched": 9,
+    "chimneys": 21,
+    "dormers": 0
+   },
+   "buildings": 3.5,
+   "windows": 234.5,
+   "balconies": 0,
+   "rooms": 13.5,
+   "largest": 8,
+   "used": 27,
+   "of": 45,
+   "entropy": 3.94,
+   "ms": {
+    "massing": 13,
+    "masks": 33,
+    "wave": 730,
+    "stitch": 2,
+    "voxels": 586,
+    "facades": 593,
+    "roofs": 868,
+    "total": 2825
+   },
+   "coherence": {
+    "buildings": 3.5,
+    "windows": 236.25,
+    "doors": 15.75,
+    "aligned": 0.905,
+    "rhythm": 0.825,
+    "rows": 50,
+    "filled": 0.99,
+    "shapes": 1,
+    "colours": 1,
+    "pitched": 0.271,
+    "flat": 0.729,
+    "between": 0.608
+   },
+   "premises": {
+    "buildings": 3.5,
+    "maxStoreys": 4,
+    "meanStoreys": 3.063,
+    "touching": 0,
+    "gap": 3.083,
+    "green": 0,
+    "footprint": 12,
+    "density": 0.244
+   },
+   "maxStoreys": 4
+  }
+ ],
+ "engine": [
+  {
+   "setting": "neapolis",
+   "ground": "lotto",
+   "voxelSide": 224,
+   "layers": 5,
+   "waveCells": 245,
+   "patterns": 265,
+   "waveMB": 2.107,
+   "facadeSheet": {
+    "X": 160,
+    "Y": 45,
+    "Z": 130
+   },
+   "facadeCells": 936000,
+   "roofCells": 0,
+   "ok": true,
+   "ms": 1347,
+   "letters": 44,
+   "voxels": 8028160,
+   "same": true
+  },
+  {
+   "setting": "neapolis",
+   "ground": "blocco",
+   "voxelSide": 480,
+   "layers": 5,
+   "waveCells": 1125,
+   "patterns": 265,
+   "waveMB": 9.675,
+   "facadeSheet": {
+    "X": 416,
+    "Y": 108,
+    "Z": 130
+   },
+   "facadeCells": 5840640,
+   "roofCells": 1361920,
+   "ok": true,
+   "ms": 2068,
+   "letters": 61,
+   "voxels": 36864000,
+   "same": true
+  },
+  {
+   "setting": "neapolis",
+   "ground": "villetta",
+   "voxelSide": 224,
+   "layers": 4,
+   "waveCells": 196,
+   "patterns": 265,
+   "waveMB": 1.686,
+   "facadeSheet": {
+    "X": 96,
+    "Y": 36,
+    "Z": 66
+   },
+   "facadeCells": 228096,
+   "roofCells": 0,
+   "ok": true,
+   "ms": 1357,
+   "letters": 20,
+   "voxels": 6422528,
+   "same": true
+  },
+  {
+   "setting": "neapolis",
+   "ground": "torre",
+   "voxelSide": 224,
+   "layers": 11,
+   "waveCells": 539,
+   "patterns": 265,
+   "waveMB": 4.636,
+   "facadeSheet": {
+    "X": 128,
+    "Y": 36,
+    "Z": 322
+   },
+   "facadeCells": 1483776,
+   "roofCells": 0,
+   "ok": true,
+   "ms": 1792,
+   "letters": 20,
+   "voxels": 17661952,
+   "same": true
+  },
+  {
+   "setting": "aurora",
+   "ground": "lotto",
+   "voxelSide": 224,
+   "layers": 5,
+   "waveCells": 245,
+   "patterns": 232,
+   "waveMB": 1.845,
+   "facadeSheet": {
+    "X": 96,
+    "Y": 36,
+    "Z": 66
+   },
+   "facadeCells": 228096,
+   "roofCells": 942080,
+   "ok": true,
+   "ms": 1195,
+   "letters": 19,
+   "voxels": 8028160,
+   "same": true
+  },
+  {
+   "setting": "aurora",
+   "ground": "blocco",
+   "voxelSide": 480,
+   "layers": 5,
+   "waveCells": 1125,
+   "patterns": 232,
+   "waveMB": 8.471,
+   "facadeSheet": {
+    "X": 96,
+    "Y": 324,
+    "Z": 66
+   },
+   "facadeCells": 2052864,
+   "roofCells": 942080,
+   "ok": true,
+   "ms": 1822,
+   "letters": 23,
+   "voxels": 36864000,
+   "same": true
+  },
+  {
+   "setting": "steampunk",
+   "ground": "lotto",
+   "voxelSide": 224,
+   "layers": 5,
+   "waveCells": 245,
+   "patterns": 237,
+   "waveMB": 1.885,
+   "facadeSheet": {
+    "X": 96,
+    "Y": 36,
+    "Z": 130
+   },
+   "facadeCells": 449280,
+   "roofCells": 0,
+   "ok": true,
+   "ms": 1194,
+   "letters": 20,
+   "voxels": 8028160,
+   "same": true
+  },
+  {
+   "setting": "steampunk",
+   "ground": "blocco",
+   "voxelSide": 480,
+   "layers": 5,
+   "waveCells": 1125,
+   "patterns": 237,
+   "waveMB": 8.654,
+   "facadeSheet": {
+    "X": 128,
+    "Y": 144,
+    "Z": 130
+   },
+   "facadeCells": 2396160,
+   "roofCells": 1904640,
+   "ok": true,
+   "ms": 1841,
+   "letters": 23,
+   "voxels": 36864000,
+   "same": true
+  }
+ ],
+ "ceilings": {
+  "world": {
+   "waveCells": 32768,
+   "waveBytes": 33554432,
+   "patterns": 1024,
+   "tries": 100,
+   "searchStates": 2000,
+   "potentialBytes": 33554432,
+   "convchainSteps": 50,
+   "convchainN": 3,
+   "convchainCells": 65536,
+   "files": 64,
+   "fileChars": 200000,
+   "importDepth": 3
+  },
+  "form": {
+   "side": 512,
+   "cells": 40000000
+  }
+ },
+ "walks": {
+  "neapolis|lotto": {
+   "voxels": 8028160,
+   "ms": 1023,
+   "both": 104,
+   "onlyGraph": 0,
+   "onlyWalk": 0,
+   "graphOnly": []
+  },
+  "neapolis|blocco": {
+   "voxels": 36864000,
+   "ms": 4088,
+   "both": 351,
+   "onlyGraph": 0,
+   "onlyWalk": 0,
+   "graphOnly": []
+  },
+  "neapolis|villetta": {
+   "voxels": 6422528,
+   "ms": 577,
+   "both": 26,
+   "onlyGraph": 0,
+   "onlyWalk": 0,
+   "graphOnly": []
+  },
+  "neapolis|torre": {
+   "voxels": 17661952,
+   "ms": 2903,
+   "both": 161,
+   "onlyGraph": 0,
+   "onlyWalk": 0,
+   "graphOnly": []
+  },
+  "aurora|lotto": {
+   "voxels": 8028160,
+   "ms": 515,
+   "both": 12,
+   "onlyGraph": 0,
+   "onlyWalk": 0,
+   "graphOnly": []
+  },
+  "aurora|blocco": {
+   "voxels": 36864000,
+   "ms": 2340,
+   "both": 80,
+   "onlyGraph": 0,
+   "onlyWalk": 0,
+   "graphOnly": []
+  },
+  "steampunk|lotto": {
+   "voxels": 8028160,
+   "ms": 758,
+   "both": 44,
+   "onlyGraph": 0,
+   "onlyWalk": 0,
+   "graphOnly": []
+  },
+  "steampunk|blocco": {
+   "voxels": 36864000,
+   "ms": 2949,
+   "both": 164,
+   "onlyGraph": 0,
+   "onlyWalk": 0,
+   "graphOnly": []
+  }
+ },
+ "variance": {
+  "neapolis": {
+   "massing": 0.272,
+   "typologies": 0.556,
+   "looks": 0.564,
+   "wave": 0.769,
+   "waves": 4,
+   "betweenBuildings": 0.882
+  },
+  "aurora": {
+   "massing": 0.194,
+   "typologies": 0.226,
+   "looks": 0.423,
+   "wave": 0.599,
+   "waves": 4,
+   "betweenBuildings": 0.876
+  },
+  "steampunk": {
+   "massing": 0.218,
+   "typologies": 0.463,
+   "looks": 0.469,
+   "wave": 0.724,
+   "waves": 4,
+   "betweenBuildings": 0.608
+  }
+ },
+ "beside": {
+  "T543 palazzina": {
+   "detail": {
+    "surface": 1642083,
+    "materials": 8,
+    "edges": 0.134,
+    "relief": 0.122,
+    "surfacePerVolume": 0.603
+   },
+   "coherence": {
+    "buildings": 7,
+    "windows": 106,
+    "doors": 47,
+    "aligned": 0.568,
+    "rhythm": 0.044,
+    "rows": 45,
+    "filled": 0.478,
+    "shapes": 1.5,
+    "colours": 1,
+    "pitched": 0,
+    "flat": 1,
+    "between": 0.085
+   },
+   "premises": {
+    "buildings": 7,
+    "maxStoreys": 4,
+    "meanStoreys": 2.143,
+    "touching": 0.571,
+    "gap": 0.429,
+    "green": 0.024,
+    "footprint": 17.429,
+    "density": 0.722
+   }
+  },
+  "T543 popolare": {
+   "detail": {
+    "surface": 1616772,
+    "materials": 6,
+    "edges": 0.129,
+    "relief": 0.118,
+    "surfacePerVolume": 0.57
+   },
+   "coherence": {
+    "buildings": 7,
+    "windows": 101,
+    "doors": 49,
+    "aligned": 0.559,
+    "rhythm": 0.067,
+    "rows": 45,
+    "filled": 0.469,
+    "shapes": 2.333,
+    "colours": 1,
+    "pitched": 0,
+    "flat": 1,
+    "between": 0.026
+   },
+   "premises": {
+    "buildings": 7,
+    "maxStoreys": 4,
+    "meanStoreys": 2.143,
+    "touching": 0.571,
+    "gap": 0.429,
+    "green": 0.048,
+    "footprint": 17.429,
+    "density": 0.722
+   }
+  },
+  "T543 villa": {
+   "detail": {
+    "surface": 1628155,
+    "materials": 6,
+    "edges": 0.133,
+    "relief": 0.131,
+    "surfacePerVolume": 0.553
+   },
+   "coherence": {
+    "buildings": 7,
+    "windows": 129,
+    "doors": 51,
+    "aligned": 0.446,
+    "rhythm": 0.044,
+    "rows": 45,
+    "filled": 0.497,
+    "shapes": 2.333,
+    "colours": 1,
+    "pitched": 0,
+    "flat": 1,
+    "between": 0.038
+   },
+   "premises": {
+    "buildings": 7,
+    "maxStoreys": 4,
+    "meanStoreys": 2.143,
+    "touching": 0.571,
+    "gap": 0.429,
+    "green": 0.085,
+    "footprint": 17.429,
+    "density": 0.722
+   }
+  },
+  "T559 moderna": {
+   "detail": {
+    "surface": 227714,
+    "materials": 9,
+    "edges": 0.342,
+    "relief": 0.171,
+    "surfacePerVolume": 0.806
+   },
+   "coherence": {
+    "buildings": 9,
+    "windows": 18,
+    "doors": 45,
+    "aligned": 0.389,
+    "rhythm": 0,
+    "rows": 28,
+    "filled": 0.192,
+    "shapes": 2.5,
+    "colours": 1,
+    "pitched": 0,
+    "flat": 1,
+    "between": 0.552
+   },
+   "premises": {
+    "buildings": 9,
+    "maxStoreys": 2,
+    "meanStoreys": 1.778,
+    "touching": 0,
+    "gap": 1.222,
+    "green": 0,
+    "footprint": 5.889,
+    "density": 0.314
+   }
+  },
+  "T559 steampunk": {
+   "detail": {
+    "surface": 247951,
+    "materials": 11,
+    "edges": 0.268,
+    "relief": 0.213,
+    "surfacePerVolume": 0.621
+   },
+   "coherence": {
+    "buildings": 4,
+    "windows": 13,
+    "doors": 26,
+    "aligned": 0.385,
+    "rhythm": 0,
+    "rows": 36,
+    "filled": 0.144,
+    "shapes": 5,
+    "colours": 1,
+    "pitched": 0,
+    "flat": 1,
+    "between": 0.88
+   },
+   "premises": {
+    "buildings": 4,
+    "maxStoreys": 3,
+    "meanStoreys": 2.25,
+    "touching": 0,
+    "gap": 2.25,
+    "green": 0,
+    "footprint": 10.5,
+    "density": 0.249
+   }
+  },
+  "T559 locanda": {
+   "detail": {
+    "surface": 344386,
+    "materials": 7,
+    "edges": 0.116,
+    "relief": 0.17,
+    "surfacePerVolume": 0.6
+   },
+   "coherence": {
+    "buildings": 10,
+    "windows": 10,
+    "doors": 20,
+    "aligned": 0,
+    "rhythm": null,
+    "rows": 0,
+    "filled": 0.148,
+    "shapes": 1,
+    "colours": 1,
+    "pitched": 0.1,
+    "flat": 0.9,
+    "between": 0.359
+   },
+   "premises": {
+    "buildings": 10,
+    "maxStoreys": 3,
+    "meanStoreys": 1.6,
+    "touching": 0,
+    "gap": 1.1,
+    "green": 0,
+    "footprint": 4,
+    "density": 0.237
+   }
+  },
+  "T568 neapolis": {
+   "detail": {
+    "surface": 1623682,
+    "materials": 12,
+    "edges": 0.199,
+    "relief": 0.163,
+    "surfacePerVolume": 0.543
+   },
+   "coherence": {
+    "buildings": 8,
+    "windows": 230,
+    "doors": 52,
+    "aligned": 0.94,
+    "rhythm": 0.619,
+    "rows": 42,
+    "filled": 0.892,
+    "shapes": 1.5,
+    "colours": 1.75,
+    "pitched": 0.125,
+    "flat": 0.875,
+    "between": 0.885
+   },
+   "premises": {
+    "buildings": 8,
+    "maxStoreys": 4,
+    "meanStoreys": 1.75,
+    "touching": 0.875,
+    "gap": 0.125,
+    "green": 0,
+    "footprint": 16,
+    "density": 0.757
+   }
+  },
+  "T568 neapolis, senza vestizione né tetti": {
+   "detail": {
+    "surface": 1609901,
+    "materials": 11,
+    "edges": 0.093,
+    "relief": 0.114,
+    "surfacePerVolume": 0.608
+   },
+   "coherence": {
+    "buildings": 8,
+    "windows": 0,
+    "doors": 52,
+    "aligned": null,
+    "rhythm": 0,
+    "rows": 42,
+    "filled": 0.166,
+    "shapes": 0,
+    "colours": 1,
+    "pitched": 0,
+    "flat": 1,
+    "between": 0.799
+   },
+   "premises": {
+    "buildings": 8,
+    "maxStoreys": 4,
+    "meanStoreys": 1.75,
+    "touching": 0.875,
+    "gap": 0.125,
+    "green": 0,
+    "footprint": 16,
+    "density": 0.757
+   }
+  },
+  "T568 aurora": {
+   "detail": {
+    "surface": 508336,
+    "materials": 26,
+    "edges": 0.356,
+    "relief": 0.169,
+    "surfacePerVolume": 0.352
+   },
+   "coherence": {
+    "buildings": 5,
+    "windows": 149,
+    "doors": 39,
+    "aligned": 1,
+    "rhythm": 0.75,
+    "rows": 16,
+    "filled": 1,
+    "shapes": 1,
+    "colours": 1.8,
+    "pitched": 1,
+    "flat": 0,
+    "between": 0.919
+   },
+   "premises": {
+    "buildings": 5,
+    "maxStoreys": 2,
+    "meanStoreys": 1.6,
+    "touching": 0,
+    "gap": 1,
+    "green": 0.68,
+    "footprint": 8.8,
+    "density": 0.26
+   }
+  },
+  "T568 aurora, senza vestizione né tetti": {
+   "detail": {
+    "surface": 515037,
+    "materials": 15,
+    "edges": 0.11,
+    "relief": 0.105,
+    "surfacePerVolume": 0.641
+   },
+   "coherence": {
+    "buildings": 5,
+    "windows": 0,
+    "doors": 39,
+    "aligned": null,
+    "rhythm": 0,
+    "rows": 16,
+    "filled": 0.271,
+    "shapes": 0,
+    "colours": 1,
+    "pitched": 0,
+    "flat": 1,
+    "between": 0.902
+   },
+   "premises": {
+    "buildings": 5,
+    "maxStoreys": 2,
+    "meanStoreys": 1.6,
+    "touching": 0,
+    "gap": 1,
+    "green": 0.68,
+    "footprint": 8.8,
+    "density": 0.26
+   }
+  },
+  "T568 steampunk": {
+   "detail": {
+    "surface": 922914,
+    "materials": 21,
+    "edges": 0.314,
+    "relief": 0.126,
+    "surfacePerVolume": 0.394
+   },
+   "coherence": {
+    "buildings": 4,
+    "windows": 257,
+    "doors": 16,
+    "aligned": 0.922,
+    "rhythm": 0.857,
+    "rows": 56,
+    "filled": 0.979,
+    "shapes": 1,
+    "colours": 1,
+    "pitched": 0.5,
+    "flat": 0.5,
+    "between": 0.679
+   },
+   "premises": {
+    "buildings": 4,
+    "maxStoreys": 4,
+    "meanStoreys": 3.5,
+    "touching": 0,
+    "gap": 3.5,
+    "green": 0,
+    "footprint": 11.25,
+    "density": 0.266
+   }
+  },
+  "T568 steampunk, senza vestizione né tetti": {
+   "detail": {
+    "surface": 922692,
+    "materials": 13,
+    "edges": 0.087,
+    "relief": 0.104,
+    "surfacePerVolume": 0.529
+   },
+   "coherence": {
+    "buildings": 4,
+    "windows": 0,
+    "doors": 16,
+    "aligned": null,
+    "rhythm": 0.018,
+    "rows": 56,
+    "filled": 0.085,
+    "shapes": 0,
+    "colours": 1,
+    "pitched": 0,
+    "flat": 1,
+    "between": 0.686
+   },
+   "premises": {
+    "buildings": 4,
+    "maxStoreys": 4,
+    "meanStoreys": 3.5,
+    "touching": 0,
+    "gap": 3.5,
+    "green": 0,
+    "footprint": 11.25,
+    "density": 0.266
+   }
+  }
+ }
+}
