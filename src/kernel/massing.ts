@@ -326,7 +326,7 @@ export function proveMassing(mod: ComplexModule, files: Readonly<Record<string, 
   for (const seed of seeds) {
     try {
       // The wave closes at the seed itself; the walk, as the world reaches it, at the seed or at one of the two after it.
-      let r = buildComplex(trial, trialFiles, spec.name, seed, { bare: true, retries: 0, deadline: o.deadline ?? 25_000 });
+      let r = buildComplex(trial, trialFiles, spec.name, seed, { bare: true, retries: 0, deadline: o.deadline ?? 25_000, explain: true });
       if (r.info.problems?.length) r = buildComplex(trial, trialFiles, spec.name, seed, { bare: true, retries: 2, deadline: o.deadline ?? 25_000 });
       if (r.info.problems?.length) failed.push(`seme ${seed}: il set non la regge del tutto: ${r.info.problems.slice(0, 2).join(' | ')}`);
     } catch (e) {

@@ -317,5 +317,6 @@ se una decisione cambia, se ne scrive uno nuovo che sostituisce il precedente (e
 | [0310](0310-l-ambientazione-detta.md) | L'ambientazione del mondo si dice in `universe.json`, non si indovina dal tema | accettato |
 | [0311](0311-i-dettagli-in-un-file-per-sottosistema.md) | I dettagli dell'architettura in un file per sottosistema | accettato |
 | [0312](0312-cricchetto-link-e-pulizia-dei-documenti.md) | Il cricchetto, i link dei livelli 2 e 3, il quadro in caratteri e la pulizia dei documenti | accettato |
+| [0313](0313-il-motivo-quando-l-onda-di-una-massa-non-si-chiude.md) | Il motivo quando l'onda di una massa non si chiude: i vani che la contraddicono | accettato |
 
 Modello: copia un ADR esistente, numero successivo; nella riga qui solo il titolo e lo stato in poche parole (es. `accettato`, `sostituito da NNNN`).

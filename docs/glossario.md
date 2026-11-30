@@ -1141,6 +1141,13 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Da non usare**: «collaudo» da solo (è del set)
 - **Fermo**: nessuno.
 
+### Vani in contrasto
+- **Inglese**: `waveWhy`, `WaveWhy`, `WaveConflict`, `WAVE_WHY`, `waveWhyText`
+- **Definizione**: i vani di una massa i cui divieti (le maschere) contraddicono l'onda del set prima della prima osservazione, nessuno superfluo: il kernel li trova nella scatola più piccola attorno al vano che si svuota per primo, togliendo i divieti a blocchi che si dimezzano (il filtro per eliminazione), e li dice all'Architetto col tassello che più si avvicina a starci, i lati e le facce che non si accordano e le lettere che il set metterebbe lì; solo nel collaudo di una massa, entro i suoi tetti (T618, ADR-0313).
+- **Dove vive**: `src/kernel/wavewhy.ts`
+- **Da non usare**: «colpevoli»
+- **Fermo**: nessuno.
+
 ### Composizione
 - **Inglese**: `Composition`, `compositionOf`, `varietyError`, `MIN_PART`
 - **Definizione**: ciò che una struttura contiene a una taglia, contato in parti (i pezzi di una lettera di almeno `MIN_PART` voxel) e tipi di parti (le lettere): a una taglia più grande lo stesso programma deve contenere di più, «ciò che entra» (ADR-0179).

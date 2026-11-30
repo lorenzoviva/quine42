@@ -76,7 +76,10 @@ Le tipologie nuove si vedono addosso agli edifici, insieme a quelle del seme coi
 ## Ciò che resta (le proposte sono in `docs/pipeline/domande/T596.md`)
 
 - **Altre contraddizioni dell'onda senza un motivo utile.** Al secondo giro sono cadute ancora due masse, sempre con «le condizioni
-  iniziali sono contraddittorie»: la corte di `neapolis`, e il primo tentativo delle file di `orichalcum` (poi entrato).
+  iniziali sono contraddittorie»: la corte di `neapolis`, e il primo tentativo delle file di `orichalcum` (poi entrato). Da T618 (ADR-0313)
+  il collaudo dice i vani che contraddicono l'onda: nelle file la porta del pianerottolo (`q` `k` `j`) dà sull'aria, perché sta sul lato
+  opposto alla rampa, come nel torrino; nella corte la stanza d'angolo `B` si aprirebbe solo verso il nucleo e un altro edificio
+  (`tests/onda-motivo.test.ts`).
 - **Il collaudo tesse solo il seme 1.** Due semi della massa delle officine di `orichalcum` non si tessono in nessuno dei quattro tentativi
   (e uno della prima massa delle file). Nel mondo quel complesso non nascerebbe.
 - **Un edificio solo**: le premesse lo permettono, e l'Artista lo boccia.
