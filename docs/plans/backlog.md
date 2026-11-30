@@ -7939,7 +7939,7 @@ Nota (D/T521): A7, l'assistente coi crediti del sito sulla chiave del server con
 - Quando è fatto: merge committato, kernel 0.13.5, nessun testo perso, suite intera verde; poi `integra T636` e `integra T616`.
 - Dipende da: T613
 
-### T637 · Integrare T636 (T616 steampunk sopra T614: kernel 0.13.5 e ADR-0317 già presi dal sottosuolo per universo) — `da fare`
+### T637 · Integrare T636 (T616 steampunk sopra T614: kernel 0.13.5 e ADR-0317 già presi dal sottosuolo per universo) — `fatto` (`24ce9fa1`)
 - Pipeline: claude · sforzo high · stima 3% · approvato · priorità 1
 - Step: 44
 - Contesto: T636 ha fatto il merge di T616 dopo T613, ma è partito da `df8608e8`, prima di T614 (il sottosuolo per universo, kernel 0.13.5, ADR-0317, già nel base). `integra T636` si ferma su `AGENTS.md`, `docs/glossario-censimento.md`, `tests/complex.test.ts`, `tools/bricks/massings.ts`, `universe/modules/bricks.steampunk/manifest.json`. Nasce da T636 (`dossier T636`, `dossier T616`).
@@ -7948,3 +7948,4 @@ Nota (D/T521): A7, l'assistente coi crediti del sito sulla chiave del server con
 - Browser: no.
 - Quando è fatto: merge committato, kernel 0.13.6, nessun testo perso, suite intera verde; poi `integra T637`, `integra T636`, `integra T616`.
 - Dipende da: T614
+- Esito: merge di T636 sopra T614 (`24ce9fa1`), kernel 0.13.6 ovunque; in `AGENTS.md` sia `underPremises` (ADR-0317) sia gli ornamenti (ADR-0318), l'indice delle strutture modulari corretto a 0318; masse a schiera di T616 col sottosuolo di T614 (`under-lot`/`under-block`), manifest di `bricks.steampunk` rigenerato con `tools/bricks/scrivi.ts` e premesse del sottosuolo presenti (`--check` verde); `complex.test.ts` col lotto steampunk a 6 strati più il sottosuolo; `orichalcum.test.ts` corretto per la base del sottosuolo (cammino dalla strada come `proveComplex`, porte e ornamenti sopra la base); censimento rigenerato con lo script; neapolis e aurora identiche voxel per voxel e nella tavolozza in 48 combinazioni; suite intera 373 file verdi (`node node_modules/vitest/vitest.mjs run` nel turno), typecheck verde; nessun testo perso; restano `integra T637`, `integra T636`, `integra T616`; non provato: browser (non richiesto); sicurezza: nessuna superficie nuova.

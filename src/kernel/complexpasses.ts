@@ -13,6 +13,11 @@
 //   rectangle or hipped on any other outline; **one MarkovJunior program** a kind and a slope (`roofXml`) raises the roof level by level on
 //   a crop of the complex (a voxel of roof where all under it is roof or solid), with the chimneys and the dormers its typology asks.
 //
+// - **The ornaments of a typology** (T616, ADR-0318: the Victorian London of orichalcum): the facades lay out the clock's dial on the top
+//   storey, the gears and flywheels between two bays, the copper pipes from a storey to the next (`clockOf`, `layGears`, `layPipes`); the
+//   roofs grow the iron stacks of a works in their program and lay the lantern on a dome's crown (`crownLantern`); never on the ground
+//   storey, before a floor a body stands on or over a door.
+//
 // Both run in the engine within the world's limits (`FORM_LIMITS`), under the contract's semantics; what they write is only look: a body's
 // way is decided by the bricks and proved by the kernel's walk on the voxels they leave (complex.ts).
 
@@ -40,10 +45,11 @@ const STRIP = FACADE_OUT + WALL + 1;
  * D a doorway, F a storey line with its string course, K J I the cornice's rows (one, two, three voxels out), Z the plinth, j its joints, the
  * windows a (shutters) b (framed) c (French, over a balcony) n (ribbon) v (great glass) p (small, shutters) i (twin lights) r (arched)
  * o (porthole), B a balcony's slab, P a downpipe, S a sign, T the timber frame, X H the braces (up to the right, up to the left), V a fin,
- * U a panel. What it writes: L glass, f g frames, G shutters, k sills and lintels, C cornice, m string course, z plinth, b balcony, y railing,
- * h pipe, s sign, t timber, u panel, w the grain of the wall.
+ * U a panel; the steampunk's ornaments (T616) O a clock's dial, Q its brass (the bezel, the hub, a gear, a flange), Y a copper pipe, which
+ * stay as the kernel lays them out. What it writes: L glass, f g frames, G shutters, k sills and lintels, C cornice, m string course, z
+ * plinth, b balcony, y railing, h pipe, s sign, t timber, u panel, w the grain of the wall.
  */
-export const FACADE_XML = `<sequence values="AxWRMENDFKJIZjabcnvpiroBPSTXHVULfgGkCmzyhstuwqe" symmetry="(x)">
+export const FACADE_XML = `<sequence values="AxWRMENDFKJIZjabcnvpiroBPSTXHVUOQYLfgGkCmzyhstuwqe" symmetry="(x)">
   <union symbol="~" values="WRME"/>
   <union symbol="?" values="abcnvpiro"/>
   <!-- the arches of the medieval windows and the round of the portholes: their corners become wall -->
@@ -149,7 +155,7 @@ export const FACADE_XML = `<sequence values="AxWRMENDFKJIZjabcnvpiroBPSTXHVULfgG
 </sequence>`;
 
 /** The letters of the sheet before the program, in order: the program's values and the kernel's marks. */
-const SHEET_LETTERS = ['.', 'x', 'W', 'R', 'M', 'E', 'N', 'D', 'F', 'K', 'J', 'I', 'Z', 'j', 'a', 'b', 'c', 'n', 'v', 'p', 'i', 'r', 'o', 'B', 'P', 'S', 'T', 'X', 'H', 'V', 'U'];
+const SHEET_LETTERS = ['.', 'x', 'W', 'R', 'M', 'E', 'N', 'D', 'F', 'K', 'J', 'I', 'Z', 'j', 'a', 'b', 'c', 'n', 'v', 'p', 'i', 'r', 'o', 'B', 'P', 'S', 'T', 'X', 'H', 'V', 'U', 'O', 'Q', 'Y'];
 
 let facadeProgram: ReturnType<typeof compileMjx> | undefined;
 const facadeProgramOf = () => (facadeProgram ??= compileMjx(FACADE_XML, { size: [64, 64, 64] }));
@@ -175,6 +181,8 @@ export interface FacadeRun {
   balconies: number;
   /** The program of the facades did not finish on the sheet. */
   failed: number;
+  /** The steampunk's ornaments laid out (T616): the clocks' dials, the gears and the flywheels, the copper pipes. */
+  ornaments: { clocks: number; gears: number; pipes: number };
 }
 
 const INDOOR = new Set(['room', 'corridor', 'stair', 'core', 'turret']);
@@ -193,6 +201,161 @@ export function shade(hex: string, k: number): string {
   const n = parseInt(hex.replace('#', ''), 16);
   const ch = (s: number) => Math.max(0, Math.min(255, Math.round(((n >> s) & 255) * k)));
   return ((ch(16) << 16) | (ch(8) << 8) | ch(0)).toString(16).padStart(6, '0');
+}
+
+// ---------------------------------------------------------------- the steampunk's ornaments (T616)
+
+/** A facade on the sheet as its ornaments see it: `U` along it from the start of its first bay, `vv` from the far outside (0) to the wall. */
+interface FacadeSheet {
+  get: (U: number, vv: number, z: number) => string;
+  put: (U: number, vv: number, z: number, ch: string) => void;
+}
+
+/** A clock's dial (T616): its centre along the facade and in height, its radius, the storey it stands on. */
+export interface Dial {
+  u: number;
+  z: number;
+  r: number;
+  storey: number;
+}
+
+/** The ornaments' bounds (T616): the radius of a clock's dial, of a gear, the width of a pipe, its collars every so many voxels. */
+export const ORNAMENTS = { dial: 11, gear: 6, pipe: 3, pipeEvery: 10 } as const;
+
+const wallish = (ch: string) => '~WRMET'.includes(ch);
+/** A floor a body stands on before a storey of a facade over [U0, U1] (a landing, a terrace, a bridge, the ground): ornaments keep away. */
+function floorBefore(s: FacadeSheet, U0: number, U1: number, z0: number): boolean {
+  for (let U = U0; U <= U1; U++) for (let vv = 0; vv < FACADE_OUT; vv++) for (const z of [z0, z0 + 1, z0 + 2]) if (s.get(U, vv, z) === 'x') return true;
+  return false;
+}
+
+/**
+ * Where a facade's clock stands (T616, the author's «orologi a quadrante sulle torri d'angolo e sulle facciate»): on its top storey, on the
+ * axis of its middle bay (of the one left of the middle on an even facade) in place of its window, so the windows stay one over the other and
+ * the bays at one step (its dial of opal glass reads as a window to the measures, `facadeCoherence`); where the wall behind the whole dial
+ * is whole, the air before it free, and no floor a body stands on before that storey. Undefined where it does not fit.
+ */
+function clockOf(nb: number, storey: number, wall: (U: number, z: number) => boolean, s: FacadeSheet): Dial | undefined {
+  if (storey < 1) return undefined;
+  const r = ORNAMENTS.dial;
+  const u = Math.floor((nb - 1) / 2) * C + C / 2, z = storey * H + 16;
+  for (let dz = -r; dz <= r; dz++)
+    for (let du = -r; du <= r; du++) {
+      if (du * du + dz * dz > (r + 0.5) ** 2) continue;
+      if (!wall(u + du, z + dz)) return undefined;
+      for (let vv = FACADE_OUT - 3; vv < FACADE_OUT; vv++) if (s.get(u + du, vv, z + dz) !== '.') return undefined;
+    }
+  if (floorBefore(s, u - r - 2, u + r + 2, storey * H)) return undefined;
+  return { u, z, r, storey };
+}
+
+/**
+ * Draws a clock (T616): its dial of opal glass in the wall itself (marks `O`, where the window was: the measures read it as one), its bezel of
+ * brass in the wall and a voxel out (`Q`), before the dial the hours and the hands (`N`, the frame's colour) and the hub of brass.
+ */
+function drawClock(s: FacadeSheet, d: Dial): number {
+  const { u, z, r } = d;
+  const out = FACADE_OUT - 1;
+  for (let dz = -r; dz <= r; dz++)
+    for (let du = -r; du <= r; du++) {
+      const q = Math.hypot(du, dz);
+      if (q > r + 0.5) continue;
+      if (q > r - 1.5) for (const vv of [FACADE_OUT, out]) s.put(u + du, vv, z + dz, 'Q');
+      else s.put(u + du, FACADE_OUT, z + dz, 'O');
+    }
+  for (let h = 0; h < 12; h++) {
+    const a = (h * Math.PI) / 6;
+    s.put(u + Math.round(Math.sin(a) * (r - 3)), out, z + Math.round(Math.cos(a) * (r - 3)), 'N');
+  }
+  // The hands: the hours toward ten, the minutes toward two, as the clocks of the shops show them; the hub of brass.
+  const hand = (a: number, len: number) => {
+    for (let t = 0; t <= len; t += 0.5) s.put(u + Math.round(Math.sin(a) * t), out, z + Math.round(Math.cos(a) * t), 'N');
+  };
+  hand(-Math.PI / 3, r - 5);
+  hand(Math.PI / 3, r - 3);
+  for (const vv of [out, out - 1]) s.put(u, vv, z, 'Q');
+  return 1;
+}
+
+/**
+ * Lays gears and flywheels of brass on a facade (T616): at the edge between two bays of a storey above the ground, between their windows,
+ * on about two edges in five, where the wall (or its timber) is whole around it, the air before it free and no floor before the storey.
+ */
+function layGears(s: FacadeSheet, nb: number, exposed: ReadonlySet<string>, seed: number): number {
+  let n = 0;
+  const R = ORNAMENTS.gear;
+  for (const key of exposed) {
+    const [k, sz] = key.split(',').map(Number);
+    if (sz < 1 || k + 1 >= nb || !exposed.has(`${k + 1},${sz}`) || hash32(seed, k, sz) % 5 >= 2) continue;
+    const u = (k + 1) * C, z = sz * H + 15;
+    let ok = !floorBefore(s, u - R - 2, u + R + 2, sz * H);
+    for (let dz = -R - 1; dz <= R + 1 && ok; dz++)
+      for (let du = -R - 1; du <= R + 1 && ok; du++) {
+        if (!wallish(s.get(u + du, FACADE_OUT, z + dz))) ok = false;
+        else for (let vv = FACADE_OUT - 2; vv < FACADE_OUT; vv++) if (s.get(u + du, vv, z + dz) !== '.') ok = false;
+      }
+    if (!ok) continue;
+    const flywheel = hash32(seed, k, sz, 1) % 3 === 0;
+    for (let dz = -R; dz <= R; dz++)
+      for (let du = -R; du <= R; du++) {
+        const q = Math.hypot(du + 0.5, dz + 0.5);
+        const a = Math.atan2(dz + 0.5, du + 0.5);
+        const tooth = Math.floor(((a + Math.PI) / (2 * Math.PI)) * 20) % 2 === 0;
+        const spoke = Math.abs(du + 0.5) < 1 || Math.abs(dz + 0.5) < 1;
+        const solid = flywheel ? (q >= R - 1.6 && q <= R + 0.4) || (q < R - 1.6 && spoke) : q <= R - 1.6 ? q <= 1.8 || q >= 3.4 || spoke : q <= R + 0.4 && tooth;
+        if (solid) s.put(u + du, FACADE_OUT - 1, z + dz, 'Q');
+        if (q <= 1.2) s.put(u + du, FACADE_OUT - 2, z + dz, 'Q');
+      }
+    n++;
+  }
+  return n;
+}
+
+/**
+ * Lays the copper pipes of a facade (T616, the author's «tubi che escono dalla facciata e rientrano in altri punti»): from a storey above the
+ * ground to the one over it, on about one storey in two, a pipe leaves the wall between two windows (or at an end of the facade), rises
+ * before the facade three voxels out past the storey line, on some runs along over the windows to the next place between two windows, and
+ * goes back into the wall a storey higher; its flanges and collars of brass. Only where the wall is whole at its two ends, the air of its way
+ * free, no doorway behind it and no floor before its storeys (a body never meets it).
+ */
+function layPipes(s: FacadeSheet, nb: number, exposed: ReadonlySet<string>, top: number, seed: number): number {
+  const P = ORNAMENTS.pipe;
+  // Where a pipe may leave or enter the wall: the edges between two bays, and the two ends of the facade inside its downpipes.
+  const legs = [5, ...Array.from({ length: Math.max(0, nb - 1) }, (_v, e) => (e + 1) * C - 1), nb * C - 6 - P];
+  const deep = [FACADE_OUT - 3, FACADE_OUT - 2];
+  let n = 0;
+  for (let sz = 1; sz < top; sz++) {
+    if (hash32(seed, sz) % 3 === 0) continue;
+    // The places to leave the wall in an order of the seed's, until one has its way.
+    const first = hash32(seed, sz, 1) % legs.length;
+    for (let j = 0; j < legs.length && !laid(sz, legs[(first + j) % legs.length], (first + j) % legs.length); j++);
+  }
+  return n;
+
+  function laid(sz: number, A: number, i: number): boolean {
+    // On some, the run over the windows to the next place (an L); else straight up (a ⊐).
+    const B = hash32(seed, sz, 2) % 2 && legs[i + 1] !== undefined ? legs[i + 1] : A;
+    const low = sz * H + 12, high = low + H;
+    const lo = Math.min(A, B), hi = Math.max(A, B) + P - 1;
+    let ok = !floorBefore(s, lo - 2, hi + 2, sz * H) && !floorBefore(s, lo - 2, hi + 2, (sz + 1) * H);
+    for (let U = lo - 1; U <= hi + 1 && ok; U++) for (const z of [sz, sz + 1]) if (!exposed.has(`${Math.floor(Math.max(0, Math.min(nb * C - 1, U)) / C)},${z}`)) ok = false;
+    for (const [L, z0] of [[A, low], [B, high]])
+      for (let z = z0 - 1; z <= z0 + P && ok; z++) for (let U = L - 1; U <= L + P; U++) if (!wallish(s.get(U, FACADE_OUT, z))) ok = false;
+    const way: Array<[number, number, number]> = [];
+    for (let z = low; z < high + P; z++) for (let U = A; U < A + P; U++) for (const vv of deep) way.push([U, vv, z]);
+    for (let U = lo; U <= hi; U++) for (let z = high; z < high + P; z++) for (const vv of deep) way.push([U, vv, z]);
+    for (const [L, z0] of [[A, low], [B, high]]) for (let U = L; U < L + P; U++) for (let z = z0; z < z0 + P; z++) way.push([U, FACADE_OUT - 1, z]);
+    for (const [U, , z] of way) if (ok && s.get(U, FACADE_OUT, z) === 'D') ok = false;
+    for (const [U, vv, z] of way) if (ok && s.get(U, vv, z) !== '.') ok = false;
+    if (!ok) return false;
+    for (const [U, vv, z] of way) s.put(U, vv, z, 'Y');
+    // The flanges where it leaves and enters the wall, the collars along its rise.
+    for (const [L, z0] of [[A, low], [B, high]]) for (let z = z0 - 1; z <= z0 + P; z++) for (let U = L - 1; U <= L + P; U++) if (s.get(U, FACADE_OUT - 1, z) === '.') s.put(U, FACADE_OUT - 1, z, 'Q');
+    for (let z = low + ORNAMENTS.pipeEvery; z < high - 2; z += ORNAMENTS.pipeEvery)
+      for (let vv = FACADE_OUT - 4; vv < FACADE_OUT; vv++) for (let U = A - 1; U <= A + P; U++) if (s.get(U, vv, z) === '.') s.put(U, vv, z, 'Q');
+    n++;
+    return true;
+  }
 }
 
 /**
@@ -222,7 +385,7 @@ export function dressFacades(v: ComplexVoxels, m: ComplexMassing, buildings: rea
           sides.push({ b: b.index, d, bx: c.x, by: c.y, z, core: p.brick.family === 'core' || p.brick.family === 'turret' });
         }
       }
-  const empty: FacadeRun = { facades: 0, cells: 0, sheet: { X: 0, Y: 0, Z: 0 }, ms: performance.now() - t0, windows: 0, balconies: 0, failed: 0 };
+  const empty: FacadeRun = { facades: 0, cells: 0, sheet: { X: 0, Y: 0, Z: 0 }, ms: performance.now() - t0, windows: 0, balconies: 0, failed: 0, ornaments: { clocks: 0, gears: 0, pipes: 0 } };
   if (!sides.length) return empty;
   // The facades: the sides of a building on one line and one orientation.
   const byLine = new Map<string, Side[]>();
@@ -274,6 +437,7 @@ export function dressFacades(v: ComplexVoxels, m: ComplexMassing, buildings: rea
   const get = (x: number, y: number, z: number) => (x >= 0 && y >= 0 && z >= 0 && x < SX && y < SY && z < SZ ? SHEET_LETTERS[sheet[x + y * SX + z * SX * SY]] : 'x');
   const solidAt = (gx: number, gy: number, gz: number) => gx < 0 || gy < 0 || gz < 0 || gx >= g.X || gy >= g.Y || gz >= g.Z || g.cells[gx + gy * g.X + gz * g.X * g.Y] !== 0;
   let windows = 0, balconies = 0;
+  const ornaments = { clocks: 0, gears: 0, pipes: 0 };
   for (const { fc, x: sx, y: sy } of place) {
     const a = fc.b.typology;
     const wl = wallLetter(a);
@@ -317,14 +481,20 @@ export function dressFacades(v: ComplexVoxels, m: ComplexMassing, buildings: rea
       // The gutter under the eave of a pitched roof: a channel two voxels out, at the slab.
       if (a.cornice === 'eaves') for (let u = 0; u < C; u++) if (get(sx + k * C + u, sy + FACADE_OUT - 2, zt + 1) === '.') put(sx + k * C + u, sy + FACADE_OUT - 2, zt + 1, 'P');
     }
+    // The clock (T616): its dial in the middle of the facade's top storey, where the wall behind it is whole and nothing stands in front of
+    // it; the windows it covers give way to it.
+    const sheetOf: FacadeSheet = { get: (U, vv, z) => get(sx + U, sy + vv, z), put: (U, vv, z, ch) => put(sx + U, sy + vv, z, ch) };
+    const clock = a.clock ? clockOf(fc.nb, fc.zTop - 1, (U, z) => '~WRME'.includes(get(sx + U, sy + FACADE_OUT, z)) && exposed.has(`${Math.floor(U / C)},${fc.zTop - 1}`), sheetOf) : undefined;
     for (const s of fc.sides) {
       const k = (fc.d % 2 === 0 ? s.by : s.bx) - fc.a0;
       const z0 = s.z * H;
       const wallAt = (u: number, z: number) => '~WRME'.includes(get(sx + k * C + u, sy + FACADE_OUT, z)) && '~WRME'.includes(get(sx + k * C + u, sy + FACADE_OUT + 1, z));
       // The storey line: the string course (or the wall's own grain).
       for (let u = 0; u < C; u++) for (const z of [z0, z0 + 1]) if (get(sx + k * C + u, sy + FACADE_OUT, z) === 'F') put(sx + k * C + u, sy + FACADE_OUT, z, a.courses && s.z > 0 ? 'F' : wl);
-      // The timber frame: posts at the bay's edges, beams over the storey line and under the next.
-      if (a.timber)
+      // The timber frame: posts at the bay's edges, beams over the storey line and under the next; over a ground of shops only above it
+      // (T616: the beams in sight over the shop of brick).
+      const timber = a.timber && !(s.z === 0 && a.ground === 'shops');
+      if (timber)
         for (let u = 0; u < C; u++)
           for (let z = 2; z < H; z++) {
             const post = u <= 1 || u >= C - 2;
@@ -359,11 +529,13 @@ export function dressFacades(v: ComplexVoxels, m: ComplexMassing, buildings: rea
         // The stairwell's slit glazes the core's own openings it covers (T593): a hole inside it, never one of its border.
         let ok = true;
         const inside = (u: number, z: number) => u >= r.u0 && u <= r.u1 && z >= r.z0 && z <= r.z1;
+        // The clock's dial takes the place of the windows it covers (T616).
+        if (clock && s.z === clock.storey && k * C + r.u1 >= clock.u - clock.r - 1 && k * C + r.u0 <= clock.u + clock.r + 1) continue;
         for (let z = r.ch === 'c' ? r.z0 : r.z0 - 1; z <= r.z1 + 1 && ok; z++)
           for (let u = r.u0 - 1; u <= r.u1 + 1 && ok; u++) {
             if (u < 0 || u >= C) ok = false;
             else if (r.slit && inside(u, z) && get(sx + k * C + u, sy + FACADE_OUT, z) === 'D') continue;
-            else if (!wallAt(u, z) && !(a.timber && get(sx + k * C + u, sy + FACADE_OUT, z) === 'T')) ok = false;
+            else if (!wallAt(u, z) && !(timber && get(sx + k * C + u, sy + FACADE_OUT, z) === 'T')) ok = false;
           }
         if (!ok) continue;
         windows++;
@@ -374,7 +546,7 @@ export function dressFacades(v: ComplexVoxels, m: ComplexMassing, buildings: rea
           if (a.panels) for (let z = z0 + 3; z < r.z0 - 1; z++) for (let u = r.u0; u <= r.u1; u++) if (wallAt(u, z)) put(sx + k * C + u, sy + FACADE_OUT, z, 'U');
         }
         // The braces of a timber frame: from the lower corners of the panels either side of the window, up toward it.
-        if (a.timber) {
+        if (timber) {
           if (r.u0 >= 7) put(sx + k * C + 2, sy + FACADE_OUT, z0 + 5, 'X');
           if (r.u1 <= C - 8) put(sx + k * C + C - 3, sy + FACADE_OUT, z0 + 5, 'H');
         }
@@ -406,6 +578,10 @@ export function dressFacades(v: ComplexVoxels, m: ComplexMassing, buildings: rea
       if (ground && a.signs && get(sx + k * C + 16, sy + FACADE_OUT, 10) === 'D' && hash32(seed, s.bx, s.by, s.d) % 3 !== 0)
         for (let vv = FACADE_OUT - 5; vv < FACADE_OUT; vv++) for (let z = 18; z <= 24; z++) for (const u of [24, 25]) if (get(sx + k * C + u, sy + vv, z) === '.') put(sx + k * C + u, sy + vv, z, 'S');
     }
+    // The steampunk's ornaments (T616), after the windows, only on the wall they leave and never before a floor a body stands on.
+    if (clock) ornaments.clocks += drawClock(sheetOf, clock);
+    if (a.gears) ornaments.gears += layGears(sheetOf, fc.nb, exposed, hash32(seed, fc.b.index, fc.d, fc.line, 31));
+    if (a.pipes) ornaments.pipes += layPipes(sheetOf, fc.nb, exposed, fc.zTop - 1, hash32(seed, fc.b.index, fc.d, fc.line, 37));
     // The downpipes at the two ends of the facade, from the cornice to the ground.
     if (a.cornice !== 'none')
       for (const U of [2, fc.nb * C - 3]) {
@@ -423,9 +599,14 @@ export function dressFacades(v: ComplexVoxels, m: ComplexMassing, buildings: rea
   for (const { fc, x: sx, y: sy } of place) {
     const a = fc.b.typology, p = a.palette;
     const c = (key: string, name: string, color: string) => v.colours.code(`${a.id}:facade:${key}`, name, color);
-    const glass = v.colours.code('shared:glass', 'vetro', '4f7fa8');
+    // The glass every complex shares, or the typology's own (T616: the warm light of the steampunk's windows), named the same.
+    const glass = p.glass ? c('L', 'vetro', p.glass) : v.colours.code('shared:glass', 'vetro', '4f7fa8');
     const iron = v.colours.code('shared:railing', 'ringhiera', '2a2a2a');
     const table: Record<string, number> = {
+      // The steampunk's ornaments (T616), only where the typology has them: the dial, the brass of the typology, the copper of every pipe.
+      ...(a.clock ? { O: v.colours.code('shared:dial', 'quadrante di vetro', 'ece4c8') } : {}),
+      ...(a.clock || a.gears || a.pipes ? { Q: c('Q', 'ingranaggio', p.accent) } : {}),
+      ...(a.pipes ? { Y: v.colours.code('shared:copper', 'tubo', 'c27838') } : {}),
       W: c('W', 'muro', p.wall), R: c('W', 'muro', p.wall), M: c('W', 'muro', p.wall), E: c('W', 'muro', p.wall), F: c('W', 'muro', p.wall),
       w: c('w', 'muro', shade(p.wall, a.texture === 'brick' ? 0.82 : 0.9)),
       N: c('f', 'telaio', p.frame), f: c('f', 'telaio', p.frame), g: c('g', 'telaio di legno', p.accent),
@@ -458,7 +639,7 @@ export function dressFacades(v: ComplexVoxels, m: ComplexMassing, buildings: rea
     }
   }
   g.alphabet = v.colours.alphabet;
-  return { facades: facades.length, cells: SX * SY * SZ, sheet: { X: SX, Y: SY, Z: SZ }, ms: performance.now() - t0, windows, balconies, failed: 0 };
+  return { facades: facades.length, cells: SX * SY * SZ, sheet: { X: SX, Y: SY, Z: SZ }, ms: performance.now() - t0, windows, balconies, failed: 0, ornaments };
 }
 
 // ---------------------------------------------------------------- the roofs
@@ -577,8 +758,8 @@ export function roofXml(kind: Exclude<RoofKind, 'terrace' | 'dome'>, slope: 1 | 
     return `<rule in="${inTop} ${inBottom}" out="${outTop} ${outBottom}"/>`;
   };
   const gable = kind === 'pitched-x' ? ['<rule in=".a" out=".w"/>', '<rule in=".b" out=".w"/>', '<rule in="a." out="w."/>', '<rule in="b." out="w."/>'] : kind === 'pitched-y' ? ['<rule in="./a" out="./w"/>', '<rule in="./b" out="./w"/>', '<rule in="a/." out="w/."/>', '<rule in="b/." out="w/."/>'] : [];
-  return `<sequence values="Oxucdgabwk" symmetry="()">
-  <union symbol="U" values="uabxcdgw"/>
+  return `<sequence values="Oxucdgabwksr" symmetry="()">
+  <union symbol="U" values="uabxcdgwsr"/>
   <!-- the dormers: their walls and their window rise from the slab -->
   <all in=". d" out="d d" steps="12"/>
   <all in=". g" out="g g" steps="10"/>
@@ -594,8 +775,20 @@ export function roofXml(kind: Exclude<RoofKind, 'terrace' | 'dome'>, slope: 1 | 
   <all in="[abu] c" out="c c"/>
   <all in=". c" out="c c" steps="7"/>
   <all in=". c" out="k c" steps="1"/>
+  <!-- the iron stacks of a works (T616): through the roof, tall above it, a ring every five voxels, the rim at the top -->
+  <all in="[abu] s" out="s s"/>
+  ${[...Array(STACK.rings)].map(() => `<all in=". s" out="s s" steps="${STACK.every - 1}"/>
+  <all in=". s" out="r s" steps="1"/>
+  <all in=". r" out="s r" steps="1"/>`).join('\n  ')}
+  <all in=". s" out="r s" steps="1"/>
+  <all in=". r" out="r r" steps="1"/>
 </sequence>`;
 }
+
+/** The iron stacks of a works (T616): how many rings, a ring every so many voxels, how much higher than a chimney their crop goes. */
+export const STACK = { rings: 4, every: 5, above: 30 } as const;
+/** The lantern on a dome (T616): its drum's radius as a share of the dome's, its height, the cap's, the pinnacle's. */
+export const LANTERN = { share: 0.17, drum: 6, cap: 4, pinnacle: 5 } as const;
 
 const roofPrograms = new Map<string, ReturnType<typeof compileMjx>>();
 function roofProgramOf(kind: Exclude<RoofKind, 'terrace'>, slope: 1 | 0.5) {
@@ -617,6 +810,56 @@ export interface RoofRun {
   dormers: number;
   /** Roofs whose program did not finish (none expected): the slab stays flat. */
   failed: number;
+  /** The iron stacks written and the lanterns on the domes (T616). */
+  stacks: number;
+  lanterns: number;
+}
+
+/**
+ * The lantern on a dome's crown (T616, the author's «cupole bombate di rame, con lanterna o pinnacolo in cima»): on the highest voxel of the
+ * dome near its axis, a drum of brass posts and glass (`k`, `g`), its cap of the dome's second colour (`b`), the pinnacle and its knob of brass;
+ * written in the crop the dome's program left (the kernel lays it out on the program's crown, as the chimneys' marks under the roofs).
+ * False if the crop has no room for it or the dome no crown.
+ */
+function crownLantern(grid: Grid3, cx: number, cy: number, radius: number): boolean {
+  const { X, Y, Z, cells, alphabet } = grid;
+  const code = (ch: string) => alphabet.indexOf(ch);
+  const [a, b, k, g] = ['a', 'b', 'k', 'g'].map(code);
+  if ([a, b, k, g].some((c) => c < 0)) return false;
+  let crown = -1;
+  for (let z = Z - 1; z >= 0 && crown < 0; z--)
+    for (let y = Math.floor(cy) - 2; y <= Math.ceil(cy) + 2 && crown < 0; y++)
+      for (let x = Math.floor(cx) - 2; x <= Math.ceil(cx) + 2; x++) {
+        const c = cells[x + y * X + z * X * Y];
+        if (c === a || c === b) {
+          crown = z;
+          break;
+        }
+      }
+  const r = Math.max(3, Math.round(radius * LANTERN.share));
+  const need = crown + 1 + LANTERN.drum + LANTERN.cap + LANTERN.pinnacle + 3;
+  if (crown < 0 || need > Z) return false;
+  const disc = (z: number, rr: number, pick: (x: number, y: number, q: number) => number | undefined) => {
+    for (let y = Math.floor(cy - rr - 1); y <= Math.ceil(cy + rr + 1); y++)
+      for (let x = Math.floor(cx - rr - 1); x <= Math.ceil(cx + rr + 1); x++) {
+        if (x < 0 || y < 0 || x >= X || y >= Y) continue;
+        const q = Math.hypot(x + 0.5 - cx, y + 0.5 - cy);
+        if (q > rr + 0.5) continue;
+        const c = pick(x, y, q);
+        if (c !== undefined) cells[x + y * X + z * X * Y] = c;
+      }
+  };
+  let z = crown + 1;
+  // The drum's floor of brass, then its posts of brass with the glass between, open inside.
+  disc(z++, r, () => k);
+  for (let i = 0; i < LANTERN.drum - 1; i++, z++)
+    disc(z, r, (x, y, q) => (q < r - 1.2 ? undefined : Math.floor(((Math.atan2(y + 0.5 - cy, x + 0.5 - cx) + Math.PI) / (2 * Math.PI)) * 8) % 2 ? g : k));
+  // The cap, a voxel in at every layer, of the dome's second colour.
+  for (let i = 0; i < LANTERN.cap; i++, z++) disc(z, Math.max(0.6, r + 1 - (i * (r + 1)) / LANTERN.cap), () => b);
+  // The pinnacle and its knob.
+  for (let i = 0; i < LANTERN.pinnacle; i++, z++) disc(z, 0.4, () => k);
+  disc(z, 1.2, () => k);
+  return true;
 }
 
 /**
@@ -627,7 +870,7 @@ export function roofComplex(v: ComplexVoxels, m: ComplexMassing, plans: readonly
   const t0 = performance.now();
   const g = v.grid;
   const X = m.X, Y = m.Y;
-  let cells = 0, chimneys = 0, dormers = 0, failed = 0;
+  let cells = 0, chimneys = 0, dormers = 0, failed = 0, stacks = 0, lanterns = 0;
   for (const plan of plans) {
     if (plan.kind === 'terrace') continue;
     const a = plan.building.typology;
@@ -641,13 +884,14 @@ export function roofComplex(v: ComplexVoxels, m: ComplexMassing, plans: readonly
     const room = g.Z - z0 - 1;
     if (slope === 1 && depth / 2 + 10 > room) slope = 0.5;
     const dome = plan.kind === 'dome';
-    const top = Math.min(g.Z, z0 + (dome ? Math.ceil(depth * DOME.height) + 4 : Math.ceil((slope * depth) / 2) + 14));
+    const lantern = dome && !!a.lantern;
+    const top = Math.min(g.Z, z0 + (dome ? Math.ceil(depth * DOME.height) + 4 + (lantern ? LANTERN.drum + LANTERN.cap + LANTERN.pinnacle + 4 : 0) : Math.ceil((slope * depth) / 2) + 14 + (a.stacks ? STACK.above : 0)));
     const ox = bx0 * C, oy = by0 * C;
     const W = (bx1 - bx0 + 1) * C, D = (by1 - by0 + 1) * C, Z = top - z0;
     if (Z < 4) continue;
     cells = Math.max(cells, W * D * Z);
     // The crop: solid is x, air is air; the roof's own bays cleared above the slab (their parapets and what stood on them go).
-    const alphabet = ['.', 'x', 'u', 'c', 'd', 'g'];
+    const alphabet = ['.', 'x', 'u', 'c', 'd', 'g', 's'];
     const L = (ch: string) => alphabet.indexOf(ch);
     const cellsOf = new Uint8Array(W * D * Z);
     const inside = (gx: number, gy: number) => gx >= 0 && gy >= 0 && gx < g.X && gy < g.Y;
@@ -696,11 +940,19 @@ export function roofComplex(v: ComplexVoxels, m: ComplexMassing, plans: readonly
       dist.set(`${bx},${by}`, dmin);
     }
     const ranked = [...plan.bays].sort((p, q) => dist.get(`${q[0]},${q[1]}`)! - dist.get(`${p[0]},${p[1]}`)! || hash32(seed, p[0], p[1], 7) - hash32(seed, q[0], q[1], 7));
-    for (const [bx, by] of ranked.slice(0, Math.min(a.chimneys, Math.max(1, Math.floor(plan.bays.length / 2))))) {
+    const nChimneys = Math.min(a.chimneys, Math.max(1, Math.floor(plan.bays.length / 2)));
+    for (const [bx, by] of ranked.slice(0, nChimneys)) {
       const lx = (bx - bx0) * C + 9 + (hash32(seed, bx, by, 3) % 10), ly = (by - by0) * C + 9 + (hash32(seed, bx, by, 5) % 10);
       for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) cellsOf[lx + x + (ly + y) * W] = L('c');
       chimneys++;
     }
+    // The iron stacks (T616): round, six voxels across, on the next bays farthest from the eaves, in the middle of each.
+    if (a.stacks && !dome)
+      for (const [bx, by] of ranked.slice(nChimneys, nChimneys + a.stacks)) {
+        const lx = (bx - bx0) * C + 13, ly = (by - by0) * C + 13;
+        for (let y = 0; y < 6; y++) for (let x = 0; x < 6; x++) if ((x - 2.5) ** 2 + (y - 2.5) ** 2 <= 7.6) cellsOf[lx + x + (ly + y) * W] = L('s');
+        stacks++;
+      }
     // The dormers: on the eaves of a roof at least two bays deep, one in every other bay of an eave, in its middle.
     if (a.dormers && Math.min(bx1 - bx0 - 1, by1 - by0 - 1) >= 2)
       for (const [bx, by] of plan.bays)
@@ -719,6 +971,7 @@ export function roofComplex(v: ComplexVoxels, m: ComplexMassing, plans: readonly
     const grid: Grid3 = { X: W, Y: D, Z, cells: cellsOf, alphabet, log: [], epoch: 0 };
     const r = runOn(grid, roofProgramOf(plan.kind, slope).program, hash32(seed, plan.building.index, plan.layer), 2_000_000, FORM_LIMITS, { deadline });
     if (!r.finished) failed++;
+    else if (lantern && crownLantern(grid, C + ex + 0.5, C + ey + 0.5, Math.min(ex, ey))) lanterns++;
     // Back into the complex, in the building's palette.
     const code = (key: string, name: string, color: string) => v.colours.code(`${a.id}:roof:${key}`, name, color);
     const write: Record<string, number> = {
@@ -729,7 +982,9 @@ export function roofComplex(v: ComplexVoxels, m: ComplexMassing, plans: readonly
       d: code('w', 'timpano', a.palette.wall),
       c: code('c', 'comignolo', a.palette.wall2),
       k: code('k', dome ? 'lanterna' : 'comignolo', a.palette.trim),
-      g: v.colours.code('shared:glass', 'vetro', '4f7fa8'),
+      g: a.palette.glass ? code('g', 'vetro', a.palette.glass) : v.colours.code('shared:glass', 'vetro', '4f7fa8'),
+      // The iron stacks and their rings of the typology's brass (T616), only where it has them.
+      ...(a.stacks ? { s: v.colours.code('shared:stack', 'ciminiera', '35302c'), r: code('r', 'cerchio della ciminiera', a.palette.accent) } : {}),
     };
     for (let z = 0; z < Z; z++)
       for (let y = 0; y < D; y++)
@@ -742,5 +997,5 @@ export function roofComplex(v: ComplexVoxels, m: ComplexMassing, plans: readonly
         }
   }
   g.alphabet = v.colours.alphabet;
-  return { plans: [...plans], ms: performance.now() - t0, cells, chimneys, dormers, failed };
+  return { plans: [...plans], ms: performance.now() - t0, cells, chimneys, dormers, failed, stacks, lanterns };
 }

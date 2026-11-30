@@ -262,6 +262,12 @@ export function formsSchema(): Schema {
       mezzanine: { type: 'BOOLEAN', description: 'whether its rooms may take a mezzanine' },
       roomsGround: { type: 'ARRAY', items: { type: 'STRING', enum: ROOM_ENUM }, description: 'the functions of the rooms of the ground storey, the largest first' },
       roomsUpper: { type: 'ARRAY', items: { type: 'STRING', enum: ROOM_ENUM }, description: 'the functions of the rooms above, the largest first' },
+      // The steampunk's ornaments (T616), only look: what a typology of a Victorian works or tower may have.
+      clock: { type: 'BOOLEAN', description: 'a clock dial on the top storey of every facade, in place of its middle window' },
+      gears: { type: 'BOOLEAN', description: 'gears and flywheels of the colour of the accent on the wall between the windows' },
+      pipes: { type: 'BOOLEAN', description: 'copper pipes that leave a facade, rise a storey and go back into it' },
+      stacks: { type: 'INTEGER', description: 'tall iron stacks through a pitched or hipped roof, 0 to 3' },
+      lantern: { type: 'BOOLEAN', description: 'a lantern with its pinnacle on top of a dome (only with roof dome)' },
     },
     required: ['window', 'pitch', 'sill', 'height', 'width', 'balconies', 'courses', 'cornice', 'plinth', 'ground', 'roof', 'slope', 'dormers', 'chimneys', 'timber', 'texture', 'signs'],
   };
@@ -279,10 +285,12 @@ export function paletteSchema(): Schema {
     terrace: 'the terraces',
     core: 'the walls of the stair core',
     slab: 'the slabs, the floors',
-    accent: 'the beams, the panels, the fins',
+    accent: 'the beams, the panels, the fins, the brass of the clocks and of the gears',
     sign: 'the signs',
   };
-  return { type: 'OBJECT', properties: Object.fromEntries(PALETTE_KEYS.map((k) => [k, { type: 'STRING', description: `${descr[k]}: rrggbb` }])), required: [...PALETTE_KEYS] };
+  // The glass of the windows (T616): optional, absent the glass every complex shares.
+  const glass = { type: 'STRING' as const, description: 'the glass of the windows, their light (optional): rrggbb' };
+  return { type: 'OBJECT', properties: { ...Object.fromEntries(PALETTE_KEYS.map((k) => [k, { type: 'STRING', description: `${descr[k]}: rrggbb` }])), glass }, required: [...PALETTE_KEYS] };
 }
 
 const bool = (v: unknown, d = false) => (typeof v === 'boolean' ? v : d);
@@ -326,10 +334,15 @@ export function readForms(raw: unknown): TypologyForms {
     ...((STAIRWELLS as readonly unknown[]).includes(a.stairwell) ? { stairwell: a.stairwell as TypologySpec['stairwell'] } : {}),
     ...(typeof a.mezzanine === 'boolean' ? { mezzanine: a.mezzanine } : {}),
     ...(g || u ? { rooms: { ...(g ? { ground: g } : {}), ...(u ? { upper: u } : {}) } } : {}),
+    ...(typeof a.clock === 'boolean' ? { clock: a.clock } : {}),
+    ...(typeof a.gears === 'boolean' ? { gears: a.gears } : {}),
+    ...(typeof a.pipes === 'boolean' ? { pipes: a.pipes } : {}),
+    ...(a.stacks !== undefined && Number.isFinite(Number(a.stacks)) ? { stacks: int(a.stacks, 0, 3, 0) } : {}),
+    ...(typeof a.lantern === 'boolean' ? { lantern: a.lantern } : {}),
   };
 }
 
-/** The Artist's palette as the kernel reads it: twelve colours rrggbb, a colour it did not say the one of `fallback`. */
+/** The Artist's palette as the kernel reads it: twelve colours rrggbb, a colour it did not say the one of `fallback`; the glass if it says one. */
 export function readPalette(raw: unknown, fallback: TypologyPalette): TypologyPalette {
   const a = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
   const out = { ...fallback };
@@ -337,6 +350,9 @@ export function readPalette(raw: unknown, fallback: TypologyPalette): TypologyPa
     const v = typeof a[k] === 'string' ? (a[k] as string).trim().replace(/^#/, '').toLowerCase() : '';
     if (/^[0-9a-f]{6}$/.test(v)) out[k] = v;
   }
+  // The glass (T616), if it says one.
+  const glass = typeof a.glass === 'string' ? a.glass.trim().replace(/^#/, '').toLowerCase() : '';
+  if (/^[0-9a-f]{6}$/.test(glass)) out.glass = glass;
   return out;
 }
 

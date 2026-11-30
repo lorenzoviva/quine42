@@ -1,0 +1,407 @@
+{
+ "lot": {
+  "seeds": 12,
+  "buildings": {
+   "2": 12
+  },
+  "single": 0,
+  "touching": 0.58,
+  "storeys": {
+   "min": 2,
+   "max": 4
+  },
+  "footprint": {
+   "min": 6,
+   "max": 9
+  },
+  "premises": {
+   "storeys": {
+    "min": 2,
+    "max": 4
+   },
+   "footprint": {
+    "max": 16
+   },
+   "buildings": {
+    "min": 2
+   }
+  },
+  "broken": [],
+  "woven": [
+   {
+    "buildings": 2,
+    "typologies": {
+     "torre-orologio": 1,
+     "albergo-ghisa": 1
+    },
+    "bridges": 0,
+    "outdoorStairs": 1,
+    "terraces": 15,
+    "roofs": {
+     "dome": 1,
+     "hipped": 1
+    },
+    "chimneys": 2,
+    "dormers": 4,
+    "balconies": 18,
+    "ornaments": {
+     "clocks": 3,
+     "gears": 7,
+     "pipes": 0,
+     "stacks": 0,
+     "lanterns": 1
+    },
+    "voxels": {
+     "dial": 936,
+     "brass": 1434,
+     "pipes": 0,
+     "stacks": 0,
+     "dome": 153192,
+     "lantern": 440,
+     "timber": 0
+    },
+    "proof": {
+     "both": 58,
+     "onlyGraph": 0,
+     "groundOut": 0
+    },
+    "seed": 1,
+    "problems": [],
+    "ms": 2534
+   },
+   {
+    "buildings": 2,
+    "typologies": {
+     "albergo-ghisa": 1,
+     "officina": 1
+    },
+    "bridges": 1,
+    "outdoorStairs": 1,
+    "terraces": 8,
+    "roofs": {
+     "terrace": 2
+    },
+    "chimneys": 0,
+    "dormers": 0,
+    "balconies": 8,
+    "ornaments": {
+     "clocks": 3,
+     "gears": 0,
+     "pipes": 0,
+     "stacks": 0,
+     "lanterns": 0
+    },
+    "voxels": {
+     "dial": 936,
+     "brass": 804,
+     "pipes": 0,
+     "stacks": 0,
+     "dome": 0,
+     "lantern": 0,
+     "timber": 0
+    },
+    "proof": {
+     "both": 34,
+     "onlyGraph": 0,
+     "groundOut": 0
+    },
+    "seed": 2,
+    "problems": [],
+    "ms": 1154
+   },
+   {
+    "buildings": 2,
+    "typologies": {
+     "casa-mattoni": 1,
+     "torre-orologio": 1
+    },
+    "bridges": 0,
+    "outdoorStairs": 1,
+    "terraces": 13,
+    "roofs": {
+     "terrace": 1,
+     "dome": 1
+    },
+    "chimneys": 0,
+    "dormers": 0,
+    "balconies": 0,
+    "ornaments": {
+     "clocks": 4,
+     "gears": 3,
+     "pipes": 0,
+     "stacks": 0,
+     "lanterns": 1
+    },
+    "voxels": {
+     "dial": 1248,
+     "brass": 1354,
+     "pipes": 0,
+     "stacks": 0,
+     "dome": 153192,
+     "lantern": 440,
+     "timber": 0
+    },
+    "proof": {
+     "both": 52,
+     "onlyGraph": 0,
+     "groundOut": 0
+    },
+    "seed": 3,
+    "problems": [],
+    "ms": 1657
+   },
+   {
+    "buildings": 1,
+    "typologies": {
+     "albergo-ghisa": 1
+    },
+    "bridges": 1,
+    "outdoorStairs": 1,
+    "terraces": 8,
+    "roofs": {
+     "terrace": 2
+    },
+    "chimneys": 0,
+    "dormers": 0,
+    "balconies": 53,
+    "ornaments": {
+     "clocks": 0,
+     "gears": 0,
+     "pipes": 0,
+     "stacks": 0,
+     "lanterns": 0
+    },
+    "voxels": {
+     "dial": 0,
+     "brass": 0,
+     "pipes": 0,
+     "stacks": 0,
+     "dome": 0,
+     "lantern": 0,
+     "timber": 0
+    },
+    "proof": {
+     "both": 58,
+     "onlyGraph": 0,
+     "groundOut": 0
+    },
+    "seed": 4,
+    "problems": [],
+    "ms": 1432
+   }
+  ]
+ },
+ "block": {
+  "seeds": 12,
+  "buildings": {
+   "8": 2,
+   "9": 4,
+   "10": 3,
+   "11": 3
+  },
+  "single": 0,
+  "touching": 0.78,
+  "storeys": {
+   "min": 2,
+   "max": 4
+  },
+  "footprint": {
+   "min": 6,
+   "max": 9
+  },
+  "premises": {
+   "storeys": {
+    "min": 2,
+    "max": 4
+   },
+   "footprint": {
+    "max": 16
+   },
+   "buildings": {
+    "min": 2
+   }
+  },
+  "broken": [],
+  "woven": [
+   {
+    "buildings": 6,
+    "typologies": {
+     "torre-orologio": 1,
+     "casa-intonaco": 2,
+     "casa-mattoni": 1,
+     "officina": 2
+    },
+    "bridges": 1,
+    "outdoorStairs": 3,
+    "terraces": 49,
+    "roofs": {
+     "dome": 1,
+     "terrace": 7,
+     "pitched-y": 2
+    },
+    "chimneys": 2,
+    "dormers": 3,
+    "balconies": 0,
+    "ornaments": {
+     "clocks": 11,
+     "gears": 3,
+     "pipes": 12,
+     "stacks": 2,
+     "lanterns": 1
+    },
+    "voxels": {
+     "dial": 3432,
+     "brass": 4118,
+     "pipes": 3576,
+     "stacks": 1344,
+     "dome": 153192,
+     "lantern": 440,
+     "timber": 9912
+    },
+    "proof": {
+     "both": 219,
+     "onlyGraph": 0,
+     "groundOut": 0
+    },
+    "seed": 1,
+    "problems": [],
+    "ms": 6031
+   },
+   {
+    "buildings": 7,
+    "typologies": {
+     "officina": 3,
+     "casa-mattoni": 2,
+     "albergo-ghisa": 1,
+     "casa-intonaco": 1
+    },
+    "bridges": 2,
+    "outdoorStairs": 3,
+    "terraces": 46,
+    "roofs": {
+     "pitched-x": 2,
+     "terrace": 4,
+     "pitched-y": 1,
+     "hipped": 2
+    },
+    "chimneys": 8,
+    "dormers": 10,
+    "balconies": 11,
+    "ornaments": {
+     "clocks": 9,
+     "gears": 0,
+     "pipes": 10,
+     "stacks": 4,
+     "lanterns": 0
+    },
+    "voxels": {
+     "dial": 2808,
+     "brass": 3090,
+     "pipes": 2748,
+     "stacks": 2688,
+     "dome": 0,
+     "lantern": 0,
+     "timber": 1128
+    },
+    "proof": {
+     "both": 169,
+     "onlyGraph": 0,
+     "groundOut": 0
+    },
+    "seed": 2,
+    "problems": [],
+    "ms": 6047
+   },
+   {
+    "buildings": 7,
+    "typologies": {
+     "officina": 1,
+     "albergo-ghisa": 2,
+     "casa-mattoni": 2,
+     "torre-orologio": 1,
+     "casa-intonaco": 1
+    },
+    "bridges": 3,
+    "outdoorStairs": 3,
+    "terraces": 49,
+    "roofs": {
+     "terrace": 4,
+     "pitched-y": 3,
+     "dome": 1,
+     "hipped": 1
+    },
+    "chimneys": 6,
+    "dormers": 7,
+    "balconies": 32,
+    "ornaments": {
+     "clocks": 6,
+     "gears": 2,
+     "pipes": 18,
+     "stacks": 2,
+     "lanterns": 1
+    },
+    "voxels": {
+     "dial": 1872,
+     "brass": 3120,
+     "pipes": 4764,
+     "stacks": 1344,
+     "dome": 153192,
+     "lantern": 440,
+     "timber": 4264
+    },
+    "proof": {
+     "both": 208,
+     "onlyGraph": 0,
+     "groundOut": 0
+    },
+    "seed": 3,
+    "problems": [],
+    "ms": 6072
+   },
+   {
+    "buildings": 5,
+    "typologies": {
+     "casa-mattoni": 3,
+     "casa-intonaco": 1,
+     "albergo-ghisa": 1
+    },
+    "bridges": 1,
+    "outdoorStairs": 3,
+    "terraces": 50,
+    "roofs": {
+     "terrace": 5,
+     "pitched-y": 2,
+     "pitched-x": 1,
+     "hipped": 2
+    },
+    "chimneys": 8,
+    "dormers": 14,
+    "balconies": 29,
+    "ornaments": {
+     "clocks": 0,
+     "gears": 0,
+     "pipes": 12,
+     "stacks": 0,
+     "lanterns": 0
+    },
+    "voxels": {
+     "dial": 0,
+     "brass": 888,
+     "pipes": 3372,
+     "stacks": 0,
+     "dome": 0,
+     "lantern": 0,
+     "timber": 1864
+    },
+    "proof": {
+     "both": 186,
+     "onlyGraph": 0,
+     "groundOut": 0
+    },
+    "seed": 4,
+    "problems": [],
+    "ms": 5644
+   }
+  ]
+ }
+}

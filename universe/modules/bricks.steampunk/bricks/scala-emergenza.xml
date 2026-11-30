@@ -1,8 +1,8 @@
 <!-- Brick "scala-emergenza" of the structural set of steampunk (T591): 1 × 2 × 2 bays of 32 × 32 × 32 voxels, written by
      tools/bricks/seme.ts from its builder; B is the air. The kernel runs it and reads its faces from the voxels (src/kernel/bricks.ts). -->
 <sequence values="BYJ" size="32 64 64" name="scala-emergenza">
-  <color symbol="Y" value="2a2a2a" name="ringhiera"/>
-  <color symbol="J" value="4a4a4a" name="metallo"/>
+  <color symbol="Y" value="26221e" name="ringhiera"/>
+  <color symbol="J" value="3a3430" name="metallo"/>
   <box at="15.5 31.5 0" size="32 64 2" color="J"/>
   <box at="0 0.5 2" size="1 2 6" color="Y"/>
   <box at="31 0.5 2" size="1 2 6" color="Y"/>

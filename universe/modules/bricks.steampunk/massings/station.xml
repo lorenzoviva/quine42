@@ -1,7 +1,7 @@
 <!-- Massing "station" of the complexes of steampunk (T592, from the fifth trial T568): a MarkovJunior program on the grid of bays the kernel
      prepares (src/kernel/complex.ts, preparedGround), with the layer of the buildings on top and the choice of every building's typology;
      written by tools/bricks/massings.ts. -->
-<sequence values="ASUOYGHBRFqQjJLabdDe#117" symmetry="(xy)">
+<sequence values="ASUOYGHBRFqQjJLabdDe#121" symmetry="(xy)">
   <!-- the domed hall first, its core inside -->
   <one steps="1">
     <rule in="[USOL][USOL][USOL][USOL][USOL]/[USOL]UUU[USOL]/[USOL]UUU[USOL]/[USOL]UUU[USOL]/[USOL][USOL][USOL][USOL][USOL]" out="*****/*bbb*/*dbb*/*Dbb*/*****" p="1"/>
@@ -31,12 +31,12 @@
   <prl in="L" out="S"/>
   <!-- the choice: once per building, the hall's typologies and the hull's -->
   <markov>
-    <color symbol="#117" value="808080"/>
+    <color symbol="#121" value="808080"/>
     <all>
-      <rule in="#117[b]" out="#117#117"/>
+      <rule in="#121[b]" out="#121#121"/>
     </all>
     <one>
-      <rule in="[b]" out="#117" p="1"/>
+      <rule in="[b]" out="#121" p="1"/>
     </one>
   </markov>
 </sequence>
