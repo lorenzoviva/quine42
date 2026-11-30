@@ -182,15 +182,33 @@ async function sourceOf(ref: BringRef, o: BringContext, roots: Set<string>, kinR
   if (isWorldPart(ref.model, entry)) return { reason: 'è una parte del mondo: viene con le carte che la includono' };
   const name = cleanBroughtName(typeof entry.name === 'string' && entry.name.trim() ? entry.name : ref.model);
   if ('error' in name) return { reason: name.error };
-  return { source: { kind: entry.class === SOUND_CLASS ? 'sound' : 'model', universe: ref.universe, id: ref.model, entry, xml, name: name.text }, reads: await includedFiles(root, xml), index };
+  return { source: { kind: entry.class === SOUND_CLASS ? 'sound' : 'model', universe: ref.universe, id: ref.model, entry, xml, name: name.text }, reads: await includedFiles(diskModels(root), xml), index };
 }
+
+/** The files of a universe's models/ as a check reads them (T638): their size first, then their text; -1 and undefined where there is none. */
+export interface ModelsReader {
+  size(file: string): Promise<number>;
+  text(file: string): Promise<string | undefined>;
+}
+
+/** The models/ of a universe on the disk. */
+export const diskModels = (root: string): ModelsReader => ({
+  size: (f) => fs.stat(path.join(root, MODELS_DIR, f)).then((st) => (st.isFile() ? st.size : -1)).catch(() => -1),
+  text: (f) => readText(path.join(root, MODELS_DIR, f)),
+});
+
+/** The models/ of a universe's files in memory (the local tool of T638, which reads them ported). */
+export const memoryModels = (files: FileMap): ModelsReader => ({
+  size: async (f) => (Object.hasOwn(files, `${MODELS_DIR}${f}`) ? files[`${MODELS_DIR}${f}`].length : -1),
+  text: async (f) => (Object.hasOwn(files, `${MODELS_DIR}${f}`) ? files[`${MODELS_DIR}${f}`] : undefined),
+});
 
 /**
  * The files of models/ a program reads in its universe (T472): what it imports (imports of imports too), its rule files, tilesets and samples,
- * read from the disk round by round as `mjxIncludes` finds them, with the names of those that are not there. Never more than a program of the
+ * read round by round as `mjxIncludes` finds them, with the names of those that are not there. Never more than a program of the
  * world may read (`WORLD_NODE_LIMITS`: 64 files, 200 000 characters): past that nothing more is read, and the card does not come (`over`).
  */
-async function includedFiles(root: string, xml: string): Promise<{ texts: Record<string, string>; missing: string[]; over?: true }> {
+export async function includedFiles(from: ModelsReader, xml: string): Promise<{ texts: Record<string, string>; missing: string[]; over?: true }> {
   const texts: Record<string, string> = {};
   const missing = new Set<string>();
   let chars = 0;
@@ -204,15 +222,14 @@ async function includedFiles(root: string, xml: string): Promise<{ texts: Record
     if (!asked.size) break;
     for (const f of asked) {
       if (Object.keys(texts).length + missing.size >= WORLD_NODE_LIMITS.files) return { texts, missing: [...missing], over: true };
-      const file = path.join(root, MODELS_DIR, f);
-      const size = MJX_FILE_RE.test(f.slice(0, -4)) ? await fs.stat(file).then((st) => (st.isFile() ? st.size : -1)).catch(() => -1) : -1;
+      const size = MJX_FILE_RE.test(f.slice(0, -4)) ? await from.size(f) : -1;
       if (size < 0) {
         missing.add(f);
         continue;
       }
       chars += size;
       if (chars > WORLD_NODE_LIMITS.fileChars * 4) return { texts, missing: [...missing], over: true };
-      const text = await readText(file);
+      const text = await from.text(f);
       if (text === undefined) missing.add(f);
       else texts[f] = text;
     }
@@ -222,34 +239,85 @@ async function includedFiles(root: string, xml: string): Promise<{ texts: Record
 
 /**
  * What a brought card reads, sorted (T472, ADR-0243): the parts of the world of its universe go with it, as cards of their own (they include
- * nothing, and must say so); anything else it reads (the parts of the seed, a rule file) must be in the universe it enters, and is checked
- * there as it is there. A part already here with the same program is the same part; with another, the card does not come.
+ * nothing, and must say so); anything else it reads (the parts of the seed, a rule file) must be in the universe it enters (`here`), and is
+ * checked there as it is there. A part already here with the same program is the same part; with another, the card does not come.
  */
-async function sortedReads(reads: { texts: Record<string, string>; missing: string[]; over?: true }, index: Record<string, Record<string, any>>, root: string): Promise<{ files: Record<string, string>; parts: Array<{ id: string; entry: Record<string, any>; xml: string }> } | { reason: string }> {
+async function sortedReads(reads: { texts: Record<string, string>; missing: string[]; over?: true }, index: Record<string, Record<string, any>>, here: ModelsReader): Promise<{ files: Record<string, string>; parts: Array<{ id: string; entry: Record<string, any>; xml: string }> } | { reason: string }> {
   if (reads.over) return { reason: `legge troppi file di models/, o troppo lunghi (al più ${WORLD_NODE_LIMITS.files}, ${WORLD_NODE_LIMITS.fileChars} caratteri)` };
   const files: Record<string, string> = {};
   const parts: Array<{ id: string; entry: Record<string, any>; xml: string }> = [];
   // What its universe does not have either is read here, if it is here.
   for (const file of reads.missing) {
-    const here = await readText(path.join(root, MODELS_DIR, file));
-    if (here === undefined) return { reason: `legge models/${file}, che in questo universo non c'è` };
-    files[file] = here;
+    const ours = await here.text(file);
+    if (ours === undefined) return { reason: `legge models/${file}, che in questo universo non c'è` };
+    files[file] = ours;
   }
   for (const [file, text] of Object.entries(reads.texts)) {
     const id = file.replace(/\.(xml|txt)$/, '');
     const entry = file.endsWith('.xml') ? index[id] : undefined;
-    const here = await readText(path.join(root, MODELS_DIR, file));
+    const ours = await here.text(file);
     if (entry && isWorldPart(id, entry) && entry.card) {
-      if (here !== undefined && here !== text) return { reason: `porta la parte «${id}», che in questo universo c'è con un altro programma` };
+      if (ours !== undefined && ours !== text) return { reason: `porta la parte «${id}», che in questo universo c'è con un altro programma` };
       const errors = worldPartErrors(text);
       if (errors.length) return { reason: `la sua parte «${id}»: ${errors[0]}` };
       files[file] = text;
-      if (here === undefined) parts.push({ id, entry, xml: text });
+      if (ours === undefined) parts.push({ id, entry, xml: text });
     } else if (entry?.card) return { reason: `include «${id}», che non è una parte: si porta da sé` };
-    else if (here === undefined) return { reason: `legge models/${file}, che in questo universo non c'è` };
-    else files[file] = here;
+    else if (ours === undefined) return { reason: `legge models/${file}, che in questo universo non c'è` };
+    else files[file] = ours;
   }
   return { files, parts };
+}
+
+/** A card found where it comes from: its source for the entry, what its program reads there and that universe's index (T472). */
+export interface FoundCard {
+  source: BringSource;
+  reads?: { texts: Record<string, string>; missing: string[]; over?: true };
+  index?: Record<string, Record<string, any>>;
+}
+
+/** A card admitted: its entry and program, those of the parts that come with it, what is said of each. */
+export interface AdmittedCard {
+  entries: Record<string, ModelInfo>;
+  programs: Record<string, string>;
+  brought: Array<{ id: string; kind: 'model' | 'sound'; name: string; from: string }>;
+}
+
+/**
+ * One card as it may enter (T638: what the store's choice and the local tool of the regeneration from the seed share): the entry it becomes
+ * (`broughtEntry`), its parts of the world (not those already `travelling` with another card of the same choice), the files it reads in the
+ * universe it enters (`here`), its program checked on the engine as a handmade card's (`ProgramChecker`). The reason, or `busy`, otherwise.
+ */
+export async function admitCard(ref: BringRef, found: FoundCard, o: { master: string; checker: ProgramChecker; here: ModelsReader; travelling: Map<string, true> }): Promise<AdmittedCard | { reason: string; errors?: string[] } | { busy: true }> {
+  const made = broughtEntry(found.source, o.master);
+  if ('error' in made) return { reason: made.error };
+  // What it reads (T472): its parts of the world come with it; the rest must be here, and the check reads it as it is here.
+  const sorted = found.reads && found.index ? await sortedReads(found.reads, found.index, o.here) : { files: {}, parts: [] };
+  if ('reason' in sorted) return { reason: sorted.reason };
+  const from = 'handmade' in ref ? 'fatta a mano' : ref.universe;
+  const parts: Array<{ id: string; info: ModelInfo; xml: string; name: string }> = [];
+  for (const p of sorted.parts) {
+    if (o.travelling.has(p.id)) continue;
+    const pname = cleanBroughtName(typeof p.entry.name === 'string' && p.entry.name.trim() ? p.entry.name : p.id);
+    const pmade = 'error' in pname ? pname : broughtEntry({ kind: 'model', universe: 'handmade' in ref ? '' : ref.universe, id: p.id, entry: p.entry, xml: p.xml, name: pname.text }, o.master);
+    if ('error' in pmade) return { reason: `la sua parte «${p.id}»: ${pmade.error}` };
+    parts.push({ id: p.id, info: pmade.info, xml: p.xml, name: 'error' in pname ? p.id : pname.text });
+  }
+  // The program as a handmade card's (ADR-0161): every seed of its class in the box the game gives it, within caps measured on the seed.
+  const reads = Object.keys(sorted.files).length ? { files: sorted.files } : {};
+  const program = made.info.class === SOUND_CLASS ? { kind: 'sound' as const, xml: found.source.xml } : { kind: 'model' as const, xml: found.source.xml, class: made.info.class, ...(made.info.size ? { size: made.info.size } : {}), ...reads };
+  const checked = await o.checker.check(program);
+  if ('busy' in checked) return { busy: true };
+  if (checked.errors.length) return { reason: 'il programma non passa il controllo', errors: checked.errors.slice(0, 6) };
+  const id = broughtId(ref);
+  const out: AdmittedCard = { entries: { [id]: made.info }, programs: { [`${MODELS_DIR}${id}.xml`]: found.source.xml }, brought: [{ id, kind: found.source.kind, name: found.source.name, from }] };
+  for (const p of parts) {
+    o.travelling.set(p.id, true);
+    out.entries[p.id] = p.info;
+    out.programs[`${MODELS_DIR}${p.id}.xml`] = p.xml;
+    out.brought.push({ id: p.id, kind: 'model', name: p.name, from });
+  }
+  return out;
 }
 
 /**
@@ -281,52 +349,15 @@ export async function bringCards(name: string, rawCards: unknown, o: BringContex
       refused.push({ card: refText(ref), reason: s.reason });
       continue;
     }
-    const made = broughtEntry(s.source, o.master);
-    if ('error' in made) {
-      refused.push({ card: refText(ref), reason: made.error });
+    const a = await admitCard(ref, s, { master: o.master, checker: o.checker, here: diskModels(root), travelling });
+    if ('busy' in a) return { status: 503, refused: 'il controllo dei programmi è occupato: riprova tra poco' };
+    if ('reason' in a) {
+      refused.push({ card: refText(ref), reason: a.reason, ...(a.errors ? { errors: a.errors } : {}) });
       continue;
     }
-    // What it reads (T472): its parts of the world come with it; the rest must be here, and the check reads it as it is here.
-    const sorted = s.reads && s.index ? await sortedReads(s.reads, s.index, root) : { files: {}, parts: [] };
-    if ('reason' in sorted) {
-      refused.push({ card: refText(ref), reason: sorted.reason });
-      continue;
-    }
-    const parts: Array<{ id: string; info: ModelInfo; xml: string; name: string }> = [];
-    let partRefused: string | undefined;
-    for (const p of sorted.parts) {
-      if (travelling.has(p.id)) continue;
-      const pname = cleanBroughtName(typeof p.entry.name === 'string' && p.entry.name.trim() ? p.entry.name : p.id);
-      const pmade = 'error' in pname ? pname : broughtEntry({ kind: 'model', universe: 'handmade' in ref ? '' : ref.universe, id: p.id, entry: p.entry, xml: p.xml, name: pname.text }, o.master);
-      if ('error' in pmade) {
-        partRefused = `la sua parte «${p.id}»: ${pmade.error}`;
-        break;
-      }
-      parts.push({ id: p.id, info: pmade.info, xml: p.xml, name: 'error' in pname ? p.id : pname.text });
-    }
-    if (partRefused) {
-      refused.push({ card: refText(ref), reason: partRefused });
-      continue;
-    }
-    // The program as a handmade card's (ADR-0161): every seed of its class in the box the game gives it, within caps measured on the seed.
-    const reads = Object.keys(sorted.files).length ? { files: sorted.files } : {};
-    const program = made.info.class === SOUND_CLASS ? { kind: 'sound' as const, xml: s.source.xml } : { kind: 'model' as const, xml: s.source.xml, class: made.info.class, ...(made.info.size ? { size: made.info.size } : {}), ...reads };
-    const checked = await o.checker.check(program);
-    if ('busy' in checked) return { status: 503, refused: 'il controllo dei programmi è occupato: riprova tra poco' };
-    if (checked.errors.length) {
-      refused.push({ card: refText(ref), reason: 'il programma non passa il controllo', errors: checked.errors.slice(0, 6) });
-      continue;
-    }
-    const id = broughtId(ref);
-    entries[id] = made.info;
-    programs[`${MODELS_DIR}${id}.xml`] = s.source.xml;
-    brought.push({ id, kind: s.source.kind, name: s.source.name, from: 'handmade' in ref ? 'fatta a mano' : ref.universe });
-    for (const p of parts) {
-      travelling.set(p.id, true);
-      entries[p.id] = p.info;
-      programs[`${MODELS_DIR}${p.id}.xml`] = p.xml;
-      brought.push({ id: p.id, kind: 'model', name: p.name, from: 'handmade' in ref ? 'fatta a mano' : ref.universe });
-    }
+    Object.assign(entries, a.entries);
+    Object.assign(programs, a.programs);
+    brought.push(...a.brought);
   }
   if (refused.length) return { status: 422, refused: refused.length === said.refs.length ? 'nessuna carta può entrare' : 'alcune carte non possono entrare: toglile e riprova', cards: refused };
   const when = choice.choice === 'clone' ? 'prima del primo ingresso' : 'prima della Genesi';

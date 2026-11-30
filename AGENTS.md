@@ -90,7 +90,7 @@ npm run serve               # lo avvia (dopo build e build:server), legge il .en
 npm run mancanze -- <universo>  # rapporto di ciò che il Concilio non è riuscito a fare (senza nome: tutti; ADR-0130)
 npm run universi:cloud      # installa in universes/ aurora, orichalcum, neapolis e sidera a costo zero
 npm run abbonamento [-- --api --tetto-api <usd>]  # serve /api/coda con la CLI di Claude (QUINE_CODA=1, ADR-0077, ADR-0106; con --api coi crediti API, ADR-0262)
-npm run genera -- <universo> [--partita singola|multigiocatore] [--luoghi 25] [--tetto 10]  # genera un universo dalla coda degli abbonamenti, mai con un mondo acceso (ADR-0143)
+npm run genera -- <universo> [--partita singola|multigiocatore] [--luoghi 25] [--tetto 10] [--porta <vecchio>]  # genera un universo dalla coda degli abbonamenti, mai con un mondo acceso (ADR-0143); --porta: prima della Genesi le carte migliori di un universo di prima della stessa era (ADR-0319)
 npm run genera -- <universo> --rigenera modelli [--tipi <id,…>] [--classi …] [--modelli n] [--tetto 25] [--ambienti <id,…>] [--giro <nome>]  # riscolpisce i modelli che l'universo indossa su Opus 5.5 dalla coda (ADR-0216)
 npm run genera -- <universo> --rigenera terreno [--modelli n] [--tetto 10]  # copertura, vento e bracci delle linee di un universo di prima dal Cartografo e dal Paesaggista, il seme dove non riesce (ADR-0296)
 npm run inviti -- padrone [--giorni 30] | elenco | revoca <id>  # sul server senza Firebase (QUINE_ACCOUNT=inviti): link del padrone, identità, revoche (ADR-0194)
