@@ -52,10 +52,15 @@ export const PRICES: Record<string, Price> = {
   'claude-fable-5-1': { input: 10.0, output: 50.0, cached: 0.25, note: 'OpenRouter, 17/11/2026; scrittura in cache 12,50' },
   // The direct route to Anthropic (T585, ADR-0291), read on ANTHROPIC_PRICES_READ_ON: the models a call of Google's rank is answered by there
   // (`claudeFor`), for the estimates; the calls say what they cost from their usage (ANTHROPIC_PRICES).
-  'claude-sonnet-5-5': { input: 2.0, output: 10.0, cached: 0.1, note: 'Anthropic, 28/11/2026; scrittura in cache 2,50' },
-  'claude-haiku-5-5': { input: 0.1, output: 0.5, cached: 0.01, note: 'Anthropic, 28/11/2026, fino a 100k token di prompt (oltre 0,50 / 2,50); scrittura in cache 0,125' },
+  // The same on OpenRouter (anthropic/claude-sonnet-5.5, anthropic/claude-haiku-5.5, T627), read on SONNET_HAIKU_PRICES_READ_ON: every endpoint
+  // at the list price, Haiku with the same step above 100k tokens of prompt.
+  'claude-sonnet-5-5': { input: 2.0, output: 10.0, cached: 0.1, note: 'Anthropic, 28/11/2026, OpenRouter 30/11/2026; scrittura in cache 2,50' },
+  'claude-haiku-5-5': { input: 0.1, output: 0.5, cached: 0.01, note: 'Anthropic, 28/11/2026, OpenRouter 30/11/2026, fino a 100k token di prompt (oltre 0,50 / 2,50); scrittura in cache 0,125' },
   'claude-fable-5-2': { input: 8.0, output: 40.0, cached: 0.2, note: 'Anthropic, 28/11/2026; scrittura in cache 10,00' },
 };
+
+/** When the prices of Sonnet 5.5 and Haiku 5.5 were read on OpenRouter (T627): the same as Anthropic's on every endpoint. */
+export const SONNET_HAIKU_PRICES_READ_ON = '2026-11-30';
 
 /** When the price of Opus 5.5 was read on OpenRouter (T397): its endpoints at the list price (a few regional ones ask 10 % more). */
 export const OPUS_PRICES_READ_ON = '2026-11-16';

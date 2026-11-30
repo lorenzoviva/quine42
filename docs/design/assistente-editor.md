@@ -83,7 +83,8 @@ la chiave di Anthropic, altrimenti OpenRouter con la chiave del server. Il panne
 
 **Il testo libero del giocatore** (la domanda, i commenti del suo XML) è testo del viandante: la rotta chiede a OpenRouter anche
 `provider.zdr: true` (solo endpoint che non conservano niente, come per Jev, ADR-0204). Google e Anthropic hanno endpoint a ritenzione zero
-su OpenRouter; se un modello non ne ha, OpenRouter rifiuta e il pannello lo dice (da verificare nel task A2 per ogni modello dell'elenco).
+su OpenRouter; se un modello non ne ha, OpenRouter rifiuta e il pannello lo dice. Letto il 30/11 (A2, `/api/v1/endpoints/zdr`): Sonnet, Haiku e Opus
+5.5 hanno la ritenzione zero su due endpoint dei cinque (Vertex e Bedrock), così una richiesta con `zdr` va solo lì; non provata con una chiamata.
 
 ## 4. I modelli
 
@@ -94,8 +95,8 @@ Prezzi di `src/kernel/ai/prices.ts` (dollari per milione di token, ingresso / us
 | Gemini 3.8 Flash | 0,75 / 3,75 / 0,075 (dall'1/1/2027 1,50 / 7,50) | sì | **predefinito**: legge le immagini a prezzo fisso, scrive XML bene (è lo Scultore dei mobili) |
 | Gemini 3.1 Flash-Lite | 0,25 / 1,50 / 0,025 | sì | non proposto: troppo debole per ragionare su una traccia |
 | Gemini 4 Argon | 2 / 10 (dall'1/12 4 / 20) | sì | non proposto: costa come Opus dopo l'1/12 |
-| Claude Haiku 5.5 | 0,10 / 0,50 / 0,01 | no (solo `AnthropicGate`) | il più economico, per le domande semplici («che fa questa riga?») |
-| Claude Sonnet 5.5 | 2 / 10 / 0,10 | no (solo `AnthropicGate`) | **il mezzo**: da aggiungere all'elenco di OpenRouter (task A2) |
+| Claude Haiku 5.5 | 0,10 / 0,50 / 0,01 | sì dal T627, `maxTokens` 32 000 | il più economico, per le domande semplici («che fa questa riga?») |
+| Claude Sonnet 5.5 | 2 / 10 / 0,10 | sì dal T627, `maxTokens` 32 000 | **il mezzo** |
 | Claude Opus 5.5 | 4 / 20 / 0,20 | sì, `maxTokens` 32 000 | **il forte**: le strutture e i programmi lunghi (è lo Scultore delle strutture) |
 | Claude Fable 5.1 | 2,5 volte Opus | sì | no: l'editor non ne ha bisogno |
 
@@ -140,7 +141,9 @@ Che cosa dicono:
   di 1920 × 1080; a `MEDIA_RESOLUTION_LOW` ≈ 260, a `MEDIUM` ≈ 530. **Su Claude costa l'area** (circa larghezza × altezza / 750): 58 token il
   barile, 963 la fucina larga 849 px, 3 824 lo schermo del telefono. Per Claude conviene la foto stretta (fino a 384 px: la fucina a 285 × 288, 123 token); per
   Gemini la risoluzione bassa basta a una foto 3/4 a cartone (tinte piatte, contorni), da provare nel task A6. La risoluzione si chiede solo
-  sulla via diretta di Google (`generationConfig.mediaResolution`); su OpenRouter non si sceglie (da leggere nel task A2).
+  sulla via diretta di Google (`generationConfig.mediaResolution`); su OpenRouter non si sceglie: nessun endpoint di Gemini 3.8 Flash né di Claude 5.5 ha un parametro per
+  la risoluzione delle immagini (letti il 30/11, A2), e l'immagine arriva a Google alla risoluzione predefinita (≈ 1 080 token); il conto su
+  OpenRouter non è provato con una chiamata (A6).
 - **La foto batte i voxel in testo** in ogni caso misurato su Claude (58 contro 1 221 il barile, 963 contro 8 820 la fucina) e su Gemini dalla
   quercia in su; sul barile e sulla persona i voxel costano meno (740 e 949 contro ≈ 1 100), ma la foto a risoluzione bassa vince sempre. I voxel in testo servono quando la domanda è su posizioni esatte («perché a
   z = 12 c'è un buco?»): il pannello li offre come «dati esatti», non al posto della foto. Così è la regola dell'autore, «voxel se pesa
