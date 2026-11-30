@@ -2249,7 +2249,8 @@
         "touching": {
           "min": 0.5
         }
-      }
+      },
+      "under": "massings/under-lot.xml"
     },
     {
       "name": "villa",
@@ -2268,7 +2269,8 @@
         "green": {
           "min": 0.5
         }
-      }
+      },
+      "under": "massings/under-lot.xml"
     },
     {
       "name": "tower",
@@ -2284,7 +2286,8 @@
         "storeys": {
           "min": 8
         }
-      }
+      },
+      "under": "massings/under-lot.xml"
     },
     {
       "name": "block",
@@ -2301,7 +2304,8 @@
         "touching": {
           "min": 0.5
         }
-      }
+      },
+      "under": "massings/under-block.xml"
     },
     {
       "name": "station",

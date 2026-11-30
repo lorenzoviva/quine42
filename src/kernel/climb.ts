@@ -209,6 +209,40 @@ export const LADDER_TILES = 3;
 /** What the world says of a ladder: the menu's words. */
 export const LADDER_WORDS = { up: 'Sali la scala', down: 'Scendi la scala' } as const;
 
+// --- The manhole (T612, ADR-0310) --------------------------------------------------------------------------------------------------
+// The rung ladder brought onto the voxels of a form: a manhole of a complex's sewer has the rungs of its brick under an iron cover in the
+// street; the kernel reads its climb from the form (`ComplexInfo.under.manholes`: the face of the rungs, the walkway at its foot, the street at
+// its top) and offers it as a means of the place, as a ladder, from the street over the cover and from the walkway at its foot. The climb
+// opens the cover and closes it behind (the menu says so): a body goes down through it, never falls in.
+
+/** What the world says of a manhole: the menu's words (the climb opens the cover). */
+export const MANHOLE_WORDS = { up: 'Sali la scala e apri il tombino', down: 'Apri il tombino e scendi' } as const;
+/** How near the face of a manhole's rungs the body's middle must be for its climb (tiles): on the cover or beside it, at its foot. */
+export const MANHOLE_REACH = 1.2;
+/** How near the height of a manhole's foot or top the feet must be (tiles): on the walkway, on the street. */
+export const MANHOLE_LEVEL = 0.35;
+
+/** A manhole's climb in the space of the carpet (T612): the face of its rungs, where a body steps off on the street and on the walkway, the heights. */
+export interface ManholeLine {
+  face: Point;
+  out: Point;
+  down: Point;
+  foot: number;
+  top: number;
+}
+
+/**
+ * Which way a body at `at` with its feet at `z` climbs a manhole, if it may (T612): up from the walkway at its foot, down from the street over
+ * it, within `MANHOLE_REACH` of the face and `MANHOLE_LEVEL` of the height; undefined otherwise.
+ */
+export function manholeWay(m: ManholeLine, at: Point, z: number): 'up' | 'down' | undefined {
+  if (![at.x, at.y, z, m.face.x, m.face.y, m.foot, m.top].every(finite)) return undefined;
+  if (Math.hypot(m.face.x - at.x, m.face.y - at.y) > MANHOLE_REACH) return undefined;
+  if (Math.abs(z - m.foot) <= MANHOLE_LEVEL) return 'up';
+  if (Math.abs(z - m.top) <= MANHOLE_LEVEL) return 'down';
+  return undefined;
+}
+
 /** A ladder as the kernel reads it from its manifest: the levels it reaches, within `CLIMB`. */
 export interface LadderSpec {
   reach: number;

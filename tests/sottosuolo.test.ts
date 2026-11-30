@@ -170,10 +170,12 @@ describe('il validatore del formato del sottosuolo (T611)', () => {
     expect(got?.under).toBeUndefined();
   });
 
-  it('a un client il set del sottosuolo non arriva ancora (regola 8f: U2 lo nominerà quando il complesso lo tesse)', () => {
+  it('a un client il set del sottosuolo arriva coi suoi programmi (regola 8f: T612 lo nomina, il client tesse il sottosuolo del complesso)', () => {
     const shown = playerFiles(files);
-    expect(JSON.parse(shown[`${mod.dir}manifest.json`]).under).toBeUndefined();
-    expect(Object.keys(shown).filter((p) => p.includes('/under/'))).toEqual([]);
+    expect(JSON.parse(shown[`${mod.dir}manifest.json`]).under).toEqual(manifest.under);
+    const programs = Object.keys(files).filter((p) => p.startsWith(`${mod.dir}under/`));
+    expect(programs.length).toBe(mod.under!.bricks.length);
+    for (const p of programs) expect(shown[p], p).toBe(files[p]);
     expect(shown[`${mod.dir}bricks/porta.xml`]).toBe(files[`${mod.dir}bricks/porta.xml`]);
   });
 });

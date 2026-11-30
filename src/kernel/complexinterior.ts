@@ -55,7 +55,8 @@ export function furnishComplex(i: InteriorData, built: { grid: VoxelGrid; palett
       const x0 = Math.max(0, (b.box[0] - 1) * BAY), y0 = Math.max(0, (b.box[1] - 1) * BAY);
       const x1 = Math.min(g0.X, (b.box[2] + 2) * BAY), y1 = Math.min(g0.Y, (b.box[3] + 2) * BAY);
       const part = crop({ ...g0, cells, alphabet }, x0, y0, x1, y1);
-      const plan = interiorPlan({ grid: part, palette, vpt, base: 0, actions: [], seed: i.seed });
+      // A complex with its underground (T612) has its ground `base` voxels up the grid: the guard walks it from there, its cellars are not furnished.
+      const plan = interiorPlan({ grid: part, palette, vpt, base: info.under?.base ?? 0, actions: [], seed: i.seed });
       if (!furnishable(plan)) return;
       const f = furnishWithRules(plan, i.rules, pieces, hash32(i.seed, k, 5921), undefined, undefined, {
         useOf: (x, y, z) => useAt(x + x0, y + y0, z),

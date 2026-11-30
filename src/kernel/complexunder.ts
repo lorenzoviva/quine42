@@ -1,0 +1,693 @@
+// The underground of a complex (T612, U2 of docs/design/sottosuolo-a-blocchi.md § 7; ADR-0310): under the bays of a complex, two layers of bays
+// of the same measure (2 × 2 tiles and a storey of 32), the layer −1 right under the street (the cellars, the sewers) and the layer −2 (the
+// metro); one letter a bay (`UNDER_ROLES`), so two spaces under the ground never overlap. It is the kernel's from the complex above to the
+// voxels joined under it:
+//
+//   1. the **grid** the kernel prepares (`preparedUnder`): the two layers of earth and, on top, the projection of the complex — the lane round
+//      the lot, the streets, the yards, the buildings, the bays of the stair cores that go down, where a mouth may open (no door looks onto it,
+//      ADR-0064) — the candidates of the sewers under the streets and the seams where they leave the block, the colour of every building
+//      (never two touching with one), so a cellar grows under its own building only;
+//   2. the **program of the underground** of the massing (`massings[].under`, MarkovJunior, the author's D5 A to T598), the mouths first: the
+//      service stair of the sewers, then the metro with its station and its stair; then the networks grown from their stairs (the sewers, the
+//      line), the manholes, the cellars from the cores last. What grows from no stair is not dug (the author's D2 B: every block on its own);
+//   3. the **reading** (`readUnder`): the letters of the two layers, the stairs (landing and flights, the side of the door, the core's turn
+//      for a cellar's), the manholes, the seams; the **masks** (`underMasks`), as `cellMasks` does for the surface, and the wave of the set of
+//      the underground (`weave` of complex.ts);
+//   4. the **joints** (`joinUnder`), the only voxels of the complex this touches: the core that goes on down (its ground segment becomes the
+//      one of a storey), the mouth over the flights of a stair that comes up (the slab open, a railing), the iron cover of a manhole;
+//   5. the **earth by column** (`stackUnder`): the underground's voxels only in the columns where something is dug (the earth there too, under
+//      a cellar, over the metro); every other column is the earth of the place, its strata, as the terrain draws it (study § 5, points 8 and
+//      10). The form's `base` is the two layers, its hole the dug columns (`groundOfForm` finds them).
+//
+// The proof (complex.ts, `proveComplex`) walks the voxels joined, once, from the street: the world's cellar rule (every floor under the ground
+// reached from the ground floor) and the body's walk into every bay under the ground. A manhole is climbed by the rungs of its ladder
+// (`ManholeClimb`, T610's ladder brought onto the voxels of a form): no means of one's own, and the climb opens the cover.
+
+import { compileMjx } from '../mj/model';
+import { runOn, type Grid3 } from '../mj/engine';
+import { FORM_LIMITS } from '../mj/run';
+import { DX, DY } from '../mj/wfc';
+import { hash32 } from './rng';
+import { BAY, STOREY, UNDER_ROLES, rolesOf, walkable, type BrickSet, type Face, type Fabric, type Pattern } from './bricks';
+import type { Masks } from './brickfabric';
+import type { ComplexMassing } from './complex';
+
+/** The layers of bays under a complex: −1 (z 1, right under the street) and −2 (z 0, the metro). */
+export const UNDER_LAYERS = 2;
+/** The voxels under the ground of a complex with its underground: the layers at the bricks' storey (the underground is never stretched). */
+export const UNDER_BASE = UNDER_LAYERS * STOREY;
+const UPPER = 1;
+
+/**
+ * The letters of the grid the kernel prepares for the program of the underground (T612): the earth of the two layers, the sewers' candidates
+ * and the colours of the buildings on the layer −1, and the projection of the complex on top. Disjoint from the letters the program writes
+ * under (`UNDER_ROLES` and its own), so a rule of one layer never reads another.
+ */
+export const UNDER_INPUT = {
+  /** The layers under the ground: the grid's empty cell, the program's first value. */
+  earth: 'E',
+  /** A bay of the layer −1 under a street of the complex, or a seam where the sewers leave the block (the world's network). */
+  sewer: 'w',
+  /** The colours of the buildings on the layer −1, under their columns: two buildings that touch never have one. */
+  colours: 'abcdef',
+  /** The projection: the lane round the lot, a street of the complex, another open bay (a yard, a garden), with a mouth or not. */
+  lane: 'L',
+  laneMouth: 'l',
+  street: 'T',
+  streetMouth: 't',
+  yard: 'Y',
+  yardMouth: 'y',
+  /** A column of a building; the landing and the flights of a stair core that may go down (its ground segment under a storey's). */
+  building: 'B',
+  coreLanding: 'N',
+  coreFlights: 'F',
+} as const;
+
+/** The most colours of buildings (a map of a grid is coloured with six, the smallest last: it is planar). */
+export const UNDER_COLOURS = UNDER_INPUT.colours.length;
+
+/** The bounds of the program of an underground (rule 7: the Council will write them, U4). */
+export const UNDER_LIMITS = { program: 30_000, steps: 400_000, ms: 4_000 } as const;
+
+const ring = (x: number, y: number, X: number, Y: number) => x === 0 || y === 0 || x === X - 1 || y === Y - 1;
+const passage = (f: Face) => f.k === 'P' || f.k === 'D';
+const dirOf = (from: readonly [number, number], to: readonly [number, number]): number => [0, 1, 2, 3].find((d) => from[0] + DX[d] === to[0] && from[1] + DY[d] === to[1]) ?? -1;
+
+/** A stair core of the ground storey of a complex: its landing and flights (bays), its turn, its building. */
+export interface UnderCore {
+  landing: [number, number];
+  flights: [number, number];
+  t: number;
+  building: number;
+}
+
+/** What the kernel prepares for the program of the underground, and what it keeps of the complex to read what the program wrote. */
+export interface PreparedUnder {
+  grid: Grid3;
+  cores: UnderCore[];
+  /** Whether the layer −1 has candidates of the sewers (the world's network reaches the block). */
+  sewers: boolean;
+}
+
+/**
+ * The cores of the ground storey of a complex that may go on down (T612): a landing (`q`) and its flights (`Q`) of one core brick, with a
+ * segment of the same core over them (a storey above, whose segment the joint lays on the ground's).
+ */
+export function coresOf(m: ComplexMassing, f: Fabric): UnderCore[] {
+  const out: UnderCore[] = [];
+  const P = f.set.patterns;
+  const at = (x: number, y: number, z: number) => (x < 0 || y < 0 || x >= f.X || y >= f.Y || z < 0 || z >= f.Z ? undefined : P[f.at[x + y * f.X + z * f.X * f.Y]]);
+  for (let y = 0; y < m.Y; y++)
+    for (let x = 0; x < m.X; x++) {
+      if (m.letter(x, y, 0) !== 'q') continue;
+      const p = at(x, y, 0);
+      if (!p || p.brick.family !== 'core' || p.brick.size[1] !== 2 || p.orig !== '0,0,0') continue;
+      // The flights: the brick's bay 0,1,0 in its turn, beside the landing.
+      const d = [0, 1, 2, 3].find((k) => {
+        const q = at(x + DX[k], y + DY[k], 0);
+        return q?.brick === p.brick && q.t === p.t && q.orig === '0,1,0';
+      });
+      if (d === undefined) continue;
+      const fx = x + DX[d], fy = y + DY[d];
+      const up = at(x, y, 1), upF = at(fx, fy, 1);
+      if (!up || !upF || up.brick.family !== 'core' || upF.brick !== up.brick || up.t !== p.t) continue;
+      if (m.letter(fx, fy, 0) !== 'Q' || m.building(x, y) < 0 || m.building(fx, fy) !== m.building(x, y)) continue;
+      out.push({ landing: [x, y], flights: [fx, fy], t: p.t, building: m.building(x, y) });
+    }
+  return out;
+}
+
+/**
+ * Whether a mouth may open on a bay of the ground storey (T612, the study's `mouthOk`; ADR-0064, nothing before a door): an open bay (no
+ * building), its brick a street or a yard (never an outdoor stair, a portico, a bridge, a garden's fence; what stands on it, a tree, a bench,
+ * goes with the slab: `joinUnder`), and no building beside it that looks onto it with a passage or a door.
+ */
+export function mouthAllowed(m: ComplexMassing, f: Fabric, x: number, y: number): boolean {
+  if (m.building(x, y) >= 0) return false;
+  const p = f.set.patterns[f.at[x + y * f.X]];
+  if (p.brick.family !== 'street' && p.brick.family !== 'yard') return false;
+  if (p.brick.tags.includes('fence')) return false;
+  for (let d = 0; d < 4; d++) {
+    const nx = x + DX[d], ny = y + DY[d];
+    if (nx < 0 || ny < 0 || nx >= m.X || ny >= m.Y || m.building(nx, ny) < 0) continue;
+    if (passage(f.set.patterns[f.at[nx + ny * f.X]].faces[(d + 2) % 4])) return false;
+  }
+  return true;
+}
+
+/**
+ * The colour of every building (T612): a building never has the colour of one beside it (the smallest last, so six are always enough on a
+ * map of a grid); -1 where there is none.
+ */
+export function buildingColours(m: ComplexMassing): Int8Array {
+  const { X, Y } = m;
+  const n = Math.max(-1, ...Array.from({ length: X * Y }, (_, i) => m.building(i % X, Math.floor(i / X)))) + 1;
+  const near: Array<Set<number>> = Array.from({ length: n }, () => new Set());
+  for (let y = 0; y < Y; y++)
+    for (let x = 0; x < X; x++) {
+      const b = m.building(x, y);
+      if (b < 0) continue;
+      for (const [dx, dy] of [[1, 0], [0, 1]]) {
+        const c = m.building(x + dx, y + dy);
+        if (c >= 0 && c !== b) near[b].add(c), near[c].add(b);
+      }
+    }
+  // The smallest last: take away the building with the fewest neighbours left, then colour back from the last taken.
+  const left = new Set(Array.from({ length: n }, (_, b) => b));
+  const order: number[] = [];
+  while (left.size) {
+    let best = -1, deg = Infinity;
+    for (const b of left) {
+      let d = 0;
+      for (const c of near[b]) if (left.has(c)) d++;
+      if (d < deg) (best = b), (deg = d);
+    }
+    left.delete(best);
+    order.push(best);
+  }
+  const colour = new Int8Array(n).fill(-1);
+  for (const b of order.reverse()) {
+    const used = new Set([...near[b]].map((c) => colour[c]));
+    let k = 0;
+    while (used.has(k)) k++;
+    if (k >= UNDER_COLOURS) throw new Error(`gli edifici del complesso vogliono più di ${UNDER_COLOURS} colori`);
+    colour[b] = k;
+  }
+  const out = new Int8Array(X * Y).fill(-1);
+  for (let y = 0; y < Y; y++) for (let x = 0; x < X; x++) out[x + y * X] = m.building(x, y) >= 0 ? colour[m.building(x, y)] : -1;
+  return out;
+}
+
+/**
+ * The grid of the program of the underground (T612): X × Y bays of the complex and three layers, z 0 the metro's (−2), z 1 the one right under
+ * the street (−1), z 2 the projection of the complex (`UNDER_INPUT`). On z 1 the candidates of the sewers: under the streets of the complex and,
+ * where a street meets the lane in the middle of a side, the seam there (the next block's sewer); a lot with no street has them under the lane
+ * of its first side (y 0), the seams at its two ends.
+ */
+export function preparedUnder(m: ComplexMassing, f: Fabric): PreparedUnder {
+  const { X, Y } = m;
+  const Z = UNDER_LAYERS + 1;
+  const I = UNDER_INPUT;
+  // The earth is the grid's empty cell: a program's first value (its `values` start with it, as a massing's start with the air).
+  const letters = ['.', I.sewer, ...I.colours, I.lane, I.laneMouth, I.street, I.streetMouth, I.yard, I.yardMouth, I.building, I.coreLanding, I.coreFlights];
+  const code = new Map(letters.map((ch, i) => [ch, i]));
+  const cells = new Uint8Array(X * Y * Z);
+  const at = (x: number, y: number, z: number) => x + y * X + z * X * Y;
+  const colours = buildingColours(m);
+  const cores = coresOf(m, f);
+  const street = (x: number, y: number) => !ring(x, y, X, Y) && m.building(x, y) < 0 && m.letter(x, y, 0) === 'S';
+  let sewers = false;
+  for (let y = 0; y < Y; y++)
+    for (let x = 0; x < X; x++) {
+      const mouth = mouthAllowed(m, f, x, y);
+      let top: string;
+      if (m.building(x, y) >= 0) top = I.building;
+      else if (ring(x, y, X, Y)) top = mouth ? I.laneMouth : I.lane;
+      else if (street(x, y)) top = mouth ? I.streetMouth : I.street;
+      else top = mouth ? I.yardMouth : I.yard;
+      cells[at(x, y, 2)] = code.get(top)!;
+      if (colours[x + y * X] >= 0) cells[at(x, y, UPPER)] = code.get(I.colours[colours[x + y * X]])!;
+      if (street(x, y)) (cells[at(x, y, UPPER)] = code.get(I.sewer)!), (sewers = true);
+    }
+  for (const c of cores) {
+    cells[at(...c.landing, 2)] = code.get(I.coreLanding)!;
+    cells[at(...c.flights, 2)] = code.get(I.coreFlights)!;
+  }
+  // The seams: the middle of every side where a street of the complex arrives; on a lot with no street, the lane of its first side.
+  const mid = Math.floor(X / 2), midY = Math.floor(Y / 2);
+  const seams: Array<[number, number, number, number]> = [[mid, 0, mid, 1], [mid, Y - 1, mid, Y - 2], [0, midY, 1, midY], [X - 1, midY, X - 2, midY]];
+  for (const [x, y, ix, iy] of seams) if (street(ix, iy)) cells[at(x, y, UPPER)] = code.get(I.sewer)!;
+  if (!sewers)
+    for (let x = 0; x < X; x++)
+      if (m.building(x, 0) < 0) {
+        cells[at(x, 0, UPPER)] = code.get(I.sewer)!;
+        sewers = true;
+      }
+  return { grid: { X, Y, Z, cells, alphabet: letters, log: [], epoch: 0 }, cores, sewers };
+}
+
+// ---------------------------------------------------------------- what the program wrote
+
+/** A stair of the underground: its landing and flights (bays), the layers it stands in, where its foot's door looks, a cellar's core. */
+export interface UnderStair {
+  kind: 'cellar' | 'service' | 'metro';
+  landing: [number, number];
+  flights: [number, number];
+  /** The layers it stands in (the metro's two), bottom first. */
+  layers: number[];
+  /** The side (0-3) its landing's door looks to: away from its flights, on its lowest layer. */
+  door: number;
+  /** The turn its foot takes (a cellar's: its core's, so the flights go on down). */
+  t?: number;
+  building?: number;
+}
+
+/** The massing of the underground as the kernel reads it (T612). */
+export interface UnderMassing {
+  X: number;
+  Y: number;
+  Z: number;
+  /** The letter of a bay (`UNDER_ROLES`); out of the grid, the earth. */
+  letter: (x: number, y: number, z: number) => string;
+  /** The building over a column (a cellar is its building's), -1 none. */
+  owner: (x: number, y: number) => number;
+  stairs: UnderStair[];
+  manholes: Array<[number, number]>;
+  /** Where a network leaves the grid (the seams with the next block, U3): the bay and the side. */
+  exits: Array<{ at: [number, number, number]; side: number }>;
+  /** Bays by letter. */
+  counts: Record<string, number>;
+  /** Bays dug (every letter but the earth). */
+  dug: number;
+  /** What the networks are: the cellars, the sewers, the metro. */
+  nets: { cellars: number; sewer: boolean; metro: boolean };
+  /** What the program left undug that the world offered (the sewers of the street with no stair to them). */
+  dropped: string[];
+}
+
+const LANDING: Record<string, { flights: string; kind: UnderStair['kind'] }> = { q: { flights: 'Q', kind: 'cellar' }, s: { flights: 'Z', kind: 'service' }, p: { flights: 'X', kind: 'metro' }, k: { flights: 'K', kind: 'metro' } };
+const compiled = new Map<string, ReturnType<typeof compileMjx>>();
+
+/**
+ * Runs the program of the underground of a massing on the grid the kernel prepared (T612) and reads it: the letters of the two layers, which
+ * must be the underground's (`UNDER_ROLES`); the stairs (a landing with its flights beside it, the metro's foot under its segment, a cellar's
+ * under a core); the manholes; the seams. Throws why not.
+ */
+export function readUnder(xml: string, prep: PreparedUnder, m: ComplexMassing, seed: number, deadline: number = UNDER_LIMITS.ms): UnderMassing {
+  if (xml.length > UNDER_LIMITS.program) throw new Error('il programma del sottosuolo è troppo lungo');
+  const grid: Grid3 = { ...prep.grid, cells: new Uint8Array(prep.grid.cells), alphabet: [...prep.grid.alphabet], log: [], epoch: 0 };
+  const { X, Y } = grid;
+  const key = `${X},${Y},${grid.Z}|${xml}`;
+  let p = compiled.get(key);
+  if (!p) {
+    p = compileMjx(xml, { size: [X, Y, grid.Z], semantics: 'mj' });
+    if (compiled.size > 16) compiled.delete(compiled.keys().next().value!);
+    compiled.set(key, p);
+  }
+  const r = runOn(grid, p.program, hash32(seed, 4423), UNDER_LIMITS.steps, FORM_LIMITS, { deadline, semantics: 'mj' });
+  if (!r.finished) throw new Error('la massa del sottosuolo non finisce');
+  if (grid.X !== X || grid.Y !== Y || grid.Z !== UNDER_LAYERS + 1) throw new Error('la massa del sottosuolo cambia la griglia');
+  const Z = UNDER_LAYERS;
+  const L = new Array<string>(X * Y * Z);
+  const idx = (x: number, y: number, z: number) => x + y * X + z * X * Y;
+  const inside = (x: number, y: number) => x >= 0 && y >= 0 && x < X && y < Y;
+  for (let z = 0; z < Z; z++)
+    for (let y = 0; y < Y; y++)
+      for (let x = 0; x < X; x++) {
+        const raw = grid.alphabet[grid.cells[idx(x, y, z)]];
+        const ch = raw === '.' ? UNDER_INPUT.earth : raw;
+        if (!(ch in UNDER_ROLES)) throw new Error(`la massa del sottosuolo lascia "${ch}" in ${x},${y},${z - Z}`);
+        L[idx(x, y, z)] = ch;
+      }
+  const letter = (x: number, y: number, z: number) => (inside(x, y) && z >= 0 && z < Z ? L[idx(x, y, z)] : 'E');
+  const owner = (x: number, y: number) => m.building(x, y);
+  // The stairs: a landing and its flights beside it on one layer; the metro's segment (k K) over its foot (p X).
+  const stairs: UnderStair[] = [];
+  const taken = new Set<number>();
+  for (let z = 0; z < Z; z++)
+    for (let y = 0; y < Y; y++)
+      for (let x = 0; x < X; x++) {
+        const l = L[idx(x, y, z)];
+        const s = LANDING[l];
+        if (!s) continue;
+        const d = [0, 1, 2, 3].filter((k) => inside(x + DX[k], y + DY[k]) && L[idx(x + DX[k], y + DY[k], z)] === s.flights && !taken.has(idx(x + DX[k], y + DY[k], z)));
+        if (d.length !== 1) throw new Error(`il pianerottolo ${l} in ${x},${y},${z - Z} vuole le sue rampe ${s.flights} accanto, una volta`);
+        const fl: [number, number] = [x + DX[d[0]], y + DY[d[0]]];
+        taken.add(idx(...fl, z));
+        if (l === 'k') {
+          // The segment under a mouth stands over the foot of its stair.
+          const foot = stairs.find((st) => st.kind === 'metro' && st.landing[0] === x && st.landing[1] === y && st.flights[0] === fl[0] && st.flights[1] === fl[1] && st.layers[0] === z - 1);
+          if (!foot) throw new Error(`la scala della metropolitana in ${x},${y} non ha il piede sotto`);
+          foot.layers.push(z);
+          continue;
+        }
+        const door = dirOf(fl, [x, y]);
+        const stair: UnderStair = { kind: s.kind, landing: [x, y], flights: fl, layers: [z], door };
+        if (s.kind === 'cellar') {
+          const core = prep.cores.find((c) => c.landing[0] === x && c.landing[1] === y && c.flights[0] === fl[0] && c.flights[1] === fl[1]);
+          if (!core || z !== UPPER) throw new Error(`la scala della cantina in ${x},${y} non sta sotto un nucleo`);
+          stair.t = core.t;
+          stair.building = core.building;
+        }
+        stairs.push(stair);
+      }
+  for (const st of stairs) if (st.kind === 'metro' && st.layers.length !== 2) throw new Error(`la scala della metropolitana in ${st.landing.join(',')} non sale fino allo strato di sopra`);
+  for (let i = 0; i < L.length; i++) if ((L[i] === 'Q' || L[i] === 'Z' || L[i] === 'X' || L[i] === 'K') && !taken.has(i)) throw new Error(`le rampe ${L[i]} in ${i % X},${Math.floor(i / X) % Y} non hanno il loro pianerottolo`);
+  // The manholes, the seams: a network open out of the grid where it comes straight from inside.
+  const manholes: Array<[number, number]> = [];
+  for (let y = 0; y < Y; y++) for (let x = 0; x < X; x++) if (L[idx(x, y, UPPER)] === 'M') manholes.push([x, y]);
+  const exits: UnderMassing['exits'] = [];
+  const net = (l: string) => (l === 'W' || l === 'M' ? 'sewer' : l === 'G' || l === 'I' ? 'metro' : '');
+  for (let z = 0; z < Z; z++)
+    for (let y = 0; y < Y; y++)
+      for (let x = 0; x < X; x++) {
+        const n = net(L[idx(x, y, z)]);
+        if (!n) continue;
+        for (let d = 0; d < 4; d++) {
+          if (inside(x + DX[d], y + DY[d])) continue;
+          if (net(letter(x - DX[d], y - DY[d], z)) === n) exits.push({ at: [x, y, z], side: d });
+        }
+      }
+  const counts: Record<string, number> = {};
+  for (const l of L) counts[l] = (counts[l] ?? 0) + 1;
+  const dug = L.length - (counts.E ?? 0);
+  const nets = { cellars: stairs.filter((s) => s.kind === 'cellar').length, sewer: (counts.W ?? 0) + (counts.M ?? 0) > 0, metro: (counts.G ?? 0) + (counts.I ?? 0) > 0 };
+  const dropped = prep.sewers && !nets.sewer ? ['sewer'] : [];
+  return { X, Y, Z, letter, owner, stairs, manholes, exits, counts, dug, nets, dropped };
+}
+
+// ---------------------------------------------------------------- the masks of the wave
+
+type Want = 'open' | 'closed' | 'door' | 'any';
+
+/** What a bay of the underground wants on its side d: open, closed, a door (the foot of a stair), or anything (the earth). */
+export function underWant(um: UnderMassing): (x: number, y: number, z: number, d: number) => Want {
+  const stairAt = (x: number, y: number, z: number) => um.stairs.find((s) => s.layers.includes(z) && ((s.landing[0] === x && s.landing[1] === y) || (s.flights[0] === x && s.flights[1] === y)));
+  return (x, y, z, d) => {
+    const l = um.letter(x, y, z);
+    if (l === 'E') return 'any';
+    const nx = x + DX[d], ny = y + DY[d];
+    if (nx < 0 || ny < 0 || nx >= um.X || ny >= um.Y) return um.exits.some((e) => e.at[0] === x && e.at[1] === y && e.at[2] === z && e.side === d) ? 'open' : 'closed';
+    const n = um.letter(nx, ny, z);
+    const s = stairAt(x, y, z);
+    if (s) {
+      const partner = s.landing[0] === x && s.landing[1] === y ? s.flights : s.landing;
+      if (partner[0] === nx && partner[1] === ny) return 'any';
+      // The foot's door (the lowest layer of the stair); the segment that passes a layer has none.
+      if (s.landing[0] === x && s.landing[1] === y && d === s.door && z === s.layers[0]) return 'door';
+      return 'closed';
+    }
+    const t = stairAt(nx, ny, z);
+    if (t) return t.landing[0] === nx && t.landing[1] === ny && (t.door + 2) % 4 === d && z === t.layers[0] ? (l === 'C' ? 'door' : 'open') : 'closed';
+    if (l === 'C') return n === 'C' && um.owner(nx, ny) === um.owner(x, y) ? 'open' : 'closed';
+    if (l === 'W' || l === 'M') return n === 'W' || n === 'M' ? 'open' : 'closed';
+    if (l === 'G' || l === 'I') return n === 'G' || n === 'I' || (l === 'I' && n === 'P') ? 'open' : 'closed';
+    if (l === 'P') return n === 'P' || n === 'I' ? 'open' : 'closed';
+    return 'closed';
+  };
+}
+
+/**
+ * The patterns every bay of the underground may hold (T612, the study's `underMasks`): those whose roles have its letter, whose sides are
+ * what the massing wants (open, closed, a door), the foot of a cellar's stair turned as its core, no brick of two bays out of the grid. As
+ * `cellMasks` does for the surface; a bay nothing fits keeps what its letter allows (the wave says no, and the seed is the next one). Throws if
+ * a letter of the massing has no brick in the set.
+ */
+export function underMasks(set: BrickSet, um: UnderMassing): Masks {
+  const { X, Y, Z } = um;
+  const P = set.patterns;
+  const want = underWant(um);
+  const at: Uint8Array[] = [];
+  const index = new Int32Array(X * Y * Z);
+  const distinct: Uint8Array[] = [];
+  const keyOf = new Map<string, number>();
+  const byRole = new Map<string, Uint8Array>();
+  const fits = (p: Pattern, x: number, y: number, z: number, wants: Want[], t?: number): boolean => {
+    if (t !== undefined && p.t !== t) return false;
+    for (let d = 0; d < 4; d++) {
+      const f = p.faces[d], w = wants[d];
+      if (w === 'any') continue;
+      if (f.k === 'L') return false;
+      if (w === 'open' && !passage(f)) return false;
+      if (w === 'closed' && passage(f)) return false;
+      if (w === 'door' && f.k !== 'D') return false;
+    }
+    const [sx, sy, sz] = p.brick.size;
+    if (sx === 1 && sy === 1 && sz === 1) return true;
+    const [TX, TY] = p.t % 2 ? [sy, sx] : [sx, sy];
+    const [cx, cy, cz] = p.cell;
+    return x - cx >= 0 && y - cy >= 0 && z - cz >= 0 && x - cx + TX <= X && y - cy + TY <= Y && z - cz + sz <= Z;
+  };
+  for (let z = 0; z < Z; z++)
+    for (let y = 0; y < Y; y++)
+      for (let x = 0; x < X; x++) {
+        const l = um.letter(x, y, z);
+        let base = byRole.get(l);
+        if (!base) {
+          base = Uint8Array.from(P, (p) => (rolesOf(p).includes(l) ? 1 : 0));
+          if (!base.some((v) => v)) throw new Error(`nessun tassello del sottosuolo di ${set.spec.setting} sta su "${l}"`);
+          byRole.set(l, base);
+        }
+        const wants = [0, 1, 2, 3].map((d) => want(x, y, z, d));
+        const s = um.stairs.find((st) => st.t !== undefined && st.layers.includes(z) && ((st.landing[0] === x && st.landing[1] === y) || (st.flights[0] === x && st.flights[1] === y)));
+        let mask = l === 'E' ? base : Uint8Array.from(P, (p, i) => (base![i] && fits(p, x, y, z, wants, s?.t) ? 1 : 0));
+        if (!mask.some((v) => v)) mask = base;
+        let key = '';
+        for (let i = 0; i < mask.length; i++) if (mask[i]) key += `${i},`;
+        let k = keyOf.get(key);
+        if (k === undefined) {
+          k = distinct.length;
+          keyOf.set(key, k);
+          distinct.push(mask);
+        }
+        const i = x + y * X + z * X * Y;
+        index[i] = k;
+        at[i] = distinct[k];
+      }
+  return { at, index, distinct, counts: { partyWalls: 0, shopDoors: 0, stairDoors: 0, fences: 0 } };
+}
+
+/** The bays of the underground a body comes down to from the surface: the top of every stair (under a core, under a mouth). */
+export const underTops = (um: UnderMassing): number[] => um.stairs.map((s) => s.landing[0] + s.landing[1] * um.X + s.layers[s.layers.length - 1] * um.X * um.Y);
+
+/** The walkable bays of a woven underground the graph of its faces does not reach from the tops of its stairs (T612): what nobody comes down to. */
+export function underCut(f: Fabric, um: UnderMassing, reach: (w: Fabric, from: Iterable<number>) => Uint8Array): string[] {
+  const seen = reach(f, underTops(um));
+  const out: string[] = [];
+  for (let i = 0; i < f.at.length; i++) {
+    const p = f.set.patterns[f.at[i]];
+    if (walkable(p) && !seen[i]) out.push(`${i % f.X},${Math.floor(i / f.X) % f.Y},${Math.floor(i / (f.X * f.Y)) - um.Z} ${p.brick.name}`);
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------- the joints and the earth by column
+
+/** A grid of voxels of a complex as the joints read and write it (`ComplexVoxels.grid`, its codes the complex's `Colours`). */
+export interface JointGrid {
+  X: number;
+  Y: number;
+  Z: number;
+  cells: Uint8Array;
+}
+
+/** A complex's colours as the joints ask them (`Colours.code`). */
+export type ColourCode = (key: string, name: string, color: string) => number;
+
+/** The voxels a joint changed, to put back (the seed whose underground does not hold keeps the complex as it was woven). */
+export interface JointUndo {
+  at: number[];
+  was: number[];
+}
+
+/**
+ * The climb of a manhole (T612): the face of its ladder (the rungs of the brick, x and y in the voxels of the joined grid), the floor at its
+ * foot (the walkway of the sewer) and at its top (the street over the cover), heights from the bottom of the joined grid, and where a body
+ * steps off on the street beside the opening and on the walkway beside the ladder.
+ */
+export interface ManholeClimb {
+  bay: [number, number];
+  face: [number, number];
+  foot: number;
+  top: number;
+  out: [number, number];
+  down: [number, number];
+}
+
+/**
+ * The opening of a mouth over the flights of a stair in its frame (t 0: the landing at y 0-31, the flights at 32-63; the study's join): 1 the
+ * air (the slab over the flights, and what stood on the slab of the two bays, a tree, a bench), 2 the railing round the opening.
+ */
+function mouthMask(): (x: number, y: number, z: number) => 0 | 1 | 2 {
+  return (x, y, z) => {
+    if (x >= 2 && x <= 29 && y >= 18 && y <= 61) {
+      // The railing over the wall between the flights stands from the cut slab; the rest of the opening is air.
+      if ((x === 15 || x === 16) && z < 9) return 2;
+      return 1;
+    }
+    if (z >= 2 && z < 9) {
+      if ((x <= 1 || x >= 30) && y >= 18 && y <= 63) return 2;
+      if (y === 62 || y === 63) return 2;
+      if (y === 17 && x <= 16) return 2;
+    }
+    // What stood on the slab of the two bays, off their sides' band (the props keep off it): gone with the opening, never half a tree.
+    return z >= 2 && x >= 2 && x <= 29 ? 1 : 0;
+  };
+}
+
+/** Where a voxel of a bay's frame of `sx × sy` bays goes under the turn t (as `transform` moves it). */
+function turned(x: number, y: number, SX: number, SY: number, t: number): [number, number] {
+  let X = SX, Y = SY;
+  if (t >= 4) x = SX - 1 - x;
+  for (let r = 0; r < t % 4; r++) {
+    [x, y] = [Y - 1 - y, x];
+    [X, Y] = [Y, X];
+  }
+  return [x, y];
+}
+
+/**
+ * The joints of an underground with the complex over it (T612; the study's `join`), on the complex's voxels as they were woven and dressed,
+ * before the stretch (its ground storey at z 0-31): (1) the core that goes on down: on its two bays, where the ground segment differs from the
+ * segment over it, that one's voxels in its building's colours (`ownColours`), so the flights go on under the ground floor; (2) the mouth of a
+ * stair that comes up (the service stair, the metro's): over its flights the slab and what stood on it open, a railing round; (3) the manhole:
+ * an iron cover in the street's slab over the rungs. In place; what it changed, to put back, and the climbs of the manholes.
+ */
+export function joinUnder(
+  g: JointGrid,
+  surface: Fabric,
+  under: Fabric,
+  um: UnderMassing,
+  ownColours: (building: number) => Uint16Array,
+  code: ColourCode,
+): { undo: JointUndo; changed: { cores: number; mouths: number; covers: number }; manholes: ManholeClimb[] } {
+  const undo: JointUndo = { at: [], was: [] };
+  const changed = { cores: 0, mouths: 0, covers: 0 };
+  const XY = g.X * g.Y;
+  const write = (x: number, y: number, z: number, v: number): boolean => {
+    if (x < 0 || y < 0 || z < 0 || x >= g.X || y >= g.Y || z >= g.Z) return false;
+    const i = x + y * g.X + z * XY;
+    if (g.cells[i] === v) return false;
+    undo.at.push(i);
+    undo.was.push(g.cells[i]);
+    g.cells[i] = v;
+    return true;
+  };
+  const SP = surface.set.patterns;
+  const surfaceAt = (x: number, y: number, z: number) => SP[surface.at[x + y * surface.X + z * surface.X * surface.Y]];
+  // 1. The cores that go on down.
+  for (const s of um.stairs) {
+    if (s.kind !== 'cellar' || s.building === undefined) continue;
+    const table = ownColours(s.building);
+    for (const [bx, by] of [s.landing, s.flights]) {
+      const ground = surfaceAt(bx, by, 0).voxels, over = surfaceAt(bx, by, 1).voxels;
+      for (let z = 0; z < STOREY; z++)
+        for (let y = 0; y < BAY; y++)
+          for (let x = 0; x < BAY; x++) {
+            const u = ground.get(x, y, z), v = over.get(x, y, z);
+            if (u !== v && write(bx * BAY + x, by * BAY + y, z, v ? table[v] : 0)) changed.cores++;
+          }
+    }
+  }
+  // 2. The mouths, in the stair's frame of its top segment (its turn): the landing's bay first, then the flights'.
+  const rail = code('under:Y', under.set.spec.letters.Y?.name ?? 'ringhiera', under.set.spec.letters.Y?.color ?? '4a4d52');
+  const mask = mouthMask();
+  const UP = under.set.patterns;
+  for (const s of um.stairs) {
+    if (s.kind === 'cellar') continue;
+    const top = s.layers[s.layers.length - 1];
+    const t = UP[under.at[s.landing[0] + s.landing[1] * um.X + top * um.X * um.Y]].t;
+    // The stair's box of 1 × 2 bays in the grid: its corner is the smaller of the two bays.
+    const ox = Math.min(s.landing[0], s.flights[0]) * BAY, oy = Math.min(s.landing[1], s.flights[1]) * BAY;
+    const [TX, TY] = t % 2 ? [2 * BAY, BAY] : [BAY, 2 * BAY];
+    for (let y = 0; y < 2 * BAY; y++)
+      for (let x = 0; x < BAY; x++) {
+        const [gx, gy] = turned(x, y, BAY, 2 * BAY, t);
+        if (gx < 0 || gy < 0 || gx >= TX || gy >= TY) continue;
+        for (let z = 0; z < STOREY; z++) {
+          const v = mask(x, y, z);
+          if (!v) continue;
+          const i = ox + gx + (oy + gy) * g.X + z * XY;
+          // The railing on the sides' band stands where nothing is (a fence, a neighbour's plinth stay); inside it takes the place of what stood there.
+          if (v === 1 ? write(ox + gx, oy + gy, z, 0) : (z < 2 || !g.cells[i] || (x >= 2 && x <= 29)) && write(ox + gx, oy + gy, z, rail)) changed.mouths++;
+        }
+      }
+  }
+  // 3. The manholes: an iron cover in the street's slab over the rungs, from them a hand inward; the climb of each.
+  const iron = code('under:J', under.set.spec.letters.J?.name ?? 'ferro', under.set.spec.letters.J?.color ?? '3e4247');
+  const J = under.set.alphabet.indexOf('J');
+  const manholes: ManholeClimb[] = [];
+  for (const [bx, by] of um.manholes) {
+    const p = UP[under.at[bx + by * um.X + UPPER * um.X * um.Y]];
+    let x0 = BAY, y0 = BAY, x1 = -1, y1 = -1;
+    for (let z = 0; z < STOREY; z++)
+      for (let y = 0; y < BAY; y++)
+        for (let x = 0; x < BAY; x++) if (p.voxels.get(x, y, z) === J) (x0 = Math.min(x0, x)), (y0 = Math.min(y0, y)), (x1 = Math.max(x1, x)), (y1 = Math.max(y1, y));
+    if (x1 < 0) continue;
+    // The rungs stand along a wall: the side of the bay they are by is where the cover starts, toward the middle along the shorter side.
+    const alongX = x1 - x0 >= y1 - y0;
+    const wall = alongX ? (y0 < BAY / 2 ? -1 : 1) : x0 < BAY / 2 ? -1 : 1;
+    const cx0 = alongX ? x0 : wall < 0 ? x0 : x0 - 7, cx1 = alongX ? x1 : wall < 0 ? x1 + 7 : x1;
+    const cy0 = alongX ? (wall < 0 ? y0 : y0 - 7) : y0, cy1 = alongX ? (wall < 0 ? y1 + 7 : y1) : y1;
+    for (let z = 0; z < 2; z++) for (let y = cy0; y <= cy1; y++) for (let x = cx0; x <= cx1; x++) if (write(bx * BAY + x, by * BAY + y, z, iron)) changed.covers++;
+    // The climb: the face a body's half and a voxel off the rungs, inward; the walkway under it; the street a body's step beyond the cover.
+    const fx = alongX ? (x0 + x1) / 2 + 0.5 : x0 - wall * 5 + 0.5, fy = alongX ? y0 - wall * 5 + 0.5 : (y0 + y1) / 2 + 0.5;
+    let foot = 0;
+    const vx = Math.floor(fx), vy = Math.floor(fy);
+    while (foot < STOREY && p.voxels.get(vx, vy, foot)) foot++;
+    const ox = alongX ? fx : wall < 0 ? cx1 + 6 : cx0 - 5, oy = alongX ? (wall < 0 ? cy1 + 6 : cy0 - 5) : fy;
+    const dx = alongX ? fx : fx - wall * 2, dy = alongX ? fy - wall * 2 : fy;
+    manholes.push({ bay: [bx, by], face: [bx * BAY + fx, by * BAY + fy], foot: UPPER * STOREY + foot, top: UNDER_BASE + 2, out: [bx * BAY + ox, by * BAY + oy], down: [bx * BAY + dx, by * BAY + dy] });
+  }
+  return { undo, changed, manholes };
+}
+
+/** Puts back what the joints changed (the seed's underground did not hold: the complex is as it was woven). */
+export function undoJoints(g: JointGrid, undo: JointUndo): void {
+  for (let k = undo.at.length - 1; k >= 0; k--) g.cells[undo.at[k]] = undo.was[k];
+}
+
+/**
+ * The voxels of a complex with its underground (T612): the underground's two layers under the complex's voxels (stretched to its storeys), the
+ * underground written only in the columns of bays where something is dug, the earth of those columns too (under a cellar, over the metro); the
+ * others are the place's own earth, its strata, as the terrain draws them (`Form.hole` is the dug columns). Its codes the complex's.
+ */
+export function stackUnder<T extends { X: number; Y: number; Z: number; cells: Uint8Array }>(surface: T, under: Fabric, um: UnderMassing, code: ColourCode): T {
+  const X = surface.X, Y = surface.Y, XY = X * Y;
+  if (X !== um.X * BAY || Y !== um.Y * BAY) throw new Error(`il complesso è ${X}×${Y}, il sottosuolo ${um.X * BAY}×${um.Y * BAY}`);
+  const Z = UNDER_BASE + surface.Z;
+  const cells = new Uint8Array(XY * Z);
+  const letters = under.set.spec.letters;
+  const table = under.set.alphabet.map((ch, i) => (i === 0 ? 0 : code(`under:${ch}`, letters[ch]?.name ?? ch, letters[ch]?.color ?? '888888')));
+  for (let by = 0; by < um.Y; by++)
+    for (let bx = 0; bx < um.X; bx++) {
+      let dug = false;
+      for (let z = 0; z < um.Z; z++) dug ||= um.letter(bx, by, z) !== 'E';
+      if (!dug) continue;
+      for (let bz = 0; bz < um.Z; bz++) {
+        const v = under.set.patterns[under.at[bx + by * um.X + bz * um.X * um.Y]].voxels.cells;
+        for (let z = 0; z < STOREY; z++)
+          for (let y = 0; y < BAY; y++) {
+            const row = bx * BAY + (by * BAY + y) * X + (bz * STOREY + z) * XY;
+            const src = y * BAY + z * BAY * BAY;
+            for (let x = 0; x < BAY; x++) {
+              const c = v[src + x];
+              if (c) cells[row + x] = table[c];
+            }
+          }
+      }
+    }
+  cells.set(surface.cells, UNDER_BASE * XY);
+  return { ...surface, Z, cells };
+}
+
+/** What a complex says of its underground (`ComplexInfo.under`): its base, what is dug, its stairs and manholes, what the program left out. */
+export interface UnderInfo {
+  /** Voxels under the ground (the form is laid that much lower, its hole the dug columns). */
+  base: number;
+  layers: number;
+  /** Bays by what they are. */
+  bays: Record<string, number>;
+  stairs: Array<{ kind: UnderStair['kind']; at: [number, number] }>;
+  manholes: ManholeClimb[];
+  /** The seams where a network reaches the edge of the block (U3 will stitch them to the next). */
+  seams: number;
+  nets: UnderMassing['nets'];
+  dropped?: string[];
+}
+
+/** The underground's part of a complex's info (T612). */
+export function underInfo(um: UnderMassing, manholes: ManholeClimb[]): UnderInfo {
+  const bays: Record<string, number> = {};
+  for (const [l, n] of Object.entries(um.counts)) bays[l] = n;
+  return {
+    base: UNDER_BASE,
+    layers: UNDER_LAYERS,
+    bays,
+    stairs: um.stairs.map((s) => ({ kind: s.kind, at: s.landing })),
+    manholes,
+    seams: um.exits.length,
+    nets: um.nets,
+    ...(um.dropped.length ? { dropped: um.dropped } : {}),
+  };
+}
