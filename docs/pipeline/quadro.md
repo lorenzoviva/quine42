@@ -3,7 +3,7 @@
 > La fotografia che l'orchestratore riscrive e che chi lo sostituisce legge per prima (`orchestra.md`, punto 7): sotto le 75 righe e i 10 000 caratteri, niente diario.
 > Gli eventi sono in [`orchestrazione.md`](orchestrazione.md).
 
-Aggiornato il 30/11/2026 00:50 CET, epoca 861 (claude). Crediti: vedi `stato`.
+Aggiornato il 30/11/2026 04:00 CET, epoca 867 (claude). Crediti: vedi `stato`.
 
 ## Stato attuale
 
@@ -16,9 +16,9 @@ Aggiornato il 30/11/2026 00:50 CET, epoca 861 (claude). Crediti: vedi `stato`.
 
 ## Pronti e priorità
 
-- **Integrazioni in fila:** `T617` (collaudo su tre semi, kernel 0.12.20, ADR-0309) integrato il 30/11 00:49. Ordine delle versioni da qui: `T623`/`T620` 0.13.0 (ADR al primo libero, 0310) → `T625`/`T615` 0.13.1 (0311); `integra` rinumera. `T623` (`claude`, p1) è pronto; dopo, `integra T623` e `integra T620`; poi `T625`, `integra T625` e `integra T615`. `T621` (`neon`) in corso fa il merge di `T581`, poi `integra T621` e `integra T581`.
-- **Pronti in coda:** p1 `T612` (U2, max 8 %, browser), `T618`; poi `T613` (U3), `T614` (U4). In corso `T621`. **Tolti dall'approvazione (autore 30/11):** `T481`, `T483`, `T583`.
-- **Da approvare:** `T369`, `T604`, `T481`, `T483`, `T583`, la catena A1-A6 dell'assistente dell'editor (D/T521 chiusa: A a tutte).
+- **Integrazioni in fila:** `T625` (merge di `T615`, 0.13.1) in corso → `integra T625`, `integra T615`; poi `T632` (merge di `T612`, 0.13.2) → `integra T632`, `integra T612`; poi `T633` (merge di `T618`, 0.13.3, ADR al primo libero) → `integra T633`, `integra T618`. `integra` rinumera gli ADR.
+- **Pronti in coda:** p1 `T616`; poi `T613` (U3), `T614` (U4). `T612` e `T618` finiti, in attesa del loro merge.
+- **Da approvare:** `T634` (regole dei tasselli nel prompt dell'Architetto, D3 B, prova pagata < 1 $, dopo `T633`), `T369`, `T604`, `T481`, `T483`, `T583`, la catena A1-A6 dell'assistente dell'editor (D/T521 chiusa: A a tutte).
 - **Crediti al 29/11 15:55 CET:** `claude` settimana 99 % (reset 3/12 16:59 CET), 5h 90 % (reset 20:19 CET), slot 3; API Anthropic 63,47 $ / 100 $; `agy` 75 % settimana, 89 % 5h (reset 15:58 CET).
 
 ## Attese dall'autore
@@ -37,5 +37,5 @@ Aggiornato il 30/11/2026 00:50 CET, epoca 861 (claude). Crediti: vedi `stato`.
 
 ## Ultime 2 epoche
 
-- **861 (claude):** integrato `T617` (0.12.20, ADR-0309).
 - **865 (claude):** integrati `T623`, `T620` (0.13.0), `T621`, `T581` (ADR-0311) e `T582` (ADR-0312, controlli della documentazione).
+- **867 (claude):** `T618` finito (`waveWhy`, ADR-0313, 0.13.1): creati `T633` (suo merge dopo `T632`) e `T634` (proposta B, da approvare).

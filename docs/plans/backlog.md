@@ -7889,3 +7889,24 @@ Nota (D/T521): A7, l'assistente coi crediti del sito sulla chiave del server con
 - Browser: no (T612 è già verificato nel browser).
 - Quando è fatto: merge committato, kernel 0.13.2, nessun testo perso, suite intera verde; poi `integra T632` e `integra T612`.
 - Dipende da: T625
+
+
+### T633 · Integrare T618 (il motivo quando l'onda di una massa non si chiude) — `da fare`
+- Pipeline: claude · sforzo high · stima 2.5% · approvato · priorità 1
+- Step: 44
+- Contesto: T618 è finito il 30/11 03:58 col kernel 0.13.1 e l'ADR-0313, gli stessi che prendono T625/T615 (0.13.1) e T632/T612 (0.13.2). Tocca `complex.ts`, `massing.ts`, `src/mj/wfc.ts`, `wavewhy.ts`, `AGENTS.md`, `docs/architettura-dettagli.md`, `strutture-modulari.md`, glossario. Entra dopo T632. Nasce da T618: `dossier T618`.
+- Cosa fare: nel worktree `git merge task/T618` dopo che T625/T615 e T632/T612 sono nel base; kernel 0.13.3 ovunque (`version.ts`, `package.json`, `universe/universe.json`, i test che dicono la versione); l'ADR di T618 al primo numero libero coi rimandi in codice, test, `AGENTS.md`, glossario e README degli ADR; il testo che aggiungeva a `architettura-dettagli.md` portato in `docs/architettura/strutture-modulari.md` (ADR-0311), indice e tetti del nucleo rispettati (ADR-0303, ADR-0312); `waveWhy` deve reggere i lotti di più edifici di T615 e il sottosuolo di T612 (`COMPLEX_VERSION` resta il più alto); censimento del glossario rigenerato.
+- Test: suite intera e typecheck coi turni.
+- Browser: no.
+- Quando è fatto: merge committato, kernel 0.13.3, nessun testo perso, suite intera verde; poi `integra T633` e `integra T618`.
+- Dipende da: T632
+
+### T634 · Le regole dei tasselli nel prompt dell'Architetto (D3 B di T596) — `da fare`
+- Pipeline: claude · sforzo high · stima 4% · priorità 1
+- Step: 44
+- Contesto: proposta nell'esito di T618 (`dossier T618`, `dossier T596`, README di `lab/strutture-modulari/prova-pagata/`): `waveWhy` ha trovato le regole che fanno cadere le masse (la porta del pianerottolo `q` `k` `j` opposta alla rampa `Q` `K` `J`, la stanza d'angolo verso un altro edificio, la stanza del pian terreno con qualcosa sopra).
+- Cosa fare: scrivere queste regole nel prompt e nella guida dell'Architetto; quelle controllabili sulle lettere anche nel kernel prima dell'onda, come `turretErrors`, col motivo che torna all'Architetto; poi una prova pagata piccola (< 1 $ API) su `neapolis` e `orichalcum`, coi risultati nel README della prova. Versione del kernel come ADR-0136.
+- Test: offline (le masse cadute della prova fermate prima dell'onda col motivo); suite intera e typecheck coi turni.
+- Browser: no.
+- Quando è fatto: regole nel prompt e nel kernel, prova pagata fatta e scritta, suite e typecheck verdi.
+- Dipende da: T633
