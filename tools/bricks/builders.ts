@@ -113,13 +113,14 @@ function parapet(b: Block, side: Side): void {
 
 /**
  * The iron railing of a terrace (T616, the author's «terrazzino in metallo» of the steampunk): posts every four voxels and a rail at the knee,
- * the handrail on top (`C`, the building's trim: brass). As high as the parapet, so the face reads the same (`R`: nobody passes it).
+ * the handrail of brass on top (`A`, a colour of the set's own, never a typology's). As high as the parapet, so the face reads the same
+ * (`R`: nobody passes it).
  */
 function railing(b: Block, side: Side): void {
   const put = onSide(b, side);
   for (let u = 0; u < C; u++)
     for (let z = 2; z < 8; z++) {
-      if (z === 7) put(u, 0, z, 'C'), put(u, 1, z, 'C');
+      if (z === 7) put(u, 0, z, 'A'), put(u, 1, z, 'A');
       else if (u % 4 === 1 || u === C - 1 || z === 4) put(u, 0, z, 'Y');
     }
 }
@@ -395,9 +396,9 @@ function ironBridge(): () => Block {
         const top = 3 + Math.round(11 * Math.sin((Math.PI * (u + 0.5)) / C));
         for (let z = 2; z <= top + 1; z++) {
           const arch = z >= top;
-          if (arch || z === 4 || z === 7 || u % 4 === 1) put(u, 0, z, arch || z === 7 ? 'C' : 'Y');
+          if (arch || z === 4 || z === 7 || u % 4 === 1) put(u, 0, z, arch || z === 7 ? 'A' : 'Y');
         }
-        put(u, 1, 7, 'C');
+        put(u, 1, 7, 'A');
       }
     }
     return b;

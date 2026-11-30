@@ -13,6 +13,11 @@
 //   rectangle or hipped on any other outline; **one MarkovJunior program** a kind and a slope (`roofXml`) raises the roof level by level on
 //   a crop of the complex (a voxel of roof where all under it is roof or solid), with the chimneys and the dormers its typology asks.
 //
+// - **The ornaments of a typology** (T616, ADR-0316: the Victorian London of orichalcum): the facades lay out the clock's dial on the top
+//   storey, the gears and flywheels between two bays, the copper pipes from a storey to the next (`clockOf`, `layGears`, `layPipes`); the
+//   roofs grow the iron stacks of a works in their program and lay the lantern on a dome's crown (`crownLantern`); never on the ground
+//   storey, before a floor a body stands on or over a door.
+//
 // Both run in the engine within the world's limits (`FORM_LIMITS`), under the contract's semantics; what they write is only look: a body's
 // way is decided by the bricks and proved by the kernel's walk on the voxels they leave (complex.ts).
 

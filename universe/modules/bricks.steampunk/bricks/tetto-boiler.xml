@@ -2,8 +2,8 @@
      tools/bricks/seme.ts from its builder; B is the air. The kernel runs it and reads its faces from the voxels (src/kernel/bricks.ts). -->
 <sequence values="BRJU" size="32 32 32" name="tetto-boiler">
   <color symbol="R" value="cbbfae" name="lastrico"/>
-  <color symbol="J" value="4a4a4a" name="metallo"/>
-  <color symbol="U" value="5b8aa0" name="pannello"/>
+  <color symbol="J" value="3a3430" name="metallo"/>
+  <color symbol="U" value="b06a34" name="pannello"/>
   <box at="15.5 15.5 0" size="32 32 2" color="R"/>
   <box at="9.5 15.5 2" size="2 10 4" color="J"/>
   <box at="22.5 15.5 2" size="2 10 4" color="J"/>

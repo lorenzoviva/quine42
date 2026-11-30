@@ -320,5 +320,6 @@ se una decisione cambia, se ne scrive uno nuovo che sostituisce il precedente (e
 | [0313](0313-il-lotto-di-un-luogo-e-un-quartiere.md) | Il lotto di un luogo è un quartiere: almeno due edifici, la torre a sé | accettato |
 | [0314](0314-il-sottosuolo-del-complesso.md) | Il sottosuolo del complesso nel gioco: la massa del sottosuolo come programma, i giunti, la terra per colonna, il tombino | accettato |
 | [0315](0315-il-motivo-quando-l-onda-di-una-massa-non-si-chiude.md) | Il motivo quando l'onda di una massa non si chiude: i vani che la contraddicono | accettato |
+| [0316](0316-la-londra-vittoriana-di-orichalcum.md) | La Londra vittoriana di orichalcum: le schiere, il ferro e gli ornamenti delle tipologie | accettato |
 
 Modello: copia un ADR esistente, numero successivo; nella riga qui solo il titolo e lo stato in poche parole (es. `accettato`, `sostituito da NNNN`).

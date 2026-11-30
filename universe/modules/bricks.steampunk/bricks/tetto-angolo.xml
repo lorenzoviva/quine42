@@ -1,9 +1,9 @@
 <!-- Brick "tetto-angolo" of the structural set of steampunk (T591): 1 × 1 × 1 bays of 32 × 32 × 32 voxels, written by
      tools/bricks/seme.ts from its builder; B is the air. The kernel runs it and reads its faces from the voxels (src/kernel/bricks.ts). -->
-<sequence values="BCRY" size="32 32 32" name="tetto-angolo">
-  <color symbol="C" value="3a3a3a" name="cornice"/>
+<sequence values="BRYA" size="32 32 32" name="tetto-angolo">
   <color symbol="R" value="cbbfae" name="lastrico"/>
-  <color symbol="Y" value="2a2a2a" name="ringhiera"/>
+  <color symbol="Y" value="26221e" name="ringhiera"/>
+  <color symbol="A" value="b08a3a" name="antenna"/>
   <box at="15.5 15.5 0" size="32 32 2" color="R"/>
   <box at="1 0 2" size="1 1 5" color="Y"/>
   <box at="5 0 2" size="1 1 5" color="Y"/>
@@ -39,6 +39,6 @@
   <box at="31 23 4" size="1 3 1" color="Y"/>
   <box at="31 27 4" size="1 3 1" color="Y"/>
   <box at="31 30 4" size="1 1 1" color="Y"/>
-  <box at="15.5 0.5 7" size="32 2 1" color="C"/>
-  <box at="30.5 16.5 7" size="2 30 1" color="C"/>
+  <box at="15.5 0.5 7" size="32 2 1" color="A"/>
+  <box at="30.5 16.5 7" size="2 30 1" color="A"/>
 </sequence>

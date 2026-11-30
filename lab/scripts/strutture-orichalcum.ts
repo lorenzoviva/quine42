@@ -4,7 +4,7 @@
 // gears, the pipes, the iron stacks), then photographed as the typologies did (lab/strutture-modulari/tipologie/foto, T593). No calls to a
 // model; what it writes is in lab/strutture-modulari/orichalcum/.
 //
-//   npx vite-node lab/scripts/strutture-orichalcum.ts -- [--foto dopo] [--semi 12] [--json lab/strutture-modulari/orichalcum/misure-dopo.json]
+//   npx vite-node lab/scripts/strutture-orichalcum.ts -- [--foto dopo [--dettagli]] [--semi 12] [--tessuti 3] [--json lab/strutture-modulari/orichalcum/misure-dopo.json]
 //   npx vite-node lab/scripts/strutture-orichalcum.ts -- --da a9097d45 --foto prima --json …/misure-prima.json   the module of a commit
 
 import { execFileSync } from 'node:child_process';
@@ -62,7 +62,9 @@ function counted(r: ComplexResult) {
     chimneys: r.roofs.chimneys,
     dormers: r.roofs.dormers,
     balconies: r.facades.balconies,
-    voxels: { clock: voxels('quadrante', 'lancette'), gears: voxels('ingranaggio'), pipes: voxels('tubo'), stacks: voxels('ciminiera', 'cerchio della ciminiera'), dome: voxels('cupola'), lantern: voxels('lanterna'), timber: voxels('travi') },
+    // The ornaments of the typologies (T616): what the passes laid out, and the voxels of their colours.
+    ornaments: { ...(r.facades.ornaments ?? { clocks: 0, gears: 0, pipes: 0 }), stacks: r.roofs.stacks ?? 0, lanterns: r.roofs.lanterns ?? 0 },
+    voxels: { dial: voxels('quadrante di vetro', 'quadrante'), brass: voxels('ingranaggio'), pipes: voxels('tubo'), stacks: voxels('ciminiera', 'cerchio della ciminiera'), dome: voxels('cupola'), lantern: voxels('lanterna'), timber: voxels('travi') },
     proof: { both: r.info.proof.both, onlyGraph: r.info.proof.onlyGraph.length, groundOut: r.info.proof.groundOut.length },
     seed: r.info.seed,
     problems: r.info.problems ?? [],
@@ -128,6 +130,12 @@ if (photos) {
       fs.writeFileSync(path.join(here, 'foto', `${photos}-${spec.name}.png`), png(sheet([shrink(shot(r, 0), 760), shrink(shot(r, 2), 760)], 1, 10, bg)));
       fs.writeFileSync(path.join(here, 'foto', `${photos}-${spec.name}-intero.png`), png(sheet([shot(r, 0)], 1, 10, bg)));
     }
+  }
+  // The details: the front of the lot at two seeds (three pixels a voxel) and of the block at its first (two).
+  if (args.includes('--dettagli')) {
+    const close = (r: ComplexResult, px: number) => render(r.grid, r.palette, 2, { ...DEFAULT_RENDER, px, top: px, front: px });
+    for (const seed of [1, 3]) if (massings.some((m) => m.name === 'lot')) fs.writeFileSync(path.join(here, 'foto', `${photos}-dettaglio-lot-${seed}.png`), png(close(buildComplex(mod, files, 'lot', seed), 3)));
+    if (massings.some((m) => m.name === 'block')) fs.writeFileSync(path.join(here, 'foto', `${photos}-dettaglio-block-1.png`), png(close(buildComplex(mod, files, 'block', 1), 2)));
   }
   console.log(`foto in ${path.join(here, 'foto')}`);
 }

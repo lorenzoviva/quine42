@@ -4,7 +4,7 @@
   "kind": "data",
   "version": "0.1.0",
   "origin": "seme",
-  "description": "Le stanze, la tromba delle scale, i soppalchi di ferro, la scala d’emergenza di ferro scuro, i cortili e i terrazzi delle officine: la struttura soltanto.",
+  "description": "Le stanze delle case strette a schiera, la tromba delle scale, i soppalchi di ferro, la scala d’emergenza di ferro scuro, i terrazzini con la ringhiera di ferro, i ponti ad arco di ferro battuto, i cortili: la struttura soltanto.",
   "bricks": {
     "setting": "steampunk",
     "storey": 34,
@@ -75,11 +75,11 @@
       },
       "Y": {
         "name": "ringhiera",
-        "color": "2a2a2a"
+        "color": "26221e"
       },
       "A": {
         "name": "antenna",
-        "color": "e8e8e8"
+        "color": "b08a3a"
       },
       "p": {
         "name": "panni stesi",
@@ -123,11 +123,11 @@
       },
       "J": {
         "name": "metallo",
-        "color": "4a4a4a"
+        "color": "3a3430"
       },
       "U": {
         "name": "pannello",
-        "color": "5b8aa0"
+        "color": "b06a34"
       }
     },
     "bricks": [

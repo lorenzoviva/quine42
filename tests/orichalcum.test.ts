@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { bundledFiles } from '../src/kernel/bundle';
 import { BAY, brickModules, structuralSet } from '../src/kernel/bricks';
 import { buildComplex, complexModules, moduleFiles, runMassing, typologiesErrors, typologyErrors, type ComplexModule, type ComplexResult, type TypologySpec } from '../src/kernel/complex';
-import { measureMassing, premisesFor } from '../src/kernel/massing';
+import { measureMassing, premisesFor, proveMassing } from '../src/kernel/massing';
 import { walkIn } from '../src/kernel/forms';
 import { BRICK_VPT } from '../src/kernel/bricks';
 import { DX, DY } from '../src/mj/wfc';
@@ -73,11 +73,14 @@ describe('il set dello steampunk (T616)', () => {
     // The terrace's edge: iron posts and rails, the brass handrail, in the steampunk; the parapet of masonry in neapolis.
     expect(letterAt('steampunk', 'tetto-bordo', 1, 0, 3)).toBe('Y');
     expect(letterAt('steampunk', 'tetto-bordo', 2, 0, 3)).toBe('.');
-    expect(letterAt('steampunk', 'tetto-bordo', 2, 0, 7)).toBe('C');
+    expect(letterAt('steampunk', 'tetto-bordo', 2, 0, 7)).toBe('A');
     expect(letterAt('neapolis', 'tetto-bordo', 2, 0, 3)).toBe('W');
     // The bridge: a deck of iron plates under an arch; neapolis keeps T543's slab.
     expect(letterAt('steampunk', 'ponte', 16, 16, 0)).toBe('J');
-    expect(letterAt('steampunk', 'ponte', 0, 16, 14)).toBe('C');
+    expect(letterAt('steampunk', 'ponte', 0, 16, 14)).toBe('A');
+    // The brass, the copper and the iron of the steampunk's set, its own colours.
+    const steamLetters = JSON.parse(bundledFiles[`${steam.dir}manifest.json`]).bricks.letters;
+    expect([steamLetters.A.color, steamLetters.U.color, steamLetters.J.color]).toEqual(['b08a3a', 'b06a34', '3a3430']);
     expect(letterAt('neapolis', 'ponte', 16, 16, 0)).toBe('F');
     // The turret's lid of the terrace's iron, the roofs without solar panels (a Victorian London).
     expect(letterAt('steampunk', 'torrino', 16, 16, 31)).toBe('R');
@@ -108,6 +111,13 @@ describe('le schiere di orichalcum (T616)', () => {
         expect(r.buildings.filter((b) => b.typology.id === 'torre-orologio').reduce((k, b) => k + (b.columns.length === 9 ? 1 : 0), 0)).toBeLessThanOrEqual(1);
       }
     expect(touching / n).toBeGreaterThan(0.6);
+  });
+
+  it('reggono il collaudo di una massa: le premesse sui sei semi, l’onda che si chiude da sé ai tre semi, il cammino del kernel', { timeout: 180_000 }, () => {
+    for (const name of ['lot', 'block']) {
+      const spec = steam.massings.find((m) => m.name === name)!;
+      expect(proveMassing(steam, files, spec, files[steam.dir + spec.program], { weave: true }).errors, name).toEqual([]);
+    }
   });
 
   it('si tessono al loro seme, col cammino del kernel: il pian terreno raggiunto, i muri di confine interi', { timeout: 120_000 }, () => {

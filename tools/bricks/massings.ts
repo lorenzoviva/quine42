@@ -8,8 +8,9 @@
 //   different heights at least on every lot (T615); on lots of their own the brutalist villa with its annexes and the tower of ten storeys
 //   (D4 A: a tower on the lot of one place, beside the blocks; the only massing with one building, T615).
 // - `aurora` (medieval): never more than three storeys, small houses never stuck together, apart by a lane or a garden; pitched roofs.
-// - `steampunk` (orichalcum): in between, footprints of 3 × 3 and 3 × 4 bays apart by a lane or a yard, two to four storeys, the turret on
-//   some of them.
+// - `steampunk` (orichalcum; T616, ADR-0316: the Victorian London): fronts of narrow houses on the streets, two bays wide, touching in a
+//   row, two to four storeys of heights that differ from house to house, the corner tower with its dome at the end of a row (one a complex),
+//   the twins apart by a lane with the iron bridge between their terraces, the fire escapes of iron in the yards behind.
 
 import type { Setting } from './builders';
 
@@ -613,7 +614,9 @@ export const TYPOLOGIES: Record<Setting, ToolTypology[]> = { neapolis: [...NEAPO
 export const OUTSIDE: Record<Setting, Record<string, string>> = {
   neapolis: { r: '6a6866', c: '8f8c86', l: '9e9a92', g: '6f9a4a', f: '3a3a3a', W: 'cbbfae', T: 'cbbfae', F: 'a89880', C: 'e6cf96', R: 'cbbfae', N: '2e2a26', k: 'cbbfae', Q: 'cbbfae' },
   aurora: { r: '9a8a70', c: 'a8977a', l: 'a08c6c', g: '6f9a4a', f: '6b4a2e', W: 'ddd3bf', T: 'ddd3bf', F: 'a89880', C: '5a3a22', R: 'cbbfae', N: '2e2a26', k: 'ddd3bf', Q: 'ddd3bf' },
-  steampunk: { r: '6e6a66', c: '7e7872', l: '76706a', g: '5f7f45', f: '2e2e2e', W: '7a5a4a', T: '7a5a4a', F: 'a89880', C: '3a3a3a', R: 'cbbfae', N: '2e2a26', k: '7a5a4a', Q: '7a5a4a' },
+  // The steampunk's metals (T616): the brass of the handrails, of the bridges' arches and of the vanes (`A`), the copper of the boilers and
+  // of the stacks' bands (`U`), the dark iron of the decks, the stairs and the stacks (`J`), the wrought iron of the railings (`Y`).
+  steampunk: { r: '6e6a66', c: '7e7872', l: '76706a', g: '5f7f45', f: '2e2e2e', W: '7a5a4a', T: '7a5a4a', F: 'a89880', C: '3a3a3a', R: 'cbbfae', N: '2e2a26', k: '7a5a4a', Q: '7a5a4a', A: 'b08a3a', U: 'b06a34', J: '3a3430', Y: '26221e' },
 };
 
 /** The height of a storey of each setting's complexes, in voxels (D3 A: per universe; the steampunk's a touch taller). */

@@ -20,7 +20,7 @@ const TITLES: Record<Setting, string> = {
 const DESCRIPTIONS: Record<Setting, string> = {
   neapolis: 'Le stanze, i corridoi, la tromba delle scale, i soppalchi, i portici, i cortili, i giardini e i terrazzi dei palazzi di Neapolis: la struttura soltanto, l’aspetto lo dà la tipologia di ogni edificio.',
   aurora: 'Le stanze, la tromba delle scale, i soppalchi di legno, il profferlo, i vialetti e i giardini col recinto delle case di Aurora: la struttura soltanto.',
-  steampunk: 'Le stanze, la tromba delle scale, i soppalchi di ferro, la scala d’emergenza di ferro scuro, i cortili e i terrazzi delle officine: la struttura soltanto.',
+  steampunk: 'Le stanze delle case strette a schiera, la tromba delle scale, i soppalchi di ferro, la scala d’emergenza di ferro scuro, i terrazzini con la ringhiera di ferro, i ponti ad arco di ferro battuto, i cortili: la struttura soltanto.',
 };
 
 /** The voxels of a block as boxes of one letter: x runs, then rows of equal runs, then layers of equal rectangles. */

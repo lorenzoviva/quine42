@@ -1,0 +1,310 @@
+{
+ "lot": {
+  "seeds": 12,
+  "buildings": {
+   "1": 12
+  },
+  "single": 12,
+  "touching": 0,
+  "storeys": {
+   "min": 2,
+   "max": 4
+  },
+  "footprint": {
+   "min": 9,
+   "max": 12
+  },
+  "premises": {
+   "storeys": {
+    "min": 2,
+    "max": 4
+   },
+   "footprint": {
+    "max": 16
+   },
+   "touching": {
+    "max": 0
+   }
+  },
+  "broken": [],
+  "woven": [
+   {
+    "buildings": 1,
+    "typologies": {
+     "mattoni-rossi": 1
+    },
+    "bridges": 0,
+    "outdoorStairs": 0,
+    "terraces": 7,
+    "roofs": {
+     "terrace": 1
+    },
+    "chimneys": 0,
+    "dormers": 0,
+    "balconies": 0,
+    "ornaments": {
+     "clocks": 0,
+     "gears": 0,
+     "pipes": 0,
+     "stacks": 0,
+     "lanterns": 0
+    },
+    "voxels": {
+     "dial": 0,
+     "brass": 0,
+     "pipes": 0,
+     "stacks": 0,
+     "dome": 0,
+     "lantern": 0,
+     "timber": 0
+    },
+    "proof": {
+     "both": 43,
+     "onlyGraph": 0,
+     "groundOut": 0
+    },
+    "seed": 1,
+    "problems": [],
+    "ms": 1733
+   },
+   {
+    "buildings": 1,
+    "typologies": {
+     "ferro-vetro": 1
+    },
+    "bridges": 0,
+    "outdoorStairs": 0,
+    "terraces": 12,
+    "roofs": {
+     "pitched-x": 1
+    },
+    "chimneys": 1,
+    "dormers": 0,
+    "balconies": 0,
+    "ornaments": {
+     "clocks": 0,
+     "gears": 0,
+     "pipes": 0,
+     "stacks": 0,
+     "lanterns": 0
+    },
+    "voxels": {
+     "dial": 0,
+     "brass": 0,
+     "pipes": 0,
+     "stacks": 0,
+     "dome": 0,
+     "lantern": 0,
+     "timber": 0
+    },
+    "proof": {
+     "both": 46,
+     "onlyGraph": 0,
+     "groundOut": 0
+    },
+    "seed": 2,
+    "problems": [],
+    "ms": 1486
+   },
+   {
+    "buildings": 1,
+    "typologies": {
+     "mattoni-bruni": 1
+    },
+    "bridges": 0,
+    "outdoorStairs": 0,
+    "terraces": 12,
+    "roofs": {
+     "hipped": 1
+    },
+    "chimneys": 3,
+    "dormers": 0,
+    "balconies": 0,
+    "ornaments": {
+     "clocks": 0,
+     "gears": 0,
+     "pipes": 0,
+     "stacks": 0,
+     "lanterns": 0
+    },
+    "voxels": {
+     "dial": 0,
+     "brass": 0,
+     "pipes": 0,
+     "stacks": 0,
+     "dome": 0,
+     "lantern": 0,
+     "timber": 0
+    },
+    "proof": {
+     "both": 35,
+     "onlyGraph": 0,
+     "groundOut": 0
+    },
+    "seed": 3,
+    "problems": [],
+    "ms": 1527
+   }
+  ]
+ },
+ "block": {
+  "seeds": 12,
+  "buildings": {
+   "4": 12
+  },
+  "single": 0,
+  "touching": 0,
+  "storeys": {
+   "min": 2,
+   "max": 4
+  },
+  "footprint": {
+   "min": 9,
+   "max": 12
+  },
+  "premises": {
+   "storeys": {
+    "min": 2,
+    "max": 4
+   },
+   "footprint": {
+    "max": 16
+   },
+   "touching": {
+    "max": 0
+   }
+  },
+  "broken": [],
+  "woven": [
+   {
+    "buildings": 3,
+    "typologies": {
+     "ferro-vetro": 1,
+     "mattoni-rossi": 1,
+     "albergo-ghisa": 1
+    },
+    "bridges": 0,
+    "outdoorStairs": 2,
+    "terraces": 40,
+    "roofs": {
+     "pitched-y": 2,
+     "terrace": 1,
+     "hipped": 1
+    },
+    "chimneys": 4,
+    "dormers": 0,
+    "balconies": 22,
+    "ornaments": {
+     "clocks": 0,
+     "gears": 0,
+     "pipes": 0,
+     "stacks": 0,
+     "lanterns": 0
+    },
+    "voxels": {
+     "dial": 0,
+     "brass": 0,
+     "pipes": 0,
+     "stacks": 0,
+     "dome": 0,
+     "lantern": 0,
+     "timber": 0
+    },
+    "proof": {
+     "both": 137,
+     "onlyGraph": 0,
+     "groundOut": 0
+    },
+    "seed": 1,
+    "problems": [],
+    "ms": 5920
+   },
+   {
+    "buildings": 4,
+    "typologies": {
+     "mattoni-bruni": 2,
+     "ferro-vetro": 1,
+     "albergo-ghisa": 1
+    },
+    "bridges": 0,
+    "outdoorStairs": 2,
+    "terraces": 35,
+    "roofs": {
+     "terrace": 2,
+     "pitched-x": 1,
+     "hipped": 1
+    },
+    "chimneys": 3,
+    "dormers": 0,
+    "balconies": 11,
+    "ornaments": {
+     "clocks": 0,
+     "gears": 0,
+     "pipes": 0,
+     "stacks": 0,
+     "lanterns": 0
+    },
+    "voxels": {
+     "dial": 0,
+     "brass": 0,
+     "pipes": 0,
+     "stacks": 0,
+     "dome": 0,
+     "lantern": 0,
+     "timber": 0
+    },
+    "proof": {
+     "both": 123,
+     "onlyGraph": 0,
+     "groundOut": 0
+    },
+    "seed": 2,
+    "problems": [],
+    "ms": 5131
+   },
+   {
+    "buildings": 4,
+    "typologies": {
+     "mattoni-rossi": 1,
+     "ferro-vetro": 2,
+     "mattoni-bruni": 1
+    },
+    "bridges": 0,
+    "outdoorStairs": 2,
+    "terraces": 35,
+    "roofs": {
+     "terrace": 2,
+     "pitched-x": 1,
+     "pitched-y": 1
+    },
+    "chimneys": 2,
+    "dormers": 0,
+    "balconies": 0,
+    "ornaments": {
+     "clocks": 0,
+     "gears": 0,
+     "pipes": 0,
+     "stacks": 0,
+     "lanterns": 0
+    },
+    "voxels": {
+     "dial": 0,
+     "brass": 0,
+     "pipes": 0,
+     "stacks": 0,
+     "dome": 0,
+     "lantern": 0,
+     "timber": 0
+    },
+    "proof": {
+     "both": 130,
+     "onlyGraph": 0,
+     "groundOut": 0
+    },
+    "seed": 3,
+    "problems": [],
+    "ms": 5000
+   }
+  ]
+ }
+}
