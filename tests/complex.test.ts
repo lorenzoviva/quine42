@@ -48,7 +48,7 @@ describe('il formato: le masse e le tipologie accanto al set, nel modulo (D9)', 
     expect(modules.map((m) => m.setting)).toEqual(['aurora', 'neapolis', 'steampunk']);
     expect(mod('neapolis').massings.map((m) => `${m.name}:${m.ground}:${m.layers}`)).toEqual(['lot:lot:5', 'villa:lot:4', 'tower:lot:11', 'block:block:5', 'station:lot:5']);
     expect(mod('aurora').massings.map((m) => m.ground)).toEqual(['lot', 'block', 'lot']);
-    expect(modules.map((m) => m.typologies.length)).toEqual([6, 12, 5]);
+    expect(modules.map((m) => m.typologies.length)).toEqual([6, 12, 6]);
     expect(modules.map((m) => m.storey)).toEqual([32, 32, 34]);
     for (const m of modules) for (const t of m.typologies) expect(['dwelling', 'shop', 'tavern', 'saloon', 'bar', 'restaurant', 'inn']).toContain(t.use);
     const v = new Validator({ check: () => undefined } as never);
@@ -73,14 +73,34 @@ describe('il formato: le masse e le tipologie accanto al set, nel modulo (D9)', 
   });
 });
 
-/** Whether a passage joins two bays of two buildings (the party wall forbids it). */
+/**
+ * Whether a passage joins two bays of two buildings (the party wall forbids it): two rooms of two buildings side by side with a way through
+ * the walls between them, four voxels of air across both walls from the floor up to a body's head, along four voxels at least (T616: the
+ * houses of a row touch, their party walls whole; before, two rooms side by side were taken for a passage, T615's doubt).
+ */
 function crossings(r: ComplexResult): string[] {
+  const g = r.grid, S = r.info.storey, base = r.info.under?.base ?? 0;
+  const air = (x: number, y: number, z: number) => x < 0 || y < 0 || z < 0 || x >= g.X || y >= g.Y || z >= g.Z || g.cells[x + y * g.X + z * g.X * g.Y] === 0;
+  const through = (at: [number, number, number], d: number) => {
+    const z0 = base + at[2] * S + 3;
+    let run = 0;
+    for (let t = 0; t < BAY; t++) {
+      let open = true;
+      for (let k = -2; k < 2 && open; k++) {
+        const [x, y] = d % 2 === 0 ? [(at[0] + (d === 0 ? 1 : 0)) * BAY + k, at[1] * BAY + t] : [at[0] * BAY + t, (at[1] + (d === 1 ? 1 : 0)) * BAY + k];
+        for (let z = z0; z < z0 + 20 && open; z++) if (!air(x, y, z)) open = false;
+      }
+      run = open ? run + 1 : 0;
+      if (run >= 4) return true;
+    }
+    return false;
+  };
   return r.info.record.bays.flatMap((b) => {
     if (b.building === undefined) return [];
     const out: string[] = [];
     for (let d = 0; d < 4; d++) {
       const o = r.info.record.bays.find((q) => q.at[0] === b.at[0] + DX[d] && q.at[1] === b.at[1] + DY[d] && q.at[2] === b.at[2]);
-      if (o?.building !== undefined && o.building !== b.building && b.room !== undefined && o.room !== undefined && r.info.record.rooms[b.room].building !== r.info.record.rooms[o.room].building) out.push(`${b.at} ${o.at}`);
+      if (o?.building !== undefined && o.building !== b.building && b.room !== undefined && o.room !== undefined && r.info.record.rooms[b.room].building !== r.info.record.rooms[o.room].building && through(b.at, d)) out.push(`${b.at} ${o.at}`);
     }
     return out;
   });
@@ -92,7 +112,8 @@ describe('il complesso sul lotto di un luogo', () => {
       const r = complex(setting, 'lot');
       const m = mod(setting);
       // neapolis has its underground (T612): the grid goes down by its two layers.
-      expect([r.grid.X, r.grid.Y, r.grid.Z], setting).toEqual([224, 224, 5 * m.storey + (setting === 'neapolis' ? UNDER_BASE : 0)]);
+      // The steampunk's lot has six layers (T616: the room of the domes and of the iron stacks over four storeys).
+      expect([r.grid.X, r.grid.Y, r.grid.Z], setting).toEqual([224, 224, m.massings.find((x) => x.name === 'lot')!.layers * m.storey + (setting === 'neapolis' ? UNDER_BASE : 0)]);
       expect(r.info.under?.base, setting).toBe(setting === 'neapolis' ? UNDER_BASE : undefined);
       expect(r.info.buildings.length, setting).toBeGreaterThan(0);
       for (const b of r.info.buildings) expect(m.typologies.map((t) => t.id)).toContain(b.typology);
@@ -175,7 +196,7 @@ describe("l'altezza dei piani dell'universo (D3 A)", () => {
   it('lo steampunk ha i piani di 34 voxel, e un borgo di aurora a 40 regge il collaudo', () => {
     const s = complex('steampunk', 'lot');
     expect(s.info.storey).toBe(34);
-    expect(s.grid.Z).toBe(170);
+    expect(s.grid.Z).toBe(6 * 34);
     const a = complex('aurora', 'lot', 1, 40);
     expect(a.info.storey).toBe(40);
     expect(a.grid.Z).toBe(200);

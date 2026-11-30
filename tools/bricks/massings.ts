@@ -8,8 +8,9 @@
 //   different heights at least on every lot (T615); on lots of their own the brutalist villa with its annexes and the tower of ten storeys
 //   (D4 A: a tower on the lot of one place, beside the blocks; the only massing with one building, T615).
 // - `aurora` (medieval): never more than three storeys, small houses never stuck together, apart by a lane or a garden; pitched roofs.
-// - `steampunk` (orichalcum): in between, footprints of 3 × 3 and 3 × 4 bays apart by a lane or a yard, two to four storeys, the turret on
-//   some of them.
+// - `steampunk` (orichalcum; T616, ADR-0317: the Victorian London): fronts of narrow houses on the streets, two bays wide, touching in a
+//   row, two to four storeys of heights that differ from house to house, the corner tower with its dome at the end of a row (one a complex),
+//   the twins apart by a lane with the iron bridge between their terraces, the fire escapes of iron in the yards behind.
 
 import type { Setting } from './builders';
 
@@ -226,67 +227,158 @@ export function auroraXml(draw: Draw, o: { houses: number; storeys: number; stai
 }
 
 /**
- * The workshops of steampunk: 3 × 3 and 3 × 4 footprints apart by a lane or a yard, two to four storeys, the turret on some; the fire escape
- * of dark iron against the brick of `escapes` of them, to a door on the first storey (T593: the wave no longer scatters it in the yards).
+ * The letters of the steampunk's houses (T616): the rooms of a house of two, three, four storeys (`b c d`, also its class on the layer of the
+ * buildings), the landing and the flights of its core without the turret (`i a`, `m v`, `p w`) and with it (`e r`, `f s`, `g t`); the corner
+ * tower's rooms, landing and flights (`n E D`). Never `x u z Z L`: the fire escape's and the lanes'.
  */
-export function steampunkXml(draw: Draw, o: { buildings: number; storeys: number; escapes: number }): string {
-  const choice = choiceXml(draw, ['b', 'c', 'd']);
-  const LAND = 'efgimp', FLIGHT = 'rstavw'; // never x u z Z L: the fire escape's
-  const kinds: Array<{ h: string; n: number; land: string; flight: string; turret: boolean }> = [];
-  ['b', 'c', 'd'].forEach((h, i) => {
-    kinds.push({ h, n: i + 2, land: LAND[i], flight: FLIGHT[i], turret: true });
-    kinds.push({ h, n: i + 2, land: LAND[i + 3], flight: FLIGHT[i + 3], turret: false });
-  });
-  const place: string[] = [];
-  const escapes: string[] = [];
-  for (const k of kinds) {
-    escapes.push(placeRule([k.h.repeat(3), k.land + k.h.repeat(2), k.flight + k.h.repeat(2), k.h.repeat(3)], 1, 1));
-    escapes.push(placeRule([k.h.repeat(3), k.land + k.h.repeat(2), k.flight + k.h.repeat(2)], 1, 2));
+const HOUSE = [
+  { h: 'b', n: 2, land: 'i', flight: 'a', landT: 'e', flightT: 'r' },
+  { h: 'c', n: 3, land: 'm', flight: 'v', landT: 'f', flightT: 's' },
+  { h: 'd', n: 4, land: 'p', flight: 'w', landT: 'g', flightT: 't' },
+] as const;
+const TOWER = { h: 'n', land: 'E', flight: 'D' } as const;
+
+/**
+ * A layout of the steampunk (T616): rows of cells, a cell a token separated by spaces — `1`-`3` a room of the house with that index, and after
+ * the index `<` the landing and `[` the flights of its core (`>` `]` with the turret: the house's roof a terrace), `n E D` the tower's room,
+ * landing and flights, `L` a lane between two houses (where a bridge may cross), `.` a bay that stays free — on a footprint whose first row
+ * gives onto a street or the ring (the front) and whose border is free (a street, the ring, a lane, a free bay: never another building's).
+ */
+type Layout = string[];
+
+/** The rule that places a layout with the houses of the given heights (an index into `HOUSE` for each house of it). */
+function layoutRule(rows: Layout, heights: readonly number[], p = 1): string {
+  const cells = rows.map((r) => r.split(' '));
+  const h = cells.length, w = cells[0].length;
+  const inn: string[] = [], out: string[] = [];
+  for (let y = 0; y < h + 2; y++) {
+    let r = '', o = '';
+    for (let x = 0; x < w + 2; x++) {
+      if (!(x > 0 && y > 0 && x <= w && y <= h)) {
+        // The front on a street or on the ring (T616: a shop's door, the portone, the front facade), the rest free.
+        r += y === 0 ? '[SO]' : '[USOL]';
+        o += '*';
+        continue;
+      }
+      const t = cells[y - 1][x - 1];
+      r += 'U';
+      const k = /^[123]/.test(t) ? HOUSE[heights[Number(t[0]) - 1]] : undefined;
+      if (k) o += t[1] === '<' ? k.land : t[1] === '[' ? k.flight : t[1] === '>' ? k.landT : t[1] === ']' ? k.flightT : k.h;
+      else o += t === '.' ? '*' : t;
+    }
+    inn.push(r), out.push(o);
   }
-  for (const k of kinds) {
-    const w34 = k.n >= 3 ? 0.5 : 0.25, w33 = k.n === 2 ? 0.4 : 0.3;
-    const t = k.turret ? 0.45 : 0.55;
-    place.push(placeRule([k.h.repeat(3), k.land + k.h.repeat(2), k.flight + k.h.repeat(2), k.h.repeat(3)], w34 * t));
-    place.push(placeRule([k.h.repeat(3), k.land + k.h.repeat(2), k.flight + k.h.repeat(2)], w33 * t));
-  }
-  const copy: Record<string, string> = { b: 'b', c: 'c', d: 'd' };
-  for (const k of kinds) (copy[k.land] = k.h), (copy[k.flight] = k.h);
+  return `<rule in="${inn.join('/')}" out="${out.join('/')}"${p === 1 ? '' : ` p="${p}"`}/>`;
+}
+
+/** Every sequence of `n` heights (indices into `HOUSE`) where two houses side by side differ (one building each, never one house of two). */
+function heightRows(n: number): number[][] {
+  const out: number[][] = [];
+  const go = (row: number[]) => {
+    if (row.length === n) return void out.push(row);
+    for (const k of [0, 1, 2]) if (!row.length || row[row.length - 1] !== k) go([...row, k]);
+  };
+  go([]);
+  return out;
+}
+
+/**
+ * The layouts of the steampunk's complexes (T616, the author's of 29/11 and 30/11: the Victorian London with the steampunk details), each a
+ * front of houses on a street with its back to a yard. The houses are narrow, two bays wide and three deep, the core at a side, the bay before
+ * its landing at the front; the houses of a row touch, their heights differ from house to house (two to four storeys). The corner tower,
+ * three bays a side, with its dome and its clocks, ends a row (the accent of a complex, never every building). Two houses apart by a lane,
+ * the same height and their terraces, wait for the bridge of iron between them.
+ */
+const LAYOUTS: Array<{ name: string; rows: Layout; houses: number; twins?: true; mirror?: true; tower?: true }> = [
+  // A row of two, the cores outside (the mirror twins of the Victorian semis): a pair of heights and its mirror are one.
+  { name: 'coppia', rows: ['1 1 2 2', '1< 1 2 2<', '1[ 1 2 2['], houses: 2, mirror: true },
+  // A row of three, the core on the left of each but the last.
+  { name: 'schiera', rows: ['1 1 2 2 3 3', '1< 1 2< 2 3 3<', '1[ 1 2[ 2 3 3['], houses: 3 },
+  // The corner tower at the end of a row of one, its core and the house's here or there (three ways: the accent comes more often).
+  { name: 'torre', rows: ['n n n 1 1', 'E n n 1 1<', 'D n n 1 1['], houses: 1, tower: true },
+  { name: 'torre-casa', rows: ['n n n 1 1', 'E n n 1< 1', 'D n n 1[ 1'], houses: 1, tower: true },
+  { name: 'torre-scala', rows: ['n n n 1 1', 'n n E 1 1<', 'n n D 1 1['], houses: 1, tower: true },
+  // Two houses apart by a lane, the same height, both with their terraces: the bridge's; the cores outside, or by the lane.
+  { name: 'vicolo', rows: ['1 1 L 2 2', '1> 1 L 2 2>', '1] 1 L 2 2]'], houses: 2, twins: true },
+  { name: 'vicolo-dentro', rows: ['1 1 L 2 2', '1 1> L 2> 2', '1 1] L 2] 2'], houses: 2, twins: true },
+];
+
+/**
+ * The massing of the steampunk's complexes (T616): `fronts` layouts where they fit (a lot of a place takes one, a block one a quarter and
+ * more), the fire escapes of iron against `escapes` houses to a door on their first storey, the turret on some cores (their roofs a terrace
+ * with its iron railing, the «terrazzino»), the houses up to their storeys and the tower to `tower` storeys (its roof the slab of its dome),
+ * then up to `bridges` bridges of wrought iron between two terraces at the same height across a lane or a street; the choice of the
+ * typologies once per house (`houses`) and once per tower (`towers`).
+ */
+export function rowsXml(houses: Draw, towers: Draw, o: { fronts: number; escapes: number; bridges: number; tower: number; towerWays: number; turrets: number; storeys: number }): string {
+  const choice = choiceXml(houses, HOUSE.map((k) => k.h));
+  const towerChoice = choiceXml(towers, [TOWER.h], {}, 3);
+  // Under the contract's semantics a `one` draws among its matches alike (a rule's p does not weigh): the layouts are drawn by how many
+  // ways each has to stand, the heights of its houses and its places on the ground; a mirror layout's pair of heights is one way.
+  const rules = (tower: boolean) =>
+    LAYOUTS.filter((l) => (tower ? !l.tower || LAYOUTS.filter((t) => t.tower).indexOf(l) < o.towerWays : !l.tower)).flatMap((l) => {
+      const seqs = l.twins ? [0, 1, 2].map((k) => [k, k]) : heightRows(l.houses).filter((hs) => !l.mirror || hs.join() <= [...hs].reverse().join());
+      return seqs.map((hs) => layoutRule(l.rows, hs, 1));
+    });
+  const rooms = HOUSE.map((k) => k.h).join('') + TOWER.h;
+  const copy: Record<string, string> = { [TOWER.h]: TOWER.h, [TOWER.land]: TOWER.h, [TOWER.flight]: TOWER.h };
+  for (const k of HOUSE) for (const ch of [k.h, k.land, k.flight, k.landT, k.flightT]) copy[ch] = k.h;
   const up: string[] = [];
-  for (const h of ['b', 'c', 'd']) {
-    const n = 'bcd'.indexOf(h) + 2;
-    up.push(`<rule in="${col([h, ...Array(n).fill('A')])}" out="${col(['H', ...Array(n - 1).fill('B'), 'F'])}"/>`);
+  for (const k of HOUSE) {
+    const mid = (ch: string) => Array(Math.max(0, k.n - 2)).fill(ch);
+    up.push(`<rule in="${col([k.h, ...Array(k.n).fill('A')])}" out="${col(['H', ...Array(k.n - 1).fill('B'), 'F'])}"/>`);
+    up.push(`<rule in="${col([k.land, ...Array(k.n).fill('A')])}" out="${col(['q', ...mid('k'), 'j', 'F'])}"/>`);
+    up.push(`<rule in="${col([k.flight, ...Array(k.n).fill('A')])}" out="${col(['Q', ...mid('K'), 'J', 'F'])}"/>`);
+    up.push(`<rule in="${col([k.landT, ...Array(k.n).fill('A')])}" out="${col(['q', ...mid('k'), 'k', 'T'])}"/>`);
+    up.push(`<rule in="${col([k.flightT, ...Array(k.n).fill('A')])}" out="${col(['Q', ...mid('K'), 'K', 'V'])}"/>`);
   }
-  for (const k of kinds) {
-    const mid = Array(Math.max(0, k.n - 2)).fill('k');
-    const midQ = Array(Math.max(0, k.n - 2)).fill('K');
-    up.push(`<rule in="${col([k.land, ...Array(k.n).fill('A')])}" out="${col(['q', ...mid, ...(k.turret ? ['k', 'T'] : ['j', 'F'])])}"/>`);
-    up.push(`<rule in="${col([k.flight, ...Array(k.n).fill('A')])}" out="${col(['Q', ...midQ, ...(k.turret ? ['K', 'V'] : ['J', 'F'])])}"/>`);
-  }
-  return `<sequence values="ASUOYGHBRFqQkKTVjJbcdxuzZL${LAND}${FLIGHT}${choice.symbols}" symmetry="(xy)">
-  <!-- the fire escapes first (T593: the stairs inside, the iron one outside on a few, a door at its head), then the others -->${o.escapes ? `
-  <one steps="${o.escapes}">
-    ${escapes.join('\n    ')}
+  const t = o.tower;
+  const midT = (ch: string) => Array(Math.max(0, t - 2)).fill(ch);
+  return `<sequence values="ASUOYGHBRFqQkKTVjJNxuzZL${rooms}${HOUSE.map((k) => k.land + k.flight + k.landT + k.flightT).join('')}${TOWER.land}${TOWER.flight}${choice.symbols}${towerChoice.symbols}" symmetry="(xy)">
+  <!-- the fronts of houses on the streets, a row, a pair apart by a lane, the corner tower at the end of a row (T616): the first may be the
+       tower's, the others never (one accent a complex) -->
+  <one steps="1">
+    ${rules(true).join('\n    ')}
+  </one>${o.fronts > 1 ? `
+  <one steps="${o.fronts - 1}">
+    ${rules(false).join('\n    ')}
   </one>` : ''}
-  <one steps="${o.buildings}">
-    ${place.join('\n    ')}
+  <!-- the fire escapes of iron against the back or the side of a house, to a door on its first storey; the approach to their foot free -->
+  <one steps="${o.escapes}">
+    <rule in="[${rooms}]UUU" out="*uxL"/>
+    <rule in="[${rooms}]UU[SO]" out="*ux*"/>
   </one>
+  <!-- the turret on some cores: the house's roof a terrace with its iron railing, the «terrazzino» -->
+  <prl steps="1">
+    ${HOUSE.map((k) => `<rule in="${k.land}${k.flight}" out="${k.landT}${k.flightT}" p="${o.turrets}"/>`).join('\n    ')}
+  </prl>
   <prl>
     ${copyRules(copy, o.storeys)}
   </prl>
-  <!-- up, and the fire escape to the first storey -->
+  <!-- up: the houses and the fire escapes to the first storey -->
   <prl>
     ${up.join('\n    ')}
     <rule in="${col(['x', 'A'])}" out="${col(['x', 'z'])}"/>
     <rule in="${col(['u', 'A'])}" out="${col(['u', 'Z'])}"/>
   </prl>
-  <!-- a building whose core has the turret: its roof is a terrace (R), the turret's door opens on it; the others' stay pitched (F) -->
+  <!-- a house whose core has the turret: its roof is a terrace (R), the turret's door opens on it; the others' stay pitched (F) -->
   <all in="TF" out="TR"/>
   <all in="VF" out="VR"/>
   <all in="RF" out="RR"/>
+  <!-- the corner tower, after the terraces (its roof the slab of the dome, never a terrace): ${t} storeys -->
+  <prl>
+    <rule in="${col([TOWER.h, ...Array(t).fill('A')])}" out="${col(['H', ...Array(t - 1).fill('B'), 'F'])}"/>
+    <rule in="${col([TOWER.land, ...Array(t).fill('A')])}" out="${col(['q', ...midT('k'), 'j', 'F'])}"/>
+    <rule in="${col([TOWER.flight, ...Array(t).fill('A')])}" out="${col(['Q', ...midT('K'), 'J', 'F'])}"/>
+  </prl>
+  <!-- the bridges of wrought iron between two terraces at the same height, across a lane or a street, the air on their two sides -->
+  <one in="*A*/RAR/*A*" out="***/RNR/***" steps="${o.bridges}"/>
   <prl in="U" out="Y"/>
   <prl in="O" out="S"/>
   <prl in="L" out="Y"/>
+  <!-- the choice: once per house, once per tower -->
   ${choice.xml}
+  ${towerChoice.xml}
 </sequence>`;
 }
 
@@ -397,7 +489,7 @@ export interface ToolTypology {
   id: string;
   name: string;
   use: 'dwelling' | 'shop' | 'tavern' | 'saloon' | 'bar' | 'restaurant' | 'inn';
-  palette: Record<'wall' | 'wall2' | 'trim' | 'frame' | 'shutter' | 'roof' | 'roof2' | 'terrace' | 'core' | 'slab' | 'accent' | 'sign', string>;
+  palette: Record<'wall' | 'wall2' | 'trim' | 'frame' | 'shutter' | 'roof' | 'roof2' | 'terrace' | 'core' | 'slab' | 'accent' | 'sign', string> & { glass?: string };
   window: 'shutters' | 'framed' | 'ribbon' | 'glazing' | 'small' | 'twin' | 'arched' | 'porthole';
   pitch: 1 | 2 | 0.5;
   sill: number;
@@ -423,6 +515,12 @@ export interface ToolTypology {
   mezzanine?: boolean;
   /** The functions of its rooms (T593), the largest first; absent, the kernel's of its use. */
   rooms?: { ground?: RoomFunction[]; upper?: RoomFunction[] };
+  /** The steampunk's ornaments (T616): the clocks, the gears, the copper pipes, the iron stacks, the lantern on the dome. */
+  clock?: boolean;
+  gears?: boolean;
+  pipes?: boolean;
+  stacks?: number;
+  lantern?: boolean;
 }
 
 type RoomFunction = 'entrance' | 'living' | 'bedroom' | 'kitchen' | 'bathroom' | 'storeroom' | 'shop' | 'tavern' | 'saloon' | 'bar' | 'dining-hall' | 'hotel-room';
@@ -475,14 +573,18 @@ const AURORA: ToolTypology[] = [
 ];
 
 /**
- * The typologies of steampunk (orichalcum): brick and iron, copper roofs gone green, tall chimneys; the mezzanines of metal (the set's), the
- * fire escape of dark iron on the brick (rare: the stairs inside, T593); the hotel of yellow brick with its iron balconies.
+ * The typologies of steampunk (orichalcum; T616, the author's 30/11: the Victorian London with the steampunk details, its reference in
+ * docs/userchats/steampunk-londra-vittoriana.png, never in the game): the narrow houses of the rows, of red-brown brick or of sand plaster
+ * with the beams in sight above the shop, the shop on the ground with its window and its sign, the arched windows ringed with brass, the steep
+ * roofs of dark slate with their dormers; the corner tower with its copper dome; the workshop of dark brick and iron with its glazing; the
+ * hotel of yellow brick and cast iron. The metals brass, copper, bronze and rust; the terraces of the houses decked in iron.
  */
 const STEAMPUNK: ToolTypology[] = [
-  { ...BASE, id: 'mattoni-rossi', name: 'casa di mattoni rossi, alte finestre ad arco cerchiate di ferro, tetto di rame verde', use: 'dwelling', window: 'arched', width: 10, height: 18, sill: 6, cornice: 'plain', plinth: 'stone', roof: 'pitched', slope: 1, texture: 'brick', chimneys: 2, palette: P({ wall: 'a4523a', wall2: '5c5650', trim: '3a3a3a', roof: '5e9e8a', roof2: '4e8a76', frame: '2b2b2b', shutter: '2b2b2b', terrace: '7a6a5a', core: '8e4430', slab: '5c4a3a' }) },
-  { ...BASE, id: 'mattoni-bruni', name: 'officina di mattoni bruni, oblò a due a due, tetto di rame, l’insegna', use: 'shop', window: 'porthole', pitch: 2, width: 9, height: 9, sill: 12, cornice: 'plain', plinth: 'stone', roof: 'hipped', slope: 1, texture: 'brick', chimneys: 3, signs: true, ground: 'shops', palette: P({ wall: '7a4a32', wall2: '4e4842', trim: '2e2e2e', roof: 'b87333', roof2: 'a06428', frame: '2b2b2b', shutter: '2b2b2b', terrace: '6a5a4a', core: '6a3e28', slab: '4e3e30' }) },
-  { ...BASE, id: 'ferro-vetro', name: 'laboratorio di ferro e vetro, vetrate a griglia, mattoni scuri, il bar a terra', use: 'bar', window: 'glazing', width: 20, height: 20, sill: 5, cornice: 'plain', plinth: 'stone', roof: 'pitched', slope: 1, texture: 'brick', chimneys: 1, stairwell: 'strip', rooms: { ground: ['bar', 'kitchen', 'storeroom'] }, palette: P({ wall: '5e4038', wall2: '3e3a36', trim: '262626', roof: '5e9e8a', roof2: '4e8a76', frame: '1e1e1e', shutter: '1e1e1e', terrace: '5a4a3e', core: '503630', slab: '3e3028' }) },
-  { ...BASE, id: 'albergo-ghisa', name: 'albergo di mattoni gialli e ghisa, finestre incorniciate, balconi di ferro a ogni piano, tetto d’ardesia', use: 'inn', window: 'framed', width: 10, height: 16, sill: 7, balconies: 'all', cornice: 'cornice', plinth: 'stone', roof: 'hipped', slope: 1, texture: 'brick', chimneys: 2, signs: true, rooms: { ground: ['tavern', 'kitchen', 'storeroom'] }, palette: P({ wall: 'b89058', wall2: '4e4842', trim: '2b2b2b', roof: '5a5a5e', roof2: '4c4c50', frame: '2b2b2b', shutter: '2b2b2b', terrace: '6a5a4a', core: 'a88050', slab: '4e3e30' }) },
+  { ...BASE, id: 'casa-mattoni', name: 'casa a schiera di mattoni rosso-bruni, finestre ad arco cerchiate d’ottone, la bottega con l’insegna, tetto d’ardesia con gli abbaini', use: 'shop', window: 'arched', width: 10, height: 18, sill: 6, cornice: 'cornice', plinth: 'stone', ground: 'shops', signs: true, roof: 'pitched', slope: 1, dormers: true, texture: 'brick', chimneys: 2, pipes: true, palette: P({ wall: '8a4632', wall2: '5c5048', trim: 'cdb88a', roof: '3e4248', roof2: '353a40', frame: 'c9a24a', shutter: '2f4a3a', terrace: '3a3430', core: '7a3e2c', slab: '4e3e30', accent: 'b08a3a', sign: '24483a', glass: 'e9b955' }) },
+  { ...BASE, id: 'casa-intonaco', name: 'casa a schiera d’intonaco color sabbia, le travi a vista sopra la bottega di mattoni, finestre ad arco, l’insegna, tetto d’ardesia con gli abbaini', use: 'shop', window: 'arched', width: 10, height: 18, sill: 6, cornice: 'plain', plinth: 'brick', ground: 'shops', signs: true, roof: 'pitched', slope: 1, dormers: true, timber: true, texture: 'smooth', chimneys: 1, palette: P({ wall: 'd2b98c', wall2: '8a4a34', trim: 'efe4c8', roof: '3a3e46', roof2: '32363e', frame: '5a3a1e', shutter: '5a3a1e', terrace: '3a3430', core: 'c4ab80', slab: '4e3e30', accent: '4a3424', sign: '6a2420', glass: 'e9b955' }) },
+  { ...BASE, id: 'officina', name: 'officina di mattoni scuri e ferro, vetrate a griglia, l’orologio della fabbrica, gli ingranaggi e i tubi di rame, le ciminiere di ferro', use: 'shop', window: 'glazing', width: 20, height: 20, sill: 5, cornice: 'plain', plinth: 'stone', ground: 'shops', signs: true, roof: 'pitched', slope: 1, texture: 'brick', chimneys: 1, stacks: 2, clock: true, gears: true, pipes: true, stairwell: 'strip', palette: P({ wall: '5e3a2c', wall2: '3a3430', trim: '9a7a44', roof: '4a4e54', roof2: '40444a', frame: '2a2420', shutter: '2a2420', terrace: '3a3430', core: '503024', slab: '3e3028', accent: 'b87333', sign: '3a2a1e', glass: 'e9b955' }) },
+  { ...BASE, id: 'albergo-ghisa', name: 'albergo di mattoni gialli e ghisa, finestre incorniciate, balconi di ferro a ogni piano, tetto d’ardesia con gli abbaini', use: 'inn', window: 'framed', width: 10, height: 16, sill: 7, balconies: 'all', cornice: 'cornice', plinth: 'stone', roof: 'hipped', slope: 1, dormers: true, texture: 'brick', chimneys: 2, signs: true, rooms: { ground: ['tavern', 'kitchen', 'storeroom'] }, palette: P({ wall: 'b89a62', wall2: '4e4842', trim: '2b2622', roof: '3e4248', roof2: '353a40', frame: '2b2622', shutter: '2b2622', terrace: '3a3430', core: 'a88a56', slab: '4e3e30', accent: '7a5a2a', sign: '6a2420', glass: 'e9b955' }) },
+  { ...BASE, id: 'torre-orologio', name: 'torre d’angolo di pietra chiara sul bugnato, finestre ad arco cerchiate d’ottone, gli orologi, gli ingranaggi, la cupola di rame con la lanterna', use: 'dwelling', window: 'arched', width: 10, height: 18, sill: 6, cornice: 'cornice', plinth: 'rusticated', roof: 'dome', slope: 1, texture: 'stone', chimneys: 0, clock: true, gears: true, lantern: true, palette: P({ wall: 'b8a888', wall2: '8a6a50', trim: 'e4d8b4', roof: 'b06a34', roof2: '8a5028', frame: 'c9a24a', shutter: '2f4a3a', terrace: '3a3430', core: 'a89878', slab: '4e3e30', accent: '9a6a24', sign: '6a2420', glass: 'e9b955' }) },
 ];
 
 /**
@@ -512,7 +614,9 @@ export const TYPOLOGIES: Record<Setting, ToolTypology[]> = { neapolis: [...NEAPO
 export const OUTSIDE: Record<Setting, Record<string, string>> = {
   neapolis: { r: '6a6866', c: '8f8c86', l: '9e9a92', g: '6f9a4a', f: '3a3a3a', W: 'cbbfae', T: 'cbbfae', F: 'a89880', C: 'e6cf96', R: 'cbbfae', N: '2e2a26', k: 'cbbfae', Q: 'cbbfae' },
   aurora: { r: '9a8a70', c: 'a8977a', l: 'a08c6c', g: '6f9a4a', f: '6b4a2e', W: 'ddd3bf', T: 'ddd3bf', F: 'a89880', C: '5a3a22', R: 'cbbfae', N: '2e2a26', k: 'ddd3bf', Q: 'ddd3bf' },
-  steampunk: { r: '6e6a66', c: '7e7872', l: '76706a', g: '5f7f45', f: '2e2e2e', W: '7a5a4a', T: '7a5a4a', F: 'a89880', C: '3a3a3a', R: 'cbbfae', N: '2e2a26', k: '7a5a4a', Q: '7a5a4a' },
+  // The steampunk's metals (T616): the brass of the handrails, of the bridges' arches and of the vanes (`A`), the copper of the boilers and
+  // of the stacks' bands (`U`), the dark iron of the decks, the stairs and the stacks (`J`), the wrought iron of the railings (`Y`).
+  steampunk: { r: '6e6a66', c: '7e7872', l: '76706a', g: '5f7f45', f: '2e2e2e', W: '7a5a4a', T: '7a5a4a', F: 'a89880', C: '3a3a3a', R: 'cbbfae', N: '2e2a26', k: '7a5a4a', Q: '7a5a4a', A: 'b08a3a', U: 'b06a34', J: '3a3430', Y: '26221e' },
 };
 
 /** The height of a storey of each setting's complexes, in voxels (D3 A: per universe; the steampunk's a touch taller). */
@@ -546,7 +650,8 @@ function stationOf(setting: Setting, T: ToolTypology[]): ToolMassing {
   const hall = draw(T, { 'stazione-cupola': 1 });
   const hull = setting === 'steampunk' ? undefined : draw(T, { 'stazione-modulo': 1 });
   const xml = stationXml(hall, hull, { modules: hull ? 2 : 0, green: setting === 'aurora', piers: setting === 'aurora' ? 1 : 4 });
-  return { name: 'station', concept: 'una sala della stazione con la cupola', ground: 'lot', layers: 5, weight: 1, file: 'station', xml, body: 'station' };
+  // The hall alone where the setting has no modules of the hull (the steampunk): a building on a lot of its own (T616), as neapolis's tower.
+  return { name: 'station', concept: 'una sala della stazione con la cupola', ground: 'lot', layers: 5, weight: 1, file: 'station', xml, body: 'station', ...(hull ? {} : { landmark: true as const }) };
 }
 
 /**
@@ -557,7 +662,7 @@ function stationOf(setting: Setting, T: ToolTypology[]): ToolMassing {
 export const PREMISES: Record<Setting, MassingPremises> = {
   aurora: { storeys: { max: 3 }, footprint: { max: 12 }, touching: { max: 0 }, green: { min: 0.5 } },
   neapolis: { storeys: { max: 10 }, buildings: { min: 2 } },
-  steampunk: { storeys: { min: 2, max: 4 }, footprint: { max: 16 }, touching: { max: 0 } },
+  steampunk: { storeys: { min: 2, max: 4 }, footprint: { max: 16 }, buildings: { min: 2 } },
 };
 
 /** The massings of a setting, with their programs. */
@@ -583,10 +688,14 @@ export function massingsOf(setting: Setting): ToolMassing[] {
       stationOf(setting, T),
     ];
   }
-  const d = draw(T, { 'mattoni-rossi': 0.35, 'mattoni-bruni': 0.3, 'ferro-vetro': 0.2, 'albergo-ghisa': 0.15 });
+  // The Victorian London of the rows (T616): the houses drawn among the brick, the plaster, the workshop and the hotel; the tower its own.
+  const houses = draw(T, { 'casa-mattoni': 0.35, 'casa-intonaco': 0.3, officina: 0.2, 'albergo-ghisa': 0.15 });
+  const towers = draw(T, { 'torre-orologio': 1 });
   return [
-    { name: 'lot', concept: 'un cortile di officine', ground: 'lot', layers: 5, weight: 1, file: 'workshops-lot', xml: steampunkXml(d, { buildings: 2, storeys: 5, escapes: 0 }) },
-    { name: 'block', concept: 'un quartiere di officine', ground: 'block', layers: 5, weight: 1, file: 'workshops-block', xml: steampunkXml(d, { buildings: 16, storeys: 5, escapes: 2 }) },
+    // The lot of a place is one front on its street (a row, a pair, the tower and its house, two houses and the bridge), the yard behind.
+    { name: 'lot', concept: 'una schiera di case col cortile', ground: 'lot', layers: 6, weight: 1, file: 'rows-lot', xml: rowsXml(houses, towers, { fronts: 1, escapes: 1, bridges: 1, tower: 4, towerWays: 1, turrets: 0.5, storeys: 6 }) },
+    // A block, a front on every quarter of it and the bridges across its streets; the tower a storey lower, its dome under the five layers.
+    { name: 'block', concept: 'un isolato di case a schiera', ground: 'block', layers: 5, weight: 1, file: 'rows-block', xml: rowsXml(houses, towers, { fronts: 8, escapes: 3, bridges: 4, tower: 3, towerWays: 3, turrets: 0.5, storeys: 5 }) },
     stationOf(setting, T),
   ];
 }
@@ -609,7 +718,7 @@ export const QUARTERS: Record<Setting, QuarterSpec[]> = {
     { name: 'contrada', concept: 'la contrada delle case di pietra', massings: { lot: 0.7, block: 0.3 }, typologies: { pietra: 0.6, 'graticcio-ocra': 0.2, 'intonaco-rosa': 0.2 } },
   ],
   steampunk: [
-    { name: 'fabbriche', concept: 'il quartiere delle fabbriche', massings: { lot: 0.5, block: 0.5 }, typologies: { 'mattoni-bruni': 0.45, 'ferro-vetro': 0.35, 'mattoni-rossi': 0.2 } },
-    { name: 'viali', concept: 'i viali degli alberghi', massings: { lot: 0.5, block: 0.5 }, typologies: { 'albergo-ghisa': 0.4, 'mattoni-rossi': 0.4, 'ferro-vetro': 0.2 } },
+    { name: 'fabbriche', concept: 'il quartiere delle fabbriche', massings: { lot: 0.5, block: 0.5 }, typologies: { officina: 0.45, 'casa-mattoni': 0.35, 'casa-intonaco': 0.2, 'torre-orologio': 1 } },
+    { name: 'viali', concept: 'i viali delle botteghe', massings: { lot: 0.5, block: 0.5 }, typologies: { 'casa-intonaco': 0.4, 'casa-mattoni': 0.3, 'albergo-ghisa': 0.3, 'torre-orologio': 1 } },
   ],
 };

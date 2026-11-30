@@ -1,12 +1,44 @@
 <!-- Brick "tetto-angolo" of the structural set of steampunk (T591): 1 × 1 × 1 bays of 32 × 32 × 32 voxels, written by
      tools/bricks/seme.ts from its builder; B is the air. The kernel runs it and reads its faces from the voxels (src/kernel/bricks.ts). -->
-<sequence values="BWCR" size="32 32 32" name="tetto-angolo">
-  <color symbol="W" value="7a5a4a" name="muro"/>
-  <color symbol="C" value="3a3a3a" name="cornice"/>
+<sequence values="BRYA" size="32 32 32" name="tetto-angolo">
   <color symbol="R" value="cbbfae" name="lastrico"/>
+  <color symbol="Y" value="26221e" name="ringhiera"/>
+  <color symbol="A" value="b08a3a" name="antenna"/>
   <box at="15.5 15.5 0" size="32 32 2" color="R"/>
-  <box at="15.5 0.5 2" size="32 2 5" color="W"/>
-  <box at="30.5 16.5 2" size="2 30 5" color="W"/>
-  <box at="15.5 0.5 7" size="32 2 1" color="C"/>
-  <box at="30.5 16.5 7" size="2 30 1" color="C"/>
+  <box at="1 0 2" size="1 1 5" color="Y"/>
+  <box at="5 0 2" size="1 1 5" color="Y"/>
+  <box at="9 0 2" size="1 1 5" color="Y"/>
+  <box at="13 0 2" size="1 1 5" color="Y"/>
+  <box at="17 0 2" size="1 1 5" color="Y"/>
+  <box at="21 0 2" size="1 1 5" color="Y"/>
+  <box at="25 0 2" size="1 1 5" color="Y"/>
+  <box at="29 0 2" size="1 1 5" color="Y"/>
+  <box at="31 0.5 2" size="1 2 5" color="Y"/>
+  <box at="31 5 2" size="1 1 5" color="Y"/>
+  <box at="31 9 2" size="1 1 5" color="Y"/>
+  <box at="31 13 2" size="1 1 5" color="Y"/>
+  <box at="31 17 2" size="1 1 5" color="Y"/>
+  <box at="31 21 2" size="1 1 5" color="Y"/>
+  <box at="31 25 2" size="1 1 5" color="Y"/>
+  <box at="31 29 2" size="1 1 5" color="Y"/>
+  <box at="31 31 2" size="1 1 5" color="Y"/>
+  <box at="0 0 4" size="1 1 1" color="Y"/>
+  <box at="3 0 4" size="3 1 1" color="Y"/>
+  <box at="7 0 4" size="3 1 1" color="Y"/>
+  <box at="11 0 4" size="3 1 1" color="Y"/>
+  <box at="15 0 4" size="3 1 1" color="Y"/>
+  <box at="19 0 4" size="3 1 1" color="Y"/>
+  <box at="23 0 4" size="3 1 1" color="Y"/>
+  <box at="27 0 4" size="3 1 1" color="Y"/>
+  <box at="30 0 4" size="1 1 1" color="Y"/>
+  <box at="31 3 4" size="1 3 1" color="Y"/>
+  <box at="31 7 4" size="1 3 1" color="Y"/>
+  <box at="31 11 4" size="1 3 1" color="Y"/>
+  <box at="31 15 4" size="1 3 1" color="Y"/>
+  <box at="31 19 4" size="1 3 1" color="Y"/>
+  <box at="31 23 4" size="1 3 1" color="Y"/>
+  <box at="31 27 4" size="1 3 1" color="Y"/>
+  <box at="31 30 4" size="1 1 1" color="Y"/>
+  <box at="15.5 0.5 7" size="32 2 1" color="A"/>
+  <box at="30.5 16.5 7" size="2 30 1" color="A"/>
 </sequence>

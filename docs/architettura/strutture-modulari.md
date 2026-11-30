@@ -22,14 +22,16 @@
 - **Il seme**: `universe/modules/bricks.neapolis/`, `bricks.aurora/`, `bricks.steampunk/`, scritti da `tools/bricks/` (`builders.ts` i
   costruttori dalla quinta prova, `seme.ts` i programmi come scatole di una lettera, `npx vite-node --script tools/bricks/scrivi.ts [-- --check]`):
   la tromba delle scale di T543 in tutti, il soppalco (2 × 1 vani e due piani, il ballatoio di cemento, legno o ferro, la sua scala col piede e
-  il pianerottolo), nello steampunk la scala d'emergenza di ferro scuro. `tests/bricks.test.ts` vuole il seme uguale ai costruttori.
+  il pianerottolo), nello steampunk la scala d'emergenza di ferro scuro e, da T616, le stanze delle case strette, il terrazzino con la ringhiera
+  di ferro e il ponte ad arco di ferro battuto (sotto). `tests/bricks.test.ts` vuole il seme uguale ai costruttori.
 - **Le masse e le tipologie nel modulo** (ADR-0297, T592, M2): accanto a `bricks` il manifest ha `massings` (`MassingSpec`: nome, `concept` nella
   lingua del mondo, `ground` `lot` o `block`, `program` in `massings/<nome>.xml`, `layers`, `weight`, `flow: "ours"` solo per la massa di T543) e
   `typologies` (`TypologySpec`: `use` fra `BUILDING_USES`, la tavolozza in dodici parti, `window` fra `WINDOW_KINDS`, `pitch`, `sill`, `height`,
   `width`, `balconies`, `courses`, `cornice`, `plinth`, `ground`, `roof`, `slope`, `dormers`, `chimneys`, `timber`, `texture`, `signs`, `panels`,
   `fins`), `bricks.storey` l'altezza di un piano dell'universo (32-48, D3 A); il validatore ne vuole la forma (`complexErrors`). Il seme
   (`tools/bricks/massings.ts`): `neapolis` l'isolato di T543 coi bassi (`lot`, `block`), la villetta e la torre di dieci piani sul lotto di un luogo
-  (D4 A), sette tipologie; `aurora` le case staccate coi giardini, quattro; lo steampunk le officine, tre, coi piani di 34 voxel.
+  (D4 A), sette tipologie; `aurora` le case staccate coi giardini, quattro; lo steampunk, coi piani di 34 voxel, da T616 le schiere della
+  Londra vittoriana (sotto).
 - **Il complesso** (`src/kernel/complex.ts`, `buildComplex`): la massa nel motore sulla griglia che il kernel prepara (`preparedGround`: 7 × 7 vani
   per il lotto di un luogo, 15 × 15 con la croce di strade per un blocco), gli edifici dal livello degli edifici (`#100 + 4k + h`, la tipologia k),
   le maschere (`cellMasks`), l'onda col risolutore della `wfc` del motore (`weave`, dentro i tetti del mondo), la ricucitura (`stitch`, mai fra
@@ -79,8 +81,8 @@
   tipologie, le palazzine di T568 coi colori più freddi e quelle di T543 (`palazzina-mattoni` col pian terreno di mattoni e la tromba delle scale a
   vista, `palazzina-travertino` sul bugnato), la stecca, le case popolari, la villetta e la torre brutaliste, le strade d'asfalto e i cortili di
   cemento, le scale esterne dei cortili più rare; `aurora` prima le case con la scala dentro, poi al più un profferlo dove resta posto (`stairs`), la
-  locanda con la taverna; lo steampunk la scala d'emergenza di ferro posata dalla massa contro due edifici con la porta in cima (`escapes`: l'onda non
-  la sparge più nei cortili), i soppalchi di ferro più frequenti, l'albergo di mattoni gialli e ghisa. Nei nodi `one` di una massa, sotto la
+  locanda con la taverna; lo steampunk la scala d'emergenza di ferro posata dalla massa contro un edificio con la porta in cima (l'onda non
+  la sparge più nei cortili), i soppalchi di ferro, l'albergo di mattoni gialli e ghisa. Nei nodi `one` di una massa, sotto la
   semantica del contratto, il `p` di una regola non pesa: decide il numero dei passi. Misure e foto: `npx vite-node lab/scripts/strutture-tipologie.ts
   -- --foto`, in `lab/strutture-modulari/tipologie/`.
 - **Le premesse e le masse dell'Architetto** (ADR-0301, T594, M4): `premises` del modulo (quelle dell'autore per l'universo) e
@@ -100,10 +102,10 @@
   (`Kernel.genesisMassing`, dopo la Fucina): la griglia, le lettere, come sta un edificio, il livello degli edifici con le classi `a`-`d`, le
   premesse, le tipologie, un esempio del modulo; un ritorno col motivo e le misure; i modelli locali il campione (`sampleMassing`). Il seme
   (`tools/bricks/massings.ts`, `PREMISES`): `aurora` ≤ 3 piani, ≤ 12 vani, mai accostate, verde ≥ 0,5; `neapolis` ≤ 10 piani e almeno due edifici sul lotto (il lotto di un luogo è un quartiere, T615, ADR-0313: nelle insulae una coppia di palazzi di altezze
-  diverse su ogni seme), l'isolato accostato ≥ 0,5, la villetta in un angolo del giardino coi suoi annessi di un piano, la torre ≥ 8 piani e a sé; lo steampunk 2-4 piani, ≤ 16 vani, staccate. Le scale esterne di `aurora` e dello
+  diverse su ogni seme), l'isolato accostato ≥ 0,5, la villetta in un angolo del giardino coi suoi annessi di un piano, la torre ≥ 8 piani e a sé; lo steampunk 2-4 piani, ≤ 16 vani e, da T616, almeno due edifici, le case accostate in schiera. Le scale esterne di `aurora` e dello
   steampunk solo sul piede `x` e la testa `u` della massa (`GroundKit.stairs`), mai in un cortile né su un terrazzo;
-  dove le posano le masse lo dicono le tipologie come dato (sopra, T593: al più un profferlo in un blocco di `aurora`, due scale d'emergenza in uno
-  dello steampunk, nessuna sul lotto di un luogo). I test: `tests/massing.test.ts`.
+  dove le posano le masse lo dicono le masse (al più un profferlo in un blocco di `aurora`; nello steampunk, T616, una scala d'emergenza sul
+  lotto di un luogo e tre su un blocco, dal cortile a una porta del primo piano). I test: `tests/massing.test.ts`.
 - **I quartieri delle regioni e ciò che cresce** (ADR-0302, T595, M5): il **quartiere** è un dato del modulo (`quarters`, `QuarterSpec`: il
   nome, ciò che il mondo lo chiama, i pesi 0-1 delle masse e delle tipologie, le quote delle varianti dei vani; `quartersErrors` in
   `complexErrors`); scritto non cambia più. La prima volta che un luogo di una regione è un complesso (`askComplex`, ora asincrona) il
@@ -215,3 +217,26 @@
   capsule restano del kernel. La cupola è un tetto delle tipologie (`roof: dome`, `ROOF_SHAPES`): `roofComplex` la alza sull'ellisse dentro il
   contorno della cima col programma `domeXml` (`DOME`: il tamburo, il guscio ripido, a 45°, poi piatto). Misure e foto:
   `npx vite-node lab/scripts/strutture-stazione.ts -- --foto`, in `lab/strutture-modulari/stazione/`. I test: `tests/stazioni-pianeti.test.ts`.
+- **La Londra vittoriana di orichalcum** (ADR-0317, T616; D1 di T596 e lo stile dell'autore del 30/11, il riferimento solo per chi lavora,
+  `docs/userchats/steampunk-londra-vittoriana.png`): **il set** dello steampunk (`tools/bricks/builders.ts`, il kit) ha le stanze delle **case
+  strette** (`porta-testa`: la porta e due muri, davanti al pianerottolo in un angolo della casa; `stanza-stretta` fra il nucleo e il muro di
+  confine; `stanza-fondo`; `ingresso-stretto`; `GroundKit.narrow`), il **terrazzino** col bordo di ferro (montanti, corrimano d'ottone,
+  `edge: iron`; il coperchio del torrino del ferro del terrazzo), il **ponte ad arco di ferro battuto** (`bridge: iron`: l'impalcato di
+  lamiera, l'arco d'ottone sopra le ringhiere, i capi aperti alla quota del terrazzo), sui terrazzi la caldaia di rame, la banderuola e la
+  ciminiera di ferro (niente pannelli solari). **Le masse** (`tools/bricks/massings.ts`, `rowsXml`): fronti di case strette, due vani per
+  tre col nucleo su un fianco, sulla strada o sull'anello e il cortile dietro: la coppia, la schiera di tre, la torre d'angolo in fondo a
+  una casa (al più una per complesso: il primo fronte), le gemelle divise da un vicolo coi terrazzi; due case accostate hanno sempre altezze
+  diverse (sono due edifici); le scale d'emergenza dal cortile, il torrino su metà dei nuclei, i ponti fra due terrazzi alla stessa quota
+  attraverso un vicolo o una strada (`*A*/RAR/*A*`). Il lotto ha sei strati, il blocco cinque (la torre di tre piani); la sala della stazione,
+  sola, è a sé (`landmark`). **Gli ornamenti delle tipologie** (`TypologySpec`: `clock`, `gears`, `pipes`, `stacks`, `lantern`,
+  `palette.glass`; `src/kernel/complexpasses.ts`): il quadrante (`clockOf`, `drawClock`) sull'ultimo piano di ogni facciata, sull'asse
+  della campata di mezzo al posto della finestra, di vetro opalino nel muro, così la coerenza lo legge come una finestra; ingranaggi e volani
+  (`layGears`) sullo spigolo fra due campate; i tubi di rame (`layPipes`) da un piano a quello sopra, a volte sopra le finestre fino al
+  posto seguente, con flange e collari; le ciminiere di ferro (`STACK`) nel programma dei tetti, con gli anelli; la lanterna e il pinnacolo
+  (`crownLantern`, `LANTERN`) sulla corona della cupola; il vetro della tipologia. Mai al pian terreno, mai davanti a un pavimento dove sta
+  un corpo né sopra una porta (`floorBefore`); il graticcio di una tipologia con le botteghe parte dal primo piano. Il conto è in
+  `FacadeRun.ornaments` e `RoofRun.stacks`/`lanterns`; il Concilio li scrive con lo schema delle forme e della tavolozza. Le tipologie: la casa
+  di mattoni, quella d'intonaco con le travi sopra la bottega, l'officina (orologio, ingranaggi, tubi, due ciminiere), l'albergo, la torre
+  d'angolo di pietra (cupola di rame con la lanterna); i quartieri `fabbriche` e `viali`. `neapolis` e `aurora` restano voxel per voxel.
+  Misure e foto prima/dopo: `npx vite-node lab/scripts/strutture-orichalcum.ts -- --foto dopo`, in `lab/strutture-modulari/orichalcum/`.
+  I test: `tests/orichalcum.test.ts`.

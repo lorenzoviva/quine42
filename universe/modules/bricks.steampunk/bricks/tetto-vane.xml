@@ -1,0 +1,16 @@
+<!-- Brick "tetto-vane" of the structural set of steampunk (T591): 1 × 1 × 1 bays of 32 × 32 × 32 voxels, written by
+     tools/bricks/seme.ts from its builder; B is the air. The kernel runs it and reads its faces from the voxels (src/kernel/bricks.ts). -->
+<sequence values="BRA" size="32 32 32" name="tetto-vane">
+  <color symbol="R" value="cbbfae" name="lastrico"/>
+  <color symbol="A" value="b08a3a" name="antenna"/>
+  <box at="15.5 15.5 0" size="32 32 2" color="R"/>
+  <box at="23.5 23.5 2" size="2 2 28" color="A"/>
+  <box at="23.5 20 19" size="2 5 1" color="A"/>
+  <box at="23.5 27 19" size="2 5 1" color="A"/>
+  <box at="20 23.5 22" size="5 2 1" color="A"/>
+  <box at="27 23.5 22" size="5 2 1" color="A"/>
+  <box at="23.5 22 27" size="4 1 3" color="A"/>
+  <box at="22 24 27" size="1 3 3" color="A"/>
+  <box at="25 24 27" size="1 3 3" color="A"/>
+  <box at="23.5 25 27" size="2 1 3" color="A"/>
+</sequence>

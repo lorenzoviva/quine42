@@ -4,8 +4,8 @@
   <color symbol="W" value="7a5a4a" name="muro"/>
   <color symbol="F" value="a89880" name="solaio"/>
   <color symbol="k" value="7a5a4a" name="gradino"/>
-  <color symbol="Y" value="2a2a2a" name="ringhiera"/>
-  <color symbol="J" value="4a4a4a" name="metallo"/>
+  <color symbol="Y" value="26221e" name="ringhiera"/>
+  <color symbol="J" value="3a3430" name="metallo"/>
   <box at="31.5 0.5 0" size="64 2 2" color="F"/>
   <box at="4.5 16.5 0" size="10 30 2" color="F"/>
   <box at="35.5 7.5 0" size="52 12 2" color="k"/>
