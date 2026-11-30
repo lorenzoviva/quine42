@@ -595,6 +595,27 @@ Modello di una voce:
 - Test: `tests/sicurezza/portato.test.ts`, `tests/portato.test.ts`, `tests/portato-molti.test.ts`
 - Esito: chiusa da T511 (ADR-0298), 29/11/2026, branch `task/T511`: le contromisure nascono con la primitiva. Non provato su una rete vera (i collegamenti finti dei test e due schede su un server di sviluppo).
 
+### V-053 · L'assistente dell'editor: una rotta che chiama un modello con la chiave di qualcuno
+- Gravità: alta
+- Stato: `chiusa`
+- Superficie: `POST /api/assistant` (`server/assistant.ts`: `assistantHandler`, `assistantRoute`, `assistantSystem`, i corpi delle tre porte, `answerText`; `server/assistantSeed.ts`), `src/mj/assistant.ts` (`assistantRequest`, `cleanState`, `pngOf`, `readAssistantAnswer`), `chatRequest` di `server/openrouterProxy.ts` (`provider.zdr`), l'elenco delle rotte di `server/production.ts` (`HEAVY`), il plugin di Vite (`vite.config.ts`, la via B), le pagine dei laboratori
+- Proprietà violata: una domanda all'assistente si paga solo con la chiave di chi chiede, mai con quella del server in produzione né con quella di un altro, e senza una chiave non parte; il browser non sceglie il prompt di sistema, il routing, gli strumenti né i token, e non porta più di quanto i tetti dicano; il testo del giocatore va solo a endpoint a ritenzione zero sulla via di OpenRouter; un account non consuma la rotta; con i laboratori spenti la rotta non c'è; le chiavi dell'autore solo da questa macchina; nelle pagine dei laboratori nessun adattatore dei modelli (regole 8b, 8e, 8h, 9; ADR-0169)
+- Prova: test (T626)
+- Contromisura: in produzione la sola via A (`OpenRouterGate.forward('chat', body, [who.id])`: con un elenco di chi paga non vuoto la chiave del server non è raggiungibile), 402 con `link: true` prima di ogni chiamata senza una chiave propria valida, l'identità solo dal token; il corpo rifatto da campi nominati con un tetto ciascuno (oltre, 413), il resto lasciato fuori, il modello dall'elenco della rotta, il prompt dal seme sul server, `max_tokens` riscritto, `provider.zdr` e `data_collection: 'deny'` sempre; un rifiuto a monte detto con parole del server, la risposta letta campo per campo e mai con una chiave dentro; `gate`, solo POST e JSON, un mondo no; il ritmo per account (`ASSISTANT_PACE`) oltre a quello per chiave (`CALL_PACE`) e alle rotte pesanti (`HEAVY`); 404 con `laboratori` spento; le chiavi dell'autore (via B) solo nel plugin di Vite e solo per chi è su questa macchina; le pagine importano solo `src/mj/assistant.ts`, puro. Resta, accettato: chi ha una chiave la spende fino al limite che lui stesso ha dato a OpenRouter, al ritmo della rotta
+- Task: T626
+- Test: `tests/sicurezza/assistente.test.ts`, `tests/sicurezza/produzione.test.ts`, `tests/assistente.test.ts`
+- Esito: chiusa da T626 (ADR-0321), 30/11/2026, branch `task/T626`: le contromisure nascono con la rotta. Non provato contro OpenRouter vero (che un endpoint a ritenzione zero risponda per ogni modello dell'elenco: T627).
+
+### V-054 · Ciò che l'assistente risponde: testo non fidato fino al programma del giocatore
+- Gravità: media
+- Stato: `specificata`
+- Superficie: la risposta di `POST /api/assistant` (`say`, `edits`, `program`) e il pannello dell'editor che la mostra e la applica (T629, T630); la carta di un altro aperta e allegata (i suoi commenti arrivano al modello)
+- Proprietà violata: la risposta di un modello (anche piegata da un'iniezione nei commenti della carta di un altro) non diventa markup nella pagina né codice del giocatore senza il suo sì, e un programma ostile non arriva a nessuno senza i controlli di una carta scritta a mano
+- Prova: solo lettura del codice (T626): la rotta legge la risposta campo per campo (`readAssistantAnswer`: tetti, `find` non vuoto, il programma intero solo se allegato intero e piccolo), ma il pannello che la mostra e il diff che la applica non ci sono ancora
+- Contromisura: `say` mostrato come testo (mai `innerHTML`); `edits` e `program` diventano codice solo dopo il sì del giocatore, pezzo per pezzo, compilati prima (`compileMjx`) e, per salvare una carta, controllati dal server di sempre (`programCheck`, V-030); niente si applica da solo, nemmeno «Correggi»
+- Task: T629, T630
+- Test: — (con T630: `tests/sicurezza/assistente.test.ts`)
+
 ## Le prove dell'autore
 
 Chi prova ogni voce (T137). Le lettere sono le prove `V-NNN.x`: del kit (`npm run sicurezza:prove`, `tools/sicurezza/catalogo.mjs`) e di [`prove-f12.md`](prove-f12.md); i test stanno in `tests/sicurezza/`. Le misure in [`esiti/`](esiti/). `tests/sicurezza-kit.test.ts` controlla che la tabella e il catalogo dicano le stesse prove: una voce nuova ha qui la sua riga.
@@ -653,6 +674,8 @@ Chi prova ogni voce (T137). Le lettere sono le prove `V-NNN.x`: del kit (`npm ru
 | V-050 | — | — | `anthropic.test.ts` | il kit non ha la chiave di Anthropic e non esce sulla rete: il varco si prova con Anthropic finto, tests/sicurezza/anthropic.test.ts |
 | V-051 | — | — | `registri-spesa.test.ts` | un file di spesa rovinato da un crash non si fa da fuori: lo prova tests/sicurezza/registri-spesa.test.ts scrivendo a mano byte nulli e JSON troncato |
 | V-052 | — | — | `portato.test.ts` | ciò che porta un corpo si prova sul kernel, nella sandbox e sul server di sessione coi collegamenti finti: tests/sicurezza/portato.test.ts |
+| V-053 | — | — | `assistente.test.ts`, `produzione.test.ts` | il kit non ha chiavi di OpenRouter e non esce sulla rete: la rotta si prova con i fornitori finti e sul server di produzione vero; che OpenRouter trovi un endpoint a ritenzione zero per ogni modello lo prova T627 |
+| V-054 | — | — | — | il pannello e il diff non ci sono ancora (T629, T630) |
 
 ## Ciò che nessuna voce copre ancora
 

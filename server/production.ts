@@ -29,6 +29,8 @@ import { wandererHandler } from './wanderer';
 import { serverPath } from './folders';
 import { handmadeHandler } from './handmade';
 import { processChecker } from './programCheck';
+import { assistantHandler } from './assistant';
+import { SEED_ASSISTANT_PROMPTS } from './assistantSeed';
 
 type Next = () => void;
 type Route = (req: IncomingMessage, res: ServerResponse, next: Next) => unknown;
@@ -215,8 +217,11 @@ export const FRONT_RATES: FrontRates = {
   videosInAll: 200,
 };
 
-/** What reads or writes a universe whole; and the handmade cards: a write may run a program for seconds, a list reads every account's file (ADR-0161). */
-const HEAVY = /^\/api\/(universe\/[^/?]|handmade(\/|\?|$))/;
+/**
+ * What reads or writes a universe whole; the handmade cards: a write may run a program for seconds, a list reads every account's file (ADR-0161);
+ * the editor's assistant: a body of two megabytes and a call to a model (ADR-0321).
+ */
+const HEAVY = /^\/api\/(universe\/[^/?]|handmade(\/|\?|$)|assistant(\/|\?|$))/;
 const VIDEO_PIECE = /^\/api\/video\/[^/?]/;
 /**
  * The health check (ADR-0189): a balancer or a container's runtime asks it by address, with any `Host` and no `Origin`, so it comes before the front
@@ -322,6 +327,8 @@ export function createProductionServer(o: ProductionOptions): ProductionServer {
     sessionList(accounts, campaigns),
     videoHandler({ folder: videos, accounts, addressOf, atOnce: limits.videosAtOnce, inAll: limits.videosInAll }),
     handmadeHandler({ accounts, universesDir, labs: () => o.labs === true, checker }),
+    // The editor's assistant (T626, ADR-0321): only with `laboratori` on, only on the asker's key of OpenRouter (way A); no author's keys here.
+    assistantHandler({ accounts, labs: () => o.labs === true, openrouter, prompts: SEED_ASSISTANT_PROMPTS }),
   ] as Route[];
   const policy = contentSecurityPolicy(accounts.config);
 
