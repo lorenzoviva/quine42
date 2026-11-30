@@ -10,6 +10,9 @@
 //
 //   npx vite-node lab/scripts/strutture-prova-pagata.ts -- --offline                       # local models only: the plumbing, nothing spent
 //   npx vite-node lab/scripts/strutture-prova-pagata.ts -- --da ../step8.2A-lab3d/universes [--solo neapolis] [--tetto 4] [--masse 2] [--tipologie 3] [--semi 3]
+//   npx vite-node lab/scripts/strutture-prova-pagata.ts -- --solo-masse --guida seme --copia -012 --solo neapolis,orichalcum --tetto 1 --out <dir>
+//     (T634: only the massings and their complexes, measured and photographed, no typologies, interiors nor votes; the seed's guide of the
+//     Architect instead of the copy's; the copies named <universe>-012)
 //
 // → lab/strutture-modulari/prova-pagata/{README.md (written by hand), misure.json, chiamate.jsonl, <universo>/{massings,typologies}, foto/}.
 // The key is read from the .env (this worktree's or the main checkout's), only for the gate; never printed nor written.
@@ -46,7 +49,12 @@ const cap = Number(opt('tetto') ?? 4);
 const from = path.resolve(opt('da') ?? '../step8.2A-lab3d/universes');
 const only = opt('solo')?.split(',');
 const nMassings = Number(opt('masse') ?? 2);
-const nTypologies = Number(opt('tipologie') ?? 3);
+const onlyMassings = flag('solo-masse');
+const nTypologies = onlyMassings ? 0 : Number(opt('tipologie') ?? 3);
+/** The copies' folders: <universe><suffix> (`--copia -012`). */
+const copySuffix = opt('copia') ?? '';
+/** `--guida seme`: the Architect reads the seed's guide (the one a new universe takes), not the copy's. */
+const seedGuide = opt('guida') === 'seme';
 const seeds = Array.from({ length: Number(opt('semi') ?? 3) }, (_v, i) => i + 1);
 const OUT = path.resolve(opt('out') ?? `lab/strutture-modulari/prova-pagata${offline ? '/offline' : ''}`);
 const ARCHITECT = 'claude-opus-5-5';
@@ -181,7 +189,7 @@ function paidModels(): AiModels | undefined {
 
 /** A universe's tracked files, as the browser takes them (the migrations, then the seed), with its complexes turned on. */
 function universeFiles(name: string): Record<string, string> {
-  const dir = path.join(from, name);
+  const dir = path.join(from, name + copySuffix);
   const tracked = execFileSync('git', ['ls-files', '-z'], { cwd: dir, encoding: 'utf8', maxBuffer: 1e9 }).split('\0').filter(Boolean);
   const files: Record<string, string> = {};
   for (const p of tracked) if (!p.startsWith('maps/') && !p.startsWith('.')) files[p] = fs.readFileSync(path.join(dir, p), 'utf8');
@@ -271,7 +279,7 @@ async function trial(name: string): Promise<Record<string, unknown>> {
     const asked = i === 0 ? undefined : wish.massing;
     console.log(`  -- massa ${i + 1}${asked ? ` (la regione chiede «${asked.concept}»)` : ' (della Genesi)'}`);
     try {
-      const r = await writeMassing(k.council, { mod: mod!, files: moduleFiles(k.repo.working, mod!.dir), world, guide: k.repo.working[MASSING_GUIDE_PATH], model: ARCHITECT, ...(asked ? { task: MASSING_WRITE_TASK, wish: { region: 'il quartiere della prova', ...asked } } : {}) });
+      const r = await writeMassing(k.council, { mod: mod!, files: moduleFiles(k.repo.working, mod!.dir), world, guide: seedGuide ? bundledFiles[MASSING_GUIDE_PATH] : k.repo.working[MASSING_GUIDE_PATH], model: ARCHITECT, ...(asked ? { task: MASSING_WRITE_TASK, wish: { region: 'il quartiere della prova', ...asked } } : {}) });
       if (!r) {
         failed.push(`massa ${i + 1}: due risposte che non reggono`);
         continue;
@@ -340,10 +348,12 @@ async function trial(name: string): Promise<Record<string, unknown>> {
   const interiors: Array<{ model: string; ok: boolean; summary: string }> = [];
   for (const m of massings) {
     const model = complexModelId(setting, m.name, quarter.name);
-    console.log(`  -- l'interno di ${model}`);
-    const made = await k.furnishing.make(model).catch((e) => ({ ok: false, summary: (e as Error).message }));
-    interiors.push({ model, ok: made.ok, summary: made.summary });
-    console.log(`     ${made.summary}`);
+    console.log(`  -- ${onlyMassings ? 'i complessi' : "l'interno"} di ${model}`);
+    if (!onlyMassings) {
+      const made = await k.furnishing.make(model).catch((e) => ({ ok: false, summary: (e as Error).message }));
+      interiors.push({ model, ok: made.ok, summary: made.summary });
+      console.log(`     ${made.summary}`);
+    }
     for (const seed of seeds) {
       const t0 = Date.now();
       let r: ComplexResult;
@@ -377,12 +387,12 @@ async function trial(name: string): Promise<Record<string, unknown>> {
       const sides = fourSides(r.grid, r.palette);
       writePng(sides, `${name}-${m.name}-seme${seed}.png`);
       // The furnished form, as the game draws it: the ground storey from above.
-      const f = await k.forms.settled(model, seed);
+      const f = onlyMassings ? undefined : await k.forms.settled(model, seed);
       if (f?.result) {
         row.furnished = true;
         writePng(render(cutAt(f.result.grid as Grid3, info.storey - 2), f.result.palette, 0, { ...cartoonRender(3), top: 6, front: 0 }), `${name}-${m.name}-seme${seed}-interno.png`);
       }
-      row.vote = await vote(k.council, m.concept, info, r.grid, sides, seed);
+      if (!onlyMassings) row.vote = await vote(k.council, m.concept, info, r.grid, sides, seed);
       console.log(`     seme ${seed}: ${info.buildings.length} edifici, regola 10 ${row.proof.both} vani (solo grafo ${row.proof.onlyGraph}, pian terreno fuori ${row.proof.groundOut}), finestre allineate ${pct(r.coherence?.aligned)}, campate ${pct(r.coherence?.rhythm)}, ${ms} ms`);
       rows.push(row);
     }

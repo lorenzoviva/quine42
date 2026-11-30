@@ -1,0 +1,2895 @@
+{
+  "id": "bricks.neapolis",
+  "name": "Il set strutturale di Neapolis",
+  "kind": "data",
+  "version": "0.1.0",
+  "origin": "seme",
+  "description": "Le stanze, i corridoi, la tromba delle scale, i soppalchi, i portici, i cortili, i giardini e i terrazzi dei palazzi di Neapolis: la struttura soltanto, l’aspetto lo dà la tipologia di ogni edificio.",
+  "bricks": {
+    "setting": "neapolis",
+    "storey": 32,
+    "letters": {
+      "W": {
+        "name": "muro",
+        "color": "cbbfae",
+        "own": "wall"
+      },
+      "T": {
+        "name": "muro della scala",
+        "color": "cbbfae",
+        "own": "core"
+      },
+      "F": {
+        "name": "solaio",
+        "color": "a89880",
+        "own": "slab"
+      },
+      "C": {
+        "name": "cornice",
+        "color": "e6cf96",
+        "own": "trim"
+      },
+      "R": {
+        "name": "lastrico",
+        "color": "cbbfae",
+        "own": "terrace"
+      },
+      "N": {
+        "name": "telaio",
+        "color": "2e2a26",
+        "own": "frame"
+      },
+      "k": {
+        "name": "gradino",
+        "color": "cbbfae",
+        "own": "tread"
+      },
+      "Q": {
+        "name": "pilastro",
+        "color": "cbbfae",
+        "own": "pillar"
+      },
+      "r": {
+        "name": "strada",
+        "color": "6a6866"
+      },
+      "c": {
+        "name": "cortile",
+        "color": "8f8c86"
+      },
+      "l": {
+        "name": "vialetto",
+        "color": "9e9a92"
+      },
+      "g": {
+        "name": "prato",
+        "color": "6f9a4a"
+      },
+      "f": {
+        "name": "recinto",
+        "color": "3a3a3a"
+      },
+      "L": {
+        "name": "vetro",
+        "color": "4f7fa8"
+      },
+      "Y": {
+        "name": "ringhiera",
+        "color": "2a2a2a"
+      },
+      "A": {
+        "name": "antenna",
+        "color": "e8e8e8"
+      },
+      "p": {
+        "name": "panni stesi",
+        "color": "d8443a"
+      },
+      "q": {
+        "name": "panni bianchi",
+        "color": "f4f1e8"
+      },
+      "h": {
+        "name": "chioma",
+        "color": "3f7a3a"
+      },
+      "n": {
+        "name": "tronco",
+        "color": "6b4a2e"
+      },
+      "e": {
+        "name": "lampione",
+        "color": "f6d878"
+      },
+      "S": {
+        "name": "pietra",
+        "color": "b8ad98"
+      },
+      "m": {
+        "name": "maiolica",
+        "color": "3a7ab8"
+      },
+      "w": {
+        "name": "legno",
+        "color": "8a5a32"
+      },
+      "v": {
+        "name": "fiori",
+        "color": "b0407a"
+      },
+      "X": {
+        "name": "cotto",
+        "color": "c0683e"
+      },
+      "J": {
+        "name": "metallo",
+        "color": "4a4a4a"
+      },
+      "U": {
+        "name": "pannello",
+        "color": "5b8aa0"
+      }
+    },
+    "bricks": [
+      {
+        "name": "strada",
+        "family": "street",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 3,
+        "indoor": false,
+        "covered": false,
+        "roles": {
+          "*": "SY"
+        },
+        "tags": [
+          "street"
+        ],
+        "note": "strada lastricata",
+        "program": "bricks/strada.xml"
+      },
+      {
+        "name": "strada-lamp",
+        "family": "street",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 0.5,
+        "indoor": false,
+        "covered": false,
+        "roles": {
+          "*": "S"
+        },
+        "tags": [
+          "street"
+        ],
+        "props": [
+          {
+            "kind": "lamp",
+            "letters": "Je"
+          }
+        ],
+        "note": "strada con lamp",
+        "program": "bricks/strada-lamp.xml"
+      },
+      {
+        "name": "strada-bench",
+        "family": "street",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 0.3,
+        "indoor": false,
+        "covered": false,
+        "roles": {
+          "*": "S"
+        },
+        "tags": [
+          "street"
+        ],
+        "props": [
+          {
+            "kind": "bench",
+            "letters": "w"
+          }
+        ],
+        "note": "strada con bench",
+        "program": "bricks/strada-bench.xml"
+      },
+      {
+        "name": "cortile",
+        "family": "yard",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 2,
+        "indoor": false,
+        "covered": false,
+        "roles": {
+          "*": "Y"
+        },
+        "tags": [
+          "yard"
+        ],
+        "note": "cortile",
+        "program": "bricks/cortile.xml"
+      },
+      {
+        "name": "cortile-tree",
+        "family": "yard",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 0.6,
+        "indoor": false,
+        "covered": false,
+        "roles": {
+          "*": "Y"
+        },
+        "tags": [
+          "yard"
+        ],
+        "props": [
+          {
+            "kind": "tree",
+            "letters": "nh"
+          }
+        ],
+        "note": "cortile con tree",
+        "program": "bricks/cortile-tree.xml"
+      },
+      {
+        "name": "cortile-well",
+        "family": "yard",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 0.5,
+        "indoor": false,
+        "covered": false,
+        "roles": {
+          "*": "Y"
+        },
+        "tags": [
+          "yard"
+        ],
+        "props": [
+          {
+            "kind": "well",
+            "letters": "Sw"
+          }
+        ],
+        "note": "cortile con well",
+        "program": "bricks/cortile-well.xml"
+      },
+      {
+        "name": "cortile-laundry",
+        "family": "yard",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 0.4,
+        "indoor": false,
+        "covered": false,
+        "roles": {
+          "*": "Y"
+        },
+        "tags": [
+          "yard"
+        ],
+        "props": [
+          {
+            "kind": "laundry",
+            "letters": "npq"
+          }
+        ],
+        "note": "cortile con laundry",
+        "program": "bricks/cortile-laundry.xml"
+      },
+      {
+        "name": "giardino",
+        "family": "yard",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 2,
+        "indoor": false,
+        "covered": false,
+        "roles": {
+          "*": "G"
+        },
+        "tags": [
+          "garden"
+        ],
+        "note": "giardino",
+        "program": "bricks/giardino.xml"
+      },
+      {
+        "name": "giardino-tree",
+        "family": "yard",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 0.8,
+        "indoor": false,
+        "covered": false,
+        "roles": {
+          "*": "G"
+        },
+        "tags": [
+          "garden"
+        ],
+        "props": [
+          {
+            "kind": "tree",
+            "letters": "nh"
+          }
+        ],
+        "note": "giardino con tree",
+        "program": "bricks/giardino-tree.xml"
+      },
+      {
+        "name": "giardino-fountain",
+        "family": "yard",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 0.3,
+        "indoor": false,
+        "covered": false,
+        "roles": {
+          "*": "G"
+        },
+        "tags": [
+          "garden"
+        ],
+        "props": [
+          {
+            "kind": "fountain",
+            "letters": "Sm"
+          }
+        ],
+        "note": "giardino con fountain",
+        "program": "bricks/giardino-fountain.xml"
+      },
+      {
+        "name": "giardino-bush",
+        "family": "yard",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 0.6,
+        "indoor": false,
+        "covered": false,
+        "roles": {
+          "*": "G"
+        },
+        "tags": [
+          "garden"
+        ],
+        "props": [
+          {
+            "kind": "bush",
+            "letters": "hv"
+          }
+        ],
+        "note": "giardino con bush",
+        "program": "bricks/giardino-bush.xml"
+      },
+      {
+        "name": "giardino-recinto",
+        "family": "yard",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 1.2,
+        "indoor": false,
+        "covered": false,
+        "roles": {
+          "*": "G"
+        },
+        "tags": [
+          "garden",
+          "fence"
+        ],
+        "note": "giardino col recinto e il cancello",
+        "program": "bricks/giardino-recinto.xml"
+      },
+      {
+        "name": "giardino-recinto-angolo",
+        "family": "yard",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 1,
+        "indoor": false,
+        "covered": false,
+        "roles": {
+          "*": "G"
+        },
+        "tags": [
+          "garden",
+          "fence"
+        ],
+        "note": "giardino d'angolo col recinto",
+        "program": "bricks/giardino-recinto-angolo.xml"
+      },
+      {
+        "name": "giardino-recinto-albero",
+        "family": "yard",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 0.6,
+        "indoor": false,
+        "covered": false,
+        "roles": {
+          "*": "G"
+        },
+        "tags": [
+          "garden",
+          "fence"
+        ],
+        "props": [
+          {
+            "kind": "tree",
+            "letters": "nh"
+          }
+        ],
+        "note": "giardino col recinto e un albero",
+        "program": "bricks/giardino-recinto-albero.xml"
+      },
+      {
+        "name": "portico",
+        "family": "portico",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 1,
+        "indoor": false,
+        "covered": true,
+        "roles": {
+          "*": "P"
+        },
+        "tags": [
+          "portico"
+        ],
+        "note": "portico",
+        "program": "bricks/portico.xml"
+      },
+      {
+        "name": "portico-archi",
+        "family": "portico",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 1,
+        "indoor": false,
+        "covered": true,
+        "roles": {
+          "*": "P"
+        },
+        "tags": [
+          "portico"
+        ],
+        "note": "portico ad archi",
+        "program": "bricks/portico-archi.xml"
+      },
+      {
+        "name": "sala",
+        "family": "room",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 2,
+        "indoor": true,
+        "covered": true,
+        "roles": {
+          "*": "HB"
+        },
+        "tags": [
+          "room"
+        ],
+        "note": "mezzo di una stanza",
+        "program": "bricks/sala.xml"
+      },
+      {
+        "name": "sala-pilastro",
+        "family": "room",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 0.3,
+        "indoor": true,
+        "covered": true,
+        "roles": {
+          "*": "HB"
+        },
+        "tags": [
+          "room"
+        ],
+        "note": "mezzo di una stanza col pilastro",
+        "program": "bricks/sala-pilastro.xml"
+      },
+      {
+        "name": "stanza",
+        "family": "room",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 4.5,
+        "indoor": true,
+        "covered": true,
+        "roles": {
+          "*": "HB"
+        },
+        "tags": [
+          "room"
+        ],
+        "note": "stanza lungo un muro",
+        "program": "bricks/stanza.xml"
+      },
+      {
+        "name": "angolo",
+        "family": "room",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 3.8,
+        "indoor": true,
+        "covered": true,
+        "roles": {
+          "*": "HB"
+        },
+        "tags": [
+          "room"
+        ],
+        "note": "angolo d'una stanza",
+        "program": "bricks/angolo.xml"
+      },
+      {
+        "name": "ingresso",
+        "family": "room",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 1,
+        "indoor": true,
+        "covered": true,
+        "roles": {
+          "*": "H"
+        },
+        "tags": [
+          "room",
+          "entrance"
+        ],
+        "note": "stanza col portone",
+        "program": "bricks/ingresso.xml"
+      },
+      {
+        "name": "ingresso-angolo",
+        "family": "room",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 0.8,
+        "indoor": true,
+        "covered": true,
+        "roles": {
+          "*": "H"
+        },
+        "tags": [
+          "room",
+          "entrance"
+        ],
+        "note": "angolo col portone",
+        "program": "bricks/ingresso-angolo.xml"
+      },
+      {
+        "name": "porta",
+        "family": "room",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 2,
+        "indoor": true,
+        "covered": true,
+        "roles": {
+          "*": "HB"
+        },
+        "tags": [
+          "room",
+          "door"
+        ],
+        "note": "stanza con la porta",
+        "program": "bricks/porta.xml"
+      },
+      {
+        "name": "porta-angolo",
+        "family": "room",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 2.5,
+        "indoor": true,
+        "covered": true,
+        "roles": {
+          "*": "HB"
+        },
+        "tags": [
+          "room",
+          "door"
+        ],
+        "note": "angolo con la porta",
+        "program": "bricks/porta-angolo.xml"
+      },
+      {
+        "name": "corridoio",
+        "family": "corridor",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 0.6,
+        "indoor": true,
+        "covered": true,
+        "roles": {
+          "*": "HB"
+        },
+        "tags": [
+          "corridor"
+        ],
+        "note": "corridoio",
+        "program": "bricks/corridoio.xml"
+      },
+      {
+        "name": "corridoio-curva",
+        "family": "corridor",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 0.5,
+        "indoor": true,
+        "covered": true,
+        "roles": {
+          "*": "HB"
+        },
+        "tags": [
+          "corridor"
+        ],
+        "note": "corridoio che gira",
+        "program": "bricks/corridoio-curva.xml"
+      },
+      {
+        "name": "corridoio-t",
+        "family": "corridor",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 0.4,
+        "indoor": true,
+        "covered": true,
+        "roles": {
+          "*": "HB"
+        },
+        "tags": [
+          "corridor"
+        ],
+        "note": "corridoio a T",
+        "program": "bricks/corridoio-t.xml"
+      },
+      {
+        "name": "corridoio-croce",
+        "family": "corridor",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 0.2,
+        "indoor": true,
+        "covered": true,
+        "roles": {
+          "*": "HB"
+        },
+        "tags": [
+          "corridor"
+        ],
+        "note": "incrocio di corridoi",
+        "program": "bricks/corridoio-croce.xml"
+      },
+      {
+        "name": "corridoio-porta",
+        "family": "corridor",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 0.5,
+        "indoor": true,
+        "covered": true,
+        "roles": {
+          "*": "HB"
+        },
+        "tags": [
+          "corridor",
+          "door"
+        ],
+        "note": "corridoio con una porta",
+        "program": "bricks/corridoio-porta.xml"
+      },
+      {
+        "name": "corridoio-fondo",
+        "family": "corridor",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 0.2,
+        "indoor": true,
+        "covered": true,
+        "roles": {
+          "*": "HB"
+        },
+        "tags": [
+          "corridor"
+        ],
+        "note": "fondo di un corridoio",
+        "program": "bricks/corridoio-fondo.xml"
+      },
+      {
+        "name": "soppalco",
+        "family": "room",
+        "size": [
+          2,
+          1,
+          2
+        ],
+        "weight": 0.4,
+        "indoor": true,
+        "covered": true,
+        "roles": {
+          "0,0,0": "HB",
+          "1,0,0": "HB",
+          "0,0,1": "B",
+          "1,0,1": "B"
+        },
+        "walk": [
+          [
+            "0,0,0",
+            "1,0,0"
+          ],
+          [
+            "1,0,0",
+            "1,0,1"
+          ],
+          [
+            "0,0,0",
+            "1,0,1"
+          ]
+        ],
+        "void": [
+          "0,0,1"
+        ],
+        "tags": [
+          "room",
+          "mezzanine",
+          "stair"
+        ],
+        "note": "stanza alta due piani col soppalco e la sua scala",
+        "program": "bricks/soppalco.xml"
+      },
+      {
+        "name": "scala",
+        "family": "stair",
+        "size": [
+          1,
+          2,
+          2
+        ],
+        "weight": 0.3,
+        "indoor": true,
+        "covered": true,
+        "roles": {
+          "0,0,0": "HB",
+          "0,1,0": "HB",
+          "0,0,1": "B",
+          "0,1,1": "B"
+        },
+        "walk": [
+          [
+            "0,0,0",
+            "0,1,0"
+          ],
+          [
+            "0,1,0",
+            "0,1,1"
+          ]
+        ],
+        "void": [
+          "0,0,1"
+        ],
+        "tags": [
+          "stair"
+        ],
+        "note": "scala interna dritta",
+        "program": "bricks/scala.xml"
+      },
+      {
+        "name": "scala-esterna",
+        "family": "xstair",
+        "size": [
+          1,
+          2,
+          2
+        ],
+        "weight": 0.03,
+        "indoor": false,
+        "covered": false,
+        "roles": {
+          "0,0,0": "YRx",
+          "0,1,0": "YRu",
+          "0,0,1": "Az",
+          "0,1,1": "AZ"
+        },
+        "walk": [
+          [
+            "0,0,0",
+            "0,1,0"
+          ],
+          [
+            "0,1,0",
+            "0,1,1"
+          ]
+        ],
+        "void": [
+          "0,0,1"
+        ],
+        "tags": [
+          "outdoor-stair"
+        ],
+        "note": "scala esterna (il profferlo)",
+        "program": "bricks/scala-esterna.xml"
+      },
+      {
+        "name": "nucleo-terra",
+        "family": "core",
+        "size": [
+          1,
+          2,
+          1
+        ],
+        "weight": 1,
+        "indoor": true,
+        "covered": true,
+        "shaft": {
+          "top": true
+        },
+        "roles": {
+          "0,0,0": "q",
+          "0,1,0": "Q"
+        },
+        "walk": [
+          [
+            "0,0,0",
+            "0,1,0"
+          ]
+        ],
+        "tags": [
+          "stairwell"
+        ],
+        "note": "tromba delle scale, pian terreno",
+        "program": "bricks/nucleo-terra.xml"
+      },
+      {
+        "name": "nucleo-piano",
+        "family": "core",
+        "size": [
+          1,
+          2,
+          1
+        ],
+        "weight": 1,
+        "indoor": true,
+        "covered": true,
+        "shaft": {
+          "top": true,
+          "bottom": true
+        },
+        "roles": {
+          "0,0,0": "k",
+          "0,1,0": "K"
+        },
+        "walk": [
+          [
+            "0,0,0",
+            "0,1,0"
+          ]
+        ],
+        "tags": [
+          "stairwell"
+        ],
+        "note": "tromba delle scale, un piano",
+        "program": "bricks/nucleo-piano.xml"
+      },
+      {
+        "name": "torrino",
+        "family": "turret",
+        "size": [
+          1,
+          2,
+          1
+        ],
+        "weight": 1,
+        "indoor": true,
+        "covered": false,
+        "shaft": {
+          "bottom": true
+        },
+        "roles": {
+          "0,0,0": "T",
+          "0,1,0": "V"
+        },
+        "walk": [
+          [
+            "0,0,0",
+            "0,1,0"
+          ]
+        ],
+        "void": [
+          "0,1,0"
+        ],
+        "tags": [
+          "stairwell",
+          "turret"
+        ],
+        "note": "torrino della scala sul terrazzo",
+        "program": "bricks/torrino.xml"
+      },
+      {
+        "name": "nucleo-cima",
+        "family": "turret",
+        "size": [
+          1,
+          2,
+          1
+        ],
+        "weight": 1,
+        "indoor": true,
+        "covered": true,
+        "shaft": {
+          "bottom": true
+        },
+        "roles": {
+          "0,0,0": "j",
+          "0,1,0": "J"
+        },
+        "walk": [
+          [
+            "0,0,0",
+            "0,1,0"
+          ]
+        ],
+        "void": [
+          "0,1,0"
+        ],
+        "tags": [
+          "stairwell"
+        ],
+        "note": "cima della scala sotto un tetto a falde",
+        "program": "bricks/nucleo-cima.xml"
+      },
+      {
+        "name": "tetto",
+        "family": "roof",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 2,
+        "indoor": false,
+        "covered": false,
+        "roles": {
+          "*": "RF"
+        },
+        "tags": [
+          "roof",
+          "terrace"
+        ],
+        "note": "terrazzo",
+        "program": "bricks/tetto.xml"
+      },
+      {
+        "name": "tetto-bordo",
+        "family": "roof",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 1,
+        "indoor": false,
+        "covered": false,
+        "roles": {
+          "*": "RF"
+        },
+        "tags": [
+          "roof",
+          "terrace"
+        ],
+        "note": "terrazzo col parapetto",
+        "program": "bricks/tetto-bordo.xml"
+      },
+      {
+        "name": "tetto-angolo",
+        "family": "roof",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 1,
+        "indoor": false,
+        "covered": false,
+        "roles": {
+          "*": "RF"
+        },
+        "tags": [
+          "roof",
+          "terrace"
+        ],
+        "note": "angolo di terrazzo",
+        "program": "bricks/tetto-angolo.xml"
+      },
+      {
+        "name": "tetto-corridoio",
+        "family": "roof",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 0.3,
+        "indoor": false,
+        "covered": false,
+        "roles": {
+          "*": "RF"
+        },
+        "tags": [
+          "roof",
+          "terrace"
+        ],
+        "note": "passaggio di terrazzo",
+        "program": "bricks/tetto-corridoio.xml"
+      },
+      {
+        "name": "tetto-testa",
+        "family": "roof",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 0.4,
+        "indoor": false,
+        "covered": false,
+        "roles": {
+          "*": "RF"
+        },
+        "tags": [
+          "roof",
+          "terrace"
+        ],
+        "note": "testa di terrazzo",
+        "program": "bricks/tetto-testa.xml"
+      },
+      {
+        "name": "tetto-isola",
+        "family": "roof",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 0.2,
+        "indoor": false,
+        "covered": false,
+        "roles": {
+          "*": "RF"
+        },
+        "tags": [
+          "roof",
+          "terrace"
+        ],
+        "note": "terrazzo chiuso dai parapetti",
+        "program": "bricks/tetto-isola.xml"
+      },
+      {
+        "name": "tetto-antenna",
+        "family": "roof",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 0.5,
+        "indoor": false,
+        "covered": false,
+        "roles": {
+          "*": "R"
+        },
+        "tags": [
+          "roof",
+          "terrace"
+        ],
+        "props": [
+          {
+            "kind": "antenna",
+            "letters": "A"
+          }
+        ],
+        "note": "terrazzo con antenna",
+        "program": "bricks/tetto-antenna.xml"
+      },
+      {
+        "name": "tetto-laundry",
+        "family": "roof",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 0.6,
+        "indoor": false,
+        "covered": false,
+        "roles": {
+          "*": "R"
+        },
+        "tags": [
+          "roof",
+          "terrace"
+        ],
+        "props": [
+          {
+            "kind": "laundry",
+            "letters": "npq"
+          }
+        ],
+        "note": "terrazzo con laundry",
+        "program": "bricks/tetto-laundry.xml"
+      },
+      {
+        "name": "tetto-tank",
+        "family": "roof",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 0.6,
+        "indoor": false,
+        "covered": false,
+        "roles": {
+          "*": "R"
+        },
+        "tags": [
+          "roof",
+          "terrace"
+        ],
+        "props": [
+          {
+            "kind": "tank",
+            "letters": "TJ"
+          }
+        ],
+        "note": "terrazzo con tank",
+        "program": "bricks/tetto-tank.xml"
+      },
+      {
+        "name": "tetto-skylight",
+        "family": "roof",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 0.3,
+        "indoor": false,
+        "covered": false,
+        "roles": {
+          "*": "R"
+        },
+        "tags": [
+          "roof",
+          "terrace"
+        ],
+        "props": [
+          {
+            "kind": "skylight",
+            "letters": "CL"
+          }
+        ],
+        "note": "terrazzo con skylight",
+        "program": "bricks/tetto-skylight.xml"
+      },
+      {
+        "name": "tetto-plants",
+        "family": "roof",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 0.4,
+        "indoor": false,
+        "covered": false,
+        "roles": {
+          "*": "R"
+        },
+        "tags": [
+          "roof",
+          "terrace"
+        ],
+        "props": [
+          {
+            "kind": "planter",
+            "letters": "Xh"
+          }
+        ],
+        "note": "terrazzo con plants",
+        "program": "bricks/tetto-plants.xml"
+      },
+      {
+        "name": "tetto-pergola",
+        "family": "roof",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 0.3,
+        "indoor": false,
+        "covered": false,
+        "roles": {
+          "*": "R"
+        },
+        "tags": [
+          "roof",
+          "terrace"
+        ],
+        "props": [
+          {
+            "kind": "pergola",
+            "letters": "wv"
+          }
+        ],
+        "note": "terrazzo con pergola",
+        "program": "bricks/tetto-pergola.xml"
+      },
+      {
+        "name": "tetto-solar",
+        "family": "roof",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 0.2,
+        "indoor": false,
+        "covered": false,
+        "roles": {
+          "*": "R"
+        },
+        "tags": [
+          "roof",
+          "terrace"
+        ],
+        "props": [
+          {
+            "kind": "solar-panel",
+            "letters": "JU"
+          }
+        ],
+        "note": "terrazzo con solar",
+        "program": "bricks/tetto-solar.xml"
+      },
+      {
+        "name": "ponte",
+        "family": "bridge",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 1,
+        "indoor": false,
+        "covered": false,
+        "spans": true,
+        "roles": {
+          "*": "N"
+        },
+        "tags": [
+          "bridge"
+        ],
+        "note": "ponte sulla strada",
+        "program": "bricks/ponte.xml"
+      },
+      {
+        "name": "aria",
+        "family": "air",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 1,
+        "indoor": false,
+        "covered": false,
+        "roles": {
+          "*": "A"
+        },
+        "tags": [
+          "air"
+        ],
+        "note": "aria",
+        "program": "bricks/aria.xml"
+      }
+    ]
+  },
+  "under": {
+    "setting": "neapolis",
+    "layer": "under",
+    "letters": {
+      "E": {
+        "name": "terra",
+        "color": "6b5442"
+      },
+      "V": {
+        "name": "tufo",
+        "color": "c9b37a"
+      },
+      "o": {
+        "name": "mattoni della fogna",
+        "color": "8a4e3a"
+      },
+      "a": {
+        "name": "acqua di fogna",
+        "color": "4f6b4a"
+      },
+      "F": {
+        "name": "cemento",
+        "color": "9a978f"
+      },
+      "T": {
+        "name": "muro della scala",
+        "color": "b8b2a6"
+      },
+      "k": {
+        "name": "gradino",
+        "color": "8d8a84"
+      },
+      "N": {
+        "name": "telaio",
+        "color": "5c5248"
+      },
+      "b": {
+        "name": "binario",
+        "color": "6f6f73"
+      },
+      "i": {
+        "name": "piastrelle",
+        "color": "e9e4d8"
+      },
+      "J": {
+        "name": "ferro",
+        "color": "3e4247"
+      },
+      "w": {
+        "name": "legno delle botti",
+        "color": "7a5230"
+      },
+      "Y": {
+        "name": "ringhiera",
+        "color": "4a4d52"
+      },
+      "S": {
+        "name": "pietrisco",
+        "color": "7d776d"
+      }
+    },
+    "bricks": [
+      {
+        "name": "terra",
+        "family": "air",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 1,
+        "indoor": false,
+        "covered": true,
+        "roles": {
+          "*": "E"
+        },
+        "tags": [
+          "earth"
+        ],
+        "note": "terra piena",
+        "program": "under/terra.xml"
+      },
+      {
+        "name": "cantina-oooo",
+        "family": "room",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 1,
+        "indoor": true,
+        "covered": true,
+        "roles": {
+          "*": "C"
+        },
+        "tags": [
+          "room",
+          "cellar"
+        ],
+        "note": "cantina di tufo",
+        "program": "under/cantina-oooo.xml"
+      },
+      {
+        "name": "cantina-ooow",
+        "family": "room",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 1,
+        "indoor": true,
+        "covered": true,
+        "roles": {
+          "*": "C"
+        },
+        "tags": [
+          "room",
+          "cellar"
+        ],
+        "note": "cantina di tufo",
+        "program": "under/cantina-ooow.xml"
+      },
+      {
+        "name": "cantina-dooo",
+        "family": "room",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 1,
+        "indoor": true,
+        "covered": true,
+        "roles": {
+          "*": "C"
+        },
+        "tags": [
+          "room",
+          "cellar",
+          "door"
+        ],
+        "note": "cantina di tufo",
+        "program": "under/cantina-dooo.xml"
+      },
+      {
+        "name": "cantina-ooww",
+        "family": "room",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 1,
+        "indoor": true,
+        "covered": true,
+        "roles": {
+          "*": "C"
+        },
+        "tags": [
+          "room",
+          "cellar"
+        ],
+        "note": "cantina di tufo",
+        "program": "under/cantina-ooww.xml"
+      },
+      {
+        "name": "cantina-doow",
+        "family": "room",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 1,
+        "indoor": true,
+        "covered": true,
+        "roles": {
+          "*": "C"
+        },
+        "tags": [
+          "room",
+          "cellar",
+          "door"
+        ],
+        "note": "cantina di tufo",
+        "program": "under/cantina-doow.xml"
+      },
+      {
+        "name": "cantina-owow",
+        "family": "room",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 1,
+        "indoor": true,
+        "covered": true,
+        "roles": {
+          "*": "C"
+        },
+        "tags": [
+          "room",
+          "cellar"
+        ],
+        "note": "cantina di tufo",
+        "program": "under/cantina-owow.xml"
+      },
+      {
+        "name": "cantina-dowo",
+        "family": "room",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 1,
+        "indoor": true,
+        "covered": true,
+        "roles": {
+          "*": "C"
+        },
+        "tags": [
+          "room",
+          "cellar",
+          "door"
+        ],
+        "note": "cantina di tufo",
+        "program": "under/cantina-dowo.xml"
+      },
+      {
+        "name": "cantina-owww",
+        "family": "room",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 1,
+        "indoor": true,
+        "covered": true,
+        "roles": {
+          "*": "C"
+        },
+        "tags": [
+          "room",
+          "cellar"
+        ],
+        "note": "cantina di tufo",
+        "program": "under/cantina-owww.xml"
+      },
+      {
+        "name": "cantina-doww",
+        "family": "room",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 1,
+        "indoor": true,
+        "covered": true,
+        "roles": {
+          "*": "C"
+        },
+        "tags": [
+          "room",
+          "cellar",
+          "door"
+        ],
+        "note": "cantina di tufo",
+        "program": "under/cantina-doww.xml"
+      },
+      {
+        "name": "cantina-dwow",
+        "family": "room",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 1,
+        "indoor": true,
+        "covered": true,
+        "roles": {
+          "*": "C"
+        },
+        "tags": [
+          "room",
+          "cellar",
+          "door"
+        ],
+        "note": "cantina di tufo",
+        "program": "under/cantina-dwow.xml"
+      },
+      {
+        "name": "cantina-wwww",
+        "family": "room",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 1,
+        "indoor": true,
+        "covered": true,
+        "roles": {
+          "*": "C"
+        },
+        "tags": [
+          "room",
+          "cellar"
+        ],
+        "note": "cantina di tufo",
+        "program": "under/cantina-wwww.xml"
+      },
+      {
+        "name": "cantina-dwww",
+        "family": "room",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 1,
+        "indoor": true,
+        "covered": true,
+        "roles": {
+          "*": "C"
+        },
+        "tags": [
+          "room",
+          "cellar",
+          "door"
+        ],
+        "note": "cantina di tufo",
+        "program": "under/cantina-dwww.xml"
+      },
+      {
+        "name": "fogna-fondo",
+        "family": "corridor",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 0.3,
+        "indoor": false,
+        "covered": true,
+        "roles": {
+          "*": "W"
+        },
+        "tags": [
+          "sewer"
+        ],
+        "note": "fogna a volta di mattoni col canale",
+        "program": "under/fogna-fondo.xml"
+      },
+      {
+        "name": "fogna",
+        "family": "corridor",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 1,
+        "indoor": false,
+        "covered": true,
+        "roles": {
+          "*": "W"
+        },
+        "tags": [
+          "sewer"
+        ],
+        "note": "fogna a volta di mattoni col canale",
+        "program": "under/fogna.xml"
+      },
+      {
+        "name": "fogna-curva",
+        "family": "corridor",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 0.6,
+        "indoor": false,
+        "covered": true,
+        "roles": {
+          "*": "W"
+        },
+        "tags": [
+          "sewer"
+        ],
+        "note": "fogna a volta di mattoni col canale",
+        "program": "under/fogna-curva.xml"
+      },
+      {
+        "name": "fogna-t",
+        "family": "corridor",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 0.5,
+        "indoor": false,
+        "covered": true,
+        "roles": {
+          "*": "W"
+        },
+        "tags": [
+          "sewer"
+        ],
+        "note": "fogna a volta di mattoni col canale",
+        "program": "under/fogna-t.xml"
+      },
+      {
+        "name": "fogna-croce",
+        "family": "corridor",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 0.4,
+        "indoor": false,
+        "covered": true,
+        "roles": {
+          "*": "W"
+        },
+        "tags": [
+          "sewer"
+        ],
+        "note": "fogna a volta di mattoni col canale",
+        "program": "under/fogna-croce.xml"
+      },
+      {
+        "name": "tombino",
+        "family": "corridor",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 1,
+        "indoor": false,
+        "covered": true,
+        "roles": {
+          "*": "M"
+        },
+        "tags": [
+          "sewer",
+          "manhole"
+        ],
+        "note": "fogna col tombino e la scala alla marinara",
+        "program": "under/tombino.xml"
+      },
+      {
+        "name": "galleria",
+        "family": "corridor",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 1,
+        "indoor": false,
+        "covered": true,
+        "roles": {
+          "*": "G"
+        },
+        "tags": [
+          "tunnel"
+        ],
+        "note": "galleria della metropolitana col camminamento di servizio",
+        "program": "under/galleria.xml"
+      },
+      {
+        "name": "binario-stazione",
+        "family": "corridor",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 1,
+        "indoor": false,
+        "covered": true,
+        "roles": {
+          "*": "I"
+        },
+        "tags": [
+          "tunnel",
+          "station"
+        ],
+        "note": "binario della stazione col ciglio della banchina",
+        "program": "under/binario-stazione.xml"
+      },
+      {
+        "name": "banchina-oooo",
+        "family": "room",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 1,
+        "indoor": false,
+        "covered": true,
+        "roles": {
+          "*": "P"
+        },
+        "tags": [
+          "platform",
+          "station"
+        ],
+        "note": "banchina della stazione, a piastrelle",
+        "program": "under/banchina-oooo.xml"
+      },
+      {
+        "name": "banchina-ooow",
+        "family": "room",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 1,
+        "indoor": false,
+        "covered": true,
+        "roles": {
+          "*": "P"
+        },
+        "tags": [
+          "platform",
+          "station"
+        ],
+        "note": "banchina della stazione, a piastrelle",
+        "program": "under/banchina-ooow.xml"
+      },
+      {
+        "name": "banchina-dooo",
+        "family": "room",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 1,
+        "indoor": false,
+        "covered": true,
+        "roles": {
+          "*": "P"
+        },
+        "tags": [
+          "platform",
+          "station"
+        ],
+        "note": "banchina della stazione, a piastrelle",
+        "program": "under/banchina-dooo.xml"
+      },
+      {
+        "name": "banchina-ooww",
+        "family": "room",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 1,
+        "indoor": false,
+        "covered": true,
+        "roles": {
+          "*": "P"
+        },
+        "tags": [
+          "platform",
+          "station"
+        ],
+        "note": "banchina della stazione, a piastrelle",
+        "program": "under/banchina-ooww.xml"
+      },
+      {
+        "name": "banchina-doow",
+        "family": "room",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 1,
+        "indoor": false,
+        "covered": true,
+        "roles": {
+          "*": "P"
+        },
+        "tags": [
+          "platform",
+          "station"
+        ],
+        "note": "banchina della stazione, a piastrelle",
+        "program": "under/banchina-doow.xml"
+      },
+      {
+        "name": "banchina-owow",
+        "family": "room",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 1,
+        "indoor": false,
+        "covered": true,
+        "roles": {
+          "*": "P"
+        },
+        "tags": [
+          "platform",
+          "station"
+        ],
+        "note": "banchina della stazione, a piastrelle",
+        "program": "under/banchina-owow.xml"
+      },
+      {
+        "name": "banchina-dowo",
+        "family": "room",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 1,
+        "indoor": false,
+        "covered": true,
+        "roles": {
+          "*": "P"
+        },
+        "tags": [
+          "platform",
+          "station"
+        ],
+        "note": "banchina della stazione, a piastrelle",
+        "program": "under/banchina-dowo.xml"
+      },
+      {
+        "name": "banchina-owww",
+        "family": "room",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 1,
+        "indoor": false,
+        "covered": true,
+        "roles": {
+          "*": "P"
+        },
+        "tags": [
+          "platform",
+          "station"
+        ],
+        "note": "banchina della stazione, a piastrelle",
+        "program": "under/banchina-owww.xml"
+      },
+      {
+        "name": "banchina-doww",
+        "family": "room",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 1,
+        "indoor": false,
+        "covered": true,
+        "roles": {
+          "*": "P"
+        },
+        "tags": [
+          "platform",
+          "station"
+        ],
+        "note": "banchina della stazione, a piastrelle",
+        "program": "under/banchina-doww.xml"
+      },
+      {
+        "name": "banchina-dwow",
+        "family": "room",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 1,
+        "indoor": false,
+        "covered": true,
+        "roles": {
+          "*": "P"
+        },
+        "tags": [
+          "platform",
+          "station"
+        ],
+        "note": "banchina della stazione, a piastrelle",
+        "program": "under/banchina-dwow.xml"
+      },
+      {
+        "name": "scala-cantina",
+        "family": "core",
+        "size": [
+          1,
+          2,
+          1
+        ],
+        "weight": 1,
+        "indoor": true,
+        "covered": true,
+        "shaft": {
+          "top": true
+        },
+        "roles": {
+          "0,0,0": "q",
+          "0,1,0": "Q"
+        },
+        "walk": [
+          [
+            "0,0,0",
+            "0,1,0"
+          ]
+        ],
+        "tags": [
+          "stair",
+          "stairwell",
+          "cellar"
+        ],
+        "note": "piede della tromba delle scale, in cantina",
+        "program": "under/scala-cantina.xml"
+      },
+      {
+        "name": "scala-servizio",
+        "family": "core",
+        "size": [
+          1,
+          2,
+          1
+        ],
+        "weight": 1,
+        "indoor": false,
+        "covered": true,
+        "shaft": {
+          "top": true
+        },
+        "roles": {
+          "0,0,0": "s",
+          "0,1,0": "Z"
+        },
+        "walk": [
+          [
+            "0,0,0",
+            "0,1,0"
+          ]
+        ],
+        "tags": [
+          "stair",
+          "sewer"
+        ],
+        "note": "scala di servizio della fogna, dalla strada",
+        "program": "under/scala-servizio.xml"
+      },
+      {
+        "name": "scala-metro-fondo",
+        "family": "core",
+        "size": [
+          1,
+          2,
+          1
+        ],
+        "weight": 1,
+        "indoor": false,
+        "covered": true,
+        "shaft": {
+          "top": true
+        },
+        "roles": {
+          "0,0,0": "p",
+          "0,1,0": "X"
+        },
+        "walk": [
+          [
+            "0,0,0",
+            "0,1,0"
+          ]
+        ],
+        "tags": [
+          "stair",
+          "station"
+        ],
+        "note": "scala della metropolitana, sulla banchina",
+        "program": "under/scala-metro-fondo.xml"
+      },
+      {
+        "name": "scala-metro-mezzo",
+        "family": "core",
+        "size": [
+          1,
+          2,
+          1
+        ],
+        "weight": 1,
+        "indoor": false,
+        "covered": true,
+        "shaft": {
+          "top": true,
+          "bottom": true
+        },
+        "roles": {
+          "0,0,0": "k",
+          "0,1,0": "K"
+        },
+        "walk": [
+          [
+            "0,0,0",
+            "0,1,0"
+          ]
+        ],
+        "tags": [
+          "stair",
+          "station"
+        ],
+        "note": "scala della metropolitana, sotto la bocca",
+        "program": "under/scala-metro-mezzo.xml"
+      }
+    ]
+  },
+  "massings": [
+    {
+      "name": "lot",
+      "concept": "un isolato di palazzine",
+      "ground": "lot",
+      "program": "massings/insulae.xml",
+      "layers": 5,
+      "weight": 2,
+      "flow": "ours",
+      "premises": {
+        "storeys": {
+          "max": 4
+        },
+        "touching": {
+          "min": 0.5
+        }
+      },
+      "under": "massings/under-lot.xml"
+    },
+    {
+      "name": "villa",
+      "concept": "una villetta di cemento",
+      "ground": "lot",
+      "program": "massings/villa.xml",
+      "layers": 4,
+      "weight": 1,
+      "premises": {
+        "buildings": {
+          "max": 3
+        },
+        "storeys": {
+          "max": 3
+        },
+        "green": {
+          "min": 0.5
+        }
+      },
+      "under": "massings/under-lot.xml"
+    },
+    {
+      "name": "tower",
+      "concept": "una torre di cemento",
+      "ground": "lot",
+      "program": "massings/tower.xml",
+      "layers": 11,
+      "weight": 1,
+      "premises": {
+        "buildings": {
+          "max": 1
+        },
+        "storeys": {
+          "min": 8
+        }
+      },
+      "landmark": true,
+      "under": "massings/under-lot.xml"
+    },
+    {
+      "name": "block",
+      "concept": "un quartiere di palazzine",
+      "ground": "block",
+      "program": "massings/insulae.xml",
+      "layers": 5,
+      "weight": 1,
+      "flow": "ours",
+      "premises": {
+        "storeys": {
+          "max": 4
+        },
+        "touching": {
+          "min": 0.5
+        }
+      },
+      "under": "massings/under-block.xml"
+    },
+    {
+      "name": "station",
+      "concept": "una sala della stazione con la cupola",
+      "ground": "lot",
+      "program": "massings/station.xml",
+      "layers": 5,
+      "weight": 1,
+      "body": "station"
+    },
+    {
+      "name": "rione-palazzine-e-bassi",
+      "concept": "rione di palazzine staccate con i bassi e i cortili fra loro",
+      "ground": "lot",
+      "program": "massings/rione-palazzine-e-bassi.xml",
+      "layers": 4,
+      "weight": 1,
+      "premises": {
+        "storeys": {
+          "min": 1,
+          "max": 3
+        },
+        "footprint": {
+          "min": 2,
+          "max": 6
+        },
+        "buildings": {
+          "min": 2,
+          "max": 4
+        },
+        "touching": {
+          "min": 0,
+          "max": 0
+        },
+        "green": {
+          "min": 0.1,
+          "max": 0.7
+        }
+      }
+    }
+  ],
+  "typologies": [
+    {
+      "pitch": 1,
+      "sill": 8,
+      "height": 14,
+      "width": 10,
+      "balconies": "first",
+      "courses": true,
+      "cornice": "cornice",
+      "plinth": "basalt",
+      "ground": "shops",
+      "roof": "hipped",
+      "slope": 0.5,
+      "dormers": false,
+      "chimneys": 1,
+      "timber": false,
+      "texture": "smooth",
+      "signs": true,
+      "id": "palazzina-ocra",
+      "name": "palazzina d’intonaco ocra spento, persiane verdi, balconi al piano nobile, botteghe",
+      "use": "shop",
+      "window": "shutters",
+      "palette": {
+        "wall2": "5e5c5a",
+        "frame": "2e2a26",
+        "shutter": "3d5e48",
+        "roof2": "8c5642",
+        "terrace": "cbbfae",
+        "core": "b39a70",
+        "slab": "a89880",
+        "accent": "ddd6c6",
+        "sign": "7a2e22",
+        "wall": "c2a372",
+        "trim": "ddd6c6",
+        "roof": "a0614a"
+      }
+    },
+    {
+      "pitch": 1,
+      "sill": 8,
+      "height": 14,
+      "width": 10,
+      "balconies": "all",
+      "courses": true,
+      "cornice": "cornice",
+      "plinth": "rusticated",
+      "ground": "dwelling",
+      "roof": "hipped",
+      "slope": 0.5,
+      "dormers": false,
+      "chimneys": 1,
+      "timber": false,
+      "texture": "smooth",
+      "signs": false,
+      "id": "palazzina-rosa",
+      "name": "palazzina rosa antico, finestre incorniciate, un balcone a ogni piano",
+      "use": "dwelling",
+      "window": "framed",
+      "palette": {
+        "wall2": "b8948d",
+        "frame": "3a302a",
+        "shutter": "465a4c",
+        "roof2": "8c5642",
+        "terrace": "cbbfae",
+        "core": "b8948d",
+        "slab": "a89880",
+        "accent": "e8e4dc",
+        "sign": "7a2e22",
+        "wall": "c9a39c",
+        "trim": "e8e4dc",
+        "roof": "a0614a"
+      }
+    },
+    {
+      "pitch": 2,
+      "sill": 8,
+      "height": 14,
+      "width": 8,
+      "balconies": "top",
+      "courses": true,
+      "cornice": "cornice",
+      "plinth": "basalt",
+      "ground": "shops",
+      "roof": "hipped",
+      "slope": 0.5,
+      "dormers": false,
+      "chimneys": 1,
+      "timber": false,
+      "texture": "smooth",
+      "signs": true,
+      "id": "palazzina-gialla",
+      "name": "palazzina gialla, due finestre a campata con le persiane, la trattoria a terra",
+      "use": "restaurant",
+      "window": "shutters",
+      "rooms": {
+        "ground": [
+          "dining-hall",
+          "kitchen",
+          "storeroom"
+        ]
+      },
+      "palette": {
+        "wall2": "5e5c5a",
+        "frame": "2e2a26",
+        "shutter": "5e4a38",
+        "roof2": "8c5642",
+        "terrace": "cbbfae",
+        "core": "bfa86e",
+        "slab": "a89880",
+        "accent": "ece6d4",
+        "sign": "7a2e22",
+        "wall": "cdb67c",
+        "trim": "ece6d4",
+        "roof": "a0614a"
+      }
+    },
+    {
+      "pitch": 1,
+      "sill": 8,
+      "height": 14,
+      "width": 10,
+      "balconies": "first",
+      "courses": false,
+      "cornice": "cornice",
+      "plinth": "basalt",
+      "ground": "dwelling",
+      "roof": "hipped",
+      "slope": 0.5,
+      "dormers": false,
+      "chimneys": 1,
+      "timber": false,
+      "texture": "stone",
+      "signs": false,
+      "id": "palazzina-tufo",
+      "name": "palazzina di tufo a vista, finestre incorniciate di piperno, balconi al piano nobile",
+      "use": "dwelling",
+      "window": "framed",
+      "palette": {
+        "wall2": "5e5c5a",
+        "frame": "3e3c38",
+        "shutter": "5b6b6b",
+        "roof2": "8c5642",
+        "terrace": "cbbfae",
+        "core": "a8936a",
+        "slab": "a89880",
+        "accent": "6e6c68",
+        "sign": "7a2e22",
+        "wall": "b9a479",
+        "trim": "6e6c68",
+        "roof": "a0614a"
+      }
+    },
+    {
+      "pitch": 1,
+      "sill": 8,
+      "height": 14,
+      "width": 10,
+      "balconies": "first",
+      "courses": true,
+      "cornice": "cornice",
+      "plinth": "brick",
+      "ground": "dwelling",
+      "roof": "hipped",
+      "slope": 0.5,
+      "dormers": false,
+      "chimneys": 1,
+      "timber": false,
+      "texture": "smooth",
+      "signs": false,
+      "id": "palazzina-mattoni",
+      "name": "palazzina d’intonaco ocra sul pian terreno di mattoni, la tromba delle scale a vista, persiane verdi",
+      "use": "dwelling",
+      "window": "shutters",
+      "stairwell": "strip",
+      "palette": {
+        "wall2": "94573e",
+        "frame": "2e2a26",
+        "shutter": "2f5f3a",
+        "roof2": "8c5642",
+        "terrace": "cbbfae",
+        "core": "b89050",
+        "slab": "a89880",
+        "accent": "e4dcc8",
+        "sign": "7a2e22",
+        "wall": "c9a05a",
+        "trim": "e4dcc8",
+        "roof": "a0614a"
+      }
+    },
+    {
+      "pitch": 1,
+      "sill": 8,
+      "height": 14,
+      "width": 10,
+      "balconies": "first",
+      "courses": true,
+      "cornice": "cornice",
+      "plinth": "rusticated",
+      "ground": "shops",
+      "roof": "hipped",
+      "slope": 0.5,
+      "dormers": false,
+      "chimneys": 1,
+      "timber": false,
+      "texture": "smooth",
+      "signs": true,
+      "id": "palazzina-travertino",
+      "name": "palazzo d’intonaco grigio sul bugnato di travertino, finestre incorniciate, la tromba delle scale a vista, botteghe",
+      "use": "shop",
+      "window": "framed",
+      "stairwell": "strip",
+      "palette": {
+        "wall2": "d8d0bc",
+        "frame": "2e2c2a",
+        "shutter": "4a4c48",
+        "roof2": "785c4e",
+        "terrace": "cbbfae",
+        "core": "9c978c",
+        "slab": "a89880",
+        "accent": "ece8de",
+        "sign": "7a2e22",
+        "wall": "a9a49a",
+        "trim": "ece8de",
+        "roof": "8a6a5a"
+      }
+    },
+    {
+      "pitch": 1,
+      "sill": 11,
+      "height": 10,
+      "width": 10,
+      "balconies": "none",
+      "courses": true,
+      "cornice": "none",
+      "plinth": "none",
+      "ground": "dwelling",
+      "roof": "hipped",
+      "slope": 0.5,
+      "dormers": false,
+      "chimneys": 1,
+      "timber": false,
+      "texture": "concrete",
+      "signs": false,
+      "id": "popolare",
+      "name": "casa popolare di cemento a vista, nastri di finestre e pannelli azzurri, tutte uguali",
+      "use": "dwelling",
+      "window": "ribbon",
+      "panels": true,
+      "stairwell": "strip",
+      "mezzanine": false,
+      "palette": {
+        "wall2": "8c8982",
+        "frame": "3a3a3a",
+        "shutter": "2a6b34",
+        "roof2": "72706c",
+        "terrace": "86837e",
+        "core": "94918a",
+        "slab": "a89880",
+        "accent": "5b8aa0",
+        "sign": "7a2e22",
+        "wall": "a19e96",
+        "trim": "76736c",
+        "roof": "7e7c78"
+      }
+    },
+    {
+      "pitch": 1,
+      "sill": 8,
+      "height": 14,
+      "width": 12,
+      "balconies": "all",
+      "courses": false,
+      "cornice": "none",
+      "plinth": "none",
+      "ground": "dwelling",
+      "roof": "hipped",
+      "slope": 0.5,
+      "dormers": false,
+      "chimneys": 1,
+      "timber": false,
+      "texture": "concrete",
+      "signs": false,
+      "id": "stecca",
+      "name": "stecca brutalista di cemento grezzo, finestre quadrate in fila, balconi a ogni piano, la tromba delle scale a vista",
+      "use": "dwelling",
+      "window": "framed",
+      "stairwell": "strip",
+      "mezzanine": false,
+      "palette": {
+        "wall2": "6f6c67",
+        "frame": "2e2e2e",
+        "shutter": "3a3a3a",
+        "roof2": "64625e",
+        "terrace": "7e7b76",
+        "core": "85827c",
+        "slab": "a89880",
+        "accent": "6a6762",
+        "sign": "7a2e22",
+        "wall": "8e8b85",
+        "trim": "6a6762",
+        "roof": "6e6c68"
+      }
+    },
+    {
+      "pitch": 1,
+      "sill": 3,
+      "height": 24,
+      "width": 22,
+      "balconies": "none",
+      "courses": true,
+      "cornice": "none",
+      "plinth": "none",
+      "ground": "dwelling",
+      "roof": "hipped",
+      "slope": 0.5,
+      "dormers": false,
+      "chimneys": 1,
+      "timber": false,
+      "texture": "concrete",
+      "signs": false,
+      "id": "villetta",
+      "name": "villetta brutalista: cemento, legno e vetrate, la terrazza con la pergola",
+      "use": "dwelling",
+      "window": "glazing",
+      "palette": {
+        "wall2": "96928a",
+        "frame": "4a3828",
+        "shutter": "2a6b34",
+        "roof2": "7e7a74",
+        "terrace": "bcb6aa",
+        "core": "a4a098",
+        "slab": "a89880",
+        "accent": "7a5032",
+        "sign": "7a2e22",
+        "wall": "b0aca4",
+        "trim": "86827a",
+        "roof": "7e7a74"
+      }
+    },
+    {
+      "pitch": 1,
+      "sill": 9,
+      "height": 12,
+      "width": 10,
+      "balconies": "none",
+      "courses": true,
+      "cornice": "none",
+      "plinth": "none",
+      "ground": "pilotis",
+      "roof": "hipped",
+      "slope": 0.5,
+      "dormers": false,
+      "chimneys": 1,
+      "timber": false,
+      "texture": "concrete",
+      "signs": false,
+      "id": "torre",
+      "name": "torre brutalista su pilotis, nastri di finestre fra lame di cemento, la tromba delle scale a vista",
+      "use": "dwelling",
+      "window": "ribbon",
+      "fins": true,
+      "stairwell": "strip",
+      "mezzanine": false,
+      "palette": {
+        "wall2": "7a756b",
+        "frame": "2e2e2e",
+        "shutter": "2a6b34",
+        "roof2": "6e6a64",
+        "terrace": "9a948a",
+        "core": "858076",
+        "slab": "a89880",
+        "accent": "c9a04a",
+        "sign": "7a2e22",
+        "wall": "8f8a80",
+        "trim": "6b675f",
+        "roof": "6e6a64"
+      }
+    },
+    {
+      "pitch": 1,
+      "sill": 5,
+      "height": 20,
+      "width": 20,
+      "balconies": "none",
+      "courses": false,
+      "cornice": "none",
+      "plinth": "none",
+      "ground": "dwelling",
+      "roof": "dome",
+      "slope": 1,
+      "dormers": false,
+      "chimneys": 0,
+      "timber": false,
+      "texture": "concrete",
+      "signs": false,
+      "id": "stazione-cupola",
+      "name": "sala della stazione: pannelli di cemento chiaro, vetrate, la cupola di vetro azzurro",
+      "use": "dwelling",
+      "window": "glazing",
+      "mezzanine": false,
+      "palette": {
+        "wall2": "a8a6a0",
+        "frame": "303438",
+        "shutter": "2a6b34",
+        "roof2": "6e98b0",
+        "terrace": "b8b6b0",
+        "core": "bcbab4",
+        "slab": "a89880",
+        "accent": "d08a3a",
+        "sign": "7a2e22",
+        "wall": "c8c6c0",
+        "trim": "68666a",
+        "roof": "86aec4"
+      }
+    },
+    {
+      "pitch": 1,
+      "sill": 9,
+      "height": 12,
+      "width": 10,
+      "balconies": "none",
+      "courses": true,
+      "cornice": "none",
+      "plinth": "none",
+      "ground": "dwelling",
+      "roof": "hipped",
+      "slope": 0.5,
+      "dormers": false,
+      "chimneys": 0,
+      "timber": false,
+      "texture": "concrete",
+      "signs": false,
+      "id": "stazione-modulo",
+      "name": "modulo dello scafo: pannelli chiari a strisce arancio, finestre quadrate incorniciate",
+      "use": "dwelling",
+      "window": "framed",
+      "mezzanine": false,
+      "palette": {
+        "wall2": "b4b2ac",
+        "frame": "303438",
+        "shutter": "2a6b34",
+        "roof2": "7c7e82",
+        "terrace": "b8b6b0",
+        "core": "c4c2bc",
+        "slab": "a89880",
+        "accent": "c87a34",
+        "sign": "7a2e22",
+        "wall": "d4d2cc",
+        "trim": "c87a34",
+        "roof": "8a8c90"
+      }
+    }
+  ],
+  "premises": {
+    "storeys": {
+      "max": 10
+    },
+    "buildings": {
+      "min": 2
+    }
+  },
+  "quarters": [
+    {
+      "name": "centro",
+      "concept": "il centro dei palazzi di tufo e di travertino",
+      "massings": {
+        "lot": 0.6,
+        "block": 0.4
+      },
+      "typologies": {
+        "palazzina-mattoni": 0.3,
+        "palazzina-travertino": 0.25,
+        "palazzina-tufo": 0.25,
+        "palazzina-ocra": 0.1,
+        "palazzina-gialla": 0.1
+      }
+    },
+    {
+      "name": "rione",
+      "concept": "il rione delle palazzine colorate",
+      "massings": {
+        "lot": 0.6,
+        "block": 0.3,
+        "villa": 0.1
+      },
+      "typologies": {
+        "palazzina-ocra": 0.25,
+        "palazzina-rosa": 0.25,
+        "palazzina-gialla": 0.2,
+        "palazzina-mattoni": 0.15,
+        "palazzina-tufo": 0.15,
+        "villetta": 1
+      }
+    },
+    {
+      "name": "periferia",
+      "concept": "la periferia di cemento",
+      "massings": {
+        "lot": 0.4,
+        "tower": 0.3,
+        "villa": 0.1,
+        "block": 0.2
+      },
+      "typologies": {
+        "popolare": 0.5,
+        "stecca": 0.3,
+        "palazzina-gialla": 0.1,
+        "palazzina-rosa": 0.1,
+        "torre": 1,
+        "villetta": 1
+      }
+    },
+    {
+      "name": "prova",
+      "concept": "isolato a corte del Novecento",
+      "massings": {
+        "rione-palazzine-e-bassi": 1
+      },
+      "typologies": {
+        "palazzina-ocra": 0.25,
+        "palazzina-rosa": 0.25,
+        "palazzina-gialla": 0.25,
+        "palazzina-tufo": 0.25,
+        "palazzina-mattoni": 0.25,
+        "palazzina-travertino": 0.25,
+        "popolare": 0.25,
+        "stecca": 0.25,
+        "villetta": 0.25,
+        "torre": 0.25,
+        "stazione-cupola": 0.25,
+        "stazione-modulo": 0.25
+      }
+    }
+  ],
+  "underPremises": {
+    "nets": [
+      "cellar",
+      "sewer",
+      "metro"
+    ],
+    "cellars": {
+      "min": 0.4
+    }
+  }
+}

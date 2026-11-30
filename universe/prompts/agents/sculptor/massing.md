@@ -21,6 +21,13 @@ one.
 - **Few outdoor stairs**: the houses are entered from the street and climbed inside; an outdoor stair only where you put it, its head
   against a room of the first storey.
 - **Two buildings never share a passage**: each has its own door and its own stair; side by side they share a wall only.
+- **The stairs open where the bricks have their doors**: the landing of the core (`q` `k` `j`, and the turret's `T`) has its door only on
+  the side away from its flights (`Q` `K` `J`, `V`); beyond it, on the same layer, a room of the same building (on the ground also the
+  street, a yard, a garden; beyond `T` a terrace), never the air, a flight or another building. A core at the end of a building turns
+  its flights toward the end and its landing toward the rooms, on every storey.
+- **Every room has a way in and a ceiling**: beside every room a room of its own building, the landing that opens on it, a terrace or
+  (on the ground) the open ground; a corner room shut between the core, the air and a neighbour has none. Over a room, a portico and the
+  top of the core a room, `F` or `R`, never the air: a low room beside a taller one gets its own roof.
 
 ## How to write it
 - Place footprints with rules whose border is free (the ring, the street, a free bay: never another building) when the buildings are
@@ -28,6 +35,8 @@ one.
 - Then the layer of the buildings: copy over every column of a building one class letter (`a`-`d`), the same for the building, two
   buildings side by side two letters.
 - Then the columns up: the ground room, the rooms above, the top (`F` under a pitched roof, `R` a terrace by a turret), the core's
-  segments. The turret's door is only on the side of `T` away from `V`: the bay beyond `T`, in the core's line, is a terrace `R`.
+  segments, `q` `Q` on the ground and over them `k` `K` storey by storey, then `j` `J` under `F` or `T` `V` onto the terrace, always in
+  the same two columns. The turret's door is only on the side of `T` away from `V`: the bay beyond `T`, in the core's line, is a terrace
+  `R`; the bay beyond every `q` `k` `j`, the same way, a room of the building.
 - Then the free ground: what is left of `U` becomes `G`, `Y` or `S`, and the ring `O` becomes `S`.
 - Every node that could run forever has `steps`. Do not write the choice of the typologies: the game adds it by your weights.

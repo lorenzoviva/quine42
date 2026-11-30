@@ -7,7 +7,7 @@
 import { describe, expect, it } from 'vitest';
 import { bundledFiles } from '../src/kernel/bundle';
 import { buildComplex, complexErrors, complexModelId, complexModules, moduleFiles, premisesErrors, runMassing, type ComplexModule } from '../src/kernel/complex';
-import { apartBuildings, choiceXml, measureMassing, premisesBroken, premisesFor, proveMassing, turretErrors, withChoice } from '../src/kernel/massing';
+import { apartBuildings, bayErrors, choiceXml, measureMassing, premisesBroken, premisesFor, proveMassing, stairFeetOf, turretErrors, withChoice } from '../src/kernel/massing';
 import { declaredPremises, MASSING_TASK, readMassing, sampleMassing, writeMassing } from '../src/kernel/agents/architect';
 import { Council } from '../src/kernel/agents/council';
 import { CENSUS } from '../src/kernel/coefficients';
@@ -237,4 +237,76 @@ describe('il torrino si apre dal pianerottolo (T596)', () => {
     expect(side[0]).toContain('verso -1,0');
     expect(turretErrors(grid(['TR']))[0]).toContain('non ha la sua rampa');
   });
+});
+
+describe('le regole dei tasselli sulle lettere, prima dell’onda (T634)', () => {
+  /** A massing of layers (z = 0 first), each rows of letters; the buildings a row of digits a column ('.' none). */
+  const grid = (layers: string[][], owners?: string[]) => ({
+    X: layers[0][0].length,
+    Y: layers[0].length,
+    Z: layers.length,
+    letter: (x: number, y: number, z: number) => (x < 0 || y < 0 || x >= layers[0][0].length || y >= layers[0].length ? (z === 0 ? 'S' : 'A') : layers[z]?.[y]?.[x] ?? 'A'),
+    building: (x: number, y: number) => {
+      const c = owners?.[y]?.[x];
+      return c === undefined ? 0 : c === '.' ? -1 : Number(c);
+    },
+  });
+  it('il pianerottolo si apre solo dal lato opposto alla rampa: una stanza dello stesso edificio, mai l’aria né un altro edificio', () => {
+    // A house of two storeys, the core along x: the landing's door at -x onto the rooms.
+    const house = [['HHqQ'], ['BBkK'], ['FFjJ']];
+    expect(bayErrors(grid(house))).toEqual([]);
+    // The core turned: the landing at the end of the house, its door onto the air from the first storey.
+    const out = bayErrors(grid([['HHQq'], ['BBKk'], ['FFJj']]));
+    expect(out).toHaveLength(2);
+    expect(out[0]).toMatch(/il pianerottolo `k` in 3,0,1 ha la porta solo sul lato opposto alla rampa `K`, verso 4,0: lì c'è `A`/);
+    expect(out[1]).toMatch(/il pianerottolo `j` in 3,0,2/);
+    // On the ground the street beyond the landing (out of the grid) is a door to it.
+    expect(bayErrors(grid([['HQq']]))).toEqual([]);
+    // Another building beyond the landing: a wall between them, never a door.
+    expect(bayErrors(grid([['HqQ']], ['100']))[0]).toMatch(/il pianerottolo `q` in 1,0,0 .*verso 0,0: lì c'è un altro edificio/);
+    // Without its flights, or a flight without its landing.
+    expect(bayErrors(grid([['HqH']]))[0]).toMatch(/il pianerottolo `q` in 1,0,0 non ha la sua rampa/);
+    expect(bayErrors(grid([['HQH']]))[0]).toMatch(/la rampa `Q` in 1,0,0 non ha il suo pianerottolo/);
+  });
+  it('l’aria oltre il pianerottolo va dove una scala esterna del set può stare sotto: neapolis sul cortile, aurora e lo steampunk solo dove la massa la mette', () => {
+    expect([...stairFeetOf(mod('neapolis').spec)].sort().join('')).toBe('RYux');
+    expect([...stairFeetOf(mod('aurora').spec)].sort().join('')).toBe('ux');
+    expect([...stairFeetOf(mod('steampunk').spec)].sort().join('')).toBe('ux');
+    // A room whose only way in is the landing's door (the air beyond it over a yard).
+    const yard = grid([['YHqQ'], ['ABkK']]);
+    expect(bayErrors(yard, { feet: stairFeetOf(mod('steampunk').spec) })).toEqual([]);
+    expect(bayErrors(grid([['YHQq'], ['ABKk']]), { feet: stairFeetOf(mod('steampunk').spec) }).join(' ')).toMatch(/la stanza `B` in 1,0,1 non ha da dove entrare/);
+    const onYard = grid([['HHQqY'], ['BBKkA']]);
+    expect(bayErrors(onYard, { feet: stairFeetOf(mod('neapolis').spec) })).toEqual([]);
+    expect(bayErrors(onYard, { feet: stairFeetOf(mod('steampunk').spec) })[0]).toMatch(/verso 4,0: lì c'è `A`/);
+  });
+  it('ogni stanza ha da dove entrare: la stanza d’angolo chiusa fra il nucleo, l’aria e un altro edificio no', () => {
+    // The corner room of the court of neapolis, on the first storey: the flights at -x, the air at +x and -y, the neighbour at +y.
+    const corner = grid([['HqQH', 'SSSH'], ['BkKB', 'AAAB'], ['FjJF', 'AAAF']], ['0000', '...1']);
+    expect(bayErrors(corner).slice(0, 1)).toEqual(["la stanza `B` in 3,0,1 non ha da dove entrare: attorno solo aria, rampe del nucleo o un altro edificio (fra due edifici c'è sempre muro); accanto ci vuole una stanza dello stesso edificio, il pianerottolo con la porta verso di lei, una terrazza"]);
+    // On the ground the same room opens on the street of the ring (out of the grid, y = -1).
+    expect(bayErrors(grid([['HqQH', 'SSSH']], ['0000', '...1']))).toEqual([]);
+    // A terrace of its building beside it is a way in.
+    expect(bayErrors(grid([['HqQH'], ['BkKB'], ['FjJF']]))[0]).toMatch(/la stanza `B` in 3,0,1 non ha da dove entrare/);
+    expect(bayErrors(grid([['HqQHH'], ['BkKBR'], ['FjJFA']]))).toEqual([]);
+  });
+  it('un solaio sopra ogni stanza, portico e cima del nucleo; il nucleo sale coi suoi segmenti', () => {
+    expect(bayErrors(grid([['HH'], ['BA']]))[0]).toMatch(/sopra `H` in 1,0,0 c'è `A`: .*mai l'aria/);
+    expect(bayErrors(grid([['HH'], ['BF']]))).toEqual([]);
+    expect(bayErrors(grid([['HqQ'], ['BAK'], ['FFF']])).join(' ')).toMatch(/sopra `q` in 1,0,0 c'è `A`: il nucleo sale coi suoi segmenti/);
+    // The top layer has nothing over it in the wave: the roofs are the kernel's.
+    expect(bayErrors(grid([['HqQ'], ['BjJ']]))).toEqual([]);
+  });
+  it('mai una massa che si tesse: le masse del seme dove le regole dicono qualcosa non si tessono a quel seme', () => {
+    for (const m of modules) {
+      const files = filesOf(m);
+      const feet = stairFeetOf(m.spec);
+      for (const spec of m.massings)
+        for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
+          const said = bayErrors(runMassing(m, spec, files[m.dir + spec.program], seed).massing, { feet });
+          if (said.length) expect(() => buildComplex(m, files, spec.name, seed, { bare: true, retries: 0 }), `${m.setting}/${spec.name} ${seed}: ${said[0]}`).toThrow(/le condizioni iniziali sono contraddittorie/);
+        }
+    }
+    expect(bayErrors(runMassing(mod('aurora'), mod('aurora').massings[0], filesOf(mod('aurora'))[mod('aurora').dir + mod('aurora').massings[0].program], 1).massing)).toEqual([]);
+  }, 120_000);
 });

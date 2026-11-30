@@ -40,8 +40,12 @@ describe('il collaudo di una massa su tre semi', () => {
     const s: ComplexModule = { ...mod('steampunk'), premises: { ...mod('steampunk').premises, buildings: undefined } };
     const fragile = read(s, WORKSHOPS, 'officine');
     const p = proveMassing(s, moduleFiles(bundledFiles, s.dir), fragile.spec, fragile.xml, { weave: true });
-    expect(p.errors[0]).toMatch(/la massa è fragile: regge a \d semi su 3/);
-    expect(p.errors.some((e) => /^seme [123]: l'onda non si chiude/.test(e))).toBe(true);
+    // Since T634 the proof says it before the wave, on the letters, with the seed: the landing whose door gives on the air.
+    expect(p.errors[0]).toMatch(/^seme 1: il pianerottolo `j` in \d,\d,1 ha la porta solo sul lato opposto alla rampa `J`/);
+    expect(p.errors.some((e) => /fragile|l'onda non si chiude/.test(e))).toBe(false);
+    // And the wave itself does not close at those seeds.
+    const w = withMassing(s, fragile);
+    for (const seed of MASSING_WEAVE_SEEDS) expect(() => buildComplex(w.mod, w.files, fragile.spec.name, seed, { bare: true, retries: 0 })).toThrow(/l'onda non si chiude/);
     // Its premises hold: it is the weave alone that sends it back.
     expect(proveMassing(s, moduleFiles(bundledFiles, s.dir), fragile.spec, fragile.xml).errors).toEqual([]);
     const sample = read(s, sampleMassing(), 'campione');

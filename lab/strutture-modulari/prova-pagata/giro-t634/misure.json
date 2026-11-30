@@ -1,0 +1,967 @@
+{
+ "date": "2026-11-30T14:25:33.787Z",
+ "offline": false,
+ "cap": 1,
+ "results": {
+  "neapolis": {
+   "setting": "neapolis",
+   "module": "bricks.neapolis",
+   "seedMassings": [
+    "lot",
+    "villa",
+    "tower",
+    "block",
+    "station"
+   ],
+   "seedTypologies": [
+    "palazzina-ocra",
+    "palazzina-rosa",
+    "palazzina-gialla",
+    "palazzina-tufo",
+    "palazzina-mattoni",
+    "palazzina-travertino",
+    "popolare",
+    "stecca",
+    "villetta",
+    "torre",
+    "stazione-cupola",
+    "stazione-modulo"
+   ],
+   "massings": [
+    {
+     "name": "rione-palazzine-e-bassi",
+     "concept": "rione di palazzine staccate con i bassi e i cortili fra loro",
+     "calls": 1,
+     "measures": [
+      {
+       "seed": 1,
+       "buildings": 2,
+       "storeys": {
+        "min": 3,
+        "max": 3,
+        "mean": 3
+       },
+       "footprint": {
+        "min": 6,
+        "max": 6,
+        "mean": 6
+       },
+       "touching": 0,
+       "gap": 1,
+       "green": 0.615,
+       "density": 0.48
+      },
+      {
+       "seed": 2,
+       "buildings": 3,
+       "storeys": {
+        "min": 1,
+        "max": 3,
+        "mean": 1.667
+       },
+       "footprint": {
+        "min": 2,
+        "max": 6,
+        "mean": 3.333
+       },
+       "touching": 0,
+       "gap": 1,
+       "green": 0.4,
+       "density": 0.4
+      },
+      {
+       "seed": 3,
+       "buildings": 3,
+       "storeys": {
+        "min": 1,
+        "max": 3,
+        "mean": 1.667
+       },
+       "footprint": {
+        "min": 2,
+        "max": 6,
+        "mean": 3.333
+       },
+       "touching": 0,
+       "gap": 1,
+       "green": 0.2,
+       "density": 0.4
+      },
+      {
+       "seed": 4,
+       "buildings": 3,
+       "storeys": {
+        "min": 1,
+        "max": 3,
+        "mean": 1.667
+       },
+       "footprint": {
+        "min": 2,
+        "max": 6,
+        "mean": 3.333
+       },
+       "touching": 0,
+       "gap": 1,
+       "green": 0.2,
+       "density": 0.4
+      },
+      {
+       "seed": 5,
+       "buildings": 3,
+       "storeys": {
+        "min": 1,
+        "max": 3,
+        "mean": 2.333
+       },
+       "footprint": {
+        "min": 2,
+        "max": 6,
+        "mean": 4.667
+       },
+       "touching": 0,
+       "gap": 1,
+       "green": 0.455,
+       "density": 0.56
+      },
+      {
+       "seed": 6,
+       "buildings": 3,
+       "storeys": {
+        "min": 1,
+        "max": 3,
+        "mean": 1.667
+       },
+       "footprint": {
+        "min": 2,
+        "max": 6,
+        "mean": 3.333
+       },
+       "touching": 0,
+       "gap": 1,
+       "green": 0.267,
+       "density": 0.4
+      }
+     ]
+    }
+   ],
+   "typologies": [],
+   "interiors": [],
+   "complexes": [
+    {
+     "massing": "rione-palazzine-e-bassi",
+     "seed": 1,
+     "buildings": [
+      {
+       "typology": "palazzina-tufo",
+       "use": "dwelling",
+       "storeys": 3
+      },
+      {
+       "typology": "palazzina-rosa",
+       "use": "dwelling",
+       "storeys": 3
+      }
+     ],
+     "measure": {
+      "seed": 1,
+      "buildings": 2,
+      "storeys": {
+       "min": 3,
+       "max": 3,
+       "mean": 3
+      },
+      "footprint": {
+       "min": 6,
+       "max": 6,
+       "mean": 6
+      },
+      "touching": 0,
+      "gap": 1,
+      "green": 0.615,
+      "density": 0.48
+     },
+     "proof": {
+      "both": 34,
+      "onlyGraph": 0,
+      "onlyWalk": 0,
+      "groundOut": 0
+     },
+     "coherence": {
+      "buildings": 2,
+      "windows": 45,
+      "doors": 9,
+      "aligned": 1,
+      "rhythm": 1,
+      "rows": 6,
+      "filled": 0.9,
+      "shapes": 2,
+      "colours": 1
+     },
+     "roofs": {
+      "hipped": 2
+     },
+     "ms": 3193
+    },
+    {
+     "massing": "rione-palazzine-e-bassi",
+     "seed": 2,
+     "buildings": [
+      {
+       "typology": "palazzina-mattoni",
+       "use": "dwelling",
+       "storeys": 1
+      },
+      {
+       "typology": "palazzina-gialla",
+       "use": "restaurant",
+       "storeys": 1
+      },
+      {
+       "typology": "palazzina-gialla",
+       "use": "restaurant",
+       "storeys": 3
+      }
+     ],
+     "measure": {
+      "seed": 2,
+      "buildings": 3,
+      "storeys": {
+       "min": 1,
+       "max": 3,
+       "mean": 1.667
+      },
+      "footprint": {
+       "min": 2,
+       "max": 6,
+       "mean": 3.333
+      },
+      "touching": 0,
+      "gap": 1,
+      "green": 0.4,
+      "density": 0.4
+     },
+     "proof": {
+      "both": 21,
+      "onlyGraph": 0,
+      "onlyWalk": 0,
+      "groundOut": 0
+     },
+     "coherence": {
+      "buildings": 3,
+      "windows": 55,
+      "doors": 14,
+      "aligned": 0.8,
+      "rhythm": 0.667,
+      "rows": 3,
+      "filled": 1,
+      "shapes": 1.333,
+      "colours": 2
+     },
+     "roofs": {
+      "hipped": 3
+     },
+     "ms": 2181
+    },
+    {
+     "massing": "rione-palazzine-e-bassi",
+     "seed": 3,
+     "buildings": [
+      {
+       "typology": "palazzina-rosa",
+       "use": "dwelling",
+       "storeys": 1
+      },
+      {
+       "typology": "palazzina-gialla",
+       "use": "restaurant",
+       "storeys": 1
+      },
+      {
+       "typology": "palazzina-ocra",
+       "use": "shop",
+       "storeys": 3
+      }
+     ],
+     "measure": {
+      "seed": 3,
+      "buildings": 3,
+      "storeys": {
+       "min": 1,
+       "max": 3,
+       "mean": 1.667
+      },
+      "footprint": {
+       "min": 2,
+       "max": 6,
+       "mean": 3.333
+      },
+      "touching": 0,
+      "gap": 1,
+      "green": 0.2,
+      "density": 0.4
+     },
+     "proof": {
+      "both": 21,
+      "onlyGraph": 0,
+      "onlyWalk": 0,
+      "groundOut": 0
+     },
+     "coherence": {
+      "buildings": 3,
+      "windows": 28,
+      "doors": 13,
+      "aligned": 1,
+      "rhythm": 1,
+      "rows": 3,
+      "filled": 0.929,
+      "shapes": 1.333,
+      "colours": 2.333
+     },
+     "roofs": {
+      "hipped": 3
+     },
+     "ms": 1876
+    }
+   ],
+   "failed": [
+    "massa 2: due risposte che non reggono"
+   ],
+   "usd": 0.29136660000000003
+  },
+  "orichalcum": {
+   "setting": "steampunk",
+   "module": "bricks.steampunk",
+   "seedMassings": [
+    "lot",
+    "block",
+    "station"
+   ],
+   "seedTypologies": [
+    "casa-mattoni",
+    "casa-intonaco",
+    "officina",
+    "albergo-ghisa",
+    "torre-orologio",
+    "stazione-cupola"
+   ],
+   "massings": [
+    {
+     "name": "cortili-delle-fonderie",
+     "concept": "Cortile di fonderia: case di mattoni e botteghe attorno a un'aia di fuliggine",
+     "calls": 1,
+     "measures": [
+      {
+       "seed": 1,
+       "buildings": 2,
+       "storeys": {
+        "min": 2,
+        "max": 3,
+        "mean": 2.5
+       },
+       "footprint": {
+        "min": 5,
+        "max": 6,
+        "mean": 5.5
+       },
+       "touching": 1,
+       "gap": 0,
+       "green": 0.429,
+       "density": 0.44
+      },
+      {
+       "seed": 2,
+       "buildings": 2,
+       "storeys": {
+        "min": 2,
+        "max": 3,
+        "mean": 2.5
+       },
+       "footprint": {
+        "min": 5,
+        "max": 6,
+        "mean": 5.5
+       },
+       "touching": 1,
+       "gap": 0,
+       "green": 0.643,
+       "density": 0.44
+      },
+      {
+       "seed": 3,
+       "buildings": 2,
+       "storeys": {
+        "min": 2,
+        "max": 3,
+        "mean": 2.5
+       },
+       "footprint": {
+        "min": 6,
+        "max": 6,
+        "mean": 6
+       },
+       "touching": 0,
+       "gap": 1,
+       "green": 0.615,
+       "density": 0.48
+      },
+      {
+       "seed": 4,
+       "buildings": 2,
+       "storeys": {
+        "min": 2,
+        "max": 3,
+        "mean": 2.5
+       },
+       "footprint": {
+        "min": 5,
+        "max": 6,
+        "mean": 5.5
+       },
+       "touching": 1,
+       "gap": 0,
+       "green": 0.429,
+       "density": 0.44
+      },
+      {
+       "seed": 5,
+       "buildings": 2,
+       "storeys": {
+        "min": 2,
+        "max": 3,
+        "mean": 2.5
+       },
+       "footprint": {
+        "min": 5,
+        "max": 6,
+        "mean": 5.5
+       },
+       "touching": 1,
+       "gap": 0,
+       "green": 0.643,
+       "density": 0.44
+      },
+      {
+       "seed": 6,
+       "buildings": 2,
+       "storeys": {
+        "min": 2,
+        "max": 3,
+        "mean": 2.5
+       },
+       "footprint": {
+        "min": 6,
+        "max": 10,
+        "mean": 8
+       },
+       "touching": 0,
+       "gap": 1,
+       "green": 0.222,
+       "density": 0.64
+      }
+     ]
+    },
+    {
+     "name": "file-operaie-fonderie",
+     "concept": "fila di case operaie presso le fonderie",
+     "calls": 1,
+     "measures": [
+      {
+       "seed": 1,
+       "buildings": 5,
+       "storeys": {
+        "min": 2,
+        "max": 3,
+        "mean": 2.2
+       },
+       "footprint": {
+        "min": 2,
+        "max": 3,
+        "mean": 2.2
+       },
+       "touching": 1,
+       "gap": 0,
+       "green": 0.429,
+       "density": 0.44
+      },
+      {
+       "seed": 2,
+       "buildings": 5,
+       "storeys": {
+        "min": 2,
+        "max": 3,
+        "mean": 2.4
+       },
+       "footprint": {
+        "min": 3,
+        "max": 3,
+        "mean": 3
+       },
+       "touching": 1,
+       "gap": 0,
+       "green": 0.3,
+       "density": 0.6
+      },
+      {
+       "seed": 3,
+       "buildings": 5,
+       "storeys": {
+        "min": 2,
+        "max": 3,
+        "mean": 2.2
+       },
+       "footprint": {
+        "min": 2,
+        "max": 3,
+        "mean": 2.6
+       },
+       "touching": 1,
+       "gap": 0,
+       "green": 0.417,
+       "density": 0.52
+      },
+      {
+       "seed": 4,
+       "buildings": 5,
+       "storeys": {
+        "min": 3,
+        "max": 3,
+        "mean": 3
+       },
+       "footprint": {
+        "min": 3,
+        "max": 3,
+        "mean": 3
+       },
+       "touching": 1,
+       "gap": 0,
+       "green": 0.4,
+       "density": 0.6
+      },
+      {
+       "seed": 5,
+       "buildings": 5,
+       "storeys": {
+        "min": 2,
+        "max": 3,
+        "mean": 2.4
+       },
+       "footprint": {
+        "min": 2,
+        "max": 3,
+        "mean": 2.8
+       },
+       "touching": 1,
+       "gap": 0,
+       "green": 0.636,
+       "density": 0.56
+      },
+      {
+       "seed": 6,
+       "buildings": 5,
+       "storeys": {
+        "min": 2,
+        "max": 3,
+        "mean": 2.2
+       },
+       "footprint": {
+        "min": 2,
+        "max": 3,
+        "mean": 2.2
+       },
+       "touching": 1,
+       "gap": 0,
+       "green": 0.5,
+       "density": 0.44
+      }
+     ]
+    }
+   ],
+   "typologies": [],
+   "interiors": [],
+   "complexes": [
+    {
+     "massing": "cortili-delle-fonderie",
+     "seed": 1,
+     "buildings": [
+      {
+       "typology": "albergo-ghisa",
+       "use": "inn",
+       "storeys": 2
+      },
+      {
+       "typology": "officina",
+       "use": "shop",
+       "storeys": 3
+      }
+     ],
+     "measure": {
+      "seed": 1,
+      "buildings": 2,
+      "storeys": {
+       "min": 2,
+       "max": 3,
+       "mean": 2.5
+      },
+      "footprint": {
+       "min": 5,
+       "max": 6,
+       "mean": 5.5
+      },
+      "touching": 1,
+      "gap": 0,
+      "green": 0.429,
+      "density": 0.44
+     },
+     "proof": {
+      "both": 26,
+      "onlyGraph": 0,
+      "onlyWalk": 0,
+      "groundOut": 0
+     },
+     "coherence": {
+      "buildings": 2,
+      "windows": 33,
+      "doors": 5,
+      "aligned": 1,
+      "rhythm": 1,
+      "rows": 3,
+      "filled": 0.905,
+      "shapes": 2,
+      "colours": 2
+     },
+     "roofs": {
+      "hipped": 1,
+      "pitched-x": 1
+     },
+     "ms": 2681
+    },
+    {
+     "massing": "cortili-delle-fonderie",
+     "seed": 2,
+     "buildings": [
+      {
+       "typology": "casa-intonaco",
+       "use": "shop",
+       "storeys": 2
+      },
+      {
+       "typology": "albergo-ghisa",
+       "use": "inn",
+       "storeys": 3
+      }
+     ],
+     "measure": {
+      "seed": 2,
+      "buildings": 2,
+      "storeys": {
+       "min": 2,
+       "max": 3,
+       "mean": 2.5
+      },
+      "footprint": {
+       "min": 5,
+       "max": 6,
+       "mean": 5.5
+      },
+      "touching": 1,
+      "gap": 0,
+      "green": 0.643,
+      "density": 0.44
+     },
+     "proof": {
+      "both": 26,
+      "onlyGraph": 0,
+      "onlyWalk": 0,
+      "groundOut": 0
+     },
+     "coherence": {
+      "buildings": 2,
+      "windows": 27,
+      "doors": 8,
+      "aligned": 1,
+      "rhythm": 1,
+      "rows": 3,
+      "filled": 0.833,
+      "shapes": 1.5,
+      "colours": 2
+     },
+     "roofs": {
+      "hipped": 2
+     },
+     "ms": 2186
+    },
+    {
+     "massing": "cortili-delle-fonderie",
+     "seed": 3,
+     "buildings": [
+      {
+       "typology": "casa-intonaco",
+       "use": "shop",
+       "storeys": 3
+      },
+      {
+       "typology": "casa-intonaco",
+       "use": "shop",
+       "storeys": 2
+      }
+     ],
+     "measure": {
+      "seed": 3,
+      "buildings": 2,
+      "storeys": {
+       "min": 2,
+       "max": 3,
+       "mean": 2.5
+      },
+      "footprint": {
+       "min": 6,
+       "max": 6,
+       "mean": 6
+      },
+      "touching": 0,
+      "gap": 1,
+      "green": 0.615,
+      "density": 0.48
+     },
+     "proof": {
+      "both": 28,
+      "onlyGraph": 0,
+      "onlyWalk": 0,
+      "groundOut": 0
+     },
+     "coherence": {
+      "buildings": 2,
+      "windows": 38,
+      "doors": 7,
+      "aligned": 1,
+      "rhythm": 1,
+      "rows": 5,
+      "filled": 0.9,
+      "shapes": 1,
+      "colours": 2.5
+     },
+     "roofs": {
+      "pitched-x": 2
+     },
+     "ms": 1965
+    },
+    {
+     "massing": "file-operaie-fonderie",
+     "seed": 1,
+     "buildings": [
+      {
+       "typology": "albergo-ghisa",
+       "use": "inn",
+       "storeys": 2
+      },
+      {
+       "typology": "casa-mattoni",
+       "use": "shop",
+       "storeys": 3
+      },
+      {
+       "typology": "albergo-ghisa",
+       "use": "inn",
+       "storeys": 2
+      },
+      {
+       "typology": "casa-intonaco",
+       "use": "shop",
+       "storeys": 2
+      },
+      {
+       "typology": "albergo-ghisa",
+       "use": "inn",
+       "storeys": 2
+      }
+     ],
+     "measure": {
+      "seed": 1,
+      "buildings": 5,
+      "storeys": {
+       "min": 2,
+       "max": 3,
+       "mean": 2.2
+      },
+      "footprint": {
+       "min": 2,
+       "max": 3,
+       "mean": 2.2
+      },
+      "touching": 1,
+      "gap": 0,
+      "green": 0.429,
+      "density": 0.44
+     },
+     "proof": {
+      "both": 16,
+      "onlyGraph": 0,
+      "onlyWalk": 0,
+      "groundOut": 0
+     },
+     "coherence": {
+      "buildings": 5,
+      "windows": 23,
+      "doors": 10,
+      "aligned": 1,
+      "rhythm": null,
+      "rows": 0,
+      "filled": 0.825,
+      "shapes": 1.4,
+      "colours": 2.2
+     },
+     "roofs": {
+      "hipped": 3,
+      "pitched-x": 2
+     },
+     "ms": 1572
+    },
+    {
+     "massing": "file-operaie-fonderie",
+     "seed": 2,
+     "buildings": [
+      {
+       "typology": "casa-intonaco",
+       "use": "shop",
+       "storeys": 2
+      },
+      {
+       "typology": "albergo-ghisa",
+       "use": "inn",
+       "storeys": 2
+      },
+      {
+       "typology": "casa-mattoni",
+       "use": "shop",
+       "storeys": 2
+      },
+      {
+       "typology": "albergo-ghisa",
+       "use": "inn",
+       "storeys": 3
+      },
+      {
+       "typology": "casa-mattoni",
+       "use": "shop",
+       "storeys": 3
+      }
+     ],
+     "measure": {
+      "seed": 2,
+      "buildings": 5,
+      "storeys": {
+       "min": 2,
+       "max": 3,
+       "mean": 2.4
+      },
+      "footprint": {
+       "min": 3,
+       "max": 3,
+       "mean": 3
+      },
+      "touching": 1,
+      "gap": 0,
+      "green": 0.3,
+      "density": 0.6
+     },
+     "proof": {
+      "both": 25,
+      "onlyGraph": 0,
+      "onlyWalk": 0,
+      "groundOut": 0
+     },
+     "coherence": {
+      "buildings": 5,
+      "windows": 21,
+      "doors": 12,
+      "aligned": 1,
+      "rhythm": 1,
+      "rows": 2,
+      "filled": 0.786,
+      "shapes": 1,
+      "colours": 1.8
+     },
+     "roofs": {
+      "pitched-y": 3,
+      "hipped": 2
+     },
+     "ms": 2079
+    },
+    {
+     "massing": "file-operaie-fonderie",
+     "seed": 3,
+     "buildings": [
+      {
+       "typology": "casa-intonaco",
+       "use": "shop",
+       "storeys": 2
+      },
+      {
+       "typology": "casa-mattoni",
+       "use": "shop",
+       "storeys": 2
+      },
+      {
+       "typology": "casa-intonaco",
+       "use": "shop",
+       "storeys": 2
+      },
+      {
+       "typology": "casa-mattoni",
+       "use": "shop",
+       "storeys": 3
+      },
+      {
+       "typology": "albergo-ghisa",
+       "use": "inn",
+       "storeys": 2
+      }
+     ],
+     "measure": {
+      "seed": 3,
+      "buildings": 5,
+      "storeys": {
+       "min": 2,
+       "max": 3,
+       "mean": 2.2
+      },
+      "footprint": {
+       "min": 2,
+       "max": 3,
+       "mean": 2.6
+      },
+      "touching": 1,
+      "gap": 0,
+      "green": 0.417,
+      "density": 0.52
+     },
+     "proof": {
+      "both": 18,
+      "onlyGraph": 0,
+      "onlyWalk": 0,
+      "groundOut": 0
+     },
+     "coherence": {
+      "buildings": 5,
+      "windows": 20,
+      "doors": 11,
+      "aligned": 1,
+      "rhythm": 1,
+      "rows": 2,
+      "filled": 0.775,
+      "shapes": 1.2,
+      "colours": 1.8
+     },
+     "roofs": {
+      "pitched-x": 4,
+      "hipped": 1
+     },
+     "ms": 1561
+    }
+   ],
+   "failed": [],
+   "usd": 0.2022024
+  }
+ },
+ "spent": 0.49356900000000004
+}
