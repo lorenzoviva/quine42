@@ -15,6 +15,10 @@
 //                                      Haiku 5.5, Flash -> Sonnet 5.5, the rest -> Opus 5.5), or all to --modello; --tetto is then a percentage of
 //                                      the key's daily cap (ANTHROPIC_TETTO_GIORNALIERO, default 10 $), which the gate holds anyway
 //   --env <file>                       the .env the direct route reads (default this checkout's and the main checkout's)
+//   --porta <vecchio>[,<vecchio>…]     the best cards of these universes of before (folders of --universi, of an older contract of this era),
+//                                      brought before the Genesis (T638, ADR-0319, porta.ts): --voto <n> the Artist's vote at least (default 6),
+//                                      --porta-max <n> at most (default ai.maxModels / 2), --prova only the list, nothing written nor generated;
+//                                      after the Genesis nothing is brought, and the generation goes on
 //
 // The regeneration of the models (T411, ADR-0216): `npm run genera -- <universo> --rigenera modelli [opzioni]` sculpts again the types of
 // models the universe wears (its furniture, structures and figures) with today's Sculptor, the structures at 16 voxels a tile and furnished by
@@ -68,6 +72,10 @@ import { AnthropicGate, anthropicSettings } from '../../server/anthropicProxy';
 import { AnthropicAiModels, ANTHROPIC_MODELS, EFFORTS, isClaude, type Effort } from '../../src/kernel/ai/anthropic';
 import { envFiles, envValues } from '../abbonamenti/api';
 import fs from 'node:fs';
+import { portCards, portSummary } from './porta';
+import type { ProgramChecker } from '../../server/programCheck';
+import { runGit } from '../../server/git';
+import type { FileMap } from '../../src/kernel/types';
 
 export const DEFAULT_PLACES = 25;
 export const DEFAULT_CEILING = 10;
@@ -152,6 +160,14 @@ export interface GenerateOptions extends CommonOptions {
   luoghi?: number;
   modelli?: number;
   brani?: number;
+  /** The universes of before whose best cards come before the Genesis (T638). */
+  porta?: string[];
+  voto?: number;
+  portaMax?: number;
+  /** With `porta`: only the list of the cards, nothing written nor generated. */
+  prova?: boolean;
+  /** For the tests: the check of the programs of the cards. */
+  checker?: ProgramChecker;
 }
 
 export interface RegenerateOptions extends CommonOptions {
@@ -246,6 +262,7 @@ async function bootDeferred(files: Record<string, string>, client: UniverseClien
 
 /** Opens the universe through the store in this process (the same checks as the server's), generates it, closes everything. */
 export async function generateUniverse(o: GenerateOptions): Promise<DeferredOutcome> {
+  if (o.prova) return o.porta?.length ? portProof(o) : failed('--prova vale con --porta');
   return withUniverse(o, async (client) => {
     let snap = await client.load();
     if (!snap.exists) {
@@ -254,6 +271,20 @@ export async function generateUniverse(o: GenerateOptions): Promise<DeferredOutc
     }
     const up = await prepared(o, client, snap);
     if ('esito' in up) return up;
+    if (o.porta?.length) {
+      // The cards of before (T638): one commit of the kernel of models/ only, before the Genesis; after it, nothing, and the run goes on.
+      const genesis = hadGenesis(snap);
+      const r = await portCards(o.dir, up.files, genesis, portOptions(o));
+      for (const l of portSummary(r)) o.log?.(l);
+      // An old universe that does not read, before the Genesis: better to stop now, nothing spent, than to generate without its cards.
+      if (r.skipped && !genesis) return failed(`--porta: ${r.skipped}`);
+      if (Object.keys(r.changes).length) {
+        const head = await client.commit(r.changes, `carte portate prima della Genesi dalla rigenerazione dal seme: ${r.cards.filter((c) => !c.part).map((c) => c.id).join(', ')}`, 'kernel');
+        if (!head) return failed('le carte di prima non si scrivono: l’archivio non le prende');
+        Object.assign(up.files, r.changes);
+        snap = await client.load();
+      }
+    }
     const progress = progressFile(o.dir, o.name, { tetto: DEFAULT_CEILING });
     if (o.tetto !== undefined) progress.save({ ...progress.load(), tetto: o.tetto });
     const cli = { ...(o.modello ? { model: o.modello } : {}), ...(o.sforzo ? { effort: o.sforzo } : {}) };
@@ -279,6 +310,37 @@ export async function generateUniverse(o: GenerateOptions): Promise<DeferredOutc
       log: o.log,
     });
   });
+}
+
+/** Whether a universe's history has its Genesis (as `Kernel.needsGenesis` reads it). */
+const hadGenesis = (snap: UniverseSnapshot): boolean => (snap.log ?? []).some((c) => c.message.startsWith('genesi:'));
+
+const portOptions = (o: GenerateOptions) => ({ from: o.porta ?? [], ...(o.voto !== undefined ? { voto: o.voto } : {}), ...(o.portaMax !== undefined ? { max: o.portaMax } : {}), ...(o.checker ? { checker: o.checker } : {}), ...(o.log ? { log: o.log } : {}) });
+
+/**
+ * The proof of --porta (T638): the cards a generation would bring, each one read and checked, listed; nothing is written, not even the lock of
+ * the generation. The universe as it is on the disk, or the seed's if it is not there yet.
+ */
+async function portProof(o: GenerateOptions): Promise<DeferredOutcome> {
+  if (!UNIVERSE_NAME_RE.test(o.name)) return failed(`nome di universo non valido: ${o.name}`);
+  const root = path.join(o.dir, o.name);
+  const there = await diskUniverse(root);
+  const r = await portCards(o.dir, prepareUniverse(there?.files ?? bundledFiles, bundledFiles).files, there?.genesis ?? false, portOptions(o));
+  for (const l of portSummary(r, true)) o.log?.(l);
+  return { esito: 'finito', motivo: 'prova: nulla è scritto', fatti: [] };
+}
+
+/** A universe on the disk as the proof reads it: universe.json and models/ (what the choice reads), and whether its history has the Genesis. */
+async function diskUniverse(root: string): Promise<{ files: FileMap; genesis: boolean } | undefined> {
+  if (!fs.existsSync(path.join(root, '.git'))) return undefined;
+  const files: FileMap = {};
+  const conf = await fs.promises.readFile(path.join(root, 'universe.json'), 'utf8').catch(() => undefined);
+  if (conf !== undefined) files['universe.json'] = conf;
+  for (const e of await fs.promises.readdir(path.join(root, 'models'), { withFileTypes: true }).catch(() => [])) {
+    if (e.isFile()) files[`models/${e.name}`] = await fs.promises.readFile(path.join(root, 'models', e.name), 'utf8');
+  }
+  const genesis = !!(await runGit(root, ['log', '-1', '--format=%H', '--grep=^genesi:'], { author: ['Kernel', 'kernel@rune.local'] }).catch(() => '')).trim();
+  return { files, genesis };
 }
 
 /** Whether a process serves the queue on disk now, waiting up to `ms` for its first beat (the pipeline starts it with the command). */
@@ -354,15 +416,18 @@ export async function regenerateUniverse(o: RegenerateOptions): Promise<Deferred
 }
 
 const USAGE = [
-  'uso: npm run genera -- <universo> [--partita singola|multigiocatore] [--tema <id> | --testo "<testo>"] [--luoghi <n>] [--modelli <n>] [--brani <n>] [--tetto <%>] [--modello <id>] [--sforzo <livello>] [--via diretta|coda] [--env <file>] [--universi <cartella>]',
+  'uso: npm run genera -- <universo> [--partita singola|multigiocatore] [--tema <id> | --testo "<testo>"] [--luoghi <n>] [--modelli <n>] [--brani <n>] [--tetto <%>] [--modello <id>] [--sforzo <livello>] [--via diretta|coda] [--env <file>] [--universi <cartella>] [--porta <universo>[,<universo>…] [--voto <n>] [--porta-max <n>] [--prova]]',
   '     npm run genera -- <universo> --rigenera terreno [--modelli <n>] [--tetto <%>] [--via diretta|coda] [--env <file>] [--universi <cartella>]',
   '     npm run genera -- <universo> --rigenera modelli [--tipi <id,…>] [--classi <classe,…>] [--modelli <n>] [--tetto <%>] [--modello <id>] [--sforzo <livello>] [--ambienti <id,…>] [--giro <nome>] [--via diretta|coda] [--env <file>] [--universi <cartella>]',
 ].join('\n');
 
 /** The words of the command: a generation's options or a regeneration's (`--rigenera`), or why not. */
 export function parseArgs(argv: string[], cwd = process.cwd()): ({ rigenera?: undefined } & GenerateOptions) | ({ rigenera: RegenMode } & RegenerateOptions) | string {
-  const [name, ...rest] = argv.filter((a) => a !== '--');
+  const [name, ...words] = argv.filter((a) => a !== '--');
   if (!name || name.startsWith('-')) return USAGE;
+  // The only option without a value (T638).
+  const prova = words.includes('--prova');
+  const rest = words.filter((a) => a !== '--prova');
   const pairs: Array<[string, string]> = [];
   for (let i = 0; i < rest.length; i += 2) {
     const [k, v] = [rest[i], rest[i + 1]];
@@ -392,6 +457,7 @@ export function parseArgs(argv: string[], cwd = process.cwd()): ({ rigenera?: un
   const mode = pairs.find(([k]) => k === '--rigenera')?.[1];
   if (mode !== undefined) {
     if (!REGEN_MODES.includes(mode as RegenMode)) return `rigenera: ${REGEN_MODES.join(', ')}, non ${mode}`;
+    if (prova) return '--prova vale con --porta, non con --rigenera';
     const o: { rigenera: RegenMode } & RegenerateOptions = { rigenera: mode as RegenMode, mode: mode as RegenMode, name, dir };
     for (const [k, v] of pairs) {
       if (k === '--rigenera') continue;
@@ -441,8 +507,23 @@ export function parseArgs(argv: string[], cwd = process.cwd()): ({ rigenera?: un
       const n = Number(v);
       if (!Number.isInteger(n) || n < 0) return `${k.slice(2)}: un numero intero, 0 o più`;
       o[k === '--modelli' ? 'modelli' : 'brani'] = n;
+    } else if (k === '--porta') {
+      const from = v.split(',').map((s) => s.trim()).filter(Boolean);
+      const bad = from.find((u) => !UNIVERSE_NAME_RE.test(u) || u === name);
+      if (!from.length || bad !== undefined) return `porta: uno o più universi di prima, separati da virgole, non ${bad ?? v}`;
+      o.porta = [...new Set(from)];
+    } else if (k === '--voto') {
+      const n = Number(v);
+      if (!Number.isFinite(n) || n < 0 || n > 10) return 'voto: il voto dell’Artista, da 0 a 10';
+      o.voto = n;
+    } else if (k === '--porta-max') {
+      const n = Number(v);
+      if (!Number.isInteger(n) || n < 0) return 'porta-max: un numero intero, 0 o più';
+      o.portaMax = n;
     } else return `opzione sconosciuta: ${k}`;
   }
+  if (!o.porta && (o.voto !== undefined || o.portaMax !== undefined || prova)) return '--voto, --porta-max e --prova valgono con --porta';
+  if (prova) o.prova = true;
   return o;
 }
 

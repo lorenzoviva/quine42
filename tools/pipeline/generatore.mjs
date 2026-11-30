@@ -243,6 +243,36 @@ export function fillCommand(cmd, values) {
   return out;
 }
 
+/** The old universes a generation brings its best cards from (T638): `a` or `a,b`, names only. */
+const PORT_RE = /^[a-z0-9][a-z0-9-]{0,40}(,[a-z0-9][a-z0-9-]{0,40}){0,7}$/;
+
+/**
+ * The words a generation entry adds for its cards of before (T638, `npm run genera -- --porta`): `{porta}` and `{voto}` where the command says
+ * them, else `--porta <a,b>` (and `--voto <n>` with `portaVoto`) at its end; an entry without `porta` adds nothing, and drops the words of a
+ * command that says `--porta {porta}`. Undefined: a `porta` or a `portaVoto` that does not read.
+ */
+export function withPort(args, u) {
+  const porta = u.porta;
+  const voto = u.portaVoto;
+  if (porta !== undefined && (typeof porta !== 'string' || !PORT_RE.test(porta))) return undefined;
+  if (voto !== undefined && !(Number.isFinite(voto) && voto >= 0 && voto <= 10)) return undefined;
+  const out = [];
+  const said = new Set();
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i];
+    const next = args[i + 1];
+    if ((a === '--porta' && next === '{porta}') || (a === '--voto' && next === '{voto}')) {
+      const v = a === '--porta' ? porta : voto;
+      said.add(a);
+      if (v !== undefined) out.push(a, String(v));
+      i++;
+    } else out.push(a);
+  }
+  if (!said.has('--porta') && porta !== undefined) out.push('--porta', porta);
+  if (!said.has('--voto') && porta !== undefined && voto !== undefined) out.push('--voto', String(voto));
+  return out;
+}
+
 const SHELL_CHARS = /["'`$&|<>;%^()*?!]/;
 
 /** The file a package's command runs (`bin` of its package.json in node_modules), or undefined. */
@@ -313,7 +343,7 @@ export class Generator {
     const conf = this.conf;
     const args = u.rigenera
       ? fillCommand(conf.comandoRigenera, { universo: u.universo, rigenera: u.rigenera, tetto: d.tetto })
-      : fillCommand(conf.comando, { universo: u.universo, ambientazione: u.ambientazione ?? 'medievale', partita: u.partita ?? 'singola', tetto: d.tetto });
+      : fillCommand(withPort(conf.comando, u) ?? ['{invalid}'], { universo: u.universo, ambientazione: u.ambientazione ?? 'medievale', partita: u.partita ?? 'singola', tetto: d.tetto });
     if (args && isGenera(args) && !args.includes('--via')) args.push('--via', conf.via);
     if (!args) { s.universi = { ...s.universi, [entryKey(u)]: { stato: 'errore', motivo: 'comando non valido', t: new Date(nowMs).toISOString(), fino: new Date(nowMs + RETRY_MS).toISOString() } }; return; }
     fs.mkdirSync(this.logs, { recursive: true });
