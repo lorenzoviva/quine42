@@ -201,6 +201,23 @@
   ancora, finché la cucitura sotto l'anello fra due complessi non c'è (U3b). **Le mancanze** (`ComplexInfo.renounced`, compito
   `complex.under`): ciò che il pezzo offriva e non è scavato, e un sottosuolo che non regge, una volta per forma (`networksRenounced`).
   `COMPLEX_VERSION` 5. I test: `tests/reti-sottosuolo.test.ts`.
+- **Il sottosuolo per universo** (ADR-0317, T614, U4 dello studio; D4 A e D5 A di T598): **le premesse dei sottosuoli** sono dati del
+  modulo accanto a `under` (`underPremises`: `nets`, le reti che i programmi del sottosuolo possono scavare fra `cellar`, `sewer` e
+  `metro`, mai un'altra; `cellars`, la quota dei nuclei del pian terreno che scendono a una cantina, in media; `underPremisesErrors`), non ai
+  client. Il seme: `neapolis` tutte e tre; `aurora` le cantine di pietra e le **cripte** (lo stesso vano col pilastro e la volta a crociera,
+  ruolo `C`, tag `crypt`, peso 0,5), niente fogne né metropolitana; lo steampunk le fogne col tubo del vapore e il tombino, e le **gallerie
+  del vapore** sulle lettere della metropolitana (mattoni scuri, tubi di rame, banchina di assi), niente cantine (`tools/bricks/under.ts`,
+  `UNDER_NETS_OF`; i programmi di `undermassing.ts` con le reti dell'ambientazione). **Il mondo offre solo ciò che il set scava**
+  (`underNetsOf`, `askWithin`: niente fogne senza una `W`, niente metropolitana senza una `G`, nel pezzo di `Kernel.complexPiece` e nella
+  richiesta di `buildComplex`; lo specchio lo legge dal set come il mondo). **Il nucleo sotto la cima della sua scala scende** col segmento di
+  un piano del set nel suo verso (`UnderCore.segment`): le case di due piani di `aurora` hanno la cantina. Sopra lo strato −1 c'è la
+  superficie (una scala del sottosuolo aperta in alto non chiede un tassello sopra) e l'angolo di una stanza lo chiede solo un set con lati
+  aperti dentro. **Il collaudo** (`proveUnder`, `UNDER_PROOF_SEEDS` 1-3): il complesso tessuto intero con le reti offerte tutte, il
+  sottosuolo presente a ogni seme (`underProblem` assente), qualcosa scavato, nessuna rete fuori dalle premesse, la quota delle cantine
+  (`ComplexInfo.underDug`). **L'Architetto** (`genesis.under`, `src/kernel/agents/undermassing.ts`, `writeUnder`, la guida
+  `prompts/agents/sculptor/under.md`) alla Genesi scrive il sottosuolo della massa che ha appena scritto, provato, con un ritorno; entra nella
+  massa (`massings/under-<nome>.xml`) nel commit della Genesi; i modelli locali il campione (`sampleUnder`). `COMPLEX_VERSION` 6. I test:
+  `tests/sottosuolo-universi.test.ts`.
 - **I pianeti e le stazioni** (ADR-0307, T597, M7; D11 A di T568): un quartiere può dire la sua **fascia** (`QuarterSpec.band`, 0-8,
   `quartersOfBand`): in un mondo coi pianeti un luogo tira solo quelli della sua fascia, in uno senza solo quelli senza fascia; il set resta
   condiviso. Su un pianeta (`quarterFor`) una regione sceglie fra i quartieri del pianeta (il nuovo prende la fascia), un luogo fuori dalle

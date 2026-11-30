@@ -16,7 +16,7 @@ import type { Setting } from './builders';
 // The choice of the typologies is the kernel's (T594): the same node it adds to a massing the Architect writes.
 export { choiceXml, type Draw } from '../../src/kernel/massing';
 import { choiceXml, type Draw } from '../../src/kernel/massing';
-import type { MassingPremises, QuarterSpec } from '../../src/kernel/complex';
+import type { MassingPremises, QuarterSpec, UnderPremises } from '../../src/kernel/complex';
 
 // ---------------------------------------------------------------- neapolis: T543's insulae
 
@@ -560,6 +560,17 @@ export const PREMISES: Record<Setting, MassingPremises> = {
   steampunk: { storeys: { min: 2, max: 4 }, footprint: { max: 16 }, touching: { max: 0 } },
 };
 
+/**
+ * The author's premises for the undergrounds of every setting (T614, U4; D4 A to T598), what every program of the underground of the module
+ * keeps, the seed's and the Architect's (`proveUnder`): neapolis's cellars, sewers and metro; aurora's cellars and crypts under its houses,
+ * under most of their cores; the steampunk's sewers and steam galleries (the metro's letters), no cellars.
+ */
+export const UNDER_PREMISES: Record<Setting, UnderPremises> = {
+  neapolis: { nets: ['cellar', 'sewer', 'metro'], cellars: { min: 0.4 } },
+  aurora: { nets: ['cellar'], cellars: { min: 0.5 } },
+  steampunk: { nets: ['sewer', 'metro'] },
+};
+
 /** The massings of a setting, with their programs. */
 export function massingsOf(setting: Setting): ToolMassing[] {
   const T = TYPOLOGIES[setting];
@@ -578,15 +589,17 @@ export function massingsOf(setting: Setting): ToolMassing[] {
   if (setting === 'aurora') {
     const d = draw(T, { 'graticcio-bianco': 0.35, 'graticcio-ocra': 0.25, pietra: 0.25, 'intonaco-rosa': 0.2 });
     return [
-      { name: 'lot', concept: 'un gruppo di case con i giardini', ground: 'lot', layers: 5, weight: 1, file: 'houses-lot', xml: auroraXml(d, { houses: 6, storeys: 5, stairs: 0 }) },
-      { name: 'block', concept: 'un borgo di case con i giardini', ground: 'block', layers: 5, weight: 1, file: 'houses-block', xml: auroraXml(d, { houses: 40, storeys: 5, stairs: 1 }) },
+      // The underground (T614): the cellars and the crypts under the houses' cores, no sewer nor metro (D4 A to T598).
+      { name: 'lot', concept: 'un gruppo di case con i giardini', ground: 'lot', layers: 5, weight: 1, file: 'houses-lot', xml: auroraXml(d, { houses: 6, storeys: 5, stairs: 0 }), under: 'under-lot' },
+      { name: 'block', concept: 'un borgo di case con i giardini', ground: 'block', layers: 5, weight: 1, file: 'houses-block', xml: auroraXml(d, { houses: 40, storeys: 5, stairs: 1 }), under: 'under-block' },
       stationOf(setting, T),
     ];
   }
   const d = draw(T, { 'mattoni-rossi': 0.35, 'mattoni-bruni': 0.3, 'ferro-vetro': 0.2, 'albergo-ghisa': 0.15 });
   return [
-    { name: 'lot', concept: 'un cortile di officine', ground: 'lot', layers: 5, weight: 1, file: 'workshops-lot', xml: steampunkXml(d, { buildings: 2, storeys: 5, escapes: 0 }) },
-    { name: 'block', concept: 'un quartiere di officine', ground: 'block', layers: 5, weight: 1, file: 'workshops-block', xml: steampunkXml(d, { buildings: 16, storeys: 5, escapes: 2 }) },
+    // The underground (T614): the sewers with their manholes and the steam galleries with their station under a block, no cellars.
+    { name: 'lot', concept: 'un cortile di officine', ground: 'lot', layers: 5, weight: 1, file: 'workshops-lot', xml: steampunkXml(d, { buildings: 2, storeys: 5, escapes: 0 }), under: 'under-lot' },
+    { name: 'block', concept: 'un quartiere di officine', ground: 'block', layers: 5, weight: 1, file: 'workshops-block', xml: steampunkXml(d, { buildings: 16, storeys: 5, escapes: 2 }), under: 'under-block' },
     stationOf(setting, T),
   ];
 }

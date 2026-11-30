@@ -963,14 +963,34 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 
 ### Set del sottosuolo
 - **Inglese**: `under` (il campo del manifest), `BrickLayer`, `BRICK_LAYERS`, `layerOf`, `UNDER_ROLES`, `UNDER_TAGS`, `underSetErrors`, `underTestMassings`
-- **Definizione**: il set strutturale di ciò che sta sotto i complessi di un'ambientazione (la terra, le cantine, le fogne col tombino, la galleria, il binario della stazione e la banchina della metropolitana, le scale a segmenti), accanto al set della superficie nello stesso modulo: il formato è quello dei tasselli con `layer: "under"`, le lettere della **massa del sottosuolo** (`UNDER_ROLES`, una lettera per vano, così due spazi sotto terra non si sovrappongono), i suoi tag (`earth`, `cellar`, `sewer`, `manhole`, `tunnel`, `station`, `platform`) e i programmi in `under/`; il collaudo lo cammina dai pavimenti dei passaggi e sulle sue masse di prova (T611, ADR-0306; lo studio `docs/design/sottosuolo-a-blocchi.md`).
-- **Dove vive**: `src/kernel/bricks.ts`, `src/kernel/brickproof.ts`, `universe/modules/bricks.neapolis/under/`, `tools/bricks/under.ts`
+- **Definizione**: il set strutturale di ciò che sta sotto i complessi di un'ambientazione (la terra, le cantine, le fogne col tombino, la galleria, il binario della stazione e la banchina della metropolitana, le scale a segmenti), accanto al set della superficie nello stesso modulo: il formato è quello dei tasselli con `layer: "under"`, le lettere della **massa del sottosuolo** (`UNDER_ROLES`, una lettera per vano, così due spazi sotto terra non si sovrappongono), i suoi tag (`earth`, `cellar`, `crypt`, `sewer`, `manhole`, `tunnel`, `station`, `platform`) e i programmi in `under/`; il collaudo lo cammina dai pavimenti dei passaggi e sulle sue masse di prova (T611, ADR-0306; lo studio `docs/design/sottosuolo-a-blocchi.md`). Ogni ambientazione ha il suo: `neapolis` cantine, fogne e metropolitana; `aurora` cantine e cripte; lo steampunk fogne e gallerie del vapore (T614, ADR-0317).
+- **Dove vive**: `src/kernel/bricks.ts`, `src/kernel/brickproof.ts`, `universe/modules/bricks.<ambientazione>/under/`, `tools/bricks/under.ts`
 - **Da non usare**: «strato» per il set (gli strati sono quelli del terreno, ADR-0249), «cantina» per tutto il sottosuolo (le cantine dei modelli sono di ADR-0091), «dungeon»
 - **Fermo**: `under` dei manifest, `layer`, le lettere del sottosuolo nei `roles`, i valori dei suoi tag.
 
+### Premesse dei sottosuoli
+- **Inglese**: `underPremises` (il campo del manifest), `UnderPremises`, `UNDER_KINDS`, `underPremisesErrors`, `underPremisesOf`, `proveUnder`, `UnderMeasure`, `underDug`
+- **Definizione**: ciò che l'autore vuole sotto i complessi di un universo, accanto al set del sottosuolo nel modulo: le reti che i programmi del sottosuolo possono scavare (`nets`: le cantine, le fogne, la metropolitana o ciò che l'ambientazione ne fa; mai un'altra, nessuna obbligatoria) e la quota dei nuclei del pian terreno che scendono a una cantina (`cellars`, in media sui semi di prova). Il collaudo di un programma del sottosuolo (`proveUnder`) le misura sul complesso tessuto intero; il mondo offre a un complesso solo le reti che il set scava (`askWithin`) (T614, ADR-0317).
+- **Dove vive**: `src/kernel/complex.ts`, `src/kernel/massing.ts`, `src/kernel/complexunder.ts`, `tools/bricks/massings.ts`
+- **Da non usare**: «premesse» da sole per queste (sono quelle delle masse, ADR-0301), «reti ammesse»
+- **Fermo**: `underPremises` dei manifest, i valori di `nets`.
+
+### Cripta
+- **Inglese**: `crypt` (il tag)
+- **Definizione**: un vano di cantina di pietra col pilastro in mezzo e la volta a crociera, con le facce e il ruolo della cantina (`C`): l'onda lo sceglie al posto di una cantina per il suo peso; oggi l'aspetto di una parte delle cantine di `aurora`, non uno spazio a sé né sotto una chiesa (T614, ADR-0317).
+- **Dove vive**: `tools/bricks/under.ts`, `universe/modules/bricks.aurora/under/`
+- **Da non usare**: «sepolcro», «catacomba»
+- **Fermo**: il valore del tag `crypt`.
+
+### Galleria del vapore
+- **Inglese**: le lettere della metropolitana (`G`, `I`, `P`) nel set dello steampunk
+- **Definizione**: ciò che lo steampunk scava dove `neapolis` ha la metropolitana: la galleria di mattoni scuri coi tubi di rame del vapore, la stazione con la banchina di assi e la scala fino alla bocca; le stesse lettere, la stessa linea del mondo, un altro aspetto (T614, ADR-0317).
+- **Dove vive**: `tools/bricks/under.ts`, `universe/modules/bricks.steampunk/under/`
+- **Da non usare**: «metropolitana» per quella dello steampunk nei testi del mondo
+
 ### Massa del sottosuolo
 - **Inglese**: `UnderMassing`, `preparedUnder`, `readUnder`, `UNDER_INPUT`, `UNDER_LAYERS`, `UNDER_BASE`, `weaveUnderground`
-- **Definizione**: i due strati di vani sotto un complesso (il −1 subito sotto la strada: cantine e fogne; il −2: la metropolitana), una lettera per vano (`UNDER_ROLES`), scritti dal **programma del sottosuolo** della massa (il campo `under` di una massa, MarkovJunior) sulla griglia che il kernel prepara: la proiezione del complesso (il vicolo, le strade, gli edifici coi colori, i nuclei che scendono, dove una bocca può aprirsi), i candidati delle fogne e le cuciture. Prima le bocche, poi le reti cresciute dalle loro scale, le cantine per ultime: ciò che nessuna scala raggiunge non si scava (T612, ADR-0314).
+- **Definizione**: i due strati di vani sotto un complesso (il −1 subito sotto la strada: cantine e fogne; il −2: la metropolitana), una lettera per vano (`UNDER_ROLES`), scritti dal **programma del sottosuolo** della massa (quelli del seme a mano, quello della massa della Genesi dall'Architetto, `genesis.under`, `writeUnder`, ADR-0317) (il campo `under` di una massa, MarkovJunior) sulla griglia che il kernel prepara: la proiezione del complesso (il vicolo, le strade, gli edifici coi colori, i nuclei che scendono, dove una bocca può aprirsi), i candidati delle fogne e le cuciture. Prima le bocche, poi le reti cresciute dalle loro scale, le cantine per ultime: ciò che nessuna scala raggiunge non si scava (T612, ADR-0314).
 - **Dove vive**: `src/kernel/complexunder.ts`, `src/kernel/complex.ts`, `tools/bricks/undermassing.ts`, `universe/modules/bricks.neapolis/massings/`
 - **Da non usare**: «mappa del sottosuolo», «livello» per uno strato di vani (un livello è un quarto di casella)
 - **Fermo**: il campo `under` di una massa, le lettere della griglia preparata (`UNDER_INPUT`).

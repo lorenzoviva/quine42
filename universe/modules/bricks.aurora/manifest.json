@@ -1234,6 +1234,614 @@
       }
     ]
   },
+  "under": {
+    "setting": "aurora",
+    "layer": "under",
+    "letters": {
+      "E": {
+        "name": "terra",
+        "color": "5e4a38"
+      },
+      "V": {
+        "name": "pietra",
+        "color": "a99a7e"
+      },
+      "T": {
+        "name": "muro della scala",
+        "color": "b5aa94"
+      },
+      "k": {
+        "name": "gradino",
+        "color": "8d8478"
+      },
+      "N": {
+        "name": "telaio",
+        "color": "5c4632"
+      }
+    },
+    "bricks": [
+      {
+        "name": "terra",
+        "family": "air",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 1,
+        "indoor": false,
+        "covered": true,
+        "roles": {
+          "*": "E"
+        },
+        "tags": [
+          "earth"
+        ],
+        "note": "terra piena",
+        "program": "under/terra.xml"
+      },
+      {
+        "name": "cantina-oooo",
+        "family": "room",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 1,
+        "indoor": true,
+        "covered": true,
+        "roles": {
+          "*": "C"
+        },
+        "tags": [
+          "room",
+          "cellar"
+        ],
+        "note": "cantina di pietra",
+        "program": "under/cantina-oooo.xml"
+      },
+      {
+        "name": "cripta-oooo",
+        "family": "room",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 0.5,
+        "indoor": true,
+        "covered": true,
+        "roles": {
+          "*": "C"
+        },
+        "tags": [
+          "room",
+          "cellar",
+          "crypt"
+        ],
+        "note": "cripta di pietra col pilastro e la volta a crociera",
+        "program": "under/cripta-oooo.xml"
+      },
+      {
+        "name": "cantina-ooow",
+        "family": "room",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 1,
+        "indoor": true,
+        "covered": true,
+        "roles": {
+          "*": "C"
+        },
+        "tags": [
+          "room",
+          "cellar"
+        ],
+        "note": "cantina di pietra",
+        "program": "under/cantina-ooow.xml"
+      },
+      {
+        "name": "cripta-ooow",
+        "family": "room",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 0.5,
+        "indoor": true,
+        "covered": true,
+        "roles": {
+          "*": "C"
+        },
+        "tags": [
+          "room",
+          "cellar",
+          "crypt"
+        ],
+        "note": "cripta di pietra col pilastro e la volta a crociera",
+        "program": "under/cripta-ooow.xml"
+      },
+      {
+        "name": "cantina-dooo",
+        "family": "room",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 1,
+        "indoor": true,
+        "covered": true,
+        "roles": {
+          "*": "C"
+        },
+        "tags": [
+          "room",
+          "cellar",
+          "door"
+        ],
+        "note": "cantina di pietra",
+        "program": "under/cantina-dooo.xml"
+      },
+      {
+        "name": "cripta-dooo",
+        "family": "room",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 0.5,
+        "indoor": true,
+        "covered": true,
+        "roles": {
+          "*": "C"
+        },
+        "tags": [
+          "room",
+          "cellar",
+          "crypt",
+          "door"
+        ],
+        "note": "cripta di pietra col pilastro e la volta a crociera",
+        "program": "under/cripta-dooo.xml"
+      },
+      {
+        "name": "cantina-ooww",
+        "family": "room",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 1,
+        "indoor": true,
+        "covered": true,
+        "roles": {
+          "*": "C"
+        },
+        "tags": [
+          "room",
+          "cellar"
+        ],
+        "note": "cantina di pietra",
+        "program": "under/cantina-ooww.xml"
+      },
+      {
+        "name": "cripta-ooww",
+        "family": "room",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 0.5,
+        "indoor": true,
+        "covered": true,
+        "roles": {
+          "*": "C"
+        },
+        "tags": [
+          "room",
+          "cellar",
+          "crypt"
+        ],
+        "note": "cripta di pietra col pilastro e la volta a crociera",
+        "program": "under/cripta-ooww.xml"
+      },
+      {
+        "name": "cantina-doow",
+        "family": "room",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 1,
+        "indoor": true,
+        "covered": true,
+        "roles": {
+          "*": "C"
+        },
+        "tags": [
+          "room",
+          "cellar",
+          "door"
+        ],
+        "note": "cantina di pietra",
+        "program": "under/cantina-doow.xml"
+      },
+      {
+        "name": "cripta-doow",
+        "family": "room",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 0.5,
+        "indoor": true,
+        "covered": true,
+        "roles": {
+          "*": "C"
+        },
+        "tags": [
+          "room",
+          "cellar",
+          "crypt",
+          "door"
+        ],
+        "note": "cripta di pietra col pilastro e la volta a crociera",
+        "program": "under/cripta-doow.xml"
+      },
+      {
+        "name": "cantina-owow",
+        "family": "room",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 1,
+        "indoor": true,
+        "covered": true,
+        "roles": {
+          "*": "C"
+        },
+        "tags": [
+          "room",
+          "cellar"
+        ],
+        "note": "cantina di pietra",
+        "program": "under/cantina-owow.xml"
+      },
+      {
+        "name": "cripta-owow",
+        "family": "room",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 0.5,
+        "indoor": true,
+        "covered": true,
+        "roles": {
+          "*": "C"
+        },
+        "tags": [
+          "room",
+          "cellar",
+          "crypt"
+        ],
+        "note": "cripta di pietra col pilastro e la volta a crociera",
+        "program": "under/cripta-owow.xml"
+      },
+      {
+        "name": "cantina-dowo",
+        "family": "room",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 1,
+        "indoor": true,
+        "covered": true,
+        "roles": {
+          "*": "C"
+        },
+        "tags": [
+          "room",
+          "cellar",
+          "door"
+        ],
+        "note": "cantina di pietra",
+        "program": "under/cantina-dowo.xml"
+      },
+      {
+        "name": "cripta-dowo",
+        "family": "room",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 0.5,
+        "indoor": true,
+        "covered": true,
+        "roles": {
+          "*": "C"
+        },
+        "tags": [
+          "room",
+          "cellar",
+          "crypt",
+          "door"
+        ],
+        "note": "cripta di pietra col pilastro e la volta a crociera",
+        "program": "under/cripta-dowo.xml"
+      },
+      {
+        "name": "cantina-owww",
+        "family": "room",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 1,
+        "indoor": true,
+        "covered": true,
+        "roles": {
+          "*": "C"
+        },
+        "tags": [
+          "room",
+          "cellar"
+        ],
+        "note": "cantina di pietra",
+        "program": "under/cantina-owww.xml"
+      },
+      {
+        "name": "cripta-owww",
+        "family": "room",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 0.5,
+        "indoor": true,
+        "covered": true,
+        "roles": {
+          "*": "C"
+        },
+        "tags": [
+          "room",
+          "cellar",
+          "crypt"
+        ],
+        "note": "cripta di pietra col pilastro e la volta a crociera",
+        "program": "under/cripta-owww.xml"
+      },
+      {
+        "name": "cantina-doww",
+        "family": "room",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 1,
+        "indoor": true,
+        "covered": true,
+        "roles": {
+          "*": "C"
+        },
+        "tags": [
+          "room",
+          "cellar",
+          "door"
+        ],
+        "note": "cantina di pietra",
+        "program": "under/cantina-doww.xml"
+      },
+      {
+        "name": "cripta-doww",
+        "family": "room",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 0.5,
+        "indoor": true,
+        "covered": true,
+        "roles": {
+          "*": "C"
+        },
+        "tags": [
+          "room",
+          "cellar",
+          "crypt",
+          "door"
+        ],
+        "note": "cripta di pietra col pilastro e la volta a crociera",
+        "program": "under/cripta-doww.xml"
+      },
+      {
+        "name": "cantina-dwow",
+        "family": "room",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 1,
+        "indoor": true,
+        "covered": true,
+        "roles": {
+          "*": "C"
+        },
+        "tags": [
+          "room",
+          "cellar",
+          "door"
+        ],
+        "note": "cantina di pietra",
+        "program": "under/cantina-dwow.xml"
+      },
+      {
+        "name": "cripta-dwow",
+        "family": "room",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 0.5,
+        "indoor": true,
+        "covered": true,
+        "roles": {
+          "*": "C"
+        },
+        "tags": [
+          "room",
+          "cellar",
+          "crypt",
+          "door"
+        ],
+        "note": "cripta di pietra col pilastro e la volta a crociera",
+        "program": "under/cripta-dwow.xml"
+      },
+      {
+        "name": "cantina-wwww",
+        "family": "room",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 1,
+        "indoor": true,
+        "covered": true,
+        "roles": {
+          "*": "C"
+        },
+        "tags": [
+          "room",
+          "cellar"
+        ],
+        "note": "cantina di pietra",
+        "program": "under/cantina-wwww.xml"
+      },
+      {
+        "name": "cripta-wwww",
+        "family": "room",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 0.5,
+        "indoor": true,
+        "covered": true,
+        "roles": {
+          "*": "C"
+        },
+        "tags": [
+          "room",
+          "cellar",
+          "crypt"
+        ],
+        "note": "cripta di pietra col pilastro e la volta a crociera",
+        "program": "under/cripta-wwww.xml"
+      },
+      {
+        "name": "cantina-dwww",
+        "family": "room",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 1,
+        "indoor": true,
+        "covered": true,
+        "roles": {
+          "*": "C"
+        },
+        "tags": [
+          "room",
+          "cellar",
+          "door"
+        ],
+        "note": "cantina di pietra",
+        "program": "under/cantina-dwww.xml"
+      },
+      {
+        "name": "cripta-dwww",
+        "family": "room",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 0.5,
+        "indoor": true,
+        "covered": true,
+        "roles": {
+          "*": "C"
+        },
+        "tags": [
+          "room",
+          "cellar",
+          "crypt",
+          "door"
+        ],
+        "note": "cripta di pietra col pilastro e la volta a crociera",
+        "program": "under/cripta-dwww.xml"
+      },
+      {
+        "name": "scala-cantina",
+        "family": "core",
+        "size": [
+          1,
+          2,
+          1
+        ],
+        "weight": 1,
+        "indoor": true,
+        "covered": true,
+        "shaft": {
+          "top": true
+        },
+        "roles": {
+          "0,0,0": "q",
+          "0,1,0": "Q"
+        },
+        "walk": [
+          [
+            "0,0,0",
+            "0,1,0"
+          ]
+        ],
+        "tags": [
+          "stair",
+          "stairwell",
+          "cellar"
+        ],
+        "note": "piede della tromba delle scale, in cantina",
+        "program": "under/scala-cantina.xml"
+      }
+    ]
+  },
   "massings": [
     {
       "name": "lot",
@@ -1241,7 +1849,8 @@
       "ground": "lot",
       "program": "massings/houses-lot.xml",
       "layers": 5,
-      "weight": 1
+      "weight": 1,
+      "under": "massings/under-lot.xml"
     },
     {
       "name": "block",
@@ -1249,7 +1858,8 @@
       "ground": "block",
       "program": "massings/houses-block.xml",
       "layers": 5,
-      "weight": 1
+      "weight": 1,
+      "under": "massings/under-block.xml"
     },
     {
       "name": "station",
@@ -1528,5 +2138,13 @@
         "intonaco-rosa": 0.2
       }
     }
-  ]
+  ],
+  "underPremises": {
+    "nets": [
+      "cellar"
+    ],
+    "cellars": {
+      "min": 0.5
+    }
+  }
 }

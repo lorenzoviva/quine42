@@ -1,7 +1,8 @@
 // The builders of the structural set of the underground of the seed (T611, U1 of docs/design/sottosuolo-a-blocchi.md; ADR-0306): the bricks of
-// the cellars, the sewers and the metro under the complexes of neapolis, from the trial of T598 (lab/strutture-modulari/sottosuolo/), written
+// the cellars, the sewers and the metro under the complexes of neapolis, from the trial of T598 (lab/strutture-modulari/sottosuolo/), and those
+// of aurora (the cellars and the crypts) and of the steampunk (the sewers and the steam galleries; T614, ADR-0317), written
 // once as parametric TypeScript. `seme.ts` turns every brick into a MarkovJunior program of boxes (rule 11) in
-// universe/modules/bricks.neapolis/under/<name>.xml, and the manifest's `under` says the set (`layer: "under"`, the letters of the massing of
+// universe/modules/bricks.<setting>/under/<name>.xml, and the manifest's `under` says the set (`layer: "under"`, the letters of the massing of
 // the underground, `UNDER_ROLES`, and its tags, `UNDER_TAGS`, of src/kernel/bricks.ts). The kernel never imports this file.
 //
 // The bays are the surface's (32 × 32 voxels and a storey of 32 at 16 a tile), so the underground stacks under a complex bay on bay:
@@ -14,9 +15,9 @@
 // - the stairs in segments of 1 × 2 bays, the geometry of the stair core of T543 (two flights a storey, the landing at one end): the foot
 //   (with its floor, the door at the landing) and the segment that passes a layer (`scala-metro-mezzo`, without a door), proved only stacked.
 
-import { Block, C, H, type Side, type ToolBrick, PX, PY, NX, NY } from './builders';
+import { Block, C, H, type Setting, type Side, type ToolBrick, PX, PY, NX, NY } from './builders';
 
-/** The letters of the underground: name in the world's language, colour. */
+/** The letters of the underground of neapolis: name in the world's language, colour. */
 export const UNDER_LETTERS: Record<string, { name: string; color: string }> = {
   E: { name: 'terra', color: '6b5442' },
   V: { name: 'tufo', color: 'c9b37a' },
@@ -32,6 +33,59 @@ export const UNDER_LETTERS: Record<string, { name: string; color: string }> = {
   w: { name: 'legno delle botti', color: '7a5230' },
   Y: { name: 'ringhiera', color: '4a4d52' },
   S: { name: 'pietrisco', color: '7d776d' },
+};
+
+/**
+ * The letters of the underground of every setting (T614, U4; D4 A to T598): aurora's cellars and crypts of stone under its houses, the
+ * steampunk's sewers and steam galleries of dark brick, iron and copper pipes.
+ */
+export const UNDER_LETTERS_OF: Record<Setting, Record<string, { name: string; color: string }>> = {
+  neapolis: UNDER_LETTERS,
+  aurora: {
+    E: { name: 'terra', color: '5e4a38' },
+    V: { name: 'pietra', color: 'a99a7e' },
+    T: { name: 'muro della scala', color: 'b5aa94' },
+    k: { name: 'gradino', color: '8d8478' },
+    N: { name: 'telaio', color: '5c4632' },
+  },
+  steampunk: {
+    E: { name: 'terra', color: '4e3f33' },
+    o: { name: 'mattoni', color: '6e3a2c' },
+    a: { name: 'acqua di fogna', color: '3f5040' },
+    F: { name: 'pietra', color: '6b655c' },
+    T: { name: 'muro della scala', color: '7a5a4a' },
+    k: { name: 'gradino', color: '5a5650' },
+    N: { name: 'telaio', color: '2e2a26' },
+    b: { name: 'binario', color: '5b5b60' },
+    J: { name: 'ferro', color: '2f3337' },
+    w: { name: 'assi', color: '6b4a2e' },
+    R: { name: 'tubi di rame', color: 'b87333' },
+    S: { name: 'pietrisco', color: '6a645a' },
+  },
+};
+
+/** What a setting's underground has (T614): the networks of its set, and the crypts beside the cellars (aurora). */
+export const UNDER_NETS_OF: Record<Setting, { cellar: boolean; crypt: boolean; sewer: boolean; metro: boolean }> = {
+  neapolis: { cellar: true, crypt: false, sewer: true, metro: true },
+  aurora: { cellar: true, crypt: true, sewer: false, metro: false },
+  steampunk: { cellar: false, crypt: false, sewer: true, metro: true },
+};
+
+/**
+ * How a setting's underground looks (T614): the letter of the tunnel's walls and of the station's, the platform's edge, the platform's deck,
+ * the steam pipes along the sewers and the galleries (the steampunk's «gallerie del vapore»).
+ */
+interface Look {
+  tunnel: string;
+  tile: string;
+  edge: string;
+  deck?: string;
+  pipes?: boolean;
+}
+const LOOKS: Record<Setting, Look> = {
+  neapolis: { tunnel: 'F', tile: 'i', edge: 'i' },
+  aurora: { tunnel: 'F', tile: 'i', edge: 'i' },
+  steampunk: { tunnel: 'o', tile: 'o', edge: 'J', deck: 'w', pipes: true },
 };
 
 /** The platform's height over the floor of the metro's layer (voxels): what a body standing on it needs is 26 under the storey of 32. */
@@ -67,7 +121,7 @@ type Kind = 'o' | 'w' | 'd';
  * A cellar bay: floor and walls of tufo; each side open (`o`), a wall (`w`) or a door (`d`). Nothing stands in it: the things of a cellar
  * are the Scenografo's furniture (entities, T419), and a voxel barrel would be a floor the stair does not reach (the world's cellar rule, T417).
  */
-function cellar(sides: Kind[]): () => Block {
+function cellar(sides: Kind[], crypt = false): () => Block {
   return () => {
     const b = new Block(C, C, H);
     b.fill(0, C - 1, 0, C - 1, 0, 1, 'V');
@@ -78,12 +132,20 @@ function cellar(sides: Kind[]): () => Block {
       const put = onSide(b, SIDES[s]);
       for (let u = 0; u < C; u++) for (let z = 29; z < H; z++) put(u, 2, z, 'V');
     });
+    if (crypt) {
+      // The crypt (T614, aurora): a pillar in the middle of the bay up to the vault, its capital spreading under it (no floor: the slab is
+      // right over it), the ribs of the cross vault from the capital to the middle of every side, over a body's head.
+      b.fill(14, 17, 14, 17, 2, H - 1, 'V');
+      b.fill(12, 19, 12, 19, 28, H - 1, 'V');
+      b.fill(2, C - 3, 15, 16, 30, H - 1, 'V');
+      b.fill(15, 16, 2, C - 3, 30, H - 1, 'V');
+    }
     return b;
   };
 }
 
 /** A sewer bay: brick floor and walkways, the channel of water along the open arms, walls where it is closed; the ladder of a manhole. */
-function sewer(open: boolean[], ladder: boolean): () => Block {
+function sewer(open: boolean[], ladder: boolean, look: Look = LOOKS.neapolis): () => Block {
   return () => {
     const b = new Block(C, C, H);
     b.fill(0, C - 1, 0, C - 1, 0, 1, 'o');
@@ -104,6 +166,8 @@ function sewer(open: boolean[], ladder: boolean): () => Block {
       wall(b, SIDES[s], 'o');
       const put = onSide(b, SIDES[s]);
       for (let u = 0; u < C; u++) for (let z = 28; z < H; z++) put(u, 2, z, 'o');
+      // The steam's pipe along a closed side (T614, the steampunk), at the height of the haunch, out of a body's way.
+      if (look.pipes && !ladder) for (let u = 0; u < C; u++) for (let z = 24; z < 27; z++) for (let v = 2; v < 5; v++) put(u, v, z, 'R');
     });
     if (ladder) {
       // The rungs on the first closed side, from the walkway up to the slab of the street.
@@ -117,40 +181,45 @@ function sewer(open: boolean[], ladder: boolean): () => Block {
 }
 
 /** The tunnel of the metro along x: the track on its bed, the service walkway at the platform's height on the +y side, walls of concrete. */
-function tunnel(): () => Block {
+function tunnel(look: Look = LOOKS.neapolis): () => Block {
   return () => {
     const b = new Block(C, C, H);
     b.fill(0, C - 1, 0, C - 1, 0, 1, 'F');
     b.fill(0, C - 1, 2, 21, 2, BALLAST - 1, 'S');
     for (const y of [7, 8, 15, 16]) b.fill(0, C - 1, y, y, BALLAST, BALLAST, 'b');
     b.fill(0, C - 1, 22, 29, 2, PLATFORM - 1, 'F');
-    wall(b, NY, 'F');
-    wall(b, PY, 'F');
-    for (let x = 0; x < C; x++) for (let z = 28; z < H; z++) b.set(x, 2, z, 'F');
+    wall(b, NY, look.tunnel);
+    wall(b, PY, look.tunnel);
+    for (let x = 0; x < C; x++) for (let z = 28; z < H; z++) b.set(x, 2, z, look.tunnel);
+    // The steam galleries (T614): two copper pipes along the wall over the track, out of a body's way.
+    if (look.pipes) for (const z0 of [20, 24]) b.fill(0, C - 1, 2, 4, z0, z0 + 2, 'R');
     return b;
   };
 }
 
 /** The track of a station along x: the track, the edge of the platform on the +y side (to the bay's edge, so it meets the platform). */
-function stationTrack(): () => Block {
+function stationTrack(look: Look = LOOKS.neapolis): () => Block {
   return () => {
     const b = new Block(C, C, H);
     b.fill(0, C - 1, 0, C - 1, 0, 1, 'F');
     b.fill(0, C - 1, 2, 21, 2, BALLAST - 1, 'S');
     for (const y of [7, 8, 15, 16]) b.fill(0, C - 1, y, y, BALLAST, BALLAST, 'b');
     b.fill(0, C - 1, 22, C - 1, 2, PLATFORM - 1, 'F');
-    b.fill(0, C - 1, 22, 22, PLATFORM - 1, PLATFORM - 1, 'i');
-    wall(b, NY, 'i');
+    if (look.deck) b.fill(0, C - 1, 23, C - 1, PLATFORM - 1, PLATFORM - 1, look.deck);
+    b.fill(0, C - 1, 22, 22, PLATFORM - 1, PLATFORM - 1, look.edge);
+    wall(b, NY, look.tile);
+    if (look.pipes) for (const z0 of [20, 24]) b.fill(0, C - 1, 2, 4, z0, z0 + 2, 'R');
     return b;
   };
 }
 
 /** A bay of the platform: the floor at the platform's height, tiled walls where the massing closes it, a door toward a stair. */
-function platform(sides: Kind[]): () => Block {
+function platform(sides: Kind[], look: Look = LOOKS.neapolis): () => Block {
   return () => {
     const b = new Block(C, C, H);
     b.fill(0, C - 1, 0, C - 1, 0, PLATFORM - 1, 'F');
-    sides.forEach((k, s) => k !== 'o' && wall(b, SIDES[s], 'i', k === 'd', PLATFORM));
+    if (look.deck) b.fill(0, C - 1, 0, C - 1, PLATFORM - 1, PLATFORM - 1, look.deck);
+    sides.forEach((k, s) => k !== 'o' && wall(b, SIDES[s], look.tile, k === 'd', PLATFORM));
     return b;
   };
 }
@@ -207,49 +276,73 @@ function canonical(k: Kind[]): string {
   return [...rots, ...mirrored].sort()[0];
 }
 
-/** The bricks of the underground of neapolis (the earth's family is `air`: nobody stands in it). */
-export function underBricks(): ToolBrick[] {
+/** Notes of the bricks the steampunk says otherwise (T614): its sewers with the steam's pipes, its galleries and station of the steam. */
+const STEAM_NOTES: Record<string, string> = {
+  sewer: 'fogna a volta di mattoni col canale e il tubo del vapore',
+  galleria: 'galleria del vapore coi tubi di rame e il camminamento di servizio',
+  'binario-stazione': 'binario della stazione del vapore col ciglio di ferro',
+  banchina: 'banchina di assi della stazione del vapore',
+};
+
+/**
+ * The bricks of the underground of a setting (the earth's family is `air`: nobody stands in it): neapolis's cellars, sewers and metro (T611);
+ * aurora's cellars and crypts (T614: the crypt a cellar of the same faces with a pillar and a cross vault, drawn by its weight); the
+ * steampunk's sewers and steam galleries (T614: the metro's letters, of dark brick with the copper pipes of the steam, a platform of boards).
+ */
+export function underBricks(setting: Setting = 'neapolis'): ToolBrick[] {
+  const look = LOOKS[setting];
+  const has = UNDER_NETS_OF[setting];
+  const steam = setting === 'steampunk';
   const B: ToolBrick[] = [];
   B.push({ name: 'terra', family: 'air', size: [1, 1, 1], weight: 1, indoor: false, covered: true, roles: { '*': 'E' }, tags: ['earth'], note: 'terra piena', build: earth });
-  // The cellars: every side open, wall or door (one door at most), one brick for each up to the symmetries.
-  const seen = new Set<string>();
   const kinds: Kind[] = ['o', 'w', 'd'];
-  for (const a of kinds) for (const b of kinds) for (const c of kinds) for (const d of kinds) {
-    const k = [a, b, c, d];
-    const key = canonical(k);
-    if (seen.has(key)) continue;
-    seen.add(key);
-    if (k.filter((x) => x === 'd').length > 1) continue;
-    const name = `cantina-${key}`;
-    B.push({ name, family: 'room', size: [1, 1, 1], weight: 1, indoor: true, covered: true, roles: { '*': 'C' }, tags: ['room', 'cellar', ...(k.includes('d') ? ['door'] : [])], note: 'cantina di tufo', build: cellar(k) });
+  // The cellars: every side open, wall or door (one door at most), one brick for each up to the symmetries.
+  if (has.cellar) {
+    const seen = new Set<string>();
+    for (const a of kinds) for (const b of kinds) for (const c of kinds) for (const d of kinds) {
+      const k = [a, b, c, d];
+      const key = canonical(k);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      if (k.filter((x) => x === 'd').length > 1) continue;
+      const door = k.includes('d') ? ['door'] : [];
+      B.push({ name: `cantina-${key}`, family: 'room', size: [1, 1, 1], weight: 1, indoor: true, covered: true, roles: { '*': 'C' }, tags: ['room', 'cellar', ...door], note: setting === 'aurora' ? 'cantina di pietra' : 'cantina di tufo', build: cellar(k) });
+      if (has.crypt) B.push({ name: `cripta-${key}`, family: 'room', size: [1, 1, 1], weight: 0.5, indoor: true, covered: true, roles: { '*': 'C' }, tags: ['room', 'cellar', 'crypt', ...door], note: 'cripta di pietra col pilastro e la volta a crociera', build: cellar(k, true) });
+    }
   }
   // The sewers: the arms open (end, straight, bend, tee, cross); the manhole on a straight one.
-  const arms: Array<[string, boolean[], number]> = [
-    ['fogna-fondo', [true, false, false, false], 0.3],
-    ['fogna', [true, false, true, false], 1],
-    ['fogna-curva', [true, true, false, false], 0.6],
-    ['fogna-t', [true, true, true, false], 0.5],
-    ['fogna-croce', [true, true, true, true], 0.4],
-  ];
-  for (const [name, open, weight] of arms) B.push({ name, family: 'corridor', size: [1, 1, 1], weight, indoor: false, covered: true, roles: { '*': 'W' }, tags: ['sewer'], note: 'fogna a volta di mattoni col canale', build: sewer(open, false) });
-  B.push({ name: 'tombino', family: 'corridor', size: [1, 1, 1], weight: 1, indoor: false, covered: true, roles: { '*': 'M' }, tags: ['sewer', 'manhole'], note: 'fogna col tombino e la scala alla marinara', build: sewer([true, false, true, false], true) });
-  // The metro.
-  B.push({ name: 'galleria', family: 'corridor', size: [1, 1, 1], weight: 1, indoor: false, covered: true, roles: { '*': 'G' }, tags: ['tunnel'], note: 'galleria della metropolitana col camminamento di servizio', build: tunnel() });
-  B.push({ name: 'binario-stazione', family: 'corridor', size: [1, 1, 1], weight: 1, indoor: false, covered: true, roles: { '*': 'I' }, tags: ['tunnel', 'station'], note: 'binario della stazione col ciglio della banchina', build: stationTrack() });
-  const seenP = new Set<string>();
-  for (const a of kinds) for (const b of kinds) for (const c of kinds) for (const d of kinds) {
-    const k = [a, b, c, d];
-    if (k.filter((x) => x === 'd').length > 1 || k.filter((x) => x === 'o').length < 1) continue;
-    const key = canonical(k);
-    if (seenP.has(key)) continue;
-    seenP.add(key);
-    B.push({ name: `banchina-${key}`, family: 'room', size: [1, 1, 1], weight: 1, indoor: false, covered: true, roles: { '*': 'P' }, tags: ['platform', 'station'], note: 'banchina della stazione, a piastrelle', build: platform(k) });
+  if (has.sewer) {
+    const arms: Array<[string, boolean[], number]> = [
+      ['fogna-fondo', [true, false, false, false], 0.3],
+      ['fogna', [true, false, true, false], 1],
+      ['fogna-curva', [true, true, false, false], 0.6],
+      ['fogna-t', [true, true, true, false], 0.5],
+      ['fogna-croce', [true, true, true, true], 0.4],
+    ];
+    for (const [name, open, weight] of arms) B.push({ name, family: 'corridor', size: [1, 1, 1], weight, indoor: false, covered: true, roles: { '*': 'W' }, tags: ['sewer'], note: steam ? STEAM_NOTES.sewer : 'fogna a volta di mattoni col canale', build: sewer(open, false, look) });
+    B.push({ name: 'tombino', family: 'corridor', size: [1, 1, 1], weight: 1, indoor: false, covered: true, roles: { '*': 'M' }, tags: ['sewer', 'manhole'], note: 'fogna col tombino e la scala alla marinara', build: sewer([true, false, true, false], true, look) });
+  }
+  // The metro (the steampunk's steam galleries).
+  if (has.metro) {
+    B.push({ name: 'galleria', family: 'corridor', size: [1, 1, 1], weight: 1, indoor: false, covered: true, roles: { '*': 'G' }, tags: ['tunnel'], note: steam ? STEAM_NOTES.galleria : 'galleria della metropolitana col camminamento di servizio', build: tunnel(look) });
+    B.push({ name: 'binario-stazione', family: 'corridor', size: [1, 1, 1], weight: 1, indoor: false, covered: true, roles: { '*': 'I' }, tags: ['tunnel', 'station'], note: steam ? STEAM_NOTES['binario-stazione'] : 'binario della stazione col ciglio della banchina', build: stationTrack(look) });
+    const seenP = new Set<string>();
+    for (const a of kinds) for (const b of kinds) for (const c of kinds) for (const d of kinds) {
+      const k = [a, b, c, d];
+      if (k.filter((x) => x === 'd').length > 1 || k.filter((x) => x === 'o').length < 1) continue;
+      const key = canonical(k);
+      if (seenP.has(key)) continue;
+      seenP.add(key);
+      B.push({ name: `banchina-${key}`, family: 'room', size: [1, 1, 1], weight: 1, indoor: false, covered: true, roles: { '*': 'P' }, tags: ['platform', 'station'], note: steam ? STEAM_NOTES.banchina : 'banchina della stazione, a piastrelle', build: platform(k, look) });
+    }
   }
   // The stairs in segments: the walk of the kernel climbs the flights; the shaft joins the segments of one stair.
   const walk: Array<[string, string]> = [['0,0,0', '0,1,0']];
-  B.push({ name: 'scala-cantina', family: 'core', size: [1, 2, 1], weight: 1, indoor: true, covered: true, shaft: { top: true }, roles: { '0,0,0': 'q', '0,1,0': 'Q' }, walk, tags: ['stair', 'stairwell', 'cellar'], note: 'piede della tromba delle scale, in cantina', build: stair('foot', { door: true }) });
-  B.push({ name: 'scala-servizio', family: 'core', size: [1, 2, 1], weight: 1, indoor: false, covered: true, shaft: { top: true }, roles: { '0,0,0': 's', '0,1,0': 'Z' }, walk, tags: ['stair', 'sewer'], note: 'scala di servizio della fogna, dalla strada', build: stair('foot', { door: true }) });
-  B.push({ name: 'scala-metro-fondo', family: 'core', size: [1, 2, 1], weight: 1, indoor: false, covered: true, shaft: { top: true }, roles: { '0,0,0': 'p', '0,1,0': 'X' }, walk, tags: ['stair', 'station'], note: 'scala della metropolitana, sulla banchina', build: stair('foot', { rise: PLATFORM, door: true }) });
-  B.push({ name: 'scala-metro-mezzo', family: 'core', size: [1, 2, 1], weight: 1, indoor: false, covered: true, shaft: { top: true, bottom: true }, roles: { '0,0,0': 'k', '0,1,0': 'K' }, walk, tags: ['stair', 'station'], note: 'scala della metropolitana, sotto la bocca', build: stair('pass', { door: false }) });
+  if (has.cellar) B.push({ name: 'scala-cantina', family: 'core', size: [1, 2, 1], weight: 1, indoor: true, covered: true, shaft: { top: true }, roles: { '0,0,0': 'q', '0,1,0': 'Q' }, walk, tags: ['stair', 'stairwell', 'cellar'], note: 'piede della tromba delle scale, in cantina', build: stair('foot', { door: true }) });
+  if (has.sewer) B.push({ name: 'scala-servizio', family: 'core', size: [1, 2, 1], weight: 1, indoor: false, covered: true, shaft: { top: true }, roles: { '0,0,0': 's', '0,1,0': 'Z' }, walk, tags: ['stair', 'sewer'], note: 'scala di servizio della fogna, dalla strada', build: stair('foot', { door: true }) });
+  if (has.metro) {
+    B.push({ name: 'scala-metro-fondo', family: 'core', size: [1, 2, 1], weight: 1, indoor: false, covered: true, shaft: { top: true }, roles: { '0,0,0': 'p', '0,1,0': 'X' }, walk, tags: ['stair', 'station'], note: steam ? 'scala della stazione del vapore, sulla banchina' : 'scala della metropolitana, sulla banchina', build: stair('foot', { rise: PLATFORM, door: true }) });
+    B.push({ name: 'scala-metro-mezzo', family: 'core', size: [1, 2, 1], weight: 1, indoor: false, covered: true, shaft: { top: true, bottom: true }, roles: { '0,0,0': 'k', '0,1,0': 'K' }, walk, tags: ['stair', 'station'], note: steam ? 'scala della stazione del vapore, sotto la bocca' : 'scala della metropolitana, sotto la bocca', build: stair('pass', { door: false }) });
+  }
   return B;
 }

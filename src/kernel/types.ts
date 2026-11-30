@@ -1,7 +1,7 @@
 import type { CardStamp } from './cards';
 import type { VehicleSaid } from './vehicle';
 import type { BrickSetSpec } from './bricks';
-import type { MassingPremises, MassingSpec, TypologySpec } from './complex';
+import type { MassingPremises, MassingSpec, TypologySpec, UnderPremises } from './complex';
 
 export type FileMap = Record<string, string>;
 
@@ -424,6 +424,8 @@ export interface Manifest {
   typologies?: TypologySpec[];
   /** The author's premises for the universe's massings (T594, M4): what every massing of the module keeps (`proveMassing`). */
   premises?: MassingPremises;
+  /** The author's premises for the undergrounds of its massings (T614, U4): the networks they may dig, the share of the cores with a cellar (`proveUnder`). */
+  underPremises?: UnderPremises;
   /** An interface panel drawn by the kernel (slots, bars, texts, buttons); the module's Lua reacts. */
   ui?: UiPanel;
   /** Magic (data modules): runes by token, incantations by sequence of tokens. */

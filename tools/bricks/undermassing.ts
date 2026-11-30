@@ -14,6 +14,9 @@
 //   4. the cellars: under three cores in four the foot of the stair, turned as its core (the kernel's masks), its door on the first cellar,
 //      grown under the same building (the colours of the kernel: never two buildings touching with one), two bays at most from it.
 //
+// The other settings (T614, U4; D4 A to T598): aurora's cellars and crypts (the crypts are the set's, a look of the cellars), no sewer nor
+// metro; the steampunk's sewers and steam galleries (the metro's letters), no cellars. The same programs, the networks a setting has.
+//
 // The kernel never imports this file: it reads the module.
 
 /** Letters a program writes in the layers under the ground besides the kernel's (`UNDER_INPUT`): the cellars of the six colours. */
@@ -24,6 +27,32 @@ const COLOURS = 'abcdef';
  * metro's candidates along x and along y, the seams the next block feeds), the roles of the underground, the cellars by colour.
  */
 const VALUES = `Ew${COLOURS}LlTtYyBNFhvunWsZIPpXkKGMQqC${CELLARS}`;
+
+/** The networks a program digs (T614): neapolis all three, aurora the cellars only, the steampunk the sewers and the steam galleries. */
+export interface UnderNets {
+  cellars: boolean;
+  sewer: boolean;
+  metro: boolean;
+}
+const ALL: UnderNets = { cellars: true, sewer: true, metro: true };
+
+/** The values of a program that digs only cellars (T614): the kernel's letters but the world's networks', so it never receives them. */
+const CELLAR_VALUES = `Ew${COLOURS}LlTtYyBNFQqC${CELLARS}`;
+
+/** The end of a program without cellars (T614): the colours of the buildings back to the earth. */
+const noCellars = () => `  <!-- no cellars: the colours of the buildings back to the earth -->
+  <prl>
+${[...COLOURS].map((c) => `      <rule in="${c}" out="E"/>`).join('\n')}
+  </prl>`;
+
+/** The program of the underground that digs only the cellars (T614, aurora's): under three cores in four, grown under their building. */
+function cellarsOnlyXml(): string {
+  return `<sequence values="${CELLAR_VALUES}" symmetry="(xy)">
+  <!-- no sewer under the streets: what the kernel offered of them stays earth -->
+  <prl in="w" out="E"/>
+${cellars(0.75)}
+</sequence>`;
+}
 
 /** The rules of the cellars: the foot under a core whose landing's door gives on its building, then the cellar grown under it, then the colours gone. */
 function cellars(chance: number): string {
@@ -43,8 +72,9 @@ ${done}
   </prl>`;
 }
 
-/** The program of the underground of a block (15 × 15 bays, the cross of streets): the sewers, the metro, the cellars. */
-export function underBlockXml(): string {
+/** The program of the underground of a block (15 × 15 bays, the cross of streets): the sewers, the metro, the cellars (those `nets` says). */
+export function underBlockXml(nets: UnderNets = ALL): string {
+  if (!nets.sewer && !nets.metro) return cellarsOnlyXml();
   return `<sequence values="${VALUES}" symmetry="(xy)">
   <union symbol="~" values="lty"/>
   <union symbol="%" values="Tt"/>
@@ -75,7 +105,7 @@ export function underBlockXml(): string {
   <prl in="w" out="E"/>
   <!-- the manholes on the straight runs under a street, three bays apart at least -->
   <one in="*****/**%**/***** **!**/WWWWW/**!**" out="*****/*****/***** *****/**M**/*****" steps="4"/>
-${cellars(0.75)}
+${nets.cellars ? cellars(0.75) : noCellars()}
 </sequence>`;
 }
 
@@ -83,7 +113,8 @@ ${cellars(0.75)}
  * The program of the underground of the lot of one place (7 × 7 bays, no street): the sewer under the lane (of its first side, or from seam to
  * seam where the world's backbones cross it, T613), the cellars.
  */
-export function underLotXml(): string {
+export function underLotXml(nets: UnderNets = ALL): string {
+  if (!nets.sewer) return cellarsOnlyXml();
   return `<sequence values="${VALUES}" symmetry="(xy)">
   <union symbol="@" values="TtLl"/>
   <!-- 1. the mouths first: the service stair of the sewer, on the lane beside its end, its landing's door on it -->
@@ -95,9 +126,9 @@ export function underLotXml(): string {
   <prl in="w" out="E"/>
   <!-- the manholes on the straight run, three bays apart at least -->
   <one in="**@** WWWWW" out="***** **M**" steps="2"/>
-${cellars(0.75)}
+${nets.cellars ? cellars(0.75) : noCellars()}
 </sequence>`;
 }
 
-/** The program of the underground of a massing of the seed, by the file it is written in. */
-export const UNDER_PROGRAMS: Readonly<Record<string, () => string>> = { 'under-block': underBlockXml, 'under-lot': underLotXml };
+/** The program of the underground of a massing of the seed, by the file it is written in and the networks of its setting. */
+export const UNDER_PROGRAMS: Readonly<Record<string, (nets?: UnderNets) => string>> = { 'under-block': underBlockXml, 'under-lot': underLotXml };

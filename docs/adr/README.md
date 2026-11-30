@@ -321,5 +321,6 @@ se una decisione cambia, se ne scrive uno nuovo che sostituisce il precedente (e
 | [0314](0314-il-sottosuolo-del-complesso.md) | Il sottosuolo del complesso nel gioco: la massa del sottosuolo come programma, i giunti, la terra per colonna, il tombino | accettato |
 | [0315](0315-il-motivo-quando-l-onda-di-una-massa-non-si-chiude.md) | Il motivo quando l'onda di una massa non si chiude: i vani che la contraddicono | accettato |
 | [0316](0316-le-reti-del-sottosuolo-del-mondo.md) | Le reti del sottosuolo del mondo: le linee e le dorsali del kernel, il pezzo di ogni blocco, la regola per rete | accettato |
+| [0317](0317-il-sottosuolo-per-universo.md) | Il sottosuolo per universo: le premesse dei sottosuoli, aurora e lo steampunk, l'Architetto che scrive il sottosuolo della sua massa | accettato |
 
 Modello: copia un ADR esistente, numero successivo; nella riga qui solo il titolo e lo stato in poche parole (es. `accettato`, `sostituito da NNNN`).

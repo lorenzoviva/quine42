@@ -1,0 +1,51 @@
+<!-- Brick "scala-metro-fondo" of the structural set of the underground of steampunk (T611): 1 × 2 × 1 bays of 32 × 32 × 32 voxels,
+     written by tools/bricks/seme.ts from its builder (tools/bricks/under.ts); B is the air. The kernel runs it and reads its faces. -->
+<sequence values="BTkN" size="32 64 32" name="scala-metro-fondo">
+  <color symbol="T" value="7a5a4a" name="muro della scala"/>
+  <color symbol="k" value="5a5650" name="gradino"/>
+  <color symbol="N" value="2e2a26" name="telaio"/>
+  <box at="15.5 0.5 0" size="32 2 6" color="T"/>
+  <box at="0.5 32.5 0" size="2 62 32" color="T"/>
+  <box at="15.5 7.5 0" size="28 12 6" color="k"/>
+  <box at="30.5 32.5 0" size="2 62 32" color="T"/>
+  <box at="8 37.5 0" size="13 48 6" color="k"/>
+  <box at="15.5 31.5 0" size="2 36 32" color="T"/>
+  <box at="23 37.5 0" size="13 48 6" color="k"/>
+  <box at="15.5 55.5 0" size="2 12 6" color="k"/>
+  <box at="15.5 62.5 0" size="28 2 32" color="T"/>
+  <box at="4 0.5 6" size="9 2 26" color="T"/>
+  <box at="9 0 6" size="1 1 26" color="N"/>
+  <box at="22 0 6" size="1 1 26" color="N"/>
+  <box at="27 0.5 6" size="9 2 26" color="T"/>
+  <box at="9 1 6" size="1 1 26" color="T"/>
+  <box at="22 1 6" size="1 1 26" color="T"/>
+  <box at="8 32.5 6" size="13 34 1" color="k"/>
+  <box at="8 33.5 7" size="13 32 1" color="k"/>
+  <box at="8 35 8" size="13 29 1" color="k"/>
+  <box at="8 36 9" size="13 27 1" color="k"/>
+  <box at="8 37.5 10" size="13 24 1" color="k"/>
+  <box at="8 38.5 11" size="13 22 1" color="k"/>
+  <box at="8 40 12" size="13 19 1" color="k"/>
+  <box at="8 41 13" size="13 17 1" color="k"/>
+  <box at="8 42.5 14" size="13 14 1" color="k"/>
+  <box at="8 43.5 15" size="13 12 1" color="k"/>
+  <box at="8 45 16" size="13 9 1" color="k"/>
+  <box at="8 46 17" size="13 7 1" color="k"/>
+  <box at="8 53.5 18" size="13 16 1" color="k"/>
+  <box at="23 54.5 18" size="13 14 2" color="k"/>
+  <box at="15.5 55.5 18" size="2 12 2" color="k"/>
+  <box at="23 46.5 19" size="13 2 2" color="k"/>
+  <box at="8 54.5 19" size="13 14 1" color="k"/>
+  <box at="23 44 20" size="13 3 2" color="k"/>
+  <box at="23 41.5 21" size="13 2 2" color="k"/>
+  <box at="23 39 22" size="13 3 2" color="k"/>
+  <box at="23 36.5 23" size="13 2 2" color="k"/>
+  <box at="23 34 24" size="13 3 2" color="k"/>
+  <box at="23 31.5 25" size="13 2 2" color="k"/>
+  <box at="23 29 26" size="13 3 2" color="k"/>
+  <box at="23 26.5 27" size="13 2 2" color="k"/>
+  <box at="23 24 28" size="13 3 2" color="k"/>
+  <box at="23 21.5 29" size="13 2 2" color="k"/>
+  <box at="23 19 30" size="13 3 2" color="k"/>
+  <box at="23 16.5 31" size="13 2 1" color="k"/>
+</sequence>

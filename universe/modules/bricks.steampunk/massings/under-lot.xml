@@ -1,0 +1,24 @@
+<!-- The underground "under-lot" of the complexes of steampunk (T612): a MarkovJunior program on the grid the kernel prepares under a complex
+     (src/kernel/complexunder.ts, preparedUnder: z 0 the metro, z 1 right under the street, z 2 the projection of the complex); the mouths
+     first, then the networks grown from their stairs, the cellars last. Written by tools/bricks/undermassing.ts. -->
+<sequence values="EwabcdefLlTtYyBNFhvunWsZIPpXkKGMQqCADHJOR" symmetry="(xy)">
+  <union symbol="@" values="TtLl"/>
+  <!-- 1. the mouths first: the service stair of the sewer, on the lane beside its end, its landing's door on it -->
+  <one in="*ll wEE" out="*** WsZ" steps="1"/>
+  <!-- the seams the next block feeds (T613, the rule by network): its sewer comes in there, as from a stair of the lot -->
+  <prl in="u" out="W"/>
+  <!-- 3. the sewer, from the seam of its stair (or the seam fed) along the lane; what no stair reaches stays earth -->
+  <all in="Ww" out="WW"/>
+  <prl in="w" out="E"/>
+  <!-- the manholes on the straight run, three bays apart at least -->
+  <one in="**@** WWWWW" out="***** **M**" steps="2"/>
+  <!-- no cellars: the colours of the buildings back to the earth -->
+  <prl>
+      <rule in="a" out="E"/>
+      <rule in="b" out="E"/>
+      <rule in="c" out="E"/>
+      <rule in="d" out="E"/>
+      <rule in="e" out="E"/>
+      <rule in="f" out="E"/>
+  </prl>
+</sequence>

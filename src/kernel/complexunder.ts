@@ -89,6 +89,11 @@ export interface UnderCore {
   flights: [number, number];
   t: number;
   building: number;
+  /**
+   * The patterns of the set's segment of a storey (landing, flights), in the core's turn, that the ground segment becomes when the core
+   * goes down (T614): for a core under the top of its stair (a house of two storeys, aurora's), with no segment of a storey over it to copy.
+   */
+  segment?: [number, number];
 }
 
 /** A seam of the underground: where a network leaves the grid toward the next block (U3), the bay and the side, and whether the next block feeds it. */
@@ -109,6 +114,41 @@ export interface UnderAsk {
   metro?: 0 | 1;
   fed?: { sewer?: readonly number[]; metro?: readonly FedSeam[] };
   renounced?: readonly string[];
+}
+
+/** The networks of the world a set of the underground has bricks for (T614): the sewers (a sewer, `W`), the metro (a tunnel, `G`). */
+export interface UnderNets {
+  sewer: boolean;
+  metro: boolean;
+}
+
+/** The networks a set of the underground can dig (T614, by the letters of its bricks): read from the set, which the clients have too. */
+export function underNetsOf(spec: { bricks?: ReadonlyArray<{ roles?: Readonly<Record<string, string>> }> } | undefined): UnderNets {
+  const letters = new Set((spec?.bricks ?? []).flatMap((b) => Object.values(b.roles ?? {}).flatMap((l) => [...String(l)])));
+  return { sewer: letters.has('W'), metro: letters.has('G') };
+}
+
+/**
+ * What the world asks of an underground within the networks its set has (T614): the world never offers a network a universe does not dig
+ * (aurora's cellars have no sewer, no metro), so nothing is renounced that was never there. Absent sewers' sides with no sewer: none.
+ */
+export function askWithin<T extends UnderAsk>(ask: T, nets: UnderNets): T {
+  const out: T = { ...ask };
+  if (!nets.sewer) {
+    (out as UnderAsk).sewer = [];
+    if (out.fed?.sewer) out.fed = { ...(out.fed.metro ? { metro: out.fed.metro } : {}) };
+  }
+  if (!nets.metro) {
+    delete out.metro;
+    if (out.fed?.metro) out.fed = { ...(out.fed.sewer ? { sewer: out.fed.sewer } : {}) };
+    if (out.renounced) {
+      const r = out.renounced.filter((x) => x !== 'metro-crossing');
+      if (r.length) out.renounced = r;
+      else delete out.renounced;
+    }
+  }
+  if (out.fed && !out.fed.sewer && !out.fed.metro) delete out.fed;
+  return out;
 }
 
 /** What the kernel prepares for the program of the underground, and what it keeps of the complex to read what the program wrote. */
@@ -152,9 +192,19 @@ export function coresOf(m: ComplexMassing, f: Fabric): UnderCore[] {
       if (d === undefined) continue;
       const fx = x + DX[d], fy = y + DY[d];
       const up = at(x, y, 1), upF = at(fx, fy, 1);
-      if (!up || !upF || up.brick.family !== 'core' || upF.brick !== up.brick || up.t !== p.t) continue;
+      if (!up || !upF) continue;
       if (m.letter(fx, fy, 0) !== 'Q' || m.building(x, y) < 0 || m.building(fx, fy) !== m.building(x, y)) continue;
-      out.push({ landing: [x, y], flights: [fx, fy], t: p.t, building: m.building(x, y) });
+      const core = { landing: [x, y] as [number, number], flights: [fx, fy] as [number, number], t: p.t, building: m.building(x, y) };
+      if (up.brick.family === 'core' && upF.brick === up.brick && up.t === p.t) {
+        out.push(core);
+        continue;
+      }
+      // Under the top of its stair (T614: a house of two storeys; the top's shaft open below, in the core's turn, never the air): the set's
+      // segment of a storey, in the core's turn, if the set has one that goes on down (its shaft open below).
+      if (!up.brick.shaft?.bottom || upF.brick !== up.brick || up.t !== p.t) continue;
+      const seg = P.find((q) => q.brick.family === 'core' && q.orig === '0,0,0' && q.t === p.t && q.brick.size[1] === 2 && q.brick.shaft?.bottom && rolesOf(q).includes('k'));
+      const segF = seg && P.find((q) => q.brick === seg.brick && q.t === p.t && q.orig === '0,1,0');
+      if (seg && segF) out.push({ ...core, segment: [seg.index, segF.index] });
     }
   return out;
 }
@@ -343,6 +393,8 @@ export interface UnderStair {
   /** The turn its foot takes (a cellar's: its core's, so the flights go on down). */
   t?: number;
   building?: number;
+  /** A cellar's under the top of its stair (T614): the set's segment of a storey its core's ground segment becomes (`UnderCore.segment`). */
+  segment?: [number, number];
 }
 
 /** The massing of the underground as the kernel reads it (T612). */
@@ -366,6 +418,8 @@ export interface UnderMassing {
   nets: { cellars: number; sewer: boolean; metro: boolean };
   /** What the program left undug that the world offered (the sewers with no stair to them, the metro's line with no station, T613). */
   dropped: string[];
+  /** The cores of the ground storey that could go down to a cellar (T614: the share the author's premises bound). */
+  cores: number;
 }
 
 const LANDING: Record<string, { flights: string; kind: UnderStair['kind'] }> = { q: { flights: 'Q', kind: 'cellar' }, s: { flights: 'Z', kind: 'service' }, p: { flights: 'X', kind: 'metro' }, k: { flights: 'K', kind: 'metro' } };
@@ -431,6 +485,7 @@ export function readUnder(xml: string, prep: PreparedUnder, m: ComplexMassing, s
           if (!core || z !== UPPER) throw new Error(`la scala della cantina in ${x},${y} non sta sotto un nucleo`);
           stair.t = core.t;
           stair.building = core.building;
+          if (core.segment) stair.segment = core.segment;
         }
         stairs.push(stair);
       }
@@ -459,7 +514,7 @@ export function readUnder(xml: string, prep: PreparedUnder, m: ComplexMassing, s
   const dug = L.length - (counts.E ?? 0);
   const nets = { cellars: stairs.filter((s) => s.kind === 'cellar').length, sewer: (counts.W ?? 0) + (counts.M ?? 0) > 0, metro: (counts.G ?? 0) + (counts.I ?? 0) > 0 };
   const dropped = [...(prep.sewers && !nets.sewer ? ['sewer'] : []), ...(prep.metro && !nets.metro ? ['metro'] : [])];
-  return { X, Y, Z, letter, owner, stairs, manholes, exits, counts, dug, nets, dropped };
+  return { X, Y, Z, letter, owner, stairs, manholes, exits, counts, dug, nets, dropped, cores: prep.cores.length };
 }
 
 // ---------------------------------------------------------------- the masks of the wave
@@ -671,8 +726,9 @@ export function joinUnder(
   for (const s of um.stairs) {
     if (s.kind !== 'cellar' || s.building === undefined) continue;
     const table = ownColours(s.building);
-    for (const [bx, by] of [s.landing, s.flights]) {
-      const ground = surfaceAt(bx, by, 0).voxels, over = surfaceAt(bx, by, 1).voxels;
+    for (const [k, [bx, by]] of [s.landing, s.flights].entries()) {
+      // The segment of the storey over it, or the set's (T614: a core under the top of its stair).
+      const ground = surfaceAt(bx, by, 0).voxels, over = s.segment ? SP[s.segment[k]].voxels : surfaceAt(bx, by, 1).voxels;
       for (let z = 0; z < STOREY; z++)
         for (let y = 0; y < BAY; y++)
           for (let x = 0; x < BAY; x++) {

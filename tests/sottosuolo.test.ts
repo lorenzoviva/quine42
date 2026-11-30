@@ -44,8 +44,8 @@ describe('il set del sottosuolo del seme (T611)', () => {
     expect(underSetErrors(manifest)).toEqual([]);
     const v = new Validator({ check: () => undefined } as never);
     expect(v.parseManifest(`${mod.dir}manifest.json`, files[`${mod.dir}manifest.json`]).errors).toEqual([]);
-    // Only neapolis has an underground for now (U4 writes the others').
-    for (const id of ['bricks.aurora', 'bricks.steampunk']) expect(JSON.parse(seedFiles()[`modules/${id}/manifest.json`]).under).toBeUndefined();
+    // The other settings have theirs since T614 (U4): aurora's cellars and crypts, the steampunk's sewers and steam galleries.
+    for (const id of ['bricks.aurora', 'bricks.steampunk']) expect(JSON.parse(seedFiles()[`modules/${id}/manifest.json`]).under?.layer).toBe('under');
   });
 
   it('ha la terra, le cantine, le fogne col tombino, la metropolitana e le scale a segmenti, con le lettere e i tag del sottosuolo', () => {

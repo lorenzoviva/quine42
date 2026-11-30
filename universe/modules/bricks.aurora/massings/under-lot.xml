@@ -1,0 +1,39 @@
+<!-- The underground "under-lot" of the complexes of aurora (T612): a MarkovJunior program on the grid the kernel prepares under a complex
+     (src/kernel/complexunder.ts, preparedUnder: z 0 the metro, z 1 right under the street, z 2 the projection of the complex); the mouths
+     first, then the networks grown from their stairs, the cellars last. Written by tools/bricks/undermassing.ts. -->
+<sequence values="EwabcdefLlTtYyBNFQqCADHJOR" symmetry="(xy)">
+  <!-- no sewer under the streets: what the kernel offered of them stays earth -->
+  <prl in="w" out="E"/>
+  <!-- 4. the cellars: the foot of the stair under a core that goes down (its flights F, its landing N), its door on the building (B) -->
+  <prl>
+      <rule in="FNB aaa" out="*** QqA" p="0.75"/>
+      <rule in="FNB bbb" out="*** QqD" p="0.75"/>
+      <rule in="FNB ccc" out="*** QqH" p="0.75"/>
+      <rule in="FNB ddd" out="*** QqJ" p="0.75"/>
+      <rule in="FNB eee" out="*** QqO" p="0.75"/>
+      <rule in="FNB fff" out="*** QqR" p="0.75"/>
+  </prl>
+  <!-- grown under the same building only (its colour), two bays at most from the door -->
+  <prl steps="2">
+      <rule in="Aa" out="AA" p="0.5"/>
+      <rule in="Db" out="DD" p="0.5"/>
+      <rule in="Hc" out="HH" p="0.5"/>
+      <rule in="Jd" out="JJ" p="0.5"/>
+      <rule in="Oe" out="OO" p="0.5"/>
+      <rule in="Rf" out="RR" p="0.5"/>
+  </prl>
+  <prl>
+      <rule in="A" out="C"/>
+      <rule in="D" out="C"/>
+      <rule in="H" out="C"/>
+      <rule in="J" out="C"/>
+      <rule in="O" out="C"/>
+      <rule in="R" out="C"/>
+      <rule in="a" out="E"/>
+      <rule in="b" out="E"/>
+      <rule in="c" out="E"/>
+      <rule in="d" out="E"/>
+      <rule in="e" out="E"/>
+      <rule in="f" out="E"/>
+  </prl>
+</sequence>

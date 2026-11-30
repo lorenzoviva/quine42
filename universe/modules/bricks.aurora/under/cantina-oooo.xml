@@ -1,0 +1,6 @@
+<!-- Brick "cantina-oooo" of the structural set of the underground of aurora (T611): 1 × 1 × 1 bays of 32 × 32 × 32 voxels,
+     written by tools/bricks/seme.ts from its builder (tools/bricks/under.ts); B is the air. The kernel runs it and reads its faces. -->
+<sequence values="BV" size="32 32 32" name="cantina-oooo">
+  <color symbol="V" value="a99a7e" name="pietra"/>
+  <box at="15.5 15.5 0" size="32 32 2" color="V"/>
+</sequence>

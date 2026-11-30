@@ -24,6 +24,7 @@ import { AIR_AGAIN, airOf, ASPHYXIATED, breathOf, breathTick, FULL_OXYGEN, NO_AI
 import { themeOfText } from './themes';
 import { bandQuarterRule, complexBaseId, COMPLEX_DRAW, COMPLEX_LIMITS, complexDrawn, complexErrors, complexModelId, isComplexModel, complexModuleOf, complexModules, complexSeed, groundTiles, massingFor, moduleFiles, quarterOf, quartersOfBand, settles, type ComplexModule, type MassingSpec, type QuarterSpec } from './complex';
 import { MASSING_GUIDE_PATH, MASSING_TASK, writeMassing } from './agents/architect';
+import { UNDER_GUIDE_PATH, UNDER_TASK, writeUnder } from './agents/undermassing';
 import { BRICK_TASK, chooseQuarter, MASSING_WRITE_TASK, QUARTER_TASK, ruleQuarter, simpleName, TYPOLOGY_FORMS_TASK, TYPOLOGY_PALETTE_TASK, writeBrick, writeTypology, type QuarterChoice } from './agents/quarters';
 import { BRICK_LIMITS, type BrickSpec } from './bricks';
 import { Repo, memoryStore, type Commit, type KeyValueStore } from './repo';
@@ -74,6 +75,7 @@ import { cellarOf, cellarVoxels, entryBox, MODELS_INDEX, withRoot, type ModelInf
 import { Content, isCategory, normName, specOf } from './content';
 import { gates, layout, type Lot, type LayoutResult, articulationPoints } from './layout';
 import { PIECE_MARK, UNDER_NET_TASK, underPiece, type UnderPiece } from './undernet';
+import { askWithin, underNetsOf } from './complexunder';
 import { blockGates, blockKey, blockLevel, blockPlaces, blockRecord, blockShapeFor, blocksAround, complexShapeFor, inBlock, lotIn, markOf, readBlockMark, readBlocks, reservedCells, sideOf, type Block, type BlockMark } from './block';
 import { AGENTS, bibleHead, Council, readBible, wordsOf, type AgentId, type CatalogEntry, type FeedEntry } from './agents/council';
 import { designEnvironment, drawAtlas, planChunk, readStructure, type ChunkPlan, type PlanContext, type PlannedHouse, type WaterRecord, type Where } from './agents/cartography';
@@ -3046,7 +3048,9 @@ export class Kernel {
    * The massing of the universe (T594, M4, ADR-0301; D2 A and D9 A to T568): at the Genesis of a world that builds complexes, the Architect
    * writes one for the lot of a place, from the world, within the author's premises for its setting (`writeMassing`, proved with the wave of
    * the set); the kernel keeps it in the universe's module of complexes, beside the seed's, its program in `massings/`. The local models write
-   * the sample (houses of two storeys apart). What goes wrong is said and noted; the seed's massings stay.
+   * the sample (houses of two storeys apart). What goes wrong is said and noted; the seed's massings stay. Where the module has the set of the
+   * underground (T614, U4; D5 A to T598), the Architect writes the underground of that massing too, within the author's premises for the
+   * universe's undergrounds (`writeUnder`, proved on the complex woven whole); one that does not hold leaves the massing without it, noted.
    */
   private async genesisMassing(): Promise<void> {
     if (this.config.complexes !== true) return;
@@ -3058,14 +3062,34 @@ export class Kernel {
       const world = bibleHead(readBible(this.repo.working)) || (this.repo.working[this.config.theme] ?? '');
       const r = await writeMassing(this.council, { mod, files: moduleFiles(this.repo.working, mod.dir), world, guide: this.repo.working[MASSING_GUIDE_PATH], model: this.sculptors().structure });
       if (!r) return lacking('invalid', 'due risposte che non reggono le premesse o il set');
+      const under = mod.under ? await this.genesisUnder(mod, r.spec, r.xml, world) : undefined;
+      if (under) r.spec.under = under.path;
       const man = JSON.parse(this.repo.working[path] ?? '{}') as { massings?: unknown[] };
       man.massings = [...(Array.isArray(man.massings) ? man.massings : []), r.spec];
       this.repo.write(`${mod.dir}${r.spec.program}`, `<!-- Massing "${r.spec.name}" of the complexes of ${mod.setting}, written by the Architect at the Genesis (T594), the choice of the typologies the kernel's. -->\n${r.xml}`);
+      if (under) this.repo.write(`${mod.dir}${under.path}`, `<!-- The underground of the massing "${r.spec.name}" of the complexes of ${mod.setting}, written by the Architect at the Genesis (T614). -->\n${under.xml}`);
       this.repo.write(path, JSON.stringify(man, null, 2) + '\n');
       this.applyFiles({ ...this.repo.working });
     } catch (e) {
       this.council.say('kernel', 'errore', `la massa dei quartieri: ${(e as Error).message}`, undefined, MASSING_TASK);
       lacking('error', (e as Error).message);
+    }
+  }
+
+  /**
+   * The underground of the massing the Architect has just written (T614, U4; ADR-0317): `writeUnder`, the module's files with the massing's
+   * program, proved; undefined (and noted) where it does not hold.
+   */
+  private async genesisUnder(mod: ComplexModule, spec: MassingSpec, xml: string, world: string): Promise<{ path: string; xml: string } | undefined> {
+    const lacking = (outcome: 'invalid' | 'error', reason: string) => this.noteShortfall({ request: `il sottosuolo di «${spec.concept}»`, agent: 'sculptor', task: UNDER_TASK, outcome, reason });
+    try {
+      const u = await writeUnder(this.council, { mod, spec, xml, files: moduleFiles(this.repo.working, mod.dir), world, guide: this.repo.working[UNDER_GUIDE_PATH], model: this.sculptors().structure });
+      if (!u) lacking('invalid', 'due risposte che non reggono le premesse del sottosuolo o il cammino');
+      return u;
+    } catch (e) {
+      this.council.say('kernel', 'errore', `il sottosuolo: ${(e as Error).message}`, undefined, UNDER_TASK);
+      lacking('error', (e as Error).message);
+      return undefined;
     }
   }
 
@@ -3087,10 +3111,12 @@ export class Kernel {
    * agree. No seam is fed yet: the stitches between two blocks (U3b) are what would feed one.
    */
   private complexPiece(ch: Pick<Chunk, 'cx' | 'cy'>, plan: ChunkPlan, massing: string, yaw: number): UnderPiece | undefined {
-    const m = this.complexModule()?.massings.find((x) => x.name === massing);
+    const mod = this.complexModule();
+    const m = mod?.massings.find((x) => x.name === massing);
     if (!m) return undefined;
     const mark = this.blockFor(ch, plan) ?? { x: ch.cx, y: ch.cy, side: 1 };
-    return underPiece(this.config.seed, mark, m.ground, yaw);
+    // Within the networks the universe's set of the underground has (T614): aurora's cellars receive no sewer, no metro.
+    return askWithin(underPiece(this.config.seed, mark, m.ground, yaw), underNetsOf(mod?.under));
   }
 
   /**
@@ -11776,7 +11802,7 @@ export class Kernel {
     for (const id of this.modules.keys()) if (e.text.includes(id)) return this.modules.get(id)!.manifestPath;
     const t = e.task ?? '';
     if (t.startsWith('chunk.')) return 'modules/world.layouts/manifest.json';
-    if (t === MASSING_TASK || t === MASSING_WRITE_TASK || t === TYPOLOGY_FORMS_TASK || t === QUARTER_TASK || t === BRICK_TASK) return this.complexModule()?.dir ? `${this.complexModule()!.dir}manifest.json` : 'world/bible.json';
+    if (t === MASSING_TASK || t === UNDER_TASK || t === MASSING_WRITE_TASK || t === TYPOLOGY_FORMS_TASK || t === QUARTER_TASK || t === BRICK_TASK) return this.complexModule()?.dir ? `${this.complexModule()!.dir}manifest.json` : 'world/bible.json';
     // The Artist writes the palette of a typology in its house, with the style guide (T595).
     if (t === TYPOLOGY_PALETTE_TASK) return 'world/style.md';
     if (t.startsWith('genesis.')) return t === 'genesis.terrain' || t === 'genesis.physics' || t === 'genesis.strata' || t === 'genesis.cover' ? 'modules/world.terrain/manifest.json' : 'world/bible.json';

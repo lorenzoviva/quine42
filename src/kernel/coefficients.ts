@@ -108,6 +108,8 @@ export const CENSUS: Array<{ compito: string; agente: string; modo: 'diretta' | 
   { compito: 'genesis.review', agente: 'arbiter', modo: 'non regolabile', nota: GENESIS_ONCE },
   // T594: the massing of the quarters of a world that builds complexes, once at the Genesis (ADR-0301): the Architect, the structures' Sculptor.
   { compito: 'genesis.massing', agente: 'sculptor', modo: 'non regolabile', nota: GENESIS_ONCE },
+  // T614: the underground of that massing, within the author's premises for the undergrounds (ADR-0317): the Architect again.
+  { compito: 'genesis.under', agente: 'sculptor', modo: 'non regolabile', nota: GENESIS_ONCE },
   { compito: 'genesis.layouts', agente: 'cartographer', modo: 'non regolabile', nota: GENESIS_ONCE },
   // T478: the terrains of the strata and the program of the strata of each environment, once or twice at the Genesis (ADR-0249).
   { compito: 'genesis.strata', agente: 'cartographer', modo: 'non regolabile', nota: GENESIS_ONCE },
