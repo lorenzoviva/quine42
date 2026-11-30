@@ -7591,6 +7591,16 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Dipende da: T612, T613.
 
 
+### T635 · U3b La cucitura sotto l'anello fra due complessi vicini — `da fare`
+- Pipeline: claude · sforzo high · stima 4% · priorità 1
+- Step: 44
+- Contesto: resto di U3 nell'esito di T613 (`dossier T613`, ADR-0316, riga U3 del § 7 di `docs/design/sottosuolo-a-blocchi.md`): la regola per rete è provata offline ma il mondo non dà ancora `fed`.
+- Cosa fare: la cucitura sotto l'anello fra due complessi vicini; il cammino da una forma all'altra sotto terra; la riga della linea della metropolitana fissata per linea; `fed` dato dal mondo e tolto rifacendo la forma accanto. Versione del kernel come ADR-0136.
+- Test: offline (due complessi vicini collegati sotto terra, `fed` dal mondo); suite intera e typecheck coi turni.
+- Browser: no.
+- Quando è fatto: la regola per rete accesa nel mondo; suite e typecheck verdi.
+- Dipende da: T613
+
 ### T599 · Integrare T551 nel base (conflitto in AGENTS.md, ADR-0293 e kernel 0.12.4 già presi da T590) — `fatto` (`0bb54af9`)
 - Pipeline: claude · sforzo medium · stima 2% · approvato · priorità 0
 - Step: 45
