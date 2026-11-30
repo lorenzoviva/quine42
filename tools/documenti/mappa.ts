@@ -6,13 +6,16 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   CORE,
+  QUADRO,
   coreIndexProblems,
   coreLinkProblems,
   coreProblems,
   detailProblems,
   docMap,
+  level3LinkProblems,
   overviewLoadingProblems,
   overviewProblems,
+  quadroProblems,
   unlevelled,
   type DocLevel,
 } from './livelli';
@@ -29,14 +32,19 @@ for (const row of docMap(ROOT)) {
 }
 
 const core = fs.readFileSync(path.join(ROOT, CORE), 'utf8');
+const quadro = fs.readFileSync(path.join(ROOT, QUADRO), 'utf8');
 const problems = [
-  ...overviewProblems(ROOT),
-  ...overviewLoadingProblems(ROOT),
-  ...coreIndexProblems(core),
-  ...coreProblems(core),
-  ...coreLinkProblems(ROOT),
-  ...detailProblems(ROOT),
-  ...unlevelled(ROOT).map((p) => `${p} non ha un livello in DOC_LEVELS`),
+  ...new Set([
+    ...overviewProblems(ROOT),
+    ...overviewLoadingProblems(ROOT),
+    ...coreIndexProblems(core),
+    ...coreProblems(core),
+    ...coreLinkProblems(ROOT),
+    ...detailProblems(ROOT),
+    ...level3LinkProblems(ROOT),
+    ...quadroProblems(quadro),
+    ...unlevelled(ROOT).map((p) => `${p} non ha un livello in DOC_LEVELS`),
+  ]),
 ];
 console.log('');
-console.log(problems.length ? problems.map((p) => `- ${p}`).join('\n') : 'I controlli di livello 1, del nucleo e dei dettagli tengono.');
+console.log(problems.length ? problems.map((p) => `- ${p}`).join('\n') : 'I controlli di livello 1, 2, 3 e del quadro tengono.');

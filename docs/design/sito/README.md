@@ -2,7 +2,7 @@
 
 > **Master Template Statico (HTML + CSS) per il sito web e le interfacce utente.**  
 > Realizzato per il task **T109** (richiesta dell'autore del 01/11/2026, risposta (a) in `docs/pipeline/domande/T97.md`).  
-> Riferimenti architetturali: [ADR-0095](../../adr/0095-il-sito-progetto-pagine-e-stile.md), [ADR-0025](../../adr/0025-due-tavoli-e-quarta-parete.md), [ADR-0056](../../adr/0056-le-carte.md), [ADR-0058](../../adr/0058-il-multigiocatore.md), [ADR-0082](../../adr/0082-l-account.md), [ADR-0083](../../adr/0083-i-pagamenti-con-stripe.md), [ADR-0084](../../adr/0084-l-eredita-dei-cloni.md), [ADR-0086](../../adr/0086-la-lobby-multigiocatore.md).
+> Riferimenti architetturali: [ADR-0095](../../adr/0095-il-sito-progetto-pagine-e-stile.md), [ADR-0025](../../adr/0025-due-tavoli.md), [ADR-0056](../../adr/0056-le-carte.md), [ADR-0058](../../adr/0058-il-kernel-sul-server.md), [ADR-0082](../../adr/0082-l-account.md), [ADR-0083](../../adr/0083-i-pagamenti-con-stripe.md), [ADR-0084](../../adr/0084-l-eredita-dei-cloni.md), [ADR-0086](../../adr/0086-la-lobby-multigiocatore.md).
 
 ---
 

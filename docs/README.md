@@ -1,121 +1,33 @@
-# Documentazione di QUINE42
+# Documentazione e archivio storico — QUINE42
 
-Benvenuti nella documentazione del progetto **QUINE42** (in precedenza *Rune*, ADR-0062).
-Questo documento fornisce il resoconto completo della struttura delle cartelle, l'evoluzione delle metodologie di sviluppo adottate nel corso del tempo e la tabella di corrispondenza per individuare tutti i file storici archiviati.
+> **Livello 3** ([ADR-0266](adr/0266-la-documentazione-a-livelli.md)): qui stanno la mappa breve verso i livelli della documentazione e l'indice dell'archivio storico (`docs/archivio/`).
 
-> **Il quadro del progetto in due pagine** è [`panoramica.md`](panoramica.md), il livello 1 della documentazione (ADR-0266); i livelli e la mappa dei documenti sono in [`design/documentazione.md`](design/documentazione.md).
+## 1. La mappa dei documenti
 
----
+La documentazione è organizzata su **tre livelli e i registri** ([ADR-0266](adr/0266-la-documentazione-a-livelli.md), studio [`design/documentazione.md`](design/documentazione.md)); l'elenco completo e aggiornato dal codice si stampa con `npx vite-node tools/documenti/mappa.ts` (`DOC_LEVELS` in `tools/documenti/livelli.ts`).
 
-## 1. Evoluzione delle metodologie di sviluppo
-
-Lo sviluppo di QUINE42 è progredito attraverso quattro metodologie distinte, riflettendo la crescente maturità del progetto e delle tecniche di interazione con gli agenti AI:
-
-```
-┌──────────────────────────────────────────────────────────────────────────┐
-│ 1. Thread unico (Claude Code)                                           │
-│    Un'unica conversazione continua, sviluppo iniziale e prototipazione   │
-└────────────────────────────────────┬─────────────────────────────────────┘
-                                     │
-                                     ▼
-┌──────────────────────────────────────────────────────────────────────────┐
-│ 2. Approccio a Step                                                      │
-│    Sviluppo a blocchi sequenziali (Step 8, Step 9 3D), piani e report    │
-└────────────────────────────────────┬─────────────────────────────────────┘
-                                     │
-                                     ▼
-┌──────────────────────────────────────────────────────────────────────────┐
-│ 3. To-Do e Backlog per sessione                                          │
-│    Sessioni brevi atomiche (T01-T60), un task per sessione, AGENTS.md    │
-└────────────────────────────────────┬─────────────────────────────────────┘
-                                     │
-                                     ▼
-┌──────────────────────────────────────────────────────────────────────────┐
-│ 4. Pipeline agentica (Attuale, ADR-0072, T61)                            │
-│    Multi-worktree parallelo, budget per provider, auto-ripresa ai limiti  │
-└──────────────────────────────────────────────────────────────────────────┘
-```
-
-### Metodologia 1: Singolo thread di Claude Code
-- **Periodo**: Fase iniziale di ideazione e prototipazione (Genesi di RUNE).
-- **Caratteristiche**: Il kernel e i primi moduli sono stati sviluppati all'interno di un'unica conversazione continua con Claude Code. L'autore forniva istruzioni sequenziali nello stesso contesto; non esistevano worktree separati né registri formali di backlog.
-- **Documenti prodotti**: Trascrizioni delle richieste storiche (`step0.md` – `step7.md`), dal prompt iniziale per la creazione del progetto fino alla formalizzazione dei due tavoli (Dungeon Master e giocatori, ADR-0025) e alla rimozione del meta-gioco.
-- **Collocazione archivio**: [`docs/archivio/1-thread-unico/`](archivio/1-thread-unico/)
-
-### Metodologia 2: Approccio basato su Steps
-- **Periodo**: Dagli Step 8 (8A, 8B, 8C, 8.1A, 8.1B, 8.1C, 8.2A, 8.2B, 8.2C) allo Step 9 (passaggio al 3D completo).
-- **Caratteristiche**: Sviluppo organizzato a blocchi di lavoro progressivi ("Step"). L'autore forniva specifiche per step; venivano redatti piani di step con inventario e diario di avanzamento fase per fase (`step9-3d.md`), report economici e consuntivi di spesa (`costi-step8.2B.md`, `step9.md`), e conservati i prompt/chat in file `step8*.md` e `step9*.md`. Lo sviluppo è avvenuto principalmente nel worktree storico `step8.2A-lab3d` su branch `3d`.
-- **Documenti prodotti**: Piani di transizione al 3D e allo spazio continuo, relazioni di costo dei modelli Gemini, riassunto consuntivo dello Step 9, chat utente degli step 8 e 9.
-- **Collocazione archivio**: [`docs/archivio/2-step/`](archivio/2-step/)
-
-### Metodologia 3: To-Do e Backlog per sessione (Sessioni atomiche)
-- **Periodo**: Dalla chiusura dello Step 9 (22 ottobre 2026) al 28 ottobre 2026.
-- **Caratteristiche**: Introduzione del *Protocollo delle sessioni* di `AGENTS.md`. Le richieste aperte dell'autore venivano depositate in `docs/userchats/to-do.md`; ogni sessione di Claude Code o Gemini CLI prendeva in carico una richiesta, la formalizzava come task atomico in `docs/plans/backlog.md` (T01...T60), archiviava il testo originale in snapshot datati (`to-do-<data>.md`), completava il task con test e typecheck verdi, ADR, commit su branch `3d` e forniva il prompt per la sessione successiva.
-- **Documenti prodotti**: Piani architetturali di dettaglio (`corona-proposte.md`, `multiplayer.md`), prompt di supporto per generazioni batch esterne (`gemini-strutture-corona.md`, `gemini-esterni-corona.md`), snapshot periodici dei to-do con allegati grafici e schermate di feedback.
-- **Collocazione archivio**: [`docs/archivio/3-to-do-backlog/`](archivio/3-to-do-backlog/)
-
-### Metodologia 4: La Pipeline Agentica (Attuale)
-- **Periodo**: Dal 28 ottobre 2026 (ADR-0072, task T61).
-- **Caratteristiche**: Automazione completa dello sviluppo agentico. L'architettura separa nettamente pianificazione ed esecuzione:
-  1. *Fasi 1-4 (Pianificazione)*: Un agente (`/pipeline` in Claude Code, skill in Antigravity) converte le richieste di `to-do.md` in task nel backlog, assegna provider e stima nella riga `- Pipeline: <provider> · stima · approvato · priorità`, gestisce lo scambio di chiarimenti in `docs/pipeline/domande/Txx.md` e genera `docs/pipeline/PIANO.md`.
-  2. *Fase 5 (Esecuzione)*: Uno script deterministico (`tools/pipeline/pipeline.mjs esegui`) lancia fino a 5 task in parallelo, ciascuno in un proprio worktree isolato (`.claude/worktrees/<txx>`, branch `task/<Txx>`), controllando i contatori di consumo da `/usage` (5 ore e settimanale), sospendendo i task vicini ai limiti e riprendendoli automaticamente al reset settimanale.
-- **Collocazione documenti attivi**: [`docs/pipeline/`](pipeline/), [`docs/plans/backlog.md`](plans/backlog.md), [`docs/userchats/to-do.md`](userchats/to-do.md).
+| Livello | Dove | A cosa serve |
+|---|---|---|
+| **1 · Panoramica** | [`panoramica.md`](panoramica.md) | il quadro del progetto in due pagine, da leggere per primo |
+| **2 · Nucleo** | [`AGENTS.md`](../AGENTS.md) | regole inviolabili, stack, comandi, struttura, Concilio, manifest, API Lua, protocollo |
+| **3 · Dettagli** | [`architettura-dettagli.md`](architettura-dettagli.md) → [`architettura/`](architettura/) | un file per sottosistema; accanto: [`glossario.md`](glossario.md), [`lingua-interna.md`](lingua-interna.md), [`fasi.md`](fasi.md), [`design/`](design/), [`guide/`](guide/), [`self-hosting.md`](self-hosting.md), [`sicurezza/`](sicurezza/README.md), [`pipeline/`](pipeline/README.md) |
+| **Registri** | [`adr/`](adr/README.md), [`plans/backlog.md`](plans/backlog.md), [`pipeline/quadro.md`](pipeline/quadro.md), [`userchats/to-do.md`](userchats/to-do.md), [`archivio/`](archivio/) | si cercano, non si leggono interi (decisioni, task, fotografia di oggi, richieste, archivio storico) |
 
 ---
 
-## 2. Struttura delle cartelle
+## 2. Le metodologie archiviate
 
-```
-docs/
-├── README.md                      # Questo resoconto e indice generale
-├── panoramica.md                  # Il quadro in due pagine: livello 1 (ADR-0266)
-├── design.md                      # Documento di design originale del gioco
-├── conversazioni.md               # Mappa e schede interazioni Gemini (T67, Fase I)
-│
-├── adr/                           # Architecture Decision Records (ADR 0001 - 0072+)
-│   ├── README.md                  # Indice di tutte le decisioni architetturali
-│   └── 0001-... - 0072-...        # Schede delle decisioni
-│
-├── pipeline/                      # Documentazione attiva della Pipeline Agentica (T61)
-│   ├── README.md                  # Guida e regole per chi esegue un task
-│   ├── pianifica.md               # Istruzioni per le fasi 1-4 (agente pianificatore)
-│   ├── PIANO.md                   # Piano generato con code per provider e budget
-│   ├── consumi.jsonl              # Storico dei consumi per calibrare le stime
-│   └── domande/                   # Scambio domande aperte tra agente e autore
-│
-├── guide/                         # Guide operative
-│   └── nuovo-modello.md           # Come si integra un modello nuovo, nel gioco e nella pipeline (T466)
-│
-├── plans/                         # Pianificazione attiva
-│   └── backlog.md                 # UNICA FONTE DI VERITÀ per tutti i task (T01 - T68+)
-│
-├── userchats/                     # Canale di ingresso attivo per nuove richieste
-│   └── to-do.md                   # Richieste grezze dell'autore in attesa di pianificazione
-│
-├── img/                           # Risorse grafiche e screenshot della documentazione
-│
-└── archivio/                      # ARCHIVIO STORICO METODOLOGIE PRECEDENTI
-    ├── 1-thread-unico/            # Metodologia 1: Single thread Claude Code
-    │   └── userchats/             # Prompt iniziali fondativi (step0.md - step7.md)
-    │
-    ├── 2-step/                    # Metodologia 2: Sviluppo a Step (8 e 9 3D)
-    │   ├── plans/                 # Piani di step (step9-3d.md, universo-continuo.md)
-    │   ├── reports/               # Report di costo e consuntivi (step9.md, costi-step8.2B.md)
-    │   │   └── img/               # Immagini allegate ai report
-    │   └── userchats/             # Richieste utente step 8 e 9 (step8*.md, step9*.md)
-    │
-    └── 3-to-do-backlog/           # Metodologia 3: To-Do e Backlog per sessione (T01-T60)
-        ├── plans/                 # Piani di dettaglio (corona-proposte.md, multiplayer.md)
-        ├── prompts/               # Prompt generativi per Gemini CLI (strutture ed esterni)
-        └── userchats/             # Snapshot to-do storici, risposte, allegati e screenshot
-            └── viandante/         # Screenshot storici del viandante
-```
+L'archivio [`docs/archivio/`](archivio/) conserva i documenti delle tre metodologie di sviluppo precedenti alla pipeline agentica ([ADR-0072](adr/0072-la-pipeline-agentica.md), [`pipeline/README.md`](pipeline/README.md)):
+
+1. **Thread unico** ([`archivio/1-thread-unico/`](archivio/1-thread-unico/)): prima prototipazione in una sola conversazione continua (`step0.md`–`step7.md`, fino ai Due Tavoli di [ADR-0025](adr/0025-due-tavoli.md)).
+2. **Approccio a Step** ([`archivio/2-step/`](archivio/2-step/)): blocchi sequenziali dallo Step 8 allo Step 9 (passaggio al 3D), con piani (`step9-3d.md`), consuntivi (`step9.md`, `costi-step8.2B.md`) e richieste (`step8*.md`, `step9*.md`).
+3. **To-Do e Backlog per sessione** ([`archivio/3-to-do-backlog/`](archivio/3-to-do-backlog/)): sessioni brevi atomiche (T01–T60, 22–28 ottobre 2026) con piani di dettaglio (`corona-proposte.md`, `multiplayer.md`), prompt batch e snapshot datati dei to-do.
 
 ---
 
 ## 3. Tabella «Link citato → Dove è ora»
 
-Per garantire che tutti i riferimenti storici presenti nei documenti, nei commit git, negli ADR o nel codice rimangano immediatamente rintracciabili senza riscritture distruttive, la tabella seguente mappa ogni percorso originario alla sua collocazione nell'archivio:
+Per mantenere rintracciabili tutti i riferimenti storici presenti negli ADR, nei commit o nel codice senza riscritture distruttive, la tabella mappa ogni percorso originario alla sua collocazione in `docs/archivio/`:
 
 | Percorso citato originariamente | Metodologia | Nuova collocazione nell'archivio | Note e contenuto |
 |---|---|---|---|
@@ -164,17 +76,3 @@ Per garantire che tutti i riferimenti storici presenti nei documenti, nei commit
 | `docs/userchats/purpleNPC.png` | 3. To-Do/Backlog | [`docs/archivio/3-to-do-backlog/userchats/purpleNPC.png`](archivio/3-to-do-backlog/userchats/purpleNPC.png) | Screenshot colorazione avatar NPC |
 | `docs/userchats/viandante_down_2.png` | 3. To-Do/Backlog | [`docs/archivio/3-to-do-backlog/userchats/viandante_down_2.png`](archivio/3-to-do-backlog/userchats/viandante_down_2.png) | Texture orientamento viandante |
 | `docs/userchats/viandante/Screenshot *.png` | 3. To-Do/Backlog | [`docs/archivio/3-to-do-backlog/userchats/viandante/`](archivio/3-to-do-backlog/userchats/viandante/) | Serie di 4 screenshot proporzioni viandante |
-
----
-
-## 4. Documenti che rimangono nella radice di `docs/` o nelle loro cartelle originarie
-
-In conformità ai requisiti della pipeline agentica (ADR-0072) e alle convenzioni operative di `AGENTS.md`, i seguenti file rimangono rigorosamente nella loro posizione attiva:
-
-1. **[`docs/pipeline/`](pipeline/)**: l'intero sistema della pipeline agentica (`README.md`, `pianifica.md`, `PIANO.md`, `consumi.jsonl`, `domande/`).
-2. **[`docs/plans/backlog.md`](plans/backlog.md)**: il backlog unificato delle sessioni, letto e aggiornato dagli agenti e dallo script `tools/pipeline/pipeline.mjs`.
-3. **[`docs/userchats/to-do.md`](userchats/to-do.md)**: il file in cui l'autore scrive le nuove richieste da pianificare.
-4. **[`docs/adr/`](adr/)**: il registro di tutte le decisioni architetturali (ADR).
-5. **[`docs/design.md`](design.md)**: il documento di design originale e fondativo del gioco.
-6. **[`docs/conversazioni.md`](conversazioni.md)**: il censimento completo di tutte le interazioni con Gemini (T67, per la futura localizzazione e coda abbonamenti).
-7. **[`docs/img/`](img/)**: immagini del gioco 2D e destinazione dei futuri screenshot 3D.

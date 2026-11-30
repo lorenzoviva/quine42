@@ -55,4 +55,4 @@
 | <a id="grafo"></a>[Il grafo del mondo](architettura/grafo.md) | `src/kernel/graph.ts`, `world/graph.json` |
 | <a id="convalida-browser"></a>[Convalida nel browser (senza tentativi)](architettura/convalida-browser.md) | `src/main.ts`, `src/kernel/corona.ts` |
 | <a id="costi"></a>[Costi e prestazioni](architettura/costi.md) | `src/kernel/ai/usage.ts`, `src/kernel/ai/prices.ts` |
-| <a id="stato"></a>[Stato e prossimi passi](architettura/stato.md) | `docs/plans/backlog.md` |
+| <a id="stato"></a>[Stato e prossimi passi](architettura/stato.md) | `docs/pipeline/quadro.md`, `docs/fasi.md`, `docs/plans/backlog.md` |
