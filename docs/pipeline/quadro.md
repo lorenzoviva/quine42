@@ -38,4 +38,4 @@ Aggiornato il 30/11/2026 00:50 CET, epoca 861 (claude). Crediti: vedi `stato`.
 ## Ultime 2 epoche
 
 - **861 (claude):** integrato `T617` (0.12.20, ADR-0309).
-- **858 (claude):** integrati `T622` e `T597` (0.12.19, ADR-0307).
+- **865 (claude):** integrati `T623`, `T620` (0.13.0), `T621`, `T581` (ADR-0311) e `T582` (ADR-0312, controlli della documentazione).
