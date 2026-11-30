@@ -7938,3 +7938,13 @@ Nota (D/T521): A7, l'assistente coi crediti del sito sulla chiave del server con
 - Browser: no.
 - Quando è fatto: merge committato, kernel 0.13.5, nessun testo perso, suite intera verde; poi `integra T636` e `integra T616`.
 - Dipende da: T613
+
+### T637 · Integrare T636 (T616 steampunk sopra T614: kernel 0.13.5 e ADR-0317 già presi dal sottosuolo per universo) — `da fare`
+- Pipeline: claude · sforzo high · stima 3% · approvato · priorità 1
+- Step: 44
+- Contesto: T636 ha fatto il merge di T616 dopo T613, ma è partito da `df8608e8`, prima di T614 (il sottosuolo per universo, kernel 0.13.5, ADR-0317, già nel base). `integra T636` si ferma su `AGENTS.md`, `docs/glossario-censimento.md`, `tests/complex.test.ts`, `tools/bricks/massings.ts`, `universe/modules/bricks.steampunk/manifest.json`. Nasce da T636 (`dossier T636`, `dossier T616`).
+- Cosa fare: nel worktree `git merge task/T636`; kernel 0.13.6 ovunque (`version.ts`, `package.json`, `universe/universe.json`, i test che dicono la versione, l'ADR); l'ADR di T616 a 0318 (T636 l'ha già rinumerato) coi rimandi in codice, test, `AGENTS.md`, glossario, `strutture-modulari.md` e README degli ADR; nel manifest di `bricks.steampunk`, in `massings.ts` e in `complex.test.ts` tenere sia le premesse del sottosuolo di T614 (`underPremises`) sia il set vittoriano di T616 (due aggiunte nello stesso punto restano entrambe; se T616 rigenera il manifest con `tools/bricks`, rigeneralo dopo il merge e controlla che le premesse di T614 ci siano); nucleo entro i suoi tetti (ADR-0303, ADR-0312); censimento del glossario rigenerato con lo script, non a mano; neapolis e aurora identiche voxel per voxel prima e dopo.
+- Test: suite intera e typecheck coi turni (`node node_modules/vitest/vitest.mjs run`).
+- Browser: no.
+- Quando è fatto: merge committato, kernel 0.13.6, nessun testo perso, suite intera verde; poi `integra T637`, `integra T636`, `integra T616`.
+- Dipende da: T614
