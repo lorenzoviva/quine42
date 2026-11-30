@@ -990,11 +990,11 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Fermo**: le lettere della massa nei `roles` dei tasselli.
 
 ### Premessa della massa
-- **Inglese**: `MassingPremises`, `PremiseBound`, `premisesErrors`, `premisesFor`, `measureMassing`, `MassingMeasure`, `premisesBroken`, `proveMassing`, `apartBuildings`
-- **Definizione**: ciò che una massa tiene dei suoi edifici, un limite `{ min, max }` misurato dal kernel sulle lettere della massa nei sei semi di prova (l'onda del set, invece, sui primi tre, `MASSING_WEAVE_SEEDS`: una massa che uno non tesse è fragile, T617): i piani di stanze e i vani di ogni edificio, gli edifici di un seme, la quota degli edifici accostati a un altro e la quota di giardino della terra libera in media; quelle dell'autore per l'universo stanno nel modulo (`premises`), quelle che una massa promette nella sua voce, e una massa tiene le une e le altre; una massa che ne rompe una non entra (T594, ADR-0301).
+- **Inglese**: `MassingPremises`, `PremiseBound`, `premisesErrors`, `premisesFor`, `measureMassing`, `MassingMeasure`, `premisesBroken`, `proveMassing`, `apartBuildings`, `landmark`
+- **Definizione**: ciò che una massa tiene dei suoi edifici, un limite `{ min, max }` misurato dal kernel sulle lettere della massa nei sei semi di prova (l'onda del set, invece, sui primi tre, `MASSING_WEAVE_SEEDS`: una massa che uno non tesse è fragile, T617): i piani di stanze e i vani di ogni edificio, gli edifici di un seme, la quota degli edifici accostati a un altro e la quota di giardino della terra libera in media; quelle dell'autore per l'universo stanno nel modulo (`premises`), quelle che una massa promette nella sua voce, e una massa tiene le une e le altre, tranne la **massa a sé** (`landmark`, la torre di `neapolis`, solo nel seme), che degli edifici tiene solo il limite suo (T615, ADR-0313); una massa che ne rompe una non entra (T594, ADR-0301).
 - **Dove vive**: `src/kernel/complex.ts`, `src/kernel/massing.ts`, `src/kernel/agents/architect.ts`
 - **Da non usare**: «vincolo», «requisito», «regola» (le regole sono del mondo)
-- **Fermo**: i campi di `premises` nei manifest (`storeys`, `footprint`, `buildings`, `touching`, `green`, `min`, `max`).
+- **Fermo**: i campi di `premises` nei manifest (`storeys`, `footprint`, `buildings`, `touching`, `green`, `min`, `max`) e `massings[].landmark`.
 
 ### Maschera
 - **Inglese**: `cellMasks`, `Masks`, `partyWalls`

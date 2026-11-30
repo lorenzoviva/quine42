@@ -146,11 +146,14 @@ const meet = (a: PremiseBound | undefined, b: PremiseBound | undefined): Premise
   return { ...(min !== undefined ? { min } : {}), ...(max !== undefined ? { max } : {}) };
 };
 
-/** The premises a massing of a module keeps: the module's (the author's for the universe) and its own. */
-export function premisesFor(mod: Pick<ComplexModule, 'premises'>, m: Pick<MassingSpec, 'premises'>): MassingPremises {
+/**
+ * The premises a massing of a module keeps: the module's (the author's for the universe) and its own; a landmark (neapolis's tower, T615)
+ * keeps only its own bound on the number of buildings.
+ */
+export function premisesFor(mod: Pick<ComplexModule, 'premises'>, m: Pick<MassingSpec, 'premises' | 'landmark'>): MassingPremises {
   const out: MassingPremises = {};
   for (const k of PREMISE_KEYS) {
-    const b = meet(mod.premises?.[k], m.premises?.[k]);
+    const b = meet(m.landmark === true && k === 'buildings' ? undefined : mod.premises?.[k], m.premises?.[k]);
     if (b && (b.min !== undefined || b.max !== undefined)) out[k] = b;
   }
   return out;

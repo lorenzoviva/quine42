@@ -1,0 +1,100 @@
+{
+ "lot": {
+  "seeds": 24,
+  "buildings": {
+   "1": 6,
+   "2": 7,
+   "3": 3,
+   "4": 5,
+   "5": 1,
+   "7": 2
+  },
+  "single": 6,
+  "mean": 2.83,
+  "heightsDiffer": 14,
+  "premises": {
+   "storeys": {
+    "max": 4
+   },
+   "touching": {
+    "min": 0.5
+   }
+  },
+  "broken": [],
+  "why": []
+ },
+ "villa": {
+  "seeds": 24,
+  "buildings": {
+   "1": 24
+  },
+  "single": 24,
+  "mean": 1,
+  "heightsDiffer": 0,
+  "premises": {
+   "storeys": {
+    "max": 3
+   },
+   "buildings": {
+    "max": 1
+   },
+   "green": {
+    "min": 0.5
+   }
+  },
+  "broken": [],
+  "why": []
+ },
+ "tower": {
+  "seeds": 24,
+  "buildings": {
+   "1": 24
+  },
+  "single": 24,
+  "mean": 1,
+  "heightsDiffer": 0,
+  "premises": {
+   "storeys": {
+    "min": 8,
+    "max": 10
+   },
+   "buildings": {
+    "max": 1
+   }
+  },
+  "broken": [],
+  "why": []
+ },
+ "block": {
+  "seeds": 24,
+  "buildings": {
+   "6": 1,
+   "7": 1,
+   "8": 1,
+   "10": 1,
+   "11": 3,
+   "12": 2,
+   "13": 3,
+   "14": 2,
+   "15": 4,
+   "16": 1,
+   "17": 1,
+   "20": 1,
+   "21": 2,
+   "23": 1
+  },
+  "single": 0,
+  "mean": 13.88,
+  "heightsDiffer": 24,
+  "premises": {
+   "storeys": {
+    "max": 4
+   },
+   "touching": {
+    "min": 0.5
+   }
+  },
+  "broken": [],
+  "why": []
+ }
+}

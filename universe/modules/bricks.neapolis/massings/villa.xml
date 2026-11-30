@@ -1,16 +1,25 @@
 <!-- Massing "villa" of the complexes of neapolis (T592, from the fifth trial T568): a MarkovJunior program on the grid of bays the kernel
      prepares (src/kernel/complex.ts, preparedGround), with the layer of the buildings on top and the choice of every building's typology;
      written by tools/bricks/massings.ts. -->
-<sequence values="ASUOYGHBRFqQkKTVvwW#132" symmetry="(xy)">
+<sequence values="ASUOYGHBRFqQkKTVvwWg#132#133" symmetry="(xy)">
+  <!-- the villa in a corner of the lot (T615: never alone on it), the core on the street or on the garden -->
   <one>
-    <rule in="[USOL][USOL][USOL][USOL][USOL]/[USOL]UUU[USOL]/[USOL]UUU[USOL]/[USOL]UUU[USOL]/[USOL][USOL][USOL][USOL][USOL]" out="*****/*vvv*/*wvv*/*Wvv*/*****" p="1"/>
+    <rule in="OOOOO/OUUUU/OUUUU/OUUUU/OUUUU" out="*****/*vvv*/*wvv*/*Wvv*/*****"/>
+    <rule in="OOOOO/OUUUU/OUUUU/OUUUU/OUUUU" out="*****/*vvv*/*vvw*/*vvW*/*****"/>
+  </one>
+  <!-- one or two annexes of one storey along the street, apart from the villa by the garden: the garage, the studio, the guests' -->
+  <one steps="2">
+    <rule in="[USOL][USOL][USOL][USOL][USOL]/[USOL]UUU[USOL]/[USOL][USOL][USOL][USOL][USOL]" out="*****/*ggg*/*****" p="1"/>
+    <rule in="[USOL][USOL][USOL][USOL]/[USOL]UU[USOL]/[USOL][USOL][USOL][USOL]" out="****/*gg*/****" p="1"/>
   </one>
   <prl>
     <rule in="A A A A v" out="v A A A v"/>
     <rule in="A A A A w" out="v A A A w"/>
     <rule in="A A A A W" out="v A A A W"/>
+    <rule in="A A A A g" out="g A A A g"/>
   </prl>
   <prl>
+    <rule in="A g" out="R H"/>
     <rule in="A A v" out="R B H"/>
     <rule in="A A w" out="T k q"/>
     <rule in="A A W" out="V K Q"/>
@@ -19,11 +28,14 @@
   <prl in="O" out="S"/>
   <markov>
     <color symbol="#132" value="808080"/>
+    <color symbol="#133" value="808080"/>
     <all>
       <rule in="#132[v]" out="#132#132"/>
+      <rule in="#133[g]" out="#133#133"/>
     </all>
     <one>
       <rule in="[v]" out="#132" p="1"/>
+      <rule in="[g]" out="#133" p="1"/>
     </one>
   </markov>
 </sequence>

@@ -7813,7 +7813,7 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Dipende da: —
 - Esito: merge di T611 committato, kernel 0.12.18 in `version.ts`, `package.json` e `universe/universe.json`; ADR-0305 e ADR-0306 entrambi; documenti fusi senza conflitti; suite intera (4683 verdi, 1 saltato) e typecheck verdi coi turni; mancano `integra T624` e `integra T611`.
 
-### T625 · Integrare T615 (neapolis, lotti di più edifici) — `da fare`
+### T625 · Integrare T615 (neapolis, lotti di più edifici) — `fatto` (`65e6c63d`)
 - Pipeline: claude · sforzo medium · stima 2% · approvato · priorità 1
 - Step: 44
 - Contesto: T615 è finito il 29/11 22:27 portando il kernel a 0.12.18 con ADR-0306, numeri già presi da T611 (via T624); dopo vengono 0.12.19/ADR-0307 (T622/T597) e 0.13.0/ADR-0308 (T623/T620). Per non spostare la catena già decisa, T615 entra per ultimo. Tocca `cellMasks` (un tassello di più vani in un edificio solo, per ogni set), le premesse e la massa `landmark` di neapolis, le insulae, la villetta e il prompt dell'Architetto. Nasce da T615: `dossier T615`.
@@ -7822,6 +7822,7 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Browser: no.
 - Quando è fatto: merge committato, kernel 0.13.1, suite intera verde; poi `integra T625` e `integra T615`.
 - Dipende da: T623
+- Esito: merge di T615 committato: kernel 0.13.1 in `version.ts`, `package.json` e `universe/universe.json`; `landmark` di T615 e `body` di T597 tenuti entrambi in `complex.ts`, `tools/bricks/massings.ts` e `seme.ts`; seme verificato con `scrivi.ts --check`; ADR di T615 da 0306 a 0313 coi rimandi in `AGENTS.md`, README degli ADR, glossario e `neapolis-lotto/README.md`; le aggiunte di T615 ai dettagli riportate in `architettura/strutture-modulari.md` e `architettura/comandi.md` (T581 ha diviso il file); la migrazione 0.12 → 0.13 non chiede altro (campo facoltativo che viene solo dal seme); suite intera 4740 verdi e 1 saltato, typecheck verde; mancano `integra T625` e `integra T615`.
 
 
 ### T626 · A1 La rotta dell'assistente dell'editor (`POST /api/assistant`) — `da fare`
