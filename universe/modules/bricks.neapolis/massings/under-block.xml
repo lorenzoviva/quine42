@@ -1,0 +1,55 @@
+<!-- The underground "under-block" of the complexes of neapolis (T612): a MarkovJunior program on the grid the kernel prepares under a complex
+     (src/kernel/complexunder.ts, preparedUnder: z 0 the metro, z 1 right under the street, z 2 the projection of the complex); the mouths
+     first, then the networks grown from their stairs, the cellars last. Written by tools/bricks/undermassing.ts. -->
+<sequence values="EwabcdefLlTtYyBNFWsZIPpXkKGMQqCADHJOR" symmetry="(xy)">
+  <union symbol="~" values="lty"/>
+  <union symbol="%" values="Tt"/>
+  <union symbol="^" values="TtYyBNF"/>
+  <union symbol="!" values="EabcdefsZkK"/>
+  <!-- 1. the mouths first: the service stair of the sewers, on the lane beside a seam (w), its landing's door on it -->
+  <one in="*ll wEE" out="*** WsZ" steps="1"/>
+  <!-- 2. the metro: the station under a row that is not the lane, the platform beside it, the stair at the platform's end up to two mouths -->
+  <one in="^^^^^/***~~ *****/***EE EEE**/EEEEE" out="*****/***** *****/***kK III**/PPPpX" symmetry="(x)(y)" steps="1"/>
+  <!-- the line, from the station along its row to both ends of the block (the seams of the metro) -->
+  <all symmetry="(x)">
+    <rule in="IE" out="IG"/>
+    <rule in="GE" out="GG"/>
+  </all>
+  <!-- 3. the sewers, from the seam of their stair through the candidates; what no stair reaches stays earth -->
+  <all in="Ww" out="WW"/>
+  <prl in="w" out="E"/>
+  <!-- the manholes on the straight runs under a street, three bays apart at least -->
+  <one in="*****/**%**/***** **!**/WWWWW/**!**" out="*****/*****/***** *****/**M**/*****" steps="4"/>
+  <!-- 4. the cellars: the foot of the stair under a core that goes down (its flights F, its landing N), its door on the building (B) -->
+  <prl>
+      <rule in="FNB aaa" out="*** QqA" p="0.75"/>
+      <rule in="FNB bbb" out="*** QqD" p="0.75"/>
+      <rule in="FNB ccc" out="*** QqH" p="0.75"/>
+      <rule in="FNB ddd" out="*** QqJ" p="0.75"/>
+      <rule in="FNB eee" out="*** QqO" p="0.75"/>
+      <rule in="FNB fff" out="*** QqR" p="0.75"/>
+  </prl>
+  <!-- grown under the same building only (its colour), two bays at most from the door -->
+  <prl steps="2">
+      <rule in="Aa" out="AA" p="0.5"/>
+      <rule in="Db" out="DD" p="0.5"/>
+      <rule in="Hc" out="HH" p="0.5"/>
+      <rule in="Jd" out="JJ" p="0.5"/>
+      <rule in="Oe" out="OO" p="0.5"/>
+      <rule in="Rf" out="RR" p="0.5"/>
+  </prl>
+  <prl>
+      <rule in="A" out="C"/>
+      <rule in="D" out="C"/>
+      <rule in="H" out="C"/>
+      <rule in="J" out="C"/>
+      <rule in="O" out="C"/>
+      <rule in="R" out="C"/>
+      <rule in="a" out="E"/>
+      <rule in="b" out="E"/>
+      <rule in="c" out="E"/>
+      <rule in="d" out="E"/>
+      <rule in="e" out="E"/>
+      <rule in="f" out="E"/>
+  </prl>
+</sequence>

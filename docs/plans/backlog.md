@@ -7882,7 +7882,7 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 
 Nota (D/T521): A7, l'assistente coi crediti del sito sulla chiave del server con la commissione (riga A7 del § 12 di `docs/design/assistente-editor.md`), si pianifica quando i pagamenti saranno accesi in produzione.
 
-### T632 · Integrare T612 (il sottosuolo del complesso, U2) — `da fare`
+### T632 · Integrare T612 (il sottosuolo del complesso, U2) — `fatto` (`99ec0d67`)
 - Pipeline: claude · sforzo high · stima 2.5% · approvato · priorità 1
 - Step: 44
 - Contesto: T612 è finito il 30/11 03:21 col kernel 0.12.21 e l'ADR-0310, mentre il base è passato a 0.13.0 (T620, ADR-0310), con gli ADR-0311 (T581) e 0312 (T582) e i dettagli ormai un file per sottosistema. `integra T612` si ferma su conflitti in `AGENTS.md`, `docs/architettura-dettagli.md`, `package.json`, `src/kernel/version.ts`, `universe/universe.json`. Entra dopo T625 (T615, 0.13.1). Nasce da T612: `dossier T612`.
@@ -7891,6 +7891,7 @@ Nota (D/T521): A7, l'assistente coi crediti del sito sulla chiave del server con
 - Browser: no (T612 è già verificato nel browser).
 - Quando è fatto: merge committato, kernel 0.13.2, nessun testo perso, suite intera verde; poi `integra T632` e `integra T612`.
 - Dipende da: T625
+- Esito: merge di T612 committato (`99ec0d67`): kernel 0.13.2 in `version.ts`, `package.json` e `universe/universe.json`; ADR di T612 da 0313 a 0314 coi rimandi in codice, test, `AGENTS.md`, glossario, README degli ADR (tolto anche il blocco di righe doppie 0304-0309 lasciato da un merge di prima), studio e laboratorio; `landmark` di T615 e `under` di T612 tenuti entrambi in `complex.ts`, `tools/bricks/massings.ts` e `seme.ts`, manifest di neapolis riscritto dai costruttori (`scrivi.ts --check` pulito); il testo di T612 sui dettagli portato in `architettura/struttura.md`, `regole-effetti.md`, `sotterranei.md` e `strutture-modulari.md`, `complexunder.ts` nell'indice; la migrazione 0.12 → 0.13 non chiede altro (il campo arriva dal seme coi moduli `bricks.*`); `COMPLEX_VERSION` 4 rifà anche le forme tessute prima del `cellMasks` di T615; suite intera 369 file, 4753 verdi e 1 saltato (col vitest del progetto, `npm test` nel worktree prende quello sbagliato), typecheck verde; non provato nel browser l'insieme con l'ambientazione e i lotti di più edifici (solo i test offline); mancano `integra T632` e `integra T612`; sicurezza: nessuna superficie nuova.
 
 
 ### T633 · Integrare T618 (il motivo quando l'onda di una massa non si chiude) — `da fare`

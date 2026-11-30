@@ -780,7 +780,8 @@ function doorsOf(cells: number[], X: number, Y: number): Array<{ width: number; 
  * (T513: what the front door and the rooms of a house are measured on). `from` starts it at columns of the grid instead (the feet on the
  * floor nearest to each height given), `closed` keeps it inside the grid (T591: the walk across a brick, from one of its passages);
  * `fromFloors` (T611) makes the floors of `from` reached floors as those at the bottom of the grid are, so a walk may start on a floor high
- * in a brick (the platform of the metro), not only on one within a step of its bottom (a model on its ground only, `base` 0).
+ * in a brick (the platform of the metro), not only on one within a step of its bottom (a model on its ground only, `base` 0). `ground` (T612)
+ * is the grid's `groundOfForm` when the caller has it already (a model with no door to open).
  */
 export function walkIn(
   grid: VoxelGrid,
@@ -789,7 +790,7 @@ export function walkIn(
   base: number,
   actions: readonly MjxClip[],
   seed: number,
-  opts: { jumps?: boolean; from?: ReadonlyArray<readonly [number, number, number]>; closed?: boolean; fromFloors?: boolean } = {},
+  opts: { jumps?: boolean; from?: ReadonlyArray<readonly [number, number, number]>; closed?: boolean; fromFloors?: boolean; ground?: Ground } = {},
 ): Walked {
   let g = grid;
   let opened: number[] | undefined;
@@ -804,7 +805,8 @@ export function walkIn(
     for (let i = 0; i < grid.cells.length; i++) if (grid.alphabet[grid.cells[i]] !== copy.alphabet[copy.cells[i]]) opened.push(i);
   }
 
-  const ground = groundOfForm(g, palette, vpt, base, opts.fromFloors ? opts.from : undefined);
+  // The ground of the grid as the walk's caller already has it (T612: the proof of a complex with its underground reads the cellar rule from it).
+  const ground = (!clip && opts.ground) || groundOfForm(g, palette, vpt, base, opts.fromFloors ? opts.from : undefined);
   const f = { result: { grid: g }, vpt, base } as unknown as Form;
   const { levels } = ground;
   const step = stepOf(vpt);
@@ -1447,8 +1449,8 @@ export class Forms {
       .then((result) => {
         form.result = result;
         // Under the ground (T52b): its lowest voxels, if the grid has room for them and for something above.
-        // A hull (T439): its waterline, if it has no cellar.
-        const sunk = under || waterlineOf(req.xml);
+        // A hull (T439): its waterline, if it has no cellar. A complex (T612): its underground, as its builder says it.
+        const sunk = req.complex ? (result.complex?.under?.base ?? 0) : under || waterlineOf(req.xml);
         const base = sunk < result.grid.Z ? sunk : 0;
         form.base = base;
         form.foot = bodyFoot(result.grid, result.palette, vpt, base);

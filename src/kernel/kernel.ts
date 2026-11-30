@@ -107,7 +107,7 @@ import { cameraCutAt, UNDER_STEP, undergroundAt, type CameraLine, type Cut, type
 import { bedStratum, dominantCellarStratum, draftStrata, programStrata, readStrata, sampleLotStrata, STRATA_DEPTH, strataDepthOf, strataPalette, stratumRow, summarizePlaceStrata, type LotStratum } from './strata';
 import { addMoved, CLIMB, FLAT_SPAN, keptPass, meansOf, placeNetwork, readRoughness, roughnessOf, STEP, steepOf, type Network, type PlaceGround } from './network';
 import { cutOf } from './cut';
-import { CLIMB_ACTION, CLIMB_LOAD, CLIMB_MIN_ENERGY, CLIMB_WORDS, climbable, climbDuration, climbLine, climbOf, climbPoint, fallPoint, LADDER_FATIGUE, LADDER_SEAT, LADDER_WORDS, ladderOf, ladderPoint, ladderSeated, ladderSide, ladderYaw, onFace, saneClimb, startClimb, type ClimbComp, type ClimbRefusal, type LadderSpec } from './climb';
+import { CLIMB_ACTION, CLIMB_LOAD, CLIMB_MIN_ENERGY, CLIMB_WORDS, climbable, climbDuration, climbLine, climbOf, climbPoint, fallPoint, LADDER_FATIGUE, LADDER_SEAT, LADDER_WORDS, ladderOf, ladderPoint, ladderSeated, ladderSide, ladderYaw, MANHOLE_WORDS, manholeWay, onFace, saneClimb, startClimb, type ClimbComp, type ClimbRefusal, type LadderSpec, type ManholeLine } from './climb';
 import { inReach, KERNEL_REACH, nearestCentre, nextPace, squareDistance, type Reach, type Walker } from './reach';
 import { NORMAL_PACE, PACE_NAME, paceGap, placesPerMinute, readPace, samePace, type PaceAnswer, type WorldPace } from './worldPace';
 import { blockShape, cellsOf, discCells, findSpot, itemShape, turnsBetween, type ItemShape, type PlacedRecord, type SpotFailure, type Support } from './placing';
@@ -5562,7 +5562,7 @@ export class Kernel {
    * the ground floor. Over a cellar (T52b) the terrain is not there: its floors may be under the ground.
    */
   floorAt(x: number, y: number, z?: number): number {
-    let h = -Infinity, cellar = false;
+    let h = -Infinity, cellar = false, above = Infinity;
     for (const s of this.solidForms.get(`${Math.floor(x)},${Math.floor(y)}`) ?? []) {
       const [lx, lz] = toLocal(x - s.x, y - s.y, s.yaw);
       const g = s.form.result!.grid;
@@ -5574,10 +5574,16 @@ export class Kernel {
       const hole = !!s.hole?.[i];
       cellar ||= hole;
       // A floor more than a step over the feet is not under them (T417): the top of a chest on the floor over a cellar, for who stands in it.
-      if (z !== undefined && Number.isFinite(z) && f - at > stepOf(s.form.vpt) + 1) continue;
+      if (z !== undefined && Number.isFinite(z) && f - at > stepOf(s.form.vpt) + 1) {
+        if (hole) above = Math.min(above, this.standOf(s) + (f - s.form.base) / s.form.vpt);
+        continue;
+      }
       // A model stands on the ground under its middle.
       if (hole || f > s.form.base) h = Math.max(h, this.standOf(s) + (f - s.form.base) / s.form.vpt);
     }
+    // Over a cellar with no floor under the feet (T612: from a terrain lower than the edge of a complex onto a column dug under its lane, the
+    // feet in its slab) the nearest floor over them, as the ground is elsewhere: never no floor at all (rule 7).
+    if (cellar && h === -Infinity) return Number.isFinite(above) ? above : this.groundAt(x, y);
     return cellar ? h : Math.max(h, this.groundAt(x, y));
   }
 
@@ -6767,8 +6773,11 @@ export class Kernel {
    * if it is not made, why. Where it is made, the line the body goes along and the heights of its feet. A rung ladder leaned on that face
    * (T610, ADR-0305) is a means of the place: its reach for whoever stands there, with less fatigue, along it (`ladder` its entity).
    */
-  climbOffer(col: number, row: number): { rise: number; reach: number; refusal?: ClimbRefusal; climb?: ClimbComp; ladder?: Id } | undefined {
+  climbOffer(col: number, row: number): { rise: number; reach: number; refusal?: ClimbRefusal; climb?: ClimbComp; ladder?: Id; manhole?: Id } | undefined {
     if (!Number.isInteger(col) || !Number.isInteger(row) || !this.inSim()) return undefined;
+    // A manhole of a complex (T612): its ladder, from the street over its cover or from the walkway at its foot, before the cliffs of the terrain.
+    const hole = this.manholeOffer(col, row);
+    if (hole) return hole;
     const at = this.wandererCarpet();
     const fc = Math.floor(at.x), fr = Math.floor(at.y);
     if (Math.abs(col - fc) + Math.abs(row - fr) !== 1) return undefined;
@@ -6801,6 +6810,78 @@ export class Kernel {
     const h0 = this.groundAt(at.x, at.y);
     const climb = startClimb(at, line, h0, h1, rise, this.gravity(), Number(this.needs()?.health), ladder ? LADDER_FATIGUE : 1);
     return { rise, reach, climb, ...(ladder ? { ladder: ladder.id } : {}) };
+  }
+
+  /**
+   * The manholes of the complexes around a point (T612, ADR-0314): the climb of each in the space of the carpet, read from its form's
+   * underground (`ComplexInfo.under.manholes`, voxels of its grid), turned and laid as the form is (`formPoint`, `formHeight`).
+   */
+  manholesAround(x: number, y: number): Array<ManholeLine & { id: Id }> {
+    const out: Array<ManholeLine & { id: Id }> = [];
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return out;
+    const seen = new Set<SolidForm>();
+    for (let dy = -1; dy <= 1; dy++)
+      for (let dx = -1; dx <= 1; dx++)
+        for (const s of this.solidForms.get(`${Math.floor(x) + dx},${Math.floor(y) + dy}`) ?? []) {
+          if (seen.has(s)) continue;
+          seen.add(s);
+          const climbs = s.form.result?.complex?.under?.manholes;
+          if (!climbs?.length || !s.hole) continue;
+          for (const m of climbs) {
+            const pt = (v: readonly [number, number]) => this.formPoint(s, v[0], v[1]);
+            out.push({ id: s.id, face: pt(m.face), out: pt(m.out), down: pt(m.down), foot: this.formHeight(s, m.foot), top: this.formHeight(s, m.top) });
+          }
+        }
+    return out;
+  }
+
+  /** A point of a solid's grid (voxels along x and y) in the space of the carpet: the grid's middle at the entity, turned by its yaw (the inverse of `toLocal`). */
+  private formPoint(s: SolidForm, vx: number, vy: number): { x: number; y: number } {
+    const g = s.form.result!.grid;
+    const lx = (vx - g.X / 2) / s.form.vpt, lz = (vy - g.Y / 2) / s.form.vpt;
+    const c = Math.cos(s.yaw), sn = Math.sin(s.yaw);
+    return { x: s.x + lx * c + lz * sn, y: s.y - lx * sn + lz * c };
+  }
+
+  /** A height of a solid's grid (voxels from its bottom) as a height of the world (tiles), as `floorAt` reads its floors. */
+  private formHeight(s: SolidForm, z: number): number {
+    return this.standOf(s) + (z - s.form.base) / s.form.vpt;
+  }
+
+  /**
+   * The climb of a manhole for the wanderer acting (T612, ADR-0314): T610's rung ladder on the voxels of a complex. From the walkway at its foot up
+   * to the street, or from the street over its cover down to the walkway, for whoever stands within `MANHOLE_REACH` of its rungs at either
+   * height and asks it on the tile of the rungs or beside it: a means of the place (its reach whatever one holds, half the fatigue), refused as a
+   * climb is (busy, the hands full, tired, no room where it ends). The climb opens the cover (the menu says it). Undefined where none is.
+   */
+  private manholeOffer(col: number, row: number): { rise: number; reach: number; refusal?: ClimbRefusal; climb?: ClimbComp; manhole: Id } | undefined {
+    const at = this.wandererCarpet();
+    const feet = Number(this.wandererPos().z);
+    const z = Number.isFinite(feet) ? feet : this.floorAt(at.x, at.y);
+    let best: { m: ManholeLine & { id: Id }; way: 'up' | 'down'; d: number } | undefined;
+    for (const m of this.manholesAround(at.x, at.y)) {
+      if (Math.abs(Math.floor(m.face.x) - col) > 1 || Math.abs(Math.floor(m.face.y) - row) > 1) continue;
+      const way = manholeWay(m, at, z);
+      const d = Math.hypot(m.face.x - at.x, m.face.y - at.y);
+      if (way && (!best || d < best.d)) best = { m, way, d };
+    }
+    if (!best || this.aboard() !== undefined) return undefined;
+    const { m, way } = best;
+    const up = way === 'up';
+    const rise = ((up ? 1 : -1) * (m.top - m.foot)) / LEVEL;
+    const say = (refusal: ClimbRefusal) => ({ rise, reach: CLIMB, refusal, manhole: m.id });
+    if (!climbable(rise)) return say('high');
+    if (this.ecs.has(this.wandererEntity, 'jump') || this.ecs.has(this.wandererEntity, 'climb') || this.ecs.has(this.wandererEntity, 'carrier') || this.atHelm() !== undefined) return say('busy');
+    const inv = this.inventory();
+    if (inv?.slots?.some((x) => !!x && isThing(x.item)) || totalWeight(inv, this.itemSpec) / this.carryCapacity() > CLIMB_LOAD) return say('load');
+    const energy = Number(this.needs()?.energy);
+    if (Number.isFinite(energy) && energy < CLIMB_MIN_ENERGY) return say('tired');
+    const r = Number(this.ecs.get(this.wandererEntity, 'body')?.r) || 0.3;
+    const to = up ? m.out : m.down;
+    const [h0, h1] = up ? [m.foot, m.top] : [m.top, m.foot];
+    if (!this.bodyFree(to.x, to.y, r, h1)) return say('room');
+    const climb = startClimb(at, { face: m.face, to }, h0, h1, rise, this.gravity(), Number(this.needs()?.health), LADDER_FATIGUE);
+    return { rise, reach: CLIMB, climb, manhole: m.id };
   }
 
   /** The ladder of a module (T610), if its entity is one: what its manifest says it reaches. */
@@ -10088,7 +10169,7 @@ export class Kernel {
     // A rung ladder (T610): from its foot or its top, up or down it, whatever tile it was clicked on.
     const aim = this.climbTarget(col, row, on);
     const cliff = t || aim.col !== col || aim.row !== row ? this.climbOffer(aim.col, aim.row) : undefined;
-    const words = cliff?.ladder !== undefined ? LADDER_WORDS : CLIMB_WORDS;
+    const words = cliff?.manhole !== undefined ? MANHOLE_WORDS : cliff?.ladder !== undefined ? LADDER_WORDS : CLIMB_WORDS;
     if (cliff) options.push({ id: `t:${CLIMB_ACTION}`, label: cliff.rise > 0 ? words.up : words.down, enabled: !!cliff.climb, reason: cliff.climb ? undefined : CLIMB_WORDS.refusal[cliff.refusal ?? 'busy'] });
     if (t) {
       for (const a of t.actions ?? []) if (a.effects?.length) options.push({ id: `t:${a.id}`, label: `${a.label} (${t.name})`, enabled: !a.requires || countItem(this.inventory(), a.requires) > 0, reason: a.requires && countItem(this.inventory(), a.requires) <= 0 ? `serve: ${this.itemInfo(a.requires).name}` : undefined });
@@ -15780,8 +15861,9 @@ export class Kernel {
         }
         continue;
       }
-      // An entity with a model blocks with its voxels: it is listed in every cell its footprint may reach.
-      const s: SolidForm = { id, x: p.x, y: p.y, yaw: fc.yaw, form: f, ...this.groundOf(id, fc, f), ...(stand !== undefined ? { stand } : {}), ...(this.ecs.has(id, 'vehicle') ? { vehicle: true as const } : {}) };
+      // An entity with a model blocks with its voxels: it is listed in every cell its footprint may reach. A form without its turn is not
+      // turned (T612: the server sends no `yaw` of 0, and a mirror read NaN in every floor, wall and hole of such a form).
+      const s: SolidForm = { id, x: p.x, y: p.y, yaw: Number.isFinite(fc.yaw) ? fc.yaw : 0, form: f, ...this.groundOf(id, fc, f), ...(stand !== undefined ? { stand } : {}), ...(this.ecs.has(id, 'vehicle') ? { vehicle: true as const } : {}) };
       if (s.vehicle) decks.set(id, s);
       if (s.hole) this.cellars.push(s);
       this.solidOwners.set(id, s);

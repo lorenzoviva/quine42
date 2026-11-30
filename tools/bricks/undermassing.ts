@@ -1,0 +1,82 @@
+// The programs of the underground of the seed's complexes (T612, U2 of docs/design/sottosuolo-a-blocchi.md; ADR-0314): MarkovJunior on the grid
+// the kernel prepares under a complex (src/kernel/complexunder.ts, `preparedUnder`: z 0 the metro's layer, z 1 the layer right under the
+// street, z 2 the projection of the complex; the letters of `UNDER_INPUT`), written once here and by `seme.ts` into the module of the set
+// (`massings[].under`, massings/under-<name>.xml). The plan of the trial of T598 (lab/strutture-modulari/sottosuolo/massa.ts) as a program,
+// in the order of what cannot move (the study's § 5, point 1: the mouths first, for every network, then the networks, the cellars last):
+//
+//   1. the service stair of the sewers, on the lane beside a seam where a sewer leaves the block, its door on it (a mouth);
+//   2. the metro (on a block): the station of three bays under a row that is not the lane, the platform beside it, the stair from the
+//      platform's end up to a mouth (two more), on bays the sewers do not want; then the line along its row to both ends of the block;
+//   3. the sewers, grown from the seam of their stair through the candidates the kernel gave (under the streets): what no stair reaches is not
+//      dug (the author's D2 B to T598: every block on its own), then the manholes on the straight runs under the street;
+//   4. the cellars: under three cores in four the foot of the stair, turned as its core (the kernel's masks), its door on the first cellar,
+//      grown under the same building (the colours of the kernel: never two buildings touching with one), two bays at most from it.
+//
+// The kernel never imports this file: it reads the module.
+
+/** Letters a program writes in the layers under the ground besides the kernel's (`UNDER_INPUT`): the cellars of the six colours. */
+const CELLARS = 'ADHJOR';
+const COLOURS = 'abcdef';
+/** Every letter of the programs: the kernel's (the earth, the sewers' candidates, the colours, the projection), the roles of the underground, the cellars by colour. */
+const VALUES = `Ew${COLOURS}LlTtYyBNFWsZIPpXkKGMQqC${CELLARS}`;
+
+/** The rules of the cellars: the foot under a core whose landing's door gives on its building, then the cellar grown under it, then the colours gone. */
+function cellars(chance: number): string {
+  const foot = [...COLOURS].map((c, i) => `      <rule in="FNB ${c}${c}${c}" out="*** Qq${CELLARS[i]}" p="${chance}"/>`).join('\n');
+  const grow = [...COLOURS].map((c, i) => `      <rule in="${CELLARS[i]}${c}" out="${CELLARS[i]}${CELLARS[i]}" p="0.5"/>`).join('\n');
+  const done = [...CELLARS].map((c) => `      <rule in="${c}" out="C"/>`).join('\n') + '\n' + [...COLOURS].map((c) => `      <rule in="${c}" out="E"/>`).join('\n');
+  return `  <!-- 4. the cellars: the foot of the stair under a core that goes down (its flights F, its landing N), its door on the building (B) -->
+  <prl>
+${foot}
+  </prl>
+  <!-- grown under the same building only (its colour), two bays at most from the door -->
+  <prl steps="2">
+${grow}
+  </prl>
+  <prl>
+${done}
+  </prl>`;
+}
+
+/** The program of the underground of a block (15 × 15 bays, the cross of streets): the sewers, the metro, the cellars. */
+export function underBlockXml(): string {
+  return `<sequence values="${VALUES}" symmetry="(xy)">
+  <union symbol="~" values="lty"/>
+  <union symbol="%" values="Tt"/>
+  <union symbol="^" values="TtYyBNF"/>
+  <union symbol="!" values="EabcdefsZkK"/>
+  <!-- 1. the mouths first: the service stair of the sewers, on the lane beside a seam (w), its landing's door on it -->
+  <one in="*ll wEE" out="*** WsZ" steps="1"/>
+  <!-- 2. the metro: the station under a row that is not the lane, the platform beside it, the stair at the platform's end up to two mouths -->
+  <one in="^^^^^/***~~ *****/***EE EEE**/EEEEE" out="*****/***** *****/***kK III**/PPPpX" symmetry="(x)(y)" steps="1"/>
+  <!-- the line, from the station along its row to both ends of the block (the seams of the metro) -->
+  <all symmetry="(x)">
+    <rule in="IE" out="IG"/>
+    <rule in="GE" out="GG"/>
+  </all>
+  <!-- 3. the sewers, from the seam of their stair through the candidates; what no stair reaches stays earth -->
+  <all in="Ww" out="WW"/>
+  <prl in="w" out="E"/>
+  <!-- the manholes on the straight runs under a street, three bays apart at least -->
+  <one in="*****/**%**/***** **!**/WWWWW/**!**" out="*****/*****/***** *****/**M**/*****" steps="4"/>
+${cellars(0.75)}
+</sequence>`;
+}
+
+/** The program of the underground of the lot of one place (7 × 7 bays, no street): the sewer under the lane of its first side, the cellars. */
+export function underLotXml(): string {
+  return `<sequence values="${VALUES}" symmetry="(xy)">
+  <union symbol="@" values="TtLl"/>
+  <!-- 1. the mouths first: the service stair of the sewer, on the lane beside its end, its landing's door on it -->
+  <one in="*ll wEE" out="*** WsZ" steps="1"/>
+  <!-- 3. the sewer, from the seam of its stair along the lane; what no stair reaches stays earth -->
+  <all in="Ww" out="WW"/>
+  <prl in="w" out="E"/>
+  <!-- the manholes on the straight run, three bays apart at least -->
+  <one in="**@** WWWWW" out="***** **M**" steps="2"/>
+${cellars(0.75)}
+</sequence>`;
+}
+
+/** The program of the underground of a massing of the seed, by the file it is written in. */
+export const UNDER_PROGRAMS: Readonly<Record<string, () => string>> = { 'under-block': underBlockXml, 'under-lot': underLotXml };
