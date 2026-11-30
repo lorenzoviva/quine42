@@ -537,6 +537,8 @@ export interface ToolMassing {
   body?: 'station';
   /** A building on a lot of its own (T615: neapolis's tower): the setting's bound on the buildings does not hold for it. */
   landmark?: true;
+  /** The file of the program of its underground in the module (T612, undermassing.ts: `under-block`, `under-lot`), if it has one. */
+  under?: string;
 }
 
 /** The station of a setting (T597): its hall and, where the setting lets a building be of one storey, the modules of its hull. */
@@ -565,10 +567,11 @@ export function massingsOf(setting: Setting): ToolMassing[] {
     // Both architectures (T593): T568's palazzine and T543's, the brutalist slab and the tenements among them.
     const insulae = neapolisXml(draw(T, { 'palazzina-ocra': 0.14, 'palazzina-rosa': 0.11, 'palazzina-gialla': 0.09, 'palazzina-tufo': 0.09, 'palazzina-mattoni': 0.18, 'palazzina-travertino': 0.12, popolare: 0.1, stecca: 0.13 }));
     return [
-      { name: 'lot', concept: 'un isolato di palazzine', ground: 'lot', layers: 5, weight: 2, flow: 'ours', file: 'insulae', xml: insulae, premises: { storeys: { max: 4 }, touching: { min: 0.5 } } },
-      { name: 'villa', concept: 'una villetta di cemento', ground: 'lot', layers: 4, weight: 1, file: 'villa', xml: villaXml(draw(T, { villetta: 1 }), 4), premises: { buildings: { max: 3 }, storeys: { max: 3 }, green: { min: 0.5 } } },
-      { name: 'tower', concept: 'una torre di cemento', ground: 'lot', layers: 11, weight: 1, file: 'tower', xml: towerXml(draw(T, { torre: 1 }), 10), premises: { buildings: { max: 1 }, storeys: { min: 8 } }, landmark: true },
-      { name: 'block', concept: 'un quartiere di palazzine', ground: 'block', layers: 5, weight: 1, flow: 'ours', file: 'insulae', xml: insulae, premises: { storeys: { max: 4 }, touching: { min: 0.5 } } },
+      // The underground (T612): the cellars, the sewers and, under a block, the metro (D4 A to T598: neapolis first).
+      { name: 'lot', concept: 'un isolato di palazzine', ground: 'lot', layers: 5, weight: 2, flow: 'ours', file: 'insulae', xml: insulae, premises: { storeys: { max: 4 }, touching: { min: 0.5 } }, under: 'under-lot' },
+      { name: 'villa', concept: 'una villetta di cemento', ground: 'lot', layers: 4, weight: 1, file: 'villa', xml: villaXml(draw(T, { villetta: 1 }), 4), premises: { buildings: { max: 3 }, storeys: { max: 3 }, green: { min: 0.5 } }, under: 'under-lot' },
+      { name: 'tower', concept: 'una torre di cemento', ground: 'lot', layers: 11, weight: 1, file: 'tower', xml: towerXml(draw(T, { torre: 1 }), 10), premises: { buildings: { max: 1 }, storeys: { min: 8 } }, landmark: true, under: 'under-lot' },
+      { name: 'block', concept: 'un quartiere di palazzine', ground: 'block', layers: 5, weight: 1, flow: 'ours', file: 'insulae', xml: insulae, premises: { storeys: { max: 4 }, touching: { min: 0.5 } }, under: 'under-block' },
       stationOf(setting, T),
     ];
   }

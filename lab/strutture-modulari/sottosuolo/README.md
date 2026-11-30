@@ -36,3 +36,7 @@ In 6 blocchi su 6 e in 4 lotti su 4 con qualcosa sotto, **il corpo arriva dalla 
 vale la regola delle cantine del mondo; il complesso perde solo il vano delle rampe di ogni bocca. Le rinunce: una fogna e una metropolitana nei blocchi,
 tre fogne nei lotti (nessun posto per la scala o la bocca). Il sottosuolo di un blocco costa 1,7-4,9 s (circa un quarto del complesso) e 14 MB. Il resto, e che cosa
 ha insegnato, nello studio (§ 4 e § 5).
+
+Da T612 (U2, ADR-0314) il sottosuolo è nel gioco: il piano di `massa.ts` è il programma MarkovJunior della massa
+(`tools/bricks/undermassing.ts`, `massings[].under`), le maschere e i giunti sono del kernel (`src/kernel/complexunder.ts`) e `buildComplex`
+lo tesse sotto ogni complesso di `neapolis`; questa prova resta il riferimento delle misure dello studio.

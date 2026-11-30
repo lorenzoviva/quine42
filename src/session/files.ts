@@ -31,8 +31,10 @@ const MANIFEST_FIELDS = ['id', 'name', 'kind', 'version', 'description', 'order'
  * What a client reads of a module of complexes (T592, ADR-0297): the structural set, its massings and its typologies, with their programs
  * (`bricks/`, `massings/`), as the models of `models/`: a client weaves the complexes it draws and walks, as it runs every model.
  */
-const COMPLEX_FIELDS = ['bricks', 'massings', 'typologies', 'quarters'];
-const COMPLEX_PROGRAM = /^modules\/[^/]+\/(?:bricks|massings)\/[a-z0-9][a-z0-9-]{0,39}\.xml$/;
+// The set of the underground too (T612, ADR-0314: `under`, its programs in `under/`; the massings' programs of the underground are in
+// `massings/`): the client weaves the underground of the complexes it draws, and walks into it.
+const COMPLEX_FIELDS = ['bricks', 'massings', 'typologies', 'quarters', 'under'];
+const COMPLEX_PROGRAM = /^modules\/[^/]+\/(?:bricks|massings|under)\/[a-z0-9][a-z0-9-]{0,39}\.xml$/;
 /** What a client reads of a vehicle (T442): what it moves on and how fast; the client stands on its deck, carries it on and makes its menu with it. */
 const VEHICLE_FIELDS = ['medium', 'speed', 'accel', 'turn', 'draught'];
 /** What a client reads of a rung ladder (T610, ADR-0305): how high it reaches; the client finds the face it leans on and makes its menu with it. */

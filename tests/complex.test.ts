@@ -8,6 +8,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { bundledFiles } from '../src/kernel/bundle';
 import { BAY, STOREY, goes, stretchedHeight, stretchVoxels } from '../src/kernel/bricks';
+import { UNDER_BASE } from '../src/kernel/complexunder';
 import { ROOM_USES, builtRole } from '../src/kernel/brickfabric';
 import { buildComplex, complexBox, complexErrors, complexModelId, complexModules, complexSeed, complexStorey, massingFor, moduleFiles, roomUseAt, settles, type ComplexModule, type ComplexResult } from '../src/kernel/complex';
 import { complexShapeFor, readBlockMark } from '../src/kernel/block';
@@ -90,7 +91,9 @@ describe('il complesso sul lotto di un luogo', () => {
     for (const setting of ['aurora', 'neapolis', 'steampunk']) {
       const r = complex(setting, 'lot');
       const m = mod(setting);
-      expect([r.grid.X, r.grid.Y, r.grid.Z], setting).toEqual([224, 224, 5 * m.storey]);
+      // neapolis has its underground (T612): the grid goes down by its two layers.
+      expect([r.grid.X, r.grid.Y, r.grid.Z], setting).toEqual([224, 224, 5 * m.storey + (setting === 'neapolis' ? UNDER_BASE : 0)]);
+      expect(r.info.under?.base, setting).toBe(setting === 'neapolis' ? UNDER_BASE : undefined);
       expect(r.info.buildings.length, setting).toBeGreaterThan(0);
       for (const b of r.info.buildings) expect(m.typologies.map((t) => t.id)).toContain(b.typology);
       expect(r.info.record.rooms.length, setting).toBeGreaterThan(0);
@@ -117,7 +120,7 @@ describe('il complesso sul lotto di un luogo', () => {
 
   it('la torre di neapolis sta sul lotto di un luogo (D4 A): dieci piani su pilotis, la tromba delle scale fino al terrazzo', () => {
     const r = complex('neapolis', 'tower');
-    expect([r.grid.X, r.grid.Y, r.grid.Z]).toEqual([224, 224, 352]);
+    expect([r.grid.X, r.grid.Y, r.grid.Z]).toEqual([224, 224, 352 + (r.info.under ? UNDER_BASE : 0)]);
     expect(r.info.buildings.map((b) => b.typology)).toEqual(['torre']);
     expect(r.info.buildings[0].storeys).toBeGreaterThanOrEqual(9);
     expect(r.roofKinds).toEqual(['terrace']);
@@ -130,7 +133,10 @@ describe('il complesso sul lotto di un luogo', () => {
 describe('il complesso sul lotto di un blocco di 2 × 2 luoghi', () => {
   it('il quartiere di neapolis: le botteghe, i muri di confine, le terrazze solo dove arriva una scala (D7 A), il seme collaudato', () => {
     const r = complex('neapolis', 'block');
-    expect([r.grid.X, r.grid.Y, r.grid.Z]).toEqual([480, 480, 160]);
+    // Its underground (T612): two layers under the 160 voxels of the complex, the sewers and the metro.
+    expect([r.grid.X, r.grid.Y, r.grid.Z]).toEqual([480, 480, 160 + UNDER_BASE]);
+    expect(r.info.under?.nets.sewer || r.info.under?.nets.metro).toBe(true);
+    expect(r.info.proof.under?.missing).toEqual([]);
     expect(r.info.buildings.length).toBeGreaterThanOrEqual(5);
     expect(new Set(r.info.buildings.map((b) => b.typology)).size).toBeGreaterThan(1);
     expect(r.info.record.rooms.some((x) => x.use === 'shop' || x.use === 'dining-hall')).toBe(true);
@@ -327,8 +333,11 @@ describe('le funzioni delle stanze allo Scenografo e all’arredo', () => {
     const useAt = roomUseAt(r.info);
     const room = r.info.record.rooms.find((x) => x.use)!;
     const [bx, by, bz] = room.bays[0];
-    expect(useAt(bx * BAY + 16, by * BAY + 16, bz * STOREY + 3)).toBe(room.use);
-    const plan = interiorPlan({ grid: { X: r.grid.X, Y: r.grid.Y, Z: r.grid.Z, cells: r.grid.cells, alphabet: r.grid.alphabet }, palette: r.palette, vpt: 16, base: 0, actions: [], seed: 1 });
+    // The grid starts under the ground by its underground (T612): the storeys are counted from the ground, nothing under it has a function.
+    const base = r.info.under?.base ?? 0;
+    expect(useAt(bx * BAY + 16, by * BAY + 16, base + bz * STOREY + 3)).toBe(room.use);
+    expect(useAt(bx * BAY + 16, by * BAY + 16, base - 20)).toBeUndefined();
+    const plan = interiorPlan({ grid: { X: r.grid.X, Y: r.grid.Y, Z: r.grid.Z, cells: r.grid.cells, alphabet: r.grid.alphabet }, palette: r.palette, vpt: 16, base, actions: [], seed: 1 });
     const of = { useOf: useAt };
     const rooms = interiorRooms(plan, undefined, undefined, of);
     expect(rooms.filter((x) => x.use).length).toBeGreaterThan(3);

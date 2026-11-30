@@ -144,15 +144,44 @@
   quale tabella vale), i tag anche quelli di `UNDER_TAGS` (`earth`, `cellar`, `sewer`, `manhole`, `tunnel`, `station`, `platform`), i
   programmi in `under/<nome>.xml`. Il validatore (`brickSetErrors(raw, layer)`, `underSetErrors`): `under` solo in un modulo `data` accanto a
   `bricks`, dello stesso `setting`, nessun tassello col nome di uno della superficie; `bricks` è sempre la superficie. `brickModules` dà il set
-  del sottosuolo che regge (`under`); `complexModules` e le forme lo ignorano: lo tesse U2 (T612). **Il collaudo**: `walkBrick` cammina dai
+  del sottosuolo che regge (`under`), e così `complexModules` (`ComplexModule.under`): lo tesse il complesso (T612, sotto). **Il collaudo**: `walkBrick` cammina dai
   pavimenti dei passaggi (`walkIn` con `fromFloors`, che fa raggiunti i pavimenti da cui parte, anche alti nella griglia: la banchina a sei voxel
   dal fondo; `bodyGround` e `groundOfForm` con `from`); un segmento di scala con la tromba e senza passaggi suoi si collauda solo impilato
   (`stackedOnly`), e `proveSet` vuole una massa di prova che lo impili; le masse di prova del sottosuolo (`underTestMassings`, per lettere, la
   terra attorno, `compareWalk` con `fromFloors`): la cantina sotto il nucleo, la fogna con la scala di servizio e il tombino, la scala della
   metropolitana dalla banchina al segmento sotto la bocca col binario della stazione e le gallerie (0,3 s). **Il seme**: `bricks.neapolis` col
   set di T598 (35 tasselli, `tools/bricks/under.ts`, scritto da `seme.ts`): la banchina un gradino sopra il letto del binario nel piano di 32
-  (D1 A di T598); le scatole MarkovJunior sono le stesse della prova. Ai client `under` e `under/` non arrivano ancora (regola 8f: li nominerà U2).
+  (D1 A di T598); le scatole MarkovJunior sono le stesse della prova. Ai client `under` e `under/` arrivano da T612 (regola 8f, `COMPLEX_FIELDS`).
   I test: `tests/sottosuolo.test.ts`.
+- **Il sottosuolo del complesso** (ADR-0314, T612, U2 dello studio; D2 B, D3 con la scala a pioli e D5 A di T598; `src/kernel/complexunder.ts`):
+  una massa può dire il **programma del sottosuolo** (`massings[].under`, `massings/<nome>.xml`, mai quello della massa né su una stazione,
+  accanto al set del sottosuolo del modulo), MarkovJunior sulla griglia che il kernel prepara (`preparedUnder`): X × Y vani e tre strati, z 0
+  il −2 della metropolitana, z 1 il −1 subito sotto la strada, z 2 la **proiezione** del complesso (`UNDER_INPUT`: il vicolo `L`, le strade
+  `T`, gli altri vani aperti `Y`, in minuscolo dove una bocca può aprirsi, `mouthAllowed`: un vano di strada o di cortile senza recinto che
+  nessuna porta guarda; gli edifici `B`, il pianerottolo `N` e le rampe `F` dei nuclei del pian terreno con un piano sopra, `coresOf`); sul −1 i
+  candidati delle fogne `w` sotto le strade e le cuciture al mezzo dei lati dove arriva una strada (un lotto senza strade: il vicolo del primo
+  lato) e il colore di ogni edificio (`buildingColours`, sei, mai uguale a un vicino); la terra è la cella vuota, il primo valore del
+  programma. Il seme (`tools/bricks/undermassing.ts`): le bocche prima (la scala di servizio sul vicolo accanto a una cucitura, poi la stazione
+  di tre vani con la banchina e la scala fino a due bocche, una volta ciascuna), le reti cresciute dalle loro scale (la linea lungo la fila;
+  le fogne dai candidati raggiunti, il resto terra), i tombini sui tratti dritti sotto la strada, le cantine sotto tre nuclei su quattro, dalla
+  porta del piede sotto lo stesso edificio; `under-block` per il blocco, `under-lot` per il lotto, la villetta e la torre. **La lettura**
+  (`readUnder`: le lettere di `UNDER_ROLES`, le scale coi loro pianerottoli e la porta del piede, la cantina sotto un nucleo e girata come lui,
+  le uscite verso le cuciture, `exits`), le maschere (`underMasks`, `underWant`), l'onda (`weave`, tre semi) e il grafo dalle cime delle scale
+  (`underCut`), in `weaveUnderground`; ciò che non regge lascia il complesso sul suolo e dice perché (`ComplexInfo.underProblem`). **I giunti**
+  (`joinUnder`, prima dello stiramento; `undoJoints` li rimette): il nucleo che scende (il segmento sopra al posto di quello del pian terreno
+  dove differiscono, nei colori dell'edificio: solo dentro), la **bocca** (la lastra aperta sulle rampe, via ciò che stava sui due vani,
+  la ringhiera; i vani delle bocche non vestono varianti, `mouthBays`, e la distinta perde i loro props), il coperchio del **tombino**. **La
+  terra per colonna** (`stackUnder`): i due strati scritti solo nelle colonne di vani dove qualcosa è scavato, la loro terra con loro; altrove
+  la terra del luogo, coi suoi strati. La forma è più in basso di `UNDER_BASE` (64 voxel, `ComplexInfo.under.base` in `Form.base`), il suo buco
+  sono le colonne scavate (`groundOfForm`), e tutto il resto vale come per le cantine dei modelli (→ `sotterranei.md`): `floorAt`, `holesIn`, il
+  taglio per chi sta sotto; mai oltre `FORM_PIECES` (un blocco 52 milioni di celle). **Il collaudo** (`proveComplex` col sottosuolo): un
+  cammino solo dalla strada sui voxel uniti, col terreno della regola delle cantine (`walkIn` con `ground`), ogni vano sotto terra raggiunto;
+  un sottosuolo che non regge si toglie, mai un altro seme per lui (`ComplexProof.under`). **Il tombino**: la forma dice la sua arrampicata
+  (`ManholeClimb`: la faccia dei pioli, il camminamento ai piedi, la strada in cima, dove si scende), il kernel la offre per prima in
+  `climbOffer` (→ `regole-effetti.md`); in molti lo specchio li legge dalla sua forma come il server (una forma senza `yaw`, che il server non manda
+  quando è 0, è una forma non girata: prima lo specchio leggeva NaN nei suoi pavimenti, muri e buchi). Le funzioni delle stanze contano i piani dal suolo (`roomUseAt` con la base); l'arredo cammina dalla base
+  e non arreda le cantine. `COMPLEX_VERSION` 4. Misure (sei semi del blocco): fogne in 6, metropolitana in 5, 3-5 cantine, 49-81 vani sotto
+  terra tutti raggiunti; un blocco 14-16 s, un lotto 3-4 s. I test: `tests/sottosuolo-complesso.test.ts`.
 - **I pianeti e le stazioni** (ADR-0307, T597, M7; D11 A di T568): un quartiere può dire la sua **fascia** (`QuarterSpec.band`, 0-8,
   `quartersOfBand`): in un mondo coi pianeti un luogo tira solo quelli della sua fascia, in uno senza solo quelli senza fascia; il set resta
   condiviso. Su un pianeta (`quarterFor`) una regione sceglie fra i quartieri del pianeta (il nuovo prende la fascia), un luogo fuori dalle

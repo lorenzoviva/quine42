@@ -28,19 +28,20 @@
 
 import { compileMjx } from '../mj/model';
 import { runOn, type Grid3, type PaletteEntry, type Vec3 } from '../mj/engine';
-import { FORM_LIMITS } from '../mj/run';
+import { FORM_LIMITS, FORM_PIECES } from '../mj/run';
 import type { Semantics } from '../mj/random';
 import { numberedSymbol, symbolName } from '../mj/symbols';
 import { DX, DY, DZ, waveBytes, WfcSolver } from '../mj/wfc';
 import { hash32, hashStr, Rng } from './rng';
 import type { FileMap } from './types';
-import { BAY, BRICK_VPT, MASSING_ROLES, STOREY, brickSetErrors, goes, reachedBays, sidesMeet, stacks, stretchVoxels, structuralSet, transform, walkable, type Brick, type BrickProp, type BrickSet, type BrickSetSpec, type Fabric, type Pattern } from './bricks';
+import { BAY, BRICK_VPT, MASSING_ROLES, STOREY, brickSetErrors, goes, reachedBays, sidesMeet, stacks, stretchVoxels, structuralSet, transform, underSetErrors, walkable, type Brick, type BrickProp, type BrickSet, type BrickSetSpec, type Fabric, type Pattern } from './bricks';
 import { dressProps, type PropPiece, type PropsRun } from './complexprops';
 import { BUILDING_USES, ROOM_USES, builtRole, cellMasks, fabricRecord, type BuildingUse, type FabricRecord, type Masks, type RoomUse } from './brickfabric';
 import { dressFacades, roofComplex, roofPlans, type FacadeRun, type RoofKind, type RoofRun } from './complexpasses';
 import { facadeCoherence, type Coherence } from './coherence';
-import { walkIn } from './forms';
+import { groundOfForm, walkIn, type Ground } from './forms';
 import { MAX_PLANETS } from './nature';
+import { UNDER_BASE, joinUnder, preparedUnder, readUnder, stackUnder, underCut, underInfo, underMasks, undoJoints, type UnderInfo, type UnderMassing } from './complexunder';
 
 // ---------------------------------------------------------------- the format: massings and typologies beside the set (D9)
 
@@ -95,6 +96,12 @@ export interface MassingSpec {
    * only its own. Only the seed's modules say it; a massing the Council writes never does (agents/architect.ts builds its spec).
    */
   landmark?: true;
+  /**
+   * The program of its underground (T612, U2 of docs/design/sottosuolo-a-blocchi.md; the author's D5 A to T598): a MarkovJunior program in the
+   * module's folder (`massings/<name>.xml`), on the grid the kernel prepares under the complex (src/kernel/complexunder.ts), woven with the
+   * module's set of the underground (`under`). Absent, nothing under the ground.
+   */
+  under?: string;
 }
 
 /** The bodies of the void a massing may be for (T597): the station. */
@@ -306,6 +313,11 @@ export function massingsErrors(raw: unknown): string[] {
     if (m.body !== undefined && !oneOf(MASSING_BODIES, m.body)) out.push(`${at}: body, solo ${MASSING_BODIES.join(', ')}`);
     if (m.body === 'station' && m.ground !== 'lot') out.push(`${at}: una stazione sta sul lotto di un luogo (ground lot)`);
     if (m.landmark !== undefined && m.landmark !== true) out.push(`${at}: landmark, solo true (un edificio sul suo lotto)`);
+    if (m.under !== undefined) {
+      if (typeof m.under !== 'string' || !MASSING_PROGRAM_RE.test(m.under)) out.push(`${at}: under, il programma del sottosuolo, "massings/<nome>.xml" nella cartella del modulo`);
+      else if (m.under === m.program) out.push(`${at}: under è un programma suo, non quello della massa`);
+      if (m.body !== undefined) out.push(`${at}: una stazione del vuoto non ha sottosuolo`);
+    }
   }
   return out;
 }
@@ -461,7 +473,7 @@ export function quartersErrors(raw: unknown, massings: readonly string[], typolo
 }
 
 /** What is wrong with the complexes a manifest says: its massings and typologies, and the storey of its set (`bricks.storey`). */
-export function complexErrors(m: { bricks?: unknown; massings?: unknown; typologies?: unknown; premises?: unknown; quarters?: unknown }): string[] {
+export function complexErrors(m: { bricks?: unknown; massings?: unknown; typologies?: unknown; premises?: unknown; quarters?: unknown; under?: unknown }): string[] {
   const out: string[] = [];
   if (m.quarters !== undefined) {
     if (m.massings === undefined) out.push('quarters sta accanto a massings: i quartieri scelgono fra le masse e le tipologie del modulo');
@@ -482,6 +494,8 @@ export function complexErrors(m: { bricks?: unknown; massings?: unknown; typolog
   }
   if ((m.massings !== undefined || m.typologies !== undefined) && m.bricks === undefined) out.push('massings e typologies stanno accanto a bricks, nel modulo del set strutturale');
   if (m.massings !== undefined) out.push(...massingsErrors(m.massings));
+  // The underground of a massing (T612) is woven with the module's set of the underground.
+  if (Array.isArray(m.massings) && m.under === undefined && m.massings.some((x) => isObj(x) && x.under !== undefined)) out.push('massings[].under vuole il set del sottosuolo del modulo (under), accanto a bricks');
   if (m.typologies !== undefined) out.push(...typologiesErrors(m.typologies));
   if ((m.massings === undefined) !== (m.typologies === undefined)) out.push('massings e typologies vanno insieme: la massa sceglie fra le tipologie');
   const storey = isObj(m.bricks) ? m.bricks.storey : undefined;
@@ -505,6 +519,11 @@ export interface ComplexModule {
   premises?: MassingPremises;
   /** The quarters of the module (T595): the concentrations its regions choose among. */
   quarters: QuarterSpec[];
+  /**
+   * The set of its underground (T611, ADR-0306), where it holds (`underSetErrors`): the massings with a program of the underground weave it
+   * under their complexes (T612). One that does not hold leaves the complexes as they were.
+   */
+  under?: BrickSetSpec;
 }
 
 /** The modules of a universe that make complexes (a valid set, massings and typologies), in the order of their ids. */
@@ -523,7 +542,8 @@ export function complexModules(files: FileMap): ComplexModule[] {
     if (brickSetErrors(raw.bricks, 'surface').length || complexErrors(raw).length) continue;
     const spec = raw.bricks as unknown as BrickSetSpec;
     const storey = typeof (raw.bricks as Record<string, unknown>).storey === 'number' ? ((raw.bricks as Record<string, unknown>).storey as number) : STOREY;
-    out.push({ id: String(raw.id), dir: path.slice(0, -'manifest.json'.length), setting: spec.setting, spec, massings: raw.massings as MassingSpec[], typologies: raw.typologies as TypologySpec[], storey, ...(isObj(raw.premises) ? { premises: raw.premises as MassingPremises } : {}), quarters: Array.isArray(raw.quarters) ? (raw.quarters as QuarterSpec[]) : [] });
+    const under = raw.under !== undefined && !underSetErrors(raw).length ? (raw.under as unknown as BrickSetSpec) : undefined;
+    out.push({ id: String(raw.id), dir: path.slice(0, -'manifest.json'.length), setting: spec.setting, spec, massings: raw.massings as MassingSpec[], typologies: raw.typologies as TypologySpec[], storey, ...(isObj(raw.premises) ? { premises: raw.premises as MassingPremises } : {}), quarters: Array.isArray(raw.quarters) ? (raw.quarters as QuarterSpec[]) : [], ...(under ? { under } : {}) });
   }
   return out;
 }
@@ -982,7 +1002,7 @@ export interface ComplexVoxels {
 const PART: Record<string, keyof TypologyPalette> = { wall: 'wall', core: 'core', slab: 'slab', trim: 'trim', terrace: 'terrace', frame: 'frame', tread: 'wall2', pillar: 'wall2' };
 
 /** The table from the set's codes to the complex's for a building of typology `a` (or the outside, without one). */
-function structureTable(set: BrickSet, cols: Colours, a: TypologySpec | undefined): Uint16Array {
+export function structureTable(set: BrickSet, cols: Colours, a: TypologySpec | undefined): Uint16Array {
   const out = new Uint16Array(set.alphabet.length);
   set.alphabet.forEach((ch, i) => {
     if (i === 0) return;
@@ -1040,7 +1060,7 @@ export function assemble(set: BrickSet, m: ComplexMassing, buildings: readonly C
  * What the builder makes, as a number: raised when a change of this file, of the two passes or of the set's reading changes the voxels of a
  * complex, so a form kept before (the page's cache on disk, ADR-0108) is made again; it is in the key of every complex's form (`formKey`).
  */
-export const COMPLEX_VERSION = 3;
+export const COMPLEX_VERSION = 4;
 
 /** The milliseconds a complex may take, all its seeds together (the world's longest form, `MAX_FORM_TIME`). */
 export const COMPLEX_TIME = 30_000;
@@ -1061,6 +1081,11 @@ export interface ComplexProof {
   onlyWalk: number;
   /** Bays of rooms and corridors of a ground storey nobody reaches (rule 10: every room on the ground is reached from a door). */
   groundOut: string[];
+  /**
+   * The underground (T612), where the complex has one: the bays a body stands in that the walk reached from the street, those it did not, and
+   * whether the world's cellar rule holds (every floor under the ground reached from the ground floor: without it nobody goes down).
+   */
+  under?: { both: number; missing: string[]; cellar: boolean };
   ms: number;
 }
 
@@ -1090,13 +1115,20 @@ export interface ComplexInfo {
   late?: true;
   /** The bays that wear a variant of their brick (T595), the set grown with the world. */
   variants?: number;
+  /**
+   * Its underground (T612, ADR-0314), when one was woven and holds: the voxels under the ground (its grid starts that much lower, `Form.base`),
+   * what is dug, its stairs, its manholes and their climbs, the seams. Absent, the complex stands on the ground as before.
+   */
+  under?: UnderInfo;
+  /** Why the underground its massing has is not there (T612): it did not weave, or the walk did not reach it and it was taken away (rule 7). */
+  underProblem?: string;
 }
 
 export interface ComplexResult {
   grid: Grid3;
   palette: Record<string, PaletteEntry>;
   info: ComplexInfo;
-  ms: { massing: number; masks: number; wave: number; stitch: number; voxels: number; facades: number; roofs: number; proof: number; total: number };
+  ms: { massing: number; masks: number; wave: number; stitch: number; under: number; voxels: number; facades: number; roofs: number; proof: number; total: number };
   facades: FacadeRun;
   roofs: RoofRun;
   /** The roofs' kinds, building by building (terraces where a stair leads, D7 A). */
@@ -1106,15 +1138,32 @@ export interface ComplexResult {
   coherence?: Coherence;
 }
 
-/** The proof of a seed with the kernel's walk on the final voxels, from outside (D8 A): what the graph reaches, the walk reaches. */
-export function proveComplex(f: Fabric, m: ComplexMassing, reached: Uint8Array, grid: Grid3, palette: Record<string, PaletteEntry>, storey: number): ComplexProof {
+/**
+ * The proof of a seed with the kernel's walk on the final voxels, from outside (D8 A): what the graph reaches, the walk reaches. With its
+ * underground (T612, `under`: its woven bays, the voxels joined under the complex, `base` of them), one walk on the voxels joined, from the
+ * street: the world's cellar rule (`groundOfForm` with the base: every floor under the ground reached from the ground floor) and every bay of
+ * the underground a body stands in reached by the body.
+ */
+export function proveComplex(f: Fabric, m: ComplexMassing, reached: Uint8Array, grid: Grid3, palette: Record<string, PaletteEntry>, storey: number, under?: { fabric: Fabric; base: number }): ComplexProof {
   const t0 = performance.now();
-  const walked = walkIn({ X: grid.X, Y: grid.Y, Z: grid.Z, cells: grid.cells, alphabet: grid.alphabet }, palette, BRICK_VPT, 0, [], 1);
+  const g = { X: grid.X, Y: grid.Y, Z: grid.Z, cells: grid.cells, alphabet: grid.alphabet };
+  const base = under?.base ?? 0;
+  const ground: Ground | undefined = under ? groundOfForm(g, palette, BRICK_VPT, base) : undefined;
+  const walked = walkIn(g, palette, BRICK_VPT, base, [], 1, ground ? { ground } : {});
   const { X, Y, Z } = f;
   const byWalk = new Uint8Array(X * Y * Z);
+  const u = under?.fabric;
+  const byWalkUnder = u ? new Uint8Array(u.X * u.Y * u.Z) : undefined;
   for (const c of walked.celle) {
-    const bx = Math.floor(c.x / BAY), by = Math.floor(c.y / BAY), bz = Math.min(Z - 1, Math.floor(c.z / storey));
-    if (bx >= 0 && by >= 0 && bx < X && by < Y) byWalk[bx + by * X + bz * X * Y] = 1;
+    const bx = Math.floor(c.x / BAY), by = Math.floor(c.y / BAY);
+    if (bx < 0 || by < 0 || bx >= X || by >= Y) continue;
+    // Under the ground (T612): the bay of the underground the feet are in (the flights of a core that goes down are its cellar stair's).
+    if (u && byWalkUnder && c.z < base) {
+      byWalkUnder[bx + by * X + Math.min(u.Z - 1, Math.max(0, Math.floor(c.z / STOREY))) * X * Y] = 1;
+      continue;
+    }
+    const bz = Math.min(Z - 1, Math.max(0, Math.floor((c.z - base) / storey)));
+    byWalk[bx + by * X + bz * X * Y] = 1;
   }
   const wanted = wantedBay(m);
   let both = 0, onlyWalk = 0;
@@ -1129,7 +1178,17 @@ export function proveComplex(f: Fabric, m: ComplexMassing, reached: Uint8Array, 
     else if (b) onlyWalk++;
     if (z === 0 && !a && !b && (p.brick.family === 'room' || p.brick.family === 'corridor') && m.building(x, y) >= 0) groundOut.push(`${x},${y},0 ${p.brick.name}`);
   }
-  return { both, onlyGraph, onlyWalk, groundOut, ms: performance.now() - t0 };
+  if (!u || !byWalkUnder) return { both, onlyGraph, onlyWalk, groundOut, ms: performance.now() - t0 };
+  // Every bay of the underground a body stands in, reached from the street (the cellar rule first: without it nobody goes down).
+  const missing: string[] = [];
+  let down = 0;
+  for (let i = 0; i < u.at.length; i++) {
+    const p = u.set.patterns[u.at[i]];
+    if (!walkable(p)) continue;
+    if (byWalkUnder[i]) down++;
+    else missing.push(`${i % X},${Math.floor(i / X) % Y},${Math.floor(i / (X * Y)) - u.Z} ${p.brick.name}`);
+  }
+  return { both, onlyGraph, onlyWalk, groundOut, under: { both: down, missing, cellar: !!ground?.hole }, ms: performance.now() - t0 };
 }
 
 /**
@@ -1138,7 +1197,7 @@ export function proveComplex(f: Fabric, m: ComplexMassing, reached: Uint8Array, 
  * proved is kept with its problems. Throws if no seed gives a complex at all (the form fails: the place keeps its lot, the world notes the
  * shortfall). A chain the clock cut (a wave out of time, the seeds' time over) says `late` (T617).
  */
-export function buildComplex(mod: ComplexModule, files: Record<string, string>, massingName: string, seed: number, o: { deadline?: number; retries?: number; bare?: boolean; measure?: boolean | 'above'; quarter?: string; props?: Readonly<Partial<Record<BrickProp, PropPiece>>> } = {}): ComplexResult {
+export function buildComplex(mod: ComplexModule, files: Record<string, string>, massingName: string, seed: number, o: { deadline?: number; retries?: number; bare?: boolean; measure?: boolean | 'above'; quarter?: string; props?: Readonly<Partial<Record<BrickProp, PropPiece>>>; under?: boolean } = {}): ComplexResult {
   const t0 = performance.now();
   const until = t0 + (o.deadline ?? COMPLEX_TIME);
   const m = mod.massings.find((x) => x.name === massingName);
@@ -1150,6 +1209,11 @@ export function buildComplex(mod: ComplexModule, files: Record<string, string>, 
   if (xml.length > COMPLEX_LIMITS.program) throw new Error(`il programma della massa ${m.name} è troppo lungo`);
   const set = setOf(mod, files);
   const storey = complexStorey(mod, m);
+  // Its underground (T612): the program of the massing and the module's set of it; never on a complex woven bare (the proof of a massing, of a
+  // typology: what is under the ground is not theirs), nor where the joined grid would pass the world's largest form.
+  const underXml = m.under && mod.under && !o.bare && o.under !== false ? files[mod.dir + m.under] : undefined;
+  const box = complexBox(mod, m);
+  const underSet = underXml !== undefined && box[0] * box[1] * (box[2] + UNDER_BASE) <= FORM_PIECES.cells ? underSetOf(mod, files) : undefined;
   let best: ComplexResult | undefined;
   let bestScore = Infinity;
   const why: string[] = [];
@@ -1165,7 +1229,7 @@ export function buildComplex(mod: ComplexModule, files: Record<string, string>, 
     const s = nextComplexSeed(seed, k);
     tried++;
     const left = () => Math.max(1000, until - performance.now());
-    const ms = { massing: 0, masks: 0, wave: 0, stitch: 0, voxels: 0, facades: 0, roofs: 0, proof: 0, total: 0 };
+    const ms = { massing: 0, masks: 0, wave: 0, stitch: 0, under: 0, voxels: 0, facades: 0, roofs: 0, proof: 0, total: 0 };
     let ta = performance.now();
     let massing: ComplexMassing, buildings: ComplexBuilding[];
     try {
@@ -1200,14 +1264,30 @@ export function buildComplex(mod: ComplexModule, files: Record<string, string>, 
     stitch(fabric, masks, sources, (p, i) => wanted(p, i, massing.X, massing.Y));
     const reached = reachedBays(fabric, sources);
     ms.stitch = performance.now() - ta;
+    // The underground of the seed (T612): its massing from the program on the grid the kernel prepares under the complex, its masks, its wave,
+    // the graph from the tops of its stairs. What does not weave leaves the complex on the ground, and says why (rule 7).
+    ta = performance.now();
+    let under: { um: UnderMassing; fabric: Fabric } | undefined;
+    let underProblem: string | undefined;
+    if (underSet && underXml !== undefined) {
+      try {
+        under = weaveUnderground(underSet, underXml, massing, fabric, s, Math.min(UNDER_TIME, left()));
+      } catch (e) {
+        underProblem = (e as Error).message;
+      }
+    }
+    ms.under = performance.now() - ta;
     // The voxels, the props, the two passes, the stretch and the proof of the seed; `only` the bays whose props may wear a model (T595).
     const dressed = (only?: (bay: number) => boolean): { result: ComplexResult; score: number } => {
       let ta = performance.now();
       const ms2 = { ...ms };
       let facades: FacadeRun = { facades: 0, cells: 0, sheet: { X: 0, Y: 0, Z: 0 }, ms: 0, windows: 0, balconies: 0, failed: 0 };
       let roofs: RoofRun = { plans: [], ms: 0, cells: 0, chimneys: 0, dormers: 0, failed: 0 };
-      // The variants of the set's bricks (T595): drawn after the wave, bay by bay; the same faces, so the same structure.
-      const worn = wearVariants(set, fabric.at, s, quarter?.variants, only);
+      // The variants of the set's bricks (T595): drawn after the wave, bay by bay; the same faces, so the same structure. Never on the bays a
+      // mouth of the underground opens on (T612): they stay the plain bays the mouth was chosen on.
+      const mouths = under ? mouthBays(under.um) : undefined;
+      const may = mouths?.size ? (bay: number) => !mouths.has(bay) && (!only || only(bay)) : only;
+      const worn = wearVariants(set, fabric.at, s, quarter?.variants, may);
       const fab: Fabric = { ...fabric, set: worn.set, at: worn.at };
       const voxels = assemble(fab.set, massing, buildings, fab.at);
       // The props of the bays from their tags (T595): the models of the library in place of the set's, before the passes, as they stood.
@@ -1234,23 +1314,53 @@ export function buildComplex(mod: ComplexModule, files: Record<string, string>, 
         ms2.roofs = performance.now() - ta;
       }
       const coherence = o.measure ? facadeCoherence(voxels.grid, voxels.colours.palette, massing.X, massing.Y, buildings, { from: o.measure === 'above' ? 1 : 0, core: (x, y, z) => CORE_ROLES.has(massing.letter(x, y, z)) }) : undefined;
-      const grid = stretchVoxels(voxels.grid, storey);
       const palette = voxels.colours.palette;
+      // The joints and the earth by column (T612): on the voxels before the stretch the core that goes down, the mouths, the covers; under the
+      // stretched complex the underground, in the columns where something is dug.
+      let grid: Grid3 | undefined;
+      let joint: ReturnType<typeof joinUnder> | undefined;
+      let lost = underProblem;
+      if (under) {
+        const code = (key: string, name: string, colour: string) => voxels.colours.code(key, name, colour);
+        try {
+          joint = joinUnder(voxels.grid, fab, under.fabric, under.um, (b) => structureTable(fab.set, voxels.colours, buildings[b]?.typology), code);
+          grid = stackUnder(stretchVoxels(voxels.grid, storey), under.fabric, under.um, code);
+        } catch (e) {
+          if (joint) undoJoints(voxels.grid, joint.undo);
+          joint = undefined;
+          lost = `i giunti non si fanno: ${(e as Error).message}`;
+        }
+      }
+      grid ??= stretchVoxels(voxels.grid, storey);
       ta = performance.now();
-      const proof = proveComplex(fab, massing, reached, grid, palette, storey);
+      const proof = proveComplex(fab, massing, reached, grid, palette, storey, joint && under ? { fabric: under.fabric, base: UNDER_BASE } : undefined);
+      // An underground the walk does not reach (or the world's cellar rule refuses) is taken away: the complex as it was woven, never worse.
+      // The surface the walk measured with it holds without it: the joints only open what a body crosses (the mouths, the core's flights).
+      if (joint && proof.under && (!proof.under.cellar || proof.under.missing.length)) {
+        lost = proof.under.cellar ? `il cammino non arriva in ${proof.under.missing.length} vani sotto terra (${proof.under.missing.slice(0, 3).join('; ')})` : 'la regola delle cantine non regge';
+        undoJoints(voxels.grid, joint.undo);
+        joint = undefined;
+        delete proof.under;
+        grid = stretchVoxels(voxels.grid, storey);
+      }
       ms2.proof = performance.now() - ta;
-      const record = scaledRecord(withDressed(fabricRecord(fab, massing.building, (b) => buildings[b]?.typology.use ?? 'dwelling', (b) => buildings[b]?.typology.rooms), fab, props), storey);
+      const woven = scaledRecord(withDressed(fabricRecord(fab, massing.building, (b) => buildings[b]?.typology.use ?? 'dwelling', (b) => buildings[b]?.typology.rooms), fab, props), storey);
+      // What stood on the bays of the mouths went with their slab (T612): the record says what is.
+      const open = joint && mouths?.size ? withoutMouths(woven, mouths, massing.X) : { record: woven, dressed: 0, kept: 0 };
+      const record = open.record;
       const info: ComplexInfo = {
         setting: mod.setting,
         massing: m.name,
         ...(quarter ? { quarter: quarter.name } : {}),
-        ...(props ? { props: { dressed: props.dressed.length, kept: props.kept } } : {}),
+        ...(props ? { props: { dressed: props.dressed.length - open.dressed, kept: Math.max(0, props.kept - open.kept) } } : {}),
         ...(worn.worn ? { variants: worn.worn } : {}),
         seed: s,
         storey,
         buildings: buildings.map((b) => ({ typology: b.typology.id, name: b.typology.name, use: b.typology.use, storeys: b.storeys, box: [b.box.x0, b.box.y0, b.box.x1, b.box.y1] })),
         record,
         proof,
+        ...(joint && under ? { under: underInfo(under.um, joint.manholes) } : {}),
+        ...(lost ? { underProblem: lost } : {}),
       };
       ms2.total = performance.now() - t0;
       const result: ComplexResult = { grid, palette, info, ms: ms2, facades, roofs, roofKinds: plans.map((p) => p.kind), tries: w.tries, ...(coherence ? { coherence } : {}) };
@@ -1292,6 +1402,74 @@ export function buildComplex(mod: ComplexModule, files: Record<string, string>, 
   if (late) best.info.late = true;
   best.ms.total = performance.now() - t0;
   return best;
+}
+
+/** The milliseconds the underground of a seed may take to weave (its program and its waves): the complex's own steps come first. */
+export const UNDER_TIME = 4_000;
+
+/** The set of the underground of a module (T612), read once by the print of its files; undefined where it does not read (the complexes go on). */
+const underCache = new Map<number, BrickSet | null>();
+export const complexUnderSet = (mod: ComplexModule, files: Record<string, string>): BrickSet | undefined => underSetOf(mod, files);
+function underSetOf(mod: ComplexModule, files: Record<string, string>): BrickSet | undefined {
+  if (!mod.under) return undefined;
+  const key = hashStr(Object.keys(files).filter((p) => p.endsWith('manifest.json') || p.includes('/under/')).map((p) => `${p}\n${files[p]}`).join('\n'));
+  let got = underCache.get(key);
+  if (got === undefined) {
+    const r = structuralSet(mod.under, files, mod.dir);
+    got = r.set && !r.set.problems.length ? r.set : null;
+    if (underCache.size > 8) underCache.delete(underCache.keys().next().value!);
+    underCache.set(key, got);
+  }
+  return got ?? undefined;
+}
+
+/**
+ * The underground of a seed of a complex (T612): the program of its massing on the grid the kernel prepares (`preparedUnder`, `readUnder`),
+ * the masks, the wave of the set of the underground (the seed's, then two of its own), and the graph from the tops of its stairs, which must
+ * reach every bay a body stands in. Undefined where nothing is dug; throws why it does not hold.
+ */
+export function weaveUnderground(set: BrickSet, xml: string, m: ComplexMassing, surface: Fabric, seed: number, deadline: number = UNDER_TIME): { um: UnderMassing; fabric: Fabric } | undefined {
+  const until = performance.now() + deadline;
+  const um = readUnder(xml, preparedUnder(m, surface), m, seed, deadline);
+  if (!um.dug) return undefined;
+  const masks = underMasks(set, um);
+  let why = '';
+  for (let k = 0; k < 3; k++) {
+    if (k > 0 && performance.now() > until) break;
+    const w = weave(set, masks, um.X, um.Y, um.Z, nextComplexSeed(hash32(seed, 4424), k), Math.max(500, until - performance.now()));
+    if (!w.at) {
+      why = `l'onda del sottosuolo non si chiude (${w.why ?? 'nessun tentativo'})`;
+      continue;
+    }
+    const fabric: Fabric = { set, X: um.X, Y: um.Y, Z: um.Z, at: w.at };
+    const cut = underCut(fabric, um, reachedBays);
+    if (!cut.length) return { um, fabric };
+    why = `nessuna scala porta in ${cut.length} vani sotto terra (${cut.slice(0, 3).join('; ')})`;
+  }
+  throw new Error(why || 'il sottosuolo non si tesse in tempo');
+}
+
+/** The bays of the ground storey a mouth of an underground opens on (T612, `mouthAllowed`): they wear no variant of their brick. */
+function mouthBays(um: UnderMassing): Set<number> {
+  return new Set(um.stairs.filter((s) => s.kind !== 'cellar').flatMap((s) => [s.landing[0] + s.landing[1] * um.X, s.flights[0] + s.flights[1] * um.X]));
+}
+
+/**
+ * The record without the props of the bays a mouth opens on (T612): what stood on their slab went with it (`joinUnder`); and how many of the
+ * props it took that wore a model of the library, how many were the set's.
+ */
+function withoutMouths(r: FabricRecord, mouths: ReadonlySet<number>, X: number): { record: FabricRecord; dressed: number; kept: number } {
+  let dressed = 0, kept = 0;
+  const bays = r.bays.map((b) => {
+    if (!b.props || b.at[2] !== 0 || !mouths.has(b.at[0] + b.at[1] * X)) return b;
+    for (const p of b.props) {
+      if (p.model) dressed++;
+      else kept++;
+    }
+    const { props: _gone, ...rest } = b;
+    return rest;
+  });
+  return { record: dressed + kept ? { ...r, bays } : r, dressed, kept };
 }
 
 /** The massing's letters of a stair core and its turret (the stairwell the measure sets apart, T593). */
@@ -1443,10 +1621,12 @@ function scaledRecord(r: FabricRecord, storey: number): FabricRecord {
  * The function of the room a voxel of a complex stands in (the bay under a body's feet, on its storey), from the record: what the furnishing
  * reads to match the Scenografo's rules by function (`InteriorRule.use`).
  */
-export function roomUseAt(info: Pick<ComplexInfo, 'record' | 'storey'>): (x: number, y: number, z: number) => RoomUse | undefined {
+export function roomUseAt(info: Pick<ComplexInfo, 'record' | 'storey' | 'under'>): (x: number, y: number, z: number) => RoomUse | undefined {
   const byBay = new Map<string, RoomUse>();
   for (const r of info.record.rooms) if (r.use) for (const [bx, by, bz] of r.bays) byBay.set(`${bx},${by},${bz}`, r.use);
-  return (x, y, z) => byBay.get(`${Math.floor(x / BAY)},${Math.floor(y / BAY)},${Math.floor(z / info.storey)}`);
+  // With its underground (T612) the grid starts `base` voxels under the ground: the storeys are counted from the ground, nothing under it.
+  const base = info.under?.base ?? 0;
+  return (x, y, z) => (z < base ? undefined : byBay.get(`${Math.floor(x / BAY)},${Math.floor(y / BAY)},${Math.floor((z - base) / info.storey)}`));
 }
 
 /**
