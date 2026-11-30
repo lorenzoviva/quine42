@@ -69,7 +69,7 @@ Ognuno ha un file in `docs/architettura/` (l'indice con i file sorgente è [`arc
   [partita e viandanti](architettura/partita-viandanti.md) · [corona](architettura/corona.md) ·
   [sala sistemi](architettura/sala-sistemi.md)
 - **Il Concilio e i programmi**: [il Concilio al lavoro](architettura/concilio.md) · [i modelli dell'IA](architettura/gemini.md) ·
-  [MarkovJunior](architettura/markovjunior-modelli.md) · [suono](architettura/suono.md) ·
+  [MarkovJunior](architettura/markovjunior-modelli.md) · [l'assistente dell'editor](architettura/assistente.md) · [suono](architettura/suono.md) ·
   [Lua](architettura/lua-sandbox.md) · [abbonamenti e generazione differita](architettura/abbonamenti.md)
 - **Giocatori e soldi**: [multigiocatore](architettura/multigiocatore.md) · [lobby](architettura/lobby.md) ·
   [account](architettura/account.md) · [carte e crediti](architettura/carte-crediti.md) · [Stripe](architettura/stripe.md) ·

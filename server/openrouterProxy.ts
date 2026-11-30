@@ -101,7 +101,7 @@ const refusal = (status: number, message: string): OpenRouterAnswer => ({ status
 /** The SHA-256 of a key, in hex: the only thing of it that leaves this module. */
 export const keyFingerprint = (key: string): string => createHash('sha256').update(key).digest('hex');
 
-/** The chat body as it goes to OpenRouter, made again from what arrived: a model on the list and the fields a call has, the routing this gate's. */
+/** The chat body as it goes to OpenRouter, made again from what arrived: a model on the list and the fields a call has, the routing this gate's (zero retention kept where asked). */
 export function chatRequest(body: string): { model: string; body: string } | { error: string; status: number } {
   let j: unknown;
   try {
@@ -120,7 +120,9 @@ export function chatRequest(body: string): { model: string; body: string } | { e
     const asked = out.max_tokens;
     out.max_tokens = typeof asked === 'number' && Number.isInteger(asked) && asked > 0 ? Math.min(asked, most) : most;
   }
-  out.provider = { require_parameters: true, data_collection: 'deny' };
+  // Zero retention (T626, ADR-0204) only narrows who may answer: a body that asks it keeps it; nothing else of its routing is kept.
+  const zdr = !!r.provider && typeof r.provider === 'object' && (r.provider as Record<string, unknown>).zdr === true;
+  out.provider = { require_parameters: true, data_collection: 'deny', ...(zdr ? { zdr: true } : {}) };
   return { model: r.model, body: JSON.stringify(out) };
 }
 

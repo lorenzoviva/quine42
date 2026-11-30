@@ -444,6 +444,29 @@ describe('il server vero', () => {
     }
   }, 120000);
 
+  it('V-053 l’assistente dell’editor: spento non c’è; acceso, senza una chiave propria 402 anche con la chiave del server; il prompt è nella build', async () => {
+    const json = { Authorization: 'Bearer vero-alice', 'Content-Type': 'application/json' };
+    const question = JSON.stringify({ prompt: 'Perché?', class: 'object' });
+    expect((await ask('/api/assistant', { method: 'POST', headers: json, body: question })).status).toBe(404);
+    const own = path.join(work, 'universes-assistente');
+    mkdirSync(own, { recursive: true });
+    const labs = createProductionServer({ env: { ...ENV, OPENROUTER_API_KEY: 'sk-or-v1-chiavedelserverfinta', OPENROUTER_TETTO_GIORNALIERO: '1' }, dist, worldProgram: built.world, universesDir: own, accounts, labs: true });
+    await new Promise<void>((r) => labs.server.listen(0, '127.0.0.1', r));
+    const to = (labs.server.address() as AddressInfo).port;
+    try {
+      const r = await ask('/api/assistant', { to, method: 'POST', headers: json, body: question });
+      expect(r.status).toBe(402);
+      expect(JSON.parse(r.text)).toMatchObject({ ok: false, link: true });
+      expect(r.headers['content-security-policy']).toMatch(/connect-src 'self'/);
+      expect((await ask('/api/assistant', { to, method: 'POST', headers: { ...json, Origin: 'https://altro.example' }, body: question })).status).toBe(403);
+      expect((await ask('/api/assistant/altro', { to, method: 'POST', headers: json, body: question })).status).toBe(404);
+    } finally {
+      await labs.stop();
+    }
+    // The server's package has no `universe/`: the editor's section is in its build.
+    expect(readFileSync(built.server, 'utf8')).toContain('## In the editor: you help a player with their program');
+  }, 60000);
+
   describe('sul WebSocket', () => {
     const open = (query: string, o: { origin?: string; host?: string; target?: string } = {}) => new WebSocket(`ws://127.0.0.1:${port}${o.target ?? '/api/session'}${query}`, { origin: o.origin ?? SITE, headers: { Host: o.host ?? 'gioco.example' } });
     const closedBefore = (ws: WebSocket) =>

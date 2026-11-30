@@ -802,4 +802,6 @@ export const UNCOVERED = {
   'V-050': 'il kit non ha la chiave di Anthropic e non esce sulla rete: il varco si prova con Anthropic finto, tests/sicurezza/anthropic.test.ts',
   'V-051': 'un file di spesa rovinato da un crash non si fa da fuori: lo prova tests/sicurezza/registri-spesa.test.ts scrivendo a mano byte nulli e JSON troncato',
   'V-052': 'ciò che porta un corpo si prova sul kernel, nella sandbox e sul server di sessione coi collegamenti finti: tests/sicurezza/portato.test.ts',
+  'V-053': 'il kit non ha chiavi di OpenRouter e non esce sulla rete: la rotta si prova con i fornitori finti e sul server di produzione vero',
+  'V-054': 'il pannello e il diff non ci sono ancora (T629, T630)',
 };

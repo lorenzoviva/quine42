@@ -2698,6 +2698,13 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Da non usare**: «lab» per le pagine dei giocatori nei testi (si dice «laboratori»); «copia» per la carta salvata (è un fork con un id suo)
 - **Fermo**: i parametri `?fork=<universo>/<modello>` e `?card=<id>`, le chiavi `quine:lab:<laboratorio>:<sorgente>` di `localStorage`.
 
+### Assistente dell'editor
+- **Inglese**: `assistant`, `AssistantRequest`, `assistantRequest`, `AssistantAnswer`, `readAssistantAnswer`, `assistantHandler`, `assistantSystem`
+- **Definizione**: il modello che nell'editor MarkovJunior risponde a una domanda del giocatore sul suo programma, con ciò che lui sceglie di allegare (il programma o una parte, la foto 3/4, lo stato del debugger, i voxel, l'errore): una spiegazione e delle **sostituzioni** (`edits`, un testo esatto → un altro) che il giocatore accetta o scarta. La rotta `POST /api/assistant` rifà il corpo dai campi nominati, costruisce il prompt dal seme (lo Scultore del mestiere e la sezione dell'editor) e paga con la chiave di OpenRouter di chi chiede; da soli sul PC anche con le chiavi dell'autore (ADR-0322).
+- **Dove vive**: `server/assistant.ts`, `server/assistantSeed.ts`, `src/mj/assistant.ts`, `universe/prompts/agents/sculptor/editor.md`
+- **Da non usare**: «chat» o «copilota» per l'assistente; «patch» o «diff» per una sostituzione (il diff è come il pannello le mostra)
+- **Fermo**: la rotta `/api/assistant`, i campi del corpo (`prompt`, `class`, `size`, `semantics`, `code`, `part`, `photo`, `state`, `voxels`, `error`, `previous`) e della risposta (`say`, `edits`, `program`).
+
 ### Titolare
 - **Inglese**: `holder`, `cardHolderOf`
 - **Definizione**: di chi è una carta: chi l'ha pagata o, per le comuni, un viandante estratto col seme; dove paga il master (le «spese della partita»), il master.
