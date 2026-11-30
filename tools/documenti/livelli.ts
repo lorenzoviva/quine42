@@ -19,12 +19,22 @@ export const OVERVIEW = 'docs/panoramica.md';
 export const CORE = 'AGENTS.md';
 export const DETAILS = 'docs/architettura-dettagli.md';
 export const DETAILS_DIR = 'docs/architettura';
+export const QUADRO = 'docs/pipeline/quadro.md';
 
 /**
  * Level 1 fits two pages. Measured in characters of the file (link targets included) and in lines: a limit in lines alone is kept
- * by writing longer lines, as the quadro does (60 lines, 25 KB).
+ * by writing longer lines, as the quadro once did (60 lines, 25 KB).
  */
 export const OVERVIEW_LIMITS = { chars: 10_000, lines: 120 };
+
+/**
+ * The orchestrator's quadro (P5 of T524, ADR-0312): measured in characters as well as lines, so a snapshot never grows into a diary
+ * by stretching lines under 75.
+ */
+export const QUADRO_LIMITS = { chars: 10_000, lines: 75 };
+
+/** A task number such as T524 or T50a: never in level 1 (overview) nor in level 2 (core, answer 7A of D/T524). */
+export const TASK_REF = /\bT\d{2,4}[a-z]?\b/;
 
 /** Each entry of the core's subsystem index stays on a single line of at most this many characters (P1 of T524, ADR-0266). */
 export const CORE_INDEX_LINE_LIMIT = 300;
@@ -67,7 +77,7 @@ export const DOC_LEVELS: DocEntry[] = [
   { path: 'docs/pipeline/orchestrazione.md', level: 'register', readers: "il diario dell'orchestratore: si cerca" },
   { path: 'docs/pipeline/consumi.jsonl', level: 'register', readers: 'i consumi dei task, per le stime' },
   { path: 'docs/pipeline/domande', level: 'register', readers: "le domande per l'autore; l'elenco è aperte.md" },
-  { path: 'docs/README.md', level: 'detail', readers: 'le metodologie di prima e dove sono finiti i file storici' },
+  { path: 'docs/README.md', level: 'detail', readers: 'la mappa dei livelli e dove sono finiti i file storici' },
   { path: 'docs/conversazioni.md', level: 'detail', readers: 'il censimento delle chiamate ai modelli' },
   { path: 'docs/glossario-censimento.md', level: 'register', readers: 'derivato: tools/glossario/glossario.mjs' },
   { path: 'docs/lingue-censimento.md', level: 'register', readers: 'derivato, un censimento' },
@@ -102,20 +112,31 @@ export interface Link {
   line: number;
 }
 
-/** The links of a Markdown text that point inside the repository (not to a site, not to an address). */
+/** The links of a Markdown text that point inside the repository (not to a site, not to an address), skipping fenced code blocks. */
 export function linksOf(text: string): Link[] {
   const links: Link[] = [];
-  text.split('\n').forEach((line, i) => {
-    for (const m of line.matchAll(/\]\(([^)\s]+)\)/g)) {
-      if (/^[a-z]+:/i.test(m[1])) continue;
-      links.push({ href: m[1], line: i + 1 });
-    }
-  });
+  let fence = '';
+  text
+    .replace(/\r/g, '')
+    .split('\n')
+    .forEach((line, i) => {
+      const open = /^\s*(`{3,}|~{3,})/.exec(line);
+      if (open) {
+        if (!fence) fence = open[1][0].repeat(open[1].length);
+        else if (open[1][0] === fence[0] && open[1].length >= fence.length) fence = '';
+        return;
+      }
+      if (fence) return;
+      for (const m of line.matchAll(/\]\(([^)\s]+)\)/g)) {
+        if (/^[a-z]+:/i.test(m[1])) continue;
+        links.push({ href: m[1], line: i + 1 });
+      }
+    });
   return links;
 }
 
 /** The links of a file that lead nowhere: a missing file, or a missing anchor in a Markdown file. */
-export function brokenLinks(root: string, file: string): string[] {
+export function brokenLinks(root: string, file: string, anchorCache?: Map<string, Set<string>>): string[] {
   const text = fs.readFileSync(path.join(root, file), 'utf8');
   const broken: string[] = [];
   for (const { href, line } of linksOf(text)) {
@@ -126,11 +147,39 @@ export function brokenLinks(root: string, file: string): string[] {
       broken.push(`${file}:${line}: ${href} non esiste`);
       continue;
     }
-    if (anchor && rel.endsWith('.md') && !anchorsOf(fs.readFileSync(abs, 'utf8')).has(anchor)) {
-      broken.push(`${file}:${line}: ${href} non ha l'ancora #${anchor}`);
+    if (anchor && rel.endsWith('.md')) {
+      let anchors = anchorCache?.get(abs);
+      if (!anchors) {
+        anchors = anchorsOf(fs.readFileSync(abs, 'utf8'));
+        anchorCache?.set(abs, anchors);
+      }
+      if (!anchors.has(anchor)) broken.push(`${file}:${line}: ${href} non ha l'ancora #${anchor}`);
     }
   }
   return broken;
+}
+
+/** Every Markdown file belonging to the entries of `DOC_LEVELS` at the given level, sorted and deduplicated. */
+export function levelFiles(root: string, level: DocLevel): string[] {
+  const seen = new Set<string>();
+  const collect = (rel: string) => {
+    const abs = path.join(root, rel);
+    if (!fs.existsSync(abs)) return;
+    const stat = fs.statSync(abs);
+    if (stat.isFile()) {
+      if (rel.endsWith('.md')) seen.add(rel);
+      return;
+    }
+    for (const d of fs.readdirSync(abs, { withFileTypes: true })) {
+      const child = path.posix.join(rel, d.name);
+      if (d.isDirectory()) collect(child);
+      else if (d.name.endsWith('.md')) seen.add(child);
+    }
+  };
+  for (const entry of DOC_LEVELS) {
+    if (entry.level === level) collect(entry.path);
+  }
+  return [...seen].sort();
 }
 
 /** The text of a `## ` section, without its heading, up to the next `## `. */
@@ -174,20 +223,28 @@ export function coreRuleIds(core: string): string[] {
   return coreRules(core).map((r) => r.id);
 }
 
-/** What breaks the ratchet of the core: AGENTS.md over its bytes, a rule over its characters (CORE_LIMITS). Empty when it holds. */
+/** What breaks the ratchet and rules of the core: AGENTS.md over its bytes, a rule over its characters, or any task number (CORE_LIMITS, answer 7A). */
 export function coreProblems(core: string): string[] {
+  const clean = core.replace(/\r/g, '');
   const problems: string[] = [];
-  const bytes = new TextEncoder().encode(core.replace(/\r/g, '')).length;
+  const bytes = new TextEncoder().encode(clean).length;
   if (bytes > CORE_LIMITS.bytes) {
     problems.push(`${CORE} ha ${bytes} byte, più dei ${CORE_LIMITS.bytes} del suo tetto: sposta nei dettagli il «come» di qualcosa`);
   }
-  for (const rule of coreRules(core)) {
+  for (const rule of coreRules(clean)) {
     if (rule.chars > CORE_LIMITS.rule) {
       problems.push(
         `${CORE}:${rule.line}: la regola ${rule.id} ha ${rule.chars} caratteri, più di ${CORE_LIMITS.rule}: funzioni, file e casi vanno nella sezione dei dettagli`,
       );
     }
   }
+  const taskRe = new RegExp(TASK_REF.source, 'g');
+  clean.split('\n').forEach((line, i) => {
+    const visible = line.replace(/\]\([^)]*\)/g, ']');
+    for (const m of visible.matchAll(taskRe)) {
+      problems.push(`${CORE}:${i + 1}: nomina un task (${m[0]}): il nucleo cita solo gli ADR`);
+    }
+  });
   return problems;
 }
 
@@ -330,10 +387,14 @@ export function coreDetailRefs(core: string): CoreDetailRef[] {
   return refs;
 }
 
-/** Everything wrong with the core's links and `→ <id>.md` pointers to the detail files. */
+/** Everything wrong with level 2 links (AGENTS.md, CLAUDE.md, GEMINI.md) and the core's `→ <id>.md` pointers to detail files. */
 export function coreLinkProblems(root: string): string[] {
+  const cache = new Map<string, Set<string>>();
+  const problems: string[] = [];
+  for (const file of levelFiles(root, 'core')) {
+    problems.push(...brokenLinks(root, file, cache));
+  }
   const core = fs.readFileSync(path.join(root, CORE), 'utf8');
-  const problems = [...brokenLinks(root, CORE)];
   for (const { href, line } of linksOf(core)) {
     if (href.startsWith(`${DETAILS}#`)) {
       problems.push(`${CORE}:${line}: ${href} punta all'ancora invece del file in ${DETAILS_DIR}/`);
@@ -349,9 +410,34 @@ export function coreLinkProblems(root: string): string[] {
   return problems;
 }
 
+/** Broken links across every Markdown document at level 3 (detail) in `DOC_LEVELS` (P5 of T524, ADR-0312). */
+export function level3LinkProblems(root: string): string[] {
+  const cache = new Map<string, Set<string>>();
+  const problems: string[] = [];
+  for (const file of levelFiles(root, 'detail')) {
+    problems.push(...brokenLinks(root, file, cache));
+  }
+  return problems;
+}
+
+/** Everything wrong with the orchestrator's quadro: over its character or line limit (P5 of T524, ADR-0312). */
+export function quadroProblems(text: string): string[] {
+  const clean = text.replace(/\r/g, '');
+  const chars = [...clean].length;
+  const lines = clean ? clean.replace(/\n$/, '').split('\n').length : 0;
+  const problems: string[] = [];
+  if (chars > QUADRO_LIMITS.chars) {
+    problems.push(`${QUADRO} ha ${chars} caratteri, più dei ${QUADRO_LIMITS.chars} del suo tetto (riscrivi, non aggiungere)`);
+  }
+  if (lines > QUADRO_LIMITS.lines) {
+    problems.push(`${QUADRO} ha ${lines} righe, più delle ${QUADRO_LIMITS.lines} del suo tetto`);
+  }
+  return problems;
+}
+
 /** What says the state of a day, which level 1 never says: a task, a version. */
 export const VOLATILE = [
-  { what: 'un task', re: /\bT\d{2,3}[a-z]?\b/ },
+  { what: 'un task', re: TASK_REF },
   { what: 'una versione', re: /\b\d+\.\d+\.\d+\b/ },
 ];
 

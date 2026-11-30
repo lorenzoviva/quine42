@@ -1,7 +1,8 @@
 // The documentation in levels (T524, ADR-0266): level 1 fits two pages, says no state of the day, reaches every link, has a line
 // for every inviolable rule of the core and a link for every subsystem file of the details; every document at the top of docs/ has a level;
-// the core stays within its ratchet and each of its rules within its characters (T580); the details live in one file per subsystem while the
-// index preserves every old anchor and leads to its file (T581, ADR-0311).
+// the core stays within its ratchet, each rule within its characters and with no task numbers (T580, T582); the details live in one file
+// per subsystem while the index preserves every old anchor and leads to its file (T581, ADR-0311); links across levels 2 and 3 and the
+// orchestrator's quadro stay within their limits (T582, ADR-0312).
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -12,6 +13,8 @@ import {
   CORE_LIMITS,
   DETAILS,
   DETAILS_DIR,
+  QUADRO,
+  QUADRO_LIMITS,
   anchorsOf,
   brokenLinks,
   coreDetailRefs,
@@ -25,10 +28,13 @@ import {
   detailIndexEntries,
   detailProblems,
   importOrderProblems,
+  level3LinkProblems,
+  levelFiles,
   linksOf,
   overviewLoadingProblems,
   overviewProblems,
   overviewRuleIds,
+  quadroProblems,
   sectionOf,
   slugOf,
   unlevelled,
@@ -50,16 +56,33 @@ describe('i livelli della documentazione', () => {
     expect(coreIndexProblems(fs.readFileSync(path.join(ROOT, CORE), 'utf8'))).toEqual([]);
   });
 
-  it(`il nucleo sta nel suo tetto a cricchetto (${CORE_LIMITS.bytes / 1024} KB) e ogni regola in ${CORE_LIMITS.rule} caratteri`, () => {
+  it(`il nucleo sta nel suo tetto a cricchetto (${CORE_LIMITS.bytes / 1024} KB), ogni regola in ${CORE_LIMITS.rule} caratteri e senza numeri di task`, () => {
     expect(coreProblems(fs.readFileSync(path.join(ROOT, CORE), 'utf8'))).toEqual([]);
   });
 
-  it('i link e i rimandi del nucleo arrivano ai file dei dettagli', () => {
+  it('i link dei documenti di livello 2 e i rimandi del nucleo arrivano a file e ancore esistenti', () => {
     expect(coreLinkProblems(ROOT)).toEqual([]);
   });
 
   it(`i dettagli vivono in ${DETAILS_DIR}/<nome>.md, ${DETAILS} è l'indice con le ancore di prima e nessun link è rotto`, () => {
     expect(detailProblems(ROOT)).toEqual([]);
+  });
+
+  it('i link di tutti i documenti di livello 3 arrivano a file e ancore esistenti', () => {
+    expect(levelFiles(ROOT, 'detail').length).toBeGreaterThanOrEqual(90);
+    expect(level3LinkProblems(ROOT)).toEqual([]);
+  });
+
+  it(`il quadro dell'orchestratore sta entro ${QUADRO_LIMITS.chars} caratteri e ${QUADRO_LIMITS.lines} righe`, () => {
+    expect(quadroProblems(fs.readFileSync(path.join(ROOT, QUADRO), 'utf8'))).toEqual([]);
+  });
+
+  it("l'indice degli ADR arriva a ogni file nominato e stato.md rimanda al quadro e alle fasi", () => {
+    expect(brokenLinks(ROOT, 'docs/adr/README.md')).toEqual([]);
+    const stato = fs.readFileSync(path.join(ROOT, DETAILS_DIR, 'stato.md'), 'utf8');
+    const hrefs = linksOf(stato).map((l) => l.href);
+    expect(hrefs).toContain('../pipeline/quadro.md');
+    expect(hrefs).toContain('../fasi.md');
   });
 
   it('i link di prima con architettura-dettagli.md#<ancora> arrivano ancora alla riga del loro file', () => {
@@ -101,11 +124,11 @@ describe('ciò che i controlli leggono', () => {
     expect([...anchors]).toEqual(['stack', 'stack-e-persistenza', 'più-giù']);
   });
 
-  it('i link verso un sito non contano, quelli del repository sì, con la loro riga', () => {
-    const links = linksOf('[a](https://x.org) [b](../AGENTS.md#regole)\n[c](design/)');
+  it('i link verso un sito non contano, quelli del repository sì, con la loro riga, esclusi i blocchi di codice', () => {
+    const links = linksOf('[a](https://x.org) [b](../AGENTS.md#regole)\n```md\n[finto](non-esiste.md)\n```\n[c](design/)');
     expect(links).toEqual([
       { href: '../AGENTS.md#regole', line: 1 },
-      { href: 'design/', line: 2 },
+      { href: 'design/', line: 5 },
     ]);
   });
 
@@ -148,6 +171,26 @@ describe('ciò che i controlli leggono', () => {
     expect(coreProblems(at.replace(/\n/g, '\r\n'))).toEqual([]);
     expect(coreProblems(`${at}a`)).toEqual([expect.stringContaining(`${CORE_LIMITS.bytes + 1} byte`)]);
     expect(coreProblems('è'.repeat(CORE_LIMITS.bytes / 2 + 1))).toHaveLength(1);
+  });
+
+  it('il nucleo rifiuta i numeri di task ma ammette gli ADR, i segnaposto e i tasti', () => {
+    expect(coreProblems('Usa `task/<Txx>`, il tasto T, ADR-0266 e `127.0.0.1`.\n')).toEqual([]);
+    expect(coreProblems('Fatto in T524 e T50a.\n')).toEqual([
+      `${CORE}:1: nomina un task (T524): il nucleo cita solo gli ADR`,
+      `${CORE}:1: nomina un task (T50a): il nucleo cita solo gli ADR`,
+    ]);
+  });
+
+  it('il quadro si misura in caratteri e in righe, con LF o CRLF', () => {
+    const ok = `${'a'.repeat(50)}\n`.repeat(QUADRO_LIMITS.lines);
+    expect(quadroProblems(ok)).toEqual([]);
+    expect(quadroProblems(ok.replace(/\n/g, '\r\n'))).toEqual([]);
+    expect(quadroProblems(`${ok}riga in più\n`)).toEqual([
+      expect.stringContaining(`${QUADRO_LIMITS.lines + 1} righe`),
+    ]);
+    expect(quadroProblems('è'.repeat(QUADRO_LIMITS.chars + 1))).toEqual([
+      expect.stringContaining(`${QUADRO_LIMITS.chars + 1} caratteri`),
+    ]);
   });
 
   it('un task o una versione sono stati del giorno, il resto no', () => {

@@ -96,7 +96,7 @@ la regola nel nucleo, il meccanismo nei dettagli.
 | una regola inviolabile nuova o cambiata | il nucleo, un ADR, **la sua riga nella panoramica**, nello stesso ordine | `tests/documenti.test.ts` |
 | un documento nuovo in cima a `docs/` | la sua voce in `DOC_LEVELS` (`tools/documenti/livelli.ts`) con il livello e chi lo legge | `tests/documenti.test.ts` |
 | un nome nuovo | il glossario | `tests/glossario.test.ts` |
-| uno stato (versione, task, crediti, fase) | il quadro, le fasi, il backlog; **mai** il livello 1, e con P5 nemmeno il nucleo | `tests/documenti.test.ts` (livello 1) |
+| uno stato (versione, task, crediti, fase) | il quadro, le fasi, il backlog; **mai** il livello 1, e con P5 niente task nemmeno nel nucleo | `tests/documenti.test.ts` (livelli 1 e 2) |
 | una decisione | un ADR e la sua riga nell'indice, con lo stato in poche parole | la revisione |
 | la panoramica stessa | chi cambia il disegno d'insieme (uno strato, un modo di lavorare); l'autore la rilegge quando vuole | — |
 
@@ -114,9 +114,11 @@ Fatti nella catena: le righe dell'indice entro 300 caratteri (P1); il tetto del 
 task della catena abbassano e nessun altro alza: chi ha bisogno di spazio sposta qualcosa al livello 3), e ogni regola entro 600 caratteri
 (P3, `coreProblems`, ADR-0303); i dettagli in un file per sottosistema (`docs/architettura/<ancora>.md`) con `architettura-dettagli.md` come
 indice che conserva tutte le ancore di prima e i link controllati del nucleo, dell'indice e di tutti i file dei dettagli (P4, `detailProblems`,
-`coreLinkProblems`, ADR-0311); chi carica la panoramica (P7, `overviewLoadingProblems`: import in `CLAUDE.md` e `GEMINI.md` prima del nucleo,
-rimando in `orchestra.md` e `pianifica.md`, più il prompt e la traccia della pipeline). Da fare: i link degli altri documenti di livello 3,
-niente numeri di task nel nucleo, il quadro misurato in caratteri.
+`coreLinkProblems`, ADR-0311); niente numeri di task nel nucleo (`TASK_REF` in `coreProblems`), i link di tutti i documenti di livello 2 e 3
+(`coreLinkProblems`, `level3LinkProblems`), il quadro misurato in caratteri e righe (`QUADRO_LIMITS`, `quadroProblems`), `stato.md` come
+rimando, `docs/README.md` ridotto alla mappa e all'archivio e l'indice degli ADR asciugato (P5, ADR-0312); chi carica la panoramica (P7,
+`overviewLoadingProblems`: import in `CLAUDE.md` e `GEMINI.md` prima del nucleo, rimando in `orchestra.md` e `pianifica.md`, più il prompt e
+la traccia della pipeline).
 
 ### 2.3 Che cosa cambia per gli agenti
 

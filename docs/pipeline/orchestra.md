@@ -97,7 +97,7 @@ La **priorità 0** è riservata alle richieste urgenti dell'autore e alle correz
    commit di merge: **il blocco del task non lo aggiorni tu**, e gli agenti non toccano più il backlog. Se restano conflitti, crea un task
    «Integrare Txx» che nel suo worktree fa `git merge task/Txx`, risolve (due aggiunte nello stesso punto restano entrambe), fa girare test e
    typecheck e committa; poi integri quel task e `integra Txx` toglie worktree e branch di Txx.
-7. **Il quadro** (`docs/pipeline/quadro.md`): una fotografia dello stato, **sotto le 75 righe**, che chi ti sostituisce legge per
+7. **Il quadro** (`docs/pipeline/quadro.md`): una fotografia dello stato, **sotto le 75 righe e i 10 000 caratteri**, che chi ti sostituisce legge per
    primo. Ha sempre queste sezioni: Stato attuale, Pronti e priorità, Attese dall'autore, Regole attive, Ultime 2 epoche. **Riscrivi, non aggiungere**:
    ciò che non vale più sparisce, gli eventi stanno nel diario (`orchestrazione.md`). Aggiornalo nel turno stesso di ogni decisione che conta:
    nessuno ti avvisa più prima che la conversazione finisca, e un'epoca può chiudersi al turno dopo.
