@@ -291,7 +291,8 @@ describe('nel mondo: il quartiere di una regione (T595)', () => {
     const s = k.chunks.get('20,24')!.plan!.structures![0];
     expect(s).toMatchObject({ complex: 'lot', quarter: chosen });
     const sid = k.ecs.query('structure', 'form').find((id) => k.ecs.get(id, 'chunk').key === '20,24')!;
-    expect(k.ecs.get(sid, 'form').model).toBe(complexModelId('aurora', 'lot', chosen));
+    // With the piece of the world's networks (T613), within those aurora's set digs (T614: none, its cellars only).
+    expect(k.ecs.get(sid, 'form').model).toBe(complexModelId('aurora', 'lot', chosen, { sewer: [] }));
     expect(k.repo.log().some((c) => /quartiere/.test(c.message))).toBe(true);
     // The next place of the region reads it: no other call.
     expect(await k.planAhead(21, 24)).toBe('nuovo');

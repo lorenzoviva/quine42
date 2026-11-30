@@ -2830,5 +2830,15 @@
         "villetta": 1
       }
     }
-  ]
+  ],
+  "underPremises": {
+    "nets": [
+      "cellar",
+      "sewer",
+      "metro"
+    ],
+    "cellars": {
+      "min": 0.4
+    }
+  }
 }

@@ -43,7 +43,7 @@ import { facadeCoherence, type Coherence } from './coherence';
 import { groundOfForm, walkIn, type Ground } from './forms';
 import { MAX_PLANETS } from './nature';
 import { PIECE_MARK, pieceCode, type UnderPiece } from './undernet';
-import { UNDER_BASE, fedFloors, joinUnder, preparedUnder, programLetters, readUnder, stackUnder, underCut, underInfo, underMasks, undoJoints, type UnderAsk, type UnderInfo, type UnderMassing } from './complexunder';
+import { UNDER_BASE, askWithin, fedFloors, joinUnder, underNetsOf, preparedUnder, programLetters, readUnder, stackUnder, underCut, underInfo, underMasks, undoJoints, type UnderAsk, type UnderInfo, type UnderMassing } from './complexunder';
 
 // ---------------------------------------------------------------- the format: massings and typologies beside the set (D9)
 
@@ -138,6 +138,40 @@ export const PREMISE_RANGE: Readonly<Record<(typeof PREMISE_KEYS)[number], { lo:
   touching: { lo: 0, hi: 1, whole: false },
   green: { lo: 0, hi: 1, whole: false },
 };
+
+/** The networks under the ground an underground may dig (T614): the cellars under the cores, the sewers, the metro (or what a setting makes of it). */
+export const UNDER_KINDS = ['cellar', 'sewer', 'metro'] as const;
+export type UnderKind = (typeof UNDER_KINDS)[number];
+
+/**
+ * The author's premises for the undergrounds of a universe (T614, U4 of docs/design/sottosuolo-a-blocchi.md; D4 A and D5 A to T598), beside
+ * the massings' (`underPremises` of the module of the set): the networks its programs of the underground may dig (`nets`: never another one),
+ * and `cellars`, the share of the stair cores of the ground storey that go down to a cellar, on average over the seeds of proof
+ * (`proveUnder`, massing.ts). What every program of the underground of the module keeps, the seed's and the Architect's.
+ */
+export interface UnderPremises {
+  nets: UnderKind[];
+  cellars?: PremiseBound;
+}
+
+/** What is wrong with the premises of the undergrounds (rule 2): the networks known and once each, the share of the cellars 0-1. */
+export function underPremisesErrors(raw: unknown, at = 'underPremises'): string[] {
+  if (!isObj(raw)) return [`${at}: un oggetto { nets, cellars? }`];
+  const out: string[] = [];
+  for (const k of Object.keys(raw)) if (k !== 'nets' && k !== 'cellars') out.push(`${at}: ${k} non è una premessa del sottosuolo (nets, cellars)`);
+  const nets = raw.nets;
+  if (!Array.isArray(nets) || nets.some((n) => !(UNDER_KINDS as readonly unknown[]).includes(n)) || new Set(nets).size !== nets.length) out.push(`${at}.nets: le reti che il sottosuolo scava, una volta ciascuna fra ${UNDER_KINDS.join(', ')}`);
+  const c = raw.cellars;
+  if (c !== undefined) {
+    if (!isObj(c) || Object.keys(c).some((x) => x !== 'min' && x !== 'max') || (c.min === undefined && c.max === undefined)) out.push(`${at}.cellars: { min, max }, almeno uno`);
+    else {
+      for (const side of ['min', 'max'] as const) if (c[side] !== undefined && (typeof c[side] !== 'number' || !Number.isFinite(c[side]) || (c[side] as number) < 0 || (c[side] as number) > 1)) out.push(`${at}.cellars.${side}: un numero da 0 a 1`);
+      if (typeof c.min === 'number' && typeof c.max === 'number' && c.min > c.max) out.push(`${at}.cellars: min oltre max`);
+      if (Array.isArray(nets) && !nets.includes('cellar') && typeof c.min === 'number' && c.min > 0) out.push(`${at}.cellars: delle cantine senza la rete delle cantine (nets)`);
+    }
+  }
+  return out;
+}
 
 /** What is wrong with premises (rule 2): known keys, bounds in their range, the min under the max. */
 export function premisesErrors(raw: unknown, at = 'premises'): string[] {
@@ -285,7 +319,7 @@ export const ROOF_SHAPES = ['pitched', 'hipped', 'dome'] as const;
 export const PLINTHS = ['basalt', 'rusticated', 'stone', 'brick', 'none'] as const;
 
 const NAME_RE = /^[a-z0-9][a-z0-9-]{0,39}$/;
-const MASSING_PROGRAM_RE = /^massings\/[a-z0-9][a-z0-9-]{0,39}\.xml$/;
+export const MASSING_PROGRAM_RE = /^massings\/[a-z0-9][a-z0-9-]{0,39}\.xml$/;
 const HEX = /^[0-9a-f]{6}$/i;
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 const oneOf = <T extends string | number>(list: readonly T[], v: unknown): v is T => (list as readonly unknown[]).includes(v);
@@ -475,7 +509,7 @@ export function quartersErrors(raw: unknown, massings: readonly string[], typolo
 }
 
 /** What is wrong with the complexes a manifest says: its massings and typologies, and the storey of its set (`bricks.storey`). */
-export function complexErrors(m: { bricks?: unknown; massings?: unknown; typologies?: unknown; premises?: unknown; quarters?: unknown; under?: unknown }): string[] {
+export function complexErrors(m: { bricks?: unknown; massings?: unknown; typologies?: unknown; premises?: unknown; quarters?: unknown; under?: unknown; underPremises?: unknown }): string[] {
   const out: string[] = [];
   if (m.quarters !== undefined) {
     if (m.massings === undefined) out.push('quarters sta accanto a massings: i quartieri scelgono fra le masse e le tipologie del modulo');
@@ -498,6 +532,11 @@ export function complexErrors(m: { bricks?: unknown; massings?: unknown; typolog
   if (m.massings !== undefined) out.push(...massingsErrors(m.massings));
   // The underground of a massing (T612) is woven with the module's set of the underground.
   if (Array.isArray(m.massings) && m.under === undefined && m.massings.some((x) => isObj(x) && x.under !== undefined)) out.push('massings[].under vuole il set del sottosuolo del modulo (under), accanto a bricks');
+  // The author's premises for the undergrounds (T614) stand beside the set of the underground.
+  if (m.underPremises !== undefined) {
+    if (m.under === undefined) out.push('underPremises sta accanto a under: le premesse dei sottosuoli del modulo');
+    out.push(...underPremisesErrors(m.underPremises));
+  }
   if (m.typologies !== undefined) out.push(...typologiesErrors(m.typologies));
   if ((m.massings === undefined) !== (m.typologies === undefined)) out.push('massings e typologies vanno insieme: la massa sceglie fra le tipologie');
   const storey = isObj(m.bricks) ? m.bricks.storey : undefined;
@@ -521,6 +560,8 @@ export interface ComplexModule {
   premises?: MassingPremises;
   /** The quarters of the module (T595): the concentrations its regions choose among. */
   quarters: QuarterSpec[];
+  /** The author's premises for its undergrounds (T614): the networks they may dig, the share of the cores with a cellar. */
+  underPremises?: UnderPremises;
   /**
    * The set of its underground (T611, ADR-0306), where it holds (`underSetErrors`): the massings with a program of the underground weave it
    * under their complexes (T612). One that does not hold leaves the complexes as they were.
@@ -545,7 +586,7 @@ export function complexModules(files: FileMap): ComplexModule[] {
     const spec = raw.bricks as unknown as BrickSetSpec;
     const storey = typeof (raw.bricks as Record<string, unknown>).storey === 'number' ? ((raw.bricks as Record<string, unknown>).storey as number) : STOREY;
     const under = raw.under !== undefined && !underSetErrors(raw).length ? (raw.under as unknown as BrickSetSpec) : undefined;
-    out.push({ id: String(raw.id), dir: path.slice(0, -'manifest.json'.length), setting: spec.setting, spec, massings: raw.massings as MassingSpec[], typologies: raw.typologies as TypologySpec[], storey, ...(isObj(raw.premises) ? { premises: raw.premises as MassingPremises } : {}), quarters: Array.isArray(raw.quarters) ? (raw.quarters as QuarterSpec[]) : [], ...(under ? { under } : {}) });
+    out.push({ id: String(raw.id), dir: path.slice(0, -'manifest.json'.length), setting: spec.setting, spec, massings: raw.massings as MassingSpec[], typologies: raw.typologies as TypologySpec[], storey, ...(isObj(raw.premises) ? { premises: raw.premises as MassingPremises } : {}), quarters: Array.isArray(raw.quarters) ? (raw.quarters as QuarterSpec[]) : [], ...(under ? { under } : {}), ...(under && isObj(raw.underPremises) ? { underPremises: raw.underPremises as unknown as UnderPremises } : {}) });
   }
   return out;
 }
@@ -1066,7 +1107,8 @@ export function assemble(set: BrickSet, m: ComplexMassing, buildings: readonly C
  * What the builder makes, as a number: raised when a change of this file, of the two passes or of the set's reading changes the voxels of a
  * complex, so a form kept before (the page's cache on disk, ADR-0108) is made again; it is in the key of every complex's form (`formKey`).
  */
-export const COMPLEX_VERSION = 5;
+// 6 since T614: a core under the top of its stair goes down with the set's segment of a storey (`UnderCore.segment`).
+export const COMPLEX_VERSION = 6;
 
 /** The milliseconds a complex may take, all its seeds together (the world's longest form, `MAX_FORM_TIME`). */
 export const COMPLEX_TIME = 30_000;
@@ -1128,6 +1170,11 @@ export interface ComplexInfo {
   under?: UnderInfo;
   /** Why the underground its massing has is not there (T612): it did not weave, or the walk did not reach it and it was taken away (rule 7). */
   underProblem?: string;
+  /**
+   * What the program of the underground dug at this seed (T614, what `proveUnder` measures against the author's premises): the cores of the
+   * ground storey that could go down, the cellars, whether a sewer and a line were dug. Absent where the massing has no underground.
+   */
+  underDug?: { cores: number; cellars: number; sewer: boolean; metro: boolean };
   /**
    * What the world's networks offered the complex that it did not dig (T613, U3; ADR-0316): `sewer` (no stair reaches its backbone), `metro`
    * (the line found no station), `metro-crossing` (a second line through the block); the shortfalls where a network renounces (ADR-0130).
@@ -1229,7 +1276,10 @@ export function buildComplex(mod: ComplexModule, files: Record<string, string>, 
   const box = complexBox(mod, m);
   const underSet = underXml !== undefined && box[0] * box[1] * (box[2] + UNDER_BASE) <= FORM_PIECES.cells ? underSetOf(mod, files) : undefined;
   // The world's piece of its networks (T613, U3; undernet.ts): where the world says none, as before them, the metro along x under a block.
-  const ask: UnderAsk | undefined = o.net ?? (m.ground === 'block' ? { metro: 0 } : undefined);
+  // Within the networks the module's set of the underground has (T614): the world offers no other.
+  const asked: UnderAsk | undefined = o.net ?? (m.ground === 'block' ? { metro: 0 } : undefined);
+  const nets = underNetsOf(mod.under);
+  const ask: UnderAsk | undefined = asked ? askWithin(asked, nets) : !nets.sewer ? { sewer: [] } : undefined;
   let best: ComplexResult | undefined;
   let bestScore = Infinity;
   const why: string[] = [];
@@ -1291,12 +1341,14 @@ export function buildComplex(mod: ComplexModule, files: Record<string, string>, 
     ta = performance.now();
     let under: { um: UnderMassing; fabric: Fabric } | undefined;
     let underProblem: string | undefined;
+    let dug: ComplexInfo['underDug'];
     // What the world offered and is not dug (T613): the piece's own renounce (two lines crossing), what the program left out.
-    let renounced: string[] = [...(o.net?.renounced ?? [])];
+    let renounced: string[] = [...(ask?.renounced ?? [])];
     if (underSet && underXml !== undefined) {
       try {
         const woven = weaveUnderground(underSet, underXml, massing, fabric, s, Math.min(UNDER_TIME, left()), ask);
         renounced = [...renounced, ...woven.um.dropped];
+        dug = { cores: woven.um.cores, cellars: woven.um.nets.cellars, sewer: woven.um.nets.sewer, metro: woven.um.nets.metro };
         if (woven.fabric) under = { um: woven.um, fabric: woven.fabric };
       } catch (e) {
         underProblem = (e as Error).message;
@@ -1388,6 +1440,7 @@ export function buildComplex(mod: ComplexModule, files: Record<string, string>, 
         proof,
         ...(joint && under ? { under: underInfo(under.um, joint.manholes, fed) } : {}),
         ...(lost ? { underProblem: lost } : {}),
+        ...(dug ? { underDug: dug } : {}),
         ...(renounced.length ? { renounced } : {}),
       };
       ms2.total = performance.now() - t0;

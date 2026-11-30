@@ -1,0 +1,18 @@
+<!-- Brick "fogna-t" of the structural set of the underground of steampunk (T611): 1 × 1 × 1 bays of 32 × 32 × 32 voxels,
+     written by tools/bricks/seme.ts from its builder (tools/bricks/under.ts); B is the air. The kernel runs it and reads its faces. -->
+<sequence values="BoaR" size="32 32 32" name="fogna-t">
+  <color symbol="o" value="6e3a2c" name="mattoni"/>
+  <color symbol="a" value="3f5040" name="acqua di fogna"/>
+  <color symbol="R" value="b87333" name="tubi di rame"/>
+  <box at="15.5 15.5 0" size="32 32 2" color="o"/>
+  <box at="15.5 5 2" size="32 11 3" color="o"/>
+  <box at="15.5 15.5 2" size="32 10 1" color="a"/>
+  <box at="5 26 2" size="11 11 3" color="o"/>
+  <box at="15.5 26 2" size="10 11 1" color="a"/>
+  <box at="26 26 2" size="11 11 3" color="o"/>
+  <box at="15.5 0.5 5" size="32 2 27" color="o"/>
+  <box at="0.5 30.5 5" size="2 2 27" color="o"/>
+  <box at="30.5 30.5 5" size="2 2 27" color="o"/>
+  <box at="15.5 3 24" size="32 3 3" color="R"/>
+  <box at="15.5 2 28" size="32 1 4" color="o"/>
+</sequence>

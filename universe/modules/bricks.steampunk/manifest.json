@@ -1260,6 +1260,548 @@
       }
     ]
   },
+  "under": {
+    "setting": "steampunk",
+    "layer": "under",
+    "letters": {
+      "E": {
+        "name": "terra",
+        "color": "4e3f33"
+      },
+      "o": {
+        "name": "mattoni",
+        "color": "6e3a2c"
+      },
+      "a": {
+        "name": "acqua di fogna",
+        "color": "3f5040"
+      },
+      "F": {
+        "name": "pietra",
+        "color": "6b655c"
+      },
+      "T": {
+        "name": "muro della scala",
+        "color": "7a5a4a"
+      },
+      "k": {
+        "name": "gradino",
+        "color": "5a5650"
+      },
+      "N": {
+        "name": "telaio",
+        "color": "2e2a26"
+      },
+      "b": {
+        "name": "binario",
+        "color": "5b5b60"
+      },
+      "J": {
+        "name": "ferro",
+        "color": "2f3337"
+      },
+      "w": {
+        "name": "assi",
+        "color": "6b4a2e"
+      },
+      "R": {
+        "name": "tubi di rame",
+        "color": "b87333"
+      },
+      "S": {
+        "name": "pietrisco",
+        "color": "6a645a"
+      }
+    },
+    "bricks": [
+      {
+        "name": "terra",
+        "family": "air",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 1,
+        "indoor": false,
+        "covered": true,
+        "roles": {
+          "*": "E"
+        },
+        "tags": [
+          "earth"
+        ],
+        "note": "terra piena",
+        "program": "under/terra.xml"
+      },
+      {
+        "name": "fogna-fondo",
+        "family": "corridor",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 0.3,
+        "indoor": false,
+        "covered": true,
+        "roles": {
+          "*": "W"
+        },
+        "tags": [
+          "sewer"
+        ],
+        "note": "fogna a volta di mattoni col canale e il tubo del vapore",
+        "program": "under/fogna-fondo.xml"
+      },
+      {
+        "name": "fogna",
+        "family": "corridor",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 1,
+        "indoor": false,
+        "covered": true,
+        "roles": {
+          "*": "W"
+        },
+        "tags": [
+          "sewer"
+        ],
+        "note": "fogna a volta di mattoni col canale e il tubo del vapore",
+        "program": "under/fogna.xml"
+      },
+      {
+        "name": "fogna-curva",
+        "family": "corridor",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 0.6,
+        "indoor": false,
+        "covered": true,
+        "roles": {
+          "*": "W"
+        },
+        "tags": [
+          "sewer"
+        ],
+        "note": "fogna a volta di mattoni col canale e il tubo del vapore",
+        "program": "under/fogna-curva.xml"
+      },
+      {
+        "name": "fogna-t",
+        "family": "corridor",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 0.5,
+        "indoor": false,
+        "covered": true,
+        "roles": {
+          "*": "W"
+        },
+        "tags": [
+          "sewer"
+        ],
+        "note": "fogna a volta di mattoni col canale e il tubo del vapore",
+        "program": "under/fogna-t.xml"
+      },
+      {
+        "name": "fogna-croce",
+        "family": "corridor",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 0.4,
+        "indoor": false,
+        "covered": true,
+        "roles": {
+          "*": "W"
+        },
+        "tags": [
+          "sewer"
+        ],
+        "note": "fogna a volta di mattoni col canale e il tubo del vapore",
+        "program": "under/fogna-croce.xml"
+      },
+      {
+        "name": "tombino",
+        "family": "corridor",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 1,
+        "indoor": false,
+        "covered": true,
+        "roles": {
+          "*": "M"
+        },
+        "tags": [
+          "sewer",
+          "manhole"
+        ],
+        "note": "fogna col tombino e la scala alla marinara",
+        "program": "under/tombino.xml"
+      },
+      {
+        "name": "galleria",
+        "family": "corridor",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 1,
+        "indoor": false,
+        "covered": true,
+        "roles": {
+          "*": "G"
+        },
+        "tags": [
+          "tunnel"
+        ],
+        "note": "galleria del vapore coi tubi di rame e il camminamento di servizio",
+        "program": "under/galleria.xml"
+      },
+      {
+        "name": "binario-stazione",
+        "family": "corridor",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 1,
+        "indoor": false,
+        "covered": true,
+        "roles": {
+          "*": "I"
+        },
+        "tags": [
+          "tunnel",
+          "station"
+        ],
+        "note": "binario della stazione del vapore col ciglio di ferro",
+        "program": "under/binario-stazione.xml"
+      },
+      {
+        "name": "banchina-oooo",
+        "family": "room",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 1,
+        "indoor": false,
+        "covered": true,
+        "roles": {
+          "*": "P"
+        },
+        "tags": [
+          "platform",
+          "station"
+        ],
+        "note": "banchina di assi della stazione del vapore",
+        "program": "under/banchina-oooo.xml"
+      },
+      {
+        "name": "banchina-ooow",
+        "family": "room",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 1,
+        "indoor": false,
+        "covered": true,
+        "roles": {
+          "*": "P"
+        },
+        "tags": [
+          "platform",
+          "station"
+        ],
+        "note": "banchina di assi della stazione del vapore",
+        "program": "under/banchina-ooow.xml"
+      },
+      {
+        "name": "banchina-dooo",
+        "family": "room",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 1,
+        "indoor": false,
+        "covered": true,
+        "roles": {
+          "*": "P"
+        },
+        "tags": [
+          "platform",
+          "station"
+        ],
+        "note": "banchina di assi della stazione del vapore",
+        "program": "under/banchina-dooo.xml"
+      },
+      {
+        "name": "banchina-ooww",
+        "family": "room",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 1,
+        "indoor": false,
+        "covered": true,
+        "roles": {
+          "*": "P"
+        },
+        "tags": [
+          "platform",
+          "station"
+        ],
+        "note": "banchina di assi della stazione del vapore",
+        "program": "under/banchina-ooww.xml"
+      },
+      {
+        "name": "banchina-doow",
+        "family": "room",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 1,
+        "indoor": false,
+        "covered": true,
+        "roles": {
+          "*": "P"
+        },
+        "tags": [
+          "platform",
+          "station"
+        ],
+        "note": "banchina di assi della stazione del vapore",
+        "program": "under/banchina-doow.xml"
+      },
+      {
+        "name": "banchina-owow",
+        "family": "room",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 1,
+        "indoor": false,
+        "covered": true,
+        "roles": {
+          "*": "P"
+        },
+        "tags": [
+          "platform",
+          "station"
+        ],
+        "note": "banchina di assi della stazione del vapore",
+        "program": "under/banchina-owow.xml"
+      },
+      {
+        "name": "banchina-dowo",
+        "family": "room",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 1,
+        "indoor": false,
+        "covered": true,
+        "roles": {
+          "*": "P"
+        },
+        "tags": [
+          "platform",
+          "station"
+        ],
+        "note": "banchina di assi della stazione del vapore",
+        "program": "under/banchina-dowo.xml"
+      },
+      {
+        "name": "banchina-owww",
+        "family": "room",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 1,
+        "indoor": false,
+        "covered": true,
+        "roles": {
+          "*": "P"
+        },
+        "tags": [
+          "platform",
+          "station"
+        ],
+        "note": "banchina di assi della stazione del vapore",
+        "program": "under/banchina-owww.xml"
+      },
+      {
+        "name": "banchina-doww",
+        "family": "room",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 1,
+        "indoor": false,
+        "covered": true,
+        "roles": {
+          "*": "P"
+        },
+        "tags": [
+          "platform",
+          "station"
+        ],
+        "note": "banchina di assi della stazione del vapore",
+        "program": "under/banchina-doww.xml"
+      },
+      {
+        "name": "banchina-dwow",
+        "family": "room",
+        "size": [
+          1,
+          1,
+          1
+        ],
+        "weight": 1,
+        "indoor": false,
+        "covered": true,
+        "roles": {
+          "*": "P"
+        },
+        "tags": [
+          "platform",
+          "station"
+        ],
+        "note": "banchina di assi della stazione del vapore",
+        "program": "under/banchina-dwow.xml"
+      },
+      {
+        "name": "scala-servizio",
+        "family": "core",
+        "size": [
+          1,
+          2,
+          1
+        ],
+        "weight": 1,
+        "indoor": false,
+        "covered": true,
+        "shaft": {
+          "top": true
+        },
+        "roles": {
+          "0,0,0": "s",
+          "0,1,0": "Z"
+        },
+        "walk": [
+          [
+            "0,0,0",
+            "0,1,0"
+          ]
+        ],
+        "tags": [
+          "stair",
+          "sewer"
+        ],
+        "note": "scala di servizio della fogna, dalla strada",
+        "program": "under/scala-servizio.xml"
+      },
+      {
+        "name": "scala-metro-fondo",
+        "family": "core",
+        "size": [
+          1,
+          2,
+          1
+        ],
+        "weight": 1,
+        "indoor": false,
+        "covered": true,
+        "shaft": {
+          "top": true
+        },
+        "roles": {
+          "0,0,0": "p",
+          "0,1,0": "X"
+        },
+        "walk": [
+          [
+            "0,0,0",
+            "0,1,0"
+          ]
+        ],
+        "tags": [
+          "stair",
+          "station"
+        ],
+        "note": "scala della stazione del vapore, sulla banchina",
+        "program": "under/scala-metro-fondo.xml"
+      },
+      {
+        "name": "scala-metro-mezzo",
+        "family": "core",
+        "size": [
+          1,
+          2,
+          1
+        ],
+        "weight": 1,
+        "indoor": false,
+        "covered": true,
+        "shaft": {
+          "top": true,
+          "bottom": true
+        },
+        "roles": {
+          "0,0,0": "k",
+          "0,1,0": "K"
+        },
+        "walk": [
+          [
+            "0,0,0",
+            "0,1,0"
+          ]
+        ],
+        "tags": [
+          "stair",
+          "station"
+        ],
+        "note": "scala della stazione del vapore, sotto la bocca",
+        "program": "under/scala-metro-mezzo.xml"
+      }
+    ]
+  },
   "massings": [
     {
       "name": "lot",
@@ -1267,7 +1809,8 @@
       "ground": "lot",
       "program": "massings/workshops-lot.xml",
       "layers": 5,
-      "weight": 1
+      "weight": 1,
+      "under": "massings/under-lot.xml"
     },
     {
       "name": "block",
@@ -1275,7 +1818,8 @@
       "ground": "block",
       "program": "massings/workshops-block.xml",
       "layers": 5,
-      "weight": 1
+      "weight": 1,
+      "under": "massings/under-block.xml"
     },
     {
       "name": "station",
@@ -1524,5 +2068,11 @@
         "ferro-vetro": 0.2
       }
     }
-  ]
+  ],
+  "underPremises": {
+    "nets": [
+      "sewer",
+      "metro"
+    ]
+  }
 }

@@ -16,7 +16,8 @@
 //   (`MASSING_WEAVE_SEEDS`, T617: a massing one of them does not weave is fragile, and does not come in), with the kernel's walk
 //   (`buildComplex`, bare: the passes do not change what is reached).
 
-import { buildComplex, COMPLEX_GROUNDS, COMPLEX_LIMITS, FIRST_BUILDING_SYMBOL, massingsErrors, PREMISE_KEYS, runMassing, type ComplexBuilding, type ComplexModule, type ComplexMassing, type MassingPremises, type MassingSpec, type PremiseBound, type TypologySpec } from './complex';
+import { buildComplex, COMPLEX_GROUNDS, COMPLEX_LIMITS, FIRST_BUILDING_SYMBOL, MASSING_PROGRAM_RE, massingsErrors, PREMISE_KEYS, runMassing, type ComplexBuilding, type ComplexModule, type ComplexMassing, type MassingPremises, type MassingSpec, type PremiseBound, type TypologySpec, type UnderPremises } from './complex';
+import { UNDER_LIMITS, underNetsOf, type UnderAsk } from './complexunder';
 
 /** The letters of a storey one lives in: rooms, porticoes and pilotis, the stair core's segments under the roof. */
 export const STOREY_LETTERS: ReadonlySet<string> = new Set([...'HBPqQkKjJ']);
@@ -352,3 +353,92 @@ export const measureText = (ms: readonly MassingMeasure[]): string => {
 /** The premises in a line (what the Architect reads). */
 export const premisesText = (p: MassingPremises): string =>
   PREMISE_KEYS.flatMap((k) => (p[k] ? [`${PREMISE_WORDS[k]} ${boundText(p[k]!)}`] : [])).join('; ') || 'nessuna';
+
+// ---------------------------------------------------------------- the undergrounds (T614)
+
+/** The seeds the program of an underground is proved on (T614): the complex is woven whole on each, so fewer than a massing's. */
+export const UNDER_PROOF_SEEDS = [1, 2, 3] as const;
+
+/** What the program of an underground dug at a seed of proof (T614). */
+export interface UnderMeasure {
+  seed: number;
+  /** The cores of the ground storey that could go down, the cellars dug under them. */
+  cores: number;
+  cellars: number;
+  sewer: boolean;
+  metro: boolean;
+}
+
+/**
+ * The networks of the world a proof offers a complex (T614): every backbone through it (a lot: one along x; a block: the four sides) and, under
+ * a block, a line of the metro along x; the kernel keeps only those the module's set digs (`askWithin`).
+ */
+const proofAsk = (ground: string): UnderAsk => (ground === 'block' ? { sewer: [0, 1, 2, 3], metro: 0 } : { sewer: [0, 2] });
+
+/** The premises of a module's undergrounds (T614): the author's, or what its set digs where the author said none. */
+export function underPremisesOf(mod: Pick<ComplexModule, 'under' | 'underPremises'>): UnderPremises {
+  if (mod.underPremises) return mod.underPremises;
+  const n = underNetsOf(mod.under);
+  const cellar = (mod.under?.bricks ?? []).some((b) => Object.values(b.roles ?? {}).some((l) => String(l).includes('C')));
+  return { nets: [...(cellar ? (['cellar'] as const) : []), ...(n.sewer ? (['sewer'] as const) : []), ...(n.metro ? (['metro'] as const) : [])] };
+}
+
+/** The premises of the undergrounds in a line (what the Architect reads). */
+export const underPremisesText = (p: UnderPremises): string =>
+  [`le reti: ${p.nets.length ? p.nets.join(', ') : 'nessuna'} (nessun'altra)`, ...(p.cellars ? [`la quota dei nuclei del pian terreno che scendono a una cantina, in media, ${boundText(p.cellars)}`] : [])].join('; ');
+
+/** The measures of an underground in a line (what the Council is told). */
+export const underMeasureText = (ms: readonly UnderMeasure[]): string =>
+  ms.length ? ms.map((m) => `seme ${m.seed}: cantine ${m.cellars} su ${m.cores} nuclei${m.sewer ? ', fogna' : ''}${m.metro ? ', metropolitana' : ''}`).join('; ') : 'nessuna misura';
+
+/**
+ * Whether the program of the underground of a massing may come into its module (T614, U4; rule 2), on the seeds of proof: the complex woven
+ * whole with it (`buildComplex`, the world's networks offered by `proofAsk`), its underground there at every seed (it weaves, every bay a body
+ * stands in is reached from the street and the world's cellar rule holds: a program that does not is taken away and says why), something dug
+ * at a seed at least and no network out of the author's premises ever (they are the networks it may dig, not those it must), the share of the
+ * cores with a cellar within its bound. `spec` is the massing (its program among `files`), `spec.under` the path the program will have; the
+ * program is `xml`, not yet among them.
+ */
+export function proveUnder(mod: ComplexModule, files: Readonly<Record<string, string>>, spec: MassingSpec, xml: string, o: { seeds?: readonly number[]; deadline?: number } = {}): { errors: string[]; measures: UnderMeasure[] } {
+  const errors: string[] = [];
+  if (!mod.under) return { errors: ['il modulo non ha il set del sottosuolo (under)'], measures: [] };
+  if (!spec.under || !MASSING_PROGRAM_RE.test(spec.under) || spec.under === spec.program) return { errors: ['under, il programma del sottosuolo, "massings/<nome>.xml", non quello della massa'], measures: [] };
+  if (spec.body) return { errors: ['la stazione del vuoto non ha sottosuolo'], measures: [] };
+  if (xml.length > UNDER_LIMITS.program) return { errors: [`il programma è lungo ${xml.length} caratteri, al più ${UNDER_LIMITS.program}`], measures: [] };
+  const premises = underPremisesOf(mod);
+  const trial: ComplexModule = { ...mod, massings: [...mod.massings.filter((m) => m.name !== spec.name), spec] };
+  const trialFiles = { ...files, [mod.dir + spec.under]: xml };
+  const measures: UnderMeasure[] = [];
+  for (const seed of o.seeds ?? UNDER_PROOF_SEEDS) {
+    let r: ReturnType<typeof buildComplex>;
+    try {
+      r = buildComplex(trial, trialFiles, spec.name, seed, { retries: 2, net: proofAsk(spec.ground), deadline: o.deadline ?? 40_000 });
+    } catch (e) {
+      errors.push(`seme ${seed}: il complesso non si tesse (${(e as Error).message.slice(0, 200)})`);
+      continue;
+    }
+    if (r.info.underProblem) {
+      errors.push(`seme ${seed}: ${r.info.underProblem.slice(0, 240)}`);
+      continue;
+    }
+    const d = r.info.underDug;
+    if (!d) {
+      errors.push(`seme ${seed}: il programma del sottosuolo non gira`);
+      continue;
+    }
+    measures.push({ seed: r.info.seed, ...d });
+  }
+  if (errors.length) return { errors: errors.slice(0, 6), measures };
+  const any = (f: (m: UnderMeasure) => boolean) => measures.some(f);
+  const allowed = new Set(premises.nets);
+  if (!any((m) => m.cellars > 0 || m.sewer || m.metro)) errors.push(`non scava niente su nessuno dei ${measures.length} semi`);
+  if (any((m) => m.cellars > 0) && !allowed.has('cellar')) errors.push('scava delle cantine, che questo universo non ha');
+  if (any((m) => m.sewer) && !allowed.has('sewer')) errors.push('scava le fogne, che questo universo non ha');
+  if (any((m) => m.metro) && !allowed.has('metro')) errors.push('scava la metropolitana, che questo universo non ha');
+  const cores = measures.reduce((a, m) => a + m.cores, 0), cellars = measures.reduce((a, m) => a + m.cellars, 0);
+  if (allowed.has('cellar') && cores > 0) {
+    if (!cellars) errors.push(`nessuna cantina sotto i ${cores} nuclei che potevano scendere`);
+    else if (premises.cellars && outOf(round(cellars / cores), premises.cellars)) errors.push(`la quota dei nuclei con la cantina è ${round(cellars / cores)}, ${boundText(premises.cellars)}`);
+  }
+  return { errors, measures };
+}

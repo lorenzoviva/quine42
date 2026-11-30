@@ -187,11 +187,21 @@ describe("l'Architetto", () => {
     expect(r.info.buildings.length).toBeGreaterThan(0);
     // In the commit of the Genesis, not a working file only.
     expect(k.repo.head().files[`${m.dir}massings/case-sparse.xml`]).toBe(xml);
+    // Its underground too (T614, ADR-0317): the Architect's, within aurora's premises (the cellars only), in the same commit, and it weaves.
+    expect(written.under).toBe('massings/under-case-sparse.xml');
+    const under = k.repo.head().files[`${m.dir}massings/under-case-sparse.xml`];
+    expect(under).toContain('written by the Architect at the Genesis (T614)');
+    expect(under).not.toContain('<one in="*ll wEE"');
+    const seeds = [1, 2, 3].map((s) => buildComplex(m, moduleFiles(k.files, m.dir), 'case-sparse', s, { net: { sewer: [0, 2] } }).info);
+    expect(seeds.every((i) => !i.underProblem)).toBe(true);
+    expect(seeds.some((i) => (i.under?.bays.C ?? 0) > 0)).toBe(true);
   }, 180_000);
 
   it('il compito è nel censimento e nelle carte della Genesi', () => {
     expect(CENSUS.find((c) => c.compito === MASSING_TASK)).toMatchObject({ agente: 'sculptor', modo: 'non regolabile' });
     expect(CARD_MAKERS['genesis.cast']).toContain(MASSING_TASK);
+    expect(CENSUS.find((c) => c.compito === 'genesis.under')).toMatchObject({ agente: 'sculptor', modo: 'non regolabile' });
+    expect(CARD_MAKERS['genesis.cast']).toContain('genesis.under');
   });
 });
 

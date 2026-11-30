@@ -1,0 +1,8 @@
+<!-- Brick "banchina-oooo" of the structural set of the underground of steampunk (T611): 1 × 1 × 1 bays of 32 × 32 × 32 voxels,
+     written by tools/bricks/seme.ts from its builder (tools/bricks/under.ts); B is the air. The kernel runs it and reads its faces. -->
+<sequence values="BFw" size="32 32 32" name="banchina-oooo">
+  <color symbol="F" value="6b655c" name="pietra"/>
+  <color symbol="w" value="6b4a2e" name="assi"/>
+  <box at="15.5 15.5 0" size="32 32 5" color="F"/>
+  <box at="15.5 15.5 5" size="32 32 1" color="w"/>
+</sequence>

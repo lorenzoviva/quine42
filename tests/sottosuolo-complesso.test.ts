@@ -56,8 +56,8 @@ describe('il formato: il programma del sottosuolo di una massa (T612)', () => {
     expect(files[`${mod.dir}massings/under-block.xml`]).toBe(seed[`${mod.dir}massings/under-block.xml`]);
     expect(files[`${mod.dir}massings/under-block.xml`]).toContain(underBlockXml());
     expect(files[`${mod.dir}massings/under-lot.xml`]).toContain(underLotXml());
-    // aurora and the steampunk have no underground yet (U4).
-    for (const m of complexModules(files)) if (m.setting !== 'neapolis') expect(m.massings.some((x) => x.under)).toBe(false);
+    // aurora and the steampunk have theirs since T614 (U4): on the lot and on the block, never on the station.
+    for (const m of complexModules(files)) if (m.setting !== 'neapolis') expect(Object.fromEntries(m.massings.map((x) => [x.name, x.under ?? null]))).toEqual({ lot: 'massings/under-lot.xml', block: 'massings/under-block.xml', station: null });
   });
 
   it('il validatore: un percorso del modulo, non quello della massa, mai su una stazione, solo accanto al set del sottosuolo', () => {

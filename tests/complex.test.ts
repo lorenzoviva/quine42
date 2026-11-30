@@ -91,9 +91,9 @@ describe('il complesso sul lotto di un luogo', () => {
     for (const setting of ['aurora', 'neapolis', 'steampunk']) {
       const r = complex(setting, 'lot');
       const m = mod(setting);
-      // neapolis has its underground (T612): the grid goes down by its two layers.
-      expect([r.grid.X, r.grid.Y, r.grid.Z], setting).toEqual([224, 224, 5 * m.storey + (setting === 'neapolis' ? UNDER_BASE : 0)]);
-      expect(r.info.under?.base, setting).toBe(setting === 'neapolis' ? UNDER_BASE : undefined);
+      // Every setting has its underground (T612, T614): at this seed something is dug, and the grid goes down by its two layers.
+      expect([r.grid.X, r.grid.Y, r.grid.Z], setting).toEqual([224, 224, 5 * m.storey + UNDER_BASE]);
+      expect(r.info.under?.base, setting).toBe(UNDER_BASE);
       expect(r.info.buildings.length, setting).toBeGreaterThan(0);
       for (const b of r.info.buildings) expect(m.typologies.map((t) => t.id)).toContain(b.typology);
       expect(r.info.record.rooms.length, setting).toBeGreaterThan(0);
@@ -113,10 +113,12 @@ describe('il complesso sul lotto di un luogo', () => {
   it('è lo stesso a ogni corsa dello stesso seme, un altro a un altro seme', () => {
     const a = complex('aurora', 'lot', 1);
     const again = buildComplex(mod('aurora'), moduleFiles(files, mod('aurora').dir), 'lot', 1);
-    expect(again.grid.cells).toEqual(a.grid.cells);
+    // As buffers (T614: the grid with its underground is 14 million cells, a deep comparison takes most of a minute under load).
+    const same = (x: Uint8Array, y: Uint8Array) => Buffer.from(x.buffer, x.byteOffset, x.byteLength).equals(Buffer.from(y.buffer, y.byteOffset, y.byteLength));
+    expect(same(again.grid.cells, a.grid.cells)).toBe(true);
     const b = complex('aurora', 'lot', 2);
-    expect(b.grid.cells).not.toEqual(a.grid.cells);
-  }, 60_000);
+    expect(same(b.grid.cells, a.grid.cells)).toBe(false);
+  }, 120_000);
 
   it('la torre di neapolis sta sul lotto di un luogo (D4 A): dieci piani su pilotis, la tromba delle scale fino al terrazzo', () => {
     const r = complex('neapolis', 'tower');
@@ -175,10 +177,12 @@ describe("l'altezza dei piani dell'universo (D3 A)", () => {
   it('lo steampunk ha i piani di 34 voxel, e un borgo di aurora a 40 regge il collaudo', () => {
     const s = complex('steampunk', 'lot');
     expect(s.info.storey).toBe(34);
-    expect(s.grid.Z).toBe(170);
+    // With its underground (T614): its sewer under the lane, two layers more.
+    expect(s.grid.Z).toBe(170 + UNDER_BASE);
     const a = complex('aurora', 'lot', 1, 40);
     expect(a.info.storey).toBe(40);
-    expect(a.grid.Z).toBe(200);
+    // Its cellars and crypts where the seed digs them (T614): at 40 voxels a storey this seed digs none.
+    expect(a.grid.Z).toBe(200 + (a.info.under ? UNDER_BASE : 0));
     expect(a.info.proof.onlyGraph).toEqual([]);
     expect(a.info.proof.groundOut).toEqual([]);
   }, 60_000);
@@ -251,7 +255,9 @@ describe('nel mondo', () => {
     expect(ch.plan!.block).toEqual({ x: at.x, y: at.y, side: 1, lot: 14 });
     expect(ch.plan!.structures![0]).toEqual({ concept: mod('aurora').massings[0].concept, complex: 'lot', seed: complexSeed(k.config.seed, at.x, at.y) });
     const sid = k.ecs.query('structure', 'form').find((id) => k.ecs.get(id, 'chunk').key === key)!;
-    expect(k.ecs.get(sid, 'form')).toMatchObject({ model: 'complex-aurora-lot', seed: ch.plan!.structures![0].seed });
+    // With the piece of the world's networks (T613), within those aurora's set digs (T614: none, its cellars only).
+    expect(k.ecs.get(sid, 'form')).toMatchObject({ model: complexModelId('aurora', 'lot', undefined, { sewer: [] }), seed: ch.plan!.structures![0].seed });
+    expect(k.ecs.get(sid, 'form').model).toBe('complex-aurora-lot~us0m-');
     expect(k.ecs.get(sid, 'form').wanted).toBeUndefined();
     expect(k.ecs.get(sid, 'pos')).toEqual({ x: at.x * 18 + 9, y: at.y * 18 + 9 });
     // The lot is reserved, its ring walked: the gates of the place reach every tile beside the lot (rule 10).

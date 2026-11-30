@@ -375,6 +375,9 @@ export class MockAiModels implements AiModels, DecisionModels {
           premises: { storeysMax: 2, touchingMax: 0 },
         };
       }
+      case 'genesis.under':
+        // The underground of the Genesis's massing (T614): offline the sample, the networks the universe's premises allow, as the seed digs them.
+        return { program: typeof d.sample === 'string' ? d.sample : '', note: 'le cantine sotto le case' };
       case 'genesis.cover': {
         // The cover at the Genesis (T546): by the words of each terrain's name and description, the library's covers where they fit, and one
         // new one for a tilled garden (so that the Landscaper's queue is seen offline too).

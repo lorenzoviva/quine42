@@ -42,7 +42,7 @@ export const BRICK_TAGS = [
  * the metro's tunnels, its station and its platforms. Only a set of the underground (`layer: "under"`) says them, beside the surface's tags
  * its bricks share (a cellar is a `room`, its stair a `stair`).
  */
-export const UNDER_TAGS = ['earth', 'cellar', 'sewer', 'manhole', 'tunnel', 'station', 'platform'] as const;
+export const UNDER_TAGS = ['earth', 'cellar', 'crypt', 'sewer', 'manhole', 'tunnel', 'station', 'platform'] as const;
 export type BrickTag = (typeof BRICK_TAGS)[number] | (typeof UNDER_TAGS)[number];
 
 /** The props a brick may carry: what M5 may replace with a model of the library (a tree with the Artist's tree, the laundry…). */
@@ -575,11 +575,16 @@ export function brickSet(spec: BrickSetSpec, all: readonly Brick[]): BrickSet {
       for (const i of g.members) propagator[5][i] = list;
     }
   }
+  // Over the top layer of an underground is the surface, woven apart and joined by the kernel (T612): a stair of the underground whose shaft
+  // goes on up needs no brick of its own set over it (T614: aurora's cellar stair, with no metro to pass a layer, has none).
+  const under = layerOf(spec) === 'under';
   for (const p of patterns)
-    for (let d = 0; d < 6; d++) if (!propagator[d][p.index].length) problems.push(`${p.brick.name} ${p.orig} simmetria ${p.t}: nessun vicino in direzione ${d}`);
+    for (let d = 0; d < 6; d++) if (!propagator[d][p.index].length && !(under && d === 4 && p.brick.shaft?.top)) problems.push(`${p.brick.name} ${p.orig} simmetria ${p.t}: nessun vicino in direzione ${d}`);
   const closes = (q: Pattern, d: number) => [0, 1, 2, 3].every((e) => e === d || ['A', 'W', 'R'].includes(q.faces[e].k));
   const corner = patterns.some((q) => [0, 1, 2, 3].every((e) => (q.faces[e].k === 'W') === (e === 0 || e === 3) && (e === 0 || e === 3 || (q.faces[e].k === 'P' && (q.faces[e] as { io: string }).io === 'i'))));
-  if (!corner) problems.push("il set non ha l'angolo di una stanza (due muri accanto, due lati aperti dentro): un lato aperto dentro non si chiude");
+  // The corner closes an inner open side: a set with none (T614: the steampunk's underground, sewers and galleries, no cellar) needs no corner.
+  const inner = patterns.some((q) => q.faces.some((f) => f.k === 'P' && (f as { io: string }).io === 'i'));
+  if (!corner && inner) problems.push("il set non ha l'angolo di una stanza (due muri accanto, due lati aperti dentro): un lato aperto dentro non si chiude");
   for (const p of patterns)
     for (let d = 0; d < 4; d++) {
       if (!passage(p.faces[d]) || p.brick.family === 'air') continue;

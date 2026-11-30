@@ -1,0 +1,21 @@
+<!-- Brick "binario-stazione" of the structural set of the underground of steampunk (T611): 1 × 1 × 1 bays of 32 × 32 × 32 voxels,
+     written by tools/bricks/seme.ts from its builder (tools/bricks/under.ts); B is the air. The kernel runs it and reads its faces. -->
+<sequence values="BoFbJwRS" size="32 32 32" name="binario-stazione">
+  <color symbol="o" value="6e3a2c" name="mattoni"/>
+  <color symbol="F" value="6b655c" name="pietra"/>
+  <color symbol="b" value="5b5b60" name="binario"/>
+  <color symbol="J" value="2f3337" name="ferro"/>
+  <color symbol="w" value="6b4a2e" name="assi"/>
+  <color symbol="R" value="b87333" name="tubi di rame"/>
+  <color symbol="S" value="6a645a" name="pietrisco"/>
+  <box at="15.5 0.5 0" size="32 2 32" color="o"/>
+  <box at="15.5 16.5 0" size="32 30 2" color="F"/>
+  <box at="15.5 11.5 2" size="32 20 1" color="S"/>
+  <box at="15.5 26.5 2" size="32 10 3" color="F"/>
+  <box at="15.5 7.5 3" size="32 2 1" color="b"/>
+  <box at="15.5 15.5 3" size="32 2 1" color="b"/>
+  <box at="15.5 22 5" size="32 1 1" color="J"/>
+  <box at="15.5 27 5" size="32 9 1" color="w"/>
+  <box at="15.5 3 20" size="32 3 3" color="R"/>
+  <box at="15.5 3 24" size="32 3 3" color="R"/>
+</sequence>
