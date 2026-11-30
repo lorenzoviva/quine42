@@ -57,7 +57,9 @@ si sale per una scala a pioli, senza mezzo, e si apre con un'azione. ADR-0305 la
    (`manholesAround`) e `climbOffer` la offre per prima, come mezzo del luogo: dal camminamento ai piedi «Sali la scala e apri il tombino», dalla
    strada sopra il coperchio «Apri il tombino e scendi» (`MANHOLE_WORDS`, `manholeWay`), con la portata di una scala, metà della fatica, i rifiuti
    dell'arrampicata (le mani impegnate, la stanchezza, nessun posto dove finisce). L'azione è l'arrampicata stessa, che apre il coperchio e lo
-   richiude: nessun voxel cambia. In molti il server la rifà sul suo mondo (`_climb`, V-047), che tesse lo stesso complesso.
+   richiude: nessun voxel cambia. In molti il server la rifà sul suo mondo (`_climb`, V-047), che tesse lo stesso complesso; lo specchio legge i tombini della sua forma
+   come il server, anche per una forma col giro 0 (il server non manda un `yaw` nullo: le forme solide prendono 0 dove manca, prima NaN in
+   ogni pavimento, muro e buco di quella forma nello specchio).
 7. **Ai client** (regola 8f, `src/session/files.ts`): `under` del manifest e i programmi in `under/` (i programmi del sottosuolo delle masse
    stanno in `massings/`, che già arrivava): il client tesse il sottosuolo del complesso che disegna e lo cammina.
 8. Il costruttore sale a `COMPLEX_VERSION` 4: le forme dei complessi tenute si rifanno. Le funzioni delle stanze contano i piani dal suolo

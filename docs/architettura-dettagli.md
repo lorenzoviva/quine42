@@ -3135,7 +3135,8 @@ in tre punti: la collisione, la rete di ogni luogo quando il suo piano si stende
   cammino solo dalla strada sui voxel uniti, col terreno della regola delle cantine (`walkIn` con `ground`), ogni vano sotto terra raggiunto;
   un sottosuolo che non regge si toglie, mai un altro seme per lui (`ComplexProof.under`). **Il tombino**: la forma dice la sua arrampicata
   (`ManholeClimb`: la faccia dei pioli, il camminamento ai piedi, la strada in cima, dove si scende), il kernel la offre per prima in
-  `climbOffer` (→ `#regole-effetti`). Le funzioni delle stanze contano i piani dal suolo (`roomUseAt` con la base); l'arredo cammina dalla base
+  `climbOffer` (→ `#regole-effetti`); in molti lo specchio li legge dalla sua forma come il server (una forma senza `yaw`, che il server non manda
+  quando è 0, è una forma non girata: prima lo specchio leggeva NaN nei suoi pavimenti, muri e buchi). Le funzioni delle stanze contano i piani dal suolo (`roomUseAt` con la base); l'arredo cammina dalla base
   e non arreda le cantine. `COMPLEX_VERSION` 4. Misure (sei semi del blocco): fogne in 6, metropolitana in 5, 3-5 cantine, 49-81 vani sotto
   terra tutti raggiunti; un blocco 14-16 s, un lotto 3-4 s. I test: `tests/sottosuolo-complesso.test.ts`.
 - **I pianeti e le stazioni** (ADR-0307, T597, M7; D11 A di T568): un quartiere può dire la sua **fascia** (`QuarterSpec.band`, 0-8,

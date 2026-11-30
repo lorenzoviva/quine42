@@ -21,7 +21,7 @@ import type { Fabric } from '../src/kernel/bricks';
 import type { ComplexMassing } from '../src/kernel/complex';
 import type { Kernel } from '../src/kernel/kernel';
 import { DX, DY } from '../src/mj/wfc';
-import { boot, run, standAt } from './cliff';
+import { boot, many, run, standAt } from './cliff';
 
 const files = bundledFiles;
 const mod: ComplexModule = complexModules(files).find((m) => m.setting === 'neapolis')!;
@@ -311,6 +311,42 @@ describe('nel mondo: la forma più in basso, il buco sulle colonne scavate, il t
     expect(Math.abs(feet() - hole.top)).toBeLessThan(0.1);
     expect(k.underground()).toBeUndefined();
   }, 60_000);
+});
+
+describe('in molti: il server scende per il tombino che lo specchio chiede (T612)', () => {
+  it('lo specchio tesse il sottosuolo dai file che riceve; dal suo menu il server porta Anna giù per i pioli, e lì sta', async () => {
+    const w = await many(() => 0);
+    const at = { x: 30, y: 30 };
+    for (const e of w.k.ecs.query('pos')) {
+      const p = w.k.ecs.get(e, 'pos');
+      if (!w.k.ecs.has(e, 'remote') && !w.k.ecs.has(e, 'player') && Math.abs(p.x - at.x) < 9 && Math.abs(p.y - at.y) < 9) w.k.ecs.destroy(e);
+    }
+    let seed = 0;
+    for (let s = 1; s <= 8 && !seed; s++) if ((await w.k.forms.settled('complex-neapolis-lot', s))?.result?.complex?.under?.manholes.length) seed = s;
+    expect(seed).toBeGreaterThan(0);
+    w.k.ecs.spawn({ pos: { ...at }, glyph: { ch: '#', color: '#b8b2a6' }, body: { r: 1, solid: true }, form: { model: 'complex-neapolis-lot', seed, yaw: 0 }, structure: { concept: 'un isolato di palazzine', class: 'structure', size: 'huge' } });
+    // Anna by it: the server sends the mirror what stands around its wanderer.
+    w.frames(2);
+    const server = w.k.manholesAround(at.x, at.y)[0];
+    expect(server).toBeDefined();
+    w.put(server.out.x, server.out.y);
+    w.frames(12);
+    // The mirror weaves the same complex from what it received (`under`, under/, the massings' programs): the same manholes.
+    expect((await w.mirror.forms.settled('complex-neapolis-lot', seed))?.result?.complex?.under?.manholes.length).toBeGreaterThan(0);
+    w.frames(12);
+    const hole = w.mirror.manholesAround(at.x, at.y)[0];
+    expect(hole).toBeDefined();
+    expect(Math.hypot(server.face.x - hole.face.x, server.face.y - hole.face.y)).toBeLessThan(1e-6);
+    const col = Math.floor(hole.face.x), row = Math.floor(hole.face.y);
+    expect(w.mirror.tileMenu(col, row).options.find((o) => o.id === `t:${CLIMB_ACTION}`)).toMatchObject({ label: MANHOLE_WORDS.down, enabled: true });
+    const asked = w.mirror.performMenu(`t:${CLIMB_ACTION}`, -1, col, row);
+    w.frames(2);
+    await asked;
+    expect(w.k.carriedBody('anna')).toBe(true);
+    w.frames(60 * 6);
+    expect(w.k.carriedBody('anna')).toBe(false);
+    expect(w.k.as('anna', () => w.k.wandererPos().z)).toBeCloseTo(server.foot, 1);
+  }, 240_000);
 });
 
 describe('ai client (regola 8f)', () => {

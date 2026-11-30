@@ -15825,8 +15825,9 @@ export class Kernel {
         }
         continue;
       }
-      // An entity with a model blocks with its voxels: it is listed in every cell its footprint may reach.
-      const s: SolidForm = { id, x: p.x, y: p.y, yaw: fc.yaw, form: f, ...this.groundOf(id, fc, f), ...(stand !== undefined ? { stand } : {}), ...(this.ecs.has(id, 'vehicle') ? { vehicle: true as const } : {}) };
+      // An entity with a model blocks with its voxels: it is listed in every cell its footprint may reach. A form without its turn is not
+      // turned (T612: the server sends no `yaw` of 0, and a mirror read NaN in every floor, wall and hole of such a form).
+      const s: SolidForm = { id, x: p.x, y: p.y, yaw: Number.isFinite(fc.yaw) ? fc.yaw : 0, form: f, ...this.groundOf(id, fc, f), ...(stand !== undefined ? { stand } : {}), ...(this.ecs.has(id, 'vehicle') ? { vehicle: true as const } : {}) };
       if (s.vehicle) decks.set(id, s);
       if (s.hole) this.cellars.push(s);
       this.solidOwners.set(id, s);
