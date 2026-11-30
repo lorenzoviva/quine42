@@ -7850,7 +7850,7 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Quando è fatto: la rotta con le due vie, i test e l'ADR; AGENTS.md (una riga) e `architettura-dettagli.md`; glossario; suite e typecheck verdi. Sicurezza: le voci aggiunte o «nessuna superficie nuova».
 - Dipende da: T521
 
-### T627 · A2 Sonnet 5.5 e Haiku 5.5 nell'elenco di OpenRouter — `da fare`
+### T627 · A2 Sonnet 5.5 e Haiku 5.5 nell'elenco di OpenRouter — `fatto` (`8253d290`)
 - Pipeline: claude · sforzo medium · stima 1% · approvato · priorità 3
 - Contesto: D/T521 chiusa dall'autore il 30/11 con tutti i consigli (`domande/T521.md`): 1A solo la chiave OpenRouter del giocatore (da soli sul PC anche le chiavi dell'autore), niente A7 per ora, la via B (crediti del sito) quando i pagamenti saranno accesi; 2A Flash predefinito, Opus forte, Sonnet e Haiku aggiunti; 3A codice in testo + foto 3/4, niente cattura della pagina; 4A sostituzioni in un diff a pezzi, compilate prima; 5A il codice di adesso + domanda e spiegazione di prima. Studio `docs/design/assistente-editor.md` (§ 3-12); nasce da T521: `dossier T521`.
 - Cosa fare: la riga A2 del § 12: Sonnet 5.5 e Haiku 5.5 in `OPENROUTER_MODELS` seguendo `docs/guide/nuovo-modello.md` (id fissi, endpoint letti, `zdr` di ogni endpoint, `response_format`, `cacheSystem`, la risoluzione delle immagini, i prezzi in `prices.ts`); dire ciò che lo studio non ha provato (la risoluzione delle immagini su OpenRouter, gli endpoint a ritenzione zero).
@@ -7858,6 +7858,7 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Browser: no.
 - Quando è fatto: i due modelli nell'elenco coi loro prezzi e le loro proprietà verificate; suite e typecheck verdi.
 - Dipende da: —
+- Esito: Sonnet 5.5 e Haiku 5.5 in `OPENROUTER_MODELS` (versioni fisse lette il 30/11, niente temperatura, `cacheSystem`, `maxTokens` 32 000), prezzi di Anthropic confermati su OpenRouter in `prices.ts`, non nella lobby; ritenzione zero solo su Vertex e Bedrock, nessun parametro per la risoluzione delle immagini; test `tests/sonnet-haiku-openrouter.test.ts`, studio e `gemini.md` aggiornati, kernel 0.13.7; suite intera e typecheck verdi; sicurezza: nessuna superficie nuova. Non provati con chiamate: l'instradamento con `zdr` e il costo vero delle immagini su OpenRouter (A6).
 
 ### T628 · A3 Gli allegati dell'assistente, puri — `da fare`
 - Pipeline: claude · sforzo high · stima 2.5% · priorità 3

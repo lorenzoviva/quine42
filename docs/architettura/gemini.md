@@ -95,6 +95,10 @@
   OpenRouter (`google/gemini-3.8-flash`, `typesafe/jev-1.13`), che `priceOf` legge come quello di Google (`DECISION_PRICES` ha gli id di Jev).
   La prova pagata con la chiave dell'autore: `npx vite-node lab/scripts/openrouter-prova.ts` (`--offline` con un OpenRouter finto), il rapporto in
   `lab/banco/openrouter/prova.md`.
+- **Sonnet 5.5 e Haiku 5.5 su OpenRouter** (T627, kernel 0.13.7; D/T521 2A): `OPENROUTER_MODELS['claude-sonnet-5-5']` e `['claude-haiku-5-5']` sono
+  `anthropic/claude-sonnet-5.5` (`-20260928`) e `anthropic/claude-haiku-5.5` (`-20261007`), letti il 30/11 (`SONNET_HAIKU_READ_ON`), come Opus: senza
+  temperatura, `cacheSystem`, `max_tokens` 32 000; prezzi quelli di Anthropic (`SONNET_HAIKU_PRICES_READ_ON`). Per l'assistente dell'editor MJ
+  (`docs/design/assistente-editor.md`): il varco li ammette, la lobby no (non sono in `pricedAiModels`). La ritenzione zero solo su Vertex e Bedrock.
 - **Opus 5.5, Scultore delle strutture su OpenRouter** (ADR-0205, T397, kernel 0.7.14; D57): `OPENROUTER_MODELS['claude-opus-5-5']` è
   `anthropic/claude-opus-5.5` (versione `-20260921`, letta il 16/11, `OPUS_READ_ON`), senza temperatura (nessun endpoint la prende), con le istruzioni di
   sistema in una parte di testo con `cache_control: { type: 'ephemeral' }` (`cacheSystem`: nessun endpoint di Anthropic ha la cache implicita; i blocchi e
