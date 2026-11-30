@@ -91,7 +91,10 @@
   `choiceXml` e `withChoice` (la scelta delle tipologie che il kernel aggiunge, la stessa del seme), `proveMassing` (forma, sei semi
   `MASSING_PROOF_SEEDS`, il torrino che si apre su una terrazza oltre `T`, `turretErrors`, T596, ADR-0304, premesse, con `weave` l'onda e il
   cammino col `buildComplex` senza i passi a tre semi, `MASSING_WEAVE_SEEDS`: l'onda di ognuno si chiude da sé, se no la massa è fragile e torna
-  col seme, T617, ADR-0309). L'Architetto
+  col seme, T617, ADR-0309; un'onda le cui condizioni iniziali si contraddicono torna coi vani che la contraddicono, `waveWhy` in
+  `src/kernel/wavewhy.ts` col `buildComplex` a `explain`: la scatola più piccola attorno al vano che si svuota per primo, il filtro per
+  eliminazione a blocchi, per i vani più vicini il tassello che più si avvicina a starci coi lati e le facce che non si accordano, le lettere
+  che il set metterebbe lì, il passaggio verso un altro edificio; tetti `WAVE_WHY`, solo nel collaudo, T618, ADR-0315). L'Architetto
   (`src/kernel/agents/architect.ts`, `writeMassing`, compito `genesis.massing`, lo Scultore delle strutture con la specialità `architect` e la
   guida `prompts/agents/sculptor/massing.md`) scrive alla Genesi una massa del lotto di un luogo per il suo universo
   (`Kernel.genesisMassing`, dopo la Fucina): la griglia, le lettere, come sta un edificio, il livello degli edifici con le classi `a`-`d`, le

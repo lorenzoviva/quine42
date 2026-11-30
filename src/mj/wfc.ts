@@ -417,6 +417,9 @@ class Wave {
  * algorithm: the cell of least entropy (or fewest patterns) first, a pattern drawn by weight, the bans propagated to the neighbours.
  * One difference: a cell left without patterns is always a contradiction (the original looks only at the first cell).
  */
+/** Why a wave fails before its first observation: the bans it starts from contradict each other. */
+export const CONTRADICTORY_START = 'le condizioni iniziali sono contraddittorie';
+
 export class WfcSolver {
   readonly P: number;
   readonly D: number;
@@ -433,6 +436,8 @@ export class WfcSolver {
   private top = 0;
   /** A cell has no pattern left. */
   private dead = false;
+  /** The cell that emptied first while the wave lived (-1 none): where a contradiction shows (T618). */
+  firstDead = -1;
   private distribution: Float64Array;
 
   constructor(private readonly q: WfcProblem) {
@@ -473,6 +478,19 @@ export class WfcSolver {
     }
   }
 
+  /** Keeps the wave as it is now (before `solve`, which keeps its own): `rewind` comes back to it (T618, the wave tried bay by bay). */
+  mark(): void {
+    this.start.copyFrom(this.wave);
+  }
+
+  /** The wave as `mark` kept it, nothing to propagate, no cell emptied. */
+  rewind(): void {
+    this.wave.copyFrom(this.start);
+    this.top = 0;
+    this.dead = false;
+    this.firstDead = -1;
+  }
+
   /** Whether cell i may still hold pattern t. */
   allows(i: number, t: number): boolean {
     return this.wave.data[i * this.P + t] === 1;
@@ -485,7 +503,10 @@ export class WfcSolver {
     for (let d = 0; d < D; d++) wave.compatible[k * D + d] = 0;
     this.stack[this.top++] = i;
     this.stack[this.top++] = t;
-    if (--wave.ones[i] <= 0) this.dead = true;
+    if (--wave.ones[i] <= 0) {
+      if (!this.dead) this.firstDead = i;
+      this.dead = true;
+    }
     if (wave.sw) {
       let sum = wave.sw[i];
       wave.entropy![i] += wave.swlw![i] / sum - Math.log(sum);
@@ -496,8 +517,11 @@ export class WfcSolver {
     }
   }
 
-  /** Propagates the bans: false on a contradiction, 'late' past `until`. */
-  propagate(until: number, now: () => number): boolean | 'late' {
+  /**
+   * Propagates the bans: false on a contradiction, 'late' past `until`. `stopAtDead` stops at the first cell emptied (T618: whether the bans
+   * contradict, not what the wave would be; the wave is then half propagated, to be rewound).
+   */
+  propagate(until: number, now: () => number, stopAtDead = false): boolean | 'late' {
     const { MX, MY, MZ, periodic } = this.q;
     const { P, D, wave } = this;
     const layer = MX * MY;
@@ -524,6 +548,7 @@ export class WfcSolver {
           const c = (base + t2) * D + d;
           if (--wave.compatible[c] === 0) this.ban(i2, t2);
         }
+        if (stopAtDead && this.dead) return false;
       }
     }
     return !this.dead;
@@ -571,7 +596,7 @@ export class WfcSolver {
   solve(rng: RunRandom, tries: number, until: number, now: () => number = Date.now): WfcOutcome {
     const first = this.propagate(until, now);
     if (first === 'late') return { tries: 0, observations: 0, late: true };
-    if (!first) return { tries: 0, observations: 0, why: 'le condizioni iniziali sono contraddittorie' };
+    if (!first) return { tries: 0, observations: 0, why: CONTRADICTORY_START };
     this.start.copyFrom(this.wave);
     const deadAtStart = this.dead;
     for (let k = 0; k < tries; k++) {
