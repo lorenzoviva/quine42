@@ -200,10 +200,10 @@
   (la metropolitana lungo x sotto un blocco). **La regola per rete**: le cuciture che il blocco accanto raggiunge (`fed`, lettere `u` e `n`)
   sono per il programma come una sua scala, per il grafo (`underTops`), il collaudo e la regola delle cantine come la strada (`fedFloors`,
   `groundOfForm` con `from` anche sotto il suolo, `walkIn` con `also`; `ComplexInfo.under.fed` per la forma del mondo); il mondo le dà
-  dove c'è il passante (ADR-0319, sotto). **Le mancanze** (`ComplexInfo.renounced`, compito
+  dove c'è il passante (ADR-0321, sotto). **Le mancanze** (`ComplexInfo.renounced`, compito
   `complex.under`): ciò che il pezzo offriva e non è scavato, e un sottosuolo che non regge, una volta per forma (`networksRenounced`).
   `COMPLEX_VERSION` 5. I test: `tests/reti-sottosuolo.test.ts`.
-- **Il passante sotto l'anello** (ADR-0319, T635, U3b dello studio; `undernet.ts`, `complex.ts`, `Kernel.knitUnderground`): **la riga di ogni
+- **Il passante sotto l'anello** (ADR-0321, T635, U3b dello studio; `undernet.ts`, `complex.ts`, `Kernel.knitUnderground`): **la riga di ogni
   linea** della metropolitana è fissata per linea (`lineBay`: il vano accanto al vicolo dalla parte del luogo della linea, dove la
   scala della stazione trova le bocche; la stessa casella per i blocchi accostati lungo di lei); il pezzo la porta nel verso della forma
   (`UnderPiece.row`, `localBay`, `m0@13` nell'id) e al programma che dice `j` il kernel dà i candidati della linea solo su quella riga, `j` sulle due accanto per la banchina.

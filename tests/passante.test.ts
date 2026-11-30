@@ -1,4 +1,4 @@
-// The underpass under the ring (T635, U3b of docs/design/sottosuolo-a-blocchi.md § 7; ADR-0319): the row of every line of the metro fixed for
+// The underpass under the ring (T635, U3b of docs/design/sottosuolo-a-blocchi.md § 7; ADR-0321): the row of every line of the metro fixed for
 // the line, the underpasses between two complexes side by side whose seams face (`underpassesBetween`), their form woven from the set of the
 // underground (`buildUnderpass`), the seams the next block's own stairs reach (`edges[].own`), the seed's programs that choose the same stairs
 // fed or not, and the world that knits them: the seams fed, the underpass standing, the walk from one form to the other under the ground.

@@ -3159,7 +3159,7 @@ export class Kernel {
   }
 
   /**
-   * The underground of the world knitted (T635, U3b; ADR-0319): between two complexes side by side whose pieces have a network's seams on the
+   * The underground of the world knitted (T635, U3b; ADR-0321): between two complexes side by side whose pieces have a network's seams on the
    * sides that face (`underpassesBetween`), both ready, at one level with the ring between them: a seam is fed where the other block's own
    * stairs reach its seam (never one only fed in turn: one block further, never a ring of blocks with no stair among them), the lot's form
    * made again with its new piece where that changes (and back without it where the other end does not reach it any more); the underpass

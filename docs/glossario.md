@@ -1015,7 +1015,7 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 
 ### Cucitura del sottosuolo
 - **Inglese**: `exits`, `UnderSeam`, `edges`
-- **Definizione**: dove una rete del sottosuolo esce dal blocco verso quello accanto: le fogne al mezzo dei lati che una dorsale del mondo attraversa, dove arriva una strada (su un lotto senza strade il vicolo da una cucitura all'altra), la galleria della metropolitana ai due capi della sua fila, lungo l'asse della linea; dove il pezzo del blocco le dice, e solo lì (T613, ADR-0316). Fra due complessi vicini della stessa forma le unisce il passante sotto l'anello (T635, ADR-0319); altrove si aprono sulla terra del luogo.
+- **Definizione**: dove una rete del sottosuolo esce dal blocco verso quello accanto: le fogne al mezzo dei lati che una dorsale del mondo attraversa, dove arriva una strada (su un lotto senza strade il vicolo da una cucitura all'altra), la galleria della metropolitana ai due capi della sua fila, lungo l'asse della linea; dove il pezzo del blocco le dice, e solo lì (T613, ADR-0316). Fra due complessi vicini della stessa forma le unisce il passante sotto l'anello (T635, ADR-0321); altrove si aprono sulla terra del luogo.
 - **Dove vive**: `src/kernel/complexunder.ts`
 - **Da non usare**: «uscita» (è la porta di un luogo), «portale»
 
@@ -1034,19 +1034,19 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 
 ### Regola per rete
 - **Inglese**: `fed`, `FedSeam`, `fedFloors`, `renounced`, `UNDER_NET_TASK`
-- **Definizione**: uno spazio sotto terra è raggiunto dal pian terreno del suo blocco o, per una cucitura, da un blocco vicino che lo è (come la regola 10 dei luoghi): le cuciture che il blocco accanto raggiunge (`fed`) sono per il programma del sottosuolo come una sua scala e per il collaudo e la regola delle cantine come la strada. Il mondo le dà dove c'è il passante e le scale proprie del blocco accanto raggiungono la sua cucitura, mai una raggiunta solo perché alimentata (T635, ADR-0319); ciò che il pezzo offriva e il blocco non scava è una mancanza (`complex.under`) (T613, ADR-0316).
+- **Definizione**: uno spazio sotto terra è raggiunto dal pian terreno del suo blocco o, per una cucitura, da un blocco vicino che lo è (come la regola 10 dei luoghi): le cuciture che il blocco accanto raggiunge (`fed`) sono per il programma del sottosuolo come una sua scala e per il collaudo e la regola delle cantine come la strada. Il mondo le dà dove c'è il passante e le scale proprie del blocco accanto raggiungono la sua cucitura, mai una raggiunta solo perché alimentata (T635, ADR-0321); ciò che il pezzo offriva e il blocco non scava è una mancanza (`complex.under`) (T613, ADR-0316).
 - **Dove vive**: `src/kernel/undernet.ts`, `src/kernel/complexunder.ts`, `src/kernel/complex.ts`, `src/kernel/forms.ts`
 - **Da non usare**: «rete autosufficiente» per la regola (è il contrario, D2 B)
 
 ### Passante
 - **Inglese**: `Underpass`, `underpassesBetween`, `buildUnderpass`, `underpassMassing`, `underpassModelId`, `knitUnderground`
-- **Definizione**: i voxel sotto l'anello fra i lotti di due complessi vicini della stessa forma che uniscono le cuciture di una rete che si guardano (le fogne al vano di mezzo, la metropolitana sulla riga della linea): un vano di larghezza, lungo quanto l'anello, una forma del kernel tessuta col set del sottosuolo, con la terra delle sue colonne e una lastra al suolo; il corpo passa per lui da una forma all'altra sotto terra. Il mondo lo mette quando le due forme sono pronte e hanno la rete alla cucitura, e lo toglie quando non l'hanno più (T635, ADR-0319).
+- **Definizione**: i voxel sotto l'anello fra i lotti di due complessi vicini della stessa forma che uniscono le cuciture di una rete che si guardano (le fogne al vano di mezzo, la metropolitana sulla riga della linea): un vano di larghezza, lungo quanto l'anello, una forma del kernel tessuta col set del sottosuolo, con la terra delle sue colonne e una lastra al suolo; il corpo passa per lui da una forma all'altra sotto terra. Il mondo lo mette quando le due forme sono pronte e hanno la rete alla cucitura, e lo toglie quando non l'hanno più (T635, ADR-0321).
 - **Dove vive**: `src/kernel/undernet.ts`, `src/kernel/complex.ts`, `src/kernel/forms.ts`, `src/kernel/kernel.ts`
 - **Da non usare**: «ricucitura» (è la riparazione del tessuto di un complesso), «galleria» per il solo passante (la galleria è la rete della metropolitana)
 
 ### Riga della linea
 - **Inglese**: `lineBay`, `localBay`, `row`, `metroBeside`
-- **Definizione**: il vano accanto al vicolo attorno al lotto, dalla parte del luogo della linea, sotto cui corre una linea della metropolitana in un blocco (lì la scala della stazione trova le bocche), la stessa casella per i blocchi accostati lungo la linea: il pezzo la porta nel verso della forma e il programma del sottosuolo che la sa leggere ha i candidati della linea solo lì e la banchina accanto, così le gallerie di due blocchi lungo la linea si incontrano (T635, ADR-0319).
+- **Definizione**: il vano accanto al vicolo attorno al lotto, dalla parte del luogo della linea, sotto cui corre una linea della metropolitana in un blocco (lì la scala della stazione trova le bocche), la stessa casella per i blocchi accostati lungo la linea: il pezzo la porta nel verso della forma e il programma del sottosuolo che la sa leggere ha i candidati della linea solo lì e la banchina accanto, così le gallerie di due blocchi lungo la linea si incontrano (T635, ADR-0321).
 - **Dove vive**: `src/kernel/undernet.ts`, `src/kernel/complexunder.ts`
 - **Da non usare**: «binario» per la riga (il binario è il vano della stazione, `I`)
 

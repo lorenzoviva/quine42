@@ -1,4 +1,4 @@
-# ADR-0319 — Il passante sotto l'anello: la riga fissa di ogni linea, le cuciture che il mondo alimenta
+# ADR-0321 — Il passante sotto l'anello: la riga fissa di ogni linea, le cuciture che il mondo alimenta
 
 - **Stato**: accettato
 - **Data**: 2026-11-30
