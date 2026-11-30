@@ -4,7 +4,7 @@ La risposta dell'autore a D1 di T596 (29/11): le masse di `orichalcum` «erano b
 schiera con terrazzino in metallo, ponti in metallo, scale esterne in metallo, tubi che escono dalla facciata e rientrano in altri punti,
 ciminiere in metallo (tipo industriali)»; e lo stile del 30/11, la **Londra vittoriana coi dettagli steampunk** (il riferimento,
 [`docs/userchats/steampunk-londra-vittoriana.png`](../../../docs/userchats/steampunk-londra-vittoriana.png), serve solo a chi lavora: mai nel
-gioco, regola 11). La decisione è [ADR-0316](../../../docs/adr/0316-la-londra-vittoriana-di-orichalcum.md). Lo script, senza chiamate:
+gioco, regola 11). La decisione è [ADR-0317](../../../docs/adr/0317-la-londra-vittoriana-di-orichalcum.md). Lo script, senza chiamate:
 
 ```bash
 npx vite-node lab/scripts/strutture-orichalcum.ts -- --da a9097d45 --foto prima --dettagli --semi 12 --tessuti 3 --json lab/strutture-modulari/orichalcum/misure-prima.json

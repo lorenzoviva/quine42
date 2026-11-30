@@ -8,7 +8,7 @@
 //   different heights at least on every lot (T615); on lots of their own the brutalist villa with its annexes and the tower of ten storeys
 //   (D4 A: a tower on the lot of one place, beside the blocks; the only massing with one building, T615).
 // - `aurora` (medieval): never more than three storeys, small houses never stuck together, apart by a lane or a garden; pitched roofs.
-// - `steampunk` (orichalcum; T616, ADR-0316: the Victorian London): fronts of narrow houses on the streets, two bays wide, touching in a
+// - `steampunk` (orichalcum; T616, ADR-0317: the Victorian London): fronts of narrow houses on the streets, two bays wide, touching in a
 //   row, two to four storeys of heights that differ from house to house, the corner tower with its dome at the end of a row (one a complex),
 //   the twins apart by a lane with the iron bridge between their terraces, the fire escapes of iron in the yards behind.
 

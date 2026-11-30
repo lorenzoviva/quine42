@@ -201,7 +201,7 @@
   capsule restano del kernel. La cupola è un tetto delle tipologie (`roof: dome`, `ROOF_SHAPES`): `roofComplex` la alza sull'ellisse dentro il
   contorno della cima col programma `domeXml` (`DOME`: il tamburo, il guscio ripido, a 45°, poi piatto). Misure e foto:
   `npx vite-node lab/scripts/strutture-stazione.ts -- --foto`, in `lab/strutture-modulari/stazione/`. I test: `tests/stazioni-pianeti.test.ts`.
-- **La Londra vittoriana di orichalcum** (ADR-0316, T616; D1 di T596 e lo stile dell'autore del 30/11, il riferimento solo per chi lavora,
+- **La Londra vittoriana di orichalcum** (ADR-0317, T616; D1 di T596 e lo stile dell'autore del 30/11, il riferimento solo per chi lavora,
   `docs/userchats/steampunk-londra-vittoriana.png`): **il set** dello steampunk (`tools/bricks/builders.ts`, il kit) ha le stanze delle **case
   strette** (`porta-testa`: la porta e due muri, davanti al pianerottolo in un angolo della casa; `stanza-stretta` fra il nucleo e il muro di
   confine; `stanza-fondo`; `ingresso-stretto`; `GroundKit.narrow`), il **terrazzino** col bordo di ferro (montanti, corrimano d'ottone,
