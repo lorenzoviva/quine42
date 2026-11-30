@@ -7576,7 +7576,7 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Test: offline; suite intera e typecheck coi turni.
 - Browser: no.
 - Quando è fatto: come la riga U3; suite e typecheck verdi.
-- Dipende da: T612.
+- Dipende da: T612, T632 (T612 integrato).
 
 ### T614 · U4 Il sottosuolo per universo e l'Architetto — `da fare`
 - Pipeline: claude · sforzo high · stima 4% · approvato · priorità 1
@@ -7879,3 +7879,13 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Dipende da: T630
 
 Nota (D/T521): A7, l'assistente coi crediti del sito sulla chiave del server con la commissione (riga A7 del § 12 di `docs/design/assistente-editor.md`), si pianifica quando i pagamenti saranno accesi in produzione.
+
+### T632 · Integrare T612 (il sottosuolo del complesso, U2) — `da fare`
+- Pipeline: claude · sforzo high · stima 2.5% · approvato · priorità 1
+- Step: 44
+- Contesto: T612 è finito il 30/11 03:21 col kernel 0.12.21 e l'ADR-0310, mentre il base è passato a 0.13.0 (T620, ADR-0310), con gli ADR-0311 (T581) e 0312 (T582) e i dettagli ormai un file per sottosistema. `integra T612` si ferma su conflitti in `AGENTS.md`, `docs/architettura-dettagli.md`, `package.json`, `src/kernel/version.ts`, `universe/universe.json`. Entra dopo T625 (T615, 0.13.1). Nasce da T612: `dossier T612`.
+- Cosa fare: nel worktree `git merge task/T612` dopo che T625/T615 sono nel base; kernel 0.13.2 ovunque (`version.ts`, `package.json`, `universe/universe.json`, i test che dicono la versione); l'ADR di T612 al primo numero libero (0313 se T615 ha preso lo stesso giro, altrimenti il successivo) coi rimandi in codice, test, `AGENTS.md`, glossario e README degli ADR; il testo che T612 aggiungeva a `architettura-dettagli.md` portato nei file di `docs/architettura/` (`sotterranei.md`, `strutture-modulari.md`, …) secondo ADR-0311, l'indice e i tetti del nucleo (ADR-0303, ADR-0312) rispettati; controllare che la migrazione 0.12 → 0.13 regga `massings[].under` e `COMPLEX_VERSION` 4, e che il sottosuolo stia con l'ambientazione di T620 e i lotti di più edifici di T615.
+- Test: suite intera e typecheck coi turni.
+- Browser: no (T612 è già verificato nel browser).
+- Quando è fatto: merge committato, kernel 0.13.2, nessun testo perso, suite intera verde; poi `integra T632` e `integra T612`.
+- Dipende da: T625
