@@ -1,12 +1,31 @@
 <!-- Massing "insulae" of the complexes of neapolis (T592, from the fifth trial T568): a MarkovJunior program on the grid of bays the kernel
      prepares (src/kernel/complex.ts, preparedGround), with the layer of the buildings on top and the choice of every building's typology;
      written by tools/bricks/massings.ts. -->
-<sequence values="ASUYOwxsabcdmnoefgEFGHBRqQkKTVPNZ#100#101#102#103#104#105#106#107#108#109#110#111#112#113#114#115#116#117#118#119#120#121#122#123#124#125#126#127#128#129#130#131" symmetry="(xy)">
+<sequence values="ASUYOwxsabcdmnoefgEFGHBRqQkKTVPNZz#100#101#102#103#104#105#106#107#108#109#110#111#112#113#114#115#116#117#118#119#120#121#122#123#124#125#126#127#128#129#130#131" symmetry="(xy)">
   <union symbol="~" values="SO"/>
   <!-- the ring of building along the streets, two bays deep; the rest of the lot is the courtyard -->
   <prl in="~U" out="*w"/>
   <prl in="wU" out="wx"/>
   <!-- palazzi along the front: seeds of four heights, grown in turn along the front, the back row as its front -->
+  <one in="ww" out="sz" steps="1"/>
+  <prl in="s" out="d" p="0.2" steps="1"/>
+  <prl in="s" out="c" p="0.35" steps="1"/>
+  <prl in="s" out="b" p="0.5" steps="1"/>
+  <prl in="s" out="a"/>
+  <one>
+    <rule in="az" out="ab"/>
+    <rule in="az" out="ac"/>
+    <rule in="az" out="ad"/>
+    <rule in="bz" out="ba"/>
+    <rule in="bz" out="bc"/>
+    <rule in="bz" out="bd"/>
+    <rule in="cz" out="ca"/>
+    <rule in="cz" out="cb"/>
+    <rule in="cz" out="cd"/>
+    <rule in="dz" out="da"/>
+    <rule in="dz" out="db"/>
+    <rule in="dz" out="dc"/>
+  </one>
   <prl in="w" out="s" p="0.13" steps="1"/>
   <prl in="s" out="d" p="0.2" steps="1"/>
   <prl in="s" out="c" p="0.35" steps="1"/>

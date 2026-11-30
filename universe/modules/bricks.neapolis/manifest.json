@@ -2260,7 +2260,7 @@
       "weight": 1,
       "premises": {
         "buildings": {
-          "max": 1
+          "max": 3
         },
         "storeys": {
           "max": 3
@@ -2284,7 +2284,8 @@
         "storeys": {
           "min": 8
         }
-      }
+      },
+      "landmark": true
     },
     {
       "name": "block",
@@ -2769,6 +2770,9 @@
   "premises": {
     "storeys": {
       "max": 10
+    },
+    "buildings": {
+      "min": 2
     }
   },
   "quarters": [

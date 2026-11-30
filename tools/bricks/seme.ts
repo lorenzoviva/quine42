@@ -153,7 +153,7 @@ export function seedFiles(): Record<string, string> {
       // The set of the underground (T611, U1), beside the surface's: its letters, its bricks, its programs in under/.
       ...(under ? { under: { setting, layer: 'under', letters: UNDER_LETTERS, bricks: specOf(under, 'under') } } : {}),
       // The massings and the typologies of its complexes (T592, M2, beside the set: the author's D9 to T568), their programs in massings/.
-      massings: massings.map((m) => ({ name: m.name, concept: m.concept, ground: m.ground, program: `massings/${m.file}.xml`, layers: m.layers, weight: m.weight, ...(m.flow ? { flow: m.flow } : {}), ...(m.premises ? { premises: m.premises } : {}), ...(m.body ? { body: m.body } : {}) })),
+      massings: massings.map((m) => ({ name: m.name, concept: m.concept, ground: m.ground, program: `massings/${m.file}.xml`, layers: m.layers, weight: m.weight, ...(m.flow ? { flow: m.flow } : {}), ...(m.premises ? { premises: m.premises } : {}), ...(m.body ? { body: m.body } : {}), ...(m.landmark ? { landmark: true } : {}) })),
       typologies: TYPOLOGIES[setting],
       // The author's premises for the setting (T594, M4): what every massing of the module keeps, the seed's and the Architect's.
       premises: PREMISES[setting],

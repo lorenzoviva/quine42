@@ -111,16 +111,20 @@ the free ground is. A seed must give another quarter of the same kind.`;
 /** The letters a massing leaves, as the Architect reads them. */
 const rolesText = () => Object.entries(MASSING_ROLES).map(([ch, r]) => `- \`${ch}\` ${r}`).join('\n');
 
-/** The program the local models write and the example of a universe whose module has none of its own (houses of two storeys apart, gardens). */
+/**
+ * The program the local models write and the example of a universe whose module has none of its own: houses of two storeys apart in their
+ * gardens, each in a corner of the lot (two or three on every seed: the lot of a place is a small quarter, T615).
+ */
 export function sampleMassing(): string {
-  const around = (inner: string[]) => {
+  // A house in a corner: the ring on two sides, its border on the other two free (the street, a free bay: never another house).
+  const corner = (inner: string[]) => {
     const h = inner.length, w = inner[0].length;
     const rows: string[] = [], out: string[] = [];
     for (let y = 0; y < h + 2; y++) {
       let r = '', o = '';
       for (let x = 0; x < w + 2; x++) {
         const inside = x > 0 && y > 0 && x <= w && y <= h;
-        r += inside ? 'U' : '[USO]';
+        r += x === 0 || y === 0 ? 'O' : inside ? 'U' : '[USO]';
         o += inside ? inner[y - 1][x - 1] : '*';
       }
       rows.push(r), out.push(o);
@@ -128,11 +132,11 @@ export function sampleMassing(): string {
     return `<rule in="${rows.join('/')}" out="${out.join('/')}"/>`;
   };
   return `<sequence values="ASUOGHBFqQjJbwW" symmetry="(xy)">
-  <!-- the houses, apart: their border is the ring, the street or a free bay, never another house -->
+  <!-- the houses, apart, in the corners of the lot: their border is the ring, the street or a free bay, never another house -->
   <one steps="3">
-    ${around(['bbb', 'wbb', 'Wbb'])}
-    ${around(['bb', 'bb', 'bb'])}
-    ${around(['bb', 'bb'])}
+    ${corner(['bb', 'wb', 'Wb'])}
+    ${corner(['bb', 'bb', 'bb'])}
+    ${corner(['bb', 'bb'])}
   </one>
   <!-- the layer of the buildings (z = 4, the top): every house its class, b -->
   <prl>

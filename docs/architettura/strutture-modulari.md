@@ -15,7 +15,7 @@
   tesse a mano la tromba delle scale fino al torrino e una casa col soppalco, `compareWalk` vuole che grafo e cammino arrivino negli stessi
   vani, `fabricConflicts` che i vani si accostino; `proveSet` mette insieme tutto (0,4-0,8 s a set).
 - **Le maschere, le stanze, la distinta** (`src/kernel/brickfabric.ts`): `cellMasks` dalla massa (`MassingView`: le lettere, l'edificio di ogni
-  colonna, le botteghe): il muro di confine, le porte delle botteghe e in cima alla scala esterna, i recinti, i bordi della griglia;
+  colonna, le botteghe): il muro di confine (e un tassello di più vani tutto in un edificio, T615), le porte delle botteghe e in cima alla scala esterna, i recinti, i bordi della griglia;
   `fabricRooms` (i vani di stanza dello stesso edificio uniti dai lati aperti dentro o dal tassello, divisi dalle porte), `assignRoomUses` (la
   funzione da `BuildingUse`, piano, grandezza e porta da fuori: `ROOM_USES`), `fabricRecord` (vano per vano tassello, tag, props col riquadro,
   edificio, stanza) e `describeRooms`. Lo Scenografo legge la funzione nelle regole (`InteriorRule.use`, `ruleFor`, lo schema con `use`).
@@ -85,7 +85,8 @@
   -- --foto`, in `lab/strutture-modulari/tipologie/`.
 - **Le premesse e le masse dell'Architetto** (ADR-0301, T594, M4): `premises` del modulo (quelle dell'autore per l'universo) e
   `massings[].premises` (ciò che una massa promette), `MassingPremises` con `storeys`, `footprint`, `buildings` per ogni edificio e seme,
-  `touching` e `green` in media, ognuna `{ min, max }` (`premisesErrors`); una massa tiene l'intersezione (`premisesFor`). In
+  `touching` e `green` in media, ognuna `{ min, max }` (`premisesErrors`); una massa tiene l'intersezione (`premisesFor`), tranne una massa a sé
+  (`massings[].landmark: true`, solo nel seme: la torre di `neapolis`), che del limite sugli edifici tiene solo il suo (T615, ADR-0313). In
   `src/kernel/massing.ts`: `measureMassing` sulle lettere (`STOREY_LETTERS`, gli edifici come si vedono `apartBuildings`), `premisesBroken`,
   `choiceXml` e `withChoice` (la scelta delle tipologie che il kernel aggiunge, la stessa del seme), `proveMassing` (forma, sei semi
   `MASSING_PROOF_SEEDS`, il torrino che si apre su una terrazza oltre `T`, `turretErrors`, T596, ADR-0304, premesse, con `weave` l'onda e il
@@ -95,8 +96,8 @@
   guida `prompts/agents/sculptor/massing.md`) scrive alla Genesi una massa del lotto di un luogo per il suo universo
   (`Kernel.genesisMassing`, dopo la Fucina): la griglia, le lettere, come sta un edificio, il livello degli edifici con le classi `a`-`d`, le
   premesse, le tipologie, un esempio del modulo; un ritorno col motivo e le misure; i modelli locali il campione (`sampleMassing`). Il seme
-  (`tools/bricks/massings.ts`, `PREMISES`): `aurora` ≤ 3 piani, ≤ 12 vani, mai accostate, verde ≥ 0,5; `neapolis` ≤ 10 piani, l'isolato
-  accostato ≥ 0,5, la villetta sola, la torre ≥ 8 piani; lo steampunk 2-4 piani, ≤ 16 vani, staccate. Le scale esterne di `aurora` e dello
+  (`tools/bricks/massings.ts`, `PREMISES`): `aurora` ≤ 3 piani, ≤ 12 vani, mai accostate, verde ≥ 0,5; `neapolis` ≤ 10 piani e almeno due edifici sul lotto (il lotto di un luogo è un quartiere, T615, ADR-0313: nelle insulae una coppia di palazzi di altezze
+  diverse su ogni seme), l'isolato accostato ≥ 0,5, la villetta in un angolo del giardino coi suoi annessi di un piano, la torre ≥ 8 piani e a sé; lo steampunk 2-4 piani, ≤ 16 vani, staccate. Le scale esterne di `aurora` e dello
   steampunk solo sul piede `x` e la testa `u` della massa (`GroundKit.stairs`), mai in un cortile né su un terrazzo;
   dove le posano le masse lo dicono le tipologie come dato (sopra, T593: al più un profferlo in un blocco di `aurora`, due scale d'emergenza in uno
   dello steampunk, nessuna sul lotto di un luogo). I test: `tests/massing.test.ts`.

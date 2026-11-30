@@ -317,5 +317,10 @@ se una decisione cambia, se ne scrive uno nuovo che sostituisce il precedente (e
 | [0310](0310-l-ambientazione-detta.md) | L'ambientazione del mondo si dice in `universe.json`, non si indovina dal tema | accettato |
 | [0311](0311-i-dettagli-in-un-file-per-sottosistema.md) | I dettagli dell'architettura in un file per sottosistema | accettato |
 | [0312](0312-cricchetto-link-e-pulizia-dei-documenti.md) | Il cricchetto, i link dei livelli 2 e 3, il quadro in caratteri e la pulizia dei documenti | accettato |
+| [0313](0313-il-lotto-di-un-luogo-e-un-quartiere.md) | Il lotto di un luogo è un quartiere: almeno due edifici, la torre a sé | accettato |
 
 Modello: copia un ADR esistente, numero successivo; nella riga qui solo il titolo e lo stato in poche parole (es. `accettato`, `sostituito da NNNN`).
+| [0304](0304-l-interno-di-un-complesso.md) | L'interno di un complesso (T596): `setInterior` scrive le regole dello Scenografo anche sulla voce di un complesso del modulo, in `models/index.json` senza programma (la classe, la taglia, il nome, l'interno); prima un complesso non restava mai arredato; il torrino si apre solo oltre `T`: il kernel lo dice prima dell'onda (`turretErrors`) e il prompt dell'Architetto lo chiede; kernel 0.12.15 | accettato |
+| [0305](0305-la-scala-a-pioli.md) | La scala a pioli (T610, D3 di T598): un modulo `entity` col campo `ladder` (`{ reach }` entro `CLIMB`), nel seme `object.ladder`; il kernel la appoggia alla parete più vicina (`ladderSeat`) o non la mette; `climbOffer` la vede come mezzo del luogo per chiunque, metà della fatica, «Sali la scala» e «Scendi la scala»; in molti il server la sale sul suo mondo; le persone no, solo le pareti del terreno; kernel 0.12.17 | accettato |
+
+Modello: copia un ADR esistente, numero successivo, stato `proposto` → `accettato`.

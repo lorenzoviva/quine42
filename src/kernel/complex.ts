@@ -90,6 +90,11 @@ export interface MassingSpec {
    * domes, the decks of its piers); such a massing stands only on a station, and on a station only such a massing. Absent, a town of the land.
    */
   body?: MassingBody;
+  /**
+   * A building on a lot of its own (T615, D1 of T596: neapolis's tower): the module's bound on the number of buildings does not hold for it,
+   * only its own. Only the seed's modules say it; a massing the Council writes never does (agents/architect.ts builds its spec).
+   */
+  landmark?: true;
 }
 
 /** The bodies of the void a massing may be for (T597): the station. */
@@ -300,6 +305,7 @@ export function massingsErrors(raw: unknown): string[] {
     if (m.premises !== undefined) out.push(...premisesErrors(m.premises, `${at}: premises`));
     if (m.body !== undefined && !oneOf(MASSING_BODIES, m.body)) out.push(`${at}: body, solo ${MASSING_BODIES.join(', ')}`);
     if (m.body === 'station' && m.ground !== 'lot') out.push(`${at}: una stazione sta sul lotto di un luogo (ground lot)`);
+    if (m.landmark !== undefined && m.landmark !== true) out.push(`${at}: landmark, solo true (un edificio sul suo lotto)`);
   }
   return out;
 }
