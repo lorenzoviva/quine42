@@ -17,7 +17,7 @@ Aggiornato il 30/11/2026 05:00 CET, epoca 869 (claude). Crediti: vedi `stato`.
 ## Pronti e priorità
 
 - **Integrazioni:** `T625`/`T615` (0.13.1, ADR-0313), `T632`/`T612` (0.13.2, ADR-0314) e `T633`/`T618` (0.13.3, ADR-0315) integrati; nessuna in fila. Manca la prova nel browser del sottosuolo dei complessi (`T612` nel base).
-- **Pronti in coda:** p1 `T616`; poi `T613` (U3), `T614` (U4).
+- **Pronti in coda:** p1 `T616`, `T614` (U4). `T613` (U3, ADR-0316, kernel 0.13.4) integrato; il suo resto U3b è `T635`, da approvare.
 - **Da approvare:** `T634` (regole dei tasselli nel prompt dell'Architetto, D3 B, prova pagata < 1 $, dopo `T633`), `T369`, `T604`, `T481`, `T483`, `T583`, la catena A1-A6 dell'assistente dell'editor (D/T521 chiusa: A a tutte).
 - **Crediti al 29/11 15:55 CET:** `claude` settimana 99 % (reset 3/12 16:59 CET), 5h 90 % (reset 20:19 CET), slot 3; API Anthropic 63,47 $ / 100 $; `agy` 75 % settimana, 89 % 5h (reset 15:58 CET).
 
