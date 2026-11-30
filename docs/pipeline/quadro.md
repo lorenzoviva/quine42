@@ -3,7 +3,7 @@
 > La fotografia che l'orchestratore riscrive e che chi lo sostituisce legge per prima (`orchestra.md`, punto 7): sotto le 75 righe e i 10 000 caratteri, niente diario.
 > Gli eventi sono in [`orchestrazione.md`](orchestrazione.md).
 
-Aggiornato il 30/11/2026 04:17 CET, epoca 868 (claude). Crediti: vedi `stato`.
+Aggiornato il 30/11/2026 04:40 CET, epoca 868 (claude). Crediti: vedi `stato`.
 
 ## Stato attuale
 
@@ -16,7 +16,7 @@ Aggiornato il 30/11/2026 04:17 CET, epoca 868 (claude). Crediti: vedi `stato`.
 
 ## Pronti e priorità
 
-- **Integrazioni in fila:** `T625` e `T615` integrati (0.13.1, ADR-0313 a T615); poi `T632` (merge di `T612`, 0.13.2) → `integra T632`, `integra T612`; poi `T633` (merge di `T618`, 0.13.3, il suo ADR-0313 va rinumerato al primo libero) → `integra T633`, `integra T618`.
+- **Integrazioni in fila:** `T625`/`T615` (0.13.1, ADR-0313) e `T632`/`T612` (0.13.2, ADR-0314) integrati; poi `T633` (merge di `T618`, 0.13.3, il suo ADR-0313 va a 0315) → `integra T633`, `integra T618`.
 - **Pronti in coda:** p1 `T616`; poi `T613` (U3), `T614` (U4). `T612` e `T618` finiti, in attesa del loro merge.
 - **Da approvare:** `T634` (regole dei tasselli nel prompt dell'Architetto, D3 B, prova pagata < 1 $, dopo `T633`), `T369`, `T604`, `T481`, `T483`, `T583`, la catena A1-A6 dell'assistente dell'editor (D/T521 chiusa: A a tutte).
 - **Crediti al 29/11 15:55 CET:** `claude` settimana 99 % (reset 3/12 16:59 CET), 5h 90 % (reset 20:19 CET), slot 3; API Anthropic 63,47 $ / 100 $; `agy` 75 % settimana, 89 % 5h (reset 15:58 CET).
