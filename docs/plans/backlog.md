@@ -7929,7 +7929,7 @@ Nota (D/T521): A7, l'assistente coi crediti del sito sulla chiave del server con
 - Quando è fatto: regole nel prompt e nel kernel, prova pagata fatta e scritta, suite e typecheck verdi.
 - Dipende da: T633
 
-### T636 · Integrare T616 (il set steampunk vittoriano; conflitto nel censimento del glossario, kernel 0.13.4 e ADR-0316 già presi da T613) — `da fare`
+### T636 · Integrare T616 (il set steampunk vittoriano; conflitto nel censimento del glossario, kernel 0.13.4 e ADR-0316 già presi da T613) — `fatto` (`e176b572`)
 - Pipeline: claude · sforzo high · stima 3% · approvato · priorità 1
 - Step: 44
 - Contesto: T616 è finito il 30/11 07:47 col kernel 0.13.4 e l'ADR-0316, gli stessi che prende T613 (le reti del sottosuolo, già nel base). `integra T616` si ferma su `docs/glossario-censimento.md`; tocca anche `complex.ts`, `bricks.steampunk`, le tipologie del seme, lo schema del Concilio, `AGENTS.md`, `strutture-modulari.md`. Nasce da T616: `dossier T616`.
@@ -7938,6 +7938,7 @@ Nota (D/T521): A7, l'assistente coi crediti del sito sulla chiave del server con
 - Browser: no.
 - Quando è fatto: merge committato, kernel 0.13.5, nessun testo perso, suite intera verde; poi `integra T636` e `integra T616`.
 - Dipende da: T613
+- Esito: merge di T616 dopo T613 (`7df870bd`): kernel 0.13.5 in `version.ts`, `package.json`, `universe.json` e nell'ADR; l'ADR di T616 è 0317 coi rimandi controllati e l'indice del nucleo corretto («0313-0315, 0317»); `complex.ts` tiene le reti di T613 e gli ornamenti e il graticcio di T616; censimento del glossario rigenerato con lo script; neapolis e aurora identiche voxel per voxel e nella tavolozza prima e dopo (48 combinazioni: masse, semi 1-3, con e senza sottosuolo); suite intera 372 file verdi (lanciata con `node node_modules/vitest/vitest.mjs run` nel turno, perché `npm test` nel worktree prende il vitest sbagliato) e typecheck verde; restano `integra T636` e `integra T616`; nessun testo perso; sicurezza: nessuna superficie nuova.
 
 ### T637 · Integrare T636 (T616 steampunk sopra T614: kernel 0.13.5 e ADR-0317 già presi dal sottosuolo per universo) — `fatto` (`24ce9fa1`)
 - Pipeline: claude · sforzo high · stima 3% · approvato · priorità 1
