@@ -42,7 +42,8 @@ si sale per una scala a pioli, senza mezzo, e si apre con un'azione. ADR-0305 la
 4. **La terra per colonna** (`stackUnder`): sotto il complesso stirato i due strati, scritti **solo nelle colonne di vani dove qualcosa è
    scavato** (la loro terra con loro: sotto una cantina, sopra la metropolitana); dove niente è scavato la terra è quella del luogo, coi suoi
    strati, come la disegna il terreno. La forma ha la sua `base` (`UNDER_BASE`, 64 voxel: i due strati al piano dei tasselli, mai stirati),
-   più in basso di tanto (`Form.base` da `ComplexInfo.under.base`), e il **buco** sulle sole colonne scavate (`groundOfForm`, `holesOf`): il
+   più in basso di tanto (`Form.base` da `ComplexInfo.under.base`; la scatola della voce resta quella di sopra, `complexBox`, come la voce di
+   un modello con la cantina: la griglia della forma scende di `base`), e il **buco** sulle sole colonne scavate (`groundOfForm`, `holesOf`): il
    terreno si apre lì e solo lì, e il resto delle cantine dei modelli vale com'è (il taglio per chi sta sotto, il sole attenuato, `floorAt`).
    Una griglia unita oltre la forma più grande del mondo (`FORM_PIECES`, 64 milioni di celle) non ha il sottosuolo: un blocco ne ha 52.
    Le colonne scavate sono anche sul vicolo e al bordo del blocco, dove si cammina: `floorAt` su una colonna della cantina senza un pavimento
