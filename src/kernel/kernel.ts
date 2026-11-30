@@ -22,7 +22,7 @@ import { DOCK_NEAR, dockOf, islandAtTile, islandOf, islandDraft, islandOfPlace, 
 import { DROWNED, swimTick, TOO_LOADED, TOO_LOADED_EVERY, tooLoadedToSwim } from './swim';
 import { AIR_AGAIN, airOf, ASPHYXIATED, breathOf, breathTick, FULL_OXYGEN, NO_AIR } from './air';
 import { themeOfText } from './themes';
-import { bandQuarterRule, COMPLEX_DRAW, COMPLEX_LIMITS, complexDrawn, complexErrors, complexModelId, isComplexModel, complexModuleOf, complexModules, complexSeed, groundTiles, massingFor, moduleFiles, quarterOf, quartersOfBand, settles, type ComplexModule, type MassingSpec, type QuarterSpec } from './complex';
+import { bandQuarterRule, complexBaseId, COMPLEX_DRAW, COMPLEX_LIMITS, complexDrawn, complexErrors, complexModelId, isComplexModel, complexModuleOf, complexModules, complexSeed, groundTiles, massingFor, moduleFiles, quarterOf, quartersOfBand, settles, type ComplexModule, type MassingSpec, type QuarterSpec } from './complex';
 import { MASSING_GUIDE_PATH, MASSING_TASK, writeMassing } from './agents/architect';
 import { BRICK_TASK, chooseQuarter, MASSING_WRITE_TASK, QUARTER_TASK, ruleQuarter, simpleName, TYPOLOGY_FORMS_TASK, TYPOLOGY_PALETTE_TASK, writeBrick, writeTypology, type QuarterChoice } from './agents/quarters';
 import { BRICK_LIMITS, type BrickSpec } from './bricks';
@@ -73,6 +73,7 @@ import { isWorldPart, partsInUse, partUsers, WORLD_PART_RE, WORLD_PARTS, type Co
 import { cellarOf, cellarVoxels, entryBox, MODELS_INDEX, withRoot, type ModelInfo } from './forms';
 import { Content, isCategory, normName, specOf } from './content';
 import { gates, layout, type Lot, type LayoutResult, articulationPoints } from './layout';
+import { PIECE_MARK, UNDER_NET_TASK, underPiece, type UnderPiece } from './undernet';
 import { blockGates, blockKey, blockLevel, blockPlaces, blockRecord, blockShapeFor, blocksAround, complexShapeFor, inBlock, lotIn, markOf, readBlockMark, readBlocks, reservedCells, sideOf, type Block, type BlockMark } from './block';
 import { AGENTS, bibleHead, Council, readBible, wordsOf, type AgentId, type CatalogEntry, type FeedEntry } from './agents/council';
 import { designEnvironment, drawAtlas, planChunk, readStructure, type ChunkPlan, type PlanContext, type PlannedHouse, type WaterRecord, type Where } from './agents/cartography';
@@ -3072,10 +3073,24 @@ export class Kernel {
    * The model a plan's complex wears (T592), if the universe's module has its massing, of its region's quarter (T595) if the module has it;
    * else none (the lot keeps the generic structure).
    */
-  private complexModelFor(massing: string, quarter?: string): string | undefined {
+  private complexModelFor(massing: string, quarter?: string, piece?: UnderPiece): string | undefined {
     const mod = this.complexModule();
-    const id = mod && mod.massings.some((m) => m.name === massing) ? complexModelId(mod.setting, massing, quarterOf(mod, quarter)?.name) : undefined;
+    const m = mod?.massings.find((x) => x.name === massing);
+    // The piece only for a massing with an underground (T613): every other complex keeps the one model of before.
+    const id = mod && m ? complexModelId(mod.setting, massing, quarterOf(mod, quarter)?.name, m.under && mod.under ? piece : undefined) : undefined;
     return id && this.forms.info(id) ? id : undefined;
+  }
+
+  /**
+   * The piece of the world's networks under the ground the complex of a place receives (T613, U3; ADR-0316): of its block (the lot of one place
+   * is a block of 1 × 1), its massing's ground, turned by the yaw its form looks with (`underPiece`). Pure: the world, a mirror and the tests
+   * agree. No seam is fed yet: the stitches between two blocks (U3b) are what would feed one.
+   */
+  private complexPiece(ch: Pick<Chunk, 'cx' | 'cy'>, plan: ChunkPlan, massing: string, yaw: number): UnderPiece | undefined {
+    const m = this.complexModule()?.massings.find((x) => x.name === massing);
+    if (!m) return undefined;
+    const mark = this.blockFor(ch, plan) ?? { x: ch.cx, y: ch.cy, side: 1 };
+    return underPiece(this.config.seed, mark, m.ground, yaw);
   }
 
   /**
@@ -4249,8 +4264,6 @@ export class Kernel {
       const req = wanted.shift();
       // A world whose common houses are not the seed's cottages has its own (ADR-0134), one per class of lot, however many lots.
       const house = req ? undefined : this.terrain?.manifest.commonHouse;
-      // A complex (T592) wears its massing's model; one the universe does not have any more, the generic structure (never one to sculpt).
-      const own = req?.complex !== undefined ? this.complexModelFor(req.complex, req.quarter) : req ? this.structureModelFor(req.concept, req.size) : house ? commonHouseModel(house, classe) : undefined;
       for (const c of [...b.walls, ...b.floor, ...b.doors]) {
         // A tile changed after the layout (an edit of the plan: a building site, a spell) stays as it was changed (T407): before, a lot
         // laid again on a load made it ground.
@@ -4268,6 +4281,9 @@ export class Kernel {
         yaw = dr === b.y1 ? 0 : dr === b.y0 ? Math.PI : dc === b.x0 ? -Math.PI / 2 : Math.PI / 2;
         for (let s = 0, c = dc, r = dr; s < 2 && c > b.x0 - 1 && c < b.x1 + 1 && r > b.y0 - 1 && r < b.y1 + 1; s++, c += dx, r += dy) if (!edited(r * S + c)) tiles[r * S + c] = pathCode;
       }
+      // A complex (T592) wears its massing's model, with the piece of the world's networks under the ground its block receives turned as it
+      // looks (T613, undernet.ts); one the universe does not have any more, the generic structure (never one to sculpt).
+      const own = req?.complex !== undefined ? this.complexModelFor(req.complex, req.quarter, this.complexPiece(ch, plan, req.complex, yaw)) : req ? this.structureModelFor(req.concept, req.size) : house ? commonHouseModel(house, classe) : undefined;
       const origin = `${ch.key}#s${i}`;
       const model = this.forms.resolve(own, classe);
       // A structure of the world worn again has the seed of its place (T495), once it wears its own model; the generic of before, its lot's.
@@ -11521,7 +11537,9 @@ export class Kernel {
    * the universe's module (T596: its entry the interior only, the kernel makes the rest); a commit of the Council (`models/` is its to write),
    * with no card of its own (the interior is part of the building's, as its model).
    */
-  setInterior(id: string, spec: InteriorSpec, message: string): boolean {
+  setInterior(asked: string, spec: InteriorSpec, message: string): boolean {
+    // A complex with a piece of the world's networks (T613): on the entry of the complex without it.
+    const id = complexBaseId(asked);
     let index: Record<string, ModelInfo> = {};
     try {
       index = JSON.parse(this.repo.working[MODELS_INDEX] ?? '{}');
@@ -11547,8 +11565,9 @@ export class Kernel {
     return typeof this.forms.info(model)?.brought === 'string';
   }
 
-  /** A form is ready: a brought card's program that made nothing one sees is broken. */
+  /** A form is ready: a brought card's program that made nothing one sees is broken; a complex says where the world's networks renounce. */
   private formReady(f: Form): void {
+    if (f.result?.complex && !f.furnished && this.forms.current(f)) this.networksRenounced(f);
     if (!f.result || this.broken.has(f.model) || !this.isBrought(f.model) || !this.forms.current(f)) return;
     if (!anyVisible(f.result.grid, f.result.palette)) this.cardBroke(f.model, 'empty', breakReason('empty', { seed: f.seed }));
   }
@@ -11564,10 +11583,25 @@ export class Kernel {
     this.cardBroke(f.model, 'fault', breakReason('fault', { seed: f.seed, error: f.error }));
   }
 
+  /**
+   * Where a network of the world renounces under a complex (T613, U3; the shortfalls of ADR-0130): what its piece offered and it did not dig
+   * (the sewers no stair reaches, the metro's line with no station, a second line crossing the block), or its underground that did not hold.
+   * Once a form (the bare one of a furnished building says nothing: it is the same complex), on the server and alone, never on a mirror.
+   */
+  private networksRenounced(f: Form): void {
+    const info = f.result?.complex;
+    if (!info || this.mirror || !this.forms.complexOf(f.model) || f.model.indexOf(PIECE_MARK) < 0) return;
+    const what = `«${this.forms.complexOf(f.model)!.massing.concept}» (${info.massing})`;
+    const words: Record<string, string> = { sewer: 'la fogna', metro: 'la metropolitana', 'metro-crossing': "l'incrocio di due linee della metropolitana" };
+    for (const r of info.renounced ?? [])
+      this.noteShortfall({ request: `${words[r] ?? r} sotto il complesso ${what}`, agent: 'sculptor', task: UNDER_NET_TASK, outcome: 'fault', reason: r === 'metro-crossing' ? 'il programma del sottosuolo fa una linea sola per blocco' : `al seme ${info.seed}: nessuna scala del blocco né cucitura raggiunge la rete` });
+    if (info.underProblem) this.noteShortfall({ request: `il sottosuolo del complesso ${what}`, agent: 'sculptor', task: UNDER_NET_TASK, outcome: 'fault', reason: `al seme ${info.seed}: ${info.underProblem}` });
+  }
+
   /** The shortfall of a complex that does not weave at any seed of its chain (T617): its massing by name, the seed of its place. */
   private complexFailed(f: Form): void {
     const mod = this.complexModule();
-    const m = mod?.massings.find((x) => f.model === complexModelId(mod.setting, x.name) || f.model.startsWith(`${complexModelId(mod.setting, x.name)}.`));
+    const m = mod ? this.forms.complexOf(f.model)?.massing : undefined;
     const what = m ? `il complesso «${m.concept}» (${m.name})` : `il complesso ${f.model}`;
     this.noteShortfall({ request: what, agent: 'sculptor', task: MASSING_TASK, outcome: 'fault', reason: `al seme ${f.seed}: ${f.error ?? 'non si tesse'}` });
   }

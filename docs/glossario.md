@@ -994,10 +994,29 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Da non usare**: «botola», «chiusino» per il passaggio (il chiusino è il solo coperchio)
 
 ### Cucitura del sottosuolo
-- **Inglese**: `exits`
-- **Definizione**: dove una rete del sottosuolo esce dal blocco verso quello accanto: le fogne al mezzo di ogni lato dove arriva una strada, la galleria della metropolitana ai due capi della sua fila. Oggi aperte verso la terra del luogo (ogni blocco basta a sé, D2 B di T598); le reti fra blocchi le cuciranno (U3).
+- **Inglese**: `exits`, `UnderSeam`, `edges`
+- **Definizione**: dove una rete del sottosuolo esce dal blocco verso quello accanto: le fogne al mezzo dei lati che una dorsale del mondo attraversa, dove arriva una strada (su un lotto senza strade il vicolo da una cucitura all'altra), la galleria della metropolitana ai due capi della sua fila, lungo l'asse della linea; dove il pezzo del blocco le dice, e solo lì (T613, ADR-0316). Oggi aperte verso la terra del luogo: i voxel che le uniscono sotto l'anello fra due complessi vengono dopo (U3b).
 - **Dove vive**: `src/kernel/complexunder.ts`
 - **Da non usare**: «uscita» (è la porta di un luogo), «portale»
+
+### Rete del sottosuolo del mondo
+- **Inglese**: `UNDER_NETS`, `UNDER_NET`, `lineAt`, `UnderNet`
+- **Definizione**: le **dorsali delle fogne** e le **linee della metropolitana** che il kernel disegna sulla scala del mondo, come le strade larghe: una linea lungo una fila o una colonna di luoghi, una ogni due luoghi le dorsali, una ogni quattro le linee, la prima dal seme; i blocchi che attraversano ne ricevono il pezzo (T613, ADR-0316; D2 A di T598).
+- **Dove vive**: `src/kernel/undernet.ts`
+- **Da non usare**: «tracciato», «rete fognaria» per la sola dorsale (la rete è anche ciò che il blocco scava sotto le sue strade)
+
+### Pezzo delle reti
+- **Inglese**: `UnderPiece`, `underPiece`, `localSide`, `pieceCode`, `readPieceCode`, `PIECE_MARK`, `complexBaseId`, `UnderAsk`
+- **Definizione**: ciò che un complesso col sottosuolo riceve delle reti del mondo, nel verso della sua forma: i lati che una dorsale delle fogne attraversa, l'asse della linea della metropolitana (solo sotto un blocco di 2 × 2), le cuciture che il blocco accanto raggiunge, ciò che il mondo offre e il blocco non può prendere (due linee che si incrociano). Sta nell'id del modello del complesso dopo `~u`; la voce della libreria e l'interno sono del complesso senza pezzo (T613, ADR-0316).
+- **Dove vive**: `src/kernel/undernet.ts`, `src/kernel/complex.ts`, `src/kernel/forms.ts`, `src/kernel/kernel.ts`
+- **Da non usare**: «tratto», «segmento» (il segmento è il tassello di un nucleo o di una scala che passa un piano)
+- **Fermo**: il codice del pezzo nell'id (`~u<codice>`).
+
+### Regola per rete
+- **Inglese**: `fed`, `FedSeam`, `fedFloors`, `renounced`, `UNDER_NET_TASK`
+- **Definizione**: uno spazio sotto terra è raggiunto dal pian terreno del suo blocco o, per una cucitura, da un blocco vicino che lo è (come la regola 10 dei luoghi): le cuciture che il blocco accanto raggiunge (`fed`) sono per il programma del sottosuolo come una sua scala e per il collaudo e la regola delle cantine come la strada. Il mondo non ne dà ancora (manca la cucitura sotto l'anello, U3b): ciò che il pezzo offriva e il blocco non scava è una mancanza (`complex.under`) (T613, ADR-0316).
+- **Dove vive**: `src/kernel/undernet.ts`, `src/kernel/complexunder.ts`, `src/kernel/complex.ts`, `src/kernel/forms.ts`
+- **Da non usare**: «rete autosufficiente» per la regola (è il contrario, D2 B)
 
 ### Faccia di un vano
 - **Inglese**: `Face`, `sideFace`, `bottomFace`, `sidesMeet`, `stacks`, `faceText`

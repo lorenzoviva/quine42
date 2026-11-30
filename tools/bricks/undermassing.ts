@@ -5,10 +5,12 @@
 // in the order of what cannot move (the study's § 5, point 1: the mouths first, for every network, then the networks, the cellars last):
 //
 //   1. the service stair of the sewers, on the lane beside a seam where a sewer leaves the block, its door on it (a mouth);
-//   2. the metro (on a block): the station of three bays under a row that is not the lane, the platform beside it, the stair from the
-//      platform's end up to a mouth (two more), on bays the sewers do not want; then the line along its row to both ends of the block;
-//   3. the sewers, grown from the seam of their stair through the candidates the kernel gave (under the streets): what no stair reaches is not
-//      dug (the author's D2 B to T598: every block on its own), then the manholes on the straight runs under the street;
+//   2. the metro (on a block a line of the world crosses, T613: the kernel's candidates along its axis, h along x, v along y): the station of
+//      three bays under a row that is not the lane, the platform beside it, the stair from the platform's end up to a mouth (two more), on
+//      bays the sewers do not want; then the line along its row to both ends of the block;
+//   3. the sewers, grown from the seam of their stair through the candidates the kernel gave (under the streets, where the world's backbones
+//      reach the block): what no stair reaches is not dug (the author's D2 B to T598: every block on its own), unless a seam the next block
+//      feeds brings it (T613, D2 A: the rule by network); then the manholes on the straight runs under the street;
 //   4. the cellars: under three cores in four the foot of the stair, turned as its core (the kernel's masks), its door on the first cellar,
 //      grown under the same building (the colours of the kernel: never two buildings touching with one), two bays at most from it.
 //
@@ -17,8 +19,11 @@
 /** Letters a program writes in the layers under the ground besides the kernel's (`UNDER_INPUT`): the cellars of the six colours. */
 const CELLARS = 'ADHJOR';
 const COLOURS = 'abcdef';
-/** Every letter of the programs: the kernel's (the earth, the sewers' candidates, the colours, the projection), the roles of the underground, the cellars by colour. */
-const VALUES = `Ew${COLOURS}LlTtYyBNFWsZIPpXkKGMQqC${CELLARS}`;
+/**
+ * Every letter of the programs: the kernel's (the earth, the sewers' candidates, the colours, the projection; the world's networks of T613: the
+ * metro's candidates along x and along y, the seams the next block feeds), the roles of the underground, the cellars by colour.
+ */
+const VALUES = `Ew${COLOURS}LlTtYyBNFhvunWsZIPpXkKGMQqC${CELLARS}`;
 
 /** The rules of the cellars: the foot under a core whose landing's door gives on its building, then the cellar grown under it, then the colours gone. */
 function cellars(chance: number): string {
@@ -47,14 +52,25 @@ export function underBlockXml(): string {
   <union symbol="!" values="EabcdefsZkK"/>
   <!-- 1. the mouths first: the service stair of the sewers, on the lane beside a seam (w), its landing's door on it -->
   <one in="*ll wEE" out="*** WsZ" steps="1"/>
-  <!-- 2. the metro: the station under a row that is not the lane, the platform beside it, the stair at the platform's end up to two mouths -->
-  <one in="^^^^^/***~~ *****/***EE EEE**/EEEEE" out="*****/***** *****/***kK III**/PPPpX" symmetry="(x)(y)" steps="1"/>
-  <!-- the line, from the station along its row to both ends of the block (the seams of the metro) -->
+  <!-- the seams the next block feeds (T613, the rule by network): its sewer and its line come in there, as from a stair of the block -->
+  <prl in="u" out="W"/>
+  <prl in="n" out="G"/>
+  <!-- 2. the metro, where a line of the world crosses the block (its candidates h along x, v along y): the station under a row that is not
+       the lane, the platform beside it, the stair at the platform's end up to two mouths -->
+  <one in="^^^^^/***~~ *****/***EE hhh**/hhhhh" out="*****/***** *****/***kK III**/PPPpX" symmetry="(x)(y)" steps="1"/>
+  <one in="^*/^*/^*/^~/^~ **/**/**/*E/*E vv/vv/vv/*v/*v" out="**/**/**/**/** **/**/**/*k/*K IP/IP/IP/*p/*X" symmetry="(x)(y)" steps="1"/>
+  <!-- the line, from the station (or the seam fed) along its row to both ends of the block (the seams of the metro) -->
   <all symmetry="(x)">
-    <rule in="IE" out="IG"/>
-    <rule in="GE" out="GG"/>
+    <rule in="Ih" out="IG"/>
+    <rule in="Gh" out="GG"/>
   </all>
-  <!-- 3. the sewers, from the seam of their stair through the candidates; what no stair reaches stays earth -->
+  <all symmetry="(y)">
+    <rule in="I/v" out="I/G"/>
+    <rule in="G/v" out="G/G"/>
+  </all>
+  <prl in="h" out="E"/>
+  <prl in="v" out="E"/>
+  <!-- 3. the sewers, from the seam of their stair (or the seam fed) through the candidates; what no stair reaches stays earth -->
   <all in="Ww" out="WW"/>
   <prl in="w" out="E"/>
   <!-- the manholes on the straight runs under a street, three bays apart at least -->
@@ -63,13 +79,18 @@ ${cellars(0.75)}
 </sequence>`;
 }
 
-/** The program of the underground of the lot of one place (7 × 7 bays, no street): the sewer under the lane of its first side, the cellars. */
+/**
+ * The program of the underground of the lot of one place (7 × 7 bays, no street): the sewer under the lane (of its first side, or from seam to
+ * seam where the world's backbones cross it, T613), the cellars.
+ */
 export function underLotXml(): string {
   return `<sequence values="${VALUES}" symmetry="(xy)">
   <union symbol="@" values="TtLl"/>
   <!-- 1. the mouths first: the service stair of the sewer, on the lane beside its end, its landing's door on it -->
   <one in="*ll wEE" out="*** WsZ" steps="1"/>
-  <!-- 3. the sewer, from the seam of its stair along the lane; what no stair reaches stays earth -->
+  <!-- the seams the next block feeds (T613, the rule by network): its sewer comes in there, as from a stair of the lot -->
+  <prl in="u" out="W"/>
+  <!-- 3. the sewer, from the seam of its stair (or the seam fed) along the lane; what no stair reaches stays earth -->
   <all in="Ww" out="WW"/>
   <prl in="w" out="E"/>
   <!-- the manholes on the straight run, three bays apart at least -->

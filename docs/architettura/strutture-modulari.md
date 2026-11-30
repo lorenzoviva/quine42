@@ -185,6 +185,22 @@
   quando è 0, è una forma non girata: prima lo specchio leggeva NaN nei suoi pavimenti, muri e buchi). Le funzioni delle stanze contano i piani dal suolo (`roomUseAt` con la base); l'arredo cammina dalla base
   e non arreda le cantine. `COMPLEX_VERSION` 4. Misure (sei semi del blocco): fogne in 6, metropolitana in 5, 3-5 cantine, 49-81 vani sotto
   terra tutti raggiunti; un blocco 14-16 s, un lotto 3-4 s. I test: `tests/sottosuolo-complesso.test.ts`.
+- **Le reti del sottosuolo del mondo** (ADR-0316, T613, U3 dello studio; D2 A di T598; `src/kernel/undernet.ts`): le **dorsali delle fogne** e
+  le **linee della metropolitana** sono del kernel, sulla scala del mondo come le strade larghe: una linea lungo una fila (asse 0) o una colonna
+  (asse 1) di luoghi, una ogni `UNDER_NET` luoghi (le dorsali due, le linee quattro), la prima dal seme (`lineAt`). Il **pezzo** di un blocco
+  (`underPiece`): i lati che una dorsale attraversa e l'asse della linea che lo attraversa (solo sotto un blocco di 2 × 2), girati come la
+  forma (`localSide`); due linee che si incrociano: una, l'altra rinuncia (`metro-crossing`). Il pezzo sta nell'id del modello
+  (`complexModelId(…, piece)`, `~u<codice>`, `pieceCode`/`readPieceCode`), nella richiesta e nella chiave della forma
+  (`ComplexRequest.net`); la voce della libreria e l'interno sono del complesso senza pezzo (`complexBaseId`); il kernel lo dà quando il luogo
+  posa il complesso (`Kernel.complexPiece`). `preparedUnder(m, f, ask, letters)`: le cuciture delle fogne solo sui lati del pezzo (un lotto
+  senza strade: il vicolo da una cucitura all'altra, per il primo lato del suo asse) e sono le sole uscite della fogna; sul −2 i candidati della
+  linea lungo il suo asse (`h`, `v`); le lettere del mondo solo a un programma che le dice (`programLetters`); senza pezzo tutto come prima
+  (la metropolitana lungo x sotto un blocco). **La regola per rete**: le cuciture che il blocco accanto raggiunge (`fed`, lettere `u` e `n`)
+  sono per il programma come una sua scala, per il grafo (`underTops`), il collaudo e la regola delle cantine come la strada (`fedFloors`,
+  `groundOfForm` con `from` anche sotto il suolo, `walkIn` con `also`; `ComplexInfo.under.fed` per la forma del mondo); il mondo non ne dà
+  ancora, finché la cucitura sotto l'anello fra due complessi non c'è (U3b). **Le mancanze** (`ComplexInfo.renounced`, compito
+  `complex.under`): ciò che il pezzo offriva e non è scavato, e un sottosuolo che non regge, una volta per forma (`networksRenounced`).
+  `COMPLEX_VERSION` 5. I test: `tests/reti-sottosuolo.test.ts`.
 - **I pianeti e le stazioni** (ADR-0307, T597, M7; D11 A di T568): un quartiere può dire la sua **fascia** (`QuarterSpec.band`, 0-8,
   `quartersOfBand`): in un mondo coi pianeti un luogo tira solo quelli della sua fascia, in uno senza solo quelli senza fascia; il set resta
   condiviso. Su un pianeta (`quarterFor`) una regione sceglie fra i quartieri del pianeta (il nuovo prende la fascia), un luogo fuori dalle
