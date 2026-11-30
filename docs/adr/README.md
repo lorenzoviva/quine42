@@ -323,5 +323,6 @@ se una decisione cambia, se ne scrive uno nuovo che sostituisce il precedente (e
 | [0316](0316-le-reti-del-sottosuolo-del-mondo.md) | Le reti del sottosuolo del mondo: le linee e le dorsali del kernel, il pezzo di ogni blocco, la regola per rete | accettato |
 | [0317](0317-il-sottosuolo-per-universo.md) | Il sottosuolo per universo: le premesse dei sottosuoli, aurora e lo steampunk, l'Architetto che scrive il sottosuolo della sua massa | accettato |
 | [0318](0318-la-londra-vittoriana-di-orichalcum.md) | La Londra vittoriana di orichalcum: le schiere, il ferro e gli ornamenti delle tipologie | accettato |
+| [0319](0319-il-passante-sotto-l-anello.md) | Il passante sotto l'anello: la riga fissa di ogni linea, le cuciture che il mondo alimenta | accettato |
 
 Modello: copia un ADR esistente, numero successivo; nella riga qui solo il titolo e lo stato in poche parole (es. `accettato`, `sostituito da NNNN`).

@@ -71,6 +71,11 @@ export const UNDER_INPUT = {
   metroAcross: 'v',
   sewerFed: 'u',
   metroFed: 'n',
+  /**
+   * The bays beside the row of the metro's line the world fixed (T635, U3b), where the platform may go: then the candidates of the line are
+   * that row only. Only for a program that says it; one that does not has the candidates over all the layer, as before.
+   */
+  metroBeside: 'j',
 } as const;
 
 /** The most colours of buildings (a map of a grid is coloured with six, the smallest last: it is planar). */
@@ -112,6 +117,8 @@ export interface UnderSeam {
 export interface UnderAsk {
   sewer?: readonly number[];
   metro?: 0 | 1;
+  /** The bay across the line where the world fixed its row (T635): the line's candidates there, the platform's beside it. */
+  row?: number;
   fed?: { sewer?: readonly number[]; metro?: readonly FedSeam[] };
   renounced?: readonly string[];
 }
@@ -285,7 +292,7 @@ export function preparedUnder(m: ComplexMassing, f: Fabric, ask?: UnderAsk, lett
   const knows = (ch: string) => !!letters?.has(ch);
   // The earth is the grid's empty cell: a program's first value (its `values` start with it, as a massing's start with the air).
   const list: string[] = ['.', I.sewer, ...I.colours, I.lane, I.laneMouth, I.street, I.streetMouth, I.yard, I.yardMouth, I.building, I.coreLanding, I.coreFlights];
-  for (const ch of [I.metroAlong, I.metroAcross, I.sewerFed, I.metroFed]) if (knows(ch)) list.push(ch);
+  for (const ch of [I.metroAlong, I.metroAcross, I.sewerFed, I.metroFed, I.metroBeside]) if (knows(ch)) list.push(ch);
   const code = new Map(list.map((ch, i) => [ch, i]));
   const cells = new Uint8Array(X * Y * Z);
   const at = (x: number, y: number, z: number) => x + y * X + z * X * Y;
@@ -364,13 +371,23 @@ export function preparedUnder(m: ComplexMassing, f: Fabric, ask?: UnderAsk, lett
   const axisLetter = ask?.metro === 0 ? I.metroAlong : ask?.metro === 1 ? I.metroAcross : undefined;
   if (axisLetter && knows(axisLetter)) {
     metro = true;
-    cells.fill(code.get(axisLetter)!, 0, X * Y);
+    // The row the world fixed for the line (T635), for a program that knows the platform's bays beside it: the line's candidates there only.
+    const across = ask!.metro === 0 ? Y : X;
+    const row = knows(I.metroBeside) && Number.isInteger(ask?.row) && ask!.row! > 0 && ask!.row! < across - 1 ? ask!.row! : undefined;
+    if (row === undefined) cells.fill(code.get(axisLetter)!, 0, X * Y);
+    else
+      for (let y = 0; y < Y; y++)
+        for (let x = 0; x < X; x++) {
+          const k = ask!.metro === 0 ? y : x;
+          if (k === row) cells[at(x, y, 0)] = code.get(axisLetter)!;
+          else if (Math.abs(k - row) === 1) cells[at(x, y, 0)] = code.get(I.metroBeside)!;
+        }
     if (knows(I.metroFed))
       for (const fs of ask?.fed?.metro ?? []) {
-        // A fed seam of the line's own axis, on its side, at a bay along it that is not a corner.
+        // A fed seam of the line's own axis, on its side, at a bay along it that is not a corner: the line's row, if the world fixed it.
         if (!(fs.side >= 0 && fs.side < 4) || fs.side % 2 !== ask!.metro) continue;
         const along = fs.side % 2 === 0 ? Y : X;
-        const k = Number.isInteger(fs.at) && fs.at! > 0 && fs.at! < along - 1 ? fs.at! : Math.floor(along / 2);
+        const k = Number.isInteger(fs.at) && fs.at! > 0 && fs.at! < along - 1 ? fs.at! : (row ?? Math.floor(along / 2));
         const x = fs.side === 0 ? X - 1 : fs.side === 2 ? 0 : k, y = fs.side === 1 ? Y - 1 : fs.side === 3 ? 0 : k;
         cells[at(x, y, 0)] = code.get(I.metroFed)!;
         seams.push({ net: 'metro', at: [x, y, 0], side: fs.side, fed: true });
@@ -420,6 +437,11 @@ export interface UnderMassing {
   dropped: string[];
   /** The cores of the ground storey that could go down to a cellar (T614: the share the author's premises bound). */
   cores: number;
+  /**
+   * Whether every exit is reached from the stairs of the block alone (T635, by the exits' order), not from a seam the next block feeds: only
+   * those feed the next block in turn (one block further, never a ring of blocks feeding one another with no stair among them). Once woven.
+   */
+  own?: boolean[];
 }
 
 const LANDING: Record<string, { flights: string; kind: UnderStair['kind'] }> = { q: { flights: 'Q', kind: 'cellar' }, s: { flights: 'Z', kind: 'service' }, p: { flights: 'X', kind: 'metro' }, k: { flights: 'K', kind: 'metro' } };
@@ -491,6 +513,9 @@ export function readUnder(xml: string, prep: PreparedUnder, m: ComplexMassing, s
       }
   for (const st of stairs) if (st.kind === 'metro' && st.layers.length !== 2) throw new Error(`la scala della metropolitana in ${st.landing.join(',')} non sale fino allo strato di sopra`);
   for (let i = 0; i < L.length; i++) if ((L[i] === 'Q' || L[i] === 'Z' || L[i] === 'X' || L[i] === 'K') && !taken.has(i)) throw new Error(`le rampe ${L[i]} in ${i % X},${Math.floor(i / X) % Y} non hanno il loro pianerottolo`);
+  // A manhole on a seam (T635) reads as the sewer it stands on: the seam is a junction of the lane and the way out, which no manhole's brick
+  // has, and the wave would close the way to the next block.
+  for (const e of prep.seams) if (e.net === 'sewer' && e.at[2] === UPPER && L[idx(e.at[0], e.at[1], UPPER)] === 'M') L[idx(e.at[0], e.at[1], UPPER)] = 'W';
   // The manholes, the seams: a network open out of the grid where it comes straight from inside.
   const manholes: Array<[number, number]> = [];
   for (let y = 0; y < Y; y++) for (let x = 0; x < X; x++) if (L[idx(x, y, UPPER)] === 'M') manholes.push([x, y]);
@@ -616,6 +641,20 @@ export const underTops = (um: UnderMassing): number[] => [
   ...um.stairs.map((s) => s.landing[0] + s.landing[1] * um.X + s.layers[s.layers.length - 1] * um.X * um.Y),
   ...um.exits.filter((e) => e.fed).map((e) => e.at[0] + e.at[1] * um.X + e.at[2] * um.X * um.Y),
 ];
+
+/** The tops of the stairs only (T635): what the block reaches from its own ground floor, without the seams the next block feeds. */
+export const stairTops = (um: UnderMassing): number[] => um.stairs.map((s) => s.landing[0] + s.landing[1] * um.X + s.layers[s.layers.length - 1] * um.X * um.Y);
+
+/** Whether the woven bay of an exit is open on its side (T635): the wave may close what the massing said (a bay nothing fits keeps its letter's). */
+export function exitOpen(f: Fabric, um: UnderMassing, e: UnderMassing['exits'][number]): boolean {
+  return passage(f.set.patterns[f.at[e.at[0] + e.at[1] * um.X + e.at[2] * um.X * um.Y]].faces[e.side]);
+}
+
+/** Which exits of a woven underground its own stairs reach (T635, `UnderMassing.own`), by the graph of its faces. */
+export function ownExits(f: Fabric, um: UnderMassing, reach: (w: Fabric, from: Iterable<number>) => Uint8Array): boolean[] {
+  const seen = reach(f, stairTops(um));
+  return um.exits.map((e) => !!seen[e.at[0] + e.at[1] * um.X + e.at[2] * um.X * um.Y]);
+}
 
 /** The walkable bays of a woven underground the graph of its faces does not reach from the tops of its stairs (T612): what nobody comes down to. */
 export function underCut(f: Fabric, um: UnderMassing, reach: (w: Fabric, from: Iterable<number>) => Uint8Array): string[] {
@@ -840,8 +879,11 @@ export interface UnderInfo {
   manholes: ManholeClimb[];
   /** The seams where a network reaches the edge of the block (T613: where the world's piece said; the stitches to the next block, U3b). */
   seams: number;
-  /** The seams one by one (T613): the network, the bay and the side (in the complex's frame), whether the next block feeds it. */
-  edges?: Array<{ net: 'sewer' | 'metro'; at: [number, number, number]; side: number; fed?: true }>;
+  /**
+   * The seams one by one (T613): the network, the bay and the side (in the complex's frame), whether the next block feeds it, whether the
+   * block's own stairs reach it (T635: only those feed the next block).
+   */
+  edges?: Array<{ net: 'sewer' | 'metro'; at: [number, number, number]; side: number; fed?: true; own?: true }>;
   /**
    * The floors where the next block's networks come in (T613, the rule by network): voxels of the grid joined (x, y, the height), from which
    * the world's cellar rule and the walk start as from the street. Only where the world fed a seam.
@@ -882,7 +924,7 @@ export function fedFloors(under: Fabric, um: UnderMassing): Array<[number, numbe
 export function underInfo(um: UnderMassing, manholes: ManholeClimb[], fed: Array<[number, number, number]> = []): UnderInfo {
   const bays: Record<string, number> = {};
   for (const [l, n] of Object.entries(um.counts)) bays[l] = n;
-  const edges = um.exits.filter((e) => e.net).map((e) => ({ net: e.net!, at: e.at, side: e.side, ...(e.fed ? { fed: true as const } : {}) }));
+  const edges = um.exits.flatMap((e, i) => (e.net ? [{ net: e.net, at: e.at, side: e.side, ...(e.fed ? { fed: true as const } : {}), ...(um.own?.[i] ? { own: true as const } : {}) }] : []));
   return {
     base: UNDER_BASE,
     layers: UNDER_LAYERS,

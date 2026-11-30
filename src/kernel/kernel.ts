@@ -22,7 +22,7 @@ import { DOCK_NEAR, dockOf, islandAtTile, islandOf, islandDraft, islandOfPlace, 
 import { DROWNED, swimTick, TOO_LOADED, TOO_LOADED_EVERY, tooLoadedToSwim } from './swim';
 import { AIR_AGAIN, airOf, ASPHYXIATED, breathOf, breathTick, FULL_OXYGEN, NO_AIR } from './air';
 import { themeOfText } from './themes';
-import { bandQuarterRule, complexBaseId, COMPLEX_DRAW, COMPLEX_LIMITS, complexDrawn, complexErrors, complexModelId, isComplexModel, complexModuleOf, complexModules, complexSeed, groundTiles, massingFor, moduleFiles, quarterOf, quartersOfBand, settles, type ComplexModule, type MassingSpec, type QuarterSpec } from './complex';
+import { GROUND_BAYS, underpassModelId, bandQuarterRule, complexBaseId, COMPLEX_DRAW, COMPLEX_LIMITS, complexDrawn, complexErrors, complexModelId, isComplexModel, complexModuleOf, complexModules, complexSeed, groundTiles, massingFor, moduleFiles, quarterOf, quartersOfBand, settles, type ComplexInfo, type ComplexModule, type MassingSpec, type QuarterSpec } from './complex';
 import { MASSING_GUIDE_PATH, MASSING_TASK, writeMassing } from './agents/architect';
 import { UNDER_GUIDE_PATH, UNDER_TASK, writeUnder } from './agents/undermassing';
 import { BRICK_TASK, chooseQuarter, MASSING_WRITE_TASK, QUARTER_TASK, ruleQuarter, simpleName, TYPOLOGY_FORMS_TASK, TYPOLOGY_PALETTE_TASK, writeBrick, writeTypology, type QuarterChoice } from './agents/quarters';
@@ -74,7 +74,7 @@ import { isWorldPart, partsInUse, partUsers, WORLD_PART_RE, WORLD_PARTS, type Co
 import { cellarOf, cellarVoxels, entryBox, MODELS_INDEX, withRoot, type ModelInfo } from './forms';
 import { Content, isCategory, normName, specOf } from './content';
 import { gates, layout, type Lot, type LayoutResult, articulationPoints } from './layout';
-import { PIECE_MARK, UNDER_NET_TASK, underPiece, type UnderPiece } from './undernet';
+import { PIECE_MARK, UNDER_NET_TASK, localSide, underPiece, underpassesBetween, type UnderPiece, type Underpass, type WorldFed } from './undernet';
 import { askWithin, underNetsOf } from './complexunder';
 import { blockGates, blockKey, blockLevel, blockPlaces, blockRecord, blockShapeFor, blocksAround, complexShapeFor, inBlock, lotIn, markOf, readBlockMark, readBlocks, reservedCells, sideOf, type Block, type BlockMark } from './block';
 import { AGENTS, bibleHead, Council, readBible, wordsOf, type AgentId, type CatalogEntry, type FeedEntry } from './agents/council';
@@ -182,6 +182,8 @@ const DECK_SLACK = 0.05;
  * beside a land, the deep water for who carries too much) the deck there does, if it is within a step: from the edge into a capsule.
  */
 const DECK_STEP = UNDER_STEP;
+/** How far a tile of the ring over an underpass may lie from the level of its two complexes (T635, tiles): half the step, one level. */
+const UNDERPASS_RISE = 0.25;
 /** How far from the middle of a vehicle's form its saddle is looked for (tiles, T512): the top of what is there is where one sits. */
 const SADDLE_SPAN = 0.15;
 /** The synthetic rise of the tests and of the console (T474, `syntheticRise`): levels over the land, by the world's coordinates. */
@@ -759,6 +761,15 @@ export class Kernel {
     });
   })();
   private solidForms = new Map<string, Array<SolidForm>>();
+  /**
+   * The seams the next blocks feed (T635, U3b; the rule by network), by the origin of a complex's lot, in the world's sides: the kernel's, from
+   * the underpasses whose other end its own stairs reach (`knitUnderground`). Not saved: a load finds them again as the forms are ready.
+   */
+  private fedOf = new Map<string, WorldFed>();
+  /** How many times the fed seams of a lot changed in this run (T635): a program that would turn them forever stops at `FED_TURNS`. */
+  private fedTurns = new Map<string, number>();
+  /** The underpasses standing between two complexes (T635), by their key: their entity. */
+  private underpasses = new Map<string, Id>();
   /**
    * Where each solid stands in the index of solids (T511): its model's entry, or the tile of one without a model; and who blocks each such
    * tile. What a chain of carriers carries is checked without its own solids (`withoutSolids`): they go together.
@@ -2052,10 +2063,35 @@ export class Kernel {
     // The box in the model's own frame (exact for quarter turns, a little larger otherwise). A model wholly under the
     // feet (a sign on the ground under the floor above, T70; its voxels, not its box: a chest in a cellar under its stair, T417) does not
     // stop who walks over it; nor one wholly over the head (T417: a chest on the floor over a cellar, for who walks in the cellar).
-    return this.formsUnder(x, y, r).some(({ s, box }) => {
+    const under = this.formsUnder(x, y, r);
+    return under.some(({ s, box }) => {
       const at = this.levelIn(s, z);
-      return at <= this.topOf(s.levels) + stepOf(s.form.vpt) && at + Math.ceil(0.7 * s.form.vpt) > 0 && rampBlocks(s.form, s, ...box, at);
+      const beside = under.length > 1 ? (vx: number, vy: number) => this.floorBeside(s, vx, vy, z, under) : undefined;
+      return at <= this.topOf(s.levels) + stepOf(s.form.vpt) && at + Math.ceil(0.7 * s.form.vpt) > 0 && rampBlocks(s.form, s, ...box, at, beside);
     });
+  }
+
+  /**
+   * The floor (voxels up the grid of `s`) of a voxel column just out of `s` where another of the forms under a body has its column dug (T635:
+   * the sewer of a complex goes on into the underpass beside it, and the earth of the place is not there): the floor nearest the feet there.
+   * Undefined where no such form is (the place's earth, as before).
+   */
+  private floorBeside(s: SolidForm, vx: number, vy: number, z: number | undefined, others: ReadonlyArray<{ s: SolidForm }>): number | undefined {
+    const g = s.form.result!.grid;
+    const [dx, dy] = toLocal((vx + 0.5 - g.X / 2) / s.form.vpt, (vy + 0.5 - g.Y / 2) / s.form.vpt, -s.yaw);
+    const wx = s.x + dx, wy = s.y + dy;
+    for (const { s: o } of others) {
+      if (o === s || !o.hole) continue;
+      const og = o.form.result!.grid;
+      const [lx, lz] = toLocal(wx - o.x, wy - o.y, o.yaw);
+      const ox = Math.floor(lx * o.form.vpt + og.X / 2), oy = Math.floor(lz * o.form.vpt + og.Y / 2);
+      if (ox < 0 || oy < 0 || ox >= og.X || oy >= og.Y) continue;
+      const i = ox + oy * og.X;
+      if (!o.hole[i]) continue;
+      const f = o.levels.z[levelAt(o.levels, i, this.levelIn(o, z))];
+      return (this.standOf(o) + (f - o.form.base) / o.form.vpt - this.standOf(s)) * s.form.vpt + s.form.base;
+    }
+    return undefined;
   }
 
   /** The highest floor of a model (voxels up its grid), its top: kept per form's floors, which change only with the form (T417). */
@@ -2794,6 +2830,8 @@ export class Kernel {
   static COMPLEX_CHANCE: number = COMPLEX_DRAW.chance;
   static COMPLEX_FROM: number = COMPLEX_DRAW.from;
   static COMPLEX_BLOCKS: number = COMPLEX_DRAW.blocks;
+  /** How many times the fed seams of a lot may change in one run (T635): fed, then back, then fed again at most; past it the lot stays as it is. */
+  static FED_TURNS = 3;
 
   /**
    * A new plan in a world that builds complexes (T592, ADR-0297; `universe.json → complexes`): a place far enough from the start whose environment
@@ -3110,13 +3148,158 @@ export class Kernel {
    * is a block of 1 × 1), its massing's ground, turned by the yaw its form looks with (`underPiece`). Pure: the world, a mirror and the tests
    * agree. No seam is fed yet: the stitches between two blocks (U3b) are what would feed one.
    */
-  private complexPiece(ch: Pick<Chunk, 'cx' | 'cy'>, plan: ChunkPlan, massing: string, yaw: number): UnderPiece | undefined {
+  private complexPiece(ch: Pick<Chunk, 'cx' | 'cy'>, plan: ChunkPlan, massing: string, yaw: number, origin?: string): UnderPiece | undefined {
     const mod = this.complexModule();
     const m = mod?.massings.find((x) => x.name === massing);
     if (!m) return undefined;
     const mark = this.blockFor(ch, plan) ?? { x: ch.cx, y: ch.cy, side: 1 };
-    // Within the networks the universe's set of the underground has (T614): aurora's cellars receive no sewer, no metro.
-    return askWithin(underPiece(this.config.seed, mark, m.ground, yaw), underNetsOf(mod?.under));
+    // Within the networks the universe's set of the underground has (T614): aurora's cellars receive no sewer, no metro. The row of the
+    // metro's line fixed for the line and the seams the next blocks feed (T635): the kernel's, from the underpasses.
+    return askWithin(underPiece(this.config.seed, mark, m.ground, yaw, this.config.chunkSize, origin !== undefined ? this.fedOf.get(origin) : undefined), underNetsOf(mod?.under));
+  }
+
+  /**
+   * The underground of the world knitted (T635, U3b; ADR-0319): between two complexes side by side whose pieces have a network's seams on the
+   * sides that face (`underpassesBetween`), both ready, at one level with the ring between them: a seam is fed where the other block's own
+   * stairs reach its seam (never one only fed in turn: one block further, never a ring of blocks with no stair among them), the lot's form
+   * made again with its new piece where that changes (and back without it where the other end does not reach it any more); the underpass
+   * stands where both ends have the network at their seams, and goes where they do not, or where one of them is gone. On the server and alone,
+   * never on a mirror (it receives the forms and the underpasses as entities).
+   */
+  private knitUnderground(): void {
+    if (this.mirror) return;
+    const mod = this.complexModule();
+    if (!mod?.under) {
+      for (const id of this.underpasses.values()) this.ecs.destroy(id);
+      this.underpasses.clear();
+      return;
+    }
+    const S = this.config.chunkSize, seed = this.config.seed;
+    const nets = underNetsOf(mod.under);
+    interface End {
+      id: Id;
+      origin: string;
+      mark: BlockMark;
+      ground: 'lot' | 'block';
+      yaw: number;
+      level: number;
+      fc: FormComp;
+      edges?: NonNullable<NonNullable<ComplexInfo['under']>['edges']>;
+      ready: boolean;
+    }
+    const ends = new Map<string, End>();
+    for (const id of this.ecs.query('structure', 'form', 'origin', 'chunk', 'pos')) {
+      const fc: FormComp = this.ecs.get(id, 'form');
+      const known = fc.model.includes(PIECE_MARK) ? this.forms.complexOf(fc.model) : undefined;
+      const ch = known ? this.chunks.get(this.ecs.get(id, 'chunk').key) : undefined;
+      if (!known || !ch?.plan) continue;
+      const mark = this.blockFor(ch, ch.plan) ?? { x: ch.cx, y: ch.cy, side: 1 };
+      const f = this.forms.get(fc.model, fc.seed, fc.tint, fc.stratum);
+      const ready = f?.status === 'ready' && this.forms.current(f);
+      const p = this.ecs.get(id, 'pos');
+      ends.set(blockKey(mark), { id, origin: this.ecs.get(id, 'origin').key, mark, ground: known.massing.ground, yaw: Number.isFinite(fc.yaw) ? fc.yaw : 0, level: this.groundAt(p.x, p.y), fc, ready, ...(ready ? { edges: f!.result?.complex?.under?.edges ?? [] } : {}) });
+    }
+    // The seam of an end toward a side of the world: its edge in the form's frame, on the bay the piece says (the line's row, the middle).
+    const edgeOf = (e: End, u: Underpass, worldSide: number) => {
+      const side = localSide(worldSide, e.yaw);
+      const piece = underPiece(seed, e.mark, e.ground, e.yaw, S);
+      const across = (at: [number, number, number]) => (side % 2 === 0 ? at[1] : at[0]);
+      const mid = Math.floor(GROUND_BAYS[e.ground] / 2);
+      return e.edges?.find((x) => x.net === u.net && x.side === side && across(x.at) === (u.net === 'metro' ? piece.row : mid));
+    };
+    const want = new Map<string, WorldFed>();
+    for (const e of ends.values()) want.set(e.origin, { sewer: [...(this.fedOf.get(e.origin)?.sewer ?? [])], metro: [...(this.fedOf.get(e.origin)?.metro ?? [])] });
+    const setFed = (e: End, net: 'sewer' | 'metro', side: number, on: boolean) => {
+      const w = want.get(e.origin)!;
+      const list = (w[net] ?? []).filter((d) => d !== side);
+      w[net] = on ? [...list, side].sort((a, b) => a - b) : list;
+    };
+    const standing = new Map<string, { u: Underpass; a: End; b: End }>();
+    for (const a of ends.values())
+      for (const dir of [0, 1] as const) {
+        const n = sideOf(a.mark);
+        const b = ends.get(blockKey({ x: a.mark.x + (dir === 0 ? n : 0), y: a.mark.y + (dir === 1 ? n : 0) }));
+        if (!b) continue;
+        for (const u of underpassesBetween(seed, a, b, S, nets)) {
+          // Nothing is decided while an end is still being woven: what it had stays.
+          if (!a.ready || !b.ready) continue;
+          const level = Math.abs(a.level - b.level) < 1e-6 && this.ringLevel(u.rect, a.level);
+          const ea = level ? edgeOf(a, u, u.side) : undefined, eb = level ? edgeOf(b, u, u.side + 2) : undefined;
+          // Fed by the other end only where its own stairs reach its seam (never by a seam only fed in turn).
+          setFed(a, u.net, u.side, !!eb?.own);
+          setFed(b, u.net, u.side + 2, !!ea?.own);
+          if (ea && eb) standing.set(`${u.net}:${u.rect.x0},${u.rect.y0}`, { u, a, b });
+        }
+      }
+    // The lots whose fed seams changed wear their new piece: their form is made again.
+    let changed = false;
+    for (const e of ends.values()) {
+      const w = want.get(e.origin)!;
+      const clean: WorldFed = { ...(w.sewer?.length ? { sewer: w.sewer } : {}), ...(w.metro?.length ? { metro: w.metro } : {}) };
+      const was = this.fedOf.get(e.origin) ?? {};
+      if (JSON.stringify(clean) === JSON.stringify({ ...(was.sewer?.length ? { sewer: was.sewer } : {}), ...(was.metro?.length ? { metro: was.metro } : {}) })) continue;
+      const turns = this.fedTurns.get(e.origin) ?? 0;
+      if (turns >= Kernel.FED_TURNS) continue;
+      this.fedTurns.set(e.origin, turns + 1);
+      if (clean.sewer || clean.metro) this.fedOf.set(e.origin, clean);
+      else this.fedOf.delete(e.origin);
+      changed = this.rewearComplex(e.id, e.origin) || changed;
+    }
+    // The underpasses: those that stand stay, the new ones come, the others go.
+    for (const [key, id] of [...this.underpasses]) {
+      if (standing.has(key) && this.ecs.alive.has(id)) continue;
+      if (this.ecs.alive.has(id)) this.ecs.destroy(id);
+      this.underpasses.delete(key);
+      changed = true;
+    }
+    for (const [key, { u, a }] of standing) {
+      if (this.underpasses.has(key)) continue;
+      const model = underpassModelId(mod.setting, u.net, u.bays);
+      if (!this.forms.info(model)) continue;
+      const id = this.ecs.spawn({
+        pos: { x: (u.rect.x0 + u.rect.x1 + 1) / 2, y: (u.rect.y0 + u.rect.y1 + 1) / 2 },
+        body: { r: 0.5, solid: true },
+        // Woven along x: along y it turns a quarter (`toLocal`).
+        form: { model, seed: 1, yaw: u.side === 0 ? 0 : -Math.PI / 2 },
+        chunk: { key: this.ecs.get(a.id, 'chunk').key },
+      });
+      this.underpasses.set(key, id);
+      changed = true;
+    }
+    if (changed) this.rebuildSolids();
+  }
+
+  /**
+   * Whether the ring over an underpass lies at the level of its two complexes (T635): every tile loaded, within `UNDERPASS_RISE` of it (the
+   * slab over the underpass is at the lots' level: a body steps on and off it), none of water (a thicket over it stays one: `free` under the
+   * ground does not look at the tiles).
+   */
+  private ringLevel(r: { x0: number; y0: number; x1: number; y1: number }, level: number): boolean {
+    for (let y = r.y0; y <= r.y1; y++)
+      for (let x = r.x0; x <= r.x1; x++) {
+        const t = this.tileAt(x, y);
+        if (t === undefined || this.palette[t]?.layer === 'liquid' || Math.abs(this.groundAt(x + 0.5, y + 0.5) - level) > UNDERPASS_RISE + 1e-6) return false;
+      }
+    return true;
+  }
+
+  /**
+   * A complex wears again the model of its lot as its place lays it now (T635): with the piece its fed seams give. False if nothing changed.
+   */
+  private rewearComplex(id: Id, origin: string): boolean {
+    const key = this.ecs.get(id, 'chunk')?.key;
+    const ch = key ? this.chunks.get(key) : undefined;
+    if (!ch?.plan || ch.stage !== 'planned') return false;
+    const lot = this.lotsOf(ch, ch.plan, this.pathCode()).lots.find((l) => l.origin === origin);
+    const fc: FormComp | undefined = this.ecs.get(id, 'form');
+    if (!lot || !fc || lot.form.model === fc.model) return false;
+    Object.assign(fc, { model: lot.form.model, seed: lot.form.seed });
+    if (lot.form.wanted) Object.assign(fc, { wanted: lot.form.wanted, classe: lot.form.classe });
+    else delete fc.wanted;
+    const st = this.ecs.get(id, 'structure');
+    if (st && lot.structure.model) st.model = lot.structure.model;
+    this.instanceFeet.delete(id);
+    return true;
   }
 
   /**
@@ -3966,6 +4149,8 @@ export class Kernel {
     const away = this.npc.returnToPlace(ch, plan);
     this.claimSizes(ch, plan);
     const structures = this.settleLots(ch, plan, pathCode);
+    // The underpasses to the complexes around (T635): a new one, or one that went, changes them.
+    if (this.underpasses.size || this.fedOf.size || structures.length) this.knitUnderground();
     // Its network of the steps (T474): what the world gives as reachable joined to its first gate, its ramps, its enclaves.
     this.knowNetwork(ch, this.networkOf(ch, plan, result, ch.tiles, ch.blockLot ? [ch.blockLot, ...ch.lots] : ch.lots));
     // The water flows into its ditches (T550).
@@ -4309,8 +4494,8 @@ export class Kernel {
       }
       // A complex (T592) wears its massing's model, with the piece of the world's networks under the ground its block receives turned as it
       // looks (T613, undernet.ts); one the universe does not have any more, the generic structure (never one to sculpt).
-      const own = req?.complex !== undefined ? this.complexModelFor(req.complex, req.quarter, this.complexPiece(ch, plan, req.complex, yaw)) : req ? this.structureModelFor(req.concept, req.size) : house ? commonHouseModel(house, classe) : undefined;
       const origin = `${ch.key}#s${i}`;
+      const own = req?.complex !== undefined ? this.complexModelFor(req.complex, req.quarter, this.complexPiece(ch, plan, req.complex, yaw, origin)) : req ? this.structureModelFor(req.concept, req.size) : house ? commonHouseModel(house, classe) : undefined;
       const model = this.forms.resolve(own, classe);
       // A structure of the world worn again has the seed of its place (T495), once it wears its own model; the generic of before, its lot's.
       const form: FormComp = { model, seed: req?.seed !== undefined && model === own ? req.seed : this.forms.seedFor(model, origin), yaw, ...(own && own !== model ? { wanted: own, classe } : {}) };
@@ -5901,6 +6086,8 @@ export class Kernel {
     this.chunks.delete(ch.key);
     this.npc.forgetWays();
     this.water.forget();
+    // An underpass to a complex of this place goes with it (T635): the other end stays as it was fed.
+    if (this.underpasses.size) this.knitUnderground();
   }
 
   private clearChunks(): void {
@@ -6383,7 +6570,10 @@ export class Kernel {
    */
   free(x: number, y: number, r: number, z?: number): boolean {
     if (![x, y, r].every(Number.isFinite)) return false;
-    for (const [dx, dy] of [[-r, -r], [r, -r], [-r, r], [r, r]]) if (!this.freeTile(Math.floor(x + dx), Math.floor(y + dy))) return false;
+    // Under the ground (T635: the feet more than a step under the terrain, in the hole of a form: an underpass under the ring) what stands on
+    // the tiles over it, a thicket, a wall of tiles, does not stop a body: the voxels of the form do.
+    const under = z !== undefined && Number.isFinite(z) && z < this.groundAt(x, y) - UNDER_STEP;
+    if (!under) for (const [dx, dy] of [[-r, -r], [r, -r], [-r, r], [r, r]]) if (!this.freeTile(Math.floor(x + dx), Math.floor(y + dy))) return false;
     if (this.acrossRise(x, y, r)) return false;
     return !this.formBlocks(x, y, r, z);
   }
@@ -11594,6 +11784,8 @@ export class Kernel {
   /** A form is ready: a brought card's program that made nothing one sees is broken; a complex says where the world's networks renounce. */
   private formReady(f: Form): void {
     if (f.result?.complex && !f.furnished && this.forms.current(f)) this.networksRenounced(f);
+    // A complex with its underground ready (T635): the underpasses to the next ones, the seams they feed.
+    if (f.result?.complex?.under && this.forms.current(f)) this.knitUnderground();
     if (!f.result || this.broken.has(f.model) || !this.isBrought(f.model) || !this.forms.current(f)) return;
     if (!anyVisible(f.result.grid, f.result.palette)) this.cardBroke(f.model, 'empty', breakReason('empty', { seed: f.seed }));
   }

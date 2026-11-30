@@ -199,10 +199,28 @@
   linea lungo il suo asse (`h`, `v`); le lettere del mondo solo a un programma che le dice (`programLetters`); senza pezzo tutto come prima
   (la metropolitana lungo x sotto un blocco). **La regola per rete**: le cuciture che il blocco accanto raggiunge (`fed`, lettere `u` e `n`)
   sono per il programma come una sua scala, per il grafo (`underTops`), il collaudo e la regola delle cantine come la strada (`fedFloors`,
-  `groundOfForm` con `from` anche sotto il suolo, `walkIn` con `also`; `ComplexInfo.under.fed` per la forma del mondo); il mondo non ne dà
-  ancora, finché la cucitura sotto l'anello fra due complessi non c'è (U3b). **Le mancanze** (`ComplexInfo.renounced`, compito
+  `groundOfForm` con `from` anche sotto il suolo, `walkIn` con `also`; `ComplexInfo.under.fed` per la forma del mondo); il mondo le dà
+  dove c'è il passante (ADR-0319, sotto). **Le mancanze** (`ComplexInfo.renounced`, compito
   `complex.under`): ciò che il pezzo offriva e non è scavato, e un sottosuolo che non regge, una volta per forma (`networksRenounced`).
   `COMPLEX_VERSION` 5. I test: `tests/reti-sottosuolo.test.ts`.
+- **Il passante sotto l'anello** (ADR-0319, T635, U3b dello studio; `undernet.ts`, `complex.ts`, `Kernel.knitUnderground`): **la riga di ogni
+  linea** della metropolitana è fissata per linea (`lineBay`: il vano accanto al vicolo dalla parte del luogo della linea, dove la
+  scala della stazione trova le bocche; la stessa casella per i blocchi accostati lungo di lei); il pezzo la porta nel verso della forma
+  (`UnderPiece.row`, `localBay`, `m0@13` nell'id) e al programma che dice `j` il kernel dà i candidati della linea solo su quella riga, `j` sulle due accanto per la banchina.
+  **Il passante** (`underpassesBetween`, pura): fra due complessi della stessa forma uno accanto all'altro, dove i pezzi hanno la cucitura
+  di una rete sui lati che si guardano (le fogne al vano di mezzo, la metropolitana sulla riga), un vano di larghezza, lungo quanto l'anello (2
+  vani fra due lotti, 3 fra due blocchi); una forma del kernel (`underpass-<ambientazione>-<rete>-<vani>`, `buildUnderpass`,
+  `underpassMassing`): i vani della rete tessuti col set del sottosuolo, la terra delle colonne, una lastra al suolo, le due teste come
+  raggiunte (`fedFloors`); un'entità solida senza `structure`, girata di un quarto lungo y, che il mondo non salva. **Le cuciture
+  alimentate**: con le due forme pronte e l'anello al livello dei due lotti, una testa è `fed` dove le scale proprie dell'altro blocco
+  raggiungono la sua cucitura (`UnderMassing.own`, `ownExits`, `edges[].own`), mai una raggiunta solo perché alimentata; il lotto si
+  rimette il modello col pezzo nuovo (`fedOf`, `rewearComplex`) e lo toglie quando l'altro non la raggiunge più; il passante sta dove le due
+  forme hanno la rete alla cucitura. I programmi del seme leggono una cucitura alimentata come il candidato su cui sta finché le bocche non
+  sono scelte (le unioni `;` `+` `=` `$` `?`; la stazione scritta anche specchiata, la banchina dai due lati): le stesse scale, alimentato o no; al più `Kernel.FED_TURNS` cambi per lotto in una partita.
+  Le cuciture come sono tessute: una chiusa dall'onda non è un'uscita (`exitOpen`), una alimentata chiusa passa al seme dopo, un tombino su
+  una cucitura si legge fogna; fuori da una forma, dove un'altra ha la colonna scavata, vale il suo pavimento (`floorBeside`, `rampBlocks`
+  con `outside`), e sotto il suolo le caselle di sopra non fermano il corpo (`free`).
+  `COMPLEX_VERSION` 7. I test: `tests/passante.test.ts`.
 - **Il sottosuolo per universo** (ADR-0317, T614, U4 dello studio; D4 A e D5 A di T598): **le premesse dei sottosuoli** sono dati del
   modulo accanto a `under` (`underPremises`: `nets`, le reti che i programmi del sottosuolo possono scavare fra `cellar`, `sewer` e
   `metro`, mai un'altra; `cellars`, la quota dei nuclei del pian terreno che scendono a una cantina, in media; `underPremisesErrors`), non ai

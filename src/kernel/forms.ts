@@ -24,7 +24,7 @@ import type { FileMap } from './types';
 import { furnishForm, furnitureOf, furniturePiece, hasStratumRules, INTERIOR_LIMITS, interiorText, readInterior, type InteriorData, type InteriorSpec } from './furnish';
 import type { PieceBox } from './interior';
 import { withoutPieces } from './fitted';
-import { buildComplex, complexBaseId, complexBox, complexModelId, complexModules, COMPLEX_TIME, COMPLEX_VERSION, moduleFiles, type ComplexInfo, type ComplexModule, type MassingSpec, type QuarterSpec } from './complex';
+import { buildComplex, buildUnderpass, complexBaseId, complexBox, complexModelId, complexModules, COMPLEX_TIME, COMPLEX_VERSION, moduleFiles, readUnderpassId, type ComplexInfo, type ComplexModule, type MassingSpec, type QuarterSpec, type UnderpassInfo } from './complex';
 import { propModelId, wantedProps, type PropPiece } from './complexprops';
 import { BRICK_VPT, type BrickProp } from './bricks';
 import { furnishComplex } from './complexinterior';
@@ -214,6 +214,8 @@ export interface ComplexRequest {
   props?: Partial<Record<BrickProp, FormRequest>>;
   /** The piece of the world's networks under the ground it receives (T613, undernet.ts), in its own frame. */
   net?: UnderPiece;
+  /** Not a complex but an underpass between two (T635): the network and the bays, woven from the module's set of the underground. */
+  underpass?: { net: 'sewer' | 'metro'; bays: number };
 }
 
 /** How long a model's program may run, unless its entry in the index says otherwise. */
@@ -237,6 +239,8 @@ export interface FormResult {
   furniture?: Array<{ id: string; box: PieceBox; cells?: number[] }>;
   /** A complex (T592): its buildings with their typologies, its rooms with their functions, the record of its bays, the proof of its seed. */
   complex?: ComplexInfo;
+  /** An underpass between two complexes (T635): its network, its bays, its underground with the floors of its two ends. */
+  underpass?: UnderpassInfo;
 }
 
 export interface FormRunner {
@@ -538,7 +542,7 @@ export function solidAtGround(levels: Levels, i: number, ground: number, step: n
  * is one where it cannot stand, or two neighbouring columns have floors more than a step apart (the edge of a
  * landing, of a stairwell, of a table). Columns outside the model are its ground (floor 0).
  */
-export function rampBlocks(f: Form, ground: Ground, x0: number, z0: number, x1: number, z1: number, at = 0): boolean {
+export function rampBlocks(f: Form, ground: Ground, x0: number, z0: number, x1: number, z1: number, at = 0, outside?: (vx: number, vy: number) => number | undefined): boolean {
   const g = f.result!.grid;
   const vx0 = Math.max(-1, Math.floor(x0 * f.vpt + g.X / 2)), vx1 = Math.min(g.X, Math.floor(x1 * f.vpt + g.X / 2));
   const vy0 = Math.max(-1, Math.floor(z0 * f.vpt + g.Y / 2)), vy1 = Math.min(g.Y, Math.floor(z1 * f.vpt + g.Y / 2));
@@ -550,7 +554,12 @@ export function rampBlocks(f: Form, ground: Ground, x0: number, z0: number, x1: 
   const h = new Float64Array(w * (vy1 - vy0 + 1)).fill(f.base);
   for (let y = vy0; y <= vy1; y++)
     for (let x = vx0; x <= vx1; x++) {
-      if (x < 0 || y < 0 || x >= g.X || y >= g.Y) continue;
+      if (x < 0 || y < 0 || x >= g.X || y >= g.Y) {
+        // Outside it, where another form has its column dug (T635: a complex and the underpass beside it), that one's floor.
+        const o = outside?.(x, y);
+        if (o !== undefined && Number.isFinite(o)) h[x - vx0 + (y - vy0) * w] = o;
+        continue;
+      }
       const i = x + y * g.X;
       const l = levelAt(levels, i, at);
       if (levels.block[l]) return true;
@@ -922,7 +931,7 @@ export function formKey(q: FormRequest): string {
     const text = JSON.stringify(Object.entries(q.complex.files).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
     // The quarter and the props' models (T595) only where said: the key of every other complex stays what it was.
     const props = q.complex.props && Object.keys(q.complex.props).length ? Object.entries(q.complex.props).sort(([a], [b]) => (a < b ? -1 : 1)).map(([k, r]) => `${k}:${hashStr(formKey(r!))}`).join(',') : undefined;
-    const more = [...(q.complex.quarter ? [`quarter:${q.complex.quarter}`] : []), ...(props ? [`props:${props}`] : []), ...(q.complex.net ? [`net:${JSON.stringify(q.complex.net)}`] : [])];
+    const more = [...(q.complex.quarter ? [`quarter:${q.complex.quarter}`] : []), ...(props ? [`props:${props}`] : []), ...(q.complex.net ? [`net:${JSON.stringify(q.complex.net)}`] : []), ...(q.complex.underpass ? [`underpass:${q.complex.underpass.net}:${q.complex.underpass.bays}`] : [])];
     return JSON.stringify(['complex', COMPLEX_VERSION, String(q.seed), q.complex.dir, q.complex.massing, hashStr(text), hashStr(`${text.length}|${text}`), text.length, ...more]) + q.xml;
   }
   const files = q.files && Object.keys(q.files).length ? JSON.stringify(Object.entries(q.files).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) : '';
@@ -973,6 +982,7 @@ function sealed(r: FormResult): FormResult {
     animations: Object.freeze([...r.animations]) as string[],
     ...(r.furniture ? { furniture: Object.freeze(r.furniture.map((p) => Object.freeze({ id: p.id, box: Object.freeze([...p.box]) as PieceBox, ...(p.cells ? { cells: Object.freeze([...p.cells]) as number[] } : {}) }))) as FormResult['furniture'] } : {}),
     ...(r.complex ? { complex: Object.freeze(r.complex) } : {}),
+    ...(r.underpass ? { underpass: Object.freeze(r.underpass) } : {}),
   });
 }
 
@@ -1086,6 +1096,11 @@ function complexForm(q: FormRequest): FormResult & { model: ReturnType<typeof co
   const c = q.complex!;
   const mod = complexModules(c.files).find((m) => m.dir === c.dir);
   if (!mod) throw new Mj3Error(`il modulo del complesso ${c.dir} non si legge`);
+  // An underpass between two complexes (T635): the set of the underground of the module, its network along the ring.
+  if (c.underpass) {
+    const u = buildUnderpass(mod, c.files, c.underpass.net, c.underpass.bays, q.seed);
+    return { model: stubOf(), finished: true, grid: { X: u.grid.X, Y: u.grid.Y, Z: u.grid.Z, cells: u.grid.cells, alphabet: u.grid.alphabet } as VoxelGrid, palette: u.palette, actions: [], animations: [], underpass: u.info };
+  }
   const props = complexProps(c.props);
   const r = buildComplex(mod, c.files, c.massing, q.seed, { deadline: Math.min(q.tempo ?? COMPLEX_TIME, COMPLEX_TIME), ...(c.quarter ? { quarter: c.quarter } : {}), ...(props ? { props } : {}), ...(c.net ? { net: c.net } : {}) });
   const out = { model: stubOf(), finished: !r.info.late, grid: { X: r.grid.X, Y: r.grid.Y, Z: r.grid.Z, cells: r.grid.cells, alphabet: r.grid.alphabet } as VoxelGrid, palette: r.palette, actions: [], animations: [], complex: r.info };
@@ -1120,12 +1135,17 @@ interface KnownComplex {
   net?: UnderPiece;
 }
 
+/** The entry of an underpass (T635): a structure of the kernel at 16 voxels a tile, one seed (the same bays everywhere). */
+const UNDERPASS_ENTRY: ModelInfo = { class: 'structure', size: 'large', name: 'passante', author: 'kernel', vpt: STRUCTURE_VPT, seeds: 1 };
+
 export class Forms {
   private forms = new Map<string, Form>();
   /** The complexes the universe's modules make (T592), by the id of the model they wear (`complexModelId`): never a program of `models/`. */
   private complexes = new Map<string, KnownComplex>();
   /** The complexes with a piece of the world's networks (T613), by id, read once from the id of the one without it. */
   private pieced = new Map<string, KnownComplex | null>();
+  /** The underpasses between two complexes (T635), by id: the module whose set of the underground weaves them, read once from the id. */
+  private underpasses = new Map<string, { mod: ComplexModule; files: Record<string, string>; net: 'sewer' | 'metro'; bays: number; hash: number } | null>();
   private library: Record<string, ModelInfo> = {};
   private files: FileMap = {};
   /** Hash of each program's text and of the files it reads: a form is of a program as it is written now. */
@@ -1168,6 +1188,7 @@ export class Forms {
     }
     this.complexes.clear();
     this.pieced.clear();
+    this.underpasses.clear();
     for (const mod of complexModules(files)) {
       const mf = moduleFiles(files, mod.dir);
       // The props' models of the library (T595): a model sculpted or worn later is another print, and the complexes are made again with it.
@@ -1200,6 +1221,30 @@ export class Forms {
       this.pieced.set(model, c);
     }
     return c ?? undefined;
+  }
+
+  /**
+   * The underpass a model's id names (T635, `underpassModelId`): of a module of the universe with a set of the underground and the network
+   * among those it digs. Undefined for any other id.
+   */
+  private underpassAt(model: string): { mod: ComplexModule; files: Record<string, string>; net: 'sewer' | 'metro'; bays: number; hash: number } | undefined {
+    if (!model.startsWith('underpass-')) return undefined;
+    let u = this.underpasses.get(model);
+    if (u === undefined) {
+      const id = readUnderpassId(model);
+      const known = id && [...this.complexes.values()].find((c) => c.mod.setting === id.setting && c.mod.under);
+      const nets = known ? new Set((known.mod.under?.bricks ?? []).flatMap((b) => Object.values(b.roles ?? {}).flatMap((l) => [...String(l)]))) : undefined;
+      const digs = id && nets && (id.net === 'sewer' ? nets.has('W') : nets.has('G'));
+      u = id && known && digs ? { mod: known.mod, files: known.files, net: id.net, bays: id.bays, hash: hashStr(`${hashStr(JSON.stringify(Object.entries(known.files)))}|${model}`) } : null;
+      if (this.underpasses.size > 64) this.underpasses.clear();
+      this.underpasses.set(model, u);
+    }
+    return u ?? undefined;
+  }
+
+  /** Whether a model is an underpass between two complexes (T635). */
+  isUnderpass(model: string | undefined): boolean {
+    return !!model && !!this.underpassAt(model);
   }
 
   /** The complex a model is, if it is one (T592). */
@@ -1240,6 +1285,7 @@ export class Forms {
   info(id: string): ModelInfo | undefined {
     const c = this.complexAt(id);
     if (c) return this.complexEntry(id, c);
+    if (this.underpassAt(id)) return UNDERPASS_ENTRY;
     return this.files[`${MODELS_DIR}${id}.xml`] ? (this.library[id] ?? { class: 'object' }) : undefined;
   }
 
@@ -1250,6 +1296,7 @@ export class Forms {
   entry(id: string): ModelInfo | undefined {
     const c = this.complexAt(id);
     if (c) return this.complexEntry(id, c);
+    if (this.underpassAt(id)) return UNDERPASS_ENTRY;
     return withRoot(this.library[id], this.files[`${MODELS_DIR}${id}.xml`]);
   }
 
@@ -1262,6 +1309,8 @@ export class Forms {
   hashOf(model: string): number | undefined {
     const c = this.complexAt(model);
     if (c) return c.hash;
+    const u = this.underpassAt(model);
+    if (u) return u.hash;
     const xml = this.files[`${MODELS_DIR}${model}.xml`];
     if (!xml) return undefined;
     let h = this.hashes.get(model);
@@ -1350,6 +1399,8 @@ export class Forms {
    * interior (T410) carries it, unless `bare` is asked: the building as the Sculptor wrote it.
    */
   request(model: string, seed: number, tint?: string, opts: { bare?: boolean; stratum?: string } = {}): FormRequest | undefined {
+    const u = this.underpassAt(model);
+    if (u) return { xml: '', seed: instanceSeed(seed), vpt: STRUCTURE_VPT, model, tempo: COMPLEX_TIME, complex: { dir: u.mod.dir, massing: '', files: u.files, underpass: { net: u.net, bays: u.bays } } };
     const c = this.complexAt(model);
     if (c) {
       const interior = opts.bare ? undefined : this.interiorOf(model, seed, opts.stratum);
@@ -1490,13 +1541,13 @@ export class Forms {
         form.result = result;
         // Under the ground (T52b): its lowest voxels, if the grid has room for them and for something above.
         // A hull (T439): its waterline, if it has no cellar. A complex (T612): its underground, as its builder says it.
-        const sunk = req.complex ? (result.complex?.under?.base ?? 0) : under || waterlineOf(req.xml);
+        const sunk = req.complex ? (result.complex?.under?.base ?? result.underpass?.base ?? 0) : under || waterlineOf(req.xml);
         const base = sunk < result.grid.Z ? sunk : 0;
         form.base = base;
         form.foot = bodyFoot(result.grid, result.palette, vpt, base);
         form.footless = !form.foot.includes(1);
         // The rule by network (T613): an underground's seams the next block feeds are reached as the ground is, as its proof found them.
-        const fed = req.complex && base ? result.complex?.under?.fed : undefined;
+        const fed = req.complex && base ? (result.complex?.under?.fed ?? result.underpass?.fed) : undefined;
         Object.assign(form, groundOfForm(result.grid, result.palette, vpt, base, fed?.length ? fed : undefined));
         form.reach = Math.hypot(result.grid.X, result.grid.Y) / 2 / vpt;
         form.status = 'ready';

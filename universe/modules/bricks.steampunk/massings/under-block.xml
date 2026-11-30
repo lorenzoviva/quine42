@@ -1,20 +1,35 @@
 <!-- The underground "under-block" of the complexes of steampunk (T612): a MarkovJunior program on the grid the kernel prepares under a complex
      (src/kernel/complexunder.ts, preparedUnder: z 0 the metro, z 1 right under the street, z 2 the projection of the complex); the mouths
      first, then the networks grown from their stairs, the cellars last. Written by tools/bricks/undermassing.ts. -->
-<sequence values="EwabcdefLlTtYyBNFhvunWsZIPpXkKGMQqCADHJOR" symmetry="(xy)">
+<sequence values="EwabcdefLlTtYyBNFhvunjWsZIPpXkKGMQqCADHJOR" symmetry="(xy)">
   <union symbol="~" values="lty"/>
   <union symbol="%" values="Tt"/>
   <union symbol="^" values="TtYyBNF"/>
   <union symbol="!" values="EabcdefsZkK"/>
+  <!-- a seam the next block feeds stands for its candidate until the mouths are chosen (T635): fed or not, the same stairs -->
+  <union symbol=";" values="wu"/>
+  <union symbol="+" values="hn"/>
+  <union symbol="=" values="hjn"/>
+  <union symbol="$" values="vn"/>
+  <union symbol="?" values="vjn"/>
   <!-- 1. the mouths first: the service stair of the sewers, on the lane beside a seam (w), its landing's door on it -->
-  <one in="*ll wEE" out="*** WsZ" steps="1"/>
-  <!-- the seams the next block feeds (T613, the rule by network): its sewer and its line come in there, as from a stair of the block -->
+  <one in="*ll ;EE" out="*** WsZ" steps="1"/>
+  <!-- the seams the next block feeds (T613, the rule by network): its sewer comes in there, as from a stair of the block -->
   <prl in="u" out="W"/>
+  <!-- 2. the metro, where a line of the world crosses the block (its candidates h along x, v along y; T635: the row the world fixed, j beside
+       it): the station under a row that is not the lane, the platform beside it, the stair at the platform's end up to two mouths -->
+  <!-- the platform on either side of the line (T635: on a grid of layers the mirrors are along x only, the other side is written out) -->
+  <one symmetry="(x)(y)" steps="1">
+    <rule in="^^^^^/***~~ *****/***EE +++**/=====" out="*****/***** *****/***kK III**/PPPpX"/>
+    <rule in="***~~/^^^^^ ***EE/***** =====/+++**" out="*****/***** ***kK/***** PPPpX/III**"/>
+  </one>
+  <one symmetry="(x)(y)" steps="1">
+    <rule in="^*/^*/^*/^~/^~ **/**/**/*E/*E $?/$?/$?/*?/*?" out="**/**/**/**/** **/**/**/*k/*K IP/IP/IP/*p/*X"/>
+    <rule in="*^/*^/*^/~^/~^ **/**/**/E*/E* ?$/?$/?$/?*/?*" out="**/**/**/**/** **/**/**/k*/K* PI/PI/PI/p*/X*"/>
+  </one>
+  <!-- the seam the next block feeds (T613): its line comes in there, as from the station -->
   <prl in="n" out="G"/>
-  <!-- 2. the metro, where a line of the world crosses the block (its candidates h along x, v along y): the station under a row that is not
-       the lane, the platform beside it, the stair at the platform's end up to two mouths -->
-  <one in="^^^^^/***~~ *****/***EE hhh**/hhhhh" out="*****/***** *****/***kK III**/PPPpX" symmetry="(x)(y)" steps="1"/>
-  <one in="^*/^*/^*/^~/^~ **/**/**/*E/*E vv/vv/vv/*v/*v" out="**/**/**/**/** **/**/**/*k/*K IP/IP/IP/*p/*X" symmetry="(x)(y)" steps="1"/>
+  <prl in="j" out="E"/>
   <!-- the line, from the station (or the seam fed) along its row to both ends of the block (the seams of the metro) -->
   <all symmetry="(x)">
     <rule in="Ih" out="IG"/>
