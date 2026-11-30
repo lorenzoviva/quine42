@@ -22,7 +22,7 @@ import { DOCK_NEAR, dockOf, islandAtTile, islandOf, islandDraft, islandOfPlace, 
 import { DROWNED, swimTick, TOO_LOADED, TOO_LOADED_EVERY, tooLoadedToSwim } from './swim';
 import { AIR_AGAIN, airOf, ASPHYXIATED, breathOf, breathTick, FULL_OXYGEN, NO_AIR } from './air';
 import { themeOfText } from './themes';
-import { bandQuarterRule, COMPLEX_DRAW, COMPLEX_LIMITS, complexDrawn, complexErrors, complexModelId, isComplexModel, complexModuleOf, complexSeed, groundTiles, massingFor, moduleFiles, quarterOf, quartersOfBand, settles, type ComplexModule, type MassingSpec, type QuarterSpec } from './complex';
+import { bandQuarterRule, COMPLEX_DRAW, COMPLEX_LIMITS, complexDrawn, complexErrors, complexModelId, isComplexModel, complexModuleOf, complexModules, complexSeed, groundTiles, massingFor, moduleFiles, quarterOf, quartersOfBand, settles, type ComplexModule, type MassingSpec, type QuarterSpec } from './complex';
 import { MASSING_GUIDE_PATH, MASSING_TASK, writeMassing } from './agents/architect';
 import { BRICK_TASK, chooseQuarter, MASSING_WRITE_TASK, QUARTER_TASK, ruleQuarter, simpleName, TYPOLOGY_FORMS_TASK, TYPOLOGY_PALETTE_TASK, writeBrick, writeTypology, type QuarterChoice } from './agents/quarters';
 import { BRICK_LIMITS, type BrickSpec } from './bricks';
@@ -2774,15 +2774,18 @@ export class Kernel {
     });
   }
 
-  /** The module of complexes of this universe (T592): its theme's setting's, or the one named as it; read again when the files change. */
+  /**
+   * The module of complexes of this universe (T592): of the setting it says (T620, `universe.json → setting`), else its theme's setting's,
+   * or the one named as it; read again when the files change.
+   */
   complexModule(): ComplexModule | undefined {
     const c = this.complexModuleRead;
-    if (c?.files === this.files) return c.mod;
-    const mod = complexModuleOf(this.files, themeOfText(this.files[this.config.theme] ?? '')?.id, this.config.name);
-    this.complexModuleRead = { files: this.files, mod };
+    if (c?.files === this.files && c.setting === this.config.setting) return c.mod;
+    const mod = complexModuleOf(this.files, themeOfText(this.files[this.config.theme] ?? '')?.id, this.config.name, this.config.setting);
+    this.complexModuleRead = { files: this.files, setting: this.config.setting, mod };
     return mod;
   }
-  private complexModuleRead?: { files: FileMap; mod?: ComplexModule };
+  private complexModuleRead?: { files: FileMap; setting?: string; mod?: ComplexModule };
 
   /** How often a new place with houses is a complex (T592), from how far from the start, how many of them are of a block of 2 × 2. */
   static COMPLEX_CHANCE: number = COMPLEX_DRAW.chance;
@@ -5281,6 +5284,37 @@ export class Kernel {
     const said = on ? 'accesa: i terreni che non dicono una copertura prendono quella del seme che dice il loro nome' : 'spenta: un terreno che non dice una copertura resta nudo';
     this.repo.commit(`copertura dal nome ${on ? 'accesa' : 'spenta'}`, 'player');
     return { ok: true, text: `Copertura dal nome ${said}.` };
+  }
+
+  /** The settings this universe's modules of complexes are for (T620): those the master may choose among. */
+  complexSettings(): string[] {
+    return [...new Set(complexModules(this.files).map((m) => m.setting))].sort();
+  }
+
+  /**
+   * The master chooses the setting of the world (T620, ADR-0310): `universe.json → setting`, the structural set its complexes are woven of,
+   * one of its modules' (`complexSettings`), or none (`null`: the kernel reads it from the name and the theme, as before). One commit; the complexes
+   * still stand only where `complexes` says so. Only the master, never on a mirror nor on a universe that is only read.
+   */
+  setSetting(setting: string | null): { ok: true; text: string } | { ok: false; reason: string } {
+    if (this.mirror) return { ok: false, reason: 'lo decide il mondo: in una partita di molti dal ramo del master (universe.json → setting)' };
+    if (this.readOnly() !== undefined) return { ok: false, reason: 'questo universo si legge soltanto' };
+    if (!this.isMaster()) return { ok: false, reason: "solo il master sceglie l'ambientazione del mondo" };
+    if (setting !== null && !this.complexSettings().includes(setting)) return { ok: false, reason: `nessun set strutturale del mondo è dell'ambientazione «${String(setting)}»` };
+    if ((this.config.setting ?? null) === setting) return { ok: false, reason: 'niente cambia' };
+    let raw: Record<string, unknown>;
+    try {
+      raw = JSON.parse(this.repo.working['universe.json'] ?? '');
+    } catch {
+      return { ok: false, reason: 'universe.json non si legge' };
+    }
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { ok: false, reason: 'universe.json non si legge' };
+    if (setting === null) delete raw.setting;
+    else raw.setting = setting;
+    this.repo.write('universe.json', JSON.stringify(raw, null, 2) + '\n');
+    this.applyFiles({ ...this.repo.working });
+    this.repo.commit(setting === null ? 'ambientazione tolta' : `ambientazione ${setting}`, 'player');
+    return { ok: true, text: setting === null ? "Ambientazione tolta: il mondo la ricava dal suo nome e dal suo tema." : `Ambientazione: ${setting}.` };
   }
 
   /**
@@ -12684,9 +12718,11 @@ export class Kernel {
       raw = {};
     }
     this.worldNature = nature;
-    // A world whose theme has a structural set builds complexes (T592, ADR-0297): the Genesis says it, once.
+    // A world whose theme has a structural set builds complexes (T592, ADR-0297), and says of which setting (T620, ADR-0310): the Genesis
+    // says it, once, and the kernel never guesses it again from the theme's text.
     const id = themeOfText(theme)?.id;
-    const complexes = !!id && !!complexModuleOf(this.files, id, '') ? { complexes: true as const } : {};
+    const mod = id ? complexModuleOf(this.files, id, '') : undefined;
+    const complexes = mod ? { complexes: true as const, setting: mod.setting } : {};
     this.config = { ...this.config, nature, ...complexes };
     this.trialDrafts = undefined;
     // The void is in the palette of a world of the void only (T445).

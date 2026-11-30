@@ -112,10 +112,10 @@ describe('the migration 0.6 → 0.7: a universe of 0.6, file by file', () => {
   const { files, applied } = migrateUniverse(before);
 
   it('is the sixth migration of the chain, it says what it does, and the universe runs on this kernel', () => {
-    expect(MIGRATIONS.map((m) => `${m.from}→${m.to}`)).toEqual(['0.1→0.2', '0.2→0.3', '0.3→0.4', '0.4→0.5', '0.5→0.6', '0.6→0.7', '0.7→0.8', '0.8→0.9', '0.9→0.10', '0.10→0.11', '0.11→0.12']);
-    expect(KERNEL_CONTRACT).toBe('0.12');
+    expect(MIGRATIONS.map((m) => `${m.from}→${m.to}`)).toEqual(['0.1→0.2', '0.2→0.3', '0.3→0.4', '0.4→0.5', '0.5→0.6', '0.6→0.7', '0.7→0.8', '0.8→0.9', '0.9→0.10', '0.10→0.11', '0.11→0.12', '0.12→0.13']);
+    expect(KERNEL_CONTRACT).toBe('0.13');
     // Then 0.7 → 0.8 (T370), which changes no file of this universe, 0.8 → 0.9 (T405) and 0.9 → 0.10 (T437).
-    expect(applied).toHaveLength(6);
+    expect(applied).toHaveLength(7);
     expect(applied[0]).toMatch(/^0\.6→0\.7: .*dentro → inside/);
     const cfg = json(files['universe.json']);
     expect(cfg).toMatchObject({ kernel: KERNEL_VERSION, kernels: { from: KERNEL_CONTRACT } });
@@ -199,7 +199,7 @@ describe('the migration 0.6 → 0.7: a universe of 0.6, file by file', () => {
 
   it('prepareUniverse: the chain, then the seed of today, which is of the contract', () => {
     const out = prepareUniverse(universe06(), bundledFiles);
-    expect(out.applied).toHaveLength(6);
+    expect(out.applied).toHaveLength(7);
     expect(json(out.files['universe.json']).kernels).toEqual({ from: KERNEL_CONTRACT });
     // The seed says the values of 0.7 everywhere the table names them.
     const layouts = json(bundledFiles['modules/world.layouts/manifest.json']).layouts as Record<string, { environment: string; program: unknown }>;

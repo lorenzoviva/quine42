@@ -53,7 +53,11 @@
   (`Kernel.setInterior`, T596, ADR-0304): una voce del kernel con la classe, la taglia, il nome e l'interno soltanto, mai un programma in `models/`;
   prima di T596 `setInterior` voleva il programma e l'interno di un complesso non restava mai.
 - **Nel mondo** (`src/kernel/kernel.ts`): `universe.json → complexes` (scritto dalla Genesi, `chooseNature`, per un tema con un set:
-  `THEME_SETTINGS`; `complexModuleOf`, `Kernel.complexModule`); in un piano nuovo di un abitato (`settles`) lontano dalla partenza
+  `THEME_SETTINGS`; `complexModuleOf`, `Kernel.complexModule`) e accanto `universe.json → setting`, l’ambientazione detta (T620, ADR-0310):
+  il `setting` del set dei complessi, scritto dalla Genesi coi complessi, per un universo di prima dalla migrazione `0.12 → 0.13`
+  (`settingFor0_13`: il nome, se è un’ambientazione, o il titolo del tema, inglese del seme o italiano di prima: orichalcum è `steampunk`),
+  scelto dal master (`Kernel.setSetting` fra `Kernel.complexSettings()`, la riga «Ambientazione» della console); `complexModuleOf` la legge prima
+  del nome e del testo del tema, e una detta che nessun modulo ha non ne prende un’altra; in un piano nuovo di un abitato (`settles`) lontano dalla partenza
   (`COMPLEX_FROM`) a volte (`COMPLEX_CHANCE`, `COMPLEX_BLOCKS` dal seme e dal luogo) la struttura del complesso va prima (`askComplex`,
   `structures[].complex`, il seme `reuseSeed`) e prende il lotto di un blocco (`claimComplexBlock`): il luogo stesso come blocco di 1 × 1 col lotto
   di 14 (`LEAST_BLOCK`, `complexShapeFor`) o un 2 × 2 col lotto di 30, gli altri tre col piano del kernel; mai fra le taglie rare né dove si chiede

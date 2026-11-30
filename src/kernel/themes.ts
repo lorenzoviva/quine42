@@ -160,6 +160,9 @@ export function themeOfText(text: string): WorldTheme | undefined {
   return WORLD_THEMES.find((t) => plain(t.text) === plain(text));
 }
 
+/** A setting as `universe.json → setting` says it (T620): a simple name, as a structural set's (`bricks.setting`, bricks.ts). */
+export const isSettingName = (v: unknown): v is string => typeof v === 'string' && /^[a-z0-9][a-z0-9-]{0,39}$/.test(v);
+
 /**
  * The climates a universe of before takes from its theme (T510, ADR-0261), when its nature does not say them: its `prompts/theme.md` is a
  * theme of the list as it is (`themeOfText`); a theme written by hand, or none, says nothing (all the climates, the world of today).

@@ -7718,9 +7718,10 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Step: 44
 - Contesto: D1 di T596, risposta dell'autore del 29/11: le masse di `orichalcum` (set `bricks.steampunk`) «erano ben distribuite, anche se lo farei diverso: tipo villette a schiera con terrazzino in metallo, ponti in metallo, scale esterne in metallo, tubi che escono dalla facciata e rientrano in altri punti, ciminiere in metallo (tipo industriali)». Foto di prima: `lab/strutture-modulari/tipologie/foto/steampunk-*.png` e `lab/strutture-modulari/prova-pagata/`. Nasce da T596 e T568: `dossier T596`. Prima della rigenerazione dal seme (termine 30/11 22:00 CET).
 - Cosa fare: ridisegnare il set `bricks.steampunk` del seme (`tools/bricks/`): masse a schiera di villette col terrazzino in metallo; ponti in metallo fra edifici (camminabili, regola 10, col collaudo del cammino); scale esterne in metallo che portano davvero ai piani o alle terrazze; tubi che escono da una facciata e rientrano in un altro punto (solo aspetto, come linea di tasselli o props); ciminiere industriali in metallo sul tetto; tipologie e tavolozza coerenti. Le premesse con almeno due edifici sul lotto (come T615). Foto prima/dopo dei complessi in `lab/strutture-modulari/`.
+- Stile (autore 30/11, riferimento `docs/userchats/steampunk-londra-vittoriana.png`, solo per chi esegue, mai nel gioco: regola 11): la **Londra vittoriana con i dettagli steampunk**. Case strette e alte, a schiera, da due a quattro piani, in mattone e intonaco chiaro con travi a vista ai piani alti, il piano terra a bottega con vetrina e insegna; **tetti a cupola «bombati»** di rame o ottone (anche a bulbo, con lanterna o pinnacolo in cima) accanto a tetti a falde ripide d’ardesia con **abbaini** e timpani; **orologi** a quadrante sulle torri d’angolo e sulle facciate; **ingranaggi** e volani applicati alle facciate (props o tasselli decorativi, solo aspetto); tubi di rame che escono dalla facciata, curvano e rientrano altrove; ciminiere alte in metallo che fumano; ponti ad arco in ferro battuto fra gli edifici; lampioni a gas sulle strade; finestre ad arco con cornici. Tavolozza: ottone, rame, bronzo e ruggine sui metalli, mattone rosso-bruno, pietra e intonaco color sabbia, ardesia scura, luce calda gialla delle finestre e dei lampioni. Le torri d’angolo (cupola e orologio) sono l’accento di un complesso, non ogni edificio.
 - Test: offline (collaudo delle masse col cammino, finestre e facce); suite intera e typecheck coi turni.
 - Browser: no (foto del laboratorio; la prova nel gioco la fa la rigenerazione).
-- Quando è fatto: i complessi di orichalcum nelle foto mostrano schiere, terrazzini, ponti, scale esterne, tubi e ciminiere in metallo; suite e typecheck verdi.
+- Quando è fatto: i complessi di orichalcum nelle foto mostrano schiere, terrazzini, ponti, scale esterne, tubi e ciminiere in metallo, tetti a cupola e a falde con abbaini, orologi e ingranaggi, e somigliano al riferimento; suite e typecheck verdi.
 - Dipende da: T596, T620 (orichalcum riconosciuto come steampunk).
 
 ### T617 · Il collaudo di una massa su tre semi, e il seme seguente nel mondo — `fatto` (`9b6c26b0`)
@@ -7755,7 +7756,7 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Dipende da: T596.
 - Esito: `encodePng` comprime davvero (filtri per riga e deflate puro, anche nel browser): la tavola di un isolato passa da 17 MB a ~320 KB. `views` resta sotto `VIEW_BYTES` (1 MB, metà di `MAX_BODY`) e dimezza la tavola se non basta. Test su un complesso e su una Gargantuesca di rumore in `tests/png.test.ts`; kernel 0.12.16; suite 361/361 file e typecheck verdi. Non provato: una chiamata vera all'Artista con un complesso (il 413 assente è provato solo offline). Sicurezza: nessuna superficie nuova, il corpo dei varchi non cambia.
 
-### T620 · L'ambientazione detta in universe.json — `da fare`
+### T620 · L'ambientazione detta in universe.json — `fatto` (`41d7eac7`)
 - Pipeline: claude · sforzo high · stima 3% · approvato · priorità 1
 - Step: 44
 - Contesto: D5 di T596, A (l'autore il 29/11 la considera risolta con la risposta su orichalcum steampunk di D1): il tema di `orichalcum` non è più identico a quello del seme, `complexModuleOf` non ne riconosce l'ambientazione e coi complessi accesi non avrebbe complessi. Nasce da T596: `dossier T596`. Prima della rigenerazione dal seme (termine 30/11 22:00 CET).
@@ -7764,6 +7765,7 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Browser: no.
 - Quando è fatto: come sopra; suite e typecheck verdi.
 - Dipende da: T596.
+- Esito: `universe.json → setting` (ambientazione dei complessi): scritto dalla Genesi coi complessi, dalla migrazione 0.12 → 0.13 per gli universi di prima (dal nome o dal titolo del tema: orichalcum → steampunk, neapolis e aurora dal nome, sidera nessuna), scelto dal master (`Kernel.setSetting`/`complexSettings`, riga «Ambientazione» della console); `complexModuleOf` lo legge prima del nome e del tema; contratto 0.13, kernel 0.13.0, ADR-0305; corretto `PROGRAM_STEPS` per le carte fatte a mano di 0.12; `tests/ambientazione.test.ts` e i test delle migrazioni aggiornati; suite 361/361 e typecheck verdi. Non provato: la riga della console nel browser. Conflitto atteso all'integrazione con T597/T622 (kernel 0.12.16) e sul numero ADR-0305. Sicurezza: nessuna superficie nuova (il campo non va ai client, nessuna rotta, niente a Lua).
 
 ### T621 · Integrare T581 (i dettagli in un file per sottosistema) — `da fare`
 - Pipeline: neon · sforzo high · stima 2% · approvato · priorità 1
@@ -7786,7 +7788,7 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Dipende da: T624
 - Esito: merge di T597 committato; il suo ADR rinumerato da 0305 a 0307 coi rimandi; riga «Strutture modulari» dell'indice con le aggiunte di T611 e T597 entro 300 caratteri; sezioni dei dettagli tenute entrambe; kernel 0.12.19 in `version.ts`, `package.json`, `universe/universe.json`; suite intera (4695 verdi, 1 saltato) e typecheck verdi coi turni; mancano `integra T622` e `integra T597`.
 
-### T623 · Integrare T620 (l'ambientazione dei complessi, contratto 0.13) — `da fare`
+### T623 · Integrare T620 (l'ambientazione dei complessi, contratto 0.13) — `fatto` (`6cd6ab1c`)
 - Pipeline: claude · sforzo medium · stima 2% · approvato · priorità 1
 - Step: 44
 - Contesto: `integra T620` il 29/11 20:02 ha trovato conflitti in `package.json`, `src/kernel/version.ts`, `universe/universe.json`: T620 porta il contratto a 0.13 (kernel 0.13.0, migrazione 0.12 → 0.13, ADR-0305), il base è salito intanto a 0.12.16 (T619) e a 0.12.17 con T610 (ADR-0305, la scala a pioli) e salirà a 0.12.18 con T624/T611 (ADR-0306) e a 0.12.19 con T622/T597 (ADR-0307). Nasce da T620: `dossier T620`.
@@ -7795,6 +7797,7 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Browser: no.
 - Quando è fatto: merge committato, kernel 0.13.0, nessun testo perso; poi `integra T623` e `integra T620`.
 - Dipende da: T622
+- Esito: merge di T620 committato su 0.12.20: kernel 0.13.0 in `version.ts`, `package.json` e `universe/universe.json`; import di `complex.ts` uniti in `kernel.ts`; ADR di T620 rinumerato da 0305 a 0310 coi rimandi in codice, test, dettagli, glossario e README; riga «Strutture modulari» con le aggiunte di T611, T597, T617 e T620 a 299 caratteri (tolti `(\`bricks\`)`, `(\`under\`)` e «premesse»); la migrazione 0.12 → 0.13 non chiede altro per 0.12.17-0.12.20, perché le aggiunte vengono dal seme e il set `under` è escluso da `complexModules`; typecheck verde; suite intera 4727 verdi, 1 fallito, 1 saltato: il fallito era la riga dell'indice sopra i 300 caratteri, corretta e verde nel suo file, ma la suite intera non è stata rilanciata dopo la correzione; mancano `integra T623` e `integra T620`.
 
 ### T624 · Integrare T611 (U1, il set del sottosuolo) — `fatto` (`2c49a5f6`)
 - Pipeline: claude · sforzo medium · stima 2% · approvato · priorità 1
