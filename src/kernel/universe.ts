@@ -5,7 +5,7 @@ import type { AiConfig, AiMinimums, AiSettings, FileMap, ModuleEntry, UniverseCo
 import { repairActor, repairCoefficients, repairGameSetup, type Validator } from './validator';
 import { DEFAULT_GAME_SETUP } from './gameSetup';
 import { DEFAULT_NATURE, repairClimates, repairNature, type WorldNature } from './nature';
-import { themeClimates } from './themes';
+import { isSettingName, themeClimates } from './themes';
 import { COEFFICIENT_KEYS, pricedAiModels, type Coefficients } from './coefficients';
 import { DEFAULT_SCULPTORS, repairSculptorTier, SCULPTOR_TIERS, type SculptorAiModels } from './agents/sculptor';
 import { priceOf } from './ai/prices';
@@ -190,6 +190,8 @@ export function readConfig(files: FileMap): { config: UniverseConfig; error?: st
         cardChoice: parsed.cardChoice === 'seed' || parsed.cardChoice === 'clone' ? parsed.cardChoice : undefined,
         // Only true says it (T592): anything else, none.
         complexes: parsed.complexes === true ? true : undefined,
+        // A simple name only (T620): anything else, none.
+        setting: isSettingName(parsed.setting) ? parsed.setting : undefined,
       },
     };
   } catch (e) {

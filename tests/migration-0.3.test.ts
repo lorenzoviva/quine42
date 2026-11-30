@@ -96,12 +96,12 @@ describe('the migration 0.2 → 0.3: a universe of 0.2, file by file', () => {
   const { files, applied } = migrateUniverse(before, TO_0_3);
 
   it('is the second migration of the chain, and it says what it does', () => {
-    expect(MIGRATIONS.map((m) => `${m.from}→${m.to}`)).toEqual(['0.1→0.2', '0.2→0.3', '0.3→0.4', '0.4→0.5', '0.5→0.6', '0.6→0.7', '0.7→0.8', '0.8→0.9', '0.9→0.10', '0.10→0.11', '0.11→0.12']);
+    expect(MIGRATIONS.map((m) => `${m.from}→${m.to}`)).toEqual(['0.1→0.2', '0.2→0.3', '0.3→0.4', '0.4→0.5', '0.5→0.6', '0.6→0.7', '0.7→0.8', '0.8→0.9', '0.9→0.10', '0.10→0.11', '0.11→0.12', '0.12→0.13']);
     expect(applied).toHaveLength(1);
     expect(applied[0]).toMatch(/^0\.2→0\.3: /);
     expect(json(files['universe.json'])).toMatchObject({ kernel: TO_0_3, kernels: { from: '0.3' } });
     expect(checkKernelVersion(json(files['universe.json']).kernel, TO_0_3, json(files['universe.json']).kernels).ok).toBe(true);
-    expect(migrateUniverse(before).applied.map((a) => a.slice(0, 8))).toEqual(['0.2→0.3:', '0.3→0.4:', '0.4→0.5:', '0.5→0.6:', '0.6→0.7:', '0.7→0.8:', '0.8→0.9:', '0.9→0.10', '0.10→0.1', '0.11→0.1']);
+    expect(migrateUniverse(before).applied.map((a) => a.slice(0, 8))).toEqual(['0.2→0.3:', '0.3→0.4:', '0.4→0.5:', '0.5→0.6:', '0.6→0.7:', '0.7→0.8:', '0.8→0.9:', '0.9→0.10', '0.10→0.1', '0.11→0.1', '0.12→0.1']);
   });
 
   it('is deterministic: the same files give the same files, and a ported universe stays as it is', () => {
