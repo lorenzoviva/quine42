@@ -31,6 +31,7 @@ import { hash32 } from './rng';
 import { BAY, STOREY, UNDER_ROLES, rolesOf, walkable, type BrickSet, type Face, type Fabric, type Pattern } from './bricks';
 import type { Masks } from './brickfabric';
 import type { ComplexMassing } from './complex';
+import type { FedSeam } from './undernet';
 
 /** The layers of bays under a complex: −1 (z 1, right under the street) and −2 (z 0, the metro). */
 export const UNDER_LAYERS = 2;
@@ -61,6 +62,15 @@ export const UNDER_INPUT = {
   building: 'B',
   coreLanding: 'N',
   coreFlights: 'F',
+  /**
+   * The world's networks (T613, U3; ADR-0316), only for a program that says these letters among its values: the candidates of the metro's
+   * line on the layer −2 along x (`h`) or along y (`v`), where a line of the world crosses the block; a seam the next block feeds, of the
+   * sewers (`u`, on the layer −1) and of the metro (`n`, on the layer −2), from which the program grows the network as from a stair.
+   */
+  metroAlong: 'h',
+  metroAcross: 'v',
+  sewerFed: 'u',
+  metroFed: 'n',
 } as const;
 
 /** The most colours of buildings (a map of a grid is coloured with six, the smallest last: it is planar). */
@@ -81,12 +91,44 @@ export interface UnderCore {
   building: number;
 }
 
+/** A seam of the underground: where a network leaves the grid toward the next block (U3), the bay and the side, and whether the next block feeds it. */
+export interface UnderSeam {
+  net: 'sewer' | 'metro';
+  at: [number, number, number];
+  side: number;
+  fed?: true;
+}
+
+/**
+ * What the world asks of the underground of a complex (T613; `UnderPiece` of undernet.ts in the complex's frame): the sides of the sewers'
+ * backbones (absent: as before the world's networks, the middle of every side where a street arrives, or the lane of the first side), the
+ * axis of the metro's line (absent: no metro), the seams the next block feeds, what the world offered and the block cannot take.
+ */
+export interface UnderAsk {
+  sewer?: readonly number[];
+  metro?: 0 | 1;
+  fed?: { sewer?: readonly number[]; metro?: readonly FedSeam[] };
+  renounced?: readonly string[];
+}
+
 /** What the kernel prepares for the program of the underground, and what it keeps of the complex to read what the program wrote. */
 export interface PreparedUnder {
   grid: Grid3;
   cores: UnderCore[];
   /** Whether the layer −1 has candidates of the sewers (the world's network reaches the block). */
   sewers: boolean;
+  /** Whether the layer −2 has the candidates of a line of the metro (T613: a line of the world crosses the block). */
+  metro?: boolean;
+  /** The seams the kernel wrote (T613): the sewers' where the piece says, the fed ones of the metro. */
+  seams: UnderSeam[];
+  /** Whether the world said the sewers' seams (T613): then they are the only ones, never a corner of the lane that touches the edge. */
+  sewerSeams?: boolean;
+}
+
+/** The letters a program of the underground says among its values (its root's `values`): the kernel writes the world's only for one that knows them. */
+export function programLetters(xml: string): Set<string> {
+  const m = /<[a-z]+\b[^>]*?\svalues="([^"]*)"/i.exec(xml);
+  return new Set(m ? [...m[1]] : []);
 }
 
 /**
@@ -181,22 +223,26 @@ export function buildingColours(m: ComplexMassing): Int8Array {
 /**
  * The grid of the program of the underground (T612): X × Y bays of the complex and three layers, z 0 the metro's (−2), z 1 the one right under
  * the street (−1), z 2 the projection of the complex (`UNDER_INPUT`). On z 1 the candidates of the sewers: under the streets of the complex and,
- * where a street meets the lane in the middle of a side, the seam there (the next block's sewer); a lot with no street has them under the lane
- * of its first side (y 0), the seams at its two ends.
+ * where a street meets the lane in the middle of a side, the seam there (the next block's sewer); a lot with no street has them under the lane.
+ * With the world's piece (T613, `ask`): the seams only on the sides a backbone crosses (a lot with no street: the lane from seam to seam, round
+ * by its first side), none where no backbone reaches the block; on z 0 the candidates of the metro's line along its axis; the seams the next
+ * block feeds. The world's letters only for a program that says them (`letters`): one of before keeps the grid of before.
  */
-export function preparedUnder(m: ComplexMassing, f: Fabric): PreparedUnder {
+export function preparedUnder(m: ComplexMassing, f: Fabric, ask?: UnderAsk, letters?: ReadonlySet<string>): PreparedUnder {
   const { X, Y } = m;
   const Z = UNDER_LAYERS + 1;
   const I = UNDER_INPUT;
+  const knows = (ch: string) => !!letters?.has(ch);
   // The earth is the grid's empty cell: a program's first value (its `values` start with it, as a massing's start with the air).
-  const letters = ['.', I.sewer, ...I.colours, I.lane, I.laneMouth, I.street, I.streetMouth, I.yard, I.yardMouth, I.building, I.coreLanding, I.coreFlights];
-  const code = new Map(letters.map((ch, i) => [ch, i]));
+  const list: string[] = ['.', I.sewer, ...I.colours, I.lane, I.laneMouth, I.street, I.streetMouth, I.yard, I.yardMouth, I.building, I.coreLanding, I.coreFlights];
+  for (const ch of [I.metroAlong, I.metroAcross, I.sewerFed, I.metroFed]) if (knows(ch)) list.push(ch);
+  const code = new Map(list.map((ch, i) => [ch, i]));
   const cells = new Uint8Array(X * Y * Z);
   const at = (x: number, y: number, z: number) => x + y * X + z * X * Y;
   const colours = buildingColours(m);
   const cores = coresOf(m, f);
   const street = (x: number, y: number) => !ring(x, y, X, Y) && m.building(x, y) < 0 && m.letter(x, y, 0) === 'S';
-  let sewers = false;
+  let sewers = false, streets = false;
   for (let y = 0; y < Y; y++)
     for (let x = 0; x < X; x++) {
       const mouth = mouthAllowed(m, f, x, y);
@@ -207,23 +253,80 @@ export function preparedUnder(m: ComplexMassing, f: Fabric): PreparedUnder {
       else top = mouth ? I.yardMouth : I.yard;
       cells[at(x, y, 2)] = code.get(top)!;
       if (colours[x + y * X] >= 0) cells[at(x, y, UPPER)] = code.get(I.colours[colours[x + y * X]])!;
-      if (street(x, y)) (cells[at(x, y, UPPER)] = code.get(I.sewer)!), (sewers = true);
+      if (street(x, y)) streets = true;
     }
   for (const c of cores) {
     cells[at(...c.landing, 2)] = code.get(I.coreLanding)!;
     cells[at(...c.flights, 2)] = code.get(I.coreFlights)!;
   }
-  // The seams: the middle of every side where a street of the complex arrives; on a lot with no street, the lane of its first side.
+  const seams: UnderSeam[] = [];
   const mid = Math.floor(X / 2), midY = Math.floor(Y / 2);
-  const seams: Array<[number, number, number, number]> = [[mid, 0, mid, 1], [mid, Y - 1, mid, Y - 2], [0, midY, 1, midY], [X - 1, midY, X - 2, midY]];
-  for (const [x, y, ix, iy] of seams) if (street(ix, iy)) cells[at(x, y, UPPER)] = code.get(I.sewer)!;
-  if (!sewers)
-    for (let x = 0; x < X; x++)
-      if (m.building(x, 0) < 0) {
-        cells[at(x, 0, UPPER)] = code.get(I.sewer)!;
-        sewers = true;
+  // The seam in the middle of every side, with the bay inside it: east, south, west, north (as DX, DY).
+  const sideSeam: Array<[number, number, number, number]> = [[X - 1, midY, X - 2, midY], [mid, Y - 1, mid, Y - 2], [0, midY, 1, midY], [mid, 0, mid, 1]];
+  const sides = ask?.sewer;
+  const fedSewer = new Set(knows(I.sewerFed) ? (ask?.fed?.sewer ?? []).filter((d) => sides?.includes(d)) : []);
+  const sew = (x: number, y: number) => {
+    if (m.building(x, y) >= 0) return;
+    cells[at(x, y, UPPER)] = code.get(I.sewer)!;
+    sewers = true;
+  };
+  const seamAt = (d: number) => {
+    const [x, y] = sideSeam[d];
+    if (fedSewer.has(d)) cells[at(x, y, UPPER)] = code.get(I.sewerFed)!;
+    seams.push({ net: 'sewer', at: [x, y, UPPER], side: d, ...(fedSewer.has(d) ? { fed: true as const } : {}) });
+  };
+  if (sides === undefined) {
+    // As before the world's networks (T612): the streets, the seam where one arrives in the middle of a side; a lot with no street, its first lane.
+    for (let y = 0; y < Y; y++) for (let x = 0; x < X; x++) if (street(x, y)) sew(x, y);
+    for (const [x, y, ix, iy] of [sideSeam[3], sideSeam[1], sideSeam[2], sideSeam[0]]) if (street(ix, iy)) cells[at(x, y, UPPER)] = code.get(I.sewer)!;
+    if (!sewers) for (let x = 0; x < X; x++) sew(x, 0);
+  } else if (sides.length && streets) {
+    // The backbones of the world through a block with streets: its streets, the seams of the sides they cross where a street arrives.
+    for (let y = 0; y < Y; y++) for (let x = 0; x < X; x++) if (street(x, y)) sew(x, y);
+    for (const d of sides) {
+      const [x, y, ix, iy] = sideSeam[d];
+      if (!street(ix, iy) || m.building(x, y) >= 0) continue;
+      sew(x, y);
+      seamAt(d);
+    }
+  } else if (sides.length) {
+    // A lot with no street (T613): the sewer under the lane, from the seam of every side round by the first side of its axis (y 0 for the
+    // seams east and west, x 0 for those north and south), so the seams of the block are joined as the backbones go through it.
+    const lane = new Set<number>();
+    const run = (x0: number, y0: number, x1: number, y1: number) => {
+      for (let y = Math.min(y0, y1); y <= Math.max(y0, y1); y++) for (let x = Math.min(x0, x1); x <= Math.max(x0, x1); x++) lane.add(x + y * X);
+    };
+    if (sides.includes(0) || sides.includes(2)) {
+      if (sides.includes(2)) run(0, midY, 0, 0);
+      if (sides.includes(0)) run(X - 1, midY, X - 1, 0);
+      run(sides.includes(2) ? 0 : mid, 0, sides.includes(0) ? X - 1 : mid, 0);
+    }
+    if (sides.includes(1) || sides.includes(3)) {
+      if (sides.includes(3)) run(mid, 0, 0, 0);
+      if (sides.includes(1)) run(mid, Y - 1, 0, Y - 1);
+      run(0, sides.includes(3) ? 0 : midY, 0, sides.includes(1) ? Y - 1 : midY);
+    }
+    for (const i of [...lane].sort((a, b) => a - b)) sew(i % X, Math.floor(i / X));
+    for (const d of sides) if (m.building(sideSeam[d][0], sideSeam[d][1]) < 0) seamAt(d);
+  }
+  // The metro's line (T613): its candidates over all the layer −2, of its axis (the program lays the station along it, the line to both ends).
+  let metro = false;
+  const axisLetter = ask?.metro === 0 ? I.metroAlong : ask?.metro === 1 ? I.metroAcross : undefined;
+  if (axisLetter && knows(axisLetter)) {
+    metro = true;
+    cells.fill(code.get(axisLetter)!, 0, X * Y);
+    if (knows(I.metroFed))
+      for (const fs of ask?.fed?.metro ?? []) {
+        // A fed seam of the line's own axis, on its side, at a bay along it that is not a corner.
+        if (!(fs.side >= 0 && fs.side < 4) || fs.side % 2 !== ask!.metro) continue;
+        const along = fs.side % 2 === 0 ? Y : X;
+        const k = Number.isInteger(fs.at) && fs.at! > 0 && fs.at! < along - 1 ? fs.at! : Math.floor(along / 2);
+        const x = fs.side === 0 ? X - 1 : fs.side === 2 ? 0 : k, y = fs.side === 1 ? Y - 1 : fs.side === 3 ? 0 : k;
+        cells[at(x, y, 0)] = code.get(I.metroFed)!;
+        seams.push({ net: 'metro', at: [x, y, 0], side: fs.side, fed: true });
       }
-  return { grid: { X, Y, Z, cells, alphabet: letters, log: [], epoch: 0 }, cores, sewers };
+  }
+  return { grid: { X, Y, Z, cells, alphabet: list, log: [], epoch: 0 }, cores, sewers, ...(metro ? { metro } : {}), seams, ...(sides !== undefined ? { sewerSeams: true } : {}) };
 }
 
 // ---------------------------------------------------------------- what the program wrote
@@ -253,15 +356,15 @@ export interface UnderMassing {
   owner: (x: number, y: number) => number;
   stairs: UnderStair[];
   manholes: Array<[number, number]>;
-  /** Where a network leaves the grid (the seams with the next block, U3): the bay and the side. */
-  exits: Array<{ at: [number, number, number]; side: number }>;
+  /** Where a network leaves the grid (the seams with the next block, U3): the bay and the side, and whether the next block feeds it (T613). */
+  exits: Array<{ at: [number, number, number]; side: number; net?: 'sewer' | 'metro'; fed?: true }>;
   /** Bays by letter. */
   counts: Record<string, number>;
   /** Bays dug (every letter but the earth). */
   dug: number;
   /** What the networks are: the cellars, the sewers, the metro. */
   nets: { cellars: number; sewer: boolean; metro: boolean };
-  /** What the program left undug that the world offered (the sewers of the street with no stair to them). */
+  /** What the program left undug that the world offered (the sewers with no stair to them, the metro's line with no station, T613). */
   dropped: string[];
 }
 
@@ -338,6 +441,7 @@ export function readUnder(xml: string, prep: PreparedUnder, m: ComplexMassing, s
   for (let y = 0; y < Y; y++) for (let x = 0; x < X; x++) if (L[idx(x, y, UPPER)] === 'M') manholes.push([x, y]);
   const exits: UnderMassing['exits'] = [];
   const net = (l: string) => (l === 'W' || l === 'M' ? 'sewer' : l === 'G' || l === 'I' ? 'metro' : '');
+  const seamOf = (x: number, y: number, z: number, d: number) => prep.seams.find((e) => e.at[0] === x && e.at[1] === y && e.at[2] === z && e.side === d);
   for (let z = 0; z < Z; z++)
     for (let y = 0; y < Y; y++)
       for (let x = 0; x < X; x++) {
@@ -345,14 +449,16 @@ export function readUnder(xml: string, prep: PreparedUnder, m: ComplexMassing, s
         if (!n) continue;
         for (let d = 0; d < 4; d++) {
           if (inside(x + DX[d], y + DY[d])) continue;
-          if (net(letter(x - DX[d], y - DY[d], z)) === n) exits.push({ at: [x, y, z], side: d });
+          // Where the network comes straight from inside, or where the world's piece put its seam (the lane of a lot turns there, T613).
+          const seam = seamOf(x, y, z, d);
+          if (seam ? seam.net === n : !(n === 'sewer' && prep.sewerSeams) && net(letter(x - DX[d], y - DY[d], z)) === n) exits.push({ at: [x, y, z], side: d, net: n, ...(seam?.fed ? { fed: true as const } : {}) });
         }
       }
   const counts: Record<string, number> = {};
   for (const l of L) counts[l] = (counts[l] ?? 0) + 1;
   const dug = L.length - (counts.E ?? 0);
   const nets = { cellars: stairs.filter((s) => s.kind === 'cellar').length, sewer: (counts.W ?? 0) + (counts.M ?? 0) > 0, metro: (counts.G ?? 0) + (counts.I ?? 0) > 0 };
-  const dropped = prep.sewers && !nets.sewer ? ['sewer'] : [];
+  const dropped = [...(prep.sewers && !nets.sewer ? ['sewer'] : []), ...(prep.metro && !nets.metro ? ['metro'] : [])];
   return { X, Y, Z, letter, owner, stairs, manholes, exits, counts, dug, nets, dropped };
 }
 
@@ -447,8 +553,14 @@ export function underMasks(set: BrickSet, um: UnderMassing): Masks {
   return { at, index, distinct, counts: { partyWalls: 0, shopDoors: 0, stairDoors: 0, fences: 0 } };
 }
 
-/** The bays of the underground a body comes down to from the surface: the top of every stair (under a core, under a mouth). */
-export const underTops = (um: UnderMassing): number[] => um.stairs.map((s) => s.landing[0] + s.landing[1] * um.X + s.layers[s.layers.length - 1] * um.X * um.Y);
+/**
+ * The bays of the underground a body comes to: the top of every stair (under a core, under a mouth), and the seams the next block feeds (T613,
+ * the rule by network: reached from a block that is).
+ */
+export const underTops = (um: UnderMassing): number[] => [
+  ...um.stairs.map((s) => s.landing[0] + s.landing[1] * um.X + s.layers[s.layers.length - 1] * um.X * um.Y),
+  ...um.exits.filter((e) => e.fed).map((e) => e.at[0] + e.at[1] * um.X + e.at[2] * um.X * um.Y),
+];
 
 /** The walkable bays of a woven underground the graph of its faces does not reach from the tops of its stairs (T612): what nobody comes down to. */
 export function underCut(f: Fabric, um: UnderMassing, reach: (w: Fabric, from: Iterable<number>) => Uint8Array): string[] {
@@ -670,16 +782,51 @@ export interface UnderInfo {
   bays: Record<string, number>;
   stairs: Array<{ kind: UnderStair['kind']; at: [number, number] }>;
   manholes: ManholeClimb[];
-  /** The seams where a network reaches the edge of the block (U3 will stitch them to the next). */
+  /** The seams where a network reaches the edge of the block (T613: where the world's piece said; the stitches to the next block, U3b). */
   seams: number;
+  /** The seams one by one (T613): the network, the bay and the side (in the complex's frame), whether the next block feeds it. */
+  edges?: Array<{ net: 'sewer' | 'metro'; at: [number, number, number]; side: number; fed?: true }>;
+  /**
+   * The floors where the next block's networks come in (T613, the rule by network): voxels of the grid joined (x, y, the height), from which
+   * the world's cellar rule and the walk start as from the street. Only where the world fed a seam.
+   */
+  fed?: Array<[number, number, number]>;
   nets: UnderMassing['nets'];
   dropped?: string[];
 }
 
-/** The underground's part of a complex's info (T612). */
-export function underInfo(um: UnderMassing, manholes: ManholeClimb[]): UnderInfo {
+/**
+ * The floors of the seams the next block feeds (T613): along the edge of every fed seam's bay, the top of the solid from the bottom of its layer
+ * where a body has room over it, in the voxels of the grid joined (`stackUnder`: the underground's layers at the bottom).
+ */
+/** Voxels in from the edge of a bay where the floor of a fed seam is taken: past a body's half (0.4 tiles at 16) and two more. */
+const FED_IN = 9;
+
+export function fedFloors(under: Fabric, um: UnderMassing): Array<[number, number, number]> {
+  const out: Array<[number, number, number]> = [];
+  for (const e of um.exits) {
+    if (!e.fed) continue;
+    const [bx, by, bz] = e.at;
+    const v = under.set.patterns[under.at[bx + by * um.X + bz * um.X * um.Y]].voxels;
+    for (let t = 0; t < BAY; t++) {
+      // A body's width in from the edge (the walk takes what is past the grid for the ground of the place), along the side.
+      const cx = e.side === 0 ? BAY - 1 - FED_IN : e.side === 2 ? FED_IN : t, cy = e.side === 1 ? BAY - 1 - FED_IN : e.side === 3 ? FED_IN : t;
+      let k = 0;
+      while (k < STOREY && v.get(cx, cy, k)) k++;
+      // A floor with a body's room over it (more than half the storey of air): not a wall, not the earth.
+      let air = 0;
+      for (let z = k; z < STOREY && !v.get(cx, cy, z); z++) air++;
+      if (k > 0 && air >= STOREY / 2) out.push([bx * BAY + cx, by * BAY + cy, bz * STOREY + k]);
+    }
+  }
+  return out;
+}
+
+/** The underground's part of a complex's info (T612): with the seams one by one and the floors of those the next block feeds (T613). */
+export function underInfo(um: UnderMassing, manholes: ManholeClimb[], fed: Array<[number, number, number]> = []): UnderInfo {
   const bays: Record<string, number> = {};
   for (const [l, n] of Object.entries(um.counts)) bays[l] = n;
+  const edges = um.exits.filter((e) => e.net).map((e) => ({ net: e.net!, at: e.at, side: e.side, ...(e.fed ? { fed: true as const } : {}) }));
   return {
     base: UNDER_BASE,
     layers: UNDER_LAYERS,
@@ -687,6 +834,8 @@ export function underInfo(um: UnderMassing, manholes: ManholeClimb[]): UnderInfo
     stairs: um.stairs.map((s) => ({ kind: s.kind, at: s.landing })),
     manholes,
     seams: um.exits.length,
+    ...(edges.length ? { edges } : {}),
+    ...(fed.length ? { fed } : {}),
     nets: um.nets,
     ...(um.dropped.length ? { dropped: um.dropped } : {}),
   };

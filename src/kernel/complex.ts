@@ -42,7 +42,8 @@ import { dressFacades, roofComplex, roofPlans, type FacadeRun, type RoofKind, ty
 import { facadeCoherence, type Coherence } from './coherence';
 import { groundOfForm, walkIn, type Ground } from './forms';
 import { MAX_PLANETS } from './nature';
-import { UNDER_BASE, joinUnder, preparedUnder, readUnder, stackUnder, underCut, underInfo, underMasks, undoJoints, type UnderInfo, type UnderMassing } from './complexunder';
+import { PIECE_MARK, pieceCode, type UnderPiece } from './undernet';
+import { UNDER_BASE, fedFloors, joinUnder, preparedUnder, programLetters, readUnder, stackUnder, underCut, underInfo, underMasks, undoJoints, type UnderAsk, type UnderInfo, type UnderMassing } from './complexunder';
 
 // ---------------------------------------------------------------- the format: massings and typologies beside the set (D9)
 
@@ -603,10 +604,14 @@ export function complexModuleOf(files: FileMap, theme: string | undefined, name:
 
 /**
  * The model a complex of a massing wears in the world (forms.ts): one id a module and a massing, never a program of `models/`; with the
- * quarter of its region (T595) after a dot, which no simple name holds.
+ * quarter of its region (T595) after a dot, which no simple name holds; with the piece of the world's networks under the ground it receives
+ * (T613, undernet.ts) after `PIECE_MARK`, so two places with another piece wear two forms.
  */
-export const complexModelId = (setting: string, massing: string, quarter?: string): string => `complex-${setting}-${massing}`.slice(0, 60) + (quarter ? `.${quarter}` : '');
+export const complexModelId = (setting: string, massing: string, quarter?: string, piece?: UnderPiece): string =>
+  `complex-${setting}-${massing}`.slice(0, 60) + (quarter ? `.${quarter}` : '') + (piece ? `${PIECE_MARK}${pieceCode(piece)}` : '');
 export const isComplexModel = (id: string | undefined): boolean => !!id && id.startsWith('complex-');
+/** The id of a complex's model without the piece of the world's networks (T613): its entry of the library, its interior, are of this one. */
+export const complexBaseId = (id: string): string => (isComplexModel(id) && id.includes(PIECE_MARK) ? id.slice(0, id.indexOf(PIECE_MARK)) : id);
 
 /** The files a complex reads: its module's manifest and programs (what its form's key is made of, and what a worker receives). */
 export function moduleFiles(files: FileMap, dir: string): Record<string, string> {
@@ -1061,7 +1066,7 @@ export function assemble(set: BrickSet, m: ComplexMassing, buildings: readonly C
  * What the builder makes, as a number: raised when a change of this file, of the two passes or of the set's reading changes the voxels of a
  * complex, so a form kept before (the page's cache on disk, ADR-0108) is made again; it is in the key of every complex's form (`formKey`).
  */
-export const COMPLEX_VERSION = 4;
+export const COMPLEX_VERSION = 5;
 
 /** The milliseconds a complex may take, all its seeds together (the world's longest form, `MAX_FORM_TIME`). */
 export const COMPLEX_TIME = 30_000;
@@ -1123,6 +1128,11 @@ export interface ComplexInfo {
   under?: UnderInfo;
   /** Why the underground its massing has is not there (T612): it did not weave, or the walk did not reach it and it was taken away (rule 7). */
   underProblem?: string;
+  /**
+   * What the world's networks offered the complex that it did not dig (T613, U3; ADR-0316): `sewer` (no stair reaches its backbone), `metro`
+   * (the line found no station), `metro-crossing` (a second line through the block); the shortfalls where a network renounces (ADR-0130).
+   */
+  renounced?: string[];
 }
 
 export interface ComplexResult {
@@ -1145,12 +1155,14 @@ export interface ComplexResult {
  * street: the world's cellar rule (`groundOfForm` with the base: every floor under the ground reached from the ground floor) and every bay of
  * the underground a body stands in reached by the body.
  */
-export function proveComplex(f: Fabric, m: ComplexMassing, reached: Uint8Array, grid: Grid3, palette: Record<string, PaletteEntry>, storey: number, under?: { fabric: Fabric; base: number }): ComplexProof {
+export function proveComplex(f: Fabric, m: ComplexMassing, reached: Uint8Array, grid: Grid3, palette: Record<string, PaletteEntry>, storey: number, under?: { fabric: Fabric; base: number; fed?: Array<[number, number, number]> }): ComplexProof {
   const t0 = performance.now();
   const g = { X: grid.X, Y: grid.Y, Z: grid.Z, cells: grid.cells, alphabet: grid.alphabet };
   const base = under?.base ?? 0;
-  const ground: Ground | undefined = under ? groundOfForm(g, palette, BRICK_VPT, base) : undefined;
-  const walked = walkIn(g, palette, BRICK_VPT, base, [], 1, ground ? { ground } : {});
+  // The rule by network (T613): the floors of the seams the next block feeds are reached as the street is, by the cellar rule and by the walk.
+  const fed = under?.fed?.length ? under.fed : undefined;
+  const ground: Ground | undefined = under ? groundOfForm(g, palette, BRICK_VPT, base, fed) : undefined;
+  const walked = walkIn(g, palette, BRICK_VPT, base, [], 1, ground ? { ground, ...(fed ? { also: fed } : {}) } : {});
   const { X, Y, Z } = f;
   const byWalk = new Uint8Array(X * Y * Z);
   const u = under?.fabric;
@@ -1199,7 +1211,7 @@ export function proveComplex(f: Fabric, m: ComplexMassing, reached: Uint8Array, 
  * shortfall). A chain the clock cut (a wave out of time, the seeds' time over) says `late` (T617). With `explain`, a wave whose bans contradict
  * each other says the bays that do (`waveWhy`, T618): what the proof of a massing hands back to the Architect.
  */
-export function buildComplex(mod: ComplexModule, files: Record<string, string>, massingName: string, seed: number, o: { deadline?: number; retries?: number; bare?: boolean; measure?: boolean | 'above'; quarter?: string; props?: Readonly<Partial<Record<BrickProp, PropPiece>>>; under?: boolean; explain?: boolean } = {}): ComplexResult {
+export function buildComplex(mod: ComplexModule, files: Record<string, string>, massingName: string, seed: number, o: { deadline?: number; retries?: number; bare?: boolean; measure?: boolean | 'above'; quarter?: string; props?: Readonly<Partial<Record<BrickProp, PropPiece>>>; under?: boolean; explain?: boolean; net?: UnderAsk } = {}): ComplexResult {
   const t0 = performance.now();
   const until = t0 + (o.deadline ?? COMPLEX_TIME);
   const m = mod.massings.find((x) => x.name === massingName);
@@ -1216,6 +1228,8 @@ export function buildComplex(mod: ComplexModule, files: Record<string, string>, 
   const underXml = m.under && mod.under && !o.bare && o.under !== false ? files[mod.dir + m.under] : undefined;
   const box = complexBox(mod, m);
   const underSet = underXml !== undefined && box[0] * box[1] * (box[2] + UNDER_BASE) <= FORM_PIECES.cells ? underSetOf(mod, files) : undefined;
+  // The world's piece of its networks (T613, U3; undernet.ts): where the world says none, as before them, the metro along x under a block.
+  const ask: UnderAsk | undefined = o.net ?? (m.ground === 'block' ? { metro: 0 } : undefined);
   let best: ComplexResult | undefined;
   let bestScore = Infinity;
   const why: string[] = [];
@@ -1277,9 +1291,13 @@ export function buildComplex(mod: ComplexModule, files: Record<string, string>, 
     ta = performance.now();
     let under: { um: UnderMassing; fabric: Fabric } | undefined;
     let underProblem: string | undefined;
+    // What the world offered and is not dug (T613): the piece's own renounce (two lines crossing), what the program left out.
+    let renounced: string[] = [...(o.net?.renounced ?? [])];
     if (underSet && underXml !== undefined) {
       try {
-        under = weaveUnderground(underSet, underXml, massing, fabric, s, Math.min(UNDER_TIME, left()));
+        const woven = weaveUnderground(underSet, underXml, massing, fabric, s, Math.min(UNDER_TIME, left()), ask);
+        renounced = [...renounced, ...woven.um.dropped];
+        if (woven.fabric) under = { um: woven.um, fabric: woven.fabric };
       } catch (e) {
         underProblem = (e as Error).message;
       }
@@ -1341,7 +1359,8 @@ export function buildComplex(mod: ComplexModule, files: Record<string, string>, 
       }
       grid ??= stretchVoxels(voxels.grid, storey);
       ta = performance.now();
-      const proof = proveComplex(fab, massing, reached, grid, palette, storey, joint && under ? { fabric: under.fabric, base: UNDER_BASE } : undefined);
+      const fed = joint && under ? fedFloors(under.fabric, under.um) : [];
+      const proof = proveComplex(fab, massing, reached, grid, palette, storey, joint && under ? { fabric: under.fabric, base: UNDER_BASE, fed } : undefined);
       // An underground the walk does not reach (or the world's cellar rule refuses) is taken away: the complex as it was woven, never worse.
       // The surface the walk measured with it holds without it: the joints only open what a body crosses (the mouths, the core's flights).
       if (joint && proof.under && (!proof.under.cellar || proof.under.missing.length)) {
@@ -1367,8 +1386,9 @@ export function buildComplex(mod: ComplexModule, files: Record<string, string>, 
         buildings: buildings.map((b) => ({ typology: b.typology.id, name: b.typology.name, use: b.typology.use, storeys: b.storeys, box: [b.box.x0, b.box.y0, b.box.x1, b.box.y1] })),
         record,
         proof,
-        ...(joint && under ? { under: underInfo(under.um, joint.manholes) } : {}),
+        ...(joint && under ? { under: underInfo(under.um, joint.manholes, fed) } : {}),
         ...(lost ? { underProblem: lost } : {}),
+        ...(renounced.length ? { renounced } : {}),
       };
       ms2.total = performance.now() - t0;
       const result: ComplexResult = { grid, palette, info, ms: ms2, facades, roofs, roofKinds: plans.map((p) => p.kind), tries: w.tries, ...(coherence ? { coherence } : {}) };
@@ -1434,12 +1454,13 @@ function underSetOf(mod: ComplexModule, files: Record<string, string>): BrickSet
 /**
  * The underground of a seed of a complex (T612): the program of its massing on the grid the kernel prepares (`preparedUnder`, `readUnder`),
  * the masks, the wave of the set of the underground (the seed's, then two of its own), and the graph from the tops of its stairs, which must
- * reach every bay a body stands in. Undefined where nothing is dug; throws why it does not hold.
+ * reach every bay a body stands in (or the seams the next block feeds, T613). With the world's piece (`ask`, T613). No fabric where nothing is
+ * dug (the massing says what the world offered and was not dug); throws why it does not hold.
  */
-export function weaveUnderground(set: BrickSet, xml: string, m: ComplexMassing, surface: Fabric, seed: number, deadline: number = UNDER_TIME): { um: UnderMassing; fabric: Fabric } | undefined {
+export function weaveUnderground(set: BrickSet, xml: string, m: ComplexMassing, surface: Fabric, seed: number, deadline: number = UNDER_TIME, ask?: UnderAsk): { um: UnderMassing; fabric?: Fabric } {
   const until = performance.now() + deadline;
-  const um = readUnder(xml, preparedUnder(m, surface), m, seed, deadline);
-  if (!um.dug) return undefined;
+  const um = readUnder(xml, preparedUnder(m, surface, ask, programLetters(xml)), m, seed, deadline);
+  if (!um.dug) return { um };
   const masks = underMasks(set, um);
   let why = '';
   for (let k = 0; k < 3; k++) {

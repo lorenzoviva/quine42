@@ -50,7 +50,7 @@
 | <a id="acqua"></a>[L'acqua che scorre](architettura/acqua.md) | `src/kernel/water.ts` |
 | <a id="automi"></a>[Gli automi cellulari](architettura/automi.md) | `src/kernel/automata.ts`, `src/kernel/wind.ts`, `src/kernel/windborne.ts`, `src/kernel/agents/physicist.ts`, `src/kernel/nature.ts`, `src/render/smoke.ts`, `src/render/windborne.ts` |
 | <a id="lotti"></a>[Lotti e strutture, scale e piani](architettura/lotti.md) | `src/kernel/layout.ts`, `src/kernel/forms.ts` |
-| <a id="strutture-modulari"></a>[Le strutture modulari: il set strutturale e il complesso](architettura/strutture-modulari.md) | `src/kernel/bricks.ts`, `src/kernel/brickfabric.ts`, `src/kernel/brickproof.ts`, `src/kernel/complex.ts`, `src/kernel/complexpasses.ts`, `src/kernel/complexinterior.ts`, `src/kernel/complexprops.ts`, `src/kernel/complexunder.ts`, `src/kernel/massing.ts`, `src/kernel/wavewhy.ts`, `tools/bricks/` |
+| <a id="strutture-modulari"></a>[Le strutture modulari: il set strutturale e il complesso](architettura/strutture-modulari.md) | `src/kernel/bricks.ts`, `src/kernel/brickfabric.ts`, `src/kernel/brickproof.ts`, `src/kernel/complex.ts`, `src/kernel/complexpasses.ts`, `src/kernel/complexinterior.ts`, `src/kernel/complexprops.ts`, `src/kernel/complexunder.ts`, `src/kernel/undernet.ts`, `src/kernel/massing.ts`, `src/kernel/wavewhy.ts`, `tools/bricks/` |
 | <a id="taglie"></a>[Le taglie](architettura/taglie.md) | `src/mj/classes.ts` |
 | <a id="grafo"></a>[Il grafo del mondo](architettura/grafo.md) | `src/kernel/graph.ts`, `world/graph.json` |
 | <a id="convalida-browser"></a>[Convalida nel browser (senza tentativi)](architettura/convalida-browser.md) | `src/main.ts`, `src/kernel/corona.ts` |

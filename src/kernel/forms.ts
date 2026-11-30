@@ -24,10 +24,11 @@ import type { FileMap } from './types';
 import { furnishForm, furnitureOf, furniturePiece, hasStratumRules, INTERIOR_LIMITS, interiorText, readInterior, type InteriorData, type InteriorSpec } from './furnish';
 import type { PieceBox } from './interior';
 import { withoutPieces } from './fitted';
-import { buildComplex, complexBox, complexModelId, complexModules, COMPLEX_TIME, COMPLEX_VERSION, moduleFiles, type ComplexInfo, type ComplexModule, type MassingSpec, type QuarterSpec } from './complex';
+import { buildComplex, complexBaseId, complexBox, complexModelId, complexModules, COMPLEX_TIME, COMPLEX_VERSION, moduleFiles, type ComplexInfo, type ComplexModule, type MassingSpec, type QuarterSpec } from './complex';
 import { propModelId, wantedProps, type PropPiece } from './complexprops';
 import { BRICK_VPT, type BrickProp } from './bricks';
 import { furnishComplex } from './complexinterior';
+import { PIECE_MARK, readPieceCode, type UnderPiece } from './undernet';
 
 export const MODELS_DIR = 'models/';
 export const MODELS_INDEX = 'models/index.json';
@@ -211,6 +212,8 @@ export interface ComplexRequest {
   files: Record<string, string>;
   quarter?: string;
   props?: Partial<Record<BrickProp, FormRequest>>;
+  /** The piece of the world's networks under the ground it receives (T613, undernet.ts), in its own frame. */
+  net?: UnderPiece;
 }
 
 /** How long a model's program may run, unless its entry in the index says otherwise. */
@@ -395,7 +398,7 @@ export function bodyGround(
   hole?: Uint8Array,
   from?: ReadonlyArray<readonly [number, number, number]>,
 ): Ground & { cellar?: boolean } {
-  if (base > 0) return cellarGround(g, palette, vpt, base, hole);
+  if (base > 0) return cellarGround(g, palette, vpt, base, hole, from);
   const step = stepOf(vpt);
   const levels = surfaces(g, palette, step + 1, Math.ceil(0.7 * vpt));
   const { start, z, block } = levels;
@@ -444,7 +447,7 @@ function reach(g: VoxelGrid, levels: Levels, reached: Uint8Array, queue: number[
  * from the ground floor: by the stair, the only way, since the earth around is more than a step above the cellar.
  * `floor` and `block` are of the ground floor (the floor nearest to the ground), `floor` measured from the ground.
  */
-function cellarGround(g: VoxelGrid, palette: Record<string, PaletteEntry>, vpt: number, base: number, hole?: Uint8Array): Ground & { cellar: boolean } {
+function cellarGround(g: VoxelGrid, palette: Record<string, PaletteEntry>, vpt: number, base: number, hole?: Uint8Array, from?: ReadonlyArray<readonly [number, number, number]>): Ground & { cellar: boolean } {
   const step = stepOf(vpt);
   const XY = g.X * g.Y;
   const fill = new Uint16Array(XY);
@@ -466,6 +469,13 @@ function cellarGround(g: VoxelGrid, palette: Record<string, PaletteEntry>, vpt: 
       if (!here) continue;
       for (let l = start[i]; l < start[i + 1]; l++) if (z[l] >= base && !block[l] && !reached[l]) (reached[l] = 1), queue.push(l, i);
     }
+  // The floors the next block reaches (T613, the rule by network): the seams of the underground it feeds, reached as the ground is.
+  for (const [x, y, at] of from ?? []) {
+    if (!(x >= 0 && y >= 0 && x < g.X && y < g.Y)) continue;
+    const i = x + y * g.X;
+    const l = levelAt(levels, i, at);
+    if (!reached[l] && !block[l]) (reached[l] = 1), queue.push(l, i);
+  }
   reach(g, levels, reached, queue, step);
   for (let l = 0; l < block.length; l++) if (!reached[l]) block[l] = 1;
   // The cellar: somewhere under the ground a body stands, and every floor there where it could stand is reached.
@@ -492,13 +502,14 @@ function cellarGround(g: VoxelGrid, palette: Record<string, PaletteEntry>, vpt: 
 
 /**
  * What a body stands on in a model laid `base` voxels under the ground (T52b): with its cellar if the cellar holds
- * (every floor under the ground reached from the ground floor), else as if the earth filled what is under the ground. `from`, for a model
- * on its ground (`base` 0): floors reached besides the bottom's (`bodyGround`).
+ * (every floor under the ground reached from the ground floor), else as if the earth filled what is under the ground. `from`: floors reached
+ * besides the bottom's (`bodyGround`, a model on its ground), or besides the ground floor's (T613: the seams of an underground the next block
+ * feeds, the rule by network).
  */
 export function groundOfForm(g: VoxelGrid, palette: Record<string, PaletteEntry>, vpt: number, base: number, from?: ReadonlyArray<readonly [number, number, number]>): Ground {
   if (base <= 0) return bodyGround(g, palette, vpt, 0, undefined, from);
   const hole = holesOf(g, palette, base);
-  const withCellar = hole && bodyGround(g, palette, vpt, base, hole);
+  const withCellar = hole && bodyGround(g, palette, vpt, base, hole, from);
   if (withCellar?.cellar) return withCellar;
   const without = bodyGround(g, palette, vpt, base);
   return { floor: without.floor, block: without.block, levels: without.levels };
@@ -781,7 +792,8 @@ function doorsOf(cells: number[], X: number, Y: number): Array<{ width: number; 
  * floor nearest to each height given), `closed` keeps it inside the grid (T591: the walk across a brick, from one of its passages);
  * `fromFloors` (T611) makes the floors of `from` reached floors as those at the bottom of the grid are, so a walk may start on a floor high
  * in a brick (the platform of the metro), not only on one within a step of its bottom (a model on its ground only, `base` 0). `ground` (T612)
- * is the grid's `groundOfForm` when the caller has it already (a model with no door to open).
+ * is the grid's `groundOfForm` when the caller has it already (a model with no door to open). `also` (T613) starts it at those columns too,
+ * besides the ground in front (the seams of an underground the next block feeds).
  */
 export function walkIn(
   grid: VoxelGrid,
@@ -790,7 +802,7 @@ export function walkIn(
   base: number,
   actions: readonly MjxClip[],
   seed: number,
-  opts: { jumps?: boolean; from?: ReadonlyArray<readonly [number, number, number]>; closed?: boolean; fromFloors?: boolean; ground?: Ground } = {},
+  opts: { jumps?: boolean; from?: ReadonlyArray<readonly [number, number, number]>; closed?: boolean; fromFloors?: boolean; ground?: Ground; also?: ReadonlyArray<readonly [number, number, number]> } = {},
 ): Walked {
   let g = grid;
   let opened: number[] | undefined;
@@ -831,7 +843,9 @@ export function walkIn(
   const seen = new Set<number>();
   const celle: Array<{ x: number; y: number; z: number }> = [];
   const queue: number[] = [];
+  const inGrid = ([x, y]: readonly [number, number, number]) => x >= 0 && y >= 0 && x < g.X && y < g.Y;
   const starts = opts.from?.length ? opts.from.map(([x, y, z]) => [x, y, levels.z[levelAt(levels, x + y * g.X, z)]]) : [[Math.floor(g.X / 2), g.Y + m - 1, base]];
+  for (const p of opts.also ?? []) if (inGrid(p)) starts.push([p[0], p[1], levels.z[levelAt(levels, p[0] + p[1] * g.X, p[2])]]);
   for (const [x, y, z] of starts)
     if (!seen.has(key(x, y, z))) {
       seen.add(key(x, y, z));
@@ -908,7 +922,7 @@ export function formKey(q: FormRequest): string {
     const text = JSON.stringify(Object.entries(q.complex.files).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
     // The quarter and the props' models (T595) only where said: the key of every other complex stays what it was.
     const props = q.complex.props && Object.keys(q.complex.props).length ? Object.entries(q.complex.props).sort(([a], [b]) => (a < b ? -1 : 1)).map(([k, r]) => `${k}:${hashStr(formKey(r!))}`).join(',') : undefined;
-    const more = [...(q.complex.quarter ? [`quarter:${q.complex.quarter}`] : []), ...(props ? [`props:${props}`] : [])];
+    const more = [...(q.complex.quarter ? [`quarter:${q.complex.quarter}`] : []), ...(props ? [`props:${props}`] : []), ...(q.complex.net ? [`net:${JSON.stringify(q.complex.net)}`] : [])];
     return JSON.stringify(['complex', COMPLEX_VERSION, String(q.seed), q.complex.dir, q.complex.massing, hashStr(text), hashStr(`${text.length}|${text}`), text.length, ...more]) + q.xml;
   }
   const files = q.files && Object.keys(q.files).length ? JSON.stringify(Object.entries(q.files).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) : '';
@@ -1073,7 +1087,7 @@ function complexForm(q: FormRequest): FormResult & { model: ReturnType<typeof co
   const mod = complexModules(c.files).find((m) => m.dir === c.dir);
   if (!mod) throw new Mj3Error(`il modulo del complesso ${c.dir} non si legge`);
   const props = complexProps(c.props);
-  const r = buildComplex(mod, c.files, c.massing, q.seed, { deadline: Math.min(q.tempo ?? COMPLEX_TIME, COMPLEX_TIME), ...(c.quarter ? { quarter: c.quarter } : {}), ...(props ? { props } : {}) });
+  const r = buildComplex(mod, c.files, c.massing, q.seed, { deadline: Math.min(q.tempo ?? COMPLEX_TIME, COMPLEX_TIME), ...(c.quarter ? { quarter: c.quarter } : {}), ...(props ? { props } : {}), ...(c.net ? { net: c.net } : {}) });
   const out = { model: stubOf(), finished: !r.info.late, grid: { X: r.grid.X, Y: r.grid.Y, Z: r.grid.Z, cells: r.grid.cells, alphabet: r.grid.alphabet } as VoxelGrid, palette: r.palette, actions: [], animations: [], complex: r.info };
   const furnished = q.interior ? furnishComplex(q.interior, out, q.vpt, r.info) : undefined;
   return furnished ? { ...out, grid: furnished.grid, palette: furnished.palette, furniture: (furnished.items ?? []).map((p) => ({ id: p.id, box: p.box, ...(p.cells ? { cells: p.cells } : {}) })) } : out;
@@ -1102,12 +1116,16 @@ interface KnownComplex {
   hash: number;
   /** The prop kinds its set may dress from the library (T595), with their models' ids. */
   props: Array<{ kind: BrickProp; model: string }>;
+  /** The piece of the world's networks it receives (T613): the id says it after `PIECE_MARK`. */
+  net?: UnderPiece;
 }
 
 export class Forms {
   private forms = new Map<string, Form>();
   /** The complexes the universe's modules make (T592), by the id of the model they wear (`complexModelId`): never a program of `models/`. */
   private complexes = new Map<string, KnownComplex>();
+  /** The complexes with a piece of the world's networks (T613), by id, read once from the id of the one without it. */
+  private pieced = new Map<string, KnownComplex | null>();
   private library: Record<string, ModelInfo> = {};
   private files: FileMap = {};
   /** Hash of each program's text and of the files it reads: a form is of a program as it is written now. */
@@ -1149,6 +1167,7 @@ export class Forms {
       this.library = {};
     }
     this.complexes.clear();
+    this.pieced.clear();
     for (const mod of complexModules(files)) {
       const mf = moduleFiles(files, mod.dir);
       // The props' models of the library (T595): a model sculpted or worn later is another print, and the complexes are made again with it.
@@ -1163,15 +1182,35 @@ export class Forms {
     }
   }
 
+  /**
+   * The complex a model's id names (T592): one of the module's, or (T613) one of them with a piece of the world's networks after
+   * `PIECE_MARK` (`complexModelId`), its print the one's and the piece's. Undefined for any other id.
+   */
+  private complexAt(model: string): KnownComplex | undefined {
+    const own = this.complexes.get(model);
+    if (own) return own;
+    const cut = model.indexOf(PIECE_MARK);
+    if (cut < 0) return undefined;
+    let c = this.pieced.get(model);
+    if (c === undefined) {
+      const base = this.complexes.get(model.slice(0, cut));
+      const net = readPieceCode(model.slice(cut + PIECE_MARK.length));
+      c = base && net ? { ...base, net, hash: hashStr(`${base.hash}|${model.slice(cut)}`) } : null;
+      if (this.pieced.size > 512) this.pieced.clear();
+      this.pieced.set(model, c);
+    }
+    return c ?? undefined;
+  }
+
   /** The complex a model is, if it is one (T592). */
   complexOf(model: string | undefined): { setting: string; massing: MassingSpec; module: string; quarter?: string } | undefined {
-    const c = model ? this.complexes.get(model) : undefined;
+    const c = model ? this.complexAt(model) : undefined;
     return c && { setting: c.mod.setting, massing: c.massing, module: c.mod.id, ...(c.quarter ? { quarter: c.quarter.name } : {}) };
   }
 
   /** The entry of a complex as the kernel reads it (T592): a structure of the kernel at 16 voxels a tile, its interior the Scenografo's if any. */
   private complexEntry(id: string, c: KnownComplex): ModelInfo {
-    const lib = this.library[id];
+    const lib = this.library[complexBaseId(id)];
     return { class: 'structure', size: c.massing.ground === 'block' ? 'gargantuan' : 'huge', name: c.massing.concept, author: 'kernel', vpt: STRUCTURE_VPT, seeds: 8, ...(lib?.interior ? { interior: lib.interior } : {}) };
   }
 
@@ -1199,7 +1238,7 @@ export class Forms {
   }
 
   info(id: string): ModelInfo | undefined {
-    const c = this.complexes.get(id);
+    const c = this.complexAt(id);
     if (c) return this.complexEntry(id, c);
     return this.files[`${MODELS_DIR}${id}.xml`] ? (this.library[id] ?? { class: 'object' }) : undefined;
   }
@@ -1209,7 +1248,7 @@ export class Forms {
    * it is written. Its cellar from the program's `under` is `cellarVoxels(entry, xml)`.
    */
   entry(id: string): ModelInfo | undefined {
-    const c = this.complexes.get(id);
+    const c = this.complexAt(id);
     if (c) return this.complexEntry(id, c);
     return withRoot(this.library[id], this.files[`${MODELS_DIR}${id}.xml`]);
   }
@@ -1221,7 +1260,7 @@ export class Forms {
 
   /** The hash of a program as it is written now, with the files it reads: what a form of it is a form of. Undefined if there is no such program. */
   hashOf(model: string): number | undefined {
-    const c = this.complexes.get(model);
+    const c = this.complexAt(model);
     if (c) return c.hash;
     const xml = this.files[`${MODELS_DIR}${model}.xml`];
     if (!xml) return undefined;
@@ -1311,7 +1350,7 @@ export class Forms {
    * interior (T410) carries it, unless `bare` is asked: the building as the Sculptor wrote it.
    */
   request(model: string, seed: number, tint?: string, opts: { bare?: boolean; stratum?: string } = {}): FormRequest | undefined {
-    const c = this.complexes.get(model);
+    const c = this.complexAt(model);
     if (c) {
       const interior = opts.bare ? undefined : this.interiorOf(model, seed, opts.stratum);
       // The props' models the library has (T595), each at its first seed, bare, as the furniture of an interior.
@@ -1320,7 +1359,7 @@ export class Forms {
         const r = this.usable(p.model) ? this.request(p.model, 1, undefined, { bare: true }) : undefined;
         if (r) props[p.kind] = r;
       }
-      return { xml: c.files[c.mod.dir + c.massing.program] ?? '', seed: instanceSeed(seed), vpt: STRUCTURE_VPT, model, tempo: COMPLEX_TIME, complex: { dir: c.mod.dir, massing: c.massing.name, files: c.files, ...(c.quarter ? { quarter: c.quarter.name } : {}), ...(Object.keys(props).length ? { props } : {}) }, ...(interior ? { interior } : {}) };
+      return { xml: c.files[c.mod.dir + c.massing.program] ?? '', seed: instanceSeed(seed), vpt: STRUCTURE_VPT, model, tempo: COMPLEX_TIME, complex: { dir: c.mod.dir, massing: c.massing.name, files: c.files, ...(c.quarter ? { quarter: c.quarter.name } : {}), ...(Object.keys(props).length ? { props } : {}), ...(c.net ? { net: c.net } : {}) }, ...(interior ? { interior } : {}) };
     }
     const xml = this.files[`${MODELS_DIR}${model}.xml`];
     if (!xml) return undefined;
@@ -1364,7 +1403,8 @@ export class Forms {
 
   /** A building's interior as its entry says it, read without trusting it (`readInterior`), or undefined: only a structure that grows by rules. */
   interiorSpec(model: string): InteriorSpec | undefined {
-    const info = this.library[model];
+    // A complex with a piece of the world's networks (T613) has the interior of the complex without it: the rooms are the same.
+    const info = this.library[complexBaseId(model)];
     const cls = info && classOf(info.class);
     if (!info?.interior || !cls || !growsByRules(cls, info.size) || !this.info(model)) return undefined;
     const offered = new Set(this.furniture());
@@ -1455,7 +1495,9 @@ export class Forms {
         form.base = base;
         form.foot = bodyFoot(result.grid, result.palette, vpt, base);
         form.footless = !form.foot.includes(1);
-        Object.assign(form, groundOfForm(result.grid, result.palette, vpt, base));
+        // The rule by network (T613): an underground's seams the next block feeds are reached as the ground is, as its proof found them.
+        const fed = req.complex && base ? result.complex?.under?.fed : undefined;
+        Object.assign(form, groundOfForm(result.grid, result.palette, vpt, base, fed?.length ? fed : undefined));
         form.reach = Math.hypot(result.grid.X, result.grid.Y) / 2 / vpt;
         form.status = 'ready';
         this.version++;
@@ -1545,7 +1587,7 @@ export class Forms {
 
   /** The box a large structure's entry runs a program without `size` in (ADR-0160), as the validator must try it; undefined for the other classes. */
   structureBox(model: string): Vec3 | undefined {
-    const c = this.complexes.get(model);
+    const c = this.complexAt(model);
     if (c) return complexBox(c.mod, c.massing);
     const info = this.entry(model);
     if (!info || info.class !== 'structure') return undefined;
@@ -1557,7 +1599,7 @@ export class Forms {
    * fort: `size="500 500 150"` at 10 voxels a tile, 50 × 50 × 15 tiles), else its entry's (`entryBox`); undefined for another class.
    */
   entryTiles(model: string): [number, number, number] | undefined {
-    const c = this.complexes.get(model);
+    const c = this.complexAt(model);
     if (c) return complexBox(c.mod, c.massing).map((v) => v / STRUCTURE_VPT) as [number, number, number];
     const info = this.entry(model);
     if (!info || info.class !== 'structure') return undefined;

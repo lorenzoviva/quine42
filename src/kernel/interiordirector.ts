@@ -4,7 +4,7 @@
 // Within a cap per session and the coefficient of interiors (`interiors`, ADR-0133); like the Sculptor and the Musician, not with the local
 // models by itself (offline the director is called by hand, from the console or a test).
 
-import { roomUseAt } from './complex';
+import { complexBaseId, roomUseAt } from './complex';
 import { BudgetError } from './ai/models';
 import { designInterior, INTERIOR_TASK, type CataloguePiece, type MeasuredSeed, type StratumOption } from './agents/scenographer';
 import { interiorGap } from './coefficients';
@@ -64,7 +64,8 @@ export class InteriorDirector {
     const out: string[] = [];
     for (const id of this.k.ecs.query('structure')) {
       const fc = this.k.ecs.get(id, 'form');
-      const model = fc?.model;
+      // A complex with a piece of the world's networks (T613) is furnished as the complex without it: one interior a massing.
+      const model = fc?.model !== undefined ? complexBaseId(fc.model) : undefined;
       // A building still wearing the generic of its class waits for its own model.
       if (!model || out.includes(model) || this.skip.has(model) || (fc.wanted && fc.wanted !== model) || !this.wants(model)) continue;
       out.push(model);
