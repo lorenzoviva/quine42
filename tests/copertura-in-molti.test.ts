@@ -97,7 +97,7 @@ describe('la copertura e l’aspetto dei terreni in molti (T600)', () => {
     expect(isLine(mirror.palette.c, 'c')).toBe(false);
     // The instances on the tiles of the places both have planned, near the wanderer (the server sends the things of the world within
     // `near`, and the cover is drawn where they are as they come): the same, solid things baring the same tiles once their forms have come on
-    // both sides. Not the tiles of the runes on the ground: they have no `pos`, and today they do not reach a client (found by T600).
+    // both sides. Not the tiles of the runes on the ground: their own test is tests/rune-in-molti.test.ts (T604).
     const S = k.config.chunkSize;
     const at = k.wandererAt('anna')!;
     const seenFrom = server.near - 6;

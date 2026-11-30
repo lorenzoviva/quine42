@@ -7658,7 +7658,7 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Dipende da: —
 - Esito: T592 fuso in task/T603: censimento del glossario rigenerato, ADR-0296 resta la riparazione dei terreni e i rimandi di T592 vanno ad ADR-0297, kernel 0.12.8 (package.json, version.ts, universe.json, ADR-0297); suite 351/351 e typecheck verdi; niente browser (T592 era già verificato); sicurezza: nessuna superficie nuova.
 
-### T604 · In multigiocatore le rune generate per terra non arrivano ai client (senza `pos`) — `da fare`
+### T604 · In multigiocatore le rune generate per terra non arrivano ai client (senza `pos`) — `fatto` (`a513db83`)
 - Pipeline: claude · sforzo high · stima 3% · approvato · priorità 3
 - Step: 45
 - Contesto: trovato da T600 e non corretto: in una partita di molti le rune che il mondo genera per terra non arrivano ai client sottili, perché non hanno `pos` (il filo le scarta o il client non sa dove disegnarle). Nasce da T600: `dossier T600`, `traccia T600`. Regola 8f: ciò che esce è un elenco.
@@ -7667,6 +7667,7 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Browser: sì, due schede in multigiocatore, le rune per terra visibili nel client del giocatore.
 - Quando è fatto: commit su `task/T604`. Sicurezza: da dire nell'esito (tocca `src/session/`).
 - Dipende da: T600.
+- Esito: in multigiocatore le rune per terra (generate e scritte) arrivano ai client: il server le manda al centro della loro casella con solo `token`, `col`, `row` e `source` (`shownRune`/`readRune` in `src/session/protocol.ts`), il controllo di portata le trova dalla casella, così `E` le raccoglie; il client le tiene senza `pos`, come da solo; test del filo in `tests/rune-in-molti.test.ts`, suite intera e typecheck verdi coi turni; non coperto: nei client il tremolio di una frase guasta non si vede (le frasi lì non si compilano); sicurezza: nessuna superficie nuova (solo campi nominati della runa, letti per tipo, nessuna rotta né messaggio nuovo).
 
 ### T605 · Integrare T600 nel base (conflitto in `src/session/files.ts`, kernel 0.12.8 già preso da T592 via T603) — `fatto` (`bd4fe798`)
 - Pipeline: claude · sforzo medium · stima 2% · approvato · priorità 0

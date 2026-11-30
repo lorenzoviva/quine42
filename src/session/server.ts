@@ -20,7 +20,7 @@ import { shownFitted } from '../kernel/fitted';
 import { CLIMB_ACTION } from '../kernel/climb';
 import { offDeck } from '../kernel/vehicle';
 import { shownSpend } from '../kernel/ai/usage';
-import { ENTITY_PARTS, type OnDeck, type ClientMsg, type FileChanges, type ItemOp, type Dialog, type FormView, type Me, type MyState, type Notice, type OtherView, type ChunkView, type ServerLink, type ServerMsg, type EntityView } from './protocol';
+import { ENTITY_PARTS, shownRune, type OnDeck, type ClientMsg, type FileChanges, type ItemOp, type Dialog, type FormView, type Me, type MyState, type Notice, type OtherView, type ChunkView, type ServerLink, type ServerMsg, type EntityView } from './protocol';
 import { WIND_VIEW } from '../kernel/wind';
 import { readUncovered, uncoveredKey } from '../kernel/cover';
 
@@ -1025,7 +1025,8 @@ export class SessionServer {
   private outOfReach(c: Client, entity: unknown): string | undefined {
     const k = this.kernel;
     const id = Number(entity);
-    const p = Number.isInteger(id) && k.ecs.alive.has(id) ? k.ecs.get(id, 'pos') : undefined;
+    // A rune on the ground (T604) is where its tile is.
+    const p = Number.isInteger(id) && k.ecs.alive.has(id) ? this.whereOf(id) : undefined;
     if (!p || k.ecs.has(id, 'player')) return 'non c’è niente lì';
     const at = k.wandererAt(c.id)!;
     // The vehicle one stands on (T442) is at hand from all its deck: its middle may be farther than a step (a galleon).
@@ -1200,10 +1201,12 @@ export class SessionServer {
     if (chunks.length) out.chunks = chunks;
     const things: EntityView[] = [];
     const inSight = new Set<number>();
-    for (const id of k.ecs.query('pos')) {
+    // The runes on the ground (T604) have no `pos`: their tile is where they are, and they go with its middle.
+    const runes = k.ecs.query('rune').filter((id) => !k.ecs.has(id, 'pos'));
+    for (const id of [...k.ecs.query('pos'), ...runes]) {
       if (k.ecs.has(id, 'player')) continue;
-      const p = k.ecs.get(id, 'pos');
-      if (!Number.isFinite(p?.x) || !Number.isFinite(p?.y) || Math.hypot(p.x - centre.x, p.y - centre.y) > this.near) continue;
+      const p = this.whereOf(id);
+      if (!p || !Number.isFinite(p.x) || !Number.isFinite(p.y) || Math.hypot(p.x - centre.x, p.y - centre.y) > this.near) continue;
       inSight.add(id);
       const look = this.lookOf(id);
       const key = JSON.stringify(look);
@@ -1252,6 +1255,14 @@ export class SessionServer {
     return out;
   }
 
+  /** Where an entity is: its `pos`, or the middle of the tile of a rune on the ground (T604); undefined if neither. */
+  private whereOf(id: number): { x: number; y: number } | undefined {
+    const k = this.kernel;
+    if (k.ecs.has(id, 'pos')) return k.ecs.get(id, 'pos');
+    const r = shownRune(k.ecs.get(id, 'rune'));
+    return r ? { x: r.col + 0.5, y: r.row + 0.5 } : undefined;
+  }
+
   /** What an entity is, for a client that draws it: everything but where it is. */
   private lookOf(id: number): Omit<EntityView, 'id' | 'x' | 'y'> {
     const k = this.kernel;
@@ -1262,7 +1273,7 @@ export class SessionServer {
     for (const name of ENTITY_PARTS) {
       if (!k.ecs.has(id, name)) continue;
       const v = k.ecs.get(id, name);
-      parts[name] = name === 'mind' ? {} : name === 'identity' ? { name: v?.name } : name === 'container' ? { size: v?.size } : name === 'fitted' ? shownFitted(v) : v;
+      parts[name] = name === 'mind' ? {} : name === 'identity' ? { name: v?.name } : name === 'container' ? { size: v?.size } : name === 'fitted' ? shownFitted(v) : name === 'rune' ? shownRune(v) : v;
     }
     // A building under way (T245e): of its structure only the stage, so every client sees it rise.
     const stage = k.ecs.get(id, 'structure')?.stage;

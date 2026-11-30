@@ -22,7 +22,7 @@ import { takeFromSlot } from '../kernel/inventory';
 import { readUncoveredKeys } from '../kernel/cover';
 import { readWorn } from '../kernel/wearing';
 import { isThing } from '../kernel/moving';
-import { ENTITY_PARTS, isMove, type OnDeck } from './protocol';
+import { ENTITY_PARTS, isMove, readRune, type OnDeck } from './protocol';
 import { outList, readFitted } from '../kernel/fitted';
 import { coast, offDeck, onDeck, readVehicleView, turnBetween, type VehiclePose, type VehicleView } from '../kernel/vehicle';
 import { readCarrierView, type CarrierView } from '../kernel/carrier';
@@ -528,6 +528,8 @@ export class ThinClient {
       const known = this.local.get(t.id);
       // Only where it is now: it glides there (on a deck, to its point of it; a vehicle carries on: T442).
       if (known !== undefined && this.k.ecs.alive.has(known) && isMove(t)) {
+        // A rune on the ground (T604) is where its tile is: it never moves.
+        if (!this.k.ecs.has(known, 'pos')) continue;
         this.place(known, t, false);
         continue;
       }
@@ -594,9 +596,11 @@ export class ThinClient {
     const k = this.k;
     let id = this.local.get(t.id);
     let fresh = false;
+    // A rune on the ground (T604) is its tile, as alone: no `pos`, so it is never a thing in front, nor glides.
+    const rune = t.c && 'rune' in t.c ? readRune(t.c.rune) : undefined;
     if (id === undefined || !k.ecs.alive.has(id)) {
       fresh = true;
-      id = k.ecs.spawn({ pos: { x: t.x, y: t.y } });
+      id = k.ecs.spawn(rune ? {} : { pos: { x: t.x, y: t.y } });
       this.local.set(t.id, id);
       this.server.set(id, t.id);
     }
@@ -617,6 +621,8 @@ export class ThinClient {
       else delete parts.fitted;
     }
     if (t.glyph) parts.glyph = t.glyph;
+    if (rune) parts.rune = rune;
+    else delete parts.rune;
     for (const name of MIRRORED) {
       // An opened container keeps what it was seen to hold (the server sends only its size with the entity).
       if (name === 'container' && name in parts) k.ecs.set(id, name, { ...k.ecs.get(id, name), ...(parts[name] as object) });
@@ -629,8 +635,8 @@ export class ThinClient {
     else k.ecs.remove(id, 'worn');
     if (t.text) this.say(id, t.text);
     else k.bubbles.delete(id);
-    // Where it is, after what it is (T442: a vehicle's form takes its heading here).
-    this.place(id, t, fresh);
+    // Where it is, after what it is (T442: a vehicle's form takes its heading here); a rune is where its tile is.
+    if (!rune) this.place(id, t, fresh);
     return id;
   }
 

@@ -140,6 +140,32 @@ export interface EntityView extends OnDeck {
  */
 export const ENTITY_PARTS = ['pickup', 'rune', 'body', 'interact', 'light', 'fire', 'activity', 'wander', 'container', 'identity', 'mind', 'placed', 'below', 'fitted'] as const;
 
+/**
+ * A rune on the ground as it goes on the wire (T604): its token, its tile and whether the world or a wanderer wrote it, what the renderer
+ * draws and E picks up; never its origin nor who wrote it, which stay on the server (rule 8f). A rune has no `pos`: its tile is where it is.
+ */
+export interface RuneView {
+  token: string;
+  col: number;
+  row: number;
+  source: 'gen' | 'player';
+}
+
+/** What a client gets of a rune component (T604): the fields of `RuneView`, nothing else. */
+export function shownRune(r: { token?: unknown; col?: unknown; row?: unknown; source?: unknown } | undefined): RuneView | undefined {
+  return readRune(r);
+}
+
+/** A rune read from the wire (T604): a short token, whole tiles, a known source; anything else is no rune. */
+export function readRune(v: unknown): RuneView | undefined {
+  if (!v || typeof v !== 'object') return undefined;
+  const { token, col, row, source } = v as Record<string, unknown>;
+  if (typeof token !== 'string' || !token || token.length > 64) return undefined;
+  if (!Number.isSafeInteger(col) || !Number.isSafeInteger(row)) return undefined;
+  if (source !== 'gen' && source !== 'player') return undefined;
+  return { token, col: col as number, row: row as number, source };
+}
+
 /** The fields of an `EntityView` that only say where it is (T442): a view with no other is a move, the look stays as it was. */
 export const MOVE_FIELDS: ReadonlySet<string> = new Set(['id', 'x', 'y', 'on', 'lx', 'ly', 'vehicle', 'carrier']);
 
