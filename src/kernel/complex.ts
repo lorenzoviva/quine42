@@ -1309,7 +1309,7 @@ export function buildComplex(mod: ComplexModule, files: Record<string, string>, 
       const palette = voxels.colours.palette;
       // The joints and the earth by column (T612): on the voxels before the stretch the core that goes down, the mouths, the covers; under the
       // stretched complex the underground, in the columns where something is dug.
-      let grid: Grid3 = stretchVoxels(voxels.grid, storey);
+      let grid: Grid3 | undefined;
       let joint: ReturnType<typeof joinUnder> | undefined;
       let lost = underProblem;
       if (under) {
@@ -1321,9 +1321,9 @@ export function buildComplex(mod: ComplexModule, files: Record<string, string>, 
           if (joint) undoJoints(voxels.grid, joint.undo);
           joint = undefined;
           lost = `i giunti non si fanno: ${(e as Error).message}`;
-          grid = stretchVoxels(voxels.grid, storey);
         }
       }
+      grid ??= stretchVoxels(voxels.grid, storey);
       ta = performance.now();
       const proof = proveComplex(fab, massing, reached, grid, palette, storey, joint && under ? { fabric: under.fabric, base: UNDER_BASE } : undefined);
       // An underground the walk does not reach (or the world's cellar rule refuses) is taken away: the complex as it was woven, never worse.
