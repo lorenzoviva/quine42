@@ -1,4 +1,4 @@
-# ADR-0317 — La Londra vittoriana di orichalcum: le schiere, il ferro e gli ornamenti delle tipologie
+# ADR-0318 — La Londra vittoriana di orichalcum: le schiere, il ferro e gli ornamenti delle tipologie
 
 - **Stato**: accettato
 - **Data**: 2026-11-30

@@ -1132,28 +1132,28 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 
 ### Ornamento di una facciata
 - **Inglese**: `clockOf`, `drawClock`, `layGears`, `layPipes`, `ORNAMENTS`, `FacadeRun`, `Dial`
-- **Definizione**: ciò che una tipologia può avere sulle facciate oltre a finestre, cornici e insegne, solo aspetto (la Londra vittoriana di orichalcum): il **quadrante d'orologio** sull'ultimo piano di ogni facciata, sull'asse della campata di mezzo al posto della sua finestra, di vetro opalino nel muro con la ghiera e le lancette (`clock`); gli **ingranaggi** e i volani d'ottone sullo spigolo fra due campate (`gears`); i **tubi di rame** che escono dal muro fra due finestre, salgono un piano davanti alla facciata e rientrano (`pipes`). Il passo delle facciate li dispone dove il muro è intero e mai al pian terreno, davanti a un pavimento dove sta un corpo o sopra una porta (T616, ADR-0317).
+- **Definizione**: ciò che una tipologia può avere sulle facciate oltre a finestre, cornici e insegne, solo aspetto (la Londra vittoriana di orichalcum): il **quadrante d'orologio** sull'ultimo piano di ogni facciata, sull'asse della campata di mezzo al posto della sua finestra, di vetro opalino nel muro con la ghiera e le lancette (`clock`); gli **ingranaggi** e i volani d'ottone sullo spigolo fra due campate (`gears`); i **tubi di rame** che escono dal muro fra due finestre, salgono un piano davanti alla facciata e rientrano (`pipes`). Il passo delle facciate li dispone dove il muro è intero e mai al pian terreno, davanti a un pavimento dove sta un corpo o sopra una porta (T616, ADR-0318).
 - **Dove vive**: `src/kernel/complexpasses.ts`, `src/kernel/complex.ts`, `tools/bricks/massings.ts`
 - **Da non usare**: «decorazione» (di un oggetto, `decoration`), «prop» (le cose dei tasselli), «pluviale» per il tubo di rame (è il discendente agli angoli)
 - **Fermo**: `clock`, `gears`, `pipes` delle `typologies`.
 
 ### Ciminiera di ferro
 - **Inglese**: `STACK`, `RoofRun`
-- **Definizione**: la ciminiera alta e tonda di un'officina che il passo dei tetti fa crescere attraverso un tetto a falde o a padiglione, ben sopra il colmo, con un anello di rame ogni cinque voxel e l'orlo in cima (`stacks`, da 0 a 3, mai su una cupola), sui vani più lontani dalle gronde dopo i comignoli; solo aspetto (T616, ADR-0317). Sui terrazzi dello steampunk c'è anche il tassello `tetto-stack`.
+- **Definizione**: la ciminiera alta e tonda di un'officina che il passo dei tetti fa crescere attraverso un tetto a falde o a padiglione, ben sopra il colmo, con un anello di rame ogni cinque voxel e l'orlo in cima (`stacks`, da 0 a 3, mai su una cupola), sui vani più lontani dalle gronde dopo i comignoli; solo aspetto (T616, ADR-0318). Sui terrazzi dello steampunk c'è anche il tassello `tetto-stack`.
 - **Dove vive**: `src/kernel/complexpasses.ts`, `src/kernel/complex.ts`
 - **Da non usare**: «comignolo» (quello di mattoni, `chimneys`), «camino»
 - **Fermo**: `stacks` delle `typologies`.
 
 ### Lanterna della cupola
 - **Inglese**: `crownLantern`, `LANTERN`
-- **Definizione**: in cima alla cupola di una tipologia che la chiede (`lantern`, solo con `roof: dome`), sulla corona che il programma della cupola lascia: il tamburo di montanti d'ottone e vetri, il cappello, il pinnacolo e il pomo; solo aspetto (T616, ADR-0317).
+- **Definizione**: in cima alla cupola di una tipologia che la chiede (`lantern`, solo con `roof: dome`), sulla corona che il programma della cupola lascia: il tamburo di montanti d'ottone e vetri, il cappello, il pinnacolo e il pomo; solo aspetto (T616, ADR-0318).
 - **Dove vive**: `src/kernel/complexpasses.ts`
 - **Da non usare**: «lucernario» (quello di un terrazzo, il prop `skylight`), «cupolino»
 - **Fermo**: `lantern` delle `typologies`.
 
 ### Vetro di una tipologia
 - **Inglese**: `TypologyPalette`, `GLASS_COLOUR`
-- **Definizione**: il colore del vetro delle finestre di una tipologia (`palette.glass`, facoltativo; la luce calda delle finestre della Londra vittoriana), al posto del vetro che i complessi condividono; il suo nome resta «vetro», così la coerenza delle facciate legge ancora le finestre, e non è una sfumatura del muro (T616, ADR-0317).
+- **Definizione**: il colore del vetro delle finestre di una tipologia (`palette.glass`, facoltativo; la luce calda delle finestre della Londra vittoriana), al posto del vetro che i complessi condividono; il suo nome resta «vetro», così la coerenza delle facciate legge ancora le finestre, e non è una sfumatura del muro (T616, ADR-0318).
 - **Dove vive**: `src/kernel/complex.ts`, `src/kernel/complexpasses.ts`
 - **Da non usare**: «luce» per il colore (la luce è un componente), «vetrata» (la finestra `glazing`)
 - **Fermo**: `palette.glass` delle `typologies`.
