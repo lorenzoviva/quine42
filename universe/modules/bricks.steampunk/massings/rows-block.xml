@@ -2,32 +2,62 @@
      prepares (src/kernel/complex.ts, preparedGround), with the layer of the buildings on top and the choice of every building's typology;
      written by tools/bricks/massings.ts. -->
 <sequence values="ASUOYGHBRFqQkKTVjJNxuzZLbcdniaermvfspwgtED#100#101#102#104#105#106#108#109#110#112#113#114#119" symmetry="(xy)">
-  <!-- the fronts of houses on the streets, a row, a pair apart by a lane, the corner tower at the end of a row (T616) -->
-  <one steps="8">
-    <rule in="[SO][SO][SO][SO][SO][SO]/[USOL]UUUU[USOL]/[USOL]UUUU[USOL]/[USOL]UUUU[USOL]/[USOL][USOL][USOL][USOL][USOL][USOL]" out="******/*bbcc*/*ibcm*/*abcv*/******" p="0.167"/>
-    <rule in="[SO][SO][SO][SO][SO][SO]/[USOL]UUUU[USOL]/[USOL]UUUU[USOL]/[USOL]UUUU[USOL]/[USOL][USOL][USOL][USOL][USOL][USOL]" out="******/*bbdd*/*ibdp*/*abdw*/******" p="0.167"/>
-    <rule in="[SO][SO][SO][SO][SO][SO]/[USOL]UUUU[USOL]/[USOL]UUUU[USOL]/[USOL]UUUU[USOL]/[USOL][USOL][USOL][USOL][USOL][USOL]" out="******/*ccbb*/*mcbi*/*vcba*/******" p="0.167"/>
-    <rule in="[SO][SO][SO][SO][SO][SO]/[USOL]UUUU[USOL]/[USOL]UUUU[USOL]/[USOL]UUUU[USOL]/[USOL][USOL][USOL][USOL][USOL][USOL]" out="******/*ccdd*/*mcdp*/*vcdw*/******" p="0.167"/>
-    <rule in="[SO][SO][SO][SO][SO][SO]/[USOL]UUUU[USOL]/[USOL]UUUU[USOL]/[USOL]UUUU[USOL]/[USOL][USOL][USOL][USOL][USOL][USOL]" out="******/*ddbb*/*pdbi*/*wdba*/******" p="0.167"/>
-    <rule in="[SO][SO][SO][SO][SO][SO]/[USOL]UUUU[USOL]/[USOL]UUUU[USOL]/[USOL]UUUU[USOL]/[USOL][USOL][USOL][USOL][USOL][USOL]" out="******/*ddcc*/*pdcm*/*wdcv*/******" p="0.167"/>
-    <rule in="[SO][SO][SO][SO][SO][SO][SO][SO]/[USOL]UUUUUU[USOL]/[USOL]UUUUUU[USOL]/[USOL]UUUUUU[USOL]/[USOL][USOL][USOL][USOL][USOL][USOL][USOL][USOL]" out="********/*bbccbb*/*ibmcbi*/*abvcba*/********" p="0.083"/>
-    <rule in="[SO][SO][SO][SO][SO][SO][SO][SO]/[USOL]UUUUUU[USOL]/[USOL]UUUUUU[USOL]/[USOL]UUUUUU[USOL]/[USOL][USOL][USOL][USOL][USOL][USOL][USOL][USOL]" out="********/*bbccdd*/*ibmcdp*/*abvcdw*/********" p="0.083"/>
-    <rule in="[SO][SO][SO][SO][SO][SO][SO][SO]/[USOL]UUUUUU[USOL]/[USOL]UUUUUU[USOL]/[USOL]UUUUUU[USOL]/[USOL][USOL][USOL][USOL][USOL][USOL][USOL][USOL]" out="********/*bbddbb*/*ibpdbi*/*abwdba*/********" p="0.083"/>
-    <rule in="[SO][SO][SO][SO][SO][SO][SO][SO]/[USOL]UUUUUU[USOL]/[USOL]UUUUUU[USOL]/[USOL]UUUUUU[USOL]/[USOL][USOL][USOL][USOL][USOL][USOL][USOL][USOL]" out="********/*bbddcc*/*ibpdcm*/*abwdcv*/********" p="0.083"/>
-    <rule in="[SO][SO][SO][SO][SO][SO][SO][SO]/[USOL]UUUUUU[USOL]/[USOL]UUUUUU[USOL]/[USOL]UUUUUU[USOL]/[USOL][USOL][USOL][USOL][USOL][USOL][USOL][USOL]" out="********/*ccbbcc*/*mcibcm*/*vcabcv*/********" p="0.083"/>
-    <rule in="[SO][SO][SO][SO][SO][SO][SO][SO]/[USOL]UUUUUU[USOL]/[USOL]UUUUUU[USOL]/[USOL]UUUUUU[USOL]/[USOL][USOL][USOL][USOL][USOL][USOL][USOL][USOL]" out="********/*ccbbdd*/*mcibdp*/*vcabdw*/********" p="0.083"/>
-    <rule in="[SO][SO][SO][SO][SO][SO][SO][SO]/[USOL]UUUUUU[USOL]/[USOL]UUUUUU[USOL]/[USOL]UUUUUU[USOL]/[USOL][USOL][USOL][USOL][USOL][USOL][USOL][USOL]" out="********/*ccddbb*/*mcpdbi*/*vcwdba*/********" p="0.083"/>
-    <rule in="[SO][SO][SO][SO][SO][SO][SO][SO]/[USOL]UUUUUU[USOL]/[USOL]UUUUUU[USOL]/[USOL]UUUUUU[USOL]/[USOL][USOL][USOL][USOL][USOL][USOL][USOL][USOL]" out="********/*ccddcc*/*mcpdcm*/*vcwdcv*/********" p="0.083"/>
-    <rule in="[SO][SO][SO][SO][SO][SO][SO][SO]/[USOL]UUUUUU[USOL]/[USOL]UUUUUU[USOL]/[USOL]UUUUUU[USOL]/[USOL][USOL][USOL][USOL][USOL][USOL][USOL][USOL]" out="********/*ddbbcc*/*pdibcm*/*wdabcv*/********" p="0.083"/>
-    <rule in="[SO][SO][SO][SO][SO][SO][SO][SO]/[USOL]UUUUUU[USOL]/[USOL]UUUUUU[USOL]/[USOL]UUUUUU[USOL]/[USOL][USOL][USOL][USOL][USOL][USOL][USOL][USOL]" out="********/*ddbbdd*/*pdibdp*/*wdabdw*/********" p="0.083"/>
-    <rule in="[SO][SO][SO][SO][SO][SO][SO][SO]/[USOL]UUUUUU[USOL]/[USOL]UUUUUU[USOL]/[USOL]UUUUUU[USOL]/[USOL][USOL][USOL][USOL][USOL][USOL][USOL][USOL]" out="********/*ddccbb*/*pdmcbi*/*wdvcba*/********" p="0.083"/>
-    <rule in="[SO][SO][SO][SO][SO][SO][SO][SO]/[USOL]UUUUUU[USOL]/[USOL]UUUUUU[USOL]/[USOL]UUUUUU[USOL]/[USOL][USOL][USOL][USOL][USOL][USOL][USOL][USOL]" out="********/*ddccdd*/*pdmcdp*/*wdvcdw*/********" p="0.083"/>
-    <rule in="[SO][SO][SO][SO][SO][SO][SO]/[USOL]UUUUU[USOL]/[USOL]UUUUU[USOL]/[USOL]UUUUU[USOL]/[USOL][USOL][USOL][USOL][USOL][USOL][USOL]" out="*******/*nnnbb*/*Ennbi*/*Dnnba*/*******" p="0.267"/>
-    <rule in="[SO][SO][SO][SO][SO][SO][SO]/[USOL]UUUUU[USOL]/[USOL]UUUUU[USOL]/[USOL]UUUUU[USOL]/[USOL][USOL][USOL][USOL][USOL][USOL][USOL]" out="*******/*nnncc*/*Enncm*/*Dnncv*/*******" p="0.267"/>
-    <rule in="[SO][SO][SO][SO][SO][SO][SO]/[USOL]UUUUU[USOL]/[USOL]UUUUU[USOL]/[USOL]UUUUU[USOL]/[USOL][USOL][USOL][USOL][USOL][USOL][USOL]" out="*******/*nnndd*/*Enndp*/*Dnndw*/*******" p="0.267"/>
-    <rule in="[SO][SO][SO][SO][SO][SO][SO]/[USOL]UUUUU[USOL]/[USOL]UUUUU[USOL]/[USOL]UUUUU[USOL]/[USOL][USOL][USOL][USOL][USOL][USOL][USOL]" out="*******/*bbLbb*/*ebLbe*/*rbLbr*/*******" p="0.267"/>
-    <rule in="[SO][SO][SO][SO][SO][SO][SO]/[USOL]UUUUU[USOL]/[USOL]UUUUU[USOL]/[USOL]UUUUU[USOL]/[USOL][USOL][USOL][USOL][USOL][USOL][USOL]" out="*******/*ccLcc*/*fcLcf*/*scLcs*/*******" p="0.267"/>
-    <rule in="[SO][SO][SO][SO][SO][SO][SO]/[USOL]UUUUU[USOL]/[USOL]UUUUU[USOL]/[USOL]UUUUU[USOL]/[USOL][USOL][USOL][USOL][USOL][USOL][USOL]" out="*******/*ddLdd*/*gdLdg*/*tdLdt*/*******" p="0.267"/>
+  <!-- the fronts of houses on the streets, a row, a pair apart by a lane, the corner tower at the end of a row (T616): the first may be the
+       tower's, the others never (one accent a complex) -->
+  <one steps="1">
+    <rule in="[SO][SO][SO][SO][SO][SO]/[USOL]UUUU[USOL]/[USOL]UUUU[USOL]/[USOL]UUUU[USOL]/[USOL][USOL][USOL][USOL][USOL][USOL]" out="******/*bbcc*/*ibcm*/*abcv*/******"/>
+    <rule in="[SO][SO][SO][SO][SO][SO]/[USOL]UUUU[USOL]/[USOL]UUUU[USOL]/[USOL]UUUU[USOL]/[USOL][USOL][USOL][USOL][USOL][USOL]" out="******/*bbdd*/*ibdp*/*abdw*/******"/>
+    <rule in="[SO][SO][SO][SO][SO][SO]/[USOL]UUUU[USOL]/[USOL]UUUU[USOL]/[USOL]UUUU[USOL]/[USOL][USOL][USOL][USOL][USOL][USOL]" out="******/*ccdd*/*mcdp*/*vcdw*/******"/>
+    <rule in="[SO][SO][SO][SO][SO][SO][SO][SO]/[USOL]UUUUUU[USOL]/[USOL]UUUUUU[USOL]/[USOL]UUUUUU[USOL]/[USOL][USOL][USOL][USOL][USOL][USOL][USOL][USOL]" out="********/*bbccbb*/*ibmcbi*/*abvcba*/********"/>
+    <rule in="[SO][SO][SO][SO][SO][SO][SO][SO]/[USOL]UUUUUU[USOL]/[USOL]UUUUUU[USOL]/[USOL]UUUUUU[USOL]/[USOL][USOL][USOL][USOL][USOL][USOL][USOL][USOL]" out="********/*bbccdd*/*ibmcdp*/*abvcdw*/********"/>
+    <rule in="[SO][SO][SO][SO][SO][SO][SO][SO]/[USOL]UUUUUU[USOL]/[USOL]UUUUUU[USOL]/[USOL]UUUUUU[USOL]/[USOL][USOL][USOL][USOL][USOL][USOL][USOL][USOL]" out="********/*bbddbb*/*ibpdbi*/*abwdba*/********"/>
+    <rule in="[SO][SO][SO][SO][SO][SO][SO][SO]/[USOL]UUUUUU[USOL]/[USOL]UUUUUU[USOL]/[USOL]UUUUUU[USOL]/[USOL][USOL][USOL][USOL][USOL][USOL][USOL][USOL]" out="********/*bbddcc*/*ibpdcm*/*abwdcv*/********"/>
+    <rule in="[SO][SO][SO][SO][SO][SO][SO][SO]/[USOL]UUUUUU[USOL]/[USOL]UUUUUU[USOL]/[USOL]UUUUUU[USOL]/[USOL][USOL][USOL][USOL][USOL][USOL][USOL][USOL]" out="********/*ccbbcc*/*mcibcm*/*vcabcv*/********"/>
+    <rule in="[SO][SO][SO][SO][SO][SO][SO][SO]/[USOL]UUUUUU[USOL]/[USOL]UUUUUU[USOL]/[USOL]UUUUUU[USOL]/[USOL][USOL][USOL][USOL][USOL][USOL][USOL][USOL]" out="********/*ccbbdd*/*mcibdp*/*vcabdw*/********"/>
+    <rule in="[SO][SO][SO][SO][SO][SO][SO][SO]/[USOL]UUUUUU[USOL]/[USOL]UUUUUU[USOL]/[USOL]UUUUUU[USOL]/[USOL][USOL][USOL][USOL][USOL][USOL][USOL][USOL]" out="********/*ccddbb*/*mcpdbi*/*vcwdba*/********"/>
+    <rule in="[SO][SO][SO][SO][SO][SO][SO][SO]/[USOL]UUUUUU[USOL]/[USOL]UUUUUU[USOL]/[USOL]UUUUUU[USOL]/[USOL][USOL][USOL][USOL][USOL][USOL][USOL][USOL]" out="********/*ccddcc*/*mcpdcm*/*vcwdcv*/********"/>
+    <rule in="[SO][SO][SO][SO][SO][SO][SO][SO]/[USOL]UUUUUU[USOL]/[USOL]UUUUUU[USOL]/[USOL]UUUUUU[USOL]/[USOL][USOL][USOL][USOL][USOL][USOL][USOL][USOL]" out="********/*ddbbcc*/*pdibcm*/*wdabcv*/********"/>
+    <rule in="[SO][SO][SO][SO][SO][SO][SO][SO]/[USOL]UUUUUU[USOL]/[USOL]UUUUUU[USOL]/[USOL]UUUUUU[USOL]/[USOL][USOL][USOL][USOL][USOL][USOL][USOL][USOL]" out="********/*ddbbdd*/*pdibdp*/*wdabdw*/********"/>
+    <rule in="[SO][SO][SO][SO][SO][SO][SO][SO]/[USOL]UUUUUU[USOL]/[USOL]UUUUUU[USOL]/[USOL]UUUUUU[USOL]/[USOL][USOL][USOL][USOL][USOL][USOL][USOL][USOL]" out="********/*ddccbb*/*pdmcbi*/*wdvcba*/********"/>
+    <rule in="[SO][SO][SO][SO][SO][SO][SO][SO]/[USOL]UUUUUU[USOL]/[USOL]UUUUUU[USOL]/[USOL]UUUUUU[USOL]/[USOL][USOL][USOL][USOL][USOL][USOL][USOL][USOL]" out="********/*ddccdd*/*pdmcdp*/*wdvcdw*/********"/>
+    <rule in="[SO][SO][SO][SO][SO][SO][SO]/[USOL]UUUUU[USOL]/[USOL]UUUUU[USOL]/[USOL]UUUUU[USOL]/[USOL][USOL][USOL][USOL][USOL][USOL][USOL]" out="*******/*nnnbb*/*Ennbi*/*Dnnba*/*******"/>
+    <rule in="[SO][SO][SO][SO][SO][SO][SO]/[USOL]UUUUU[USOL]/[USOL]UUUUU[USOL]/[USOL]UUUUU[USOL]/[USOL][USOL][USOL][USOL][USOL][USOL][USOL]" out="*******/*nnncc*/*Enncm*/*Dnncv*/*******"/>
+    <rule in="[SO][SO][SO][SO][SO][SO][SO]/[USOL]UUUUU[USOL]/[USOL]UUUUU[USOL]/[USOL]UUUUU[USOL]/[USOL][USOL][USOL][USOL][USOL][USOL][USOL]" out="*******/*nnndd*/*Enndp*/*Dnndw*/*******"/>
+    <rule in="[SO][SO][SO][SO][SO][SO][SO]/[USOL]UUUUU[USOL]/[USOL]UUUUU[USOL]/[USOL]UUUUU[USOL]/[USOL][USOL][USOL][USOL][USOL][USOL][USOL]" out="*******/*nnnbb*/*Ennib*/*Dnnab*/*******"/>
+    <rule in="[SO][SO][SO][SO][SO][SO][SO]/[USOL]UUUUU[USOL]/[USOL]UUUUU[USOL]/[USOL]UUUUU[USOL]/[USOL][USOL][USOL][USOL][USOL][USOL][USOL]" out="*******/*nnncc*/*Ennmc*/*Dnnvc*/*******"/>
+    <rule in="[SO][SO][SO][SO][SO][SO][SO]/[USOL]UUUUU[USOL]/[USOL]UUUUU[USOL]/[USOL]UUUUU[USOL]/[USOL][USOL][USOL][USOL][USOL][USOL][USOL]" out="*******/*nnndd*/*Ennpd*/*Dnnwd*/*******"/>
+    <rule in="[SO][SO][SO][SO][SO][SO][SO]/[USOL]UUUUU[USOL]/[USOL]UUUUU[USOL]/[USOL]UUUUU[USOL]/[USOL][USOL][USOL][USOL][USOL][USOL][USOL]" out="*******/*nnnbb*/*nnEbi*/*nnDba*/*******"/>
+    <rule in="[SO][SO][SO][SO][SO][SO][SO]/[USOL]UUUUU[USOL]/[USOL]UUUUU[USOL]/[USOL]UUUUU[USOL]/[USOL][USOL][USOL][USOL][USOL][USOL][USOL]" out="*******/*nnncc*/*nnEcm*/*nnDcv*/*******"/>
+    <rule in="[SO][SO][SO][SO][SO][SO][SO]/[USOL]UUUUU[USOL]/[USOL]UUUUU[USOL]/[USOL]UUUUU[USOL]/[USOL][USOL][USOL][USOL][USOL][USOL][USOL]" out="*******/*nnndd*/*nnEdp*/*nnDdw*/*******"/>
+    <rule in="[SO][SO][SO][SO][SO][SO][SO]/[USOL]UUUUU[USOL]/[USOL]UUUUU[USOL]/[USOL]UUUUU[USOL]/[USOL][USOL][USOL][USOL][USOL][USOL][USOL]" out="*******/*bbLbb*/*ebLbe*/*rbLbr*/*******"/>
+    <rule in="[SO][SO][SO][SO][SO][SO][SO]/[USOL]UUUUU[USOL]/[USOL]UUUUU[USOL]/[USOL]UUUUU[USOL]/[USOL][USOL][USOL][USOL][USOL][USOL][USOL]" out="*******/*ccLcc*/*fcLcf*/*scLcs*/*******"/>
+    <rule in="[SO][SO][SO][SO][SO][SO][SO]/[USOL]UUUUU[USOL]/[USOL]UUUUU[USOL]/[USOL]UUUUU[USOL]/[USOL][USOL][USOL][USOL][USOL][USOL][USOL]" out="*******/*ddLdd*/*gdLdg*/*tdLdt*/*******"/>
+    <rule in="[SO][SO][SO][SO][SO][SO][SO]/[USOL]UUUUU[USOL]/[USOL]UUUUU[USOL]/[USOL]UUUUU[USOL]/[USOL][USOL][USOL][USOL][USOL][USOL][USOL]" out="*******/*bbLbb*/*beLeb*/*brLrb*/*******"/>
+    <rule in="[SO][SO][SO][SO][SO][SO][SO]/[USOL]UUUUU[USOL]/[USOL]UUUUU[USOL]/[USOL]UUUUU[USOL]/[USOL][USOL][USOL][USOL][USOL][USOL][USOL]" out="*******/*ccLcc*/*cfLfc*/*csLsc*/*******"/>
+    <rule in="[SO][SO][SO][SO][SO][SO][SO]/[USOL]UUUUU[USOL]/[USOL]UUUUU[USOL]/[USOL]UUUUU[USOL]/[USOL][USOL][USOL][USOL][USOL][USOL][USOL]" out="*******/*ddLdd*/*dgLgd*/*dtLtd*/*******"/>
+  </one>
+  <one steps="7">
+    <rule in="[SO][SO][SO][SO][SO][SO]/[USOL]UUUU[USOL]/[USOL]UUUU[USOL]/[USOL]UUUU[USOL]/[USOL][USOL][USOL][USOL][USOL][USOL]" out="******/*bbcc*/*ibcm*/*abcv*/******"/>
+    <rule in="[SO][SO][SO][SO][SO][SO]/[USOL]UUUU[USOL]/[USOL]UUUU[USOL]/[USOL]UUUU[USOL]/[USOL][USOL][USOL][USOL][USOL][USOL]" out="******/*bbdd*/*ibdp*/*abdw*/******"/>
+    <rule in="[SO][SO][SO][SO][SO][SO]/[USOL]UUUU[USOL]/[USOL]UUUU[USOL]/[USOL]UUUU[USOL]/[USOL][USOL][USOL][USOL][USOL][USOL]" out="******/*ccdd*/*mcdp*/*vcdw*/******"/>
+    <rule in="[SO][SO][SO][SO][SO][SO][SO][SO]/[USOL]UUUUUU[USOL]/[USOL]UUUUUU[USOL]/[USOL]UUUUUU[USOL]/[USOL][USOL][USOL][USOL][USOL][USOL][USOL][USOL]" out="********/*bbccbb*/*ibmcbi*/*abvcba*/********"/>
+    <rule in="[SO][SO][SO][SO][SO][SO][SO][SO]/[USOL]UUUUUU[USOL]/[USOL]UUUUUU[USOL]/[USOL]UUUUUU[USOL]/[USOL][USOL][USOL][USOL][USOL][USOL][USOL][USOL]" out="********/*bbccdd*/*ibmcdp*/*abvcdw*/********"/>
+    <rule in="[SO][SO][SO][SO][SO][SO][SO][SO]/[USOL]UUUUUU[USOL]/[USOL]UUUUUU[USOL]/[USOL]UUUUUU[USOL]/[USOL][USOL][USOL][USOL][USOL][USOL][USOL][USOL]" out="********/*bbddbb*/*ibpdbi*/*abwdba*/********"/>
+    <rule in="[SO][SO][SO][SO][SO][SO][SO][SO]/[USOL]UUUUUU[USOL]/[USOL]UUUUUU[USOL]/[USOL]UUUUUU[USOL]/[USOL][USOL][USOL][USOL][USOL][USOL][USOL][USOL]" out="********/*bbddcc*/*ibpdcm*/*abwdcv*/********"/>
+    <rule in="[SO][SO][SO][SO][SO][SO][SO][SO]/[USOL]UUUUUU[USOL]/[USOL]UUUUUU[USOL]/[USOL]UUUUUU[USOL]/[USOL][USOL][USOL][USOL][USOL][USOL][USOL][USOL]" out="********/*ccbbcc*/*mcibcm*/*vcabcv*/********"/>
+    <rule in="[SO][SO][SO][SO][SO][SO][SO][SO]/[USOL]UUUUUU[USOL]/[USOL]UUUUUU[USOL]/[USOL]UUUUUU[USOL]/[USOL][USOL][USOL][USOL][USOL][USOL][USOL][USOL]" out="********/*ccbbdd*/*mcibdp*/*vcabdw*/********"/>
+    <rule in="[SO][SO][SO][SO][SO][SO][SO][SO]/[USOL]UUUUUU[USOL]/[USOL]UUUUUU[USOL]/[USOL]UUUUUU[USOL]/[USOL][USOL][USOL][USOL][USOL][USOL][USOL][USOL]" out="********/*ccddbb*/*mcpdbi*/*vcwdba*/********"/>
+    <rule in="[SO][SO][SO][SO][SO][SO][SO][SO]/[USOL]UUUUUU[USOL]/[USOL]UUUUUU[USOL]/[USOL]UUUUUU[USOL]/[USOL][USOL][USOL][USOL][USOL][USOL][USOL][USOL]" out="********/*ccddcc*/*mcpdcm*/*vcwdcv*/********"/>
+    <rule in="[SO][SO][SO][SO][SO][SO][SO][SO]/[USOL]UUUUUU[USOL]/[USOL]UUUUUU[USOL]/[USOL]UUUUUU[USOL]/[USOL][USOL][USOL][USOL][USOL][USOL][USOL][USOL]" out="********/*ddbbcc*/*pdibcm*/*wdabcv*/********"/>
+    <rule in="[SO][SO][SO][SO][SO][SO][SO][SO]/[USOL]UUUUUU[USOL]/[USOL]UUUUUU[USOL]/[USOL]UUUUUU[USOL]/[USOL][USOL][USOL][USOL][USOL][USOL][USOL][USOL]" out="********/*ddbbdd*/*pdibdp*/*wdabdw*/********"/>
+    <rule in="[SO][SO][SO][SO][SO][SO][SO][SO]/[USOL]UUUUUU[USOL]/[USOL]UUUUUU[USOL]/[USOL]UUUUUU[USOL]/[USOL][USOL][USOL][USOL][USOL][USOL][USOL][USOL]" out="********/*ddccbb*/*pdmcbi*/*wdvcba*/********"/>
+    <rule in="[SO][SO][SO][SO][SO][SO][SO][SO]/[USOL]UUUUUU[USOL]/[USOL]UUUUUU[USOL]/[USOL]UUUUUU[USOL]/[USOL][USOL][USOL][USOL][USOL][USOL][USOL][USOL]" out="********/*ddccdd*/*pdmcdp*/*wdvcdw*/********"/>
+    <rule in="[SO][SO][SO][SO][SO][SO][SO]/[USOL]UUUUU[USOL]/[USOL]UUUUU[USOL]/[USOL]UUUUU[USOL]/[USOL][USOL][USOL][USOL][USOL][USOL][USOL]" out="*******/*bbLbb*/*ebLbe*/*rbLbr*/*******"/>
+    <rule in="[SO][SO][SO][SO][SO][SO][SO]/[USOL]UUUUU[USOL]/[USOL]UUUUU[USOL]/[USOL]UUUUU[USOL]/[USOL][USOL][USOL][USOL][USOL][USOL][USOL]" out="*******/*ccLcc*/*fcLcf*/*scLcs*/*******"/>
+    <rule in="[SO][SO][SO][SO][SO][SO][SO]/[USOL]UUUUU[USOL]/[USOL]UUUUU[USOL]/[USOL]UUUUU[USOL]/[USOL][USOL][USOL][USOL][USOL][USOL][USOL]" out="*******/*ddLdd*/*gdLdg*/*tdLdt*/*******"/>
+    <rule in="[SO][SO][SO][SO][SO][SO][SO]/[USOL]UUUUU[USOL]/[USOL]UUUUU[USOL]/[USOL]UUUUU[USOL]/[USOL][USOL][USOL][USOL][USOL][USOL][USOL]" out="*******/*bbLbb*/*beLeb*/*brLrb*/*******"/>
+    <rule in="[SO][SO][SO][SO][SO][SO][SO]/[USOL]UUUUU[USOL]/[USOL]UUUUU[USOL]/[USOL]UUUUU[USOL]/[USOL][USOL][USOL][USOL][USOL][USOL][USOL]" out="*******/*ccLcc*/*cfLfc*/*csLsc*/*******"/>
+    <rule in="[SO][SO][SO][SO][SO][SO][SO]/[USOL]UUUUU[USOL]/[USOL]UUUUU[USOL]/[USOL]UUUUU[USOL]/[USOL][USOL][USOL][USOL][USOL][USOL][USOL]" out="*******/*ddLdd*/*dgLgd*/*dtLtd*/*******"/>
   </one>
   <!-- the fire escapes of iron against the back or the side of a house, to a door on its first storey; the approach to their foot free -->
   <one steps="3">

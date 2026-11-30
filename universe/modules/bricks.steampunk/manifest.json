@@ -1360,7 +1360,8 @@
       "program": "massings/station.xml",
       "layers": 5,
       "weight": 1,
-      "body": "station"
+      "body": "station",
+      "landmark": true
     }
   ],
   "typologies": [
@@ -1499,10 +1500,9 @@
       "texture": "brick",
       "signs": true,
       "id": "albergo-ghisa",
-      "name": "albergo di mattoni gialli e ghisa, finestre incorniciate, balconi di ferro a ogni piano, l’orologio, tetto d’ardesia con gli abbaini",
+      "name": "albergo di mattoni gialli e ghisa, finestre incorniciate, balconi di ferro a ogni piano, tetto d’ardesia con gli abbaini",
       "use": "inn",
       "window": "framed",
-      "clock": true,
       "rooms": {
         "ground": [
           "tavern",

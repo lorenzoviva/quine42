@@ -246,7 +246,7 @@ const TOWER = { h: 'n', land: 'E', flight: 'D' } as const;
 type Layout = string[];
 
 /** The rule that places a layout with the houses of the given heights (an index into `HOUSE` for each house of it). */
-function layoutRule(rows: Layout, heights: readonly number[], p: number): string {
+function layoutRule(rows: Layout, heights: readonly number[], p = 1): string {
   const cells = rows.map((r) => r.split(' '));
   const h = cells.length, w = cells[0].length;
   const inn: string[] = [], out: string[] = [];
@@ -267,7 +267,7 @@ function layoutRule(rows: Layout, heights: readonly number[], p: number): string
     }
     inn.push(r), out.push(o);
   }
-  return `<rule in="${inn.join('/')}" out="${out.join('/')}" p="${p}"/>`;
+  return `<rule in="${inn.join('/')}" out="${out.join('/')}"${p === 1 ? '' : ` p="${p}"`}/>`;
 }
 
 /** Every sequence of `n` heights (indices into `HOUSE`) where two houses side by side differ (one building each, never one house of two). */
@@ -288,15 +288,18 @@ function heightRows(n: number): number[][] {
  * three bays a side, with its dome and its clocks, ends a row (the accent of a complex, never every building). Two houses apart by a lane,
  * the same height and their terraces, wait for the bridge of iron between them.
  */
-const LAYOUTS: Array<{ name: string; rows: Layout; houses: number; twins?: true; weight: number }> = [
-  // A row of two, the cores outside (the mirror twins of the Victorian semis).
-  { name: 'coppia', rows: ['1 1 2 2', '1< 1 2 2<', '1[ 1 2 2['], houses: 2, weight: 1 },
+const LAYOUTS: Array<{ name: string; rows: Layout; houses: number; twins?: true; mirror?: true; tower?: true }> = [
+  // A row of two, the cores outside (the mirror twins of the Victorian semis): a pair of heights and its mirror are one.
+  { name: 'coppia', rows: ['1 1 2 2', '1< 1 2 2<', '1[ 1 2 2['], houses: 2, mirror: true },
   // A row of three, the core on the left of each but the last.
-  { name: 'schiera', rows: ['1 1 2 2 3 3', '1< 1 2< 2 3 3<', '1[ 1 2[ 2 3 3['], houses: 3, weight: 1 },
-  // The corner tower at the end of a row of one.
-  { name: 'torre', rows: ['n n n 1 1', 'E n n 1 1<', 'D n n 1 1['], houses: 1, weight: 0.8 },
-  // Two houses apart by a lane, the same height, both with their terraces: the bridge's.
-  { name: 'vicolo', rows: ['1 1 L 2 2', '1> 1 L 2 2>', '1] 1 L 2 2]'], houses: 2, twins: true, weight: 0.8 },
+  { name: 'schiera', rows: ['1 1 2 2 3 3', '1< 1 2< 2 3 3<', '1[ 1 2[ 2 3 3['], houses: 3 },
+  // The corner tower at the end of a row of one, its core and the house's here or there (three ways: the accent comes more often).
+  { name: 'torre', rows: ['n n n 1 1', 'E n n 1 1<', 'D n n 1 1['], houses: 1, tower: true },
+  { name: 'torre-casa', rows: ['n n n 1 1', 'E n n 1< 1', 'D n n 1[ 1'], houses: 1, tower: true },
+  { name: 'torre-scala', rows: ['n n n 1 1', 'n n E 1 1<', 'n n D 1 1['], houses: 1, tower: true },
+  // Two houses apart by a lane, the same height, both with their terraces: the bridge's; the cores outside, or by the lane.
+  { name: 'vicolo', rows: ['1 1 L 2 2', '1> 1 L 2 2>', '1] 1 L 2 2]'], houses: 2, twins: true },
+  { name: 'vicolo-dentro', rows: ['1 1 L 2 2', '1 1> L 2> 2', '1 1] L 2] 2'], houses: 2, twins: true },
 ];
 
 /**
@@ -306,14 +309,16 @@ const LAYOUTS: Array<{ name: string; rows: Layout; houses: number; twins?: true;
  * then up to `bridges` bridges of wrought iron between two terraces at the same height across a lane or a street; the choice of the
  * typologies once per house (`houses`) and once per tower (`towers`).
  */
-export function rowsXml(houses: Draw, towers: Draw, o: { fronts: number; escapes: number; bridges: number; tower: number; turrets: number; storeys: number }): string {
+export function rowsXml(houses: Draw, towers: Draw, o: { fronts: number; escapes: number; bridges: number; tower: number; towerWays: number; turrets: number; storeys: number }): string {
   const choice = choiceXml(houses, HOUSE.map((k) => k.h));
   const towerChoice = choiceXml(towers, [TOWER.h], {}, 3);
-  const place: string[] = [];
-  for (const l of LAYOUTS) {
-    const seqs = l.twins ? [0, 1, 2].map((k) => [k, k]) : heightRows(l.houses);
-    for (const hs of seqs) place.push(layoutRule(l.rows, hs, Math.round((l.weight / seqs.length) * 1000) / 1000));
-  }
+  // Under the contract's semantics a `one` draws among its matches alike (a rule's p does not weigh): the layouts are drawn by how many
+  // ways each has to stand, the heights of its houses and its places on the ground; a mirror layout's pair of heights is one way.
+  const rules = (tower: boolean) =>
+    LAYOUTS.filter((l) => (tower ? !l.tower || LAYOUTS.filter((t) => t.tower).indexOf(l) < o.towerWays : !l.tower)).flatMap((l) => {
+      const seqs = l.twins ? [0, 1, 2].map((k) => [k, k]) : heightRows(l.houses).filter((hs) => !l.mirror || hs.join() <= [...hs].reverse().join());
+      return seqs.map((hs) => layoutRule(l.rows, hs, 1));
+    });
   const rooms = HOUSE.map((k) => k.h).join('') + TOWER.h;
   const copy: Record<string, string> = { [TOWER.h]: TOWER.h, [TOWER.land]: TOWER.h, [TOWER.flight]: TOWER.h };
   for (const k of HOUSE) for (const ch of [k.h, k.land, k.flight, k.landT, k.flightT]) copy[ch] = k.h;
@@ -329,10 +334,14 @@ export function rowsXml(houses: Draw, towers: Draw, o: { fronts: number; escapes
   const t = o.tower;
   const midT = (ch: string) => Array(Math.max(0, t - 2)).fill(ch);
   return `<sequence values="ASUOYGHBRFqQkKTVjJNxuzZL${rooms}${HOUSE.map((k) => k.land + k.flight + k.landT + k.flightT).join('')}${TOWER.land}${TOWER.flight}${choice.symbols}${towerChoice.symbols}" symmetry="(xy)">
-  <!-- the fronts of houses on the streets, a row, a pair apart by a lane, the corner tower at the end of a row (T616) -->
-  <one steps="${o.fronts}">
-    ${place.join('\n    ')}
-  </one>
+  <!-- the fronts of houses on the streets, a row, a pair apart by a lane, the corner tower at the end of a row (T616): the first may be the
+       tower's, the others never (one accent a complex) -->
+  <one steps="1">
+    ${rules(true).join('\n    ')}
+  </one>${o.fronts > 1 ? `
+  <one steps="${o.fronts - 1}">
+    ${rules(false).join('\n    ')}
+  </one>` : ''}
   <!-- the fire escapes of iron against the back or the side of a house, to a door on its first storey; the approach to their foot free -->
   <one steps="${o.escapes}">
     <rule in="[${rooms}]UUU" out="*uxL"/>
@@ -573,7 +582,7 @@ const STEAMPUNK: ToolTypology[] = [
   { ...BASE, id: 'casa-mattoni', name: 'casa a schiera di mattoni rosso-bruni, finestre ad arco cerchiate d’ottone, la bottega con l’insegna, tetto d’ardesia con gli abbaini', use: 'shop', window: 'arched', width: 10, height: 18, sill: 6, cornice: 'cornice', plinth: 'stone', ground: 'shops', signs: true, roof: 'pitched', slope: 1, dormers: true, texture: 'brick', chimneys: 2, pipes: true, palette: P({ wall: '8a4632', wall2: '5c5048', trim: 'cdb88a', roof: '3e4248', roof2: '353a40', frame: 'c9a24a', shutter: '2f4a3a', terrace: '3a3430', core: '7a3e2c', slab: '4e3e30', accent: 'b08a3a', sign: '24483a', glass: 'e9b955' }) },
   { ...BASE, id: 'casa-intonaco', name: 'casa a schiera d’intonaco color sabbia, le travi a vista sopra la bottega di mattoni, finestre ad arco, l’insegna, tetto d’ardesia con gli abbaini', use: 'shop', window: 'arched', width: 10, height: 18, sill: 6, cornice: 'plain', plinth: 'brick', ground: 'shops', signs: true, roof: 'pitched', slope: 1, dormers: true, timber: true, texture: 'smooth', chimneys: 1, palette: P({ wall: 'd2b98c', wall2: '8a4a34', trim: 'efe4c8', roof: '3a3e46', roof2: '32363e', frame: '5a3a1e', shutter: '5a3a1e', terrace: '3a3430', core: 'c4ab80', slab: '4e3e30', accent: '4a3424', sign: '6a2420', glass: 'e9b955' }) },
   { ...BASE, id: 'officina', name: 'officina di mattoni scuri e ferro, vetrate a griglia, l’orologio della fabbrica, gli ingranaggi e i tubi di rame, le ciminiere di ferro', use: 'shop', window: 'glazing', width: 20, height: 20, sill: 5, cornice: 'plain', plinth: 'stone', ground: 'shops', signs: true, roof: 'pitched', slope: 1, texture: 'brick', chimneys: 1, stacks: 2, clock: true, gears: true, pipes: true, stairwell: 'strip', palette: P({ wall: '5e3a2c', wall2: '3a3430', trim: '9a7a44', roof: '4a4e54', roof2: '40444a', frame: '2a2420', shutter: '2a2420', terrace: '3a3430', core: '503024', slab: '3e3028', accent: 'b87333', sign: '3a2a1e', glass: 'e9b955' }) },
-  { ...BASE, id: 'albergo-ghisa', name: 'albergo di mattoni gialli e ghisa, finestre incorniciate, balconi di ferro a ogni piano, l’orologio, tetto d’ardesia con gli abbaini', use: 'inn', window: 'framed', width: 10, height: 16, sill: 7, balconies: 'all', cornice: 'cornice', plinth: 'stone', roof: 'hipped', slope: 1, dormers: true, texture: 'brick', chimneys: 2, signs: true, clock: true, rooms: { ground: ['tavern', 'kitchen', 'storeroom'] }, palette: P({ wall: 'b89a62', wall2: '4e4842', trim: '2b2622', roof: '3e4248', roof2: '353a40', frame: '2b2622', shutter: '2b2622', terrace: '3a3430', core: 'a88a56', slab: '4e3e30', accent: '7a5a2a', sign: '6a2420', glass: 'e9b955' }) },
+  { ...BASE, id: 'albergo-ghisa', name: 'albergo di mattoni gialli e ghisa, finestre incorniciate, balconi di ferro a ogni piano, tetto d’ardesia con gli abbaini', use: 'inn', window: 'framed', width: 10, height: 16, sill: 7, balconies: 'all', cornice: 'cornice', plinth: 'stone', roof: 'hipped', slope: 1, dormers: true, texture: 'brick', chimneys: 2, signs: true, rooms: { ground: ['tavern', 'kitchen', 'storeroom'] }, palette: P({ wall: 'b89a62', wall2: '4e4842', trim: '2b2622', roof: '3e4248', roof2: '353a40', frame: '2b2622', shutter: '2b2622', terrace: '3a3430', core: 'a88a56', slab: '4e3e30', accent: '7a5a2a', sign: '6a2420', glass: 'e9b955' }) },
   { ...BASE, id: 'torre-orologio', name: 'torre d’angolo di pietra chiara sul bugnato, finestre ad arco cerchiate d’ottone, gli orologi, gli ingranaggi, la cupola di rame con la lanterna', use: 'dwelling', window: 'arched', width: 10, height: 18, sill: 6, cornice: 'cornice', plinth: 'rusticated', roof: 'dome', slope: 1, texture: 'stone', chimneys: 0, clock: true, gears: true, lantern: true, palette: P({ wall: 'b8a888', wall2: '8a6a50', trim: 'e4d8b4', roof: 'b06a34', roof2: '8a5028', frame: 'c9a24a', shutter: '2f4a3a', terrace: '3a3430', core: 'a89878', slab: '4e3e30', accent: '9a6a24', sign: '6a2420', glass: 'e9b955' }) },
 ];
 
@@ -638,7 +647,8 @@ function stationOf(setting: Setting, T: ToolTypology[]): ToolMassing {
   const hall = draw(T, { 'stazione-cupola': 1 });
   const hull = setting === 'steampunk' ? undefined : draw(T, { 'stazione-modulo': 1 });
   const xml = stationXml(hall, hull, { modules: hull ? 2 : 0, green: setting === 'aurora', piers: setting === 'aurora' ? 1 : 4 });
-  return { name: 'station', concept: 'una sala della stazione con la cupola', ground: 'lot', layers: 5, weight: 1, file: 'station', xml, body: 'station' };
+  // The hall alone where the setting has no modules of the hull (the steampunk): a building on a lot of its own (T616), as neapolis's tower.
+  return { name: 'station', concept: 'una sala della stazione con la cupola', ground: 'lot', layers: 5, weight: 1, file: 'station', xml, body: 'station', ...(hull ? {} : { landmark: true as const }) };
 }
 
 /**
@@ -680,9 +690,9 @@ export function massingsOf(setting: Setting): ToolMassing[] {
   const towers = draw(T, { 'torre-orologio': 1 });
   return [
     // The lot of a place is one front on its street (a row, a pair, the tower and its house, two houses and the bridge), the yard behind.
-    { name: 'lot', concept: 'una schiera di case col cortile', ground: 'lot', layers: 6, weight: 1, file: 'rows-lot', xml: rowsXml(houses, towers, { fronts: 1, escapes: 1, bridges: 1, tower: 4, turrets: 0.5, storeys: 6 }) },
+    { name: 'lot', concept: 'una schiera di case col cortile', ground: 'lot', layers: 6, weight: 1, file: 'rows-lot', xml: rowsXml(houses, towers, { fronts: 1, escapes: 1, bridges: 1, tower: 4, towerWays: 1, turrets: 0.5, storeys: 6 }) },
     // A block, a front on every quarter of it and the bridges across its streets; the tower a storey lower, its dome under the five layers.
-    { name: 'block', concept: 'un isolato di case a schiera', ground: 'block', layers: 5, weight: 1, file: 'rows-block', xml: rowsXml(houses, towers, { fronts: 8, escapes: 3, bridges: 4, tower: 3, turrets: 0.5, storeys: 5 }) },
+    { name: 'block', concept: 'un isolato di case a schiera', ground: 'block', layers: 5, weight: 1, file: 'rows-block', xml: rowsXml(houses, towers, { fronts: 8, escapes: 3, bridges: 4, tower: 3, towerWays: 3, turrets: 0.5, storeys: 5 }) },
     stationOf(setting, T),
   ];
 }

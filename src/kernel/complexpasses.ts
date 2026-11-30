@@ -214,8 +214,8 @@ export interface Dial {
   storey: number;
 }
 
-/** The ornaments' bounds: the dial's radius on an even facade (between two windows) and on an odd one (in place of the middle window). */
-export const ORNAMENTS = { dial: [9, 11], gear: 6, pipe: 3, pipeEvery: 10 } as const;
+/** The ornaments' bounds (T616): the radius of a clock's dial, of a gear, the width of a pipe, its collars every so many voxels. */
+export const ORNAMENTS = { dial: 11, gear: 6, pipe: 3, pipeEvery: 10 } as const;
 
 const wallish = (ch: string) => '~WRMET'.includes(ch);
 /** A floor a body stands on before a storey of a facade over [U0, U1] (a landing, a terrace, a bridge, the ground): ornaments keep away. */
@@ -225,14 +225,15 @@ function floorBefore(s: FacadeSheet, U0: number, U1: number, z0: number): boolea
 }
 
 /**
- * Where a facade's clock stands (T616, the author's «orologi a quadrante sulle torri d'angolo e sulle facciate»): in the middle of its top
- * storey, between the two middle windows of an even facade or in place of the middle one of an odd facade, where the wall behind the whole
- * dial is whole, the air before it free, and no floor a body stands on before that storey. Undefined where it does not fit.
+ * Where a facade's clock stands (T616, the author's «orologi a quadrante sulle torri d'angolo e sulle facciate»): on its top storey, on the
+ * axis of its middle bay (of the one left of the middle on an even facade) in place of its window, so the windows stay one over the other and
+ * the bays at one step (its dial of opal glass reads as a window to the measures, `facadeCoherence`); where the wall behind the whole dial
+ * is whole, the air before it free, and no floor a body stands on before that storey. Undefined where it does not fit.
  */
 function clockOf(nb: number, storey: number, wall: (U: number, z: number) => boolean, s: FacadeSheet): Dial | undefined {
   if (storey < 1) return undefined;
-  const r = ORNAMENTS.dial[nb % 2];
-  const u = Math.floor((nb * C) / 2), z = storey * H + 16;
+  const r = ORNAMENTS.dial;
+  const u = Math.floor((nb - 1) / 2) * C + C / 2, z = storey * H + 16;
   for (let dz = -r; dz <= r; dz++)
     for (let du = -r; du <= r; du++) {
       if (du * du + dz * dz > (r + 0.5) ** 2) continue;
@@ -243,27 +244,31 @@ function clockOf(nb: number, storey: number, wall: (U: number, z: number) => boo
   return { u, z, r, storey };
 }
 
-/** Draws a clock's dial (marks `O`), its bezel and hub of brass (`Q`, two voxels out), the hours and the hands (`N`, the frame's colour). */
+/**
+ * Draws a clock (T616): its dial of opal glass in the wall itself (marks `O`, where the window was: the measures read it as one), its bezel of
+ * brass in the wall and a voxel out (`Q`), before the dial the hours and the hands (`N`, the frame's colour) and the hub of brass.
+ */
 function drawClock(s: FacadeSheet, d: Dial): number {
   const { u, z, r } = d;
+  const out = FACADE_OUT - 1;
   for (let dz = -r; dz <= r; dz++)
     for (let du = -r; du <= r; du++) {
       const q = Math.hypot(du, dz);
       if (q > r + 0.5) continue;
-      if (q > r - 1.5) for (const vv of [FACADE_OUT - 1, FACADE_OUT - 2]) s.put(u + du, vv, z + dz, 'Q');
-      else s.put(u + du, FACADE_OUT - 1, z + dz, 'O');
+      if (q > r - 1.5) for (const vv of [FACADE_OUT, out]) s.put(u + du, vv, z + dz, 'Q');
+      else s.put(u + du, FACADE_OUT, z + dz, 'O');
     }
   for (let h = 0; h < 12; h++) {
     const a = (h * Math.PI) / 6;
-    s.put(u + Math.round(Math.sin(a) * (r - 3)), FACADE_OUT - 1, z + Math.round(Math.cos(a) * (r - 3)), 'N');
+    s.put(u + Math.round(Math.sin(a) * (r - 3)), out, z + Math.round(Math.cos(a) * (r - 3)), 'N');
   }
   // The hands: the hours toward ten, the minutes toward two, as the clocks of the shops show them; the hub of brass.
   const hand = (a: number, len: number) => {
-    for (let t = 0; t <= len; t += 0.5) s.put(u + Math.round(Math.sin(a) * t), FACADE_OUT - 2, z + Math.round(Math.cos(a) * t), 'N');
+    for (let t = 0; t <= len; t += 0.5) s.put(u + Math.round(Math.sin(a) * t), out, z + Math.round(Math.cos(a) * t), 'N');
   };
   hand(-Math.PI / 3, r - 5);
   hand(Math.PI / 3, r - 3);
-  for (const vv of [FACADE_OUT - 3, FACADE_OUT - 2]) s.put(u, vv, z, 'Q');
+  for (const vv of [out, out - 1]) s.put(u, vv, z, 'Q');
   return 1;
 }
 
@@ -594,7 +599,7 @@ export function dressFacades(v: ComplexVoxels, m: ComplexMassing, buildings: rea
     const iron = v.colours.code('shared:railing', 'ringhiera', '2a2a2a');
     const table: Record<string, number> = {
       // The steampunk's ornaments (T616), only where the typology has them: the dial, the brass of the typology, the copper of every pipe.
-      ...(a.clock ? { O: v.colours.code('shared:dial', 'quadrante', 'ece4c8') } : {}),
+      ...(a.clock ? { O: v.colours.code('shared:dial', 'quadrante di vetro', 'ece4c8') } : {}),
       ...(a.clock || a.gears || a.pipes ? { Q: c('Q', 'ingranaggio', p.accent) } : {}),
       ...(a.pipes ? { Y: v.colours.code('shared:copper', 'tubo', 'c27838') } : {}),
       W: c('W', 'muro', p.wall), R: c('W', 'muro', p.wall), M: c('W', 'muro', p.wall), E: c('W', 'muro', p.wall), F: c('W', 'muro', p.wall),
