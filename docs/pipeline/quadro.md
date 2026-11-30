@@ -3,12 +3,12 @@
 > La fotografia che l'orchestratore riscrive e che chi lo sostituisce legge per prima (`orchestra.md`, punto 7): sotto le 75 righe e i 10 000 caratteri, niente diario.
 > Gli eventi sono in [`orchestrazione.md`](orchestrazione.md).
 
-Aggiornato il 30/11/2026 11:40 CET, epoca 874 (claude). Crediti: vedi `stato`.
+Aggiornato il 30/11/2026 14:35 CET, epoca 875 (claude). Crediti: vedi `stato`.
 
 ## Stato attuale
 
 - **Orchestratore su `claude`** (epoca 843, dopo il reset).
-- **Rigenerazione dal seme (autore 30/11 11:10):** crediti API reali 77,46 $ spesi di 100 $ (il registro ne conta 63,47 dopo il blackout): restano **22,54 $**, quindi `tettoApi` 86,01 sul registro. Ordine: neapolis (moderno, molti) con tutto il tetto, poi se avanza orichalcum (steampunk), sidera (futuristico), aurora (medievale, singola). I vecchi sono in `universes/<nome>-012/` (repository intatti, progressi rinominati). Il generatore è **spento** finché `T638` (`--porta`, le carte con voto ≥ 6 dei vecchi, niente strutture) non è integrato; **termine 14:00 CET**, poi lo accendo senza `porta`. Il 1/12 il registro cambia mese e riparte da 0: fermare il generatore a mezzanotte se gira ancora.
+- **Rigenerazione dal seme (autore 30/11 11:10):** crediti API reali 77,46 $ spesi di 100 $ (il registro ne conta 63,47 dopo il blackout): restano **22,54 $**, quindi `tettoApi` 86,01 sul registro. Ordine: neapolis (moderno, molti) con tutto il tetto, poi se avanza orichalcum (steampunk), sidera (futuristico), aurora (medievale, singola). I vecchi sono in `universes/<nome>-012/` (repository intatti, progressi rinominati). Il generatore è **spento** finché `T638` (`--porta`, le carte con voto ≥ 6 dei vecchi, niente strutture) non è integrato; **mai senza T638** (autore 30/11 14:26): lo accendo con `porta` appena T638 è integrato, va bene anche alle 18:00 CET (6 ore bastano per 22 $). Il 1/12 il registro cambia mese e riparte da 0: fermare il generatore a mezzanotte se gira ancora.
 - **Catena A1 (allineamento MJ, step 44):** chiusa (T525-T539 + T571 integrati).
 - **Strutture modulari (step 44, catena M):** **T591 (M1, ADR-0295)**, **T592 (M2, ADR-0297)**, **T593 (M3, ADR-0299, kernel 0.12.11)** **T594 (M4, ADR-0301, via T607, kernel 0.12.13)** e **T595 (M5, quartieri, ADR-0302, kernel 0.12.14)** integrati. **T598** (studio del sottosuolo, catena U1-U4 ~22 %) integrato; D1-D6 chiuse dall'autore (A a tutte, D3 con la **scala a pioli** del kernel, `T610`) → catena U1-U4 `T611`-`T614` a p1, da finire prima della rigenerazione; **T596** (M6) integrato, D1-D5 chiuse → `T615`-`T620` a p1 (prima della rigenerazione); **T597** (M7, ADR-0307) integrato.
 - **Terreno 3D e copertura (step 45):** rilievo vero, fondale, cascate, strati, regola 10 e copertura C1-C10 (`T545`-`T553`, `T600`) integrati (kernel 0.12.9). Proposto `T604` (rune per terra in molti, p3, da approvare).
