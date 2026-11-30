@@ -31,7 +31,8 @@ import { runOn, type Grid3, type PaletteEntry, type Vec3 } from '../mj/engine';
 import { FORM_LIMITS, FORM_PIECES } from '../mj/run';
 import type { Semantics } from '../mj/random';
 import { numberedSymbol, symbolName } from '../mj/symbols';
-import { DX, DY, DZ, waveBytes, WfcSolver } from '../mj/wfc';
+import { CONTRADICTORY_START, DX, DY, DZ, waveBytes, WfcSolver } from '../mj/wfc';
+import { WAVE_WHY, waveWhy, waveWhyText } from './wavewhy';
 import { hash32, hashStr, Rng } from './rng';
 import type { FileMap } from './types';
 import { BAY, BRICK_VPT, MASSING_ROLES, STOREY, brickSetErrors, goes, reachedBays, sidesMeet, stacks, stretchVoxels, structuralSet, transform, underSetErrors, walkable, type Brick, type BrickProp, type BrickSet, type BrickSetSpec, type Fabric, type Pattern } from './bricks';
@@ -616,7 +617,7 @@ export function moduleFiles(files: FileMap, dir: string): Record<string, string>
 
 /** The structural sets read, by the hash of their module's files: a worker reads a set once, whatever number of complexes it makes. */
 const setCache = new Map<number, { set?: BrickSet; errors: string[] }>();
-function setOf(mod: ComplexModule, files: Record<string, string>): BrickSet {
+export function setOf(mod: ComplexModule, files: Record<string, string>): BrickSet {
   const key = hashStr(Object.keys(files).filter((p) => p.endsWith('manifest.json') || p.includes('/bricks/')).map((p) => `${p}\n${files[p]}`).join('\n'));
   let got = setCache.get(key);
   if (!got) {
@@ -1195,9 +1196,10 @@ export function proveComplex(f: Fabric, m: ComplexMassing, reached: Uint8Array, 
  * A complex of a module's massing at a seed, from the massing to the record (the steps of the header). A seed whose wave does not close or
  * whose proof leaves a room out passes to the next (`nextComplexSeed`, up to `COMPLEX_RETRIES` and `COMPLEX_TIME`); if none passes, the best
  * proved is kept with its problems. Throws if no seed gives a complex at all (the form fails: the place keeps its lot, the world notes the
- * shortfall). A chain the clock cut (a wave out of time, the seeds' time over) says `late` (T617).
+ * shortfall). A chain the clock cut (a wave out of time, the seeds' time over) says `late` (T617). With `explain`, a wave whose bans contradict
+ * each other says the bays that do (`waveWhy`, T618): what the proof of a massing hands back to the Architect.
  */
-export function buildComplex(mod: ComplexModule, files: Record<string, string>, massingName: string, seed: number, o: { deadline?: number; retries?: number; bare?: boolean; measure?: boolean | 'above'; quarter?: string; props?: Readonly<Partial<Record<BrickProp, PropPiece>>>; under?: boolean } = {}): ComplexResult {
+export function buildComplex(mod: ComplexModule, files: Record<string, string>, massingName: string, seed: number, o: { deadline?: number; retries?: number; bare?: boolean; measure?: boolean | 'above'; quarter?: string; props?: Readonly<Partial<Record<BrickProp, PropPiece>>>; under?: boolean; explain?: boolean } = {}): ComplexResult {
   const t0 = performance.now();
   const until = t0 + (o.deadline ?? COMPLEX_TIME);
   const m = mod.massings.find((x) => x.name === massingName);
@@ -1254,7 +1256,13 @@ export function buildComplex(mod: ComplexModule, files: Record<string, string>, 
     ms.wave = performance.now() - ta;
     if (!w.at) {
       if (w.why === 'fuori tempo') late = true;
-      why.push(`seme ${s}: l'onda non si chiude (${w.why ?? 'nessun tentativo'})`);
+      // The bays that contradict the wave, for who mends the massing (T618): only when asked, the world takes the next seed.
+      let said = w.why ?? 'nessun tentativo';
+      if (o.explain && w.why === CONTRADICTORY_START) {
+        const found = waveWhy(set, masks, view, { ms: Math.min(WAVE_WHY.ms, Math.max(0, until - performance.now())) });
+        if (found) said = `${said}: ${waveWhyText(found)}`;
+      }
+      why.push(`seme ${s}: l'onda non si chiude (${said})`);
       continue;
     }
     ta = performance.now();
@@ -1476,7 +1484,7 @@ function withoutMouths(r: FabricRecord, mouths: ReadonlySet<number>, X: number):
 const CORE_ROLES = new Set([...'qQkKjJTV']);
 
 /** What a building's typology lets its bays take (T593): the mezzanine only where it does not refuse it. */
-function allowsOf(buildings: readonly ComplexBuilding[]): ((b: number, p: Pattern) => boolean) | undefined {
+export function allowsOf(buildings: readonly ComplexBuilding[]): ((b: number, p: Pattern) => boolean) | undefined {
   if (!buildings.some((b) => b.typology.mezzanine === false)) return undefined;
   return (b, p) => buildings[b]?.typology.mezzanine !== false || !p.brick.tags.includes('mezzanine');
 }

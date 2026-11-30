@@ -319,5 +319,6 @@ se una decisione cambia, se ne scrive uno nuovo che sostituisce il precedente (e
 | [0312](0312-cricchetto-link-e-pulizia-dei-documenti.md) | Il cricchetto, i link dei livelli 2 e 3, il quadro in caratteri e la pulizia dei documenti | accettato |
 | [0313](0313-il-lotto-di-un-luogo-e-un-quartiere.md) | Il lotto di un luogo è un quartiere: almeno due edifici, la torre a sé | accettato |
 | [0314](0314-il-sottosuolo-del-complesso.md) | Il sottosuolo del complesso nel gioco: la massa del sottosuolo come programma, i giunti, la terra per colonna, il tombino | accettato |
+| [0315](0315-il-motivo-quando-l-onda-di-una-massa-non-si-chiude.md) | Il motivo quando l'onda di una massa non si chiude: i vani che la contraddicono | accettato |
 
 Modello: copia un ADR esistente, numero successivo; nella riga qui solo il titolo e lo stato in poche parole (es. `accettato`, `sostituito da NNNN`).

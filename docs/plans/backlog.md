@@ -7895,7 +7895,7 @@ Nota (D/T521): A7, l'assistente coi crediti del sito sulla chiave del server con
 - Esito: merge di T612 committato (`99ec0d67`): kernel 0.13.2 in `version.ts`, `package.json` e `universe/universe.json`; ADR di T612 da 0313 a 0314 coi rimandi in codice, test, `AGENTS.md`, glossario, README degli ADR (tolto anche il blocco di righe doppie 0304-0309 lasciato da un merge di prima), studio e laboratorio; `landmark` di T615 e `under` di T612 tenuti entrambi in `complex.ts`, `tools/bricks/massings.ts` e `seme.ts`, manifest di neapolis riscritto dai costruttori (`scrivi.ts --check` pulito); il testo di T612 sui dettagli portato in `architettura/struttura.md`, `regole-effetti.md`, `sotterranei.md` e `strutture-modulari.md`, `complexunder.ts` nell'indice; la migrazione 0.12 → 0.13 non chiede altro (il campo arriva dal seme coi moduli `bricks.*`); `COMPLEX_VERSION` 4 rifà anche le forme tessute prima del `cellMasks` di T615; suite intera 369 file, 4753 verdi e 1 saltato (col vitest del progetto, `npm test` nel worktree prende quello sbagliato), typecheck verde; non provato nel browser l'insieme con l'ambientazione e i lotti di più edifici (solo i test offline); mancano `integra T632` e `integra T612`; sicurezza: nessuna superficie nuova.
 
 
-### T633 · Integrare T618 (il motivo quando l'onda di una massa non si chiude) — `da fare`
+### T633 · Integrare T618 (il motivo quando l'onda di una massa non si chiude) — `fatto` (`9f6e8170`)
 - Pipeline: claude · sforzo high · stima 2.5% · approvato · priorità 1
 - Step: 44
 - Contesto: T618 è finito il 30/11 03:58 col kernel 0.13.1 e l'ADR-0313, gli stessi che prendono T625/T615 (0.13.1) e T632/T612 (0.13.2). Tocca `complex.ts`, `massing.ts`, `src/mj/wfc.ts`, `wavewhy.ts`, `AGENTS.md`, `docs/architettura-dettagli.md`, `strutture-modulari.md`, glossario. Entra dopo T632. Nasce da T618: `dossier T618`.
@@ -7904,6 +7904,7 @@ Nota (D/T521): A7, l'assistente coi crediti del sito sulla chiave del server con
 - Browser: no.
 - Quando è fatto: merge committato, kernel 0.13.3, nessun testo perso, suite intera verde; poi `integra T633` e `integra T618`.
 - Dipende da: T632
+- Esito: merge di T618 committato (`9f6e8170`): kernel 0.13.3 in `version.ts`, `package.json` e `universe/universe.json`; ADR di T618 da 0313 a 0315 coi rimandi in `AGENTS.md`, README degli ADR, glossario, `strutture-modulari.md` e README della prova pagata; `buildComplex` tiene `under` (T612) ed `explain` (T618); `wavewhy.ts` nell'indice dei dettagli accanto a `complexunder.ts`; test nuovo in `onda-motivo.test.ts`: `waveWhy` non dice nulla sulle masse del seme di neapolis (lotti di più edifici di T615) né sul sottosuolo del blocco (T612), ed `explain` lascia uguale il complesso del lotto col suo sottosuolo; `COMPLEX_VERSION` resta 4; censimento del glossario rigenerato; nessun testo perso; suite intera 370 file, 4759 verdi e 1 saltato (col vitest del progetto), typecheck verde; non provato: le chiamate vere all'Architetto col motivo nuovo; il sottosuolo non dice il suo motivo (il programma è del seme, il collaudo di una massa lo salta); mancano `integra T633` e `integra T618`; sicurezza: nessuna superficie nuova.
 
 ### T634 · Le regole dei tasselli nel prompt dell'Architetto (D3 B di T596) — `da fare`
 - Pipeline: claude · sforzo high · stima 4% · priorità 1
