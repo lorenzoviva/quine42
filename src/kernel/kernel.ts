@@ -5528,7 +5528,7 @@ export class Kernel {
    * the ground floor. Over a cellar (T52b) the terrain is not there: its floors may be under the ground.
    */
   floorAt(x: number, y: number, z?: number): number {
-    let h = -Infinity, cellar = false;
+    let h = -Infinity, cellar = false, above = Infinity;
     for (const s of this.solidForms.get(`${Math.floor(x)},${Math.floor(y)}`) ?? []) {
       const [lx, lz] = toLocal(x - s.x, y - s.y, s.yaw);
       const g = s.form.result!.grid;
@@ -5540,10 +5540,16 @@ export class Kernel {
       const hole = !!s.hole?.[i];
       cellar ||= hole;
       // A floor more than a step over the feet is not under them (T417): the top of a chest on the floor over a cellar, for who stands in it.
-      if (z !== undefined && Number.isFinite(z) && f - at > stepOf(s.form.vpt) + 1) continue;
+      if (z !== undefined && Number.isFinite(z) && f - at > stepOf(s.form.vpt) + 1) {
+        if (hole) above = Math.min(above, this.standOf(s) + (f - s.form.base) / s.form.vpt);
+        continue;
+      }
       // A model stands on the ground under its middle.
       if (hole || f > s.form.base) h = Math.max(h, this.standOf(s) + (f - s.form.base) / s.form.vpt);
     }
+    // Over a cellar with no floor under the feet (T612: from a terrain lower than the edge of a complex onto a column dug under its lane, the
+    // feet in its slab) the nearest floor over them, as the ground is elsewhere: never no floor at all (rule 7).
+    if (cellar && h === -Infinity) return Number.isFinite(above) ? above : this.groundAt(x, y);
     return cellar ? h : Math.max(h, this.groundAt(x, y));
   }
 

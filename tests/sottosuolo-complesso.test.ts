@@ -278,6 +278,11 @@ describe('nel mondo: la forma più in basso, il buco sulle colonne scavate, il t
     expect(face).toBeDefined();
     expect(k.floorAt(face.face.x, face.face.y, face.foot)).toBeCloseTo(face.foot, 1);
     expect(face.top - face.foot).toBeCloseTo((m.top - m.foot) / 16);
+    // The feet in the slab of the street over a dug column (from a terrain lower than the edge of the complex): the floor over them, never
+    // no floor at all (rule 7; before, -Infinity).
+    const inSlab = k.floorAt(face.face.x, face.face.y, face.top - 0.4);
+    expect(Number.isFinite(inSlab)).toBe(true);
+    expect(inSlab).toBeCloseTo(face.top, 1);
   });
 
   it('il tombino: «Apri il tombino e scendi» dalla strada, giù per i pioli senza mezzo; sotto, il taglio; «Sali la scala» e di nuovo in strada', async () => {

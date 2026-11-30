@@ -45,6 +45,9 @@ si sale per una scala a pioli, senza mezzo, e si apre con un'azione. ADR-0305 la
    più in basso di tanto (`Form.base` da `ComplexInfo.under.base`), e il **buco** sulle sole colonne scavate (`groundOfForm`, `holesOf`): il
    terreno si apre lì e solo lì, e il resto delle cantine dei modelli vale com'è (il taglio per chi sta sotto, il sole attenuato, `floorAt`).
    Una griglia unita oltre la forma più grande del mondo (`FORM_PIECES`, 64 milioni di celle) non ha il sottosuolo: un blocco ne ha 52.
+   Le colonne scavate sono anche sul vicolo e al bordo del blocco, dove si cammina: `floorAt` su una colonna della cantina senza un pavimento
+   sotto i piedi (i piedi nella lastra, venendo da un terreno più basso del bordo) dà il pavimento più vicino sopra di essi, come il terreno
+   altrove, e mai nessun pavimento (prima −∞: un corpo che cade nel nulla, contro la regola 7).
 5. **Il collaudo del seme sui voxel uniti** (`proveComplex` col sottosuolo): un cammino solo, dalla strada, con la regola delle cantine del
    mondo (il terreno di `groundOfForm` con la base, passato a `walkIn`) e ogni vano del sottosuolo dove un corpo sta raggiunto dal corpo. Un
    sottosuolo che non regge **si toglie** (i giunti rimessi, la forma sul suolo come prima, il motivo detto): non fa mai cercare un altro seme
