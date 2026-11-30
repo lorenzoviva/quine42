@@ -325,5 +325,6 @@ se una decisione cambia, se ne scrive uno nuovo che sostituisce il precedente (e
 | [0318](0318-la-londra-vittoriana-di-orichalcum.md) | La Londra vittoriana di orichalcum: le schiere, il ferro e gli ornamenti delle tipologie | accettato |
 | [0319](0319-le-carte-di-prima-nella-rigenerazione-dal-seme.md) | Le carte di prima nella rigenerazione dal seme: un'eccezione locale alla parentela | accettato |
 | [0320](0320-le-regole-dei-tasselli-sulle-lettere.md) | Le regole dei tasselli sulle lettere: la porta del pianerottolo, la stanza che ha da dove entrare, il solaio, prima dell'onda | accettato |
+| [0321](0321-il-passante-sotto-l-anello.md) | Il passante sotto l'anello: la riga fissa di ogni linea, le cuciture che il mondo alimenta | accettato |
 
 Modello: copia un ADR esistente, numero successivo; nella riga qui solo il titolo e lo stato in poche parole (es. `accettato`, `sostituito da NNNN`).

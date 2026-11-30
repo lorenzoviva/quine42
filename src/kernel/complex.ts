@@ -35,7 +35,7 @@ import { CONTRADICTORY_START, DX, DY, DZ, waveBytes, WfcSolver } from '../mj/wfc
 import { WAVE_WHY, waveWhy, waveWhyText } from './wavewhy';
 import { hash32, hashStr, Rng } from './rng';
 import type { FileMap } from './types';
-import { BAY, BRICK_VPT, MASSING_ROLES, STOREY, brickSetErrors, goes, reachedBays, sidesMeet, stacks, stretchVoxels, structuralSet, transform, underSetErrors, walkable, type Brick, type BrickProp, type BrickSet, type BrickSetSpec, type Fabric, type Pattern } from './bricks';
+import { BAY, BRICK_VPT, MASSING_ROLES, STOREY, brickSetErrors, goes, reachedBays, rolesOf, sidesMeet, stacks, stretchVoxels, structuralSet, transform, underSetErrors, walkable, type Brick, type BrickProp, type BrickSet, type BrickSetSpec, type Fabric, type Pattern } from './bricks';
 import { dressProps, type PropPiece, type PropsRun } from './complexprops';
 import { BUILDING_USES, ROOM_USES, builtRole, cellMasks, fabricRecord, type BuildingUse, type FabricRecord, type Masks, type RoomUse } from './brickfabric';
 import { dressFacades, roofComplex, roofPlans, type FacadeRun, type RoofKind, type RoofRun } from './complexpasses';
@@ -43,7 +43,7 @@ import { facadeCoherence, type Coherence } from './coherence';
 import { groundOfForm, walkIn, type Ground } from './forms';
 import { MAX_PLANETS } from './nature';
 import { PIECE_MARK, pieceCode, type UnderPiece } from './undernet';
-import { UNDER_BASE, askWithin, fedFloors, joinUnder, underNetsOf, preparedUnder, programLetters, readUnder, stackUnder, underCut, underInfo, underMasks, undoJoints, type UnderAsk, type UnderInfo, type UnderMassing } from './complexunder';
+import { UNDER_BASE, UNDER_LAYERS, askWithin, exitOpen, fedFloors, joinUnder, ownExits, underNetsOf, preparedUnder, programLetters, readUnder, stackUnder, underCut, underInfo, underMasks, undoJoints, type UnderAsk, type UnderInfo, type UnderMassing } from './complexunder';
 
 // ---------------------------------------------------------------- the format: massings and typologies beside the set (D9)
 
@@ -1128,8 +1128,9 @@ export function assemble(set: BrickSet, m: ComplexMassing, buildings: readonly C
  * What the builder makes, as a number: raised when a change of this file, of the two passes or of the set's reading changes the voxels of a
  * complex, so a form kept before (the page's cache on disk, ADR-0108) is made again; it is in the key of every complex's form (`formKey`).
  */
-// 6 since T614: a core under the top of its stair goes down with the set's segment of a storey (`UnderCore.segment`).
-export const COMPLEX_VERSION = 6;
+// 6 since T614: a core under the top of its stair goes down with the set's segment of a storey (`UnderCore.segment`); 7 since T635: the row
+// of the metro's line fixed for the line, the seams the block's own stairs reach (`UnderMassing.own`).
+export const COMPLEX_VERSION = 7;
 
 /** The milliseconds a complex may take, all its seeds together (the world's longest form, `MAX_FORM_TIME`). */
 export const COMPLEX_TIME = 30_000;
@@ -1546,10 +1547,114 @@ export function weaveUnderground(set: BrickSet, xml: string, m: ComplexMassing, 
     }
     const fabric: Fabric = { set, X: um.X, Y: um.Y, Z: um.Z, at: w.at };
     const cut = underCut(fabric, um, reachedBays);
-    if (!cut.length) return { um, fabric };
+    if (!cut.length) {
+      // The seams as woven (T635): a fed one closed is no way in (the next seed); one closed is no exit, nothing joins it to the next block.
+      const shut = um.exits.map((e) => !exitOpen(fabric, um, e));
+      if (um.exits.some((e, i) => e.fed && shut[i])) {
+        why = 'una cucitura raggiunta dal blocco accanto resta chiusa';
+        continue;
+      }
+      if (shut.some(Boolean)) um.exits = um.exits.filter((_, i) => !shut[i]);
+      // Which seams the block's own stairs reach (T635): only those feed the next block.
+      um.own = ownExits(fabric, um, reachedBays);
+      return { um, fabric };
+    }
     why = `nessuna scala porta in ${cut.length} vani sotto terra (${cut.slice(0, 3).join('; ')})`;
   }
   throw new Error(why || 'il sottosuolo non si tesse in tempo');
+}
+
+// ---------------------------------------------------------------- the underpasses (T635, U3b)
+
+/** The id of the model of an underpass (T635): a form the kernel weaves from the set of the underground of a setting, never a program of models/. */
+export const underpassModelId = (setting: string, net: 'sewer' | 'metro', bays: number): string => `underpass-${setting}-${net}-${bays}`;
+
+/** What an underpass's id says (`underpassModelId`), read without trusting it (ids come from the wire): its setting, network and bays. */
+export function readUnderpassId(id: string): { setting: string; net: 'sewer' | 'metro'; bays: number } | undefined {
+  const m = /^underpass-([a-z0-9-]{1,60})-(sewer|metro)-([1-6])$/.exec(id);
+  return m ? { setting: m[1], net: m[2] as 'sewer' | 'metro', bays: Number(m[3]) } : undefined;
+}
+
+/** What the form of an underpass says (T635): its network and its length in bays, and its underground as a complex's says it (the floors of its two ends fed). */
+export type UnderpassInfo = UnderInfo & { net: 'sewer' | 'metro'; length: number };
+
+/**
+ * The massing of the underground of an underpass (T635): `bays` bays of the network along x, one wide, on its layer (the sewers right under the
+ * street, the metro under them), the earth over and under it; open at both ends, and both ends fed: the next blocks reach them.
+ */
+export function underpassMassing(net: 'sewer' | 'metro', bays: number): UnderMassing {
+  const X = Math.max(1, Math.floor(bays)), Y = 1, Z = UNDER_LAYERS;
+  const z = net === 'sewer' ? 1 : 0;
+  const l = net === 'sewer' ? 'W' : 'G';
+  const letter = (x: number, y: number, zz: number) => (x >= 0 && x < X && y === 0 && zz === z ? l : 'E');
+  return {
+    X,
+    Y,
+    Z,
+    letter,
+    owner: () => -1,
+    stairs: [],
+    manholes: [],
+    exits: [
+      { at: [X - 1, 0, z], side: 0, net, fed: true },
+      { at: [0, 0, z], side: 2, net, fed: true },
+    ],
+    counts: { [l]: X, E: X * (Z - 1) },
+    dug: X,
+    nets: { cellars: 0, sewer: net === 'sewer', metro: net === 'metro' },
+    dropped: [],
+    cores: 0,
+    own: [false, false],
+  };
+}
+
+/** Voxels of the slab over an underpass (T635): as the street's over the bays of a complex, at its ground. */
+const UNDERPASS_SLAB = 2;
+
+/**
+ * The form of an underpass (T635, U3b): the bays of its network woven with the set of the underground of the module (the seed's wave, then two
+ * of its own), the earth of its columns and a slab over them at the ground, as a complex's underground is (`stackUnder`); a body walks it from
+ * either end, which the next blocks reach (`fedFloors`), and the world's cellar rule holds from there (`groundOfForm`). Throws why not.
+ */
+export function buildUnderpass(mod: ComplexModule, files: Record<string, string>, net: 'sewer' | 'metro', bays: number, seed: number, deadline: number = UNDER_TIME): { grid: Grid3; palette: Record<string, PaletteEntry>; info: UnderpassInfo } {
+  const set = underSetOf(mod, files);
+  if (!set) throw new Error(`il modulo ${mod.id} non ha il set del sottosuolo`);
+  const um = underpassMassing(net, bays);
+  const masks = underMasks(set, um);
+  const until = performance.now() + deadline;
+  let why = '';
+  for (let k = 0; k < 3; k++) {
+    if (k > 0 && performance.now() > until) break;
+    const w = weave(set, masks, um.X, um.Y, um.Z, nextComplexSeed(hash32(seed, 4425), k), Math.max(500, until - performance.now()));
+    if (!w.at) {
+      why = `l'onda del passante non si chiude (${w.why ?? 'nessun tentativo'})`;
+      continue;
+    }
+    const fabric: Fabric = { set, X: um.X, Y: um.Y, Z: um.Z, at: w.at };
+    const cut = underCut(fabric, um, reachedBays);
+    if (cut.length || um.exits.some((e) => !exitOpen(fabric, um, e))) {
+      why = cut.length ? `il passante non si percorre (${cut.slice(0, 2).join('; ')})` : 'una testa del passante resta chiusa';
+      continue;
+    }
+    const colours = new Colours();
+    const code = (key: string, name: string, colour: string) => colours.code(key, name, colour);
+    // The slab: the colour of the earth of the set (its brick's topmost voxel), as the ground over it.
+    const earth = set.patterns.find((q) => rolesOf(q).includes('E'));
+    let ch = '';
+    if (earth) for (let i = 0; i < earth.voxels.cells.length && !ch; i++) if (earth.voxels.cells[i]) ch = set.alphabet[earth.voxels.cells[i]];
+    const slab = code(`under:${ch || 'E'}`, set.spec.letters[ch]?.name ?? 'terra', set.spec.letters[ch]?.color ?? '6b5a45');
+    const X = um.X * BAY, Y = um.Y * BAY;
+    const surface: Grid3 = { X, Y, Z: UNDERPASS_SLAB, cells: new Uint8Array(X * Y * UNDERPASS_SLAB).fill(slab), alphabet: colours.alphabet, log: [], epoch: 0 };
+    const grid = stackUnder(surface, fabric, um, code);
+    const fed = fedFloors(fabric, um);
+    const ground = groundOfForm(grid, colours.palette, BRICK_VPT, UNDER_BASE, fed);
+    if (!ground.hole) {
+      why = 'la regola delle cantine non regge dai due capi';
+      continue;
+    }
+    return { grid: { ...grid, alphabet: colours.alphabet }, palette: colours.palette, info: { ...underInfo(um, [], fed), net, length: um.X } };
+  }
+  throw new Error(why || 'il passante non si tesse in tempo');
 }
 
 /** The bays of the ground storey a mouth of an underground opens on (T612, `mouthAllowed`): they wear no variant of their brick. */

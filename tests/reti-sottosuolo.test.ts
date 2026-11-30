@@ -174,12 +174,12 @@ describe('la griglia del sottosuolo dal pezzo (T613)', () => {
 
 describe('la regola per rete: una cucitura che il blocco accanto raggiunge (T613)', () => {
   it('la fogna di un lotto senza scala sua si scava dalla cucitura, il cammino e la regola delle cantine partono da lì; senza, non c’è', () => {
-    // Seed 5 of the lot has no cellar: with the seam east fed and no stair of its own, the sewer is the next block's.
-    const fed = buildComplex(mod, mf, 'lot', 5, { net: { sewer: [0, 2], fed: { sewer: [0] } } });
+    // Seed 1 of the lot finds no service stair of its own (T635: fed or not, the same stairs): with the seam east fed, the sewer is the next block's.
+    const fed = buildComplex(mod, mf, 'lot', 1, { net: { sewer: [0, 2], fed: { sewer: [0] } } });
     const u = fed.info.under!;
     expect(u).toBeDefined();
     expect(u.nets.sewer).toBe(true);
-    expect(u.stairs).toEqual([]);
+    expect(u.stairs.filter((st) => st.kind === 'service')).toEqual([]);
     expect(u.edges?.find((e) => e.side === 0)).toMatchObject({ net: 'sewer', fed: true });
     expect(u.fed!.length).toBeGreaterThan(0);
     expect(fed.info.proof.under).toMatchObject({ cellar: true, missing: [] });
@@ -187,7 +187,7 @@ describe('la regola per rete: una cucitura che il blocco accanto raggiunge (T613
     expect(groundOfForm(fed.grid, fed.palette, 16, UNDER_BASE, u.fed).hole).toBeDefined();
     expect(groundOfForm(fed.grid, fed.palette, 16, UNDER_BASE).hole).toBeUndefined();
     // Without the seam fed, the same lot digs nothing of the sewer and says the network renounced.
-    const alone = buildComplex(mod, mf, 'lot', 5, { net: { sewer: [0, 2] } });
+    const alone = buildComplex(mod, mf, 'lot', 1, { net: { sewer: [0, 2] } });
     expect(alone.info.under?.nets.sewer ?? false).toBe(alone.info.under?.stairs.some((s) => s.kind === 'service') ?? false);
     const none = buildComplex(mod, mf, 'lot', 2, { net: { sewer: [0, 2] } });
     expect(none.info.renounced).toEqual(['sewer']);
