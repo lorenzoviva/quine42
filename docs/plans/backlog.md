@@ -6383,7 +6383,7 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Esito: implementato R4 (il fondale, ADR-0259, kernel 0.10.35): letto opaco a strati sotto acqua nuotabile trasparente (`SEA_MAT.clear`, `waterAlpha`, parità worker byte per byte; lava opaca e `Hills` invariati), `Kernel.bedAt`/`bedLevelAt`/`bedStratumAt`, `WaterWorld.bed`, strati secche/porto, posto `underwater` del Cartografo con `below` senza bloccare la superficie, e `ChunkView.bed` server → client validato con `readRelief` e `bed <= relief` (sicurezza: nessun nuovo messaggio client → server né API Lua, generatore Lua mai esposto ai client). Manca solo la verifica visiva nel browser; nota: `tests/site-video.test.ts` nella suite completa è fallito per `ENOSPC` su disco `C:` (2,1 GB liberi), estraneo al task.
 
 ### T481 · R5 · Immergersi (riga 8 di T459) — `da fare`
-- Pipeline: claude · sforzo extra · stima 5% · priorità 4
+- Pipeline: claude · sforzo extra · stima 5% · approvato · priorità 4
 - Step: 45
 - Dipende da: T480
 - Contesto: § 3.3; l'ossigeno di T446.
@@ -6398,7 +6398,7 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Esito: implementata la primitiva degli automi cellulari (A0 di T459, D3: `flow` a 2 celle/casella per lato, `wind`, `diffuse`, `table`, `rules` su `Stepper`) con carico statico fisso a 2.0 ms/tick (48.000 celle/automa), compito `physics.automaton` del Fisico e Referente, API Lua `world.field` / `world.field_add`, fermo su `pace: hold`, ADR-0254, glossario, documentazione, versione kernel `0.10.30` e test completi (`typecheck`, `npm test` 302/302, `build` verdi); non è provata una chiamata reale a Gemini (solo `MockAiModels` offline) e il rendering dei campi resta ai passi A1/A2; sicurezza: registrata e coperta V-048 in `docs/sicurezza/registro.md`, `tools/sicurezza/catalogo.mjs` e `tests/sicurezza/automi.test.ts` (tetti per chiamata/tick di `world.field_add`, copie fresche di `world.field`, rifiuto sui client specchio e per non-master, limiti statici e nodi ammessi per `rules`).
 
 ### T483 · A1 · L'acqua che scorre (riga 10 di T459) — `da fare`
-- Pipeline: claude · sforzo extra · stima 5% · priorità 4
+- Pipeline: claude · sforzo extra · stima 5% · approvato · priorità 4
 - Step: 45
 - Dipende da: T475, T482
 - Contesto: § 5.2; D3: `flow` a due celle per lato di casella, il passo stabile a quella risoluzione (§ 1.5), il frame misurato nel browser.
@@ -7374,7 +7374,7 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Esito: rimossi i 7 numeri di task residui da `AGENTS.md` (57 986 byte ≤ 60 KiB, `docs/panoramica.md` invariata per 6A), aggiunti i controlli in `tools/documenti/livelli.ts`, `tools/documenti/mappa.ts` e `tests/documenti.test.ts` (niente task nel nucleo con `TASK_REF`, link di tutti i documenti di livello 2 e dei 104 file di livello 3 con `coreLinkProblems`/`level3LinkProblems`, quadro misurato in caratteri e righe con `QUADRO_LIMITS` 10 000/75 e `quadroProblems`, link di `docs/adr/README.md` e rimandi di `stato.md`), riparati i 3 link rotti di livello 3 (`docs/design/sito/README.md`, `docs/sicurezza/audit-2026-11-2.md`), sostituito `docs/architettura/stato.md` col rimando a quadro/fasi/backlog/archivio, ridotto `docs/README.md` a mappa e archivio storico (21 → 11,8 KiB), asciugato `docs/adr/README.md` a titoli reali H1 e stato in poche parole (147,6 → 40,4 KiB, 312 ADR in ordine con 3 colonne integre), scritto ADR-0312 (aggiornati ADR-0266, `docs/design/documentazione.md`, `docs/pipeline/orchestra.md`, `docs/pipeline/quadro.md`); `tests/documenti.test.ts` (24/24), `mappa.ts`, `turno typecheck` e suite intera in `turno test` con `vitest v4.1.12` locale 368/368 file verdi (4 739 passati, 1 saltato; `npm test` nudo pesca `vitest v2.1.4` dal livello superiore del worktree); committato su `task/T582` (`7dcfa1c6`); nulla di mancante o non provato (browser non richiesto).
 
 ### T583 · P6 (D/T524): la prova di graphify sul codice del kernel, per gli agenti della pipeline — `da fare` (dipende da T580)
-- Pipeline: claude · sforzo max · stima 2% · priorità 3
+- Pipeline: claude · sforzo max · stima 2% · approvato · priorità 3
 - Step: —
 - Contesto: risposta 4A dell'autore (28/11), col permesso di installarlo **in un ambiente a parte** (ADR-0045). Precisazione dell'autore: il grafo dell'universo esiste già ed è del kernel (`src/kernel/graph.ts`), qui si parla **solo del grafo del codice** (chi chiama chi nel kernel e nel resto del repository) **per gli agenti della pipeline**, nessun legame col Concilio. Gli agenti in parallelo lavorano in worktree separati: la prova dice anche dove sta il grafo (uno per worktree, rigenerato, o uno del base che invecchia) e come lo leggono i task senza un hook condiviso in `.claude/settings.json`.
 - Cosa fare: la riga P6 dello studio: graphify installato fuori dal progetto, solo codice, offline (`GRAPHIFY_BACKEND=none`), su una copia; tre task chiusi rifatti con e senza il rapporto del grafo, token e tempi; la decisione nell'ADR-0045 o in uno nuovo, come domanda all'autore in `docs/pipeline/domande/T583.md`.
@@ -7593,7 +7593,7 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 
 
 ### T635 · U3b La cucitura sotto l'anello fra due complessi vicini — `da fare`
-- Pipeline: claude · sforzo high · stima 4% · priorità 1
+- Pipeline: claude · sforzo high · stima 4% · approvato · priorità 1
 - Step: 44
 - Contesto: resto di U3 nell'esito di T613 (`dossier T613`, ADR-0316, riga U3 del § 7 di `docs/design/sottosuolo-a-blocchi.md`): la regola per rete è provata offline ma il mondo non dà ancora `fed`.
 - Cosa fare: la cucitura sotto l'anello fra due complessi vicini; il cammino da una forma all'altra sotto terra; la riga della linea della metropolitana fissata per linea; `fed` dato dal mondo e tolto rifacendo la forma accanto. Versione del kernel come ADR-0136.
@@ -7658,7 +7658,7 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Esito: T592 fuso in task/T603: censimento del glossario rigenerato, ADR-0296 resta la riparazione dei terreni e i rimandi di T592 vanno ad ADR-0297, kernel 0.12.8 (package.json, version.ts, universe.json, ADR-0297); suite 351/351 e typecheck verdi; niente browser (T592 era già verificato); sicurezza: nessuna superficie nuova.
 
 ### T604 · In multigiocatore le rune generate per terra non arrivano ai client (senza `pos`) — `da fare`
-- Pipeline: claude · sforzo high · stima 3% · priorità 3
+- Pipeline: claude · sforzo high · stima 3% · approvato · priorità 3
 - Step: 45
 - Contesto: trovato da T600 e non corretto: in una partita di molti le rune che il mondo genera per terra non arrivano ai client sottili, perché non hanno `pos` (il filo le scarta o il client non sa dove disegnarle). Nasce da T600: `dossier T600`, `traccia T600`. Regola 8f: ciò che esce è un elenco.
 - Cosa fare: trovare dove le rune per terra perdono la posizione nel passaggio al client (`src/session/`, lo specchio del kernel), dar loro la posizione che hanno nel mondo senza far uscire campi non nominati; un test del filo che un client sottile riceva e veda le rune per terra come il server.
@@ -7842,7 +7842,7 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 
 
 ### T626 · A1 La rotta dell'assistente dell'editor (`POST /api/assistant`) — `da fare`
-- Pipeline: claude · sforzo high · stima 3% · priorità 3
+- Pipeline: claude · sforzo high · stima 3% · approvato · priorità 3
 - Contesto: D/T521 chiusa dall'autore il 30/11 con tutti i consigli (`domande/T521.md`): 1A solo la chiave OpenRouter del giocatore (da soli sul PC anche le chiavi dell'autore), niente A7 per ora, la via B (crediti del sito) quando i pagamenti saranno accesi; 2A Flash predefinito, Opus forte, Sonnet e Haiku aggiunti; 3A codice in testo + foto 3/4, niente cattura della pagina; 4A sostituzioni in un diff a pezzi, compilate prima; 5A il codice di adesso + domanda e spiegazione di prima. Studio `docs/design/assistente-editor.md` (§ 3-12); nasce da T521: `dossier T521`.
 - Cosa fare: la riga A1 del § 12: la rotta `POST /api/assistant` col corpo rifatto da campi nominati e i loro tetti (§ 11.2), il prompt costruito dal server (nucleo dello Scultore, sezione del mestiere da `specialtyOf`, sezione nuova `universe/prompts/agents/sculptor/editor.md`, dal seme; § 7), la via A in produzione (`gate.forward` con `[who.id]`, mai `withServerKey`, 402 senza chiave; § 3) e la via B nel plugin di Vite (Gemini a `GeminiGate`, Claude ad `AnthropicGate`, altrimenti OpenRouter), `provider.zdr` e `data_collection: 'deny'`, il ritmo per account (regola 8e), `gate`, l'elenco delle rotte del server di produzione e la CSP, 404 con `laboratori` spento (§ 9); ADR che aggiorna ADR-0169; voci nel registro della sicurezza per ciò che i test non chiudono.
 - Test: offline, anche `tests/sicurezza/` (senza chiave 402, con la chiave di un altro mai, campi in più scartati, tetti, ritmo, 404 senza laboratori, nessun adattatore nel `dist/` dei laboratori); suite intera e typecheck coi turni.
@@ -7851,7 +7851,7 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Dipende da: T521
 
 ### T627 · A2 Sonnet 5.5 e Haiku 5.5 nell'elenco di OpenRouter — `da fare`
-- Pipeline: claude · sforzo medium · stima 1% · priorità 3
+- Pipeline: claude · sforzo medium · stima 1% · approvato · priorità 3
 - Contesto: D/T521 chiusa dall'autore il 30/11 con tutti i consigli (`domande/T521.md`): 1A solo la chiave OpenRouter del giocatore (da soli sul PC anche le chiavi dell'autore), niente A7 per ora, la via B (crediti del sito) quando i pagamenti saranno accesi; 2A Flash predefinito, Opus forte, Sonnet e Haiku aggiunti; 3A codice in testo + foto 3/4, niente cattura della pagina; 4A sostituzioni in un diff a pezzi, compilate prima; 5A il codice di adesso + domanda e spiegazione di prima. Studio `docs/design/assistente-editor.md` (§ 3-12); nasce da T521: `dossier T521`.
 - Cosa fare: la riga A2 del § 12: Sonnet 5.5 e Haiku 5.5 in `OPENROUTER_MODELS` seguendo `docs/guide/nuovo-modello.md` (id fissi, endpoint letti, `zdr` di ogni endpoint, `response_format`, `cacheSystem`, la risoluzione delle immagini, i prezzi in `prices.ts`); dire ciò che lo studio non ha provato (la risoluzione delle immagini su OpenRouter, gli endpoint a ritenzione zero).
 - Test: offline (elenco, prezzi, corpo della richiesta); suite intera e typecheck coi turni.
@@ -7921,7 +7921,7 @@ Nota (D/T521): A7, l'assistente coi crediti del sito sulla chiave del server con
 - Esito: merge di T618 committato (`9f6e8170`): kernel 0.13.3 in `version.ts`, `package.json` e `universe/universe.json`; ADR di T618 da 0313 a 0315 coi rimandi in `AGENTS.md`, README degli ADR, glossario, `strutture-modulari.md` e README della prova pagata; `buildComplex` tiene `under` (T612) ed `explain` (T618); `wavewhy.ts` nell'indice dei dettagli accanto a `complexunder.ts`; test nuovo in `onda-motivo.test.ts`: `waveWhy` non dice nulla sulle masse del seme di neapolis (lotti di più edifici di T615) né sul sottosuolo del blocco (T612), ed `explain` lascia uguale il complesso del lotto col suo sottosuolo; `COMPLEX_VERSION` resta 4; censimento del glossario rigenerato; nessun testo perso; suite intera 370 file, 4759 verdi e 1 saltato (col vitest del progetto), typecheck verde; non provato: le chiamate vere all'Architetto col motivo nuovo; il sottosuolo non dice il suo motivo (il programma è del seme, il collaudo di una massa lo salta); mancano `integra T633` e `integra T618`; sicurezza: nessuna superficie nuova.
 
 ### T634 · Le regole dei tasselli nel prompt dell'Architetto (D3 B di T596) — `da fare`
-- Pipeline: claude · sforzo high · stima 4% · priorità 1
+- Pipeline: claude · sforzo high · stima 4% · approvato · priorità 1
 - Step: 44
 - Contesto: proposta nell'esito di T618 (`dossier T618`, `dossier T596`, README di `lab/strutture-modulari/prova-pagata/`): `waveWhy` ha trovato le regole che fanno cadere le masse (la porta del pianerottolo `q` `k` `j` opposta alla rampa `Q` `K` `J`, la stanza d'angolo verso un altro edificio, la stanza del pian terreno con qualcosa sopra).
 - Cosa fare: scrivere queste regole nel prompt e nella guida dell'Architetto; quelle controllabili sulle lettere anche nel kernel prima dell'onda, come `turretErrors`, col motivo che torna all'Architetto; poi una prova pagata piccola (< 1 $ API) su `neapolis` e `orichalcum`, coi risultati nel README della prova. Versione del kernel come ADR-0136.
@@ -7951,3 +7951,13 @@ Nota (D/T521): A7, l'assistente coi crediti del sito sulla chiave del server con
 - Quando è fatto: merge committato, kernel 0.13.6, nessun testo perso, suite intera verde; poi `integra T637`, `integra T636`, `integra T616`.
 - Dipende da: T614
 - Esito: merge di T636 sopra T614 (`24ce9fa1`), kernel 0.13.6 ovunque; in `AGENTS.md` sia `underPremises` (ADR-0317) sia gli ornamenti (ADR-0318), l'indice delle strutture modulari corretto a 0318; masse a schiera di T616 col sottosuolo di T614 (`under-lot`/`under-block`), manifest di `bricks.steampunk` rigenerato con `tools/bricks/scrivi.ts` e premesse del sottosuolo presenti (`--check` verde); `complex.test.ts` col lotto steampunk a 6 strati più il sottosuolo; `orichalcum.test.ts` corretto per la base del sottosuolo (cammino dalla strada come `proveComplex`, porte e ornamenti sopra la base); censimento rigenerato con lo script; neapolis e aurora identiche voxel per voxel e nella tavolozza in 48 combinazioni; suite intera 373 file verdi (`node node_modules/vitest/vitest.mjs run` nel turno), typecheck verde; nessun testo perso; restano `integra T637`, `integra T636`, `integra T616`; non provato: browser (non richiesto); sicurezza: nessuna superficie nuova.
+
+### T638 · `npm run genera -- --porta`: le carte migliori di un universo di prima nel nuovo, prima della Genesi — `da fare`
+- Pipeline: claude · sforzo high · stima 5% · approvato · priorità 0
+- Step: 44
+- Contesto: l'autore (30/11 11:10) rigenera dal seme neapolis, poi orichalcum, sidera e aurora sui 22,54 $ API rimasti (scadono l'1/12), e chiede di «portarsi dietro le creazioni più belle». Gli universi di oggi sono del contratto 0.12 (radice 0.12), quelli nuovi del 0.13: `kin`/`bring` (ADR-0170, `server/bring.ts`, `Kernel.bringCards`, `src/kernel/bring.ts`) accettano solo i parenti dello stesso contratto, e `npm run genera` non porta carte. Gli universi vecchi saranno spostati dall'orchestratore in `universes/<nome>-012/` (es. `neapolis-012`), coi loro repository intatti. È urgente: la generazione aspetta questo task (termine 14:00 CET, poi parte senza).
+- Cosa fare: in `tools/generazione/genera.ts` un'opzione `--porta <universo>[,<universo>…] [--voto <n>]` (predefinito 6) valida solo per un universo che non ha avuto la Genesi: dopo `create` e prima della Genesi sceglie dalle librerie dei vecchi le voci con una carta (`card`, cioè fatte dallo Scultore da 0.5.6) e voto dell'Artista ≥ n, classi dei modelli piccoli e riusabili (mobili, piante e copertura, rocce, veicoli, figure, animali, bracci, suoni; **niente strutture né edifici**, che le strutture modulari sostituiscono; niente parti da sole), al più `ai.maxModels`/2 o un `--porta-max`; le porta con la stessa via di `Kernel.bringCards` (`broughtEntry`, `ProgramChecker`, i doppioni, le parti incluse di ADR-0243, un commit del kernel dei soli `models/`), con un controllo di parentela allentato **solo** per questo strumento locale (stessa era `X`, contratto di partenza ≤ quello del kernel, il programma portato al contratto di oggi con le migrazioni o `portProgram` dove serve), mai nelle rotte del server (`bring.ts` resta com'è). Stampa quante carte per classe e quanto voto medio; `--prova` le elenca senza scrivere. Test offline su due universi di prova (contratto 0.12 → 0.13): carte prese, strutture escluse, voto rispettato, nulla portato a un universo che ha già la Genesi. ADR breve (eccezione locale alla parentela per la rigenerazione dal seme), `abbonamenti.md`, `comandi.md`, glossario se serve; kernel di Z solo se tocchi `src/kernel/`. Non lanciare la generazione vera (spende): una `--prova` sui veri `universes/neapolis-012` → neapolis di prova in una cartella temporanea (`--universi`), offline, va bene e i numeri vanno nell'esito.
+- Test: suite intera e typecheck coi turni (`node node_modules/vitest/vitest.mjs run`).
+- Browser: no.
+- Quando è fatto: `npm run genera -- neapolis --tema moderno --partita multigiocatore --porta neapolis-012` porta le carte buone prima della Genesi, e il generatore della pipeline può passarla (`comando` in `config.json` con `{porta}` se la voce di `generazione` ha `porta`; senza, invariato).
+- Dipende da: —
