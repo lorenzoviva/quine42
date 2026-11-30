@@ -7756,7 +7756,7 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Dipende da: T596.
 - Esito: `encodePng` comprime davvero (filtri per riga e deflate puro, anche nel browser): la tavola di un isolato passa da 17 MB a ~320 KB. `views` resta sotto `VIEW_BYTES` (1 MB, metà di `MAX_BODY`) e dimezza la tavola se non basta. Test su un complesso e su una Gargantuesca di rumore in `tests/png.test.ts`; kernel 0.12.16; suite 361/361 file e typecheck verdi. Non provato: una chiamata vera all'Artista con un complesso (il 413 assente è provato solo offline). Sicurezza: nessuna superficie nuova, il corpo dei varchi non cambia.
 
-### T620 · L'ambientazione detta in universe.json — `da fare`
+### T620 · L'ambientazione detta in universe.json — `fatto` (`41d7eac7`)
 - Pipeline: claude · sforzo high · stima 3% · approvato · priorità 1
 - Step: 44
 - Contesto: D5 di T596, A (l'autore il 29/11 la considera risolta con la risposta su orichalcum steampunk di D1): il tema di `orichalcum` non è più identico a quello del seme, `complexModuleOf` non ne riconosce l'ambientazione e coi complessi accesi non avrebbe complessi. Nasce da T596: `dossier T596`. Prima della rigenerazione dal seme (termine 30/11 22:00 CET).
@@ -7765,6 +7765,7 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Browser: no.
 - Quando è fatto: come sopra; suite e typecheck verdi.
 - Dipende da: T596.
+- Esito: `universe.json → setting` (ambientazione dei complessi): scritto dalla Genesi coi complessi, dalla migrazione 0.12 → 0.13 per gli universi di prima (dal nome o dal titolo del tema: orichalcum → steampunk, neapolis e aurora dal nome, sidera nessuna), scelto dal master (`Kernel.setSetting`/`complexSettings`, riga «Ambientazione» della console); `complexModuleOf` lo legge prima del nome e del tema; contratto 0.13, kernel 0.13.0, ADR-0305; corretto `PROGRAM_STEPS` per le carte fatte a mano di 0.12; `tests/ambientazione.test.ts` e i test delle migrazioni aggiornati; suite 361/361 e typecheck verdi. Non provato: la riga della console nel browser. Conflitto atteso all'integrazione con T597/T622 (kernel 0.12.16) e sul numero ADR-0305. Sicurezza: nessuna superficie nuova (il campo non va ai client, nessuna rotta, niente a Lua).
 
 ### T621 · Integrare T581 (i dettagli in un file per sottosistema) — `da fare`
 - Pipeline: neon · sforzo high · stima 2% · approvato · priorità 1
