@@ -73,7 +73,7 @@ Le tipologie nuove si vedono addosso agli edifici, insieme a quelle del seme coi
    opposto a `V`. La prova per esclusione sulla stessa massa: con la terrazza oltre `T` l'onda si chiude, altrove no. Ora il kernel lo dice
    prima dell'onda, vano per vano (`turretErrors`), e il prompt lo chiede. Al secondo giro le masse col torrino sono entrate.
 
-## Il giro delle regole dei tasselli (T634, ADR-0319, kernel 0.13.7)
+## Il giro delle regole dei tasselli (T634, ADR-0320, kernel 0.13.7)
 
 Le regole che `waveWhy` ha trovato (T618) sono ora nel prompt e nella guida dell'Architetto e nel collaudo, sulle lettere, prima
 dell'onda (`bayErrors`): la porta del pianerottolo `q` `k` `j` solo sul lato opposto alla rampa, e lì una stanza dello stesso edificio (mai
@@ -115,7 +115,7 @@ npx vite-node lab/scripts/strutture-prova-pagata.ts -- --solo-masse --guida seme
   iniziali sono contraddittorie»: la corte di `neapolis`, e il primo tentativo delle file di `orichalcum` (poi entrato). Da T618 (ADR-0315)
   il collaudo dice i vani che contraddicono l'onda: nelle file la porta del pianerottolo (`q` `k` `j`) dà sull'aria, perché sta sul lato
   opposto alla rampa, come nel torrino; nella corte la stanza d'angolo `B` si aprirebbe solo verso il nucleo e un altro edificio
-  (`tests/onda-motivo.test.ts`). Da T634 (ADR-0319) le due masse si fermano prima dell'onda, sulle lettere, e il prompt dice le regole:
+  (`tests/onda-motivo.test.ts`). Da T634 (ADR-0320) le due masse si fermano prima dell'onda, sulle lettere, e il prompt dice le regole:
   vedi sopra il giro delle regole.
 - **Il collaudo tesse solo il seme 1.** Due semi della massa delle officine di `orichalcum` non si tessono in nessuno dei quattro tentativi
   (e uno della prima massa delle file). Nel mondo quel complesso non nascerebbe.

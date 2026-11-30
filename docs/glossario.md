@@ -1248,7 +1248,7 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 
 ### Regole dei tasselli sulle lettere
 - **Inglese**: `bayErrors`, `stairFeetOf`, `turretErrors`
-- **Definizione**: ciò che l'onda del set non può mai chiudere, letto sulle lettere di una massa prima dell'onda, vano per vano, uguale nei tre set del seme: la porta del pianerottolo (`q` `k` `j`, e del torrino `T`) sta solo sul lato opposto alla rampa, e lì non c'è aria (se non dove una scala esterna del set può stare sotto), una rampa né un altro edificio; ogni stanza ha da dove entrare; sopra una stanza, un portico e la cima del nucleo un solaio, e il nucleo sale coi suoi segmenti. Nel collaudo di una massa che si tesse, su ogni seme di prova; il motivo torna all'Architetto (T596, T634, ADR-0319).
+- **Definizione**: ciò che l'onda del set non può mai chiudere, letto sulle lettere di una massa prima dell'onda, vano per vano, uguale nei tre set del seme: la porta del pianerottolo (`q` `k` `j`, e del torrino `T`) sta solo sul lato opposto alla rampa, e lì non c'è aria (se non dove una scala esterna del set può stare sotto), una rampa né un altro edificio; ogni stanza ha da dove entrare; sopra una stanza, un portico e la cima del nucleo un solaio, e il nucleo sale coi suoi segmenti. Nel collaudo di una massa che si tesse, su ogni seme di prova; il motivo torna all'Architetto (T596, T634, ADR-0320).
 - **Dove vive**: `src/kernel/massing.ts`
 - **Da non usare**: «vincoli» da solo
 - **Fermo**: nessuno.

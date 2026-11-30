@@ -1,4 +1,4 @@
-# ADR-0319 — Le regole dei tasselli sulle lettere, prima dell'onda
+# ADR-0320 — Le regole dei tasselli sulle lettere, prima dell'onda
 
 - **Stato**: accettato
 - **Data**: 2026-11-30

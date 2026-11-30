@@ -312,7 +312,7 @@ const COVERED = new Set([...'HBPjJ']);
 const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const;
 
 /**
- * The bays the wave of the set can never close on, read on the letters before it (T634, D3 B of T596, ADR-0319: what `waveWhy` found,
+ * The bays the wave of the set can never close on, read on the letters before it (T634, D3 B of T596, ADR-0320: what `waveWhy` found,
  * T618, ADR-0315), the same in the three sets of the seed, so never a massing that weaves (`tests/massing.test.ts`):
  * - **the landing's door** (`q` `k` `j`, as the turret's, `turretErrors`): only on the side of the landing away from its flights (`Q` `K`
  *   `J`), so the bay there on the same layer is never the air (unless an outdoor stair of the set may stand under it,
