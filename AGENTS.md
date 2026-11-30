@@ -4,7 +4,7 @@
 > Leggi questo file e `docs/` prima di qualsiasi lavoro. Ogni decisione architetturale va
 > registrata qui **e** in un ADR in `docs/adr/` (stesso commit).
 > **Questo file è il nucleo** (livello 2); il quadro in due pagine è [`docs/panoramica.md`](docs/panoramica.md) (livello 1, da leggere per primo),
-> i sottosistemi sono in `docs/architettura/<nome>.md` (indice: [`docs/architettura-dettagli.md`](docs/architettura-dettagli.md), livello 3; ogni `→ <nome>.md` porta lì; ADR-0120, ADR-0266, ADR-0310).
+> i sottosistemi sono in `docs/architettura/<nome>.md` (indice: [`docs/architettura-dettagli.md`](docs/architettura-dettagli.md), livello 3; ogni `→ <nome>.md` porta lì; ADR-0120, ADR-0266, ADR-0311).
 
 ## Visione in breve
 
@@ -28,7 +28,7 @@ Design doc originale: [`docs/design.md`](docs/design.md). Decisioni: [`docs/adr/
 
 ## Regole inviolabili
 
-Ogni regola dice la norma, con le sue eccezioni, in al più 600 caratteri (`tests/documenti.test.ts`); le funzioni, i file e i casi sono nel file di `docs/architettura/` dopo la `→` (indice: [`docs/architettura-dettagli.md`](docs/architettura-dettagli.md); ADR-0303, ADR-0310).
+Ogni regola dice la norma, con le sue eccezioni, in al più 600 caratteri (`tests/documenti.test.ts`); le funzioni, i file e i casi sono nel file di `docs/architettura/` dopo la `→` (indice: [`docs/architettura-dettagli.md`](docs/architettura-dettagli.md); ADR-0303, ADR-0311).
 
 0. **Niente meta-gioco dentro il mondo** (ADR-0025): i principi del Concilio (`src/kernel/fourthwall.ts`)
    vanno con ogni richiesta; ciò che rompe la quarta parete (anche travestito da leggenda: la piazza che riporta
@@ -303,4 +303,4 @@ La procedura, con gli snippet per spostarsi nelle stanze, è in [`docs/architett
 - Nuova decisione chiusa (ADR-0157): una riga di `CENSUS` con `via: 'decide'` e la sua manopola, `Council.decide` con la regola di oggi in `rule` (il pavimento e la risposta dei modelli locali), uno stato scritto dal kernel con soli dati del mondo.
 - **La versione del kernel** (ADR-0136): `X.Y.Z` = era, contratto, incremento, in `src/kernel/version.ts` (`KERNEL_VERSION`) e in `package.json`, uguali. Chi cambia `src/kernel/` sale di `Z` se gli universi della stessa `X.Y` restano buoni, di `Y` (e `Z` a 0) se cambia il contratto (formati, senso di una primitiva, regole del terreno, caso): un contratto nuovo vuole un universo nuovo. `universe.json → kernel` lo scrive il kernel, con `kernels`, l'intervallo dei contratti su cui l'universo gira (ADR-0152); un universo fuori intervallo resta in piedi con il guasto `universe:kernel` e **si legge soltanto** (ADR-0156): niente arriva al suo repository e il Concilio usa i modelli locali, ma un universo che le migrazioni portano nell'intervallo non lo è. Le migrazioni da un `X.Y` al successivo stanno solo in `src/kernel/migrations.ts`: pure, deterministiche, i piani dei luoghi idempotenti; un caricamento migra e poi prende il seme (`prepareUniverse`); ogni lettura accetta anche i campi di prima. L'elenco delle migrazioni e il resto → `stack.md`.
 - Prima di consegnare: `npm test` e `npm run typecheck` verdi.
-- Un sottosistema nuovo o cambiato si descrive in `docs/architettura/<nome>.md` (con la sua riga nell'indice `docs/architettura-dettagli.md`, ADR-0310); qui una riga nell'indice (≤ 300 caratteri, ADR-0120, ADR-0266). I livelli (ADR-0266): un sottosistema nuovo ha anche il suo link nella panoramica, una regola inviolabile nuova o cambiata la sua riga, un documento nuovo in cima a `docs/` il suo livello in `DOC_LEVELS`; la panoramica non dice versioni né task (`tests/documenti.test.ts`; la mappa: `npx vite-node tools/documenti/mappa.ts`). Il nucleo sta entro 60 KB, a cricchetto (ADR-0303): il tetto lo abbassano solo i task della catena di ADR-0266 e nessuno lo alza, e chi ha bisogno di spazio sposta il «come» nei dettagli; una regola inviolabile sta in 600 caratteri.
+- Un sottosistema nuovo o cambiato si descrive in `docs/architettura/<nome>.md` (con la sua riga nell'indice `docs/architettura-dettagli.md`, ADR-0311); qui una riga nell'indice (≤ 300 caratteri, ADR-0120, ADR-0266). I livelli (ADR-0266): un sottosistema nuovo ha anche il suo link nella panoramica, una regola inviolabile nuova o cambiata la sua riga, un documento nuovo in cima a `docs/` il suo livello in `DOC_LEVELS`; la panoramica non dice versioni né task (`tests/documenti.test.ts`; la mappa: `npx vite-node tools/documenti/mappa.ts`). Il nucleo sta entro 60 KB, a cricchetto (ADR-0303): il tetto lo abbassano solo i task della catena di ADR-0266 e nessuno lo alza, e chi ha bisogno di spazio sposta il «come» nei dettagli; una regola inviolabile sta in 600 caratteri.

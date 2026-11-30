@@ -278,7 +278,7 @@ export function detailIndexEntries(details: string): DetailIndexEntry[] {
 }
 
 /**
- * Everything wrong with the split details (P4 of T524, ADR-0310): index anchors and `docs/architettura/*.md` files must match 1-to-1,
+ * Everything wrong with the split details (P4 of T524, ADR-0311): index anchors and `docs/architettura/*.md` files must match 1-to-1,
  * every anchor line must link to its file so old `architettura-dettagli.md#<id>` links still lead there, and no link may be broken.
  */
 export function detailProblems(root: string): string[] {

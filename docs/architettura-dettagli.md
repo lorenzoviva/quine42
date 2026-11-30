@@ -1,6 +1,6 @@
 # Architettura nel dettaglio — QUINE42
 
-> **Indice del livello 3** ([ADR-0120](adr/0120-agents-nucleo-e-dettagli.md), [ADR-0266](adr/0266-la-documentazione-a-livelli.md), [ADR-0310](adr/0310-i-dettagli-in-un-file-per-sottosistema.md)): ogni sottosistema ha il suo file in `docs/architettura/<nome>.md`,
+> **Indice del livello 3** ([ADR-0120](adr/0120-agents-nucleo-e-dettagli.md), [ADR-0266](adr/0266-la-documentazione-a-livelli.md), [ADR-0311](adr/0311-i-dettagli-in-un-file-per-sottosistema.md)): ogni sottosistema ha il suo file in `docs/architettura/<nome>.md`,
 > da leggere quando un task tocca quell'area. Ogni ancora di prima (`#stack`, `#convalida-browser`, …) resta qui sulla sua riga e porta
 > al suo file. Il quadro in due pagine è [`panoramica.md`](panoramica.md) (livello 1); il nucleo, con le **regole inviolabili**, è
 > [`AGENTS.md`](../AGENTS.md) (livello 2), che vince in caso di dubbio. Di ogni regola il nucleo tiene la norma; il suo «come», con la
