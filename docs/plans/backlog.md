@@ -7927,3 +7927,13 @@ Nota (D/T521): A7, l'assistente coi crediti del sito sulla chiave del server con
 - Browser: no.
 - Quando è fatto: regole nel prompt e nel kernel, prova pagata fatta e scritta, suite e typecheck verdi.
 - Dipende da: T633
+
+### T636 · Integrare T616 (il set steampunk vittoriano; conflitto nel censimento del glossario, kernel 0.13.4 e ADR-0316 già presi da T613) — `da fare`
+- Pipeline: claude · sforzo high · stima 3% · approvato · priorità 1
+- Step: 44
+- Contesto: T616 è finito il 30/11 07:47 col kernel 0.13.4 e l'ADR-0316, gli stessi che prende T613 (le reti del sottosuolo, già nel base). `integra T616` si ferma su `docs/glossario-censimento.md`; tocca anche `complex.ts`, `bricks.steampunk`, le tipologie del seme, lo schema del Concilio, `AGENTS.md`, `strutture-modulari.md`. Nasce da T616: `dossier T616`.
+- Cosa fare: nel worktree `git merge task/T616`; kernel 0.13.5 ovunque (`version.ts`, `package.json`, `universe/universe.json`, i test che dicono la versione); l'ADR di T616 al primo numero libero (0317) coi rimandi in codice, test, `AGENTS.md`, glossario, `docs/architettura/strutture-modulari.md` e README degli ADR; in `complex.ts` tenere sia le reti di T613 sia gli ornamenti e il graticcio di T616 (due aggiunte nello stesso punto restano entrambe); nucleo entro i suoi tetti (ADR-0303, ADR-0312); censimento del glossario rigenerato, non risolto a mano; neapolis e aurora ancora identici voxel per voxel.
+- Test: suite intera e typecheck coi turni.
+- Browser: no.
+- Quando è fatto: merge committato, kernel 0.13.5, nessun testo perso, suite intera verde; poi `integra T636` e `integra T616`.
+- Dipende da: T613
