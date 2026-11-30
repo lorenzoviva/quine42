@@ -1,0 +1,123 @@
+# Società, NPC, personaggi
+
+> Livello 3 — [Indice dei dettagli](../architettura-dettagli.md) · [Panoramica](../panoramica.md) · Nucleo: [`AGENTS.md`](../../AGENTS.md)
+
+- **L'NPC come oggetto** (T327, ADR-0166; il progetto in `docs/design/comportamento-npc.md` §10): tutto ciò che segue vive in
+  `src/kernel/npc/`, dietro una facciata, la classe `Npc` (`npc/index.ts`), che ne possiede lo stato (le imprese in memoria, la cache
+  dei mestieri e delle vie, le schede che si scrivono, le battute in coda, i saluti, la fase delle trame e della maturazione, la
+  contabilità del giorno) e vede il mondo solo dalla porta `NpcHost` (`npc/host.ts`: l'ECS, i file e i commit, i luoghi e le
+  collisioni, i viandanti, il tavolo del Concilio, a elenco). Il kernel ha un campo, `npc`, e chiama solo la facciata: `npc.tick()`
+  dove era la società, `reset` quando i file si rileggono, `venturesToSave` al salvataggio, `returnToPlace` e `onReturn` quando un
+  luogo si stende, `forgetWays` quando cambia il terreno sotto le vie, `buildingFell`, e le cinque primitive dell'Host (`world.path`,
+  `find_tile`, `act`, `venture`, `venture_bring`); l'API di prima (`talk`, `quests`, `ventures`, `ensureIdentity`…) resta sul kernel,
+  una chiamata ciascuna. Restano del kernel l'orologio (`day`, `DAY_SECONDS`), la stesura delle strutture (`spawnPlannedHouse`,
+  `spawnLot`), ciò che sa un locale (`worldFacts`), lo studio dei personaggi. Dentro, le parti in una direzione sola: la facciata →
+  `talk.ts` (dialoghi, `npc.reply`, `npc.dialogue`) → `stories.ts` (trame e missioni) → `people.ts` (chi sono: `npc.individuate`,
+  `npc.sheet`, ricordi, legami, specie, nascite, le revisioni dell'avvio), `places.ts` (dove vanno, `findTile`, la via con la cache),
+  `speech.ts` (le battute a tempo); `worksites.ts` (le imprese al lavoro, il pannello) → `people.ts`, `trades.ts` (i programmi, il
+  deposito, `world.act`, ciò che matura) → `places.ts`; `away.ts` (fuori vista) → `worksites.ts`, `trades.ts`; tutte → i dati
+  (`society.ts`, `plots.ts`, `jobs.ts`, `ventures.ts`, `route.ts`, puri) e la porta. Da fuori si importano solo due facce: `npc/index.ts`
+  (il comportamento: il kernel) e `npc/model.ts` (i dati e le loro parole: il grafo, le carte, il sito, il rendering, gli agenti che
+  scrivono persone); dentro, niente kernel, viandanti, sessione, rendering, UI, suono, server: l'id di un viandante sta in
+  `wandererIds.ts`, che leggono le persone e i viandanti (il ciclo `society` ⇄ `wanderers` non c'è più). Lo dice
+  `tests/npc-architecture.test.ts`, che legge gli import del prodotto (`src/`, `server/`, `site/`, `tools/`); test e laboratorio
+  possono aprire l'interno per provare un pezzo. Un comportamento nuovo (i mestieri del Narratore, i bivi, le vite lunghe) è una
+  parte nuova di `npc/` con una voce della facciata, non un metodo del kernel.
+- **Società** (ADR-0020): `world/people.json`; individui con specie (`persona | animale`, dal tipo) e genere,
+  mestiere, famiglia, routine (mattina/giorno/sera/notte → casa/lavoro/piazza/in giro, componente `meta` seguito
+  da `sys.wander`). Un legame dice cosa è l'individuo per l'altro, nel suo genere; il validatore della società
+  (`repairSociety` in `npc/society.ts`) lo rende possibile per le due specie e simmetrico, un padrone per animale,
+  nomi non simili (rinomina anche nelle trame); ripara a ogni aggiunta e all'avvio (`reviewSociety`).
+- **Gli abiti degli individui** (ADR-0181, T353): la scheda di `npc.individuate` dice anche cosa indossano (`indossa`: 0–3 capi per testa,
+  busto e schiena, i comuni quando vanno bene; un animale niente), nella stessa chiamata di prima; i capi che il mondo non ha entrano con
+  `introduceItems` nella stessa chiamata di ciò che portano; la scelta resta in `world/people.json → wears` (`Identity.wearing`). Le zone
+  che la scheda lascia nude le veste il **mestiere**, senza chiamate (`outfitOf` in `npc/outfits.ts`, puro, dalla faccia `model.ts`): fra i
+  capi del mondo uno il cui nome, descrizione o tag comincia con una radice del mestiere (`tradeStems`: parole di almeno quattro lettere
+  tagliate a 4–7, «contadina» e «contadini» una radice sola; `garmentOfTrade`), scelto da un hash del nome e della zona (lo stesso
+  individuo sempre uguale, non tutti uguali); un mestiere senza capi non veste. Il seme ha il cappello di paglia (contadini, pastori) e il
+  grembiule di cuoio (fabbri, fornai). `People.dress` mette i segni nell'inventario dell'individuo (`dressInventory` in `wearing.ts`: il
+  capo nella tasca in cui sta o aggiunto, il segno sulla zona) dopo ogni individuazione, anche di chi è già nel registro (rivisto dopo
+  che un luogo è stato lasciato): il renderer li legge come quelli del viandante (`wornBy`), il filo li porta in `EntityView.worn`
+  (`#multigiocatore`). La zona la dà la porta (`NpcHost.wornZone`). Gli individui non si cambiano: chi veste è l'individuazione.
+- **Vita degli NPC** (ADR-0024): attività visibili (`attivita {tipo, ferma}`), dialoghi tra individui,
+  ricordi pesati, legami col viandante e figli (effetti `legame ricordo nascita`), trame e missioni
+  (`world/plots.json`, diario nell'HUD). Ogni trama passa dal validatore (`reviewPlot` in `npc/plots.ts`): individui che
+  esistono, animali da animali, legami del registro, rune del canone, niente quarta parete; ciò che non torna va al
+  Narratore con il motivo, all'avvio `reviewPlots` ripara o ritira le trame aperte. Una missione «porta» accettata dà l'oggetto
+  solo se è una consegna a un altro («porta questa lettera a Berta», `handsOver`); ciò che va riportato a chi la chiede si trova,
+  altrimenti parlargli la compirebbe subito (T501, `tests/missione-porta.test.ts`).
+- **Il lavoro** (ADR-0140, T245b; progetto in `docs/design/comportamento-npc.md`): un mestiere con un **programma** (`jobs` di un
+  modulo `data`, `job.<trade>/manifest.json`: nomi, posto, i compiti di ogni fase) si abbina per nome, poi per parola
+  (`matchJob` in `npc/jobs.ts`); il programma passa dal validatore per riferimento (`validateJobProgram`: comportamenti di un elenco chiuso,
+  caselle del terreno, oggetti del registro, durate 5-300 s, al più 6 compiti per fase). A ogni fase del giorno il kernel mette
+  all'individuo il componente `job` (`mestiere` fino al contratto 0.4: i compiti della fase in `tasks`, `home`, `square` e `work` da `placeFor` e `findTile`, che non dà mai una casella di un lotto: l'erba sotto una casa non è un pascolo, T281) e non gli sceglie più
+  la meta; `sys.work` (seme, ordine 28; `sys.lavoro` prima di T307b) esegue i compiti uno dopo l'altro con lo stato in `work` e ciò che porta in `load`, e
+  cammina mettendo `goal` al prossimo punto di `world.path` (A* sulle caselle dei luoghi caricati, `npc/route.ts`, con la cache di `npc/places.ts`), che
+  `sys.wander` segue. **La via va dove va il passo** (T299, ADR-0154): una casella è libera se lo è un corpo al suo centro, e un passo
+  fra due caselle libere vale solo se il corpo ci cammina davvero (`stepFree`: senza modelli sulle caselle basta il terreno, altrimenti
+  `free` ogni decimo di casella con i piedi sul pavimento, come `stepWanderer`), così un muro sottile sul bordo o il gradino di un modello
+  più alto di un passo (una platea, un mobile) non si attraversano; il raggio è di chi chiede (`world.path(x, y, tx, ty, r)`, se no
+  quello di un abitante, `ROUTE_BODY`); il punto dato è il più lontano dei due prossimi che si raggiunge dritti da dove si è, ad almeno
+  `ROUTE_AHEAD`; una meta che nessuna via raggiunge (il centro di una bottega, un banco nel muro) si raggiunge il più vicino possibile,
+  entro `ROUTE_NEAR`; chi è già su una via verso la stessa meta ne prende il resto, e i passi provati restano quanto le vie (la cache
+  si svuota quando un luogo si carica o si scarica, quando cambia una casella e quando il primo passo di una via non è più libero).
+  Senza via `sys.work` fa fallire il compito subito (`failed:no_way`; gli esiti sono `done`, `ongoing`, `failed:<motivo>`, il dominio `esiti-lavoro`) e passa al prossimo: nessuno resta a spingere contro un
+  dislivello. `transform` e `gather` cambiano davvero le caselle (`world.set_tile`, quindi `plan.edits`), senza chiamare i
+  modelli; al più 12 al lavoro per luogo, chi segue il viandante smette. **Ciò che matura** è del kernel: un terreno con
+  `matura {dopo, in}` diventa `in` dopo `dopo` giorni da quando la casella è stata scritta (`plan.days`, il giorno di ogni modifica;
+  una modifica senza giorno vale da oggi), a ogni fase del giorno nei luoghi caricati (`matureTick`). Il seme ha il contadino (ara
+  `g→m`, semina `m→e`, il seminato matura in grano `u` in un giorno, miete `u→m` con `item.grano`), il boscaiolo (`t→x` con
+  `item.ciocco`, la ceppaia ricresce in bosco in tre giorni) e il pescatore (`item.pesce` dalla riva di `w`). Con T245c (ADR-0141) i
+  mestieri del seme sono dodici, con i nomi delle sette ambientazioni (pastore, fabbro, oste, mercante, guardia, sacerdote, scrivano,
+  cuoco, impiegato in più); `carry` e `take` passano dal **deposito del luogo** (la voce `deposit:<cx>:<cy>` del magazzino di
+  `sys.work`, il luogo è `job.chunk`, `placeDeposit`), `produce` consuma `con` e fa un pezzo al banco, `use` chiama l'`on_act`
+  di una cosa con l'individuo come chi la usa (`world.act`, solo azioni senza effetti, entro 2,5 caselle). La via vede le forme dei
+  modelli (`free`); chi è fermo a meno di tre caselle dalla meta è arrivato, chi è fermo lontano per otto secondi lascia il compito.
+- **Le imprese** (T245d, ADR-0147, `src/kernel/npc/ventures.ts` i dati, `npc/worksites.ts` il lavoro): il lavoro di molti verso un risultato che si vede, in `world/ventures.json`,
+  scritto solo dal kernel (in memoria, nel file con il salvataggio come il magazzino; mai ai client; torna indietro con `R`). Il
+  **progresso è derivato** da `portati` e `lavorato` (`ventureProgress`: la fase di adesso è la prima con materiali o lavoro che
+  mancano; il lavoro conta solo fin dove i materiali lo permettono, `workAllowed`); lo stato si legge (`ventureState`: `active`,
+  `waiting` se a nessuno della squadra né ai depositi resta ciò che manca, `stopped` senza squadra, `finished`). Tre **regole del kernel**,
+  senza chiamate: un edificio che cade (`breakEntity` di una struttura) si ricostruisce sul suo lotto, che resta vuoto finché l'impresa
+  non finisce; un luogo con tre famiglie (gruppi di legami tra chi vi appartiene) più delle sue case e un terreno libero che tiene
+  unito il luogo (`freeArea`: caselle di terra fuori dai sentieri e dai lotti, i varchi e le porte ancora collegati) fa una casa comune
+  (`commonHouse` del mondo, ADR-0134), che finita sta in piedi come le altre; ogni anno del mondo (`YEAR_DAYS` 24, giorno 16) un luogo
+  con almeno quattro caselle di un raccolto seminato (un `gather` di un mestiere su ciò che matura da una casella che un mestiere
+  semina) fa il raccolto, che dura al più tre giorni. La **squadra** (`fillTeam`, al più 6, a ogni giorno nuovo): per mestiere, poi per
+  vicinanza (lo stesso luogo, poi fino a due luoghi), poi per un'estrazione del seme sul nome; chi non c'è più (non è in `people.json`
+  o il suo corpo è stato preso, `consumed`) se ne va e un altro prende il posto. Per chi è in squadra il giorno comincia con
+  `build`: `world.venture(id)` dà il passo (`carry` un materiale dal carico o dal deposito del suo luogo, in piazza, al cantiere
+  con `world.venture_bring`; `work` fermo al suo posto attorno al cantiere; `gather` per il raccolto) e senza passo si torna al
+  mestiere. Il **lavoro lo conta il kernel** guardando chi sta fermo al compito `build` vicino al cantiere (o nel luogo, per un
+  raccolto), in secondi del mondo; una fase chiusa è una riga del registro (`impresa.fase`), la fine un ricordo di peso 3 per la squadra.
+  Il **pannello** «Il cantiere» (`ui` di `sys.work`): i campi `cantiere.*` sul corpo di ogni viandante, l'impresa più vicina entro 30
+  caselle, viaggiano con W (ADR-0139); il pulsante porta dalla borsa ciò che serve, a meno di 6 caselle dal cantiere, e chi è lì lo
+  ricorda (peso 2).
+- **L'edificio per stadi** (T245e, ADR-0148): il programma della struttura gira una volta; la griglia finita si mostra filtrata per lo
+  stadio dell'impresa (`stageGrid` in `src/mj/mesh.ts`, pura: le quote del primo pavimento e della base del tetto dagli strati pieni
+  della griglia; 0 niente, 0,2 il piano terra, fino a 0,7 i muri, da 0,9 tutto a luci spente, 1 com'è), con il cantiere attorno (un
+  voxel in più per lato: picchetti e corda a 0, impalcature mentre sale). Impronta, pavimenti e piani seguono lo stadio senza il
+  cantiere (`groundOf`); le stanze valgono dal tetto. Lo stadio sta nel piano del luogo (`plan.stages` per i lotti, `plan.houses` per
+  le case nuove), che il kernel aggiorna quando una fase si chiude (`syncVenturePlan`) e che `settleLots` legge; sul filo va solo
+  `struttura.stadio`, e il renderer rifà la mesh dell'istanza (`stagedBody`).
+- **Fuori vista** (T245f, ADR-0149): un luogo non caricato non ha Lua; una volta al giorno, quando comincia la sera, il kernel tiene i
+  conti (`awayTick`, `npc/away.ts`): un'impresa di un luogo non caricato prende dal deposito ciò che le serve e aggiunge un giorno di lavoro per
+  ognuno della squadra (`AWAY_WORK`), i mestieri dei luoghi non caricati e in nessuna impresa portano al deposito del loro luogo ciò
+  che portano in un giorno (`dailyProduce`, fino a 60 per oggetto); un orologio spostato in avanti conta una volta. Al **ritorno**
+  (`returnToPlace`, prima di posare i lotti) ciò che matura matura per data e il piano prende lo stadio delle imprese, e perde quello che nessuna impresa regge (il piano va su disco prima di `world/ventures.json`: una scheda chiusa in mezzo o `R` non lasciano impalcature per sempre); `plan.visto`
+  (quando il luogo è stato lasciato, solo mentre nessuno lo vede) dà a `on_return(luogo, trascorso)` dei moduli quanto è durata
+  l'assenza. A mondo fermo il tempo resta fermo (ADR-0114).
+- **Personaggi** (ADR-0010, 0013, 0017, 0020): tipo + individuo (`identity`: anche `job family routine story`), `mind` (memoria, umore, modo), azioni
+  `segui resta vaga dai nessuna`, oggetti citati → `wanted`. Al massimo 2 dello stesso tipo nel mondo
+  caricato; nuovi tipi forgiati esplorando (`ai.maxCast`); ogni individuo è un seme del programma del suo tipo (pochi semi per classe).
+- **Individui e trame dichiarati dal master** (ADR-0192, T376; ADR-0188 § 5.2-5.3): l'incarico `individual` del Referente porta al Narratore
+  i fatti del master (`npc.individuate` con `facts` e il nome detto, una chiamata, la manopola `people`), solo per il master, puliti
+  (`cleanText`) e col filtro locale (`metaBreak`, mai Jev); il luogo è un luogo pianificato per nome o una regione dell'atlante, il tipo
+  quello che i fatti nominano (`Kernel.declareIndividual`). L'individuo sta in `world/people.json` con `declared` (`place`, `at` o
+  `region`); senza `origin` è **atteso**: il primo `applyPlan` del suo luogo (o subito, se è caricato: `settleLoaded`) mette nel piano un
+  personaggio del suo tipo marcato col suo nome (`individual` sull'oggetto, `settleDeclared`), gli dà l'origine `<luogo>#o<n>` e chi
+  nasce lì è lui, fuori dalla varietà e dalla manopola delle persone. Il grafo (`atteso`, `dichiarato`) e il silos li mostrano.
+  «Scrivi trama» nel tavolo della situazione (solo il master): titolo, mistero, fino a 8 tappe; `masterPlot` (`cleanText`, giorni 0-4,
+  momenti e posti del mondo, `reviewPlot`) e `Kernel.writePlot` (`saveFile` di `world/plots.json`, nessuna chiamata, niente missioni);
+  le tappe accadono come quelle del Narratore. «Modifica» sul leggio apre la bibbia nell'editor, solo per il master.
+- **Riepilogo società, NPC, mestieri, imprese, stadi, abiti e dichiarati**: individui, legami, routine, trame, missioni; i mestieri come programmi (`sys.work`, esiti `done`/`ongoing`/`failed:<motivo>`, `ripens` nei terreni, il giorno in `plan.days`, ADR-0140); la via va dove va il passo, e chi non ha via rinuncia al compito (`world.path` col raggio di chi cammina, ADR-0154); le imprese (`world/ventures.json`, scritto solo dal kernel, progresso derivato da ciò che è portato e lavorato, regole senza chiamate, `costruisci`, il pannello del cantiere, ADR-0147); l'edificio per stadi (la griglia finita filtrata, `stageGrid`, picchetti e impalcature, `plan.stages` e `plan.houses`, ADR-0148); fuori vista (la contabilità una volta al giorno, il ritorno, `on_return`, ADR-0149); tutto questo è un oggetto solo, `src/kernel/npc/`: la facciata `Npc` che il kernel chiama (un campo, `npc.tick()`), la porta `NpcHost` da cui l'NPC vede il mondo, due facce per chi sta fuori (`npc/index.ts`, `npc/model.ts`), una direzione sola di import, nessuna di kernel, viandanti, sessione, rendering, UI o server (ADR-0166, `tests/npc-architecture.test.ts`); gli abiti degli individui dalla scheda del Narratore (`indossa` in `npc.individuate`, la stessa chiamata, `world/people.json → wears`) o dal mestiere fra i capi del mondo (`outfitOf`, senza chiamate; un mestiere senza capi non veste), coi segni dell'inventario che il renderer legge come per il viandante (`dressInventory`, ADR-0181); gli individui che il master dichiara (il Narratore coi fatti dati, `world/people.json → declared`; atteso finché il piano del suo luogo, pianificato o di una regione dell'atlante, non lo accoglie come un personaggio marcato col suo nome) e le trame che scrive nella Direzione (`masterPlot`, il validatore delle trame, nessuna chiamata), ADR-0192

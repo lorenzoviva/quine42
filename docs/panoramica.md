@@ -57,27 +57,27 @@ Per intero, con le eccezioni, in [`AGENTS.md`](../AGENTS.md#regole-inviolabili).
 
 ## I sottosistemi
 
-Ognuno ha una sezione di [`architettura-dettagli.md`](architettura-dettagli.md), da leggere prima di toccarlo.
+Ognuno ha un file in `docs/architettura/` (l'indice con i file sorgente è [`architettura-dettagli.md`](architettura-dettagli.md)), da leggere prima di toccarlo.
 
-- **Il mondo**: [rune e magia](architettura-dettagli.md#spazi-rune-magia) · [lessico](architettura-dettagli.md#lessico) ·
-  [geografia](architettura-dettagli.md#geografia) · [rilievo](architettura-dettagli.md#rilievo) · [rete e gradini](architettura-dettagli.md#rete) ·
-  [acqua](architettura-dettagli.md#acqua) · [automi](architettura-dettagli.md#automi) · [fisica e natura](architettura-dettagli.md#fisica) ·
-  [sotterranei](architettura-dettagli.md#sotterranei) · [lotti e strutture](architettura-dettagli.md#lotti) · [taglie](architettura-dettagli.md#taglie) ·
-  [strutture modulari](architettura-dettagli.md#strutture-modulari) · [veicoli](architettura-dettagli.md#veicoli) · [portato da](architettura-dettagli.md#portato) · [pianeti](architettura-dettagli.md#pianeti) ·
-  [semi](architettura-dettagli.md#semi) · [grafo del mondo](architettura-dettagli.md#grafo)
-- **Le persone e le regole**: [regole ed effetti](architettura-dettagli.md#regole-effetti) · [società](architettura-dettagli.md#societa) ·
-  [partita e viandanti](architettura-dettagli.md#partita-viandanti) · [corona](architettura-dettagli.md#corona) ·
-  [sala sistemi](architettura-dettagli.md#sala-sistemi)
-- **Il Concilio e i programmi**: [il Concilio al lavoro](architettura-dettagli.md#concilio) · [i modelli dell'IA](architettura-dettagli.md#gemini) ·
-  [MarkovJunior](architettura-dettagli.md#markovjunior-modelli) · [suono](architettura-dettagli.md#suono) ·
-  [Lua](architettura-dettagli.md#lua-sandbox) · [abbonamenti e generazione differita](architettura-dettagli.md#abbonamenti)
-- **Giocatori e soldi**: [multigiocatore](architettura-dettagli.md#multigiocatore) · [lobby](architettura-dettagli.md#lobby) ·
-  [account](architettura-dettagli.md#account) · [carte e crediti](architettura-dettagli.md#carte-crediti) · [Stripe](architettura-dettagli.md#stripe) ·
-  [clone ed eredità](architettura-dettagli.md#clone-eredita)
-- **A schermo e fuori**: [mondo in 3D](architettura-dettagli.md#mondo3d) · [cartone](architettura-dettagli.md#cartone) ·
-  [sito](architettura-dettagli.md#sito) · [self-hosting](architettura-dettagli.md#self-hosting) · [stack](architettura-dettagli.md#stack) ·
-  [comandi](architettura-dettagli.md#comandi) · [struttura](architettura-dettagli.md#struttura) ·
-  [costi](architettura-dettagli.md#costi) · [prova nel browser](architettura-dettagli.md#convalida-browser) · [stato](architettura-dettagli.md#stato)
+- **Il mondo**: [rune e magia](architettura/spazi-rune-magia.md) · [lessico](architettura/lessico.md) ·
+  [geografia](architettura/geografia.md) · [rilievo](architettura/rilievo.md) · [rete e gradini](architettura/rete.md) ·
+  [acqua](architettura/acqua.md) · [automi](architettura/automi.md) · [fisica e natura](architettura/fisica.md) ·
+  [sotterranei](architettura/sotterranei.md) · [lotti e strutture](architettura/lotti.md) · [taglie](architettura/taglie.md) ·
+  [strutture modulari](architettura/strutture-modulari.md) · [veicoli](architettura/veicoli.md) · [portato da](architettura/portato.md) · [pianeti](architettura/pianeti.md) ·
+  [semi](architettura/semi.md) · [grafo del mondo](architettura/grafo.md)
+- **Le persone e le regole**: [regole ed effetti](architettura/regole-effetti.md) · [società](architettura/societa.md) ·
+  [partita e viandanti](architettura/partita-viandanti.md) · [corona](architettura/corona.md) ·
+  [sala sistemi](architettura/sala-sistemi.md)
+- **Il Concilio e i programmi**: [il Concilio al lavoro](architettura/concilio.md) · [i modelli dell'IA](architettura/gemini.md) ·
+  [MarkovJunior](architettura/markovjunior-modelli.md) · [suono](architettura/suono.md) ·
+  [Lua](architettura/lua-sandbox.md) · [abbonamenti e generazione differita](architettura/abbonamenti.md)
+- **Giocatori e soldi**: [multigiocatore](architettura/multigiocatore.md) · [lobby](architettura/lobby.md) ·
+  [account](architettura/account.md) · [carte e crediti](architettura/carte-crediti.md) · [Stripe](architettura/stripe.md) ·
+  [clone ed eredità](architettura/clone-eredita.md)
+- **A schermo e fuori**: [mondo in 3D](architettura/mondo3d.md) · [cartone](architettura/cartone.md) ·
+  [sito](architettura/sito.md) · [self-hosting](architettura/self-hosting.md) · [stack](architettura/stack.md) ·
+  [comandi](architettura/comandi.md) · [struttura](architettura/struttura.md) ·
+  [costi](architettura/costi.md) · [prova nel browser](architettura/convalida-browser.md) · [stato](architettura/stato.md)
 
 ## Come si lavora
 
@@ -95,7 +95,7 @@ Ognuno ha una sezione di [`architettura-dettagli.md`](architettura-dettagli.md),
 |---|---|---|
 | 1 | questa pagina | per prima, intera |
 | 2 | [`AGENTS.md`](../AGENTS.md): il nucleo, cioè le regole, il contratto e il protocollo | a ogni sessione, intero |
-| 3 | i [dettagli](architettura-dettagli.md) per sottosistema, il glossario, la lingua interna, le fasi, gli [studi](design/), le [guide](guide/) | la parte che serve |
+| 3 | i [dettagli](architettura-dettagli.md) (un file per sottosistema in `architettura/`), il glossario, la lingua interna, le fasi, gli [studi](design/), le [guide](guide/) | la parte che serve |
 | registri | ADR, backlog, diario della pipeline, consumi, richieste dell'autore, [archivio](archivio/) | si cercano, non si leggono |
 
 Chi aggiorna che cosa, e che cosa controllano i test: [`design/documentazione.md`](design/documentazione.md#regole).
