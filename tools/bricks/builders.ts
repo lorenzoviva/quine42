@@ -111,6 +111,19 @@ function parapet(b: Block, side: Side): void {
   for (let u = 0; u < C; u++) for (let v = 0; v < 2; v++) for (let z = 2; z < 8; z++) put(u, v, z, z === 7 ? 'C' : 'W');
 }
 
+/**
+ * The iron railing of a terrace (T616, the author's «terrazzino in metallo» of the steampunk): posts every four voxels and a rail at the knee,
+ * the handrail on top (`C`, the building's trim: brass). As high as the parapet, so the face reads the same (`R`: nobody passes it).
+ */
+function railing(b: Block, side: Side): void {
+  const put = onSide(b, side);
+  for (let u = 0; u < C; u++)
+    for (let z = 2; z < 8; z++) {
+      if (z === 7) put(u, 0, z, 'C'), put(u, 1, z, 'C');
+      else if (u % 4 === 1 || u === C - 1 || z === 4) put(u, 0, z, 'Y');
+    }
+}
+
 function corridorEnd(b: Block, side: Side): void {
   const put = onSide(b, side);
   for (let z = 2; z < H; z++) for (let u = 0; u < C; u++) for (let v = 0; v < 2; v++) if (u < 10 || u > 21 || z >= 29) put(u, v, z, 'W');
@@ -137,9 +150,9 @@ function corridor(walls: Side[], ends: Side[], doors: Side[] = []): () => Block 
   };
 }
 
-type RoofThing = 'antenna' | 'laundry' | 'tank' | 'pergola' | 'skylight' | 'solar' | 'plants';
-/** What a roof thing is as a prop (its kind for the library, its letters in the voxels). */
-const ROOF_PROPS: Record<RoofThing, { kind: string; letters: string }> = {
+type RoofThing = 'antenna' | 'laundry' | 'tank' | 'pergola' | 'skylight' | 'solar' | 'plants' | 'boiler' | 'vane' | 'stack';
+/** What a roof thing is as a prop (its kind for the library, its letters in the voxels); the iron stack is structure, no prop. */
+const ROOF_PROPS: Record<RoofThing, { kind: string; letters: string } | undefined> = {
   antenna: { kind: 'antenna', letters: 'A' },
   laundry: { kind: 'laundry', letters: 'npq' },
   tank: { kind: 'tank', letters: 'TJ' },
@@ -147,13 +160,16 @@ const ROOF_PROPS: Record<RoofThing, { kind: string; letters: string }> = {
   skylight: { kind: 'skylight', letters: 'CL' },
   solar: { kind: 'solar-panel', letters: 'JU' },
   plants: { kind: 'planter', letters: 'Xh' },
+  boiler: { kind: 'tank', letters: 'UJ' },
+  vane: { kind: 'antenna', letters: 'A' },
+  stack: undefined,
 };
 
-function roof(edges: Side[], thing?: RoofThing): () => Block {
+function roof(edges: Side[], thing?: RoofThing, edge: 'wall' | 'iron' = 'wall'): () => Block {
   return () => {
     const b = bay();
     b.fill(0, C - 1, 0, C - 1, 0, 1, 'R');
-    for (const s of edges) parapet(b, s);
+    for (const s of edges) (edge === 'iron' ? railing : parapet)(b, s);
     if (thing === 'antenna') b.fill(22, 23, 22, 23, 2, 22, 'A'), b.fill(17, 27, 22, 23, 20, 20, 'A'), b.fill(22, 23, 17, 27, 16, 16, 'A');
     if (thing === 'laundry') {
       for (const x of [3, 28]) b.fill(x, x, 4, 4, 2, 29, 'n');
@@ -171,6 +187,27 @@ function roof(edges: Side[], thing?: RoofThing): () => Block {
       for (let x = 6; x < 26; x += 5) b.fill(x, x + 3, 8, 23, 27, 28, 'U');
     }
     if (thing === 'plants') for (const [x, y] of [[6, 6], [6, 22], [22, 22]]) b.fill(x, x + 3, y, y + 3, 2, 4, 'X'), b.fill(x, x + 3, y, y + 3, 5, 8, 'h');
+    // The steampunk's (T616): the copper boiler on its iron saddles, the brass weather vane, the iron stack with its copper bands.
+    if (thing === 'boiler') {
+      for (const x of [9, 22]) b.fill(x, x + 1, 11, 20, 2, 6, 'J');
+      for (let x = 7; x <= 24; x++)
+        for (let y = 10; y <= 21; y++)
+          for (let z = 5; z <= 16; z++) if ((y - 15.5) ** 2 + (z - 10.5) ** 2 <= 30) b.set(x, y, z, x === 7 || x === 24 || x === 15 ? 'J' : 'U');
+      b.fill(15, 16, 15, 16, 17, 22, 'J');
+    }
+    if (thing === 'vane') {
+      b.fill(23, 24, 23, 24, 2, 26, 'A');
+      b.fill(18, 29, 23, 24, 22, 22, 'A'), b.fill(23, 24, 18, 29, 19, 19, 'A');
+      b.fill(22, 25, 22, 25, 27, 29, 'A');
+    }
+    if (thing === 'stack')
+      for (let z = 2; z < H; z++)
+        for (let y = 11; y <= 20; y++)
+          for (let x = 11; x <= 20; x++) {
+            const r = (x - 15.5) ** 2 + (y - 15.5) ** 2;
+            const band = z <= 3 || z % 9 === 0 || z >= H - 3;
+            if (r <= (band ? 20.5 : 12.5) && !(z >= H - 3 && r <= 6.5)) b.set(x, y, z, band ? 'U' : 'J');
+          }
     return b;
   };
 }
@@ -262,7 +299,7 @@ function stair(kind: 'inside' | 'outside' | 'iron'): () => Block {
 }
 
 /** A segment of the stair core, T543's stairwell (the «tromba delle scale» the author liked): two flights a storey round the well. */
-function core(kind: 'ground' | 'storey' | 'turret' | 'top'): () => Block {
+function core(kind: 'ground' | 'storey' | 'turret' | 'top', lid = 'C'): () => Block {
   return () => {
     const L = 2 * C;
     const b = new Block(C, L, H);
@@ -281,7 +318,7 @@ function core(kind: 'ground' | 'storey' | 'turret' | 'top'): () => Block {
     if (kind === 'turret' || kind === 'top') {
       b.fill(2, 14, 14, 14, 2, 7, 'Y');
       b.fill(15, 16, 14, 49, 0, 7, 'T');
-      b.fill(0, C - 1, 0, L - 1, H - 2, H - 1, kind === 'turret' ? 'C' : 'F');
+      b.fill(0, C - 1, 0, L - 1, H - 2, H - 1, kind === 'turret' ? lid : 'F');
       return b;
     }
     b.fill(15, 16, 14, 49, 0, H - 1, 'T');
@@ -343,6 +380,30 @@ function bridge(): () => Block {
   };
 }
 
+/**
+ * The bridge of wrought iron (T616, the author's «ponti ad arco in ferro battuto» of the steampunk): a deck of iron plates, its railings, and
+ * over each railing an arch of brass that rises from the two ends to the middle with its hangers (a through arch). The ends stay open at the
+ * deck's height, so a body crosses from a terrace to the other (rule 10, the kernel's walk); the railings are as high as a parapet.
+ */
+function ironBridge(): () => Block {
+  return () => {
+    const b = bay();
+    b.fill(0, C - 1, 0, C - 1, 0, 1, 'J');
+    for (const s of [PX, NX] as Side[]) {
+      const put = onSide(b, s);
+      for (let u = 0; u < C; u++) {
+        const top = 3 + Math.round(11 * Math.sin((Math.PI * (u + 0.5)) / C));
+        for (let z = 2; z <= top + 1; z++) {
+          const arch = z >= top;
+          if (arch || z === 4 || z === 7 || u % 4 === 1) put(u, 0, z, arch || z === 7 ? 'C' : 'Y');
+        }
+        put(u, 1, 7, 'C');
+      }
+    }
+    return b;
+  };
+}
+
 /** What a setting puts on its ground and its terraces, its gallery and its outdoor stair. */
 export interface GroundKit {
   street: 'r' | 'l';
@@ -366,6 +427,17 @@ export interface GroundKit {
    * yard and on a terrace, where the wave wants it (T543's neapolis).
    */
   stairs: 'massing' | 'anywhere';
+  /**
+   * The rooms of the narrow houses (T616, the steampunk's row houses two bays wide): a room with a door and two walls (the bay before the
+   * landing of the core, at a corner of the house), between two walls (beside the core, between the party walls), at the end of them, and the
+   * narrow entrance. Without them a house two bays wide has no room the wave can put before its core.
+   */
+  narrow?: boolean;
+  /** The edge of a terrace (T616): the parapet of masonry, or the iron railing of the steampunk's «terrazzino in metallo», whose turret has
+   *  its lid of the terrace's iron (`R`) instead of the trim's (`C`). */
+  edge?: 'wall' | 'iron';
+  /** The bridge between two terraces (T616): T543's slab, or the arch of wrought iron of the steampunk. */
+  bridge?: 'slab' | 'iron';
 }
 
 export type Setting = 'neapolis' | 'aurora' | 'steampunk';
@@ -373,7 +445,9 @@ export type Setting = 'neapolis' | 'aurora' | 'steampunk';
 export const KITS: Record<Setting, GroundKit> = {
   neapolis: { street: 'r', streetThings: [['lamp', 0.5], ['bench', 0.3]], yardThings: [['tree', 0.6], ['well', 0.5], ['laundry', 0.4]], gardenThings: [['tree', 0.8], ['fountain', 0.3], ['bush', 0.6]], roofThings: [['antenna', 0.5], ['laundry', 0.6], ['tank', 0.6], ['skylight', 0.3], ['plants', 0.4], ['pergola', 0.3], ['solar', 0.2]], deck: 'F', outdoorStair: 'outside', weights: { mezzanine: 0.4, stair: 0.3, outdoorStair: 0.03 }, stairs: 'anywhere' },
   aurora: { street: 'l', streetThings: [['cart', 0.15], ['well', 0.1]], yardThings: [['tree', 0.6], ['well', 0.4], ['laundry', 0.3]], gardenThings: [['tree', 1], ['bush', 0.8], ['grass', 0.6], ['well', 0.2]], roofThings: [], deck: 'w', outdoorStair: 'outside', weights: { mezzanine: 0.4, stair: 0.6, outdoorStair: 0.002 }, stairs: 'massing' },
-  steampunk: { street: 'r', streetThings: [['lamp', 0.6], ['cart', 0.2]], yardThings: [['laundry', 0.3], ['tree', 0.2], ['well', 0.2]], gardenThings: [['tree', 0.6], ['bush', 0.5]], roofThings: [['tank', 0.8], ['antenna', 0.4], ['solar', 0.3]], deck: 'J', outdoorStair: 'iron', weights: { mezzanine: 1, stair: 0.6, outdoorStair: 0.002 }, stairs: 'massing' },
+  // The Victorian London of the steampunk (T616, the author's 29/11 and 30/11): the narrow houses of the rows, the terraces with their iron
+  // railings, the bridges of wrought iron, the copper boilers, the iron stacks and the weather vanes on the roofs, the gas lamps on the streets.
+  steampunk: { street: 'r', streetThings: [['lamp', 0.8], ['cart', 0.2]], yardThings: [['laundry', 0.3], ['tree', 0.2], ['well', 0.2]], gardenThings: [['tree', 0.6], ['bush', 0.5]], roofThings: [['boiler', 0.6], ['stack', 0.5], ['vane', 0.3]], deck: 'J', outdoorStair: 'iron', weights: { mezzanine: 0.6, stair: 0.6, outdoorStair: 0.002 }, stairs: 'massing', narrow: true, edge: 'iron', bridge: 'iron' },
 };
 
 /** The structural set of a setting (T568's, with the tags, the props, the mezzanine and the fire escape). */
@@ -404,6 +478,13 @@ export function structuralSet(kit: GroundKit): ToolBrick[] {
   add('ingresso-angolo', 'room', 0.8, room({ [NY]: 'portone', [PX]: 'blind' }), { ...down, tags: ['room', 'entrance'], note: "angolo col portone" });
   add('porta', 'room', 2, room({ [NY]: 'door' }), { ...R, tags: ['room', 'door'], note: 'stanza con la porta' });
   add('porta-angolo', 'room', 2.5, room({ [NY]: 'door', [PX]: 'blind' }), { ...R, tags: ['room', 'door'], note: "angolo con la porta" });
+  if (kit.narrow) {
+    // The narrow houses of a row (T616): the bay before the landing at a corner of the house, the rooms between the party walls.
+    add('porta-testa', 'room', 1.2, room({ [NY]: 'door', [PX]: 'blind', [PY]: 'blind' }), { ...R, tags: ['room', 'door'], note: 'testa di una casa stretta con la porta' });
+    add('stanza-stretta', 'room', 1, room({ [PX]: 'blind', [NX]: 'blind' }), { ...R, tags: ['room'], note: 'stanza stretta fra due muri' });
+    add('stanza-fondo', 'room', 0.8, room({ [PX]: 'blind', [NX]: 'blind', [PY]: 'blind' }), { ...R, tags: ['room'], note: 'fondo di una casa stretta' });
+    add('ingresso-stretto', 'room', 0.6, room({ [NY]: 'portone', [PX]: 'blind', [NX]: 'blind' }), { ...down, tags: ['room', 'entrance'], note: 'ingresso di una casa stretta' });
+  }
   const Co = { indoor: true, covered: true, roles: all('HB') };
   add('corridoio', 'corridor', 0.6, corridor([PX, NX], [PY, NY]), { ...Co, tags: ['corridor'], note: 'corridoio' });
   add('corridoio-curva', 'corridor', 0.5, corridor([PX, NY], [PY, NX]), { ...Co, tags: ['corridor'], note: 'corridoio che gira' });
@@ -413,23 +494,28 @@ export function structuralSet(kit: GroundKit): ToolBrick[] {
   add('corridoio-fondo', 'corridor', 0.2, corridor([PX, NX, NY], [PY]), { ...Co, tags: ['corridor'], note: 'fondo di un corridoio' });
   B.push({ name: 'soppalco', family: 'room', size: [2, 1, 2], weight: kit.weights.mezzanine, indoor: true, covered: true, roles: { '0,0,0': 'HB', '1,0,0': 'HB', '0,0,1': 'B', '1,0,1': 'B' }, walk: [['0,0,0', '1,0,0'], ['1,0,0', '1,0,1'], ['0,0,0', '1,0,1']], void: ['0,0,1'], tags: ['room', 'mezzanine', 'stair'], note: 'stanza alta due piani col soppalco e la sua scala', build: mezzanine(kit.deck) });
   B.push({ name: 'scala', family: 'stair', size: [1, 2, 2], weight: kit.weights.stair, indoor: true, covered: true, roles: { '0,0,0': 'HB', '0,1,0': 'HB', '0,0,1': 'B', '0,1,1': 'B' }, walk: [['0,0,0', '0,1,0'], ['0,1,0', '0,1,1']], void: ['0,0,1'], tags: ['stair'], note: 'scala interna dritta', build: stair('inside') });
-  const iron = kit.outdoorStair === 'iron';
+  const escape = kit.outdoorStair === 'iron';
   const onMassing = kit.stairs === 'massing';
-  B.push({ name: iron ? 'scala-emergenza' : 'scala-esterna', family: 'xstair', size: [1, 2, 2], weight: kit.weights.outdoorStair, indoor: false, covered: false, roles: { '0,0,0': onMassing ? 'x' : 'YRx', '0,1,0': onMassing ? 'u' : 'YRu', '0,0,1': 'Az', '0,1,1': 'AZ' }, walk: [['0,0,0', '0,1,0'], ['0,1,0', '0,1,1']], void: ['0,0,1'], tags: iron ? ['outdoor-stair', 'fire-escape'] : ['outdoor-stair'], note: iron ? "scala d'emergenza di ferro scuro" : 'scala esterna (il profferlo)', build: stair(kit.outdoorStair) });
+  B.push({ name: escape ? 'scala-emergenza' : 'scala-esterna', family: 'xstair', size: [1, 2, 2], weight: kit.weights.outdoorStair, indoor: false, covered: false, roles: { '0,0,0': onMassing ? 'x' : 'YRx', '0,1,0': onMassing ? 'u' : 'YRu', '0,0,1': 'Az', '0,1,1': 'AZ' }, walk: [['0,0,0', '0,1,0'], ['0,1,0', '0,1,1']], void: ['0,0,1'], tags: escape ? ['outdoor-stair', 'fire-escape'] : ['outdoor-stair'], note: escape ? "scala d'emergenza di ferro scuro" : 'scala esterna (il profferlo)', build: stair(kit.outdoorStair) });
   const shaftWalk: Array<[string, string]> = [['0,0,0', '0,1,0']];
   B.push({ name: 'nucleo-terra', family: 'core', size: [1, 2, 1], weight: 1, indoor: true, covered: true, shaft: { top: true }, roles: { '0,0,0': 'q', '0,1,0': 'Q' }, walk: shaftWalk, tags: ['stairwell'], note: 'tromba delle scale, pian terreno', build: core('ground') });
   B.push({ name: 'nucleo-piano', family: 'core', size: [1, 2, 1], weight: 1, indoor: true, covered: true, shaft: { top: true, bottom: true }, roles: { '0,0,0': 'k', '0,1,0': 'K' }, walk: shaftWalk, tags: ['stairwell'], note: 'tromba delle scale, un piano', build: core('storey') });
-  B.push({ name: 'torrino', family: 'turret', size: [1, 2, 1], weight: 1, indoor: true, covered: false, shaft: { bottom: true }, roles: { '0,0,0': 'T', '0,1,0': 'V' }, walk: shaftWalk, void: ['0,1,0'], tags: ['stairwell', 'turret'], note: 'torrino della scala sul terrazzo', build: core('turret') });
+  B.push({ name: 'torrino', family: 'turret', size: [1, 2, 1], weight: 1, indoor: true, covered: false, shaft: { bottom: true }, roles: { '0,0,0': 'T', '0,1,0': 'V' }, walk: shaftWalk, void: ['0,1,0'], tags: ['stairwell', 'turret'], note: 'torrino della scala sul terrazzo', build: core('turret', kit.edge === 'iron' ? 'R' : 'C') });
   B.push({ name: 'nucleo-cima', family: 'turret', size: [1, 2, 1], weight: 1, indoor: true, covered: true, shaft: { bottom: true }, roles: { '0,0,0': 'j', '0,1,0': 'J' }, walk: shaftWalk, void: ['0,1,0'], tags: ['stairwell'], note: "cima della scala sotto un tetto a falde", build: core('top') });
   const Ro = { roles: all('RF'), tags: ['roof', 'terrace'] };
+  const iron = kit.edge === 'iron';
   add('tetto', 'roof', 2, roof([]), { ...Ro, note: 'terrazzo' });
-  add('tetto-bordo', 'roof', 1, roof([NY]), { ...Ro, note: 'terrazzo col parapetto' });
-  add('tetto-angolo', 'roof', 1, roof([NY, PX]), { ...Ro, note: "angolo di terrazzo" });
-  add('tetto-corridoio', 'roof', 0.3, roof([NY, PY]), { ...Ro, note: 'passaggio di terrazzo' });
-  add('tetto-testa', 'roof', 0.4, roof([NY, PX, PY]), { ...Ro, note: 'testa di terrazzo' });
-  add('tetto-isola', 'roof', 0.2, roof([NY, PX, PY, NX]), { ...Ro, note: 'terrazzo chiuso dai parapetti' });
-  for (const [t, w] of kit.roofThings) add(`tetto-${t}`, 'roof', w, roof(t === 'laundry' ? [NY] : t === 'antenna' || t === 'plants' ? [NY, PX] : [], t), { roles: all('R'), tags: ['roof', 'terrace'], props: [ROOF_PROPS[t]], note: `terrazzo con ${t}` });
-  add('ponte', 'bridge', 1, bridge(), { roles: all('N'), spans: true, tags: ['bridge'], note: 'ponte sulla strada' });
+  add('tetto-bordo', 'roof', 1, roof([NY], undefined, kit.edge), { ...Ro, note: iron ? 'terrazzo con la ringhiera di ferro' : 'terrazzo col parapetto' });
+  add('tetto-angolo', 'roof', 1, roof([NY, PX], undefined, kit.edge), { ...Ro, note: "angolo di terrazzo" });
+  add('tetto-corridoio', 'roof', 0.3, roof([NY, PY], undefined, kit.edge), { ...Ro, note: 'passaggio di terrazzo' });
+  add('tetto-testa', 'roof', 0.4, roof([NY, PX, PY], undefined, kit.edge), { ...Ro, note: 'testa di terrazzo' });
+  add('tetto-isola', 'roof', 0.2, roof([NY, PX, PY, NX], undefined, kit.edge), { ...Ro, note: iron ? 'terrazzino chiuso dalle ringhiere' : 'terrazzo chiuso dai parapetti' });
+  for (const [t, w] of kit.roofThings) {
+    const prop = ROOF_PROPS[t];
+    add(`tetto-${t}`, 'roof', w, roof(t === 'laundry' ? [NY] : t === 'antenna' || t === 'plants' ? [NY, PX] : [], t, kit.edge), { roles: all('R'), tags: ['roof', 'terrace'], ...(prop ? { props: [prop] } : {}), note: `terrazzo con ${t}` });
+  }
+  if (kit.bridge === 'iron') add('ponte', 'bridge', 1, ironBridge(), { roles: all('N'), spans: true, tags: ['bridge'], note: 'ponte ad arco di ferro battuto' });
+  else add('ponte', 'bridge', 1, bridge(), { roles: all('N'), spans: true, tags: ['bridge'], note: 'ponte sulla strada' });
   B.push({ name: 'aria', family: 'air', size: [1, 1, 1], weight: 1, indoor: false, covered: false, roles: all('A'), tags: ['air'], note: 'aria', build: bay });
   return B;
 }

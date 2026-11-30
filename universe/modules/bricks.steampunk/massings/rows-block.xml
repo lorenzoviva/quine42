@@ -1,0 +1,150 @@
+<!-- Massing "rows-block" of the complexes of steampunk (T592, from the fifth trial T568): a MarkovJunior program on the grid of bays the kernel
+     prepares (src/kernel/complex.ts, preparedGround), with the layer of the buildings on top and the choice of every building's typology;
+     written by tools/bricks/massings.ts. -->
+<sequence values="ASUOYGHBRFqQkKTVjJNxuzZLbcdniaermvfspwgtED#100#101#102#104#105#106#108#109#110#112#113#114#119" symmetry="(xy)">
+  <!-- the fronts of houses on the streets, a row, a pair apart by a lane, the corner tower at the end of a row (T616) -->
+  <one steps="8">
+    <rule in="[SO][SO][SO][SO][SO][SO]/[USOL]UUUU[USOL]/[USOL]UUUU[USOL]/[USOL]UUUU[USOL]/[USOL][USOL][USOL][USOL][USOL][USOL]" out="******/*bbcc*/*ibcm*/*abcv*/******" p="0.167"/>
+    <rule in="[SO][SO][SO][SO][SO][SO]/[USOL]UUUU[USOL]/[USOL]UUUU[USOL]/[USOL]UUUU[USOL]/[USOL][USOL][USOL][USOL][USOL][USOL]" out="******/*bbdd*/*ibdp*/*abdw*/******" p="0.167"/>
+    <rule in="[SO][SO][SO][SO][SO][SO]/[USOL]UUUU[USOL]/[USOL]UUUU[USOL]/[USOL]UUUU[USOL]/[USOL][USOL][USOL][USOL][USOL][USOL]" out="******/*ccbb*/*mcbi*/*vcba*/******" p="0.167"/>
+    <rule in="[SO][SO][SO][SO][SO][SO]/[USOL]UUUU[USOL]/[USOL]UUUU[USOL]/[USOL]UUUU[USOL]/[USOL][USOL][USOL][USOL][USOL][USOL]" out="******/*ccdd*/*mcdp*/*vcdw*/******" p="0.167"/>
+    <rule in="[SO][SO][SO][SO][SO][SO]/[USOL]UUUU[USOL]/[USOL]UUUU[USOL]/[USOL]UUUU[USOL]/[USOL][USOL][USOL][USOL][USOL][USOL]" out="******/*ddbb*/*pdbi*/*wdba*/******" p="0.167"/>
+    <rule in="[SO][SO][SO][SO][SO][SO]/[USOL]UUUU[USOL]/[USOL]UUUU[USOL]/[USOL]UUUU[USOL]/[USOL][USOL][USOL][USOL][USOL][USOL]" out="******/*ddcc*/*pdcm*/*wdcv*/******" p="0.167"/>
+    <rule in="[SO][SO][SO][SO][SO][SO][SO][SO]/[USOL]UUUUUU[USOL]/[USOL]UUUUUU[USOL]/[USOL]UUUUUU[USOL]/[USOL][USOL][USOL][USOL][USOL][USOL][USOL][USOL]" out="********/*bbccbb*/*ibmcbi*/*abvcba*/********" p="0.083"/>
+    <rule in="[SO][SO][SO][SO][SO][SO][SO][SO]/[USOL]UUUUUU[USOL]/[USOL]UUUUUU[USOL]/[USOL]UUUUUU[USOL]/[USOL][USOL][USOL][USOL][USOL][USOL][USOL][USOL]" out="********/*bbccdd*/*ibmcdp*/*abvcdw*/********" p="0.083"/>
+    <rule in="[SO][SO][SO][SO][SO][SO][SO][SO]/[USOL]UUUUUU[USOL]/[USOL]UUUUUU[USOL]/[USOL]UUUUUU[USOL]/[USOL][USOL][USOL][USOL][USOL][USOL][USOL][USOL]" out="********/*bbddbb*/*ibpdbi*/*abwdba*/********" p="0.083"/>
+    <rule in="[SO][SO][SO][SO][SO][SO][SO][SO]/[USOL]UUUUUU[USOL]/[USOL]UUUUUU[USOL]/[USOL]UUUUUU[USOL]/[USOL][USOL][USOL][USOL][USOL][USOL][USOL][USOL]" out="********/*bbddcc*/*ibpdcm*/*abwdcv*/********" p="0.083"/>
+    <rule in="[SO][SO][SO][SO][SO][SO][SO][SO]/[USOL]UUUUUU[USOL]/[USOL]UUUUUU[USOL]/[USOL]UUUUUU[USOL]/[USOL][USOL][USOL][USOL][USOL][USOL][USOL][USOL]" out="********/*ccbbcc*/*mcibcm*/*vcabcv*/********" p="0.083"/>
+    <rule in="[SO][SO][SO][SO][SO][SO][SO][SO]/[USOL]UUUUUU[USOL]/[USOL]UUUUUU[USOL]/[USOL]UUUUUU[USOL]/[USOL][USOL][USOL][USOL][USOL][USOL][USOL][USOL]" out="********/*ccbbdd*/*mcibdp*/*vcabdw*/********" p="0.083"/>
+    <rule in="[SO][SO][SO][SO][SO][SO][SO][SO]/[USOL]UUUUUU[USOL]/[USOL]UUUUUU[USOL]/[USOL]UUUUUU[USOL]/[USOL][USOL][USOL][USOL][USOL][USOL][USOL][USOL]" out="********/*ccddbb*/*mcpdbi*/*vcwdba*/********" p="0.083"/>
+    <rule in="[SO][SO][SO][SO][SO][SO][SO][SO]/[USOL]UUUUUU[USOL]/[USOL]UUUUUU[USOL]/[USOL]UUUUUU[USOL]/[USOL][USOL][USOL][USOL][USOL][USOL][USOL][USOL]" out="********/*ccddcc*/*mcpdcm*/*vcwdcv*/********" p="0.083"/>
+    <rule in="[SO][SO][SO][SO][SO][SO][SO][SO]/[USOL]UUUUUU[USOL]/[USOL]UUUUUU[USOL]/[USOL]UUUUUU[USOL]/[USOL][USOL][USOL][USOL][USOL][USOL][USOL][USOL]" out="********/*ddbbcc*/*pdibcm*/*wdabcv*/********" p="0.083"/>
+    <rule in="[SO][SO][SO][SO][SO][SO][SO][SO]/[USOL]UUUUUU[USOL]/[USOL]UUUUUU[USOL]/[USOL]UUUUUU[USOL]/[USOL][USOL][USOL][USOL][USOL][USOL][USOL][USOL]" out="********/*ddbbdd*/*pdibdp*/*wdabdw*/********" p="0.083"/>
+    <rule in="[SO][SO][SO][SO][SO][SO][SO][SO]/[USOL]UUUUUU[USOL]/[USOL]UUUUUU[USOL]/[USOL]UUUUUU[USOL]/[USOL][USOL][USOL][USOL][USOL][USOL][USOL][USOL]" out="********/*ddccbb*/*pdmcbi*/*wdvcba*/********" p="0.083"/>
+    <rule in="[SO][SO][SO][SO][SO][SO][SO][SO]/[USOL]UUUUUU[USOL]/[USOL]UUUUUU[USOL]/[USOL]UUUUUU[USOL]/[USOL][USOL][USOL][USOL][USOL][USOL][USOL][USOL]" out="********/*ddccdd*/*pdmcdp*/*wdvcdw*/********" p="0.083"/>
+    <rule in="[SO][SO][SO][SO][SO][SO][SO]/[USOL]UUUUU[USOL]/[USOL]UUUUU[USOL]/[USOL]UUUUU[USOL]/[USOL][USOL][USOL][USOL][USOL][USOL][USOL]" out="*******/*nnnbb*/*Ennbi*/*Dnnba*/*******" p="0.267"/>
+    <rule in="[SO][SO][SO][SO][SO][SO][SO]/[USOL]UUUUU[USOL]/[USOL]UUUUU[USOL]/[USOL]UUUUU[USOL]/[USOL][USOL][USOL][USOL][USOL][USOL][USOL]" out="*******/*nnncc*/*Enncm*/*Dnncv*/*******" p="0.267"/>
+    <rule in="[SO][SO][SO][SO][SO][SO][SO]/[USOL]UUUUU[USOL]/[USOL]UUUUU[USOL]/[USOL]UUUUU[USOL]/[USOL][USOL][USOL][USOL][USOL][USOL][USOL]" out="*******/*nnndd*/*Enndp*/*Dnndw*/*******" p="0.267"/>
+    <rule in="[SO][SO][SO][SO][SO][SO][SO]/[USOL]UUUUU[USOL]/[USOL]UUUUU[USOL]/[USOL]UUUUU[USOL]/[USOL][USOL][USOL][USOL][USOL][USOL][USOL]" out="*******/*bbLbb*/*ebLbe*/*rbLbr*/*******" p="0.267"/>
+    <rule in="[SO][SO][SO][SO][SO][SO][SO]/[USOL]UUUUU[USOL]/[USOL]UUUUU[USOL]/[USOL]UUUUU[USOL]/[USOL][USOL][USOL][USOL][USOL][USOL][USOL]" out="*******/*ccLcc*/*fcLcf*/*scLcs*/*******" p="0.267"/>
+    <rule in="[SO][SO][SO][SO][SO][SO][SO]/[USOL]UUUUU[USOL]/[USOL]UUUUU[USOL]/[USOL]UUUUU[USOL]/[USOL][USOL][USOL][USOL][USOL][USOL][USOL]" out="*******/*ddLdd*/*gdLdg*/*tdLdt*/*******" p="0.267"/>
+  </one>
+  <!-- the fire escapes of iron against the back or the side of a house, to a door on its first storey; the approach to their foot free -->
+  <one steps="3">
+    <rule in="[bcdn]UUU" out="*uxL"/>
+    <rule in="[bcdn]UU[SO]" out="*ux*"/>
+  </one>
+  <!-- the turret on some cores: the house's roof a terrace with its iron railing, the «terrazzino» -->
+  <prl steps="1">
+    <rule in="ia" out="er" p="0.5"/>
+    <rule in="mv" out="fs" p="0.5"/>
+    <rule in="pw" out="gt" p="0.5"/>
+  </prl>
+  <prl>
+    <rule in="A A A A A n" out="n A A A A n"/>
+    <rule in="A A A A A E" out="n A A A A E"/>
+    <rule in="A A A A A D" out="n A A A A D"/>
+    <rule in="A A A A A b" out="b A A A A b"/>
+    <rule in="A A A A A i" out="b A A A A i"/>
+    <rule in="A A A A A a" out="b A A A A a"/>
+    <rule in="A A A A A e" out="b A A A A e"/>
+    <rule in="A A A A A r" out="b A A A A r"/>
+    <rule in="A A A A A c" out="c A A A A c"/>
+    <rule in="A A A A A m" out="c A A A A m"/>
+    <rule in="A A A A A v" out="c A A A A v"/>
+    <rule in="A A A A A f" out="c A A A A f"/>
+    <rule in="A A A A A s" out="c A A A A s"/>
+    <rule in="A A A A A d" out="d A A A A d"/>
+    <rule in="A A A A A p" out="d A A A A p"/>
+    <rule in="A A A A A w" out="d A A A A w"/>
+    <rule in="A A A A A g" out="d A A A A g"/>
+    <rule in="A A A A A t" out="d A A A A t"/>
+  </prl>
+  <!-- up: the houses and the fire escapes to the first storey -->
+  <prl>
+    <rule in="A A b" out="F B H"/>
+    <rule in="A A i" out="F j q"/>
+    <rule in="A A a" out="F J Q"/>
+    <rule in="A A e" out="T k q"/>
+    <rule in="A A r" out="V K Q"/>
+    <rule in="A A A c" out="F B B H"/>
+    <rule in="A A A m" out="F j k q"/>
+    <rule in="A A A v" out="F J K Q"/>
+    <rule in="A A A f" out="T k k q"/>
+    <rule in="A A A s" out="V K K Q"/>
+    <rule in="A A A A d" out="F B B B H"/>
+    <rule in="A A A A p" out="F j k k q"/>
+    <rule in="A A A A w" out="F J K K Q"/>
+    <rule in="A A A A g" out="T k k k q"/>
+    <rule in="A A A A t" out="V K K K Q"/>
+    <rule in="A x" out="z x"/>
+    <rule in="A u" out="Z u"/>
+  </prl>
+  <!-- a house whose core has the turret: its roof is a terrace (R), the turret's door opens on it; the others' stay pitched (F) -->
+  <all in="TF" out="TR"/>
+  <all in="VF" out="VR"/>
+  <all in="RF" out="RR"/>
+  <!-- the corner tower, after the terraces (its roof the slab of the dome, never a terrace): 3 storeys -->
+  <prl>
+    <rule in="A A A n" out="F B B H"/>
+    <rule in="A A A E" out="F j k q"/>
+    <rule in="A A A D" out="F J K Q"/>
+  </prl>
+  <!-- the bridges of wrought iron between two terraces at the same height, across a lane or a street, the air on their two sides -->
+  <one in="*A*/RAR/*A*" out="***/RNR/***" steps="4"/>
+  <prl in="U" out="Y"/>
+  <prl in="O" out="S"/>
+  <prl in="L" out="Y"/>
+  <!-- the choice: once per house, once per tower -->
+  <markov>
+    <color symbol="#100" value="808080"/>
+    <color symbol="#101" value="808080"/>
+    <color symbol="#102" value="808080"/>
+    <color symbol="#104" value="808080"/>
+    <color symbol="#105" value="808080"/>
+    <color symbol="#106" value="808080"/>
+    <color symbol="#108" value="808080"/>
+    <color symbol="#109" value="808080"/>
+    <color symbol="#110" value="808080"/>
+    <color symbol="#112" value="808080"/>
+    <color symbol="#113" value="808080"/>
+    <color symbol="#114" value="808080"/>
+    <all>
+      <rule in="#100[b]" out="#100#100"/>
+      <rule in="#101[c]" out="#101#101"/>
+      <rule in="#102[d]" out="#102#102"/>
+      <rule in="#104[b]" out="#104#104"/>
+      <rule in="#105[c]" out="#105#105"/>
+      <rule in="#106[d]" out="#106#106"/>
+      <rule in="#108[b]" out="#108#108"/>
+      <rule in="#109[c]" out="#109#109"/>
+      <rule in="#110[d]" out="#110#110"/>
+      <rule in="#112[b]" out="#112#112"/>
+      <rule in="#113[c]" out="#113#113"/>
+      <rule in="#114[d]" out="#114#114"/>
+    </all>
+    <one>
+      <rule in="[b]" out="#100" p="0.35"/>
+      <rule in="[c]" out="#101" p="0.35"/>
+      <rule in="[d]" out="#102" p="0.35"/>
+      <rule in="[b]" out="#104" p="0.3"/>
+      <rule in="[c]" out="#105" p="0.3"/>
+      <rule in="[d]" out="#106" p="0.3"/>
+      <rule in="[b]" out="#108" p="0.2"/>
+      <rule in="[c]" out="#109" p="0.2"/>
+      <rule in="[d]" out="#110" p="0.2"/>
+      <rule in="[b]" out="#112" p="0.15"/>
+      <rule in="[c]" out="#113" p="0.15"/>
+      <rule in="[d]" out="#114" p="0.15"/>
+    </one>
+  </markov>
+  <markov>
+    <color symbol="#119" value="808080"/>
+    <all>
+      <rule in="#119[n]" out="#119#119"/>
+    </all>
+    <one>
+      <rule in="[n]" out="#119" p="1"/>
+    </one>
+  </markov>
+</sequence>

@@ -1,0 +1,70 @@
+<!-- Brick "tetto-stack" of the structural set of steampunk (T591): 1 × 1 × 1 bays of 32 × 32 × 32 voxels, written by
+     tools/bricks/seme.ts from its builder; B is the air. The kernel runs it and reads its faces from the voxels (src/kernel/bricks.ts). -->
+<sequence values="BRJU" size="32 32 32" name="tetto-stack">
+  <color symbol="R" value="cbbfae" name="lastrico"/>
+  <color symbol="J" value="4a4a4a" name="metallo"/>
+  <color symbol="U" value="5b8aa0" name="pannello"/>
+  <box at="15.5 15.5 0" size="32 32 2" color="R"/>
+  <box at="15.5 15.5 2" size="2 10 2" color="U"/>
+  <box at="13.5 15.5 2" size="2 8 2" color="U"/>
+  <box at="17.5 15.5 2" size="2 8 2" color="U"/>
+  <box at="12 15.5 2" size="1 6 2" color="U"/>
+  <box at="19 15.5 2" size="1 6 2" color="U"/>
+  <box at="11 15.5 2" size="1 2 2" color="U"/>
+  <box at="20 15.5 2" size="1 2 2" color="U"/>
+  <box at="15.5 15.5 4" size="2 8 5" color="J"/>
+  <box at="13.5 15.5 4" size="2 6 5" color="J"/>
+  <box at="17.5 15.5 4" size="2 6 5" color="J"/>
+  <box at="12 15.5 4" size="1 2 5" color="J"/>
+  <box at="19 15.5 4" size="1 2 5" color="J"/>
+  <box at="15.5 15.5 9" size="2 10 1" color="U"/>
+  <box at="13.5 15.5 9" size="2 8 1" color="U"/>
+  <box at="17.5 15.5 9" size="2 8 1" color="U"/>
+  <box at="12 15.5 9" size="1 6 1" color="U"/>
+  <box at="19 15.5 9" size="1 6 1" color="U"/>
+  <box at="11 15.5 9" size="1 2 1" color="U"/>
+  <box at="20 15.5 9" size="1 2 1" color="U"/>
+  <box at="15.5 15.5 10" size="2 8 8" color="J"/>
+  <box at="13.5 15.5 10" size="2 6 8" color="J"/>
+  <box at="17.5 15.5 10" size="2 6 8" color="J"/>
+  <box at="12 15.5 10" size="1 2 8" color="J"/>
+  <box at="19 15.5 10" size="1 2 8" color="J"/>
+  <box at="15.5 15.5 18" size="2 10 1" color="U"/>
+  <box at="13.5 15.5 18" size="2 8 1" color="U"/>
+  <box at="17.5 15.5 18" size="2 8 1" color="U"/>
+  <box at="12 15.5 18" size="1 6 1" color="U"/>
+  <box at="19 15.5 18" size="1 6 1" color="U"/>
+  <box at="11 15.5 18" size="1 2 1" color="U"/>
+  <box at="20 15.5 18" size="1 2 1" color="U"/>
+  <box at="15.5 15.5 19" size="2 8 8" color="J"/>
+  <box at="13.5 15.5 19" size="2 6 8" color="J"/>
+  <box at="17.5 15.5 19" size="2 6 8" color="J"/>
+  <box at="12 15.5 19" size="1 2 8" color="J"/>
+  <box at="19 15.5 19" size="1 2 8" color="J"/>
+  <box at="15.5 15.5 27" size="2 10 1" color="U"/>
+  <box at="13.5 15.5 27" size="2 8 1" color="U"/>
+  <box at="17.5 15.5 27" size="2 8 1" color="U"/>
+  <box at="12 15.5 27" size="1 6 1" color="U"/>
+  <box at="19 15.5 27" size="1 6 1" color="U"/>
+  <box at="11 15.5 27" size="1 2 1" color="U"/>
+  <box at="20 15.5 27" size="1 2 1" color="U"/>
+  <box at="15.5 15.5 28" size="2 8 1" color="J"/>
+  <box at="13.5 15.5 28" size="2 6 1" color="J"/>
+  <box at="17.5 15.5 28" size="2 6 1" color="J"/>
+  <box at="12 15.5 28" size="1 2 1" color="J"/>
+  <box at="19 15.5 28" size="1 2 1" color="J"/>
+  <box at="15.5 11.5 29" size="2 2 3" color="U"/>
+  <box at="13.5 12.5 29" size="2 2 3" color="U"/>
+  <box at="17.5 12.5 29" size="2 2 3" color="U"/>
+  <box at="12 15.5 29" size="1 6 3" color="U"/>
+  <box at="19 15.5 29" size="1 6 3" color="U"/>
+  <box at="13 14 29" size="1 1 3" color="U"/>
+  <box at="18 14 29" size="1 1 3" color="U"/>
+  <box at="11 15.5 29" size="1 2 3" color="U"/>
+  <box at="20 15.5 29" size="1 2 3" color="U"/>
+  <box at="13 18 29" size="1 3 3" color="U"/>
+  <box at="18 18 29" size="1 3 3" color="U"/>
+  <box at="14 18.5 29" size="1 2 3" color="U"/>
+  <box at="17 18.5 29" size="1 2 3" color="U"/>
+  <box at="15.5 19.5 29" size="2 2 3" color="U"/>
+</sequence>
