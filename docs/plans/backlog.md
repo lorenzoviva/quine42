@@ -7723,7 +7723,7 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Quando è fatto: i complessi di orichalcum nelle foto mostrano schiere, terrazzini, ponti, scale esterne, tubi e ciminiere in metallo; suite e typecheck verdi.
 - Dipende da: T596, T620 (orichalcum riconosciuto come steampunk).
 
-### T617 · Il collaudo di una massa su tre semi, e il seme seguente nel mondo — `da fare`
+### T617 · Il collaudo di una massa su tre semi, e il seme seguente nel mondo — `fatto` (`9b6c26b0`)
 - Pipeline: claude · sforzo high · stima 3% · approvato · priorità 1
 - Step: 44
 - Contesto: D2 di T596, A (autore 29/11): il collaudo di una massa tesse solo il primo seme; due semi su tre delle officine di `orichalcum` non si tessono e il complesso non nascerebbe. Nasce da T596: `dossier T596`. Tocca il collaudo delle masse e `buildComplex` come T597: dopo T597 per non scontrarsi.
@@ -7732,6 +7732,7 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Browser: no.
 - Quando è fatto: come sopra; suite e typecheck verdi.
 - Dipende da: T596, T597.
+- Esito: il collaudo delle masse tesse tre semi (`MASSING_WEAVE_SEEDS`, l'onda di ognuno da sé; il cammino al seme o ai due seguenti come prima) e una massa che uno non tesse torna all'Architetto come fragile col seme e il motivo (anche nel prompt); nel mondo `buildComplex` prova il seme seguente per conto (`nextComplexSeed`, 8 semi, `COMPLEX_RETRIES` 7), un seme perso per il tempo fa il complesso `late` (mezza forma, non in cache), e se nessuno si tesse la forma fallisce e il kernel scrive la mancanza della massa (`complexFailed`, `genesis.massing`, `fault`); `COMPLEX_VERSION` 3; ADR-0309, kernel 0.12.20, `tests/complessi-semi.test.ts` (3: la massa fragile delle officine scartata, il seme seguente deterministico 2→5002, la mancanza dal kernel); suite intera 367/367 file e typecheck verdi; non provato: le chiamate vere all'Architetto (solo modelli locali e la massa della prova pagata); sicurezza: nessuna superficie nuova.
 
 ### T618 · Il motivo quando l'onda di una massa non si chiude — `da fare`
 - Pipeline: claude · sforzo high · stima 4% · approvato · priorità 1
@@ -7768,7 +7769,7 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Pipeline: neon · sforzo high · stima 2% · approvato · priorità 1
 - Step: —
 - Contesto: `integra T581` il 29/11 17:28 ha trovato conflitti in `AGENTS.md` e `docs/architettura-dettagli.md`: da quando è nato il ramo di T581 il base ha aggiunto testo ai dettagli (T595, T596, T598 e altri) e righe al nucleo. Nasce da T581: `dossier T581`.
-- Cosa fare: nel worktree `git merge task/T581`; ogni aggiunta del base a una sezione di `docs/architettura-dettagli.md` va nel suo `docs/architettura/<ancora>.md` (niente testo perso, le due aggiunte nello stesso punto restano entrambe); `architettura-dettagli.md` resta l'indice; in `AGENTS.md` si tengono le righe nuove del base con i rimandi `→ <nome>.md` e il nucleo entro il suo tetto; ADR di T581 è 0305.
+- Cosa fare: nel worktree `git merge task/T581`; ogni aggiunta del base a una sezione di `docs/architettura-dettagli.md` va nel suo `docs/architettura/<ancora>.md` (niente testo perso, le due aggiunte nello stesso punto restano entrambe); `architettura-dettagli.md` resta l'indice; in `AGENTS.md` si tengono le righe nuove del base con i rimandi `→ <nome>.md` e il nucleo entro il suo tetto; ADR di T581 è 0305. **Ripresa del 30/11 01:15:** `integra T621` ha trovato di nuovo conflitti in `AGENTS.md` e `docs/architettura-dettagli.md`, perché nel frattempo è entrato T617 (ADR-0309, kernel 0.12.20). Nel worktree fai `git merge 3d`, porta le aggiunte di T617 ai dettagli nei loro `docs/architettura/<ancora>.md` e tieni l'ADR di T581 a 0310.
 - Test: `tests/documenti.test.ts`, suite intera e typecheck coi turni.
 - Browser: no.
 - Quando è fatto: merge committato, nessun link rotto, nessun testo del base perso; poi `integra T621` e `integra T581`.

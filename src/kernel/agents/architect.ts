@@ -8,7 +8,7 @@
 import type { Schema } from '../ai/models';
 import { MASSING_ROLES } from '../bricks';
 import { COMPLEX_LIMITS, GROUND_BAYS, PREMISE_RANGE, premisesErrors, type ComplexModule, type MassingPremises, type MassingSpec } from '../complex';
-import { BUILDING_CLASSES, measureText, premisesFor, premisesText, proveMassing, withChoice, type MassingMeasure } from '../massing';
+import { BUILDING_CLASSES, MASSING_WEAVE_SEEDS, measureText, premisesFor, premisesText, proveMassing, withChoice, type MassingMeasure } from '../massing';
 import type { Council } from './council';
 
 export const MASSING_TASK = 'genesis.massing';
@@ -199,6 +199,7 @@ On the top layer, over every column of a building, one letter among ${BUILDING_C
     `## The program
 MarkovJunior XML with mxgmn's semantics (\`one\`, \`all\`, \`prl\`, \`markov\`, \`sequence\`; 3D rules with \`/\` between rows and a space between layers, the bottom layer last). The root is \`<sequence values="ASUO…" symmetry="(xy)">\`: the values begin with \`A S U O\`, as the kernel prepares them, then every letter you use (the classes too). Every rule must end: a node that could run forever has \`steps\`. At most ${COMPLEX_LIMITS.program} characters.`,
     `## The premises of this universe (the kernel measures them on six seeds; a massing that breaks one does not come in)\n${premisesText(premises)}`,
+    `## The weave\nThe kernel weaves the module's set on your massing at ${MASSING_WEAVE_SEEDS.length} seeds, each on its own: a massing whose wave does not close at one of them is fragile and does not come in.`,
     `## The typologies of its buildings\n${mod.typologies.map((t) => `- \`${t.id}\` (${t.use}): ${t.name}`).join('\n')}`,
     `## A massing of this universe (an example, its choice taken away)\n${exampleOf(mod, files)}`,
     req.wish

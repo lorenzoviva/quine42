@@ -1061,9 +1061,10 @@ let complexStub: ReturnType<typeof compileMjx> | undefined;
 const stubOf = () => (complexStub ??= compileMjx('<sequence values="B" size="1 1 1"><box at="0 0 0" size="1 1 1" color="B"/></sequence>'));
 
 /**
- * The form of a complex (T592, ADR-0297): woven from its module as `buildComplex` says, its seed the request's (a later one if the proof of
- * the walk leaves a room out, D8 A); its interior placed building by building with the functions of its rooms (`furnishComplex`). A module
- * that does not read, or no seed that holds, throws: the form fails and the lot keeps the generic structure (rule 7).
+ * The form of a complex (T592, ADR-0297): woven from its module as `buildComplex` says, its seed the request's (a later one if its wave does
+ * not close or the proof of the walk leaves a room out, D8 A, T617); its interior placed building by building with the functions of its rooms
+ * (`furnishComplex`). A module that does not read, or no seed that holds, throws: the form fails, the lot keeps the generic structure (rule 7)
+ * and the world notes the shortfall. A seed the clock took (`late`) is half a form: it goes to who asked, never kept.
  */
 function complexForm(q: FormRequest): FormResult & { model: ReturnType<typeof compileMjx>; finished: boolean } {
   const c = q.complex!;
@@ -1071,7 +1072,7 @@ function complexForm(q: FormRequest): FormResult & { model: ReturnType<typeof co
   if (!mod) throw new Mj3Error(`il modulo del complesso ${c.dir} non si legge`);
   const props = complexProps(c.props);
   const r = buildComplex(mod, c.files, c.massing, q.seed, { deadline: Math.min(q.tempo ?? COMPLEX_TIME, COMPLEX_TIME), ...(c.quarter ? { quarter: c.quarter } : {}), ...(props ? { props } : {}) });
-  const out = { model: stubOf(), finished: true, grid: { X: r.grid.X, Y: r.grid.Y, Z: r.grid.Z, cells: r.grid.cells, alphabet: r.grid.alphabet } as VoxelGrid, palette: r.palette, actions: [], animations: [], complex: r.info };
+  const out = { model: stubOf(), finished: !r.info.late, grid: { X: r.grid.X, Y: r.grid.Y, Z: r.grid.Z, cells: r.grid.cells, alphabet: r.grid.alphabet } as VoxelGrid, palette: r.palette, actions: [], animations: [], complex: r.info };
   const furnished = q.interior ? furnishComplex(q.interior, out, q.vpt, r.info) : undefined;
   return furnished ? { ...out, grid: furnished.grid, palette: furnished.palette, furniture: (furnished.items ?? []).map((p) => ({ id: p.id, box: p.box, ...(p.cells ? { cells: p.cells } : {}) })) } : out;
 }

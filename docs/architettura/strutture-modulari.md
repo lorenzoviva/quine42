@@ -37,7 +37,9 @@
   (`src/kernel/complexpasses.ts`: `dressFacades` col programma `FACADE_XML` su un foglio di tutte le facciate, `roofPlans` e `roofComplex` coi
   programmi `roofXml`; una terrazza solo dove una scala arriva, D7 A), lo stiramento all'altezza dei piani (`stretchVoxels`, `complexStorey`: un
   blocco di cinque strati al più a 34), il collaudo del seme (`proveComplex`: `walkIn` sui voxel finali da fuori, ogni vano del grafo e ogni
-  stanza dei pian terreni raggiunti, se no il seme seguente, `COMPLEX_RETRIES`, `COMPLEX_TIME`) e la distinta (`fabricRecord`) con la funzione
+  stanza dei pian terreni raggiunti, se no il seme seguente, `nextComplexSeed`, per conto e mai per orologio, fino a otto, `COMPLEX_RETRIES`,
+  dentro `COMPLEX_TIME`; un seme caduto per il tempo prima di quello preso fa il complesso `late`, una mezza forma che non si tiene; se nessuno
+  si tesse la forma fallisce e il kernel scrive la mancanza della massa, `complexFailed`, T617, ADR-0309) e la distinta (`fabricRecord`) con la funzione
   delle stanze. Il collaudo di un set (`proveSet`) cammina i tasselli anche all'altezza dei piani del suo universo. Tempi: un lotto 1,3-3 s, la
   torre 5-6 s, un blocco 7-11 s.
 - **La forma del complesso** (`src/kernel/forms.ts`): il modello `complex-<ambientazione>-<massa>` (`complexModelId`) le forme lo conoscono dal
@@ -83,7 +85,8 @@
   `src/kernel/massing.ts`: `measureMassing` sulle lettere (`STOREY_LETTERS`, gli edifici come si vedono `apartBuildings`), `premisesBroken`,
   `choiceXml` e `withChoice` (la scelta delle tipologie che il kernel aggiunge, la stessa del seme), `proveMassing` (forma, sei semi
   `MASSING_PROOF_SEEDS`, il torrino che si apre su una terrazza oltre `T`, `turretErrors`, T596, ADR-0304, premesse, con `weave` l'onda e il
-  cammino col `buildComplex` senza i passi). L'Architetto
+  cammino col `buildComplex` senza i passi a tre semi, `MASSING_WEAVE_SEEDS`: l'onda di ognuno si chiude da sé, se no la massa è fragile e torna
+  col seme, T617, ADR-0309). L'Architetto
   (`src/kernel/agents/architect.ts`, `writeMassing`, compito `genesis.massing`, lo Scultore delle strutture con la specialità `architect` e la
   guida `prompts/agents/sculptor/massing.md`) scrive alla Genesi una massa del lotto di un luogo per il suo universo
   (`Kernel.genesisMassing`, dopo la Fucina): la griglia, le lettere, come sta un edificio, il livello degli edifici con le classi `a`-`d`, le

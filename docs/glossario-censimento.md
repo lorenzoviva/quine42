@@ -11,9 +11,9 @@ gli ADR restano come sono (sono storia). Per ciò che una rinomina tocca davvero
 | Universo | `realm` | 18 (6) | 0 (0) | 2 (2) | 0 (0) |
 | Base di una scrittura | `radice` | 19 (11) | 0 (0) | 151 (53) | 0 (0) |
 | Partita | `Partita` | 89 (23) | 0 (0) | 230 (79) | 8 (3) |
-| Luogo | `place` | 2333 (170) | 38 (9) | 140 (65) | 55 (10) |
+| Luogo | `place` | 2337 (170) | 38 (9) | 140 (65) | 55 (10) |
 | Luogo | `chunk` | 1347 (80) | 0 (0) | 314 (80) | 5 (1) |
-| Luogo | `Place` | 2333 (170) | 38 (9) | 140 (65) | 55 (10) |
+| Luogo | `Place` | 2337 (170) | 38 (9) | 140 (65) | 55 (10) |
 | Piano del luogo | `mappa` | 3 (3) | 0 (0) | 55 (27) | 1 (1) |
 | Piano del luogo | `piano` | 44 (17) | 0 (0) | 665 (156) | 4 (4) |
 | Casella | `cell` | 2247 (98) | 60 (11) | 74 (27) | 98 (9) |
@@ -101,10 +101,10 @@ gli ADR restano come sono (sono storia). Per ciò che una rinomina tocca davvero
 | Capsula | `astronave` | 0 (0) | 0 (0) | 2 (2) | 0 (0) |
 | Capsula | `navetta` | 1 (1) | 0 (0) | 2 (2) | 0 (0) |
 | Capsula | `shuttle` | 4 (2) | 0 (0) | 0 (0) | 0 (0) |
-| Capsula | `modulo` | 36 (15) | 0 (0) | 283 (86) | 0 (0) |
+| Capsula | `modulo` | 36 (15) | 0 (0) | 285 (87) | 0 (0) |
 | Pianeta | `piano` | 44 (17) | 0 (0) | 665 (156) | 4 (4) |
 | Pianeta | `livello` | 6 (5) | 0 (0) | 233 (91) | 1 (1) |
-| Pianeta | `mondo` | 280 (64) | 0 (0) | 1796 (264) | 103 (17) |
+| Pianeta | `mondo` | 280 (64) | 0 (0) | 1804 (265) | 103 (17) |
 | Pianeta | `dimensione` | 0 (0) | 0 (0) | 2 (2) | 0 (0) |
 | Nome coniato | `censura` | 0 (0) | 0 (0) | 1 (1) | 0 (0) |
 | Fascia | `zona` | 3 (1) | 0 (0) | 88 (30) | 0 (0) |
@@ -168,8 +168,8 @@ gli ADR restano come sono (sono storia). Per ciò che una rinomina tocca davvero
 | Piano | `floors` | 103 (24) | 4 (1) | 15 (9) | 0 (0) |
 | Cantina della radice | `sotto` | 41 (21) | 0 (0) | 730 (180) | 21 (14) |
 | Cantina della radice | `profondità` | 6 (5) | 0 (0) | 96 (39) | 0 (0) |
-| Tassello | `modulo` | 36 (15) | 0 (0) | 283 (86) | 0 (0) |
-| Tassello | `blocco` | 2 (2) | 0 (0) | 201 (66) | 1 (1) |
+| Tassello | `modulo` | 36 (15) | 0 (0) | 285 (87) | 0 (0) |
+| Tassello | `blocco` | 2 (2) | 0 (0) | 202 (67) | 1 (1) |
 | Tassello | `pezzo` | 7 (5) | 0 (0) | 135 (38) | 3 (2) |
 | Tassello | `parte` | 64 (19) | 0 (0) | 451 (170) | 9 (5) |
 | Tassello | `tessera` | 14 (3) | 0 (0) | 5 (3) | 0 (0) |
@@ -180,7 +180,7 @@ gli ADR restano come sono (sono storia). Per ciò che una rinomina tocca davvero
 | Entità | `thing` | 1164 (104) | 62 (13) | 51 (24) | 0 (0) |
 | Entità | `Things` | 351 (72) | 27 (12) | 11 (10) | 0 (0) |
 | Entità | `cosa` | 61 (22) | 0 (0) | 530 (172) | 13 (4) |
-| Modulo | `mod` | 262 (12) | 0 (0) | 0 (0) | 0 (0) |
+| Modulo | `mod` | 266 (12) | 0 (0) | 0 (0) | 0 (0) |
 | Magazzino | `store` | 395 (62) | 5 (1) | 113 (32) | 22 (9) |
 | Magazzino | `deposito` | 12 (3) | 0 (0) | 39 (10) | 0 (0) |
 | Struttura | `edificio` | 19 (9) | 0 (0) | 282 (69) | 0 (0) |
@@ -191,15 +191,15 @@ gli ADR restano come sono (sono storia). Per ciò che una rinomina tocca davvero
 | Programma | `codice` | 54 (21) | 0 (0) | 305 (125) | 10 (3) |
 | Programma | `xml` | 1039 (64) | 23 (6) | 208 (75) | 6 (2) |
 | Simbolo | `lettera` | 28 (15) | 0 (0) | 137 (64) | 0 (0) |
-| Simbolo | `#12` | 300 (97) | 8 (4) | 276 (112) | 34 (14) |
+| Simbolo | `#12` | 300 (97) | 8 (4) | 279 (113) | 34 (14) |
 | Simbolo | `codice` | 54 (21) | 0 (0) | 305 (125) | 10 (3) |
 | Simbolo | `colore` | 24 (11) | 0 (0) | 107 (49) | 6 (3) |
 | Programma incluso | `include` | 584 (125) | 2 (1) | 86 (19) | 11 (7) |
 | Programma incluso | `sottoprogramma` | 0 (0) | 0 (0) | 0 (0) | 0 (0) |
 | Programma incluso | `percorso` | 11 (4) | 0 (0) | 43 (34) | 0 (0) |
 | Parte abitabile | `componente` | 10 (4) | 0 (0) | 102 (55) | 0 (0) |
-| Parte abitabile | `blocco` | 2 (2) | 0 (0) | 201 (66) | 1 (1) |
-| Parte abitabile | `modulo` | 36 (15) | 0 (0) | 283 (86) | 0 (0) |
+| Parte abitabile | `blocco` | 2 (2) | 0 (0) | 202 (67) | 1 (1) |
+| Parte abitabile | `modulo` | 36 (15) | 0 (0) | 285 (87) | 0 (0) |
 | Area di un modello | `zona` | 3 (1) | 0 (0) | 88 (30) | 0 (0) |
 | Area di un modello | `regione` | 51 (12) | 0 (0) | 163 (39) | 6 (1) |
 | Semantica dell'originale | `modalità` | 6 (5) | 0 (0) | 36 (23) | 1 (1) |
@@ -262,7 +262,7 @@ gli ADR restano come sono (sono storia). Per ciò che una rinomina tocca davvero
 | Programma di mestiere | `script` | 42 (19) | 0 (0) | 325 (124) | 85 (12) |
 | Programma di mestiere | `job` | 323 (29) | 2 (2) | 48 (12) | 7 (2) |
 | Comportamento | `azione` | 49 (16) | 0 (0) | 131 (59) | 1 (1) |
-| Comportamento | `task` | 603 (47) | 0 (0) | 640 (253) | 0 (0) |
+| Comportamento | `task` | 605 (47) | 0 (0) | 641 (254) | 0 (0) |
 | Deposito del luogo | `magazzino` | 6 (3) | 0 (0) | 45 (16) | 0 (0) |
 | Deposito del luogo | `granaio` | 0 (0) | 0 (0) | 3 (1) | 0 (0) |
 | Deposito del luogo | `scorta` | 0 (0) | 0 (0) | 1 (1) | 0 (0) |
@@ -339,7 +339,7 @@ gli ADR restano come sono (sono storia). Per ciò che una rinomina tocca davvero
 | Specialità dello Scultore | `role` | 285 (39) | 4 (3) | 18 (12) | 23 (10) |
 | Specialità dello Scultore | `classe` | 304 (42) | 10 (6) | 405 (102) | 8 (4) |
 | Parte del mondo | `pezzo` | 7 (5) | 0 (0) | 135 (38) | 3 (2) |
-| Parte del mondo | `modulo` | 36 (15) | 0 (0) | 283 (86) | 0 (0) |
+| Parte del mondo | `modulo` | 36 (15) | 0 (0) | 285 (87) | 0 (0) |
 | Parte del mondo | `sottoprogramma` | 0 (0) | 0 (0) | 0 (0) | 0 (0) |
 | Musicista | `Compositore` | 0 (0) | 0 (0) | 2 (1) | 0 (0) |
 | Mobile dell'interno | `furnishing` | 20 (8) | 0 (0) | 10 (8) | 0 (0) |
@@ -359,7 +359,7 @@ gli ADR restano come sono (sono storia). Per ciò che una rinomina tocca davvero
 | Vite degli individui | `realismo` | 0 (0) | 0 (0) | 0 (0) | 0 (0) |
 | Gioco al tocco | `joystick` | 0 (0) | 0 (0) | 0 (0) | 0 (0) |
 | Gioco al tocco | `mobile` | 9 (5) | 0 (0) | 115 (34) | 2 (2) |
-| Croce di una finestra | `X` | 7065 (187) | 76 (7) | 327 (107) | 212 (16) |
+| Croce di una finestra | `X` | 7068 (187) | 76 (7) | 327 (107) | 212 (16) |
 | Eredità | `Eredita` | 6 (2) | 0 (0) | 18 (8) | 5 (1) |
 | Eredità | `EREDITA` | 6 (2) | 0 (0) | 18 (8) | 5 (1) |
 | Eredità | `Origine` | 11 (4) | 0 (0) | 149 (61) | 2 (1) |
@@ -370,7 +370,7 @@ gli ADR restano come sono (sono storia). Per ciò che una rinomina tocca davvero
 | Tetto | `cap` | 445 (66) | 1 (1) | 29 (25) | 15 (3) |
 | Riserva del file di spesa | `backup` | 2 (1) | 0 (0) | 17 (7) | 0 (0) |
 | Riserva del file di spesa | `copia` | 5 (3) | 0 (0) | 154 (76) | 3 (3) |
-| Guasto | `fault` | 272 (28) | 1 (1) | 27 (18) | 1 (1) |
+| Guasto | `fault` | 273 (28) | 1 (1) | 28 (19) | 1 (1) |
 | Guasto | `errore` | 99 (36) | 0 (0) | 79 (48) | 3 (1) |
 | Versione del kernel | `release` | 66 (20) | 1 (1) | 23 (10) | 7 (2) |
 | Versione del kernel | `edizione` | 0 (0) | 0 (0) | 0 (0) | 0 (0) |
