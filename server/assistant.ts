@@ -1,4 +1,4 @@
-// The route of the assistant of the MarkovJunior editor (T626, A1 of T521, ADR-0321): `POST /api/assistant`. The browser sends the question and
+// The route of the assistant of the MarkovJunior editor (T626, A1 of T521, ADR-0322): `POST /api/assistant`. The browser sends the question and
 // the attachments it chose, by name (src/mj/assistant.ts); this server makes the body again from those fields, builds the prompt itself (the core
 // of the Sculptor, the trade's section from `specialtyOf`, the editor's section, all from the seed) and sends it with the asker's key.
 //

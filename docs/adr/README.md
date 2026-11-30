@@ -325,6 +325,6 @@ se una decisione cambia, se ne scrive uno nuovo che sostituisce il precedente (e
 | [0318](0318-la-londra-vittoriana-di-orichalcum.md) | La Londra vittoriana di orichalcum: le schiere, il ferro e gli ornamenti delle tipologie | accettato |
 | [0319](0319-le-carte-di-prima-nella-rigenerazione-dal-seme.md) | Le carte di prima nella rigenerazione dal seme: un'eccezione locale alla parentela | accettato |
 | [0320](0320-le-regole-dei-tasselli-sulle-lettere.md) | Le regole dei tasselli sulle lettere: la porta del pianerottolo, la stanza che ha da dove entrare, il solaio, prima dell'onda | accettato |
-| [0321](0321-la-rotta-dell-assistente-dell-editor.md) | La rotta dell'assistente dell'editor: la chiave del giocatore, il prompt del server, i laboratori che costano solo quando si chiede (aggiorna 0169) | accettato |
+| [0322](0322-la-rotta-dell-assistente-dell-editor.md) | La rotta dell'assistente dell'editor: la chiave del giocatore, il prompt del server, i laboratori che costano solo quando si chiede (aggiorna 0169) | accettato |
 
 Modello: copia un ADR esistente, numero successivo; nella riga qui solo il titolo e lo stato in poche parole (es. `accettato`, `sostituito da NNNN`).

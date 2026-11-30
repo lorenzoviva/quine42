@@ -1,4 +1,4 @@
-// The seed's prompts of the editor's assistant (T626, ADR-0321) for the production server: written into its build, because the server's package
+// The seed's prompts of the editor's assistant (T626, ADR-0322) for the production server: written into its build, because the server's package
 // has no `universe/` (only `dist/`, `dist-server/` and the labs' switch, ADR-0203). Only the files the prompt is made of (`ASSISTANT_PROMPT_FILES`):
 // not the rest of the seed. Imported only by the production server (built by Vite); the development server reads the same files from the disk
 // (`seedPromptsFrom`).

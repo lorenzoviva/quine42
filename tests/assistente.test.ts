@@ -1,4 +1,4 @@
-// The assistant of the MarkovJunior editor (T626, ADR-0321): a question made again field by field, the prompt the server builds from the seed, the
+// The assistant of the MarkovJunior editor (T626, ADR-0322): a question made again field by field, the prompt the server builds from the seed, the
 // bodies of the three doors, the answer read, and the route's two ways (the player's key; the author's keys alone on this machine). Offline:
 // the providers are fakes. The security of the route is in tests/sicurezza/assistente.test.ts.
 

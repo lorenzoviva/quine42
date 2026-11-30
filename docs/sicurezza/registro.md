@@ -604,7 +604,7 @@ Modello di una voce:
 - Contromisura: in produzione la sola via A (`OpenRouterGate.forward('chat', body, [who.id])`: con un elenco di chi paga non vuoto la chiave del server non è raggiungibile), 402 con `link: true` prima di ogni chiamata senza una chiave propria valida, l'identità solo dal token; il corpo rifatto da campi nominati con un tetto ciascuno (oltre, 413), il resto lasciato fuori, il modello dall'elenco della rotta, il prompt dal seme sul server, `max_tokens` riscritto, `provider.zdr` e `data_collection: 'deny'` sempre; un rifiuto a monte detto con parole del server, la risposta letta campo per campo e mai con una chiave dentro; `gate`, solo POST e JSON, un mondo no; il ritmo per account (`ASSISTANT_PACE`) oltre a quello per chiave (`CALL_PACE`) e alle rotte pesanti (`HEAVY`); 404 con `laboratori` spento; le chiavi dell'autore (via B) solo nel plugin di Vite e solo per chi è su questa macchina; le pagine importano solo `src/mj/assistant.ts`, puro. Resta, accettato: chi ha una chiave la spende fino al limite che lui stesso ha dato a OpenRouter, al ritmo della rotta
 - Task: T626
 - Test: `tests/sicurezza/assistente.test.ts`, `tests/sicurezza/produzione.test.ts`, `tests/assistente.test.ts`
-- Esito: chiusa da T626 (ADR-0321), 30/11/2026, branch `task/T626`: le contromisure nascono con la rotta. Non provato contro OpenRouter vero (che un endpoint a ritenzione zero risponda per ogni modello dell'elenco: T627).
+- Esito: chiusa da T626 (ADR-0322), 30/11/2026, branch `task/T626`: le contromisure nascono con la rotta. Non provato contro OpenRouter vero (che un endpoint a ritenzione zero risponda per ogni modello dell'elenco: T627).
 
 ### V-054 · Ciò che l'assistente risponde: testo non fidato fino al programma del giocatore
 - Gravità: media

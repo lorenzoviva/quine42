@@ -1,4 +1,4 @@
-# ADR-0321 — La rotta dell'assistente dell'editor: la chiave del giocatore, il prompt del server, i laboratori che costano solo quando si chiede
+# ADR-0322 — La rotta dell'assistente dell'editor: la chiave del giocatore, il prompt del server, i laboratori che costano solo quando si chiede
 
 - **Stato**: accettato
 - **Data**: 2026-11-30

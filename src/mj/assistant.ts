@@ -1,4 +1,4 @@
-// The assistant of the MarkovJunior editor (T626, A1 of T521, ADR-0321): what a question to it may carry, made again field by field, and what
+// The assistant of the MarkovJunior editor (T626, A1 of T521, ADR-0322): what a question to it may carry, made again field by field, and what
 // comes back, read the same way. Pure and without an adapter: the editor (A3-A5) builds its body with these names and caps, the server's route
 // (`server/assistant.ts`) reads it again here, builds the prompt itself and sends it with the asker's key. Nothing here knows a key, a provider or
 // a price: the page of the lab never holds a model's adapter (ADR-0169, point 2).

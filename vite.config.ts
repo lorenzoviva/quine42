@@ -74,7 +74,7 @@ export default defineConfig(({ mode }) => {
       walletRoute({ accounts, universesDir, getActiveWorld, platformFee: platformFeeOf(env) }),
       // The handmade cards (T293, ADR-0161): only with `laboratori` in site/beta.json, read at every request; the programs checked here (only this machine listens).
       handmadeRoute({ accounts, universesDir, labs: () => labsOn(process.cwd()), checker: inlineChecker() }),
-      // The editor's assistant (T626, ADR-0321): the player's key of OpenRouter, and for whoever is on this machine without one the author's keys (way B).
+      // The editor's assistant (T626, ADR-0322): the player's key of OpenRouter, and for whoever is on this machine without one the author's keys (way B).
       assistantRoute({ accounts, labs: () => labsOn(process.cwd()), openrouter, prompts: () => seedPromptsFrom(process.cwd()), author: { gemini, anthropic } }),
       sessionServer(accounts, gemini.direct(), internal, { universesDir, grantCap: grantCapOf(env, !!accounts?.verify), platformFee: platformFeeOf(env) }, Number(env.QUINE_MONDO_MEMORIA) || undefined, Number(env.QUINE_MONDI_MASSIMI) || undefined, typesafe.direct(), () => worldsPayWith(openrouter, { gemini: gemini.available, accounts: !!accounts?.verify }), () => worldsAnthropic(anthropic)),
       subscriptionQueue(serverPath(path.resolve(process.cwd(), 'universes'), 'queue'), { enabled: queueWanted(env) }),

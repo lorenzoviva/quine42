@@ -1,4 +1,4 @@
-// V-053 (T626, ADR-0321): the route of the editor's assistant. A route that calls a model on somebody's key: only the asker's own key of
+// V-053 (T626, ADR-0322): the route of the editor's assistant. A route that calls a model on somebody's key: only the asker's own key of
 // OpenRouter pays (never the server's, never another's: without a key 402), the body is made again from named fields with their ceilings, the
 // prompt is the server's, zero retention always, at an account's rhythm, nothing with `laboratori` off; and the labs' pages hold no adapter.
 

@@ -1,7 +1,7 @@
 # L'assistente dell'editor MarkovJunior
 
 > Livello 3 ([indice](../architettura-dettagli.md)). Studio: [`docs/design/assistente-editor.md`](../design/assistente-editor.md); decisione:
-> [ADR-0321](../adr/0321-la-rotta-dell-assistente-dell-editor.md), che aggiorna ADR-0169 (i laboratori dei giocatori).
+> [ADR-0322](../adr/0322-la-rotta-dell-assistente-dell-editor.md), che aggiorna ADR-0169 (i laboratori dei giocatori).
 
 - **Che cos'è**: nell'editor dei laboratori il giocatore fa una domanda su un programma MarkovJunior e allega ciò che sceglie (il programma o
   una parte, la foto 3/4, lo stato del debugger, i voxel, l'errore); un modello risponde con una spiegazione e con sostituzioni nel testo, che
