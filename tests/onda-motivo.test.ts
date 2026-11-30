@@ -62,7 +62,8 @@ describe("il motivo quando l'onda di una massa non si chiude", () => {
   }, 120_000);
 
   it('le file di orichalcum tornano coi vani: la porta del pianerottolo che dà sull’aria', () => {
-    const s = mod('steampunk');
+    // Without the premise of T616 (two buildings at least on a lot): the wave says why, not the premises.
+    const s: ComplexModule = { ...mod('steampunk'), premises: { ...mod('steampunk').premises, buildings: undefined } };
     const r = read(s, ROWS, 'file', 4);
     const p = proveMassing(s, moduleFiles(bundledFiles, s.dir), r.spec, r.xml, { weave: true });
     expect(p.errors[0]).toMatch(/la massa è fragile/);

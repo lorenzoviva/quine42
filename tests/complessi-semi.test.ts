@@ -36,7 +36,8 @@ function withMassing(m: ComplexModule, r: ReturnType<typeof read>) {
 describe('il collaudo di una massa su tre semi', () => {
   it('tesse tre semi, ognuno da sé; la massa fragile torna col seme e il motivo, quella del campione entra', () => {
     expect(MASSING_WEAVE_SEEDS).toEqual([1, 2, 3]);
-    const s = mod('steampunk');
+    // Without the premise of T616 (two buildings at least on a lot): here the massing is fragile for its wave, not for its houses.
+    const s: ComplexModule = { ...mod('steampunk'), premises: { ...mod('steampunk').premises, buildings: undefined } };
     const fragile = read(s, WORKSHOPS, 'officine');
     const p = proveMassing(s, moduleFiles(bundledFiles, s.dir), fragile.spec, fragile.xml, { weave: true });
     expect(p.errors[0]).toMatch(/la massa è fragile: regge a \d semi su 3/);

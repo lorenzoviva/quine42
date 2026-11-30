@@ -99,7 +99,7 @@ describe('i campi nuovi nel complesso (T593)', () => {
   });
 
   it('una tipologia che rifiuta il soppalco non lo ha in nessun edificio suo', { timeout: 60_000 }, () => {
-    const t = typology('steampunk', 'mattoni-rossi');
+    const t = typology('steampunk', 'casa-mattoni');
     for (const seed of [1, 2, 3]) {
       const m = mod('steampunk');
       const r = buildComplex({ ...m, typologies: m.typologies.map((x) => ({ ...x, mezzanine: false })) }, moduleFiles(files, m.dir), 'lot', seed, { bare: true });
@@ -147,13 +147,14 @@ describe('le tipologie e le masse del seme con le note dell’autore (T593)', ()
     for (const seed of [1, 2, 3]) {
       expect(count('aurora', 'lot', seed, 'x')).toBe(0);
       expect(count('aurora', 'block', seed, 'x')).toBeLessThanOrEqual(1);
-      expect(count('steampunk', 'lot', seed, 'x')).toBe(0);
-      expect(count('steampunk', 'block', seed, 'x')).toBeLessThanOrEqual(2);
+      // T616: one fire escape on the lot of a place, to a door of its first storey; three at most on a block.
+      expect(count('steampunk', 'lot', seed, 'x')).toBe(1);
+      expect(count('steampunk', 'block', seed, 'x')).toBeLessThanOrEqual(3);
       expect(count('steampunk', 'block', seed, 'u')).toBe(count('steampunk', 'block', seed, 'x'));
     }
     const r = buildComplex(mod('steampunk'), moduleFiles(files, mod('steampunk').dir), 'block', 1, { bare: true });
     const escapes = r.info.record.bays.filter((b) => b.tags.includes('fire-escape'));
-    expect(escapes.length).toBeLessThanOrEqual(8);
+    expect(escapes.length).toBeLessThanOrEqual(12);
     expect(typology('aurora', 'intonaco-rosa').rooms?.ground?.[0]).toBe('tavern');
     expect(typology('steampunk', 'albergo-ghisa')).toMatchObject({ use: 'inn', balconies: 'all' });
   });

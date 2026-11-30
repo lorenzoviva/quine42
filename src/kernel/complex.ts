@@ -215,9 +215,14 @@ export interface TypologyPalette {
   terrace: string;
   core: string;
   slab: string;
-  /** The timber frame, the fins of a tower, the panels of a tenement. */
+  /** The timber frame, the fins of a tower, the panels of a tenement; the brass of the clocks and of the gears (T616). */
   accent: string;
   sign: string;
+  /**
+   * The glass of its windows (T616, the steampunk's warm light of the windows): absent, the glass every complex shares (`GLASS_COLOUR`). Its
+   * name stays «vetro», so the measures still read the windows.
+   */
+  glass?: string;
 }
 export const PALETTE_KEYS = ['wall', 'wall2', 'trim', 'frame', 'shutter', 'roof', 'roof2', 'terrace', 'core', 'slab', 'accent', 'sign'] as const;
 
@@ -283,6 +288,17 @@ export interface TypologySpec {
    * Council writes for the quarter of a region names the massing it is for, and the kernel draws it there by the quarter's weights.
    */
   massings?: string[];
+  /**
+   * The ornaments of the steampunk (T616, the author's 30/11: the Victorian London with its details), all only look, absent none: a clock's
+   * dial on the top storey of every facade (`clock`), gears and flywheels of brass on the wall between the windows (`gears`), copper pipes
+   * that leave a facade, run along it and go back into it elsewhere (`pipes`), the tall iron stacks of a works through a pitched roof
+   * (`stacks`, how many), the lantern and its pinnacle on top of a dome (`lantern`).
+   */
+  clock?: boolean;
+  gears?: boolean;
+  pipes?: boolean;
+  stacks?: number;
+  lantern?: boolean;
 }
 
 /**
@@ -375,6 +391,7 @@ export function typologiesErrors(raw: unknown): string[] {
     if (typeof t.name !== 'string' || !t.name.trim() || t.name.length > 200) out.push(`${at}: name, ciò che si vede`);
     if (!oneOf(BUILDING_USES, t.use)) out.push(`${at}: use uno tra ${BUILDING_USES.join(', ')}`);
     if (!isObj(t.palette) || PALETTE_KEYS.some((k) => typeof (t.palette as Record<string, unknown>)[k] !== 'string' || !HEX.test((t.palette as Record<string, string>)[k]))) out.push(`${at}: palette, ${PALETTE_KEYS.join(', ')} (rrggbb)`);
+    else if ((t.palette as Record<string, unknown>).glass !== undefined && (typeof (t.palette as Record<string, unknown>).glass !== 'string' || !HEX.test((t.palette as Record<string, string>).glass))) out.push(`${at}: palette.glass, il vetro delle finestre (rrggbb)`);
     if (!oneOf(WINDOW_KINDS, t.window)) out.push(`${at}: window uno tra ${WINDOW_KINDS.join(', ')}`);
     if (!oneOf([1, 2, 0.5], t.pitch)) out.push(`${at}: pitch 1, 2 o 0.5`);
     if (!whole(t.sill, 0, 24) || !whole(t.height, 4, 28) || !whole(t.width, 4, 26)) out.push(`${at}: sill, height e width in voxel di un piano di 32`);
@@ -387,7 +404,8 @@ export function typologiesErrors(raw: unknown): string[] {
     if (!whole(t.chimneys, 0, 4)) out.push(`${at}: chimneys da 0 a 4`);
     if (!oneOf(['smooth', 'stone', 'brick', 'concrete'], t.texture)) out.push(`${at}: texture smooth, stone, brick o concrete`);
     for (const f of ['courses', 'dormers', 'timber', 'signs'] as const) if (typeof t[f] !== 'boolean') out.push(`${at}: ${f} booleano`);
-    for (const f of ['panels', 'fins', 'mezzanine'] as const) if (t[f] !== undefined && typeof t[f] !== 'boolean') out.push(`${at}: ${f} booleano`);
+    for (const f of ['panels', 'fins', 'mezzanine', 'clock', 'gears', 'pipes', 'lantern'] as const) if (t[f] !== undefined && typeof t[f] !== 'boolean') out.push(`${at}: ${f} booleano`);
+    if (t.stacks !== undefined && !whole(t.stacks, 0, 3)) out.push(`${at}: stacks, le ciminiere di ferro, da 0 a 3`);
     if (t.stairwell !== undefined && !oneOf(STAIRWELLS, t.stairwell)) out.push(`${at}: stairwell uno tra ${STAIRWELLS.join(', ')}`);
     if (t.massings !== undefined && (!Array.isArray(t.massings) || t.massings.length > COMPLEX_LIMITS.massings || !t.massings.every((m) => typeof m === 'string' && NAME_RE.test(m)))) out.push(`${at}: massings, i nomi delle masse che veste (al più ${COMPLEX_LIMITS.massings})`);
     if (t.rooms !== undefined) {
@@ -446,17 +464,20 @@ export function typologyErrors(t: TypologySpec): string[] {
   if (t.panels && w !== 'ribbon') out.push('panels: i pannelli stanno sotto un nastro di finestre (window ribbon)');
   if (t.timber && t.texture === 'concrete') out.push('timber: il graticcio non sta sul cemento');
   if (t.use === 'shop' && t.ground !== 'shops') out.push('use shop: una bottega vuole ground shops');
+  // The ornaments (T616): the lantern stands on a dome, the iron stacks through a pitched or hipped roof.
+  if (t.lantern && t.roof !== 'dome') out.push('lantern: la lanterna sta in cima a una cupola (roof dome)');
+  if (t.stacks && t.roof === 'dome') out.push('stacks: le ciminiere di ferro passano un tetto a falde o a padiglione, non una cupola');
   const p = t.palette;
   const reads: Array<[string, string, boolean]> = [
     ['frame', p.frame, true],
     ['trim', p.trim, true],
     ['roof', p.roof, true],
     ['shutter', p.shutter, w === 'shutters' || w === 'small'],
-    ['accent', p.accent, t.timber || !!t.panels || !!t.fins],
+    ['accent', p.accent, t.timber || !!t.panels || !!t.fins || !!t.clock || !!t.gears],
   ];
   for (const [key, colour, wanted] of reads)
     if (wanted && colourDistance(colour, p.wall) < TYPOLOGY_COHERENCE.reads) out.push(`palette.${key} ${colour} è una sfumatura del muro ${p.wall}: non si legge (distanza ${colourDistance(colour, p.wall)}, almeno ${TYPOLOGY_COHERENCE.reads})`);
-  if (colourDistance(GLASS_COLOUR, p.wall) < TYPOLOGY_COHERENCE.reads) out.push(`palette.wall ${p.wall} è del colore del vetro: le finestre non si leggono`);
+  if (colourDistance(p.glass ?? GLASS_COLOUR, p.wall) < TYPOLOGY_COHERENCE.reads) out.push(`palette.wall ${p.wall} è del colore del vetro: le finestre non si leggono`);
   const rooms = [...(t.rooms?.ground ?? []), ...(t.rooms?.upper ?? [])];
   if (t.use === 'dwelling' && rooms.some((r) => PUBLIC_ROOMS.includes(r))) out.push('rooms: una sala pubblica in un\'abitazione (use dwelling)');
   if (t.use !== 'inn' && rooms.includes('hotel-room')) out.push('rooms: le camere d\'albergo solo in una locanda (use inn)');
@@ -1046,7 +1067,7 @@ export interface ComplexVoxels {
 }
 
 /** What a building's palette gives a part a structural letter names (`BrickLetter.own`). */
-const PART: Record<string, keyof TypologyPalette> = { wall: 'wall', core: 'core', slab: 'slab', trim: 'trim', terrace: 'terrace', frame: 'frame', tread: 'wall2', pillar: 'wall2' };
+const PART: Record<string, (typeof PALETTE_KEYS)[number]> = { wall: 'wall', core: 'core', slab: 'slab', trim: 'trim', terrace: 'terrace', frame: 'frame', tread: 'wall2', pillar: 'wall2' };
 
 /** The table from the set's codes to the complex's for a building of typology `a` (or the outside, without one). */
 export function structureTable(set: BrickSet, cols: Colours, a: TypologySpec | undefined): Uint16Array {
@@ -1359,8 +1380,8 @@ export function buildComplex(mod: ComplexModule, files: Record<string, string>, 
     const dressed = (only?: (bay: number) => boolean): { result: ComplexResult; score: number } => {
       let ta = performance.now();
       const ms2 = { ...ms };
-      let facades: FacadeRun = { facades: 0, cells: 0, sheet: { X: 0, Y: 0, Z: 0 }, ms: 0, windows: 0, balconies: 0, failed: 0 };
-      let roofs: RoofRun = { plans: [], ms: 0, cells: 0, chimneys: 0, dormers: 0, failed: 0 };
+      let facades: FacadeRun = { facades: 0, cells: 0, sheet: { X: 0, Y: 0, Z: 0 }, ms: 0, windows: 0, balconies: 0, failed: 0, ornaments: { clocks: 0, gears: 0, pipes: 0 } };
+      let roofs: RoofRun = { plans: [], ms: 0, cells: 0, chimneys: 0, dormers: 0, failed: 0, stacks: 0, lanterns: 0 };
       // The variants of the set's bricks (T595): drawn after the wave, bay by bay; the same faces, so the same structure. Never on the bays a
       // mouth of the underground opens on (T612): they stay the plain bays the mouth was chosen on.
       const mouths = under ? mouthBays(under.um) : undefined;
