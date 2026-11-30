@@ -96,7 +96,10 @@
   col seme, T617, ADR-0309; un'onda le cui condizioni iniziali si contraddicono torna coi vani che la contraddicono, `waveWhy` in
   `src/kernel/wavewhy.ts` col `buildComplex` a `explain`: la scatola più piccola attorno al vano che si svuota per primo, il filtro per
   eliminazione a blocchi, per i vani più vicini il tassello che più si avvicina a starci coi lati e le facce che non si accordano, le lettere
-  che il set metterebbe lì, il passaggio verso un altro edificio; tetti `WAVE_WHY`, solo nel collaudo, T618, ADR-0315). L'Architetto
+  che il set metterebbe lì, il passaggio verso un altro edificio; tetti `WAVE_WHY`, solo nel collaudo, T618, ADR-0315; prima dell'onda, con
+`weave` su ogni seme di prova, le regole dei tasselli lette sulle lettere, `bayErrors`: la porta del pianerottolo `q` `k` `j` solo sul lato
+opposto alla rampa, lì mai aria, rampa né un altro edificio, l'aria solo dove una scala esterna del set può stare sotto, `stairFeetOf`; ogni
+stanza ha da dove entrare; sopra stanze, portici e cima del nucleo un solaio, il nucleo che sale coi suoi segmenti; T634, ADR-0320). L'Architetto
   (`src/kernel/agents/architect.ts`, `writeMassing`, compito `genesis.massing`, lo Scultore delle strutture con la specialità `architect` e la
   guida `prompts/agents/sculptor/massing.md`) scrive alla Genesi una massa del lotto di un luogo per il suo universo
   (`Kernel.genesisMassing`, dopo la Fucina): la griglia, le lettere, come sta un edificio, il livello degli edifici con le classi `a`-`d`, le

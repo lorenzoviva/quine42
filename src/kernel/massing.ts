@@ -18,6 +18,7 @@
 
 import { buildComplex, COMPLEX_GROUNDS, COMPLEX_LIMITS, FIRST_BUILDING_SYMBOL, MASSING_PROGRAM_RE, massingsErrors, PREMISE_KEYS, runMassing, type ComplexBuilding, type ComplexModule, type ComplexMassing, type MassingPremises, type MassingSpec, type PremiseBound, type TypologySpec, type UnderPremises } from './complex';
 import { UNDER_LIMITS, underNetsOf, type UnderAsk } from './complexunder';
+import type { BrickSetSpec } from './bricks';
 
 /** The letters of a storey one lives in: rooms, porticoes and pilotis, the stair core's segments under the roof. */
 export const STOREY_LETTERS: ReadonlySet<string> = new Set([...'HBPqQkKjJ']);
@@ -281,6 +282,103 @@ export function turretErrors(m: Pick<ComplexMassing, 'X' | 'Y' | 'Z' | 'letter'>
   return out;
 }
 
+/** The landings of the stair core and their flights (T634): the brick of a segment is the landing and the flights side by side. */
+const CORE_PAIRS: ReadonlyArray<readonly [string, string]> = [['q', 'Q'], ['k', 'K'], ['j', 'J']];
+const LANDING_FLIGHT: Readonly<Record<string, string>> = { q: 'Q', k: 'K', j: 'J', T: 'V' };
+/** The letters an outdoor stair may stand on in any set of the seed (the foot and the head; neapolis's also on a yard or a terrace). */
+const STAIR_FEET: ReadonlySet<string> = new Set([...'xuYR']);
+
+/**
+ * The letters a set's bay over the air may stand on (T634): those under a brick's bay that may stand on the air (`A`), as the outdoor
+ * stair's over its foot and its head; a door may give on that air (the stair's landing). Neapolis's stairs stand also on a yard or a
+ * terrace, aurora's and the steampunk's only where the massing puts them.
+ */
+export function stairFeetOf(spec: Pick<BrickSetSpec, 'bricks'>): Set<string> {
+  const out = new Set<string>();
+  for (const b of spec.bricks ?? [])
+    for (const [cell, letters] of Object.entries(b.roles ?? {})) {
+      const m = /^(\d),(\d),(\d)$/.exec(cell);
+      if (!m || m[3] === '0' || !String(letters).includes('A')) continue;
+      const under = b.roles[`${m[1]},${m[2]},${Number(m[3]) - 1}`];
+      for (const c of String(under ?? '')) out.add(c);
+    }
+  return out;
+}
+/** What may face a passage (a door, a room's open side) in the sets of the seed (T634, read on their faces): never a flight, a well, a wall. */
+const OPENS = new Set([...'ASYGPHBRFqkTjNxZ']);
+/** What may stand over a room, a portico, the top of the core (a ceiling, `stacks`): never the air nor a segment of the core. */
+const OVER_COVERED = new Set([...'SYGPHBRFNxu']);
+const COVERED = new Set([...'HBPjJ']);
+const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const;
+
+/**
+ * The bays the wave of the set can never close on, read on the letters before it (T634, D3 B of T596, ADR-0320: what `waveWhy` found,
+ * T618, ADR-0315), the same in the three sets of the seed, so never a massing that weaves (`tests/massing.test.ts`):
+ * - **the landing's door** (`q` `k` `j`, as the turret's, `turretErrors`): only on the side of the landing away from its flights (`Q` `K`
+ *   `J`), so the bay there on the same layer is never the air (unless an outdoor stair of the set may stand under it,
+ *   `stairFeetOf`), a flight or a well, nor a bay of another building (between two buildings a wall); a landing without its flights, a
+ *   flight without its landing, never;
+ * - **a room has a way in** (`H` `B`): a side at least toward a bay of its own building or the open ground that a door or an open side meets
+ *   (a room, a portico, a terrace, the street, the landing whose door faces it…), never only the air, a flight, another building;
+ * - **a ceiling** over a room, a portico and the top of the core (`H` `B` `P` `j` `J`): never the air, nor a segment of the core; over a
+ *   landing (`q` `k`) its segment above or its top (`k` `j` `T`), over the flights (`Q` `K`) theirs (`K` `J` `V`). The top layer of the grid
+ *   has nothing over it in the wave (the roofs are the kernel's pass).
+ * Said bay by bay, at most `max`, after the turret's.
+ */
+export function bayErrors(m: Pick<ComplexMassing, 'X' | 'Y' | 'Z' | 'letter' | 'building'>, o: { feet?: ReadonlySet<string>; max?: number } = {}): string[] {
+  const feet = o.feet ?? STAIR_FEET, max = o.max ?? 6;
+  const out = turretErrors(m);
+  const inGrid = (x: number, y: number) => x >= 0 && y >= 0 && x < m.X && y < m.Y;
+  const other = (x: number, y: number, nx: number, ny: number) => inGrid(nx, ny) && m.building(nx, ny) >= 0 && m.building(nx, ny) !== m.building(x, y) && m.building(x, y) >= 0;
+  /** Whether the bay at n may hold an opening toward the bay at (x, y, z): its letter, its building, an outdoor stair under the air. */
+  const opens = (x: number, y: number, z: number, nx: number, ny: number) => {
+    if (other(x, y, nx, ny)) return false;
+    const L = m.letter(nx, ny, z);
+    if (!OPENS.has(L)) return false;
+    // A landing opens only on its door's side: its flight beyond it, in the same line (the turret's onto a terrace).
+    const flight = LANDING_FLIGHT[L];
+    if (flight) return m.letter(2 * nx - x, 2 * ny - y, z) === flight;
+    return L !== 'A' || (inGrid(nx, ny) && z > 0 && feet.has(m.letter(nx, ny, z - 1)));
+  };
+  /** The sides of a landing's door: away from each flight beside it (the brick may turn toward any). */
+  const doors = (x: number, y: number, z: number, flight: string) => SIDES.filter(([dx, dy]) => m.letter(x + dx, y + dy, z) === flight).map(([dx, dy]) => [-dx, -dy] as const);
+  for (let z = 0; z < m.Z && out.length < max; z++)
+    for (let y = 0; y < m.Y && out.length < max; y++)
+      for (let x = 0; x < m.X && out.length < max; x++) {
+        const L = m.letter(x, y, z);
+        const pair = CORE_PAIRS.find((p) => p.includes(L));
+        if (pair) {
+          const [landing, flight] = pair;
+          const mate = L === landing ? flight : landing;
+          if (!SIDES.some(([dx, dy]) => m.letter(x + dx, y + dy, z) === mate)) {
+            out.push(L === landing ? `il pianerottolo \`${L}\` in ${x},${y},${z} non ha la sua rampa (\`${flight}\` accanto)` : `la rampa \`${L}\` in ${x},${y},${z} non ha il suo pianerottolo (\`${landing}\` accanto)`);
+            continue;
+          }
+          if (L === landing) {
+            const ways = doors(x, y, z, flight);
+            if (!ways.some(([dx, dy]) => opens(x, y, z, x + dx, y + dy))) {
+              const [dx, dy] = ways[0];
+              const bx = x + dx, by = y + dy;
+              const why = other(x, y, bx, by) ? 'un altro edificio (fra due edifici c\'è sempre muro)' : `\`${m.letter(bx, by, z)}\``;
+              out.push(`il pianerottolo \`${L}\` in ${x},${y},${z} ha la porta solo sul lato opposto alla rampa \`${flight}\`, verso ${bx},${by}: lì c'è ${why}; ci vuole una stanza dello stesso edificio (o, al pian terreno, la strada, il cortile, il giardino)`);
+              continue;
+            }
+          }
+          if (z + 1 < m.Z) {
+            const up = m.letter(x, y, z + 1), want = L === 'q' || L === 'k' ? 'kjT' : L === 'Q' || L === 'K' ? 'KJV' : '';
+            if (want && !want.includes(up)) out.push(`sopra \`${L}\` in ${x},${y},${z} c'è \`${up}\`: il nucleo sale coi suoi segmenti (${[...want].map((c) => `\`${c}\``).join(' ')}) fino alla cima`);
+          }
+        }
+        if ((L === 'H' || L === 'B') && !SIDES.some(([dx, dy]) => opens(x, y, z, x + dx, y + dy)))
+          out.push(`la stanza \`${L}\` in ${x},${y},${z} non ha da dove entrare: attorno solo aria, rampe del nucleo o un altro edificio (fra due edifici c'è sempre muro); accanto ci vuole una stanza dello stesso edificio, il pianerottolo con la porta verso di lei${z === 0 ? ', la strada, il cortile o il giardino' : ', una terrazza'}`);
+        if (COVERED.has(L) && z + 1 < m.Z) {
+          const up = m.letter(x, y, z + 1);
+          if (!OVER_COVERED.has(up)) out.push(`sopra \`${L}\` in ${x},${y},${z} c'è \`${up}\`: una stanza, un portico, la cima del nucleo vogliono un solaio sopra (\`B\`, \`F\`, \`R\`), mai ${up === 'A' ? "l'aria" : 'un segmento del nucleo'}`);
+        }
+      }
+  return out.slice(0, max);
+}
+
 export interface MassingProof {
   errors: string[];
   measures: MassingMeasure[];
@@ -290,7 +388,8 @@ export interface MassingProof {
  * Whether a massing may come into its module (rule 2): its shape, its program run on the seeds of proof (it ends, leaves only the letters of
  * the massing, a building at least on every seed, a storey in every building), the premises of the module and its own; with `weave`, the
  * wave of the module's set closes on each of `MASSING_WEAVE_SEEDS` (each on its own, T617) and the kernel's walk reaches every room of their
- * ground storeys (at the seed or at one of the two after it; `buildComplex`, bare). `files` the module's files (`moduleFiles`); the program is `xml`, not yet among them;
+ * ground storeys (at the seed or at one of the two after it; `buildComplex`, bare), and before it, on every seed of proof, no bay breaks the
+ * rules of the set's bricks on the letters (`bayErrors`, T634). `files` the module's files (`moduleFiles`); the program is `xml`, not yet among them;
  * `deadline` the milliseconds of each seed's weave.
  */
 export function proveMassing(mod: ComplexModule, files: Readonly<Record<string, string>>, spec: MassingSpec, xml: string, o: { weave?: boolean; seeds?: readonly number[]; weaveSeeds?: readonly number[]; deadline?: number } = {}): MassingProof {
@@ -299,6 +398,7 @@ export function proveMassing(mod: ComplexModule, files: Readonly<Record<string, 
   if (!(COMPLEX_GROUNDS as readonly string[]).includes(spec.ground)) return { errors, measures: [] };
   if (errors.length) return { errors, measures: [] };
   const measures: MassingMeasure[] = [];
+  const feet = stairFeetOf(mod.spec);
   for (const seed of o.seeds ?? MASSING_PROOF_SEEDS) {
     let run: ReturnType<typeof runMassing>;
     try {
@@ -311,7 +411,9 @@ export function proveMassing(mod: ComplexModule, files: Readonly<Record<string, 
       errors.push(`seme ${seed}: nessun edificio nel livello degli edifici (una classe ${BUILDING_CLASSES.join(' ')} su ogni colonna di un edificio, in cima)`);
       continue;
     }
-    const shut = turretErrors(run.massing);
+    // The bays the wave cannot close on (T634) where the proof weaves, on every seed of proof (a check on the letters costs nothing); the
+    // turret's always, as before (a block's proof does not weave, and the seed's own block does not close at every seed: the world passes on).
+    const shut = o.weave ? bayErrors(run.massing, { feet }) : turretErrors(run.massing);
     if (shut.length) {
       errors.push(...shut.slice(0, 2).map((e) => `seme ${seed}: ${e}`));
       continue;

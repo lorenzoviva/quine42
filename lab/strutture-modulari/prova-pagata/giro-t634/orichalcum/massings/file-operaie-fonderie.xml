@@ -1,0 +1,28 @@
+<!-- Massing "file-operaie-fonderie" of the complexes of steampunk, written by the Architect in the paid trial (T596). -->
+<sequence values="ASUOabmnrHBFqQkKjJGY#100#101#104#105#112#113" symmetry="(xy)"><one steps="1"><rule in="OOOOOOO/OUUUUUO/OUUUUUO" out="*******/*ababa*/*ababa*"/></one><prl steps="1"><rule in="aU" out="*a" p="0.5"/><rule in="bU" out="*b" p="0.5"/></prl><all><rule in="A A A A a" out="a * * * *"/><rule in="A A A A b" out="b * * * *"/></all><prl steps="1"><rule in="Oaaa" out="*mnr" p="0.5"/><rule in="Obbb" out="*mnr" p="0.5"/></prl><all><rule in="A A A m" out="F J K Q"/><rule in="A A A n" out="F j k q"/><rule in="A A A r" out="F B B H"/><rule in="A A A a" out="* F B H"/><rule in="A A A b" out="* F B H"/></all><prl in="U" out="G" p="0.5" steps="1"/><prl in="U" out="Y"/><prl in="O" out="S"/>
+  <!-- the choice, once per building (the kernel's, T594) -->
+  <markov>
+    <color symbol="#100" value="808080"/>
+    <color symbol="#101" value="808080"/>
+    <color symbol="#104" value="808080"/>
+    <color symbol="#105" value="808080"/>
+    <color symbol="#112" value="808080"/>
+    <color symbol="#113" value="808080"/>
+    <all>
+      <rule in="#100[a]" out="#100#100"/>
+      <rule in="#101[b]" out="#101#101"/>
+      <rule in="#104[a]" out="#104#104"/>
+      <rule in="#105[b]" out="#105#105"/>
+      <rule in="#112[a]" out="#112#112"/>
+      <rule in="#113[b]" out="#113#113"/>
+    </all>
+    <one>
+      <rule in="[a]" out="#100" p="0.6"/>
+      <rule in="[b]" out="#101" p="0.6"/>
+      <rule in="[a]" out="#104" p="0.3"/>
+      <rule in="[b]" out="#105" p="0.3"/>
+      <rule in="[a]" out="#112" p="0.1"/>
+      <rule in="[b]" out="#113" p="0.1"/>
+    </one>
+  </markov>
+</sequence>

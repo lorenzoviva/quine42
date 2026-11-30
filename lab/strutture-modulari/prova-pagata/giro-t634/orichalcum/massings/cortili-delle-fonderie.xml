@@ -1,0 +1,34 @@
+<!-- Massing "cortili-delle-fonderie" of the complexes of steampunk, written by the Architect in the paid trial (T596). -->
+<sequence values="ASUOYGHBFqQkKjJabefgh#100#101#104#105#108#109#112#113" symmetry="(xy)"><one steps="1"><rule in="UUUUU/UUUUU/UUUUU/UUUUU/UUUUU" out="hgbbb/bbbbb/*****/fea**/aaa**"/><rule in="UUUUU/UUUUU/UUUUU/UUUUU/UUUUU" out="fea**/aaa**/*****/**hgb/**bbb"/><rule in="UUUUU/UUUUU/UUUUU/UUUUU/UUUUU" out="*****/*****/f****/eabgh/aabbb"/></one><prl steps="1"><rule in="A A A A a" out="a A F B H"/><rule in="A A A A e" out="a A F j q"/><rule in="A A A A f" out="a A F J Q"/><rule in="A A A A b" out="b F B B H"/><rule in="A A A A g" out="b F j k q"/><rule in="A A A A h" out="b F J K Q"/></prl><prl in="U" out="Y" p="0.5" steps="1"/><prl in="U" out="G" steps="1"/><prl in="O" out="S" steps="1"/>
+  <!-- the choice, once per building (the kernel's, T594) -->
+  <markov>
+    <color symbol="#100" value="808080"/>
+    <color symbol="#101" value="808080"/>
+    <color symbol="#104" value="808080"/>
+    <color symbol="#105" value="808080"/>
+    <color symbol="#108" value="808080"/>
+    <color symbol="#109" value="808080"/>
+    <color symbol="#112" value="808080"/>
+    <color symbol="#113" value="808080"/>
+    <all>
+      <rule in="#100[a]" out="#100#100"/>
+      <rule in="#101[b]" out="#101#101"/>
+      <rule in="#104[a]" out="#104#104"/>
+      <rule in="#105[b]" out="#105#105"/>
+      <rule in="#108[a]" out="#108#108"/>
+      <rule in="#109[b]" out="#109#109"/>
+      <rule in="#112[a]" out="#112#112"/>
+      <rule in="#113[b]" out="#113#113"/>
+    </all>
+    <one>
+      <rule in="[a]" out="#100" p="0.8"/>
+      <rule in="[b]" out="#101" p="0.8"/>
+      <rule in="[a]" out="#104" p="0.5"/>
+      <rule in="[b]" out="#105" p="0.5"/>
+      <rule in="[a]" out="#108" p="0.7"/>
+      <rule in="[b]" out="#109" p="0.7"/>
+      <rule in="[a]" out="#112" p="0.3"/>
+      <rule in="[b]" out="#113" p="0.3"/>
+    </one>
+  </markov>
+</sequence>

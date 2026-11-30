@@ -73,13 +73,50 @@ Le tipologie nuove si vedono addosso agli edifici, insieme a quelle del seme coi
    opposto a `V`. La prova per esclusione sulla stessa massa: con la terrazza oltre `T` l'onda si chiude, altrove no. Ora il kernel lo dice
    prima dell'onda, vano per vano (`turretErrors`), e il prompt lo chiede. Al secondo giro le masse col torrino sono entrate.
 
+## Il giro delle regole dei tasselli (T634, ADR-0320, kernel 0.13.7)
+
+Le regole che `waveWhy` ha trovato (T618) sono ora nel prompt e nella guida dell'Architetto e nel collaudo, sulle lettere, prima
+dell'onda (`bayErrors`): la porta del pianerottolo `q` `k` `j` solo sul lato opposto alla rampa, e lì una stanza dello stesso edificio (mai
+l'aria, una rampa, un altro edificio); ogni stanza ha da dove entrare; sopra stanze, portici e cima del nucleo un solaio, e il nucleo sale
+coi suoi segmenti.
+
+**Le regole contro le risposte di prima.** Su tutte le masse dei due giri di T596 (12 risposte, 3 semi l'una), col modulo del seme di oggi:
+ogni seme che le regole fermano non si tesse davvero, e ogni seme che non si tesse dall'inizio lo fermano, col vano e la regola (nessun
+falso allarme, nessuno sfuggito). Sulle masse del seme parlano solo del blocco di `neapolis` ai semi 2 e 7, che davvero non si tessono (il
+collaudo dei blocchi non tesse, e lì le regole non si applicano).
+
+**La prova pagata piccola** (`giro-t634/`, `--solo-masse --guida seme`: solo le masse e i loro complessi, la guida del seme al posto di
+quella della copia, niente tipologie, interni né voti):
+
+```bash
+npx vite-node lab/scripts/strutture-prova-pagata.ts -- --solo-masse --guida seme --copia -012 --da ../step8.2A-lab3d/universes \
+  --solo neapolis,orichalcum --tetto 1 --out lab/strutture-modulari/prova-pagata/giro-t634
+```
+
+| universo | massa | chiamate | $ | entrata | complessi tessuti | regola 10 | finestre allineate |
+|---|---|---|---|---|---|---|---|
+| `neapolis` | «rione di palazzine staccate con i bassi e i cortili fra loro» (Genesi) | 1 | 0,107 | sì | 3 di 3 (2-3 edifici) | tutto raggiunto | 80-100 % |
+| `neapolis` | «isolato a corte del Novecento» (la regione) | 2 | 0,184 | no | — | — | — |
+| `orichalcum` | «Cortile di fonderia: case di mattoni e botteghe attorno a un'aia di fuliggine» (Genesi) | 1 | 0,117 | sì | 3 di 3 (2 edifici) | tutto raggiunto | 100 % |
+| `orichalcum` | «fila di case operaie presso le fonderie» (la regione) | 1 | 0,085 | sì | 3 di 3 (5 edifici) | tutto raggiunto | 100 % |
+| **in tutto** | | **5** | **0,49** | **3 di 4** | **9 di 9** | | |
+
+- **Nessuna massa è caduta per l'onda**, né per una regola dei tasselli: le tre entrate al primo colpo (a T596 la corte e le file erano
+  cadute con «le condizioni iniziali sono contraddittorie», e le file entrate solo al secondo tentativo). Ogni seme dei complessi si tesse.
+- **La corte di `neapolis` cade per una premessa sua**: promette `green` da 0,03 a 0,08 e la sua terra libera è verde a 0,167, le due volte
+  con la stessa massa (la seconda risposta ha cambiato il nome, non il programma né la promessa). Non è una regola dei tasselli: è
+  l'Architetto che non sa misurare la sua quota di verde (il motivo dice la misura e il limite; non dice quali vani sono verdi).
+- Le foto (`giro-t634/foto/`) mostrano i lotti come piccoli quartieri: due-tre palazzine staccate coi giardini a `neapolis`, le case di
+  mattoni attorno all'aia e la fila di cinque case strette nello steampunk.
+
 ## Ciò che resta (le proposte sono in `docs/pipeline/domande/T596.md`)
 
 - **Altre contraddizioni dell'onda senza un motivo utile.** Al secondo giro sono cadute ancora due masse, sempre con «le condizioni
   iniziali sono contraddittorie»: la corte di `neapolis`, e il primo tentativo delle file di `orichalcum` (poi entrato). Da T618 (ADR-0315)
   il collaudo dice i vani che contraddicono l'onda: nelle file la porta del pianerottolo (`q` `k` `j`) dà sull'aria, perché sta sul lato
   opposto alla rampa, come nel torrino; nella corte la stanza d'angolo `B` si aprirebbe solo verso il nucleo e un altro edificio
-  (`tests/onda-motivo.test.ts`).
+  (`tests/onda-motivo.test.ts`). Da T634 (ADR-0320) le due masse si fermano prima dell'onda, sulle lettere, e il prompt dice le regole:
+  vedi sopra il giro delle regole.
 - **Il collaudo tesse solo il seme 1.** Due semi della massa delle officine di `orichalcum` non si tessono in nessuno dei quattro tentativi
   (e uno della prima massa delle file). Nel mondo quel complesso non nascerebbe.
 - **Un edificio solo**: le premesse lo permettono, e l'Artista lo boccia.

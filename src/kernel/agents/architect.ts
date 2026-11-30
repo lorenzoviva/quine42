@@ -106,7 +106,8 @@ const GUIDE = `## The massing
 You write the program of the distribution of the mass of a quarter: on the grid of bays of the lot of a place, what every bay is. The
 kernel weaves the structural set of the universe on it (rooms, doors, stairs, gardens), gives every building its typology (the look) and
 dresses the facades and the roofs; you decide only the mass: where the buildings stand, how many storeys, where their stairs go up, what
-the free ground is. A seed must give another quarter of the same kind.`;
+the free ground is. A seed must give another quarter of the same kind. The stairs open only where the bricks have their doors: the
+landing of the core away from its flights, onto a room of its building; every room has a way in and a ceiling.`;
 
 /** The letters a massing leaves, as the Architect reads them. */
 const rolesText = () => Object.entries(MASSING_ROLES).map(([ch, r]) => `- \`${ch}\` ${r}`).join('\n');
@@ -196,6 +197,11 @@ The lot of a place: ${n} × ${n} bays (a bay is 2 × 2 tiles, ${mod.storey} voxe
 - Its columns: a room on the ground (\`H\`, or \`P\` a portico or pilotis), rooms above (\`B\`), then its top: \`F\` the slab under a pitched roof, or \`R\` a terrace, only where a stair leads (the turret \`T\` \`V\` of its core).
 - The turret opens only from its landing: its door is on the side of \`T\` away from \`V\`, so in the core's line, beyond \`T\`, on the same layer, there must be a terrace \`R\` (a turret with terraces only beside it opens on nothing, and the massing does not come in). A building with a turret is at least three bays long in the core's direction: \`R T V\` on top, rooms under that \`R\`.
 - Every building of two storeys or more has its stair core: two bays side by side, the landing and the flights (\`q\` \`Q\` on the ground, \`k\` \`K\` a storey, \`j\` \`J\` the top under the roof with \`F\` over them, or \`T\` \`V\` the turret onto the terrace), or rooms with the stair inside (two storeys at most).
+- The core's landing opens only away from its flights, as the turret: the door of \`q\` \`k\` \`j\` is on the side away from \`Q\` \`K\` \`J\`, so in the core's line, beyond the landing, on the same layer, there must be a room of the same building (\`H\` \`B\`; on the ground also the street, a yard, a garden): never the air, a flight, another building. A core at the end of a building has its flights toward the end and its landing toward the rooms, on every storey.
+- The core goes up segment over segment, in the same two columns: over \`q\` and \`k\` a \`k\`, a \`j\` or a \`T\`; over \`Q\` and \`K\` a \`K\`, a \`J\` or a \`V\`.
+- Every room has a way in: beside every \`H\` and \`B\`, on the same layer, a room of its own building, the landing whose door faces it, a terrace, or (on the ground) the street, a yard, a garden. A room whose other sides are only the air, the flights of the core and another building (a corner between the core and the neighbour) has none.
+- A ceiling over every room, portico and top of the core (\`H\` \`B\` \`P\` \`j\` \`J\`): a room above, \`F\` or \`R\`, never the air nor a segment of the core; a ground room with nothing above it gets its \`F\` or its \`R\`.
+- The kernel checks these on your letters before it weaves, seed by seed, and tells you the bay that breaks them.
 - An outdoor stair only where you put it: its foot \`x\` and its head \`u\` on the ground, in a row toward the house (the head against a room of the first storey), \`z\` over the foot and \`Z\` over the head; few, the houses are entered from the street and climbed inside.
 - The free ground: \`G\` garden, \`Y\` yard, \`S\` street or lane.`,
     `## The layer of the buildings

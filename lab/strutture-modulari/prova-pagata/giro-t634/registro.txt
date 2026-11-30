@@ -1,0 +1,37 @@
+
+== neapolis
+  ambientazione neapolis, modulo bricks.neapolis: 5 masse, 12 tipologie del seme
+  -- massa 1 (della Genesi)
+    · genesis.massing claude-opus-5-5: 11967 → 2539 token, 0.1073 $ (in tutto 0.1073 $)
+  [sculptor] propone: massa «rione di palazzine staccate con i bassi e i cortili fra loro» (rione-palazzine-e-bassi): edifici 2-3, piani 1-3, vani a edificio 2-6, accostati 0, verde 0.356, densità 0.44
+     «rione di palazzine staccate con i bassi e i cortili fra loro» (rione-palazzine-e-bassi), 1 chiamate: edifici 2-3, piani 1-3, vani a edificio 2-6, accostati 0, verde 0.356, densità 0.44
+  -- massa 2 (la regione chiede «isolato a corte del Novecento»)
+    · massing.write claude-opus-5-5: 12015 → 4129 token, 0.0979 $ (in tutto 0.2052 $)
+  [kernel → sculptor] scarta: massa: quota di verde della terra libera 0.167 in media, la premessa da 0.03 a 0.08 (misure: edifici 3-3, piani 4-5, vani a edificio 3-5, accostati 1, verde 0.167, densità 0.52)
+    · massing.write claude-opus-5-5: 12121 → 3524 token, 0.0862 $ (in tutto 0.2914 $)
+  [kernel → sculptor] scarta: massa: quota di verde della terra libera 0.167 in media, la premessa da 0.03 a 0.08 (misure: edifici 3-3, piani 4-5, vani a edificio 3-5, accostati 1, verde 0.167, densità 0.52)
+  -- i complessi di complex-neapolis-rione-palazzine-e-bassi.prova
+     seme 1: 2 edifici, regola 10 34 vani (solo grafo 0, pian terreno fuori 0), finestre allineate 100 %, campate 100 %, 3193 ms
+     seme 2: 3 edifici, regola 10 21 vani (solo grafo 0, pian terreno fuori 0), finestre allineate 80 %, campate 67 %, 2181 ms
+     seme 3: 3 edifici, regola 10 21 vani (solo grafo 0, pian terreno fuori 0), finestre allineate 100 %, campate 100 %, 1876 ms
+
+== orichalcum
+  ambientazione steampunk, modulo bricks.steampunk: 3 masse, 6 tipologie del seme
+  -- massa 1 (della Genesi)
+    · genesis.massing claude-opus-5-5: 11649 → 3106 token, 0.1173 $ (in tutto 0.4087 $)
+  [sculptor] propone: massa «Cortile di fonderia: case di mattoni e botteghe attorno a un'aia di fuliggine» (cortili-delle-fonderie): edifici 2-2, piani 2-3, vani a edificio 5-10, accostati 0.667, verde 0.497, densità 0.48
+     «Cortile di fonderia: case di mattoni e botteghe attorno a un'aia di fuliggine» (cortili-delle-fonderie), 1 chiamate: edifici 2-2, piani 2-3, vani a edificio 5-10, accostati 0.667, verde 0.497, densità 0.48
+  -- massa 2 (la regione chiede «fila di case operaie presso le fonderie»)
+    · massing.write claude-opus-5-5: 11695 → 3541 token, 0.0849 $ (in tutto 0.4936 $)
+  [sculptor] propone: massa «fila di case operaie presso le fonderie» (file-operaie-fonderie): edifici 5-5, piani 2-3, vani a edificio 2-3, accostati 1, verde 0.447, densità 0.527
+     «fila di case operaie presso le fonderie» (file-operaie-fonderie), 1 chiamate: edifici 5-5, piani 2-3, vani a edificio 2-3, accostati 1, verde 0.447, densità 0.527
+  -- i complessi di complex-steampunk-cortili-delle-fonderie.prova
+     seme 1: 2 edifici, regola 10 26 vani (solo grafo 0, pian terreno fuori 0), finestre allineate 100 %, campate 100 %, 2681 ms
+     seme 2: 2 edifici, regola 10 26 vani (solo grafo 0, pian terreno fuori 0), finestre allineate 100 %, campate 100 %, 2186 ms
+     seme 3: 2 edifici, regola 10 28 vani (solo grafo 0, pian terreno fuori 0), finestre allineate 100 %, campate 100 %, 1965 ms
+  -- i complessi di complex-steampunk-file-operaie-fonderie.prova
+     seme 1: 5 edifici, regola 10 16 vani (solo grafo 0, pian terreno fuori 0), finestre allineate 100 %, campate —, 1572 ms
+     seme 2: 5 edifici, regola 10 25 vani (solo grafo 0, pian terreno fuori 0), finestre allineate 100 %, campate 100 %, 2079 ms
+     seme 3: 5 edifici, regola 10 18 vani (solo grafo 0, pian terreno fuori 0), finestre allineate 100 %, campate 100 %, 1561 ms
+
+In tutto 5 chiamate pagate, 0.4936 $ (in questa corsa 0.4936 $, tetto 1 $). Misure in lab\strutture-modulari\prova-pagata\giro-t634.

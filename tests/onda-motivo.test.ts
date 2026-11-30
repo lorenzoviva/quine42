@@ -1,7 +1,8 @@
 // The reason when the wave of a massing does not close (T618, D3 A of T596): the two massings of the paid trial that fell with «le condizioni
 // iniziali sono contraddittorie» alone (the court of neapolis, the first try of the rows of orichalcum) go back to the Architect with the
 // bays that contradict the wave, their letters, the side and the faces of the set that do not meet; the turret of the first round, which the
-// trial found by exclusion, is found by the same search. Offline.
+// trial found by exclusion, is found by the same search. Since T634 the proof stops both before the wave, on the letters (`bayErrors`):
+// the search answers the wave woven as the proof would weave it. Offline.
 
 import { describe, expect, it } from 'vitest';
 import { bundledFiles } from '../src/kernel/bundle';
@@ -16,6 +17,16 @@ import { CONTRADICTORY_START } from '../src/mj/wfc';
 
 const modules = complexModules(bundledFiles);
 const mod = (setting: string): ComplexModule => modules.find((m) => m.setting === setting)!;
+
+/** What the wave of a massing says at a seed, woven as the proof weaves it (`explain`), the chain's prefix taken away. */
+function woven(trial: ComplexModule, files: Record<string, string>, name: string, seed: number): string {
+  try {
+    buildComplex(trial, files, name, seed, { bare: true, retries: 0, explain: true });
+    return '';
+  } catch (e) {
+    return (e as Error).message.replace(/^nessun seme regge [^:]*: /, '');
+  }
+}
 
 /** The court of neapolis (lab/strutture-modulari/prova-pagata/risposte/002): four buildings side by side around the yard. */
 const COURT = `<sequence values="ASUOYGHBFqQkKjJabcdefgmnoprstwy" symmetry="(xy)"><one><rule in="OOOOOOO/OUUUUUO/OUUUUUO/OUUUUUO/OUUUUUO/OUUUUUO/OOOOOOO" out="*******/*eefge*/*rYYYt*/*sYGYw*/*pYYYy*/*mnomm*/*******"/></one><prl><rule in="A A A A A A A e" out="a * F B B B B H"/><rule in="A A A A A A A f" out="a * F j k k k q"/><rule in="A A A A A A A g" out="a * F J K K K Q"/><rule in="A A A A A A A m" out="b * F B B B B H"/><rule in="A A A A A A A n" out="b * F j k k k q"/><rule in="A A A A A A A o" out="b * F J K K K Q"/><rule in="A A A A A A A p" out="c * * F B B B H"/><rule in="A A A A A A A r" out="c * * F j k k q"/><rule in="A A A A A A A s" out="c * * F J K K Q"/><rule in="A A A A A A A t" out="d * * F B B B H"/><rule in="A A A A A A A w" out="d * * F j k k q"/><rule in="A A A A A A A y" out="d * * F J K K Q"/></prl><prl in="U" out="Y"/><prl in="O" out="S"/></sequence>`;
@@ -46,12 +57,9 @@ function waveOf(m: ComplexModule, program: string, layers: number, seed: number)
 
 describe("il motivo quando l'onda di una massa non si chiude", () => {
   it('la corte di neapolis torna coi vani: la stanza d’angolo che si aprirebbe solo verso un altro edificio', () => {
-    const n = mod('neapolis');
-    const r = read(n, COURT, 'corte', 7);
-    const p = proveMassing(n, moduleFiles(bundledFiles, n.dir), r.spec, r.xml, { weave: true });
-    expect(p.errors[0]).toMatch(/la massa è fragile: regge a 0 semi su 3/);
-    const seeds = p.errors.filter((e) => /^seme \d: l'onda non si chiude/.test(e));
-    expect(seeds).toHaveLength(3);
+    const { trial, files, spec } = waveOf(mod('neapolis'), COURT, 7, 1);
+    const seeds = [1, 2, 3].map((seed) => woven(trial, files, spec.name, seed));
+    for (const e of seeds) expect(e).toMatch(/^seme \d: l'onda non si chiude/);
     for (const e of seeds) {
       expect(e).toContain(`${CONTRADICTORY_START}: `);
       // The bays, where they are and their letters; the room of the corner and the building beside it.
@@ -64,13 +72,25 @@ describe("il motivo quando l'onda di una massa non si chiude", () => {
   it('le file di orichalcum tornano coi vani: la porta del pianerottolo che dà sull’aria', () => {
     // Without the premise of T616 (two buildings at least on a lot): the wave says why, not the premises.
     const s: ComplexModule = { ...mod('steampunk'), premises: { ...mod('steampunk').premises, buildings: undefined } };
-    const r = read(s, ROWS, 'file', 4);
-    const p = proveMassing(s, moduleFiles(bundledFiles, s.dir), r.spec, r.xml, { weave: true });
-    expect(p.errors[0]).toMatch(/la massa è fragile/);
-    const seeds = p.errors.filter((e) => /^seme \d: l'onda non si chiude/.test(e));
+    const { trial, files, spec } = waveOf(s, ROWS, 4, 1);
+    const seeds = [1, 2, 3].map((seed) => woven(trial, files, spec.name, seed)).filter((e) => /^seme \d: l'onda non si chiude/.test(e));
     expect(seeds.length).toBeGreaterThan(0);
     for (const e of seeds) expect(e).toMatch(/in \d,\d,1 `A` il tassello «aria» ha aria verso \d,\d,1 `[jk]`, dove il vicino ha porta a quota \d/);
   }, 120_000);
+
+  it('il collaudo ferma le due masse prima dell’onda, col vano e la regola (T634): la porta del pianerottolo verso un altro edificio, sull’aria', () => {
+    const n = mod('neapolis');
+    const court = read(n, COURT, 'corte', 7);
+    const p = proveMassing(n, moduleFiles(bundledFiles, n.dir), court.spec, court.xml, { weave: true });
+    expect(p.errors.length).toBeGreaterThan(0);
+    expect(p.errors.some((e) => /fragile|l'onda non si chiude/.test(e))).toBe(false);
+    expect(p.errors[0]).toMatch(/^seme 1: il pianerottolo `q` in \d,\d,0 ha la porta solo sul lato opposto alla rampa `Q`, verso \d,\d: lì c'è un altro edificio/);
+    const s: ComplexModule = { ...mod('steampunk'), premises: { ...mod('steampunk').premises, buildings: undefined } };
+    const rows = read(s, ROWS, 'file', 4);
+    const q = proveMassing(s, moduleFiles(bundledFiles, s.dir), rows.spec, rows.xml, { weave: true });
+    expect(q.errors.some((e) => /fragile|l'onda non si chiude/.test(e))).toBe(false);
+    expect(q.errors[0]).toMatch(/^seme 1: il pianerottolo `j` in 3,3,1 ha la porta solo sul lato opposto alla rampa `J`, verso 3,4: lì c'è `A`/);
+  }, 60_000);
 
   it('il torrino del primo giro, prima del suo controllo, si trova con la stessa ricerca', () => {
     const { set, view, masks } = waveOf(mod('neapolis'), TURRET, 6, 1);
