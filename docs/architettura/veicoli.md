@@ -1,0 +1,157 @@
+# Il veicolo
+
+> Livello 3 — [Indice dei dettagli](../architettura-dettagli.md) · [Panoramica](../panoramica.md) · Nucleo: [`AGENTS.md`](../../AGENTS.md)
+
+- **La regola 10 per intero, i veicoli e ciò che porta un corpo**, col suo «come» (il cammino e la rete in [`#rete`](rete.md); il nucleo, [`AGENTS.md`](../../AGENTS.md#regole-inviolabili), ne tiene la norma): Ciò che sembra un veicolo si guida (ADR-0244): una cosa del mondo il cui nome dice un mezzo (una barca, una chiatta, un carro, un motorino; la capsula solo nel vuoto) ha `vehicle`, la Fucina lo scrive e il validatore dei moduli forgiati lo vuole; nasce solo dove si muove (`vehicleSpot`), o non nasce; ciò che ne ha solo l'aspetto lo dice il nome (un relitto, un modellino); e si disegna come ciò che è (ADR-0290): un veicolo del Concilio indossa solo un modello della classe del suo mezzo, sull'acqua `vessel` coi controlli dello scafo, mai un edificio in cui si entra (`vehicleWears`), o il generico della classe finché lo Scultore non lo rifà; dove il ponte non tiene un corpo (un motorino, una bicicletta) chi sale va in sella, portato dal mezzo, e lo guida (`saddleOf`, ADR-0300). Ciò che porta un corpo (`carrier`, ADR-0298: appeso, in sella, un vagone) lo porta solo dove un corpo di quel tipo sta e per una strada che può fare, la propria catena esclusa; altrimenti lo lascia dov'era.
+- **Una primitiva, non una barca** (ADR-0227, T439, kernel 0.10.3): un'entità il cui manifest dice `vehicle` (`medium` `water`, `land` o `void`,
+  `speed`, `accel`, `turn`, `draught`) porta chi sta sul suo ponte; il Concilio ne fa barche e carri, il kernel le capsule del vuoto (T448). Le funzioni
+  pure in `src/kernel/vehicle.ts`: `vehicleSpecOf` legge il manifest entro `VEHICLE_LIMITS` (velocità 0,5-8 caselle al secondo,
+  accelerazione 0,2-4, giro 0,2-2 rad/s; `void` da T448), `vehicleSpecErrors` è ciò che il validatore rifiuta
+  (anche un veicolo che è qualcuno o si prende), `carries` dice se una casella regge lo scafo (l'acqua che si nuota, solo quella profonda per un
+  `draught: deep`; ciò che si cammina per un carro; il vuoto solo, per una capsula). Lo stato è il componente `vehicle` (`heading` = lo `yaw` della forma, `speed`, `turn`,
+  `thrust`, `steer`, `power`, `anchored`, `helm`, `bumped`), scritto solo dal kernel e riparato a ogni lettura (`saneVehicle`).
+- **Il ponte** (`Kernel.deckAt`): i pavimenti della forma del veicolo (le `decks`, rifatte con i solidi in `rebuildSolids`) alla quota dei piedi,
+  o, finché la forma non c'è o se il veicolo non è solido, il disco del suo corpo. **La linea di galleggiamento** è `waterline="N"` sulla radice
+  del programma (`waterlineOf`, 1-40 voxel): la forma si posa N voxel sotto la superficie come una cantina (`Form.base`, ADR-0091) ma senza
+  suolo, e il suo pavimento entro un gradino sopra la base si raggiunge dall'acqua e dalla riva. Sul ponte non si nuota (`swimsAt`), l'acqua
+  sotto non conta per il corpo (`bodyFree`, `freeReal`: anche chi è troppo carico ci cammina sopra l'acqua profonda), il salto ci atterra come
+  sulla terra, e ciò che vi giace si disegna sul ponte (`restsAt`). La barca dei test è `tests/fixtures/barca-prova.xml` (scafo sotto 6 voxel,
+  ponte 3 sopra l'acqua, parapetto basso, albero).
+- **Il moto** (`vehicleTick`, nel tick prima di `rebuildSolids`, mai in uno specchio): per ogni veicolo il timone dà `thrust` e `steer`
+  (`helmOrders`: su e giù spingono, sinistra gira la prua alla sua sinistra) o li ha dati Lua; `vehicleStep` integra l'abbrivio entro
+  l'accelerazione (indietro a metà, l'ancora frena tre volte più in fretta) e il giro (a riposo un terzo, `TURN_AT_REST`); lo scafo prova la
+  posa nuova, poi solo il giro, poi solo l'andare (`hullFits`: ogni punto dello scafo, `hullPoints` sulle colonne della forma ogni quarto di
+  casella e i bordi o `discPoints`, su ciò che lo porta e fuori dal piede dei solidi e dallo scafo intero degli altri veicoli; ciò che sta sotto la
+  superficie, la cassa affondata sul fondale o il barile in una cantina, passa sotto la chiglia se la sua cima non arriva più su di lei: sotto
+  il pelo dell'acqua `KEEL` mezza casella per uno scafo basso, una per uno profondo, a terra nulla, `underKeel`, T540). Fermato perde
+  l'abbrivio e dice `bumped`; chi tiene il timone sente «Lo scafo urta e si ferma.» una volta finché preme lì (`BUMP_EVERY`), e il bus dice
+  `vehicle:bumped`. Poi i solidi si rifanno e **chi era sul ponte va con lui** (`carryAboard`): i viandanti (`wanderersAboard`; da T442 anche chi gioca da
+  un suo client, spostato sul suo tappeto, `shiftWanderer`) con la stessa rototraslazione (`carried`) se il corpo può stare lì, il salto in corso con loro; le cose che vi giacciono (`thingsAboard`: non
+  persone, animali, edifici, altri veicoli) col loro verso, e il loro luogo diventa quello sotto di loro. Nessuno a bordo: l'ancora si getta da sé.
+- **Il timone e l'ancora**: dal menu del veicolo (`vehicleActions`, solo sul ponte; da T442 anche in uno specchio, che manda la scelta al server: «Prendi il timone», «Lascia il
+  timone», «Getta l'ancora», «Leva l'ancora»; su un carro la guida e il freno, `VEHICLE_WORDS`). E apre il menu del veicolo a chi è sul ponte
+  senza altro davanti e sempre al timone; Spazio al timone fa lo stesso (`jump` rifiuta). Prendere il timone leva l'ancora; chi lo tiene non
+  cammina (`HELM_STILLS`, `core.movement` saltato) e guarda dove guarda la prua (`facingOf`); lo lascia dal menu, o scendendo, saltando,
+  morendo, uscendo (`letGoHelm`).
+- **Non è di un luogo** (come `moved`, ADR-0168): `spawnModuleEntity` gli dà un'origine (`freshOrigin` se non ne ha), lo toglie al suo luogo
+  (niente `chunk`) e mette l'origine in `consumed`; al più `MAX_VEHICLES` (32), oltre un veicolo di un luogo è una cosa del luogo e Lua non ne fa.
+  Il salvataggio: `world/state.json → vehicles` (`vehiclesToSave`: modulo, origine, x, y, verso, ancora; `restoreVehicles` al caricamento, letto con
+  `readVehicles`; un modulo che non c'è aspetta nel salvataggio). La Genesi li toglie. Il carico non si salva ancora (la stiva, T444). Il catalogo del Concilio non offre i veicoli (`catalog`); quello del piano
+  di un luogo sì, dove si muovono (`catalogFor`, T487, sotto).
+- **I veicoli del Concilio** (ADR-0244, T487, kernel 0.10.20): **ciò che sembra un veicolo si guida**, la sorella della regola 10. **Che cosa
+- **Un veicolo si disegna come ciò che è** (ADR-0290, T573, kernel 0.12.2): il «Gozzo tirato a secco» di `neapolis`, nato prima di T487 come cosa di classe `structure` e scolpito come una casa, aveva preso `vehicle` dalla riparazione tenendo la casa, e la rigenerazione a1 l'aveva riscolpito arredato: nella run 3 si guidava un palazzo. Un veicolo del Concilio indossa solo un modello della classe del suo mezzo (uno scritto a mano ciò che il suo autore gli dà; `vehicleWears`, `vehicleClassFor` in `src/kernel/vehicleclaim.ts`: sull'acqua `vessel`, il cui scafo lo Scultore delle navi controlla; su terra e nel vuoto mai `structure` né `building`): il kernel non gli fa indossare un modello di un'altra classe che la libreria ha sotto il suo id (`Kernel.wears` in `formFor` e nel ricarico del modello atteso), veste il generico della classe; il `ModelDirector` lo chiede di nuovo allo Scultore sotto lo stesso id con la classe del mezzo, e la rigenerazione dei modelli fa lo stesso (`Wearer.vehicle`, `requestOf`, `regeneratedEntry`, niente interno); la riparazione all'avvio dà la classe del mezzo a ogni veicolo del Concilio (`repairVehicleClaims → reclassed`, il commit «riparazione: si disegnano come mezzi …»), anche a una barca riparata ora col modello scolpito; la Fucina la scrive per ogni mezzo e il validatore dei moduli forgiati rifiuta un veicolo di un'altra classe. Il riuso non scambiava classi (`model.reuse` offre la stessa classe, `vessel` non è fra quelle che presta). Il censimento: `lab/scripts/veicoli-finti.ts -- <universo> --classi`; `tests/veicolo-classe.test.ts`.
+  si presenta come un veicolo** (`src/kernel/vehicleclaim.ts`): una cosa del mondo (`kind: entity`, senza persona) il cui nome comincia, dopo
+  articoli e aggettivi che vanno davanti (`LEAD`), con un nome di mezzo dell'italiano (`IT_HEADS`: barca, chiatta, zattera, canoa, gondola,
+  battello, nave, veliero, scialuppa…; carro, carretto, carrozza, calesse, slitta…; capsula, navetta) o lo ha nelle prime parole in inglese
+  (`EN_WORDS`, prima di «of», «with»…), o con un tag `veicolo`/`vehicle` e un altro che dice il mezzo (`vehicleMediumIn`). Il vuoto solo in un
+  mondo del vuoto (`worldMedia`). Mai ciò che il nome dice decorazione (`NOT_A_RIDE`: relitto, arenata, in secca, in bottiglia, modellino,
+  giocattolo, dipinto, insegna, rotto; wreck, model, toy…), né ciò che va su rotaia o vola, né una parola che comincia come un mezzo
+  (barcaiolo, carrozzeria). **La Fucina** (`forge.ts`): il concetto ha `vehicle` (`water|land|void|none`), il Fisico per un veicolo
+  `vehicle_speed`, `vehicle_accel`, `vehicle_turn`, `draught` (`vehicleLine`); `conceptMedium` è il mezzo del Narratore se il mondo lo ha,
+  altrimenti quello del nome; `assembleManifest` scrive `vehicle` (`vehicleFor`: i numeri del Fisico dentro `VEHICLE_LIMITS`, o quelli del
+  mezzo, `MEDIUM_DEFAULTS`; il pescaggio solo sull'acqua, basso se non detto profondo), solido, non spinto, mai `takeable`, e sull'acqua la
+  classe `vessel`. Il Narratore che dice `none` a un nome di mezzo torna una volta col motivo (`vehicleRefusal`), poi `ForgeRejected` del
+  Narratore; `validateForged` rifiuta con `vehicleClaimErrors` (non `parseManifest`, che legge anche il disco). **Il piano**: `catalogFor(ch)`
+  aggiunge i veicoli del Concilio (`COUNCIL_ORIGINS`; non quelli scritti a mano né la capsula del seme) che stanno nella bozza del luogo (`vehicleSpotIn` sulla `draft`), col tipo
+  `vehicle`, finché il mondo ne ha meno di `MAX_VEHICLES` (`vehicleCount`: nel mondo e in attesa nel salvataggio); il prompt del Cartografo
+  lo dice solo allora; `validatePlan(…, vehicles)` ne tiene uno per luogo; i modelli locali lo mettono a parte (`ride`). **Dove nasce**
+  (`vehicleSpot`, puro): i centri ogni mezza casella e i due versi (prua verso +y o +x), la scatola della classe alla taglia (`vehicleBox`,
+  `tilesOf`) con `SPOT_MARGIN` attorno tutta su ciò che lo porta (`carries`) e dentro il luogo; prima dove una casella dello scafo è entro
+  `BOARD_REACH` da una che si cammina (una distanza a 8 vicini), poi la più vicina alla casella del piano, poi la prima in ordine di
+  lettura. `placeVehicle` (in `applyPlan`, che estrae comunque la casella del piano perché il resto non cambi, e in `forgeForChunk`): niente in
+  uno specchio, con l'origine già consumata o già nel mondo, oltre `MAX_VEHICLES` o senza un posto; altrimenti `spawnModuleEntity` e il verso
+  del posto (`vehicle:placed` sul bus). **L'ormeggio** (`berths`: luogo, origine, posto, verso): appena posato è del suo luogo, l'origine non
+  consumata, non salvato (`vehiclesToSave`); `unloadChunk` lo toglie se è ancora all'ormeggio (`atBerth`: lì, col verso di allora,
+  all'ancora, nessuno al timone né a bordo) e il luogo lo rimette quando torna; il primo spostamento (`vehicleTick`) lo stacca
+  (`leaveBerth`: l'origine consumata, il salvataggio lo tiene). **La riparazione** (`repairVehicleClaims`, puro, chiamato da `boot` dopo
+  `applyFiles`, `Kernel.repairVehicleClaims`): i manifest con un'`origin` del Concilio (`COUNCIL_ORIGINS`), senza `vehicle`, non `takeable`, che
+  si presentano come veicoli prendono `vehicleFor(medium)`, `solid: true`, `pushable: false`, niente `vel`; la classe `vessel` sull'acqua solo
+  se il modello non è nell'indice né in `models/`; un commit del kernel «riparazione: si guidano …», mai in uno specchio, nel banco o in un
+  universo di sola lettura. `lab/scripts/veicoli-finti.ts` lo dice di un universo sul disco. `tests/veicoli-concilio.test.ts`.
+- **La sella e il motorino** (ADR-0300, T512, kernel 0.12.12): il motorino di `neapolis` (run 2 della beta) era un mobile: «Monta e accendi»
+  dava uno stato di velocità e lo lasciava in seconda fila. Due cause: il nome non era fra le parole dei mezzi, e il modulo è scritto a mano dal
+  banco degli universi cloud (`lab/banco/universi-cloud`), senza `origin`, che la riparazione lascia. **Le parole**: in `IT_HEADS` e
+  `EN_WORDS` di terra ciò che va sulle sue ruote col motore o coi pedali (motorino, scooter, ciclomotore, moto, bicicletta, triciclo, monopattino,
+  auto, furgone, camion, taxi, jeep, trattore; scooter, moped, motorbike, bicycle, car ma non dopo rail/cable/tram/mine/street, van, truck…),
+  così la Fucina e il validatore dei moduli forgiati lo trattano come la chiatta. **La riparazione del banco**: `BENCH_RIDES` (in
+  `vehicleclaim.ts`) nomina per universo e modulo i pochi veicoli finti del banco (oggi il solo `obj.motorino` di `neapolis`): senza
+  `origin` e col nome di allora prendono `vehicle` coi numeri di ciò che sono (velocità 5, abbrivio 2,5, giro 1,6) e perdono le azioni che
+  fingevano la corsa (`monta`, `smonta`); il banco lo dice da sé (il manifest con `vehicle`, il Lua con la sola miscela), così un'installazione
+  nuova non ripara niente. **La sella** (`Kernel.saddleOf`): un veicolo sul cui ponte non sta un corpo in nessun punto (`boardingSpot` senza
+  distanza: il motorino è largo 4-6 voxel su 20) porta chi sale con la primitiva «portato da» (`#portato`): «Sali» (`boardDeck`, entro
+  `BOARD_REACH` dal suo mezzo, `saddleNear`) dà `carrier { by: veicolo, lx 0, ly 0, lz: la cima della forma sopra il mezzo (`topUnder` entro
+  `SADDLE_SPAN`), yaw 0, leave «Scendi» }` e il timone; `aboard()` dice il veicolo che porta in sella, così il menu è quello della guida e
+  `driveVehicle` tiene il timone; `carryAboard` lo salta, `carryTick` lo porta. «Scendi» (`leaveDeck`) lascia la guida e la sella e posa
+  accanto dove il corpo sta, o, senza posto, dove si è (mai trattenuti); la voce «Scendi» di `carryActions` tace per un veicolo, ne basta una.
+  Una sella tiene un corpo solo (occupata se porta un viandante, in uno specchio un `remote`). In molti come «portato da»: l'azione del
+  viandante che agisce, il server porta, lo specchio mostra, i tasti col messaggio `keys`. `tests/motorino.test.ts` (la riparazione di una
+  copia di `neapolis`, la sella, la guida, l'acqua che ferma le ruote), `tests/motorino-molti.test.ts` (Anna dal suo client, Bruno che non sale
+  su una sella presa).
+- **Lua** (V-045): `world.vehicle(id)` (una copia, con `aboard` e `helm` come corpi), `world.vehicle_set(id, t)` (`power` 0…1; `thrust` e `steer`
+  −1…1 solo senza timoniere; `anchored`; `helm` a un viandante sul ponte, in silenzio se non può, o `false`), `world.vehicle_of(id)`. La `pos` e
+  il `vehicle` di un veicolo arrivano a Lua come copie, `vehicle` non si scrive né nasce da `ecs.spawn`. `mech.barca` di T183 è il vento sulla
+  vela, senza sedile a mano.
+- **Lo Scultore delle navi** (ADR-0228, T440, kernel 0.10.4): la classe `vessel` ha scatole lunghe sue (`VESSEL_TILES` in
+  `src/mj/classes.ts`: Media la scialuppa 1 × 2,5 × 1, Grande la barca a vela 2,5 × 6 × 4, sua taglia, Enorme il brigantino 4 × 10 × 6,
+  Gargantuesca il galeone 6 × 16 × 9; Minuscola e Piccola il modellino e la canoa) a `VESSEL_VPT` (16) a ogni taglia; una voce non scrive la
+  densità (`modelSize`), `vptOf` la legge. Il generico del seme è `universe/models/vessel.xml`. Ciò che il kernel legge di una nave sta in
+  `src/mj/vessel.ts`: le aree su ogni strato (`columnAreasOf`, una casella di ogni area che vi ha una cella: `helm`, `boarding`, `hold`;
+  per una forma `formDeckAreas`), lo scafo alla linea (lo strato `waterline - 1`, il mare allagato dal bordo: ciò che non raggiunge è scafo),
+  lungo, largo, la prua (l'ottavo davanti), il ponte dall'imbarco (`surfaces`: asciutto, un gradino alla volta, la testa libera), quanto ne sta
+  sopra lo scafo, il timone accanto (`measureVessel`). I controlli (`vesselErrors`, `VESSEL_LEAST`) sono nei controlli dello Scultore
+  (`checkProgram` → `vesselNotes`): la linea sulla radice, lo scafo chiuso lungo il doppio con la prua che si stringe; dalla Media in su
+  (`carriesPeople`) l'imbarco, mezza casella² di ponte, metà sopra lo scafo, il timone sul ponte. Una nave è della categoria delle strutture
+  (lo Scultore più forte, una revisione) ma non cresce a regole: un programma per taglia. La sezione «Vessels» del prompt dice come, la richiesta
+  i numeri (`vesselLine`). Offline `mockVesselProgram` (`src/kernel/ai/mockVessel.ts`) scrive una barca per la scatola chiesta (aperta fino
+  alla Media; dalla Grande ponte, parapetto, varco dell'imbarco, timone a poppa, stiva, uno-tre alberi con le vele come azioni `furl`/`hoist`).
+  **Il timone dov'è**: con l'area `helm` nella forma si prende solo entro `HELM_REACH` (1,5 caselle) da una sua casella (`nearHelm`, anche da
+  Lua); il menu lo mostra spento con «Il timone è più in là.» Senza l'area, da ovunque sul ponte. Il banco: `lab/scripts/banco-navi.ts`,
+  `lab/banco/navi/`; nel laboratorio 3D il gruppo «Navi alle taglie». I test: `tests/navi.test.ts`.
+- **A schermo**: il verso di ogni cosa a ogni fotogramma (`Entities.update`); chi è a bordo muove le gambe solo se cammina sul ponte; al
+  timone la camera arretra una volta a `HELM_VIEW` (22) e la rotella e il pizzico arrivano a `ZOOM.helm` (30, `zoomMax` in
+  `src/render/camera.ts`); lasciato il timone torna entro 15.
+- **In molti** (ADR-0232, T442, kernel 0.10.8). Il server muove il veicolo e **porta anche chi gioca da un suo client**. **Ai client la posa a
+  elenco**: `EntityView.vehicle` (`heading`, `speed`, `turn`, `anchored`, `helm`; `vehicleSeen`) a ogni spostamento, la forma senza `yaw`, il
+  manifest con `vehicle` (`VEHICLE_FIELDS` in `src/session/files.ts`); una vista con soli `id x y on lx ly vehicle` è uno spostamento (`isMove`).
+  **Lo specchio porta avanti il veicolo** (`sail` in `src/session/thin.ts`): dall'ultima parola del server col suo abbrivio e il suo giro
+  (`coast`, al più `COAST` oltre), lo scarto chiuso a poco a poco (`SETTLE`), tutto oltre `JUMP`/`JUMP_TURN`; il kernel specchio lo sposta e porta
+  il suo viandante (`carryMirrored`); il timoniere non predice. **Il passo sul ponte**: `step { x, y, on }` col punto del ponte nel riferimento
+  del veicolo (`onDeck`), che il server mette dove ha il veicolo (`offDeck`, `deckNear`: un veicolo entro `near`) e controlla come ogni passo
+  (credito, `FAR`, collisione): il ponte porta, il credito conta solo il cammino; la correzione dice anche il punto del ponte (`correction.on/lx/ly`).
+  **Gli altri a bordo** e ciò che giace sul ponte arrivano dove stanno su di lui (`OtherView.on/lx/ly`, `EntityView.on/lx/ly`, `carriedOn`) e lo
+  specchio li tiene lì sul ponte che porta avanti (`onDecks`); il renderer muove le gambe di chi cammina sul ponte, non di chi vi è portato.
+  **Il timone**: il menu dello specchio (dal `vehicle` mandato; il timone del suo client è il suo viandante, quello di un altro `other:<id>`,
+  mai l'id `me` che ogni specchio dà al suo), le scelte al server (`action`), il
+  veicolo su cui si sta a portata da tutto il ponte (`outOfReach`); i tasti col messaggio `keys`; al timone lo specchio non cammina. Uno tenuto
+  da un altro solo al master o con `pvp`, dal menu (`seizesHelm`; chi lo perde: «Qualcuno ti prende il timone.»). **Tuffarsi** («Tuffati», sui
+  carri «Scendi», `over` → `leaveDeck`): sempre, chiunque governi, il posto più vicino fuori dallo scafo entro `LEAVE_REACH`; in molti un client
+  non salta. **La spinta dello scafo** (`pushAside`): chi non sta sul ponte ed è sopra lo scafo dove è arrivato (`overHull`: le colonne sopra la
+  linea) va da parte per dove è andato quel punto dello scafo, al più `PUSH_REACH`; mai schiacciato. **Ciò che il mondo fa a un viandante fuori da
+  ciò che fa lui** arriva al suo client: le parole (`tell` → `wanderer:told` → l'avviso `world`) e il posto (`wanderer:pushed` → una correzione
+  subito). **Sul ponte si cammina**: `world.speed_at` e il credito del server sopra l'acqua coperta da un ponte (`onAnyDeck`, `aboard`) danno il
+  passo di chi cammina. V-046. `tests/veicolo.test.ts`, `tests/veicolo-molti.test.ts` (con `tests/fleet.ts`), `tests/sicurezza/veicolo.test.ts`,
+  `tests/sicurezza/veicolo-molti.test.ts`, `tests/espressivita/scenari.test.ts` (la barca).
+- **Salire a bordo dal menu** (ADR-0234, T448, kernel 0.10.10): accanto a un veicolo e su nessun ponte, il suo menu offre `board` («Sali a
+  bordo», «Sali» su un carro, «Entra» in una capsula; `vehicleActions`, anche nello specchio, che manda la scelta al server): `boardDeck` mette il
+  corpo sul posto libero del ponte più vicino, prima l'area `boarding` (`boardingSpot`), entro `BOARD_REACH` (2,5 caselle), e lo dice al client
+  come una spinta (`wanderer:pushed`); dall'acqua accanto allo scafo, dalla testa del molo; il server lo prende anche quando il mezzo del veicolo
+  è oltre la sua portata (`outOfReach` con `canBoard`). **Il piede sul ponte**: dove la casella sotto un piede
+  non porta il corpo, il ponte lo porta se sta entro un gradino dai piedi (`DECK_STEP` in `bodyFree` e `freeReal`; `deckAt` con la sua tolleranza).
+- **Le capsule del vuoto** (ADR-0234, T448). Uno scafo `medium: void` sta solo sul vuoto (`carries`: `isVoid`), il bordo di una terra lo
+  ferma («La capsula urta e si ferma.»); le parole sono quelle dei comandi e dei motori (`VEHICLE_WORDS.void`: «Prendi i comandi», «Spegni i
+  motori», «Esci», «Entra»); «Esci» nel vuoto solo verso una terra entro `LEAVE_REACH`. **L'approdo** di ogni terra (`dockOf` in
+  `src/kernel/islands.ts`, una funzione del seme e della terra, in cache per terra nel kernel): sull'asse verso la più vicina delle quattro
+  vicine del reticolo, dove la terra finisce sulla riga (o la colonna) del centro, la capsula (`CAPSULE_TILES` 2,5 × 4) oltre il bordo con la
+  prua lontano dalla terra e la poppa sopra il bordo di `DOCK_OVERLAP` (1/64), spostata fuori di una casella finché una casella sotto di lei è
+  terra; `Dock.land`, la terra al portello, nell'`apron` del layout del suo luogo (`dockApron`, con quello del blocco: camminata e raggiunta
+  dai varchi). **La capsula del seme**: `vehicle.capsule` (`CAPSULE`), `universe/models/capsule.xml` (classe `vessel`, la scatola nel
+  programma 40 × 64 × 32 a 16; il ponte di un voxel, le pareti, senza tetto, l'arco sopra la testa, i comandi `helm` a prua, il portello
+  `boarding` a poppa, i motori `glow`). **Il kernel la mette** in `applyPlan` (`dockCapsules`, mai in uno specchio) per ogni approdo il cui
+  mezzo sta nel luogo, se nessun veicolo è entro `DOCK_NEAR` (2,5); origine `dock:<terra>` (o `dock:<terra>/<n>`), il verso dell'approdo,
+  `vehicle:docked` sul bus; oltre `MAX_VEHICLES` il guasto `kernel:capsule`. **La capsula lasciata** (`idleCapsule`: motori spenti, nessuno ai
+  comandi né a bordo) non si salva e lascia il mondo con il luogo in cui sta (`unloadChunk`): il luogo dell'approdo ne rimette una. `tests/capsula.test.ts`.
+- **Veicoli come primitiva, ponte, moto, timone e ancora** (ADR-0227, T439; in molti ADR-0232, T442): `vehicle` nel manifest (`water`, `land`, `void`), lo stato nel componente `vehicle` scritto solo dal kernel; a bordo è stare sul ponte (`deckAt`: i pavimenti della forma, che `waterline="N"` sulla radice posa sotto l'acqua; il disco del corpo senza forma), dove non si nuota e l'acqua sotto non conta; il kernel muove i veicoli prima dei solidi (`vehicleTick`) e porta chi è sul ponte e ciò che vi giace con la stessa rototraslazione, solo dove un corpo può stare; la costa e ciò che è solido fermano, non rompono (ciò che sta sotto la chiglia, come una cassa sul fondale, no: `underKeel`, T540); il timone dal menu (E, o Spazio al timone), chi governa non cammina (`core.movement` saltato) e i tasti spingono e girano la prua; l'ancora, e senza nessuno a bordo si getta da sé; non è di un luogo (`state.json → vehicles`, `MAX_VEHICLES`) e il Cartografo non lo mette nei luoghi (`catalog`); il verso di ogni cosa a ogni fotogramma, al timone la camera fino a `ZOOM.helm`; sul ponte si cammina; `tests/veicolo.test.ts`, V-045
+- **Veicoli in multigiocatore** — **in molti** (ADR-0232, T442): il server porta anche chi gioca da un suo client, ai client la posa a elenco (`EntityView.vehicle`: verso, abbrivio, giro, ancora, timone) che lo specchio porta avanti invece di inseguirla (`coast`, `carryMirrored`), il passo sul ponte nel riferimento del veicolo (`step.on`) controllato come ogni passo, gli altri a bordo e ciò che vi giace dove stanno sul ponte (`on`, `lx`, `ly`), timone e ancora dal menu dello specchio, uno tenuto da un altro solo al master o con `pvp`, «Tuffati» sempre (`leaveDeck`), la spinta dello scafo a chi è dove arriva (`pushAside`), le parole e il posto che il mondo dà a un viandante al suo client (`wanderer:told`, `wanderer:pushed`); `tests/veicolo-molti.test.ts`, V-046
+- **Lo Scultore delle navi** (ADR-0228, T440): la classe `vessel` con le sue scatole lunghe a 16 voxel per casella (`VESSEL_TILES`: scialuppa, barca a vela, brigantino, galeone; il generico del seme `vessel`), ciò che il kernel legge della forma e controlla (`src/mj/vessel.ts`: la linea, le aree su ogni strato `helm`, `boarding`, `hold`, lo scafo chiuso alla linea, lungo il doppio, la prua che si stringe, il ponte dall'imbarco sopra lo scafo, il timone sul ponte), la sezione «Vessels» del prompt, la barca offline per ogni scatola (`mockVesselProgram`), il timone solo entro `HELM_REACH` dalla sua area; `tests/navi.test.ts`
+- **I veicoli del Concilio** (ADR-0244, T487): ciò che il nome (o i tag) di una cosa del mondo dice un mezzo si guida (`vehicleMediumIn`: la testa del nome in italiano, le prime parole in inglese; non un relitto, un modellino, ciò che va su rotaia o vola; la capsula solo nel vuoto, `worldMedia`): il Narratore dice `vehicle` nel concetto (`water`, `land`, `void`, `none`), il Fisico i numeri, il kernel scrive `vehicle` (senza mezzo detto quello del nome, `conceptMedium`, `vehicleFor`) e sull'acqua la classe `vessel`; `none` a una chiatta torna al Narratore col motivo (`vehicleRefusal`), `validateForged` rifiuta ciò che si presenta come un veicolo senza esserlo (`vehicleClaimErrors`); il Cartografo ne chiede uno per luogo dal catalogo del luogo, che lo offre solo dove la bozza lo porta (`catalogFor`, tipo `vehicle`; `validatePlan` toglie il secondo); nasce dove la sua scatola sta su ciò che lo porta, vicino a una riva (`vehicleSpot`, `placeVehicle`), o non nasce; all'ormeggio (`berths`) è del suo luogo finché nessuno lo muove, poi di nessun luogo; la riparazione all'avvio dà `vehicle` ai moduli del Concilio di prima che si presentano come veicoli (`repairVehicleClaims`, un commit del kernel; la chiatta di `orichalcum`); `tests/veicoli-concilio.test.ts`
+- **Le capsule del vuoto** (ADR-0234, T448): `medium: void` (lo scafo solo sul vuoto, il bordo di una terra lo ferma), l'approdo di ogni terra dal seme (`dockOf`, `CAPSULE_TILES`, `DOCK_OVERLAP`: la poppa sul bordo), la capsula del seme (`vehicle.capsule`, `models/capsule.xml`, `CAPSULE`) che il kernel mette quando il luogo dell'approdo entra nel mondo (`dockCapsules`) e che, lasciata ferma e vuota, non si salva e torna al suo approdo; «Sali a bordo», «Entra» dal menu di ogni veicolo, entro `BOARD_REACH` (`boardDeck`), il piede sul ponte entro un gradino (`DECK_STEP`); `tests/capsula.test.ts`

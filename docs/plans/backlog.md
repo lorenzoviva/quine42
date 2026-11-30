@@ -7767,7 +7767,7 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Dipende da: T596.
 - Esito: `universe.json → setting` (ambientazione dei complessi): scritto dalla Genesi coi complessi, dalla migrazione 0.12 → 0.13 per gli universi di prima (dal nome o dal titolo del tema: orichalcum → steampunk, neapolis e aurora dal nome, sidera nessuna), scelto dal master (`Kernel.setSetting`/`complexSettings`, riga «Ambientazione» della console); `complexModuleOf` lo legge prima del nome e del tema; contratto 0.13, kernel 0.13.0, ADR-0305; corretto `PROGRAM_STEPS` per le carte fatte a mano di 0.12; `tests/ambientazione.test.ts` e i test delle migrazioni aggiornati; suite 361/361 e typecheck verdi. Non provato: la riga della console nel browser. Conflitto atteso all'integrazione con T597/T622 (kernel 0.12.16) e sul numero ADR-0305. Sicurezza: nessuna superficie nuova (il campo non va ai client, nessuna rotta, niente a Lua).
 
-### T621 · Integrare T581 (i dettagli in un file per sottosistema) — `da fare`
+### T621 · Integrare T581 (i dettagli in un file per sottosistema) — `fatto` (`1558312c`)
 - Pipeline: neon · sforzo high · stima 2% · approvato · priorità 1
 - Step: —
 - Contesto: `integra T581` il 29/11 17:28 ha trovato conflitti in `AGENTS.md` e `docs/architettura-dettagli.md`: da quando è nato il ramo di T581 il base ha aggiunto testo ai dettagli (T595, T596, T598 e altri) e righe al nucleo. Nasce da T581: `dossier T581`.
@@ -7776,6 +7776,7 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Browser: no.
 - Quando è fatto: merge committato, nessun link rotto, nessun testo del base perso; poi `integra T621` e `integra T581`.
 - Dipende da: —
+- Esito: integrati `task/T581` (`3a38a76a`), `3d` dopo T617 (`476a5328`) e `3d` dopo T620/T623 (`1558312c`, ADR di T581 è `0311`, T620 resta `0310`, kernel 0.13.0), tutte le aggiunte del base (incluse quelle di T620/T623 in `stack.md` e `strutture-modulari.md`) portate nei rispettivi `docs/architettura/*.md` senza testo perso (0/2 979 righe perse contro `3d`), `docs/architettura-dettagli.md` indice intatto, `AGENTS.md` aggiornato entro i tetti con `→ <nome>.md`, `docs/adr/README.md` deduplicato e ordinato, `docs/glossario-censimento.md` rigenerato; `tests/documenti.test.ts` (19/19), `tests/glossario.test.ts` (6/6), `turno typecheck` (codice 0) e suite intera in `turno test` (368/368 file, 4 734 passati, 1 saltato) verdi; restano `integra T621` e `integra T581` (browser non richiesto).
 
 ### T622 · Integrare T597 (M7, pianeti e stazioni) — `fatto` (`97d6475d`)
 - Pipeline: claude · sforzo medium · stima 2% · approvato · priorità 1

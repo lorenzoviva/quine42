@@ -18,6 +18,7 @@ export interface DocEntry {
 export const OVERVIEW = 'docs/panoramica.md';
 export const CORE = 'AGENTS.md';
 export const DETAILS = 'docs/architettura-dettagli.md';
+export const DETAILS_DIR = 'docs/architettura';
 
 /**
  * Level 1 fits two pages. Measured in characters of the file (link targets included) and in lines: a limit in lines alone is kept
@@ -45,7 +46,8 @@ export const DOC_LEVELS: DocEntry[] = [
   { path: CORE, level: 'core', readers: 'ogni sessione, intero: CLAUDE.md e GEMINI.md lo importano dopo la panoramica' },
   { path: 'CLAUDE.md', level: 'core', readers: 'Claude Code, con la panoramica e il nucleo' },
   { path: 'GEMINI.md', level: 'core', readers: 'Gemini CLI, con la panoramica e il nucleo' },
-  { path: DETAILS, level: 'detail', readers: 'la sezione del sottosistema che il task tocca' },
+  { path: DETAILS, level: 'detail', readers: "l'indice dei sottosistemi, coi file sorgente e le ancore di prima" },
+  { path: DETAILS_DIR, level: 'detail', readers: "un file per sottosistema: si legge il file dell'area che il task tocca" },
   { path: 'docs/glossario.md', level: 'detail', readers: 'chi conia o cerca un nome; tests/glossario.test.ts' },
   { path: 'docs/lingua-interna.md', level: 'detail', readers: 'chi tocca un nome su disco, sul filo o in Lua' },
   { path: 'docs/lingue.md', level: 'detail', readers: 'chi tocca la lingua del mondo' },
@@ -238,9 +240,113 @@ export function coreIndexProblems(core: string): string[] {
   return problems;
 }
 
-/** The sections of the details, by their explicit anchor. */
+/** The explicit `<a id="…">` anchors of the details index, in order. */
 export function detailAnchors(details: string): string[] {
   return [...details.matchAll(/<a id="([^"]+)"/g)].map((m) => m[1]);
+}
+
+/** The subsystem ids that have a file in `docs/architettura/<id>.md`, sorted. */
+export function detailIds(root: string): string[] {
+  const dir = path.join(root, DETAILS_DIR);
+  if (!fs.existsSync(dir)) return [];
+  return fs
+    .readdirSync(dir, { withFileTypes: true })
+    .filter((d) => d.isFile() && d.name.endsWith('.md'))
+    .map((d) => d.name.slice(0, -3))
+    .sort();
+}
+
+export interface DetailIndexEntry {
+  id: string;
+  line: number;
+  hrefs: string[];
+}
+
+/** Every explicit anchor in the details index, with its line and the relative links on that same line. */
+export function detailIndexEntries(details: string): DetailIndexEntry[] {
+  const entries: DetailIndexEntry[] = [];
+  details
+    .replace(/\r/g, '')
+    .split('\n')
+    .forEach((line, i) => {
+      const ids = [...line.matchAll(/<a id="([^"]+)"/g)].map((m) => m[1]);
+      if (!ids.length) return;
+      const hrefs = linksOf(line).map((l) => l.href);
+      for (const id of ids) entries.push({ id, line: i + 1, hrefs });
+    });
+  return entries;
+}
+
+/**
+ * Everything wrong with the split details (P4 of T524, ADR-0311): index anchors and `docs/architettura/*.md` files must match 1-to-1,
+ * every anchor line must link to its file so old `architettura-dettagli.md#<id>` links still lead there, and no link may be broken.
+ */
+export function detailProblems(root: string): string[] {
+  const problems: string[] = [];
+  const ids = detailIds(root);
+  if (!ids.length) return [`${DETAILS_DIR} non ha file di sottosistema`];
+
+  const details = fs.readFileSync(path.join(root, DETAILS), 'utf8');
+  const entries = detailIndexEntries(details);
+  const idSet = new Set(ids);
+  const seen = new Set<string>();
+
+  for (const { id, line, hrefs } of entries) {
+    if (seen.has(id)) problems.push(`${DETAILS}:${line}: l'ancora #${id} è ripetuta`);
+    seen.add(id);
+    const expected = `architettura/${id}.md`;
+    if (!hrefs.includes(expected)) problems.push(`${DETAILS}:${line}: l'ancora #${id} non porta a ${expected}`);
+    if (!idSet.has(id)) problems.push(`${DETAILS}:${line}: l'ancora #${id} non ha il file ${DETAILS_DIR}/${id}.md`);
+  }
+  for (const id of ids) {
+    if (!seen.has(id)) problems.push(`${DETAILS_DIR}/${id}.md non ha la sua ancora #${id} in ${DETAILS}`);
+  }
+
+  problems.push(...brokenLinks(root, DETAILS));
+  for (const id of ids) problems.push(...brokenLinks(root, `${DETAILS_DIR}/${id}.md`));
+  return problems;
+}
+
+export interface CoreDetailRef {
+  target: string;
+  line: number;
+  /** True when the core still points to an old `#anchor` instead of `<id>.md`. */
+  old: boolean;
+}
+
+/** Every `→ \`<id>.md\`` (or old `→ \`#<id>\``) pointer in the core, with its line. */
+export function coreDetailRefs(core: string): CoreDetailRef[] {
+  const refs: CoreDetailRef[] = [];
+  core
+    .replace(/\r/g, '')
+    .split('\n')
+    .forEach((line, i) => {
+      for (const m of line.matchAll(/→\s*((?:`(?:#[a-z0-9-]+|[a-z0-9-]+\.md)`)(?:\s*,\s*`(?:#[a-z0-9-]+|[a-z0-9-]+\.md)`)*)/g)) {
+        for (const t of m[1].matchAll(/`([^`]+)`/g)) {
+          refs.push({ target: t[1], line: i + 1, old: t[1].startsWith('#') });
+        }
+      }
+    });
+  return refs;
+}
+
+/** Everything wrong with the core's links and `→ <id>.md` pointers to the detail files. */
+export function coreLinkProblems(root: string): string[] {
+  const core = fs.readFileSync(path.join(root, CORE), 'utf8');
+  const problems = [...brokenLinks(root, CORE)];
+  for (const { href, line } of linksOf(core)) {
+    if (href.startsWith(`${DETAILS}#`)) {
+      problems.push(`${CORE}:${line}: ${href} punta all'ancora invece del file in ${DETAILS_DIR}/`);
+    }
+  }
+  for (const ref of coreDetailRefs(core)) {
+    if (ref.old) {
+      problems.push(`${CORE}:${ref.line}: usa l'ancora ${ref.target} invece del file in ${DETAILS_DIR}/`);
+    } else if (!fs.existsSync(path.join(root, DETAILS_DIR, ref.target))) {
+      problems.push(`${CORE}:${ref.line}: → ${ref.target} non esiste in ${DETAILS_DIR}/`);
+    }
+  }
+  return problems;
 }
 
 /** What says the state of a day, which level 1 never says: a task, a version. */
@@ -254,7 +360,6 @@ export function overviewProblems(root: string): string[] {
   const read = (file: string) => fs.readFileSync(path.join(root, file), 'utf8');
   const overview = read(OVERVIEW);
   const core = read(CORE);
-  const details = read(DETAILS);
   const problems: string[] = [];
 
   const chars = [...overview].length;
@@ -278,9 +383,15 @@ export function overviewProblems(root: string): string[] {
   for (const id of lined) if (!rules.includes(id)) problems.push(`la panoramica ha una riga per la regola ${id}, che ${CORE} non ha`);
   if (lined.join(' ') !== rules.filter((id) => lined.includes(id)).join(' ')) problems.push(`le regole della panoramica non sono nell'ordine di ${CORE}`);
 
-  const linked = new Set(linksOf(overview).map((l) => l.href));
-  for (const anchor of detailAnchors(details)) {
-    if (!linked.has(`architettura-dettagli.md#${anchor}`)) problems.push(`la sezione #${anchor} dei dettagli non ha un link nella panoramica`);
+  const links = linksOf(overview);
+  const linked = new Set(links.map((l) => l.href));
+  for (const { href, line } of links) {
+    if (href.startsWith('architettura-dettagli.md#')) {
+      problems.push(`${OVERVIEW}:${line}: ${href} punta all'ancora invece del file in ${DETAILS_DIR}/`);
+    }
+  }
+  for (const id of detailIds(root)) {
+    if (!linked.has(`architettura/${id}.md`)) problems.push(`il file ${DETAILS_DIR}/${id}.md non ha un link nella panoramica`);
   }
 
   if (!linksOf(core).some((l) => l.href === OVERVIEW)) problems.push(`${CORE} non rimanda alla panoramica (${OVERVIEW})`);

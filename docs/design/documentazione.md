@@ -112,8 +112,10 @@ Fatti con questo task (`tests/documenti.test.ts`, funzioni in `tools/documenti/l
 
 Fatti nella catena: le righe dell'indice entro 300 caratteri (P1); il tetto del nucleo **a cricchetto**, 60 KB (un numero nel test che i
 task della catena abbassano e nessun altro alza: chi ha bisogno di spazio sposta qualcosa al livello 3), e ogni regola entro 600 caratteri
-(P3, `coreProblems`, ADR-0303); chi carica la panoramica (P7, `overviewLoadingProblems`: import in `CLAUDE.md` e `GEMINI.md` prima del nucleo,
-rimando in `orchestra.md` e `pianifica.md`, più il prompt e la traccia della pipeline). Da fare: i link di tutti i documenti di livello 2 e 3,
+(P3, `coreProblems`, ADR-0303); i dettagli in un file per sottosistema (`docs/architettura/<ancora>.md`) con `architettura-dettagli.md` come
+indice che conserva tutte le ancore di prima e i link controllati del nucleo, dell'indice e di tutti i file dei dettagli (P4, `detailProblems`,
+`coreLinkProblems`, ADR-0311); chi carica la panoramica (P7, `overviewLoadingProblems`: import in `CLAUDE.md` e `GEMINI.md` prima del nucleo,
+rimando in `orchestra.md` e `pianifica.md`, più il prompt e la traccia della pipeline). Da fare: i link degli altri documenti di livello 3,
 niente numeri di task nel nucleo, il quadro misurato in caratteri.
 
 ### 2.3 Che cosa cambia per gli agenti

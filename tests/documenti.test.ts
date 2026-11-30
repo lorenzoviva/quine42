@@ -1,19 +1,29 @@
 // The documentation in levels (T524, ADR-0266): level 1 fits two pages, says no state of the day, reaches every link, has a line
-// for every inviolable rule of the core and a link for every section of the details; every document at the top of docs/ has a level;
-// the core stays within its ratchet and each of its rules within its characters (T580).
+// for every inviolable rule of the core and a link for every subsystem file of the details; every document at the top of docs/ has a level;
+// the core stays within its ratchet and each of its rules within its characters (T580); the details live in one file per subsystem while the
+// index preserves every old anchor and leads to its file (T581, ADR-0311).
 import fs from 'node:fs';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import {
   CORE,
   CORE_INDEX_LINE_LIMIT,
   CORE_LIMITS,
+  DETAILS,
+  DETAILS_DIR,
   anchorsOf,
+  brokenLinks,
+  coreDetailRefs,
   coreIndexEntries,
   coreIndexProblems,
+  coreLinkProblems,
   coreProblems,
   coreRuleIds,
   coreRules,
+  detailIds,
+  detailIndexEntries,
+  detailProblems,
   importOrderProblems,
   linksOf,
   overviewLoadingProblems,
@@ -42,6 +52,40 @@ describe('i livelli della documentazione', () => {
 
   it(`il nucleo sta nel suo tetto a cricchetto (${CORE_LIMITS.bytes / 1024} KB) e ogni regola in ${CORE_LIMITS.rule} caratteri`, () => {
     expect(coreProblems(fs.readFileSync(path.join(ROOT, CORE), 'utf8'))).toEqual([]);
+  });
+
+  it('i link e i rimandi del nucleo arrivano ai file dei dettagli', () => {
+    expect(coreLinkProblems(ROOT)).toEqual([]);
+  });
+
+  it(`i dettagli vivono in ${DETAILS_DIR}/<nome>.md, ${DETAILS} è l'indice con le ancore di prima e nessun link è rotto`, () => {
+    expect(detailProblems(ROOT)).toEqual([]);
+  });
+
+  it('i link di prima con architettura-dettagli.md#<ancora> arrivano ancora alla riga del loro file', () => {
+    const details = fs.readFileSync(path.join(ROOT, DETAILS), 'utf8');
+    const anchors = anchorsOf(details);
+    const byId = new Map(detailIndexEntries(details).map((e) => [e.id, e]));
+    const ids = detailIds(ROOT);
+    expect(ids.length).toBeGreaterThanOrEqual(40);
+    for (const id of ids) {
+      expect(anchors.has(id), `${DETAILS}#${id}`).toBe(true);
+      expect(byId.get(id)?.hrefs, `${DETAILS}#${id} -> architettura/${id}.md`).toContain(`architettura/${id}.md`);
+    }
+    for (const caller of ['CLAUDE.md', 'GEMINI.md', 'docs/guide/nuovo-modello.md', 'docs/pipeline/README.md']) {
+      const text = fs.readFileSync(path.join(ROOT, caller), 'utf8');
+      for (const m of text.matchAll(/architettura-dettagli\.md#([a-z0-9-]+)/g)) {
+        expect(anchors.has(m[1]), `${caller}: #${m[1]}`).toBe(true);
+      }
+    }
+    expect(brokenLinks(ROOT, 'docs/guide/nuovo-modello.md')).toEqual([]);
+  });
+
+  it('il censimento del glossario legge i file in docs/architettura/', async () => {
+    const mod = (await import(/* @vite-ignore */ pathToFileURL(path.join(ROOT, 'tools/glossario/glossario.mjs')).href)) as {
+      AREAS: Record<string, string[]>;
+    };
+    expect(mod.AREAS.documenti).toContain(DETAILS_DIR);
   });
 
   it('ogni documento in cima a docs/ ha un livello', () => {
@@ -148,6 +192,35 @@ describe('ciò che i controlli leggono', () => {
     ]);
     expect(importOrderProblems('GEMINI.md', '@./docs/panoramica.md\n', '@./docs/panoramica.md', '@./AGENTS.md')).toEqual([
       'GEMINI.md non importa il nucleo (@./AGENTS.md)',
+    ]);
+  });
+
+  it("le righe dell'indice dei dettagli legano ogni ancora ai link della stessa riga", () => {
+    const idx = [
+      '| Argomento | File sorgente |',
+      '|---|---|',
+      '| <a id="stack"></a>[Stack](architettura/stack.md) | `package.json` |',
+      '| <a id="orfana"></a>Senza link | — |',
+    ].join('\n');
+    expect(detailIndexEntries(idx)).toEqual([
+      { id: 'stack', line: 3, hrefs: ['architettura/stack.md'] },
+      { id: 'orfana', line: 4, hrefs: [] },
+    ]);
+  });
+
+  it('i rimandi → del nucleo riconoscono i file nuovi, le liste e le ancore vecchie', () => {
+    const sample = [
+      '6. **Regola** (→ `stack.md`).',
+      '10. **Altra** (→ `rete.md`, `veicoli.md`).',
+      '- **Vecchio** → `#gemini`; **altro** → `costi.md`',
+      '- `universe.json → ai` non è un rimando a un file',
+    ].join('\n');
+    expect(coreDetailRefs(sample)).toEqual([
+      { target: 'stack.md', line: 1, old: false },
+      { target: 'rete.md', line: 2, old: false },
+      { target: 'veicoli.md', line: 2, old: false },
+      { target: '#gemini', line: 3, old: true },
+      { target: 'costi.md', line: 3, old: false },
     ]);
   });
 });
