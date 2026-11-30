@@ -970,26 +970,26 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 
 ### Massa del sottosuolo
 - **Inglese**: `UnderMassing`, `preparedUnder`, `readUnder`, `UNDER_INPUT`, `UNDER_LAYERS`, `UNDER_BASE`, `weaveUnderground`
-- **Definizione**: i due strati di vani sotto un complesso (il −1 subito sotto la strada: cantine e fogne; il −2: la metropolitana), una lettera per vano (`UNDER_ROLES`), scritti dal **programma del sottosuolo** della massa (il campo `under` di una massa, MarkovJunior) sulla griglia che il kernel prepara: la proiezione del complesso (il vicolo, le strade, gli edifici coi colori, i nuclei che scendono, dove una bocca può aprirsi), i candidati delle fogne e le cuciture. Prima le bocche, poi le reti cresciute dalle loro scale, le cantine per ultime: ciò che nessuna scala raggiunge non si scava (T612, ADR-0310).
+- **Definizione**: i due strati di vani sotto un complesso (il −1 subito sotto la strada: cantine e fogne; il −2: la metropolitana), una lettera per vano (`UNDER_ROLES`), scritti dal **programma del sottosuolo** della massa (il campo `under` di una massa, MarkovJunior) sulla griglia che il kernel prepara: la proiezione del complesso (il vicolo, le strade, gli edifici coi colori, i nuclei che scendono, dove una bocca può aprirsi), i candidati delle fogne e le cuciture. Prima le bocche, poi le reti cresciute dalle loro scale, le cantine per ultime: ciò che nessuna scala raggiunge non si scava (T612, ADR-0313).
 - **Dove vive**: `src/kernel/complexunder.ts`, `src/kernel/complex.ts`, `tools/bricks/undermassing.ts`, `universe/modules/bricks.neapolis/massings/`
 - **Da non usare**: «mappa del sottosuolo», «livello» per uno strato di vani (un livello è un quarto di casella)
 - **Fermo**: il campo `under` di una massa, le lettere della griglia preparata (`UNDER_INPUT`).
 
 ### Giunto del sottosuolo
 - **Inglese**: `joinUnder`, `undoJoints`, `JointUndo`
-- **Definizione**: dove il sottosuolo tocca il complesso, gli unici voxel del complesso che cambia: il nucleo che scende (il suo segmento del pian terreno diventa quello di un piano, le rampe continuano fino al piede in cantina), la **bocca** di una scala che sale al vicolo (la lastra aperta sulle rampe, ciò che stava sui due vani via, la ringhiera), il coperchio di ferro del **tombino**. Un sottosuolo che il cammino non raggiunge si toglie e i giunti con lui (T612, ADR-0310).
+- **Definizione**: dove il sottosuolo tocca il complesso, gli unici voxel del complesso che cambia: il nucleo che scende (il suo segmento del pian terreno diventa quello di un piano, le rampe continuano fino al piede in cantina), la **bocca** di una scala che sale al vicolo (la lastra aperta sulle rampe, ciò che stava sui due vani via, la ringhiera), il coperchio di ferro del **tombino**. Un sottosuolo che il cammino non raggiunge si toglie e i giunti con lui (T612, ADR-0313).
 - **Dove vive**: `src/kernel/complexunder.ts`
 - **Da non usare**: «innesto», «raccordo»
 
 ### Bocca
 - **Inglese**: `mouthAllowed`, `mouthBays`
-- **Definizione**: l'apertura nel vicolo, nella strada o in un cortile di una scala del sottosuolo che sale alla superficie (la scala di servizio delle fogne, quella della metropolitana), con la ringhiera; mai davanti a una porta (ADR-0064) né su un recinto, e i suoi vani non vestono varianti (T612, ADR-0310).
+- **Definizione**: l'apertura nel vicolo, nella strada o in un cortile di una scala del sottosuolo che sale alla superficie (la scala di servizio delle fogne, quella della metropolitana), con la ringhiera; mai davanti a una porta (ADR-0064) né su un recinto, e i suoi vani non vestono varianti (T612, ADR-0313).
 - **Dove vive**: `src/kernel/complexunder.ts`, `src/kernel/complex.ts`
 - **Da non usare**: «ingresso» (è la stanza d'ingresso di un edificio), «botola»
 
 ### Tombino
 - **Inglese**: `ManholeClimb`, `ManholeLine`, `manholeWay`, `MANHOLE_WORDS`, `manholesAround`
-- **Definizione**: un vano di fogna con i pioli d'una scala sotto un coperchio di ferro nella strada: la scala a pioli di T610 portata sui voxel di una forma. Il kernel legge la sua arrampicata dalla forma del complesso (la faccia dei pioli, il camminamento ai piedi, la strada in cima) e la offre come mezzo del luogo, dalla strada sopra il coperchio («Apri il tombino e scendi») e dal camminamento ai suoi piedi («Sali la scala e apri il tombino»); l'arrampicata apre il coperchio (T612, ADR-0310).
+- **Definizione**: un vano di fogna con i pioli d'una scala sotto un coperchio di ferro nella strada: la scala a pioli di T610 portata sui voxel di una forma. Il kernel legge la sua arrampicata dalla forma del complesso (la faccia dei pioli, il camminamento ai piedi, la strada in cima) e la offre come mezzo del luogo, dalla strada sopra il coperchio («Apri il tombino e scendi») e dal camminamento ai suoi piedi («Sali la scala e apri il tombino»); l'arrampicata apre il coperchio (T612, ADR-0313).
 - **Dove vive**: `src/kernel/climb.ts`, `src/kernel/kernel.ts`, `src/kernel/complexunder.ts`
 - **Da non usare**: «botola», «chiusino» per il passaggio (il chiusino è il solo coperchio)
 

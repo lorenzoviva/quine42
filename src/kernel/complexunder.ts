@@ -1,4 +1,4 @@
-// The underground of a complex (T612, U2 of docs/design/sottosuolo-a-blocchi.md § 7; ADR-0310): under the bays of a complex, two layers of bays
+// The underground of a complex (T612, U2 of docs/design/sottosuolo-a-blocchi.md § 7; ADR-0313): under the bays of a complex, two layers of bays
 // of the same measure (2 × 2 tiles and a storey of 32), the layer −1 right under the street (the cellars, the sewers) and the layer −2 (the
 // metro); one letter a bay (`UNDER_ROLES`), so two spaces under the ground never overlap. It is the kernel's from the complex above to the
 // voxels joined under it:

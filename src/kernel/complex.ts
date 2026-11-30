@@ -1108,7 +1108,7 @@ export interface ComplexInfo {
   /** The bays that wear a variant of their brick (T595), the set grown with the world. */
   variants?: number;
   /**
-   * Its underground (T612, ADR-0310), when one was woven and holds: the voxels under the ground (its grid starts that much lower, `Form.base`),
+   * Its underground (T612, ADR-0313), when one was woven and holds: the voxels under the ground (its grid starts that much lower, `Form.base`),
    * what is dug, its stairs, its manholes and their climbs, the seams. Absent, the complex stands on the ground as before.
    */
   under?: UnderInfo;

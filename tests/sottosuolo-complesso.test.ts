@@ -1,4 +1,4 @@
-// The underground of a complex in the game (T612, U2 of docs/design/sottosuolo-a-blocchi.md § 7; ADR-0310): the program of the underground of
+// The underground of a complex in the game (T612, U2 of docs/design/sottosuolo-a-blocchi.md § 7; ADR-0313): the program of the underground of
 // a massing (`massings[].under`, MarkovJunior on the grid the kernel prepares under the complex, the mouths first), the masks and the wave of
 // the set of the underground, the joints with the complex (the core that goes down, the mouth, the cover), the earth by column, the proof of
 // the seed on the voxels joined (the world's cellar rule and the body's walk), the form laid lower with its hole on the dug columns, the

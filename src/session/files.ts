@@ -31,7 +31,7 @@ const MANIFEST_FIELDS = ['id', 'name', 'kind', 'version', 'description', 'order'
  * What a client reads of a module of complexes (T592, ADR-0297): the structural set, its massings and its typologies, with their programs
  * (`bricks/`, `massings/`), as the models of `models/`: a client weaves the complexes it draws and walks, as it runs every model.
  */
-// The set of the underground too (T612, ADR-0310: `under`, its programs in `under/`; the massings' programs of the underground are in
+// The set of the underground too (T612, ADR-0313: `under`, its programs in `under/`; the massings' programs of the underground are in
 // `massings/`): the client weaves the underground of the complexes it draws, and walks into it.
 const COMPLEX_FIELDS = ['bricks', 'massings', 'typologies', 'quarters', 'under'];
 const COMPLEX_PROGRAM = /^modules\/[^/]+\/(?:bricks|massings|under)\/[a-z0-9][a-z0-9-]{0,39}\.xml$/;

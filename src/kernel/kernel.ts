@@ -6779,7 +6779,7 @@ export class Kernel {
   }
 
   /**
-   * The manholes of the complexes around a point (T612, ADR-0310): the climb of each in the space of the carpet, read from its form's
+   * The manholes of the complexes around a point (T612, ADR-0313): the climb of each in the space of the carpet, read from its form's
    * underground (`ComplexInfo.under.manholes`, voxels of its grid), turned and laid as the form is (`formPoint`, `formHeight`).
    */
   manholesAround(x: number, y: number): Array<ManholeLine & { id: Id }> {
@@ -6815,7 +6815,7 @@ export class Kernel {
   }
 
   /**
-   * The climb of a manhole for the wanderer acting (T612, ADR-0310): T610's rung ladder on the voxels of a complex. From the walkway at its foot up
+   * The climb of a manhole for the wanderer acting (T612, ADR-0313): T610's rung ladder on the voxels of a complex. From the walkway at its foot up
    * to the street, or from the street over its cover down to the walkway, for whoever stands within `MANHOLE_REACH` of its rungs at either
    * height and asks it on the tile of the rungs or beside it: a means of the place (its reach whatever one holds, half the fatigue), refused as a
    * climb is (busy, the hands full, tired, no room where it ends). The climb opens the cover (the menu says it). Undefined where none is.

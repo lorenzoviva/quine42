@@ -1,4 +1,4 @@
-// The programs of the underground of the seed's complexes (T612, U2 of docs/design/sottosuolo-a-blocchi.md; ADR-0310): MarkovJunior on the grid
+// The programs of the underground of the seed's complexes (T612, U2 of docs/design/sottosuolo-a-blocchi.md; ADR-0313): MarkovJunior on the grid
 // the kernel prepares under a complex (src/kernel/complexunder.ts, `preparedUnder`: z 0 the metro's layer, z 1 the layer right under the
 // street, z 2 the projection of the complex; the letters of `UNDER_INPUT`), written once here and by `seme.ts` into the module of the set
 // (`massings[].under`, massings/under-<name>.xml). The plan of the trial of T598 (lab/strutture-modulari/sottosuolo/massa.ts) as a program,

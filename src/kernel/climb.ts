@@ -209,7 +209,7 @@ export const LADDER_TILES = 3;
 /** What the world says of a ladder: the menu's words. */
 export const LADDER_WORDS = { up: 'Sali la scala', down: 'Scendi la scala' } as const;
 
-// --- The manhole (T612, ADR-0310) --------------------------------------------------------------------------------------------------
+// --- The manhole (T612, ADR-0313) --------------------------------------------------------------------------------------------------
 // The rung ladder brought onto the voxels of a form: a manhole of a complex's sewer has the rungs of its brick under an iron cover in the
 // street; the kernel reads its climb from the form (`ComplexInfo.under.manholes`: the face of the rungs, the walkway at its foot, the street at
 // its top) and offers it as a means of the place, as a ladder, from the street over the cover and from the walkway at its foot. The climb
