@@ -4,28 +4,27 @@
   "generazione": [
     {
       "universo": "neapolis",
-      "rigenera": "modelli",
-      "tettoSettimana": 25
-    },
-    {
-      "universo": "aurora",
-      "rigenera": "modelli",
-      "tettoSettimana": 25
+      "ambientazione": "moderno",
+      "partita": "multigiocatore",
+      "porta": "neapolis-012"
     },
     {
       "universo": "orichalcum",
-      "rigenera": "modelli",
-      "tettoSettimana": 25
+      "ambientazione": "steampunk",
+      "partita": "multigiocatore",
+      "porta": "orichalcum-012"
     },
     {
       "universo": "sidera",
-      "rigenera": "modelli",
-      "tettoSettimana": 25
+      "ambientazione": "futuristico",
+      "partita": "multigiocatore",
+      "porta": "sidera-012"
     },
     {
-      "universo": "mesa",
-      "rigenera": "modelli",
-      "tettoSettimana": 25
+      "universo": "aurora",
+      "ambientazione": "medievale",
+      "partita": "singola",
+      "porta": "aurora-012"
     }
   ],
   "generatore": {
@@ -65,7 +64,7 @@
       "abbonamento"
     ],
     "api": true,
-    "tettoApi": 100
+    "tettoApi": 86.01
   },
   "abbonamenti": {
     "claude": "max5x",
