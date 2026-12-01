@@ -6,9 +6,12 @@
 // brick-prop repeated everywhere takes a variant by place (the author's «transenna» of neapolis, the poles of the laundry with their striped
 // line: on a terrace the laundry hung out or a wash-house under its canopy; in a yard the well or the fountain).
 //
+// The set's voxels of a prop are never drawn (T645, ADR-0326, the author's 1/12): the wave puts a prop where the building wants it, and
+// that is only a place; it takes a model by place and by the building's height (on a tall one's roof the antenna) or nothing.
+//
 // A model is fitted in its bay as the set's prop stood, never in the band of the sides the faces are read on (so a passage stays as wide as
 // the wave knew it), scaled down to the room it has; the bay as dressed passes the brick's proof again (`walkBrick`: from a passage to every
-// other) with faces that keep the brick's (a passage as wide or wider), or the set's prop stays. Then the complex's proof walks it all.
+// other) with faces that keep the brick's (a passage as wide or wider), or another variant is drawn. Then the complex's proof walks it all.
 // Pure: a function of (set, wave, pieces, seed): the same voxels on every machine.
 
 import { hash32 } from './rng';
@@ -49,7 +52,7 @@ export const PROP_WORDS: Readonly<Record<BrickProp, { name: string; look: string
   well: { name: 'pozzo', look: 'a well with its curb and the frame of its pulley' },
   fountain: { name: 'fontanella', look: 'a small fountain of a garden or of a square' },
   cart: { name: 'carretto', look: 'a hand cart left in a lane' },
-  antenna: { name: 'antenna sul tetto', look: 'an antenna on a flat roof' },
+  antenna: { name: 'antenna sul tetto', look: 'a tall antenna mast on a flat roof, with its cross-bars and its stays (on a tower, a great one)' },
   tank: { name: 'cisterna sul tetto', look: 'a water tank on a flat roof' },
   skylight: { name: 'lucernario', look: 'a skylight of a flat roof' },
   'solar-panel': { name: 'pannelli sul tetto', look: 'panels on a frame on a flat roof' },
@@ -72,26 +75,102 @@ export function propPlace(b: Pick<BrickSpec, 'tags'>): PropPlace | undefined {
 }
 
 /**
- * The variants of a prop by place (the author's 29/11): what may stand where the set put a kind, the kind itself among them. A bay draws one
- * of those whose model the library has and that fits it; a kind not here is replaced by its own model only.
+ * What may stand in the place of a set's prop (T595, T645): a kind of the library, or nothing (`none`: the place stays a tagged place, its
+ * voxels never drawn).
  */
-export const PROP_VARIANTS: Readonly<Partial<Record<BrickProp, Partial<Record<PropPlace, readonly BrickProp[]>>>>> = {
-  laundry: { roof: ['laundry', 'washhouse'], yard: ['laundry', 'washhouse'] },
-  barrier: { roof: ['laundry', 'washhouse'], yard: ['laundry', 'barrier'], street: ['barrier', 'bench'], lane: ['barrier', 'bench'] },
-  well: { yard: ['well', 'fountain'], garden: ['well', 'fountain'], lane: ['well', 'cart'] },
-  bench: { street: ['bench', 'planter'], garden: ['bench', 'flowers'] },
-  bush: { garden: ['bush', 'flowers'] },
-  tank: { roof: ['tank', 'washhouse'] },
+export type PropChoice = BrickProp | 'none';
+
+/** A variant of a prop's place: what may stand there, its weight in the draw, and whether only on a tall building (`PROP_TALL`). */
+export interface PropVariant {
+  kind: PropChoice;
+  weight: number;
+  tall?: true;
+}
+
+/** The storeys from which a building is tall (T645): its roof may take the great antenna; a landmark (the tower) is tall at any height. */
+export const PROP_TALL = 6;
+
+/** A kind of the library with no table: its own model three times in four, nothing once. */
+const own = (kind: BrickProp): PropVariant[] => [{ kind, weight: 3 }, { kind: 'none', weight: 1 }];
+
+/**
+ * The variants of a prop by place (the author's 29/11 and 1/12, T645): what may stand where the set put a kind, nothing among them. The
+ * author's «transenna» of neapolis (the poles of the laundry, red and white) on a roof: the laundry hung out, a wash-house under its canopy, on
+ * a tall building a great antenna, or nothing; in a yard the laundry or the wash-house. A kind not here takes its own model or nothing.
+ */
+export const PROP_VARIANTS: Readonly<Partial<Record<BrickProp, Partial<Record<PropPlace, readonly PropVariant[]>>>>> = {
+  laundry: {
+    roof: [{ kind: 'laundry', weight: 3 }, { kind: 'washhouse', weight: 2 }, { kind: 'antenna', weight: 3, tall: true }, { kind: 'none', weight: 2 }],
+    yard: [{ kind: 'laundry', weight: 3 }, { kind: 'washhouse', weight: 1 }, { kind: 'none', weight: 1 }],
+  },
+  barrier: {
+    roof: [{ kind: 'laundry', weight: 3 }, { kind: 'washhouse', weight: 2 }, { kind: 'antenna', weight: 3, tall: true }, { kind: 'none', weight: 2 }],
+    yard: [{ kind: 'laundry', weight: 2 }, { kind: 'barrier', weight: 2 }, { kind: 'none', weight: 1 }],
+    street: [{ kind: 'barrier', weight: 2 }, { kind: 'bench', weight: 2 }, { kind: 'none', weight: 1 }],
+    lane: [{ kind: 'barrier', weight: 2 }, { kind: 'bench', weight: 2 }, { kind: 'none', weight: 1 }],
+  },
+  antenna: { roof: [{ kind: 'antenna', weight: 3 }, { kind: 'none', weight: 1 }] },
+  tank: { roof: [{ kind: 'tank', weight: 3 }, { kind: 'washhouse', weight: 1 }, { kind: 'antenna', weight: 2, tall: true }, { kind: 'none', weight: 1 }] },
+  well: { yard: [{ kind: 'well', weight: 2 }, { kind: 'fountain', weight: 2 }, { kind: 'none', weight: 1 }], garden: [{ kind: 'well', weight: 2 }, { kind: 'fountain', weight: 2 }, { kind: 'none', weight: 1 }], lane: [{ kind: 'well', weight: 2 }, { kind: 'cart', weight: 2 }, { kind: 'none', weight: 1 }] },
+  bench: { street: [{ kind: 'bench', weight: 3 }, { kind: 'planter', weight: 1 }, { kind: 'none', weight: 1 }], garden: [{ kind: 'bench', weight: 3 }, { kind: 'flowers', weight: 1 }, { kind: 'none', weight: 1 }] },
+  bush: { garden: [{ kind: 'bush', weight: 3 }, { kind: 'flowers', weight: 2 }, { kind: 'none', weight: 1 }] },
+  tree: { yard: own('tree'), garden: own('tree') },
 };
 
-/** The kinds that may stand in the place of a prop of `kind` at `place`, with a class of the library. */
+/**
+ * The variants a prop of `kind` takes at `place` (T645): the table's, those for a tall building only where `tall`; a kind of the library not
+ * in the table its own model or nothing; a kind with no class (the skylight, the roof's) none: it stays the set's.
+ */
+export function propVariants(kind: BrickProp, place: PropPlace | undefined, tall = false): PropVariant[] {
+  if (PROP_CLASS[kind] === undefined) return [];
+  const list = (place && PROP_VARIANTS[kind]?.[place]) || own(kind);
+  return list.filter((v) => (v.kind === 'none' || PROP_CLASS[v.kind] !== undefined) && (!v.tall || tall)).map((v) => ({ ...v }));
+}
+
+/** The kinds of the library that may stand in the place of a prop of `kind` at `place`, on any building (what the Sculptor is asked for). */
 export function variantsOf(kind: BrickProp, place: PropPlace | undefined): BrickProp[] {
-  const list = (place && PROP_VARIANTS[kind]?.[place]) || [kind];
-  return list.filter((k) => PROP_CLASS[k] !== undefined);
+  return propVariants(kind, place, true).flatMap((v) => (v.kind === 'none' ? [] : [v.kind]));
+}
+
+/** Whether a prop kind is drawn only as a model of the library or nothing (T645): every kind with a class; the skylight stays the set's. */
+export const propShown = (kind: BrickProp): boolean => PROP_CLASS[kind] !== undefined;
+
+/** One of `options` by weight, from a number (the seed's hash): the same on every machine. */
+export function pickWeighted<T extends { weight: number }>(options: readonly T[], h: number): T | undefined {
+  const total = options.reduce((n, o) => n + Math.max(0, o.weight), 0);
+  if (!(total > 0)) return undefined;
+  let r = ((h >>> 0) / 2 ** 32) * total;
+  for (const o of options) {
+    r -= Math.max(0, o.weight);
+    if (r < 0) return o;
+  }
+  return options[options.length - 1];
 }
 
 /** The model of the library a universe's complexes of a setting wear for a prop kind (T595): the Sculptor's request, by this id. */
 export const propModelId = (setting: string, kind: BrickProp): string => `prop-${setting}-${kind}`;
+
+/**
+ * The kinds whose place takes a model of the library of their class when the universe has none of its own (T645, the author's 1/12: «alberi
+ * e cespugli a voxel diventano il modello della libreria della loro classe o niente»), by class.
+ */
+export const PROP_STAND_IN: Readonly<Partial<Record<BrickProp, string>>> = { tree: 'tree', bush: 'bush' };
+
+/** The Artist's vote from which a model is approved (the Sculptor's `model.judge`: 7 of 10). */
+const APPROVED = 7;
+
+/**
+ * The model of the library a prop of `kind` wears where `prop-<setting>-<kind>` is not (T645): of its class (`PROP_STAND_IN`), the one the
+ * Artist voted highest among the approved, else the seed's model of the class (its id the class's); never a model of the studio, of a terrain,
+ * of another prop or of a complex. Undefined for the other kinds, or where the library has none.
+ */
+export function propStandIn(kind: BrickProp, library: Readonly<Record<string, { class?: string; score?: number } | undefined>>, has: (id: string) => boolean): string | undefined {
+  const cls = PROP_STAND_IN[kind];
+  if (!cls) return undefined;
+  const ids = Object.keys(library).filter((id) => library[id]?.class === cls && !/^(corona|terreno|prop|complex)-/.test(id) && has(id));
+  const voted = ids.filter((id) => (library[id]?.score ?? 0) >= APPROVED).sort((a, b) => (library[b]?.score ?? 0) - (library[a]?.score ?? 0) || (a < b ? -1 : a > b ? 1 : 0));
+  return voted[0] ?? (ids.includes(cls) ? cls : undefined);
+}
 
 /** Whether a brick's props may be replaced: one bay, outdoors, a place a prop stands on. */
 export const replaceable = (b: Pick<BrickSpec, 'size' | 'props' | 'tags'>): boolean => b.size.every((s) => s === 1) && !!b.props?.length && propPlace(b) !== undefined;
@@ -304,9 +383,14 @@ export interface DressedProp {
   box: PropRecord['box'];
 }
 
-/** What the props of a complex did: the props dressed with a model, the ones kept as the set had them (no model, no fit, no colour left). */
+/**
+ * What the props of a complex did (T595, T645): the props dressed with a model; the places left empty (`none`: the variant drawn was nothing,
+ * or none of its variants has a model that fits); the props kept as the set had them (a kind the library does not replace, the skylight; a
+ * brick of more bays).
+ */
 export interface PropsRun {
   dressed: DressedProp[];
+  none: Array<{ bay: number; prop: number }>;
   kept: number;
 }
 
@@ -320,60 +404,69 @@ export interface PropsGrid {
 }
 
 /**
- * The props of a woven complex dressed with the models of the library (T595): every bay of a brick whose props may be replaced
- * (`replaceable`), every prop of it, a variant by place (`variantsOf`) among those with a piece and a fit (`propFit`), drawn from the seed and
- * the bay; the set's prop away and the model's voxels in, turned as the bay's pattern is. Before the two passes (as the set's prop stood).
- * `only`: the bays whose props may wear a model (the others keep the set's: the complex's proof found a way they close, complex.ts).
+ * The props of a woven complex (T595, T645): the set's voxels of a prop are never drawn, they only say a place. Every bay of a brick whose props
+ * may be replaced (`replaceable`), every prop of a kind the library replaces (`propShown`): its voxels away, and in its place a variant by place
+ * and by the building's height (`propVariants`, `tall`) among those with a piece and a fit (`propFit`) and nothing, drawn by weight from the seed
+ * and the bay; the model's voxels turned as the bay's pattern is. Where no model is (offline, the library without it) the place stays empty.
+ * Before the two passes (as the set's prop stood). `only`: the bays whose props may wear a model (in the others the place stays empty: the
+ * complex's proof found a way a model closes, complex.ts). `tall`: whether the building under a bay is tall (`PROP_TALL`, a landmark).
  */
-export function dressProps(set: BrickSet, w: Fabric, grid: PropsGrid, pieces: Readonly<Partial<Record<BrickProp, PropPiece>>>, seed: number, storey = STOREY, only?: (bay: number) => boolean): PropsRun {
-  const out: PropsRun = { dressed: [], kept: 0 };
+export function dressProps(set: BrickSet, w: Fabric, grid: PropsGrid, pieces: Readonly<Partial<Record<BrickProp, PropPiece>>>, seed: number, storey = STOREY, only?: (bay: number) => boolean, tall?: (bay: number) => boolean): PropsRun {
+  const out: PropsRun = { dressed: [], none: [], kept: 0 };
   const { X, Y } = w;
   const GX = grid.X, GY = grid.Y;
   const turned = new Map<string, { cells: BrickVoxels; paint: BrickVoxels } | undefined>();
   for (let i = 0; i < w.at.length; i++) {
     const p: Pattern = set.patterns[w.at[i]];
     const b = p.brick;
-    if (!replaceable(b)) continue;
-    if (only && !only(i)) {
-      out.kept += b.props?.length ?? 0;
+    if (!b.props?.length) continue;
+    if (!replaceable(b)) {
+      out.kept += b.props.length;
       continue;
     }
     const place = propPlace(b);
     const bx = i % X, by = Math.floor(i / X) % Y, bz = Math.floor(i / (X * Y));
-    (b.props ?? []).forEach((spec, k) => {
-      const options = variantsOf(spec.kind, place).flatMap((kind) => {
-        const piece = pieces[kind];
+    const at = (x: number, y: number, z: number) => bx * BAY + x + (by * BAY + y) * GX + (bz * STOREY + z) * GX * GY;
+    const high = !!tall?.(i);
+    b.props.forEach((spec, k) => {
+      if (!propShown(spec.kind)) return void out.kept++;
+      // The set's voxels of the prop away, whatever stands in its place.
+      const letters = new Set([...spec.letters].map((l) => set.alphabet.indexOf(l)).filter((c) => c > 0));
+      for (let z = 0; z < STOREY; z++) for (let y = 0; y < BAY; y++) for (let x = 0; x < BAY; x++) if (letters.has(p.voxels.cells[x + y * BAY + z * BAY * BAY])) grid.cells[at(x, y, z)] = 0;
+      const empty = () => void out.none.push({ bay: i, prop: k });
+      if (only && !only(i)) return empty();
+      const options = propVariants(spec.kind, place, high).flatMap((v): Array<{ weight: number; kind: PropChoice; piece?: PropPiece; fit?: PropFit }> => {
+        if (v.kind === 'none') return [{ weight: v.weight, kind: v.kind }];
+        const piece = pieces[v.kind];
         const fit = piece ? propFit(set, b, k, piece, storey) : undefined;
-        return piece && fit ? [{ kind, piece, fit }] : [];
+        return piece && fit ? [{ weight: v.weight, kind: v.kind, piece, fit }] : [];
       });
-      if (!options.length) return void out.kept++;
-      const pick = options[hash32(seed, 5961, i, k) % options.length];
-      // The model's colours in the complex's palette: all of them, or the set's prop stays.
-      const codes = pick.fit.colours.map((c) => grid.code(`prop:${pick.piece.model}:${c}`, PROP_WORDS[pick.kind].name, c));
-      if (codes.some((c) => c === undefined)) return void out.kept++;
-      const tk = `${b.name}|${k}|${pick.kind}|${p.t}`;
+      const pick = pickWeighted(options, hash32(seed, 5961, i, k));
+      if (!pick || pick.kind === 'none' || !pick.piece || !pick.fit) return empty();
+      const { kind, piece, fit } = pick;
+      // The model's colours in the complex's palette: all of them, or the place stays empty.
+      const codes = fit.colours.map((c) => grid.code(`prop:${piece.model}:${c}`, PROP_WORDS[kind].name, c));
+      if (codes.some((c) => c === undefined)) return empty();
+      const tk = `${b.name}|${k}|${kind}|${p.t}`;
       if (!turned.has(tk)) {
-        const fitV = new BrickVoxels(BAY, BAY, STOREY, pick.fit.cells), paintV = new BrickVoxels(BAY, BAY, STOREY, pick.fit.paint);
+        const fitV = new BrickVoxels(BAY, BAY, STOREY, fit.cells), paintV = new BrickVoxels(BAY, BAY, STOREY, fit.paint);
         turned.set(tk, { cells: transform(fitV, p.t), paint: transform(paintV, p.t) });
       }
       const t = turned.get(tk)!;
-      const letters = new Set([...spec.letters].map((l) => set.alphabet.indexOf(l)).filter((c) => c > 0));
       let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -1, y1 = -1, z1 = -1;
       for (let z = 0; z < STOREY; z++)
         for (let y = 0; y < BAY; y++)
           for (let x = 0; x < BAY; x++) {
-            const src = x + y * BAY + z * BAY * BAY;
-            const at = bx * BAY + x + (by * BAY + y) * GX + (bz * STOREY + z) * GX * GY;
-            if (letters.has(p.voxels.cells[src])) grid.cells[at] = 0;
-            const c = t.paint.cells[src];
-            if (c && grid.cells[at] === 0) {
-              grid.cells[at] = codes[c - 1]!;
+            const c = t.paint.cells[x + y * BAY + z * BAY * BAY];
+            const g = at(x, y, z);
+            if (c && grid.cells[g] === 0) {
+              grid.cells[g] = codes[c - 1]!;
               const gx = bx * BAY + x, gy = by * BAY + y, gz = bz * STOREY + z;
               (x0 = Math.min(x0, gx)), (y0 = Math.min(y0, gy)), (z0 = Math.min(z0, gz)), (x1 = Math.max(x1, gx)), (y1 = Math.max(y1, gy)), (z1 = Math.max(z1, gz));
             }
           }
-      if (x1 < 0) return void out.kept++;
-      out.dressed.push({ bay: i, prop: k, kind: pick.kind, model: pick.piece.model, box: [x0, y0, z0, x1, y1, z1] });
+      if (x1 < 0) return empty();
+      out.dressed.push({ bay: i, prop: k, kind, model: piece.model, box: [x0, y0, z0, x1, y1, z1] });
     });
   }
   return out;

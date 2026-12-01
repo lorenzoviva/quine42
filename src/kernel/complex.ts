@@ -36,7 +36,7 @@ import { WAVE_WHY, waveWhy, waveWhyText } from './wavewhy';
 import { hash32, hashStr, Rng } from './rng';
 import type { FileMap } from './types';
 import { BAY, BRICK_VPT, MASSING_ROLES, STOREY, brickSetErrors, goes, reachedBays, rolesOf, sidesMeet, stacks, stretchVoxels, structuralSet, transform, underSetErrors, walkable, type Brick, type BrickProp, type BrickSet, type BrickSetSpec, type Fabric, type Pattern } from './bricks';
-import { dressProps, type PropPiece, type PropsRun } from './complexprops';
+import { dressProps, PROP_TALL, type PropPiece, type PropsRun } from './complexprops';
 import { BUILDING_USES, ROOM_USES, builtRole, cellMasks, fabricRecord, type BuildingUse, type FabricRecord, type Masks, type RoomUse } from './brickfabric';
 import { dressFacades, roofComplex, roofPlans, type FacadeRun, type RoofKind, type RoofRun } from './complexpasses';
 import { facadeCoherence, type Coherence } from './coherence';
@@ -1129,8 +1129,9 @@ export function assemble(set: BrickSet, m: ComplexMassing, buildings: readonly C
  * complex, so a form kept before (the page's cache on disk, ADR-0108) is made again; it is in the key of every complex's form (`formKey`).
  */
 // 6 since T614: a core under the top of its stair goes down with the set's segment of a storey (`UnderCore.segment`); 7 since T635: the row
-// of the metro's line fixed for the line, the seams the block's own stairs reach (`UnderMassing.own`).
-export const COMPLEX_VERSION = 7;
+// of the metro's line fixed for the line, the seams the block's own stairs reach (`UnderMassing.own`); 8 since T645: the set's voxels of a prop
+// never drawn, a model of the library by place and height in their place or nothing (`dressProps`).
+export const COMPLEX_VERSION = 8;
 
 /** The milliseconds a complex may take, all its seeds together (the world's longest form, `MAX_FORM_TIME`). */
 export const COMPLEX_TIME = 30_000;
@@ -1176,8 +1177,8 @@ export interface ComplexInfo {
   /** The proof of the seed it was made at; `problems` if no seed passed (the best one is kept: rule 7, a complex never breaks the place). */
   proof: ComplexProof;
   problems?: string[];
-  /** The props of its bays (T595): how many wear a model of the library, how many stayed the set's. */
-  props?: { dressed: number; kept: number };
+  /** The props of its bays (T595, T645): how many wear a model of the library, how many stayed the set's, how many places stayed empty. */
+  props?: { dressed: number; kept: number; none: number };
   /**
    * A seed before the one taken lost to the clock, not to its wave (T617): another machine may take another, so the form is half a one, never
    * kept (`finished` false, ADR-0108).
@@ -1390,9 +1391,10 @@ export function buildComplex(mod: ComplexModule, files: Record<string, string>, 
       const worn = wearVariants(set, fabric.at, s, quarter?.variants, may);
       const fab: Fabric = { ...fabric, set: worn.set, at: worn.at };
       const voxels = assemble(fab.set, massing, buildings, fab.at);
-      // The props of the bays from their tags (T595): the models of the library in place of the set's, before the passes, as they stood.
+      // The props of the bays from their tags (T595, T645): the set's voxels of a prop never drawn, in their place a model of the library by
+      // place and by the building's height, or nothing; before the passes, as they stood. A complex woven bare keeps the set's.
       let props: PropsRun | undefined;
-      if (o.props && !o.bare) {
+      if (!o.bare) {
         const cols = voxels.colours;
         const code = (key: string, name: string, colour: string) => {
           try {
@@ -1401,7 +1403,11 @@ export function buildComplex(mod: ComplexModule, files: Record<string, string>, 
             return undefined;
           }
         };
-        props = dressProps(fab.set, fab, { X: voxels.grid.X, Y: voxels.grid.Y, cells: voxels.grid.cells, code }, o.props, s, storey, only);
+        const tall = (bay: number) => {
+          const x = bay % massing.X, y = Math.floor(bay / massing.X) % massing.Y;
+          return !!m.landmark || (buildings[massing.building(x, y)]?.storeys ?? Math.floor(bay / (massing.X * massing.Y))) >= PROP_TALL;
+        };
+        props = dressProps(fab.set, fab, { X: voxels.grid.X, Y: voxels.grid.Y, cells: voxels.grid.cells, code }, o.props ?? {}, s, storey, only, tall);
       }
       ms2.voxels = performance.now() - ta;
       const plans = roofPlans(massing, buildings, fab, reached);
@@ -1447,13 +1453,13 @@ export function buildComplex(mod: ComplexModule, files: Record<string, string>, 
       ms2.proof = performance.now() - ta;
       const woven = scaledRecord(withDressed(fabricRecord(fab, massing.building, (b) => buildings[b]?.typology.use ?? 'dwelling', (b) => buildings[b]?.typology.rooms), fab, props), storey);
       // What stood on the bays of the mouths went with their slab (T612): the record says what is.
-      const open = joint && mouths?.size ? withoutMouths(woven, mouths, massing.X) : { record: woven, dressed: 0, kept: 0 };
+      const open = joint && mouths?.size ? withoutMouths(woven, mouths, massing.X) : { record: woven, dressed: 0, kept: 0, none: 0 };
       const record = open.record;
       const info: ComplexInfo = {
         setting: mod.setting,
         massing: m.name,
         ...(quarter ? { quarter: quarter.name } : {}),
-        ...(props ? { props: { dressed: props.dressed.length - open.dressed, kept: Math.max(0, props.kept - open.kept) } } : {}),
+        ...(props ? { props: { dressed: props.dressed.length - open.dressed, kept: Math.max(0, props.kept - open.kept), none: Math.max(0, props.none.length - open.none) } } : {}),
         ...(worn.worn ? { variants: worn.worn } : {}),
         seed: s,
         storey,
@@ -1472,8 +1478,8 @@ export function buildComplex(mod: ComplexModule, files: Record<string, string>, 
     let done: { result: ComplexResult; score: number };
     try {
       done = dressed();
-      // A model of the library that closes a way the set's prop left open (T595, rule 10): the bays beside what the walk lost keep the set's
-      // props; if it is still lost, every bay does. Never a complex worse than without them.
+      // A model of the library that closes a way the set's prop left open (T595, rule 10): the bays beside what the walk lost leave their
+      // places empty (T645); if it is still lost, every bay does. Never a complex worse than without them.
       if (done.score > 0 && done.result.info.props?.dressed) {
         const lost = [...done.result.info.proof.onlyGraph, ...done.result.info.proof.groundOut].map((t) => t.split(' ')[0].split(',').map(Number));
         const X = massing.X, Y = massing.Y;
@@ -1666,18 +1672,19 @@ function mouthBays(um: UnderMassing): Set<number> {
  * The record without the props of the bays a mouth opens on (T612): what stood on their slab went with it (`joinUnder`); and how many of the
  * props it took that wore a model of the library, how many were the set's.
  */
-function withoutMouths(r: FabricRecord, mouths: ReadonlySet<number>, X: number): { record: FabricRecord; dressed: number; kept: number } {
-  let dressed = 0, kept = 0;
+function withoutMouths(r: FabricRecord, mouths: ReadonlySet<number>, X: number): { record: FabricRecord; dressed: number; kept: number; none: number } {
+  let dressed = 0, kept = 0, none = 0;
   const bays = r.bays.map((b) => {
     if (!b.props || b.at[2] !== 0 || !mouths.has(b.at[0] + b.at[1] * X)) return b;
     for (const p of b.props) {
       if (p.model) dressed++;
+      else if (p.none) none++;
       else kept++;
     }
     const { props: _gone, ...rest } = b;
     return rest;
   });
-  return { record: dressed + kept ? { ...r, bays } : r, dressed, kept };
+  return { record: dressed + kept + none ? { ...r, bays } : r, dressed, kept, none };
 }
 
 /** The massing's letters of a stair core and its turret (the stairwell the measure sets apart, T593). */
@@ -1802,9 +1809,12 @@ export function wearVariants(set: BrickSet, at: Int32Array, seed: number, shares
   return { set: { ...set, patterns, weights: patterns.map((p) => p.weight) }, at: out, worn };
 }
 
-/** The record with the props that wear a model of the library (T595): their kind, their model, their box as dressed. */
+/**
+ * The record with the props that wear a model of the library (T595): their kind, their model, their box as dressed; and the places left empty
+ * (T645): the set's kind and box, `none`.
+ */
 function withDressed(r: FabricRecord, f: Fabric, run: PropsRun | undefined): FabricRecord {
-  if (!run?.dressed.length) return r;
+  if (!run?.dressed.length && !run?.none.length) return r;
   const byAt = new Map(r.bays.map((b, i) => [b.at.join(','), i]));
   const bays = r.bays.map((b) => (b.props ? { ...b, props: b.props.map((p) => ({ ...p })) } : b));
   for (const d of run.dressed) {
@@ -1814,6 +1824,14 @@ function withDressed(r: FabricRecord, f: Fabric, run: PropsRun | undefined): Fab
     const list = i !== undefined ? bays[i].props : undefined;
     const j = list ? list.findIndex((p) => p.kind === was && !p.model) : -1;
     if (list && j >= 0) list[j] = { kind: d.kind, box: d.box, model: d.model };
+  }
+  for (const e of run.none) {
+    const x = e.bay % f.X, y = Math.floor(e.bay / f.X) % f.Y, z = Math.floor(e.bay / (f.X * f.Y));
+    const i = byAt.get(`${x},${y},${z}`);
+    const was = f.set.patterns[f.at[e.bay]].brick.props?.[e.prop]?.kind;
+    const list = i !== undefined ? bays[i].props : undefined;
+    const j = list ? list.findIndex((p) => p.kind === was && !p.model && !p.none) : -1;
+    if (list && j >= 0) list[j] = { ...list[j], none: true };
   }
   return { ...r, bays };
 }

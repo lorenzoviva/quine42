@@ -282,6 +282,8 @@ export interface PropRecord {
   box: [number, number, number, number, number, number];
   /** The model of the library it wears (T595, complexprops.ts), if one took the place of the set's prop. */
   model?: string;
+  /** Nothing stands in its place (T645): the set's voxels of the prop are not drawn, the place stays tagged. */
+  none?: true;
 }
 
 /** A bay as the record says it: where, which brick and bay of it, what it is, what it carries, its building and its room. */

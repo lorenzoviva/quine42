@@ -25,7 +25,7 @@ import { furnishForm, furnitureOf, furniturePiece, hasStratumRules, INTERIOR_LIM
 import type { PieceBox } from './interior';
 import { withoutPieces } from './fitted';
 import { buildComplex, buildUnderpass, complexBaseId, complexBox, complexModelId, complexModules, COMPLEX_TIME, COMPLEX_VERSION, moduleFiles, readUnderpassId, type ComplexInfo, type ComplexModule, type MassingSpec, type QuarterSpec, type UnderpassInfo } from './complex';
-import { propModelId, wantedProps, type PropPiece } from './complexprops';
+import { propModelId, propStandIn, wantedProps, type PropPiece } from './complexprops';
 import { BRICK_VPT, type BrickProp } from './bricks';
 import { furnishComplex } from './complexinterior';
 import { PIECE_MARK, readPieceCode, type UnderPiece } from './undernet';
@@ -1110,7 +1110,7 @@ function complexForm(q: FormRequest): FormResult & { model: ReturnType<typeof co
 
 /**
  * The pieces of the props' models of a complex (T595): each model run as its request says and brought to the set's density (`furniturePiece`,
- * kept by key); a model that draws nothing is left out, and its props stay the set's.
+ * kept by key); a model that draws nothing is left out, and its places take another variant or stay empty (T645).
  */
 function complexProps(reqs: ComplexRequest['props']): Partial<Record<BrickProp, PropPiece>> | undefined {
   if (!reqs) return undefined;
@@ -1192,7 +1192,12 @@ export class Forms {
     for (const mod of complexModules(files)) {
       const mf = moduleFiles(files, mod.dir);
       // The props' models of the library (T595): a model sculpted or worn later is another print, and the complexes are made again with it.
-      const props = wantedProps(mod.spec.bricks).map((kind) => ({ kind, model: propModelId(mod.setting, kind) }));
+      // A tree or a bush the universe has no model of wears the library's of its class (T645): never the set's voxels.
+      const has = (id: string) => this.files[`${MODELS_DIR}${id}.xml`] !== undefined;
+      const props = wantedProps(mod.spec.bricks).map((kind) => {
+        const own = propModelId(mod.setting, kind);
+        return { kind, model: has(own) ? own : (propStandIn(kind, this.library, has) ?? own) };
+      });
       const worn = props.map((p) => `${p.model}:${this.files[`${MODELS_DIR}${p.model}.xml`] !== undefined ? this.hashOf(p.model) : '-'}`).join(',');
       const h = hashStr(`${JSON.stringify(Object.entries(mf))}|${worn}`);
       for (const m of mod.massings) {

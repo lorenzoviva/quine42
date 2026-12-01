@@ -140,8 +140,8 @@ describe('i props dai tag (T595)', () => {
     expect(kinds).toEqual(expect.arrayContaining(['tree', 'bush', 'laundry', 'washhouse', 'well', 'fountain', 'bench', 'lamp']));
     expect(kinds).not.toContain('skylight');
     for (const k of kinds) expect(PROP_CLASS[k], k).toBeDefined();
-    // The author's «transenna»: on a terrace the laundry hung out or a wash-house under its canopy.
-    expect(variantsOf('laundry', 'roof')).toEqual(['laundry', 'washhouse']);
+    // The author's «transenna»: on a terrace the laundry hung out, a wash-house under its canopy, on a tall building the antenna (T645).
+    expect(variantsOf('laundry', 'roof')).toEqual(['laundry', 'washhouse', 'antenna']);
     expect(variantsOf('tree', 'yard')).toEqual(['tree']);
     expect(variantsOf('skylight', 'roof')).toEqual([]);
     expect(propModelId('neapolis', 'washhouse')).toBe('prop-neapolis-washhouse');
@@ -185,17 +185,19 @@ describe('i props dai tag (T595)', () => {
     forms.load(files);
     const before = forms.request(id, 2)!;
     const print = forms.hashOf(id);
-    expect(before.complex!.props).toBeUndefined();
+    // Without a model of its own a tree and a bush wear the library's of their class (T645); the other props none.
+    expect(Object.keys(before.complex!.props ?? {}).sort()).toEqual(['bush', 'tree']);
+    expect(before.complex!.props!.tree!.model).toBe('tree');
     expect(forms.info(complexModelId('aurora', 'lot', 'borgo'))).toMatchObject({ class: 'structure' });
     expect(forms.request(complexModelId('aurora', 'lot', 'borgo'), 2)!.complex!.quarter).toBe('borgo');
     expect(formKey(forms.request(complexModelId('aurora', 'lot', 'borgo'), 2)!)).not.toBe(formKey(before));
     expect(forms.complexOf(complexModelId('aurora', 'block', 'contrada'))).toMatchObject({ quarter: 'contrada', setting: 'aurora' });
     // The Artist's tree comes into the library as the prop's model: the complex carries it, and is another form.
     const index = JSON.parse(files['models/index.json']);
-    const grown: FileMap = { ...files, 'models/prop-aurora-tree.xml': files['models/tree.xml'], 'models/index.json': JSON.stringify({ ...index, 'prop-aurora-tree': { ...index.tree, name: 'albero dei cortili', score: 7 } }) };
+    const grown: FileMap = { ...files, 'models/prop-aurora-tree.xml': files['models/quercia.xml'], 'models/index.json': JSON.stringify({ ...index, 'prop-aurora-tree': { ...index.quercia, name: 'albero dei cortili', score: 7 } }) };
     forms.load(grown);
     const after = forms.request(id, 2)!;
-    expect(Object.keys(after.complex!.props ?? {})).toEqual(['tree']);
+    expect(Object.keys(after.complex!.props ?? {}).sort()).toEqual(['bush', 'tree']);
     expect(after.complex!.props!.tree!.model).toBe('prop-aurora-tree');
     expect(formKey(after)).not.toBe(formKey(before));
     expect(forms.hashOf(id)).not.toBe(print);
