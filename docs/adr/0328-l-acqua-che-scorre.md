@@ -24,7 +24,7 @@ T482 (ADR-0254) ha dato al kernel la famiglia `flow`, i tubi virtuali a due cell
 
 ## Conseguenze
 
-- **Aggiuntivo**: il contratto resta `0.13` (kernel `0.13.13`). Senza un `flow` niente cambia; un mondo che ne ha già uno (nessun universo del seme) lo vede diventare la sua acqua, come il primo `wind` divenne il suo vento.
+- **Aggiuntivo**: il contratto resta `0.13` (kernel `0.13.14`). Senza un `flow` niente cambia; un mondo che ne ha già uno (nessun universo del seme) lo vede diventare la sua acqua, come il primo `wind` divenne il suo vento.
 - **Le sorgenti tengono l'acqua disegnata dove è disegnata**: un lago a cui una buca ha bevuto torna al suo livello (con `water.ts` restava più basso), il fosso dello scavo del layout si riempie e il lago resta (con `water.ts` scendeva di ciò che aveva dato).
 - **I fiumi del seme non corrono da sé**: il disegno li fa piani in ogni luogo, e fra due luoghi del rilievo vero una cascata chiusa. L'acqua si muove dove qualcosa la muove: uno scavo, la magia, Lua (`world.field_add`), e il passo che segue; le onde e il disegno della corrente sono di A3, sulla GPU.
 - **In molti** (provato col collegamento finto, `tests/acqua-che-scorre.test.ts`): il server fa scorrere l'acqua e scrive i piani, il client sottile ha gli stessi tipi e gli stessi livelli casella per casella, lo stagno dov'è disegnato, e nessuna corrente.
