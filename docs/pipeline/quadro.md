@@ -3,11 +3,11 @@
 > La fotografia che l'orchestratore riscrive e che chi lo sostituisce legge per prima (`orchestra.md`, punto 7): sotto le 75 righe e i 10 000 caratteri, niente diario.
 > Gli eventi sono in [`orchestrazione.md`](orchestrazione.md).
 
-Aggiornato il 1/12/2026 01:55 CET, epoca 899 (claude). Crediti: vedi `stato`.
+Aggiornato il 1/12/2026 02:25 CET, epoca 900 (claude). Crediti: vedi `stato`.
 
 ## Stato attuale
 
-- **Orchestratore su `claude`** (epoca 894, finestra 5h ripartita alle 00:20 CET; settimana 66 %, reset 3/12 17:00 CET).
+- **Orchestratore su `claude`** (epoca 894, finestra 5h ripartita alle 00:20 CET; settimana 61 %, 5h 42 % (reset 05:20 CET), settimana reset 3/12 17:00 CET).
 - **Rigenerazione dal seme (autore 30/11):** generatore **spento dall’autore** (1/12, crediti API Anthropic esauriti: 74,13 $ / 86,01 $ a novembre); **`orichalcum` in errore** (lock già rimosso); **`sidera` in errore** fino alle **05:22 CET** (Genesi fallita); **`aurora` in errore** fino alle **05:24 CET** (Genesi fallita, 0 % speso). Tutti con `--porta <nome>-012`.
 - **Step 44 (MJ, strutture modulari e sottosuolo):** A1, catena M e catena U (incluso `T635` U3b, ADR-0321, `COMPLEX_VERSION` 7) **tutte integrate**. Manca la prova nel browser del sottosuolo dei complessi.
 - **Terreno 3D e copertura (step 45):** C1-C10 e `T604` integrati; **`T481` (immergersi, ADR-0323, kernel 0.13.8, V-055) integrato** e verificato nel browser; pronto `T483` (p4).
@@ -16,8 +16,8 @@ Aggiornato il 1/12/2026 01:55 CET, epoca 899 (claude). Crediti: vedi `stato`.
 
 ## Pronti e priorità
 
-- **In corso:** `T628` (A3 assistente). Da integrare: nulla. `T639` integrato.
-- **Pronti su `claude`:** `T643` (p1, i due rossi di `tests/assistente.test.ts`, lasciati da T639), `T641` (p1, modalità manuale dell’orchestratore, richiesta dell’autore 1/12), `T640` (approvato), `T483` (p4, browser); poi `T642` (graphify nel flusso, 1B+2A, dopo T641).
+- **In corso:** `T628` (A3 assistente). Da integrare: nulla. `T643` integrato: la suite intera è verde (4853 passati); ADR-0322 riga 70 dice ancora «403 finché T627» (gli ADR non si riscrivono).
+- **Pronti su `claude`:** `T641` (p1, modalità manuale dell’orchestratore, richiesta dell’autore 1/12), `T640` (approvato), `T483` (p4, browser); poi `T642` (graphify nel flusso, 1B+2A, dopo T641).
 
 ## Attese dall'autore
 
@@ -34,5 +34,5 @@ Aggiornato il 1/12/2026 01:55 CET, epoca 899 (claude). Crediti: vedi `stato`.
 
 ## Ultime 2 epoche
 
-- **898 (claude):** `T640` approvato; D/T583 chiusa (1B+2A → `T642`); pianificato `T641` (modalità manuale: ogni lancio deciso dall’orchestratore, `--rischio` sulla finestra).
 - **899 (claude):** `T639` integrato (senza i due rossi dell'assistente → `T643`, approvato); partito `T628`.
+- **900 (claude):** `T643` integrato (i due rossi di `tests/assistente.test.ts` seguono l’elenco vero di OpenRouter; suite verde).
