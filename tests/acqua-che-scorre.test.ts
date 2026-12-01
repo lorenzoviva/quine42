@@ -1,4 +1,4 @@
-// The water that flows (T483, A1 of T459 § 5.2, ADR-0327, D67 D3): the world's first `flow` automaton is its water. The field steps by
+// The water that flows (T483, A1 of T459 § 5.2, ADR-0328, D67 D3): the world's first `flow` automaton is its water. The field steps by
 // blocks that sleep when they are still (the same quantity as if every block ran), the springs of the draft keep the water a place draws,
 // a shut side (a cascade between two places of the true relief) lets nothing through, the stable step is counted in the load; in the kernel
 // the water binds from the plans, a hollow dug beside a pond fills while the pond keeps its level, what one sees goes into the plans and the

@@ -44,7 +44,7 @@
 // universe has no wind one is declared (a commit of the throwaway checkout); at the start with the camera at its farthest: the frames with the
 // particles hidden, as the terrains around shed them, then filled to each cap; then `DRIFT.moving` tumbleweeds rolled around the wanderer.
 //
-// `--acqua [--universo <nome>] [--foto <cartella>]` (T483, ADR-0327): the world's water as an automaton (the first `flow`, at two cells a tile
+// `--acqua [--universo <nome>] [--foto <cartella>]` (T483, ADR-0328): the world's water as an automaton (the first `flow`, at two cells a tile
 // side). Beside the water nearest the start, the camera at its farthest: the frames with `water.ts` (no automaton), then with the water
 // declared (a commit of the throwaway checkout) at rest (its blocks asleep), then while a rain on the land beside it runs down into it, then
 // while a channel dug from it fills (only beside water above the sea: the land never goes below it), then with every block of the field awake
@@ -673,7 +673,7 @@ automi: ${JSON.stringify(auto)}`);
     ws.close();
     if (out) fs.writeFileSync(out, JSON.stringify({ env, rows }, null, 2));
   } else if (argv.includes('--acqua')) {
-    // The world's water as an automaton (T483, ADR-0327): beside the water nearest the start, the same hour, the camera at its farthest.
+    // The world's water as an automaton (T483, ADR-0328): beside the water nearest the start, the same hour, the camera at its farthest.
     const photos = opt('foto');
     if (photos) fs.mkdirSync(photos, { recursive: true });
     const shot = async (name, zoom) => {

@@ -12,7 +12,7 @@
   luogo (`cutGround`), e quando un luogo si posa il kernel sveglia l'acqua dove una casella scavata sta sotto la superficie dell'acqua che si
   nuota accanto (`fillCut`): il fosso si riempie come uno scavo (un canale), il lago scende di ciò che ha dato, il mare no.
   MarkovJunior resta per generare.
-- **L'acqua del mondo come automa** (ADR-0327, T483, riga 10 di T459, D67 D3, kernel 0.13.13; `src/kernel/currents.ts`): dove un mondo
+- **L'acqua del mondo come automa** (ADR-0328, T483, riga 10 di T459, D67 D3, kernel 0.13.13; `src/kernel/currents.ts`): dove un mondo
   dichiara un `flow` (`nature.automata`, ADR-0254), il primo è la sua acqua (`waterSpecOf`, `Kernel.waterId`, `flowing`) e `water.ts` tace.
   **Il legame dai piani** (`AutomataWorld.flowCell`, `Kernel.waterCellOf`, `FlowCell`, in caselle): muro dove l'acqua non va (luogo non
   pianificato, vuoto, lava, muri e rocce del terreno); il mare (l'acqua profonda al livello del mare) una sorgente al suo livello; l'acqua che un
@@ -46,5 +46,5 @@
   (`rollOf`), e lascia la **scia** (`Sea`, in `Entities`): un punto ogni `WAKE.every` caselle oltre `WAKE.slow`, dal moto che si vede
   fotogramma per fotogramma (vale anche nello specchio), con due bracci che si allargano e il ribollire nel mezzo, in una mesh con i buffer
   fatti una volta. Chi nuota galleggia sull'onda; la camera no (`Wanderer.sunk` la toglie). Nessun numero è del kernel: non sale `Z`.
-- **Acqua che scorre**: automa del kernel, `kernel.dig`; dove il mondo dichiara un `flow`, l'acqua del mondo come automa (ADR-0327, `currents.ts`): legata dai piani, le sorgenti del disegno, il mare, le cascate chiuse, il sonno, le correnti su chi nuota e sugli scafi
+- **Acqua che scorre**: automa del kernel, `kernel.dig`; dove il mondo dichiara un `flow`, l'acqua del mondo come automa (ADR-0328, `currents.ts`): legata dai piani, le sorgenti del disegno, il mare, le cascate chiuse, il sonno, le correnti su chi nuota e sugli scafi
 - **Il mare a schermo**: onde lunghe, schiuma sulle rive, scia e rollio dei veicoli: solo disegno, l'acqua ferma dove tocca altro, `src/render/sea.ts`, T451

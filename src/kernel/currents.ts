@@ -1,4 +1,4 @@
-// The water that flows (T483, A1 of T459 § 5.2, ADR-0327): the first `flow` automaton a world declares (`nature.automata`, ADR-0254) is its
+// The water that flows (T483, A1 of T459 § 5.2, ADR-0328): the first `flow` automaton a world declares (`nature.automata`, ADR-0254) is its
 // water, in place of `water.ts`. The kernel binds it from the places' plans (the bed, the water, the sea that keeps its level, the springs
 // of the draft that keep the water a place draws, the cascades between two places it does not cross), steps it at two cells a tile side
 // (D3) by blocks that sleep when they are still, writes what one sees of it into the plans as `water.ts` did (land that the water reaches,

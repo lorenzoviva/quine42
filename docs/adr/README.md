@@ -331,6 +331,6 @@ se una decisione cambia, se ne scrive uno nuovo che sostituisce il precedente (e
 | [0324](0324-la-modalita-manuale-dei-lanci.md) | La modalità manuale dei lanci: ogni lancio è una decisione dell'orchestratore, `lancia --rischio` scavalca solo la finestra e la settimana | accettato |
 | [0325](0325-il-grafo-del-codice-a-meta-dei-task.md) | Il grafo del codice a metà dei task: una prova di tre settimane nella pipeline, sorteggio riproducibile, un grafo per worktree (aggiorna 0045) | accettato, fino al 22/12/2026 |
 | [0326](0326-l-arredo-dei-complessi-senza-lo-scenografo.md) | L'arredo dei complessi senza lo Scenografo: le regole del kernel per funzione, il ritaglio che arriva alle stanze, un colore per aspetto | accettato |
-| [0327](0327-l-acqua-che-scorre.md) | L'acqua che scorre: l'acqua del mondo come automa `flow` legato dai piani, le sorgenti del disegno, le cascate chiuse, il sonno, il passo stabile, le correnti (estende 0254, 0094) | accettato |
+| [0328](0328-l-acqua-che-scorre.md) | L'acqua che scorre: l'acqua del mondo come automa `flow` legato dai piani, le sorgenti del disegno, le cascate chiuse, il sonno, il passo stabile, le correnti (estende 0254, 0094) | accettato |
 
 Modello: copia un ADR esistente, numero successivo; nella riga qui solo il titolo e lo stato in poche parole (es. `accettato`, `sostituito da NNNN`).

@@ -1,4 +1,4 @@
-# ADR-0327 — L'acqua che scorre (A1 di T459: l'acqua del mondo come automa `flow`, le sorgenti del disegno, il sonno, le correnti)
+# ADR-0328 — L'acqua che scorre (A1 di T459: l'acqua del mondo come automa `flow`, le sorgenti del disegno, il sonno, le correnti)
 
 Data: 2026-12-01 · Stato: accettato (task T483 del backlog, la riga 10 dello studio di T459, `docs/design/terreno-3d.md` § 5.2; decisione D67 **D3** dell'autore del 21/11: due celle per lato di casella) · Estende ADR-0254 (la primitiva degli automi), ADR-0094 (il motore dell'acqua), ADR-0258 (l'acqua di ogni luogo col rilievo vero), ADR-0227 (il veicolo) · Sicurezza: nessuna superficie nuova (niente di nuovo sul filo né per Lua)
 
