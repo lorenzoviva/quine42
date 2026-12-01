@@ -154,8 +154,15 @@ stanza ha da dove entrare; sopra stanze, portici e cima del nucleo un solaio, il
   nell'aria, se il vano tiene le facce (`faceKeeps`) e il cammino del tassello (`walkBrick`). Le forme portano i modelli che la libreria ha
   (`ComplexRequest.props`, nella chiave e nell'impronta `hashOf`; `furniturePiece` a 16 voxel per casella), la distinta dice il modello
   (`PropRecord.model`), la forma quanti (`ComplexInfo.props`, `ComplexInfo.variants`). Se il collaudo del seme perde qualcosa coi modelli e le
-  varianti, i vani accanto tornano come il set li ha, poi tutti (`buildComplex`): mai un complesso peggiore di prima. Misure e foto:
+  varianti, i vani accanto restano vuoti, poi tutti (`buildComplex`): mai un complesso peggiore di prima. Misure e foto:
   `npx vite-node lab/scripts/strutture-quartieri.ts -- --foto`, in `lab/strutture-modulari/quartieri/`. I test: `tests/quarters.test.ts`.
+- **I props a posteriori** (ADR-0327, T645): il voxel del tassello di un prop **non si disegna mai** (`propShown`: ogni tipo con una classe,
+  il lucernario no), è solo il posto taggato. A ogni posto `dressProps` toglie le lettere del prop e tira col seme e col vano, per peso, una
+  variante di `propVariants` (la tabella `PROP_VARIANTS` per tipo e posto, `none` compreso; `pickWeighted`) fra quelle con un modello che
+  entra: sul tetto, al posto della transenna, i panni stesi, il lavatoio, l'antenna solo su un edificio alto (massa `landmark` o da
+  `PROP_TALL` piani, `tall` da `buildComplex`) o niente. Senza modelli (offline, modelli locali) i posti restano vuoti; alberi e cespugli
+  senza modello proprio prendono quello della libreria della loro classe (`propStandIn`, `PROP_STAND_IN`, nelle forme). La distinta segna
+  i posti vuoti (`PropRecord.none`), la forma quanti (`ComplexInfo.props.none`); `COMPLEX_VERSION` 8. I test: `tests/props-complessi.test.ts`.
 - **Il set del sottosuolo** (ADR-0306, T611, U1 dello studio [`design/sottosuolo-a-blocchi.md`](../design/sottosuolo-a-blocchi.md)): accanto a
   `bricks` il manifest del modulo può avere `under`, lo stesso `BrickSetSpec` con `layer: "under"` (`BRICK_LAYERS`, `layerOf`): i ruoli dei
   tasselli sono le lettere della **massa del sottosuolo** (`UNDER_ROLES`: la terra `E`, la cantina `C`, la fogna `W`, il tombino `M`, la
