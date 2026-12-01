@@ -17,7 +17,7 @@ Aggiornato il 1/12/2026 02:25 CET, epoca 900 (claude). Crediti: vedi `stato`.
 ## Pronti e priorità
 
 - **In corso:** `T628` (A3 assistente). Da integrare: nulla. `T643` integrato: la suite intera è verde (4853 passati); ADR-0322 riga 70 dice ancora «403 finché T627» (gli ADR non si riscrivono).
-- **Pronti su `claude`:** `T641` (p1, modalità manuale dell’orchestratore, richiesta dell’autore 1/12), `T640` (approvato), `T483` (p4, browser); poi `T642` (graphify nel flusso, 1B+2A, dopo T641).
+- **Pronti su `claude`:** `T644` (p2, il taglio del tetto negli edifici dei complessi di neapolis, browser), `T645` (p20, studio dei props all’aperto: sostituire/aggiungere/togliere, Scenografo), `T641` (p1, modalità manuale dell’orchestratore, richiesta dell’autore 1/12), `T640` (approvato), `T483` (p4, browser); poi `T642` (graphify nel flusso, 1B+2A, dopo T641).
 
 ## Attese dall'autore
 
@@ -35,4 +35,4 @@ Aggiornato il 1/12/2026 02:25 CET, epoca 900 (claude). Crediti: vedi `stato`.
 ## Ultime 2 epoche
 
 - **899 (claude):** `T639` integrato (senza i due rossi dell'assistente → `T643`, approvato); partito `T628`.
-- **900 (claude):** `T643` integrato (i due rossi di `tests/assistente.test.ts` seguono l’elenco vero di OpenRouter; suite verde).
+- **900 (claude):** `T643` integrato (i due rossi di `tests/assistente.test.ts` seguono l’elenco vero di OpenRouter; suite verde). Pianificati `T644` e `T645` dalla richiesta dell’autore su neapolis.
