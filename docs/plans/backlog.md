@@ -8058,3 +8058,11 @@ Nota (D/T521): A7, l'assistente coi crediti del sito sulla chiave del server con
 - Quando è fatto: negli edifici dei complessi in cui si entra ci sono mobili coerenti con le stanze, anche in `neapolis`.
 - Dipende da: T640 (stessa causa, `deferred.ts`; meglio anche dopo T644, che taglia il tetto e fa vedere l'interno)
 - Esito: i complessi senza l'interno dello Scenografo prendono le regole del kernel per funzione (`complexSeedInterior`, autore `kernel`; lo Scenografo resta da chiamare, `wants` guarda `ownInterior`); il ritaglio di un edificio si allarga finché il percorso arriva alle stanze (la torre: da 0 a 20 mobili); i colori dei mobili valgono per tutto il complesso, uno per aspetto, il più vicino oltre i 255 (il blocco di neapolis: da 11 mobili in 3 edifici su 5 a 19 in 5); ADR-0325, kernel 0.13.12, test `tests/arredo-complessi.test.ts`, suite intera e typecheck verdi. Le regole dello Scenografo si ottengono col mondo acceso coi modelli non locali o con `npm run genera -- neapolis`: una chiamata `interior.design` per complesso, 2–3 in neapolis, ≈0,002 $ l'una col modello di testo del mondo o ≈0,03 $ su Opus (stima). Costo nuovo: 10–30 s di arredo in più sul worker per un blocco. Non provati: il multigiocatore e un complesso arredato davvero dallo Scenografo.
+
+### T647 · Integrare T645 (conflitto in AGENTS.md con T646) — `da fare`
+- Pipeline: claude · sforzo high · stima 2% · approvato · priorità 1
+- Step: 44
+- Contesto: `integra T645` (1/12) si ferma su un conflitto in `AGENTS.md`: T645 e T646 hanno preso entrambi **ADR-0326** e **kernel 0.13.12** (T646 è già nel base). Nasce da T645: `dossier T645`, `traccia T645`.
+- Cosa fare: nel worktree `git merge task/T645`, risolvere tenendo entrambe le aggiunte; l'ADR di T645 prende il numero libero successivo (0327 se libero) coi rimandi aggiornati (AGENTS.md, docs/architettura, glossario, codice); kernel a **0.13.13** (`version.ts` e `package.json`), `COMPLEX_VERSION` coerente con entrambi; suite intera e typecheck coi turni (`node node_modules/vitest/vitest.mjs run`), commit.
+- Quando è fatto: `task/T647` contiene T645 sopra il base, test e typecheck verdi, ADR e versione senza doppioni.
+- Dipende da: T645
