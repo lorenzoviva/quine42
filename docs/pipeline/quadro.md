@@ -3,7 +3,7 @@
 > La fotografia che l'orchestratore riscrive e che chi lo sostituisce legge per prima (`orchestra.md`, punto 7): sotto le 75 righe e i 10 000 caratteri, niente diario.
 > Gli eventi sono in [`orchestrazione.md`](orchestrazione.md).
 
-Aggiornato il 1/12/2026 01:50 CET, epoca 898 (claude). Crediti: vedi `stato`.
+Aggiornato il 1/12/2026 01:55 CET, epoca 899 (claude). Crediti: vedi `stato`.
 
 ## Stato attuale
 
@@ -16,13 +16,13 @@ Aggiornato il 1/12/2026 01:50 CET, epoca 898 (claude). Crediti: vedi `stato`.
 
 ## Pronti e priorità
 
-- **In corso:** `T639`. Da integrare: nulla.
-- **Pronti su `claude`:** `T641` (p1, modalità manuale dell’orchestratore, richiesta dell’autore 1/12), `T640` (approvato), `T483` (p4, browser); poi `T642` (graphify nel flusso, 1B+2A, dopo T641).
+- **In corso:** `T628` (A3 assistente). Da integrare: nulla. `T639` integrato.
+- **Pronti su `claude`:** `T643` (p1, i due rossi di `tests/assistente.test.ts`, lasciati da T639), `T641` (p1, modalità manuale dell’orchestratore, richiesta dell’autore 1/12), `T640` (approvato), `T483` (p4, browser); poi `T642` (graphify nel flusso, 1B+2A, dopo T641).
 
 ## Attese dall'autore
 
 - **Generatore:** spento; riaccenderlo (`generatore accendi`) solo quando l’autore ricarica i crediti API (restano orichalcum, sidera, aurora con `--porta`).
-- **Approvazioni pendenti:** `T369`, `T628`-`T631` (A3-A6 assistente editor; `T628` ora sbloccato dopo `T626`).
+- **Approvazioni pendenti:** `T369`, `T629`-`T631` (A4-A6 assistente editor, dopo `T628`).
 - **Neapolis al centro:** proposta all’autore una verifica nel browser offline delle casette col tetto rosso (forse la casa di ripiego del seme); aspetta il suo sì.
 - **Aperte a lungo termine:** D3.4 (Fase VI), `T45f` (`domande/T45f.md`), V1-V12 di D35 prima del lancio.
 
@@ -34,5 +34,5 @@ Aggiornato il 1/12/2026 01:50 CET, epoca 898 (claude). Crediti: vedi `stato`.
 
 ## Ultime 2 epoche
 
-- **897 (claude):** `T481` integrato; `T639` allargato ai due rossi dell'assistente.
 - **898 (claude):** `T640` approvato; D/T583 chiusa (1B+2A → `T642`); pianificato `T641` (modalità manuale: ogni lancio deciso dall’orchestratore, `--rischio` sulla finestra).
+- **899 (claude):** `T639` integrato (senza i due rossi dell'assistente → `T643`, approvato); partito `T628`.

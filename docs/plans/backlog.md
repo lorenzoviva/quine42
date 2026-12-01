@@ -8011,3 +8011,13 @@ Nota (D/T521): A7, l'assistente coi crediti del sito sulla chiave del server con
 - Browser: no.
 - Quando è fatto: per tre settimane metà dei task di codice parte col suo grafo aggiornato e i consumi dicono chi l'aveva; `pipeline.mjs grafo` dà il confronto per la decisione finale.
 - Dipende da: T641 (stessi file della pipeline).
+
+### T643 · I due rossi di `tests/assistente.test.ts`: Sonnet 5.5 nell'elenco di OpenRouter — `da fare`
+- Pipeline: claude · sforzo medium · stima 1% · approvato · priorità 1
+- Step: —
+- Contesto: nasce da T639 (`dossier T639`), che li ha lasciati fuori perché partito prima che il suo blocco li includesse. Due test di `tests/assistente.test.ts` (T626, `dossier T626`: «OpenRouter: l'id dell'elenco…» e «via B senza le chiavi di Google e di Anthropic…») si aspettano che `claude-sonnet-5-5` non sia nell'elenco dei modelli di OpenRouter (`src/kernel/ai/openrouter.ts`), ma T627 (`dossier T627`) ce l'ha aggiunto. Falliscono su ogni branch anche senza chiavi nell'ambiente.
+- Cosa fare: allineare le attese dei due test all'elenco vero (Sonnet e Haiku ammessi), scegliendo per il caso «non ammesso» un id che davvero non è nell'elenco; non cambiare il codice salvo che l'elenco risulti sbagliato rispetto ad ADR-0322 (allora dirlo nell'esito).
+- Test: `tests/assistente.test.ts` verde; suite intera e typecheck coi turni (`node node_modules/vitest/vitest.mjs run`).
+- Browser: no.
+- Quando è fatto: la suite intera è verde.
+- Dipende da: —
