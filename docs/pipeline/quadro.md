@@ -3,15 +3,15 @@
 > La fotografia che l'orchestratore riscrive e che chi lo sostituisce legge per prima (`orchestra.md`, punto 7): sotto le 75 righe e i 10 000 caratteri, niente diario.
 > Gli eventi sono in [`orchestrazione.md`](orchestrazione.md).
 
-Aggiornato il 1/12/2026 19:45 CET, epoca 919 (claude). Crediti: vedi `stato`.
+Aggiornato il 2/12/2026 00:30 CET, epoca 925 (claude). Crediti: vedi `stato`.
 
 ## Stato attuale
 
 - **Orchestratore su `claude`** (epoca 913, dopo lo spegnimento delle 18:05; settimana 56 %, 5h 56 %, settimana reset 3/12 16:59 CET). Gemini/agy a 100 % fino all’8/12.
-- **Rigenerazione dal seme (autore 30/11):** generatore **spento dall’autore** (1/12, crediti API Anthropic esauriti: 74,13 $ / 86,01 $ a novembre); **`orichalcum` in errore** (lock già rimosso); **`sidera` in errore** fino alle **05:22 CET** (Genesi fallita); **`aurora` in errore** fino alle **05:24 CET** (Genesi fallita, 0 % speso). Tutti con `--porta <nome>-012`.
+- **Rigenerazione dal seme (autore 30/11):** generatore **spento dall’autore** (1/12, crediti API Anthropic esauriti: 74,13 $ / 86,01 $ a novembre); **`orichalcum` in errore** fino alle 01:47 CET: l'`index.lock` del 30/11 19:29 era ancora lì, tolto davvero il 1/12 20:10 (nessun git acceso); **`sidera` in errore** fino alle **05:22 CET** (Genesi fallita); **`aurora` in errore** fino alle **05:24 CET** (Genesi fallita, 0 % speso). Tutti con `--porta <nome>-012`.
 - **Step 44 (MJ, strutture modulari e sottosuolo):** A1, catena M e catena U (incluso `T635` U3b, ADR-0321, `COMPLEX_VERSION` 7) **tutte integrate**. Manca la prova nel browser del sottosuolo dei complessi.
-- **Terreno 3D e copertura (step 45):** C1-C10 e `T604` integrati; **`T481` (immergersi, ADR-0323, kernel 0.13.8, V-055) integrato** e verificato nel browser; **`T483` integrato** (1/12 19:38, l’acqua che scorre come automa `flow`, ADR-0328, kernel portato a **0.13.14** perché 0.13.13 era già di T647; verificato nel browser nel task; mancano fiumi che scendono da soli e la corrente in molti).
-- **Assistente editor (A1-A6, D/T521 chiusa):** `T627` (A2) e **`T626`** (A1, `POST /api/assistant`, **ADR-0322**) integrati; `T628` (A3, allegati) integrato; `T629` (A4) da approvare, `T630`-`T631` a cascata.
+- **Terreno 3D e copertura (step 45):** C1-C10 e `T604` integrati; **`T481` (immergersi, ADR-0323, kernel 0.13.8, V-055) integrato** e verificato nel browser; **`T483` integrato** (1/12 19:38, l’acqua che scorre come automa `flow`, ADR-0328, kernel portato a **0.13.14** perché 0.13.13 era già di T647; verificato nel browser nel task; mancano fiumi che scendono da soli e la corrente in molti); **`T485` integrato** (onde a schermo sulla GPU, ADR-0329).
+- **Assistente editor (A1-A6, D/T521 chiusa):** `T627` (A2) e **`T626`** (A1, `POST /api/assistant`, **ADR-0322**) integrati; `T628` (A3, allegati) e **`T629`** (A4, pannello nell'editor, 1/12 21:01, verificato nel browser con una domanda vera su Flash) integrati; **`T630`** (A5, diff) integrato, **`T631`** in corso. Suite intera sul base dopo T630: 4936 verdi, 2 rossi solo locali (`docs/.tmp` dell’autore, forte modificato a mano).
 - **Fasi e piattaforma:** Fase I/II in corso (`T510`-`T514` integrati); via diretta Anthropic (`T585`, `T587`) integrata; Fase IV open beta preparata (`T45f` su VM); acqua/spazio (step 37): restano `T444`, `T450`.
 
 ## Pronti e priorità
@@ -24,7 +24,7 @@ Aggiornato il 1/12/2026 19:45 CET, epoca 919 (claude). Crediti: vedi `stato`.
 ## Attese dall'autore
 
 - **Generatore:** sull’abbonamento da 1/12 18:45; se l’autore ricarica i crediti API si può tornare a `api: true`.
-- **Approvazioni pendenti:** `T369`, `T629` (A4 assistente editor, ora sbloccato), poi `T630`-`T631`.
+- **Approvazioni pendenti:** `T369`.
 - **Neapolis al centro:** segno `finito` tolto da `.pipeline/generatore.json` (1/12 19:20, sì dell’autore): dopo orichalcum il generatore riprende neapolis dal suo avanzamento e, con T640, chiede i modelli e gli interni del centro. L’autore tiene chiuso neapolis finché non finisce. Crash e «ritorni indietro» riferiti: probabilmente due processi sullo stesso universo, chiesti dettagli.
 - **Aperte a lungo termine:** D3.4 (Fase VI), `T45f` (`domande/T45f.md`), V1-V12 di D35 prima del lancio.
 
@@ -39,5 +39,5 @@ Aggiornato il 1/12/2026 19:45 CET, epoca 919 (claude). Crediti: vedi `stato`.
 
 ## Ultime 2 epoche
 
-- **912-913 (claude):** T483 caduto per SSL, pipeline spenta 18:05 e riaccesa; T483 ripreso, T647 sbloccato.
-- **918-919 (claude):** T648 creato (ripresa dopo la rete); T483 integrato, ADR-0327 → 0328, kernel 0.13.14.
+- **925 (claude):** T485 integrato (1/12 00:28, onde dell’acqua sulla GPU, ADR-0329, solo renderer, verificato nel browser; non provati GPU integrate, telefoni, molti).
+- **921-922 (claude):** T629 e T630 integrati, suite sul base verde salvo 2 rossi locali dell’autore; neapolis finito, generatore su sidera.
