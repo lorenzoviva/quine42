@@ -6,7 +6,7 @@
 // brick-prop repeated everywhere takes a variant by place (the author's «transenna» of neapolis, the poles of the laundry with their striped
 // line: on a terrace the laundry hung out or a wash-house under its canopy; in a yard the well or the fountain).
 //
-// The set's voxels of a prop are never drawn (T645, ADR-0326, the author's 1/12): the wave puts a prop where the building wants it, and
+// The set's voxels of a prop are never drawn (T645, ADR-0327, the author's 1/12): the wave puts a prop where the building wants it, and
 // that is only a place; it takes a model by place and by the building's height (on a tall one's roof the antenna) or nothing.
 //
 // A model is fitted in its bay as the set's prop stood, never in the band of the sides the faces are read on (so a passage stays as wide as

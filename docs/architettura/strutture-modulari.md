@@ -150,7 +150,7 @@ stanza ha da dove entrare; sopra stanze, portici e cima del nucleo un solaio, il
   (`PropRecord.model`), la forma quanti (`ComplexInfo.props`, `ComplexInfo.variants`). Se il collaudo del seme perde qualcosa coi modelli e le
   varianti, i vani accanto restano vuoti, poi tutti (`buildComplex`): mai un complesso peggiore di prima. Misure e foto:
   `npx vite-node lab/scripts/strutture-quartieri.ts -- --foto`, in `lab/strutture-modulari/quartieri/`. I test: `tests/quarters.test.ts`.
-- **I props a posteriori** (ADR-0326, T645): il voxel del tassello di un prop **non si disegna mai** (`propShown`: ogni tipo con una classe,
+- **I props a posteriori** (ADR-0327, T645): il voxel del tassello di un prop **non si disegna mai** (`propShown`: ogni tipo con una classe,
   il lucernario no), è solo il posto taggato. A ogni posto `dressProps` toglie le lettere del prop e tira col seme e col vano, per peso, una
   variante di `propVariants` (la tabella `PROP_VARIANTS` per tipo e posto, `none` compreso; `pickWeighted`) fra quelle con un modello che
   entra: sul tetto, al posto della transenna, i panni stesi, il lavatoio, l'antenna solo su un edificio alto (massa `landmark` o da

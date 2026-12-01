@@ -1,4 +1,4 @@
-# ADR-0326 — I props dei complessi a posteriori: il voxel del tassello non si disegna mai, il posto prende un modello della libreria o niente
+# ADR-0327 — I props dei complessi a posteriori: il voxel del tassello non si disegna mai, il posto prende un modello della libreria o niente
 
 Data: 2026-12-01 · Stato: accettato (task T645 del backlog) · Aggiorna: ADR-0302 (i props dai tag, T595) · Riferimenti: ADR-0295 (il set
 strutturale), ADR-0297 (masse e tipologie), ADR-0313 (la torre `landmark`)
