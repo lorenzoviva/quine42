@@ -14,7 +14,8 @@ import { withAlignByName } from './align';
 import { COVER_PREFIX, coverErrors, coverInstance, coverOf, coverOnTile, coversGround, MAX_UNCOVERED, readCover, readUncovered, uncoveredKey, withCoverByName, type CoverInstance, type CoverKind, type Uncovered } from './cover';
 import { rolledBy, TERRAIN_REPAIR_FIELDS } from './terrainrepair';
 import { askAutomaton, askReshape, AUTOMATON_TASK, RESHAPE_TASK } from './agents/physicist';
-import { AutomataEngine, automatonWords, cloneAutomata, validateAutomaton, type AutomatonSpec, type FieldSample } from './automata';
+import { AutomataEngine, automatonWords, cloneAutomata, FLOW_BLOCK, FlowField, SHUT, validateAutomaton, type AutomatonSpec, type FieldSample, type FlowCell } from './automata';
+import { CURRENT, currentHere, tileWater, waterSays, waterSpecOf, type CurrentHere } from './currents';
 import { readWindView, relativeWind, sailPush, viewBytes, viewCorner, WIND_VIEW, windHere, windInView, windSpecOf, windViewOf, type WindHere, type WindView } from './wind';
 import { DRIFT, driftOf, driftWay, sheddingOf, thingsOnPlace, type Shedding } from './windborne';
 import { climatesOf, clockDay, crossingOf, DEFAULT_NATURE, gaitOf, gravityOf, isVoid, leapOf, offClimate, repairNature, sameNature, stillLight, terrainPhysics, VOID_CODE, voidTerrain, type WorldNature } from './nature';
@@ -748,7 +749,7 @@ export class Kernel {
   /** The level of every tile, per chunk (flat water, flat lots), while its tiles, lots and the world's levels stay the same. */
   private levelCache = new WeakMap<Chunk, { tiles: string; lots: Lot[]; block?: LotBox; field: Int16Array; ramps?: Record<string, number>; rise?: Rise; levels: Int16Array; steep: boolean }>();
   /** The levels of the loaded world before the lots (T51a), while its places, their tiles, the relief and the sea stay the same. */
-  private worldField?: { relief: Relief; sea: number; ground: number; tiles: Map<Chunk, string>; levels: Map<Chunk, Int16Array> };
+  private worldField?: { relief: Relief; sea: number; ground: number; flowing: boolean; tiles: Map<Chunk, string>; levels: Map<Chunk, Int16Array>; drawn?: Map<Chunk, Int16Array> };
   /** Bumped when the ground is dug or the water flows (T51b): the world's levels are made again. */
   private groundVersion = 0;
   /** The water that flows (T51b, ADR-0094): the kernel's cellular automaton on the loaded places. */
@@ -778,8 +779,19 @@ export class Kernel {
       seaLevel: () => k.seaLevel * 0.25,
       // The world's time in days (T484): what turns the prevailing wind, as it moves the light.
       days: () => k.time / k.daySeconds(),
+      // The world's water (T483): its cells from the places' plans, the levels of a place read once while a window binds.
+      flowCell: (id, c, r) => (id === k.waterId() ? k.waterCellOf(c, r) : undefined),
+      flowBinding: (on) => {
+        k.flowMemo = on ? new Map() : undefined;
+      },
     });
   })();
+  /** What the world's water writes into the plans now (T483): its own tiles are not bound again when they change. */
+  private flowWriting = false;
+  /** While a window of the world's water binds (T483): the levels of each place, read once (nothing changes meanwhile). */
+  private flowMemo?: Map<Chunk, { levels: Int16Array; field: Int16Array; drawn?: Int16Array }>;
+  /** The places in the window changed (T483): the levels the springs keep are read again from the plans at the next water tick. */
+  private flowRestStale = false;
   private solidForms = new Map<string, Array<SolidForm>>();
   /**
    * The seams the next blocks feed (T635, U3b; the rule by network), by the origin of a complex's lot, in the world's sides: the kernel's, from
@@ -2415,6 +2427,7 @@ export class Kernel {
     const draft = this.genDraft(cx, cy);
     const ch: Chunk = { cx, cy, key, draft, tiles: draft, version: 0, stage: 'draft', lots: [], chi: this.wanderer().id };
     this.chunks.set(key, ch);
+    this.flowRestStale = true;
     return ch;
   }
 
@@ -4203,8 +4216,12 @@ export class Kernel {
     if (this.underpasses.size || this.fedOf.size || structures.length) this.knitUnderground();
     // Its network of the steps (T474): what the world gives as reachable joined to its first gate, its ramps, its enclaves.
     this.knowNetwork(ch, this.networkOf(ch, plan, result, ch.tiles, ch.blockLot ? [ch.blockLot, ...ch.lots] : ch.lots));
-    // The water flows into its ditches (T550).
-    this.fillCut(ch);
+    // The water flows into its ditches (T550); where the world's water is an automaton (T483) the place is bound again from its plan, and
+    // the ditches fill as it steps.
+    if (this.flowing()) {
+      this.automata.refreshArea(ch.cx * S, ch.cy * S, S, S);
+      this.flowRestStale = true;
+    } else this.fillCut(ch);
     const place = this.placementsOf(ch, plan, result, ch.network);
     const at = (tile: number) => ({ x: ch.cx * S + (tile % S) + 0.5, y: ch.cy * S + Math.floor(tile / S) + 0.5 });
     // On a lot: on the floor of its structure (once its form is ready), not inside its walls.
@@ -5075,7 +5092,11 @@ export class Kernel {
     const t = code ? this.palette[code] : undefined;
     const surf = Math.round(this.groundAt(col, row) / LEVEL);
     if (t?.layer !== 'liquid') return surf;
-    const rec = this.waterAt(col, row);
+    return this.bedLevelOf(col, row, surf, t, this.waterAt(col, row));
+  }
+
+  /** `bedLevelAt` of a tile of liquid `t` whose surface is `surf` and whose water that has flowed is `rec` (T483: read once by the caller). */
+  private bedLevelOf(col: number, row: number, surf: number, t: TerrainDef, rec: WaterRecord | undefined): number {
     if (rec && Number.isFinite(rec[0])) return Math.max(-RELIEF_DEPTH, Math.min(surf - 1, rec[0]));
     if (t.depth === 'reef') return Math.max(-RELIEF_DEPTH, surf - 1);
     if (this.relief.hasCliffs(col)) {
@@ -5121,16 +5142,23 @@ export class Kernel {
   private levelsOf(ch: Chunk): Int16Array {
     const relief = this.relief, sea = this.seaLevel;
     const f = this.worldField;
-    let fresh = !!f && f.relief === relief && f.sea === sea && f.ground === this.groundVersion && f.tiles.size === this.chunks.size;
+    // The water a place draws lies where it draws it wherever the world's water is an automaton (T483): on the server and in a mirror alike.
+    const flowing = !!this.waterId();
+    let fresh = !!f && f.relief === relief && f.sea === sea && f.ground === this.groundVersion && f.flowing === flowing && f.tiles.size === this.chunks.size;
     if (fresh) for (const c of this.chunks.values()) if (f!.tiles.get(c) !== c.tiles) { fresh = false; break; }
     if (!fresh) {
       const all = [...this.chunks.values()];
       const S = this.config.chunkSize;
       const levels = new Map<Chunk, Int16Array>();
       // The places of the true relief each alone, as their network (T504); those of the hills in one field, as ever (a band apart, T449).
+      const drawnOf = flowing ? new Map<Chunk, Int16Array>() : undefined;
       for (const keepCliffs of [false, true]) {
         const list = all.filter((c) => relief.hasCliffs(c.cx * S) === keepCliffs);
         if (!list.length) continue;
+        // Where the world's water is an automaton (T483) the water a place draws lies where it draws it: neither a dig nor the water that has
+        // flowed lowers it (the hills level a body by its lowest tile, a bank included), as the springs keep it.
+        const drawn = flowing ? this.drawnLevels(list, S, keepCliffs) : undefined;
+        if (drawn) list.forEach((c, i) => drawnOf!.set(c, drawn[i]));
         const out = worldLevels(
           list,
           S,
@@ -5139,7 +5167,8 @@ export class Kernel {
           sea,
           (k, i) => {
             const w = this.waterOf(list[k])?.[i];
-            return w && w[1] > WET ? w[0] + w[1] : undefined;
+            if (w && w[1] > WET) return w[0] + w[1];
+            return drawn && !(w && w[2] !== undefined) ? drawn[k][i] : undefined;
           },
           keepCliffs,
         );
@@ -5149,9 +5178,42 @@ export class Kernel {
         const old = f.levels.get(c);
         if (old && f.tiles.get(c) === c.tiles && old.some((v, i) => v !== levels.get(c)![i])) c.levels = (c.levels ?? 0) + 1;
       }
-      this.worldField = { relief, sea, ground: this.groundVersion, tiles: new Map(all.map((c) => [c, c.tiles])), levels };
+      this.worldField = { relief, sea, ground: this.groundVersion, flowing, tiles: new Map(all.map((c) => [c, c.tiles])), levels, ...(drawnOf ? { drawn: drawnOf } : {}) };
     }
     return this.worldField!.levels.get(ch)!;
+  }
+
+  /** The levels the places draw their water at (T483), by their tiles as drawn, while they stay the same. */
+  private drawnField?: { sea: number; relief: Relief; keepCliffs: boolean; tiles: Map<Chunk, string>; levels: Int16Array[] }[];
+
+  /**
+   * The levels of the water the places draw (T483): the world's field (`worldLevels`) over their tiles as they were before the water flowed
+   * (a tile the water reached is what it was), on the relief without the digs. What the springs of the world's water keep, and where the
+   * plans lay that water; the same for the same places, whatever is dug or flows.
+   */
+  private drawnLevels(list: Chunk[], S: number, keepCliffs: boolean): Int16Array[] {
+    const relief = this.relief, sea = this.seaLevel;
+    const tiles = new Map<Chunk, string>();
+    for (const c of list) {
+      const w = this.waterOf(c);
+      let t = c.tiles;
+      if (w)
+        for (const [i, rec] of Object.entries(w))
+          if (rec[2] !== undefined && this.palette[rec[2]]) {
+            const n = Number(i);
+            t = t.slice(0, n) + rec[2] + t.slice(n + 1);
+          }
+      tiles.set(c, t);
+    }
+    const cache = (this.drawnField ??= []);
+    const hit = cache.find((d) => d.sea === sea && d.relief === relief && d.keepCliffs === keepCliffs && d.tiles.size === tiles.size && [...tiles].every(([c, t]) => d.tiles.get(c) === t));
+    if (hit) return list.map((c) => hit.levels[[...hit.tiles.keys()].indexOf(c)]);
+    const chunks = list.map((c) => ({ cx: c.cx, cy: c.cy, draft: c.draft, tiles: tiles.get(c)! }));
+    const levels = worldLevels(chunks, S, (code) => this.palette[code]?.layer === 'liquid', (c, r) => relief.level(c, r), sea, undefined, keepCliffs);
+    const kept = cache.filter((d) => d.keepCliffs !== keepCliffs);
+    kept.push({ sea, relief, keepCliffs, tiles, levels });
+    this.drawnField = kept;
+    return levels;
   }
 
   /** The ground dug or raised and the water that has flowed of a place (T51b): its plan's, or what the server said. */
@@ -5240,8 +5302,12 @@ export class Kernel {
     const { ch, tile } = at;
     const plan = ch.plan!;
     const c = Math.floor(col), r = Math.floor(row);
-    // The flow takes the tile as it is before the dig: its bed moves by what the ground moves.
-    this.water.wake(c, r);
+    // The flow takes the tile as it is before the dig: its bed moves by what the ground moves. Where the world's water is an automaton
+    // (T483) the dig goes into it: the bed of the tile's cells moves, their water stays on it.
+    const id = this.flowing() ? this.waterId() : undefined;
+    if (id) this.automata.syncWindow();
+    const held = id ? this.automata.gridsOf(id).map((f) => (f instanceof FlowField ? tileWater(f, c, r) : undefined)).find((t) => t) : undefined;
+    if (!id) this.water.wake(c, r);
     const before = this.relief.level(c, r) + this.digAt(c, r);
     const scavi = (plan.digs ??= {});
     const next = Math.max(-2 * MAX_DIG, Math.min(2 * MAX_DIG, (scavi[tile] ?? 0) + d));
@@ -5252,8 +5318,15 @@ export class Kernel {
     if (rec) rec[0] += moved;
     // Under water the bed moves as it is dug; land never goes below the sea.
     const wet = !!rec || this.palette[ch.tiles[tile]]?.layer === 'liquid';
-    this.water.dig(c, r, wet ? moved : Math.max(this.seaLevel, before + moved) - Math.max(this.seaLevel, before));
-    this.automata.refreshTile(c, r);
+    const shift = wet ? moved : Math.max(this.seaLevel, before + moved) - Math.max(this.seaLevel, before);
+    if (id) {
+      // The water a place draws (T483) is pinned where its springs keep it, over its new bed: the hills level a body of water by its lowest
+      // tile, and a dig there would lower all of it in the plan.
+      const r3 = (v: number) => Math.round(v * 1000) / 1000;
+      if (wet && !rec && held?.rest !== undefined) (plan.water ??= {})[tile] = [r3(held.bed / LEVEL + shift), r3(Math.max(0, (held.rest - held.bed) / LEVEL - shift))];
+      this.automata.moveBed(id, c, r, shift * LEVEL);
+    } else this.water.dig(c, r, shift);
+    this.automata.refreshTile(c, r, id);
     this.groundVersion++;
     ch.version++;
     this.saveChunkSoon(ch);
@@ -5639,12 +5712,212 @@ export class Kernel {
     return { ok: true, codes };
   }
 
-  /** The water's steps (T51b): `WATER_STEPS` every `WATER_EVERY` ticks while it moves; what one sees changes in the plans. */
+  /**
+   * The water's steps (T51b): `WATER_STEPS` every `WATER_EVERY` ticks while it moves; what one sees changes in the plans. Where the world
+   * declares its water as an automaton (T483) that one steps it, and here what it changed goes into the plans (`flowTick`).
+   */
   private waterTick(): void {
+    if (this.flowing()) return this.flowTick();
     if (!this.water.moving || this.tickCount % WATER_EVERY !== 0) return;
     for (let i = 0; i < WATER_STEPS && this.water.step(); i++);
     this.applyWater(this.water.changed(!this.water.moving));
     this.water.rest();
+  }
+
+  /** The id of the world's water (T483): its first `flow` automaton, or none (then `water.ts`); read once for each list of automata. */
+  waterId(): string | undefined {
+    const list = this.config.nature.automata;
+    if (this.waterOfList?.list !== list) this.waterOfList = { list, id: waterSpecOf(list)?.id };
+    return this.waterOfList?.id;
+  }
+  private waterOfList?: { list: AutomatonSpec[] | undefined; id: string | undefined };
+
+  /** Whether the world's water is its automaton (T483): a `flow` declared, the engine on, not a mirror (whose water is the server's). */
+  flowing(): boolean {
+    return !this.mirror && this.automata.active && !!this.waterId();
+  }
+
+  /**
+   * A tile of the world's water as the places' plans have it (T483), in tiles: a wall where nothing flows (a place not planned, the void,
+   * lava, a wall or a rock of the terrain); the sea (deep water at the sea's level) a source at its level; the water a place draws over its
+   * bed (`bedLevelAt`) at its level, which its springs keep; the water that has flowed (`plan.water`, land that became water) as it was
+   * left, and so the land it wets; the rest of the land at its level (`placeLevels`: the lots flat, the ramps, the cut). The sides of
+   * the tile that are a cascade to another place of the true relief are shut (`cascadeSides`).
+   */
+  waterCellOf(col: number, row: number): FlowCell {
+    const wall: FlowCell = { bed: 0, depth: 0, wall: true };
+    const at = this.tileOf(col, row);
+    if (!at || at.ch.stage !== 'planned' || !at.ch.plan) return wall;
+    const code = at.ch.tiles[at.tile];
+    const def = this.palette[code];
+    if (!def || isVoid(def)) return wall;
+    const shut = this.cascadeSides(col, row);
+    const m = this.placeMemo(at.ch);
+    const lv = m.levels[at.tile];
+    const rec = this.waterOf(at.ch)?.[at.tile];
+    if (def.layer === 'liquid') {
+      if (crossingOf(def) !== 'swim') return wall;
+      const bed = this.bedLevelOf(col, row, lv, def, rec);
+      const depth = Math.max(0, lv - bed) * LEVEL;
+      if (lv <= this.seaLevel && def.depth === 'deep') return { bed: bed * LEVEL, depth, source: true, shut, code };
+      // What its springs keep is the level its place draws (`drawnLevels`), not the one of now: a place lays its water flat at its lowest
+      // tile, and while a hollow beside it fills that is lower.
+      const drawn = !rec || rec[2] === undefined;
+      return { bed: bed * LEVEL, depth, ...(drawn ? { rest: (m.drawn?.[at.tile] ?? lv) * LEVEL } : {}), shut, code };
+    }
+    if (def.solid && (def.layer === 'wall' || def.layer === 'rock')) return wall;
+    if (rec && Number.isFinite(rec[0]) && Number.isFinite(rec[1])) return { bed: rec[0] * LEVEL, depth: Math.max(0, rec[1]) * LEVEL, shut, code };
+    return { bed: lv * LEVEL, depth: 0, shut, code };
+  }
+
+  /**
+   * The sides of a tile that are a cascade (T483; T504, ADR-0258): to a planned place of the true relief more than a step apart
+   * (`fallBetween`), bits of `SHUT`. The world's water does not cross them, as `water.ts` did not (`WaterWorld.joined`): measured, a
+   * cascade the water crosses empties the brink of the place above by three levels and a half and floods the banks of the one below.
+   */
+  private cascadeSides(col: number, row: number): number {
+    if (!this.relief.hasCliffs(col)) return 0;
+    const S = this.config.chunkSize;
+    const here = this.tileOf(col, row);
+    if (!here) return 0;
+    const level = this.placeMemo(here.ch).field[here.tile];
+    let bits = 0;
+    for (const [dc, dr, bit] of [[1, 0, SHUT.e], [0, 1, SHUT.s], [-1, 0, SHUT.w], [0, -1, SHUT.n]] as const) {
+      const nc = col + dc, nr = row + dr;
+      // `fallBetween`: on the border of two places of the true relief, more than a step apart in the world's field.
+      if (Math.floor(nc / S) === Math.floor(col / S) && Math.floor(nr / S) === Math.floor(row / S)) continue;
+      const there = this.tileOf(nc, nr);
+      if (!there || there.ch.stage !== 'planned' || !this.relief.hasCliffs(nc)) continue;
+      if (Math.abs(level - this.placeMemo(there.ch).field[there.tile]) > STEP) bits |= bit;
+    }
+    return bits;
+  }
+
+  /** The levels of a place for the world's water (T483): from the memo of a binding pass, or read now. */
+  private placeMemo(ch: Chunk): { levels: Int16Array; field: Int16Array; drawn?: Int16Array } {
+    const hit = this.flowMemo?.get(ch);
+    if (hit) return hit;
+    const levels = this.placeLevels(ch).levels;
+    const m = { levels, field: this.levelsOf(ch), drawn: this.worldField?.drawn?.get(ch) };
+    this.flowMemo?.set(ch, m);
+    return m;
+  }
+
+  /**
+   * The world's water into the places (T483), every `WATER_EVERY` ticks: of the tiles of the blocks that moved, what one sees (land the
+   * water reaches, water that dries, the surface of the water that has flowed, rounded to a level: `waterSays`), and once a block is still
+   * their exact amounts, as `water.ts` wrote them at rest. The water a place draws is its springs': its plan keeps it and it is never
+   * written, so the levels its network reads stay (T504). When the places in the window change, the levels the springs keep are read again.
+   */
+  private flowTick(): void {
+    if (this.tickCount % WATER_EVERY !== 0) return;
+    const id = this.waterId()!;
+    if (this.flowRestStale) {
+      this.flowRestStale = false;
+      this.automata.refreshRest(id);
+    }
+    const list: WaterChange[] = [];
+    for (const f of this.automata.gridsOf(id)) {
+      if (!(f instanceof FlowField)) continue;
+      for (let b = 0; b < f.dirty.length; b++) {
+        if (!f.dirty[b]) continue;
+        const still = !f.awake[b];
+        if (still) f.dirty[b] = 0;
+        const bx = b % f.bw, by = (b - bx) / f.bw;
+        const per = Math.max(1, Math.round(1 / f.cell));
+        const x0 = f.ox + bx * FLOW_BLOCK, y0 = f.oy + by * FLOW_BLOCK;
+        const x1 = Math.min(f.ox + f.W, x0 + FLOW_BLOCK), y1 = Math.min(f.oy + f.H, y0 + FLOW_BLOCK);
+        for (let row = Math.floor(y0 / per); row <= Math.floor((y1 - 1) / per); row++)
+          for (let col = Math.floor(x0 / per); col <= Math.floor((x1 - 1) / per); col++) {
+            const x = this.flowChange(f, col, row, still);
+            if (x) list.push(x);
+          }
+      }
+    }
+    this.applyFlow(list);
+  }
+
+  /**
+   * What a tile of the world's water changed of its plan (T483), or nothing: the sea and the water a place draws never; the rest when what one
+   * sees of it changed, or, `exact`, when its amounts did.
+   */
+  private flowChange(f: FlowField, col: number, row: number, exact: boolean): WaterChange | undefined {
+    const t = tileWater(f, col, row);
+    if (!t || t.source || t.rest !== undefined) return undefined;
+    const at = this.tileOf(col, row);
+    if (!at?.ch.plan || at.ch.stage !== 'planned') return undefined;
+    const liquid = this.palette[at.ch.tiles[at.tile]]?.layer === 'liquid';
+    const rec = at.ch.plan.water?.[at.tile];
+    const bed = t.bed / LEVEL, water = t.depth / LEVEL;
+    if (exact) {
+      const same = rec ? Math.abs(rec[0] - bed) < 0.001 && Math.abs(rec[1] - water) < 0.001 : !liquid && water < 0.001;
+      if (same) return undefined;
+    } else {
+      const said = rec ? waterSays(rec[0], rec[1], WET) : liquid ? `w${this.placeLevels(at.ch).levels[at.tile]}` : 'l';
+      if (said === waterSays(bed, water, WET)) return undefined;
+    }
+    return { col, row, bed, water, wet: water > WET };
+  }
+
+  /** Writes what the world's water changed (T483) as `water.ts`'s changes are written; the tiles it changes are not bound again. */
+  private applyFlow(list: WaterChange[]): void {
+    if (!list.length) return;
+    this.flowWriting = true;
+    try {
+      this.applyWater(list);
+    } finally {
+      this.flowWriting = false;
+    }
+  }
+
+  /** A place leaves the world (T483): what the water did on it goes into its plan, exact, before it goes. */
+  private flushFlow(ch: Chunk): void {
+    if (!this.flowing()) return;
+    const S = this.config.chunkSize;
+    const list: WaterChange[] = [];
+    for (const f of this.automata.gridsOf(this.waterId()!)) {
+      if (!(f instanceof FlowField)) continue;
+      for (let row = ch.cy * S; row < (ch.cy + 1) * S; row++)
+        for (let col = ch.cx * S; col < (ch.cx + 1) * S; col++) {
+          const x = this.flowChange(f, col, row, true);
+          if (x) list.push(x);
+        }
+    }
+    this.applyFlow(list);
+  }
+
+  /**
+   * The current of the world's water at a point (T483): where it goes and how fast, in tiles a second, a copy within `cap`; undefined in a
+   * world whose water is not an automaton, out of its window, where the water is shallower than `CURRENT.depth`, and in a mirror (the
+   * server's water is not on the wire).
+   */
+  currentAt(x: unknown, y: unknown, cap: number = Infinity): CurrentHere | undefined {
+    if (typeof x !== 'number' || typeof y !== 'number' || !Number.isFinite(x) || !Number.isFinite(y) || !this.flowing()) return undefined;
+    this.automata.syncWindow();
+    const s = this.automata.sample(this.waterId()!, x, y);
+    if (!s || typeof s !== 'object' || !('depth' in s) || !(s.depth >= CURRENT.depth)) return undefined;
+    return currentHere(s.vx, s.vy, cap);
+  }
+
+  /**
+   * The current carries the wanderer acting who swims (T483), at most `CURRENT.swimmer` tiles a second: below the slowest swimming, so one
+   * always gets out of it (rule 10). Not who is on a deck, climbs, jumps or is carried; axis by axis where the body is free, as a step. Only
+   * where this kernel moves them: a client moves its own and does not know the water.
+   */
+  private currentTick(dt: number): void {
+    const id = this.wanderer().id;
+    if (!this.flowing() || this.remote.has(id) || this.dying.has(id) || !(dt > 0)) return;
+    const e = this.wandererEntity;
+    if (this.ecs.has(e, 'carrier') || this.aboard() !== undefined || !this.swimming()) return;
+    const c = this.wandererCarpet();
+    const cur = this.currentAt(c.x, c.y, CURRENT.swimmer);
+    if (!cur || !(cur.speed > 1e-4)) return;
+    const r = Number(this.ecs.get(e, 'body')?.r) || BODY_R;
+    const z = this.wandererPos().z;
+    let { x, y } = c;
+    if (this.bodyFree(x + cur.vx * dt, y, r, z)) x += cur.vx * dt;
+    if (this.bodyFree(x, y + cur.vy * dt, r, z)) y += cur.vy * dt;
+    if (x !== c.x || y !== c.y) this.shiftWanderer(x - c.x, y - c.y);
   }
 
   /** Writes what the flow changed into the places: the water of each tile, and the tiles that became water or land. */
@@ -6169,7 +6442,10 @@ export class Kernel {
         if (Math.floor(p.x / S) === ch.cx && Math.floor(p.y / S) === ch.cy && this.idleCapsule(id)) this.ecs.destroy(id);
       }
     }
+    // The world's water on it into its plan (T483), before it goes.
+    this.flushFlow(ch);
     this.chunks.delete(ch.key);
+    this.flowRestStale = true;
     this.npc.forgetWays();
     this.water.forget();
     // An underpass to a complex of this place goes with it (T635): the other end stays as it was fed.
@@ -6631,7 +6907,8 @@ export class Kernel {
     // The day it was written (T245b): what ripens counts from here.
     (ch.plan.days ??= {})[String(tile)] = this.day();
     this.npc.forgetWays();
-    this.automata.refreshTile(col, row);
+    // What the world's water changed itself (T483) it does not bind again.
+    this.automata.refreshTile(col, row, this.flowWriting ? this.waterId() : undefined);
     this.saveChunkSoon(ch);
     return true;
   }
@@ -8964,13 +9241,19 @@ export class Kernel {
     v.speed = step.speed;
     v.turn = step.turn;
     const moving = Math.abs(step.dx) + Math.abs(step.dy) > 1e-9;
-    if (!moving && Math.abs(step.dyaw) < 1e-9) return undefined;
+    // The current of the world's water (T483) carries a hull not at anchor, at most `CURRENT.hull` tiles a second: tried first, and the way
+    // without it where it would not fit (a bank, a reef), so a current never makes a hull bump.
+    const cur = spec.medium === 'water' && !v.anchored ? this.currentAt(p.x, p.y, CURRENT.hull) : undefined;
+    const drift = cur && cur.speed > 1e-4 ? { dx: cur.vx * dt, dy: cur.vy * dt } : undefined;
+    if (!moving && !drift && Math.abs(step.dyaw) < 1e-9) return undefined;
     const from: Pose = { x: p.x, y: p.y, heading: v.heading };
     const things = this.thingsAboard(id, from);
     const ignore = new Set<Id>([id, ...things]);
     const tries: Pose[] = [{ x: p.x + step.dx, y: p.y + step.dy, heading: v.heading + step.dyaw }];
     if (step.dyaw && moving) tries.push({ x: p.x, y: p.y, heading: v.heading + step.dyaw }, { x: p.x + step.dx, y: p.y + step.dy, heading: v.heading });
-    const to = tries.find((t) => this.hullFits(id, spec, t, ignore));
+    if (drift) tries.unshift({ x: p.x + step.dx + drift.dx, y: p.y + step.dy + drift.dy, heading: v.heading + step.dyaw });
+    // Where it is already is no way (only the drift, and it does not fit: nothing moves, nor leaves its berth).
+    const to = tries.find((t) => (t.x !== p.x || t.y !== p.y || t.heading !== v.heading) && this.hullFits(id, spec, t, ignore));
     // The way stopped: the hull stays (it may still turn), its way is lost; the helmsman feels it, once while it presses there.
     if (moving && (!to || (to.x === p.x && to.y === p.y))) {
       v.speed = 0;
@@ -16237,8 +16520,13 @@ export class Kernel {
     // The tick's budget (ADR-0105): a fault of its own, not of the modules that had to wait.
     if (this.sandbox.tickEnd() > 0) this.faults.raise('tick:budget', 'budget del tick esaurito: alcune chiamate sono saltate');
     else this.faults.clear('tick:budget');
-    // The water (T438): who swims tires and drowns, whoever moves them (this kernel or their client); then the jumps.
-    for (const w of this.wanderersById.keys()) this.as(w, () => this.swimmingTick(dt));
+    // The water (T438): who swims tires and drowns, whoever moves them (this kernel or their client); then the jumps. The current carries
+    // who swims where this kernel moves them (T483).
+    for (const w of this.wanderersById.keys())
+      this.as(w, () => {
+        this.swimmingTick(dt);
+        this.currentTick(dt);
+      });
     // The breath (T446): where the world counts it, and under the water in any world (T481), whoever moves the wanderer.
     for (const w of this.wanderersById.keys()) this.as(w, () => this.breathingTick(dt));
     // The jumps and the climbs (T477): of every wanderer, also of who walks from a client of their own: the server carries them, and takes no step meanwhile.

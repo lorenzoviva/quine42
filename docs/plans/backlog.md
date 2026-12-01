@@ -6398,12 +6398,13 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Cosa fare: la riga 9; test di determinismo; voce nel registro per `world.field_add`; «sicurezza:» nell'esito. Browser: no.
 - Esito: implementata la primitiva degli automi cellulari (A0 di T459, D3: `flow` a 2 celle/casella per lato, `wind`, `diffuse`, `table`, `rules` su `Stepper`) con carico statico fisso a 2.0 ms/tick (48.000 celle/automa), compito `physics.automaton` del Fisico e Referente, API Lua `world.field` / `world.field_add`, fermo su `pace: hold`, ADR-0254, glossario, documentazione, versione kernel `0.10.30` e test completi (`typecheck`, `npm test` 302/302, `build` verdi); non è provata una chiamata reale a Gemini (solo `MockAiModels` offline) e il rendering dei campi resta ai passi A1/A2; sicurezza: registrata e coperta V-048 in `docs/sicurezza/registro.md`, `tools/sicurezza/catalogo.mjs` e `tests/sicurezza/automi.test.ts` (tetti per chiamata/tick di `world.field_add`, copie fresche di `world.field`, rifiuto sui client specchio e per non-master, limiti statici e nodi ammessi per `rules`).
 
-### T483 · A1 · L'acqua che scorre (riga 10 di T459) — `da fare`
+### T483 · A1 · L'acqua che scorre (riga 10 di T459) — `fatto` (`0eb5915c`)
 - Pipeline: claude · sforzo extra · stima 5% · approvato · priorità 4
 - Step: 45
 - Dipende da: T475, T482
 - Contesto: § 5.2; D3: `flow` a due celle per lato di casella, il passo stabile a quella risoluzione (§ 1.5), il frame misurato nel browser.
 - Cosa fare: la riga 10. Browser: sì.
+- Esito: l'acqua del mondo come primo automa `flow` legato dai piani (ADR-0327, kernel 0.13.13, `src/kernel/currents.ts`): sorgenti del disegno (`rest`/`seep`, livelli del disegno anche nello specchio, l'acqua disegnata mai riscritta nei piani), il mare che tiene il suo livello, cascate fra luoghi chiuse (misurate aperte: il ciglio cala di 3,5 livelli, il piede trabocca), sonno a blocchi da 16 celle (passo pieno uguale a T482 sulla stessa macchina), passo stabile in sottopassi contati nel carico, lo scavo dentro l'automa, correnti su chi nuota (≤0,8 caselle/s) e sugli scafi col timone (≤1,5); `seep` al Fisico; test `tests/acqua-che-scorre.test.ts` (12, anche col client sottile e lo scafo), misure `lab/scripts/misura-acqua.ts` e `misura-frame.mjs --acqua`; typecheck, build e suite intera (386/386) verdi. Manca: fiumi che scendono da soli (serve il generatore: pendenza, sorgente e foce); in molti la corrente non porta chi nuota; p95 del tick a 8 ms quando le caselle cambiano tipo (solidi rifatti, la via di `water.ts`). Non provati: una chiamata vera al Fisico, una rete vera, le GPU integrate. Sicurezza: nessuna superficie nuova (niente di nuovo sul filo né per Lua; `world.field_add` sull'acqua del mondo ora può bagnare la terra nei piani, dentro il gioco e nei tetti di V-048).
 
 ### T484 · A2 · Il vento (riga 11 di T459) — `fatto` (`4bbf4ec2`)
 - Pipeline: claude · sforzo extra · stima 4% · approvato · priorità 4

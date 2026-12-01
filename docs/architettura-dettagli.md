@@ -48,7 +48,7 @@
 | <a id="pianeti"></a>[I pianeti e il viaggio](architettura/pianeti.md) | `src/kernel/planets.ts`, `src/render/planet.ts`, `src/kernel/relief.ts` |
 | <a id="rilievo"></a>[Il rilievo](architettura/rilievo.md) | `src/kernel/relief.ts`, `src/kernel/dive.ts` |
 | <a id="rete"></a>[La rete e le enclavi (la regola 10 dei gradini)](architettura/rete.md) | `src/kernel/network.ts`, `src/kernel/kernel.ts`, `src/kernel/npc/places.ts` |
-| <a id="acqua"></a>[L'acqua che scorre](architettura/acqua.md) | `src/kernel/water.ts` |
+| <a id="acqua"></a>[L'acqua che scorre](architettura/acqua.md) | `src/kernel/water.ts`, `src/kernel/currents.ts`, `src/kernel/automata.ts` |
 | <a id="automi"></a>[Gli automi cellulari](architettura/automi.md) | `src/kernel/automata.ts`, `src/kernel/wind.ts`, `src/kernel/windborne.ts`, `src/kernel/agents/physicist.ts`, `src/kernel/nature.ts`, `src/render/smoke.ts`, `src/render/windborne.ts` |
 | <a id="lotti"></a>[Lotti e strutture, scale e piani](architettura/lotti.md) | `src/kernel/layout.ts`, `src/kernel/forms.ts` |
 | <a id="strutture-modulari"></a>[Le strutture modulari: il set strutturale e il complesso](architettura/strutture-modulari.md) | `src/kernel/bricks.ts`, `src/kernel/brickfabric.ts`, `src/kernel/brickproof.ts`, `src/kernel/complex.ts`, `src/kernel/complexpasses.ts`, `src/kernel/complexinterior.ts`, `src/kernel/complexprops.ts`, `src/kernel/complexunder.ts`, `src/kernel/undernet.ts`, `src/kernel/massing.ts`, `src/kernel/wavewhy.ts`, `tools/bricks/` |
