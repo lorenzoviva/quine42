@@ -3,7 +3,7 @@
 > La fotografia che l'orchestratore riscrive e che chi lo sostituisce legge per prima (`orchestra.md`, punto 7): sotto le 75 righe e i 10 000 caratteri, niente diario.
 > Gli eventi sono in [`orchestrazione.md`](orchestrazione.md).
 
-Aggiornato il 1/12/2026 18:20 CET, epoca 914 (claude). Crediti: vedi `stato`.
+Aggiornato il 1/12/2026 18:40 CET, epoca 914 (claude). Crediti: vedi `stato`.
 
 ## Stato attuale
 
@@ -18,7 +18,7 @@ Aggiornato il 1/12/2026 18:20 CET, epoca 914 (claude). Crediti: vedi `stato`.
 
 - **`T646` integrato** (1/12 08:07, `be60a7fa`, ADR-0326, kernel 0.13.12: i complessi senza interno dello Scenografo si arredano con le regole del kernel per funzione; verificato nel browser offline da soli; non provati multigiocatore e un complesso arredato davvero dallo Scenografo, che costa una `interior.design` per complesso). **`T644` integrato** (1/12 06:39, `5a4bbfa7`, kernel 0.13.11: taglio sopra la testa negli edifici dei complessi, verificato nel browser da soli; multigiocatore solo col test). **`T641` integrato** (1/12 06:05, `dcfaca24`, ADR-0324: `modalita manuale|automatica`, `lancia Txx [--rischio]`, `aspetta`; suite sul base in verifica). **`T640` integrato** (1/12 05:49, kernel 0.13.10: la generazione ripresa ricarica i luoghi fatti prima, `Kernel.reloadPlanned`; prova offline su copia di neapolis ok; `tests/coefficients.test.ts` rosso solo sotto carico, da solo verde). Restano da fare: il generico `structure` per `setting` (serve ADR, task a sé da proporre) e la rigenerazione di neapolis (crediti API, decide l’autore). `T646` e `T645` ora sbloccati da T640.
 - **`T642` integrato** (1/12 07:13, ADR-0325: prova del grafo del codice fino al 22/12, sorteggio a metà dei task di codice). `pipeline.mjs grafo installa` **fatto** (1/12 18:20, sì dell’autore): graphify 0.9.110 in `H:/projects/rune-graphify/venv`.
-- **`T645` fatto** (props dei complessi: niente voxel del tassello, varianti col seme, antenna solo sugli alti, offline vuoti; browser ok su copia di neapolis, varianti vestite non viste) ma **`integra` in conflitto** in AGENTS.md con T646 (stesso ADR-0326 e kernel 0.13.12): **`T647`** (p1, claude) lo integra con ADR nuovo e kernel 0.13.13: **ora pronto** (la sua dipendenza da T645 lo bloccava, tolta il 1/12). Poi `integra T647` e `integra T645`.
+- **`T647` e `T645` integrati** (1/12 18:39, `5d94b8de`, `3cbcafe8`): props dei complessi a posteriori, ADR-0327, kernel 0.13.13, `COMPLEX_VERSION` 8; suite 4897 verde e typecheck verde nel task; il browser di T645 non ripetuto dopo il merge (varianti vestite mai viste: neapolis non ha modelli di prop).
 
 ## Attese dall'autore
 
