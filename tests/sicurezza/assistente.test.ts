@@ -95,8 +95,10 @@ describe('V-053 l’assistente dell’editor', () => {
       });
       expect(r.status).toBe(200);
       const sent = s.calls[0].body;
-      expect(Object.keys(sent).sort()).toEqual(['max_tokens', 'messages', 'model', 'provider', 'response_format']);
+      expect(Object.keys(sent).sort()).toEqual(['max_tokens', 'messages', 'model', 'provider', 'reasoning', 'response_format']);
       expect(sent.model).toBe('google/gemini-3.8-flash');
+      // The reasoning is the server's (T631: low for Gemini), never the client's.
+      expect(sent.reasoning).toEqual({ effort: 'low', exclude: true });
       expect(sent.max_tokens).toBe(ASSISTANT_MAX_TOKENS);
       expect(sent.provider).toEqual({ require_parameters: true, data_collection: 'deny', zdr: true });
       expect(sent.messages).toHaveLength(2);

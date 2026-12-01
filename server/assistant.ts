@@ -77,6 +77,20 @@ export function assistantSystem(prompts: FileMap, r: Pick<AssistantRequest, 'cla
 
 const SCHEMA = ASSISTANT_ANSWER_SCHEMA as unknown as Schema;
 
+/**
+ * The reasoning of Gemini on a question (T631, the paid trial of the study's § 6): low. At the model's default Gemini 3.8 Flash thought ≈ 7 900
+ * tokens on a question that asks for edits, the answer stopped at the ceiling (`ASSISTANT_MAX_TOKENS`, which counts the thoughts) and came cut,
+ * with no edits; low it answers whole, sooner and for less. Claude answers without reasoning on both ways (none is asked).
+ */
+export const ASSISTANT_THINKING = 'low';
+
+/**
+ * The photo on Google's direct way (way B): at low resolution, ≈ 260 tokens instead of ≈ 1 080 (T631: the barrel 252 against 1 073, the oak 270
+ * against 1 080, the forge 256 against 1 089), and the same answers: the photo 3/4 is in flat tints, and the edits come from the code. On
+ * OpenRouter the resolution is not chosen (study § 5): there the photo goes at Google's default.
+ */
+export const ASSISTANT_MEDIA_RESOLUTION = 'MEDIA_RESOLUTION_LOW';
+
 /** The body for OpenRouter's chat: the model's id on its list, the system with the marks of the cache where it caches only what is marked, zero retention. */
 export function openRouterAssistantBody(r: AssistantRequest, system: string): string | undefined {
   const id = openRouterId(r.model);
@@ -90,6 +104,7 @@ export function openRouterAssistantBody(r: AssistantRequest, system: string): st
     ],
     response_format: { type: 'json_schema', json_schema: { name: 'assistant', strict: false, schema: toJsonSchema(SCHEMA) } },
     max_tokens: ASSISTANT_MAX_TOKENS,
+    ...(r.model.startsWith('gemini-') ? { reasoning: { effort: ASSISTANT_THINKING, exclude: true } } : {}),
     provider: { zdr: true },
   });
 }
@@ -100,7 +115,7 @@ export function geminiAssistantBody(r: AssistantRequest, system: string): string
   return JSON.stringify({
     systemInstruction: { parts: [{ text: system }] },
     contents: [{ role: 'user', parts: [{ text: assistantPrompt(r) }, ...(photo ? [{ inlineData: { mimeType: photo[1], data: photo[2] } }] : [])] }],
-    generationConfig: { responseMimeType: 'application/json', responseSchema: SCHEMA, maxOutputTokens: ASSISTANT_MAX_TOKENS },
+    generationConfig: { responseMimeType: 'application/json', responseSchema: SCHEMA, maxOutputTokens: ASSISTANT_MAX_TOKENS, thinkingConfig: { thinkingLevel: ASSISTANT_THINKING }, ...(photo ? { mediaResolution: ASSISTANT_MEDIA_RESOLUTION } : {}) },
   });
 }
 

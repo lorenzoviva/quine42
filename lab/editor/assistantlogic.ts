@@ -50,8 +50,18 @@ export const architectFor = (cls: string, size?: SizeTier): boolean => {
 export const systemTokens = (provider: AssistantProvider, cls: string, size?: SizeTier): number =>
   SYSTEM_TOKENS[provider].core + (architectFor(cls, size) ? SYSTEM_TOKENS[provider].architect : SYSTEM_TOKENS[provider].section);
 
-/** The tokens an answer is expected to write (study § 6): 2 000 for a small model, 3 000 for a structure (explanation and edits). */
-export const expectedOutput = (cls: string, size?: SizeTier): number => (architectFor(cls, size) || cls === 'structure' ? 3000 : 2000);
+/**
+ * The tokens an answer is expected to write, by provider, for a small model and for a structure: measured in the paid trial (T631, study § 15).
+ * Gemini 3.8 Flash at low reasoning wrote 80-610 tokens (a few edits and their words), Claude 900-1 650 for edits and up to 3 750 for a long
+ * explanation of a structure; the study's 2 000 and 3 000 had the price before sending at twice what Flash cost.
+ */
+export const EXPECTED_OUTPUT: Readonly<Record<AssistantProvider, { small: number; structure: number }>> = {
+  gemini: { small: 600, structure: 600 },
+  claude: { small: 1500, structure: 2500 },
+};
+
+export const expectedOutput = (provider: AssistantProvider, cls: string, size?: SizeTier): number =>
+  architectFor(cls, size) || cls === 'structure' ? EXPECTED_OUTPUT[provider].structure : EXPECTED_OUTPUT[provider].small;
 
 /** Dollars of so many tokens in and out on a model, at the date's price; undefined for a model without a price. */
 export function usdOf(model: string, input: number, output: number, date?: string): number | undefined {
@@ -72,7 +82,7 @@ export interface QuestionEstimate {
 export function estimateQuestion(model: AssistantModel, tokens: QuestionTokens, cls: string, size?: SizeTier, date?: string): QuestionEstimate {
   const system = systemTokens(tokens.provider, cls, size);
   const input = tokens.total + system;
-  const output = expectedOutput(cls, size);
+  const output = expectedOutput(tokens.provider, cls, size);
   const usd = usdOf(model, input, output, date);
   const most = usdOf(model, input, ASSISTANT_MAX_TOKENS, date);
   return { input, system, output, ...(usd !== undefined ? { usd } : {}), ...(most !== undefined ? { most } : {}) };

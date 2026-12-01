@@ -18,6 +18,7 @@ import {
   defaultChecks,
   estimateQuestion,
   expectedOutput,
+  EXPECTED_OUTPUT,
   modelOr,
   readReply,
   systemTokens,
@@ -53,8 +54,12 @@ describe('il pannello dell’assistente: il prezzo prima di mandare', () => {
     expect(architectFor('non-una-classe')).toBe(false);
     expect(systemTokens('gemini', 'furniture')).toBe(SYSTEM_TOKENS.gemini.core + SYSTEM_TOKENS.gemini.section);
     expect(systemTokens('claude', 'structure')).toBe(SYSTEM_TOKENS.claude.core + SYSTEM_TOKENS.claude.architect);
-    expect(expectedOutput('furniture')).toBe(2000);
-    expect(expectedOutput('structure')).toBe(3000);
+    // Le uscite misurate nella prova pagata (T631): Flash scrive poco, Claude di più, una struttura di più su Claude.
+    expect(expectedOutput('gemini', 'furniture')).toBe(EXPECTED_OUTPUT.gemini.small);
+    expect(expectedOutput('claude', 'furniture')).toBe(EXPECTED_OUTPUT.claude.small);
+    expect(expectedOutput('claude', 'structure')).toBe(EXPECTED_OUTPUT.claude.structure);
+    expect(EXPECTED_OUTPUT.claude.structure).toBeGreaterThan(EXPECTED_OUTPUT.claude.small);
+    expect(EXPECTED_OUTPUT.gemini.small).toBeLessThan(EXPECTED_OUTPUT.claude.small);
   });
 
   it('il prezzo è quello dell’elenco alla data: il barile del § 6 su Flash sta vicino a 1,5 centesimi', () => {
@@ -73,8 +78,8 @@ describe('il pannello dell’assistente: il prezzo prima di mandare', () => {
     const e = estimateQuestion('gemini-3.8-flash', t, 'furniture', undefined, '2026-12-01');
     expect(e.system).toBe(systemTokens('gemini', 'furniture'));
     expect(e.input).toBe(t.total + e.system);
-    expect(e.output).toBe(2000);
-    expect(e.usd).toBeCloseTo(usdOf('gemini-3.8-flash', e.input, 2000, '2026-12-01')!, 10);
+    expect(e.output).toBe(EXPECTED_OUTPUT.gemini.small);
+    expect(e.usd).toBeCloseTo(usdOf('gemini-3.8-flash', e.input, EXPECTED_OUTPUT.gemini.small, '2026-12-01')!, 10);
     expect(e.most).toBeCloseTo(usdOf('gemini-3.8-flash', e.input, ASSISTANT_MAX_TOKENS, '2026-12-01')!, 10);
     expect(e.most!).toBeGreaterThan(e.usd!);
     // Lo stesso su Opus costa di più, e su Claude il sistema è più grande.
