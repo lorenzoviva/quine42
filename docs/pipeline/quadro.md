@@ -3,7 +3,7 @@
 > La fotografia che l'orchestratore riscrive e che chi lo sostituisce legge per prima (`orchestra.md`, punto 7): sotto le 75 righe e i 10 000 caratteri, niente diario.
 > Gli eventi sono in [`orchestrazione.md`](orchestrazione.md).
 
-Aggiornato il 1/12/2026 06:40 CET, epoca 908 (claude). Crediti: vedi `stato`.
+Aggiornato il 1/12/2026 07:14 CET, epoca 909 (claude). Crediti: vedi `stato`.
 
 ## Stato attuale
 
@@ -17,11 +17,13 @@ Aggiornato il 1/12/2026 06:40 CET, epoca 908 (claude). Crediti: vedi `stato`.
 ## Pronti e priorità
 
 - **`T644` integrato** (1/12 06:39, `5a4bbfa7`, kernel 0.13.11: taglio sopra la testa negli edifici dei complessi, verificato nel browser da soli; multigiocatore solo col test). **`T641` integrato** (1/12 06:05, `dcfaca24`, ADR-0324: `modalita manuale|automatica`, `lancia Txx [--rischio]`, `aspetta`; suite sul base in verifica). **`T640` integrato** (1/12 05:49, kernel 0.13.10: la generazione ripresa ricarica i luoghi fatti prima, `Kernel.reloadPlanned`; prova offline su copia di neapolis ok; `tests/coefficients.test.ts` rosso solo sotto carico, da solo verde). Restano da fare: il generico `structure` per `setting` (serve ADR, task a sé da proporre) e la rigenerazione di neapolis (crediti API, decide l’autore). `T646` e `T645` ora sbloccati da T640.
-- **In corso:** `T642` (graphify nel flusso). **Pronti su `claude`:** `T646` (p2, mobili negli edifici dei complessi, browser, sbloccato da T644), `T645` (p2, props dei complessi), `T483` (p4, browser).
+- **`T642` integrato** (1/12 07:13, ADR-0325: prova del grafo del codice fino al 22/12, sorteggio a metà dei task di codice). Manca `pipeline.mjs grafo installa` (installa graphify al percorso stabile): finché manca i sorteggiati restano `fuori`; chiesto all’autore.
+- **In corso:** `T646` (p2, mobili negli edifici dei complessi, browser). **Pronti su `claude`:** `T645` (p2, props dei complessi), `T483` (p4, browser).
 
 ## Attese dall'autore
 
 - **Generatore:** spento; riaccenderlo (`generatore accendi`) solo quando l’autore ricarica i crediti API (restano orichalcum, sidera, aurora con `--porta`).
+- **Grafo (T642):** sì/no a `pipeline.mjs grafo installa` sulla macchina.
 - **Approvazioni pendenti:** `T369`, `T629` (A4 assistente editor, ora sbloccato), poi `T630`-`T631`.
 - **Neapolis al centro:** proposta all’autore una verifica nel browser offline delle casette col tetto rosso (forse la casa di ripiego del seme); aspetta il suo sì.
 - **Aperte a lungo termine:** D3.4 (Fase VI), `T45f` (`domande/T45f.md`), V1-V12 di D35 prima del lancio.
@@ -37,5 +39,5 @@ Aggiornato il 1/12/2026 06:40 CET, epoca 908 (claude). Crediti: vedi `stato`.
 
 ## Ultime 2 epoche
 
-- **901 (claude):** pianificato e approvato `T646` (niente mobili negli edifici dei complessi, richiesta dell’autore).
 - **908 (claude):** `T644` integrato; T646 sbloccato.
+- **909 (claude):** `T642` integrato; T646 lanciato.
