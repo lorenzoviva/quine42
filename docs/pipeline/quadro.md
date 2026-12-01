@@ -11,18 +11,18 @@ Aggiornato il 1/12/2026 02:35 CET, epoca 902 (claude). Crediti: vedi `stato`.
 - **Rigenerazione dal seme (autore 30/11):** generatore **spento dall’autore** (1/12, crediti API Anthropic esauriti: 74,13 $ / 86,01 $ a novembre); **`orichalcum` in errore** (lock già rimosso); **`sidera` in errore** fino alle **05:22 CET** (Genesi fallita); **`aurora` in errore** fino alle **05:24 CET** (Genesi fallita, 0 % speso). Tutti con `--porta <nome>-012`.
 - **Step 44 (MJ, strutture modulari e sottosuolo):** A1, catena M e catena U (incluso `T635` U3b, ADR-0321, `COMPLEX_VERSION` 7) **tutte integrate**. Manca la prova nel browser del sottosuolo dei complessi.
 - **Terreno 3D e copertura (step 45):** C1-C10 e `T604` integrati; **`T481` (immergersi, ADR-0323, kernel 0.13.8, V-055) integrato** e verificato nel browser; pronto `T483` (p4).
-- **Assistente editor (A1-A6, D/T521 chiusa):** `T627` (A2) e **`T626`** (A1, `POST /api/assistant`, **ADR-0322**) integrati; `T628` (A3) sbloccato e in attesa di approvazione, con `T629`-`T631` (A4-A6) a cascata.
+- **Assistente editor (A1-A6, D/T521 chiusa):** `T627` (A2) e **`T626`** (A1, `POST /api/assistant`, **ADR-0322**) integrati; `T628` (A3, allegati) integrato; `T629` (A4) da approvare, `T630`-`T631` a cascata.
 - **Fasi e piattaforma:** Fase I/II in corso (`T510`-`T514` integrati); via diretta Anthropic (`T585`, `T587`) integrata; Fase IV open beta preparata (`T45f` su VM); acqua/spazio (step 37): restano `T444`, `T450`.
 
 ## Pronti e priorità
 
-- **In corso:** `T628` (A3 assistente). Da integrare: nulla. `T643` integrato: la suite intera è verde (4853 passati); ADR-0322 riga 70 dice ancora «403 finché T627» (gli ADR non si riscrivono).
+- **In corso:** nulla (T628, A3 assistente, integrato 1/12; `T629` A4 aspetta l’approvazione). Da integrare: nulla. `T643` integrato: la suite intera è verde (4853 passati); ADR-0322 riga 70 dice ancora «403 finché T627» (gli ADR non si riscrivono).
 - **Pronti su `claude`:** `T644` (p2, il taglio del tetto negli edifici dei complessi di neapolis, browser), `T646` (p2, i mobili mancanti negli edifici dei complessi, browser), `T645` (p2, props dei complessi sostituiti a posteriori: panni, lavatoio, antenna o niente; la WFC resta; browser), `T641` (p1, modalità manuale dell’orchestratore, richiesta dell’autore 1/12), `T640` (approvato), `T483` (p4, browser); poi `T642` (graphify nel flusso, 1B+2A, dopo T641).
 
 ## Attese dall'autore
 
 - **Generatore:** spento; riaccenderlo (`generatore accendi`) solo quando l’autore ricarica i crediti API (restano orichalcum, sidera, aurora con `--porta`).
-- **Approvazioni pendenti:** `T369`, `T629`-`T631` (A4-A6 assistente editor, dopo `T628`).
+- **Approvazioni pendenti:** `T369`, `T629` (A4 assistente editor, ora sbloccato), poi `T630`-`T631`.
 - **Neapolis al centro:** proposta all’autore una verifica nel browser offline delle casette col tetto rosso (forse la casa di ripiego del seme); aspetta il suo sì.
 - **Aperte a lungo termine:** D3.4 (Fase VI), `T45f` (`domande/T45f.md`), V1-V12 di D35 prima del lancio.
 
