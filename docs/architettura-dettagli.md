@@ -41,7 +41,7 @@
 | <a id="mondo3d"></a>[Il mondo in 3D, bozze di prova, mappa, voxel luminosi](architettura/mondo3d.md) | `src/render/`, `src/kernel/layout.ts` |
 | <a id="markovjunior-modelli"></a>[MarkovJunior, i modelli, la cache delle forme](architettura/markovjunior-modelli.md) | `src/mj/`, `src/kernel/forms.ts`, `src/kernel/modeldirector.ts`, `src/render/worker.ts`, `lab/` |
 | <a id="suono"></a>[Il suono](architettura/suono.md) | `src/mj/sound.ts`, `src/mj/synth.ts`, `src/audio/`, `universe/models/suono-*.xml` |
-| <a id="assistente"></a>[L'assistente dell'editor MarkovJunior](architettura/assistente.md) | `server/assistant.ts`, `server/assistantSeed.ts`, `src/mj/assistant.ts`, `universe/prompts/agents/sculptor/editor.md` |
+| <a id="assistente"></a>[L'assistente dell'editor MarkovJunior](architettura/assistente.md) | `server/assistant.ts`, `server/assistantSeed.ts`, `src/mj/assistant.ts`, `src/mj/assistantAttachments.ts`, `lab/editor/attachworker.ts`, `universe/prompts/agents/sculptor/editor.md` |
 | <a id="fisica"></a>[La fisica rimodellabile e la natura del mondo](architettura/fisica.md) | `src/kernel/nature.ts`, `src/kernel/agents/genesis.ts`, `src/kernel/migrations.ts` |
 | <a id="veicoli"></a>[Il veicolo](architettura/veicoli.md) | `src/kernel/vehicle.ts`, `src/kernel/vehicleclaim.ts`, `src/mj/vessel.ts`, `src/kernel/kernel.ts` |
 | <a id="portato"></a>[Portato da](architettura/portato.md) | `src/kernel/carrier.ts`, `src/kernel/kernel.ts`, `src/session/thin.ts`, `src/render/entities.ts` |

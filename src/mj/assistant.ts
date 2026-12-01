@@ -67,7 +67,7 @@ export interface AssistantState {
   chain: number[];
   last?: { step: number; node: number; cells: number; box?: AssistantBox; changes: Record<string, number>; rules: number[] };
   nodes: AssistantNode[];
-  breakpoints: number[];
+  breakpoints?: number[];
   semantics: Semantics;
   matches?: { node: number; step: number; fits: number[]; changes: number[]; matches: number; perRule: number[]; expected: number; ceiling: boolean; spent: boolean };
 }
@@ -81,28 +81,29 @@ export interface AssistantBox {
   z1: number;
 }
 
+/** A node of the state: the fields of `DebugNode`, or those of `CompactNode` (T628: what is not said stays unsaid, never a default). */
 export interface AssistantNode {
   id: number;
   parent?: number;
-  depth: number;
-  type: string;
+  depth?: number;
+  type?: string;
   name: string;
   line: number;
-  end: number;
+  end?: number;
   file?: string;
   fileLine?: number;
   rules?: number[];
   limit?: number;
   inPieces?: boolean;
-  runs: number;
-  cells: number;
-  first: number;
-  last: number;
+  runs?: number;
+  cells?: number;
+  first?: number;
+  last?: number;
   fired?: number[];
-  changes: Record<string, number>;
+  changes?: Record<string, number>;
   box?: AssistantBox;
   count?: number;
-  entries: number;
+  entries?: number;
   note?: string;
 }
 
@@ -188,35 +189,38 @@ function node(v: unknown): AssistantNode | undefined {
   if (!isObject(v)) return undefined;
   const id = int(v.id);
   if (id === undefined) return undefined;
-  const type = typeof v.type === 'string' && /^[a-z]{1,16}$/.test(v.type) ? v.type : 'node';
+  const type = typeof v.type === 'string' && /^[a-z]{1,16}$/.test(v.type) ? v.type : undefined;
   const opt = <T>(k: string, val: T | undefined) => (val !== undefined ? { [k]: val } : {});
   return {
     id,
     ...opt('parent', int(v.parent)),
-    depth: int(v.depth) ?? 0,
-    type,
+    ...opt('depth', int(v.depth)),
+    ...opt('type', type),
     name: words(v.name, 200) ?? '',
     line: int(v.line) ?? 0,
-    end: int(v.end) ?? 0,
+    ...opt('end', int(v.end)),
     ...opt('file', words(v.file, 200)),
     ...opt('fileLine', int(v.fileLine)),
     ...(Array.isArray(v.rules) ? { rules: ints(v.rules, 256) } : {}),
     ...opt('limit', int(v.limit)),
     ...(v.inPieces === true ? { inPieces: true } : {}),
-    runs: int(v.runs) ?? 0,
-    cells: int(v.cells) ?? 0,
-    first: int(v.first) ?? 0,
-    last: int(v.last) ?? 0,
+    ...opt('runs', int(v.runs)),
+    ...opt('cells', int(v.cells)),
+    ...opt('first', int(v.first)),
+    ...opt('last', int(v.last)),
     ...(Array.isArray(v.fired) ? { fired: ints(v.fired, 256) } : {}),
-    changes: changes(v.changes),
+    ...(isObject(v.changes) ? { changes: changes(v.changes) } : {}),
     ...opt('box', box(v.box)),
     ...opt('count', int(v.count)),
-    entries: int(v.entries) ?? 0,
+    ...opt('entries', int(v.entries)),
     ...opt('note', words(v.note, 300)),
   };
 }
 
-/** The debugger's state made again from its fields (`DebugState`, `DebugMatches`): anything else in it is dropped. */
+/**
+ * The debugger's state made again from its fields (`DebugState`, `DebugMatches`): anything else in it is dropped. A field of a node that is
+ * not said stays unsaid (the editor sends `compactState`, T628: a node that never acted is only its line and its name).
+ */
 export function cleanState(v: unknown): AssistantState | undefined {
   if (!isObject(v)) return undefined;
   const size = Array.isArray(v.size) && v.size.length === 3 ? ints(v.size, 3) : [];
@@ -240,7 +244,7 @@ export function cleanState(v: unknown): AssistantState | undefined {
     chain: ints(v.chain, 64),
     ...(last ? { last } : {}),
     nodes: (Array.isArray(v.nodes) ? v.nodes.slice(0, 4096) : []).map(node).filter((n): n is AssistantNode => !!n),
-    breakpoints: ints(v.breakpoints, 256),
+    ...(Array.isArray(v.breakpoints) ? { breakpoints: ints(v.breakpoints, 256) } : {}),
     semantics: v.semantics === 'mj' ? 'mj' : 'ours',
     ...(matches ? { matches } : {}),
   };

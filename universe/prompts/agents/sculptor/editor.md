@@ -16,6 +16,8 @@ Under the question, each attachment under its title; only those the player chose
   - `nodes`, in the order of the XML from 1: `type`, `name` (one line for it), `line` and `end` (its lines in the program), `rules` (the line
     of each rule), `limit` (its `steps`), `runs` (steps it made), `cells`, `first` and `last` (the step of its first and last action, 0
     before the first), `fired` (applications per rule), `changes`, `box`, `count` (its steps since it last started again), `entries`, `note`;
+  - the state is usually cut: a node that never acted has only `id`, `line` and `name` (and its `limit`); one that acted adds what it did;
+    a field that is not there is empty, not unknown. A very large state keeps only the nodes that acted last and those of the `chain`;
   - `breakpoints` (lines), `semantics`, and `matches` when the player looked at a node: per rule where its input fits (`fits`) and where it
     would change something (`changes`), `matches` (what the node chooses from), `expected` replacements if it went now (`ceiling`: at most),
     `spent` (it would not act).

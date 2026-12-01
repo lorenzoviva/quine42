@@ -7865,7 +7865,7 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Dipende da: —
 - Esito: Sonnet 5.5 e Haiku 5.5 in `OPENROUTER_MODELS` (versioni fisse lette il 30/11, niente temperatura, `cacheSystem`, `maxTokens` 32 000), prezzi di Anthropic confermati su OpenRouter in `prices.ts`, non nella lobby; ritenzione zero solo su Vertex e Bedrock, nessun parametro per la risoluzione delle immagini; test `tests/sonnet-haiku-openrouter.test.ts`, studio e `gemini.md` aggiornati, kernel 0.13.7; suite intera e typecheck verdi; sicurezza: nessuna superficie nuova. Non provati con chiamate: l'instradamento con `zdr` e il costo vero delle immagini su OpenRouter (A6).
 
-### T628 · A3 Gli allegati dell'assistente, puri — `da fare`
+### T628 · A3 Gli allegati dell'assistente, puri — `fatto` (`95e0dd90`)
 - Pipeline: claude · sforzo high · stima 2.5% · approvato · priorità 3
 - Contesto: D/T521 chiusa dall'autore il 30/11 con tutti i consigli (`domande/T521.md`): 1A solo la chiave OpenRouter del giocatore (da soli sul PC anche le chiavi dell'autore), niente A7 per ora, la via B (crediti del sito) quando i pagamenti saranno accesi; 2A Flash predefinito, Opus forte, Sonnet e Haiku aggiunti; 3A codice in testo + foto 3/4, niente cattura della pagina; 4A sostituzioni in un diff a pezzi, compilate prima; 5A il codice di adesso + domanda e spiegazione di prima. Studio `docs/design/assistente-editor.md` (§ 3-12); nasce da T521: `dossier T521`.
 - Cosa fare: la riga A3 del § 12: `compactState` nel debugger (lo stato ridotto ai nodi che hanno agito), la foto 3/4 e i voxel di un passo nei worker (mai sul thread della pagina, al più 1024 px; § 10), la porzione (selezione o nodo), i token stimati per fornitore coi rapporti del § 5, il corpo della richiesta coi titoli del § 7 e la memoria della domanda di prima (5A).
@@ -7873,6 +7873,7 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Browser: no.
 - Quando è fatto: gli allegati e il corpo della richiesta come funzioni pure provate; suite e typecheck verdi.
 - Dipende da: T626
+- Esito: `compactState` nel debugger (nodi con riga e nome, i numeri solo per chi ha agito, oltre 64 KiB catena e ultimi nodi) e `cleanState` che lo prende senza valori predefiniti; `src/mj/assistantAttachments.ts` puro (foto 3/4 a 1024/384 px entro 1 MiB, voxel entro 64 KiB, porzione da selezione o nodo, token per fornitore coi rapporti del § 5, `assistantBody` che la rotta accetta così com'è, `assistantPreview` coi titoli, `previousOf`); `attach` nel worker del debugger e `lab/editor/attachworker.ts`; `halved` in `src/mj/photo.ts` (kernel 0.13.9); test `tests/assistente-allegati.test.ts` (16 verdi) e V-053 esteso ai moduli nuovi; typecheck verde; suite intera col vitest del progetto: restano rossi solo i due di `tests/assistente.test.ts` già noti (T639), uno di `abbonamenti-api` legato alla data (1° dicembre) e `rientro.test.ts`, verde da solo. Non provato: i worker nel browser (li collega A4); i rapporti dei token sono le misure del 29/11, non contate di nuovo dai fornitori.
 
 ### T629 · A4 Il pannello dell'assistente nell'editor MJ — `da fare`
 - Pipeline: claude · sforzo high · stima 3% · priorità 3

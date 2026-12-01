@@ -5,7 +5,7 @@
 
 - **Che cos'è**: nell'editor dei laboratori il giocatore fa una domanda su un programma MarkovJunior e allega ciò che sceglie (il programma o
   una parte, la foto 3/4, lo stato del debugger, i voxel, l'errore); un modello risponde con una spiegazione e con sostituzioni nel testo, che
-  il giocatore accetta o scarta. Oggi c'è la rotta (T626, A1); il pannello, gli allegati e il diff sono i task A3-A5 della catena di T521.
+  il giocatore accetta o scarta. Oggi ci sono la rotta (T626, A1) e gli allegati (T628, A3); il pannello e il diff sono i task A4-A5 della catena di T521.
 - **La rotta** `POST /api/assistant` (`server/assistant.ts`: `assistantHandler` nel server di produzione, `assistantRoute` nel plugin di Vite):
   solo con l'interruttore `laboratori` (`site/beta.json`; spento, 404 anche ai sottopercorsi), poi `gate`, un account (senza account, da questa
   macchina, il viandante detto o `me`), solo POST e JSON; nel server di produzione fra le rotte pesanti (`HEAVY`). Un mondo non la chiama.
@@ -32,6 +32,20 @@
   replace}` con `find` non vuoto, `program` solo se il programma è allegato intero e sotto `WHOLE_PROGRAM_TOKENS` (4 000) token stimati; ciò che
   non è JSON è una spiegazione senza modifiche. La rotta dice `{ ok, via: 'own' | 'author', model, usd?, say, edits, program }`, il costo da ciò
   che il fornitore ha detto (`answerText`); un rifiuto a monte con parole sue. Né domanda né risposta restano sul server.
+- **Gli allegati** (T628, A3; `src/mj/assistantAttachments.ts`, puro): l'editor li fa entro i tetti della rotta, così lei non rifiuta mai ciò
+  che l'editor ha costruito. `assistantPhoto` (la vista davanti a cartone sul fondo dell'Artista, da 1 a 6 pixel per voxel, poi ridotta finché
+  il lato più lungo non sta in `PHOTO_SIDE`, 1 024 per Gemini e 384 per Claude, che conta l'area, e il PNG nel megabyte) e `assistantVoxels`
+  (`viewsText`, meno sezioni e poi più stretto entro 64 KiB) si fanno in un worker: quello del debugger per la griglia del suo passo
+  (`attach` di `lab/editor/debugworker.ts`), `lab/editor/attachworker.ts` per la griglia della corsa sullo schermo. La porzione:
+  `selectionPart` (la selezione a righe intere), `nodePart` (il nodo dalla sua riga alla fine del suo elemento), `linesPart` (64 KiB). Lo stato:
+  `compactState` del debugger (ogni nodo con riga e nome, i numeri solo per chi ha agito, niente campi vuoti; oltre i 64 KiB restano la catena
+  e i nodi che hanno agito per ultimi), e `cleanState` lo prende così com'è, senza riempirlo di valori predefiniti. La memoria: `previousOf`,
+  la domanda e la spiegazione di prima, mai i suoi allegati. `assistantBody` fa il corpo (con le note di ciò che ha tagliato o lasciato, e se
+  la rotta lo prende; oltre i 2 MiB lascia gli allegati nell'ordine di `ATTACHMENTS`, i voxel per primi), `assistantPreview` il testo coi
+  titoli come lo scrive la rotta. I token (`questionTokens`): ogni testo con `estimateTokens` diviso per il rapporto misurato del fornitore e
+  della forma (`TOKEN_RATIOS`: il programma 2,0 su Gemini e 1,55 su Claude, lo stato 2,0 e 1,62, i voxel 1,95 e 1,15, le parole 1,85 e
+  1,39; ogni allegato dello studio entro −30 % e +50 % del conto), le immagini 1 090 token su Gemini e l'area / 750 su Claude. Il pannello
+  (A4) li userà; oggi nessuna pagina li chiama.
 - **I laboratori restano senza adattatori**: nelle pagine solo una `fetch`; il test di V-053 segue le importazioni statiche delle tre pagine e
   di `src/mj/assistant.ts` e non trova né `server/` né gli adattatori di `src/kernel/ai/`.
 - **Sicurezza**: V-053 nel [registro](../sicurezza/registro.md) (la rotta, chiusa con i suoi test) e V-054 (ciò che il modello risponde, fino

@@ -14,7 +14,7 @@ import { boxOf, classOf, CLASSES, densityFor, DWELLING, groundJoined, growsByRul
 import { Mj3Error, type PaletteEntry, type RunResult, type Vec3 } from '../../mj/engine';
 import { compileMjx, hasMapIn, mapsBackToBox, mjxIncludes, type MjxFiles, type MjxModel } from '../../mj/model';
 import { MJ_PALETTE } from '../../mj/palette';
-import { cartoonRender, render, sheet, type Picture, type RenderOptions } from '../../mj/photo';
+import { cartoonRender, halved, render, sheet, type RenderOptions } from '../../mj/photo';
 import { pngDataUrl } from '../../mj/png';
 import { act, ACT_MS, ACT_STEPS, runMjx } from '../../mj/run';
 import { MODEL_STEPS, StallWatch, unfinished } from '../../mj/stall';
@@ -984,17 +984,8 @@ export function views(c: Checked): string {
 /** The bytes of the data URL of the sheet the Artist looks at: half the body a gate takes (`MAX_BODY`), the rest for the prompt. */
 export const VIEW_BYTES = 1024 * 1024;
 
-/** A picture at half its size, every pixel the mean of the four it stands for. */
-export function halved(p: Picture): Picture {
-  const w = p.w >> 1, h = p.h >> 1;
-  const data = new Uint8ClampedArray(w * h * 4);
-  for (let y = 0; y < h; y++)
-    for (let x = 0; x < w; x++) {
-      const a = ((2 * y) * p.w + 2 * x) * 4, b = a + p.w * 4;
-      for (let c = 0; c < 4; c++) data[(y * w + x) * 4 + c] = (p.data[a + c] + p.data[a + 4 + c] + p.data[b + c] + p.data[b + 4 + c] + 2) >> 2;
-    }
-  return { w, h, data };
-}
+/** A picture at half its size (moved to the photographs, T628: the editor's assistant halves its photo too). */
+export { halved };
 
 export function describe(req: SculptRequest, cls: AssetClass): string {
   const box = boxOf(cls, req.taglia);
