@@ -14,6 +14,9 @@
   della settimana (riletto a ogni passo, misurato da `/usage`) stanno in `universes/.generation/<nome>.json`; il comando non parte su un universo con
   un mondo acceso (`universes/.running/`, `server/generation.ts`) e un mondo non si accende su un universo che si genera. Un universo di un'altra `X.Y` del kernel non si genera.
   Un passo che finisce in errore si conta nel progresso (`tries`) e dopo `MAX_STEP_TRIES` (3) giri si lascia, così una cosa che non viene non ferma il resto (T411).
+  Una generazione ripresa in un altro processo (T640) non ha in memoria i luoghi fatti prima: prima dei modelli e prima degli interni li ricarica dai
+  loro piani (`Kernel.reloadPlanned`, senza chiamate: niente richieste del luogo al Concilio, mai un luogo nuovo), così `missing(true)` vede le case
+  comuni, le strutture e i props dei complessi dei loro lotti e `furnishing.missing()` i loro edifici.
 
   **Le carte di prima nella rigenerazione dal seme** (ADR-0319, T638): `npm run genera -- <universo> --porta <vecchio>[,<vecchio>…] [--voto 6] [--porta-max n] [--prova]`
   porta in un universo nato dal seme, dopo la nascita e prima della Genesi, le carte migliori degli universi di prima (cartelle di `--universi`, es.
