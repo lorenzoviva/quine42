@@ -11,7 +11,10 @@
   decadimento e advezione upwind separata lungo un automa `wind` o `flow`, fino a 10 Hz), `table` (2–16 stati su vicinato di Moore in
   tabelle piatte `Uint8Array` + `Float32Array`, caso da `hash32(seed, worldCellX, worldCellY, step)`), `rules` (programma MarkovJunior XML su
   uno `Stepper` con `Stepper.setCell`, `symmetry="(xy)"` obbligatoria sulla radice, soli nodi `sequence|markov|convolution|prl|all|one`,
-  nessun `<import>`, `WORLD_NODE_LIMITS`, 1–4 passi per passo dell'automa).
+  nessun `<import>`, `WORLD_NODE_LIMITS`, 1–4 passi per passo dell'automa). Da T483 (ADR-0327) `flow` si passa a blocchi di 16 celle che
+  dormono quando sono fermi (`FLOW_BLOCK`, `FLOW_SLEEP`; righe intere quando tutto gira, il passo pieno costa quanto prima), ha i lati chiusi
+  (`FlowField.shut`, `SHUT`), il livello che una cella tiene (`rest`, `seep`) e i sottopassi del passo stabile (`flowSubsteps`: `0,5 × cell /
+  √(g × h)` su `FLOW_LIMITS.stableDepth` 12 caselle, uno ai predefiniti di D3, contati nel carico); il primo `flow` è l'acqua del mondo → `acqua.md`.
 - **Carico statico e ritmo**: al più `MAX_AUTOMATA` (6) automi in `universe.json → nature.automata` (omesso quando vuoto: inerte sugli
   universi esistenti, `water.ts` invariato); carico statico `Σ refCells × hz × steps × NS_PER_CELL / (1e6 × 60) ≤ LOAD_BUDGET_MS` (2,0 ms/tick
   a 60 Hz, rimisurato su D3, mai un tetto a tempo). Avanzamento intero esatto su `TICK_HZ = 60`; il ritmo del mondo (`pace: hold`, ADR-0196)

@@ -46,8 +46,10 @@
 //
 // `--acqua [--universo <nome>] [--foto <cartella>]` (T483, ADR-0327): the world's water as an automaton (the first `flow`, at two cells a tile
 // side). Beside the water nearest the start, the camera at its farthest: the frames with `water.ts` (no automaton), then with the water
-// declared (a commit of the throwaway checkout) at rest (its blocks asleep), then while a channel dug from the water fills, then with every
-// block of the field awake at every step (the full case of D3, the load the budget counts). `kernel: automi` is the automata's tick.
+// declared (a commit of the throwaway checkout) at rest (its blocks asleep), then while a rain on the land beside it runs down into it, then
+// while a channel dug from it fills (only beside water above the sea: the land never goes below it), then with every block of the field awake
+// at every step (the full case of D3, the load the budget counts). `kernel: automi` is the automata's tick. Beside the water nearest the start
+// that is above the sea, else the nearest.
 //
 // `--strade <universo> [--foto <cartella>]` (T509): roads, sidewalks and rails of a universe of `universes/` near its start, as drawn
 // today and with the curb and the aligned rails of lab/terreno-ricco/strade.ts (photos only).
@@ -683,22 +685,27 @@ automi: ${JSON.stringify(auto)}`);
       if (zoom) await page.eval('window.view.zoomTo(15)');
       await sleep(800);
     };
+    // A universe that already has its water as an automaton (a measure before) loses it for the first row, a commit of the throwaway checkout.
+    await page.eval(`(() => { const k = window.quine; if (k.waterId()) k.applyAutomata(k.automataSpecs().filter((s) => s.id !== k.waterId()), "senza l'acqua della misura (T483)"); })()`);
     const shore = await page.eval(`(() => {
       const k = window.quine;
       k.carpet().active = false;
       k.daylight = () => 1;
       const c = k.wandererCarpet();
+      // Water above the sea (a dig beside it goes under its surface: the land never goes below the sea), else the nearest.
+      const above = (x, y) => k.groundAt(x, y) / 0.25 >= k.seaLevel + 2;
       const swim = (x, y) => k.isClearWater(k.tileAt(x, y));
       const land = (x, y) => { const t = k.palette[k.tileAt(x, y) ?? '']; return !!t && t.layer !== 'liquid' && !t.solid && k.chunkAt(x, y)?.stage === 'planned'; };
       let best;
-      for (let r = 2; r < 40 && !best; r++)
-        for (let dy = -r; dy <= r && !best; dy++)
-          for (let dx = -r; dx <= r && !best; dx++) {
-            if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
-            const x = Math.floor(c.x) + dx, y = Math.floor(c.y) + dy;
-            if (!swim(x, y) || k.chunkAt(x, y)?.stage !== 'planned') continue;
-            for (const [ex, ey] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (!best && land(x + ex, y + ey)) best = { x, y, ex, ey };
-          }
+      for (const high of [true, false])
+        for (let r = 2; r < 40 && !best; r++)
+          for (let dy = -r; dy <= r && !best; dy++)
+            for (let dx = -r; dx <= r && !best; dx++) {
+              if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+              const x = Math.floor(c.x) + dx, y = Math.floor(c.y) + dy;
+              if (!swim(x, y) || k.chunkAt(x, y)?.stage !== 'planned' || (high && !above(x, y))) continue;
+              for (const [ex, ey] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (!best && land(x + ex, y + ey)) best = { x, y, ex, ey, surface: k.groundAt(x, y) / 0.25, sea: k.seaLevel };
+            }
       if (!best) return { ok: false };
       // The wanderer on the land beside it.
       const p = k.wandererPos();
@@ -728,13 +735,32 @@ acqua: ${JSON.stringify(shore)}`);
     await sleep(seconds * 1000);
     const rest = await page.eval(field);
     rows.push({ ...summary(`l'automa a riposo (${rest.cells} celle in ${rest.windows} finestre, ${rest.awake} blocchi svegli su ${rest.blocks})`, await page.eval(TAKE)), field: rest });
-    // A channel from the water, ten tiles inland, dug six levels down: the water runs into it.
-    const dug = await page.eval(`(() => {
+    // Rain on the land beside the shore: half a tile of water over 8 × 8 tiles, straight into the field (a measure, not Lua's caps): it runs
+    // down into the water, wetting the land on its way.
+    const rained = await page.eval(`(() => {
       const k = window.quine, b = window.__t483;
+      const f = k.automata.gridsOf(k.waterId())[0];
+      let n = 0;
+      for (let j = 0; j < 8; j++) for (let i = 1; i <= 8; i++) {
+        const x = b.x + b.ex * i + (b.ex ? 0 : j - 4), y = b.y + b.ey * i + (b.ey ? 0 : j - 4);
+        for (let cy = 0; cy < 2; cy++) for (let cx = 0; cx < 2; cx++) if (f.add(2 * x + cx - f.ox, 2 * y + cy - f.oy, 0.5)) n++;
+      }
+      return n;
+    })()`);
+    await page.eval(RESET);
+    await sleep(seconds * 1000);
+    const wet = await page.eval(field);
+    rows.push({ ...summary(`la pioggia accanto alla riva scende nell'acqua (${rained} celle bagnate, ${wet.awake} blocchi svegli alla fine)`, await page.eval(TAKE)), field: wet, rained });
+    await sleep(20_000);
+    // A channel from the water, ten tiles inland, dug below its surface: the water runs into it. Not beside water at the sea's level: the land
+    // never goes below the sea, the channel would stop at the water's surface and nothing would run.
+    const dug = shore.surface < shore.sea + 2 ? 0 : await page.eval(`(() => {
+      const k = window.quine, b = window.__t483;
+      const down = -Math.max(4, Math.min(8, Math.round(k.groundAt(b.x + b.ex, b.y + b.ey) / 0.25 - b.surface + 3)));
       let n = 0;
       for (let i = 1; i <= 10; i++) for (const w of [0, 1]) {
         const x = b.x + b.ex * i + (b.ey ? w : 0), y = b.y + b.ey * i + (b.ex ? w : 0);
-        if (k.dig(x, y, -6)) n++;
+        if (k.dig(x, y, down)) n++;
       }
       return n;
     })()`);
@@ -742,7 +768,7 @@ acqua: ${JSON.stringify(shore)}`);
     await sleep(seconds * 1000);
     const flowing = await page.eval(field);
     await shot('2-il-canale-si-riempie', 6);
-    rows.push({ ...summary(`il canale scavato si riempie (${dug} caselle scavate, ${flowing.awake} blocchi svegli alla fine)`, await page.eval(TAKE)), field: flowing, dug });
+    rows.push({ ...summary(dug ? `il canale scavato si riempie (${dug} caselle scavate, ${flowing.awake} blocchi svegli alla fine)` : `nessun canale (l'acqua vicina è al livello del mare): la pioggia che si posa (${flowing.awake} blocchi svegli alla fine)`, await page.eval(TAKE)), field: flowing, dug });
     // Every block awake at every step: the full case the budget counts.
     await page.eval(`(() => {
       const k = window.quine, a = k.automata, tick = a.tick;

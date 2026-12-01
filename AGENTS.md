@@ -204,7 +204,7 @@ Le righe per intero, con le funzioni, i file e i casi, e Registro, Luogo, Fucina
 - **I pianeti e il viaggio**: fasce lontane nei mondi del vuoto (`nature.planets`, ADR-0236), spazioporto con capsula, viaggio (`travelTo`, 16 s), globo a livelli di dettaglio (`PlanetLod`, `src/render/planet.ts`), origine mobile del renderer → `pianeti.md`
 - **Rilievo**: `Hills` collinare, rilievo vero `nature.relief: 'true'` (`generate_relief`, terrazze, cascate, fondale, ADR-0256, 0258, 0259), immersione (`dive.ts`, ADR-0323) e taglio verso la camera (ADR-0257) → `rilievo.md`
 - **La rete e le enclavi**: regola 10 dei gradini (`STEP`, `JUMP`, `CLIMB`), rampe (`Chunk.ramps`), asprezza, scavo del layout (`cutLevels`, ADR-0284), `syntheticRise` → `rete.md`
-- **Acqua che scorre e mare a schermo**: automa cellulare del kernel (`water.ts`, `kernel.dig`) e onde, schiuma, rollio e scia solo disegno (`sea.ts`) → `acqua.md`
+- **Acqua che scorre e mare a schermo**: automa cellulare del kernel (`water.ts`, `kernel.dig`), o il primo `flow` del mondo legato dai piani con le sorgenti del disegno e le correnti (`currents.ts`, ADR-0327); onde, schiuma, rollio e scia solo disegno (`sea.ts`) → `acqua.md`
 - **Gli automi cellulari e il vento**: `flow`, `wind`, `diffuse`, `table`, `rules` entro carico fisso (ADR-0254), vento del mondo (`wind.ts`, ADR-0255), vela, `update.wind`, fumo; ciò che il vento porta, le particelle e la deriva delle cose (`windborne.ts`, ADR-0294) → `automi.md`
 - **Grafica a cartone**: il predefinito del mondo, fasce toon, contorni a inchiostro e foto dei modelli (`?classica` per confronto, ADR-0093) → `cartone.md`
 - **Grafo del mondo**: nodi e archi dai file, `focus` come contesto del Narratore → `grafo.md`

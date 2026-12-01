@@ -582,6 +582,29 @@ Che cosa serve oltre l'automa:
 - **La finestra**: l'automa gira sui luoghi caricati, con il bordo della finestra come un muro o come il mare; quando la finestra si sposta i
   luoghi nuovi entrano con l'acqua del loro piano e quelli che escono lasciano la loro nel piano (come oggi `rest`).
 
+*Com'è andata (T483, ADR-0327)*: a due celle per lato di casella (D3), il primo `flow` di un mondo è la sua acqua, legata dai piani (`waterCellOf`):
+il mare (l'acqua profonda al livello del mare) è una sorgente al suo livello, e **le sorgenti della bozza** sono l'acqua stessa che i luoghi
+disegnano: ogni sua cella tiene il livello del disegno (`rest`, `seep` della differenza al secondo), così un lago a cui una buca ha bevuto torna
+al suo livello e la pioggia se ne va; quell'acqua non si riscrive nei piani (i livelli che la rete legge restano, ADR-0258), che ricevono la terra
+che l'acqua bagna e l'acqua che vi ha scorso, come `water.ts`. Il livello del disegno è quello dei luoghi senza scavi e senz'acqua scorsa
+(`drawnLevels`): i colli stendono uno specchio alla sua casella più bassa, e una buca che si riempie lo abbasserebbe. **Un fiume che scende non
+c'è ancora**: il generatore disegna ogni fiume piano in ogni luogo, e fra due luoghi del rilievo vero una cascata; aperta all'automa, con
+qualunque `seep` e `damp`, il ciglio si svuota di 3,5 livelli e il piede si alza di 3 (allagherebbe le rive) con correnti di 28 caselle al
+secondo, quindi le cascate restano chiuse (`cascadeSides`). Il fiume che corre vuole un disegno con la pendenza, la sorgente e la foce: è del
+generatore. Il sonno è a blocchi di 16 celle (righe intere quando tutto gira: il passo pieno costa quanto quello di T482, 2,0 contro 2,0 ms
+sulla stessa macchina carica), il passo stabile un numero di sottopassi dalla specifica (uno ai predefiniti). Misurato nel browser
+(`misura-frame.mjs <porta> --acqua`, Chrome headless sulla RTX 2070, la partenza del seme, `lab/terreno-3d/misure/acqua-frame.json`): senza
+automa il tick 2,24 ms; con l'acqua ferma 2,40 (gli automi 0,24, tre blocchi ancora svegli); una pioggia di mezza casella su 8 × 8 caselle di riva
+3,53 (gli automi 0,64; il p95 del tick 8,1 per i solidi rifatti quando le caselle cambiano tipo, la stessa via di `water.ts`), e venti secondi
+dopo, mentre si posa, 3,13 (0,60; il canale che la misura scava lì non scende: quell'acqua è al livello del mare, e la terra non va sotto il
+mare); **tutto sveglio a ogni passo, 36 288 celle, 3,15 (gli automi 1,17)**; il frame JS sempre 2,9-3,1 ms di
+mediana, la GPU 3,0-3,2. In Node (`lab/scripts/misura-acqua.ts`, `lab/terreno-3d/misure/acqua.md`): legare una finestra di 20 736 celle dai piani
+7,8 ms (una volta: poi solo i luoghi nuovi).
+
+![Un canale scavato accanto a uno stagno sopra il mare, pieno fino al livello dello stagno dopo dieci secondi (T483)](../catture/T483/3-il-canale-pieno-allo-stagno.jpg)
+
+![Il canale allungato: l'acqua corre verso la buca nuova e la corrente porta il viandante che vi nuota (T483)](../catture/T483/4-la-corrente-porta-chi-nuota.jpg)
+
 ### 5.3 Il vento
 
 Un reticolo di Boltzmann D2Q9 (`LbmWind`): nove popolazioni a cella che scorrono ai vicini e si rilassano verso l'equilibrio, gli ostacoli
@@ -695,7 +718,7 @@ Non sono nel backlog: li scrive chi pianifica, dopo le risposte dell'autore. Il 
 | 7 | **R4 · Il fondale**: il letto come colonna sotto una superficie trasparente, il posto `underwater` del Cartografo, gli strati del fondale; *fatto in T480, ADR-0259* (`Kernel.bedAt`/`bedLevelAt`/`bedStratumAt`, `WaterWorld.bed`, `SEA_MAT.clear` + `waterAlpha` con parità nel worker, `biomeOf` per secche e `harbour` sabbia/fango, `PlanContext.seabed` e `where: 'underwater'` con `below`, `ChunkView.bed` ai client sottili) | 2 | 3 % | sì |
 | 8 | **R5 · Immergersi**: `dive`, il fiato sott'acqua (l'ossigeno di T446), la camera sott'acqua (il taglio della superficie, la nebbia), ciò che giace sul letto, il server; *fatto in T481, ADR-0323* (solo dove c'è un fondale e l'acqua è profonda 1,5 caselle, la profondità sotto chi nuota in `dive`, l'ossigeno in ogni mondo per l'immersione, `acrossTheSurface`, `Cut.water`, `OtherView.dive`, V-055) | 7 | 5 % | sì |
 | 9 | **A0 · La primitiva degli automi**: `src/kernel/automata.ts` (le famiglie, i parametri come dati, il carico fisso, i semi), il Fisico che li scrive (`physics.automaton`), `world.field`/`world.field_add`, il ritmo che li ferma, i test di determinismo; *fatto in T482, ADR-0254* (D3: `flow` a 2 celle per lato di casella `cell: 0.5`, 1,244 ms/tick misurati su 216 × 180; `MAX_CELLS_PER_AUTOMATON` 48 000, `LOAD_BUDGET_MS` 2,0 ms/tick; 5 famiglie, `clusterChunks`, `physics.automaton` e incarico `automaton`, V-048) | — | 6 % | no |
-| 10 | **A1 · L'acqua che scorre**: `flow` sui luoghi caricati a una cella per casella, le sorgenti della bozza, la superficie dell'automa per il nuoto e lo scafo, le correnti, il sonno, lo scavo dentro di lui (al posto di `water.ts` dove c'è) | 2, 9 | 5 % | sì |
+| 10 | **A1 · L'acqua che scorre**: `flow` sui luoghi caricati a una cella per casella, le sorgenti della bozza, la superficie dell'automa per il nuoto e lo scafo, le correnti, il sonno, lo scavo dentro di lui (al posto di `water.ts` dove c'è); *fatto in T483, ADR-0327* (D3: due celle per lato di casella, il primo `flow` è l'acqua del mondo legata dai piani; le sorgenti del disegno tengono l'acqua che i luoghi disegnano, che i piani non riscrivono; le cascate fra luoghi restano chiuse, misurate aperte; il sonno a blocchi di 16 celle; il passo stabile in sottopassi contati nel carico; le correnti su chi nuota, al più 0,8 caselle al secondo, e sugli scafi; il frame nel browser: il caso pieno 1,17 ms a tick) | 2, 9 | 5 % | sì |
 | 11 | **A2 · Il vento**: `wind` a una cella ogni tre caselle a 10 Hz, il vento dominante dal tempo del mondo, la vela che lo legge (`power`), il fumo e il fuoco sottovento, l'erba e gli alberi, il vento grossolano ai client; *fatto in T484, ADR-0255* (D3: **una cella per casella**, la più fine accanto all'acqua a due celle per lato, 1,547 ms/tick statici con lei, misurata da `lab/scripts/misura-vento.ts`; il passo spezzato nei tick fra due, lo stesso campo byte per byte; la vela come fattore del passo, `vehicle.sail`, non `power`; il fumo è disegno, sbuffi portati dalla vista grossolana; `world.wind` per Lua; V-049) | 9 | 4 % | sì |
 | 12 | **A3 · L'acqua a schermo sulla GPU**: un campo d'onde a quattro celle per casella in due texture, mosso dalle correnti, dagli scafi e da chi nuota; niente nel kernel né sul filo | 10 | 4 % | sì |
 | 13 | **M0 · La mesh dei luoghi in un worker** (il punto 3 di T331, che questo studio rimisura: 7,5 ms a luogo, 30 al p95, fino a tre a frame): `buildChunk` fuori dal thread principale, la stessa mesh byte per byte; *fatto in T486, ADR-0242* | — | 3 % | sì |

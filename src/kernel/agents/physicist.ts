@@ -9,6 +9,7 @@ import { BASE_CODES } from './genesis';
 import type { TerrainDef } from '../types';
 import type { TerrainChange } from '../reshape';
 import {
+  DEFAULT_SEEP,
   AUTOMATON_FAMILIES,
   automatonLoadMs,
   CELL_SIZES,
@@ -108,6 +109,7 @@ const AUTOMATON_SCHEMA: Schema = {
     gravity: { type: 'NUMBER', description: `flow only: ${FLOW_LIMITS.gravity.join('-')}, default 9.8` },
     damp: { type: 'NUMBER', description: `flow only: ${FLOW_LIMITS.damp.join('-')}, default 0.995` },
     level: { type: 'NUMBER', description: `flow only: source surface level in tiles (${FLOW_LIMITS.level.join('-')}); omit for the world sea level` },
+    seep: { type: 'NUMBER', description: `flow only: how fast the springs keep the water the places draw at its level, a share of the gap a second (${FLOW_LIMITS.seep.join('-')}), default ${DEFAULT_SEEP}` },
     sources: { type: 'ARRAY', items: { type: 'STRING' }, description: 'flow only: single-char terrain codes that hold a constant level (e.g. ["o"])' },
     walls: { type: 'ARRAY', items: { type: 'STRING' }, description: 'flow, diffuse or table: single-char terrain codes that block the field' },
     tau: { type: 'NUMBER', description: `wind only: relaxation time ${WIND_LIMITS.tau.join('-')}, default 0.58` },
@@ -191,7 +193,7 @@ export async function askAutomaton(
       `Terrains of this world (single-char codes):\n${terrains.map(([code, t]) => `${code} ${t.name} [${t.layer ?? 'ground'}]`).join(', ')}`,
       [
         `Five kernel families (never Lua):`,
-        `- flow (virtual pipes: water, lava, quicksand): cell ${CELL_SIZES.flow.join('|')} (default 0.5 = 2 cells/tile side), hz 1-${HZ_LIMITS.flow.max}, gravity ${FLOW_LIMITS.gravity.join('-')}, damp ${FLOW_LIMITS.damp.join('-')}, sources, walls, level.`,
+        `- flow (virtual pipes: water, lava, quicksand): cell ${CELL_SIZES.flow.join('|')} (default 0.5 = 2 cells/tile side), hz 1-${HZ_LIMITS.flow.max}, gravity ${FLOW_LIMITS.gravity.join('-')}, damp ${FLOW_LIMITS.damp.join('-')}, seep ${FLOW_LIMITS.seep.join('-')}, sources, walls, level. The first flow is the world's water: it binds from the places, the sea keeps its level, the springs keep each lake and river where it is drawn, a dug hollow fills, currents carry swimmers and hulls.`,
         `- wind (D2Q9): cell ${CELL_SIZES.wind.join('|')} (default 1, the finest beside the water), hz 1-${HZ_LIMITS.wind.max}, tau ${WIND_LIMITS.tau.join('-')}, prevailingX/Y the mean (|u| <= ${WIND_LIMITS.inflow}; the kernel turns it slowly with the day), layerHeight ${WIND_LIMITS.layerHeight.join('-')}, obstacles. The first wind is the world's wind: sails, fire and smoke, grass and trees feel it.`,
         `- diffuse (scalar: heat, smoke, scent, damp): cell ${CELL_SIZES.diffuse.join('|')} (default 1), hz 1-${HZ_LIMITS.diffuse.max}, rate ${DIFFUSE_LIMITS.rate.join('-')}, decay ${DIFFUSE_LIMITS.decay.join('-')}, scalarSources, walls, advect (id of a wind/flow automaton), advectScale ${DIFFUSE_LIMITS.advectScale.join('-')}.`,
         `- table (discrete states 2-${TABLE_LIMITS.states[1]}: fire, growth, rot, blight): cell ${CELL_SIZES.table.join('|')} (default 1), hz 1-${HZ_LIMITS.table.max}, states, counted, rules [{from, min, max, to, p}], initial, walls.`,
@@ -228,6 +230,7 @@ export async function askAutomaton(
     if (r.gravity !== undefined && r.gravity !== null) raw.gravity = r.gravity;
     if (r.damp !== undefined && r.damp !== null) raw.damp = r.damp;
     if (r.level !== undefined && r.level !== null) raw.level = r.level;
+    if (r.seep !== undefined && r.seep !== null) raw.seep = r.seep;
     if (r.sources !== undefined && r.sources !== null) raw.sources = r.sources;
     if (r.walls !== undefined && r.walls !== null) raw.walls = r.walls;
   } else if (r.family === 'wind') {

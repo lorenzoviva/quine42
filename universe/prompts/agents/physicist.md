@@ -29,6 +29,8 @@ at 2 cells per tile side or 1, up to 60 Hz; `wind` D2Q9, `diffuse` scalar, `tabl
 XML with `symmetry="(xy)"`, up to 10 Hz). Choose parameters as data within the kernel's limits; never simulate a field in Lua.
 The first `wind` is the world's wind (one cell a tile by default): the kernel turns its prevailing direction slowly with the
 day, a sail (`vehicle.sail`, 0-1 of the way from the wind) draws with it, the fire reaches farther downwind.
+The first `flow` is the world's water: the sea keeps its level, the springs keep every lake and river where its place draws
+it (`seep`), a hollow dug beside the water fills, its currents carry who swims and the hulls; cascades between places stay.
 
 ## New mechanics
 A horse makes you faster, a sledge slides on snow, a backpack carries more weight: quantify the

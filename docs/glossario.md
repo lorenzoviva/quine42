@@ -342,6 +342,32 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Da non usare**: «meteo», «brezza» (è testo del mondo), «vento del materiale» (era l'oscillazione uguale dappertutto, `U.wind`)
 - **Fermo**: l'API Lua `world.wind` e i campi `vx`, `vy`, `speed` della sua copia.
 
+### Acqua del mondo
+- **Inglese**: `waterId`, `waterSpecOf`, `flowing`, `waterCellOf`, `FlowCell`, `flowCell`, `flowTick`, `tileWater`, `waterSays`, `moveBed`
+- **Definizione**: il primo automa `flow` che un mondo dichiara, a due celle per lato di casella (D3), al posto di `water.ts`: legato dai piani dei luoghi (il letto, l'acqua, il mare che tiene il suo livello, le sorgenti del disegno, le cascate chiuse, i muri), passato a blocchi che dormono, scavato da `kernel.dig` dentro di lui; ciò che se ne vede va nei piani come andava quello di `water.ts` (la terra che bagna, l'acqua che si asciuga), l'acqua che i luoghi disegnano mai; le sue correnti portano chi nuota e gli scafi. Senza un `flow`, `water.ts` come prima; in uno specchio niente (T483, ADR-0327).
+- **Dove vive**: `src/kernel/currents.ts`, `src/kernel/automata.ts`, `src/kernel/kernel.ts`
+- **Da non usare**: «idrodinamica», «acqua viva», «acqua del Fisico» (la dichiara il Fisico, ma è del mondo)
+- **Fermo**: il primo `flow` di `nature.automata` è l'acqua del mondo.
+
+### Sorgenti del disegno
+- **Inglese**: `rest`, `seep`, `DEFAULT_SEEP`, `drawnLevels`, `refreshRest`
+- **Definizione**: ciò che tiene l'acqua che un luogo disegna dove la disegna: ogni sua cella dell'acqua del mondo ha il livello del disegno (`rest`: i luoghi col terreno di prima che l'acqua scorresse e senza scavi) e ne riceve o perde `seep` della differenza al secondo (1 se non detto); così un lago a cui una buca ha bevuto torna al suo livello e la pioggia di Lua se ne va. Il mare non ne ha: tiene il suo livello come sorgente (T483, ADR-0327).
+- **Dove vive**: `src/kernel/automata.ts`, `src/kernel/kernel.ts`
+- **Da non usare**: «falda», «livello di riposo», «sorgenti» da solo (le `sources` di `flow` sono i terreni a livello costante)
+- **Fermo**: `seep` nella specifica di un automa `flow` di `nature.automata`.
+
+### Sonno di un campo
+- **Inglese**: `FLOW_BLOCK`, `FLOW_SLEEP`, `awake`, `wake`, `wakeAll`, `dirty`
+- **Definizione**: un automa `flow` si passa a blocchi di 16 celle per lato: un blocco in cui niente si è mosso dorme coi tubi a zero finché qualcosa lo sveglia (l'acqua da un vicino, uno scavo, una sorgente di Lua); deterministico come il campo, e la quantità è la stessa di quando tutto gira: un lago fermo costa nulla, un'onda i blocchi che attraversa (T483, ADR-0327).
+- **Dove vive**: `src/kernel/automata.ts`
+- **Da non usare**: «pausa» (è del ritmo del mondo, `pace: hold`), «riposo» (è di `water.ts`, `rest()`)
+
+### Corrente
+- **Inglese**: `currentAt`, `currentHere`, `CurrentHere`, `CURRENT`, `currentTick`
+- **Definizione**: la velocità dell'acqua del mondo in un punto, dai tubi che attraversano la sua cella, in caselle al secondo (dove l'acqua è profonda almeno 0,05): porta chi nuota dove il kernel lo muove, al più 0,8 caselle al secondo (sotto il nuoto più lento: se ne esce sempre), e lo scafo non all'ancora al più 1,5, mai contro ciò che lo ferma. In molti porta gli scafi, che muove il server, non chi nuota (T483, ADR-0327).
+- **Dove vive**: `src/kernel/currents.ts`, `src/kernel/kernel.ts`
+- **Da non usare**: «flusso» (è dei tubi, `fx0`…), «deriva» (è di ciò che il vento porta, `drift`)
+
 ### Vento dominante
 - **Inglese**: `prevailing`, `prevailingAt`, `PREVAILING`, `days`
 - **Definizione**: il vento che entra nella finestra di un automa `wind` e vi soffia dove niente lo devia: la media della specifica (`prevailing`, o una direzione della rosa dal seme) girata e calmata lentamente col giorno del mondo e il seme, quattro chiavi al giorno, mai con l'orologio (T484, ADR-0255).
@@ -765,9 +791,9 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Fermo**: `"underwater"` in `Where` (`maps/*.json → objects[].where`, `fresh[].where`), `ChunkView.bed` sul filo.
 
 ### Cascata
-- **Inglese**: `fallBetween`, `WaterWorld.joined`
-- **Definizione**: il bordo fra due luoghi del rilievo vero dove le loro caselle vicine stanno a più di un gradino nel campo del mondo, di solito l'acqua di un luogo accanto a quella più bassa del vicino: col rilievo vero ogni luogo si livella da solo, per la rete e per i piedi, e la sua acqua sta al più basso delle sue caselle, mai a quella dei vicini. Due caselle d'acqua si nuotano anche lì; l'acqua che scorre non la passa (T504, ADR-0258).
-- **Dove vive**: `src/kernel/kernel.ts`, `src/kernel/water.ts`, `src/kernel/relief.ts`
+- **Inglese**: `fallBetween`, `WaterWorld.joined`, `cascadeSides`, `SHUT`
+- **Definizione**: il bordo fra due luoghi del rilievo vero dove le loro caselle vicine stanno a più di un gradino nel campo del mondo, di solito l'acqua di un luogo accanto a quella più bassa del vicino: col rilievo vero ogni luogo si livella da solo, per la rete e per i piedi, e la sua acqua sta al più basso delle sue caselle, mai a quella dei vicini. Due caselle d'acqua si nuotano anche lì; l'acqua che scorre non la passa (T504, ADR-0258), né quella di `water.ts` né l'acqua del mondo come automa, che vi chiude i suoi tubi (T483, ADR-0327).
+- **Dove vive**: `src/kernel/kernel.ts`, `src/kernel/water.ts`, `src/kernel/relief.ts`, `src/kernel/automata.ts`
 - **Da non usare**: «dirupo» (è della terra, `STEP`), «salto» (è `jump`)
 
 ### Terrazza
