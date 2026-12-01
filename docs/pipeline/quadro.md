@@ -3,11 +3,11 @@
 > La fotografia che l'orchestratore riscrive e che chi lo sostituisce legge per prima (`orchestra.md`, punto 7): sotto le 75 righe e i 10 000 caratteri, niente diario.
 > Gli eventi sono in [`orchestrazione.md`](orchestrazione.md).
 
-Aggiornato il 1/12/2026 06:10 CET, epoca 907 (claude). Crediti: vedi `stato`.
+Aggiornato il 1/12/2026 06:40 CET, epoca 908 (claude). Crediti: vedi `stato`.
 
 ## Stato attuale
 
-- **Orchestratore su `claude`** (epoca 894, finestra 5h ripartita alle 00:20 CET; settimana 61 %, 5h 42 % (reset 05:20 CET), settimana reset 3/12 17:00 CET).
+- **Orchestratore su `claude`** (epoca 908; settimana 59 %, 5h 84 % (reset 10:20 CET), settimana reset 3/12 17:00 CET).
 - **Rigenerazione dal seme (autore 30/11):** generatore **spento dall’autore** (1/12, crediti API Anthropic esauriti: 74,13 $ / 86,01 $ a novembre); **`orichalcum` in errore** (lock già rimosso); **`sidera` in errore** fino alle **05:22 CET** (Genesi fallita); **`aurora` in errore** fino alle **05:24 CET** (Genesi fallita, 0 % speso). Tutti con `--porta <nome>-012`.
 - **Step 44 (MJ, strutture modulari e sottosuolo):** A1, catena M e catena U (incluso `T635` U3b, ADR-0321, `COMPLEX_VERSION` 7) **tutte integrate**. Manca la prova nel browser del sottosuolo dei complessi.
 - **Terreno 3D e copertura (step 45):** C1-C10 e `T604` integrati; **`T481` (immergersi, ADR-0323, kernel 0.13.8, V-055) integrato** e verificato nel browser; pronto `T483` (p4).
@@ -16,8 +16,8 @@ Aggiornato il 1/12/2026 06:10 CET, epoca 907 (claude). Crediti: vedi `stato`.
 
 ## Pronti e priorità
 
-- **`T641` integrato** (1/12 06:05, `dcfaca24`, ADR-0324: `modalita manuale|automatica`, `lancia Txx [--rischio]`, `aspetta`; suite sul base in verifica). **`T640` integrato** (1/12 05:49, kernel 0.13.10: la generazione ripresa ricarica i luoghi fatti prima, `Kernel.reloadPlanned`; prova offline su copia di neapolis ok; `tests/coefficients.test.ts` rosso solo sotto carico, da solo verde). Restano da fare: il generico `structure` per `setting` (serve ADR, task a sé da proporre) e la rigenerazione di neapolis (crediti API, decide l’autore). `T646` e `T645` ora sbloccati da T640.
-- **Pronti su `claude`:** `T644` (p2, il taglio del tetto negli edifici dei complessi di neapolis, browser), `T646` (p2, i mobili mancanti negli edifici dei complessi, browser), `T645` (p2, props dei complessi sostituiti a posteriori: panni, lavatoio, antenna o niente; la WFC resta; browser), `T483` (p4, browser); `T642` (graphify nel flusso, 1B+2A) sbloccato da T641.
+- **`T644` integrato** (1/12 06:39, `5a4bbfa7`, kernel 0.13.11: taglio sopra la testa negli edifici dei complessi, verificato nel browser da soli; multigiocatore solo col test). **`T641` integrato** (1/12 06:05, `dcfaca24`, ADR-0324: `modalita manuale|automatica`, `lancia Txx [--rischio]`, `aspetta`; suite sul base in verifica). **`T640` integrato** (1/12 05:49, kernel 0.13.10: la generazione ripresa ricarica i luoghi fatti prima, `Kernel.reloadPlanned`; prova offline su copia di neapolis ok; `tests/coefficients.test.ts` rosso solo sotto carico, da solo verde). Restano da fare: il generico `structure` per `setting` (serve ADR, task a sé da proporre) e la rigenerazione di neapolis (crediti API, decide l’autore). `T646` e `T645` ora sbloccati da T640.
+- **In corso:** `T642` (graphify nel flusso). **Pronti su `claude`:** `T646` (p2, mobili negli edifici dei complessi, browser, sbloccato da T644), `T645` (p2, props dei complessi), `T483` (p4, browser).
 
 ## Attese dall'autore
 
@@ -35,5 +35,5 @@ Aggiornato il 1/12/2026 06:10 CET, epoca 907 (claude). Crediti: vedi `stato`.
 
 ## Ultime 2 epoche
 
-- **900 (claude):** `T643` integrato (i due rossi di `tests/assistente.test.ts` seguono l’elenco vero di OpenRouter; suite verde). Pianificati `T644` e `T645` dalla richiesta dell’autore su neapolis.
 - **901 (claude):** pianificato e approvato `T646` (niente mobili negli edifici dei complessi, richiesta dell’autore).
+- **908 (claude):** `T644` integrato; T646 sbloccato.
