@@ -8005,7 +8005,7 @@ Nota (D/T521): A7, l'assistente coi crediti del sito sulla chiave del server con
 - Dipende da: —
 - Esito: `modalita manuale|automatica [--dopo Txx|--alle <ora>]` con stato su disco visibile in `stato`, PIANO.md, pagina web e avvio.md; in manuale `esegui` non lancia task nuovi (le riprese sì) e manda una domanda sola, con ★ l'automatico e il rischio di finestra e settimana (avanzo, reset), che torna a un cambiamento; `lancia Txx [--rischio]` (tetti, dipendenze, approvazione, nessun ripiego e browser invalicabili; il rischio scavalca solo finestra, settimana, slot, soglia e provider fermo; scritto nel diario) e `aspetta`; ADR-0324, orchestra.md, README, AGENTS.md; 7 test nuovi, suite intera (382 file, col vitest del progetto: `npm test` nel worktree prende quello sbagliato) e typecheck verdi; non provato il lancio vero di un task nuovo con `lancia` (creerebbe un worktree), che usa lo stesso avvio delle riprese già provate.
 
-### T642 · Graphify nel flusso: il grafo a metà dei task di codice, per 2-3 settimane — `da fare`
+### T642 · Graphify nel flusso: il grafo a metà dei task di codice, per 2-3 settimane — `fatto` (`a16cac7b`)
 - Pipeline: claude · sforzo high · stima 3% · approvato · priorità 100
 - Step: —
 - Contesto: risposta dell'autore a D/T583 (1/12): 1B e 2A. Nasce da T583: `dossier T583`, `docs/design/graphify.md`, `docs/pipeline/domande/T583.md`. Il grafo è quello del codice (chi chiama chi), non quello del mondo.
@@ -8014,6 +8014,7 @@ Nota (D/T521): A7, l'assistente coi crediti del sito sulla chiave del server con
 - Browser: no.
 - Quando è fatto: per tre settimane metà dei task di codice parte col suo grafo aggiornato e i consumi dicono chi l'aveva; `pipeline.mjs grafo` dà il confronto per la decisione finale.
 - Dipende da: T641 (stessi file della pipeline).
+- Esito: prova del grafo del codice nella pipeline fino al 22/12/2026 (ADR-0325, aggiorna ADR-0045): sorteggio riproducibile a metà dei task di codice (riga `- Test:` che chiede test, niente integrazioni) su ogni provider; grafo del base copiato e aggiornato offline nel worktree prima della CLI senza fermare il ciclo e rimesso nel base; paragrafo «Il grafo del codice» in `.pipeline-task.md` solo per chi l'ha; `grafo`/`grafoNota`/`daCapo` in `consumi.jsonl`; `pipeline.mjs grafo [installa]` col confronto per gruppo e provider; `config.json → grafo`, `tools/pipeline/grafo.mjs`, `tools/pipeline/graphifyignore`, `.graphifyignore` ignorato; ADR-0325, AGENTS.md, comandi.md, README, orchestra.md, quadro, glossario, graphify.md; 6 test nuovi, suite intera (383 file) e typecheck verdi; manca l'installazione di graphify al percorso stabile (`pipeline.mjs grafo installa`, non lanciata perché fuori dal worktree: finché manca i sorteggiati `con` restano `fuori`); non provati il lancio vero di un task col grafo da `esegui` e `grafo installa`; la preparazione vera misurata nel worktree con l'ambiente di T583 (88 s da un grafo del 30/11, 46 s da uno recente, 9 s senza cambi); sicurezza: nessuna superficie nuova.
 
 ### T643 · I due rossi di `tests/assistente.test.ts`: Sonnet 5.5 nell'elenco di OpenRouter — `fatto` (`55559943`)
 - Pipeline: claude · sforzo medium · stima 1% · approvato · priorità 1

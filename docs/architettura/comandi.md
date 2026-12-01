@@ -116,8 +116,9 @@ npx vite-node tools/produzione/laboratori.ts -- --porta <n> [--spenti]  # il ser
 `FIREBASE_AUTH_DOMAIN`, `QUINE_MASTER`, `QUINE_TETTO_RICARICHE`, dollari al giorno per universo che il master può dare a mano, ADR-0104: 0 con gli account, 20 senza; con l'emulatore `FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099` e un progetto `demo-…`, ADR-0082); per i pagamenti Stripe in prova `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` (e `STRIPE_TAX_CODE` per i Managed Payments, ADR-0083). Senza chiave o con `?offline`: modelli locali, texture e
 ostacoli procedurali. URL: `?skip` salta intro e Genesi; `?classica` mostra il vecchio aspetto al posto del cartone (ADR-0093); `?dev&teleport=46,0` porta oltre il tappeto (o `teleport=X,Y` dovunque: anche dentro una stanza, vedi `docs/architettura-dettagli.md#convalida-browser`); `?universo=<nome>` apre un altro
 universo di `universes/` (quello che può leggere e scrivere lo decide il server); in sviluppo `?viandante=<id>` sceglie il viandante della scheda in multigiocatore (due schede, due viandanti).
-Graphify (facoltativo, ADR-0045): `pip install graphifyy` in un ambiente a parte, poi `GRAPHIFY_BACKEND=none graphify update .`
-su una copia con il `.graphifyignore` del solo codice, che salta `docs/`, `lab/`, `public/`, `universe/models|world|prompts/` e i file
+Graphify (ADR-0045, ADR-0325): fuori dal progetto, nell'ambiente di `grafo.graphify` in `tools/pipeline/config.json` (`node tools/pipeline/pipeline.mjs grafo installa`;
+fino al 22/12/2026 la pipeline lo dà a metà dei task di codice e `pipeline.mjs grafo` confronta, vedi `docs/pipeline/README.md`); a mano `pip install graphifyy` in un ambiente a parte, poi `GRAPHIFY_BACKEND=none graphify update .`
+su una copia con il `.graphifyignore` del solo codice (`tools/pipeline/graphifyignore`), che salta `docs/`, `lab/`, `public/`, `universe/models|world|prompts/` e i file
 `.json`, `.md`, `.yml`, `.html`, `.css`, `.xml` (offline, ~80 s a freddo, secondi con la cache; senza, legge anche documenti, banco e dati:
 ~4 min e un rapporto di quasi 1 MB); `graphify-out/` è ignorato da git; niente skill, MCP né hook. La prova per gli agenti della pipeline e
 le misure: [`docs/design/graphify.md`](../design/graphify.md).

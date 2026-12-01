@@ -1,6 +1,6 @@
 # ADR-0045 — Il grafo del mondo (nel kernel) e Graphify (per lo sviluppo)
 
-Data: 2026-10-22 · Stato: accettato (task T07 del backlog); attuato in T12 (23/10/2026), il contesto degli agenti in T13 (23/10/2026) · Segue ADR-0020 (società),
+Data: 2026-10-22 · Stato: accettato (task T07 del backlog); attuato in T12 (23/10/2026), il contesto degli agenti in T13 (23/10/2026); il punto 2 (graphify) aggiornato da [ADR-0325](0325-il-grafo-del-codice-a-meta-dei-task.md) (T642, 1/12/2026: la prova nel flusso) · Segue ADR-0020 (società),
 ADR-0021 (due repository), ADR-0023 (atlante), ADR-0024 (trame), ADR-0025 (due tavoli).
 
 ## Contesto
@@ -118,3 +118,8 @@ Misure (`tests/focus.test.ts`, su `valmora`, token stimati a 4 caratteri, passat
 (1 290) e catalogo (1 969), aggiunti 70 + ~710 di grafo. Il resto (ruolo, principi, canone ≈ 2 300) è fisso e va in cache.
 Nel browser (`aurora`, offline) il contesto del Narratore passa da 5 567 a 4 147 caratteri prima del focus. Non misurato
 con chiamate vere a Gemini (costano): il registro dei consumi lo mostrerà nelle prossime partite.
+
+## Aggiornamento (ADR-0325, 1/12/2026)
+Dopo la prova di T583 (`docs/design/graphify.md`), graphify entra nel flusso della pipeline per una prova di tre settimane (fino al
+22/12/2026): metà dei task di codice, sorteggiati dal numero, partono col grafo del loro worktree e un paragrafo in `.pipeline-task.md`;
+`consumi.jsonl` dice chi l'aveva e `pipeline.mjs grafo` confronta. Resta fuori dal progetto e senza skill, MCP né hook.

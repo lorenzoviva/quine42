@@ -39,6 +39,7 @@ e ciò che rispondi l'autore lo legge nel terminale. Lo stesso processo esegue i
 | `modalita`, `modalita manuale\|automatica [--dopo Txx \| --alle <ora o data>]` | la modalità dei lanci (ADR-0324, T641): senza argomenti com'è; la cambi **solo quando l'autore lo chiede**, subito, alla fine di un task o a un'ora (`--alle 14:30`, `--alle 2026-12-02 09:00`) |
 | `lancia Txx [--rischio]` | lo fa partire subito (anche in automatica): dipendenze, approvazione, nessun ripiego, i tetti di `limiti` e il browser restano invalicabili; senza `--rischio` è rifiutato coi motivi se sfora la finestra delle 5 ore o la settimana (anche slot pieni, soglia, provider fermo), con `--rischio` parte e il diario scrive il rischio preso |
 | `aspetta` | in manuale: nessun lancio per ora; la domanda torna al prossimo cambiamento (un task finito, un reset, un task nuovo pronto) |
+| `grafo`, `grafo installa` | la prova del grafo del codice (ADR-0325, T642, fino al 22/12/2026): il confronto fra i task di codice con e senza il grafo (quanti per gruppo, costo per punto di stima, tempo, falliti e rifatti) e i task rimasti fuori; `installa` crea l'ambiente di graphify fuori dal progetto (lo lanci solo se l'autore lo chiede, o se `grafo` dice che manca e lui l'ha voluto). Il sorteggio lo fa `esegui`: non lo cambi e non spieghi agli agenti la prova |
 | `integra Txx` | porta un task finito nel base; su un conflitto annulla e dice i file |
 | `nota "testo"` | una riga nel diario (`orchestrazione.md`) |
 
