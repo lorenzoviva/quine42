@@ -18,6 +18,7 @@ import { wornItems } from '../kernel/wearing';
 import { isThing, PUT_DOWN, thingSeed } from '../kernel/moving';
 import { shownFitted } from '../kernel/fitted';
 import { CLIMB_ACTION } from '../kernel/climb';
+import { DIVE_ACTION, DIVE_WORDS, diveGrain, SURFACE_ACTION } from '../kernel/dive';
 import { offDeck } from '../kernel/vehicle';
 import { shownSpend } from '../kernel/ai/usage';
 import { ENTITY_PARTS, shownRune, type OnDeck, type ClientMsg, type FileChanges, type ItemOp, type Dialog, type FormView, type Me, type MyState, type Notice, type OtherView, type ChunkView, type ServerLink, type ServerMsg, type EntityView } from './protocol';
@@ -760,6 +761,9 @@ export class SessionServer {
         if (why) return this.answer(c, seq, { ok: false, reason: why });
         // A climb (T477): made on the server's world as the wanderer, the answer whether it was (the client made it at once, and ends it if not).
         if (msg.action === CLIMB_ACTION) return this.answer(c, seq, this.act(c, () => k.climbTo(msg.col, msg.row)));
+        // A dive (T481), and coming up: made on the server's world as the wanderer, where the server has them; the answer whether it was.
+        if (msg.action === DIVE_ACTION) return this.answer(c, seq, this.act(c, () => k.dive()));
+        if (msg.action === SURFACE_ACTION) return this.answer(c, seq, this.act(c, () => k.surface()));
         return this.later(c, seq, () => k.performMenu(`t:${msg.action}`, -1, msg.col, msg.row));
       }
       case 'action':
@@ -1035,7 +1039,10 @@ export class SessionServer {
     if (k.carrierOf(at.entity)?.by === id) return undefined;
     // Beside its deck (T448), whose place one climbs to is within `BOARD_REACH`: its middle may be farther (the stern of a galleon).
     if (k.ecs.has(id, 'vehicle') && k.as(c.id, () => k.canBoard(id))) return undefined;
-    return Math.hypot(p.x - at.x, p.y - at.y) > this.reach ? 'è troppo lontano' : undefined;
+    if (Math.hypot(p.x - at.x, p.y - at.y) > this.reach) return 'è troppo lontano';
+    // The water's surface between them (T481): what lies on the bed only for who dives to it, as the server has them; nothing above it from under it.
+    if (k.as(c.id, () => k.acrossTheSurface(id))) return k.as(c.id, () => k.diving()) ? DIVE_WORDS.above : DIVE_WORDS.beneath;
+    return undefined;
   }
 
   /** Runs what the wanderer does, as them, and keeps what the world says meanwhile (messages and dialogs). */
@@ -1243,7 +1250,9 @@ export class SessionServer {
       const worn = wornItems(inv, (item) => k.wornZone(item));
       const dressed = Object.keys(worn).length > 0;
       const carrier = k.carrierSeen(o.entity);
-      const v: OtherView = { id: w.id, name: w.name, x: round(o.x), y: round(o.y), ...this.deckOf(o.entity), ...(carrier ? { carrier } : {}), facing: o.facing, ...(form ? { form } : {}), ...(b ? { text: b.text } : {}), ...(intro ? { introduction: intro } : {}), ...(held ? { held } : {}), ...(heldSeed !== undefined ? { heldSeed } : {}), ...(dressed ? { worn } : {}) };
+      // Under the water (T481): how deep, in levels, so that a dive goes out a few times a second, not at every tick.
+      const dive = diveGrain(k.diveDepthOf(o.entity));
+      const v: OtherView = { id: w.id, name: w.name, x: round(o.x), y: round(o.y), ...this.deckOf(o.entity), ...(carrier ? { carrier } : {}), ...(dive > 0 ? { dive } : {}), facing: o.facing, ...(form ? { form } : {}), ...(b ? { text: b.text } : {}), ...(intro ? { introduction: intro } : {}), ...(held ? { held } : {}), ...(heldSeed !== undefined ? { heldSeed } : {}), ...(dressed ? { worn } : {}) };
       const key = JSON.stringify(v);
       if (c.others.get(w.id) !== key) others.push(v);
       c.others.set(w.id, key);

@@ -267,6 +267,13 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Da non usare**: «scalare» (in un identificatore: `climb`), «salire» (è anche il gradino e la scala), «issarsi»
 - **Fermo**: `climb` di un bonus e di uno stato, l'azione `_climb` del menu, il messaggio `jump`.
 
+### Immergersi
+- **Inglese**: `dive`, `surface`, `diveOffer`, `diveTick`, `diving`, `diveDepthOf`, `DiveComp`, `DiveRefusal`, `DIVE_ACTION`, `SURFACE_ACTION`, `DIVE_WORDS`, `DIVE_DEPTH`, `acrossTheSurface`, `readDive`
+- **Definizione**: il movimento del kernel che porta il corpo di chi nuota sotto la superficie fino al letto, dove il mondo ha un fondale (il rilievo vero) e l'acqua è profonda almeno una casella e mezza: «Immergiti» nel menu dell'acqua, «Risali» o Spazio per tornare su, e su da sé quando il fiato (l'ossigeno, in ogni mondo per l'immersione) finisce. Sott'acqua il corpo nuota solo per l'acqua, il letto che sale lo solleva, e ciò che giace sul fondo si raggiunge solo così; da sott'acqua niente di ciò che sta sopra. In molti la profondità la tiene il server (T481, ADR-0323). Le persone non si immergono.
+- **Dove vive**: `src/kernel/dive.ts`, `src/kernel/kernel.ts` (`diveTick`, `breathingTick`), `src/session/server.ts` (`outOfReach`), `src/session/thin.ts`, `src/render/entities.ts`, `src/render/renderer.ts`, `src/render/terrain.ts` (`buildCut`)
+- **Da non usare**: «tuffarsi» (è un salto nell'acqua), «nuotare sott'acqua» (in un identificatore: `dive`), «affondare» (è di ciò che non galleggia)
+- **Fermo**: le azioni `_dive` e `_surface` del menu, il componente `dive`, `OtherView.dive` sul filo.
+
 ### Scala a pioli
 - **Inglese**: `ladder` (il campo del manifest, `{ reach }`), `ladderOf`, `ladderFace`, `ladderSeat`, `climbTarget`, `LADDER_WORDS`, `LADDER_FATIGUE`
 - **Definizione**: una cosa del mondo che il kernel appoggia a una parete del terreno, al piede, sul bordo della casella e girata verso la parete: un mezzo del luogo, che dà l'arrampicata su quella parete (entro la sua portata, al più tre caselle) a chiunque la usi, senza corda e con metà della fatica. «Sali la scala» e «Scendi la scala» nel menu della casella sopra o sotto e della scala stessa. Dove nessuna parete è vicina il kernel non la mette. In molti la sale il server. Le persone non la usano. Nel seme il modulo `object.ladder` (T610, ADR-0305).

@@ -30,6 +30,7 @@ import { readRelief, SEA_DRAFT } from '../kernel/relief';
 import { readStrata } from '../kernel/strata';
 import { readMoved } from '../kernel/network';
 import { CLIMB_ACTION } from '../kernel/climb';
+import { DIVE_ACTION, readDive, SURFACE_ACTION } from '../kernel/dive';
 import { readPace } from '../kernel/worldPace';
 import type { Region, RegionAnswer, RegionRequest } from '../kernel/atlas';
 
@@ -675,6 +676,10 @@ export class ThinClient {
     // Where they face (T511): what they carry is turned with them here as on the server.
     const facing = o.facing === 'up' || o.facing === 'left' || o.facing === 'right' ? o.facing : 'down';
     k.ecs.set(id, 'remote', { id: o.id, name: o.name, facing, introduction: o.introduction ?? '', ...(held ? { held } : {}), ...(seed !== undefined ? { heldSeed: seed } : {}), ...(worn ? { worn } : {}) });
+    // Under the water (T481): a number within the deepest dive, else they swim at the surface.
+    const dive = readDive(o.dive);
+    if (dive !== undefined) k.ecs.set(id, 'dive', { depth: dive });
+    else k.ecs.remove(id, 'dive');
     k.ecs.set(id, 'identity', { name: o.name });
     if (o.form) k.ecs.set(id, 'form', { ...o.form });
     if (o.text) this.say(id, o.text);
@@ -722,7 +727,12 @@ export class ThinClient {
     const k = this.k;
     const s = this.session.state;
     const pid = k.wandererEntity;
-    if (s.needs) k.ecs.set(pid, 'needs', { ...(k.needs() ?? {}), ...s.needs });
+    if (s.needs) {
+      const needs: Record<string, unknown> = { ...(k.needs() ?? {}), ...s.needs };
+      // The breath the server no longer counts (T481: a dive over, in a world that does not count it) goes here too, and its bar with it.
+      if (!('oxygen' in s.needs)) delete needs.oxygen;
+      k.ecs.set(pid, 'needs', needs);
+    }
     if (s.states) k.ecs.set(pid, 'states', structuredClone(s.states));
     if (s.fields) k.takePanelFields(s.fields);
     if (s.spend !== undefined) k.setSpendSeen(s.spend);
@@ -1064,6 +1074,13 @@ export class ThinClient {
       if (option === `t:${CLIMB_ACTION}`) {
         const aim = k.climbTarget(col, row, entity);
         return this.climb(aim.col, aim.row, () => void here.performMenu(option, entity, col, row));
+      }
+      // A dive (T481), and coming up: at once here, as alone, and asked of the server on the tile the wanderer is on; a dive refused there ends here.
+      if (option === `t:${DIVE_ACTION}` || option === `t:${SURFACE_ACTION}`) {
+        const at = k.wandererCarpet();
+        const o = await this.carry({ t: 'tile', col: Math.floor(at.x), row: Math.floor(at.y), action: option.slice(2) }, () => void here.performMenu(option, entity, col, row));
+        if (!o.ok && option === `t:${DIVE_ACTION}`) k.ecs.remove(k.wandererEntity, 'dive');
+        return;
       }
       if (option.startsWith('t:')) await this.carry({ t: 'tile', col, row, action: option.slice(2) });
     };

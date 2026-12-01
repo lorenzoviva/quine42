@@ -1,6 +1,7 @@
 import wasmUri from 'wasmoon/dist/glue.wasm?url';
 import { Kernel } from './kernel/kernel';
 import { DROWNED } from './kernel/swim';
+import { SURFACE_ACTION } from './kernel/dive';
 import { ASPHYXIATED } from './kernel/air';
 import { bundledFiles } from './kernel/bundle';
 import { localStore, memoryStore } from './kernel/repo';
@@ -624,12 +625,19 @@ async function main() {
 
   const handle = (a: string) => {
     switch (a) {
-      case 'jump':
+      case 'jump': {
+        // Under the water (T481) Space comes up, as «Risali» from the menu (in a game of many, asked of the server too).
+        if (kernel.diving()) {
+          const at = kernel.wandererCarpet();
+          void kernel.performMenu(`t:${SURFACE_ACTION}`, -1, Math.floor(at.x), Math.floor(at.y));
+          break;
+        }
         // Space jumps in the simulation (T56b); in the corona and the studio it still does what E does.
         if (kernel.jump()) break;
         hud.hideDialog();
         void kernel.interact();
         break;
+      }
       case 'interact':
         hud.hideDialog();
         void kernel.interact();

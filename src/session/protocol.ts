@@ -181,6 +181,8 @@ export interface OtherView extends OnDeck {
   facing: string;
   /** What carries them (T511), as `EntityView.carrier`. */
   carrier?: CarrierView;
+  /** Under the water (T481): how far under the swimming feet they dive (tiles, in steps of a level), as the server has them; the mirror draws them there. */
+  dive?: number;
   form?: FormView;
   /** What they are saying, while they say it. */
   text?: string;

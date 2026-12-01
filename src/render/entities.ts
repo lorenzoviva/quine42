@@ -388,7 +388,9 @@ export class Entities {
       // who is carried (T511) is where what carries them holds them, on a saddle, in the air, and does not walk.
       const held = Number.isFinite(p.z) && k.ecs.has(id, 'carrier');
       const swims = !held && k.swimsAt(p.x, p.y, p.z);
-      v.root.position.set(p.x, climb(v.root, held ? onTop(k, p.x, p.y, p.z) : swims ? swimFloor(k, p.x, p.y) + seaLift(waterTop, p.x, p.y, t) : onTop(k, p.x, p.y, k.floorAt(p.x, p.y, p.z)), dt), p.y);
+      // Under the water (T481) another wanderer is as deep as the server says, under the swell.
+      const under = swims ? k.diveDepthOf(id) : 0;
+      v.root.position.set(p.x, climb(v.root, held ? onTop(k, p.x, p.y, p.z) : swims ? swimFloor(k, p.x, p.y) - under + (under > 0 ? 0 : seaLift(waterTop, p.x, p.y, t)) : onTop(k, p.x, p.y, k.floorAt(p.x, p.y, p.z)), dt), p.y);
       // What they are doing, seen: lying down to sleep.
       const att = k.ecs.get(id, 'activity');
       v.root.rotation.z = att?.kind === 'sleep' && att.still ? Math.PI / 2.2 : 0;
@@ -488,9 +490,11 @@ export class Wanderer {
     // holds them, on a saddle or in the air; they do not walk.
     const held = k.zone === 'sim' && Number.isFinite(p.z) && k.ecs.has(k.wandererEntity, 'carrier');
     const swims = !held && k.zone === 'sim' && k.swimming();
+    // Under the water (T481) the body goes down to the bed, under the swell; the camera follows it down (`sunk` is only the chest's).
+    const under = swims ? (k.diving()?.depth ?? 0) : 0;
     // A swimmer rides the swell (T451); the camera does not (`sunk` takes it back).
-    const ride = swims ? seaLift(waterTopOf(k, WATER_Y), pcf.x, pcf.y, t) : 0;
-    const floor = climb(this.view.root, k.zone === 'sim' ? (held ? onTop(k, pcf.x, pcf.y, p.z!) : swims ? swimFloor(k, pcf.x, pcf.y) + ride : onTop(k, pcf.x, pcf.y, k.floorAt(pcf.x, pcf.y, p.z))) : 0, dt);
+    const ride = swims && !(under > 0) ? seaLift(waterTopOf(k, WATER_Y), pcf.x, pcf.y, t) : 0;
+    const floor = climb(this.view.root, k.zone === 'sim' ? (held ? onTop(k, pcf.x, pcf.y, p.z!) : swims ? swimFloor(k, pcf.x, pcf.y) - under + ride : onTop(k, pcf.x, pcf.y, k.floorAt(pcf.x, pcf.y, p.z))) : 0, dt);
     // A jump (T56b): an arc over what it clears, and its shadow on what is under it, smaller the higher it goes.
     const jump = k.zone === 'sim' ? k.jumping() : undefined;
     // A climb (T477): the feet go up or down the face, whatever the ground under them; the camera does not follow them (`lift`).

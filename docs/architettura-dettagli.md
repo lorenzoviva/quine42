@@ -46,7 +46,7 @@
 | <a id="veicoli"></a>[Il veicolo](architettura/veicoli.md) | `src/kernel/vehicle.ts`, `src/kernel/vehicleclaim.ts`, `src/mj/vessel.ts`, `src/kernel/kernel.ts` |
 | <a id="portato"></a>[Portato da](architettura/portato.md) | `src/kernel/carrier.ts`, `src/kernel/kernel.ts`, `src/session/thin.ts`, `src/render/entities.ts` |
 | <a id="pianeti"></a>[I pianeti e il viaggio](architettura/pianeti.md) | `src/kernel/planets.ts`, `src/render/planet.ts`, `src/kernel/relief.ts` |
-| <a id="rilievo"></a>[Il rilievo](architettura/rilievo.md) | `src/kernel/relief.ts` |
+| <a id="rilievo"></a>[Il rilievo](architettura/rilievo.md) | `src/kernel/relief.ts`, `src/kernel/dive.ts` |
 | <a id="rete"></a>[La rete e le enclavi (la regola 10 dei gradini)](architettura/rete.md) | `src/kernel/network.ts`, `src/kernel/kernel.ts`, `src/kernel/npc/places.ts` |
 | <a id="acqua"></a>[L'acqua che scorre](architettura/acqua.md) | `src/kernel/water.ts` |
 | <a id="automi"></a>[Gli automi cellulari](architettura/automi.md) | `src/kernel/automata.ts`, `src/kernel/wind.ts`, `src/kernel/windborne.ts`, `src/kernel/agents/physicist.ts`, `src/kernel/nature.ts`, `src/render/smoke.ts`, `src/render/windborne.ts` |

@@ -21,7 +21,7 @@ import { CRACK, GLITCH_EASE, crackLevel } from './glitch';
 import { buildChunk, buildCut, chunkInput, chunkSig, chunkView, cutSig, disposeChunk, modelsSig, staleChunks, type TerrainView } from './terrain';
 import { ChunkMesher } from './chunkmesher';
 import { CoverLayer } from './cover';
-import { CAMERA_AIM, dimAt, towardsCamera, type CameraLine, type Cut, type Underground } from '../kernel/underground';
+import { CAMERA_AIM, CUT_ABOVE, dimAt, towardsCamera, WATER_DIM_DEPTH, waterDimAt, type CameraLine, type Cut, type Underground } from '../kernel/underground';
 import { trimGeometries } from './models';
 import { Lights, Runes, Entities, Wanderer } from './entities';
 import { HELM_VIEW, wheelFactor, zoomDistance, zoomMax } from './camera';
@@ -29,6 +29,8 @@ import { Stars, STAR_SKY } from './stars';
 import { Planets, PLACES_BELOW } from './planet';
 import { GLOBE_RADIUS, GLOBE_TOP, natureOfBand, ORBIT_TOP, planetPlace, transitView } from '../kernel/planets';
 
+/** The colour of the water's fog for who dives (T481), by day; darker by night. */
+const WATER_FOG = new THREE.Color('#1d6f7a');
 const SKY = { day: new THREE.Color('#9cc8e8'), dusk: new THREE.Color('#e8a070'), night: new THREE.Color('#0e1424'), studio: new THREE.Color('#07070f'), corona: new THREE.Color('#05060a') };
 const PITCH = 0.95;
 /** How far (tiles) from the ground the feet stand when the cursor points at their floor and not at the ground (T431): a storey, a cellar. */
@@ -71,6 +73,8 @@ export class Renderer {
   private cut?: { sig: string; mesh?: THREE.Mesh };
   /** How much of the sun and the sky is left (T416): less the deeper one is under the ground, eased. */
   private dim = 1;
+  /** How much the water's fog is on (T481): 0 out of it, eased toward how deep the head is under the surface. */
+  private underwater = 0;
   private entities: Entities;
   private runes: Runes;
   private wanderer: Wanderer;
@@ -481,15 +485,24 @@ export class Renderer {
         this.sun.color.setHSL(0.09, 0.6, 0.6 + 0.3 * day);
         this.hemi.intensity = 0.22 + 0.9 * Math.min(1, day * 1.3);
       }
-      // Under the ground the sun and the sky are dimmer, the deeper the dimmer (T416); the lights of things stay.
-      this.dim += (dimAt(under?.depth ?? 0) - this.dim) * Math.min(1, dt * 3);
+      // Under the ground the sun and the sky are dimmer, the deeper the dimmer (T416); the lights of things stay. Under the water (T481) less so.
+      this.dim += ((under?.water ? waterDimAt(under.depth) : dimAt(under?.depth ?? 0)) - this.dim) * Math.min(1, dt * 3);
       this.sun.intensity *= this.dim;
       this.hemi.intensity *= this.dim;
       // Under the stars (T445) the sky is black, by day too: the light is the sun's, the sky has no air to colour.
       const bg = starry ? STAR_SKY.clone() : day > 0.6 ? SKY.day.clone() : day > 0.3 ? SKY.dusk.clone().lerp(SKY.day, (day - 0.3) / 0.3) : SKY.night.clone().lerp(SKY.dusk, day / 0.3);
+      const air = CARTOON ? aerial(this.distance, day) : { near: this.distance * 2.2, far: this.distance * 4.5 };
+      // Under the water (T481): the fog of the water, nearer and thicker the deeper one goes; what is not drawn is the water too.
+      const wet = under?.water ? Math.max(0.35, Math.min(1, (under.depth - CUT_ABOVE) / WATER_DIM_DEPTH)) : 0;
+      this.underwater += (wet - this.underwater) * Math.min(1, dt * 3);
+      const w = this.underwater;
+      if (w > 0.001) {
+        bg.lerp(WATER_FOG.clone().multiplyScalar(0.35 + 0.65 * day), Math.min(1, w * 1.6));
+        air.near += (this.distance * (1 - 0.15 * w) - air.near) * Math.min(1, w * 1.6);
+        air.far += (this.distance * (2.6 - 0.8 * w) - air.far) * Math.min(1, w * 1.6);
+      }
       this.scene.background = bg;
       this.fog.color.copy(bg);
-      const air = CARTOON ? aerial(this.distance, day) : { near: this.distance * 2.2, far: this.distance * 4.5 };
       // On a voyage the ground is as far again as the altitude (T449): it goes away into the dark, and comes back from it.
       const up = voyage?.altitude ?? 0;
       this.fog.near = air.near + up;
