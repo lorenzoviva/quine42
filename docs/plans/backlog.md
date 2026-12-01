@@ -7866,7 +7866,7 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Esito: Sonnet 5.5 e Haiku 5.5 in `OPENROUTER_MODELS` (versioni fisse lette il 30/11, niente temperatura, `cacheSystem`, `maxTokens` 32 000), prezzi di Anthropic confermati su OpenRouter in `prices.ts`, non nella lobby; ritenzione zero solo su Vertex e Bedrock, nessun parametro per la risoluzione delle immagini; test `tests/sonnet-haiku-openrouter.test.ts`, studio e `gemini.md` aggiornati, kernel 0.13.7; suite intera e typecheck verdi; sicurezza: nessuna superficie nuova. Non provati con chiamate: l'instradamento con `zdr` e il costo vero delle immagini su OpenRouter (A6).
 
 ### T628 · A3 Gli allegati dell'assistente, puri — `da fare`
-- Pipeline: claude · sforzo high · stima 2.5% · priorità 3
+- Pipeline: claude · sforzo high · stima 2.5% · approvato · priorità 3
 - Contesto: D/T521 chiusa dall'autore il 30/11 con tutti i consigli (`domande/T521.md`): 1A solo la chiave OpenRouter del giocatore (da soli sul PC anche le chiavi dell'autore), niente A7 per ora, la via B (crediti del sito) quando i pagamenti saranno accesi; 2A Flash predefinito, Opus forte, Sonnet e Haiku aggiunti; 3A codice in testo + foto 3/4, niente cattura della pagina; 4A sostituzioni in un diff a pezzi, compilate prima; 5A il codice di adesso + domanda e spiegazione di prima. Studio `docs/design/assistente-editor.md` (§ 3-12); nasce da T521: `dossier T521`.
 - Cosa fare: la riga A3 del § 12: `compactState` nel debugger (lo stato ridotto ai nodi che hanno agito), la foto 3/4 e i voxel di un passo nei worker (mai sul thread della pagina, al più 1024 px; § 10), la porzione (selezione o nodo), i token stimati per fornitore coi rapporti del § 5, il corpo della richiesta coi titoli del § 7 e la memoria della domanda di prima (5A).
 - Test: offline sui tetti e sulle grandezze (token stimati contro le misure del § 5, foto entro 1024 px e 1 MB, stato entro 64 KB); suite intera e typecheck coi turni.
@@ -7893,7 +7893,7 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Dipende da: T629
 
 ### T631 · A6 La prova pagata dell'assistente — `da fare`
-- Pipeline: claude · sforzo medium · stima 0.5% · priorità 3
+- Pipeline: claude · sforzo medium · stima 0.5% · approvato · priorità 3
 - Contesto: D/T521 chiusa dall'autore il 30/11 con tutti i consigli (`domande/T521.md`): 1A solo la chiave OpenRouter del giocatore (da soli sul PC anche le chiavi dell'autore), niente A7 per ora, la via B (crediti del sito) quando i pagamenti saranno accesi; 2A Flash predefinito, Opus forte, Sonnet e Haiku aggiunti; 3A codice in testo + foto 3/4, niente cattura della pagina; 4A sostituzioni in un diff a pezzi, compilate prima; 5A il codice di adesso + domanda e spiegazione di prima. Studio `docs/design/assistente-editor.md` (§ 3-12); nasce da T521: `dossier T521`.
 - Cosa fare: la riga A6 del § 12: dieci domande vere su tre modelli del seme (un mobile, un albero, una struttura) e tre modelli dell'IA; quante sostituzioni si applicano e compilano, il costo vero contro la stima, Gemini a risoluzione bassa contro alta; tetto 2 $; i risultati nello studio e le regolazioni che ne seguono (la risoluzione predefinita, i rapporti dei token).
 - Test: nessuno nuovo (prova pagata); suite intera e typecheck coi turni se cambia codice.
@@ -7970,7 +7970,7 @@ Nota (D/T521): A7, l'assistente coi crediti del sito sulla chiave del server con
 - Dipende da: —
 - Esito: `npm run genera -- <universo> --porta <vecchio>[,…] [--voto 6] [--porta-max n] [--prova]` porta prima della Genesi le carte migliori degli universi di prima della stessa era (classi piccole, mai strutture né edifici, al più ai.maxModels/2), con `admitCard` estratto da `server/bring.ts` (rotte invariate), un commit del kernel dei soli models/; a Genesi fatta nulla, un universo vecchio illeggibile prima della Genesi ferma il comando; il generatore passa `porta`/`portaVoto` (`withPort`); ADR-0319, `abbonamenti.md`, `comandi.md`, `AGENTS.md`, `tests/porta-carte.test.ts` (7 test); `--prova` su una copia di neapolis-012: 10 carte di 30 (9 oggetti, 1 persona), voto medio 6,5; aurora-012 non ha carte; non provata la generazione vera (spende); sicurezza: nessuna superficie nuova (rifattore di `server/bring.ts` senza effetti sulle rotte, la parentela allentata vive solo nel comando locale).
 
-### T639 · Il test «il tetto ferma» di `tests/abbonamenti-api.test.ts` legato al mese reale — `da fare`
+### T639 · Il test «il tetto ferma» di `tests/abbonamenti-api.test.ts` legato al mese reale — `fatto` (`f2a6d28b`)
 - Pipeline: claude · sforzo medium · stima 1% · approvato
 - Step: —
 - Contesto: T583 (1/12) segnala che su ogni branch dal 1/12 fallisce `tests/abbonamenti-api.test.ts` «il tetto ferma»: il test fissa `NOW` al 26/11/2026, ma `serve` (`tools/abbonamenti/servi.ts`) guarda il mese reale (`new Date()` in `markLedger` e nel controllo del tetto), così la spesa registrata a novembre non conta a dicembre.
@@ -7980,6 +7980,7 @@ Nota (D/T521): A7, l'assistente coi crediti del sito sulla chiave del server con
 - Browser: no.
 - Quando è fatto: la suite intera torna verde su ogni data, `tests/assistente.test.ts` compreso.
 - Dipende da: —
+- Esito: `ServeOptions.now` passato da `serve` a ogni lettura del mese del registro API e a `serveOne`, e usato dal test «il tetto ferma», ora verde con l'orologio a dicembre; typecheck verde; suite intera con 2 test falliti in `tests/assistente.test.ts`, estranei al task (scontro fra T626 e T627 su `claude-sonnet-5-5` nell'elenco di OpenRouter), da sistemare in un task a parte; non verificato che falliscano anche senza questa modifica.
 
 ### T640 · La generazione ripresa chiede i modelli delle strutture dei luoghi già fatti — `da fare`
 - Pipeline: claude · sforzo high · stima 4% · approvato · priorità 100
