@@ -63,7 +63,7 @@
       "run",
       "abbonamento"
     ],
-    "api": true,
+    "api": false,
     "tettoApi": 86.01
   },
   "grafo": {
