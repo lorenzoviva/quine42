@@ -25,8 +25,8 @@
   mai la chiave del server, mai quella di un altro, e senza una chiave propria valida 402 con `link: true` prima di ogni chiamata; il corpo chiede
   la ritenzione zero (`provider.zdr`, che `chatRequest` conserva quando un corpo la chiede) e niente raccolta di dati; `max_tokens` 8 192
   (`ASSISTANT_MAX_TOKENS`). La **via B**, solo nel plugin di Vite (`author`) e solo per chi è su questa macchina senza una chiave propria: Gemini
-  da `GeminiGate`, Claude da `AnthropicGate`, altrimenti OpenRouter con la chiave del server; ognuno col suo tetto al giorno. Sonnet e Haiku non
-  sono ancora nell'elenco di OpenRouter (T627): sulla via A rispondono 403.
+  da `GeminiGate`, Claude da `AnthropicGate`, altrimenti OpenRouter con la chiave del server; ognuno col suo tetto al giorno. Tutti i modelli
+  della rotta, Sonnet e Haiku compresi (T627), sono nell'elenco di OpenRouter; uno che non ci fosse risponderebbe 403 sulla via A.
 - **Il ritmo**: `ASSISTANT_PACE` per account (cinque, poi una ogni dieci secondi), oltre a `CALL_PACE` per chiave e al ritmo per indirizzo.
 - **La risposta** (`readAssistantAnswer`, sullo schema `ASSISTANT_ANSWER_SCHEMA`): `say` (8 000 caratteri), al più 64 `edits` `{find,
   replace}` con `find` non vuoto, `program` solo se il programma è allegato intero e sotto `WHOLE_PROGRAM_TOKENS` (4 000) token stimati; ciò che
