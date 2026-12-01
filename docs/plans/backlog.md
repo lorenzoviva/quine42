@@ -7975,9 +7975,10 @@ Nota (D/T521): A7, l'assistente coi crediti del sito sulla chiave del server con
 - Step: —
 - Contesto: T583 (1/12) segnala che su ogni branch dal 1/12 fallisce `tests/abbonamenti-api.test.ts` «il tetto ferma»: il test fissa `NOW` al 26/11/2026, ma `serve` (`tools/abbonamenti/servi.ts`) guarda il mese reale (`new Date()` in `markLedger` e nel controllo del tetto), così la spesa registrata a novembre non conta a dicembre.
 - Cosa fare: `ServeOptions.now` (predefinito `() => new Date()`) passato da `serve` a ogni lettura del mese (`capReached`, `spentIn`, `markLedger`), e il test lo usa; nessun altro cambiamento di comportamento.
+- Anche (T481, 1/12): due test di `tests/assistente.test.ts` (T626) si aspettano che Sonnet 5.5 non sia nell'elenco dei modelli di OpenRouter, ma T627 ce l'ha aggiunto: allinea le attese all'elenco vero (Sonnet e Haiku ammessi), senza cambiare il codice.
 - Test: `tests/abbonamenti-api.test.ts` verde anche con l'orologio di sistema in un altro mese; suite intera e typecheck coi turni.
 - Browser: no.
-- Quando è fatto: la suite intera torna verde su ogni data.
+- Quando è fatto: la suite intera torna verde su ogni data, `tests/assistente.test.ts` compreso.
 - Dipende da: —
 
 ### T640 · La generazione ripresa chiede i modelli delle strutture dei luoghi già fatti — `da fare`
