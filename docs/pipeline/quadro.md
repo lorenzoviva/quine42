@@ -17,7 +17,7 @@ Aggiornato il 1/12/2026 02:35 CET, epoca 902 (claude). Crediti: vedi `stato`.
 ## Pronti e priorità
 
 - **In corso:** `T628` (A3 assistente). Da integrare: nulla. `T643` integrato: la suite intera è verde (4853 passati); ADR-0322 riga 70 dice ancora «403 finché T627» (gli ADR non si riscrivono).
-- **Pronti su `claude`:** `T644` (p2, il taglio del tetto negli edifici dei complessi di neapolis, browser), `T646` (p2, i mobili mancanti negli edifici dei complessi, browser), `T645` (p2, togliere transenne, alberi e cespugli a voxel dal tileset dei complessi, browser; riscritto su correzione dell’autore), `T641` (p1, modalità manuale dell’orchestratore, richiesta dell’autore 1/12), `T640` (approvato), `T483` (p4, browser); poi `T642` (graphify nel flusso, 1B+2A, dopo T641).
+- **Pronti su `claude`:** `T644` (p2, il taglio del tetto negli edifici dei complessi di neapolis, browser), `T646` (p2, i mobili mancanti negli edifici dei complessi, browser), `T645` (p2, props dei complessi sostituiti a posteriori: panni, lavatoio, antenna o niente; la WFC resta; browser), `T641` (p1, modalità manuale dell’orchestratore, richiesta dell’autore 1/12), `T640` (approvato), `T483` (p4, browser); poi `T642` (graphify nel flusso, 1B+2A, dopo T641).
 
 ## Attese dall'autore
 
