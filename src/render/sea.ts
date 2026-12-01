@@ -7,8 +7,10 @@
 
 import * as THREE from 'three';
 import type { Kernel } from '../kernel/kernel';
-import { clipped, lit } from './materials';
+import { clipped, lit, U } from './materials';
 import { FOAM_LIFT, FoamStrips, seaLift, seaWeight, SWELL, SWELL_MAX, type FoamArrays } from './seawave';
+import { RIPPLE_FRAGMENT, RIPPLE_PARS, type RippleSources } from './ripplefield';
+import { rippleUniforms } from './ripples';
 
 // The numbers of the swell and the foam's strips live apart from three.js (seawave.ts, T486); here as they were.
 export { cornerWeight, FOAM_LIFT, FOAM_WIDTH, foamPhase, FoamStrips, phaseAttribute, seaLift, seaWeight, SWELL, SWELL_MAX, swellAt, swellPhases, waveAttribute, type FoamArrays } from './seawave';
@@ -73,23 +75,27 @@ const CREST_FRAGMENT = `#include <color_fragment>
   diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 1.45 + 0.035, smoothstep(0.3, 0.85, vSeaH));
   diffuseColor.rgb *= 1.0 - 0.14 * smoothstep(0.3, 0.85, -vSeaH);`;
 
+/**
+ * The water's own pieces: the swell's crests (`vSeaH`), and over them the ripples of the field on the GPU (T485, ripplefield.ts): where the
+ * fragment is in its window, its crests, the flecks of the current, its foam.
+ */
+function rippled(sh: THREE.WebGLProgramParametersWithUniforms): void {
+  Object.assign(sh.uniforms, rippleUniforms(U.cutOff));
+  sh.vertexShader = `varying float vSeaH;\n${sh.vertexShader}`.replace(
+    '#include <begin_vertex>',
+    `#include <begin_vertex>\n  vSeaH = wave * seaSwell(seaPhase, uTime) / ${SWELL_MAX.toFixed(4)};`,
+  );
+  sh.fragmentShader = `varying float vSeaH;\n${RIPPLE_PARS}\n${sh.fragmentShader}`.replace('#include <color_fragment>', `${CREST_FRAGMENT}${RIPPLE_FRAGMENT}`);
+}
+
 export const SEA_MAT = {
-  /** The water: the swell moves it and bends its light, its crests lighter (`vSeaH`, the swell over its highest). */
-  water: waving(clipped(lit({ vertexColors: true }), 'water'), (sh) => {
-    sh.vertexShader = `varying float vSeaH;\n${sh.vertexShader}`.replace(
-      '#include <begin_vertex>',
-      `#include <begin_vertex>\n  vSeaH = wave * seaSwell(seaPhase, uTime) / ${SWELL_MAX.toFixed(4)};`,
-    );
-    sh.fragmentShader = `varying float vSeaH;\n${sh.fragmentShader}`.replace('#include <color_fragment>', CREST_FRAGMENT);
-  }),
+  /**
+   * The water: the swell moves it and bends its light, its crests lighter (`vSeaH`, the swell over its highest); the ripples of the field on
+   * the GPU over it (T485).
+   */
+  water: waving(clipped(lit({ vertexColors: true }), 'water'), rippled),
   /** Clear swimmable water in true-relief worlds (T480, ADR-0259): translucent surface waving over the seabed, opacity by depth (`alpha`). */
-  clear: waving(clipped(lit({ vertexColors: true, transparent: true, depthWrite: false }), 'water-clear'), (sh) => {
-    sh.vertexShader = `varying float vSeaH;\n${sh.vertexShader}`.replace(
-      '#include <begin_vertex>',
-      `#include <begin_vertex>\n  vSeaH = wave * seaSwell(seaPhase, uTime) / ${SWELL_MAX.toFixed(4)};`,
-    );
-    sh.fragmentShader = `varying float vSeaH;\n${sh.fragmentShader}`.replace('#include <color_fragment>', CREST_FRAGMENT);
-  }),
+  clear: waving(clipped(lit({ vertexColors: true, transparent: true, depthWrite: false }), 'water-clear'), rippled),
   /** The foam on the shores, riding the swell as the water does. */
   foam: noInk(
     waving(clipped(lit({ color: FOAM, transparent: true, depthWrite: false }), 'foam'), (sh) => {
@@ -204,6 +210,8 @@ interface Hull {
  * its buffers made once; the roll set on the body of each hull's view.
  */
 export class Sea {
+  /** What stirs the ripples' field this frame (T485): a hull afloat, by its way. */
+  ripples?: RippleSources;
   private hulls = new Map<number, Hull>();
   private points: WakePoint[] = [];
   private mesh: THREE.Mesh;
@@ -257,6 +265,7 @@ export class Sea {
     body.rotation.z = r.roll;
     body.rotation.x = r.pitch;
     if (h.stern === undefined) Object.assign(h, sternOf(root, body));
+    this.ripples?.hull(x, z, yaw, h.speed, h.half ?? 0.4, h.stern ?? 0.5, t, h.phase);
     if (dropsWake(h.travelled, h.speed)) {
       h.travelled = 0;
       // The stern: behind the middle along the heading (ahead when going astern).

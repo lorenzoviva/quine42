@@ -15,6 +15,7 @@ import { aerial, CARTOON, CARTOON_BLOOM_RADIUS, CARTOON_HEMI, CARTOON_INDOORS, C
 import { CUT, cutBackOf, U, windToTexture } from './materials';
 import { Smoke } from './smoke';
 import { WindborneLayer } from './windborne';
+import { Ripples } from './ripples';
 import { viewBytes, type WindView } from '../kernel/wind';
 import { Overlay } from './overlay';
 import { CRACK, GLITCH_EASE, crackLevel } from './glitch';
@@ -83,6 +84,8 @@ export class Renderer {
   private smoke: Smoke;
   /** What the wind carries (T551, ADR-0294): leaves, petals, pollen, fluff, chaff, dust, sand, snow, the spray of the shores. */
   readonly windborne: WindborneLayer;
+  /** The water's ripples (T485, ADR-0329): a field of waves on the GPU that the currents carry and the hulls and who swims stir. */
+  readonly ripples: Ripples;
   /** The coarse wind in the texture now (T484): a new view, a new texture. */
   private windShown?: WindView;
   /**
@@ -149,6 +152,9 @@ export class Renderer {
     this.lights = new Lights(this.scene);
     this.smoke = new Smoke(this.scene);
     this.windborne = new WindborneLayer(this.scene);
+    this.ripples = new Ripples(this.gl);
+    this.entities.sea.ripples = this.ripples.sources;
+    this.wanderer.ripples = this.ripples.sources;
     this.yaw = (kernel.input.turn * Math.PI) / 2;
     this.yawGoal = this.yaw;
     this.overlay = new Overlay(overlay, this.camera);
@@ -417,6 +423,8 @@ export class Renderer {
     this.world.position.set(-ox, 0, -oy);
     U.clipR.value = revealed ? k.config.circleRadius : 1e9;
     let under: Underground | undefined;
+    const ix = Math.floor(ox), iy = Math.floor(oy);
+    this.ripples.sources.begin();
     if (!interior) {
       this.syncChunks();
       // The cover of the places (T545): made again only when theirs changed.
@@ -433,7 +441,6 @@ export class Renderer {
       this.syncCut(cut);
       // The cut in whole tiles of the carpet (T449): the shader gets the scroll's fraction and the tile relative to its whole part, small numbers
       // a million tiles from the origin too.
-      const ix = Math.floor(ox), iy = Math.floor(oy);
       U.cutOff.value.set(ox - ix, oy - iy);
       // The world's wind (T484): what the grass and the trees bend with, where it lies from the whole part of the scroll.
       this.syncWind(ix, iy);
@@ -445,6 +452,8 @@ export class Renderer {
     this.wanderer.update(k, dt, this.t);
     this.wanderer.view.root.visible = !watch;
     if (watch) this.wanderer.hideShadow();
+    // The water's ripples (T485): stirred by what the entities and the wanderer just said, stepped on the GPU before the frame is drawn.
+    this.ripples.update(k, dt, this.t, watch ?? k.wandererCarpet(), ix, iy, this.chunks, !interior && !alone);
 
     // The corona and the studio.
     // Everything of it hangs from one group, shown by one decision: nothing of it is drawn inside the circle (ADR-0124).

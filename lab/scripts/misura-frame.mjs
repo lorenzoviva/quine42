@@ -51,6 +51,10 @@
 // at every step (the full case of D3, the load the budget counts). `kernel: automi` is the automata's tick. Beside the water nearest the start
 // that is above the sea, else the nearest.
 //
+// `--onde [--universo <nome>] [--foto <cartella>]` (T485, ADR-0329): the water's ripples on the GPU. Beside the water nearest the start, the
+// camera at its farthest: the frames with the field off, on at rest, on with every stir it reads each frame, and the same with the world's
+// water as an automaton and a current in it.
+//
 // `--strade <universo> [--foto <cartella>]` (T509): roads, sidewalks and rails of a universe of `universes/` near its start, as drawn
 // today and with the curb and the aligned rails of lab/terreno-ricco/strade.ts (photos only).
 //
@@ -211,6 +215,8 @@ const WRAP = `(() => {
   got.entities = wrap(v.entities, 'update', 'disegno: entità');
   // What the wind carries (T551): the particles on the page, the things in the tick.
   got.windborne = wrap(v.windborne, 'update', 'disegno: ciò che il vento porta');
+  // The water's ripples on the GPU (T485): the field's JS on the page (its inputs and the steps it submits).
+  got.ripples = wrap(v.ripples, 'update', 'disegno: onde (campo sulla GPU)');
   got.drift = wrap(k, 'driftTick', 'kernel: deriva (ciò che il vento porta)');
   // The cellular automata (T482) and the current that carries who swims (T483).
   got.automata = wrap(k.automata, 'tick', 'kernel: automi');
@@ -542,7 +548,7 @@ try {
   await page.eval(RESET);
   const settled = await settle(page);
   rows.push({ ...summary(`caricamento a freddo (fino a ${settled} s dopo il kernel)`, await page.eval(TAKE)), settled, kernelAt });
-  for (const [scene, go] of Object.entries(opt('blocco') || opt('viaggio') || opt('strade') || argv.includes('--terreno') || argv.includes('--sottobosco') || argv.includes('--mesh') || argv.includes('--vento') || argv.includes('--acqua') ? {} : SCENES)) {
+  for (const [scene, go] of Object.entries(opt('blocco') || opt('viaggio') || opt('strade') || argv.includes('--terreno') || argv.includes('--sottobosco') || argv.includes('--mesh') || argv.includes('--vento') || argv.includes('--acqua') || argv.includes('--onde') ? {} : SCENES)) {
     await page.eval(go);
     await settle(page, 60);
     await page.eval(RESET);
@@ -781,6 +787,143 @@ acqua: ${JSON.stringify(shore)}`);
     const full = await page.eval(field);
     rows.push({ ...summary(`tutto sveglio a ogni passo (${full.cells} celle, il caso pieno di D3)`, await page.eval(TAKE)), field: full });
     await page.eval('(() => { window.quine.automata.tick = window.__t483.tick; })()');
+    await json(`http://127.0.0.1:${debugPort}/json/close/${target.id}`).catch(() => {});
+    ws.close();
+    if (out) fs.writeFileSync(out, JSON.stringify({ env, shore, declared, rows }, null, 2));
+  } else if (argv.includes('--onde')) {
+    // The water's ripples on the GPU (T485, ADR-0329): beside the water nearest the start, the camera at its farthest, the same hour: the
+    // frames with the field off, on at rest (nothing stirs it: it rests after `RIPPLE.idle`), on with every stir it reads (the full case:
+    // `RIPPLE.sources` swimmers and hulls around the wanderer, a step every frame), and the same with the world's water as an automaton
+    // and a current in it (the currents read again a few times a second). `disegno: onde` is the field's JS on the page; its GPU is in the
+    // frame's GPU time (the steps and the water's fragments).
+    const photos = opt('foto');
+    if (photos) fs.mkdirSync(photos, { recursive: true });
+    const shot = async (name) => {
+      if (!photos) return;
+      await sleep(1200);
+      const { data } = await page.send('Page.captureScreenshot', { format: 'jpeg', quality: 82 });
+      fs.writeFileSync(path.join(photos, `${name}.jpg`), Buffer.from(data, 'base64'));
+    };
+    const shore = await page.eval(`(() => {
+      const k = window.quine;
+      k.carpet().active = false;
+      k.daylight = () => 1;
+      const c = k.wandererCarpet();
+      const wet = (x, y) => k.palette[k.tileAt(x, y) ?? '']?.layer === 'liquid' && k.chunkAt(x, y)?.stage === 'planned';
+      const land = (x, y) => { const t = k.palette[k.tileAt(x, y) ?? '']; return !!t && t.layer !== 'liquid' && !t.solid && k.chunkAt(x, y)?.stage === 'planned'; };
+      let best;
+      for (let r = 2; r < 60 && !best; r++)
+        for (let dy = -r; dy <= r && !best; dy++)
+          for (let dx = -r; dx <= r && !best; dx++) {
+            if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+            const x = Math.floor(c.x) + dx, y = Math.floor(c.y) + dy;
+            if (!wet(x, y)) continue;
+            for (const [ex, ey] of [[0, 1], [1, 0], [-1, 0], [0, -1]]) if (!best && land(x + ex, y + ey)) best = { x, y, ex, ey };
+          }
+      if (!best) return { ok: false };
+      const p = k.wandererPos();
+      Object.assign(k.carpet(), { ox: best.x + best.ex + 0.5 - p.x, oy: best.y + best.ey + 0.5 - p.y });
+      delete p.z;
+      // The water tiles within 12 of it: where the stirs go.
+      const tiles = [];
+      for (let dy = -12; dy <= 12; dy++) for (let dx = -12; dx <= 12; dx++) if (wet(best.x + dx, best.y + dy)) tiles.push([best.x + dx, best.y + dy]);
+      window.__t485 = { ...best, tiles };
+      return { ok: true, ...best, water: tiles.length, code: k.tileAt(best.x, best.y) };
+    })()`);
+    console.log(`\nonde: ${JSON.stringify(shore)}`);
+    await page.eval('window.view.zoomTo(15)');
+    await settle(page, 60);
+    const field = `(() => window.view.ripples.state)()`;
+    await page.eval('window.view.ripples.enabled = false');
+    await sleep(1000);
+    await page.eval(RESET);
+    await sleep(seconds * 1000);
+    rows.push({ ...summary(`il campo spento (l'acqua come prima di T485)`, await page.eval(TAKE)), field: await page.eval(field) });
+    await page.eval('window.view.ripples.enabled = true');
+    await sleep(8000);
+    await page.eval(RESET);
+    await sleep(seconds * 1000);
+    rows.push({ ...summary(`il campo a riposo (niente lo muove)`, await page.eval(TAKE)), field: await page.eval(field) });
+    // Every stir the step reads, each frame: half swimmers treading, half hulls at way going round, on the water around.
+    await page.eval(`(() => {
+      const v = window.view, src = v.ripples.sources, pack = Object.getPrototypeOf(src).pack, b = window.__t485;
+      src.pack = function (at, out) {
+        const t = performance.now() / 1000;
+        b.tiles.slice(0, 24).forEach(([x, y], i) => {
+          const at = b.tiles[(i * 37) % b.tiles.length];
+          if (i % 2) this.hull(at[0] + 0.5 + 0.4 * Math.sin(t + i), at[1] + 0.5 + 0.4 * Math.cos(t + i), t + i, 3, 0.5, 1, t, i);
+          else this.swimmer(1000 + i, at[0] + 0.5, at[1] + 0.5, t, 1 / 60);
+        });
+        return pack.call(this, at, out);
+      };
+    })()`);
+    await sleep(2000);
+    await page.eval(RESET);
+    await sleep(seconds * 1000);
+    const full = await page.eval(field);
+    await shot('1-il-campo-pieno');
+    rows.push({ ...summary(`il campo pieno (${full.steps} passi finora, tutte le sorgenti a ogni frame)`, await page.eval(TAKE)), field: full });
+    // The step alone on the GPU: 120 steps between two frames (no query of the frame open), timed by the GPU, with no stir and with all.
+    const step = await page.eval(`(async () => {
+      const R = window.view.ripples, m = window.__misura, g = m.gl, t = m.timer;
+      if (!t) return null;
+      const time = async (sources) => {
+        const out = [];
+        for (let k = 0; k < 5; k++) {
+          await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
+          R.material.uniforms.uSrcN.value = sources;
+          const q = g.createQuery();
+          g.beginQuery(t.TIME_ELAPSED_EXT, q);
+          for (let i = 0; i < 120; i++) R.step();
+          g.endQuery(t.TIME_ELAPSED_EXT);
+          for (let i = 0; i < 300 && !g.getQueryParameter(q, g.QUERY_RESULT_AVAILABLE); i++) await new Promise((r) => setTimeout(r, 5));
+          if (!g.getParameter(t.GPU_DISJOINT_EXT)) out.push(g.getQueryParameter(q, g.QUERY_RESULT) / 1e6 / 120);
+          g.deleteQuery(q);
+        }
+        out.sort((a, b) => a - b);
+        return out[Math.floor(out.length / 2)];
+      };
+      return { cells: 512 * 512, none: await time(0), all: await time(24) };
+    })()`);
+    console.log(`il passo da solo sulla GPU (ms a passo, mediana di 5 × 120): ${JSON.stringify(step)}`);
+    // The same frames with the field stepping but the water not reading it (`drawn` false): what the water's fragments cost.
+    await page.eval('window.view.ripples.drawn = false');
+    await sleep(1000);
+    await page.eval(RESET);
+    await sleep(seconds * 1000);
+    rows.push({ ...summary(`il campo pieno, l'acqua non lo legge (il passo senza il disegno)`, await page.eval(TAKE)), step });
+    await page.eval('window.view.ripples.drawn = true');
+    // The world's water as an automaton, and a current: water poured at one end of it (straight into the field, a measure).
+    const declared = await page.eval(`(() => {
+      const k = window.quine;
+      if (k.waterId()) return { ok: true, water: k.waterId(), declared: false };
+      const r = k.applyAutomata([...k.automataSpecs(), { id: 'water', family: 'flow' }], "l'acqua della misura delle onde (T485)");
+      return { ok: !!r.ok, water: k.waterId(), flowing: k.flowing(), declared: true, reason: r.reason };
+    })()`);
+    console.log(`automa: ${JSON.stringify(declared)}`);
+    await sleep(2000);
+    await page.eval(`(() => {
+      const k = window.quine, b = window.__t485;
+      window.__t485.rain = setInterval(() => {
+        const f = k.automata.gridsOf(k.waterId())[0];
+        if (!f) return;
+        for (const [x, y] of b.tiles.slice(0, 4)) for (let cy = 0; cy < 2; cy++) for (let cx = 0; cx < 2; cx++) f.add(2 * x + cx - f.ox, 2 * y + cy - f.oy, 0.4);
+      }, 250);
+    })()`);
+    await sleep(3000);
+    await page.eval(RESET);
+    await sleep(seconds * 1000);
+    const current = await page.eval(field);
+    await shot('2-la-corrente');
+    rows.push({ ...summary(`il campo pieno con l'acqua del mondo e una corrente (${current.moving} celle di corrente)`, await page.eval(TAKE)), field: current });
+    // The same rain without the water reading the field, then without the field: what the rain costs by itself (the tiles it floods).
+    for (const [label, set] of [["la stessa pioggia, l'acqua non legge il campo", 'window.view.ripples.drawn = false'], ['la stessa pioggia, il campo spento', 'window.view.ripples.enabled = false']]) {
+      await page.eval(set);
+      await page.eval(RESET);
+      await sleep(seconds * 1000);
+      rows.push({ ...summary(label, await page.eval(TAKE)), field: await page.eval(field) });
+    }
+    await page.eval('clearInterval(window.__t485.rain); window.view.ripples.drawn = true; window.view.ripples.enabled = true');
     await json(`http://127.0.0.1:${debugPort}/json/close/${target.id}`).catch(() => {});
     ws.close();
     if (out) fs.writeFileSync(out, JSON.stringify({ env, shore, declared, rows }, null, 2));

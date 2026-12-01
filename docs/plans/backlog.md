@@ -6414,12 +6414,13 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Cosa fare: la riga 11; il vento grossolano ai client a elenco (regola 8f). Browser: sì.
 - Esito: il vento di A2 (ADR-0255, kernel 0.10.31): una cella per casella misurata come la più fine accanto all'acqua di D3 (1,547 ms/tick statici; a due celle per lato 2,106, oltre il bilancio), passo spezzato nei tick fra due e identico byte per byte, vento dominante dal giorno e dal seme, vela `vehicle.sail` data dalla Fucina ai velieri, `world.wind` e `sys.fire` sottovento, vista grossolana ai client (`update.wind`, al più 2 Hz, letta senza fidarsi), erba e alberi piegati e fumo come disegno; typecheck verde; suite: falliscono solo `site-video` (C: senza i 4 GB che il test chiede; passa con la temp su H:) e un caso di `strata-council` sotto carico (passa da solo); non provati il frame nel browser col vento, il multigiocatore in un browser vero e una chiamata vera al Fisico; sicurezza: V-049 aggiunta (il vento sul filo e `world.wind`, `tests/sicurezza/vento.test.ts`).
 
-### T485 · A3 · L'acqua a schermo sulla GPU (riga 12 di T459) — `da fare`
+### T485 · A3 · L'acqua a schermo sulla GPU (riga 12 di T459) — `fatto` (`6cec1fcb`)
 - Pipeline: claude · sforzo extra · stima 4% · approvato · priorità 4
 - Step: 45
 - Dipende da: T483
 - Contesto: § 5.4; il campo d'onde a quattro celle per lato o più, mosso dalle correnti dell'automa a due.
 - Cosa fare: la riga 12. Browser: sì.
+- Esito: il campo d'onde dell'acqua sulla GPU (ADR-0329, `src/render/ripples.ts` e `ripplefield.ts`): otto celle per lato di casella (non quattro: a quattro le increspature erano macchie) su una finestra di 64 caselle che gira sulle texture; mosso dagli scafi (giù a prua, su a poppa) e da chi nuota, portato dalle correnti dell'acqua del mondo lette in sola lettura, rimandato dalle rive e dall'acqua di un altro livello; il materiale dell'acqua ne disegna la pendenza verso il sole a bande, le creste, le chiazze della corrente e la schiuma; il programma compilato in anticipo e al più quattro maschere di luoghi a frame. Niente nel kernel, sul filo né per Lua, il kernel resta 0.13.14. Test `tests/acqua-a-schermo.test.ts` (15), misura `misura-frame.mjs --onde` (passo 0,03-0,08 ms di GPU, frame nel rumore, JS 0,1-0,5 ms), suite intera (389/389, lanciata con `node node_modules/vitest/vitest.mjs run`), typecheck e build verdi. Non provati: GPU integrate e telefoni, una partita di molti nel browser (lì il client non ha correnti), la camera al timone oltre la finestra. Sicurezza: nessuna superficie nuova (solo il renderer).
 
 ### T486 · M0 · La mesh dei luoghi in un worker (riga 13 di T459) — `fatto` (`d3bf0c2a`)
 - Pipeline: claude · sforzo extra · stima 3% · approvato · priorità 3

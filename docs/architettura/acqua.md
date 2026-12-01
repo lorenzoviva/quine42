@@ -46,5 +46,23 @@
   (`rollOf`), e lascia la **scia** (`Sea`, in `Entities`): un punto ogni `WAKE.every` caselle oltre `WAKE.slow`, dal moto che si vede
   fotogramma per fotogramma (vale anche nello specchio), con due bracci che si allargano e il ribollire nel mezzo, in una mesh con i buffer
   fatti una volta. Chi nuota galleggia sull'onda; la camera no (`Wanderer.sunk` la toglie). Nessun numero è del kernel: non sale `Z`.
+- **Il campo d'onde sulla GPU** (ADR-0329, T485, riga 12 di T459, § 5.4 dello studio; `src/render/ripples.ts` con three.js, `src/render/ripplefield.ts`
+  senza): solo disegno, non deterministico, niente nel kernel, sul filo né per Lua. L'altezza, il suo moto e la schiuma di ogni cella a **otto celle
+  per lato di casella** (`RIPPLE.cells`) su una finestra di 64 caselle attorno a ciò che la camera segue (512 × 512 celle, `windowCorner`, si sposta
+  quando il punto esce di 12 caselle dal mezzo), in due bersagli di mezzi float che si scambiano, un passo ogni 1/60 s (`STEP_GLSL`; lo stesso sulla
+  CPU in `ripplefieldStep` per i test). **La finestra gira sulle texture** (`wrapIndex`, un toro: le celle che restano non si copiano, quelle che
+  entrano partono ferme, `uShift`; un pianeta lontano dà allo shader numeri piccoli). **La riva rimanda** le onde, l'acqua di un altro livello pure
+  (la maschera per casella di ogni luogo, `placeMask`, rifatta quando la vista del luogo cambia firma, `composeMask`); **la corrente porta** l'altezza
+  e la schiuma da monte, letta dall'acqua del mondo (`currentsInto`, `FlowField.velocity` in sola lettura, sei volte al secondo, i blocchi che
+  dormono saltati); **la schiuma** dove la corrente corre lungo una riva o un'onda si rompe. **Ciò che lo muove** (`RippleSources`, al più 24): lo
+  scafo a galla (`Sea.hull`: giù a prua, su a poppa altrettanto, `STIR`), chi nuota in superficie (gli altri in `Entities`, il viandante in
+  `Wanderer`: bracciate o anelli di chi si tiene a galla); ogni spinta sale quanto scende, o uno stagno chiuso si abbasserebbe tutto. **Il materiale
+  dell'acqua** (`SEA_MAT.water`, `SEA_MAT.clear`: `RIPPLE_PARS`, `RIPPLE_FRAGMENT`, `RIPPLE_U`) ne disegna la pendenza verso il sole a bande
+  (`SUN_FROM`, `RIPPLE_SLOPE`), una riga chiara sulle creste, le chiazze che corrono con la corrente e la schiuma; nessun vertice in più, l'inchiostro
+  com'era. Riposa dopo 6 s senza niente che lo muova né corrente (`RIPPLE.idle`); senz'acqua nella finestra, in un interno o in viaggio non gira.
+  Il programma del passo si compila prima (`compileAsync`). In molti il client fa il suo campo coi suoi scafi e i suoi nuotatori, senza correnti.
+  Misure (`misura-frame.mjs <porta> --onde` → `lab/terreno-3d/misure/onde-frame.json`, `onde.md`; RTX 2070): il passo 0,03-0,08 ms di GPU, il
+  frame GPU nel rumore (4,9-6,0 ms spento o acceso), il JS 0,1-0,5 ms a frame; le foto in `docs/catture/T485/`. `tests/acqua-a-schermo.test.ts`.
 - **Acqua che scorre**: automa del kernel, `kernel.dig`; dove il mondo dichiara un `flow`, l'acqua del mondo come automa (ADR-0328, `currents.ts`): legata dai piani, le sorgenti del disegno, il mare, le cascate chiuse, il sonno, le correnti su chi nuota e sugli scafi
 - **Il mare a schermo**: onde lunghe, schiuma sulle rive, scia e rollio dei veicoli: solo disegno, l'acqua ferma dove tocca altro, `src/render/sea.ts`, T451
+- **Il campo d'onde sulla GPU**: a otto celle per lato di casella, mosso dalle correnti, dagli scafi e da chi nuota, letto dal materiale dell'acqua: solo disegno, `src/render/ripples.ts`, ADR-0329

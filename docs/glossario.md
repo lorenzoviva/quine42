@@ -695,6 +695,13 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Da non usare**: `marea` (l'acqua non sale né scende nei dati), `moto ondoso`
 - **Fermo**: —
 
+### Campo d'onde
+- **Inglese**: `Ripples`, `RIPPLE`, `RIPPLE_U`, `RippleSources`, `STIR`, `ripplefieldStep`, `STEP_GLSL`, `placeMask`, `composeMask`, `currentsInto`, `windowCorner`
+- **Definizione**: le increspature dell'acqua a schermo: un campo di onde a otto celle per lato di casella su una finestra di 64 caselle attorno a ciò che la camera segue, passato sulla GPU in due texture che si scambiano; le correnti dell'acqua del mondo lo portano, gli scafi e chi nuota lo muovono, le rive lo rimandano, e il materiale dell'acqua ne disegna la pendenza verso il sole, le creste, le chiazze che corrono con la corrente e la schiuma. Solo disegno, non deterministico: niente nel kernel né sul filo, ogni client il suo (T485, ADR-0329).
+- **Dove vive**: `src/render/ripples.ts`, `src/render/ripplefield.ts`, `src/render/sea.ts`, `src/render/renderer.ts`
+- **Da non usare**: «simulazione dell'acqua» (la fisica è dell'acqua del mondo, nel kernel), «onde» da solo (l'onda lunga è un'altra cosa), «shader dell'acqua»
+- **Fermo**: —
+
 ### Schiuma
 - **Inglese**: `foam`, `FoamBuilder`, `FoamStrips`, `FOAM_WIDTH`
 - **Definizione**: la striscia bianca sull'acqua lungo ciò che la ferma alla sua altezza (una riva, un molo, una roccia), che va e viene; la stessa tinta fa la scia. Solo disegno (T451).
