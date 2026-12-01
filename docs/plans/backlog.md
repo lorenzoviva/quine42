@@ -7994,7 +7994,7 @@ Nota (D/T521): A7, l'assistente coi crediti del sito sulla chiave del server con
 - Dipende da: —
 - Esito: la generazione differita ricarica dai piani i luoghi fatti nei processi precedenti (`Kernel.reloadPlanned`, senza chiamate) prima dei modelli e degli interni; ora chiede case comuni, `struttura-*`, props dei complessi e interni. Test nuovo; prova offline su una copia di neapolis (`casa-comune-structure-db3e2a36`, 3 strutture, 14 props, 2 interni, 0 chiamate). Typecheck verde; suite 4870 su 4871, l'unico fallimento (`tests/coefficients.test.ts`, 60 contro 59) passa da solo e sembra dovuto al carico. Il generico `structure` per `setting` non è fatto (serve un ADR, consigliato come task a sé); la rigenerazione dei modelli di neapolis e la prova a schermo non sono provate (crediti API, le decide l'autore).
 
-### T641 · La modalità manuale dell'orchestratore: sceglie lui ogni lancio — `da fare`
+### T641 · La modalità manuale dell'orchestratore: sceglie lui ogni lancio — `fatto` (`213ffd98`)
 - Pipeline: claude · sforzo extra · stima 6% · approvato · priorità 1
 - Step: —
 - Contesto: l'autore (1/12, in chat): oggi `esegui` sceglie il task da lanciare con regole deterministiche (priorità, dipendenze, slot, `windowAdmits`); l'orchestratore può solo stimare cosa partirà, a volte un task priorizzato slitta per una regola non considerata, e l'evento arriva dopo, quando interrompere costa troppo. Invece di vincolare di più la logica automatica, una **modalità manuale**: prima di ogni lancio la pipeline interpella l'orchestratore. Normalmente resta automatica.
@@ -8003,6 +8003,7 @@ Nota (D/T521): A7, l'assistente coi crediti del sito sulla chiave del server con
 - Browser: no (la pagina web locale della pipeline mostra la modalità; basta il test del suo HTML).
 - Quando è fatto: l'orchestratore passa in manuale quando vuole (anche a un task o a un'ora), vede a ogni posto libero cosa partirebbe e cosa rischia, lancia ciò che sceglie anche prendendosi il rischio della finestra, e torna in automatico.
 - Dipende da: —
+- Esito: `modalita manuale|automatica [--dopo Txx|--alle <ora>]` con stato su disco visibile in `stato`, PIANO.md, pagina web e avvio.md; in manuale `esegui` non lancia task nuovi (le riprese sì) e manda una domanda sola, con ★ l'automatico e il rischio di finestra e settimana (avanzo, reset), che torna a un cambiamento; `lancia Txx [--rischio]` (tetti, dipendenze, approvazione, nessun ripiego e browser invalicabili; il rischio scavalca solo finestra, settimana, slot, soglia e provider fermo; scritto nel diario) e `aspetta`; ADR-0324, orchestra.md, README, AGENTS.md; 7 test nuovi, suite intera (382 file, col vitest del progetto: `npm test` nel worktree prende quello sbagliato) e typecheck verdi; non provato il lancio vero di un task nuovo con `lancia` (creerebbe un worktree), che usa lo stesso avvio delle riprese già provate.
 
 ### T642 · Graphify nel flusso: il grafo a metà dei task di codice, per 2-3 settimane — `da fare`
 - Pipeline: claude · sforzo high · stima 3% · approvato · priorità 100

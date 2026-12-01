@@ -328,5 +328,6 @@ se una decisione cambia, se ne scrive uno nuovo che sostituisce il precedente (e
 | [0321](0321-il-passante-sotto-l-anello.md) | Il passante sotto l'anello: la riga fissa di ogni linea, le cuciture che il mondo alimenta | accettato |
 | [0322](0322-la-rotta-dell-assistente-dell-editor.md) | La rotta dell'assistente dell'editor: la chiave del giocatore, il prompt del server, i laboratori che costano solo quando si chiede (aggiorna 0169) | accettato |
 | [0323](0323-immergersi.md) | Immergersi: il corpo sotto la superficie fino al letto, il fiato dell'ossigeno in ogni mondo, ciò che giace sul fondo solo così, il server che tiene la profondità | accettato |
+| [0324](0324-la-modalita-manuale-dei-lanci.md) | La modalità manuale dei lanci: ogni lancio è una decisione dell'orchestratore, `lancia --rischio` scavalca solo la finestra e la settimana | accettato |
 
 Modello: copia un ADR esistente, numero successivo; nella riga qui solo il titolo e lo stato in poche parole (es. `accettato`, `sostituito da NNNN`).

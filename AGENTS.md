@@ -275,6 +275,9 @@ domande: le scrive in `docs/pipeline/domande/<Txx>.md`) al posto dei punti 1 e 3
 browser che il task chiede e non ha fatto (riga `BROWSER:`), integra rinumerando gli ADR che si scontrano, e tiene
 [`docs/pipeline/orchestrazione.md`](docs/pipeline/orchestrazione.md) (passaggio di consegne e diario). Il suo provider
 (`orchestratore <provider>`, a mano quando i crediti finiscono) sotto `sogliaUnSolo` non riceve task.
+**La modalità manuale** (ADR-0324): su richiesta dell'autore (`modalita manuale|automatica [--dopo Txx|--alle <ora>]`) `esegui` non lancia
+task nuovi e a ogni posto libero manda all'orchestratore una domanda sola, coi pronti e il rischio della finestra e della settimana;
+lui risponde con `lancia Txx [--rischio]` (il rischio scavalca solo finestra e settimana, mai tetti, dipendenze e approvazione) o `aspetta`.
 **L'ambiente dell'orchestratore** (ADR-0079): la pipeline si lancia con `node tools/pipeline/pipeline.mjs orchestra [--agente claude|argon|gemini] [--porta 4242]`
 (`tools/pipeline/orchestra.mjs`): un processo con `esegui` sempre acceso, l'interfaccia web locale (`tools/pipeline/web.mjs`; anche da sola con `node tools/pipeline/pipeline.mjs web`) e la conversazione con l'orchestratore a turni (`claude -p --resume`,
 `agy -p --conversation`), la chat nel terminale e sul web (stessa coda `.pipeline/orchestra/coda.json`), eventi e chat su disco (`.pipeline/orchestra/`), epoche che ripartono dal **quadro**
