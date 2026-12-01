@@ -19,6 +19,7 @@ import { heldBy, heldSeedOf, hold, type Holding } from './held';
 import { dressedFor, wornBy } from './dressed';
 import { isStar, starPulse } from './star';
 import { Sea, seaLift, waterTopOf } from './sea';
+import type { RippleSources } from './ripplefield';
 import { onDeck, toWorld } from '../kernel/vehicle';
 import { ladderScale } from '../kernel/climb';
 
@@ -411,6 +412,8 @@ export class Entities {
       }
       if (swims) swimLimbs(v, step > 0.0005 && step < 2, dt, t);
       else animateLimbs(v, !held && step > 0.0005 && step < 2, dt, t);
+      // Who swims at the surface stirs the ripples (T485); under it, not.
+      if (swims && !(under > 0)) this.sea.ripples?.swimmer(id, p.x, p.y, t, dt);
       // What they hold, in hand (T288): another wanderer's as the server says, an individual's if it has one.
       hold(k, v, heldBy(k, id), MAT.world, t, (o) => (o.userData.entity = id), heldSeedOf(k, id));
     }
@@ -446,6 +449,8 @@ export class Wanderer {
   sunk = 0;
   /** How high over the ground a voyage carries it (T449): the camera follows it up. */
   aloft = 0;
+  /** What stirs the ripples' field this frame (T485): the wanderer swimming at the surface. */
+  ripples?: RippleSources;
   /** The shadow on the floor under a jump. */
   private shadow: THREE.Mesh;
   constructor(private scene: THREE.Object3D) {
@@ -531,6 +536,7 @@ export class Wanderer {
     else if (swims) this.view.phase += dt * 1.5;
     if (swims) swimLimbs(this.view, walking, dt, t);
     else animateLimbs(this.view, !!scaling?.face || (walking && !jump), dt, t);
+    if (swims && !(under > 0)) this.ripples?.swimmer(k.wandererEntity, pcf.x, pcf.y, t, dt);
     // What it wields, in hand (T288), with the wanderer's material: never cut, as its body.
     hold(k, this.view, heldBy(k, k.wandererEntity), MAT.corona, t, (o) => (o.userData.player = true), heldSeedOf(k, k.wandererEntity));
   }

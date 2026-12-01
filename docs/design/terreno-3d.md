@@ -632,6 +632,18 @@ abbrivio, servono due letture in più nel passo (`vehicleStep`).
 | costo misurato | 0,34 ms a tick (nel browser 0,87 con la superficie e il vento) | sulla CPU niente; il passo della fisica a quattro celle per casella costerebbe 4,9 ms a tick sulla CPU |
 | sul filo | il vento grossolano (1 260 celle, due byte a cella, 2 Hz: 5 KB al secondo a client); l'acqua no (la ricalcolano i client per l'aspetto, i corpi li muove il server) | niente |
 
+*Com'è andata (T485, ADR-0329)*: l'aspetto è un **campo d'onde a otto celle per lato di casella** (a quattro, provato, le increspature di una
+bracciata erano macchie larghe tre caselle) su una finestra di 64 caselle attorno alla camera, 512 × 512 celle in due bersagli di mezzi float che si
+scambiano, una texture che la finestra gira come un toro (`src/render/ripples.ts`, `ripplefield.ts`). Lo muovono gli scafi (giù a prua e su a poppa
+altrettanto: uno scafo che spingeva solo giù abbassava tutto lo stagno) e chi nuota (bracciate, anelli), lo portano le correnti dell'automa a due
+celle (lette in sola lettura sei volte al secondo), lo rimandano le rive e l'acqua di un altro livello; il materiale dell'acqua ne disegna la
+**pendenza verso il sole** a bande e una riga sulle creste (l'altezza a bande accendeva uno stagno intero), le chiazze che corrono con la corrente e
+la schiuma. Misurato in Chrome headless sulla RTX 2070 (`misura-frame.mjs <porta> --onde`, `lab/terreno-3d/misure/onde.md`): il passo 0,03-0,08 ms
+di GPU, il frame GPU nel rumore fra spento e pieno (4,9-6,0 ms), il JS del campo 0,1-0,5 ms a frame. In molti il client fa il suo campo coi suoi
+scafi e nuotatori, senza correnti: lo specchio non ha l'acqua del mondo.
+
+![Il lago mosso da scafi e nuotatori: la pendenza delle onde verso il sole, la schiuma dove si rompono (T485)](../catture/T485/1-il-lago-mosso-da-scafi-e-nuotatori.jpg)
+
 ### 5.5 La primitiva del kernel: parametrica o programmatica, esposta a chi, con quali tetti
 
 **La primitiva** (proposta, `src/kernel/automata.ts`): un automa è un campo sulla finestra caricata, di una **famiglia del kernel**, con i
@@ -720,7 +732,7 @@ Non sono nel backlog: li scrive chi pianifica, dopo le risposte dell'autore. Il 
 | 9 | **A0 · La primitiva degli automi**: `src/kernel/automata.ts` (le famiglie, i parametri come dati, il carico fisso, i semi), il Fisico che li scrive (`physics.automaton`), `world.field`/`world.field_add`, il ritmo che li ferma, i test di determinismo; *fatto in T482, ADR-0254* (D3: `flow` a 2 celle per lato di casella `cell: 0.5`, 1,244 ms/tick misurati su 216 × 180; `MAX_CELLS_PER_AUTOMATON` 48 000, `LOAD_BUDGET_MS` 2,0 ms/tick; 5 famiglie, `clusterChunks`, `physics.automaton` e incarico `automaton`, V-048) | — | 6 % | no |
 | 10 | **A1 · L'acqua che scorre**: `flow` sui luoghi caricati a una cella per casella, le sorgenti della bozza, la superficie dell'automa per il nuoto e lo scafo, le correnti, il sonno, lo scavo dentro di lui (al posto di `water.ts` dove c'è); *fatto in T483, ADR-0328* (D3: due celle per lato di casella, il primo `flow` è l'acqua del mondo legata dai piani; le sorgenti del disegno tengono l'acqua che i luoghi disegnano, che i piani non riscrivono; le cascate fra luoghi restano chiuse, misurate aperte; il sonno a blocchi di 16 celle; il passo stabile in sottopassi contati nel carico; le correnti su chi nuota, al più 0,8 caselle al secondo, e sugli scafi; il frame nel browser: il caso pieno 1,17 ms a tick) | 2, 9 | 5 % | sì |
 | 11 | **A2 · Il vento**: `wind` a una cella ogni tre caselle a 10 Hz, il vento dominante dal tempo del mondo, la vela che lo legge (`power`), il fumo e il fuoco sottovento, l'erba e gli alberi, il vento grossolano ai client; *fatto in T484, ADR-0255* (D3: **una cella per casella**, la più fine accanto all'acqua a due celle per lato, 1,547 ms/tick statici con lei, misurata da `lab/scripts/misura-vento.ts`; il passo spezzato nei tick fra due, lo stesso campo byte per byte; la vela come fattore del passo, `vehicle.sail`, non `power`; il fumo è disegno, sbuffi portati dalla vista grossolana; `world.wind` per Lua; V-049) | 9 | 4 % | sì |
-| 12 | **A3 · L'acqua a schermo sulla GPU**: un campo d'onde a quattro celle per casella in due texture, mosso dalle correnti, dagli scafi e da chi nuota; niente nel kernel né sul filo | 10 | 4 % | sì |
+| 12 | **A3 · L'acqua a schermo sulla GPU**: un campo d'onde a quattro celle per casella in due texture, mosso dalle correnti, dagli scafi e da chi nuota; niente nel kernel né sul filo; *fatto in T485, ADR-0329* (otto celle per lato di casella su 64 caselle attorno alla camera, la finestra che gira sulle texture, la pendenza verso il sole e le creste a bande, le chiazze della corrente, la schiuma; il passo 0,03-0,08 ms di GPU sulla RTX 2070) | 10 | 4 % | sì |
 | 13 | **M0 · La mesh dei luoghi in un worker** (il punto 3 di T331, che questo studio rimisura: 7,5 ms a luogo, 30 al p95, fino a tre a frame): `buildChunk` fuori dal thread principale, la stessa mesh byte per byte; *fatto in T486, ADR-0242* | — | 3 % | sì |
 | — | *rinviato, solo se approvato*: **V0 · Il sottosuolo in voxel** a 2 per casella sotto le colonne, nei luoghi che lo chiedono, in un worker, con le grotte come pavimenti; contratto nuovo | 5, 13 | 10-12 % | sì |
 
