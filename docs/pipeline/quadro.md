@@ -39,5 +39,5 @@ Aggiornato il 2/12/2026 00:30 CET, epoca 925 (claude). Crediti: vedi `stato`.
 
 ## Ultime 2 epoche
 
-- **925 (claude):** T485 integrato (1/12 00:28, onde dell’acqua sulla GPU, ADR-0329, solo renderer, verificato nel browser; non provati GPU integrate, telefoni, molti).
+- **925 (claude):** T485 integrato (2/12 00:28, onde dell’acqua sulla GPU, ADR-0329, solo renderer, verificato nel browser; non provati GPU integrate, telefoni, molti).
 - **921-922 (claude):** T629 e T630 integrati, suite sul base verde salvo 2 rossi locali dell’autore; neapolis finito, generatore su sidera.
