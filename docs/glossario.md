@@ -1120,6 +1120,13 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Da non usare**: «tipo di stanza» (è `RoomKind`: sala, stanza, piccola, cantina), «destinazione»
 - **Fermo**: i valori di `use` nelle regole dello Scenografo.
 
+### Regole del seme di un complesso
+- **Inglese**: `complexSeedInterior`, `COMPLEX_SEED_AUTHOR`, `ownInterior`, `CROP_MARGINS`
+- **Definizione**: l'interno che un complesso porta finché la sua voce non ha quello dello Scenografo (T646, ADR-0325): una regola per funzione di una stanza coi mobili della libreria il cui id o nome dice una cosa di quella stanza, autore `kernel`; lo Scenografo resta da chiamare e le sue regole la sostituiscono.
+- **Dove vive**: `src/kernel/complexinterior.ts`, `src/kernel/forms.ts`, `src/kernel/interiordirector.ts`
+- **Da non usare**: «interno di ripiego» nei nomi del codice, «arredo di default»
+- **Fermo**: nessuno (non si scrive su disco: è una funzione della libreria).
+
 ### Distinta del tessuto
 - **Inglese**: `FabricRecord`, `fabricRecord`, `BayRecord`, `describeRooms`
 - **Definizione**: ciò che il kernel scrive di un complesso, vano per vano: il tassello e la sua simmetria, i tag, i props col loro riquadro, l'edificio e la stanza; e le stanze con la loro funzione. È ciò che M2 scrive nella forma e dà allo Scultore e allo Scenografo, perché i passi dopo l'onda restino coerenti con ciò che l'onda ha fatto (T591).

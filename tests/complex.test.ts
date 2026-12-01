@@ -223,7 +223,9 @@ describe('una forma del gioco', () => {
     expect(q.complex).toMatchObject({ dir: 'modules/bricks.aurora/', massing: 'lot' });
     expect(q.xml).toBe(files['modules/bricks.aurora/massings/houses-lot.xml']);
     expect(formKey(q)).not.toBe(formKey(forms.request(id, 4)!));
-    expect(formKey(q).length).toBeLessThan(q.xml.length + 400);
+    // Furnished by the kernel's rules (T646): its key holds the interior; the bare one is the complex's alone.
+    expect(q.interior).toBeDefined();
+    expect(formKey(forms.request(id, 3, undefined, { bare: true })!).length).toBeLessThan(q.xml.length + 400);
     // Another program of the set is another key.
     const changed: FileMap = { ...files, 'modules/bricks.aurora/bricks/porta.xml': files['modules/bricks.aurora/bricks/porta.xml'].replace('name="porta"', 'name="porta" ') };
     const other = new Forms(new InlineRunner());

@@ -1,0 +1,121 @@
+// The furniture of the complexes' buildings (T646): a complex the Scenografo has not furnished wears the kernel's rules by the functions of
+// its rooms (`complexSeedInterior`), and the Scenografo is still asked for it; with the Scenografo's rules, those. Either way every building
+// with a room a rule takes has its pieces, in the rooms of their function: the crop reaches the tower's storeys across its lot, and the
+// colours of the furniture fit the 255 letters of a block.
+
+import { describe, expect, it } from 'vitest';
+import { bundledFiles } from '../src/kernel/bundle';
+import { complexSeedInterior, COMPLEX_SEED_AUTHOR } from '../src/kernel/complexinterior';
+import { complexModelId, roomUseAt, type ComplexInfo } from '../src/kernel/complex';
+import { Forms, InlineRunner, type FormResult } from '../src/kernel/forms';
+import { Kernel } from '../src/kernel/kernel';
+import { memoryStore } from '../src/kernel/repo';
+import { MemoryChunks } from '../src/kernel/chunks';
+import { MockAiModels } from '../src/kernel/ai/mock';
+import type { InteriorRule } from '../src/kernel/furnish';
+import type { FileMap } from '../src/kernel/types';
+
+const TOWER = complexModelId('neapolis', 'tower');
+const BLOCK = complexModelId('neapolis', 'block');
+
+/** The seed's files, the library saying an interior for a complex as `Kernel.setInterior` writes it. */
+const withInterior = (model: string, rules: InteriorRule[]): FileMap => {
+  const index = JSON.parse(bundledFiles['models/index.json']);
+  index[model] = { class: 'structure', size: 'huge', name: 'torre', author: 'kernel', interior: { rules, author: 'prova' } };
+  return { ...bundledFiles, 'models/index.json': JSON.stringify(index) };
+};
+
+/** Every piece placed, with the function of the room under its middle (`roomUseAt`, as the record says) and its building. */
+function placed(r: FormResult): Array<{ id: string; use: string | undefined; building: number }> {
+  const info = r.complex as ComplexInfo;
+  const useAt = roomUseAt(info);
+  const bay = 32;
+  const buildingAt = new Map(info.record.bays.map((b) => [`${b.at[0]},${b.at[1]}`, b.building]));
+  return (r.furniture ?? []).map((it) => {
+    const cx = (it.box[0] + it.box[3]) / 2, cy = (it.box[1] + it.box[4]) / 2;
+    return { id: it.id, use: useAt(cx, cy, it.box[2] + 1), building: buildingAt.get(`${Math.floor(cx / bay)},${Math.floor(cy / bay)}`) ?? -1 };
+  });
+}
+
+describe('le regole del seme per funzione', () => {
+  it('scelgono dai nomi della libreria i mobili di ogni funzione, mai le parti né ciò che non c’entra', () => {
+    const spec = complexSeedInterior([
+      { id: 'letto', name: 'Letto' },
+      { id: 'credenza', name: 'Credenza' },
+      { id: 'barile', name: 'Barile' },
+      { id: 'furniture', name: 'Cassa' },
+      { id: 'obj-forno-a-legna', name: 'Forno a legna della bottega' },
+      { id: 'obj-armadio-di-noce', name: 'Armadio di noce' },
+      { id: 'part-leaf', name: 'Parte: le ante (la madia di prova)' },
+      { id: 'fantasy-trono-di-pietra', name: 'Trono di pietra' },
+    ])!;
+    expect(spec.author).toBe(COMPLEX_SEED_AUTHOR);
+    const of = (use: string) => spec.rules.find((r) => r.use === use)?.furniture;
+    expect(of('bedroom')).toEqual(['letto', 'obj-armadio-di-noce']);
+    expect(of('kitchen')).toEqual(['obj-forno-a-legna', 'credenza']);
+    expect(of('storeroom')).toEqual(['barile', 'furniture']);
+    expect(of('entrance')).toBeUndefined();
+    expect(spec.rules.flatMap((r) => r.furniture)).not.toContain('part-leaf');
+    expect(spec.rules.flatMap((r) => r.furniture)).not.toContain('fantasy-trono-di-pietra');
+    expect(complexSeedInterior([{ id: 'fantasy-trono-di-pietra', name: 'Trono di pietra' }])).toBeUndefined();
+  });
+
+  it('un complesso senza l’interno dello Scenografo prende quelle del kernel; lo Scenografo resta da chiamare', async () => {
+    const forms = new Forms(new InlineRunner());
+    forms.load(bundledFiles);
+    expect(forms.ownInterior(TOWER)).toBeUndefined();
+    expect(forms.interiorSpec(TOWER)?.author).toBe(COMPLEX_SEED_AUTHOR);
+    expect(forms.request(TOWER, 1)?.interior).toBeDefined();
+    // Any other building keeps waiting for its own (a structure that grows by rules has no rooms with a function).
+    expect(forms.interiorSpec('structure')).toBeUndefined();
+    const k = await Kernel.boot({ files: bundledFiles, store: memoryStore(), ai: new MockAiModels(), chunks: new MemoryChunks() });
+    expect(k.furnishing.wants(TOWER)).toBe(true);
+  });
+});
+
+describe('gli edifici dei complessi in cui si entra hanno i mobili della loro funzione', () => {
+  it('senza le regole dello Scenografo: ogni edificio del blocco con una stanza di una funzione del seme, nei 255 colori', async () => {
+    const forms = new Forms(new InlineRunner());
+    forms.load(bundledFiles);
+    const rules = forms.interiorSpec(BLOCK)!.rules;
+    const f = await forms.settled(BLOCK, 1);
+    expect(f?.furnished).toBe(true);
+    const r = f!.result!;
+    const info = r.complex as ComplexInfo;
+    const pieces = placed(r);
+    expect(pieces.length).toBeGreaterThan(0);
+    for (const p of pieces) {
+      const rule = rules.find((x) => x.use === p.use);
+      expect(rule, `${p.id} in ${p.use}`).toBeDefined();
+      expect(rule!.furniture).toContain(p.id);
+    }
+    // Every building with a room some rule takes got its pieces (before T646 the last of a block found the letters full and stayed bare).
+    const wanted = new Set(info.record.rooms.filter((x) => x.use && rules.some((y) => y.use === x.use)).map((x) => x.building));
+    expect(wanted.size).toBeGreaterThan(2);
+    expect(new Set(pieces.map((p) => p.building))).toEqual(wanted);
+    expect(r.grid.alphabet.length).toBeLessThanOrEqual(256);
+    // One letter a look: the same piece in two buildings is one colour, and a colour the complex has is its letter.
+    const look = (s: string) => JSON.stringify([r.palette[s]?.color, r.palette[s]?.glow ?? null, r.palette[s]?.alpha ?? null]);
+    const own = r.grid.alphabet.filter((s) => s >= '' && s < '').map(look);
+    const woven = new Set(r.grid.alphabet.filter((s) => s < '' || s >= '').map(look));
+    expect(own.length).toBeGreaterThan(0);
+    expect(new Set(own).size).toBe(own.length);
+    expect(own.filter((l) => woven.has(l))).toEqual([]);
+  }, 300_000);
+
+  it('con le regole dello Scenografo: le sue, anche ai piani alti della torre, raggiunti dal suo lotto', async () => {
+    const forms = new Forms(new InlineRunner());
+    forms.load(withInterior(TOWER, [{ use: 'bedroom', furniture: ['credenza'], count: 1 }]));
+    expect(forms.ownInterior(TOWER)?.author).toBe('prova');
+    const f = await forms.settled(TOWER, 1);
+    const r = f!.result!;
+    const info = r.complex as ComplexInfo;
+    const pieces = placed(r);
+    expect(pieces.every((p) => p.id === 'credenza' && p.use === 'bedroom')).toBe(true);
+    // Its bedrooms are on many storeys: a piece on most of them (the crop of one bay around the tower did not reach its stairs).
+    const storeys = new Set(info.record.rooms.filter((x) => x.use === 'bedroom').map((x) => x.storey));
+    const reached = new Set((r.furniture ?? []).map((it) => Math.floor((it.box[2] + 1 - (info.under?.base ?? 0)) / info.storey)));
+    expect(storeys.size).toBeGreaterThan(3);
+    expect(reached.size).toBeGreaterThanOrEqual(storeys.size - 1);
+  }, 300_000);
+});
