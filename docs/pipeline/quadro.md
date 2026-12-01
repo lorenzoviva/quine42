@@ -3,7 +3,7 @@
 > La fotografia che l'orchestratore riscrive e che chi lo sostituisce legge per prima (`orchestra.md`, punto 7): sotto le 75 righe e i 10 000 caratteri, niente diario.
 > Gli eventi sono in [`orchestrazione.md`](orchestrazione.md).
 
-Aggiornato il 2/12/2026 00:30 CET, epoca 925 (claude). Crediti: vedi `stato`.
+Aggiornato il 2/12/2026 00:35 CET, epoca 926 (claude). Crediti: vedi `stato`.
 
 ## Stato attuale
 
@@ -23,14 +23,14 @@ Aggiornato il 2/12/2026 00:30 CET, epoca 925 (claude). Crediti: vedi `stato`.
 
 ## Attese dall'autore
 
-- **Generatore:** sull’abbonamento da 1/12 18:45; se l’autore ricarica i crediti API si può tornare a `api: true`.
+- **Crediti API Anthropic ricaricati (2/12):** l’autore li tiene per giocare e per le verifiche dei task che chiamano le API; il generatore **resta sull’abbonamento** (`api: false`), non tornare a `api: true` senza un suo sì.
 - **Approvazioni pendenti:** `T369`.
 - **Neapolis al centro:** segno `finito` tolto da `.pipeline/generatore.json` (1/12 19:20, sì dell’autore): dopo orichalcum il generatore riprende neapolis dal suo avanzamento e, con T640, chiede i modelli e gli interni del centro. L’autore tiene chiuso neapolis finché non finisce. Crash e «ritorni indietro» riferiti: probabilmente due processi sullo stesso universo, chiesti dettagli.
 - **Aperte a lungo termine:** D3.4 (Fase VI), `T45f` (`domande/T45f.md`), V1-V12 di D35 prima del lancio.
 
 ## Regole attive
 
-- **Generazione:** sull’abbonamento (`api: false`, 1/12); ordine orichalcum (in corso) → neapolis (ripresa del centro) → sidera → aurora.
+- **Generazione:** sull’abbonamento (`api: false`, 1/12, confermato 2/12 anche coi crediti API ricaricati); ordine orichalcum (in corso) → neapolis (ripresa del centro) → sidera → aurora.
 - **Tetti e modelli:** tetti fissi dell'autore (3 Claude, 2 `agy` con `neon` a 2); finestra 5h protetta dallo script (priorità 0 la scavalca); nessun ripiego; `fable` sospeso; `neon`/`hydrogen`/`orchestrator` su `agy` senza browser (mai architettura, kernel, sicurezza o MarkovJunior).
 - **Qualità e disciplina:** sforzo alto (qualità prima del tempo); domande per intero in chat con raccomandazione; finestra 5h sempre con ora del reset; mai `git commit -a` nel base (mai committare file dell'autore).
 - **T641 (modalità manuale), promessa all'autore 1/12:** si integra e si verifica la suite, ma **mai `modalita manuale` finché l'autore non riavvia la pipeline**: il processo acceso tiene il codice vecchio e non leggerebbe lo stato su disco (crederei di essere in manuale e lancerebbe da solo). Il predefinito resta automatico; gli altri comandi non cambiano.
