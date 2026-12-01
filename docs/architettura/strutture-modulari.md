@@ -64,6 +64,12 @@
   `structures[].complex`, il seme `reuseSeed`) e prende il lotto di un blocco (`claimComplexBlock`): il luogo stesso come blocco di 1 × 1 col lotto
   di 14 (`LEAST_BLOCK`, `complexShapeFor`) o un 2 × 2 col lotto di 30, gli altri tre col piano del kernel; mai fra le taglie rare né dove si chiede
   una gargantuesca, in una regione del master, alla partenza. Il Cartografo non lo scrive nel piano: sceglie il quartiere della regione (ADR-0302, sotto).
+- **Il taglio sopra la testa** (T644): il renderer taglia al piano `CUT` (1,15 sopra il pavimento) la struttura che `structureAt(x, y, z)`
+  trova; un complesso solo dove qualcosa di suo sta sopra il pavimento più vicino ai piedi, in un vano di uno dei suoi edifici (il registro,
+  `builtBays`) o sotto il suolo: i vani coperti, i piani sotto il successivo, le scale dei nuclei, il sottosuolo; mai la strada, i cortili
+  (il pozzo, l'albero, i panni stesi non sono un tetto) né un terrazzo all'aperto, che pure hanno un pavimento nella griglia (la soletta del
+  sottosuolo). In uno specchio un edificio finito arriva senza `structure` (solo lo stadio di uno in costruzione, T245e): lo si riconosce dal
+  modello (`buildingForm`: un complesso, o la classe `structure`/`building`). I test: `tests/taglio-complessi.test.ts`.
 - **Ai client** (`src/session/files.ts`): `bricks`, `massings`, `typologies` del manifest e i programmi `bricks/`, `massings/` di un modulo col set
   (`COMPLEX_FIELDS`, `COMPLEX_PROGRAM`); le premesse del modulo restano a casa. I test: `tests/complex.test.ts`.
 - **Le tipologie come dato** (ADR-0299, T593, M3): la tipologia dice anche la tromba delle scale vista da fuori (`stairwell`: `windows`, `strip` una
