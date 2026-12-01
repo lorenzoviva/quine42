@@ -2765,6 +2765,12 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Dove vive**: `lab/editor/assistantui.ts`, `lab/editor/assistantlogic.ts`
 - **Da non usare**: «chat» per il pannello
 
+### Diff dell'assistente
+- **Inglese**: `propose`, `Proposal`, `applyEdits`, `lineDiff`, `Hunk`, `applyHunks`, `rebase`, `hunkEdits`, `writeCode`, `fixQuestion`
+- **Definizione**: come l'editor mostra e applica le sostituzioni (o il programma intero) che l'assistente propone: un diff a righe sul testo di adesso, diviso in **pezzi** (le righe di seguito che cambiano), ognuno compilato prima e accettato o scartato dal giocatore, tutti con «Accetta tutto»; un'accettazione è un passo dell'annullamento e «↶» la toglie; «Correggi» rimanda l'errore come domanda, a pagamento e solo dal clic (T630, ADR-0322).
+- **Dove vive**: `lab/editor/assistantdiff.ts`, `lab/editor/assistantui.ts`
+- **Da non usare**: «patch» per il diff, «hunk» nei testi italiani (è il **pezzo**), «blocco» per un pezzo
+
 ### Stato ridotto del debugger
 - **Inglese**: `compactState`, `CompactState`, `CompactNode`
 - **Definizione**: lo stato del debugger per chi lo legge: ogni nodo con la sua riga e il suo nome, e solo chi ha agito con i suoi numeri, senza campi vuoti; circa metà dell'intero, entro 64 KiB (oltre, restano la catena e i nodi che hanno agito per ultimi). La rotta lo prende così com'è: un campo che manca resta mancante, mai un valore predefinito (T628).

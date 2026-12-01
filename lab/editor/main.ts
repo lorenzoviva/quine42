@@ -3892,13 +3892,14 @@ void startCards({
   mount: $('app'),
   getXml: () => codeInput.value,
   setXml: openProgram,
+  onRefused: () => assistantUi?.refresh(),
   onMeta: (meta) => {
     cardMeta = meta;
     renderNow();
   },
 }).then((bar) => (cards = bar));
 
-// The assistant (T629, ADR-0322): under the code, opened from the debugger's bar.
+// The assistant (T629, ADR-0322): under the code, opened from the debugger's bar; its edits a diff in pieces, compiled before (T630).
 assistantUi = startAssistant({
   codeInput,
   debug: () => debugUi,
@@ -3906,6 +3907,11 @@ assistantUi = startAssistant({
   meta: () => ({ class: cardMeta.class || 'object', ...(cardMeta.size ? { size: cardMeta.size as SizeTier } : {}) }),
   grid: () => (held ? { key: runKey, grid: held.grid, palette: currentPalette, seed: held.seed } : undefined),
   error: () => lastError,
+  compile: (text) => {
+    const v = validateMjx(text, undefined, labIncludes(text));
+    return v.ok ? { ok: true } : { ok: false, line: v.line, error: v.error };
+  },
+  refused: () => cards?.refused(),
 });
 
 // For the console (and the check by touch, T389): the camera of the preview.

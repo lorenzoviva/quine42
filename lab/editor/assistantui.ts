@@ -1,7 +1,8 @@
 // The assistant's panel in the editor (T629, A4 of T521, ADR-0322; study § 4-10): under the code, opened from the debugger's bar. The question,
 // the boxes of the attachments with their tokens and price, the model, the link of the player's key of OpenRouter when it is missing, the
-// answer as text (never `innerHTML`: what a model writes is not trusted, V-054), the cost said. The edits are shown, not applied: the diff
-// that applies them is A5. The photo and the voxels are made in a worker (the debugger's for a step, `attachworker.ts` for the run on screen),
+// answer as text (never `innerHTML`: what a model writes is not trusted, V-054), the cost said. The edits (T630, A5, study § 8) are a diff
+// in pieces over the text of now, each compiled before it is accepted, accepted or discarded one by one or all, written into the textarea
+// as one step of its own undo and taken back by «↶»; «Correggi» asks again, paid like any question, only when the player clicks it. The photo and the voxels are made in a worker (the debugger's for a step, `attachworker.ts` for the run on screen),
 // never on the page's thread (§ 10). The page holds a `fetch` and nothing of a model's door (ADR-0169, point 2).
 
 import { ASSISTANT_ROUTE, type AssistantModel } from '../../src/mj/assistant';
@@ -30,18 +31,34 @@ import {
   boxLabel,
   checkedBoxes,
   costWords,
-  editsWords,
   estimateQuestion,
   modelOr,
   readReply,
   tokenWords,
   usdOf,
+  WHOLE_CODE_TOKENS,
   usdWords,
   type Availability,
   type AssistantReply,
 } from './assistantlogic';
 import type { DebugUi } from './debugui';
 import type { AttachRequest, AttachResponse } from './attachworker';
+import {
+  applyHunks,
+  changedSpan,
+  editWhy,
+  fixQuestion,
+  hunkWhere,
+  lineDiff,
+  propose,
+  proposalWords,
+  rebase,
+  verdictWords,
+  type Hunk,
+  type Proposal,
+  type Sent,
+  type Verdict,
+} from './assistantdiff';
 
 /** What the page gives the panel. */
 export interface AssistantDeps {
@@ -55,6 +72,10 @@ export interface AssistantDeps {
   grid(): { key: number; grid: AttachRequest['grid']; palette: Record<string, PaletteEntry>; seed: number } | undefined;
   /** What the compiler said of the text of now, if it did not compile. */
   error(): { line?: number; text: string } | undefined;
+  /** Compiles a text as the editor does (`validateMjx` with the lab's files), for a piece of the diff before it is accepted. */
+  compile(text: string): Verdict;
+  /** The reasons the card's check on the server gave for a text, at the last save refused. */
+  refused(): { xml: string; reasons: string[] } | undefined;
 }
 
 export interface AssistantUi {
@@ -202,8 +223,8 @@ export function startAssistant(deps: AssistantDeps): AssistantUi {
     };
   }
 
-  /** The draft of a question with these boxes. */
-  function draft(code: string, p: ReturnType<typeof part>, on: Set<AttachmentKey>, prompt = question.value): AssistantDraft {
+  /** The draft of a question with these boxes (`error`: the error «Correggi» sends, in place of the compiler's of now). */
+  function draft(code: string, p: ReturnType<typeof part>, on: Set<AttachmentKey>, prompt = question.value, error?: string): AssistantDraft {
     const meta = deps.meta();
     const s = deps.debug()?.state() ?? undefined;
     const src = source();
@@ -223,7 +244,7 @@ export function startAssistant(deps: AssistantDeps): AssistantUi {
       ...(on.has('photo') && photo ? { photo } : {}),
       ...(on.has('state') && s ? { state: s, ...(matches ? { matches } : {}) } : {}),
       ...(on.has('voxels') && voxels ? { voxels } : {}),
-      ...(on.has('error') && err ? { error: err.line ? `Line ${err.line}: ${err.text}` : err.text } : {}),
+      ...(on.has('error') && (error ?? err) ? { error: error ?? (err!.line ? `Line ${err!.line}: ${err!.text}` : err!.text) } : {}),
       ...(on.has('previous') && previous ? { previous } : {}),
     };
   }
@@ -314,6 +335,7 @@ export function startAssistant(deps: AssistantDeps): AssistantUi {
       ...(notes.length ? [el('div', { class: 'as-notes' }, notes.join(' · '))] : []),
     );
     send.disabled = !asking && (!question.value.trim() || !built.ready);
+    drawFix();
     send.title = built.ready || !question.value.trim() ? 'Manda la domanda (Ctrl+Invio)' : `Non si può mandare: ${built.reason ?? ''}`;
   }
 
@@ -348,50 +370,240 @@ export function startAssistant(deps: AssistantDeps): AssistantUi {
     if (k && !k.linked) showLink();
   }
 
-  // ---------------------------------------------------------------- the question and the answer
+  // ---------------------------------------------------------------- the edits: the diff in pieces (T630, study § 8)
 
-  function showAnswer(r: AssistantReply, asked: string): void {
-    answer.hidden = false;
-    if (r.kind !== 'answer') return;
-    const say = el('div', { class: 'as-say' });
-    say.textContent = r.say || '(nessuna spiegazione)';
-    const parts: Node[] = [el('div', { class: 'as-asked' }, `«${asked.length > 160 ? `${asked.slice(0, 160)}…` : asked}»`), say];
-    parts.push(el('div', { class: 'as-edits-words' }, editsWords(r)));
-    if (r.edits.length) {
-      const list = el('details', { class: 'as-edits' }, el('summary', {}, `Le sostituzioni (${r.edits.length})`));
-      for (const [i, e] of r.edits.entries()) {
+  /** The diff of the last answer: the text it is of and what it becomes with every piece left accepted; null when there is none. */
+  let diff: { base: string; target: string; proposal: Proposal; lost: number } | null = null;
+  /** The accepts, for «↶»: the text before and after each, and the diff as it was before it. */
+  const accepted: Array<{ before: string; after: string; diff: { base: string; target: string } | null }> = [];
+  /** What the compiler said of a text (a piece accepted, or all of them), kept for the texts of the diff on screen. */
+  const verdicts = new Map<string, Verdict>();
+  let compiling: ReturnType<typeof setTimeout> | null = null;
+
+  /**
+   * Writes the program, only from the player's click on a piece, on «Accetta tutto» or on «↶» (V-054): the part that changes is selected and
+   * replaced through the textarea's own editing, so it is one step of its undo (Ctrl+Z), and the page hears it as any typing (`input`).
+   */
+  function writeCode(next: string): void {
+    const ci = deps.codeInput;
+    const prev = ci.value;
+    if (prev === next) return;
+    const s = changedSpan(prev, next);
+    const top = ci.scrollTop;
+    ci.focus({ preventScroll: true });
+    ci.setSelectionRange(s.start, s.end);
+    const done = s.text ? document.execCommand('insertText', false, s.text) : document.execCommand('delete');
+    if (!done || ci.value !== next) {
+      // A browser without the command: the text whole, and the page told.
+      ci.value = next;
+      ci.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    ci.setSelectionRange(s.start, s.start + s.text.length);
+    ci.scrollTop = top;
+  }
+
+  /** The verdict of a text, from the cache, or queued: compiled one at a time between frames, so a structure does not stop the page. */
+  const pendingCompile: string[] = [];
+  function verdictOf(text: string): Verdict | undefined {
+    const v = verdicts.get(text);
+    if (v) return v;
+    if (!pendingCompile.includes(text)) pendingCompile.push(text);
+    if (!compiling) compiling = setTimeout(compileNext, 0);
+    return undefined;
+  }
+  function compileNext(): void {
+    compiling = null;
+    const text = pendingCompile.shift();
+    if (text === undefined) return;
+    try {
+      verdicts.set(text, deps.compile(text));
+    } catch (e) {
+      verdicts.set(text, { ok: false, error: (e as Error)?.message ?? String(e) });
+    }
+    // Only the texts of the diffs of late: a long session does not keep every program it compiled.
+    while (verdicts.size > 64) verdicts.delete(verdicts.keys().next().value as string);
+    if (pendingCompile.length) compiling = setTimeout(compileNext, 0);
+    else drawDiff();
+  }
+
+  const diffBox = el('div', { class: 'as-diff', hidden: '' });
+  const fixBox = el('div', { class: 'as-fix', hidden: '' });
+  panel.append(fixBox, diffBox);
+
+  /** The pieces of now: the diff carried over the text if the player changed it since (pieces that lost their place said). */
+  function hunksOfNow(): Hunk[] {
+    if (!diff) return [];
+    const now = deps.codeInput.value;
+    if (now !== diff.base) {
+      const r = rebase(diff.base, diff.target, now);
+      diff = { ...diff, base: now, target: r.target, lost: diff.lost + r.lost };
+    }
+    return lineDiff(diff.base, diff.target);
+  }
+
+  function acceptText(next: string): void {
+    if (!diff) return;
+    const before = deps.codeInput.value;
+    accepted.push({ before, after: next, diff: { base: diff.base, target: diff.target } });
+    while (accepted.length > 20) accepted.shift();
+    diff = { ...diff, base: next };
+    writeCode(next);
+    drawDiff();
+  }
+
+  /** «↶»: the last accept taken back; over a text changed since, only the pieces that still find their place. */
+  function undoAccept(): void {
+    const last = accepted.pop();
+    if (!last) return;
+    const now = deps.codeInput.value;
+    const back = now === last.after ? last.before : rebase(last.after, last.before, now).target;
+    if (last.diff) diff = diff ? { ...diff, base: last.diff.base, target: last.diff.target } : { ...last.diff, proposal: emptyProposal(last.diff.base), lost: 0 };
+    writeCode(back);
+    drawDiff();
+  }
+
+  const emptyProposal = (base: string): Proposal => ({ base, target: base, edits: [], program: 'none', lost: 0 });
+
+  function lines(cls: string, sign: string, list: readonly string[]): HTMLElement {
+    const pre = el('pre', { class: cls });
+    // As text: what a model writes is never markup (V-054).
+    pre.textContent = list.map((l) => `${sign} ${l}`).join('\n');
+    return pre;
+  }
+
+  /** The diff on screen: what the answer proposes, the pieces with their verdict and their buttons, what does not apply and why. */
+  function drawDiff(): void {
+    drawFix();
+    if (!diff) {
+      diffBox.hidden = true;
+      diffBox.replaceChildren();
+      return;
+    }
+    const hunks = hunksOfNow();
+    const { base, target, proposal } = diff;
+    const kids: Node[] = [];
+    const words = proposal.edits.length || proposal.program !== 'none' ? proposalWords(proposal) : '';
+    if (words) kids.push(el('div', { class: 'as-diff-words' }, words));
+    if (diff.lost) kids.push(el('div', { class: 'as-diff-lost' }, `${diff.lost === 1 ? 'Un pezzo non trova' : `${diff.lost} pezzi non trovano`} più il suo posto: hai cambiato quelle righe.`));
+    const undo = el('button', { type: 'button', class: 'as-undo', title: 'Toglie l’ultima modifica accettata (anche Ctrl+Z nel codice)' }, '↶ Annulla l’assistente');
+    undo.disabled = !accepted.length;
+    undo.addEventListener('click', () => undoAccept());
+    if (hunks.length) {
+      const all = verdictOf(target);
+      const acceptAll = el('button', { type: 'button', class: 'as-accept-all btn-primary', title: 'Accetta ogni pezzo rimasto, in un passo solo' }, hunks.length === 1 ? 'Accetta' : `Accetta tutto (${hunks.length})`);
+      acceptAll.addEventListener('click', () => acceptText(target));
+      const discardAll = el('button', { type: 'button', class: 'as-discard-all', title: 'Scarta le modifiche proposte: il programma resta com’è' }, 'Scarta tutto');
+      discardAll.addEventListener('click', () => {
+        diff = null;
+        drawDiff();
+      });
+      kids.push(el('div', { class: `as-diff-bar ${all ? (all.ok ? 'ok' : 'ko') : ''}` }, el('span', { class: 'as-verdict' }, `Tutto: ${verdictWords(all)}`), acceptAll, discardAll, undo));
+      for (const [i, h] of hunks.entries()) {
+        const v = verdictOf(applyHunks(base, hunks, (k) => k === i));
+        const yes = el('button', { type: 'button', class: 'as-accept', title: 'Accetta questo pezzo: entra nel programma' }, 'Accetta');
+        yes.addEventListener('click', () => acceptText(applyHunks(base, hunks, (k) => k === i)));
+        const no = el('button', { type: 'button', class: 'as-discard', title: 'Scarta questo pezzo' }, 'Scarta');
+        no.addEventListener('click', () => {
+          if (!diff) return;
+          diff = { ...diff, target: applyHunks(base, hunks, (k) => k !== i) };
+          drawDiff();
+        });
+        const headRow = el('div', { class: 'as-hunk-head' }, el('span', { class: 'as-hunk-where' }, hunkWhere(h)), el('span', { class: `as-verdict ${v ? (v.ok ? 'ok' : 'ko') : ''}` }, verdictWords(v)), yes, no);
+        kids.push(el('div', { class: 'as-hunk' }, headRow, ...(h.removed.length ? [lines('as-del', '−', h.removed)] : []), ...(h.added.length ? [lines('as-add', '+', h.added)] : [])));
+      }
+    } else {
+      kids.push(el('div', { class: 'as-diff-bar' }, el('span', { class: 'as-diff-done' }, proposal.edits.length || proposal.program === 'used' ? 'Niente altro da applicare.' : 'Niente da applicare.'), undo));
+    }
+    const notApplied = proposal.edits.filter((e) => e.status !== 'applied');
+    if (notApplied.length) {
+      const list = el('details', { class: 'as-edits' }, el('summary', {}, `Non applicabili (${notApplied.length})`));
+      for (const e of notApplied) {
         const find = el('pre', { class: 'as-find' });
         find.textContent = e.find;
         const repl = el('pre', { class: 'as-replace' });
         repl.textContent = e.replace;
-        list.append(el('div', { class: 'as-edit' }, el('div', { class: 'as-edit-n' }, `${i + 1}.`), find, el('div', { class: 'as-arrow' }, '↓'), repl));
+        list.append(el('div', { class: 'as-edit' }, el('div', { class: 'as-edit-why' }, editWhy(e)), find, el('div', { class: 'as-arrow' }, '↓'), repl));
       }
-      parts.push(list);
+      kids.push(list);
     }
-    if (r.program !== null) {
-      const pre = el('pre', { class: 'as-program' });
-      pre.textContent = r.program;
-      parts.push(el('details', { class: 'as-edits' }, el('summary', {}, 'Il programma intero proposto'), pre));
-    }
-    parts.push(el('div', { class: 'as-cost' }, costWords(r, lastEstimate)));
-    answer.replaceChildren(...parts);
+    diffBox.replaceChildren(...kids);
+    diffBox.hidden = false;
   }
 
-  async function ask(): Promise<void> {
+  /**
+   * «Correggi» (study § 8): the text an accept left does not compile, or the card's check refused it; a button sends the error and the lines
+   * around it as a question, paid like any other. Shown, never sent by itself.
+   */
+  function fixProblem(): { line?: number; text: string } | { reasons: string[] } | undefined {
+    const now = deps.codeInput.value;
+    if (!accepted.length || accepted[accepted.length - 1].after !== now) return undefined;
+    const err = deps.error();
+    if (err) return err;
+    const r = deps.refused();
+    return r && r.xml === now && r.reasons.length ? { reasons: r.reasons } : undefined;
+  }
+  function drawFix(): void {
+    const problem = fixProblem();
+    if (!problem) {
+      fixBox.hidden = true;
+      fixBox.replaceChildren();
+      return;
+    }
+    const why = 'reasons' in problem ? `Il controllo della carta lo rifiuta: ${problem.reasons.join('; ')}` : `Ciò che hai accettato non compila${problem.line ? ` (riga ${problem.line})` : ''}: ${problem.text.split('\n')[0]}`;
+    const fix = el('button', { type: 'button', class: 'as-fix-btn', title: 'Manda l’errore e le righe vicine all’assistente: è una domanda, e si paga come le altre' }, 'Correggi (a pagamento)');
+    fix.disabled = !!asking;
+    fix.addEventListener('click', () => void ask(problem));
+    const text = el('span', { class: 'as-fix-why' });
+    text.textContent = why;
+    fixBox.replaceChildren(text, fix);
+    fixBox.hidden = false;
+  }
+
+  // ---------------------------------------------------------------- the question and the answer
+
+  function showAnswer(r: AssistantReply, asked: string, sent: Sent): void {
+    answer.hidden = false;
+    if (r.kind !== 'answer') return;
+    const say = el('div', { class: 'as-say' });
+    say.textContent = r.say || '(nessuna spiegazione)';
+    answer.replaceChildren(el('div', { class: 'as-asked' }, `«${asked.length > 160 ? `${asked.slice(0, 160)}…` : asked}»`), say, el('div', { class: 'as-cost' }, costWords(r, lastEstimate)));
+    // The edits over the text of now (the player may have changed it while the question was out): nothing is applied until they say so.
+    const now = deps.codeInput.value;
+    const p = propose(sent, now, { edits: r.edits, program: r.program });
+    diff = r.edits.length || r.program !== null ? { base: p.base, target: p.target, proposal: p, lost: p.lost } : null;
+    // «↶» still takes back the accepts of before, without bringing back their diff over this one.
+    for (const x of accepted) x.diff = null;
+    drawDiff();
+  }
+
+  async function ask(fix?: { line?: number; text: string } | { reasons: string[] }): Promise<void> {
     if (asking) {
       asking.abort();
       return;
     }
     const code = deps.codeInput.value;
-    const p = part(code);
+    let p = part(code);
     const a = availability(code, p);
-    const on = checkedBoxes(a, textTokens(code, 'code', provider()), touched);
-    const built = assistantBody(draft(code, p, on));
+    let on = checkedBoxes(a, textTokens(code, 'code', provider()), touched);
+    let prompt = question.value;
+    let error: string | undefined;
+    if (fix) {
+      // «Correggi»: the error and the lines around it, the program whole if it is small, the question before.
+      const q = fixQuestion(code, fix);
+      prompt = q.prompt;
+      error = q.error;
+      p = q.part ? { ...q.part, source: 'selection' } : undefined;
+      on = new Set<AttachmentKey>(['error', ...(p ? (['part'] as const) : []), ...(textTokens(code, 'code', provider()) <= WHOLE_CODE_TOKENS ? (['code'] as const) : []), ...(previous ? (['previous'] as const) : [])]);
+    }
+    const built = assistantBody(draft(code, p, on, prompt, error));
     if (!built.body.prompt) return;
     if (!built.ready) {
       status.textContent = `La domanda non parte: ${built.reason ?? 'non è nella forma che la rotta prende'}.`;
       return;
     }
+    if (fix) lastEstimate = estimateQuestion(built.body.model as AssistantModel, questionTokens(built.body, provider()), deps.meta().class, deps.meta().size).usd;
+    // The text the answer's edits are of: the program as it left, and whether it went whole.
+    const sent: Sent = { text: code, whole: typeof built.body.code === 'string' };
     const estimate = lastEstimate;
     asking = new AbortController();
     send.textContent = 'Ferma';
@@ -419,11 +631,11 @@ export function startAssistant(deps: AssistantDeps): AssistantUi {
     if (reply.kind === 'answer') {
       status.textContent = '';
       lastEstimate = estimate;
-      showAnswer(reply, built.body.prompt);
+      showAnswer(reply, built.body.prompt, sent);
       // Answered on the author's keys, alone on this machine: the link is not what the player needs now.
       if (reply.via === 'author') link.hidden = true;
       previous = previousOf(built.body.prompt, reply.say);
-      question.value = '';
+      if (!fix) question.value = '';
     } else if (reply.kind === 'link') {
       status.textContent = reply.reason.charAt(0).toUpperCase() + reply.reason.slice(1) + '.';
       showLink('Per chiedere all’assistente serve la tua chiave di OpenRouter: la domanda si paga col tuo credito, a consumo.');
@@ -500,6 +712,7 @@ export function startAssistant(deps: AssistantDeps): AssistantUi {
       refreshTimer = setTimeout(() => {
         refreshTimer = null;
         draw();
+        drawDiff();
         void prepare();
       }, 200);
     },

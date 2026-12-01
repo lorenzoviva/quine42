@@ -207,11 +207,3 @@ export function costWords(r: Extract<AssistantReply, { kind: 'answer' }>, estima
   const guess = estimate !== undefined ? ` · stimato prima ${usdWords(estimate)}` : '';
   return `${said} ${who}${guess}.`;
 }
-
-/** What the panel says of the edits, until the diff of A5 applies them. */
-export function editsWords(r: Extract<AssistantReply, { kind: 'answer' }>): string {
-  const n = r.edits.length;
-  const program = r.program !== null ? ' e il programma intero' : '';
-  if (!n && !program) return 'Nessuna modifica proposta.';
-  return `${n === 1 ? 'Una sostituzione proposta' : n ? `${n} sostituzioni proposte` : 'Proposto'}${program}: si leggono qui sotto, il programma non cambia.`;
-}

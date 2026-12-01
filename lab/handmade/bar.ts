@@ -43,6 +43,8 @@ export interface CardsHost {
   freeDraft?: boolean;
   /** A card was saved: the lab's own draft of free work, if it has one, is that card now. */
   onSaved?(card: HandmadeView): void;
+  /** The server's check refused the program at a save, with its reasons (T630: the editor's assistant offers «Correggi»). */
+  onRefused?(refused: { xml: string; reasons: string[] }): void;
 }
 
 const POLL_MS = 1000;
@@ -102,6 +104,8 @@ export interface CardsBar {
   readonly draft: Draft | undefined;
   /** Who asks, as the server's routes read it (T629: the editor's assistant). */
   who(): Promise<Record<string, string>>;
+  /** The reasons the server's check gave at the last save it refused, and the program they are of (T630). */
+  refused(): { xml: string; reasons: string[] } | undefined;
 }
 
 /** Puts the bar in the lab. Undefined when this server has the labs switched off and the address asks for nothing. */
@@ -259,10 +263,19 @@ export async function startCards(host: CardsHost): Promise<CardsBar | undefined>
   };
 
   let busy = false;
+  let refused: { xml: string; reasons: string[] } | undefined;
+  /** A save the server refused: its reasons shown, and kept with the program they are of. */
+  const refuse = (body: Parameters<typeof reasonsOf>[0], xml: string) => {
+    const reasons = reasonsOf(body);
+    showErrors(reasons);
+    refused = { xml, reasons };
+    host.onRefused?.(refused);
+  };
   const send = async (asNewCard: boolean) => {
     if (busy || readOnly || !draft) return;
     sync();
     const problems = draftProblems(draft);
+    const xml = draft.xml;
     if (problems.length) return showErrors(problems);
     busy = true;
     saveBtn.disabled = asNew.disabled = true;
@@ -275,13 +288,13 @@ export async function startCards(host: CardsHost): Promise<CardsBar | undefined>
           return void say('niente da salvare');
         }
         const r = await client.update(card.id, body);
-        if (!r.ok || !r.body.card) return void (showErrors(reasonsOf(r.body)), describe());
+        if (!r.ok || !r.body.card) return void (refuse(r.body, xml), describe());
         showErrors([]);
         after(r.body.card, false);
         say('salvata');
       } else {
         const r = await client.create(createBody(draft, asNewCard && card ? { card: card.id } : source));
-        if (!r.ok || !r.body.card) return void (showErrors(reasonsOf(r.body)), describe());
+        if (!r.ok || !r.body.card) return void (refuse(r.body, xml), describe());
         showErrors([]);
         after(r.body.card, true);
         say('salvata: è una tua carta');
@@ -298,6 +311,7 @@ export async function startCards(host: CardsHost): Promise<CardsBar | undefined>
   return {
     save: () => send(false),
     who: () => client.who(),
+    refused: () => refused,
     get draft() {
       return draft;
     },
