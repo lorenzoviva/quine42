@@ -242,3 +242,11 @@ ambiente fuori dal progetto, col suo percorso in `config.json` della pipeline. N
 - **Le decisioni sono dell'autore** ([D/T583](../pipeline/domande/T583.md)): se e come metterlo nel flusso, e dove tenere il grafo (§ 4.1).
   Una misura che costa poco è quella che la pipeline può fare da sé: dare il grafo, a caso, a metà dei task di codice per qualche settimana
   e confrontare nei consumi il costo per punto di stima.
+
+## 6. La decisione: la prova nel flusso (T642)
+
+L'autore (1/12) ha scelto B e A: per tre settimane, fino al **22/12/2026**, la pipeline dà il grafo a metà dei task di codice, sorteggiati in
+modo riproducibile dal loro numero, uno per worktree, con il paragrafo del § 4.2 in `.pipeline-task.md`; `consumi.jsonl` dice chi l'aveva e
+`node tools/pipeline/pipeline.mjs grafo` confronta i due gruppi ([ADR-0325](../adr/0325-il-grafo-del-codice-a-meta-dei-task.md), `docs/pipeline/README.md`).
+Il `.graphifyignore` del § 2.1 sta in `tools/pipeline/graphifyignore`. Misurato al lancio: il grafo di una copia del 30/11 copiato in un
+worktree del 1/12 e aggiornato (60 file su 810 da rileggere) in 88 s, poi 46 s col grafo di un worktree di poco prima, 9 s senza cambi.

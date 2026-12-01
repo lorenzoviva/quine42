@@ -1,0 +1,14 @@
+# T642 (da T583): solo il codice per il grafo dei task (src, server, tools, tests, site, i .lua del seme e la radice)
+docs/
+lab/
+public/
+universe/models/
+universe/world/
+universe/prompts/
+*.json
+*.md
+*.yml
+*.yaml
+*.html
+*.css
+*.xml

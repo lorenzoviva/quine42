@@ -9,6 +9,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { Generator, setGeneratorSwitch, withoutApiKeys } from './generatore.mjs';
+import { compareGraph, describeGraphComparison, graphChoice, graphConf, graphParagraph, prepareGraph, readConsumption } from './grafo.mjs';
 
 const HERE = path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'));
 export const REPO = path.resolve(HERE, '..', '..');
@@ -363,6 +364,7 @@ export function refreshConfig() {
   if (disk.abbonamenti) CONFIG.abbonamenti = disk.abbonamenti;
   if (disk.generatore) CONFIG.generatore = disk.generatore;
   if (disk.generazione) CONFIG.generazione = disk.generazione;
+  if (disk.grafo) CONFIG.grafo = disk.grafo;
   for (const [prov, conf] of Object.entries(CONFIG.providers)) {
     const value = disk.providers?.[prov]?.orchestrabile;
     if (value !== undefined) conf.orchestrabile = value;
@@ -794,12 +796,20 @@ export function taskContext(t, opts) {
     '',
     rules ?? 'Vedi `docs/pipeline/README.md`, «Regole per chi esegue un task».',
     '',
+    // Only for a task drawn with the code graph that got it (T642, ADR-0325).
+    ...(opts?.grafo ? [graphParagraph(opts.grafo)] : []),
   ].join('\n');
 }
 
-/** A line of `consumi.jsonl`: what a finished run cost; `sforzo` tells what `max` and `extra` cost against the others. */
+/**
+ * A line of `consumi.jsonl`: what a finished run cost; `sforzo` tells what `max` and `extra` cost against the others. The trial of the
+ * code graph (T642, ADR-0325): `grafo` `con`, `senza` or `fuori` (drawn with it, did not get it: `grafoNota` says why), only for the code
+ * tasks of the trial; `daCapo`, how many runs came before one started from scratch, for the tasks redone.
+ */
 export function consumptionRow(run, out, dopo, config = CONFIG) {
-  return { task: run.id, provider: run.provider, ...(run.sforzo ? { sforzo: run.sforzo } : {}), piano: planOf(run.provider, config)?.nome, stima: run.stima, prima: run.prima, dopo, costoUsd: out.cost, minuti: Math.round((Date.parse(run.fine) - Date.parse(run.inizio)) / 60000), tentativi: run.tentativi, esito: run.esito, data: run.fine };
+  return { task: run.id, provider: run.provider, ...(run.sforzo ? { sforzo: run.sforzo } : {}), piano: planOf(run.provider, config)?.nome, stima: run.stima, prima: run.prima, dopo, costoUsd: out.cost, minuti: Math.round((Date.parse(run.fine) - Date.parse(run.inizio)) / 60000), tentativi: run.tentativi,
+    ...(run.grafo ? { grafo: run.grafo } : {}), ...(run.grafoNota ? { grafoNota: run.grafoNota } : {}), ...(run.precedenti?.length ? { daCapo: run.precedenti.length } : {}),
+    esito: run.esito, data: run.fine };
 }
 
 /**
@@ -868,7 +878,7 @@ export function launch(t, run, saveRuns = () => {}, opts = {}) {
   if (sforzo) run.sforzo = sforzo;
   if (!resume && conf.sessioneNuova) run.sessione = randomUUID();
   // A resumed conversation has already read it.
-  if (!resume) fs.writeFileSync(path.join(run.dir, TASK_CONTEXT), taskContext(t, opts));
+  if (!resume) fs.writeFileSync(path.join(run.dir, TASK_CONTEXT), taskContext(t, { ...opts, grafo: run.grafo === 'con' ? graphConf(config) : undefined }));
   const args = launchArgs(t, run, { resume, config });
   fs.mkdirSync(logsDir, { recursive: true });
   const log = runLog(logsDir, run);
@@ -1013,8 +1023,11 @@ export async function execute({ max = CONFIG.maxParalleli, only, task, always = 
       run.prima ??= { settimana: b.residuo, sessione: b.sessione };
       runs[t.id] = run;
       saveRuns(t.id);
-      say(`${run.sessione ? 'riprendo' : 'lancio'} ${t.id}${past ? ' da capo' : ''} su ${t.provider} (${modelOf(t.provider)}${run.sforzo ? `, sforzo ${run.sforzo}` : ''}) in ${run.dir}${nota}`);
-      active.set(t.id, launch(t, run, saveRuns).then((r) => finish(run, r, runs, saveRuns)).finally(() => active.delete(t.id)));
+      // The trial of the code graph (T642, ADR-0325): drawn at a new run, kept by a resumed one.
+      if (!resuming) { delete run.grafoNota; const g = graphFor(t); if (g) run.grafo = g; else delete run.grafo; }
+      say(`${run.sessione ? 'riprendo' : 'lancio'} ${t.id}${past ? ' da capo' : ''} su ${t.provider} (${modelOf(t.provider)}${run.sforzo ? `, sforzo ${run.sforzo}` : ''}) in ${run.dir}${!resuming && run.grafo ? `, grafo: ${run.grafo}` : ''}${nota}`);
+      const ready = !resuming && run.grafo === 'con' ? graphOf(run, saveRuns) : Promise.resolve();
+      active.set(t.id, ready.then(() => launch(t, run, saveRuns)).then((r) => finish(run, r, runs, saveRuns)).finally(() => active.delete(t.id)));
     };
     // The launch mode (T641, ADR-0324): its scheduled change, then what the orchestrator asked for with `lancia`, checked again
     // now: the rules always, the week and the window unless it took the risk. In both modes.
@@ -1077,6 +1090,27 @@ export async function execute({ max = CONFIG.maxParalleli, only, task, always = 
     const stamp = mtimeOf(pathsOf().mode);
     for (let i = 0; i < CONFIG.controlloSecondi && active.size === size && (stop || !fs.existsSync(STOP)) && mtimeOf(pathsOf().mode) === stamp; i++) await new Promise((r) => setTimeout(r, 1000));
   }
+}
+
+/** The draw of the code-graph trial for a new run of a task (T642): `con`, `senza`, or undefined outside the trial. */
+function graphFor(t) {
+  const text = readText(BACKLOG_FILE);
+  const block = taskBlock(text, t.id) ?? taskBlock(text, t.id.replace(/[a-z]$/, '')) ?? '';
+  return graphChoice(t.id, block, CONFIG);
+}
+
+/**
+ * Makes the graph of a run drawn with it, before its CLI starts (10-90 s, not blocking the loop); one that cannot be made leaves the
+ * task without it, out of the comparison (`fuori`, with the reason in the diary and in `consumi.jsonl`).
+ */
+async function graphOf(run, saveRuns) {
+  const base = worktrees().find((w) => w.branch === CONFIG.base)?.path ?? REPO;
+  let fresh = false;
+  try { fresh = git(['rev-parse', 'HEAD'], run.dir) === git(['rev-parse', 'HEAD'], base); } catch { /* not a git folder: no refresh */ }
+  const r = await prepareGraph(run.dir, { config: CONFIG, base, refreshBase: fresh });
+  if (r.ok) { run.grafoSecondi = r.secondi; say(`${run.id}: grafo del codice pronto in ${r.secondi} s${r.nodi ? ` (${r.nodi} nodi)` : ''}`); }
+  else { run.grafo = 'fuori'; run.grafoNota = r.motivo; say(`${run.id}: senza grafo, fuori dal confronto — ${r.motivo}`); }
+  saveRuns(run.id);
 }
 
 /** Copies an interruption from the runs on disk into a run this process holds (`stato`, when, why). */
@@ -2616,6 +2650,24 @@ if (process.argv[1]?.endsWith('pipeline.mjs')) {
     const r = waitLaunch({ chi: flag('chi') });
     console.log(r.ok ? `nessun lancio per ora${r.domanda ? '' : ' (nessuna domanda in sospeso)'}: la domanda torna al prossimo cambiamento` : r.motivo);
   }
+  else if (cmd === 'grafo') {
+    const conf = graphConf(CONFIG);
+    if (rest[0] === 'installa') {
+      // The environment of graphify outside the project (T642): a venv two folders above the program config.json names.
+      if (!conf?.graphify) { console.error('Manca grafo.graphify in tools/pipeline/config.json'); process.exitCode = 1; }
+      else {
+        const venv = path.dirname(path.dirname(conf.graphify));
+        const [py, ...pyArgs] = conf.python ?? ['python'];
+        const pip = path.join(path.dirname(conf.graphify), process.platform === 'win32' ? 'pip.exe' : 'pip');
+        try {
+          if (!fs.existsSync(pip)) execFileSync(py, [...pyArgs, '-m', 'venv', venv], { stdio: 'inherit' });
+          execFileSync(pip, ['install', `graphifyy${conf.versione ? `==${conf.versione}` : ''}`], { stdio: 'inherit' });
+          console.log(fs.existsSync(conf.graphify) ? `graphify pronto in ${conf.graphify}` : `pip ha finito, ma ${conf.graphify} non c'è`);
+        } catch (e) { console.error(`installazione fallita: ${e.message}`); process.exitCode = 1; }
+      }
+    } else if (rest[0]) console.log('Uso: grafo [installa]');
+    else for (const l of describeGraphComparison(compareGraph(readConsumption(HISTORY)), CONFIG, { installed: conf?.graphify ? fs.existsSync(conf.graphify) : false })) console.log(l);
+  }
   else if (cmd === 'worktree') listWorktrees();
   else if (cmd === 'integra') integrateTask(rest[0]);
   else if (cmd === 'traccia') trace(rest[0]);
@@ -2662,6 +2714,7 @@ if (process.argv[1]?.endsWith('pipeline.mjs')) {
   interrompi <Txx…|--tutti> | riprendi <Txx…> | integra <Txx>
   modalita [manuale|automatica [--dopo Txx | --alle <ora o data>]]   i lanci: li sceglie esegui o, in manuale, l'orchestratore (T641)
   lancia <Txx> [--rischio] | aspetta                        in manuale: lancia subito (--rischio: anche oltre finestra e settimana), o nessun lancio per ora
+  grafo [installa]                                          la prova del grafo del codice (T642): il confronto fra i task con e senza; installa graphify fuori dal progetto
   generatore [spegni|accendi]                               la generazione differita fuori dai posti dei task (T88, T569): cosa genera, quanto ha speso
   ferma --ora | --dopo                                      spegne la pipeline: interrompe i task (riprendono al riavvio) o aspetta che finiscano
   budget <provider> <residuo %> | sospendi <provider> [fino a <data>] | riattiva <provider>

@@ -105,6 +105,7 @@ node tools/pipeline/pipeline.mjs ferma --ora            # spegne la pipeline: in
 node tools/pipeline/pipeline.mjs modalita manuale [--dopo T51 | --alle 18:00]  # i lanci li sceglie l'orchestratore (ADR-0324); automatica li riporta a esegui
 node tools/pipeline/pipeline.mjs lancia T51 [--rischio] # lo fa partire subito; --rischio scavalca solo la finestra delle 5 ore e la settimana
 node tools/pipeline/pipeline.mjs aspetta                # in manuale: nessun lancio per ora, la domanda torna al prossimo cambiamento
+node tools/pipeline/pipeline.mjs grafo [installa]       # la prova del grafo del codice (ADR-0325): il confronto fra i task con e senza; installa graphify fuori dal progetto
 node tools/pipeline/pipeline.mjs dossier T63            # tutto di un task: blocco, esecuzione, commit, file, ADR, task collegati
 node tools/pipeline/pipeline.mjs indice                 # una riga per task
 node tools/pipeline/pipeline.mjs assegna T69 argon 6 60 [--sforzo high] [--approva]   # la riga Pipeline: provider, sforzo, stima, priorità
@@ -173,6 +174,12 @@ muore, al riavvio `esegui` segue i task ancora vivi e riprende la conversazione 
   browser sono invalicabili; senza `--rischio` è rifiutato coi motivi se sfora la finestra o la settimana (anche slot pieni, `sogliaUnSolo`,
   provider fermo), con `--rischio` parte e il diario scrive il rischio preso; lo spazio fra i lanci non vale. `aspetta` risponde senza lanciare.
   Il generatore resta fuori. `PIPELINE_BACKLOG`, con `PIPELINE_STATE` e `PIPELINE_CONFIG`, dà a `esegui` un backlog suo (i test);
+- **la prova del grafo del codice** (ADR-0325, T642, dal 1/12 al 22/12/2026; `grafo` in `config.json`, `grafo.spento` la ferma): a una corsa nuova di un
+  task di codice (una riga `- Test:` che chiede test, non un'integrazione) `esegui` sorteggia `con` o `senza` dallo SHA-256 di `<seme>:<id>`, metà e
+  metà, sempre uguale per lo stesso task; per un `con` scrive nel worktree il `.graphifyignore` di `tools/pipeline/graphifyignore`, vi copia il
+  `graphify-out/` del base, lancia `graphify update .` offline (10-90 s, senza fermare il ciclo; il risultato torna nel base se il worktree ne è
+  appena nato) e aggiunge a `.pipeline-task.md` il paragrafo «Il grafo del codice» (comandi, regole d'uso, come rifarlo). Senza graphify il task
+  parte senza e resta `fuori`. `consumi.jsonl` ha `grafo` (e `grafoNota`, `daCapo`); `pipeline.mjs grafo` confronta i gruppi. Niente hook, skill né MCP;
 - **nessun ripiego** (ADR-0119): un task gira solo sul suo provider; se quello non ha slot o crediti, aspetta. Il ripiego automatico mandava task complessi su modelli meno capaci. Solo l'orchestratore o l'autore lo spostano, con `assegna`;
 - **turni delle operazioni pesanti** (ADR-0088): in tutta la pipeline al più **una verifica nel browser**, **una suite intera** di vitest,
   **un typecheck** e **una build** alla volta; chi le vuole fare le lancia con `node tools/pipeline/pipeline.mjs turno browser|test|typecheck|build -- <comando>`, che aspetta il turno

@@ -3206,3 +3206,177 @@ describe('la modalità manuale dei lanci (T641)', () => {
     }
   }, 90_000);
 });
+
+describe('il grafo del codice nel flusso (T642)', () => {
+  type Rows = Record<string, any>[];
+  type Grafo = {
+    graphConf(config?: unknown): Record<string, any> | undefined;
+    trialActive(conf: unknown, nowMs?: number): boolean;
+    isCodeTask(block: string): boolean;
+    graphDraw(id: string, seme?: string): 'con' | 'senza';
+    graphChoice(id: string, block: string, config?: unknown, nowMs?: number): 'con' | 'senza' | undefined;
+    graphParagraph(conf?: unknown): string;
+    prepareGraph(dir: string, o?: unknown): Promise<{ ok: boolean; motivo?: string; secondi?: number; nodi?: number }>;
+    compareGraph(rows: Rows): { gruppi: Record<string, any>; provider: Record<string, any>; differenze: Record<string, number | undefined> };
+    describeGraphComparison(result: unknown, config?: unknown, o?: unknown): string[];
+  };
+  let G: Grafo;
+  let S: { taskContext(t: unknown, opts?: unknown): string; consumptionRow(run: unknown, out: unknown, dopo?: unknown, config?: unknown): Record<string, unknown>; launch(t: unknown, run: any, save?: () => void, o?: unknown): Promise<unknown> };
+  beforeAll(async () => {
+    G = (await import(/* @vite-ignore */ pathToFileURL(path.resolve(__dirname, '../tools/pipeline/grafo.mjs')).href)) as Grafo;
+    S = (await import(/* @vite-ignore */ pathToFileURL(path.resolve(__dirname, '../tools/pipeline/pipeline.mjs')).href)) as typeof S;
+  });
+  const realConfig = () => JSON.parse(fs.readFileSync(path.resolve(__dirname, '../tools/pipeline/config.json'), 'utf8'));
+  const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'quine-t642-'));
+  const CODE = '### T700 · Un task di codice — `da fare`\n- Pipeline: claude · stima 2% · approvato\n- Test: in `tests/x.test.ts` il caso.\n';
+  const NOW = Date.parse('2026-12-05T10:00:00Z');
+
+  it("config.json: graphify fuori dal progetto, la fine tre settimane dopo l'inizio; graphify-out e .graphifyignore ignorati da git", () => {
+    const conf = G.graphConf(realConfig())!;
+    expect(conf.graphify).toMatch(/graphify(\.exe)?$/);
+    expect(path.resolve(conf.graphify).startsWith(path.resolve(__dirname, '..'))).toBe(false);
+    expect((Date.parse(conf.fino) - Date.parse(conf.dal)) / 86_400_000).toBe(21);
+    const ignore = fs.readFileSync(path.resolve(__dirname, '../.gitignore'), 'utf8');
+    expect(ignore).toMatch(/^graphify-out\/$/m);
+    expect(ignore).toMatch(/^\.graphifyignore$/m);
+    // Il .graphifyignore del solo codice di T583.
+    const gi = fs.readFileSync(path.resolve(__dirname, '../tools/pipeline/graphifyignore'), 'utf8');
+    for (const l of ['docs/', 'lab/', '*.json', '*.md']) expect(gi.split(/\r?\n/)).toContain(l);
+  });
+
+  it('la scelta: riproducibile dal numero del task, circa a metà, solo per i task di codice e solo durante la prova', () => {
+    const ids = Array.from({ length: 2000 }, (_, i) => `T${i + 1}`);
+    const draws = ids.map((id) => G.graphDraw(id));
+    expect(ids.map((id) => G.graphDraw(id))).toEqual(draws);
+    const con = draws.filter((d) => d === 'con').length / draws.length;
+    expect(con).toBeGreaterThan(0.45);
+    expect(con).toBeLessThan(0.55);
+    // Fra cento task consecutivi, né tutti da una parte né alternati per parità.
+    const hundred = draws.slice(600, 700);
+    expect(hundred.filter((d) => d === 'con').length).toBeGreaterThan(35);
+    expect(hundred.filter((d, i) => d === (i % 2 ? 'con' : 'senza')).length).toBeLessThan(80);
+    const config = { grafo: { graphify: 'X:/g.exe', dal: '2026-12-01', fino: '2026-12-22' } };
+    expect(G.graphChoice('T700', CODE, config, NOW)).toBe(G.graphDraw('T700'));
+    expect(G.graphChoice('T700', CODE, config, Date.parse('2026-12-22T23:00:00Z'))).toBe(G.graphDraw('T700'));
+    expect(G.graphChoice('T700', CODE, config, Date.parse('2026-12-23T01:00:00Z'))).toBeUndefined();
+    expect(G.graphChoice('T700', CODE, config, Date.parse('2026-11-30T10:00:00Z'))).toBeUndefined();
+    expect(G.graphChoice('T700', CODE, { grafo: { ...config.grafo, spento: true } }, NOW)).toBeUndefined();
+    expect(G.graphChoice('T700', CODE, {}, NOW)).toBeUndefined();
+    // Non di codice: niente test, «Test: nessuno», l'integrazione di un altro task.
+    expect(G.isCodeTask(CODE)).toBe(true);
+    expect(G.isCodeTask('### T701 · Uno studio — `da fare`\n- Test: nessuno nel kernel; i documenti coi loro test.\n')).toBe(false);
+    expect(G.isCodeTask('### T702 · Una domanda — `da fare`\n- Fare: chiedere.\n')).toBe(false);
+    expect(G.isCodeTask('### T703 · Integrare T600 — `da fare`\n- Test: la suite intera.\n')).toBe(false);
+    expect(G.graphChoice('T701', '### T701 · x\n- Test: nessuno.\n', config, NOW)).toBeUndefined();
+  });
+
+  it('il paragrafo in .pipeline-task.md solo per chi ha il grafo, col percorso di graphify e il modo di rifarlo', async () => {
+    const repo = tmp();
+    fs.mkdirSync(path.join(repo, 'docs', 'plans'), { recursive: true });
+    fs.writeFileSync(path.join(repo, 'docs', 'plans', 'backlog.md'), CODE);
+    const conf = { graphify: 'H:\\fuori\\venv\\Scripts\\graphify.exe' };
+    const without = S.taskContext({ id: 'T700' }, { repo, config: { providers: {} } });
+    const withGraph = S.taskContext({ id: 'T700' }, { repo, config: { providers: {} }, grafo: conf });
+    expect(without).not.toContain('# Il grafo del codice');
+    expect(without).not.toContain('graphify');
+    expect(withGraph).toContain('# Il grafo del codice');
+    expect(withGraph).toContain('GRAPHIFY_BACKEND=none H:/fuori/venv/Scripts/graphify.exe update .');
+    for (const k of ['query', 'explain', 'affected', 'path']) expect(withGraph).toContain(`\`${k} `);
+    expect(withGraph).toMatch(/non committarli/);
+    expect(withGraph).toMatch(/hook install/);
+    // launch lo scrive solo per una corsa col grafo.
+    const config = { ...realConfig(), grafo: conf };
+    const spawn = () => {
+      const handlers: Record<string, (x?: unknown) => void> = {};
+      setTimeout(() => handlers.close?.(0), 0);
+      return { pid: 1234, on: (e: string, f: (x?: unknown) => void) => { handlers[e] = f; }, unref() {} };
+    };
+    for (const grafo of ['con', 'senza', 'fuori', undefined]) {
+      const run: any = { id: 'T700', provider: 'claude', dir: repo, tentativi: 1, grafo };
+      await S.launch({ id: 'T700', provider: 'claude', deps: [] }, run, () => {}, { spawn, logs: path.join(repo, 'log'), config, repo });
+      expect(fs.readFileSync(path.join(repo, '.pipeline-task.md'), 'utf8').includes('# Il grafo del codice')).toBe(grafo === 'con');
+    }
+    fs.rmSync(repo, { recursive: true, force: true });
+  });
+
+  it('consumi.jsonl dice se il task aveva il grafo, perché no, e se è stato rifatto da capo', () => {
+    const config = realConfig();
+    const run = { id: 'T700', provider: 'claude', stima: 2, prima: { settimana: 90 }, inizio: '2026-12-05T10:00:00Z', fine: '2026-12-05T10:30:00Z', tentativi: 1, esito: 'ESITO: fatto' };
+    expect(S.consumptionRow({ ...run, grafo: 'con' }, { cost: 3 }, undefined, config)).toMatchObject({ task: 'T700', grafo: 'con', costoUsd: 3 });
+    expect(S.consumptionRow({ ...run, grafo: 'fuori', grafoNota: "graphify non c'è" }, {}, undefined, config)).toMatchObject({ grafo: 'fuori', grafoNota: "graphify non c'è" });
+    const plain = S.consumptionRow(run, {}, undefined, config);
+    for (const k of ['grafo', 'grafoNota', 'daCapo']) expect(plain).not.toHaveProperty(k);
+    expect(S.consumptionRow({ ...run, grafo: 'senza', precedenti: [{}, {}] }, {}, undefined, config)).toMatchObject({ grafo: 'senza', daCapo: 2 });
+  });
+
+  it('prepareGraph: copia il grafo del base, lo aggiorna offline senza chiavi, lo rimette nel base; senza graphify il task resta fuori', async () => {
+    const dir = tmp();
+    const base = tmp();
+    const exe = path.join(tmp(), 'graphify.exe');
+    fs.writeFileSync(exe, '');
+    fs.mkdirSync(path.join(base, 'graphify-out', 'cache'), { recursive: true });
+    fs.writeFileSync(path.join(base, 'graphify-out', 'graph.json'), '{"vecchio":true}');
+    fs.writeFileSync(path.join(base, 'graphify-out', 'cache', 'a'), 'cache');
+    const calls: { exe: string; args: string[]; o: any; copied: boolean }[] = [];
+    const run = async (e: string, args: string[], o: any) => {
+      calls.push({ exe: e, args, o, copied: fs.existsSync(path.join(dir, 'graphify-out', 'cache', 'a')) });
+      fs.writeFileSync(path.join(dir, 'graphify-out', 'graph.json'), '{"nuovo":true}');
+      return { code: 0, output: '[graphify watch] Rebuilt: 14474 nodes, 49110 edges, 285 communities\n' };
+    };
+    const env = { PATH: 'p', GEMINI_API_KEY: 'segreta', ANTHROPIC_API_KEY: 'segreta', OPENROUTER_API_KEY: 'segreta' };
+    const r = await G.prepareGraph(dir, { config: { grafo: { graphify: exe } }, base, refreshBase: true, run, env });
+    expect(r).toMatchObject({ ok: true, nodi: 14474 });
+    expect(calls).toHaveLength(1);
+    expect(calls[0]).toMatchObject({ exe, args: ['update', '.'], copied: true });
+    expect(calls[0].o.cwd).toBe(dir);
+    expect(calls[0].o.env).toEqual({ PATH: 'p', GRAPHIFY_BACKEND: 'none' });
+    expect(fs.readFileSync(path.join(dir, '.graphifyignore'), 'utf8')).toContain('docs/');
+    expect(fs.readFileSync(path.join(base, 'graphify-out', 'graph.json'), 'utf8')).toBe('{"nuovo":true}');
+    // Un worktree che non è il base non lo riscrive.
+    fs.writeFileSync(path.join(base, 'graphify-out', 'graph.json'), '{"base":true}');
+    await G.prepareGraph(dir, { config: { grafo: { graphify: exe } }, base, refreshBase: false, run, env });
+    expect(fs.readFileSync(path.join(base, 'graphify-out', 'graph.json'), 'utf8')).toBe('{"base":true}');
+    // Graphify che fallisce, o che manca: fuori, col motivo.
+    const failed = await G.prepareGraph(tmp(), { config: { grafo: { graphify: exe } }, run: async () => ({ code: 2, output: 'Traceback\nboom' }) });
+    expect(failed).toMatchObject({ ok: false });
+    expect(failed.motivo).toMatch(/2: boom/);
+    const missing = await G.prepareGraph(dir, { config: { grafo: { graphify: path.join(base, 'non-c-e.exe') } }, run });
+    expect(missing.ok).toBe(false);
+    expect(missing.motivo).toMatch(/graphify non c'è/);
+    expect((await G.prepareGraph(dir, { config: {}, run })).ok).toBe(false);
+    expect(calls).toHaveLength(2);
+  });
+
+  it('il confronto su dati finti: costo per punto, tempo, falliti e rifatti, quanti task per gruppo; i «fuori» a parte', () => {
+    const row = (task: string, grafo: string | undefined, o: Record<string, unknown> = {}) => ({ task, provider: 'claude', stima: 2, prima: { settimana: 80 }, dopo: { settimana: 78 }, costoUsd: 10, minuti: 30, tentativi: 1, esito: 'ESITO: fatto — ok', ...(grafo ? { grafo } : {}), ...o });
+    const rows = [
+      row('T1', 'con'), row('T2', 'con', { costoUsd: 6, minuti: 20, stima: 1, dopo: { settimana: 79 } }),
+      row('T3', 'senza'), row('T4', 'senza', { esito: 'ESITO: fallito (codice 1)' }),
+      // T5 rifatto da capo: due esecuzioni, i costi si sommano.
+      row('T5', 'senza', { esito: 'ESITO: fallito (codice 1)' }), row('T5', 'senza', { daCapo: 1 }),
+      row('T6', 'fuori', { grafoNota: "graphify non c'è" }),
+      row('T7', undefined), // prima della prova: non conta
+      row('T8', 'con', { provider: 'gemini', costoUsd: undefined, esito: 'ESITO: in attesa — domanda' }),
+    ];
+    const c = G.compareGraph(rows);
+    expect(c.gruppi.con).toMatchObject({ task: 3, esecuzioni: 3, stima: 5, conCosto: 2, falliti: 0, inAttesa: 1, rifatti: 0 });
+    expect(c.gruppi.con.usdPerPunto).toBeCloseTo(16 / 3);
+    expect(c.gruppi.senza).toMatchObject({ task: 3, esecuzioni: 4, stima: 6, conCosto: 3, falliti: 1, rifatti: 1 });
+    expect(c.gruppi.senza.usdPerPunto).toBeCloseTo(40 / 6);
+    expect(c.gruppi.senza.minutiPerPunto).toBeCloseTo(120 / 6);
+    expect(c.gruppi.senza.settimanaPerPunto).toBeCloseTo(8 / 6);
+    expect(c.gruppi.fuori).toMatchObject({ task: 1, elenco: ['T6'] });
+    expect(c.differenze.usdPerPunto).toBe(Math.round(((16 / 3 - 40 / 6) / (40 / 6)) * 100));
+    expect(c.provider.gemini.con.task).toBe(1);
+    expect(c.provider.claude.senza.task).toBe(3);
+    const text = G.describeGraphComparison(c, { grafo: { graphify: 'X:/g.exe', dal: '2026-12-01', fino: '2026-12-22' } }, { nowMs: NOW, installed: true }).join('\n');
+    expect(text).toMatch(/al 2026-12-22 \(in corso, 18 giorni alla fine\)/);
+    expect(text).toMatch(/con il grafo: 3 task/);
+    expect(text).toMatch(/senza: 3 task \(4 esecuzioni/);
+    expect(text).toMatch(/falliti 1, in attesa 0, rifatti 1/);
+    expect(text).toMatch(/fuori dal confronto.*T6/);
+    expect(text).toMatch(/Meno di 20 task/);
+    expect(G.describeGraphComparison(c, { grafo: { graphify: 'X:/g.exe', fino: '2026-12-22' } }, { installed: false }).join('\n')).toMatch(/MANCA/);
+    expect(G.describeGraphComparison(G.compareGraph([]), {})).toEqual([expect.stringMatching(/non è configurata/)]);
+  });
+});

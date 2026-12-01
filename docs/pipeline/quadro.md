@@ -33,6 +33,8 @@ Aggiornato il 1/12/2026 06:10 CET, epoca 907 (claude). Crediti: vedi `stato`.
 - **Qualità e disciplina:** sforzo alto (qualità prima del tempo); domande per intero in chat con raccomandazione; finestra 5h sempre con ora del reset; mai `git commit -a` nel base (mai committare file dell'autore).
 - **T641 (modalità manuale), promessa all'autore 1/12:** si integra e si verifica la suite, ma **mai `modalita manuale` finché l'autore non riavvia la pipeline**: il processo acceso tiene il codice vecchio e non leggerebbe lo stato su disco (crederei di essere in manuale e lancerebbe da solo). Il predefinito resta automatico; gli altri comandi non cambiano.
 
+- **Prova del grafo del codice (T642, ADR-0325): fino al 22/12/2026** metà dei task di codice, sorteggiati dal numero, parte col grafo di graphify nel worktree; `consumi.jsonl` dice chi l'aveva, `pipeline.mjs grafo` confronta. Graphify va installato fuori dal progetto (`pipeline.mjs grafo installa`): finché manca, i sorteggiati col grafo partono senza e restano fuori. Dopo il 22/12 i numeri all'autore per la decisione.
+
 ## Ultime 2 epoche
 
 - **900 (claude):** `T643` integrato (i due rossi di `tests/assistente.test.ts` seguono l’elenco vero di OpenRouter; suite verde). Pianificati `T644` e `T645` dalla richiesta dell’autore su neapolis.

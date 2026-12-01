@@ -2465,6 +2465,13 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Dove vive**: `src/kernel/graph.ts`, `world/graph.json`
 - **Da non usare**: nessuno
 
+### Prova del grafo del codice
+- **Inglese**: `graphChoice`, `prepareGraph`, `compareGraph`, `grafo` (in `consumi.jsonl` e `config.json`)
+- **Definizione**: per tre settimane la pipeline dà il grafo del codice di graphify (chi chiama chi) a metà dei task di codice, sorteggiati dal numero, e confronta i due gruppi (ADR-0325). Non è il grafo del mondo.
+- **Dove vive**: `tools/pipeline/grafo.mjs`, `tools/pipeline/graphifyignore`, `tools/pipeline/config.json`
+- **Da non usare**: grafo (da solo: è quello del mondo), knowledge graph
+- **Fermo**: `grafo`, `grafoNota`, `daCapo` in `consumi.jsonl`.
+
 ### Modello di IA
 - **Inglese**: `AiModels`, `MockAiModels`, `GeminiAiModels`, `kernel.ai`, `textModel`
 - **Definizione**: ciò che risponde al Concilio: Gemini, una CLI di abbonamento o i modelli locali.

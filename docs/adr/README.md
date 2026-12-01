@@ -49,7 +49,7 @@ se una decisione cambia, se ne scrive uno nuovo che sostituisce il precedente (e
 | [0042](0042-scultore-e-artista.md) | Lo Scultore nel Concilio, l'Artista giudica | accettato |
 | [0043](0043-spazio-a-scale-lotti-strutture.md) | Lo spazio a scale: piano, lotti, strutture | accettato |
 | [0044](0044-azioni-come-regole-sul-modello.md) | Le azioni sono regole sul modello | accettato |
-| [0045](0045-grafo-del-mondo.md) | Il grafo del mondo (nel kernel) e Graphify (per lo sviluppo) | accettato |
+| [0045](0045-grafo-del-mondo.md) | Il grafo del mondo (nel kernel) e Graphify (per lo sviluppo) | accettato (graphify aggiornato da 0325) |
 | [0046](0046-voxel-luminosi.md) | Voxel luminosi | accettato |
 | [0047](0047-telecamera-che-ruota.md) | La telecamera che ruota e la camera libera | accettato |
 | [0048](0048-terreno-con-le-altezze.md) | Il terreno con le altezze (Hills) | accettato |
@@ -329,5 +329,6 @@ se una decisione cambia, se ne scrive uno nuovo che sostituisce il precedente (e
 | [0322](0322-la-rotta-dell-assistente-dell-editor.md) | La rotta dell'assistente dell'editor: la chiave del giocatore, il prompt del server, i laboratori che costano solo quando si chiede (aggiorna 0169) | accettato |
 | [0323](0323-immergersi.md) | Immergersi: il corpo sotto la superficie fino al letto, il fiato dell'ossigeno in ogni mondo, ciò che giace sul fondo solo così, il server che tiene la profondità | accettato |
 | [0324](0324-la-modalita-manuale-dei-lanci.md) | La modalità manuale dei lanci: ogni lancio è una decisione dell'orchestratore, `lancia --rischio` scavalca solo la finestra e la settimana | accettato |
+| [0325](0325-il-grafo-del-codice-a-meta-dei-task.md) | Il grafo del codice a metà dei task: una prova di tre settimane nella pipeline, sorteggio riproducibile, un grafo per worktree (aggiorna 0045) | accettato, fino al 22/12/2026 |
 
 Modello: copia un ADR esistente, numero successivo; nella riga qui solo il titolo e lo stato in poche parole (es. `accettato`, `sostituito da NNNN`).
