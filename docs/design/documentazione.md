@@ -165,6 +165,9 @@ permesso dell'autore di installarlo, lo misura sul codice soltanto, su una copia
 confrontando token e tempi (D4). Per i documenti, il grafo che serve è piccolo e nostro: i link, le regole, le sezioni e i livelli che
 `tools/documenti/livelli.ts` legge, controllati dai test.
 
+La prova P6 è fatta (T583, 30/11-1/12): [`graphify.md`](graphify.md). Con il grafo −18 % di token e +17 % di tempo sui tre task, non in modo
+costante, e un rifacimento più vicino all'originale in tutti e tre; la decisione è in [D/T583](../pipeline/domande/T583.md).
+
 ## 4. La catena
 
 I task che fanno il resto, in ordine; il pianificatore li porta nel backlog dopo le risposte a [D/T524](../pipeline/domande/T524.md). Ogni

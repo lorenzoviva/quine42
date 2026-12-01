@@ -1,0 +1,290 @@
+diff --git a/src/session/files.ts b/src/session/files.ts
+index 2a869aa..7c1c69c 100644
+--- a/src/session/files.ts
++++ b/src/session/files.ts
+@@ -24,17 +24,28 @@ const LOBBY_AI_FIELDS = ['textModel', 'sculptors', 'coefficients', 'minimums', '
+  * Council reads: `persona`, `lore`, `context`, `prompts`, `origin`; nor `cases`. A field added to `Manifest` stays home until it is
+  * named here. `card` is on the list because anyone may read it (`publicFiles`, ADR-0102). `ui` is whole: it is the panel drawn.
+  * `takeable` (T292): the client's menu offers «Prendi», and makes the item of a thing carried, with its name and look.
++ * `coverByName` (T546, T600): the master's switch of the cover by the terrains' names, only how they look: the client draws by it as the world does.
+  */
+-const MANIFEST_FIELDS = ['id', 'name', 'kind', 'version', 'description', 'order', 'physics', 'tags', 'item', 'roof', 'ui', 'card', 'takeable'];
++const MANIFEST_FIELDS = ['id', 'name', 'kind', 'version', 'description', 'order', 'physics', 'tags', 'item', 'roof', 'ui', 'card', 'takeable', 'coverByName'];
+ /** What a client reads of a vehicle (T442): what it moves on and how fast; the client stands on its deck, carries it on and makes its menu with it. */
+ const VEHICLE_FIELDS = ['medium', 'speed', 'accel', 'turn', 'draught'];
+ /** Only for the modules that make up the client's own wanderer and carpet: the others' entities come from the server. */
+ const OWN_FIELDS = ['components', 'singleton', 'persist'];
+ const APPEARANCE_FIELDS = ['glyph', 'color', 'model', 'class', 'size'];
+ const ITEM_FIELDS = ['id', 'name', 'description', 'category', 'weight', 'stack', 'tags', 'glyph', 'color', 'model', 'equippable', 'effects', 'container', 'module', 'bonus', 'slot', 'card'];
+-// How a body crosses a tile (T437, ADR-0224): the client predicts its own wanderer's steps, and draws who swims. What the wind takes from it
+-// (T551, ADR-0294): the client draws the particles itself, from the wind's coarse view.
+-const TILE_FIELDS = ['name', 'color', 'solid', 'speed', 'description', 'layer', 'indoor', 'model', 'cross', 'depth', 'fatigue', 'air', 'windborne'];
++// How a body crosses a tile (T437, ADR-0224): the client predicts its own wanderer's steps, and draws who swims. How it looks (T600): every client
++// draws it itself from the terrain, and nothing else brings it: its inset (T548) and its line of arms (T549) here; its grain (T547), its cover
++// (T545) and what the wind takes from it (T551, ADR-0294) cut down to what is drawn (`tileShown`).
++const TILE_FIELDS = ['name', 'color', 'solid', 'speed', 'description', 'layer', 'indoor', 'model', 'cross', 'depth', 'fatigue', 'air', 'inset', 'align'];
++/** What a client reads of a terrain's grain (T547): the specks' colour and how many. */
++const GRAIN_FIELDS = ['color', 'density'];
++/**
++ * What a client reads of a kind of a terrain's cover (T545), besides what the wind takes from it: its program and how dense it grows; not the
++ * `name` and the `look` of a kind still to sculpt (T546), which are the Landscaper's, as an appearance's `look` is the Sculptor's.
++ */
++const COVER_FIELDS = ['model', 'density'];
++/** What a client reads of what the wind takes from a terrain or a cover (T551): a kind of particles or the thing the server puts, how much, their colour. */
++const WINDBORNE_FIELDS = ['kind', 'module', 'rate', 'color'];
+ const RECIPE_FIELDS = ['id', 'name', 'inputs', 'tools', 'output', 'card'];
+ const RUNE_FIELDS = ['name', 'glyph', 'color', 'element', 'description', 'card'];
+ const SPELL_FIELDS = ['name', 'description', 'cost', 'card'];
+@@ -73,6 +84,26 @@ function withActions(o: Fields, fields: string[]): Fields {
+   return { ...only(o, fields), ...(actions ? { actions } : {}) };
+ }
+ 
++/** What the wind takes, each entry cut down to its fields: a list stays a list (an empty one says none), anything else is not said. */
++const windborneShown = (list: unknown) => eachOf(list, (w) => only(w, WINDBORNE_FIELDS));
++
++/**
++ * A terrain as a client reads it (T600): the fields named above, its actions as a menu, and the parts of how it looks cut down to theirs. What
++ * says none goes as it is (an empty cover, a grain at 0), so that the client does not take what the name says instead, as the world does not.
++ */
++function tileShown(t: Fields): Fields {
++  const cover = eachOf(t.cover, (c) => {
++    const wind = windborneShown(c.windborne);
++    return { ...only(c, COVER_FIELDS), ...(wind ? { windborne: wind } : {}) };
++  });
++  const parts: Array<[string, unknown]> = [
++    ['grain', t.grain === undefined ? undefined : only(t.grain, GRAIN_FIELDS)],
++    ['cover', cover],
++    ['windborne', windborneShown(t.windborne)],
++  ];
++  return { ...withActions(t, TILE_FIELDS), ...Object.fromEntries(parts.filter(([, v]) => v !== undefined)) };
++}
++
+ function manifestShown(m: Fields, logic: boolean): Fields {
+   const own = m.kind === 'player' || PER_WANDERER.has(String(m.id));
+   const parts: Array<[string, unknown]> = [
+@@ -80,7 +111,7 @@ function manifestShown(m: Fields, logic: boolean): Fields {
+     ['appearance', m.appearance === undefined ? undefined : only(m.appearance, APPEARANCE_FIELDS)],
+     ['actions', eachOf(m.actions, actionShown)],
+     ['items', eachOf(m.items, (it) => withActions(it, ITEM_FIELDS))],
+-    ['tiles', eachValue(m.tiles, (t) => withActions(t, TILE_FIELDS))],
++    ['tiles', eachValue(m.tiles, tileShown)],
+     ['recipes', eachOf(m.recipes, (r) => only(r, RECIPE_FIELDS))],
+     ['runes', eachValue(m.runes, (r) => only(r, RUNE_FIELDS))],
+     ['spells', eachValue(m.spells, (s) => only(s, SPELL_FIELDS))],
+diff --git a/tests/copertura-in-molti.test.ts b/tests/copertura-in-molti.test.ts
+new file mode 100644
+index 0000000..441ad55
+--- /dev/null
++++ b/tests/copertura-in-molti.test.ts
+@@ -0,0 +1,155 @@
++// How the terrains look in a game of many (T600, rule 8f): what only says how a terrain looks (its cover, T545; its grain, T547; its inset,
++// T548; its line of arms, T549; what the wind takes from it, T551) and the master's switch of the cover by the name (T546) reach a player's
++// client with the terrains' manifest, cut down to what is drawn; the thin client draws the places with them as the world does, and what the
++// world changes of them with the world on reaches it too.
++
++import { describe, expect, it } from 'vitest';
++import { Kernel } from '../src/kernel/kernel';
++import { bundledFiles } from '../src/kernel/bundle';
++import { memoryStore } from '../src/kernel/repo';
++import { MockAiModels } from '../src/kernel/ai/mock';
++import { coverOf } from '../src/kernel/cover';
++import { InlineRunner, runForm, type FormRequest, type FormResult, type FormRunner } from '../src/kernel/forms';
++import { formMeshes } from '../src/render/formmeshes';
++import { chunkInput } from '../src/render/terrain';
++import { chunkArrays, groundY, inputSource } from '../src/render/terrainmesh';
++import { fakeLink } from '../src/session/protocol';
++import { SessionServer } from '../src/session/server';
++import { SessionClient } from '../src/session/client';
++import { ThinClient } from '../src/session/thin';
++import type { FileMap } from '../src/kernel/types';
++
++const DT = 1 / 60;
++const TERRAINS = 'modules/world.terrain/manifest.json';
++/** The seed's programs of cover: what the world says and what the names would say instead. */
++const COVERS = ['cover-stones', 'cover-tuft', 'cover-shrub', 'cover-wheat'];
++
++/**
++ * The seed in a game of many, its terrains saying how they look otherwise than their names would: the meadow a cover of stones with their
++ * dust (its name says tufts and shrubs), a grain and petals in the wind; the path an inset (its name says none); the fence no line (its name
++ * says one); the ripe wheat no cover, with the master's switch of the cover by the name off (its name says wheat).
++ */
++function seedOfMany(): FileMap {
++  const cfg = JSON.parse(bundledFiles['universe.json']!);
++  const m = JSON.parse(bundledFiles[TERRAINS]!);
++  m.coverByName = false;
++  m.tiles.g = { ...m.tiles.g, cover: [{ model: 'cover-stones', density: 2, windborne: [{ kind: 'dust', rate: 0.4 }] }], grain: { color: '#a08050', density: 0.3 }, windborne: [{ kind: 'petal', rate: 0.6, color: '#ffccdd' }] };
++  m.tiles.p = { ...m.tiles.p, inset: -0.06 };
++  m.tiles.c = { ...m.tiles.c, align: 'none' };
++  delete m.tiles.u.cover;
++  return { ...bundledFiles, 'universe.json': JSON.stringify({ ...cfg, game: { mode: 'multiplayer', death: 3 } }, null, 2) + '\n', [TERRAINS]: JSON.stringify(m, null, 2) + '\n' };
++}
++
++/** The meshes of the covers as the browser's worker makes them, the rest as the kernel's own runner. */
++class Meshing implements FormRunner {
++  private inline = new InlineRunner();
++  async run(q: FormRequest): Promise<FormResult> {
++    if (!q.model?.startsWith('cover-')) return this.inline.run(q);
++    const r = runForm(q);
++    const { model: _m, finished: _f, ...result } = r;
++    return { ...result, meshes: formMeshes(r, q) };
++  }
++}
++
++/** A world of many and a player's browser without the browser: the server's kernel, the session, the mirror the thin client fills. */
++async function game() {
++  const k = await Kernel.boot({ files: seedOfMany(), store: memoryStore(), ai: new MockAiModels() });
++  const server = new SessionServer(k);
++  const { server: s, client: c } = fakeLink();
++  server.connect(s);
++  const session = new SessionClient(c, { id: 'anna', name: 'Anna' });
++  await session.ready;
++  const mirror = await Kernel.boot({ files: session.files, store: memoryStore(), ai: new MockAiModels(), forms: new Meshing(), mirror: true });
++  const thin = new ThinClient(mirror, session);
++  const run = (frames: number) => {
++    for (let i = 0; i < frames; i++) {
++      mirror.tick(DT);
++      thin.frame(DT);
++      server.tick(DT);
++    }
++  };
++  for (let i = 0; i < 160 && mirror.chunks.get('0,0')?.stage !== 'planned'; i++) {
++    run(1);
++    await new Promise((r) => setTimeout(r, 25));
++  }
++  run(6);
++  return { k, mirror, session, run };
++}
++
++/** What the mesh of a place reads of each terrain of the palette: its layer, colour, grain, the programs and densities of its cover, inset, line. */
++const drawnPalette = (k: Kernel) =>
++  chunkInput(k, k.chunks.get('0,0')!).palette.map(([code, layer, color, grain, cover, inset, line]) => [code, layer, color, grain, cover?.map((c) => [c.model, c.density]), inset, line]);
++
++describe('l’aspetto dei terreni in molti (T600)', () => {
++  it('il client sottile riceve copertura, grana, rientro, linea e ciò che porta il vento, e disegna i luoghi come il mondo', async () => {
++    const { k, mirror, session } = await game();
++    // What came with the terrains' manifest: how they look, cut down to what is drawn, and the master's switch.
++    const sent = JSON.parse(session.files[TERRAINS]!);
++    expect(sent.coverByName).toBe(false);
++    expect(sent.tiles.g).toMatchObject({
++      cover: [{ model: 'cover-stones', density: 2, windborne: [{ kind: 'dust', rate: 0.4 }] }],
++      grain: { color: '#a08050', density: 0.3 },
++      windborne: [{ kind: 'petal', rate: 0.6, color: '#ffccdd' }],
++    });
++    expect(sent.tiles.p.inset).toBe(-0.06);
++    expect(sent.tiles.c.align).toBe('none');
++    expect(sent.tiles.u.cover).toBeUndefined();
++
++    // The mirror's palette is drawn as the world's: not what the names would say.
++    const ch = k.chunks.get('0,0')!;
++    const mch = mirror.chunks.get('0,0')!;
++    expect([ch.stage, mch.stage]).toEqual(['planned', 'planned']);
++    expect(drawnPalette(mirror)).toEqual(drawnPalette(k));
++    const look = inputSource(chunkInput(mirror, mch));
++    expect(look.grain?.('g')).toBeDefined();
++    expect(look.cover?.('g')?.map((c) => [c.model, c.density])).toEqual([['cover-stones', 2]]);
++    expect(look.cover?.('u')).toBeUndefined();
++    expect(groundY(look.terrain('p'))).toBe(-0.06);
++    expect(look.terrain('c')?.layer).toBe('wall');
++    expect(look.terrain('c')?.line).toBeUndefined();
++    expect(mirror.coverByNameOn()).toBe(false);
++    // What the wind takes from the meadow, from it and from its cover, as the world says it.
++    expect(mirror.shedding('g')).toEqual(k.shedding('g'));
++    expect(mirror.shedding('g').particles.map((p) => [p.kind, p.cover])).toEqual([
++      ['petal', false],
++      ['dust', true],
++    ]);
++
++    // The place drawn on the client: only the world's stones, where the kernel lets them grow and as many as it says, and the grain on its tops.
++    for (const m of COVERS) for (let s = 1; s <= mirror.forms.seedsOf(m); s++) await mirror.forms.wait(m, s);
++    const a = chunkArrays(inputSource(chunkInput(mirror, mch)));
++    expect(new Set(a.cover?.forms.map((f) => f.split('#')[0]))).toEqual(new Set(['cover-stones']));
++    const S = mirror.config.chunkSize;
++    const at = (i: number) => [mch.cx * S + (i % S), mch.cy * S + Math.floor(i / S)] as const;
++    let counted = 0;
++    for (let i = 0; i < S * S; i++) counted += mirror.coverAt(...at(i)).length;
++    expect(a.cover!.form.length).toBe(counted);
++    expect(a.ground.grain?.some((v, j) => j % 4 === 3 && v !== 0)).toBe(true);
++    // The world's instances, tile by tile, wherever neither keeps the cover away.
++    const bare = k.coverMask(ch);
++    const mbare = mirror.coverMask(mch);
++    let covered = 0;
++    for (let i = 0; i < S * S; i++) {
++      if (bare[i] || mbare[i]) continue;
++      const theirs = k.coverAt(...at(i));
++      expect(mirror.coverAt(...at(i)), at(i).join(',')).toEqual(theirs);
++      if (theirs.length) covered++;
++    }
++    expect(covered).toBeGreaterThan(20);
++  }, 180_000);
++
++  it('ciò che il mondo cambia a mondo acceso arriva al client: la copertura scritta con un commit, l’interruttore della copertura dal nome', async () => {
++    const { k, mirror, run } = await game();
++    expect(coverOf(mirror.palette.u)).toBeUndefined();
++    expect(k.setCover('g', [{ model: 'cover-tuft', density: 3 }])).toMatchObject({ ok: true });
++    expect(k.setCoverByName(true)).toMatchObject({ ok: true });
++    run(30);
++    expect(coverOf(mirror.palette.g)).toEqual([{ model: 'cover-tuft', density: 3 }]);
++    expect(coverOf(mirror.palette.g)).toEqual(coverOf(k.palette.g));
++    // The switch on: the ripe wheat, which says no cover, takes the one its name says, on the client as in the world.
++    expect(mirror.coverByNameOn()).toBe(true);
++    expect(coverOf(mirror.palette.u)?.map((c) => c.model)).toEqual(['cover-wheat']);
++    expect(coverOf(mirror.palette.u)).toEqual(coverOf(k.palette.u));
++    expect(drawnPalette(mirror)).toEqual(drawnPalette(k));
++  }, 180_000);
++});
+diff --git a/tests/sicurezza/uscite.test.ts b/tests/sicurezza/uscite.test.ts
+index 045ebd0..03b0de0 100644
+--- a/tests/sicurezza/uscite.test.ts
++++ b/tests/sicurezza/uscite.test.ts
+@@ -75,6 +75,51 @@ describe('ciò che esce verso il giocatore', () => {
+     for (const field of ['logic', 'persona', 'lore', 'context', 'spawn', 'inventory', 'drops', 'fragments', 'interaction', 'container', 'components', 'loot', 'layouts', 'casi', 'origin', 'prompts', 'campoNuovo']) expect(m[field], field).toBeUndefined();
+   });
+ 
++  it('V-012 di un terreno esce come si disegna (T600): copertura, grana, rientro, linea e ciò che porta il vento, tagliati ai loro campi', () => {
++    const terrains = JSON.stringify({
++      id: 'world.sonda',
++      name: 'Terre',
++      kind: 'generator',
++      coverByName: false,
++      tiles: {
++        g: {
++          name: 'Prato',
++          color: '#00ff00',
++          solid: false,
++          layer: 'ground',
++          inset: 0.05,
++          align: 'none',
++          ripens: { after: 1, in: SECRET },
++          segreto: SECRET,
++          grain: { color: '#112233', density: 0.3, segreto: SECRET },
++          cover: [{ model: 'cover-erba-alta', density: 1.5, name: SECRET, look: SECRET, segreto: SECRET, windborne: [{ kind: 'fluff', rate: 0.2, segreto: SECRET }] }, { model: 'cover-stones', density: 0.5 }],
++          windborne: [{ kind: 'pollen', rate: 0.3, color: '#ffee00', segreto: SECRET }, { module: 'object.tumbleweed', rate: 0.5 }],
++        },
++        p: { name: 'Sentiero', color: '#c7a76a', solid: false, layer: 'ground', cover: [], grain: { color: '#ffffff', density: 0 }, windborne: [] },
++      },
++    });
++    const files = { 'modules/world.sonda/manifest.json': terrains };
++    for (const shown of [playerFiles(files), publicFiles(files), playerChanges(files, ['modules/world.sonda/manifest.json'])]) {
++      const text = shown['modules/world.sonda/manifest.json'];
++      expect(text).not.toContain(SECRET);
++      const m = JSON.parse(text!);
++      expect(m.coverByName).toBe(false);
++      expect(m.tiles.g).toEqual({
++        name: 'Prato',
++        color: '#00ff00',
++        solid: false,
++        layer: 'ground',
++        inset: 0.05,
++        align: 'none',
++        grain: { color: '#112233', density: 0.3 },
++        cover: [{ model: 'cover-erba-alta', density: 1.5, windborne: [{ kind: 'fluff', rate: 0.2 }] }, { model: 'cover-stones', density: 0.5 }],
++        windborne: [{ kind: 'pollen', rate: 0.3, color: '#ffee00' }, { module: 'object.tumbleweed', rate: 0.5 }],
++      });
++      // What says none goes as it is: the client does not take what the name says instead.
++      expect(m.tiles.p).toEqual({ name: 'Sentiero', color: '#c7a76a', solid: false, layer: 'ground', cover: [], grain: { color: '#ffffff', density: 0 }, windborne: [] });
++    }
++  });
++
+   it('V-012 un file che non si legge non esce com\'è', () => {
+     const broken = { 'universe.json': `{ ${SECRET}`, 'modules/a/manifest.json': `{ ${SECRET}`, 'modules/b/manifest.json': 'null' };
+     expect(JSON.stringify(playerFiles(broken))).not.toContain(SECRET);
