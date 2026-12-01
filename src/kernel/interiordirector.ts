@@ -55,7 +55,8 @@ export class InteriorDirector {
     const info = this.k.forms.info(model);
     const cls = info && classOf(info.class);
     if (!info || !cls || !growsByRules(cls, info.size) || GENERIC.has(model)) return false;
-    const spec = this.k.forms.interiorSpec(model);
+    // The kernel's interior of a complex (T646) stands in until the Scenografo furnishes it: only the entry's own counts here.
+    const spec = this.k.forms.ownInterior(model);
     return !spec || (spec.author === 'offline' && this.k.ai.name !== 'offline');
   }
 

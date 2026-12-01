@@ -54,6 +54,12 @@
   (`MeasuredSeed.of`, `roomUsesOf`, lo schema con `use`). Le regole che sceglie restano sulla voce del complesso in `models/index.json`
   (`Kernel.setInterior`, T596, ADR-0304): una voce del kernel con la classe, la taglia, il nome e l'interno soltanto, mai un programma in `models/`;
   prima di T596 `setInterior` voleva il programma e l'interno di un complesso non restava mai.
+- **L'arredo senza lo Scenografo** (T646, ADR-0326): un complesso la cui voce non ha l'interno porta le regole del kernel per funzione
+  (`complexSeedInterior`: una regola per funzione coi mobili della libreria il cui id o nome dice una cosa di quella stanza, mai le parti; autore
+  `kernel`; ingresso e bagno sgombri); `Forms.interiorSpec` dà quello della voce (`ownInterior`) o questo, e il direttore degli interni chiede
+  ancora lo Scenografo (`wants` guarda solo `ownInterior`). Il ritaglio di un edificio si allarga (`CROP_MARGINS`: uno, due, tre vani) finché il
+  cammino arriva alle sue stanze (la torre si sale dal lotto); ogni edificio si arreda sulla griglia tessuta e i colori dei mobili diventano
+  del complesso per aspetto, uno per aspetto, il più vicino oltre le 255 lettere (un blocco ne usa ~236). I test: `tests/arredo-complessi.test.ts`.
 - **Nel mondo** (`src/kernel/kernel.ts`): `universe.json → complexes` (scritto dalla Genesi, `chooseNature`, per un tema con un set:
   `THEME_SETTINGS`; `complexModuleOf`, `Kernel.complexModule`) e accanto `universe.json → setting`, l’ambientazione detta (T620, ADR-0310):
   il `setting` del set dei complessi, scritto dalla Genesi coi complessi, per un universo di prima dalla migrazione `0.12 → 0.13`

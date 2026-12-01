@@ -9,8 +9,9 @@ import type { PaletteEntry } from '../mj/engine';
 import type { VoxelGrid } from '../mj/mesh';
 import { hash32 } from './rng';
 import { BAY } from './bricks';
+import type { RoomUse } from './brickfabric';
 import { roomUseAt, type ComplexInfo } from './complex';
-import { furnishable, furnishWithRules, interiorPieces, type InteriorData } from './furnish';
+import { furnishable, furnishWithRules, interiorPieces, INTERIOR_LIMITS, type InteriorData, type InteriorRule, type InteriorSpec, type RoomsOf } from './furnish';
 import { interiorPlan, type Furnished } from './interior';
 
 /**
@@ -18,6 +19,30 @@ import { interiorPlan, type Furnished } from './interior';
  * as they were woven. Only a building with a room some rule may take is furnished at all.
  */
 export const COMPLEX_FURNISHING = { buildings: 6 } as const;
+
+/** The bays around a building its crop takes, tried in order until the walk reaches all its rooms (T646): the one that reaches most is furnished. */
+const CROP_MARGINS = [1, 2, 3] as const;
+
+/** A colour as it is drawn (its colour, its light, its glass): two letters with the same are the same to the eye. */
+const lookKey = (e: PaletteEntry | undefined): string => JSON.stringify(e ? [e.color, e.glow ?? null, typeof e.alpha === 'number' ? e.alpha : null] : null);
+
+/** The letter of a grid whose colour is nearest to a piece's (T646), when the 255 letters are taken: the first of the nearest, never the air. */
+function nearest(e: PaletteEntry | undefined, alphabet: readonly string[], palette: Record<string, PaletteEntry>): number {
+  const rgb = (c: string | undefined) => {
+    const n = /^#?([0-9a-f]{6})$/i.exec(c ?? '') ? parseInt(c!.replace('#', ''), 16) : 0;
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  };
+  const [r, g, b] = rgb(e?.color);
+  let best = 1, far = Infinity;
+  for (let code = 1; code < alphabet.length; code++) {
+    const o = palette[alphabet[code]];
+    if (!o?.color || typeof o.alpha === 'number') continue;
+    const [r2, g2, b2] = rgb(o.color);
+    const d = (r - r2) ** 2 + (g - g2) ** 2 + (b - b2) ** 2;
+    if (d < far) [best, far] = [code, d];
+  }
+  return best;
+}
 
 /** A crop of a grid (a copy, all its layers), the columns [x0, x1) × [y0, y1). */
 function crop(g: VoxelGrid, x0: number, y0: number, x1: number, y1: number): VoxelGrid {
@@ -38,8 +63,18 @@ export function furnishComplex(i: InteriorData, built: { grid: VoxelGrid; palett
     const useAt = roomUseAt(info);
     const g0 = built.grid;
     const cells = new Uint8Array(g0.cells);
-    let alphabet = [...g0.alphabet];
-    let palette: Record<string, PaletteEntry> = { ...built.palette };
+    const alphabet = [...g0.alphabet];
+    const palette: Record<string, PaletteEntry> = { ...built.palette };
+    // The colours of the furniture, one letter a look for the whole complex (T646): every building is furnished on the grid as woven, and
+    // the same piece in two buildings is one colour, not two (before, each building added its own and the last found the 255 letters full).
+    // A look the complex has already is its letter; past the 255 letters a colour is the nearest one the grid has (a block uses most).
+    const byLook = new Map<string, number>();
+    alphabet.forEach((sym, code) => {
+      const e = code ? palette[sym] : undefined;
+      if (e?.color && !byLook.has(lookKey(e))) byLook.set(lookKey(e), code);
+    });
+    const taken = new Set<string>([...alphabet, ...Object.keys(palette)]);
+    let next = 0xe000;
     const voxels = new Set<number>();
     const items: NonNullable<Furnished['items']> = [];
     const refused: Furnished['refused'] = { wall: 0, animals: 0, cellar: 0, room: 0, cut: 0 };
@@ -52,26 +87,58 @@ export function furnishComplex(i: InteriorData, built: { grid: VoxelGrid; palett
     chosen.forEach(({ b, k }) => {
       own.clear();
       for (const r of info.record.bays) if (r.building === k) own.add(`${r.at[0]},${r.at[1]}`);
-      const x0 = Math.max(0, (b.box[0] - 1) * BAY), y0 = Math.max(0, (b.box[1] - 1) * BAY);
-      const x1 = Math.min(g0.X, (b.box[2] + 2) * BAY), y1 = Math.min(g0.Y, (b.box[3] + 2) * BAY);
-      const part = crop({ ...g0, cells, alphabet }, x0, y0, x1, y1);
-      // A complex with its underground (T612) has its ground `base` voxels up the grid: the guard walks it from there, its cellars are not furnished.
-      const plan = interiorPlan({ grid: part, palette, vpt, base: info.under?.base ?? 0, actions: [], seed: i.seed });
-      if (!furnishable(plan)) return;
-      const f = furnishWithRules(plan, i.rules, pieces, hash32(i.seed, k, 5921), undefined, undefined, {
-        useOf: (x, y, z) => useAt(x + x0, y + y0, z),
-        keep: (x, y) => own.has(`${Math.floor((x + x0) / BAY)},${Math.floor((y + y0) / BAY)}`),
-      });
+      // The rooms of the building a rule may take, by their bays: the crop must reach them (T646).
+      const rooms = info.record.rooms.filter((r) => r.building === k && r.use && (any || wanted.has(r.use)));
+      const base = info.under?.base ?? 0;
+      let best: { plan: ReturnType<typeof interiorPlan>; x0: number; y0: number; x1: number; y1: number; of: RoomsOf; reached: number } | undefined;
+      for (const m of CROP_MARGINS) {
+        const cx0 = Math.max(0, (b.box[0] - m) * BAY), cy0 = Math.max(0, (b.box[1] - m) * BAY);
+        const cx1 = Math.min(g0.X, (b.box[2] + 1 + m) * BAY), cy1 = Math.min(g0.Y, (b.box[3] + 1 + m) * BAY);
+        const part = crop(g0, cx0, cy0, cx1, cy1);
+        // A complex with its underground (T612) has its ground `base` voxels up the grid: the guard walks it from there, its cellars are not furnished.
+        const plan = interiorPlan({ grid: part, palette: built.palette, vpt, base, actions: [], seed: i.seed });
+        if (!furnishable(plan)) continue;
+        const of: RoomsOf = { useOf: (x, y, z) => useAt(x + cx0, y + cy0, z), keep: (x, y) => own.has(`${Math.floor((x + cx0) / BAY)},${Math.floor((y + cy0) / BAY)}`) };
+        // The bays the walk reaches, storey by storey; a room is reached when one of its bays is.
+        const bays = new Set<string>();
+        const W = cx1 - cx0;
+        for (const p of plan.storeys) {
+          if (p.cellar) continue;
+          const bz = Math.floor((p.z + 1 - base) / info.storey);
+          for (const c of p.centres) bays.add(`${Math.floor(((c % W) + cx0) / BAY)},${Math.floor((Math.floor(c / W) + cy0) / BAY)},${bz}`);
+        }
+        const reached = rooms.filter((r) => r.bays.some(([x, y, z]) => bays.has(`${x},${y},${z}`))).length;
+        if (!best || reached > best.reached) best = { plan, x0: cx0, y0: cy0, x1: cx1, y1: cy1, of, reached };
+        // A building whose way in passes farther than the bay around it (the tower's stairs, reached across its lot) is walked on a wider crop.
+        if (reached >= rooms.length || (cx0 === 0 && cy0 === 0 && cx1 === g0.X && cy1 === g0.Y)) break;
+      }
+      if (!best) return;
+      const { plan, x0, y0, x1, y1, of } = best;
+      const f = furnishWithRules(plan, i.rules, pieces, hash32(i.seed, k, 5921), undefined, undefined, of);
       if (!f.pieces) return;
+      // The building's new letters as the complex's: by their look, a new one only for a look not met yet, the nearest colour past 255.
+      const codeOf = (c: number): number => {
+        if (c < g0.alphabet.length) return c;
+        const entry = f.palette[f.grid.alphabet[c]];
+        const look = lookKey(entry);
+        const known = byLook.get(look);
+        if (known !== undefined) return known;
+        if (alphabet.length >= 255) return nearest(entry, alphabet, palette);
+        let sym = String.fromCharCode(next++);
+        while (taken.has(sym)) sym = String.fromCharCode(next++);
+        taken.add(sym);
+        palette[sym] = entry;
+        const code = alphabet.push(sym) - 1;
+        byLook.set(look, code);
+        return code;
+      };
       const X = x1 - x0, Y = y1 - y0;
       for (const at of f.voxels) {
         const x = at % X, y = Math.floor(at / X) % Y, z = Math.floor(at / (X * Y));
         const to = x + x0 + (y + y0) * g0.X + z * g0.X * g0.Y;
-        cells[to] = f.grid.cells[at];
+        cells[to] = codeOf(f.grid.cells[at]);
         voxels.add(to);
       }
-      alphabet = [...f.grid.alphabet];
-      palette = f.palette;
       placed += f.pieces;
       for (const [why, n] of Object.entries(f.refused)) refused[why as keyof typeof refused] += n;
       const move = (at: number) => {
@@ -86,3 +153,50 @@ export function furnishComplex(i: InteriorData, built: { grid: VoxelGrid; palett
     return undefined;
   }
 }
+
+/**
+ * The furniture of each function of a room, when the Scenografo has not furnished a complex yet (T646): words of the pieces' ids and names
+ * (the seed's English and Italian ones), the first that the library has first, and how many of them a room takes. The entrance and the
+ * bathroom stay bare: the one is a passage, the other has no piece of the library that would be one.
+ */
+/** The barrels, whole words: «bottega» is not a «botte». */
+const BARRELS = /\b(botte|botti|barile|barili|barrel|cask)\b/;
+
+const SEED_ROOMS: ReadonlyArray<{ use: RoomUse; words: readonly RegExp[]; count: number }> = [
+  { use: 'bedroom', words: [/\b(lett[oi]|bed|branda|giaciglio|culla)/, /\b(armad|wardrobe|cassettone|comò|cassapanca|baule|chest)/], count: 2 },
+  { use: 'hotel-room', words: [/\b(lett[oi]|bed|branda)/, /\b(armad|wardrobe|cassettone|comò)/], count: 2 },
+  { use: 'kitchen', words: [/\b(forn[oi]|stove|oven|fornell|focolare|camino)/, /\b(credenz|madia|cupboard|dresser|dispensa)/, /\b(tavol|table)/], count: 2 },
+  { use: 'living', words: [/\b(credenz|madia|cupboard|dresser)/, /\b(divan|sofa|poltron|armchair)/, /\b(tavol|table|sedi[ae]|chair)/, /\b(armad|wardrobe)/], count: 2 },
+  { use: 'dining-hall', words: [/\b(tavol|table|pan(c|ch)[ae]|bench)/, /\b(credenz|madia|cupboard)/, /\b(banco|bancone|counter)\b/], count: 3 },
+  { use: 'tavern', words: [/\b(bancone|banco|counter)\b/, BARRELS, /\b(tavol|table)/], count: 3 },
+  { use: 'bar', words: [/\b(bancone|banco|counter)\b/, BARRELS, /\b(tavol|table)/], count: 2 },
+  { use: 'saloon', words: [/\b(bancone|banco|counter)\b/, BARRELS, /\b(tavol|table)/], count: 3 },
+  { use: 'shop', words: [/\b(bancone|banco|counter)\b/, /\b(bancarell|stall|vetrin|scaffal|shelf)/, /\b(cassa|crate)\b/], count: 2 },
+  { use: 'storeroom', words: [BARRELS, /\b(cassa|casse|crate|furniture)\b/, /\b(scaffal|shelf|rastrellier|rack)/], count: 3 },
+];
+
+/** A piece of the library the seed's rules may name: its id and its name in the world's language. */
+export interface CataloguedPiece {
+  id: string;
+  name: string;
+}
+
+/**
+ * The interior a complex wears while its entry has none of the Scenografo's (T646): one rule a function of a room, with the pieces of the
+ * library whose id or name say a thing of that room (`SEED_ROOMS`), in the order of the catalogue (the same on every machine). Undefined
+ * when the library has nothing for any room. Its author is `kernel`: the Scenografo is still asked for the complex wherever it may be.
+ */
+export function complexSeedInterior(catalogue: readonly CataloguedPiece[]): InteriorSpec | undefined {
+  // The parts of the library (`part-*`) are pieces of models, not things one puts in a room.
+  const list = catalogue.filter((p) => !p.id.startsWith('part-')).map((p) => ({ id: p.id, text: `${p.id.replace(/[-_]/g, ' ')} ${p.name}`.toLowerCase() }));
+  const rules: InteriorRule[] = [];
+  for (const room of SEED_ROOMS) {
+    const furniture: string[] = [];
+    for (const w of room.words) for (const p of list) if (w.test(p.text) && !furniture.includes(p.id)) furniture.push(p.id);
+    if (furniture.length) rules.push({ use: room.use, furniture: furniture.slice(0, INTERIOR_LIMITS.furniture), count: room.count });
+  }
+  return rules.length ? { rules: rules.slice(0, INTERIOR_LIMITS.rules), author: COMPLEX_SEED_AUTHOR } : undefined;
+}
+
+/** Who the seed's interior of a complex says wrote it (T646): the kernel, never a model; the Scenografo replaces it. */
+export const COMPLEX_SEED_AUTHOR = 'kernel';

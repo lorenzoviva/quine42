@@ -27,7 +27,7 @@ import { withoutPieces } from './fitted';
 import { buildComplex, buildUnderpass, complexBaseId, complexBox, complexModelId, complexModules, COMPLEX_TIME, COMPLEX_VERSION, moduleFiles, readUnderpassId, type ComplexInfo, type ComplexModule, type MassingSpec, type QuarterSpec, type UnderpassInfo } from './complex';
 import { propModelId, wantedProps, type PropPiece } from './complexprops';
 import { BRICK_VPT, type BrickProp } from './bricks';
-import { furnishComplex } from './complexinterior';
+import { complexSeedInterior, furnishComplex } from './complexinterior';
 import { PIECE_MARK, readPieceCode, type UnderPiece } from './undernet';
 
 export const MODELS_DIR = 'models/';
@@ -1452,8 +1452,22 @@ export class Forms {
       .slice(0, INTERIOR_LIMITS.catalogue));
   }
 
-  /** A building's interior as its entry says it, read without trusting it (`readInterior`), or undefined: only a structure that grows by rules. */
+  /**
+   * A building's interior as it is furnished: the one its entry says (`ownInterior`) or, for a complex whose entry has none (T646), the
+   * kernel's rules by the functions of its rooms (`complexSeedInterior`, author `kernel`), so that a complex is never entered bare.
+   */
   interiorSpec(model: string): InteriorSpec | undefined {
+    return this.ownInterior(model) ?? this.seedInterior(model);
+  }
+
+  /** The kernel's interior of a complex without the Scenografo's (T646), from the library's furniture; undefined for any other model. */
+  private seedInterior(model: string): InteriorSpec | undefined {
+    if (!this.complexAt(model)) return undefined;
+    return complexSeedInterior(this.furniture().map((id) => ({ id, name: this.library[id]?.name ?? id })));
+  }
+
+  /** A building's interior as its entry says it, read without trusting it (`readInterior`), or undefined: only a structure that grows by rules. */
+  ownInterior(model: string): InteriorSpec | undefined {
     // A complex with a piece of the world's networks (T613) has the interior of the complex without it: the rooms are the same.
     const info = this.library[complexBaseId(model)];
     const cls = info && classOf(info.class);
