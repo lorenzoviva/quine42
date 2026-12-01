@@ -7885,7 +7885,7 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Dipende da: T628
 
 ### T630 · A5 Le modifiche dell'assistente: il diff a pezzi — `da fare`
-- Pipeline: claude · sforzo high · stima 3% · priorità 3
+- Pipeline: claude · sforzo high · stima 3% · approvato · priorità 3
 - Contesto: D/T521 chiusa dall'autore il 30/11 con tutti i consigli (`domande/T521.md`): 1A solo la chiave OpenRouter del giocatore (da soli sul PC anche le chiavi dell'autore), niente A7 per ora, la via B (crediti del sito) quando i pagamenti saranno accesi; 2A Flash predefinito, Opus forte, Sonnet e Haiku aggiunti; 3A codice in testo + foto 3/4, niente cattura della pagina; 4A sostituzioni in un diff a pezzi, compilate prima; 5A il codice di adesso + domanda e spiegazione di prima. Studio `docs/design/assistente-editor.md` (§ 3-12); nasce da T521: `dossier T521`.
 - Cosa fare: la riga A5 del § 12 e il § 8: lo schema della risposta (`say`, `edits`, `program` solo per i programmi piccoli), le sostituzioni applicate al testo di quando la domanda è partita e riapplicate al testo cambiato (quelle che non trovano il `find` dette non applicabili), il diff a pezzi con accetta, scarta e «Accetta tutto», la compilazione (`compileMjx`) prima di accettare, l'annullamento in un passo, «Correggi» a pagamento e mai da solo.
 - Test: offline (applicazione delle sostituzioni, testo cambiato, `find` ambigui o assenti, programma intero oltre il tetto tolto); suite intera e typecheck coi turni.
@@ -7983,7 +7983,7 @@ Nota (D/T521): A7, l'assistente coi crediti del sito sulla chiave del server con
 - Dipende da: —
 - Esito: `ServeOptions.now` passato da `serve` a ogni lettura del mese del registro API e a `serveOne`, e usato dal test «il tetto ferma», ora verde con l'orologio a dicembre; typecheck verde; suite intera con 2 test falliti in `tests/assistente.test.ts`, estranei al task (scontro fra T626 e T627 su `claude-sonnet-5-5` nell'elenco di OpenRouter), da sistemare in un task a parte; non verificato che falliscano anche senza questa modifica.
 
-### T640 · La generazione ripresa chiede i modelli delle strutture dei luoghi già fatti — `da fare`
+### T640 · La generazione ripresa chiede i modelli delle strutture dei luoghi già fatti — `fatto` (`d695ec4d`)
 - Pipeline: claude · sforzo high · stima 5% · approvato · priorità 2
 - Step: —
 - Contesto: l'autore (30/11) vede al centro di neapolis, rigenerato dal seme («The Big City, the Nineties»), le case a graticcio medievali. La verifica dell'orchestratore (1/12, offline, sui dati e sul codice) trova che sono il generico `structure` del seme (`universe/models/structure.xml`), messo da `Forms.resolve` (`src/kernel/forms.ts`) perché `casa-comune-structure-db3e2a36` (i condomini di `world.terrain`) e le `struttura-*` del centro (forno di Ortensia, palazzina, condominio dal porto) non sono mai state scolpite. In `src/kernel/deferred.ts` (`stepsOf`) il ciclo dei modelli usa `k.sculpting.missing(true)`, che vede solo le strutture caricate nel processo (`modeldirector.ts`); la generazione di neapolis è ripresa in quattro processi e quando sono partiti i modelli nessun luogo era in memoria, così i 40 posti di `maxModels` sono andati a NPC, oggetti e forme. Offline lo Scultore non scrive e il generico resta. **La stessa causa** (orchestratore, 1/12, su domanda dell'autore) toglie a neapolis i modelli dei props dei complessi (`modeldirector.ts` li chiede solo se una struttura di complesso è caricata: T645) e gli interni dello Scenografo (`deferred.ts` usa `k.furnishing.missing()`, che legge `ecs.query('structure')`: T646); in `universes/neapolis/models/index.json` non c'è alcun modello di prop né alcun interno.
@@ -7992,6 +7992,7 @@ Nota (D/T521): A7, l'assistente coi crediti del sito sulla chiave del server con
 - Browser: no (la prova a schermo arriva dopo la rigenerazione dei modelli di neapolis, che spende crediti API: la decide l'autore).
 - Quando è fatto: una generazione ripresa chiede i modelli delle strutture, i props dei complessi e gli interni dei luoghi fatti nei processi precedenti.
 - Dipende da: —
+- Esito: la generazione differita ricarica dai piani i luoghi fatti nei processi precedenti (`Kernel.reloadPlanned`, senza chiamate) prima dei modelli e degli interni; ora chiede case comuni, `struttura-*`, props dei complessi e interni. Test nuovo; prova offline su una copia di neapolis (`casa-comune-structure-db3e2a36`, 3 strutture, 14 props, 2 interni, 0 chiamate). Typecheck verde; suite 4870 su 4871, l'unico fallimento (`tests/coefficients.test.ts`, 60 contro 59) passa da solo e sembra dovuto al carico. Il generico `structure` per `setting` non è fatto (serve un ADR, consigliato come task a sé); la rigenerazione dei modelli di neapolis e la prova a schermo non sono provate (crediti API, le decide l'autore).
 
 ### T641 · La modalità manuale dell'orchestratore: sceglie lui ogni lancio — `da fare`
 - Pipeline: claude · sforzo extra · stima 6% · approvato · priorità 1

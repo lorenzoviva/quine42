@@ -269,8 +269,8 @@ export interface DeferredOutcome {
   fatti: string[];
 }
 
-/** The steps, in order, as the state of the world says them now (a step already done is not in the list twice). */
-async function* stepsOf(k: Kernel, r: DeferredRun, done: Set<string>): AsyncGenerator<DeferredStep> {
+/** The steps, in order, as the state of the world says them now (a step already done is not in the list twice). Exported for the tests. */
+export async function* stepsOf(k: Kernel, r: DeferredRun, done: Set<string>): AsyncGenerator<DeferredStep> {
   if (k.needsGenesis())
     yield {
       id: 'genesi',
@@ -290,6 +290,9 @@ async function* stepsOf(k: Kernel, r: DeferredRun, done: Set<string>): AsyncGene
       },
     };
   }
+  // The places a run before this one planned are not in this process (T640): loaded from their plans, at no cost, or what their lots ask
+  // for (the common houses, the structures, the complexes' props) would never be asked, and the interiors after them neither.
+  await reloadPlaces(k, r);
   const tried = new Set<string>();
   for (let made = 0; made < (r.modelli ?? k.config.ai.maxModels ?? 40); made++) {
     // Every loaded structure, with nobody near (T488: the reach is the game's, not the generation's).
@@ -308,6 +311,7 @@ async function* stepsOf(k: Kernel, r: DeferredRun, done: Set<string>): AsyncGene
     yield { id: `brano:${what(req)}`, run: async () => ((await k.composing.make(req)), true) };
   }
   // The interiors of the buildings sculpted (T410, ADR-0214): one per type, on the queue like everything else here.
+  await reloadPlaces(k, r);
   const furnished = new Set<string>();
   for (;;) {
     const model = k.furnishing.missing().find((m) => !furnished.has(m));
@@ -315,6 +319,13 @@ async function* stepsOf(k: Kernel, r: DeferredRun, done: Set<string>): AsyncGene
     furnished.add(model);
     yield { id: `interno:${model}`, run: async () => ((await k.furnishing.make(model)), true) };
   }
+}
+
+/** The spiral's places the universe has a plan of, loaded in this process (T640); those loaded already cost nothing. How many are loaded. */
+async function reloadPlaces(k: Kernel, r: DeferredRun): Promise<number> {
+  let n = 0;
+  for (const [cx, cy] of spiral(r.luoghi)) if (await k.reloadPlanned(cx, cy).catch(() => false)) n++;
+  return n;
 }
 
 /** Reads the week; the first reading of a run only sets where it starts (what was used between two runs is not this universe's). */

@@ -2542,6 +2542,35 @@ export class Kernel {
     return stage !== 'planned' ? 'no' : known ? 'noto' : 'nuovo';
   }
 
+  /**
+   * The deferred generation taken up again (T640): a place the universe already has the plan of, loaded from it at no cost, so that what the
+   * world asks for from its lots (the structures' models, the complexes' props, the interiors) is seen by a process that did not plan it. It
+   * asks the Council nothing (the process that planned it asked already) and never plans a place anew: true if the place is planned now.
+   */
+  async reloadPlanned(cx: number, cy: number): Promise<boolean> {
+    if (this.mirror || !Number.isInteger(cx) || !Number.isInteger(cy)) return false;
+    const loaded = this.chunks.get(this.chunkKey(cx, cy));
+    if (loaded?.stage === 'planned') return true;
+    if (loaded?.developing) return false;
+    const rec = await this.chunkStore.load(this.recordKey({ cx, cy, key: this.chunkKey(cx, cy) } as Chunk)).catch(() => undefined);
+    // Only a plan `develop` lays as it is: one whose environment is gone would be planned anew, and that costs.
+    if (!rec?.plan || (rec.plan.layout && !this.content.layouts[rec.plan.layout])) return false;
+    this.genBudget = Math.max(this.genBudget, 1);
+    const ch = this.ensureChunk(cx, cy);
+    if (!ch || ch.developing) return false;
+    ch.developing = true;
+    this.developers++;
+    try {
+      await this.develop(ch, true);
+    } finally {
+      ch.developing = false;
+      this.developers--;
+    }
+    ch.asks = undefined;
+    this.asking.delete(ch.key);
+    return (ch.stage as Chunk['stage']) === 'planned';
+  }
+
   /** The characters of a planned place: each gets the individual behind it (deferred generation). How many have one. */
   async peopleOf(cx: number, cy: number): Promise<number> {
     const ch = this.chunks.get(this.chunkKey(cx, cy));
