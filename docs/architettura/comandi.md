@@ -117,5 +117,8 @@ npx vite-node tools/produzione/laboratori.ts -- --porta <n> [--spenti]  # il ser
 ostacoli procedurali. URL: `?skip` salta intro e Genesi; `?classica` mostra il vecchio aspetto al posto del cartone (ADR-0093); `?dev&teleport=46,0` porta oltre il tappeto (o `teleport=X,Y` dovunque: anche dentro una stanza, vedi `docs/architettura-dettagli.md#convalida-browser`); `?universo=<nome>` apre un altro
 universo di `universes/` (quello che può leggere e scrivere lo decide il server); in sviluppo `?viandante=<id>` sceglie il viandante della scheda in multigiocatore (due schede, due viandanti).
 Graphify (facoltativo, ADR-0045): `pip install graphifyy` in un ambiente a parte, poi `GRAPHIFY_BACKEND=none graphify update .`
-(solo codice, offline, ~12 s; `graphify-out/` è ignorato da git; niente skill, MCP né hook).
+su una copia con il `.graphifyignore` del solo codice, che salta `docs/`, `lab/`, `public/`, `universe/models|world|prompts/` e i file
+`.json`, `.md`, `.yml`, `.html`, `.css`, `.xml` (offline, ~80 s a freddo, secondi con la cache; senza, legge anche documenti, banco e dati:
+~4 min e un rapporto di quasi 1 MB); `graphify-out/` è ignorato da git; niente skill, MCP né hook. La prova per gli agenti della pipeline e
+le misure: [`docs/design/graphify.md`](../design/graphify.md).
 In console del browser: `window.quine` (o `window.rune`) è il kernel (`.feed()`, `.ai.usage`, `.content`).

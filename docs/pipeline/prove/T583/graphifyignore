@@ -1,0 +1,14 @@
+# T583: solo il codice (src, server, tools, tests, site, i .lua del seme e la radice)
+docs/
+lab/
+public/
+universe/models/
+universe/world/
+universe/prompts/
+*.json
+*.md
+*.yml
+*.yaml
+*.html
+*.css
+*.xml

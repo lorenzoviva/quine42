@@ -1,0 +1,805 @@
+diff --git a/src/kernel/forms.ts b/src/kernel/forms.ts
+index e29d347..bf4fa4e 100644
+--- a/src/kernel/forms.ts
++++ b/src/kernel/forms.ts
+@@ -1309,6 +1309,46 @@ export function instanceGrid(forms: Forms, f: Form, done: string[]): VoxelGrid &
+   return grid;
+ }
+ 
++/** What the actions of an instance's model would do now (T426): those that change it, and the voxel columns they change. */
++export interface Acted {
++  /** The actions that would change it (the door opens when closed, closes when open). */
++  actions: Array<{ name: string; label: string }>;
++  /** Per voxel column, 1 where one of them changes a voxel: its door, open or closed, the parts one acts on. */
++  cols: Uint8Array;
++}
++
++/**
++ * The actions of an instance's model that would change it now and the columns they change (T426): the actions of the menu, and where a
++ * structure's door is, open or closed, for who looks for it by its voxels and not by its middle. Each action done once on a copy of the
++ * instance's grid as it is now (`instanceGrid`: each action runs with the instance's seed, so this is the same as doing them all again);
++ * what changed is among the cells the engine logged, or, if its log ran over, anywhere.
++ */
++export function actedNow(forms: Forms, f: Form, done: readonly string[]): Acted {
++  const r = f.result!;
++  const XY = r.grid.X * r.grid.Y;
++  const cols = new Uint8Array(XY);
++  const actions: Acted['actions'] = [];
++  const m = r.actions.length ? forms.compiled(f.model) : undefined;
++  if (!m) return { actions, cols };
++  const now = instanceGrid(forms, f, [...done]);
++  for (const a of r.actions) {
++    const clip = m.actions.find((c) => c.name === a.name);
++    if (!clip) continue;
++    const after = { ...now, cells: new Uint8Array(now.cells), alphabet: [...now.alphabet], log: [] as number[], epoch: 0 };
++    act(after, clip, f.seed);
++    let changed = false;
++    const mark = (i: number) => {
++      if (after.cells[i] === now.cells[i]) return;
++      cols[i % XY] = 1;
++      changed = true;
++    };
++    if (after.epoch === 0) for (const i of after.log) mark(i);
++    else for (let i = 0; i < now.cells.length; i++) mark(i);
++    if (changed) actions.push({ name: a.name, label: a.label ?? a.name });
++  }
++  return { actions, cols };
++}
++
+ /** Whether a point (tile units, relative to the instance's centre, already turned into its frame) is blocked. */
+ export function footBlocks(f: Form, foot: Uint8Array, lx: number, lz: number): boolean {
+   const g = f.result!.grid;
+diff --git a/src/kernel/kernel.ts b/src/kernel/kernel.ts
+index e986400..de1d954 100644
+--- a/src/kernel/kernel.ts
++++ b/src/kernel/kernel.ts
+@@ -41,7 +41,7 @@ import { callCost, USAGE_FILE, UsageLog, type CallRecord } from './ai/usage';
+ import { SHORTFALLS_FILE, ShortfallLog, type ShortfallNote } from './shortfalls';
+ import { addBudgetFromCap, costWithFee, DEFAULT_GRANT_CAP, DEFAULT_PLATFORM_FEE, MemoryLedger, splitCost, type KeyHolders, type KeyPolicy, type Ledger, type PaymentRecord } from './credits';
+ import { MemoryChunks, SealedChunks, type ChunkStore } from './chunks';
+-import { anyVisible, BODY_R, bodyFoot, bodyGround, Forms, holeCover, holesOf, InlineRunner, instanceGrid, JUMP_FAR, JUMP_UP, levelAt, rampBlocks, solidAtGround, stepOf, toLocal, topUnder, type Form, type FormComp, type FormRunner, type Ground, type TileHole } from './forms';
++import { actedNow, anyVisible, BODY_R, bodyFoot, bodyGround, Forms, holeCover, holesOf, InlineRunner, instanceGrid, JUMP_FAR, JUMP_UP, levelAt, rampBlocks, solidAtGround, stepOf, toLocal, topUnder, type Acted, type Form, type FormComp, type FormRunner, type Ground, type TileHole } from './forms';
+ import { classOf, growsByRules, guessClass, RARE_SIZES, sizeOf, sizeRank, SIZE_TIERS, STRUCTURE_VPT, TILE, tilesOf, type AssetClass, type SizeTier } from '../mj/classes';
+ import { stageGrid } from '../mj/mesh';
+ import { cellarFor, commonHouseModel, GENERIC, hasCellar, ModelDirector, ownModelId, structureModel } from './modeldirector';
+@@ -438,6 +438,8 @@ export const PUT_REACH = 2.6;
+ const PUT_AHEAD = 1.2;
+ export const MOVE_AREA = 10;
+ const MOVE_BODY = 0.35;
++/** How far ahead of the middle of the wanderer's body E looks for a structure's door or wall (T426), tiles: a tile and a body's side. */
++export const FRONT_REACH = 1.2;
+ 
+ /** Why something does not go on a piece of furniture, as the world says it (T291): no word of the game in it. */
+ export function placeRefusal(why: SpotFailure, name: string, what: string): string {
+@@ -579,6 +581,8 @@ export class Kernel {
+   private cellars: SolidForm[] = [];
+   /** Footprints of instances whose model was changed by an action (the door is open). */
+   private instanceFeet = new Map<Id, Ground & { key: string; foot: Uint8Array }>();
++  /** What the actions of an instance's model would do now (T426), while its form and what was done to it stay: every E asks it. */
++  private actedForms = new WeakMap<FormComp, { key: string; acted: Acted }>();
+   /**
+    * The brought cards that do not work in this world (T296, ADR-0172), by id: isolated (`Forms.isolate`), shown to the master until they are
+    * taken away or their program changes. Not saved: a world that opens finds them again as it runs them; a mirror takes the world's too.
+@@ -1471,6 +1475,12 @@ export class Kernel {
+     if (identity) return identity.name;
+     const pk = this.ecs.get(id, 'pickup');
+     if (pk) return this.itemInfo(pk.item).name;
++    // A structure (T426): the name of its model in the library; while it waits for its own, what its place calls it (not the generic one).
++    if (!this.ecs.has(id, 'module') && this.isStructure(id)) {
++      const fc: FormComp | undefined = this.ecs.get(id, 'form');
++      const own = fc && this.forms.info(fc.wanted ?? fc.model)?.name;
++      return own || this.ecs.get(id, 'structure')?.concept || (fc && this.forms.info(fc.model)?.name) || 'qualcosa';
++    }
+     return this.modules.get(this.ecs.get(id, 'module')?.id)?.manifest.name ?? 'qualcosa';
+   }
+ 
+@@ -1618,25 +1628,35 @@ export class Kernel {
+ 
+   /** The actions of an entity's model that would change it now (open when closed, close when open). */
+   modelActions(id: Id): Array<{ name: string; label: string }> {
++    return this.actedOf(id)?.actions ?? [];
++  }
++
++  /**
++   * What the actions of an entity's model would do now (`actedNow`, T426): the actions that change it and the voxel columns they change, its
++   * door open or closed. Kept on its form component until the form or what was done to it changes.
++   */
++  private actedOf(id: Id): (Acted & { f: Form }) | undefined {
+     const fc: FormComp | undefined = this.ecs.get(id, 'form');
+     const f = fc && this.forms.ready(fc.model, fc.seed, fc.tint);
+-    if (!fc || !f?.result?.actions.length) return [];
+-    const m = this.forms.compiled(fc.model);
+-    const now = instanceGrid(this.forms, f, fc.done ?? []);
+-    const out: Array<{ name: string; label: string }> = [];
+-    for (const a of f.result.actions) {
+-      const after = instanceGrid(this.forms, f, [...(fc.done ?? []), a.name]);
+-      if (m && after.cells.some((c, i) => c !== now.cells[i])) out.push({ name: a.name, label: a.label ?? a.name });
++    if (!fc || !f?.result) return undefined;
++    const key = `${f.key}|${(fc.done ?? []).join(',')}`;
++    let c = this.actedForms.get(fc);
++    if (!c || c.key !== key) {
++      c = { key, acted: actedNow(this.forms, f, fc.done ?? []) };
++      this.actedForms.set(fc, c);
+     }
+-    return out;
++    return { ...c.acted, f };
+   }
+ 
+   /** Does an action of an entity's model: the rule runs on its voxels (the door opens), and it is remembered. */
+   doModelAction(id: Id, name: string): boolean {
+     const fc: FormComp | undefined = this.ecs.get(id, 'form');
+-    if (!fc || !this.modelActions(id).some((a) => a.name === name)) return false;
++    const action = fc ? this.modelActions(id).find((a) => a.name === name) : undefined;
++    if (!fc || !action) return false;
+     const f = this.forms.ready(fc.model, fc.seed, fc.tint)!;
+     const done = [...(fc.done ?? []), name];
++    // A door does not close on someone (T426): who stands on its threshold would be caught in its voxels, and walk out through it.
++    if (this.catches(id, fc, f, done)) return void this.message(`${action.label}: c’è qualcuno in mezzo.`, 'warn'), false;
+     // Back to how it was made: nothing to remember. A long history keeps its last steps.
+     const base = f.result!.grid.cells;
+     const g = instanceGrid(this.forms, f, done);
+@@ -1644,10 +1664,34 @@ export class Kernel {
+     const origin = this.ecs.get(id, 'origin')?.key;
+     if (origin) this.savedForms.set(origin, [...fc.done]);
+     this.instanceFeet.delete(id);
++    // At once (T426): a door shut stops whoever walks from now on, an open one lets them by; the people's ways change with it.
++    this.rebuildSolids();
++    this.npc.forgetWays();
+     this.bus.emit('form:changed', { id });
+     return true;
+   }
+ 
++  /**
++   * Whether doing an action on a model would catch someone in its voxels (T426): a body that stands free now and would not with the model
++   * as the action leaves it, a door that shuts on who is on its threshold (who is caught walks out where they like: through the door).
++   */
++  private catches(id: Id, fc: FormComp, f: Form, done: string[]): boolean {
++    const p = this.ecs.get(id, 'pos');
++    const s = p && (this.solidForms.get(`${Math.floor(p.x)},${Math.floor(p.y)}`) ?? []).find((x) => x.id === id);
++    if (!s) return false;
++    const near = this.standing().filter((b) => Math.abs(b.x - s.x) <= f.reach + b.r && Math.abs(b.y - s.y) <= f.reach + b.r);
++    const free = near.map((b) => this.free(b.x, b.y, b.r, b.z));
++    if (!free.some(Boolean)) return false;
++    const after = this.groundOf(id, { ...fc, done }, f);
++    const was = { foot: s.foot, floor: s.floor, block: s.block, levels: s.levels, hole: s.hole };
++    Object.assign(s, { foot: after.foot, floor: after.floor, block: after.block, levels: after.levels, hole: after.hole });
++    try {
++      return near.some((b, i) => free[i] && !this.free(b.x, b.y, b.r, b.z));
++    } finally {
++      Object.assign(s, was);
++    }
++  }
++
+   /**
+    * The model whose shape an action may change: an entity's own program in the library (not the generic one
+    * of a class, which many kinds share), and not a figure (people and animals change by other means).
+@@ -5255,21 +5299,48 @@ export class Kernel {
+       return;
+     }
+     // The menu of the tile in front, with what stands on it.
++    const m = this.menuInFront(target);
++    this.openTileMenu(m.col, m.row, m.entity);
++  }
++
++  /**
++   * Where E opens a menu, and on what (T426): what is in front or beside (`targetInFront`), on its tile, as ever; but the door of a structure
++   * in front comes first, unless that thing stands in the way to it; with nothing near, the structure whose wall is in front. Else the tile in
++   * front, whose menu finds the structure with its wall or door there (`tileMenu`). A structure is found by its voxels, never by its middle:
++   * in front of the door of a Large one, its middle is three tiles away.
++   */
++  menuInFront(target = this.targetInFront()): { col: number; row: number; entity?: Id } {
++    const pc = this.wandererCarpet();
++    const [dx, dy] = this.facingDelta();
++    const p = target !== undefined ? this.ecs.get(target, 'pos') : undefined;
++    const hit = this.structureInFront();
++    if (hit && (!p || (hit.door && !this.inTheWay(target!, hit.at)))) return { col: hit.col, row: hit.row, entity: hit.id };
++    if (p) return { col: Math.floor(p.x), row: Math.floor(p.y), entity: target };
++    return { col: Math.floor(pc.x + dx), row: Math.floor(pc.y + dy) };
++  }
++
++  /** Whether something stands between the wanderer acting and a point `at` tiles ahead of them (T426): in front, within both bodies' width. */
++  private inTheWay(id: Id, at: number): boolean {
++    const p = this.ecs.get(id, 'pos');
++    if (!p) return false;
+     const pc = this.wandererCarpet();
+     const [dx, dy] = this.facingDelta();
+-    const col = target !== undefined ? Math.floor(this.ecs.get(target, 'pos').x) : Math.floor(pc.x + dx);
+-    const row = target !== undefined ? Math.floor(this.ecs.get(target, 'pos').y) : Math.floor(pc.y + dy);
+-    this.openTileMenu(col, row, target);
++    const r = Number(this.ecs.get(this.wandererEntity, 'body')?.r) || BODY_R;
++    const tr = Number(this.ecs.get(id, 'body')?.r) || 0.3;
++    const ax = p.x - pc.x, ay = p.y - pc.y;
++    const along = ax * dx + ay * dy;
++    return along >= -tr && along <= at + tr && Math.abs(ax * dy - ay * dx) <= r + tr;
+   }
+ 
+   /**
+    * Every tile has a context menu: what stands on it (an object, an individual) with its actions, then the
+-   * actions learned on this kind of terrain, then "Altro…" for the tile itself.
++   * actions learned on this kind of terrain, then "Altro…" for the tile itself. With nothing on it, the structure whose
++   * door or wall is there (T426).
+    */
+   tileMenu(col: number, row: number, entity?: Id): { title: string; options: ActionOption[]; entity?: Id } {
+     const code = this.tileAt(col, row);
+     const t = code ? this.palette[code] : undefined;
+-    const on = entity ?? this.nearest(col + 0.5, row + 0.5, 0.75);
++    const on = entity ?? this.nearest(col + 0.5, row + 0.5, 0.75) ?? this.structureOn(col, row)?.id;
+     const options: ActionOption[] = [];
+     if (on !== undefined) for (const o of this.actionsFor(on)) options.push({ ...o, id: `e:${o.id}`, label: o.id === 'altro' ? `Altro… (${this.nameOf(on)})` : o.label });
+     // A thing of the world carried goes down here (T292); the kernel says why when it does not.
+@@ -5340,6 +5411,105 @@ export class Kernel {
+     return this.nearest(pc.x + dx * 0.6, pc.y + dy * 0.6, 1.4) ?? this.nearest(pc.x, pc.y, 1.2);
+   }
+ 
++  /**
++   * A structure (T426): a model no module makes, the house of a lot or of a venture. `nearest` never finds it by its middle; its voxels do
++   * (`structureOn`, `structureInFront`). A mirror has it without its component: a model of no module, nothing on the ground, no wanderer.
++   */
++  private isStructure(id: Id): boolean {
++    return this.ecs.has(id, 'structure') || (this.ecs.has(id, 'form') && !this.ecs.has(id, 'module') && !this.ecs.has(id, 'pickup') && !this.ecs.has(id, 'remote'));
++  }
++
++  /** The door of a solid model as collision has it (T426): the columns its actions change now, if they are of the same form. */
++  private doorsOf(s: SolidForm): Uint8Array | undefined {
++    const a = this.actedOf(s.id);
++    return a?.f === s.form ? a.cols : undefined;
++  }
++
++  /**
++   * What of a solid model is at a point of the simulation for a body whose feet are `at` voxels up its grid (T426): its door (`cols`, the
++   * columns its actions change), or its wall (the floor there nearest to the feet is one a body cannot stand on), or nothing (its floor, the
++   * open ground; also where the ground is a level higher or lower than under its middle).
++   */
++  private partAt(s: SolidForm, cols: Uint8Array | undefined, x: number, y: number, at: number): 'door' | 'wall' | undefined {
++    const g = s.form.result!.grid;
++    const [lx, lz] = toLocal(x - s.x, y - s.y, s.yaw);
++    const vx = Math.floor(lx * s.form.vpt + g.X / 2), vy = Math.floor(lz * s.form.vpt + g.Y / 2);
++    if (vx < 0 || vy < 0 || vx >= g.X || vy >= g.Y) return undefined;
++    const i = vx + vy * g.X;
++    if (cols?.[i]) return 'door';
++    return s.levels.block[levelAt(s.levels, i, at)] ? 'wall' : undefined;
++  }
++
++  /**
++   * The structure whose door or wall stands on a tile (T426), by its voxels and not by its middle, for a body whose feet are at `z` (tiles; the
++   * wanderer acting's if not said). Of two, the one with its door there, else the one with more of its walls there.
++   */
++  structureOn(col: number, row: number, z = this.wandererPos()?.z): { id: Id; door: boolean } | undefined {
++    let best: { id: Id; door: boolean; n: number } | undefined;
++    for (const s of this.solidForms.get(`${col},${row}`) ?? []) {
++      if (!this.isStructure(s.id)) continue;
++      const cols = this.doorsOf(s);
++      const at = this.levelIn(s, z);
++      // One sample per voxel column of the tile (or so): a door one voxel thick is not missed.
++      const n = Math.max(4, Math.min(32, Math.round(s.form.vpt)));
++      let doors = 0, walls = 0;
++      for (let j = 0; j < n; j++)
++        for (let i = 0; i < n; i++) {
++          const part = this.partAt(s, cols, col + (i + 0.5) / n, row + (j + 0.5) / n, at);
++          if (part === 'door') doors++;
++          else if (part === 'wall') walls++;
++        }
++      const score = doors ? n * n + doors : walls;
++      if (score && (!best || score > best.n)) best = { id: s.id, door: doors > 0, n: score };
++    }
++    return best && { id: best.id, door: best.door };
++  }
++
++  /**
++   * The structure in front of the wanderer acting (T426), by its voxels: along the way they face and across the width of their body, from
++   * their middle to `FRONT_REACH` ahead, the first of its door (what its actions change, open or closed) or of its walls it meets. With the
++   * point met: its tile and how far ahead it is.
++   */
++  structureInFront(): { id: Id; door: boolean; col: number; row: number; at: number } | undefined {
++    const pc = this.wandererCarpet();
++    const [dx, dy] = this.facingDelta();
++    const r = Number(this.ecs.get(this.wandererEntity, 'body')?.r) || BODY_R;
++    const z = this.wandererPos().z;
++    for (let step = 0; step <= FRONT_REACH * 16; step++) {
++      const t = step / 16;
++      let wall: { id: Id; door: boolean; col: number; row: number; at: number } | undefined;
++      for (const k of [0, -0.5, 0.5, -1, 1]) {
++        const x = pc.x + dx * t - dy * r * k, y = pc.y + dy * t + dx * r * k;
++        const col = Math.floor(x), row = Math.floor(y);
++        for (const s of this.solidForms.get(`${col},${row}`) ?? []) {
++          if (!this.isStructure(s.id)) continue;
++          const part = this.partAt(s, this.doorsOf(s), x, y, this.levelIn(s, z));
++          if (part === 'door') return { id: s.id, door: true, col, row, at: t };
++          if (part === 'wall') wall ??= { id: s.id, door: false, col, row, at: t };
++        }
++      }
++      // A wall met first hides a door further on.
++      if (wall) return wall;
++    }
++    return undefined;
++  }
++
++  /**
++   * How far a point of the simulation is from an entity, for who reaches for it (T426): from its middle; a structure from the box of its
++   * model (in front of the door of a Large one, its middle is three tiles away). Infinity for what is nowhere.
++   */
++  distanceTo(id: Id, x: number, y: number): number {
++    const p = this.ecs.get(id, 'pos');
++    if (!p || ![p.x, p.y, x, y].every(Number.isFinite)) return Infinity;
++    const d = Math.hypot(p.x - x, p.y - y);
++    const fc: FormComp | undefined = this.ecs.get(id, 'form');
++    const f = fc && Number.isFinite(fc.yaw) && this.isStructure(id) ? this.forms.ready(fc.model, fc.seed, fc.tint) : undefined;
++    const g = f?.result?.grid;
++    if (!f || !g) return d;
++    const [lx, lz] = toLocal(x - p.x, y - p.y, fc!.yaw);
++    return Math.min(d, Math.hypot(Math.max(0, Math.abs(lx) - g.X / 2 / f.vpt), Math.max(0, Math.abs(lz) - g.Y / 2 / f.vpt)));
++  }
++
+   async perform(id: Id, action: string): Promise<void> {
+     if (!this.ecs.alive.has(id)) return;
+     const other = this.otherWanderer(id);
+@@ -5391,11 +5561,13 @@ export class Kernel {
+         return;
+       case 'esamina': {
+         const identity: Identity | undefined = this.ecs.get(id, 'identity');
+-        const key = `${modId ?? this.ecs.get(id, 'pickup')?.item}|${identity?.name ?? ''}`;
++        // A structure (T426) is of no module: what it is, is its model, and what its place calls it.
++        const concept: string | undefined = this.ecs.get(id, 'structure')?.concept;
++        const key = `${modId ?? this.ecs.get(id, 'pickup')?.item ?? `model:${this.ecs.get(id, 'form')?.model}|${concept ?? ''}`}|${identity?.name ?? ''}`;
+         let text = this.examined.get(key);
+         if (!text) {
+           const pk = this.ecs.get(id, 'pickup');
+-          const what = pk ? this.itemInfo(pk.item) : { name: speaker, description: `${m?.description ?? ''}${identity ? ` ${identity.look}` : ''}`, lore: m?.lore };
++          const what = pk ? this.itemInfo(pk.item) : { name: speaker, description: `${m?.description ?? concept ?? ''}${identity ? ` ${identity.look}` : ''}`, lore: m?.lore };
+           try {
+             text = await examine(this.council, { name: what.name, description: what.description, lore: (what as { lore?: string }).lore }, this.worldFacts(), this.focusOn([what.name, modId && `kind:${nodeSlug(modId)}`], this.ecs.get(id, 'pos')));
+             this.examined.set(key, text);
+@@ -5443,16 +5615,18 @@ export class Kernel {
+     const pk = this.ecs.get(id, 'pickup');
+     const info = pk ? this.itemInfo(pk.item) : undefined;
+     const identity: Identity | undefined = this.ecs.get(id, 'identity');
++    // A structure (T426): what its place calls it says what it is.
++    const building = !m && !pk && this.isStructure(id);
+     return this.judgeFree(
+       {
+         entity: id,
+         key: pk ? pk.item : (modId ?? this.nameOf(id)),
+         name: this.nameOf(id),
+-        description: info?.description ?? `${m?.description ?? ''}${identity ? ` ${identity.look}` : ''}`,
++        description: info?.description ?? `${m?.description ?? (building ? (this.ecs.get(id, 'structure')?.concept ?? '') : '')}${identity ? ` ${identity.look}` : ''}`,
+         tags: info?.tags ?? m?.tags ?? [],
+         container: this.ecs.has(id, 'container'),
+         // What the target is, for the Narrator's prompt (English since T310b; the offline Council reads it too).
+-        kind: pk ? (this.ecs.has(id, 'placed') ? 'a thing placed on furniture' : 'a thing on the ground') : m?.persona ? 'person' : this.ecs.has(id, 'container') ? 'furniture' : 'thing',
++        kind: pk ? (this.ecs.has(id, 'placed') ? 'a thing placed on furniture' : 'a thing on the ground') : m?.persona ? 'person' : this.ecs.has(id, 'container') ? 'furniture' : building ? 'a building' : 'thing',
+         learnModule: !pk && !m?.persona ? entry : undefined,
+         learnItem: pk?.item,
+       },
+diff --git a/src/session/server.ts b/src/session/server.ts
+index ad36d9e..504c872 100644
+--- a/src/session/server.ts
++++ b/src/session/server.ts
+@@ -915,7 +915,8 @@ export class SessionServer {
+     const p = Number.isInteger(id) && k.ecs.alive.has(id) ? k.ecs.get(id, 'pos') : undefined;
+     if (!p || k.ecs.has(id, 'player')) return 'non c’è niente lì';
+     const at = k.wandererAt(c.id)!;
+-    return Math.hypot(p.x - at.x, p.y - at.y) > this.reach ? 'è troppo lontano' : undefined;
++    // A structure from its box, not from its middle (T426): the door of a Large one is three tiles from it.
++    return k.distanceTo(id, at.x, at.y) > this.reach ? 'è troppo lontano' : undefined;
+   }
+ 
+   /** Runs what the wanderer does, as them, and keeps what the world says meanwhile (messages and dialogs). */
+diff --git a/src/session/thin.ts b/src/session/thin.ts
+index 730df1f..1fd4a07 100644
+--- a/src/session/thin.ts
++++ b/src/session/thin.ts
+@@ -350,8 +350,9 @@ export class ThinClient {
+     const parts: Record<string, unknown> = { ...(t.c ?? {}) };
+     // An item on the ground has no module: what it is, is what it would be in the hand.
+     if (t.m && (t.c?.pickup as { item?: string } | undefined)?.item !== t.m) parts.module = { id: t.m };
+-    // A card that does not work here is not drawn (T296): the generic of its class in its place, as the world does.
+-    if (t.form) parts.form = k.worn({ ...t.form });
++    // A card that does not work here is not drawn (T296): the generic of its class in its place, as the world does. The server leaves out
++    // a yaw of 0 (T426): without it the model's own frame is NaN, and the mirror would neither meet a house's walls nor find its door.
++    if (t.form) parts.form = k.worn({ yaw: 0, ...t.form });
+     if (t.glyph) parts.glyph = t.glyph;
+     for (const name of MIRRORED) {
+       // An opened container keeps what it was seen to hold (the server sends only its size with the entity).
+@@ -815,8 +816,9 @@ export class ThinClient {
+     if (rune !== undefined) return this.perform(rune, 'raccogli');
+     const target = k.targetInFront();
+     if (target !== undefined && k.ecs.has(target, 'pickup')) return this.perform(target, 'raccogli');
+-    const at = target !== undefined ? k.ecs.get(target, 'pos') : { x: pc.x + dx, y: pc.y + dy };
+-    k.openTileMenu(Math.floor(at.x), Math.floor(at.y), target);
++    // The menu as alone (T426): the thing in front or beside, the door of a structure in front, the tile in front.
++    const m = k.menuInFront(target);
++    k.openTileMenu(m.col, m.row, m.entity);
+   }
+ 
+   /** Words to another wanderer (T43a): the bubble shows at once above this one, the server says it to the others. */
+diff --git a/tests/structure-door.test.ts b/tests/structure-door.test.ts
+new file mode 100644
+index 0000000..fb6985d
+--- /dev/null
++++ b/tests/structure-door.test.ts
+@@ -0,0 +1,385 @@
++// The door of a large structure opens (T426): E and the right click find a structure by its voxels, its door or its walls, not by its
++// middle (a Large one at 16 voxels a tile is more than six tiles wide: in front of its door its middle is three tiles away); a door shut
++// stops who walks, even though the walk the Sculptor's checks measure goes through it open; things and furniture are found as before.
++
++import { describe, expect, it } from 'vitest';
++import { Kernel } from '../src/kernel/kernel';
++import { bundledFiles } from '../src/kernel/bundle';
++import { memoryStore } from '../src/kernel/repo';
++import { MockAiModels } from '../src/kernel/ai/mock';
++import { actedNow, BODY_R, walkIn, type FormComp } from '../src/kernel/forms';
++import type { Id } from '../src/kernel/ecs';
++import type { ActionOption } from '../src/kernel/kernel';
++import { fakeLink } from '../src/session/protocol';
++import { SessionServer } from '../src/session/server';
++import { SessionClient } from '../src/session/client';
++import { ThinClient } from '../src/session/thin';
++import { develop, DT } from './world';
++
++/**
++ * A Large house of the size of the lot (100 voxels at 16 a tile, 6.25 tiles): walls three voxels thick from 3 to 97, a floor, a roof, and in
++ * the middle of its front (large y, towards the camera) a door 15 voxels wide and 32 tall that opens and closes.
++ */
++const HOUSE = `<sequence values="BFWORh" size="100 100 48">
++  <color symbol="F" value="8a6440" name="assito"/>
++  <color symbol="W" value="b0533a" name="mattoni"/>
++  <color symbol="O" value="5a3a22" name="porta"/>
++  <color symbol="R" value="80372a" name="tetto"/>
++  <color symbol="h" hidden="True" name="porta aperta"/>
++  <box at="50 50 0" size="95 95 1" color="F"/>
++  <box at="4 50 1" size="3 95 40" color="W"/>
++  <box at="96 50 1" size="3 95 40" color="W"/>
++  <box at="50 4 1" size="95 3 40" color="W"/>
++  <box at="50 96 1" size="95 3 40" color="W"/>
++  <box at="50 96 1" size="15 3 32" color="O"/>
++  <box at="50 50 41" size="95 95 2" color="R"/>
++  <action name="open" label="Apri la porta"><all in="O" out="h"/></action>
++  <action name="close" label="Chiudi la porta"><all in="h" out="O"/></action>
++</sequence>`;
++const MODEL = 'palazzina-prova';
++
++/** The universe of the seed with the house in its library, a structure of no size (Large, 16 voxels a tile); a game of many if asked. */
++function filesWithHouse(many = false) {
++  const index = JSON.parse(bundledFiles['models/index.json']);
++  index[MODEL] = { class: 'structure', name: 'Palazzina di prova', author: 'a mano (test T426)' };
++  const files: Record<string, string> = { ...bundledFiles, 'models/index.json': JSON.stringify(index, null, 1) + '\n', [`models/${MODEL}.xml`]: HOUSE };
++  if (many) files['universe.json'] = JSON.stringify({ ...JSON.parse(bundledFiles['universe.json']), game: { mode: 'multiplayer', death: 3 } }, null, 2);
++  return files;
++}
++
++/**
++ * Where the house goes near a point (its middle in the tile `c, r`): the tiles from `c - 4` to `c + 4` and from `r - 4` to `r + 6` (the house,
++ * the ground before its door, a tile around) are ground of the place, out of the lots, free of solids and runes, no more than a level of the
++ * relief from the ground under its middle (the seed's ground is hilly; a lot is flat), with nothing standing within a tile of them.
++ */
++function openGround(k: Kernel, near: { x: number; y: number }): { c: number; r: number } {
++  const things = k.ecs.query('pos').filter((id) => id !== k.wandererEntity && (k.ecs.has(id, 'module') || k.ecs.has(id, 'pickup') || k.ecs.has(id, 'structure'))).map((id) => k.ecs.get(id, 'pos'));
++  const fits = (c: number, r: number) => {
++    const level = k.groundAt(c + 0.5, r + 0.5);
++    for (let row = r - 4; row <= r + 6; row++)
++      for (let col = c - 4; col <= c + 4; col++) {
++        const t = k.tileAt(col, row);
++        if (!t || k.palette[t]?.solid || (k.palette[t]?.layer ?? 'ground') !== 'ground' || k.lotAt(col + 0.5, row + 0.5) || k.runeTiles.has(`${col},${row}`)) return false;
++        if (Math.abs(k.groundAt(col + 0.5, row + 0.5) - level) > 0.25 || !k.free(col + 0.5, row + 0.5, 0.45)) return false;
++      }
++    return !things.some((p) => p.x >= c - 5 && p.x < c + 6 && p.y >= r - 5 && p.y < r + 8);
++  };
++  const c0 = Math.floor(near.x), r0 = Math.floor(near.y);
++  for (let d = 0; d < 45; d++)
++    for (let r = r0 - d; r <= r0 + d; r++)
++      for (let c = c0 - d; c <= c0 + d; c++) if (Math.max(Math.abs(r - r0), Math.abs(c - c0)) === d && fits(c, r)) return { c, r };
++  throw new Error('nessuno spiazzo libero e quasi piano');
++}
++
++/** The house as a lot has it: a structure of no module, its front towards the camera (yaw 0), in the middle of a tile. */
++function spawnHouse(k: Kernel, x: number, y: number): Id {
++  return k.ecs.spawn({
++    pos: { x, y },
++    glyph: { ch: '⌂', color: '#9a4632' },
++    body: { r: 0.5, solid: true },
++    form: { model: MODEL, seed: 1, yaw: 0 } satisfies FormComp,
++    structure: { concept: 'una palazzina', class: 'structure' },
++    origin: { key: 'prova#palazzina' },
++  });
++}
++
++/** The wanderer acting there on the carpet (where the simulation has them), facing a way. */
++function stand(k: Kernel, x: number, y: number, facing: 'up' | 'down' | 'left' | 'right') {
++  const p = k.wandererPos();
++  Object.assign(k.carpet()!, { ox: x - p.x, oy: y - p.y });
++  k.wandererComp().facing = facing;
++}
++
++/** The menus the kernel opens while `fn` runs. */
++async function menusOf(k: Kernel, fn: () => unknown): Promise<Array<{ id: number; col: number; row: number; name: string; options: ActionOption[] }>> {
++  const out: Array<{ id: number; col: number; row: number; name: string; options: ActionOption[] }> = [];
++  const off = k.bus.on('ui:actions', (m) => out.push(m));
++  try {
++    await fn();
++  } finally {
++    off();
++  }
++  return out;
++}
++
++const ids = (o: ActionOption[]) => o.map((x) => x.id);
++
++describe('the door of a large structure (T426)', () => {
++  it('E and the right click find a Large house by its door and its walls; it opens, one goes in, it shuts and it stops who walks', async () => {
++    const k = await Kernel.boot({ files: filesWithHouse(), store: memoryStore(), ai: new MockAiModels() });
++    await develop(k);
++    // The house in the middle of the ground: its door in the column c, its front wall from r + 3.3125 to r + 3.5 (its door leaf there).
++    const { c, r } = openGround(k, k.wandererCarpet());
++    const hx = c + 0.5, hy = r + 0.5;
++    const house = spawnHouse(k, hx, hy);
++    const form = (await k.forms.wait(MODEL, 1))!;
++    expect(form.status).toBe('ready');
++    expect(form.vpt).toBe(16);
++    expect(form.result!.grid.X / form.vpt).toBeCloseTo(6.25);
++    const fc = k.ecs.get(house, 'form') as FormComp;
++    const me = k.wanderer().id;
++    const outside = { x: c + 0.53, y: r + 4 };
++    stand(k, outside.x, outside.y, 'up');
++    k.tick(DT);
++    // In front of its door its middle is three tiles and a half away: no thing is found from there, as before.
++    expect(Math.hypot(outside.x - hx, outside.y - hy)).toBeGreaterThan(3);
++    expect(k.targetInFront()).toBeUndefined();
++    expect(k.distanceTo(house, outside.x, outside.y)).toBeLessThan(0.5);
++
++    // The door shut stops who walks into it.
++    const door = { x: c + 0.53, y: r + 3.4 };
++    expect(k.free(door.x, door.y, BODY_R)).toBe(false);
++    expect(k.stepWanderer(me, { x: outside.x, y: r + 2.5 }, 2)!.y).toBeGreaterThan(r + 3.5);
++    stand(k, outside.x, outside.y, 'up');
++
++    // E: the menu of the house, with its name and its door.
++    let menus = await menusOf(k, () => k.interact());
++    expect(menus).toHaveLength(1);
++    expect(menus[0].id).toBe(house);
++    expect(menus[0].name).toMatch(/^Palazzina di prova/);
++    expect(menus[0].options.find((o) => o.id === 'e:modello:open')?.label).toBe('Apri la porta');
++    expect(ids(menus[0].options)).not.toContain('e:modello:close');
++    expect(menus[0].options.some((o) => o.label === 'Altro… (Palazzina di prova)')).toBe(true);
++    // The tile of the menu is the door's.
++    expect([menus[0].col, menus[0].row]).toEqual([c, r + 3]);
++    expect(k.structureInFront()).toMatchObject({ id: house, door: true });
++
++    // «Apri la porta»: it opens at once, the doorway lets the body through, and the house is inside.
++    await k.performMenu('e:modello:open', menus[0].id, menus[0].col, menus[0].row);
++    expect(fc.done).toEqual(['open']);
++    expect(k.free(door.x, door.y, BODY_R)).toBe(true);
++    const inside = k.stepWanderer(me, { x: outside.x, y: r + 2.5 }, 2)!;
++    expect(inside.y).toBeCloseTo(r + 2.5, 5);
++    expect(k.structureAt(inside.x, inside.y)).toBe(house);
++    k.tick(DT);
++
++    // Inside, facing the door: «Chiudi la porta».
++    stand(k, inside.x, inside.y, 'down');
++    menus = await menusOf(k, () => k.interact());
++    expect(menus[0].id).toBe(house);
++    expect(ids(menus[0].options)).toContain('e:modello:close');
++    expect(ids(menus[0].options)).not.toContain('e:modello:open');
++
++    // It does not shut on whoever stands on its threshold: they would be caught in it, and could walk out through it.
++    stand(k, door.x, door.y, 'down');
++    expect(k.free(door.x, door.y, BODY_R)).toBe(true);
++    const said: string[] = [];
++    const off = k.bus.on('ui:message', (m) => said.push(m.text));
++    await k.perform(house, 'modello:close');
++    off();
++    expect(fc.done).toEqual(['open']);
++    expect(said.join(' ')).toMatch(/Chiudi la porta: c’è qualcuno in mezzo/);
++
++    // From inside it shuts, and the shut door stops whoever would go out.
++    stand(k, inside.x, inside.y, 'down');
++    await k.performMenu('e:modello:close', menus[0].id, menus[0].col, menus[0].row);
++    expect(fc.done).toEqual([]);
++    expect(k.free(door.x, door.y, BODY_R)).toBe(false);
++    expect(k.stepWanderer(me, { x: inside.x, y: r + 4.5 }, 3)!.y).toBeLessThan(r + 3.3125);
++    expect(k.structureAt(k.wandererCarpet().x, k.wandererCarpet().y)).toBe(house);
++
++    // The right click on its door or on its wall gives its menu, on its floor inside the tile's own.
++    stand(k, outside.x, outside.y, 'up');
++    k.tick(DT);
++    const { ox, oy } = k.offset();
++    const click = async (col: number, row: number) => (await menusOf(k, () => k.contextAt(col + 0.5 - ox, row + 0.5 - oy)))[0];
++    const onDoor = await click(c, r + 3);
++    expect(onDoor.id).toBe(house);
++    expect(ids(onDoor.options)).toContain('e:modello:open');
++    const onWall = await click(c - 1, r + 3);
++    expect(onWall.id).toBe(house);
++    expect(k.structureOn(c - 1, r + 3)).toEqual({ id: house, door: false });
++    expect(k.structureOn(c, r + 3)).toEqual({ id: house, door: true });
++    // Its floor and the ground before it are no wall: the tile's menu, as before.
++    expect(k.structureOn(c, r + 1)).toBeUndefined();
++    expect(k.structureOn(c, r + 4)).toBeUndefined();
++    const onGround = await click(c, r + 4);
++    expect(onGround.id).toBe(-1);
++    expect(ids(onGround.options)).toEqual(['t:altro']);
++
++    // «Esamina» says what this house is, not what another structure was.
++    const dialogs: string[] = [];
++    const offDialog = k.bus.on('ui:dialog', (d) => dialogs.push(d.speaker));
++    await k.perform(house, 'esamina');
++    offDialog();
++    expect(dialogs).toEqual(['Palazzina di prova']);
++  }, 120_000);
++
++  it('the house of the seed: its door is where its actions change it, and E before it opens its menu', async () => {
++    const k = await Kernel.boot({ files: bundledFiles, store: memoryStore(), ai: new MockAiModels() });
++    await develop(k);
++    const { c, r } = openGround(k, k.wandererCarpet());
++    const hx = c + 0.5, hy = r + 0.5;
++    const house = k.ecs.spawn({ pos: { x: hx, y: hy }, glyph: { ch: '⌂', color: '#9a4632' }, body: { r: 0.5, solid: true }, form: { model: 'structure', seed: 1, yaw: 0 } satisfies FormComp, structure: { concept: 'una casa', class: 'structure' }, origin: { key: 'prova#casa' } });
++    const f = (await k.forms.wait('structure', 1))!;
++    expect(f.vpt).toBe(16);
++    k.tick(DT);
++    // Its door: the columns its actions change, at its front (towards the camera, large y).
++    const g = f.result!.grid;
++    const { cols } = actedNow(k.forms, f, []);
++    const door = [...cols.keys()].filter((i) => cols[i]);
++    expect(door.length).toBeGreaterThan(0);
++    const xs = door.map((i) => i % g.X), ys = door.map((i) => Math.floor(i / g.X));
++    const vx = (Math.min(...xs) + Math.max(...xs) + 1) / 2, front = Math.max(...ys) + 1;
++    expect(front).toBeGreaterThan(g.Y / 2);
++    // Before it, a little out of its face, facing it: E gives the house and its door.
++    const x = hx + (vx - g.X / 2) / f.vpt;
++    let y = hy + (front - g.Y / 2) / f.vpt + 0.35;
++    while (!k.free(x, y, BODY_R)) y += 0.05;
++    stand(k, x, y, 'up');
++    k.tick(DT);
++    const menus = await menusOf(k, () => k.interact());
++    expect(menus[0].id).toBe(house);
++    expect(menus[0].name).toMatch(/^Casa a graticcio/);
++    expect(menus[0].options.find((o) => o.id === 'e:modello:open')?.label).toBe('Apri la porta');
++    await k.performMenu('e:modello:open', house, menus[0].col, menus[0].row);
++    expect((k.ecs.get(house, 'form') as FormComp).done).toEqual(['open']);
++    expect(ids((await menusOf(k, () => k.interact()))[0].options)).toContain('e:modello:close');
++  }, 120_000);
++
++  it('the walk the checks measure goes through the door open; the kernel stops at it shut', async () => {
++    const k = await Kernel.boot({ files: filesWithHouse(), store: memoryStore(), ai: new MockAiModels() });
++    const f = (await k.forms.wait(MODEL, 1))!;
++    const g = f.result!.grid;
++    // The walk of the Sculptor's checks (`walkIn`) opens the door: it reaches the middle of the house.
++    const w = walkIn(g, f.result!.palette, f.vpt, f.base, k.forms.compiled(MODEL)!.actions, 1);
++    expect(w.opened?.length).toBeGreaterThan(0);
++    expect(w.reached(50, 50, 1)).toBe(true);
++    // What the actions change is the door and only the door: the columns of its leaf, 15 × 3.
++    const acted = actedNow(k.forms, f, []);
++    expect(acted.actions).toEqual([{ name: 'open', label: 'Apri la porta' }]);
++    const cols = [...acted.cols.keys()].filter((i) => acted.cols[i]);
++    expect(cols).toHaveLength(15 * 3);
++    for (const i of cols) {
++      expect(i % g.X).toBeGreaterThanOrEqual(43);
++      expect(i % g.X).toBeLessThanOrEqual(57);
++      expect(Math.floor(i / g.X)).toBeGreaterThanOrEqual(95);
++    }
++    expect(actedNow(k.forms, f, ['open']).actions.map((a) => a.name)).toEqual(['close']);
++    // The kernel's collision is the house as it is: the door shut, as the program makes it, is a wall.
++    expect(f.block![50 + 96 * g.X]).toBe(1);
++    expect(f.foot![50 + 96 * g.X]).toBe(1);
++  }, 60_000);
++
++  it('furniture and small things are found as before; the door in front comes before a thing beside, not before one in the way', async () => {
++    const k = await Kernel.boot({ files: filesWithHouse(), store: memoryStore(), ai: new MockAiModels() });
++    await develop(k);
++    const { c, r } = openGround(k, k.wandererCarpet());
++    const house = spawnHouse(k, c + 0.5, r + 0.5);
++    await k.forms.wait(MODEL, 1);
++    const chest = k.modules.get('obj.chest')!;
++    // A chest beside the wanderer who faces the door: the door, which is in front.
++    stand(k, c + 0.53, r + 4, 'up');
++    const beside = k.spawnModuleEntity(chest, c + 1.45, r + 4);
++    k.tick(DT);
++    expect(k.targetInFront()).toBe(beside);
++    let m = (await menusOf(k, () => k.interact()))[0];
++    expect(m.id).toBe(house);
++    // Turned towards the chest: the chest, as ever.
++    k.wandererComp().facing = 'right';
++    m = (await menusOf(k, () => k.interact()))[0];
++    expect(m.id).toBe(beside);
++    expect(ids(m.options)).toContain('e:apri');
++    // Facing a bare wall with the chest beside: the chest, as before (the wall comes only when nothing is near).
++    stand(k, c + 2.2, r + 4, 'up');
++    expect(k.structureInFront()).toMatchObject({ id: house, door: false });
++    expect((await menusOf(k, () => k.interact()))[0].id).toBe(beside);
++    k.ecs.destroy(beside);
++    k.tick(DT);
++    expect((await menusOf(k, () => k.interact()))[0].id).toBe(house);
++    // A chest between the wanderer and the door: the chest, which is in the way.
++    stand(k, c + 0.53, r + 4.5, 'up');
++    const between = k.spawnModuleEntity(chest, c + 0.53, r + 3.85);
++    k.tick(DT);
++    expect(k.structureInFront()).toMatchObject({ id: house, door: true });
++    m = (await menusOf(k, () => k.interact()))[0];
++    expect(m.id).toBe(between);
++    expect(ids(m.options)).not.toContain('e:modello:open');
++  }, 120_000);
++});
++
++// --- Among many (T39): the mirror finds the house by its voxels, the server lets its door open from in front of it. ---------------------------
++
++/** A browser of a game of many, without the browser: a session, and a mirror kernel filled by the thin client. */
++async function thin(server: SessionServer, id: string): Promise<ThinClient> {
++  const { server: s, client: c } = fakeLink();
++  server.connect(s);
++  const session = new SessionClient(c, { id });
++  await session.ready;
++  const k = await Kernel.boot({ files: session.files, store: memoryStore(), ai: new MockAiModels(), mirror: true });
++  return new ThinClient(k, session);
++}
++
++function frames(server: SessionServer, clients: ThinClient[], n: number) {
++  for (let i = 0; i < n; i++) {
++    for (const c of clients) {
++      c.k.tick(DT);
++      c.frame(DT);
++    }
++    server.tick(DT);
++  }
++}
++
++async function until<T>(server: SessionServer, clients: ThinClient[], p: Promise<T>): Promise<T> {
++  let done = false;
++  let value: T | undefined;
++  void p.then((v) => ((done = true), (value = v)));
++  for (let i = 0; i < 400 && !done; i++) {
++    frames(server, clients, 1);
++    await new Promise((r) => setTimeout(r, 0));
++  }
++  expect(done).toBe(true);
++  for (let i = 0; i < 4; i++) {
++    frames(server, clients, 4);
++    await new Promise((r) => setTimeout(r, 0));
++  }
++  return value as T;
++}
++
++describe('the door of a large structure among many (T426)', () => {
++  it('the mirror offers the door of a house of no module, and the server opens it from in front of it, three tiles from its middle', async () => {
++    const k = await Kernel.boot({ files: filesWithHouse(true), store: memoryStore(), ai: new MockAiModels() });
++    const server = new SessionServer(k);
++    const anna = await thin(server, 'anna');
++    for (let i = 0; i < 80 && [...k.chunks.values()].some((ch) => ch.stage === 'draft'); i++) {
++      frames(server, [anna], 1);
++      await new Promise((r) => setTimeout(r, 25));
++    }
++    frames(server, [anna], 12);
++    const { c, r } = openGround(k, k.as('anna', () => k.wandererCarpet()));
++    const house = spawnHouse(k, c + 0.5, r + 0.5);
++    await k.forms.wait(MODEL, 1);
++    // Anna in front of its door, facing it: on the server three tiles and a half from its middle, farther than an action reaches.
++    const outside = { x: c + 0.53, y: r + 4 };
++    // There on the server and in her mirror, as if she had walked there (the mirror follows the server only farther than a few tiles).
++    k.as('anna', () => stand(k, outside.x, outside.y, 'up'));
++    stand(anna.k, outside.x, outside.y, 'up');
++    expect(Math.hypot(outside.x - (c + 0.5), outside.y - (r + 0.5))).toBeGreaterThan(server.reach);
++    frames(server, [anna], 12);
++    await anna.k.forms.wait(MODEL, 1);
++    frames(server, [anna], 6);
++    anna.k.wandererComp().facing = 'up';
++    // The house in the mirror: a model with no module and without its component (the server sends a structure's only while it rises).
++    const mirrored = anna.k.ecs.query('form', 'pos').find((e) => (anna.k.ecs.get(e, 'form') as FormComp).model === MODEL)!;
++    expect(mirrored).toBeDefined();
++    expect(anna.k.ecs.has(mirrored, 'structure')).toBe(false);
++    expect(anna.k.ecs.has(mirrored, 'module')).toBe(false);
++    // Turned as on the server, though the wire leaves out a yaw of 0: in the mirror too the shut door is a wall.
++    expect((anna.k.ecs.get(mirrored, 'form') as FormComp).yaw).toBe(0);
++    expect(anna.k.free(c + 0.53, r + 3.4, BODY_R)).toBe(false);
++    const said: string[] = [];
++    anna.k.bus.on('ui:message', (m) => said.push(m.text));
++    const menus = await menusOf(anna.k, () => anna.k.interact());
++    expect(menus).toHaveLength(1);
++    expect(menus[0].id).toBe(mirrored);
++    expect(menus[0].name).toMatch(/^Palazzina di prova/);
++    expect(ids(menus[0].options)).toContain('e:modello:open');
++    // «Apri la porta»: the server opens it, and every mirror has it open.
++    await until(server, [anna], anna.k.performMenu('e:modello:open', mirrored, menus[0].col, menus[0].row));
++    expect(said).not.toContain('è troppo lontano');
++    expect((k.ecs.get(house, 'form') as FormComp).done).toEqual(['open']);
++    expect((anna.k.ecs.get(mirrored, 'form') as FormComp).done).toEqual(['open']);
++    expect(k.free(c + 0.53, r + 3.4, BODY_R)).toBe(true);
++    expect(anna.k.free(c + 0.53, r + 3.4, BODY_R)).toBe(true);
++  }, 120_000);
++});

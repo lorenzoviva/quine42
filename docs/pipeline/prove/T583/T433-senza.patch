@@ -1,0 +1,738 @@
+diff --git a/src/kernel/agents/genesis.ts b/src/kernel/agents/genesis.ts
+index 36b4cbc..3fd2c07 100644
+--- a/src/kernel/agents/genesis.ts
++++ b/src/kernel/agents/genesis.ts
+@@ -11,6 +11,7 @@ import { repairProgram } from '../mj';
+ import { bibleBreaks, cleanBible, metaBreak } from '../fourthwall';
+ import { internalFields, internalName } from '../internalNames';
+ import { FORGE_KINDS, type ForgeKind } from './forge';
++import { sameTheme, THEME_FILE, TIMELESS_LAYOUTS } from '../themes';
+ 
+ /** Codes the procedural draft and the kernel rely on: every palette must define them. */
+ export const BASE_CODES: Record<string, { meaning: string; layer: TerrainLayer; solid: boolean; indoor?: boolean }> = {
+@@ -30,9 +31,6 @@ export const BASE_CODES: Record<string, { meaning: string; layer: TerrainLayer;
+   n: { meaning: 'cold walkable, slow ground (snow, frost)', layer: 'ground', solid: false },
+ };
+ 
+-/** The seed's environments that belong to no age (ADR-0134): a Genesis that wrote too few keeps these, not a castle in a city of neon. */
+-const TIMELESS_LAYOUTS = new Set(['woods', 'fields', 'ruins', 'dungeon', 'desert', 'jungle', 'mountains', 'lake']);
+-
+ /** What the Narrator asks the Forge for at the Genesis: a kind of what it creates (T310b, `tipi-fucina`) and the request. */
+ export interface CastEntry {
+   type: ForgeKind;
+@@ -358,13 +356,18 @@ export async function planGenesis(c: Council, theme: string, base: FileMap, chec
+   if (house && !metaBreak(house, wordsOf(base))) tm.commonHouse = house;
+   else delete tm.commonHouse;
+   files[terrainPath] = JSON.stringify(tm, null, 2) + '\n';
+-  if (Object.keys(layouts).length >= 1) {
+-    const lp = 'modules/world.layouts/manifest.json';
++  const lp = 'modules/world.layouts/manifest.json';
++  const written = Object.keys(layouts).length;
++  // None written: the environments of before stay in the seed's own theme; in a theme of another age only those of no age (T433).
++  if (written >= 1 || (base[lp] && !sameTheme(theme, base[THEME_FILE] ?? theme))) {
+     const lm = JSON.parse(base[lp]);
+     // Too few environments make a monotonous world: previous ones that fit any age and the new terrains stay.
+-    const keep = Object.keys(layouts).length < 3 ? Object.entries<EnvironmentDef>(lm.layouts ?? {}).filter(([id, def]) => TIMELESS_LAYOUTS.has(id) && !layouts[id] && !checkLayout(id, def, palette).length) : [];
+-    lm.layouts = { ...layouts, ...Object.fromEntries(keep) };
+-    files[lp] = JSON.stringify(lm, null, 2) + '\n';
++    const keep = written < 3 ? Object.entries<EnvironmentDef>(lm.layouts ?? {}).filter(([id, def]) => TIMELESS_LAYOUTS.has(id) && !layouts[id] && !checkLayout(id, def, palette).length) : [];
++    // A world needs an environment: if not even one of no age holds on the new terrains, those of before stay.
++    if (written || keep.length) {
++      lm.layouts = { ...layouts, ...Object.fromEntries(keep) };
++      files[lp] = JSON.stringify(lm, null, 2) + '\n';
++    }
+   }
+   return { files, cast: moduli.slice(0, 14), wandererPrompt: style.protagonist, palette };
+ }
+diff --git a/src/kernel/ai/mock.ts b/src/kernel/ai/mock.ts
+index 2f23c66..a0af956 100644
+--- a/src/kernel/ai/mock.ts
++++ b/src/kernel/ai/mock.ts
+@@ -33,6 +33,12 @@ const PLACES: Record<string, { nouns: string[]; descr: string[] }> = {
+ };
+ const SUFFIX = ['di Valmora', 'dei Sussurri', 'del Re Muto', 'delle Lanterne', 'Senza Ritorno', "dell'Eco", 'del Primo Passo', 'delle Rune', 'del Nastro', 'Immobile'];
+ 
++/**
++ * The world the local models write, whatever the universe (ADR-0134): the title of the bible they give at a Genesis, the seed's. In a
++ * universe whose bible says another world, what they plan and the people they make stay in the session (T433, `Kernel.localAbroad`).
++ */
++export const LOCAL_WORLD = 'Il Regno di Valmora';
++
+ const VILLAGER = [
+   'Benvenuto a Valmora, viandante. Il pane del forno di piazza è il migliore del regno.',
+   'Mio nonno camminò verso est per quaranta giorni. Dice che la strada lo riportò a casa: io dico che sbagliava strada.',
+@@ -146,7 +152,7 @@ export class MockAiModels implements AiModels, DecisionModels {
+       case 'text.read':
+         return { text: this.sign(d.facts ?? {}, d.what?.name ?? '') };
+       case 'genesis.bible':
+-        return { mysteries: ['i vecchi non calpestano le rune: dicono che porti sfortuna'], title: 'Il Regno di Valmora', tone: 'concreto e caldo', summary: 'Un regno quieto di prati, boschi e borghi.', history: '', places: ['Piazza di Valmora'], characters: ['Abitanti di Valmora'], facts: ['Il pane del forno di piazza è famoso in tutto il regno.'], customs: ['Chi sforna il primo pane del giorno lo lascia sulla soglia per il primo che passa.'] };
++        return { mysteries: ['i vecchi non calpestano le rune: dicono che porti sfortuna'], title: LOCAL_WORLD, tone: 'concreto e caldo', summary: 'Un regno quieto di prati, boschi e borghi.', history: '', places: ['Piazza di Valmora'], characters: ['Abitanti di Valmora'], facts: ['Il pane del forno di piazza è famoso in tutto il regno.'], customs: ['Chi sforna il primo pane del giorno lo lascia sulla soglia per il primo che passa.'] };
+       case 'genesis.style':
+         return { style: 'voxel medievale, semplice e caldo', shapes: 'persone tozze dalla testa grande, case basse', palette: ['verde', 'ocra', 'blu'], light: 'diurna morbida', rules: ['niente testo'], protagonist: 'un viandante incappucciato' };
+       case 'model.sculpt': {
+diff --git a/src/kernel/chunks.ts b/src/kernel/chunks.ts
+index 576785d..2c147b2 100644
+--- a/src/kernel/chunks.ts
++++ b/src/kernel/chunks.ts
+@@ -28,7 +28,8 @@ export class MemoryChunks implements ChunkStore {
+ 
+ /**
+  * The plans of a universe that may be read-only (T312): while `sealed` says so, a new plan stays in memory, for this session,
+- * and never reaches the store; what the store has is read as always.
++ * and never reaches the store; what the store has is read as always. A plan kept on purpose (`keep`, T433: the local models' in a
++ * universe of another world) stays in this session too, and so does whatever is saved of it afterwards (an edit, a thing forged for it).
+  */
+ export class SealedChunks implements ChunkStore {
+   // A map, not a store: no await more than the store's own, so the planning of the places keeps its rhythm.
+@@ -42,10 +43,19 @@ export class SealedChunks implements ChunkStore {
+     return r ? Promise.resolve(r) : this.store.load(key);
+   }
+   save(key: string, record: ChunkRecord): Promise<void> {
+-    if (!this.sealed()) return this.store.save(key, record);
++    if (!this.sealed() && !this.kept.has(key)) return this.store.save(key, record);
+     this.kept.set(key, record);
+     return Promise.resolve();
+   }
++  /** A plan of this session only, whatever `sealed` says: the store never sees it. */
++  keep(key: string, record: ChunkRecord): Promise<void> {
++    this.kept.set(key, record);
++    return Promise.resolve();
++  }
++  /** Whether the plan of a key lives in this session only. */
++  holds(key: string): boolean {
++    return this.kept.has(key);
++  }
+   clear(): Promise<void> {
+     this.kept.clear();
+     return this.store.clear();
+diff --git a/src/kernel/kernel.ts b/src/kernel/kernel.ts
+index cb68dc5..a54a392 100644
+--- a/src/kernel/kernel.ts
++++ b/src/kernel/kernel.ts
+@@ -35,6 +35,7 @@ import { askedRunes, carpetLine, CARPET_TOKENS, tileIndex, COUNCIL_RUNE, extract
+ import { hash32, hashStr, hex, Rng } from './rng';
+ import { knobOfTask, onBeat, Rationing, rationedKnob, repairActor, repairCoefficients, type ActorConfig, type Coefficients } from './coefficients';
+ import { BudgetError, type AiModels } from './ai/models';
++import { LOCAL_WORLD } from './ai/mock';
+ import type { DecisionModels } from './ai/decisions';
+ import { billedModel } from './ai/prices';
+ import { callCost, USAGE_FILE, UsageLog, type CallRecord } from './ai/usage';
+@@ -531,7 +532,7 @@ export class Kernel {
+   private graphChunks = new Map<string, GraphChunk>();
+   private graphCache?: { files: FileMap; places: number; graph: WorldGraph };
+   private graphChunksVersion = 0;
+-  readonly chunkStore: ChunkStore;
++  readonly chunkStore: SealedChunks;
+   /** The models of entities (ADR-0041): the library of programs and the forms they make. */
+   readonly forms: Forms;
+   /** The Sculptor at work on the models the world lacks. */
+@@ -863,6 +864,8 @@ export class Kernel {
+     void k.reviewFourthWall();
+     k.ai.limits = { text: k.config.ai.maxText };
+     k.log('kernel', `universo «${name}» avviato su commit ${repo.head().id} (${repo.head().message}) — modelli: ${opts.ai.name}${synced ? ' — sincronizzato dal disco' : ''}`);
++    // The local models in a universe of another world (T433): the master reads why the new places and people do not stay.
++    if (k.localAbroad()) k.council.say('kernel', 'info', `«${readBible(k.files)?.title}» non è il mondo dei modelli locali: i luoghi nuovi che pianificano e le persone che fanno restano in questa sessione, l'universo non li salva`, 'cartographer', 'chunk.plan');
+     return k;
+   }
+ 
+@@ -1925,6 +1928,8 @@ export class Kernel {
+     if (!ch || ch.developing) return 'no';
+     if (ch.stage === 'planned') return 'noto';
+     const known = !!(await this.chunkStore.load(this.recordKey(ch)));
++    // The local models plan nothing ahead in a universe of another world (T433): nothing of theirs would reach it, the place stays a draft.
++    if (!known && this.localAbroad()) return 'no';
+     ch.developing = true;
+     this.developers++;
+     try {
+@@ -2083,6 +2088,8 @@ export class Kernel {
+     }
+     ch.held = false;
+     this.chunksMade.push(this.time);
++    // The local models in a universe of another world (T433): what they plan is of this session only, with no card and no block of places.
++    const abroad = this.localAbroad();
+     // Places are planned several at once: the card of each takes its part of what planning them cost (T365).
+     const end = this.cardCosts.begin('chunk.plan');
+     let plan: ChunkPlan;
+@@ -2092,15 +2099,16 @@ export class Kernel {
+       plan.vpt = STRUCTURE_VPT;
+       // And its strata, from its draft (T418): the plan keeps them.
+       plan.strata = this.strataOf(ch);
+-      this.cardChunk(ch, plan, ch.chi);
++      if (!abroad) this.cardChunk(ch, plan, ch.chi);
+     } finally {
+       end();
+     }
+     // A Gargantuan structure takes the lot of a block of places (T370; its side the structure's, T404), if the places beside it are still
+     // free; a place of a block whose structure's plan is lost is planned by the Cartographer as any, and keeps the block's lot.
+     if (block) plan.block = markOf(block);
+-    else if (this.alive(ch)) await this.claimBlock(ch, plan);
+-    await this.chunkStore.save(this.recordKey(ch), { plan });
++    else if (this.alive(ch) && !abroad) await this.claimBlock(ch, plan);
++    if (abroad) await this.chunkStore.keep(this.recordKey(ch), { plan });
++    else await this.chunkStore.save(this.recordKey(ch), { plan });
+     if (this.alive(ch)) this.applyPlan(ch, plan);
+   }
+ 
+@@ -2619,6 +2627,9 @@ export class Kernel {
+     const S = this.config.chunkSize;
+     // The individuals the master declared for this place come in as characters of its plan (T376).
+     this.settleDeclared(ch, plan);
++    // A plan of this session only (T433: the local models' in a universe of another world; a read-only universe's) is not the world's: the
++    // graph its commits carry does not have it, and it asks the Council for nothing.
++    const own = !this.chunkStore.holds(this.recordKey(ch));
+     const pathCode = this.pathCode();
+     const { result, tiles, block } = this.layoutOf(ch, plan, pathCode);
+     ch.plan = plan;
+@@ -2628,8 +2639,10 @@ export class Kernel {
+     // A place of a block (T370): the world knows its block from its plan too, and its ground lies flat on the lot.
+     if (block) this.knowBlock(block, ch, plan);
+     ch.blockLot = block ? this.blockLotBox(block, ch) : undefined;
+-    this.graphChunks.set(ch.key, { cx: ch.cx, cy: ch.cy, nome: plan.place.name, descrizione: plan.place.description, ambiente: plan.layout, cose: plan.objects.map((o) => o.module), a_terra: plan.ground, strutture: plan.structures?.map((x) => x.concept) });
+-    this.graphChunksVersion++;
++    if (own) {
++      this.graphChunks.set(ch.key, { cx: ch.cx, cy: ch.cy, nome: plan.place.name, descrizione: plan.place.description, ambiente: plan.layout, cose: plan.objects.map((o) => o.module), a_terra: plan.ground, strutture: plan.structures?.map((x) => x.concept) });
++      this.graphChunksVersion++;
++    }
+     ch.tiles = tiles;
+     ch.lots = result.lots;
+     ch.stage = 'planned';
+@@ -2683,8 +2696,9 @@ export class Kernel {
+     }
+     const unknown = place.ground.filter((g) => !g.item && this.kept(`${ch.key}#g${g.index}`, coef.entities)).map((g) => plan.ground[g.index]);
+     // Held (T373): what a known place would ask the Council for waits; the place comes back with it when it is loaded again. A place of a filler
+-    // region (T375) asks nothing, not even the rhythms its exploring would beat: the master filled it so as not to pay for it.
+-    const asks = !this.paceHeld() && regionKind(this.masterRegionOf(ch)) !== 'filler';
++    // region (T375) asks nothing, not even the rhythms its exploring would beat: the master filled it so as not to pay for it. Nor does a place
++    // of this session only (T433).
++    const asks = own && !this.paceHeld() && regionKind(this.masterRegionOf(ch)) !== 'filler';
+     if (asks && unknown.length) void this.introduceItems(unknown, `trovati a terra in «${plan.place.name}»`).then((defs) => {
+       if (!this.alive(ch)) return;
+       defs.forEach((d, i) => {
+@@ -5954,10 +5968,11 @@ export class Kernel {
+   /**
+    * The declared individuals a place takes in (T376): each awaited one whose place or region this is becomes a character of its plan (an
+    * object marked with their name, so a plan read again does not add them twice), with the origin that brings them back as themselves.
+-   * The plan is saved again; the indexes of the objects added. Not in a mirror: the world's kernel does it.
++   * The plan is saved again; the indexes of the objects added. Not in a mirror: the world's kernel does it; nor in a plan of this session only
++   * (T433): they wait for the world's.
+    */
+   private settleDeclared(ch: Chunk, plan: ChunkPlan): number[] {
+-    if (this.mirror) return [];
++    if (this.mirror || this.chunkStore.holds(this.recordKey(ch))) return [];
+     const region = ch.cx === 0 && ch.cy === 0 ? undefined : regionAt(readAtlas(this.files), ch.cx, ch.cy)?.id;
+     const due = declaredFor(readPeople(this.files), ch.cx, ch.cy, region);
+     const added: number[] = [];
+@@ -8586,6 +8601,9 @@ export class Kernel {
+       get offline() {
+         return k.ai.name === 'offline';
+       },
++      get localAbroad() {
++        return k.localAbroad();
++      },
+       day: () => k.day(),
+       phase: () => dayPhase(k.time, Kernel.DAY_SECONDS),
+       get modules() {
+@@ -9366,6 +9384,19 @@ export class Kernel {
+     return this.faults.get('universe:kernel')?.message;
+   }
+ 
++  /**
++   * Whether the local models answer in a universe that is not their world (T433): they write Valmora whatever the universe is (ADR-0134),
++   * so where the bible says another world (a Genesis of the Council wrote it) the places they plan stay in this session (`SealedChunks.keep`)
++   * and the people they make are of this session only (`npc/people.ts`): nothing of theirs reaches its repository. The bible, not the history,
++   * says it: the store gives only the last commits, and a long history no longer has its Genesis. The seed, a world born offline (its bible is
++   * the local models') and a mirror are not abroad: there they write as always.
++   */
++  localAbroad(): boolean {
++    if (this.ai.name !== 'offline' || this.mirror) return false;
++    const title = readBible(this.files)?.title;
++    return !!title && title !== LOCAL_WORLD;
++  }
++
+   /** universe.json unreadable or of another kernel (T260): the world running is not the universe's, nothing of it is saved. */
+   private foreignUniverse(): boolean {
+     return this.faults.has('universe:config') || this.faults.has('universe:kernel');
+diff --git a/src/kernel/npc/host.ts b/src/kernel/npc/host.ts
+index d0e3caa..d9f9733 100644
+--- a/src/kernel/npc/host.ts
++++ b/src/kernel/npc/host.ts
+@@ -72,6 +72,8 @@ export interface NpcHost {
+   readonly paused: boolean;
+   /** The models are the local ones (`offline`). */
+   readonly offline: boolean;
++  /** The local models answer in a universe that is not their world (T433, `Kernel.localAbroad`): the people they make are of this session only. */
++  readonly localAbroad: boolean;
+   /** The day of the world (0 = the first) and its phase now. */
+   day(): number;
+   phase(): DayPhase;
+diff --git a/src/kernel/npc/people.ts b/src/kernel/npc/people.ts
+index 58730ca..b31cb55 100644
+--- a/src/kernel/npc/people.ts
++++ b/src/kernel/npc/people.ts
+@@ -32,6 +32,12 @@ export class People {
+ 
+   private sheeting = new Map<string, Promise<string | undefined>>();
+ 
++  /**
++   * Who the local models made in a universe of another world (T433), by kind and origin: met again in this session they are the same
++   * person, and they never enter `world/people.json`.
++   */
++  private abroad = new Map<string, Identity>();
++
+   /**
+    * Behind every character there is an individual: name, story, own pockets, a job, a family among the
+    * people already known, a daily routine (written once, cheap text, kept in world/people.json: met
+@@ -58,9 +64,15 @@ export class People {
+     const origin: string | undefined = this.host.ecs.get(id, 'origin')?.key;
+     const people = readPeople(this.host.files());
+     const known = origin ? people.people.find((p) => p.origin === origin && p.kind === modId) : undefined;
++    // The local models in a universe of another world (T433): who they make is of this session only.
++    const abroad = !known && this.host.localAbroad;
++    const sessionKey = `${modId}|${origin ?? id}`;
++    const met = abroad ? this.abroad.get(sessionKey) : undefined;
+     let identity: Identity;
+     if (known) {
+       identity = { name: known.name, persona: known.persona ?? m.persona, look: known.look ?? '', carrying: known.carries ?? [], wearing: known.wears ?? [], job: known.job, gender: known.gender, age: known.age, family: known.family, routine: known.routine, story: known.story };
++    } else if (met) {
++      identity = structuredClone(met);
+     } else {
+       const specie = this.speciesOf(modId!) ?? 'person';
+       // Names already taken (people met, people around): a newcomer's name is unlike all of them,
+@@ -94,13 +106,18 @@ export class People {
+     // What they carry and what they wear (T353): the things of the world by name; those the world does not have yet, the Narrator
+     // defines in one call for both lists (the same call that defined what they carried before).
+     const byName = (n: string) => this.host.content.byName(n);
+-    const unknown = [...new Set([...identity.carrying, ...identity.wearing].filter((n) => !byName(n)))];
++    // Abroad, only what the world has (T433): a thing the local Narrator would define is not this world's either.
++    const unknown = abroad ? [] : [...new Set([...identity.carrying, ...identity.wearing].filter((n) => !byName(n)))];
+     const introduced = unknown.length ? await this.host.introduceItems(unknown, `portati da ${identity.name}`) : [];
+     const defs = [...identity.carrying.map(byName).filter((d): d is ItemDef => !!d), ...introduced.filter((d) => !identity.wearing.some((n) => byName(n)?.id === d.id))];
+     let inv: Inventory | undefined = this.host.ecs.get(id, 'inventory');
+     if (!inv) inv = this.host.ecs.set(id, 'inventory', newInventory(10));
+     if (!inv.slots.some(Boolean)) for (const d of defs) addItem(inv, d.id, 1, this.host.itemSpec(d.id));
+     const worn = this.dress(id, identity, inv, [...identity.wearing.map(byName).filter((d): d is ItemDef => !!d), ...introduced]);
++    if (abroad) {
++      if (!met && identity.name !== m.name) this.abroad.set(sessionKey, structuredClone(identity));
++      return identity;
++    }
+     if (!known && identity.name !== m.name) {
+       const individual: Individual = {
+         name: identity.name, kind: modId!, species: this.speciesOf(modId!) ?? 'person', gender: identity.gender, job: identity.job || m.name, age: identity.age, family: identity.family ?? [], routine: identity.routine ?? defaultRoutine(identity.job ?? ''),
+@@ -147,10 +164,11 @@ export class People {
+   /**
+    * The sheet of an individual for the Actor (T157): the Narrator writes it once, at their first line, and again only when what
+    * it was written from changed (their bonds, their story: `sheetFingerprint`), never at every line. Saved with the individual in
+-   * world/people.json. Paid by whoever pays the line (`chi`). Nothing is written when the Actor is off.
++   * world/people.json. Paid by whoever pays the line (`chi`). Nothing is written when the Actor is off, nor by the local models in a universe
++   * of another world (T433): the Actor plays from the persona.
+    */
+   async ensureSheet(name: string, chi?: string): Promise<string | undefined> {
+-    if (!this.host.actorOn()) return undefined;
++    if (!this.host.actorOn() || this.host.localAbroad) return undefined;
+     const p = this.individualOf(name);
+     if (!p) return undefined;
+     const stamp = sheetFingerprint(p);
+diff --git a/src/kernel/themes.ts b/src/kernel/themes.ts
+index 222fb2d..f558c7f 100644
+--- a/src/kernel/themes.ts
++++ b/src/kernel/themes.ts
+@@ -126,8 +126,27 @@ them in the greenhouse, the children collect them. What they really do is writte
+   },
+ ];
+ 
++const plain = (s: string) => s.replace(/\r\n/g, '\n').trim();
++
+ /** The theme a text is, as it is or with only its blank ends and line endings changed; a text rewritten is no theme of the list. */
+ export function themeOfText(text: string): WorldTheme | undefined {
+-  const plain = (s: string) => s.replace(/\r\n/g, '\n').trim();
+   return WORLD_THEMES.find((t) => plain(t.text) === plain(text));
+ }
++
++/** Where a universe keeps its theme (ADR-0134). */
++export const THEME_FILE = 'prompts/theme.md';
++
++/** Whether two themes are the same text, but for their blank ends and line endings. */
++export const sameTheme = (a: string, b: string): boolean => plain(a) === plain(b);
++
++/** The seed's environments that belong to no age (ADR-0134): a Genesis that wrote too few keeps these, not a castle in a city of neon. */
++export const TIMELESS_LAYOUTS: ReadonlySet<string> = new Set(['woods', 'fields', 'ruins', 'dungeon', 'desert', 'jungle', 'mountains', 'lake']);
++
++/**
++ * Whether a universe of the theme `theme` takes the seed's environment `id` (T433, ADR-0134): every one in the seed's own theme (its age),
++ * only those of no age in any other, so that a world of steam or neon never gets back the seed's castle, barracks or dragon's lair. A
++ * universe or a seed without a theme to compare takes them as before.
++ */
++export function seedEnvironmentFits(id: string, theme: string | undefined, seedTheme: string | undefined): boolean {
++  return TIMELESS_LAYOUTS.has(id) || theme === undefined || seedTheme === undefined || sameTheme(theme, seedTheme);
++}
+diff --git a/src/kernel/universes.ts b/src/kernel/universes.ts
+index 110ea06..88d4c82 100644
+--- a/src/kernel/universes.ts
++++ b/src/kernel/universes.ts
+@@ -12,6 +12,7 @@ import { hashStr, hex } from './rng';
+ import { runsOnThisKernel } from './version';
+ import { migrateUniverse, MIGRATIONS } from './migrations';
+ import { internalPath } from './internalNames';
++import { seedEnvironmentFits, THEME_FILE } from './themes';
+ import type { ChunkRecord, ChunkStore } from './chunks';
+ import type { BringAnswer, BringRef, KinView } from './bring';
+ 
+@@ -65,7 +66,8 @@ export function seedHashes(seed: FileMap): Record<string, string> {
+  * The models in universe.json always follow the kernel (they are infrastructure, not content).
+  * A universe out of the range of the kernels it runs on (T302, ADR-0152) takes nothing: the seed is of another contract.
+  * The environments a universe has keep their programs (T407, ADR-0211): its places were laid out with them and its plans keep their edits per
+- * tile; it takes only the seed's new environments, as from a manifest it rewrote (`keepEnvironments`).
++ * tile; it takes only the seed's new environments, as from a manifest it rewrote (`keepEnvironments`). Into a manifest of environments it
++ * rewrote, a universe of another theme than the seed's takes only those of no age (T433, `seedEnvironmentFits`).
+  */
+ export function upgradeFromSeed(files: FileMap, seed: FileMap): { files: FileMap; changes: Record<string, string | null>; updated: string[] } {
+   if (!runsOnThisKernel(files['universe.json'])) return { files, changes: {}, updated: [] };
+@@ -94,11 +96,13 @@ export function upgradeFromSeed(files: FileMap, seed: FileMap): { files: FileMap
+     }
+   }
+   // Manifests the universe rewrote still receive what the kernel added to them: new terrains, new
+-  // environments, new runes and incantations — never replacing what the universe has.
++  // environments, new runes and incantations — never replacing what the universe has. The seed's environments of an age only in the
++  // seed's own theme (T433): a universe of another theme whose Genesis wrote its own takes back only those of no age, never a castle.
++  const fits = (id: string) => seedEnvironmentFits(id, out[THEME_FILE], seed[THEME_FILE]);
+   for (const [p, content] of Object.entries(seed)) {
+     const mine = out[p];
+     if (!mine || mine === content || !p.endsWith('manifest.json')) continue;
+-    const merged = mergeKeyed(mine, content);
++    const merged = mergeKeyed(mine, content, fits);
+     if (merged && merged !== mine) {
+       out[p] = changes[p] = merged;
+       if (!updated.includes(p)) updated.push(p);
+@@ -193,7 +197,8 @@ function mergeEntries(mine: string, seed: string, taken: readonly string[] = [])
+   }
+ }
+ 
+-function mergeKeyed(mine: string, seed: string): string | undefined {
++/** The seed's entries a rewritten manifest lacks, added (`KEYED`); of the environments only those `environmentFits` lets in (T433). */
++function mergeKeyed(mine: string, seed: string, environmentFits: (id: string) => boolean = () => true): string | undefined {
+   try {
+     const m = JSON.parse(mine);
+     const s = JSON.parse(seed);
+@@ -202,7 +207,7 @@ function mergeKeyed(mine: string, seed: string): string | undefined {
+       if (!s[k] || typeof s[k] !== 'object') continue;
+       m[k] ??= {};
+       for (const [id, v] of Object.entries(s[k])) {
+-        if (id in m[k]) continue;
++        if (id in m[k] || (k === 'layouts' && !environmentFits(id))) continue;
+         m[k][id] = v;
+         changed = true;
+       }
+diff --git a/tests/local-abroad.test.ts b/tests/local-abroad.test.ts
+new file mode 100644
+index 0000000..4834ec2
+--- /dev/null
++++ b/tests/local-abroad.test.ts
+@@ -0,0 +1,228 @@
++// T433: the local models write Valmora, whatever the universe (ADR-0134). Offline (`?offline`, or MockAiModels over a universe of the
++// Council) in a universe whose bible names another world, the places they plan around the wanderer and the people they make stay in the
++// session: no plan, no person, no card nor node of the graph of theirs reaches the universe's repository, and nothing is planned ahead. The
++// places the Council planned load as always. The seed and a world born offline (the local models' own) save as before.
++
++import { describe, expect, it } from 'vitest';
++import { LOCAL_WORLD, MockAiModels } from '../src/kernel/ai/mock';
++import { emptyUsage, type AiModels } from '../src/kernel/ai/models';
++import { readBible } from '../src/kernel/agents/council';
++import type { ChunkPlan } from '../src/kernel/agents/cartography';
++import { bundledFiles } from '../src/kernel/bundle';
++import { MemoryChunks, SealedChunks, type ChunkRecord, type ChunkStore } from '../src/kernel/chunks';
++import { readGraph } from '../src/kernel/graph';
++import { Kernel } from '../src/kernel/kernel';
++import { readPeople } from '../src/kernel/npc/model';
++import { memoryStore } from '../src/kernel/repo';
++import { WORLD_THEMES } from '../src/kernel/themes';
++import type { FileMap } from '../src/kernel/types';
++import type { PastCommit, UniverseBackend } from '../src/kernel/universes';
++import { componi } from '../lab/banco/universi-cloud/strumenti/installa';
++import { UNIVERSI } from '../lab/banco/universi-cloud/strumenti/cloud';
++import { develop, DT } from './world';
++
++/** How the local Cartographer names a place (`MockAiModels`, SUFFIX): the places «di Valmora» of T153. */
++const LOCAL_PLACE = /(di Valmora|dei Sussurri|del Re Muto|delle Lanterne|Senza Ritorno|dell'Eco|del Primo Passo|delle Rune|del Nastro|Immobile)$/;
++
++/** The world a Genesis of the Council wrote: its own bible and theme, the rest of the seed's. */
++function councilUniverse(): FileMap {
++  const bible = {
++    title: 'Fornace Alta',
++    tone: 'concreto e caldo, sotto un cielo di fuliggine',
++    summary: 'Una città di mattoni e ottone che vive delle sue officine.',
++    history: 'Fornace Alta è cresciuta attorno alla fonderia.',
++    places: ['Piazza della Pesa', 'Quartiere dei Telai'],
++    characters: ['una fonditrice', 'un macchinista'],
++    facts: ['Le caldaie della fonderia non si spengono mai.'],
++    mysteries: ['Si dice che sotto la fonderia scorra un fiume di ottone.'],
++  };
++  return { ...bundledFiles, 'world/bible.json': JSON.stringify(bible, null, 2) + '\n', 'prompts/theme.md': `${WORLD_THEMES[1].text}\n` };
++}
++
++/** The Genesis is in the universe's history (`needsGenesis`). */
++const GENESIS: PastCommit[] = [{ id: 'f0a1b2c', author: 'Concilio', time: 1, message: 'genesi: Fornace Alta' }];
++
++/** A universe repository on disk that writes down every commit (with what it changes) and every plan. */
++function diskOf() {
++  const commits: Array<{ message: string; changes: Record<string, string | null> }> = [];
++  const plans = new Map<string, ChunkRecord>();
++  const written: string[] = [];
++  const backend: UniverseBackend = {
++    name: 'fornace',
++    listMaps: async () => [],
++    commit: async (changes, message) => (commits.push({ message, changes }), 'abc1234'),
++    checkout: async () => null,
++    reset: async () => undefined,
++  };
++  const chunks: ChunkStore = {
++    load: async (key) => plans.get(key),
++    save: async (key, record) => {
++      written.push(key);
++      plans.set(key, structuredClone(record));
++    },
++    clear: async () => plans.clear(),
++  };
++  return { commits, plans, written, backend, chunks };
++}
++
++/** The places around the start as the Council planned them: those of a run of the seed, under names of its world. */
++async function councilPlaces(): Promise<Array<{ cx: number; cy: number; plan: ChunkPlan }>> {
++  const run = await Kernel.boot({ files: bundledFiles, store: memoryStore(), ai: new MockAiModels() });
++  await explore(run);
++  return [...run.chunks.values()]
++    .filter((c) => c.stage === 'planned' && c.plan)
++    .map((c, i) => ({ cx: c.cx, cy: c.cy, plan: { ...structuredClone(c.plan!), place: { name: `Rione della Pesa ${i + 1}`, description: 'mattoni e fuliggine' } } }));
++}
++
++/** The wanderer's carpet carried to (x, y): the world moves under them, as when they walk. */
++function walkTo(k: Kernel, x: number, y: number): void {
++  const p = k.wandererPos();
++  Object.assign(k.carpet()!, { ox: x - p.x, oy: y - p.y });
++}
++
++/** Ticks and plans until every place the wanderer sees is loaded (one a tick) and planned. */
++async function explore(k: Kernel): Promise<void> {
++  for (let loaded = -1; loaded !== k.chunks.size; ) {
++    loaded = k.chunks.size;
++    for (let i = 0; i < 40; i++) k.tick(DT);
++    await develop(k);
++  }
++}
++
++/** What a commit sent to the disk carries, as text. */
++const textOf = (commits: Array<{ changes: Record<string, string | null> }>) =>
++  commits
++    .flatMap((c) => Object.values(c.changes))
++    .filter((t): t is string => typeof t === 'string')
++    .join('\n');
++
++describe('the local models in a universe of another world (T433)', () => {
++  it('are of their own world only: the seed’s, the one a Genesis offline writes', () => {
++    expect(readBible(bundledFiles)?.title).toBe(LOCAL_WORLD);
++  });
++
++  it('offline, the places of the Council load; those planned now, the people met and what they carry stay in the session', async () => {
++    const council = await councilPlaces();
++    const disk = diskOf();
++    const k = await Kernel.boot({ files: councilUniverse(), store: memoryStore(), ai: new MockAiModels(), backend: disk.backend, chunks: disk.chunks, past: GENESIS });
++    expect(k.localAbroad()).toBe(true);
++    expect(k.council.feed.some((e) => e.from === 'kernel' && /non è il mondo dei modelli locali/.test(e.text))).toBe(true);
++    for (const p of council) await k.savePlan(p.cx, p.cy, p.plan);
++    const onDisk = new Set(disk.plans.keys());
++    expect(onDisk.size).toBe(council.length);
++    const commitsBefore = disk.commits.length;
++    const S = k.config.chunkSize;
++
++    // The start is the Council's, read from the disk.
++    await explore(k);
++    expect(k.chunks.get('0,0')?.place?.name).toMatch(/^Rione della Pesa/);
++    // Off towards places nobody planned: the local Cartographer plans them, for this session.
++    walkTo(k, 6 * S + 9, 9);
++    await explore(k);
++    const fromDisk = (key: string) => [...onDisk].some((r) => r.endsWith(`:${key}`));
++    const session = [...k.chunks.values()].filter((c) => c.stage === 'planned' && !fromDisk(c.key));
++    expect(session.length).toBeGreaterThanOrEqual(10);
++    for (const c of session) expect(c.place?.name).toMatch(LOCAL_PLACE);
++    // No new plan on the disk: only the Council's, written again when the wanderer left them (`seen`).
++    expect(new Set(disk.plans.keys())).toEqual(onDisk);
++    expect(disk.written.filter((key) => !onDisk.has(key))).toEqual([]);
++    // Met again in the session, a place keeps its plan.
++    const key = (k as any).recordKey(session[0]) as string;
++    expect(k.chunkStore.holds(key)).toBe(true);
++    expect((await k.chunkStore.load(key))?.plan.place.name).toBe(session[0].place!.name);
++
++    // Someone of a place of this session: the local Narrator makes them, the same person when met again, never in the registry.
++    const villager = k.modules.get('npc.villager')!;
++    const here = session[0];
++    const at = { x: here.cx * S + 9.5, y: here.cy * S + 9.5 };
++    const first = k.spawnModuleEntity(villager, at.x, at.y, here.key, `${here.key}#t433`);
++    const who = await k.ensureIdentity(first);
++    expect(who?.name).toBeTruthy();
++    expect(who!.name).not.toBe(villager.manifest.name);
++    k.ecs.destroy(first);
++    const again = await k.ensureIdentity(k.spawnModuleEntity(villager, at.x, at.y, here.key, `${here.key}#t433`));
++    expect(again?.name).toBe(who!.name);
++    // What they carry is what the world has: the reed whistle of Valmora is not defined in it.
++    expect(k.content.byName('Fischietto di canna')).toBeUndefined();
++    expect(readPeople(k.repo.working).people.map((p) => p.name)).not.toContain(who!.name);
++
++    // Nothing is planned ahead.
++    expect(await k.planAhead(-9, 9)).toBe('no');
++    expect(k.chunks.get('-9,9')?.stage).toBe('draft');
++
++    // The game is saved: what the session made is not in it, the Council's places are (the graph knows them).
++    expect(k.saveState()).toBe(true);
++    const commits = disk.commits.slice(commitsBefore);
++    expect(commits.map((c) => c.message)).toContain('salvataggio della partita');
++    expect(commits.filter((c) => /^(persone|contenuti):/.test(c.message))).toEqual([]);
++    expect(commits.filter((c) => 'world/people.json' in c.changes)).toEqual([]);
++    const text = textOf(commits);
++    for (const c of session) expect(text).not.toContain(c.place!.name);
++    const head = k.repo.head().files;
++    const nodes = readGraph(head)?.nodes ?? [];
++    expect(nodes.some((n) => n.id.startsWith('chunk:') && /^Rione della Pesa/.test(String(n.label)))).toBe(true);
++    expect(nodes.filter((n) => n.label === who!.name || session.some((c) => c.place!.name === n.label))).toEqual([]);
++    for (const c of session) expect(head['world/cards.json'] ?? '').not.toContain(c.place!.name);
++    expect(readPeople(head).people.map((p) => p.name)).not.toContain(who!.name);
++    expect(new Set(disk.plans.keys())).toEqual(onDisk);
++  });
++
++  it('offline, orichalcum, neapolis and sidera (T153) are abroad, even when the history the store gives no longer shows their Genesis; aurora, the seed’s Valmora, is not', async () => {
++    for (const u of UNIVERSI) {
++      // No past at all: the store gives the last 300 commits, and the bible, not the Genesis, says whose world it is.
++      const k = await Kernel.boot({ files: componi(u).files, store: memoryStore(), ai: new MockAiModels() });
++      expect(k.needsGenesis()).toBe(true);
++      expect(k.localAbroad(), u.nome).toBe(u.nome !== 'aurora');
++    }
++  });
++
++  it('online, in a universe of the Council, they are not abroad: the Council is at work', async () => {
++    const council: AiModels = { name: 'gemini', usage: emptyUsage(), limits: { text: Infinity }, text: async () => '{}' };
++    const k = await Kernel.boot({ files: councilUniverse(), store: memoryStore(), ai: council, past: GENESIS });
++    expect(k.localAbroad()).toBe(false);
++  });
++
++  it('in the seed, which no Genesis made, they plan and save as before', async () => {
++    const disk = diskOf();
++    const k = await Kernel.boot({ files: bundledFiles, store: memoryStore(), ai: new MockAiModels(), backend: disk.backend, chunks: disk.chunks });
++    expect(k.localAbroad()).toBe(false);
++    await develop(k);
++    expect(disk.plans.size).toBeGreaterThan(0);
++    expect(disk.plans.size).toBe([...k.chunks.values()].filter((c) => c.stage === 'planned').length);
++    expect(await k.planAhead(5, 5)).toBe('nuovo');
++  });
++
++  it('after a Genesis offline, of any theme, the world is theirs: places and people are saved as before', async () => {
++    const disk = diskOf();
++    const k = await Kernel.boot({ files: bundledFiles, store: memoryStore(), ai: new MockAiModels(), backend: disk.backend, chunks: disk.chunks });
++    expect(await k.runGenesis(WORLD_THEMES[3].text)).toBe(true);
++    expect(k.needsGenesis()).toBe(false);
++    expect(k.localAbroad()).toBe(false);
++    await develop(k);
++    expect(disk.plans.size).toBeGreaterThan(0);
++    const S = k.config.chunkSize;
++    const villager = [...k.modules.values()].find((m) => m.manifest.persona && m.manifest.kind === 'entity');
++    expect(villager).toBeDefined();
++    const who = await k.ensureIdentity(k.spawnModuleEntity(villager!, S / 2, S / 2, '0,0', '0,0#t433'));
++    expect(readPeople(k.repo.working).people.map((p) => p.name)).toContain(who!.name);
++    expect(disk.commits.some((c) => c.message.startsWith('persone:'))).toBe(true);
++  });
++});
++
++describe('a plan of this session only (SealedChunks, T433)', () => {
++  const plan = (name: string) => ({ plan: { place: { name, description: '' } } }) as unknown as ChunkRecord;
++
++  it('never reaches the store, nor what is saved of it afterwards; the others go as always', async () => {
++    const store = new MemoryChunks();
++    const s = new SealedChunks(store, () => false);
++    await s.keep('a', plan('Prato di Valmora'));
++    expect(s.holds('a')).toBe(true);
++    expect(await store.load('a')).toBeUndefined();
++    await s.save('a', plan('Prato di Valmora, scavato'));
++    expect(await store.load('a')).toBeUndefined();
++    expect((await s.load('a'))?.plan.place.name).toBe('Prato di Valmora, scavato');
++    await s.save('b', plan('Piazza della Pesa'));
++    expect(s.holds('b')).toBe(false);
++    expect((await store.load('b'))?.plan.place.name).toBe('Piazza della Pesa');
++  });
++});
+diff --git a/tests/themes.test.ts b/tests/themes.test.ts
+index 4f0becd..432f241 100644
+--- a/tests/themes.test.ts
++++ b/tests/themes.test.ts
+@@ -8,9 +8,12 @@ import { memoryStore } from '../src/kernel/repo';
+ import { commonHouseModel } from '../src/kernel/modeldirector';
+ import { isStructure } from '../src/kernel/agents/forge';
+ import { isDwelling } from '../src/mj/classes';
+-import { themeOfText, WORLD_THEMES } from '../src/kernel/themes';
++import { themeOfText, TIMELESS_LAYOUTS, WORLD_THEMES } from '../src/kernel/themes';
+ import { seedHashes, SEED_FILE, upgradeFromSeed } from '../src/kernel/universes';
+ import { wordsOf } from '../src/kernel/agents/council';
++import type { FileMap } from '../src/kernel/types';
++import { componi } from '../lab/banco/universi-cloud/strumenti/installa';
++import { UNIVERSI } from '../lab/banco/universi-cloud/strumenti/cloud';
+ import { develop } from './world';
+ 
+ const fresh = () => Kernel.boot({ files: bundledFiles, store: memoryStore(), ai: new MockAiModels() });
+@@ -161,3 +164,61 @@ describe('a universe that exists', () => {
+     expect(Object.keys(before.content.layouts)).toContain('castle');
+   });
+ });
++
++describe('the seed’s environments, by theme (T433)', () => {
++  const LAYOUTS = 'modules/world.layouts/manifest.json';
++  const seedLayouts = JSON.parse(bundledFiles[LAYOUTS]).layouts as Record<string, unknown>;
++  /** The seed's environments of an age (the middle ages of Valmora): all but those of no age. */
++  const aged = Object.keys(seedLayouts).filter((id) => !TIMELESS_LAYOUTS.has(id));
++  /** Every environment a universe's manifests have. */
++  const environments = (files: FileMap) => Object.entries(files).flatMap(([p, t]) => (p.endsWith('/manifest.json') ? Object.keys(JSON.parse(t).layouts ?? {}) : []));
++  class NoEnvironments extends MockAiModels {
++    async text(call: Parameters<MockAiModels['text']>[0]) {
++      return call.task === 'genesis.layouts' ? JSON.stringify({ environments: [] }) : super.text(call);
++    }
++  }
++
++  it('those of no age are the seed’s; the castle, the fortress, the dragon’s lair, the pyramid and the barracks are of an age', () => {
++    for (const id of TIMELESS_LAYOUTS) expect(seedLayouts[id], id).toBeDefined();
++    expect(aged).toEqual(expect.arrayContaining(['castle', 'fortress', 'dragon_lair', 'pyramid', 'barracks']));
++  });
++
++  it('a universe of another theme whose Genesis wrote its own takes from the seed only those of no age, at every load', () => {
++    const lm = JSON.parse(bundledFiles[LAYOUTS]);
++    const darsena = { name: 'Darsena', description: 'moli e gru', environment: 'outdoor', program: { type: 'prl', rules: [{ in: 't', out: 'g', p: 0.5 }] } };
++    const universe: FileMap = {
++      ...bundledFiles,
++      [SEED_FILE]: JSON.stringify(seedHashes(bundledFiles), null, 1) + '\n',
++      'prompts/theme.md': `${WORLD_THEMES[3].text}\n`,
++      [LAYOUTS]: JSON.stringify({ ...lm, layouts: { darsena } }, null, 2) + '\n',
++    };
++    const up = upgradeFromSeed(universe, bundledFiles);
++    expect(Object.keys(JSON.parse(up.files[LAYOUTS]).layouts).sort()).toEqual(['darsena', ...TIMELESS_LAYOUTS].sort());
++    expect(upgradeFromSeed(up.files, bundledFiles).changes[LAYOUTS]).toBeUndefined();
++    // The seed's own theme (the medieval one) takes every one, as before.
++    const medieval = upgradeFromSeed({ ...universe, 'prompts/theme.md': bundledFiles['prompts/theme.md'] }, bundledFiles);
++    expect(Object.keys(JSON.parse(medieval.files[LAYOUTS]).layouts).sort()).toEqual(['darsena', ...Object.keys(seedLayouts)].sort());
++  });
++
++  it('orichalcum and neapolis, installed (T273) and read as every load reads them, have no environment of the seed’s age; aurora, of the seed’s theme, has them all', () => {
++    for (const u of UNIVERSI) {
++      const ids = environments(componi(u).files);
++      if (u.nome === 'aurora') expect(ids).toEqual(expect.arrayContaining(aged));
++      else {
++        expect(ids.length, u.nome).toBeGreaterThan(5);
++        for (const id of aged) expect(ids, `${u.nome}: ${id}`).not.toContain(id);
++      }
++    }
++  });
++
++  it('a Genesis whose Cartographer wrote none keeps those of no age in another theme, the seed’s in its own', async () => {
++    const steam = await Kernel.boot({ files: bundledFiles, store: memoryStore(), ai: new NoEnvironments() });
++    expect(await steam.runGenesis(WORLD_THEMES[1].text)).toBe(true);
++    const ids = Object.keys(steam.content.layouts);
++    expect(ids).toContain('woods');
++    for (const id of ids) expect(TIMELESS_LAYOUTS.has(id), id).toBe(true);
++    const valmora = await Kernel.boot({ files: bundledFiles, store: memoryStore(), ai: new NoEnvironments() });
++    expect(await valmora.runGenesis(WORLD_THEMES[0].text)).toBe(true);
++    expect(Object.keys(valmora.content.layouts)).toEqual(expect.arrayContaining(Object.keys(seedLayouts)));
++  });
++});

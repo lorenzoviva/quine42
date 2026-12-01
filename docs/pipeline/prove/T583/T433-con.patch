@@ -1,0 +1,546 @@
+diff --git a/src/kernel/agents/genesis.ts b/src/kernel/agents/genesis.ts
+index 36b4cbc..d17f108 100644
+--- a/src/kernel/agents/genesis.ts
++++ b/src/kernel/agents/genesis.ts
+@@ -11,6 +11,7 @@ import { repairProgram } from '../mj';
+ import { bibleBreaks, cleanBible, metaBreak } from '../fourthwall';
+ import { internalFields, internalName } from '../internalNames';
+ import { FORGE_KINDS, type ForgeKind } from './forge';
++import { ofSeedAge, TIMELESS_LAYOUTS } from '../themes';
+ 
+ /** Codes the procedural draft and the kernel rely on: every palette must define them. */
+ export const BASE_CODES: Record<string, { meaning: string; layer: TerrainLayer; solid: boolean; indoor?: boolean }> = {
+@@ -30,9 +31,6 @@ export const BASE_CODES: Record<string, { meaning: string; layer: TerrainLayer;
+   n: { meaning: 'cold walkable, slow ground (snow, frost)', layer: 'ground', solid: false },
+ };
+ 
+-/** The seed's environments that belong to no age (ADR-0134): a Genesis that wrote too few keeps these, not a castle in a city of neon. */
+-const TIMELESS_LAYOUTS = new Set(['woods', 'fields', 'ruins', 'dungeon', 'desert', 'jungle', 'mountains', 'lake']);
+-
+ /** What the Narrator asks the Forge for at the Genesis: a kind of what it creates (T310b, `tipi-fucina`) and the request. */
+ export interface CastEntry {
+   type: ForgeKind;
+@@ -358,13 +356,18 @@ export async function planGenesis(c: Council, theme: string, base: FileMap, chec
+   if (house && !metaBreak(house, wordsOf(base))) tm.commonHouse = house;
+   else delete tm.commonHouse;
+   files[terrainPath] = JSON.stringify(tm, null, 2) + '\n';
+-  if (Object.keys(layouts).length >= 1) {
+-    const lp = 'modules/world.layouts/manifest.json';
++  const own = Object.keys(layouts).length;
++  const lp = 'modules/world.layouts/manifest.json';
++  // A world of another age than the seed's whose Cartographer wrote no environment keeps of the seed's only those of no age as well (T433).
++  if (own >= 1 || (base[lp] && !ofSeedAge(theme))) {
+     const lm = JSON.parse(base[lp]);
+     // Too few environments make a monotonous world: previous ones that fit any age and the new terrains stay.
+-    const keep = Object.keys(layouts).length < 3 ? Object.entries<EnvironmentDef>(lm.layouts ?? {}).filter(([id, def]) => TIMELESS_LAYOUTS.has(id) && !layouts[id] && !checkLayout(id, def, palette).length) : [];
+-    lm.layouts = { ...layouts, ...Object.fromEntries(keep) };
+-    files[lp] = JSON.stringify(lm, null, 2) + '\n';
++    const keep = own < 3 ? Object.entries<EnvironmentDef>(lm.layouts ?? {}).filter(([id, def]) => TIMELESS_LAYOUTS.has(id) && !layouts[id] && !checkLayout(id, def, palette).length) : [];
++    // Never a world without environments: with none written and none of no age that holds, the seed's stay as they are.
++    if (own >= 1 || keep.length) {
++      lm.layouts = { ...layouts, ...Object.fromEntries(keep) };
++      files[lp] = JSON.stringify(lm, null, 2) + '\n';
++    }
+   }
+   return { files, cast: moduli.slice(0, 14), wandererPrompt: style.protagonist, palette };
+ }
+diff --git a/src/kernel/ai/mock.ts b/src/kernel/ai/mock.ts
+index 2f23c66..7f0aa69 100644
+--- a/src/kernel/ai/mock.ts
++++ b/src/kernel/ai/mock.ts
+@@ -97,8 +97,13 @@ export const CELLAR_THING = 'obj.chest';
+ /** What the local models put in a cellar (T419): the seed's shelf and rack, and a barrel. */
+ export const CELLAR_FURNITURE = ['cellar-shelf', 'cellar-rack', 'barile'];
+ 
++/** The name of the local models (`?offline`, no key). */
++export const LOCAL_MODELS = 'offline';
++/** The world the local models always write (ADR-0134): the seed's own. A world with another title is not theirs (T433, `Kernel.localAbroad`). */
++export const LOCAL_WORLD = 'Il Regno di Valmora';
++
+ export class MockAiModels implements AiModels, DecisionModels {
+-  readonly name = 'offline';
++  readonly name = LOCAL_MODELS;
+   readonly usage = emptyUsage();
+   /** Closed decisions answered (ADR-0157): always with today's rule. */
+   decided = 0;
+@@ -146,7 +151,7 @@ export class MockAiModels implements AiModels, DecisionModels {
+       case 'text.read':
+         return { text: this.sign(d.facts ?? {}, d.what?.name ?? '') };
+       case 'genesis.bible':
+-        return { mysteries: ['i vecchi non calpestano le rune: dicono che porti sfortuna'], title: 'Il Regno di Valmora', tone: 'concreto e caldo', summary: 'Un regno quieto di prati, boschi e borghi.', history: '', places: ['Piazza di Valmora'], characters: ['Abitanti di Valmora'], facts: ['Il pane del forno di piazza è famoso in tutto il regno.'], customs: ['Chi sforna il primo pane del giorno lo lascia sulla soglia per il primo che passa.'] };
++        return { mysteries: ['i vecchi non calpestano le rune: dicono che porti sfortuna'], title: LOCAL_WORLD, tone: 'concreto e caldo', summary: 'Un regno quieto di prati, boschi e borghi.', history: '', places: ['Piazza di Valmora'], characters: ['Abitanti di Valmora'], facts: ['Il pane del forno di piazza è famoso in tutto il regno.'], customs: ['Chi sforna il primo pane del giorno lo lascia sulla soglia per il primo che passa.'] };
+       case 'genesis.style':
+         return { style: 'voxel medievale, semplice e caldo', shapes: 'persone tozze dalla testa grande, case basse', palette: ['verde', 'ocra', 'blu'], light: 'diurna morbida', rules: ['niente testo'], protagonist: 'un viandante incappucciato' };
+       case 'model.sculpt': {
+diff --git a/src/kernel/kernel.ts b/src/kernel/kernel.ts
+index cb68dc5..7f5eb87 100644
+--- a/src/kernel/kernel.ts
++++ b/src/kernel/kernel.ts
+@@ -35,6 +35,7 @@ import { askedRunes, carpetLine, CARPET_TOKENS, tileIndex, COUNCIL_RUNE, extract
+ import { hash32, hashStr, hex, Rng } from './rng';
+ import { knobOfTask, onBeat, Rationing, rationedKnob, repairActor, repairCoefficients, type ActorConfig, type Coefficients } from './coefficients';
+ import { BudgetError, type AiModels } from './ai/models';
++import { LOCAL_MODELS, LOCAL_WORLD } from './ai/mock';
+ import type { DecisionModels } from './ai/decisions';
+ import { billedModel } from './ai/prices';
+ import { callCost, USAGE_FILE, UsageLog, type CallRecord } from './ai/usage';
+@@ -1894,7 +1895,8 @@ export class Kernel {
+         at.push({ x: pc.x / S - 0.5, y: pc.y / S - 0.5 });
+       });
+     if (!at.length) return;
+-    const quota = this.chunkQuota();
++    // Where the local models are abroad (T433) a place they left a draft is not asked again at every turn: nothing would change.
++    const quota = this.chunkQuota() && !this.localAbroad();
+     // A region of the master (T375): what it holds is not asked again until it is let go; a filler place costs nothing, so neither the quota nor
+     // the pace keeps it a draft.
+     const drafts = [...this.chunks.values()].filter((c) => {
+@@ -2075,6 +2077,13 @@ export class Kernel {
+       if (this.alive(ch)) this.applyPlan(ch, plan);
+       return;
+     }
++    // The local models abroad (T433): what they would plan is Valmora, not this world; the place stays a draft and nothing is saved, until a
++    // session with the models plans it.
++    if (this.localAbroad()) {
++      if (!ch.held) this.council.say('kernel', 'info', `luogo ${ch.key}: i modelli locali non pianificano un mondo del Concilio, resta abbozzato`, 'cartographer', 'chunk.plan');
++      ch.held = true;
++      return;
++    }
+     // New to the universe: planned once, here, at the expense of who wanted it first (T40), within the quota.
+     if (!noQuota && !this.chunkQuota()) {
+       if (!ch.held) this.council.say('kernel', 'info', this.paceHeld() ? `luogo ${ch.key}: il mondo è in pausa, resta abbozzato` : `luogo ${ch.key}: troppi luoghi nuovi in un minuto, aspetta`, 'cartographer', 'chunk.plan');
+@@ -2683,8 +2692,9 @@ export class Kernel {
+     }
+     const unknown = place.ground.filter((g) => !g.item && this.kept(`${ch.key}#g${g.index}`, coef.entities)).map((g) => plan.ground[g.index]);
+     // Held (T373): what a known place would ask the Council for waits; the place comes back with it when it is loaded again. A place of a filler
+-    // region (T375) asks nothing, not even the rhythms its exploring would beat: the master filled it so as not to pay for it.
+-    const asks = !this.paceHeld() && regionKind(this.masterRegionOf(ch)) !== 'filler';
++    // region (T375) asks nothing, not even the rhythms its exploring would beat: the master filled it so as not to pay for it. Nor does a place
++    // where the local models are abroad (T433): what they would write is not this world's.
++    const asks = !this.paceHeld() && !this.localAbroad() && regionKind(this.masterRegionOf(ch)) !== 'filler';
+     if (asks && unknown.length) void this.introduceItems(unknown, `trovati a terra in «${plan.place.name}»`).then((defs) => {
+       if (!this.alive(ch)) return;
+       defs.forEach((d, i) => {
+@@ -6995,6 +7005,24 @@ export class Kernel {
+     return this.pace.mode === 'hold';
+   }
+ 
++  /**
++   * Whether the local models are abroad (T433): they answer this session (`?offline`, no key) and the world is not theirs. They always write
++   * Valmora (`LOCAL_WORLD`, ADR-0134), so a world whose bible has another title was made by the Council (a Genesis with the models, the worlds of
++   * Claude Cloud) and what they would make there is not its own: a new place stays a draft, a new character stays its kind, and what a known
++   * place would ask waits; nothing of theirs reaches the universe's repository. The seed's world, one an offline Genesis made and every session
++   * with the models are as before.
++   */
++  localAbroad(): boolean {
++    if (this.mirror || this.ai.name !== LOCAL_MODELS) return false;
++    const text = this.files['world/bible.json'];
++    if (this.abroadRead?.text !== text) {
++      const title = readBible(this.files)?.title;
++      this.abroadRead = { text, abroad: typeof title === 'string' && !!title.trim() && title.trim() !== LOCAL_WORLD };
++    }
++    return this.abroadRead.abroad;
++  }
++  private abroadRead?: { text: string | undefined; abroad: boolean };
++
+   /** A pause of the Sculptor or of the Musician as the pace makes it: longer in a slow world, never shorter. */
+   pacedGap(gap: number): number {
+     return paceGap(gap, this.pace);
+@@ -8586,6 +8614,9 @@ export class Kernel {
+       get offline() {
+         return k.ai.name === 'offline';
+       },
++      get localAbroad() {
++        return k.localAbroad();
++      },
+       day: () => k.day(),
+       phase: () => dayPhase(k.time, Kernel.DAY_SECONDS),
+       get modules() {
+diff --git a/src/kernel/npc/host.ts b/src/kernel/npc/host.ts
+index d0e3caa..7336297 100644
+--- a/src/kernel/npc/host.ts
++++ b/src/kernel/npc/host.ts
+@@ -72,6 +72,8 @@ export interface NpcHost {
+   readonly paused: boolean;
+   /** The models are the local ones (`offline`). */
+   readonly offline: boolean;
++  /** The local models in a world that is not theirs (T433, `Kernel.localAbroad`): no individual of theirs is written in it. */
++  readonly localAbroad: boolean;
+   /** The day of the world (0 = the first) and its phase now. */
+   day(): number;
+   phase(): DayPhase;
+diff --git a/src/kernel/npc/people.ts b/src/kernel/npc/people.ts
+index 58730ca..57c2887 100644
+--- a/src/kernel/npc/people.ts
++++ b/src/kernel/npc/people.ts
+@@ -68,19 +68,24 @@ export class People {
+       const taken = () => [...readPeople(this.host.files()).people.map((p) => p.name), ...this.host.ecs.query('identity').map((e) => this.host.ecs.get(e, 'identity').name as string)];
+       const awaited = (n: string) => readPeople(this.host.files()).expected.some((a) => a.name.toLowerCase() === n.toLowerCase());
+       const alike = (n: string) => (awaited(n) && !taken().includes(n) ? [] : taken().filter((t) => similarNames(t, n)));
+-      try {
+-        const ask = (avoid?: string[]) => individuate(this.host.council, { name: m.name, description: m.description ?? '', persona: m.persona!, specie }, { place: this.host.chunkHere()?.name ?? '', common: [...this.host.content.items.values()].map((d) => d.name), society: societySummary(readPeople(this.host.files())), avoid, focus: this.host.focusOn([`kind:${nodeSlug(modId!)}`], this.host.ecs.get(id, 'pos')) });
+-        identity = await ask();
+-        // An individual of the world, not of the Council's table: once more if the fourth wall breaks,
+-        // or if the name is like someone else's.
+-        if (await this.host.council.fourthWall(`${identity.persona} ${identity.story ?? ''} ${identity.job ?? ''}`)) identity = await ask();
+-        else if (alike(identity.name).length) {
+-          this.host.council.say('kernel', 'scarta', `il nome «${identity.name}» è troppo simile a ${alike(identity.name).join(', ')}`, 'narrator', 'npc.individuate');
+-          identity = await ask([...alike(identity.name), identity.name]);
++      // Without the Narrator the character is its kind, and nothing is written of them (their name is the kind's).
++      const ofKind = (): Identity => ({ name: m.name, persona: m.persona!, look: '', carrying: [], wearing: [], routine: defaultRoutine('') });
++      // The local models abroad (T433) would write someone of Valmora, not of this world: the Narrator is not asked.
++      if (this.host.localAbroad) identity = ofKind();
++      else
++        try {
++          const ask = (avoid?: string[]) => individuate(this.host.council, { name: m.name, description: m.description ?? '', persona: m.persona!, specie }, { place: this.host.chunkHere()?.name ?? '', common: [...this.host.content.items.values()].map((d) => d.name), society: societySummary(readPeople(this.host.files())), avoid, focus: this.host.focusOn([`kind:${nodeSlug(modId!)}`], this.host.ecs.get(id, 'pos')) });
++          identity = await ask();
++          // An individual of the world, not of the Council's table: once more if the fourth wall breaks,
++          // or if the name is like someone else's.
++          if (await this.host.council.fourthWall(`${identity.persona} ${identity.story ?? ''} ${identity.job ?? ''}`)) identity = await ask();
++          else if (alike(identity.name).length) {
++            this.host.council.say('kernel', 'scarta', `il nome «${identity.name}» è troppo simile a ${alike(identity.name).join(', ')}`, 'narrator', 'npc.individuate');
++            identity = await ask([...alike(identity.name), identity.name]);
++          }
++        } catch {
++          identity = ofKind();
+         }
+-      } catch {
+-        identity = { name: m.name, persona: m.persona, look: '', carrying: [], wearing: [], routine: defaultRoutine('') };
+-      }
+       identity.gender ??= guessGender({ name: identity.name, job: identity.job ?? '', family: identity.family ?? [] });
+       // Still alike: a name the kernel picks (and the persona says it).
+       if (identity.name !== m.name && alike(identity.name).length) {
+@@ -92,10 +97,10 @@ export class People {
+     if (!this.host.ecs.alive.has(id)) return identity;
+     this.host.ecs.set(id, 'identity', identity);
+     // What they carry and what they wear (T353): the things of the world by name; those the world does not have yet, the Narrator
+-    // defines in one call for both lists (the same call that defined what they carried before).
++    // defines in one call for both lists (the same call that defined what they carried before). Not the local models abroad (T433): they wait.
+     const byName = (n: string) => this.host.content.byName(n);
+     const unknown = [...new Set([...identity.carrying, ...identity.wearing].filter((n) => !byName(n)))];
+-    const introduced = unknown.length ? await this.host.introduceItems(unknown, `portati da ${identity.name}`) : [];
++    const introduced = unknown.length && !this.host.localAbroad ? await this.host.introduceItems(unknown, `portati da ${identity.name}`) : [];
+     const defs = [...identity.carrying.map(byName).filter((d): d is ItemDef => !!d), ...introduced.filter((d) => !identity.wearing.some((n) => byName(n)?.id === d.id))];
+     let inv: Inventory | undefined = this.host.ecs.get(id, 'inventory');
+     if (!inv) inv = this.host.ecs.set(id, 'inventory', newInventory(10));
+diff --git a/src/kernel/themes.ts b/src/kernel/themes.ts
+index 222fb2d..57942e0 100644
+--- a/src/kernel/themes.ts
++++ b/src/kernel/themes.ts
+@@ -131,3 +131,19 @@ export function themeOfText(text: string): WorldTheme | undefined {
+   const plain = (s: string) => s.replace(/\r\n/g, '\n').trim();
+   return WORLD_THEMES.find((t) => plain(t.text) === plain(text));
+ }
++
++/** The seed's environments that belong to no age (ADR-0134): a world of another age keeps these of the seed, never a castle in a city of neon. */
++export const TIMELESS_LAYOUTS: ReadonlySet<string> = new Set(['woods', 'fields', 'ruins', 'dungeon', 'desert', 'jungle', 'mountains', 'lake']);
++
++/** Whether a world is of the seed's age (T433): its theme is the seed's own (the medieval one), or it has none (`prompts/theme.md`). */
++export function ofSeedAge(theme: string | undefined): boolean {
++  return !theme?.trim() || themeOfText(theme)?.id === WORLD_THEMES[0].id;
++}
++
++/**
++ * Whether an environment of the seed fits a world whose theme is `theme` (T433, ADR-0134): every one in the seed's age, only those of no age in
++ * any other. What a universe takes of the seed's environments at every load (`upgradeFromSeed`) goes through here.
++ */
++export function seedEnvironmentFits(id: string, theme: string | undefined): boolean {
++  return TIMELESS_LAYOUTS.has(id) || ofSeedAge(theme);
++}
+diff --git a/src/kernel/universes.ts b/src/kernel/universes.ts
+index 110ea06..d49a3d5 100644
+--- a/src/kernel/universes.ts
++++ b/src/kernel/universes.ts
+@@ -12,6 +12,7 @@ import { hashStr, hex } from './rng';
+ import { runsOnThisKernel } from './version';
+ import { migrateUniverse, MIGRATIONS } from './migrations';
+ import { internalPath } from './internalNames';
++import { seedEnvironmentFits } from './themes';
+ import type { ChunkRecord, ChunkStore } from './chunks';
+ import type { BringAnswer, BringRef, KinView } from './bring';
+ 
+@@ -94,11 +95,16 @@ export function upgradeFromSeed(files: FileMap, seed: FileMap): { files: FileMap
+     }
+   }
+   // Manifests the universe rewrote still receive what the kernel added to them: new terrains, new
+-  // environments, new runes and incantations — never replacing what the universe has.
++  // environments, new runes and incantations — never replacing what the universe has. Of the seed's environments a world of another
++  // age than the seed's takes only those of no age (T433, ADR-0134): before, every one came back at every load, castles in a city of neon.
++  // A theme the universe never rewrote is the seed's own, whatever text the seed has now.
++  const written = files['prompts/theme.md'];
++  const theme = written !== undefined && h(written) === base['prompts/theme.md'] ? undefined : written;
++  const takes = (key: string, id: string) => key !== 'layouts' || seedEnvironmentFits(id, theme);
+   for (const [p, content] of Object.entries(seed)) {
+     const mine = out[p];
+     if (!mine || mine === content || !p.endsWith('manifest.json')) continue;
+-    const merged = mergeKeyed(mine, content);
++    const merged = mergeKeyed(mine, content, takes);
+     if (merged && merged !== mine) {
+       out[p] = changes[p] = merged;
+       if (!updated.includes(p)) updated.push(p);
+@@ -193,7 +199,8 @@ function mergeEntries(mine: string, seed: string, taken: readonly string[] = [])
+   }
+ }
+ 
+-function mergeKeyed(mine: string, seed: string): string | undefined {
++/** The seed's entries a manifest lacks, added (`takes` says which a world takes); the universe's own never replaced. */
++function mergeKeyed(mine: string, seed: string, takes: (key: string, id: string) => boolean = () => true): string | undefined {
+   try {
+     const m = JSON.parse(mine);
+     const s = JSON.parse(seed);
+@@ -202,7 +209,7 @@ function mergeKeyed(mine: string, seed: string): string | undefined {
+       if (!s[k] || typeof s[k] !== 'object') continue;
+       m[k] ??= {};
+       for (const [id, v] of Object.entries(s[k])) {
+-        if (id in m[k]) continue;
++        if (id in m[k] || !takes(k, id)) continue;
+         m[k][id] = v;
+         changed = true;
+       }
+diff --git a/tests/offline-concilio.test.ts b/tests/offline-concilio.test.ts
+new file mode 100644
+index 0000000..aba2876
+--- /dev/null
++++ b/tests/offline-concilio.test.ts
+@@ -0,0 +1,176 @@
++// T433: offline, the local models (`MockAiModels`) do not write a world the Council made. They always write Valmora (ADR-0134): over
++// orichalcum as `npm run universi:cloud` installs it (lab/banco/universi-cloud/), a place nobody planned stays a draft, a character nobody
++// wrote stays its kind, and nothing of theirs reaches the universe's repository (the maps, world/people.json, a commit), as T153 found in
++// orichalcum, neapolis and sidera. The seed's world, a world an offline Genesis made, and a session with the models are as before. And the
++// seed's environments (T153, proposal E): orichalcum and neapolis as installed have of the seed's only those of no age.
++
++import { describe, expect, it } from 'vitest';
++import { LOCAL_WORLD, MockAiModels } from '../src/kernel/ai/mock';
++import type { AiModels } from '../src/kernel/ai/models';
++import { readBible } from '../src/kernel/agents/council';
++import { bundledFiles } from '../src/kernel/bundle';
++import type { ChunkStore } from '../src/kernel/chunks';
++import { MemoryChunks } from '../src/kernel/chunks';
++import { Kernel } from '../src/kernel/kernel';
++import { readPeople } from '../src/kernel/npc/model';
++import { memoryStore } from '../src/kernel/repo';
++import { TIMELESS_LAYOUTS, WORLD_THEMES } from '../src/kernel/themes';
++import type { FileMap } from '../src/kernel/types';
++import { negozioMappe } from '../lab/banco/universi-cloud/strumenti/carica';
++import { UNIVERSI } from '../lab/banco/universi-cloud/strumenti/cloud';
++import { componi } from '../lab/banco/universi-cloud/strumenti/installa';
++
++/** A universe of Claude Cloud as installed (`componi`): its files and its maps as a store of plans. */
++function installed(nome: string): { files: FileMap; maps: MemoryChunks } {
++  const { files, maps } = componi(UNIVERSI.find((u) => u.nome === nome)!);
++  return { files, maps: negozioMappe(files, Object.fromEntries(Object.entries(maps).map(([p, t]) => [p.slice(5, -5), JSON.parse(t)]))) };
++}
++
++/** The store of plans as the universe's `maps/`: the names of the places saved in it, and which saves are of a place it did not have. */
++function recording(inner: ChunkStore) {
++  const fresh: string[] = [];
++  const places: string[] = [];
++  const store: ChunkStore = {
++    load: (key) => inner.load(key),
++    save: async (key, rec) => {
++      if (!(await inner.load(key))) fresh.push(key);
++      places.push(rec.plan.place?.name ?? '');
++      await inner.save(key, rec);
++    },
++    clear: () => inner.clear(),
++  };
++  return { store, fresh, places };
++}
++
++/** The models of the Council, to the kernel: another name than the local ones (they answer as the local ones, without the network). */
++function councilModels(): AiModels {
++  const local = new MockAiModels();
++  return { name: 'consiglio', usage: local.usage, limits: { text: Infinity }, text: (call) => local.text(call) };
++}
++
++async function settle(k: Kernel, done: () => boolean, max = 400): Promise<void> {
++  for (let i = 0; i < max && !done(); i++) {
++    k.tick(1 / 20);
++    await new Promise((r) => setTimeout(r, 5));
++  }
++}
++
++/** The wanderer to the middle of a place (the carpet moves, as `verifica.ts` does), and the places around it, once the kernel looked at them all. */
++async function goTo(k: Kernel, cx: number, cy: number) {
++  const S = k.config.chunkSize;
++  const c = k.carpet()!;
++  const p = k.wandererPos();
++  c.ox = cx * S + S / 2 - p.x;
++  c.oy = cy * S + S / 2 - p.y;
++  const around = () => [...k.chunks.values()].filter((ch) => Math.abs(ch.cx - cx) <= 1 && Math.abs(ch.cy - cy) <= 1);
++  await settle(k, () => around().length === 9 && around().every((ch) => !ch.developing && (ch.stage === 'planned' || ch.held)));
++  return around();
++}
++
++const names = (k: Kernel) => readPeople(k.repo.working).people.map((p) => p.name).sort();
++
++describe('offline over a world of the Council (T433)', () => {
++  it('a place nobody planned stays a draft: no plan of Valmora in the maps, none for planAhead', async () => {
++    const { files, maps } = installed('orichalcum');
++    const rec = recording(maps);
++    const k = await Kernel.boot({ files, store: memoryStore(), ai: new MockAiModels(), chunks: rec.store });
++    expect(readBible(k.files)?.title).not.toBe(LOCAL_WORLD);
++    expect(k.localAbroad()).toBe(true);
++    const people = names(k);
++    // The places the Council planned open as they are.
++    await settle(k, () => k.chunks.get('0,0')?.stage === 'planned');
++    const start = k.chunks.get('0,0')!;
++    expect(start.stage).toBe('planned');
++    expect(start.place?.name).toBeTruthy();
++    expect(start.place?.name).not.toMatch(/Valmora/);
++    // Far away, where nobody planned anything: the places stay drafts, nothing is asked of the local Cartographer.
++    const far = await goTo(k, 30, 30);
++    expect(far).toHaveLength(9);
++    for (const ch of far) {
++      expect(ch.stage, ch.key).toBe('draft');
++      expect(ch.held, ch.key).toBe(true);
++    }
++    expect(k.feed().some((e) => /i modelli locali non pianificano un mondo del Concilio, resta abbozzato/.test(e.text))).toBe(true);
++    expect(k.feed().filter((e) => e.from === 'cartographer' && e.kind === 'propone')).toEqual([]);
++    // The deferred generation's way (T207) does not plan one either.
++    expect(await k.planAhead(40, 40)).toBe('no');
++    expect(k.chunks.get('40,40')?.stage).toBe('draft');
++    // What reached the maps: only the places the Council had (written again as the kernel does when one is left), never a new one.
++    expect(rec.fresh).toEqual([]);
++    expect(rec.places.filter((n) => /Valmora/.test(n))).toEqual([]);
++    // The game is saved as always, and nothing of the local models is in its commit: no person, no thing, no place of theirs.
++    expect(k.saveState()).toBe(true);
++    expect(k.repo.log().filter((c) => /^(persone|contenuti):/.test(c.message))).toEqual([]);
++    expect(readPeople(k.repo.head().files).people.map((p) => p.name).sort()).toEqual(people);
++    expect(k.repo.head().files['world/graph.json'] ?? '').not.toMatch(/Valmora/);
++  }, 120_000);
++
++  it('a character nobody wrote stays its kind: no individual of Valmora in world/people.json', async () => {
++    const { files, maps } = installed('orichalcum');
++    const k = await Kernel.boot({ files, store: memoryStore(), ai: new MockAiModels(), chunks: maps });
++    const before = names(k);
++    const kind = [...k.modules.values()].find((m) => m.manifest.persona && m.manifest.kind === 'entity')!;
++    expect(kind).toBeDefined();
++    const p = k.wandererCarpet();
++    const id = k.spawnModuleEntity(kind, p.x + 1, p.y);
++    const identity = await k.ensureIdentity(id);
++    expect(identity?.name).toBe(kind.manifest.name);
++    expect(identity?.persona).toBe(kind.manifest.persona);
++    expect(names(k)).toEqual(before);
++    expect(k.repo.log().filter((c) => c.message.startsWith('persone:'))).toEqual([]);
++    expect(k.feed().filter((e) => e.task === 'npc.individuate' && e.from === 'narrator')).toEqual([]);
++  }, 120_000);
++
++  it('with the models, the same world plans the new place and writes the individual, as before', async () => {
++    const { files, maps } = installed('orichalcum');
++    const rec = recording(maps);
++    const k = await Kernel.boot({ files, store: memoryStore(), ai: councilModels(), chunks: rec.store });
++    expect(k.localAbroad()).toBe(false);
++    expect(await k.planAhead(40, 40)).toBe('nuovo');
++    expect(rec.fresh).toHaveLength(1);
++    const before = names(k);
++    const kind = [...k.modules.values()].find((m) => m.manifest.persona && m.manifest.kind === 'entity')!;
++    const p = k.wandererCarpet();
++    const identity = await k.ensureIdentity(k.spawnModuleEntity(kind, p.x + 1, p.y));
++    expect(identity?.name).not.toBe(kind.manifest.name);
++    expect(names(k)).toContain(identity!.name);
++    expect(names(k)).toHaveLength(before.length + 1);
++  }, 120_000);
++});
++
++describe('the local models in their own world (T433): as before', () => {
++  it('the seed (aurora) offline plans and saves its places and writes its people', async () => {
++    const rec = recording(new MemoryChunks());
++    const k = await Kernel.boot({ files: bundledFiles, store: memoryStore(), ai: new MockAiModels(), chunks: rec.store });
++    expect(readBible(k.files)?.title).toBe(LOCAL_WORLD);
++    expect(k.localAbroad()).toBe(false);
++    expect(await k.planAhead(3, 3)).toBe('nuovo');
++    expect(rec.fresh).toHaveLength(1);
++    const before = names(k);
++    const p = k.wandererCarpet();
++    const identity = await k.ensureIdentity(k.spawnModuleEntity(k.modules.get('npc.villager')!, p.x + 1, p.y));
++    expect(names(k)).toEqual([...before, identity!.name].sort());
++  }, 120_000);
++
++  it('a world an offline Genesis made is theirs, whatever its theme', async () => {
++    const rec = recording(new MemoryChunks());
++    const k = await Kernel.boot({ files: bundledFiles, store: memoryStore(), ai: new MockAiModels(), chunks: rec.store });
++    expect(await k.runGenesis(WORLD_THEMES[3].text)).toBe(true);
++    expect(readBible(k.files)?.title).toBe(LOCAL_WORLD);
++    expect(k.localAbroad()).toBe(false);
++    expect(await k.planAhead(2, -2)).toBe('nuovo');
++    expect(rec.fresh.length).toBeGreaterThan(0);
++  }, 120_000);
++});
++
++describe('the seed’s environments in orichalcum and neapolis (T153, proposal E)', () => {
++  const seedIds = Object.keys(JSON.parse(bundledFiles['modules/world.layouts/manifest.json']).layouts as object);
++  it.each(['orichalcum', 'neapolis'])('%s as installed keeps of the seed’s only those of no age: no castle, fortress, dragon’s lair, pyramid or barracks', (nome) => {
++    const { files } = installed(nome);
++    const ids = Object.keys(JSON.parse(files['modules/world.layouts/manifest.json']).layouts as object);
++    expect(ids.filter((id) => seedIds.includes(id) && !TIMELESS_LAYOUTS.has(id))).toEqual([]);
++    for (const id of TIMELESS_LAYOUTS) expect(ids, id).toContain(id);
++    // Its own are all there.
++    expect(ids.filter((id) => !seedIds.includes(id)).length).toBeGreaterThanOrEqual(12);
++  });
++});
+diff --git a/tests/themes.test.ts b/tests/themes.test.ts
+index 4f0becd..6ee8dc5 100644
+--- a/tests/themes.test.ts
++++ b/tests/themes.test.ts
+@@ -8,7 +8,7 @@ import { memoryStore } from '../src/kernel/repo';
+ import { commonHouseModel } from '../src/kernel/modeldirector';
+ import { isStructure } from '../src/kernel/agents/forge';
+ import { isDwelling } from '../src/mj/classes';
+-import { themeOfText, WORLD_THEMES } from '../src/kernel/themes';
++import { seedEnvironmentFits, themeOfText, TIMELESS_LAYOUTS, WORLD_THEMES } from '../src/kernel/themes';
+ import { seedHashes, SEED_FILE, upgradeFromSeed } from '../src/kernel/universes';
+ import { wordsOf } from '../src/kernel/agents/council';
+ import { develop } from './world';
+@@ -82,6 +82,23 @@ describe('the themes of the Genesis', () => {
+     expect(ids).toContain('woods');
+     for (const old of ['castle', 'wizard_tower', 'dragon_lair', 'huts', 'inn', 'village']) expect(ids).not.toContain(old);
+   });
++
++  it('a Genesis whose Cartographer wrote no environment keeps the seed’s of its age: in another age only those of no age (T433)', async () => {
++    class NoPlaces extends MockAiModels {
++      async text(call: Parameters<MockAiModels['text']>[0]) {
++        return call.task === 'genesis.layouts' ? JSON.stringify({ ambienti: [] }) : super.text(call);
++      }
++    }
++    const neon = await Kernel.boot({ files: bundledFiles, store: memoryStore(), ai: new NoPlaces() });
++    expect(await neon.runGenesis(WORLD_THEMES[3].text)).toBe(true);
++    const ids = Object.keys(neon.content.layouts);
++    expect(ids).toContain('woods');
++    expect(ids.filter((id) => !TIMELESS_LAYOUTS.has(id))).toEqual([]);
++    // The seed's own age keeps them all, as before.
++    const medieval = await Kernel.boot({ files: bundledFiles, store: memoryStore(), ai: new NoPlaces() });
++    expect(await medieval.runGenesis(WORLD_THEMES[0].text)).toBe(true);
++    expect(Object.keys(medieval.content.layouts)).toContain('castle');
++  });
+ });
+ 
+ describe('the frontier, the islands and the far world (T184)', () => {
+@@ -152,6 +169,28 @@ describe('a universe that exists', () => {
+     expect(updated).toContain('prompts/agents/cartographer.md');
+   });
+ 
++  it('takes of the seed’s environments those of its age (T433): every one in the seed’s, only those of no age in any other', () => {
++    const seed = { ...bundledFiles };
++    const lp = 'modules/world.layouts/manifest.json';
++    const lm = JSON.parse(seed[lp]);
++    // A world whose Genesis wrote its own environments: the seed's manifest rewritten, as orichalcum and neapolis have it (T153).
++    const own = (theme: string): Record<string, string> => ({ ...seed, [SEED_FILE]: JSON.stringify(seedHashes(seed)), 'prompts/theme.md': theme, [lp]: JSON.stringify({ ...lm, layouts: { darsena: lm.layouts.village } }, null, 2) + '\n' });
++    const ids = (files: Record<string, string>) => Object.keys(JSON.parse(files[lp]).layouts).sort();
++    // A city of neon takes those of no age, never a castle: at its first load, and nothing more at the next ones.
++    const neon = upgradeFromSeed(own(WORLD_THEMES[3].text), seed);
++    expect(ids(neon.files)).toEqual(['darsena', ...TIMELESS_LAYOUTS].sort());
++    expect(upgradeFromSeed(neon.files, seed).changes).toEqual({});
++    // So does a theme written by hand: the kernel knows only the seed's own.
++    expect(ids(upgradeFromSeed(own('# Tema: le isole\n'), seed).files)).toEqual(['darsena', ...TIMELESS_LAYOUTS].sort());
++    // The seed's theme, as the seed has it or as the universe kept it, takes them all, as before.
++    expect(ids(upgradeFromSeed(own(WORLD_THEMES[0].text), seed).files)).toEqual(['darsena', ...Object.keys(lm.layouts)].sort());
++    expect(ids(upgradeFromSeed(own(seed['prompts/theme.md']), seed).files)).toEqual(['darsena', ...Object.keys(lm.layouts)].sort());
++    // The rule, environment by environment: no theme of its own is the seed's world.
++    expect(seedEnvironmentFits('castle', WORLD_THEMES[3].text)).toBe(false);
++    expect(seedEnvironmentFits('woods', WORLD_THEMES[3].text)).toBe(true);
++    expect(seedEnvironmentFits('castle', undefined)).toBe(true);
++  });
++
+   it('keeps its houses, its environments and its theme when it starts', async () => {
+     const before = await fresh();
+     expect(before.terrain?.manifest.commonHouse).toBeUndefined();

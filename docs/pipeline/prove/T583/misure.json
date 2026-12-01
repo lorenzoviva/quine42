@@ -1,0 +1,226 @@
+{
+ "T426-senza": {
+  "turns": 156,
+  "calls": 176,
+  "tools": {
+   "Bash": 95,
+   "Grep": 2,
+   "Read": 54,
+   "Edit": 23,
+   "Write": 2
+  },
+  "bash": {
+   "search": 72,
+   "read": 20,
+   "graph": 0,
+   "other": 3
+  },
+  "minutes": 68.2,
+  "activeMinutes": 35.5,
+  "gaps": [
+   32.7
+  ],
+  "tokens": {
+   "input": 312,
+   "cacheWrite": 813514,
+   "cacheRead": 42848559,
+   "output": 190961
+  },
+  "orientation": {
+   "minutes": 15.7,
+   "calls": 92,
+   "tokens": {
+    "input": 170,
+    "cacheWrite": 318780,
+    "cacheRead": 15627038,
+    "output": 90937
+   }
+  }
+ },
+ "T426-con": {
+  "turns": 140,
+  "calls": 152,
+  "tools": {
+   "Bash": 128,
+   "Write": 2,
+   "Edit": 20,
+   "Read": 2
+  },
+  "bash": {
+   "search": 76,
+   "read": 44,
+   "graph": 6,
+   "other": 2
+  },
+  "minutes": 64.1,
+  "activeMinutes": 31.5,
+  "gaps": [
+   32.6
+  ],
+  "tokens": {
+   "input": 280,
+   "cacheWrite": 629712,
+   "cacheRead": 30607831,
+   "output": 162765
+  },
+  "orientation": {
+   "minutes": 17.3,
+   "calls": 94,
+   "tokens": {
+    "input": 184,
+    "cacheWrite": 268041,
+    "cacheRead": 15652102,
+    "output": 93883
+   }
+  }
+ },
+ "T600-senza": {
+  "turns": 84,
+  "calls": 90,
+  "tools": {
+   "Read": 5,
+   "Bash": 74,
+   "Grep": 3,
+   "Edit": 7,
+   "Write": 1
+  },
+  "bash": {
+   "search": 34,
+   "read": 36,
+   "graph": 0,
+   "other": 4
+  },
+  "minutes": 15.5,
+  "activeMinutes": 15.5,
+  "gaps": [],
+  "tokens": {
+   "input": 168,
+   "cacheWrite": 273300,
+   "cacheRead": 15736512,
+   "output": 87209
+  },
+  "orientation": {
+   "minutes": 9.5,
+   "calls": 65,
+   "tokens": {
+    "input": 126,
+    "cacheWrite": 239919,
+    "cacheRead": 9989427,
+    "output": 60634
+   }
+  }
+ },
+ "T600-con": {
+  "turns": 103,
+  "calls": 119,
+  "tools": {
+   "Read": 1,
+   "Bash": 97,
+   "Edit": 20,
+   "Write": 1
+  },
+  "bash": {
+   "search": 53,
+   "read": 27,
+   "graph": 14,
+   "other": 3
+  },
+  "minutes": 32.5,
+  "activeMinutes": 32.5,
+  "gaps": [],
+  "tokens": {
+   "input": 208,
+   "cacheWrite": 296194,
+   "cacheRead": 19970500,
+   "output": 145035
+  },
+  "orientation": {
+   "minutes": 6.6,
+   "calls": 40,
+   "tokens": {
+    "input": 82,
+    "cacheWrite": 157320,
+    "cacheRead": 4577428,
+    "output": 39154
+   }
+  }
+ },
+ "T433-senza": {
+  "turns": 184,
+  "calls": 209,
+  "tools": {
+   "Read": 12,
+   "Bash": 149,
+   "Grep": 6,
+   "Edit": 41,
+   "Write": 1
+  },
+  "bash": {
+   "search": 96,
+   "read": 49,
+   "graph": 0,
+   "other": 4
+  },
+  "minutes": 268,
+  "activeMinutes": 38.8,
+  "gaps": [
+   229.2
+  ],
+  "tokens": {
+   "input": 366,
+   "cacheWrite": 1007355,
+   "cacheRead": 60644483,
+   "output": 211796
+  },
+  "orientation": {
+   "minutes": 18.1,
+   "calls": 96,
+   "tokens": {
+    "input": 190,
+    "cacheWrite": 356954,
+    "cacheRead": 21690216,
+    "output": 108818
+   }
+  }
+ },
+ "T433-con": {
+  "turns": 171,
+  "calls": 194,
+  "tools": {
+   "Read": 50,
+   "Bash": 107,
+   "Edit": 34,
+   "Write": 1,
+   "ToolSearch": 1,
+   "TaskStop": 1
+  },
+  "bash": {
+   "search": 70,
+   "read": 14,
+   "graph": 18,
+   "other": 5
+  },
+  "minutes": 268.2,
+  "activeMinutes": 31.2,
+  "gaps": [
+   10,
+   227
+  ],
+  "tokens": {
+   "input": 342,
+   "cacheWrite": 819568,
+   "cacheRead": 42901538,
+   "output": 173389
+  },
+  "orientation": {
+   "minutes": 20.5,
+   "calls": 124,
+   "tokens": {
+    "input": 246,
+    "cacheWrite": 336307,
+    "cacheRead": 24905125,
+    "output": 115313
+   }
+  }
+ }
+}
