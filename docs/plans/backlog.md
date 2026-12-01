@@ -8065,4 +8065,4 @@ Nota (D/T521): A7, l'assistente coi crediti del sito sulla chiave del server con
 - Contesto: `integra T645` (1/12) si ferma su un conflitto in `AGENTS.md`: T645 e T646 hanno preso entrambi **ADR-0326** e **kernel 0.13.12** (T646 è già nel base). Nasce da T645: `dossier T645`, `traccia T645`.
 - Cosa fare: nel worktree `git merge task/T645`, risolvere tenendo entrambe le aggiunte; l'ADR di T645 prende il numero libero successivo (0327 se libero) coi rimandi aggiornati (AGENTS.md, docs/architettura, glossario, codice); kernel a **0.13.13** (`version.ts` e `package.json`), `COMPLEX_VERSION` coerente con entrambi; suite intera e typecheck coi turni (`node node_modules/vitest/vitest.mjs run`), commit.
 - Quando è fatto: `task/T647` contiene T645 sopra il base, test e typecheck verdi, ADR e versione senza doppioni.
-- Dipende da: T645
+- Dipende da: — (il task di cui fa il merge è già fatto: aspettarne l’integrazione lo bloccava)
