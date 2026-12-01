@@ -1122,7 +1122,7 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 
 ### Regole del seme di un complesso
 - **Inglese**: `complexSeedInterior`, `COMPLEX_SEED_AUTHOR`, `ownInterior`, `CROP_MARGINS`
-- **Definizione**: l'interno che un complesso porta finché la sua voce non ha quello dello Scenografo (T646, ADR-0325): una regola per funzione di una stanza coi mobili della libreria il cui id o nome dice una cosa di quella stanza, autore `kernel`; lo Scenografo resta da chiamare e le sue regole la sostituiscono.
+- **Definizione**: l'interno che un complesso porta finché la sua voce non ha quello dello Scenografo (T646, ADR-0326): una regola per funzione di una stanza coi mobili della libreria il cui id o nome dice una cosa di quella stanza, autore `kernel`; lo Scenografo resta da chiamare e le sue regole la sostituiscono.
 - **Dove vive**: `src/kernel/complexinterior.ts`, `src/kernel/forms.ts`, `src/kernel/interiordirector.ts`
 - **Da non usare**: «interno di ripiego» nei nomi del codice, «arredo di default»
 - **Fermo**: nessuno (non si scrive su disco: è una funzione della libreria).

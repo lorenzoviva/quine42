@@ -329,6 +329,6 @@ se una decisione cambia, se ne scrive uno nuovo che sostituisce il precedente (e
 | [0322](0322-la-rotta-dell-assistente-dell-editor.md) | La rotta dell'assistente dell'editor: la chiave del giocatore, il prompt del server, i laboratori che costano solo quando si chiede (aggiorna 0169) | accettato |
 | [0323](0323-immergersi.md) | Immergersi: il corpo sotto la superficie fino al letto, il fiato dell'ossigeno in ogni mondo, ciò che giace sul fondo solo così, il server che tiene la profondità | accettato |
 | [0324](0324-la-modalita-manuale-dei-lanci.md) | La modalità manuale dei lanci: ogni lancio è una decisione dell'orchestratore, `lancia --rischio` scavalca solo la finestra e la settimana | accettato |
-| [0325](0325-l-arredo-dei-complessi-senza-lo-scenografo.md) | L'arredo dei complessi senza lo Scenografo: le regole del kernel per funzione, il ritaglio che arriva alle stanze, un colore per aspetto | accettato |
+| [0326](0326-l-arredo-dei-complessi-senza-lo-scenografo.md) | L'arredo dei complessi senza lo Scenografo: le regole del kernel per funzione, il ritaglio che arriva alle stanze, un colore per aspetto | accettato |
 
 Modello: copia un ADR esistente, numero successivo; nella riga qui solo il titolo e lo stato in poche parole (es. `accettato`, `sostituito da NNNN`).

@@ -54,7 +54,7 @@
   (`MeasuredSeed.of`, `roomUsesOf`, lo schema con `use`). Le regole che sceglie restano sulla voce del complesso in `models/index.json`
   (`Kernel.setInterior`, T596, ADR-0304): una voce del kernel con la classe, la taglia, il nome e l'interno soltanto, mai un programma in `models/`;
   prima di T596 `setInterior` voleva il programma e l'interno di un complesso non restava mai.
-- **L'arredo senza lo Scenografo** (T646, ADR-0325): un complesso la cui voce non ha l'interno porta le regole del kernel per funzione
+- **L'arredo senza lo Scenografo** (T646, ADR-0326): un complesso la cui voce non ha l'interno porta le regole del kernel per funzione
   (`complexSeedInterior`: una regola per funzione coi mobili della libreria il cui id o nome dice una cosa di quella stanza, mai le parti; autore
   `kernel`; ingresso e bagno sgombri); `Forms.interiorSpec` dà quello della voce (`ownInterior`) o questo, e il direttore degli interni chiede
   ancora lo Scenografo (`wants` guarda solo `ownInterior`). Il ritaglio di un edificio si allarga (`CROP_MARGINS`: uno, due, tre vani) finché il

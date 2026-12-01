@@ -1,4 +1,4 @@
-# ADR-0325 — L'arredo dei complessi senza lo Scenografo: le regole del kernel per funzione, il ritaglio che arriva alle stanze, un colore per aspetto
+# ADR-0326 — L'arredo dei complessi senza lo Scenografo: le regole del kernel per funzione, il ritaglio che arriva alle stanze, un colore per aspetto
 
 - **Stato**: accettato
 - **Data**: 2026-12-01
