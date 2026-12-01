@@ -44,6 +44,11 @@
 // universe has no wind one is declared (a commit of the throwaway checkout); at the start with the camera at its farthest: the frames with the
 // particles hidden, as the terrains around shed them, then filled to each cap; then `DRIFT.moving` tumbleweeds rolled around the wanderer.
 //
+// `--acqua [--universo <nome>] [--foto <cartella>]` (T483, ADR-0327): the world's water as an automaton (the first `flow`, at two cells a tile
+// side). Beside the water nearest the start, the camera at its farthest: the frames with `water.ts` (no automaton), then with the water
+// declared (a commit of the throwaway checkout) at rest (its blocks asleep), then while a channel dug from the water fills, then with every
+// block of the field awake at every step (the full case of D3, the load the budget counts). `kernel: automi` is the automata's tick.
+//
 // `--strade <universo> [--foto <cartella>]` (T509): roads, sidewalks and rails of a universe of `universes/` near its start, as drawn
 // today and with the curb and the aligned rails of lab/terreno-ricco/strade.ts (photos only).
 //
@@ -205,6 +210,9 @@ const WRAP = `(() => {
   // What the wind carries (T551): the particles on the page, the things in the tick.
   got.windborne = wrap(v.windborne, 'update', 'disegno: ciò che il vento porta');
   got.drift = wrap(k, 'driftTick', 'kernel: deriva (ciò che il vento porta)');
+  // The cellular automata (T482) and the current that carries who swims (T483).
+  got.automata = wrap(k.automata, 'tick', 'kernel: automi');
+  got.current = wrap(k, 'currentTick', 'kernel: corrente (chi nuota)');
   got.runesView = wrap(v.runes, 'update', 'disegno: rune');
   got.wanderer = wrap(v.wanderer, 'update', 'disegno: viandante');
   got.corona = wrap(v.corona, 'update', 'disegno: corona');
@@ -532,7 +540,7 @@ try {
   await page.eval(RESET);
   const settled = await settle(page);
   rows.push({ ...summary(`caricamento a freddo (fino a ${settled} s dopo il kernel)`, await page.eval(TAKE)), settled, kernelAt });
-  for (const [scene, go] of Object.entries(opt('blocco') || opt('viaggio') || opt('strade') || argv.includes('--terreno') || argv.includes('--sottobosco') || argv.includes('--mesh') || argv.includes('--vento') ? {} : SCENES)) {
+  for (const [scene, go] of Object.entries(opt('blocco') || opt('viaggio') || opt('strade') || argv.includes('--terreno') || argv.includes('--sottobosco') || argv.includes('--mesh') || argv.includes('--vento') || argv.includes('--acqua') ? {} : SCENES)) {
     await page.eval(go);
     await settle(page, 60);
     await page.eval(RESET);
@@ -662,6 +670,94 @@ automi: ${JSON.stringify(auto)}`);
     await json(`http://127.0.0.1:${debugPort}/json/close/${target.id}`).catch(() => {});
     ws.close();
     if (out) fs.writeFileSync(out, JSON.stringify({ env, rows }, null, 2));
+  } else if (argv.includes('--acqua')) {
+    // The world's water as an automaton (T483, ADR-0327): beside the water nearest the start, the same hour, the camera at its farthest.
+    const photos = opt('foto');
+    if (photos) fs.mkdirSync(photos, { recursive: true });
+    const shot = async (name, zoom) => {
+      if (!photos) return;
+      if (zoom) await page.eval(`window.view.zoomTo(${zoom})`);
+      await sleep(1500);
+      const { data } = await page.send('Page.captureScreenshot', { format: 'jpeg', quality: 82 });
+      fs.writeFileSync(path.join(photos, `${name}.jpg`), Buffer.from(data, 'base64'));
+      if (zoom) await page.eval('window.view.zoomTo(15)');
+      await sleep(800);
+    };
+    const shore = await page.eval(`(() => {
+      const k = window.quine;
+      k.carpet().active = false;
+      k.daylight = () => 1;
+      const c = k.wandererCarpet();
+      const swim = (x, y) => k.isClearWater(k.tileAt(x, y));
+      const land = (x, y) => { const t = k.palette[k.tileAt(x, y) ?? '']; return !!t && t.layer !== 'liquid' && !t.solid && k.chunkAt(x, y)?.stage === 'planned'; };
+      let best;
+      for (let r = 2; r < 40 && !best; r++)
+        for (let dy = -r; dy <= r && !best; dy++)
+          for (let dx = -r; dx <= r && !best; dx++) {
+            if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+            const x = Math.floor(c.x) + dx, y = Math.floor(c.y) + dy;
+            if (!swim(x, y) || k.chunkAt(x, y)?.stage !== 'planned') continue;
+            for (const [ex, ey] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (!best && land(x + ex, y + ey)) best = { x, y, ex, ey };
+          }
+      if (!best) return { ok: false };
+      // The wanderer on the land beside it.
+      const p = k.wandererPos();
+      Object.assign(k.carpet(), { ox: best.x + best.ex + 0.5 - p.x, oy: best.y + best.ey + 0.5 - p.y });
+      delete p.z;
+      window.__t483 = best;
+      return { ok: true, ...best, code: k.tileAt(best.x, best.y), declared: k.waterId() ?? null };
+    })()`);
+    console.log(`
+acqua: ${JSON.stringify(shore)}`);
+    await page.eval('window.view.zoomTo(15)');
+    await settle(page, 60);
+    await shot('1-senza-automa', 0);
+    await page.eval(RESET);
+    await sleep(seconds * 1000);
+    rows.push({ ...summary(`l'acqua di water.ts, senza automa (${shore.code} a ${shore.x},${shore.y})`, await page.eval(TAKE)) });
+    const declared = await page.eval(`(() => {
+      const k = window.quine;
+      if (k.waterId()) return { ok: true, water: k.waterId(), declared: false };
+      const r = k.applyAutomata([...k.automataSpecs(), { id: 'water', family: 'flow' }], "l'acqua della misura (T483)");
+      return { ok: !!r.ok, water: k.waterId(), flowing: k.flowing(), declared: true, reason: r.reason };
+    })()`);
+    console.log(`automa: ${JSON.stringify(declared)}`);
+    const field = `(() => { const k = window.quine; const fs = k.automata.gridsOf(k.waterId()); return { windows: fs.length, cells: fs.reduce((a, f) => a + f.n, 0), blocks: fs.reduce((a, f) => a + f.awake.length, 0), awake: fs.reduce((a, f) => a + f.awake.reduce((x, y) => x + y, 0), 0) }; })()`;
+    await sleep(3000);
+    await page.eval(RESET);
+    await sleep(seconds * 1000);
+    const rest = await page.eval(field);
+    rows.push({ ...summary(`l'automa a riposo (${rest.cells} celle in ${rest.windows} finestre, ${rest.awake} blocchi svegli su ${rest.blocks})`, await page.eval(TAKE)), field: rest });
+    // A channel from the water, ten tiles inland, dug six levels down: the water runs into it.
+    const dug = await page.eval(`(() => {
+      const k = window.quine, b = window.__t483;
+      let n = 0;
+      for (let i = 1; i <= 10; i++) for (const w of [0, 1]) {
+        const x = b.x + b.ex * i + (b.ey ? w : 0), y = b.y + b.ey * i + (b.ex ? w : 0);
+        if (k.dig(x, y, -6)) n++;
+      }
+      return n;
+    })()`);
+    await page.eval(RESET);
+    await sleep(seconds * 1000);
+    const flowing = await page.eval(field);
+    await shot('2-il-canale-si-riempie', 6);
+    rows.push({ ...summary(`il canale scavato si riempie (${dug} caselle scavate, ${flowing.awake} blocchi svegli alla fine)`, await page.eval(TAKE)), field: flowing, dug });
+    // Every block awake at every step: the full case the budget counts.
+    await page.eval(`(() => {
+      const k = window.quine, a = k.automata, tick = a.tick;
+      window.__t483.tick = tick;
+      a.tick = function (...x) { for (const f of this.gridsOf(k.waterId())) f.wakeAll(); return tick.apply(this, x); };
+    })()`);
+    await sleep(1000);
+    await page.eval(RESET);
+    await sleep(seconds * 1000);
+    const full = await page.eval(field);
+    rows.push({ ...summary(`tutto sveglio a ogni passo (${full.cells} celle, il caso pieno di D3)`, await page.eval(TAKE)), field: full });
+    await page.eval('(() => { window.quine.automata.tick = window.__t483.tick; })()');
+    await json(`http://127.0.0.1:${debugPort}/json/close/${target.id}`).catch(() => {});
+    ws.close();
+    if (out) fs.writeFileSync(out, JSON.stringify({ env, shore, declared, rows }, null, 2));
   } else if (argv.includes('--vento')) {
     // What the wind carries (T551, ADR-0294): where the universe has no wind, the measure declares one (a commit of the throwaway checkout,
     // as `--sottobosco --gioco` does with the cover); at the start with the camera at its farthest, the same hour: the frames with the

@@ -1,0 +1,75 @@
+{
+  "load": {
+    "staticMs": 1.3608,
+    "budget": 2,
+    "substeps": 1
+  },
+  "field": [
+    {
+      "label": "tutto sveglio, senza muri (il caso pieno di D3)",
+      "median": 1.602,
+      "p95": 1.647,
+      "max": 2.121,
+      "nsPerCell": 41.211
+    },
+    {
+      "label": "tutto sveglio, con muri e una cascata chiusa",
+      "median": 2.056,
+      "p95": 2.119,
+      "max": 2.569,
+      "nsPerCell": 52.888
+    },
+    {
+      "label": "a riposo (i blocchi dormono)",
+      "median": 0.001,
+      "p95": 0.001,
+      "max": 0.003,
+      "nsPerCell": 0.026
+    },
+    {
+      "label": "un'onda nel lago (i blocchi svegli che servono)",
+      "median": 0.611,
+      "p95": 0.616,
+      "max": 0.741,
+      "nsPerCell": 15.707
+    }
+  ],
+  "kernel": {
+    "windowCells": 20736,
+    "bindMs": 7.839,
+    "levelsMs": 8.765,
+    "atRest": {
+      "automata": {
+        "median": 0.011900000001332955,
+        "p95": 0.020000000000436557,
+        "max": 0.08259999999791034,
+        "mean": 0.013252000000041638
+      },
+      "water": {
+        "median": 0.0015999999995983671,
+        "p95": 0.008200000000215368,
+        "max": 0.017400000000634464,
+        "mean": 0.0025480000000000775
+      }
+    },
+    "filling": {
+      "automata": {
+        "median": 0.2855999999992491,
+        "p95": 0.3418999999994412,
+        "max": 0.5829000000012456,
+        "mean": 0.27108166666668393
+      },
+      "water": {
+        "median": 0.001799999998183921,
+        "p95": 0.17340000000331202,
+        "max": 0.7109999999993306,
+        "mean": 0.027510416666746095
+      }
+    },
+    "settledSeconds": 29.65,
+    "pond": {
+      "before": 3,
+      "after": 3
+    }
+  }
+}

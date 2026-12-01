@@ -94,7 +94,22 @@ export const NS_PER_CELL: Readonly<Record<AutomatonFamily, number>> = {
 export const LOAD_BUDGET_MS = 2.0;
 
 /** Family-specific parameter limits: validated without clamping by `validateAutomaton`, safely repaired by `repairAutomata`. */
-export const FLOW_LIMITS = { gravity: [0.5, 20] as const, damp: [0.5, 0.999] as const, level: [-32, 64] as const, maxDepth: 32, maxSources: 8, maxWalls: 16 };
+export const FLOW_LIMITS = { gravity: [0.5, 20] as const, damp: [0.5, 0.999] as const, level: [-32, 64] as const, seep: [0, 4] as const, maxDepth: 32, stableDepth: 12, maxSources: 8, maxWalls: 16 };
+/**
+ * The springs of the draft (T483, A1 of T459 § 5.2): a share a second of the gap between a cell's surface and the level it keeps (the
+ * world's water as its places draw it, `FlowField.rest`) that its springs give where it is lower and the ground takes where it is higher.
+ * Only cells that have a level to keep: the world's water binds it, any other `flow` none.
+ */
+export const DEFAULT_SEEP = 1;
+/**
+ * Sleep (T483, § 5.2): a field is stepped by blocks of `FLOW_BLOCK` cells a side; a block in which no cell's water moved more than `depth` tiles (the springs' too) and
+ * no pipe carried more than `flux` tiles³ a second sleeps, with its neighbours,
+ * until something wakes it (a flow from beside it, a dig, a source added). A deterministic function of the field: the same steps, the same
+ * sleep. A lake at rest costs nothing, a river its length.
+ */
+/** Cells a side of a block of sleep (T483): sixteen, so that a cell's block is a shift of its coordinates. */
+export const FLOW_BLOCK = 16;
+export const FLOW_SLEEP = { depth: 1e-5, flux: 1e-4 } as const;
 export const WIND_LIMITS = { tau: [0.52, 2] as const, inflow: 0.08, maxSpeed: 0.12, layerHeight: [0, 32] as const, maxObstacles: 16 };
 /**
  * How the prevailing wind turns with the world's time (T484, T459 § 5.3): a slow function of the day and the seed, as the light is, never of
@@ -139,6 +154,8 @@ export interface FlowSpec extends AutomatonBase {
   walls?: string[];
   /** Constant surface level of source tiles (tiles); defaults to the world's sea level when omitted. */
   level?: number;
+  /** How fast the springs of the draft keep the world's water at its level (T483): a share a second, 0..4, `DEFAULT_SEEP` when omitted. */
+  seep?: number;
 }
 
 export interface WindSpec extends AutomatonBase {
@@ -227,6 +244,13 @@ export interface AutomataWorld {
   seaLevel(): number;
   /** The world's time in days (its time over the seconds of its day, T484): what turns the prevailing wind. 0 when absent. */
   days?(): number;
+  /**
+   * How a cell of a `flow` automaton is bound from the world (T483): the world's water says its bed, its water, the level its springs keep,
+   * the sea and what it does not flow into, from its places' plans; undefined for any other automaton, which binds from `groundAt`.
+   */
+  flowCell?(id: string, col: number, row: number): FlowCell | undefined;
+  /** A pass that binds many cells begins (true) or ends (false) (T483): the world may keep what it reads once a place meanwhile. */
+  flowBinding?(on: boolean): void;
 }
 
 /** Active rectangular window of one automaton in cell coordinates. */
@@ -302,9 +326,21 @@ export function refCellsOf(spec: Pick<AutomatonSpec, 'family' | 'cell'>): number
   return Math.round(REF_WINDOW.tiles / (c * c));
 }
 
+/**
+ * The stable step of a `flow` (T483, T459 § 1.5): a wave crosses at most half a cell a step, `0.5 × cell / √(g × h)`, over the deepest
+ * water the world's fields hold (`FLOW_LIMITS.stableDepth` tiles: the true relief's seabed and the digs under it). A step of the automaton is
+ * this many substeps of `1 / (hz × n)` seconds: one at the defaults of D3 (two cells a tile side, 60 Hz, gravity 9.8), more where a
+ * stronger gravity or a slower pace asks for them, and the load counts them. From the spec alone: never from the water there is now.
+ */
+export function flowSubsteps(spec: Pick<FlowSpec, 'family' | 'cell' | 'hz' | 'gravity'>): number {
+  const g = spec.gravity ?? 9.8;
+  const stable = (0.5 * cellOf(spec)) / Math.sqrt(g * FLOW_LIMITS.stableDepth);
+  return Math.max(1, Math.ceil(1 / hzOf(spec) / stable - 1e-9));
+}
+
 /** Deterministic static load of one automaton in ms per 60 Hz tick (never wall-clock measured at runtime). */
 export function automatonLoadMs(spec: AutomatonSpec): number {
-  const stepsMult = spec.family === 'rules' ? (spec.steps ?? 1) : 1;
+  const stepsMult = spec.family === 'rules' ? (spec.steps ?? 1) : spec.family === 'flow' ? flowSubsteps(spec) : 1;
   return (refCellsOf(spec) * hzOf(spec) * stepsMult * NS_PER_CELL[spec.family]) / (1_000_000 * TICK_HZ);
 }
 
@@ -554,6 +590,11 @@ export function validateAutomaton(raw: unknown, opts: ValidateOptions = {}): { o
         reasons.push(`flow.level deve stare tra ${FLOW_LIMITS.level[0]} e ${FLOW_LIMITS.level[1]}`);
       } else out.level = round4(r.level);
     }
+    if (r.seep !== undefined) {
+      if (!finite(r.seep) || r.seep < FLOW_LIMITS.seep[0] || r.seep > FLOW_LIMITS.seep[1]) {
+        reasons.push(`flow.seep deve stare tra ${FLOW_LIMITS.seep[0]} e ${FLOW_LIMITS.seep[1]}`);
+      } else out.seep = round4(r.seep);
+    }
     const sources = checkTileList(r.sources, FLOW_LIMITS.maxSources, 'flow.sources', opts.palette, reasons);
     if (sources) out.sources = sources;
     const walls = checkTileList(r.walls, FLOW_LIMITS.maxWalls, 'flow.walls', opts.palette, reasons);
@@ -701,7 +742,10 @@ export function validateAutomaton(raw: unknown, opts: ValidateOptions = {}): { o
     }
     const load = totalLoadMs(next);
     if (load > LOAD_BUDGET_MS + 1e-9) {
-      reasons.push(`carico totale ${load.toFixed(2)} ms/tick supera il bilancio di ${LOAD_BUDGET_MS.toFixed(2)} ms/tick (abbassa hz, usa una cella più larga o togli un automa)`);
+      // The stable step (T483): a stronger gravity or a slower pace asks for more substeps, and the load counts them.
+      const sub = spec.family === 'flow' ? flowSubsteps(spec) : 1;
+      const why = sub > 1 ? `; il passo stabile di ${spec.id} chiede ${sub} sottopassi a passo (gravità più bassa o hz più alti)` : '';
+      reasons.push(`carico totale ${load.toFixed(2)} ms/tick supera il bilancio di ${LOAD_BUDGET_MS.toFixed(2)} ms/tick (abbassa hz, usa una cella più larga o togli un automa${why})`);
     }
     if (reasons.length) return { ok: false, reasons };
   }
@@ -773,9 +817,38 @@ export function repairAutomata(raw: unknown): AutomatonSpec[] {
 
 // --- Family 1: Virtual pipes (`flow`) ------------------------------------------------------------------------------------------------
 
+/** How the world binds one cell of its water (T483, `AutomataWorld.flowCell`): in tiles. */
+export interface FlowCell {
+  /** The bed (tiles): the ground, or the bottom under the water. */
+  bed: number;
+  /** The water over it (tiles). */
+  depth: number;
+  /** The surface its springs keep (tiles): the world's water as its places draw it; none for land and for water that has flowed there. */
+  rest?: number;
+  /** The open sea: its surface stays at the field's `level`. */
+  source?: boolean;
+  /** Nothing flows here: lava, the void, a place not planned yet. */
+  wall?: boolean;
+  /** The tile's code, for the spec's `walls` and `sources` (read from the world when not said). */
+  code?: string;
+  /**
+   * The sides of the tile water does not cross (T483, the cascades between two places of the true relief, ADR-0258): bits of `SHUT`. A pipe
+   * is shut when either of its two cells says so.
+   */
+  shut?: number;
+}
+
+/** The sides of a tile or a cell (T483): east, south, west, north. */
+export const SHUT = { e: 1, s: 2, w: 4, n: 8 } as const;
+
 /**
  * Virtual-pipe shallow-water automaton (O'Brien & Hodgins 1995; Mei, Decaudin & Hu 2007).
  * Float32 storage, IEEE arithmetic only, no Math.sin, no clock: deterministic across JS engines.
+ *
+ * Stepped by blocks of `FLOW_BLOCK` cells a side (T483): a block runs while something moves in it or beside it, and sleeps when it is still
+ * (`FLOW_SLEEP`); a block's pipes are zero while it sleeps, so a block beside the ones that run only takes what they give it, and the
+ * quantity is the same as if every block ran. Where the world binds a level to keep (`rest`, the world's water as its places draw it), its
+ * springs give and its ground takes `seep` of the gap a second.
  */
 export class FlowField {
   readonly n: number;
@@ -787,11 +860,30 @@ export class FlowField {
   readonly fy1: Float32Array;
   readonly source: Uint8Array;
   readonly wall: Uint8Array;
+  /** The surface each cell keeps (tiles, T483), NaN where none. */
+  readonly rest: Float32Array;
+  /** The sides of each cell water does not cross (T483, bits of `SHUT`). */
+  readonly shut: Uint8Array;
+  /** True when at least one cell has a side shut. */
+  hasShut = false;
   /** True when at least one cell in `wall` is 1; avoids per-neighbour wall loads in the common wall-less case. */
   hasWalls = false;
+  /** True when at least one cell keeps a level (T483): only then the springs run. */
+  hasRest = false;
   level: number;
   readonly gravity: number;
   readonly damp: number;
+  /** How fast the springs keep `rest` (T483): a share of the gap a second. */
+  readonly seep: number;
+  /** Blocks across and down (T483). */
+  readonly bw: number;
+  readonly bh: number;
+  /** Per block: it moved in the last step, or something woke it; it runs, with its neighbours, in the next. */
+  readonly awake: Uint8Array;
+  /** Per block: something moved in it since what reads the field last cleared it (the kernel's water, T483). */
+  readonly dirty: Uint8Array;
+  private readonly run: Uint8Array;
+  private readonly touch: Uint8Array;
 
   constructor(
     readonly ox: number,
@@ -799,7 +891,7 @@ export class FlowField {
     readonly W: number,
     readonly H: number,
     readonly cell: CellSize,
-    opts: { gravity?: number; damp?: number; level?: number } = {},
+    opts: { gravity?: number; damp?: number; level?: number; seep?: number } = {},
   ) {
     this.n = W * H;
     this.bed = new Float32Array(this.n);
@@ -810,9 +902,19 @@ export class FlowField {
     this.fy1 = new Float32Array(this.n);
     this.source = new Uint8Array(this.n);
     this.wall = new Uint8Array(this.n);
+    this.rest = new Float32Array(this.n).fill(NaN);
+    this.shut = new Uint8Array(this.n);
     this.gravity = opts.gravity ?? 9.8;
     this.damp = opts.damp ?? 0.995;
     this.level = opts.level ?? 0;
+    this.seep = opts.seep ?? DEFAULT_SEEP;
+    this.bw = Math.ceil(W / FLOW_BLOCK);
+    this.bh = Math.ceil(H / FLOW_BLOCK);
+    const blocks = this.bw * this.bh;
+    this.awake = new Uint8Array(blocks).fill(1);
+    this.dirty = new Uint8Array(blocks).fill(1);
+    this.run = new Uint8Array(blocks);
+    this.touch = new Uint8Array(blocks);
   }
 
   /** Largest stable time step for a wave over `maxDepth` tiles: crosses at most half a cell. */
@@ -820,111 +922,211 @@ export class FlowField {
     return (0.5 * this.cell) / Math.sqrt(this.gravity * Math.max(0.01, maxDepth));
   }
 
+  /** The block of a cell. */
+  blockOf(x: number, y: number): number {
+    return Math.floor(y / FLOW_BLOCK) * this.bw + Math.floor(x / FLOW_BLOCK);
+  }
+
+  /** Something changed at a cell (a dig, a source, the world): its block runs again, with its neighbours. */
+  wake(x: number, y: number): void {
+    if (x >= 0 && y >= 0 && x < this.W && y < this.H) this.awake[this.blockOf(x, y)] = 1;
+  }
+
+  /** Every block runs in the next step. */
+  wakeAll(): void {
+    this.awake.fill(1);
+  }
+
+  /** Whether any block is awake: something still moves. */
+  get moving(): boolean {
+    for (let b = 0; b < this.awake.length; b++) if (this.awake[b]) return true;
+    return false;
+  }
+
+  /** `out` = `from` and its eight neighbouring blocks; true when any. */
+  private dilate(from: Uint8Array, out: Uint8Array): boolean {
+    const { bw, bh } = this;
+    out.fill(0);
+    let any = false;
+    for (let by = 0; by < bh; by++)
+      for (let bx = 0; bx < bw; bx++) {
+        if (!from[by * bw + bx]) continue;
+        any = true;
+        const y0 = by > 0 ? by - 1 : 0, y1 = by + 1 < bh ? by + 1 : bh - 1;
+        const x0 = bx > 0 ? bx - 1 : 0, x1 = bx + 1 < bw ? bx + 1 : bw - 1;
+        for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) out[y * bw + x] = 1;
+      }
+    return any;
+  }
+
   step(dt: number): void {
-    const { W, H, bed, depth, fx0, fx1, fy0, fy1, source, wall, damp } = this;
+    const { W, H, bw, run, touch, awake } = this;
+    if (!this.dilate(awake, run)) return;
+    this.dilate(run, touch);
     const k = dt * this.gravity * this.cell;
+    awake.fill(0);
+    // The pipes of the blocks that run; then the water of those and of the blocks beside them, which only take what they are given. Row by
+    // row, over the spans of consecutive blocks that do (the whole row when every block runs).
+    const masked = this.hasWalls || this.hasShut;
+    for (let y = 0; y < H; y++) {
+      const brow = (y >> 4) * bw;
+      for (let x = 0; x < W; ) {
+        if (!run[brow + (x >> 4)]) {
+          x = ((x >> 4) + 1) << 4;
+          continue;
+        }
+        let end = ((x >> 4) + 1) << 4;
+        while (end < W && run[brow + (end >> 4)]) end += FLOW_BLOCK;
+        if (end > W) end = W;
+        if (masked) this.fluxesMasked(y, x, end, dt, k, brow);
+        else this.fluxes(y, x, end, dt, k, brow);
+        x = end;
+      }
+    }
+    for (let y = 0; y < H; y++) {
+      const brow = (y >> 4) * bw;
+      for (let x = 0; x < W; ) {
+        if (!touch[brow + (x >> 4)]) {
+          x = ((x >> 4) + 1) << 4;
+          continue;
+        }
+        let end = ((x >> 4) + 1) << 4;
+        while (end < W && touch[brow + (end >> 4)]) end += FLOW_BLOCK;
+        if (end > W) end = W;
+        this.depths(y, x, end, dt, brow);
+        x = end;
+      }
+    }
+    // A block that will not run in the next step sleeps with its pipes at zero: nothing it would carry is lost, it was still.
+    this.dilate(awake, touch);
+    for (let b = 0; b < run.length; b++) if (run[b] && !touch[b]) this.still(b);
+  }
+
+  /** The pipes of a row's cells `x0..x1` (no walls, no shut sides); a block where one carries more than `FLOW_SLEEP.flux` stays awake. */
+  private fluxes(y: number, x0: number, x1: number, dt: number, k: number, brow: number): void {
+    const { W, H, bed, depth, fx0, fx1, fy0, fy1, damp, awake, dirty } = this;
     const area = this.cell * this.cell;
-    const invArea = 1 / area;
+    const row = y * W;
+    const up = y > 0, down = y + 1 < H;
+    for (let x = x0; x < x1; x++) {
+      const i = row + x;
+      const h = bed[i]! + depth[i]!;
+      let a = x + 1 < W ? fx0[i]! * damp + k * (h - bed[i + 1]! - depth[i + 1]!) : 0;
+      let b = x > 0 ? fx1[i]! * damp + k * (h - bed[i - 1]! - depth[i - 1]!) : 0;
+      let c = down ? fy0[i]! * damp + k * (h - bed[i + W]! - depth[i + W]!) : 0;
+      let d = up ? fy1[i]! * damp + k * (h - bed[i - W]! - depth[i - W]!) : 0;
+      if (a < 0) a = 0;
+      if (b < 0) b = 0;
+      if (c < 0) c = 0;
+      if (d < 0) d = 0;
+      let sum = a + b + c + d;
+      const have = depth[i]! * area;
+      if (sum * dt > have && sum > 0) {
+        const s = have / (sum * dt);
+        a *= s;
+        b *= s;
+        c *= s;
+        d *= s;
+        sum *= s;
+      }
+      fx0[i] = a;
+      fx1[i] = b;
+      fy0[i] = c;
+      fy1[i] = d;
+      if (sum > FLOW_SLEEP.flux) awake[brow + (x >> 4)] = dirty[brow + (x >> 4)] = 1;
+    }
+  }
+
+  /** As `fluxes`, where the field has walls or shut sides (the cascades). */
+  private fluxesMasked(y: number, x0: number, x1: number, dt: number, k: number, brow: number): void {
+    const { W, H, bed, depth, fx0, fx1, fy0, fy1, wall, shut, damp, awake, dirty } = this;
+    const area = this.cell * this.cell;
+    const row = y * W;
+    for (let x = x0; x < x1; x++) {
+      const i = row + x;
+      if (wall[i]) {
+        fx0[i] = 0;
+        fx1[i] = 0;
+        fy0[i] = 0;
+        fy1[i] = 0;
+        continue;
+      }
+      const h = bed[i]! + depth[i]!;
+      const sh = shut[i]!;
+      let a = x + 1 < W && !wall[i + 1] && !(sh & 1 || shut[i + 1]! & 4) ? fx0[i]! * damp + k * (h - bed[i + 1]! - depth[i + 1]!) : 0;
+      let b = x > 0 && !wall[i - 1] && !(sh & 4 || shut[i - 1]! & 1) ? fx1[i]! * damp + k * (h - bed[i - 1]! - depth[i - 1]!) : 0;
+      let c = y + 1 < H && !wall[i + W] && !(sh & 2 || shut[i + W]! & 8) ? fy0[i]! * damp + k * (h - bed[i + W]! - depth[i + W]!) : 0;
+      let d = y > 0 && !wall[i - W] && !(sh & 8 || shut[i - W]! & 2) ? fy1[i]! * damp + k * (h - bed[i - W]! - depth[i - W]!) : 0;
+      if (a < 0) a = 0;
+      if (b < 0) b = 0;
+      if (c < 0) c = 0;
+      if (d < 0) d = 0;
+      let sum = a + b + c + d;
+      const have = depth[i]! * area;
+      if (sum * dt > have && sum > 0) {
+        const s = have / (sum * dt);
+        a *= s;
+        b *= s;
+        c *= s;
+        d *= s;
+        sum *= s;
+      }
+      fx0[i] = a;
+      fx1[i] = b;
+      fy0[i] = c;
+      fy1[i] = d;
+      if (sum > FLOW_SLEEP.flux) awake[brow + (x >> 4)] = dirty[brow + (x >> 4)] = 1;
+    }
+  }
+
+  /** The water of a row's cells `x0..x1`, and the springs; a block where one moved more than `FLOW_SLEEP.depth` stays awake. */
+  private depths(y: number, x0: number, x1: number, dt: number, brow: number): void {
+    const { W, H, bed, depth, fx0, fx1, fy0, fy1, source, wall, rest, awake, dirty } = this;
+    const walled = this.hasWalls;
+    const seeps = this.hasRest && this.seep > 0;
+    const ks = Math.min(1, this.seep * dt);
+    const kf = dt / (this.cell * this.cell);
     const maxD = FLOW_LIMITS.maxDepth;
-    if (!this.hasWalls) {
-      for (let y = 0; y < H; y++) {
-        const row = y * W;
-        for (let x = 0; x < W; x++) {
-          const i = row + x;
-          const h = bed[i]! + depth[i]!;
-          let a = x + 1 < W ? fx0[i]! * damp + k * (h - bed[i + 1]! - depth[i + 1]!) : 0;
-          let b = x > 0 ? fx1[i]! * damp + k * (h - bed[i - 1]! - depth[i - 1]!) : 0;
-          let c = y + 1 < H ? fy0[i]! * damp + k * (h - bed[i + W]! - depth[i + W]!) : 0;
-          let d = y > 0 ? fy1[i]! * damp + k * (h - bed[i - W]! - depth[i - W]!) : 0;
-          if (a < 0) a = 0;
-          if (b < 0) b = 0;
-          if (c < 0) c = 0;
-          if (d < 0) d = 0;
-          const out = (a + b + c + d) * dt;
-          const have = depth[i]! * area;
-          if (out > have && out > 0) {
-            const s = have / out;
-            a *= s;
-            b *= s;
-            c *= s;
-            d *= s;
-          }
-          fx0[i] = a;
-          fx1[i] = b;
-          fy0[i] = c;
-          fy1[i] = d;
+    const level = this.level;
+    const row = y * W;
+    const up = y > 0, down = y + 1 < H;
+    for (let x = x0; x < x1; x++) {
+      const i = row + x;
+      if (walled && wall[i]) {
+        depth[i] = 0;
+        continue;
+      }
+      const before = depth[i]!;
+      let next: number;
+      if (source[i]) next = level - bed[i]!;
+      else {
+        const inflow = (x > 0 ? fx0[i - 1]! : 0) + (x + 1 < W ? fx1[i + 1]! : 0) + (up ? fy0[i - W]! : 0) + (down ? fy1[i + W]! : 0);
+        next = before + kf * (inflow - fx0[i]! - fx1[i]! - fy0[i]! - fy1[i]!);
+        // The springs of the draft (T483): what the place draws, kept.
+        if (seeps) {
+          const r = rest[i]!;
+          if (r === r) next += ks * (r - bed[i]! - next);
         }
       }
-      for (let y = 0; y < H; y++) {
-        const row = y * W;
-        for (let x = 0; x < W; x++) {
-          const i = row + x;
-          if (source[i]) {
-            const d = this.level - bed[i]!;
-            depth[i] = d > 0 ? (d < maxD ? d : maxD) : 0;
-            continue;
-          }
-          const inflow = (x > 0 ? fx0[i - 1]! : 0) + (x + 1 < W ? fx1[i + 1]! : 0) + (y > 0 ? fy0[i - W]! : 0) + (y + 1 < H ? fy1[i + W]! : 0);
-          const outflow = fx0[i]! + fx1[i]! + fy0[i]! + fy1[i]!;
-          const next = depth[i]! + dt * (inflow - outflow) * invArea;
-          depth[i] = next > 0 ? (next < maxD ? next : maxD) : 0;
-        }
-      }
-      return;
+      next = next > 0 ? (next < maxD ? next : maxD) : 0;
+      depth[i] = next;
+      const moves = next - before;
+      if (moves > FLOW_SLEEP.depth || moves < -FLOW_SLEEP.depth) awake[brow + (x >> 4)] = dirty[brow + (x >> 4)] = 1;
     }
-    for (let y = 0; y < H; y++) {
+  }
+
+  /** A block falls asleep: its pipes go to zero. */
+  private still(b: number): void {
+    const { W, H, fx0, fx1, fy0, fy1 } = this;
+    const bx = b % this.bw, by = (b - bx) / this.bw;
+    const x0 = bx * FLOW_BLOCK, y0 = by * FLOW_BLOCK;
+    const x1 = Math.min(W, x0 + FLOW_BLOCK), y1 = Math.min(H, y0 + FLOW_BLOCK);
+    for (let y = y0; y < y1; y++) {
       const row = y * W;
-      for (let x = 0; x < W; x++) {
-        const i = row + x;
-        if (wall[i]) {
-          fx0[i] = 0;
-          fx1[i] = 0;
-          fy0[i] = 0;
-          fy1[i] = 0;
-          continue;
-        }
-        const h = bed[i]! + depth[i]!;
-        let a = x + 1 < W && !wall[i + 1] ? fx0[i]! * damp + k * (h - bed[i + 1]! - depth[i + 1]!) : 0;
-        let b = x > 0 && !wall[i - 1] ? fx1[i]! * damp + k * (h - bed[i - 1]! - depth[i - 1]!) : 0;
-        let c = y + 1 < H && !wall[i + W] ? fy0[i]! * damp + k * (h - bed[i + W]! - depth[i + W]!) : 0;
-        let d = y > 0 && !wall[i - W] ? fy1[i]! * damp + k * (h - bed[i - W]! - depth[i - W]!) : 0;
-        if (a < 0) a = 0;
-        if (b < 0) b = 0;
-        if (c < 0) c = 0;
-        if (d < 0) d = 0;
-        const out = (a + b + c + d) * dt;
-        const have = depth[i]! * area;
-        if (out > have && out > 0) {
-          const s = have / out;
-          a *= s;
-          b *= s;
-          c *= s;
-          d *= s;
-        }
-        fx0[i] = a;
-        fx1[i] = b;
-        fy0[i] = c;
-        fy1[i] = d;
-      }
-    }
-    for (let y = 0; y < H; y++) {
-      const row = y * W;
-      for (let x = 0; x < W; x++) {
-        const i = row + x;
-        if (wall[i]) {
-          depth[i] = 0;
-          continue;
-        }
-        if (source[i]) {
-          const d = this.level - bed[i]!;
-          depth[i] = d > 0 ? (d < maxD ? d : maxD) : 0;
-          continue;
-        }
-        const inflow = (x > 0 ? fx0[i - 1]! : 0) + (x + 1 < W ? fx1[i + 1]! : 0) + (y > 0 ? fy0[i - W]! : 0) + (y + 1 < H ? fy1[i + W]! : 0);
-        const outflow = fx0[i]! + fx1[i]! + fy0[i]! + fy1[i]!;
-        const next = depth[i]! + dt * (inflow - outflow) * invArea;
-        depth[i] = next > 0 ? (next < maxD ? next : maxD) : 0;
-      }
+      fx0.fill(0, row + x0, row + x1);
+      fx1.fill(0, row + x0, row + x1);
+      fy0.fill(0, row + x0, row + x1);
+      fy1.fill(0, row + x0, row + x1);
     }
   }
 
@@ -951,6 +1153,17 @@ export class FlowField {
     const next = Math.min(FLOW_LIMITS.maxDepth, Math.max(0, this.depth[i]! + delta));
     if (next === this.depth[i]) return false;
     this.depth[i] = next;
+    this.wake(x, y);
+    return true;
+  }
+
+  /** The bed of a cell moves by `delta` tiles (a dig, T483): its water stays on it and flows from there. */
+  moveBed(x: number, y: number, delta: number): boolean {
+    const i = y * this.W + x;
+    if (!Number.isFinite(delta) || delta === 0 || this.wall[i]) return false;
+    this.bed[i] = this.bed[i]! + delta;
+    if (this.source[i]) this.depth[i] = Math.min(FLOW_LIMITS.maxDepth, Math.max(0, this.level - this.bed[i]!));
+    this.wake(x, y);
     return true;
   }
 
@@ -961,8 +1174,12 @@ export class FlowField {
     return v * this.cell * this.cell;
   }
 
-  /** Copies overlapping cells from a previous window when the loaded area shifts. */
-  copyFrom(prev: FlowField): void {
+  /**
+   * Copies overlapping cells from a previous window when the loaded area shifts. With `copied` (T483) everything of a cell comes along
+   * (its bed, what it keeps, whether it is a source or a wall, its water and its pipes) and the cell is marked, so the world binds only the
+   * cells that are new; without, only the water and the pipes of the cells that are not walls in either.
+   */
+  copyFrom(prev: FlowField, copied?: Uint8Array): void {
     const x0 = Math.max(this.ox, prev.ox), x1 = Math.min(this.ox + this.W, prev.ox + prev.W);
     const y0 = Math.max(this.oy, prev.oy), y1 = Math.min(this.oy + this.H, prev.oy + prev.H);
     for (let wy = y0; wy < y1; wy++) {
@@ -971,7 +1188,17 @@ export class FlowField {
       for (let wx = x0; wx < x1; wx++) {
         const di = dstRow + (wx - this.ox);
         const si = srcRow + (wx - prev.ox);
-        if (this.wall[di] || prev.wall[si]) continue;
+        if (copied) {
+          this.bed[di] = prev.bed[si]!;
+          this.rest[di] = prev.rest[si]!;
+          this.source[di] = prev.source[si]!;
+          this.wall[di] = prev.wall[si]!;
+          this.shut[di] = prev.shut[si]!;
+          if (prev.wall[si]) this.hasWalls = true;
+          if (prev.shut[si]) this.hasShut = true;
+          if (prev.rest[si] === prev.rest[si]) this.hasRest = true;
+          copied[di] = 1;
+        } else if (this.wall[di] || prev.wall[si]) continue;
         this.depth[di] = prev.depth[si]!;
         this.fx0[di] = prev.fx0[si]!;
         this.fx1[di] = prev.fx1[si]!;
@@ -1576,6 +1803,8 @@ interface AutomatonRuntime {
   accum: number;
   /** Total steps executed by this automaton. */
   steps: number;
+  /** The substeps of a `flow` step (T483, `flowSubsteps`): 1 for every other family. */
+  sub: number;
   windows: AnyField[];
   /** Per-tick `world.field_add` write tracking (V-048). */
   tickCalls: number;
@@ -1626,6 +1855,7 @@ export class AutomataEngine {
           hz: hzOf(spec),
           accum: 0,
           steps: 0,
+          sub: spec.family === 'flow' ? flowSubsteps(spec) : 1,
           windows: [],
           tickCalls: 0,
           tickTotal: 0,
@@ -1676,6 +1906,15 @@ export class AutomataEngine {
     this.lastChunkSig = sig;
     const boxes = clusterChunks(sorted);
     const S = this.world.chunkSize;
+    this.world.flowBinding?.(true);
+    try {
+      this.syncRuntimes(boxes, S);
+    } finally {
+      this.world.flowBinding?.(false);
+    }
+  }
+
+  private syncRuntimes(boxes: ChunkBox[], S: number): void {
     for (const rt of this.list) {
       const nextWindows: AnyField[] = [];
       for (let wi = 0; wi < boxes.length; wi++) {
@@ -1686,18 +1925,29 @@ export class AutomataEngine {
           continue;
         }
         const field = this.createField(rt, win, wi);
-        this.bindTerrain(rt, field);
-        for (const old of rt.windows) (field as FlowField).copyFrom(old as never);
+        if (field instanceof FlowField) {
+          // The water (T483): what the window had comes along whole, the world binds only what is new.
+          const copied = new Uint8Array(field.n);
+          for (const old of rt.windows) field.copyFrom(old as FlowField, copied);
+          this.bindTerrain(rt, field, copied);
+        } else {
+          this.bindTerrain(rt, field);
+          for (const old of rt.windows) (field as { copyFrom(prev: never): void }).copyFrom(old as never);
+        }
         nextWindows.push(field);
       }
       rt.windows = nextWindows;
     }
   }
 
-  /** Updates static terrain bindings (bed, walls, sources, obstacles) for the cells covering tile `(col, row)`. */
-  refreshTile(col: number, row: number): void {
+  /**
+   * Updates static terrain bindings (bed, walls, sources, obstacles) for the cells covering tile `(col, row)`; never of the automaton `skip`
+   * (the world's water, whose tiles it changes itself, T483).
+   */
+  refreshTile(col: number, row: number, skip?: string): void {
     if (!this.list.length) return;
     for (const rt of this.list) {
+      if (rt.spec.id === skip) continue;
       const c = rt.cell;
       const cx0 = Math.floor(col / c), cx1 = Math.ceil((col + 1) / c) - 1;
       const cy0 = Math.floor(row / c), cy1 = Math.ceil((row + 1) / c) - 1;
@@ -1705,10 +1955,102 @@ export class AutomataEngine {
         const x0 = Math.max(0, cx0 - f.ox), x1 = Math.min(f.W - 1, cx1 - f.ox);
         const y0 = Math.max(0, cy0 - f.oy), y1 = Math.min(f.H - 1, cy1 - f.oy);
         for (let y = y0; y <= y1; y++) {
-          for (let x = x0; x <= x1; x++) this.bindCell(rt, f, x, y, false);
+          for (let x = x0; x <= x1; x++) {
+            // A tile of the world's water changed by the world (T483): bound whole again, as its plan has it now.
+            this.bindCell(rt, f, x, y, f instanceof FlowField);
+            if (f instanceof FlowField) f.wake(x, y);
+          }
         }
       }
     }
+    this.bound.clear();
+  }
+
+  /**
+   * The levels the springs of the world's water keep (T483), read again from the world for every cell that keeps one: what a place draws can
+   * change when the places around it come or go (a body of water found beyond it). A cell whose level changed is woken.
+   */
+  refreshRest(id: string): void {
+    const rt = this.byId.get(id);
+    if (!rt || rt.spec.family !== 'flow' || !this.world.flowCell) return;
+    this.syncWindow();
+    this.world.flowBinding?.(true);
+    try {
+      this.restOf(rt, id);
+    } finally {
+      this.world.flowBinding?.(false);
+    }
+  }
+
+  private restOf(rt: AutomatonRuntime, id: string): void {
+    for (const f of rt.windows as FlowField[]) {
+      if (!f.hasRest) continue;
+      for (let ly = 0; ly < f.H; ly++)
+        for (let lx = 0; lx < f.W; lx++) {
+          const i = ly * f.W + lx;
+          const r = f.rest[i]!;
+          if (r !== r) continue;
+          const col = Math.floor((f.ox + lx + 0.5) * f.cell), row = Math.floor((f.oy + ly + 0.5) * f.cell);
+          const next = this.flowCellAt(id, col, row)?.rest;
+          if (typeof next === 'number' && Number.isFinite(next) && Math.fround(next) !== r) {
+            f.rest[i] = next;
+            f.wake(lx, ly);
+          }
+        }
+    }
+    this.bound.clear();
+  }
+
+  /**
+   * A place in the window got its plan (T483): its tiles are bound again, the water's whole (its bed, its water, what its springs keep, from
+   * the plan) and woken, the other automata as `refreshTile` binds them.
+   */
+  refreshArea(col0: number, row0: number, w: number, h: number): void {
+    if (!this.list.length || !(w > 0) || !(h > 0)) return;
+    this.syncWindow();
+    this.world.flowBinding?.(true);
+    try {
+      this.refreshRuntimes(col0, row0, w, h);
+    } finally {
+      this.world.flowBinding?.(false);
+    }
+  }
+
+  private refreshRuntimes(col0: number, row0: number, w: number, h: number): void {
+    for (const rt of this.list) {
+      const c = rt.cell;
+      const cx0 = Math.floor(col0 / c), cx1 = Math.ceil((col0 + w) / c) - 1;
+      const cy0 = Math.floor(row0 / c), cy1 = Math.ceil((row0 + h) / c) - 1;
+      for (const f of rt.windows) {
+        const x0 = Math.max(0, cx0 - f.ox), x1 = Math.min(f.W - 1, cx1 - f.ox);
+        const y0 = Math.max(0, cy0 - f.oy), y1 = Math.min(f.H - 1, cy1 - f.oy);
+        const flow = f instanceof FlowField;
+        for (let y = y0; y <= y1; y++)
+          for (let x = x0; x <= x1; x++) {
+            this.bindCell(rt, f, x, y, flow);
+            if (flow) (f as FlowField).wake(x, y);
+          }
+      }
+      this.bound.clear();
+    }
+  }
+
+  /**
+   * The ground of tile `(col, row)` moved by `delta` tiles under the `flow` automaton `id` (a dig, T483): the bed of its cells moves, their
+   * water stays on it and flows from there. False when the tile is outside its windows.
+   */
+  moveBed(id: string, col: number, row: number, delta: number): boolean {
+    const rt = this.byId.get(id);
+    if (!rt || rt.spec.family !== 'flow' || !Number.isFinite(delta) || !delta) return false;
+    this.syncWindow();
+    const c = rt.cell;
+    let moved = false;
+    for (const f of rt.windows as FlowField[]) {
+      const x0 = Math.max(0, Math.floor(col / c) - f.ox), x1 = Math.min(f.W - 1, Math.ceil((col + 1) / c) - 1 - f.ox);
+      const y0 = Math.max(0, Math.floor(row / c) - f.oy), y1 = Math.min(f.H - 1, Math.ceil((row + 1) / c) - 1 - f.oy);
+      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (f.moveBed(x, y, delta)) moved = true;
+    }
+    return moved;
   }
 
   /**
@@ -1885,7 +2227,7 @@ export class AutomataEngine {
     const seed = hash32(this.world.seed, rt.index + 1, wi + 1, 48201);
     switch (s.family) {
       case 'flow':
-        return new FlowField(win.ox, win.oy, win.W, win.H, win.cell, { gravity: s.gravity, damp: s.damp, level: s.level ?? this.world.seaLevel() });
+        return new FlowField(win.ox, win.oy, win.W, win.H, win.cell, { gravity: s.gravity, damp: s.damp, level: s.level ?? this.world.seaLevel(), seep: s.seep });
       case 'wind':
         return new WindField(win.ox, win.oy, win.W, win.H, win.cell, { tau: s.tau, prevailing: prevailingAt(this.world.seed, this.world.days?.() ?? 0, s) });
       case 'diffuse':
@@ -1897,18 +2239,45 @@ export class AutomataEngine {
     }
   }
 
-  private bindTerrain(rt: AutomatonRuntime, field: AnyField): void {
+  private bindTerrain(rt: AutomatonRuntime, field: AnyField, copied?: Uint8Array): void {
     for (let y = 0; y < field.H; y++) {
-      for (let x = 0; x < field.W; x++) this.bindCell(rt, field, x, y, true);
+      const row = y * field.W;
+      for (let x = 0; x < field.W; x++) if (!copied?.[row + x]) this.bindCell(rt, field, x, y, true);
     }
+    this.bound.clear();
+  }
+
+  /** What the world said of the tiles bound in one pass (T483), by automaton and tile: the cells of a tile share it. */
+  private bound = new Map<string, Map<number, FlowCell | undefined>>();
+
+  /** What the world says of a tile of the `flow` automaton `id` (T483), once a pass. */
+  private flowCellAt(id: string, col: number, row: number): FlowCell | undefined {
+    let byTile = this.bound.get(id);
+    if (!byTile) this.bound.set(id, (byTile = new Map()));
+    const key = (col + 1_048_576) * 2_097_152 + (row + 1_048_576);
+    let w = byTile.get(key);
+    if (w === undefined && !byTile.has(key)) {
+      w = this.world.flowCell?.(id, col, row);
+      byTile.set(key, w);
+    }
+    return w;
   }
 
   private bindCell(rt: AutomatonRuntime, field: AnyField, lx: number, ly: number, init: boolean): void {
     const s = rt.spec;
     const col = Math.floor((field.ox + lx + 0.5) * field.cell);
     const row = Math.floor((field.oy + ly + 0.5) * field.cell);
-    const code = this.world.tileAt(col, row);
     const i = ly * field.W + lx;
+    if (s.family === 'flow' && this.world.flowCell) {
+      // The world's water (T483): as its places' plans have it.
+      const w = this.flowCellAt(s.id, col, row);
+      if (w) {
+        const code = (s.walls?.length || s.sources?.length) && w.code === undefined ? this.world.tileAt(col, row) : (w.code ?? '');
+        this.bindWater(s, field as FlowField, i, code, w, init);
+        return;
+      }
+    }
+    const code = this.world.tileAt(col, row);
     if (s.family === 'flow') {
       const f = field as FlowField;
       f.bed[i] = this.world.groundAt(col, row);
@@ -1943,11 +2312,52 @@ export class AutomataEngine {
     }
   }
 
+  /**
+   * A cell of the world's water (T483): a wall, the sea at the field's level, or water over its bed with the level its springs keep. A cell
+   * bound again (`init` false: its tile changed) keeps its bed and its water and changes only what flows into it.
+   */
+  private bindWater(s: FlowSpec, f: FlowField, i: number, code: string, w: FlowCell, init: boolean): void {
+    const finiteOr = (v: number | undefined, d: number) => (typeof v === 'number' && Number.isFinite(v) ? v : d);
+    // The sides of the tile that are a cascade, on the cells along them.
+    const sides = typeof w.shut === 'number' ? w.shut & 15 : 0;
+    let cellShut = 0;
+    if (sides) {
+      const lx = i % f.W, ly = (i - lx) / f.W;
+      const cx = f.ox + lx, cy = f.oy + ly, c = f.cell;
+      const col = Math.floor((cx + 0.5) * c), row = Math.floor((cy + 0.5) * c);
+      if (sides & SHUT.e && Math.floor((cx + 1.5) * c) !== col) cellShut |= SHUT.e;
+      if (sides & SHUT.w && Math.floor((cx - 0.5) * c) !== col) cellShut |= SHUT.w;
+      if (sides & SHUT.s && Math.floor((cy + 1.5) * c) !== row) cellShut |= SHUT.s;
+      if (sides & SHUT.n && Math.floor((cy - 0.5) * c) !== row) cellShut |= SHUT.n;
+    }
+    f.shut[i] = cellShut;
+    if (cellShut) f.hasShut = true;
+    const isWall = !!w.wall || !!s.walls?.includes(code);
+    f.wall[i] = isWall ? 1 : 0;
+    if (isWall) {
+      f.hasWalls = true;
+      f.source[i] = 0;
+      f.depth[i] = 0;
+      f.rest[i] = NaN;
+      return;
+    }
+    f.source[i] = w.source || s.sources?.includes(code) ? 1 : 0;
+    if (init) {
+      f.bed[i] = finiteOr(w.bed, 0);
+      f.depth[i] = Math.min(FLOW_LIMITS.maxDepth, Math.max(0, finiteOr(w.depth, 0)));
+      const r = w.rest;
+      f.rest[i] = typeof r === 'number' && Number.isFinite(r) ? r : NaN;
+      if (f.rest[i] === f.rest[i]) f.hasRest = true;
+    }
+    if (f.source[i]) f.depth[i] = Math.min(FLOW_LIMITS.maxDepth, Math.max(0, f.level - f.bed[i]!));
+  }
+
   private stepRuntime(rt: AutomatonRuntime): void {
     const s = rt.spec;
     if (s.family === 'flow') {
-      const dt = 1 / rt.hz;
-      for (const f of rt.windows) (f as FlowField).step(dt);
+      // The stable step (T483): `sub` substeps of a step, as the spec says.
+      const dt = 1 / (rt.hz * rt.sub);
+      for (const f of rt.windows) for (let k = 0; k < rt.sub; k++) (f as FlowField).step(dt);
     } else if (s.family === 'diffuse') {
       const advId = s.advect;
       const advRt = advId ? this.byId.get(advId) : undefined;
