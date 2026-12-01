@@ -27,6 +27,10 @@ import { MockAiModels } from '../src/kernel/ai/mock';
 import { DEFAULT_NATURE } from '../src/kernel/nature';
 import { LEVEL } from '../src/kernel/relief';
 import { standAt } from './cala';
+import { fakeLink } from '../src/session/protocol';
+import { SessionServer } from '../src/session/server';
+import { SessionClient } from '../src/session/client';
+import { ThinClient } from '../src/session/thin';
 
 const DT = 1 / 60;
 
@@ -334,4 +338,52 @@ describe('the world’s water as an automaton (T483)', () => {
     const total = Object.values(rec).reduce((s, w) => s + w[1], 0);
     expect(total).toBeGreaterThan(0);
   }, 60_000);
+
+
+  it('in molti il server fa scorrere l’acqua; il client sottile ha i suoi livelli, lo stagno dov’è disegnato, e nessuna corrente', async () => {
+    const cfg = JSON.parse(bundledFiles['universe.json']);
+    const files = { ...bundledFiles, 'universe.json': JSON.stringify({ ...cfg, rilievo: { mare: 0 }, game: { mode: 'multiplayer', death: 3 }, nature: { ...DEFAULT_NATURE, automata: [{ id: 'water', family: 'flow' }] } }) };
+    const k = await Kernel.boot({ files, store: memoryStore(), ai: new MockAiModels() });
+    const server = new SessionServer(k);
+    const { server: s, client: c } = fakeLink();
+    server.connect(s);
+    const session = new SessionClient(c, { id: 'anna', name: 'Anna' });
+    await session.ready;
+    const mirror = await Kernel.boot({ files: session.files, store: memoryStore(), ai: new MockAiModels(), mirror: true });
+    const thin = new ThinClient(mirror, session);
+    const run = (frames: number) => {
+      for (let i = 0; i < frames; i++) {
+        mirror.tick(DT);
+        thin.frame(DT);
+        server.tick(DT);
+      }
+    };
+    for (let i = 0; i < 200 && !(k.chunks.get('0,0')?.stage === 'planned' && k.chunks.get('1,0')?.stage === 'planned'); i++) {
+      run(1);
+      await new Promise((r) => setTimeout(r, 20));
+    }
+    const S = k.config.chunkSize;
+    expect(k.flowing()).toBe(true);
+    expect(mirror.flowing()).toBe(false);
+    expect(mirror.waterId()).toBe('water');
+    // A pond the world makes (a tile a time, as an effect would), and a hollow dug beside it.
+    const water = Object.keys(k.palette).find((x) => k.palette[x].layer === 'liquid' && k.palette[x].depth === 'shallow')!;
+    for (let r = 5; r < 11; r++) for (const col of [S - 2, S - 1, S, S + 1]) k.setTile(col, r, water);
+    run(10);
+    const before = k.groundAt(S - 1, 7) / LEVEL;
+    const depth = Math.max(...[5, 6, 7, 8, 9, 10].map((r) => k.groundAt(S + 2, r) / LEVEL)) - before + 3;
+    for (let r = 5; r < 11; r++) for (const col of [S + 2, S + 3]) expect(k.dig(col, r, -depth)).toBe(true);
+    const f = () => k.automata.gridsOf('water')[0] as FlowField;
+    for (let n = 0; n < 4000 && f().moving; n++) run(1);
+    expect(f().moving).toBe(false);
+    run(20);
+    // The server's world and the mirror's levels are the same, tile by tile: the pond where it is drawn, the hollow full at its level.
+    for (let r = 5; r < 11; r++)
+      for (const col of [S - 2, S - 1, S, S + 1, S + 2, S + 3]) {
+        expect(mirror.tileAt(col, r), `${col},${r}`).toBe(k.tileAt(col, r));
+        expect(mirror.groundAt(col + 0.5, r + 0.5), `${col},${r}`).toBe(k.groundAt(col + 0.5, r + 0.5));
+      }
+    expect(k.groundAt(S + 3.5, 8.5) / LEVEL).toBe(before);
+    expect(mirror.currentAt(S + 1.5, 7.5)).toBeUndefined();
+  }, 120_000);
 });

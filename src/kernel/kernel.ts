@@ -5142,14 +5142,15 @@ export class Kernel {
   private levelsOf(ch: Chunk): Int16Array {
     const relief = this.relief, sea = this.seaLevel;
     const f = this.worldField;
-    let fresh = !!f && f.relief === relief && f.sea === sea && f.ground === this.groundVersion && f.flowing === this.flowing() && f.tiles.size === this.chunks.size;
+    // The water a place draws lies where it draws it wherever the world's water is an automaton (T483): on the server and in a mirror alike.
+    const flowing = !!this.waterId();
+    let fresh = !!f && f.relief === relief && f.sea === sea && f.ground === this.groundVersion && f.flowing === flowing && f.tiles.size === this.chunks.size;
     if (fresh) for (const c of this.chunks.values()) if (f!.tiles.get(c) !== c.tiles) { fresh = false; break; }
     if (!fresh) {
       const all = [...this.chunks.values()];
       const S = this.config.chunkSize;
       const levels = new Map<Chunk, Int16Array>();
       // The places of the true relief each alone, as their network (T504); those of the hills in one field, as ever (a band apart, T449).
-      const flowing = this.flowing();
       const drawnOf = flowing ? new Map<Chunk, Int16Array>() : undefined;
       for (const keepCliffs of [false, true]) {
         const list = all.filter((c) => relief.hasCliffs(c.cx * S) === keepCliffs);
@@ -5722,10 +5723,13 @@ export class Kernel {
     this.water.rest();
   }
 
-  /** The id of the world's water (T483): its first `flow` automaton, or none (then `water.ts`). */
+  /** The id of the world's water (T483): its first `flow` automaton, or none (then `water.ts`); read once for each list of automata. */
   waterId(): string | undefined {
-    return waterSpecOf(this.config.nature.automata)?.id;
+    const list = this.config.nature.automata;
+    if (this.waterOfList?.list !== list) this.waterOfList = { list, id: waterSpecOf(list)?.id };
+    return this.waterOfList?.id;
   }
+  private waterOfList?: { list: AutomatonSpec[] | undefined; id: string | undefined };
 
   /** Whether the world's water is its automaton (T483): a `flow` declared, the engine on, not a mirror (whose water is the server's). */
   flowing(): boolean {
