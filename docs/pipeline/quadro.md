@@ -3,14 +3,14 @@
 > La fotografia che l'orchestratore riscrive e che chi lo sostituisce legge per prima (`orchestra.md`, punto 7): sotto le 75 righe e i 10 000 caratteri, niente diario.
 > Gli eventi sono in [`orchestrazione.md`](orchestrazione.md).
 
-Aggiornato il 1/12/2026 19:30 CET, epoca 918 (claude). Crediti: vedi `stato`.
+Aggiornato il 1/12/2026 19:45 CET, epoca 919 (claude). Crediti: vedi `stato`.
 
 ## Stato attuale
 
 - **Orchestratore su `claude`** (epoca 913, dopo lo spegnimento delle 18:05; settimana 56 %, 5h 56 %, settimana reset 3/12 16:59 CET). Gemini/agy a 100 % fino all’8/12.
 - **Rigenerazione dal seme (autore 30/11):** generatore **spento dall’autore** (1/12, crediti API Anthropic esauriti: 74,13 $ / 86,01 $ a novembre); **`orichalcum` in errore** (lock già rimosso); **`sidera` in errore** fino alle **05:22 CET** (Genesi fallita); **`aurora` in errore** fino alle **05:24 CET** (Genesi fallita, 0 % speso). Tutti con `--porta <nome>-012`.
 - **Step 44 (MJ, strutture modulari e sottosuolo):** A1, catena M e catena U (incluso `T635` U3b, ADR-0321, `COMPLEX_VERSION` 7) **tutte integrate**. Manca la prova nel browser del sottosuolo dei complessi.
-- **Terreno 3D e copertura (step 45):** C1-C10 e `T604` integrati; **`T481` (immergersi, ADR-0323, kernel 0.13.8, V-055) integrato** e verificato nel browser; `T483` (p4) **ripreso** alle 18:05 (era caduto per un errore di rete, SSL, a metà lavoro su `automata.ts`).
+- **Terreno 3D e copertura (step 45):** C1-C10 e `T604` integrati; **`T481` (immergersi, ADR-0323, kernel 0.13.8, V-055) integrato** e verificato nel browser; **`T483` integrato** (1/12 19:38, l’acqua che scorre come automa `flow`, ADR-0328, kernel portato a **0.13.14** perché 0.13.13 era già di T647; verificato nel browser nel task; mancano fiumi che scendono da soli e la corrente in molti).
 - **Assistente editor (A1-A6, D/T521 chiusa):** `T627` (A2) e **`T626`** (A1, `POST /api/assistant`, **ADR-0322**) integrati; `T628` (A3, allegati) integrato; `T629` (A4) da approvare, `T630`-`T631` a cascata.
 - **Fasi e piattaforma:** Fase I/II in corso (`T510`-`T514` integrati); via diretta Anthropic (`T585`, `T587`) integrata; Fase IV open beta preparata (`T45f` su VM); acqua/spazio (step 37): restano `T444`, `T450`.
 
@@ -39,5 +39,5 @@ Aggiornato il 1/12/2026 19:30 CET, epoca 918 (claude). Crediti: vedi `stato`.
 
 ## Ultime 2 epoche
 
-- **911 (claude):** T645 finito, conflitto all’integrazione → `T647`.
 - **912-913 (claude):** T483 caduto per SSL, pipeline spenta 18:05 e riaccesa; T483 ripreso, T647 sbloccato.
+- **918-919 (claude):** T648 creato (ripresa dopo la rete); T483 integrato, ADR-0327 → 0328, kernel 0.13.14.
