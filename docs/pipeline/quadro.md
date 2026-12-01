@@ -31,6 +31,7 @@ Aggiornato il 1/12/2026 02:35 CET, epoca 902 (claude). Crediti: vedi `stato`.
 - **Generazione:** spenta dall’autore (1/12); ordine rimasto orichalcum → sidera → aurora, con `--porta`.
 - **Tetti e modelli:** tetti fissi dell'autore (3 Claude, 2 `agy` con `neon` a 2); finestra 5h protetta dallo script (priorità 0 la scavalca); nessun ripiego; `fable` sospeso; `neon`/`hydrogen`/`orchestrator` su `agy` senza browser (mai architettura, kernel, sicurezza o MarkovJunior).
 - **Qualità e disciplina:** sforzo alto (qualità prima del tempo); domande per intero in chat con raccomandazione; finestra 5h sempre con ora del reset; mai `git commit -a` nel base (mai committare file dell'autore).
+- **T641 (modalità manuale), promessa all'autore 1/12:** si integra e si verifica la suite, ma **mai `modalita manuale` finché l'autore non riavvia la pipeline**: il processo acceso tiene il codice vecchio e non leggerebbe lo stato su disco (crederei di essere in manuale e lancerebbe da solo). Il predefinito resta automatico; gli altri comandi non cambiano.
 
 ## Ultime 2 epoche
 
