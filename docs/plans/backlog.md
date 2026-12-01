@@ -8026,7 +8026,7 @@ Nota (D/T521): A7, l'assistente coi crediti del sito sulla chiave del server con
 - Dipende da: —
 - Esito: `tests/assistente.test.ts` segue l'elenco vero di OpenRouter: Sonnet e Haiku hanno il loro id, il caso «non ammesso» usa un id che non c'è, e sulla via B senza la chiave di Anthropic Sonnet va a OpenRouter con la chiave del server (200, non 503); codice invariato, perché l'elenco è giusto rispetto ad ADR-0322; corretta la nota vecchia in `docs/architettura/assistente.md`, mentre ADR-0322 (riga 70) dice ancora «403 finché T627» e non è riscritto; suite intera (4853 passati, 1 saltato) e typecheck verdi.
 
-### T644 · Il taglio sopra la testa negli edifici dei complessi — `da fare`
+### T644 · Il taglio sopra la testa negli edifici dei complessi — `fatto` (`1bfbac48`)
 - Pipeline: claude · sforzo high · stima 4% · approvato · priorità 2
 - Step: 44
 - Contesto: l'autore (1/12, in chat) in `neapolis` entra negli edifici di un complesso (un quartiere a strutture modulari) e il tetto non si taglia: il viandante non si vede. Il taglio di oggi (T53b): `renderer.ts` chiede `k.structureAt(x, y)` (`kernel.ts`, solo le forme solide con il componente `structure` e il `floor` della forma) e dà `MAT.cut` (piano `CUT` a 1,15 sopra `floorAt`) alla sola entità trovata (`entities.ts`, `id === inside`). Ipotesi da verificare: gli edifici dei complessi (`block.ts`, `complex.ts`) non sono entità `structure`, o la loro forma non ha `floor` dove si cammina, o il complesso è disegnato fuori dalle viste delle entità, così nessuno prende il materiale tagliato.
@@ -8035,6 +8035,7 @@ Nota (D/T521): A7, l'assistente coi crediti del sito sulla chiave del server con
 - Browser: sì, su una copia di `neapolis` offline (`?offline&universo=…`, `?dev&teleport=`): entrare in un edificio di un complesso, a pianterreno e a un piano alto, screenshot del viandante visibile; fuori, il tetto intero.
 - Quando è fatto: dentro un edificio di un complesso il viandante si vede, come nelle altre strutture.
 - Dipende da: —
+- Esito: `structureAt(x, y, z?)` riconosce un edificio anche dal modello (nello specchio i finiti arrivano senza `structure`) e un complesso solo sotto un suo tetto o sotto il suolo, mai su strade, cortili e terrazzi all'aperto; renderer con l'altezza dei piedi; kernel 0.13.11; test `tests/taglio-complessi.test.ts`, suite e typecheck verdi; non provato nel browser il multigiocatore (solo col test) né un complesso pianificato dal mondo (posato dalla console).
 
 ### T645 · I props dei complessi sostituiti a posteriori: la WFC li posa, il kernel li veste o li toglie — `da fare`
 - Pipeline: claude · sforzo high · stima 5% · approvato · priorità 2

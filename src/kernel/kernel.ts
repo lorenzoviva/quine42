@@ -27,7 +27,7 @@ import { GROUND_BAYS, underpassModelId, bandQuarterRule, complexBaseId, COMPLEX_
 import { MASSING_GUIDE_PATH, MASSING_TASK, writeMassing } from './agents/architect';
 import { UNDER_GUIDE_PATH, UNDER_TASK, writeUnder } from './agents/undermassing';
 import { BRICK_TASK, chooseQuarter, MASSING_WRITE_TASK, QUARTER_TASK, ruleQuarter, simpleName, TYPOLOGY_FORMS_TASK, TYPOLOGY_PALETTE_TASK, writeBrick, writeTypology, type QuarterChoice } from './agents/quarters';
-import { BRICK_LIMITS, type BrickSpec } from './bricks';
+import { BAY, BRICK_LIMITS, type BrickSpec } from './bricks';
 import { Repo, memoryStore, type Commit, type KeyValueStore } from './repo';
 import { councilMayWrite } from './paths';
 import { Corona, campusModel, coronaNearby, coronaShown, tileNear, FOCUSED_RULES, folderOf, TABLETS_MAX, type CoronaTile, type Exhibit, type ShowcaseSource, type StudioItem } from './corona';
@@ -203,6 +203,25 @@ const NOT_CARGO = ['vehicle', 'mind', 'identity', 'wander', 'structure', 'remote
 
 /** What is never carried by another nor carries (T511, ADR-0298): a building, a rune, a piece of an interior (the kernel's), the carpet. */
 const NOT_CARRIED = ['structure', 'rune', 'fitted', 'carpet'];
+
+/** The bays of a complex's grid (x + y × bays a side) that belong to one of its buildings (T644), from its record; undefined without one. */
+const builtBaysOf = new WeakMap<Form, Uint8Array | undefined>();
+function builtBays(f: Form): Uint8Array | undefined {
+  if (builtBaysOf.has(f)) return builtBaysOf.get(f);
+  const rec = f.result?.complex?.record;
+  const side = Math.ceil((f.result?.grid.X ?? 0) / BAY);
+  let out: Uint8Array | undefined;
+  if (rec && Array.isArray(rec.bays) && side > 0) {
+    out = new Uint8Array(side * Math.ceil((f.result?.grid.Y ?? 0) / BAY));
+    for (const b of rec.bays) {
+      const x = b?.at?.[0], y = b?.at?.[1];
+      if (b.building !== undefined && x !== undefined && y !== undefined && Number.isInteger(x) && Number.isInteger(y) && x >= 0 && y >= 0 && x < side && x + y * side < out.length) out[x + y * side] = 1;
+    }
+  }
+  builtBaysOf.set(f, out);
+  return out;
+}
+
 /** Why something carried is let go (T511): a word (the menu, Lua), what stops it, who carried it gone. */
 type ReleaseWhy = 'command' | 'lua' | 'blocked' | 'gone' | 'off';
 
@@ -5969,16 +5988,45 @@ export class Kernel {
     return h;
   }
 
-  /** The structure whose floor is under a point of the simulation (the wanderer is inside it), if any. */
-  structureAt(x: number, y: number): Id | undefined {
+  /**
+   * The structure whose floor is under a point of the simulation (the wanderer is inside it), if any: what the renderer cuts above the head
+   * (T53b). A complex (T644) only where something of it is over the floor nearest the feet (`z`, tiles; none is its ground floor): in a
+   * covered bay, on a stair under the next flight, in its underground; never on its streets, its courts or a terrace in the open, whose
+   * grid has a floor too (the slab of its underground).
+   */
+  structureAt(x: number, y: number, z?: number): Id | undefined {
     for (const s of this.solidForms.get(`${Math.floor(x)},${Math.floor(y)}`) ?? []) {
-      if (!this.ecs.has(s.id, 'structure')) continue;
+      if (!this.buildingForm(s.id)) continue;
       const [lx, lz] = toLocal(x - s.x, y - s.y, s.yaw);
       const g = s.form.result!.grid;
       const vx = Math.floor(lx * s.form.vpt + g.X / 2), vy = Math.floor(lz * s.form.vpt + g.Y / 2);
-      if (vx >= 0 && vy >= 0 && vx < g.X && vy < g.Y && s.floor[vx + vy * g.X]) return s.id;
+      if (vx < 0 || vy < 0 || vx >= g.X || vy >= g.Y) continue;
+      const i = vx + vy * g.X;
+      if (!isComplexModel(this.ecs.get(s.id, 'form')?.model)) {
+        if (s.floor[i]) return s.id;
+        continue;
+      }
+      const { start, z: tops, base } = s.levels;
+      const floor = tops[levelAt(s.levels, i, this.levelIn(s, z))];
+      // In a bay of one of its buildings (its record), or under the ground: a well, a tree or the washing over a court is not a roof.
+      const built = builtBays(s.form);
+      if (built && floor >= s.form.base && !built[Math.floor(vx / BAY) + Math.floor(vy / BAY) * Math.ceil(g.X / BAY)]) continue;
+      for (let l = start[i]; l < start[i + 1]; l++) if (base[l] > floor) return s.id;
     }
     return undefined;
+  }
+
+  /**
+   * Whether a solid entity is a building (T644): a structure, or, in a mirror, where a finished one comes without its `structure` (the server
+   * sends only the stage of one under way, T245e), the model it wears: a complex, or one of the classes of the buildings.
+   */
+  private buildingForm(id: Id): boolean {
+    if (this.ecs.has(id, 'structure')) return true;
+    const model = this.ecs.get(id, 'form')?.model;
+    if (typeof model !== 'string') return false;
+    if (isComplexModel(model)) return true;
+    const cls = this.forms.info(model)?.class;
+    return cls === 'structure' || cls === 'building';
   }
 
   /**

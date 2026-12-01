@@ -423,7 +423,7 @@ export class Renderer {
       this.cover.sync(k, this.chunks.values(), watch ?? k.wandererCarpet());
       // Inside a structure what is above the floor one is on is cut away, so the wanderer is seen (T53b).
       const pc = watch ?? { ...k.wandererCarpet(), z: k.wandererPos().z };
-      const inside = k.structureAt(pc.x, pc.y);
+      const inside = k.structureAt(pc.x, pc.y, pc.z);
       CUT.constant = inside !== undefined ? 1.15 + k.floorAt(pc.x, pc.y, pc.z) : 1e9;
       // Under the ground (T416): what stands over the head in a disc around is cut, terrain too; the corona has nothing of it.
       under = watch ? k.underground(watch) : k.underground();
