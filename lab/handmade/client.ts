@@ -36,6 +36,11 @@ export class CardsClient {
     return h;
   }
 
+  /** Who asks, as the routes read it (the editor's assistant and the link of OpenRouter, T629): the account's token, or this machine's id. */
+  who(): Promise<Record<string, string>> {
+    return this.headers(false);
+  }
+
   async ask<T = Record<string, unknown>>(method: 'GET' | 'POST' | 'DELETE', path: string, body?: unknown): Promise<Answer<T>> {
     try {
       const r = await fetch(`${HANDMADE_API}${path}`, { method, headers: await this.headers(body !== undefined), cache: 'no-store', ...(body !== undefined ? { body: JSON.stringify(body) } : {}) });

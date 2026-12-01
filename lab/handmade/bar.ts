@@ -100,6 +100,8 @@ export interface CardsBar {
   /** Saves (Ctrl+S in a lab). */
   save(): Promise<void>;
   readonly draft: Draft | undefined;
+  /** Who asks, as the server's routes read it (T629: the editor's assistant). */
+  who(): Promise<Record<string, string>>;
 }
 
 /** Puts the bar in the lab. Undefined when this server has the labs switched off and the address asks for nothing. */
@@ -295,6 +297,7 @@ export async function startCards(host: CardsHost): Promise<CardsBar | undefined>
 
   return {
     save: () => send(false),
+    who: () => client.who(),
     get draft() {
       return draft;
     },

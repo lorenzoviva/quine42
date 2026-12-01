@@ -228,9 +228,24 @@ describe('V-053 l’assistente dell’editor', () => {
         if (next) walk(next);
       }
     };
-    for (const entry of ['lab/editor/main.ts', 'lab/suono/main.ts', 'lab/3d/main.ts', 'src/mj/assistant.ts', 'src/mj/assistantAttachments.ts', 'lab/editor/attachworker.ts']) walk(path.resolve(entry));
+    for (const entry of ['lab/editor/main.ts', 'lab/suono/main.ts', 'lab/3d/main.ts', 'src/mj/assistant.ts', 'src/mj/assistantAttachments.ts', 'lab/editor/attachworker.ts', 'lab/editor/assistantui.ts', 'lab/editor/assistantlogic.ts']) walk(path.resolve(entry));
     const reached = [...seen].map((f) => path.relative(process.cwd(), f).split(path.sep).join('/'));
     expect(reached).toContain('src/mj/trace.ts');
+    expect(reached).toContain('lab/editor/assistantui.ts');
     expect(reached.filter((f) => /^server\/|^src\/kernel\/ai\/(gemini|openrouter|anthropic|typesafe|subscription|jev)\b|^lab\/3d\/sculpt\.ts$/.test(f))).toEqual([]);
+  });
+
+  it('V-054 il pannello mostra la risposta come testo: nessun markup da ciò che il modello scrive, e niente si applica da solo (T629)', () => {
+    // What a model writes is not trusted (an injection in the comments of another's card can bend it): the panel puts it in the page only as
+    // text, and until the diff of T630 it does not touch the program.
+    const ui = readFileSync('lab/editor/assistantui.ts', 'utf8');
+    const code = ui.replace(/\/\/[^\n]*/g, '');
+    expect(code).not.toMatch(/innerHTML|outerHTML|insertAdjacentHTML|document\.write|DOMParser|createContextualFragment/);
+    expect(code).toMatch(/say\.textContent = /);
+    expect(code).toMatch(/find\.textContent = e\.find/);
+    expect(code).toMatch(/repl\.textContent = e\.replace/);
+    expect(code).toMatch(/pre\.textContent = r\.program/);
+    // The program is never written by the panel: no assignment to the textarea's value nor a text inserted in it.
+    expect(code).not.toMatch(/codeInput\.value\s*=[^=]|setRangeText|execCommand/);
   });
 });

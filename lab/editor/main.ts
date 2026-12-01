@@ -52,6 +52,8 @@ import { boxFor } from '../handmade/logic';
 import { bindExportMj } from './exportmj';
 import { PlaybackController, continueTracks, getOrComputeFrameMesh, relookTracks, type PlaybackTrack } from './playback';
 import { startDebugger, type DebugUi } from './debugui';
+import { startAssistant, type AssistantUi } from './assistantui';
+import type { SizeTier } from '../../src/mj/classes';
 import {
   type RuleNodeType,
   type SymmetryType,
@@ -558,6 +560,10 @@ const playbackController = new PlaybackController();
 let currentPalette: Record<string, PaletteEntry> = {};
 /** The debugger, a step at a time (T520): started once the page is set up (`startDebugger` below). */
 let debugUi: DebugUi | null = null;
+/** The assistant's panel (T629), and what it reads of the page: the error of the text of now, the run on screen's number. */
+let assistantUi: AssistantUi | null = null;
+let lastError: { line?: number; text: string } | undefined;
+let runKey = 0;
 
 
 function updateGutter(lineCount: number, errorLine?: number) {
@@ -683,6 +689,8 @@ function renderDiagnostics(
   buildRes?: EditorBuildResponse,
 ) {
   diagnostics.innerHTML = '';
+  lastError = res.ok ? undefined : { line: res.line, text: res.error };
+  assistantUi?.refresh();
 
   if (!res.ok) {
     statusPill.className = 'status-pill error';
@@ -856,6 +864,8 @@ async function runBuild(id: number, xml: string) {
     tracks: tracks ?? from!.tracks,
     triangles: res.info.triangles,
   };
+  runKey++;
+  assistantUi?.refresh();
   // Nothing the run or the mesh reads changed: the model on screen stays as it is.
   if (tracks) applyBuild(res, tracks);
 }
@@ -1975,6 +1985,7 @@ debugUi = startDebugger({
     gridDims = frame.grid;
     viewportInfo.textContent = `Griglia ${frame.grid.X}×${frame.grid.Y}×${frame.grid.Z} · ${frame.grid.solidCount?.toLocaleString('it') ?? 0} voxel · ${frame.label}`;
   },
+  changed: () => assistantUi?.refresh(),
 });
 debugUi.decorateGutter();
 
@@ -3886,6 +3897,16 @@ void startCards({
     renderNow();
   },
 }).then((bar) => (cards = bar));
+
+// The assistant (T629, ADR-0322): under the code, opened from the debugger's bar.
+assistantUi = startAssistant({
+  codeInput,
+  debug: () => debugUi,
+  who: async () => (cards ? cards.who() : {}),
+  meta: () => ({ class: cardMeta.class || 'object', ...(cardMeta.size ? { size: cardMeta.size as SizeTier } : {}) }),
+  grid: () => (held ? { key: runKey, grid: held.grid, palette: currentPalette, seed: held.seed } : undefined),
+  error: () => lastError,
+});
 
 // For the console (and the check by touch, T389): the camera of the preview.
 (window as unknown as { editor: unknown }).editor = { cam };

@@ -2733,6 +2733,12 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Da non usare**: «screenshot» per la foto 3/4 (la pagina non si cattura, D/T521 3A); «contesto» per gli allegati
 - **Fermo**: i campi del corpo della rotta (vedi Assistente dell'editor).
 
+### Pannello dell'assistente
+- **Inglese**: `startAssistant`, `AssistantUi`, `MODEL_CHOICES`, `defaultChecks`, `checkedBoxes`, `estimateQuestion`, `readReply`, `costWords`
+- **Definizione**: il riquadro dell'editor MarkovJunior, aperto da «✦ Assistente» nella barra del debugger, in cui il giocatore scrive la domanda, sceglie il modello e le **caselle** degli allegati (ognuna coi suoi token e il suo prezzo stimati), manda, e legge la risposta come testo con il costo detto accanto alla stima; senza una chiave di OpenRouter mostra il collegamento (T629, ADR-0322).
+- **Dove vive**: `lab/editor/assistantui.ts`, `lab/editor/assistantlogic.ts`
+- **Da non usare**: «chat» per il pannello
+
 ### Stato ridotto del debugger
 - **Inglese**: `compactState`, `CompactState`, `CompactNode`
 - **Definizione**: lo stato del debugger per chi lo legge: ogni nodo con la sua riga e il suo nome, e solo chi ha agito con i suoi numeri, senza campi vuoti; circa metà dell'intero, entro 64 KiB (oltre, restano la catena e i nodi che hanno agito per ultimi). La rotta lo prende così com'è: un campo che manca resta mancante, mai un valore predefinito (T628).

@@ -96,6 +96,7 @@
               <button id="btn-dbg-exit" title="Esci dal debug: torna al modello">✕</button>
             </span>
             <span id="debug-status" class="debug-status" aria-live="polite"></span>
+            <button id="btn-assistant" class="btn-assistant" title="L’assistente: una domanda sul programma, con la foto, il codice o lo stato del debugger; paga la tua chiave di OpenRouter" aria-controls="assistant-panel" aria-expanded="false">✦ Assistente</button>
           </div>
 
           <!-- XML Tag Attribute Inspector Bar (declared & defaults) -->
@@ -120,6 +121,9 @@
               ></textarea>
             </div>
           </div>
+
+          <!-- The assistant (T629): a question on the program, its attachments, the answer and its cost -->
+          <div id="assistant-panel" class="as-panel hidden" aria-label="Assistente"></div>
 
           <div id="diagnostics" aria-live="polite"></div>
         </section>
