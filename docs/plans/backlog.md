@@ -7978,3 +7978,13 @@ Nota (D/T521): A7, l'assistente coi crediti del sito sulla chiave del server con
 - Browser: no.
 - Quando è fatto: la suite intera torna verde su ogni data.
 - Dipende da: —
+
+### T640 · La generazione ripresa chiede i modelli delle strutture dei luoghi già fatti — `da fare`
+- Pipeline: claude · sforzo high · stima 4%
+- Step: —
+- Contesto: l'autore (30/11) vede al centro di neapolis, rigenerato dal seme («The Big City, the Nineties»), le case a graticcio medievali. La verifica dell'orchestratore (1/12, offline, sui dati e sul codice) trova che sono il generico `structure` del seme (`universe/models/structure.xml`), messo da `Forms.resolve` (`src/kernel/forms.ts`) perché `casa-comune-structure-db3e2a36` (i condomini di `world.terrain`) e le `struttura-*` del centro (forno di Ortensia, palazzina, condominio dal porto) non sono mai state scolpite. In `src/kernel/deferred.ts` (`stepsOf`) il ciclo dei modelli usa `k.sculpting.missing(true)`, che vede solo le strutture caricate nel processo (`modeldirector.ts`); la generazione di neapolis è ripresa in quattro processi e quando sono partiti i modelli nessun luogo era in memoria, così i 40 posti di `maxModels` sono andati a NPC, oggetti e forme. Offline lo Scultore non scrive e il generico resta.
+- Cosa fare: prima del ciclo dei modelli ricaricare con `k.planAhead` (costo zero, i piani sono noti) i luoghi della spirale già fatti, così `missing(true)` vede i loro lotti, a cominciare dalla casa comune; un test con una generazione interrotta dopo i luoghi e ripresa che chiede comunque `casa-comune-*` e le `struttura-*` del centro. Da valutare e dire nell'esito (non farlo senza ADR): un generico `structure` scelto dal `setting`, perché offline un mondo moderno non mostri un'epoca sbagliata.
+- Test: il test nuovo; suite intera e typecheck coi turni; su una copia di neapolis, offline, `missing(true)` dopo la ripresa contiene `casa-comune-structure-db3e2a36` (senza chiamate a pagamento).
+- Browser: no (la prova a schermo arriva dopo la rigenerazione dei modelli di neapolis, che spende crediti API: la decide l'autore).
+- Quando è fatto: una generazione ripresa chiede i modelli delle strutture dei luoghi fatti nei processi precedenti.
+- Dipende da: —
