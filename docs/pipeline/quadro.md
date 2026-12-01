@@ -3,7 +3,7 @@
 > La fotografia che l'orchestratore riscrive e che chi lo sostituisce legge per prima (`orchestra.md`, punto 7): sotto le 75 righe e i 10 000 caratteri, niente diario.
 > Gli eventi sono in [`orchestrazione.md`](orchestrazione.md).
 
-Aggiornato il 1/12/2026 02:35 CET, epoca 902 (claude). Crediti: vedi `stato`.
+Aggiornato il 1/12/2026 06:10 CET, epoca 907 (claude). Crediti: vedi `stato`.
 
 ## Stato attuale
 
@@ -16,8 +16,8 @@ Aggiornato il 1/12/2026 02:35 CET, epoca 902 (claude). Crediti: vedi `stato`.
 
 ## Pronti e priorità
 
-- **In corso:** `T641` (modalità manuale, dalle 05:00 CET). **`T640` integrato** (1/12 05:49, kernel 0.13.10: la generazione ripresa ricarica i luoghi fatti prima, `Kernel.reloadPlanned`; prova offline su copia di neapolis ok; `tests/coefficients.test.ts` rosso solo sotto carico, da solo verde). Restano da fare: il generico `structure` per `setting` (serve ADR, task a sé da proporre) e la rigenerazione di neapolis (crediti API, decide l’autore). `T646` e `T645` ora sbloccati da T640.
-- **Pronti su `claude`:** `T644` (p2, il taglio del tetto negli edifici dei complessi di neapolis, browser), `T646` (p2, i mobili mancanti negli edifici dei complessi, browser), `T645` (p2, props dei complessi sostituiti a posteriori: panni, lavatoio, antenna o niente; la WFC resta; browser), `T641` (p1, modalità manuale dell’orchestratore, richiesta dell’autore 1/12), `T483` (p4, browser); poi `T642` (graphify nel flusso, 1B+2A, dopo T641).
+- **`T641` integrato** (1/12 06:05, `dcfaca24`, ADR-0324: `modalita manuale|automatica`, `lancia Txx [--rischio]`, `aspetta`; suite sul base in verifica). **`T640` integrato** (1/12 05:49, kernel 0.13.10: la generazione ripresa ricarica i luoghi fatti prima, `Kernel.reloadPlanned`; prova offline su copia di neapolis ok; `tests/coefficients.test.ts` rosso solo sotto carico, da solo verde). Restano da fare: il generico `structure` per `setting` (serve ADR, task a sé da proporre) e la rigenerazione di neapolis (crediti API, decide l’autore). `T646` e `T645` ora sbloccati da T640.
+- **Pronti su `claude`:** `T644` (p2, il taglio del tetto negli edifici dei complessi di neapolis, browser), `T646` (p2, i mobili mancanti negli edifici dei complessi, browser), `T645` (p2, props dei complessi sostituiti a posteriori: panni, lavatoio, antenna o niente; la WFC resta; browser), `T483` (p4, browser); `T642` (graphify nel flusso, 1B+2A) sbloccato da T641.
 
 ## Attese dall'autore
 
