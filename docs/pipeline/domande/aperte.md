@@ -2,6 +2,7 @@
 
 L'elenco unico (richiesta dell'autore, 04/11): l'orchestratore lo tiene aggiornato e lo riporta in chat. I numeri non cambiano; una risposta toglie la riga.
 
+- **D/T583 (aperta, 1/12) (graphify per gli agenti dopo la prova, `docs/design/graphify.md`):** 1) A no, resta facoltativo; B prova nel flusso, il grafo a metà dei task di codice a caso per 2-3 settimane, misurata nei consumi; C solo i task segnati; D sempre. Consiglio B. 2) se B/C/D: A un grafo per worktree aggiornato al lancio; B uno del base; C nessuno preparato. Consiglio A. `domande/T583.md`.
 - **D/T521 (chiusa, autore 30/11: A a tutte, A7 coi pagamenti → T626-T631, da approvare)**: `domande/T521.md`.
 - **D/T577 (chiusa, autore 29/11: opzione 1 → T590, Neon al posto di Argon sulla via di Google dall'1/12)**
 - **D/T539 (chiusa, autore 28/11: 1A tre giri col tetto di 5 $ → T571; 2A semi delle istanze mescolati, contratto 0.12 → T570, prima della prova)**

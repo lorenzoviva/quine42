@@ -7968,3 +7968,13 @@ Nota (D/T521): A7, l'assistente coi crediti del sito sulla chiave del server con
 - Quando è fatto: `npm run genera -- neapolis --tema moderno --partita multigiocatore --porta neapolis-012` porta le carte buone prima della Genesi, e il generatore della pipeline può passarla (`comando` in `config.json` con `{porta}` se la voce di `generazione` ha `porta`; senza, invariato).
 - Dipende da: —
 - Esito: `npm run genera -- <universo> --porta <vecchio>[,…] [--voto 6] [--porta-max n] [--prova]` porta prima della Genesi le carte migliori degli universi di prima della stessa era (classi piccole, mai strutture né edifici, al più ai.maxModels/2), con `admitCard` estratto da `server/bring.ts` (rotte invariate), un commit del kernel dei soli models/; a Genesi fatta nulla, un universo vecchio illeggibile prima della Genesi ferma il comando; il generatore passa `porta`/`portaVoto` (`withPort`); ADR-0319, `abbonamenti.md`, `comandi.md`, `AGENTS.md`, `tests/porta-carte.test.ts` (7 test); `--prova` su una copia di neapolis-012: 10 carte di 30 (9 oggetti, 1 persona), voto medio 6,5; aurora-012 non ha carte; non provata la generazione vera (spende); sicurezza: nessuna superficie nuova (rifattore di `server/bring.ts` senza effetti sulle rotte, la parentela allentata vive solo nel comando locale).
+
+### T639 · Il test «il tetto ferma» di `tests/abbonamenti-api.test.ts` legato al mese reale — `da fare`
+- Pipeline: claude · sforzo medium · stima 1% · approvato
+- Step: —
+- Contesto: T583 (1/12) segnala che su ogni branch dal 1/12 fallisce `tests/abbonamenti-api.test.ts` «il tetto ferma»: il test fissa `NOW` al 26/11/2026, ma `serve` (`tools/abbonamenti/servi.ts`) guarda il mese reale (`new Date()` in `markLedger` e nel controllo del tetto), così la spesa registrata a novembre non conta a dicembre.
+- Cosa fare: `ServeOptions.now` (predefinito `() => new Date()`) passato da `serve` a ogni lettura del mese (`capReached`, `spentIn`, `markLedger`), e il test lo usa; nessun altro cambiamento di comportamento.
+- Test: `tests/abbonamenti-api.test.ts` verde anche con l'orologio di sistema in un altro mese; suite intera e typecheck coi turni.
+- Browser: no.
+- Quando è fatto: la suite intera torna verde su ogni data.
+- Dipende da: —
