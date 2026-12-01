@@ -36,6 +36,8 @@ export interface ServeOptions {
   api?: ApiSettings;
   /** What the command line asked of the API (`--api`, `--tetto-api`, `--env`), which `apiSettings` resolves with the `.env`. */
   apiAsk?: { api: boolean; cap?: number; envFile?: string };
+  /** The clock the month of the API ledger is read by (T639): the system clock unless a test fixes it. */
+  now?: () => Date;
 }
 
 export interface CliCommand {
@@ -597,7 +599,7 @@ export function parseArgs(argv: string[]): ServeOptions {
 
 /** The main serving loop: beats heartbeat every 10s and serves queued requests. */
 export async function serve(opts: ServeOptions): Promise<void> {
-  const { provider, dir, beatMs = 10_000, pollMs = 1000, once = false } = opts;
+  const { provider, dir, beatMs = 10_000, pollMs = 1000, once = false, now = () => new Date() } = opts;
   let running = true;
 
   const api = opts.api;
@@ -617,7 +619,7 @@ export async function serve(opts: ServeOptions): Promise<void> {
   console.log(`[servi] Avvio servitore per «${provider}» su ${dir} (battito ogni ${Math.round(beatMs / 1000)}s)...`);
   const spent = () => {
     const l = readLedger(dir);
-    return l.illeggibile ? 'spesa non nota: il registro non si legge' : `speso ${dollars(spentIn(l).speso)} di ${dollars(api!.cap)} questo mese (la CLI dice ${dollars(spentIn(l).spesoCli)})`;
+    return l.illeggibile ? 'spesa non nota: il registro non si legge' : `speso ${dollars(spentIn(l, now()).speso)} di ${dollars(api!.cap)} questo mese (la CLI dice ${dollars(spentIn(l, now()).spesoCli)})`;
   };
   if (api) {
     const unreadable = readLedger(dir).illeggibile;
@@ -627,11 +629,11 @@ export async function serve(opts: ServeOptions): Promise<void> {
     }
     // Where the key comes from, never the key.
     console.log(`[servi] Pagata coi crediti API di Anthropic (${API_KEY_NAME} da ${api.from}${api.workspace ? `, workspace ${api.workspace}` : ''}), ${spent()}`);
-    if (capReached(readLedger(dir), api.cap)) {
+    if (capReached(readLedger(dir), api.cap, now())) {
       console.warn('[servi] Il tetto dei crediti API è già raggiunto: non servo.');
       return;
     }
-    markLedger(dir, { tetto: api.cap, servitore: { pid: process.pid, dal: new Date().toISOString() }, fermo: undefined });
+    markLedger(dir, { tetto: api.cap, servitore: { pid: process.pid, dal: now().toISOString() }, fermo: undefined });
   }
   await beat(dir, provider);
   let lastBeat = Date.now();
@@ -642,12 +644,12 @@ export async function serve(opts: ServeOptions): Promise<void> {
       lastBeat = Date.now();
     }
 
-    const step = await serveOne(dir, provider, { cmd: opts.cmd, timeoutMs: opts.timeoutMs, ...(api ? { api } : {}) });
+    const step = await serveOne(dir, provider, { cmd: opts.cmd, timeoutMs: opts.timeoutMs, now, ...(api ? { api } : {}) });
 
     if (step.status === 'cap') {
       // Past the ceiling, or the credits are over: the queue stops serving, and whoever waits on it sees nobody serves it.
       console.warn(`[servi] Mi fermo: ${step.errore ?? 'i crediti API sono finiti'}${api ? `, ${spent()}` : ''}.`);
-      if (api && !readLedger(dir).fermo) markLedger(dir, { fermo: { motivo: step.errore ?? 'tetto raggiunto', t: new Date().toISOString() } });
+      if (api && !readLedger(dir).fermo) markLedger(dir, { fermo: { motivo: step.errore ?? 'tetto raggiunto', t: now().toISOString() } });
       await cleanup();
       return;
     }

@@ -147,7 +147,7 @@ describe('T542 — la coda servita con la CLI finta', () => {
     expect(capReached(readLedger(r.queue), 0.02, new Date(2026, 11, 1, 9))).toBe(false);
 
     // The process that serves stops by itself, and says why in the ledger.
-    await serve({ provider: 'claude', dir: r.queue, cmd: r.cmd, pollMs: 10, beatMs: 1000, api: s });
+    await serve({ provider: 'claude', dir: r.queue, cmd: r.cmd, pollMs: 10, beatMs: 1000, api: s, now: () => NOW });
     expect(readLedger(r.queue).servitore).toBeUndefined();
     expect(r.seen()).toHaveLength(1);
   });
