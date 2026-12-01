@@ -616,6 +616,17 @@ Modello di una voce:
 - Task: T629, T630
 - Test: — (con T630: `tests/sicurezza/assistente.test.ts`)
 
+### V-055 · Immergersi in molti: il server tiene la profondità, ciò che giace sul fondo solo a chi vi scende
+- Gravità: media
+- Stato: `chiusa`
+- Superficie: il messaggio `tile` con le azioni `_dive` e `_surface` (`DIVE_ACTION`, `SURFACE_ACTION` in `src/kernel/dive.ts`) e `SessionServer.outOfReach` in `src/session/server.ts`; `OtherView.dive` in `src/session/protocol.ts`, letto da `ThinClient.other` (`readDive`); `Kernel.dive`, `surface`, `diveOffer`, `diveTick`, `acrossTheSurface`, `bodyFree`, `freeReal`, `stepWanderer` e il fiato (`breathingTick`) in `src/kernel/kernel.ts`
+- Proprietà violata: ciò che giace sul fondale si raggiunge solo immergendosi (regola 10); un client che dicesse di essere sul fondo aprirebbe, prenderebbe o userebbe ciò che vi giace dalla superficie, o, sott'acqua, uscirebbe a riva da sotto; una profondità letta dal filo senza guardarne il tipo getterebbe un'eccezione nello specchio (V-021)
+- Prova: test (T481)
+- Contromisura: il client dice solo che si immerge o risale, sulla sua casella (gli interi e la portata di `tile`, `tileOutOfReach`); il server lo fa sul suo mondo, dove ha il viandante, con le sue regole (`diveOffer`: chi nuota, un fondale profondo almeno `DIVE_DEPTH` dove il mondo ne ha uno, il fiato e l'energia che ha sul server; niente sul ponte, al timone o portato), tiene la profondità (`dive`, che solo il kernel scrive, letta con `saneDive`) e decide da lei la portata: `outOfReach` rifiuta, con `acrossTheSurface`, ogni messaggio su una cosa del fondo per chi il server non ha laggiù (e, da sott'acqua, su ciò che sta sopra), qualunque cosa lo specchio creda; sott'acqua il corpo passa solo per l'acqua (`bodyTile`). Un'immersione rifiutata dà un esito falso e lo specchio toglie la sua. Agli altri va solo quanto è sotto (`OtherView.dive`, a livelli), letto con `readDive` (un numero finito entro `MAX_DIVE`, altrimenti niente); niente fiato né quota dei piedi sul filo. Il ritmo dei messaggi è quello di ogni messaggio (`LIMITS.rate`)
+- Task: T481
+- Test: `tests/sicurezza/immersione-molti.test.ts`, `tests/immersione.test.ts`
+- Esito: chiusa da T481 (ADR-0323), 01/12/2026, branch `task/T481`: le contromisure nascono con l'immersione. Non provato su una rete vera (i collegamenti finti dei test).
+
 ## Le prove dell'autore
 
 Chi prova ogni voce (T137). Le lettere sono le prove `V-NNN.x`: del kit (`npm run sicurezza:prove`, `tools/sicurezza/catalogo.mjs`) e di [`prove-f12.md`](prove-f12.md); i test stanno in `tests/sicurezza/`. Le misure in [`esiti/`](esiti/). `tests/sicurezza-kit.test.ts` controlla che la tabella e il catalogo dicano le stesse prove: una voce nuova ha qui la sua riga.
@@ -676,6 +687,7 @@ Chi prova ogni voce (T137). Le lettere sono le prove `V-NNN.x`: del kit (`npm ru
 | V-052 | — | — | `portato.test.ts` | ciò che porta un corpo si prova sul kernel, nella sandbox e sul server di sessione coi collegamenti finti: tests/sicurezza/portato.test.ts |
 | V-053 | — | — | `assistente.test.ts`, `produzione.test.ts` | il kit non ha chiavi di OpenRouter e non esce sulla rete: la rotta si prova con i fornitori finti e sul server di produzione vero; che OpenRouter trovi un endpoint a ritenzione zero per ogni modello lo prova T627 |
 | V-054 | — | — | — | il pannello e il diff non ci sono ancora (T629, T630) |
+| V-055 | — | — | `immersione-molti.test.ts` | l’immersione in molti si prova sul kernel e sul server di sessione coi collegamenti finti: tests/sicurezza/immersione-molti.test.ts |
 
 ## Ciò che nessuna voce copre ancora
 

@@ -19,6 +19,12 @@ export const SWIM_LOAD = 0.5;
 /** How far under the water's surface the feet of a swimmer go, in tiles: the body sinks to the chest (a figure is about 1.2 tall). */
 export const SWIM_SINK = 0.78;
 
+/** How far under the level of its tile the water's surface is drawn (tiles): the renderer's `WATER_Y` is its opposite (T481). */
+export const WATERLINE = 0.18;
+
+/** How far under the level of a water's tile the feet of a swimmer are (tiles): the surface drawn under it, the body sunk to the chest. */
+export const SWIM_FEET = WATERLINE + SWIM_SINK;
+
 /** The cause of a death in the water, as `player.death` says it (with «sete», «fame», «ferite»). */
 export const DROWNED = 'annegato';
 

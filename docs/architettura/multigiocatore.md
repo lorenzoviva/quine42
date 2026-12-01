@@ -115,6 +115,12 @@
   l'ultimo detto (`Client.claim`) e, atterrato, corregge se il client è altrove (`landed`). Lo specchio non manda passi mentre porta il corpo;
   un salto rifiutato ha una correzione, un'arrampicata rifiutata un esito falso e lo specchio la toglie (il corpo dove era). Gli altri vedono
   chi salta o si arrampica scivolare dove il server lo ha, senza l'arco né la parete (niente di nuovo sul filo). «Tuffati» resta.
+- **Immergersi tra molti** (ADR-0323, T481, V-055): lo specchio si immerge e risale da sé, come da soli, e lo chiede al server col messaggio
+  `tile` e le azioni `_dive` e `_surface` sulla sua casella (l'esito dice se è stata fatta; un'immersione rifiutata, lo specchio la toglie). Il
+  server la rifà sul suo mondo come quel viandante (`Kernel.dive`, `surface`), tiene la profondità (`dive`), il fiato e la portata: ogni messaggio
+  su una cosa del fondo passa da `acrossTheSurface` in `outOfReach`. Chi si immerge cammina intanto, i passi controllati come in superficie (non è
+  «portato»). Agli altri va solo quanto è sotto (`OtherView.dive`, a livelli, `readDive`) e lo specchio li disegna lì; il bisogno `oxygen` che il
+  server toglie a immersione finita lo specchio lo toglie anche lui.
 - **L'universo privato** (ADR-0194, T366; ADR-0188 punto 2): gli ospiti e gli inviti di un universo di molti stanno fuori dall'universo,
   `universes/.campaign/<nome>.json` (`CampaignArchive` in `server/campaign.ts`: `private`, `guests` per id, `invites` per impronta SHA-256 del
   token), scritto intero sotto un lucchetto fra processi (`server/lockedFile.ts`); un file illeggibile vale privato e senza ospiti; un universo

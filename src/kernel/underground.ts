@@ -31,6 +31,8 @@ export interface Cut {
    * the camera only the tiles not behind the row one stands on (`inCutDisc`): what is behind does not hide, and stays whole.
    */
   around: boolean;
+  /** Under the water (T481): the surface over the head is cut, and the column of a tile of water is its bed, not its surface. */
+  water?: boolean;
 }
 
 /** Where one stands under the ground: the cut's height, how deep the floor is under the ground, the tile one stands on. */
@@ -76,6 +78,28 @@ export function cutDisc(tile: { x: number; y: number }, towards: Towards, around
 export function dimAt(depth: number): number {
   if (!Number.isFinite(depth) || depth <= 0) return 1;
   return 1 - (1 - DIM_FLOOR) * Math.min(1, depth / DIM_DEPTH);
+}
+
+/** How far under the water's surface (tiles, from the head) the light is dimmest, and how dim it gets (T481): the water is clearer than the earth. */
+export const WATER_DIM_DEPTH = 6;
+export const WATER_DIM_FLOOR = 0.55;
+
+/** How much of the sun and the sky is left to who dives with the feet `depth` tiles under the surface (T481): all of it until the head goes under. */
+export function waterDimAt(depth: number): number {
+  if (!Number.isFinite(depth)) return 1;
+  return 1 - (1 - WATER_DIM_FLOOR) * Math.max(0, Math.min(1, (depth - CUT_ABOVE) / WATER_DIM_DEPTH));
+}
+
+/**
+ * Whether one dives with the head under the water (T481), from the feet and the water's surface as it is drawn at a point (tiles): then the
+ * disc all around at the height of the head (`CUT_ABOVE` over the feet), the surface cut over it, `depth` how far the feet are under the
+ * surface. Undefined while the head is out, and for anything that is not a number.
+ */
+export function underwaterAt(x: number, y: number, feet: number, surface: number): Underground | undefined {
+  if (![x, y, feet, surface].every(Number.isFinite)) return undefined;
+  const cut = feet + CUT_ABOVE;
+  if (cut >= surface) return undefined;
+  return { cut, depth: surface - feet, tile: { x: Math.floor(x), y: Math.floor(y) }, around: true, water: true };
 }
 
 /**

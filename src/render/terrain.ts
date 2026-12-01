@@ -438,7 +438,7 @@ export function strataSide(k: Kernel, b: Builder, x: number, z: number, dx: numb
 export function cutSig(k: Kernel, u: Cut, towards: Towards): string {
   const S = k.config.chunkSize;
   const R = CUT_REACH + 1;
-  const parts = [`${u.tile.x},${u.tile.y},${u.cut.toFixed(3)},${towards.x},${towards.y},${u.around ? 'o' : 'f'}`];
+  const parts = [`${u.tile.x},${u.tile.y},${u.cut.toFixed(3)},${towards.x},${towards.y},${u.around ? 'o' : 'f'}${u.water ? 'w' : ''}`];
   for (let cy = Math.floor((u.tile.y - R) / S); cy <= Math.floor((u.tile.y + R) / S); cy++)
     for (let cx = Math.floor((u.tile.x - R) / S); cx <= Math.floor((u.tile.x + R) / S); cx++) {
       const ch = k.chunks.get(`${cx},${cy}`);
@@ -468,7 +468,10 @@ export function buildCut(k: Kernel, u: Cut, towards: Towards): THREE.Mesh | unde
     }
     return m.get((z - cy * S) * S + (x - cx * S));
   };
-  const { subTop } = terrainTops(kernelReads(k), holeAt, N);
+  const tops = terrainTops(kernelReads(k), holeAt, N);
+  // Under the water (T481) the column of a tile of clear water is its bed: the surface over the head is the shaders' to cut, not a cap.
+  const wet = (x: number, z: number) => !!u.water && k.isClearWater(k.tileAt(x, z));
+  const subTop = (x: number, z: number, s: number, t: number) => (wet(x, z) ? k.bedAt(x + 0.5, z + 0.5) : tops.subTop(x, z, s, t));
   const loaded = (x: number, z: number) => k.tileAt(x, z) !== undefined;
   const inDisc = (x: number, z: number) => inCutDisc(x - u.tile.x, z - u.tile.y, towards, u.around);
   // Over the cut by more than the shaders' nudge (`CUT_VERTEX`): what they do not draw.

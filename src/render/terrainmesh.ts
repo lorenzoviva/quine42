@@ -11,10 +11,11 @@ import { coverOnTile, uncoveredKey, type CoverInstance, type CoverKind } from '.
 import { insetOf } from '../kernel/inset';
 import { ARM_LENGTH, armYaw, isLine, lineArms, lineLook, SIDES, type LineKind } from '../kernel/align';
 import { FoamStrips, phaseAttribute, waveAttribute, type FoamArrays } from './seawave';
+import { WATERLINE } from '../kernel/swim';
 
 export const WALL_H = 1.6;
-/** The water drawn under the level of its tiles (the swimmer sinks under it, T438). */
-export const WATER_Y = -0.18;
+/** The water drawn under the level of its tiles (the swimmer sinks under it, T438): the kernel's `WATERLINE` (T481). */
+export const WATER_Y = -WATERLINE;
 /** One relief level in tiles (mirrors `LEVEL` in relief.ts, kept here so the terrain worker stays lean). */
 const BED_STEP = 0.25;
 /** How thick the edge of a land over the void is drawn (tiles, T445): a slab, not a cliff down to nothing. */

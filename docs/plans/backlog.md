@@ -6382,12 +6382,13 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Cosa fare: la riga 7. Browser: sì.
 - Esito: implementato R4 (il fondale, ADR-0259, kernel 0.10.35): letto opaco a strati sotto acqua nuotabile trasparente (`SEA_MAT.clear`, `waterAlpha`, parità worker byte per byte; lava opaca e `Hills` invariati), `Kernel.bedAt`/`bedLevelAt`/`bedStratumAt`, `WaterWorld.bed`, strati secche/porto, posto `underwater` del Cartografo con `below` senza bloccare la superficie, e `ChunkView.bed` server → client validato con `readRelief` e `bed <= relief` (sicurezza: nessun nuovo messaggio client → server né API Lua, generatore Lua mai esposto ai client). Manca solo la verifica visiva nel browser; nota: `tests/site-video.test.ts` nella suite completa è fallito per `ENOSPC` su disco `C:` (2,1 GB liberi), estraneo al task.
 
-### T481 · R5 · Immergersi (riga 8 di T459) — `da fare`
+### T481 · R5 · Immergersi (riga 8 di T459) — `fatto` (`25b791a3`)
 - Pipeline: claude · sforzo extra · stima 5% · approvato · priorità 4
 - Step: 45
 - Dipende da: T480
 - Contesto: § 3.3; l'ossigeno di T446.
 - Cosa fare: la riga 8; il passo del server; «sicurezza:» nell'esito. Browser: sì.
+- Esito: R5 immergersi (ADR-0323, kernel 0.13.8): nuovo `src/kernel/dive.ts`; immersione solo dove c'è un fondale e l'acqua è profonda almeno 1,5 caselle; sott'acqua il corpo si muove solo nell'acqua e il fiato è l'ossigeno di T446 in ogni mondo (chi ne muore è «annegato»); ciò che giace sul fondo si raggiunge solo immergendosi, anche dal server; a schermo la superficie tagliata attorno alla testa, luce più fioca e nebbia dell'acqua; Spazio sott'acqua fa risalire; in molti il server rifà l'immersione e tiene la profondità, agli altri arriva `OtherView.dive`. Sicurezza: aggiunta V-055, chiusa, con `tests/sicurezza/immersione-molti.test.ts`; nessun messaggio nuovo dal client, un solo campo nuovo verso i client, letto con `readDive`. Test nuovi in `tests/immersione.test.ts`; typecheck verde; suite intera lanciata col vitest del progetto, coi tre rossi estranei detti sopra. Non provati: il multigiocatore nel browser e un forziere affondato dal Cartografo offline (nel browser l'ho posato dalla console).
 
 ### T482 · A0 · La primitiva degli automi (riga 9 di T459) — `fatto` (`cdb3375e`)
 - Pipeline: neon · sforzo xhigh · stima 12% · approvato · priorità 4

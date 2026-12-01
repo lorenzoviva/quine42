@@ -19,7 +19,8 @@ import { readWindView, relativeWind, sailPush, viewBytes, viewCorner, WIND_VIEW,
 import { DRIFT, driftOf, driftWay, sheddingOf, thingsOnPlace, type Shedding } from './windborne';
 import { climatesOf, clockDay, crossingOf, DEFAULT_NATURE, gaitOf, gravityOf, isVoid, leapOf, offClimate, repairNature, sameNature, stillLight, terrainPhysics, VOID_CODE, voidTerrain, type WorldNature } from './nature';
 import { DOCK_NEAR, dockOf, islandAtTile, islandOf, islandDraft, islandOfPlace, islandPlaces, islandRelief, islandsNear, ISLANDS_REACH, MAX_ISLANDS_SEEN, OPEN_SEA, OPEN_VOID, voidDraft, voidGates, type Dock, type Island, type Lattice } from './islands';
-import { DROWNED, swimTick, TOO_LOADED, TOO_LOADED_EVERY, tooLoadedToSwim } from './swim';
+import { DROWNED, SWIM_FEET, swimTick, TOO_LOADED, TOO_LOADED_EVERY, tooLoadedToSwim, WATERLINE } from './swim';
+import { DIVE_ACTION, DIVE_MIN_ENERGY, DIVE_MIN_OXYGEN, DIVE_WORDS, diveGrain, divesAt, diveStep, roomUnder, saneDive, SURFACE_ACTION, type DiveRefusal } from './dive';
 import { AIR_AGAIN, airOf, ASPHYXIATED, breathOf, breathTick, FULL_OXYGEN, NO_AIR } from './air';
 import { themeOfText } from './themes';
 import { GROUND_BAYS, underpassModelId, bandQuarterRule, complexBaseId, COMPLEX_DRAW, COMPLEX_LIMITS, complexDrawn, complexErrors, complexModelId, isComplexModel, complexModuleOf, complexModules, complexSeed, groundTiles, massingFor, moduleFiles, quarterOf, quartersOfBand, settles, type ComplexInfo, type ComplexModule, type MassingSpec, type QuarterSpec } from './complex';
@@ -106,7 +107,7 @@ import { checkKernelVersion, KERNEL_VERSION, stampKernel } from './version';
 import { migratePlanRecord, migrateUniverse } from './migrations';
 import { internalComponent, internalEvent, internalFields, internalName, internalSculptors, internalValues, italianName, italianValues as italianFieldsOf } from './internalNames';
 import { ModuleStores } from './store';
-import { cameraCutAt, UNDER_STEP, undergroundAt, type CameraLine, type Cut, type Underground } from './underground';
+import { cameraCutAt, UNDER_STEP, undergroundAt, underwaterAt, type CameraLine, type Cut, type Underground } from './underground';
 import { bedStratum, dominantCellarStratum, draftStrata, programStrata, readStrata, sampleLotStrata, STRATA_DEPTH, strataDepthOf, strataPalette, stratumRow, summarizePlaceStrata, type LotStratum } from './strata';
 import { addMoved, CLIMB, FLAT_SPAN, keptPass, meansOf, placeNetwork, readRoughness, roughnessOf, STEP, steepOf, type Network, type PlaceGround } from './network';
 import { cutOf } from './cut';
@@ -456,7 +457,7 @@ export interface Needs {
   health: number;
   /** Magic strength: spells cost it, it slowly comes back, magic crystals restore it. */
   mana: number;
-  /** The breath (T446, ADR-0238): 0-100, only in a world that counts it (`nature.oxygen`); the kernel drains it out of the air (`air.ts`). */
+  /** The breath (T446, ADR-0238): 0-100, in a world that counts it (`nature.oxygen`) and, in any world, for a dive (T481); the kernel drains it out of the air (`air.ts`). */
   oxygen?: number;
 }
 
@@ -1646,14 +1647,15 @@ export class Kernel {
       dy *= k;
       const r = Number(this.ecs.get(this.wandererEntity, 'body')?.r) || 0.3;
       const n = Math.max(1, Math.ceil(Math.hypot(dx, dy) / 0.1));
-      // The floor they walk on goes with them (T53b): up a stair, on the floor above.
+      // The floor they walk on goes with them (T53b): up a stair, on the floor above. Under the surface (T481) the dive keeps the feet's height.
       let z = this.wandererPos().z;
+      const under = this.ecs.has(this.wandererEntity, 'dive');
       for (let i = 0; i < n; i++) {
         // The wanderer's body (T438): in the water one swims, not in the deep one too loaded; never on the water as on ground.
         const stuck = !this.bodyFree(x, y, r, z);
         if (stuck || this.bodyFree(x + dx / n, y, r, z)) x += dx / n;
         if (stuck || this.bodyFree(x, y + dy / n, r, z)) y += dy / n;
-        z = this.floorAt(x, y, z);
+        if (!under) z = this.floorAt(x, y, z);
       }
       const pl = this.wandererComp();
       if (pl && (Math.abs(dx) > 1e-6 || Math.abs(dy) > 1e-6)) pl.facing = Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'down' : 'up';
@@ -5821,6 +5823,13 @@ export class Kernel {
    */
   underground(at?: { x: number; y: number; z?: number }): Underground | undefined {
     if (!at && this.zone !== 'sim') return undefined;
+    // Under the water (T481): the wanderer who dives, once the head is under the surface; the depth in levels, so the disc's caps change
+    // a few times a second, not at every frame.
+    const d = at ? undefined : this.diving();
+    if (d) {
+      const c = this.wandererCarpet();
+      return underwaterAt(c.x, c.y, this.swimFeetAt(c.x, c.y) - diveGrain(d.depth), this.groundAt(c.x, c.y) - WATERLINE);
+    }
     const p = at ?? { ...this.wandererCarpet(), z: this.wandererPos().z };
     return undergroundAt(p.x, p.y, this.floorAt(p.x, p.y, p.z), this.groundAt(p.x, p.y));
   }
@@ -6278,6 +6287,23 @@ export class Kernel {
     return h - feet > -FLOOR_UNDER && h - feet < FLOOR_ABOVE;
   }
 
+  /** Whether a thing lies on the seabed under the water (T480): the thing of a `below` under the surface of the clear water it stands in. */
+  private lyingUnderwater(id: Id): boolean {
+    const p = this.ecs.get(id, 'pos');
+    if (!p || !Number.isFinite(p.x) || !Number.isFinite(p.y) || !this.ecs.has(id, 'below')) return false;
+    return this.isClearWater(this.tileAt(Math.floor(p.x), Math.floor(p.y))) && this.cellarHeight(id, p) !== undefined;
+  }
+
+  /**
+   * Whether the water's surface stands between the wanderer acting and a thing (T481): it lies on the seabed and they have not dived down to it,
+   * or they dive and it is not where they are under the water (`onFloor` at their feet). What lies on the bed is reached only by diving, from
+   * the menu as from a client's message (`SessionServer.outOfReach`).
+   */
+  acrossTheSurface(id: Id): boolean {
+    if (!this.lyingUnderwater(id) && !this.ecs.has(this.wandererEntity, 'dive')) return false;
+    return !this.onFloor(id, this.feetNow());
+  }
+
   /**
    * The solid thing whose voxels stand in a square of the simulation (centre x, y, half side `half`, tiles): a structure is found where
    * its walls and its door are, not by its middle (T426), which for a Large one at 16 voxels a tile is more than three tiles away. Its
@@ -6634,11 +6660,13 @@ export class Kernel {
 
   /**
    * A tile for the wanderer's body (T438, ADR-0224): what `freeTile` lets through, and the water one swims, but the deep one not for who is
-   * too loaded to swim (`heavy`: then the shore stops them, and the world says why once in a while).
+   * too loaded to swim (`heavy`: then the shore stops them, and the world says why once in a while). Under the surface (`under`, T481) only
+   * the water: a diver comes up before stepping ashore.
    */
-  private bodyTile(col: number, row: number, heavy: boolean): boolean {
+  private bodyTile(col: number, row: number, heavy: boolean, under = false): boolean {
     const t = this.tileAt(col, row);
     const def = t ? this.palette[t] : undefined;
+    if (under && crossingOf(def) !== 'swim') return false;
     if (def?.solid) {
       const p = terrainPhysics(def);
       if (p.cross !== 'swim') return false;
@@ -6664,11 +6692,12 @@ export class Kernel {
   bodyFree(x: number, y: number, r: number, z?: number): boolean {
     if (![x, y, r].every(Number.isFinite)) return false;
     const heavy = this.tooLoaded();
+    const under = this.ecs.has(this.wandererEntity, 'dive');
     let decked = false;
     // On a vehicle's deck (T439) the water under it does not count: the hull carries the body.
     for (const [dx, dy] of [[-r, -r], [r, -r], [-r, r], [r, r]]) {
-      if (this.deckAt(x + dx, y + dy, z, DECK_STEP) !== undefined) decked = true;
-      else if (!this.bodyTile(Math.floor(x + dx), Math.floor(y + dy), heavy)) return false;
+      if (!under && this.deckAt(x + dx, y + dy, z, DECK_STEP) !== undefined) decked = true;
+      else if (!this.bodyTile(Math.floor(x + dx), Math.floor(y + dy), heavy, under)) return false;
     }
     if (!decked && this.acrossRise(x, y, r)) return false;
     return !this.formBlocks(x, y, r, z);
@@ -6683,18 +6712,20 @@ export class Kernel {
     if (this.corona.isInterior(x)) return [[-r, -r], [r, -r], [-r, r], [r, r]].every(([dx, dy]) => this.corona.free(x + dx, y + dy));
     let sim = 0, decked = false;
     let heavy: boolean | undefined;
+    // Under the surface (T481): only the water, never a deck over it.
+    const under = this.ecs.has(this.wandererEntity, 'dive');
     for (const [dx, dy] of [[-r, -r], [r, -r], [-r, r], [r, r]]) {
       const px = x + dx;
       const py = y + dy;
       const d = Math.hypot(px, py);
       if (d >= this.corona.outer) return false;
       if (d >= R) {
-        if (!this.corona.free(px, py)) return false;
+        if (under || !this.corona.free(px, py)) return false;
         continue;
       }
       sim++;
-      if (this.deckAt(px + ox, py + oy, z, DECK_STEP) !== undefined) decked = true;
-      else if (!this.bodyTile(Math.floor(px + ox), Math.floor(py + oy), (heavy ??= this.tooLoaded()))) return false;
+      if (!under && this.deckAt(px + ox, py + oy, z, DECK_STEP) !== undefined) decked = true;
+      else if (!this.bodyTile(Math.floor(px + ox), Math.floor(py + oy), (heavy ??= this.tooLoaded()), under)) return false;
     }
     // A rise of the ground the body does not walk (T474): where the box is all in the simulation and on no deck.
     if (sim === 4 && !decked && this.acrossRise(x + ox, y + oy, r)) return false;
@@ -6801,12 +6832,12 @@ export class Kernel {
    * A jump (T56b, Space): towards where the wanderer walks (or faces; `dir`, a direction a client said, T477), over what is no higher than JUMP_UP, to the
    * nearest place a tile or more away and within JUMP_FAR where the feet can rest or the body swims (T438: into the water and out of it; not a floor out of
    * reach); with none, a jump on the spot. Under a lighter gravity higher, farther and slower (T447, `leapOf`). Only in the simulation: false in the corona and the studio (nothing
-   * changes there), while already in the air or climbing. A thin client jumps as alone and tells the server, which jumps the same on its world (T477):
+   * changes there), while already in the air, climbing or under the water (T481: there Space comes up). A thin client jumps as alone and tells the server, which jumps the same on its world (T477):
    * the server's jump is the one that counts.
    */
   jump(dir?: { x: number; y: number }): boolean {
     // At the helm (T439) Space is the vehicle's menu, as E: who steers does not jump; nor who is carried (T511): Space is the menu of what carries them.
-    if (!this.inSim() || this.ecs.has(this.wandererEntity, 'jump') || this.ecs.has(this.wandererEntity, 'climb') || this.ecs.has(this.wandererEntity, 'carrier') || this.atHelm() !== undefined) return false;
+    if (!this.inSim() || this.ecs.has(this.wandererEntity, 'jump') || this.ecs.has(this.wandererEntity, 'climb') || this.ecs.has(this.wandererEntity, 'dive') || this.ecs.has(this.wandererEntity, 'carrier') || this.atHelm() !== undefined) return false;
     const pl = this.wandererComp();
     const r = Number(this.ecs.get(this.wandererEntity, 'body')?.r) || 0.3;
     const said = dir && Number.isFinite(dir.x) && Number.isFinite(dir.y) && Math.hypot(dir.x, dir.y) > 1e-6 ? dir : undefined;
@@ -6928,11 +6959,12 @@ export class Kernel {
 
   /**
    * Whether the wanderer acting breathes now (T446): in the corona and in the studio always (they are of the studio, not of the world), and
-   * in the air of a jump the air of the tile under them.
+   * in the air of a jump the air of the tile under them; under the surface of the water (T481) never: the breath is held.
    */
   breathing(): boolean {
     const p = this.wandererPos();
     if (!p || this.corona.isInterior(p.x) || !(Math.hypot(p.x, p.y) < this.config.circleRadius)) return true;
+    if (this.ecs.has(this.wandererEntity, 'dive')) return false;
     const c = this.wandererCarpet();
     return this.airAt(c.x, c.y, p.z);
   }
@@ -6946,15 +6978,22 @@ export class Kernel {
    * The breath of the wanderer acting (T446, ADR-0238), in a world that counts it: the need `oxygen` is the kernel's (a needs without it gets
    * it full), it comes back in the air and goes out of it, slower with a suit; out of it the health, and they die of it (`player.death`,
    * with the level of death of the game). Gods, who reached the corona alone and who is already dying do not choke. The world says once
-   * when the air runs out and when it comes back.
+   * when the air runs out and when it comes back. Under the water (T481) the breath is held in every world: where the world does not count
+   * it the need is there only for the dive, and goes once it is full again; who dies of it under the water has drowned, and the dive says
+   * its own words.
    */
   private breathingTick(dt: number): void {
     const id = this.wanderer().id;
     const n = this.needs() as (Needs & { dead?: boolean }) | undefined;
     if (!n) return;
+    const counts = !!this.config.nature.oxygen;
+    const held = this.ecs.has(this.wandererEntity, 'dive');
+    if (!counts && !held && typeof n.oxygen !== 'number') return;
     const air = this.breathing();
     const spared = this.dying.has(id) || this.deathVerdicts.has(id) || (this.manyPlayers() && this.godMode(id)) || (id === SOLO && this.exitedOnce);
-    if (breathTick(n, air || spared, this.breathWorn(), dt)) this.die(ASPHYXIATED);
+    if (breathTick(n, air || spared, this.breathWorn(), dt)) this.die(held ? DROWNED : ASPHYXIATED);
+    if (!counts && !held && !(Number(n.oxygen) < FULL_OXYGEN)) delete n.oxygen;
+    if (held || !counts) return;
     const was = this.breathSaid.get(id);
     if (was === undefined ? !air : was !== air) {
       this.breathSaid.set(id, air);
@@ -6963,6 +7002,102 @@ export class Kernel {
   }
   /** Whether the air was there the last time the world said it, by wanderer (said once at each change). */
   private breathSaid = new Map<string, boolean>();
+
+  // --- The dive (T481, ADR-0323, `dive.ts`) -------------------------------------------------------------------------------------------
+
+  /** The height (tiles) of the feet of a swimmer at a point of the carpet: under the level of the water's tile by `SWIM_FEET`. */
+  swimFeetAt(x: number, y: number): number {
+    return this.groundAt(x, y) - SWIM_FEET;
+  }
+
+  /** The dive under way of the wanderer acting (T481), if any: how far under the swimming feet the feet are (tiles) and whether it comes up. */
+  diving(): { depth: number; up: boolean } | undefined {
+    const d = saneDive(this.ecs.get(this.wandererEntity, 'dive'));
+    return d ? { depth: d.depth, up: d.up === true } : undefined;
+  }
+
+  /** How far under the swimming feet an entity dives (T481): the wanderer acting, or another wanderer in a mirror (as the server said); 0 if not. */
+  diveDepthOf(id: Id): number {
+    return saneDive(this.ecs.get(id, 'dive'))?.depth ?? 0;
+  }
+
+  /**
+   * The dive of the wanderer acting from where they swim (T481): undefined where there is none to offer (not swimming, already under, a world
+   * or a water with no seabed: the relief of today has none); else what stops it, if anything (the water too shallow over the bed, busy, out
+   * of breath, too tired).
+   */
+  diveOffer(): { refusal?: DiveRefusal } | undefined {
+    if (!this.inSim() || this.ecs.has(this.wandererEntity, 'dive') || !this.swimming()) return undefined;
+    const c = this.wandererCarpet();
+    if (!this.hasBedAt(Math.floor(c.x)) || !this.isClearWater(this.tileAt(Math.floor(c.x), Math.floor(c.y)))) return undefined;
+    if (this.ecs.has(this.wandererEntity, 'carrier') || this.atHelm() !== undefined || this.aboard() !== undefined || this.dying.has(this.wanderer().id)) return { refusal: 'busy' };
+    if (!divesAt(this.groundAt(c.x, c.y), this.bedAt(c.x, c.y))) return { refusal: 'shallow' };
+    const n = this.needs();
+    if (n && Number.isFinite(n.oxygen) && n.oxygen! < DIVE_MIN_OXYGEN) return { refusal: 'breath' };
+    if (n && Number.isFinite(n.energy) && n.energy < DIVE_MIN_ENERGY) return { refusal: 'tired' };
+    return {};
+  }
+
+  /**
+   * «Immergiti» (T481): the wanderer acting goes under the surface, down to the bed, holding the breath; false, said, when they do not. A thin
+   * client dives as alone and asks the server, which dives the same on its world: the server's depth is the one that counts (the reach, the breath).
+   */
+  dive(): boolean {
+    const o = this.diveOffer();
+    if (!o) return false;
+    if (o.refusal) {
+      this.message(DIVE_WORDS.refusal[o.refusal], 'warn');
+      return false;
+    }
+    this.ecs.set(this.wandererEntity, 'dive', { depth: 0 });
+    const c = this.wandererCarpet();
+    this.wandererPos().z = this.swimFeetAt(c.x, c.y);
+    this.message(DIVE_WORDS.under);
+    this.bus.emit('wanderer:dived', { id: this.wanderer().id });
+    return true;
+  }
+
+  /** «Risali» (T481, Space under the water): the wanderer acting comes up to the surface. False when they are not under it. */
+  surface(): boolean {
+    const raw = this.ecs.get(this.wandererEntity, 'dive');
+    const d = saneDive(raw);
+    if (!d) return false;
+    this.ecs.set(this.wandererEntity, 'dive', { ...d, up: true });
+    return true;
+  }
+
+  /**
+   * The dive carries the body of the wanderer acting up and down (T481), whatever the walking did this tick: down to the bed under them (which
+   * lifts them where it rises), up to the surface; the breath over, up by itself. Over at the surface, where the water has no room under the
+   * body any more, out of the water, out of the simulation, dying. The world decides it: a thin client carries its own dive as the server will.
+   */
+  private diveTick(dt: number): void {
+    const raw = this.ecs.get(this.wandererEntity, 'dive');
+    if (raw === undefined) return;
+    const d = saneDive(raw);
+    const p = this.wandererPos();
+    const end = () => {
+      this.ecs.remove(this.wandererEntity, 'dive');
+      if (p) delete p.z;
+    };
+    if (!d || !p || !this.inSim() || this.dying.has(this.wanderer().id) || this.ecs.has(this.wandererEntity, 'carrier')) return end();
+    const c = this.wandererCarpet();
+    // Out of the water (a push ashore, the corona): the dive is over. The tile, not `swimsAt`, which reads the feet the dive keeps.
+    if (!this.isClearWater(this.tileAt(Math.floor(c.x), Math.floor(c.y)))) return end();
+    const n = this.needs();
+    if (!d.up && n && Number.isFinite(n.oxygen) && n.oxygen! <= 0) {
+      d.up = true;
+      this.message(DIVE_WORDS.breathless, 'warn');
+    }
+    const feet = this.swimFeetAt(c.x, c.y);
+    if (diveStep(d, roomUnder(this.groundAt(c.x, c.y), this.bedAt(c.x, c.y)), dt)) {
+      end();
+      this.bus.emit('wanderer:surfaced', { id: this.wanderer().id });
+      return;
+    }
+    this.ecs.set(this.wandererEntity, 'dive', d);
+    p.z = feet - d.depth;
+  }
 
   /** The jump under way, if any: how far along it is (0-1) and the height of the feet (tiles), for the renderer. */
   jumping(): { s: number; y: number } | undefined {
@@ -7026,7 +7161,7 @@ export class Kernel {
     const reach = Math.max(this.climbReach(), ladder?.reach ?? 0);
     const say = (refusal: ClimbRefusal) => ({ rise, reach, refusal, ...(ladder ? { ladder: ladder.id } : {}) });
     if (!climbable(rise)) return say('high');
-    if (this.ecs.has(this.wandererEntity, 'jump') || this.ecs.has(this.wandererEntity, 'climb') || this.ecs.has(this.wandererEntity, 'carrier') || this.atHelm() !== undefined) return say('busy');
+    if (this.ecs.has(this.wandererEntity, 'jump') || this.ecs.has(this.wandererEntity, 'climb') || this.ecs.has(this.wandererEntity, 'dive') || this.ecs.has(this.wandererEntity, 'carrier') || this.atHelm() !== undefined) return say('busy');
     const inv = this.inventory();
     if (inv?.slots?.some((x) => !!x && isThing(x.item)) || totalWeight(inv, this.itemSpec) / this.carryCapacity() > CLIMB_LOAD) return say('load');
     if (reach < Math.abs(rise)) return say('means');
@@ -7103,7 +7238,7 @@ export class Kernel {
     const rise = ((up ? 1 : -1) * (m.top - m.foot)) / LEVEL;
     const say = (refusal: ClimbRefusal) => ({ rise, reach: CLIMB, refusal, manhole: m.id });
     if (!climbable(rise)) return say('high');
-    if (this.ecs.has(this.wandererEntity, 'jump') || this.ecs.has(this.wandererEntity, 'climb') || this.ecs.has(this.wandererEntity, 'carrier') || this.atHelm() !== undefined) return say('busy');
+    if (this.ecs.has(this.wandererEntity, 'jump') || this.ecs.has(this.wandererEntity, 'climb') || this.ecs.has(this.wandererEntity, 'dive') || this.ecs.has(this.wandererEntity, 'carrier') || this.atHelm() !== undefined) return say('busy');
     const inv = this.inventory();
     if (inv?.slots?.some((x) => !!x && isThing(x.item)) || totalWeight(inv, this.itemSpec) / this.carryCapacity() > CLIMB_LOAD) return say('load');
     const energy = Number(this.needs()?.energy);
@@ -8118,7 +8253,7 @@ export class Kernel {
     if (this.zone !== 'sim') return 'nowhere';
     const p = this.ecs.get(id, 'pos');
     const c = this.wandererCarpet();
-    if (!p || !Number.isFinite(p.x) || !Number.isFinite(p.y) || Math.hypot(p.x - c.x, p.y - c.y) > TAKE_REACH) return 'far';
+    if (!p || !Number.isFinite(p.x) || !Number.isFinite(p.y) || Math.hypot(p.x - c.x, p.y - c.y) > TAKE_REACH || this.acrossTheSurface(id)) return 'far';
     // Emptied first, so that no bag goes inside a bag: a chest with something in it, a thing that carries things.
     if (this.ecs.has(id, 'container') && this.fillContainer(id)!.inv.slots.some(Boolean)) return 'full';
     const own: Inventory | undefined = this.ecs.get(id, 'inventory');
@@ -9802,7 +9937,7 @@ export class Kernel {
     const who = this.wandererOf(id);
     if (who !== undefined) {
       if (this.manyPlayers() && !(this.acting > 0 && this.wanderer().id === who)) return false;
-      if (!this.inWorld(who) || this.dying.has(who) || this.ecs.has(id, 'jump') || this.ecs.has(id, 'climb')) return no('busy');
+      if (!this.inWorld(who) || this.dying.has(who) || this.ecs.has(id, 'jump') || this.ecs.has(id, 'climb') || this.ecs.has(id, 'dive')) return no('busy');
     }
     const bearer = this.wandererOf(by);
     if (bearer !== undefined && !this.inWorld(bearer)) return false;
@@ -10403,6 +10538,13 @@ export class Kernel {
     const cliff = t || aim.col !== col || aim.row !== row ? this.climbOffer(aim.col, aim.row) : undefined;
     const words = cliff?.manhole !== undefined ? MANHOLE_WORDS : cliff?.ladder !== undefined ? LADDER_WORDS : CLIMB_WORDS;
     if (cliff) options.push({ id: `t:${CLIMB_ACTION}`, label: cliff.rise > 0 ? words.up : words.down, enabled: !!cliff.climb, reason: cliff.climb ? undefined : CLIMB_WORDS.refusal[cliff.refusal ?? 'busy'] });
+    // Under the water (T481): «Risali» whatever tile was clicked; where one swims over a seabed, «Immergiti» on the water's menu.
+    const under = this.diving();
+    if (under) options.push({ id: `t:${SURFACE_ACTION}`, label: DIVE_WORDS.up, enabled: !under.up, reason: under.up ? DIVE_WORDS.rising : undefined });
+    else if (t && this.isClearWater(code)) {
+      const o = this.diveOffer();
+      if (o) options.push({ id: `t:${DIVE_ACTION}`, label: DIVE_WORDS.down, enabled: !o.refusal, reason: o.refusal ? DIVE_WORDS.refusal[o.refusal] : undefined });
+    }
     if (t) {
       for (const a of t.actions ?? []) if (a.effects?.length) options.push({ id: `t:${a.id}`, label: `${a.label} (${t.name})`, enabled: !a.requires || countItem(this.inventory(), a.requires) > 0, reason: a.requires && countItem(this.inventory(), a.requires) <= 0 ? `serve: ${this.itemInfo(a.requires).name}` : undefined });
       options.push({ id: 't:altro', label: `Altro… (${t.name})`, enabled: true });
@@ -10443,6 +10585,9 @@ export class Kernel {
       const aim = this.climbTarget(col, row, entity);
       return void this.climbTo(aim.col, aim.row);
     }
+    // The dive (T481): of the body, wherever on the water the menu was opened.
+    if (option === `t:${DIVE_ACTION}`) return void this.dive();
+    if (option === `t:${SURFACE_ACTION}`) return void this.surface();
     if (option === `t:${PUT_DOWN}`) {
       const at = this.inventory().equipped;
       if (at === null || !isThing(this.inventory().slots[at]?.item)) return this.message(putRefusal('nothing', ''), 'warn');
@@ -10506,6 +10651,8 @@ export class Kernel {
     // Getting off what carries them (T511): the wanderer's own, whatever carries them (a thing, someone, another wanderer).
     if (action === 'release') return void this.releaseMe();
     if (!this.ecs.alive.has(id)) return;
+    // The water's surface between them (T481): what lies on the bed only by diving, and from under the water nothing above it.
+    if (this.acrossTheSurface(id)) return void this.message(this.ecs.has(this.wandererEntity, 'dive') ? DIVE_WORDS.above : DIVE_WORDS.beneath, 'warn');
     const other = this.otherWanderer(id);
     if (other !== undefined) {
       if (action === 'parla') this.bus.emit('ui:chat', { id, name: this.nameOf(id) });
@@ -16015,13 +16162,15 @@ export class Kernel {
     else this.faults.clear('tick:budget');
     // The water (T438): who swims tires and drowns, whoever moves them (this kernel or their client); then the jumps.
     for (const w of this.wanderersById.keys()) this.as(w, () => this.swimmingTick(dt));
-    // The breath (T446): only where the world counts it, whoever moves the wanderer.
-    if (this.config.nature.oxygen) for (const w of this.wanderersById.keys()) this.as(w, () => this.breathingTick(dt));
+    // The breath (T446): where the world counts it, and under the water in any world (T481), whoever moves the wanderer.
+    for (const w of this.wanderersById.keys()) this.as(w, () => this.breathingTick(dt));
     // The jumps and the climbs (T477): of every wanderer, also of who walks from a client of their own: the server carries them, and takes no step meanwhile.
+    // The dives (T481) of every wanderer too: who dives walks meanwhile, the server keeps the depth.
     for (const w of this.wanderersById.keys())
       this.as(w, () => {
         this.jumpTick(dt);
         this.climbTick(dt);
+        this.diveTick(dt);
       });
     // What is carried (T511) goes with who carries it, once everything else has moved.
     this.carryTick();
@@ -16054,9 +16203,10 @@ export class Kernel {
       this.runModule(s.manifest.id, 'update', dt);
       this.runningSystem = undefined;
     }
-    // Its jump and its climb (T477), as alone: the server makes the same on its world, and its are the ones that count.
+    // Its jump and its climb (T477), as alone: the server makes the same on its world, and its are the ones that count. Its dive too (T481).
     this.jumpTick(dt);
     this.climbTick(dt);
+    this.diveTick(dt);
     // The shore that stopped them (T438): the client walks its wanderer, so it says why (the needs are the server's).
     this.sayTooLoaded();
     this.sanitize();
@@ -16184,8 +16334,8 @@ export class Kernel {
         const p = this.wandererPos();
         if (!p) return;
         if (this.corona.isInterior(p.x) || Math.hypot(p.x, p.y) >= this.config.circleRadius) delete p.z;
-        // Carried (T511): the feet where what carries them holds them, in the air or on a saddle.
-        else if (this.ecs.has(this.wandererEntity, 'carrier') && Number.isFinite(p.z)) return;
+        // Carried (T511): the feet where what carries them holds them, in the air or on a saddle. Under the surface (T481): where the dive has them.
+        else if ((this.ecs.has(this.wandererEntity, 'carrier') || this.ecs.has(this.wandererEntity, 'dive')) && Number.isFinite(p.z)) return;
         else {
           const c = this.wandererCarpet();
           settle(p, c.x, c.y);
