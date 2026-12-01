@@ -36,10 +36,21 @@ e ciò che rispondi l'autore lo legge nel terminale. Lo stesso processo esegue i
 | `sospendi <provider> [fino a <data>]`, `riattiva <provider>` | non dà nuovi task a un provider per un po' (o fino a una data), per far completare un altro o risparmiare; `stato` lo mostra (T96) |
 | `ferma --ora` / `ferma --dopo` | spegne la pipeline e questo processo (ADR-0090): `--ora` interrompe i task in corso tenendo la conversazione (riprendono al riavvio), `--dopo` non lancia nulla e aspetta che finiscano. Lo dai solo quando l'autore te lo chiede («chiudi ora e spegni», «aspetta che finiscano e spegni»); il processo aspetta la fine del tuo turno: rispondi in una riga |
 | `generatore [spegni|accendi]` | la generazione differita fuori dai posti dei task (ADR-0177, T88; ADR-0285, T569: non conta nel tetto della CLI e non cede ai task pronti, senza la condizione dell'avanzo): senza argomenti cosa genera, quanto ha speso e perché aspetta; `spegni` quando l'autore vuole quei crediti o lo chiede («ferma il generatore»), `accendi` solo se te lo chiede lui. Non lo accendi né cambi `generazione` e i suoi tetti da solo |
+| `modalita`, `modalita manuale\|automatica [--dopo Txx \| --alle <ora o data>]` | la modalità dei lanci (ADR-0324, T641): senza argomenti com'è; la cambi **solo quando l'autore lo chiede**, subito, alla fine di un task o a un'ora (`--alle 14:30`, `--alle 2026-12-02 09:00`) |
+| `lancia Txx [--rischio]` | lo fa partire subito (anche in automatica): dipendenze, approvazione, nessun ripiego, i tetti di `limiti` e il browser restano invalicabili; senza `--rischio` è rifiutato coi motivi se sfora la finestra delle 5 ore o la settimana (anche slot pieni, soglia, provider fermo), con `--rischio` parte e il diario scrive il rischio preso |
+| `aspetta` | in manuale: nessun lancio per ora; la domanda torna al prossimo cambiamento (un task finito, un reset, un task nuovo pronto) |
 | `integra Txx` | porta un task finito nel base; su un conflitto annulla e dice i file |
 | `nota "testo"` | una riga nel diario (`orchestrazione.md`) |
 
 `esegui` gira già nel processo: un task approvato e pronto parte al controllo successivo (al più un minuto), se c'è posto.
+
+**In manuale ogni lancio è una tua decisione** (ADR-0324): `esegui` non lancia task nuovi (le riprese sì: il loro lancio è già deciso). A ogni
+posto libero con un task pronto ti arriva **una** domanda, «decidi il lancio»: i pronti per provider, ★ quelli che partirebbero in automatico,
+e per ognuno cosa rischia della finestra delle 5 ore e della settimana, con l'avanzo e il reset. Rispondi sempre, nello stesso turno, con
+`lancia Txx` (anche più d'uno), `lancia Txx --rischio` se scegli di prenderti la finestra o la settimana, o `aspetta`: finché non rispondi
+non ne arriva un'altra. Un lancio che al momento di partire non regge più è «rifiutato al lancio» nel diario, e ti sveglia. La modalità
+manuale la decide l'autore («passa in manuale», «torna automatica dopo T12», «in manuale fino alle 18»); in automatica valgono le regole qui
+sotto e `lancia` resta per le eccezioni che l'autore chiede.
 
 **La finestra delle 5 ore la protegge lo script** (ADR-0119): un task nuovo parte solo se la sessione, meno ciò che i task in corso
 sullo stesso conto dovrebbero ancora consumare, regge il suo costo (stima × `moltiplicatoreStima` del piano × `ratioSessioneSettimana`
@@ -114,8 +125,8 @@ La tua conversazione è un'**epoca**. Il processo ne apre una nuova, senza preav
 quando i crediti del tuo provider finiscono (o scendono sotto la soglia: passa al prossimo di `orchestra.ordine`, poi torna
 al primo quando ha di nuovo crediti; conta solo chi ha `orchestrabile` e il cui piano è attivo), o quando l'autore lo chiede (`/agente <provider>`, `/epoca`). Il processo interpella
 l'orchestratore **solo** per messaggi dell'autore o eventi che chiedono una decisione (un task finito, fallito, in attesa, un
-limite raggiunto o conflitti), mai per routine né quando non c'è nulla in corso. Una nuova epoca parte da
-`.pipeline/orchestra/avvio.md`: il quadro, gli ultimi messaggi della chat compatti (troncati e senza messaggi ripetuti dell'orchestratore)
+limite raggiunto o conflitti; in manuale la domanda di lancio e un lancio rifiutato), mai per routine né quando non c'è nulla in corso. Una nuova epoca parte da
+`.pipeline/orchestra/avvio.md`: il quadro, la modalità dei lanci (in manuale con la domanda che aspetta risposta), gli ultimi messaggi della chat compatti (troncati e senza messaggi ripetuti dell'orchestratore)
 e gli eventi non consegnati (senza l'indice intero dei task, che si consulta con `pipeline.mjs indice` se serve). Gli
 eventi e i messaggi stanno su disco finché non hai risposto: nessuno si perde.
 Dopo uno spegnimento (`ferma`, Ctrl+C) l'epoca nuova ha in `avvio.md` la sezione «Lo spegnimento di prima»: cosa era in corso, cosa

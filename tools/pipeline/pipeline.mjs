@@ -24,6 +24,8 @@ const HISTORY = process.env.PIPELINE_STATE ? path.join(STATE_DIR, 'consumi.jsonl
 const PLAN = process.env.PIPELINE_STATE ? path.join(STATE_DIR, 'PIANO.md') : path.join(REPO, 'docs', 'pipeline', 'PIANO.md');
 const REPORT = process.env.PIPELINE_STATE ? path.join(STATE_DIR, 'diario.md') : path.join(REPO, 'docs', 'pipeline', 'orchestrazione.md');
 const ORCHESTRATOR = path.join(STATE_DIR, 'orchestratore.json');
+// PIPELINE_BACKLOG: another backlog, with PIPELINE_STATE and PIPELINE_CONFIG, for trying `esegui` on tasks of its own (T641).
+const BACKLOG_FILE = process.env.PIPELINE_BACKLOG ?? path.join(REPO, 'docs', 'plans', 'backlog.md');
 // The shutdown (ADR-0090): the request (`ferma --ora|--dopo`) the running pipeline obeys, and the record of the last shutdown
 // the next start reads (what was running, what was interrupted).
 export const STOP = path.join(STATE_DIR, 'arresto.json');
@@ -40,6 +42,8 @@ export const readJson = (file, fallback) => { try { return JSON.parse(fs.readFil
 export const writeJson = (file, data) => { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, JSON.stringify(data, null, 2) + '\n'); };
 const git = (args, cwd = REPO) => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
 export const now = () => new Date().toISOString();
+/** When a file last changed (0 if it is not there). */
+const mtimeOf = (file) => { try { return fs.statSync(file).mtimeMs; } catch { return 0; } };
 
 /** The diary's lines as they are written, for the orchestrator's process (orchestra.mjs). */
 export const bus = new EventEmitter();
@@ -69,10 +73,11 @@ export function pathsOf(opts = {}) {
     orchestrator: path.join(stateDir, 'orchestratore.json'),
     stop: path.join(stateDir, 'arresto.json'),
     shutdown: path.join(stateDir, 'spegnimento.json'),
+    mode: path.join(stateDir, 'modalita.json'),
     history: path.join(repo, 'docs', 'pipeline', 'consumi.jsonl'),
     plan: customState ? path.join(stateDir, 'PIANO.md') : path.join(repo, 'docs', 'pipeline', 'PIANO.md'),
     report: customState ? path.join(stateDir, 'diario.md') : path.join(repo, 'docs', 'pipeline', 'orchestrazione.md'),
-    backlog: path.join(repo, 'docs', 'plans', 'backlog.md'),
+    backlog: opts.backlog ?? (opts.repo ? path.join(repo, 'docs', 'plans', 'backlog.md') : BACKLOG_FILE),
     fasi: path.join(repo, 'docs', 'fasi.md'),
     quadro: path.join(repo, 'docs', 'pipeline', 'quadro.md'),
     todo: path.join(repo, 'docs', 'userchats', 'to-do.md'),
@@ -414,7 +419,7 @@ export function parsePipelineLine(line) {
   return out;
 }
 
-export const loadTasks =() => parseBacklog(fs.readFileSync(path.join(REPO, 'docs', 'plans', 'backlog.md'), 'utf8'));
+export const loadTasks = () => parseBacklog(fs.readFileSync(BACKLOG_FILE, 'utf8'));
 const isDone = (s) => s.startsWith('fatto');
 const DA_CAPO = 'da capo';
 
@@ -712,7 +717,7 @@ export function writePlan(queues, budget, opts) {
   const section = (title, list) => `## ${title} (${list.length})\n\n${list.map(line).join('\n') || '_nessuno_'}\n`;
   const budgets = Object.entries(budget).map(([prov, b]) => `- **${prov}** (${modelOf(prov, p.config)}): ${describe(b)}${b.letto ? ` (letto da /usage il ${b.letto})` : ' (impostato a mano)'}` +
     (b.contatori ?? []).map((c) => `\n  - ${c.nome}, ${c.finestra}: ${c.residuo} % residuo, reset ${c.reset}`).join('')).join('\n');
-  const text = `# Il piano della pipeline\n\n> Generato da \`node tools/pipeline/pipeline.mjs stato\` il ${now()}: non modificarlo a mano,\n> la fonte è \`docs/plans/backlog.md\` (righe \`- Pipeline:\`).\n\n## Budget\n\nOrchestratore: **${orchestrator(opts)}** (sotto il ${p.config.sogliaUnSolo} % nessun task su di lui; si cambia con \`orchestratore <provider>\`).\n\n${budgets}\n\n` +
+  const text = `# Il piano della pipeline\n\n> Generato da \`node tools/pipeline/pipeline.mjs stato\` il ${now()}: non modificarlo a mano,\n> la fonte è \`docs/plans/backlog.md\` (righe \`- Pipeline:\`).\n\n## Budget\n\nOrchestratore: **${orchestrator(opts)}** (sotto il ${p.config.sogliaUnSolo} % nessun task su di lui; si cambia con \`orchestratore <provider>\`).\n\nModalità dei lanci: **${describeMode(modeOf(opts))}** (\`modalita manuale|automatica\`, T641).\n\n${budgets}\n\n` +
     [['In corso', queues.inCorso], ['Finiti, da guardare e integrare (`integra Txx`)', queues.daIntegrare], ['Pronti, in ordine di priorità', queues.pronti], ['Da approvare (provider e stima proposti)', queues.daApprovare],
       ['Da stimare (manca la riga `- Pipeline:`)', queues.daStimare], ['Bloccati da dipendenze', queues.bloccati], ['In attesa dell\'autore', queues.inAttesa]]
       .map(([t, l]) => section(t, l)).join('\n');
@@ -992,15 +997,10 @@ export async function execute({ max = CONFIG.maxParalleli, only, task, always = 
     ];
     // The generator runs outside the places (T569, ADR-0285): no place under the ceiling of its CLI, none given back to a task.
     gen?.tick({ budget, stopping: Boolean(stop) });
-    for (const t of stop ? [] : candidates) {
-      if (active.size >= max) break;
-      // A task runs only on its provider: if that one cannot take it, it waits (ADR-0119).
-      const resuming = Boolean(runs[t.id]) && !startsOver(runs[t.id], t);
+    const live = () => [...active.keys()].map((id) => runs[id]);
+    // Starts or resumes a task: its run (a new one gets its worktree), the line of the diary (`nota`: who decided, the risk taken).
+    const start = (t, { resuming = false, nota = '' } = {}) => {
       const prov = t.provider;
-      if (!allowedProviders(t, CONFIG).includes(prov)) continue;
-      const live = [...active.keys()].map((id) => runs[id]);
-      if (!fitsOn(prov, t, { budget, live, orch, resuming })) continue;
-      if (holdBack(t, live, { resuming, lastLaunch })) continue;
       const b = budget[prov];
       const past = !resuming && runs[t.id] ? retireRun(runs[t.id]).precedenti : undefined;
       const sforzo = t.sforzo ?? runs[t.id]?.sforzo ?? CONFIG.providers[prov]?.sforzo;
@@ -1013,8 +1013,45 @@ export async function execute({ max = CONFIG.maxParalleli, only, task, always = 
       run.prima ??= { settimana: b.residuo, sessione: b.sessione };
       runs[t.id] = run;
       saveRuns(t.id);
-      say(`${run.sessione ? 'riprendo' : 'lancio'} ${t.id}${past ? ' da capo' : ''} su ${t.provider} (${modelOf(t.provider)}${run.sforzo ? `, sforzo ${run.sforzo}` : ''}) in ${run.dir}`);
+      say(`${run.sessione ? 'riprendo' : 'lancio'} ${t.id}${past ? ' da capo' : ''} su ${t.provider} (${modelOf(t.provider)}${run.sforzo ? `, sforzo ${run.sforzo}` : ''}) in ${run.dir}${nota}`);
       active.set(t.id, launch(t, run, saveRuns).then((r) => finish(run, r, runs, saveRuns)).finally(() => active.delete(t.id)));
+    };
+    // The launch mode (T641, ADR-0324): its scheduled change, then what the orchestrator asked for with `lancia`, checked again
+    // now: the rules always, the week and the window unless it took the risk. In both modes.
+    const mode = applyDueMode({ runs, tasks });
+    if (!stop && mode.lanci.length) {
+      const all = only ? plan(tasks, runs, budget) : queues;
+      // Off the file first: a launch that throws (its worktree) is not asked for again at every start.
+      dropLaunches(mode.lanci);
+      for (const req of mode.lanci) {
+        const t = tasks.find((x) => x.id === req.id) ?? { id: req.id, status: '?', deps: [] };
+        const c = launchCheck(t, { queues: all, runs, budget, live: live(), orch, max });
+        const refused = c.blocchi.length ? c.blocchi : !req.rischio && c.rischi.length ? c.rischi : [];
+        if (refused.length) say(`${req.id}: rifiutato al lancio (${refused.join('; ')}), chiesto con lancia${req.rischio ? ' --rischio' : ''}`);
+        else start(t, { nota: launchNote(req, c) });
+      }
+    }
+    for (const t of stop ? [] : candidates) {
+      if (active.size >= max) break;
+      if (active.has(t.id)) continue; // just started by `lancia`
+      // A task runs only on its provider: if that one cannot take it, it waits (ADR-0119).
+      const resuming = Boolean(runs[t.id]) && !startsOver(runs[t.id], t);
+      // In manual mode a new task starts only with `lancia`; a run that resumes was decided when it started (T641).
+      if (!resuming && mode.modo === 'manuale') continue;
+      const prov = t.provider;
+      if (!allowedProviders(t, CONFIG).includes(prov)) continue;
+      if (!fitsOn(prov, t, { budget, live: live(), orch, resuming })) continue;
+      if (holdBack(t, live(), { resuming, lastLaunch })) continue;
+      start(t, { resuming });
+    }
+    // Manual mode: a free place with a ready task makes one question for the orchestrator, until it answers (T641).
+    if (!stop && mode.modo === 'manuale') {
+      const q = launchQuestion({ queues, runs, budget, live: live(), orch, max, lastLaunch, task });
+      const m = modeOf();
+      if (m.modo === 'manuale' && !m.lanci.length && shouldAsk(m.domanda, q)) {
+        editMode((x) => ({ ...x, domanda: { t: now(), chiave: q.chiave, ...(q.reset ? { reset: q.reset } : {}), testo: q.testo, automatico: q.automatico } }));
+        say(q.testo);
+      }
     }
     if (stop && !active.size) {
       const record = shutdownRecord(readJson(RUNS, {}), stop);
@@ -1026,7 +1063,8 @@ export async function execute({ max = CONFIG.maxParalleli, only, task, always = 
     }
     if (!active.size) {
       const waiting = Object.values(runs).filter((r) => r.stato === 'sospeso');
-      if (!waiting.length && !always && !gen?.running()) { fs.rmSync(PROCESS, { force: true }); console.log('Niente da lanciare: fine.'); return; }
+      // A launch asked for with `lancia` keeps it going, also without --sempre (T641).
+      if (!waiting.length && !always && !gen?.running() && !modeOf().lanci.length) { fs.rmSync(PROCESS, { force: true }); console.log('Niente da lanciare: fine.'); return; }
       if (waiting.length) {
         const next = Math.min(...waiting.map((r) => new Date(r.fermoFino).getTime()));
         // Once per wait, and only on the console: the diary is for events.
@@ -1034,9 +1072,10 @@ export async function execute({ max = CONFIG.maxParalleli, only, task, always = 
         waitingUntil = next;
       }
     }
-    // The wait ends early when a task ends or a shutdown is asked for.
+    // The wait ends early when a task ends, a shutdown is asked for or the launch mode changes (`lancia`, `aspetta`, `modalita`: T641).
     const size = active.size;
-    for (let i = 0; i < CONFIG.controlloSecondi && active.size === size && (stop || !fs.existsSync(STOP)); i++) await new Promise((r) => setTimeout(r, 1000));
+    const stamp = mtimeOf(pathsOf().mode);
+    for (let i = 0; i < CONFIG.controlloSecondi && active.size === size && (stop || !fs.existsSync(STOP)) && mtimeOf(pathsOf().mode) === stamp; i++) await new Promise((r) => setTimeout(r, 1000));
   }
 }
 
@@ -1334,6 +1373,347 @@ export function holdBack(t, live, { resuming = false, lastLaunch = 0, nowMs = Da
   return undefined;
 }
 
+// --- The launch mode (T641, ADR-0324) ----------------------------------------------------------------------------
+
+/** The launch modes: `automatica` (esegui chooses), `manuale` (the orchestrator chooses every launch). */
+export const MODES = ['automatica', 'manuale'];
+
+/**
+ * The launch mode on disk (`.pipeline/modalita.json`, it outlives a restart): `modo`, since when and who (`dal`, `chi`), the change
+ * waiting for a task's end or an hour (`prossima`), the last launch question (`domanda`, with its `risposta`) and the launches asked
+ * for and not yet made (`lanci`). Automatic if the file says nothing.
+ */
+export function modeOf(opts) {
+  const s = readJson(pathsOf(opts).mode, {}) ?? {};
+  return { ...s, modo: MODES.includes(s.modo) ? s.modo : 'automatica', lanci: Array.isArray(s.lanci) ? s.lanci : [] };
+}
+
+/** Rewrites the mode from what is on disk now: `esegui` and the commands share the file, so nobody writes from an old copy. */
+function editMode(change, opts) {
+  const next = change(modeOf(opts));
+  writeJson(pathsOf(opts).mode, next);
+  return next;
+}
+
+/** A mode switched on now: the scheduled change and the last question go (a question of another mode answers nothing). */
+const switchedTo = (m, modo, chi, at) => ({ ...m, modo, dal: at, chi, prossima: undefined, domanda: undefined });
+
+/** When `--alle` means: «14:30» the next time it is that hour (local time), otherwise a date (`2026-12-02 09:00`, local). */
+export function parseWhen(text, nowMs = Date.now()) {
+  const s = String(text ?? '').trim();
+  const hm = /^(\d{1,2})[:.](\d{2})$/.exec(s);
+  if (hm) {
+    if (Number(hm[1]) > 23 || Number(hm[2]) > 59) return undefined;
+    const d = new Date(nowMs);
+    d.setHours(Number(hm[1]), Number(hm[2]), 0, 0);
+    if (d.getTime() <= nowMs) d.setDate(d.getDate() + 1);
+    return d.toISOString();
+  }
+  if (!/\d/.test(s)) return undefined;
+  const ms = Date.parse(s.replace(/^(\d{4}-\d{2}-\d{2})\s+(?=\d)/, '$1T'));
+  return Number.isNaN(ms) ? undefined : new Date(ms).toISOString();
+}
+
+/** Whether a task's work has ended: its run finished (with whatever outcome), or its block is closed. */
+function taskEnded(id, runs, tasks) {
+  const t = tasks.find((x) => x.id === id);
+  const run = runs[id];
+  return Boolean(t && isDone(t.status)) || (run?.stato === 'finito' && !startsOver(run, t));
+}
+
+/**
+ * Changes the launch mode (T641): now, or at the end of a task (`dopo`: its run finishes, or its block closes) or at an hour (`alle`).
+ * A change scheduled replaces the one before; one made now drops it. A task already ended changes it now.
+ */
+export function setMode(modo, { dopo, alle, chi, nowMs = Date.now(), ...opts } = {}) {
+  const p = pathsOf(opts);
+  if (!MODES.includes(modo)) throw new Error(`Modalità sconosciuta: ${modo} (${MODES.join('|')})`);
+  if (dopo && alle) throw new Error('O --dopo o --alle, non tutti e due');
+  const at = new Date(nowMs).toISOString();
+  const who = chi ? `, ${chi}` : '';
+  if (alle !== undefined) {
+    const when = parseWhen(alle, nowMs);
+    if (!when) throw new Error(`Ora o data non valida: ${alle} (14:30, 2026-12-02 09:00)`);
+    if (Date.parse(when) <= nowMs) throw new Error(`${alle} è già passata`);
+    const m = editMode((x) => ({ ...x, prossima: { modo, alle: when, chi, t: at } }), opts);
+    say(`modalità dei lanci: ${modo} alle ${when} (ora ${m.modo}${who})`, p.report);
+    return m;
+  }
+  if (dopo !== undefined) {
+    if (!/^T\d+[a-z]?$/.test(dopo)) throw new Error(`Task non valido: ${dopo}`);
+    const runs = readJson(p.runs, {});
+    const tasks = parseBacklog(readText(p.backlog));
+    if (!runs[dopo] && !tasks.some((t) => t.id === dopo)) throw new Error(`${dopo}: non c'è nel backlog`);
+    if (!taskEnded(dopo, runs, tasks)) {
+      const m = editMode((x) => ({ ...x, prossima: { modo, dopo, chi, t: at } }), opts);
+      say(`modalità dei lanci: ${modo} alla fine di ${dopo} (ora ${m.modo}${who})`, p.report);
+      return m;
+    }
+    const m = editMode((x) => switchedTo(x, modo, chi, at), opts);
+    say(`modalità dei lanci: ${modo} (${dopo} è già finito${who})`, p.report);
+    return m;
+  }
+  const m = editMode((x) => switchedTo(x, modo, chi, at), opts);
+  say(`modalità dei lanci: ${modo}${chi ? ` (${chi})` : ''}`, p.report);
+  return m;
+}
+
+/** Why the scheduled change of mode is due now (`alle …`, `alla fine di Txx`), or undefined. */
+export function dueMode(m, { runs = {}, tasks = [], nowMs = Date.now() } = {}) {
+  const next = m?.prossima;
+  if (!next || !MODES.includes(next.modo)) return undefined;
+  if (next.alle && Date.parse(next.alle) <= nowMs) return `alle ${next.alle}`;
+  if (next.dopo && taskEnded(next.dopo, runs, tasks)) return `alla fine di ${next.dopo}`;
+  return undefined;
+}
+
+/** Makes the scheduled change if it is due (esegui, at every check); the mode as it is then. */
+export function applyDueMode({ runs, tasks, nowMs = Date.now(), ...opts } = {}) {
+  const why = dueMode(modeOf(opts), { runs, tasks, nowMs });
+  if (!why) return modeOf(opts);
+  const m = editMode((x) => switchedTo(x, x.prossima.modo, x.prossima.chi, new Date(nowMs).toISOString()), opts);
+  say(`modalità dei lanci: ${m.modo} (${why}${m.chi ? `, chiesto da ${m.chi}` : ''})`, pathsOf(opts).report);
+  return m;
+}
+
+/** The mode in one line, for `stato`, PIANO.md, the web page and the orchestrator's start page. */
+export function describeMode(m) {
+  const parts = [`${m.modo}${m.dal ? ` dal ${m.dal}` : ''}${m.chi ? ` (${m.chi})` : ''}`];
+  if (m.prossima) parts.push(`poi ${m.prossima.modo} ${m.prossima.dopo ? `alla fine di ${m.prossima.dopo}` : `alle ${m.prossima.alle}`}`);
+  if (m.modo === 'manuale' && m.domanda) parts.push(m.domanda.risposta ? `ultima domanda del ${m.domanda.t}, risposta: ${m.domanda.risposta.come}` : `una domanda di lancio aspetta risposta dal ${m.domanda.t}`);
+  if (m.lanci?.length) parts.push(`lanci chiesti: ${m.lanci.map((l) => `${l.id}${l.rischio ? ' --rischio' : ''}`).join(', ')}`);
+  return parts.join('; ');
+}
+
+const round1 = (x) => Math.round(x * 10) / 10;
+/** An ISO time to the minute: what a reset needs. */
+const minute = (iso) => `${new Date(iso).toISOString().slice(0, 16)}Z`;
+/** «, reset <when>», when it is known. */
+const resetText = (iso) => (iso && !Number.isNaN(Date.parse(iso)) ? `, reset ${minute(iso)}` : '');
+
+/** Why a task is not ready to start (dependencies, approval, its provider, already running), or undefined. */
+function notReady(t, queues, runs) {
+  const run = runs[t.id];
+  if (run && !startsOver(run, t)) {
+    if (run.stato === 'finito') return `è finito${run.integrato ? '' : ', da integrare'}`;
+    if (run.stato === 'interrotto') return `è interrotto (riprendi ${t.id})`;
+    if (run.stato === 'sospeso') return 'è fermo per un limite e riprende da solo';
+    return `è già ${run.stato}`;
+  }
+  if (queues.pronti.some((x) => x.id === t.id)) return undefined;
+  const blocked = queues.bloccati.find((x) => x.id === t.id);
+  if (blocked) return blocked.missing.every((d) => /^T\d+[a-z]?$/.test(d)) ? `dipende da ${blocked.missing.join(', ')}, non fatti` : blocked.missing.join(', ');
+  if (queues.daApprovare.some((x) => x.id === t.id)) return `non è approvato (approva ${t.id})`;
+  if (queues.daStimare.some((x) => x.id === t.id)) return `non ha provider e stima (assegna ${t.id})`;
+  if (queues.inAttesa.some((x) => x.id === t.id)) return 'aspetta l\'autore';
+  if (!t.status || t.status === '?') return 'non c\'è nel backlog';
+  return isDone(t.status) ? 'è fatto' : `è «${t.status}»`;
+}
+
+/**
+ * What stands between a task and its launch now (T641). `blocchi` are the rules nobody overrides: the task ready (dependencies,
+ * approval, its own provider, no fallback), not already running, the ceilings of `limiti` (by model and by CLI) and of the pipeline,
+ * its provider not suspended, the browser not taken. `posto` (the provider stopped at its limit, under `sogliaUnSolo`, its slots
+ * full) and `stima` (the estimate over the week, the cost over the 5-hour window) are the controls of the week and of the window,
+ * which `lancia --rischio` takes on. With none of them it would start in automatic too (`fitsOn`), bar the spacing of the launches.
+ * `finestra` and `settimana` say the cost, what is left and the reset.
+ */
+export function launchCheck(t, { queues, runs = {}, budget = {}, live = [], orch, max = Infinity, config = CONFIG, nowMs = Date.now() } = {}) {
+  const prov = t.provider;
+  const conf = config.providers?.[prov];
+  const blocchi = [];
+  const posto = [];
+  const stima = [];
+  const why = notReady(t, queues, runs);
+  if (why) blocchi.push(why);
+  const b = budget[prov];
+  if (!conf || !b) return { blocchi: blocchi.length ? blocchi : [`${prov ?? 'nessun provider'}: senza configurazione o budget`], posto, stima, rischi: [], ok: false };
+  const mine = live.filter((r) => r.provider === prov).length;
+  const tetto = b.tetto ?? ceilingOf(prov, config);
+  if (mine >= tetto) blocchi.push(`${prov} ha già ${mine} task in corso, il suo tetto (${tetto})`);
+  const cliLimit = config.limiti?.provider?.[conf.cmd] ?? Infinity;
+  const cli = live.filter((r) => config.providers[r.provider]?.cmd === conf.cmd).length;
+  if (cli >= cliLimit) blocchi.push(`la CLI ${conf.cmd} ha già ${cli} task in corso, il suo tetto (${cliLimit})`);
+  if (live.length >= max) blocchi.push(`la pipeline ha già ${live.length} task in corso, il suo massimo (${max})`);
+  if (isSuspended(b, nowMs)) blocchi.push(`${prov} è sospeso (riattiva ${prov})`);
+  if (t.needsBrowser && live.some((r) => r.needsBrowser)) blocchi.push('un altro task verifica già nel browser');
+  // The controls `fitsOn` makes, one by one, with what they measure.
+  if (b.fermoFino && Date.parse(b.fermoFino) > nowMs) posto.push(`${prov} è fermo fino a ${minute(b.fermoFino)} (limite raggiunto)`);
+  const account = live.filter((r) => accountOf(r.provider, config) === accountOf(prov, config));
+  const left = b.residuo - account.reduce((sum, r) => sum + scaledEstimate(r.provider, r.stima, config), 0);
+  const weeklyOnly = conf.finestra5h === false;
+  const sess = weeklyOnly ? left : (b.sessione ?? left);
+  const threshold = config.sogliaUnSolo;
+  if (left < threshold || sess < threshold) posto.push(`sotto la soglia di ${threshold} % (settimana ${round1(left)} %, 5 ore ${round1(sess)} %)`);
+  else {
+    const slots = Math.min(tetto, (b.slot ?? 1) + (t.priority === 0 ? 1 : 0));
+    if (mine >= slots && mine < tetto) posto.push(`slot pieni (${mine} di ${slots}, tetto ${tetto})`);
+  }
+  const scaled = scaledEstimate(prov, t.estimate, config);
+  const weekLeft = left - (config.riserva ?? 0);
+  const settimana = { stima: round1(scaled), avanzo: round1(weekLeft), reset: weeklyResetOf(b, conf, nowMs) };
+  if (scaled > weekLeft) stima.push(`sfora la settimana: stima ${settimana.stima} %, avanzo ${settimana.avanzo} % (riserva tolta)${resetText(settimana.reset)}`);
+  let finestra;
+  if (!weeklyOnly) {
+    const binding = (b.contatori ?? []).filter((c) => c.finestra === '5h').sort((x, y) => x.residuo - y.residuo)[0];
+    const committed = account.reduce((sum, r) => sum + sessionCost(r.provider, r.stima, config), 0);
+    finestra = { costo: round1(sessionCost(prov, t.estimate, config)), avanzo: round1((b.sessione ?? b.residuo ?? 100) - committed), reset: binding?.reset };
+    if (!windowAdmits(prov, t, { b, live, config, nowMs })) stima.push(`sfora la finestra delle 5 ore: costo ${finestra.costo} %, avanzo ${finestra.avanzo} %${resetText(finestra.reset)}`);
+  }
+  const rischi = [...posto, ...stima];
+  return { blocchi, posto, stima, rischi, ok: !blocchi.length && !rischi.length, finestra, settimana };
+}
+
+/**
+ * The tasks automatic mode would start now, in its order (T641): what `esegui` does with the ready ones (its provider, `fitsOn`,
+ * `holdBack`), each launch counted for the next.
+ */
+export function automaticPicks(ready, { budget, live = [], orch, max = Infinity, lastLaunch = 0, config = CONFIG, nowMs = Date.now() } = {}) {
+  const sim = [...live];
+  let last = lastLaunch;
+  const picks = [];
+  for (const t of ready) {
+    if (sim.length >= max) break;
+    if (!allowedProviders(t, config).includes(t.provider)) continue;
+    if (!fitsOn(t.provider, t, { budget, live: sim, orch, config, nowMs })) continue;
+    if (holdBack(t, sim, { lastLaunch: last, nowMs, minutes: config.intervalloLanciMinuti ?? 0 })) continue;
+    picks.push(t);
+    sim.push({ id: t.id, provider: t.provider, stima: t.estimate, needsBrowser: Boolean(t.needsBrowser) });
+    last = nowMs;
+  }
+  return picks;
+}
+
+const QUESTION_TASKS = 8;
+
+/**
+ * The launch question of manual mode (T641), when a provider has a free place and a ready task for it: the ready tasks by provider,
+ * the ones automatic mode would start marked ★, and for each what it risks of the 5-hour window and of the week, with what is left
+ * and the reset. `chiave` says the situation (free places, ready tasks), `reset` the first reset to come: the question comes back
+ * when one of them changes. Undefined when there is nothing to decide.
+ */
+export function launchQuestion({ queues, runs = {}, budget = {}, live = [], orch, max = Infinity, lastLaunch = 0, task, config = CONFIG, nowMs = Date.now() } = {}) {
+  const ready = queues.pronti.filter((t) => (!runs[t.id] || startsOver(runs[t.id], t)) && (!task || t.id === task));
+  if (!ready.length) return undefined;
+  const ctx = { queues, runs, budget, live, orch, max, config, nowMs };
+  const checks = new Map(ready.map((t) => [t.id, launchCheck(t, ctx)]));
+  const placed = (t) => !checks.get(t.id).blocchi.length && !checks.get(t.id).posto.length;
+  const providers = [...new Set(ready.map((t) => t.provider))];
+  const open = providers.filter((prov) => ready.some((t) => t.provider === prov && placed(t)));
+  if (!open.length) return undefined;
+  const auto = automaticPicks(ready, { budget, live, orch, max, lastLaunch, config, nowMs }).map((t) => t.id);
+  // The free places of a provider for a task of ordinary priority: what is left under its slots, its CLI and the pipeline.
+  const places = (prov) => {
+    const b = budget[prov];
+    const conf = config.providers[prov];
+    const mine = live.filter((r) => r.provider === prov).length;
+    const cli = live.filter((r) => config.providers[r.provider]?.cmd === conf.cmd).length;
+    const account = live.filter((r) => accountOf(r.provider, config) === accountOf(prov, config));
+    const left = b.residuo - account.reduce((sum, r) => sum + scaledEstimate(r.provider, r.stima, config), 0);
+    const cap = capOf({ left, session: b.sessione, provider: prov, orchestrator: orch, slot: b.slot, tetto: b.tetto ?? ceilingOf(prov, config), threshold: config.sogliaUnSolo, config });
+    return Math.max(0, Math.min(cap - mine, (config.limiti?.provider?.[conf.cmd] ?? Infinity) - cli, max - live.length));
+  };
+  const resets = [];
+  const lines = [];
+  for (const prov of providers) {
+    const mine = ready.filter((t) => t.provider === prov);
+    const first = checks.get(mine[0].id);
+    const n = places(prov);
+    const head = open.includes(prov)
+      ? `${n} ${n === 1 ? 'posto libero' : 'posti liberi'}${n ? '' : ' (uno solo per la priorità 0)'}`
+      : `nessun posto (${[...first.blocchi.filter((x) => !/^(dipende|non |è |aspetta)/.test(x)), ...first.posto].join('; ') || 'nessuno dei suoi pronti si lancia'})`;
+    const money = [first.finestra && `5 ore: avanzo ${first.finestra.avanzo} %${resetText(first.finestra.reset)}`, first.settimana && `settimana: avanzo ${first.settimana.avanzo} %${resetText(first.settimana.reset)}`].filter(Boolean).join(' · ');
+    lines.push(`  - ${prov} (${modelOf(prov, config)}): ${head}${money ? ` · ${money}` : ''}`);
+    if (open.includes(prov)) for (const r of [first.finestra?.reset, first.settimana?.reset]) if (r && Date.parse(r) > nowMs) resets.push(r);
+    for (const t of mine.slice(0, QUESTION_TASKS)) {
+      const c = checks.get(t.id);
+      const scaled = c.settimana && c.settimana.stima !== t.estimate ? ` → ${c.settimana.stima} % col piano` : '';
+      const what = auto.includes(t.id) ? 'partirebbe in automatico'
+        : c.blocchi.length ? `non si lancia: ${c.blocchi.join('; ')}`
+          : c.rischi.length ? `${c.rischi.join('; ')}: solo con --rischio`
+            : 'si può lanciare';
+      const title = t.title.length > 60 ? `${t.title.slice(0, 59)}…` : t.title;
+      lines.push(`    - ${auto.includes(t.id) ? '★ ' : ''}${t.id} · ${title} (p${t.priority}, stima ${t.estimate} %${scaled}${c.finestra ? `, costo 5 ore ${c.finestra.costo} %` : ''}): ${what}`);
+    }
+    if (mine.length > QUESTION_TASKS) lines.push(`    - … e altri ${mine.length - QUESTION_TASKS} (indice)`);
+  }
+  const chiave = open.map((prov) => `${prov}:${places(prov)}:${ready.filter((t) => t.provider === prov).map((t) => t.id).join(',')}`).join(' ');
+  const testo = [
+    `decidi il lancio (modalità manuale): posti liberi su ${open.join(', ')}; ${auto.length ? `in automatico partirebbe ${auto.join(', ')} (★)` : 'in automatico non partirebbe nessuno'}. Rispondi con \`lancia Txx\` (\`--rischio\` per prenderti la finestra o la settimana) o \`aspetta\`.`,
+    ...lines,
+  ].join('\n');
+  return { chiave, reset: resets.sort()[0], testo, automatico: auto };
+}
+
+/**
+ * Whether esegui asks the question now: never while the last one waits for an answer (one question, not one a minute); after an
+ * answer (`lancia`, `aspetta`) when the situation changes (a task finished, a new ready one, a place) or a reset passes.
+ */
+export function shouldAsk(domanda, q, nowMs = Date.now()) {
+  if (!q) return false;
+  if (!domanda) return true;
+  if (!domanda.risposta) return false;
+  return domanda.chiave !== q.chiave || Boolean(domanda.reset && Date.parse(domanda.reset) <= nowMs);
+}
+
+/** Whether a pipeline process is running (`processo.json`, alive). */
+function pipelineRunning(p) {
+  const owner = readJson(path.join(p.stateDir, 'processo.json'), undefined);
+  return Boolean(owner?.pid && (owner.pid === process.pid || alive(owner.pid)));
+}
+
+/**
+ * `lancia Txx [--rischio]` (T641): checks the task now, with the runs and the budget on disk, and asks the running pipeline to start
+ * it at once (it checks again when it starts it). Refused with the reasons: always over a rule (`blocchi`), and over the week or
+ * the 5-hour window (`rischi`) unless `rischio`. It answers the question waiting for one.
+ */
+export function requestLaunch(id, { rischio = false, chi, nowMs = Date.now(), ...opts } = {}) {
+  const p = pathsOf(opts);
+  if (!/^T\d+[a-z]?$/.test(id ?? '')) throw new Error('Uso: lancia <Txx> [--rischio]');
+  const runs = readJson(p.runs, {});
+  const tasks = parseBacklog(readText(p.backlog));
+  const budget = loadBudget({ read: false, config: p.config, budgetFile: p.budget });
+  // The launches already asked for count as running: two `lancia` on one free place, the second is refused now, not when it starts.
+  const asked = modeOf(opts).lanci;
+  const pending = asked.map((l) => tasks.find((x) => x.id === l.id)).filter((x) => x?.provider).map((x) => ({ id: x.id, provider: x.provider, stima: x.estimate, needsBrowser: Boolean(x.needsBrowser) }));
+  const live = [...Object.values(runs).filter((r) => r.stato === 'in corso'), ...pending];
+  const t = tasks.find((x) => x.id === id) ?? { id, status: '?', deps: [] };
+  const check = launchCheck(t, { queues: plan(tasks, runs, budget), runs, budget, live, orch: orchestrator(opts), max: p.config.maxParalleli ?? Infinity, config: p.config, nowMs });
+  if (asked.some((l) => l.id === id)) return { ok: false, id, motivi: ['già chiesto: parte al prossimo controllo'], check };
+  const motivi = check.blocchi.length ? check.blocchi : !rischio && check.rischi.length ? check.rischi : [];
+  if (motivi.length) return { ok: false, id, motivi, rischiabile: !check.blocchi.length, check };
+  const at = new Date(nowMs).toISOString();
+  editMode((m) => ({
+    ...m,
+    lanci: [...m.lanci, { id, rischio: Boolean(rischio), t: at, ...(chi ? { chi } : {}) }],
+    domanda: m.domanda && !m.domanda.risposta ? { ...m.domanda, risposta: { t: at, come: `lancia ${id}${rischio ? ' --rischio' : ''}` } } : m.domanda,
+  }), opts);
+  return { ok: true, id, rischi: check.rischi, check, acceso: pipelineRunning(p) };
+}
+
+/** `aspetta` (T641): no launch for now; the question comes back at the next change (a task finished, a reset, a new ready task). */
+export function waitLaunch({ chi, nowMs = Date.now(), ...opts } = {}) {
+  const p = pathsOf(opts);
+  const m = modeOf(opts);
+  if (m.modo !== 'manuale') return { ok: false, motivo: 'la modalità è automatica: non c\'è nessuna domanda di lancio' };
+  const open = Boolean(m.domanda && !m.domanda.risposta);
+  if (open) editMode((x) => ({ ...x, domanda: x.domanda && { ...x.domanda, risposta: x.domanda.risposta ?? { t: new Date(nowMs).toISOString(), come: 'aspetta' } } }), opts);
+  say(`aspetta: nessun lancio per ora${chi ? ` (${chi})` : ''}; la domanda torna al prossimo cambiamento (un task finito, un reset, un task nuovo pronto)`, p.report);
+  return { ok: true, domanda: open };
+}
+
+/** What the diary says of a launch asked for with `lancia`: who asked for it, and the risk taken, if any. */
+export function launchNote(req, check) {
+  return ` — lancia${req.chi ? ` (${req.chi})` : ''}${req.rischio && check.rischi.length ? `, rischio preso: ${check.rischi.join('; ')}` : ''}`;
+}
+
+/** Takes off the file the launches asked for with `lancia` once `esegui` has decided on them. */
+function dropLaunches(done, opts) {
+  const key = (l) => `${l.id}@${l.t}`;
+  const gone = new Set(done.map(key));
+  editMode((m) => ({ ...m, lanci: m.lanci.filter((l) => !gone.has(key(l))) }), opts);
+}
+
 // --- Commands --------------------------------------------------------------------------------------------------
 
 function status() {
@@ -1343,6 +1723,7 @@ function status() {
   writeJson(BUDGET, budget);
   writePlan(queues, budget);
   for (const [k, l] of Object.entries(queues)) console.log(`${k}: ${l.map((t) => t.id).join(' ') || '—'}`);
+  console.log(`modalità dei lanci: ${describeMode(modeOf())}`);
   for (const [p, b] of Object.entries(budget))
     console.log(`${p} (${modelOf(p)}): ${describe(b)}${(b.contatori ?? []).map((c) => `\n  ${c.nome} (${c.finestra}): ${c.residuo} %, reset ${c.reset}`).join('')}`);
   const others = new Map();
@@ -1807,7 +2188,7 @@ export function integrateTask(id, opts) {
 
 // --- What the orchestrator reads and changes ---------------------------------------------------------------------
 
-const BACKLOG = path.join(REPO, 'docs', 'plans', 'backlog.md');
+const BACKLOG = BACKLOG_FILE;
 
 /** The block of a task in the backlog: from its `### Txx ·` line to the next heading. */
 export function taskBlock(text, id) {
@@ -2133,6 +2514,22 @@ function dossier(id) {
   console.log(dossierOf(id).markdown);
 }
 
+/** `modalita <modo> [--dopo Txx | --alle <ora o data>] [--chi <chi>]`: `--alle` takes the words up to the next option (`2026-12-02 09:00`). */
+export function parseModeArgs(args) {
+  const [modo, ...tail] = args;
+  const out = { modo };
+  for (let i = 0; i < tail.length; i++) {
+    if (tail[i] === '--dopo') out.dopo = tail[++i];
+    else if (tail[i] === '--chi') out.chi = tail[++i];
+    else if (tail[i] === '--alle') {
+      const words = [];
+      while (i + 1 < tail.length && !tail[i + 1].startsWith('--')) words.push(tail[++i]);
+      out.alle = words.join(' ');
+    } else throw new Error(`Opzione sconosciuta: ${tail[i]} (modalita manuale|automatica [--dopo Txx | --alle <ora o data>])`);
+  }
+  return out;
+}
+
 const [cmd, ...rest] = process.argv.slice(2);
 const flag = (name) => { const i = rest.indexOf(`--${name}`); return i >= 0 ? rest[i + 1] : undefined; };
 if (process.argv[1]?.endsWith('pipeline.mjs')) {
@@ -2196,6 +2593,29 @@ if (process.argv[1]?.endsWith('pipeline.mjs')) {
       status();
     }
   }
+  else if (cmd === 'modalita' || cmd === 'modalità') {
+    try {
+      if (!rest[0] || rest[0].startsWith('--')) console.log(`modalità dei lanci: ${describeMode(modeOf())}`);
+      else {
+        const a = parseModeArgs(rest);
+        const m = setMode(a.modo, a);
+        console.log(`modalità dei lanci: ${describeMode(m)}`);
+      }
+    } catch (e) { console.error(e.message); process.exitCode = 1; }
+  }
+  else if (cmd === 'lancia') {
+    try {
+      const r = requestLaunch(rest.find((x) => !x.startsWith('--') && x !== flag('chi')), { rischio: rest.includes('--rischio'), chi: flag('chi') });
+      if (!r.ok) {
+        console.log(`${r.id}: rifiutato — ${r.motivi.join('; ')}${r.rischiabile ? ' (con --rischio lo lanci lo stesso)' : ''}`);
+        process.exitCode = 1;
+      } else console.log(`${r.id}: ${r.acceso ? 'parte entro un secondo' : 'nessuna pipeline accesa: parte al prossimo avvio di esegui, se regge ancora'}${r.rischi.length ? `; rischio preso: ${r.rischi.join('; ')}` : ''}`);
+    } catch (e) { console.error(e.message); process.exitCode = 1; }
+  }
+  else if (cmd === 'aspetta') {
+    const r = waitLaunch({ chi: flag('chi') });
+    console.log(r.ok ? `nessun lancio per ora${r.domanda ? '' : ' (nessuna domanda in sospeso)'}: la domanda torna al prossimo cambiamento` : r.motivo);
+  }
   else if (cmd === 'worktree') listWorktrees();
   else if (cmd === 'integra') integrateTask(rest[0]);
   else if (cmd === 'traccia') trace(rest[0]);
@@ -2240,6 +2660,8 @@ if (process.argv[1]?.endsWith('pipeline.mjs')) {
   approva <Txx…> | assegna <Txx> <provider> <stima %> [priorità] [--sforzo low|medium|high|extra|xhigh|max] [--approva]
   step <n> [Txx…] | step <n> --priorita <p> | step --da-tabella   i task di uno step, il tag, la priorità di quelli non finiti (ADR-0128)
   interrompi <Txx…|--tutti> | riprendi <Txx…> | integra <Txx>
+  modalita [manuale|automatica [--dopo Txx | --alle <ora o data>]]   i lanci: li sceglie esegui o, in manuale, l'orchestratore (T641)
+  lancia <Txx> [--rischio] | aspetta                        in manuale: lancia subito (--rischio: anche oltre finestra e settimana), o nessun lancio per ora
   generatore [spegni|accendi]                               la generazione differita fuori dai posti dei task (T88, T569): cosa genera, quanto ha speso
   ferma --ora | --dopo                                      spegne la pipeline: interrompe i task (riprendono al riavvio) o aspetta che finiscano
   budget <provider> <residuo %> | sospendi <provider> [fino a <data>] | riattiva <provider>

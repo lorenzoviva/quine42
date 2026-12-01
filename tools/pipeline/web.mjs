@@ -13,11 +13,13 @@ import {
   assignTask,
   canOrchestrate,
   CONFIG,
+  describeMode,
   dossierOf,
   EFFORTS,
   integrateTask,
   interruptTasks,
   liveConversations,
+  modeOf,
   modelOf,
   now,
   orchestrator,
@@ -265,6 +267,11 @@ export function buildStateSnapshot(opts = {}) {
       wanted: live.wanted,
       rotate: live.rotate,
     },
+    // The launch mode (T641): automatic or manual, the change waiting, the question and the launches asked for.
+    modalita: (() => {
+      const m = modeOf(opts);
+      return { ...m, descrizione: describeMode(m), inSospeso: Boolean(m.modo === 'manuale' && m.domanda && !m.domanda.risposta) };
+    })(),
     config: {
       providers: Object.keys(p.config.providers),
       sogliaUnSolo: p.config.sogliaUnSolo,
@@ -1063,6 +1070,7 @@ export function renderHtml() {
       <span id="orch-epoca" class="badge st-dafare">epoca 0</span>
       <span id="orch-ctx" class="badge st-dafare">contesto 0%</span>
       <span id="orch-status" class="badge st-fatto">In ascolto</span>
+      <span id="orch-modo" class="badge st-dafare" title="La modalità dei lanci (T641): automatica, li sceglie esegui; manuale, li sceglie l'orchestratore">lanci automatici</span>
       <select id="orch-switch" title="Cambia provider dell'orchestratore (/agente)">
         <option value="">Passa a…</option>
       </select>
@@ -1446,8 +1454,25 @@ export function renderHtml() {
       });
     }
 
+    /** The launch mode (T641): automatic or manual, with the question waiting for the orchestrator and the change to come. */
+    function renderLaunchMode(m) {
+      const el = document.getElementById('orch-modo');
+      if (!el || !m) return;
+      const manual = m.modo === 'manuale';
+      const cls = manual ? (m.inSospeso ? 'badge st-attesa' : 'badge st-incorso') : 'badge st-dafare';
+      if (el.className !== cls) el.className = cls;
+      const word = (modo) => (modo === 'manuale' ? 'manuali' : 'automatici');
+      const at = (iso) => new Date(iso).toLocaleString('it-IT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+      const next = m.prossima ? ' → ' + word(m.prossima.modo) + (m.prossima.dopo ? ' dopo ' + m.prossima.dopo : ' alle ' + at(m.prossima.alle)) : '';
+      const asked = m.lanci && m.lanci.length ? ' · ' + m.lanci.map((l) => l.id).join(' ') : '';
+      patchText(el, 'lanci ' + word(m.modo) + (manual && m.inSospeso ? ' · domanda' : '') + asked + next);
+      const title = 'Modalità dei lanci: ' + m.descrizione + (manual && m.inSospeso && m.domanda && m.domanda.testo ? '\\n\\n' + m.domanda.testo : '');
+      if (el.title !== title) el.title = title;
+    }
+
     function renderOrchestratorBar(s) {
       const o = s.orchestratore;
+      renderLaunchMode(s.modalita);
       const orchSwitch = document.getElementById('orch-switch');
       if (document.activeElement !== orchSwitch) {
         patchHtml(orchSwitch, '<option value="">Passa a…</option>' + s.config.orchestrabili.map((p) => \`<option value="\${esc(p)}">\${esc(p)}</option>\`).join(''));

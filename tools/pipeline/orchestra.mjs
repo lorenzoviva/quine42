@@ -12,7 +12,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import readline from 'node:readline';
 import { withoutApiKeys } from './generatore.mjs';
-import { bus, BUDGET, canOrchestrate, CONFIG, execute, loadBudget, now, readJson, readOutput, refreshConfig, REPO, requestStop, resumeProvider, say, setOrchestrator, SHUTDOWN, shutdownRecord, shutdownSummary, STATE_DIR, suspendProvider, usageLimit, cliSaid, writeJson } from './pipeline.mjs';
+import { bus, BUDGET, canOrchestrate, CONFIG, describeMode, execute, loadBudget, modeOf, now, readJson, readOutput, refreshConfig, REPO, requestStop, resumeProvider, say, setOrchestrator, SHUTDOWN, shutdownRecord, shutdownSummary, STATE_DIR, suspendProvider, usageLimit, cliSaid, writeJson } from './pipeline.mjs';
 
 const DIR = path.join(STATE_DIR, 'orchestra');
 const STATE = path.join(DIR, 'stato.json');
@@ -60,9 +60,12 @@ const append = (file, v) => { fs.mkdirSync(path.dirname(file), { recursive: true
 
 // --- Pure parts (tested) -------------------------------------------------------------------------------------------
 
-/** Lines of the diary that need the orchestrator (only outcomes, limits, stop/conflicts; routine events do not). */
+/**
+ * Lines of the diary that need the orchestrator (only outcomes, limits, stop/conflicts, and in manual mode the launch question and
+ * a launch refused when it was to start, T641; routine events do not).
+ */
 export const wakes = (line) =>
-  /ESITO\b|\bfallito\b|\bin attesa\b|\bconflitti\b|\blimite di\b|\berrore\b/i.test(line) &&
+  /ESITO\b|\bfallito\b|\bin attesa\b|\bconflitti\b|\blimite di\b|\berrore\b|\bdecidi il lancio\b|\brifiutato al lancio\b/i.test(line) &&
   !/tutti fermi per i limiti/i.test(line);
 
 /**
@@ -198,6 +201,7 @@ export function startPage(s, reason, opts = {}) {
     '',
     quadro.trim(),
     '',
+    ...launchModeSection(opts.modalita ?? modeOf({ stateDir: opts.stateDir })),
     ...(s.riavvio?.length ? [
       '## Lo spegnimento di prima (ADR-0090)',
       '',
@@ -211,6 +215,16 @@ export function startPage(s, reason, opts = {}) {
     ...(chat.length ? chat : ['(nessuno)']),
     '',
   ].join('\n');
+}
+
+/** What the start page says of the launch mode (T641): the mode, and in manual mode the question waiting for an answer. */
+export function launchModeSection(m) {
+  const lines = ['## La modalità dei lanci (ADR-0324)', '', `Modalità: ${describeMode(m)}.`];
+  if (m.modo === 'manuale') {
+    lines.push('In manuale ogni lancio è una tua decisione: a ogni posto libero ti arriva «decidi il lancio»; rispondi con `lancia Txx [--rischio]` o `aspetta` (`docs/pipeline/orchestra.md`).');
+    if (m.domanda && !m.domanda.risposta) lines.push('', `La domanda che aspetta risposta (del ${m.domanda.t}):`, '', m.domanda.testo ?? '');
+  } else lines.push('I task pronti partono da soli; in manuale ci passi solo quando l\'autore lo chiede (`modalita manuale [--dopo Txx | --alle <ora>]`).');
+  return [...lines, ''];
 }
 
 let turn; // the CLI of the turn running now (Ctrl+C stops it)

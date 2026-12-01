@@ -2901,3 +2901,308 @@ describe('Argon sul contatore Gemini Models (T508)', () => {
     }
   });
 });
+
+type ModeState = { modo: string; dal?: string; chi?: string; prossima?: { modo: string; dopo?: string; alle?: string }; domanda?: { t: string; chiave: string; reset?: string; testo?: string; risposta?: { t: string; come: string } }; lanci: { id: string; rischio: boolean; t: string; chi?: string }[] };
+type Check = { blocchi: string[]; posto: string[]; stima: string[]; rischi: string[]; ok: boolean; finestra?: { costo: number; avanzo: number; reset?: string }; settimana?: { stima: number; avanzo: number; reset?: string } };
+type Question = { chiave: string; reset?: string; testo: string; automatico: string[] };
+type Manual = {
+  modeOf(opts?: unknown): ModeState;
+  setMode(modo: string, o?: Record<string, unknown>): ModeState;
+  dueMode(m: ModeState, o?: { runs?: Record<string, unknown>; tasks?: unknown[]; nowMs?: number }): string | undefined;
+  applyDueMode(o: Record<string, unknown>): ModeState;
+  describeMode(m: ModeState): string;
+  parseWhen(text: string, nowMs?: number): string | undefined;
+  parseModeArgs(args: string[]): { modo: string; dopo?: string; alle?: string; chi?: string };
+  launchCheck(t: unknown, o: Record<string, unknown>): Check;
+  launchQuestion(o: Record<string, unknown>): Question | undefined;
+  automaticPicks(ready: unknown[], o: Record<string, unknown>): { id: string }[];
+  shouldAsk(domanda: ModeState['domanda'], q: Question | undefined, nowMs?: number): boolean;
+  requestLaunch(id: string, o: Record<string, unknown>): { ok: boolean; id: string; motivi?: string[]; rischiabile?: boolean; rischi?: string[] };
+  waitLaunch(o: Record<string, unknown>): { ok: boolean; motivo?: string; domanda?: boolean };
+  launchNote(req: { chi?: string; rischio: boolean }, check: { rischi: string[] }): string;
+  fitsOn(prov: string, t: unknown, o: Record<string, unknown>): boolean;
+  parseBacklog(text: string): Task[];
+  plan(tasks: Task[], runs: Record<string, any>, budget: Record<string, any>, only?: string): Record<string, any[]>;
+};
+
+describe('la modalità manuale dei lanci (T641)', () => {
+  let M: Manual;
+  let O: { wakes(line: string): boolean; startPage(s: { epoca: number; provider: string }, reason: string, opts?: unknown): string; launchModeSection(m: ModeState): string[] };
+  let W: { buildStateSnapshot(opts?: unknown): Record<string, any>; renderHtml(): string };
+  const script = path.resolve(__dirname, '../tools/pipeline/pipeline.mjs');
+  beforeAll(async () => {
+    M = (await import(/* @vite-ignore */ pathToFileURL(script).href)) as Manual;
+    O = (await import(/* @vite-ignore */ pathToFileURL(path.resolve(__dirname, '../tools/pipeline/orchestra.mjs')).href)) as typeof O;
+    W = (await import(/* @vite-ignore */ pathToFileURL(path.resolve(__dirname, '../tools/pipeline/web.mjs')).href)) as typeof W;
+  });
+  const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'quine-t641-'));
+  const NOW = Date.parse('2026-12-01T10:00:00Z');
+  const RESET_5H = '2026-12-01T13:00:00.000Z';
+  const RESET_WEEK = '2026-12-04T08:00:00.000Z';
+  const config = () => ({ ...JSON.parse(fs.readFileSync(path.resolve(__dirname, '../tools/pipeline/config.json'), 'utf8')), abbonamenti: { claude: 'max5x', google: 'pro' }, riserva: 1, sogliaUnSolo: 2, intervalloLanciMinuti: 10 });
+  const counters = (residuo: number, sessione: number) => [{ nome: 'session', finestra: '5h', residuo: sessione, reset: RESET_5H }, { nome: 'week', finestra: 'settimana', residuo, reset: RESET_WEEK }];
+  const budgetOf = (claude = { residuo: 60, sessione: 30, slot: 2 }, letto = new Date().toISOString()) => ({
+    claude: { ...claude, tetto: 3, letto, aggiornato: letto, contatori: counters(claude.residuo, claude.sessione) },
+    gemini: { residuo: 80, sessione: 80, slot: 1, tetto: 1, letto, aggiornato: letto, contatori: [{ nome: 'Gemini Models', finestra: 'settimana', residuo: 80, reset: RESET_WEEK }] },
+  });
+  // Pronti: T701 (piccolo) e T702 (grande, oltre la finestra) su Claude, T705 su Gemini; T703 aspetta T709, T704 non è approvato,
+  // T706 vuole il browser su Gemini, T710 è fatto.
+  const BACKLOG_T641 = [
+    '# Backlog', '',
+    '### T701 · Il primo pronto — `da fare`', '- Pipeline: claude · stima 1% · approvato · priorità 1', '',
+    '### T702 · Il secondo, grande — `da fare`', '- Pipeline: claude · stima 4% · approvato · priorità 2', '',
+    '### T703 · Aspetta un altro — `da fare` (dipende da T709)', '- Pipeline: claude · stima 1% · approvato · priorità 1', '',
+    '### T704 · Non approvato — `da fare`', '- Pipeline: claude · stima 1% · priorità 1', '',
+    '### T705 · Su Gemini — `da fare`', '- Pipeline: gemini · stima 1% · approvato · priorità 3', '',
+    '### T706 · Col browser su Gemini — `da fare`', '- Pipeline: gemini · stima 1% · approvato · browser · priorità 3', '',
+    '### T709 · La dipendenza — `da fare`', '- Pipeline: claude · stima 1% · priorità 50', '',
+    '### T710 · Già fatto — `fatto` (`abc1234`)', '',
+  ].join('\n');
+  const sandbox = (runs: Record<string, unknown> = {}, budget: Record<string, unknown> = budgetOf()) => {
+    const dir = tmp();
+    fs.writeFileSync(path.join(dir, 'backlog.md'), BACKLOG_T641);
+    fs.writeFileSync(path.join(dir, 'budget.json'), JSON.stringify(budget));
+    fs.writeFileSync(path.join(dir, 'esecuzioni.json'), JSON.stringify(runs));
+    return { dir, opts: { stateDir: dir, backlog: path.join(dir, 'backlog.md'), config: config() } };
+  };
+  const diary = (dir: string) => { try { return fs.readFileSync(path.join(dir, 'diario.md'), 'utf8'); } catch { return ''; } };
+  const queuesOf = (runs: Record<string, any> = {}, budget: Record<string, any> = budgetOf()) => M.plan(M.parseBacklog(BACKLOG_T641), runs, budget);
+
+  it('launchCheck dice senza rischi esattamente ciò che fitsOn lascerebbe partire', () => {
+    const c = config();
+    const mismatches: string[] = [];
+    for (const residuo of [1.5, 10, 60]) for (const sessione of [1, 20, 60]) for (const slot of [1, 2]) for (const running of [0, 1, 2, 3])
+      for (const estimate of [1, 4]) for (const priority of [0, 5]) for (const fermo of [undefined, '2026-12-01T11:00:00Z']) for (const sospeso of [undefined, true]) {
+        const budget = { claude: { residuo, sessione, slot, tetto: 3, fermoFino: fermo, sospeso, contatori: counters(residuo, sessione) } };
+        const live = Array.from({ length: running }, (_, i) => ({ id: `R${i}`, provider: 'claude', stima: 1 }));
+        const t = { id: 'T701', title: 'x', status: 'da fare', deps: [], provider: 'claude', estimate, priority, approved: true };
+        const queues = { pronti: [t], bloccati: [], daApprovare: [], daStimare: [], inAttesa: [], inCorso: [], daIntegrare: [] };
+        const check = M.launchCheck(t, { queues, budget, live, orch: 'gemini', config: c, nowMs: NOW });
+        const fits = M.fitsOn('claude', t, { budget, live, orch: 'gemini', config: c, nowMs: NOW });
+        if (check.ok !== fits) mismatches.push(JSON.stringify({ residuo, sessione, slot, running, estimate, priority, fermo, sospeso, check }));
+      }
+    expect(mismatches).toEqual([]);
+  });
+
+  it('la domanda: i pronti per provider, quello automatico con la stella, il rischio con l\'avanzo e il reset', () => {
+    const budget = budgetOf();
+    const live = [{ id: 'G1', provider: 'gemini', stima: 1 }];
+    const q = M.launchQuestion({ queues: queuesOf({}, budget), budget, live, orch: 'claude', config: config(), nowMs: NOW })!;
+    expect(q.automatico).toEqual(['T701']);
+    expect(q.testo).toMatch(/^decidi il lancio \(modalità manuale\): posti liberi su claude; in automatico partirebbe T701/);
+    expect(q.testo).toContain('`lancia Txx`');
+    expect(q.testo).toContain('`aspetta`');
+    expect(q.testo).toMatch(/claude \(Opus 5\.5\): 2 posti liberi · 5 ore: avanzo 30 %, reset 2026-12-01T13:00Z · settimana: avanzo 59 %, reset 2026-12-04T08:00Z/);
+    expect(q.testo).toMatch(/★ T701 · Il primo pronto \(p1, stima 1 %, costo 5 ore 12 %\): partirebbe in automatico/);
+    expect(q.testo).toMatch(/- T702 · Il secondo, grande \(p2, stima 4 %, costo 5 ore 48 %\): sfora la finestra delle 5 ore: costo 48 %, avanzo 30 %, reset 2026-12-01T13:00Z: solo con --rischio/);
+    // Gemini ha il suo tetto pieno: nessun posto, e i suoi pronti non si lanciano nemmeno col rischio.
+    expect(q.testo).toMatch(/gemini \(.+\): nessun posto \(gemini ha già 1 task in corso, il suo tetto \(1\)\)/);
+    expect(q.testo).toMatch(/T705 · Su Gemini .*: non si lancia: gemini ha già 1 task in corso/);
+    expect(q.testo).not.toMatch(/T703|T704|T709/);
+    expect(q.chiave).toBe('claude:2:T701,T702');
+    expect(q.reset).toBe(RESET_5H);
+    // Ogni riga dopo la prima è annidata: nel diario resta un elemento solo, con i suoi sotto-elementi.
+    expect(q.testo.split('\n').slice(1).every((l) => l.startsWith('  - ') || l.startsWith('    - '))).toBe(true);
+    // Nessun posto libero: nessuna domanda.
+    const full = budgetOf({ residuo: 60, sessione: 30, slot: 1 });
+    expect(M.launchQuestion({ queues: queuesOf({}, full), budget: full, live: [...live, { id: 'C1', provider: 'claude', stima: 1 }], orch: 'claude', config: config(), nowMs: NOW })).toBeUndefined();
+    // Nessun pronto: nessuna domanda.
+    expect(M.launchQuestion({ queues: { pronti: [], bloccati: [], daApprovare: [], daStimare: [], inAttesa: [], inCorso: [], daIntegrare: [] }, budget, config: config(), nowMs: NOW })).toBeUndefined();
+  });
+
+  it('una domanda sola finché non risponde; dopo la risposta solo a un cambiamento o a un reset', () => {
+    const q = { chiave: 'claude:2:T701,T702', reset: RESET_5H, testo: 'decidi il lancio', automatico: ['T701'] };
+    expect(M.shouldAsk(undefined, q, NOW)).toBe(true);
+    expect(M.shouldAsk(undefined, undefined, NOW)).toBe(false);
+    const asked = { t: '2026-12-01T09:59:00Z', chiave: q.chiave, reset: RESET_5H };
+    expect(M.shouldAsk(asked, q, NOW)).toBe(false);
+    expect(M.shouldAsk(asked, { ...q, chiave: 'claude:1:T702' }, NOW)).toBe(false); // senza risposta niente, anche se cambia
+    const answered = { ...asked, risposta: { t: '2026-12-01T10:00:00Z', come: 'aspetta' } };
+    expect(M.shouldAsk(answered, q, NOW)).toBe(false);
+    expect(M.shouldAsk(answered, { ...q, chiave: 'claude:3:T701,T702' }, NOW)).toBe(true); // un task finito: un posto in più
+    expect(M.shouldAsk(answered, { ...q, chiave: 'claude:2:T701,T702,T711' }, NOW)).toBe(true); // un task nuovo pronto
+    expect(M.shouldAsk(answered, q, Date.parse(RESET_5H))).toBe(true); // un reset
+  });
+
+  it('lancia: dipendenze, approvazione, tetti e nessun ripiego sono invalicabili; --rischio scavalca solo la finestra e la settimana', () => {
+    const { dir, opts } = sandbox();
+    const ask = (id: string, rischio = false) => M.requestLaunch(id, { ...opts, rischio, chi: 'orchestratore', nowMs: NOW });
+    for (const rischio of [false, true]) {
+      expect(ask('T703', rischio)).toMatchObject({ ok: false, motivi: ['dipende da T709, non fatti'], rischiabile: false });
+      expect(ask('T704', rischio)).toMatchObject({ ok: false, motivi: ['non è approvato (approva T704)'], rischiabile: false });
+      expect(ask('T706', rischio)).toMatchObject({ ok: false, motivi: ['provider con browser (claude)'] }); // non va su Claude da solo
+      expect(ask('T710', rischio)).toMatchObject({ ok: false, motivi: ['è fatto'] });
+      expect(ask('T799', rischio)).toMatchObject({ ok: false, motivi: ['non c\'è nel backlog'] });
+    }
+    // Oltre la finestra: rifiutato col motivo, poi lanciato col rischio.
+    const big = ask('T702');
+    expect(big).toMatchObject({ ok: false, rischiabile: true });
+    expect(big.motivi![0]).toMatch(/^sfora la finestra delle 5 ore: costo 48 %, avanzo 30 %, reset 2026-12-01T13:00Z$/);
+    expect(ask('T701')).toMatchObject({ ok: true, rischi: [] });
+    // Il lancio già chiesto conta come in corso: T701 tiene 12 punti della finestra, a T702 ne restano 18.
+    const risked = ask('T702', true);
+    expect(risked.ok).toBe(true);
+    expect(risked.rischi).toEqual(['sfora la finestra delle 5 ore: costo 48 %, avanzo 18 %, reset 2026-12-01T13:00Z']);
+    expect(ask('T701')).toMatchObject({ ok: false, motivi: ['già chiesto: parte al prossimo controllo'] });
+    expect(M.modeOf(opts).lanci.map((l) => [l.id, l.rischio, l.chi])).toEqual([['T701', false, 'orchestratore'], ['T702', true, 'orchestratore']]);
+    // Il rischio preso va nel diario al lancio.
+    expect(M.launchNote({ chi: 'orchestratore', rischio: true }, { rischi: ['sfora la finestra delle 5 ore: costo 48 %'] })).toBe(' — lancia (orchestratore), rischio preso: sfora la finestra delle 5 ore: costo 48 %');
+    expect(M.launchNote({ rischio: false }, { rischi: [] })).toBe(' — lancia');
+    // I tetti di limiti: tre task su Claude sono il suo tetto e quello della sua CLI, anche col rischio; Gemini non ripiega su Claude.
+    const busy = { R1: { id: 'R1', provider: 'claude', stato: 'in corso', stima: 1 }, R2: { id: 'R2', provider: 'claude', stato: 'in corso', stima: 1 }, R3: { id: 'R3', provider: 'claude', stato: 'in corso', stima: 1 }, G1: { id: 'G1', provider: 'gemini', stato: 'in corso', stima: 1 } };
+    const s2 = sandbox(busy, budgetOf({ residuo: 60, sessione: 90, slot: 3 }));
+    const full = M.requestLaunch('T701', { ...s2.opts, rischio: true, nowMs: NOW });
+    expect(full.ok).toBe(false);
+    expect(full.motivi).toEqual(['claude ha già 3 task in corso, il suo tetto (3)', 'la CLI claude ha già 3 task in corso, il suo tetto (3)']);
+    expect(M.requestLaunch('T705', { ...s2.opts, rischio: true, nowMs: NOW }).motivi).toEqual(['gemini ha già 1 task in corso, il suo tetto (1)']);
+    expect(M.modeOf(s2.opts).lanci).toEqual([]);
+    // Uno slot pieno sotto il tetto è un rischio della settimana: col rischio parte.
+    const s3 = sandbox({ R1: busy.R1 }, budgetOf({ residuo: 60, sessione: 90, slot: 1 }));
+    expect(M.requestLaunch('T701', { ...s3.opts, nowMs: NOW })).toMatchObject({ ok: false, motivi: ['slot pieni (1 di 1, tetto 3)'], rischiabile: true });
+    expect(M.requestLaunch('T701', { ...s3.opts, rischio: true, nowMs: NOW }).ok).toBe(true);
+    for (const d of [dir, s2.dir, s3.dir]) fs.rmSync(d, { recursive: true, force: true });
+  });
+
+  it('modalita: subito, alla fine di un task o a un\'ora; il cambio scatta; aspetta risponde alla domanda', () => {
+    const { dir, opts } = sandbox({ T701: { id: 'T701', provider: 'claude', stato: 'in corso', stima: 1 } });
+    expect(M.modeOf(opts).modo).toBe('automatica');
+    expect(M.waitLaunch(opts)).toMatchObject({ ok: false });
+    M.setMode('manuale', { ...opts, chi: 'autore', nowMs: NOW });
+    expect(M.modeOf(opts)).toMatchObject({ modo: 'manuale', chi: 'autore', dal: new Date(NOW).toISOString() });
+    expect(diary(dir)).toContain('modalità dei lanci: manuale (autore)');
+    // aspetta: la domanda in sospeso ha la sua risposta.
+    fs.writeFileSync(path.join(dir, 'modalita.json'), JSON.stringify({ ...M.modeOf(opts), domanda: { t: 'x', chiave: 'claude:2:T702' } }));
+    expect(M.waitLaunch({ ...opts, chi: 'orchestratore' })).toEqual({ ok: true, domanda: true });
+    expect(M.modeOf(opts).domanda?.risposta?.come).toBe('aspetta');
+    expect(diary(dir)).toContain('aspetta: nessun lancio per ora (orchestratore)');
+    // Alla fine di un task: T701 è in corso, il cambio aspetta; finito, scatta.
+    M.setMode('automatica', { ...opts, dopo: 'T701', chi: 'autore', nowMs: NOW });
+    expect(M.modeOf(opts)).toMatchObject({ modo: 'manuale', prossima: { modo: 'automatica', dopo: 'T701' } });
+    expect(M.describeMode(M.modeOf(opts))).toMatch(/^manuale dal .+ \(autore\); poi automatica alla fine di T701; ultima domanda del x, risposta: aspetta$/);
+    const tasks = M.parseBacklog(BACKLOG_T641);
+    expect(M.applyDueMode({ ...opts, runs: { T701: { stato: 'in corso' } }, tasks, nowMs: NOW }).modo).toBe('manuale');
+    const after = M.applyDueMode({ ...opts, runs: { T701: { stato: 'finito', esito: 'ESITO: fatto' } }, tasks, nowMs: NOW });
+    expect(after).toMatchObject({ modo: 'automatica', chi: 'autore' });
+    expect(after.prossima).toBeUndefined();
+    expect(after.domanda).toBeUndefined();
+    expect(diary(dir)).toContain('modalità dei lanci: automatica (alla fine di T701, chiesto da autore)');
+    // Un task già finito cambia subito.
+    expect(M.setMode('manuale', { ...opts, dopo: 'T710', nowMs: NOW }).modo).toBe('manuale');
+    // A un'ora: «14:30» è la prossima volta che sono le 14:30.
+    const when = M.parseWhen('14:30', NOW)!;
+    expect([new Date(when).getHours(), new Date(when).getMinutes()]).toEqual([14, 30]);
+    expect(Date.parse(when) > NOW && Date.parse(when) - NOW <= 86_400_000).toBe(true);
+    expect(M.parseWhen('2026-12-02 09:00', NOW)).toBe(new Date(2026, 11, 2, 9, 0).toISOString());
+    expect(M.parseWhen('domani', NOW)).toBeUndefined();
+    expect(M.parseWhen('25:00', NOW)).toBeUndefined();
+    expect(M.parseModeArgs(['automatica', '--alle', '2026-12-02', '09:00', '--chi', 'autore'])).toEqual({ modo: 'automatica', alle: '2026-12-02 09:00', chi: 'autore' });
+    M.setMode('automatica', { ...opts, alle: '2026-12-01T12:00:00Z', nowMs: NOW });
+    expect(M.dueMode(M.modeOf(opts), { nowMs: NOW })).toBeUndefined();
+    expect(M.applyDueMode({ ...opts, runs: {}, tasks, nowMs: Date.parse('2026-12-01T12:00:00Z') }).modo).toBe('automatica');
+    expect(diary(dir)).toContain('modalità dei lanci: automatica (alle 2026-12-01T12:00:00.000Z)');
+    // Gli errori.
+    expect(() => M.setMode('boh', opts)).toThrow(/Modalità sconosciuta/);
+    expect(() => M.setMode('manuale', { ...opts, dopo: 'T701', alle: '14:30' })).toThrow(/non tutti e due/);
+    expect(() => M.setMode('manuale', { ...opts, alle: '2026-11-30T10:00:00Z', nowMs: NOW })).toThrow(/già passata/);
+    expect(() => M.setMode('manuale', { ...opts, dopo: 'T799', nowMs: NOW })).toThrow(/non c'è nel backlog/);
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+
+  it('la domanda e un lancio rifiutato svegliano l\'orchestratore; avvio.md e la pagina web dicono la modalità', () => {
+    expect(O.wakes('[2026-12-01T10:00:00Z] decidi il lancio (modalità manuale): posti liberi su claude\n  - claude')).toBe(true);
+    expect(O.wakes('[2026-12-01T10:00:00Z] T702: rifiutato al lancio (sfora la finestra delle 5 ore), chiesto con lancia')).toBe(true);
+    expect(O.wakes('[2026-12-01T10:00:00Z] modalità dei lanci: manuale (autore)')).toBe(false);
+    expect(O.wakes('[2026-12-01T10:00:00Z] aspetta: nessun lancio per ora; la domanda torna al prossimo cambiamento')).toBe(false);
+    expect(O.wakes('[2026-12-01T10:00:00Z] lancio T702 su claude (Opus 5.5) in x — lancia (orchestratore), rischio preso: sfora la finestra delle 5 ore')).toBe(false);
+    const quadro = path.join(tmp(), 'nessuno.md');
+    const manual = { modo: 'manuale', dal: '2026-12-01T09:00:00Z', lanci: [], domanda: { t: '2026-12-01T09:30:00Z', chiave: 'k', testo: 'decidi il lancio (modalità manuale): posti liberi su claude' } };
+    const page = O.startPage({ epoca: 3, provider: 'claude' }, 'avvio', { chat: [], quadro, modalita: manual });
+    expect(page).toContain('## La modalità dei lanci (ADR-0324)');
+    expect(page).toContain('Modalità: manuale dal 2026-12-01T09:00:00Z; una domanda di lancio aspetta risposta dal 2026-12-01T09:30:00Z.');
+    expect(page).toContain('decidi il lancio (modalità manuale): posti liberi su claude');
+    expect(O.startPage({ epoca: 3, provider: 'claude' }, 'avvio', { chat: [], quadro, modalita: { modo: 'automatica', lanci: [] } })).toContain('Modalità: automatica.');
+    // La pagina web: lo stato la porta, la barra dell'orchestratore la mostra.
+    const repo = tmp();
+    fs.mkdirSync(path.join(repo, '.pipeline'), { recursive: true });
+    fs.writeFileSync(path.join(repo, '.pipeline', 'modalita.json'), JSON.stringify({ ...manual, prossima: { modo: 'automatica', dopo: 'T701' } }));
+    const snap = W.buildStateSnapshot({ repo });
+    expect(snap.modalita).toMatchObject({ modo: 'manuale', inSospeso: true, prossima: { dopo: 'T701' } });
+    expect(snap.modalita.descrizione).toContain('poi automatica alla fine di T701');
+    const html = W.renderHtml();
+    expect(html).toContain('<span id="orch-modo"');
+    expect(html).toContain('renderLaunchMode(s.modalita)');
+    expect(html).toContain("'lanci ' + word(m.modo)");
+  });
+
+  // La pipeline vera (`esegui`) con una CLI finta, un backlog e uno stato suoi: in manuale non lancia, fa una domanda sola e dopo
+  // un riavvio la modalità e la risposta restano. Il base non esiste: un lancio per sbaglio fallirebbe senza creare un worktree.
+  it('esegui in manuale: niente lanci, una domanda, la ripresa automatica, un lancio rifiutato, lo stato dopo il riavvio', async () => {
+    const { spawn, spawnSync } = await import('node:child_process');
+    const dir = tmp();
+    const cli = path.join(dir, 'cli.cjs');
+    fs.writeFileSync(cli, `setTimeout(() => console.log(JSON.stringify({ session_id: 'nuova', result: 'ESITO: fatto — prova' })), 60000);\n`);
+    const finto = { cmd: process.execPath, args: [cli], resume: ['--resume', '{sessione}'], resetSettimanale: '', browser: true };
+    fs.writeFileSync(path.join(dir, 'config.json'), JSON.stringify({
+      base: 'base-inesistente-t641', orchestratore: 'nessuno', maxParalleli: 2, riserva: 0, sogliaUnSolo: 0, attesaLimiteMinuti: 60, controlloSecondi: 1, usoSecondi: 3600,
+      intervalloLanciMinuti: 0, approvazione: 'manuale', prompt: 'prova {id}', providers: { finto, finto2: { ...finto } },
+    }));
+    const letto = new Date().toISOString();
+    const b = { residuo: 100, sessione: 100, letto, aggiornato: letto, contatori: [{ nome: 'x', finestra: 'settimana', residuo: 100 }] };
+    fs.writeFileSync(path.join(dir, 'budget.json'), JSON.stringify({ finto: b, finto2: b }));
+    fs.writeFileSync(path.join(dir, 'esecuzioni.json'), JSON.stringify({ T1: { id: 'T1', provider: 'finto', stima: 1, tentativi: 0, stato: 'sospeso', sessione: 's-T1', inizio: letto, fermoFino: '2026-01-01T00:00:00.000Z', dir } }));
+    fs.writeFileSync(path.join(dir, 'backlog.md'), [
+      '# Backlog', '',
+      '### T999901 · Una prova della modalità manuale — `da fare`', '- Pipeline: finto2 · stima 1% · approvato · priorità 1', '',
+      '### T999902 · Dopo la prova — `da fare` (dipende da T999901)', '- Pipeline: finto2 · stima 1% · approvato · priorità 2', '',
+    ].join('\n'));
+    fs.writeFileSync(path.join(dir, 'modalita.json'), JSON.stringify({ modo: 'manuale', dal: letto }));
+    const env = { ...process.env, PIPELINE_STATE: dir, PIPELINE_CONFIG: path.join(dir, 'config.json'), PIPELINE_BACKLOG: path.join(dir, 'backlog.md') };
+    const runs = () => JSON.parse(fs.readFileSync(path.join(dir, 'esecuzioni.json'), 'utf8'));
+    const mode = () => JSON.parse(fs.readFileSync(path.join(dir, 'modalita.json'), 'utf8'));
+    const questions = () => (diary(dir).match(/decidi il lancio/g) ?? []).length;
+    const until = async (ok: () => boolean, ms = 20_000) => { for (const end = Date.now() + ms; !ok(); ) { if (Date.now() > end) throw new Error(`tempo scaduto\n${diary(dir)}`); await new Promise((r) => setTimeout(r, 200)); } };
+    const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
+    const cmd = (...args: string[]) => spawnSync(process.execPath, [script, ...args], { env, encoding: 'utf8' }).stdout;
+    const esegui = () => {
+      let out = '';
+      const child = spawn(process.execPath, [script, 'esegui', '--sempre', '--task', 'T999901', '--max', '2'], { env, stdio: ['ignore', 'pipe', 'pipe'] });
+      child.stdout.on('data', (d) => { out += d; });
+      child.stderr.on('data', (d) => { out += d; });
+      const ended = new Promise<number>((resolve) => child.on('close', (c) => resolve(c ?? -1)));
+      return { ended: () => Promise.race([ended, new Promise<number>((r) => setTimeout(() => r(-2), 30_000))]), out: () => out };
+    };
+    try {
+      const first = esegui();
+      await until(() => questions() > 0);
+      await pause(3_000); // tre controlli
+      expect(questions(), first.out()).toBe(1);
+      expect(runs().T1.stato).toBe('in corso'); // la ripresa resta automatica
+      expect(runs().T999901).toBeUndefined();
+      expect(mode().domanda.testo).toContain('★ T999901 · Una prova della modalità manuale (p1, stima 1 %, costo 5 ore 10 %): partirebbe in automatico');
+      expect(mode().domanda.risposta).toBeUndefined();
+      expect(cmd('aspetta')).toContain('nessun lancio per ora');
+      await pause(3_000);
+      expect(questions()).toBe(1);
+      // Un lancio chiesto che al momento di partire non regge (la dipendenza) è rifiutato, e il rifiuto lo sveglia.
+      fs.writeFileSync(path.join(dir, 'modalita.json'), JSON.stringify({ ...mode(), lanci: [{ id: 'T999902', rischio: true, t: new Date().toISOString() }] }));
+      await until(() => diary(dir).includes('T999902: rifiutato al lancio (dipende da T999901, non fatti), chiesto con lancia --rischio'));
+      await until(() => mode().lanci.length === 0);
+      expect(runs().T999902).toBeUndefined();
+      expect(cmd('ferma', '--ora')).toMatch(/si spegne ora/);
+      expect(await first.ended(), first.out()).toBe(0);
+      // Il riavvio: la modalità e la risposta sono su disco, la situazione è la stessa, nessuna domanda nuova e nessun lancio.
+      const second = esegui();
+      await until(() => runs().T1?.stato === 'in corso' && Boolean(runs().T1?.pid));
+      await pause(3_000);
+      expect(mode().modo).toBe('manuale');
+      expect(questions(), second.out()).toBe(1);
+      expect(runs().T999901).toBeUndefined();
+      expect(cmd('stato')).toContain('modalità dei lanci: manuale');
+      expect(cmd('ferma', '--ora')).toMatch(/si spegne ora/);
+      expect(await second.ended(), second.out()).toBe(0);
+    } finally {
+      spawnSync(process.execPath, [script, 'ferma', '--ora'], { env });
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  }, 90_000);
+});
