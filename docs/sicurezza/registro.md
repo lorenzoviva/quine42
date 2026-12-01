@@ -608,13 +608,14 @@ Modello di una voce:
 
 ### V-054 · Ciò che l'assistente risponde: testo non fidato fino al programma del giocatore
 - Gravità: media
-- Stato: `specificata`
+- Stato: `chiusa`
 - Superficie: la risposta di `POST /api/assistant` (`say`, `edits`, `program`) e il pannello dell'editor che la mostra e la applica (T629, T630); la carta di un altro aperta e allegata (i suoi commenti arrivano al modello)
 - Proprietà violata: la risposta di un modello (anche piegata da un'iniezione nei commenti della carta di un altro) non diventa markup nella pagina né codice del giocatore senza il suo sì, e un programma ostile non arriva a nessuno senza i controlli di una carta scritta a mano
-- Prova: solo lettura del codice (T626): la rotta legge la risposta campo per campo (`readAssistantAnswer`: tetti, `find` non vuoto, il programma intero solo se allegato intero e piccolo); il pannello (T629) la rilegge per tipo (`readReply`) e la mostra solo come testo, senza scrivere il programma (`tests/sicurezza/assistente.test.ts`); il diff che la applica non c'è ancora (T630)
-- Contromisura: `say` mostrato come testo (mai `innerHTML`); `edits` e `program` diventano codice solo dopo il sì del giocatore, pezzo per pezzo, compilati prima (`compileMjx`) e, per salvare una carta, controllati dal server di sempre (`programCheck`, V-030); niente si applica da solo, nemmeno «Correggi»
+- Prova: test (T629, T630): la rotta legge la risposta campo per campo (`readAssistantAnswer`: tetti, `find` non vuoto, il programma intero solo se allegato intero e piccolo); il pannello la rilegge per tipo (`readReply`) e la mostra solo come testo; il diff (`lab/editor/assistantdiff.ts`) riprende per conto suo il controllo del programma intero (`wholeAllowed`), e il programma lo scrive una funzione sola del pannello (`writeCode`), chiamata solo dal clic su un pezzo, su «Accetta tutto» o su «↶»
+- Contromisura: `say`, i pezzi del diff e le sostituzioni che non si applicano mostrati come testo (mai `innerHTML`); `edits` e `program` diventano codice solo col sì del giocatore, pezzo per pezzo o tutti, ognuno compilato prima e il verdetto accanto (`validateMjx`, cioè `compileMjx` coi file del laboratorio), e per salvare una carta controllati dal server di sempre (`programCheck`, V-030); niente si applica da solo, nemmeno «Correggi», che è una domanda a pagamento mandata solo dal clic. Resta, accettato: il giocatore può accettare un pezzo che non compila (un pezzo può reggersi solo con un altro); lo dice il verdetto, e «Correggi» lo offre
 - Task: T629, T630
-- Test: — (con T630: `tests/sicurezza/assistente.test.ts`)
+- Test: `tests/sicurezza/assistente.test.ts`, `tests/assistente-diff.test.ts`
+- Esito: chiusa da T630, 01/12/2026, branch `task/T630`: il diff a pezzi applica le modifiche solo dal clic del giocatore, compilate prima. Provato nel browser con una risposta simulata nella pagina e con «Correggi» su Flash vero.
 
 ### V-055 · Immergersi in molti: il server tiene la profondità, ciò che giace sul fondo solo a chi vi scende
 - Gravità: media
@@ -686,7 +687,7 @@ Chi prova ogni voce (T137). Le lettere sono le prove `V-NNN.x`: del kit (`npm ru
 | V-051 | — | — | `registri-spesa.test.ts` | un file di spesa rovinato da un crash non si fa da fuori: lo prova tests/sicurezza/registri-spesa.test.ts scrivendo a mano byte nulli e JSON troncato |
 | V-052 | — | — | `portato.test.ts` | ciò che porta un corpo si prova sul kernel, nella sandbox e sul server di sessione coi collegamenti finti: tests/sicurezza/portato.test.ts |
 | V-053 | — | — | `assistente.test.ts`, `produzione.test.ts` | il kit non ha chiavi di OpenRouter e non esce sulla rete: la rotta si prova con i fornitori finti e sul server di produzione vero; che OpenRouter trovi un endpoint a ritenzione zero per ogni modello lo prova T627 |
-| V-054 | — | — | `assistente.test.ts` | il pannello mostra la risposta come testo e non scrive il programma (T629); il diff che la applica non c'è ancora (T630) |
+| V-054 | — | — | `assistente.test.ts`, `assistente-diff.test.ts` | il pannello mostra la risposta come testo; il programma lo scrive solo `writeCode`, dal clic del giocatore (T629, T630); provato nel browser con l'editor da soli |
 | V-055 | — | — | `immersione-molti.test.ts` | l’immersione in molti si prova sul kernel e sul server di sessione coi collegamenti finti: tests/sicurezza/immersione-molti.test.ts |
 
 ## Ciò che nessuna voce copre ancora

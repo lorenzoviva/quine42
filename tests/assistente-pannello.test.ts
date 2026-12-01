@@ -16,7 +16,6 @@ import {
   checkedBoxes,
   costWords,
   defaultChecks,
-  editsWords,
   estimateQuestion,
   expectedOutput,
   modelOr,
@@ -166,7 +165,7 @@ describe('il pannello dell’assistente: la risposta della rotta', () => {
     });
     if (r.kind !== 'answer') throw new Error('non una risposta');
     expect(costWords(r, 0.015)).toBe('Costo: 0,012 $ sulla tua chiave di OpenRouter · stimato prima 0,015 $.');
-    expect(editsWords(r)).toMatch(/^2 sostituzioni proposte/);
+    expect(r.edits).toHaveLength(2);
   });
 
   it('il costo non detto, le chiavi dell’autore, nessuna modifica', () => {
@@ -174,11 +173,11 @@ describe('il pannello dell’assistente: la risposta della rotta', () => {
     if (r.kind !== 'answer') throw new Error('non una risposta');
     expect(r.usd).toBeUndefined();
     expect(costWords(r)).toBe('Costo non detto dal fornitore sulle chiavi dell’autore, da soli su questo PC.');
-    expect(editsWords(r)).toBe('Nessuna modifica proposta.');
+    expect(r.edits).toEqual([]);
     const p = readReply(200, { ok: true, say: '', edits: [], program: '<one/>' });
     if (p.kind !== 'answer') throw new Error('non una risposta');
     expect(p.via).toBe('own');
-    expect(editsWords(p)).toMatch(/programma intero/);
+    expect(p.program).toBe('<one/>');
   });
 
   it('402 col collegamento, 404 senza la rotta, un rifiuto con le parole del server, il server muto: mai un’eccezione', () => {

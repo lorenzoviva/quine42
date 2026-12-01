@@ -5,7 +5,7 @@
 
 - **Che cos'è**: nell'editor dei laboratori il giocatore fa una domanda su un programma MarkovJunior e allega ciò che sceglie (il programma o
   una parte, la foto 3/4, lo stato del debugger, i voxel, l'errore); un modello risponde con una spiegazione e con sostituzioni nel testo, che
-  il giocatore accetta o scarta. Oggi ci sono la rotta (T626, A1), gli allegati (T628, A3) e il pannello (T629, A4); il diff che applica le sostituzioni è A5 (T630).
+  il giocatore accetta o scarta. Oggi ci sono la rotta (T626, A1), gli allegati (T628, A3), il pannello (T629, A4) e il diff che applica le sostituzioni (T630, A5).
 - **La rotta** `POST /api/assistant` (`server/assistant.ts`: `assistantHandler` nel server di produzione, `assistantRoute` nel plugin di Vite):
   solo con l'interruttore `laboratori` (`site/beta.json`; spento, 404 anche ai sottopercorsi), poi `gate`, un account (senza account, da questa
   macchina, il viandante detto o `me`), solo POST e JSON; nel server di produzione fra le rotte pesanti (`HEAVY`). Un mondo non la chiama.
@@ -56,11 +56,29 @@
   più il sistema che il server aggiunge (`SYSTEM_TOKENS`: il nucleo e la sezione dell'editor, poi il mestiere, l'Architetto per una struttura
   che cresce a regole), una risposta attesa di 2 000 token (3 000 per una struttura) e al più `ASSISTANT_MAX_TOKENS`, ai prezzi di
   `src/kernel/ai/prices.ts` alla data. La risposta (`readReply`, per tipo, mai un'eccezione): `say` in un `textContent`, le sostituzioni e
-  il programma in `<pre>` come testo, senza toccare il programma (V-054), il costo detto dal fornitore accanto alla stima (`costWords`); 402
+  il programma diventano il diff (sotto), il costo detto dal fornitore accanto alla stima (`costWords`); 402
   con `link` mostra il riquadro «Collega OpenRouter» di T364 (`openRouterBox`), che si mostra anche all'apertura se la chiave non c'è (da
   soli senza un id, come `me`, `SOLO`); 404 dice che i laboratori sono chiusi. Chi chiede lo dice la barra delle carte (`CardsBar.who`: il
   token dell'account o l'id di questa macchina). Una domanda partita si può fermare; se il modello aveva cominciato, si paga.
+- **Il diff a pezzi** (T630, A5; la parte pura in `lab/editor/assistantdiff.ts`, il disegno in `assistantui.ts`): la risposta si applica al
+  testo di adesso, che è quello di quando la domanda è partita se il giocatore non l'ha toccato. Le sostituzioni (`applyEdits`) in ordine, come lo
+  strumento di modifica di un agente: ogni `find` una volta sola nel testo che le precedenti hanno lasciato, altrimenti non si applica e si dice
+  perché (`editWhy`: non c'è, c'è più volte, o c'era nel testo di allora e il giocatore ha cambiato quelle righe). Il programma intero solo se è
+  partito intero e sotto `WHOLE_PROGRAM_TOKENS` (`wholeAllowed`, lo stesso controllo della rotta), e allora le sostituzioni restano fuori; un
+  testo cambiato nel frattempo lo riceve a pezzi (`rebase`). Il risultato è un diff a righe (`lineDiff`: le righe comuni in testa e in coda fuori,
+  la sottosequenza comune più lunga nel mezzo, oltre `DIFF_CELLS` un pezzo solo), mostrato a una colonna come testo; ogni pezzo con il suo
+  verdetto (`validateMjx` del testo con quel pezzo solo, compilato fra un frame e l'altro), «Accetta» e «Scarta», e sopra il verdetto di tutto,
+  «Accetta tutto», «Scarta tutto» e «↶ Annulla l'assistente». Il programma lo scrive solo `writeCode`, dal clic: la parte che cambia
+  (`changedSpan`) si sostituisce con `execCommand('insertText')`, così è un passo solo del Ctrl+Z della textarea e la pagina la sente come una
+  battitura (la corsa, la bozza della barra). «↶» toglie l'ultima accettazione e rimette i suoi pezzi nel diff; su un testo cambiato dopo, solo
+  ciò che trova ancora il suo posto. Se il giocatore scrive mentre il diff è aperto, i pezzi rimasti lo seguono (`hunkEdits`: ogni pezzo con le
+  righe attorno finché è unico), e quelli che non trovano più il loro posto si dicono. Un pezzo che non compila si può accettare (può reggersi
+  solo con un altro): lo dice il verdetto.
+- **Correggi** (T630): se il testo lasciato da un'accettazione non compila, o il controllo della carta l'ha rifiutato al salvataggio
+  (`CardsBar.refused`, i motivi col programma a cui si riferiscono), il pannello mostra il motivo e «Correggi (a pagamento)»; il clic manda una
+  domanda fatta (`fixQuestion`: l'errore, le dieci righe prima e dopo, il programma se è piccolo, la domanda di prima), che si paga come le
+  altre. Mai da sola.
 - **I laboratori restano senza adattatori**: nelle pagine solo una `fetch`; il test di V-053 segue le importazioni statiche delle tre pagine e
   di `src/mj/assistant.ts` e non trova né `server/` né gli adattatori di `src/kernel/ai/`.
-- **Sicurezza**: V-053 nel [registro](../sicurezza/registro.md) (la rotta, chiusa con i suoi test) e V-054 (ciò che il modello risponde: il pannello lo mostra come testo e non tocca il programma, provato in
-  `tests/sicurezza/assistente.test.ts`; il diff di A5 resta da fare).
+- **Sicurezza**: V-053 nel [registro](../sicurezza/registro.md) (la rotta, chiusa con i suoi test) e V-054 (ciò che il modello risponde: il pannello lo mostra come testo e il programma lo scrive solo `writeCode`, dal clic del
+  giocatore; chiusa con T630, provata in `tests/sicurezza/assistente.test.ts`).

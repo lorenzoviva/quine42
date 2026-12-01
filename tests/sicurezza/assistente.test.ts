@@ -20,6 +20,8 @@ const accounts: AccountSettings = {
   config: { projectId: 'prova', apiKey: 'pubblica', authDomain: 'prova.firebaseapp.com' },
   verify: async (t) => (t.startsWith('vero-') ? { uid: t.slice(5), anonymous: false } : t.startsWith('anon-') ? { uid: t.slice(5), anonymous: true } : undefined),
 };
+/** The panel's code without its comments. */
+const panelCode = () => readFileSync('lab/editor/assistantui.ts', 'utf8').replace(/\/\/[^\n]*/g, '');
 const question = { prompt: 'Perché la riga 3 non fa niente?', class: 'furniture', code: '<markov values="BW" size="4 4 4"><one in="B" out="W"/></markov>' };
 
 describe('V-053 l’assistente dell’editor', () => {
@@ -235,17 +237,36 @@ describe('V-053 l’assistente dell’editor', () => {
     expect(reached.filter((f) => /^server\/|^src\/kernel\/ai\/(gemini|openrouter|anthropic|typesafe|subscription|jev)\b|^lab\/3d\/sculpt\.ts$/.test(f))).toEqual([]);
   });
 
-  it('V-054 il pannello mostra la risposta come testo: nessun markup da ciò che il modello scrive, e niente si applica da solo (T629)', () => {
+  it('V-054 il pannello mostra la risposta come testo: nessun markup da ciò che il modello scrive (T629)', () => {
     // What a model writes is not trusted (an injection in the comments of another's card can bend it): the panel puts it in the page only as
-    // text, and until the diff of T630 it does not touch the program.
-    const ui = readFileSync('lab/editor/assistantui.ts', 'utf8');
-    const code = ui.replace(/\/\/[^\n]*/g, '');
+    // text, the explanation, the pieces of the diff and the replacements that do not apply.
+    const code = panelCode();
     expect(code).not.toMatch(/innerHTML|outerHTML|insertAdjacentHTML|document\.write|DOMParser|createContextualFragment/);
     expect(code).toMatch(/say\.textContent = /);
     expect(code).toMatch(/find\.textContent = e\.find/);
     expect(code).toMatch(/repl\.textContent = e\.replace/);
-    expect(code).toMatch(/pre\.textContent = r\.program/);
-    // The program is never written by the panel: no assignment to the textarea's value nor a text inserted in it.
-    expect(code).not.toMatch(/codeInput\.value\s*=[^=]|setRangeText|execCommand/);
+    expect(code).toMatch(/pre\.textContent = list\.map/);
+  });
+
+  it('V-054 niente si applica da solo: il programma cambia solo dal clic del giocatore su un pezzo, su «Accetta tutto» o su «↶», e «Correggi» parte solo dal suo clic (T630)', () => {
+    const code = panelCode();
+    const lines = code.split('\n');
+    // One writer of the textarea, `writeCode`: the value and the editing command appear only inside it.
+    const start = code.indexOf('function writeCode(');
+    const writer = code.slice(start, code.indexOf('\n  }\n', start));
+    expect(writer).toMatch(/execCommand/);
+    const outside = code.replace(writer, '');
+    expect(outside).not.toMatch(/codeInput\.value\s*=[^=]|ci\.value\s*=[^=]|setRangeText|execCommand/);
+    // `writeCode` is called only by the accept and by «↶».
+    const callers = (name: string) => lines.filter((l) => l.includes(`${name}(`) && !l.includes(`function ${name}(`));
+    expect(callers('writeCode')).toHaveLength(2);
+    expect(code.slice(code.indexOf('function acceptText('), code.indexOf('function undoAccept(')).match(/writeCode\(/g)).toHaveLength(1);
+    // The accept and «↶» only from a click.
+    expect(callers('acceptText').length).toBeGreaterThanOrEqual(2);
+    for (const l of [...callers('acceptText'), ...callers('undoAccept')]) expect(l).toMatch(/addEventListener\('click'/);
+    // A question (and «Correggi», which is one) only from a click or Ctrl+Enter in the panel: never from a timer or an answer.
+    const asks = lines.map((l, i) => [l, i] as const).filter(([l]) => /(^|[^.\w])ask\(/.test(l) && !l.includes('function ask(') && !/^\s*ask\(q:/.test(l));
+    expect(asks).toHaveLength(3);
+    for (const [l, i] of asks) expect(l.includes("addEventListener('click'") || lines.slice(Math.max(0, i - 3), i).some((p) => p.includes("e.key === 'Enter'"))).toBe(true);
   });
 });
