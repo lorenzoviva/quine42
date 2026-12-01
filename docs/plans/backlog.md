@@ -8042,3 +8042,13 @@ Nota (D/T521): A7, l'assistente coi crediti del sito sulla chiave del server con
 - Browser: sì, solo per riconoscere i props in `neapolis` (offline, nessuna chiamata a pagamento).
 - Quando è fatto: lo studio dice cosa sono transenne e pozzi, propone il disegno con le opzioni e i costi, e le domande per l'autore sono scritte.
 - Dipende da: —
+
+### T646 · I mobili negli edifici dei complessi — `da fare`
+- Pipeline: claude · sforzo high · stima 4% · approvato · priorità 2
+- Step: 44
+- Contesto: l'autore (1/12, in chat) negli edifici dei complessi di `neapolis` non ha visto alcun mobile. L'arredo dei complessi c'è (`src/kernel/complexinterior.ts`, `furnishComplex`: edificio per edificio, le regole dello Scenografo per funzione, `RoomsOf`/`furnishWithRules`, al più `COMPLEX_FURNISHING.buildings` edifici); le regole stanno sulla voce del complesso in `models/index.json` (`Kernel.setInterior`, T596, ADR-0304); lo Scenografo non arreda da sé coi modelli locali. Ipotesi da verificare: la voce del complesso di `neapolis` non ha l'interno (generato prima di T596, o lo Scenografo non è mai stato chiamato per i complessi), o il tetto `COMPLEX_FURNISHING.buildings` lascia vuoti gli edifici in cui si entra, o i mobili posati non arrivano a schermo (il ritaglio, la guardia di T409, i `fitted` del complesso). Vedi `docs/architettura/strutture-modulari.md` (la forma del complesso, l'arredo).
+- Cosa fare: trovare la causa su una copia offline di `neapolis` e far arredare gli edifici dei complessi in cui il viandante entra; se mancano le regole dello Scenografo per un universo che c'è, un ripiego senza chiamate (regole del seme per funzione) e la via per farle scrivere (al primo ingresso a mondo acceso o con `--rigenera`), detta nell'esito con il costo.
+- Test: un test sul kernel (un complesso con le regole e uno senza: gli edifici percorribili hanno mobili posati nei vani della loro funzione); suite intera e typecheck coi turni.
+- Browser: sì, sulla stessa copia offline di `neapolis` di T644 (`?offline&universo=…`, `?dev&teleport=`): screenshot dentro due edifici di un complesso, a pianterreno e a un piano alto, coi mobili.
+- Quando è fatto: negli edifici dei complessi in cui si entra ci sono mobili coerenti con le stanze, anche in `neapolis`.
+- Dipende da: — (meglio dopo T644, che taglia il tetto e fa vedere l'interno)
