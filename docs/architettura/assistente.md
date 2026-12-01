@@ -5,7 +5,7 @@
 
 - **Che cos'è**: nell'editor dei laboratori il giocatore fa una domanda su un programma MarkovJunior e allega ciò che sceglie (il programma o
   una parte, la foto 3/4, lo stato del debugger, i voxel, l'errore); un modello risponde con una spiegazione e con sostituzioni nel testo, che
-  il giocatore accetta o scarta. Oggi ci sono la rotta (T626, A1) e gli allegati (T628, A3); il pannello e il diff sono i task A4-A5 della catena di T521.
+  il giocatore accetta o scarta. Oggi ci sono la rotta (T626, A1), gli allegati (T628, A3) e il pannello (T629, A4); il diff che applica le sostituzioni è A5 (T630).
 - **La rotta** `POST /api/assistant` (`server/assistant.ts`: `assistantHandler` nel server di produzione, `assistantRoute` nel plugin di Vite):
   solo con l'interruttore `laboratori` (`site/beta.json`; spento, 404 anche ai sottopercorsi), poi `gate`, un account (senza account, da questa
   macchina, il viandante detto o `me`), solo POST e JSON; nel server di produzione fra le rotte pesanti (`HEAVY`). Un mondo non la chiama.
@@ -44,9 +44,23 @@
   la rotta lo prende; oltre i 2 MiB lascia gli allegati nell'ordine di `ATTACHMENTS`, i voxel per primi), `assistantPreview` il testo coi
   titoli come lo scrive la rotta. I token (`questionTokens`): ogni testo con `estimateTokens` diviso per il rapporto misurato del fornitore e
   della forma (`TOKEN_RATIOS`: il programma 2,0 su Gemini e 1,55 su Claude, lo stato 2,0 e 1,62, i voxel 1,95 e 1,15, le parole 1,85 e
-  1,39; ogni allegato dello studio entro −30 % e +50 % del conto), le immagini 1 090 token su Gemini e l'area / 750 su Claude. Il pannello
-  (A4) li userà; oggi nessuna pagina li chiama.
+  1,39; ogni allegato dello studio entro −30 % e +50 % del conto), le immagini 1 090 token su Gemini e l'area / 750 su Claude. Li usa il pannello.
+- **Il pannello** (T629, A4; `lab/editor/assistantui.ts`, la parte pura in `lab/editor/assistantlogic.ts`): «✦ Assistente» nella barra del
+  debugger lo apre sotto il codice (`#assistant-panel`; sotto 800 px a tutta larghezza, le caselle in una colonna). Il modello
+  (`MODEL_CHOICES`: Flash predefinito, Opus il forte, Sonnet, Haiku; tenuto in `localStorage`, uno che non è dell'elenco torna al
+  predefinito), la domanda (Ctrl+Invio), le caselle degli allegati con i loro token e il loro prezzo d'ingresso: di base (`defaultChecks`) il
+  programma intero, o la porzione se supera `WHOLE_CODE_TOKENS` (8 000) e una porzione c'è, la selezione sempre, la foto, lo stato del
+  debugger quando è fermo a un passo, l'errore, la domanda di prima; mai i voxel; una casella toccata resta come il giocatore l'ha messa
+  (`checkedBoxes`). La porzione è la selezione o il nodo del passo; foto e voxel si fanno nel worker del debugger (il passo) o in
+  `attachworker.ts` (la corsa sullo schermo), una volta per griglia e per lato. La stima (`estimateQuestion`): i token di `questionTokens`
+  più il sistema che il server aggiunge (`SYSTEM_TOKENS`: il nucleo e la sezione dell'editor, poi il mestiere, l'Architetto per una struttura
+  che cresce a regole), una risposta attesa di 2 000 token (3 000 per una struttura) e al più `ASSISTANT_MAX_TOKENS`, ai prezzi di
+  `src/kernel/ai/prices.ts` alla data. La risposta (`readReply`, per tipo, mai un'eccezione): `say` in un `textContent`, le sostituzioni e
+  il programma in `<pre>` come testo, senza toccare il programma (V-054), il costo detto dal fornitore accanto alla stima (`costWords`); 402
+  con `link` mostra il riquadro «Collega OpenRouter» di T364 (`openRouterBox`), che si mostra anche all'apertura se la chiave non c'è (da
+  soli senza un id, come `me`, `SOLO`); 404 dice che i laboratori sono chiusi. Chi chiede lo dice la barra delle carte (`CardsBar.who`: il
+  token dell'account o l'id di questa macchina). Una domanda partita si può fermare; se il modello aveva cominciato, si paga.
 - **I laboratori restano senza adattatori**: nelle pagine solo una `fetch`; il test di V-053 segue le importazioni statiche delle tre pagine e
   di `src/mj/assistant.ts` e non trova né `server/` né gli adattatori di `src/kernel/ai/`.
-- **Sicurezza**: V-053 nel [registro](../sicurezza/registro.md) (la rotta, chiusa con i suoi test) e V-054 (ciò che il modello risponde, fino
-  al diff di A5).
+- **Sicurezza**: V-053 nel [registro](../sicurezza/registro.md) (la rotta, chiusa con i suoi test) e V-054 (ciò che il modello risponde: il pannello lo mostra come testo e non tocca il programma, provato in
+  `tests/sicurezza/assistente.test.ts`; il diff di A5 resta da fare).

@@ -611,7 +611,7 @@ Modello di una voce:
 - Stato: `specificata`
 - Superficie: la risposta di `POST /api/assistant` (`say`, `edits`, `program`) e il pannello dell'editor che la mostra e la applica (T629, T630); la carta di un altro aperta e allegata (i suoi commenti arrivano al modello)
 - Proprietà violata: la risposta di un modello (anche piegata da un'iniezione nei commenti della carta di un altro) non diventa markup nella pagina né codice del giocatore senza il suo sì, e un programma ostile non arriva a nessuno senza i controlli di una carta scritta a mano
-- Prova: solo lettura del codice (T626): la rotta legge la risposta campo per campo (`readAssistantAnswer`: tetti, `find` non vuoto, il programma intero solo se allegato intero e piccolo), ma il pannello che la mostra e il diff che la applica non ci sono ancora
+- Prova: solo lettura del codice (T626): la rotta legge la risposta campo per campo (`readAssistantAnswer`: tetti, `find` non vuoto, il programma intero solo se allegato intero e piccolo); il pannello (T629) la rilegge per tipo (`readReply`) e la mostra solo come testo, senza scrivere il programma (`tests/sicurezza/assistente.test.ts`); il diff che la applica non c'è ancora (T630)
 - Contromisura: `say` mostrato come testo (mai `innerHTML`); `edits` e `program` diventano codice solo dopo il sì del giocatore, pezzo per pezzo, compilati prima (`compileMjx`) e, per salvare una carta, controllati dal server di sempre (`programCheck`, V-030); niente si applica da solo, nemmeno «Correggi»
 - Task: T629, T630
 - Test: — (con T630: `tests/sicurezza/assistente.test.ts`)
@@ -686,7 +686,7 @@ Chi prova ogni voce (T137). Le lettere sono le prove `V-NNN.x`: del kit (`npm ru
 | V-051 | — | — | `registri-spesa.test.ts` | un file di spesa rovinato da un crash non si fa da fuori: lo prova tests/sicurezza/registri-spesa.test.ts scrivendo a mano byte nulli e JSON troncato |
 | V-052 | — | — | `portato.test.ts` | ciò che porta un corpo si prova sul kernel, nella sandbox e sul server di sessione coi collegamenti finti: tests/sicurezza/portato.test.ts |
 | V-053 | — | — | `assistente.test.ts`, `produzione.test.ts` | il kit non ha chiavi di OpenRouter e non esce sulla rete: la rotta si prova con i fornitori finti e sul server di produzione vero; che OpenRouter trovi un endpoint a ritenzione zero per ogni modello lo prova T627 |
-| V-054 | — | — | — | il pannello e il diff non ci sono ancora (T629, T630) |
+| V-054 | — | — | `assistente.test.ts` | il pannello mostra la risposta come testo e non scrive il programma (T629); il diff che la applica non c'è ancora (T630) |
 | V-055 | — | — | `immersione-molti.test.ts` | l’immersione in molti si prova sul kernel e sul server di sessione coi collegamenti finti: tests/sicurezza/immersione-molti.test.ts |
 
 ## Ciò che nessuna voce copre ancora

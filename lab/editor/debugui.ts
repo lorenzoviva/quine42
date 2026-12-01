@@ -6,6 +6,7 @@
 import { nodeTip, stateLine, type DebugGoal, type DebugMatches, type DebugNode, type DebugState } from '../../src/mj/debug';
 import type { Vec3 } from '../../src/mj/engine';
 import type { MeshData } from '../../src/mj/mesh';
+import type { AssistantPhoto } from '../../src/mj/assistantAttachments';
 import { escapeHtml } from './syntax';
 import type { DebugRequest, DebugResponse } from './debugworker';
 
@@ -19,6 +20,8 @@ export interface DebugDeps {
   show(mesh: MeshData, info: string, box: { min: Vec3; max: Vec3 } | undefined, size: Vec3): void;
   /** Back to what the playback shows. */
   restore(): void;
+  /** The debugger stopped at a step, or closed (T629: the assistant's boxes follow it). */
+  changed?(): void;
 }
 
 export interface DebugUi {
@@ -31,6 +34,12 @@ export interface DebugUi {
   /** The textarea scrolled. */
   scrolled(): void;
   active(): boolean;
+  /** The state of the step the run is at (T629: the assistant's attachment); null outside the debugger. */
+  state(): DebugState | null;
+  /** What a node matches at that step, if the tooltip counted it already. */
+  matchesOf(node: number): DebugMatches | undefined;
+  /** The assistant's photo and voxels of the step's grid, made in the debugger's worker; undefined outside the debugger or while it goes. */
+  attach(photo?: number, voxels?: boolean): Promise<{ step: number; photo?: AssistantPhoto; voxels?: string } | undefined>;
 }
 
 const LINE_PX = 20;
@@ -229,6 +238,7 @@ export function startDebugger(deps: DebugDeps): DebugUi {
     decorateGutter();
     const cur = s.current !== undefined ? s.nodes[s.current - 1] : undefined;
     if (cur) reveal(cur.line);
+    deps.changed?.();
   }
 
   function failed(r: Extract<DebugResponse, { kind: 'error' }>) {
@@ -238,6 +248,7 @@ export function startDebugger(deps: DebugDeps): DebugUi {
     client.close();
     drawLines();
     decorateGutter();
+    deps.changed?.();
   }
 
   /** The run of the text of now in the worker, at its start if it was not open. */
@@ -289,6 +300,7 @@ export function startDebugger(deps: DebugDeps): DebugUi {
     decorateGutter();
     hideTip();
     if (note) setStatus(note);
+    deps.changed?.();
   }
 
   btnDebug.addEventListener('click', () => {
@@ -414,5 +426,12 @@ export function startDebugger(deps: DebugDeps): DebugUi {
     },
     scrolled,
     active: () => on,
+    state: () => (on ? state : null),
+    matchesOf: (node: number) => (on && state ? matches.get(matchKey(state, node)) : undefined),
+    async attach(photo?: number, voxels?: boolean) {
+      if (!on || !state || busy || !client.open) return undefined;
+      const r = await client.ask({ kind: 'attach', ...(photo !== undefined ? { photo } : {}), ...(voxels ? { voxels } : {}) });
+      return r.kind === 'attach' ? { step: r.step, ...(r.photo ? { photo: r.photo } : {}), ...(r.voxels ? { voxels: r.voxels } : {}) } : undefined;
+    },
   };
 }
