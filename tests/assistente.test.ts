@@ -83,7 +83,7 @@ describe('la domanda, rifatta dai campi', () => {
     expect(state).toMatchObject({ seed: 7, size: [8, 8, 4], step: 20, finished: false, why: 'breakpoint', chain: [1, 2], semantics: 'mj' });
     expect(state.nodes).toHaveLength(1);
     expect(state.nodes[0]).not.toHaveProperty('html');
-    expect(Object.keys(state.nodes[0].changes)).toEqual(['B→W', 'x'.repeat(40)]);
+    expect(Object.keys(state.nodes[0].changes!)).toEqual(['B→W', 'x'.repeat(40)]);
     expect(state.matches).not.toHaveProperty('extra');
     expect(state).not.toHaveProperty('secret');
     const huge = { nodes: Array.from({ length: 4000 }, (_, i) => ({ id: i, name: 'n'.repeat(200) })) };

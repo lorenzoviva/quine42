@@ -519,3 +519,114 @@ export function stateLine(state: DebugState): string {
   const n = state.current !== undefined ? state.nodes[state.current - 1] : undefined;
   return `passo ${num(state.step)}${n ? ` · #${n.id} ${n.type} (riga ${n.line})` : ''}${state.last ? ` · ${num(state.last.cells)} celle` : ''} · ${why[state.why]}`;
 }
+
+// ---------------------------------------------------------------- the state for a reader (T628)
+
+/** A node as a reader of the state needs it (T628): where it is written and, if it has acted, what it did; nothing empty. */
+export interface CompactNode {
+  id: number;
+  line: number;
+  name: string;
+  runs?: number;
+  cells?: number;
+  first?: number;
+  last?: number;
+  changes?: Record<string, number>;
+  fired?: number[];
+  limit?: number;
+  count?: number;
+  note?: string;
+}
+
+/** The debugger's state cut for the assistant (T628, study T521 § 5): half the whole one, nothing a model reads lost. */
+export interface CompactState {
+  seed: number;
+  size: Vec3;
+  step: number;
+  actions: number;
+  over: boolean;
+  finished: boolean;
+  why: DebugStop;
+  current?: number;
+  chain: number[];
+  last?: DebugStep;
+  nodes: CompactNode[];
+  breakpoints?: number[];
+  semantics: 'ours' | 'mj';
+  matches?: DebugMatches;
+}
+
+/** The bytes of a compact state's JSON, by default: the ceiling of the assistant's route (`ASSISTANT_LIMITS.state`). */
+export const COMPACT_STATE_BYTES = 64 * 1024;
+
+const jsonBytes = (v: unknown): number => new TextEncoder().encode(JSON.stringify(v)).length;
+
+/** The most frequent changes of a node, at most `most` of them. */
+const topChanges = (c: Record<string, number>, most: number): Record<string, number> => Object.fromEntries(Object.entries(c).sort((a, b) => b[1] - a[1]).slice(0, most));
+
+/**
+ * The state with what a model needs (T628, `compact` of the study's script): every node with its line and its name, and only for those
+ * that have acted their numbers (runs, cells, first and last step, changes, rules applied, `steps` and its count); no depth, end, box,
+ * entries nor empty fields; `matches`, if given, beside it. Within `maxBytes` of JSON: past it, first the nodes that never acted go
+ * (those of the chain and of the breakpoints stay), then each node keeps its four most frequent changes, then the nodes acted longest
+ * ago go, the chain last.
+ */
+export function compactState(s: DebugState, opts: { matches?: DebugMatches; maxBytes?: number } = {}): CompactState {
+  const most = opts.maxBytes ?? COMPACT_STATE_BYTES;
+  const node = (n: DebugNode): CompactNode => {
+    if (!n.runs) return { id: n.id, line: n.line, name: n.name, ...(n.limit !== undefined ? { limit: n.limit } : {}) };
+    const fired = n.fired && n.fired.some((f) => f > 0) ? { fired: [...n.fired] } : {};
+    return {
+      id: n.id,
+      line: n.line,
+      name: n.name,
+      runs: n.runs,
+      cells: n.cells,
+      first: n.first,
+      last: n.last,
+      ...(Object.keys(n.changes).length ? { changes: { ...n.changes } } : {}),
+      ...fired,
+      ...(n.limit !== undefined ? { limit: n.limit, count: n.count ?? 0 } : {}),
+      ...(n.note ? { note: n.note } : {}),
+    };
+  };
+  const out: CompactState = {
+    seed: s.seed,
+    size: [...s.size] as Vec3,
+    step: s.step,
+    actions: s.actions,
+    over: s.over,
+    finished: s.finished,
+    why: s.why,
+    ...(s.current !== undefined ? { current: s.current } : {}),
+    chain: [...s.chain],
+    ...(s.last ? { last: { ...s.last, changes: { ...s.last.changes }, rules: [...s.last.rules] } } : {}),
+    nodes: s.nodes.map(node),
+    ...(s.breakpoints.length ? { breakpoints: [...s.breakpoints] } : {}),
+    semantics: s.semantics,
+    ...(opts.matches ? { matches: { ...opts.matches, fits: [...opts.matches.fits], changes: [...opts.matches.changes], perRule: [...opts.matches.perRule] } } : {}),
+  };
+  if (jsonBytes(out) <= most) return out;
+  // The nodes the reader is shown anyway: the chain of the last step and the lines of the breakpoints.
+  const kept = new Set(out.chain);
+  const lines = new Set(out.breakpoints ?? []);
+  out.nodes = out.nodes.filter((n) => n.runs || kept.has(n.id) || lines.has(n.line));
+  if (jsonBytes(out) <= most) return out;
+  for (const n of out.nodes) if (n.changes) n.changes = topChanges(n.changes, 4);
+  if (out.last) out.last.changes = topChanges(out.last.changes, 4);
+  if (jsonBytes(out) <= most) return out;
+  // The nodes acted most lately first, the chain before all: as many as fit, in the order of the program.
+  const order = [...out.nodes].sort((a, b) => Number(kept.has(b.id)) - Number(kept.has(a.id)) || (b.last ?? 0) - (a.last ?? 0));
+  let low = 0, high = order.length;
+  while (low < high) {
+    const mid = (low + high + 1) >> 1;
+    const ids = new Set(order.slice(0, mid).map((n) => n.id));
+    if (jsonBytes({ ...out, nodes: out.nodes.filter((n) => ids.has(n.id)) }) <= most) low = mid;
+    else high = mid - 1;
+  }
+  const ids = new Set(order.slice(0, low).map((n) => n.id));
+  out.nodes = out.nodes.filter((n) => ids.has(n.id));
+  // Names cut short, the last resort of a state whose chain alone is too long.
+  if (jsonBytes(out) > most) for (const n of out.nodes) n.name = n.name.slice(0, 40);
+  return out;
+}

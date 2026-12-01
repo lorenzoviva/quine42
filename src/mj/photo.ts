@@ -369,3 +369,15 @@ export function region(p: Picture, x0: number, y0: number, w: number, h: number)
   for (let y = 0; y < h; y++) data.set(p.data.subarray(((y0 + y) * p.w + x0) * 4, ((y0 + y) * p.w + x0 + w) * 4), y * w * 4);
   return { w, h, data };
 }
+
+/** A picture at half its size, every pixel the mean of the four it stands for. */
+export function halved(p: Picture): Picture {
+  const w = p.w >> 1, h = p.h >> 1;
+  const data = new Uint8ClampedArray(w * h * 4);
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const a = ((2 * y) * p.w + 2 * x) * 4, b = a + p.w * 4;
+      for (let c = 0; c < 4; c++) data[(y * w + x) * 4 + c] = (p.data[a + c] + p.data[a + 4 + c] + p.data[b + c] + p.data[b + 4 + c] + 2) >> 2;
+    }
+  return { w, h, data };
+}

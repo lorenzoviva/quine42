@@ -5,6 +5,7 @@
 import { Mj3Error, type Vec3 } from '../../src/mj/engine';
 import { MjDebugger, type DebugGoal, type DebugMatches, type DebugState } from '../../src/mj/debug';
 import { meshVoxels, type MeshData } from '../../src/mj/mesh';
+import { assistantPhoto, assistantVoxels, type AssistantPhoto } from '../../src/mj/assistantAttachments';
 import { countSolidVoxels } from './playback';
 import { extractLineFromError } from './syntax';
 
@@ -12,12 +13,15 @@ export type DebugRequest =
   | { id: number; kind: 'open'; xml: string; seed: number; vpt: number; size?: Vec3; files?: Record<string, string>; steps?: number }
   | { id: number; kind: 'go'; goal: DebugGoal }
   | { id: number; kind: 'matches'; nodes: number[] }
-  | { id: number; kind: 'pause' };
+  | { id: number; kind: 'pause' }
+  /** The assistant's attachments of the grid of now (T628): the photo at that longest side, the voxels in text. */
+  | { id: number; kind: 'attach'; photo?: number; voxels?: boolean };
 
 export type DebugResponse =
   | { id: number; kind: 'state'; state: DebugState; mesh: MeshData; solidCount: number; breakable: number[]; ms: number }
   | { id: number; kind: 'progress'; step: number; actions: number }
   | { id: number; kind: 'matches'; step: number; matches: DebugMatches[] }
+  | { id: number; kind: 'attach'; step: number; photo?: AssistantPhoto; voxels?: string }
   | { id: number; kind: 'error'; error: string; errorLine: number };
 
 /** Milliseconds a goal goes before it looks at the messages (a «Pausa», a progress to say). */
@@ -91,6 +95,16 @@ self.onmessage = (ev: MessageEvent<DebugRequest>) => {
     if (!dbg) throw new Error('nessuna corsa aperta nel debugger');
     if (q.kind === 'go') {
       void go(q.id, q.goal).catch((e) => fail(q.id, e));
+      return;
+    }
+    if (q.kind === 'attach') {
+      // The step's grid, here where it lives: never on the page's thread (study T521 § 10).
+      const d = dbg;
+      const step = d.state().step;
+      const pal = d.model.program.palette;
+      const photo = q.photo !== undefined ? assistantPhoto(d.grid, pal, q.photo) : undefined;
+      const voxels = q.voxels ? assistantVoxels(d.grid, pal, `Step ${step}, seed ${d.seed}`) : undefined;
+      post({ id: q.id, kind: 'attach', step, ...(photo ? { photo } : {}), ...(voxels ? { voxels } : {}) });
       return;
     }
     if (q.kind === 'matches') {

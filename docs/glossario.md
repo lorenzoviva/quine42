@@ -2712,6 +2712,20 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Da non usare**: «chat» o «copilota» per l'assistente; «patch» o «diff» per una sostituzione (il diff è come il pannello le mostra)
 - **Fermo**: la rotta `/api/assistant`, i campi del corpo (`prompt`, `class`, `size`, `semantics`, `code`, `part`, `photo`, `state`, `voxels`, `error`, `previous`) e della risposta (`say`, `edits`, `program`).
 
+### Allegati dell'assistente
+- **Inglese**: `assistantBody`, `AssistantDraft`, `assistantPhoto`, `assistantVoxels`, `linesPart`, `selectionPart`, `nodePart`, `previousOf`, `questionTokens`, `TOKEN_RATIOS`
+- **Definizione**: ciò che il giocatore sceglie di mandare con una domanda all'assistente, fatto nell'editor entro i tetti della rotta: la **porzione** (una selezione o un nodo, a righe intere), la foto 3/4 (al più 1024 px di lato, 384 per Claude, e un megabyte) e i voxel in testo di un passo (fatti in un worker), lo **stato ridotto** del debugger, la domanda di prima con la sua spiegazione; con i token stimati per fornitore (la stima divisa per il rapporto misurato) (T628, ADR-0322).
+- **Dove vive**: `src/mj/assistantAttachments.ts`, `lab/editor/attachworker.ts`, `lab/editor/debugworker.ts` (`attach`)
+- **Da non usare**: «screenshot» per la foto 3/4 (la pagina non si cattura, D/T521 3A); «contesto» per gli allegati
+- **Fermo**: i campi del corpo della rotta (vedi Assistente dell'editor).
+
+### Stato ridotto del debugger
+- **Inglese**: `compactState`, `CompactState`, `CompactNode`
+- **Definizione**: lo stato del debugger per chi lo legge: ogni nodo con la sua riga e il suo nome, e solo chi ha agito con i suoi numeri, senza campi vuoti; circa metà dell'intero, entro 64 KiB (oltre, restano la catena e i nodi che hanno agito per ultimi). La rotta lo prende così com'è: un campo che manca resta mancante, mai un valore predefinito (T628).
+- **Dove vive**: `src/mj/debug.ts`, `cleanState` di `src/mj/assistant.ts`
+- **Da non usare**: «stato compatto», «riassunto dello stato»
+- **Fermo**: i nomi dei campi, gli stessi di `DebugState` e `DebugNode`.
+
 ### Titolare
 - **Inglese**: `holder`, `cardHolderOf`
 - **Definizione**: di chi è una carta: chi l'ha pagata o, per le comuni, un viandante estratto col seme; dove paga il master (le «spese della partita»), il master.

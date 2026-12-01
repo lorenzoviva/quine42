@@ -206,7 +206,7 @@ describe('V-053 l’assistente dell’editor', () => {
   });
 
   it('V-053 nelle pagine dei laboratori nessun adattatore dei modelli, né il server: solo la forma della domanda', () => {
-    // The static imports of the three labs and of the assistant's module, followed file by file (the dynamic `import('./sculpt')` of the
+    // The static imports of the three labs, of the assistant's modules and of the attachments' worker (T628), followed file by file (the dynamic `import('./sculpt')` of the
     // sandbox is only outside a build, ADR-0169): what the build of the labs can hold.
     const seen = new Set<string>();
     const resolve = (from: string, spec: string): string | undefined => {
@@ -228,7 +228,7 @@ describe('V-053 l’assistente dell’editor', () => {
         if (next) walk(next);
       }
     };
-    for (const entry of ['lab/editor/main.ts', 'lab/suono/main.ts', 'lab/3d/main.ts', 'src/mj/assistant.ts']) walk(path.resolve(entry));
+    for (const entry of ['lab/editor/main.ts', 'lab/suono/main.ts', 'lab/3d/main.ts', 'src/mj/assistant.ts', 'src/mj/assistantAttachments.ts', 'lab/editor/attachworker.ts']) walk(path.resolve(entry));
     const reached = [...seen].map((f) => path.relative(process.cwd(), f).split(path.sep).join('/'));
     expect(reached).toContain('src/mj/trace.ts');
     expect(reached.filter((f) => /^server\/|^src\/kernel\/ai\/(gemini|openrouter|anthropic|typesafe|subscription|jev)\b|^lab\/3d\/sculpt\.ts$/.test(f))).toEqual([]);
