@@ -8012,7 +8012,7 @@ Nota (D/T521): A7, l'assistente coi crediti del sito sulla chiave del server con
 - Quando è fatto: per tre settimane metà dei task di codice parte col suo grafo aggiornato e i consumi dicono chi l'aveva; `pipeline.mjs grafo` dà il confronto per la decisione finale.
 - Dipende da: T641 (stessi file della pipeline).
 
-### T643 · I due rossi di `tests/assistente.test.ts`: Sonnet 5.5 nell'elenco di OpenRouter — `da fare`
+### T643 · I due rossi di `tests/assistente.test.ts`: Sonnet 5.5 nell'elenco di OpenRouter — `fatto` (`55559943`)
 - Pipeline: claude · sforzo medium · stima 1% · approvato · priorità 1
 - Step: —
 - Contesto: nasce da T639 (`dossier T639`), che li ha lasciati fuori perché partito prima che il suo blocco li includesse. Due test di `tests/assistente.test.ts` (T626, `dossier T626`: «OpenRouter: l'id dell'elenco…» e «via B senza le chiavi di Google e di Anthropic…») si aspettano che `claude-sonnet-5-5` non sia nell'elenco dei modelli di OpenRouter (`src/kernel/ai/openrouter.ts`), ma T627 (`dossier T627`) ce l'ha aggiunto. Falliscono su ogni branch anche senza chiavi nell'ambiente.
@@ -8021,3 +8021,4 @@ Nota (D/T521): A7, l'assistente coi crediti del sito sulla chiave del server con
 - Browser: no.
 - Quando è fatto: la suite intera è verde.
 - Dipende da: —
+- Esito: `tests/assistente.test.ts` segue l'elenco vero di OpenRouter: Sonnet e Haiku hanno il loro id, il caso «non ammesso» usa un id che non c'è, e sulla via B senza la chiave di Anthropic Sonnet va a OpenRouter con la chiave del server (200, non 503); codice invariato, perché l'elenco è giusto rispetto ad ADR-0322; corretta la nota vecchia in `docs/architettura/assistente.md`, mentre ADR-0322 (riga 70) dice ancora «403 finché T627» e non è riscritto; suite intera (4853 passati, 1 saltato) e typecheck verdi.

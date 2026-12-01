@@ -154,8 +154,10 @@ describe('i corpi delle tre porte', () => {
     expect(sent.messages[1].content[1].image_url.url).toBe(r.photo);
     const opus = JSON.parse(openRouterAssistantBody({ ...r, model: 'claude-opus-5-5' }, system)!);
     expect(opus.messages[0].content[0].cache_control).toEqual({ type: 'ephemeral' });
-    // Sonnet and Haiku are not yet on OpenRouter's list (T627).
-    expect(openRouterAssistantBody({ ...r, model: 'claude-sonnet-5-5' }, system)).toBeUndefined();
+    // Sonnet and Haiku are on OpenRouter's list since T627; a model that is not on it has no body.
+    expect(JSON.parse(openRouterAssistantBody({ ...r, model: 'claude-sonnet-5-5' }, system)!).model).toBe('anthropic/claude-sonnet-5.5');
+    expect(JSON.parse(openRouterAssistantBody({ ...r, model: 'claude-haiku-5-5' }, system)!).model).toBe('anthropic/claude-haiku-5.5');
+    expect(openRouterAssistantBody({ ...r, model: 'gpt-not-on-the-list' as AssistantRequest['model'] }, system)).toBeUndefined();
   });
 
   it('senza zdr nel corpo, il varco non la aggiunge: la ritenzione zero la chiede chi porta il testo del viandante', () => {
@@ -228,8 +230,12 @@ describe('le due vie della rotta', () => {
       expect(r.status).toBe(200);
       expect(r.body.via).toBe('author');
       expect(s.calls[0].headers.Authorization).toBe('Bearer sk-or-v1-chiavedelserver');
-      // Sonnet is not on OpenRouter's list yet (T627): with no key of Anthropic nobody answers it here.
-      expect((await s.ask({ body: { ...question, model: 'claude-sonnet-5-5' } })).status).toBe(503);
+      // Without a key of Anthropic, Claude too goes to OpenRouter with the server's key (Sonnet is on its list since T627).
+      const sonnet = await s.ask({ body: { ...question, model: 'claude-sonnet-5-5' } });
+      expect(sonnet.status).toBe(200);
+      expect(sonnet.body).toMatchObject({ via: 'author', model: 'claude-sonnet-5-5' });
+      expect(s.calls[1].headers.Authorization).toBe('Bearer sk-or-v1-chiavedelserver');
+      expect(s.calls[1].body.model).toBe('anthropic/claude-sonnet-5.5');
     } finally {
       await s.close();
     }
