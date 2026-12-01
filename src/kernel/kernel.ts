@@ -5305,6 +5305,7 @@ export class Kernel {
     // The flow takes the tile as it is before the dig: its bed moves by what the ground moves. Where the world's water is an automaton
     // (T483) the dig goes into it: the bed of the tile's cells moves, their water stays on it.
     const id = this.flowing() ? this.waterId() : undefined;
+    if (id) this.automata.syncWindow();
     const held = id ? this.automata.gridsOf(id).map((f) => (f instanceof FlowField ? tileWater(f, c, r) : undefined)).find((t) => t) : undefined;
     if (!id) this.water.wake(c, r);
     const before = this.relief.level(c, r) + this.digAt(c, r);
@@ -9251,7 +9252,8 @@ export class Kernel {
     const tries: Pose[] = [{ x: p.x + step.dx, y: p.y + step.dy, heading: v.heading + step.dyaw }];
     if (step.dyaw && moving) tries.push({ x: p.x, y: p.y, heading: v.heading + step.dyaw }, { x: p.x + step.dx, y: p.y + step.dy, heading: v.heading });
     if (drift) tries.unshift({ x: p.x + step.dx + drift.dx, y: p.y + step.dy + drift.dy, heading: v.heading + step.dyaw });
-    const to = tries.find((t) => this.hullFits(id, spec, t, ignore));
+    // Where it is already is no way (only the drift, and it does not fit: nothing moves, nor leaves its berth).
+    const to = tries.find((t) => (t.x !== p.x || t.y !== p.y || t.heading !== v.heading) && this.hullFits(id, spec, t, ignore));
     // The way stopped: the hull stays (it may still turn), its way is lost; the helmsman feels it, once while it presses there.
     if (moving && (!to || (to.x === p.x && to.y === p.y))) {
       v.speed = 0;

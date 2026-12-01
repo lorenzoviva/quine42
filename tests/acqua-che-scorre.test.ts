@@ -31,6 +31,8 @@ import { fakeLink } from '../src/session/protocol';
 import { SessionServer } from '../src/session/server';
 import { SessionClient } from '../src/session/client';
 import { ThinClient } from '../src/session/thin';
+import { readFileSync } from 'node:fs';
+import { toWorld } from '../src/kernel/vehicle';
 
 const DT = 1 / 60;
 
@@ -385,5 +387,67 @@ describe('the world’s water as an automaton (T483)', () => {
       }
     expect(k.groundAt(S + 3.5, 8.5) / LEVEL).toBe(before);
     expect(mirror.currentAt(S + 1.5, 7.5)).toBeUndefined();
+  }, 120_000);
+
+
+  it('la corrente porta lo scafo non all’ancora, al più CURRENT.hull, e mai contro ciò che lo ferma', async () => {
+    const BOAT = 'veicolo.corrente';
+    const cfg = JSON.parse(bundledFiles['universe.json']);
+    const index = JSON.parse(bundledFiles['models/index.json']);
+    index['barca-prova'] = { class: 'object', name: 'Barca di prova' };
+    const files = {
+      ...bundledFiles,
+      'universe.json': JSON.stringify(cfg),
+      'models/index.json': JSON.stringify(index, null, 1),
+      'models/barca-prova.xml': readFileSync(new URL('./fixtures/barca-prova.xml', import.meta.url), 'utf8').split('\r').join(''),
+      [`modules/${BOAT}/manifest.json`]: JSON.stringify({ id: BOAT, name: 'Barca', kind: 'entity', appearance: { glyph: 'B', color: '#8a5a2b', model: 'barca-prova', class: 'object' }, physics: { solid: true, radius: 0.5 }, vehicle: { medium: 'water', speed: 0.5, accel: 4, turn: 1 } }),
+    };
+    const k = await Kernel.boot({ files, store: memoryStore(), ai: new MockAiModels() });
+    for (let i = 0; i < 120 && k.chunks.get('0,0')?.stage !== 'planned'; i++) {
+      k.tick(DT);
+      await new Promise((r) => setTimeout(r, 15));
+    }
+    k.carpet()!.active = false;
+    const c = k.wandererCarpet();
+    const x0 = Math.floor(c.x) + 3, y0 = Math.floor(c.y) + 3;
+    const ground = Object.keys(k.palette).find((t) => t !== '?' && !k.palette[t].solid && (k.palette[t].layer ?? 'ground') === 'ground')!;
+    for (let r = 0; r <= 12; r++) for (let col = 0; col <= 12; col++) k.setTile(x0 + col, y0 + r, r >= 1 && r <= 11 && col >= 1 && col <= 11 ? 'o' : ground);
+    for (const id of k.ecs.query('pos')) {
+      const q = k.ecs.get(id, 'pos');
+      if (id !== k.wandererEntity && Math.abs(q.x - (x0 + 6.5)) < 14 && Math.abs(q.y - (y0 + 6.5)) < 14) k.ecs.destroy(id);
+    }
+    const boat = k.spawnModuleEntity(k.modules.get(BOAT)!, x0 + 6.5, y0 + 6.5);
+    const fc = k.ecs.get(boat, 'form');
+    await k.forms.wait(fc.model, fc.seed, fc.tint);
+    k.tick(DT);
+    // The current, as the world's water would give it here: three tiles a second east (beyond what a hull takes).
+    let asked = 0;
+    (k as unknown as { currentAt: Kernel['currentAt'] }).currentAt = (_x, _y, cap = Infinity) => (asked++, currentHere(3, 0, cap));
+    const at = () => ({ ...k.ecs.get(boat, 'pos') }) as { x: number; y: number };
+    // Nobody aboard: at anchor, nothing carries it.
+    const a0 = at();
+    for (let i = 0; i < 30; i++) k.tick(DT);
+    expect(at()).toEqual(a0);
+    // Someone at the helm (the anchor up), nobody pulling: it drifts east at most CURRENT.hull a second, and stops at the bank.
+    const b = at();
+    const [wx, wy] = toWorld(0, -0.75, 0);
+    const { ox, oy } = k.offset();
+    const p = k.wandererPos();
+    delete p.z;
+    Object.assign(p, { x: b.x + wx - ox, y: b.y + wy - oy });
+    k.tick(DT);
+    await k.perform(boat, 'helm');
+    expect(k.ecs.get(boat, 'vehicle').anchored).toBe(false);
+    const b0 = at();
+    for (let i = 0; i < 60; i++) k.tick(DT);
+    const b1 = at();
+    expect(asked).toBeGreaterThan(0);
+    expect(b1.x - b0.x).toBeGreaterThan(0.5);
+    expect(b1.x - b0.x).toBeLessThanOrEqual(CURRENT.hull * 61 * DT + 1e-6);
+    expect(Math.abs(b1.y - b0.y)).toBeLessThan(1e-6);
+    for (let i = 0; i < 600; i++) k.tick(DT);
+    const b2 = at();
+    expect(b2.x).toBeLessThan(x0 + 12);
+    expect(k.ecs.get(boat, 'vehicle').bumped).toBeUndefined();
   }, 120_000);
 });
