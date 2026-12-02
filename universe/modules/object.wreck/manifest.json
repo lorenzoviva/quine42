@@ -1,0 +1,27 @@
+{
+  "id": "object.wreck",
+  "name": "Relitto",
+  "kind": "entity",
+  "version": "0.1.0",
+  "origin": "esempio",
+  "description": "Ciò che resta di uno scafo: assi spezzate, e dentro quello che portava.",
+  "context": "dove una barca o un carro si sono sfasciati",
+  "tags": [
+    "relitto"
+  ],
+  "appearance": {
+    "model": "vessel",
+    "class": "vessel",
+    "glyph": "≈",
+    "color": "#6b5a44",
+    "look": "uno scafo spezzato, assi scurite dall'acqua"
+  },
+  "physics": {
+    "solid": false,
+    "radius": 0.5
+  },
+  "container": {
+    "size": 12,
+    "loot": "cassa"
+  }
+}

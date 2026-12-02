@@ -136,9 +136,10 @@ export interface EntityView extends OnDeck {
  * what it carries stay on the server; of `identity` only the name, of `mind` only that it has one. `placed` (T291): the height of
  * the shelf a thing lies on, from which the mirror rests it on the furniture it has too. `below` (T417): the height of the cellar's floor a
  * thing stands on, from which the mirror keeps it down there. `fitted` (T514): a piece of a building's interior, what it is and where
- * (`shownFitted`: never who it is), which the mirror finds by its box on its storey and does not draw.
+ * (`shownFitted`: never who it is), which the mirror finds by its box on its storey and does not draw. `wreck` (T444): a wreck going down,
+ * whether in the water, how long it takes and how much is left (`shownWreck`: never the vehicle it was).
  */
-export const ENTITY_PARTS = ['pickup', 'rune', 'body', 'interact', 'light', 'fire', 'activity', 'wander', 'container', 'identity', 'mind', 'placed', 'below', 'fitted'] as const;
+export const ENTITY_PARTS = ['pickup', 'rune', 'body', 'interact', 'light', 'fire', 'activity', 'wander', 'container', 'identity', 'mind', 'placed', 'below', 'fitted', 'wreck'] as const;
 
 /**
  * A rune on the ground as it goes on the wire (T604): its token, its tile and whether the world or a wanderer wrote it, what the renderer

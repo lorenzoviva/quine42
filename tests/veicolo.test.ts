@@ -20,8 +20,8 @@ const BOAT = 'veicolo.prova';
 
 describe('the vehicle, as data (T439)', () => {
   it('reads a manifest within the kernel limits, and the validator says what is wrong', () => {
-    expect(vehicleSpecOf({ medium: 'water' })).toEqual({ medium: 'water', speed: 3, accel: 1.5, turn: 0.8, draught: 'shallow', air: false, sail: 0 });
-    expect(vehicleSpecOf({ medium: 'land', speed: 99, accel: -1, turn: Number.NaN })).toEqual({ medium: 'land', speed: VEHICLE_LIMITS.speed[1], accel: VEHICLE_LIMITS.accel[0], turn: 0.8, draught: 'shallow', air: false, sail: 0 });
+    expect(vehicleSpecOf({ medium: 'water' })).toEqual({ medium: 'water', speed: 3, accel: 1.5, turn: 0.8, draught: 'shallow', air: false, sail: 0, toughness: 1, sink: 6 });
+    expect(vehicleSpecOf({ medium: 'land', speed: 99, accel: -1, turn: Number.NaN })).toEqual({ medium: 'land', speed: VEHICLE_LIMITS.speed[1], accel: VEHICLE_LIMITS.accel[0], turn: 0.8, draught: 'shallow', air: false, sail: 0, toughness: 1, sink: 6 });
     // What the kernel cannot do is not said: a medium it does not know (the void is one since T448, `tests/capsula.test.ts`).
     expect(vehicleSpecOf({ medium: 'air' })).toBeUndefined();
     expect(vehicleSpecOf('water')).toBeUndefined();
@@ -66,7 +66,7 @@ describe('the vehicle, as data (T439)', () => {
   it('keeps its state sane, and the frame of its deck is the frame of its form', () => {
     const spec = vehicleSpecOf({ medium: 'water' })!;
     const raw: Record<string, unknown> = { heading: Number.NaN, speed: 1e9, thrust: 'x', power: 7, anchored: 'no', helm: 3, bumped: 1 };
-    expect(saneVehicle(raw, spec)).toEqual({ heading: 0, speed: 3, turn: 0, thrust: 0, steer: 0, power: 1, anchored: true });
+    expect(saneVehicle(raw, spec)).toEqual({ heading: 0, speed: 3, turn: 0, thrust: 0, steer: 0, power: 1, anchored: true, hull: 100 });
     // `toWorld` undoes `toLocal`, and a point carried keeps its place on the deck.
     const [lx, lz] = toLocal(0.3, -1.2, 1.1);
     const [wx, wy] = toWorld(lx, lz, 1.1);

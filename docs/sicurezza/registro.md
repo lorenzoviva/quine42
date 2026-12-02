@@ -628,6 +628,17 @@ Modello di una voce:
 - Test: `tests/sicurezza/immersione-molti.test.ts`, `tests/immersione.test.ts`
 - Esito: chiusa da T481 (ADR-0323), 01/12/2026, branch `task/T481`: le contromisure nascono con l'immersione. Non provato su una rete vera (i collegamenti finti dei test).
 
+### V-056 · Lo scafo e il relitto: chi colpisce la nave di un altro, ciò che Lua e il filo dicono di un relitto
+- Gravità: bassa
+- Stato: `chiusa`
+- Superficie: `world.vehicle_damage` (`Host`, `prelude.lua`, `LUA_API`), l'effetto `destroy` su un veicolo (`core.effects` → `world.break_entity` → `breakEntity`), `Kernel.damageVehicle`, `mayHarmVehicle`, `wreckVehicle`, `spawnWreck` in `src/kernel/kernel.ts`; `hullAfter`, `vehicleSpecOf` (`toughness`, `sink`) in `src/kernel/vehicle.ts`; il componente `wreck` (`ecs.get`/`set` di Lua), `state.json → wrecks` (`readWrecks`), ciò che esce di un relitto (`ENTITY_PARTS`, `shownWreck`, `readWreckView` in `src/kernel/wreck.ts`, `ThinClient.look`)
+- Proprietà violata: in una partita di molti senza `pvp` un viandante non fa male a un altro (`game.pvp`): affondargli la nave lo getterebbe in acqua e gli toglierebbe la stiva; un modulo non scrive un relitto (quanto manca all'affondare, il veicolo che era) né lo crea con un salvataggio gonfiato (regola 7); a un client esce di un relitto solo ciò che un elenco nomina (regola 8f)
+- Prova: test (T444)
+- Contromisura: un colpo (`world.vehicle_damage`, l'effetto `destroy`, `world.break_entity`) su un veicolo su cui sta, siede o al cui timone è un altro viandante è rifiutato in una partita di molti senza `pvp` (`mayHarmVehicle`, detto a chi agisce una volta ogni tanto); l'urto non colpisce mai. Il colpo è un numero finito, al più `MAX_BLOW` per chiamata, diviso per la robustezza del manifest (`toughness` entro `VEHICLE_LIMITS`), lo scafo sempre fra 0 e 100 (`hullAfter`, `saneVehicle`); uno specchio non colpisce. Il relitto lo fa solo il kernel (`wreckVehicle`): `wreck` fra i nomi protetti di `set`, `get` ne dà una copia; il modulo del relitto non è nel catalogo del Cartografo; non è solido (regola 10). Il salvataggio letto voce per voce (`readWrecks`, al più `MAX_WRECKS`, uno per veicolo, numeri finiti), il contenitore per origine come ogni contenitore, al più `MAX_WRECK_SLOTS`. Di un relitto esce solo `water`, `sink`, `left` (a mezzi secondi), letto dal client entro i limiti
+- Task: T444
+- Test: `tests/sicurezza/affondare.test.ts`, `tests/affondare.test.ts`
+- Esito: chiusa da T444 (ADR-0333), 02/12/2026, branch `task/T444`: le contromisure nascono con lo scafo. Non provato su una rete vera (i collegamenti finti dei test).
+
 ## Le prove dell'autore
 
 Chi prova ogni voce (T137). Le lettere sono le prove `V-NNN.x`: del kit (`npm run sicurezza:prove`, `tools/sicurezza/catalogo.mjs`) e di [`prove-f12.md`](prove-f12.md); i test stanno in `tests/sicurezza/`. Le misure in [`esiti/`](esiti/). `tests/sicurezza-kit.test.ts` controlla che la tabella e il catalogo dicano le stesse prove: una voce nuova ha qui la sua riga.
@@ -689,6 +700,7 @@ Chi prova ogni voce (T137). Le lettere sono le prove `V-NNN.x`: del kit (`npm ru
 | V-053 | — | — | `assistente.test.ts`, `produzione.test.ts` | il kit non ha chiavi di OpenRouter e non esce sulla rete: la rotta si prova con i fornitori finti e sul server di produzione vero; che OpenRouter trovi un endpoint a ritenzione zero per ogni modello lo prova T627 |
 | V-054 | — | — | `assistente.test.ts`, `assistente-diff.test.ts` | il pannello mostra la risposta come testo; il programma lo scrive solo `writeCode`, dal clic del giocatore (T629, T630); provato nel browser con l'editor da soli |
 | V-055 | — | — | `immersione-molti.test.ts` | l’immersione in molti si prova sul kernel e sul server di sessione coi collegamenti finti: tests/sicurezza/immersione-molti.test.ts |
+| V-056 | — | — | `affondare.test.ts` | lo scafo e il relitto si provano sul kernel, nella sandbox e sul server di sessione coi collegamenti finti: tests/sicurezza/affondare.test.ts |
 
 ## Ciò che nessuna voce copre ancora
 

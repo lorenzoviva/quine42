@@ -103,14 +103,14 @@ const num = (v: unknown): v is number => typeof v === 'number' && Number.isFinit
 const within = (v: number, [lo, hi]: readonly [number, number]) => Math.round(Math.min(hi, Math.max(lo, v)) * 100) / 100;
 
 /**
- * The `vehicle` of a manifest the kernel writes (T487, T450): the medium, the numbers the Physicist said within the kernel's limits (else
- * the medium's own), the draught and optional sail only on the water (shallow if not said deep), and optional airtight cabin (`air`).
+ * The `vehicle` of a manifest the kernel writes (T487, T450, T444): the medium, the numbers the Physicist said within the kernel's limits (else
+ * the medium's own), the draught and optional sail only on the water (shallow if not said deep), optional airtight cabin (`air`), and the hull's toughness and sinking time when said (ADR-0333).
  */
 export function vehicleFor(
   medium: VehicleMedium,
-  said: { speed?: unknown; accel?: unknown; turn?: unknown; draught?: unknown; sail?: unknown; air?: unknown } = {},
+  said: { speed?: unknown; accel?: unknown; turn?: unknown; draught?: unknown; sail?: unknown; air?: unknown; toughness?: unknown; sink?: unknown } = {},
   name?: string,
-): { medium: VehicleMedium; speed: number; accel: number; turn: number; draught?: Draught; sail?: number; air?: boolean } {
+): { medium: VehicleMedium; speed: number; accel: number; turn: number; draught?: Draught; sail?: number; air?: boolean; toughness?: number; sink?: number } {
   const d = MEDIUM_DEFAULTS[medium];
   const draught = medium === 'water' ? ((DRAUGHTS as readonly unknown[]).includes(said.draught) ? (said.draught as Draught) : 'shallow') : undefined;
   const sail = medium === 'water' ? (num(said.sail) ? (said.sail > 0 ? within(said.sail, [0, 1]) : undefined) : saysSail(name) ? SAIL : undefined) : undefined;
@@ -123,6 +123,9 @@ export function vehicleFor(
     ...(draught ? { draught } : {}),
     ...(sail !== undefined ? { sail } : {}),
     ...(air ? { air } : {}),
+    // How sturdy its hull is and how long it takes to go down (T444), only when the Physicist says it: what it does not say is the kernel's.
+    ...(num(said.toughness) ? { toughness: within(said.toughness, VEHICLE_LIMITS.toughness) } : {}),
+    ...(medium === 'water' && num(said.sink) ? { sink: within(said.sink, VEHICLE_LIMITS.sink) } : {}),
   };
 }
 
