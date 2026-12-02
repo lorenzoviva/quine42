@@ -735,7 +735,8 @@ export class MockAiModels implements AiModels, DecisionModels {
           name: elves ? 'Bosco degli Elfi' : t.slice(0, 30),
           description: elves ? 'alberi altissimi e argentei, case sugli alberi, sentieri di luce' : t,
           type: 'outdoor',
-          program_json: JSON.stringify({ type: 'sequence', children: [{ type: 'prl', rules: [{ in: 'g', out: 'E', p: 0.3 }] }, { type: 'stamp', shape: 'tower', codes: { wall: 'E' } }] }),
+          // The tower with the world's walls (T651): one walled with trees, a vegetation, is no wall, and its lot of 5 × 6 holds no Large.
+          program_json: JSON.stringify({ type: 'sequence', children: [{ type: 'prl', rules: [{ in: 'g', out: 'E', p: 0.3 }] }, { type: 'stamp', shape: 'tower' }] }),
           new_terrains: [{ code: 'E', name: elves ? 'albero argenteo' : 'pietra strana', color: '#c8d8e8', layer: 'vegetation', solid: true, description: 'alberi dalla corteccia d\'argento' }],
           region: { name: elves ? 'Bosco degli Elfi' : t.slice(0, 30), description: 'dove la luce cade a fili', direction: 'north-east', distance: 4, radius: 1 },
         };

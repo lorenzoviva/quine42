@@ -60,7 +60,9 @@ Example — fields: tilled plots separated by lanes.
 For the interiors use walls (layer wall), inner floor (indoor) and doors (layer door): the buildings
 are inner floor closed by walls, with at least one door, and a ring of free ground around them (the input of the rule one tile
 larger on every side, `*` there in the output). More rooms = more rectangles that
-touch, with doors between them.
+touch, with doors between them. A building is either a small house, at most 4 × 4 tiles walls included, or one that holds a large
+structure, at least 7 × 7 (its input 9 × 9 with the ring): the kernel refuses a program with buildings in between (5 × 5, 6 × 6), where a
+structure would stand as a toy house among the others.
 
 ## Structures: the kernel's stamps
 
