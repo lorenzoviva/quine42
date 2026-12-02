@@ -17,6 +17,8 @@ walkable zones) and places things and characters where you say (inside or outsid
   building the kernel lowers its size, and on a building that holds a large one it raises a smaller one to large.
 - The runes (for those who live in the world: ancient glowing glyphs) are fragments taken from the catalogue: use them as they are.
 - Names and descriptions of the places stay inside the world: no references to code, simulations or the Council.
+- Airless places (`"air": false`): in any world (space, mines, underwater caves, toxic vents), set `"air": false` on an environment whose places have no breathable air; most environments have air and leave it out.
+- Void worlds: in a world of the void, stations (`p` deck plating), airless asteroids (`s`, `r`, `n`: dust, rock, ice) and the planets below (their own ground, sky and gravity) each need fitting environments (station modules, hangars, greenhouses, asteroid mines, planetary surfaces) and names. Never write the void code `~` in any program: the kernel keeps it.
 - Answer only with JSON that matches the requested schema.
 
 ## Rewrite programs (MarkovJunior style)

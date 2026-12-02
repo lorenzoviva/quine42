@@ -144,7 +144,19 @@ describe('the nature of the world (T437)', () => {
           : t.id === 'western'
             ? { ...DEFAULT_NATURE, relief: 'true', ...noSnow }
             : t.id === 'space'
-              ? { ...DEFAULT_NATURE, relief: 'true' }
+              ? {
+                  ...DEFAULT_NATURE,
+                  geography: 'void',
+                  sky: 'stars',
+                  day: 0,
+                  oxygen: true,
+                  relief: 'true',
+                  planets: [
+                    { geography: 'continent', relief: 'true', sky: 'earth', day: 600, gravity: 0.7, climates: ['temperate', 'desert'] },
+                    { geography: 'continent', relief: 'true', sky: 'earth', day: 900, gravity: 1.2, climates: ['frozen'] },
+                    { geography: 'continent', relief: 'true', sky: 'earth', day: 450, gravity: 0.5, climates: ['temperate', 'desert', 'jungle'], sea: 10 },
+                  ],
+                }
               : t.id === 'futuristico'
                 ? { ...DEFAULT_NATURE, ...noSnow }
                 : DEFAULT_NATURE;

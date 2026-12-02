@@ -12,7 +12,7 @@ import { bibleBreaks, cleanBible, metaBreak } from '../fourthwall';
 import { internalFields, internalName } from '../internalNames';
 import { FORGE_KINDS, type ForgeKind } from './forge';
 import { TIMELESS_LAYOUTS } from '../themes';
-import { CLIMATES, DEPTHS, physicsOf, TERRAIN_LIMITS, WATER_CODES, type Climate, type Crossing, type Geography } from '../nature';
+import { CLIMATES, DEPTHS, NATURE_ACCEPTS, physicsOf, STILL_DAY, TERRAIN_LIMITS, WATER_CODES, type Climate, type Crossing, type Geography, type Planet, type Sky, type WorldNature } from '../nature';
 import { SEED_STRATA, STRATA_DEPTH, STRATA_EXAMPLE, strataErrors, strataPalette, STRATUM_ROLES } from '../strata';
 import { GRAIN_LIMITS, readGrain, type Grain } from '../grain';
 import { BASE_GROUND, INSET_LIMITS, readInset } from '../inset';
@@ -78,7 +78,20 @@ export interface GenesisPlan {
   cast: CastEntry[];
   wandererPrompt: string;
   palette: Record<string, TerrainDef>;
+  /**
+   * Optional nature primitives proposed by the Physicist at Genesis for a custom theme (T450): gravity, breath/oxygen, sky, day.
+   * Only applied by the kernel when the theme is written by hand (not one of the preset `WORLD_THEMES`).
+   */
+  naturePatch?: Partial<Pick<WorldNature, 'gravity' | 'oxygen' | 'sky' | 'day'>>;
 }
+
+/** What the Narrator is told at the Genesis of a world of the void (T450, § 2.9): concrete space words, never weakening rule 0. */
+export const VOID_BIBLE =
+  'This world is in the void among the stars: stations and airless asteroids float in the void, with capsules moored at their landings to cross between them and descend to the planets below. Use concrete in-world names for instruments and trades (course, chart, screen, gauge, relay, beacon, transmission, radio, slate, register, hangar, docking bay), never words of our table behind the world.';
+
+/** What the Cartographer is told for the terrains of a world of the void (T450, § 2.9): stations, asteroids and planets. */
+export const VOID_TERRAINS =
+  'This world is in the void among the stars: the kernel adds the void (~) by itself — NEVER define "~". The base code "p" is the deck plating of stations; "s", "r", "n" are the dust/regolith, rock and ice of asteroids (and planets); "g", "t", "j", "w", "o", "k" appear on the planets below and in station greenhouses or tanks. Among the extra terrains include space materials: outer metal grating (can be airless), armoured bulkhead, bulkhead door, greenhouse glass, docking pad plating, crater regolith or frozen crust.';
 
 const BIBLE_SCHEMA: Schema = {
   type: 'OBJECT',
@@ -154,10 +167,11 @@ const TERRAIN_SCHEMA: Schema = {
 };
 
 /**
- * The physics' schema in a world that counts the breath (T446, ADR-0238): `air` false for a terrain one does not breathe on. Built from
- * PHYS_SCHEMA after it; only there, so a world of today is asked as before.
+ * The physics' extra note in a world that counts the breath (T446, ADR-0238): even outside space, `air` is always in `PHYS_SCHEMA` (T450)
+ * so the Physicist can mark flooded shafts, toxic vents or outer gratings as airless in any world.
  */
-const PHYS_BREATH = '\nIn this world bodies count their breath: say air false of a terrain where nobody breathes (a grating open to the void, the floor of a flooded shaft); of the base codes say nothing, they have air.';
+const PHYS_BREATH =
+  '\nIn this world bodies count their breath (out of air oxygen runs out): mark "air": false on any non-base terrain without breathable air (an outer grating open to the void, a vacuum catwalk, a flooded shaft); never on base codes.';
 
 const PHYS_SCHEMA: Schema = {
   type: 'OBJECT',
@@ -172,6 +186,7 @@ const PHYS_SCHEMA: Schema = {
           speed: { type: 'NUMBER', description: `the pace, a multiplier: on foot ${TERRAIN_LIMITS.walkPace.join('-')}, swimming ${TERRAIN_LIMITS.swimPace.join('-')}` },
           fatigue: { type: 'NUMBER', description: `only where one swims: how many times the energy against walking, ${TERRAIN_LIMITS.fatigue.join('-')}` },
           depth: { type: 'STRING', enum: [...DEPTHS], description: 'only where one swims: how deep the water is; reef: rock just under the surface, swum over, no hull floats on it' },
+          air: { type: 'BOOLEAN', description: 'false only for a non-base terrain nobody can breathe on (outer grating open to the void, flooded shaft, toxic vent, poisonous mire); leave it out otherwise' },
           note: { type: 'STRING' },
         },
         required: ['code', 'cross', 'speed'],
@@ -181,11 +196,20 @@ const PHYS_SCHEMA: Schema = {
   required: ['terrains'],
 };
 
-const PHYS_SCHEMA_BREATH: Schema = (() => {
-  const s = JSON.parse(JSON.stringify(PHYS_SCHEMA)) as { properties: { terrains: { items: { properties: Record<string, unknown> } } } };
-  s.properties.terrains.items.properties.air = { type: 'BOOLEAN', description: 'false only for a terrain nobody breathes on; leave it out otherwise' };
+/**
+ * The Physicist's schema for a custom hand-written theme (T450): besides the terrains, the Physicist may set world-level physics
+ * primitives when the theme explicitly asks for them (non-earth gravity, breath/oxygen, starry sky, non-standard day length).
+ */
+const PHYS_SCHEMA_CUSTOM: Schema = (() => {
+  const s = JSON.parse(JSON.stringify(PHYS_SCHEMA)) as { properties: Record<string, unknown> };
+  s.properties.gravity = { type: 'NUMBER', description: `only if the theme calls for gravity other than earth's 1 (${NATURE_ACCEPTS.gravity.join('-')}); leave it out for earth-like worlds` };
+  s.properties.oxygen = { type: 'BOOLEAN', description: 'true only if bodies in this world count their breath (airless surfaces, toxic atmosphere, underwater domes); leave it out otherwise' };
+  s.properties.sky = { type: 'STRING', enum: [...NATURE_ACCEPTS.sky], description: 'stars only if the theme calls for a starry void sky; leave it out otherwise' };
+  s.properties.day = { type: 'NUMBER', description: `seconds of a day (${NATURE_ACCEPTS.day.join('-')}, or ${STILL_DAY} for still artificial light); leave it out for the default 600s` };
   return s as unknown as Schema;
 })();
+
+const PHYS_CUSTOM = `\nBecause this world is born from a custom theme, if the theme explicitly calls for non-earth physics you may also set: "gravity" (${NATURE_ACCEPTS.gravity.join('-')}, earth is 1), "oxygen" (true if bodies count their breath), "sky" ("stars" for a starry void), or "day" (${NATURE_ACCEPTS.day.join('-')} s, or ${STILL_DAY} for still light). Leave any earth-like field out.`;
 
 const REVIEW_SCHEMA: Schema = {
   type: 'OBJECT',
@@ -387,15 +411,27 @@ export interface GenesisBrought {
 
 const listed = (xs: Array<{ name: string; class: string }>, n = 40) => xs.slice(0, n).map((x) => `«${x.name}» (${x.class})`).join(', ');
 
-export async function planGenesis(c: Council, theme: string, base: FileMap, checkLayout: LayoutCheck, brought?: GenesisBrought, geography?: Geography, breath = false, trueRelief = false, climates: readonly Climate[] = CLIMATES): Promise<GenesisPlan> {
+export async function planGenesis(
+  c: Council,
+  theme: string,
+  base: FileMap,
+  checkLayout: LayoutCheck,
+  brought?: GenesisBrought,
+  geography?: Geography,
+  breath = false,
+  trueRelief = false,
+  climates: readonly Climate[] = CLIMATES,
+  opts: { customTheme?: boolean; planets?: readonly Planet[] } = {},
+): Promise<GenesisPlan> {
   const data = { theme };
   const baseCodes = baseCodesFor(trueRelief, climates);
+  const customTheme = opts.customTheme === true;
   // The fields of the bible are those of the file (English since T310b); `storia` of an answer of before is `history` here, not in internalAnswer.
   const askBible = async (feedback = ''): Promise<Bible> =>
     internalFields('bible', await c.ask<Bible>(
       'narrator',
       'genesis.bible',
-      `Create the bible of a new universe from this theme:\n${theme}\n\nFor those who live in it the world is real (see the principles). Write a simple, concrete world, made of people and trades, in the age the theme says: the tone and the summary say it clearly (the technology, what a town is like), because the others will work from there. The runes are as the canon tells them: add nothing. List 6-10 places, 4-6 characters with concrete trades, 6-10 facts, 2-4 legends told by the people (stories of people, beasts, gods, the powerful of the past: never about the world itself, nor about the runes beyond the canon). People speak and behave as the lexicon says: use it where it comes naturally, without explaining it; in "usanze" at most 3 customs or sayings of this world, that do not contradict the lexicon and add no words that replace others.${feedback ? `\nThe Arbiter objected: ${feedback}` : ''}`,
+      `Create the bible of a new universe from this theme:\n${theme}\n\nFor those who live in it the world is real (see the principles). Write a simple, concrete world, made of people and trades, in the age the theme says: the tone and the summary say it clearly (the technology, what a town is like), because the others will work from there. The runes are as the canon tells them: add nothing. List 6-10 places, 4-6 characters with concrete trades, 6-10 facts, 2-4 legends told by the people (stories of people, beasts, gods, the powerful of the past: never about the world itself, nor about the runes beyond the canon). People speak and behave as the lexicon says: use it where it comes naturally, without explaining it; in "usanze" at most 3 customs or sayings of this world, that do not contradict the lexicon and add no words that replace others.${geography === 'void' ? `\n${VOID_BIBLE}` : ''}${feedback ? `\nThe Arbiter objected: ${feedback}` : ''}`,
       BIBLE_SCHEMA,
       { data },
     ));
@@ -411,9 +447,9 @@ export async function planGenesis(c: Council, theme: string, base: FileMap, chec
     c.ask<{ terrains: RawTerrain[]; roof: string }>(
       'cartographer',
       'genesis.terrain',
-      `Define 14-20 kinds of terrain for the maps of this universe, outdoor and indoor, of its age.\nTheme: ${theme}\nTone: ${bible.tone}\nPlaces: ${bible.places.join('; ')}\nStyle: ${style.style}; palette ${style.palette.join(', ')}\nRequired codes (one character each), adapted to the theme:\n${Object.entries(baseCodes).map(([k, v]) => `- ${k}: ${v.meaning} [layer ${v.layer}]`).join('\n')}\nAdd others (one character), what exists in the theme: in a village tilled fields, mud, stone wall, straw, fence, drawbridge; in a city asphalt, rails, concrete, glass, sheet metal, wire fence; on the frontier planks, packed dirt, corral; on islands planks (for the piers), a reef (rock just under the water), coral, rigging; on a far world regolith, ice, glass of the greenhouses; anywhere lava, carpet. Colours well apart from each other.${feedback ? `\nTo fix: ${feedback}` : ''}`,
+      `Define 14-20 kinds of terrain for the maps of this universe, outdoor and indoor, of its age.\nTheme: ${theme}\nTone: ${bible.tone}\nPlaces: ${bible.places.join('; ')}\nStyle: ${style.style}; palette ${style.palette.join(', ')}\nRequired codes (one character each), adapted to the theme:\n${Object.entries(baseCodes).map(([k, v]) => `- ${k}: ${v.meaning} [layer ${v.layer}]`).join('\n')}${geography === 'void' ? `\n${VOID_TERRAINS}` : ''}\nAdd others (one character), what exists in the theme: in a village tilled fields, mud, stone wall, straw, fence, drawbridge; in a city asphalt, rails, concrete, glass, sheet metal, wire fence; on the frontier planks, packed dirt, corral; on islands planks (for the piers), a reef (rock just under the water), coral, rigging; in space riveted plating, outer grating, bulkhead, regolith, asteroid ice, greenhouse glass; anywhere lava, toxic mire, carpet. Colours well apart from each other.${feedback ? `\nTo fix: ${feedback}` : ''}`,
       TERRAIN_SCHEMA,
-      // The geography for the local models only (T540): the offline palette of an archipelago has the seed's pier and reef.
+      // The geography for the local models only (T540, T450): offline palettes of an archipelago or the void have their own terrains.
       { data: { ...data, bible, geography } },
     );
 
@@ -442,17 +478,24 @@ export async function planGenesis(c: Council, theme: string, base: FileMap, chec
   }
   if (!errs.length) c.say('cartographer', 'propone', terrain.terrains.map((t) => `${t.code}=${t.name}`).join(', '));
 
-  // The Physicist decides how a body crosses each terrain, and how fast (T437, ADR-0224): within the kernel's limits, which `toPalette` keeps.
+  // The Physicist decides how a body crosses each terrain, how fast, and whether there is air (T437, T450): within the kernel's limits, which `toPalette` keeps.
+  let naturePatch: GenesisPlan['naturePatch'];
   if (!errs.length) {
     const fixedLine = trueRelief
       ? 'Fixed rules: g, p, s, n, k, f, d are walked (k is bare mountain rock, walkable on terraces and ridges); t, j, r, h are not crossed; w (shallow) and o (deep) are swum: of them say only the pace and the fatigue.'
       : 'Fixed rules: g, p, s, n, f, d are walked; t, j, r, k, h are not crossed; w (shallow) and o (deep) are swum: of them say only the pace and the fatigue.';
-    const phys = await c.ask<{ terrains: Array<{ code: string; cross?: Crossing; solid?: boolean; speed?: number; fatigue?: number; depth?: string; air?: unknown; note?: string }> }>(
+    const phys = await c.ask<{
+      terrains: Array<{ code: string; cross?: Crossing; solid?: boolean; speed?: number; fatigue?: number; depth?: string; air?: unknown; note?: string }>;
+      gravity?: unknown;
+      oxygen?: unknown;
+      sky?: unknown;
+      day?: unknown;
+    }>(
       'physicist',
       'genesis.physics',
-      `Review the physics of these terrains: how a body crosses each one (walk, swim or none) and at what pace (a multiplier: on foot ${TERRAIN_LIMITS.walkPace.join('-')}, swimming ${TERRAIN_LIMITS.swimPace.join('-')}); where one swims, how many times the energy it costs against walking (${TERRAIN_LIMITS.fatigue.join('-')}) and whether the water is shallow, deep or a reef (rock just under the surface: one swims over it, no hull floats on it).\n${terrain.terrains.map((t) => `${t.code} ${t.name} [${t.layer}]: ${t.description} (solid=${t.solid}, speed=${t.speed})`).join('\n')}\n${fixedLine} Walls, vegetation and rock are never crossed, floors and doors always walked; other ground is walked or not; another liquid is swum or not (lava, tar: none).${breath ? PHYS_BREATH : ''}`,
-      breath ? PHYS_SCHEMA_BREATH : PHYS_SCHEMA,
-      { data: { terrains: terrain.terrains } },
+      `Review the physics of these terrains: how a body crosses each one (walk, swim or none) and at what pace (a multiplier: on foot ${TERRAIN_LIMITS.walkPace.join('-')}, swimming ${TERRAIN_LIMITS.swimPace.join('-')}); where one swims, how many times the energy it costs against walking (${TERRAIN_LIMITS.fatigue.join('-')}) and whether the water is shallow, deep or a reef (rock just under the surface: one swims over it, no hull floats on it); and mark "air": false on any non-base terrain where nobody can breathe (an outer grating open to the void, a flooded shaft, a toxic vent or poisonous mire — in any world, not only space).\n${terrain.terrains.map((t) => `${t.code} ${t.name} [${t.layer}]: ${t.description} (solid=${t.solid}, speed=${t.speed})`).join('\n')}\n${fixedLine} Walls, vegetation and rock are never crossed, floors and doors always walked; other ground is walked or not; another liquid is swum or not (lava, tar, acid: none).${breath ? PHYS_BREATH : ''}${customTheme ? PHYS_CUSTOM : ''}`,
+      customTheme ? PHYS_SCHEMA_CUSTOM : PHYS_SCHEMA,
+      { data: { terrains: terrain.terrains, theme, customTheme, geography, breath } },
     );
     for (const p of phys.terrains ?? []) {
       const t = terrain.terrains.find((x) => x.code === p.code);
@@ -460,15 +503,30 @@ export async function planGenesis(c: Council, theme: string, base: FileMap, chec
       // Of a base code only the water's pace and fatigue are the Physicist's; the rest is the kernel's.
       if (!t || (base && base.cross !== 'swim')) continue;
       const was = physicsOf(base ? base.layer : t.layer, t, base ? base.cross : undefined, WATER_CODES[t.code]);
+      const wasAir = t.air !== false;
       // An answer of before (`solid`, no `cross`) still says whether it is walked.
       const cross = p.cross ?? (p.solid === true ? 'none' : p.solid === false ? 'walk' : undefined);
       if (!base && cross) t.cross = cross;
       if (typeof p.speed === 'number') t.speed = p.speed;
       if (typeof p.fatigue === 'number') t.fatigue = p.fatigue;
       if (!base && typeof p.depth === 'string') t.depth = p.depth;
-      if (breath && !base && p.air === false) t.air = false;
+      if (!base && p.air === false) t.air = false;
       const now = physicsOf(base ? base.layer : t.layer, t, base ? base.cross : undefined, WATER_CODES[t.code]);
-      if (now.cross !== was.cross || now.speed !== was.speed || now.fatigue !== was.fatigue) c.say('physicist', 'corregge', `${t.name}: ${now.cross === 'walk' ? 'calpestabile' : now.cross === 'swim' ? 'si nuota' : 'invalicabile'}, velocità ×${now.speed}${p.note ? ` — ${p.note}` : ''}`, 'cartographer');
+      const nowAir = t.air !== false;
+      if (now.cross !== was.cross || now.speed !== was.speed || now.fatigue !== was.fatigue || nowAir !== wasAir)
+        c.say('physicist', 'corregge', `${t.name}: ${now.cross === 'walk' ? 'calpestabile' : now.cross === 'swim' ? 'si nuota' : 'invalicabile'}, velocità ×${now.speed}${!nowAir ? ", senz'aria" : ''}${p.note ? ` — ${p.note}` : ''}`, 'cartographer');
+    }
+    if (customTheme) {
+      const patch: NonNullable<GenesisPlan['naturePatch']> = {};
+      if (typeof phys.gravity === 'number' && Number.isFinite(phys.gravity) && phys.gravity >= NATURE_ACCEPTS.gravity[0] && phys.gravity <= NATURE_ACCEPTS.gravity[1]) patch.gravity = Math.round(phys.gravity * 100) / 100;
+      if (phys.oxygen === true) patch.oxygen = true;
+      if (typeof phys.sky === 'string' && (NATURE_ACCEPTS.sky as readonly string[]).includes(phys.sky)) patch.sky = phys.sky as Sky;
+      if (phys.day === STILL_DAY || (typeof phys.day === 'number' && Number.isFinite(phys.day) && phys.day >= NATURE_ACCEPTS.day[0] && phys.day <= NATURE_ACCEPTS.day[1])) patch.day = Math.round(phys.day);
+      if (Object.keys(patch).length) {
+        naturePatch = patch;
+        if (patch.oxygen) breath = true;
+        c.say('physicist', 'propone', `natura del mondo: ${Object.entries(patch).map(([k, v]) => `${k}=${v}`).join(', ')}`, undefined, 'genesis.physics');
+      }
     }
   }
   let palette = errs.length ? (JSON.parse(base['modules/world.terrain/manifest.json']).tiles as Record<string, TerrainDef>) : toPalette(terrain.terrains, trueRelief);
@@ -502,7 +560,7 @@ export async function planGenesis(c: Council, theme: string, base: FileMap, chec
   const layouts: Record<string, EnvironmentDef> = {};
   let feedback = '';
   for (let round = 0; round < 2 && Object.keys(layouts).length < 4; round++) {
-    const designed = await designLayouts(c, palette, feedback, brought?.music, geography, breath);
+    const designed = await designLayouts(c, palette, feedback, brought?.music, geography, breath, opts.planets);
     const problems: string[] = [];
     for (const d of designed) {
       if ('error' in d) {
@@ -533,10 +591,10 @@ export async function planGenesis(c: Council, theme: string, base: FileMap, chec
   const cast = await c.ask<{ modules: Array<{ type?: string; request?: string }> }>(
     'narrator',
     'genesis.cast',
-    `Choose the first inhabitants and the first things of «${bible.title}»: 5 npcs very different from each other (at least 3 people of different trades, ages and genders, and 1 animal; none the same as another), 5 objects that stand in the world (at least 3 pieces of furniture or containers, as its age has them: bed, cupboard, chest, workbench…, and 1-2 outdoor things to do something with: well, altar, bonfire, booth, vending machine…), 2 special tools ("type": npc, object, item). For each one a one-sentence request for the Forge, consistent with the bible.${brought?.cast.length ? ` These already have their look: ${listed(brought.cast, 30)}; when one fits this world, ask for it with exactly its name.` : ''}`,
+    `Choose the first inhabitants and the first things of «${bible.title}»: 5 npcs very different from each other (at least 3 people of different trades, ages and genders, and 1 animal; none the same as another), 5 objects that stand in the world (at least 3 pieces of furniture or containers, as its age has them: bed, cupboard, chest, workbench…, and 1-2 outdoor things to do something with: well, altar, bonfire, booth, vending machine…), 2 special tools ("type": npc, object, item). For each one a one-sentence request for the Forge, consistent with the bible.${breath ? ' In this world bodies count their breath: include breathing gear or an air/oxygen station among the things or tools.' : ''}${geography === 'void' ? ' The kernel already docks capsules at station and asteroid landings; you may still ask for a shuttle or space gear fitting the world.' : ''}${brought?.cast.length ? ` These already have their look: ${listed(brought.cast, 30)}; when one fits this world, ask for it with exactly its name.` : ''}`,
     CAST_SCHEMA,
-    // The geography for the local models only (T540): the offline cast of an archipelago has a chest and a boat.
-    { data: { bible, geography } },
+    // The geography and breath for the local models only (T540, T450): offline cast of an archipelago or the void has its own things.
+    { data: { bible, geography, breath } },
   );
   // A kind in the Italian of the contract 0.6 (`strumento`) is still the one it means.
   const moduli: CastEntry[] = (Array.isArray(cast.modules) ? cast.modules : []).flatMap((m) => {
@@ -569,7 +627,7 @@ export async function planGenesis(c: Council, theme: string, base: FileMap, chec
     lm.layouts = { ...layouts, ...Object.fromEntries(keep) };
     files[lp] = JSON.stringify(lm, null, 2) + '\n';
   }
-  return { files, cast: moduli.slice(0, 14), wandererPrompt: style.protagonist, palette };
+  return { files, cast: moduli.slice(0, 14), wandererPrompt: style.protagonist, palette, ...(naturePatch ? { naturePatch } : {}) };
 }
 
 // ---------------------------------------------------------------------------------------------------------------- the strata (T478)

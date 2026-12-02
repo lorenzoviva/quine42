@@ -10,10 +10,11 @@ export interface WorldTheme {
   /**
    * The nature of the world it brings to the Genesis (T437, ADR-0224), as `repairNature` reads it: only what the kernel can make true. The
    * pirates bring the archipelago (T441, ADR-0229); the frontier, the pirates and space bring true relief (T475, ADR-0256; medieval stays
-   * hilly); the void and the stars of space come with T450; every other theme is a world of today's nature, and a theme written by hand
-   * always is. The climates of its draft (T510, ADR-0261): no snow on the frontier, in the warm seas nor under the rain of the metropolis
-   * (the code `n` is cold ground whatever the Cartographer calls it); the jungle stays, its `j` is the thicket of each world (the cactus of
-   * the frontier); the others, as a theme written by hand, have them all.
+   * hilly); space brings the void, the starry sky, still artificial light, breath/oxygen and three planets (T450); every other theme is a world
+   * of today's nature (a theme written by hand starts from today's nature and lets the Physicist set gravity, oxygen, sky and day if the
+   * theme asks for them). The climates of its draft (T510, ADR-0261): no snow on the frontier, in the warm seas nor under the rain of the
+   * metropolis (the code `n` is cold ground whatever the Cartographer calls it); the jungle stays, its `j` is the thicket of each world (the
+   * cactus of the frontier); the others, as a theme written by hand, have them all.
    */
   nature?: Partial<import('./nature').WorldNature>;
 }
@@ -121,21 +122,37 @@ one tells it only to their own crew. What they really do is written in the canon
   {
     id: 'space',
     name: 'Spazio',
-    text: `# Theme: The Far Colony
+    text: `# Theme: The Routes Among the Stars
 
-A world far from the one where people were born, settled generations ago: ochre plains and deep canyons under a pale sky,
-fields of lichen and orchards under glass, frozen lakes, craters, the old landing field where the shuttles come down
-from the ship that stays in orbit; settlements of prefabricated modules, workshops of salvage, water towers, greenhouses,
-the first stone houses of those born here. The air can be breathed, thin and cold. Technicians, shuttle pilots,
-growers, ice miners, medics, cooks, teachers, traders of spare parts, the colony's wardens, prospectors, hardy goats,
-woolly beasts of this world and the cats that came on the ship.
+Stations of riveted plating, docking bays, corridors and glass greenhouses hanging in the void among the stars;
+around them, airless asteroids of rock, regolith and ice worked by miners; at every docking edge, capsules and
+shuttles moored over the void to cross between stations and asteroids or descend to the planets below — ochre
+frontier worlds, frozen moons and warm low-gravity seas. Inside the stations, domes and capsules the air is warm
+and breathable; outside on the asteroids and open outer gratings there is no air, so crews carry oxygen canisters
+and wear pressurized suits. Dockhands, shuttle pilots, hull mechanics, greenhouse growers, asteroid miners, medics,
+quartermasters, salvage traders, signal operators, station wardens and ship's cats.
 
-Tone: concrete, warm against the cold, with a pinch of wonder. The world is alive and consistent, and for those who live in it, it is real.
-Stories are born from the people: work, families, loves, debts, shifts, harvests, water rights, rivalries, journeys between settlements.
-Here and there, on the ground, lie the runes: slabs carved with a sign that gives off a faint light, in the dust as
-in the ice. They were here before the colony: the technicians measure them and understand nothing, the growers keep
-them in the greenhouse, the children collect them. What they really do is written in the canon of the runes.`,
-    nature: { relief: 'true' },
+Words of this world: instruments and trade have concrete names — navigation uses course, chart and compass-dial;
+panels have screens, gauges, switches and relays; stations talk by radio, beacon and transmission; logs are kept
+on slates and registers; ships moor in hangars and docking bays.
+
+Tone: concrete, warm against the cold of the stars, with a pinch of wonder. The world is alive and consistent, and for those who live in it, it is real.
+Stories are born from the people: work, crews, families, loves, debts, shifts, air and water rations, salvage claims, rivalries, voyages between stations and planets.
+Here and there, on the ground, lie the runes: slabs carved with a sign that gives off a faint light, on the deck plating as
+in the asteroid dust and on the planets below. Miners find them in the rock, technicians measure them and understand nothing, growers keep
+them in the greenhouse, children collect them. What they really do is written in the canon of the runes.`,
+    nature: {
+      geography: 'void',
+      sky: 'stars',
+      day: 0,
+      oxygen: true,
+      relief: 'true',
+      planets: [
+        { geography: 'continent', relief: 'true', sky: 'earth', day: 600, gravity: 0.7, climates: ['temperate', 'desert'] },
+        { geography: 'continent', relief: 'true', sky: 'earth', day: 900, gravity: 1.2, climates: ['frozen'] },
+        { geography: 'continent', relief: 'true', sky: 'earth', day: 450, gravity: 0.5, climates: ['temperate', 'desert', 'jungle'], sea: 10 },
+      ],
+    },
   },
 ];
 

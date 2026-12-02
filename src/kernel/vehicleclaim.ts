@@ -25,14 +25,14 @@ const IT_HEADS: Record<VehicleMedium, string> = {
   water: 'barca|barche|barchetta|barchette|barcone|barconi|barcaccia|chiatta|chiatte|chiattone|chiattoni|zattera|zattere|canoa|canoe|piroga|piroghe|kayak|gondola|gondole|battello|battelli|traghetto|traghetti|piroscafo|piroscafi|vaporetto|vaporetti|nave|navi|veliero|velieri|scialuppa|scialuppe|peschereccio|pescherecci|gozzo|gozzi|brigantino|brigantini|galeone|galeoni|caravella|caravelle|vascello|vascelli|goletta|golette|feluca|feluche|giunca|giunche|catamarano|catamarani|motoscafo|motoscafi|rimorchiatore|rimorchiatori|sandolo|sandoli|imbarcazione|imbarcazioni|natante|natanti|drakkar',
   // What rolls on its own wheels with an engine or pedals (T512: the «motorino» of `neapolis`): a rider in the saddle steers it.
   land: 'carro|carri|carretto|carretti|carretta|carrette|carrozza|carrozze|calesse|calessi|diligenza|diligenze|biroccio|birocci|barroccio|barrocci|slitta|slitte|biga|bighe|cocchio|cocchi|landò|risciò|motorino|motorini|scooter|ciclomotore|ciclomotori|moto|motocicletta|motociclette|motocarro|motocarri|motocarrozzetta|bicicletta|biciclette|bici|triciclo|tricicli|monopattino|monopattini|automobile|automobili|auto|utilitaria|utilitarie|furgone|furgoni|furgoncino|furgoncini|camion|camioncino|camioncini|taxi|jeep|trattore|trattori',
-  void: 'capsula|capsule|navetta|navette',
+  void: 'capsula|capsule|navetta|navette|astronave|astronavi',
 };
 
 /** The same in English (a model may slip into it), anywhere in the first words of a name: «Steam barge», «Old fishing boat». */
 const EN_WORDS: Record<VehicleMedium, string> = {
   water: 'boats?|barges?|rafts?|canoes?|kayaks?|gondolas?|ferry|ferries|steamboats?|steamers?|ships?|sailboats?|rowboats?|dinghy|dinghies|skiffs?|punts?|sloops?|schooners?|galleons?|brigs?|brigantines?|caravels?|longships?|catamarans?|tugboats?|lifeboats?|riverboats?|houseboats?|keelboats?',
   land: 'carts?|wagons?|waggons?|carriages?|stagecoach(?:es)?|buggy|buggies|chariots?|sleds?|sledges?|sleighs?|oxcarts?|handcarts?|scooters?|mopeds?|motorbikes?|motorcycles?|bikes?|bicycles?|tricycles?|(?<!(?:rail|cable|tram|mine|street)\\s)cars?|automobiles?|trucks?|vans?|jeeps?|taxis?|taxicabs?|tractors?|rickshaws?',
-  void: 'capsules?|shuttles?',
+  void: 'capsules?|shuttles?|spaceships?|starships?|landers?',
 };
 
 /**
@@ -103,20 +103,26 @@ const num = (v: unknown): v is number => typeof v === 'number' && Number.isFinit
 const within = (v: number, [lo, hi]: readonly [number, number]) => Math.round(Math.min(hi, Math.max(lo, v)) * 100) / 100;
 
 /**
- * The `vehicle` of a manifest the kernel writes (T487): the medium, the numbers the Physicist said within the kernel's limits (else the
- * medium's own), the draught only on the water (shallow if not said deep).
+ * The `vehicle` of a manifest the kernel writes (T487, T450): the medium, the numbers the Physicist said within the kernel's limits (else
+ * the medium's own), the draught and optional sail only on the water (shallow if not said deep), and optional airtight cabin (`air`).
  */
-export function vehicleFor(medium: VehicleMedium, said: { speed?: unknown; accel?: unknown; turn?: unknown; draught?: unknown } = {}, name?: string): { medium: VehicleMedium; speed: number; accel: number; turn: number; draught?: Draught; sail?: number } {
+export function vehicleFor(
+  medium: VehicleMedium,
+  said: { speed?: unknown; accel?: unknown; turn?: unknown; draught?: unknown; sail?: unknown; air?: unknown } = {},
+  name?: string,
+): { medium: VehicleMedium; speed: number; accel: number; turn: number; draught?: Draught; sail?: number; air?: boolean } {
   const d = MEDIUM_DEFAULTS[medium];
   const draught = medium === 'water' ? ((DRAUGHTS as readonly unknown[]).includes(said.draught) ? (said.draught as Draught) : 'shallow') : undefined;
+  const sail = medium === 'water' ? (num(said.sail) ? (said.sail > 0 ? within(said.sail, [0, 1]) : undefined) : saysSail(name) ? SAIL : undefined) : undefined;
+  const air = said.air === true && medium !== 'void' ? true : undefined;
   return {
     medium,
     speed: within(num(said.speed) ? said.speed : d.speed, VEHICLE_LIMITS.speed),
     accel: within(num(said.accel) ? said.accel : d.accel, VEHICLE_LIMITS.accel),
     turn: within(num(said.turn) ? said.turn : d.turn, VEHICLE_LIMITS.turn),
     ...(draught ? { draught } : {}),
-    // A sail (T484): what the name says goes by the wind takes a share of its way from it.
-    ...(medium === 'water' && saysSail(name) ? { sail: SAIL } : {}),
+    ...(sail !== undefined ? { sail } : {}),
+    ...(air ? { air } : {}),
   };
 }
 

@@ -11,7 +11,15 @@ Rules of the engine (they do not change):
 - The wanderer walks at 6 tiles/s and carries 20 units of weight without slowing down.
 - A light, dry thing the world's wind rolls over the ground (a tumbleweed, a heap of dry leaves) has a drift (0-1, at most
   5 of mass, pushable): the kernel carries it with the wind, a full wind and drift 1 at 2.4 tiles/s; everything else has none.
-- Terrains have a speed multiplier (0.3–1.5) and can be uncrossable.
+- Terrains are data within the kernel's limits (in every world, whatever its age or theme):
+  - `cross`: how a body crosses a tile — `walk` (on foot), `swim` (only `liquid`), or `none` (uncrossable). Walls, vegetation and rock are never crossed; floors and doors are always walked; base water codes `w` (shallow) and `o` (deep) are swum in every world; other liquids are swum or uncrossable (lava, acid, tar: `none`).
+  - `speed`: pace multiplier — `0.3–1.5` on foot, `0.2–0.6` swimming (default `0.4`).
+  - `fatigue`: only where one swims — energy cost multiplier against walking (`1–6`, default `3`).
+  - `depth`: only where one swims — `shallow` (every shallow-draught hull floats), `deep` (sea-going hulls too), or `reef` (rock just under the surface: bodies swim over it, no hull floats on it).
+  - `air`: `false` only on non-base terrains where nobody can breathe (an outer grating open to the void, a flooded mine shaft, a toxic vent or poisonous mire); leave it out otherwise. Use it whenever a world's terrain has no breathable air, not only in space.
+- Gravity (`0.2–2`, earth = `1`): scales jump height, distance and arc time by `1/g` (never shorter than earth's) and slightly alters walking gait. It can be set at Genesis for a custom world that calls for it, or reshaped for the whole world while alive.
+- Vehicles move on `water`, `land`, or (in a void world) `void`: top speed (`0.5–8` tiles/s), acceleration (`0.2–4`), turn rate (`0.3–2` rad/s); on water, `draught` (`shallow` or `deep`) and optional `sail` (`0–1`, share of thrust from the world's wind); optional `air: true` on a closed-cabin vehicle (a pressurized rover or submersible; void capsules hold air by default).
+- Use all these primitives wherever the world calls for them, not only in sea or space settings: a fantasy world can have quicksand, boiling pools, reefs, choked mine shafts, or heavy gravity; a steampunk or custom world can combine them freely.
 
 Answer only with JSON that matches the requested schema.
 

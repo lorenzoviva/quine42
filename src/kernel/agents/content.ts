@@ -19,7 +19,7 @@ const SLOTS = internalValues('posti');
 
 /** The effects an action of a carried thing may have (T489): on the one who carries it, or where they stand. */
 const ACTION_EFFECTS = ['message', 'needs', 'create_item', 'light', 'fire', 'state', 'remove_state', 'shield', 'terrain'];
-const ACTION_FIELDS = ['type', 'text', 'item', 'quantity', 'name', 'speed', 'weight', 'light', 'radius', 'duration', 'to', 'hunger', 'thirst', 'energy', 'health'];
+const ACTION_FIELDS = ['type', 'text', 'item', 'quantity', 'name', 'speed', 'weight', 'light', 'radius', 'duration', 'to', 'hunger', 'thirst', 'energy', 'health', 'oxygen'];
 const ACTION_EFFECT_SCHEMA: Schema = {
   ...EFFECT_SCHEMA,
   properties: Object.fromEntries(ACTION_FIELDS.map((k) => [k, k === 'type' ? { type: 'STRING', enum: ACTION_EFFECTS } : EFFECT_SCHEMA.properties![k]])),
@@ -185,7 +185,7 @@ export function declaredRecipes(items: readonly RawItem[]): unknown[] {
 }
 
 /** A pack of new items with recipes and loot tables, cross-checked by the Physicist and the Arbiter. */
-export async function itemPack(c: Council, opts: { count: number; existing: string[]; hints: string[]; tags: string[]; places?: string[] }): Promise<{ items: RawItem[]; recipes: unknown[]; loot: unknown }> {
+export async function itemPack(c: Council, opts: { count: number; existing: string[]; hints: string[]; tags: string[]; places?: string[]; breath?: boolean }): Promise<{ items: RawItem[]; recipes: unknown[]; loot: unknown }> {
   const askItems = (feedback = '') =>
     c.ask<{ items?: RawItem[]; oggetti?: RawItem[] }>(
       'narrator',
@@ -193,9 +193,12 @@ export async function itemPack(c: Council, opts: { count: number; existing: stri
       [
         `Invent ${opts.count} things for this world, of the kind often found in houses, workshops, fields and woods (Project Zomboid style: many common, useful, believable things; few rare ones).`,
         `Vary the categories: food, drinks, medicines, tools, weapons, materials, lights, clothing, containers, misc.`,
+        opts.breath
+          ? 'In this world bodies count their breath (out of air oxygen runs out): include oxygen canisters/tanks (use "consume" with effects.oxygen up to 100) and wearable breathing gear (pressurized suits, helmets or masks with slot and bonus.breath 2-10, use "wear").'
+          : 'When the world has diving, mines or airless spots, breathing masks/suits may carry bonus.breath (2-10) and air canisters effects.oxygen (up to 100).',
         opts.hints.length ? `Include, if consistent with the world: ${opts.hints.join(', ')}.` : '',
         opts.existing.length ? `They exist already (do not repeat them): ${opts.existing.slice(-80).join(', ')}.` : '',
-        `"effects" (from -50 to 60) only for what is consumed: hunger/thirst/energy/health restored. "stack": how many stack (1 for tools and weapons). "weight" in units (the wanderer carries 20). "tags": words useful to find and combine them, like the common ones (in Italian e.g. cucina, legno, metallo, erbe, bottega, contadino). Common tags to use: ${opts.tags.join(', ')}.`,
+        `"effects" (from -50 to 60; oxygen up to 100) only for what is consumed: hunger/thirst/energy/health/oxygen restored. "stack": how many stack (1 for tools and weapons). "weight" in units (the wanderer carries 20). "tags": words useful to find and combine them, like the common ones (in Italian e.g. cucina, legno, metallo, erbe, bottega, contadino). Common tags to use: ${opts.tags.join(', ')}.`,
         // What every thing is for (T489, ADR-0251): the tools and the materials of a pack go into its recipes (written next).
         useRule(opts.places ?? [], []),
         'Tools and materials are mostly "craft": the recipes written next will use them.',
@@ -213,7 +216,7 @@ export async function itemPack(c: Council, opts: { count: number; existing: stri
   const phys = await c.ask<{ fixes: Array<{ name: string; weight?: number; stack?: number; effects?: RawItem['effects']; note?: string }> }>(
     'physicist',
     'content.physics',
-    `Check the weight, stack and effects of these things: fix only what is physically inconsistent (an anvil does not weigh 1, an axe does not stack, bread does not give 60 energy).\n${items.map((o) => `${o.name}: weight ${o.weight}, stack ${o.stack}, effects ${JSON.stringify(o.effects ?? {})}`).join('\n')}`,
+    `Check the weight, stack and effects of these things: fix only what is physically inconsistent (an anvil does not weigh 1, an axe does not stack, bread does not give 60 energy or oxygen, a small air canister gives 30-50 oxygen and a full tank 80-100).\n${items.map((o) => `${o.name}: weight ${o.weight}, stack ${o.stack}, effects ${JSON.stringify(o.effects ?? {})}`).join('\n')}`,
     {
       type: 'OBJECT',
       properties: {

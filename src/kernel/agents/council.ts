@@ -17,6 +17,8 @@ import { internalAnswer, internalFields, italianName } from '../internalNames';
 import { languageBlock, languageOf } from '../language';
 import { CAMPAIGN_FILE, campaignPrompt, readCampaign, type CampaignRead } from '../campaign';
 import { strataSummary } from '../strata';
+import { DEFAULT_NATURE, isVoid, repairNature, sameNature, STILL_DAY, terrainPhysics, type WorldNature } from '../nature';
+import { planetName, planetSeed } from '../planets';
 
 export type AgentId = 'narrator' | 'cartographer' | 'artist' | 'sculptor' | 'physicist' | 'engineer' | 'arbiter' | 'liaison' | 'actor' | 'musician' | 'scenographer';
 
@@ -164,7 +166,19 @@ const FOCUSED_RULES = 12;
 export function paletteSummary(palette: Record<string, TerrainDef>): string {
   return Object.entries(palette)
     .filter(([code]) => code !== '?')
-    .map(([code, t]) => `- ${code} = ${t.name} (${t.color}${t.solid ? ', solid' : ''}${t.speed && t.speed !== 1 ? `, speed ×${t.speed}` : ''})${t.description ? `: ${t.description}` : ''}`)
+    .map(([code, t]) => {
+      const p = terrainPhysics(t);
+      const attrs: string[] = [t.color];
+      if (isVoid(t)) attrs.push('void', 'no floor', 'no air');
+      else if (p.cross === 'swim') {
+        attrs.push(`swim${p.depth ? ` (${p.depth})` : ''}`);
+        attrs.push(`speed ×${p.pace}`);
+        if (p.fatigue !== 3) attrs.push(`fatigue ×${p.fatigue}`);
+      } else if (p.cross === 'none') attrs.push('solid');
+      else if (t.speed && t.speed !== 1) attrs.push(`speed ×${t.speed}`);
+      if (!isVoid(t) && !p.air) attrs.push('no air');
+      return `- ${code} = ${t.name} (${attrs.join(', ')})${t.description ? `: ${t.description}` : ''}`;
+    })
     .join('\n');
 }
 
@@ -245,6 +259,41 @@ export function gameSummary(files: FileMap): string {
   return gameSetupSummary(repairGameSetup(raw));
 }
 
+/**
+ * The nature of the world (universe.json → nature, T437/T450) as the Council sees it: empty for the default earth-like nature so plain
+ * worlds pay zero tokens; otherwise only the non-default laws (geography, sky, day, gravity, breath, relief, climates, planets).
+ */
+export function natureSummary(files: FileMap): string {
+  let raw: Record<string, unknown> = {};
+  try {
+    raw = internalFields('config', JSON.parse(files['universe.json'] ?? '{}'));
+  } catch {
+    return '';
+  }
+  const n: WorldNature = repairNature(raw.nature);
+  if (sameNature(n, DEFAULT_NATURE)) return '';
+  const seed = typeof raw.seed === 'number' && Number.isFinite(raw.seed) ? raw.seed : 1337;
+  const lines: string[] = [];
+  if (n.geography === 'archipelago') lines.push('- Geography: archipelago of islands in the open sea (bodies swim between shores; hulls sail the sea).');
+  else if (n.geography === 'void') lines.push('- Geography: void among the stars — stations (deck plating) and airless asteroids float in the void (~), with capsules docked at every landing.');
+  if (n.sky === 'stars') lines.push('- Sky: starry void.');
+  if (n.day === STILL_DAY) lines.push('- Light: still artificial light (no sunset; routines follow the station clock).');
+  else if (n.day !== DEFAULT_NATURE.day) lines.push(`- Day: ${n.day} seconds.`);
+  if (n.gravity !== DEFAULT_NATURE.gravity) lines.push(`- Gravity: ${n.gravity}× earth (jumps scale with 1/g).`);
+  if (n.oxygen) lines.push('- Breath: bodies count their oxygen; outside breathable air it runs out (suits with bonus.breath slow it, air tanks with effects.oxygen refill it).');
+  if (n.relief === 'true') lines.push('- Relief: true relief with cliffs, terraces and seabeds.');
+  if (n.climates?.length) lines.push(`- Climates: ${n.climates.join(', ')}.`);
+  if (n.planets?.length) {
+    const list = n.planets.map((p, i) => {
+      const name = p.name || planetName(planetSeed(seed, i + 1, p));
+      const traits = [`gravity ${p.gravity}×`, p.day === STILL_DAY ? 'still light' : `day ${p.day}s`, ...(p.climates?.length ? [p.climates.join('/')] : [])];
+      return `${name} (${traits.join(', ')})`;
+    });
+    lines.push(`- Planets reached by capsule from orbit: ${list.join('; ')}.`);
+  }
+  return lines.length ? `## Nature of the world\n${lines.join('\n')}` : '';
+}
+
 export function catalogSummary(catalog: CatalogEntry[]): string {
   return catalog.map((m) => `- ${m.id} «${m.name}» [${m.kind}] terrains ${m.tiles.join('') || '-'}: ${m.context}`).join('\n');
 }
@@ -308,6 +357,11 @@ export class Council {
     const lexicon = narrative ? lexiconSummary(v.files) : '';
     // The game chosen at the Genesis goes to whoever builds on it: stories, coherence, mechanics, requests.
     if (narrative || agent === 'engineer' || agent === 'liaison') parts.push(gameSummary(v.files));
+    // The nature of the world (T450): only when it differs from earth's default, so plain worlds pay zero tokens.
+    if (agent === 'narrator' || agent === 'cartographer' || agent === 'physicist' || agent === 'engineer' || agent === 'arbiter' || agent === 'liaison') {
+      const nature = natureSummary(v.files);
+      if (nature) parts.push(nature);
+    }
     // The master's directives (T374, ADR-0191): the section of everyone and the agent's own, after the game, before what the agent knows.
     const campaign = campaignPrompt(this.campaign(), agent);
     if (campaign) parts.push(campaign);

@@ -6129,11 +6129,12 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Quando è fatto: commit su `task/T449`; nell'esito le misure; suite e typecheck verdi.
 - Esito: pianeti come fasce dello stesso piano (`nature.planets`, `bandOf`/`natureAt`, terra del generatore col seme del pianeta, `BandedRelief` col mare al livello del mondo, gravità/cielo/giorno propri, spazioporto con capsula `planetDock`/`padTiles`); viaggio «Rotta per …» (`travelTo`, `transit` 16 s, salto a metà che sposta lo scorrimento del tappeto, mai la posizione nel cerchio); 16 livelli di dettaglio precalcolati dal generatore nelle pause e salvati in `localStorage` (`PlanetLod`, `src/render/planet.ts`), retino complementare fra livelli, luoghi veri sotto 160 caselle; origine mobile del renderer; `misura-frame --viaggio`; misure: livelli in 16 s (2,7 s di lavoro), viaggio 117–126 fps, frame JS mediana 4,1–4,9 ms, GPU 2,4–2,6 ms, livelli 5,9 MB/47k triangoli, heap 29→34 MB; resta da distribuire il caricamento dei luoghi all'arrivo (26–30 operazioni lunghe, max ~480 ms), mancano i pianeti nel Concilio (T450), arcipelago/vuoto su un pianeta, il viaggio in molti con due client (non provato), Gemini non provato; sicurezza: `transit` sul filo letto con `saneTransit`, `travel:<fascia>` solo ai comandi (V-046).
 
-### T450 · S6 · Lo spazio nel Concilio — `da fare` (dipende da T445, T446, T447)
+### T450 · S6 · Lo spazio nel Concilio — `fatto` (`a46181a2`) (dipende da T445, T446, T447)
 - Pipeline: neon · sforzo high · stima 3% · approvato · priorità 6
 - Step: 37
 - Contesto e cosa fare: § 2.9 dello studio; prompt e schemi perché il Concilio (il Fisico per primo) usi le primitive di T437 anche fuori dai temi. Fatto questo, il generatore genera `astra` (T185) (2/12: la frase di prima si leggeva come una dipendenza dalla generazione e lo bloccava).
 - Quando è fatto: commit su `task/T450`; suite e typecheck verdi.
+- Esito: acceso il tema Spazio (vuoto, stelle, luce ferma, ossigeno, rilievo vero, 3 pianeti battezzati alla Genesi, vocabolario in-world senza eccezioni alla regola 0, Genesi/piani/MockAiModels/capsule preservata), esposte al Concilio le primitive fisiche T437 in ogni mondo e nei temi scritti a mano (ADR-0331, kernel 0.13.15); typecheck e suite completa verdi (391 file, 4962 passati); non provato contro modelli Gemini reali in rete (copertura offline con MockAiModels e override nei test); sicurezza: nessuna superficie nuova.
 
 ### T451 · P8 · Il mare a schermo — `fatto` (`09f8f5f2`) (dipende da T439)
 - Pipeline: claude · sforzo high · stima 2% · approvato · browser · priorità 9
