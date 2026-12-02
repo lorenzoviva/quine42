@@ -1,4 +1,4 @@
-// The compatible endpoint (T369, ADR-0335): the tasks an open-weight model holds go, through the gate of OpenRouter, to the server of who hosts
+// The compatible endpoint (T369, ADR-0336): the tasks an open-weight model holds go, through the gate of OpenRouter, to the server of who hosts
 // (vLLM, Ollama…) in place of OpenRouter; the others stay on OpenRouter. Fake endpoints, offline: the adapter names the task, the gate routes by it,
 // the ledger writes the endpoint's model at the environment's price, whoever pays is the one the kernel said. The Genesis with every task on the
 // endpoint, answered as the local models answer, is the Genesis of before.

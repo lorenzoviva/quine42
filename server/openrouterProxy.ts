@@ -86,7 +86,7 @@ export interface OpenRouterGateOptions {
    */
   keysFile?: string;
   /**
-   * The compatible endpoint of who hosts (T369, ADR-0335), from this process's environment only (`compatibleEndpoint`): the chat calls of the
+   * The compatible endpoint of who hosts (T369, ADR-0336), from this process's environment only (`compatibleEndpoint`): the chat calls of the
    * tasks it takes go there in place of OpenRouter, on no key of OpenRouter's; the others as before.
    */
   compatible?: CompatibleEndpoint;

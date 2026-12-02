@@ -1,4 +1,4 @@
-// The compatible endpoint (T369, ADR-0335): a server that speaks OpenAI's chat format (vLLM, Ollama, llama.cpp, on one's own GPU or on RunPod
+// The compatible endpoint (T369, ADR-0336): a server that speaks OpenAI's chat format (vLLM, Ollama, llama.cpp, on one's own GPU or on RunPod
 // or Vast.ai), which the server of who hosts puts in place of OpenRouter for the tasks an open-weight model holds. Its address comes only from
 // the server's environment (`QUINE_MODELLI_URL`, server/compatibleModels.ts): never from `universe.json`, a client or the wire (SSRF). This file
 // is what the kernel and the gate share: the header with which the adapter names the task of a call, the tasks the bench says an open model

@@ -1,4 +1,4 @@
-# ADR-0335 — L'endpoint compatibile dei modelli aperti
+# ADR-0336 — L'endpoint compatibile dei modelli aperti
 
 - **Stato**: accettato
 - **Data**: 2026-12-02

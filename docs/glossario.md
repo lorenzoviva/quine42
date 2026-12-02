@@ -2611,7 +2611,7 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 
 ### Endpoint compatibile
 - **Inglese**: `CompatibleEndpoint`, `compatibleFromEnv`, `compatibleBody`, `OPEN_WEIGHT_TASKS`, `TASK_HEADER`, `taskRoute`
-- **Definizione**: il server di modelli a pesi aperti di chi ospita, che parla il formato di OpenAI (vLLM, Ollama, llama.cpp; sulla sua GPU, su RunPod o su Vast.ai): il varco di OpenRouter gli manda, al posto di OpenRouter, le chiamate dei compiti che un modello aperto regge (quelli del banco, o quelli che dice `QUINE_MODELLI_COMPITI`; T369, ADR-0335). L'indirizzo lo dice solo l'ambiente del server (`QUINE_MODELLI_URL`), mai un universo, un client o il filo; il prezzo è quello dell'ambiente, chi paga non cambia.
+- **Definizione**: il server di modelli a pesi aperti di chi ospita, che parla il formato di OpenAI (vLLM, Ollama, llama.cpp; sulla sua GPU, su RunPod o su Vast.ai): il varco di OpenRouter gli manda, al posto di OpenRouter, le chiamate dei compiti che un modello aperto regge (quelli del banco, o quelli che dice `QUINE_MODELLI_COMPITI`; T369, ADR-0336). L'indirizzo lo dice solo l'ambiente del server (`QUINE_MODELLI_URL`), mai un universo, un client o il filo; il prezzo è quello dell'ambiente, chi paga non cambia.
 - **Dove vive**: `server/compatibleModels.ts`, `src/kernel/ai/compatible.ts`, `server/openrouterProxy.ts`, `lab/banco/aperti/`
 - **Da non usare**: «modelli locali» (sono `MockAiModels`, offline e senza rete), «endpoint locale» (può stare su un'altra macchina), «self-hosted LLM» nei testi italiani
 

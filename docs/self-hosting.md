@@ -214,7 +214,7 @@ dall'ultimo salvataggio: l'universo resta all'ultimo commit valido, non si rompe
 ## 7. I tuoi modelli: vLLM o Ollama
 
 Se hai una GPU (tua, o a noleggio su RunPod o Vast.ai) puoi far scrivere al tuo server di modelli a pesi aperti una parte del lavoro del
-Concilio, al posto di OpenRouter (ADR-0335). Il server di QUINE42 gli parla nel formato di OpenAI, quello di vLLM, Ollama e llama.cpp: le
+Concilio, al posto di OpenRouter (ADR-0336). Il server di QUINE42 gli parla nel formato di OpenAI, quello di vLLM, Ollama e llama.cpp: le
 chiamate dei compiti che un modello aperto regge vanno lì, le altre restano dove sono (OpenRouter, Google, Anthropic). Quali compiti, e con
 quali modelli, lo dice il banco di T369 in [`design/modelli-aperti.md`](design/modelli-aperti.md): è l'elenco predefinito.
 

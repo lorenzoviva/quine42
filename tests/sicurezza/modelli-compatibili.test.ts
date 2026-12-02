@@ -7,7 +7,7 @@ import { productionProblems } from '../../server/production';
 import { worldEnv } from '../../server/worldHost';
 import { TASK_HEADER } from '../../src/kernel/ai/compatible';
 
-// V-057 (T369, ADR-0335): the compatible endpoint of who hosts. Its address comes only from the environment of the server, never from
+// V-057 (T369, ADR-0336): the compatible endpoint of who hosts. Its address comes only from the environment of the server, never from
 // `universe.json`, a client, a world or the wire (SSRF); only http and https, no credentials in it, no redirect; what the endpoint says of its own
 // cost never counts and its key never comes out. Fake endpoints: nothing leaves the machine.
 

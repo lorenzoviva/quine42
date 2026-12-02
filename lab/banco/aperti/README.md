@@ -2,7 +2,7 @@
 
 Quali compiti del Concilio regge un modello a pesi aperti (Qwen, Gemma, Mistral, gpt-oss, DeepSeek, GLM…), prima di noleggiare una GPU:
 gli stessi modelli che OpenRouter già serve, chiesti **per la strada del gioco** (`OpenRouterAiModels` → `OpenRouterGate.direct()` →
-`CompatibleEndpoint`, l'endpoint compatibile di chi ospita, ADR-0335) con l'endpoint puntato a OpenRouter, che parla il formato di OpenAI come
+`CompatibleEndpoint`, l'endpoint compatibile di chi ospita, ADR-0336) con l'endpoint puntato a OpenRouter, che parla il formato di OpenAI come
 vLLM e Ollama. Lo studio con i numeri: [`docs/design/modelli-aperti.md`](../../../docs/design/modelli-aperti.md).
 
 ## Come si usa

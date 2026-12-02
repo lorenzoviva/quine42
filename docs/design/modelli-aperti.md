@@ -1,7 +1,7 @@
 # I modelli a pesi aperti sui compiti del Concilio (T369)
 
 > Lo studio del banco della qualità (riga 10 del § 6 e § 2.5 di [`open-beta.md`](open-beta.md)) e la decisione che ne nasce,
-> [ADR-0335](../adr/0335-l-endpoint-compatibile-dei-modelli-aperti.md). Il banco è in [`lab/banco/aperti/`](../../lab/banco/aperti/README.md),
+> [ADR-0336](../adr/0336-l-endpoint-compatibile-dei-modelli-aperti.md). Il banco è in [`lab/banco/aperti/`](../../lab/banco/aperti/README.md),
 > le tabelle intere in [`riepilogo.md`](../../lab/banco/aperti/riepilogo.md). Misurato il 2/12/2026.
 
 ## In breve
@@ -25,7 +25,7 @@
 ## 1. Che cosa si è misurato
 
 **La strada.** Ogni chiamata passa per la strada del gioco: `OpenRouterAiModels` (l'adattatore, che nomina il compito), `OpenRouterGate.direct()`
-(il varco, che rifà il corpo e sceglie la via), `CompatibleEndpoint` (l'endpoint compatibile di ADR-0335) puntato a `https://openrouter.ai/api/v1`
+(il varco, che rifà il corpo e sceglie la via), `CompatibleEndpoint` (l'endpoint compatibile di ADR-0336) puntato a `https://openrouter.ai/api/v1`
 con l'id del modello aperto. OpenRouter parla il formato di OpenAI come vLLM e Ollama; il banco aggiunge solo, nel suo `fetch`,
 `provider.require_parameters` (lo schema JSON tenuto dalla decodifica, ciò che vLLM e Ollama fanno da sé) e `data_collection: deny`. Le
 quantizzazioni dei fornitori di OpenRouter non sono per forza quelle che chi ospita userà.

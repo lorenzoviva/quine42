@@ -1,4 +1,4 @@
-// The compatible endpoint (T369, ADR-0335): who hosts may point this server at their own server of open-weight models that speaks OpenAI's chat
+// The compatible endpoint (T369, ADR-0336): who hosts may point this server at their own server of open-weight models that speaks OpenAI's chat
 // format (vLLM, Ollama, llama.cpp; on their own GPU, on RunPod or on Vast.ai), and OpenRouterGate sends there the tasks an open model holds
 // (`OPEN_WEIGHT_TASKS`, the bench of docs/design/modelli-aperti.md) in place of OpenRouter; the others stay where they are.
 //

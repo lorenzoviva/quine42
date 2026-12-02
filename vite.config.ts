@@ -41,7 +41,7 @@ export default defineConfig(({ mode }) => {
   const internal = newSecret();
   // The only holder of the keys of OpenRouter (T363, ADR-0197): the players' in memory, the server's from `.env` with its cap; the worlds hear who holds one.
   // Alone on this machine (T364) a key linked from here is also kept beside the universes, as .env keeps the server's: never in production.
-  // The compatible endpoint of who hosts (T369, ADR-0335): only from the environment of this process, never from a universe or a client.
+  // The compatible endpoint of who hosts (T369, ADR-0336): only from the environment of this process, never from a universe or a client.
   const compatible = compatibleEndpoint(env);
   if (compatible) console.log(compatible.describe());
   const openrouter = new OpenRouterGate({ apiKey: env.OPENROUTER_API_KEY, dailyCap: env.OPENROUTER_TETTO_GIORNALIERO, ledgerFile: serverPath(universesDir, 'openrouterSpend'), keysFile: path.join(serverPath(universesDir, 'keys'), 'openrouter.json'), ...(compatible ? { compatible } : {}) });
