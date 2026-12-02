@@ -4,7 +4,7 @@
 import type { Schema } from '../ai/models';
 import type { AgentId, Council } from './council';
 import { internalName, internalValues } from '../internalNames';
-import { RELATION_KINDS } from '../npc/model';
+import { ACTIVITIES, JOB_BEHAVIOURS, RELATION_KINDS, VENTURE_TYPES } from '../npc/model';
 import { CAMPAIGN_SECTIONS } from '../campaign';
 
 /** What a character decides while talking (T310b: internal ids; `follow`, `stay` and `wander` are also the ways of its mind). */
@@ -207,7 +207,7 @@ export async function narrate(c: Council, what: { name: string; description: str
 }
 
 /** The teams the Referente hands a request to (T310b: internal ids; `none` when there is nothing to do). */
-export const LIAISON_TASKS = ['none', 'item', 'character', 'thing', 'environment', 'rule', 'resculpt', 'items', 'mechanic', 'rune', 'music', 'directive', 'individual', 'physics', 'automaton', 'cover'] as const;
+export const LIAISON_TASKS = ['none', 'item', 'character', 'thing', 'environment', 'rule', 'resculpt', 'items', 'mechanic', 'rune', 'music', 'directive', 'individual', 'physics', 'automaton', 'cover', 'venture'] as const;
 export type LiaisonTask = (typeof LIAISON_TASKS)[number];
 
 const REFERENTE_SCHEMA: Schema = {
@@ -216,7 +216,7 @@ const REFERENTE_SCHEMA: Schema = {
     reply: { type: 'STRING' },
     task: { type: 'STRING', enum: [...LIAISON_TASKS] },
     request: { type: 'STRING', description: 'the request reworded for the team that takes care of it, clear and complete' },
-    target: { type: 'STRING', description: 'for "resculpt": the name of what to sculpt again; for "individual": the place or the region where they are, as it is called; for "thing": the place where it goes, as it is called, if they say one' },
+    target: { type: 'STRING', description: 'for "resculpt": the name of what to sculpt again; for "individual": the place or the region where they are, as it is called; for "thing" and "venture": the place where it goes, as it is called, if they say one' },
     name: { type: 'STRING', description: 'for "individual": their proper name, if it is said' },
     runes: { type: 'ARRAY', items: { type: 'STRING' }, description: 'for "rune": the words of the code asked for, one per rune (a repeated one counts twice)' },
     section: { type: 'STRING', enum: [...CAMPAIGN_SECTIONS], description: 'for "directive": the team it is for (all: the whole Council)' },
@@ -242,7 +242,7 @@ export async function liaisonReply(c: Council, history: Turn[], text: string, se
       past ? `Conversation so far:\n${past}` : '',
       `The wanderer says: «${g.quoted}»`,
       g.note,
-      'Understand what they ask and hand it to the right team with "task": item (the Forge creates a tool or a thing one carries in the bag), thing (the Forge creates a thing that stands in the world, and the kernel puts it in the place they say, in "target", or where they are: furniture, a fountain, a well, a trough, a statue, a monument, a stall; never a building one enters, that is an environment), character (the Forge creates a kind of person), environment (the Cartographer creates a place and puts it on the map), rule (it becomes a rule of the world), resculpt (the Sculptor redoes the model of a person, a thing or an object: say which in "target"), items (a pack of common things), mechanic (the Engineer adds a mechanic with its interface: slots for the equipment, a quiver, a sheet…), rune (you give them the runes they ask for: in "runes" the words of the code, one per rune, for example ["speed", "=", "3"]), music (the Musician writes a piece for an environment or redoes the sound effect of a moment of the game), physics (how bodies go over the world changes: a terrain that is walked, swum or not crossed any more, its pace, how much swimming it tires, how deep its water is, the weight of every body in the world; also a rule of the world that changes these: the Physicist reshapes it, in "request" what changes, in the words of the world), cover (what grows or lies on a terrain changes: tufts of grass, small stones, low shrubs, wheat scattered over its tiles, more or less of them; the Cartographer chooses among the covers the world has, in "request" which terrain and what, in the words of the world; a thing to take or one that hides something is not a cover), automaton (a physical or discrete field that moves over the loaded places: flowing water or lava, wind, spreading smoke, heat, scent, fire or moss — the Physicist adds, tunes or removes a cellular automaton within the world\'s load budget, in "request" what changes, in the words of the world), individual (they say who a precise person of the world is: their name, trade, family, a secret, where they live; the Narrator writes them with those facts: in "request" all the facts, in the words of the world, in "name" their name and in "target" the place or the region where they are), directive (they say how the world must be made from now on, not a thing to make now: names, tone, what exists and what does not, how a people lives or builds; it goes in the master\'s directives, which the teams read at every request: in "section" the team it is for, all for the whole Council, and in "request" the directive in one line, in the words of the world: the people, the realm, the wanderers, never the game, the players or the simulation; who someone is or what happened is a fact, not a directive), none (if they only ask for information, or for credits: those the Council does not give). In "reply" you answer, short and friendly, in the language of the world.',
+      'Understand what they ask and hand it to the right team with "task": item (the Forge creates a tool or a thing one carries in the bag), thing (the Forge creates a thing that stands in the world, and the kernel puts it in the place they say, in "target", or where they are: furniture, a fountain, a well, a trough, a statue, a monument, a stall; never a building one enters, that is an environment), character (the Forge creates a kind of person), environment (the Cartographer creates a place and puts it on the map), rule (it becomes a rule of the world), resculpt (the Sculptor redoes the model of a person, a thing or an object: say which in "target"), items (a pack of common things), mechanic (the Engineer adds a mechanic with its interface: slots for the equipment, a quiver, a sheet…), rune (you give them the runes they ask for: in "runes" the words of the code, one per rune, for example ["speed", "=", "3"]), music (the Musician writes a piece for an environment or redoes the sound effect of a moment of the game), physics (how bodies go over the world changes: a terrain that is walked, swum or not crossed any more, its pace, how much swimming it tires, how deep its water is, the weight of every body in the world; also a rule of the world that changes these: the Physicist reshapes it, in "request" what changes, in the words of the world), cover (what grows or lies on a terrain changes: tufts of grass, small stones, low shrubs, wheat scattered over its tiles, more or less of them; the Cartographer chooses among the covers the world has, in "request" which terrain and what, in the words of the world; a thing to take or one that hides something is not a cover), automaton (a physical or discrete field that moves over the loaded places: flowing water or lava, wind, spreading smoke, heat, scent, fire or moss — the Physicist adds, tunes or removes a cellular automaton within the world\'s load budget, in "request" what changes, in the words of the world), venture (the people of a place set to a work of many that takes days or weeks: a bridge or a house to build, a feast to prepare, a search, a reclamation, a journey; the Narrator plans it and the people do it: in "request" what and why, in the words of the world, in "target" the place, as it is called), individual (they say who a precise person of the world is: their name, trade, family, a secret, where they live; the Narrator writes them with those facts: in "request" all the facts, in the words of the world, in "name" their name and in "target" the place or the region where they are), directive (they say how the world must be made from now on, not a thing to make now: names, tone, what exists and what does not, how a people lives or builds; it goes in the master\'s directives, which the teams read at every request: in "section" the team it is for, all for the whole Council, and in "request" the directive in one line, in the words of the world: the people, the realm, the wanderers, never the game, the players or the simulation; who someone is or what happened is a fact, not a directive), none (if they only ask for information, or for credits: those the Council does not give). In "reply" you answer, short and friendly, in the language of the world.',
       sentBack ? `Your directive was sent back: ${sentBack}. Word it again in the words of the world, or give a refusal with the reason.` : '',
     ]
       .filter(Boolean)
@@ -393,5 +393,160 @@ export async function weavePlot(c: Council, society: string, places: string, rec
       .join('\n\n'),
     PLOT_SCHEMA,
     { data: { society, places, recent }, temperature: 0.9, focus },
+  );
+}
+
+const JOB_TASK_SCHEMA: Schema = {
+  type: 'OBJECT',
+  properties: {
+    does: { type: 'STRING', enum: [...JOB_BEHAVIOURS] },
+    where: { type: 'STRING', description: 'go, carry, take, produce, use: home, work, square, venture, tile:<code of a terrain> or entity:<tag of a thing>' },
+    from: { type: 'STRING', description: 'transform: the code of the tile before' },
+    to: { type: 'STRING', description: 'transform: the code of the tile after' },
+    tile: { type: 'STRING', description: 'gather: the code of the tile gathered' },
+    drop: { type: 'STRING', description: 'gather: the code of the tile it leaves' },
+    item: { type: 'STRING', description: 'gather, carry, take, produce: the id of an item of the list' },
+    with: { type: 'STRING', description: 'transform, produce: the id of the item used up (optional)' },
+    count: { type: 'INTEGER', description: 'how many tiles or things, 1-12' },
+    duration: { type: 'NUMBER', description: 'seconds of work for each, 5-300' },
+    pose: { type: 'STRING', enum: [...ACTIVITIES] },
+    says: { type: 'STRING', description: 'what they say starting it, once, in the language of the world (optional)' },
+    route: { type: 'ARRAY', items: { type: 'STRING' }, description: 'patrol: two to six places, as in "where"' },
+    action: { type: 'STRING', description: 'use: the id of an action of the thing (optional)' },
+  },
+  required: ['does'],
+};
+
+const JOB_PROGRAM_SCHEMA: Schema = {
+  type: 'OBJECT',
+  properties: {
+    same_as: { type: 'STRING', description: 'only if this trade is another name for a program that already exists: its id; then nothing else is needed but "names"' },
+    id: { type: 'STRING', description: 'a short English id of the trade, lower case and hyphens (e.g. "tanner")' },
+    names: { type: 'ARRAY', items: { type: 'STRING' }, description: 'the words of the trade in the language of the world, male and female, singular' },
+    workplace: { type: 'OBJECT', properties: { tile: { type: 'STRING', description: 'the code of the terrain where the work is' }, entity: { type: 'STRING', description: 'or the tag of the thing where the work is (a bench, an oven)' } } },
+    day: {
+      type: 'OBJECT',
+      properties: Object.fromEntries(['morning', 'day', 'evening', 'night'].map((f) => [f, { type: 'ARRAY', items: JOB_TASK_SCHEMA }])),
+      required: ['morning', 'day', 'evening', 'night'],
+    },
+  },
+  required: ['names'],
+};
+
+/** What the Narrator knows to write a trade's program (T245g): the trade, who has it, what the world has to work with. */
+export interface JobProgramContext {
+  /** The trade as the people say it. */
+  trade: string;
+  /** A few who have it: name and story, to know what the trade is here. */
+  who: string[];
+  /** The terrains: `code — name`. */
+  terrains: string[];
+  /** The items of the registry: `id — name`. */
+  items: string[];
+  /** The tags of the things that stand in the world. */
+  tags: string[];
+  /** The programs that exist: `id — names`. */
+  programs: string[];
+}
+
+/**
+ * The Narrator writes the program of a trade (T245g, `job.program`; docs/design/comportamento-npc.md 1.2): once for every trade of the
+ * universe, its day in tasks of a closed list of behaviours, every reference to what the world has; or says it is another name of a program
+ * that exists. The kernel checks it (`validateJobProgram`) and sends back what does not hold, once.
+ */
+export async function writeJobProgram(c: Council, ctx: JobProgramContext, feedback = '', chi?: string): Promise<any> {
+  return c.ask<any>(
+    'narrator',
+    'job.program',
+    [
+      `Write how the day of a trade goes in this world: «${ctx.trade}». Every individual with this trade will live it, every day: it is data, not a story, and the world carries it out with closed behaviours. Nothing of it hints at the game.`,
+      ctx.who.length ? `WHO HAS IT\n${ctx.who.join('\n')}` : '',
+      `PROGRAMS THAT EXIST (if «${ctx.trade}» is one of them under another name, answer only "same_as" with its id and "names" with the words of this trade)\n${ctx.programs.join('\n')}`,
+      `TERRAINS (code — name)\n${ctx.terrains.join('\n')}`,
+      `ITEMS (id — name)\n${ctx.items.join('\n')}`,
+      ctx.tags.length ? `THINGS IN THE WORLD (tags)\n${ctx.tags.join(', ')}` : '',
+      feedback ? `TO FIX\n${feedback}` : '',
+      [
+        'THE BEHAVIOURS (the field "does"; each reads only its fields):',
+        '- go {where}: walk to home, work, square, venture, tile:<code>, entity:<tag>',
+        '- transform {from, to, with?, count?, duration}: the tiles "from" near the work become "to" (ploughing, sowing), using up "with"',
+        '- gather {tile, item, drop, count?, duration}: a tile "tile" gives "item" and becomes "drop" (harvesting, cutting wood)',
+        '- carry {item, where?}: brings what they have to the deposit of the place, or to entity:<tag>; take {item, where}: takes from there',
+        '- produce {item, with?, count?, duration, where?}: at the work makes "item", using up "with" (a smith, a baker)',
+        '- use {where: entity:<tag>, action?}: uses a thing as anyone would (an oven, a well, a bell)',
+        '- build: works at the common work of the place, when there is one; patrol {route}: a round of two or more places',
+        '- rest, eat, pray, chat, wait {duration}: they stay, in the pose given',
+        'At most 6 tasks a phase (morning, day, evening, night); the night at home resting. Use only codes, ids and tags of the lists. "pose" is how one sees them at it.',
+      ].join('\n'),
+    ]
+      .filter(Boolean)
+      .join('\n\n'),
+    JOB_PROGRAM_SCHEMA,
+    { data: { ...ctx, ...(feedback ? { feedback } : {}) }, temperature: 0.4, ...(chi ? { chi } : {}) },
+  );
+}
+
+const VENTURE_PLAN_SCHEMA: Schema = {
+  type: 'OBJECT',
+  properties: {
+    none: { type: 'BOOLEAN', description: 'true only if there is no common work to do here: then nothing else' },
+    title: { type: 'STRING', description: 'its name in the world, short (e.g. «Il pozzo nuovo di Valdorso»)' },
+    type: { type: 'STRING', enum: VENTURE_TYPES.filter((t) => t !== 'harvest') },
+    building: { type: 'BOOLEAN', description: 'construction only: a new building rises from it' },
+    concept: { type: 'STRING', description: 'for a new building: what it is, in a few words of the world' },
+    phases: {
+      type: 'ARRAY',
+      items: {
+        type: 'OBJECT',
+        properties: {
+          name: { type: 'STRING' },
+          materials: { type: 'ARRAY', items: { type: 'OBJECT', properties: { item: { type: 'STRING', description: 'the id of an item of the list' }, count: { type: 'INTEGER' } }, required: ['item', 'count'] } },
+          hours: { type: 'NUMBER', description: 'hours of work of one person, 1-240' },
+        },
+        required: ['name', 'hours'],
+      },
+    },
+    roles: { type: 'ARRAY', items: { type: 'OBJECT', properties: { role: { type: 'STRING' }, job: { type: 'STRING', description: 'the id of a program of a trade, or "any"' }, count: { type: 'INTEGER' } }, required: ['role', 'job', 'count'] } },
+  },
+};
+
+/** What the Narrator knows to plan a venture (T245g): where, who lives there, why, what the trades bring. */
+export interface VenturePlanContext {
+  place: string;
+  /** The people of the place: `name, trade`. */
+  people: string[];
+  /** Why: a plot (its title and truth), or what was asked. */
+  reason: string;
+  /** The items the trades of the world bring: `id — name`. */
+  materials: string[];
+  /** The programs of the trades: `id — names`. */
+  jobs: string[];
+  /** The ventures of the place already open. */
+  open: string[];
+}
+
+/**
+ * The Narrator plans a venture (T245g, `venture.plan`; docs/design/comportamento-npc.md 3.2): a work of many that one sees, with its phases,
+ * the materials the trades bring, the hours of work and the roles by trade. Where it stands, who works at it and how it rises are the
+ * kernel's. It may say there is nothing to do (`none`).
+ */
+export async function planVenture(c: Council, ctx: VenturePlanContext, feedback = '', chi?: string): Promise<any> {
+  return c.ask<any>(
+    'narrator',
+    'venture.plan',
+    [
+      `Plan a work of many for the people of «${ctx.place}»: a construction, a feast, a search, a reclamation, a journey, an election… days or weeks long, its phases one after the other. It stays inside the world: what people would really do together.`,
+      `WHY\n${ctx.reason}`,
+      `PEOPLE OF THE PLACE\n${ctx.people.join('\n') || '(few)'}`,
+      ctx.open.length ? `ALREADY UNDER WAY HERE\n${ctx.open.join('\n')}` : '',
+      `WHAT THE TRADES BRING (the only materials: id — name)\n${ctx.materials.join('\n') || '(nothing: a work with no materials)'}`,
+      `TRADES (id — names)\n${ctx.jobs.join('\n')}`,
+      feedback ? `TO FIX\n${feedback}` : '',
+      'Give 1-6 phases, each with at most 4 materials (ids of the list, 1-60 each) and the hours of work of one person (1-240); 1-4 roles, each with the trade it wants (an id of the list, or "any") and how many (at most 6 people in all). A new building only for a construction ("building" and "concept"). If the reason does not call for common work, answer only "none".',
+    ]
+      .filter(Boolean)
+      .join('\n\n'),
+    VENTURE_PLAN_SCHEMA,
+    { data: { ...ctx, ...(feedback ? { feedback } : {}) }, temperature: 0.6, ...(chi ? { chi } : {}) },
   );
 }

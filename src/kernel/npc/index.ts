@@ -5,7 +5,7 @@
 // and what the wanderer does with the people (talk, quests). The other face, `npc/model.ts`, is the data: who only reads comes from there.
 //
 // Inside, one way only: the facade → talk → stories → people, places, speech; worksites → people, trades; away → worksites, trades;
-// trades → places; and all of them → the data (society, plots, jobs, ventures, route) and the port. Nothing of `npc/` imports the
+// trades → places; the Narrator's parts (T245g) jobDirector → trades and ventureplans → trades, worksites; and all of them → the data (society, plots, jobs, ventures, route) and the port. Nothing of `npc/` imports the
 // kernel, the wanderers, the session, the renderer, the UI or the server (tests/npc-architecture.test.ts).
 
 import type { Id } from '../ecs';
@@ -15,6 +15,9 @@ import type { NpcReply } from '../agents/minds';
 import type { FormComp } from '../forms';
 import type { FileMap } from '../types';
 import { Away } from './away';
+import { COMUNE } from '../cards';
+import { JobDirector } from './jobDirector';
+import { VenturePlans, type VentureOutcome } from './ventureplans';
 import type { NpcHost, NpcPlace, NpcWanderer } from './host';
 import { matchJob, WORKERS_PER_PLACE, type JobProgram, type JobTask } from './jobs';
 import type { Mind } from './model';
@@ -41,6 +44,8 @@ export class Npc {
   private readonly speech: Speech;
   private readonly stories: Stories;
   private readonly talks: Talk;
+  private readonly jobs: JobDirector;
+  private readonly plans: VenturePlans;
 
   constructor(private readonly host: NpcHost) {
     this.people = new People(host);
@@ -51,6 +56,8 @@ export class Npc {
     this.speech = new Speech(host);
     this.stories = new Stories(host, this.people, this.places, this.speech);
     this.talks = new Talk(host, this.people, this.stories, this.speech);
+    this.jobs = new JobDirector(host, this.trades);
+    this.plans = new VenturePlans(host, this.trades, this.worksites);
   }
 
   // --- The moments of the world the kernel tells ------------------------------------------------
@@ -204,6 +211,43 @@ export class Npc {
     return this.worksites.ventures();
   }
 
+  // --- What the Narrator writes for the people (T245g) ------------------------------------------
+
+  /** The Narrator writes the program of a trade now (`job.program`), whatever the queue: the program, or undefined. */
+  writeJob(trade: string): Promise<JobProgram | undefined> {
+    return this.jobs.write(trade);
+  }
+
+  /** Why the Narrator writes no program of a trade now, or undefined. */
+  jobsBlocked(): string | undefined {
+    return this.jobs.blocked();
+  }
+
+  /**
+   * A venture asked for (`venture.plan`): by the master through the Referente (in the place named, or the nearest), or by a wanderer's
+   * action (where they are), paid by whoever asked.
+   */
+  askVenture(text: string, chi: string, born: 'referente' | 'azione', where: { name?: string; at?: { x: number; y: number } }): Promise<VentureOutcome> {
+    return this.plans.request(text, chi, born, where);
+  }
+
+  /**
+   * The effect `venture` of a wanderer's action (T245g): `start` asks the Narrator for a work of many where they are (said later, when it
+   * is born), `stop` and `resume` the venture nearest to them. What the wanderer is told now.
+   */
+  ventureEffect(action: 'start' | 'stop' | 'resume', text: string, at: { x: number; y: number }, chi: string): string {
+    if (action === 'start') {
+      void this.plans.request(text || 'un lavoro di tutti', chi, 'azione', { at }).then((r) => {
+        const say = (m: string, tone: 'info' | 'good') => (chi !== COMUNE && this.host.wandererById(chi) ? this.host.as(chi, () => this.host.message(m, tone)) : this.host.message(m, tone));
+        say(r.ok ? `Nasce «${r.venture.title}».` : `Nessuno raccoglie l'idea: ${r.reason}.`, r.ok ? 'good' : 'info');
+      });
+      return 'Ne parli in giro: si vedrà chi ci sta.';
+    }
+    const v = this.worksites.haltNear(at, action === 'stop');
+    if (!v) return 'Qui attorno non c’è un lavoro di molti.';
+    return action === 'stop' ? `«${v.title}» si ferma.` : `«${v.title}» riprende.`;
+  }
+
   // --- The beat ---------------------------------------------------------------------------------
 
   private lastPhase = new Map<Id, string>();
@@ -221,6 +265,8 @@ export class Npc {
     this.trades.matureTick();
     this.worksites.ventureTick();
     this.away.awayTick();
+    this.jobs.tick();
+    this.plans.tick();
     const workers = new Map<string, number>();
     for (const id of this.host.ecs.query('job', 'chunk')) {
       const k = this.host.ecs.get(id, 'chunk')?.key;
@@ -272,6 +318,8 @@ export class Npc {
     const had = this.host.ecs.get(id, 'job');
     const program = mind.mode === 'wander' ? matchJob(identity.job, this.trades.jobPrograms()) : undefined;
     const place: string | undefined = this.host.ecs.get(id, 'chunk')?.key;
+    // A trade with no program waits its turn for the Narrator (T245g): until then the individual lives as before.
+    if (!program && mind.mode === 'wander') this.jobs.want(identity.job);
     if (!program || (!had && place && (workers.get(place) ?? 0) >= WORKERS_PER_PLACE)) {
       if (had) {
         this.host.ecs.remove(id, 'job');

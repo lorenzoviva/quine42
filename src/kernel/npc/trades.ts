@@ -5,7 +5,7 @@ import type { Id } from '../ecs';
 import { internalJobProgram } from '../internalNames';
 import type { FileMap } from '../types';
 import type { NpcHost, NpcPlace } from './host';
-import { validateJobProgram, WORK_MODULE, type JobProgram } from './jobs';
+import { readJobAlias, validateJobProgram, WORK_MODULE, type JobAlias, type JobProgram } from './jobs';
 import type { Places } from './places';
 
 export class Trades {
@@ -26,11 +26,18 @@ export class Trades {
     const world = { codes: new Set(Object.keys(this.host.palette)), items: new Set(this.host.content.items.keys()), tags: new Set([...this.host.modules.values()].flatMap((m) => m.manifest.tags ?? [])) };
     const programs: JobProgram[] = [];
     const seen = new Set<string>();
+    const aliases: Array<JobAlias & { module: string }> = [];
     for (const m of this.host.modules.values()) {
       // The programs of the trades (`jobs`, `mestieri` until the contract 0.4: a module the validator let through as it was).
       const list = (m.manifest as { jobs?: unknown; mestieri?: unknown }).jobs ?? (m.manifest as { mestieri?: unknown }).mestieri;
       if (m.manifest.kind !== 'data' || !Array.isArray(list)) continue;
       for (const raw of list) {
+        // Another name of a program (T245g): its words join that program, once all are read.
+        const alias = readJobAlias(raw);
+        if (alias) {
+          aliases.push({ ...alias, module: m.manifest.id });
+          continue;
+        }
         // A program of the contract 0.2 (Italian values) reads internal (T307b): the migration ports the seed's, this a stray one.
         const { program, errors } = validateJobProgram(internalJobProgram(raw), world);
         if (!program) {
@@ -41,6 +48,11 @@ export class Trades {
         seen.add(program.id);
         programs.push({ ...program, module: m.manifest.id });
       }
+    }
+    for (const a of aliases) {
+      const to = programs.find((p) => p.id === a.same_as);
+      if (to) to.names = [...new Set([...to.names, ...a.names])];
+      else this.host.log('lavoro', `${a.module}: «${a.same_as}» non è un programma: nomi scartati`);
     }
     this.jobCache = { files: this.host.files(), programs };
     return programs;

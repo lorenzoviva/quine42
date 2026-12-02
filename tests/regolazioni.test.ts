@@ -167,7 +167,8 @@ describe('la stima di un’ora segue i valori', () => {
   const with0 = (k: CoefficientKey) => hourlyEstimate({ ...ai, coefficients: { ...FULL_DETAIL, [k]: 0 } });
 
   it('ogni manopola di ciò che si chiede spesso abbassa la stima', () => {
-    const full = hourlyEstimate(ai);
+    // Against the full detail (T245g): the seed's `lives` is 0 when not said, and at 1 the trades and the ventures of the Narrator cost.
+    const full = hourlyEstimate({ ...ai, coefficients: FULL_DETAIL });
     for (const k of ['chunks', 'words', 'actions', 'looks'] as const) {
       expect(with0(k).chiamate, k).toBeLessThan(full.chiamate);
       expect(with0(k).dollari, k).toBeLessThan(full.dollari);

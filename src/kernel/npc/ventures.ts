@@ -87,7 +87,12 @@ export interface Venture {
   end?: number;
   expires?: number;
   task?: VentureTask;
-  /** Where it came from: `regola:ricostruzione`, `regola:casa`, `regola:raccolto` (and, with T245g, `trama:<id>`). */
+  /** Stopped by a wanderer's action (T245g, the effect `venture`): nobody works at it until someone has it go on again. */
+  halted?: boolean;
+  /**
+   * Where it came from: `regola:ricostruzione`, `regola:casa`, `regola:raccolto`; written by the Narrator (T245g) `trama:<id>` (a plot),
+   * `referente` (the master in the corona), `azione` (a wanderer's «Altro…»).
+   */
   born_from: string;
   card?: Record<string, unknown>;
 }
@@ -151,6 +156,8 @@ export function readVenture(raw: unknown): Venture | undefined {
     last: Math.floor(num(r.last, num(r.start))),
     born_from: str(r.born_from, 60) ?? 'regola',
   } as Venture;
+  if (r.halted === true) v.halted = true;
+  else delete v.halted;
   if (r.end !== undefined) v.end = Math.floor(num(r.end));
   if (r.expires !== undefined) v.expires = Math.floor(num(r.expires));
   return v;
@@ -260,7 +267,7 @@ export function bring(v: Venture, item: string, n: number): { taken: number; clo
 export function ventureState(v: Venture, today: number, available: (item: string) => number): VentureState {
   const p = ventureProgress(v);
   if (p.finita || (v.expires !== undefined && today > v.expires)) return 'finished';
-  if (!v.team.length) return 'stopped';
+  if (!v.team.length || v.halted) return 'stopped';
   const missing = Object.keys(p.manca);
   if (missing.length && missing.every((it) => available(it) <= 0)) return 'waiting';
   return 'active';
@@ -390,4 +397,101 @@ export function missingWords(v: Venture, name: (item: string) => string): string
   // A day of the world is 600 seconds: an hour is 25.
   const w = p.daLavorare > 0 ? `${Math.ceil(p.daLavorare / 25)} ore di lavoro` : '';
   return [...m, w].filter(Boolean).join(', ') || 'niente';
+}
+
+/** A venture as the Narrator writes it (T245g, `venture.plan`): what it is and how it goes; where and who the kernel says. */
+export interface VenturePlan {
+  title: string;
+  type: VentureType;
+  /** A new building rises with it (only a construction): the kernel finds the free ground and the model. */
+  building: boolean;
+  concept?: string;
+  phases: VenturePhase[];
+  roles: VentureRole[];
+}
+
+/** What a plan may refer to: the items of the registry, those some trade brings, the programs of the trades. */
+export interface VenturePlanWorld {
+  items: ReadonlySet<string>;
+  producible: ReadonlySet<string>;
+  jobs: ReadonlySet<string>;
+}
+
+/** A venture of the Narrator: at most this many phases, materials a phase, things of one material, hours of work a phase (an hour is 25 s). */
+export const PLAN_PHASES = 6;
+export const PLAN_MATERIALS = 4;
+export const PLAN_COUNT = 60;
+export const PLAN_HOURS = 240;
+/** Seconds of the world in an hour of the world (a day is 600 s). */
+export const HOUR_SECONDS = 25;
+
+/**
+ * A plan of the Narrator checked by reference, as the programs of the trades are (rule 2): a type of the list that is not the harvest (the
+ * calendar's), phases with a name, materials that are items of the registry that some trade brings (else the venture would wait for ever),
+ * hours of work within the bounds, roles of the trades the universe has (or `any`), a team of at most `MAX_TEAM`. The stages of a building
+ * are the kernel's: even steps up to 1. `none` when the Narrator says there is no common work to do.
+ */
+export function validateVenturePlan(raw: unknown, world: VenturePlanWorld): { plan?: VenturePlan; none?: true; errors: string[] } {
+  const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  if (r.none === true) return { none: true, errors: [] };
+  const errors: string[] = [];
+  const title = str(r.title, 80);
+  if (!title) errors.push('manca il titolo');
+  const rawType = typeof r.type === 'string' ? internalName('imprese', r.type.trim().toLowerCase()) : undefined;
+  const type = VENTURE_TYPES.find((t) => t === rawType);
+  if (!type) errors.push(`«${String(r.type)}» non è un tipo di impresa (${VENTURE_TYPES.filter((t) => t !== 'harvest').join(', ')})`);
+  else if (type === 'harvest') errors.push('il raccolto lo porta il calendario: scegli un altro tipo');
+  const building = r.building === true && type === 'construction';
+  const concept = str(r.concept, 60);
+  if (building && !concept) errors.push('un edificio nuovo dice che cosa è (concept)');
+  const list = Array.isArray(r.phases) ? r.phases : [];
+  if (!list.length) errors.push('nessuna fase');
+  if (list.length > PLAN_PHASES) errors.push(`più di ${PLAN_PHASES} fasi`);
+  const phases = list.slice(0, PLAN_PHASES).map((f, i): VenturePhase => {
+    const o = (f && typeof f === 'object' ? f : {}) as Record<string, unknown>;
+    const name = str(o.name, 40);
+    if (!name) errors.push(`fase ${i + 1}: senza nome`);
+    const materials: Record<string, number> = {};
+    const mats = Array.isArray(o.materials) ? o.materials : [];
+    if (mats.length > PLAN_MATERIALS) errors.push(`fase ${i + 1}: più di ${PLAN_MATERIALS} materiali`);
+    for (const m of mats.slice(0, PLAN_MATERIALS)) {
+      const mo = (m && typeof m === 'object' ? m : {}) as Record<string, unknown>;
+      const item = typeof mo.item === 'string' ? mo.item.trim() : '';
+      if (!world.items.has(item)) errors.push(`fase ${i + 1}: «${item}» non è un oggetto del registro`);
+      else if (!world.producible.has(item)) errors.push(`fase ${i + 1}: «${item}» non lo porta nessun mestiere del mondo`);
+      const n = Math.floor(num(mo.count));
+      if (n < 1 || n > PLAN_COUNT) errors.push(`fase ${i + 1}: ${item} in quantità fuori da 1-${PLAN_COUNT}`);
+      if (item) materials[item] = (materials[item] ?? 0) + Math.max(1, Math.min(PLAN_COUNT, n || 1));
+    }
+    const hours = num(o.hours);
+    if (!(hours >= 1 && hours <= PLAN_HOURS)) errors.push(`fase ${i + 1}: ore di lavoro fuori da 1-${PLAN_HOURS}`);
+    const n = Math.min(list.length, PLAN_PHASES);
+    return { name: name ?? `fase ${i + 1}`, materials, work: Math.round(Math.max(1, Math.min(PLAN_HOURS, hours || 1)) * HOUR_SECONDS), stage: building ? Math.round((0.2 + (0.8 * i) / Math.max(1, n - 1)) * 100) / 100 : 1 };
+  });
+  if (building && phases.length) phases[phases.length - 1].stage = 1;
+  const roleList = Array.isArray(r.roles) ? r.roles : [];
+  const roles: VentureRole[] = [];
+  let team = 0;
+  for (const x of roleList.slice(0, 4)) {
+    const o = (x && typeof x === 'object' ? x : {}) as Record<string, unknown>;
+    const role = str(o.role, 30);
+    const job = typeof o.job === 'string' && o.job.trim() ? internalName('mestieri', o.job.trim()) : ANY_TRADE;
+    if (!role) {
+      errors.push('un ruolo senza nome');
+      continue;
+    }
+    if (job !== ANY_TRADE && !world.jobs.has(job)) errors.push(`il ruolo «${role}» vuole «${job}», che non è un mestiere del mondo (${[...world.jobs].join(', ')} o ${ANY_TRADE})`);
+    const count = Math.max(1, Math.min(MAX_TEAM - team, Math.floor(num(o.count, 1))));
+    if (count < 1 || team >= MAX_TEAM) continue;
+    team += count;
+    roles.push({ role, job, count });
+  }
+  if (!roles.length) errors.push('nessun ruolo');
+  if (errors.length) return { errors };
+  return { plan: { title: title!, type: type!, building, ...(building ? { concept } : {}), phases, roles }, errors };
+}
+
+/** What a plan says in the world: the fourth wall reads it before the venture is born (rule 0). */
+export function venturePlanText(p: Pick<VenturePlan, 'title' | 'concept' | 'phases' | 'roles'>): string {
+  return [p.title, p.concept ?? '', ...p.phases.map((f) => f.name), ...p.roles.map((r) => r.role)].filter(Boolean).join('\n');
 }

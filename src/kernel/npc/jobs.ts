@@ -217,3 +217,33 @@ export function dailyProduce(p: JobProgram): { gathered: Record<string, number>;
   }
   return { gathered, made };
 }
+
+/**
+ * A trade the Narrator says is another name of a program (T245g): its words join that program's `names`, so «bracciante» is the farmer
+ * and not a program of its own. It stands in a `data` module of its own (`jobs: [{ id, names, same_as }]`), never in the module of the
+ * program it names: the seed's modules stay as the seed brings them.
+ */
+export interface JobAlias {
+  same_as: string;
+  names: string[];
+}
+
+/** An alias as the data say it, or undefined (then it is read as a program). */
+export function readJobAlias(raw: unknown): JobAlias | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const r = raw as Record<string, unknown>;
+  const to = text(r.same_as, 40);
+  if (!to || !/^[a-z0-9-]+$/.test(to)) return undefined;
+  const names = Array.isArray(r.names) ? r.names.map((n) => text(n, 40)?.toLowerCase()).filter((n): n is string => !!n) : [];
+  return names.length ? { same_as: to, names: [...new Set(names)].slice(0, 12) } : undefined;
+}
+
+/** What a program says in the world (its `says`): the fourth wall reads it before the program goes in (rule 0). */
+export function jobProgramText(p: Pick<JobProgram, 'day'>): string {
+  return JOB_PHASES.flatMap((f) => (p.day[f] ?? []).map((t) => t.says ?? '')).filter(Boolean).join('\n');
+}
+
+/** The things the trades of a universe bring: what some task gathers or makes. A venture's materials come from here (T245g). */
+export function producibleItems(programs: readonly JobProgram[]): Set<string> {
+  return new Set(programs.flatMap((p) => JOB_PHASES.flatMap((f) => (p.day[f] ?? []).flatMap((t) => ((t.does === 'gather' || t.does === 'produce') && t.item ? [t.item] : [])))));
+}

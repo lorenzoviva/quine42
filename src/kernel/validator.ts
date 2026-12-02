@@ -908,6 +908,13 @@ export function validateEffects(raw: unknown, ctx: EffectContext): EffectVerdict
         out.effects.push({ type, ...(e.height !== undefined && e.height !== null ? { height: Math.round(num(e.height, 0, CARRY_LIFT, 1) * 100) / 100 } : {}), ...(leave ? { leave } : {}) });
         break;
       }
+      // A work of many (T245g): what it does with it, and for a new one what for (a short text of the world).
+      case 'venture': {
+        const action = (['start', 'stop', 'resume'] as const).find((a) => a === e.action) ?? 'start';
+        const text = typeof e.text === 'string' ? e.text.trim().replace(/\s+/g, ' ').slice(0, 200) : '';
+        out.effects.push({ type, action, ...(text ? { text } : {}) });
+        break;
+      }
       default:
         out.dropped.push(`effetto sconosciuto «${type}»`);
     }
@@ -968,6 +975,8 @@ export function describeEffect(e: Effect, names: EffectNames): string {
     }
     case 'remove_state':
       return `toglie lo stato «${e.name}»`;
+    case 'venture':
+      return e.action === 'start' ? `propone un lavoro di molti${e.text ? `: «${e.text}»` : ''}` : e.action === 'stop' ? 'ferma il lavoro di molti lì vicino' : 'fa riprendere il lavoro di molti lì vicino';
     case 'carry':
       return `porta chi agisce con ciò su cui agisce${e.height !== undefined ? `, a ${e.height} caselle` : ''}${e.leave ? ` (per scendere: «${e.leave}»)` : ''}`;
   }
