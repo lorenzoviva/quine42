@@ -35,9 +35,13 @@ export class JobDirector {
   private busy = false;
   private nextAt = 0;
 
-  /** How many programs the Narrator wrote in this universe (its modules say so). */
+  private writtenCache?: { files: unknown; n: number };
+
+  /** How many programs the Narrator wrote in this universe (its modules say so), counted again only when the files change. */
   written(): number {
-    return [...this.host.modules.values()].filter((m) => m.manifest.origin === JOB_TASK).length;
+    const files = this.host.files();
+    if (this.writtenCache?.files !== files) this.writtenCache = { files, n: [...this.host.modules.values()].filter((m) => m.manifest.origin === JOB_TASK).length };
+    return this.writtenCache.n;
   }
 
   /** Why no program is asked now, or undefined. */

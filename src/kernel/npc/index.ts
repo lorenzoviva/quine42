@@ -319,7 +319,7 @@ export class Npc {
     const program = mind.mode === 'wander' ? matchJob(identity.job, this.trades.jobPrograms()) : undefined;
     const place: string | undefined = this.host.ecs.get(id, 'chunk')?.key;
     // A trade with no program waits its turn for the Narrator (T245g): until then the individual lives as before.
-    if (!program && mind.mode === 'wander') this.jobs.want(identity.job);
+    if (!program && mind.mode === 'wander' && this.people.speciesOf(this.host.ecs.get(id, 'module')?.id ?? '') !== 'animal') this.jobs.want(identity.job);
     if (!program || (!had && place && (workers.get(place) ?? 0) >= WORKERS_PER_PLACE)) {
       if (had) {
         this.host.ecs.remove(id, 'job');
