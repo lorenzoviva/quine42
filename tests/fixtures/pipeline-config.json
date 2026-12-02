@@ -410,7 +410,8 @@
       "orchestrabile": false,
       "stessoContoDi": "gemini",
       "abbonamento": "google",
-      "ratioSessioneSettimana": 3.3
+      "moltiplicatoreStima": 1.25,
+      "ratioSessioneSettimana": 3.5
     },
     "hydrogen": {
       "modello": "Gemini 4 Hydrogen",

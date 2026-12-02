@@ -127,9 +127,10 @@ export function providerEnabled(provider, config = CONFIG) {
   return !piano || (piano.disponibili ?? []).includes(provider);
 }
 
-/** A task's estimate in % of the week on the active plan: the backlog's estimates are written on the base plan. */
+/** A task's estimate in % of the week on the active plan: a provider's own `moltiplicatoreStima` wins over its plan's; the backlog's estimates are written on the base plan. */
 export function scaledEstimate(provider, estimate, config = CONFIG) {
-  return (estimate ?? 0) * (planOf(provider, config)?.moltiplicatoreStima ?? 1);
+  const mult = config.providers?.[provider]?.moltiplicatoreStima ?? planOf(provider, config)?.moltiplicatoreStima ?? 1;
+  return (estimate ?? 0) * mult;
 }
 
 /** What a task should cost of the 5-hour window of its provider, in %. */
