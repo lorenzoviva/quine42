@@ -19,6 +19,11 @@ import type { Worksites } from './worksites';
 export const VENTURE_TASK = 'venture.plan';
 /** Days between two ventures born from the plots at the knob's 1 (the design's «al più una ogni stretch(3, vite) giorni»). */
 export const PLOT_VENTURE_DAYS = 3;
+/**
+ * Seconds of the world between two ventures asked by an action: «Altro…» has the pace of what calls the models (rule 8e), but an action
+ * learned with the effect `venture` comes back from the menu, which has not.
+ */
+export const ACTION_VENTURE_GAP = 300;
 
 export type VentureOutcome = { ok: true; venture: Venture } | { ok: false; reason: string };
 
@@ -31,6 +36,7 @@ export class VenturePlans {
 
   private busy = false;
   private dayDone = -1;
+  private nextActionAt = 0;
   /** The plots already asked this session: a plot that gave no venture is not asked again. */
   private readonly asked = new Set<string>();
 
@@ -87,6 +93,8 @@ export class VenturePlans {
   async request(text: string, chi: string, born: 'referente' | 'azione', where: { name?: string; at?: { x: number; y: number } }): Promise<VentureOutcome> {
     if (this.host.mirror) return { ok: false, reason: 'uno specchio non scrive' };
     if (this.busy) return { ok: false, reason: 'il Narratore sta già pensando a un lavoro comune' };
+    if (born === 'azione' && this.host.time < this.nextActionAt) return { ok: false, reason: 'se ne è appena parlato' };
+    if (born === 'azione') this.nextActionAt = this.host.time + ACTION_VENTURE_GAP;
     const ch = this.placeFor(where.name, where.at);
     if (!ch) return { ok: false, reason: 'nessun luogo pronto qui attorno' };
     return this.plan({ ch, reason: `Lo chiede ${born === 'referente' ? 'chi guida il mondo' : 'un viandante'}: «${text}»`, born, chi, request: text });

@@ -476,7 +476,7 @@ export async function writeJobProgram(c: Council, ctx: JobProgramContext, feedba
         '- use {where: entity:<tag>, action?}: uses a thing as anyone would (an oven, a well, a bell)',
         '- build: works at the common work of the place, when there is one; patrol {route}: a round of two or more places',
         '- rest, eat, pray, chat, wait {duration}: they stay, in the pose given',
-        'At most 6 tasks a phase (morning, day, evening, night); the night at home resting. Use only codes, ids and tags of the lists. "pose" is how one sees them at it.',
+        'At most 6 tasks a phase (morning, day, evening, night); the night at home resting. Use only codes, ids and tags of the lists: a thing that is not among the ITEMS does not exist for the program (the tools of the trade need no task). "pose" is how one sees them at it.',
       ].join('\n'),
     ]
       .filter(Boolean)
@@ -499,7 +499,7 @@ const VENTURE_PLAN_SCHEMA: Schema = {
       items: {
         type: 'OBJECT',
         properties: {
-          name: { type: 'STRING' },
+          name: { type: 'STRING', description: 'short: one to four words' },
           materials: { type: 'ARRAY', items: { type: 'OBJECT', properties: { item: { type: 'STRING', description: 'the id of an item of the list' }, count: { type: 'INTEGER' } }, required: ['item', 'count'] } },
           hours: { type: 'NUMBER', description: 'hours of work of one person, 1-240' },
         },

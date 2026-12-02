@@ -342,11 +342,12 @@ export const CALL_TOKENS: Record<string, CallTokens> = {
   'npc.sheet': { prompt: 7131, prefix: 5941, output: 1786, measured: true },
   'plot.weave': { prompt: 8714, prefix: 5941, output: 500 },
   /**
-   * T245g, measured on a copy of an universe of the beta with real calls (`lab/scripts/mestieri-narratore.ts`, the direct way to Anthropic):
-   * the role, the principles and the bible are the prefix; the lists of terrains, items and programs the rest.
+   * T245g, measured on a copy of valmora with real calls on the direct route to Anthropic (`lab/scripts/mestieri-narratore.ts`, Haiku 5.5 for
+   * Flash-Lite, 02/12, `lab/banco/mestieri-narratore/misura.md`): 6 programs of 4 trades and 2 ventures. The role, the principles and the
+   * bible are the prefix the cache served; the lists of the terrains, the items (most of it) and the programs the rest. Tokens of Claude.
    */
-  'job.program': { prompt: 6500, prefix: 4200, output: 1400 },
-  'venture.plan': { prompt: 5600, prefix: 4200, output: 700 },
+  'job.program': { prompt: 18500, prefix: 11800, output: 1800, measured: true },
+  'venture.plan': { prompt: 13400, prefix: 11800, output: 900, measured: true },
   'action.judge': { prompt: 8632, prefix: 6179, output: 756, measured: true },
   'text.examine': { prompt: 7380, prefix: 6124, output: 500 },
   'model.sculpt': { prompt: 8997, prefix: 4678, output: 1900, measured: true },

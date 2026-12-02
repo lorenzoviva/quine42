@@ -399,6 +399,14 @@ export function missingWords(v: Venture, name: (item: string) => string): string
   return [...m, w].filter(Boolean).join(', ') || 'niente';
 }
 
+/** A short text cut at a whole word (a phase's name the Narrator wrote too long). */
+const words = (v: unknown, n: number): string | undefined => {
+  const s = str(v, 200);
+  if (!s || s.length <= n) return s;
+  const cut = s.slice(0, n + 1).replace(/\s+\S*$/, '');
+  return (cut || s.slice(0, n)).replace(/[\s,;:.]+$/, '');
+};
+
 /** A venture as the Narrator writes it (T245g, `venture.plan`): what it is and how it goes; where and who the kernel says. */
 export interface VenturePlan {
   title: string;
@@ -449,7 +457,7 @@ export function validateVenturePlan(raw: unknown, world: VenturePlanWorld): { pl
   if (list.length > PLAN_PHASES) errors.push(`più di ${PLAN_PHASES} fasi`);
   const phases = list.slice(0, PLAN_PHASES).map((f, i): VenturePhase => {
     const o = (f && typeof f === 'object' ? f : {}) as Record<string, unknown>;
-    const name = str(o.name, 40);
+    const name = words(o.name, 40);
     if (!name) errors.push(`fase ${i + 1}: senza nome`);
     const materials: Record<string, number> = {};
     const mats = Array.isArray(o.materials) ? o.materials : [];
