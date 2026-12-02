@@ -18,7 +18,7 @@ import { AutomataEngine, automatonWords, cloneAutomata, FLOW_BLOCK, FlowField, S
 import { CURRENT, currentHere, tileWater, waterSays, waterSpecOf, type CurrentHere } from './currents';
 import { readWindView, relativeWind, sailPush, viewBytes, viewCorner, WIND_VIEW, windHere, windInView, windSpecOf, windViewOf, type WindHere, type WindView } from './wind';
 import { DRIFT, driftOf, driftWay, sheddingOf, thingsOnPlace, type Shedding } from './windborne';
-import { climatesOf, clockDay, crossingOf, DEFAULT_NATURE, gaitOf, gravityOf, isVoid, leapOf, offClimate, repairNature, sameNature, stillLight, terrainPhysics, VOID_CODE, voidTerrain, type WorldNature } from './nature';
+import { climatesOf, clockDay, crossingOf, DEFAULT_NATURE, gaitOf, gravityOf, isVoid, leapOf, offClimate, PLANET_ACCEPTS, repairNature, sameNature, stillLight, terrainPhysics, VOID_CODE, voidTerrain, type WorldNature } from './nature';
 import { DOCK_NEAR, dockOf, islandAtTile, islandOf, islandDraft, islandOfPlace, islandPlaces, islandRelief, islandsNear, ISLANDS_REACH, MAX_ISLANDS_SEEN, OPEN_SEA, OPEN_VOID, voidDraft, voidGates, type Dock, type Island, type Lattice } from './islands';
 import { DROWNED, SWIM_FEET, swimTick, TOO_LOADED, TOO_LOADED_EVERY, tooLoadedToSwim, WATERLINE } from './swim';
 import { DIVE_ACTION, DIVE_MIN_ENERGY, DIVE_MIN_OXYGEN, DIVE_WORDS, diveGrain, divesAt, diveStep, roomUnder, saneDive, SURFACE_ACTION, type DiveRefusal } from './dive';
@@ -117,7 +117,7 @@ import { inReach, KERNEL_REACH, nearestCentre, nextPace, squareDistance, type Re
 import { NORMAL_PACE, PACE_NAME, paceGap, placesPerMinute, readPace, samePace, type PaceAnswer, type WorldPace } from './worldPace';
 import { blockShape, cellsOf, discCells, findSpot, itemShape, turnsBetween, type ItemShape, type PlacedRecord, type SpotFailure, type Support } from './placing';
 import { outList, overPiece, PIECE_SEED, PIECE_STORE, pieceFrame, pieceKeys, pieceLevels, pieceModule, pieceOrigin, storeNamed, type FittedComp, type PlacedPiece } from './fitted';
-import { bandOfPlace, bandOfTile, destinations, natureOfBand, padTiles, planetDock, planetLocal, planetPlace, planetSeed, TRAVEL_JUMP, TRAVEL_SECONDS, TRAVEL_WORDS, type Transit } from './planets';
+import { bandOfPlace, bandOfTile, destinations, natureOfBand, padTiles, planetDock, planetLocal, planetName, planetPlace, planetSeed, TRAVEL_JUMP, TRAVEL_SECONDS, TRAVEL_WORDS, type Transit } from './planets';
 import { COUNCIL_ORIGINS, repairVehicleClaims, vehicleClassFor, vehicleSpot, vehicleWears, worldMedia, type VehicleSpot } from './vehicleclaim';
 import { BOARD_REACH, carried, carries, discPoints, facingOf, HELM_REACH, helmOrders, hullPoints, LEAVE_REACH, MAX_VEHICLES, newVehicle, onDeck, PUSH_REACH, PUSH_STEP, readVehicles, saneVehicle, toWorld, turnBetween, underKeel, VEHICLE_WORDS, vehicleSpecOf, vehicleStep, type VehicleMedium, type VehiclePose, type VehicleRecord, type VehicleSpec, type VehicleState, type VehicleView } from './vehicle';
 import { askedOffset, CARRY_LIFT, CARRY_STEP, CARRY_WORDS, carriedAt, carrierChain, headingOfFacing, heightUnder, HOLD_REACH, leaveWords, MAX_CARRIED, MAX_CHAIN, MAX_LEAP, offsetOf, saneCarrier, type Carrier, type CarrierPose, type CarrierView } from './carrier';
@@ -3758,6 +3758,18 @@ export class Kernel {
     const under = this.islandUnder(ch);
     const body = under?.island.body ? { body: under.island.body } : {};
     const island = under && (under.region ? { name: under.region.name, description: under.region.description, ...body } : { islet: !!under.island.islet, across: Math.max(1, Math.round((2 * under.island.radius) / this.config.chunkSize)), ...body });
+    // On a planet of a void world (T450): its name and traits, so the Cartographer designs a surface place, not a station.
+    const band = this.bandOf(ch.cx);
+    const pDef = band >= 1 ? this.planets()[band - 1] : undefined;
+    const planet = pDef
+      ? {
+          name: pDef.name || planetName(planetSeed(this.config.seed, band, pDef)),
+          gravity: pDef.gravity,
+          sky: pDef.sky,
+          day: pDef.day,
+          ...(pDef.climates?.length ? { climates: [...pDef.climates] } : {}),
+        }
+      : undefined;
     let feedback = '';
     for (let attempt = 0; attempt < 3 && layouts.length; attempt++) {
       try {
@@ -3766,6 +3778,7 @@ export class Kernel {
           fragments: this.fragments.map((f) => f.line), wanted: [...this.wanted].map((id) => this.itemInfo(id).name).slice(0, 8), start, attempt, feedback,
           region: region ? { name: region.name, description: region.description } : undefined,
           ...(island ? { island } : {}),
+          ...(planet ? { planet } : {}),
           rari: this.rareAllowed(ch),
           // The structures the world has, the brought ones among them (T495): asked again by their concept; a new one only under the hour's ceiling.
           known: this.knownStructures(this.rareAllowed(ch)),
@@ -3816,15 +3829,44 @@ export class Kernel {
     return new Set([...this.chunks.values()].filter((c) => c.stage === 'planned').map((c) => c.key));
   }
 
-  /** Genesis: the Cartographer draws the geography of the new world. */
+  /** Genesis: the Cartographer draws the geography of the new world (and names its planets, T450). */
   async drawGenesisAtlas(): Promise<void> {
     const layouts = Object.entries(this.content.layouts).map(([id, l]) => ({ id, name: l.name, description: l.description }));
-    let drafts: Awaited<ReturnType<typeof drawAtlas>>;
+    const planets = this.planets();
+    let atlasDraft: Awaited<ReturnType<typeof drawAtlas>>;
     try {
-      drafts = await drawAtlas(this.council, layouts);
+      atlasDraft = await drawAtlas(this.council, layouts, planets);
     } catch (e) {
       this.council.say('cartographer', 'errore', `atlante: ${(e as Error).message}`, undefined, 'genesis.atlas');
-      drafts = [];
+      atlasDraft = { regions: [], planets: [] };
+    }
+    const drafts = atlasDraft.regions;
+    // Planet names (T450, ADR-0236): validated for clean text and fourth wall before writing into universe.json → nature.planets.
+    if (planets.length && atlasDraft.planets.length) {
+      const words = wordsOf(this.repo.working);
+      const lang = languageOf(this.repo.working);
+      const nextPlanets = planets.map((p) => ({ ...p }));
+      let changed = false;
+      for (const p of atlasDraft.planets) {
+        if (p.band < 1 || p.band > nextPlanets.length) continue;
+        const clean = cleanText(p.name, PLANET_ACCEPTS.name, 'il nome');
+        if (!('text' in clean) || !clean.text || metaBreak(clean.text, words, lang)) continue;
+        nextPlanets[p.band - 1] = { ...nextPlanets[p.band - 1]!, name: clean.text };
+        changed = true;
+      }
+      if (changed) {
+        const nextNature = repairNature({ ...this.config.nature, planets: nextPlanets });
+        this.worldNature = nextNature;
+        this.config = { ...this.config, nature: nextNature };
+        let raw: Record<string, unknown> = {};
+        try {
+          raw = internalFields('config', JSON.parse(this.repo.working['universe.json'] ?? '{}'));
+        } catch {
+          raw = {};
+        }
+        this.writeCommanded('universe.json', JSON.stringify({ ...raw, nature: nextNature }, null, 2) + '\n');
+        this.council.say('cartographer', 'propone', `pianeti: ${(nextNature.planets ?? []).map((p, i) => p.name || planetName(planetSeed(this.config.seed, i + 1, p))).join(', ')}`, undefined, 'genesis.atlas');
+      }
     }
     const atlas = { regions: [] as Region[] };
     for (const d of drafts) {
@@ -3875,7 +3917,7 @@ export class Kernel {
         const program = repairProgram(d.program, notes);
         let id = d.id;
         while (this.content.layouts[id]) id += '_';
-        const def = program ? { name: d.name, description: d.description, environment: d.environment, program } : undefined;
+        const def = program ? { name: d.name, description: d.description, environment: d.environment, program, ...(d.air === false ? { air: false as const } : {}) } : undefined;
         const errs = def ? [...this.climateErrors(id, def.program, palette), ...this.validator.validateLayout(id, def, palette, this.sampleDrafts(), this.strata)] : ['programma mancante o incomprensibile'];
         if (errs.length) {
           feedback = errs.join('; ');
@@ -15428,7 +15470,7 @@ export class Kernel {
     this.packsUsed++;
     try {
       const tags = [...new Set([...this.content.items.values()].flatMap((d) => d.tags))].slice(0, 30);
-      const raw = await itemPack(this.council, { count, existing: [...this.content.items.values()].map((d) => d.name), hints: [...this.wanted].map((id) => this.itemInfo(id).name), tags, places: this.wearPlaces() });
+      const raw = await itemPack(this.council, { count, existing: [...this.content.items.values()].map((d) => d.name), hints: [...this.wanted].map((id) => this.itemInfo(id).name), tags, places: this.wearPlaces(), breath: this.config.nature.oxygen });
       const known = new Map([...this.content.items.values()].map((d) => [normName(d.name), d.id]));
       const pack = assemblePack(raw, known, new Set(this.content.items.keys()));
       // Every thing with a use the world knows (T489, ADR-0251): what has none goes, with the recipes it was in, and the Narrator hears why.
@@ -15727,11 +15769,39 @@ export class Kernel {
    */
   sampleDrafts(): string[][] {
     if (this.trialDrafts?.files === this.files) return this.trialDrafts.drafts;
+    const share = (d: string, test: (t: TerrainDef | undefined) => boolean) => [...d].filter((c) => test(this.palette[c])).length / d.length;
+    // In a void world (T450), pick real drafts: a station (0,0), an asteroid (dust/rock/ice + void), and a planet surface (when planets exist) or a station edge.
+    if (this.config.nature.geography === 'void') {
+      const station = this.genDraft(0, 0);
+      let asteroid: string | undefined;
+      let edge: string | undefined;
+      for (let cy = -12; cy <= 12 && (!asteroid || !edge); cy += 2) {
+        for (let cx = -12; cx <= 12 && (!asteroid || !edge); cx += 2) {
+          const d = this.genDraft(cx, cy);
+          if (!d.includes(VOID_CODE)) continue;
+          if (!asteroid && (d.includes('s') || d.includes('n')) && share(d, (t) => !!t && !isVoid(t)) >= 0.15) asteroid = d;
+          if (!edge && d.includes('p') && share(d, (t) => !!t && !t.solid && !isVoid(t)) >= 0.2) edge = d;
+        }
+      }
+      let surface: string | undefined;
+      if (this.planets().length) {
+        const px = planetPlace(1, this.config.chunkSize);
+        for (const [dx, dy] of [[0, 0], [2, -2], [-3, 2], [4, 3]]) {
+          const d = this.genDraft(px + dx, dy);
+          if (share(d, (t) => !!t && !t.solid && !isVoid(t)) >= 0.4) {
+            surface = d;
+            break;
+          }
+        }
+      }
+      const drafts = [station, asteroid ?? edge ?? station, surface ?? edge ?? station].map((d) => this.rows(d));
+      this.trialDrafts = { files: this.files, drafts };
+      return drafts;
+    }
     const old: Array<[number, number]> = [[3, -7], [-11, 4], [20, 13]];
     const near: Array<[number, number]> = [];
     for (let cy = -8; cy <= 8; cy += 2) for (let cx = -8; cx <= 8; cx += 2) near.push([cx, cy]);
     near.sort((a, b) => Math.hypot(...a) - Math.hypot(...b) || a[1] - b[1] || a[0] - b[0]);
-    const share = (d: string, test: (t: TerrainDef | undefined) => boolean) => [...d].filter((c) => test(this.palette[c])).length / d.length;
     const roles: Array<(d: string) => boolean> = [
       (d) => share(d, (t) => t?.layer === 'vegetation') >= 0.25 && share(d, (t) => t?.layer === 'liquid') <= 0.2,
       (d) => share(d, (t) => !!t && !t.solid) >= 0.8,
@@ -15765,6 +15835,7 @@ export class Kernel {
       if (game && this.needsGenesis()) this.chooseGame(game);
       // The world is born again with the nature of its theme (T437, ADR-0224): fixed from here.
       this.chooseNature(theme);
+      const customTheme = themeOfText(theme) === undefined;
       onProgress?.('Il Concilio si riunisce');
       const plan = await planGenesis(
         this.council,
@@ -15776,14 +15847,30 @@ export class Kernel {
         this.config.nature.oxygen,
         this.config.nature.relief === 'true',
         climatesOf(this.config.nature),
+        { customTheme, planets: this.planets() },
       );
+      if (customTheme && plan.naturePatch && Object.keys(plan.naturePatch).length) {
+        const nextNature = repairNature({ ...this.config.nature, ...plan.naturePatch });
+        this.worldNature = nextNature;
+        this.config = { ...this.config, nature: nextNature };
+        this.trialDrafts = undefined;
+        let rawCfg: Record<string, unknown> = {};
+        try {
+          rawCfg = internalFields('config', JSON.parse(this.repo.working['universe.json'] ?? '{}'));
+        } catch {
+          rawCfg = {};
+        }
+        this.writeCommanded('universe.json', JSON.stringify({ ...rawCfg, nature: nextNature }, null, 2) + '\n');
+      }
       for (const [p, src] of Object.entries(plan.files)) this.repo.write(p, src);
       this.stampContent('genesis.layouts', 'cartographer', COMUNE);
       // Example content shipped on disk makes room for the generated world; a thing the wind rolls that the Cartographer gave a terrain
-      // (`windborne`, the seed's tumbleweed, T553) stays, or it would never come into the new world.
+      // (`windborne`, the seed's tumbleweed, T553) stays, or it would never come into the new world. In a void world the seed's capsule
+      // (`CAPSULE`, T448) stays as well so `dockCapsules` can dock it at every station landing and planet spaceport (T450).
       const rolled = rolledBy(plan.files['modules/world.terrain/manifest.json']);
+      const keepCapsule = this.config.nature.geography === 'void';
       for (const m of this.modules.values()) {
-        if (m.manifest.origin !== 'esempio' || rolled.has(m.manifest.id)) continue;
+        if (m.manifest.origin !== 'esempio' || rolled.has(m.manifest.id) || (keepCapsule && m.manifest.id === CAPSULE)) continue;
         for (const p of Object.keys(this.repo.working)) if (p.startsWith(m.dir)) this.repo.write(p, null);
       }
       this.applyFiles({ ...this.repo.working });

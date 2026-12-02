@@ -111,11 +111,13 @@ export interface PhysicsSpec {
   stackable: boolean;
   max_stack: number;
   equippable: boolean;
-  /** Of a vehicle (T487): its top speed (tiles a second), how fast it gathers way, how fast its bow turns, how deep it goes in the water. */
+  /** Of a vehicle (T487, T450): top speed, accel, turn rate, draught on water, sail share on water (0-1), airtight cabin (air). */
   vehicle_speed?: number;
   vehicle_accel?: number;
   vehicle_turn?: number;
   draught?: string;
+  vehicle_sail?: number;
+  vehicle_air?: boolean;
   /** How much the world's wind carries it (T551, ADR-0294), 0-1: only a light, dry thing (a tumbleweed); 0 or nothing for the rest. */
   drift?: number;
   note?: string;
@@ -210,6 +212,8 @@ const PHYSICS_SCHEMA: Schema = {
     vehicle_accel: { type: 'NUMBER', description: `only for a vehicle: how fast it gathers way, tiles a second squared (${VEHICLE_LIMITS.accel.join('-')})` },
     vehicle_turn: { type: 'NUMBER', description: `only for a vehicle: how fast its bow turns at full way, radians a second (${VEHICLE_LIMITS.turn.join('-')})` },
     draught: { type: 'STRING', enum: ['shallow', 'deep'], description: 'only for a vehicle on the water: shallow floats on every water, deep only on the sea' },
+    vehicle_sail: { type: 'NUMBER', description: 'only for a sailing vessel on the water: 0-1 share of thrust from the world wind (0.75 a sailboat, 0 oars/engine); leave it out otherwise' },
+    vehicle_air: { type: 'BOOLEAN', description: 'only for a vehicle with an airtight cabin that holds breathable air (a pressurized rover, a diving bell; void capsules hold air by default): true; leave it out otherwise' },
     drift: { type: 'NUMBER', description: `only for a light, dry thing the world's wind rolls or carries over the ground (a tumbleweed 0.8, a heap of dry leaves 0.4), at most ${DRIFT.maxMass} of mass: how much the wind carries it, 0-1; 0 or nothing for everything else` },
     note: { type: 'STRING' },
   },
@@ -379,7 +383,7 @@ export function assembleManifest(id: string, concept: Concept, physics: PhysicsS
   // (its deck is its form's floors), never pushed nor taken; on the water a vessel, so the Sculptor makes it float (ADR-0228).
   const medium = conceptMedium(concept, media);
   if (medium) {
-    m.vehicle = vehicleFor(medium, { speed: physics.vehicle_speed, accel: physics.vehicle_accel, turn: physics.vehicle_turn, draught: physics.draught }, concept.name);
+    m.vehicle = vehicleFor(medium, { speed: physics.vehicle_speed, accel: physics.vehicle_accel, turn: physics.vehicle_turn, draught: physics.draught, sail: physics.vehicle_sail, air: physics.vehicle_air }, concept.name);
     m.physics = { ...m.physics!, solid: true, pushable: false, speed: 0 };
     delete m.physics.drift;
     delete m.takeable;
@@ -550,11 +554,11 @@ export async function forge(c: Council, req: ForgeRequest, validate: ModuleValid
 /** How the summary of a forge says where a vehicle goes (T487). */
 const MEDIUM_SAID: Record<VehicleMedium, string> = { water: "sull'acqua", land: 'su terra', void: 'nel vuoto' };
 
-/** What the Physicist is told of a vehicle (T487): the numbers of the kernel's limits, with things of the world to measure them by. */
+/** What the Physicist is told of a vehicle (T487, T450): the numbers of the kernel's limits, with things of the world to measure them by. */
 function vehicleLine(m: VehicleMedium | undefined): string {
   if (!m) return '';
   const on = m === 'water' ? 'on the water' : m === 'land' ? 'on the land' : 'in the void';
-  return `It is a vehicle a wanderer rides and steers (${on}): "vehicle_speed" its top speed in tiles/s (${VEHICLE_LIMITS.speed.join('-')}; a body walks 6 and swims 2.4: a raft 1.5, a rowing boat or a barge 2-3, a sailing ship 3-5, a cart 3, a capsule 6), "vehicle_accel" how fast it gathers way (${VEHICLE_LIMITS.accel.join('-')}), "vehicle_turn" how fast its bow turns in radians/s (${VEHICLE_LIMITS.turn.join('-')}: a barge 0.5, a canoe 1.2)${m === 'water' ? ', "draught" deep only for a ship that sails the open sea, shallow for what floats on every water (a barge, a raft, a rowing boat)' : ''}.`;
+  return `It is a vehicle a wanderer rides and steers (${on}): "vehicle_speed" its top speed in tiles/s (${VEHICLE_LIMITS.speed.join('-')}; a body walks 6 and swims 2.4: a raft 1.5, a rowing boat or a barge 2-3, a sailing ship 3-5, a cart 3, a capsule 6), "vehicle_accel" how fast it gathers way (${VEHICLE_LIMITS.accel.join('-')}), "vehicle_turn" how fast its bow turns in radians/s (${VEHICLE_LIMITS.turn.join('-')}: a barge 0.5, a canoe 1.2)${m === 'water' ? ', "draught" deep only for a ship that sails the open sea, shallow for what floats on every water (a barge, a raft, a rowing boat), "vehicle_sail" 0-1 if driven by wind' : ''}${m !== 'void' ? ', "vehicle_air" true only if it has a sealed cabin holding breathable air (a pressurized rover or submersible)' : ''}.`;
 }
 
 /** A generated module failed at runtime: the Engineer gets the code and the error, and fixes it. */

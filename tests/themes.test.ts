@@ -94,12 +94,13 @@ describe('the frontier, the islands and the far world (T184)', () => {
     expect(isDwelling('il fortino del ranch')).toBe(false);
   });
 
-  it('none asks for water to sail or a void to cross: what the kernel cannot do yet waits for T432', () => {
+  it('none asks for what the kernel still cannot do (zero gravity, weightless, spacewalk); pirates swim and space has the void, airless asteroids and capsules (T450)', () => {
     for (const t of WORLD_THEMES.filter((x) => ['western', 'pirates', 'space'].includes(x.id))) {
-      expect(t.text, t.id).not.toMatch(/\b(?:sail(?:s|ing)? (?:to|across|between)|zero gravity|weightless|vacuum|airless|spacewalk)/i);
+      expect(t.text, t.id).not.toMatch(/\b(?:zero gravity|weightless|spacewalk)/i);
     }
     expect(WORLD_THEMES.find((x) => x.id === 'pirates')!.text).toMatch(/a long swim from one another/);
-    expect(WORLD_THEMES.find((x) => x.id === 'space')!.text).toMatch(/The air can be breathed/);
+    expect(WORLD_THEMES.find((x) => x.id === 'space')!.text).toMatch(/void among the stars/);
+    expect(WORLD_THEMES.find((x) => x.id === 'space')!.text).toMatch(/oxygen canisters/);
   });
 });
 

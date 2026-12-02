@@ -91,7 +91,7 @@ const JUDGE_SCHEMA: Schema = {
 
 export const EFFECTS_GUIDE = [
   'message {text}: only a story, no change',
-  'needs {hunger, thirst, energy, health}: changes from -40 to +40 (positive = better)',
+  'needs {hunger, thirst, energy, health, oxygen}: changes from -40 to +40 (positive = better; oxygen only where the world counts the breath or underwater)',
   'create_item {item, quantity}: a thing appears on the ground (a new one too, if it makes sense)',
   'consume {item, quantity}: the wanderer spends another thing they carry (an ingredient, some food); NEVER the thing acted upon: that one stays, unless destroy',
   'destroy: the thing breaks or ends (and leaves what it held)',

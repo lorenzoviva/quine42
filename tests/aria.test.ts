@@ -139,11 +139,11 @@ describe('the breath (T446)', () => {
     expect(breathOf([{ breath: 0.2 }, undefined, { breath: Number.NaN }])).toBe(1);
   });
 
-  it('is open in the nature since T446; no theme brings it yet (the space of the Council is T450)', () => {
+  it('is open in the nature since T446 and brought by the space theme since T450; no other preset theme brings it', () => {
     expect(NATURE_ACCEPTS.oxygen).toEqual([false, true]);
     expect(repairNature({ oxygen: true })).toEqual({ ...DEFAULT_NATURE, oxygen: true });
     expect(repairNature({ oxygen: 'yes' }).oxygen).toBe(false);
-    for (const t of WORLD_THEMES) expect(repairNature(t.nature).oxygen, t.id).toBe(false);
+    for (const t of WORLD_THEMES) expect(repairNature(t.nature).oxygen, t.id).toBe(t.id === 'space');
   });
 });
 

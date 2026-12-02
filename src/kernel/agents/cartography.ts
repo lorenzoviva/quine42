@@ -10,7 +10,7 @@ import type { MjNode } from '../mj';
 import { sizeOf, type SizeTier } from '../../mj/classes';
 import { internalName, internalValues } from '../internalNames';
 import { paletteSummary, type CatalogEntry, type Council } from './council';
-import type { Geography } from '../nature';
+import { CROSSINGS, DEPTHS, physicsOf, STILL_DAY, TERRAIN_LIMITS, type Climate, type Geography, type Planet, type Sky } from '../nature';
 import { REUSE_OFFERED, reuseLines } from '../reuse';
 import type { Means, Roughness } from '../network';
 import { readStreet } from '../streets';
@@ -21,6 +21,13 @@ import { readStreet } from '../streets';
  */
 export const ARCHIPELAGO_ENVIRONMENTS =
   'This world is an archipelago in the open sea: most places stand on a shore. Among the environments, those of its coasts: a harbour (the stamp "harbour": a pier from the shore out to where the water is deep, where a ship moors, with reefs off it; houses and stores around it), a lighthouse on a cape (a "tower"), a shipyard, a beach with wrecks, a coast of reefs (a terrain of reef: rock just under the water, swum over, where a ship runs aground).';
+
+/**
+ * What the Cartographer is told at the Genesis of a world of the void (T450, § 2.9): stations, asteroids and the planets below,
+ * without ever writing the void code `~` in any program.
+ */
+export const VOID_ENVIRONMENTS =
+  'This world is in the void among the stars: stations (deck plating "p") and asteroids (dust "s", rock "r", ice "n") float in the void ("~", kept by the kernel: NEVER write "~" in any program), and capsules travel between them and the planets below. Include environments for stations (station modules with corridors and rooms, a hangar or docking bay, a glass greenhouse, a deck market or workshop), for asteroids (an asteroid mine, bare crater rock with "air": false), and for the surfaces of the planets below (settlements, frontier plains, ice or wilderness matching their climates).';
 
 /** What the Cartographer is told of a place on a shore (T443): the harbour only where the place has the sea. */
 export const SHORE_LINE =
@@ -199,6 +206,11 @@ export interface PlanContext {
    */
   island?: { name?: string; description?: string; islet?: boolean; across?: number; body?: 'station' | 'asteroid' };
   /**
+   * The planet this place stands on in a world of the void with planets (T450, ADR-0236): its name and its physical traits (gravity, sky,
+   * day, climates), so the Cartographer chooses a planetary environment and name instead of a station in orbit.
+   */
+  planet?: { name: string; gravity: number; sky: Sky; day: number; climates?: Climate[] };
+  /**
    * The rare sizes a structure here may still have (ADR-0092): Huge one per zone of the world (about a
    * million tiles), Gargantuan one per realm (4 × 4 zones); the kernel enforces it anyway.
    */
@@ -278,7 +290,7 @@ export async function planChunk(c: Council, ctx: PlanContext): Promise<ChunkPlan
     ctx.region ? `This place belongs to the region «${ctx.region.name}» (${ctx.region.description}): its name and what is in it must belong to the region (e.g. «${ctx.region.name} — the north gate», in the language of the world).` : '',
     `Things and characters: 2-6 entries in "objects", "module" = EXACTLY one of the ids below; "where": inside (in the buildings), outside, anywhere, under (in the cellar of a structure with "cellar": true). Furnish the interiors (beds, tables, cupboards, chests) and people the place: about one place in two has at least one character; vary the characters (do not always put the same kind, and never the same as the neighbouring places).\n${ctx.catalog.map((m) => `- ${m.id} «${m.name}» [${m.kind}]: ${m.context}`).join('\n')}`,
     ctx.catalog.some((m) => m.kind === 'ladder') ? LADDER_LINE : '',
-    ctx.catalog.some((m) => m.kind === 'vehicle') ? 'A [vehicle] is ridden and steered (a boat, a barge, a cart): it is offered only where this place has room for it to move; at most one per place, with "where": outside, only where the place calls for it (a harbour, a landing, a ford); the kernel puts it where it floats or rolls.' : '',
+    ctx.catalog.some((m) => m.kind === 'vehicle') ? 'A [vehicle] is ridden and steered (a boat, a barge, a cart, a shuttle): it is offered only where this place has room for it to move; at most one per place, with "where": outside, only where the place calls for it (a harbour, a landing, a ford, a docking bay); the kernel puts it where it floats, rolls or hovers.' : '',
     `"ground": 0-4 names of common things lying on the ground here (new ones too, if consistent).${ctx.wanted.length ? ` If it makes sense, include something people have talked about: ${ctx.wanted.join(', ')}.` : ''}`,
     '"fresh": almost always empty; only a concrete thing or a character the place calls for and that does not exist among the modules; for a thing, "takeable": true if a wanderer could lift it and set it down elsewhere (a chest, a stool), false if it is fixed or built in place (a well, an oven, a statue).',
     `"runes": 0-2 fragments taken exactly from this list: ${ctx.fragments.map((f) => `«${f}»`).join(', ')}.`,
@@ -293,6 +305,7 @@ export async function planChunk(c: Council, ctx: PlanContext): Promise<ChunkPlan
     seabedLine(ctx.seabed),
     ctx.feedback ? `THE PREVIOUS ATTEMPT WAS DISCARDED: ${ctx.feedback}. Fix it.` : '',
     islandLine(ctx.island),
+    planetLine(ctx.planet),
     ctx.island ? (ctx.island.body ? VOID_LINE : SHORE_LINE) : '',
   ]
     .filter(Boolean)
@@ -415,6 +428,18 @@ function islandLine(island: PlanContext['island']): string {
   return `This place is the first one explored on ${what}, which has no name yet: name it in "island" ("name", short, as the people of the world call it, and "description", one line), in the language of the world.`;
 }
 
+/** What the Cartographer is told of the planet a place stands on (T450, ADR-0236): its name, gravity, sky, day and climates. */
+export function planetLine(planet: PlanContext['planet']): string {
+  if (!planet) return '';
+  const traits = [
+    `gravity ${planet.gravity}× earth`,
+    planet.day === STILL_DAY ? 'still light' : `day ${planet.day}s`,
+    planet.sky === 'stars' ? 'starry sky' : 'open sky',
+    ...(planet.climates?.length ? [`climates: ${planet.climates.join(', ')}`] : []),
+  ];
+  return `This place is on the surface of the planet «${planet.name}» (${traits.join('; ')}): name the place and choose an environment and things fitting this planet's surface, not an orbital station.`;
+}
+
 /** The types of an environment (T310b, `tipi-ambiente`), as the Cartographer's schemas list them. */
 export const ENVIRONMENT_TYPES: Array<EnvironmentDef['environment']> = ['outdoor', 'indoor', 'mixed'];
 
@@ -437,6 +462,7 @@ const LAYOUTS_SCHEMA: Schema = {
           description: { type: 'STRING' },
           type: { type: 'STRING', enum: ENVIRONMENT_TYPES },
           program_json: { type: 'STRING', description: 'the MarkovJunior program as JSON' },
+          air: { type: 'BOOLEAN', description: 'false only for a place with no air to breathe (a flooded shaft, a toxic cavern, the open rock of an airless body); leave it out otherwise' },
           street_width: { type: 'NUMBER', description: 'only where the roads of its places are streets of a town or a city: how many tiles wide, 2-4 (a lane 1); leave it out otherwise' },
         },
         required: ['id', 'name', 'description', 'type', 'program_json'],
@@ -446,18 +472,8 @@ const LAYOUTS_SCHEMA: Schema = {
   required: ['environments'],
 };
 
-/**
- * The environments' schema in a world that counts the breath (T446, ADR-0238): `air` false for one whose places have no air. Only there: in a
- * world of today the air is everywhere and the Cartographer is not asked.
- */
-const LAYOUTS_SCHEMA_BREATH: Schema = (() => {
-  const s = JSON.parse(JSON.stringify(LAYOUTS_SCHEMA)) as { properties: { environments: { items: { properties: Record<string, unknown> } } } };
-  s.properties.environments.items.properties.air = { type: 'BOOLEAN', description: 'false only for a place with no air to breathe (a flooded shaft, the bare rock of an airless moon); leave it out otherwise' };
-  return s as unknown as Schema;
-})();
-
-/** What the Cartographer is told of the air in a world that counts the breath (T446). */
-const BREATH_ENVIRONMENTS = 'In this world bodies count their breath: where there is no air it runs out. Say "air": false of an environment whose places have none (the open rock of an airless body, a flooded shaft); a station, a dome, a ship hold the air. Most places have air.';
+/** What the Cartographer is told of the air in a world that counts the breath (T446, T450). */
+const BREATH_ENVIRONMENTS = 'In this world bodies count their breath: where there is no air it runs out. Say "air": false of an environment whose places have none (the open rock of an airless body, an asteroid mine, a flooded shaft); a station, a dome, a ship hold the air. Most places have air.';
 
 /** How wide the Cartographer said the streets of an environment are (T548, ADR-0271), read without trusting; nothing if it did not say. */
 function streetField(width: unknown): { street?: { width: number } } {
@@ -466,7 +482,19 @@ function streetField(width: unknown): { street?: { width: number } } {
 }
 
 /** Genesis: the Cartographer writes the environments of this world as rewrite programs. */
-export async function designLayouts(c: Council, palette: Record<string, TerrainDef>, feedback = '', music: Array<{ name: string; environments: string[] }> = [], geography?: Geography, breath = false): Promise<Array<{ id: string; def: EnvironmentDef } | { id: string; error: string }>> {
+export async function designLayouts(
+  c: Council,
+  palette: Record<string, TerrainDef>,
+  feedback = '',
+  music: Array<{ name: string; environments: string[] }> = [],
+  geography?: Geography,
+  breath = false,
+  planets: readonly Planet[] = [],
+): Promise<Array<{ id: string; def: EnvironmentDef } | { id: string; error: string }>> {
+  const planetHint =
+    planets.length > 0
+      ? `Planets below the orbit (${planets.length}): ${planets.map((p, i) => `planet ${i + 1} (${p.climates?.join('/') || 'all climates'}, gravity ${p.gravity}×)`).join('; ')}.`
+      : '';
   const raw = await c.ask<{ environments: Array<{ id: string; name: string; description: string; type: string; program_json: string; air?: unknown; street_width?: unknown }> }>(
     'cartographer',
     'genesis.layouts',
@@ -476,6 +504,9 @@ export async function designLayouts(c: Council, palette: Record<string, TerrainD
       `Available stamps: {"type":"stamp","shape":…} with shape among ${internalValues('timbri').join(', ')} (see the role). A stamp is a shape, not an age: its id stays in the program, the name and description of the environment are yours to decide and "codes" gives it the materials of this world.`,
       // An archipelago (T443, ADR-0230): its shores are most of its places, and what is made on them.
       geography === 'archipelago' && ARCHIPELAGO_ENVIRONMENTS,
+      // The void (T450, § 2.9): stations, asteroids and planetary surfaces.
+      geography === 'void' && VOID_ENVIRONMENTS,
+      planetHint,
       breath && BREATH_ENVIRONMENTS,
       `Usable terrain codes:\n${paletteSummary(palette)}`,
       // The music that came with the cards (T295) plays where an environment's id contains one of its words.
@@ -484,14 +515,14 @@ export async function designLayouts(c: Council, palette: Record<string, TerrainD
     ]
       .filter(Boolean)
       .join('\n\n'),
-    breath ? LAYOUTS_SCHEMA_BREATH : LAYOUTS_SCHEMA,
-    { data: { palette }, temperature: 0.7 },
+    LAYOUTS_SCHEMA,
+    { data: { palette, geography, breath, planets }, temperature: 0.7 },
   );
   return (raw.environments ?? []).map((a) => {
     const id = String(a.id ?? '').toLowerCase().replace(/[^a-z0-9-]+/g, '-').slice(0, 24) || 'ambiente';
     try {
       const program = JSON.parse(a.program_json) as MjNode;
-      return { id, def: { name: String(a.name), description: String(a.description), environment: environmentTypeOf(a.type), program, ...(breath && a.air === false ? { air: false as const } : {}), ...streetField(a.street_width) } };
+      return { id, def: { name: String(a.name), description: String(a.description), environment: environmentTypeOf(a.type), program, ...(a.air === false ? { air: false as const } : {}), ...streetField(a.street_width) } };
     } catch (e) {
       return { id, error: `${id}: program_json non è JSON valido (${(e as Error).message})` };
     }
@@ -524,21 +555,66 @@ export interface RegionDraft {
   radius: number;
 }
 
-/** Genesis: the Cartographer draws the geography — where the castle is, the desert, the elves' wood. */
-export async function drawAtlas(c: Council, layouts: Array<{ id: string; name: string; description: string }>): Promise<RegionDraft[]> {
+export interface PlanetDraft {
+  band: number;
+  name: string;
+  description?: string;
+}
+
+export interface AtlasDraft {
+  regions: RegionDraft[];
+  planets: PlanetDraft[];
+}
+
+const PLANET_NAME_SCHEMA: Schema = {
+  type: 'OBJECT',
+  properties: {
+    band: { type: 'INTEGER', description: 'planet number (1, 2, 3…)' },
+    name: { type: 'STRING', description: 'short proper name of the planet in the language of the world (no numbers, inside the fourth wall)' },
+    description: { type: 'STRING', description: 'one short line describing the planet' },
+  },
+  required: ['band', 'name'],
+};
+
+/** Genesis: the Cartographer draws the geography — where the castle is, the desert, the elves' wood — and names the planets if the world has them (T450). */
+export async function drawAtlas(
+  c: Council,
+  layouts: Array<{ id: string; name: string; description: string }>,
+  planets: readonly Planet[] = [],
+): Promise<AtlasDraft> {
   const ids = layouts.map((l) => l.id);
-  const raw = await c.ask<{ regions: RegionDraft[] }>(
+  const planetPrompt = planets.length
+    ? [
+        `This world also has ${planets.length} planets below the orbit, reached by capsule. Give each one a short, memorable proper name (in the language of the world, consistent with the bible, never a number or a word of our world behind the game) and a one-line description in "planets":`,
+        ...planets.map((p, i) => `- band ${i + 1}: ${p.climates?.join(', ') || 'all climates'}, gravity ${p.gravity}× earth, ${p.day === STILL_DAY ? 'still light' : `day ${p.day}s`}${p.sea !== undefined ? `, sea level ${p.sea}` : ''}`),
+      ].join('\n')
+    : '';
+  const baseSchema: Schema = {
+    type: 'OBJECT',
+    properties: {
+      regions: { type: 'ARRAY', items: { ...REGION_SCHEMA, properties: { ...REGION_SCHEMA.properties!, environment: { type: 'STRING', enum: ids } } } },
+      ...(planets.length ? { planets: { type: 'ARRAY', items: PLANET_NAME_SCHEMA } } : {}),
+    },
+    required: planets.length ? ['regions', 'planets'] : ['regions'],
+  };
+  const raw = await c.ask<{ regions?: RegionDraft[]; planets?: Array<{ band?: unknown; name?: unknown; description?: unknown }> }>(
     'cartographer',
     'genesis.atlas',
     [
       'Draw the geography of the world: 8-14 regions around the starting point (which is at the centre). Each one has a proper name, a sentence, an environment among the available ones, a direction and a distance (in places) from the centre, and a radius.',
       'Make it believable and of its age: the desert far from the lakes, what towers on a hill with a settlement nearby, the mountains to the north, the sea on one side; the farther you go, the stranger things are.',
+      planetPrompt,
       `Environments:\n${layouts.map((l) => `- ${l.id}: ${l.name} — ${l.description}`).join('\n')}`,
-    ].join('\n\n'),
-    { type: 'OBJECT', properties: { regions: { type: 'ARRAY', items: { ...REGION_SCHEMA, properties: { ...REGION_SCHEMA.properties!, environment: { type: 'STRING', enum: ids } } } } }, required: ['regions'] },
-    { data: { layouts }, temperature: 0.8 },
+    ]
+      .filter(Boolean)
+      .join('\n\n'),
+    baseSchema,
+    { data: { layouts, ...(planets.length ? { planets: planets.map((p, i) => ({ band: i + 1, ...p })) } : {}) }, temperature: 0.8 },
   );
-  return (raw.regions ?? []).filter((r) => ids.includes(r.environment)).slice(0, 16);
+  const namedPlanets: PlanetDraft[] = (Array.isArray(raw.planets) ? raw.planets : [])
+    .filter((p) => p && typeof p.name === 'string' && p.name.trim() && typeof p.band === 'number' && Number.isInteger(p.band) && p.band >= 1 && p.band <= planets.length)
+    .map((p) => ({ band: p.band as number, name: String(p.name).trim(), ...(typeof p.description === 'string' && p.description.trim() ? { description: p.description.trim().slice(0, 200) } : {}) }));
+  return { regions: (raw.regions ?? []).filter((r) => ids.includes(r.environment)).slice(0, 16), planets: namedPlanets };
 }
 
 const ENV_SCHEMA: Schema = {
@@ -550,6 +626,7 @@ const ENV_SCHEMA: Schema = {
     description: { type: 'STRING' },
     type: { type: 'STRING', enum: ENVIRONMENT_TYPES },
     program_json: { type: 'STRING', description: 'the MarkovJunior program as JSON (it may use the stamps)' },
+    air: { type: 'BOOLEAN', description: 'false only for a place with no air to breathe (a flooded shaft, a toxic cavern, the open rock of an airless body); leave it out otherwise' },
     new_terrains: {
       type: 'ARRAY',
       items: {
@@ -560,6 +637,11 @@ const ENV_SCHEMA: Schema = {
           color: { type: 'STRING', description: '#rrggbb' },
           layer: { type: 'STRING', enum: ['ground', 'floor', 'wall', 'door', 'liquid', 'vegetation', 'rock'] },
           solid: { type: 'BOOLEAN' },
+          cross: { type: 'STRING', enum: [...CROSSINGS], description: 'how a body crosses it: walk, swim (only liquid), or none' },
+          speed: { type: 'NUMBER', description: `pace multiplier: on foot ${TERRAIN_LIMITS.walkPace.join('-')}, swimming ${TERRAIN_LIMITS.swimPace.join('-')}` },
+          fatigue: { type: 'NUMBER', description: `only where one swims: energy multiplier ${TERRAIN_LIMITS.fatigue.join('-')}` },
+          depth: { type: 'STRING', enum: [...DEPTHS], description: 'only where one swims: shallow, deep or reef' },
+          air: { type: 'BOOLEAN', description: 'false only if nobody can breathe on this terrain; leave it out otherwise' },
           indoor: { type: 'BOOLEAN' },
           description: { type: 'STRING' },
         },
@@ -578,6 +660,8 @@ export interface EnvironmentDraft {
   description: string;
   environment: EnvironmentDef['environment'];
   program?: unknown;
+  /** False only when the environment has no breathable air (T446, T450). */
+  air?: false;
   tiles: Array<{ code: string; tile: TerrainDef }>;
   region: RegionDraft;
 }
@@ -595,7 +679,7 @@ export async function designEnvironment(
       `You are asked: «${request}». The wanderer is at «${ctx.here}».`,
       `Existing environments:\n${ctx.layouts.map((l) => `- ${l.id}: ${l.name} — ${l.description}`).join('\n')}`,
       `Terrains:\n${paletteSummary(ctx.palette)}`,
-      `If needed, write a new environment as a program (you may use the stamps: ${ctx.stamps.join(', ')}) and add new terrains (one character each, never one already used). Then place it in the atlas: a region with a proper name, a direction and a distance in places from where the wanderer is (in a zone not explored yet, 3-8 places).`,
+      `If needed, write a new environment as a program (you may use the stamps: ${ctx.stamps.join(', ')}) and add new terrains (one character each, never one already used, with their physics: cross walk/swim/none, speed, fatigue/depth if swum, air false if unbreathable). Set "air": false on the environment itself only if its places have no breathable air. Then place it in the atlas: a region with a proper name, a direction and a distance in places from where the wanderer is (in a zone not explored yet, 3-8 places).`,
       ctx.feedback ? `THE PREVIOUS ATTEMPT DID NOT WORK: ${ctx.feedback}` : '',
     ]
       .filter(Boolean)
@@ -609,10 +693,22 @@ export async function designEnvironment(
   } catch {
     program = undefined;
   }
-  const tiles = (Array.isArray(raw.new_terrains) ? raw.new_terrains : []).slice(0, 4).map((t: any) => ({
-    code: String(t?.code ?? '').slice(0, 1),
-    tile: { name: String(t?.name ?? 'terreno').slice(0, 30), color: /^#[0-9a-f]{6}$/i.test(t?.color) ? t.color : '#888888', solid: !!t?.solid, layer: t?.layer, indoor: !!t?.indoor, description: t?.description ? String(t.description).slice(0, 120) : undefined } as TerrainDef,
-  }));
+  const tiles = (Array.isArray(raw.new_terrains) ? raw.new_terrains : []).slice(0, 4).map((t: any) => {
+    const layer = (['ground', 'floor', 'wall', 'door', 'liquid', 'vegetation', 'rock'].includes(t?.layer) ? t.layer : t?.solid ? 'rock' : 'ground') as TerrainDef['layer'];
+    const physics = physicsOf(layer, t ?? {});
+    return {
+      code: String(t?.code ?? '').slice(0, 1),
+      tile: {
+        name: String(t?.name ?? 'terreno').slice(0, 30),
+        color: /^#[0-9a-f]{6}$/i.test(t?.color) ? t.color : '#888888',
+        ...physics,
+        layer,
+        ...(t?.indoor ? { indoor: true } : {}),
+        ...(t?.air === false ? { air: false } : {}),
+        ...(t?.description ? { description: String(t.description).slice(0, 120) } : {}),
+      } as TerrainDef,
+    };
+  });
   const r = raw.region ?? {};
   return {
     reuse: raw.reuse && ctx.layouts.some((l) => l.id === raw.reuse) ? String(raw.reuse) : undefined,
@@ -621,6 +717,7 @@ export async function designEnvironment(
     description: String(raw.description ?? '').slice(0, 200),
     environment: environmentTypeOf(raw.type),
     program,
+    ...(raw.air === false ? { air: false as const } : {}),
     tiles,
     region: { name: String(r.name ?? raw.name ?? request).slice(0, 40), description: String(r.description ?? raw.description ?? '').slice(0, 200), environment: '', direction: internalName('direzioni', String(r.direction ?? 'north')), distance: Math.max(2, Math.min(12, Math.round(Number(r.distance) || 4))), radius: Math.max(1, Math.min(3, Math.round(Number(r.radius) || 1))) },
   };

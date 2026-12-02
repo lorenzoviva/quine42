@@ -71,11 +71,17 @@ describe('the sky and the day of the nature (T445)', () => {
     expect(stillLight(DEFAULT_NATURE)).toBe(false);
   });
 
-  it('no theme brings the void yet (T448 brought the capsule that joins its lands, rule 10; the space of the Council, its terrains and its places, is T450), nor the stars to a world with air', () => {
+  it('only the space theme brings the void, the stars and still artificial light (T450); no other theme brings the void or the stars', () => {
     for (const t of WORLD_THEMES) {
       const n = repairNature(t.nature);
-      expect(n.geography, t.id).not.toBe('void');
-      expect(n.sky, t.id).toBe('earth');
+      if (t.id === 'space') {
+        expect(n.geography).toBe('void');
+        expect(n.sky).toBe('stars');
+        expect(n.day).toBe(0);
+      } else {
+        expect(n.geography, t.id).not.toBe('void');
+        expect(n.sky, t.id).toBe('earth');
+      }
     }
   });
 });

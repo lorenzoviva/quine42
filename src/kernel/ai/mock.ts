@@ -45,6 +45,25 @@ const ISLETS = ['Secca del Gabbiano', 'Banco delle Sterne', 'Scoglio Bianco', 'S
 /** And the stations and the asteroids of the void (T445). */
 const STATIONS = ['Stazione Meridiana', 'Anello di Vesta', 'Molo Orbitale Sette', 'Stazione delle Serre', 'Cantiere Boreale'];
 const ASTEROIDS = ['Scoglio di Ferro', 'Masso del Ghiaccio Azzurro', 'Pietra di Talia', 'Sasso Ramingo'];
+/** Offline planet names for `genesis.atlas` (T450). */
+const PLANET_NAMES = ['Aldora', 'Crios', 'Vespera', 'Talia', 'Orione', 'Nereide', 'Solaria', 'Aurelia'];
+/** Offline place names and descriptions on stations, asteroids and planets (T450). */
+const SPACE_PLACES = {
+  station: {
+    nouns: ['Ponte', 'Settore', 'Modulo', 'Molo', 'Corridoio', 'Hangar'],
+    suffix: ['di Vesta', 'del Porto Alto', 'dell’Anello', 'delle Serre', 'del Faro', 'di Meridiana'],
+    descr: ['Le piastre di lamiera vibrano piano sotto i passi.', 'Oltre il bordo si aprono le stelle e il buio quieto.', 'Cavi e tubi corrono ordinati lungo le paratie.'],
+  },
+  asteroid: {
+    nouns: ['Cratere', 'Scavo', 'Costone', 'Vena', 'Ghiacciaio'],
+    suffix: ['di Ferro', 'del Ghiaccio', 'di Talia', 'delle Polveri', 'Silente'],
+    descr: ['Polvere fine e roccia scura sotto le stelle immobili.', 'Qui non c’è aria: solo il silenzio e la luce netta.', 'Blocchi di ghiaccio affiorano tra i massi.'],
+  },
+  planet: {
+    nouns: ['Piana', 'Avamposto', 'Valle', 'Altopiano', 'Rada'],
+    descr: ['Un cielo nuovo si stende sopra la colonia.', 'La terra sotto i piedi ha un peso diverso da quello della stazione.', 'In lontananza il rilievo sale verso l’orizzonte.'],
+  },
+};
 function islandName(cx: number, cy: number, islet: boolean, body?: 'station' | 'asteroid'): { name: string; description: string } {
   const rng = new Rng(hashStr(`island|${cx}|${cy}`));
   if (body === 'station') return { name: rng.pick(STATIONS), description: 'Ponti di lamiera, corridoi e moduli accesi, sospesi tra le stelle.' };
@@ -197,6 +216,19 @@ const ISLAND_CAST = [
   { type: 'object', request: 'un forziere da nave cerchiato di ferro' },
   { type: 'object', request: 'una barca a remi dei pescatori' },
 ];
+/** Offline terrains and first things of a world of the void (T450): an airless outer grating, bulkheads, greenhouse glass, docking plating. */
+const VOID_GRATING = { code: 'e', name: 'grata esterna', description: 'grata metallica esposta al vuoto, senza aria', color: '#5c6672', layer: 'ground', solid: false, speed: 0.9 };
+const VOID_TERRAINS = [
+  VOID_GRATING,
+  { code: 'a', name: 'paratia blindata', description: 'lamiera spessa rivettata', color: '#6e7b88', layer: 'wall', solid: true, speed: 1 },
+  { code: 'c', name: 'vetro di serra', description: 'cupola trasparente delle serre', color: '#7cc2d4', layer: 'wall', solid: true, speed: 1 },
+  { code: 'u', name: 'piastra di attracco', description: 'ponte segnato per le capsule', color: '#7a808a', layer: 'floor', solid: false, speed: 1 },
+];
+const VOID_CAST = [
+  { type: 'npc', request: 'un meccanico di scafo che controlla le guarnizioni' },
+  { type: 'object', request: 'una vasca idroponica della serra' },
+  { type: 'object', request: 'una navetta orbitale da carico' },
+];
 /** The chest of a world's catalogue (T540): the seed's, or one the Forge made and named so (the Pirates' ship's chest). */
 const CHEST_RE = /^(cassa|forziere|baule)\b/i;
 /** The seed's harbour (T443): the offline plans choose it on the shore of an island, never elsewhere. */
@@ -319,14 +351,22 @@ export class MockAiModels implements AiModels, DecisionModels {
             { code: 'b', name: 'muro di pietra', description: 'grosse pietre squadrate', color: '#8a8580', layer: 'wall', solid: true, speed: 1 },
             { code: 'l', name: 'lastricato', description: 'pietre lisce', color: '#9c958c', layer: 'floor', solid: false, speed: 1 },
             { code: 'z', name: 'ponte levatoio', description: 'assi sul fossato', color: '#8b6a42', layer: 'floor', solid: false, speed: 1 },
-            // An archipelago (T540): the seed's pier and reef, so that harbours, piers and reefs are seen and tried offline.
+            // An archipelago (T540): the seed's pier and reef; the void (T450): grating, bulkheads, greenhouse glass, docking pad.
             ...(d.geography === 'archipelago' ? ISLAND_TERRAINS : []),
+            ...(d.geography === 'void' ? VOID_TERRAINS : []),
           ],
-          roof: '#8a3a2a',
+          roof: d.geography === 'void' ? '#4a5562' : '#8a3a2a',
         };
-      case 'genesis.physics':
-        // The reef of an archipelago (T540) is rock just under the water: swum over, where hulls run aground; the rest as the kernel says.
-        return { terrains: (Array.isArray(d.terrains) ? d.terrains : []).filter((t: { code?: string }) => t.code === REEF.code).map((t: { code: string }) => ({ code: t.code, cross: 'swim', depth: 'reef', speed: REEF.speed })) };
+      case 'genesis.physics': {
+        // The reef of an archipelago (T540) is rock just under the water; the outer grating of space (T450) has no air.
+        const ts: Array<{ code?: string }> = Array.isArray(d.terrains) ? d.terrains : [];
+        return {
+          terrains: [
+            ...ts.filter((t) => t.code === REEF.code).map((t) => ({ code: t.code, cross: 'swim', depth: 'reef', speed: REEF.speed })),
+            ...ts.filter((t) => t.code === VOID_GRATING.code).map((t) => ({ code: t.code, cross: 'walk', speed: VOID_GRATING.speed, air: false })),
+          ],
+        };
+      }
       case 'physics.reshape': {
         // The Physicist with the world on (T452): the terrain the request names, by its name, and what the words say of it.
         const t = String(d.request ?? '');
@@ -345,6 +385,8 @@ export class MockAiModels implements AiModels, DecisionModels {
         if (/fatic/i.test(t) && value !== undefined) change.fatigue = value;
         if (/profond/i.test(t)) change.depth = 'deep';
         if (/bass/i.test(t) && !/gravit/i.test(t)) change.depth = 'shallow';
+        if (/senz['’]?aria|senza aria|non si respira/i.test(t)) change.air = false;
+        else if (/con l['’]?aria|torna l['’]?aria|si respira/i.test(t)) change.air = true;
         // Sent back: the Physicist makes it milder, the crossing as it was.
         if (d.sentBack && change.cross !== undefined) delete change.cross;
         return { terrains: Object.keys(change).length > 1 ? [change] : [], ...(gravity !== undefined ? { gravity } : {}), note: 'Chi passa di lì se ne accorgerà.' };
@@ -487,6 +529,74 @@ export class MockAiModels implements AiModels, DecisionModels {
         return { action: 'set', id: '', refusal: 'non si capisce quale campo fisico vuoi aggiungere' };
       }
       case 'genesis.layouts':
+        if (d.geography === 'void') {
+          return {
+            environments: [
+              {
+                id: 'stazione',
+                name: 'Modulo di stazione',
+                description: 'corridoi di lamiera, cabine pressurizzate e grate verso il vuoto',
+                type: 'mixed',
+                program_json: JSON.stringify({
+                  type: 'sequence',
+                  children: [
+                    { type: 'one', rules: [{ in: 'pppppp/pppppp/pppppp/pppppp/pppppp/pppppp', out: '******/*aaaa*/*affa*/*affa*/*aada*/******' }], steps: 2 },
+                    { type: 'prl', rules: [{ in: 'p', out: 'e', p: 0.08 }] },
+                  ],
+                }),
+              },
+              {
+                id: 'hangar',
+                name: 'Hangar di attracco',
+                description: 'piastre di attracco, paratie aperte e corsie di manovra',
+                type: 'mixed',
+                program_json: JSON.stringify({
+                  type: 'sequence',
+                  children: [
+                    { type: 'prl', rules: [{ in: 'p', out: 'u', p: 0.4 }] },
+                    { type: 'one', rules: [{ in: '[pu][pu][pu][pu][pu]/[pu][pu][pu][pu][pu]/[pu][pu][pu][pu][pu]/[pu][pu][pu][pu][pu]/[pu][pu][pu][pu][pu]', out: '*****/*aaa*/*afa*/*ada*/*****' }], steps: 1 },
+                  ],
+                }),
+              },
+              {
+                id: 'serra',
+                name: 'Serra idroponica',
+                description: 'vasche verdi sotto cupole di vetro e passerelle di lamiera',
+                type: 'indoor',
+                program_json: JSON.stringify({
+                  type: 'sequence',
+                  children: [
+                    { type: 'one', rules: [{ in: 'pppppp/pppppp/pppppp/pppppp/pppppp/pppppp', out: '******/*cccc*/*cmmc*/*cmmc*/*ccdc*/******' }], steps: 2 },
+                  ],
+                }),
+              },
+              {
+                id: 'miniera',
+                name: 'Miniera d’asteroide',
+                description: 'scavi nella roccia senz’aria, tra regolite e ghiaccio',
+                type: 'outdoor',
+                air: false,
+                program_json: JSON.stringify({
+                  type: 'prl',
+                  rules: [{ in: 'r', out: 's', p: 0.35 }],
+                }),
+              },
+              {
+                id: 'colonia',
+                name: 'Colonia planetaria',
+                description: 'moduli prefabbricati posati sulla terra dei pianeti',
+                type: 'mixed',
+                program_json: JSON.stringify({
+                  type: 'sequence',
+                  children: [
+                    { type: 'prl', rules: [{ in: 't', out: 'g', p: 0.7 }] },
+                    { type: 'one', rules: [{ in: '[gsn][gsn][gsn][gsn][gsn]/[gsn][gsn][gsn][gsn][gsn]/[gsn][gsn][gsn][gsn][gsn]/[gsn][gsn][gsn][gsn][gsn]/[gsn][gsn][gsn][gsn][gsn]', out: '*****/*aaa*/*afa*/*ada*/*****' }], steps: 2 },
+                  ],
+                }),
+              },
+            ],
+          };
+        }
         return {
           environments: [
             {
@@ -522,12 +632,13 @@ export class MockAiModels implements AiModels, DecisionModels {
             { type: 'npc', request: 'un vecchio pastore che conta le pecore e perde il conto' },
             { type: 'object', request: 'una madia di legno per il pane' },
             { type: 'item', request: 'un bastone da pastore' },
-            // An archipelago (T540): a chest that sinks to the seabed, and a boat that moors by the shore.
+            // An archipelago (T540): a chest and a boat; the void (T450): hull mechanic, hydroponic tank, orbital shuttle.
             ...(d.geography === 'archipelago' ? ISLAND_CAST : []),
+            ...(d.geography === 'void' ? VOID_CAST : []),
           ],
         };
       case 'content.items':
-        return { items: this.items(d.count ?? 6, d.existing ?? [], d.hints ?? []) };
+        return { items: this.items(d.count ?? 6, d.existing ?? [], d.hints ?? [], d.breath === true) };
       case 'content.define':
         return { items: (d.names ?? []).map((n: string) => this.item(n)) };
       case 'content.physics':
@@ -670,8 +781,8 @@ export class MockAiModels implements AiModels, DecisionModels {
         if (/\b(copertura|ciuff[oi]|sassolin[io]|arbust[oi]|sottobosco|spighe|muschio)\b/i.test(t)) return { reply: 'Lo dico al Cartografo.', task: 'cover', request: t };
         // Cellular automata (T482): physical or discrete fields moving across loaded places.
         if (/\bautoma\b|campo di (vento|fumo|calore|fuoco|acqua|lava|muffa)|vento che soffia|fumo che si spande|flusso d'acqua/i.test(t)) return { reply: 'Lo porto al Fisico.', task: 'automaton', request: t };
-        // The physics with the world on (T452): how bodies go over a terrain, or the weight of every body.
-        if (/gravit|si nuot|nuotar|non si attravers|invalicabil|calpestabil|più lent|più fatic|più profond/i.test(t)) return { reply: 'Lo porto al Fisico.', task: 'physics', request: t };
+        // The physics with the world on (T452, T450): how bodies go over a terrain, its air, or the weight of every body.
+        if (/gravit|si nuot|nuotar|non si attravers|invalicabil|calpestabil|più lent|più fatic|più profond|senz['’]?aria|senza aria|non si respira/i.test(t)) return { reply: 'Lo porto al Fisico.', task: 'physics', request: t };
         if (/regola/i.test(t)) return { reply: 'Sarà una regola del mondo.', task: 'rule', request: t.replace(/.*regola:?\s*/i, '') };
         if (/bosco|luogo|regione|castello|deserto/i.test(t)) return { reply: 'Il Cartografo ci pensa.', task: 'environment', request: t };
         // A thing that stands in a place (T515): «metti una fontana in piazza», the place it goes in «target».
@@ -725,16 +836,21 @@ export class MockAiModels implements AiModels, DecisionModels {
         // The harbour (T443) has no region: it is a shore's, where the sea is.
         const special = (d.layouts ?? []).filter((l: { id: string }) => !/^(village|woods|fields|ruins|inn|harbour)$/.test(l.id));
         const dirs = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'];
-        return { regions: special.map((l: { id: string; name: string; description: string }, i: number) => ({ name: `${l.name} ${SUFFIX[i % SUFFIX.length]}`, description: l.description, environment: l.id, direction: dirs[(i * 3) % 8], distance: 3 + (i % 5), radius: 1 })) };
+        const planets = Array.isArray(d.planets) && d.planets.length
+          ? { planets: d.planets.map((p: { band?: number }, i: number) => ({ band: p.band ?? i + 1, name: PLANET_NAMES[i % PLANET_NAMES.length], description: 'Un pianeta raggiunto in capsula dalle stazioni.' })) }
+          : {};
+        return { regions: special.map((l: { id: string; name: string; description: string }, i: number) => ({ name: `${l.name} ${SUFFIX[i % SUFFIX.length]}`, description: l.description, environment: l.id, direction: dirs[(i * 3) % 8], distance: 3 + (i % 5), radius: 1 })), ...planets };
       }
       case 'cartographer.environment': {
         const t = String(d.request ?? '');
         const elves = /elf|fat|incant/i.test(t);
+        const airless = /senz['’]?aria|senza aria|allagat|tossic|vuoto/i.test(t);
         return {
           id: elves ? 'bosco_elfi' : 'luogo_nuovo',
           name: elves ? 'Bosco degli Elfi' : t.slice(0, 30),
           description: elves ? 'alberi altissimi e argentei, case sugli alberi, sentieri di luce' : t,
           type: 'outdoor',
+          ...(airless ? { air: false } : {}),
           program_json: JSON.stringify({ type: 'sequence', children: [{ type: 'prl', rules: [{ in: 'g', out: 'E', p: 0.3 }] }, { type: 'stamp', shape: 'tower', codes: { wall: 'E' } }] }),
           new_terrains: [{ code: 'E', name: elves ? 'albero argenteo' : 'pietra strana', color: '#c8d8e8', layer: 'vegetation', solid: true, description: 'alberi dalla corteccia d\'argento' }],
           region: { name: elves ? 'Bosco degli Elfi' : t.slice(0, 30), description: 'dove la luce cade a fili', direction: 'north-east', distance: 4, radius: 1 },
@@ -845,8 +961,14 @@ export class MockAiModels implements AiModels, DecisionModels {
     return { name: name.trim().replace(/^./, (c) => c.toUpperCase()), description: `${name}, come lo si trova nel regno`, category: food ? 'food' : 'misc', weight: 0.5, stack: food ? 5 : 1, tags: [food ? 'cucina' : 'casa'], effects: food ? { hunger: 15 } : undefined, equippable: false, look: name, shape: food ? 'bread' : 'sack', use: food ? 'consume' : 'decoration' };
   }
 
-  private items(count: number, existing: string[], hints: string[]): unknown[] {
+  private items(count: number, existing: string[], hints: string[], breath = false): unknown[] {
     const out: unknown[] = hints.slice(0, 2).map((h) => this.item(h));
+    if (breath) {
+      if (!existing.includes("Bombola d'ossigeno") && out.length < count)
+        out.push({ name: "Bombola d'ossigeno", category: 'tool', description: 'bombola pressurizzata per respirare fuori dalle stazioni', weight: 2.5, stack: 3, tags: ['aria', 'stazione', 'metallo'], effects: { oxygen: 80 }, equippable: false, look: 'una bombola grigia con valvola azzurra', shape: 'bottle', use: 'consume' });
+      if (!existing.includes('Tuta pressurizzata') && out.length < count)
+        out.push({ name: 'Tuta pressurizzata', category: 'clothing', description: 'tuta stagna che rallenta il consumo di ossigeno', weight: 4, stack: 1, tags: ['aria', 'stazione', 'tuta'], slot: 'torso', bonus: { breath: 10 }, equippable: false, look: 'una tuta chiara con guarnizioni scure', shape: 'sack', use: 'wear' });
+    }
     for (const [name, category, description, weight, stack, tags, e] of STOCK) {
       if (out.length >= count) break;
       if (existing.includes(name)) continue;
@@ -900,12 +1022,16 @@ export class MockAiModels implements AiModels, DecisionModels {
     const sea = [...ctx.terrain.matchAll(/(?:mare|acqua) (\d+)%/g)].reduce((a, m) => a + Number(m[1]), 0);
     const shore = !ctx.start && !!ctx.island && sea >= 15 && sea <= 95 && ctx.layouts.some((l) => l.id === HARBOUR) && new Rng(hashStr(`harbour|${ctx.cx}|${ctx.cy}`)).chance(0.6);
     const picked = ctx.start
-      ? (ids.find((i) => i === 'village') ?? ids[0])
-      : neighbour && rng.chance(0.4)
-        ? neighbour
-        : biome === 'forest' && ids.includes('woods')
-          ? 'woods'
-          : rng.pick(ids);
+      ? (ctx.island?.body === 'station' && ids.includes('stazione') ? 'stazione' : ids.find((i) => i === 'village') ?? ids[0])
+      : ctx.island?.body === 'asteroid' && ids.includes('miniera')
+        ? 'miniera'
+        : ctx.planet && ids.includes('colonia')
+          ? 'colonia'
+          : neighbour && rng.chance(0.4)
+            ? neighbour
+            : biome === 'forest' && ids.includes('woods')
+              ? 'woods'
+              : rng.pick(ids);
     const ambiente = shore ? HARBOUR : picked;
     const objects: Array<{ module: string; where: string }> = [];
     // In the order of the ids of before T307b (`obj.letto`, not `obj.bed`): the offline worlds of the seed stay the ones they were.
@@ -937,15 +1063,25 @@ export class MockAiModels implements AiModels, DecisionModels {
     // The chest is the seed's or, in a world of its own, a chest the Forge made (T540: the Pirates' ship's chest).
     const chest = ctx.catalog.find((m) => m.id === CELLAR_THING) ?? ctx.catalog.find((m) => m.kind === 'furniture' && CHEST_RE.test(m.name));
     const sunken = !!ctx.seabed?.tiles && !!chest && new Rng(hashStr(`seabed|${ctx.cx}|${ctx.cy}`)).chance(0.5);
+    // Space places (T450): stations, asteroids and planets get fitting names and descriptions, drawn apart so other worlds stay untouched.
+    const spacePlace = (() => {
+      const body = ctx.island?.body;
+      if (!body && !ctx.planet) return undefined;
+      const sr = new Rng(hashStr(`spaceplace|${ctx.cx}|${ctx.cy}|${ctx.attempt}`));
+      if (body === 'station') return { name: `${sr.pick(SPACE_PLACES.station.nouns)} ${sr.pick(SPACE_PLACES.station.suffix)}`, description: sr.pick(SPACE_PLACES.station.descr) };
+      if (body === 'asteroid') return { name: `${sr.pick(SPACE_PLACES.asteroid.nouns)} ${sr.pick(SPACE_PLACES.asteroid.suffix)}`, description: sr.pick(SPACE_PLACES.asteroid.descr) };
+      return { name: `${sr.pick(SPACE_PLACES.planet.nouns)} di ${ctx.planet!.name}`, description: sr.pick(SPACE_PLACES.planet.descr) };
+    })();
+    const startStructure = ctx.island?.body === 'station' ? 'la sala di comando della stazione' : 'il forno del borgo';
     return {
-      place: { name: `${rng.pick(lex.nouns)} ${rng.pick(SUFFIX)}`, description: rng.pick(lex.descr) },
+      place: spacePlace ?? { name: `${rng.pick(lex.nouns)} ${rng.pick(SUFFIX)}`, description: rng.pick(lex.descr) },
       environment: ambiente,
       objects: [...objects, ...(cellar ? [{ module: CELLAR_THING, where: 'under' }] : []), ...(ledge ? [{ module: CELLAR_THING, where: 'enclave' }] : []), ...(ladder ? [{ module: ladder.id, where: 'outside' }] : []), ...(sunken ? [{ module: chest!.id, where: 'underwater' }] : []), ...(ride ? [{ module: ride.id, where: 'outside' }] : [])],
       ground: ctx.wanted.length && rng.chance(0.5) ? [rng.pick(ctx.wanted)] : [],
       fresh: [],
       runes,
-      // The start has its bakery: a structure of its own, which the Sculptor writes; over the ceiling of the hour (T495) one the world has.
-      structures: worldStructures(ctx, ctx.start ? [{ concept: 'il forno del borgo' }] : cellar ? [{ concept: CELLAR_HOUSE, cellar: true }] : []),
+      // The start has its bakery (or command hall on a station): a structure of its own; over the ceiling of the hour (T495) one the world has.
+      structures: worldStructures(ctx, ctx.start ? [{ concept: startStructure }] : cellar ? [{ concept: CELLAR_HOUSE, cellar: true }] : []),
       // The island it stands on, if nobody has named it (T441): drawn apart, the rest of the plan stays the one it was.
       ...(ctx.island && !ctx.island.name ? { island: islandName(ctx.cx, ctx.cy, !!ctx.island.islet, ctx.island.body) } : {}),
     };
