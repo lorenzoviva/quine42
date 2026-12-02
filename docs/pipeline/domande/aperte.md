@@ -2,6 +2,7 @@
 
 L'elenco unico (richiesta dell'autore, 04/11): l'orchestratore lo tiene aggiornato e lo riporta in chat. I numeri non cambiano; una risposta toglie la riga.
 
+- **D/pregenera (aperta, 2/12)**: generare in anticipo luoghi, complessi e veicoli di neapolis, orichalcum e sidera; consiglio 1: `domande/D-pregenera.md`.
 - **D/T583 (chiusa, autore 1/12: 1B prova a caso per 2-3 settimane, 2A un grafo per worktree → T642)**
 - **D/T521 (chiusa, autore 30/11: A a tutte, A7 coi pagamenti → T626-T631, da approvare)**: `domande/T521.md`.
 - **D/T577 (chiusa, autore 29/11: opzione 1 → T590, Neon al posto di Argon sulla via di Google dall'1/12)**
