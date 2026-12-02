@@ -7,8 +7,11 @@ import type { Identity } from '../agents/content';
 import { hashStr } from '../rng';
 import type { TerrainDef } from '../types';
 import type { NpcHost, NpcPlace } from './host';
-import { findRoute, RouteCache, ROUTE_AHEAD, ROUTE_BODY, ROUTE_NEAR, type Cell } from './route';
+import { findRouteSteps, RouteCache, ROUTE_AHEAD, ROUTE_BODY, ROUTE_NEAR, ROUTE_PROBES, ROUTE_WAIT, type Cell } from './route';
 import type { Activity } from './society';
+
+/** A search that goes to its end at once. */
+const always = () => true;
 
 export class Places {
   constructor(private readonly host: NpcHost) {}
@@ -19,6 +22,22 @@ export class Places {
   }
 
   private routes = new RouteCache();
+  /** The tests of tiles and steps the searches of this tick may still make (T658, `ROUTE_PROBES`), and the tick they are of. */
+  private probes = 0;
+  private probesTick = -1;
+  /** Whether a search may go on in this tick. */
+  private readonly go = (): boolean => {
+    if (this.probesTick !== this.host.ticks) {
+      this.probesTick = this.host.ticks;
+      this.probes = ROUTE_PROBES;
+    }
+    return this.probes > 0;
+  };
+  /** `free`, counted against the tests of the tick. */
+  private probe(x: number, y: number, r: number, z?: number): boolean {
+    this.probes--;
+    return this.host.free(x, y, r, z);
+  }
 
   /**
    * Where a routine step happens: home (a lot of their place), work, the square — and for what
@@ -139,9 +158,11 @@ export class Places {
    * The next point of the way between two places of the world (carpet space), for a body of half-size `r` (none: a villager's):
    * on a way the cache keeps, the farthest of the next two tiles the body reaches in a straight line from where it is (T299: the
    * step goes where the way goes, it does not cut the corner the way went round), never nearer than `ROUTE_AHEAD` (who walks to it
-   * takes it for arrived within a tile and more).
+   * takes it for arrived within a tile and more). `budgeted` (Lua's `world.path`, T658): a way still being looked for when the tests of the tick
+   * are spent (`ROUTE_PROBES`) is where the body is: it stands, and the search goes on at the next tick where it got to. Not budgeted (the
+   * kernel's own callers), the search goes to its end at once, as ever.
    */
-  routeStep(x: number, y: number, tx: number, ty: number, r?: number, again = true): { x: number; y: number } | undefined {
+  routeStep(x: number, y: number, tx: number, ty: number, r?: number, budgeted = false, again = true): { x: number; y: number } | undefined {
     if (![x, y, tx, ty].every(Number.isFinite) || Math.hypot(tx - x, ty - y) > 60) return undefined;
     const body = Math.min(0.5, Math.max(0.1, typeof r === 'number' && Number.isFinite(r) ? r : ROUTE_BODY));
     const from = [Math.floor(x), Math.floor(y)] as const;
@@ -151,17 +172,22 @@ export class Places {
     // Who stands where the middle of their tile is not free (by a wall, against a bench) leaves it as the tiles allow: the steps are
     // tried from that middle, where they are not.
     const startFree = this.host.free(from[0] + 0.5, from[1] + 0.5, body);
-    const way: Cell[] | undefined = this.routes.get(
+    const now = this.host.ticks;
+    const kind = String(body);
+    const found = this.routes.seek(
       from,
       to,
-      this.host.ticks,
-      () => findRoute(from, to, (c, rr) => this.host.free(c + 0.5, rr + 0.5, body), (c, rr, nc, nr) => (c === from[0] && rr === from[1] && !startFree) || this.routes.step(c, rr, nc, nr, String(body), this.host.ticks, () => this.stepFree(c, rr, nc, nr, body)), ROUTE_NEAR),
-      String(body),
+      now,
+      () => findRouteSteps(from, to, (c, rr) => this.routes.tile(c, rr, kind, now, () => this.probe(c + 0.5, rr + 0.5, body)), (c, rr, nc, nr) => (c === from[0] && rr === from[1] && !startFree) || this.routes.step(c, rr, nc, nr, kind, now, () => this.stepFree(c, rr, nc, nr, body)), ROUTE_NEAR),
+      budgeted ? this.go : always,
+      kind,
     );
+    if (found === ROUTE_WAIT) return { x, y };
+    const way: Cell[] | undefined = found;
     // A way kept that something now stops at its first step (a building gone up a stage, a thing put down): the ways are found again.
     if (again && startFree && way && way.length > 1 && !this.stepFree(way[0][0], way[0][1], way[1][0], way[1][1], body)) {
       this.routes.clear();
-      return this.routeStep(x, y, tx, ty, r, false);
+      return this.routeStep(x, y, tx, ty, r, budgeted, false);
     }
     if (!way) return undefined;
     if (way.length <= 2) return { x: tx, y: ty };
@@ -183,6 +209,7 @@ export class Places {
    */
   private stepFree(c: number, r: number, nc: number, nr: number, body: number): boolean {
     const h = this.host;
+    this.probes--;
     if (!h.formOn(c, r) && !h.formOn(nc, nr) && !h.formOn(nc, r) && !h.formOn(c, nr)) return !h.riseOnStep(c, r, nc, nr);
     return this.walkable(c + 0.5, r + 0.5, nc + 0.5, nr + 0.5, body);
   }
@@ -196,7 +223,7 @@ export class Places {
     let z = this.host.floorAt(x0, y0);
     for (let i = 1; i <= n; i++) {
       const x = x0 + ((x1 - x0) * i) / n, y = y0 + ((y1 - y0) * i) / n;
-      if (!this.host.free(x, y, r, z)) return false;
+      if (!this.probe(x, y, r, z)) return false;
       z = this.host.floorAt(x, y, z);
     }
     return true;

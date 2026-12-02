@@ -1165,7 +1165,8 @@ export class Kernel {
       first: (name) => this.ecs.query(name)[0],
       held: (a, id) => this.heldBy(typeof id === 'number' ? this.wandererOf(id) : this.wanderer().id, a),
       wanderers: () => this.wanderersInWorld(),
-      path: (x, y, tx, ty, r) => this.npc.routeStep(x, y, tx, ty, r),
+      // Within the tests of the tick (T658, `ROUTE_PROBES`): a long search goes on at the next ticks, and who asked stands meanwhile.
+      path: (x, y, tx, ty, r) => this.npc.routeStep(x, y, tx, ty, r, true),
       find_tile: (code, x, y, r) => this.npc.findTile(code, x, y, r),
       act: (user, target, action) => this.npc.actAs(user, target, action),
       venture: (id) => (this.mirror ? undefined : this.npc.ventureStep(id)),

@@ -300,6 +300,9 @@ export function attachSessions(httpServer: HttpServer, o: SessionOptions): { sto
       await sweepBalances(universes, name);
       fs.mkdirSync(serverPath(universes, 'balances'), { recursive: true });
     }
+    // The universe's folder of forms (T658, ADR-0340): its process of forms writes there, the world reads; made here, before either starts.
+    const formsDir = universes ? path.join(serverPath(universes, 'forms'), name) : undefined;
+    if (formsDir) fs.mkdirSync(formsDir, { recursive: true });
     const world = new WorldHost({
       name,
       base: `http://localhost:${port}`,
@@ -325,6 +328,7 @@ export function attachSessions(httpServer: HttpServer, o: SessionOptions): { sto
             },
           } : {}),
       ...(universes && credits ? { ledgerFile: path.join(serverPath(universes, 'balances'), `${name}.json`), grantCap: credits.grantCap, platformFee: credits.platformFee } : {}),
+      ...(formsDir ? { formsDir } : {}),
       entry: await program(),
       memoryMb,
       headOf: universes ? () => runGit(path.join(universes, name), ['rev-parse', 'HEAD'], { author: ['kernel', 'kernel@quine'] }).then((out) => out.trim()) : undefined,

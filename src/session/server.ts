@@ -256,6 +256,12 @@ interface Client {
   stallTicks?: number;
   /** The last step heard (T442): a correction the world makes (a hull's push, over the side) answers it, so that the client takes it. */
   stepSeq: number;
+  /**
+   * The latest correction sent (T658), by the step it answered: a step that says it was sent before the client heard it (`heard`) is not walked.
+   * After a silence of the world the client's steps still under way went on from where the correction took them back, and the wanderer walked on
+   * by themselves.
+   */
+  corrected?: number;
   /** The last step claimed while the server carried the body (T477: a jump, a climb), looked at once it has landed. */
   claim?: { seq: number; x: number; y: number };
   /** The server carried the body at the last tick (T477): when it stops, the client hears where it landed. */
@@ -568,7 +574,9 @@ export class SessionServer {
     const s = Math.min(seconds, STALL_CREDIT);
     for (const c of this.clients.values()) {
       const pace = this.kernel.paceOf(c.id);
-      c.budget = Math.min(c.budget + pace * s * TOLERANCE, pace * (BURST + s) + 0.25);
+      // Added to what is left (T658): silences in a row (the steps of a form, a tick and a form) each give their own, and the steps of the first
+      // may come in only after the second; at most `STALL_CREDIT` seconds of walking, and only for `STALL_TICKS` after the last silence.
+      c.budget = Math.min(Math.max(0, c.budget) + pace * s * TOLERANCE, pace * (BURST + STALL_CREDIT) + 0.25);
       c.stallTicks = STALL_TICKS;
     }
     // The messages' pace too (ADR-0107): its credit is by the time that passed, which the silence's ticks did not count.
@@ -926,9 +934,12 @@ export class SessionServer {
    * `on`) the point is in its frame, and goes where the server has the vehicle now: the same check as any step (the pace, `FAR`, the
    * collision), so that `on` moves nobody anywhere they could not walk to; what the deck carried them is not walked (V-046).
    */
-  private step(c: Client, msg: { seq?: unknown; x?: unknown; y?: unknown; on?: unknown }): void {
+  private step(c: Client, msg: { seq?: unknown; x?: unknown; y?: unknown; on?: unknown; heard?: unknown }): void {
     const seq = seqOf(msg);
     c.stepSeq = Math.max(c.stepSeq, seq);
+    // Sent before the client heard where the server put them (T658): walked from a place they are no longer at. Not walked, not corrected
+    // again: the correction is on its way. A client that does not say what it heard is read as ever.
+    if (typeof msg.heard === 'number' && msg.heard < (c.corrected ?? 0)) return;
     const { x, y } = msg;
     const k = this.kernel;
     const at = k.wandererAt(c.id);
@@ -1005,6 +1016,7 @@ export class SessionServer {
     const at = this.kernel.wandererAt(c.id);
     if (!at) return;
     const carrier = this.kernel.carrierSeen(at.entity, true);
+    c.corrected = Math.max(c.corrected ?? 0, seq);
     c.link.send({ t: 'correction', seq, x: round(at.x), y: round(at.y), ...this.deckOf(at.entity), ...(carrier ? { carrier } : {}) });
   }
 
@@ -1170,7 +1182,8 @@ export class SessionServer {
     const carrier = k.carrierSeen(at.entity, true);
     const me: Me = { x: round(at.x), y: round(at.y), facing: at.facing, ...(carrier ? { carrier } : {}) };
     const meKey = JSON.stringify(me);
-    if (meKey !== c.me) out.me = me;
+    // With the last step read (T658): the client compares where it was at that step, not where it is now, a silence later.
+    if (meKey !== c.me) Object.assign(out, { me, ack: c.stepSeq });
     c.me = meKey;
     // What is around: the wanderer, or the player the master follows (T42c), while they are in the world.
     if (c.watch && (!this.clients.has(c.watch) || !k.inWorld(c.watch))) c.watch = undefined;

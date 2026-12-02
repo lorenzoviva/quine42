@@ -212,7 +212,11 @@ export type ClientMsg =
    * vehicle's deck and `x`, `y` are in its frame: the server puts them at that point of its deck, where it has it, and the step is what they
    * walked on it, not the voyage.
    */
-  | { t: 'step'; seq: number; x: number; y: number; on?: number }
+  /**
+   * A step (T38): where the wanderer walked. `heard` (T658): the last correction this client has heard (its `seq`); a step sent before the client
+   * heard the latest one the server made was walked from where the server no longer has them, and is not walked again.
+   */
+  | { t: 'step'; seq: number; x: number; y: number; on?: number; heard?: number }
   /** The directions the wanderer holds, in the world's terms (T263): what `input.held(action, id)` reads on the server. No answer. */
   | { t: 'keys'; held: string[] }
   /** The wanderer gets off what carries them (T511): always theirs to do; the server lets go of them where it has them. */
@@ -302,7 +306,8 @@ export type ServerMsg =
    * `broken` (T296, ADR-0172): the brought cards that do not work in the world, when the list changes: every client draws the generic of their
    * class in their place, as the world does, and the master's console shows why.
    */
-  | ({ t: 'update'; me?: Me; state?: MyState; chunks?: ChunkView[]; entities?: EntityView[]; gone?: number[]; wanderers?: OtherView[]; departed?: string[]; players?: PlayerSpot[]; notices?: Notice[]; broken?: BrokenCard[]; pace?: WorldPace; wind?: WindView | null } & Clock)
+  /** `ack` (T658): with `me`, the last step of this client the server had read when it had them there. */
+  | ({ t: 'update'; me?: Me; ack?: number; state?: MyState; chunks?: ChunkView[]; entities?: EntityView[]; gone?: number[]; wanderers?: OtherView[]; departed?: string[]; players?: PlayerSpot[]; notices?: Notice[]; broken?: BrokenCard[]; pace?: WorldPace; wind?: WindView | null } & Clock)
   /**
    * The step was not possible (too fast, through a wall), or the world moved them (T442: a hull's push, over the side): the wanderer is here; on a
    * deck, there on it too; and what carries them now (T511), or nothing: a correction that lets them go comes before the update that would say it.

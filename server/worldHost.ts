@@ -1,7 +1,9 @@
 // The multiplayer worlds, each in a process of its own, and who watches them (T127, ADR-0110). The kernel, Lua and the programs of the
 // models run there; here stay the HTTP, the sockets and the secrets. A world that stops answering is killed and started
 // again from what is on disk; one that keeps dying goes back to the last commit that lived; the clients stay connected and are told.
-// What the world asks here (Gemini, verifying a token) passes through this process's own limits.
+// What the world asks here (Gemini, verifying a token) passes through this process's own limits. Beside each world, its process of forms (T658,
+// ADR-0340): the same program, as bare, that makes the forms the world asks for and writes them in the universe's folder of forms; the world
+// only reads that folder, and its ticks never wait for a program.
 
 import { fork, type ChildProcess } from 'node:child_process';
 import fs from 'node:fs';
@@ -17,6 +19,7 @@ import type { KeyHolders, KeyPolicy } from '../src/kernel/credits';
 import { PAID_BY_HEADER, PAYERS_HEADER } from '../src/kernel/ai/openrouter';
 import { readPlaces, type WandererPlace } from '../src/kernel/wandererIds';
 import { TASK_HEADER, TASK_ROUTE_RE } from '../src/kernel/ai/compatible';
+import { engineVersion } from './formsEngine';
 
 /** The heap of a world, in MB, unless the `.env` says otherwise (`QUINE_MONDO_MEMORIA`). */
 export const DEFAULT_WORLD_MEMORY = 1024;
@@ -43,6 +46,11 @@ export interface WorldTimes {
  * (for up to `kill`) hears nothing, and what is sent would pile up here, where the HTTP is. Far above what a game sends (100 bytes, 20 a second).
  */
 export const MAX_BACKLOG = 8 * 1024 * 1024;
+/**
+ * Bytes of a world's requests of forms on their way to its process of forms, at most (T658): a complex's request carries its module's programs (some
+ * hundreds of kilobytes), and a world that opens asks for all its centre at once. Over it a form fails, and the world goes on.
+ */
+export const MAX_FORMS_BACKLOG = 64 * 1024 * 1024;
 
 export const WORLD_TIMES: WorldTimes = { notice: 5000, kill: 45000, boot: 180000, healthy: 60000, call: 10000, deaths: 4, idle: 300000 };
 
@@ -91,6 +99,13 @@ export interface WorldOptions {
   /** The world says the master set its pace (T373): the server keeps it, repaired (`.campaign`, never in the world's process). */
   onPace?: (pace: WorldPace) => void;
   ledgerFile?: string;
+  /**
+   * The universe's folder of forms (T658, `.forms/<name>/`, made by the server): its process of forms writes there, the world only reads. Not said:
+   * the forms come back over the channel.
+   */
+  formsDir?: string;
+  /** No process of forms beside it (the tests' fake programs): the world makes its forms itself, a turn each. */
+  noForms?: boolean;
   grantCap?: number;
   /** The platform fee, which the server decides (ADR-0132). */
   platformFee?: number;
@@ -113,7 +128,7 @@ export interface WorldOptions {
 }
 
 /** Node's flags that limit a world: its heap, and (where Node has it) what it may touch on disk. No child processes, no workers. */
-export function worldFlags(o: Pick<WorldOptions, 'entry' | 'reads' | 'memoryMb' | 'ledgerFile'>): string[] {
+export function worldFlags(o: Pick<WorldOptions, 'entry' | 'reads' | 'memoryMb' | 'ledgerFile' | 'formsDir'>): string[] {
   const flags = [`--max-old-space-size=${o.memoryMb ?? DEFAULT_WORLD_MEMORY}`];
   if (!process.allowedNodeEnvironmentFlags.has('--permission')) return flags;
   // A folder allowed opens all that is below it, so never one above the program (the `.env` is there). Without the two `preserve` flags Node's
@@ -121,6 +136,18 @@ export function worldFlags(o: Pick<WorldOptions, 'entry' | 'reads' | 'memoryMb' 
   const folders = [path.dirname(o.entry), ...(o.reads ?? [])];
   flags.push('--preserve-symlinks', '--preserve-symlinks-main', '--permission', ...folders.map((d) => `--allow-fs-read=${d}${path.sep}*`));
   if (o.ledgerFile) flags.push(`--allow-fs-read=${o.ledgerFile}*`, `--allow-fs-write=${o.ledgerFile}*`);
+  // Its forms (T658): read only, where its process of forms wrote them. `<dir>/*` is the folder and what is in it, not a folder whose name starts so.
+  if (o.formsDir) flags.push(`--allow-fs-read=${o.formsDir}${path.sep}*`);
+  return flags;
+}
+
+/**
+ * Node's flags of a world's process of forms (T658): as a world's (its heap, its program), with no ledger, and writing only in the universe's
+ * folder of forms. Never `--allow-worker` nor `--allow-child-process`: a thread or a process started from there could have permissions of its own.
+ */
+export function formsFlags(o: Pick<WorldOptions, 'entry' | 'reads' | 'memoryMb' | 'formsDir'>): string[] {
+  const flags = worldFlags({ entry: o.entry, reads: o.reads, memoryMb: o.memoryMb, formsDir: o.formsDir });
+  if (o.formsDir && flags.includes('--permission')) flags.push(`--allow-fs-write=${o.formsDir}${path.sep}*`);
   return flags;
 }
 
@@ -157,6 +184,11 @@ export class WorldHost {
   private waiting = new Map<number, { done: (v: unknown) => void; fail: (e: Error) => void; timer: ReturnType<typeof setTimeout> }>();
   private readyWaiters: Array<(r: { ok: true } | { error: string }) => void> = [];
   private backlog = 0;
+  /** The world's process of forms (T658), started at its first request; ready once it says so; what waits for it, and the bytes on their way. */
+  private forms?: ChildProcess;
+  private formsReady = false;
+  private formsWaiting: Array<Extract<ToWorld, { t: 'make' }>> = [];
+  private formsBacklog = 0;
   private emptySince = Date.now();
   private times: WorldTimes;
   /** How many times it has started again. */
@@ -227,6 +259,8 @@ export class WorldHost {
       ...(o.server ? { server: o.server } : {}),
       ...(restore ? { restore } : {}),
       ...(Object.keys(this.places).length ? { places: this.places } : {}),
+      // Its process of forms (T658), and the folder it writes and the world reads.
+      ...(o.noForms ? {} : { forms: o.formsDir ? { dir: o.formsDir } : {} }),
     };
     this.tell({ t: 'apri', open });
   }
@@ -281,6 +315,8 @@ export class WorldHost {
         return this.clients.get(m.cid)?.link.close();
       case 'chiedi':
         return void this.answer(m.id, m.op, m.args);
+      case 'make':
+        return this.toForms(m);
       case 'risposta': {
         const w = this.waiting.get(m.id);
         if (!w) return;
@@ -291,6 +327,83 @@ export class WorldHost {
         return;
       }
     }
+  }
+
+  /**
+   * A form the world asks for (T658): passed on to its process of forms, started now if there is none. What it answers goes back to the world as it
+   * came (`made`); if it stops, the world hears it (`forms-stopped`) and asks again what it was waiting for.
+   */
+  private toForms(m: Extract<FromWorld, { t: 'make' }>): void {
+    if (this.o.noForms || this.stopped || typeof m.id !== 'number' || !m.q || typeof m.q !== 'object') return;
+    const ask: Extract<ToWorld, { t: 'make' }> = { t: 'make', id: m.id, q: m.q };
+    const size = JSON.stringify(ask).length;
+    if (this.formsBacklog + size > MAX_FORMS_BACKLOG) return this.tell({ t: 'made', id: m.id, error: 'troppe forme in attesa' });
+    this.formsBacklog += size;
+    if (!this.forms) this.spawnForms();
+    if (!this.formsReady) {
+      this.formsWaiting.push(ask);
+      return;
+    }
+    this.sendForms(ask, size);
+  }
+
+  private sendForms(ask: Extract<ToWorld, { t: 'make' }>, size = JSON.stringify(ask).length): void {
+    const c = this.forms;
+    if (!c?.connected) {
+      this.formsBacklog = Math.max(0, this.formsBacklog - size);
+      return this.tell({ t: 'made', id: ask.id, error: 'il processo delle forme non risponde' });
+    }
+    c.send(ask, () => {
+      if (this.forms === c) this.formsBacklog = Math.max(0, this.formsBacklog - size);
+    });
+  }
+
+  /** The process of forms: the world's program, as bare as the world, writing only in the universe's folder of forms (`formsFlags`). */
+  private spawnForms(): void {
+    const o = this.o;
+    const child = fork(o.entry, o.entryArgs ?? [], {
+      execArgv: formsFlags(o),
+      env: worldEnv(),
+      stdio: ['ignore', 'inherit', 'inherit', 'ipc'],
+      serialization: 'json',
+      windowsHide: true,
+    });
+    this.forms = child;
+    this.formsReady = false;
+    child.on('message', (raw) => {
+      if (this.forms !== child) return;
+      const m = raw as FromWorld;
+      if (m?.t === 'forms-ready') {
+        this.formsReady = true;
+        for (const ask of this.formsWaiting.splice(0)) this.sendForms(ask);
+      } else if (m?.t === 'made' && typeof m.id === 'number') {
+        // Only the name of a file of the folder, or the bytes, or why not: the world reads them again.
+        this.tell({ t: 'made', id: m.id, ...(typeof m.file === 'string' ? { file: m.file } : typeof m.data === 'string' ? { data: m.data } : { error: String(m.error ?? 'la forma non è stata fatta').slice(0, 500) }) });
+      }
+    });
+    const gone = (why: string) => {
+      if (this.forms !== child) return;
+      this.forms = undefined;
+      this.formsReady = false;
+      this.formsWaiting = [];
+      this.formsBacklog = 0;
+      if (this.stopped) return;
+      console.warn(`[mondo ${o.name}] il processo delle forme è uscito (${why})`);
+      this.tell({ t: 'forms-stopped', why });
+    };
+    child.on('exit', (code, signal) => gone(`${signal ?? code}`));
+    child.on('error', (e) => gone(e.message));
+    child.send({ t: 'forms', ...(o.formsDir ? { dir: o.formsDir } : {}) } satisfies ToWorld, () => undefined);
+  }
+
+  /** The process of forms goes with the world that stops (not with one that dies and starts again: what it is making is still good). */
+  private stopForms(): void {
+    const c = this.forms;
+    this.forms = undefined;
+    this.formsReady = false;
+    this.formsWaiting = [];
+    this.formsBacklog = 0;
+    if (c && c.exitCode === null) c.kill('SIGKILL');
   }
 
   /** What the world asks of this process: only these things, each through its own limits. */
@@ -461,6 +574,7 @@ export class WorldHost {
   private giveUp(why: string): void {
     this.stopped = true;
     this.clear();
+    this.stopForms();
     this.readyWaiters.splice(0).forEach((done) => done({ error: `il mondo non riesce a partire (${why})` }));
     for (const c of this.clients.values()) {
       c.link.send({ t: 'refusal', reason: 'il mondo non riesce a ripartire: riprova tra poco' });
@@ -505,6 +619,7 @@ export class WorldHost {
   async stop(): Promise<void> {
     this.stopped = true;
     this.clear();
+    this.stopForms();
     await this.halted();
     await this.o.gits?.();
   }
@@ -552,6 +667,8 @@ export async function buildWorld(root: string, opts: { outDir: string; preserveS
     publicDir: false,
     resolve: { preserveSymlinks: !!opts.preserveSymlinks },
     ssr: { noExternal: true },
+    // What makes a form (T658): the program names its folder of forms on disk by it, so that it never reads the forms of another engine.
+    define: { __QUINE_FORMS_ENGINE__: JSON.stringify(engineVersion(root)) },
     build: {
       ssr: 'src/session/worldProcess.ts',
       outDir: opts.outDir,

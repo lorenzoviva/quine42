@@ -177,6 +177,11 @@ export async function openUniverse(opts: {
   /** The world turns: its tick and where its wanderers stand (T650), once a second. */
   onBeat?: (tick: number, places: Record<string, WandererPlace>) => void;
   wasmUri?: string;
+  /**
+   * Who makes the forms (T658, ADR-0340): the world's process asks its process of forms, with its own turns (`turns`) for when there is none.
+   * Not said: the world makes them itself, a turn each.
+   */
+  forms?: (turns: TurnRunner) => FormRunner & { idle(): Promise<void> };
 }): Promise<UniverseHost | { error: string }> {
   // The world reads and writes its universe whole: the store knows it by a token good for this universe only (T120, ADR-0102, ADR-0110).
   const client = await UniverseClient.connect(opts.name, opts.base, opts.token ? { [INTERNAL_HEADER]: opts.token } : {});
@@ -204,7 +209,8 @@ export async function openUniverse(opts: {
   // it the local models, which answer with the rule.
   const decisions: DecisionModels | undefined = openrouter ? new OpenRouterDecisionModels({ fetchImpl: openrouter.fetch, endpoint: 'openrouter:' }) : !opts.offline && opts.typesafe ? new JevDecisionModels({ fetchImpl: opts.typesafe, endpoint: 'typesafe:' }) : undefined;
   const slices = new Slices();
-  const runner = new TurnRunner(undefined, slices);
+  const turns = new TurnRunner(undefined, slices);
+  const runner = opts.forms?.(turns) ?? turns;
   const kernel = await Kernel.boot({ files: up.files, store: memoryStore(), ai: models, decisions, forms: runner, chunks: new UniverseChunks(client), backend: client, past: snap.log ?? [], wasmUri: opts.wasmUri, ledger: opts.ledger, grantCap: opts.grantCap, platformFee: opts.platformFee, server: opts.server });
   // Private or not, by value (ADR-0194): an anonymous guest is the master's to pay for only in a private universe (ADR-0188).
   kernel.privateWorld = opts.private === true;
@@ -224,7 +230,7 @@ export async function openUniverse(opts: {
   const branch = await client.readBranch(BRANCH).catch(() => null);
   if (branch) session.restoreBranch(branch);
   // What the boot asked for runs before the world says it is open: until then nobody is watching its silence, and the slowest programs (seconds each) are
-  // those of the campus, here at every start because the cache of the forms starts empty with the process.
+  // those of the campus, here at every start unless the process of forms has them on disk (T658).
   await runner.idle();
   // Which models the Council has (T656): said once on the console of who hosts, since without a key the world goes quietly to the local ones.
   console.log(`[mondo ${opts.name}] il Concilio: ${councilRoute(opts, !!routed, !!claude)}`);

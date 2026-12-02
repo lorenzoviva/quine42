@@ -242,7 +242,16 @@ export interface FormResult {
   complex?: ComplexInfo;
   /** An underpass between two complexes (T635): its network, its bays, its underground with the floors of its two ends. */
   underpass?: UnderpassInfo;
+  /**
+   * What a body stands on in a complex, made where the complex was made (T658: the thread of forms of a world's process, `complexGround`): a
+   * block's ground is 0.6 s of work the world's own thread does not do. Taken as it is only for the density and the base the kernel reads it
+   * at; never kept on disk.
+   */
+  ground?: MadeGround;
 }
+
+/** The ground of a form as `Forms` reads it, made beforehand (T658): its density, its base, where a body cannot go, its floors. */
+export type MadeGround = Ground & { vpt: number; base: number; foot: Uint8Array };
 
 export interface FormRunner {
   run(req: FormRequest): Promise<FormResult>;
@@ -520,6 +529,29 @@ export function groundOfForm(g: VoxelGrid, palette: Record<string, PaletteEntry>
   if (withCellar?.cellar) return withCellar;
   const without = bodyGround(g, palette, vpt, base);
   return { floor: without.floor, block: without.block, levels: without.levels };
+}
+
+/** The base of a complex's form (T612, T635): its underground, as its builder says it. */
+const complexBase = (r: FormResult): number => r.complex?.under?.base ?? r.underpass?.base ?? 0;
+
+/** The seams of an underground the next block feeds (T613), if any: reached as the ground is. */
+function fedOf(q: FormRequest, r: FormResult, base: number): ReadonlyArray<readonly [number, number, number]> | undefined {
+  const fed = q.complex && base ? (r.complex?.under?.fed ?? r.underpass?.fed) : undefined;
+  return fed?.length ? fed : undefined;
+}
+
+/**
+ * The ground of a complex's form as `Forms` reads it (T658), for whoever made the form to make it too: a world's thread of forms, so that a
+ * block (36 M voxels, 0.6 s) does not stop the world's own thread when it arrives. Undefined for any other form: its base is its model's
+ * entry's, which only `Forms` reads.
+ */
+export function complexGround(q: FormRequest, r: FormResult): MadeGround | undefined {
+  if (!q.complex) return undefined;
+  const sunk = complexBase(r);
+  const base = sunk < r.grid.Z ? sunk : 0;
+  const foot = bodyFoot(r.grid, r.palette, q.vpt, base);
+  const g = groundOfForm(r.grid, r.palette, q.vpt, base, fedOf(q, r, base));
+  return { vpt: q.vpt, base, foot, floor: g.floor, block: g.block, levels: g.levels, ...(g.hole ? { hole: g.hole } : {}) };
 }
 
 /** The floor of a voxel column nearest to a height (voxels): the one a body at that height stands on (T53b). */
@@ -1577,14 +1609,16 @@ export class Forms {
         form.result = result;
         // Under the ground (T52b): its lowest voxels, if the grid has room for them and for something above.
         // A hull (T439): its waterline, if it has no cellar. A complex (T612): its underground, as its builder says it.
-        const sunk = req.complex ? (result.complex?.under?.base ?? result.underpass?.base ?? 0) : under || waterlineOf(req.xml);
+        const sunk = req.complex ? complexBase(result) : under || waterlineOf(req.xml);
         const base = sunk < result.grid.Z ? sunk : 0;
         form.base = base;
-        form.foot = bodyFoot(result.grid, result.palette, vpt, base);
+        // Made where the complex was made (T658), if it was made for this density and base: the same function, the same arrays.
+        const made = result.ground && result.ground.vpt === vpt && result.ground.base === base ? result.ground : undefined;
+        form.foot = made?.foot ?? bodyFoot(result.grid, result.palette, vpt, base);
         form.footless = !form.foot.includes(1);
+        if (made) Object.assign(form, { floor: made.floor, block: made.block, levels: made.levels, ...(made.hole ? { hole: made.hole } : {}) });
         // The rule by network (T613): an underground's seams the next block feeds are reached as the ground is, as its proof found them.
-        const fed = req.complex && base ? (result.complex?.under?.fed ?? result.underpass?.fed) : undefined;
-        Object.assign(form, groundOfForm(result.grid, result.palette, vpt, base, fed?.length ? fed : undefined));
+        else Object.assign(form, groundOfForm(result.grid, result.palette, vpt, base, fedOf(req, result, base)));
         form.reach = Math.hypot(result.grid.X, result.grid.Y) / 2 / vpt;
         form.status = 'ready';
         this.version++;
