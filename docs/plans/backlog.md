@@ -8181,3 +8181,11 @@ Nota (D/T521): A7, l'assistente coi crediti del sito sulla chiave del server con
 - Browser: sì, sulla copia: il centro con le strutture giuste (o il perché non si può senza chiamate), qualche minuto di gioco senza scatti, screenshot.
 - Quando è fatto: le tre cause con la prova, correzioni e test, comando di riparazione nell'esito; «sicurezza: nessuna superficie nuova» o le voci.
 - Dipende da: —
+
+### T657 · Integrare T656 (conflitto in docs/architettura/multigiocatore.md) — `da fare`
+- Pipeline: claude · sforzo high · stima 3% · approvato · priorità 0
+- Step: —
+- Contesto: `integra T656` (2/12 15:22 CET) si ferma su un conflitto in `docs/architettura/multigiocatore.md` col base, dove nel frattempo è entrato T654 (arredo dei complessi a passi). Entrambi hanno preso **ADR-0337** e **kernel 0.13.21**. Nasce da T656 e T654: `dossier T656`, `traccia T656`, `dossier T654`.
+- Cosa fare: nel worktree `git merge task/T656`; risolvere `docs/architettura/multigiocatore.md` tenendo entrambe le aggiunte; rinumerare l'ADR di T656 al primo libero (0338 se libero) con i suoi rimandi in `AGENTS.md`, documenti, glossario e codice; portare il kernel a **0.13.22** (`src/kernel/version.ts`, `package.json`, seme, uguali); controllare che il riordino di `missing()`, `SessionServer.stalled` e le righe della console di T656 convivano con l'arredo a passi di T654 (stesso processo del mondo). Suite intera (`node node_modules/vitest/vitest.mjs run`, coi turni) e typecheck verdi, poi commit.
+- Quando è fatto: merge committato su `task/T657`, nessun ADR doppio, kernel 0.13.22, suite intera e typecheck verdi; nell'esito «sicurezza: …».
+- Dipende da: —
