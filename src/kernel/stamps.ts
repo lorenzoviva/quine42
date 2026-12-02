@@ -123,6 +123,19 @@ export function stampGround(palette: Record<string, TerrainDef>): StampGround {
 /** The ground of the seed's base codes, for a stamp run without a layout. */
 const BASE_GROUND: StampGround = { walked: 'gpsnfdmz', swum: 'wo', deep: 'o' };
 
+/** The longer side, walls included, under which a building is a small house's (`lotsOf`: class `building`, at most 4 × 4). */
+export const SMALL_LOT = 5;
+/** The least side, walls included, of a building that holds a Large structure at 16 voxels a tile (6.25 tiles; ADR-0211: the seed's of 7 × 7). */
+export const LARGE_LOT = 7;
+
+/**
+ * A building of a structure's class (`SMALL_LOT` or more on its longer side) that does not hold a Large at 16 (T651, ADR-0334): neither a
+ * small house nor a structure's lot. On it a structure the Cartographer asks smaller stays Medium, 2.5 tiles, half its lot (`claimSizes` cannot
+ * raise it), beside the world's common houses drawn Large: the toy houses of neapolis's centre, from an environment of its Genesis with houses
+ * of 5 × 5.
+ */
+export const oddLot = (w: number, h: number): boolean => Math.max(w, h) >= SMALL_LOT && Math.min(w, h) < LARGE_LOT;
+
 /**
  * The size of the structure the lot of each shape holds at `STRUCTURE_VPT` (T407): the tiles of that size (`tilesOf`) fit in the lot,
  * walls included, both ways; a structure the Cartographer asks larger goes down to it (`claimSizes`). `building`: lots under 5 tiles, the

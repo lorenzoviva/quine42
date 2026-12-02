@@ -15,6 +15,7 @@ import type { TerrainDef } from './types';
 import { procedural, sculpt, STRUCTURE_SEEDS, type SculptorAiModels, type SculptRequest, type SculptResult } from './agents/sculptor';
 import { cellarFor, commonHouseModel, GENERIC, hasCellar, modelSize } from './modeldirector';
 import { cellarOf } from './forms';
+import { LARGE_LOT, SMALL_LOT } from './stamps';
 import { readStrata, sampleLotStrata, strataDepthOf, type LotStratum } from './strata';
 import { sculptPlan } from './coefficients';
 import { classOf, growsByRules, isFortified, SIZE_TIERS, sizeOf, sizeRank, STRUCTURE_VPT, TILE, tilesOf, type SizeTier } from '../mj/classes';
@@ -51,10 +52,9 @@ export const beforeTag = (mode: RegenMode): string => (mode === 'modelli' ? BEFO
 export const REGEN_MODEL = 'claude-opus-5-5';
 export const REGEN_EFFORT = 'low';
 
-/** The least side of a lot of a structure (`lotsOf`: smaller is a small building's). */
-const STRUCTURE_LOT = 5;
-/** The side of the least lot that holds a Large structure at 16 voxels a tile (6.25 tiles; ADR-0211: the houses of the seed of 7 × 7). */
-const LEAST_LOT = 7;
+/** The least side of a lot of a structure (`lotsOf`: smaller is a small building's), and of the least lot that holds a Large at 16 (`stamps.ts`). */
+const STRUCTURE_LOT = SMALL_LOT;
+const LEAST_LOT = LARGE_LOT;
 /** How much a lot of before grows to hold at 16 what it held at 20 (ADR-0209: the same voxels, TILE / STRUCTURE_VPT more tiles). */
 const GROW = TILE / STRUCTURE_VPT;
 
@@ -558,7 +558,8 @@ async function recutStep(k: Kernel, e: EnvironmentRedo, all: readonly PlannedPla
     const r = await recutEnvironment(k.council, { id: e.id, def, palette: k.palette, need: e.need ?? LEAST_LOT, least: LEAST_LOT, small: STRUCTURE_LOT, places: told, ...(feedback ? { feedback } : {}) });
     const program = r.program ? repairProgram(r.program, []) : null;
     const errs = !program ? [r.error ?? 'programma mancante o incomprensibile'] : k.validator.validateLayout(e.id, { ...def, program }, k.palette, k.sampleDrafts(), k.strata);
-    const faults = program && !errs.length ? recutFaults(k, places, program, targets) : [];
+    // A program that runs but draws buildings neither a small house's nor a Large's (T651) is also told what its places would miss.
+    const faults = program && errs.every((x) => /edifici di .* caselle: un edificio è una casetta/.test(x)) ? recutFaults(k, places, program, targets) : [];
     if (program && !errs.length && !faults.length) {
       const why = k.setEnvironmentProgram(e.id, program, `rigenerazione: l'ambiente ${e.id} per le strutture a 16 (riscritto dal Cartografo)`);
       if (why) return `l'ambiente ${e.id} non si scrive: ${why}`;

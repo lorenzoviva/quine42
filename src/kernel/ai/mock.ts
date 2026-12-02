@@ -550,12 +550,12 @@ export class MockAiModels implements AiModels, DecisionModels {
                 name: 'Hangar di attracco',
                 description: 'piastre di attracco, paratie aperte e corsie di manovra',
                 type: 'mixed',
+                // The docking plates inside one hangar that holds a Large (7 × 7 with its walls, T653): plates scattered on the deck would be
+                // floors, lots of 7 × 3 or 4 × 6 that `validateLayout` refuses (ADR-0334).
                 program_json: JSON.stringify({
-                  type: 'sequence',
-                  children: [
-                    { type: 'prl', rules: [{ in: 'p', out: 'u', p: 0.4 }] },
-                    { type: 'one', rules: [{ in: '[pu][pu][pu][pu][pu]/[pu][pu][pu][pu][pu]/[pu][pu][pu][pu][pu]/[pu][pu][pu][pu][pu]/[pu][pu][pu][pu][pu]', out: '*****/*aaa*/*afa*/*ada*/*****' }], steps: 1 },
-                  ],
+                  type: 'one',
+                  rules: [{ in: 'ppppppppp/ppppppppp/ppppppppp/ppppppppp/ppppppppp/ppppppppp/ppppppppp/ppppppppp/ppppppppp', out: '*********/*aaaaaaa*/*auuuuua*/*auuuuua*/*auuuuua*/*auuuuua*/*auuuuua*/*aaadaaa*/*********' }],
+                  steps: 1,
                 }),
               },
               {
@@ -851,7 +851,8 @@ export class MockAiModels implements AiModels, DecisionModels {
           description: elves ? 'alberi altissimi e argentei, case sugli alberi, sentieri di luce' : t,
           type: 'outdoor',
           ...(airless ? { air: false } : {}),
-          program_json: JSON.stringify({ type: 'sequence', children: [{ type: 'prl', rules: [{ in: 'g', out: 'E', p: 0.3 }] }, { type: 'stamp', shape: 'tower', codes: { wall: 'E' } }] }),
+          // The tower with the world's walls (T651): one walled with trees, a vegetation, is no wall, and its lot of 5 × 6 holds no Large.
+          program_json: JSON.stringify({ type: 'sequence', children: [{ type: 'prl', rules: [{ in: 'g', out: 'E', p: 0.3 }] }, { type: 'stamp', shape: 'tower' }] }),
           new_terrains: [{ code: 'E', name: elves ? 'albero argenteo' : 'pietra strana', color: '#c8d8e8', layer: 'vegetation', solid: true, description: 'alberi dalla corteccia d\'argento' }],
           region: { name: elves ? 'Bosco degli Elfi' : t.slice(0, 30), description: 'dove la luce cade a fili', direction: 'north-east', distance: 4, radius: 1 },
         };
