@@ -88,6 +88,7 @@ export const INTERNAL_NAMES: readonly NameDomain[] = [
       messaggio: 'message', bisogni: 'needs', crea_oggetto: 'create_item', consuma: 'consume', distruggi: 'destroy', apri: 'open',
       contenitore: 'container', terreno: 'terrain', rilievo: 'relief', fuoco: 'fire', luce: 'light', scudo: 'shield', spingi: 'push',
       evoca: 'summon', legame: 'bond', ricordo: 'memory', nascita: 'birth', stato: 'state', togli_stato: 'remove_state', fatti_portare: 'carry',
+      impresa: 'venture',
     },
     note: '`carry` (T511, ADR-0298: chi agisce è portato da ciò su cui agisce) nasce inglese; `fatti_portare` è solo la parola del concetto, nessun universo l’ha scritta',
   }),
@@ -102,7 +103,7 @@ export const INTERNAL_NAMES: readonly NameDomain[] = [
     names: {
       tipo: 'type', fame: 'hunger', sete: 'thirst', energia: 'energy', salute: 'health', oggetto: 'item', quantita: 'quantity', capienza: 'capacity',
       bottino: 'loot', a: 'to', da: 'from', raggio: 'radius', durata: 'duration', forza: 'force', modulo: 'module', legame: 'bond', testo: 'text',
-      peso: 'weight', nome: 'name', velocita: 'speed', luce: 'light',
+      peso: 'weight', nome: 'name', velocita: 'speed', luce: 'light', azione: 'action',
     },
     note: 'i nomi dei bisogni sono già inglesi nel componente `needs`: l’effetto prende gli stessi',
   }),
@@ -904,6 +905,7 @@ export const INTERNAL_NAMES: readonly NameDomain[] = [
     names: {
       nessuno: 'none', oggetti: 'items', abitante: 'inhabitant', cosa: 'thing', meccanica: 'mechanic', runa: 'rune', oggetto: 'item', personaggio: 'character',
       ambiente: 'environment', regola: 'rule', riscolpisci: 'resculpt', musica: 'music', direttiva: 'directive', individuo: 'individual',
+      impresa: 'venture',
     },
     note: '`oggetto` del Referente è uno strumento (`item`, come lo crea la Fucina), `cosa` una cosa del mondo (`object` per la Fucina)',
   }),

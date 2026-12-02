@@ -1868,6 +1868,20 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Da non usare**: `routine` (per il programma: la routine è il testo di oggi), `script`, `job`
 - **Fermo**: `jobs` nei manifest, `giornata`, `nomi`, `posto`, i componenti `job`, `work`, `load` (`mestiere`, `lavoro`, `carico` fino al contratto 0.4).
 
+### Direttore dei mestieri
+- **Inglese**: `JobDirector`, `job.program`, `writeJobProgram`, `MAX_WRITTEN_JOBS`
+- **Definizione**: la parte dell'NPC che, quando un individuo ha un mestiere senza programma, mette il mestiere in coda e ne chiede al Narratore il programma, uno alla volta, al ritmo della manopola delle vite, al più 40 nella vita di un universo; il programma, controllato come quelli del seme, va in un modulo `data` suo (`modules/job.<id>/`, `origin: job.program`) (T245g, ADR-0339).
+- **Dove vive**: `src/kernel/npc/jobDirector.ts`, `src/kernel/agents/minds.ts`
+- **Da non usare**: `ModelDirector` (è dei modelli), `job director` (nei documenti), `coda dei mestieri` per il direttore intero
+- **Fermo**: il compito `job.program`, `origin: "job.program"` nei moduli che scrive.
+
+### Altro nome di un mestiere
+- **Inglese**: `JobAlias`, `readJobAlias`, `same_as`
+- **Definizione**: un mestiere che il Narratore dice essere un programma che c'è già sotto un'altra parola («bracciantessa» è il contadino): sta in un modulo `data` suo, `jobs: [{ id, names, same_as }]`, e le sue parole si aggiungono ai `names` di quel programma senza toccarne il modulo (T245g, ADR-0339).
+- **Dove vive**: `src/kernel/npc/jobs.ts`, `src/kernel/npc/trades.ts`
+- **Da non usare**: `sinonimo` (è del glossario), `alias` (nei documenti)
+- **Fermo**: `same_as` nei manifest.
+
 ### Comportamento
 - **Inglese**: `JOB_BEHAVIOURS`, `JobBehaviour`
 - **Definizione**: uno dei compiti di un elenco chiuso (`go`, `transform`, `gather`, `carry`, `produce`, `use`…; T307b) che `sys.work` sa fare e che cambia il mondo davvero (T245b, ADR-0140).
@@ -1895,6 +1909,13 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Dove vive**: `src/kernel/npc/ventures.ts`, `src/kernel/npc/worksites.ts`
 - **Da non usare**: `squadra` da sola dove si confonde con quella del Concilio nello studio, `team` (nei documenti), `gruppo`, `ciurma`
 - **Fermo**: `squadra`, `ruolo`, `ruoli` in `world/ventures.json`.
+
+### Piano di un'impresa
+- **Inglese**: `VenturePlan`, `validateVenturePlan`, `venture.plan`, `VenturePlans`
+- **Definizione**: ciò che il Narratore scrive di un'impresa che nasce da una trama, dal Referente o da un'azione del viandante: titolo, tipo, se fa un edificio nuovo, le fasi con i materiali che i mestieri del mondo portano e le ore di lavoro, i ruoli; il kernel lo controlla, lo rimanda una volta col motivo e dice dove sta e chi ci lavora (T245g, ADR-0339). Con l'effetto `venture` (`impresa`) un viandante la propone, la ferma (`halted`) o la fa riprendere.
+- **Dove vive**: `src/kernel/npc/ventures.ts`, `src/kernel/npc/ventureplans.ts`, `src/kernel/agents/minds.ts`
+- **Da non usare**: `progetto` (è un documento), `piano` da solo (è il piano di un luogo)
+- **Fermo**: il compito `venture.plan`, l'effetto `venture` con `action` `start | stop | resume`, `halted` e i valori `trama:<id>`, `referente`, `azione` di `born_from`.
 
 ### Stadio di un edificio
 - **Inglese**: `stageGrid`, `stageHeights`, `stagedBody`, `stadio`

@@ -773,6 +773,11 @@ export class MockAiModels implements AiModels, DecisionModels {
                     : 'all';
           return { reply: 'La scrivo fra le direttive.', task: 'directive', section, request: t.replace(/^.*?(direttiva|d'ora in (poi|avanti)|da ora in poi)\s*:?\s*/i, '') || t };
         }
+        // A work of many (T245g): «fate costruire…», «organizzate una festa», in the place named after «a».
+        if (/\bfate (costruire|lavorare)|\borganizzate\b|lavoro di molti|un'impresa/i.test(t)) {
+          const target = /\b(?:a|ad|in|nel|nella)\s+«?(\p{Lu}[^«»,.;]*?)»?\s*(?:[,.;]|$)/u.exec(t)?.[1]?.trim();
+          return { reply: 'Lo dico al Narratore: la gente ci metterà mano.', task: 'venture', request: t, ...(target ? { target } : {}) };
+        }
         if (/riscolp/i.test(t)) return { reply: 'Lo dico allo Scultore.', task: 'resculpt', target: t.replace(/.*riscolpisci\s+(il |la |lo |l')?/i, '').split(' ')[0], request: t };
         if (/\brun[ae]\b/i.test(t)) return { reply: 'Eccole.', task: 'rune', runes: [t.replace(/.*\brun[ae]\s+/i, '')] };
         if (/musica|brano|canzone|melodia/i.test(t)) return { reply: 'Lo porto al Musicista.', task: 'music', request: t };
@@ -817,6 +822,54 @@ export class MockAiModels implements AiModels, DecisionModels {
           memory_a: `ha chiesto a ${d.b?.name} del rumore di notte`,
           memory_b: `${d.a?.name} ha fatto domande sul rumore di notte`,
         };
+      case 'job.program': {
+        // T245g: another name of a program whose word shares its first letters, else a plain day at the work; «storto» is wrong once.
+        const trade = String(d.trade ?? 'mestiere');
+        const programs: Array<{ id: string; names: string[] }> = (d.programs ?? []).map((l: string) => {
+          const [id, names] = String(l).split(' — ');
+          return { id, names: (names ?? '').split(', ') };
+        });
+        const stem = trade.slice(0, 6);
+        const same = stem.length >= 5 ? programs.find((p) => p.names.some((n) => n.startsWith(stem))) : undefined;
+        if (same) return { same_as: same.id, names: [trade] };
+        const id = trade.normalize('NFD').replace(/[^a-z]+/gi, '-').replace(/^-|-$/g, '').toLowerCase().slice(0, 30) || 'trade';
+        if (/storto/.test(trade) && !d.feedback) return { id, names: [trade], day: { morning: [{ does: 'fly', where: 'moon' }], day: [], evening: [], night: [] } };
+        return {
+          id,
+          names: [trade],
+          day: {
+            morning: [{ does: 'go', where: 'work' }, { does: 'wait', duration: 60, pose: 'work', says: 'Al lavoro, che il giorno è corto.' }],
+            day: [{ does: 'wait', duration: 120, pose: 'work' }],
+            evening: [{ does: 'go', where: 'square' }, { does: 'chat' }],
+            night: [{ does: 'go', where: 'home' }, { does: 'rest', pose: 'sleep' }],
+          },
+        };
+      }
+      case 'venture.plan': {
+        // T245g: nothing to do when the reason says so; a building when it speaks of building, else a feast; the first material the trades bring.
+        const reason = String(d.reason ?? '');
+        if (/\bnient[ei]\b|nessun lavoro/i.test(reason)) return { none: true };
+        const place = String(d.place ?? 'il paese');
+        const material = String((d.materials ?? [])[0] ?? '').split(' — ')[0];
+        const job = String((d.jobs ?? [])[0] ?? '').split(' — ')[0] || 'any';
+        const mats = (n: number) => (material ? [{ item: material, count: n }] : []);
+        if (/costru|casa|ponte|pozzo|edific|mura/i.test(reason)) {
+          return {
+            title: `La casa nuova di ${place}`,
+            type: 'construction',
+            building: true,
+            concept: 'una casa di legno',
+            phases: [{ name: 'fondamenta', materials: mats(3), hours: 8 }, { name: 'muri', materials: mats(4), hours: 16 }, { name: 'tetto', materials: mats(2), hours: 8 }],
+            roles: [{ role: 'capomastro', job, count: 1 }, { role: 'manovale', job: 'any', count: 2 }],
+          };
+        }
+        return {
+          title: `La festa di ${place}`,
+          type: 'feast',
+          phases: [{ name: 'preparativi', materials: mats(2), hours: 6 }, { name: 'la festa', hours: 4 }],
+          roles: [{ role: 'cuoco', job, count: 1 }, { role: 'aiutante', job: 'any', count: 2 }],
+        };
+      }
       case 'plot.weave': {
         const names = [...String(d.society ?? '').split('Nominate')[0].matchAll(/^- ([^,]+),/gm)].map((m) => m[1]);
         const [x, y, z] = [names[0], names[1] ?? names[0], names[2] ?? names[0]];

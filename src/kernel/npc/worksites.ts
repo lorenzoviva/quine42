@@ -17,7 +17,7 @@ import { matchJob } from './jobs';
 import type { People } from './people';
 import { readPeople } from './society';
 import type { Trades } from './trades';
-import { addWork, bring, fillTeam, HARVEST_DAY, HARVEST_DAYS, HARVEST_ROLES, HOUSE_ROLES, housePhases, missingWords, nextStep, openVentures, pruneVentures, readVentures, SITE_REACH, stillNeeded, ventureId, ventureProgress, ventureState, VENTURES_FILE, writeVentures, YEAR_DAYS, type Venture, type VentureCandidate, type VentureStep } from './ventures';
+import { addWork, bring, fillTeam, MAX_OPEN, HARVEST_DAY, HARVEST_DAYS, HARVEST_ROLES, HOUSE_ROLES, housePhases, missingWords, nextStep, openVentures, pruneVentures, readVentures, SITE_REACH, stillNeeded, ventureId, ventureProgress, ventureState, VENTURES_FILE, writeVentures, YEAR_DAYS, type Venture, type VentureCandidate, type VentureStep } from './ventures';
 
 export class Worksites {
   constructor(
@@ -103,14 +103,32 @@ export class Worksites {
     }
   }
 
-  /** A venture is born: kept, staffed, said in the registry. */
-  private startVenture(v: Venture): void {
-    if (this.ventureList.some((o) => o.id === v.id) || openVentures(this.ventureList).length >= 12) return;
+  /** A venture is born: kept, staffed, said in the registry. Whether it was (not twice, never past `MAX_OPEN`). */
+  startVenture(v: Venture): boolean {
+    if (this.ventureList.some((o) => o.id === v.id) || openVentures(this.ventureList).length >= MAX_OPEN) return false;
     this.ventureList = pruneVentures([...this.ventureList, v]);
     this.touchVentures();
     this.staffVentures(v);
     this.syncVenturePlan(v);
     this.host.council.say('kernel', 'info', `nasce un'impresa: «${v.title}» (${v.type}, ${v.phases.map((f) => f.name).join(' → ')}), squadra di ${v.team.length}`, undefined, 'impresa.nasce');
+    return true;
+  }
+
+  /**
+   * A wanderer stops a venture near them, or has it go on (T245g, the effect `venture`): the nearest open one within 6 tiles. The kernel
+   * writes the file; the wanderer only acted in the world (rule 8b). The venture, or undefined when none is near.
+   */
+  haltNear(p: { x: number; y: number }, halt: boolean): Venture | undefined {
+    const v = openVentures(this.ventureList)
+      .map((o) => ({ o, d: Math.hypot(o.spot.x - p.x, o.spot.y - p.y) }))
+      .filter((x) => x.d <= 6)
+      .sort((a, b) => a.d - b.d)[0]?.o;
+    if (!v || !!v.halted === halt) return v;
+    if (halt) v.halted = true;
+    else delete v.halted;
+    this.touchVentures();
+    this.host.council.say('kernel', 'info', `«${v.title}»: ${halt ? 'si ferma, per mano di un viandante' : 'riprende'}`, undefined, 'impresa.ferma');
+    return v;
   }
 
   /** A building fell (T245d): its rebuilding, on its lot, with the same model and seed. */
@@ -159,7 +177,7 @@ export class Worksites {
    * Free ground for a new house in a planned place (rule 10): a box of free ground tiles off the paths and the lots, whose taking keeps
    * every gate and every door joined to the rest. The first from a start that the seed gives, always the same for the same place.
    */
-  private freeArea(ch: NpcPlace, side: number): { x0: number; y0: number; x1: number; y1: number } | undefined {
+  freeArea(ch: NpcPlace, side: number): { x0: number; y0: number; x1: number; y1: number } | undefined {
     const S = this.host.config.chunkSize;
     const path = this.host.pathCode();
     const lotBox = (c: number, r: number) => ch.lots.some((b) => c >= b.x0 - 1 && c <= b.x1 + 1 && r >= b.y0 - 1 && r <= b.y1 + 1);
@@ -488,7 +506,7 @@ export class Worksites {
       const fields = {
             title: near.title,
             phase: pr.finita ? 'finita' : `${near.phases[pr.fase].name} (${pr.fase + 1} di ${near.phases.length})`,
-            state: near.state === 'waiting' ? 'aspetta il materiale' : near.state === 'stopped' ? 'ferma: nessuno ci lavora' : italianName('imprese', near.state),
+            state: near.state === 'waiting' ? 'aspetta il materiale' : near.state === 'stopped' ? (near.halted ? 'ferma' : 'ferma: nessuno ci lavora') : italianName('imprese', near.state),
             missing: missingWords(near, name),
             team: near.team.map((m) => `${m.name} (${m.role})`).join(', ') || 'nessuno',
           };

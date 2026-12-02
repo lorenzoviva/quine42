@@ -141,6 +141,9 @@ export const CENSUS: Array<{ compito: string; agente: string; modo: 'diretta' | 
   { compito: 'npc.reply', agente: 'narrator', modo: 'diretta', coefficiente: 'words', nota: "quando il viandante parla; con l'Attore acceso la fa l'Attore" },
   { compito: 'npc.dialogue', agente: 'narrator', modo: 'diretta', coefficiente: 'dialogues', nota: "con l'Attore acceso la fa l'Attore" },
   { compito: 'plot.weave', agente: 'narrator', modo: 'diretta', coefficiente: 'plots' },
+  // T245g (ADR-0339): the Narrator writes for the lives of the people, at the knob `lives` (0, Cronaca: only the seed's programs and the kernel's ventures).
+  { compito: 'job.program', agente: 'narrator', modo: 'diretta', coefficiente: 'lives', nota: 'una volta per mestiere senza programma, una alla volta (il direttore dei mestieri), al più 40 nella vita di un universo; a 0 solo i programmi del seme' },
+  { compito: 'venture.plan', agente: 'narrator', modo: 'diretta', coefficiente: 'lives', nota: "un'impresa da una trama ogni tre giorni del mondo al più, e quelle che chiedono il master o un'azione; a 0 solo le imprese delle regole del kernel" },
   { compito: 'text.examine', agente: 'narrator', modo: 'diretta', coefficiente: 'looks', nota: '«Esamina»' },
   { compito: 'text.read', agente: 'narrator', modo: 'diretta', coefficiente: 'looks', nota: '«Leggi»' },
   { compito: 'referente.coordinate', agente: 'liaison', modo: 'diretta', coefficiente: 'studio', nota: 'nella corona' },
@@ -259,6 +262,12 @@ export const interiorGap = (c: number): number => (c <= 0 ? Infinity : Math.roun
 /** Seconds of pause after a model, for the coefficient of models (Infinity at 0: generic models only). */
 export const modelGap = (c: number): number => (c <= 0 ? Infinity : Math.round(60 * (1 / c - 1)));
 
+/**
+ * The programs of the trades the Narrator writes in the first hour of a world at the knob's 1 (T245g): one every `JOB_GAP` seconds at most;
+ * after it almost none (a cost once per universe, at most `MAX_WRITTEN_JOBS` in its life). The estimate counts the first hour.
+ */
+export const JOBS_FIRST_HOUR = 20;
+
 // The estimate of an hour of play: what a wanderer usually does in an hour, and what a call usually weighs. They are
 // assumptions, said as such on the screen; the usage log (`kernel.usage`) says what was really spent. The places, the things on their ground,
 // the people and the structures (T488, ADR-0245) are what the walk of the first run of the beta asked for with the reach: its path walked
@@ -332,6 +341,13 @@ export const CALL_TOKENS: Record<string, CallTokens> = {
   'npc.reply': { prompt: 7358, prefix: 5762, output: 842, measured: true },
   'npc.sheet': { prompt: 7131, prefix: 5941, output: 1786, measured: true },
   'plot.weave': { prompt: 8714, prefix: 5941, output: 500 },
+  /**
+   * T245g, measured on a copy of valmora with real calls on the direct route to Anthropic (`lab/scripts/mestieri-narratore.ts`, Haiku 5.5 for
+   * Flash-Lite, 02/12, `lab/banco/mestieri-narratore/misura.md`): 6 programs of 4 trades and 2 ventures. The role, the principles and the
+   * bible are the prefix the cache served; the lists of the terrains, the items (most of it) and the programs the rest. Tokens of Claude.
+   */
+  'job.program': { prompt: 18500, prefix: 11800, output: 1800, measured: true },
+  'venture.plan': { prompt: 13400, prefix: 11800, output: 900, measured: true },
   'action.judge': { prompt: 8632, prefix: 6179, output: 756, measured: true },
   'text.examine': { prompt: 7380, prefix: 6124, output: 500 },
   'model.sculpt': { prompt: 8997, prefix: 4678, output: 1900, measured: true },
@@ -569,8 +585,11 @@ export function hourlyEstimate(ai: AiConfig, date?: string, opts: { decisions?: 
     const guards = H.parole * c.words + H.azioni * c.actions;
     add('Guardie sul testo del viandante (Jev, ritenzione zero)', 'diretta', guards, guards * (costOf(JEV_MODEL, GUARD_WEIGHT, date) ?? 0));
   }
-  // The lives of the people (T245a): their tasks come with T245g-T245i; until then a row with no call, whatever the knob says.
-  add(COEFFICIENT_INFO.lives.nome, 'diretta', 0, 0);
+  // The lives of the people (T245g): the programs of the trades the first hour (20 at the knob's 1, then almost none: a cost once per universe)
+  // and a venture from a plot every three days of the world, sent back once in three. The choices and the lives (T245h, T245i) come after.
+  const jobs = c.lives > 0 ? JOBS_FIRST_HOUR * c.lives * 1.5 : 0;
+  const ventures = c.lives > 0 ? (H.giorni / stretch(3, c.lives)) * 1.3 : 0;
+  add(COEFFICIENT_INFO.lives.nome, 'diretta', jobs + ventures, text(jobs, 'job.program') + text(ventures, 'venture.plan'));
   return { righe: rows, chiamate: Math.round(rows.reduce((s, r) => s + r.chiamate, 0)), dollari: rows.reduce((s, r) => s + r.dollari, 0) };
 }
 

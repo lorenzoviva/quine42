@@ -71,6 +71,7 @@ export const EFFECT_SCHEMA: Schema = {
     loot: { type: 'STRING' },
     height: { type: 'NUMBER', description: 'carry: how high on the thing the wanderer stays, in tiles over its feet (0-4: 1 on a back or a cart, 2 hanging under something that flies)' },
     leave: { type: 'STRING', description: 'carry: the words to get off, as a menu entry in the language of the world (e.g. «Scendi dal carro»)' },
+    action: { type: 'STRING', enum: ['start', 'stop', 'resume'], description: 'venture: start a work of many here, or stop or resume the one nearby' },
   },
   required: ['type'],
 };
@@ -107,6 +108,7 @@ export const EFFECTS_GUIDE = [
   'state {name, speed, weight, light, climb, duration}: a condition of the wanderer that makes a new mechanic possible (on horseback: speed 1.8; with the backpack: weight 15; with the torch: light 5; roped up, a sure grip: climb 12, and the wanderer climbs a cliff beside them up to three tiles high; duration in seconds, 0 = until it is removed)',
   'remove_state {name}: a condition ends (getting off the horse, putting down the backpack)',
   'carry {height, leave}: the wanderer gets on, holds on to or hangs from the thing (or creature) and goes wherever it goes, turning with it, until they get off (the menu always lets them, with «leave», the words to get off in the language of the world); height in tiles over its feet (0-4); only where it makes sense that the thing carries a person',
+  'venture {action, text}: a work of many people of the place (a feast to prepare, a well to dig, a search, a house for someone): start proposes one, what for in "text", and the people decide its phases; stop and resume the one nearby (a site, a feast being prepared)',
   'ONLY ON A PERSON — bond {bond}: what they become to the wanderer, a word of the world (amico, innamorata, moglie, marito, nemico…); memory {text, weight 1-3}: what they will remember; birth {name}: a child is born (only between spouses, and only if the person wants it)',
 ].join('\n');
 

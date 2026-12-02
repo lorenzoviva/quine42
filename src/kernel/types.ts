@@ -296,9 +296,12 @@ export type Effect =
   | { type: 'remove_state'; name: string }
   // Carried (T511, ADR-0298): the wanderer acting goes with what they act on (they climb on it, hang from it, ride it) until they get off;
   // `height` over its feet (tiles, 0-4, 1 if not said), `leave` the words of the world to get off (the menu; «Scendi» if not said).
-  | { type: 'carry'; height?: number; leave?: string };
+  | { type: 'carry'; height?: number; leave?: string }
+  // A work of many (T245g): `start` asks the Narrator for one where the wanderer is (what for, in `text`), `stop` and `resume` the nearest
+  // one. The kernel's, never core.effects': the venture is a file of the world only the kernel writes (rule 8b).
+  | { type: 'venture'; action: 'start' | 'stop' | 'resume'; text?: string };
 
-export const EFFECT_TYPES = ['message', 'needs', 'create_item', 'consume', 'destroy', 'open', 'container', 'terrain', 'relief', 'fire', 'light', 'shield', 'push', 'summon', 'bond', 'memory', 'birth', 'state', 'remove_state', 'carry'] as const;
+export const EFFECT_TYPES = ['message', 'needs', 'create_item', 'consume', 'destroy', 'open', 'container', 'terrain', 'relief', 'fire', 'light', 'shield', 'push', 'summon', 'bond', 'memory', 'birth', 'state', 'remove_state', 'carry', 'venture'] as const;
 export type EffectType = (typeof EFFECT_TYPES)[number];
 
 /**

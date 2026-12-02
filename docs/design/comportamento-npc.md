@@ -493,7 +493,7 @@ cambia ciò che si vede, la verifica nel browser.
 | **T245d** | Le imprese: `world/imprese.json`, assegnazione, materiali, morte e sostituzione, le imprese dalle regole del kernel (ricostruzione, casa comune, raccolto), `costruisci`, il pannello del cantiere con `W`; test di durata (mesi di orologio, riaperture) | 12 % | T245b | 0.9.0 |
 | **T245e** | L'edificio per stadi: filtro `(griglia, stadio)`, impalcature e picchetti, impronta e pavimenti per stadio, `stadio` nel piano; browser: una casa che sale in quattro fasi | 9 % | T245d | 0.9.0 |
 | **T245f** | Fuori vista: contabilità al cambio di fase, `on_return`, maturazione e stadio al ritorno; sul server dei mondi di molti con due viandanti lontani | 9 % | T245d, T245e | 0.9.0 o 1.0.0 |
-| **T245g** | Il Narratore scrive: `job.program` con `JobDirector` e validatore, `impresa.plan` dalle trame e dal Referente, effetto `impresa`, `CENSUS`, mock, registro; i costi misurati su un universo | 10 % | T245c, T245d | 1.0.0 |
+| **T245g** | Il Narratore scrive: `job.program` con `JobDirector` e validatore, `impresa.plan` dalle trame e dal Referente, effetto `impresa`, `CENSUS`, mock, registro; i costi misurati su un universo (fatto, ADR-0339, sezione 10.6) | 10 % | T245c, T245d | 1.0.0 |
 | **T245h** | I bivi: `npc.decide` con l'Attore o il Narratore, opzioni chiuse, ritmo, chi paga; tratti e opinioni in `people.json` e nella scheda; a grado 0 il seme | 10 % | T245g | 1.0.0 |
 | **T245i** | Vite lunghe: cronaca per righe, `npc.reflect`, `npc.life` con il calendario (nozze, nascite, traslochi, cambio mestiere, morte naturale), vicinato e colleghi derivati dal grafo; un universo di prova fatto invecchiare 90 giorni di mondo | 10 % | T245h | 1.0.0 |
 
@@ -968,6 +968,20 @@ T327 ha seguito la tabella 10.4 riga per riga; dove la proposta non reggeva l'ha
 | Il test sulle importazioni «di chiunque» | `tests/npc-architecture.test.ts` sul **prodotto** (`src/`, `server/`, `site/`, `tools/`); i test e il laboratorio possono aprire l'interno | Sono banchi: provano un pezzo (`addWork`, `findRoute`, lo stato privato di una parte). |
 
 Trovato spostando e lasciato com'era (T327 non cambia comportamento): gli incontri guardano `activity.tipo`, il campo di prima del contratto 0.5 (oggi `kind`): chi dorme saluta ancora chi passa.
+
+### 10.6 Com'è stato fatto T245g (ADR-0339): ciò che è cambiato rispetto al progetto
+
+| Il progetto diceva | È stato fatto |
+|---|---|
+| `impresa.plan`, l'effetto `impresa` | I nomi interni sono inglesi (ADR-0153): `venture.plan`, l'effetto `venture` (`impresa` in italiano, tradotto dalla tabella); l'incarico `venture` del Referente |
+| Il tetto `ai.maxMestieri` in lobby | Un tetto del kernel, `MAX_WRITTEN_JOBS` (40 nella vita di un universo), e il ritmo della manopola `lives` (`stretch(180, lives)` secondi fra due programmi): nessuna regolazione in più, la manopola è già fissa a partita in corso |
+| «bracciante» diventa un nome in più del contadino | Un **altro nome** sta in un modulo suo (`same_as`), mai nel modulo del seme, che `upgradeFromSeed` riporterebbe com'è |
+| La prova a secco nel banco | Non fatta: il controllo per riferimento ferma già i terreni e gli oggetti che non ci sono, e un compito che non trova il suo posto si salta. Resta per dopo |
+| Il validatore e il parser delle imprese dentro `ventures.ts`, la facciata che le smista | `validateVenturePlan` in `ventures.ts` (puro); il comportamento in una parte nuova, `npc/ventureplans.ts`, accanto a `jobDirector.ts`; il kernel tocca solo l'effetto (`applyEffects`) e l'incarico del Referente, che chiamano la facciata |
+| `plot.weave` propone l'impresa al posto di una missione | Il Narratore la scrive dopo, da una trama aperta, con il luogo e i mestieri davanti (`venture.plan` col motivo della trama, e `none` se non c'è lavoro comune): `plots.json` non cambia |
+| Imprese del Narratore: 6 l'ora a 0,5, 12 a 1 (tabella 4.2) | Una ogni `stretch(3, lives)` giorni del mondo (la regola di 4.1): 2 l'ora a 1, una a 0,5, più quelle che chiedono il master e i viandanti |
+| Costi stimati (4.1-4.2) | Misurati su valmora (`lab/banco/mestieri-narratore/misura.md`): `job.program` 18 500 token d'ingresso (11 800 dalla cache), 1 800 di risposta, 0,0017 $ su Haiku 5.5; `venture.plan` 13 400 e 900, 0,0014 $. Il prompt pesa più del previsto per l'elenco degli oggetti del registro |
+| I materiali «dal posto dove si trova» | Un materiale di un piano dev'essere un oggetto che **un mestiere del mondo porta** (raccoglie o produce): altrimenti l'impresa aspetterebbe per sempre |
 
 ## Sicurezza
 

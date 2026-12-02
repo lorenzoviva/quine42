@@ -658,7 +658,7 @@ const KERNEL_COMPONENTS = new Set(['pos', 'player', 'carpet', 'hand', 'inventory
 /** What a client may say it holds (T263): the four directions, in the world's terms. */
 const HELD_ACTIONS = new Set(['up', 'down', 'left', 'right']);
 
-const KERNEL_EFFECTS = new Set(['relief', 'bond', 'memory', 'birth', 'carry']);
+const KERNEL_EFFECTS = new Set(['relief', 'bond', 'memory', 'birth', 'carry', 'venture']);
 /**
  * The effects a core.effects without `handles` is trusted with (T260): none since the contract 0.2 (T307a), whose effects have English
  * names that only a core.effects with `handles` knows; one of 0.1 applied the Italian ones, and would miss them all.
@@ -11494,7 +11494,7 @@ export class Kernel {
     const me = this.wandererAt(this.wanderer().id);
     if (!b || !me || to === this.wanderer().id) return [];
     // Carried (T511) only onto what one acts on, never onto another wanderer by «Altro…».
-    let effects = all.filter((e) => !['bond', 'memory', 'birth', 'destroy', 'open', 'container', 'carry'].includes(e.type));
+    let effects = all.filter((e) => !['bond', 'memory', 'birth', 'destroy', 'open', 'container', 'carry', 'venture'].includes(e.type));
     const dropped: string[] = [];
     if (this.godMode(to)) {
       dropped.push(...effects.filter((e) => e.type !== 'message').map((e) => e.type));
@@ -12908,6 +12908,17 @@ export class Kernel {
           return { say: r.say, forged: `L'individuo non entra: ${made.reason}` };
         }
         return { say: r.say, forged: made.text };
+      }
+      case 'venture': {
+        // A work of many the master asks (T245g, `venture.plan`): only the master rewrites the world (rule 8b); the Narrator plans it, the
+        // kernel places it in the place named or the nearest one.
+        if (this.manyPlayers() && !this.isMaster()) return { say: r.say, forged: 'Solo chi guida il mondo mette la gente al lavoro.' };
+        const made = await this.npc.askVenture(req, chi, 'referente', { name: r.target, at: this.wandererAt(this.wanderer().id) ?? this.wandererCarpet() });
+        if (!made.ok) {
+          lacking('invalid', made.reason, 'narrator');
+          return { say: r.say, forged: `Il lavoro non parte: ${made.reason}` };
+        }
+        return { say: r.say, forged: `Nasce «${made.venture.title}»: ${made.venture.phases.map((f) => f.name).join(' → ')}` };
       }
       case 'directive': {
         // The master's directives (T374, ADR-0191): only the master gives them; one that breaks the fourth wall goes back to the
@@ -14799,6 +14810,14 @@ export class Kernel {
       // every carry (`carry`), said when it does not hold. Nothing to act on (a spell in the air), nothing happens.
       if (e.type === 'carry') {
         if (target !== undefined && this.ecs.alive.has(target) && target !== this.wandererEntity) this.carry(this.wandererEntity, target, { lx: 0, ly: 0, lz: e.height ?? 1, leave: e.leave }, true);
+        continue;
+      }
+      // A work of many (T245g): the kernel's, where the wanderer is (or the thing acted on); a new one is said when the Narrator has written it.
+      if (e.type === 'venture') {
+        if (this.mirror) continue;
+        const p = target !== undefined ? this.ecs.get(target, 'pos') : undefined;
+        const where = p ? { x: p.x, y: p.y } : (at ?? this.wandererAt(this.wanderer().id) ?? this.wandererCarpet());
+        out.push(this.npc.ventureEffect(e.action, e.text ?? '', where, this.payerNow()));
         continue;
       }
       if (e.type !== 'relief' && !this.effectHandled(e.type)) {
