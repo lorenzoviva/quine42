@@ -954,7 +954,7 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 
 ### Edificio né casetta né Grande
 - **Inglese**: `oddLot`, `oddBuildings`, `SMALL_LOT`, `LARGE_LOT`
-- **Definizione**: un edificio di un ambiente di 5 o più caselle sul lato lungo, muri compresi, che non regge una Grande a 16 voxel per casella (sotto 7 × 7): né il lotto di una casetta né quello di una struttura. Una struttura chiesta più piccola vi resta Media, una casa in miniatura accanto alle case comuni Grandi; il validatore rifiuta il programma nuovo che ne disegna (T651, ADR-0332).
+- **Definizione**: un edificio di un ambiente di 5 o più caselle sul lato lungo, muri compresi, che non regge una Grande a 16 voxel per casella (sotto 7 × 7): né il lotto di una casetta né quello di una struttura. Una struttura chiesta più piccola vi resta Media, una casa in miniatura accanto alle case comuni Grandi; il validatore rifiuta il programma nuovo che ne disegna (T651, ADR-0333).
 - **Dove vive**: `src/kernel/stamps.ts`, `src/kernel/validator.ts`, `src/kernel/regenerate.ts`, `lab/scripts/edifici-piccoli.ts`
 - **Da non usare**: «lotto strano», «lotto spaiato»
 

@@ -1,4 +1,4 @@
-# ADR-0332 — Gli edifici né casetta né Grande: il validatore li rifiuta, il censimento li misura sul lotto
+# ADR-0333 — Gli edifici né casetta né Grande: il validatore li rifiuta, il censimento li misura sul lotto
 
 Data: 2026-12-02 · Stato: accettato (task T651 del backlog) · Completa: ADR-0219 (la misura della classe), ADR-0289 (le taglie sul lotto), ADR-0209 (le strutture a 16)
 

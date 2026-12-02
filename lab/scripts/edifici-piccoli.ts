@@ -10,7 +10,7 @@
 // T572: a house of a small lot (class `building`, a common house of the lots under 5 or a dwelling by its name) is also **stretta** when its
 // footprint is under the one the Sculptor's checks want (`SMALL_DWELLING`, `smallDwellingFit`), however tall: neapolis's common house
 // sculpted again by the regeneration `a1`, 28 × 22 voxels in its 50 × 50 box; `--ripara` gives it the density that shows that footprint.
-// T651 (ADR-0332): a structure is also **piccola sul lotto** when its footprint is under the threshold of the lot it stands on (a lot of a
+// T651 (ADR-0333): a structure is also **piccola sul lotto** when its footprint is under the threshold of the lot it stands on (a lot of a
 // structure, 5 or more on its longer side), whatever its class says: neapolis's forno of Ortensia, a Medium of 2.3 tiles on the houses of
 // 5 × 5 of its Genesis's «Quartiere dei Condomini», among common houses of 5.9. `--ripara` gives it the density that fills its least lot.
 import { promises as fs } from 'node:fs';

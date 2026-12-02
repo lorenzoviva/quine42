@@ -11,7 +11,7 @@
   **Enorme** (il castello «importante» di prima) per zona di 56 × 56 luoghi (`zoneOf`), una **Gargantuesca** per **reame** di 4 × 4 zone
   (`realmOf`), una per luogo, con il modello migliore dello Scultore, la struttura sul lotto di un blocco di più luoghi (ADR-0206, ADR-0208, `#lotti`); `claimSizes` le adatta al lotto e alla rarità (`rareAllowed`): giù fino a ciò che il lotto regge e, sul lotto che regge la Grande, su fino alla Grande una struttura chiesta più piccola, prima fra le taglie che il mondo ha (ADR-0289: una Media di 2,5 caselle su un lotto di 7 × 8 era una casetta giocattolo accanto alle case comuni Grandi),
   `stato.json → rari` (un `importanti` vecchio è `rari.enorme`).
-- **Gli edifici né casetta né Grande** (ADR-0332, `oddLot`, `SMALL_LOT` 5, `LARGE_LOT` 7 in `src/kernel/stamps.ts`): un edificio di un ambiente è
+- **Gli edifici né casetta né Grande** (ADR-0333, `oddLot`, `SMALL_LOT` 5, `LARGE_LOT` 7 in `src/kernel/stamps.ts`): un edificio di un ambiente è
   una casetta (al più 4 × 4 muri compresi) o regge una Grande a 16 (almeno 7 × 7); fra i due una struttura chiesta Media resta di 2,5
   caselle accanto alle case comuni Grandi (il centro di neapolis rigenerato dal seme). `validateLayout` rifiuta i programmi nuovi che ne
   disegnano, letti dalle regole (`oddBuildings`) e dagli abbozzi di prova; `lab/scripts/edifici-piccoli.ts` misura le strutture sul loro

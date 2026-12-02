@@ -678,7 +678,7 @@ export class Validator {
         const needed = Math.min(cells * 0.25, open(draft) * 0.5);
         if (open(r.grid) < needed) errors.push(`${id}: lascia troppo poco spazio calpestabile`);
         if (r.steps >= 4000) errors.push(`${id}: non termina (troppi passi): usa "steps"`);
-        // A building neither a small house's nor one that holds a Large at 16 (T651, ADR-0332): a structure on it stays a toy house among the
+        // A building neither a small house's nor one that holds a Large at 16 (T651, ADR-0333): a structure on it stays a toy house among the
         // common houses. The way the toy houses came back a third time: neapolis's Genesis wrote its houses of 5 × 5.
         for (const l of r.lots) {
           const w = l.x1 - l.x0 + 1, h = l.y1 - l.y0 + 1;

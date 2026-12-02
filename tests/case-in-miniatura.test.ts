@@ -8,7 +8,7 @@ import type { ChunkPlan } from '../src/kernel/agents/cartography';
 import { oddBuildings } from '../src/kernel/validator';
 import { boot } from './world';
 
-// T651 (ADR-0332): the toy houses came back a third time, in neapolis's centre after its regeneration from the seed. Not from the Sculptor's
+// T651 (ADR-0333): the toy houses came back a third time, in neapolis's centre after its regeneration from the seed. Not from the Sculptor's
 // checks (T428, T572: every entry fits its class) but from the lots: its Genesis wrote the environment «Quartiere dei Condomini» with houses
 // of 5 × 5, walls included. On them a Large at 16 (6.25 tiles) does not fit, so `claimSizes` kept the forno of Ortensia Medium, 2.3 tiles,
 // while the common houses beside it stand Large, 5.9 tiles. The validator now refuses a program with such buildings.

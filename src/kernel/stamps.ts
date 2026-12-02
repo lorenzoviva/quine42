@@ -129,7 +129,7 @@ export const SMALL_LOT = 5;
 export const LARGE_LOT = 7;
 
 /**
- * A building of a structure's class (`SMALL_LOT` or more on its longer side) that does not hold a Large at 16 (T651, ADR-0332): neither a
+ * A building of a structure's class (`SMALL_LOT` or more on its longer side) that does not hold a Large at 16 (T651, ADR-0333): neither a
  * small house nor a structure's lot. On it a structure the Cartographer asks smaller stays Medium, 2.5 tiles, half its lot (`claimSizes` cannot
  * raise it), beside the world's common houses drawn Large: the toy houses of neapolis's centre, from an environment of its Genesis with houses
  * of 5 × 5.
