@@ -21,18 +21,20 @@ Aggiornato il 2/12/2026 11:20 CET, epoca 947 (claude). Crediti: vedi `stato`.
 - **Integrato in epoca 944:** `T650` (SIGKILL di neapolis: buco peggiore da 40,7 a 9,8 s, il viandante rientra all'ultima posizione; browser verificato su copia). In epoca 941: `T653` e `T651` (ADR-0334). Riparazione di neapolis senza chiamate (`lab/scripts/edifici-piccoli.ts --ripara`) da proporre all'autore al ritorno.
 - **Integrati in epoca 947:** `T655` (merge di T369 sopra T650) e `T369` (endpoint compatibile dei modelli aperti, ADR-0336, V-057 chiusa); kernel portato dall’orchestratore a **0.13.20** (T266 e T369 avevano entrambi 0.13.19).
 - **Pronti su `claude` (approvati):** `T245g` → `T245h` → `T245i` (p90).
-- **Da approvare:** `T654` (p2, 4 %, browser): l'arredo dei complessi di neapolis non posa nessun mobile (154 pezzi rifiutati dalla guardia, difetto di T646 visto da T650).
+- **T656 a p0** (2/12 13:3x CET, segnalazione dell’autore su orichalcum: casette medievali al centro, scatti indietro, Concilio muto): parte dopo T654, che tiene il browser.
+- **T654 a p0** (approvato dall’autore il 2/12 alle 13:2x CET, pausa pranzo): l’arredo dei complessi di neapolis non posa mobili.
+- **Verifica offline nel browser** delegata a un sottoagente (worktree `verifica-offline-1202`), su richiesta dell’autore: dal rapporto nascono i task.
 
 ## Attese dall'autore
 
 - **Autore offline fino al 2/12 13:00 CET:** accumulare eventuali nuove decisioni senza bloccare i task approvati; non prendere iniziative che chiedono il suo sì (niente `api: true`, niente cambio tetti, niente `modalita manuale`).
-- **Approvazioni pendenti:** `T654` (proposta dall'orchestratore).
+- **Approvazioni pendenti:** nessuna.
 - **Neapolis:** `T650` e `T651` chiusi: l'autore può riaprirlo (manca solo l'arredo, `T654`); i task lavorano solo su copie.
 - **Aperte a lungo termine:** D3.4 (Fase VI), `T45f` (`domande/T45f.md`), V1-V12 di D35 prima del lancio.
 
 ## Regole attive
 
-- **Autonomia:** fino al **2/12 13:00 CET** (detto dall'autore il 2/12 alle 03:02 CET).
+- **Autonomia:** di nuovo dalle 14:00 CET del 2/12 (autore in pausa pranzo, lo ha detto il 2/12).
 - **Generazione:** sull'abbonamento (`api: false`, confermato 2/12 anche coi crediti API ricaricati); ordine `orichalcum` → `sidera` → `aurora` → `astra` → `thalassa` (T185, tutti in `config.json → generazione`).
 - **Tetti e modelli:** tetti fissi dell'autore (3 Claude, 2 `agy` con `neon` a 2); finestra 5h protetta dallo script (p0 la scavalca); nessun ripiego; `fable` sospeso; `neon` fuori dalla prova su `agy` per programmazione e kernel senza browser (fuori sicurezza principale, studi di architettura, MJ); `hydrogen`/`orchestrator` in prova senza browser.
 - **Qualità e disciplina:** sforzo alto (qualità prima del tempo); domande per intero in chat con raccomandazione; finestra 5h sempre con ora del reset; mai `git commit -a` nel base (mai committare file dell'autore).
