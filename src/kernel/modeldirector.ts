@@ -77,6 +77,9 @@ export const itemShapeModel = (f: string) => `${SHAPE_PREFIX}${f}`;
 /** The generic programs of the classes: shared by every kind of entity without a model of its own. */
 export const GENERIC = new Set(['person', 'animal', 'beast', 'tree', 'bush', 'rock', 'pebble', 'object', 'furniture', 'building', 'monument', 'structure', 'vessel']);
 
+/** The classes whose generic is a building of the seed (T656): what is missing of them is asked right after the common houses. */
+const BUILT_CLASSES = new Set(['structure', 'building', 'monument']);
+
 /** A model id for a module or an item of its own ("npc.mugnaio" → "npc-mugnaio"). */
 const COMMON_HOUSE = 'casa-comune-';
 /** The model of a world's common houses (ADR-0134): another description, another model, so a new Genesis does not find the old one. */
@@ -244,8 +247,12 @@ export class ModelDirector {
         out.push({ id: c.model, nome, aspetto: c.look ?? nome, classe: 'cover', contesto: `scattered by thousands over the tiles of ${t.name}${t.description ? ` (${t.description})` : ''}, ${c.density} a tile` });
       }
     }
-    // Every common lot shows them: before anything else, or the budget may end on the seed's cottages.
-    return [...out.filter((r) => r.id.startsWith(COMMON_HOUSE)), ...bySpecialty(out.filter((r) => !r.id.startsWith(COMMON_HOUSE)), requestSpecialty, this.lastSpecialty)];
+    // Every common lot shows them: before anything else, or the budget may end on the seed's cottages. Then what stands as a building (T656):
+    // the plans' structures and the Forge's buildings and monuments, whose generic is a half-timbered house or a cottage of the seed, in any
+    // world; the budget of a run (40 models) ended on items and shapes before orichalcum's station, stable and cast-iron pumps.
+    const house = (r: SculptRequest) => r.id.startsWith(COMMON_HOUSE);
+    const built = (r: SculptRequest) => !house(r) && BUILT_CLASSES.has(r.classe);
+    return [...out.filter(house), ...bySpecialty(out.filter(built), requestSpecialty, this.lastSpecialty), ...bySpecialty(out.filter((r) => !house(r) && !built(r)), requestSpecialty, this.lastSpecialty)];
   }
 
   /**

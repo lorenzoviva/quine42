@@ -341,5 +341,6 @@ se una decisione cambia, se ne scrive uno nuovo che sostituisce il precedente (e
 | [0334](0334-gli-edifici-ne-casetta-ne-grande.md) | Gli edifici né casetta né Grande (5 × 5, 6 × 6): il validatore li rifiuta negli ambienti nuovi, il censimento misura le strutture sul lotto (completa 0219, 0289) | accettato |
 | [0335](0335-il-complesso-a-passi-e-le-posizioni-nel-battito.md) | Il complesso a passi nel processo del mondo (`Steps`, un turno per passo, il tempo fermo non è suo) e le posizioni dei viandanti nel battito, ridate al mondo che riparte (completa 0110, 0297) | accettato |
 | [0336](0336-l-endpoint-compatibile-dei-modelli-aperti.md) | L'endpoint compatibile dei modelli aperti: un vLLM o un Ollama di chi ospita, solo da `QUINE_MODELLI_URL` dell'ambiente, al posto di OpenRouter per i compiti che il banco dice retti, al prezzo dell'ambiente (estende 0193, 0197, 0203) | accettato |
+| [0337](0337-il-mondo-fermo-restituisce-il-tempo.md) | Il mondo fermo restituisce il tempo (il cammino dei secondi non simulati e l'ora, `stalled`), la vestizione di un seme a passi, e il server dice i fermi e perché il Concilio tace (completa 0107, 0110, 0335) | accettato |
 
 Modello: copia un ADR esistente, numero successivo; nella riga qui solo il titolo e lo stato in poche parole (es. `accettato`, `sostituito da NNNN`).

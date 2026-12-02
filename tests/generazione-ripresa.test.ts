@@ -118,4 +118,23 @@ describe('la generazione differita ripresa dopo i luoghi (T640)', () => {
     expect(second.chunks.get('5,5')?.stage).not.toBe('planned');
     expect(ai.asked.slice(calls)).toEqual([]);
   }, 120_000);
+  it('con pochi posti per i modelli, prima le case comuni e le strutture dei luoghi, poi le cose e le forme (T656)', async () => {
+    Kernel.COMPLEX_FROM = 1000;
+    const chunks = new MemoryChunks();
+    const first = await Kernel.boot({ files: world(), store: memoryStore(), ai: new Planner(), chunks });
+    for (const [x, y] of spiral(N)) await first.planAhead(x, y);
+    // A thing of the Forge without its model, met before the structures in the list of before.
+    const lamp = { id: 'obj.lanterna-di-prova', name: 'Lanterna di prova', kind: 'entity', appearance: { glyph: 'L', color: '#fc0', model: 'obj-lanterna-di-prova', class: 'object' } };
+    const second = await Kernel.boot({ files: { ...first.files, 'modules/obj.lanterna-di-prova/manifest.json': JSON.stringify(lamp) }, store: memoryStore(), ai: new Planner(), chunks });
+    // The run of orichalcum: 40 places, spent on items, terrains, covers, people and shapes before its station, its stable, its pumps.
+    const done = new Set(spiral(N).map(([x, y]) => `luogo:${x},${y}`));
+    const ids: string[] = [];
+    for await (const s of stepsOf(second, { luoghi: N, modelli: 2, brani: 0 } as DeferredRun, done)) if (s.id.startsWith('modello:')) ids.push(s.id);
+    expect(ids).toEqual([`modello:${commonHouseModel(HOUSE, 'structure')}`, `modello:${BAKERY_MODEL}`]);
+    // And in the whole list, nothing drawn as a building comes after something that is not.
+    const all = second.sculpting.missing(true);
+    const built = all.map((r) => ['structure', 'building', 'monument'].includes(r.classe));
+    expect(built.indexOf(false)).toBeGreaterThan(-1);
+    expect(built.lastIndexOf(true)).toBeLessThan(built.indexOf(false));
+  }, 120_000);
 });

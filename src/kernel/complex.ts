@@ -1406,8 +1406,9 @@ export function* buildComplexSteps(mod: ComplexModule, files: Record<string, str
       }
     }
     ms.under = performance.now() - ta;
-    // The voxels, the props, the two passes, the stretch and the proof of the seed; `only` the bays whose props may wear a model (T595).
-    const dressed = (only?: (bay: number) => boolean): { result: ComplexResult; score: number } => {
+    // The voxels, the props, the two passes, the stretch and the proof of the seed; `only` the bays whose props may wear a model (T595). In steps
+    // (T656): the facades, the roofs and the proof each in a turn of the world's own, which a block of steampunk held 5 to 14 s in one go.
+    const dressed = function* (only?: (bay: number) => boolean): Steps<{ result: ComplexResult; score: number }> {
       let ta = performance.now();
       const ms2 = { ...ms };
       let facades: FacadeRun = { facades: 0, cells: 0, sheet: { X: 0, Y: 0, Z: 0 }, ms: 0, windows: 0, balconies: 0, failed: 0, ornaments: { clocks: 0, gears: 0, pipes: 0 } };
@@ -1440,9 +1441,11 @@ export function* buildComplexSteps(mod: ComplexModule, files: Record<string, str
       ms2.voxels = performance.now() - ta;
       const plans = roofPlans(massing, buildings, fab, reached);
       if (!o.bare) {
+        pause(yield);
         ta = performance.now();
         facades = dressFacades(voxels, massing, buildings, fab, s, Math.min(20_000, left()));
         ms2.facades = performance.now() - ta;
+        pause(yield);
         ta = performance.now();
         roofs = roofComplex(voxels, massing, plans, s, Math.min(10_000, left()));
         ms2.roofs = performance.now() - ta;
@@ -1466,6 +1469,7 @@ export function* buildComplexSteps(mod: ComplexModule, files: Record<string, str
         }
       }
       grid ??= stretchVoxels(voxels.grid, storey);
+      pause(yield);
       ta = performance.now();
       const fed = joint && under ? fedFloors(under.fabric, under.um) : [];
       const proof = proveComplex(fab, massing, reached, grid, palette, storey, joint && under ? { fabric: under.fabric, base: UNDER_BASE, fed } : undefined);
@@ -1506,7 +1510,7 @@ export function* buildComplexSteps(mod: ComplexModule, files: Record<string, str
     let done: { result: ComplexResult; score: number };
     pause(yield);
     try {
-      done = dressed();
+      done = yield* dressed();
       // A model of the library that closes a way the set's prop left open (T595, rule 10): the bays beside what the walk lost leave their
       // places empty (T645); if it is still lost, every bay does. Never a complex worse than without them.
       if (done.score > 0 && done.result.info.props?.dressed) {
@@ -1518,7 +1522,7 @@ export function* buildComplexSteps(mod: ComplexModule, files: Record<string, str
         };
         for (const only of [far, () => false]) {
           pause(yield);
-          const again = dressed(only);
+          const again = yield* dressed(only);
           if (again.score < done.score) done = again;
           if (done.score === 0) break;
         }
