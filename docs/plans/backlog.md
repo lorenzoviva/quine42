@@ -6071,13 +6071,14 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Quando è fatto: commit su `task/T443`; suite e typecheck verdi.
 - Esito: la secca come profondità dell'acqua (`depth: reef`: si nuota, nessuna nave vi galleggia, «tocca la secca»); molo `i` e secca `y` nel seme; timbro `harbour` (molo dritto da una riva fin dentro l'acqua profonda, `PIER_INTO_DEEP` 2, `MAX_PIER` 8, `SHALLOW_PIER` 3; la testa tocca l'acqua o il kernel la allunga di una casella o la riva non si prende, `pierTouches`; secche al largo dal lato del mare), ruoli `pier`/`reef`, ambiente «Porto» senza epoca con le case sulla terra; prompt del Cartografo per gli arcipelaghi e per i luoghi d'isola, del Fisico e delle terre; modelli locali che scelgono il porto solo sulle rive delle isole; correzione: il ponte di una nave raggiungibile dall'imbarco (`cellarGround`), prima sul `vessel` generico non ci si poteva stare; ADR-0230, kernel 0.10.6, AGENTS.md, architettura, glossario, lingua interna, `tests/porti.test.ts`; manca: salire a bordo camminando dal molo (la differenza 0,75 → 1,06 si fa col salto) e dall'acqua, stiva (T444), traghetto di NPC, faro come luce; non provato con Gemini vero né in multigiocatore; sicurezza: nessuna superficie nuova.
 
-### T444 · P7 · Affondare e relitti — `da fare` (dipende da T442)
+### T444 · P7 · Affondare e relitti — `fatto` (`5f0ab529`) (dipende da T442)
 - Pipeline: claude · sforzo high · stima 3% · approvato · browser · priorità 5
 - Step: 37
 - Contesto e cosa fare: § 1.4 dello studio; galleggiamento e affondamento come grandezze che il Fisico rimodella (T437).
 - Browser: sì — una nave che affonda e il relitto; screenshot.
 - Quando è fatto: commit su `task/T444`; suite e typecheck verdi. Fatto questo, il generatore genera `thalassa` (T185).
 - Orchestratore (2/12): era fermo perché la frase di prima sulla generazione si leggeva come una dipendenza da `thalassa`; riscritta.
+- Esito: scafo `hull` 0-100 consumato dai colpi (`world.vehicle_damage`, l'effetto `destroy`/`world.break_entity`), mai dall'urto; `toughness` (0,25-4) e `sink` (2-30 s) dati del Fisico nella Fucina entro i tetti; uno scafo danneggiato fa meno strada (`hullPace`); a zero il relitto `object.wreck` (nuovo modulo del seme, non solido, fuori dal catalogo) con l'aspetto del veicolo, la stiva e ciò che stava sul ponte, che va giù sull'acqua (sul fondale dove c'è, altrimenti con fuori le punte), si fruga con E, salvato in `state.json → wrecks`; in molti il colpo su un veicolo di un altro viandante solo con `pvp` (V-056); ai client del relitto solo `water/sink/left`; ADR-0331, kernel 0.13.15, AGENTS.md, veicoli.md, glossario, registro; test `tests/affondare.test.ts` e `tests/sicurezza/affondare.test.ts`. Non provato: Gemini vero, rete vera, il relitto sul fondale nel browser; restano gli NPC a bordo e il relitto che si svuota col tempo.
 
 ### T445 · S1 · Il vuoto, il cielo, il giorno — `fatto` (`1f189a2c`) (dipende da T437, T441)
 - Pipeline: claude · sforzo high · stima 4% · approvato · browser · priorità 6
