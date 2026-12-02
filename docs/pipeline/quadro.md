@@ -25,7 +25,7 @@ Aggiornato il 2/12/2026 03:05 CET, epoca 927 (claude). Crediti: vedi `stato`.
 ## Attese dall'autore
 
 - **Crediti API Anthropic ricaricati (2/12):** l’autore li tiene per giocare e per le verifiche dei task che chiamano le API; il generatore **resta sull’abbonamento** (`api: false`), non tornare a `api: true` senza un suo sì.
-- **Approvazioni pendenti:** `T369`.
+- **Approvazioni pendenti:** nessuna (`T369` riscritto e approvato il 2/12, `T240` chiuso).
 - **Neapolis al centro:** segno `finito` tolto da `.pipeline/generatore.json` (1/12 19:20, sì dell’autore): dopo orichalcum il generatore riprende neapolis dal suo avanzamento e, con T640, chiede i modelli e gli interni del centro. L’autore tiene chiuso neapolis finché non finisce. Crash e «ritorni indietro» riferiti: probabilmente due processi sullo stesso universo, chiesti dettagli.
 - **Aperte a lungo termine:** D3.4 (Fase VI), `T45f` (`domande/T45f.md`), V1-V12 di D35 prima del lancio.
 
