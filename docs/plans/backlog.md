@@ -8151,3 +8151,11 @@ Nota (D/T521): A7, l'assistente coi crediti del sito sulla chiave del server con
 - Quando è fatto: `task/T653` contiene T651 sopra il base, test e typecheck verdi, ADR e versione senza doppioni. Sicurezza: nessuna superficie nuova.
 - Dipende da: T652
 - Esito: `task/T653` contiene T651 sopra T450 e T652; in `mock.ts` restano l'aria di T450 e la torre di T651; ADR di T651 rinumerato a ADR-0334 coi rimandi, kernel 0.13.17, niente doppioni; l'hangar offline dello spazio (T450), che spargeva la piastra di attracco in lotti di 7×3 e 4×6 scartati da `validateLayout`, ora è un hangar Grande di 7×7; suite intera verde (4986 passati, 1 saltato) e typecheck verde. Non provato: le case di neapolis nel browser dopo il merge (verificate solo in T651). Sicurezza: nessuna superficie nuova.
+
+### T654 · L'arredo dei complessi di neapolis non posa nessun mobile — `da fare`
+- Pipeline: claude · sforzo high · stima 4% · priorità 2
+- Step: —
+- Contesto: l'esito di T650 (2/12 09:48 CET): su una copia di neapolis l'arredo dei complessi (T646, ADR-0326; props T645/T647, ADR-0327) non posa nessun mobile, **154 pezzi rifiutati dalla guardia**; il passo più lungo del processo del mondo resta l'arredo di un edificio (9,8 s dopo ADR-0335). Nasce da T650 e T646: `dossier T650`, `traccia T650`, `dossier T646`.
+- Cosa fare: su una **copia** di `universes/neapolis` (mai l'originale; offline, nessuna chiamata pagata) capire perché la guardia rifiuta ogni pezzo (posizione, quota del piano, appoggio, rete della regola 10, scala dei voxel a 16) e correggere la causa nel kernel, con un test offline che posa i mobili in un edificio di un complesso; se resta tempo, accorciare l'arredo di un edificio.
+- Quando è fatto: sulla copia i complessi del centro hanno mobili nelle stanze, nel browser con screenshot; un test che lo fissa; suite intera e typecheck verdi; nell'esito «sicurezza: nessuna superficie nuova» o le voci.
+- Dipende da: —
