@@ -460,3 +460,24 @@ describe('due mondi veri', () => {
     }
   }, opening(1));
 });
+
+describe('dove stavano i viandanti quando il mondo è morto (T650)', () => {
+  it('V-007 il mondo ucciso riparte con le posizioni dell’ultimo battito, lette: solo id validi e numeri finiti', async () => {
+    const h = fake('pronto');
+    expect(await h.start()).toEqual({ ok: true });
+    childOf(h).send({ t: 'sonda-posti', places: { alice: { x: 31.5, y: -12.25 }, '../fuori': { x: 1, y: 1 }, bob: { x: 'nove', y: 2 }, carla: { x: 4, y: null } } });
+    const inner = h as unknown as { places: Record<string, unknown> };
+    await until(() => inner.places.alice, 5000, 'battito con le posizioni');
+    expect(inner.places).toEqual({ alice: { x: 31.5, y: -12.25 } });
+    childOf(h).send({ t: 'sonda-blocca' });
+    await until(() => h.restarts === 1 && (h as unknown as { child?: unknown }).child, 10000, 'ripartito');
+    const seen: Array<{ t: string; open?: { places?: unknown } }> = [];
+    childOf(h).on('message', (m: never) => void seen.push(m));
+    await until(() => seen.some((m) => m.t === 'visto'), 5000, 'apertura');
+    expect(seen.find((m) => m.t === 'visto')?.open?.places).toEqual({ alice: { x: 31.5, y: -12.25 } });
+    // The new world beats before alice comes in again: what it says now does not take her place away.
+    await new Promise((r) => setTimeout(r, 100));
+    expect(inner.places).toEqual({ alice: { x: 31.5, y: -12.25 } });
+    await h.stop();
+  });
+});

@@ -4,6 +4,7 @@
 import type { ClientMsg } from './protocol';
 import type { HandmadeProgram } from '../kernel/handmade';
 import type { WorldPace } from '../kernel/worldPace';
+import type { WandererPlace } from '../kernel/wandererIds';
 import type { KeyHolders, KeyPolicy } from '../kernel/credits';
 
 export type { KeyHolders, KeyPolicy };
@@ -41,6 +42,11 @@ export interface WorldOpen {
   private?: boolean;
   /** The pace of the world as the server keeps it (T373, ADR-0188 §3): by value, as `private`; normal if not said. */
   pace?: WorldPace;
+  /**
+   * Where the wanderers stood at the last beat of the world that died (T650): who comes in again stands there, not where the last save of the
+   * game (every two minutes) had them. Positions only, read again by the world (`keepPlaces`).
+   */
+  places?: Record<string, WandererPlace>;
 }
 
 /** The calls a route may make to a running world; anything else is not a call. */
@@ -62,7 +68,7 @@ export type FromWorld =
   | { t: 'pronto' }
   | { t: 'errore'; motivo: string }
   /** The world's clock is turning: sent from the timer of its ticks. */
-  | { t: 'vivo'; tick: number }
+  | { t: 'vivo'; tick: number; places?: Record<string, WandererPlace> }
   | { t: 'invia'; cid: number; json: string }
   | { t: 'chiudi'; cid: number }
   | { t: 'chiedi'; id: number; op: 'gemini' | 'verify' | 'typesafe' | 'openrouter' | 'anthropic'; args: unknown[] }

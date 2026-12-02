@@ -43,6 +43,7 @@ import { facadeCoherence, type Coherence } from './coherence';
 import { groundOfForm, walkIn, type Ground } from './forms';
 import { MAX_PLANETS } from './nature';
 import { PIECE_MARK, pieceCode, type UnderPiece } from './undernet';
+import { drain, type Steps } from './steps';
 import { UNDER_BASE, UNDER_LAYERS, askWithin, exitOpen, fedFloors, joinUnder, ownExits, underNetsOf, preparedUnder, programLetters, readUnder, stackUnder, underCut, underInfo, underMasks, undoJoints, type UnderAsk, type UnderInfo, type UnderMassing } from './complexunder';
 
 // ---------------------------------------------------------------- the format: massings and typologies beside the set (D9)
@@ -1281,9 +1282,35 @@ export function proveComplex(f: Fabric, m: ComplexMassing, reached: Uint8Array, 
  * shortfall). A chain the clock cut (a wave out of time, the seeds' time over) says `late` (T617). With `explain`, a wave whose bans contradict
  * each other says the bays that do (`waveWhy`, T618): what the proof of a massing hands back to the Architect.
  */
-export function buildComplex(mod: ComplexModule, files: Record<string, string>, massingName: string, seed: number, o: { deadline?: number; retries?: number; bare?: boolean; measure?: boolean | 'above'; quarter?: string; props?: Readonly<Partial<Record<BrickProp, PropPiece>>>; under?: boolean; explain?: boolean; net?: UnderAsk } = {}): ComplexResult {
-  const t0 = performance.now();
-  const until = t0 + (o.deadline ?? COMPLEX_TIME);
+export function buildComplex(mod: ComplexModule, files: Record<string, string>, massingName: string, seed: number, o: ComplexOptions = {}): ComplexResult {
+  return drain(buildComplexSteps(mod, files, massingName, seed, o));
+}
+
+/** How a complex is woven (`buildComplex`). */
+export interface ComplexOptions {
+  deadline?: number;
+  retries?: number;
+  bare?: boolean;
+  measure?: boolean | 'above';
+  quarter?: string;
+  props?: Readonly<Partial<Record<BrickProp, PropPiece>>>;
+  under?: boolean;
+  explain?: boolean;
+  net?: UnderAsk;
+}
+
+/**
+ * `buildComplex` in steps (T650): it yields before every seed past the first, before the dressing of a seed and before every dressing again,
+ * the steps of seconds a block takes (its proof the longest); the time it stood still between two steps is not its time (`COMPLEX_TIME`).
+ */
+export function* buildComplexSteps(mod: ComplexModule, files: Record<string, string>, massingName: string, seed: number, o: ComplexOptions = {}): Steps<ComplexResult> {
+  let t0 = performance.now();
+  let until = t0 + (o.deadline ?? COMPLEX_TIME);
+  /** A turn to the world: the time it stood still moves the clock of the complex as well. */
+  const pause = (waited: number | undefined) => {
+    t0 += waited ?? 0;
+    until += waited ?? 0;
+  };
   const m = mod.massings.find((x) => x.name === massingName);
   if (!m) throw new Error(`il modulo ${mod.id} non ha la massa ${massingName}`);
   // The quarter of its region (T595): a name the module no longer has weaves as the module's own draw.
@@ -1310,6 +1337,7 @@ export function buildComplex(mod: ComplexModule, files: Record<string, string>, 
   let late = false;
   let tried = 0;
   for (let k = 0; k <= retries; k++) {
+    if (k > 0) pause(yield);
     if (k > 0 && performance.now() > until) {
       late = true;
       why.push(`fuori tempo dopo ${k} semi`);
@@ -1476,6 +1504,7 @@ export function buildComplex(mod: ComplexModule, files: Record<string, string>, 
       return { result, score: proof.onlyGraph.length + 4 * proof.groundOut.length + (facades.failed + roofs.failed) * 0.5 };
     };
     let done: { result: ComplexResult; score: number };
+    pause(yield);
     try {
       done = dressed();
       // A model of the library that closes a way the set's prop left open (T595, rule 10): the bays beside what the walk lost leave their
@@ -1488,6 +1517,7 @@ export function buildComplex(mod: ComplexModule, files: Record<string, string>, 
           return !lost.some(([lx, ly]) => Math.abs(lx - x) <= 1 && Math.abs(ly - y) <= 1);
         };
         for (const only of [far, () => false]) {
+          pause(yield);
           const again = dressed(only);
           if (again.score < done.score) done = again;
           if (done.score === 0) break;

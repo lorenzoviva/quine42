@@ -339,5 +339,6 @@ se una decisione cambia, se ne scrive uno nuovo che sostituisce il precedente (e
 | [0332](0332-lo-spazio-nel-concilio.md) | Lo spazio nel Concilio e le primitive fisiche fuori dai temi: ambientazione Spazio nel vuoto con pianeti e respiro, nomi dei pianeti, `natureSummary`, schemi e prompt del Fisico e del Cartografo | accettato |
 | [0333](0333-affondare-e-relitti.md) | Affondare e relitti: lo scafo che i colpi consumano (`hull`, `world.vehicle_damage`, `destroy`), robustezza e affondare dati del Fisico, il relitto con la stiva, il danno fra viandanti solo con `pvp` (estende 0227, 0232) | accettato |
 | [0334](0334-gli-edifici-ne-casetta-ne-grande.md) | Gli edifici né casetta né Grande (5 × 5, 6 × 6): il validatore li rifiuta negli ambienti nuovi, il censimento misura le strutture sul lotto (completa 0219, 0289) | accettato |
+| [0335](0335-il-complesso-a-passi-e-le-posizioni-nel-battito.md) | Il complesso a passi nel processo del mondo (`Steps`, un turno per passo, il tempo fermo non è suo) e le posizioni dei viandanti nel battito, ridate al mondo che riparte (completa 0110, 0297) | accettato |
 
 Modello: copia un ADR esistente, numero successivo; nella riga qui solo il titolo e lo stato in poche parole (es. `accettato`, `sostituito da NNNN`).

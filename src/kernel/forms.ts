@@ -24,10 +24,11 @@ import type { FileMap } from './types';
 import { furnishForm, furnitureOf, furniturePiece, hasStratumRules, INTERIOR_LIMITS, interiorText, readInterior, type InteriorData, type InteriorSpec } from './furnish';
 import type { PieceBox } from './interior';
 import { withoutPieces } from './fitted';
-import { buildComplex, buildUnderpass, complexBaseId, complexBox, complexModelId, complexModules, COMPLEX_TIME, COMPLEX_VERSION, moduleFiles, readUnderpassId, type ComplexInfo, type ComplexModule, type MassingSpec, type QuarterSpec, type UnderpassInfo } from './complex';
+import { drain, type Steps } from './steps';
+import { buildComplexSteps, buildUnderpass, complexBaseId, complexBox, complexModelId, complexModules, COMPLEX_TIME, COMPLEX_VERSION, moduleFiles, readUnderpassId, type ComplexInfo, type ComplexModule, type MassingSpec, type QuarterSpec, type UnderpassInfo } from './complex';
 import { propModelId, propStandIn, wantedProps, type PropPiece } from './complexprops';
 import { BRICK_VPT, type BrickProp } from './bricks';
-import { complexSeedInterior, furnishComplex } from './complexinterior';
+import { complexSeedInterior, furnishComplexSteps } from './complexinterior';
 import { PIECE_MARK, readPieceCode, type UnderPiece } from './undernet';
 
 export const MODELS_DIR = 'models/';
@@ -247,6 +248,8 @@ export interface FormRunner {
   run(req: FormRequest): Promise<FormResult>;
   /** The same for who only needs the grid: the meshes may be left where they are (`meshesGone`); a runner without it gives everything. */
   withoutMeshes?(req: FormRequest): Promise<FormResult>;
+  /** The same in steps (T650), for who gives each its turn (the world's process, `TurnRunner`); a runner without it runs a form at once. */
+  steps?(req: FormRequest): Steps<FormResult>;
 }
 
 export interface Form {
@@ -1051,18 +1054,30 @@ export class InlineRunner implements FormRunner {
   constructor(private cache: FormCache = sharedForms) {}
 
   async run(q: FormRequest): Promise<FormResult> {
+    return drain(this.steps(q));
+  }
+
+  *steps(q: FormRequest): Steps<FormResult> {
     const key = formKey(q);
     const hit = this.cache.get(key);
     if (hit) return hit;
-    const { model: _compiled, finished, ...result } = runForm(q);
+    const { model: _compiled, finished, ...result } = yield* runFormSteps(q);
     // Out of time or of steps it is half a model, and how far it got depends on the machine: it goes to who asked and stops there.
     return finished ? this.cache.set(key, result) : result;
   }
 }
 
+type RunForm = FormResult & { model: ReturnType<typeof compileMjx>; finished: boolean };
+
+/** `runForm` in steps (T650): a complex's form yields between its seeds and its buildings (`complexFormSteps`), any other runs at once. */
+export function* runFormSteps(q: FormRequest): Steps<RunForm> {
+  if (q.complex) return yield* complexFormSteps(q);
+  return runForm(q);
+}
+
 /** The pure part of running a form (the browser's worker does the same, then makes meshes). */
-export function runForm(q: FormRequest): FormResult & { model: ReturnType<typeof compileMjx>; finished: boolean } {
-  if (q.complex) return complexForm(q);
+export function runForm(q: FormRequest): RunForm {
+  if (q.complex) return drain(complexFormSteps(q));
   if (q.xml.length > MAX_FORM_XML) throw new Mj3Error(`programma troppo lungo (max ${MAX_FORM_XML} caratteri)`);
   const m = compileMjx(q.xml, { ...(q.size ? { size: q.size } : {}), ...(typeof q.base === 'number' ? { base: q.base } : {}), ...(q.files ? { files: q.files, ...(q.model ? { self: q.model } : {}) } : {}) });
   if (q.tint && m.program.palette[q.tint.symbol]) m.program.palette[q.tint.symbol] = { ...m.program.palette[q.tint.symbol], color: q.tint.color };
@@ -1092,7 +1107,7 @@ const stubOf = () => (complexStub ??= compileMjx('<sequence values="B" size="1 1
  * (`furnishComplex`). A module that does not read, or no seed that holds, throws: the form fails, the lot keeps the generic structure (rule 7)
  * and the world notes the shortfall. A seed the clock took (`late`) is half a form: it goes to who asked, never kept.
  */
-function complexForm(q: FormRequest): FormResult & { model: ReturnType<typeof compileMjx>; finished: boolean } {
+function* complexFormSteps(q: FormRequest): Steps<RunForm> {
   const c = q.complex!;
   const mod = complexModules(c.files).find((m) => m.dir === c.dir);
   if (!mod) throw new Mj3Error(`il modulo del complesso ${c.dir} non si legge`);
@@ -1102,9 +1117,11 @@ function complexForm(q: FormRequest): FormResult & { model: ReturnType<typeof co
     return { model: stubOf(), finished: true, grid: { X: u.grid.X, Y: u.grid.Y, Z: u.grid.Z, cells: u.grid.cells, alphabet: u.grid.alphabet } as VoxelGrid, palette: u.palette, actions: [], animations: [], underpass: u.info };
   }
   const props = complexProps(c.props);
-  const r = buildComplex(mod, c.files, c.massing, q.seed, { deadline: Math.min(q.tempo ?? COMPLEX_TIME, COMPLEX_TIME), ...(c.quarter ? { quarter: c.quarter } : {}), ...(props ? { props } : {}), ...(c.net ? { net: c.net } : {}) });
+  yield;
+  const r = yield* buildComplexSteps(mod, c.files, c.massing, q.seed, { deadline: Math.min(q.tempo ?? COMPLEX_TIME, COMPLEX_TIME), ...(c.quarter ? { quarter: c.quarter } : {}), ...(props ? { props } : {}), ...(c.net ? { net: c.net } : {}) });
   const out = { model: stubOf(), finished: !r.info.late, grid: { X: r.grid.X, Y: r.grid.Y, Z: r.grid.Z, cells: r.grid.cells, alphabet: r.grid.alphabet } as VoxelGrid, palette: r.palette, actions: [], animations: [], complex: r.info };
-  const furnished = q.interior ? furnishComplex(q.interior, out, q.vpt, r.info) : undefined;
+  yield;
+  const furnished = q.interior ? yield* furnishComplexSteps(q.interior, out, q.vpt, r.info) : undefined;
   return furnished ? { ...out, grid: furnished.grid, palette: furnished.palette, furniture: (furnished.items ?? []).map((p) => ({ id: p.id, box: p.box, ...(p.cells ? { cells: p.cells } : {}) })) } : out;
 }
 
