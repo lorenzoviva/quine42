@@ -10,8 +10,9 @@ import { SOLO, validWandererId } from './wanderers';
 import { ITEM_CATEGORIES } from './types';
 import type { ChunkPlan, Where } from './agents/cartography';
 import { lex, TOKEN_RE, tokenize } from './runes';
-import { compile, writtenCodes, MjError } from './mj';
+import { compile, writtenCodes, MjError, type MjNode } from './mj';
 import { layout } from './layout';
+import { LARGE_LOT, oddLot, SMALL_LOT } from './stamps';
 import { analyse } from '../mj/check';
 export { repairCoefficients, repairActor } from './coefficients';
 export { repairMinimums } from './universe';
@@ -351,6 +352,42 @@ export const LUA_API: Record<string, string[]> = {
   ui: ['slot'],
 };
 
+/**
+ * The buildings an environment's rules draw that are neither a small house nor one that holds a Large (T651, `oddLot`), read from the rules
+ * themselves, whatever the drafts of trial offer them: in a rule's output the box of its walls and doors, when walls and doors close it all
+ * round (one building, or rooms that touch). Its sides, as `w×h`.
+ */
+export function oddBuildings(program: MjNode, palette: Record<string, TerrainDef>): string[] {
+  const closing = (c: string | undefined) => !!c && (palette[c]?.layer === 'wall' || palette[c]?.layer === 'door');
+  const out = new Set<string>();
+  const walk = (n: MjNode | undefined): void => {
+    if (!n || typeof n !== 'object') return;
+    if ('rules' in n && Array.isArray(n.rules))
+      for (const r of n.rules) {
+        if (typeof r?.out !== 'string') continue;
+        const rows = r.out.split('/').map((row) => [...row]);
+        let x0 = Infinity, y0 = Infinity, x1 = -1, y1 = -1;
+        rows.forEach((row, y) =>
+          row.forEach((c, x) => {
+            if (!closing(c)) return;
+            x0 = Math.min(x0, x);
+            y0 = Math.min(y0, y);
+            x1 = Math.max(x1, x);
+            y1 = Math.max(y1, y);
+          }),
+        );
+        if (x1 < 0) continue;
+        let closed = true;
+        for (let y = y0; y <= y1 && closed; y++) for (let x = x0; x <= x1 && closed; x++) if ((x === x0 || x === x1 || y === y0 || y === y1) && !closing(rows[y]?.[x])) closed = false;
+        const w = x1 - x0 + 1, h = y1 - y0 + 1;
+        if (closed && Math.min(w, h) >= 3 && oddLot(w, h)) out.add(`${w}×${h}`);
+      }
+    if ('children' in n && Array.isArray(n.children)) for (const c of n.children) walk(c);
+  };
+  walk(program);
+  return [...out];
+}
+
 /** Calls to functions that do not exist, or to what the sandbox forbids: caught before anything runs. */
 export function apiErrors(logic: string): string[] {
   const code = logic.replace(/--\[\[[\s\S]*?\]\]|--[^\n]*/g, '').replace(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'/g, '""');
@@ -630,6 +667,8 @@ export class Validator {
     const unknown = [...writtenCodes(def.program)].filter((c) => !palette[c] || c === '?');
     if (unknown.length) errors.push(`${id}: scrive codici inesistenti ${unknown.join(', ')}`);
     if (errors.length) return errors;
+    // The buildings its rules draw (T651), and below those the drafts of trial show (a stamp's, a rule's that `oddBuildings` cannot read).
+    const odd = new Set<string>(oddBuildings(def.program, palette));
     drafts.forEach((draft, i) => {
       try {
         const r = layout(draft, palette, { cx: 100 + i, cy: -100, seed: 1, program: def.program, pathCode: 'p', swim: true });
@@ -639,10 +678,20 @@ export class Validator {
         const needed = Math.min(cells * 0.25, open(draft) * 0.5);
         if (open(r.grid) < needed) errors.push(`${id}: lascia troppo poco spazio calpestabile`);
         if (r.steps >= 4000) errors.push(`${id}: non termina (troppi passi): usa "steps"`);
+        // A building neither a small house's nor one that holds a Large at 16 (T651, ADR-0334): a structure on it stays a toy house among the
+        // common houses. The way the toy houses came back a third time: neapolis's Genesis wrote its houses of 5 × 5.
+        for (const l of r.lots) {
+          const w = l.x1 - l.x0 + 1, h = l.y1 - l.y0 + 1;
+          if (oddLot(w, h)) odd.add(`${w}×${h}`);
+        }
       } catch (e) {
         errors.push(`${id}: ${e instanceof MjError ? e.message : (e as Error).message}`);
       }
     });
+    if (odd.size)
+      errors.push(
+        `${id}: edifici di ${[...odd].join(', ')} caselle: un edificio è una casetta, al più ${SMALL_LOT - 1} × ${SMALL_LOT - 1} muri compresi, o regge una struttura Grande, almeno ${LARGE_LOT} × ${LARGE_LOT} muri compresi (con l'anello di terreno libero attorno l'input è di ${LARGE_LOT + 2} × ${LARGE_LOT + 2}); fra i due una struttura resta una casa in miniatura accanto alle case comuni`,
+      );
     // The program of its strata (T478, ADR-0249), if it has one: run on the same drafts as the world runs it.
     if (def.strata !== undefined) for (const e of strataProgramErrors(def.strata, drafts, palette, strata)) errors.push(`${id}: strati: ${e}`);
     return [...new Set(errors)];
