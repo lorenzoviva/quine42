@@ -1,4 +1,4 @@
-// The campaign in the site (T377, ADR-0188 §6 row 7, ADR-0202): on the session page, for the master of a universe of many, what the console and the
+// The campaign in the site (T377, ADR-0188 §6 row 7, ADR-0202): on the session page, for the master of a multiplayer universe, what the console and the
 // Direction do in the game: the guests and the invites (`guests`), the pace of the world (`pace`), the atlas with the regions of the master and the
 // directives (`campaign`), each through the store's own route. Here only what the master asks and what the server answers: the checks are the
 // server's (the same functions as in the game), and every reason it gives is shown. Nothing is written as HTML: every text goes in as text.

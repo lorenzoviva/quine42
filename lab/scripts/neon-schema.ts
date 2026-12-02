@@ -43,13 +43,13 @@ interface Answer {
   error?: string;
 }
 
-const ledger = new UsageLog();
+const usageLog = new UsageLog();
 const answers: Answer[] = [];
 let last: CallRecord | undefined;
-const g = direct(MODEL, readKey(root), ledger, { thinking: 'low', timeout: 600_000, max: 40 });
+const g = direct(MODEL, readKey(root), usageLog, { thinking: 'low', timeout: 600_000, max: 40 });
 g.onCall = (r) => {
   last = listedNeon(r);
-  ledger.record(last);
+  usageLog.record(last);
 };
 
 /** Every call to Neon, kept with its answer; past the cap it throws. */
@@ -59,7 +59,7 @@ const forced: AiModels = {
   limits: g.limits,
   textModel: MODEL,
   async text(call: TextCall) {
-    const spent = ledger.total().usd;
+    const spent = usageLog.total().usd;
     if (spent > TETTO) throw new Error(`tetto: ${usd(spent)} oltre ${usd(TETTO)}`);
     const required = (call.schema as { required?: string[] } | undefined)?.required ?? [];
     const t0 = Date.now();
@@ -113,7 +113,7 @@ for (let i = 1; i <= RIPETI; i++) {
     }
   }
 }
-const tot = ledger.total();
+const tot = usageLog.total();
 const ok = answers.filter((a) => a.json).length;
 console.log(`\n${ok} su ${answers.length} risposte JSON con ogni campo richiesto · ${usd(tot.usd)} · input ${tot.prompt} (in cache ${tot.cached}) · uscita ${tot.output} · ragionamento ${tot.thoughts}`);
 fs.writeFileSync(path.join(OUT, 'risposte.json'), JSON.stringify({ model: MODEL, thinking: 'low', usd: Number(tot.usd.toFixed(4)), answers }, null, 1));

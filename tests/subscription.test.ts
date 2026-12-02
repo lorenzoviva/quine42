@@ -163,10 +163,10 @@ describe('QueueAiModels e RoutedAiModels (T68)', () => {
     expect(await q.text(call('model.sculpt'))).toBe('{"ok":true}');
     await serve;
     expect(records).toEqual([{ model: 'abbonamento-claude', agent: 'sculptor', task: 'model.sculpt', prompt: 100, cached: 0, output: 20, thoughts: 0, who: 'me' }]);
-    const ledger = new UsageLog();
-    ledger.record(records[0]);
-    expect(ledger.session.usd).toBe(0);
-    expect(ledger.session.unpriced).toBe(0);
+    const log = new UsageLog();
+    log.record(records[0]);
+    expect(log.session.usd).toBe(0);
+    expect(log.session.unpriced).toBe(0);
   });
 
   it('una risposta che non arriva in tempo non si ripete e viene ritirata', async () => {
@@ -432,7 +432,7 @@ describe('Genesi offline con la coda servita da una CLI finta (T68c)', () => {
     expect(q.usage.inputTokens).toBeGreaterThan(0);
     expect(k.ai.usage.text).toBeGreaterThanOrEqual(3);
 
-    // The subscription calls cost zero USD in the session ledger
+    // The subscription calls cost zero USD in the session usage log
     expect(k.usage.session.usd).toBe(0);
   });
 });

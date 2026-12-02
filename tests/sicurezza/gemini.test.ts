@@ -206,7 +206,7 @@ describe('Gemini in multigiocatore', () => {
     expect(g.spentToday()).toBeGreaterThan(0);
     await expect(models.text({ agent: 'narrator', task: 't', system: 's', prompt: 'p', model: 'gemini-9-costosissimo' })).rejects.toThrow(/403/);
     expect(calls).toHaveLength(1);
-    // The world of many knows no route and no key: only the `fetch` it is handed.
+    // The multiplayer world knows no route and no key: only the `fetch` it is handed.
     const host = readFileSync('src/session/host.ts', 'utf8');
     expect(host).not.toContain('/api/gemini');
     expect(host).not.toContain('GEMINI_API_KEY');

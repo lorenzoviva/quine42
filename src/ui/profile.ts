@@ -160,7 +160,7 @@ export class ProfilePanel {
     this.onClose?.();
   }
 
-  /** The spending of the session (T496): the ledger's alone, what the server says in a game of many; the lobby's estimate where this kernel has the council. */
+  /** The spending of the session (T496): the usage log's alone, what the server says in a multiplayer game; the lobby's estimate where this kernel has the council. */
   private showSpend(): void {
     const k = this.k;
     let estimate: number | undefined;

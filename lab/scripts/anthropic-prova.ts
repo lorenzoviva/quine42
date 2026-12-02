@@ -2,7 +2,7 @@
 // AnthropicGate, in this process, with the author's key (ANTHROPIC_API_KEY, read here only from the .env files, never printed nor written).
 // Schemas on Haiku 5.5, Sonnet 5.5 and Opus 5.5, a call for a model of Google's answered by the Claude of its rank, a schema that goes in the
 // prompt, a photograph to Sonnet (the Artist's), and two calls of Opus with the same long system in parts, the second read from the cache. Every
-// call in the kernel's usage ledger with the dollars from its usage at Anthropic's list. It stops past a cap (`--tetto`, 0.50 $ by default);
+// call in the kernel's usage log with the dollars from its usage at Anthropic's list. It stops past a cap (`--tetto`, 0.50 $ by default);
 // the gate holds a call's whole answer of its cap (Opus: 32 000 tokens, 0,64 $), so its own cap is a little above, and the trial's is the
 // spending. The report in lab/banco/anthropic/prova.md (no key, no header).
 //
@@ -123,11 +123,11 @@ async function main() {
   const cap = Number(opt('tetto') ?? 0.5);
   // The gate of the server, in this process: the key only there. Its cap holds a whole answer of Opus beside what was spent.
   const gate = new AnthropicGate({ ...anthropicSettings(env), dailyCap: cap + 0.7, ...(offline ? { fetchImpl: offlineFetch() } : {}) });
-  const ledger = new UsageLog();
+  const usageLog = new UsageLog();
   const records: CallRecord[] = [];
   const models = new AnthropicAiModels({ endpoint: 'anthropic:', fetchImpl: gate.direct(), textModel: 'claude-haiku-5-5', limits: { text: 20 } });
   models.onCall = (r) => {
-    ledger.record(r);
+    usageLog.record(r);
     records.push(r);
   };
   const lines: string[] = [];
@@ -154,7 +154,7 @@ async function main() {
     for (const r of records.slice(before)) say(`| ${t.label} | \`${r.model}\` | ${ok} | ${ms} | ${r.prompt} / ${r.cached} / ${r.output} | ${r.usd === undefined ? 'non detto' : usd(r.usd)} |`);
     if (records.length === before) say(`| ${t.label} | — | ${ok} | ${ms} | — | — |`);
   }
-  say(`\nIn tutto: ${tallyLine(ledger.session)}; il varco ha contato ${usd(gate.spentToday())}.`);
+  say(`\nIn tutto: ${tallyLine(usageLog.session)}; il varco ha contato ${usd(gate.spentToday())}.`);
   if (gate.spentToday() > cap) say(`\nFermata al tetto di ${usd(cap)}.`);
   const out = opt('scrivi') ?? `${OUT}/prova${offline ? '-offline' : ''}.md`;
   fs.mkdirSync(path.dirname(out), { recursive: true });

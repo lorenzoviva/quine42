@@ -169,11 +169,11 @@ export function partErrors(m: PartsMeasured, vpt: number): string[] {
   return out;
 }
 
-/** A room of the ground floor smaller than this, tiles² where a body's middle stands, is not one a way must reach (a closet, a gap between walls; T513). */
+/** A room of the ground storey smaller than this, tiles² where a body's middle stands, is not one a way must reach (a closet, a gap between walls; T513). */
 export const CLOSED_ROOM = 1;
 
 /**
- * A room of the ground floor nobody gets into (T513): every room of at least `CLOSED_ROOM` tiles² must be reached on foot from the door
+ * A room of the ground storey nobody gets into (T513): every room of at least `CLOSED_ROOM` tiles² must be reached on foot from the door
  * (`roomsReached` in src/kernel/interior.ts, the walk the storeys are measured on); a room behind a wall with no door in it, the stair in
  * it, is said with its size and what to do.
  */
@@ -222,8 +222,8 @@ export function smallDwellingFit(fit: Pick<ClassFit, 'tiles' | 'box'>, vpt: numb
 }
 
 /**
- * A dwelling with too little floor (T413, ADR-0213): the ground floor and another storey under `DWELLING.floor` tiles² of covered floor
- * where a body stands, or a ground floor of one room. Each with the measure found and the one wanted, and what to do instead.
+ * A dwelling with too little floor (T413, ADR-0213): the ground storey and another storey under `DWELLING.floor` tiles² of covered floor
+ * where a body stands, or a ground storey of one room. Each with the measure found and the one wanted, and what to do instead.
  */
 export function dwellingErrors(floors: FloorMeasured[]): string[] {
   const storeys = floors.filter((f) => !f.cellar);

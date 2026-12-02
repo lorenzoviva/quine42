@@ -15,14 +15,14 @@ import type { AiModels } from '../../../src/kernel/ai/models';
 import type { CallRecord } from '../../../src/kernel/ai/usage';
 import { bersaglio } from '../bersagli';
 import { esegui, misura } from '../misure';
-import { appendLine, grade, type Answer, type Budget, type Case, type LedgerLine } from './banco';
+import { appendLine, grade, type Answer, type Budget, type Case, type UsageLine } from './banco';
 import { ROOT } from './domande';
 import { withDefect, type Defect } from './immagini';
 
 export interface ArtistTodayOptions {
   run: string;
   cases: Case[];
-  ledger: string;
+  usageLog: string;
   budget: Budget;
   offline: boolean;
   log: (s: string) => void;
@@ -50,7 +50,7 @@ function checkedOf(c: Case) {
 
 export async function runArtistToday(o: ArtistTodayOptions): Promise<void> {
   const k = await Kernel.boot({ files: bundledFiles, store: memoryStore(), ai: new MockAiModels() });
-  const provider: LedgerLine['provider'] = o.offline || !o.models ? 'locale' : 'gemini';
+  const provider: UsageLine['provider'] = o.offline || !o.models ? 'locale' : 'gemini';
   for (const c of o.cases) {
     const base = { t: new Date().toISOString(), run: o.run, provider, model: provider === 'gemini' ? o.model : 'locale', group: c.group, kind: c.kind, case: c.id, variant: 'oggi', questions: 2 };
     const est = 0.008;
@@ -100,7 +100,7 @@ export async function runArtistToday(o: ArtistTodayOptions): Promise<void> {
   }
 }
 
-function write(o: ArtistTodayOptions, l: LedgerLine): void {
-  if (!o.dry) appendLine(o.ledger, l);
+function write(o: ArtistTodayOptions, l: UsageLine): void {
+  if (!o.dry) appendLine(o.usageLog, l);
   o.log(`${l.model} ${l.case} [oggi] ${l.ok ? Object.entries(l.answers ?? {}).map(([q, a]) => `${q}=${String(a.v)}${l.right?.[q] === undefined ? '' : l.right[q] ? '✓' : '✗'}`).join(' ') : `ERRORE ${l.error}`} · ${l.input_tokens}+${l.output_tokens} tok · $${l.usd.toFixed(5)} · ${l.ms} ms`);
 }

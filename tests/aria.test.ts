@@ -164,8 +164,8 @@ describe('the Council and the validator (T446)', () => {
   it('an environment says only air false; Lua reads world.air_at', async () => {
     const val = (await Kernel.boot({ files: bundledFiles, store: memoryStore(), ai: new MockAiModels() })).validator;
     const def = { name: 'Pozzo allagato', description: 'x', environment: 'indoor' as const, program: { type: 'sequence', children: [] } as never };
-    expect(val.validateLayout('pozzo', { ...def, air: 'no' } as never, {}, []).join()).toMatch(/air/);
-    expect(val.validateLayout('pozzo', { ...def, air: false }, {}, []).join()).not.toMatch(/air/);
+    expect(val.validateEnvironment('pozzo', { ...def, air: 'no' } as never, {}, []).join()).toMatch(/air/);
+    expect(val.validateEnvironment('pozzo', { ...def, air: false }, {}, []).join()).not.toMatch(/air/);
     expect(apiErrors('if not world.air_at(1, 2) then log("niente aria") end')).toEqual([]);
   }, 60_000);
 });

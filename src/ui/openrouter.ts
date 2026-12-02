@@ -26,7 +26,7 @@ export interface LinkStatus {
   available: boolean;
   linked: boolean;
   server: boolean;
-  /** Whether the worlds of many of this server pay through OpenRouter (absent where the server does not say). */
+  /** Whether the multiplayer worlds of this server pay through OpenRouter (absent where the server does not say). */
   worlds?: boolean;
   fingerprint?: string;
   exhausted?: boolean;

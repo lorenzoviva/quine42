@@ -44,7 +44,7 @@ export interface TextCall {
    * which changes at every call) is not marked. Without: one mark at the end of `system`, as before. The other models ignore it.
    */
   cacheBreaks?: number[];
-  /** The Sculptor's specialty the call is for (T468): the model layer copies it into the ledger (`CallRecord.specialty`). */
+  /** The Sculptor's specialty the call is for (T468): the model layer copies it into the usage log (`CallRecord.specialty`). */
   specialty?: string;
 }
 
@@ -86,7 +86,7 @@ export interface AiModels {
    * (`ClaudeRoutedAiModels`, `AnthropicAiModels`); the kernel reads it in `aiRoute`. Absent: `openrouter` for OpenRouter's, `google` for the rest.
    */
   readonly modelsRoute?: 'google' | 'openrouter' | 'anthropic';
-  /** Every call, with its tokens (the kernel's usage ledger listens). */
+  /** Every call, with its tokens (the kernel's usage log listens). */
   onCall?: (r: CallRecord) => void;
   text(call: TextCall): Promise<string>;
 }

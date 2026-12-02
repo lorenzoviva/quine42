@@ -326,7 +326,7 @@ export type HoverInfo =
   | { kind: 'rune'; token: string; doc?: string; symbol: string | null; line: LineState | undefined; source: 'gen' | 'player' }
   | { kind: 'entity'; name: string; description: string; extra?: string }
   | { kind: 'tile'; name: string }
-  | { kind: 'code'; cell: CoronaTile; folder?: string }
+  | { kind: 'code'; tile: CoronaTile; folder?: string }
   | { kind: 'studio'; item: StudioItem; building: string; recent?: string }
   | { kind: 'door'; building: string; teams: string[] }
   | { kind: 'agent'; agent: AgentId; name: string; doing?: string }
@@ -385,19 +385,19 @@ export interface ShowcaseEntry {
   /** Runes on show (a magic rune, or the sequence of a spell). */
   runes?: string[];
   path?: string;
-  /** A planned place (T26): the model of places shows it in miniature (`Kernel.miniature`). */
-  place?: { cx: number; cy: number };
+  /** A planned place (T26): the model of places shows it in miniature (`Kernel.chunkMiniature`). */
+  chunk?: { cx: number; cy: number };
   /** What the panel says of it, in order: [what, value]. */
   facts: Array<[string, string]>;
 }
 
-/** Where a plan puts its runes and entities (cells of the chunk; runes in world columns and rows). */
+/** Where a plan puts its runes and entities (tiles of the chunk; runes in world columns and rows). */
 interface Placements {
   runes: Array<{ token: string; line: number; col: number; row: number; origin: string }>;
   /** `side` (T610): a ladder's, the side of its tile the face it leans on is. */
-  objects: Array<{ index: number; cell?: number; side?: { dx: number; dy: number } }>;
-  ground: Array<{ index: number; item?: string; cell?: number }>;
-  loot: Array<{ index: number; item: string; count: number; cell?: number }>;
+  objects: Array<{ index: number; tile?: number; side?: { dx: number; dy: number } }>;
+  ground: Array<{ index: number; item?: string; tile?: number }>;
+  loot: Array<{ index: number; item: string; count: number; tile?: number }>;
   pick: (where: Where, solid?: boolean) => number | undefined;
 }
 
@@ -428,14 +428,14 @@ export interface ChunkMiniature {
   /** Each rune with the line (of the plan) it belongs to. */
   runes: Array<{ x: number; y: number; token: string; line: number; color?: string }>;
   /**
-   * The Cartographer's work in phases (`PLACE_PHASES`), each the place as it is then: its tiles, their levels, the cells
+   * The Cartographer's work in phases (`CHUNK_PHASES`), each the place as it is then: its tiles, their levels, the cells
    * that phase adds (`lit`). The last is the place as above; structures from the fifth on, entities and runes in the sixth.
    */
   phases: Array<{ tiles: string; levels: number[]; lit: number[] }>;
 }
 
 /** The phases of a place's making (T26), as the model of places shows them: a name and what happens, in one line. */
-export const PLACE_PHASES: ReadonlyArray<{ name: string; what: string }> = [
+export const CHUNK_PHASES: ReadonlyArray<{ name: string; what: string }> = [
   { name: 'bozza', what: 'Il terreno prima di tutto: una bozza continua, che non si ferma ai bordi del luogo.' },
   { name: 'varchi', what: 'Un varco per lato, lo stesso per i due luoghi che lo condividono: da lì si entra e si esce.' },
   { name: 'ambiente', what: "Il programma dell'ambiente riscrive l'interno con le sue regole; il bordo resta com'era." },
@@ -530,7 +530,7 @@ export const SYMBOL_DOCS: Record<string, string> = {
 /** Draft codes of the biomes and the base terrain each falls back to, if a world lacks them. */
 const DRAFT_FALLBACK: Record<string, string> = { s: 'g', n: 'g', j: 't', o: 'w', k: 'r' };
 
-const VOID_TILE: TerrainDef = { name: 'vuoto', color: '#2a0612', solid: false, layer: 'ground' };
+const VOID_TERRAIN: TerrainDef = { name: 'vuoto', color: '#2a0612', solid: false, layer: 'ground' };
 const DEFAULT_ITEM: ItemSpec = { stackable: false, maxStack: 1, weight: 1, equippable: false };
 const FALLBACK_PLAYER = {
   player: { speed: 6, facing: 'down', load: 0 },
@@ -574,7 +574,7 @@ export const PLACE_DOWN = 1;
 export const MAX_PLACED = 4000;
 /**
  * What goes indoors (T281): the points of a structure's floor are the middles of windows this many voxels each way of
- * ground floor (a body of 0.3 tiles at 20 voxels a tile), and a thing put there needs a box this large (tiles) that
+ * ground storey (a body of 0.3 tiles at 20 voxels a tile), and a thing put there needs a box this large (tiles) that
  * `Kernel.free` finds free of what already stands there.
  */
 export const INDOOR_REACH = 6;
@@ -693,7 +693,7 @@ export class Kernel {
   private partCardsOf?: { files: FileMap; byModel: Map<string, string[]> };
   /** The places the graph of the world knows (ADR-0045): planned chunks, by key. */
   private graphChunks = new Map<string, GraphChunk>();
-  private graphCache?: { files: FileMap; places: number; graph: WorldGraph };
+  private graphCache?: { files: FileMap; chunks: number; graph: WorldGraph };
   private graphChunksVersion = 0;
   readonly chunkStore: ChunkStore;
   /** The models of entities (ADR-0041): the library of programs and the forms they make. */
@@ -870,9 +870,9 @@ export class Kernel {
   static CHUNKS_PER_TICK = 1;
   /** How far beyond the circle (tiles) the world stays loaded as it is inside: a second's walk, for who comes back (T226). */
   static WORLD_BEYOND_EDGE = 6;
-  /** New places a universe of many plans per minute of the world, at most (T40; `ai.placesPerMinute`). */
-  static PLACES_PER_MINUTE = 20;
-  /** When (world time) the last new places were planned: the quota of a universe of many. */
+  /** New places a multiplayer universe plans per minute of the world, at most (T40; `ai.placesPerMinute`). */
+  static CHUNKS_PER_MINUTE = 20;
+  /** When (world time) the last new places were planned: the quota of a multiplayer universe. */
   private chunksMade: number[] = [];
   /** Seconds of the world the new places wait after the budget stopped the Cartographer (T457, ADR-0231): then one asks again. */
   static BUDGET_RETRY = 60;
@@ -936,7 +936,7 @@ export class Kernel {
   zone: 'sim' | 'corona' | 'studio' = 'sim';
   /** What each showcase of the studio shows: building → index in its entries (not saved). */
   private showcaseIndex = new Map<string, number>();
-  /** The phase each model of places shows (T26, an index of `PLACE_PHASES`): the finished place until it is moved. */
+  /** The phase each model of places shows (T26, an index of `CHUNK_PHASES`): the finished place until it is moved. */
   private showcasePhase = new Map<string, number>();
   /** The bench of the Systems Room (T27b): the case it shows, the runs it has (by case and code), those under way. */
   private benchIndex = 0;
@@ -949,7 +949,7 @@ export class Kernel {
   /** The Sculptor's lathe (T48a): which model of the library it shows. */
   private latheIndex = 0;
   private latheCache = new Map<string, LatheShown>();
-  /** The model on the plinto in the piazza of the Galleria (T48b). */
+  /** The model on the plinth in the piazza of the Galleria (T48b). */
   plinthSculpture?: PlinthSculpture;
   /** The commit the Direction's timeline shows (T46b); none: the newest. */
   private filmAt?: string;
@@ -1066,11 +1066,11 @@ export class Kernel {
       k.bus.emit('fault', { fault: f, isNew });
       if (isNew && !k.bench && !k.mirror) void k.repairGenerated(f.key, f.message);
     };
-    // The usage ledger: every call is counted; the file is written before every commit (it survives rollbacks).
+    // The usage log: every call is counted; the file is written before every commit (it survives rollbacks).
     k.usage.load(repo.working[USAGE_FILE]);
     k.shortfalls.load(repo.working[SHORTFALLS_FILE]);
     k.ai.onCall = (r) => k.called(r);
-    // The closed decisions (ADR-0157): in the same ledger, and paid as every call.
+    // The closed decisions (ADR-0157): in the same usage log, and paid as every call.
     if (opts.decisions) {
       k.council.decisions = opts.decisions;
       opts.decisions.onCall = (r) => k.called(r);
@@ -2129,7 +2129,7 @@ export class Kernel {
    * Carpet-space box (half-size r) blocked by the voxels of a solid entity (T53a): something at body height over
    * a column under it, or a rise of more than a step between two columns under it. A stair is a ramp. With the
    * height of the feet (`z`, tiles) the floors are those nearest to it (T53b): one walks under the floor above,
-   * and on it; without, the ground floor.
+   * and on it; without, the ground storey.
    */
   private formBlocks(x: number, y: number, r: number, z?: number): boolean {
     // The box in the model's own frame (exact for quarter turns, a little larger otherwise). A model wholly under the
@@ -2251,7 +2251,7 @@ export class Kernel {
     // A terrain of before whose name says a line (rails, a fence, a railing, a hedge, a pipe) is drawn as one with the seed's arm (T549,
     // ADR-0280), among the arms the library has: in memory only, as the cover.
     const own = withAlignByName(covered, (m) => this.isArmModel(m));
-    return { '?': VOID_TILE, ...own, ...(this.config.nature.geography === 'void' ? { [VOID_CODE]: voidTerrain(languageOf(this.files)) } : {}) };
+    return { '?': VOID_TERRAIN, ...own, ...(this.config.nature.geography === 'void' ? { [VOID_CODE]: voidTerrain(languageOf(this.files)) } : {}) };
   }
 
   /** Whether the library has a program of the class `arm` with this id (T549): an arm of a line. */
@@ -2663,7 +2663,7 @@ export class Kernel {
   // --- The regeneration of the models (T411, ADR-0216): what `src/kernel/regenerate.ts` asks of the world, without loading a place ---
 
   /** Every place of this world the universe has a plan of: from its maps (`listMaps`), each read (ported) through the store of plans. */
-  async plannedPlaces(): Promise<Array<{ cx: number; cy: number; plan: ChunkPlan }>> {
+  async plannedChunks(): Promise<Array<{ cx: number; cy: number; plan: ChunkPlan }>> {
     const prefix = this.recordKey({ cx: 0, cy: 0, key: '' } as Chunk).replace(/[:,]/g, '_');
     const out: Array<{ cx: number; cy: number; plan: ChunkPlan }> = [];
     const seen = new Set<string>();
@@ -2732,12 +2732,12 @@ export class Kernel {
 
   /**
    * An environment's program changed by the kernel (T411: a universe of before cut again for the structures at 16): tried as the Cartographer's
-   * (`validateLayout` on real drafts), written in the manifest that has it, committed by the kernel. Why not, or undefined if it is written.
+   * (`validateEnvironment` on real drafts), written in the manifest that has it, committed by the kernel. Why not, or undefined if it is written.
    */
   setEnvironmentProgram(id: string, program: MjNode, message: string): string | undefined {
     const m = [...this.modules.values()].find((x) => x.manifest.layouts?.[id]);
     if (!m) return `ambiente sconosciuto: ${id}`;
-    const errs = this.validator.validateLayout(id, { ...m.manifest.layouts![id], program }, this.palette, this.sampleDrafts(), this.strata);
+    const errs = this.validator.validateEnvironment(id, { ...m.manifest.layouts![id], program }, this.palette, this.sampleDrafts(), this.strata);
     if (errs.length) return errs.join('; ');
     let man: { layouts?: Record<string, Record<string, unknown>> };
     try {
@@ -3421,7 +3421,7 @@ export class Kernel {
     const S = this.config.chunkSize;
     const atlas = this.atlasNow();
     const regionOf = (cx: number, cy: number) => regionAt(atlas, cx, cy)?.id;
-    let wet = 0, cells = 0;
+    let wet = 0, tiles = 0;
     for (const [cx, cy] of blockPlaces(b)) {
       if (cx === 0 && cy === 0) return false;
       if (this.blockOfPlace(cx, cy)) return false;
@@ -3433,13 +3433,13 @@ export class Kernel {
       }
       const draft = there?.draft ?? this.genDraft(cx, cy);
       for (const i of reservedCells(b, S, cx, cy)) {
-        cells++;
+        tiles++;
         if (this.palette[draft[i]]?.layer === 'liquid') wet++;
         // No lot over the void (T445): nothing stands on it.
         if (isVoid(this.palette[draft[i]])) return false;
       }
     }
-    return cells > 0 && wet * 4 <= cells;
+    return tiles > 0 && wet * 4 <= tiles;
   }
 
   /**
@@ -3527,12 +3527,12 @@ export class Kernel {
   }
 
   /**
-   * Whether one more new place may be planned now: alone always; in a universe of many at most
+   * Whether one more new place may be planned now: alone always; in a multiplayer universe at most
    * `ai.placesPerMinute` in a minute of the world, for everyone together (T40, costs).
    */
   private chunkQuota(): boolean {
     // Alone the lobby's quota does not apply; the master's pace still does (T373): slower, or none at all.
-    const most = placesPerMinute(this.pace, this.manyPlayers() ? (this.config.ai.placesPerMinute ?? Kernel.PLACES_PER_MINUTE) : Infinity);
+    const most = placesPerMinute(this.pace, this.manyPlayers() ? (this.config.ai.placesPerMinute ?? Kernel.CHUNKS_PER_MINUTE) : Infinity);
     if (most === Infinity) return true;
     this.chunksMade = this.chunksMade.filter((t) => this.time - t < 60);
     return this.chunksMade.length < most;
@@ -3764,18 +3764,18 @@ export class Kernel {
    * Environments that belong to a region of the atlas are used only there; the rest anywhere. An environment that writes a climate the world
    * does not admit (T510) is offered to no new place, its region's places included: they take the others.
    */
-  private environmentsFor(ch: Chunk): { layouts: Array<{ id: string; name: string; description: string; environment: string }>; region?: Region } {
+  private environmentsFor(ch: Chunk): { environments: Array<{ id: string; name: string; description: string; environment: string }>; region?: Region } {
     const band = this.bandOf(ch.cx);
     const every = Object.entries(this.content.layouts).map(([id, l]) => ({ id, name: l.name, description: l.description, environment: l.environment }));
     const fit = every.filter((l) => !this.offClimateWrites(this.content.layouts[l.id]?.program, band).length);
     const all = fit.length ? fit : every;
     const atlas = this.atlasNow();
     const region = ch.cx === 0 && ch.cy === 0 ? undefined : regionAt(atlas, ch.cx, ch.cy);
-    if (region && all.some((l) => l.id === region.environment)) return { layouts: all.filter((l) => l.id === region.environment), region };
+    if (region && all.some((l) => l.id === region.environment)) return { environments: all.filter((l) => l.id === region.environment), region };
     // The master's regions do not take their environment away from the rest of the world (T375): nor the islands' (T441): only the Cartographer's regions are regional.
     const regional = new Set(atlas.regions.filter((r) => !r.master && r.island === undefined).map((r) => r.environment));
     const free = all.filter((l) => !regional.has(l.id));
-    return { layouts: free.length ? free : all };
+    return { environments: free.length ? free : all };
   }
 
   /**
@@ -3785,7 +3785,7 @@ export class Kernel {
    */
   private async makePlan(ch: Chunk): Promise<ChunkPlan | undefined> {
     const start = ch.cx === 0 && ch.cy === 0;
-    const { layouts, region } = this.environmentsFor(ch);
+    const { environments, region } = this.environmentsFor(ch);
     const neighbors = [[0, -1], [0, 1], [-1, 0], [1, 0]]
       .map(([dx, dy]) => this.chunks.get(this.chunkKey(ch.cx + dx, ch.cy + dy)))
       .filter((n): n is Chunk => !!n?.place)
@@ -3810,10 +3810,10 @@ export class Kernel {
         }
       : undefined;
     let feedback = '';
-    for (let attempt = 0; attempt < 3 && layouts.length; attempt++) {
+    for (let attempt = 0; attempt < 3 && environments.length; attempt++) {
       try {
         const raw = await planChunk(this.council, {
-          cx: ch.cx, cy: ch.cy, terrain: this.terrainSummary(ch.draft), neighbors, layouts, catalog,
+          cx: ch.cx, cy: ch.cy, terrain: this.terrainSummary(ch.draft), neighbors, layouts: environments, catalog,
           fragments: this.fragments.map((f) => f.line), wanted: [...this.wanted].map((id) => this.itemInfo(id).name).slice(0, 8), start, attempt, feedback,
           region: region ? { name: region.name, description: region.description } : undefined,
           ...(island ? { island } : {}),
@@ -3831,7 +3831,7 @@ export class Kernel {
           freshWanted: this.newStructureAllowed() && this.plansSinceFresh >= FRESH_EVERY - 1,
           chi: ch.chi,
         });
-        const verdict = this.validator.validatePlan(raw, new Set(layouts.map((l) => l.id)), placeable, rides);
+        const verdict = this.validator.validatePlan(raw, new Set(environments.map((l) => l.id)), placeable, rides);
         if (verdict.errors.length) {
           feedback = verdict.errors.join('; ');
           this.council.say('kernel', 'scarta', `luogo ${ch.key}: ${feedback} → rigenero`, 'cartographer', 'chunk.plan');
@@ -3848,7 +3848,7 @@ export class Kernel {
       }
     }
     if (feedback) this.noteShortfall({ request: 'il piano di un luogo', who: ch.chi, agent: 'cartographer', task: 'chunk.plan', outcome: 'invalid', reason: feedback });
-    const plan = this.fallbackPlan(ch, layouts.map((l) => l.id), start);
+    const plan = this.fallbackPlan(ch, environments.map((l) => l.id), start);
     if (region) plan.place = { name: region.name, description: region.description };
     return plan;
   }
@@ -3942,11 +3942,11 @@ export class Kernel {
       const palette = { ...this.palette };
       const added: Record<string, TerrainDef> = {};
       const free = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'].filter((c) => !palette[c]);
-      for (const t of d.tiles) {
-        if (!['ground', 'floor', 'wall', 'door', 'liquid', 'vegetation', 'rock'].includes(t.tile.layer ?? '')) continue;
+      for (const t of d.terrains) {
+        if (!['ground', 'floor', 'wall', 'door', 'liquid', 'vegetation', 'rock'].includes(t.terrain.layer ?? '')) continue;
         const code = t.code && !palette[t.code] && t.code !== '?' && t.code !== VOID_CODE && /\S/.test(t.code) ? t.code : free.shift();
         if (!code) break;
-        palette[code] = added[code] = t.tile;
+        palette[code] = added[code] = t.terrain;
         // A model's own code for the terrain may appear in its program: map it to the one assigned.
         if (t.code && t.code !== code && d.program) d.program = JSON.parse(JSON.stringify(d.program).split(`"${t.code}"`).join(`"${code}"`));
       }
@@ -3957,7 +3957,7 @@ export class Kernel {
         let id = d.id;
         while (this.content.layouts[id]) id += '_';
         const def = program ? { name: d.name, description: d.description, environment: d.environment, program, ...(d.air === false ? { air: false as const } : {}) } : undefined;
-        const errs = def ? [...this.climateErrors(id, def.program, palette), ...this.validator.validateLayout(id, def, palette, this.sampleDrafts(), this.strata)] : ['programma mancante o incomprensibile'];
+        const errs = def ? [...this.climateErrors(id, def.program, palette), ...this.validator.validateEnvironment(id, def, palette, this.sampleDrafts(), this.strata)] : ['programma mancante o incomprensibile'];
         if (errs.length) {
           feedback = errs.join('; ');
           this.council.say('kernel', 'scarta', `ambiente «${d.name}»: ${feedback}`, 'cartographer', 'cartographer.environment');
@@ -4078,9 +4078,9 @@ export class Kernel {
     }
     // The lot of the block is ground, as every lot (ADR-0043): its structure is the wall.
     if (block) {
-      const cells = [...tiles];
-      for (const i of opts.reserved!) cells[i] = this.lotGround(ch.draft[i], pathCode);
-      tiles = cells.join('');
+      const codes = [...tiles];
+      for (const i of opts.reserved!) codes[i] = this.lotGround(ch.draft[i], pathCode);
+      tiles = codes.join('');
     }
     return { result, tiles, ...(block ? { block } : {}) };
   }
@@ -4128,7 +4128,7 @@ export class Kernel {
 
   /**
    * Where a plan puts its runes and entities: reachable cells, inside or outside lots, never on gates or doors.
-   * Deterministic, the same for the world and for the model of places (T26): what was already taken keeps its cell,
+   * Deterministic, the same for the world and for the model of places (T26): what was already taken keeps its tile,
    * so the rest does not move. `pick` goes on for what comes later (entities forged for the place, items introduced).
    * With the network of the steps (T474, ADR-0250) reachable is what it joins: nothing the world gives as reachable stands in an enclave,
    * and what the Cartographer puts `enclave` stands in one the roughness kept (none: anywhere). With the relief of today the two are the same.
@@ -4228,8 +4228,8 @@ export class Kernel {
     // (what only a climb reaches); none where the place has no face (rule 10: what looks like a ladder is climbed).
     const SIDES = [{ dx: 1, dy: 0 }, { dx: -1, dy: 0 }, { dx: 0, dy: 1 }, { dx: 0, dy: -1 }];
     const enclaveSet = new Set(enclave);
-    const pickLadder = (levels: number): { cell: number; side: { dx: number; dy: number } } | undefined => {
-      const found: Array<{ cell: number; side: { dx: number; dy: number }; ledge: boolean }> = [];
+    const pickLadder = (levels: number): { tile: number; side: { dx: number; dy: number } } | undefined => {
+      const found: Array<{ tile: number; side: { dx: number; dy: number }; ledge: boolean }> = [];
       for (const i of reach) {
         if (occupied.has(i) || indoorSet.has(i) || piers.has(i)) continue;
         const c = i % S, r = Math.floor(i / S);
@@ -4239,28 +4239,28 @@ export class Kernel {
           const col = ch.cx * S + c, row = ch.cy * S + r;
           if (!this.ladderGround(col, row) || !this.ladderGround(col + side.dx, row + side.dy)) continue;
           const rise = this.levelAtTile(col + side.dx, row + side.dy) - this.levelAtTile(col, row);
-          if (rise > STEP && rise <= Math.min(levels, CLIMB)) found.push({ cell: i, side, ledge: enclaveSet.has(nr * S + nc) });
+          if (rise > STEP && rise <= Math.min(levels, CLIMB)) found.push({ tile: i, side, ledge: enclaveSet.has(nr * S + nc) });
         }
       }
       const pool = found.some((f) => f.ledge) ? found.filter((f) => f.ledge) : found;
       if (!pool.length) return undefined;
       const f = pool[rng.int(pool.length)];
-      occupied.add(f.cell);
-      return { cell: f.cell, side: f.side };
+      occupied.add(f.tile);
+      return { tile: f.tile, side: f.side };
     };
     const objects = plan.objects.map((o, index) => {
       const m = this.modules.get(o.module);
       const w = o.where === 'underwater' && m?.manifest.persona ? 'outside' : o.where;
       const ladder = m ? ladderOf(m.manifest) : undefined;
       if (ladder) return { index, ...(pickLadder(ladder.reach) ?? {}) };
-      return { index, cell: m ? pick(w, this.isSolidModule(m)) : undefined };
+      return { index, tile: m ? pick(w, this.isSolidModule(m)) : undefined };
     });
     // Things lying around: named by the Cartographer (those not known yet are introduced later), plus what the ground loot table yields.
     const ground = plan.ground.map((name, index) => {
       const item = this.content.byName(name)?.id;
-      return { index, item, cell: item ? pick('outside', false) : undefined };
+      return { index, item, tile: item ? pick('outside', false) : undefined };
     });
-    const loot = this.content.roll('terreno', rng, [...this.wanted]).map((l, index) => ({ index, item: l.item, count: l.count, cell: pick('anywhere', false) }));
+    const loot = this.content.roll('terreno', rng, [...this.wanted]).map((l, index) => ({ index, item: l.item, count: l.count, tile: pick('anywhere', false) }));
     return { runes, objects, ground, loot, pick };
   }
 
@@ -4315,10 +4315,10 @@ export class Kernel {
 
     const coef = this.coefficients();
     const loadedOf = (id: string) => this.ecs.query('module').filter((e) => this.ecs.get(e, 'module').id === id).length;
-    for (const { index, cell, side } of place.objects) {
+    for (const { index, tile, side } of place.objects) {
       const m = this.modules.get(plan.objects[index].module);
       const origin = `${ch.key}#o${index}`;
-      if (!m || cell === undefined || this.consumed.has(origin) || this.uniqueTaken(m)) continue;
+      if (!m || tile === undefined || this.consumed.has(origin) || this.uniqueTaken(m)) continue;
       // Someone the master declared (T376) is there whatever the variety and the knob of the people say.
       const declared = !!plan.objects[index].individual;
       // Variety: not the same kind of individual in every place.
@@ -4328,12 +4328,12 @@ export class Kernel {
       // A vehicle (T487): where it can move, not on the tile drawn for it; nowhere in a place without what carries it.
       const ride = this.vehicleSpecFor(m.manifest);
       if (ride) {
-        this.placeVehicle(ch, m, ride, origin, cell);
+        this.placeVehicle(ch, m, ride, origin, tile);
         continue;
       }
       // A ladder (T610): by the edge of the face it leans on; the kernel turns it there as it spawns it.
-      const p = side ? ladderPoint(ch.cx * S + (cell % S), ch.cy * S + Math.floor(cell / S), side.dx, side.dy) : at(cell);
-      const sid = side ? undefined : inLot(cell);
+      const p = side ? ladderPoint(ch.cx * S + (tile % S), ch.cy * S + Math.floor(tile / S), side.dx, side.dy) : at(tile);
+      const sid = side ? undefined : inLot(tile);
       if (sid !== undefined) void this.placeInside(ch, sid, p, (x, y) => this.spawnModuleEntity(m, x, y, ch.key, origin), this.isSolidModule(m), (x, y) => !this.spotFailure(m.manifest, this.formFor(m.manifest, origin), x, y), plan.objects[index].where === 'under', this.formFor(m.manifest, origin));
       else {
         const eid = this.spawnModuleEntity(m, p.x, p.y, ch.key, origin);
@@ -4349,14 +4349,14 @@ export class Kernel {
 
     for (const g of place.ground) {
       const origin = `${ch.key}#g${g.index}`;
-      if (g.item && g.cell !== undefined && !this.consumed.has(origin)) this.spawnItem(g.item, at(g.cell).x, at(g.cell).y, 1, ch.key, origin);
+      if (g.item && g.tile !== undefined && !this.consumed.has(origin)) this.spawnItem(g.item, at(g.tile).x, at(g.tile).y, 1, ch.key, origin);
     }
     for (const l of place.loot) {
       const origin = `${ch.key}#l${l.index}`;
-      if (l.cell === undefined || this.consumed.has(origin)) continue;
-      const sid = inLot(l.cell);
-      if (sid !== undefined) void this.placeInside(ch, sid, at(l.cell), (x, y) => this.spawnItem(l.item, x, y, l.count, ch.key, origin));
-      else this.spawnItem(l.item, at(l.cell).x, at(l.cell).y, l.count, ch.key, origin);
+      if (l.tile === undefined || this.consumed.has(origin)) continue;
+      const sid = inLot(l.tile);
+      if (sid !== undefined) void this.placeInside(ch, sid, at(l.tile), (x, y) => this.spawnItem(l.item, x, y, l.count, ch.key, origin));
+      else this.spawnItem(l.item, at(l.tile).x, at(l.tile).y, l.count, ch.key, origin);
     }
     // The instances of cover that became things of the world (T545, ADR-0269): at their point, with their look.
     for (const u of readUncovered(plan.uncovered, S)) this.spawnUncovered(ch, u);
@@ -4506,7 +4506,7 @@ export class Kernel {
   }
 
   /**
-   * The structures of the world as the Cartographer is told them (T495): with the places that wear each (the ledger of the cards), the least
+   * The structures of the world as the Cartographer is told them (T495): with the places that wear each (the card uses), the least
    * worn first; of the rare sizes only those the place may still have (`rari`, ADR-0092), and a structure with no other size not at all.
    */
   knownStructures(rari: readonly SizeTier[] = []): Array<{ concept: string; sizes: SizeTier[]; uses: number; cellar: boolean }> {
@@ -4697,7 +4697,7 @@ export class Kernel {
    * chunk if it is loaded, else from its saved plan: then `undefined` the first time, and `miniatureVersion` grows when
    * it is ready. Looking does not generate anything: a place never planned has no miniature.
    */
-  miniature(cx: number, cy: number): ChunkMiniature | undefined {
+  chunkMiniature(cx: number, cy: number): ChunkMiniature | undefined {
     const key = this.chunkKey(cx, cy);
     const hit = this.miniatures.get(key);
     if (hit?.files === this.files) return hit.mini;
@@ -4738,18 +4738,18 @@ export class Kernel {
     addMoved(levels, net.moved);
     const local = (tile: number) => ({ x: (tile % S) + 0.5, y: Math.floor(tile / S) + 0.5 });
     const entities: ChunkMiniature['entities'] = [];
-    for (const { index, cell } of place.objects) {
+    for (const { index, tile } of place.objects) {
       const m = this.modules.get(plan.objects[index].module);
       const origin = `${ch.key}#o${index}`;
-      if (!m || cell === undefined || this.consumed.has(origin)) continue;
+      if (!m || tile === undefined || this.consumed.has(origin)) continue;
       const f = this.formFor(m.manifest, origin);
-      entities.push({ ...local(cell), model: f.model, seed: f.seed, yaw: f.yaw, color: m.manifest.appearance?.color });
+      entities.push({ ...local(tile), model: f.model, seed: f.seed, yaw: f.yaw, color: m.manifest.appearance?.color });
     }
     const items = [...place.ground.map((g) => ({ ...g, origin: `${ch.key}#g${g.index}` })), ...place.loot.map((l) => ({ ...l, origin: `${ch.key}#l${l.index}` }))];
     for (const it of items) {
-      if (!it.item || it.cell === undefined || this.consumed.has(it.origin)) continue;
+      if (!it.item || it.tile === undefined || this.consumed.has(it.origin)) continue;
       const f = this.itemLook(it.item);
-      entities.push({ ...local(it.cell), model: f.model, seed: f.seed, tint: f.tint, yaw: 0, color: f.tint });
+      entities.push({ ...local(it.tile), model: f.model, seed: f.seed, tint: f.tint, yaw: 0, color: f.tint });
     }
     const runes = place.runes.filter((r) => !this.consumed.has(r.origin)).map((r) => ({ x: r.col - ch.cx * S + 0.5, y: r.row - ch.cy * S + 0.5, token: r.token, line: r.line, color: this.content.runes[r.token]?.color }));
     // The phases (T26): what changes from one to the next is lit; before the lots, the ground is not levelled for them.
@@ -4780,7 +4780,7 @@ export class Kernel {
 
   /**
    * Points of a structure's floor, inside its walls (world, carpet space), for what goes indoors: the middle of a window of
-   * INDOOR_REACH voxels each way where every column is ground floor one stands on, and where `Kernel.free` finds the structure
+   * INDOOR_REACH voxels each way where every column is ground storey one stands on, and where `Kernel.free` finds the structure
    * no obstacle (T281: the same `rampBlocks`, on every column of the window, not one in two). `wellKeep` is how far (tiles) a point's middle
    * stays from the cellar's stairwell: three quarters of a tile, more for a solid thing (T429).
    */
@@ -4858,7 +4858,7 @@ export class Kernel {
 
   /**
    * Points of a structure's cellar (T417, ADR-0091 point 4), for what goes under: the middle of a window of INDOOR_REACH voxels each way
-   * where every column is the cellar's floor (the most common floor under the ground a body stands on, reached from the ground floor, its
+   * where every column is the cellar's floor (the most common floor under the ground a body stands on, reached from the ground storey, its
    * stair, ADR-0064), not nearer than 1.2 tiles to the foot of its stair (the columns a step above the floor), as nothing solid stands
    * before a door, nor than three quarters of a tile to the rest of it, over which a thing as tall as a body would hang: the way up stays
    * free. With the height of that floor (tiles). Empty without a cellar that holds.
@@ -5006,7 +5006,7 @@ export class Kernel {
    */
   /**
    * What a body walks in and around a structure (T513), on a grid finer than a tile (`INSIDE_STEP`, a door is narrower than a tile): the
-   * window of its form and a tile more each way, every cell where the world's collision lets a body's middle stand on the ground floor
+   * window of its form and a tile more each way, every cell where the world's collision lets a body's middle stand on the ground storey
    * (`free`, `BODY_R`), in groups (`walkGroups`). Undefined while its form is not ready.
    */
   private insideWalk(sid: Id): InsideWalk | undefined {
@@ -5585,7 +5585,7 @@ export class Kernel {
    * limits (`COVER_LIMITS`, `coverErrors`): only on the ground one walks, every program one the library has, of the class `cover`, or a kind
    * still to sculpt (T546, ADR-0275: an id `cover-…` the library does not have, with its `name` and `look`), which the `ModelDirector` puts in
    * the Landscaper's queue and which is drawn when the library has it. One commit of the Council on the terrains' manifest (`councilMayWrite`):
-   * every place is drawn again with it. Only the master in a game of many, never from Lua (the cover is not in the state: it is how the
+   * every place is drawn again with it. Only the master in a multiplayer game, never from Lua (the cover is not in the state: it is how the
    * terrain looks). The line of what changed, or why nothing did.
    */
   setCover(code: unknown, kinds: unknown, agent: AgentId = 'cartographer'): { ok: true; text: string } | { ok: false; reason: string } {
@@ -5689,7 +5689,7 @@ export class Kernel {
 
   /**
    * The master turns the repair of the cover by the name on or off (T546, ADR-0275, D6 A of T509): `coverByName: false` in the terrains'
-   * manifest (on, the field goes), one commit; the places are drawn again. Only the master, never on a mirror (in a game of many the master's
+   * manifest (on, the field goes), one commit; the places are drawn again. Only the master, never on a mirror (in a multiplayer game the master's
    * branch carries it, like every file) nor on a universe that is only read. The line of what changed, or why nothing did.
    */
   setCoverByName(on: boolean): { ok: true; text: string } | { ok: false; reason: string } {
@@ -6181,7 +6181,7 @@ export class Kernel {
 
   /**
    * A height of the world (tiles) as voxels up the grid of a solid entity (it stands on the ground under its middle,
-   * its lowest `base` voxels under it, T52b); none is its ground floor.
+   * its lowest `base` voxels under it, T52b); none is its ground storey.
    */
   private levelIn(s: SolidForm, z: number | undefined): number {
     return z === undefined || !Number.isFinite(z) ? s.form.base : (z - this.standOf(s)) * s.form.vpt + s.form.base;
@@ -6190,7 +6190,7 @@ export class Kernel {
   /**
    * The height (tiles) of what one stands on at a point of the simulation (the ground, a structure's floor, a step
    * of a stair): with the height of the feet (`z`), the floor nearest to it (T53b: the floor above, the roof), else
-   * the ground floor. Over a cellar (T52b) the terrain is not there: its floors may be under the ground.
+   * the ground storey. Over a cellar (T52b) the terrain is not there: its floors may be under the ground.
    */
   floorAt(x: number, y: number, z?: number): number {
     let h = -Infinity, cellar = false, above = Infinity;
@@ -6358,7 +6358,7 @@ export class Kernel {
 
   /**
    * The structure whose floor is under a point of the simulation (the wanderer is inside it), if any: what the renderer cuts above the head
-   * (T53b). A complex (T644) only where something of it is over the floor nearest the feet (`z`, tiles; none is its ground floor): in a
+   * (T53b). A complex (T644) only where something of it is over the floor nearest the feet (`z`, tiles; none is its ground storey): in a
    * covered bay, on a stair under the next flight, in its underground; never on its streets, its courts or a terrace in the open, whose
    * grid has a floor too (the slab of its underground).
    */
@@ -6467,8 +6467,8 @@ export class Kernel {
     if (this.alive(ch) && !this.uniqueTaken(m)) {
       const S = this.config.chunkSize;
       const { result } = this.layoutOf(ch, plan, this.pathCode(), true);
-      const cell = this.placementsOf(ch, plan, result, ch.network).objects.find((o) => o.index === i)?.cell;
-      if (cell !== undefined) this.spawnModuleEntity(m, ch.cx * S + (cell % S) + 0.5, ch.cy * S + Math.floor(cell / S) + 0.5, ch.key, `${ch.key}#o${i}`);
+      const tile = this.placementsOf(ch, plan, result, ch.network).objects.find((o) => o.index === i)?.tile;
+      if (tile !== undefined) this.spawnModuleEntity(m, ch.cx * S + (tile % S) + 0.5, ch.cy * S + Math.floor(tile / S) + 0.5, ch.key, `${ch.key}#o${i}`);
     }
     this.council.say('kernel', 'info', `«${m.manifest.name}» è a «${plan.place.name}», come ha chiesto il viandante`, 'cartographer', 'referente.coordinate');
     return plan.place.name;
@@ -6594,11 +6594,11 @@ export class Kernel {
     this.ensureChunk(pcx, pcy);
     want.add(this.chunkKey(pcx, pcy));
     if (x0 <= x1 && y0 <= y1) {
-      const cells: Array<[number, number]> = [];
+      const around: Array<[number, number]> = [];
       for (let cy = Math.floor(y0 / S) - 1; cy <= Math.floor(y1 / S) + 1; cy++)
-        for (let cx = Math.floor(x0 / S) - 1; cx <= Math.floor(x1 / S) + 1; cx++) cells.push([cx, cy]);
-      cells.sort((a, b) => Math.hypot(a[0] - pcx, a[1] - pcy) - Math.hypot(b[0] - pcx, b[1] - pcy));
-      for (const [cx, cy] of cells) {
+        for (let cx = Math.floor(x0 / S) - 1; cx <= Math.floor(x1 / S) + 1; cx++) around.push([cx, cy]);
+      around.sort((a, b) => Math.hypot(a[0] - pcx, a[1] - pcy) - Math.hypot(b[0] - pcx, b[1] - pcy));
+      for (const [cx, cy] of around) {
         want.add(this.chunkKey(cx, cy));
         this.ensureChunk(cx, cy);
       }
@@ -6723,7 +6723,7 @@ export class Kernel {
 
   /**
    * Whether a thing is on the storey of feet `feet` high (tiles, T431): its height (`pos.z`, which the kernel keeps where models stand; else
-   * the ground floor there) from half a tile under the feet to less than `FLOOR_ABOVE` over them, a table's top and a high shelf with it, the
+   * the ground storey there) from half a tile under the feet to less than `FLOOR_ABOVE` over them, a table's top and a high shelf with it, the
    * storey under or over (a storey is `PARTS.storey.clear`, 1.9 tiles, high) not. A structure is on every storey of itself; another wanderer
    * whose height is not known, on the wanderer's own.
    */
@@ -7042,7 +7042,7 @@ export class Kernel {
   }
 
   /**
-   * Carpet-space collision test of a box of half-size r, whose feet are at height z (tiles; none: the ground floor): its tiles, a rise of the
+   * Carpet-space collision test of a box of half-size r, whose feet are at height z (tiles; none: the ground storey): its tiles, a rise of the
    * ground under it that a body does not walk (T474: two tiles beside each other more than a step apart), the models.
    */
   free(x: number, y: number, r: number, z?: number): boolean {
@@ -7297,7 +7297,7 @@ export class Kernel {
     const dx = d0.x / n, dy = d0.y / n;
     const from = this.wandererCarpet();
     const real = this.wandererPos();
-    // From the floor one stands on (T70): the ground floor, the floor above, the roof.
+    // From the floor one stands on (T70): the ground storey, the floor above, the roof.
     const h0 = this.floorAt(from.x, from.y, real.z);
     let land: { d: number; h: number } | undefined;
     // The water it may fall in (T438): the first place it swims, if no ground is within reach (a stream is jumped over, a lake jumped into).
@@ -8814,7 +8814,7 @@ export class Kernel {
     // Its module gone, or no longer a thing of the world: it stays carried, nothing is lost.
     if (!entry || entry.manifest.kind !== 'entity' || entry.manifest.persona || this.zone !== 'sim') return refuse('nowhere');
     const c = this.wandererCarpet();
-    // Down on the ground floor: a thing goes where the feet stand, not onto the floor above or a roof.
+    // Down on the ground storey: a thing goes where the feet stand, not onto the floor above or a roof.
     const feet = this.wandererPos().z;
     if (typeof feet === 'number' && Number.isFinite(feet) && feet - this.groundAt(c.x, c.y) > 0.2) return refuse('down');
     const tile = at ?? this.tileInFront();
@@ -9182,7 +9182,7 @@ export class Kernel {
   }
 
   /**
-   * The wanderers who stand on a vehicle's deck (T439), in the simulation: those this kernel walks and, in a game of many (T442), those who
+   * The wanderers who stand on a vehicle's deck (T439), in the simulation: those this kernel walks and, in a multiplayer game (T442), those who
    * play from a client of their own, whose steps come in the deck's frame (the session's `step.on`).
    */
   private wanderersAboard(id: Id): string[] {
@@ -9485,8 +9485,8 @@ export class Kernel {
 
   /**
    * «Tuffati», «Scendi» (T442): the wanderer acting goes over the side of the vehicle they stand on, to the nearest place off its deck where
-   * the body is free, within `LEAVE_REACH` tiles: the water beside the hull, the ground beside the cart. Always, whoever steers it (in a game
-   * of many nobody is carried where they do not want to go: a client does not jump); the helm, if theirs, let go. False, said, with no room.
+   * the body is free, within `LEAVE_REACH` tiles: the water beside the hull, the ground beside the cart. Always, whoever steers it (in a multiplayer
+   * game nobody is carried where they do not want to go: a client does not jump); the helm, if theirs, let go. False, said, with no room.
    */
   leaveDeck(id: Id): boolean {
     const got = this.vehicleOf(id);
@@ -9936,7 +9936,7 @@ export class Kernel {
   }
 
   /**
-   * Whether `who` may take a helm another holds (T442): in a game of many the master (who frees it, as they free everything), and anyone when
+   * Whether `who` may take a helm another holds (T442): in a multiplayer game the master (who frees it, as they free everything), and anyone when
    * the game says that wanderers may harm one another (`pvp`: a mutiny); else nobody. A mirror knows it is the master's by its branch.
    */
   private seizesHelm(who: string): boolean {
@@ -9947,7 +9947,7 @@ export class Kernel {
 
   /**
    * «Prendi il timone» (T439): `who` (the wanderer acting), on the deck, takes the helm if it is free (theirs of another vehicle is let go) and
-   * the anchor comes up. False, said in the world's words when `quiet` is not (Lua asks it at every tick), when not. In a game of many (T442)
+   * the anchor comes up. False, said in the world's words when `quiet` is not (Lua asks it at every tick), when not. In a multiplayer game (T442)
    * anyone with a body takes it, whoever moves them; one held by another only who `seizesHelm`, from the menu (never Lua).
    */
   takeHelm(id: Id, who = this.wanderer().id, quiet = false): boolean {
@@ -10112,7 +10112,7 @@ export class Kernel {
   }
 
   /**
-   * Whether a blow may reach a vehicle (T444, § 5 of `docs/design/acqua-spazio.md`): alone, always; in a game of many where wanderers may not
+   * Whether a blow may reach a vehicle (T444, § 5 of `docs/design/acqua-spazio.md`): alone, always; in a multiplayer game where wanderers may not
    * harm one another (no `pvp`), never one that another wanderer stands on, rides or steers: who acts may break only their own, or nobody's.
    */
   private mayHarmVehicle(id: Id): boolean {
@@ -10280,7 +10280,7 @@ export class Kernel {
     return this.vehicleOf(id)?.v.hull;
   }
 
-  // --- Vehicles in a game of many (T442) ---------------------------------------------------------------------------------------
+  // --- Vehicles in a multiplayer game (T442) ---------------------------------------------------------------------------------------
 
   /** Where a vehicle is (T442): its middle (carpet space) and its heading; undefined if `id` is not one. A client's steps on a deck are in its frame. */
   vehiclePose(id: Id): VehiclePose | undefined {
@@ -10565,7 +10565,7 @@ export class Kernel {
    * `id` is carried by `by` from now on (T511, ADR-0298): at a point of its frame (`at`; what it does not say: where `id` is now, as it stands),
    * within `CARRY_REACH` of its middle and `CARRY_LIFT` over its feet. Never a building, a rune, a piece of an interior, the carpet; never itself,
    * in a circle (`by` carried, all the way up, by `id`), in a chain longer than `MAX_CHAIN`, beyond `MAX_CARRIED` in the world, farther than
-   * `HOLD_REACH`. A wanderer only by their own doing: in a game of many the body of the one acting (an action of theirs), never another's
+   * `HOLD_REACH`. A wanderer only by their own doing: in a multiplayer game the body of the one acting (an action of theirs), never another's
    * (nobody is carried where they do not want to go); alone, any (the world's code is theirs to break); never in a jump, on a climb, dying, out of
    * the world. Where it goes, and the way there, a place its body may be (rule 10). A vehicle carried is nobody's to steer. False (said when
    * `say`) when not; in a mirror always: the server carries.
@@ -11757,9 +11757,9 @@ export class Kernel {
     if (w.length < 2) return undefined;
     const like = (n: string) => norm(n) === w;
     const near = (n: string) => w.length >= 3 && norm(n).length >= 3 && (norm(n).includes(w) || w.includes(norm(n)));
-    const places = mergeChunks(this.files, [...this.graphChunks.values()]).filter((p) => p.nome);
+    const chunks = mergeChunks(this.files, [...this.graphChunks.values()]).filter((p) => p.nome);
     const regions = readAtlas(this.files).regions;
-    const p = places.find((x) => like(x.nome)) ?? places.find((x) => near(x.nome));
+    const p = chunks.find((x) => like(x.nome)) ?? chunks.find((x) => near(x.nome));
     const r = p ? undefined : (regions.find((x) => like(x.name)) ?? regions.find((x) => near(x.name)));
     if (p) return { place: p.nome, at: [p.cx, p.cy] };
     if (r) return { place: r.name, region: r.id };
@@ -11813,9 +11813,9 @@ export class Kernel {
       for (const i of added) {
         const o = ch.plan.objects[i];
         const m = this.modules.get(o.module);
-        const cell = place.objects[i]?.cell;
-        if (!m || cell === undefined) continue;
-        this.spawnModuleEntity(m, ch.cx * S + (cell % S) + 0.5, ch.cy * S + Math.floor(cell / S) + 0.5, ch.key, `${ch.key}#o${i}`);
+        const tile = place.objects[i]?.tile;
+        if (!m || tile === undefined) continue;
+        this.spawnModuleEntity(m, ch.cx * S + (tile % S) + 0.5, ch.cy * S + Math.floor(tile / S) + 0.5, ch.key, `${ch.key}#o${i}`);
         came.push(o.individual!);
       }
     }
@@ -11825,7 +11825,7 @@ export class Kernel {
   /**
    * A plot the master writes in the Direction (T376, ADR-0188 §5.3): only the master; the validator of the plots (`masterPlot`: texts of a
    * player, days, moments and places of the world, `reviewPlot`), no call to the models; it goes in `world/plots.json` as a file the master
-   * writes (`saveFile`: a commit alone, their branch in a world of many), and the beats play as the Narrator's do.
+   * writes (`saveFile`: a commit alone, their branch in a multiplayer world), and the beats play as the Narrator's do.
    */
   writePlot(raw: unknown): { ok: true; plot: Plot } | { ok: false; reasons: string[] } {
     if (!this.isMaster()) return { ok: false, reasons: ['solo il master scrive le trame'] };
@@ -11973,7 +11973,7 @@ export class Kernel {
         this.openRule(it.target ?? '');
         return;
       case 'lathe':
-        this.openTornio();
+        this.openLathe();
         return;
       case 'showcase':
         this.openShowcase(it.target!);
@@ -11984,7 +11984,7 @@ export class Kernel {
         else if (it.target === 'bench') this.stepBench(it.kind === 'prev' ? -1 : 1);
         else if (it.target === 'lectern') this.stepBible(it.kind === 'prev' ? -1 : 1);
         else if (it.target === 'regole') this.stepRules(it.kind === 'prev' ? -1 : 1);
-        else if (it.target === 'lathe') this.stepTornio(it.kind === 'prev' ? -1 : 1);
+        else if (it.target === 'lathe') this.stepLathe(it.kind === 'prev' ? -1 : 1);
         else this.stepShowcase(it.target!, it.kind === 'prev' ? -1 : 1);
         return;
       case 'less':
@@ -12049,12 +12049,12 @@ export class Kernel {
     else if (it.kind === 'bench') this.openBench();
     else if (it.kind === 'lectern') this.openBible();
     else if (it.kind === 'slab') this.openRule(it.target ?? '');
-    else if (it.kind === 'lathe') this.openTornio();
+    else if (it.kind === 'lathe') this.openLathe();
     else if (it.target === 'time') this.stepTimeline(it.kind === 'prev' ? 1 : -1);
     else if (it.target === 'bench') this.stepBench(it.kind === 'prev' ? -1 : 1);
     else if (it.target === 'lectern') this.stepBible(it.kind === 'prev' ? -1 : 1);
     else if (it.target === 'regole') this.stepRules(it.kind === 'prev' ? -1 : 1);
-    else if (it.target === 'lathe') this.stepTornio(it.kind === 'prev' ? -1 : 1);
+    else if (it.target === 'lathe') this.stepLathe(it.kind === 'prev' ? -1 : 1);
     else if (it.kind === 'layout') this.openLayout(it, this.corona.roomAt(it.x, it.y)?.building.name ?? '');
     else if (it.kind === 'showcase') this.openShowcase(it.target!);
     else if (it.kind === 'less' || it.kind === 'more') this.stepPhase(it.target!, it.kind === 'less' ? -1 : 1);
@@ -12085,7 +12085,7 @@ export class Kernel {
     for (const m of extra) {
       if (this.forms.info(m)) this.forms.preload(m);
     }
-    if (this.plinthSculpture) this.updatePlinto();
+    if (this.plinthSculpture) this.updatePlinth();
     else if (this.zone === 'corona') this.visitCorona(this.tickCount);
   }
 
@@ -12220,10 +12220,10 @@ export class Kernel {
       if (p.a_terra?.length) facts.push(['A terra', list(p.a_terra)]);
       if (p.strutture?.length) facts.push(['Strutture', list(p.strutture)]);
       // The runes as they lie there (the starting place has its own), when the place is loaded.
-      const runes = plan ? this.miniature(p.cx, p.cy)?.runes : undefined;
+      const runes = plan ? this.chunkMiniature(p.cx, p.cy)?.runes : undefined;
       if (runes?.length) facts.push(['Rune', [...new Set(runes.map((r) => r.line))].map((l) => `«${runes.filter((r) => r.line === l).map((r) => r.token).join(' ')}»`).join(' · ')]);
       facts.push(['Piano', `maps/${this.recordKey({ cx: p.cx, cy: p.cy, key } as Chunk).replace(/[:,]/g, '_')}.json`]);
-      return { id: `chunk:${p.cx}_${p.cy}`, label: p.nome, place: { cx: p.cx, cy: p.cy }, path, facts };
+      return { id: `chunk:${p.cx}_${p.cy}`, label: p.nome, chunk: { cx: p.cx, cy: p.cy }, path, facts };
     });
   }
 
@@ -12233,17 +12233,17 @@ export class Kernel {
     const all = source ? this.showcaseEntries(source) : [];
     if (!all.length) return undefined;
     const index = (((this.showcaseIndex.get(building) ?? 0) % all.length) + all.length) % all.length;
-    return { entry: all[index], index, count: all.length, ...(source === 'chunks' ? { phase: this.showcasePhase.get(building) ?? PLACE_PHASES.length - 1 } : {}) };
+    return { entry: all[index], index, count: all.length, ...(source === 'chunks' ? { phase: this.showcasePhase.get(building) ?? CHUNK_PHASES.length - 1 } : {}) };
   }
 
   /** «−» «+» of the model of places (T26): the phase before or after, the same for every place, up to the first or the last. */
   stepPhase(building: string, d: number): void {
     const now = this.showcaseOf(building);
     if (now?.phase === undefined) return this.message('La vetrina è vuota.');
-    const phase = Math.max(0, Math.min(PLACE_PHASES.length - 1, now.phase + d));
+    const phase = Math.max(0, Math.min(CHUNK_PHASES.length - 1, now.phase + d));
     this.showcasePhase.set(building, phase);
-    const p = PLACE_PHASES[phase];
-    this.message(`Fase ${phase + 1} di ${PLACE_PHASES.length}, ${p.name}: ${p.what}`);
+    const p = CHUNK_PHASES[phase];
+    this.message(`Fase ${phase + 1} di ${CHUNK_PHASES.length}, ${p.name}: ${p.what}`);
     this.bus.emit('studio:showcase', { building, ...now, phase });
   }
 
@@ -12500,7 +12500,7 @@ export class Kernel {
     if (partErrors.length) return no(partErrors.join('; '));
     const modelErrors = this.validator.validateFile(sourcePath, made.rewritten, info.class === 'structure' ? entryBox(classOf('structure')!, withRoot(info, made.rewritten)) : undefined, { ...(typeof info.time === 'number' ? { time: info.time } : {}), grows: groundJoined(cls, info.size), base: cellarVoxels(info, made.rewritten), files: { [`${made.id}.xml`]: made.part } });
     if (modelErrors.length) return no(modelErrors.join('; '));
-    // The same grid on every seed the world gives it; the runs yield between them, so a world of many does not fall silent (ADR-0110).
+    // The same grid on every seed the world gives it; the runs yield between them, so a multiplayer world does not fall silent (ADR-0110).
     const seeds = Math.max(PART_SEEDS, this.forms.seedsOf(source));
     const diff = await sameGridErrors(this.forms, source, made, seeds);
     if (diff.length) return no(diff.join('; '));
@@ -12633,7 +12633,7 @@ export class Kernel {
       this.forms.isolate(f);
     }
     this.unwear(new Set(family));
-    // Alone the one who plays is the master; in a game of many the master's mirror (the one with a branch to publish), never a player's.
+    // Alone the one who plays is the master; in a multiplayer game the master's mirror (the one with a branch to publish), never a player's.
     if (!this.mirror || this.publisher) this.faults.raise(`card:${id}`, brokenFault(this.broken.get(id)!));
     const meanwhile = kind === 'sound' ? 'Il suono tace' : 'Chi la usava veste il modello generico';
     if (!this.mirror) this.council.say('kernel', 'obietta', `la carta «${name}» (${family.join(', ')}) non funziona in questo mondo: ${text}. ${meanwhile}; il master può toglierla dalla console, scheda Universo.`, kind === 'sound' ? 'musician' : 'sculptor', 'card.broken');
@@ -13002,7 +13002,7 @@ export class Kernel {
     const pace = readPace(raw);
     if (samePace(pace, this.pace)) return this.pace;
     this.pace = pace;
-    if (!this.mirror) this.council.say('kernel', 'info', `ritmo del mondo: ${PACE_NAME[pace.mode]}${pace.mode === 'slow' ? ` (${placesPerMinute(pace, this.manyPlayers() ? (this.config.ai.placesPerMinute ?? Kernel.PLACES_PER_MINUTE) : Infinity)} luoghi nuovi al minuto)` : ''}`);
+    if (!this.mirror) this.council.say('kernel', 'info', `ritmo del mondo: ${PACE_NAME[pace.mode]}${pace.mode === 'slow' ? ` (${placesPerMinute(pace, this.manyPlayers() ? (this.config.ai.placesPerMinute ?? Kernel.CHUNKS_PER_MINUTE) : Infinity)} luoghi nuovi al minuto)` : ''}`);
     if (!quiet) this.bus.emit('pace', pace);
     return pace;
   }
@@ -13137,7 +13137,7 @@ export class Kernel {
     return this.keyPolicy ? { ...this.keyPolicy } : undefined;
   }
 
-  /** Whether the wanderers pay with their own keys of OpenRouter (T363): a game of many whose server said so. */
+  /** Whether the wanderers pay with their own keys of OpenRouter (T363): a multiplayer game whose server said so. */
   payWithKeys(): boolean {
     return this.manyPlayers() && !!this.keyPolicy?.players;
   }
@@ -13189,7 +13189,7 @@ export class Kernel {
     return this.isAnonymous(id) ? 0 : Math.min(cap, this.creditsOf(id));
   }
 
-  /** The master of a game of many (T37); alone, the one who plays. */
+  /** The master of a multiplayer game (T37); alone, the one who plays. */
   masterId(): string {
     return this.gameSetup()?.master ?? SOLO;
   }
@@ -13217,7 +13217,7 @@ export class Kernel {
   }
   private spendSeen?: SpendView;
 
-  /** Whether every call of this match is charged to the master (T372, ADR-0188): a game of many whose expenses are the master's. */
+  /** Whether every call of this match is charged to the master (T372, ADR-0188): a multiplayer game whose expenses are the master's. */
   masterPays(): boolean {
     return this.manyPlayers() && this.gameSetup()?.expenses === 'master';
   }
@@ -13861,7 +13861,7 @@ export class Kernel {
     return this.settingsHeld !== undefined;
   }
 
-  /** Entering: the settings are fixed from here (a wanderer enters a world of many, or the one who plays alone closes the lobby). */
+  /** Entering: the settings are fixed from here (a wanderer enters a multiplayer world, or the one who plays alone closes the lobby). */
   lockSettings(): void {
     if (this.settingsLocked) return;
     // Whoever enters first closes the choice of the cards (T295, ADR-0170): from now on the world is played, not prepared.
@@ -13911,7 +13911,7 @@ export class Kernel {
 
   /**
    * What the master set before entering, from the lobby (T247): repaired, written and committed, unless a match is under way. Whoever
-   * asks has already been checked: the server for a world of many (`SessionServer.join`), alone there is nobody else.
+   * asks has already been checked: the server for a multiplayer world (`SessionServer.join`), alone there is nobody else.
    */
   applySettings(raw: unknown): { ok: boolean; motivo?: string; riparati?: string[] } {
     if (this.settingsLocked) return { ok: false, motivo: 'la partita è in corso: le regolazioni restano quelle con cui è cominciata' };
@@ -14002,7 +14002,7 @@ export class Kernel {
 
   /**
    * Death: of thirst, of hunger, of wounds. Alone, the session ends and the wanderer may continue in the
-   * same universe or start again from the seed; in a session of many (T43c), `continueAfterDeath` runs on
+   * same universe or start again from the seed; in a multiplayer session (T43c), `continueAfterDeath` runs on
    * the server as the player who died, without closing the others' session. What continuing costs is the
    * punishment chosen at the Genesis, which the Narrator turns into what is lost and where one wakes up.
    * Who reached the corona cannot die any more.
@@ -14475,27 +14475,27 @@ export class Kernel {
   /**
    * «<» «>» of the Sculptor's lathe: step to the previous or next model in the library.
    */
-  stepTornio(d: number): void {
+  stepLathe(d: number): void {
     const list = this.latheModels();
     if (!list.length) return this.message('Nessun modello nella libreria.');
     this.latheIndex = (((this.latheIndex + d) % list.length) + list.length) % list.length;
     const now = this.latheOf()!;
     this.message(`Il tornio dello Scultore: «${now.entry.name}» (${now.index + 1}/${now.count})`);
-    this.bus.emit('studio:tornio', now);
+    this.bus.emit('studio:lathe', now);
   }
 
   /**
    * The Sculptor's lathe seen up close: opens the lathe panel (T48a).
    */
-  openTornio(): void {
+  openLathe(): void {
     const now = this.latheOf();
     if (!now) return this.message('Nessun modello nella libreria.');
-    this.bus.emit('ui:tornio', now);
+    this.bus.emit('ui:lathe', now);
   }
 
   /**
    * Called on every visit to the corona (T48b): picks a library model (seed from arrival tick),
-   * reduced to fit on the plinto in front of the Artist's gallery, without generating or adding new collision.
+   * reduced to fit on the plinth in front of the Artist's gallery, without generating or adding new collision.
    */
   visitCorona(tick = this.tickCount): void {
     const pool = this.latheModels()
@@ -14511,10 +14511,10 @@ export class Kernel {
     }
     const seed = (tick % 10000) + 1;
     this.forms.get(model, seed);
-    this.updatePlinto(model, seed, tick);
+    this.updatePlinth(model, seed, tick);
   }
 
-  updatePlinto(model?: string, seed?: number, tick?: number): void {
+  updatePlinth(model?: string, seed?: number, tick?: number): void {
     if (!model) {
       if (!this.plinthSculpture) return;
       model = this.plinthSculpture.model;
@@ -14523,7 +14523,7 @@ export class Kernel {
     }
     const b = this.corona.building('galleria');
     const s = b?.structure;
-    if (!s?.plinto) {
+    if (!s?.plinth) {
       this.plinthSculpture = {
         model,
         seed: seed ?? 1,
@@ -14543,23 +14543,23 @@ export class Kernel {
       const sizeX = g.X / f.vpt;
       const sizeY = g.Y / f.vpt;
       const sizeZ = g.Z / f.vpt;
-      const maxHoriz = Math.min(s.plinto.width, s.plinto.depth) * 0.85;
+      const maxHoriz = Math.min(s.plinth.width, s.plinth.depth) * 0.85;
       const maxHeight = 2.4;
       scale = Math.min(maxHoriz / Math.max(sizeX, sizeY, 0.01), maxHeight / Math.max(sizeZ, 0.01), 1.0);
     }
     this.plinthSculpture = {
       model,
       seed: seed ?? 1,
-      x: s.plinto.x,
-      y: s.plinto.y,
-      z: s.plinto.z,
+      x: s.plinth.x,
+      y: s.plinth.y,
+      z: s.plinth.z,
       yaw: s.yaw,
       scale,
       arrivalTick: tick ?? this.tickCount,
     };
   }
 
-  plinto(): PlinthSculpture | undefined {
+  plinth(): PlinthSculpture | undefined {
     return this.plinthSculpture;
   }
 
@@ -15122,7 +15122,7 @@ export class Kernel {
       if ([...ch.tiles].some((c) => codes.has(c)) && splitBetween(walkGroups(area, walkOn(ch.tiles, before)), walkGroups(area, walkOn(ch.tiles, after)))) split.push(name);
       else if (this.laidWith(before, ch, ch.plan) !== this.laidWith(after, ch, ch.plan)) moved.push(name);
     }
-    for (const p of await this.plannedPlaces()) {
+    for (const p of await this.plannedChunks()) {
       if (seen.has(this.chunkKey(p.cx, p.cy))) continue;
       const ch = { cx: p.cx, cy: p.cy, draft: this.genDraft(p.cx, p.cy, p.plan) };
       if (this.laidWith(before, ch, p.plan) !== this.laidWith(after, ch, p.plan)) moved.push(`«${p.plan.place?.name ?? `${p.cx},${p.cy}`}»`);
@@ -16082,7 +16082,7 @@ export class Kernel {
         this.council,
         theme,
         this.repo.working,
-        (id, def, palette, strata) => [...this.climateErrors(id, def.program, palette), ...this.validator.validateLayout(id, def, palette, this.sampleDrafts(), strata ?? this.strata)],
+        (id, def, palette, strata) => [...this.climateErrors(id, def.program, palette), ...this.validator.validateEnvironment(id, def, palette, this.sampleDrafts(), strata ?? this.strata)],
         this.broughtForGenesis(),
         this.config.nature.geography,
         this.config.nature.oxygen,
@@ -16317,9 +16317,9 @@ export class Kernel {
   /** The graph of the universe as it is now: built from the files and the places known, rebuilt when they change. */
   graph(): WorldGraph {
     const c = this.graphCache;
-    if (c && c.files === this.files && c.places === this.graphChunksVersion) return c.graph;
+    if (c && c.files === this.files && c.chunks === this.graphChunksVersion) return c.graph;
     const graph = buildGraph(this.files, [...this.graphChunks.values()], (t) => this.npc.speciesOf(t));
-    this.graphCache = { files: this.files, places: this.graphChunksVersion, graph };
+    this.graphCache = { files: this.files, chunks: this.graphChunksVersion, graph };
     return graph;
   }
 
@@ -16359,7 +16359,7 @@ export class Kernel {
     this.config = { ...this.config, kernel: KERNEL_VERSION };
   }
 
-  /** Puts the usage ledger in the working files when it changed (the next commit carries it). */
+  /** Puts the usage log in the working files when it changed (the next commit carries it). */
   private writeUsage(): void {
     if (this.usage.version === this.usageWritten || !this.repo) return;
     this.usageWritten = this.usage.version;
@@ -17018,7 +17018,7 @@ export class Kernel {
 
   /**
    * Where every body stands (T53b): the floor under it nearest to where its feet were, in `pos.z` (tiles). Who
-   * went up the stairs stays on the floor above, who walks under it on the ground floor. The wanderers by their
+   * went up the stairs stays on the floor above, who walks under it on the ground storey. The wanderers by their
    * carpet; out of the circle (corona, studio) they have no floor of the simulation. Away from entities with a model
    * there is only the ground: no height is kept (the tick stays cheap).
    */

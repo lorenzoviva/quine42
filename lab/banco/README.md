@@ -104,7 +104,7 @@ modelli dell'originale contro quei tetti (`nodi/tabella.txt`).
 
 ## Varianza e scala (T180)
 
-Il banco qui sopra prova un seme in una scatola: premia i modelli statici. `varianza.ts` prova lo stesso programma con **almeno 5 semi** in **almeno 2 taglie** (`prova`; se nessuno le dice, `taglieDiProva`: quella del bersaglio e la successiva). Niente modelli, solo il motore. Il giudizio è in due parti, separate:
+Il banco qui sopra prova un seme in una scatola: premia i modelli statici. `varianza.ts` prova lo stesso programma con **almeno 5 semi** in **almeno 2 taglie** (`prova`; se nessuno le dice, `trialSizes`: quella del bersaglio e la successiva). Niente modelli, solo il motore. Il giudizio è in due parti, separate:
 
 - **regge**: tutte le misure della soglia qui sopra (`giudica`, quindi piani, stanze, rampe, porta, `FORM_LIMITS`, `MODEL_TIME`) passano **a ogni seme e a ogni taglia**, e il programma usa la scatola di quella taglia (`scatola`: chi scrive una `size` sua con `map` non cresce). Una taglia cambia scatola e corpo insieme: a Enorme un gradino è 3 voxel, a Gargantuesca 2.
 - **varia**: le mediane delle coppie di semi, a ogni taglia, passano la soglia proposta (`SOGLIA_VARIANZA`):

@@ -1,6 +1,6 @@
 // The wind (T484, A2 of T459, ADR-0255): the resolution D3 asks (the finest the fixed load holds beside the water at two cells a tile side),
 // the step cut in the ticks between two and the same field byte for byte, the prevailing wind from the world's time, the coarse view to
-// the clients (read without trusting it), the sail that reads it, `world.wind` for Lua, the fire that goes downwind, and in a game of many
+// the clients (read without trusting it), the sail that reads it, `world.wind` for Lua, the fire that goes downwind, and in a multiplayer game
 // the view on the wire at most twice a second.
 
 import { readFileSync } from 'node:fs';
@@ -401,7 +401,7 @@ return M
     expect(await burns(filesWith())).toEqual({ down: false, up: false });
   }, 120_000);
 
-  it('in a game of many the coarse wind goes to the clients, at most twice a second, and the mirror reads it as the server', async () => {
+  it('in a multiplayer game the coarse wind goes to the clients, at most twice a second, and the mirror reads it as the server', async () => {
     const k = await boot(filesWith({ wind: [0.06, 0.03], multiplayer: true }));
     const server = new SessionServer(k);
     const { server: s, client: c } = fakeLink();

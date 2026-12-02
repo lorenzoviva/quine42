@@ -950,7 +950,7 @@ function checkOnce(xml: string, cls: AssetClass, taglia: string | undefined, see
       const parts = habitablePartsOf(walk, vpt, partVoxels(vpt).storey.clear, base);
       if (parts.storeys.length < 2) notes.push(`piani: ${parts.storeys.length} (serve ≥ 2)`);
       notes.push(...partErrors(parts, vpt));
-      // Every room of the ground floor is reached from the door (T513): a room behind a wall with no door, with the stair in it, is not.
+      // Every room of the ground storey is reached from the door (T513): a room behind a wall with no door, with the stair in it, is not.
       notes.push(...closedRoomErrors(roomsReached(walk, vpt, base).rooms));
       // A dwelling gives the house the floor of its size (T413, ADR-0213): measured as the Scenografo's bench does; a cellar is not a storey (T417).
       if (opts.dwelling && parts.storeys.length >= 2) notes.push(...dwellingErrors(storeyFloors(walk, vpt, base)));
@@ -1144,7 +1144,7 @@ export function textViews(c: Pick<Checked, 'model' | 'result' | 'others' | 'fail
 }
 
 /** What a dwelling's request says of its floor (T413, ADR-0213): the same at every size, measured as the check does. */
-const DWELLING_LINE = `It is a dwelling (see «What fits»): the house takes most of the area, not a cottage in a garden. At least ${DWELLING.floor} tiles² of covered floor where a body stands (its centre, half a body off every wall) on the ground floor and on another storey, the ground floor in ${DWELLING.groundRooms} rooms or more of at least ${String(DWELLING.room)} tiles² each (the hall and a room) divided by an inner wall with a door: about 75 × 65 voxels inside the outer walls at every size, two storeys.`;
+const DWELLING_LINE = `It is a dwelling (see «What fits»): the house takes most of the area, not a cottage in a garden. At least ${DWELLING.floor} tiles² of covered floor where a body stands (its centre, half a body off every wall) on the ground storey and on another storey, the ground storey in ${DWELLING.groundRooms} rooms or more of at least ${String(DWELLING.room)} tiles² each (the hall and a room) divided by an inner wall with a door: about 75 × 65 voxels inside the outer walls at every size, two storeys.`;
 
 /** What the request of a house of a small lot says of its footprint (T572): the numbers the check wants, in the box it is sculpted in. */
 const smallDwellingLine = (box: readonly number[]): string => {
@@ -1172,7 +1172,7 @@ const MEANINGS: Array<[RegExp, string]> = [
   [/^troppo basso/, 'the height of the top against the box of the class'],
   [/^impronta:/, 'the box of the visible voxels seen from above against the box of the class: a house of a small lot is drawn at the measure of its lot'],
   [/^casa:/, 'a dwelling: the covered floor of each storey where the centre of a body stands (half a body off every wall), cut into rooms where a passage is narrower than 0.4 tiles (a door in a wall cuts), in tiles² (a tile is 16 × 16 voxels)'],
-  [/^cantina:/, 'the cellar under the ground: something there, every floor down there reached from the ground floor, a body going down to it on foot from the door'],
+  [/^cantina:/, 'the cellar under the ground: something there, every floor down there reached from the ground storey, a body going down to it on foot from the door'],
 ];
 
 /** A reason of the checks with what it measures, where the measure is not plain. */

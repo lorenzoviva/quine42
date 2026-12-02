@@ -58,7 +58,7 @@ describe('the buildings of the campus as models', () => {
     const s = b.structure!;
     expect(s.model).toBe('corona-magia');
     // The others stay plain blocks.
-    expect(plain.every((p) => !p.structure && p.cells.size > 0)).toBe(true);
+    expect(plain.every((p) => !p.structure && p.tiles.size > 0)).toBe(true);
     // The door is on the avenue, between the circle and the model, on the middle of the sector.
     const mid = (b.from + b.to) / 2;
     const door = { x: b.door.x + 0.5, y: b.door.y + 0.5 };
@@ -76,9 +76,9 @@ describe('the buildings of the campus as models', () => {
     expect(k.corona.free(side(2.5).x, side(2.5).y)).toBe(false);
     expect(k.corona.free(side(3.1).x, side(3.1).y)).toBe(true);
     // What was block and is not covered by the model is ground again; the cells it covers are the building's.
-    expect(b.cells.size).toBeGreaterThan(15);
-    expect(b.cells.size).toBeLessThan(40);
-    expect([...b.cells].every((key) => k.corona.at(...(key.split(',').map(Number) as [number, number]))?.kind === 'building')).toBe(true);
+    expect(b.tiles.size).toBeGreaterThan(15);
+    expect(b.tiles.size).toBeLessThan(40);
+    expect([...b.tiles].every((key) => k.corona.at(...(key.split(',').map(Number) as [number, number]))?.kind === 'building')).toBe(true);
   });
 
   it('wears the model again after the studio is rebuilt (a file changed)', async () => {

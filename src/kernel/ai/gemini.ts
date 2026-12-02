@@ -1,11 +1,11 @@
 // Google Gemini through server/geminiProxy.ts: its route /api/gemini in the browser, its `direct()` on the server.
 //
 // What a call costs is counted from every answer (prompt, cached prompt, answer and reasoning) and
-// reported to the kernel's usage ledger (onCall). Reasoning is asked `low` unless a call says otherwise.
+// reported to the kernel's usage log (onCall). Reasoning is asked `low` unless a call says otherwise.
 // A request that times out, or whose connection fails, is NOT repeated: Gemini may have generated (and
 // billed) it anyway. Only an answer that says "try again" (429, 5xx) is repeated, a few times.
 // A call that asks for it (`cache`, the Actor's) names an explicit cache of its system instructions (T351, ADR-0186): the
-// policy is in cache.ts, the write here (`cache.write` in the ledger, paid by the whole world: `comune`); a cache that is
+// policy is in cache.ts, the write here (`cache.write` in the usage log, paid by the whole world: `comune`); a cache that is
 // gone sends the call whole, once.
 
 import { BudgetError, emptyUsage, Semaphore, type Limits, type AiModels, type TextCall, type Thinking } from './models';
@@ -15,7 +15,7 @@ import { cacheable } from './prices';
 
 /** Who pays the write of an explicit cache: every later call of the world names it (rule 8i: said, not derived). */
 export const CACHE_PAYER = 'comune';
-/** The task of a cache's write in the ledger. */
+/** The task of a cache's write in the usage log. */
 export const CACHE_TASK = 'cache.write';
 
 export interface GeminiOptions {
@@ -177,7 +177,7 @@ export class GeminiAiModels implements AiModels {
   }
 
   /**
-   * Writes an explicit cache of `system` (T351): the gate counts it against the day's cap, the ledger records it as `cache.write` with
+   * Writes an explicit cache of `system` (T351): the gate counts it against the day's cap, the usage log records it as `cache.write` with
    * its tokens and the hours they are kept, paid by `comune`. Undefined when Gemini or the gate say no; a write with no answer stays
    * counted as a failure (it may have been billed) and is not repeated.
    */

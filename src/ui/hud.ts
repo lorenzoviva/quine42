@@ -314,7 +314,7 @@ export class Hud {
       case 'tile':
         return null;
       case 'code':
-        return [el('div', { class: 'h code' }, info.cell.path ?? info.folder ?? '')];
+        return [el('div', { class: 'h code' }, info.tile.path ?? info.folder ?? '')];
       case 'studio': {
         const it = info.item;
         const LOOK: Record<string, string> = { libro: 'un libro: il manifest di un modulo', cristallo: 'un cristallo: codice Lua', pergamena: 'una pergamena: testo', tavoletta: 'una tavoletta: dati' };

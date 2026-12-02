@@ -482,7 +482,7 @@ function streetField(width: unknown): { street?: { width: number } } {
 }
 
 /** Genesis: the Cartographer writes the environments of this world as rewrite programs. */
-export async function designLayouts(
+export async function designEnvironments(
   c: Council,
   palette: Record<string, TerrainDef>,
   feedback = '',
@@ -662,7 +662,7 @@ export interface EnvironmentDraft {
   program?: unknown;
   /** False only when the environment has no breathable air (T446, T450). */
   air?: false;
-  tiles: Array<{ code: string; tile: TerrainDef }>;
+  terrains: Array<{ code: string; terrain: TerrainDef }>;
   region: RegionDraft;
 }
 
@@ -693,12 +693,12 @@ export async function designEnvironment(
   } catch {
     program = undefined;
   }
-  const tiles = (Array.isArray(raw.new_terrains) ? raw.new_terrains : []).slice(0, 4).map((t: any) => {
+  const terrains = (Array.isArray(raw.new_terrains) ? raw.new_terrains : []).slice(0, 4).map((t: any) => {
     const layer = (['ground', 'floor', 'wall', 'door', 'liquid', 'vegetation', 'rock'].includes(t?.layer) ? t.layer : t?.solid ? 'rock' : 'ground') as TerrainDef['layer'];
     const physics = physicsOf(layer, t ?? {});
     return {
       code: String(t?.code ?? '').slice(0, 1),
-      tile: {
+      terrain: {
         name: String(t?.name ?? 'terreno').slice(0, 30),
         color: /^#[0-9a-f]{6}$/i.test(t?.color) ? t.color : '#888888',
         ...physics,
@@ -718,7 +718,7 @@ export async function designEnvironment(
     environment: environmentTypeOf(raw.type),
     program,
     ...(raw.air === false ? { air: false as const } : {}),
-    tiles,
+    terrains,
     region: { name: String(r.name ?? raw.name ?? request).slice(0, 40), description: String(r.description ?? raw.description ?? '').slice(0, 200), environment: '', direction: internalName('direzioni', String(r.direction ?? 'north')), distance: Math.max(2, Math.min(12, Math.round(Number(r.distance) || 4))), radius: Math.max(1, Math.min(3, Math.round(Number(r.radius) || 1))) },
   };
 }

@@ -1,6 +1,6 @@
 // The paid trial of the OpenRouter adapter (T362, ADR-0193): about ten calls through the game's own OpenRouterAiModels and OpenRouterDecisionModels,
 // with the author's key (OPENROUTER_API_KEY, read here only from the .env files, never printed nor written). Schemas on Flash-Lite, 3.8 Flash and
-// Argon, a photograph to the Artist's model and to Flash-Lite, three decisions of Jev; every call in the kernel's usage ledger, the cost OpenRouter
+// Argon, a photograph to the Artist's model and to Flash-Lite, three decisions of Jev; every call in the kernel's usage log, the cost OpenRouter
 // said beside the one of the price list. It stops past a cap (`--tetto`, 0.05 $ by default). The report in lab/banco/openrouter/prova.md and the
 // answers as they came (no key, no header) in lab/banco/openrouter/risposte.json: they can become the recorded answers of tests/openrouter.test.ts.
 //
@@ -166,10 +166,10 @@ async function main() {
     return new Response(text, { status: r.status, headers: r.headers });
   }) as unknown as typeof fetch;
 
-  const ledger = new UsageLog();
+  const usageLog = new UsageLog();
   const records: CallRecord[] = [];
   const listen = (r: CallRecord) => {
-    ledger.record(r);
+    usageLog.record(r);
     records.push(r);
   };
   const models = new OpenRouterAiModels({ endpoint: OPENROUTER_API, textModel: 'gemini-3.1-flash-lite', limits: { text: 20 }, fetchImpl, timeout: 180_000 });
@@ -193,7 +193,7 @@ async function main() {
     if (records.length === before) say(`| ${label} | — | ${ok} | ${ms} | — | — | — |`);
   };
   for (const t of TEXTS) {
-    if (ledger.session.usd > cap) break;
+    if (usageLog.session.usd > cap) break;
     if ([...skip].some((s) => (t.call.model ?? '').includes(s))) continue;
     const before = records.length;
     const t0 = Date.now();
@@ -208,7 +208,7 @@ async function main() {
     row(t.label, before, ok, Date.now() - t0);
   }
   for (const d of DECISIONS) {
-    if (ledger.session.usd > cap) break;
+    if (usageLog.session.usd > cap) break;
     const before = records.length;
     const t0 = Date.now();
     let ok: string;
@@ -222,9 +222,9 @@ async function main() {
     row(d.label, before, ok, Date.now() - t0);
   }
   const listedTotal = records.reduce((s, r) => s + (costOf(r.model, { prompt: r.prompt, cached: r.cached, output: r.output, thoughts: r.thoughts }) ?? 0), 0);
-  say(`\nIn tutto: ${tallyLine(ledger.session)}; dal listino sarebbero ${usd(listedTotal)}. Il registro ha preso il costo detto (\`callCost\`): ${usd(records.reduce((s, r) => s + (callCost(r) ?? 0), 0))}.`);
+  say(`\nIn tutto: ${tallyLine(usageLog.session)}; dal listino sarebbero ${usd(listedTotal)}. Il registro ha preso il costo detto (\`callCost\`): ${usd(records.reduce((s, r) => s + (callCost(r) ?? 0), 0))}.`);
   say(`Serviti da: ${[...new Set(answers.map((a) => (a.body as any)?.model).filter(Boolean))].join(', ') || '—'}; fornitori: ${[...new Set(answers.map((a) => (a.body as any)?.provider).filter(Boolean))].join(', ') || '—'}.`);
-  if (ledger.session.usd > cap) say(`\nFermata al tetto di ${usd(cap)}.`);
+  if (usageLog.session.usd > cap) say(`\nFermata al tetto di ${usd(cap)}.`);
   const out = opt('scrivi') ?? `${OUT}/prova${offline ? '-offline' : ''}.md`;
   fs.mkdirSync(path.dirname(out), { recursive: true });
   fs.writeFileSync(out, lines.join('\n') + '\n');

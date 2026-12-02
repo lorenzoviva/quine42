@@ -1,4 +1,4 @@
-// T28: the Nucleus, inside. The graph of the world (ADR-0045) stands on a pedestal on its ground floor; E or a
+// T28: the Nucleus, inside. The graph of the world (ADR-0045) stands on a pedestal on its ground storey; E or a
 // click opens it, navigable; its layout (src/ui/graphlayout.ts) is deterministic and puts what is linked close.
 
 import { describe, expect, it } from 'vitest';
@@ -26,7 +26,7 @@ function layoutOf(k: Kernel) {
 }
 
 describe('the Nucleus', () => {
-  it('has the graph of the world on its ground floor, with room around it', async () => {
+  it('has the graph of the world on its ground storey, with room around it', async () => {
     const k = await boot();
     const b = k.corona.building('nucleo')!;
     const f = b.storeys[0];

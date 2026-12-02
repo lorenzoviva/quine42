@@ -1,5 +1,5 @@
 // T47a: The Library of the World, inside: the lectern.
-// An open holographic book on a dark water basin on the ground floor;
+// An open holographic book on a dark water basin on the ground storey;
 // «<» «>» flip through the world bible (one entry per page, edges stop);
 // E or a click opens the page in a panel with touching graph nodes.
 
@@ -100,7 +100,7 @@ describe('the bible pages', () => {
 });
 
 describe('the Library lectern device', () => {
-  it('stands on the ground floor of the Library with dark basin and navigation arrows', async () => {
+  it('stands on the ground storey of the Library with dark basin and navigation arrows', async () => {
     const k = await boot();
     const b = k.corona.building('mondo')!;
     const f = b.storeys[0];

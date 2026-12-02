@@ -1,7 +1,7 @@
 // V-052 (T511, ADR-0298): «portato da», a body anchored to another's motion. What carries a body takes it where it goes: a carry that the
 // world's code could give another wanderer would take them anywhere (the kidnapping of ADR-0232), one that went through walls would make what
 // seems impassable passable (rule 10), a circle or an endless chain would stop the tick (rule 7). So: Lua asks (`world.carry`), the kernel checks;
-// the component is never Lua's to write or to make, what is carried is where the kernel puts it (a copy for Lua); in a game of many a wanderer
+// the component is never Lua's to write or to make, what is carried is where the kernel puts it (a copy for Lua); in a multiplayer game a wanderer
 // is carried only by their own doing, and gets off whenever they want; a client's step while carried moves nobody; the wire is read
 // without trusting it.
 
@@ -53,7 +53,7 @@ describe('V-052 · carried by: what the world’s code asks, and the wanderers',
     expect(k.carrierOf(chain[MAX_CHAIN])?.by).toBe(chain[MAX_CHAIN - 1]);
   }, 60_000);
 
-  it('V-052 in a game of many the world’s code carries only the wanderer who acts: another is never seized, and gets off when they want', async () => {
+  it('V-052 in a multiplayer game the world’s code carries only the wanderer who acts: another is never seized, and gets off when they want', async () => {
     const { k, server, anna, bruno, all, drone, droneIn, body } = await crowd();
     // Bruno's action, whose code tries to carry Anna: refused.
     const r = await ask(server, all, bruno.k.perform(droneIn(bruno), 'act:afferra'));

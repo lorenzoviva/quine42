@@ -99,7 +99,7 @@ afterAll(() => {
 const asked = (base: string, method: string, p: string, body: unknown, headers: Record<string, string>) => fetch(`${base}/api/universe/${p}`, { method, headers: { ...JSONH, ...headers }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
 const commitLua = (mark: string) => ({ changes: { 'modules/sonda/logic.lua': `-- ${mark}\nreturn {}\n` }, message: 'sonda', author: 'player' });
 
-/** Every operation that writes a universe of many, with what proves it did not happen. */
+/** Every operation that writes a multiplayer universe, with what proves it did not happen. */
 const WRITES: Array<[string, string, (n: string) => string, unknown, (n: string) => boolean]> = [
   ['commit', 'POST', (n) => `${n}/commit`, commitLua('V-001-tabella'), (n) => !logicOf(n).includes('V-001-tabella')],
   ['checkout', 'POST', (n) => `${n}/checkout`, { id: 'abcd' }, () => true],

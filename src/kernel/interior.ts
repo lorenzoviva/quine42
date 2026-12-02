@@ -85,7 +85,7 @@ export interface InteriorPlan {
   built: VoxelGrid;
   palette: Record<string, PaletteEntry>;
   storeys: StoreyPlan[];
-  /** The front door: a covered cell of the ground floor that opens to the front. */
+  /** The front door: a covered cell of the ground storey that opens to the front. */
   door?: { x: number; y: number };
   /** Per feet column `x + y·X`: on a tile of the animals. */
   animals: Uint8Array;
@@ -264,7 +264,7 @@ export class InteriorGuard {
   private readonly body: number;
   /** The least side the largest room keeps, voxels (0: nothing to keep). */
   readonly roomSide: number;
-  /** From the ground up to a person above the ground floor: the height of the animals. */
+  /** From the ground up to a person above the ground storey: the height of the animals. */
   private readonly animalTop: number;
   /** The building as a body finds it with the furniture kept so far, the furniture as one letter with a colour: what a body stands on now. */
   private work: VoxelGrid;
@@ -659,7 +659,7 @@ export function roomsOf(centres: Set<number>, X: number, Y: number, narrow: numb
 }
 
 /**
- * The front door (the bench's, `lab/banco/misure.ts`): where the covered ground floor opens towards the front (+y), on a covered piece
+ * The front door (the bench's, `lab/banco/misure.ts`): where the covered ground storey opens towards the front (+y), on a covered piece
  * as large as a storey; the one whose way out to the front is free, nearest the middle.
  */
 function frontDoor(w: Walked, vpt: number, base: number): { x: number; y: number } | undefined {
@@ -712,7 +712,7 @@ function frontDoor(w: Walked, vpt: number, base: number): { x: number; y: number
   return best && { x: best.x, y: best.y };
 }
 
-/** A room of the ground floor (T513): its covered floor where a body stands, in tiles², and whether the walk from the outside gets into it. */
+/** A room of the ground storey (T513): its covered floor where a body stands, in tiles², and whether the walk from the outside gets into it. */
 export interface GroundRoom {
   area: number;
   reached: boolean;
@@ -721,8 +721,8 @@ export interface GroundRoom {
 }
 
 /**
- * The rooms of a building's ground floor and whether a body gets into each (T513): every covered floor where a body stands a step or less
- * from the ground floor (reached or not, `standingCells`), cut into rooms at the narrow passages (`roomsOf`), the rooms of at least
+ * The rooms of a building's ground storey and whether a body gets into each (T513): every covered floor where a body stands a step or less
+ * from the ground storey (reached or not, `standingCells`), cut into rooms at the narrow passages (`roomsOf`), the rooms of at least
  * `SMALL_ROOM` tiles²; a room is reached when the walk (`walkIn`) stands on any of it. `reached` counts the covered cells the walk stands on,
  * on every storey.
  */

@@ -112,14 +112,14 @@ describe('the program of the strata (T478)', () => {
     for (const [id, def] of Object.entries(k.content.layouts)) {
       expect(typeof def.strata, id).toBe('string');
       expect(seedLayouts[id]?.strata, id).toBe(def.strata);
-      expect(k.validator.validateLayout(id, def, k.palette, k.sampleDrafts(), k.strata), id).toEqual([]);
+      expect(k.validator.validateEnvironment(id, def, k.palette, k.sampleDrafts(), k.strata), id).toEqual([]);
     }
     // The seed's strata, with the three its programs write besides the draft.
     expect(Object.keys(SEED_STRATA)).toEqual(['1', '2', '3', '4', '5', '6', '7', '8']);
     expect(seedTerrain.strata).toEqual(JSON.parse(JSON.stringify(SEED_STRATA)));
     // The validator of the layouts sends a bad one back, by its id.
     const lake = k.content.layouts.lake!;
-    expect(k.validator.validateLayout('lake', { ...lake, strata: lake.strata!.replace(' symmetry="(xy)"', '') }, k.palette, k.sampleDrafts(), k.strata)[0]).toMatch(/^lake: strati: la simmetria/);
+    expect(k.validator.validateEnvironment('lake', { ...lake, strata: lake.strata!.replace(' symmetry="(xy)"', '') }, k.palette, k.sampleDrafts(), k.strata)[0]).toMatch(/^lake: strati: la simmetria/);
   }, 60_000);
 });
 

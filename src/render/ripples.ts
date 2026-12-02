@@ -10,7 +10,7 @@ import type { Kernel } from '../kernel/kernel';
 import { FlowField } from '../kernel/automata';
 import { LEVEL } from '../kernel/relief';
 import {
-  composeMask, CURRENT_N, currentsInto, placeMask, RIPPLE, RIPPLE_N, RippleSources, STEP_GLSL, windowCorner, wrapIndex, type PlaceMask,
+  composeMask, CURRENT_N, currentsInto, chunkMask, RIPPLE, RIPPLE_N, RippleSources, STEP_GLSL, windowCorner, wrapIndex, type ChunkMask,
 } from './ripplefield';
 
 /** A texture of bytes for the mask or the currents: `fill` everywhere, filtered as asked, wrapped around the window. */
@@ -49,7 +49,7 @@ export const rippleUniforms = (off: { value: THREE.Vector2 }) => ({
 });
 
 /** A place as the field knows it: the signature of its view when its mask was made. */
-interface KnownPlace extends PlaceMask {
+interface KnownChunk extends ChunkMask {
   sig: string;
 }
 
@@ -74,7 +74,7 @@ export class Ripples {
   /** The window's corner (tiles, carpet), and the one the field's cells were last stepped at (cells): undefined before the first step. */
   private corner?: [number, number];
   private stepped?: [number, number];
-  private places = new Map<string, KnownPlace>();
+  private chunks = new Map<string, KnownChunk>();
   private maskSig = '';
   /** How many tiles of the window are water, how many cells of the currents move. */
   private wet = 0;
@@ -200,25 +200,25 @@ export class Ripples {
     const liquid = (code: string) => k.palette[code]?.layer === 'liquid';
     let changed = moved, made = 0;
     for (const [key, view] of views) {
-      const known = this.places.get(key);
+      const known = this.chunks.get(key);
       if (known?.sig === view.sig) continue;
       const ch = k.chunks.get(key);
       // A few places a frame: the others in the next ones (dry, or as they were, until then).
-      if (!ch || made++ >= RIPPLE.placesPerFrame) continue;
+      if (!ch || made++ >= RIPPLE.chunksPerFrame) continue;
       const x0 = ch.cx * S, y0 = ch.cy * S;
-      this.places.set(key, { sig: view.sig, x0, y0, S, bytes: placeMask(S, ch.tiles, liquid, (c, r) => k.groundAt(x0 + c + 0.5, y0 + r + 0.5) / LEVEL) });
+      this.chunks.set(key, { sig: view.sig, x0, y0, S, bytes: chunkMask(S, ch.tiles, liquid, (c, r) => k.groundAt(x0 + c + 0.5, y0 + r + 0.5) / LEVEL) });
       changed = true;
     }
-    for (const key of [...this.places.keys()])
+    for (const key of [...this.chunks.keys()])
       if (!views.has(key)) {
-        this.places.delete(key);
+        this.chunks.delete(key);
         changed = true;
       }
     if (!changed) return;
-    const sig = `${this.corner}|${[...this.places.values()].map((p) => `${p.x0},${p.y0}:${p.sig}`).join(';')}`;
+    const sig = `${this.corner}|${[...this.chunks.values()].map((p) => `${p.x0},${p.y0}:${p.sig}`).join(';')}`;
     if (sig === this.maskSig) return;
     this.maskSig = sig;
-    this.wet = composeMask(this.mask.image.data as Uint8Array, this.corner!, this.places.values());
+    this.wet = composeMask(this.mask.image.data as Uint8Array, this.corner!, this.chunks.values());
     this.mask.needsUpdate = true;
   }
 

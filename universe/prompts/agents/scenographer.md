@@ -15,7 +15,7 @@ JSON only, in this form:
 ```json
 {"rules": [{"storey": 0, "area": "house", "room": "hall", "furniture": ["banco", "credenza"], "count": 3}]}
 ```
-- A rule matches a room when every field it has matches: `storey` (0 the ground floor, 1 the one above…), `area` (the area of the
+- A rule matches a room when every field it has matches: `storey` (0 the ground storey, 1 the one above…), `area` (the area of the
   ground under the room, as the request names it), `room` (`hall` the largest room of its storey, `room` another of at least
   1.5 tiles², `small` the others, `cellar` the floor under the ground its stair reaches), and (only for `cellar`, when the request lists
   strata under the ground) `stratum` (the stratum key the cellar is dug into, e.g. `clay`, `bedrock`, `aquifer`). Leave a field out to match every room above

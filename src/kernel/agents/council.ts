@@ -61,7 +61,7 @@ export interface CallOptions {
   focus?: string[];
   /** Who pays (T36); default the Council's `payer` for the task. */
   chi?: string;
-  /** The Sculptor's specialty the call is for (T468, ADR-0239): it goes with the call into the ledger. */
+  /** The Sculptor's specialty the call is for (T468, ADR-0239): it goes with the call into the usage log. */
   specialty?: string;
 }
 
@@ -433,7 +433,7 @@ export class Council {
   /**
    * The master's directives as the requests carry them (`world/campaign.md`, T374): read again only when the file, the lexicon or the
    * language change. A line the fourth wall keeps out (`metaBreak`, local: never Jev, D54.5) is said once in the feed, which only the master
-   * hears in a game of many.
+   * hears in a multiplayer game.
    */
   campaign(): CampaignRead {
     const files = this.files;

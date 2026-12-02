@@ -12,7 +12,7 @@ for (const [cx, cy] of [[0,0],[1,0],[3,0],[0,-3],[-3,-3],[3,3],[8,-6],[-7,6],[2,
 }
 for (const r of drafts.slice(0, 3)) console.log(r.join('\n') + '\n');
 for (const [id, def] of Object.entries(k.content.layouts)) {
-  const e = k.validator.validateLayout(id, def as any, k.palette, drafts);
+  const e = k.validator.validateEnvironment(id, def as any, k.palette, drafts);
   console.log(id, e.length ? e : 'ok');
 }
 console.log('faults', [...k.faults.list?.() ?? []]);

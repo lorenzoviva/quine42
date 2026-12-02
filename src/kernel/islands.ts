@@ -139,21 +139,21 @@ export function islandsNear(seed: number, x: number, y: number, reach: number, l
   const i1 = Math.ceil((x + r) / ISLAND_PITCH) + 1;
   const j0 = Math.floor((y - r) / ISLAND_PITCH) - 1;
   const j1 = Math.ceil((y + r) / ISLAND_PITCH) + 1;
-  const cells = new Map<string, Island>();
-  const cell = (i: number, j: number) => {
+  const known = new Map<string, Island>();
+  const islandAt = (i: number, j: number) => {
     const k = `${i},${j}`;
-    let c = cells.get(k);
-    if (!c) cells.set(k, (c = islandOf(seed, i, j, lattice)));
+    let c = known.get(k);
+    if (!c) known.set(k, (c = islandOf(seed, i, j, lattice)));
     return c;
   };
   const out: Island[] = [];
   const near = (f: Island) => Math.hypot(f.x - x, f.y - y) <= r + reachOf(f);
   for (let i = i0; i <= i1; i++)
     for (let j = j0; j <= j1; j++) {
-      const a = cell(i, j);
+      const a = islandAt(i, j);
       if (near(a)) out.push(a);
       if (lattice === 'void') continue;
-      for (const b of [cell(i + 1, j), cell(i, j + 1)]) {
+      for (const b of [islandAt(i + 1, j), islandAt(i, j + 1)]) {
         const islet = isletBetween(seed, a, b);
         if (islet && near(islet)) out.push(islet);
       }

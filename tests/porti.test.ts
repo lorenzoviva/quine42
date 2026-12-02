@@ -17,7 +17,7 @@ import { defaultCodes, harbour, MAX_PIER, PIER_INTO_DEEP, pierTouches, SHALLOW_P
 import { crossingOf, physicsOf, terrainPhysics, terrainPhysicsErrors } from '../src/kernel/nature';
 import { carries, toWorld } from '../src/kernel/vehicle';
 import { Council } from '../src/kernel/agents/council';
-import { ARCHIPELAGO_ENVIRONMENTS, designLayouts, planChunk, SHORE_LINE, type ChunkPlan } from '../src/kernel/agents/cartography';
+import { ARCHIPELAGO_ENVIRONMENTS, designEnvironments, planChunk, SHORE_LINE, type ChunkPlan } from '../src/kernel/agents/cartography';
 import { BASE_CODES, toPalette } from '../src/kernel/agents/genesis';
 import { STEP } from '../src/kernel/network';
 import { TIMELESS_LAYOUTS, WORLD_THEMES } from '../src/kernel/themes';
@@ -223,11 +223,11 @@ describe('the Cartographer of an archipelago (T443)', () => {
 
   it('writes the environments of the shores at the Genesis of an archipelago, and the harbour among the stamps', async () => {
     const { c, prompts } = recording();
-    await designLayouts(c, palette, '', [], 'archipelago');
+    await designEnvironments(c, palette, '', [], 'archipelago');
     expect(prompts['genesis.layouts']).toContain(ARCHIPELAGO_ENVIRONMENTS);
     expect(prompts['genesis.layouts']).toMatch(/harbour/);
     const other = recording();
-    await designLayouts(other.c, palette);
+    await designEnvironments(other.c, palette);
     expect(other.prompts['genesis.layouts']).not.toContain(ARCHIPELAGO_ENVIRONMENTS);
   });
 
@@ -540,9 +540,9 @@ describe('nothing solid on a 1-tile-wide pier (T505)', () => {
       runes: [],
     };
     const place = (k as any).placementsOf({ cx, cy, key: `${cx},${cy}` }, plan, res);
-    for (const o of place.objects) expect(o.cell, 'nessun solido sulla testa foglia del molo').toBeUndefined();
+    for (const o of place.objects) expect(o.tile, 'nessun solido sulla testa foglia del molo').toBeUndefined();
     // Non-solid ground items may still be placed.
-    expect(place.ground[0].cell).toBeDefined();
+    expect(place.ground[0].tile).toBeDefined();
   });
 
   it('on seed harbours: no solid obstacle sits on any pier tile (including its head) and the head is reachable on foot', async () => {

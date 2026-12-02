@@ -10,9 +10,9 @@ import * as THREE from 'three';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
-  byteCurrent, composeMask, CURRENT_CELLS, CURRENT_N, currentByte, currentsInto, placeMask, RIPPLE, RIPPLE_FRAGMENT, RIPPLE_N, RIPPLE_PARS,
+  byteCurrent, composeMask, CURRENT_CELLS, CURRENT_N, currentByte, currentsInto, chunkMask, RIPPLE, RIPPLE_FRAGMENT, RIPPLE_N, RIPPLE_PARS,
   rippleState, ripplefieldStep, RippleSources, STEP_FOAM, STEP_GLSL, STEP_KEEP, STEP_PULL, STEP_SETTLE, STIR, windowCorner, wrapIndex,
-  type PlaceMask, type RippleState, type StepInputs,
+  type ChunkMask, type RippleState, type StepInputs,
 } from '../src/render/ripplefield';
 import { FlowField } from '../src/kernel/automata';
 import { Kernel } from '../src/kernel/kernel';
@@ -92,17 +92,17 @@ describe('the mask of the water (T485)', () => {
   it('is the water of each place with its level, where it lies in the window', () => {
     const S = 4;
     const tiles = 'ggwwgwwwwwwwgggw';
-    const bytes = placeMask(S, tiles, (code) => code === 'w', (c, r) => c + r * 10 - 30);
+    const bytes = chunkMask(S, tiles, (code) => code === 'w', (c, r) => c + r * 10 - 30);
     expect([...bytes.subarray(0, 4)]).toEqual([0, 0, 0, 0]);
     expect([bytes[4], bytes[5]]).toEqual([255, 2 - 30 + 256]);
     // Two places, one beside the window's corner and one out of it.
     const corner: [number, number] = [-2, -2];
-    const places: PlaceMask[] = [
+    const chunks: ChunkMask[] = [
       { x0: -4, y0: -4, S, bytes },
       { x0: 500, y0: 0, S, bytes },
     ];
     const out = new Uint8Array(T * T * 4);
-    const wet = composeMask(out, corner, places);
+    const wet = composeMask(out, corner, chunks);
     // Of the first place the window holds its tiles from (−2, −2): 2 × 2 of them, the last two of its rows 2 and 3.
     expect(wet).toBe([10, 11, 14, 15].filter((i) => tiles[i] === 'w').length);
     const tex = (x: number, y: number) => (wrapIndex(y, T) * T + wrapIndex(x, T)) * 4;
@@ -121,7 +121,7 @@ describe('the mask of the water (T485)', () => {
     const land = Object.keys(k.palette).find((c) => k.palette[c]!.layer === 'ground' && !k.palette[c]!.solid)!;
     ch.tiles = Array.from({ length: S * S }, (_, i) => (i % S < S / 2 ? sea : land)).join('');
     const x0 = ch.cx * S, y0 = ch.cy * S;
-    const bytes = placeMask(S, ch.tiles, (code) => k.palette[code]?.layer === 'liquid', (c, r) => k.groundAt(x0 + c + 0.5, y0 + r + 0.5) / LEVEL);
+    const bytes = chunkMask(S, ch.tiles, (code) => k.palette[code]?.layer === 'liquid', (c, r) => k.groundAt(x0 + c + 0.5, y0 + r + 0.5) / LEVEL);
     for (let i = 0; i < S * S; i++) {
       const water = i % S < S / 2;
       expect(bytes[i * 2], `${i}`).toBe(water ? 255 : 0);

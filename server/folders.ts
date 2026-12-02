@@ -14,7 +14,7 @@ export const SERVER_FOLDERS = {
   balances: ['.balances', '.saldi'],
   /** The subscriptions' queue (ADR-0077, `subscriptionQueue.ts`). */
   queue: ['.queue', '.coda'],
-  /** The worlds of many that are lit (ADR-0143, `generation.ts`). */
+  /** The multiplayer worlds that are lit (ADR-0143, `generation.ts`). */
   running: ['.running', '.accesi'],
   /** The deferred generations: lock and progress (ADR-0143, `generation.ts`). */
   generation: ['.generation', '.generazione'],

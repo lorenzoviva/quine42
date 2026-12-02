@@ -651,7 +651,7 @@ export class Validator {
    * real drafts (enough walkable ground once the kernel has carved its paths); the program of its strata, if it has one (T478), is tried on
    * the same drafts (`strataProgramErrors`), with `strata` the terrains of the strata it may write (the seed's if not said).
    */
-  validateLayout(id: string, def: EnvironmentDef, palette: Record<string, TerrainDef>, drafts: string[][], strata: Record<string, TerrainDef> = strataPalette(undefined)): string[] {
+  validateEnvironment(id: string, def: EnvironmentDef, palette: Record<string, TerrainDef>, drafts: string[][], strata: Record<string, TerrainDef> = strataPalette(undefined)): string[] {
     const errors: string[] = [];
     if (!def || typeof def.name !== 'string' || typeof def.description !== 'string') return [`${id}: name e description obbligatori`];
     // The air of its places (T446): only false says.

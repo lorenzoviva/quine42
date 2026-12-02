@@ -551,7 +551,7 @@ export class MockAiModels implements AiModels, DecisionModels {
                 description: 'piastre di attracco, paratie aperte e corsie di manovra',
                 type: 'mixed',
                 // The docking plates inside one hangar that holds a Large (7 × 7 with its walls, T653): plates scattered on the deck would be
-                // floors, lots of 7 × 3 or 4 × 6 that `validateLayout` refuses (ADR-0334).
+                // floors, lots of 7 × 3 or 4 × 6 that `validateEnvironment` refuses (ADR-0334).
                 program_json: JSON.stringify({
                   type: 'one',
                   rules: [{ in: 'ppppppppp/ppppppppp/ppppppppp/ppppppppp/ppppppppp/ppppppppp/ppppppppp/ppppppppp/ppppppppp', out: '*********/*aaaaaaa*/*auuuuua*/*auuuuua*/*auuuuua*/*auuuuua*/*auuuuua*/*aaadaaa*/*********' }],
@@ -980,7 +980,7 @@ export class MockAiModels implements AiModels, DecisionModels {
 
   /**
    * Offline the Scenografo answers as the bench's offline answer (`lab/banco/scenografo/offline/dati.json`, T303): a bench, a sideboard and a
-   * barrel in the hall of the ground floor, a bed and a chest in a room, a barrel in the others; what the catalogue lacks is left out, and a
+   * barrel in the hall of the ground storey, a bed and a chest in a room, a barrel in the others; what the catalogue lacks is left out, and a
    * catalogue with none of them gives its first pieces. And the cellar (T419): the seed's shelf and rack, which the kernel brings up to its
    * ceiling, and a barrel, four pieces; only if the catalogue has one of them.
    */

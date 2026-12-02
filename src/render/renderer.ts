@@ -738,7 +738,7 @@ export class Renderer {
       const inCorona = interior || (revealed && Math.hypot(r.x, r.y) >= k.config.circleRadius);
       const x = inCorona ? Math.floor(r.x) : Math.floor(r.x + ox) - ox;
       const y = inCorona ? Math.floor(r.y) : Math.floor(r.y + oy) - oy;
-      o.cell(x, y, 'rgba(255,255,255,0.45)', undefined, this.groundReal(x + 0.5, y + 0.5) + 0.02);
+      o.tile(x, y, 'rgba(255,255,255,0.45)', undefined, this.groundReal(x + 0.5, y + 0.5) + 0.02);
     }
     o.glitch(this.canvas, g, this.t, this.stillMotion?.matches ?? false);
   }

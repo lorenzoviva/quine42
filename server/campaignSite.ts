@@ -7,7 +7,7 @@
 //   POST /api/universe/<name>/campaign { op: 'region', region }        a region of the master declared, or changed with its `id` (`masterRegion`)
 //   POST /api/universe/<name>/campaign { op: 'release', id }           a region of the master let go
 //
-// Only the master of a universe of many, never a world's token. A running world does it itself (`WorldCalls.campaign`, a commit of its main line,
+// Only the master of a multiplayer universe, never a world's token. A running world does it itself (`WorldCalls.campaign`, a commit of its main line,
 // and everyone in it has it at once); a world that is not running finds it on the disk, written here with a commit, in the universe's own line. The
 // checks are the same pure functions either way (src/kernel/campaignEdit.ts); nothing here calls a model.
 
@@ -106,11 +106,11 @@ export async function campaignAnswer(method: string, body: Record<string, unknow
     edit = readCampaignEdit(body);
     if (!edit) return refused(400, 'chiedi le direttive (text), una regione (region) o di liberarne una (release)');
   } else if (method !== 'GET') return refused(405, 'metodo non ammesso');
-  const places = campaignPlaces(o.root);
+  const chunks = campaignPlaces(o.root);
   const live = await o.world?.(name, edit).catch(() => undefined);
   if (live) {
     if (live.done && !live.done.ok) return refused(400, live.done.reasons.join(' · '), live.done.reasons);
-    return { status: 200, body: { ok: true, running: true, ...(live.done ? { done: live.done } : {}), ...live.seen, places: await places } };
+    return { status: 200, body: { ok: true, running: true, ...(live.done ? { done: live.done } : {}), ...live.seen, places: await chunks } };
   }
   type Disk = { seen: CampaignSeen; done?: CampaignDone } | { refused: string; status: number; reasons?: string[] };
   const r = await o.serial(async (): Promise<Disk> => {
@@ -124,5 +124,5 @@ export async function campaignAnswer(method: string, body: Record<string, unknow
     return { done: change.done, seen: campaignSeen({ ...files, [change.path]: change.text }, environments) };
   });
   if ('refused' in r) return refused(r.status, r.refused, r.reasons);
-  return { status: 200, body: { ok: true, running: false, ...(r.done ? { done: r.done } : {}), ...r.seen, places: await places } };
+  return { status: 200, body: { ok: true, running: false, ...(r.done ? { done: r.done } : {}), ...r.seen, places: await chunks } };
 }

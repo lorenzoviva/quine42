@@ -1,6 +1,6 @@
 // The queue of the subscriptions (T68, ADR-0077): /api/coda keeps the Council's slow requests on disk until a process
 // using the CLI of a subscription (Claude Code) serves them. Local only: the dev server and the preview of whoever plays;
-// the server of many never uses it (src/kernel/ai/subscription.ts).
+// the multiplayer server never uses it (src/kernel/ai/subscription.ts).
 //
 // The route (ADR-0106): off unless `.env` says QUINE_CODA=1; from this machine and the page this server serves only, with a
 // secret that lives in this process and that only that page can read. The serving process needs none: it works on the disk.

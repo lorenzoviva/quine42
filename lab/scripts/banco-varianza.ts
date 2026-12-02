@@ -10,7 +10,7 @@ import path from 'node:path';
 import type { SizeTier } from '../../src/mj/classes';
 import { BERSAGLI, bersaglio } from '../banco/bersagli';
 import type { Bersaglio } from '../banco/misure';
-import { fotoSemi, prova, SEMI, type Prova, type ProvaTaglia } from '../banco/varianza';
+import { fotoSemi, prova, SEMI, type Prova, type SizeTrial } from '../banco/varianza';
 import { png } from './png';
 
 const args = process.argv.slice(2).filter((a) => a !== '--');
@@ -48,9 +48,9 @@ const voci: Voce[] = fileXml
   : (opt('radici') ?? 'lab/banco/finale,lab/banco/conferma').split(',').flatMap(vociDi);
 
 const n2 = (v: number | undefined) => (v === undefined ? '—' : v.toFixed(2).replace('.', ','));
-const conta = (t: ProvaTaglia) => `${t.semi.filter((s) => !s.difetti.length).length}/${t.semi.length}`;
+const conta = (t: SizeTrial) => `${t.semi.filter((s) => !s.difetti.length).length}/${t.semi.length}`;
 /** The measures a size fails, without their numbers: `piani, murato`. */
-const cadute = (t: ProvaTaglia) => [...new Set(t.semi.flatMap((s) => s.difetti.map((d) => (d.startsWith('il gioco') ? 'rifiutato' : d.split(':')[0]))))].join(', ') || '—';
+const cadute = (t: SizeTrial) => [...new Set(t.semi.flatMap((s) => s.difetti.map((d) => (d.startsWith('il gioco') ? 'rifiutato' : d.split(':')[0]))))].join(', ') || '—';
 
 fs.mkdirSync(out, { recursive: true });
 const righe: Array<{ nome: string; prova: Omit<Prova, 'esecuzioni'> }> = [];

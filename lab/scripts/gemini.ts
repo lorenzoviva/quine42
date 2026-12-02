@@ -1,5 +1,5 @@
 // Gemini for the lab's scripts: the kernel's GeminiAiModels sent straight to Google (scripts have no proxy),
-// with the key from .env (never printed) and the kernel's usage ledger counting every call.
+// with the key from .env (never printed) and the kernel's usage log counting every call.
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -19,7 +19,7 @@ export function readKey(root: string): string {
   return key;
 }
 
-export function direct(model: string, key: string, ledger: UsageLog, opts: { thinking?: Thinking; timeout?: number; max?: number } = {}): GeminiAiModels {
+export function direct(model: string, key: string, usageLog: UsageLog, opts: { thinking?: Thinking; timeout?: number; max?: number } = {}): GeminiAiModels {
   const g = new GeminiAiModels({
     endpoint: 'https://generativelanguage.googleapis.com/v1beta',
     textModel: model,
@@ -28,6 +28,6 @@ export function direct(model: string, key: string, ledger: UsageLog, opts: { thi
     timeout: opts.timeout ?? 240_000,
     fetchImpl: (url, init) => fetch(url, { ...init, headers: { ...(init?.headers as Record<string, string>), 'x-goog-api-key': key } }),
   });
-  g.onCall = (r) => ledger.record(r);
+  g.onCall = (r) => usageLog.record(r);
   return g;
 }

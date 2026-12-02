@@ -5,14 +5,25 @@
 import { UNIVERSE_NAME_RE } from '../src/kernel/paths';
 
 /** The site remembers the universe (the landing, the profile, the credits, the labs). */
-export const UNIVERSE_KEY = 'quine:sito:reame';
+export const UNIVERSE_KEY = 'quine:sito:universo';
+
+/** The key before T266 (R15 of the glossary): read once when the new one is empty, then moved to it. */
+export const OLD_UNIVERSE_KEY = 'quine:sito:reame';
 
 /** At most so many universes in the panel's list, and so many rows of those being played: a launcher, not the sessions' hub. */
 export const LAUNCH_LIMITS = { universes: 144, live: 5 } as const;
 
 export function stored(key: string): string | null {
   try {
-    return localStorage.getItem(key);
+    const now = localStorage.getItem(key);
+    if (now !== null || key !== UNIVERSE_KEY) return now;
+    // What was remembered under the old key (T266) stays remembered: moved to the new one.
+    const old = localStorage.getItem(OLD_UNIVERSE_KEY);
+    if (old !== null) {
+      localStorage.setItem(UNIVERSE_KEY, old);
+      localStorage.removeItem(OLD_UNIVERSE_KEY);
+    }
+    return old;
   } catch {
     return null;
   }

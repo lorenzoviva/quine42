@@ -90,13 +90,13 @@ describe('new places with the lock, at the expense of who explores (T40)', () =>
     expect(ch.stage).toBe('planned');
     expect(ch.plan!.card!.payer).toBe('anna');
     // Bruno has it, planned, with its name: he did not ask for it again.
-    const seen = bruno.places.get(ch.key)!;
+    const seen = bruno.chunks.get(ch.key)!;
     expect(seen.stage).toBe('planned');
     expect(seen.name).toBe(ch.place!.name);
     expect(models.plans.filter((p) => p.chi === 'bruno').every((p) => p.key !== '12,9')).toBe(true);
   }, 30_000);
 
-  it('a universe of many plans at most so many new places a minute; then the rest', async () => {
+  it('a multiplayer universe plans at most so many new places a minute; then the rest', async () => {
     const { k, models } = await bootMany({ placesPerMinute: 2 });
     const server = new SessionServer(k);
     const anna = join(server, 'anna');

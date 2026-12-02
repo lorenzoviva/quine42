@@ -213,13 +213,13 @@ describe('runes and magic', () => {
 describe('the atlas', () => {
   it('every environment of the seed passes the validator; regions shape the places inside them', async () => {
     const k = await boot();
-    for (const [id, def] of Object.entries(k.content.layouts)) expect(k.validator.validateLayout(id, def, k.palette, k.sampleDrafts()), id).toEqual([]);
+    for (const [id, def] of Object.entries(k.content.layouts)) expect(k.validator.validateEnvironment(id, def, k.palette, k.sampleDrafts()), id).toEqual([]);
     const atlas = JSON.parse(k.files['world/atlas.json']);
     expect(atlas.regions.length).toBeGreaterThan(8);
     const r = atlas.regions.find((x: { environment: string }) => x.environment === 'castle');
-    expect((k as any).environmentsFor({ cx: r.center[0], cy: r.center[1] }).layouts.map((l: { id: string }) => l.id)).toEqual(['castle']);
+    expect((k as any).environmentsFor({ cx: r.center[0], cy: r.center[1] }).environments.map((l: { id: string }) => l.id)).toEqual(['castle']);
     // Elsewhere, regional environments are not used at random.
-    expect((k as any).environmentsFor({ cx: 0, cy: 1 }).layouts.some((l: { id: string }) => l.id === 'castle')).toBe(false);
+    expect((k as any).environmentsFor({ cx: 0, cy: 1 }).environments.some((l: { id: string }) => l.id === 'castle')).toBe(false);
   });
 
   it('asked for an elves wood, the Cartographer writes it, adds its terrain and places it on the map; locals know the way', async () => {

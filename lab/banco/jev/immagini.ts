@@ -21,7 +21,7 @@ import { bersaglio } from '../bersagli';
 import { esegui, misura, type Bersaglio, type Eseguito } from '../misure';
 import { parseColor } from '../../../src/mj/photo';
 import type { Grid3, PaletteEntry } from '../../../src/mj/engine';
-import type { CaseSpec, LedgerLine, Question } from './banco';
+import type { CaseSpec, UsageLine, Question } from './banco';
 import { BERSAGLI } from '../bersagli';
 import { CRITERIA, judgements, wallLetter } from './scultura';
 import { ROOT } from './domande';
@@ -198,14 +198,14 @@ function photoState(ps: Photo[]): { subject: string; state: Record<string, unkno
 const requestOf = (b: Bersaglio) => ({ name: b.nome, style: b.stile, description: b.descrizione });
 
 /** What the T313 bench's text answers put first for a thing (the shortlist of the names), its right models, then more of the same class. */
-function shortlist(caseId: string, expected: string[], library: Array<{ id: string; name: string; class: string }>, ledger: LedgerLine[], n = 8): string[] {
+function shortlist(caseId: string, expected: string[], library: Array<{ id: string; name: string; class: string }>, usageLog: UsageLine[], n = 8): string[] {
   const ids = new Set(library.map((m) => m.id));
   const seen: string[] = [];
   const add = (id: string) => {
     if (ids.has(id) && !seen.includes(id)) seen.push(id);
   };
   for (const e of expected) add(e);
-  for (const l of ledger) {
+  for (const l of usageLog) {
     if (l.case !== caseId || !l.ok || !/^giro-1$/.test(l.run) || !['base', 'rovescio'].includes(l.variant)) continue;
     const a = l.answers?.model;
     for (const [k] of a?.top ?? []) add(k);
@@ -450,7 +450,7 @@ export function prepare(log: (s: string) => void = console.log): string {
   }
   // The thing → model of T313, with the photographs: the eight the names put first, or the whole library.
   const t313 = JSON.parse(fs.readFileSync(path.join(ROOT, 'lab/banco/jev/casi/decisioni.json'), 'utf8')).cases.filter((c: CaseSpec) => c.kind === 'modello') as CaseSpec[];
-  const ledger: LedgerLine[] = fs
+  const usageLog: UsageLine[] = fs
     .readFileSync(path.join(ROOT, 'lab/banco/jev/consumi.jsonl'), 'utf8')
     .split('\n')
     .filter((l) => l.includes('"kind":"modello"'))
@@ -459,7 +459,7 @@ export function prepare(log: (s: string) => void = console.log): string {
     const exp = ((c.expected as any).model as string[]) ?? [];
     const right = exp.filter((x) => x !== 'nuovo');
     const thing = (c.state as any).thing;
-    const short = shortlist(c.id, right, lib, ledger);
+    const short = shortlist(c.id, right, lib, usageLog);
     const fitsExp = (c.expected as any).fits;
     const base = { group: 'immagini' as const, kind: 'modello-foto', source: `${c.id} (T313)` };
     const instr = (lib: string) => `Which model of \`${lib}\` can show \`thing\` in the world well enough: the same kind of thing with a similar shape, so that nobody would find it odd? Choose \`nuovo\` if none of them can.`;

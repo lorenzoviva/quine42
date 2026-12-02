@@ -1,6 +1,6 @@
 // Structures with more storeys (T53b, ADR-0043): a column has a floor for each run of solid, a body stands on the
 // one nearest to its feet (`pos.z`); a tower of two storeys is walked from the door up a stair to the floor above,
-// up another to the roof, and under the floor above one still walks on the ground floor. The jump (T70, with T56b)
+// up another to the roof, and under the floor above one still walks on the ground storey. The jump (T70, with T56b)
 // goes from the floor one stands on, over a crate, onto the same floor.
 
 import { describe, expect, it } from 'vitest';
@@ -15,7 +15,7 @@ const box = (x0: number, x1: number, y0: number, y1: number, z0: number, z1: num
   `  <box at="${(x0 + x1) / 2} ${(y0 + y1) / 2} ${z0}" size="${x1 - x0 + 1} ${y1 - y0 + 1} ${z1 - z0 + 1}" color="${c}"/>`;
 
 // A tower 6 × 6 tiles (20 voxels per tile): walls 6 voxels thick up to the roof, a door to the south (y high), the
-// ground floor (top 3), the floor above (top 54), the roof (top 104). Stair A goes up along x from the ground floor
+// ground storey (top 3), the floor above (top 54), the roof (top 104). Stair A goes up along x from the ground storey
 // to the floor above (y 10..29, through a well in it); stair B, on the floor above, back along x to the roof (y
 // 60..79, through a well in the roof). Steps 4 voxels high (a step) and 6 deep.
 const TOWER = [
@@ -31,7 +31,7 @@ const TOWER = [
   ...Array.from({ length: 13 }, (_, i) => box(20, 97 - 6 * i, 60, 79, 54, 54 + 4 * (i + 1) - 1, 'S')),
   `</sequence>`,
 ].join('\n');
-// The same tower with a crate 0.8 tiles high on each storey, along x at y 85..104: on the ground floor, on the floor above (T70).
+// The same tower with a crate 0.8 tiles high on each storey, along x at y 85..104: on the ground storey, on the floor above (T70).
 const CRATES = TOWER.replace('</sequence>', [box(50, 69, 85, 104, 3, 18, 'S'), box(50, 69, 85, 104, 54, 69, 'S'), '</sequence>'].join('\n'));
 
 const files = () => {
@@ -42,7 +42,7 @@ const files = () => {
   return { ...bundledFiles, 'models/torre.xml': TOWER, 'models/torre-casse.xml': CRATES, 'models/index.json': JSON.stringify(index) };
 };
 
-// A clear and nearly flat patch of ground (the relief may poke a level through the ground floor) for the tower (6 × 6 tiles) and around it.
+// A clear and nearly flat patch of ground (the relief may poke a level through the ground storey) for the tower (6 × 6 tiles) and around it.
 function flatSpot(k: Kernel): [number, number] | undefined {
   for (let y = -14; y <= 14; y++)
     for (let x = -14; x <= 14; x++) {
@@ -67,7 +67,7 @@ describe('structures with more storeys', () => {
       const i = x + y * grid.X;
       return Array.from({ length: levels.start[i + 1] - levels.start[i] }, (_, k) => [levels.z[levels.start[i] + k], levels.block[levels.start[i] + k]]);
     };
-    // In a room: the ground floor, the floor above, the roof; all three stood on.
+    // In a room: the ground storey, the floor above, the roof; all three stood on.
     expect(col(40, 45)).toEqual([[3, 0], [54, 0], [104, 0]]);
     expect(floor[40 + 45 * grid.X]).toBe(3);
     // A wall: its top is the roof. The door: the ground, and the wall above it.
@@ -90,7 +90,7 @@ describe('structures with more storeys', () => {
     const at = (vx: number, vy: number) => [cx + (vx - 60) / 20, cy + (vy - 60) / 20] as const;
     const base = k.groundAt(cx, cy);
     const level = (z: number) => Math.round((z - base) * 20);
-    // Which storey a height is: the ground floor (with the relief that may poke through it), the floor above, the roof.
+    // Which storey a height is: the ground storey (with the relief that may poke through it), the floor above, the roof.
     const storey = (z: number) => (level(z) < 30 ? 0 : level(z) < 80 ? 1 : 2);
     const r = 0.22;
     // A body that walks in small paces, its feet on the floor nearest to where they were.
@@ -106,7 +106,7 @@ describe('structures with more storeys', () => {
         z = k.floorAt(x, y, z);
       }
     };
-    // In by the door, along the ground floor under the floor above, to the foot of stair A.
+    // In by the door, along the ground storey under the floor above, to the foot of stair A.
     walk(60, 100);
     walk(60, 45);
     expect(storey(z)).toBe(0);
@@ -124,7 +124,7 @@ describe('structures with more storeys', () => {
     // From the roof the edge of the stair well, beyond the stair, is a drop: one stops before it.
     expect(k.free(...at(100, 50), r, z)).toBe(true);
     expect(k.free(...at(100, 60), r, z)).toBe(false);
-    // The same point, from below and from above: the ground floor and the floor above.
+    // The same point, from below and from above: the ground storey and the floor above.
     const [px, py] = at(40, 45);
     expect(storey(k.floorAt(px, py))).toBe(0);
     expect(storey(k.floorAt(px, py, base + 3 / 20))).toBe(0);
@@ -154,7 +154,7 @@ describe('structures with more storeys', () => {
     k.tick(1 / 60);
     const base = k.groundAt(cx, cy);
     const [px, py] = [cx + (40 - 60) / 20, cy + (45 - 60) / 20];
-    // An entity with a body put in the room: the ground floor; lifted to the floor above, it stays there.
+    // An entity with a body put in the room: the ground storey; lifted to the floor above, it stays there.
     const thing = k.ecs.spawn();
     k.ecs.set(thing, 'pos', { x: px, y: py });
     k.ecs.set(thing, 'body', { r: 0.2, solid: false });
@@ -183,7 +183,7 @@ describe('structures with more storeys', () => {
     const at = (vx: number, vy: number) => [cx + (vx - 60) / 20, cy + (vy - 60) / 20] as const;
     const base = k.groundAt(cx, cy);
     const level = (z: number) => Math.round((z - base) * 20);
-    // On a floor (voxels): the relief may poke a level or so through the ground floor.
+    // On a floor (voxels): the relief may poke a level or so through the ground storey.
     const on = (z: number | undefined, floor: number) => expect(Math.abs(level(z!) - floor)).toBeLessThanOrEqual(5);
     const r = Number(k.ecs.get(k.wandererEntity, 'body')?.r) || 0.3;
     // The wanderer at a point of the tower (carpet space, the carpet is stopped), on the floor nearest to z (voxels).
@@ -218,7 +218,7 @@ describe('structures with more storeys', () => {
       on(k.floorAt(c.x, c.y, k.wandererPos().z), floor);
       expect(k.free(c.x, c.y, r, k.wandererPos().z)).toBe(true);
     }
-    // A sign on the ground floor stops who walks there, not who walks on the floor above it.
+    // A sign on the ground storey stops who walks there, not who walks on the floor above it.
     const sign = k.spawnModuleEntity(k.modules.get('object.sign')!, ...at(85, 45), undefined, 'test#cartello');
     expect((await k.forms.wait((k.ecs.get(sign, 'form') as FormComp).model, (k.ecs.get(sign, 'form') as FormComp).seed))?.status).toBe('ready');
     k.tick(1 / 60);

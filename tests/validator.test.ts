@@ -54,13 +54,13 @@ describe('validator', async () => {
 
   it('test-runs layout programs on real drafts before accepting them', () => {
     const good: EnvironmentDef = { name: 'Borgo', description: 'case', environment: 'mixed', program: { type: 'one', rules: [{ in: 'gggg/gggg/gggg/gggg', out: 'hhhh/hffh/hffh/hdhh' }], steps: 2 } };
-    expect(v.validateLayout('borgo', good, palette, drafts)).toEqual([]);
+    expect(v.validateEnvironment('borgo', good, palette, drafts)).toEqual([]);
     const unknownCode: EnvironmentDef = { ...good, program: { type: 'all', rules: [{ in: 'g', out: 'Z' }] } };
-    expect(v.validateLayout('x', unknownCode, palette, drafts).join()).toMatch(/codici inesistenti Z/);
+    expect(v.validateEnvironment('x', unknownCode, palette, drafts).join()).toMatch(/codici inesistenti Z/);
     const walls: EnvironmentDef = { ...good, program: { type: 'all', rules: [{ in: 'g', out: 'h' }] } };
-    expect(v.validateLayout('x', walls, palette, drafts).join()).toMatch(/troppo poco spazio/);
+    expect(v.validateEnvironment('x', walls, palette, drafts).join()).toMatch(/troppo poco spazio/);
     const broken = { ...good, program: { type: 'one', rules: [{ in: 'gg', out: 'g' }] } } as EnvironmentDef;
-    expect(v.validateLayout('x', broken, palette, drafts).join()).toMatch(/stessa forma/);
+    expect(v.validateEnvironment('x', broken, palette, drafts).join()).toMatch(/stessa forma/);
   });
 
   it('validates manifests, items and characters', () => {

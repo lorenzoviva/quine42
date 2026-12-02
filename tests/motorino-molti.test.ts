@@ -1,4 +1,4 @@
-// The saddle in a game of many (T512, ADR-0300): Anna climbs onto the motorino of `neapolis` from her own client; the server puts her in its
+// The saddle in a multiplayer game (T512, ADR-0300): Anna climbs onto the motorino of `neapolis` from her own client; the server puts her in its
 // saddle and at its controls, her keys drive it there, her mirror shows her on it where its own motorino is; she gets off from its menu, beside
 // it, and walks again. Bruno does not sit on it while she does: its saddle is taken.
 
@@ -11,7 +11,7 @@ import { ask, DT, run, thin } from './fleet';
 
 const SCOOTER = 'prova.motorino';
 
-/** The seed of the tests of «portato da», in a game of many, with the motorino of the bench (its program, as the kernel reads it). */
+/** The seed of the tests of «portato da», in a multiplayer game, with the motorino of the bench (its program, as the kernel reads it). */
 function withScooter() {
   const files = withCarriers({ mode: 'multiplayer', death: 3 });
   const bench = leggi(UNIVERSI.find((u) => u.nome === 'neapolis')!).files;
@@ -22,7 +22,7 @@ function withScooter() {
   return { ...files, 'models/index.json': JSON.stringify(index, null, 1), 'models/motorino.xml': bench['models/motorino.xml'], [`modules/${SCOOTER}/manifest.json`]: JSON.stringify(manifest, null, 1) };
 }
 
-describe('the saddle in a game of many (T512)', () => {
+describe('the saddle in a multiplayer game (T512)', () => {
   it('Anna rides the motorino from her client: the server seats and carries her, her keys drive it, her mirror shows her on it', async () => {
     const k = await boot(withScooter());
     k.carpet()!.active = false;

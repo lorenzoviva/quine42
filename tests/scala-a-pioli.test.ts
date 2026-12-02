@@ -2,7 +2,7 @@
 // uses it there the climb up and down that face (ADR-0252) without a rope, with half the fatigue. On the synthetic rise of the tests: the
 // kernel leans it by the edge and turns it toward the face, the menu says «Sali la scala» and «Scendi la scala» (from the tile above and from
 // the ladder itself), the validator refuses a ladder beyond three tiles, Lua cannot put one where it leans on nothing, the Cartographer's
-// plans put it at the foot of a face; in a game of many the server climbs it on its world. No call to the models.
+// plans put it at the foot of a face; in a multiplayer game the server climbs it on its world. No call to the models.
 
 import { describe, expect, it } from 'vitest';
 import { bundledFiles } from '../src/kernel/bundle';
@@ -170,7 +170,7 @@ describe('the rung ladder on a plateau eight levels high (T610, the synthetic ri
   }, 120_000);
 });
 
-describe('the rung ladder in a game of many (T610, V-047)', () => {
+describe('the rung ladder in a multiplayer game (T610, V-047)', () => {
   it('the server climbs it on its world: the mirror asks from the ladder, the server carries; without it the server refuses', async () => {
     const w = await many(plateau(8));
     const { col: e, row } = edgeOf(w.k, 8, near)!;

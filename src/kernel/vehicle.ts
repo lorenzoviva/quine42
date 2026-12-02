@@ -288,7 +288,7 @@ export function offDeck(pose: VehiclePose, lx: number, ly: number): [number, num
   return [pose.x + wx, pose.y + wy];
 }
 
-// --- In a game of many (T442): what a client sees of a vehicle, and how its mirror carries it on between two words of the server -------
+// --- In a multiplayer game (T442): what a client sees of a vehicle, and how its mirror carries it on between two words of the server -------
 
 /**
  * A vehicle as a client sees it (T442, `EntityView.vehicle`): where its bow points, its way and its turn, the anchor, who holds the helm (a

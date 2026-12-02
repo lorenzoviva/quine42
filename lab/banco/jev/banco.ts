@@ -1,6 +1,6 @@
 // The Jev bench (T313): closed decisions of the game and judgements on sculpture, asked to TypeSafe's Jev (a System One model:
 // state + typed questions → choices, scores, probabilities) and to Gemini 3.1 Flash-Lite with the same questions. Every call goes
-// to `consumi.jsonl` (model, case, tokens, cost, ms, outcome); the caps per provider are summed over the whole ledger, so they hold
+// to `consumi.jsonl` (model, case, tokens, cost, ms, outcome); the caps per provider are summed over the whole usage log, so they hold
 // across runs. Nothing here reads a key: the script in lab/scripts reads them from the .env and passes them in.
 
 import fs from 'node:fs';
@@ -12,7 +12,7 @@ import type { CallRecord } from '../../../src/kernel/ai/usage';
 import { withQuestions } from './domande';
 
 export const BENCH_DIR = path.dirname(fileURLToPath(import.meta.url));
-export const LEDGER = path.join(BENCH_DIR, 'consumi.jsonl');
+export const USAGE_LOG = path.join(BENCH_DIR, 'consumi.jsonl');
 export const CASES_DIR = path.join(BENCH_DIR, 'casi');
 
 /** Jev's price (docs.typesafe.ai/models.md, read on JEV_PRICE_READ_ON): input tokens only, output free. */
@@ -130,7 +130,7 @@ export interface Reply {
 
 export interface Judge {
   provider: 'typesafe' | 'gemini' | 'offline' | 'locale';
-  /** The label in the ledger and in the tables. */
+  /** The label in the usage log and in the tables. */
   label: string;
   ask(c: Case): Promise<Reply>;
   /** Dollars a call would cost at most, before sending it. */
@@ -406,9 +406,9 @@ export function grade(c: Case, r: Reply): Record<string, boolean> {
   return out;
 }
 
-// ---------------------------------------------------------------------------------------------------------- ledger and caps
+// ---------------------------------------------------------------------------------------------------------- usage log and caps
 
-export interface LedgerLine {
+export interface UsageLine {
   t: string;
   run: string;
   provider: Judge['provider'];
@@ -434,17 +434,17 @@ export interface LedgerLine {
   critique?: { voto: number; riconoscibile: boolean; problemi: string[] };
 }
 
-export function readLedger(file = LEDGER): LedgerLine[] {
+export function readUsageLog(file = USAGE_LOG): UsageLine[] {
   if (!fs.existsSync(file)) return [];
   return fs
     .readFileSync(file, 'utf8')
     .split('\n')
     .filter((l) => l.trim())
-    .map((l) => JSON.parse(l) as LedgerLine);
+    .map((l) => JSON.parse(l) as UsageLine);
 }
 
-/** Dollars spent per provider in a ledger, every run. */
-export function spent(lines: LedgerLine[]): Record<string, number> {
+/** Dollars spent per provider in a usage log, every run. */
+export function spent(lines: UsageLine[]): Record<string, number> {
   const out: Record<string, number> = {};
   for (const l of lines) out[l.provider] = (out[l.provider] ?? 0) + l.usd;
   return out;
@@ -454,7 +454,7 @@ export class Budget {
   private used: Record<string, number>;
   constructor(
     private caps: Record<string, number>,
-    lines: LedgerLine[],
+    lines: UsageLine[],
   ) {
     this.used = spent(lines);
   }
@@ -475,7 +475,7 @@ export class Budget {
   }
 }
 
-const compact = (a: Answer): NonNullable<LedgerLine['answers']>[string] => ({
+const compact = (a: Answer): NonNullable<UsageLine['answers']>[string] => ({
   v: a.value,
   ...(a.p !== undefined ? { p: Math.round(a.p * 1000) / 1000 } : {}),
   ...(a.confidence !== undefined ? { c: Math.round(a.confidence * 1000) / 1000 } : {}),
@@ -503,7 +503,7 @@ export interface RunOptions {
    * questions, the ones the expected answers name.
    */
   derive?: (original: Case, answers: Record<string, Answer>) => Record<string, Answer>;
-  ledger?: string;
+  usageLog?: string;
   budget: Budget;
   /** Calls in flight per judge. */
   concurrency?: number;
@@ -511,20 +511,20 @@ export interface RunOptions {
   dry?: boolean;
   log?: (s: string) => void;
   /** Every line, as it is written. */
-  onLine?: (l: LedgerLine) => void;
+  onLine?: (l: UsageLine) => void;
 }
 
-export function appendLine(ledger: string, l: LedgerLine): void {
-  fs.mkdirSync(path.dirname(ledger), { recursive: true });
-  fs.appendFileSync(ledger, JSON.stringify(l) + '\n');
+export function appendLine(usageLog: string, l: UsageLine): void {
+  fs.mkdirSync(path.dirname(usageLog), { recursive: true });
+  fs.appendFileSync(usageLog, JSON.stringify(l) + '\n');
 }
 
-export async function runBench(o: RunOptions): Promise<LedgerLine[]> {
-  const out: LedgerLine[] = [];
-  const ledger = o.ledger ?? LEDGER;
-  const write = (l: LedgerLine) => {
+export async function runBench(o: RunOptions): Promise<UsageLine[]> {
+  const out: UsageLine[] = [];
+  const usageLog = o.usageLog ?? USAGE_LOG;
+  const write = (l: UsageLine) => {
     out.push(l);
-    if (!o.dry) appendLine(ledger, l);
+    if (!o.dry) appendLine(usageLog, l);
     o.onLine?.(l);
   };
   for (const judge of o.judges) {
@@ -533,7 +533,7 @@ export async function runBench(o: RunOptions): Promise<LedgerLine[]> {
       while (next < o.cases.length) {
         const original = o.cases[next++];
         const c = o.transform ? o.transform(original) : original;
-        const base: Omit<LedgerLine, 'input_tokens' | 'output_tokens' | 'usd' | 'ms' | 'ok'> = { t: new Date().toISOString(), run: o.run, provider: judge.provider, model: judge.label, group: c.group, kind: c.kind, case: c.id, variant: o.variant ?? 'base', questions: c.questions.length };
+        const base: Omit<UsageLine, 'input_tokens' | 'output_tokens' | 'usd' | 'ms' | 'ok'> = { t: new Date().toISOString(), run: o.run, provider: judge.provider, model: judge.label, group: c.group, kind: c.kind, case: c.id, variant: o.variant ?? 'base', questions: c.questions.length };
         const est = judge.estimate(c);
         if (!o.budget.take(judge.provider, est)) {
           write({ ...base, input_tokens: 0, output_tokens: 0, usd: 0, ms: 0, ok: false, error: 'tetto' });
@@ -606,8 +606,8 @@ export interface Row {
   msP90: number;
 }
 
-/** The lines of the ledger, by group, kind, variant and model: what was right, what it cost, how long it took. */
-export function summarize(lines: LedgerLine[], filter: (l: LedgerLine) => boolean = () => true): Row[] {
+/** The lines of the usage log, by group, kind, variant and model: what was right, what it cost, how long it took. */
+export function summarize(lines: UsageLine[], filter: (l: UsageLine) => boolean = () => true): Row[] {
   const rows = new Map<string, Row>();
   for (const l of lines.filter(filter)) {
     const key = `${l.group}|${l.kind}|${l.variant}|${l.model}`;
@@ -658,8 +658,8 @@ export function reportTable(rows: Row[]): string {
 }
 
 /** How often the same model gave the same answers with the options in another order. */
-export function consistency(lines: LedgerLine[], a: string, b: string): Array<{ model: string; kind: string; same: number; total: number }> {
-  const by = new Map<string, LedgerLine>();
+export function consistency(lines: UsageLine[], a: string, b: string): Array<{ model: string; kind: string; same: number; total: number }> {
+  const by = new Map<string, UsageLine>();
   for (const l of lines) if (l.ok && (l.variant === a || l.variant === b)) by.set(`${l.model}|${l.case}|${l.variant}`, l);
   const out = new Map<string, { model: string; kind: string; same: number; total: number }>();
   for (const l of lines) {

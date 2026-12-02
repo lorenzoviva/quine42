@@ -205,7 +205,7 @@ async function main() {
     const asMaster = client && readConfig(snapFiles).config.game?.master === id && !isAnon;
     if (asMaster) client.identify(account ? { Authorization: `Bearer ${account.token}` } : { [WANDERER_HEADER]: id });
     const link = new OpenRouterLink(whoHeaders(id));
-    // The route of the worlds of many of this server (T397): the estimate counts the structures' Sculptor of that route.
+    // The route of the multiplayer worlds of this server (T397): the estimate counts the structures' Sculptor of that route.
     const worldsOnOpenRouter = (await link.status().catch(() => undefined))?.worlds === true;
     const lobby = new LobbyScreen({
       ...(asMaster ? { cards: { load: () => client.kin().catch(() => undefined), bring: (refs: BringRef[]) => client.bring(refs), has: (m: string) => snapFiles[`models/${m}.xml`] !== undefined } } : {}),
@@ -247,7 +247,7 @@ async function main() {
   const linked: LinkAnswer | undefined = !thin && OpenRouterLink.returning() ? await soloLink.finish() : undefined;
   const { kernel, online, via } = thin ? { kernel: thin.k, online: false, via: undefined } : await bootAlone(client, snap, name);
   if (linked) kernel.message(linked.ok ? 'OpenRouter collegato: i modelli vanno sulla tua chiave.' : `OpenRouter non collegato: ${linked.reason}.`, linked.ok ? 'info' : 'warn');
-  // Who this tab is to the routes of the keys: the account, or the wanderer's id (alone `me`, in a game of many the tab's).
+  // Who this tab is to the routes of the keys: the account, or the wanderer's id (alone `me`, in a multiplayer game the tab's).
   const keyLink = thin ? new OpenRouterLink(whoHeaders(thin.session.id)) : soloLink;
   // Leaving: the state of play goes into the universe (if it is valid); in a multiplayer game the server keeps it.
   window.addEventListener('pagehide', () => {
@@ -304,7 +304,7 @@ async function main() {
           },
         }
       : undefined,
-    // «Collega OpenRouter» (T364): the tab's key, alone or in a game of many.
+    // «Collega OpenRouter» (T364): the tab's key, alone or in a multiplayer game.
     { link: keyLink, alone: !thin },
   );
   // Credit exhaustion modal in multiplayer (T45d): recharge, offline, or abandon
@@ -626,7 +626,7 @@ async function main() {
   const handle = (a: string) => {
     switch (a) {
       case 'jump': {
-        // Under the water (T481) Space comes up, as «Risali» from the menu (in a game of many, asked of the server too).
+        // Under the water (T481) Space comes up, as «Risali» from the menu (in a multiplayer game, asked of the server too).
         if (kernel.diving()) {
           const at = kernel.wandererCarpet();
           void kernel.performMenu(`t:${SURFACE_ACTION}`, -1, Math.floor(at.x), Math.floor(at.y));

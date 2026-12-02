@@ -20,7 +20,7 @@
 //      10). The form's `base` is the two layers, its hole the dug columns (`groundOfForm` finds them).
 //
 // The proof (complex.ts, `proveComplex`) walks the voxels joined, once, from the street: the world's cellar rule (every floor under the ground
-// reached from the ground floor) and the body's walk into every bay under the ground. A manhole is climbed by the rungs of its ladder
+// reached from the ground storey) and the body's walk into every bay under the ground. A manhole is climbed by the rungs of its ladder
 // (`ManholeClimb`, T610's ladder brought onto the voxels of a form): no means of one's own, and the climb opens the cover.
 
 import { compileMjx } from '../mj/model';
@@ -642,7 +642,7 @@ export const underTops = (um: UnderMassing): number[] => [
   ...um.exits.filter((e) => e.fed).map((e) => e.at[0] + e.at[1] * um.X + e.at[2] * um.X * um.Y),
 ];
 
-/** The tops of the stairs only (T635): what the block reaches from its own ground floor, without the seams the next block feeds. */
+/** The tops of the stairs only (T635): what the block reaches from its own ground storey, without the seams the next block feeds. */
 export const stairTops = (um: UnderMassing): number[] => um.stairs.map((s) => s.landing[0] + s.landing[1] * um.X + s.layers[s.layers.length - 1] * um.X * um.Y);
 
 /** Whether the woven bay of an exit is open on its side (T635): the wave may close what the massing said (a bay nothing fits keeps its letter's). */
@@ -735,7 +735,7 @@ function turned(x: number, y: number, SX: number, SY: number, t: number): [numbe
 /**
  * The joints of an underground with the complex over it (T612; the study's `join`), on the complex's voxels as they were woven and dressed,
  * before the stretch (its ground storey at z 0-31): (1) the core that goes on down: on its two bays, where the ground segment differs from the
- * segment over it, that one's voxels in its building's colours (`ownColours`), so the flights go on under the ground floor; (2) the mouth of a
+ * segment over it, that one's voxels in its building's colours (`ownColours`), so the flights go on under the ground storey; (2) the mouth of a
  * stair that comes up (the service stair, the metro's): over its flights the slab and what stood on it open, a railing round; (3) the manhole:
  * an iron cover in the street's slab over the rungs. In place; what it changed, to put back, and the climbs of the manholes.
  */

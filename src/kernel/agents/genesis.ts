@@ -6,7 +6,7 @@ import type { Schema } from '../ai/models';
 import type { FileMap, EnvironmentDef, TerrainDef, TerrainLayer } from '../types';
 import type { AgentId, Bible, Council } from './council';
 import { wordsOf } from './council';
-import { designLayouts } from './cartography';
+import { designEnvironments } from './cartography';
 import { repairProgram } from '../mj';
 import { bibleBreaks, cleanBible, metaBreak } from '../fourthwall';
 import { internalFields, internalName } from '../internalNames';
@@ -395,8 +395,8 @@ async function genesisCover(c: Council, palette: Record<string, TerrainDef>, bas
   }
 }
 
-/** How the kernel tries an environment (`validateLayout` on the drafts of trial); `strata`, the terrains of the strata its program may write (T478). */
-export type LayoutCheck = (id: string, def: EnvironmentDef, palette: Record<string, TerrainDef>, strata?: Record<string, TerrainDef>) => string[];
+/** How the kernel tries an environment (`validateEnvironment` on the drafts of trial); `strata`, the terrains of the strata its program may write (T478). */
+export type EnvironmentCheck = (id: string, def: EnvironmentDef, palette: Record<string, TerrainDef>, strata?: Record<string, TerrainDef>) => string[];
 
 /**
  * What came with the cards before the Genesis (T295, ADR-0170), as its agents are told: the Artist every model and sound by name and class
@@ -415,7 +415,7 @@ export async function planGenesis(
   c: Council,
   theme: string,
   base: FileMap,
-  checkLayout: LayoutCheck,
+  checkEnvironment: EnvironmentCheck,
   brought?: GenesisBrought,
   geography?: Geography,
   breath = false,
@@ -560,7 +560,7 @@ export async function planGenesis(
   const layouts: Record<string, EnvironmentDef> = {};
   let feedback = '';
   for (let round = 0; round < 2 && Object.keys(layouts).length < 4; round++) {
-    const designed = await designLayouts(c, palette, feedback, brought?.music, geography, breath, opts.planets);
+    const designed = await designEnvironments(c, palette, feedback, brought?.music, geography, breath, opts.planets);
     const problems: string[] = [];
     for (const d of designed) {
       if ('error' in d) {
@@ -575,7 +575,7 @@ export async function planGenesis(
       }
       if (notes.length) c.say('kernel', 'corregge', `${d.id}: ${notes.slice(0, 3).join('; ')}`, 'cartographer');
       d.def.program = repaired;
-      const e = checkLayout(d.id, d.def, palette);
+      const e = checkEnvironment(d.id, d.def, palette);
       if (e.length) problems.push(...e);
       else layouts[d.id] = d.def;
     }
@@ -585,7 +585,7 @@ export async function planGenesis(
   }
 
   // What lies under the ground (T478, ADR-0249): the terrains of the strata and, for each environment, the program of its strata.
-  const under = Object.keys(layouts).length ? await designStrata(c, layouts, palette, checkLayout, theme) : { strata: {}, programs: {} };
+  const under = Object.keys(layouts).length ? await designStrata(c, layouts, palette, checkEnvironment, theme) : { strata: {}, programs: {} };
   for (const [id, program] of Object.entries(under.programs)) layouts[id]!.strata = program;
 
   const cast = await c.ask<{ modules: Array<{ type?: string; request?: string }> }>(
@@ -623,7 +623,7 @@ export async function planGenesis(
     const lp = 'modules/world.layouts/manifest.json';
     const lm = JSON.parse(base[lp]);
     // Too few environments make a monotonous world: previous ones that fit any age and the new terrains stay.
-    const keep = Object.keys(layouts).length < 3 ? Object.entries<EnvironmentDef>(lm.layouts ?? {}).filter(([id, def]) => TIMELESS_LAYOUTS.has(id) && !layouts[id] && !checkLayout(id, def, palette).length) : [];
+    const keep = Object.keys(layouts).length < 3 ? Object.entries<EnvironmentDef>(lm.layouts ?? {}).filter(([id, def]) => TIMELESS_LAYOUTS.has(id) && !layouts[id] && !checkEnvironment(id, def, palette).length) : [];
     lm.layouts = { ...layouts, ...Object.fromEntries(keep) };
     files[lp] = JSON.stringify(lm, null, 2) + '\n';
   }
@@ -712,14 +712,14 @@ export function ownStrata(raw: unknown, palette: Record<string, TerrainDef>): { 
 /**
  * Genesis (T478, ADR-0249): the Cartographer writes the terrains of the strata of this world and, for each environment, the program that says
  * what lies under what in its places. The strata of its first answer stay (of the second only if the first had none); each program is tried as
- * the world runs it (`checkLayout` with the strata, `strataProgramErrors`) and goes back once with the reasons; one still invalid is left out,
+ * the world runs it (`checkEnvironment` with the strata, `strataProgramErrors`) and goes back once with the reasons; one still invalid is left out,
  * and that environment's places have the draft's strata. Nothing of it stops the Genesis: without strata of its own the world has the seed's.
  */
 export async function designStrata(
   c: Council,
   layouts: Record<string, EnvironmentDef>,
   palette: Record<string, TerrainDef>,
-  checkLayout: LayoutCheck,
+  checkEnvironment: EnvironmentCheck,
   theme: string,
 ): Promise<{ strata: Record<string, TerrainDef>; programs: Record<string, string> }> {
   let own: Record<string, TerrainDef> = {};
@@ -759,7 +759,7 @@ export async function designStrata(
     for (const e of Array.isArray(raw.environments) ? raw.environments : []) {
       const id = typeof e?.id === 'string' ? e.id : '';
       if (!wanted.includes(id) || programs[id] || typeof e.program !== 'string') continue;
-      const errs = checkLayout(id, { ...layouts[id]!, strata: e.program }, palette, all);
+      const errs = checkEnvironment(id, { ...layouts[id]!, strata: e.program }, palette, all);
       if (errs.length) problems.push(...errs.slice(0, 2));
       else programs[id] = e.program;
     }

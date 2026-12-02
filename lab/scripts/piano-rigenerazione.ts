@@ -49,7 +49,7 @@ const backend = {
 const k = await Kernel.boot({ files: up.files, store: memoryStore(), ai: new MockAiModels(), chunks: store, backend });
 const progress = opt('--progresso');
 const done = new Set<string>(progress ? (JSON.parse(await fs.readFile(progress, 'utf8')).passi ?? []) : []);
-const places = await k.plannedPlaces();
+const places = await k.plannedChunks();
 const targets = regenerationTargets(k, places);
 const seed: Record<string, { program?: MjNode }> = {};
 for (const [p, text] of Object.entries(bundledFiles)) if (p.endsWith('manifest.json')) Object.assign(seed, JSON.parse(text).layouts ?? {});
@@ -66,7 +66,7 @@ const tried = opt('--prova');
 if (tried) {
   const program = JSON.parse(await fs.readFile(path.resolve(args[args.indexOf('--prova') + 2]), 'utf8')) as MjNode;
   const def = k.content.layouts[tried];
-  const errs = def ? k.validator.validateLayout(tried, { ...def, program }, k.palette, k.sampleDrafts()) : [`ambiente sconosciuto: ${tried}`];
+  const errs = def ? k.validator.validateEnvironment(tried, { ...def, program }, k.palette, k.sampleDrafts()) : [`ambiente sconosciuto: ${tried}`];
   const on = places.filter((p) => p.plan.layout === tried);
   console.log(`prova di ${tried}: validatore ${errs.length ? errs.join('; ') : 'ok'}; controlli ${errs.length ? '-' : recutFaults(k, on, program, targets).join('; ') || 'ok'}`);
   for (const p of on) {

@@ -6,7 +6,7 @@
 // (`:floor`, `:nitro`); a model off the list is never asked. The Council's schema becomes a JSON Schema in `response_format` (`toJsonSchema`), with
 // `require_parameters`, so that only an endpoint that takes every parameter answers; the reasoning is `reasoning.effort` (Gemini's `thinkingLevel`,
 // one to one) and does not come back; the Artist's photos are `image_url` parts with the data URLs of today. What a call cost is what OpenRouter
-// says (`usage.cost`, and on a key of the player's own Google account the upstream's too): the ledger takes it over the price list
+// says (`usage.cost`, and on a key of the player's own Google account the upstream's too): the usage log takes it over the price list
 // (`CallRecord.usd`), which stays for the estimates and for whoever does not say.
 // As GeminiAiModels: a request with no answer, or one OpenRouter gave up on (408) or broke off with an error after accepting it, is never repeated
 // (it may have been billed); 429 and 5xx are, a few times, after `Retry-After` when it says; 402 (the credits or the limit of the key) is a
@@ -268,7 +268,7 @@ function paidBy(r: Pick<Response, 'headers'>): Pick<CallRecord, 'paidBy'> {
   return id && /^[a-z0-9][a-z0-9_-]{0,39}$/.test(id) ? { paidBy: id } : {};
 }
 
-/** What a failed request becomes in the ledger, and its error: never repeated, it may have been billed. */
+/** What a failed request becomes in the usage log, and its error: never repeated, it may have been billed. */
 function unanswered(e: unknown): { failed: 'timeout' | 'errore'; message: string } {
   const timeout = /abort|timeout/i.test(`${(e as Error)?.name} ${(e as Error)?.message}`);
   return { failed: timeout ? 'timeout' : 'errore', message: timeout ? 'tempo scaduto' : (e as Error)?.message ?? 'rete' };

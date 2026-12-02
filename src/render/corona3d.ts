@@ -7,7 +7,7 @@
 // (src/kernel/corona.ts): logic stays in the kernel.
 
 import * as THREE from 'three';
-import { PLACE_PHASES, type Kernel, type ChunkMiniature, type ShowcaseEntry } from '../kernel/kernel';
+import { CHUNK_PHASES, type Kernel, type ChunkMiniature, type ShowcaseEntry } from '../kernel/kernel';
 import { CAMPUS, ROOM_H, ROOM_W, type Building, type Storey, type StudioItem } from '../kernel/corona';
 import { Builder } from './terrain';
 import { lit, MAT, rgbOf } from './materials';
@@ -224,7 +224,7 @@ export function buildCoronaRing(k: Kernel): THREE.Group {
     else frames.push(geo.frames.map(place));
   }
 
-  // The Artist's gallery plinto sculpture (T48b): an instance of a library model on the plinto in the piazza
+  // The Artist's gallery plinth sculpture (T48b): an instance of a library model on the plinth in the piazza
   if (k.plinthSculpture) {
     const ps = k.plinthSculpture;
     const pf = k.forms.ready(ps.model, ps.seed);
@@ -236,7 +236,7 @@ export function buildCoronaRing(k: Kernel): THREE.Group {
       const size = new THREE.Vector3();
       const box = pgeo.body.boundingBox!;
       box.getSize(size);
-      const maxHoriz = 1.7; // plinto surface is 2x2 tiles
+      const maxHoriz = 1.7; // plinth surface is 2x2 tiles
       const maxVert = 2.4;
       const s = Math.min(maxHoriz / Math.max(size.x, size.z, 0.01), maxVert / Math.max(size.y, 0.01), 1.0);
       ps.scale = s;
@@ -1039,10 +1039,10 @@ const PHASE_LIT = '#39ff88';
  * A planned place in miniature on the model of places (T26), `side` wide: each tile a column in its colour up to its
  * level (water a little lower, walls and rocks higher), the structures and entities as their models made small, the runes
  * as glowing tiles. What is not ready yet (a model still running) is simply missing: the key changes when it is.
- * `phase` (of `PLACE_PHASES`): the place as it is then, what that phase adds glowing green on its columns; the
+ * `phase` (of `CHUNK_PHASES`): the place as it is then, what that phase adds glowing green on its columns; the
  * structures come in the fifth, entities and runes in the sixth.
  */
-function buildMiniature(k: Kernel, mini: ChunkMiniature, side: number, phase = PLACE_PHASES.length - 1): THREE.Group {
+function buildMiniature(k: Kernel, mini: ChunkMiniature, side: number, phase = CHUNK_PHASES.length - 1): THREE.Group {
   const g = new THREE.Group();
   const S = mini.size, t = side / S;
   const lit = new Builder();
@@ -1071,7 +1071,7 @@ function buildMiniature(k: Kernel, mini: ChunkMiniature, side: number, phase = P
   glow.box(-0.02, 0, side, side + 0.02, 0.015, side + 0.02, rim);
   glow.box(-0.02, 0, 0, 0, 0.015, side, rim);
   glow.box(side, 0, 0, side + 0.02, 0.015, side, rim);
-  const finished = phase >= PLACE_PHASES.length - 1;
+  const finished = phase >= CHUNK_PHASES.length - 1;
   for (const r of finished ? mini.runes : []) {
     const i = Math.floor(r.y) * S + Math.floor(r.x);
     glow.box((r.x - 0.4) * t, top(i) + 0.03, (r.y - 0.4) * t, (r.x + 0.4) * t, top(i) + 0.03 + 0.12 * t, (r.y + 0.4) * t, rgbOf(r.color ?? '#ffcf5c'));
@@ -1244,9 +1244,9 @@ export function buildShowcase(k: Kernel, it: StudioItem, entry: ShowcaseEntry, c
     it.device === 'display' ? cz + 0.73 : table ? it.y + d - 0.04 : printer ? it.y + d - 0.09 : it.device === 'silos' ? cz + 1.07 : cz + 0.52,
   );
   g.add(name);
-  if (entry.place) {
+  if (entry.chunk) {
     // The model of places (T26): the place in miniature over the table, still; until it is read, the table is empty.
-    const mini = k.miniature(entry.place.cx, entry.place.cy);
+    const mini = k.chunkMiniature(entry.chunk.cx, entry.chunk.cy);
     if (mini) {
       const side = Math.min(w, d) - 0.3;
       const m = buildMiniature(k, mini, side, phase);
@@ -1254,13 +1254,13 @@ export function buildShowcase(k: Kernel, it: StudioItem, entry: ShowcaseEntry, c
       g.add(m);
     }
     // The phases: «−» «+» on their pads, the phase written under the name and six lamps along the front, the current one lit.
-    const now = phase ?? PLACE_PHASES.length - 1;
+    const now = phase ?? CHUNK_PHASES.length - 1;
     g.add(padSign(it.x, it.y + d, '−', color), padSign(it.x + w - 1, it.y + d, '+', color));
-    const line = textPlane([`fase ${now + 1}/${PLACE_PHASES.length} · ${PLACE_PHASES[now].name}`], PHASE_LIT, w - 0.6, 0.14);
+    const line = textPlane([`fase ${now + 1}/${CHUNK_PHASES.length} · ${CHUNK_PHASES[now].name}`], PHASE_LIT, w - 0.6, 0.14);
     line.position.set(cx, 0.15, it.y + d - 0.04);
     const lamps = new Builder();
-    PLACE_PHASES.forEach((_, i) => {
-      const lx = cx + (i - (PLACE_PHASES.length - 1) / 2) * 0.22;
+    CHUNK_PHASES.forEach((_, i) => {
+      const lx = cx + (i - (CHUNK_PHASES.length - 1) / 2) * 0.22;
       lamps.box(lx - 0.07, 0.56, it.y + d - 0.06, lx + 0.07, 0.62, it.y + d - 0.03, rgbOf(i === now ? PHASE_LIT : color, i === now ? 1 : 0.25));
     });
     g.add(line, new THREE.Mesh(lamps.geometry(), MAT.glow));

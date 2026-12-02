@@ -1,8 +1,8 @@
 // T48a: The Sculptor's lathe in the Artist's gallery (galleria).
-// A rotating pedestal on the ground floor where the chosen model turns;
+// A rotating pedestal on the ground storey where the chosen model turns;
 // its MarkovJunior program executes step by step (intermediate snapshots from src/mj/run.ts);
 // «<» «>» cycle through the library;
-// the ui:tornio panel displays 4 3/4 photos from four sides, the Artist's vote and advice,
+// the ui:lathe panel displays 4 3/4 photos from four sides, the Artist's vote and advice,
 // the MarkovJunior XML program, and "Riscolpisci" button.
 
 import { describe, expect, it } from 'vitest';
@@ -10,7 +10,7 @@ import { Kernel } from '../src/kernel/kernel';
 import { bundledFiles } from '../src/kernel/bundle';
 import { memoryStore } from '../src/kernel/repo';
 import { MockAiModels } from '../src/kernel/ai/mock';
-import { DEVICE_MARGIN, TORNIO_AT } from '../src/kernel/corona';
+import { DEVICE_MARGIN, LATHE_AT } from '../src/kernel/corona';
 import { latheExecute, latheModels } from '../src/kernel/lathe';
 
 const boot = () => Kernel.boot({ files: bundledFiles, store: memoryStore(), ai: new MockAiModels() });
@@ -72,8 +72,8 @@ describe("the Sculptor's lathe (tornio)", () => {
 
     const lathe = f.items.find((i) => i.kind === 'lathe');
     expect(lathe).toBeDefined();
-    expect(lathe!.x - f.ox).toBe(TORNIO_AT.x);
-    expect(lathe!.y - f.oy).toBe(TORNIO_AT.y);
+    expect(lathe!.x - f.ox).toBe(LATHE_AT.x);
+    expect(lathe!.y - f.oy).toBe(LATHE_AT.y);
     expect(lathe!.w).toBe(3);
     expect(lathe!.h).toBe(3);
 
@@ -82,10 +82,10 @@ describe("the Sculptor's lathe (tornio)", () => {
     const nextArrow = f.items.find((i) => i.kind === 'next' && i.target === 'lathe');
     expect(prevArrow).toBeDefined();
     expect(nextArrow).toBeDefined();
-    expect(prevArrow!.x - f.ox).toBe(TORNIO_AT.x - 1);
-    expect(prevArrow!.y - f.oy).toBe(TORNIO_AT.y + 1);
-    expect(nextArrow!.x - f.ox).toBe(TORNIO_AT.x + lathe!.w!);
-    expect(nextArrow!.y - f.oy).toBe(TORNIO_AT.y + 1);
+    expect(prevArrow!.x - f.ox).toBe(LATHE_AT.x - 1);
+    expect(prevArrow!.y - f.oy).toBe(LATHE_AT.y + 1);
+    expect(nextArrow!.x - f.ox).toBe(LATHE_AT.x + lathe!.w!);
+    expect(nextArrow!.y - f.oy).toBe(LATHE_AT.y + 1);
 
     // Collision: the 3x3 lathe blocks
     for (let x = lathe!.x; x < lathe!.x + lathe!.w!; x++) {
@@ -109,7 +109,7 @@ describe("the Sculptor's lathe (tornio)", () => {
     }
   });
 
-  it('cycles through the library with stepTornio wrapping modulo count', async () => {
+  it('cycles through the library with stepLathe wrapping modulo count', async () => {
     const k = await boot();
     const count = k.latheModels().length;
     expect(count).toBeGreaterThan(1);
@@ -117,27 +117,27 @@ describe("the Sculptor's lathe (tornio)", () => {
     expect(k.latheOf()!.index).toBe(0);
 
     // Step forward advances index
-    k.stepTornio(1);
+    k.stepLathe(1);
     expect(k.latheOf()!.index).toBe(1);
 
     // Step backward wraps around to count - 1
-    k.stepTornio(-1);
+    k.stepLathe(-1);
     expect(k.latheOf()!.index).toBe(0);
-    k.stepTornio(-1);
+    k.stepLathe(-1);
     expect(k.latheOf()!.index).toBe(count - 1);
 
     // Step forward from count - 1 wraps to 0
-    k.stepTornio(1);
+    k.stepLathe(1);
     expect(k.latheOf()!.index).toBe(0);
   });
 
-  it('opens ui:tornio upon E interaction or click within reach', async () => {
+  it('opens ui:lathe upon E interaction or click within reach', async () => {
     const k = await boot();
     const b = k.corona.building('galleria')!;
     const lathe = b.storeys[0].items.find((i) => i.kind === 'lathe')!;
 
     const opened: unknown[] = [];
-    k.bus.on('ui:tornio', (e) => opened.push(e));
+    k.bus.on('ui:lathe', (e) => opened.push(e));
 
     // Stand in front of the lathe (south side)
     stand(k, lathe.x + 1.5, lathe.y + lathe.h! + 0.5);
@@ -163,7 +163,7 @@ describe("the Sculptor's lathe (tornio)", () => {
     expect(k.latheOf()!.index).toBe(0);
 
     const stepped: unknown[] = [];
-    k.bus.on('studio:tornio', (e) => stepped.push(e));
+    k.bus.on('studio:lathe', (e) => stepped.push(e));
 
     expect(k.clickStudio(nextArrow.x + 0.5, nextArrow.y + 0.5)).toBe(true);
     expect(k.latheOf()!.index).toBe(1);

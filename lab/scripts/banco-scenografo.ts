@@ -3,7 +3,7 @@
 //   npx vite-node lab/scripts/banco-scenografo.ts -- [--semi 5] [--solo palazzina,locanda] [--out lab/banco/scenografo]
 //
 // → <out>/riepilogo.md, <out>/riepilogo.json, <out>/<edificio>.png (a row before, one with the program, one with the models; the
-// ground floor cut at a body's height, seen from the front in 3/4). No model is called.
+// ground storey cut at a body's height, seen from the front in 3/4). No model is called.
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -32,7 +32,7 @@ const EDIFICI: Array<{ nome: string; file: string; b: Bersaglio }> = [
 
 const SFONDO: [number, number, number] = [112, 150, 84];
 
-/** The ground floor cut a little above a body's head, seen from the front: what the furniture looks like. */
+/** The ground storey cut a little above a body's head, seen from the front: what the furniture looks like. */
 function taglio(e: Eseguito, z0: number): Picture {
   const g = e.grid;
   const top = Math.min(g.Z, z0 + Math.round(0.9 * e.scatola.vpt));

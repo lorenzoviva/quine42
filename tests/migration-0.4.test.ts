@@ -1,5 +1,5 @@
 // The migration 0.3 → 0.4 (T308a, ADR-0153, ADR-0159): the fields and the paths of the universe's files. A universe of 0.3 — also one
-// born in a game of many, with its players, its cards and its payers — opens ported, the same files giving the same files: every field
+// born in a multiplayer game, with its players, its cards and its payers — opens ported, the same files giving the same files: every field
 // of the table file by file and object by object, the cards' stamps wherever they are, the wanderer alone (`io` → `me`, also the name
 // of their file), the paths of the world, the attribute `suolo` of the programs; the plans are ported as they are read; the state of
 // before T245a goes where it goes; what the Council still writes with the Italian fields of its schemas is read with those of 0.4; the
@@ -40,7 +40,7 @@ const write = (v: unknown) => JSON.stringify(v, null, 2) + '\n';
 const h = (s: string) => hex(hashStr(s));
 const card = (autore: string, pagante: string, titolare: string) => ({ autore, pagante, titolare });
 
-/** A universe of the contract 0.3 born in a game of many: its master `io`, the wanderers `io` and `anna`, as the kernel of 0.3 saved it. */
+/** A universe of the contract 0.3 born in a multiplayer game: its master `io`, the wanderers `io` and `anna`, as the kernel of 0.3 saved it. */
 function universe03(): FileMap {
   const files: FileMap = {
     'universe.json': write({

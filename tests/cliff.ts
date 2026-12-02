@@ -1,5 +1,5 @@
 // The cliffs of the tests of the climb (T477): the plateau of the synthetic rise (`syntheticRise`, never saved), a clean edge of it, the
-// wanderer put beside it, the rope of the seed held, a world of many with a thin client. No call to the models.
+// wanderer put beside it, the rope of the seed held, a multiplayer world with a thin client. No call to the models.
 
 import { expect } from 'vitest';
 import { bundledFiles } from '../src/kernel/bundle';
@@ -71,7 +71,7 @@ export function holdRope(k: Kernel) {
   expect(k.inventory().equipped).toBe(i);
 }
 
-/** A world of many with Anna on a thin client, the same rise on the server and in the mirror. */
+/** A multiplayer world with Anna on a thin client, the same rise on the server and in the mirror. */
 export async function many(rise: (c: number, r: number) => number) {
   const cfg = JSON.parse(bundledFiles['universe.json']!);
   const files = { ...bundledFiles, 'universe.json': JSON.stringify({ ...cfg, game: { mode: 'multiplayer', death: 3 } }, null, 2) };

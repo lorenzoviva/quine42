@@ -1,4 +1,4 @@
-// A fleet for the tests of the vehicle in a game of many (T442, ADR-0232): the boat of the tests (`fixtures/barca-prova.xml`) in a pool,
+// A fleet for the tests of the vehicle in a multiplayer game (T442, ADR-0232): the boat of the tests (`fixtures/barca-prova.xml`) in a pool,
 // a server, three wanderers each with a client of their own (Anna and Bruno on its deck, Carla on the shore). Used by
 // `veicolo-molti.test.ts` and by the suite of the vulnerabilities (`sicurezza/veicolo-molti.test.ts`, V-046).
 
@@ -19,7 +19,7 @@ export const DT = 1 / 60;
 export const BOAT = 'veicolo.prova';
 const BOAT_XML = readFileSync(new URL('./fixtures/barca-prova.xml', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 
-/** The seed with the boat of the tests (T439), in a game of many. */
+/** The seed with the boat of the tests (T439), in a multiplayer game. */
 export function files(game: Record<string, unknown>): FileMap {
   const index = JSON.parse(bundledFiles['models/index.json']);
   index['barca-prova'] = { class: 'object', name: 'Barca di prova' };

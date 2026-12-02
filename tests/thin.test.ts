@@ -79,7 +79,7 @@ describe('the thin client (T39)', () => {
     await settle(server, [anna, bruno]);
     // The mirror has the server's places, and nothing it made itself.
     expect(anna.k.chunks.size).toBeGreaterThan(0);
-    for (const [key, ch] of anna.k.chunks) expect(ch.tiles).toBe(anna.session.places.get(key)!.tiles);
+    for (const [key, ch] of anna.k.chunks) expect(ch.tiles).toBe(anna.session.chunks.get(key)!.tiles);
     expect(anna.k.ecs.query('pickup').length).toBe([...anna.session.entities.values()].filter((t) => t.c?.pickup).length);
     // Each sees the other as a wanderer of their own colour.
     const b = avatarOf(anna, 'bruno');

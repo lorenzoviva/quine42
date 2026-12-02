@@ -1,9 +1,9 @@
-// T325: the tables of the trials, from the measures (misure/contesto.json, misure/scelta.json) and the ledger (consumi.jsonl), into
+// T325: the tables of the trials, from the measures (misure/contesto.json, misure/scelta.json) and the usage log (consumi.jsonl), into
 // riepilogo.md. The analysis that reads them is lab/banco/jev/casi-d-uso.md, written by hand.
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { readLedger, type LedgerLine } from '../banco';
+import { readUsageLog, type UsageLine } from '../banco';
 import { FAMILIES, FAMILY_NAME, familyOf, MEASURED_OUTPUT, type HourRow } from './contesto';
 import { guardRoute } from './domande';
 import { MEASURES, USE_DIR, type ContextMeasures } from './misura';
@@ -63,7 +63,7 @@ export function contextTables(m: ContextMeasures): string {
 
 // ---------------------------------------------------------------------------------------------------------- (a) and (b)
 
-export function guardTables(lines: LedgerLine[], cases: Array<{ id: string; state: { channel: string }; expected: Record<string, boolean> }>): string {
+export function guardTables(lines: UsageLine[], cases: Array<{ id: string; state: { channel: string }; expected: Record<string, boolean> }>): string {
   const byId = Object.fromEntries(cases.map((c) => [c.id, c]));
   const ls = lines.filter((l) => l.group === ('guardia' as never) && l.ok);
   const models = [...new Set(ls.map((l) => l.model))];
@@ -100,8 +100,8 @@ export function guardTables(lines: LedgerLine[], cases: Array<{ id: string; stat
   return out.join('\n');
 }
 
-/** The decision of a line reused, from the answers in the ledger: the Choice's pick if its probability and its companion Noul pass. */
-export function reuseFromLedger(l: LedgerLine, tChoice: number, tFits: number): string {
+/** The decision of a line reused, from the answers in the usage log: the Choice's pick if its probability and its companion Noul pass. */
+export function reuseFromUsageLog(l: UsageLine, tChoice: number, tFits: number): string {
   const pick = String(l.answers?.same?.v ?? 'none');
   if (pick === 'none') return 'none';
   const pChoice = l.answers?.same?.top?.find(([k]) => k === pick)?.[1] ?? (l.provider === 'gemini' ? 1 : 0);
@@ -110,7 +110,7 @@ export function reuseFromLedger(l: LedgerLine, tChoice: number, tFits: number): 
   return pChoice >= tChoice && pFits >= tFits ? pick : 'none';
 }
 
-export function reuseTables(lines: LedgerLine[], cases: Array<{ id: string; reuse: string }>): string {
+export function reuseTables(lines: UsageLine[], cases: Array<{ id: string; reuse: string }>): string {
   const byId = Object.fromEntries(cases.map((c) => [c.id, c]));
   const ls = lines.filter((l) => l.group === ('battute' as never) && l.ok);
   const models = [...new Set(ls.map((l) => l.model))];
@@ -130,7 +130,7 @@ export function reuseTables(lines: LedgerLine[], cases: Array<{ id: string; reus
       for (const l of mine) {
         const c = byId[l.case];
         if (!c) continue;
-        const d = reuseFromLedger(l, tc, tf);
+        const d = reuseFromUsageLog(l, tc, tf);
         if (c.reuse !== 'none') reusable++;
         if (d === c.reuse) {
           ok++;
@@ -185,7 +185,7 @@ export function choiceTables(results: ChoiceResult[]): string {
 
 // ---------------------------------------------------------------------------------------------------------- the file
 
-export function spendLines(lines: LedgerLine[]): string {
+export function spendLines(lines: UsageLine[]): string {
   const by: Record<string, { usd: number; calls: number; input: number }> = {};
   for (const l of lines) {
     const k = `${l.provider}|${l.group}`;
@@ -204,7 +204,7 @@ export function spendLines(lines: LedgerLine[]): string {
   return out.join('\n');
 }
 
-export function reportText(o: { measures?: ContextMeasures; lines: LedgerLine[]; choice: ChoiceResult[]; guard: Array<{ id: string; state: { channel: string }; expected: Record<string, boolean> }>; reuse: Array<{ id: string; reuse: string }> }): string {
+export function reportText(o: { measures?: ContextMeasures; lines: UsageLine[]; choice: ChoiceResult[]; guard: Array<{ id: string; state: { channel: string }; expected: Record<string, boolean> }>; reuse: Array<{ id: string; reuse: string }> }): string {
   return [
     '# Riepilogo delle misure di T325 (generato)',
     '',
@@ -233,13 +233,13 @@ export function reportText(o: { measures?: ContextMeasures; lines: LedgerLine[];
   ].join('\n');
 }
 
-export function writeUseReport(o: { offline?: boolean; ledger?: string; measures?: string; results?: string; out?: string }): string {
-  const ledger = o.ledger ?? (o.offline ? path.resolve('lab/out/jev/casi-d-uso-offline.jsonl') : USE_LEDGER);
+export function writeUseReport(o: { offline?: boolean; usageLog?: string; measures?: string; results?: string; out?: string }): string {
+  const usageLog = o.usageLog ?? (o.offline ? path.resolve('lab/out/jev/casi-d-uso-offline.jsonl') : USE_LEDGER);
   const measuresFile = o.measures ?? (o.offline ? path.resolve('lab/out/jev/contesto-offline.json') : MEASURES);
   const resultsFile = o.results ?? (o.offline ? path.resolve('lab/out/jev/scelta-offline.json') : CHOICE_RESULTS);
   const read = (f: string) => (fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : undefined);
   const casesOf = (name: string) => read(path.join(USE_DIR, 'casi', name))?.cases ?? [];
-  const text = reportText({ measures: read(measuresFile), lines: readLedger(ledger), choice: read(resultsFile)?.results ?? [], guard: casesOf('guardia.json'), reuse: casesOf('battute.json') });
+  const text = reportText({ measures: read(measuresFile), lines: readUsageLog(usageLog), choice: read(resultsFile)?.results ?? [], guard: casesOf('guardia.json'), reuse: casesOf('battute.json') });
   const out = o.out ?? (o.offline ? path.resolve('lab/out/jev/riepilogo-casi-d-uso-offline.md') : USE_REPORT);
   fs.mkdirSync(path.dirname(out), { recursive: true });
   fs.writeFileSync(out, text);

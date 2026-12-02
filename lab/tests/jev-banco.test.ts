@@ -1,11 +1,11 @@
-// The Jev bench (T313) without network or keys: the case files hold together, the offline mode runs every case and writes the ledger and
-// the report, the caps stop the calls, the same questions go to both judges, and a key never reaches the ledger.
+// The Jev bench (T313) without network or keys: the case files hold together, the offline mode runs every case and writes the usage log and
+// the report, the caps stop the calls, the same questions go to both judges, and a key never reaches the usage log.
 
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { Budget, GeminiJudge, JevJudge, jevBody, loadCases, OfflineJudge, readLedger, reversed, runBench, spent, typedAnswers, typedPrompt, type Case, type Judge, type Reply } from '../banco/jev/banco';
+import { Budget, GeminiJudge, JevJudge, jevBody, loadCases, OfflineJudge, readUsageLog, reversed, runBench, spent, typedAnswers, typedPrompt, type Case, type Judge, type Reply } from '../banco/jev/banco';
 import { second, SECOND } from '../banco/jev/domande';
 import { toItalian, toEnglish, toFreeTextEnglish, isFreeTextCase } from '../banco/jev/lingua';
 import { reportText } from '../banco/jev/rapporto';
@@ -69,11 +69,11 @@ describe('i casi del banco di Jev', () => {
 describe('la modalità offline', () => {
   it('fa girare ogni caso, scrive il registro e il riepilogo senza spendere', async () => {
     const dir = tmp();
-    const ledger = path.join(dir, 'consumi.jsonl');
-    const lines = await runBench({ run: 'prova', judges: [new OfflineJudge('jev-1.13.0'), new OfflineJudge('gemini-3.1-flash-lite')], cases, ledger, budget: new Budget({ typesafe: 3, gemini: 1 }, []) });
+    const usageLog = path.join(dir, 'consumi.jsonl');
+    const lines = await runBench({ run: 'prova', judges: [new OfflineJudge('jev-1.13.0'), new OfflineJudge('gemini-3.1-flash-lite')], cases, usageLog, budget: new Budget({ typesafe: 3, gemini: 1 }, []) });
     expect(lines).toHaveLength(cases.length * 2);
     expect(lines.every((l) => l.ok && l.usd === 0 && l.provider === 'offline')).toBe(true);
-    expect(readLedger(ledger)).toHaveLength(cases.length * 2);
+    expect(readUsageLog(usageLog)).toHaveLength(cases.length * 2);
     // Fake answers are right four times in five, the same every time.
     const right = lines.flatMap((l) => Object.values(l.right ?? {}));
     expect(right.filter(Boolean).length / right.length).toBeGreaterThan(0.6);
@@ -99,7 +99,7 @@ describe('la modalità offline', () => {
     expect(calls).toBe(2);
     expect(lines.filter((l) => l.error === 'tetto')).toHaveLength(3);
     expect(spent(lines).gemini).toBeCloseTo(0.8);
-    // The cap is summed over the whole ledger: what was spent before counts.
+    // The cap is summed over the whole usage log: what was spent before counts.
     const before = [{ ...lines[0], usd: 0.9 }];
     const more = await runBench({ run: 'tetto', judges: [priced], cases: cases.slice(0, 2), budget: new Budget({ gemini: 1 }, before), dry: true });
     expect(more.every((l) => l.error === 'tetto')).toBe(true);
@@ -107,7 +107,7 @@ describe('la modalità offline', () => {
 
   it('la chiave di TypeSafe va solo nell’intestazione, mai nel registro', async () => {
     const dir = tmp();
-    const ledger = path.join(dir, 'consumi.jsonl');
+    const usageLog = path.join(dir, 'consumi.jsonl');
     const key = 'chiave-finta-mai-nel-registro';
     const seen: string[] = [];
     const fetchImpl = (async (_url: string, init: RequestInit) => {
@@ -117,9 +117,9 @@ describe('la modalità offline', () => {
       return new Response(JSON.stringify({ model: body.model, answers, usage: { input_tokens: 500, output_tokens: 10 } }), { status: 200 });
     }) as unknown as typeof fetch;
     const judge = new JevJudge({ key, model: 'jev-1.13.0', fetchImpl });
-    const lines = await runBench({ run: 'chiave', judges: [judge], cases: cases.filter((c) => c.kind === 'referente').slice(0, 3), ledger, budget: new Budget({ typesafe: 3 }, []) });
+    const lines = await runBench({ run: 'chiave', judges: [judge], cases: cases.filter((c) => c.kind === 'referente').slice(0, 3), usageLog, budget: new Budget({ typesafe: 3 }, []) });
     expect(seen.every((h) => h === `Bearer ${key}`)).toBe(true);
-    expect(fs.readFileSync(ledger, 'utf8')).not.toContain(key);
+    expect(fs.readFileSync(usageLog, 'utf8')).not.toContain(key);
     expect(lines[0].usd).toBeCloseTo((500 * 0.042) / 1e6, 10);
   });
 
@@ -155,7 +155,7 @@ describe('la spesa del banco riconciliata con la dashboard (T322)', () => {
   });
 
   it('il registro reale riconcilia giro-1 ($0.1613) con la dashboard e l’intero registro ($0.1958)', () => {
-    const lines = readLedger();
+    const lines = readUsageLog();
     expect(lines.length).toBeGreaterThan(0);
 
     const ts = lines.filter((l) => l.provider === 'typesafe');
@@ -244,7 +244,7 @@ describe('le varianti linguistiche (T323)', () => {
   it('la modalità offline supporta tutte le varianti linguistiche a costo zero', async () => {
     const sample = cases.slice(0, 10);
     const dir = tmp();
-    const ledger = path.join(dir, 'consumi-lingua-offline.jsonl');
+    const usageLog = path.join(dir, 'consumi-lingua-offline.jsonl');
     const budget = new Budget({ typesafe: 3, gemini: 1 }, []);
 
     for (const variant of ['tutto-italiano', 'tutto-inglese', 'testo-libero-en']) {
@@ -255,7 +255,7 @@ describe('le varianti linguistiche (T323)', () => {
         cases: sample,
         variant,
         transform,
-        ledger,
+        usageLog,
         budget,
       });
       expect(lines).toHaveLength(10);

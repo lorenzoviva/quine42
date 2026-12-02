@@ -250,7 +250,7 @@ interface Client {
   carried?: boolean;
   me?: string;
   state?: string;
-  places: Map<string, number>;
+  chunks: Map<string, number>;
   /** The strata of each place as last sent (T418): sent again only when the place has others (its plan's in place of its draft's). */
   strata?: Map<string, string[]>;
   /** The base relief levels of each place as last sent in a true-relief world (T475): sent once per chunk, or again if the relief changes. */
@@ -507,7 +507,7 @@ export class SessionServer {
     // Who they say they are (T44a): repaired against everyone else in the world. A profile already saved stays (T44c): only
     // `profile` changes it, what a browser brings on entering may be another wanderer's.
     const fixed = profile && typeof profile === 'object' && !this.kernel.profileOf(id) ? this.kernel.setProfile(id, profile) : undefined;
-    const c: Client = { id, link, budget: this.kernel.paceOf(id) * BURST, stepSeq: 0, places: new Map(), things: new Map(), others: new Map(), notices: [], cap, pace: this.paceOf(id) };
+    const c: Client = { id, link, budget: this.kernel.paceOf(id) * BURST, stepSeq: 0, chunks: new Map(), things: new Map(), others: new Map(), notices: [], cap, pace: this.paceOf(id) };
     this.clients.set(id, c);
     this.kernel.lockSettings();
     const u = this.view(c);
@@ -1178,8 +1178,8 @@ export class SessionServer {
       const bed = k.chunkBedOf(ch);
       const sentBed = bed ? (c.bed ??= new Map()) : undefined;
       const newBed = !!bed && sentBed!.get(ch.key) !== bed;
-      if (far > this.near || (c.places.get(ch.key) === ch.version && !newRelief && !newBed)) continue;
-      c.places.set(ch.key, ch.version);
+      if (far > this.near || (c.chunks.get(ch.key) === ch.version && !newRelief && !newBed)) continue;
+      c.chunks.set(ch.key, ch.version);
       const strata = k.strataOf(ch);
       const sent = (c.strata ??= new Map());
       const newStrata = sent.get(ch.key) !== strata;

@@ -117,7 +117,7 @@ async function writeUniverse(root, files) {
   git(root, ['commit', '-q', '-m', 'sonda: nasce']);
 }
 
-/** A small universe of many: a module, a wanderer with a balance. */
+/** A small multiplayer universe: a module, a wanderer with a balance. */
 const small = (name) => ({
   'universe.json': many(name),
   'modules/sonda/manifest.json': JSON.stringify({ id: 'sonda', name: 'Sonda', kind: 'data' }),
@@ -125,7 +125,7 @@ const small = (name) => ({
   'world/players/altro.json': JSON.stringify({ nome: 'Altro', crediti: 5 }),
 });
 
-/** The whole seed as a universe of many, with a wanderer who has a balance. */
+/** The whole seed as a multiplayer universe, with a wanderer who has a balance. */
 const world = (name, seed, extra = {}) => ({ ...seed, 'universe.json': many(name), 'world/players/altro.json': JSON.stringify({ nome: 'Altro', crediti: 5 }), ...extra });
 
 async function makeUniverses(work) {

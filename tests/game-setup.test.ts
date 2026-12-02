@@ -28,12 +28,12 @@ class Recording extends MockAiModels {
 }
 
 /** The seed universe with a game of its own. */
-async function bootWith(partita: Record<string, unknown>) {
+async function bootWith(game: Record<string, unknown>) {
   const cfg = JSON.parse(bundledFiles['universe.json']);
-  const files = { ...bundledFiles, 'universe.json': JSON.stringify({ ...cfg, game: partita }, null, 2) };
+  const files = { ...bundledFiles, 'universe.json': JSON.stringify({ ...cfg, game }, null, 2) };
   const models = new Recording();
   const k = await Kernel.boot({ files, store: memoryStore(), ai: models });
-  // In a universe of many the master pays too (ADR-0081): without credits the calls would go to the kernel's local models.
+  // In a multiplayer universe the master pays too (ADR-0081): without credits the calls would go to the kernel's local models.
   k.giveCredits('me', 100);
   await develop(k);
   return { k, models };

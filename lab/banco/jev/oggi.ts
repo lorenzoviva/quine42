@@ -16,13 +16,13 @@ import { judgeAction, judgeCraft } from '../../../src/kernel/agents/effects';
 import { judgeCombination } from '../../../src/kernel/agents/forge';
 import { liaisonReply } from '../../../src/kernel/agents/minds';
 import { avvia } from '../universi-cloud/strumenti/carica';
-import { appendLine, FLASH_LITE, grade, type Answer, type Budget, type Case, type LedgerLine } from './banco';
+import { appendLine, FLASH_LITE, grade, type Answer, type Budget, type Case, type UsageLine } from './banco';
 import { ROOT } from './domande';
 
 export interface TodayOptions {
   run: string;
   cases: Case[];
-  ledger: string;
+  usageLog: string;
   budget: Budget;
   offline: boolean;
   log: (s: string) => void;
@@ -108,11 +108,11 @@ async function reviewGame(k: Kernel, cases: Case[]): Promise<Record<string, bool
 }
 
 export async function runToday(o: TodayOptions): Promise<void> {
-  const write = (l: LedgerLine) => {
-    if (!o.dry) appendLine(o.ledger, l);
+  const write = (l: UsageLine) => {
+    if (!o.dry) appendLine(o.usageLog, l);
     o.log(`${l.model} ${l.case} [${l.variant}] ${l.ok ? Object.entries(l.answers ?? {}).map(([q, a]) => `${q}=${String(a.v)}${l.right?.[q] === undefined ? '' : l.right[q] ? '✓' : '✗'}`).join(' ') : `ERRORE ${l.error}`} · ${l.input_tokens}+${l.output_tokens} tok · $${l.usd.toFixed(5)} · ${l.ms} ms`);
   };
-  const line = (c: Case, provider: LedgerLine['provider'], model: string, variant: string, rec: Partial<CallRecord> | undefined, ms: number, answers?: Record<string, Answer>, error?: string): LedgerLine => {
+  const line = (c: Case, provider: UsageLine['provider'], model: string, variant: string, rec: Partial<CallRecord> | undefined, ms: number, answers?: Record<string, Answer>, error?: string): UsageLine => {
     const usd = rec ? (costOf(FLASH_LITE, { prompt: rec.prompt ?? 0, cached: rec.cached ?? 0, output: rec.output ?? 0, thoughts: rec.thoughts ?? 0 }) ?? 0) : 0;
     return {
       t: new Date().toISOString(),

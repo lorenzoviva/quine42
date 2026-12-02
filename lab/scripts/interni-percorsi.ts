@@ -1,6 +1,6 @@
 // T513: whether the buildings with an interior of a universe on the disk are walked as the world wears them: every structure of its
 // plans that wears a model with an interior (`models/index.json → interior`), at the seed of its place (ADR-0247) or at 1..4, bare and
-// furnished: the storeys reached, the rooms of the ground floor a body stands in and the walk from the door does not reach (a room with no
+// furnished: the storeys reached, the rooms of the ground storey a body stands in and the walk from the door does not reach (a room with no
 // door into it, `closedRoomErrors`), the storeys over the ground, the rooms the Scenografo's furniture shuts to who walks (a piece in front of
 // the door); then the models to sculpt again, with the command that puts them in the Sculptor's queue (`--rigenera modelli --tipi`).
 //   npx vite-node lab/scripts/interni-percorsi.ts -- universes/<nome> [--solo id,…] [--semi 1,2,3] [--json f]

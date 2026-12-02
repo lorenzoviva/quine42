@@ -1,5 +1,5 @@
 // The Jev bench (T313, lab/banco/jev/README.md): the same typed questions to TypeSafe's Jev and to Gemini 3.1 Flash-Lite, every
-// call in lab/banco/jev/consumi.jsonl, the caps summed over the whole ledger. The keys are read here only, from the .env files, never
+// call in lab/banco/jev/consumi.jsonl, the caps summed over the whole usage log. The keys are read here only, from the .env files, never
 // printed nor written anywhere.
 //
 //   npx vite-node lab/scripts/jev-banco.ts -- --offline                                   # fake answers, no key, nothing spent
@@ -7,7 +7,7 @@
 //        --env H:/projects/rune/.claude/worktrees/step8.2A-lab3d/.env --env H:/projects/rune/.env [--varianti base,rovescio]
 //   npx vite-node lab/scripts/jev-banco.ts -- --oggi --compiti azione,referente ...        # the game's own prompts on Flash-Lite
 //   npx vite-node lab/scripts/jev-banco.ts -- --prepara scultura|vita                     # writes casi/scultura.json, casi/vita.json
-//   npx vite-node lab/scripts/jev-banco.ts -- --rapporto                                  # the tables from the ledger → riepilogo.md
+//   npx vite-node lab/scripts/jev-banco.ts -- --rapporto                                  # the tables from the usage log → riepilogo.md
 //
 // With images (T324, lab/banco/jev/README.md «Le immagini»):
 //   npx vite-node lab/scripts/jev-banco.ts -- --prepara immagini                          # the photographs (lab/out/jev/foto) and casi/immagini.json
@@ -21,7 +21,7 @@ import { execFileSync } from 'node:child_process';
 import { direct } from './gemini';
 import { UsageLog } from '../../src/kernel/ai/usage';
 import type { Thinking } from '../../src/kernel/ai/models';
-import { Budget, FLASH_LITE, GeminiJudge, JevJudge, LEDGER, loadCases, OfflineJudge, readLedger, reversed, runBench, type Case, type Judge, type LedgerLine } from '../banco/jev/banco';
+import { Budget, FLASH_LITE, GeminiJudge, JevJudge, USAGE_LOG, loadCases, OfflineJudge, readUsageLog, reversed, runBench, type Case, type Judge, type UsageLine } from '../banco/jev/banco';
 import { writeReport } from '../banco/jev/rapporto';
 import { second, SECOND } from '../banco/jev/domande';
 import { toItalian, toEnglish, toFreeTextEnglish } from '../banco/jev/lingua';
@@ -78,15 +78,15 @@ if (flag('prepara')) {
 }
 
 if (flag('rapporto')) {
-  log(`scritto ${writeReport(readLedger())}`);
-  log(`scritto ${(await import('../banco/jev/rapporto-immagini')).writeImageReport(readLedger())}`);
+  log(`scritto ${writeReport(readUsageLog())}`);
+  log(`scritto ${(await import('../banco/jev/rapporto-immagini')).writeImageReport(readUsageLog())}`);
   process.exit(0);
 }
 
 const offline = flag('offline');
-// Fake answers never go to the real ledger: what they cost is nothing, and the caps sum the real one.
-const ledger = opt('registro') ?? (offline ? path.resolve('lab/out/jev/consumi-offline.jsonl') : LEDGER);
-const show = (l: LedgerLine) =>
+// Fake answers never go to the real usage log: what they cost is nothing, and the caps sum the real one.
+const usageLog = opt('registro') ?? (offline ? path.resolve('lab/out/jev/consumi-offline.jsonl') : USAGE_LOG);
+const show = (l: UsageLine) =>
   flag('mostra') &&
   log(
     `${l.model} ${l.case} [${l.variant}] ${l.ok ? '' : `ERRORE ${l.error} `}${Object.entries(l.answers ?? {})
@@ -94,9 +94,9 @@ const show = (l: LedgerLine) =>
       .join(' ')} · ${l.input_tokens}+${l.output_tokens}${l.thought_tokens ? `+${l.thought_tokens}` : ''} tok · $${l.usd.toFixed(6)} · ${l.ms} ms`,
   );
 const caps = { typesafe: Number(opt('tetto-typesafe') ?? 3), gemini: Number(opt('tetto-gemini') ?? 1) };
-// `--tetti-giri img,prova-immagini`: the caps of a task of its own (T324) sum only its runs, not the whole ledger.
+// `--tetti-giri img,prova-immagini`: the caps of a task of its own (T324) sum only its runs, not the whole usage log.
 const capRuns = list('tetti-giri');
-const budget = new Budget(caps, readLedger(ledger).filter((l) => !capRuns.length || capRuns.some((r) => l.run.startsWith(r))));
+const budget = new Budget(caps, readUsageLog(usageLog).filter((l) => !capRuns.length || capRuns.some((r) => l.run.startsWith(r))));
 const groups = list('gruppi');
 const kinds = list('compiti');
 const only = list('casi');
@@ -111,7 +111,7 @@ log(`casi: ${cases.length} (${[...new Set(cases.map((c) => c.kind))].join(', ')}
 const models = list('modelli').length ? list('modelli') : ['jev-1.13.0', 'jev-1.14.0', FLASH_LITE];
 const typesafeKey = offline ? undefined : readKey('TYPESAFE_KEY');
 const geminiKey = offline ? undefined : readKey('GEMINI_API_KEY');
-const ledgerSink = new UsageLog();
+const usageSink = new UsageLog();
 
 function judgeOf(label: string): Judge {
   if (offline) return new OfflineJudge(label);
@@ -122,7 +122,7 @@ function judgeOf(label: string): Judge {
   if (label.startsWith('gemini-')) {
     if (!geminiKey) throw new Error(`nessuna GEMINI_API_KEY in ${envFiles().join(', ')} (passa --env)`);
     const [model, thinking] = label.split(':') as [string, Thinking | undefined];
-    return new GeminiJudge({ model, thinking: thinking ?? 'low', models: () => direct(model, geminiKey, ledgerSink, { thinking: thinking ?? 'low', timeout: 120_000 }) });
+    return new GeminiJudge({ model, thinking: thinking ?? 'low', models: () => direct(model, geminiKey, usageSink, { thinking: thinking ?? 'low', timeout: 120_000 }) });
   }
   throw new Error(`modello sconosciuto: ${label}`);
 }
@@ -146,11 +146,11 @@ if (flag('oggi-artista')) {
   const artist = opt('artista') ?? 'gemini-3.5-flash';
   if (!offline && !geminiKey) throw new Error("nessuna GEMINI_API_KEY: --oggi-artista chiama l'Artista del gioco");
   const { runArtistToday } = await import('../banco/jev/artista-oggi');
-  await runArtistToday({ run, cases: cases.filter((c) => c.kind === 'artista' && c.form === 'lati4'), ledger, budget, offline, log, model: artist, models: offline ? undefined : () => direct(artist, geminiKey!, ledgerSink, { thinking: 'low', timeout: 120_000 }), dry: flag('prova') });
+  await runArtistToday({ run, cases: cases.filter((c) => c.kind === 'artista' && c.form === 'lati4'), usageLog, budget, offline, log, model: artist, models: offline ? undefined : () => direct(artist, geminiKey!, usageSink, { thinking: 'low', timeout: 120_000 }), dry: flag('prova') });
 } else if (flag('oggi')) {
   if (!offline && !geminiKey) throw new Error('nessuna GEMINI_API_KEY: --oggi chiama Flash-Lite con i prompt del gioco');
   const { runToday } = await import('../banco/jev/oggi');
-  await runToday({ run, cases, ledger, budget, offline, log, models: offline ? undefined : () => direct(FLASH_LITE, geminiKey!, ledgerSink, { thinking: 'low', timeout: 120_000 }), dry: flag('prova') });
+  await runToday({ run, cases, usageLog, budget, offline, log, models: offline ? undefined : () => direct(FLASH_LITE, geminiKey!, usageSink, { thinking: 'low', timeout: 120_000 }), dry: flag('prova') });
 } else {
   const variants = list('varianti').length ? list('varianti') : ['base'];
   for (const variant of variants) {
@@ -172,7 +172,7 @@ if (flag('oggi-artista')) {
           ? toFreeTextEnglish
           : undefined,
       derive: variant === 'domande-2' ? (c, a) => SECOND[c.kind]?.derive(c, a) ?? {} : undefined,
-      ledger,
+      usageLog,
       budget,
       concurrency: Number(opt('concorrenza') ?? 4),
       dry: flag('prova'),
@@ -183,6 +183,6 @@ if (flag('oggi-artista')) {
 }
 log(`spesi in tutto: typesafe $${budget.get('typesafe').toFixed(4)}, gemini $${budget.get('gemini').toFixed(4)}`);
 if (!flag('prova') && !offline) {
-  log(`scritto ${writeReport(readLedger(ledger))}`);
-  log(`scritto ${(await import('../banco/jev/rapporto-immagini')).writeImageReport(readLedger(ledger))}`);
+  log(`scritto ${writeReport(readUsageLog(usageLog))}`);
+  log(`scritto ${(await import('../banco/jev/rapporto-immagini')).writeImageReport(readUsageLog(usageLog))}`);
 }

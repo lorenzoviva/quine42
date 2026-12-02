@@ -186,7 +186,7 @@ function refused(what: string, status: number, message: string): Error {
   return Object.assign(new Error(`${what}: ${status} ${message}`), { status });
 }
 
-/** What a failed request becomes in the ledger: never repeated, it may have been billed. */
+/** What a failed request becomes in the usage log: never repeated, it may have been billed. */
 function unanswered(e: unknown): { failed: 'timeout' | 'errore'; message: string } {
   const timeout = /abort|timeout/i.test(`${(e as Error)?.name} ${(e as Error)?.message}`);
   return { failed: timeout ? 'timeout' : 'errore', message: timeout ? 'tempo scaduto' : (e as Error)?.message ?? 'rete' };

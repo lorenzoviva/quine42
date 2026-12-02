@@ -7,7 +7,7 @@
 //    how the cover of T545 declares its particles); every client draws them from the coarse view of the wind it already has, many, as
 //    instances, with a cap measured on the frame (`src/render/windborne.ts`). Never in the state, never on the wire, never in a plan.
 // 2. The things, physical: a thing of the world the wind moves (a tumbleweed), `physics.drift` 0-1, which the Physicist writes for what is
-//    light and dry. The kernel steps them (`Kernel.driftTick`): few, under a cap, nearest the wanderers, on the server in a game of many, as
+//    light and dry. The kernel steps them (`Kernel.driftTick`): few, under a cap, nearest the wanderers, on the server in a multiplayer game, as
 //    every entity. A terrain may say which thing the wind rolls over it (`{ module, rate }` in its `windborne`): the kernel puts a few of them
 //    on every place of it, from the seed, as it puts the capsule on a landing, never in the plan.
 //

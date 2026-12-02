@@ -2,7 +2,7 @@
 // shows it, with «Riscolpisci» — a building's notice board, with the latest changes to its files, and what a
 // showcase shows (T21), with its arrows, and an environment of the sample room on its trial draft (T26d).
 
-import { PLACE_PHASES, type Kernel, type LayoutSample, type ChunkMiniature, type RuleShown, type ShowcaseEntry, type LatheShown } from '../kernel/kernel';
+import { CHUNK_PHASES, type Kernel, type LayoutSample, type ChunkMiniature, type RuleShown, type ShowcaseEntry, type LatheShown } from '../kernel/kernel';
 import type { StudioItem } from '../kernel/corona';
 import { OPERATION_COLOR, OPERATION_NAME, type Operation, type OperationKind, type Situation } from '../kernel/situation';
 import { ALERT_COLOR, ALERT_NAME, LIVE_LINES, SCREEN_NAME, fill, type Screens, type ScreenField } from '../kernel/screens';
@@ -68,10 +68,10 @@ export class StudioPanel {
       if (this.isOpen && this.bibleOpen) this.bible(b);
     });
     k.bus.on('ui:rule', (r: RuleShown) => this.rule(r));
-    k.bus.on('ui:tornio', (t: LatheShown) => this.tornio(t));
+    k.bus.on('ui:lathe', (t: LatheShown) => this.lathe(t));
     // Another model chosen on the lathe with the panel open: it follows.
-    k.bus.on('studio:tornio', (t: LatheShown) => {
-      if (this.isOpen && this.latheOpen) this.tornio(t);
+    k.bus.on('studio:lathe', (t: LatheShown) => {
+      if (this.isOpen && this.latheOpen) this.lathe(t);
     });
     // The arrows pressed with the panel open: it follows.
     k.bus.on('studio:showcase', (e: Shown) => {
@@ -132,8 +132,8 @@ export class StudioPanel {
           return el('span', { class: 'rune', style: `color:${r?.color ?? entry.color ?? '#c48aff'}` }, r?.glyph ?? t, el('small', {}, r?.name ?? t));
         })),
       );
-    else if (entry.place) {
-      const plan = this.planOf(entry.place.cx, entry.place.cy, e.phase);
+    else if (entry.chunk) {
+      const plan = this.planOf(entry.chunk.cx, entry.chunk.cy, e.phase);
       if (plan) frame.replaceChildren(plan);
     } else if (entry.model)
       void icons.model?.(entry.model, entry.tint, entry.seed).then((src) => {
@@ -147,15 +147,15 @@ export class StudioPanel {
     // The model of places (T26): its phases, the one shown explained in a line.
     const phases: Node[] = [];
     if (e.phase !== undefined) {
-      const p = PLACE_PHASES[e.phase];
+      const p = CHUNK_PHASES[e.phase];
       // A phase that changed nothing here (often the paths: the environment left no corner cut off).
-      const idle = e.phase > 0 && !this.k.miniature(entry.place!.cx, entry.place!.cy)?.phases[e.phase]?.lit.length;
+      const idle = e.phase > 0 && !this.k.chunkMiniature(entry.chunk!.cx, entry.chunk!.cy)?.phases[e.phase]?.lit.length;
       const move = (d: number, text: string) => {
         const b = el('button', {}, text);
         b.onclick = () => this.k.stepPhase(e.building, d);
         return b;
       };
-      phases.push(el('div', { class: 'row' }, move(-1, '−'), el('span', { class: 'note' }, `Fase ${e.phase + 1} di ${PLACE_PHASES.length}, ${p.name}: ${p.what}${idle ? ' Qui non è servito nulla.' : ''}`), move(1, '+')));
+      phases.push(el('div', { class: 'row' }, move(-1, '−'), el('span', { class: 'note' }, `Fase ${e.phase + 1} di ${CHUNK_PHASES.length}, ${p.name}: ${p.what}${idle ? ' Qui non è servito nulla.' : ''}`), move(1, '+')));
     }
     const open = el('button', {}, 'Apri il file');
     open.onclick = () => {
@@ -175,16 +175,16 @@ export class StudioPanel {
 
   /**
    * The plan of a place seen from above (T26): its tiles in their colours, the structures, the entities and the runes; in a
-   * phase (`PLACE_PHASES`), the place as it is then, what the phase adds outlined in green.
+   * phase (`CHUNK_PHASES`), the place as it is then, what the phase adds outlined in green.
    */
-  private planOf(cx: number, cy: number, phase = PLACE_PHASES.length - 1): HTMLCanvasElement | undefined {
-    const mini = this.k.miniature(cx, cy);
+  private planOf(cx: number, cy: number, phase = CHUNK_PHASES.length - 1): HTMLCanvasElement | undefined {
+    const mini = this.k.chunkMiniature(cx, cy);
     return mini && this.drawPlan(mini, phase);
   }
 
-  private drawPlan(mini: ChunkMiniature, phase = PLACE_PHASES.length - 1): HTMLCanvasElement {
+  private drawPlan(mini: ChunkMiniature, phase = CHUNK_PHASES.length - 1): HTMLCanvasElement {
     const now = mini.phases[phase] ?? { tiles: mini.tiles, lit: [] };
-    const finished = phase >= PLACE_PHASES.length - 1;
+    const finished = phase >= CHUNK_PHASES.length - 1;
     const S = mini.size, px = 8;
     const cv = el('canvas', { width: String(S * px), height: String(S * px), class: 'plan' }) as HTMLCanvasElement;
     const ctx = cv.getContext('2d');
@@ -287,9 +287,9 @@ export class StudioPanel {
     };
     const row = (o: Operation) => el('div', { class: 'item' }, el('span', { style: `color:${OPERATION_COLOR[o.kind]}` }, '● '), el('span', { class: 'path' }, o.label), ` — ${o.detail} `, el('span', { class: 'note' }, `(${where(o)})`), ...(o.who && this.k.follow ? [' ', follow(o)] : []));
     const of = (kind: OperationKind) => s.ops.filter((o) => o.kind === kind);
-    const places = of('chunk');
-    const live = places.filter((o) => o.live);
-    const queued = places.length - live.length;
+    const chunks = of('chunk');
+    const live = chunks.filter((o) => o.live);
+    const queued = chunks.length - live.length;
     const section = (kind: OperationKind, list: Operation[], none: string) => [el('div', { class: 'section' }, `${OPERATION_NAME[kind][0].toUpperCase()}${OPERATION_NAME[kind].slice(1)} (${list.length})`), ...(list.length ? list.map(row) : [el('div', { class: 'note' }, none)])];
     this.show(
       el('div', { class: 'title' }, 'Il tavolo della situazione — Direzione'),
@@ -302,7 +302,7 @@ export class StudioPanel {
       // The pace beside the queue (T373): the master slows or holds what the world does by itself.
       ...(this.k.isMaster() ? [paceRow(this.k, () => this.situation({ ...this.k.situation() }))] : []),
       // The regions of the master (T375): a filler where the players should not go on, a valley held for later.
-      ...(this.k.isMaster() ? this.regionsSection(s, places.filter((o) => !o.live)) : []),
+      ...(this.k.isMaster() ? this.regionsSection(s, chunks.filter((o) => !o.live)) : []),
       ...section('plot', of('plot'), 'Nessuna trama aperta.'),
       // The master writes a plot by hand (T376): it plays as the Narrator's do.
       ...(this.k.isMaster() ? [el('div', { class: 'row' }, this.writePlotButton(s))] : []),
@@ -773,12 +773,12 @@ export class StudioPanel {
    * The Sculptor's lathe in the Artist's Gallery (T48a): four 3/4 photos of the model,
    * Artist's critique (vote & advice), the MarkovJunior XML program, and «riscolpisci».
    */
-  tornio(t: LatheShown): void {
+  lathe(t: LatheShown): void {
     const { entry } = t;
 
     const step = (d: number, text: string) => {
       const btn = el('button', {}, text);
-      btn.onclick = () => this.k.stepTornio(d);
+      btn.onclick = () => this.k.stepLathe(d);
       return btn;
     };
 

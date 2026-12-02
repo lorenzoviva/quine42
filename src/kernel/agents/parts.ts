@@ -132,7 +132,7 @@ const look = (p: { color?: string; hidden?: boolean; glow?: boolean; alpha?: num
 /**
  * Whether a model rewritten with a part makes the same grid as before (T472): on seeds 1 to `seeds`, as the world runs it (`Forms.request`,
  * without the interior), the same letter in every voxel, every letter with the same look, the same actions, and each of them, run once on the
- * first seed, the same grid again. Between two runs the loop turns (`pause`): a structure's runs are seconds each, and a world of many must
+ * first seed, the same grid again. Between two runs the loop turns (`pause`): a structure's runs are seconds each, and a multiplayer world must
  * not fall silent (ADR-0110). Empty: the same grid; else what differs, seed by seed.
  */
 export async function sameGridErrors(forms: Pick<Forms, 'request' | 'file'>, source: string, made: Pick<ComposedPart, 'id' | 'part' | 'rewritten'>, seeds: number, pause: () => Promise<void> = () => new Promise((r) => setTimeout(r, 0))): Promise<string[]> {

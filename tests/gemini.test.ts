@@ -83,7 +83,7 @@ describe('GeminiAiModels', () => {
   });
 });
 
-describe('usage ledger', () => {
+describe('usage log', () => {
   it('prices every call by day, model and task, with cache and reasoning', () => {
     const l = new UsageLog();
     l.record({ model: 'gemini-3.1-flash-lite', agent: 'cartographer', task: 'chunk.plan', prompt: 10_000, cached: 4_000, output: 1_000, thoughts: 2_000, day: '2026-10-22' });

@@ -2,7 +2,7 @@
 // (the true relief of ADR-0256, ADR-0259), «Immergiti» takes the body under the surface and down to the bed, holding the breath (T446's
 // oxygen, in any world for the dive); what lies on the bed is reached only so, from the menu as from a client's message; «Risali» or Space
 // brings it up, the breath over brings it up by itself, and under the water nothing above it is reached. The relief of today (`Hills`) has
-// no seabed: no dive. In a game of many the server dives too, keeps the depth and says it of the others (`OtherView.dive`). No model is called.
+// no seabed: no dive. In a multiplayer game the server dives too, keeps the depth and says it of the others (`OtherView.dive`). No model is called.
 
 import { describe, expect, it } from 'vitest';
 import { Kernel } from '../src/kernel/kernel';
@@ -194,7 +194,7 @@ describe('the dive in a cove of the true relief (T481)', () => {
   }, 120_000);
 });
 
-describe('the dive in a game of many (T481): the server dives too', () => {
+describe('the dive in a multiplayer game (T481): the server dives too', () => {
   it('the mirror dives at once and asks the server, which keeps the depth; the chest only for who dives to it; the others see how deep', async () => {
     const { k, mirror, frames, ask, chest, col, row, toldBruno } = await many();
     expect(mirror.swimming()).toBe(true);

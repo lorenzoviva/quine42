@@ -66,7 +66,7 @@ const until = async (what: () => unknown, ms: number, label: string) => {
   }
 };
 
-/** A universe of many on disk, as `create` leaves it. */
+/** A multiplayer universe on disk, as `create` leaves it. */
 function makeUniverse(universes: string, name: string, master: string): string {
   const root = path.join(universes, name);
   const cfg = JSON.parse(bundledFiles['universe.json']);

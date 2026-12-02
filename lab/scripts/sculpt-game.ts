@@ -1,4 +1,4 @@
-// The game's Sculptor and Artist against Gemini, with the kernel's usage ledger: what a model costs when the
+// The game's Sculptor and Artist against Gemini, with the kernel's usage log: what a model costs when the
 // game asks for it (step 9, F6). Writes the programs and the photographs the Artist saw to lab/out/sculpt-game.
 // npx vite-node lab/scripts/sculpt-game.ts -- [--root H:/projects/rune] [--max 16]
 //

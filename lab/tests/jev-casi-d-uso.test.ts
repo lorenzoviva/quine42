@@ -1,18 +1,18 @@
 // The use cases of TypeSafe (T325) without network or keys: the case files hold together, every recorded request is cut into its parts and
 // put back together character by character, the routes of the guardrails and the decision of a line reused, the choice of the context and
-// the request it thins, the trials and the measure run offline, the caps stop the calls, and a key never reaches the ledger.
+// the request it thins, the trials and the measure run offline, the caps stop the calls, and a key never reaches the usage log.
 
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { Budget, JevJudge, readLedger, runBench, type Answer } from '../banco/jev/banco';
+import { Budget, JevJudge, readUsageLog, runBench, type Answer } from '../banco/jev/banco';
 import { cut, cutPrompt, cutSystem, estimateCounter, familyOf, FAMILIES, geminiCounter, hashOf, hourCalls, hourTable, measure, partsHour, principlesIn, rejoin, PARTS } from '../banco/jev/casi-d-uso/contesto';
 import { GUARD_QUESTIONS, guardRoute, reuseDecision } from '../banco/jev/casi-d-uso/domande';
 import { loadUseCases, runTrials } from '../banco/jev/casi-d-uso/prove';
 import { candidates, CUTS, loadChoiceCases, runChoice, selectionOf, selectionQuestions, thinned } from '../banco/jev/casi-d-uso/scelta';
 import { RecordingModels, type RecordedCall } from '../banco/jev/casi-d-uso/registratore';
-import { reuseFromLedger, reportText } from '../banco/jev/casi-d-uso/rapporto';
+import { reuseFromUsageLog, reportText } from '../banco/jev/casi-d-uso/rapporto';
 import { runContext } from '../banco/jev/casi-d-uso/misura';
 import { COUNCIL_PRINCIPLES } from '../../src/kernel/fourthwall';
 
@@ -137,9 +137,9 @@ describe('le decisioni', () => {
     expect(reuseDecision(a('b1', { b1: 0.9, none: 0.1 }, 0.3), ['b1', 'b2'])).toBe('none');
     expect(reuseDecision(a('none', { none: 0.9 }, 0.9), ['b1'])).toBe('none');
     expect(reuseDecision(a('b2', { b2: 0.4, b1: 0.35, none: 0.25 }, 0.9), ['b1', 'b2'])).toBe('none');
-    // From the ledger: the Choice's probability is in `top`, the Noul's in `p`.
-    expect(reuseFromLedger({ provider: 'typesafe', answers: { same: { v: 'b1', top: [['b1', 0.8]] }, fits_b1: { v: true, p: 0.7 } } } as never, 0.5, 0.5)).toBe('b1');
-    expect(reuseFromLedger({ provider: 'typesafe', answers: { same: { v: 'b1', top: [['b1', 0.8]] }, fits_b1: { v: true, p: 0.7 } } } as never, 0.5, 0.8)).toBe('none');
+    // From the usage log: the Choice's probability is in `top`, the Noul's in `p`.
+    expect(reuseFromUsageLog({ provider: 'typesafe', answers: { same: { v: 'b1', top: [['b1', 0.8]] }, fits_b1: { v: true, p: 0.7 } } } as never, 0.5, 0.5)).toBe('b1');
+    expect(reuseFromUsageLog({ provider: 'typesafe', answers: { same: { v: 'b1', top: [['b1', 0.8]] }, fits_b1: { v: true, p: 0.7 } } } as never, 0.5, 0.8)).toBe('none');
   });
 
   it('la scelta del contesto: una Choice per parte e la Noul compagna; il taglio tiene per probabilità, la Noul bassa toglie la parte', () => {
@@ -185,11 +185,11 @@ describe('le decisioni', () => {
 describe('le prove senza chiavi', () => {
   it('le guardie e le battute girano offline e scrivono il registro e il riepilogo senza spendere', async () => {
     const dir = tmp();
-    const ledger = path.join(dir, 'consumi.jsonl');
-    const lines = await runTrials({ groups: ['guardia', 'battute'], models: ['jev-1.13.0', 'gemini-3.1-flash-lite'], cases: [], run: 'prova', offline: true, caps: { typesafe: 0.5, gemini: 0.8 }, ledger, log: quiet });
+    const usageLog = path.join(dir, 'consumi.jsonl');
+    const lines = await runTrials({ groups: ['guardia', 'battute'], models: ['jev-1.13.0', 'gemini-3.1-flash-lite'], cases: [], run: 'prova', offline: true, caps: { typesafe: 0.5, gemini: 0.8 }, usageLog, log: quiet });
     expect(lines.length).toBe(2 * (63 + 46));
     expect(lines.every((l) => l.usd === 0 && l.ok)).toBe(true);
-    const text = reportText({ lines: readLedger(ledger), choice: [], guard: cases.filter((c) => c.group === ('guardia' as never)) as never, reuse: cases.filter((c) => c.group === ('battute' as never)) as never });
+    const text = reportText({ lines: readUsageLog(usageLog), choice: [], guard: cases.filter((c) => c.group === ('guardia' as never)) as never, reuse: cases.filter((c) => c.group === ('battute' as never)) as never });
     expect(text).toContain('## 2a. Le guardie');
     expect(text).toContain('jev-1.13.0');
   });
@@ -198,7 +198,7 @@ describe('le prove senza chiavi', () => {
     const dir = tmp();
     const results = path.join(dir, 'scelta.json');
     const ids = [choices.find((c) => c.task === 'npc.reply')!.id, choices.find((c) => c.task === 'chunk.plan')!.id];
-    const lines = await runChoice({ run: 'prova', cases: ids, offline: true, ledger: path.join(dir, 'consumi.jsonl'), budget: new Budget({ typesafe: 0.5, gemini: 0.8 }, []), log: quiet, results });
+    const lines = await runChoice({ run: 'prova', cases: ids, offline: true, usageLog: path.join(dir, 'consumi.jsonl'), budget: new Budget({ typesafe: 0.5, gemini: 0.8 }, []), log: quiet, results });
     expect(lines.filter((l) => l.variant === 'intero').length).toBe(2);
     expect(lines.filter((l) => l.variant === 'scelto').length).toBe(2);
     const out = JSON.parse(fs.readFileSync(results, 'utf8')).results;
@@ -208,16 +208,16 @@ describe('le prove senza chiavi', () => {
 
   it('il tetto ferma le chiamate e lo dice nel registro', async () => {
     const dir = tmp();
-    const ledger = path.join(dir, 'consumi.jsonl');
+    const usageLog = path.join(dir, 'consumi.jsonl');
     const fetchImpl = (async () => new Response('{}', { status: 500 })) as unknown as typeof fetch;
     const judge = new JevJudge({ key: 'k', model: 'jev-1.13.0', fetchImpl });
-    const lines = await runBench({ run: 'tetto', judges: [judge], cases: cases.slice(0, 3), ledger, budget: new Budget({ typesafe: 0 }, []) });
+    const lines = await runBench({ run: 'tetto', judges: [judge], cases: cases.slice(0, 3), usageLog, budget: new Budget({ typesafe: 0 }, []) });
     expect(lines.every((l) => l.error === 'tetto')).toBe(true);
   });
 
   it('la chiave di TypeSafe va solo nell’intestazione, mai nel registro', async () => {
     const dir = tmp();
-    const ledger = path.join(dir, 'consumi.jsonl');
+    const usageLog = path.join(dir, 'consumi.jsonl');
     const key = 'chiave-typesafe-finta-mai-nel-registro';
     const seen: string[] = [];
     const fetchImpl = (async (_url: string, init: RequestInit) => {
@@ -226,10 +226,10 @@ describe('le prove senza chiavi', () => {
       const answers = Object.fromEntries(Object.entries(body.questions as Record<string, { type: string; criteria?: Record<string, unknown> }>).map(([id, q]) => [id, q.type === 'noul' ? { type: 'noul', noul: 0.2 } : { type: 'choice', choice: Object.keys(q.criteria ?? {})[0], confidence: 1, probabilities: { [Object.keys(q.criteria ?? {})[0]]: 1 } }]));
       return new Response(JSON.stringify({ model: body.model, answers, usage: { input_tokens: 800, output_tokens: 0 } }), { status: 200 });
     }) as unknown as typeof fetch;
-    const lines = await runTrials({ groups: ['guardia'], models: ['jev-1.13.0'], cases: cases.filter((c) => c.group === ('guardia' as never)).slice(0, 4).map((c) => c.id), run: 'chiave', offline: false, typesafeKey: key, caps: { typesafe: 0.5, gemini: 0 }, ledger, log: quiet, fetchImpl });
+    const lines = await runTrials({ groups: ['guardia'], models: ['jev-1.13.0'], cases: cases.filter((c) => c.group === ('guardia' as never)).slice(0, 4).map((c) => c.id), run: 'chiave', offline: false, typesafeKey: key, caps: { typesafe: 0.5, gemini: 0 }, usageLog, log: quiet, fetchImpl });
     expect(lines.length).toBe(4);
     expect(seen.every((h) => h === `Bearer ${key}`)).toBe(true);
-    expect(fs.readFileSync(ledger, 'utf8')).not.toContain(key);
+    expect(fs.readFileSync(usageLog, 'utf8')).not.toContain(key);
     expect(lines[0].usd).toBeCloseTo((800 * 0.042) / 1e6, 10);
   });
 });
@@ -279,7 +279,7 @@ describe('ciò che le misure vere dicono (il registro e le misure committati)', 
   it('il registro di T325 sta nei tetti del task e nessuna riga contiene una chiave', () => {
     const file = path.resolve('lab/banco/jev/casi-d-uso/consumi.jsonl');
     if (!fs.existsSync(file)) return;
-    const lines = readLedger(file);
+    const lines = readUsageLog(file);
     const spent = (p: string) => lines.filter((l) => l.provider === p).reduce((s, l) => s + l.usd, 0);
     expect(spent('typesafe')).toBeLessThanOrEqual(0.5);
     expect(spent('gemini')).toBeLessThanOrEqual(0.8);

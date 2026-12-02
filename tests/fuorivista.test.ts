@@ -1,7 +1,7 @@
 // T245f (ADR-0149): out of sight. A place nobody sees has no entities and no Lua: once a day, when the day's work ends, the kernel
 // keeps its accounts (a venture takes from the deposit and adds a day's work of its team, the trades fill their deposits); when the
 // place is seen again what ripened ripens, the buildings are at the stage their ventures reached, and `on_return` says how long it was.
-// In a world of many it is the same kernel, with two wanderers far from the place and from each other. No call to the models.
+// In a multiplayer world it is the same kernel, with two wanderers far from the place and from each other. No call to the models.
 
 import { describe, expect, it } from 'vitest';
 import { MockAiModels } from '../src/kernel/ai/mock';
@@ -106,7 +106,7 @@ describe('a place nobody sees', () => {
     }
     const now = k.ventures().find((x) => x.id === v.id)!;
     expect(now.brought).toEqual({ 'item.ciocco': 16, 'item.chiodi': 3 });
-    // Two of them, three days of work, as far as the materials let it: the ground floor and the walls are done, not the roof's nails.
+    // Two of them, three days of work, as far as the materials let it: the ground storey and the walls are done, not the roof's nails.
     expect(now.worked).toBeGreaterThan(0);
     expect(now.worked).toBeLessThanOrEqual(2 * 3 * AWAY_WORK);
     // The deposit gave what was needed; the trades of the place (the farmer, not in the team) filled it again.
@@ -130,7 +130,7 @@ describe('a place nobody sees', () => {
     expect(k.chunks.get(key)!.plan!.seen).toBeUndefined();
   }, 120000);
 
-  it('in a world of many: two wanderers far from the place and from each other, the server keeps its accounts; who comes back sees the result', async () => {
+  it('in a multiplayer world: two wanderers far from the place and from each other, the server keeps its accounts; who comes back sees the result', async () => {
     const k = await Kernel.boot({ files: manyPlayers(bundledFiles), store: memoryStore(), ai: new MockAiModels(), chunks: new MemoryChunks() });
     await developAll(k);
     for (const id of k.ecs.query('mind')) k.ecs.destroy(id);
@@ -155,7 +155,7 @@ describe('a place nobody sees', () => {
     const v = k.ventures().find((x) => x.origin === origin)!;
     expect(v.brought).toEqual({ 'item.ciocco': 4 });
     expect(v.worked).toBeGreaterThanOrEqual(200);
-    // Ugo comes back: the house is past its ground floor, for whoever looks.
+    // Ugo comes back: the house is past its ground storey, for whoever looks.
     k.as('ugo', () => (k.carpet()!.oy += 12 * S));
     for (let i = 0; i < 600 && !loaded(k, key); i++) {
       k.tick(STEP);

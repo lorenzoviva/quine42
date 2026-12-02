@@ -4245,7 +4245,7 @@ L'autore: i modelli più cari non sono per forza i migliori (legge Opus 5.5 sopr
 - Browser: non serve.
 - Quando è fatto: commit su `task/T265`; ADR che aggiorna ADR-0122, regola 6. Sicurezza: scrivi l'esito, tocca token e scritture sull'universo.
 
-### T266 · Un'altra tornata di rinomine — `da fare`
+### T266 · Un'altra tornata di rinomine — `fatto` (`08754e1b`)
 - Pipeline: claude · sforzo medium · stima 5% · approvato · priorità 90
 - Autore (2/12): si fa ora, in coda dopo i task già in lista (era previsto prima della closed beta). Riferimenti ricontrollati dall'orchestratore il 2/12 sul branch `3d`: righe e nomi qui sotto sono di quel giorno, ricontrollali comunque al lancio. I nomi d'arrivo segnati «?» li ha dedotti l'orchestratore: se la riga del glossario (ADR-0117) non li dice, il task li sceglie e li scrive nel glossario. Niente che sia su disco, sul filo o visibile a Lua senza migrazione; chi tocca `src/kernel/` sale di `Z` (ADR-0136).
 - Contesto: decisione dell'autore del 04/11 (D14). Le righe R sono in `docs/glossario.md`.
@@ -4265,6 +4265,7 @@ L'autore: i modelli più cari non sono per forza i migliori (legge Opus 5.5 sopr
 - Test: Suite intera e typecheck con i loro turni.
 - Browser: non serve, salvo righe che toccano ciò che si vede.
 - Quando è fatto: commit su `task/T266`; Sicurezza: nessuna superficie nuova.
+- Esito: seconda tornata di rinomine R4 e R7-R17 nel codice, nei test, nel laboratorio, nel glossario (sezione «La seconda tornata») e nei documenti di architettura; kernel 0.13.19; chiave del sito `quine:sito:universo` che legge una volta la vecchia; typecheck verde, i 6 test falliti della suite intera corretti e i loro 5 file verdi, ma la suite intera non è stata rilanciata dopo; il campo `places` di `campaignSite.ts` resta (sul filo); tornio e plinto nella corona non provati a schermo. Sicurezza: nessuna superficie nuova.
 
 ### T267 · `tests/subscription.test.ts` rosso sotto carico, verde da solo: la causa — `fatto` (`c007831`) (dipende da T255)
 - Pipeline: claude · stima 2% · approvato · priorità 40

@@ -42,7 +42,7 @@ export interface ReusableStructure {
   entries: ReusableEntry[];
   /** The sizes it is worn at with no call: its entries', and those a program that scales serves (Large and up). */
   sizes: SizeTier[];
-  /** The places that wear one of its entries, as the ledger of the cards counts them (a structure that is no card is not counted: 0). */
+  /** The places that wear one of its entries, as the card uses count them (a structure that is no card is not counted: 0). */
   uses: number;
   cellar: boolean;
 }

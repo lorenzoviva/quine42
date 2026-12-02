@@ -16,8 +16,8 @@ const root = args[0] ?? '.';
 const model = flag('--model', 'gemini-3.8-flash');
 const max = Number(flag('--max', '10'));
 
-const ledger = new UsageLog();
-const ai = direct(model, readKey(root), ledger, { max });
+const usageLog = new UsageLog();
+const ai = direct(model, readKey(root), usageLog, { max });
 const council = new Council(ai, () => ({ files: bundledFiles, palette: {}, catalog: [] }));
 council.onFeed = (e) => console.log(`  [${e.from}${e.to ? `→${e.to}` : ''}] ${e.kind}: ${e.text.slice(0, 220)}`);
 

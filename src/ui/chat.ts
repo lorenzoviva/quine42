@@ -106,9 +106,9 @@ export class Chat {
     this.input.value = '';
     this.log.append(this.line('Tu', text, 'player'));
     // Another wanderer answers when they like (`ui:heard`): nobody thinks for them.
-    const person = this.k.otherWanderer(id) !== undefined;
+    const wanderer = this.k.otherWanderer(id) !== undefined;
     const typing = el('div', { class: 'note' }, `${name} pensa…`);
-    if (!person) this.log.append(typing);
+    if (!wanderer) this.log.append(typing);
     this.log.scrollTop = this.log.scrollHeight;
     this.waiting = true;
     this.input.disabled = true;
@@ -117,7 +117,7 @@ export class Chat {
     this.input.disabled = false;
     typing.remove();
     if (this.npc !== id) return;
-    if (reply.say) this.log.append(this.line(name, reply.say, person ? 'note' : 'npc'));
+    if (reply.say) this.log.append(this.line(name, reply.say, wanderer ? 'note' : 'npc'));
     const did = ACTIONS[reply.action];
     if (did) this.log.append(el('div', { class: 'note' }, `(${name} ${did})`));
     this.log.scrollTop = this.log.scrollHeight;

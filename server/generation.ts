@@ -1,4 +1,4 @@
-// Who has a universe now (T207, ADR-0143): a world of many that the server keeps lit, or a deferred generation. Never both:
+// Who has a universe now (T207, ADR-0143): a multiplayer world that the server keeps lit, or a deferred generation. Never both:
 // the world would write over what the generation commits, and the other way round. Markers on disk, beside the universes
 // (`universes/.running/<nome>.json` for a world, `universes/.generation/<nome>.lock` for a generation; `.accesi/` and `.generazione/`
 // until the contract 0.4, moved by `serverPath`), with the pid of who holds them:

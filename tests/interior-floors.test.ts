@@ -95,7 +95,7 @@ describe('E, il tasto destro e il cursore sul piano del viandante (T431)', () =>
     const above = k.spawnModuleEntity(chest, x, y, undefined, 'test#sopra');
     k.tick(1 / 60);
     const ground = k.groundAt(x, y);
-    // Heights as the kernel keeps them where a building stands (`settleHeights`): the ground floor and the storey 2.4 tiles over it.
+    // Heights as the kernel keeps them where a building stands (`settleHeights`): the ground storey and the storey 2.4 tiles over it.
     k.ecs.get(below, 'pos').z = ground;
     k.ecs.get(above, 'pos').z = ground + 2.4;
     const stand = (feet: number) => {
@@ -114,7 +114,7 @@ describe('E, il tasto destro e il cursore sul piano del viandante (T431)', () =>
     expect(k.targetInFront()).toBeUndefined();
     expect(k.tileMenu(Math.floor(x), Math.floor(y)).entity).toBeUndefined();
     expect(hover()?.kind).not.toBe('entity');
-    // On the ground floor it is.
+    // On the ground storey it is.
     stand(ground);
     expect(k.targetInFront()).toBe(below);
     expect(k.tileMenu(Math.floor(x), Math.floor(y)).entity).toBe(below);
@@ -165,7 +165,7 @@ describe('E, il tasto destro e il cursore sul piano del viandante (T431)', () =>
     const g = form.result!.grid;
     const ground = (k as any).groundOf(house, k.ecs.get(house, 'form'), form);
     const { levels } = ground;
-    // The first treads of the stair up: floors a body reaches more than a step over the ground floor and no more than a tile.
+    // The first treads of the stair up: floors a body reaches more than a step over the ground storey and no more than a tile.
     const step = Math.round(0.2 * form.vpt);
     const treads: Array<[number, number]> = [];
     for (let i = 0; i < g.X * g.Y; i++)

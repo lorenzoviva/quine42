@@ -62,7 +62,7 @@ export function passCards(files: FileMap, from: string, to: string): FileMap {
 /**
  * Every card of the files remembers where it comes from: one more origin — its holder now, the universe, the
  * fingerprint of what holds it (a module with its code; a place, whose plan is never rewritten, by its name) — and
- * passes from `from` to `to` if given. The ledger keeps the uses so far apart. Returns the files it rewrote.
+ * passes from `from` to `to` if given. The card uses keep the uses so far apart. Returns the files it rewrote.
  */
 export function inheritCards(files: FileMap, universo: string, from?: string, to?: string): FileMap {
   const out: FileMap = {};

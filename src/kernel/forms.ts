@@ -263,7 +263,7 @@ export interface Form {
   foot?: Uint8Array;
   /** Per voxel column: the height (voxels) of the solid that starts at the ground and goes up without a gap. */
   floor?: Uint8Array;
-  /** Per voxel column: a body cannot stand on its ground floor (something at body height above it, or out of reach). */
+  /** Per voxel column: a body cannot stand on its ground storey (something at body height above it, or out of reach). */
   block?: Uint8Array;
   /** Every floor of every column (T53b). */
   levels?: Levels;
@@ -379,11 +379,11 @@ export function holesOf(g: VoxelGrid, palette: Record<string, PaletteEntry>, bas
   return any ? out : undefined;
 }
 
-/** What a body stands on in a model: the ground floor of every column (T53a) and all its floors (T53b). */
+/** What a body stands on in a model: the ground storey of every column (T53a) and all its floors (T53b). */
 export interface Ground {
   /** Per voxel column: the height (voxels) of the solid that starts at the ground and goes up without a gap. */
   floor: Uint8Array;
-  /** Per voxel column: a body cannot stand on its ground floor. */
+  /** Per voxel column: a body cannot stand on its ground storey. */
   block: Uint8Array;
   /** Every floor of every column, each with whether a body cannot stand there. */
   levels: Levels;
@@ -451,8 +451,8 @@ function reach(g: VoxelGrid, levels: Levels, reached: Uint8Array, queue: number[
  * nothing under the ground the earth is solid up to it (its floor there is `base`, the ground); the columns of the
  * cellar (`hole`) have their own floors, under the ground too. Floors are reached from the ground, the floors around
  * the model; the cellar holds (`cellar`) if a body stands somewhere under the ground and every such floor is reached
- * from the ground floor: by the stair, the only way, since the earth around is more than a step above the cellar.
- * `floor` and `block` are of the ground floor (the floor nearest to the ground), `floor` measured from the ground.
+ * from the ground storey: by the stair, the only way, since the earth around is more than a step above the cellar.
+ * `floor` and `block` are of the ground storey (the floor nearest to the ground), `floor` measured from the ground.
  */
 function cellarGround(g: VoxelGrid, palette: Record<string, PaletteEntry>, vpt: number, base: number, hole?: Uint8Array, from?: ReadonlyArray<readonly [number, number, number]>): Ground & { cellar: boolean } {
   const step = stepOf(vpt);
@@ -509,8 +509,8 @@ function cellarGround(g: VoxelGrid, palette: Record<string, PaletteEntry>, vpt: 
 
 /**
  * What a body stands on in a model laid `base` voxels under the ground (T52b): with its cellar if the cellar holds
- * (every floor under the ground reached from the ground floor), else as if the earth filled what is under the ground. `from`: floors reached
- * besides the bottom's (`bodyGround`, a model on its ground), or besides the ground floor's (T613: the seams of an underground the next block
+ * (every floor under the ground reached from the ground storey), else as if the earth filled what is under the ground. `from`: floors reached
+ * besides the bottom's (`bodyGround`, a model on its ground), or besides the ground storey's (T613: the seams of an underground the next block
  * feeds, the rule by network).
  */
 export function groundOfForm(g: VoxelGrid, palette: Record<string, PaletteEntry>, vpt: number, base: number, from?: ReadonlyArray<readonly [number, number, number]>): Ground {
@@ -532,7 +532,7 @@ export function levelAt(levels: Levels, i: number, at: number): number {
 
 /**
  * Whether a voxel column of a model is solid at its ground (T417): something of it between a step under the ground and the ground, a floor
- * of the ground floor or what stands on it. Over a cellar, a column that is not is the stairwell.
+ * of the ground storey or what stands on it. Over a cellar, a column that is not is the stairwell.
  */
 export function solidAtGround(levels: Levels, i: number, ground: number, step: number): boolean {
   for (let l = levels.start[i]; l < levels.start[i + 1]; l++) if (levels.base[l] <= ground && levels.z[l] >= ground - step && levels.z[l] > levels.base[l]) return true;
@@ -567,7 +567,7 @@ export function rampBlocks(f: Form, ground: Ground, x0: number, z0: number, x1: 
       const l = levelAt(levels, i, at);
       if (levels.block[l]) return true;
       // Over the cellar, with no floor near the feet, is air (T52b): one does not walk or land over the stairwell. A column over the cellar
-      // solid at the ground (the ground floor over the cellar, a stair on it) is not the stairwell (T417): a stair there climbs as elsewhere.
+      // solid at the ground (the ground storey over the cellar, a stair on it) is not the stairwell (T417): a stair there climbs as elsewhere.
       if (hole?.[i] && Math.abs(levels.z[l] - at) > step && !solidAtGround(levels, i, f.base, step)) return true;
       h[x - vx0 + (y - vy0) * w] = levels.z[l];
     }

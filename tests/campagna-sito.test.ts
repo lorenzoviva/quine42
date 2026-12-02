@@ -1,6 +1,6 @@
 // The campaign from the site (T377, ADR-0202): the master's directives and regions through the store's `campaign` route, as the console and the
 // Direction do in the game. Pure on the files (src/kernel/campaignEdit.ts); on the disk when the world is not running, a commit of the universe's
-// line; through the world when it is (`WorldCalls.campaign`), a commit of its main line. Only the master of a universe of many, never a world.
+// line; through the world when it is (`WorldCalls.campaign`), a commit of its main line. Only the master of a multiplayer universe, never a world.
 
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';

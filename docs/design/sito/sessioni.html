@@ -14,7 +14,7 @@
         gap: 20px;
         margin-bottom: 32px;
       }
-      .realm-card {
+      .universe-card {
         background: var(--synth-panel);
         border: var(--border-ink-thick);
         box-shadow: var(--shadow-hard-cyan);
@@ -24,30 +24,30 @@
         position: relative;
         overflow: hidden;
       }
-      .realm-card:hover {
+      .universe-card:hover {
         transform: translateY(-4px);
         box-shadow: 6px 6px 0 var(--neon-pink);
       }
-      .realm-card-header {
+      .universe-card-header {
         padding: 18px 20px 12px;
         border-bottom: 2px solid var(--comic-ink);
         display: flex;
         justify-content: space-between;
         align-items: flex-start;
       }
-      .realm-card-body {
+      .universe-card-body {
         padding: 18px 20px;
         flex: 1;
       }
-      .realm-spec-table {
+      .universe-spec-table {
         width: 100%;
         margin-top: 12px;
         font-size: 0.85rem;
       }
-      .realm-spec-table td {
+      .universe-spec-table td {
         padding: 4px 0;
       }
-      .realm-card-footer {
+      .universe-card-footer {
         padding: 14px 20px;
         background: var(--comic-ink);
         border-top: 2px solid var(--comic-ink-surface);
@@ -113,28 +113,28 @@
       </div>
 
       <!-- Filters & Search Toolbar -->
-      <div class="comic-tabs" id="realm-filter-tabs">
+      <div class="comic-tabs" id="universe-filter-tabs">
         <button class="comic-tab active" data-filter="all">TUTTI I REAMI (3)</button>
         <button class="comic-tab" data-filter="live">SESSIONI LIVE (2)</button>
         <button class="comic-tab" data-filter="mine">I MIEI MONDI (1)</button>
       </div>
 
-      <!-- Realms Grid -->
-      <div class="grid-3" id="realms-grid">
-        <!-- Realm 1: Valmora -->
-        <div class="realm-card" data-category="live mine">
-          <div class="realm-card-header">
+      <!-- Universes Grid -->
+      <div class="grid-3" id="universes-grid">
+        <!-- Universe 1: Valmora -->
+        <div class="universe-card" data-category="live mine">
+          <div class="universe-card-header">
             <div>
               <span class="comic-badge green">LIVE · 3 VIANDANTI</span>
               <h3 class="comic-title" style="font-size: 1.6rem; margin: 8px 0 0;">VALMORA</h3>
             </div>
             <span class="arcade-text text-cyan" style="font-size: 0.65rem;">REAME #1</span>
           </div>
-          <div class="realm-card-body">
+          <div class="universe-card-body">
             <p style="font-size: 0.9rem; color: var(--comic-paper); margin: 0 0 12px;">
               Il reame originario del borgo antico. Campagne fertili, cripte runiche e botteghe artigiane.
             </p>
-            <table class="realm-spec-table">
+            <table class="universe-spec-table">
               <tbody>
                 <tr>
                   <td class="text-dim">Master titolare:</td>
@@ -159,7 +159,7 @@
               </tbody>
             </table>
           </div>
-          <div class="realm-card-footer">
+          <div class="universe-card-footer">
             <span class="arcade-text text-dim" style="font-size: 0.65rem;">PORTA 5173</span>
             <a href="../../../index.html?universo=valmora" class="comic-btn arcade cyan sm">
               ENTRA NELLA LOBBY
@@ -167,20 +167,20 @@
           </div>
         </div>
 
-        <!-- Realm 2: Aurora Borealis -->
-        <div class="realm-card" data-category="live">
-          <div class="realm-card-header">
+        <!-- Universe 2: Aurora Borealis -->
+        <div class="universe-card" data-category="live">
+          <div class="universe-card-header">
             <div>
               <span class="comic-badge cyan">LIVE · 1 VIANDANTE</span>
               <h3 class="comic-title cyan" style="font-size: 1.6rem; margin: 8px 0 0;">AURORA</h3>
             </div>
             <span class="arcade-text text-cyan" style="font-size: 0.65rem;">REAME #2</span>
           </div>
-          <div class="realm-card-body">
+          <div class="universe-card-body">
             <p style="font-size: 0.9rem; color: var(--comic-paper); margin: 0 0 12px;">
               Terre ghiacciate e torri di quarzo. Un mondo scolpito con profili a basso consumo.
             </p>
-            <table class="realm-spec-table">
+            <table class="universe-spec-table">
               <tbody>
                 <tr>
                   <td class="text-dim">Master titolare:</td>
@@ -205,7 +205,7 @@
               </tbody>
             </table>
           </div>
-          <div class="realm-card-footer">
+          <div class="universe-card-footer">
             <span class="arcade-text text-dim" style="font-size: 0.65rem;">PORTA 5173</span>
             <a href="../../../index.html?universo=aurora" class="comic-btn arcade cyan sm">
               ENTRA NELLA LOBBY
@@ -213,20 +213,20 @@
           </div>
         </div>
 
-        <!-- Realm 3: Cronache d'Ossidiana -->
-        <div class="realm-card" data-category="">
-          <div class="realm-card-header">
+        <!-- Universe 3: Cronache d'Ossidiana -->
+        <div class="universe-card" data-category="">
+          <div class="universe-card-header">
             <div>
               <span class="comic-badge yellow">IN PAUSA</span>
               <h3 class="comic-title" style="font-size: 1.6rem; margin: 8px 0 0;">OSSIDIANA</h3>
             </div>
             <span class="arcade-text text-cyan" style="font-size: 0.65rem;">REAME #3</span>
           </div>
-          <div class="realm-card-body">
+          <div class="universe-card-body">
             <p style="font-size: 0.9rem; color: var(--comic-paper); margin: 0 0 12px;">
               Vulcani spenti e fortezze di basalto. Strutture monumentali modellate ad alta fedeltà.
             </p>
-            <table class="realm-spec-table">
+            <table class="universe-spec-table">
               <tbody>
                 <tr>
                   <td class="text-dim">Master titolare:</td>
@@ -251,7 +251,7 @@
               </tbody>
             </table>
           </div>
-          <div class="realm-card-footer">
+          <div class="universe-card-footer">
             <span class="arcade-text text-dim" style="font-size: 0.65rem;">OFFLINE</span>
             <button class="comic-btn arcade sm dark" disabled>
               LOBBY CHIUSA
@@ -414,15 +414,15 @@
       });
 
       // Filter tabs
-      const filterTabs = document.querySelectorAll('#realm-filter-tabs .comic-tab');
-      const realmCards = document.querySelectorAll('.realm-card');
+      const filterTabs = document.querySelectorAll('#universe-filter-tabs .comic-tab');
+      const universeCards = document.querySelectorAll('.universe-card');
 
       filterTabs.forEach(tab => {
         tab.addEventListener('click', () => {
           filterTabs.forEach(t => t.classList.remove('active'));
           tab.classList.add('active');
           const filter = tab.getAttribute('data-filter');
-          realmCards.forEach(card => {
+          universeCards.forEach(card => {
             if (filter === 'all') {
               card.style.display = 'flex';
             } else {

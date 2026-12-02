@@ -42,7 +42,7 @@ export interface UniverseView {
   description: string;
   /** When this kernel does not run it, the range of the kernels it runs on, «kernel 0.1–0.1» (T302): it is shown, never deleted. */
   kernels?: string;
-  /** A universe of many (a game alone has no campaign). */
+  /** A multiplayer universe (a game alone has no campaign). */
   many?: boolean;
   /** Private (ADR-0194): the list says so only to its master and its guests (T377). */
   invite?: boolean;
@@ -338,7 +338,7 @@ export function renderUniverseCard(universe: UniverseView): HTMLElement {
   // Out of the kernels it runs on (T302): the label, and it opens with the fault that says why.
   // Private (ADR-0194): only its master and its guests see it at all, and to them it is said (T377).
   const inviteBadge = universe.invite ? ` <span class="comic-badge pink" title="Universo privato: entrano solo il master e gli ospiti">SU INVITO</span>` : '';
-  // The campaign (T377): the master of a universe of many runs it from here, without entering.
+  // The campaign (T377): the master of a multiplayer universe runs it from here, without entering.
   const campaign = universe.isMine && universe.many ? `<button type="button" class="comic-btn arcade pink sm" data-campaign="${escapeHtml(universe.name)}">CAMPAGNA</button>` : '';
   const kernelBadge = universe.kernels ? ` <span class="comic-badge pink" title="Questo universo gira su altri kernel: si apre con il guasto che lo dice, e non si salva">${escapeHtml(universe.kernels.toUpperCase())}</span>` : '';
 

@@ -1,7 +1,7 @@
 // T292 (ADR-0168): taking furniture and putting it down elsewhere. Some things of the world say `takeable`: taken, they are an item
 // of the inventory (`thing:<module>`) with who they are and their state; put down, they come back as themselves where they were put,
 // if the ground holds them, nothing is there, they are not in front of a door and the place stays whole (rule 10, ADR-0064); the save
-// keeps them there, and the place they were born in no longer makes them. In a game of many the world is the server's: what one takes
+// keeps them there, and the place they were born in no longer makes them. In a multiplayer game the world is the server's: what one takes
 // is gone for the others, two cannot take the same thing.
 
 import * as THREE from 'three';

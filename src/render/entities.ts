@@ -285,8 +285,8 @@ export class Entities {
       ({ root, body, limbs, frames } = model);
       if (figure) root.scale.setScalar(v.scale);
     } else if (figure) {
-      const persona = k.ecs.has(id, 'mind') || k.ecs.has(id, 'identity');
-      ({ root, body, limbs } = figureStandIn(v.color ?? gl.color, (persona ? 1.1 : 0.55) * v.scale));
+      const individual = k.ecs.has(id, 'mind') || k.ecs.has(id, 'identity');
+      ({ root, body, limbs } = figureStandIn(v.color ?? gl.color, (individual ? 1.1 : 0.55) * v.scale));
     } else {
       root = new THREE.Group();
       body = item ? itemStandIn(gl.color) : entityStandIn(gl.color, k.ecs.get(id, 'body')?.r ?? 0.35);

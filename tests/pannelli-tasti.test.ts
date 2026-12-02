@@ -1,4 +1,4 @@
-// T263 (ADR-0139): the panels and the keys of every wanderer in a game of many. W: the `campo` a manifest's `ui` names travel in `MyState`,
+// T263 (ADR-0139): the panels and the keys of every wanderer in a multiplayer game. W: the `campo` a manifest's `ui` names travel in `MyState`,
 // and nothing else; K: `world.wanderers()` and `input.held(azione, id)`, with the keys each client says.
 
 import { readdirSync } from 'node:fs';
@@ -30,7 +30,7 @@ function join(server: SessionServer, id: string): { client: SessionClient; sent:
 /** The mechanics of T183 whose panels show a field of the wanderer. */
 const WITH_FIELDS = readdirSync('tests/espressivita/moduli').filter((id) => id.startsWith('mech.') && (manifestOf(id).ui?.elements ?? []).some((e) => e.field));
 
-describe('W: what a panel shows, in a game of many', () => {
+describe('W: what a panel shows, in a multiplayer game', () => {
   it('every mechanic of T183 with a panel field has it reach the client of the wanderer it belongs to', async () => {
     expect(WITH_FIELDS.length).toBeGreaterThanOrEqual(6);
     for (const id of WITH_FIELDS) {

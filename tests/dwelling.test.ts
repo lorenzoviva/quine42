@@ -51,20 +51,20 @@ describe('which structures are dwellings (T413)', () => {
 describe("a dwelling's floor (T413)", () => {
   const floor = (...rooms: number[]) => ({ cellar: false, rooms });
 
-  it('passes with 10 tiles² on the ground floor and on another storey and two rooms below; a small attic does not count against it', () => {
+  it('passes with 10 tiles² on the ground storey and on another storey and two rooms below; a small attic does not count against it', () => {
     expect(dwellingErrors([floor(7, 4), floor(14)])).toEqual([]);
     expect(dwellingErrors([floor(7, 4), floor(12), floor(3)])).toEqual([]);
-    // A cellar is not the ground floor.
+    // A cellar is not the ground storey.
     expect(dwellingErrors([{ cellar: true, rooms: [2] }, floor(7, 4), floor(14)])).toEqual([]);
   });
 
-  it('says the floor of every storey and the rooms of the ground floor, with what it wants', () => {
+  it('says the floor of every storey and the rooms of the ground storey, with what it wants', () => {
     const [area, rooms] = dwellingErrors([floor(6.2), floor(6)]);
     expect(area).toMatch(/^casa: pavimento coperto 6,2 · 6,0 caselle² per piano, un'abitazione ne vuole almeno 10 al piano terra e a un altro piano/);
     expect(rooms).toMatch(/^casa: il piano terra ha una stanza sola \(6,2 caselle²\), un'abitazione vuole a terra almeno 2 stanze di 1,5 caselle²/);
     // A room under 1.5 tiles² is not the second room (the farm of T303: 4.75 + 1.06).
     expect(dwellingErrors([floor(10, 1.06), floor(11)])).toHaveLength(1);
-    // The ground floor large enough, the storey above not.
+    // The ground storey large enough, the storey above not.
     expect(dwellingErrors([floor(8, 4), floor(6)])[0]).toMatch(/12,0 · 6,0 caselle²/);
     expect(withMeaning(`taglia Grande, seme 1: ${area}`)).toMatch(/— a dwelling: the covered floor of each storey where the centre of a body stands/);
   });

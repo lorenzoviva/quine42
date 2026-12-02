@@ -44,7 +44,7 @@ export interface LobbyOptions {
    */
   cards?: { load: () => Promise<KinView | undefined>; bring: (refs: BringRef[]) => Promise<BringAnswer>; has: (id: string) => boolean };
   /**
-   * «Collega OpenRouter» (T364, ADR-0197): the route of this tab's key. In a game of many it shows where the worlds of this server pay
+   * «Collega OpenRouter» (T364, ADR-0197): the route of this tab's key. In a multiplayer game it shows where the worlds of this server pay
    * through OpenRouter and the wanderer pays for themselves; alone, where the game has no key of Google. The ceiling is the proposed limit.
    */
   openrouter?: OpenRouterLink;

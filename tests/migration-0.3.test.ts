@@ -237,7 +237,7 @@ describe('what the Council still writes in Italian, until its prompts change (T3
     expect(model.program.palette.G?.part).toBe('leg');
   });
 
-  it('the mode, the coefficients, the minimums; the server reads a game of many not ported yet as a game of many', () => {
+  it('the mode, the coefficients, the minimums; the server reads a multiplayer game not ported yet as a multiplayer game', () => {
     expect(repairGameSetup({ modalita: 'multigiocatore', master: 'io' })).toMatchObject({ mode: 'multiplayer', master: 'me' });
     expect(repairGameSetup({ modalita: 'singola' }).mode).toBe('single');
     expect(isMultiplayer('multigiocatore')).toBe(true);

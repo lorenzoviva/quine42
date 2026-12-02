@@ -2,7 +2,7 @@
 //
 // Only with a finger: the layer shows when a pointer of type `touch` touches (or the main pointer of the device is coarse,
 // a phone) and goes away when a mouse clicks; on a desktop nothing changes. Nothing here is a new way into the kernel:
-// the stick holds the four screen directions of WASD (`Input.setHeld`, so in a game of many the same `keys`, ADR-0139);
+// the stick holds the four screen directions of WASD (`Input.setHeld`, so in a multiplayer game the same `keys`, ADR-0139);
 // the buttons press the keys themselves (a keydown on the page, as a real key with nothing in focus, so every window
 // that listens to the keys answers as it does); the fingers on the scene are the mouse's buttons (a tap is the left
 // one, a long press the right one, one finger dragged the middle one, two fingers the wheel, with its limits:

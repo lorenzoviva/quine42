@@ -36,7 +36,7 @@ const until = async (what: () => unknown, ms = 10000, label = 'attesa') => {
   }
 };
 
-/** A universe of many on the disk, with its master. */
+/** A multiplayer universe on the disk, with its master. */
 function universe(dir: string, name: string, master: string) {
   const root = path.join(dir, name);
   mkdirSync(path.join(root, 'world'), { recursive: true });

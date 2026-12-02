@@ -1,4 +1,4 @@
-// A universe of many on the server (T38, ADR-0058): its repository opened through the universe store, the
+// A multiplayer universe on the server (T38, ADR-0058): its repository opened through the universe store, the
 // kernel booted headless (as in the tests: no DOM, programs run inline), the Council straight on Gemini with no
 // public route (`gemini`, from server/geminiProxy.ts; or the local models), and the world ticking at 60 Hz whether or not anyone is connected.
 // It runs in the world's own process (src/session/worldProcess.ts, T127, ADR-0110), built with Vite so the kernel's imports work as in the browser.
@@ -83,7 +83,7 @@ export interface UniverseHost {
 const FLUSH_MS = 2500;
 
 /**
- * Opens a universe of many and starts its world. `base` is the address of this same server (the store is its HTTP
+ * Opens a multiplayer universe and starts its world. `base` is the address of this same server (the store is its HTTP
  * route); `gemini` is the `fetch` that spends the key, which stays in the server: without it, the local models. A universe that does not exist, or is a game alone, is not opened: alone the
  * kernel stays in the browser.
  */

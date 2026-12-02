@@ -222,7 +222,7 @@ export const PARTS = {
  * The floor of a dwelling (T413, ADR-0213): a house, a farm, an inn that grows by rules gives the house the area of its size, not a hut in
  * a garden (T406: a body of 35-45 voxels in a lot of 100, one room a storey). In tiles², measured where the centre of a body stands on
  * covered floor and cut into rooms at the passages narrower than 0.4 tiles (`storeyFloors`, the bench's `stanzeDi`): at least `floor` on
- * the ground floor and on another storey, the ground floor in at least `groundRooms` rooms of `room` or more (the hall and a room; a room
+ * the ground storey and on another storey, the ground storey in at least `groundRooms` rooms of `room` or more (the hall and a room; a room
  * of the Sculptor's least side, 28 voxels, has 1.56 tiles² of centres). Only the dwellings: a fort, a tower, a temple have other parts.
  */
 export const DWELLING = { floor: 10, storeys: 2, groundRooms: 2, room: 1.5 } as const;

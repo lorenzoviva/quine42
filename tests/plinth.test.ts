@@ -1,8 +1,8 @@
-// T48b: The plinto in the piazza of the Artist's gallery (galleria).
+// T48b: The plinth in the piazza of the Artist's gallery (galleria).
 // On the letter `plinto` (Q) of the Galleria model, the kernel places an instance of a library model,
-// chosen on each visit to the corona (seed from arrival tick), reduced to fit on the plinto;
-// no IA generation, no new collision beyond the plinto itself.
-// The model changes between visits, stands above the plinto letter, and the door remains reachable.
+// chosen on each visit to the corona (seed from arrival tick), reduced to fit on the plinth;
+// no IA generation, no new collision beyond the plinth itself.
+// The model changes between visits, stands above the plinth letter, and the door remains reachable.
 
 import { describe, expect, it } from 'vitest';
 import { Kernel } from '../src/kernel/kernel';
@@ -12,8 +12,8 @@ import { MockAiModels } from '../src/kernel/ai/mock';
 
 const boot = () => Kernel.boot({ files: bundledFiles, store: memoryStore(), ai: new MockAiModels() });
 
-describe('the plinto in the piazza of the Galleria (T48b)', () => {
-  it('detects the plinto on the Galleria structure from the letter plinto', async () => {
+describe('the plinth in the piazza of the Galleria (T48b)', () => {
+  it('detects the plinth on the Galleria structure from the letter plinto', async () => {
     const k = await boot();
     await k.forms.wait('corona-galleria', 1);
     k.placeCampus();
@@ -21,21 +21,21 @@ describe('the plinto in the piazza of the Galleria (T48b)', () => {
     const b = k.corona.building('galleria')!;
     const s = b.structure!;
     expect(s.model).toBe('corona-galleria');
-    expect(s.plinto).toBeDefined();
+    expect(s.plinth).toBeDefined();
 
-    const pl = s.plinto!;
-    // Top surface of the plinto is 1 unit high (8 voxels at 8 vpt)
+    const pl = s.plinth!;
+    // Top surface of the plinth is 1 unit high (8 voxels at 8 vpt)
     expect(pl.z).toBeCloseTo(1.0, 2);
     // 16x16 voxels = 2.0 x 2.0 tiles
     expect(pl.width).toBeCloseTo(2.0, 2);
     expect(pl.depth).toBeCloseTo(2.0, 2);
 
-    // In world coordinates, plinto is situated in the front piazzale to the left
+    // In world coordinates, plinth is situated in the front piazzale to the left
     expect(Number.isFinite(pl.x)).toBe(true);
     expect(Number.isFinite(pl.y)).toBe(true);
   });
 
-  it('places a library model on the plinto when visiting corona, reduced to fit', async () => {
+  it('places a library model on the plinth when visiting corona, reduced to fit', async () => {
     const k = await boot();
     await k.forms.wait('corona-galleria', 1);
     k.placeCampus();
@@ -44,7 +44,7 @@ describe('the plinto in the piazza of the Galleria (T48b)', () => {
     const s = b.structure!;
 
     k.visitCorona(42);
-    const sculpture = k.plinto();
+    const sculpture = k.plinth();
     expect(sculpture).toBeDefined();
     expect(sculpture!.arrivalTick).toBe(42);
 
@@ -52,13 +52,13 @@ describe('the plinto in the piazza of the Galleria (T48b)', () => {
     expect(sculpture!.model).toBeTruthy();
     expect(sculpture!.model.startsWith('corona-')).toBe(false);
 
-    // Located precisely at the plinto's top surface
-    expect(sculpture!.x).toBeCloseTo(s.plinto!.x, 4);
-    expect(sculpture!.y).toBeCloseTo(s.plinto!.y, 4);
-    expect(sculpture!.z).toBeCloseTo(s.plinto!.z, 4);
+    // Located precisely at the plinth's top surface
+    expect(sculpture!.x).toBeCloseTo(s.plinth!.x, 4);
+    expect(sculpture!.y).toBeCloseTo(s.plinth!.y, 4);
+    expect(sculpture!.z).toBeCloseTo(s.plinth!.z, 4);
     expect(sculpture!.yaw).toBeCloseTo(s.yaw, 4);
 
-    // Scaled down if larger than the plinto (reduced to fit)
+    // Scaled down if larger than the plinth (reduced to fit)
     expect(sculpture!.scale).toBeGreaterThan(0);
     expect(sculpture!.scale).toBeLessThanOrEqual(1.0);
   });
@@ -70,20 +70,20 @@ describe('the plinto in the piazza of the Galleria (T48b)', () => {
 
     // First visit at tick 100
     k.visitCorona(100);
-    const first = k.plinto();
+    const first = k.plinth();
     expect(first).toBeDefined();
     const model1 = first!.model;
 
     // Second visit at tick 200
     k.visitCorona(200);
-    const second = k.plinto();
+    const second = k.plinth();
     expect(second).toBeDefined();
     const model2 = second!.model;
 
     // The model changes between visits!
     expect(model2).not.toBe(model1);
     expect(second!.arrivalTick).toBe(200);
-    // Still stands exactly on top of the plinto
+    // Still stands exactly on top of the plinth
     expect(second!.x).toBeCloseTo(first!.x, 4);
     expect(second!.y).toBeCloseTo(first!.y, 4);
     expect(second!.z).toBeCloseTo(first!.z, 4);
@@ -116,7 +116,7 @@ describe('the plinto in the piazza of the Galleria (T48b)', () => {
 
     // Player starts at origin (sim zone)
     expect(k.zone).toBe('sim');
-    expect(k.plinto()).toBeUndefined();
+    expect(k.plinth()).toBeUndefined();
 
     // Deactivate carpet so wanderer is not pulled back to center
     k.carpet()!.active = false;
@@ -124,7 +124,7 @@ describe('the plinto in the piazza of the Galleria (T48b)', () => {
     k.tick(0.016);
 
     expect(k.zone).toBe('corona');
-    const pl = k.plinto();
+    const pl = k.plinth();
     expect(pl).toBeDefined();
     expect(pl!.arrivalTick).toBe(k.ticks);
   });

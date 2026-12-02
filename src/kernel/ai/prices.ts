@@ -1,4 +1,4 @@
-// The only list of prices in the project (the kernel's usage ledger, the Council panel and the lab use it). A model of Google's through OpenRouter
+// The only list of prices in the project (the kernel's usage log, the Council panel and the lab use it). A model of Google's through OpenRouter
 // (`google/<id>`, T362) has the same price as from Google (OpenRouter adds nothing to it, read on OPENROUTER_PRICES_READ_ON), and its calls say
 // what they cost (`CallRecord.usd`): this list is then the estimate.
 // Read from https://aistudio.google.com/docs/pricing on PRICES_READ_ON (paid tier, Standard, USD per million
@@ -91,7 +91,7 @@ export const EXPLICIT_CACHE = { ttl: 1800, maxTtl: 3600, minTokens: 1024 } as co
 
 /**
  * Not on the pricing page. The report of step 8.2B priced them between the Flash-Lite and the 3.8 Flash
- * prices; the ledger uses the higher estimate (its note says so), so a cost is never shown as lower than it is.
+ * prices; the usage log uses the higher estimate (its note says so), so a cost is never shown as lower than it is.
  */
 export const ESTIMATED: Record<string, Price> = {
   'gemini-3.7-flash': { input: 0.75, output: 3.75, cached: 0.075, note: 'stima (report 8.2B)' },
@@ -116,7 +116,7 @@ export const DECISION_PRICES: Record<string, Price> = {
 /** The calls served by a subscription's CLI (T68): already paid with the subscription, zero dollars per call. */
 export const SUBSCRIPTION_PRICES: Record<string, Price> = {
   'abbonamento-claude': { input: 0, output: 0, cached: 0, note: 'abbonamento (Claude Code)' },
-  // Only for the calls already in a ledger: Antigravity is no longer on the queue (ADR-0106).
+  // Only for the calls already in a usage log: Antigravity is no longer on the queue (ADR-0106).
   'abbonamento-antigravity': { input: 0, output: 0, cached: 0, note: 'abbonamento (Antigravity)' },
 };
 
@@ -164,7 +164,7 @@ export const usd = (v: number | undefined) => (v === undefined ? 'n.d.' : v < 0.
 /**
  * Anthropic's API list (T391, read on ANTHROPIC_PRICES_READ_ON): what a call of the Sculptor answered on Claude's subscription would cost if the game
  * paid the API. `write` is a prompt token written to the 5-minute cache (1.25 × input); one written for an hour costs 2 × input. Not in `priceOf`,
- * but for Opus 5.5, which the game calls through OpenRouter from T397 (`PRICES`, the same numbers); a ledger of the CLI says its dollars (`CallRecord.usd`, `anthropicCost`).
+ * but for Opus 5.5, which the game calls through OpenRouter from T397 (`PRICES`, the same numbers); a usage log of the CLI says its dollars (`CallRecord.usd`, `anthropicCost`).
  */
 export const ANTHROPIC_PRICES_READ_ON = '2026-11-28';
 export const ANTHROPIC_PRICES: Record<string, Price & { write: number }> = {

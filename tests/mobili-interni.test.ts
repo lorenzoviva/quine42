@@ -2,7 +2,7 @@
 // ADR-0214) has beside it a thing of the world the kernel makes and does not draw: of the module that wears the piece's model (its actions,
 // its container, `takeable`), or a thing with the menu of every thing; found by its box on its storey (E, the right button, the cursor);
 // a chest opens, what is put in it is saved by the piece's origin; a piece taken leaves the building's voxels (`FormComp.out`) and comes out
-// as itself, with the seed it had there; something goes down on its shelves; in a game of many the clients get it as the other things.
+// as itself, with the seed it had there; something goes down on its shelves; in a multiplayer game the clients get it as the other things.
 
 import { describe, expect, it } from 'vitest';
 import { MockAiModels } from '../src/kernel/ai/mock';
@@ -380,7 +380,7 @@ describe('in a world whose modules do not wear the seed’s furniture (the Counc
   }, 240_000);
 });
 
-describe('in a game of many (T514)', () => {
+describe('in a multiplayer game (T514)', () => {
   it('a client gets the pieces as the other things, opens a chest through the world and sees the building without what was taken', async () => {
     const k = await Kernel.boot({ files: furnishedFiles({ game: { mode: 'multiplayer', death: 3 } }), store: memoryStore(), ai: new MockAiModels() });
     const server = new SessionServer(k);

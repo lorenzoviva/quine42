@@ -101,7 +101,7 @@ async function street() {
   const said: string[] = [];
   k.bus.on('ui:message', (m: { text: string }) => said.push(m.text));
   const me = k.wanderer().id;
-  // The universe of the bench is a game of many: what a wanderer does, they do as themselves (the session's `act`).
+  // The universe of the bench is a multiplayer game: what a wanderer does, they do as themselves (the session's `act`).
   const perform = (action: string) => k.as(me, () => k.perform(moto, action));
   const hold = (key: 'up' | 'down' | 'left' | 'right', s: number) => {
     k.input.setHeld(key, true);

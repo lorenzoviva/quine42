@@ -4,7 +4,7 @@
 // the world pays for (the Genesis, the sessions of the Council, the horizontal plots, the reviews) is common,
 // and goes to one wanderer drawn with the seed of the universe. `world/cards.json` keeps how often each card is
 // used (in a place, in a plot, in a prompt) and the cards of the places, whose plans live outside the text of
-// the universe (maps/). Pure functions and a small ledger: the kernel stamps and counts.
+// the universe (maps/). Pure functions and a small record of uses: the kernel stamps and counts.
 
 import { slug } from './graph';
 import { hash32, hashStr } from './rng';
@@ -91,7 +91,7 @@ export function costFields(c: { usd?: unknown; server?: unknown }): Pick<CardSta
  * come one at a time; where they may run together (the forges of the Genesis, the places planned around the wanderer) each request says it
  * has begun and ended (`begin`), and a stamp takes what is pending divided by the requests still open, its own included. An attempt that
  * made nothing leaves its calls to the next cards of the group: the sum of the cards is the sum of the calls that made cards. It lives
- * with the kernel's session, as the session of the usage ledger does.
+ * with the kernel's session, as the session of the usage log does.
  */
 export class CardCosts {
   private pending = new Map<string, number>();
@@ -216,7 +216,7 @@ export const chunkCardId = (cx: number, cy: number) => `chunk:${cx}_${cy}`;
  * card, as the clone measured it (`inheritCards` in clone.ts: a module with its code, a place by its name).
  */
 export function allCards(files: FileMap, shares = false): Card[] {
-  const ledger = readCards(files);
+  const recorded = readCards(files);
   const cfg = shares ? repairHeritage(internalFields('config', parse(files['universe.json']) ?? {})?.heritage) : undefined;
   const out: Card[] = [];
   // What a data module holds is often measured as the whole module: one fingerprint per text.
@@ -226,11 +226,11 @@ export function allCards(files: FileMap, shares = false): Card[] {
     if (!p) prints.set(text, (p = fingerprint(text)));
     return p;
   };
-  // `holder` carries the card (`holder.card`); a place's card is the ledger's entry itself.
+  // `holder` carries the card (`holder.card`); a place's card is the entry of world/cards.json itself.
   const push = (id: string, tipo: CardKind, nome: string, file: string, holder: any, content: () => string = () => contentText(holder)) => {
     const c = tipo === 'chunk' ? holder : holder?.card;
     if (!isCardStamp(c)) return;
-    const card: Card = { id, tipo, nome, file, author: c.author, payer: c.payer, holder: c.holder, ...costFields(c), uses: { ...emptyUses(), ...ledger.uses[id] } };
+    const card: Card = { id, tipo, nome, file, author: c.author, payer: c.payer, holder: c.holder, ...costFields(c), uses: { ...emptyUses(), ...recorded.uses[id] } };
     const origini = readOrigins(c.origins);
     if (origini.length) card.origins = origini;
     if (cfg) {
@@ -262,7 +262,7 @@ export function allCards(files: FileMap, shares = false): Card[] {
   // A handmade card that entered the universe (T295) is measured by its program, as it was in the archive (ADR-0161); any other model by its entry (ADR-0084).
   for (const [id, info] of Object.entries(internalFields('modelIndex', stamped(files[MODELS_INDEX]) ?? {}) as Record<string, { name?: string; card?: CardStamp }>))
     push(`model:${slug(id)}`, 'model', info?.name ?? id, MODELS_INDEX, info, HANDMADE_ID_RE.test(id) ? () => files[`models/${id}.xml`] ?? '' : undefined);
-  for (const [key, c] of Object.entries(ledger.chunks)) push(`chunk:${key}`, 'chunk', c.name || key, 'maps/', c, () => String(c.name ?? ''));
+  for (const [key, c] of Object.entries(recorded.chunks)) push(`chunk:${key}`, 'chunk', c.name || key, 'maps/', c, () => String(c.name ?? ''));
   // People and plots measured as the file has them, as the clone did (the repaired ones give the names).
   const people = raw('world/people.json', 'people', 'people');
   for (const p of readPeople(files).people) push(`individual:${slug(p.name)}`, 'individual', p.name, 'world/people.json', people.find((q) => q?.name === p.name) ?? p);
@@ -332,7 +332,7 @@ export function readCards(files: FileMap): CardsFile {
   return { uses: uses(f?.uses), chunks: luoghi, ...(Object.keys(allaNascita).length ? { atBirth: allaNascita } : {}) };
 }
 
-/** The kernel's ledger of the cards' uses: counted as the world is played, written before every commit. */
+/** The kernel's record of the cards' uses (`CardUses`): counted as the world is played, written before every commit. */
 export class CardUses {
   private file: CardsFile = { uses: {}, chunks: {} };
   /** Bumped at every change: the kernel writes the file when it changed. */

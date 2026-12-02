@@ -52,7 +52,7 @@
   quando il punto esce di 12 caselle dal mezzo), in due bersagli di mezzi float che si scambiano, un passo ogni 1/60 s (`STEP_GLSL`; lo stesso sulla
   CPU in `ripplefieldStep` per i test). **La finestra gira sulle texture** (`wrapIndex`, un toro: le celle che restano non si copiano, quelle che
   entrano partono ferme, `uShift`; un pianeta lontano dà allo shader numeri piccoli). **La riva rimanda** le onde, l'acqua di un altro livello pure
-  (la maschera per casella di ogni luogo, `placeMask`, rifatta quando la vista del luogo cambia firma, `composeMask`); **la corrente porta** l'altezza
+  (la maschera per casella di ogni luogo, `chunkMask`, rifatta quando la vista del luogo cambia firma, `composeMask`); **la corrente porta** l'altezza
   e la schiuma da monte, letta dall'acqua del mondo (`currentsInto`, `FlowField.velocity` in sola lettura, sei volte al secondo, i blocchi che
   dormono saltati); **la schiuma** dove la corrente corre lungo una riva o un'onda si rompe. **Ciò che lo muove** (`RippleSources`, al più 24): lo
   scafo a galla (`Sea.hull`: giù a prua, su a poppa altrettanto, `STIR`), chi nuota in superficie (gli altri in `Entities`, il viandante in

@@ -2,7 +2,7 @@
 // are the game's, word for word) are asked to Gemini twice: with the whole context, and with the lines of the canon, the lexicon, the rules,
 // the graph's focus, the society and the catalog that Jev chose (one Choice per part over its line ids, as in the cookbook «Line-by-line
 // search», with a companion Noul that drops a part the request does not need). A blind judge (Flash-Lite, and Jev too) compares the two
-// answers with the whole world in front of it; tokens, cache and dollars of every call go to the ledger.
+// answers with the whole world in front of it; tokens, cache and dollars of every call go to the usage log.
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -10,7 +10,7 @@ import { createHash } from 'node:crypto';
 import { cutPrompt, cutSystem, principlesIn, rejoin, type Part, type Piece } from './contesto';
 import { explore, RecordingModels } from './registratore';
 import { bootLikeTheGame, universeDir, USE_DIR } from './misura';
-import { appendLine, FLASH_LITE, GeminiJudge, JevJudge, OfflineJudge, type Answer, type Budget, type Case, type Judge, type LedgerLine, type Question, type Reply } from '../banco';
+import { appendLine, FLASH_LITE, GeminiJudge, JevJudge, OfflineJudge, type Answer, type Budget, type Case, type Judge, type UsageLine, type Question, type Reply } from '../banco';
 import { direct } from '../../../scripts/gemini';
 import { UsageLog, type CallRecord } from '../../../../src/kernel/ai/usage';
 import { costOf } from '../../../../src/kernel/ai/prices';
@@ -271,7 +271,7 @@ export interface ChoiceOptions {
   offline: boolean;
   typesafeKey?: string;
   geminiKey?: string;
-  ledger: string;
+  usageLog: string;
   budget: Budget;
   dry?: boolean;
   log: (s: string) => void;
@@ -391,15 +391,15 @@ function offlineCall(system: string, prompt: string): Call {
   return { input: Math.ceil((system.length + prompt.length) / 3.3), cached: 0, output: 0, thoughts: 0, usd: 0, ms: 0, answer: JSON.stringify({ dice: '…', azione: 'nessuna', umore: 'tranquillo' }) };
 }
 
-export async function runChoice(o: ChoiceOptions): Promise<LedgerLine[]> {
+export async function runChoice(o: ChoiceOptions): Promise<UsageLine[]> {
   const all = loadChoiceCases().filter((c) => !o.cases.length || o.cases.includes(c.id));
-  const lines: LedgerLine[] = [];
+  const lines: UsageLine[] = [];
   const results: ChoiceResult[] = [];
-  const write = (l: LedgerLine) => {
+  const write = (l: UsageLine) => {
     lines.push(l);
-    if (!o.dry) appendLine(o.ledger, l);
+    if (!o.dry) appendLine(o.usageLog, l);
   };
-  const base = (c: ChoiceCase, provider: LedgerLine['provider'], model: string, variant: string): Omit<LedgerLine, 'input_tokens' | 'output_tokens' | 'usd' | 'ms' | 'ok'> => ({ t: new Date().toISOString(), run: o.run, provider, model, group: 'scelta' as never, kind: c.task === 'npc.reply' ? `npc.reply:${c.agent}` : c.task, case: c.id, variant, questions: 0 });
+  const base = (c: ChoiceCase, provider: UsageLine['provider'], model: string, variant: string): Omit<UsageLine, 'input_tokens' | 'output_tokens' | 'usd' | 'ms' | 'ok'> => ({ t: new Date().toISOString(), run: o.run, provider, model, group: 'scelta' as never, kind: c.task === 'npc.reply' ? `npc.reply:${c.agent}` : c.task, case: c.id, variant, questions: 0 });
   const selector: Judge = o.offline ? new OfflineJudge('jev-1.13.0') : new JevJudge({ key: o.typesafeKey ?? '', model: 'jev-1.13.0', fetchImpl: o.fetchImpl });
   const judges: Judge[] = o.offline
     ? [new OfflineJudge(FLASH_LITE), new OfflineJudge('jev-1.13.0')]

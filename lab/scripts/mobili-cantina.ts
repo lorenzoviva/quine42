@@ -1,6 +1,6 @@
 // The furniture of the cellar (T419, `docs/design/scenografo.md` § 10.4): the pieces of the class `furniture` the Scenografo's way of data
 // puts in a cellar, tall enough that the kernel brings them up to its ceiling (a shelf, a rack) or low enough that their top is no floor (a
-// cask). The game's Sculptor and Artist on Gemini, with the kernel's usage ledger: what each model costs when the game asks for it. Writes
+// cask). The game's Sculptor and Artist on Gemini, with the kernel's usage log: what each model costs when the game asks for it. Writes
 // the programs, the entries of the library, the photographs the Artist saw and the costs to --out; the seed takes them by hand.
 //
 // npx vite-node lab/scripts/mobili-cantina.ts -- [--root H:/projects/rune] [--scultore gemini-3.8-flash] [--tetto 0.5] [--solo cellar-shelf] [--out lab/banco/scenografo/cantina/modelli]
@@ -58,14 +58,14 @@ const key = readKey(root);
 const models = direct('gemini-3.1-flash-lite', key, new UsageLog(), { max: 24 });
 const k = await Kernel.boot({ files: bundledFiles, store: memoryStore(), ai: models });
 if (sculptor) k.config.ai.sculptors = { ...(k.config.ai.sculptors ?? {}), simple: sculptor };
-// The kernel's own ledger: every call the Council makes, the Sculptor's and the Artist's.
-const ledger = k.usage;
+// The kernel's own usage log: every call the Council makes, the Sculptor's and the Artist's.
+const usageLog = k.usage;
 k.council.onFeed = (e) => console.log(`  [${e.from}${e.to ? ` → ${e.to}` : ''}] ${e.kind}: ${e.text.slice(0, 200)}`);
 fs.mkdirSync(out, { recursive: true });
 
 const report: Array<Record<string, unknown>> = [];
 for (const req of CELLAR_FURNITURE.filter((r) => !only || only.includes(r.id))) {
-  const spent = ledger.session.usd;
+  const spent = usageLog.session.usd;
   if (spent >= cap) {
     console.log(`\nTetto di ${cap} $ raggiunto (${spent.toFixed(4)} $): ${req.id} non si chiede.`);
     break;
@@ -79,7 +79,7 @@ for (const req of CELLAR_FURNITURE.filter((r) => !only || only.includes(r.id))) 
   const s = (Date.now() - t0) / 1000;
   const xml = k.repo.working[`models/${req.id}.xml`];
   const entry = JSON.parse(k.repo.working['models/index.json'])[req.id];
-  const usd = ledger.session.usd - before;
+  const usd = usageLog.session.usd - before;
   console.log(`   ${ok ? 'fatto' : 'NON riuscito'} in ${s.toFixed(1)} s, ${usd.toFixed(4)} $`);
   if (xml) {
     fs.writeFileSync(path.join(out, `${req.id}.xml`), xml);
@@ -89,7 +89,7 @@ for (const req of CELLAR_FURNITURE.filter((r) => !only || only.includes(r.id))) 
   report.push({ id: req.id, ok, seconds: s, usd, entry });
 }
 
-console.log(`\nConsumi: ${tallyLine(ledger.session)}`);
-for (const [m, t] of Object.entries(ledger.sessionByModel)) console.log(`  ${m}: ${tallyLine(t)}`);
-for (const r of ledger.tasks()) console.log(`  ${r.model} · ${r.task}: ${tallyLine(r.tally)}`);
-fs.writeFileSync(path.join(out, 'esito.json'), JSON.stringify({ sculptor: sculptor ?? 'gemini-3.1-flash-lite', report, total: ledger.session, byModel: ledger.sessionByModel }, null, 1) + '\n');
+console.log(`\nConsumi: ${tallyLine(usageLog.session)}`);
+for (const [m, t] of Object.entries(usageLog.sessionByModel)) console.log(`  ${m}: ${tallyLine(t)}`);
+for (const r of usageLog.tasks()) console.log(`  ${r.model} · ${r.task}: ${tallyLine(r.tally)}`);
+fs.writeFileSync(path.join(out, 'esito.json'), JSON.stringify({ sculptor: sculptor ?? 'gemini-3.1-flash-lite', report, total: usageLog.session, byModel: usageLog.sessionByModel }, null, 1) + '\n');

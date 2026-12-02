@@ -45,19 +45,19 @@ describe('the toy houses of a structure on a building of 5 × 5 (T651)', () => {
 
   it('the validator refuses neapolis’s houses of 5 × 5 and takes them of 7 × 7 and the small ones', async () => {
     const k = await boot();
-    const odd = k.validator.validateLayout('quartiere-condomini', def(houses(5)), k.palette, k.sampleDrafts(), k.strata);
+    const odd = k.validator.validateEnvironment('quartiere-condomini', def(houses(5)), k.palette, k.sampleDrafts(), k.strata);
     expect(odd.join()).toMatch(/edifici di 5×5 caselle.*al più 4 × 4.*almeno 7 × 7/);
     // Read from the rules, whatever the drafts: neapolis's own drafts of trial did not place them.
-    expect(k.validator.validateLayout('quartiere-condomini', def(houses(5)), k.palette, [], k.strata).join()).toMatch(/edifici di 5×5/);
+    expect(k.validator.validateEnvironment('quartiere-condomini', def(houses(5)), k.palette, [], k.strata).join()).toMatch(/edifici di 5×5/);
     expect(oddBuildings(houses(5), k.palette)).toEqual(['5×5']);
     expect(oddBuildings(houses(7), k.palette)).toEqual([]);
-    expect(k.validator.validateLayout('quartiere-condomini', def(houses(7)), k.palette, k.sampleDrafts(), k.strata)).toEqual([]);
-    expect(k.validator.validateLayout('casette', def(houses(3)), k.palette, k.sampleDrafts(), k.strata)).toEqual([]);
+    expect(k.validator.validateEnvironment('quartiere-condomini', def(houses(7)), k.palette, k.sampleDrafts(), k.strata)).toEqual([]);
+    expect(k.validator.validateEnvironment('casette', def(houses(3)), k.palette, k.sampleDrafts(), k.strata)).toEqual([]);
   });
 
   it('every environment of the seed has only small houses and buildings that hold a Large', async () => {
     const k = await boot();
-    for (const [id, d] of Object.entries(k.content.layouts)) expect(k.validator.validateLayout(id, d, k.palette, k.sampleDrafts(), k.strata).join(), id).not.toMatch(/edifici di/);
+    for (const [id, d] of Object.entries(k.content.layouts)) expect(k.validator.validateEnvironment(id, d, k.palette, k.sampleDrafts(), k.strata).join(), id).not.toMatch(/edifici di/);
   });
 
   it('the way they came: the Cartographer’s houses of 5 × 5 go back to him, and the structure he asks Medium stands Large on the houses he writes again', async () => {

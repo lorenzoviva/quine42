@@ -2,7 +2,7 @@
 // one), a massing of the underground (cellars under the buildings with a stair core, sewers under the streets with manholes and a service
 // stair, the metro with its station under the lane), one letter a bay so nothing overlaps; woven with the structural set of the underground
 // (the kernel's `brickSet` and `weave`), joined to the complex (the core going on down, the mouths, the covers), and proved with the kernel's
-// walk from the street on the joined voxels, with the world's cellar rule (every floor under the ground reached from the ground floor).
+// walk from the street on the joined voxels, with the world's cellar rule (every floor under the ground reached from the ground storey).
 // No calls to a model; what it writes is in lab/strutture-modulari/sottosuolo/.
 //
 //   npx vite-node lab/scripts/strutture-sottosuolo.ts -- [--foto] [--semi 3] [--json lab/strutture-modulari/sottosuolo/misure.json]
@@ -100,7 +100,7 @@ for (const name of ['block', 'lot']) {
     ta = performance.now();
     const j = join(r, um, fabric, surfaceSet);
     const tJoin = performance.now() - ta;
-    // The world's cellar rule on the joined voxels (ADR-0091, T417): every floor under the ground reached from the ground floor.
+    // The world's cellar rule on the joined voxels (ADR-0091, T417): every floor under the ground reached from the ground storey.
     ta = performance.now();
     const ground = groundOfForm(j.grid, j.palette, 16, j.base);
     const tGround = performance.now() - ta;
