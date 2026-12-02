@@ -25,6 +25,11 @@
       "ambientazione": "medievale",
       "partita": "singola",
       "porta": "aurora-012"
+    },
+    {
+      "universo": "astra",
+      "ambientazione": "space",
+      "partita": "multigiocatore"
     }
   ],
   "generatore": {
