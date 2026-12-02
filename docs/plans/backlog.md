@@ -8137,3 +8137,11 @@ Nota (D/T521): A7, l'assistente coi crediti del sito sulla chiave del server con
 - Cosa fare: nel worktree `git merge task/T444`, risolvere tenendo entrambe le aggiunte (in `forge.ts` e `vehicleclaim.ts` i dati del Fisico di T444, `toughness`/`sink`, insieme a ciò che T450 ha aggiunto); l'ADR di T444 diventa **ADR-0333** (o il primo libero) coi rimandi aggiornati (AGENTS.md, `docs/architettura/veicoli.md`, glossario, registro di sicurezza V-056, codice, test); kernel a **0.13.16** (`version.ts`, `package.json`, `universe/universe.json`); suite intera e typecheck coi turni (`node node_modules/vitest/vitest.mjs run`), commit.
 - Quando è fatto: `task/T652` contiene T444 sopra il base con T450, test e typecheck verdi, ADR e versione senza doppioni. Sicurezza: nessuna superficie nuova oltre V-056 di T444.
 - Dipende da: — (il task di cui fa il merge è già fatto)
+
+### T653 · Integrare T651 (case in miniatura: conflitti con T450 e T652, ADR-0332 e kernel 0.13.15 già presi) — `da fare`
+- Pipeline: claude · sforzo high · stima 3% · approvato · priorità 1
+- Step: —
+- Contesto: `integra T651` (2/12 05:45 CET) si ferma su un conflitto in `src/kernel/ai/mock.ts`; T651 (`validateLayout` rifiuta edifici né casetta né Grande, `oddLot`/`oddBuildings`, motivo al Cartografo, `lab/scripts/edifici-piccoli.ts --ripara`) ha preso **ADR-0332** (già di T450) e **kernel 0.13.15** (già di T450). Parte dopo T652, che prende ADR-0333 e 0.13.16. Nasce da T651: `dossier T651`, `traccia T651`.
+- Cosa fare: nel worktree `git merge task/T651` sopra il base (con T450 e T652 integrati), risolvere tenendo entrambe le aggiunte (in `mock.ts` le risposte di T651 e quelle degli altri); l'ADR di T651 diventa il primo libero (**ADR-0334** se T652 ha preso 0333) coi rimandi aggiornati (AGENTS.md, `docs/architettura/`, glossario, codice, test); kernel al successivo libero (**0.13.17**: `version.ts`, `package.json`, `universe/universe.json`); suite intera e typecheck coi turni (`node node_modules/vitest/vitest.mjs run`), commit.
+- Quando è fatto: `task/T653` contiene T651 sopra il base, test e typecheck verdi, ADR e versione senza doppioni. Sicurezza: nessuna superficie nuova.
+- Dipende da: T652
