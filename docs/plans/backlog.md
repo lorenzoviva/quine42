@@ -8159,3 +8159,11 @@ Nota (D/T521): A7, l'assistente coi crediti del sito sulla chiave del server con
 - Cosa fare: su una **copia** di `universes/neapolis` (mai l'originale; offline, nessuna chiamata pagata) capire perché la guardia rifiuta ogni pezzo (posizione, quota del piano, appoggio, rete della regola 10, scala dei voxel a 16) e correggere la causa nel kernel, con un test offline che posa i mobili in un edificio di un complesso; se resta tempo, accorciare l'arredo di un edificio.
 - Quando è fatto: sulla copia i complessi del centro hanno mobili nelle stanze, nel browser con screenshot; un test che lo fissa; suite intera e typecheck verdi; nell'esito «sicurezza: nessuna superficie nuova» o le voci.
 - Dipende da: —
+
+### T655 · Integrare T369 (conflitto in server/worldHost.ts) — `da fare`
+- Pipeline: claude · sforzo high · stima 3% · approvato · priorità 2
+- Step: —
+- Contesto: `integra T369` (2/12 10:06 CET) si ferma su un conflitto in `server/worldHost.ts` col base, dove nel frattempo è entrato T650 (complesso a passi nel processo del mondo). Entrambi hanno preso **ADR-0335** e **kernel 0.13.18**. Nasce da T369 e T650: `dossier T369`, `traccia T369`, `dossier T650`.
+- Cosa fare: nel worktree `git merge task/T369`; risolvere `server/worldHost.ts` tenendo entrambe le modifiche (il battito e le posizioni di T650, l'endpoint compatibile di T369); rinumerare l'ADR di T369 al primo libero (e i suoi rimandi in `AGENTS.md`, documenti e glossario) e portare il kernel a **0.13.19** (`src/kernel/version.ts` e `package.json`, uguali); controllare che V-057 resti nel registro senza collisioni di numero. Suite intera (T369 l'aveva lasciata a metà dopo la correzione di `tests/openrouter.test.ts`) e typecheck verdi, poi commit.
+- Quando è fatto: merge committato su `task/T655`, nessun ADR doppio, kernel 0.13.19, suite intera e typecheck verdi; nell'esito «sicurezza: …» (V-057).
+- Dipende da: —
