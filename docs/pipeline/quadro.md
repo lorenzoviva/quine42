@@ -3,13 +3,13 @@
 > La fotografia che l'orchestratore riscrive e che chi lo sostituisce legge per prima (`orchestra.md`, punto 7): sotto le 75 righe e i 10 000 caratteri, niente diario.
 > Gli eventi sono in [`orchestrazione.md`](orchestrazione.md).
 
-Aggiornato il 2/12/2026 11:00 CET, epoca 946 (claude). Crediti: vedi `stato`.
+Aggiornato il 2/12/2026 11:20 CET, epoca 947 (claude). Crediti: vedi `stato`.
 
 ## Stato attuale
 
 - **Autonomia fino al 2/12 alle 13:00 CET** (autore a dormire, comunicato il 2/12 alle 03:02 CET): la pipeline procede in autonomia (modalità automatica) fino alle 13:00 CET.
-- **Orchestratore su `claude`** (tornato alle 09:01 CET): 5h 72 % (reset 13:59 CET), settimana 31 % (reset 3/12 16:59 CET); `agy` settimana 86 % (reset 9/12), 5h 99 % (reset 13:54 CET).
-- **Generatore (`claude`, abbonamento `api: false`):** `orichalcum` ripreso alle 09:01 CET; poi `sidera` e `aurora` (`neapolis` finito), tutti con `--porta <nome>-012`; in fondo `astra` (spazio) e `thalassa` (pirati, aggiunto il 2/12 dopo `T444`), multigiocatore.
+- **Orchestratore su `claude`**: 5h 44 % (reset 13:00 CET), settimana 29 % (reset 3/12 17:00 CET); `agy` settimana 86 % (reset 9/12), 5h 99 % (reset 13:54 CET).
+- **Generatore (`claude`, abbonamento `api: false`):** `orichalcum` finito il 2/12 alle 11:07 CET; ora `sidera`, poi `aurora`, tutti con `--porta <nome>-012`; in fondo `astra` (spazio) e `thalassa` (pirati), multigiocatore.
 - **Step 44 (MJ, complessi e sottosuolo):** A1, M, U (`T635`, ADR-0321), `T640` (reloadPlanned), `T644` (taglio complessi), `T646` (arredo complessi, ADR-0326), `T645`/`T647` (props a posteriori, ADR-0327, `COMPLEX_VERSION` 8) integrati; `T650` (complesso a passi nel processo del mondo, posizioni nel battito, ADR-0335, kernel **0.13.18**) integrato. Resta la prova nel browser del sottosuolo; da proporre un task per il generico `structure` per `setting`.
 - **Terreno 3D e acqua (step 45):** C1-C10, `T604`, `T481` (immergersi, ADR-0323), `T483` (automa `flow`, ADR-0328, kernel **0.13.14**), `T485` (onde GPU, ADR-0329) integrati.
 - **Assistente editor (A1-A6):** catena chiusa con `T631` (2/12 02:02, prova pagata 0,67 $, sicurezza verde). Suite sul base verde salvo 2 rossi locali dell'autore (`forte-handmade`).
@@ -19,8 +19,7 @@ Aggiornato il 2/12/2026 11:00 CET, epoca 946 (claude). Crediti: vedi `stato`.
 ## Pronti e priorità
 
 - **Integrato in epoca 944:** `T650` (SIGKILL di neapolis: buco peggiore da 40,7 a 9,8 s, il viandante rientra all'ultima posizione; browser verificato su copia). In epoca 941: `T653` e `T651` (ADR-0334). Riparazione di neapolis senza chiamate (`lab/scripts/edifici-piccoli.ts --ripara`) da proporre all'autore al ritorno.
-- **T369 finito** (endpoint compatibile per modelli a pesi aperti, V-057 chiusa; chiave OpenRouter dell'autore esaurita al limite di 5 $): `integra` in conflitto su `server/worldHost.ts` (anche ADR-0335 e kernel 0.13.18 doppi con T650) → **`T655`** (p2, approvato) fa il merge, kernel **0.13.20**.
-- **Integrato in epoca 946:** `T266` (seconda tornata di rinomine R4, R7-R17, kernel 0.13.19; suite intera verde rilanciata dall'orchestratore).
+- **Integrati in epoca 947:** `T655` (merge di T369 sopra T650) e `T369` (endpoint compatibile dei modelli aperti, ADR-0336, V-057 chiusa); kernel portato dall’orchestratore a **0.13.20** (T266 e T369 avevano entrambi 0.13.19).
 - **Pronti su `claude` (approvati):** `T245g` → `T245h` → `T245i` (p90).
 - **Da approvare:** `T654` (p2, 4 %, browser): l'arredo dei complessi di neapolis non posa nessun mobile (154 pezzi rifiutati dalla guardia, difetto di T646 visto da T650).
 
@@ -42,5 +41,5 @@ Aggiornato il 2/12/2026 11:00 CET, epoca 946 (claude). Crediti: vedi `stato`.
 
 ## Ultime 2 epoche
 
-- **946 (claude):** integrato `T266`; `T655` ora porta il kernel a 0.13.20.
-- **945 (claude):** T369 finito, conflitto con T650 → `T655` approvato.
+- **947 (claude):** integrati `T655` e `T369`, kernel 0.13.20; parte `T245g`.
+- **946 (claude):** integrato `T266` (kernel 0.13.19).
