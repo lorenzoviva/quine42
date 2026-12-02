@@ -2983,7 +2983,7 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 
 ### Versione del kernel
 - **Inglese**: `KERNEL_VERSION`, `checkKernelVersion`, `stampKernel`, `parseVersion`
-- **Definizione**: `X.Y.Z`, era, contratto con l'universo, incremento (ADR-0136); `universe.json → kernel` dice il kernel che ha scritto l'universo, e un universo di un altro contratto (`X.Y`) non si apre come se fosse di questo kernel.
+- **Definizione**: `X.Y.Z`, era, contratto con l'universo, incremento (ADR-0136); l'era `X` sale con la fase di pubblicazione: 1 la closed beta, 2 la open beta, 3 il rilascio (ADR-0330); `universe.json → kernel` dice il kernel che ha scritto l'universo, e un universo di un altro contratto (`X.Y`) non si apre come se fosse di questo kernel.
 - **Dove vive**: `src/kernel/version.ts`
 - **Da non usare**: `release`, `edizione` (per la versione del kernel)
 - **Fermo**: `kernel` in `universe.json`
@@ -3034,7 +3034,7 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 
 ### Fase
 - **Inglese**: `phase`
-- **Definizione**: un tratto dello sviluppo con un traguardo che si vede da fuori: I il kernel 0.9.0, II i beta tester, III il kernel 1.0.0, IV la produzione pubblica con Stripe. Possono cambiare in corso d'opera.
+- **Definizione**: un tratto dello sviluppo con un traguardo che si vede da fuori: I il kernel 1.0.0 della closed beta, II la closed beta, III il kernel 2.0.0 della open beta, IV la open beta, V il raffinamento, VI la produzione col kernel 3.0.0 (ADR-0330). Possono cambiare in corso d'opera.
 - **Dove vive**: `docs/fasi.md`
 - **Da non usare**: `milestone`
 

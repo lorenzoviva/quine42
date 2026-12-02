@@ -465,7 +465,7 @@ Al suo posto, ciò che ha prove o almeno una pratica consolidata dietro, e che n
 ### Ipotesi
 
 Una persona sola, che sviluppa anche; **10 ore a settimana** per la promozione (di più toglie lo sviluppo). Il lancio è **la open
-beta** (Fase IV): il calendario parte quando la Fase III è chiusa (il kernel 1.0.0, le quattro lingue, T239) **e** il gioco ha ciò che
+beta** (Fase IV): il calendario parte quando la Fase III è chiusa (il kernel 2.0.0, le quattro lingue, T239) **e** il gioco ha ciò che
 la open beta chiede (la modalità senza pagamenti, T361, fatta; OpenRouter e la chiave del giocatore, T362-T364; la pagina «Come usiamo
 l'IA», T368; il pacchetto e la guida, T367; il server ufficiale su una VM, T45f). Settimana 0 = tutto questo fatto; il lancio è alla
 settimana 10. Tutto ciò che serve in anticipo (gli account personali, D3.1) parte **subito**, oggi, perché richiede mesi e quasi
