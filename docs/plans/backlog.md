@@ -8101,12 +8101,13 @@ Nota (D/T521): A7, l'assistente coi crediti del sito sulla chiave del server con
 - Quando è fatto: test che simulano una CLI che esce per rete (task, orchestratore, generatore) e provano che si riprende da solo con la conversazione, a intervalli fino a 30 min, senza segnare `fallito`; un errore vero del task resta `fallito`; suite intera e typecheck verdi.
 - Dipende da: —
 
-### T649 · Le versioni per fase: closed beta 1.0.0, open beta 2.0.0, rilascio 3.0.0 — `da fare`
+### T649 · Le versioni per fase: closed beta 1.0.0, open beta 2.0.0, rilascio 3.0.0 — `fatto` (`8e8b563f`)
 - Pipeline: claude · sforzo medium · stima 1% · approvato · priorità 2
 - Contesto: autore in chat (2/12): «la versione della closed beta è la 1.0.0, la open beta sarà 2.0.0 e il rilascio 3.0.0, salvo eccezioni». Oggi `docs/fasi.md` dice kernel 0.9.0 alla fine della Fase I e 1.0.0 alla fine della Fase III, ma il kernel è già a 0.13.x. ADR-0136 (`X.Y.Z` = era, contratto, incremento).
 - Cosa fare: un ADR nuovo che completa ADR-0136: l’era `X` sale con la fase di pubblicazione (1 la closed beta, Fase II; 2 la open beta, Fase IV, quindi alla fine della Fase III; 3 il rilascio, Fase VI); dentro un’era il contratto continua a salire di `Y`; le eccezioni (un’era in più per un cambio che non aspetta) le decide l’autore. `docs/fasi.md` (Fase I, condizione 8 e punto 5, Fase II, Fase III), la riga di `AGENTS.md` sulla versione del kernel, `docs/architettura/stack.md` se ne parla, glossario se serve. Nessun codice: la salita a 1.0.0 è di T401.
 - Quando è fatto: `npm test` (documenti) e `npm run typecheck` verdi coi turni, commit su `task/T649`.
 - Dipende da: —
+- Esito: ADR-0330 (completa ADR-0136): l'era `X` sale con la fase di pubblicazione (1 la closed beta alla fine della Fase I, 2 la open beta alla fine della Fase III, 3 il rilascio nella Fase VI), il contratto `Y` sale dentro l'era senza tetto, le eccezioni le decide l'autore; aggiornati fasi.md (Fase I punti 5 e 8 a 1.0.0, III a 2.0.0, VI a 3.0.0; il titolo della Fase IV non cambia per non rompere la sua ancora), AGENTS.md, stack.md, glossario, comandi.md, lancio/piano.md e l'indice degli ADR; nessun codice (la salita a 1.0.0 è di T401); suite intera e typecheck verdi nei turni.
 
 ### T650 · Il mondo di neapolis muore (SIGKILL) e il viandante torna al centro — `da fare`
 - Pipeline: claude · sforzo high · stima 6% · approvato · priorità 1

@@ -10,9 +10,9 @@ fasi sono quelle pianificate oggi e **possono cambiare in corso d'opera** (il 10
 
 Siamo nella **Fase I**. Il criterio della Fase I l'ha approvato l'autore il 04/11; quelli delle altre cinque sono ricavati da ciò che l'autore ha scritto. Il criterio lo può cambiare solo lui, ed è sempre lui a dire finita una fase.
 
-### Fase I: il kernel 0.9.0
+### Fase I: il kernel 1.0.0 della closed beta
 
-L'autore: l'implementazione del kernel 0.9.0, divisa in step. La guida dei beta tester si scrive alla fine di questa fase, prima della Fase II.
+L'autore: l'implementazione del kernel della beta, divisa in step. Il 02/12 l'autore ha detto le versioni per fase (ADR-0330): la closed beta è la `1.0.0`, la open beta la `2.0.0`, il rilascio la `3.0.0`, salvo eccezioni; il «kernel 0.9.0» del criterio di prima è diventato la `1.0.0`, perché il contratto era già salito oltre il `9` (la salita è di T401). La guida dei beta tester si scrive alla fine di questa fase, prima della Fase II.
 
 **Finita quando:**
 
@@ -20,26 +20,26 @@ L'autore: l'implementazione del kernel 0.9.0, divisa in step. La guida dei beta 
 2. Il server di beta è acceso: un universo multigiocatore giocato da due browser veri (T45f, l'ultimo passo della fase: per scelta dell'autore parte quando il resto è finito).
 3. I quattro universi vanilla sono generati e ci si cammina senza errori (T153).
 4. `npm run sicurezza:prove` passa contro il server di beta, e nel registro non resta aperta una voce con cui un tester possa toccare i crediti di altri, il server o la chiave.
-5. Ciò che T183 trova mancare al kernel e che non entrerebbe senza wipe è deciso: dentro la 0.9.0 oppure rimandato sapendo cosa costa, perché un wipe degli universi ufficiali costa molto. Con il versionamento (ADR-0136) «senza wipe» vuol dire «nella stessa `X.Y`»: ciò che cambia il contratto dopo la 0.9.0 la porta a 0.10.0 o a 1.0.0, e gli universi della beta restano sul server della loro versione.
+5. Ciò che T183 trova mancare al kernel e che non entrerebbe senza wipe è deciso: dentro la 1.0.0 oppure rimandato sapendo cosa costa, perché un wipe degli universi ufficiali costa molto. Con il versionamento (ADR-0136) «senza wipe» vuol dire «nella stessa `X.Y`»: ciò che cambia il contratto dopo la 1.0.0 la porta a 1.1.0, 1.2.0 e così via (l'era sale solo con la fase di pubblicazione, ADR-0330), e gli universi della beta restano sul server della loro versione.
 6. Il registro di ciò che il Concilio non riesce a fare è acceso (T238): senza, la Fase III non ha da dove partire.
 7. Un viandante nuovo ha seguito i due file della guida sul server di beta, e ogni passo torna (T237).
-8. `package.json`, `KERNEL_VERSION` (`src/kernel/version.ts`) e `universe.json → kernel` del seme dicono `0.9.0` (il 14/11 `0.7.4`: `Z` sale a ogni task che cambia il kernel, `Y` a ogni contratto nuovo, ADR-0136) e quel commit ha un tag.
+8. `package.json`, `KERNEL_VERSION` (`src/kernel/version.ts`) e `universe.json → kernel` del seme dicono `1.0.0` (il 14/11 `0.7.4`, il 02/12 `0.13.14`: `Z` sale a ogni task che cambia il kernel, `Y` a ogni contratto nuovo, ADR-0136; `X` con la fase di pubblicazione, ADR-0330) e quel commit ha un tag.
 
-### Fase II: la closed beta
+### Fase II: la closed beta (kernel 1.x)
 
 L'autore: una decina di persone fidate, suoi amici e lui stesso, non pagati («non è il classico beta testing noioso»); serve a raccogliere i requisiti del kernel nuovo. Lui dà 5 € di crediti a testa e genera a sue spese gli universi vanilla. Con la guida i tester sanno che si prenota il turno per non sovraccaricare i server, che si può giocare insieme nella stessa sessione senza esagerare con quelle a molti, e tutti i limiti del server di beta con cui potrebbero frustrarsi. Una parte dei crediti è per esplorare; un secondo file spiega la corona e sblocca l'altra, così provano tutto anche se non capiscono come uscire dal tappeto. Le decisioni prese dopo sono in T236 (2 € + 3 €, a mano); calendario e comunicazioni stanno fuori dal repository.
 
-**Finita quando:** i tester hanno provato le due parti e il multigiocatore, e il rapporto del registro di T238 con i commenti che l'autore porta in chat è diventato l'elenco dei requisiti del kernel 1.0.0. Alla fine di questa fase si fa la landing nuova (step 35).
+**Finita quando:** i tester hanno provato le due parti e il multigiocatore, e il rapporto del registro di T238 con i commenti che l'autore porta in chat è diventato l'elenco dei requisiti del kernel 2.0.0. Alla fine di questa fase si fa la landing nuova (step 35).
 
-### Fase III: il kernel 1.0.0
+### Fase III: il kernel 2.0.0 della open beta
 
 L'autore: occorre individuare le funzionalità che il Concilio non riesce a implementare nel gioco simulato durante le sessioni, che le chiedano i giocatori o che nascano dal Concilio stesso. Le quattro lingue (italiano, inglese, francese, spagnolo) sono l'ultimissima operazione di questa fase.
 
-**Finita quando:** l'elenco dei requisiti è fatto o rimandato per scelta dell'autore, il gioco è nelle quattro lingue e `package.json` dice `1.0.0`. Gli step di questa fase, a parte quelli in tabella, nascono dall'elenco della Fase II.
+**Finita quando:** l'elenco dei requisiti è fatto o rimandato per scelta dell'autore, il gioco è nelle quattro lingue e `package.json` dice `2.0.0` (l'era della open beta, ADR-0330; durante la fase il contratto sale ancora di `Y` dentro l'era `1`). Gli step di questa fase, a parte quelli in tabella, nascono dall'elenco della Fase II.
 
 ### Fase IV: la open beta
 
-L'autore (10/11): il rilascio della open beta al posto della produzione. Si coinvolgono la community dei giocatori e quella degli sviluppatori, e i fornitori esterni li pagano direttamente i giocatori: per i modelli OpenRouter, per l'hosting un servizio esterno (RunPod, Vast.ai, Railway) **e anche** il self-hosting. Nessun pagamento passa dall'autore: niente Stripe vero e commissione a 0 (oggi non apre una partita IVA, essendo lavoratore dipendente). La veste del sito si sceglie entro la Fase VI: in questa fase il sito ha la scelta delle vesti con il contatore (T287). Il piano di lancio di T240 (concorrenti, canali, Boa Lodger) vale per questa uscita, tolto ciò che riguarda i pagamenti.
+Il kernel è dell'era `2` (ADR-0330). L'autore (10/11): il rilascio della open beta al posto della produzione. Si coinvolgono la community dei giocatori e quella degli sviluppatori, e i fornitori esterni li pagano direttamente i giocatori: per i modelli OpenRouter, per l'hosting un servizio esterno (RunPod, Vast.ai, Railway) **e anche** il self-hosting. Nessun pagamento passa dall'autore: niente Stripe vero e commissione a 0 (oggi non apre una partita IVA, essendo lavoratore dipendente). La veste del sito si sceglie entro la Fase VI: in questa fase il sito ha la scelta delle vesti con il contatore (T287). Il piano di lancio di T240 (concorrenti, canali, Boa Lodger) vale per questa uscita, tolto ciò che riguarda i pagamenti.
 
 **Finita quando:** il sito è pubblico, un giocatore gioca con la sua chiave o il suo account OpenRouter, un mondo gira su un hosting esterno e uno in self-hosting seguendo la guida, il contatore delle vesti è acceso e il post del lancio con il link è uscito.
 
@@ -49,11 +49,11 @@ L'autore (10/11): un'altra fase di analisi e raffinamento del kernel, dopo la op
 
 **Finita quando:** lo dice l'autore; gli step nascono da ciò che la open beta ha mostrato.
 
-### Fase VI: la produzione
+### Fase VI: la produzione (kernel 3.0.0)
 
 L'autore: il rilascio che monetizza, con i pagamenti Stripe e il valore delle carte; il costo cresce per i margini, e chi ha contribuito ai contenuti ne riceve una parte. La veste del sito è scelta. Prima: la partita IVA e i dati nel piè di pagina (D35, D3.4).
 
-**Finita quando:** i pagamenti Stripe sono veri e non più in prova e il valore delle carte è acceso. Che cosa viene dopo non è ancora detto.
+**Finita quando:** i pagamenti Stripe sono veri e non più in prova, il valore delle carte è acceso e `package.json` dice `3.0.0` (l'era del rilascio, ADR-0330; la Fase V resta nell'era `2`). Che cosa viene dopo non è ancora detto.
 
 ## Le regole della tabella
 
