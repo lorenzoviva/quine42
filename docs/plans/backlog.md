@@ -5398,7 +5398,7 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Quando è fatto: commit su `task/T368`.
 - Esito: `site/ia.html`, pagina statica con il link nel piè di pagina di tutte le pagine del sito: cosa genera e cosa no, modelli, chi paga (chiave OpenRouter, comuni a turno, master, modelli locali), dove sta la chiave, dove va il testo (Jev solo dati del mondo, D45), guardrail, altri server; build, test `tests/site-ai.test.ts`, docs; suite e typecheck verdi nei turni; da rivedere: «Collega OpenRouter» descritto prima di T364, la frase sul codice scritto con agenti, la frase su Jev se D45.3 si chiude con B; manca un contatto per le segnalazioni.
 
-### T369 · Modelli a pesi aperti: il banco della qualità e un endpoint compatibile per chi ospita — `da fare` (dipende da T362)
+### T369 · Modelli a pesi aperti: il banco della qualità e un endpoint compatibile per chi ospita — `fatto` (`dd33bba5`) (dipende da T362)
 - Pipeline: claude · sforzo high · stima 4% · approvato · priorità 9
 - Step: 43
 - Contesto: riga 10 del § 6 e § 2.5 di `docs/design/open-beta.md`. Riscritto il 2/12 con l'autore, che l'ha approvato: T362 è fatto e l'adattatore di OpenRouter (`src/kernel/ai/openrouter.ts`, `OPENROUTER_API` fisso) parla già il formato di OpenAI, lo stesso di vLLM, Ollama o llama.cpp. La qualità si misura **prima** coi modelli a pesi aperti che OpenRouter già serve (Llama, Qwen, DeepSeek, Mistral…), senza noleggiare una GPU; RunPod e Vast.ai restano una delle possibili destinazioni dell'endpoint, non la prova. Serve soprattutto a chi ospita il gioco sul proprio server (`docs/self-hosting.md`).
@@ -5406,6 +5406,7 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Test: l'URL mai letto fuori dall'ambiente (test in `tests/sicurezza/`), l'adattatore verso un server finto compatibile, i compiti non retti restano su OpenRouter; suite e typecheck coi turni.
 - Browser: non serve.
 - Quando è fatto: il banco dice quali compiti un modello aperto regge; chi ospita può puntare il server a un proprio endpoint compatibile. Commit su `task/T369`. Sicurezza: superficie nuova (un indirizzo dall'ambiente), da scrivere nell'esito.
+- Esito: endpoint compatibile solo dall'ambiente del server (`QUINE_MODELLI_*`, `server/compatibleModels.ts`) che sostituisce OpenRouter per i compiti scelti, a prezzo dell'ambiente e con chi paga invariato; banco `lab/banco/aperti` (2,58 $): l'elenco predefinito sono 12 compiti di partita retti da tutti i modelli da una GPU, lo Scultore solo gpt-oss-120b come Flash-Lite (7/9); studio `docs/design/modelli-aperti.md`, guida self-hosting § 7, ADR-0335, kernel 0.13.18; non provati: Scultore di Qwen e GLM e 6 concetti di DeepSeek (chiave OpenRouter dell'autore esaurita al limite di 5 $), un vLLM o Ollama veri, i controlli dopo il JSON; dopo la correzione del test in `tests/openrouter.test.ts` rilanciato solo quel file, non la suite intera; sicurezza: superficie nuova V-057 (l'indirizzo dall'ambiente), chiusa dai test.
 
 ### T370 · Il lotto di 2 × 2 luoghi per le strutture gargantuesche — `fatto` (`8a3fc398`) (dipende da T356; dopo il giro di T392, fatto)
 - Pipeline: claude · sforzo extra · stima 10% · approvato · browser · priorità 5
