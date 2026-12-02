@@ -15,6 +15,7 @@ import type { WorldCalls } from './worldCalls';
 import type { WorldPace } from '../src/kernel/worldPace';
 import type { KeyHolders, KeyPolicy } from '../src/kernel/credits';
 import { PAID_BY_HEADER, PAYERS_HEADER } from '../src/kernel/ai/openrouter';
+import { readPlaces, type WandererPlace } from '../src/kernel/wandererIds';
 
 /** The heap of a world, in MB, unless the `.env` says otherwise (`QUINE_MONDO_MEMORIA`). */
 export const DEFAULT_WORLD_MEMORY = 1024;
@@ -148,6 +149,8 @@ export class WorldHost {
   private candidate?: string;
   private candidateAt = 0;
   private restore?: string;
+  /** Where the wanderers stood at the world's last beat (T650): a world started again after a death gives them back. */
+  private places: Record<string, WandererPlace> = {};
   private watchdog?: ReturnType<typeof setInterval>;
   private asked = 0;
   private waiting = new Map<number, { done: (v: unknown) => void; fail: (e: Error) => void; timer: ReturnType<typeof setTimeout> }>();
@@ -222,6 +225,7 @@ export class WorldHost {
       ...(o.ledgerFile ? { ledgerFile: o.ledgerFile, grantCap: o.grantCap } : {}),
       ...(o.server ? { server: o.server } : {}),
       ...(restore ? { restore } : {}),
+      ...(Object.keys(this.places).length ? { places: this.places } : {}),
     };
     this.tell({ t: 'apri', open });
   }
@@ -255,6 +259,11 @@ export class WorldHost {
         return;
       case 'vivo':
         this.lastBeat = Date.now();
+        if (m.places !== undefined) {
+          // Who is in now first, then who was and has not come in again yet (a world just started again beats before they do).
+          const now = readPlaces(m.places);
+          this.places = readPlaces({ ...now, ...Object.fromEntries(Object.entries(this.places).filter(([id]) => !(id in now))) });
+        }
         if (this.told) {
           this.told = false;
           this.toClients({ t: 'world', state: 'resumed', text: 'Il mondo è di nuovo in moto.' });

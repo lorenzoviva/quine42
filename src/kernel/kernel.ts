@@ -103,6 +103,7 @@ import { facingYaw, isThing, MAX_MOVED, PUT_DOWN, putRefusal, readMoved, readPar
 import { BandedRelief, chunkLevels, flatRelief, HILLS, LEVEL, parseRelief, Relief, RELIEF_DEPTH, RELIEF_PATH, TrueRelief, worldLevels, type ChunkReliefData, type LotBox } from './relief';
 import { CardCosts, CardUses, CARDS_FILE, readServer, COMUNE, allCards, collectionOf, moduleCardId, receivedBy, type Received, payerOf, chunkCardId, stampFiles, cardHolderOf, type Card, type CardStamp } from './cards';
 import { playerFile, PLAYERS_DIR, readWandererState, repairProfile, SOLO, validWandererId, WANDERER_NAME, wandererColor, wandererOf, wanderersIn, type Profile, type ProfileRepair, type Wanderer, type WandererState, PER_WANDERER } from './wanderers';
+import { readPlaces, type WandererPlace } from './wandererIds';
 import type { ActionDef, AiSettings, BenchCase, Effect, FileMap, Spell, UiPanel, ItemDef, ItemSpec, Manifest, ModuleEntry, GameSetup, GameExpenses, ChunkInfo, Recipe, RuneFragment, TerrainDef, UniverseConfig } from './types';
 import { checkKernelVersion, KERNEL_VERSION, stampKernel } from './version';
 import { migratePlanRecord, migrateUniverse } from './migrations';
@@ -1520,7 +1521,13 @@ export class Kernel {
     if (known && this.ecs.alive.has(known.entity)) return known.entity;
     const p = this.wandererPos() ?? { x: 0, y: 0 };
     const entity = this.spawnWanderer(p.x + 1, p.y);
-    const saved = readWandererState(this.files, id);
+    let saved = readWandererState(this.files, id);
+    // Where they were when the world's process died (T650), newer than the last save: given back once.
+    const kept = this.placesKept.get(id);
+    if (kept) {
+      this.placesKept.delete(id);
+      saved = { ...(saved ?? {}), pos: { ...kept } };
+    }
     const isAnon = anonimo !== undefined ? !!anonimo : !!saved?.anonymous;
     // Their carpet starts where the carpet of the one acting is: they appear beside them.
     this.wanderersById.set(id, { id, name: String(nome ?? saved?.name ?? '').trim().slice(0, 40) || WANDERER_NAME, entity, tappeto: { ...this.offset() }, anonymous: isAnon });
@@ -1595,6 +1602,35 @@ export class Kernel {
     this.files[file] = text;
     this.repo.write(file, text);
     return r;
+  }
+
+  /**
+   * Where every wanderer of this world stands, as the state of play saves it (T650): the world's process tells the server at every beat, so
+   * that a world started again after a death (the watcher's SIGKILL, ADR-0110) does not put them back where the last save had them.
+   */
+  wandererPlaces(): Record<string, WandererPlace> {
+    const out: Record<string, WandererPlace> = {};
+    for (const w of this.wanderersById.values()) {
+      const at = this.as(w.id, () => this.placeToSave());
+      if (Number.isFinite(at.x) && Number.isFinite(at.y)) out[w.id] = at;
+    }
+    return out;
+  }
+
+  /**
+   * The places a world that died told the server (T650, `wandererPlaces`): who comes in again stands there rather than where the last save had
+   * them, once. Only valid ids and finite numbers (`readPlaces`); what comes in is checked as a saved state is (`applyWandererState`).
+   */
+  keepPlaces(raw: unknown): void {
+    for (const [id, p] of Object.entries(readPlaces(raw))) this.placesKept.set(id, p);
+  }
+
+  private placesKept = new Map<string, WandererPlace>();
+
+  /** Where the wanderer acting now is saved: in the studio, the last place of the world (T650: one rule for the save and the beat). */
+  private placeToSave(): WandererPlace {
+    const at = this.corona.isInterior(this.wandererPos().x) ? this.lastWorld : this.wandererCarpet();
+    return { x: Math.round(at.x * 1000) / 1000, y: Math.round(at.y * 1000) / 1000 };
   }
 
   /**
@@ -16236,12 +16272,12 @@ export class Kernel {
 
   /** What is saved of the wanderer acting now. */
   private wandererState(w: Wanderer): WandererState {
-    const at = this.corona.isInterior(this.wandererPos().x) ? this.lastWorld : this.wandererCarpet();
+    const at = this.placeToSave();
     const entry = this.wanderersById.get(w.id);
     return {
       ...(w.name !== WANDERER_NAME ? { name: w.name } : {}),
       ...(entry?.profilo ? { profile: entry.profilo } : {}),
-      pos: { x: Math.round(at.x * 1000) / 1000, y: Math.round(at.y * 1000) / 1000 },
+      pos: at,
       inventory: this.inventory(),
       needs: this.needs() as unknown as Record<string, number>,
       hand: this.phrase(),

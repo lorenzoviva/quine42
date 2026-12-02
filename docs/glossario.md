@@ -1760,6 +1760,12 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Da non usare**: nessuno (i modelli `forma-…` degli oggetti sono modelli, con un nome storico)
 - **Fermo**: il componente `form`, `forma` del protocollo, gli id `forma-…`.
 
+### Lavoro a passi
+- **Inglese**: `Steps`, `drain`, `buildComplexSteps`, `furnishComplexSteps`, `runFormSteps`
+- **Definizione**: un lavoro lungo del kernel come generatore che rende fra un passo e l'altro e sa quanto è stato fermo; nel processo del mondo ogni passo ha il suo turno, altrove si scola in un colpo (ADR-0335).
+- **Dove vive**: `src/kernel/steps.ts`, `src/kernel/complex.ts`, `src/kernel/complexinterior.ts`, `src/session/host.ts` (`TurnRunner`)
+- **Da non usare**: `fette`, `chunk` (è il luogo)
+
 ### Inchiostro
 - **Inglese**: `Ink`, `idsOf`, `thingOf`; nelle foto dei modelli `inkRaster`
 - **Definizione**: i contorni della grafica a cartone: una riga scura dove cambia la cosa o la parte, o dove la profondità salta (ADR-0093).

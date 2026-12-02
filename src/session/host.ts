@@ -18,6 +18,8 @@ import { readConfig } from '../kernel/universe';
 import { INTERNAL_HEADER, prepareUniverse, UniverseChunks, UniverseClient } from '../kernel/universes';
 import { BRANCH, SessionServer } from './server';
 import type { Verifier } from './account';
+import type { Steps } from '../kernel/steps';
+import type { WandererPlace } from '../kernel/wandererIds';
 
 const DT = 1 / 60;
 /** At most this many ticks to catch up after a pause of the process: the world does not run ahead in bursts. */
@@ -27,7 +29,9 @@ const BEAT_MS = 1000;
 /**
  * The programs one for each turn of the event loop, not all those a tick asks for in a row: only the ticks' timer tells the watcher the world is
  * alive (ADR-0110), and it must find a way in between two programs. So a silence is at most one program (MAX_FORM_TIME), never the sum of a burst.
- * As with the browser's workers, a form may be pending across ticks.
+ * As with the browser's workers, a form may be pending across ticks. A form in steps (T650: a complex, its seeds, its dressings, its buildings
+ * furnished; a block took 40 s in one go and the watcher killed the world at 45) has a turn for each step, and each step is told how long it
+ * waited (`Steps`): a silence is one step, and the turns given to the world are not the complex's time.
  */
 export class TurnRunner implements FormRunner {
   private last: Promise<unknown> = Promise.resolve();
@@ -35,9 +39,28 @@ export class TurnRunner implements FormRunner {
   constructor(private inner: FormRunner = new InlineRunner()) {}
 
   run(q: FormRequest): Promise<FormResult> {
-    const turn = this.last.then(() => new Promise<void>((r) => setImmediate(r))).then(() => this.inner.run(q));
+    const turn = this.last.then(() => new Promise<void>((r) => setImmediate(r))).then(() => (this.inner.steps ? this.stepped(this.inner.steps(q)) : this.inner.run(q)));
     this.last = turn.catch(() => undefined);
     return turn;
+  }
+
+  /** Every step of a form in a turn of its own; what the next step is told is how long it waited for its turn. */
+  private stepped(steps: Steps<FormResult>): Promise<FormResult> {
+    return new Promise<FormResult>((done, fail) => {
+      let left = performance.now();
+      const step = () => {
+        let r: IteratorResult<void, FormResult>;
+        try {
+          r = steps.next(performance.now() - left);
+        } catch (e) {
+          return fail(e);
+        }
+        if (r.done) return done(r.value);
+        left = performance.now();
+        setImmediate(step);
+      };
+      step();
+    });
   }
 
   /** Once all that was asked has run. */
@@ -90,7 +113,10 @@ export async function openUniverse(opts: {
   platformFee?: number;
   server?: string;
   restore?: string;
-  onBeat?: (tick: number) => void;
+  /** Where the wanderers stood when the world before this one died (T650): given back to who comes in. */
+  places?: unknown;
+  /** The world turns: its tick and where its wanderers stand (T650), once a second. */
+  onBeat?: (tick: number, places: Record<string, WandererPlace>) => void;
   wasmUri?: string;
 }): Promise<UniverseHost | { error: string }> {
   // The world reads and writes its universe whole: the store knows it by a token good for this universe only (T120, ADR-0102, ADR-0110).
@@ -131,6 +157,8 @@ export async function openUniverse(opts: {
   }
   // The pace by value too (T373): a world that starts again while the master holds it does not plan a place.
   kernel.applyPace(opts.pace, true);
+  // A world that starts again after a death (T650): who comes in stands where the last beat had them, not where the last save did.
+  if (opts.places) kernel.keepPlaces(opts.places);
   const session = new SessionServer(kernel, { verify: opts.verify, masterUid: opts.masterUid });
   // The master's branch waits on disk while the server is down (T42b).
   const branch = await client.readBranch(BRANCH).catch(() => null);
@@ -146,7 +174,7 @@ export async function openUniverse(opts: {
     // From here, not from a timer of its own: the watcher hears that the ticks turn.
     if (now - beat >= BEAT_MS) {
       beat = now;
-      opts.onBeat?.(kernel.ticks);
+      opts.onBeat?.(kernel.ticks, kernel.wandererPlaces());
     }
     owed = Math.min(owed + (now - last) / 1000, CATCH_UP * DT);
     last = now;

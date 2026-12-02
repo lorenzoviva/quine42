@@ -13,6 +13,7 @@ import type { RoomUse } from './brickfabric';
 import { roomUseAt, type ComplexInfo } from './complex';
 import { furnishable, furnishWithRules, interiorPieces, INTERIOR_LIMITS, type InteriorData, type InteriorRule, type InteriorSpec, type RoomsOf } from './furnish';
 import { interiorPlan, type Furnished } from './interior';
+import { drain, type Steps } from './steps';
 
 /**
  * The most buildings of a complex furnished, in their order (each is a crop the guard walks, about a second to two on a block): the rest stay
@@ -57,6 +58,14 @@ function crop(g: VoxelGrid, x0: number, y0: number, x1: number, y1: number): Vox
  * nothing could be placed or something threw: the complex stays as it was woven (rule 7: an interior never breaks a building).
  */
 export function furnishComplex(i: InteriorData, built: { grid: VoxelGrid; palette: Record<string, PaletteEntry> }, vpt: number, info: ComplexInfo): Furnished | undefined {
+  return drain(furnishComplexSteps(i, built, vpt, info));
+}
+
+/**
+ * `furnishComplex` in steps (T650): it yields after the plan of every crop and after every building furnished, the steps of a second or more
+ * a block takes (the guard walks the whole crop): in the world's process each is a turn of its own (`TurnRunner`).
+ */
+export function* furnishComplexSteps(i: InteriorData, built: { grid: VoxelGrid; palette: Record<string, PaletteEntry> }, vpt: number, info: ComplexInfo): Steps<Furnished | undefined> {
   try {
     const pieces = interiorPieces(i, vpt);
     if (!pieces.size) return undefined;
@@ -84,7 +93,7 @@ export function furnishComplex(i: InteriorData, built: { grid: VoxelGrid; palett
     const any = i.rules.some((r) => !r.use);
     const wanted = new Set(i.rules.flatMap((r) => (r.use ? [r.use] : [])));
     const chosen = info.buildings.map((b, k) => ({ b, k })).filter(({ k }) => info.record.rooms.some((r) => r.building === k && r.use && (any || wanted.has(r.use)))).slice(0, COMPLEX_FURNISHING.buildings);
-    chosen.forEach(({ b, k }) => {
+    for (const { b, k } of chosen) {
       own.clear();
       for (const r of info.record.bays) if (r.building === k) own.add(`${r.at[0]},${r.at[1]}`);
       // The rooms of the building a rule may take, by their bays: the crop must reach them (T646).
@@ -97,6 +106,7 @@ export function furnishComplex(i: InteriorData, built: { grid: VoxelGrid; palett
         const part = crop(g0, cx0, cy0, cx1, cy1);
         // A complex with its underground (T612) has its ground `base` voxels up the grid: the guard walks it from there, its cellars are not furnished.
         const plan = interiorPlan({ grid: part, palette: built.palette, vpt, base, actions: [], seed: i.seed });
+        yield;
         if (!furnishable(plan)) continue;
         const of: RoomsOf = { useOf: (x, y, z) => useAt(x + cx0, y + cy0, z), keep: (x, y) => own.has(`${Math.floor((x + cx0) / BAY)},${Math.floor((y + cy0) / BAY)}`) };
         // The bays the walk reaches, storey by storey; a room is reached when one of its bays is.
@@ -112,10 +122,11 @@ export function furnishComplex(i: InteriorData, built: { grid: VoxelGrid; palett
         // A building whose way in passes farther than the bay around it (the tower's stairs, reached across its lot) is walked on a wider crop.
         if (reached >= rooms.length || (cx0 === 0 && cy0 === 0 && cx1 === g0.X && cy1 === g0.Y)) break;
       }
-      if (!best) return;
+      if (!best) continue;
       const { plan, x0, y0, x1, y1, of } = best;
       const f = furnishWithRules(plan, i.rules, pieces, hash32(i.seed, k, 5921), undefined, undefined, of);
-      if (!f.pieces) return;
+      yield;
+      if (!f.pieces) continue;
       // The building's new letters as the complex's: by their look, a new one only for a look not met yet, the nearest colour past 255.
       const codeOf = (c: number): number => {
         if (c < g0.alphabet.length) return c;
@@ -146,7 +157,7 @@ export function furnishComplex(i: InteriorData, built: { grid: VoxelGrid; palett
         return x + x0 + (y + y0) * g0.X + z * g0.X * g0.Y;
       };
       for (const it of f.items ?? []) items.push({ ...it, box: [it.box[0] + x0, it.box[1] + y0, it.box[2], it.box[3] + x0, it.box[4] + y0, it.box[5]], ...(it.cells ? { cells: it.cells.map(move) } : {}) });
-    });
+    }
     if (!placed) return undefined;
     return { grid: { X: g0.X, Y: g0.Y, Z: g0.Z, cells, alphabet }, palette, voxels, pieces: placed, refused, items };
   } catch {

@@ -96,13 +96,14 @@ async function open(o: WorldOpen): Promise<void> {
     private: o.private === true,
     pace: o.pace,
     restore: o.restore,
+    places: o.places,
     grantCap: o.grantCap,
     server: o.server,
     // Its environment holds only what the server put there (`worldEnv`).
     platformFee: platformFeeOf(process.env),
     // The server made the folder: this process may write only this file and those beside it (its lock, its temporary one).
     ledger: o.ledgerFile ? new FileLedger(o.ledgerFile, { folderReady: true }) : undefined,
-    onBeat: (tick) => send({ t: 'vivo', tick }),
+    onBeat: (tick, places) => send({ t: 'vivo', tick, places }),
     // Beside the program: the only folder this process reads.
     wasmUri: fileURLToPath(new URL('./glue.wasm', import.meta.url)),
   });

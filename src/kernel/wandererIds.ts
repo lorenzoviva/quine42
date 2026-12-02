@@ -20,3 +20,30 @@ export function wandererOf(x: { name?: string; with?: string; wanderer?: string 
   const name = (x.name ?? x.with ?? '').trim().toLowerCase();
   return name === 'viandante' ? SOLO : undefined;
 }
+
+/** Where a wanderer stands in the world, as the state of play saves it (`WandererState.pos`). */
+export interface WandererPlace {
+  x: number;
+  y: number;
+}
+
+/** The most wanderers whose places a world tells the server at every beat (T650): far more than a world holds. */
+export const MAX_PLACES = 256;
+
+/**
+ * The places of the wanderers a world tells at every beat (T650), as whoever keeps them reads them: only valid ids and finite numbers, at
+ * most `MAX_PLACES`; anything else is left out. The world that starts again after a death gives them back to who comes in (`keepPlaces`).
+ */
+export function readPlaces(raw: unknown): Record<string, WandererPlace> {
+  const out: Record<string, WandererPlace> = {};
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+  let n = 0;
+  for (const [id, p] of Object.entries(raw as Record<string, unknown>)) {
+    if (n >= MAX_PLACES) break;
+    const x = (p as { x?: unknown } | null)?.x, y = (p as { y?: unknown } | null)?.y;
+    if (!validWandererId(id) || typeof x !== 'number' || typeof y !== 'number' || !Number.isFinite(x) || !Number.isFinite(y)) continue;
+    out[id] = { x, y };
+    n++;
+  }
+  return out;
+}
