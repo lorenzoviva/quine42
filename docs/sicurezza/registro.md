@@ -637,7 +637,7 @@ Modello di una voce:
 - Contromisura: un colpo (`world.vehicle_damage`, l'effetto `destroy`, `world.break_entity`) su un veicolo su cui sta, siede o al cui timone è un altro viandante è rifiutato in una partita di molti senza `pvp` (`mayHarmVehicle`, detto a chi agisce una volta ogni tanto); l'urto non colpisce mai. Il colpo è un numero finito, al più `MAX_BLOW` per chiamata, diviso per la robustezza del manifest (`toughness` entro `VEHICLE_LIMITS`), lo scafo sempre fra 0 e 100 (`hullAfter`, `saneVehicle`); uno specchio non colpisce. Il relitto lo fa solo il kernel (`wreckVehicle`): `wreck` fra i nomi protetti di `set`, `get` ne dà una copia; il modulo del relitto non è nel catalogo del Cartografo; non è solido (regola 10). Il salvataggio letto voce per voce (`readWrecks`, al più `MAX_WRECKS`, uno per veicolo, numeri finiti), il contenitore per origine come ogni contenitore, al più `MAX_WRECK_SLOTS`. Di un relitto esce solo `water`, `sink`, `left` (a mezzi secondi), letto dal client entro i limiti
 - Task: T444
 - Test: `tests/sicurezza/affondare.test.ts`, `tests/affondare.test.ts`
-- Esito: chiusa da T444 (ADR-0331), 02/12/2026, branch `task/T444`: le contromisure nascono con lo scafo. Non provato su una rete vera (i collegamenti finti dei test).
+- Esito: chiusa da T444 (ADR-0333), 02/12/2026, branch `task/T444`: le contromisure nascono con lo scafo. Non provato su una rete vera (i collegamenti finti dei test).
 
 ## Le prove dell'autore
 

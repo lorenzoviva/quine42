@@ -87,7 +87,7 @@
   viandante che agisce, il server porta, lo specchio mostra, i tasti col messaggio `keys`. `tests/motorino.test.ts` (la riparazione di una
   copia di `neapolis`, la sella, la guida, l'acqua che ferma le ruote), `tests/motorino-molti.test.ts` (Anna dal suo client, Bruno che non sale
   su una sella presa).
-- **Lo scafo, l'affondare e il relitto** (ADR-0331, T444, kernel 0.13.15; `src/kernel/wreck.ts`): **lo scafo** è `hull` (0-100) nel componente
+- **Lo scafo, l'affondare e il relitto** (ADR-0333, T444, kernel 0.13.15; `src/kernel/wreck.ts`): **lo scafo** è `hull` (0-100) nel componente
   `vehicle`, intero alla nascita, salvato quando non lo è; **un colpo** lo consuma: `world.vehicle_damage(id, amount)` (al più `MAX_BLOW` a
   chiamata, diviso per la robustezza; negativo ripara; dice a Lua quanto resta, `nil` se non è preso) e l'effetto `destroy` o
   `world.break_entity` su un veicolo (`breakEntity` → `damageVehicle` intero, qualunque robustezza); l'urto mai. Chi è a bordo sente «Lo scafo è

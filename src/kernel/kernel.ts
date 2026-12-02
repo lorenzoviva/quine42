@@ -1212,7 +1212,7 @@ export class Kernel {
       vehicle: (id) => this.vehicleView(id),
       vehicle_set: (id, thrust, steer, power, anchored, helm) => this.askVehicle(id, { thrust, steer, power, anchored, helm }),
       vehicle_of: (id) => this.vehicleUnder(id),
-      // A blow to a hull (T444, ADR-0331): what is left of it, or nil when it is not taken (no vehicle, a wanderer's without pvp).
+      // A blow to a hull (T444, ADR-0333): what is left of it, or nil when it is not taken (no vehicle, a wanderer's without pvp).
       vehicle_damage: (id, amount) => this.damageVehicle(id, amount),
       // Carried by (T511, ADR-0298): asked of the kernel, never written; the kernel carries and lets go.
       carry: (id, by, lx, ly, lz, yaw, leave) => this.carryAsked(id, by, lx, ly, lz, yaw, leave),
@@ -6743,7 +6743,7 @@ export class Kernel {
   /** Destroys an entity (never the player) and leaves its drops (and its container's contents) on the ground. */
   private breakEntity(id: Id): void {
     if (id === this.wandererEntity || !this.ecs.alive.has(id) || this.ecs.has(id, 'carpet')) return;
-    // A vehicle (T444, ADR-0331) is not taken away: its hull gives way and it leaves its wreck, if a blow may reach it.
+    // A vehicle (T444, ADR-0333) is not taken away: its hull gives way and it leaves its wreck, if a blow may reach it.
     if (this.vehicleOf(id)) return void this.damageVehicle(id, HULL, true);
     const m = this.modules.get(this.ecs.get(id, 'module')?.id)?.manifest;
     const p = this.ecs.get(id, 'pos');
@@ -10018,7 +10018,7 @@ export class Kernel {
     return true;
   }
 
-  // --- Hulls and wrecks (T444, ADR-0331) -----------------------------------------------------------------------------------------
+  // --- Hulls and wrecks (T444, ADR-0333) -----------------------------------------------------------------------------------------
 
   /** The wrecks of a save whose module is not here (T444): they wait in it, their containers by their origin. */
   private waitingWrecks: WreckRecord[] = [];
@@ -10074,7 +10074,7 @@ export class Kernel {
   }
 
   /**
-   * A vehicle whose hull is gone (T444, ADR-0331): whoever holds its helm lets it go and whoever rides it comes off, whoever is aboard hears it
+   * A vehicle whose hull is gone (T444, ADR-0333): whoever holds its helm lets it go and whoever rides it comes off, whoever is aboard hears it
    * and is in the water (or on the ground) where they stood, its deck gone from under them; what it carried (its hold, what lay on its deck) goes
    * into its wreck, which takes its place with its look and, on the water, goes down in `sink` seconds. Its origin stays consumed: no place
    * makes it again. Not in a mirror.

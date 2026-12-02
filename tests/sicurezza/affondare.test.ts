@@ -1,4 +1,4 @@
-// V-056 (T444, ADR-0331): the hull and the wreck. A blow to a vehicle (`world.vehicle_damage`, the effect `destroy` through `core.effects` and
+// V-056 (T444, ADR-0333): the hull and the wreck. A blow to a vehicle (`world.vehicle_damage`, the effect `destroy` through `core.effects` and
 // `world.break_entity`) reaches one another wanderer stands on, rides or steers only when the game says wanderers may harm one another
 // (`pvp`); Lua does not write a wreck (its sinking, the vehicle it was); a client gets of a wreck only whether it goes down, how long and how
 // much is left, and reads it without trusting it.

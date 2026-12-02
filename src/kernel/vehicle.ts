@@ -30,7 +30,7 @@ export const VEHICLE_LIMITS = {
   speed: [0.5, 8],
   accel: [0.2, 4],
   turn: [0.2, 2],
-  /** How sturdy its hull is (T444, ADR-0331): a blow takes off its damage divided by this; 1 a boat of planks, 4 one of iron. */
+  /** How sturdy its hull is (T444, ADR-0333): a blow takes off its damage divided by this; 1 a boat of planks, 4 one of iron. */
   toughness: [0.25, 4],
   /** How long it takes to go down once its hull gives way (T444), seconds: a raft at once, a galleon slowly. */
   sink: [2, 30],
@@ -60,7 +60,7 @@ export interface VehicleSpec {
    * Only on the water; in a world without wind nothing changes.
    */
   sail: number;
-  /** How sturdy its hull is (T444, ADR-0331): what a blow takes off its `hull` is divided by this, within `VEHICLE_LIMITS.toughness`. */
+  /** How sturdy its hull is (T444, ADR-0333): what a blow takes off its `hull` is divided by this, within `VEHICLE_LIMITS.toughness`. */
   toughness: number;
   /** How many seconds it takes to go down once its hull is at zero (T444), on the water; within `VEHICLE_LIMITS.sink`. */
   sink: number;
@@ -165,7 +165,7 @@ export interface VehicleState {
   /** A voyage under way (T449, ADR-0236): only a vehicle of the void, only the kernel writes it (`travelTo`). */
   transit?: Transit;
   /**
-   * What is left of its hull (T444, ADR-0331), 0…100: blows take it off (`world.vehicle_damage`, the effect `destroy`), never a bump; at 0
+   * What is left of its hull (T444, ADR-0333), 0…100: blows take it off (`world.vehicle_damage`, the effect `destroy`), never a bump; at 0
    * it goes down (on the water) or falls apart, and leaves a wreck. A damaged hull takes in water and makes less way (`hullPace`).
    */
   hull: number;

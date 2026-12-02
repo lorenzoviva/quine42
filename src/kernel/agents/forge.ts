@@ -116,7 +116,7 @@ export interface PhysicsSpec {
   vehicle_accel?: number;
   vehicle_turn?: number;
   draught?: string;
-  /** Of a vehicle (T444, ADR-0331): how sturdy its hull is (a blow takes off its damage divided by this) and how many seconds it takes to go down. */
+  /** Of a vehicle (T444, ADR-0333): how sturdy its hull is (a blow takes off its damage divided by this) and how many seconds it takes to go down. */
   vehicle_toughness?: number;
   vehicle_sink?: number;
   /** How much the world's wind carries it (T551, ADR-0294), 0-1: only a light, dry thing (a tumbleweed); 0 or nothing for the rest. */

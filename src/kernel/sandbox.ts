@@ -103,7 +103,7 @@ export interface Host {
   /** The vehicle whose deck an entity (a wanderer's body, a thing) stands on (T439), or undefined. */
   vehicle_of(id: number): number | undefined;
   /**
-   * A blow to a vehicle's hull (T444, ADR-0331): `amount` up to 100 divided by its toughness, negative mends it; at 0 it goes down and leaves
+   * A blow to a vehicle's hull (T444, ADR-0333): `amount` up to 100 divided by its toughness, negative mends it; at 0 it goes down and leaves
    * its wreck. What is left of the hull, or undefined: not a vehicle, not a number, one another wanderer is on in a game without pvp.
    */
   vehicle_damage(id: number, amount: unknown): number | undefined;

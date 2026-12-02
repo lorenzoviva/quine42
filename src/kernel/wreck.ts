@@ -1,4 +1,4 @@
-// The wreck (T444, ADR-0331, `docs/design/acqua-spazio.md` § 1.4): what is left of a vehicle whose hull is gone. On the water it goes down in
+// The wreck (T444, ADR-0333, `docs/design/acqua-spazio.md` § 1.4): what is left of a vehicle whose hull is gone. On the water it goes down in
 // a few seconds (the vehicle's `sink`) and lies under the surface, on the seabed where the world has one (reached by diving, T481), else just
 // under the surface with the tips of what stood highest out of the water; on land and in the void it stays where it fell apart. It is a thing
 // of the seed's module `object.wreck` wearing the look of the vehicle it was, not solid (rule 10: it never shuts a way), a container with what

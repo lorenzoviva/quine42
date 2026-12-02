@@ -1,4 +1,4 @@
-# ADR-0331 — Affondare e relitti: lo scafo che i colpi consumano, il relitto con la stiva (estende 0227, 0232)
+# ADR-0333 — Affondare e relitti: lo scafo che i colpi consumano, il relitto con la stiva (estende 0227, 0232)
 
 Data: 2026-12-02 · Stato: accettato (task T444 del backlog) · Riferimenti: `docs/design/acqua-spazio.md` § 1.4 e § 5, ADR-0224 (la fisica rimodellabile), ADR-0227 (il veicolo), ADR-0232 (il veicolo in molti), ADR-0259 e ADR-0323 (il fondale e l'immersione)
 
