@@ -1,4 +1,4 @@
-// Space in the Council and T437 physics primitives outside preset themes (T450, ADR-0331, docs/design/acqua-spazio.md § 2.9):
+// Space in the Council and T437 physics primitives outside preset themes (T450, ADR-0332, docs/design/acqua-spazio.md § 2.9):
 // the Space theme brings the void, stars, still artificial light, breath/oxygen, true relief and three planets; Genesis prompts
 // (VOID_BIBLE, VOID_TERRAINS, VOID_ENVIRONMENTS, planet naming in genesis.atlas, oxygen items) and chunk.plan (PlanContext.planet)
 // speak space while keeping rule 0 strict (no fourth-wall exceptions); role prompts, Council.context (natureSummary, paletteSummary),

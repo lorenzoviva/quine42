@@ -1,4 +1,4 @@
-# ADR-0331 — Lo spazio nel Concilio e le primitive fisiche fuori dai temi
+# ADR-0332 — Lo spazio nel Concilio e le primitive fisiche fuori dai temi
 
 Data: 2026-12-02 · Stato: accettato (task T450 del backlog, S6 di [`docs/design/acqua-spazio.md`](../design/acqua-spazio.md) § 2.9)
 · Riferimenti: ADR-0224 (la fisica rimodellabile e il nuoto ovunque), ADR-0233 (il vuoto, il cielo, il giorno), ADR-0234 (le astronavi e le
