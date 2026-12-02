@@ -3,7 +3,7 @@
 > La fotografia che l'orchestratore riscrive e che chi lo sostituisce legge per prima (`orchestra.md`, punto 7): sotto le 75 righe e i 10 000 caratteri, niente diario.
 > Gli eventi sono in [`orchestrazione.md`](orchestrazione.md).
 
-Aggiornato il 2/12/2026 05:12 CET, epoca 939 (claude). Crediti: vedi `stato`.
+Aggiornato il 2/12/2026 05:47 CET, epoca 940 (claude). Crediti: vedi `stato`.
 
 ## Stato attuale
 
@@ -18,10 +18,9 @@ Aggiornato il 2/12/2026 05:12 CET, epoca 939 (claude). Crediti: vedi `stato`.
 
 ## Pronti e priorità
 
-- **In corso:** `T651` su `claude` (browser). `T444` fatto (scafo, colpi, relitto `object.wreck`, BROWSER verificato) ma `integra` in conflitto con T450 (ADR-0331 e kernel 0.13.15 già presi): **`T652`** (p1, claude) lo integra con ADR-0333 e kernel 0.13.16.
+- **Da integrare:** `T444` → **`T652`** (p1, claude: ADR-0333, kernel 0.13.16); `T651` (case in miniatura, BROWSER verificato; `validateLayout` rifiuta edifici né casetta né Grande) → **`T653`** (p1, claude, dopo T652: ADR-0334, kernel 0.13.17; conflitto in `mock.ts`). La riparazione di neapolis senza chiamate è provata solo su copia (`lab/scripts/edifici-piccoli.ts --ripara`): da proporre all'autore dopo T653.
 - **Urgenti p1 su `claude` (pronti, partono al prossimo controllo, browser):**
   - `T650` (6 % high): SIGKILL del mondo di `neapolis` + ritorno al centro (autore: pochi minuti, entrato in case, ultimo crash su un tetto).
-  - `T651` (in corso): case in miniatura tornate in `neapolis` (viste in centro, chunk `(0,0)`).
 - **Coda successiva su `claude` (approvati):** `T369` (p9, modelli a pesi aperti + sicurezza), `T245g` → `T245h` → `T245i` (p90, mestieri/bivi/vite lunghe), `T266` (p90, rinomine).
 
 ## Attese dall'autore
@@ -42,5 +41,5 @@ Aggiornato il 2/12/2026 05:12 CET, epoca 939 (claude). Crediti: vedi `stato`.
 
 ## Ultime 2 epoche
 
+- **940 (claude):** `T651` finito, `integra` in conflitto (`mock.ts`) → creato `T653` (dopo T652).
 - **939 (claude):** `T444` finito, `integra` in conflitto → creato `T652`.
-- **938 (claude):** integrato `T450` (ADR-0331 → 0332); `astra` in fondo a `generazione`; partito `T651`.
