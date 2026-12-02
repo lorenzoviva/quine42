@@ -103,6 +103,11 @@ export interface Host {
   /** The vehicle whose deck an entity (a wanderer's body, a thing) stands on (T439), or undefined. */
   vehicle_of(id: number): number | undefined;
   /**
+   * A blow to a vehicle's hull (T444, ADR-0331): `amount` up to 100 divided by its toughness, negative mends it; at 0 it goes down and leaves
+   * its wreck. What is left of the hull, or undefined: not a vehicle, not a number, one another wanderer is on in a game without pvp.
+   */
+  vehicle_damage(id: number, amount: unknown): number | undefined;
+  /**
    * Carries `id` by `by` (T511, ADR-0298): at a point of its frame (`lx`, `ly` tiles from its middle, +y where it faces, within `CARRY_REACH`;
    * `lz` over its feet, within `CARRY_LIFT`; `yaw` its turn), each nil for where `id` is now; `leave` the words to get off a wanderer is given.
    * The kernel checks it all (no circle, no chain beyond `MAX_CHAIN`, a wanderer only by their own doing in a game of many, the place a body
@@ -472,6 +477,7 @@ function emptyHost(): Host {
     vehicle: () => undefined,
     vehicle_set: () => false,
     vehicle_of: () => undefined,
+    vehicle_damage: () => undefined,
     carry: () => false,
     release: () => false,
     carrier: () => undefined,

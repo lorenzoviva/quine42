@@ -36,7 +36,7 @@
 - **Non è di un luogo** (come `moved`, ADR-0168): `spawnModuleEntity` gli dà un'origine (`freshOrigin` se non ne ha), lo toglie al suo luogo
   (niente `chunk`) e mette l'origine in `consumed`; al più `MAX_VEHICLES` (32), oltre un veicolo di un luogo è una cosa del luogo e Lua non ne fa.
   Il salvataggio: `world/state.json → vehicles` (`vehiclesToSave`: modulo, origine, x, y, verso, ancora; `restoreVehicles` al caricamento, letto con
-  `readVehicles`; un modulo che non c'è aspetta nel salvataggio). La Genesi li toglie. Il carico non si salva ancora (la stiva, T444). Il catalogo del Concilio non offre i veicoli (`catalog`); quello del piano
+  `readVehicles`; un modulo che non c'è aspetta nel salvataggio). La Genesi li toglie. La stiva (il `container` del modulo) si salva per origine come ogni contenitore, e lo scafo quando non è intero (`hull`, T444); ciò che giace sul ponte no. Il catalogo del Concilio non offre i veicoli (`catalog`); quello del piano
   di un luogo sì, dove si muovono (`catalogFor`, T487, sotto).
 - **I veicoli del Concilio** (ADR-0244, T487, kernel 0.10.20): **ciò che sembra un veicolo si guida**, la sorella della regola 10. **Che cosa
 - **Un veicolo si disegna come ciò che è** (ADR-0290, T573, kernel 0.12.2): il «Gozzo tirato a secco» di `neapolis`, nato prima di T487 come cosa di classe `structure` e scolpito come una casa, aveva preso `vehicle` dalla riparazione tenendo la casa, e la rigenerazione a1 l'aveva riscolpito arredato: nella run 3 si guidava un palazzo. Un veicolo del Concilio indossa solo un modello della classe del suo mezzo (uno scritto a mano ciò che il suo autore gli dà; `vehicleWears`, `vehicleClassFor` in `src/kernel/vehicleclaim.ts`: sull'acqua `vessel`, il cui scafo lo Scultore delle navi controlla; su terra e nel vuoto mai `structure` né `building`): il kernel non gli fa indossare un modello di un'altra classe che la libreria ha sotto il suo id (`Kernel.wears` in `formFor` e nel ricarico del modello atteso), veste il generico della classe; il `ModelDirector` lo chiede di nuovo allo Scultore sotto lo stesso id con la classe del mezzo, e la rigenerazione dei modelli fa lo stesso (`Wearer.vehicle`, `requestOf`, `regeneratedEntry`, niente interno); la riparazione all'avvio dà la classe del mezzo a ogni veicolo del Concilio (`repairVehicleClaims → reclassed`, il commit «riparazione: si disegnano come mezzi …»), anche a una barca riparata ora col modello scolpito; la Fucina la scrive per ogni mezzo e il validatore dei moduli forgiati rifiuta un veicolo di un'altra classe. Il riuso non scambiava classi (`model.reuse` offre la stessa classe, `vessel` non è fra quelle che presta). Il censimento: `lab/scripts/veicoli-finti.ts -- <universo> --classi`; `tests/veicolo-classe.test.ts`.
@@ -87,7 +87,29 @@
   viandante che agisce, il server porta, lo specchio mostra, i tasti col messaggio `keys`. `tests/motorino.test.ts` (la riparazione di una
   copia di `neapolis`, la sella, la guida, l'acqua che ferma le ruote), `tests/motorino-molti.test.ts` (Anna dal suo client, Bruno che non sale
   su una sella presa).
-- **Lua** (V-045): `world.vehicle(id)` (una copia, con `aboard` e `helm` come corpi), `world.vehicle_set(id, t)` (`power` 0…1; `thrust` e `steer`
+- **Lo scafo, l'affondare e il relitto** (ADR-0331, T444, kernel 0.13.15; `src/kernel/wreck.ts`): **lo scafo** è `hull` (0-100) nel componente
+  `vehicle`, intero alla nascita, salvato quando non lo è; **un colpo** lo consuma: `world.vehicle_damage(id, amount)` (al più `MAX_BLOW` a
+  chiamata, diviso per la robustezza; negativo ripara; dice a Lua quanto resta, `nil` se non è preso) e l'effetto `destroy` o
+  `world.break_entity` su un veicolo (`breakEntity` → `damageVehicle` intero, qualunque robustezza); l'urto mai. Chi è a bordo sente «Lo scafo è
+  colpito e scricchiola.» (una volta ogni `BUMP_EVERY`). **I dati del Fisico** (ADR-0224): `vehicle.toughness` (0,25-4, 1) e `vehicle.sink`
+  (2-30 s, 6) entro `VEHICLE_LIMITS`, dalla Fucina (`vehicle_toughness`, `vehicle_sink`, `vehicleLine`, `vehicleFor`); **uno scafo
+  danneggiato imbarca acqua**: `hullPace` (da `LEAKING_PACE` 0,4 a 1) moltiplica la spinta di `vehicleStep`. **A zero** (`wreckVehicle`, mai in
+  uno specchio): il timone lasciato con «Lo scafo cede: la barca affonda.» (carro: «Il carro si sfascia.», capsula: «La capsula si spezza.»),
+  detto a chi è a bordo, chi è in sella scende; chi era sul ponte resta dov'è e, senza ponte, nuota. La stiva (riempita dal bottino se mai
+  aperta) e ciò che giaceva sul ponte (`thingsAboard` → `cargoOf`: un oggetto com'era, una cosa che si prende come sé stessa col suo
+  contenitore, di ogni altra il contenuto) vanno nel relitto (al più `MAX_WRECK_SLOTS`); il veicolo esce per sempre (origine consumata, tolto
+  dall'ormeggio; una capsula d'approdo la rifà `dockCapsules`). **Il relitto** (`spawnWreck`): il modulo del seme `object.wreck` («Relitto»,
+  contenitore, non solido, fuori dal catalogo del Cartografo), origine `wreck:<origine del veicolo>`, la forma del veicolo (`formFor` del suo
+  modulo e della sua origine, girata come andava), il componente `wreck {of, vessel, water, sink, left}` che solo il kernel scrive. Sull'acqua
+  va giù in `sink` secondi (`wreckTick`, `wreckHeight` in `restsAt`, più in fretta alla fine; il renderer lo inclina di `WRECK_LIST`): sul fondale
+  dove il mondo ne ha uno (`hasBedAt`, `below`, si raggiunge immergendosi, ADR-0323), altrimenti sotto la superficie con fuori le punte
+  (`sunk` + l'altezza della forma − `WRECK_SHOWS`), frugato nuotandoci sopra. A terra e nel vuoto resta dove si è sfasciato, inclinato. Il menu dice
+  «Fruga» (`apri`), senza le azioni del modello della nave (le vele sono andate con lei). Il salvataggio: `world/state.json → wrecks` (`wrecksToSave`, `restoreWrecks`, `readWrecks`, al più `MAX_WRECKS`), il
+  contenitore per origine; tornato giace già giù; senza il modulo la voce aspetta. **In molti** (V-056): un colpo su un veicolo su cui sta, siede
+  o governa un altro viandante solo con `pvp` (`mayHarmVehicle`; «Qualcuno è a bordo: lo scafo non si tocca.» a chi agisce); ai client del relitto
+  solo `water`, `sink`, `left` a mezzi secondi (`ENTITY_PARTS`, `shownWreck`), letti con `readWreckView` e portati avanti da `wreckTick` nello
+  specchio. `tests/affondare.test.ts`, `tests/sicurezza/affondare.test.ts`.
+- **Lua** (V-045): `world.vehicle(id)` (una copia, con `aboard` e `helm` come corpi e `hull`, T444), `world.vehicle_set(id, t)` (`power` 0…1; `thrust` e `steer`
   −1…1 solo senza timoniere; `anchored`; `helm` a un viandante sul ponte, in silenzio se non può, o `false`), `world.vehicle_of(id)`. La `pos` e
   il `vehicle` di un veicolo arrivano a Lua come copie, `vehicle` non si scrive né nasce da `ecs.spawn`. `mech.barca` di T183 è il vento sulla
   vela, senza sedile a mano.

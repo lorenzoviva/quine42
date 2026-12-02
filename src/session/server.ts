@@ -17,6 +17,7 @@ import { equippedItem, shownInventory } from '../kernel/inventory';
 import { wornItems } from '../kernel/wearing';
 import { isThing, PUT_DOWN, thingSeed } from '../kernel/moving';
 import { shownFitted } from '../kernel/fitted';
+import { shownWreck } from '../kernel/wreck';
 import { CLIMB_ACTION } from '../kernel/climb';
 import { DIVE_ACTION, DIVE_WORDS, diveGrain, SURFACE_ACTION } from '../kernel/dive';
 import { offDeck } from '../kernel/vehicle';
@@ -1282,7 +1283,7 @@ export class SessionServer {
     for (const name of ENTITY_PARTS) {
       if (!k.ecs.has(id, name)) continue;
       const v = k.ecs.get(id, name);
-      parts[name] = name === 'mind' ? {} : name === 'identity' ? { name: v?.name } : name === 'container' ? { size: v?.size } : name === 'fitted' ? shownFitted(v) : name === 'rune' ? shownRune(v) : v;
+      parts[name] = name === 'mind' ? {} : name === 'identity' ? { name: v?.name } : name === 'container' ? { size: v?.size } : name === 'fitted' ? shownFitted(v) : name === 'rune' ? shownRune(v) : name === 'wreck' ? shownWreck(v) : v;
     }
     // A building under way (T245e): of its structure only the stage, so every client sees it rise.
     const stage = k.ecs.get(id, 'structure')?.stage;

@@ -214,6 +214,10 @@ nel riferimento del veicolo. Un equipaggio di NPC è un task dopo questi.
 
 ### 1.4 Affondare (P7)
 
+> **Fatto (T444, ADR-0331)**: come qui sotto, con queste differenze: il colpo si divide per la robustezza del manifest (`toughness`) e l'affondare
+> dura `sink` secondi, dati del Fisico; uno scafo danneggiato fa meno strada; il relitto prende subito il posto del veicolo con il suo aspetto e
+> va giù lui; sul fondale (dove il mondo ne ha uno) si raggiunge immergendosi (T481), altrimenti nuotandoci sopra; a terra un carro si sfascia.
+
 - **Le persone** annegano (§ 1.1).
 - **I veicoli** hanno uno scafo (`hull`, 0-100) che cala con `world.vehicle_damage` (il cannone del reame di T278 trova finalmente un
   bersaglio) o con l'effetto `distruggi` su un veicolo. A zero affonda: la forma scende in pochi secondi, chi era a bordo nuota, la stiva

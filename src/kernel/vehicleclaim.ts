@@ -106,7 +106,7 @@ const within = (v: number, [lo, hi]: readonly [number, number]) => Math.round(Ma
  * The `vehicle` of a manifest the kernel writes (T487): the medium, the numbers the Physicist said within the kernel's limits (else the
  * medium's own), the draught only on the water (shallow if not said deep).
  */
-export function vehicleFor(medium: VehicleMedium, said: { speed?: unknown; accel?: unknown; turn?: unknown; draught?: unknown } = {}, name?: string): { medium: VehicleMedium; speed: number; accel: number; turn: number; draught?: Draught; sail?: number } {
+export function vehicleFor(medium: VehicleMedium, said: { speed?: unknown; accel?: unknown; turn?: unknown; draught?: unknown; toughness?: unknown; sink?: unknown } = {}, name?: string): { medium: VehicleMedium; speed: number; accel: number; turn: number; draught?: Draught; sail?: number; toughness?: number; sink?: number } {
   const d = MEDIUM_DEFAULTS[medium];
   const draught = medium === 'water' ? ((DRAUGHTS as readonly unknown[]).includes(said.draught) ? (said.draught as Draught) : 'shallow') : undefined;
   return {
@@ -115,6 +115,9 @@ export function vehicleFor(medium: VehicleMedium, said: { speed?: unknown; accel
     accel: within(num(said.accel) ? said.accel : d.accel, VEHICLE_LIMITS.accel),
     turn: within(num(said.turn) ? said.turn : d.turn, VEHICLE_LIMITS.turn),
     ...(draught ? { draught } : {}),
+    // How sturdy its hull is and how long it takes to go down (T444), only when the Physicist says it: what it does not say is the kernel's.
+    ...(num(said.toughness) ? { toughness: within(said.toughness, VEHICLE_LIMITS.toughness) } : {}),
+    ...(medium === 'water' && num(said.sink) ? { sink: within(said.sink, VEHICLE_LIMITS.sink) } : {}),
     // A sail (T484): what the name says goes by the wind takes a share of its way from it.
     ...(medium === 'water' && saysSail(name) ? { sail: SAIL } : {}),
   };

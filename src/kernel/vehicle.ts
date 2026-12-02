@@ -30,6 +30,10 @@ export const VEHICLE_LIMITS = {
   speed: [0.5, 8],
   accel: [0.2, 4],
   turn: [0.2, 2],
+  /** How sturdy its hull is (T444, ADR-0331): a blow takes off its damage divided by this; 1 a boat of planks, 4 one of iron. */
+  toughness: [0.25, 4],
+  /** How long it takes to go down once its hull gives way (T444), seconds: a raft at once, a galleon slowly. */
+  sink: [2, 30],
 } as const;
 
 /** The vehicles of a world (a save keeps no more): beyond, a place's vehicle stays a thing of its place, Lua's is not made. */
@@ -56,6 +60,10 @@ export interface VehicleSpec {
    * Only on the water; in a world without wind nothing changes.
    */
   sail: number;
+  /** How sturdy its hull is (T444, ADR-0331): what a blow takes off its `hull` is divided by this, within `VEHICLE_LIMITS.toughness`. */
+  toughness: number;
+  /** How many seconds it takes to go down once its hull is at zero (T444), on the water; within `VEHICLE_LIMITS.sink`. */
+  sink: number;
 }
 
 /** What a manifest writes of a vehicle (`vehicle`), as read: nothing of it is trusted. */
@@ -67,6 +75,8 @@ export interface VehicleSaid {
   draught?: unknown;
   air?: unknown;
   sail?: unknown;
+  toughness?: unknown;
+  sink?: unknown;
 }
 
 const finite = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
@@ -87,6 +97,8 @@ export function vehicleSpecOf(said: unknown): VehicleSpec | undefined {
     draught: isDraught(v.draught) ? v.draught : 'shallow',
     air: v.air === true || (v.air !== false && v.medium === 'void'),
     sail: v.medium === 'water' && finite(v.sail) ? within(v.sail, [0, 1]) : 0,
+    toughness: within(finite(v.toughness) ? v.toughness : 1, VEHICLE_LIMITS.toughness),
+    sink: within(finite(v.sink) ? v.sink : SINK_SECONDS, VEHICLE_LIMITS.sink),
   };
 }
 
@@ -96,7 +108,7 @@ export function vehicleSpecErrors(said: unknown): string[] {
   const v = said as VehicleSaid;
   const out: string[] = [];
   if (!isMedium(v.medium)) out.push(`vehicle.medium deve essere uno tra ${VEHICLE_MEDIA.join(', ')}`);
-  for (const k of ['speed', 'accel', 'turn'] as const) {
+  for (const k of ['speed', 'accel', 'turn', 'toughness', 'sink'] as const) {
     const n = v[k];
     const [lo, hi] = VEHICLE_LIMITS[k];
     if (n !== undefined && (!finite(n) || n < lo || n > hi)) out.push(`vehicle.${k} sta tra ${lo} e ${hi}`);
@@ -152,11 +164,16 @@ export interface VehicleState {
   bumped?: boolean;
   /** A voyage under way (T449, ADR-0236): only a vehicle of the void, only the kernel writes it (`travelTo`). */
   transit?: Transit;
+  /**
+   * What is left of its hull (T444, ADR-0331), 0…100: blows take it off (`world.vehicle_damage`, the effect `destroy`), never a bump; at 0
+   * it goes down (on the water) or falls apart, and leaves a wreck. A damaged hull takes in water and makes less way (`hullPace`).
+   */
+  hull: number;
 }
 
 /** A vehicle that comes into the world: still, at anchor, heading as its form faces. */
 export function newVehicle(heading: number): VehicleState {
-  return { heading: finite(heading) ? heading : 0, speed: 0, turn: 0, thrust: 0, steer: 0, power: 1, anchored: true };
+  return { heading: finite(heading) ? heading : 0, speed: 0, turn: 0, thrust: 0, steer: 0, power: 1, anchored: true, hull: HULL };
 }
 
 /** The state made sane in place (rule 7): what is not a number is nothing, what is out of range the nearest it may be. */
@@ -168,12 +185,40 @@ export function saneVehicle(v: Partial<VehicleState> & Record<string, unknown>, 
   v.steer = finite(v.steer) ? within(v.steer, [-1, 1]) : 0;
   v.power = finite(v.power) ? within(v.power, [0, 1]) : 1;
   v.anchored = v.anchored !== false;
+  v.hull = finite(v.hull) ? within(v.hull, [0, HULL]) : HULL;
   if (typeof v.helm !== 'string' || !v.helm) delete v.helm;
   if (v.bumped !== true) delete v.bumped;
   const tr = spec.medium === 'void' ? saneTransit(v.transit, bands) : undefined;
   if (tr) v.transit = Object.assign(v.transit as Transit, tr);
   else delete v.transit;
   return v as VehicleState;
+}
+
+/** A whole hull (T444): what a new vehicle has, what blows take off. */
+export const HULL = 100;
+/** How long a vehicle takes to go down if its manifest says nothing (T444), seconds. */
+export const SINK_SECONDS = 6;
+/** The most a single blow takes off (T444): a hull is never gone at the first touch of a module that asks too much. */
+export const MAX_BLOW = HULL;
+/** The share of its way a hull with nothing left would still make (T444): a damaged hull takes in water, a whole one makes all of it. */
+export const LEAKING_PACE = 0.4;
+
+/** The share of its way a hull makes (T444, the `push` of `vehicleStep`): all of it whole, `LEAKING_PACE` at the last of it. */
+export function hullPace(hull: number): number {
+  const h = finite(hull) ? within(hull, [0, HULL]) : HULL;
+  return LEAKING_PACE + ((1 - LEAKING_PACE) * h) / HULL;
+}
+
+/**
+ * What a blow leaves of a hull (T444): `amount` (what a module asks, at most `MAX_BLOW` either way) divided by the hull's toughness when it
+ * takes off, whole when it mends; never under 0 nor over a whole hull. What is not a number leaves it as it is.
+ */
+export function hullAfter(hull: number, amount: unknown, toughness: number): number {
+  const h = finite(hull) ? within(hull, [0, HULL]) : HULL;
+  if (!finite(amount) || amount === 0) return h;
+  const a = within(amount, [-MAX_BLOW, MAX_BLOW]);
+  const t = finite(toughness) && toughness > 0 ? toughness : 1;
+  return within(a > 0 ? h - a / t : h - a, [0, HULL]);
 }
 
 /** Astern a vehicle makes half its way. */
@@ -338,6 +383,8 @@ export interface VehicleRecord {
   heading: number;
   anchored: boolean;
   seed?: number;
+  /** What is left of its hull (T444), when it is not whole. */
+  hull?: number;
 }
 
 const MAX_ORIGIN = 160;
@@ -350,12 +397,12 @@ export function readVehicles(list: unknown): VehicleRecord[] {
   const seen = new Set<string>();
   for (const r of list.slice(0, MAX_VEHICLES * 2)) {
     if (!r || typeof r !== 'object') continue;
-    const { module, origin, x, y, heading, anchored, seed } = r as Record<string, unknown>;
+    const { module, origin, x, y, heading, anchored, seed, hull } = r as Record<string, unknown>;
     if (typeof module !== 'string' || !module || module.length > MAX_MODULE) continue;
     if (typeof origin !== 'string' || !origin || origin.length > MAX_ORIGIN || seen.has(origin)) continue;
     if (!finite(x) || !finite(y) || Math.abs(x) > 1e7 || Math.abs(y) > 1e7) continue;
     seen.add(origin);
-    out.push({ module, origin, x, y, heading: finite(heading) ? heading % (2 * Math.PI) : 0, anchored: anchored !== false, ...(Number.isInteger(seed) ? { seed: seed as number } : {}) });
+    out.push({ module, origin, x, y, heading: finite(heading) ? heading % (2 * Math.PI) : 0, anchored: anchored !== false, ...(Number.isInteger(seed) ? { seed: seed as number } : {}), ...(finite(hull) && hull < HULL ? { hull: Math.max(0, hull) } : {}) });
     if (out.length >= MAX_VEHICLES) break;
   }
   return out;
@@ -378,8 +425,11 @@ export const LEAVE_REACH = 3;
 export const BOARD_REACH = 2.5;
 
 /** What the menu and the world say of a vehicle, by what it moves on: a helm and an anchor on the water, the reins and a brake on land. */
-export const VEHICLE_WORDS: Record<VehicleMedium, { take: string; leave: string; anchor: string; weigh: string; over: string; board: string; took: string; left: string; seized: string; anchored: string; weighed: string; bumped: string; aground: string; taken: string; aboard: string; far: string; went: string; noRoom: string; pushed: string; boarded: string; noDeck: string }> = {
+export const VEHICLE_WORDS: Record<VehicleMedium, { hit: string; sank: string; spared: string; take: string; leave: string; anchor: string; weigh: string; over: string; board: string; took: string; left: string; seized: string; anchored: string; weighed: string; bumped: string; aground: string; taken: string; aboard: string; far: string; went: string; noRoom: string; pushed: string; boarded: string; noDeck: string }> = {
   water: {
+    hit: 'Lo scafo è colpito e scricchiola.',
+    sank: 'Lo scafo cede: la barca affonda.',
+    spared: 'Qualcuno è a bordo: lo scafo non si tocca.',
     take: 'Prendi il timone',
     leave: 'Lascia il timone',
     anchor: "Getta l'ancora",
@@ -403,6 +453,9 @@ export const VEHICLE_WORDS: Record<VehicleMedium, { take: string; leave: string;
     noDeck: 'Non c’è posto sul ponte.',
   },
   land: {
+    hit: 'Il carro è colpito e scricchiola.',
+    sank: 'Il carro si sfascia.',
+    spared: 'Qualcuno è sopra: il carro non si tocca.',
     take: 'Mettiti alla guida',
     leave: 'Lascia la guida',
     anchor: 'Tira il freno',
@@ -427,6 +480,9 @@ export const VEHICLE_WORDS: Record<VehicleMedium, { take: string; leave: string;
   },
   // The void (T448): a capsule's controls, its engines for an anchor; out of the hatch only onto a land.
   void: {
+    hit: 'La capsula è colpita e vibra.',
+    sank: 'La capsula si spezza.',
+    spared: 'Qualcuno è a bordo: la capsula non si tocca.',
     take: 'Prendi i comandi',
     leave: 'Lascia i comandi',
     anchor: 'Spegni i motori',
