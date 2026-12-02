@@ -3357,6 +3357,7 @@ la vista d'insieme e la conformità dei modelli; l'editor MJ è un ambiente dedi
 - Autore (19/11, D65): Far West `mesa` (sul generatore, `config.json → generazione`, multigiocatore, tetto 25 %); Pirati `thalassa` dopo T444; Spazio `astra` dopo T450.
 - Autore (2/12): si parte con la generazione dopo gli universi già in lista del generatore (neapolis, orichalcum, sidera, aurora), sull’abbonamento. `mesa` è già generato; restano `thalassa` (entra in `config.json → generazione` quando T444 è integrato) e `astra` (quando T450 è integrato), multigiocatore come `mesa`. La voce la aggiunge l’orchestratore, in fondo all’elenco.
 - Orchestratore (2/12, epoca 938): `T450` integrato, `astra` (`space`, multigiocatore) aggiunto in fondo a `config.json → generazione`; resta `thalassa` dopo `T444`.
+- Orchestratore (2/12, epoca 940): `T444` integrato (con `T652`), `thalassa` (`pirates`, multigiocatore) aggiunto in fondo a `config.json → generazione`, dopo `astra`.
 - Pipeline: claude · stima 2% · priorità 91
 - Step: 37
 - Contesto: in attesa come T184, per scelta dell'autore (03/11); servono anche le risposte di T153 (`docs/pipeline/domande/T153.md`): costo, abbonamenti, nomi.

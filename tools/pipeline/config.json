@@ -30,6 +30,11 @@
       "universo": "astra",
       "ambientazione": "space",
       "partita": "multigiocatore"
+    },
+    {
+      "universo": "thalassa",
+      "ambientazione": "pirates",
+      "partita": "multigiocatore"
     }
   ],
   "generatore": {

@@ -3,13 +3,13 @@
 > La fotografia che l'orchestratore riscrive e che chi lo sostituisce legge per prima (`orchestra.md`, punto 7): sotto le 75 righe e i 10 000 caratteri, niente diario.
 > Gli eventi sono in [`orchestrazione.md`](orchestrazione.md).
 
-Aggiornato il 2/12/2026 05:47 CET, epoca 940 (claude). Crediti: vedi `stato`.
+Aggiornato il 2/12/2026 06:14 CET, epoca 940 (claude). Crediti: vedi `stato`.
 
 ## Stato attuale
 
 - **Autonomia fino al 2/12 alle 13:00 CET** (autore a dormire, comunicato il 2/12 alle 03:02 CET): la pipeline procede in autonomia (modalità automatica) fino alle 13:00 CET.
 - **Orchestratore su `claude`** (epoca 937): 5h resettata alle 03:59 CET (prossimo reset 08:59 CET), settimana 41 % usata (reset 3/12 16:59 CET); `neon` 5h reset 08:03 CET, settimana 87 % (reset 9/12).
-- **Generatore (`claude`, abbonamento `api: false`):** genera `orichalcum` dalle 04:01 CET; poi `sidera` e `aurora` (`neapolis` finito), tutti con `--porta <nome>-012`; in fondo `astra` (spazio, multigiocatore, aggiunto il 2/12 dopo `T450`).
+- **Generatore (`claude`, abbonamento `api: false`):** genera `orichalcum` dalle 04:01 CET; poi `sidera` e `aurora` (`neapolis` finito), tutti con `--porta <nome>-012`; in fondo `astra` (spazio) e `thalassa` (pirati, aggiunto il 2/12 dopo `T444`), multigiocatore.
 - **Step 44 (MJ, complessi e sottosuolo):** A1, M, U (`T635`, ADR-0321), `T640` (reloadPlanned), `T644` (taglio complessi), `T646` (arredo complessi, ADR-0326), `T645`/`T647` (props a posteriori, ADR-0327, `COMPLEX_VERSION` 8) integrati. Resta la prova nel browser del sottosuolo; da proporre un task per il generico `structure` per `setting`.
 - **Terreno 3D e acqua (step 45):** C1-C10, `T604`, `T481` (immergersi, ADR-0323), `T483` (automa `flow`, ADR-0328, kernel **0.13.14**), `T485` (onde GPU, ADR-0329) integrati.
 - **Assistente editor (A1-A6):** catena chiusa con `T631` (2/12 02:02, prova pagata 0,67 $, sicurezza verde). Suite sul base verde salvo 2 rossi locali dell'autore (`forte-handmade`).
@@ -18,7 +18,7 @@ Aggiornato il 2/12/2026 05:47 CET, epoca 940 (claude). Crediti: vedi `stato`.
 
 ## Pronti e priorità
 
-- **Da integrare:** `T444` → **`T652`** (p1, claude: ADR-0333, kernel 0.13.16); `T651` (case in miniatura, BROWSER verificato; `validateLayout` rifiuta edifici né casetta né Grande) → **`T653`** (p1, claude, dopo T652: ADR-0334, kernel 0.13.17; conflitto in `mock.ts`). La riparazione di neapolis senza chiamate è provata solo su copia (`lab/scripts/edifici-piccoli.ts --ripara`): da proporre all'autore dopo T653.
+- **Integrati in epoca 940:** `T444` (scafo, colpi, relitto) con `T652` (ADR-0333, kernel 0.13.16; nave che affonda provata nel browser solo in T444). **Da integrare:** `T651` (case in miniatura, BROWSER verificato) → **`T653`** (p1, claude: ADR-0334, kernel 0.13.17; conflitto in `mock.ts`). Riparazione di neapolis senza chiamate provata solo su copia (`lab/scripts/edifici-piccoli.ts --ripara`): da proporre all'autore dopo T653.
 - **Urgenti p1 su `claude` (pronti, partono al prossimo controllo, browser):**
   - `T650` (6 % high): SIGKILL del mondo di `neapolis` + ritorno al centro (autore: pochi minuti, entrato in case, ultimo crash su un tetto).
 - **Coda successiva su `claude` (approvati):** `T369` (p9, modelli a pesi aperti + sicurezza), `T245g` → `T245h` → `T245i` (p90, mestieri/bivi/vite lunghe), `T266` (p90, rinomine).
@@ -33,7 +33,7 @@ Aggiornato il 2/12/2026 05:47 CET, epoca 940 (claude). Crediti: vedi `stato`.
 ## Regole attive
 
 - **Autonomia:** fino al **2/12 13:00 CET** (detto dall'autore il 2/12 alle 03:02 CET).
-- **Generazione:** sull'abbonamento (`api: false`, confermato 2/12 anche coi crediti API ricaricati); ordine `sidera` → `aurora` (e `orichalcum`) → poi `T185`: aggiungere `thalassa` (`pirates`, multigiocatore, in fondo) in `config.json → generazione` quando `T652` (cioè T444) è integrato (`astra` già aggiunto).
+- **Generazione:** sull'abbonamento (`api: false`, confermato 2/12 anche coi crediti API ricaricati); ordine `orichalcum` → `sidera` → `aurora` → `astra` → `thalassa` (T185, tutti in `config.json → generazione`).
 - **Tetti e modelli:** tetti fissi dell'autore (3 Claude, 2 `agy` con `neon` a 2); finestra 5h protetta dallo script (p0 la scavalca); nessun ripiego; `fable` sospeso; `neon` fuori dalla prova su `agy` per programmazione e kernel senza browser (fuori sicurezza principale, studi di architettura, MJ); `hydrogen`/`orchestrator` in prova senza browser.
 - **Qualità e disciplina:** sforzo alto (qualità prima del tempo); domande per intero in chat con raccomandazione; finestra 5h sempre con ora del reset; mai `git commit -a` nel base (mai committare file dell'autore).
 - **T641 (modalità manuale), promessa 1/12:** mai `modalita manuale` finché l'autore non riavvia la pipeline (il processo acceso ha il codice vecchio).
@@ -41,5 +41,5 @@ Aggiornato il 2/12/2026 05:47 CET, epoca 940 (claude). Crediti: vedi `stato`.
 
 ## Ultime 2 epoche
 
-- **940 (claude):** `T651` finito, `integra` in conflitto (`mock.ts`) → creato `T653` (dopo T652).
+- **940 (claude):** `T651` in conflitto → `T653`; integrati `T652` e `T444`; `thalassa` in fondo a `generazione`.
 - **939 (claude):** `T444` finito, `integra` in conflitto → creato `T652`.
