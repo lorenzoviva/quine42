@@ -30,6 +30,9 @@ col file. Il solo codice nuovo è lo script delle misure. **Nessun modello ha ge
    struttura (40 mila token di uscita, oltre il tetto di Opus); l'editor le mostra come un diff, l'utente le accetta pezzo per pezzo, si
    compila e si controlla prima di applicare, e «↶» le toglie (domanda 4).
 6. **La catena**: sei task (≈ 13 % in tutto, § 12), il primo la rotta del server con i suoi test di sicurezza.
+7. **La prova pagata** (§ 15, 0,67 $): tutte le sostituzioni proposte si applicano e compilano; Gemini va col ragionamento basso (al
+   predefinito pensava fino al tetto e la risposta arrivava tagliata) e la foto a risoluzione bassa sulla via diretta; l'uscita attesa è per
+   fornitore (Flash 600 token, Claude 1 500-2 500).
 
 ## 1. Che cosa chiede l'autore
 
@@ -140,10 +143,10 @@ Che cosa dicono:
 - **Un'immagine su Gemini costa sempre ≈ 1 080 token** (la risoluzione alta, predefinita), che sia un barile di 171 × 214 px o uno schermo
   di 1920 × 1080; a `MEDIA_RESOLUTION_LOW` ≈ 260, a `MEDIUM` ≈ 530. **Su Claude costa l'area** (circa larghezza × altezza / 750): 58 token il
   barile, 963 la fucina larga 849 px, 3 824 lo schermo del telefono. Per Claude conviene la foto stretta (fino a 384 px: la fucina a 285 × 288, 123 token); per
-  Gemini la risoluzione bassa basta a una foto 3/4 a cartone (tinte piatte, contorni), da provare nel task A6. La risoluzione si chiede solo
+  Gemini la risoluzione bassa basta a una foto 3/4 a cartone (tinte piatte, contorni), provato nel task A6 (§ 15: le stesse risposte). La risoluzione si chiede solo
   sulla via diretta di Google (`generationConfig.mediaResolution`); su OpenRouter non si sceglie: nessun endpoint di Gemini 3.8 Flash né di Claude 5.5 ha un parametro per
   la risoluzione delle immagini (letti il 30/11, A2), e l'immagine arriva a Google alla risoluzione predefinita (≈ 1 080 token); il conto su
-  OpenRouter non è provato con una chiamata (A6).
+  OpenRouter lo conferma la prova (§ 15).
 - **La foto batte i voxel in testo** in ogni caso misurato su Claude (58 contro 1 221 il barile, 963 contro 8 820 la fucina) e su Gemini dalla
   quercia in su; sul barile e sulla persona i voxel costano meno (740 e 949 contro ≈ 1 100), ma la foto a risoluzione bassa vince sempre. I voxel in testo servono quando la domanda è su posizioni esatte («perché a
   z = 12 c'è un buco?»): il pannello li offre come «dati esatti», non al posto della foto. Così è la regola dell'autore, «voxel se pesa
@@ -361,3 +364,57 @@ Token del solo allegato; Claude: Sonnet 5.5 e Haiku 5.5 contano uguale, Gemini 3
 | prompt | `prompts/agents/sculptor.md` | 12074 | 6338 | 3395 | — | — | 4631 |
 | prompt | `prompts/agents/sculptor/joiner.md` | 2415 | 1228 | 672 | — | — | 888 |
 | prompt | `prompts/agents/sculptor/architect.md` | 20842 | 11814 | 6296 | — | — | 8353 |
+
+## 15. La prova pagata (2/12/2026, T631)
+
+Tredici domande vere su tre modelli del seme (il barile, un mobile; la quercia, un albero; `struttura-fucina`, una struttura di 88 KB) e tre
+modelli dell'IA (Gemini 3.8 Flash, Sonnet 5.5, Opus 5.5), fatte come le fa l'editor e mandate coi corpi della rotta attraverso i varchi veri
+sulle chiavi dell'autore (la via B): `lab/scripts/assistente-prova.ts` (`--dry` dice solo le stime). Più una domanda dal pannello nel browser.
+**Speso in tutto 0,67 $** (0,56 la prima corsa, 0,10 la seconda delle domande di Gemini, 0,006 il browser), entro il tetto di 2 $.
+
+**La prima cosa che la prova ha trovato**: al ragionamento predefinito Gemini 3.8 Flash pensa ≈ 7 900 token su ogni domanda che chiede una
+modifica; il tetto della rotta (`ASSISTANT_MAX_TOKENS`, 8 192) conta anche i pensieri, così la risposta si fermava a ≈ 300 token, JSON tagliato:
+il pannello la mostrava come una spiegazione grezza, senza modifiche, a 0,036 $ (tre volte la stima). Con `thinkingLevel: low` (e
+`reasoning.effort: low` su OpenRouter, solo per Gemini) le stesse domande rispondono intere, con le sostituzioni, a 0,005-0,026 $.
+
+| # | Modello del seme | Modello · allegati | Token in / out | Costo | Stima del pannello | Sostituzioni | Pezzi che compilano | Il risultato |
+|---|---|---|---:|---:|---:|---|---:|---|
+| 1 | barile | Flash · codice, foto | 7 454 / 414 | 0,0071 $ | 0,0131 $ | 1 applicata | 2/2 | compila; più alto e il terzo cerchio |
+| 1b | barile | Flash · lo stesso, foto a risoluzione bassa | 6 633 / 450 | 0,0067 $ | 0,0131 $ | 1 applicata | 2/2 | compila; la stessa modifica |
+| 1c | barile | Flash · lo stesso, via OpenRouter | 7 668 / 437 | 0,0074 $ | 0,0131 $ | 1 applicata | 2/2 | compila; risponde in 5 s |
+| 2 | barile | Sonnet · codice, foto | 8 723 / 1 425 | 0,0352 $ | 0,0372 $ | 2 applicate | 2/2 | compila |
+| 3 | barile | Flash · codice, nodo, stato al passo 20 | 7 801 / 167 | 0,0065 $ | 0,0132 $ | — (spiegazione) | — | giusta: la riga, `on="W"`, le 218 celle |
+| 4 | quercia | Flash · codice, foto, stato alla fine | 10 725 / 609 | 0,0103 $ | 0,0150 $ | 3 applicate | 4/4 | compila |
+| 4b | quercia | Flash · lo stesso, risoluzione bassa | 9 915 / 498 | 0,0093 $ | 0,0150 $ | 1 applicata | 3/3 | compila; la stessa diagnosi |
+| 5 | quercia | Opus · codice, foto, stato alla fine | 12 609 / 1 646 | 0,0909 $ | 0,0876 $ | 3 applicate | 3/3 | compila; la diagnosi coi numeri dello stato (10 259 F su 30 220 V) |
+| 6 | quercia | Sonnet · codice, foto, la domanda di prima | 10 473 / 993 | 0,0346 $ | 0,0393 $ | 1 applicata | 1/1 | compila; due radici `T` |
+| 7 | barile rotto (`</sequenza>`) | Flash · codice, errore («Correggi») | 6 383 / 82 | 0,0051 $ | 0,0123 $ | 1 applicata | 1/1 | compila |
+| 8 | fucina | Flash · codice intero (88 KB), foto | 34 346 / 147 | 0,0263 $ | 0,0484 $ | 1 applicata | 1/1 | compila; `steps` del camino da 16 a 20 |
+| 8b | fucina | Flash · lo stesso, risoluzione bassa | 33 513 / 174 | 0,0258 $ | 0,0484 $ | 1 applicata | 1/1 | compila; la stessa |
+| 9 | fucina | Opus · nodo del passo, foto, stato al passo 20 | 16 339 / 889 | 0,0932 $ | 0,1438 $ | 1 applicata | 1/1 | compila; trova il camino senza il codice intero |
+| 10 | fucina | Sonnet · nodo, foto, stato al passo 20 | 16 335 / 3 755 | 0,0752 $ | 0,0719 $ | — (spiegazione) | — | l'ordine di costruzione, lunga |
+| B | barile (del laboratorio) | Flash dal pannello · codice, foto | — | 0,0055 $ | 0,0074 $ | 1 applicata | 1/1 | accettata, compilata, girata |
+
+Le righe di Gemini sono quelle col ragionamento basso (la seconda corsa); quelle col ragionamento predefinito sono nella prima corsa
+(`lab/out/assistente-prova.json`, non nel repository). «Pezzi che compilano»: ogni pezzo del diff compilato da solo sul testo di partenza,
+come il pannello (`validateMjx`, con la scatola della classe: la fucina non ha `size` sulla radice).
+
+Che cosa dicono:
+
+- **Le sostituzioni**: 15 su 15 si applicano (nessun `find` assente o ambiguo), tutti i 18 pezzi compilano, ogni testo finale compila; anche
+  Opus con la sola porzione (riga 9) ricostruisce il `find` esatto di una riga che non aveva. Nessuna risposta ha mandato il programma intero.
+- **Gemini a risoluzione bassa contro alta**: la foto costa 252-270 token invece di 1 073-1 089 (sulla via diretta, `mediaResolution`), e le
+  risposte dicono la stessa cosa (1b, 4b, 8b): le modifiche vengono dal codice, la foto conferma la forma. La risoluzione bassa diventa la
+  predefinita sulla via diretta (`ASSISTANT_MEDIA_RESOLUTION`). Su OpenRouter non si sceglie, e la prova lo conferma: 7 668 token d'ingresso
+  contro 7 454 della via diretta ad alta, la foto conta come a Google alla risoluzione predefinita (il resto è l'involucro della chat).
+- **Il costo vero contro la stima**: l'ingresso stimato è giusto su Flash per un modello piccolo (7 455 contro 7 454) e sta sopra del 44 %
+  sulla fucina (49 554 contro 34 346: il codice di una struttura ha il rapporto 2,9 del § 5, la stima usa 2,0, che resta un tetto); su Claude
+  da −6 % a +28 %. L'errore grande era l'**uscita**: Flash scrive 80-610 token, non 2 000; Claude 900-1 650 per le modifiche e fino a
+  3 750 per una spiegazione lunga. Le uscite attese diventano per fornitore (`EXPECTED_OUTPUT` in `lab/editor/assistantlogic.ts`): Flash 600,
+  Claude 1 500 e 2 500 per una struttura. Rifatte le stime con queste, il prezzo detto prima sta fra −15 % e +50 % del conto su ogni riga (prima fra −4 % e +140 % sulle righe
+  di Gemini): sopra c'è solo l'ingresso delle strutture (8, 9), che resta un tetto, sotto Opus che scrive più del previsto (5).
+- **I modelli**: Flash basta alle modifiche puntuali e costa da un quinto a un decimo di Sonnet; Opus e Sonnet ragionano meglio sui numeri dello
+  stato (5) e scrivono spiegazioni più lunghe; nel browser Flash ha messo il terzo cerchio «nell'aria» (`on="B"`), che sporge dal barile: una
+  modifica che compila non è per forza quella voluta, e il diff a pezzi serve a questo.
+- **Il tempo**: la via diretta di Google ha risposto in 30-110 s (anche col ragionamento basso), OpenRouter con lo stesso modello in 5 s, Claude
+  in 9-35 s. Da guardare in una prova futura; il pannello aspetta finché la rotta risponde.

@@ -15,7 +15,7 @@ import {
   WHOLE_PROGRAM_TOKENS,
   type AssistantRequest,
 } from '../src/mj/assistant';
-import { anthropicAssistantBody, answerText, assistantSystem, EDITOR_SECTION, geminiAssistantBody, openRouterAssistantBody, seedPromptsFrom } from '../server/assistant';
+import { ASSISTANT_MEDIA_RESOLUTION, ASSISTANT_THINKING, anthropicAssistantBody, answerText, assistantSystem, EDITOR_SECTION, geminiAssistantBody, openRouterAssistantBody, seedPromptsFrom } from '../server/assistant';
 import { SEED_ASSISTANT_PROMPTS } from '../server/assistantSeed';
 import { chatRequest } from '../server/openrouterProxy';
 import { messagesRequest } from '../server/anthropicProxy';
@@ -152,8 +152,11 @@ describe('i corpi delle tre porte', () => {
     expect(sent.response_format.json_schema.schema.required).toEqual(['say', 'edits', 'program']);
     expect(sent.messages[0]).toEqual({ role: 'system', content: system });
     expect(sent.messages[1].content[1].image_url.url).toBe(r.photo);
+    // T631: Gemini ragiona poco (al predefinito pensava fino al tetto e la risposta arrivava tagliata); Claude senza ragionamento.
+    expect(sent.reasoning).toEqual({ effort: ASSISTANT_THINKING, exclude: true });
     const opus = JSON.parse(openRouterAssistantBody({ ...r, model: 'claude-opus-5-5' }, system)!);
     expect(opus.messages[0].content[0].cache_control).toEqual({ type: 'ephemeral' });
+    expect(opus.reasoning).toBeUndefined();
     // Sonnet and Haiku are on OpenRouter's list since T627; a model that is not on it has no body.
     expect(JSON.parse(openRouterAssistantBody({ ...r, model: 'claude-sonnet-5-5' }, system)!).model).toBe('anthropic/claude-sonnet-5.5');
     expect(JSON.parse(openRouterAssistantBody({ ...r, model: 'claude-haiku-5-5' }, system)!).model).toBe('anthropic/claude-haiku-5.5');
@@ -171,6 +174,10 @@ describe('i corpi delle tre porte', () => {
     expect(g.systemInstruction.parts[0].text).toBe(system);
     expect(g.contents[0].parts[1].inlineData.mimeType).toBe('image/png');
     expect(g.generationConfig).toMatchObject({ responseMimeType: 'application/json', maxOutputTokens: ASSISTANT_MAX_TOKENS });
+    // T631: il ragionamento basso, e la foto a risoluzione bassa sulla via diretta (≈ 260 token invece di ≈ 1 080, le stesse risposte).
+    expect(g.generationConfig.thinkingConfig).toEqual({ thinkingLevel: ASSISTANT_THINKING });
+    expect(g.generationConfig.mediaResolution).toBe(ASSISTANT_MEDIA_RESOLUTION);
+    expect(JSON.parse(geminiAssistantBody({ ...r, photo: undefined }, system)).generationConfig.mediaResolution).toBeUndefined();
     const a = anthropicAssistantBody({ ...r, model: 'claude-sonnet-5-5' }, system);
     const made = messagesRequest(a);
     if ('error' in made) throw new Error(made.error);

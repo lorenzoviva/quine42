@@ -5,7 +5,7 @@
 
 - **Che cos'è**: nell'editor dei laboratori il giocatore fa una domanda su un programma MarkovJunior e allega ciò che sceglie (il programma o
   una parte, la foto 3/4, lo stato del debugger, i voxel, l'errore); un modello risponde con una spiegazione e con sostituzioni nel testo, che
-  il giocatore accetta o scarta. Oggi ci sono la rotta (T626, A1), gli allegati (T628, A3), il pannello (T629, A4) e il diff che applica le sostituzioni (T630, A5).
+  il giocatore accetta o scarta. Oggi ci sono la rotta (T626, A1), gli allegati (T628, A3), il pannello (T629, A4), il diff che applica le sostituzioni (T630, A5) e la prova pagata con le sue regolazioni (T631, A6; lo studio, § 15).
 - **La rotta** `POST /api/assistant` (`server/assistant.ts`: `assistantHandler` nel server di produzione, `assistantRoute` nel plugin di Vite):
   solo con l'interruttore `laboratori` (`site/beta.json`; spento, 404 anche ai sottopercorsi), poi `gate`, un account (senza account, da questa
   macchina, il viandante detto o `me`), solo POST e JSON; nel server di produzione fra le rotte pesanti (`HEAVY`). Un mondo non la chiama.
@@ -24,7 +24,9 @@
 - **Chi paga**: la **via A**, la sola in produzione, è la chiave di OpenRouter del giocatore (`OpenRouterGate.forward('chat', body, [who.id])`):
   mai la chiave del server, mai quella di un altro, e senza una chiave propria valida 402 con `link: true` prima di ogni chiamata; il corpo chiede
   la ritenzione zero (`provider.zdr`, che `chatRequest` conserva quando un corpo la chiede) e niente raccolta di dati; `max_tokens` 8 192
-  (`ASSISTANT_MAX_TOKENS`). La **via B**, solo nel plugin di Vite (`author`) e solo per chi è su questa macchina senza una chiave propria: Gemini
+  (`ASSISTANT_MAX_TOKENS`). Gemini ragiona poco (`ASSISTANT_THINKING`: `thinkingLevel` sulla via diretta, `reasoning.effort` su OpenRouter; al
+  predefinito pensava fino al tetto, che conta i pensieri, e la risposta arrivava tagliata, T631); Claude senza ragionamento. Sulla via diretta di
+  Google la foto va a risoluzione bassa (`ASSISTANT_MEDIA_RESOLUTION`, ≈ 260 token invece di ≈ 1 080, le stesse risposte); su OpenRouter non si sceglie. La **via B**, solo nel plugin di Vite (`author`) e solo per chi è su questa macchina senza una chiave propria: Gemini
   da `GeminiGate`, Claude da `AnthropicGate`, altrimenti OpenRouter con la chiave del server; ognuno col suo tetto al giorno. Tutti i modelli
   della rotta, Sonnet e Haiku compresi (T627), sono nell'elenco di OpenRouter; uno che non ci fosse risponderebbe 403 sulla via A.
 - **Il ritmo**: `ASSISTANT_PACE` per account (cinque, poi una ogni dieci secondi), oltre a `CALL_PACE` per chiave e al ritmo per indirizzo.
@@ -54,7 +56,7 @@
   (`checkedBoxes`). La porzione è la selezione o il nodo del passo; foto e voxel si fanno nel worker del debugger (il passo) o in
   `attachworker.ts` (la corsa sullo schermo), una volta per griglia e per lato. La stima (`estimateQuestion`): i token di `questionTokens`
   più il sistema che il server aggiunge (`SYSTEM_TOKENS`: il nucleo e la sezione dell'editor, poi il mestiere, l'Architetto per una struttura
-  che cresce a regole), una risposta attesa di 2 000 token (3 000 per una struttura) e al più `ASSISTANT_MAX_TOKENS`, ai prezzi di
+  che cresce a regole), una risposta attesa per fornitore (`EXPECTED_OUTPUT`, misurata nella prova pagata di T631: 600 token su Gemini, 1 500 su Claude e 2 500 per una struttura) e al più `ASSISTANT_MAX_TOKENS`, ai prezzi di
   `src/kernel/ai/prices.ts` alla data. La risposta (`readReply`, per tipo, mai un'eccezione): `say` in un `textContent`, le sostituzioni e
   il programma diventano il diff (sotto), il costo detto dal fornitore accanto alla stima (`costWords`); 402
   con `link` mostra il riquadro «Collega OpenRouter» di T364 (`openRouterBox`), che si mostra anche all'apertura se la chiave non c'è (da
