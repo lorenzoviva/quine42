@@ -3355,6 +3355,7 @@ la vista d'insieme e la conformità dei modelli; l'editor MJ è un ambiente dedi
 ### T185 · Generare gli universi spazio, pirati, cowboy — `in attesa` (dipende da T184, T153)
 - Orchestratore (19/11): il cowboy lo genera il generatore appena T184 è integrato: voce `{ universo: "mesa", ambientazione: "western", partita: "multigiocatore", tettoSettimana: 25 }` in `config.json → generazione` (nome scelto dall'orchestratore in autonomia; alternative per l'autore: `polvere`, `frontiera`, `sierra`, `canyon`). Proposte in latino e greco (stile di T153, epoca 547), da scegliere dall'autore prima della Genesi: cowboy `aridus`, `deserta`, `pulvis`, `occidens`; pirati `thalassa`, `pelagos`, `naufragium`, `aequor`; spazio `aether`, `kosmos`, `astra`, `vacuum`. I piani dei luoghi portano il nome dell'universo (ADR-0217): non si rinomina dopo, quindi il western parte sul generatore solo col nome scelto dall'autore. Pirati e spazio dopo i cambi del kernel che T432 propone.
 - Autore (19/11, D65): Far West `mesa` (sul generatore, `config.json → generazione`, multigiocatore, tetto 25 %); Pirati `thalassa` dopo T444; Spazio `astra` dopo T450.
+- Autore (2/12): si parte con la generazione dopo gli universi già in lista del generatore (neapolis, orichalcum, sidera, aurora), sull’abbonamento. `mesa` è già generato; restano `thalassa` (entra in `config.json → generazione` quando T444 è integrato) e `astra` (quando T450 è integrato), multigiocatore come `mesa`. La voce la aggiunge l’orchestratore, in fondo all’elenco.
 - Pipeline: claude · stima 2% · priorità 91
 - Step: 37
 - Contesto: in attesa come T184, per scelta dell'autore (03/11); servono anche le risposte di T153 (`docs/pipeline/domande/T153.md`): costo, abbonamenti, nomi.
@@ -4195,31 +4196,34 @@ L'autore: i modelli più cari non sono per forza i migliori (legge Opus 5.5 sopr
 - Browser: sì, due schede con `?viandante=`.
 - Quando è fatto: commit su `task/T245f`; ADR se serve. Sicurezza: scrivi l'esito, tocca il server.
 
-### T245g · Il Narratore scrive mestieri e imprese — `in attesa` (dipende da T245c, T245d, T327)
-- Pipeline: claude · stima 10% · approvato · priorità 90
+### T245g · Il Narratore scrive mestieri e imprese — `da fare` (dipende da T245c, T245d, T327)
+- Pipeline: claude · sforzo high · stima 10% · approvato · priorità 90
 - Step: 39
+- Autore (2/12): si fa ora, senza aspettare la Fase III (le fasi successive sono già in parte integrate), in coda dopo i task già in lista. Ricontrolla il progetto di `docs/design/comportamento-npc.md` contro il codice di oggi: il comportamento vive dietro `src/kernel/npc/` (facciata `Npc`/`NpcHost`, ADR-0166), le decisioni chiuse passano da Jev (`Council.decide`, ADR-0157), il kernel è oltre 0.13; ciò che il progetto dava per kernel 0.9.0 sale di versione come dice ADR-0136. Le chiamate vere per misurare i costi vanno sui crediti API di Anthropic (via diretta, ADR-0291), mai su Gemini.
 - Contesto: Nasce da T245 (`dossier T245`): progetto in `docs/design/comportamento-npc.md`, sezione 7. Fase 1.0.0 (D8): non parte prima della Fase III. Vincolo dell'autore (06/11): dentro il confine dell'NPC della sezione 10 (T326, T327), niente comportamento NPC in moduli nuovi fuori di lì; vale anche per T245h e T245i.
 - Cosa fare: `job.program` con `JobDirector` e validatore, `impresa.plan` dalle trame e dal Referente, effetto `impresa`, `CENSUS`, mock, registro; i costi misurati su un universo.
 - Test: Suite intera e typecheck con i loro turni.
-- Browser: da decidere quando riparte.
+- Browser: non serve; i costi misurati su una copia di un universo con chiamate vere, scritti nell’esito.
 - Quando è fatto: commit su `task/T245g`; Sicurezza: scrivi l'esito.
 
-### T245h · I bivi degli NPC — `in attesa` (dipende da T245g)
-- Pipeline: claude · stima 10% · approvato · priorità 90
+### T245h · I bivi degli NPC — `da fare` (dipende da T245g)
+- Pipeline: claude · sforzo high · stima 10% · approvato · priorità 90
 - Step: 39
+- Autore (2/12): si fa ora, senza aspettare la Fase III (le fasi successive sono già in parte integrate), in coda dopo i task già in lista. Ricontrolla il progetto di `docs/design/comportamento-npc.md` contro il codice di oggi: il comportamento vive dietro `src/kernel/npc/` (facciata `Npc`/`NpcHost`, ADR-0166), le decisioni chiuse passano da Jev (`Council.decide`, ADR-0157), il kernel è oltre 0.13; ciò che il progetto dava per kernel 0.9.0 sale di versione come dice ADR-0136. Le chiamate vere per misurare i costi vanno sui crediti API di Anthropic (via diretta, ADR-0291), mai su Gemini.
 - Contesto: Nasce da T245 (`dossier T245`): progetto in `docs/design/comportamento-npc.md`, sezione 2. Fase 1.0.0 (D8): non parte prima della Fase III.
 - Cosa fare: `npc.decide` con l'Attore o il Narratore, opzioni chiuse, ritmo, chi paga; tratti e opinioni in `people.json` e nella scheda; a grado 0 il seme.
 - Test: Suite intera e typecheck con i loro turni.
-- Browser: da decidere quando riparte.
+- Browser: sì — un NPC che davanti a un bivio sceglie e lo si vede fare; screenshot.
 - Quando è fatto: commit su `task/T245h`; Sicurezza: scrivi l'esito.
 
-### T245i · Vite lunghe — `in attesa` (dipende da T245h)
-- Pipeline: claude · stima 10% · approvato · priorità 90
+### T245i · Vite lunghe — `da fare` (dipende da T245h)
+- Pipeline: claude · sforzo high · stima 10% · approvato · priorità 90
 - Step: 39
+- Autore (2/12): si fa ora, senza aspettare la Fase III (le fasi successive sono già in parte integrate), in coda dopo i task già in lista. Ricontrolla il progetto di `docs/design/comportamento-npc.md` contro il codice di oggi: il comportamento vive dietro `src/kernel/npc/` (facciata `Npc`/`NpcHost`, ADR-0166), le decisioni chiuse passano da Jev (`Council.decide`, ADR-0157), il kernel è oltre 0.13; ciò che il progetto dava per kernel 0.9.0 sale di versione come dice ADR-0136. Le chiamate vere per misurare i costi vanno sui crediti API di Anthropic (via diretta, ADR-0291), mai su Gemini.
 - Contesto: Nasce da T245 (`dossier T245`): progetto in `docs/design/comportamento-npc.md`, sezione 8. Fase 1.0.0 (D8): non parte prima della Fase III.
 - Cosa fare: cronaca per righe, `npc.reflect`, `npc.life` con il calendario (nozze, nascite, traslochi, cambio mestiere, morte naturale), vicinato e colleghi derivati dal grafo; un universo di prova fatto invecchiare 90 giorni di mondo.
 - Test: Suite intera e typecheck con i loro turni.
-- Browser: da decidere quando riparte.
+- Browser: sì — l’universo invecchiato: una nozza, un trasloco o un cambio di mestiere visti nel mondo; screenshot.
 - Quando è fatto: commit su `task/T245i`; Sicurezza: scrivi l'esito.
 
 ### T264 · `?dev&teleport` ignora lo scostamento salvato — `fatto` (`c007831`)
@@ -4239,10 +4243,23 @@ L'autore: i modelli più cari non sono per forza i migliori (legge Opus 5.5 sopr
 - Browser: non serve.
 - Quando è fatto: commit su `task/T265`; ADR che aggiorna ADR-0122, regola 6. Sicurezza: scrivi l'esito, tocca token e scritture sull'universo.
 
-### T266 · Un'altra tornata di rinomine — `in attesa`
-- Pipeline: claude · stima 5% · priorità 90
-- Contesto: decisione dell'autore del 04/11 (D14): sì, verso la fine della Fase I. I nomi sono dell'autore: quando riparte, l'orchestratore gli chiede quali righe nuove aggiungere al glossario (ADR-0117); il task poi le esegue.
-- Cosa fare: i nomi rimasti, per riga. R4: `SessionClient.places`, `Client.places`, `ThinClient.places()`, `ShowcaseEntry.place`, `graphCache.places`, `PLACE_PHASES`, `PLACES_PER_MINUTE`, `Kernel.miniature`, `tests/places.test.ts`. R7: `stepTornio`, `openTornio`, `TORNIO_AT`, `CoronaView.tornio`, `Studio.tornio`, `Kernel.plinto()`, `updatePlinto`, che convivono con `lathe`. R8: «ledger» in locali e commenti di consumi e carte, omonimo dei saldi. R9: «ground floor» nei commenti. R10: i campi `cell` di `Placements` e `HoverInfo`, `Building.cells`, `Cell`/`cells`/`cell()` di `water.ts`, `Overlay.cell`, i locali `cells`. R11: il campo `layouts` di `environmentsFor` e `designLayouts`, `validateLayout`, `checkLayout`, `LayoutCheck`. R12: `tiles` e `tile` del risultato di `cartography.ts`, `VOID_TILE`. R13: «universe/world/server/session of many» nei commenti. R14: «qualche chunk» in `CLAUDE.md:19`. R15, per scelta: l'ancora `#reami`, `quine:sito:reame` in `localStorage`, `realm-card` in `docs/design/sito/`. R16: il locale `person` di `src/ui/chat.ts`, `persona` di `src/render/entities.ts:156`, testi e `tab-persone` di `site/index.html`, il testo di `tools/sicurezza/catalogo.mjs:614`. R17: i locali `partita` di `server/access.ts:100,140`, `tests/partita.test.ts`, `ProvaTaglia` e `taglieDiProva` di `lab/banco/varianza.ts`. I numeri di riga sono del 04/11: ricontrollali.
+### T266 · Un'altra tornata di rinomine — `da fare`
+- Pipeline: claude · sforzo medium · stima 5% · approvato · priorità 90
+- Autore (2/12): si fa ora, in coda dopo i task già in lista (era previsto prima della closed beta). Riferimenti ricontrollati dall'orchestratore il 2/12 sul branch `3d`: righe e nomi qui sotto sono di quel giorno, ricontrollali comunque al lancio. I nomi d'arrivo segnati «?» li ha dedotti l'orchestratore: se la riga del glossario (ADR-0117) non li dice, il task li sceglie e li scrive nel glossario. Niente che sia su disco, sul filo o visibile a Lua senza migrazione; chi tocca `src/kernel/` sale di `Z` (ADR-0136).
+- Contesto: decisione dell'autore del 04/11 (D14). Le righe R sono in `docs/glossario.md`.
+- Cosa fare, per riga:
+  - R4 (luogo = chunk): `SessionClient.places` (`src/session/client.ts:59`), `Client.places` (`src/session/server.ts:252`), `ThinClient.places()` privato (`src/session/thin.ts:472`), `ShowcaseEntry.place` (`src/kernel/kernel.ts:387`, letto in `src/render/corona3d.ts:1249`), `graphCache.places` (`kernel.ts:694`), `PLACE_PHASES` → `CHUNK_PHASES`? (`kernel.ts:436`, `corona3d.ts`, `src/ui/studio.ts:5`), `PLACES_PER_MINUTE` → `CHUNKS_PER_MINUTE`? (`kernel.ts:872`; il campo `placesPerMinute` resta fermo), `Kernel.miniature()` → `chunkMiniature()`? (`kernel.ts:4619`), `tests/places.test.ts` → `chunks.test.ts`. Nuovi dal 04/11: `Kernel.plannedPlaces()` (`kernel.ts:2627`, `regenerate.ts`), i locali `places` di `kernel.ts:11477`, `regenerate.ts:542,649`, `ui/studio.ts:290`, `server/campaignSite.ts:109`; `PlaceMask` di `src/render/ripplefield.ts:94` da valutare.
+  - R7 (tornio/plinto = lathe/plinth): `TORNIO_AT` (`src/kernel/corona.ts:92`, `tests/lathe.test.ts`), `stepTornio` (`kernel.ts:14195`, `studio.ts:781`), `openTornio` (`kernel.ts:14207`), `CoronaView.tornio` (`src/render/coronaview.ts:65`), `Studio.tornio()` (`studio.ts:776`), `Kernel.plinto()` (`kernel.ts:14279`), `updatePlinto` (`kernel.ts:14234`); in più il campo `Building.plinto` (`corona.ts:275,784`), l'evento `'ui:tornio'` e `tests/plinto.test.ts`. Ferma la chiave `tornio` di `internalNames.ts`.
+  - R8 («ledger» dei consumi e delle carte, omonimo dei saldi): il locale `ledger` di `src/kernel/cards.ts:219`; nei commenti di `src/kernel/ai/*`, `coefficients.ts`, `screens.ts`, `reuse.ts`, `repo.ts`, `clone.ts`, `deferred.ts`, `council.ts`, `ui/profile.ts`, la metà non di saldi di `kernel.ts`, `tests/subscription.test.ts` e gli script di `lab/scripts/` e `lab/banco/jev/`. Restano i saldi (`credits.ts`, `server/ledger.ts`, `wallet.ts`, `stripe.ts`, `tools/abbonamenti`, `tests/sicurezza/saldi`).
+  - R9 («ground floor» nei commenti): circa 60 in `src/` (forms, corona, interior, kernel, mesh, check, sculptor anche nel prompt, complexunder, complex e altri) e circa 35 in `tests/`; in `lab/` solo gli script, non i dati e le risposte del banco, che sono storia.
+  - R10 (cell = tile): `Placements.cell` (`kernel.ts:409`), `HoverInfo.cell` (`kernel.ts:327`), `Building.cells` (`corona.ts:259`), `Cell`/`cells`/`cell()` di `src/kernel/water.ts:48,80,103`, `Overlay.cell()` (`src/render/overlay.ts:46`), i locali `cells` che sono caselle (`corona.ts:597`, `kernel.ts:4000,6502`, `islands.ts:142`); restano le celle di voxel e degli automi.
+  - R11 (layout = ambiente): il campo `layouts` di `environmentsFor` (`kernel.ts:3728`), `designLayouts` (`src/kernel/agents/cartography.ts:469`, `genesis.ts`), `validateLayout` (`src/kernel/validator.ts:617`, `kernel.ts`, `regenerate.ts:429`, test e `lab/`), `checkLayout` e `LayoutCheck` (`genesis.ts:374`).
+  - R12 (tile = terreno): `EnvironmentDraft.tiles`/`tile` (`cartography.ts:581`, letto in `kernel.ts:3864`), `VOID_TILE` → `VOID_TERRAIN` (`kernel.ts:531`).
+  - R13 («universe/world/server/session of many» → multiplayer, nei commenti): circa 18 in `server/` (proxy dei modelli, campaign, generation, worldHost…), 25 in `src/` (kernel.ts 8), 3 in `site/`, una ventina in `tests/`, 3 in `tools/sicurezza/`; anche «game of many», riga già chiusa e tornata (`kernel.ts:12857,12909,12937`, `ui/profile.ts:163`, `server/wallet.ts:71`).
+  - R14: «qualche chunk» in `CLAUDE.md:20`.
+  - R15, per scelta: `#reami` (`site/index.html:124` e gli `href` di laboratori, notizie, pagamenti, profilo, sessioni), `quine:sito:reame` (`UNIVERSE_KEY` di `site/launcher-core.ts:8`: chi l'ha già salvato lo perde, leggi anche la chiave vecchia), `realm-card` in `docs/design/sito/sessioni.html` e `README.md:64`.
+  - R16 (persona = individuo): il locale `person` di `src/ui/chat.ts:109`, `persona` di `src/render/entities.ts:287`, i testi e `tab-persone`/`panel-persone` di `site/index.html:59,177,219-223`, il testo di `tools/sicurezza/catalogo.mjs:614`.
+  - R17: `tests/partita.test.ts` e il parametro `partita` di `bootWith` (:31); `taglieDiProva` e `ProvaTaglia` di `lab/banco/varianza.ts:236,249` e `lab/tests/banco.test.ts:16,351`. I locali `partita` di `server/access.ts` sono già `game` (restano due commenti sul campo del contratto 0.3, fermo).
 - Test: Suite intera e typecheck con i loro turni.
 - Browser: non serve, salvo righe che toccano ciò che si vede.
 - Quando è fatto: commit su `task/T266`; Sicurezza: nessuna superficie nuova.
@@ -6056,7 +6073,8 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Step: 37
 - Contesto e cosa fare: § 1.4 dello studio; galleggiamento e affondamento come grandezze che il Fisico rimodella (T437).
 - Browser: sì — una nave che affonda e il relitto; screenshot.
-- Quando è fatto: commit su `task/T444`; suite e typecheck verdi. Dopo questo si genera `thalassa` (T185).
+- Quando è fatto: commit su `task/T444`; suite e typecheck verdi. Fatto questo, il generatore genera `thalassa` (T185).
+- Orchestratore (2/12): era fermo perché la frase di prima sulla generazione si leggeva come una dipendenza da `thalassa`; riscritta.
 
 ### T445 · S1 · Il vuoto, il cielo, il giorno — `fatto` (`1f189a2c`) (dipende da T437, T441)
 - Pipeline: claude · sforzo high · stima 4% · approvato · browser · priorità 6
@@ -6112,7 +6130,7 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 ### T450 · S6 · Lo spazio nel Concilio — `da fare` (dipende da T445, T446, T447)
 - Pipeline: claude · sforzo high · stima 3% · approvato · priorità 6
 - Step: 37
-- Contesto e cosa fare: § 2.9 dello studio; prompt e schemi perché il Concilio (il Fisico per primo) usi le primitive di T437 anche fuori dai temi. Dopo questo si genera `astra` (T185).
+- Contesto e cosa fare: § 2.9 dello studio; prompt e schemi perché il Concilio (il Fisico per primo) usi le primitive di T437 anche fuori dai temi. Fatto questo, il generatore genera `astra` (T185) (2/12: la frase di prima si leggeva come una dipendenza dalla generazione e lo bloccava).
 - Quando è fatto: commit su `task/T450`; suite e typecheck verdi.
 
 ### T451 · P8 · Il mare a schermo — `fatto` (`09f8f5f2`) (dipende da T439)
