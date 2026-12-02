@@ -12,6 +12,7 @@ import type { Account, Verifier } from './account';
 import type { ClientMsg, ServerLink, ServerMsg } from './protocol';
 import { WORLD_CALLS, type FromWorld, type GeminiAnswer, type GeminiCall, type ToWorld, type WorldOpen } from './worldwire';
 import { PAID_BY_HEADER, PAYERS_HEADER } from '../kernel/ai/openrouter';
+import { TASK_HEADER, TASK_ROUTE_RE } from '../kernel/ai/compatible';
 import { validWandererId } from '../kernel/wandererIds';
 
 /** A client's link at this end of the channel. */
@@ -43,7 +44,8 @@ function ask<T>(op: 'gemini' | 'verify' | 'typesafe' | 'openrouter' | 'anthropic
 const overChannel = (op: 'gemini' | 'typesafe' | 'openrouter' | 'anthropic') => (async (input: RequestInfo | URL, init?: RequestInit) => {
   const headers = init?.headers as Record<string, string> | undefined;
   const payers = op === 'openrouter' ? payersIn(headers?.[PAYERS_HEADER]) : [];
-  const call: GeminiCall = { url: String(input), method: init?.method, body: typeof init?.body === 'string' ? init.body : undefined, ...(payers.length ? { payers } : {}) };
+  const task = op === 'openrouter' ? headers?.[TASK_HEADER] : undefined;
+  const call: GeminiCall = { url: String(input), method: init?.method, body: typeof init?.body === 'string' ? init.body : undefined, ...(payers.length ? { payers } : {}), ...(typeof task === 'string' && TASK_ROUTE_RE.test(task) ? { task } : {}) };
   const answer = ask<GeminiAnswer>(op, [call]);
   const signal = init?.signal;
   // Who gave up does not wait; what was already sent may be paid, as with any request.

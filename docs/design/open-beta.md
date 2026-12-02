@@ -258,7 +258,9 @@ OpenRouter parla il formato di OpenAI, e così vLLM su RunPod (un worker pronto,
 0,20 e 0,52 $ l'ora secondo gli aggregatori, a mercato). Lo stesso adattatore di OpenRouter serve quindi anche un endpoint compatibile:
 ma **l'indirizzo lo dice solo l'ambiente del server** (`QUINE_MODELLI_URL`), mai `universe.json` né un client, altrimenti chiunque fa fare al
 server richieste dove vuole. Due limiti: la qualità di un modello a pesi aperti sui compiti del Concilio non è misurata (lo Scultore e gli
-schemi sono i più esigenti), e una GPU accesa costa anche quando nessuno gioca. Un task a parte, dopo, con un banco come quello di Jev.
+schemi sono i più esigenti), e una GPU accesa costa anche quando nessuno gioca. Un task a parte, dopo, con un banco come quello di Jev
+(fatto, T369, ADR-0335: l'endpoint dai soli `QUINE_MODELLI_*` dell'ambiente, i compiti retti misurati prima sui modelli aperti che OpenRouter
+serve, in [`modelli-aperti.md`](modelli-aperti.md)).
 
 ---
 
@@ -339,7 +341,7 @@ In ordine; la stima è nella scala della pipeline (percentuale della settimana).
 | 7 | **Il pacchetto e la guida del self-hosting**: `Dockerfile`, `docker-compose.yml` con `cloudflared` facoltativo, `.env.example`, l'immagine con l'etichetta del kernel, la guida (VM o VPS, Railway, Fly, PC di casa), il backup | 4 % | 1, 3, 6 | un mondo di molti in un container locale e uno dietro un tunnel, giocati da due browser |
 | 8 | **T45f riscritto**: il server ufficiale su una VM di Compute Engine con il pacchetto del 7, il Secret Manager, il disco persistente | 6 % (la stima di T45f) | 7, le risposte di `domande/T45f.md` | come T45f |
 | 9 | **«Come usiamo l'IA»** con OpenRouter, chi paga e dove va il testo (è già nella lista del piano di lancio) | 1 % | 3 | la pagina nel sito |
-| 10 | (dopo) **Un endpoint compatibile per modelli locali** su RunPod o Vast.ai, solo dall'ambiente, con un banco della qualità sui compiti del Concilio | 4 % | 2 | il banco dice quali compiti un modello aperto regge |
+| 10 | (dopo) **Un endpoint compatibile per modelli locali** su RunPod o Vast.ai, solo dall'ambiente, con un banco della qualità sui compiti del Concilio (fatto, T369, ADR-0335: V-057; il banco passa per OpenRouter coi modelli aperti, [`modelli-aperti.md`](modelli-aperti.md)) | 4 % | 2 | il banco dice quali compiti un modello aperto regge |
 
 Totale dei primi nove: circa 32 % di una settimana, più la verifica nel browser di 4 e 7.
 

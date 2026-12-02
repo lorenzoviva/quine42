@@ -15,6 +15,7 @@
 import { BudgetError, emptyUsage, Semaphore, type AiModels, type Limits, type Schema, type TextCall, type Thinking } from './models';
 import type { CallRecord } from './usage';
 import { JEV_MAX_BODY, JEV_MAX_QUESTIONS, JEV_MODEL, jevBody, readJevAnswers, type DecisionCall, type DecisionModels, type Decisions, type JevModel } from './decisions';
+import { compatibleModelOf, TASK_HEADER, taskRoute } from './compatible';
 
 /** When the ids, the snapshots and the parameters of the endpoints below were read (https://openrouter.ai/api/v1/models/<id>/endpoints). */
 export const OPENROUTER_READ_ON = '2026-11-14';
@@ -344,14 +345,17 @@ export class OpenRouterAiModels implements AiModels {
   private async post(model: string, body: string, call: { agent: string; task: string; chi?: string; specialty?: string }): Promise<any> {
     const report = (j: any, extra: Partial<CallRecord> = {}) => {
       const usd = reportedCost(j?.usage);
-      const r: CallRecord = { model, agent: call.agent, task: call.task, ...chatTokens(j?.usage), ...(usd !== undefined ? { usd } : {}), ...(call.chi ? { who: call.chi } : {}), ...(call.specialty ? { specialty: call.specialty } : {}), ...extra };
+      // A call the gate sent to the compatible endpoint of who hosts (T369) is written with that model, at the price the gate said.
+      const r: CallRecord = { model: compatibleModelOf(j) ?? model, agent: call.agent, task: call.task, ...chatTokens(j?.usage), ...(usd !== undefined ? { usd } : {}), ...(call.chi ? { who: call.chi } : {}), ...(call.specialty ? { specialty: call.specialty } : {}), ...extra };
       this.usage.inputTokens += r.prompt;
       this.usage.cachedTokens += r.cached;
       this.usage.outputTokens += r.output;
       this.usage.thoughtTokens += r.thoughts;
       this.onCall?.(r);
     };
-    const headers = payersHeader(this.keyPayers, call.chi);
+    // The task of the call (T369): the gate sends the tasks an open-weight model holds to the compatible endpoint of who hosts, if it has one.
+    const route = taskRoute(call.task, call.specialty);
+    const headers = { ...payersHeader(this.keyPayers, call.chi), ...(route ? { [TASK_HEADER]: route } : {}) };
     let last: Error | undefined;
     let retries = 0;
     for (let attempt = 0; attempt <= RETRIES; attempt++) {

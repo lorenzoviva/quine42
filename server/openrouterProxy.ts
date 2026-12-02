@@ -20,6 +20,8 @@ import { accessRefusal, MAX_BODY, readBody, STATUS_CAP, TooLarge } from './gemin
 import { callerOf, isJson, type Access } from './access';
 import { Rates, type Pace } from './rates';
 import { costOf } from '../src/kernel/ai/prices';
+import { TASK_HEADER } from '../src/kernel/ai/compatible';
+import type { CompatibleEndpoint } from './compatibleModels';
 import { type KeyLimits, OPENROUTER_API, OPENROUTER_JEV, OPENROUTER_MODELS, PAID_BY_HEADER, PAYERS_HEADER, reportedCost } from '../src/kernel/ai/openrouter';
 import { JEV_MAX_BODY, JEV_MAX_QUESTIONS } from '../src/kernel/ai/decisions';
 import { carriesWandererText } from '../src/kernel/fourthwall';
@@ -59,6 +61,8 @@ const CHAT_MODELS = new Set(Object.values(OPENROUTER_MODELS).map((m) => m.id));
  */
 const CHAT_MAX_TOKENS = new Map(Object.values(OPENROUTER_MODELS).flatMap((m) => (m.maxTokens ? [[m.id, m.maxTokens] as const] : [])));
 const JEV_MODELS = new Set(Object.values(OPENROUTER_JEV));
+/** The pace of the calls to the compatible endpoint (T369): one bucket for the whole server, as the server's key. */
+const COMPATIBLE_PACE_KEY = '*compatibile';
 /** What a chat call may carry to OpenRouter: the rest (fallback `models`, `route`, `plugins`, `transforms`, another `provider`) is dropped. */
 const CHAT_FIELDS = ['model', 'messages', 'temperature', 'response_format', 'reasoning', 'max_tokens'] as const;
 
@@ -81,6 +85,11 @@ export interface OpenRouterGateOptions {
    * (`universes/.keys/openrouter.json`). Only the development server and the preview give it; the production server never.
    */
   keysFile?: string;
+  /**
+   * The compatible endpoint of who hosts (T369, ADR-0335), from this process's environment only (`compatibleEndpoint`): the chat calls of the
+   * tasks it takes go there in place of OpenRouter, on no key of OpenRouter's; the others as before.
+   */
+  compatible?: CompatibleEndpoint;
 }
 
 export interface OpenRouterAnswer {
@@ -223,6 +232,11 @@ export class OpenRouterGate {
     return !!this.opts.apiKey;
   }
 
+  /** Whether the compatible endpoint takes every task (`QUINE_MODELLI_COMPITI=tutti`): then this route answers even with no key of OpenRouter's. */
+  get compatibleAll(): boolean {
+    return this.opts.compatible?.all === true;
+  }
+
   /** How many wanderers' keys are held now. */
   get playerKeys(): number {
     return this.keys.size;
@@ -360,11 +374,17 @@ export class OpenRouterGate {
    * a failed connection throws, so that each door says it in its own way. What fails with no answer stays counted on the server's key: OpenRouter
    * may have generated and billed it anyway.
    */
-  async forward(door: 'chat' | 'decisions', body: string, payers: string[] = [], signal?: AbortSignal | null): Promise<OpenRouterAnswer> {
+  async forward(door: 'chat' | 'decisions', body: string, payers: string[] = [], signal?: AbortSignal | null, task?: string): Promise<OpenRouterAnswer> {
     const max = door === 'chat' ? MAX_BODY : JEV_MAX_BODY;
     if (Buffer.byteLength(body) > max) return refusal(413, 'richiesta troppo grande');
     const req = door === 'chat' ? chatRequest(body) : decisionRequest(body);
     if ('error' in req) return refusal(req.status, req.error);
+    // A task an open model holds (T369): to the endpoint of who hosts, the body made again here; no key of OpenRouter's is spent, whoever pays.
+    const compatible = this.opts.compatible;
+    if (door === 'chat' && compatible?.takes(task)) {
+      if (!this.calls.take(COMPATIBLE_PACE_KEY)) return refusal(429, 'troppe chiamate: riprova tra poco');
+      return compatible.forward(req.body, signal);
+    }
     const url = `${OPENROUTER_API}/${door === 'chat' ? 'v1/chat/completions' : 'alpha/decisions'}`;
     for (const id of payers) {
       const k = this.keys.get(id);
@@ -424,9 +444,10 @@ export class OpenRouterGate {
     return (async (input: RequestInfo | URL, init?: RequestInit) => {
       const headers = init?.headers as Record<string, string> | undefined;
       const payers = payersIn(headers?.[PAYERS_HEADER] ?? headers?.[PAYERS_HEADER.toUpperCase()]);
+      const task = headers?.[TASK_HEADER];
       const url = String(input);
       const door = CHAT_PATH.test(url) ? 'chat' : DECISIONS_PATH.test(url) ? 'decisions' : undefined;
-      const r = door ? await this.forward(door, String(init?.body ?? ''), payers, init?.signal) : refusal(404, 'endpoint sconosciuto');
+      const r = door ? await this.forward(door, String(init?.body ?? ''), payers, init?.signal, typeof task === 'string' ? task : undefined) : refusal(404, 'endpoint sconosciuto');
       return new Response(r.text, { status: r.status, headers: { 'Content-Type': 'application/json', ...(r.paidBy ? { [PAID_BY_HEADER]: r.paidBy } : {}) } });
     }) as typeof fetch;
   }
@@ -528,7 +549,8 @@ export interface WorldsOpenRouter {
  */
 export function worldsPayWith(gate: OpenRouterGate, o: { gemini: boolean; accounts: boolean }): WorldsOpenRouter | undefined {
   const players = o.accounts || gate.playerKeys > 0;
-  if (!gate.serverKey && (o.gemini || !players)) return undefined;
+  // The compatible endpoint that takes every task (T369) is who hosts paying for everything, as the server's key.
+  if (!gate.serverKey && !gate.compatibleAll && (o.gemini || !players)) return undefined;
   return { fetch: gate.direct(), policy: { players, server: gate.serverKey }, keys: () => gate.holders() };
 }
 
@@ -575,7 +597,8 @@ export function openrouterRoute(gate: OpenRouterGate, o: OpenRouterRouteOptions)
           // Who plays here pays with their own key if they have one, else with the server's: never with another's, whatever a page names.
           const body = await readBody(req, chat ? MAX_BODY : JEV_MAX_BODY);
           const payers = !who.server && who.id && gate.keyOf(who.id) ? [who.id] : [];
-          const answer = await gate.forward(chat ? 'chat' : 'decisions', body, payers);
+          const task = req.headers[TASK_HEADER];
+          const answer = await gate.forward(chat ? 'chat' : 'decisions', body, payers, undefined, typeof task === 'string' ? task : undefined);
           if (answer.paidBy) res.setHeader(PAID_BY_HEADER, answer.paidBy);
           send(res, answer.status, answer.text);
         } catch (e) {
@@ -599,7 +622,7 @@ export function openrouterRoute(gate: OpenRouterGate, o: OpenRouterRouteOptions)
         if (door === 'status') {
           if (method !== 'GET') return send(res, 405, { error: 'solo GET' });
           const own = !who.server && who.id ? gate.keyOf(who.id) : undefined;
-          return send(res, 200, { available: gate.serverKey || (!!own && !own.exhausted), linked: !!own, server: gate.serverKey, ...(o.worlds ? { worlds: o.worlds() } : {}), ...(own ? { fingerprint: own.fingerprint, exhausted: own.exhausted } : {}) });
+          return send(res, 200, { available: gate.serverKey || gate.compatibleAll || (!!own && !own.exhausted), linked: !!own, server: gate.serverKey, ...(o.worlds ? { worlds: o.worlds() } : {}), ...(own ? { fingerprint: own.fingerprint, exhausted: own.exhausted } : {}) });
         }
         // A key is a wanderer's: the world of this server, and whoever has no id, link nothing.
         if (who.server || !who.id) return send(res, 403, { error: 'per collegare una chiave serve un account' });

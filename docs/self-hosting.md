@@ -211,6 +211,44 @@ Un mondo si salva quando resta vuoto per 5 minuti e quando il server si ferma (`
 suoi universi, ADR-0121; compose gli lascia 30 secondi). Uno spegnimento brusco (la corrente, un `kill -9`) perde ciò che il mondo ha fatto
 dall'ultimo salvataggio: l'universo resta all'ultimo commit valido, non si rompe. `restart: unless-stopped` lo riaccende col Docker.
 
+## 7. I tuoi modelli: vLLM o Ollama
+
+Se hai una GPU (tua, o a noleggio su RunPod o Vast.ai) puoi far scrivere al tuo server di modelli a pesi aperti una parte del lavoro del
+Concilio, al posto di OpenRouter (ADR-0335). Il server di QUINE42 gli parla nel formato di OpenAI, quello di vLLM, Ollama e llama.cpp: le
+chiamate dei compiti che un modello aperto regge vanno lì, le altre restano dove sono (OpenRouter, Google, Anthropic). Quali compiti, e con
+quali modelli, lo dice il banco di T369 in [`design/modelli-aperti.md`](design/modelli-aperti.md): è l'elenco predefinito.
+
+Nel `.env`:
+
+| Variabile | Cosa scrivere |
+|---|---|
+| `QUINE_MODELLI_URL` | l'indirizzo base, con `/v1`: `http://127.0.0.1:11434/v1` (Ollama), `http://127.0.0.1:8000/v1` (vLLM), `https://api.runpod.ai/v2/<id>/openai/v1` (un endpoint serverless vLLM di RunPod). Solo `http` o `https`, niente utente e password nell'indirizzo |
+| `QUINE_MODELLI_MODELLO` | il nome del modello come lo conosce il tuo server (quello di `ollama list`, o il `--served-model-name` di vLLM) |
+| `QUINE_MODELLI_CHIAVE` | la chiave del tuo server, se ne ha una (`--api-key` di vLLM, la chiave di RunPod); va solo a lui |
+| `QUINE_MODELLI_COMPITI` | vuota: i compiti del banco. Un elenco (`npc.reply,text.examine`) per restringerlo o allargarlo; `tutti` per mandare lì ogni compito, anche senza nessuna chiave di OpenRouter |
+| `QUINE_MODELLI_PREZZO` | quanto fai pagare ai giocatori, in dollari al milione di token «entrata,uscita» (`0.1,0.4`); vuota: niente |
+
+All'avvio il server lo dice («`QUINE_MODELLI_URL`: … compiti del Concilio a … su …»); detto male, il server di produzione non parte e dice
+quale variabile. Accenderli:
+
+```bash
+# Ollama, sulla stessa macchina del server
+ollama serve                                  # ascolta su 127.0.0.1:11434
+ollama pull <modello>                         # uno di quelli che il banco consiglia
+# vLLM, su una GPU tua o di Vast.ai (immagine vllm/vllm-openai)
+vllm serve <repo-hugging-face> --served-model-name <nome> --port 8000 --api-key <una-chiave-tua>
+```
+
+Dal container di `docker compose` la macchina che lo ospita non è `127.0.0.1`: su Docker Desktop scrivi `http://host.docker.internal:11434/v1`,
+su Linux aggiungi al servizio `quine` `extra_hosts: ["host.docker.internal:host-gateway"]` e fai ascoltare Ollama anche su quell'interfaccia
+(`OLLAMA_HOST=0.0.0.0`, con un firewall: Ollama non ha chiavi). Una GPU di Vast.ai o un pod di RunPod raggiungili in `https` (il proxy del
+fornitore, o un tunnel) e con una chiave, mai con la porta di vLLM aperta a tutti.
+
+Tre cose da sapere. **Il testo dei giocatori** (ciò che dicono alle persone del mondo) va al tuo endpoint, come passa già dal tuo server: usa
+una macchina di cui ti fidi, e su RunPod o Vast.ai sappi che è la loro. **Una GPU accesa costa anche quando nessuno gioca**: il prezzo che
+scrivi addebita solo le chiamate. **Lo schema**: vLLM e Ollama tengono la risposta allo schema JSON che il Concilio chiede (`response_format`);
+un llama.cpp vecchio o un server che lo ignora dà risposte che il validatore scarta: il Concilio ritenta, poi fa senza (una mancanza).
+
 ## Che cosa è provato
 
 Per T367 (14/11/2026): il contenuto dello stadio finale dell'immagine (le due build, le sole dipendenze di produzione, `site/beta.json`) in una

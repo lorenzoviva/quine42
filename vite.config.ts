@@ -5,6 +5,7 @@ import { defineConfig, loadEnv, searchForWorkspaceRoot } from 'vite';
 import { GeminiGate, geminiProxy } from './server/geminiProxy';
 import { TypeSafeGate, typesafeProxy } from './server/typesafeProxy';
 import { OpenRouterGate, openrouterProxy, worldsPayWith } from './server/openrouterProxy';
+import { compatibleEndpoint } from './server/compatibleModels';
 import { AnthropicGate, anthropicProxy, anthropicSettings, worldsAnthropic } from './server/anthropicProxy';
 import { hideUniverses } from './server/hidden';
 import { securityHeaders } from './server/csp';
@@ -40,7 +41,10 @@ export default defineConfig(({ mode }) => {
   const internal = newSecret();
   // The only holder of the keys of OpenRouter (T363, ADR-0197): the players' in memory, the server's from `.env` with its cap; the worlds hear who holds one.
   // Alone on this machine (T364) a key linked from here is also kept beside the universes, as .env keeps the server's: never in production.
-  const openrouter = new OpenRouterGate({ apiKey: env.OPENROUTER_API_KEY, dailyCap: env.OPENROUTER_TETTO_GIORNALIERO, ledgerFile: serverPath(universesDir, 'openrouterSpend'), keysFile: path.join(serverPath(universesDir, 'keys'), 'openrouter.json') });
+  // The compatible endpoint of who hosts (T369, ADR-0335): only from the environment of this process, never from a universe or a client.
+  const compatible = compatibleEndpoint(env);
+  if (compatible) console.log(compatible.describe());
+  const openrouter = new OpenRouterGate({ apiKey: env.OPENROUTER_API_KEY, dailyCap: env.OPENROUTER_TETTO_GIORNALIERO, ledgerFile: serverPath(universesDir, 'openrouterSpend'), keysFile: path.join(serverPath(universesDir, 'keys'), 'openrouter.json'), ...(compatible ? { compatible } : {}) });
   openrouter.onChange = (keys) => void tellKeys(keys);
   // The only holder of the key of Anthropic for the game (T585, ADR-0291): models on a list, a daily cap; the route for the browser, `direct()` for the worlds.
   const anthropic = new AnthropicGate({ ...anthropicSettings(env), ledgerFile: serverPath(universesDir, 'anthropicSpend') });
