@@ -1,4 +1,4 @@
-# ADR-0337 — Il mondo fermo restituisce il tempo, e dice perché il Concilio tace
+# ADR-0338 — Il mondo fermo restituisce il tempo, e dice perché il Concilio tace
 
 Data: 2026-12-02 · Stato: accettato (task T656 del backlog) · Completa: ADR-0107 (il ritmo di ogni viandante), ADR-0110 (ogni mondo di molti è un processo), ADR-0335 (il complesso a passi)
 
