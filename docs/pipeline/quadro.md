@@ -3,7 +3,7 @@
 > La fotografia che l'orchestratore riscrive e che chi lo sostituisce legge per prima (`orchestra.md`, punto 7): sotto le 75 righe e i 10 000 caratteri, niente diario.
 > Gli eventi sono in [`orchestrazione.md`](orchestrazione.md).
 
-Aggiornato il 2/12/2026 11:20 CET, epoca 947 (claude). Crediti: vedi `stato`.
+Aggiornato il 2/12/2026 13:58 CET, epoca 950 (claude). Crediti: vedi `stato`.
 
 ## Stato attuale
 
@@ -21,8 +21,8 @@ Aggiornato il 2/12/2026 11:20 CET, epoca 947 (claude). Crediti: vedi `stato`.
 - **Integrato in epoca 944:** `T650` (SIGKILL di neapolis: buco peggiore da 40,7 a 9,8 s, il viandante rientra all'ultima posizione; browser verificato su copia). In epoca 941: `T653` e `T651` (ADR-0334). Riparazione di neapolis senza chiamate (`lab/scripts/edifici-piccoli.ts --ripara`) da proporre all'autore al ritorno.
 - **Integrati in epoca 947:** `T655` (merge di T369 sopra T650) e `T369` (endpoint compatibile dei modelli aperti, ADR-0336, V-057 chiusa); kernel portato dall’orchestratore a **0.13.20** (T266 e T369 avevano entrambi 0.13.19).
 - **Pronti su `claude` (approvati):** `T245g` → `T245h` → `T245i` (p90).
-- **T656 a p0** (2/12 13:3x CET, segnalazione dell’autore su orichalcum: casette medievali al centro, scatti indietro, Concilio muto): parte dopo T654, che tiene il browser.
-- **T654 a p0** (approvato dall’autore il 2/12 alle 13:2x CET, pausa pranzo): l’arredo dei complessi di neapolis non posa mobili.
+- **T656 a p0, in corso** (segnalazione dell’autore su orichalcum: casette medievali al centro, scatti indietro, Concilio muto).
+- **Integrato in epoca 950:** `T654` (arredo dei complessi oltre le 255 lettere e a passi, ADR-0337, kernel **0.13.21**; blocco del centro di neapolis da 0 a 51 mobili, browser verificato su copia).
 - **Verifica offline nel browser** delegata a un sottoagente (worktree `verifica-offline-1202`), su richiesta dell’autore: dal rapporto nascono i task.
 
 ## Attese dall'autore
@@ -43,5 +43,5 @@ Aggiornato il 2/12/2026 11:20 CET, epoca 947 (claude). Crediti: vedi `stato`.
 
 ## Ultime 2 epoche
 
+- **950 (claude):** integrato `T654` (kernel 0.13.21); `T656` in corso.
 - **947 (claude):** integrati `T655` e `T369`, kernel 0.13.20; parte `T245g`.
-- **946 (claude):** integrato `T266` (kernel 0.13.19).
