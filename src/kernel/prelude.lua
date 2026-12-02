@@ -867,6 +867,8 @@ local function make_api()
       return host.vehicle_set(id, t.thrust, t.steer, t.power, t.anchored, t.helm)
     end,
     vehicle_of = function(id) return host.vehicle_of(id) end,
+    -- A blow to a hull (T444): what is left of it (0..100), nil when it is not taken; at 0 the vehicle goes down and leaves its wreck.
+    vehicle_damage = function(id, amount) return host.vehicle_damage(id, amount) end,
     -- Carried by (T511, ADR-0298): asked of the kernel, which checks it and carries; never where it goes after.
     carry = function(id, by, t)
       if type(id) ~= "number" or type(by) ~= "number" then return false end

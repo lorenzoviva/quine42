@@ -96,7 +96,7 @@ import { cleanPanel, designMechanic } from './agents/mechanics';
 import { BENCH, cleanCases, runCase, textKey, type BenchEntry, type BenchRun, type BenchScene, type BenchShown } from './bench';
 import { assemblePack, defineItems, itemPack, type Identity, type Pack } from './agents/content';
 import { markedPacks, useWords, usesOf, type DeclaredUse, type UseWorld } from './itemuse';
-import { addItem, CARRY_CAPACITY, countItem, HOTBAR, emptied, equippedItem, isWorn, moveSlot, newInventory, putSlot, readInventory, removeItem, takeFromSlot, takeOff, thingOf, totalWeight, type Inventory } from './inventory';
+import { addItem, CARRY_CAPACITY, countItem, HOTBAR, emptied, equippedItem, isWorn, moveSlot, newInventory, putSlot, readInventory, removeItem, takeFromSlot, takeOff, thingOf, totalWeight, type Inventory, type Slot } from './inventory';
 import { keepWornMarks, wornItems, wornZoneOf, ZONE_WORDS, type WornZone } from './wearing';
 import { isWornZone, wornSections } from '../mj/worn';
 import { facingYaw, isThing, MAX_MOVED, PUT_DOWN, putRefusal, readMoved, readParts, splitBetween, takeRefusal, thingItem, thingModule, walkGroups, type MovedRecord, type PutFailure, type TakeFailure, type ThingParts, type TileArea, type Walk } from './moving';
@@ -118,8 +118,9 @@ import { NORMAL_PACE, PACE_NAME, paceGap, placesPerMinute, readPace, samePace, t
 import { blockShape, cellsOf, discCells, findSpot, itemShape, turnsBetween, type ItemShape, type PlacedRecord, type SpotFailure, type Support } from './placing';
 import { outList, overPiece, PIECE_SEED, PIECE_STORE, pieceFrame, pieceKeys, pieceLevels, pieceModule, pieceOrigin, storeNamed, type FittedComp, type PlacedPiece } from './fitted';
 import { bandOfPlace, bandOfTile, destinations, natureOfBand, padTiles, planetDock, planetLocal, planetName, planetPlace, planetSeed, TRAVEL_JUMP, TRAVEL_SECONDS, TRAVEL_WORDS, type Transit } from './planets';
+import { MAX_WRECK_SLOTS, MAX_WRECKS, readWrecks, WRECK, WRECK_SHOWS, wreckHeight, wreckOrigin, type WreckComp, type WreckRecord } from './wreck';
 import { COUNCIL_ORIGINS, repairVehicleClaims, vehicleClassFor, vehicleSpot, vehicleWears, worldMedia, type VehicleSpot } from './vehicleclaim';
-import { BOARD_REACH, carried, carries, discPoints, facingOf, HELM_REACH, helmOrders, hullPoints, LEAVE_REACH, MAX_VEHICLES, newVehicle, onDeck, PUSH_REACH, PUSH_STEP, readVehicles, saneVehicle, toWorld, turnBetween, underKeel, VEHICLE_WORDS, vehicleSpecOf, vehicleStep, type VehicleMedium, type VehiclePose, type VehicleRecord, type VehicleSpec, type VehicleState, type VehicleView } from './vehicle';
+import { BOARD_REACH, carried, carries, discPoints, facingOf, HELM_REACH, HULL, hullAfter, hullPace, helmOrders, hullPoints, LEAVE_REACH, MAX_VEHICLES, newVehicle, onDeck, PUSH_REACH, PUSH_STEP, readVehicles, saneVehicle, toWorld, turnBetween, underKeel, VEHICLE_WORDS, vehicleSpecOf, vehicleStep, type VehicleMedium, type VehiclePose, type VehicleRecord, type VehicleSpec, type VehicleState, type VehicleView } from './vehicle';
 import { askedOffset, CARRY_LIFT, CARRY_STEP, CARRY_WORDS, carriedAt, carrierChain, headingOfFacing, heightUnder, HOLD_REACH, leaveWords, MAX_CARRIED, MAX_CHAIN, MAX_LEAP, offsetOf, saneCarrier, type Carrier, type CarrierPose, type CarrierView } from './carrier';
 
 /** A solid entity with a model, as collision sees it: where it is, its form, where it blocks and its floors. */
@@ -634,7 +635,7 @@ export function placeRefusal(why: SpotFailure, name: string, what: string): stri
  */
 // Also known, so never kept as a field of tomorrow: the names they had until the contract 0.3 (T308a), and the balance of before the
 // ledger (`crediti`, ADR-0104).
-const STATE_FIELDS: ReadonlySet<string> = new Set(['consumed', 'containers', 'forms', 'rares', 'blocks', 'time', 'important', 'wanderer', 'placed', 'moved', 'vehicles', ...italianFieldsOf('campi-stato')]);
+const STATE_FIELDS: ReadonlySet<string> = new Set(['consumed', 'containers', 'forms', 'rares', 'blocks', 'time', 'important', 'wanderer', 'placed', 'moved', 'vehicles', 'wrecks', ...italianFieldsOf('campi-stato')]);
 const WANDERER_FIELDS: ReadonlySet<string> = new Set(['name', 'profile', 'pos', 'inventory', 'needs', 'hand', 'states', 'slots', 'transcended', 'anonymous', 'credits', ...italianFieldsOf('campi-viandante')]);
 
 /** The fields of a saved JSON object that are not in `known`. */
@@ -1138,13 +1139,13 @@ export class Kernel {
         // A line that may not move anyone reads the carpet and the positions, it does not hold them (T37). A vehicle (T439) is read,
         // never held: where it is and what it is now only the kernel writes (`world.vehicle_set` asks). So what carries an entity (T511),
         // and where a carried thing or someone of the world is (`world.carry` asks): the systems that walk the people do not move it.
-        if (c && (name === 'vehicle' || name === 'carrier' || (name === 'pos' && (this.ecs.has(id, 'vehicle') || (this.ecs.has(id, 'carrier') && !this.ecs.has(id, 'player')))))) return clone(c);
+        if (c && (name === 'vehicle' || name === 'carrier' || name === 'wreck' || (name === 'pos' && (this.ecs.has(id, 'vehicle') || (this.ecs.has(id, 'carrier') && !this.ecs.has(id, 'player')))))) return clone(c);
         return this.lockedLine && c && (name === 'carpet' || name === 'pos') ? clone(c) : c;
       },
       set: (id, name, data) => {
         this.touching?.add(id);
         // The floor protects what keeps the universe navigable: position, the player, the carpet.
-        if (!this.ecs.alive.has(id) || ['pos', 'module', 'chunk', 'carpet', 'container', 'vehicle', 'fitted', 'carrier'].includes(name) || (id === this.wandererEntity && ['player', 'hand', 'inventory', 'needs', 'slots'].includes(name))) return false;
+        if (!this.ecs.alive.has(id) || ['pos', 'module', 'chunk', 'carpet', 'container', 'vehicle', 'fitted', 'carrier', 'wreck'].includes(name) || (id === this.wandererEntity && ['player', 'hand', 'inventory', 'needs', 'slots'].includes(name))) return false;
         if (data === null || typeof data !== 'object') return false;
         this.ecs.set(id, name, data);
         return true;
@@ -1211,6 +1212,8 @@ export class Kernel {
       vehicle: (id) => this.vehicleView(id),
       vehicle_set: (id, thrust, steer, power, anchored, helm) => this.askVehicle(id, { thrust, steer, power, anchored, helm }),
       vehicle_of: (id) => this.vehicleUnder(id),
+      // A blow to a hull (T444, ADR-0333): what is left of it, or nil when it is not taken (no vehicle, a wanderer's without pvp).
+      vehicle_damage: (id, amount) => this.damageVehicle(id, amount),
       // Carried by (T511, ADR-0298): asked of the kernel, never written; the kernel carries and lets go.
       carry: (id, by, lx, ly, lz, yaw, leave) => this.carryAsked(id, by, lx, ly, lz, yaw, leave),
       release: (id) => !this.mirror && typeof id === 'number' && this.release(id, 'lua'),
@@ -1762,7 +1765,7 @@ export class Kernel {
   catalog(): CatalogEntry[] {
     const windy = !!this.windId();
     return [...this.modules.values()]
-      .filter((m) => m.manifest.kind === 'entity' && !this.vehicleSpecFor(m.manifest) && (windy || !(driftOf(m.manifest) > 0)))
+      .filter((m) => m.manifest.kind === 'entity' && m.manifest.id !== WRECK && !this.vehicleSpecFor(m.manifest) && (windy || !(driftOf(m.manifest) > 0)))
       .map((m) => ({ id: m.manifest.id, name: m.manifest.name, kind: m.manifest.persona ? 'npc' : m.manifest.container ? 'furniture' : ladderOf(m.manifest) ? 'ladder' : 'object', tiles: m.manifest.spawn?.tiles ?? [], context: m.manifest.context ?? m.manifest.description ?? '' }));
   }
 
@@ -6238,11 +6241,25 @@ export class Kernel {
     if (Number.isFinite(p.z) && this.ecs.has(id, 'carrier')) return p.z - this.sunk(id);
     // A thing on a vehicle's deck (T439) stands on it.
     if (this.decks.length && Number.isFinite(p.z) && !this.ecs.has(id, 'vehicle') && this.deckAt(p.x, p.y, p.z) !== undefined) return p.z - this.sunk(id);
-    return this.cellarHeight(id, p) ?? this.groundAt(p.x, p.y) - this.sunk(id);
+    const lies = this.cellarHeight(id, p) ?? this.groundAt(p.x, p.y) - this.sunk(id);
+    // A wreck going down (T444): from where its vehicle floated to where it lies.
+    const w: WreckComp | undefined = this.ecs.get(id, 'wreck');
+    return w?.water && w.left > 0 ? wreckHeight(w, this.groundAt(p.x, p.y) - this.formBase(id), lies) : lies;
   }
 
   /** How far under the ground (tiles) an entity's model goes (T52b): the renderer lays it this much lower. */
   sunk(id: Id): number {
+    const fc: FormComp | undefined = this.ecs.get(id, 'form');
+    const f = fc && this.forms.ready(fc.model, fc.seed, fc.tint, fc.stratum);
+    if (!f) return 0;
+    // A wreck in the water where the world has no seabed (T444): under the surface, the tips of what stood highest out of it.
+    const w: WreckComp | undefined = this.ecs.get(id, 'wreck');
+    if (w?.water && !this.ecs.has(id, 'below')) return f.base / f.vpt + Math.max(0, (f.result!.grid.Z - f.base) / f.vpt - WRECK_SHOWS);
+    return f.base / f.vpt;
+  }
+
+  /** How far under its ground a model's base is (tiles, ADR-0091): what `sunk` is for anything that is not a wreck. */
+  private formBase(id: Id): number {
     const fc: FormComp | undefined = this.ecs.get(id, 'form');
     const f = fc && this.forms.ready(fc.model, fc.seed, fc.tint, fc.stratum);
     return f ? f.base / f.vpt : 0;
@@ -6768,6 +6785,8 @@ export class Kernel {
   /** Destroys an entity (never the player) and leaves its drops (and its container's contents) on the ground. */
   private breakEntity(id: Id): void {
     if (id === this.wandererEntity || !this.ecs.alive.has(id) || this.ecs.has(id, 'carpet')) return;
+    // A vehicle (T444, ADR-0333) is not taken away: its hull gives way and it leaves its wreck, if a blow may reach it.
+    if (this.vehicleOf(id)) return void this.damageVehicle(id, HULL, true);
     const m = this.modules.get(this.ecs.get(id, 'module')?.id)?.manifest;
     const p = this.ecs.get(id, 'pos');
     const origin = this.ecs.get(id, 'origin')?.key;
@@ -9279,7 +9298,8 @@ export class Kernel {
     // Nobody aboard: it drops anchor, nothing pushes it.
     if (v.helm === undefined && !aboard.length) Object.assign(v, { anchored: true, thrust: 0, steer: 0 });
     // A sail (T484): the share of its way the world's wind gives it where it is, as the polar says.
-    const step = vehicleStep(v, spec, dt, spec.sail ? sailPush(spec.sail, v.heading, this.worldWind(p.x, p.y)) : 1);
+    // A damaged hull takes in water (T444): it makes less of its way.
+    const step = vehicleStep(v, spec, dt, (spec.sail ? sailPush(spec.sail, v.heading, this.worldWind(p.x, p.y)) : 1) * hullPace(v.hull));
     v.speed = step.speed;
     v.turn = step.turn;
     const moving = Math.abs(step.dx) + Math.abs(step.dy) > 1e-9;
@@ -9861,12 +9881,12 @@ export class Kernel {
   }
 
   /** The helm let go (T439): whoever held it is told, the vehicle keeps its anchor as it was, its course is nobody's. */
-  private letGoHelm(id: Id, v: VehicleState, spec: VehicleSpec, said: 'left' | 'seized' = 'left'): void {
+  private letGoHelm(id: Id, v: VehicleState, spec: VehicleSpec, said: 'left' | 'seized' | 'sank' = 'left'): void {
     const who = v.helm;
     delete v.helm;
     v.thrust = 0;
     v.steer = 0;
-    if (who !== undefined && this.wanderersById.has(who)) this.tell(who, VEHICLE_WORDS[spec.medium][said], said === 'seized' ? 'warn' : 'info');
+    if (who !== undefined && this.wanderersById.has(who)) this.tell(who, VEHICLE_WORDS[spec.medium][said], said === 'left' ? 'info' : 'warn');
     this.bus.emit('vehicle:helm', { id, wanderer: who, held: false });
   }
 
@@ -10007,6 +10027,7 @@ export class Kernel {
       bumped: !!v.bumped,
       medium: spec.medium,
       max: spec.speed,
+      hull: v.hull,
       aboard: this.wanderersAboard(id).map(body).filter((e): e is Id => e !== undefined),
       ...(helm !== undefined ? { helm } : {}),
     };
@@ -10037,6 +10058,190 @@ export class Kernel {
       if (v.helm !== who && !this.takeHelm(id, who, true)) return false;
     }
     return true;
+  }
+
+  // --- Hulls and wrecks (T444, ADR-0333) -----------------------------------------------------------------------------------------
+
+  /** The wrecks of a save whose module is not here (T444): they wait in it, their containers by their origin. */
+  private waitingWrecks: WreckRecord[] = [];
+  /** When a vehicle's blow was last said (T444), by vehicle and what was said: said again only after a while. */
+  private hitSaid = new Map<string, number>();
+
+  /** Says a vehicle's word to who acts, or to a wanderer (T444), once in a while: a module that strikes at every tick does not fill the log. */
+  private sayOnce(key: string, say: () => void): void {
+    const last = this.hitSaid.get(key);
+    if (last !== undefined && this.time - last <= BUMP_EVERY) return;
+    this.hitSaid.set(key, this.time);
+    say();
+  }
+
+  /**
+   * Whether a blow may reach a vehicle (T444, § 5 of `docs/design/acqua-spazio.md`): alone, always; in a game of many where wanderers may not
+   * harm one another (no `pvp`), never one that another wanderer stands on, rides or steers: who acts may break only their own, or nobody's.
+   */
+  private mayHarmVehicle(id: Id): boolean {
+    if (!this.manyPlayers() || this.gameSetup()?.pvp === true) return true;
+    const me = this.wanderer().id;
+    const riders = new Set(this.wanderersAboard(id));
+    const helm = this.vehicleOf(id)?.v.helm;
+    if (helm !== undefined) riders.add(helm);
+    return [...riders].every((w) => w === me);
+  }
+
+  /**
+   * A blow to a vehicle's hull (T444, `world.vehicle_damage`; the effect `destroy` with `whole`, all of it whatever its toughness): `amount`
+   * (at most `MAX_BLOW`) divided by its toughness, a negative one mends it; a bump never strikes. At 0 it leaves its wreck (`wreckVehicle`).
+   * What is left of the hull; undefined when the blow is not taken: not a vehicle, a mirror, not a number, or a vehicle another wanderer is on
+   * without `pvp` (said to who acts).
+   */
+  private damageVehicle(id: number, amount: unknown, whole = false): number | undefined {
+    if (this.mirror) return undefined;
+    const got = this.vehicleOf(id);
+    if (!got || typeof amount !== 'number' || !Number.isFinite(amount)) return undefined;
+    const { v, spec } = got;
+    const words = VEHICLE_WORDS[spec.medium];
+    if (amount > 0 && !this.mayHarmVehicle(id)) {
+      const me = this.wanderer().id;
+      this.sayOnce(`${id}:spared:${me}`, () => this.message(words.spared, 'warn'));
+      return undefined;
+    }
+    const before = v.hull;
+    v.hull = whole && amount > 0 ? 0 : hullAfter(v.hull, amount, spec.toughness);
+    if (v.hull < before) {
+      this.bus.emit('vehicle:damaged', { id, hull: v.hull });
+      if (v.hull > 0) for (const w of this.wanderersAboard(id)) this.sayOnce(`${id}:hit:${w}`, () => this.tell(w, words.hit, 'warn'));
+    }
+    if (v.hull <= 0) this.wreckVehicle(id);
+    return v.hull;
+  }
+
+  /**
+   * A vehicle whose hull is gone (T444, ADR-0333): whoever holds its helm lets it go and whoever rides it comes off, whoever is aboard hears it
+   * and is in the water (or on the ground) where they stood, its deck gone from under them; what it carried (its hold, what lay on its deck) goes
+   * into its wreck, which takes its place with its look and, on the water, goes down in `sink` seconds. Its origin stays consumed: no place
+   * makes it again. Not in a mirror.
+   */
+  private wreckVehicle(id: Id): void {
+    const got = this.vehicleOf(id);
+    const p = this.ecs.get(id, 'pos');
+    if (!got || this.mirror || !Number.isFinite(p?.x) || !Number.isFinite(p?.y)) return;
+    const { v, spec } = got;
+    const module = String(this.ecs.get(id, 'module')?.id);
+    const vessel: string = this.ecs.get(id, 'origin')?.key ?? this.freshOrigin(module, p);
+    const aboard = this.wanderersAboard(id);
+    const helm = v.helm;
+    if (helm !== undefined) this.letGoHelm(id, v, spec, 'sank');
+    for (const w of aboard) if (w !== helm) this.tell(w, VEHICLE_WORDS[spec.medium].sank, 'warn');
+    for (const e of this.ecs.query('carrier')) if (this.ecs.get(e, 'carrier')?.by === id) this.release(e, 'gone');
+    // What it carried: its hold, then what lay on its deck.
+    const cargo: Slot[] = [];
+    for (const s of this.fillContainer(id)?.inv.slots ?? []) if (s) cargo.push(s);
+    for (const e of this.thingsAboard(id, { x: p.x, y: p.y, heading: v.heading })) cargo.push(...this.cargoOf(e));
+    const heading = v.heading;
+    this.consumed.add(vessel);
+    this.berths.delete(id);
+    this.savedContainers.delete(vessel);
+    this.ecs.destroy(id);
+    const water = spec.medium === 'water';
+    const col = Math.floor(p.x), row = Math.floor(p.y);
+    const bed = water && this.hasBedAt(col) && this.isClearWater(this.tileAt(col, row)) ? this.bedAt(p.x, p.y) : undefined;
+    const base = this.modules.get(WRECK)?.manifest.container?.size ?? 12;
+    const inv = newInventory(Math.max(1, Math.min(MAX_WRECK_SLOTS, Math.max(base, cargo.length))));
+    for (const s of cargo) putSlot(inv, s, this.itemSpec(s.item));
+    this.savedContainers.set(wreckOrigin(vessel), { inv, filled: true });
+    const wreck = this.spawnWreck({ module, vessel, x: p.x, y: p.y, heading, water, ...(bed !== undefined ? { bed } : {}) }, water ? spec.sink : 0);
+    this.rebuildSolids();
+    this.npc.forgetWays();
+    this.bus.emit('vehicle:sunk', { id, ...(wreck !== undefined ? { wreck } : {}) });
+  }
+
+  /**
+   * What a thing that lay on a deck leaves to its wreck (T444), and it goes with the vehicle: an item as it lay; a thing one takes as itself, its
+   * container with it (as taking it, T292); anything else what its container held.
+   */
+  private cargoOf(e: Id): Slot[] {
+    const out: Slot[] = [];
+    const pk = this.ecs.get(e, 'pickup');
+    const origin: string | undefined = this.ecs.get(e, 'origin')?.key;
+    const box = pk ? undefined : this.fillContainer(e);
+    const m = pk ? undefined : this.takeableOf(e);
+    if (pk && typeof pk.item === 'string') out.push({ item: pk.item, count: Math.max(1, Math.floor(Number(pk.count) || 1)), ...(pk.inv ? { inv: pk.inv } : {}) });
+    else if (m) {
+      const at = origin ?? this.freshOrigin(m.id, this.ecs.get(e, 'pos'));
+      const fc: FormComp | undefined = this.ecs.get(e, 'form');
+      const parts = readParts(this.ecs.componentsOf(e));
+      if (box) this.savedContainers.set(at, { inv: clone(box.inv), filled: true });
+      out.push({ item: thingItem(m.id), count: 1, thing: { origin: at, ...(fc && Number.isInteger(fc.seed) ? { seed: fc.seed } : {}), ...(parts ? { parts } : {}) } });
+    } else for (const s of box?.inv.slots ?? []) if (s) out.push(s);
+    if (origin) {
+      this.consumed.add(origin);
+      this.moved.delete(origin);
+    }
+    this.ecs.destroy(e);
+    return out;
+  }
+
+  /**
+   * A wreck comes into the world (T444): the seed's `object.wreck` wearing the look of the vehicle it was (the generic wreck's own if that
+   * module is gone), turned as it headed, on the seabed under it where it has one; `sink` seconds to go down. Its container is kept by its
+   * origin. Without the module it waits in the save. Undefined if it does not come.
+   */
+  private spawnWreck(r: WreckRecord, sink = 0): Id | undefined {
+    const origin = wreckOrigin(r.vessel);
+    this.consumed.add(origin);
+    this.consumed.add(r.vessel);
+    const entry = this.modules.get(WRECK);
+    if (!entry || entry.manifest.kind !== 'entity') {
+      this.waitingWrecks = [...this.waitingWrecks.filter((w) => w.vessel !== r.vessel), r].slice(-MAX_WRECKS);
+      return undefined;
+    }
+    if (this.ecs.query('wreck').some((e) => this.ecs.get(e, 'wreck')?.vessel === r.vessel)) return undefined;
+    const id = this.spawnModuleEntity(entry, r.x, r.y, undefined, origin);
+    const was = this.modules.get(r.module)?.manifest;
+    const fc: FormComp = { ...(was ? this.formFor(was, r.vessel) : this.ecs.get(id, 'form')), yaw: r.heading };
+    this.ecs.set(id, 'form', fc);
+    const s = Number.isFinite(sink) && sink > 0 ? sink : 0;
+    this.ecs.set(id, 'wreck', { of: r.module, vessel: r.vessel, water: r.water, sink: s, left: s } satisfies WreckComp);
+    if (r.bed !== undefined) {
+      this.ecs.get(id, 'pos').z = r.bed;
+      this.ecs.set(id, 'below', { z: r.bed });
+    }
+    return id;
+  }
+
+  /** The wrecks go down (T444): what is left of their sinking, in the world and in a mirror between two words of the server. */
+  private wreckTick(dt: number): void {
+    if (!(dt > 0) || !Number.isFinite(dt)) return;
+    for (const id of this.ecs.query('wreck')) {
+      const w: WreckComp | undefined = this.ecs.get(id, 'wreck');
+      if (w && w.left > 0) w.left = Math.max(0, (Number.isFinite(w.left) ? w.left : 0) - dt);
+    }
+  }
+
+  /** The wrecks as the save keeps them (T444): those waiting for their module, then those in the world where they lie. */
+  private wrecksToSave(): WreckRecord[] {
+    const r4 = (v: number) => Math.round(v * 10000) / 10000;
+    const out: WreckRecord[] = [];
+    for (const id of this.ecs.query('wreck', 'pos')) {
+      const w: WreckComp | undefined = this.ecs.get(id, 'wreck');
+      const p = this.ecs.get(id, 'pos');
+      if (!w || typeof w.of !== 'string' || typeof w.vessel !== 'string' || !Number.isFinite(p?.x) || !Number.isFinite(p?.y)) continue;
+      const yaw = Number(this.ecs.get(id, 'form')?.yaw);
+      const bed = this.ecs.get(id, 'below')?.z;
+      out.push({ module: w.of, vessel: w.vessel, x: r4(p.x), y: r4(p.y), heading: Number.isFinite(yaw) ? r4(yaw) : 0, water: w.water === true, ...(Number.isFinite(bed) ? { bed: r4(bed) } : {}) });
+    }
+    return [...this.waitingWrecks, ...out].slice(-MAX_WRECKS);
+  }
+
+  /** The wrecks of the save (T444) lie where they lay, gone down; a module gone: the record waits. */
+  private restoreWrecks(list: unknown): void {
+    this.waitingWrecks = [];
+    for (const r of readWrecks(list)) this.spawnWreck(r);
+  }
+
+  /** What is left of a vehicle's hull (T444), 0…100; undefined if `id` is not a vehicle. */
+  hullLeft(id: Id): number | undefined {
+    return this.vehicleOf(id)?.v.hull;
   }
 
   // --- Vehicles in a game of many (T442) ---------------------------------------------------------------------------------------
@@ -10518,7 +10723,7 @@ export class Kernel {
       if (!got || !Number.isFinite(p?.x) || !Number.isFinite(p?.y)) continue;
       // A capsule left idle (T448) is not kept: its landing makes it again when its place comes back. Nor a vehicle at its berth (T487).
       if (this.idleCapsule(id) || this.berths.has(id)) continue;
-      out.push({ module: this.ecs.get(id, 'module').id, origin: this.ecs.get(id, 'origin').key, x: r4(p.x), y: r4(p.y), heading: r4(got.v.heading), anchored: got.v.anchored });
+      out.push({ module: this.ecs.get(id, 'module').id, origin: this.ecs.get(id, 'origin').key, x: r4(p.x), y: r4(p.y), heading: r4(got.v.heading), anchored: got.v.anchored, ...(got.v.hull < HULL ? { hull: r4(got.v.hull) } : {}) });
     }
     return [...out, ...this.waitingVehicles].slice(0, MAX_VEHICLES);
   }
@@ -10540,7 +10745,7 @@ export class Kernel {
       const id = this.spawnModuleEntity(entry, r.x, r.y, undefined, r.origin);
       const v = this.ecs.get(id, 'vehicle');
       if (!v) continue;
-      Object.assign(v, { heading: r.heading, anchored: r.anchored });
+      Object.assign(v, { heading: r.heading, anchored: r.anchored, hull: r.hull ?? HULL });
       const fc: FormComp | undefined = this.ecs.get(id, 'form');
       if (fc) fc.yaw = r.heading;
     }
@@ -10818,9 +11023,9 @@ export class Kernel {
     if (it?.type === 'talk') out.push({ id: 'parla', label: 'Parla', enabled: true });
     if (it?.type === 'read') out.push({ id: 'leggi', label: 'Leggi', enabled: true });
     if (it?.type === 'lua') out.push({ id: 'usa', label: 'Usa', enabled: true });
-    if (this.ecs.has(id, 'container')) out.push({ id: 'apri', label: 'Apri', enabled: true });
-    // What its model can do: rules on its voxels (a door that opens, a lid that lifts).
-    for (const a of this.modelActions(id)) out.push({ id: `modello:${a.name}`, label: a.label, enabled: true });
+    if (this.ecs.has(id, 'container')) out.push({ id: 'apri', label: this.ecs.has(id, 'wreck') ? 'Fruga' : 'Apri', enabled: true });
+    // What its model can do: rules on its voxels (a door that opens, a lid that lifts). Not a wreck's (T444): its sails are gone with it.
+    if (!this.ecs.has(id, 'wreck')) for (const a of this.modelActions(id)) out.push({ id: `modello:${a.name}`, label: a.label, enabled: true });
     const pickupItem = this.ecs.get(id, 'pickup')?.item;
     for (const a of [...(m?.actions ?? []), ...(pickupItem ? (this.content.get(pickupItem)?.actions ?? []) : [])]) {
       const ok = !a.requires || has(a.requires);
@@ -15965,6 +16170,7 @@ export class Kernel {
     const placed = this.placedToSave();
     const moved = this.movedToSave();
     const vehicles = this.vehiclesToSave();
+    const wrecks = this.wrecksToSave();
     const state = {
       consumed: [...this.consumed].slice(-5000),
       containers,
@@ -15975,6 +16181,7 @@ export class Kernel {
       ...(placed.length ? { placed } : {}),
       ...(moved.length ? { moved } : {}),
       ...(vehicles.length ? { vehicles } : {}),
+      ...(wrecks.length ? { wrecks } : {}),
     };
     // Each wanderer in their own file (T34); the world's state no longer carries one.
     const players = Object.fromEntries([...this.wanderersById.values()].map((w) => [playerFile(w.id), this.as(w.id, () => this.wandererState(w))]));
@@ -16368,6 +16575,8 @@ export class Kernel {
     this.restoreMoved(st.moved);
     // The vehicles (T439): where they were, of no place.
     this.restoreVehicles(st.vehicles);
+    // The wrecks (T444): where they lie, with what their containers keep.
+    this.restoreWrecks(st.wrecks);
     // The important structures of before ADR-0092 are the Huge ones.
     for (const [z, c] of Object.entries(st.important ?? {})) if (typeof c === 'string') this.rari.get('huge')!.set(z, c);
     for (const t of RARE_SIZES) for (const [z, c] of Object.entries(st.rares?.[t] ?? {})) if (typeof c === 'string') this.rari.get(t)!.set(z, c);
@@ -16579,6 +16788,7 @@ export class Kernel {
     }
     // The vehicles (T439) before the solids: they move, and who stands on them with them.
     this.vehicleTick(dt);
+    this.wreckTick(dt);
     // What the wind carries (T551): the few things it rolls, nearest the wanderers.
     this.driftTick(dt);
     const helmsmen = this.helmsmen();
@@ -16645,6 +16855,8 @@ export class Kernel {
     this.paceTick();
     if (this.campusVersion !== this.forms.version) this.placeCampus();
     this.rebuildSolids();
+    // A wreck the server says goes down (T444) goes on down here between two of its words.
+    this.wreckTick(dt);
     // The runes on the ground as the server's come (T600): the cover is never drawn over one (`coverBare`), as alone; nothing compiles them here.
     this.runeTiles = tileIndex(this.runeList());
     // At the helm (T442), or carried (T511), the wanderer of this client does not walk: their keys go to the server, which steers or carries.

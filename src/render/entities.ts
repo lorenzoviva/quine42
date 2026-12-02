@@ -21,6 +21,7 @@ import { isStar, starPulse } from './star';
 import { Sea, seaLift, waterTopOf } from './sea';
 import type { RippleSources } from './ripplefield';
 import { onDeck, toWorld } from '../kernel/vehicle';
+import { sunkShare, WRECK_LIST, type WreckComp } from '../kernel/wreck';
 import { ladderScale } from '../kernel/climb';
 
 export interface Limb {
@@ -366,6 +367,9 @@ export class Entities {
         // Where it faces, at every frame (T439): a vehicle turns, and what lies on its deck with it.
         const yaw = k.ecs.get(id, 'form')?.yaw;
         if (Number.isFinite(yaw)) v.root.rotation.y = yaw;
+        // A wreck (T444) leans on its side as it goes down, and lies so: only drawing.
+        const wreck: WreckComp | undefined = k.ecs.get(id, 'wreck');
+        if (wreck) v.root.rotation.z = WRECK_LIST * sunkShare(wreck);
         // What the wind carries rolls on the way it goes (T551): only drawing, from where the kernel (or the server) moved it.
         const drift = Number(k.ecs.get(id, 'body')?.drift);
         if (drift > 0) rollOn(v, dx, dy, Number(k.ecs.get(id, 'body')?.r) || 0.35, Number.isFinite(yaw) ? yaw : 0, dt);

@@ -118,6 +118,9 @@ export interface PhysicsSpec {
   draught?: string;
   vehicle_sail?: number;
   vehicle_air?: boolean;
+  /** Of a vehicle (T444, ADR-0333): how sturdy its hull is (a blow takes off its damage divided by this) and how many seconds it takes to go down. */
+  vehicle_toughness?: number;
+  vehicle_sink?: number;
   /** How much the world's wind carries it (T551, ADR-0294), 0-1: only a light, dry thing (a tumbleweed); 0 or nothing for the rest. */
   drift?: number;
   note?: string;
@@ -214,6 +217,8 @@ const PHYSICS_SCHEMA: Schema = {
     draught: { type: 'STRING', enum: ['shallow', 'deep'], description: 'only for a vehicle on the water: shallow floats on every water, deep only on the sea' },
     vehicle_sail: { type: 'NUMBER', description: 'only for a sailing vessel on the water: 0-1 share of thrust from the world wind (0.75 a sailboat, 0 oars/engine); leave it out otherwise' },
     vehicle_air: { type: 'BOOLEAN', description: 'only for a vehicle with an airtight cabin that holds breathable air (a pressurized rover, a diving bell; void capsules hold air by default): true; leave it out otherwise' },
+    vehicle_toughness: { type: 'NUMBER', description: `only for a vehicle: how sturdy its hull is, a blow takes off its damage divided by this (${VEHICLE_LIMITS.toughness.join('-')})` },
+    vehicle_sink: { type: 'NUMBER', description: `only for a vehicle: how many seconds it takes to go down once its hull gives way (${VEHICLE_LIMITS.sink.join('-')})` },
     drift: { type: 'NUMBER', description: `only for a light, dry thing the world's wind rolls or carries over the ground (a tumbleweed 0.8, a heap of dry leaves 0.4), at most ${DRIFT.maxMass} of mass: how much the wind carries it, 0-1; 0 or nothing for everything else` },
     note: { type: 'STRING' },
   },
@@ -383,7 +388,7 @@ export function assembleManifest(id: string, concept: Concept, physics: PhysicsS
   // (its deck is its form's floors), never pushed nor taken; on the water a vessel, so the Sculptor makes it float (ADR-0228).
   const medium = conceptMedium(concept, media);
   if (medium) {
-    m.vehicle = vehicleFor(medium, { speed: physics.vehicle_speed, accel: physics.vehicle_accel, turn: physics.vehicle_turn, draught: physics.draught, sail: physics.vehicle_sail, air: physics.vehicle_air }, concept.name);
+    m.vehicle = vehicleFor(medium, { speed: physics.vehicle_speed, accel: physics.vehicle_accel, turn: physics.vehicle_turn, draught: physics.draught, sail: physics.vehicle_sail, air: physics.vehicle_air, toughness: physics.vehicle_toughness, sink: physics.vehicle_sink }, concept.name);
     m.physics = { ...m.physics!, solid: true, pushable: false, speed: 0 };
     delete m.physics.drift;
     delete m.takeable;
@@ -558,7 +563,7 @@ const MEDIUM_SAID: Record<VehicleMedium, string> = { water: "sull'acqua", land: 
 function vehicleLine(m: VehicleMedium | undefined): string {
   if (!m) return '';
   const on = m === 'water' ? 'on the water' : m === 'land' ? 'on the land' : 'in the void';
-  return `It is a vehicle a wanderer rides and steers (${on}): "vehicle_speed" its top speed in tiles/s (${VEHICLE_LIMITS.speed.join('-')}; a body walks 6 and swims 2.4: a raft 1.5, a rowing boat or a barge 2-3, a sailing ship 3-5, a cart 3, a capsule 6), "vehicle_accel" how fast it gathers way (${VEHICLE_LIMITS.accel.join('-')}), "vehicle_turn" how fast its bow turns in radians/s (${VEHICLE_LIMITS.turn.join('-')}: a barge 0.5, a canoe 1.2)${m === 'water' ? ', "draught" deep only for a ship that sails the open sea, shallow for what floats on every water (a barge, a raft, a rowing boat), "vehicle_sail" 0-1 if driven by wind' : ''}${m !== 'void' ? ', "vehicle_air" true only if it has a sealed cabin holding breathable air (a pressurized rover or submersible)' : ''}.`;
+  return `It is a vehicle a wanderer rides and steers (${on}): "vehicle_speed" its top speed in tiles/s (${VEHICLE_LIMITS.speed.join('-')}; a body walks 6 and swims 2.4: a raft 1.5, a rowing boat or a barge 2-3, a sailing ship 3-5, a cart 3, a capsule 6), "vehicle_accel" how fast it gathers way (${VEHICLE_LIMITS.accel.join('-')}), "vehicle_turn" how fast its bow turns in radians/s (${VEHICLE_LIMITS.turn.join('-')}: a barge 0.5, a canoe 1.2)${m === 'water' ? ', "draught" deep only for a ship that sails the open sea, shallow for what floats on every water (a barge, a raft, a rowing boat), "vehicle_sail" 0-1 if driven by wind' : ''}${m !== 'void' ? ', "vehicle_air" true only if it has a sealed cabin holding breathable air (a pressurized rover or submersible)' : ''}, "vehicle_toughness" how sturdy its hull is (${VEHICLE_LIMITS.toughness.join('-')}: a raft 0.5, planks 1, an ironclad 3)${m === 'water' ? `, "vehicle_sink" how many seconds it takes to go down once its hull gives way (${VEHICLE_LIMITS.sink.join('-')}: a raft 3, a rowing boat 5, a galleon 20)` : ''}.`;
 }
 
 /** A generated module failed at runtime: the Engineer gets the code and the error, and fixes it. */

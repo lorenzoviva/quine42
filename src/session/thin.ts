@@ -23,6 +23,7 @@ import { readUncoveredKeys } from '../kernel/cover';
 import { readWorn } from '../kernel/wearing';
 import { isThing } from '../kernel/moving';
 import { ENTITY_PARTS, isMove, readRune, type OnDeck } from './protocol';
+import { readWreckView } from '../kernel/wreck';
 import { outList, readFitted } from '../kernel/fitted';
 import { coast, offDeck, onDeck, readVehicleView, turnBetween, type VehiclePose, type VehicleView } from '../kernel/vehicle';
 import { readCarrierView, type CarrierView } from '../kernel/carrier';
@@ -620,6 +621,12 @@ export class ThinClient {
       const piece = readFitted(parts.fitted);
       if (piece) parts.fitted = piece;
       else delete parts.fitted;
+    }
+    // A wreck going down (T444): whether in the water, how long, how much is left; numbers within the kernel's limits, or nothing.
+    if ('wreck' in parts) {
+      const w = readWreckView(parts.wreck);
+      if (w) parts.wreck = w;
+      else delete parts.wreck;
     }
     if (t.glyph) parts.glyph = t.glyph;
     if (rune) parts.rune = rune;

@@ -646,6 +646,20 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Da non usare**: `pilota`, `guidatore` (per chi lo tiene: è il timoniere), `volante`
 - **Fermo**: `helm` nel componente `vehicle`.
 
+### Scafo
+- **Inglese**: `hull` (nel componente `vehicle`), `hullAfter`, `hullPace`, `HULL`, `MAX_BLOW`, `LEAKING_PACE`, `toughness`, `sink`, `damageVehicle`, `mayHarmVehicle`
+- **Definizione**: quanto resta di un veicolo, 0-100: lo consumano i colpi (`world.vehicle_damage`, divisi per la sua robustezza `toughness`; l'effetto `destroy` tutto), mai un urto; uno scafo danneggiato imbarca acqua e fa meno strada; a zero il veicolo affonda (sull'acqua, in `sink` secondi) o si sfascia e lascia il suo relitto. Robustezza e affondare li scrive il Fisico entro i tetti del kernel. In molti il veicolo su cui sta un altro viandante si colpisce solo con `pvp` (T444, ADR-0333).
+- **Dove vive**: `src/kernel/vehicle.ts`, `src/kernel/kernel.ts`, `src/kernel/agents/forge.ts`
+- **Da non usare**: `vita`, `punti ferita`, `danno` (per ciò che resta: il danno è il colpo), `carena`
+- **Fermo**: `hull` nel componente `vehicle` e in `state.json → vehicles`, `toughness` e `sink` nel manifest `vehicle`, `world.vehicle_damage`.
+
+### Relitto
+- **Inglese**: `wreck`, `WRECK` (`object.wreck`), `WreckComp`, `WreckRecord`, `wreckVehicle`, `spawnWreck`, `readWrecks`, `shownWreck`, `wreckHeight`, `MAX_WRECKS`
+- **Definizione**: ciò che resta di un veicolo il cui scafo è finito: una cosa del modulo del seme `object.wreck` con l'aspetto del veicolo che era, non solida, un contenitore con ciò che portava (la stiva, ciò che giaceva sul ponte) che si fruga con E; sull'acqua va giù e giace sul fondale (dove il mondo ne ha uno, raggiunto immergendosi) o appena sotto la superficie. Non è di un luogo: il salvataggio lo tiene (T444, ADR-0333).
+- **Dove vive**: `src/kernel/wreck.ts`, `src/kernel/kernel.ts`, `universe/modules/object.wreck/`, `world/state.json → wrecks`
+- **Da non usare**: `rottame`, `carcassa`, `naufragio` (per la cosa: il naufragio è l'evento)
+- **Fermo**: il componente `wreck`, `wrecks` in `world/state.json`, l'origine `wreck:<origine del veicolo>`, il modulo `object.wreck`.
+
 ### Passo sul ponte
 - **Inglese**: `step.on`, `onDeck`, `offDeck`, `deckNear`, `DECK_REACH`
 - **Definizione**: il passo di chi gioca da un suo client e sta sul ponte di un veicolo: il punto del ponte dove è, nel riferimento del veicolo (caselle dal suo mezzo, la prua verso y grande), che il server mette dove ha il veicolo; così il ponte lo porta e il passo è solo ciò che ha camminato sul ponte, e il credito del passo non conta il viaggio. Come ogni passo, al più quanto il ritmo concede e mai oltre `FAR` (T442, ADR-0232, V-046).
