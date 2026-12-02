@@ -25,6 +25,28 @@ const DT = 1 / 60;
 /** At most this many ticks to catch up after a pause of the process: the world does not run ahead in bursts. */
 const CATCH_UP = 5;
 const BEAT_MS = 1000;
+/** A silence of the ticks this long is said on the server's console (T656). */
+export const STALL_MS = 1000;
+
+/**
+ * What held the world's turn the longest since it was last read (T656): a step of a form, or a tick of the world. The world's timer reads it
+ * when it finds a silence, to say on the console what the silence was.
+ */
+export class Slices {
+  private top?: { what: string; ms: number };
+  note(what: string, ms: number): void {
+    if (!this.top || ms > this.top.ms) this.top = { what, ms };
+  }
+  /** The longest since the last call, then forgotten. */
+  take(): { what: string; ms: number } | undefined {
+    const t = this.top;
+    this.top = undefined;
+    return t;
+  }
+}
+
+/** A program's name for the console: the comment it starts with (`<!-- name: … -->`), or its first tag. */
+const programName = (xml: string): string => (/^\s*<!--\s*([^:>]{1,60})/.exec(xml)?.[1] ?? /<([a-z]+)/i.exec(xml)?.[1] ?? 'programma').trim();
 
 /**
  * The programs one for each turn of the event loop, not all those a tick asks for in a row: only the ticks' timer tells the watcher the world is
@@ -36,22 +58,35 @@ const BEAT_MS = 1000;
 export class TurnRunner implements FormRunner {
   private last: Promise<unknown> = Promise.resolve();
 
-  constructor(private inner: FormRunner = new InlineRunner()) {}
+  constructor(
+    private inner: FormRunner = new InlineRunner(),
+    /** Where each turn says how long it held the world (T656). */
+    private slices?: Slices,
+  ) {}
 
   run(q: FormRequest): Promise<FormResult> {
-    const turn = this.last.then(() => new Promise<void>((r) => setImmediate(r))).then(() => (this.inner.steps ? this.stepped(this.inner.steps(q)) : this.inner.run(q)));
+    const turn = this.last.then(() => new Promise<void>((r) => setImmediate(r))).then(() => (this.inner.steps ? this.stepped(this.inner.steps(q), q) : this.timed(q, () => this.inner.run(q))));
     this.last = turn.catch(() => undefined);
     return turn;
   }
 
+  private timed<T>(q: FormRequest, fn: () => T): T {
+    const t0 = performance.now();
+    try {
+      return fn();
+    } finally {
+      this.slices?.note(`la forma «${q.model ?? programName(q.xml)}»`, performance.now() - t0);
+    }
+  }
+
   /** Every step of a form in a turn of its own; what the next step is told is how long it waited for its turn. */
-  private stepped(steps: Steps<FormResult>): Promise<FormResult> {
+  private stepped(steps: Steps<FormResult>, q: FormRequest): Promise<FormResult> {
     return new Promise<FormResult>((done, fail) => {
       let left = performance.now();
       const step = () => {
         let r: IteratorResult<void, FormResult>;
         try {
-          r = steps.next(performance.now() - left);
+          r = this.timed(q, () => steps.next(performance.now() - left));
         } catch (e) {
           return fail(e);
         }
@@ -77,6 +112,30 @@ export interface UniverseHost {
   session: SessionServer;
   /** Saves what it can and waits for the disk. */
   stop(): Promise<void>;
+}
+
+/** The kernel's `councilHeld`, never throwing into the world's timer (rule 7). */
+function safeHeld(kernel: Kernel): string | undefined {
+  try {
+    return kernel.councilHeld();
+  } catch (e) {
+    return `non si sa: ${(e as Error).message}`;
+  }
+}
+
+/**
+ * The route of the Council's models as the server gave them to this world (T656), for the console: never a key, only which ways it has. Without
+ * any, the local models: the reason is the server's `.env` (or `?offline`), and that is what who hosts needs to read.
+ */
+export function councilRoute(o: { offline?: boolean; gemini?: unknown; openrouter?: { policy: KeyPolicy }; anthropic?: unknown }, routed: boolean, claude: boolean): string {
+  if (o.offline) return 'modelli locali (partita offline)';
+  const ways = [
+    ...(o.openrouter ? [`OpenRouter (${o.openrouter.policy.server ? 'la chiave del server' : 'le chiavi dei giocatori'})`] : o.gemini ? ['Gemini (la chiave del server)'] : []),
+    ...(claude ? ['Anthropic (la chiave del server)'] : []),
+  ];
+  if (routed || claude) return ways.join(' e ');
+  // The variables are not named here: a world's program never names a key (V-002, V-040, V-050); the guide for who hosts does.
+  return 'modelli locali: il server non dà al mondo nessuna chiave dei modelli (di Google, di OpenRouter o di Anthropic, nel .env di chi ospita) né giocatori con una chiave di OpenRouter';
 }
 
 /** How long a world that stops waits for its commits to reach the disk. */
@@ -144,7 +203,8 @@ export async function openUniverse(opts: {
   // The closed decisions (ADR-0157): Jev through the server's gate over the channel (through OpenRouter where the world is on it, D52); without
   // it the local models, which answer with the rule.
   const decisions: DecisionModels | undefined = openrouter ? new OpenRouterDecisionModels({ fetchImpl: openrouter.fetch, endpoint: 'openrouter:' }) : !opts.offline && opts.typesafe ? new JevDecisionModels({ fetchImpl: opts.typesafe, endpoint: 'typesafe:' }) : undefined;
-  const runner = new TurnRunner();
+  const slices = new Slices();
+  const runner = new TurnRunner(undefined, slices);
   const kernel = await Kernel.boot({ files: up.files, store: memoryStore(), ai: models, decisions, forms: runner, chunks: new UniverseChunks(client), backend: client, past: snap.log ?? [], wasmUri: opts.wasmUri, ledger: opts.ledger, grantCap: opts.grantCap, platformFee: opts.platformFee, server: opts.server });
   // Private or not, by value (ADR-0194): an anonymous guest is the master's to pay for only in a private universe (ADR-0188).
   kernel.privateWorld = opts.private === true;
@@ -166,6 +226,9 @@ export async function openUniverse(opts: {
   // What the boot asked for runs before the world says it is open: until then nobody is watching its silence, and the slowest programs (seconds each) are
   // those of the campus, here at every start because the cache of the forms starts empty with the process.
   await runner.idle();
+  // Which models the Council has (T656): said once on the console of who hosts, since without a key the world goes quietly to the local ones.
+  console.log(`[mondo ${opts.name}] il Concilio: ${councilRoute(opts, !!routed, !!claude)}`);
+  let held: string | undefined;
   let last = performance.now();
   let owed = 0;
   let beat = 0;
@@ -175,17 +238,34 @@ export async function openUniverse(opts: {
     if (now - beat >= BEAT_MS) {
       beat = now;
       opts.onBeat?.(kernel.ticks, kernel.wandererPlaces());
+      // Why the Council does nothing by itself (T656): a line when it stops, when the reason changes and when it starts again.
+      const why = safeHeld(kernel);
+      if (why !== held) {
+        if (why) console.warn(`[mondo ${opts.name}] il Concilio è fermo: ${why}`);
+        else if (held) console.log(`[mondo ${opts.name}] il Concilio riprende`);
+        held = why;
+      }
     }
-    owed = Math.min(owed + (now - last) / 1000, CATCH_UP * DT);
+    // A silence (T656): said on the console with what held the turn longest, since the steps of who walks wait through it and the server puts them back.
+    if (now - last >= STALL_MS) {
+      const top = slices.take();
+      console.warn(`[mondo ${opts.name}] fermo ${((now - last) / 1000).toFixed(1)} s${top && top.ms >= 100 ? `: il turno più lungo è stato ${top.what}, ${(top.ms / 1000).toFixed(1)} s` : ''}`);
+    }
+    // What the catch-up does not simulate is given back to who walked through it, and to the clock (T656, `SessionServer.stalled`).
+    const due = owed + (now - last) / 1000;
+    owed = Math.min(due, CATCH_UP * DT);
     last = now;
+    if (due > owed) session.stalled(due - owed);
     while (owed >= DT) {
       owed -= DT;
+      const t0 = performance.now();
       try {
         session.tick(DT);
       } catch (e) {
         // The kernel is the floor (rule 7): what escapes it is logged, the world goes on.
         kernel.log('sessione', `tick fallito: ${(e as Error).message}`);
       }
+      slices.note('un tick del mondo', performance.now() - t0);
     }
   }, 1000 * DT);
   return {

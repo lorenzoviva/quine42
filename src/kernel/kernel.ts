@@ -16253,6 +16253,26 @@ export class Kernel {
   }
 
   /**
+   * Why the Council does nothing by itself now (T656), in a sentence for the console of who hosts the world, or undefined if nothing holds it: the
+   * first gate of the read-only universe, the local models (and, over a world not theirs, the places that stay drafts), the master's pace, the
+   * Genesis or a regeneration under way, the commons without a payer, the budget that stopped the Cartographer, the Sculptor's own block. Only
+   * what the world does by itself: a wanderer's request may still pay its way. A mirror decides nothing.
+   */
+  councilHeld(): string | undefined {
+    if (this.mirror) return undefined;
+    const sealed = this.readOnly();
+    if (sealed) return `l'universo si legge soltanto (${sealed}): il Concilio usa i modelli locali e niente arriva al repository`;
+    if (this.ai.name === 'offline')
+      return this.localModelsAbroad() ? 'i modelli sono locali: i luoghi nuovi restano abbozzati, lo Scultore e il Musicista non scrivono' : 'i modelli sono locali: lo Scultore e il Musicista non scrivono';
+    if (this.paceHeld()) return 'il master ha fermato il ritmo del mondo: niente luoghi nuovi, nessuna chiamata da sé';
+    if (this.generationHeld) return 'la Genesi o una rigenerazione è in corso: la generazione del mondo aspetta';
+    if (!this.hasCredits(COMUNE)) return 'nessuno dei collegati ha crediti: ciò che il mondo chiede da sé va ai modelli locali';
+    if (this.budgetHeld()) return 'il budget ha fermato il Cartografo: i luoghi nuovi aspettano';
+    const sculptor = this.sculpting.blocked();
+    return sculptor ? `lo Scultore è fermo: ${sculptor}` : undefined;
+  }
+
+  /**
    * The models are the local ones over a world that is not theirs (T433): `?offline` (or no key) on a universe the Council made, whose bible
    * is not the one the local models write (`AiModels.world`, Valmora's). Then a place without a plan stays a draft and a character without an
    * individual stays its archetype: nothing of Valmora is planned, shown or saved in that world. A mirror decides nothing.
