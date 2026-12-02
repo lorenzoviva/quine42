@@ -3,7 +3,7 @@
 > La fotografia che l'orchestratore riscrive e che chi lo sostituisce legge per prima (`orchestra.md`, punto 7): sotto le 75 righe e i 10 000 caratteri, niente diario.
 > Gli eventi sono in [`orchestrazione.md`](orchestrazione.md).
 
-Aggiornato il 2/12/2026 10:08 CET, epoca 945 (claude). Crediti: vedi `stato`.
+Aggiornato il 2/12/2026 11:00 CET, epoca 946 (claude). Crediti: vedi `stato`.
 
 ## Stato attuale
 
@@ -19,8 +19,9 @@ Aggiornato il 2/12/2026 10:08 CET, epoca 945 (claude). Crediti: vedi `stato`.
 ## Pronti e priorità
 
 - **Integrato in epoca 944:** `T650` (SIGKILL di neapolis: buco peggiore da 40,7 a 9,8 s, il viandante rientra all'ultima posizione; browser verificato su copia). In epoca 941: `T653` e `T651` (ADR-0334). Riparazione di neapolis senza chiamate (`lab/scripts/edifici-piccoli.ts --ripara`) da proporre all'autore al ritorno.
-- **T369 finito** (endpoint compatibile per modelli a pesi aperti, V-057 chiusa; chiave OpenRouter dell'autore esaurita al limite di 5 $): `integra` in conflitto su `server/worldHost.ts` (anche ADR-0335 e kernel 0.13.18 doppi con T650) → **`T655`** (p2, approvato) fa il merge, kernel 0.13.19.
-- **Pronti su `claude` (approvati):** `T245g` → `T245h` → `T245i` (p90), `T266` (p90, rinomine).
+- **T369 finito** (endpoint compatibile per modelli a pesi aperti, V-057 chiusa; chiave OpenRouter dell'autore esaurita al limite di 5 $): `integra` in conflitto su `server/worldHost.ts` (anche ADR-0335 e kernel 0.13.18 doppi con T650) → **`T655`** (p2, approvato) fa il merge, kernel **0.13.20**.
+- **Integrato in epoca 946:** `T266` (seconda tornata di rinomine R4, R7-R17, kernel 0.13.19; suite intera verde rilanciata dall'orchestratore).
+- **Pronti su `claude` (approvati):** `T245g` → `T245h` → `T245i` (p90).
 - **Da approvare:** `T654` (p2, 4 %, browser): l'arredo dei complessi di neapolis non posa nessun mobile (154 pezzi rifiutati dalla guardia, difetto di T646 visto da T650).
 
 ## Attese dall'autore
@@ -41,5 +42,5 @@ Aggiornato il 2/12/2026 10:08 CET, epoca 945 (claude). Crediti: vedi `stato`.
 
 ## Ultime 2 epoche
 
+- **946 (claude):** integrato `T266`; `T655` ora porta il kernel a 0.13.20.
 - **945 (claude):** T369 finito, conflitto con T650 → `T655` approvato.
-- **944 (claude):** integrato `T650`; proposto `T654`; `T369` e generatore ripresi alle 09:01 CET.
