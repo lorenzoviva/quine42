@@ -8122,7 +8122,7 @@ Nota (D/T521): A7, l'assistente coi crediti del sito sulla chiave del server con
 - Quando è fatto: la copia di neapolis si apre e si gira nel centro per qualche minuto senza SIGKILL e senza ritorni al centro, nel browser con screenshot; un test che fissa la causa (passo che non supera il tempo, o posizione conservata); suite intera e typecheck verdi; nell'esito «sicurezza: nessuna superficie nuova» o le voci.
 - Dipende da: —
 
-### T651 · Neapolis: tornano le case in miniatura dopo la rigenerazione dal seme — `da fare`
+### T651 · Neapolis: tornano le case in miniatura dopo la rigenerazione dal seme — `fatto` (`0a2ea11c`)
 - Pipeline: claude · sforzo high · stima 4% · approvato · priorità 1
 - Step: —
 - Contesto: l'autore in chat (2/12, dopo aver giocato neapolis appena rigenerato dal seme con `--porta neapolis-012`, T640/T645-T647): «in Neapolis ci stavano le casette in miniatura, va fixata la scala di nuovo»; aggiunto alle 03:02 CET: **«li ho visti in centro»** (partire quindi dal centro di neapolis, chunk `(0,0)` e lotti/complessi centrali). È il difetto già chiuso due volte: T428 (`classFit`, ADR-0219) e T572 (impronta minima 0,8 × 0,6 della scatola per la classe `building`, `claimSizes` che alza alla Grande, ADR-0289, `lab/scripts/edifici-piccoli.ts` con «stretto» e `--ripara`). Ipotesi da verificare, nessuna dimostrata: le carte portate da `neapolis-012` (ADR-0319) entrano senza passare dai controlli dell'impronta; i complessi del centro (masse, props a posteriori di T645/T647, arredo per funzione di T646) o le case comuni dei lotti piccoli scolpite fuori dal controllo; il riuso delle strutture (ADR-0247) o `model.reuse` che veste un lotto con un modello di un'altra taglia.
@@ -8131,6 +8131,7 @@ Nota (D/T521): A7, l'assistente coi crediti del sito sulla chiave del server con
 - Browser: sì, sulla copia: le case del luogo dove erano in miniatura alla loro misura, con screenshot.
 - Quando è fatto: causa con la prova, correzione e test, censimento degli universi, comando di riparazione nell'esito. Sicurezza: nessuna superficie nuova.
 - Dipende da: —
+- Esito: case in miniatura di neapolis: la causa erano gli edifici di 5 × 5 di «Quartiere dei Condomini» scritti dalla Genesi (forno di Ortensia Medio, 2,3 caselle, accanto a case comuni di 5,9); `validateLayout` ora rifiuta i programmi nuovi con edifici né casetta né Grande (`oddLot`/`oddBuildings`, ADR-0332, kernel 0.13.15), il motivo torna al Cartografo (anche nella rigenerazione, con i guasti dei luoghi); test `tests/case-in-miniatura.test.ts`; censimento con «piccola sul lotto» ed elenco degli ambienti: neapolis 3 strutture e 4 ambienti, orichalcum 2 ambienti, sidera 1, aurora niente; riparazione senza chiamate provata solo sulla copia: `npx vite-node lab/scripts/edifici-piccoli.ts -- universes/neapolis --ripara` (tre voci a vpt 10); non provata la via a pagamento (`--rigenera modelli --ambienti quartiere-condomini`); typecheck verde, suite intera 4969 passati e 1 saltato; sicurezza: nessuna superficie nuova.
 
 ### T652 · Integrare T444 (affondare: conflitti con T450, ADR-0331 e kernel 0.13.15 già presi) — `fatto` (`1c91b422`)
 - Pipeline: claude · sforzo high · stima 3% · approvato · priorità 1
