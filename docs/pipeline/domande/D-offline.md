@@ -21,3 +21,19 @@ Domande (consiglio in grassetto):
 7. Universi esistenti (neapolis, orichalcum, sidera, aurora): **consiglio:** un giro del generatore che scrive le riserve e la distribuzione che mancano (al posto di D/pregenera, che diventa superflua).
 
 Documentazione: un ADR della visione, la riga nella visione di `AGENTS.md`, la panoramica e `docs/design.md`; primo task della catena, dopo le risposte.
+
+## Risposte dell'autore (2/12/2026 sera, epoca 959) → T659
+
+1. **Sì, una via sola**, ma restano dei problemi da risolvere:
+   - **i nomi**: del luogo, del complesso, di un negozio o di una bottega, del lago o del fiume che passa di lì;
+   - **i mobili dell'Architetto** da adattare (con WFC c'è un flusso con l'IA nel ciclo);
+   - **la generazione differita**: un luogo chiesto online e raggiunto offline. Per esempio, online un NPC dice che la chiave è «nel carcere di Slutosta»; offline il viandante arriva lì, ma il kernel non ha nessun modello di carcere;
+   - **gli NPC**: avrebbero pochissima varietà, sarebbero «uguali» e rischierebbero di condividere nomi e memorie.
+2. **Sì**, insieme a ciò che dice il punto 1.
+3. **Sì**, come già fanno le masse dei complessi. Si possono usare anche WFC e/o MarkovJunior.
+4. **No.** Gli NPC devono essere realistici, e offline non si generano affatto. Si riusano quelli nati online. Nella generazione si possono aggiungere frasi di circostanza da dire durante le attività, oppure si riprendono le parole dette online. Mai nomi casuali senza IA né storie brutte: **la coerenza deve essere alta, e dove non c'è non si genera il dettaglio problematico.**
+5. **Esatto**, vedi il punto 4.
+6. **Come i punti 1 e 4:** offline queste azioni non ci sono (azioni libere, fabbricazioni libere, combinazioni nuove).
+7. **Va bene.** D/pregenera diventa superflua.
+
+Esito: la catena parte da **T659**, che scrive la visione (ADR e documenti) e lo studio che risolve i punti aperti del punto 1. Dallo studio l'orchestratore ricava i task del kernel.

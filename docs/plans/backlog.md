@@ -4210,7 +4210,7 @@ L'autore: i modelli più cari non sono per forza i migliori (legge Opus 5.5 sopr
 - Esito: il Narratore scrive i programmi dei mestieri (`job.program`, `src/kernel/npc/jobDirector.ts`, con gli altri nomi `same_as` che non toccano il seme) e i piani delle imprese (`venture.plan`, `src/kernel/npc/ventureplans.ts`, `validateVenturePlan`) da trame, Referente (incarico `venture`, solo il master) ed effetto `venture` (start/stop/resume, `halted`); due righe di CENSUS sulla manopola `lives`, mock, registro, stima oraria; costi misurati su una copia di valmora con chiamate vere ad Anthropic (8 chiamate, 0,013 $: job.program 18 500/1 800 token 0,0017 $, venture.plan 13 400/900 token 0,0014 $; lab/banco/mestieri-narratore/misura.md); ADR-0339, AGENTS.md, societa.md, concilio.md, glossario, progetto §10.6; kernel 0.13.23; tests/mestieri-narratore.test.ts (12) e suite intera (5031 passati, 1 saltato) e typecheck verdi nei turni. Non fatto: la prova a secco nel banco, le carte di programmi e imprese, una prova con Gemini. Sicurezza: nessuna superficie nuova (nessuna rotta né messaggio; il Referente solo per il master; l'effetto passa dal ritmo heavy di «Altro…» e da un'azione imparata al più ogni 5 minuti del mondo, pagato da chi agisce; moduli `data` senza codice; ventures.json scritto solo dal kernel).
 
 ### T245h · I bivi degli NPC — `da fare` (dipende da T245g)
-- Pipeline: claude · sforzo high · stima 10% · approvato · priorità 90
+- Pipeline: claude · sforzo high · stima 5% · approvato · priorità 90
 - Step: 39
 - Autore (2/12): si fa ora, senza aspettare la Fase III (le fasi successive sono già in parte integrate), in coda dopo i task già in lista. Ricontrolla il progetto di `docs/design/comportamento-npc.md` contro il codice di oggi: il comportamento vive dietro `src/kernel/npc/` (facciata `Npc`/`NpcHost`, ADR-0166), le decisioni chiuse passano da Jev (`Council.decide`, ADR-0157), il kernel è oltre 0.13; ciò che il progetto dava per kernel 0.9.0 sale di versione come dice ADR-0136. Le chiamate vere per misurare i costi vanno sui crediti API di Anthropic (via diretta, ADR-0291), mai su Gemini.
 - Contesto: Nasce da T245 (`dossier T245`): progetto in `docs/design/comportamento-npc.md`, sezione 2. Fase 1.0.0 (D8): non parte prima della Fase III.
@@ -4220,7 +4220,7 @@ L'autore: i modelli più cari non sono per forza i migliori (legge Opus 5.5 sopr
 - Quando è fatto: commit su `task/T245h`; Sicurezza: scrivi l'esito.
 
 ### T245i · Vite lunghe — `da fare` (dipende da T245h)
-- Pipeline: claude · sforzo high · stima 10% · approvato · priorità 90
+- Pipeline: claude · sforzo high · stima 5% · approvato · priorità 90
 - Step: 39
 - Autore (2/12): si fa ora, senza aspettare la Fase III (le fasi successive sono già in parte integrate), in coda dopo i task già in lista. Ricontrolla il progetto di `docs/design/comportamento-npc.md` contro il codice di oggi: il comportamento vive dietro `src/kernel/npc/` (facciata `Npc`/`NpcHost`, ADR-0166), le decisioni chiuse passano da Jev (`Council.decide`, ADR-0157), il kernel è oltre 0.13; ciò che il progetto dava per kernel 0.9.0 sale di versione come dice ADR-0136. Le chiamate vere per misurare i costi vanno sui crediti API di Anthropic (via diretta, ADR-0291), mai su Gemini.
 - Contesto: Nasce da T245 (`dossier T245`): progetto in `docs/design/comportamento-npc.md`, sezione 8. Fase 1.0.0 (D8): non parte prima della Fase III.
@@ -8201,4 +8201,22 @@ Nota (D/T521): A7, l'assistente coi crediti del sito sulla chiave del server con
 - Test: offline su ciascuna causa (forme non ricalcolate alla seconda apertura, passi brevi, niente moto dopo un fermo); suite intera e typecheck coi turni (`node node_modules/vitest/vitest.mjs run`).
 - Browser: sì, su una copia di neapolis e di orichalcum: alcuni minuti di cammino nel centro e fra i blocchi, la console del server senza fermi sopra 0,5 s (o quelli rimasti, detti), nessun ritorno indietro né moto da solo, screenshot.
 - Quando è fatto: fermi misurati prima e dopo per universo, cause e correzioni con test, ciò che resta detto; «sicurezza: nessuna superficie nuova» o le voci.
+- Dipende da: —
+
+### T659 · La visione «l'IA scrive la libreria, il kernel compone il mondo»: ADR, documenti e studio della catena — `da fare`
+- Pipeline: claude · sforzo extra · stima 6% · approvato · priorità 2
+- Step: —
+- Contesto: D/offline, chiusa dall'autore il 2/12 sera (`docs/pipeline/domande/D-offline.md`, con domande e risposte per intero). La visione: tutto il mondo si compone col solo algoritmo; l'IA generativa serve solo alla Genesi e ad aggiungere contenuti alla libreria, che poi si distribuiscono da soli nell'universo in proporzione coerente. Offline non ci sono limiti, tranne le interazioni dirette col Concilio e le conversazioni con l'Attore. Risposte: (1) una via sola anche online; (2) l'IA arricchisce in sottofondo; (3) le proporzioni sono pesi della libreria, come le masse dei complessi, anche con WFC/MJ; (4-5) offline non nascono NPC nuovi: si riusano quelli nati online, con frasi di circostanza scritte dall'IA o con le parole già dette, mai nomi casuali; (6) offline niente azioni libere, fabbricazioni libere né combinazioni nuove; (7) un giro del generatore sugli universi esistenti. Il principio dell'autore: **«coerenza alta; dove non è disponibile, non generiamo il livello di dettaglio problematico»**. Oggi offline i luoghi restano abbozzati (`kernel.ts` vicino a 2802, ADR-0222, T433, T501); fa eccezione solo Valmora (`reuseSeed`). Rilevanti: ADR-0245 (`reach.ts`), ADR-0247 (`reuse.ts`, tetto orario), ADR-0302 (quartieri), ADR-0214 (Scenografo), ADR-0339 (mestieri e imprese), `pulisci-offline.ts`.
+- Cosa fare: (1) un ADR della visione; una riga nella «Visione in breve» di `AGENTS.md` (entro il tetto di 60 KB); la panoramica; una sezione in `docs/design.md`; la voce «libreria del mondo» nel glossario se manca. (2) Uno studio, `docs/design/mondo-dalla-libreria.md`, che misura su copie di neapolis, orichalcum, sidera e aurora che cosa la libreria ha già e che cosa manca. Deve risolvere, con una proposta per ciascuno, i problemi che l'autore ha lasciato aperti:
+  - **i nomi** di luogo, complesso, bottega e acqua che passa (lago, fiume): solo nomi interi scritti dall'IA (riserve della Genesi e dell'arricchimento, legati a regione e tipo), mai combinati dal kernel; se mancano, niente nome inventato, e il nome arriva al primo passaggio online;
+  - **i mobili dell'Architetto e dello Scenografo** che con WFC hanno l'IA nel ciclo: offline vale ciò che è già scelto per il tipo; dire cosa succede a un tipo che non ha ancora una scelta;
+  - **i luoghi promessi** (il «carcere di Slutosta» detto online e raggiunto offline): ogni cosa che il mondo nomina online diventa una promessa, e l'arricchimento la soddisfa per prima; dire che cosa vede offline chi ci arriva prima, senza rompere la coerenza;
+  - **gli NPC**: offline solo quelli nati online, con le loro memorie; varietà, nomi mai condivisi; da dove vengono le frasi di circostanza (esistono già?);
+  - **la distribuzione** dei pesi per bioma, regione e quartiere, e come il kernel estrae col seme del luogo, online e offline uguali;
+  - **che cosa si spegne offline**: azioni libere, fabbricazioni libere, combinazioni, Esamina; come lo vede il viandante, senza meta-gioco (regola 0).
+  
+  Lo studio chiude con la catena dei task proposti: per ognuno contesto, cosa fare, test, browser, stima e dipendenze. Il giro del generatore sugli universi esistenti è l'ultimo. Non scrivere i task nel backlog: li scrive l'orchestratore.
+- Test: `tests/documenti.test.ts` verde (livelli, tetti, link); suite intera e typecheck coi turni (`node node_modules/vitest/vitest.mjs run`).
+- Browser: no.
+- Quando è fatto: ADR e documenti nello stesso commit; lo studio con le misure sulle copie, le proposte per ciascun punto aperto e la catena dei task stimata; le domande nuove per l'autore in `docs/pipeline/domande/T659.md`, ognuna con un consiglio.
 - Dipende da: —

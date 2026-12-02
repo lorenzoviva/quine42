@@ -2,8 +2,8 @@
 
 L'elenco unico (richiesta dell'autore, 04/11): l'orchestratore lo tiene aggiornato e lo riporta in chat. I numeri non cambiano; una risposta toglie la riga.
 
-- **D/offline (aperta, 2/12)**: il mondo composto dal kernel dalla libreria, l'IA solo per Genesi, arricchimento e conversazioni; 7 domande col consiglio: `domande/D-offline.md`.
-- **D/pregenera (aperta, 2/12, superflua se passa D/offline 7)**: generare in anticipo luoghi, complessi e veicoli di neapolis, orichalcum e sidera; consiglio 1: `domande/D-pregenera.md`.
+- **D/offline (chiusa, autore 2/12 sera: 1-3 sì, con nomi, mobili, luoghi promessi e NPC da risolvere; 4-6 offline niente NPC nuovi né azioni libere, dove manca la coerenza non si genera il dettaglio; 7 sì → T659)**: `domande/D-offline.md`.
+- **D/pregenera (chiusa, superata da D/offline 7)**: `domande/D-pregenera.md`.
 - **D/T583 (chiusa, autore 1/12: 1B prova a caso per 2-3 settimane, 2A un grafo per worktree → T642)**
 - **D/T521 (chiusa, autore 30/11: A a tutte, A7 coi pagamenti → T626-T631, da approvare)**: `domande/T521.md`.
 - **D/T577 (chiusa, autore 29/11: opzione 1 → T590, Neon al posto di Argon sulla via di Google dall'1/12)**
