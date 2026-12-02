@@ -3,7 +3,7 @@
 > La fotografia che l'orchestratore riscrive e che chi lo sostituisce legge per prima (`orchestra.md`, punto 7): sotto le 75 righe e i 10 000 caratteri, niente diario.
 > Gli eventi sono in [`orchestrazione.md`](orchestrazione.md).
 
-Aggiornato il 2/12/2026 19:15 CET, epoca 955 (claude). Crediti: vedi `stato`.
+Aggiornato il 2/12/2026 20:12 CET, epoca 958 (claude). Crediti: vedi `stato`.
 
 ## Stato attuale
 
@@ -20,7 +20,7 @@ Aggiornato il 2/12/2026 19:15 CET, epoca 955 (claude). Crediti: vedi `stato`.
 
 - **Integrato in epoca 944:** `T650` (SIGKILL di neapolis: buco peggiore da 40,7 a 9,8 s, il viandante rientra all'ultima posizione; browser verificato su copia). In epoca 941: `T653` e `T651` (ADR-0334). Riparazione di neapolis senza chiamate (`lab/scripts/edifici-piccoli.ts --ripara`) da proporre all'autore al ritorno.
 - **Integrati in epoca 947:** `T655` (merge di T369 sopra T650) e `T369` (endpoint compatibile dei modelli aperti, ADR-0336, V-057 chiusa); kernel portato dall’orchestratore a **0.13.20** (T266 e T369 avevano entrambi 0.13.19).
-- **In corso:** `T245g` (lanciato 19:07, poi `T245h` → `T245i`, p90). **Pronto:** `T658` (lag, claude extra 12 %, p1, approvato, browser).
+- **Integrato in epoca 958:** `T245g` (Narratore scrive mestieri `job.program` e imprese `venture.plan`, ADR-0339, kernel **0.13.23**; 0,013 $ misurati su valmora; non fatte la prova a secco nel banco e con Gemini). **Pronti:** `T658` (lag, p1, browser) e `T245h` (→ `T245i`, p90).
 - **Integrati in epoca 952:** `T657` (merge di T656 sopra T654) e `T656` (case medievali: `maxModels` speso prima delle strutture, `missing()` riordinato; scatti: fermi MJ fino a 14 s, `SessionServer.stalled`, ADR-0338, kernel **0.13.22**). Non provato un mondo di molti dal vivo. Riparazione di orichalcum (`npm run genera -- orichalcum --modelli 30 --tetto 5`, coda) da proporre all'autore.
 - **Integrato in epoca 950:** `T654` (arredo dei complessi oltre le 255 lettere e a passi, ADR-0337, kernel **0.13.21**; blocco del centro di neapolis da 0 a 51 mobili, browser verificato su copia).
 - **Verifica offline nel browser** delegata a un sottoagente (worktree `verifica-offline-1202`), su richiesta dell’autore: dal rapporto nascono i task.
@@ -41,5 +41,5 @@ Aggiornato il 2/12/2026 19:15 CET, epoca 955 (claude). Crediti: vedi `stato`.
 
 ## Ultime 2 epoche
 
-- **952 (claude):** integrati `T657` e `T656` (kernel 0.13.22); pronto `T245g`.
-- **951 (claude):** T656 fatto, conflitto → T657 p0.
+- **958 (claude):** integrato `T245g` (kernel 0.13.23); pronti `T658`, `T245h`.
+- **957 (claude):** D/offline (il mondo dalla libreria, l'IA che la arricchisce).
