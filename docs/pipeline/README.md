@@ -8,7 +8,7 @@ docs/userchats/to-do.md        (1) le richieste dell'autore, testo libero, con �
   └─ docs/pipeline/domande/Txx.md   (2, facoltativa) lo scambio: l'agente chiede, l'autore risponde nello stesso file
 docs/plans/backlog.md          (3) i task, uno per sessione; ogni task pianificato ha la riga «- Pipeline:»
 docs/pipeline/PIANO.md         (4) il piano: le code per provider (generato dallo script, non toccarlo)
-.pipeline/                     (5) l'esecuzione: esecuzioni.json, budget.json, orchestratore.json, log/ (locale, ignorato da git)
+.pipeline/                     (5) l'esecuzione: esecuzioni.json, budget.json, orchestratore.json, rete.json, log/ (locale, ignorato da git)
   └─ orchestra/                    la conversazione dell'orchestratore: stato.json, eventi.jsonl, chat.jsonl, coda.json, avvio.md
 docs/pipeline/quadro.md            lo stato e le intenzioni, scritti dall'orchestratore: chi lo sostituisce parte da qui
 docs/pipeline/orchestrazione.md    il diario: lanci, esiti, limiti, integrazioni, note
@@ -199,6 +199,15 @@ muore, al riavvio `esegui` segue i task ancora vivi e riprende la conversazione 
 - se l'uscita dice che il limite è finito, il task è `sospeso` con la sua sessione; quando il limite si resetta
   (l'ora che la CLI dice, o `attesaLimiteMinuti`) lo script riprende la stessa conversazione con
   «Ti sei fermato in questo punto, riprendi.» (`--resume` / `--conversation`), senza intervento umano;
+- **rete che cade** (ADR-0331, `tools/pipeline/rete.mjs`, `.pipeline/rete.json`): se una CLI esce senza `ESITO` per un errore
+  di rete o di accesso (`ENOTFOUND`, `ECONNRESET`, `ETIMEDOUT`, certificato/SSL, pagina HTML del modem al posto dell'API,
+  «Failed to connect», 5xx/overloaded), il task non diventa `fallito`: torna `sospeso` (`motivoSospensione: "rete"`) con la sua
+  conversazione, e si riprova a intervalli crescenti (`1 → 2 → 4 → 8 → 16 → 30` min) fino a **un tentativo ogni 30 minuti,
+  senza limite di tentativi**. Prima di rilanciare fa una **sonda HTTPS leggera** all'API del provider per non bruciare
+  tentativi (e salta `/usage` mentre la rete è giù). Lo stesso vale per i turni dell'orchestratore (eventi e coda restano su
+  disco, la conversazione resta) e per il generatore (un errore di rete non segna l'universo `errore` per 6 ore e riprende
+  lo stesso universo al ritorno). Nel diario compare **una sola riga** alla caduta e **una sola** al ritorno della rete, mai
+  una per tentativo. Un errore vero del task (con `ESITO: fallito` o errore non di rete) resta `fallito`;
 - **i contatori** li legge da `claude -p /usage` e `agy -p /usage` (al più ogni `usoSecondi`, 300; `uso` li rilegge
   subito), entrambe le finestre: le **5 ore** e la **settimana**; per Antigravity un contatore per gruppo di modelli
   (`Gemini Models`, `Claude and GPT models`, `Gemini 4 Argon`…), e `contatori` in `config.json` (un'espressione

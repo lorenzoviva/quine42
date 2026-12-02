@@ -129,7 +129,10 @@ l'orchestratore **solo** per messaggi dell'autore o eventi che chiedono una deci
 limite raggiunto o conflitti; in manuale la domanda di lancio e un lancio rifiutato), mai per routine né quando non c'è nulla in corso. Una nuova epoca parte da
 `.pipeline/orchestra/avvio.md`: il quadro, la modalità dei lanci (in manuale con la domanda che aspetta risposta), gli ultimi messaggi della chat compatti (troncati e senza messaggi ripetuti dell'orchestratore)
 e gli eventi non consegnati (senza l'indice intero dei task, che si consulta con `pipeline.mjs indice` se serve). Gli
-eventi e i messaggi stanno su disco finché non hai risposto: nessuno si perde.
+eventi e i messaggi stanno su disco finché non hai risposto: nessuno si perde. Se un turno fallisce per un errore di rete,
+SSL, pagina HTML del modem o 5xx/overloaded (ADR-0331), la conversazione resta intatta, eventi e messaggi restano su disco e il
+processo ritenta dopo una sonda HTTPS leggera, a intervalli crescenti fino a ogni 30 minuti senza limite di tentativi (con una
+sola riga nel diario alla caduta e una al ritorno, che non svegliano l'orchestratore).
 Dopo uno spegnimento (`ferma`, Ctrl+C) l'epoca nuova ha in `avvio.md` la sezione «Lo spegnimento di prima»: cosa era in corso, cosa
 è stato interrotto (riprende da solo), cosa è finito nell'attesa o mentre era spenta, con gli esiti. Aggiorna il quadro con questi
 fatti e di' all'autore, in poche righe, cosa riprende e cosa è da integrare.

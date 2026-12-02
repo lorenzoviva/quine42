@@ -10,6 +10,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { Generator, setGeneratorSwitch, withoutApiKeys } from './generatore.mjs';
 import { compareGraph, describeGraphComparison, graphChoice, graphConf, graphParagraph, prepareGraph, readConsumption } from './grafo.mjs';
+import { checkNetwork, confirmNetworkUp, describeNetwork, isNetworkDown, netKeyOf, networkEntry, networkError, readNetworkState, recordNetworkDown } from './rete.mjs';
 
 const HERE = path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'));
 export const REPO = path.resolve(HERE, '..', '..');
@@ -366,6 +367,7 @@ export function refreshConfig() {
   if (disk.generatore) CONFIG.generatore = disk.generatore;
   if (disk.generazione) CONFIG.generazione = disk.generazione;
   if (disk.grafo) CONFIG.grafo = disk.grafo;
+  if (disk.rete) CONFIG.rete = disk.rete;
   for (const [prov, conf] of Object.entries(CONFIG.providers)) {
     const value = disk.providers?.[prov]?.orchestrabile;
     if (value !== undefined) conf.orchestrabile = value;
@@ -497,12 +499,12 @@ export function computeBudget(provider, conf = CONFIG.providers?.[provider], cou
   return { residuo, sessione };
 }
 
-export function loadBudget({ read = true, config = CONFIG, budgetFile = BUDGET, usageReader = readUsage } = {}) {
+export function loadBudget({ read = true, config = CONFIG, budgetFile = BUDGET, usageReader = readUsage, skipUsage } = {}) {
   const budget = readJson(budgetFile, {});
   const cache = new Map();
   for (const [prov, conf] of Object.entries(config.providers)) {
     const b = (budget[prov] ??= { residuo: 100, aggiornato: now() });
-    if (read && !(b.letto && Date.now() - Date.parse(b.letto) < config.usoSecondi * 1000)) {
+    if (read && !skipUsage?.(prov) && !(b.letto && Date.now() - Date.parse(b.letto) < config.usoSecondi * 1000)) {
       const usage = usageReader(prov, cache, config);
       if (usage) {
         const { residuo, sessione } = computeBudget(prov, conf, usage.contatori);
@@ -945,7 +947,7 @@ export function readOutput(text) {
   };
 }
 
-export async function execute({ max = CONFIG.maxParalleli, only, task, always = false, generator = generatorOf() } = {}) {
+export async function execute({ max = CONFIG.maxParalleli, only, task, always = false, generator = generatorOf(), probe } = {}) {
   const runs = readJson(RUNS, {});
   // Not with `--task` or `--solo`: those run what they name.
   const gen = task || only ? undefined : generator;
@@ -993,16 +995,40 @@ export async function execute({ max = CONFIG.maxParalleli, only, task, always = 
     for (const id of Object.keys(runs)) if (!active.has(id) && !disk[id]) delete runs[id];
     for (const [id, r] of Object.entries(disk)) if (!active.has(id)) runs[id] = r;
     refreshConfig();
+    // Network outages (T648, ADR-0331): lightly probe any paused API family whose backoff elapsed before launching anything.
+    for (const [netKey, entry] of Object.entries(readNetworkState({ stateDir: STATE_DIR }))) {
+      if (entry?.stato !== 'giu') continue;
+      const res = await checkNetwork(netKey, { stateDir: STATE_DIR, config: CONFIG, ...(probe ? { probe } : {}), say });
+      if (res.checked && !res.ok && res.entry?.prossimo) {
+        const synced = [];
+        for (const r of Object.values(runs)) {
+          if (r.stato === 'sospeso' && r.motivoSospensione === 'rete' && netKeyOf(r.provider, CONFIG) === netKey) {
+            r.fermoFino = res.entry.prossimo;
+            synced.push(r.id);
+          }
+        }
+        if (synced.length) saveRuns(...synced);
+      } else if (res.ok) {
+        const woken = [];
+        for (const r of Object.values(runs)) {
+          if (r.stato === 'sospeso' && r.motivoSospensione === 'rete' && netKeyOf(r.provider, CONFIG) === netKey) {
+            r.fermoFino = now();
+            woken.push(r.id);
+          }
+        }
+        if (woken.length) saveRuns(...woken);
+      }
+    }
     const orch = orchestrator();
-    const budget = loadBudget();
+    const budget = loadBudget({ skipUsage: (prov) => isNetworkDown(netKeyOf(prov, CONFIG), { stateDir: STATE_DIR }) });
     const tasks = loadTasks();
     const queues = plan(tasks, runs, budget, only);
     updateSlots(budget, queues);
     writeJson(BUDGET, budget);
     writePlan(queues, budget);
-    // Suspended runs whose limit has reset come first; then ready tasks within the budget.
+    // Suspended runs whose limit or network wait has elapsed come first; then ready tasks within the budget.
     const candidates = [
-      ...Object.values(runs).filter((r) => r.stato === 'sospeso' && !r.integrato && !active.has(r.id) && new Date(r.fermoFino) <= new Date())
+      ...Object.values(runs).filter((r) => r.stato === 'sospeso' && !r.integrato && !active.has(r.id) && new Date(r.fermoFino) <= new Date() && !isNetworkDown(netKeyOf(r.provider, CONFIG), { stateDir: STATE_DIR }))
         .map((r) => ({ ...tasks.find((t) => t.id === r.id), id: r.id, provider: r.provider, estimate: r.stima, ...(r.sforzo ? { sforzo: r.sforzo } : {}) })),
       ...queues.pronti.filter((t) => (!runs[t.id] || startsOver(runs[t.id], t)) && (!task || t.id === task)),
     ];
@@ -1016,6 +1042,9 @@ export async function execute({ max = CONFIG.maxParalleli, only, task, always = 
       const past = !resuming && runs[t.id] ? retireRun(runs[t.id]).precedenti : undefined;
       const sforzo = t.sforzo ?? runs[t.id]?.sforzo ?? CONFIG.providers[prov]?.sforzo;
       const run = resuming ? runs[t.id] : { id: t.id, provider: prov, ...(sforzo ? { sforzo } : {}), stima: t.estimate, tentativi: 0, inizio: now(), ...(past ? { precedenti: past } : {}), ...(() => { const w = taskWorktree(t.id); return { dir: w.dir, branch: w.branch }; })() };
+      const wasNetRetry = resuming && run.motivoSospensione === 'rete';
+      delete run.motivoSospensione;
+      delete run.fermoFino;
       if (sforzo) run.sforzo = sforzo;
       run.tentativi += 1;
       run.needsBrowser = Boolean(t.needsBrowser);
@@ -1026,7 +1055,11 @@ export async function execute({ max = CONFIG.maxParalleli, only, task, always = 
       saveRuns(t.id);
       // The trial of the code graph (T642, ADR-0325): drawn at a new run, kept by a resumed one.
       if (!resuming) { delete run.grafoNota; const g = graphFor(t); if (g) run.grafo = g; else delete run.grafo; }
-      say(`${run.sessione ? 'riprendo' : 'lancio'} ${t.id}${past ? ' da capo' : ''} su ${t.provider} (${modelOf(t.provider)}${run.sforzo ? `, sforzo ${run.sforzo}` : ''}) in ${run.dir}${!resuming && run.grafo ? `, grafo: ${run.grafo}` : ''}${nota}`);
+      const netEntry = networkEntry(netKeyOf(prov, CONFIG), { stateDir: STATE_DIR });
+      const launchLine = `${run.sessione ? 'riprendo' : 'lancio'} ${t.id}${past ? ' da capo' : ''} su ${t.provider} (${modelOf(t.provider)}${run.sforzo ? `, sforzo ${run.sforzo}` : ''}) in ${run.dir}${!resuming && run.grafo ? `, grafo: ${run.grafo}` : ''}${nota}`;
+      // Silent retry during a half-open network check (e.g. 529 on POST while GET probe passed): do not spam the diary per attempt.
+      if (wasNetRetry && netEntry?.stato === 'verifica' && !netEntry?.segnalataTornata) console.log(`[${now()}] ${launchLine}`);
+      else say(launchLine);
       const ready = !resuming && run.grafo === 'con' ? graphOf(run, saveRuns) : Promise.resolve();
       active.set(t.id, ready.then(() => launch(t, run, saveRuns)).then((r) => finish(run, r, runs, saveRuns)).finally(() => active.delete(t.id)));
     };
@@ -1040,7 +1073,8 @@ export async function execute({ max = CONFIG.maxParalleli, only, task, always = 
       for (const req of mode.lanci) {
         const t = tasks.find((x) => x.id === req.id) ?? { id: req.id, status: '?', deps: [] };
         const c = launchCheck(t, { queues: all, runs, budget, live: live(), orch, max });
-        const refused = c.blocchi.length ? c.blocchi : !req.rischio && c.rischi.length ? c.rischi : [];
+        const netBlocked = t.provider && isNetworkDown(netKeyOf(t.provider, CONFIG), { stateDir: STATE_DIR }) ? [`rete giù su ${netKeyOf(t.provider, CONFIG)}`] : [];
+        const refused = c.blocchi.length ? c.blocchi : netBlocked.length ? netBlocked : !req.rischio && c.rischi.length ? c.rischi : [];
         if (refused.length) say(`${req.id}: rifiutato al lancio (${refused.join('; ')}), chiesto con lancia${req.rischio ? ' --rischio' : ''}`);
         else start(t, { nota: launchNote(req, c) });
       }
@@ -1053,6 +1087,7 @@ export async function execute({ max = CONFIG.maxParalleli, only, task, always = 
       // In manual mode a new task starts only with `lancia`; a run that resumes was decided when it started (T641).
       if (!resuming && mode.modo === 'manuale') continue;
       const prov = t.provider;
+      if (isNetworkDown(netKeyOf(prov, CONFIG), { stateDir: STATE_DIR })) continue;
       if (!allowedProviders(t, CONFIG).includes(prov)) continue;
       if (!fitsOn(prov, t, { budget, live: live(), orch, resuming })) continue;
       if (holdBack(t, live(), { resuming, lastLaunch })) continue;
@@ -1082,7 +1117,12 @@ export async function execute({ max = CONFIG.maxParalleli, only, task, always = 
       if (waiting.length) {
         const next = Math.min(...waiting.map((r) => new Date(r.fermoFino).getTime()));
         // Once per wait, and only on the console: the diary is for events.
-        if (next !== waitingUntil) console.log(`[${now()}] tutti fermi per i limiti; riprendo il ${new Date(next).toISOString()}`);
+        if (next !== waitingUntil) {
+          const onlyNet = waiting.every((r) => r.motivoSospensione === 'rete');
+          const anyNet = waiting.some((r) => r.motivoSospensione === 'rete');
+          const why = onlyNet ? 'per la rete' : anyNet ? 'per limiti o rete' : 'per i limiti';
+          console.log(`[${now()}] tutti fermi ${why}; riprendo il ${new Date(next).toISOString()}`);
+        }
         waitingUntil = next;
       }
     }
@@ -1198,43 +1238,72 @@ export function requestStop(modo, { chi, ...opts } = {}) {
   return { stop, interrupted, running };
 }
 
-function finish(run, { code, text, log }, runs, saveRuns) {
+export function finish(run, { code, text, log }, runs, saveRuns, opts = {}) {
+  const stateDir = opts.stateDir ?? STATE_DIR;
+  const config = opts.config ?? CONFIG;
+  const sayFn = opts.say ?? say;
+  const budgetFile = opts.budgetFile ?? BUDGET;
+  const runsFile = opts.runsFile ?? RUNS;
+  const historyFile = opts.historyFile ?? HISTORY;
+  const loadBudgetFn = opts.loadBudget ?? (() => loadBudget({ config, budgetFile }));
+  const nowMs = opts.nowMs ?? Date.now();
+  const at = new Date(nowMs).toISOString();
+
   const out = readOutput(text);
   if (out.session) run.sessione = out.session;
   run.pid = undefined;
   // Stopped on purpose (`interrompi`, `ferma --ora`): it waits, with its conversation, for `riprendi` or the next start.
-  const disk = readJson(RUNS, {})[run.id];
+  const disk = readJson(runsFile, {})[run.id];
   if (disk?.stato === 'interrotto' || run.stato === 'interrotto') {
     keepInterruption(run, disk?.stato === 'interrotto' ? disk : run);
-    say(`${run.id}: interrotto (${run.spegnimento ? 'riprende al riavvio' : `riprende con riprendi ${run.id}`})`);
+    sayFn(`${run.id}: interrotto (${run.spegnimento ? 'riprende al riavvio' : `riprende con riprendi ${run.id}`})`);
     saveRuns(run.id);
     return;
   }
-  const limit = usageLimit(out.error || code !== 0 ? cliSaid(text) : '');
-  const stale = readJson(BUDGET, {});
-  if (stale[run.provider]) { delete stale[run.provider].letto; writeJson(BUDGET, stale); }
-  const budget = loadBudget();
+  const said = out.error || code !== 0 ? cliSaid(text) : '';
+  const limit = usageLimit(said);
+  const net = !limit && !out.outcome && (out.error || code !== 0) ? networkError(said) : undefined;
+  const netKey = netKeyOf(run.provider, config);
+  if (net) {
+    // Network / access failure (T648, ADR-0331): keep the conversation and wait for the network, never mark `fallito`.
+    const entry = recordNetworkDown(netKey, net, { stateDir, config, nowMs, say: sayFn });
+    Object.assign(run, {
+      stato: 'sospeso',
+      motivoSospensione: 'rete',
+      fermoFino: entry.prossimo,
+      reteTentativi: (run.reteTentativi ?? 0) + 1,
+    });
+    console.log(`[${at}] ${run.id}: rete giù su ${netKey} (${net}), riprendo con la stessa conversazione dopo ${entry.prossimo}`);
+    saveRuns(run.id);
+    return;
+  }
+  if (limit || code === 0 || out.outcome) confirmNetworkUp(netKey, { stateDir, nowMs, say: sayFn });
+  delete run.motivoSospensione;
+  delete run.reteTentativi;
+  const stale = readJson(budgetFile, {});
+  if (stale[run.provider]) { delete stale[run.provider].letto; writeJson(budgetFile, stale); }
+  const budget = loadBudgetFn();
   if (limit) {
     Object.assign(run, { stato: 'sospeso', fermoFino: limit.toISOString() });
     budget[run.provider].fermoFino = limit.toISOString();
-    const residuo = Math.min(budget[run.provider].residuo, CONFIG.sogliaUnSolo - 1);
+    const residuo = Math.min(budget[run.provider].residuo, config.sogliaUnSolo - 1);
     budget[run.provider].residuo = residuo;
-    if (CONFIG.providers?.[run.provider]?.finestra5h === false) {
+    if (config.providers?.[run.provider]?.finestra5h === false) {
       budget[run.provider].sessione = residuo;
     }
-    say(`${run.id}: limite di ${run.provider}, riprendo dopo ${run.fermoFino}`);
+    sayFn(`${run.id}: limite di ${run.provider}, riprendo dopo ${run.fermoFino}`);
   } else {
-    Object.assign(run, { stato: 'finito', fine: now(), esito: out.outcome ?? (code === 0 ? 'ESITO: ? (senza riga)' : `ESITO: fallito (codice ${code})`), browser: out.browser });
+    Object.assign(run, { stato: 'finito', fine: at, esito: out.outcome ?? (code === 0 ? 'ESITO: ? (senza riga)' : `ESITO: fallito (codice ${code})`), browser: out.browser });
     // The counters just read (loadBudget above) say what the task really cost, other work on the same account included.
     const b = budget[run.provider];
-    const dopo = b.letto && Date.now() - Date.parse(b.letto) < 60_000 ? { settimana: b.residuo, sessione: b.sessione } : undefined;
-    if (!dopo) b.residuo = Math.max(0, b.residuo - scaledEstimate(run.provider, run.stima));
-    b.aggiornato = now();
-    fs.mkdirSync(path.dirname(HISTORY), { recursive: true });
-    fs.appendFileSync(HISTORY, JSON.stringify(consumptionRow(run, out, dopo)) + '\n');
-    say(`${run.id}: ${run.esito}${run.browser ? ` · ${run.browser}` : ''} (riepilogo e conversazione: node tools/pipeline/pipeline.mjs traccia ${run.id})`);
+    const dopo = b.letto && nowMs - Date.parse(b.letto) < 60_000 ? { settimana: b.residuo, sessione: b.sessione } : undefined;
+    if (!dopo) b.residuo = Math.max(0, b.residuo - scaledEstimate(run.provider, run.stima, config));
+    b.aggiornato = at;
+    fs.mkdirSync(path.dirname(historyFile), { recursive: true });
+    fs.appendFileSync(historyFile, JSON.stringify(consumptionRow(run, out, dopo, config)) + '\n');
+    sayFn(`${run.id}: ${run.esito}${run.browser ? ` · ${run.browser}` : ''} (riepilogo e conversazione: node tools/pipeline/pipeline.mjs traccia ${run.id})`);
   }
-  writeJson(BUDGET, budget);
+  writeJson(budgetFile, budget);
   saveRuns(run.id);
 }
 
@@ -1532,7 +1601,7 @@ function notReady(t, queues, runs) {
   if (run && !startsOver(run, t)) {
     if (run.stato === 'finito') return `è finito${run.integrato ? '' : ', da integrare'}`;
     if (run.stato === 'interrotto') return `è interrotto (riprendi ${t.id})`;
-    if (run.stato === 'sospeso') return 'è fermo per un limite e riprende da solo';
+    if (run.stato === 'sospeso') return run.motivoSospensione === 'rete' ? 'è fermo per la rete e riprende da solo' : 'è fermo per un limite e riprende da solo';
     return `è già ${run.stato}`;
   }
   if (queues.pronti.some((x) => x.id === t.id)) return undefined;
@@ -1766,6 +1835,7 @@ function status() {
   for (const b of Object.values(budget)) for (const c of b.contatori ?? []) others.delete(`${c.nome} (${c.finestra})`);
   if (others.size) console.log(`non usati dalla pipeline:${[...others].map(([k, c]) => `\n  ${k}: ${c.residuo} %, reset ${c.reset}`).join('')}`);
   for (const [kind, h] of Object.entries(turnsOf())) console.log(`turno ${kind}: ${h.chi ? `${h.chi} (${h.comando}, dal ${h.dal})` : 'libero'}${h.attesa ? `, ${h.attesa} in attesa` : ''}`);
+  for (const line of describeNetwork({ stateDir: STATE_DIR })) console.log(line);
   for (const line of generatorOf().describe(budget)) console.log(line);
   console.log('Piano in docs/pipeline/PIANO.md');
 }
@@ -2061,7 +2131,7 @@ export function resumeTasks(ids, opts) {
     if ((run.integrato && (!t || isDone(t.status))) || (noWorktree && t && isDone(t.status))) { console.log(`${id}: è chiuso, nulla cambia`); continue; }
     const why = run.integrato ? ': già integrato' : noWorktree ? ': il suo worktree non c\'è più' : '';
     const again = Boolean(run.sessione) && !why;
-    if (again) Object.assign(run, { stato: 'sospeso', fermoFino: now(), esito: undefined, fine: undefined, pid: undefined });
+    if (again) Object.assign(run, { stato: 'sospeso', fermoFino: now(), motivoSospensione: undefined, reteTentativi: undefined, esito: undefined, fine: undefined, pid: undefined });
     else runs[id] = retireRun(run);
     writeJson(p.runs, runs);
     say(`${id}: rimesso in coda (${again ? 'riprende la sua conversazione' : `riparte da capo${why}`})`, p.report);
