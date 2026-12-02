@@ -3,7 +3,7 @@
 > La fotografia che l'orchestratore riscrive e che chi lo sostituisce legge per prima (`orchestra.md`, punto 7): sotto le 75 righe e i 10 000 caratteri, niente diario.
 > Gli eventi sono in [`orchestrazione.md`](orchestrazione.md).
 
-Aggiornato il 2/12/2026 00:35 CET, epoca 926 (claude). Crediti: vedi `stato`.
+Aggiornato il 2/12/2026 03:05 CET, epoca 927 (claude). Crediti: vedi `stato`.
 
 ## Stato attuale
 
@@ -11,7 +11,7 @@ Aggiornato il 2/12/2026 00:35 CET, epoca 926 (claude). Crediti: vedi `stato`.
 - **Rigenerazione dal seme (autore 30/11):** generatore **spento dall’autore** (1/12, crediti API Anthropic esauriti: 74,13 $ / 86,01 $ a novembre); **`orichalcum` in errore** fino alle 01:47 CET: l'`index.lock` del 30/11 19:29 era ancora lì, tolto davvero il 1/12 20:10 (nessun git acceso); **`sidera` in errore** fino alle **05:22 CET** (Genesi fallita); **`aurora` in errore** fino alle **05:24 CET** (Genesi fallita, 0 % speso). Tutti con `--porta <nome>-012`.
 - **Step 44 (MJ, strutture modulari e sottosuolo):** A1, catena M e catena U (incluso `T635` U3b, ADR-0321, `COMPLEX_VERSION` 7) **tutte integrate**. Manca la prova nel browser del sottosuolo dei complessi.
 - **Terreno 3D e copertura (step 45):** C1-C10 e `T604` integrati; **`T481` (immergersi, ADR-0323, kernel 0.13.8, V-055) integrato** e verificato nel browser; **`T483` integrato** (1/12 19:38, l’acqua che scorre come automa `flow`, ADR-0328, kernel portato a **0.13.14** perché 0.13.13 era già di T647; verificato nel browser nel task; mancano fiumi che scendono da soli e la corrente in molti); **`T485` integrato** (onde a schermo sulla GPU, ADR-0329).
-- **Assistente editor (A1-A6, D/T521 chiusa):** `T627` (A2) e **`T626`** (A1, `POST /api/assistant`, **ADR-0322**) integrati; `T628` (A3, allegati) e **`T629`** (A4, pannello nell'editor, 1/12 21:01, verificato nel browser con una domanda vera su Flash) integrati; **`T630`** (A5, diff) integrato, **`T631`** in corso. Suite intera sul base dopo T630: 4936 verdi, 2 rossi solo locali (`docs/.tmp` dell’autore, forte modificato a mano).
+- **Assistente editor (A1-A6, D/T521 chiusa):** `T627` (A2) e **`T626`** (A1, `POST /api/assistant`, **ADR-0322**) integrati; `T628` (A3, allegati) e **`T629`** (A4, pannello nell'editor, 1/12 21:01, verificato nel browser con una domanda vera su Flash) integrati; **`T630`** (A5, diff) e **`T631`** (A6, prova pagata 0,67 $, ragionamento basso per Flash, 2/12 02:02, suite di sicurezza verde dopo il merge) integrati: **catena dell'assistente chiusa**. Suite intera sul base dopo T630: 4936 verdi, 2 rossi solo locali (`docs/.tmp` dell’autore, forte modificato a mano).
 - **Fasi e piattaforma:** Fase I/II in corso (`T510`-`T514` integrati); via diretta Anthropic (`T585`, `T587`) integrata; Fase IV open beta preparata (`T45f` su VM); acqua/spazio (step 37): restano `T444`, `T450`.
 
 ## Pronti e priorità
