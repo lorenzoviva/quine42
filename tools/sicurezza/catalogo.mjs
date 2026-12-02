@@ -806,4 +806,5 @@ export const UNCOVERED = {
   'V-054': "il pannello mostra la risposta come testo; il programma lo scrive solo `writeCode`, dal clic del giocatore (T629, T630)",
   'V-055': 'l’immersione in molti si prova sul kernel e sul server di sessione coi collegamenti finti: tests/sicurezza/immersione-molti.test.ts',
   'V-056': 'lo scafo e il relitto si provano sul kernel, nella sandbox e sul server di sessione coi collegamenti finti: tests/sicurezza/affondare.test.ts',
+  'V-057': "il kit non ha un endpoint compatibile: l'indirizzo, il corpo, il costo e la chiave si provano con endpoint finti, tests/sicurezza/modelli-compatibili.test.ts",
 };

@@ -2615,6 +2615,12 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Dove vive**: `src/kernel/ai/openrouter.ts`, `lab/scripts/openrouter-prova.ts`
 - **Da non usare**: «proxy» (il varco è un'altra cosa, sul server), «router dei modelli» (è `RoutedAiModels`, gli abbonamenti)
 
+### Endpoint compatibile
+- **Inglese**: `CompatibleEndpoint`, `compatibleFromEnv`, `compatibleBody`, `OPEN_WEIGHT_TASKS`, `TASK_HEADER`, `taskRoute`
+- **Definizione**: il server di modelli a pesi aperti di chi ospita, che parla il formato di OpenAI (vLLM, Ollama, llama.cpp; sulla sua GPU, su RunPod o su Vast.ai): il varco di OpenRouter gli manda, al posto di OpenRouter, le chiamate dei compiti che un modello aperto regge (quelli del banco, o quelli che dice `QUINE_MODELLI_COMPITI`; T369, ADR-0336). L'indirizzo lo dice solo l'ambiente del server (`QUINE_MODELLI_URL`), mai un universo, un client o il filo; il prezzo è quello dell'ambiente, chi paga non cambia.
+- **Dove vive**: `server/compatibleModels.ts`, `src/kernel/ai/compatible.ts`, `server/openrouterProxy.ts`, `lab/banco/aperti/`
+- **Da non usare**: «modelli locali» (sono `MockAiModels`, offline e senza rete), «endpoint locale» (può stare su un'altra macchina), «self-hosted LLM» nei testi italiani
+
 ### Livello dello Scultore
 - **Inglese**: `SculptorTier`, `sculptorTier`, `TIER_MODELS`, `repairSculptorTier`, `sculptorTiers`
 - **Definizione**: la manopola del master che sceglie lo Scultore delle strutture e delle importanti (T398, ADR-0207): `standard` (il predefinito della via), `strong` «performante» (Opus 5.5 su OpenRouter da subito), `max` «massimo» (Fable 5.1 su OpenRouter); sulla via di Google ogni livello è Argon, Neon dall'1/12 (ADR-0293). In `universe.json → ai`, scelta nella Genesi e nella lobby col costo per struttura, ferma a partita in corso, pagata da chi paga la partita.

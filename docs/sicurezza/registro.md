@@ -639,6 +639,17 @@ Modello di una voce:
 - Test: `tests/sicurezza/affondare.test.ts`, `tests/affondare.test.ts`
 - Esito: chiusa da T444 (ADR-0333), 02/12/2026, branch `task/T444`: le contromisure nascono con lo scafo. Non provato su una rete vera (i collegamenti finti dei test).
 
+### V-057 · L'endpoint compatibile dei modelli aperti: un indirizzo a cui il server fa richieste
+- Gravità: media
+- Stato: `chiusa`
+- Superficie: `server/compatibleModels.ts` (`compatibleFromEnv`, `compatibleBase`, `CompatibleEndpoint.forward`, `compatibleAnswer`), `OpenRouterGate.forward` e `direct()` in `server/openrouterProxy.ts` (l'intestazione `x-quine-task`, `TASK_HEADER`), il campo `task` di `GeminiCall` sul canale dei mondi (`src/session/worldProcess.ts`, `server/worldHost.ts`), `productionProblems` e `startProduction` in `server/production.ts`, `vite.config.ts`
+- Proprietà violata: il server non fa richieste dove vuole un altro (SSRF): l'indirizzo dell'endpoint lo sceglie solo chi ospita, e solo nell'ambiente del server; un universo, un client, un mondo o un corpo di richiesta non lo cambiano, né lo cambia un rinvio dell'endpoint; ciò che l'endpoint dice del suo costo non addebita nessuno (regola 8i) e la sua chiave non esce (regola 9)
+- Prova: test (T369)
+- Contromisura: l'indirizzo, il modello, la chiave, i compiti e il prezzo si leggono una volta, all'avvio, da `QUINE_MODELLI_*` dell'ambiente (`compatibleEndpoint`), solo in `server/production.ts` e `vite.config.ts`; nessun file del kernel, del client o dei mondi li nomina e l'ambiente di un mondo non li ha (`worldEnv`). Solo `http` e `https`, niente credenziali, query né frammento; detto male, il server di produzione non parte. Il corpo è rifatto da campi nominati (`chatRequest`, poi `compatibleBody`: il modello dell'ambiente al posto di quello chiesto), la richiesta non segue rinvii (`redirect: 'error'`). Il compito che sceglie la via è solo un nome (`TASK_ROUTE_RE`), letto di nuovo sul canale e nel varco; un nome che non è fra quelli presi resta su OpenRouter. La risposta è rifatta da campi nominati (testo, fine, token), il costo dal prezzo dell'ambiente su token contati entro un tetto; un rifiuto della chiave dell'endpoint non è mai un 401 o un 402 del giocatore; la chiave non compare in risposte, rifiuti né in ciò che il server stampa (`describe`)
+- Task: T369
+- Test: `tests/sicurezza/modelli-compatibili.test.ts`, `tests/modelli-compatibili.test.ts`
+- Esito: chiusa da T369 (ADR-0336), 02/12/2026, branch `task/T369`: le contromisure nascono con l'endpoint. Ciò che l'endpoint stesso fa del testo che riceve (anche quello del viandante) è di chi ospita, come il resto del suo server (`docs/self-hosting.md`); non provato contro un vLLM o un Ollama veri (il banco passa per OpenRouter).
+
 ## Le prove dell'autore
 
 Chi prova ogni voce (T137). Le lettere sono le prove `V-NNN.x`: del kit (`npm run sicurezza:prove`, `tools/sicurezza/catalogo.mjs`) e di [`prove-f12.md`](prove-f12.md); i test stanno in `tests/sicurezza/`. Le misure in [`esiti/`](esiti/). `tests/sicurezza-kit.test.ts` controlla che la tabella e il catalogo dicano le stesse prove: una voce nuova ha qui la sua riga.
@@ -701,6 +712,7 @@ Chi prova ogni voce (T137). Le lettere sono le prove `V-NNN.x`: del kit (`npm ru
 | V-054 | — | — | `assistente.test.ts`, `assistente-diff.test.ts` | il pannello mostra la risposta come testo; il programma lo scrive solo `writeCode`, dal clic del giocatore (T629, T630); provato nel browser con l'editor da soli |
 | V-055 | — | — | `immersione-molti.test.ts` | l’immersione in molti si prova sul kernel e sul server di sessione coi collegamenti finti: tests/sicurezza/immersione-molti.test.ts |
 | V-056 | — | — | `affondare.test.ts` | lo scafo e il relitto si provano sul kernel, nella sandbox e sul server di sessione coi collegamenti finti: tests/sicurezza/affondare.test.ts |
+| V-057 | — | — | `modelli-compatibili.test.ts` | il kit non ha un endpoint compatibile: l'indirizzo, il corpo, il costo e la chiave si provano con endpoint finti, tests/sicurezza/modelli-compatibili.test.ts; il banco di T369 passa per OpenRouter |
 
 ## Ciò che nessuna voce copre ancora
 

@@ -85,6 +85,8 @@ export interface GeminiCall {
   body?: string;
   /** To OpenRouter (T363): whose key may pay, in order (a wanderer, or the turn of the commons as the kernel sorts it); empty, the server's. */
   payers?: string[];
+  /** To OpenRouter (T369): the task of the call (`taskRoute`), by which the gate may send it to the compatible endpoint of who hosts. */
+  task?: string;
 }
 export interface GeminiAnswer {
   status: number;

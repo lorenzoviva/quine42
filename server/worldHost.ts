@@ -16,6 +16,7 @@ import type { WorldPace } from '../src/kernel/worldPace';
 import type { KeyHolders, KeyPolicy } from '../src/kernel/credits';
 import { PAID_BY_HEADER, PAYERS_HEADER } from '../src/kernel/ai/openrouter';
 import { readPlaces, type WandererPlace } from '../src/kernel/wandererIds';
+import { TASK_HEADER, TASK_ROUTE_RE } from '../src/kernel/ai/compatible';
 
 /** The heap of a world, in MB, unless the `.env` says otherwise (`QUINE_MONDO_MEMORIA`). */
 export const DEFAULT_WORLD_MEMORY = 1024;
@@ -319,7 +320,9 @@ export class WorldHost {
         // Who may pay, as the world sorted it: ids only, which the gate reads again; whose key answered goes back the same way.
         const call = args?.[0] as GeminiCall;
         const payers = Array.isArray(call?.payers) ? call.payers.filter((p): p is string => typeof p === 'string').slice(0, 64) : [];
-        const r = await this.o.openrouter.fetch(String(call?.url), { method: 'POST', headers: { 'Content-Type': 'application/json', ...(payers.length ? { [PAYERS_HEADER]: payers.join(',') } : {}) }, body: String(call?.body ?? '') });
+        // The task of the call (T369): only a name, which may send it to the compatible endpoint of who hosts; never an address.
+        const task = typeof call?.task === 'string' && call.task.length <= 64 && TASK_ROUTE_RE.test(call.task) ? call.task : undefined;
+        const r = await this.o.openrouter.fetch(String(call?.url), { method: 'POST', headers: { 'Content-Type': 'application/json', ...(payers.length ? { [PAYERS_HEADER]: payers.join(',') } : {}), ...(task ? { [TASK_HEADER]: task } : {}) }, body: String(call?.body ?? '') });
         const paidBy = r.headers.get(PAID_BY_HEADER);
         const out: GeminiAnswer = { status: r.status, text: await r.text(), ...(paidBy ? { paidBy } : {}) };
         return reply(true, out);

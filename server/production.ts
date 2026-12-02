@@ -11,6 +11,7 @@ import type { Duplex } from 'node:stream';
 import { accessRefusal, GeminiGate } from './geminiProxy';
 import { TypeSafeGate } from './typesafeProxy';
 import { OpenRouterGate, openrouterRoute, worldsPayWith } from './openrouterProxy';
+import { compatibleEndpoint, compatibleFromEnv } from './compatibleModels';
 import { AnthropicGate, anthropicSettings, worldsAnthropic } from './anthropicProxy';
 import { isInternal, newSecret } from './access';
 import { ACCOUNT_MODES, accountHandler, accountModeOf, accountSettings, type AccountSettings } from './account';
@@ -90,6 +91,9 @@ export function productionProblems(env: Record<string, string | undefined>): str
   if (has('OPENROUTER_API_KEY') && !(Number(env.OPENROUTER_TETTO_GIORNALIERO) >= 0 && has('OPENROUTER_TETTO_GIORNALIERO'))) problems.push('OPENROUTER_TETTO_GIORNALIERO: con la chiave di OpenRouter del server serve un tetto in dollari al giorno, scritto');
   // The key of Anthropic (T585, ADR-0291): only for the worlds, over their channel; with a cap, as every key of the server's.
   if (has('ANTHROPIC_API_KEY') && !(Number(env.ANTHROPIC_TETTO_GIORNALIERO) >= 0 && has('ANTHROPIC_TETTO_GIORNALIERO'))) problems.push('ANTHROPIC_TETTO_GIORNALIERO: con la chiave di Anthropic serve un tetto in dollari al giorno, scritto');
+  // The compatible endpoint (T369, ADR-0336): said wrong, the server does not start rather than go without it unsaid.
+  const compatible = compatibleFromEnv(env);
+  if (compatible && 'error' in compatible) problems.push(compatible.error);
   return problems;
 }
 
@@ -300,7 +304,10 @@ export function createProductionServer(o: ProductionOptions): ProductionServer {
   // Jev (ADR-0157): only for the worlds, over their channel; no route here.
   const typesafe = new TypeSafeGate({ apiKey: o.env.TYPESAFE_KEY, dailyCap: o.env.TYPESAFE_TETTO_GIORNALIERO, ledgerFile: serverPath(universesDir, 'typesafeSpend') });
   // The keys of OpenRouter (T363, ADR-0197): the players' in memory, the server's from the environment; here only the key doors, the worlds ask over their channel.
-  const openrouter = new OpenRouterGate({ apiKey: o.env.OPENROUTER_API_KEY, dailyCap: o.env.OPENROUTER_TETTO_GIORNALIERO, ledgerFile: serverPath(universesDir, 'openrouterSpend') });
+  // The compatible endpoint of who hosts (T369, ADR-0336): only from this environment; the worlds reach it through the gate, never by address.
+  const compatible = compatibleEndpoint(o.env);
+  if (compatible) console.log(compatible.describe());
+  const openrouter = new OpenRouterGate({ apiKey: o.env.OPENROUTER_API_KEY, dailyCap: o.env.OPENROUTER_TETTO_GIORNALIERO, ledgerFile: serverPath(universesDir, 'openrouterSpend'), ...(compatible ? { compatible } : {}) });
   openrouter.onChange = (keys) => void tellKeys(keys);
   if (openrouter.serverKey) console.log('OPENROUTER_API_KEY: i mondi vanno su OpenRouter con la chiave del server per le spese comuni');
   else if (!gemini.available) console.log('nessuna chiave del server: i mondi vanno su OpenRouter con le chiavi dei giocatori (chi non ne ha, i modelli locali)');

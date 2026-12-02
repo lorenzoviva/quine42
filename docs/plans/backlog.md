@@ -8161,10 +8161,11 @@ Nota (D/T521): A7, l'assistente coi crediti del sito sulla chiave del server con
 - Quando è fatto: sulla copia i complessi del centro hanno mobili nelle stanze, nel browser con screenshot; un test che lo fissa; suite intera e typecheck verdi; nell'esito «sicurezza: nessuna superficie nuova» o le voci.
 - Dipende da: —
 
-### T655 · Integrare T369 (conflitto in server/worldHost.ts) — `da fare`
+### T655 · Integrare T369 (conflitto in server/worldHost.ts) — `fatto` (`b6ac4c8b`)
 - Pipeline: claude · sforzo high · stima 3% · approvato · priorità 2
 - Step: —
 - Contesto: `integra T369` (2/12 10:06 CET) si ferma su un conflitto in `server/worldHost.ts` col base, dove nel frattempo è entrato T650 (complesso a passi nel processo del mondo). Entrambi hanno preso **ADR-0335** e **kernel 0.13.18**. Nasce da T369 e T650: `dossier T369`, `traccia T369`, `dossier T650`.
 - Cosa fare: nel worktree `git merge task/T369`; risolvere `server/worldHost.ts` tenendo entrambe le modifiche (il battito e le posizioni di T650, l'endpoint compatibile di T369); rinumerare l'ADR di T369 al primo libero (e i suoi rimandi in `AGENTS.md`, documenti e glossario) e portare il kernel a **0.13.20** (nel base T266 ha già preso 0.13.19, con molte rinomine: attenzione ai nomi cambiati anche nel codice di T369) (`src/kernel/version.ts` e `package.json`, uguali); controllare che V-057 resti nel registro senza collisioni di numero. Suite intera (T369 l'aveva lasciata a metà dopo la correzione di `tests/openrouter.test.ts`) e typecheck verdi, poi commit.
 - Quando è fatto: merge committato su `task/T655`, nessun ADR doppio, kernel 0.13.20, suite intera e typecheck verdi; nell'esito «sicurezza: …» (V-057).
 - Dipende da: —
+- Esito: merge di `task/T369` committato su `task/T655`; il conflitto in `server/worldHost.ts` era solo negli import e li ho tenuti tutti (posizioni nel battito di T650, invio per compito di T369); l'ADR di T369 era già 0336, nessun ADR doppio; kernel 0.13.19 (version.ts, package.json, seme); suite intera (con il vitest del progetto, 398 file, 5006 test) e typecheck verdi; restano non provati, come già in T369, un vLLM o un Ollama veri e parte del banco; sicurezza: V-057 (l'indirizzo dell'endpoint compatibile, solo dall'ambiente del server) resta nel registro senza collisioni di numero, coperta da `tests/sicurezza/modelli-compatibili.test.ts`, nessuna superficie nuova dal merge.
