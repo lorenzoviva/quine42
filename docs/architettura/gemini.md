@@ -162,7 +162,7 @@
   uno di `ANTHROPIC_MODELS`, `--sforzo` lo sforzo; il generatore della pipeline dice sempre la via (`generatore.via`, predefinita `coda`). La prova
   pagata: `npx vite-node lab/scripts/anthropic-prova.ts` (`--offline` con un Anthropic finto), `lab/banco/anthropic/prova.md`. I test:
   `tests/anthropic.test.ts`, `tests/sicurezza/anthropic.test.ts` (V-050).
-- **L'endpoint compatibile dei modelli aperti** (ADR-0336, T369, kernel 0.13.19): chi ospita punta il server al suo vLLM, Ollama o llama.cpp
+- **L'endpoint compatibile dei modelli aperti** (ADR-0336, T369, kernel 0.13.20): chi ospita punta il server al suo vLLM, Ollama o llama.cpp
   (sulla sua GPU, su RunPod o Vast.ai) con `QUINE_MODELLI_URL`, `QUINE_MODELLI_MODELLO` e, facoltative, `QUINE_MODELLI_CHIAVE`,
   `QUINE_MODELLI_COMPITI`, `QUINE_MODELLI_PREZZO`, lette solo all'avvio da `compatibleEndpoint` (`server/compatibleModels.ts`), mai da un
   universo, un client o un mondo (V-057). L'adattatore di OpenRouter nomina il compito di ogni chiamata (`x-quine-task`, `taskRoute`:
