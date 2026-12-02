@@ -25,6 +25,7 @@ import { BODY_R, formKey, runForm, stepOf, storeysOf, walkIn, type FormRequest, 
 import { boxOf, InteriorGuard, interiorPlan, NARROW, roomsOf, type Furnished, type InteriorPlan, type Refusal, type StoreyPlan } from './interior';
 import { hashStr, Rng } from './rng';
 import { sameStratum } from './strata';
+import { drain, type Steps } from './steps';
 import { ROOM_USES, type RoomUse } from './brickfabric';
 
 /**
@@ -460,12 +461,46 @@ const STRIDE = 2;
 export const FURNISH_CAPS = { pieces: 64, guard: 96, walks: 12 } as const;
 
 /**
+ * The letter of a grid whose colour is nearest to a piece's (T646, T654), for a grid whose 255 letters are taken: never the air, never a letter
+ * one does not see as a plain colour (hidden, glass, a part of a rig, an area of the ground), a light only for a light where the grid has one.
+ * Undefined when the grid has no such letter. The first of the nearest: the same on every machine.
+ */
+export function nearestLetter(e: PaletteEntry | undefined, alphabet: readonly string[], palette: Record<string, PaletteEntry>): number | undefined {
+  const rgb = (c: string | undefined) => {
+    const n = /^#?[0-9a-f]{6}$/i.test(c ?? '') ? parseInt(c!.replace('#', ''), 16) : 0;
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  };
+  const [r, g, b] = rgb(e?.color);
+  // A glow apart from a plain colour weighs more than any distance of colour (3 × 255²): a lamp stays a lamp, a cupboard never glows.
+  const APART = 3 * 255 * 255 + 1;
+  let best: number | undefined, far = Infinity;
+  for (let code = 1; code < alphabet.length; code++) {
+    const o = palette[alphabet[code]];
+    if (!o?.color || o.hidden || typeof o.alpha === 'number' || o.part || o.area) continue;
+    const [r2, g2, b2] = rgb(o.color);
+    const d = (r - r2) ** 2 + (g - g2) ** 2 + (b - b2) ** 2 + (!!o.glow !== !!e?.glow ? APART : 0);
+    if (d < far) [best, far] = [code, d];
+  }
+  return best;
+}
+
+/**
  * The rules placed on a building (T410): room by room, the first rule that matches decides; each piece picked at random among its ids,
  * turned, tried on free floor against a wall (or another piece), never on the animals' place, never taking more than half the room's centres,
  * and kept only if the guard lets it (`InteriorGuard`, T409). The building's letters stay; the furniture's colours join its alphabet, one
- * letter per colour, never past the 255 a grid holds.
+ * letter per colour, never past the 255 a grid holds. A building whose letters are full (a block of a complex, T654) gives a piece's colour
+ * the nearest of its own (`nearestLetter`) when it has no actions to play on its letters (a door that opens would take the piece with it);
+ * one with actions leaves out a piece whose colours do not fit, before the guard takes its places.
  */
 export function furnishWithRules(plan: InteriorPlan, rules: readonly InteriorRule[], pieces: ReadonlyMap<string, FurniturePiece>, seed: number, guard = new InteriorGuard(plan), stratum?: string, of: RoomsOf = {}): Furnished {
+  return drain(furnishWithRulesSteps(plan, rules, pieces, seed, guard, stratum, of));
+}
+
+/**
+ * `furnishWithRules` in steps (T654): it yields after every walk of the guard and every walk of the kernel at the end, each a second or more on
+ * a block of a complex (the guard walks the whole crop): in the world's process each is a turn of its own, as the complex's other steps (T650).
+ */
+export function* furnishWithRulesSteps(plan: InteriorPlan, rules: readonly InteriorRule[], pieces: ReadonlyMap<string, FurniturePiece>, seed: number, guard = new InteriorGuard(plan), stratum?: string, of: RoomsOf = {}): Steps<Furnished> {
   const built = plan.built;
   const { X, Y, Z, vpt } = plan;
   const XY = X * Y;
@@ -476,6 +511,8 @@ export function furnishWithRules(plan: InteriorPlan, rules: readonly InteriorRul
   const letterOf = new Map<string, number>();
   const taken = new Set<string>([...alphabet, ...Object.keys(plan.palette)]);
   let next = 0xe000;
+  /** Past the 255 letters a colour of the furniture is the nearest of the building's (T654): only on a building with no actions on its letters and a plain colour to give. */
+  const nearOnFull = !plan.actions.length && nearestLetter(undefined, built.alphabet, plan.palette) !== undefined;
   /** How a colour of the furniture looks in the building: its colour, its light, its glass; nothing of its rig nor of its areas. */
   const lookOf = (e: PaletteEntry): PaletteEntry => ({ color: e.color, ...(e.glow ? { glow: e.glow } : {}), ...(typeof e.alpha === 'number' ? { alpha: e.alpha } : {}) });
   /** The building's code of a colour of the furniture: one letter per look, from the private area. */
@@ -484,6 +521,11 @@ export function furnishWithRules(plan: InteriorPlan, rules: readonly InteriorRul
     const key = JSON.stringify(look);
     const known = letterOf.get(key);
     if (known !== undefined) return known;
+    const near = nearOnFull && alphabet.length >= 255 ? nearestLetter(look, built.alphabet, plan.palette) : undefined;
+    if (near !== undefined) {
+      letterOf.set(key, near);
+      return near;
+    }
     let sym = String.fromCharCode(next++);
     while (taken.has(sym)) sym = String.fromCharCode(next++);
     taken.add(sym);
@@ -664,10 +706,12 @@ export function furnishWithRules(plan: InteriorPlan, rules: readonly InteriorRul
               looks.add(JSON.stringify(lookOf(entry)));
             }
         if (!vox.length || meets) continue;
-        // A grid holds 255 letters: a piece whose colours would not fit is left out, before the guard takes its places.
-        if (alphabet.length + [...looks].filter((l) => !letterOf.has(l)).length > 255) continue;
+        // A grid holds 255 letters: a piece whose colours would not fit is left out, before the guard takes its places; where the colours
+        // take the nearest of the grid once it is full (`nearOnFull`, T654), every piece fits: before, a block of 255 letters left out all.
+        if (!nearOnFull && alphabet.length + [...looks].filter((l) => !letterOf.has(l)).length > 255) continue;
         walks++;
         const why = guard.refusal(vox);
+        yield;
         if (why) {
           refused[why]++;
           refusals++;
@@ -709,7 +753,10 @@ export function furnishWithRules(plan: InteriorPlan, rules: readonly InteriorRul
       });
       return storeysOf(walkIn(grid, palette, vpt, plan.base, plan.actions, plan.seed), vpt).join() === want;
     };
-    while (!holdsWith(kept.length)) {
+    for (;;) {
+      const holds = holdsWith(kept.length);
+      yield;
+      if (holds) break;
       if (checks >= FURNISH_CAPS.walks) {
         live.fill(false);
         break;
@@ -717,7 +764,9 @@ export function furnishWithRules(plan: InteriorPlan, rules: readonly InteriorRul
       let lo = 1, hi = kept.length;
       while (lo < hi && checks < FURNISH_CAPS.walks) {
         const mid = (lo + hi) >> 1;
-        if (holdsWith(mid)) lo = mid + 1;
+        const held = holdsWith(mid);
+        yield;
+        if (held) lo = mid + 1;
         else hi = mid;
       }
       if (lo < hi) {

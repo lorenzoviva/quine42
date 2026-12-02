@@ -11,7 +11,7 @@ import { hash32 } from './rng';
 import { BAY } from './bricks';
 import type { RoomUse } from './brickfabric';
 import { roomUseAt, type ComplexInfo } from './complex';
-import { furnishable, furnishWithRules, interiorPieces, INTERIOR_LIMITS, type InteriorData, type InteriorRule, type InteriorSpec, type RoomsOf } from './furnish';
+import { furnishable, furnishWithRulesSteps, interiorPieces, INTERIOR_LIMITS, nearestLetter, type InteriorData, type InteriorRule, type InteriorSpec, type RoomsOf } from './furnish';
 import { interiorPlan, type Furnished } from './interior';
 import { drain, type Steps } from './steps';
 
@@ -26,24 +26,6 @@ const CROP_MARGINS = [1, 2, 3] as const;
 
 /** A colour as it is drawn (its colour, its light, its glass): two letters with the same are the same to the eye. */
 const lookKey = (e: PaletteEntry | undefined): string => JSON.stringify(e ? [e.color, e.glow ?? null, typeof e.alpha === 'number' ? e.alpha : null] : null);
-
-/** The letter of a grid whose colour is nearest to a piece's (T646), when the 255 letters are taken: the first of the nearest, never the air. */
-function nearest(e: PaletteEntry | undefined, alphabet: readonly string[], palette: Record<string, PaletteEntry>): number {
-  const rgb = (c: string | undefined) => {
-    const n = /^#?([0-9a-f]{6})$/i.exec(c ?? '') ? parseInt(c!.replace('#', ''), 16) : 0;
-    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-  };
-  const [r, g, b] = rgb(e?.color);
-  let best = 1, far = Infinity;
-  for (let code = 1; code < alphabet.length; code++) {
-    const o = palette[alphabet[code]];
-    if (!o?.color || typeof o.alpha === 'number') continue;
-    const [r2, g2, b2] = rgb(o.color);
-    const d = (r - r2) ** 2 + (g - g2) ** 2 + (b - b2) ** 2;
-    if (d < far) [best, far] = [code, d];
-  }
-  return best;
-}
 
 /** A crop of a grid (a copy, all its layers), the columns [x0, x1) × [y0, y1). */
 function crop(g: VoxelGrid, x0: number, y0: number, x1: number, y1: number): VoxelGrid {
@@ -124,7 +106,7 @@ export function* furnishComplexSteps(i: InteriorData, built: { grid: VoxelGrid; 
       }
       if (!best) continue;
       const { plan, x0, y0, x1, y1, of } = best;
-      const f = furnishWithRules(plan, i.rules, pieces, hash32(i.seed, k, 5921), undefined, undefined, of);
+      const f = yield* furnishWithRulesSteps(plan, i.rules, pieces, hash32(i.seed, k, 5921), undefined, undefined, of);
       yield;
       if (!f.pieces) continue;
       // The building's new letters as the complex's: by their look, a new one only for a look not met yet, the nearest colour past 255.
@@ -134,7 +116,7 @@ export function* furnishComplexSteps(i: InteriorData, built: { grid: VoxelGrid; 
         const look = lookKey(entry);
         const known = byLook.get(look);
         if (known !== undefined) return known;
-        if (alphabet.length >= 255) return nearest(entry, alphabet, palette);
+        if (alphabet.length >= 255) return nearestLetter(entry, alphabet, palette) ?? 1;
         let sym = String.fromCharCode(next++);
         while (taken.has(sym)) sym = String.fromCharCode(next++);
         taken.add(sym);
