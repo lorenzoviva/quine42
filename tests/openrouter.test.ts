@@ -129,8 +129,8 @@ describe('lo schema e la richiesta', () => {
     const m = models(impl);
     expect(await m.text(CALL)).toBe('{"name":"Bottega"}');
     expect(asked[0].url).toBe('/api/openrouter/v1/chat/completions');
-    // No key here: the gate (T363) or the script adds it.
-    expect(Object.keys(asked[0].headers)).toEqual(['Content-Type']);
+    // No key here: the gate (T363) or the script adds it. The task of the call goes with it (T369): the gate may send it to the compatible endpoint.
+    expect(asked[0].headers).toEqual({ 'Content-Type': 'application/json', 'x-quine-task': CALL.task });
     expect(asked[0].body.model).toBe('google/gemini-3.1-flash-lite');
     await m.text({ ...CALL, model: 'gemini-4-argon', thinking: 'high' });
     expect(asked[1].body).toMatchObject({ model: 'google/gemini-4-argon', reasoning: { effort: 'high', exclude: true } });
