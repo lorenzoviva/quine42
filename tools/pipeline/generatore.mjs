@@ -18,6 +18,7 @@
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { checkNetwork, confirmNetworkUp, isNetworkDown, netKeyOf, networkEntry, networkError, recordNetworkDown } from './rete.mjs';
 
 const DAY = 86_400_000;
 const NAME_RE = /^[a-z0-9][a-z0-9_-]{0,63}$/i;
@@ -188,7 +189,7 @@ export function nextUniverse(list = [], state = {}, { reset, nowMs = Date.now(),
  * ceiling holds it back, each universe up to the whole of its run (`--tetto 100`: the week the generation measures is not what pays); on the
  * subscription the 5-hour window and a stopped provider, each universe up to its ceiling of the week.
  */
-export function generatorDecision({ conf, list = [], state = {}, b = {}, stopping = false, running = false, nowMs = Date.now(), progressOf, api }) {
+export function generatorDecision({ conf, list = [], state = {}, b = {}, stopping = false, running = false, nowMs = Date.now(), progressOf, api, net }) {
   const session = b.sessione ?? b.residuo ?? 100;
   const halted = !conf.api && ((b.fermoFino && Date.parse(b.fermoFino) > nowMs) || b.sospeso);
   const over = conf.api && api?.illeggibile ? 'il registro della spesa API non si legge: la spesa contata non è nota'
@@ -200,11 +201,25 @@ export function generatorDecision({ conf, list = [], state = {}, b = {}, stoppin
     const stop = why ?? (!conf.api && session < conf.sessioneArresto ? `finestra delle 5 ore al ${session} % (sotto il ${conf.sessioneArresto} %)` : undefined);
     return stop ? { azione: 'ferma', motivo: stop } : { azione: 'continua' };
   }
-  const wait = why ?? (!conf.api && session < conf.sessioneMinima ? `finestra delle 5 ore al ${session} % (parte dal ${conf.sessioneMinima} %)` : undefined);
+  const netWait = net?.stato === 'giu' ? `rete giù (${net.motivo}), prossimo controllo il ${net.prossimo}` : undefined;
+  const wait = why ?? netWait ?? (!conf.api && session < conf.sessioneMinima ? `finestra delle 5 ore al ${session} % (parte dal ${conf.sessioneMinima} %)` : undefined);
   if (wait) return { azione: 'attende', motivo: wait };
   const next = nextUniverse(list, state, { reset: b.resetSettimana, nowMs, progressOf: conf.api ? () => undefined : progressOf });
   if (!next) return { azione: 'attende', motivo: 'nessun universo da generare' };
   return { azione: 'avvia', universo: next, tetto: conf.api ? 100 : next.tettoSettimana ?? 10 };
+}
+
+/** Last non-empty lines of a generator log, for network-error inspection. */
+const logTail = (text = '', maxLines = 30) => String(text).split(/\r?\n/).filter((l) => l.trim()).slice(-maxLines).join('\n');
+
+/**
+ * Whether a generator run that ended in error (or without an outcome) failed because of network / API access (T648, ADR-0331)
+ * rather than a real universe error. Finished / ceiling / interrupted outcomes are never network errors.
+ */
+export function generatorNetworkError(logText = '', outcome = readOutcome(logText)) {
+  if (outcome && outcome.esito !== 'errore') return undefined;
+  const sample = outcome?.motivo ? `${outcome.motivo}\n${logTail(logText)}` : logTail(logText);
+  return networkError(sample);
 }
 
 /** The outcome the generation printed last (`finito|tetto|interrotto|errore[: motivo] — n passi`). */
@@ -303,12 +318,15 @@ export function directCommand(command, repo, { execPath = process.execPath } = {
 
 /** The generator's processes and its state file. Every check calls `tick`; `stop` for the shutdown. */
 export class Generator {
-  constructor({ config, stateFile, switchFile, repo, logs, spawnFn = spawn, kill, isAlive, say = () => {}, progressOf } = {}) {
-    Object.assign(this, { config, stateFile, switchFile, repo, logs, spawnFn, kill, isAlive, say });
+  constructor({ config, stateFile, switchFile, netStateFile, probe, repo, logs, spawnFn = spawn, kill, isAlive, say = () => {}, progressOf } = {}) {
+    Object.assign(this, { config, stateFile, switchFile, probe, repo, logs, spawnFn, kill, isAlive, say });
+    this.netStateFile = netStateFile ?? (stateFile ? path.join(path.dirname(stateFile), 'rete.json') : undefined);
     this.progressOf = progressOf ?? ((name, kind) => readProgress(path.resolve(repo, generatorConf(config).cartellaUniversi), name, kind));
   }
 
   get conf() { return generatorConf(this.config); }
+  netKey() { return netKeyOf(this.conf.provider, this.config); }
+  netOpts(nowMs) { return { stateFile: this.netStateFile, config: this.config, nowMs, say: this.say }; }
   /** What the queue paid with the API spent this month (T542), from its ledger. */
   apiSpend(nowMs = Date.now()) {
     const dir = path.resolve(this.repo, this.conf.cartellaUniversi);
@@ -319,15 +337,26 @@ export class Generator {
   isOff() { return Boolean(readJson(this.switchFile, undefined)?.spento); }
   running(s = this.load()) { return Boolean(s.corrente?.pid && this.isAlive(s.corrente.pid)); }
 
+  /** Async check with lightweight network probe before restarting after a network outage (T648, ADR-0331). */
+  async tickAsync({ budget = {}, stopping = false, nowMs = Date.now(), probe = this.probe } = {}) {
+    if (this.netStateFile && isNetworkDown(this.netKey(), { stateFile: this.netStateFile })) {
+      await checkNetwork(this.netKey(), { ...this.netOpts(nowMs), ...(probe ? { probe } : {}) });
+    }
+    return this.tick({ budget, stopping, nowMs });
+  }
+
   /** A check: settles a generation that ended, stops the one that must stop, starts one if it may. */
   tick({ budget = {}, stopping = false, nowMs = Date.now() } = {}) {
     const s = this.load();
     const conf = this.conf;
     const b = budget[conf.provider] ?? {};
     if (s.corrente && !this.isAlive(s.corrente.pid)) this.ended(s, b, nowMs);
+    let net = this.netStateFile ? networkEntry(this.netKey(), { stateFile: this.netStateFile }) : undefined;
+    // If a sync caller did not run `checkNetwork` / `tickAsync` and no probe is attached, let the retry run once due.
+    if (net?.stato === 'giu' && nowMs >= Date.parse(net.prossimo) && !this.probe) net = { ...net, stato: 'verifica' };
     const d = generatorDecision({
       conf, list: this.config.generazione ?? [], state: { ...s, spento: this.isOff() }, b, stopping,
-      running: Boolean(s.corrente), nowMs, progressOf: this.progressOf, api: this.apiSpend(nowMs),
+      running: Boolean(s.corrente), nowMs, progressOf: this.progressOf, api: this.apiSpend(nowMs), net,
     });
     delete s.avanzo; // the forecast of the leftover, before T569
     s.controllo = new Date(nowMs).toISOString();
@@ -353,8 +382,11 @@ export class Generator {
     const pid = this.spawnLogged(args, log);
     if (!pid) { if (coda) this.kill(coda); return; }
     s.corrente = { universo: u.universo, ...(u.rigenera ? { rigenera: u.rigenera, chiave: entryKey(u) } : {}), tettoSettimana: u.tettoSettimana ?? 10, tetto: d.tetto, speso0: u.speso, pid, ...(coda ? { coda } : {}), dal: new Date(nowMs).toISOString(), log };
+    const netEntry = this.netStateFile ? networkEntry(this.netKey(), { stateFile: this.netStateFile }) : undefined;
     const what = u.rigenera ? `rigenera i ${u.rigenera} di ${u.universo}` : `genera ${u.universo} (${u.ambientazione ?? 'medievale'})`;
-    this.say(conf.api ? `generatore: ${what} sui crediti API di Anthropic` : `generatore: ${what} su ${conf.provider}, tetto ${d.tetto} % della settimana (speso finora ${u.speso} %)`);
+    if (!(netEntry?.stato === 'verifica' && !netEntry?.segnalataTornata)) {
+      this.say(conf.api ? `generatore: ${what} sui crediti API di Anthropic` : `generatore: ${what} su ${conf.provider}, tetto ${d.tetto} % della settimana (speso finora ${u.speso} %)`);
+    }
   }
 
   /** The process that serves the subscription's queue, if nobody serves it (its heartbeat): the pid of the one started. */
@@ -386,8 +418,20 @@ export class Generator {
   ended(s, b, nowMs) {
     const run = s.corrente;
     if (run.coda) this.kill(run.coda);
-    const outcome = readOutcome(readText(run.log));
+    const logText = readText(run.log);
+    const outcome = readOutcome(logText);
     const speso = weekSpent(this.progressOf(run.universo, kindOf(run)), b.resetSettimana);
+    const net = generatorNetworkError(logText, outcome);
+    if (net) {
+      // Network / access failure (T648, ADR-0331): do not mark the universe in error for hours; wait and retry on recovery.
+      if (this.netStateFile) recordNetworkDown(this.netKey(), net, this.netOpts(nowMs));
+      s.ultimo = { universo: run.universo, ...(run.rigenera ? { rigenera: run.rigenera } : {}), esito: 'rete', motivo: net, fine: new Date(nowMs).toISOString(), speso: round(speso - (run.speso0 ?? 0)) };
+      s.corrente = undefined;
+      return;
+    }
+    if (this.netStateFile && (outcome?.esito === 'finito' || outcome?.esito === 'tetto')) {
+      confirmNetworkUp(this.netKey(), this.netOpts(nowMs));
+    }
     settle(s, run, outcome, { speso, reset: b.resetSettimana, nowMs });
     s.corrente = undefined;
     this.say(`generatore: ${run.universo} ${outcome?.esito ?? 'uscito senza esito'}${outcome?.motivo ? ` (${outcome.motivo})` : ''}, speso ${s.ultimo.speso} % in questa esecuzione`);

@@ -335,5 +335,6 @@ se una decisione cambia, se ne scrive uno nuovo che sostituisce il precedente (e
 | [0328](0328-l-acqua-che-scorre.md) | L'acqua che scorre: l'acqua del mondo come automa `flow` legato dai piani, le sorgenti del disegno, le cascate chiuse, il sonno, il passo stabile, le correnti (estende 0254, 0094) | accettato |
 | [0329](0329-l-acqua-a-schermo-sulla-gpu.md) | L'acqua a schermo sulla GPU: il campo d'onde a otto celle per lato di casella in due texture, mosso dalle correnti, dagli scafi e da chi nuota, letto dal materiale dell'acqua (estende 0328) | accettato |
 | [0330](0330-le-versioni-per-fase.md) | Le versioni per fase: closed beta 1.0.0, open beta 2.0.0, rilascio 3.0.0; l'era sale con la pubblicazione, il contratto dentro l'era (completa 0136) | accettato |
+| [0331](0331-la-pipeline-sopravvive-alla-rete-che-cade.md) | La pipeline sopravvive alla rete che cade: riconoscimento errori di rete/SSL/HTML/5xx, ripresa con la conversazione, sonda leggera e intervalli fino a 30 min senza limite (estende 0072, 0079, 0285) | accettato |
 
 Modello: copia un ADR esistente, numero successivo; nella riga qui solo il titolo e lo stato in poche parole (es. `accettato`, `sostituito da NNNN`).

@@ -13,6 +13,7 @@ import path from 'node:path';
 import readline from 'node:readline';
 import { withoutApiKeys } from './generatore.mjs';
 import { bus, BUDGET, canOrchestrate, CONFIG, describeMode, execute, loadBudget, modeOf, now, readJson, readOutput, refreshConfig, REPO, requestStop, resumeProvider, say, setOrchestrator, SHUTDOWN, shutdownRecord, shutdownSummary, STATE_DIR, suspendProvider, usageLimit, cliSaid, writeJson } from './pipeline.mjs';
+import { checkNetwork, confirmNetworkUp, isNetworkDown, netKeyOf, networkError, recordNetworkDown } from './rete.mjs';
 
 const DIR = path.join(STATE_DIR, 'orchestra');
 const STATE = path.join(DIR, 'stato.json');
@@ -66,7 +67,8 @@ const append = (file, v) => { fs.mkdirSync(path.dirname(file), { recursive: true
  */
 export const wakes = (line) =>
   /ESITO\b|\bfallito\b|\bin attesa\b|\bconflitti\b|\blimite di\b|\berrore\b|\bdecidi il lancio\b|\brifiutato al lancio\b/i.test(line) &&
-  !/tutti fermi per i limiti/i.test(line);
+  !/tutti fermi per i limiti/i.test(line) &&
+  !/\brete\s*\([^)]+\):\s*(?:caduta|tornata)\b/i.test(line);
 
 /**
  * How full the orchestrator's context is after a turn, in tokens: Claude gives each model call of the turn
@@ -244,6 +246,76 @@ function runTurn(provider, sessione, prompt) {
   });
 }
 
+/**
+ * Executes one turn of the orchestrator with network-outage resilience (T648, ADR-0331):
+ * probes lightly before calling the CLI if the provider's network is down, keeps events and inbox messages on disk on
+ * network failure (never clearing the session nor logging the error as a reply), and confirms recovery on success.
+ */
+export async function executeOrchestratorTurn({
+  st, queued = [], events = [], prompt,
+  runTurnFn = runTurn,
+  stateDir = STATE_DIR,
+  config = CONFIG,
+  budgetFile = BUDGET,
+  opts = OPTS,
+  probe,
+  nowMs = Date.now(),
+  readStateFn = () => readJson(path.join(stateDir, 'orchestra', 'stato.json'), st),
+  saveStateFn = (s) => writeJson(path.join(stateDir, 'orchestra', 'stato.json'), s),
+  logFn = (chi, testo, provider) => append(path.join(stateDir, 'orchestra', 'chat.jsonl'), { t: new Date(nowMs).toISOString(), chi, provider, testo }),
+  dequeueFn = (ids) => dequeueMessages(ids, stateDir),
+  sayFn = say,
+  print = () => {},
+} = {}) {
+  const key = netKeyOf(st.provider, config);
+  if (isNetworkDown(key, { stateDir })) {
+    const check = await checkNetwork(key, { stateDir, config, nowMs, ...(probe ? { probe } : {}), say: sayFn });
+    if (!check.ok) return { status: 'network_wait', entry: check.entry };
+  }
+  const r = await runTurnFn(st.provider, st.sessione, prompt);
+  const out = readOutput(r.text);
+  const said = out.error || r.code !== 0 ? cliSaid(r.text) : '';
+  const limit = usageLimit(said);
+  if (limit) {
+    confirmNetworkUp(key, { stateDir, nowMs, say: sayFn });
+    // Its credits are over: the provider is stopped until it resets, the turn goes to the next one, whole.
+    const b = readJson(budgetFile, {});
+    const residuo = Math.min(b[st.provider]?.residuo ?? 100, opts.soglia - 1);
+    b[st.provider] = { ...b[st.provider], fermoFino: limit.toISOString(), residuo, sessione: residuo };
+    writeJson(budgetFile, b);
+    sayFn(`orchestratore: limite di ${st.provider} fino a ${limit.toISOString()}`);
+    const s2 = readStateFn();
+    s2.sessione = undefined;
+    saveStateFn(s2);
+    return { status: 'limit', limit };
+  }
+  const net = out.error || r.code !== 0 ? networkError(said) : undefined;
+  if (net) {
+    // Network / access error: leave events and messages on disk and keep the conversation for retry.
+    const entry = recordNetworkDown(key, net, { stateDir, config, nowMs, say: sayFn });
+    if (entry.first) print('·', `rete (${key}): ${net} — l'orchestratore ritenta al ritorno (fino a ogni 30 min)`);
+    return { status: 'network_error', motivo: net, entry };
+  }
+  if ((r.code !== 0 || out.error) && (!out.result || out.error)) {
+    print('·', `l'orchestratore non ha risposto (codice ${r.code}): riprovo tra un minuto`);
+    return { status: 'error', code: r.code };
+  }
+  confirmNetworkUp(key, { stateDir, nowMs, say: sayFn });
+  let json = {};
+  try { json = JSON.parse(r.text.trim().split('\n').reverse().find((l) => l.startsWith('{')) ?? '{}'); } catch { /* not JSON */ }
+  const s3 = readStateFn();
+  Object.assign(s3, { sessione: out.session ?? s3.sessione, contesto: contextOf(json), consegnati: events.at(-1)?.n ?? s3.consegnati });
+  if (out.session) s3.riavvio = undefined; // told, in its start page
+  saveStateFn(noteTurn(s3, json, out.session));
+  const messages = queued.map((q) => q.testo);
+  for (const m of messages) logFn('autore', m);
+  if (events.length) logFn('pipeline', events.map((e) => e.testo).join('\n'));
+  logFn('orchestratore', out.result, s3.provider);
+  if (queued.length) dequeueFn(queued.map((q) => q.id));
+  print(`orchestratore (${s3.provider})>`, out.result);
+  return { status: 'ok', state: s3, out };
+}
+
 export async function orchestra({ agente, porta } = {}) {
   fs.mkdirSync(DIR, { recursive: true });
   const order = agente ? [agente, ...OPTS.ordine.filter((p) => p !== agente)] : OPTS.ordine;
@@ -309,7 +381,7 @@ export async function orchestra({ agente, porta } = {}) {
         const queued = readInbox(STATE_DIR);
 
         const s = state();
-        const budget = loadBudget();
+        const budget = loadBudget({ skipUsage: (prov) => isNetworkDown(netKeyOf(prov, CONFIG), { stateDir: STATE_DIR }) });
         // Which provider: the author's choice; else the current one while it has credits; else the first of the order
         // that has (at a new epoch, the order's first again, when its credits are back).
         const best = pickOrchestrator(order, budget, OPTS.soglia);
@@ -348,37 +420,19 @@ export async function orchestra({ agente, porta } = {}) {
           prompt = `Leggi ${rel(LONG)} (messaggi ed eventi di questo turno) e rispondi.`;
         } else prompt = body;
 
-        process.stdout.write(`\n· orchestratore (${st.provider}, epoca ${st.epoca}) al lavoro…\n`);
-        const r = await runTurn(st.provider, st.sessione, prompt);
-        const out = readOutput(r.text);
-        const limit = usageLimit(out.error || r.code !== 0 ? cliSaid(r.text) : '');
-        if (limit) {
-          // Its credits are over: the provider is stopped until it resets, the turn goes to the next one, whole.
-          const b = readJson(BUDGET, {});
-          const residuo = Math.min(b[st.provider]?.residuo ?? 100, OPTS.soglia - 1);
-          b[st.provider] = { ...b[st.provider], fermoFino: limit.toISOString(), residuo, sessione: residuo };
-          writeJson(BUDGET, b);
-          say(`orchestratore: limite di ${st.provider} fino a ${limit.toISOString()}`);
-          const s2 = state();
-          s2.sessione = undefined;
-          saveState(s2);
-          continue;
+        if (!isNetworkDown(netKeyOf(st.provider, CONFIG), { stateDir: STATE_DIR })) {
+          process.stdout.write(`\n· orchestratore (${st.provider}, epoca ${st.epoca}) al lavoro…\n`);
         }
-        if (r.code !== 0 && !out.result) {
-          print('·', `l'orchestratore non ha risposto (codice ${r.code}): riprovo tra un minuto`);
-          break;
-        }
-        let json = {};
-        try { json = JSON.parse(r.text.trim().split('\n').reverse().find((l) => l.startsWith('{')) ?? '{}'); } catch { /* not JSON */ }
-        const s3 = state();
-        Object.assign(s3, { sessione: out.session ?? s3.sessione, contesto: contextOf(json), consegnati: events.at(-1)?.n ?? s3.consegnati });
-        if (out.session) s3.riavvio = undefined; // told, in its start page
-        saveState(noteTurn(s3, json, out.session));
-        for (const m of messages) log('autore', m);
-        if (events.length) log('pipeline', events.map((e) => e.testo).join('\n'));
-        log('orchestratore', out.result, s3.provider);
-        dequeueMessages(queued.map((q) => q.id), STATE_DIR);
-        print(`orchestratore (${s3.provider})>`, out.result);
+        const turnRes = await executeOrchestratorTurn({
+          st, queued, events, prompt,
+          runTurnFn: runTurn, stateDir: STATE_DIR, config: CONFIG, budgetFile: BUDGET, opts: OPTS,
+          readStateFn: state, saveStateFn: saveState, logFn: log,
+          dequeueFn: (ids) => dequeueMessages(ids, STATE_DIR),
+          sayFn: say, print,
+        });
+        if (turnRes.status === 'limit') continue;
+        if (turnRes.status !== 'ok') break;
+        const s3 = turnRes.state;
         const window = OPTS.finestra[s3.provider] ?? 200_000;
         if (s3.contesto > OPTS.rotazione * window) rotate = `contesto a ${Math.round((100 * s3.contesto) / window)} % della finestra`;
       }
