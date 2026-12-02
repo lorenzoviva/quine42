@@ -3,7 +3,7 @@
 > La fotografia che l'orchestratore riscrive e che chi lo sostituisce legge per prima (`orchestra.md`, punto 7): sotto le 75 righe e i 10 000 caratteri, niente diario.
 > Gli eventi sono in [`orchestrazione.md`](orchestrazione.md).
 
-Aggiornato il 2/12/2026 08:55 CET, epoca 943 (neon). Crediti: vedi `stato`.
+Aggiornato il 2/12/2026 08:56 CET, epoca 943 (neon). Crediti: vedi `stato`.
 
 ## Stato attuale
 
@@ -20,7 +20,7 @@ Aggiornato il 2/12/2026 08:55 CET, epoca 943 (neon). Crediti: vedi `stato`.
 
 - **Integrati in epoca 941:** `T653` e `T651` (case in miniatura di neapolis, ADR-0334, kernel **0.13.17**; case provate nel browser solo in T651, prima del merge). In epoca 940: `T444` + `T652` (scafo, relitti, ADR-0333). Riparazione di neapolis senza chiamate provata solo su copia (`lab/scripts/edifici-piccoli.ts --ripara`): da proporre all’autore al ritorno.
 - **In corso su `claude`:**
-  - `T650` (p1, 6 % high, browser): SIGKILL del mondo di `neapolis` + ritorno al centro (lanciato 08:41 CET; misura blocchi di 11 s in un turno su complesso arredato).
+  - `T650` (p1, 6 % high, browser): SIGKILL del mondo di `neapolis` + ritorno al centro (lanciato 08:41 CET; in pausa per limite 5h di `claude`, riprende da solo dopo le **09:01 CET**).
   - `T369` (p9, high, senza grafo): modelli a pesi aperti + sicurezza (lanciato 08:51 CET; in pausa per limite 5h di `claude`, riprende da solo dopo le **09:01 CET**).
 - **Pronti su `claude` (approvati):** `T245g` → `T245h` → `T245i` (p90, mestieri/bivi/vite lunghe), `T266` (p90, rinomine; tenuto su `claude` per evitare conflitti su `kernel.ts` con `T650`/`T369`).
 
@@ -42,5 +42,5 @@ Aggiornato il 2/12/2026 08:55 CET, epoca 943 (neon). Crediti: vedi `stato`.
 
 ## Ultime 2 epoche
 
-- **943 (neon):** rotazione da `claude` per esaurimento finestra 5h (reset 08:59 CET); `T650` in corso, `T369` in pausa fino alle 09:01 CET, generatore in pausa su `orichalcum`; nessuna azione richiesta.
+- **943 (neon):** rotazione da `claude` per esaurimento finestra 5h (reset 08:59 CET); `T650` e `T369` in pausa fino alle 09:01 CET, generatore in pausa su `orichalcum`; nessuna azione richiesta.
 - **941 (claude):** integrati `T653` e `T651`; nessun task in corso, `T650` pronto (epoca 942 solo di passaggio prima del lancio di `T650` e `T369`).
