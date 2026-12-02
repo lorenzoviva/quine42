@@ -1,5 +1,5 @@
-// The usage ledger: what every call to a model cost, per day, model and task, in tokens and dollars.
-// GeminiAiModels (and OpenRouterAiModels, T362) reports each call (onCall); the kernel keeps the ledger and saves it in the universe
+// The usage log: what every call to a model cost, per day, model and task, in tokens and dollars.
+// GeminiAiModels (and OpenRouterAiModels, T362) reports each call (onCall); the kernel keeps the usage log and saves it in the universe
 // (world/usage.json) with every commit, so the spending of every session stays with the world it made.
 // Google's own usage page lags hours behind: this one is right after every call. Every call also has a payer
 // (`chi`, T36): the wanderer it was made for, or `comune` when the whole world asked for it.
@@ -28,7 +28,7 @@ export interface CallRecord {
   /** The call never got an answer (a timeout, the network), or one broken off by an error after it was accepted. It may still have been billed. */
   failed?: 'timeout' | 'errore';
   /**
-   * What the provider said the call cost, in dollars (OpenRouter's `usage.cost`, T362, ADR-0193): the ledger and the charge take it over the price
+   * What the provider said the call cost, in dollars (OpenRouter's `usage.cost`, T362, ADR-0193): the usage log and the charge take it over the price
    * list, which stays for whoever does not say. Only a finite number ≥ 0 counts (`callCost`).
    */
   usd?: number;
@@ -41,7 +41,7 @@ export interface CallRecord {
    * on the local models. Not in the file: the charge reads it, the tallies keep who asked (`who`).
    */
   paidBy?: string;
-  /** The Sculptor's specialty the call was for (T468, ADR-0239): the ledger counts each specialty apart (`UsageFile.specialties`). */
+  /** The Sculptor's specialty the call was for (T468, ADR-0239): the usage log counts each specialty apart (`UsageFile.specialties`). */
   specialty?: string;
 }
 
@@ -265,9 +265,9 @@ export function hourlyPace(usd: number, seconds: number): number | undefined {
 
 /**
  * The spending of the session as a wanderer is shown it (T496, D69.4), out of the world (rule 0: only the interface says it): `world` alone and
- * for the master, everything the models cost; `mine` in a game of many where everyone pays: what this wanderer asked, and the common expenses
+ * for the master, everything the models cost; `mine` in a multiplayer game where everyone pays: what this wanderer asked, and the common expenses
  * of the session, divided between who plays; `master` where the master pays the match: what this wanderer asked, which the master pays.
- * The dollars are the ledger's (`Tally.usd`: what the provider said where it says, else the price list), without the platform's fee.
+ * The dollars are the usage log's (`Tally.usd`: what the provider said where it says, else the price list), without the platform's fee.
  */
 export interface SpendView {
   whose: 'world' | 'mine' | 'master';

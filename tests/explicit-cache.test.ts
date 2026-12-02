@@ -71,7 +71,7 @@ describe('the explicit cache of the Actor (T351)', () => {
     await g.text(actorCall('altro'));
     expect(sent).toHaveLength(4);
     expect(sent[3].body.cachedContent).toBe('cachedContents/c1');
-    // The ledger: the write paid by everybody, with its storage; the calls by whoever spoke, the prefix at the cache price.
+    // The usage log: the write paid by everybody, with its storage; the calls by whoever spoke, the prefix at the cache price.
     const w = seen.find((r) => r.task === CACHE_TASK)!;
     expect(w).toMatchObject({ model: ACTOR, agent: 'actor', prompt: 5000, cached: 0, who: CACHE_PAYER, stored: (5000 * EXPLICIT_CACHE.ttl) / 3600 });
     expect(seen.filter((r) => r.task === 'npc.reply').map((r) => [r.cached, r.who])).toEqual([[0, 'anna'], [5000, 'anna'], [5000, 'anna']]);

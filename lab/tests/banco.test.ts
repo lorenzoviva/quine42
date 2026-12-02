@@ -13,7 +13,7 @@ import { leggiEventi } from '../banco/claude';
 import { fotoLati, fotoPianta, fotoSezioni } from '../banco/foto';
 import { esegui, giudica, misura, scatolaDi, type Bersaglio } from '../banco/misure';
 import { daCorreggere, SIGNIFICATO, testoSeconda } from '../banco/seconda';
-import { fotoSemi, prova as provaSemi, SEMI, SOGLIA_VARIANZA, taglieDiProva } from '../banco/varianza';
+import { fotoSemi, prova as provaSemi, SEMI, SOGLIA_VARIANZA, trialSizes } from '../banco/varianza';
 
 const CASA: Bersaglio = { id: 'prova', nome: 'prova', stile: '', descrizione: '', classe: 'structure' };
 const esempio = (n: string) => fs.readFileSync(`lab/banco/esempi/${n}.xml`, 'utf8');
@@ -348,9 +348,9 @@ describe('varianza e scala (T180)', () => {
     const [enorme, garg] = (['huge', 'gargantuan'] as const).map((taglia) => scatolaDi({ ...ROCCA, taglia }));
     expect(enorme!.box).toEqual(garg!.box);
     expect([enorme!.vpt, garg!.vpt, enorme!.gradino, garg!.gradino]).toEqual([16, 12, 3, 2]);
-    expect(taglieDiProva(ROCCA)).toEqual(['huge', 'gargantuan']);
-    expect(taglieDiProva(CASA)).toEqual(['large', 'huge']);
-    expect(taglieDiProva({ classe: 'structure', taglia: 'gargantuan' })).toEqual(['gargantuan', 'huge']);
+    expect(trialSizes(ROCCA)).toEqual(['huge', 'gargantuan']);
+    expect(trialSizes(CASA)).toEqual(['large', 'huge']);
+    expect(trialSizes({ classe: 'structure', taglia: 'gargantuan' })).toEqual(['gargantuan', 'huge']);
     const p = provaSemi(fs.readFileSync('lab/banco/finale/rocca/1/modello.xml', 'utf8'), ROCCA, { semi: 2 });
     expect(p.taglie.map((t) => t.regge)).toEqual([true, false]);
     expect(p.taglie[1]!.semi[0]!.difetti.join(' ')).toContain('piani');

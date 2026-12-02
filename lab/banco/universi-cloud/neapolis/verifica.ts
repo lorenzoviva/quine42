@@ -2,7 +2,7 @@
 //
 // 1. Ciò che si controlla senza far girare il mondo: la quarta parete su ogni testo del mondo; i 25 moduli Lua e i 4 di dati
 //    (validateForged o gli stessi controlli: manifest, Lua, API, caricamento di prova; e gli avvisi: oggetti, modelli, tabelle);
-//    i 19 piani (validatePlan) e i 12 ambienti (validateLayout sulle bozze vere); la società (checkSociety); le trame (reviewPlot);
+//    i 19 piani (validatePlan) e i 12 ambienti (validateEnvironment sulle bozze vere); la società (checkSociety); le trame (reviewPlot);
 //    le 12 rune (validateNewRune, ripetuto contro le altre); i 16 modelli (modelErrors e varianza di forma su 5 semi > 0,15);
 //    gli 8 programmi sonori (modelErrors e analyzeSound su 10 terne di semi, nessun difetto).
 // 2. Il mondo: un Kernel vero con MockAiModels apre l'universo e i piani di maps/, e in 600 tick il viandante parla con gli
@@ -73,7 +73,7 @@ for (const file of Object.keys(maps)) {
 }
 let layoutIssues = 0;
 for (const [id, def] of Object.entries(layouts)) {
-  const e = k0.validator.validateLayout(id, def as never, (k0 as unknown as { palette: never }).palette, drafts);
+  const e = k0.validator.validateEnvironment(id, def as never, (k0 as unknown as { palette: never }).palette, drafts);
   layoutIssues += e.length;
   e.forEach(fail);
 }

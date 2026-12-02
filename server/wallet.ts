@@ -68,7 +68,7 @@ export interface Wallet {
   totaleConsumi: number;
   /** In this universe the master pays every call of the match (T372, ADR-0188): a player spends nothing of theirs. */
   masterPays: boolean;
-  /** The wallet is the master's, in a game of many (T372): the page says they pay, and only theirs has `paidFor`. */
+  /** The wallet is the master's, in a multiplayer game (T372): the page says they pay, and only theirs has `paidFor`. */
   master: boolean;
   /** Only in the master's wallet, where they paid for someone: by day and by who asked, newest first, at most WALLET_DAYS days. */
   paidFor?: WalletPaidFor[];
@@ -140,7 +140,7 @@ export function linesOf(payments: PaymentRecord[], usageText: string | undefined
   return out;
 }
 
-/** The game as universe.json says it: whether it is of many, its master, and whether the master pays (T372). */
+/** The game as universe.json says it: whether it is multiplayer, its master, and whether the master pays (T372). */
 function gameIn(files: FileMap): { many: boolean; master?: string; masterPays: boolean } {
   try {
     const raw = internalFields('config', JSON.parse(files['universe.json'] ?? '{}') ?? {})?.game;

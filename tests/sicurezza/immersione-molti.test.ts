@@ -1,4 +1,4 @@
-// V-055 (T481, ADR-0323): the dive in a game of many. A client says only that its wanderer dives or comes up (an action of `tile` on its own
+// V-055 (T481, ADR-0323): the dive in a multiplayer game. A client says only that its wanderer dives or comes up (an action of `tile` on its own
 // tile): the server dives on its world, where it has the wanderer, with its rules (a seabed deep enough, the breath, the energy), keeps the
 // depth and decides the reach by it: what lies on the bed is reached only by who the server has down there, whatever the client claims, and
 // a refused dive ends in the mirror. Of the others the wire says only how deep they dive, a number the mirror reads without trusting it.
@@ -8,7 +8,7 @@ import { DIVE_ACTION, DIVE_WORDS, MAX_DIVE, readDive, SURFACE_ACTION } from '../
 import type { OtherView } from '../../src/session/protocol';
 import { many } from '../cala';
 
-describe('V-055 · the dive in a game of many', () => {
+describe('V-055 · the dive in a multiplayer game', () => {
   it('V-055 the bed only for who the server has down there: from the surface the chest is refused, a dive refused on the server ends in the mirror', async () => {
     const w = await many();
     // The chest on the bed from the surface: open, take, act on it, all refused by the server, whatever the mirror would do.

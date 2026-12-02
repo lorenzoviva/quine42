@@ -1,12 +1,12 @@
 // The Jev bench with images (T324) without network or keys: the photographs keep TypeSafe's limits, the images go to Jev as assets with
 // the Danger Zone header and to Gemini inline in the order of their references, the defects change what they say and nothing else, the
-// offline mode runs cases with images and the report reads them; the key and the pictures never reach the ledger.
+// offline mode runs cases with images and the report reads them; the key and the pictures never reach the usage log.
 
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { Budget, caseImages, GeminiJudge, imageUses, JevJudge, jevBody, jevImageTokens, OfflineJudge, readLedger, runBench, typedPrompt, type Case } from '../banco/jev/banco';
+import { Budget, caseImages, GeminiJudge, imageUses, JevJudge, jevBody, jevImageTokens, OfflineJudge, readUsageLog, runBench, typedPrompt, type Case } from '../banco/jev/banco';
 import { FORMS, MAX_SIDE, MIN_SIDE, padded, runLibraryModel, seedForms, shoot } from '../banco/jev/foto';
 import { artistQuestions, DEFECT_IDS, DEFECTS, refOf, withDefect, worldLibrary } from '../banco/jev/immagini';
 import { auc, imageReport } from '../banco/jev/rapporto-immagini';
@@ -113,14 +113,14 @@ describe('le immagini ai due giudici', () => {
       const answers = Object.fromEntries(DEFECT_IDS.map((d) => [d, { noul: 0.1 }]));
       return new Response(JSON.stringify({ model: 'jev-1.14.0', answers, usage: { input_tokens: 1900, output_tokens: 0 } }), { status: 200 });
     }) as unknown as typeof fetch;
-    const ledger = path.join(dir, 'consumi.jsonl');
-    const lines = await runBench({ run: 'img-prova', judges: [new JevJudge({ key, model: 'jev-1.14.0', fetchImpl })], cases: [c], ledger, budget: new Budget({ typesafe: 0.5 }, []) });
+    const usageLog = path.join(dir, 'consumi.jsonl');
+    const lines = await runBench({ run: 'img-prova', judges: [new JevJudge({ key, model: 'jev-1.14.0', fetchImpl })], cases: [c], usageLog, budget: new Budget({ typesafe: 0.5 }, []) });
     expect(seen!.headers['TypeSafe-Danger-Zone-Images']).toBe('true');
     expect(seen!.headers.Authorization).toBe(`Bearer ${key}`);
     expect(Object.keys(seen!.body.assets)).toEqual([ref]);
     expect(lines[0]).toMatchObject({ ok: true, input_tokens: 1900 });
     expect(lines[0].right).toEqual(Object.fromEntries(DEFECT_IDS.map((d) => [d, true])));
-    const text = fs.readFileSync(ledger, 'utf8');
+    const text = fs.readFileSync(usageLog, 'utf8');
     expect(text).not.toContain(key);
     expect(text).not.toContain(body.assets[ref].data_base64.slice(0, 40));
   });
@@ -159,10 +159,10 @@ describe('le immagini ai due giudici', () => {
   it('la modalità offline fa girare i casi con le immagini e il rapporto li legge', async () => {
     const dir = tmp();
     const cases = [photoCase(dir, 'falo'), photoCase(dir, 'barile'), photoCase(dir, 'pozzo')];
-    const ledger = path.join(dir, 'consumi.jsonl');
-    await runBench({ run: 'img-offline', judges: [new OfflineJudge('jev-1.13.0'), new OfflineJudge('gemini-3.1-flash-lite')], cases, variant: 'lati4', ledger, budget: new Budget({}, []) });
-    await runBench({ run: 'img-offline-ripeti', judges: [new OfflineJudge('jev-1.13.0')], cases, variant: 'lati4', ledger, budget: new Budget({}, []) });
-    const lines = readLedger(ledger);
+    const usageLog = path.join(dir, 'consumi.jsonl');
+    await runBench({ run: 'img-offline', judges: [new OfflineJudge('jev-1.13.0'), new OfflineJudge('gemini-3.1-flash-lite')], cases, variant: 'lati4', usageLog, budget: new Budget({}, []) });
+    await runBench({ run: 'img-offline-ripeti', judges: [new OfflineJudge('jev-1.13.0')], cases, variant: 'lati4', usageLog, budget: new Budget({}, []) });
+    const lines = readUsageLog(usageLog);
     expect(lines).toHaveLength(9);
     expect(lines.every((l) => l.ok && l.usd === 0 && l.input_tokens > 300)).toBe(true);
     const casesFile = path.join(dir, 'immagini.json');

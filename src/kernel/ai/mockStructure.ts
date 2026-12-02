@@ -7,7 +7,7 @@
 // in the prompt is copied (T337).
 
 export const MOCK_STRUCTURE_PROGRAM = `<!--
-Country house (villetta): a dwelling that takes most of the area, a body of two storeys under a hip roof, the ground floor in two rooms (the
+Country house (villetta): a dwelling that takes most of the area, a body of two storeys under a hip roof, the ground storey in two rooms (the
 hall in front with the door, a room behind with the stair, an inner wall with a door between them), the storey above in one; a porch along
 the front on posts, a garden with a hedge where the ground goes on; where more ground is left a one-storey wing on one side with its own
 roof, trees, a well. The seeds change the depth of the hall, the side and the place of the wing, the posts, the trees. With a cellar asked

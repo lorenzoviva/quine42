@@ -187,7 +187,7 @@ export function claudeQueueModels(opts: ClaudeQueueOptions): (call: TextCall) =>
   };
 }
 
-/** The queue's calls as a model layer (every call: the Sculptor's and the Artist's on Claude), with the kernel's ledger listening. */
+/** The queue's calls as a model layer (every call: the Sculptor's and the Artist's on Claude), with the kernel's usage log listening. */
 export class ClaudeQueueAiModels implements AiModels {
   readonly name = 'claude (coda, crediti API)';
   readonly usage = emptyUsage();

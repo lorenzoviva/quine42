@@ -14,7 +14,7 @@
 // --misura no call: every answer kept is measured again. --densita: the buildings at the game's density (`gioco`, the default: 16 voxels a
 // tile since T405, ADR-0209, the measure of T406) or at the bench's 20 (T303's measure, `--densita 20 --out lab/banco/scenografo/misura`). --offline answers (b) and (c) with the files of `offline/` (no call).
 // → <out>/<edificio>/<via>-<n>/{richiesta.md, risposta.md, programma.xml | regole.json, esito.json}, <out>/<edificio>.png (rows: empty, a1, a2,
-//   b1, b2, c1, c2; two columns per seed of the building, the ground floor and the one above, cut above the head), <out>/riepilogo.md, <out>/riepilogo.json.
+//   b1, b2, c1, c2; two columns per seed of the building, the ground storey and the one above, cut above the head), <out>/riepilogo.md, <out>/riepilogo.json.
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -189,7 +189,7 @@ function misuraVia(scene: Scena[], fa: (s: Scena, k: number) => Arredato & { sca
   return { semi, foto };
 }
 
-/** The ground floor and the one above, each cut a little above a body's head, seen from the front (as `banco-scenografo.ts`): two pictures. */
+/** The ground storey and the one above, each cut a little above a body's head, seen from the front (as `banco-scenografo.ts`): two pictures. */
 function taglio(e: Eseguito, s: Scena): Picture[] {
   const g = e.grid;
   const sopra = s.m.piani.filter((p) => p.z >= s.e.scatola.base - 1);

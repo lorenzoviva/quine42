@@ -1155,7 +1155,7 @@ export interface ComplexProof {
   groundOut: string[];
   /**
    * The underground (T612), where the complex has one: the bays a body stands in that the walk reached from the street, those it did not, and
-   * whether the world's cellar rule holds (every floor under the ground reached from the ground floor: without it nobody goes down).
+   * whether the world's cellar rule holds (every floor under the ground reached from the ground storey: without it nobody goes down).
    */
   under?: { both: number; missing: string[]; cellar: boolean };
   ms: number;
@@ -1223,7 +1223,7 @@ export interface ComplexResult {
 /**
  * The proof of a seed with the kernel's walk on the final voxels, from outside (D8 A): what the graph reaches, the walk reaches. With its
  * underground (T612, `under`: its woven bays, the voxels joined under the complex, `base` of them), one walk on the voxels joined, from the
- * street: the world's cellar rule (`groundOfForm` with the base: every floor under the ground reached from the ground floor) and every bay of
+ * street: the world's cellar rule (`groundOfForm` with the base: every floor under the ground reached from the ground storey) and every bay of
  * the underground a body stands in reached by the body.
  */
 export function proveComplex(f: Fabric, m: ComplexMassing, reached: Uint8Array, grid: Grid3, palette: Record<string, PaletteEntry>, storey: number, under?: { fabric: Fabric; base: number; fed?: Array<[number, number, number]> }): ComplexProof {

@@ -70,11 +70,11 @@ describe('the kernel on the server (T38)', () => {
     expect(Object.keys(bruno.files).filter((p) => p.startsWith('models/')).length).toBe(Object.keys(k.files).filter((p) => p.startsWith('models/')).length);
     await settle(server);
     // The places both have are the same tiles as the server's.
-    const common = [...anna.places.keys()].filter((key) => bruno.places.has(key));
+    const common = [...anna.chunks.keys()].filter((key) => bruno.chunks.has(key));
     expect(common.length).toBeGreaterThan(0);
     for (const key of common) {
-      expect(anna.places.get(key)!.tiles).toBe(k.chunks.get(key)!.tiles);
-      expect(bruno.places.get(key)!.tiles).toBe(anna.places.get(key)!.tiles);
+      expect(anna.chunks.get(key)!.tiles).toBe(k.chunks.get(key)!.tiles);
+      expect(bruno.chunks.get(key)!.tiles).toBe(anna.chunks.get(key)!.tiles);
     }
     // The entities both see are where the server has them (to the last update: one more tick period).
     for (let i = 0; i < 6; i++) server.tick(DT);

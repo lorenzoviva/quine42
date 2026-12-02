@@ -1,4 +1,4 @@
-// V-046 (T442, ADR-0232): the vehicle in a game of many. A client on a deck says its steps in the deck's frame (`step.on`): the point goes
+// V-046 (T442, ADR-0232): the vehicle in a multiplayer game. A client on a deck says its steps in the deck's frame (`step.on`): the point goes
 // where the server has the vehicle, and is a step like any other (the pace, `FAR`, the collision), so that `on` carries nobody anywhere they
 // could not walk to, and names no vehicle out of sight nor what is not one. The helm only to who is on the deck and at the helm, a held one
 // only to the master (or anyone with `pvp`), never by Lua; over the side always, so that nobody is carried where they do not want to go. Of
@@ -14,7 +14,7 @@ const far = (k: Awaited<ReturnType<typeof fleet>>['k'], id: string, x: number, y
   return Math.hypot(at.x - x, at.y - y);
 };
 
-describe('V-046 · the vehicle in a game of many', () => {
+describe('V-046 · the vehicle in a multiplayer game', () => {
   it('V-046 a step on a deck goes where the server has the vehicle, and only as far as a step goes: no teleport onto a deck', async () => {
     const { k, server, carla, boat, x0, y0, put } = await fleet();
     const pose = k.vehiclePose(boat)!;

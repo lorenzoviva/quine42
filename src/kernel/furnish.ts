@@ -47,7 +47,7 @@ export const INTERIOR_LIMITS = { rules: 16, furniture: 8, count: 6, storey: 8, a
  * `room` names it, T419), which pieces, how many.
  */
 export interface InteriorRule {
-  /** 0 the ground floor, 1 the one above…: the storeys above the ground. */
+  /** 0 the ground storey, 1 the one above…: the storeys above the ground. */
   storey?: number;
   /** The area of the ground under the room, as the building's program names it (`areasOf`). */
   area?: string;
@@ -455,7 +455,7 @@ const GUARD_TRIES = 4;
 const STRIDE = 2;
 /**
  * The most a building's furnishing does, whatever its rules say (a hand-written index, many rooms): pieces tried and walks of the guard, in
- * all, and walks of the kernel at the end (`walks`, T419: the storeys a body reaches jumping). Counted, not timed: the same furniture on every machine, and a world of many never waits more than a few seconds for one building.
+ * all, and walks of the kernel at the end (`walks`, T419: the storeys a body reaches jumping). Counted, not timed: the same furniture on every machine, and a multiplayer world never waits more than a few seconds for one building.
  */
 export const FURNISH_CAPS = { pieces: 64, guard: 96, walks: 12 } as const;
 

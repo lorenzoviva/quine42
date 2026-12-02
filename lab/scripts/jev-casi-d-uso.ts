@@ -1,13 +1,13 @@
 // Where Jev saves us more (T325, lab/banco/jev/casi-d-uso.md): what the Council sends today and how much of it is context, and the trials
 // of the use cases (guardrails before the Council, the people's lines reused, the context chosen by Jev). Every call to TypeSafe and to
-// Gemini goes to lab/banco/jev/casi-d-uso/consumi.jsonl, the caps summed over that ledger (TypeSafe 0,50 $, Gemini 0,80 $). The keys are
+// Gemini goes to lab/banco/jev/casi-d-uso/consumi.jsonl, the caps summed over that usage log (TypeSafe 0,50 $, Gemini 0,80 $). The keys are
 // read here only, from the .env files, never printed nor written anywhere.
 //
 //   npx vite-node lab/scripts/jev-casi-d-uso.ts -- --offline                         # everything without keys: estimates and fake answers
 //   npx vite-node lab/scripts/jev-casi-d-uso.ts -- --contesto [--conta] [--universi neapolis,orichalcum,sidera,valmora]
 //   npx vite-node lab/scripts/jev-casi-d-uso.ts -- --gruppi guardia,battute [--modelli jev-1.13.0,gemini-3.1-flash-lite] [--env <.env>]
 //   npx vite-node lab/scripts/jev-casi-d-uso.ts -- --scelta [--casi …] [--taglio largo] [--riusa-intero]   # (c): the whole context and Jev's
-//   npx vite-node lab/scripts/jev-casi-d-uso.ts -- --rapporto                        # the tables from the ledger and the measures
+//   npx vite-node lab/scripts/jev-casi-d-uso.ts -- --rapporto                        # the tables from the usage log and the measures
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -83,7 +83,7 @@ if (list('gruppi').length || flag('scelta') || (offline && !flag('solo-contesto'
     typesafeKey: typesafeKey(),
     geminiKey: geminiKey(),
     caps: { typesafe: Number(opt('tetto-typesafe') ?? 0.5), gemini: Number(opt('tetto-gemini') ?? 0.8) },
-    ledger: opt('registro'),
+    usageLog: opt('registro'),
     dry: flag('prova'),
     show: flag('mostra'),
     cut: opt('taglio') === 'largo' ? 'largo' : 'stretto',
@@ -94,5 +94,5 @@ if (list('gruppi').length || flag('scelta') || (offline && !flag('solo-contesto'
 
 if (flag('rapporto') || offline) {
   const { writeUseReport } = await import('../banco/jev/casi-d-uso/rapporto');
-  log(`scritto ${writeUseReport({ offline, ledger: opt('registro'), measures: opt('misure') })}`);
+  log(`scritto ${writeUseReport({ offline, usageLog: opt('registro'), measures: opt('misure') })}`);
 }

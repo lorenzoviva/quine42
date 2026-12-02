@@ -37,7 +37,7 @@ export function deathRule(level: number): string {
 }
 
 /**
- * Whether a universe's `partita.modalita`, as read, is a game of many (T307b): `multiplayer`, or `multigiocatore` of a universe of the
+ * Whether a universe's `partita.modalita`, as read, is a multiplayer game (T307b): `multiplayer`, or `multigiocatore` of a universe of the
  * contract 0.2 not ported yet (a server reads universe.json before any kernel boots it: such a game must not look like a game alone).
  */
 export const isMultiplayer = (modalita: unknown): boolean => typeof modalita === 'string' && internalName('partita', modalita) === 'multiplayer';

@@ -28,7 +28,7 @@ const root = path.resolve(opt('root') ?? (fs.existsSync('.env') ? '.' : '../../.
 const key = readKey(root);
 
 const thinking = (opt('thinking') ?? 'low') as 'low' | 'medium' | 'high';
-const gemini = (model: string, ledger: UsageLog) => direct(model, key, ledger, { thinking, max: Number(opt('max') ?? 200) });
+const gemini = (model: string, usageLog: UsageLog) => direct(model, key, usageLog, { thinking, max: Number(opt('max') ?? 200) });
 
 const model = opt('model') ?? 'gemini-3.1-flash-lite';
 const judgeModel = opt('judge') ?? 'gemini-3.5-flash';

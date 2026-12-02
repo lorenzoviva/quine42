@@ -1,4 +1,4 @@
-// The campaign from the site (T377, ADR-0188 §6 row 7, ADR-0202): what the session page of the site reads and changes of a universe of many, the
+// The campaign from the site (T377, ADR-0188 §6 row 7, ADR-0202): what the session page of the site reads and changes of a multiplayer universe, the
 // master's directives (`world/campaign.md`) and the regions of the master in the atlas, as the console and the Direction do. Pure, on the files:
 // the store applies it to the disk when the world is not running, the world to itself (with `Kernel.publish`) when it is. The same checks as in the
 // game: `readCampaign` for the directives, `masterRegion` and `withoutMasterRegion` for the regions; nothing here calls a model.

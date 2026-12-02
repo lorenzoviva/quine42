@@ -233,7 +233,7 @@ export function giudicaVarianza(v: Varianza, b: Pick<Bersaglio, 'classe'>): stri
 }
 
 /** The sizes a program is tried at if nobody says: its own and the next, the one below for the largest. */
-export function taglieDiProva(b: Pick<Bersaglio, 'classe' | 'taglia'>): SizeTier[] {
+export function trialSizes(b: Pick<Bersaglio, 'classe' | 'taglia'>): SizeTier[] {
   const own = sizeOf(b.taglia)?.id ?? classOf(b.classe)!.taglia;
   const next = SIZE_TIERS[sizeRank(own) + 1]?.id ?? SIZE_TIERS[sizeRank(own) - 1]!.id;
   return [own, next];
@@ -246,7 +246,7 @@ export interface ProvaSeme {
   ms: number;
 }
 
-export interface ProvaTaglia {
+export interface SizeTrial {
   taglia: SizeTier;
   box: [number, number, number];
   vpt: number;
@@ -259,7 +259,7 @@ export interface ProvaTaglia {
 }
 
 export interface Prova {
-  taglie: ProvaTaglia[];
+  taglie: SizeTrial[];
   /** Every measure at every seed and every size. */
   regge: boolean;
   /** Static at every size where it runs: one the game refuses is not static, it is not there. */
@@ -284,12 +284,12 @@ export function prova(xml: string, b: Bersaglio, o: OpzioniProva = {}): Prova {
   const t0 = Date.now();
   const semi = Array.from({ length: o.semi ?? SEMI }, (_, i) => i + (o.primo ?? 1));
   const esecuzioni: Prova['esecuzioni'] = [];
-  const taglie = (o.taglie ?? taglieDiProva(b)).map((taglia): ProvaTaglia => {
+  const taglie = (o.taglie ?? trialSizes(b)).map((taglia): SizeTrial => {
     const qui: Bersaglio = { ...b, taglia };
     // The library's own idea of the box, its cellar included.
     const voluta = scatolaDi(qui).box;
     const impronte: Impronta[] = [];
-    let box = voluta as ProvaTaglia['box'], vpt = 0, gradino = 0;
+    let box = voluta as SizeTrial['box'], vpt = 0, gradino = 0;
     const provati = semi.map((seme): ProvaSeme => {
       const t = Date.now();
       try {
@@ -297,7 +297,7 @@ export function prova(xml: string, b: Bersaglio, o: OpzioniProva = {}): Prova {
         const m = misura(e, qui);
         impronte.push(improntaDi(e, m, e.model.program.palette));
         esecuzioni.push({ taglia, seme, e, m });
-        box = e.scatola.box as ProvaTaglia['box'];
+        box = e.scatola.box as SizeTrial['box'];
         ({ vpt, gradino } = e.scatola);
         const difetti = giudica(m, e.scatola).difetti;
         // A program with a `size` of its own (`map`) stays that large whatever the size says.

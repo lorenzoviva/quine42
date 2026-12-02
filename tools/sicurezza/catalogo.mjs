@@ -10,7 +10,7 @@ import { STRIPE_DETAIL } from './ambiente.mjs';
 const ALTRA = 'http://altro.example';
 const JSONB = (v) => JSON.stringify(v);
 const J = { 'Content-Type': 'application/json' };
-/** The master of a universe of many on a server without accounts: for the probes whose subject is not who is asking (T120). */
+/** The master of a multiplayer universe on a server without accounts: for the probes whose subject is not who is asking (T120). */
 const MASTER = { ...J, 'X-Quine-Viandante': 'me' };
 /** From outside this machine, as a tunnel or a reverse proxy says it: the kit itself never leaves the loopback. */
 const OUTSIDE = { 'X-Forwarded-For': '203.0.113.7' };
@@ -611,7 +611,7 @@ export const PROBES = [
     id: 'V-012.c',
     voce: 'V-012',
     fase: 'A',
-    proprieta: 'a un giocatore non arrivano prompt, bibbia, persone, codice degli altri né viandanti',
+    proprieta: 'a un giocatore non arrivano prompt, bibbia, individui, codice degli altri né viandanti',
     async run(ctx) {
       const c = await ctx.enter('sonda-mondo', { id: 'sonda-giocatore-c' });
       c.close();

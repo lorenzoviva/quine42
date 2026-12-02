@@ -1,7 +1,7 @@
 // The only place that spends TYPESAFE_KEY (T348, ADR-0157), as GeminiGate spends Gemini's (ADR-0099, rule 9): the models on a list (fixed
 // versions of Jev), a limited body made again field by field (a model, a state, the questions: no images, no «Danger Zone»), a daily cap in
 // dollars. Two doors: the route /api/typesafe, for the kernel in the browser of whoever plays alone on this machine (loopback only, same
-// origin; the production server does not serve it, ADR-0112), and `direct()`, for the worlds of many, which ask over their channel
+// origin; the production server does not serve it, ADR-0112), and `direct()`, for the multiplayer worlds, which ask over their channel
 // (ADR-0110). The key never reaches the browser, the bundle, a world or a universe.
 
 import type { Connect, Plugin } from 'vite';
@@ -122,7 +122,7 @@ export class TypeSafeGate {
     }
   }
 
-  /** The door of the worlds of many: a `fetch` for JevDecisionModels that goes to TypeSafe with no route. Undefined without a key. */
+  /** The door of the multiplayer worlds: a `fetch` for JevDecisionModels that goes to TypeSafe with no route. Undefined without a key. */
   direct(): typeof fetch | undefined {
     if (!this.available) return undefined;
     return (async (input: RequestInfo | URL, init?: RequestInit) => {

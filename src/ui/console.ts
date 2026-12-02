@@ -369,7 +369,7 @@ export class Console {
 
   /**
    * The master's switch of the cover by the name (T546, ADR-0275, D6 A of T509): a terrain of before that says no cover takes the seed's its
-   * name says; off, it stays bare. One commit of the terrains' manifest; in a game of many it is the master's branch that carries it.
+   * name says; off, it stays bare. One commit of the terrains' manifest; in a multiplayer game it is the master's branch that carries it.
    */
   private coverByNameRow(): HTMLElement {
     const k = this.kernel;

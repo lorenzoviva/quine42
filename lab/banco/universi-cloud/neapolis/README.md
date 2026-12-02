@@ -21,7 +21,7 @@ npx vite-node lab/banco/universi-cloud/neapolis/verifica.ts   # ~3 minuti; scriv
 | Quarta parete su 106 file, 5110 testi | `metaBreak` (con le parole del lessico: anche il glossario), `canonBreak`, `bibleBreaks`, `reviewPlot` | 0 rotture |
 | 25 moduli Lua + 4 di dati | `validateForged` (manifest, Lua, API, caricamento di prova); per sistema e dati gli stessi controlli uno per uno | 0 errori, 0 avvisi |
 | 19 piani dei luoghi | `Validator.validatePlan` | 0 problemi, niente scartato |
-| 12 ambienti sulle 19 bozze vere | `Validator.validateLayout` | 0 problemi |
+| 12 ambienti sulle 19 bozze vere | `Validator.validateEnvironment` | 0 problemi |
 | 24 individui, 28 legami | `checkSociety` (specie, genere, legami dalle due parti, nomi distinti) | 0 problemi |
 | 8 trame | `reviewPlot` (persone esistenti, parentele del registro, canone delle rune) | 0 problemi |
 | 12 rune urbane | `validateNewRune` contro le altre 15, quarta parete | 0 errori |

@@ -77,7 +77,7 @@ describe('il riuso dei modelli con i casi del banco', () => {
     expect(asks).toBeGreaterThanOrEqual(25);
     expect(right / asks).toBeGreaterThanOrEqual(0.9);
     expect(k.sculpting.reusedCount).toBe(right - CASES.filter((c) => REUSE_CLASSES.includes(c.class) && c.accept.includes(REUSE_NEW) && !(c.jev.fits >= 0.5 && c.jev.model !== REUSE_NEW)).length);
-    // The reuse is paid by the world and is in the ledger under its task.
+    // The reuse is paid by the world and is in the usage log under its task.
     expect(isCommonTask('model.reuse')).toBe(true);
     expect(k.usage.tasks().find((t) => t.model === JEV_MODEL && t.task === 'model.reuse')?.tally.calls).toBe(asks);
     expect(k.repo.log().some((c) => /della libreria/.test(c.message))).toBe(true);

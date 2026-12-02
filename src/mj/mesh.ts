@@ -736,7 +736,7 @@ export interface Levels {
 }
 
 /**
- * Every floor of every column (T53b): the top of each run of solid (the ground floor, the floor above, the roof),
+ * Every floor of every column (T53b): the top of each run of solid (the ground storey, the floor above, the roof),
  * and the ground itself where the column starts empty; for each, whether a body standing there hits its head.
  * With `fill` (T52b, a model that goes under the ground) a column is solid below `fill[i]` voxels too: the earth
  * around a cellar, where the model has nothing under the ground.
@@ -788,7 +788,7 @@ export function footprint(g: VoxelGrid, palette: Record<string, PaletteEntry>, f
 
 // --- A building that rises by stages (T245e, ADR-0148) ---------------------------------------------------------------
 // The program of a structure runs once, with its seed; the grid it gives is shown filtered by the stage of its venture: the lot
-// marked with stakes and a rope (0), the ground floor (0.2), the walls up to the base of the roof (0.7), the whole with its lights
+// marked with stakes and a rope (0), the ground storey (0.2), the walls up to the base of the roof (0.7), the whole with its lights
 // off (0.9), finished (1). The palette has no classes of voxels (a letter is a colour): the stages are heights, not materials.
 
 /** The letters of what the kernel adds to a site: the scaffolding (wood) and the stakes with their rope. */
@@ -797,9 +797,9 @@ export const STAKE_LETTER = 'ǀ';
 const SITE_PALETTE: Record<string, PaletteEntry> = { [SCAFFOLD_LETTER]: { name: 'impalcatura', color: '#9b7653' }, [STAKE_LETTER]: { name: 'picchetti', color: '#d8c79a' } };
 
 export interface StageHeights {
-  /** The top of the ground floor (voxels): the end of the first full layer from the ground, at least one voxel. */
+  /** The top of the ground storey (voxels): the end of the first full layer from the ground, at least one voxel. */
   floor: number;
-  /** Where the roof begins: the start of the last full layer above the ground floor (the whole height if there is none). */
+  /** Where the roof begins: the start of the last full layer above the ground storey (the whole height if there is none). */
   roof: number;
   /** One above the highest voxel. */
   top: number;
@@ -839,7 +839,7 @@ export function stageHeights(g: VoxelGrid, palette: Record<string, PaletteEntry>
   return { floor: Math.min(floor, top), roof, top };
 }
 
-/** The visible height at a stage (voxels): nothing at 0, the ground floor up to 0.2, then up to the base of the roof at 0.7, the whole from 0.9. */
+/** The visible height at a stage (voxels): nothing at 0, the ground storey up to 0.2, then up to the base of the roof at 0.7, the whole from 0.9. */
 export function stageHeight(h: StageHeights, stadio: number): number {
   const s = Math.max(0, Math.min(1, Number.isFinite(stadio) ? stadio : 1));
   if (s <= 0) return 0;

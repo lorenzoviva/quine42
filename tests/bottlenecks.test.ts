@@ -135,11 +135,11 @@ describe('T56a: niente cose solide sui passaggi obbligati', () => {
 
     // Nessun oggetto solido deve essere piazzato sul sentiero unico
     for (const obj of place.objects) {
-      expect(obj.cell, `l'oggetto solido ${plan.objects[obj.index].module} non deve essere piazzato su un collo di bottiglia`).toBeUndefined();
+      expect(obj.tile, `l'oggetto solido ${plan.objects[obj.index].module} non deve essere piazzato su un collo di bottiglia`).toBeUndefined();
     }
 
     // Le cose non solide a terra (ground) possono invece essere piazzate
-    expect(place.ground[0].cell).toBeDefined();
+    expect(place.ground[0].tile).toBeDefined();
 
     // Verifichiamo anche applicando il piano a un chunk vero
     const ch = {
@@ -206,11 +206,11 @@ describe('T56a: niente cose solide sui passaggi obbligati', () => {
     const place = (k as any).placementsOf({ cx, cy, key: `${cx},${cy}` }, plan, res);
 
     // La cassa solida viene piazzata, e precisamente nella nicchia cieca (che non è punto di articolazione)!
-    expect(place.objects[0].cell).toBe(nicheTile);
+    expect(place.objects[0].tile).toBe(nicheTile);
 
     // Il sentiero principale sulla riga westRow rimane completamente libero
     for (let c = 0; c < S; c++) {
-      expect(place.objects[0].cell).not.toBe(westRow * S + c);
+      expect(place.objects[0].tile).not.toBe(westRow * S + c);
     }
   });
 

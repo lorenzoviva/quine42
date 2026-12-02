@@ -186,13 +186,13 @@ export interface EsitoS7 {
   usd: number;
   /** Of `usd`: Gemini's (every call here, T473), for the register (`geminiOf` in scultore-gemini.ts). */
   usdGemini: number;
-  /** Of `usd`: Claude's through the queue paid with the API (T571, at Anthropic's list as the queue's ledger prices it). */
+  /** Of `usd`: Claude's through the queue paid with the API (T571, at Anthropic's list as the queue's usage log prices it). */
   usdClaude?: number;
   usdOpenRouter?: number;
   secondi: number;
   /** The characters of the Sculptor's system and its parts in the first call (role, section, examples: the arm's prompt). */
   sistema: { caratteri: number; ruolo: number; sezione: number; esempi: string[] };
-  /** The specialties the kernel's ledger counted (T468: `world/usage.json → specialties`), calls by specialty. */
+  /** The specialties the kernel's usage log counted (T468: `world/usage.json → specialties`), calls by specialty. */
   registro: Record<string, number>;
   note: string[];
   errore?: string;
@@ -411,7 +411,7 @@ export class Traccia implements AiModels {
     private inner: AiModels & { onCall?: (r: CallRecord) => void },
     dir: string,
     private opts: Options,
-    private ledger: UsageLog,
+    private usageLog: UsageLog,
   ) {
     this.name = inner.name;
     this.dir = path.join(dir, 'chiamate');
@@ -420,9 +420,9 @@ export class Traccia implements AiModels {
     inner.onCall = (r) => {
       before?.(r);
       this.last = r;
-      this.ledger.record(r);
+      this.usageLog.record(r);
       if (!opts.offline) register.live.record(r);
-      // The kernel's own ledger too: it counts the specialty of every call of the Sculptor (T468).
+      // The kernel's own usage log too: it counts the specialty of every call of the Sculptor (T468).
       this.onCall?.(r);
     };
   }
@@ -538,10 +538,10 @@ export async function one(o: Options, braccio: Braccio, c: Concetto, prova: Prov
   const specialita: SculptorSpecialty = req ? requestSpecialty(req) : 'actions';
   const sculptors = prova.sculptors;
   const modello = req ? modelFor(req, cls, sculptors) : sculptors.simple;
-  const ledger = new UsageLog();
+  const usageLog = new UsageLog();
   const inner = prova.models(o, braccio, dir);
   // MockAiModels records nothing: its calls cost nothing and say no tokens.
-  const ai = new Traccia(inner, dir, o, ledger);
+  const ai = new Traccia(inner, dir, o, usageLog);
   const k = await Kernel.boot({ files, store: memoryStore(), ai });
   k.council.thinking = () => o.thinking;
   const feed: string[] = [];
@@ -578,7 +578,7 @@ export async function one(o: Options, braccio: Braccio, c: Concetto, prova: Prov
   const secondi = Math.round((Date.now() - t0) / 1000);
   if (xml) fs.writeFileSync(path.join(dir, 'programma.xml'), xml);
   fs.writeFileSync(path.join(dir, 'registro.txt'), feed.join('\n') + '\n');
-  const tot = ledger.total();
+  const tot = usageLog.total();
   const firstSculpt = ai.calls.find((x) => x.compito === 'model.sculpt' || x.compito === 'model.action');
   const esito: EsitoS7 = {
     giro: o.giro,
@@ -878,15 +878,15 @@ async function cacheOpus(o: Options): Promise<void> {
         return r;
       });
   const or = new OpenRouterAiModels({ endpoint: OPENROUTER_API, textModel: 'claude-opus-5-5', limits: { text: 8 }, thinking: 'low', timeout: o.timeout * 1000, fetchImpl });
-  const ledger = new UsageLog();
+  const usageLog = new UsageLog();
   const records: CallRecord[] = [];
   const k = await Kernel.boot({ files: bundledFiles, store: memoryStore(), ai: or });
-  // After the boot: the kernel puts its own ledger on the models (`k.ai.onCall`), which the bench keeps and follows.
+  // After the boot: the kernel puts its own usage log on the models (`k.ai.onCall`), which the bench keeps and follows.
   const kernelCall = or.onCall;
   or.onCall = (r) => {
     kernelCall?.(r);
     records.push(r);
-    ledger.record(r);
+    usageLog.record(r);
     if (!o.offline) register.live.record(r);
   };
   k.council.thinking = () => 'low';
@@ -936,9 +936,9 @@ async function cacheOpus(o: Options): Promise<void> {
     });
     console.log(`${s.label}: ${JSON.stringify(out[out.length - 1])}`);
   }
-  // The dollars as OpenRouter said them, call by call (what the register counts), and the ledger's beside them (the same, if every call came back).
+  // The dollars as OpenRouter said them, call by call (what the register counts), and the usage log's beside them (the same, if every call came back).
   const said = out.reduce((sum, c) => sum + (typeof c.usd === 'number' ? c.usd : 0), 0);
-  const tot = ledger.total();
+  const tot = usageLog.total();
   fs.writeFileSync(file, JSON.stringify({ cacheOpus: true, giro: 'cache-opus', usd: Number(Math.max(said, tot.usd).toFixed(6)), usdOpenRouter: Number(Math.max(said, tot.usd).toFixed(6)), registro: Number(tot.usd.toFixed(6)), chiamate: out }, null, 1));
   console.log(`cache-opus: ${usd(said)} detti da OpenRouter (${usd(tot.usd)} nel registro del banco) · registro ${usd(register.spent())}`);
 }

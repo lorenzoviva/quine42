@@ -59,7 +59,7 @@ function stand(k: Kernel, x: number, y: number): void {
 }
 
 describe('the Direction', () => {
-  it('has the situation table in the middle of its ground floor, 5 × 3, with room in front', async () => {
+  it('has the situation table in the middle of its ground storey, 5 × 3, with room in front', async () => {
     const k = await boot();
     const f = k.corona.building('universo')!.storeys[0];
     const t = f.items.find((i) => i.kind === 'situation')!;

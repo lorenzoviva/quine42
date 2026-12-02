@@ -104,7 +104,7 @@ describe('ruleTablets function', () => {
 });
 
 describe('the Library of the World (T47b): rules wall in Kernel', () => {
-  it('builds the ground floor of the Library with rule tablets on the back wall', async () => {
+  it('builds the ground storey of the Library with rule tablets on the back wall', async () => {
     const rules = createSampleRules(6);
     const k = await bootWithRules(rules);
     const b = k.corona.building('mondo')!;

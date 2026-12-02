@@ -76,7 +76,7 @@ for (const d of dirs) {
   console.log(`\n## ${path.basename(dir)}`);
   // The environments with buildings neither a small house's nor one that holds a Large (T651): those the validator refuses today.
   for (const [lid, def] of Object.entries(k.content.layouts)) {
-    const odd = k.validator.validateLayout(lid, def, k.palette, k.sampleDrafts(), k.strata).find((e) => /edifici di/.test(e));
+    const odd = k.validator.validateEnvironment(lid, def, k.palette, k.sampleDrafts(), k.strata).find((e) => /edifici di/.test(e));
     if (odd) console.log(`- ambiente **${lid}** («${def.name}»): ${/edifici di ([^:]*?) caselle/.exec(odd)?.[1] ?? '?'}, né casetta né Grande`);
   }
   const fits: Record<string, number> = {};

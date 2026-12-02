@@ -42,7 +42,7 @@ sezione(`piani dei luoghi (${Object.keys(maps).length}, validatePlan)`, piani(k,
 {
   const kk = k as any;
   const drafts = LUOGHI.map(([cx, cy]) => kk.rows(kk.genDraft(cx, cy)) as string[]);
-  sezione(`ambienti (${Object.keys(k.content.layouts).length}, validateLayout sulle bozze dei 19 luoghi)`, Object.entries(k.content.layouts).flatMap(([id, def]) => k.validator.validateLayout(id, def as any, k.palette, drafts)));
+  sezione(`ambienti (${Object.keys(k.content.layouts).length}, validateEnvironment sulle bozze dei 19 luoghi)`, Object.entries(k.content.layouts).flatMap(([id, def]) => k.validator.validateEnvironment(id, def as any, k.palette, drafts)));
 }
 {
   const seed: Record<string, MagicRune> = JSON.parse(files['modules/magic.runes/manifest.json']).runes;

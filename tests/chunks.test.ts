@@ -4,7 +4,7 @@
 // T26b: «−» «+» go through the six phases of the Cartographer's work on the same place, what each adds lit.
 
 import { describe, expect, it } from 'vitest';
-import { Kernel, PLACE_PHASES } from '../src/kernel/kernel';
+import { Kernel, CHUNK_PHASES } from '../src/kernel/kernel';
 import { bundledFiles } from '../src/kernel/bundle';
 import { memoryStore } from '../src/kernel/repo';
 import { MockAiModels } from '../src/kernel/ai/mock';
@@ -36,8 +36,8 @@ describe('the model of places (T26)', () => {
     const entries = k.showcaseEntries('chunks');
     expect(entries.map((e) => e.id).sort()).toEqual(planned.map((c) => `chunk:${c.cx}_${c.cy}`).sort());
     // The wanderer is in the starting place: it comes first, then the others by distance.
-    expect(entries[0].place).toEqual({ cx: 0, cy: 0 });
-    const far = entries.map((e) => Math.hypot(e.place!.cx, e.place!.cy));
+    expect(entries[0].chunk).toEqual({ cx: 0, cy: 0 });
+    const far = entries.map((e) => Math.hypot(e.chunk!.cx, e.chunk!.cy));
     expect(far).toEqual([...far].sort((a, b) => a - b));
     const first = entries[0];
     expect(first.label).toBe(k.chunks.get('0,0')!.place!.name);
@@ -63,7 +63,7 @@ describe('the model of places (T26)', () => {
     const { k } = await boot();
     const ch = k.chunks.get('0,0')!;
     const S = k.config.chunkSize;
-    const mini = k.miniature(0, 0)!;
+    const mini = k.chunkMiniature(0, 0)!;
     expect(mini).toBeDefined();
     expect(mini.size).toBe(S);
     expect(mini.tiles).toBe(ch.tiles);
@@ -97,26 +97,26 @@ describe('the model of places (T26)', () => {
 
   it('rebuilds the same miniature from the saved plan, without the Council, when the place is not loaded', async () => {
     const { k, chunks } = await boot();
-    const loaded = k.miniature(0, 0)!;
+    const loaded = k.chunkMiniature(0, 0)!;
     const other = [...k.chunks.values()].find((c) => c.stage === 'planned' && c.key !== '0,0')!;
-    const otherMini = k.miniature(other.cx, other.cy)!;
+    const otherMini = k.chunkMiniature(other.cx, other.cy)!;
     // A new session on the same universe: nothing loaded yet.
     const k2 = await Kernel.boot({ files: bundledFiles, store: memoryStore(), ai: new MockAiModels(), chunks });
     expect(k2.chunks.size).toBe(0);
     const calls = k2.usage.version;
-    expect(k2.miniature(0, 0)).toBeUndefined();
+    expect(k2.chunkMiniature(0, 0)).toBeUndefined();
     const version = k2.miniatureVersion;
     for (let i = 0; i < 40 && k2.miniatureVersion === version; i++) await new Promise((r) => setTimeout(r, 10));
-    expect(k2.miniature(0, 0)).toEqual(loaded);
-    k2.miniature(other.cx, other.cy);
-    for (let i = 0; i < 40 && !k2.miniature(other.cx, other.cy); i++) await new Promise((r) => setTimeout(r, 10));
-    expect(k2.miniature(other.cx, other.cy)).toEqual(otherMini);
+    expect(k2.chunkMiniature(0, 0)).toEqual(loaded);
+    k2.chunkMiniature(other.cx, other.cy);
+    for (let i = 0; i < 40 && !k2.chunkMiniature(other.cx, other.cy); i++) await new Promise((r) => setTimeout(r, 10));
+    expect(k2.chunkMiniature(other.cx, other.cy)).toEqual(otherMini);
     expect(k2.chunks.size).toBe(0);
     expect(k2.usage.version).toBe(calls);
     // A place never planned has no miniature, and asking does not plan it.
-    k2.miniature(40, 40);
+    k2.chunkMiniature(40, 40);
     await new Promise((r) => setTimeout(r, 30));
-    expect(k2.miniature(40, 40)).toBeUndefined();
+    expect(k2.chunkMiniature(40, 40)).toBeUndefined();
     expect(k2.chunks.size).toBe(0);
   }, 60_000);
 
@@ -124,8 +124,8 @@ describe('the model of places (T26)', () => {
     const { k } = await boot();
     const ch = k.chunks.get('0,0')!;
     const S = k.config.chunkSize;
-    const mini = k.miniature(0, 0)!;
-    expect(mini.phases.length).toBe(PLACE_PHASES.length);
+    const mini = k.chunkMiniature(0, 0)!;
+    expect(mini.phases.length).toBe(CHUNK_PHASES.length);
     const [draft, gated, env, paths, lots, last] = mini.phases;
     // The draft as the generator made it, nothing lit; the last is the place itself.
     expect(draft.tiles).toBe(ch.draft);
@@ -160,7 +160,7 @@ describe('the model of places (T26)', () => {
     for (const p of [less, more]) expect(k.corona.free(p.x + 0.5, p.y + 0.5)).toBe(true);
     expect(k.corona.free(show.x + 1.5, show.y + 3.5)).toBe(true);
     // The finished place, until it is moved; the other showcases have no phases.
-    expect(k.showcaseOf('luoghi')!.phase).toBe(PLACE_PHASES.length - 1);
+    expect(k.showcaseOf('luoghi')!.phase).toBe(CHUNK_PHASES.length - 1);
     expect(k.showcaseOf('persone')!.phase).toBeUndefined();
     const seen: any[] = [];
     const said: string[] = [];
@@ -171,8 +171,8 @@ describe('the model of places (T26)', () => {
     k.zone = 'studio';
     await k.interact();
     await k.interact();
-    expect(k.showcaseOf('luoghi')!.phase).toBe(PLACE_PHASES.length - 3);
-    expect(said.at(-1)).toContain(`Fase ${PLACE_PHASES.length - 2} di ${PLACE_PHASES.length}, ${PLACE_PHASES[PLACE_PHASES.length - 3].name}`);
+    expect(k.showcaseOf('luoghi')!.phase).toBe(CHUNK_PHASES.length - 3);
+    expect(said.at(-1)).toContain(`Fase ${CHUNK_PHASES.length - 2} di ${CHUNK_PHASES.length}, ${CHUNK_PHASES[CHUNK_PHASES.length - 3].name}`);
     expect(k.clickStudio(more.x + 0.5, more.y + 0.5)).toBe(true);
     expect(seen.map((e) => e.phase)).toEqual([4, 3, 4]);
     // Down to the draft and no further; changing place keeps the phase.
@@ -181,13 +181,13 @@ describe('the model of places (T26)', () => {
     k.stepShowcase('luoghi', 1);
     expect(k.showcaseOf('luoghi')!.phase).toBe(0);
     for (let i = 0; i < 9; i++) k.stepPhase('luoghi', 1);
-    expect(k.showcaseOf('luoghi')!.phase).toBe(PLACE_PHASES.length - 1);
+    expect(k.showcaseOf('luoghi')!.phase).toBe(CHUNK_PHASES.length - 1);
     // Standing in front of the table, E opens the panel, with the phase.
     const panels: any[] = [];
     k.bus.on('ui:showcase', (e: any) => panels.push(e));
     Object.assign(k.wandererPos(), { x: show.x + 1.5, y: show.y + 3.5 });
     await k.interact();
-    expect(panels.at(-1)?.phase).toBe(PLACE_PHASES.length - 1);
+    expect(panels.at(-1)?.phase).toBe(CHUNK_PHASES.length - 1);
   }, 60_000);
 });
 

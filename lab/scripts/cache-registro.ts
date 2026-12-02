@@ -1,4 +1,4 @@
-// How much of the stable prefix Google's implicit cache served, model by model, in the ledger of a world that played (T496, D68.2a): the
+// How much of the stable prefix Google's implicit cache served, model by model, in the usage log of a world that played (T496, D68.2a): the
 // tokens `cached` over the `prompt` of every task of `world/usage.json`, and over the prefix the lobby's estimate gives that task
 // (`CALL_TOKENS`), next to what the estimate takes (`implicitCacheShare`). Without calls; it writes nothing but `--json`.
 //

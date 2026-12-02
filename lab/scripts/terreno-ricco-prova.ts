@@ -1,6 +1,6 @@
 // The paid trial of the rich ground (T553, C9 of docs/design/terreno-ricco.md): the Genesis of a new world and the repair of the terrains of a
 // universe of before (`--rigenera terreno`, ADR-0296) with the real Cartographer and Landscaper on Gemini, the key from the main checkout's .env
-// (never printed), every call in a ledger of its own with a ceiling in dollars over all the runs (the ledger is read again before every step).
+// (never printed), every call in a usage log of its own with a ceiling in dollars over all the runs (the usage log is read again before every step).
 // The universes are those of `universes/` of this checkout: copies, never the author's.
 //
 //   npx vite-node lab/scripts/terreno-ricco-prova.ts -- genesi <nome> [--tema western] [--luoghi 9] [--tetto-usd 1.5]
@@ -10,9 +10,9 @@
 //       the repair of the terrains of a universe that is there
 //   --offline: the same with the local models, to try a run before it spends
 //   npx vite-node lab/scripts/terreno-ricco-prova.ts -- conto
-//       what the ledger says, by universe, model and task
+//       what the usage log says, by universe, model and task
 //
-// The ledger: lab/out/terreno-ricco/registro.json (one UsageLog per universe) and lab/out/terreno-ricco/<nome>.log (what each run said).
+// The usage log: lab/out/terreno-ricco/registro.json (one UsageLog per universe) and lab/out/terreno-ricco/<nome>.log (what each run said).
 
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -27,7 +27,7 @@ import { readKey } from './gemini';
 import { MockAiModels } from '../../src/kernel/ai/mock';
 
 const OUT = path.resolve('lab/out/terreno-ricco');
-const LEDGER = path.join(OUT, 'registro.json');
+const USAGE_LOG = path.join(OUT, 'registro.json');
 const DEFAULT_CAP = 1.5;
 
 const args = process.argv.slice(2).filter((a) => a !== '--');
@@ -43,21 +43,21 @@ function mainCheckout(): string {
   return path.dirname(common);
 }
 
-/** The ledgers of every universe of the trial, kept on disk. */
-function readLedgers(): Record<string, UsageLog> {
+/** The usage logs of every universe of the trial, kept on disk. */
+function readUsageLogs(): Record<string, UsageLog> {
   const out: Record<string, UsageLog> = {};
   try {
-    const raw = JSON.parse(fs.readFileSync(LEDGER, 'utf8')) as Record<string, string>;
+    const raw = JSON.parse(fs.readFileSync(USAGE_LOG, 'utf8')) as Record<string, string>;
     for (const [u, json] of Object.entries(raw)) (out[u] = new UsageLog()).load(json);
   } catch {
     /* none yet */
   }
   return out;
 }
-const writeLedgers = (l: Record<string, UsageLog>) => fs.writeFileSync(LEDGER, JSON.stringify(Object.fromEntries(Object.entries(l).map(([u, x]) => [u, x.toJson()])), null, 1) + '\n');
+const writeUsageLogs = (l: Record<string, UsageLog>) => fs.writeFileSync(USAGE_LOG, JSON.stringify(Object.fromEntries(Object.entries(l).map(([u, x]) => [u, x.toJson()])), null, 1) + '\n');
 const totalUsd = (l: Record<string, UsageLog>) => Object.values(l).reduce((s, x) => s + x.total().usd, 0);
 
-/** Gemini straight to Google, every call written to this universe's ledger before the kernel's own listener hears it. */
+/** Gemini straight to Google, every call written to this universe's usage log before the kernel's own listener hears it. */
 class TrialModels implements AiModels {
   readonly name = 'gemini';
   private inner: AiModels;
@@ -116,9 +116,9 @@ function report(l: Record<string, UsageLog>): string {
 
 async function main(): Promise<void> {
   fs.mkdirSync(OUT, { recursive: true });
-  const ledgers = readLedgers();
+  const usageLogs = readUsageLogs();
   if (cmd === 'conto') {
-    console.log(report(ledgers));
+    console.log(report(usageLogs));
     return;
   }
   if ((cmd !== 'genesi' && cmd !== 'ripara') || !name) {
@@ -126,15 +126,15 @@ async function main(): Promise<void> {
     process.exit(2);
   }
   const cap = Number(opt('--tetto-usd', String(DEFAULT_CAP)));
-  const ledger = (ledgers[name] ??= new UsageLog());
-  // --offline: the local models, to try the run on a copy before it spends (nothing in the ledger costs).
+  const usageLog = (usageLogs[name] ??= new UsageLog());
+  // --offline: the local models, to try the run on a copy before it spends (nothing in the usage log costs).
   const key = args.includes('--offline') ? undefined : readKey(mainCheckout());
   const models = new TrialModels(key, (r) => {
-    ledger.record(r);
-    writeLedgers(ledgers);
+    usageLog.record(r);
+    writeUsageLogs(usageLogs);
   });
   // The ceiling as the deferred generation reads it: the percentage of the dollars of the trial spent over all its runs.
-  const weekly = async () => ({ usato: (100 * totalUsd(ledgers)) / cap, reset: 'prova T553' });
+  const weekly = async () => ({ usato: (100 * totalUsd(usageLogs)) / cap, reset: 'prova T553' });
   const logFile = path.join(OUT, `${name}.log`);
   const log = (l: string) => {
     console.log(l);
@@ -147,18 +147,18 @@ async function main(): Promise<void> {
   });
   const dir = path.resolve('universes');
   const common = { name, dir, queue: models, weekly, tetto: 100, interrupted: () => stop, log, modello: 'claude-opus-5-5' };
-  log(`\n# ${new Date().toISOString()} ${cmd} ${name}: speso finora ${totalUsd(ledgers).toFixed(4)} $ di ${cap} $`);
+  log(`\n# ${new Date().toISOString()} ${cmd} ${name}: speso finora ${totalUsd(usageLogs).toFixed(4)} $ di ${cap} $`);
   if (cmd === 'genesi') {
     const theme = WORLD_THEMES.find((t) => t.id === opt('--tema', 'western'));
     if (!theme) throw new Error(`tema: ${WORLD_THEMES.map((t) => t.id).join(', ')}`);
     const g = await generateUniverse({ ...common, theme: theme.text, luoghi: Number(opt('--luoghi', '9')), modelli: 0, brani: 0 });
     log(`genesi: ${g.esito}${g.motivo ? `: ${g.motivo}` : ''} — ${g.fatti.length} passi`);
-    if (g.esito !== 'finito') return void log(report(ledgers));
+    if (g.esito !== 'finito') return void log(report(usageLogs));
   }
   const m = opt('--modelli');
   const r = await regenerateUniverse({ ...common, mode: 'terreno', ...(m !== undefined ? { modelli: Number(m) } : {}) });
   log(`riparazione dei terreni: ${r.esito}${r.motivo ? `: ${r.motivo}` : ''} — ${r.fatti.length} passi`);
-  log(report(ledgers));
+  log(report(usageLogs));
 }
 
 void main().then(

@@ -7,7 +7,7 @@ import type { TextCall } from '../src/kernel/ai/models';
 import { CARDS_FILE, COMUNE, isCommonTask, payerOf, stampFiles, cardHolderOf } from '../src/kernel/cards';
 import { USAGE_FILE } from '../src/kernel/ai/usage';
 
-/** Offline models that report every call to the ledger as if it had cost a few tokens. */
+/** Offline models that report every call to the usage log as if it had cost a few tokens. */
 class Billed extends MockAiModels {
   async text(call: TextCall): Promise<string> {
     const out = await super.text(call);
@@ -31,7 +31,7 @@ describe('the cards (T36)', () => {
     for (const t of ['chunk.plan', 'npc.reply', 'action.judge', 'craft.free', 'referente.coordinate', 'items.citati', 'forge.concept']) expect(payerOf(t, 'anna')).toBe('anna');
   });
 
-  it('a Genesis and two places: cards with author, payer and uses; the ledger knows who paid', async () => {
+  it('a Genesis and two places: cards with author, payer and uses; the usage log knows who paid', async () => {
     const k = await Kernel.boot({ files: bundledFiles, store: memoryStore(), ai: new Billed() });
     expect(await k.runGenesis('un regno di pastori sulle colline')).toBe(true);
     await develop(k);

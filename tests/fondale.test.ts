@@ -401,7 +401,7 @@ describe('multiplayer wire transport of ChunkView.bed (T480)', () => {
       relief: flatRel,
       bed: bogusBed,
     };
-    (thin as unknown as { places: (list: ChunkView[]) => void }).places([bogusView]);
+    (thin as unknown as { chunks: (list: ChunkView[]) => void }).chunks([bogusView]);
     const clamped = mirror.chunks.get('9,9')!;
     expect(clamped.bed![0]).toBe(-5);
   }, 90_000);

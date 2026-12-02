@@ -15,7 +15,7 @@
 //     same tile for every block it crosses on the same rows, so the galleries of two blocks side by side along it meet;
 //   - the **underpasses** (T635, U3b; `underpassesBetween`): where two complexes of the same shape side by side both have a network's seam on
 //     the sides that face, the voxels under the ring between their lots join them, a bay wide, as long as the ring;
-//   - the **rule by network** (the study's § 5, point 9): a space under the ground is reached from the ground floor of its own block or, by a
+//   - the **rule by network** (the study's § 5, point 9): a space under the ground is reached from the ground storey of its own block or, by a
 //     seam, from the next block's that is: the piece's `fed` seams are the ones the next block reaches, the program of the underground grows
 //     its networks from them as from its own stairs, and the proof and the world's cellar rule start from them as from the street. The world
 //     gives `fed` only where an underpass joins the two blocks and the next block reaches its seam from its own stairs (the kernel, T635);

@@ -238,7 +238,7 @@ describe('the model that goes down (T52b)', () => {
         z = k.floorAt(x, y, z);
       }
       expect(z).toBeCloseTo(ground, 9);
-      // On the house's floor over the cellar one stands at the ground, and the house's floor is the ground floor.
+      // On the house's floor over the cellar one stands at the ground, and the house's floor is the ground storey.
       expect(k.floorAt(...at(74, 30))).toBeCloseTo(ground, 9);
       expect(k.floorAt(...at(74, 30), ground)).toBeCloseTo(ground, 9);
       // Over the stairwell, at the ground, is air: one does not walk there.

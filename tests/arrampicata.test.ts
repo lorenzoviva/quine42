@@ -1,7 +1,7 @@
 // The climb (T477, ADR-0252: the row 4 of T459, R3): a movement of the kernel as the jump, up or down a cliff beside the wanderer within the
 // reach of their means (a rope, a climbing pick: `bonus.climb`; a state «Altro…» gives: `climb`), slow and tiring, interrupted by a blow or
 // by the energy at zero. On the synthetic rise of the tests (`syntheticRise`, never saved): the menu of the tile says what is missing, the rope
-// of the seed climbs eight levels, the face takes time and energy, nothing climbs beyond three tiles. In a game of many the jump and the climb
+// of the seed climbs eight levels, the face takes time and energy, nothing climbs beyond three tiles. In a multiplayer game the jump and the climb
 // are the server's: the thin client makes them at once as alone and tells the server, which makes them on its world, carries the body and
 // takes no step meanwhile; where it lands is the server's. No call to the models.
 
@@ -173,7 +173,7 @@ describe('the climb on a plateau eight levels high (T477, the synthetic rise)', 
 });
 
 
-describe('the jump and the climb in a game of many (T477): the server makes them', () => {
+describe('the jump and the climb in a multiplayer game (T477): the server makes them', () => {
   it('the thin client jumps at once and tells the server, which jumps on its world: both land on the ledge; no step meanwhile', async () => {
     const w = await many(plateau(4));
     const edge = edgeOf(w.k, 4, near);

@@ -45,7 +45,7 @@
   terreno, come si attraversa e la profondità di un codice di base, il vuoto, l'aria dei codici di base, e della natura tutto tranne la
   gravità) si rifiuta col motivo. **La regola 10**: se un codice cambia come si attraversa (`crossingChanged`), `Kernel.crossingBreaks`
   guarda ogni luogo del mondo: un luogo caricato le cui caselle di adesso si dividerebbero (`walkGroups`, `splitBetween`) e un luogo
-  pianificato, caricato o sul disco (`plannedPlaces`), che il layout disporrebbe altrimenti (scaverebbe un sentiero dove il luogo era intero,
+  pianificato, caricato o sul disco (`plannedChunks`), che il layout disporrebbe altrimenti (scaverebbe un sentiero dove il luogo era intero,
   o non ne scaverebbe uno che c'è: `laidWith`, la tavolozza di prova solo per quella chiamata); in un kernel del ramo del master lo chiede al
   mondo che rappresenta (`branchOf`). Ciò che il kernel rifiuta torna al Fisico una volta coi motivi; ciò che resta rifiutato non entra, i
   motivi vanno nella risposta del Referente e nelle mancanze. Accettato, un commit del Concilio: il manifest dei terreni (`councilMayWrite`) e

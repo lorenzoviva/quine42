@@ -3,7 +3,7 @@
 // verifier, never sees the key), or pasted as a fallback; it lives in the memory of this process, by wanderer, never on disk, never in a log, never
 // to a world or a client: elsewhere only its SHA-256. Two doors, as GeminiGate (ADR-0099): the route /api/openrouter for the kernel in the browser
 // of whoever plays alone on this machine (the model doors loopback only, same origin; the key doors for any caller the accounts prove), and
-// `direct()` for the worlds of many, which ask over their channel (ADR-0110) naming who may pay (`x-quine-payers`, in order: the wanderer, or the
+// `direct()` for the multiplayer worlds, which ask over their channel (ADR-0110) naming who may pay (`x-quine-payers`, in order: the wanderer, or the
 // turn of the commons as the kernel sorts it) and are told whose key answered (`x-quine-paid-by`). A 402 of OpenRouter puts that key out of the
 // turn (exhausted) and the call goes to the next; a 401 forgets the key. The server's key alone has a daily cap in dollars; a player's has the limit
 // OpenRouter gives it and the ceiling of the lobby, held in the world.
@@ -419,7 +419,7 @@ export class OpenRouterGate {
     }
   }
 
-  /** The door of the worlds of many: a `fetch` for the adapters that goes to OpenRouter with no route; when nothing can pay, it says so. */
+  /** The door of the multiplayer worlds: a `fetch` for the adapters that goes to OpenRouter with no route; when nothing can pay, it says so. */
   direct(): typeof fetch {
     return (async (input: RequestInfo | URL, init?: RequestInit) => {
       const headers = init?.headers as Record<string, string> | undefined;
@@ -514,7 +514,7 @@ export class OpenRouterGate {
   }
 }
 
-/** What a world of many gets of the gate (T363): the door over the channel, how the calls are paid, and who holds a key at its start. */
+/** What a multiplayer world gets of the gate (T363): the door over the channel, how the calls are paid, and who holds a key at its start. */
 export interface WorldsOpenRouter {
   fetch: typeof fetch;
   policy: KeyPolicy;
@@ -546,7 +546,7 @@ export interface OpenRouterRouteOptions {
   models?: boolean;
   /** For the tests: only by code. */
   keyPace?: Pace;
-  /** Whether the worlds of many of this server pay through OpenRouter (T364): told to the lobby, which offers the link only there. */
+  /** Whether the multiplayer worlds of this server pay through OpenRouter (T364): told to the lobby, which offers the link only there. */
   worlds?: () => boolean;
 }
 

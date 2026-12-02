@@ -3,7 +3,7 @@
 // tools, no speed, no tier, no metadata: what a call of the Council has and nothing else), the ceiling of an answer's tokens written again, a
 // daily cap in dollars (ANTHROPIC_TETTO_GIORNALIERO, the spending in `universes/.anthropic-spend.json`). Two doors, as Google's: the route
 // /api/anthropic for the kernel in the browser of whoever plays alone on this machine (loopback only, same origin; never on the production server),
-// and `direct()`, for the worlds of many, which ask over their channel (ADR-0110), and for the commands of this machine (`npm run genera`).
+// and `direct()`, for the multiplayer worlds, which ask over their channel (ADR-0110), and for the commands of this machine (`npm run genera`).
 // Upstream every call streams (`stream: true`): a long answer (the structures' Sculptor writes up to thirty thousand tokens) keeps the connection
 // alive and is put together here into the one message the adapter reads, which never sees the stream. The key never reaches a client, a world,
 // a log or the bundle: the subscriptions' queue reads it too (`--api`, ADR-0262), only for the CLI's child.
@@ -279,7 +279,7 @@ export class AnthropicGate {
     }
   }
 
-  /** The door of the worlds of many and of this machine's commands: a `fetch` for AnthropicAiModels that goes to Anthropic with no route. Undefined without a key. */
+  /** The door of the multiplayer worlds and of this machine's commands: a `fetch` for AnthropicAiModels that goes to Anthropic with no route. Undefined without a key. */
   direct(): typeof fetch | undefined {
     if (!this.available) return undefined;
     return (async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -328,7 +328,7 @@ export class AnthropicGate {
   }
 }
 
-/** What a world of many gets of the gate (T585): the door over the channel, whether Fable, whether who hosts prefers it. Undefined without a key. */
+/** What a multiplayer world gets of the gate (T585): the door over the channel, whether Fable, whether who hosts prefers it. Undefined without a key. */
 export interface WorldsAnthropic {
   fetch: typeof fetch;
   fable: boolean;

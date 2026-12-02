@@ -40,13 +40,13 @@ const count = (g: VoxelGrid, pred: (z: number, letter: string) => boolean) => {
 };
 
 describe('the stages of a grid', () => {
-  it('the heights come from the grid alone: the top of the ground floor, the base of the roof, the top', () => {
+  it('the heights come from the grid alone: the top of the ground storey, the base of the roof, the top', () => {
     expect(stageHeights(house(), PAL)).toEqual({ floor: 2, roof: 10, top: 12 });
     const h = stageHeights(house(), PAL);
     expect([0, 0.2, 0.45, 0.7, 0.9, 1].map((s) => stageHeight(h, s))).toEqual([0, 2, 6, 10, 12, 12]);
   });
 
-  it('0 shows nothing of the building, 0.2 the ground floor, 0.7 the walls up to the roof, 0.9 the whole with the lights off, 1 the grid as it is', () => {
+  it('0 shows nothing of the building, 0.2 the ground storey, 0.7 the walls up to the roof, 0.9 the whole with the lights off, 1 the grid as it is', () => {
     const g = house();
     expect(count(stageGrid(g, PAL, 0).grid, () => true)).toBe(0);
     expect(count(stageGrid(g, PAL, 0.2).grid, (z) => z >= 2)).toBe(0);

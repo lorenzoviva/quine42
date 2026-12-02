@@ -1,11 +1,11 @@
 // T325, point 2: the trials. (a) `guardia` and (b) `battute` are typed questions with right answers, asked to Jev and to Flash-Lite with the
-// bench of T313 (banco.ts: the same questions, the ledger, the caps); (c) `scelta` asks Gemini the Council's real requests with the whole
-// context and with the context Jev chose (scelta.ts). Every call goes to this folder's ledger, `consumi.jsonl`: the caps of T325 are summed
+// bench of T313 (banco.ts: the same questions, the usage log, the caps); (c) `scelta` asks Gemini the Council's real requests with the whole
+// context and with the context Jev chose (scelta.ts). Every call goes to this folder's usage log, `consumi.jsonl`: the caps of T325 are summed
 // over it alone (TypeSafe 0,50 $, Gemini 0,80 $), not over T313's.
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { Budget, FLASH_LITE, GeminiJudge, JevJudge, OfflineJudge, readLedger, runBench, type Case, type CaseFile, type Judge, type LedgerLine } from '../banco';
+import { Budget, FLASH_LITE, GeminiJudge, JevJudge, OfflineJudge, readUsageLog, runBench, type Case, type CaseFile, type Judge, type UsageLine } from '../banco';
 import { direct } from '../../../scripts/gemini';
 import { UsageLog } from '../../../../src/kernel/ai/usage';
 import { withUseQuestions } from './domande';
@@ -35,7 +35,7 @@ export interface TrialOptions {
   typesafeKey?: string;
   geminiKey?: string;
   caps: { typesafe: number; gemini: number };
-  ledger?: string;
+  usageLog?: string;
   dry?: boolean;
   show?: boolean;
   log: (s: string) => void;
@@ -58,12 +58,12 @@ export function judgeFor(label: string, o: Pick<TrialOptions, 'offline' | 'types
   return new GeminiJudge({ model: label, thinking: 'low', models: () => direct(label, o.geminiKey!, sink, { thinking: 'low', timeout: 120_000 }) });
 }
 
-export async function runTrials(o: TrialOptions): Promise<LedgerLine[]> {
-  // Fake answers never go to the real ledger: what they cost is nothing, and the caps sum the real one.
-  const ledger = o.ledger ?? (o.offline ? path.resolve('lab/out/jev/casi-d-uso-offline.jsonl') : USE_LEDGER);
-  const budget = new Budget(o.caps, readLedger(ledger));
+export async function runTrials(o: TrialOptions): Promise<UsageLine[]> {
+  // Fake answers never go to the real usage log: what they cost is nothing, and the caps sum the real one.
+  const usageLog = o.usageLog ?? (o.offline ? path.resolve('lab/out/jev/casi-d-uso-offline.jsonl') : USE_LEDGER);
+  const budget = new Budget(o.caps, readUsageLog(usageLog));
   o.log(`spesi finora (registro di T325): typesafe $${budget.get('typesafe').toFixed(4)} su ${o.caps.typesafe}, gemini $${budget.get('gemini').toFixed(4)} su ${o.caps.gemini}`);
-  const out: LedgerLine[] = [];
+  const out: UsageLine[] = [];
   const typed = o.groups.filter((g) => g === 'guardia' || g === 'battute');
   if (typed.length) {
     const cases = loadUseCases().filter((c) => (typed as string[]).includes(c.group) && (!o.cases.length || o.cases.includes(c.id)));
@@ -74,7 +74,7 @@ export async function runTrials(o: TrialOptions): Promise<LedgerLine[]> {
         judges: models.map((m) => judgeFor(m, o)),
         cases,
         variant: 'base',
-        ledger,
+        usageLog,
         budget,
         concurrency: 4,
         dry: o.dry,
@@ -85,7 +85,7 @@ export async function runTrials(o: TrialOptions): Promise<LedgerLine[]> {
   }
   if (o.groups.includes('scelta')) {
     const { runChoice } = await import('./scelta');
-    out.push(...(await runChoice({ ...o, ledger, budget })));
+    out.push(...(await runChoice({ ...o, usageLog, budget })));
   }
   o.log(`spesi in tutto (registro di T325): typesafe $${budget.get('typesafe').toFixed(4)}, gemini $${budget.get('gemini').toFixed(4)}`);
   return out;

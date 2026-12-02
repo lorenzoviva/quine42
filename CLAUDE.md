@@ -17,6 +17,6 @@
   `tabs_context_mcp`, `navigate`, `javascript_tool` (la console: `window.quine`), `computer` (screenshot e tasti `,` `.`),
   `read_console_messages`, `tabs_close_mcp`; lavora in una scheda nuova e chiudila alla fine. La preview in background si ferma
   chiudendo il processo che ascolta sulla porta (`netstat -ano`).
-- Le prove con Gemini costano: una Genesi più qualche chunk ≈ 80 chiamate di testo e 20 immagini.
+- Le prove con Gemini costano: una Genesi più qualche luogo ≈ 80 chiamate di testo e 20 immagini.
   Usa un profilo browser persistente per non rigenerare il mondo a ogni prova, e i test offline per il resto.
 - Mai stampare o registrare il valore di `GEMINI_API_KEY`; verifica che non finisca in `dist/`.

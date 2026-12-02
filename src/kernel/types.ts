@@ -504,7 +504,7 @@ export interface AiConfig {
   thinking?: 'low' | 'medium' | 'high' | 'off';
   /** Seconds before a request is given up (and not repeated). */
   timeout?: number;
-  /** New places a universe of many plans per minute, for everyone together (T40; default 20). */
+  /** New places a multiplayer universe plans per minute, for everyone together (T40; default 20). */
   placesPerMinute?: number;
   /**
    * New programs of the structures a plan asks for, an hour of the world, for the whole world (T495, ADR-0247; default 2,
@@ -513,7 +513,7 @@ export interface AiConfig {
   newStructuresPerHour?: number;
   /** Where the slow tasks of every agent run (T68, ADR-0077): `api` (default) or a subscription's CLI, `claude` (ADR-0106). */
   provider?: import('./ai/subscription').Provider;
-  /** Agent id → provider, the exceptions to `provider`. Only in single play and development, never on the server of many. */
+  /** Agent id → provider, the exceptions to `provider`. Only in single play and development, never on the multiplayer server. */
   agents?: Record<string, import('./ai/subscription').Provider>;
   /** How often every agent asks the model, 0-1 (T45b, ADR-0085): an object or a preset's name (`low detail`); repaired by the validator. */
   coefficients?: Partial<import('./coefficients').Coefficients> | string;

@@ -344,7 +344,7 @@ export async function runDeferred(r: DeferredRun): Promise<DeferredOutcome> {
   const fatti: string[] = [];
   const out = (esito: DeferredOutcome['esito'], motivo?: string): DeferredOutcome => ({ esito, ...(motivo ? { motivo } : {}), fatti });
   // Who pays (ADR-0143): nobody in credits. The credits are for the API; here the master spends their own subscription, at zero dollars in the
-  // ledger. Without this, in a universe of many with nobody connected every common call would go to the local models instead of the queue.
+  // usage log. Without this, in a multiplayer universe with nobody connected every common call would go to the local models instead of the queue.
   k.council.hasCredits = undefined;
   let p = r.progress.load();
   // The game is chosen once (ADR-0053); a regeneration (T411) says none and keeps the universe's.

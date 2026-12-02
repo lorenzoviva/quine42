@@ -22,7 +22,7 @@ export type ShowcaseDevice = 'display' | 'silos' | 'printer' | 'diorama';
 
 /**
  * The showcases of the interiors (T21): a device with «<» «>» at its sides that picks what it shows; E or a
- * click on it opens a panel with what it is. One per building, on the ground floor.
+ * click on it opens a panel with what it is. One per building, on the ground storey.
  */
 export const SHOWCASES: Record<string, { source: ShowcaseSource; device: ShowcaseDevice; label: string }> = {
   magia: { source: 'runes', device: 'display', label: 'lo schermo delle rune' },
@@ -37,7 +37,7 @@ export const SHOWCASES: Record<string, { source: ShowcaseSource; device: Showcas
  * places (T26) is as big, the place on all of it, with the pads «−» «+» of its phases on the floor in front (under its
  * outer columns: one walks on them, and the front of the table stays free).
  * Every device stands in the middle of its room, its block (arrows and pads included) centred on the exit's column, with
- * `DEVICE_MARGIN` free cells on every side (T49b): the ground floor's shelves are at the sides (`DEVICE_SLOTS`).
+ * `DEVICE_MARGIN` free cells on every side (T49b): the ground storey's shelves are at the sides (`DEVICE_SLOTS`).
  */
 export const SHOWCASE_AT = { x: 11, y: 6, w: 3 };
 export const PRINTER = 3;
@@ -89,7 +89,7 @@ export const LEGGIO_AT = { x: SHOWCASE_AT.x, y: SHOWCASE_AT.y - 1, w: 3, h: 3, r
  * The Artist's Gallery (T48a): the Sculptor's lathe, a rotating turntable pedestal where the others have their showcase;
  * the model chosen from the library executed step by step, «<» «>» at its sides to step through the models.
  */
-export const TORNIO_AT = { x: SHOWCASE_AT.x, y: SHOWCASE_AT.y - 1, w: 3, h: 3, room: 'galleria' };
+export const LATHE_AT = { x: SHOWCASE_AT.x, y: SHOWCASE_AT.y - 1, w: 3, h: 3, room: 'galleria' };
 /**
  * The Library of the World (T47b): tablets of the rules (world/rules.json) along its back wall;
  * the newest 12 rules (FOCUSED_RULES) shine, clicking one opens its judgement in a panel.
@@ -254,13 +254,13 @@ export interface Building {
   /** Angles (radians, clockwise from the top) of its sector of the ring. */
   from: number;
   to: number;
-  /** Exterior: the door (real-space cell) and the cells of its walls/roof. */
+  /** Exterior: the door (real-space tile) and the tiles of its walls/roof. */
   door: { x: number; y: number };
-  cells: Set<string>;
+  tiles: Set<string>;
   storeys: Storey[];
   /**
    * The building as a model (T20, ADR-0049): `models/corona-<id>.xml`, its middle (real space) and how it is
-   * turned (its front towards the avenue). Without one, `cells` is a plain block.
+   * turned (its front towards the avenue). Without one, `tiles` is a plain block.
    */
   structure?: CampusStructure;
 }
@@ -272,7 +272,7 @@ export interface CampusStructure {
   yaw: number;
   form: Form;
   /** Plinto location and bounds for sculpture display (T48b, e.g. Galleria). */
-  plinto?: {
+  plinth?: {
     x: number;
     y: number;
     z: number;
@@ -358,7 +358,7 @@ const SHELF_ROWS = [3, 6, 9];
 const SHELF_X0 = 3;
 const SHELF_X1 = ROOM_W - 4;
 const SHELF_W = SHELF_X1 - SHELF_X0 + 1;
-/** The ground floor of a room with a device: short shelves left and right of it (T49b), mirrored about the exit's column. */
+/** The ground storey of a room with a device: short shelves left and right of it (T49b), mirrored about the exit's column. */
 const SIDE_W = 4;
 
 const ROOMS: Record<string, { name: string; color: string; teams: string[] }> = {
@@ -452,8 +452,8 @@ function shelfSlots(sides = false): Array<{ x: number; y: number }> {
 }
 const SLOTS = shelfSlots();
 const DEVICE_SLOTS = shelfSlots(true);
-/** The buildings with a device in the middle of their ground floor. */
-const DEVICES = new Set([...Object.keys(SHOWCASES), 'nucleo', 'universo', BENCH_AT.room, LEGGIO_AT.room, TORNIO_AT.room]);
+/** The buildings with a device in the middle of their ground storey. */
+const DEVICES = new Set([...Object.keys(SHOWCASES), 'nucleo', 'universo', BENCH_AT.room, LEGGIO_AT.room, LATHE_AT.room]);
 
 export class Corona {
   outer: number;
@@ -510,7 +510,7 @@ export class Corona {
       const mid = (from + to) / 2;
       const perStorey = SLOTS.length;
       const chunk = <T,>(list: T[]) => Array.from({ length: Math.ceil(list.length / perStorey) }, (_, i) => list.slice(i * perStorey, (i + 1) * perStorey));
-      // With a device, the ground floor holds fewer files (at the sides): the rest go upstairs.
+      // With a device, the ground storey holds fewer files (at the sides): the rest go upstairs.
       const ground = DEVICES.has(id) ? DEVICE_SLOTS.length : perStorey;
       const files = groups.get(id)!;
       const filePages = files.length ? [files.slice(0, ground), ...chunk(files.slice(ground))] : [];
@@ -568,10 +568,10 @@ export class Corona {
             this.rulesOffset = Math.max(0, allRules.length - TABLETS_MAX);
             placed.push(...ruleTablets(ox, oy, allRules, this.rulesOffset));
           }
-          if (id === TORNIO_AT.room) {
-            placed.push({ kind: 'lathe', label: 'il tornio dello Scultore', target: 'lathe', x: ox + TORNIO_AT.x, y: oy + TORNIO_AT.y, w: TORNIO_AT.w, h: TORNIO_AT.h });
-            placed.push({ kind: 'prev', label: '«<» il modello precedente', target: 'lathe', x: ox + TORNIO_AT.x - 1, y: oy + SHOWCASE_AT.y });
-            placed.push({ kind: 'next', label: '«>» il modello successivo', target: 'lathe', x: ox + TORNIO_AT.x + TORNIO_AT.w, y: oy + SHOWCASE_AT.y });
+          if (id === LATHE_AT.room) {
+            placed.push({ kind: 'lathe', label: 'il tornio dello Scultore', target: 'lathe', x: ox + LATHE_AT.x, y: oy + LATHE_AT.y, w: LATHE_AT.w, h: LATHE_AT.h });
+            placed.push({ kind: 'prev', label: '«<» il modello precedente', target: 'lathe', x: ox + LATHE_AT.x - 1, y: oy + SHOWCASE_AT.y });
+            placed.push({ kind: 'next', label: '«>» il modello successivo', target: 'lathe', x: ox + LATHE_AT.x + LATHE_AT.w, y: oy + SHOWCASE_AT.y });
           }
           const show = SHOWCASES[id];
           if (show) {
@@ -594,15 +594,15 @@ export class Corona {
       }
       // Outside: a block in the middle of the sector, the door towards the avenue.
       const span = (to - from) * CAMPUS.span;
-      const cells = new Set<string>();
+      const tiles = new Set<string>();
       for (let r = R + CAMPUS.front; r < R + CAMPUS.back; r += 0.5)
         for (let a = mid - span; a <= mid + span; a += 0.35 / r) {
           const c = polarTile(r, a);
-          cells.add(`${c.x},${c.y}`);
+          tiles.add(`${c.x},${c.y}`);
         }
       const door = polarTile(R + CAMPUS.door, mid);
-      cells.delete(`${door.x},${door.y}`);
-      return { index, id, name: def.name, color: def.color, teams: def.teams, from, to, door, cells, storeys };
+      tiles.delete(`${door.x},${door.y}`);
+      return { index, id, name: def.name, color: def.color, teams: def.teams, from, to, door, tiles, storeys };
     });
     // The avenue, the alleys between the sectors, the lawns and the edge of the campus.
     const max = Math.ceil(this.outer) + 1;
@@ -615,7 +615,7 @@ export class Corona {
         const t = angleOf(x, y);
         const b = this.buildings.find((bb) => t >= bb.from && t < bb.to) ?? this.buildings[this.buildings.length - 1];
         const key = `${x},${y}`;
-        if (b?.cells.has(key)) this.exterior.set(key, { kind: 'building', building: b.id });
+        if (b?.tiles.has(key)) this.exterior.set(key, { kind: 'building', building: b.id });
         else if (b && b.door.x === x && b.door.y === y) this.exterior.set(key, { kind: 'door', building: b.id });
         else this.exterior.set(key, { kind: 'floor', ground: groundAt(d, R, t, total), building: b?.id, folder: b?.id });
       }
@@ -729,7 +729,7 @@ export class Corona {
   /**
    * A building of the campus becomes its model (T20): its front (y large in MarkovJunior) towards the circle, the
    * door (the letter named `porta`, or the middle of the front) on the avenue where the block's door was; its
-   * cells are the ones its voxels cover, the rest of the block is lawn again.
+   * tiles are the ones its voxels cover, the rest of the block is lawn again.
    */
   placeStructure(id: string, model: string, form: Form): CampusStructure | undefined {
     const b = this.building(id);
@@ -756,7 +756,7 @@ export class Corona {
     const s: CampusStructure = { model, x: px - (lx * c + lz * sn), y: py - (-lx * sn + lz * c), yaw, form };
     b.structure = s;
     b.door = { x: Math.floor(px), y: Math.floor(py) };
-    // Letter named `plinto` (T48b): location and surface bounds of the plinto in the building's forecourt
+    // Letter named `plinto` (T48b): location and surface bounds of the plinth in the building's forecourt
     const plinthSymbols = new Set(g.alphabet.map((sym, i) => (r.palette[sym]?.name === 'plinto' ? i : -1)).filter((i) => i >= 0));
     if (plinthSymbols.size > 0) {
       let px_sum = 0, py_sum = 0, pz_max = 0, pn = 0;
@@ -781,7 +781,7 @@ export class Corona {
         const plx = (avg_vx - g.X / 2) / form.vpt;
         const plz = (avg_vy - g.Y / 2) / form.vpt;
         const ply = (pz_max + 1) / form.vpt;
-        s.plinto = {
+        s.plinth = {
           x: s.x + (plx * c + plz * sn),
           y: s.y + (-plx * sn + plz * c),
           z: ply,
@@ -790,20 +790,20 @@ export class Corona {
         };
       }
     }
-    // Its cells: those it blocks; what was block and is not covered goes back to the ground of the campus.
+    // Its tiles: those it blocks; what was block and is not covered goes back to the ground of the campus.
     const total = this.buildings.length;
-    for (const key of b.cells) {
+    for (const key of b.tiles) {
       const [x, y] = key.split(',').map(Number);
       this.exterior.set(key, { kind: 'floor', ground: groundAt(Math.hypot(x + 0.5, y + 0.5), this.radius, angleOf(x, y), total), building: b.id, folder: b.id });
     }
-    b.cells = new Set();
+    b.tiles = new Set();
     const reach = Math.ceil(form.reach) + 1;
     for (let y = Math.floor(s.y) - reach; y <= Math.floor(s.y) + reach; y++)
       for (let x = Math.floor(s.x) - reach; x <= Math.floor(s.x) + reach; x++) {
         const key = `${x},${y}`;
         const tile = this.exterior.get(key);
         if (!tile || tile.kind !== 'floor' || tile.building !== b.id || !this.structureBlocks(s, x + 0.5, y + 0.5)) continue;
-        b.cells.add(key);
+        b.tiles.add(key);
         this.exterior.set(key, { kind: 'building', building: b.id });
       }
     this.exterior.set(`${b.door.x},${b.door.y}`, { kind: 'door', building: b.id });
@@ -883,7 +883,7 @@ export class Corona {
   /** Current window offset of the rules wall in the Library (T47b). */
   rulesOffset = 0;
 
-  /** Updates the visible rule tablets on the ground floor of the Library (T47b). */
+  /** Updates the visible rule tablets on the ground storey of the Library (T47b). */
   setRulesOffset(offset: number): void {
     this.rulesOffset = offset;
     const b = this.buildings.find((x) => x.id === 'mondo');

@@ -1,4 +1,4 @@
-// How the ground looks in a match of many (T600): the fields of only how a terrain looks (the grain, the cover, the inset, the line, what
+// How the ground looks in a multiplayer match (T600): the fields of only how a terrain looks (the grain, the cover, the inset, the line, what
 // the wind takes from it, and the cut, by which the client knows a terrain that digs takes no inset by its name) and the master's switch of
 // the cover by the name reach a thin client, which scatters and draws them as the server's kernel would; nothing that is not how it looks
 // travels with them (rule 8f, ADR-0109).
@@ -22,7 +22,7 @@ const DT = 1 / 60;
 const TERRAIN = 'modules/world.terrain/manifest.json';
 
 /**
- * The seed in a match of many, its terrains saying what their names would not: the meadow only stones, the sand nothing (the master turned the
+ * The seed in a multiplayer match, its terrains saying what their names would not: the meadow only stones, the sand nothing (the master turned the
  * cover by the name off), the path a grain and an inset of its own, the ploughed field a ditch that digs, the fence no line; the sown field
  * ripens (not how it looks: it stays home).
  */

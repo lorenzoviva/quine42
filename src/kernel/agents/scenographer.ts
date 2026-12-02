@@ -74,7 +74,7 @@ export function interiorSchema(ids: readonly string[], strata?: readonly string[
         items: {
           type: 'OBJECT',
           properties: {
-            storey: { type: 'INTEGER', description: '0 the ground floor, 1 the one above…; left out, every storey (leave it out for the cellar)' },
+            storey: { type: 'INTEGER', description: '0 the ground storey, 1 the one above…; left out, every storey (leave it out for the cellar)' },
             area: { type: 'STRING', description: 'the area of the ground under the room, as the request names it; left out, every area' },
             room: { type: 'STRING', enum: [...ROOM_KINDS], description: `hall the largest room of its storey, room another of at least ${ROOM_LEAST} tiles², small the others, cellar the floor under the ground its stair reaches (only a rule that names it furnishes it); left out, every room above the ground` },
             ...(strata?.length ? { stratum: { type: 'STRING', enum: [...strata], description: 'only for room "cellar": the stratum the cellar is dug into (put specific stratum rules before a general cellar fallback rule); left out, any stratum' } } : {}),

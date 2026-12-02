@@ -83,9 +83,9 @@ describe('the heritage of clones (T45c)', () => {
 
   it('who held a card before receives their share of the uses since the clone', () => {
     const files = terza();
-    const ledger = JSON.parse(files[CARDS_FILE]);
-    ledger.uses['chunk:0_0'] = { chunks: 3, plots: 1, prompt: 10 };
-    const used = { ...files, [CARDS_FILE]: JSON.stringify(ledger) };
+    const recorded = JSON.parse(files[CARDS_FILE]);
+    recorded.uses['chunk:0_0'] = { chunks: 3, plots: 1, prompt: 10 };
+    const used = { ...files, [CARDS_FILE]: JSON.stringify(recorded) };
     const io = receivedBy(used, 'me');
     const square = io.find((r) => r.card.id === 'chunk:0_0')!;
     expect(square).toMatchObject({ universe: 'prima', uses: 10 });
@@ -117,9 +117,9 @@ describe('the heritage of clones (T45c)', () => {
   it('the kernel of the clone keeps the chain and the uses at birth, and tells what goes back', async () => {
     const files = terza();
     const k = await Kernel.boot({ files, store: memoryStore(), ai: new MockAiModels() });
-    const ledger = JSON.parse(k.cards.toJson());
-    expect(ledger.atBirth['chunk:0_0']).toEqual({ chunks: 1, plots: 0, prompt: 3 });
-    expect(ledger.chunks['0_0'].origins).toHaveLength(2);
+    const recorded = JSON.parse(k.cards.toJson());
+    expect(recorded.atBirth['chunk:0_0']).toEqual({ chunks: 1, plots: 0, prompt: 3 });
+    expect(recorded.chunks['0_0'].origins).toHaveLength(2);
     expect(k.received('me').map((r) => r.card.id)).toEqual(expect.arrayContaining([CARPET_ID, 'chunk:0_0']));
   });
 });

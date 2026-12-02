@@ -282,7 +282,7 @@ async function scolpisci(key: string | undefined, out: string, concept: string, 
   fs.rmSync(path.join(dir, 'chiamate'), { recursive: true, force: true });
   fs.rmSync(path.join(dir, 'programma.xml'), { force: true });
   fs.mkdirSync(dir, { recursive: true });
-  const ledger = new UsageLog();
+  const usageLog = new UsageLog();
   let usdGemini = 0;
   let usdOpenRouter = 0;
   const orCalls: NonNullable<Esito['openrouter']> = [];
@@ -290,7 +290,7 @@ async function scolpisci(key: string | undefined, out: string, concept: string, 
   let orStart = Date.now();
   const record = (call: CallRecord) => {
     const r = listedNeon(call);
-    ledger.record(r);
+    usageLog.record(r);
     if (r.model.replace(/^models\//, '').startsWith('gemini-4-neon')) neonCalls.push({ task: r.task, agent: r.agent, prompt: r.prompt, cached: r.cached, output: r.output, thoughts: r.thoughts, usd: r.usd ?? 0, ...(r.failed ? { failed: r.failed } : {}) });
     if (r.model.startsWith('claude-') || r.model.startsWith('agy:')) return;
     register.live.record(r);
@@ -307,7 +307,7 @@ async function scolpisci(key: string | undefined, out: string, concept: string, 
   if (OFFLINE || !key) {
     rest = new MockAiModels();
   } else {
-    const g = direct(DEFAULT_SCULPTORS.structure, key, ledger, { thinking: PENSIERO, timeout: 600_000, max: 40 });
+    const g = direct(DEFAULT_SCULPTORS.structure, key, usageLog, { thinking: PENSIERO, timeout: 600_000, max: 40 });
     g.onCall = record;
     rest = g;
   }
@@ -356,8 +356,8 @@ async function scolpisci(key: string | undefined, out: string, concept: string, 
   const secondi = Math.round((Date.now() - t0) / 1000);
   if (r!) fs.writeFileSync(path.join(dir, 'programma.xml'), r.xml);
   fs.writeFileSync(path.join(dir, 'registro.txt'), feed.join('\n') + '\n');
-  const tot = ledger.total();
-  const day = ledger.tasks();
+  const tot = usageLog.total();
+  const day = usageLog.tasks();
   const usdClaude = claude.reduce((s, c) => s + (c.usd ?? 0), 0);
   const usdCli = claude.reduce((s, c) => s + (c.usdCli ?? 0), 0);
   const esito: Esito = {

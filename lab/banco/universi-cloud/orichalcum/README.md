@@ -22,7 +22,7 @@ fuori da ogni commit dell'universo (`strumenti/carica.ts` li salta allo stesso m
 | 8 trame | `reviewPlot` (persone, animali, legami detti, canone, quarta parete) | 0 problemi |
 | 25 moduli nuovi | `parseManifest`, `checkLua`, `apiErrors`, `probe`; entità e oggetti anche `validateForged` | 0 errori, 0 avvisi |
 | 19 piani dei luoghi | `validatePlan` (nulla di fatale, nulla scartato), ogni cosa «a terra» un oggetto noto | 0 problemi |
-| 21 ambienti | `validateLayout` sulle bozze vere dei 19 luoghi (`generate_chunk`) | 0 errori |
+| 21 ambienti | `validateEnvironment` sulle bozze vere dei 19 luoghi (`generate_chunk`) | 0 errori |
 | 12 rune nuove | `validateNewRune` contro le altre 18 (le 7 del seme e le 11 sorelle), la riga del canone di `canonWithRune`, un incantesimo ciascuna | 0 errori |
 | 16 modelli | `modelErrors` (il validatore del kernel) nella scatola della classe, varianza mediana su 5 semi | tutti > 0,15 (0,17–0,64) |
 | 8 programmi sonori | `modelErrors` e `analyzeSound` su 10 terne di semi | 0 difetti |

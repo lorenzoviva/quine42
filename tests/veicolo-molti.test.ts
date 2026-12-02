@@ -1,4 +1,4 @@
-// The vehicle in a game of many (T442, ADR-0232): the server moves it and carries who stands on its deck, the wanderers who play from a
+// The vehicle in a multiplayer game (T442, ADR-0232): the server moves it and carries who stands on its deck, the wanderers who play from a
 // client of their own too; the clients get its way (`EntityView.vehicle`) and their mirror carries it on between two updates instead of
 // chasing it; a client on the deck says its steps in the deck's frame (`step.on`), so that the deck carries it and the walk is only the walk;
 // the others on the deck arrive where they stand on it (`OtherView.on`); the helm and the anchor are actions of the menu, the keys steer;
@@ -29,7 +29,7 @@ describe('the vehicle on the wire (T442)', () => {
   });
 });
 
-describe('the vehicle in a game of many (T442)', () => {
+describe('the vehicle in a multiplayer game (T442)', () => {
   it('reaches every client with its way; who stands on its deck in a client stands on it there too, and has its menu', async () => {
     const { anna, bruno, boat, deckOf, mine } = await fleet();
     const seen = bruno.session.entities.get(boat)!;

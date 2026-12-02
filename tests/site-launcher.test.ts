@@ -4,7 +4,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { LAUNCH_LIMITS, launchNote, launchOf, playHref, readSessions, readUniverses } from '../site/launcher-core';
+import { LAUNCH_LIMITS, launchNote, launchOf, OLD_UNIVERSE_KEY, playHref, readSessions, readUniverses, store, stored, UNIVERSE_KEY } from '../site/launcher-core';
 
 const ROOT = path.resolve(__dirname, '..');
 const read = (file: string) => readFileSync(path.join(ROOT, file), 'utf8');
@@ -116,5 +116,25 @@ describe('the home', () => {
     const code = read('site/landing.ts') + read('site/launcher-core.ts');
     const routes = new Set([...code.matchAll(/['`](\/api\/[a-z/]+)/g)].map((m) => m[1]));
     expect([...routes].sort()).toEqual(['/api/session', '/api/universe']);
+  });
+});
+
+describe('the universe the site remembers (T266, R15)', () => {
+  it('what was kept under the old key is read once and moved to the new one', () => {
+    const kept = new Map<string, string>();
+    const fake = { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v), removeItem: (k: string) => void kept.delete(k) };
+    const before = (globalThis as { localStorage?: unknown }).localStorage;
+    (globalThis as { localStorage?: unknown }).localStorage = fake;
+    try {
+      kept.set(OLD_UNIVERSE_KEY, 'aurora');
+      expect(stored(UNIVERSE_KEY)).toBe('aurora');
+      expect(kept.get(UNIVERSE_KEY)).toBe('aurora');
+      expect(kept.has(OLD_UNIVERSE_KEY)).toBe(false);
+      store(UNIVERSE_KEY, 'neapolis');
+      expect(stored(UNIVERSE_KEY)).toBe('neapolis');
+      expect(stored('quine:altro')).toBeNull();
+    } finally {
+      (globalThis as { localStorage?: unknown }).localStorage = before;
+    }
   });
 });

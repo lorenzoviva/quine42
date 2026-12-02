@@ -49,7 +49,7 @@ for (const arg of args.filter((a) => !a.startsWith('--'))) {
     reset: async () => {},
   };
   const k = await Kernel.boot({ files: up.files, store: memoryStore(), ai: new MockAiModels(), chunks: store, backend });
-  const places = await k.plannedPlaces();
+  const places = await k.plannedChunks();
   const targets = regenerationTargets(k, places, { classes: ['structure', 'building'] });
   const civil = targets
     .map((t) => ({ t, parts: fortPartsIn(k.files[`models/${t.id}.xml`] ?? ''), fortified: fortifiedOf(t.request) }))

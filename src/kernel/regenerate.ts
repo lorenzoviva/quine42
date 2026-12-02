@@ -58,8 +58,8 @@ const LEAST_LOT = LARGE_LOT;
 /** How much a lot of before grows to hold at 16 what it held at 20 (ADR-0209: the same voxels, TILE / STRUCTURE_VPT more tiles). */
 const GROW = TILE / STRUCTURE_VPT;
 
-/** A place of the universe with its plan, as `Kernel.plannedPlaces` reads them. */
-export interface PlannedPlace {
+/** A place of the universe with its plan, as `Kernel.plannedChunks` reads them. */
+export interface PlannedChunk {
   cx: number;
   cy: number;
   plan: ChunkPlan;
@@ -91,7 +91,7 @@ export interface Wearer {
 }
 
 /** The models the world wears and who wears them: the modules (but the wanderers' bodies), the items, the plans' structures, the common houses. */
-export function wearersOf(k: Kernel, places: readonly PlannedPlace[]): Map<string, Wearer[]> {
+export function wearersOf(k: Kernel, chunks: readonly PlannedChunk[]): Map<string, Wearer[]> {
   const out = new Map<string, Wearer[]>();
   const add = (id: string | undefined, w: Wearer) => {
     if (!id) return;
@@ -109,7 +109,7 @@ export function wearersOf(k: Kernel, places: readonly PlannedPlace[]): Map<strin
   }
   for (const d of k.content.items.values()) add(d.model, { kind: 'item', name: d.name, ...(d.look ?? d.description ? { look: d.look ?? d.description } : {}) });
   const S = k.config.chunkSize;
-  for (const p of places) {
+  for (const p of chunks) {
     const rows = readStrata(p.plan.strata, S, k.strata, strataDepthOf(p.plan));
     const placeStrata = rows
       ? sampleLotStrata(
@@ -190,9 +190,9 @@ export function requestOf(id: string, info: ModelInfo, wearers: readonly Wearer[
  * (or named with `only`), with a program in the library; never the kernel's (`kernelModel`), the wanderers' bodies nor a card brought from another
  * universe (`brought`: its program is its card's).
  */
-export function regenerationTargets(k: Kernel, places: readonly PlannedPlace[], opts: { classes?: readonly string[]; only?: readonly string[] } = {}): RegenTarget[] {
+export function regenerationTargets(k: Kernel, chunks: readonly PlannedChunk[], opts: { classes?: readonly string[]; only?: readonly string[] } = {}): RegenTarget[] {
   const classes = opts.classes ?? REGEN_CLASSES;
-  const wearers = wearersOf(k, places);
+  const wearers = wearersOf(k, chunks);
   const bodies = new Set(k.wandererModels());
   const out: RegenTarget[] = [];
   for (const [id, info] of Object.entries(k.forms.models())) {
@@ -366,7 +366,7 @@ export function losesStructure(needs: ReadonlyArray<{ now: number; after: number
  * it still would not hold it. `seedLayouts` are the seed's environments of today. `rewrite` (T436, `--ambienti`): environments the Cartographer
  * writes again even where a way of the kernel loses no structure but leaves one at 20 (a Huge on houses of 7 × 8), unless this run did them.
  */
-export function regenerationPlan(k: Kernel, places: readonly PlannedPlace[], targets: readonly RegenTarget[], seedLayouts: Record<string, { program?: MjNode }>, done: ReadonlySet<string> = new Set(), rewrite: ReadonlySet<string> = new Set()): RegenerationPlan {
+export function regenerationPlan(k: Kernel, chunks: readonly PlannedChunk[], targets: readonly RegenTarget[], seedLayouts: Record<string, { program?: MjNode }>, done: ReadonlySet<string> = new Set(), rewrite: ReadonlySet<string> = new Set()): RegenerationPlan {
   const S = classOf('structure')!;
   const growing = new Map(targets.filter((t) => t.info.class === 'structure' && growsByRules(S, t.info.size)).map((t) => [t.id, t]));
   const environments: EnvironmentRedo[] = [];
@@ -379,14 +379,14 @@ export function regenerationPlan(k: Kernel, places: readonly PlannedPlace[], tar
   const tilesAfter = (id: string, size?: SizeTier) => (growing.has(id) ? tilesOf(S, size) : tilesNow(id, size));
   // The lots of a plan with a program and a density of stamps, and what stands on them: the plan's structures in order (one without a lot stands
   // nowhere), then the common houses.
-  const wearing = (p: PlannedPlace, lots: Array<{ w: number; h: number }>) => {
+  const wearing = (p: PlannedChunk, lots: Array<{ w: number; h: number }>) => {
     const asked = (p.plan.structures ?? []).map(readStructure);
     const own = asked.map((s, i) => ({ id: k.structureModelOf(s.concept, s.size), size: s.size, lot: lots[i] })).filter((s) => s.lot);
     const common = houseModel ? lots.slice(asked.length).filter((l) => Math.max(l.w, l.h) >= STRUCTURE_LOT).map((lot) => ({ id: houseModel, size: undefined, lot })) : [];
     return [...own, ...common];
   };
-  const byEnv = new Map<string, PlannedPlace[]>();
-  for (const p of places) {
+  const byEnv = new Map<string, PlannedChunk[]>();
+  for (const p of chunks) {
     if (!p.plan.layout || !k.content.layouts[p.plan.layout]) continue;
     const list = byEnv.get(p.plan.layout);
     if (list) list.push(p);
@@ -398,15 +398,15 @@ export function regenerationPlan(k: Kernel, places: readonly PlannedPlace[], tar
     // Only where a structure the regeneration sculpts (a plan's own, or a common house when they are sculpted again) would not stand on its lot
     // at 16, and never twice: an environment a run already cut again keeps what it got.
     // A structure of a plan that stands on no lot (T435) is one that does not stand on its lot either.
-    const lotless = (p: PlannedPlace, lots: ReadonlyArray<unknown>) => (p.plan.structures ?? []).map(readStructure).some((s, i) => !lots[i] && growing.has(k.structureModelOf(s.concept, s.size)));
+    const lotless = (p: PlannedChunk, lots: ReadonlyArray<unknown>) => (p.plan.structures ?? []).map(readStructure).some((s, i) => !lots[i] && growing.has(k.structureModelOf(s.concept, s.size)));
     const forced = rewrite.has(id) && !done.has(`ambiente:${id}`);
     const touched = forced || (!done.has(`ambiente:${id}`) && now.some(({ p, lots }) => lotless(p, lots) || wearing(p, lots).some((s) => growing.has(s.id) && !holds(s.lot, needOf(tilesOf(S, s.size))))));
     if (!touched) {
       for (const { p, lots } of now) after.set(`${p.cx},${p.cy}`, lots);
       continue;
     }
-    const own = (p: PlannedPlace, lots: Array<{ w: number; h: number }>, tiles: typeof tilesNow) => (p.plan.structures ?? []).map(readStructure).filter((s, i) => holds(lots[i], needOf(tiles(k.structureModelOf(s.concept, s.size), s.size)))).length;
-    const needs = (p: PlannedPlace) =>
+    const own = (p: PlannedChunk, lots: Array<{ w: number; h: number }>, tiles: typeof tilesNow) => (p.plan.structures ?? []).map(readStructure).filter((s, i) => holds(lots[i], needOf(tiles(k.structureModelOf(s.concept, s.size), s.size)))).length;
+    const needs = (p: PlannedChunk) =>
       (p.plan.structures ?? []).map(readStructure).map((s) => {
         const model = k.structureModelOf(s.concept, s.size);
         return { now: needOf(tilesNow(model, s.size)), after: needOf(tilesAfter(model, s.size)) };
@@ -426,7 +426,7 @@ export function regenerationPlan(k: Kernel, places: readonly PlannedPlace[], tar
     const why: string[] = forced ? ['chiesto dal comando'] : [];
     for (const c of candidates) {
       if (c.program) {
-        const errs = k.validator.validateLayout(id, { ...k.content.layouts[id], program: c.program }, k.palette, k.sampleDrafts(), k.strata);
+        const errs = k.validator.validateEnvironment(id, { ...k.content.layouts[id], program: c.program }, k.palette, k.sampleDrafts(), k.strata);
         if (errs.length) {
           why.push(`${c.how}: ${errs[0]}`);
           continue;
@@ -453,7 +453,7 @@ export function regenerationPlan(k: Kernel, places: readonly PlannedPlace[], tar
   }
   // The density of each structure sculpted again: 20 where a lot that wears it would not hold it at 16, so its size does not change.
   const short = new Map<string, { n: number; of: number }>();
-  for (const p of places) {
+  for (const p of chunks) {
     const lots = after.get(`${p.cx},${p.cy}`);
     if (!lots) continue;
     for (const s of wearing(p, lots)) {
@@ -476,14 +476,14 @@ export function regenerationPlan(k: Kernel, places: readonly PlannedPlace[], tar
  * whose structures do not all find a building that holds them (`structureLotSizes`, largest first, in the plan's order), or a building of a
  * structure's size (`STRUCTURE_LOT` or more on its longer side) that would not hold a common house sculpted again. Empty: it holds.
  */
-export function recutFaults(k: Kernel, places: readonly PlannedPlace[], program: MjNode, targets: readonly RegenTarget[]): string[] {
+export function recutFaults(k: Kernel, chunks: readonly PlannedChunk[], program: MjNode, targets: readonly RegenTarget[]): string[] {
   const S = classOf('structure')!;
   const growing = new Set(targets.filter((t) => t.info.class === 'structure' && growsByRules(S, t.info.size)).map((t) => t.id));
   const house = k.commonHouse();
   const houseGrows = !!house && growing.has(commonHouseModel(house, 'structure'));
   const houseNeed = needOf(tilesOf(S, undefined));
   const out: string[] = [];
-  for (const p of places) {
+  for (const p of chunks) {
     const name = placeName(p);
     const lots = k.structureLotSizes(p.cx, p.cy, { ...p.plan, vpt: STRUCTURE_VPT }, program);
     const shown = lots.map((l) => `${l.w}×${l.h}`).join(', ') || 'nessuno';
@@ -507,7 +507,7 @@ function needAt16(k: Kernel, growing: ReadonlySet<string>, s: { concept: string;
 }
 
 /** A place as the Cartographer and the log say it: its name and where it is (two places may have the same name). */
-const placeName = (p: PlannedPlace) => `${p.plan.place?.name || 'luogo'} (${p.cx}, ${p.cy})`;
+const placeName = (p: PlannedChunk) => `${p.plan.place?.name || 'luogo'} (${p.cx}, ${p.cy})`;
 
 /** The terrains of a draft, the most common first, with their share: what the Cartographer is told of a place (T422). */
 export function draftShares(rows: readonly string[], palette: Record<string, TerrainDef>): string {
@@ -534,16 +534,16 @@ export const RECUT_TRIES = 3;
  * drafts of its places (`recutFaults`); what does not hold goes back to it with why, up to `RECUT_TRIES` times. Written, its places are cut
  * at 16; never written, the environment stays as it is and its structures at 20 (a shortfall, the step done all the same).
  */
-async function recutStep(k: Kernel, e: EnvironmentRedo, all: readonly PlannedPlace[], targets: readonly RegenTarget[], o: RegenOptions): Promise<string | true> {
+async function recutStep(k: Kernel, e: EnvironmentRedo, all: readonly PlannedChunk[], targets: readonly RegenTarget[], o: RegenOptions): Promise<string | true> {
   const log = (l: string) => o.log?.(l);
   const def = k.content.layouts[e.id];
   if (!def) return `ambiente sconosciuto: ${e.id}`;
   const on = new Set(e.places.map((p) => `${p.cx},${p.cy}`));
-  const places = all.filter((p) => on.has(`${p.cx},${p.cy}`));
+  const chunks = all.filter((p) => on.has(`${p.cx},${p.cy}`));
   const S = classOf('structure')!;
   const growing = new Set(targets.filter((t) => t.info.class === 'structure' && growsByRules(S, t.info.size)).map((t) => t.id));
-  const nameOf = (p: PlannedPlace) => placeName(p);
-  const told: RecutPlace[] = places.map((p) => ({
+  const nameOf = (p: PlannedChunk) => placeName(p);
+  const told: RecutPlace[] = chunks.map((p) => ({
     name: nameOf(p),
     // What each wants as the kernel will check it (T436): a structure not sculpted again keeps the tiles of its entry.
     structures: (p.plan.structures ?? []).map(readStructure).map((s) => ({ concept: s.concept, ...(s.size ? { size: s.size } : {}), need: needAt16(k, growing, s) })),
@@ -557,24 +557,24 @@ async function recutStep(k: Kernel, e: EnvironmentRedo, all: readonly PlannedPla
   for (let attempt = 1; attempt <= RECUT_TRIES; attempt++) {
     const r = await recutEnvironment(k.council, { id: e.id, def, palette: k.palette, need: e.need ?? LEAST_LOT, least: LEAST_LOT, small: STRUCTURE_LOT, places: told, ...(feedback ? { feedback } : {}) });
     const program = r.program ? repairProgram(r.program, []) : null;
-    const errs = !program ? [r.error ?? 'programma mancante o incomprensibile'] : k.validator.validateLayout(e.id, { ...def, program }, k.palette, k.sampleDrafts(), k.strata);
+    const errs = !program ? [r.error ?? 'programma mancante o incomprensibile'] : k.validator.validateEnvironment(e.id, { ...def, program }, k.palette, k.sampleDrafts(), k.strata);
     // A program that runs but draws buildings neither a small house's nor a Large's (T651) is also told what its places would miss.
-    const faults = program && errs.every((x) => /edifici di .* caselle: un edificio è una casetta/.test(x)) ? recutFaults(k, places, program, targets) : [];
+    const faults = program && errs.every((x) => /edifici di .* caselle: un edificio è una casetta/.test(x)) ? recutFaults(k, chunks, program, targets) : [];
     if (program && !errs.length && !faults.length) {
       const why = k.setEnvironmentProgram(e.id, program, `rigenerazione: l'ambiente ${e.id} per le strutture a 16 (riscritto dal Cartografo)`);
       if (why) return `l'ambiente ${e.id} non si scrive: ${why}`;
       let cut = 0;
-      for (const p of places) {
+      for (const p of chunks) {
         if (p.plan.vpt === STRUCTURE_VPT) continue;
         await k.savePlan(p.cx, p.cy, { ...p.plan, vpt: STRUCTURE_VPT });
         cut++;
       }
-      const lots = places.map((p) => `${nameOf(p)} ${k.structureLotSizes(p.cx, p.cy, { ...p.plan, vpt: STRUCTURE_VPT }).map((l) => `${l.w}×${l.h}`).join(' ') || '-'}`);
+      const lots = chunks.map((p) => `${nameOf(p)} ${k.structureLotSizes(p.cx, p.cy, { ...p.plan, vpt: STRUCTURE_VPT }).map((l) => `${l.w}×${l.h}`).join(' ') || '-'}`);
       log(`  ${e.id}: riscritto dal Cartografo al tentativo ${attempt}${r.note ? ` («${r.note}»)` : ''}, ${cut} luoghi tagliati a 16; edifici: ${lots.join('; ')}; ${spentLine(before, k.ai.usage, o.model)}`);
       return true;
     }
     // With the places that did not hold as the program laid them out (T436): the Cartographer sees the draft, not what its own rules drew on it.
-    const shown = program && faults.length ? places.filter((p) => faults.some((f) => f.includes(`«${nameOf(p)}»`))).slice(0, 2) : [];
+    const shown = program && faults.length ? chunks.filter((p) => faults.some((f) => f.includes(`«${nameOf(p)}»`))).slice(0, 2) : [];
     const grids = shown.map((p) => `«${nameOf(p)}» after your program:\n${k.placeLaidOut(p.cx, p.cy, { ...p.plan, vpt: STRUCTURE_VPT }, program!).map((r) => `    ${r}`).join('\n')}`);
     why = [...errs, ...faults].join('; ').slice(0, 1500);
     feedback = [why, ...grids].join('\n');
@@ -647,13 +647,13 @@ const VIA: Record<EnvironmentRedo['how'], string> = { seed: 'dal seme di oggi', 
  */
 export async function* regenerationSteps(k: Kernel, o: RegenOptions, done: Set<string>): AsyncGenerator<DeferredStep> {
   const log = (l: string) => o.log?.(l);
-  const places = await k.plannedPlaces();
-  const targets = regenerationTargets(k, places, o);
+  const chunks = await k.plannedChunks();
+  const targets = regenerationTargets(k, chunks, o);
   const asked = new Set(o.environments ?? []);
-  const plan = regenerationPlan(k, places, targets, o.seedLayouts, done, asked);
+  const plan = regenerationPlan(k, chunks, targets, o.seedLayouts, done, asked);
   for (const id of asked) if (!done.has(`ambiente:${id}`) && !plan.environments.some((e) => e.id === id)) log(`  ambiente ${id}: nessun luogo pianificato lo usa, non si riscrive`);
   const count = (c: string) => targets.filter((t) => t.info.class === c).length;
-  log(`rigenerazione dei modelli: ${targets.length} tipi (${count('furniture')} mobili, ${count('structure')} strutture, ${count('building')} edifici, ${count('person') + count('animal') + count('beast')} figure) su ${places.length} luoghi pianificati`);
+  log(`rigenerazione dei modelli: ${targets.length} tipi (${count('furniture')} mobili, ${count('structure')} strutture, ${count('building')} edifici, ${count('person') + count('animal') + count('beast')} figure) su ${chunks.length} luoghi pianificati`);
   const recut = plan.environments.filter((e) => e.how === 'cartographer');
   for (const e of plan.environments) {
     const how = e.how === 'cartographer' ? `da riscrivere dal Cartografo, edifici di ${e.need} × ${e.need} (${e.why})` : `${VIA[e.how]}${e.how === 'kept' ? ` (${e.why})` : `, ${e.places.length} luoghi`}`;
@@ -663,7 +663,7 @@ export async function* regenerationSteps(k: Kernel, o: RegenOptions, done: Set<s
   for (const e of plan.environments) {
     if (e.how === 'kept' || done.has(`ambiente:${e.id}`)) continue;
     if (e.how === 'cartographer') {
-      yield { id: `ambiente:${e.id}`, run: () => recutStep(k, e, places, targets, o) };
+      yield { id: `ambiente:${e.id}`, run: () => recutStep(k, e, chunks, targets, o) };
       continue;
     }
     yield {
@@ -673,7 +673,7 @@ export async function* regenerationSteps(k: Kernel, o: RegenOptions, done: Set<s
           const why = k.setEnvironmentProgram(e.id, e.program, `rigenerazione: l'ambiente ${e.id} per le strutture a 16 (${VIA[e.how]})`);
           if (why) return `l'ambiente ${e.id} non si scrive: ${why}`;
         }
-        const plans = new Map(places.map((p) => [`${p.cx},${p.cy}`, p.plan]));
+        const plans = new Map(chunks.map((p) => [`${p.cx},${p.cy}`, p.plan]));
         let cut = 0;
         for (const at of e.places) {
           const p = plans.get(`${at.cx},${at.cy}`);
@@ -690,7 +690,7 @@ export async function* regenerationSteps(k: Kernel, o: RegenOptions, done: Set<s
   let densities = plan.at20;
   if (recut.length) {
     const after = new Set([...done, ...plan.environments.filter((e) => e.how !== 'kept').map((e) => `ambiente:${e.id}`)]);
-    densities = regenerationPlan(k, await k.plannedPlaces(), targets, o.seedLayouts, after).at20;
+    densities = regenerationPlan(k, await k.plannedChunks(), targets, o.seedLayouts, after).at20;
     log(`  dopo il Cartografo: ${densities.size ? [...densities].map(([id, why]) => `${id} a 20 (${why})`).join('; ') : 'nessuna struttura a 20'}`);
   }
   const sculptors = regenSculptors(o.model);

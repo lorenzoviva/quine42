@@ -1,4 +1,4 @@
-// «Portato da» in a game of many (T511, ADR-0298): the server carries, the clients show. Anna hangs from a drone by her own action from her
+// «Portato da» in a multiplayer game (T511, ADR-0298): the server carries, the clients show. Anna hangs from a drone by her own action from her
 // client; the server carries her where its drone goes, and her mirror puts her where its own drone is (the prediction, as for a deck: `step.on`),
 // so she does not tremble on it; Bruno's mirror shows her there too. While carried her client sends no step, and a step it claims moves her
 // nowhere: the server checks it once she is let go. She gets off from the menu (the message `release`) and walks again.
@@ -8,7 +8,7 @@ import { carriedAt } from '../src/kernel/carrier';
 import { crowd } from './carriers';
 import { ask, run } from './fleet';
 
-describe('carried by, in a game of many (T511)', () => {
+describe('carried by, in a multiplayer game (T511)', () => {
   it('the server carries Anna where its drone goes, her mirror and Bruno’s show her on theirs; her steps wait; she gets off and walks', async () => {
     const { k, server, anna, bruno, all, drone, fly, droneIn, avatar, body } = await crowd();
     const steps: Array<[number, number]> = [];

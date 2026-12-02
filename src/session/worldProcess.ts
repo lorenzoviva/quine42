@@ -1,4 +1,4 @@
-// The process of a world of many (T127, ADR-0110): started by server/worldHost.ts, built into one file with Vite. It has no secret in its
+// The process of a multiplayer world (T127, ADR-0110): started by server/worldHost.ts, built into one file with Vite. It has no secret in its
 // environment and only reads what the server lets it (the permission model of Node); what needs a secret (Gemini, verifying a
 // token) it asks over the channel. If the server goes away, so does it. The same program, started for one check and nothing else, tries the program
 // of a handmade card (`check`, server/programCheck.ts, ADR-0161): it opens no universe then, and is killed past its time.

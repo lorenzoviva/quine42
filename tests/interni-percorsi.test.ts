@@ -1,5 +1,5 @@
 // T513: the houses of sidera walked as the world walks them. The kernel's walk (`walkIn`) jumps as the world's jump, looking at every tenth of a
-// tile on the way, so it no longer goes through the wall between two rooms; the Sculptor's checks want every room of the ground floor reached
+// tile on the way, so it no longer goes through the wall between two rooms; the Sculptor's checks want every room of the ground storey reached
 // from the door (`closedRoomErrors`), and the house of sidera whose middle wall has no door (the stair behind it) is refused with the reason;
 // a solid thing the plan puts inside a structure never shuts what a body walks there (`Kernel.shutsInside`, the world's collision).
 

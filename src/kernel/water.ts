@@ -17,7 +17,7 @@ const RATE = 0.2;
 /** Below this the water has settled. */
 const EPS = 1e-4;
 /** The floor: at most this many tiles in one flow (a lake larger than the loaded world does not exist, but still). */
-const MAX_CELLS = 40_000;
+const MAX_TILES = 40_000;
 
 /** What the automaton knows of the world. Levels are those of the relief (a level = a quarter of a tile). */
 export interface WaterWorld {
@@ -45,7 +45,7 @@ export interface WaterWorld {
   joined?(col: number, row: number, toCol: number, toRow: number): boolean;
 }
 
-interface Cell {
+interface WaterTile {
   col: number;
   row: number;
   /** Bed (levels). */
@@ -77,7 +77,7 @@ const key = (col: number, row: number) => `${col},${row}`;
 const SIDES: Array<[number, number]> = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 
 export class WaterFlow {
-  private cells = new Map<string, Cell>();
+  private tiles = new Map<string, WaterTile>();
   private active = new Set<string>();
   /** Steps run since the last equilibrium. */
   steps = 0;
@@ -91,7 +91,7 @@ export class WaterFlow {
 
   /** The water of a tile as the flow has it (levels), if it is in the flow. */
   water(col: number, row: number): { bed: number; water: number } | undefined {
-    const c = this.cells.get(key(col, row));
+    const c = this.tiles.get(key(col, row));
     return c && { bed: c.g, water: c.w };
   }
 
@@ -100,14 +100,14 @@ export class WaterFlow {
    * it touches, as far as the loaded places go) at once, before anything flows: what the world says of its
    * surface is what it was, not what the flow has made of the water beside it.
    */
-  private cell(col: number, row: number): Cell | undefined {
+  private tile(col: number, row: number): WaterTile | undefined {
     const c = this.take(col, row);
     if (!c?.wasWet || c.src) return c;
     for (const queue = [c]; queue.length; ) {
       const a = queue.pop()!;
       for (const [dc, dr] of SIDES) {
         const k = key(a.col + dc, a.row + dr);
-        if (this.cells.has(k) || !this.world.wet(a.col + dc, a.row + dr) || !this.joins(a.col, a.row, a.col + dc, a.row + dr)) continue;
+        if (this.tiles.has(k) || !this.world.wet(a.col + dc, a.row + dr) || !this.joins(a.col, a.row, a.col + dc, a.row + dr)) continue;
         const b = this.take(a.col + dc, a.row + dr);
         if (b && !b.src) queue.push(b);
       }
@@ -120,12 +120,12 @@ export class WaterFlow {
     return !this.world.joined || this.world.joined(col, row, toCol, toRow);
   }
 
-  private take(col: number, row: number): Cell | undefined {
+  private take(col: number, row: number): WaterTile | undefined {
     const k = key(col, row);
-    let c = this.cells.get(k);
+    let c = this.tiles.get(k);
     if (c) return c;
     const w = this.world;
-    if (!w.loaded(col, row) || this.cells.size >= MAX_CELLS) return undefined;
+    if (!w.loaded(col, row) || this.tiles.size >= MAX_TILES) return undefined;
     const rec = w.record(col, row);
     const wet = w.wet(col, row);
     const surf = wet ? w.surface(col, row) : 0;
@@ -140,11 +140,11 @@ export class WaterFlow {
       c = { col, row, g: surf - d, w: d, src: false, wasWet: true };
     } else c = { col, row, g: w.ground(col, row), w: 0, src: false, wasWet: false };
     c.said = this.say(c);
-    this.cells.set(k, c);
+    this.tiles.set(k, c);
     return c;
   }
 
-  private say(c: Cell): string {
+  private say(c: WaterTile): string {
     const wet = c.src || c.w > WET;
     return wet ? `w${Math.round(c.g + c.w)}` : 'l';
   }
@@ -154,7 +154,7 @@ export class WaterFlow {
    * flows from there. The tile and its neighbours start to move.
    */
   dig(col: number, row: number, delta: number): void {
-    const c = this.cell(col, row);
+    const c = this.tile(col, row);
     if (!c || !Number.isFinite(delta)) return;
     if (c.src) return;
     c.g += delta;
@@ -163,20 +163,20 @@ export class WaterFlow {
 
   /** Something changed at a tile: it and its neighbours look again. */
   wake(col: number, row: number): void {
-    if (this.cell(col, row)) this.active.add(key(col, row));
-    for (const [dc, dr] of SIDES) if (this.cell(col + dc, row + dr)) this.active.add(key(col + dc, row + dr));
+    if (this.tile(col, row)) this.active.add(key(col, row));
+    for (const [dc, dr] of SIDES) if (this.tile(col + dc, row + dr)) this.active.add(key(col + dc, row + dr));
   }
 
   /** At rest, after its water went into the plans: the next flow takes the world again from them. */
   rest(): void {
-    if (!this.active.size) this.cells.clear();
+    if (!this.active.size) this.tiles.clear();
   }
 
   /** Forgets the tiles of places no longer loaded (what they had is already in their plans). */
   forget(): void {
-    for (const [k, c] of this.cells)
+    for (const [k, c] of this.tiles)
       if (!this.world.loaded(c.col, c.row)) {
-        this.cells.delete(k);
+        this.tiles.delete(k);
         this.active.delete(k);
       }
   }
@@ -188,14 +188,14 @@ export class WaterFlow {
     const delta = new Map<string, number>();
     const add = (k: string, v: number) => delta.set(k, (delta.get(k) ?? 0) + v);
     for (const k of this.active) {
-      const a = this.cells.get(k);
+      const a = this.tiles.get(k);
       if (!a || a.w <= 0) continue;
       const ha = a.g + a.w;
-      const outs: Array<[Cell, number]> = [];
+      const outs: Array<[WaterTile, number]> = [];
       let total = 0;
       for (const [dc, dr] of SIDES) {
         if (!this.joins(a.col, a.row, a.col + dc, a.row + dr)) continue;
-        const b = this.cell(a.col + dc, a.row + dr);
+        const b = this.tile(a.col + dc, a.row + dr);
         if (!b) continue;
         const hb = b.g + b.w;
         if (hb >= ha) continue;
@@ -216,12 +216,12 @@ export class WaterFlow {
     }
     const next = new Set<string>();
     for (const [k, v] of delta) {
-      const c = this.cells.get(k)!;
+      const c = this.tiles.get(k)!;
       if (c.src) continue;
       c.w = Math.max(0, c.w + v);
       if (Math.abs(v) > EPS) {
         next.add(k);
-        for (const [dc, dr] of SIDES) if (this.cells.has(key(c.col + dc, c.row + dr))) next.add(key(c.col + dc, c.row + dr));
+        for (const [dc, dr] of SIDES) if (this.tiles.has(key(c.col + dc, c.row + dr))) next.add(key(c.col + dc, c.row + dr));
       }
     }
     this.active = next;
@@ -235,7 +235,7 @@ export class WaterFlow {
    */
   changed(all = false): WaterChange[] {
     const out: WaterChange[] = [];
-    for (const c of this.cells.values()) {
+    for (const c of this.tiles.values()) {
       if (c.src) continue;
       const said = this.say(c);
       if (!all && said === c.said) continue;
@@ -249,7 +249,7 @@ export class WaterFlow {
   /** All the water the flow holds, the sea apart (levels × tiles): what flows is kept. */
   volume(): number {
     let v = 0;
-    for (const c of this.cells.values()) if (!c.src) v += c.w;
+    for (const c of this.tiles.values()) if (!c.src) v += c.w;
     return v;
   }
 }

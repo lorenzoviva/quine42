@@ -36,7 +36,7 @@ describe('the part of the seed that digs a cellar (part-cellar)', () => {
       const { m, r, pal } = partAlone(20, seed);
       expect(r.finished).toBe(true);
       expect(analyse(r, pal, { grounded: true, base: 20 }).errors).toEqual([]);
-      // It holds: every floor under the ground is reached from the ground floor (T52b), and the walk from the door goes down (T417).
+      // It holds: every floor under the ground is reached from the ground storey (T52b), and the walk from the door goes down (T417).
       expect(groundOfForm(r.grid, pal, 16, 20).hole).toBeDefined();
       const h = habitableParts(r.grid, pal, 16, 30, 20, m.actions, seed);
       expect(h.cellar.length).toBeGreaterThan(0);
@@ -205,7 +205,7 @@ describe('a place with a structure with a cellar, things down there (T417)', () 
     expect(k2.floorAt(p.x, p.y, p.z)).toBeCloseTo(p.z!, 5);
     expect(k2.underground({ x: p.x, y: p.y, z: p.z })).toBeDefined();
     expect(k2.structureAt(p.x, p.y)).toBe(sid2);
-    // Reached: the walk from the door goes down to the cellar, and the chest's floor is one a body reaches from the ground floor.
+    // Reached: the walk from the door goes down to the cellar, and the chest's floor is one a body reaches from the ground storey.
     const g = f.result!.grid;
     const m = k2.forms.compiled(fc.model)!;
     expect(habitableParts(g, f.result!.palette, f.vpt, 30, f.base, m.actions, fc.seed).cellar.length).toBeGreaterThan(0);
@@ -215,7 +215,7 @@ describe('a place with a structure with a cellar, things down there (T417)', () 
     expect(points.length).toBeGreaterThan(0);
     expect(points.some((q) => Math.hypot(q.x - p.x, q.y - p.y) < 1e-6)).toBe(true);
     expect(points.every((q) => q.z === p.z)).toBe(true);
-    // Nothing of the ground floor stands at the stairwell, where it would hang over the way down (three quarters of a tile from it).
+    // Nothing of the ground storey stands at the stairwell, where it would hang over the way down (three quarters of a tile from it).
     const gr = kk.groundOf(sid2, fc, f);
     const sp2 = k2.ecs.get(sid2, 'pos');
     const well: Array<{ x: number; y: number }> = [];
@@ -226,7 +226,7 @@ describe('a place with a structure with a cellar, things down there (T417)', () 
       }
     expect(well.length).toBeGreaterThan(0);
     // One goes down the stair and up again as a body does, step by step (the stair of part-cellar climbs toward large x): nothing of the
-    // cellar nor of the ground floor stops it, and it ends on the cellar's floor.
+    // cellar nor of the ground storey stops it, and it ends on the cellar's floor.
     const cols = [] as number[];
     for (let i = 0; i < g.X * g.Y; i++) if (gr.hole?.[i] && !solidAtGround(gr.levels, i, f.base, stepOf(f.vpt))) cols.push(i);
     const x0 = Math.min(...cols.map((i) => i % g.X)), x1 = Math.max(...cols.map((i) => i % g.X));

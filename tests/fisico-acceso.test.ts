@@ -1,6 +1,6 @@
 // The Physicist with the world on (T452, ADR-0235): a terrain's crossing, pace, fatigue, depth and air, and the gravity of the world, reshaped
 // on the Referente's request, within the kernel's limits, in one commit of the Council; refused with the reason when it would cut a place
-// (rule 10), when it goes out of the limits or touches what is fixed; the players of a game of many see it once the master publishes.
+// (rule 10), when it goes out of the limits or touches what is fixed; the players of a multiplayer game see it once the master publishes.
 
 import { describe, expect, it } from 'vitest';
 import { bundledFiles } from '../src/kernel/bundle';
@@ -176,7 +176,7 @@ async function until<T>(server: SessionServer, clients: ThinClient[], p: Promise
   return out;
 }
 
-describe('the Physicist with the world on, in a game of many (T452)', () => {
+describe('the Physicist with the world on, in a multiplayer game (T452)', () => {
   it('the master asks on their branch; published, the world and every player have the new physics; a player cannot ask', async () => {
     const k = await bootMany();
     const server = new SessionServer(k);

@@ -1,4 +1,4 @@
-// The tables of the Jev bench (T313, T322, T323) from its ledger: per group and kind, what each model got right, what 1000 decisions cost,
+// The tables of the Jev bench (T313, T322, T323) from its usage log: per group and kind, what each model got right, what 1000 decisions cost,
 // how long a call took; the linguistic comparison (T323: tutto-inglese, misto base, tutto-italiano, testo libero); the decisions the code
 // composes; the thresholds; the consistency with the options reversed and between two runs; what an hour of play costs.
 
@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { metaBreak } from '../../../src/kernel/fourthwall';
 import { internalName } from '../../../src/kernel/internalNames';
-import { BENCH_DIR, CASES_DIR, consistency, JEV_PRICE, reportTable, spent, summarize, type Case, type CaseFile, type LedgerLine } from './banco';
+import { BENCH_DIR, CASES_DIR, consistency, JEV_PRICE, reportTable, spent, summarize, type Case, type CaseFile, type UsageLine } from './banco';
 
 const pct = (a: number, b: number) => (b ? `${Math.round((100 * a) / b)} %` : '—');
 const usd = (v: number) => (v < 0.001 ? `$${v.toFixed(6)}` : v < 1 ? `$${v.toFixed(4)}` : `$${v.toFixed(2)}`);
@@ -28,7 +28,7 @@ const accepts = (e: unknown, v: unknown) => {
 };
 
 /** The kind's main decision and how it is right, for the composite rows. */
-function composites(lines: LedgerLine[], cases: Map<string, Case>): string[] {
+function composites(lines: UsageLine[], cases: Map<string, Case>): string[] {
   const out: string[] = ['## Le decisioni composte dal codice', '', 'Ciò che il codice ricava dalle risposte (lo schema «companion Noul» di TypeSafe, e il filtro di parole del kernel): nessuna chiamata in più.', '', '| compito | regola composta | modello | giuste |', '|---|---|---|---|'];
   const models = new Map<string, [number, number]>();
   for (const l of lines.filter((l) => l.ok && l.kind === 'modello' && l.variant === 'base')) {
@@ -64,7 +64,7 @@ function composites(lines: LedgerLine[], cases: Map<string, Case>): string[] {
 }
 
 /** Jev when it is sure enough, the kernel's rule under the threshold. */
-function thresholds(lines: LedgerLine[], cases: Map<string, Case>): string[] {
+function thresholds(lines: UsageLine[], cases: Map<string, Case>): string[] {
   const out: string[] = [
     '## La soglia: sotto, decide la regola di oggi',
     '',
@@ -114,7 +114,7 @@ function thresholds(lines: LedgerLine[], cases: Map<string, Case>): string[] {
   return [...out, ''];
 }
 
-function stability(lines: LedgerLine[]): string[] {
+function stability(lines: UsageLine[]): string[] {
   const first = new Map(lines.filter((l) => l.ok && l.run === 'giro-1' && l.variant === 'base').map((l) => [`${l.model}|${l.case}`, l]));
   const rows = new Map<string, { same: number; total: number; dp: number[] }>();
   for (const l of lines.filter((l) => l.ok && l.run === 'giro-1-ripeti')) {
@@ -139,7 +139,7 @@ function stability(lines: LedgerLine[]): string[] {
   return [...out, ''];
 }
 
-function batches(lines: LedgerLine[]): string[] {
+function batches(lines: UsageLine[]): string[] {
   const out = ['## Più persone in una richiesta', '', 'Le mete della giornata chieste una persona per richiesta (`meta`) e tutte quelle di una fase insieme (`meta-lotto`, 19 persone in 3 richieste): lo stato e il modello pagano una volta.', '', '| modello | forma | richieste | decisioni | token in per decisione | $ per 1000 decisioni | giuste |', '|---|---|---|---|---|---|---|'];
   for (const model of ['jev-1.13.0', 'jev-1.14.0', 'gemini-3.1-flash-lite']) {
     for (const kind of ['meta', 'meta-lotto']) {
@@ -156,7 +156,7 @@ function batches(lines: LedgerLine[]): string[] {
   return [...out, ''];
 }
 
-function hourly(lines: LedgerLine[]): string[] {
+function hourly(lines: UsageLine[]): string[] {
   const per = (model: string, kind: string) => {
     const ls = lines.filter((l) => l.ok && l.run === 'giro-1' && l.variant === 'base' && l.model === model && l.kind === kind);
     const d = ls.reduce((s, l) => s + l.questions, 0);
@@ -184,7 +184,7 @@ function hourly(lines: LedgerLine[]): string[] {
 }
 
 /** Language comparison tables for T323. */
-function languageReport(lines: LedgerLine[]): string[] {
+function languageReport(lines: UsageLine[]): string[] {
   const kinds = ['azione', 'referente', 'modello', 'combinazione', 'fabbricazione', 'quarta-parete', 'mestiere'];
   const out: string[] = [
     "## L'italiano contro l'inglese (T323)",
@@ -292,7 +292,7 @@ function languageReport(lines: LedgerLine[]): string[] {
   return out;
 }
 
-export function reportText(lines: LedgerLine[]): string {
+export function reportText(lines: UsageLine[]): string {
   const real = lines.filter((l) => l.provider !== 'offline');
   const cases = casesById();
   const money = spent(real);
@@ -368,7 +368,7 @@ export function reportText(lines: LedgerLine[]): string {
   return out.join('\n');
 }
 
-export function writeReport(lines: LedgerLine[], file = path.join(BENCH_DIR, 'riepilogo.md')): string {
+export function writeReport(lines: UsageLine[], file = path.join(BENCH_DIR, 'riepilogo.md')): string {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, reportText(lines) + '\n');
   return file;

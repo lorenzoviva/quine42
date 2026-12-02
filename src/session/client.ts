@@ -56,7 +56,7 @@ export class SessionClient {
   /** The look of this client's wanderer. */
   form?: FormView;
   state: MyState = {};
-  readonly places = new Map<string, ChunkView>();
+  readonly chunks = new Map<string, ChunkView>();
   readonly entities = new Map<number, EntityView>();
   readonly others = new Map<string, OtherView>();
   /** The master's (T42c): every player connected and where they are, as the server last said. */
@@ -171,7 +171,7 @@ export class SessionClient {
         this.broken = [];
         this.pace = NORMAL_PACE;
         this.wind = undefined;
-        this.places.clear();
+        this.chunks.clear();
         this.entities.clear();
         this.others.clear();
         this.apply(m);
@@ -226,7 +226,7 @@ export class SessionClient {
     if (m.players) this.players = m.players;
     if (m.broken !== undefined) this.broken = readBrokenCards(m.broken);
     if (m.pace !== undefined) this.pace = readPace(m.pace);
-    for (const p of m.chunks ?? []) this.places.set(p.key, p);
+    for (const p of m.chunks ?? []) this.chunks.set(p.key, p);
     // An entity that only moved keeps what it is; where it is (on a deck, a vehicle's way: T442) is the move's.
     for (const t of m.entities ?? []) {
       if (!isMove(t)) {

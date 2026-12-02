@@ -17,7 +17,7 @@ function stand(k: Kernel, x: number, y: number): void {
 }
 
 describe('the showcases of the studio', () => {
-  it('stand on the ground floor of their buildings, with an arrow on each side and room in front', async () => {
+  it('stand on the ground storey of their buildings, with an arrow on each side and room in front', async () => {
     const k = await boot();
     const ids = k.corona.buildings.map((b) => b.id).filter((id) => SHOWCASES[id]);
     expect(ids.sort()).toEqual(['cose', 'luoghi', 'magia', 'oggetti', 'persone']);

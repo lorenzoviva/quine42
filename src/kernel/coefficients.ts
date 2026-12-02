@@ -260,7 +260,7 @@ export const interiorGap = (c: number): number => (c <= 0 ? Infinity : Math.roun
 export const modelGap = (c: number): number => (c <= 0 ? Infinity : Math.round(60 * (1 / c - 1)));
 
 // The estimate of an hour of play: what a wanderer usually does in an hour, and what a call usually weighs. They are
-// assumptions, said as such on the screen; the ledger (`kernel.usage`) says what was really spent. The places, the things on their ground,
+// assumptions, said as such on the screen; the usage log (`kernel.usage`) says what was really spent. The places, the things on their ground,
 // the people and the structures (T488, ADR-0245) are what the walk of the first run of the beta asked for with the reach: its path walked
 // again offline in 18 minutes, the local models answering as Gemini did in the run (`lab/scripts/sessione-cammino.ts`,
 // `lab/banco/run-1/sessione-dopo.json`, `lab/banco/run-1/consumi.md`); the run itself, before the reach, asked for 870 places an hour.
@@ -301,7 +301,7 @@ export const HOUR = {
 /**
  * The tokens of a call, task by task, measured (T352, from T325): `prompt` the whole input (`countTokens` of Gemini on the requests of
  * 733 real calls rebuilt in neapolis, orichalcum, sidera and valmora), `prefix` its stable part (what the implicit cache may serve),
- * `output` the answer with the thinking where it was measured (`measured`: the walk of T325, or the ledger of the first run of the beta for
+ * `output` the answer with the thinking where it was measured (`measured`: the walk of T325, or the usage log of the first run of the beta for
  * the tasks of the Forge, of the packs, of the sessions, the sheets and the models, T496: on Flash-Lite the thinking is most of it, two or three
  * times the old guess), else the old guess (500 for a text, 300 for a judgement). To measure them again: `npx vite-node lab/scripts/jev-casi-d-uso.ts -- --contesto --conta` (free), then `-- --rapporto`;
  * the numbers are in `lab/banco/jev/casi-d-uso/riepilogo.md`, «Compito per compito» and «Un'ora di gioco».
@@ -353,13 +353,13 @@ export const CALL_TOKENS: Record<string, CallTokens> = {
   'model.part': { prompt: 7000, prefix: 4800, output: 1200 },
 };
 /**
- * The share of the stable prefix Google's implicit cache serves, model by model (T496, D68.2a), measured on the ledger of the first run of the
+ * The share of the stable prefix Google's implicit cache serves, model by model (T496, D68.2a), measured on the usage log of the first run of the
  * beta (`orichalcum`, 20-21/11, 586 calls of Flash-Lite, 17 of Argon, 24 of 3.5 Flash) and on T473's bench of the specialties
  * (`lab/banco/specialita/README.md`, «La cache»): the tokens served over the prefix of `CALL_TOKENS`. Flash-Lite serves most of it (63 % of the
  * whole input in the run, 0,8 of the prefix), Argon almost nothing (0 in the run, 1-5 % of the input on the bench), 3.5 Flash nothing with the
  * photo, 3.8 Flash some (0 in the run's five sculptures, 16-18 % of the input on the bench: a quarter of the prefix). A model not measured
  * takes `IMPLICIT_CACHE_SHARE` (T325's mixed sessions; so Opus and Fable on OpenRouter, whose prefix the marks of T468 keep: T473 read it from
- * the cache on calls in a row, never measured over a session); `CACHE_MEASURED` is the day of the numbers. To measure them again: the ledger of a world
+ * the cache on calls in a row, never measured over a session); `CACHE_MEASURED` is the day of the numbers. To measure them again: the usage log of a world
  * that played (`world/usage.json`, `cached` over `prompt` task by task) and `lab/banco/run-1/consumi.md` § 7.
  */
 export const CACHE_MEASURED = '2026-11-22';

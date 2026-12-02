@@ -62,7 +62,7 @@ export class CoronaView {
   /** The Systems Room's bench (T27b): built again when the case, its code or its run change. */
   private bench?: { key: string; at: number; view: BenchView };
   /** The Sculptor's lathe in the Artist's gallery (T48a): turntable rotating with the selected model. */
-  private tornio?: { key: string; at: number; view: LatheView };
+  private lathe?: { key: string; at: number; view: LatheView };
   /** What the showcases of the studio show (T21), by building: rebuilt when the choice or the models change. */
   private shows = new Map<string, { key: string; group: THREE.Group; spin?: THREE.Object3D; bubbles?: THREE.Object3D[]; silo: boolean }>();
 
@@ -84,10 +84,10 @@ export class CoronaView {
     this.rooms.clear();
     for (const v of this.shows.values()) this.root.remove(v.group);
     this.shows.clear();
-    if (this.tornio) {
-      this.root.remove(this.tornio.view.group);
-      this.tornio.view.dispose();
-      this.tornio = undefined;
+    if (this.lathe) {
+      this.root.remove(this.lathe.view.group);
+      this.lathe.view.dispose();
+      this.lathe = undefined;
     }
   }
 
@@ -156,7 +156,7 @@ export class CoronaView {
     if (studio && show) {
       const now = k.showcaseOf(studio.building.id);
       // A place in miniature (T26) read from its saved plan arrives later.
-      const key = now ? `${now.entry.id}|${k.forms.version}|${now.entry.place ? `${k.miniatureVersion}|${now.phase}` : 0}` : '';
+      const key = now ? `${now.entry.id}|${k.forms.version}|${now.entry.chunk ? `${k.miniatureVersion}|${now.phase}` : 0}` : '';
       let v = this.shows.get(studio.building.id);
       if (v?.key !== key) {
         if (v) this.root.remove(v.group);
@@ -258,29 +258,29 @@ export class CoronaView {
       } else if (this.bench) this.bench.at = t;
     }
     this.bench?.view.update(t);
-    const tornio = studio?.storey.items.find((i) => i.kind === 'lathe');
-    if (this.tornio && !tornio) {
-      this.root.remove(this.tornio.view.group);
-      this.tornio.view.dispose();
-      this.tornio = undefined;
+    const lathe = studio?.storey.items.find((i) => i.kind === 'lathe');
+    if (this.lathe && !lathe) {
+      this.root.remove(this.lathe.view.group);
+      this.lathe.view.dispose();
+      this.lathe = undefined;
     }
-    if (studio && tornio && (!this.tornio || t - this.tornio.at > 0.3)) {
+    if (studio && lathe && (!this.lathe || t - this.lathe.at > 0.3)) {
       const now = k.latheOf();
       const key = now ? `${here}|${now.entry.id}|${now.index}` : '';
-      if (this.tornio?.key !== key) {
-        if (this.tornio) {
-          this.root.remove(this.tornio.view.group);
-          this.tornio.view.dispose();
-          this.tornio = undefined;
+      if (this.lathe?.key !== key) {
+        if (this.lathe) {
+          this.root.remove(this.lathe.view.group);
+          this.lathe.view.dispose();
+          this.lathe = undefined;
         }
         if (now) {
           const arrow = (kind: string) => studio.storey.items.find((i) => i.kind === kind && i.target === 'lathe');
-          this.tornio = { key, at: t, view: new LatheView(tornio, now, studio.building.color, arrow('prev'), arrow('next')) };
-          this.root.add(this.tornio.view.group);
+          this.lathe = { key, at: t, view: new LatheView(lathe, now, studio.building.color, arrow('prev'), arrow('next')) };
+          this.root.add(this.lathe.view.group);
         }
-      } else if (this.tornio) this.tornio.at = t;
+      } else if (this.lathe) this.lathe.at = t;
     }
-    this.tornio?.view.update(t);
+    this.lathe?.view.update(t);
     this.avatars.update(k, t);
   }
 
@@ -298,10 +298,10 @@ export class CoronaView {
     const near = k.corona.itemNear(k.wandererPos().x, k.wandererPos().y);
     const recent = k.recentChanges();
     const pulse = 0.5 + 0.5 * Math.sin(t * 4);
-    for (const it of studio.storey.items) if (it.path && recent.has(it.path)) o.cell(it.x, it.y, `rgba(255, 220, 120, ${0.4 + 0.4 * pulse})`, `rgba(255, 220, 120, ${0.1 + 0.15 * pulse})`, 0.4);
+    for (const it of studio.storey.items) if (it.path && recent.has(it.path)) o.tile(it.x, it.y, `rgba(255, 220, 120, ${0.4 + 0.4 * pulse})`, `rgba(255, 220, 120, ${0.1 + 0.15 * pulse})`, 0.4);
     if (near) {
       const c = tileNear(near, k.wandererPos().x, k.wandererPos().y);
-      o.cell(c.x, c.y, '#ffcf5c', undefined, 0.42);
+      o.tile(c.x, c.y, '#ffcf5c', undefined, 0.42);
     }
     const fl = studio.storey;
     o.title(`${studio.building.name.toUpperCase()}${studio.building.storeys.length > 1 ? `  ·  PIANO ${fl.index + 1}/${studio.building.storeys.length}` : ''}`, studio.building.color);
@@ -312,7 +312,7 @@ export class CoronaView {
     if (shown) o.caption(`E: guarda «${shown.entry.label}» (${shown.index + 1}/${shown.count})`);
     else if (tried) o.caption(`E: il banco di prova, ${tried.entry.name}: «${tried.entry.case.title}» (${tried.index + 1}/${tried.count})`);
     else if (read) o.caption(`E: sfoglia la bibbia, «${read.page.titolo}» (${read.index + 1}/${read.count})`);
-    else if (sculpted) o.caption(`E: il tornio dello Scultore, «${sculpted.entry.name}» (${sculpted.index + 1}/${sculpted.count})`);
+    else if (sculpted) o.caption(`E: il lathe dello Scultore, «${sculpted.entry.name}» (${sculpted.index + 1}/${sculpted.count})`);
     else if (near?.kind === 'slab') o.caption(near.rule ? `E: la tavola della regola «${near.rule.text}» (${near.rule.possible ? 'si può' : 'non si può'}${near.marked ? ' · recente' : ''})` : `E: ${near.label}`);
     else if (near && near.kind !== 'desk') o.caption(`E: ${near.kind === 'file' ? `apri ${near.label}` : near.kind === 'sprite' || near.kind === 'tile' || near.kind === 'layout' ? `guarda «${near.label}»` : near.label}`);
   }

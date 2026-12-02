@@ -174,7 +174,7 @@ function measure(xml: string, seed: number): FortMeasures {
           if (x >= 0 && y >= 0 && x < g.X && y < g.Y) keep[x + y * g.X] = 1;
         }
   const inKeep = list.filter((s) => keep[s.x + s.y * g.X]);
-  // The hall is its ground floor: on the wood, under the first floor (F).
+  // The hall is its ground storey: on the wood, under the first floor (F).
   const hallStands = inKeep.filter((s) => s.z === ground && s.under === 'f');
   const hallClear = mode(hallStands.filter((s) => s.over === 'F').map((s) => s.clear));
   const hallCovered = hallStands.filter((s) => s.over === 'F' && s.clear === hallClear);

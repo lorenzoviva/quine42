@@ -14,7 +14,7 @@
 // ADR-0310): the setting of the world, said in universe.json.
 // The universe's places live apart (`maps/`, a chunk store): a migration says how a place's plan is ported too (`migratePlan`), and the
 // kernel ports every plan it reads (`migratePlanRecord`). The kernel runs the chain at boot (`Kernel.boot`), before the files are read; the
-// pages, the worlds of many and the tools run it before they take the seed (`prepareUniverse`, universes.ts), so the seed's new files
+// pages, the multiplayer worlds and the tools run it before they take the seed (`prepareUniverse`, universes.ts), so the seed's new files
 // reach a universe in the same load. A ported universe says it in `kernels.from`.
 
 import type { ChunkPlan } from './agents/cartography';

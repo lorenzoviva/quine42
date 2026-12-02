@@ -51,11 +51,11 @@ for (const f of fs.existsSync(path.join(dir, 'maps')) ? fs.readdirSync(path.join
 }
 
 // --- The models: the plans to Gemini, the rest local ---
-const ledger = new UsageLog();
+const usageLog = new UsageLog();
 const records: CallRecord[] = [];
-const gemini = direct(model, readKey(root), ledger, { thinking: (cfg.ai.thinking as 'low') ?? 'low', max: places * 4 });
+const gemini = direct(model, readKey(root), usageLog, { thinking: (cfg.ai.thinking as 'low') ?? 'low', max: places * 4 });
 gemini.onCall = (r) => {
-  ledger.record(r);
+  usageLog.record(r);
   records.push(r);
 };
 const spent = () => records.reduce((s, r) => s + (callCost(r) ?? 0), 0);

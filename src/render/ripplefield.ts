@@ -17,7 +17,7 @@ import { SUN_FROM } from '../mj/toonlight';
  * reaches them; foam lasts `foamLife` seconds (to a third), is made by a current over `foamFrom` tiles a second beside a shore (`foamShore`
  * a second for each tile a second more) and where a wave moves faster than `breakAt` (`foamBreak`); the currents are bytes up to
  * `currentMax` tiles a second, read again `currentHz` times a second; at most `sources` things stir it a frame; with nothing stirring it
- * and no current it stops after `idle` seconds; the masks of at most `placesPerFrame` places are made in a frame (a world that loads has
+ * and no current it stops after `idle` seconds; the masks of at most `chunksPerFrame` places are made in a frame (a world that loads has
  * dozens at once: 27 ms in a frame, measured, before this cap).
  */
 export const RIPPLE = {
@@ -40,7 +40,7 @@ export const RIPPLE = {
   currentHz: 6,
   sources: 24,
   idle: 6,
-  placesPerFrame: 4,
+  chunksPerFrame: 4,
 } as const;
 
 /** The field's side in cells, and the currents' (two cells a tile side, as the world's water). */
@@ -79,7 +79,7 @@ export const wrapIndex = (i: number, n: number): number => ((i % n) + n) % n;
  * The mask of a place (T485): two bytes a tile, 255 and its water's level (in quarters of a tile, modulo 256) where it is water, 0 and 0
  * elsewhere. Two cells of water whose tiles' levels differ (a cascade between two places of the true relief) do not pass waves.
  */
-export function placeMask(S: number, tiles: ArrayLike<string>, liquid: (code: string) => boolean, level: (col: number, row: number) => number): Uint8Array {
+export function chunkMask(S: number, tiles: ArrayLike<string>, liquid: (code: string) => boolean, level: (col: number, row: number) => number): Uint8Array {
   const out = new Uint8Array(S * S * 2);
   for (let i = 0; i < S * S; i++) {
     const code = tiles[i];
@@ -91,7 +91,7 @@ export function placeMask(S: number, tiles: ArrayLike<string>, liquid: (code: st
 }
 
 /** A place's mask where it lies: its corner (tiles, carpet) and its side. */
-export interface PlaceMask {
+export interface ChunkMask {
   x0: number;
   y0: number;
   S: number;
@@ -102,11 +102,11 @@ export interface PlaceMask {
  * The window's mask in its texture (RGBA, `RIPPLE.tiles` a side, wrapped around the window's corner `at`): water and its level in red
  * and green, from the places that lie in the window; what no place covers is dry. How many tiles are water.
  */
-export function composeMask(out: Uint8Array, at: readonly [number, number], places: Iterable<PlaceMask>): number {
+export function composeMask(out: Uint8Array, at: readonly [number, number], chunks: Iterable<ChunkMask>): number {
   const T = RIPPLE.tiles;
   out.fill(0);
   let wet = 0;
-  for (const p of places) {
+  for (const p of chunks) {
     const c0 = Math.max(p.x0, at[0]), c1 = Math.min(p.x0 + p.S, at[0] + T);
     const r0 = Math.max(p.y0, at[1]), r1 = Math.min(p.y0 + p.S, at[1] + T);
     for (let r = r0; r < r1; r++)

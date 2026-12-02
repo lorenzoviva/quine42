@@ -63,7 +63,7 @@ describe('sidera dopo T422: i due ambienti riscritti dal Cartografo tengono le s
     const v = new Validator({ check: () => undefined } as never);
     const drafts = places.slice(0, 4).map((p) => p.draft);
     for (const id of ['vicoli_pioggia', 'cantiere_fusione'] as const) {
-      expect(v.validateLayout(id, { name: id, description: id, environment: 'mixed', program: sidera.after[id] as MjNode }, palette, drafts)).toEqual([]);
+      expect(v.validateEnvironment(id, { name: id, description: id, environment: 'mixed', program: sidera.after[id] as MjNode }, palette, drafts)).toEqual([]);
     }
   });
 });
@@ -121,6 +121,6 @@ describe('sidera dopo T435: la Piazza dei Viadotti e i lotti delle sue due strut
 
   it('il validatore lo prende', () => {
     const v = new Validator({ check: () => undefined } as never);
-    expect(v.validateLayout('piazza_neon', { name: 'piazza_neon', description: 'piazza_neon', environment: 'mixed', program: plaza.after as MjNode }, PLAZA, [start.draft, stop.draft])).toEqual([]);
+    expect(v.validateEnvironment('piazza_neon', { name: 'piazza_neon', description: 'piazza_neon', environment: 'mixed', program: plaza.after as MjNode }, PLAZA, [start.draft, stop.draft])).toEqual([]);
   });
 });

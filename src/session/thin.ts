@@ -116,7 +116,7 @@ export class ThinClient {
     this.main = { ...session.files };
     this.relay();
     const s = session;
-    this.places([...s.places.values()]);
+    this.chunks([...s.chunks.values()]);
     this.things([...s.entities.values()]);
     for (const o of s.others.values()) this.other(o);
     if (s.me) {
@@ -304,7 +304,7 @@ export class ThinClient {
         if (m.broken) this.k.worldBroken(this.session.broken);
         if (m.pace) this.k.applyPace(this.session.pace, true);
         if (m.wind !== undefined) this.k.applyWind(this.session.wind ?? null);
-        this.places(m.chunks ?? []);
+        this.chunks(m.chunks ?? []);
         this.things(m.entities ?? []);
         for (const id of m.gone ?? []) this.drop(id);
         for (const o of m.wanderers ?? []) this.other(o);
@@ -382,7 +382,7 @@ export class ThinClient {
     // The pace of the world (T373): what the HUD says, as the world has it.
     k.applyPace(s.pace, true);
     k.applyWind(s.wind ?? null);
-    this.places([...s.places.values()]);
+    this.chunks([...s.chunks.values()]);
     this.things([...s.entities.values()]);
     for (const o of s.others.values()) this.other(o);
     if (s.me) {
@@ -470,7 +470,7 @@ export class ThinClient {
     this.lastStep = { x, y, t: this.clock };
   }
 
-  private places(list: ChunkView[]): void {
+  private chunks(list: ChunkView[]): void {
     const wetCode = Object.keys(this.k.palette).find((c) => c !== SEA_DRAFT && this.k.palette[c]?.layer === 'liquid') ?? SEA_DRAFT;
     for (const v of list) {
       const sea = new Set(v.sea);

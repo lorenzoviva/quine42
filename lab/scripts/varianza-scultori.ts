@@ -8,8 +8,8 @@
 // Everything else is the same: the kernel of today with its checks (the warning of the variance of T537 too), the seed's world, the plan of
 // the game; the Sculptor and the Artist on Opus 5.5 through the queue of the subscriptions paid with Anthropic's API credits (ADR-0262), as
 // the regeneration of the models runs them (ADR-0216): each call one request in the bench's queue (`<out>/coda/<braccio>/`), served at
-// once by `serveOne` with the key of the `.env` of the main checkout only in the child of the CLI, never printed; the queue's ledger beside
-// it (`spesa-api-claude.json`). The queue of the generator is not touched: its ledger is only read, with --coda-gioco.
+// once by `serveOne` with the key of the `.env` of the main checkout only in the child of the CLI, never printed; the queue's usage log beside
+// it (`spesa-api-claude.json`). The queue of the generator is not touched: its usage log is only read, with --coda-gioco.
 //
 // The concepts are of the classes that must vary (ADR-0282): a chestnut, a blackberry bush, a boulder (the landscaper), the shepherd's hut
 // (the mason), the border keep at Large with a cellar (the architect). Each program of the Sculptor that passes is measured: how much its
@@ -22,7 +22,7 @@
 //   npx vite-node lab/scripts/scultore-gemini.ts -- --specialita --a1-14 --misura [--giro giro1]   # no call: the measures and the photos again
 //   npx vite-node lab/scripts/scultore-gemini.ts -- --specialita --a1-14 --tabella [--coda-gioco <universes/.queue>]  # no call: <out>/tabella.md
 //
-// --tetto is in dollars on the whole register of <out> (every esito.json in it, at Anthropic's list as the queue's ledger prices each run):
+// --tetto is in dollars on the whole register of <out> (every esito.json in it, at Anthropic's list as the queue's usage log prices each run):
 // a concept does not start if what the same concept cost before (or a guess) does not fit, a call does not start past `tetto - margine`.
 
 import fs from 'node:fs';
@@ -88,7 +88,7 @@ export const CONCETTI_A114: Concetto[] = [
 /** The Sculptor of every class and the Artist on Opus 5.5, as the regeneration of the models has them on the queue. */
 export const SCULPTORS_A114: SculptorAiModels = { ...DEFAULT_SCULPTORS, simple: OPUS, figure: OPUS, structure: OPUS, important: OPUS, artist: OPUS };
 
-/** What a concept is guessed to cost on Opus, for the first round (then what it cost before): T391's structures, the queue's ledger. */
+/** What a concept is guessed to cost on Opus, for the first round (then what it cost before): T391's structures, the queue's usage log. */
 const GUESS: Record<string, number> = { castagno: 0.3, more: 0.3, masso: 0.3, casetta: 0.45, rocca: 0.9 };
 
 /** The seeds the game runs instances 1…6 with (`instanceSeed`, contract 0.12), and six far seeds (T539's `--sparsi`). */
@@ -367,7 +367,7 @@ export function tabellaA114(base: string, codaGioco?: string): string {
     const wo = every.filter((x) => !x.costrutti.includes(n));
     if (w.length) L.push(`| ${n} | ${w.length} | ${c2(median(w.map((x) => x.gioco!)))} | ${c2(median(wo.map((x) => x.gioco!)))} |`);
   }
-  // The register, the queues' ledgers beside it.
+  // The register, the queues' usage logs beside it.
   const cost = sum(all.map((e) => e.usd));
   L.push('', `Registro di ${path.relative(process.cwd(), base) || '.'}: ${usd(cost)} in tutto.`);
   for (const b of BRACCI) {

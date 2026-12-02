@@ -146,7 +146,7 @@ describe('the context of the agents from the graph (T13)', () => {
   });
 
   // The measure of T13 on a real universe: tokens of the context before (summaries) and after (graph),
-  // estimated at four characters per token and put through the usage ledger with the text model's price.
+  // estimated at four characters per token and put through the usage log with the text model's price.
   const valmora = [resolve(__dirname, '../universes/valmora'), resolve(__dirname, '../../../../universes/valmora')].find((p) => existsSync(join(p, 'world/people.json')));
   it.skipIf(!valmora)('on valmora the narrative tasks cost far fewer tokens with the graph', async () => {
     const files: FileMap = {};
@@ -187,14 +187,14 @@ describe('the context of the agents from the graph (T13)', () => {
     // The lexicon (T65) and the Language block (T310) are the same with and without the graph, and the cache serves them: not what the graph saves.
     const lexicon = lexiconSummary(files);
     const language = languageBlock(languageOf(files));
-    const ledger = (calls: TextCall[]) => {
+    const usage = (calls: TextCall[]) => {
       const l = new UsageLog();
       for (const x of calls) l.record({ model: 'gemini-3.1-flash-lite', agent: x.agent, task: x.task, prompt: Math.ceil((x.system.replace(lexicon, '').replace(language, '').length + x.prompt.length) / 4), cached: 0, output: 0, thoughts: 0 });
       return l.session;
     };
     const [r0, p0, r1, p1] = models.calls;
-    const before = ledger([r0, p0]);
-    const after = ledger([r1, p1]);
+    const before = usage([r0, p0]);
+    const after = usage([r1, p1]);
     // T13_DUMP=1: the size of every section, to see where the tokens go.
     if (process.env.T13_DUMP)
       for (const x of [r0, r1]) console.log(x.system.split(/\n(?=## )/).map((s) => `${Math.ceil(s.length / 4)}\t${s.slice(0, 60).replace(/\n/g, ' ')}`).join('\n'), `\nPROMPT ${Math.ceil(x.prompt.length / 4)}\n${x === r1 ? x.system.split('## What the world knows')[1] : ''}`);

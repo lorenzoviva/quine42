@@ -1,12 +1,12 @@
 // Generating with subscriptions (T68, ADR-0077): the slow tasks of the Council (Genesis, Forge, the Sculptor's models,
 // the Council's sessions) may run on the CLI subscription of whoever plays locally (Claude Code; not Antigravity, which
 // cannot exclude its tools: ADR-0106) instead of the paid API. Which provider for which agent is a table in `universe.json → ai` (`provider` is the default,
-// `agenti` the exceptions); every other task stays on the API. Never on the server of many (ADR-0058): the
+// `agenti` the exceptions); every other task stays on the API. Never on the multiplayer server (ADR-0058): the
 // subscription is personal, so only `main.ts` in single play and development builds these models.
 //
 // The request does not go to the CLI from here: `QueueAiModels` puts it in a queue on disk (`/api/coda`, see
 // server/subscriptionQueue.ts) that a process using the CLIs serves (T68b); the answer comes back with the same
-// schema, and its tokens go to the same usage ledger (at the price of a subscription, zero dollars).
+// schema, and its tokens go to the same usage log (at the price of a subscription, zero dollars).
 
 import { emptyUsage, Semaphore, type Limits, type AiModels, type TextCall } from './models';
 import type { CallRecord } from './usage';
@@ -18,7 +18,7 @@ export type Provider = 'api' | 'claude';
 export const PROVIDERS: readonly Provider[] = ['api', 'claude'];
 export const SUBSCRIPTIONS: readonly Exclude<Provider, 'api'>[] = ['claude'];
 
-/** The name a subscription's calls have in the usage ledger (prices.ts prices them at zero). */
+/** The name a subscription's calls have in the usage log (prices.ts prices them at zero). */
 export const SUBSCRIPTION_MODEL: Record<Exclude<Provider, 'api'>, string> = { claude: 'abbonamento-claude' };
 
 /**
@@ -74,7 +74,7 @@ export function providerFor(s: Subscriptions, agent: string, task: string): Prov
 
 /**
  * The models of the kernel when some agents run on subscriptions: each call to the provider of the table. `usage` and
- * `limits` are the API's (the session budget is for what is paid); the queues count their calls in the same ledger.
+ * `limits` are the API's (the session budget is for what is paid); the queues count their calls in the same usage log.
  */
 export class RoutedAiModels implements AiModels {
   readonly name: string;

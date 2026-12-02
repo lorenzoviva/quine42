@@ -1,7 +1,7 @@
 // The Direction's wall of screens (T46b): three fields as wide as the war room. On the left the timeline of the
 // commits (a film: «<» «>» move it, a click says what changed and who wanted it; looking never goes back, R is the
 // only way), in the middle the Council's live log (who is working, on what, with which model), on the right the
-// board of the costs (the usage ledger by agent and by task, in dollars, the budgets of universe.json as full scale).
+// board of the costs (the usage log by agent and by task, in dollars, the budgets of universe.json as full scale).
 // Under the ceiling a band of light says how things are (T46c): green, amber or red, the reasons in the panel.
 // Everything comes from what the kernel already has; these are pure functions, the kernel feeds them.
 
@@ -158,7 +158,7 @@ export interface CostBoard {
   session: Tally;
   today: Tally;
   total: Tally;
-  /** This session, by agent (the ledger keeps agents only for the session), the most expensive first. */
+  /** This session, by agent (the usage log keeps agents only for the session), the most expensive first. */
   byAgent: Array<{ agent: string; name: string; color: string; tally: Tally }>;
   /** Today, by model and task, the most expensive first. */
   byTask: Array<{ model: string; task: string; tally: Tally }>;

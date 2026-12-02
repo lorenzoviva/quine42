@@ -1,6 +1,6 @@
 // The cove of the tests of the dive (T481): a place of the true relief (the Pirates' archipelago) with land on its west and the sea east of
 // it five tiles over its bed (the records of its water, as the flow writes them), a chest lying on the bed; the wanderer put in it, alone or
-// in a game of many with a thin client (Anna) and another wanderer (Bruno). No call to the models.
+// in a multiplayer game with a thin client (Anna) and another wanderer (Bruno). No call to the models.
 
 import { expect } from 'vitest';
 import { Kernel, type Chunk } from '../src/kernel/kernel';
@@ -12,7 +12,7 @@ import { SessionClient } from '../src/session/client';
 import { ThinClient } from '../src/session/thin';
 import { fakeLink, type ClientMsg } from '../src/session/protocol';
 
-/** The seed's files in a true-relief archipelago (the Pirates' nature), alone or in a game of many. */
+/** The seed's files in a true-relief archipelago (the Pirates' nature), alone or in a multiplayer game. */
 export function trueRelief(many = false): Record<string, string> {
   const files = { ...bundledFiles };
   const cfg = JSON.parse(files['universe.json']!);
@@ -89,7 +89,7 @@ export async function alone(): Promise<{ k: Kernel; chest: number }> {
 }
 
 /**
- * A world of many with the cove in the place of the start: Anna on a thin client, swimming beside the chest on the server and in the mirror;
+ * A multiplayer world with the cove in the place of the start: Anna on a thin client, swimming beside the chest on the server and in the mirror;
  * Bruno at the shore beside her, on the server only. `ask` sends a message of Anna's and runs the frames that carry it and its answer.
  */
 export async function many() {

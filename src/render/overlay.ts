@@ -42,8 +42,8 @@ export class Overlay {
     return { x: (this.v.x * 0.5 + 0.5) * this.w, y: (-this.v.y * 0.5 + 0.5) * this.h };
   }
 
-  /** The outline of a ground cell (real space). */
-  cell(x: number, z: number, stroke: string, fill?: string, y = 0.02): void {
+  /** The outline of a ground tile (real space). */
+  tile(x: number, z: number, stroke: string, fill?: string, y = 0.02): void {
     const pts = [this.project(x, y, z), this.project(x + 1, y, z), this.project(x + 1, y, z + 1), this.project(x, y, z + 1)];
     if (pts.some((p) => !p)) return;
     const ctx = this.ctx;
@@ -189,7 +189,7 @@ export class Overlay {
     for (let row = Math.floor(pc.y) - r; row <= pc.y + r; row++)
       for (let col = Math.floor(pc.x) - r; col <= pc.x + r; col++) {
         const t = k.palette[k.tileAt(col, row) ?? ''];
-        if (t) this.cell(col - ox, row - oy, t.solid ? 'rgba(255,40,60,0.5)' : 'rgba(80,255,160,0.15)', t.solid ? 'rgba(255,40,60,0.3)' : undefined, k.groundAt(col, row) + 0.02);
+        if (t) this.tile(col - ox, row - oy, t.solid ? 'rgba(255,40,60,0.5)' : 'rgba(80,255,160,0.15)', t.solid ? 'rgba(255,40,60,0.3)' : undefined, k.groundAt(col, row) + 0.02);
       }
   }
 }

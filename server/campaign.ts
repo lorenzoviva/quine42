@@ -1,4 +1,4 @@
-// The private universe (ADR-0188 point 2, T366, ADR-0194): who may come into a universe of many, outside the universe like the balances
+// The private universe (ADR-0188 point 2, T366, ADR-0194): who may come into a multiplayer universe, outside the universe like the balances
 // (`universes/.campaign/<nome>.json`, ADR-0104), so that no clone, export, brought card, rollback, Lua, Council or branch reaches it, and the world
 // never reads it (rule 8g). The guests by wanderer id; the invites as SHA-256 of random tokens, with an expiry and the uses left. Only the master
 // writes it, through the store's `guests` route:
@@ -250,7 +250,7 @@ export interface PaceContext {
 
 /**
  * The store's `pace` route (T373, ADR-0188 §3): the master reads and sets the pace of their world, also when it is not running (the site, T377).
- * `GET` → { pace }; `POST` { mode, placesPerMinute? } → { pace } as kept. Only the master of a universe of many; the world it reaches never goes
+ * `GET` → { pace }; `POST` { mode, placesPerMinute? } → { pace } as kept. Only the master of a multiplayer universe; the world it reaches never goes
  * above the lobby, whatever is kept here.
  */
 export async function paceAnswer(method: string, body: Record<string, unknown>, o: PaceContext): Promise<GuestsAnswer> {

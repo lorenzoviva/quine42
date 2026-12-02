@@ -1,7 +1,7 @@
 // Sinking and wrecks (T444, ADR-0333, `docs/design/acqua-spazio.md` § 1.4). A vehicle has a hull (0-100) that blows take off
 // (`world.vehicle_damage`, divided by the toughness the Physicist gives it; the effect `destroy` all of it), never a bump; a damaged hull makes
 // less way; at 0 it goes down in `sink` seconds: whoever was aboard swims, its hold and what lay on its deck become a wreck (the seed's
-// `object.wreck` in the look of the vehicle) one rummages with E, which the save keeps. In a game of many a vehicle another wanderer is on
+// `object.wreck` in the look of the vehicle) one rummages with E, which the save keeps. In a multiplayer game a vehicle another wanderer is on
 // takes no blow without `pvp` (V-056, `tests/sicurezza/affondare.test.ts`). The pure functions first, then the boat of the tests in a pool.
 
 import { readFileSync } from 'node:fs';

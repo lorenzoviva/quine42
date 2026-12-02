@@ -1,5 +1,5 @@
 // The carriers of the tests of «portato da» (T511, ADR-0298): a drone one hangs from (its code carries), a mule one climbs on (a rule of the
-// Council carries), a crate, a wagon of land; a field of ground to try them on, alone or in a game of many with a thin client each. Used by
+// Council carries), a crate, a wagon of land; a field of ground to try them on, alone or in a multiplayer game with a thin client each. Used by
 // `portato.test.ts`, `portato-molti.test.ts` and the suite of the vulnerabilities (`sicurezza/portato.test.ts`, V-052).
 
 import { expect } from 'vitest';
@@ -17,7 +17,7 @@ export const MULE = 'prova.mulo';
 export const CRATE = 'prova.cassa';
 export const WAGON = 'prova.vagone';
 
-/** The code of the drone: one hangs from it; what the world's code may not do, tried; another wanderer seized (refused in a game of many). */
+/** The code of the drone: one hangs from it; what the world's code may not do, tried; another wanderer seized (refused in a multiplayer game). */
 const DRONE_LUA = [
   'local M = {}',
   'function M.on_act(id, user, action)',
@@ -36,7 +36,7 @@ const DRONE_LUA = [
   '    return tostring(wrote) .. "|" .. tostring(ecs.get(e, "carrier") == nil) .. "|" .. tostring(c and c.lz) .. "|" .. tostring(c and c.leave) .. "|" .. tostring(#list) .. "|" .. tostring(world.carry(id, user)) .. "|" .. tostring(world.carry(user, id, { lx = 9 })) .. "|" .. tostring(world.carry(user, user))',
   '  end',
   '  if action == "afferra" then',
-  '    -- Another wanderer than the one acting: in a game of many nobody is carried where they do not want to go.',
+  '    -- Another wanderer than the one acting: in a multiplayer game nobody is carried where they do not want to go.',
   '    local ws = world.wanderers()',
   '    for i = 1, #ws do',
   '      local w = ws[i]',
@@ -57,7 +57,7 @@ const DRONE_LUA = [
   '',
 ].join('\n');
 
-/** The seed with the carriers of the tests; `game` the match (a game of many: `{ mode: 'multiplayer' }`). */
+/** The seed with the carriers of the tests; `game` the match (a multiplayer game: `{ mode: 'multiplayer' }`). */
 export function withCarriers(game?: Record<string, unknown>): FileMap {
   const cfg = JSON.parse(bundledFiles['universe.json']!);
   const acts = ['aggancia', 'prova', 'afferra', 'sposta'].map((id) => ({ id, label: id === 'aggancia' ? 'Aggrappati' : id }));
@@ -134,7 +134,7 @@ export async function field(files = withCarriers()) {
 }
 
 /**
- * The field in a game of many: a server, Anna and Bruno each on a thin client of their own, a drone between them. `put` puts a wanderer
+ * The field in a multiplayer game: a server, Anna and Bruno each on a thin client of their own, a drone between them. `put` puts a wanderer
  * somewhere as the world would (their client told); `fly` moves the drone on the server while the world goes on; `droneIn` is its entity in a
  * mirror; `avatar` another wanderer's body there.
  */

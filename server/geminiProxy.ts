@@ -1,6 +1,6 @@
 // The only place that spends GEMINI_API_KEY (T123, ADR-0099). Everything passes through a GeminiGate: models on a list,
 // a limited body, a daily cap in dollars. Two doors: the route /api/gemini, for the kernel in the browser of whoever
-// plays alone on this machine (loopback only, same origin), and `direct()`, for the worlds of many, which run in
+// plays alone on this machine (loopback only, same origin), and `direct()`, for the multiplayer worlds, which run in
 // a process of their own and ask this one over their channel (ADR-0110), with no route at all. The key never reaches the client bundle or the browser.
 // The explicit caches (T351, ADR-0186) pass here too: a write (`cachedContents`) only for a model whose storage has a price, its body
 // rebuilt field by field, a `ttl` up to EXPLICIT_CACHE.maxTtl, its tokens and their storage for the whole `ttl` held and spent against
@@ -235,7 +235,7 @@ export class GeminiGate {
     }
   }
 
-  /** The door of the worlds of many: a `fetch` for GeminiAiModels that goes to Google with no route. Undefined without a key. */
+  /** The door of the multiplayer worlds: a `fetch` for GeminiAiModels that goes to Google with no route. Undefined without a key. */
   direct(): typeof fetch | undefined {
     if (!this.available) return undefined;
     return (async (input: RequestInfo | URL, init?: RequestInit) => {

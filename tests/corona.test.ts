@@ -32,10 +32,10 @@ describe('the corona campus', () => {
     const c = campus();
     expect(c.buildings.length).toBeGreaterThan(8);
     for (const b of c.buildings) {
-      const pts = [...b.cells].map((k) => k.split(',').map(Number));
+      const pts = [...b.tiles].map((k) => k.split(',').map(Number));
       const radii = pts.map(([x, y]) => Math.hypot(x + 0.5, y + 0.5));
       expect(Math.max(...radii) - Math.min(...radii), b.id).toBeGreaterThan(14);
-      expect(b.cells.size, b.id).toBeGreaterThan(200);
+      expect(b.tiles.size, b.id).toBeGreaterThan(200);
       expect(c.at(b.door.x, b.door.y)?.kind, b.id).toBe('door');
       const exit = c.exitPoint(b);
       expect(c.free(exit.x, exit.y), b.id).toBe(true);
@@ -159,7 +159,7 @@ describe('the avenue', () => {
 });
 
 // T49b: every room's device stands in the middle, with DEVICE_MARGIN free cells on every side, reachable from the door;
-// the ground floor's shelves are at its sides, the files that do not fit there go upstairs.
+// the ground storey's shelves are at its sides, the files that do not fit there go upstairs.
 const DEVICE_KINDS = ['showcase', 'prev', 'next', 'less', 'more', 'graph', 'situation', 'bench', 'lectern'];
 
 describe('the devices of the rooms', () => {
@@ -199,7 +199,7 @@ describe('the devices of the rooms', () => {
     }
   });
 
-  it('keep the ground floor\'s shelves at their sides, the other files upstairs', () => {
+  it('keep the ground storey\'s shelves at their sides, the other files upstairs', () => {
     const many: Record<string, string> = { ...files };
     for (let i = 0; i < 128; i++) many[`modules/npc.p${String(i).padStart(3, '0')}/manifest.json`] = '{}';
     const c = new Corona(R);
@@ -212,7 +212,7 @@ describe('the devices of the rooms', () => {
     // Upstairs the whole storey holds files; none is lost.
     expect(b.storeys.length).toBe(3);
     expect(b.storeys.flatMap((f) => f.items.filter((i) => i.kind === 'file')).length).toBe(129);
-    // The rooms without a device keep their full shelves on the ground floor.
+    // The rooms without a device keep their full shelves on the ground storey.
     expect(c.building('galleria')!.storeys[0].items.filter((i) => i.kind === 'file').length).toBe(1);
   });
 

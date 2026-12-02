@@ -13,7 +13,7 @@
   `stato.json → rari` (un `importanti` vecchio è `rari.enorme`).
 - **Gli edifici né casetta né Grande** (ADR-0334, `oddLot`, `SMALL_LOT` 5, `LARGE_LOT` 7 in `src/kernel/stamps.ts`): un edificio di un ambiente è
   una casetta (al più 4 × 4 muri compresi) o regge una Grande a 16 (almeno 7 × 7); fra i due una struttura chiesta Media resta di 2,5
-  caselle accanto alle case comuni Grandi (il centro di neapolis rigenerato dal seme). `validateLayout` rifiuta i programmi nuovi che ne
+  caselle accanto alle case comuni Grandi (il centro di neapolis rigenerato dal seme). `validateEnvironment` rifiuta i programmi nuovi che ne
   disegnano, letti dalle regole (`oddBuildings`) e dagli abbozzi di prova; `lab/scripts/edifici-piccoli.ts` misura le strutture sul loro
   lotto («piccola sul lotto», `--ripara` alla densità del lotto) ed elenca gli ambienti che ne hanno.
 - **Taglie di D&D**: sul lotto che regge la Grande una struttura chiesta più piccola sale alla Grande, `claimSizes`, ADR-0289

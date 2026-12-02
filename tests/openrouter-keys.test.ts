@@ -1,4 +1,4 @@
-// The players' keys of OpenRouter in a world of many (T363, ADR-0197): two wanderers with two keys, each paying their own calls, the commons by
+// The players' keys of OpenRouter in a multiplayer world (T363, ADR-0197): two wanderers with two keys, each paying their own calls, the commons by
 // turns on the key of whoever has paid the least of them; the ledger as the register of the spending; a key that says 402 out of the turn and
 // its owner on the local models, as with an empty balance. Fake OpenRouter: nothing leaves the machine.
 import { describe, expect, it } from 'vitest';
@@ -34,7 +34,7 @@ function fakeOpenRouter(costOf: (key: string | undefined, n: number) => number |
   return { keys, impl };
 }
 
-/** A world of many on the players' keys, as `openUniverse` wires it: the gate's door, the policy, who holds a key, the turn from the kernel. */
+/** A multiplayer world on the players' keys, as `openUniverse` wires it: the gate's door, the policy, who holds a key, the turn from the kernel. */
 async function world(gate: OpenRouterGate, policy = { players: true, server: false }): Promise<{ k: Kernel; server: SessionServer }> {
   const cfg = JSON.parse(bundledFiles['universe.json']);
   const files = { ...bundledFiles, 'universe.json': JSON.stringify({ ...cfg, game: { mode: 'multiplayer', death: 3 } }, null, 2) };

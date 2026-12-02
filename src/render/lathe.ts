@@ -1,5 +1,5 @@
 // The Sculptor's lathe in 3D (T48a):
-// In the Artist's gallery, a pedestal turntable on the ground floor rotating with the selected model.
+// In the Artist's gallery, a pedestal turntable on the ground storey rotating with the selected model.
 // Its MarkovJunior program executes step-by-step (intermediate snapshots from src/mj/run.ts rendered
 // as voxel meshes). «<» and «>» arrows step through the universe models library.
 

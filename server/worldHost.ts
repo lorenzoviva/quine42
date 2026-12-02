@@ -1,4 +1,4 @@
-// The worlds of many, each in a process of its own, and who watches them (T127, ADR-0110). The kernel, Lua and the programs of the
+// The multiplayer worlds, each in a process of its own, and who watches them (T127, ADR-0110). The kernel, Lua and the programs of the
 // models run there; here stay the HTTP, the sockets and the secrets. A world that stops answering is killed and started
 // again from what is on disk; one that keeps dying goes back to the last commit that lived; the clients stay connected and are told.
 // What the world asks here (Gemini, verifying a token) passes through this process's own limits.

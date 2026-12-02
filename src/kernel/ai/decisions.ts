@@ -39,7 +39,7 @@ export type Decisions = Record<string, DecisionValue>;
 
 export interface DecisionCall {
   agent: string;
-  /** A task of the census with `via: 'decide'` (`model.reuse`…): its knob, its line in the usage ledger. */
+  /** A task of the census with `via: 'decide'` (`model.reuse`…): its knob, its line in the usage log. */
   task: string;
   /** What the world is now, as the kernel writes it: data of the world, never a wanderer's free text (D45.3). */
   state: unknown;
@@ -55,7 +55,7 @@ export interface DecisionModels {
   readonly name: string;
   /** True only on a route where nothing read is kept (D55.2): see `keepsNothing`. */
   readonly zeroRetention?: boolean;
-  /** Every call, with its tokens (the kernel's usage ledger listens). */
+  /** Every call, with its tokens (the kernel's usage log listens). */
   onCall?: (r: CallRecord) => void;
   /** The answers as the model gave them: the Council keeps only those within the options (`settleDecisions`). */
   decide(call: DecisionCall): Promise<Partial<Decisions>>;

@@ -1,4 +1,4 @@
-// V-042 (T377, ADR-0202): the campaign from the site, the store's `campaign` route. Only the master of a universe of many reads and writes the
+// V-042 (T377, ADR-0202): the campaign from the site, the store's `campaign` route. Only the master of a multiplayer universe reads and writes the
 // directives and the regions; never a world's token, a player, a stranger; a private universe is not there for whoever does not see it; what does
 // not hold leaves the universe as it was; the body has a cap. Fake values only.
 
