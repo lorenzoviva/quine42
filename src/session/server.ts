@@ -46,6 +46,16 @@ export interface SessionOptions {
 const BURST = 0.5;
 /** A step a little faster than the pace still passes (timing of the client's frames). */
 const TOLERANCE = 1.15;
+/**
+ * At most this many seconds of a silence of the world are given back to who walked through it (T656): the world's watcher kills a process silent
+ * longer than this (`WORLD_TIMES.kill`), and the client's steps farther than `FAR` are not walked anyway.
+ */
+const STALL_CREDIT = 45;
+/**
+ * For how many ticks after a silence its walk is kept (T656): in the world's process the timer that finds the silence runs before the channel
+ * hands over the steps that waited through it, so they are read a tick or two later. Half a second.
+ */
+const STALL_TICKS = 30;
 /** How far the server's position may be from the claimed one before the client is corrected. */
 const CORRECT = 0.05;
 /**
@@ -242,6 +252,8 @@ interface Client {
   link: ServerLink;
   /** Tiles the wanderer may still walk now. */
   budget: number;
+  /** Ticks for which the walk a silence gave (`stalled`) is kept above the burst (T656): the steps of the silence come in just after it. */
+  stallTicks?: number;
   /** The last step heard (T442): a correction the world makes (a hull's push, over the side) answers it, so that the client takes it. */
   stepSeq: number;
   /** The last step claimed while the server carried the body (T477: a jump, a climb), looked at once it has landed. */
@@ -544,9 +556,31 @@ export class SessionServer {
     return c;
   }
 
+  /**
+   * The world stood still for `seconds` it will not simulate (T656: a program of a form held the process; the host catches up only a few ticks).
+   * The clients walked meanwhile, and their steps wait in the inbox: each wanderer may spend the walk of those seconds at their pace, no more
+   * than they could have walked, so the steps pass instead of being cut and corrected back; the credit of their messages fills for those
+   * seconds as well. The world's clock goes on as the clients' does, or
+   * every client would be set back by the silence. NaN, negative or infinite seconds change nothing.
+   */
+  stalled(seconds: number): void {
+    if (!Number.isFinite(seconds) || seconds <= 0) return;
+    const s = Math.min(seconds, STALL_CREDIT);
+    for (const c of this.clients.values()) {
+      const pace = this.kernel.paceOf(c.id);
+      c.budget = Math.min(c.budget + pace * s * TOLERANCE, pace * (BURST + s) + 0.25);
+      c.stallTicks = STALL_TICKS;
+    }
+    // The messages' pace too (ADR-0107): its credit is by the time that passed, which the silence's ticks did not count.
+    this.refill(s);
+    this.kernel.time += s;
+  }
+
   /** One tick of the world: the clients' messages in the order they came, the kernel, and (at `hz`) the updates. */
   tick(dt: number): void {
-    for (const c of this.clients.values()) c.budget = Math.min(c.budget + this.kernel.paceOf(c.id) * dt * TOLERANCE, this.kernel.paceOf(c.id) * BURST + 0.25);
+    const cap = (c: Client) => this.kernel.paceOf(c.id) * BURST + 0.25;
+    // Never lowered here: what a silence gave (`stalled`) is for the steps that waited through it, read below.
+    for (const c of this.clients.values()) c.budget = Math.min(c.budget + this.kernel.paceOf(c.id) * dt * TOLERANCE, Math.max(cap(c), c.budget));
     this.refill(dt);
     const inbox = this.inbox;
     this.inbox = [];
@@ -558,6 +592,11 @@ export class SessionServer {
         c.pace.queue.push({ c, msg });
         this.startWaiting(c.pace);
       }
+    }
+    // Then the usual burst again (T656), once the steps of the silence had the time to come in: its walk is not kept for later.
+    for (const c of this.clients.values()) {
+      if (c.stallTicks && c.stallTicks > 0) c.stallTicks--;
+      else c.budget = Math.min(c.budget, cap(c));
     }
     this.kernel.tick(dt);
     this.landed();

@@ -17,6 +17,10 @@
   Una generazione ripresa in un altro processo (T640) non ha in memoria i luoghi fatti prima: prima dei modelli e prima degli interni li ricarica dai
   loro piani (`Kernel.reloadPlanned`, senza chiamate: niente richieste del luogo al Concilio, mai un luogo nuovo), così `missing(true)` vede le case
   comuni, le strutture e i props dei complessi dei loro lotti e `furnishing.missing()` i loro edifici.
+  I modelli di una corsa sono al più `ai.maxModels` (40), e `missing()` li chiede in quest'ordine (T656): le case comuni, poi ciò che si
+  disegna come un edificio (le strutture dei piani, gli edifici e i monumenti della Fucina, i props di classe `building`), poi il resto per
+  specialità; prima i 40 posti finivano su oggetti, terreni e forme, e la stazione, la stalla e le pompe di orichalcum restavano col generico
+  del seme (la «Casa a graticcio» e la «Casetta»). Uno scolpito che fallisce non è perso: la corsa dopo lo chiede di nuovo.
 
   **Le carte di prima nella rigenerazione dal seme** (ADR-0319, T638): `npm run genera -- <universo> --porta <vecchio>[,<vecchio>…] [--voto 6] [--porta-max n] [--prova]`
   porta in un universo nato dal seme, dopo la nascita e prima della Genesi, le carte migliori degli universi di prima (cartelle di `--universi`, es.
