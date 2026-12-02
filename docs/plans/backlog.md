@@ -7327,7 +7327,7 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Quando è fatto: commit su `task/T575`; poi l'orchestratore integra T575, e `integra T541` toglie worktree e branch. Sicurezza: nessuna superficie nuova.
 - Esito: fuso T541 (la natura nella bozza, ADR-0288) sul base 0.12.0; versione a 0.12.1 in `package.json`, `src/kernel/version.ts` e `universe/universe.json`; l'ADR 0288 e i suoi rimandi dicono kernel 0.12.1; censimento del glossario rigenerato; typecheck e suite intera verdi (`npm test` non parte per un errore di vitest su `minThreads`/`maxThreads`, la suite è girata con `node node_modules/vitest/vitest.mjs run`); `tests/natura-generatore.test.ts` e `tests/documenti.test.ts` verdi. Sicurezza: nessuna superficie nuova.
 
-### T576 · Neon esce dalla prova: la stima per provider e il rapporto misurato — `da fare`
+### T576 · Neon esce dalla prova: la stima per provider e il rapporto misurato — `fatto` (`93031e81`)
 - Pipeline: neon · sforzo high · stima 3% · approvato · priorità 2
 - Step: —
 - Contesto: risposta dell'autore del 28/11 a `docs/pipeline/domande/T516.md`: **opzione 1**, Neon esce dalla prova per la programmazione e il kernel senza browser. L'orchestratore ha già portato `limiti.modello.neon` e `limiti.provider.agy` da 1 a 2 in `tools/pipeline/config.json`. Le misure sono in `lab/banco/taglie/modelli/neon.md` § 1 (sei task, 42 punti spesi contro 95 previsti: moltiplicatore 1,1, rapporto 5h/settimana 3,5). Nasce da T516 (`dossier T516`) e T465 (ADR-0237).
@@ -7335,6 +7335,7 @@ Nasce da T324: `dossier T324`. `integra T324` si è fermato su conflitti in `AGE
 - Test: `tests/pipeline.test.ts`, suite intera e typecheck coi turni.
 - Browser: no.
 - Quando è fatto: commit su `task/T576`; `domande/T516.md` è già chiusa dall'orchestratore. Sicurezza: nessuna superficie nuova.
+- Esito: aggiunto `moltiplicatoreStima` per provider in `scaledEstimate` (`tools/pipeline/pipeline.mjs`, vince sul piano), impostati su `neon` `moltiplicatoreStima: 1.25` e `ratioSessioneSettimana: 3.5` in `tools/pipeline/config.json` e `tests/fixtures/pipeline-config.json`, aggiunti i test in `tests/pipeline.test.ts` e aggiornati `docs/pipeline/modelli.md` (1.2, 4.2, 4.5), `docs/pipeline/README.md`, `docs/adr/0237-gemini-4-neon-nella-pipeline.md`, `AGENTS.md`, `docs/pipeline/pianifica.md` e `docs/pipeline/orchestra.md` per l'uscita di Neon dalla prova (tetto 2, programmazione e kernel senza browser, controlli visivi delegati a Opus, fuori sicurezza principale, studi di architettura e MarkovJunior nella pipeline); `hydrogen` lasciato senza `moltiplicatoreStima` perché `docs/pipeline/consumi.jsonl` nel worktree è fermo al 19/11 con una sola riga (`T399`, stima 2 %, −1 sett. / −5 5h), insufficiente a misurarlo; kernel invariato, typecheck e suite intera (390 file, 4954 test passati) verdi coi turni; sicurezza: nessuna superficie nuova.
 
 ### T577 · Neon come Scultore delle strutture via API di Gemini: il giro pagato — `fatto` (`5463edf6`)
 - Pipeline: claude · sforzo high · stima 3% · approvato · priorità 2

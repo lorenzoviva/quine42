@@ -29,3 +29,12 @@ Ciò che T465 ha verificato su `agy` 1.5.14 (`docs/pipeline/modelli.md`, 1.1 e 1
 - I numeri di `ratioSessioneSettimana` e della stima si correggono dalle prime righe di `consumi.jsonl` con `provider: neon`.
 - Il processo dell'orchestratore legge `config.json` (tranne piani e `orchestrabile`) solo all'avvio: `neon` c'è dal riavvio.
 - Durante T465 si è trovato in `docs/pipeline/README.md` un danno di T360: la sequenza `` $` `` in un testo passato a `String.replace` aveva copiato dentro una riga tutto il file fino a quel punto (le sezioni comparivano due volte); la copia è stata tolta, e le sostituzioni di T465 si fanno a funzione o con `split`/`join`.
+
+## Aggiornamento (2026-12-02, T576): uscita dalla prova
+
+Risposta dell'autore del 28/11 a `docs/pipeline/domande/T516.md` (**opzione 1**), dopo i sei task di Neon misurati in `lab/banco/taglie/modelli/neon.md` § 1 (T479, T482, T475, T505, T506, T480: tutti integrati, 42 punti di settimana spesi contro 95 previsti → moltiplicatore 1,1 e rapporto 5h/settimana 3,5):
+
+- **Neon esce dalla prova** per la **programmazione** e il **kernel senza browser**: `limiti.modello.neon` e `limiti.provider.agy` a **2** (già aggiornati dall'orchestratore alla chiusura di D/T516); `orchestrabile` resta come scelto dall'autore.
+- **Controlli visivi a schermo delegati a Opus**: `agy` non ha il browser (`browser: false`), quindi le verifiche nel browser dei task di Neon le delega l'orchestratore a `claude`.
+- **Restano fuori**: la **sicurezza** come compito principale, gli **studi di architettura** e i programmi **MarkovJunior nella pipeline** (come Scultore del gioco via API di Gemini è oggetto di ADR-0293).
+- **Stima per provider e rapporto misurato**: `scaledEstimate` (`tools/pipeline/pipeline.mjs`) legge `moltiplicatoreStima` sul provider se presente, vincendo su quello del piano (`piani.<sub.>.<piano>.moltiplicatoreStima`); senza campo resta quello del piano. Su `neon`: `moltiplicatoreStima: 1.25` (al posto del 2,5 del piano Google Pro) e `ratioSessioneSettimana: 3.5` (al posto del 3,3 provvisorio).

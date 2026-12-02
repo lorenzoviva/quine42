@@ -409,6 +409,26 @@ describe('piani e finestra delle 5 ore (ADR-0119)', () => {
     expect(P.providerEnabled('claude', { providers: { claude: {} } })).toBe(true);
   });
 
+  it('il moltiplicatore del provider vince su quello del piano; senza campo resta quello del piano (T576)', () => {
+    const pro = withPlans('max5x', 'pro');
+    const ultra = withPlans('max5x', 'ultra');
+    // Neon ha moltiplicatoreStima 1.25 sul provider: vince sia su Pro (2.5) sia su Ultra (1).
+    expect(P.scaledEstimate('neon', 2, pro)).toBe(2.5);
+    expect(P.scaledEstimate('neon', 2, ultra)).toBe(2.5);
+    expect(P.scaledEstimate('neon', 12, pro)).toBe(15);
+    // Senza campo sul provider resta quello del piano.
+    expect(P.scaledEstimate('gemini', 2, pro)).toBe(5);
+    expect(P.scaledEstimate('hydrogen', 2, pro)).toBe(5);
+    expect(P.scaledEstimate('gemini', 2, ultra)).toBe(2);
+    // Anche senza piani, il moltiplicatore del provider vale.
+    expect(P.scaledEstimate('neon', 4, { providers: { neon: { moltiplicatoreStima: 1.25 } } })).toBe(5);
+    // Con ratioSessioneSettimana 3.5 un task da 12 % su Neon chiede 52.5 punti delle 5 ore (non 99).
+    expect(P.sessionCost('neon', 12, pro)).toBe(52.5);
+    const big = { estimate: 12, priority: 10 };
+    expect(P.windowAdmits('neon', big, { b: { sessione: 53, contatori: counters(53, FAR) }, config: pro, nowMs: NOW })).toBe(true);
+    expect(P.windowAdmits('neon', big, { b: { sessione: 52, contatori: counters(52, FAR) }, config: pro, nowMs: NOW })).toBe(false);
+  });
+
   it('Argon sta anche nel piano Google Pro, ed è quello attivo (T305)', () => {
     expect(real().abbonamenti.google).toBe('pro');
     expect(P.providerEnabled('argon', real())).toBe(true);
@@ -2762,7 +2782,15 @@ describe('Gemini 4 Neon nella pipeline (T465)', () => {
 
   it('il provider su agy: modello, piani Pro e Ultra, tetto 2 in config.json (1 nella fixture), non orchestra nella fixture', () => {
     for (const cfg of [config, realConfig]) {
-      expect(cfg.providers.neon).toMatchObject({ cmd: 'agy', modello: 'Gemini 4 Neon', browser: false, abbonamento: 'google', stessoContoDi: 'gemini' });
+      expect(cfg.providers.neon).toMatchObject({
+        cmd: 'agy',
+        modello: 'Gemini 4 Neon',
+        browser: false,
+        abbonamento: 'google',
+        stessoContoDi: 'gemini',
+        moltiplicatoreStima: 1.25,
+        ratioSessioneSettimana: 3.5,
+      });
       expect(cfg.providers.neon.args).toContain('gemini-4-neon-high');
       expect(cfg.providers.neon.livelli).toEqual(['low', 'medium', 'high', 'xhigh']);
       for (const piano of ['pro', 'ultra']) expect(cfg.piani.google[piano].disponibili).toContain('neon');
