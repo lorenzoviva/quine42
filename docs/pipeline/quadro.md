@@ -18,13 +18,13 @@ Aggiornato il 3/12/2026 20:55 CET, epoca 972 (claude). Crediti: vedi `stato`.
 
 ## Pronti e priorità
 
-- **Pronti:** `T245i` su `claude` (stima 60 % della finestra 5h: parte in automatico quando la finestra lo regge, dopo il reset delle 01:19 CET).
+- **In corso:** `T245i` su `claude` (lanciato 20:50 CET). **Pronto:** `T660` (L1), poi `T661` (L2), `T662` (L3), `T663` (L5) in fila per `kernel.ts`; partono quando c'è posto su `claude` (slot 1).
 - **Integrati di recente:** `T245h` (kernel 0.13.25, ADR-0341; bivi del Narratore in `job.program`, del calendario e del viandante non fatti), `T658` (kernel 0.13.24), `T245g` (kernel 0.13.23, ADR-0339; non fatte prova a secco nel banco e con Gemini), `T656`/`T657` (kernel 0.13.22; non provato un mondo di molti dal vivo), `T654` (kernel 0.13.21, neapolis 0 → 51 mobili), `T369`/`T655` (kernel 0.13.20), `T650` (kernel 0.13.18).
 - **Riparazioni da proporre all'autore quando opportuno:** `lab/scripts/edifici-piccoli.ts --ripara` su `neapolis`; `npm run genera -- orichalcum --modelli 30 --tetto 5` su `orichalcum`.
 
 ## Attese dall'autore
 
-- **Approvazioni pendenti:** la catena L1-L11 di T659 da scrivere nel backlog (proposta: subito L1, L2, L3, L5). **Domande aperte:** `D/T659` (6 domande, `domande/T659.md`, riportate in chat il 3/12 sera).
+- **Catena T659:** L1, L2, L3, L5 nel backlog (T660-T663, approvati 3/12 sera); L4, L6-L11 dopo le risposte. **Domande aperte:** `D/T659` (6 domande, `domande/T659.md`, riportate in chat il 3/12 sera).
 - **Aperte a lungo termine:** D3.4 (Fase VI), `T45f` (`domande/T45f.md`), V1-V12 di D35 prima del lancio.
 
 ## Regole attive
