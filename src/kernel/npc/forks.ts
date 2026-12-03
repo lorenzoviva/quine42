@@ -1,0 +1,298 @@
+// The forks of the people (T245h, ADR-0341; docs/design/comportamento-npc.md, section 2): a task of a trade fails where two individuals with
+// the same program would do different things (what it needs is missing, the way is shut, the deposit is full) and `sys.work` stops there,
+// thinking. Here the kernel chooses among the closed options of the program's fork and writes the few tasks of the choice after the one that
+// failed: the seed weighed by the traits (grade 0, far from every wanderer, past the rhythm, and the floor of everything else), or, near a
+// wanderer and within the knob `lives`, whoever plays the people (`npc.decide`: the Actor from the sheet, else the Narrator; with Jev and
+// the Actor off, a closed decision, `npc.choose`). Who pays a fork the world raised is `comune` (ADR-0113). Part of `npc/`.
+
+import type { Id } from '../ecs';
+import type { Identity } from '../agents/content';
+import { npcDecide, type ForkContext } from '../agents/minds';
+import { COMUNE } from '../cards';
+import type { NpcHost } from './host';
+import { FORK_OPTIONS, forkFor, seedFork, type ForkOption, type JobTask } from './jobs';
+import type { People } from './people';
+import { memorySummary, opinionLines, traitsOf, traitWords } from './society';
+import type { Trades } from './trades';
+
+/** A day of the world in seconds (`Kernel.DAY_SECONDS`: `npc/` does not import the kernel; a test holds them equal). */
+export const FORK_DAY = 600;
+
+/** A wanderer this near sees the fork: only then may a model choose (who is not seen does not act, as the dialogues). */
+export const FORK_SIGHT = 10;
+/** Between two forks chosen by a model, in all the world: seconds of the world. */
+export const FORK_GAP = 20;
+/** At most this many forks an individual a phase: past them the day goes on as before (`sys.work` is told no fork). */
+export const FORKS_PER_PHASE = 2;
+/** The neighbour one asks is within this many tiles. */
+const NEIGHBOUR = 15;
+
+/**
+ * The world seconds between two forks of the same individual a model chooses, at the knob `lives`: a phase at 1 (Teatro), a day at 0.5
+ * (Vita), six days at 0.2 (the Low Detail); never at 0 (Cronaca).
+ */
+export const forkEvery = (lives: number): number => (lives > 0 ? FORK_DAY / 4 / (lives * lives) : Infinity);
+
+/** What an option means in the world, for whoever chooses (the item named in the words of the world). */
+export function optionMeaning(o: ForkOption, item?: string): string {
+  const what = item ?? 'ciò che serve';
+  switch (o) {
+    case 'continue':
+      return 'lascia perdere questo lavoro e va avanti col resto della giornata';
+    case 'wait':
+      return 'aspetta un poco e poi riprova';
+    case 'go_home':
+      return 'torna a casa e per oggi riposa';
+    case 'give_up':
+      return 'lascia il lavoro e va in piazza a chiacchierare';
+    case 'ask_neighbour':
+      return `va a chiedere ${what} a chi lavora qui vicino`;
+    case 'ask_wanderer':
+      return `va a chiedere ${what} al forestiero che è lì`;
+    case 'buy':
+      return `va al magazzino della piazza a prendere ${what}`;
+    case 'pray':
+      return 'si ferma a pregare, poi riprova';
+  }
+}
+
+/** What a fork's choice turns into: the tasks written after the one that failed, and whether the rest of the phase goes. */
+export function forkTasks(o: ForkOption, failed: JobTask | undefined, item: string | undefined, say?: string): { tasks: JobTask[]; drop: boolean } {
+  const again = failed && failed.does !== 'take' ? [structuredClone(failed)] : [];
+  switch (o) {
+    case 'continue':
+      return { tasks: [], drop: false };
+    case 'wait':
+      return { tasks: [{ does: 'wait', duration: 20, pose: 'chat' }, ...(failed ? [structuredClone(failed)] : [])], drop: false };
+    case 'pray':
+      return { tasks: [{ does: 'pray', duration: 20 }, ...(failed ? [structuredClone(failed)] : [])], drop: false };
+    case 'go_home':
+      return { tasks: [{ does: 'go', where: 'home' }, { does: 'rest' }], drop: true };
+    case 'give_up':
+      return { tasks: [{ does: 'go', where: 'square' }, { does: 'chat' }], drop: true };
+    case 'buy':
+      return { tasks: [{ does: 'take', item, where: 'square', count: 1 }, ...again], drop: false };
+    case 'ask_neighbour':
+      return { tasks: [{ does: 'go', where: 'spot' }, { does: 'chat', duration: 10, ...(say ? { says: say } : {}) }, ...again], drop: false };
+    case 'ask_wanderer':
+      return { tasks: [{ does: 'go', where: 'spot' }, { does: 'chat', duration: 8, ...(say ? { says: say } : {}) }], drop: false };
+  }
+}
+
+/** A fork as `sys.work` holds it in `work`: what it is and at which task (Lua's index, from 1). */
+interface Held {
+  reason: string;
+  step: number;
+  at: number;
+}
+
+export class Forks {
+  constructor(
+    private readonly host: NpcHost,
+    private readonly people: People,
+    private readonly trades: Trades,
+  ) {}
+
+  /** A model is choosing (one at a time, as the dialogues). */
+  private asking = false;
+  /** When the last model chose, in seconds of the world (-Infinity: never). */
+  private lastAsked = -Infinity;
+  /** When a model last chose for each individual. */
+  private lastFor = new Map<string, number>();
+  /** The forks being chosen: the key of the fork. */
+  private pending = new Set<string>();
+  /** How many forks were chosen, and by whom: for the tests and the bench. */
+  readonly counts = { seed: 0, model: 0, decision: 0 };
+
+  /** Once a second: the forks `sys.work` holds get their choice. */
+  tick(): void {
+    if (this.host.mirror) return;
+    for (const id of this.host.ecs.query('job', 'work')) {
+      const held = this.held(id);
+      if (!held) continue;
+      const key = this.keyOf(id, held);
+      if (key && !this.pending.has(key)) this.decide(id, held, key);
+    }
+  }
+
+  private held(id: Id): Held | undefined {
+    const f = this.host.ecs.get(id, 'work')?.fork;
+    return f && typeof f.reason === 'string' && Number.isInteger(f.step) && f.step >= 1 ? { reason: f.reason, step: f.step, at: Number(f.at) || 0 } : undefined;
+  }
+
+  private keyOf(id: Id, h: Held): string | undefined {
+    const job = this.host.ecs.get(id, 'job');
+    return job ? `${id}|${job.day}|${job.phase}|${h.step}|${h.at}` : undefined;
+  }
+
+  /** The choice of a fork: what may be done here, and who chooses among it. */
+  private decide(id: Id, h: Held, key: string): void {
+    const job = this.host.ecs.get(id, 'job');
+    const identity: Identity | undefined = this.host.ecs.get(id, 'identity');
+    const program = this.trades.jobPrograms().find((p) => p.id === job?.id);
+    const fork = program ? forkFor(program, h.reason) : undefined;
+    const item = h.reason.startsWith('missing:') ? h.reason.slice('missing:'.length) : undefined;
+    const p = this.host.ecs.get(id, 'pos');
+    if (!job || !identity || !fork || !p) return this.apply(id, h, 'continue');
+    const neighbour = this.neighbourOf(id, p);
+    const wanderer = this.host.wanderersInWorld().filter((w) => Math.hypot(w.x - p.x, w.y - p.y) < FORK_SIGHT).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0];
+    const deposit = job.chunk ? this.trades.placeDeposit(job.chunk) : {};
+    // Only what can be done here and now: a neighbour to ask, a wanderer near, the thing in the deposit.
+    const options = fork.options.filter((o) => (o === 'ask_neighbour' ? neighbour !== undefined : o === 'ask_wanderer' ? wanderer !== undefined : o === 'buy' ? !!item && (deposit[item] ?? 0) > 0 : true));
+    if (!options.length) return this.apply(id, h, 'continue');
+    const individual = this.people.individualOf(identity.name);
+    const traits = traitsOf({ name: identity.name, traits: individual?.traits }, this.host.config.seed);
+    const floor = seedFork(options, traits, { seed: this.host.config.seed, name: identity.name, day: job.day, phase: job.phase, step: h.step, kind: h.reason })!;
+    const spot = (o: ForkOption) => (o === 'ask_neighbour' && neighbour !== undefined ? this.host.ecs.get(neighbour, 'pos') : o === 'ask_wanderer' && wanderer ? { x: wanderer.x, y: wanderer.y } : undefined);
+    const lives = this.host.coefficients().lives ?? 0;
+    const now = this.host.time;
+    const byModel =
+      lives > 0 &&
+      wanderer !== undefined &&
+      !this.asking &&
+      !this.host.generationHeld &&
+      !this.host.paused &&
+      !this.host.offline &&
+      !this.host.localModelsAbroad &&
+      now - this.lastAsked >= FORK_GAP &&
+      now - (this.lastFor.get(identity.name) ?? -Infinity) >= forkEvery(lives);
+    if (!byModel) {
+      this.counts.seed++;
+      return this.apply(id, h, floor, { spot: spot(floor), item, who: identity.name, by: 'seed' });
+    }
+    this.asking = true;
+    this.lastAsked = now;
+    this.lastFor.set(identity.name, now);
+    this.pending.add(key);
+    const itemName = item ? this.host.itemInfo(item).name : undefined;
+    void this.ask(identity, individual?.memories, options, floor, itemName, p)
+      .then((r) => {
+        if (this.keyOf(id, this.held(id) ?? h) !== key || !this.held(id)) return;
+        this.apply(id, h, r.choice, { spot: spot(r.choice), item, who: identity.name, by: r.by, say: r.say });
+      })
+      .finally(() => {
+        this.asking = false;
+        this.pending.delete(key);
+      });
+  }
+
+  /**
+   * A fork of an individual of people.json chosen now by whoever plays the people, whatever the rhythm (the bench that measures `npc.decide`):
+   * `reason` as `sys.work` says it, the options to choose among. Undefined for someone the registry does not know.
+   */
+  async askFor(name: string, reason: string, options: ForkOption[]): Promise<{ choice: ForkOption; say?: string; by: string } | undefined> {
+    const p = this.people.individualOf(name);
+    if (!p || !options.length) return undefined;
+    const item = reason.startsWith('missing:') ? reason.slice('missing:'.length) : undefined;
+    const floor = seedFork(options, traitsOf(p, this.host.config.seed), { seed: this.host.config.seed, name, day: this.host.day(), phase: this.host.phase(), step: 1, kind: reason })!;
+    const identity: Identity = { name, persona: p.persona ?? '', look: p.look ?? '', carrying: [], wearing: [], job: p.job };
+    return this.ask(identity, p.memories, options, floor, item ? this.host.itemInfo(item).name : undefined, this.host.wandererCarpet());
+  }
+
+  /** Who chooses with a model: the Actor (or the Narrator) with a line, or Jev with the Actor off; the seed's choice when the answer is not one of the options. */
+  private async ask(identity: Identity, memories: Parameters<typeof memorySummary>[0], options: ForkOption[], floor: ForkOption, item: string | undefined, at: { x: number; y: number }): Promise<{ choice: ForkOption; say?: string; by: string }> {
+    const individual = this.people.individualOf(identity.name);
+    const place = this.host.chunkAt(at.x, at.y)?.place?.name ?? '';
+    const situation = item ? `per il lavoro manca ${item}` : 'il lavoro non si può fare come al solito';
+    const by = this.host.interpreter();
+    const council = this.host.council;
+    try {
+      // Jev (ADR-0157), when the Actor does not play: a closed decision, the seed's choice as the rule. No line: the kernel's.
+      if (by.agent !== 'actor' && council.decisions !== council.localAiModels) {
+        const d = await council.decide('narrator', 'npc.choose', {
+          state: { name: identity.name, job: identity.job ?? '', traits: traitsOf({ name: identity.name, traits: individual?.traits }, this.host.config.seed), opinions: opinionLines(individual?.opinions), place, situation },
+          questions: { choice: { type: 'choice', instructions: `What does ${identity.name} do now, being who they are?`, criteria: Object.fromEntries(options.map((o) => [o, optionMeaning(o, item)])) } },
+          rule: { choice: floor },
+          chi: COMUNE,
+        });
+        this.counts.decision++;
+        const c = d.choice;
+        return { choice: typeof c === 'string' && (options as string[]).includes(c) ? (c as ForkOption) : floor, by: 'jev' };
+      }
+      const sheet = by.agent === 'actor' ? await this.people.ensureSheet(identity.name, COMUNE) : undefined;
+      const ctx: ForkContext = {
+        chi: COMUNE,
+        name: identity.name,
+        job: identity.job ?? '',
+        persona: individual?.persona ?? identity.persona,
+        ...(sheet ? { sheet } : {}),
+        traits: traitWords(individual?.traits),
+        opinions: opinionLines(individual?.opinions),
+        situation,
+        place,
+        options: options.map((o) => ({ id: o, means: optionMeaning(o, item) })),
+        memories: memorySummary(memories?.filter((m) => !m.wanderer), 6),
+      };
+      const r = await npcDecide(council, ctx, this.host.focusOn([identity.name], at), by);
+      this.counts.model++;
+      const ok = (FORK_OPTIONS as readonly string[]).includes(r.choice) && (options as string[]).includes(r.choice);
+      if (!ok) council.say('kernel', 'scarta', `${identity.name}: «${r.choice}» non è fra le scelte del bivio; vale quella del seme (${floor})`, by.agent, 'npc.decide');
+      return { choice: ok ? (r.choice as ForkOption) : floor, say: r.say || undefined, by: by.agent };
+    } catch (e) {
+      council.say('kernel', 'info', `bivio di ${identity.name}: ${(e as Error).message}; vale il seme`, undefined, 'npc.decide');
+      return { choice: floor, by: 'seed' };
+    }
+  }
+
+  /** The nearest other individual at work or about, within reach: whom one asks. */
+  private neighbourOf(id: Id, p: { x: number; y: number }): Id | undefined {
+    let best: Id | undefined;
+    let d = NEIGHBOUR;
+    for (const o of this.host.ecs.query('identity', 'pos')) {
+      if (o === id || this.host.wandererOf(o) !== undefined) continue;
+      const q = this.host.ecs.get(o, 'pos');
+      const dist = Math.hypot(q.x - p.x, q.y - p.y);
+      if (dist < d) {
+        d = dist;
+        best = o;
+      }
+    }
+    return best;
+  }
+
+  /**
+   * The choice carried out: the tasks of the option after the one that failed (or in place of the rest of the phase), `sys.work` moved to
+   * the first of them, the fork let go. A neighbour asked hands over one of the thing if they carry it. What they say is said, and the
+   * Council's feed tells it.
+   */
+  private apply(id: Id, h: Held, o: ForkOption, how: { spot?: { x: number; y: number }; item?: string; who?: string; by?: string; say?: string } = {}): void {
+    const job = this.host.ecs.get(id, 'job');
+    const work = this.host.ecs.get(id, 'work');
+    if (!job || !work?.fork) return;
+    const tasks: JobTask[] = Array.isArray(job.tasks) ? job.tasks : [];
+    const failed = tasks[h.step - 1];
+    const itemName = how.item ? this.host.itemInfo(how.item).name : undefined;
+    const ask = o === 'ask_wanderer' ? how.say || `Ehi, ti avanza ${itemName ? `un po' di ${itemName}` : 'una mano'}?` : o === 'ask_neighbour' ? how.say || (itemName ? `Me ne presti un po', di ${itemName}?` : 'Mi dai una mano?') : undefined;
+    const made = forkTasks(o, failed, how.item, ask);
+    if (o === 'ask_neighbour' && how.item && how.spot) this.handOver(id, how.spot, how.item);
+    const next = [...tasks.slice(0, h.step), ...made.tasks, ...(made.drop ? [] : tasks.slice(h.step))];
+    const forked = (Number(job.forked) || 0) + 1;
+    this.host.ecs.set(id, 'job', { ...job, tasks: next, forked, forks: forked >= FORKS_PER_PHASE ? [] : job.forks, ...(how.spot ? { spot: { x: how.spot.x, y: how.spot.y } } : {}) });
+    this.host.ecs.set(id, 'work', { phase: work.phase, day: work.day, ...(work.venture !== undefined ? { venture: work.venture } : {}), step: h.step + 1, reason: work.reason });
+    // A line said now when someone chose it aloud and it is not the one said on arriving.
+    const p = this.host.ecs.get(id, 'pos');
+    const seen = p && this.host.wanderersInWorld().some((w) => Math.hypot(w.x - p.x, w.y - p.y) < FORK_SIGHT);
+    if (seen && how.say && o !== 'ask_wanderer' && o !== 'ask_neighbour') this.host.speak(id, how.say);
+    if (how.who) {
+      const msg = `${how.who} al bivio (${itemName ? `manca ${itemName}` : h.reason}): ${optionMeaning(o, itemName)}${how.say ? ` — «${how.say}»` : ''}`;
+      this.host.log('lavoro', msg);
+      if (how.by !== 'seed') this.host.council.say(how.by === 'actor' ? 'actor' : 'narrator', 'info', msg, undefined, how.by === 'jev' ? 'npc.choose' : 'npc.decide');
+    }
+  }
+
+  /** The neighbour gives one of the thing, if they carry it (`load`): the retried task then has it. */
+  private handOver(id: Id, at: { x: number; y: number }, item: string): void {
+    for (const o of this.host.ecs.query('identity', 'pos')) {
+      const q = this.host.ecs.get(o, 'pos');
+      if (o === id || q.x !== at.x || q.y !== at.y) continue;
+      const theirs = this.host.ecs.get(o, 'load');
+      if (!theirs || !(Number(theirs[item]) > 0)) return;
+      theirs[item] -= 1;
+      if (theirs[item] <= 0) delete theirs[item];
+      const mine = this.host.ecs.get(id, 'load') ?? {};
+      this.host.ecs.set(id, 'load', { ...mine, [item]: (Number(mine[item]) || 0) + 1 });
+      return;
+    }
+  }
+
+}

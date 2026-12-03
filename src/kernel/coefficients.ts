@@ -143,6 +143,9 @@ export const CENSUS: Array<{ compito: string; agente: string; modo: 'diretta' | 
   { compito: 'plot.weave', agente: 'narrator', modo: 'diretta', coefficiente: 'plots' },
   // T245g (ADR-0339): the Narrator writes for the lives of the people, at the knob `lives` (0, Cronaca: only the seed's programs and the kernel's ventures).
   { compito: 'job.program', agente: 'narrator', modo: 'diretta', coefficiente: 'lives', nota: 'una volta per mestiere senza programma, una alla volta (il direttore dei mestieri), al più 40 nella vita di un universo; a 0 solo i programmi del seme' },
+  // T245h (ADR-0341): the forks of the people near a wanderer, at the same knob; at 0 the seed chooses, weighed by the traits.
+  { compito: 'npc.decide', agente: 'narrator', modo: 'diretta', coefficiente: 'lives', nota: "un bivio di un individuo a meno di 10 caselle da un viandante: una scelta fra opzioni chiuse e una battuta; con l'Attore acceso la fa l'Attore; al più uno ogni 20 s e uno per individuo ogni fase a 1, ogni giorno a 0,5" },
+  { compito: 'npc.choose', agente: 'narrator', modo: 'diretta', coefficiente: 'lives', via: 'decide', nota: "il bivio come decisione chiusa di Jev, quando c'è e l'Attore è spento: la scelta senza battuta" },
   { compito: 'venture.plan', agente: 'narrator', modo: 'diretta', coefficiente: 'lives', nota: "un'impresa da una trama ogni tre giorni del mondo al più, e quelle che chiedono il master o un'azione; a 0 solo le imprese delle regole del kernel" },
   { compito: 'text.examine', agente: 'narrator', modo: 'diretta', coefficiente: 'looks', nota: '«Esamina»' },
   { compito: 'text.read', agente: 'narrator', modo: 'diretta', coefficiente: 'looks', nota: '«Leggi»' },
@@ -268,6 +271,16 @@ export const modelGap = (c: number): number => (c <= 0 ? Infinity : Math.round(6
  */
 export const JOBS_FIRST_HOUR = 20;
 
+/**
+ * The forks of an hour (T245h): of the individuals at work in sight (about six, the people near a wanderer), the share of the phases in which a
+ * task of theirs fails (what it needs is missing, the way is shut): an assumption until a run says it (the trades that take or make, the cook,
+ * the smith, the merchant, meet one when the deposit is empty, the others hardly ever). A model chooses at most one every `FORK_GAP` seconds and
+ * one an individual every phase at the knob's 1 (`forkEvery`), the seed the rest.
+ */
+export const FORKS_SEEN = { people: 6, share: 0.3 };
+/** Tokens of an `npc.choose` call: one question with its options (about 300), the state of the individual. */
+const CHOOSE_WEIGHT = { prompt: 500, cached: 0, output: 0 };
+
 // The estimate of an hour of play: what a wanderer usually does in an hour, and what a call usually weighs. They are
 // assumptions, said as such on the screen; the usage log (`kernel.usage`) says what was really spent. The places, the things on their ground,
 // the people and the structures (T488, ADR-0245) are what the walk of the first run of the beta asked for with the reach: its path walked
@@ -348,6 +361,12 @@ export const CALL_TOKENS: Record<string, CallTokens> = {
    */
   'job.program': { prompt: 18500, prefix: 11800, output: 1800, measured: true },
   'venture.plan': { prompt: 13400, prefix: 11800, output: 900, measured: true },
+  /**
+   * T245h, measured on a copy of valmora with real calls on the direct route to Anthropic (`lab/scripts/bivi-npc.ts`, 03/12,
+   * `lab/banco/bivi/misura.md` and `misura-attore.md`): 6 forks played by the Narrator (Haiku 5.5), 6 by the Actor (Sonnet 5.5) from the sheet.
+   * The role, the principles and the bible are the prefix; the persona or the sheet, the character and the options the rest. Tokens of Claude.
+   */
+  'npc.decide': { prompt: 8500, prefix: 7000, output: 100, measured: true },
   'action.judge': { prompt: 8632, prefix: 6179, output: 756, measured: true },
   'text.examine': { prompt: 7380, prefix: 6124, output: 500 },
   'model.sculpt': { prompt: 8997, prefix: 4678, output: 1900, measured: true },
@@ -586,10 +605,15 @@ export function hourlyEstimate(ai: AiConfig, date?: string, opts: { decisions?: 
     add('Guardie sul testo del viandante (Jev, ritenzione zero)', 'diretta', guards, guards * (costOf(JEV_MODEL, GUARD_WEIGHT, date) ?? 0));
   }
   // The lives of the people (T245g): the programs of the trades the first hour (20 at the knob's 1, then almost none: a cost once per universe)
-  // and a venture from a plot every three days of the world, sent back once in three. The choices and the lives (T245h, T245i) come after.
+  // and a venture from a plot every three days of the world, sent back once in three. The lives (T245i) come after.
   const jobs = c.lives > 0 ? JOBS_FIRST_HOUR * c.lives * 1.5 : 0;
   const ventures = c.lives > 0 ? (H.giorni / stretch(3, c.lives)) * 1.3 : 0;
-  add(COEFFICIENT_INFO.lives.nome, 'diretta', jobs + ventures, text(jobs, 'job.program') + text(ventures, 'venture.plan'));
+  // The forks (T245h): the phases of an hour in which an individual in sight meets one, within the rhythm of the knob (a phase at 1, a day at
+  // 0.5) and one every 20 s in all; played by the Actor when on, else the Narrator, else (with Jev) a closed decision.
+  const phases = H.giorni * 4;
+  const forks = c.lives > 0 ? Math.min(FORKS_SEEN.people * phases * FORKS_SEEN.share, FORKS_SEEN.people * phases * Math.min(1, c.lives * c.lives), 3600 / 20) : 0;
+  const forkCost = !actor.on && opts.decisions ? forks * (costOf(JEV_MODEL, CHOOSE_WEIGHT, date) ?? 0) : played(forks, 'npc.decide');
+  add(COEFFICIENT_INFO.lives.nome, 'diretta', jobs + ventures + forks, text(jobs, 'job.program') + text(ventures, 'venture.plan') + forkCost);
   return { righe: rows, chiamate: Math.round(rows.reduce((s, r) => s + r.chiamate, 0)), dollari: rows.reduce((s, r) => s + r.dollari, 0) };
 }
 

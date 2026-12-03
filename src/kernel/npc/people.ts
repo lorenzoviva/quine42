@@ -18,7 +18,7 @@ import { dressInventory } from '../wearing';
 import type { NpcHost, NpcWanderer } from './host';
 import { outfitOf, type Garment, type Outfit } from './outfits';
 import { PLOTS_FILE, readPlots, reviewPlot, writePlots, type Plot } from './plots';
-import { addIndividual, applyRenames, type DeclaredPlace, bondWith, defaultRoutine, freshName, guessGender, readPeople, remember, repairSociety, sheetFingerprint, similarNames, societySummary, type DayPhase, type Individual, type Species } from './society';
+import { addIndividual, applyRenames, type DeclaredPlace, bondWith, defaultRoutine, freshName, guessGender, opinionLines, readPeople, remember, repairSociety, sheetFingerprint, similarNames, societySummary, traitWords, type DayPhase, type Individual, type Species } from './society';
 
 export class People {
   constructor(private readonly host: NpcHost) {}
@@ -64,7 +64,7 @@ export class People {
       // character stays its archetype (the name of its module, no call), and nothing is written: the Narrator of the world makes them later.
       identity = { name: m.name, persona: m.persona, look: '', carrying: [], wearing: [], routine: defaultRoutine('') };
     } else if (known) {
-      identity = { name: known.name, persona: known.persona ?? m.persona, look: known.look ?? '', carrying: known.carries ?? [], wearing: known.wears ?? [], job: known.job, gender: known.gender, age: known.age, family: known.family, routine: known.routine, story: known.story };
+      identity = { name: known.name, persona: known.persona ?? m.persona, look: known.look ?? '', carrying: known.carries ?? [], wearing: known.wears ?? [], job: known.job, gender: known.gender, age: known.age, family: known.family, routine: known.routine, story: known.story, ...(known.traits ? { traits: known.traits } : {}), ...(known.opinions ? { opinions: known.opinions } : {}) };
     } else {
       const specie = this.speciesOf(modId!) ?? 'person';
       // Names already taken (people met, people around): a newcomer's name is unlike all of them,
@@ -110,6 +110,8 @@ export class People {
         name: identity.name, kind: modId!, species: this.speciesOf(modId!) ?? 'person', gender: identity.gender, job: identity.job || m.name, age: identity.age, family: identity.family ?? [], routine: identity.routine ?? defaultRoutine(identity.job ?? ''),
         story: identity.story, place: this.host.chunkAt(this.host.ecs.get(id, 'pos')?.x ?? 0, this.host.ecs.get(id, 'pos')?.y ?? 0)?.place?.name, origin: origin, persona: identity.persona, look: identity.look, carries: identity.carrying,
         ...(identity.wearing.length ? { wears: identity.wearing } : {}),
+        ...(identity.traits ? { traits: identity.traits } : {}),
+        ...(identity.opinions?.length ? { opinions: identity.opinions } : {}),
       };
       // The kernel makes the society coherent: the other side of each relation, what this species can be.
       const next = addIndividual(readPeople(this.host.files()), individual, (t) => this.speciesOf(t));
@@ -177,6 +179,8 @@ export class People {
             bonds: (p.family ?? []).map((f) => `${f.bond} ${f.name}`),
             routine: (p.routine ?? []).map((r) => `${italianName('momenti', r.when)}: ${r.does} (${italianName('dove', r.where)})`).join('; '),
             carries: p.carries ?? [],
+            ...(p.traits ? { traits: traitWords(p.traits) } : {}),
+            ...(p.opinions?.length ? { opinions: opinionLines(p.opinions) } : {}),
           },
           this.host.focusOn([name]),
           chi,

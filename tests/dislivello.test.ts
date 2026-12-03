@@ -161,7 +161,8 @@ describe('a rise of a model, in the kernel', () => {
       expect(m).toBeDefined();
       // Her work this morning: up on the platform (with no stair, in its middle: 3 tiles from any she can stand on), then a while at the bench.
       const work = model === 'platea-scala' ? { x: c + 2.5, y: r + 0.5 } : { x: c + 0.5, y: r + 0.5 };
-      Object.assign(m, { work, tasks: [{ does: 'go', where: 'work' }, { does: 'wait', duration: 30 }] });
+      // No forks (T245h): here the shut way is the plain failure, and the day goes on with the next task.
+      Object.assign(m, { work, tasks: [{ does: 'go', where: 'work' }, { does: 'wait', duration: 30 }], forks: [] });
       k.ecs.set(id, 'work', { phase: m.phase, day: m.day, step: 1 });
       const p = k.ecs.get(id, 'pos');
       let took = 0;

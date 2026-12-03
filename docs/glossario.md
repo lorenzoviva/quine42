@@ -1889,6 +1889,27 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Da non usare**: `ModelDirector` (è dei modelli), `job director` (nei documenti), `coda dei mestieri` per il direttore intero
 - **Fermo**: il compito `job.program`, `origin: "job.program"` nei moduli che scrive.
 
+### Bivio
+- **Inglese**: `JobFork`, `FORK_WHEN`, `FORK_OPTIONS`, `forkTasks`, `seedFork`, `npc.decide`, `npc.choose`, `Forks`
+- **Definizione**: il solo punto in cui due individui con lo stesso programma di mestiere farebbero cose diverse: un compito che fallisce perché manca una cosa, la via è chiusa o il deposito è pieno, se il programma lo elenca. `sys.work` si ferma lì; il kernel sceglie fra opzioni chiuse, ognuna pochi compiti del vocabolario: il seme pesato dai tratti, o vicino a un viandante chi recita l'individuo (l'Attore, il Narratore) o Jev (T245h, ADR-0341).
+- **Dove vive**: `src/kernel/npc/forks.ts`, `src/kernel/npc/jobs.ts`, `universe/modules/sys.work/logic.lua`
+- **Da non usare**: `scelta` (è ciò che si decide al bivio, non il bivio), `crossroad`, `dilemma`
+- **Fermo**: `forks` nei programmi dei mestieri, `job.forks`, `job.spot`, `work.fork`, i valori di `FORK_WHEN` e `FORK_OPTIONS`, i compiti `npc.decide` e `npc.choose`.
+
+### Tratti
+- **Inglese**: `traits`, `TRAITS`, `Trait`, `traitsOf`, `readTraits`, `traitWords`, `TRAIT_WORDS`
+- **Definizione**: il carattere di un individuo su otto assi chiusi da −1 a 1 (coraggio, apertura, avidità, lealtà, fede, collera, curiosità, diffidenza): li scrive il Narratore, un asse non detto viene lieve dal seme; pesano ai bivi e vanno nella scheda (T245h, ADR-0341).
+- **Dove vive**: `src/kernel/npc/society.ts`, `world/people.json`
+- **Da non usare**: `personalità` (per i soli assi: la personalità è anche persona, storia, opinioni), `carattere` nel codice
+- **Fermo**: `traits` in `world/people.json` e gli otto nomi degli assi.
+
+### Opinioni
+- **Inglese**: `opinions`, `Opinion`, `readOpinions`, `opinionLines`, `MAX_OPINIONS`
+- **Definizione**: ciò che un individuo pensa di cose, persone e poteri del suo mondo, al più sei, ognuna con la sua forza (1-3): le scrive il Narratore, le cambierà solo la riflessione; cambiano ciò che fa ai bivi e ciò che dice dalla scheda (T245h, ADR-0341).
+- **Dove vive**: `src/kernel/npc/society.ts`, `world/people.json`
+- **Da non usare**: `idee` (nel codice), `convinzioni` (nel codice)
+- **Fermo**: `opinions` in `world/people.json`, coi campi `about`, `text`, `strength`.
+
 ### Altro nome di un mestiere
 - **Inglese**: `JobAlias`, `readJobAlias`, `same_as`
 - **Definizione**: un mestiere che il Narratore dice essere un programma che c'è già sotto un'altra parola («bracciantessa» è il contadino): sta in un modulo `data` suo, `jobs: [{ id, names, same_as }]`, e le sue parole si aggiungono ai `names` di quel programma senza toccarne il modulo (T245g, ADR-0339).

@@ -983,6 +983,20 @@ Trovato spostando e lasciato com'era (T327 non cambia comportamento): gli incont
 | Costi stimati (4.1-4.2) | Misurati su valmora (`lab/banco/mestieri-narratore/misura.md`): `job.program` 18 500 token d'ingresso (11 800 dalla cache), 1 800 di risposta, 0,0017 $ su Haiku 5.5; `venture.plan` 13 400 e 900, 0,0014 $. Il prompt pesa più del previsto per l'elenco degli oggetti del registro |
 | I materiali «dal posto dove si trova» | Un materiale di un piano dev'essere un oggetto che **un mestiere del mondo porta** (raccoglie o produce): altrimenti l'impresa aspetterebbe per sempre |
 
+### 10.7 Com'è stato fatto T245h (ADR-0341): ciò che è cambiato rispetto al progetto
+
+| Il progetto diceva | È stato fatto |
+|---|---|
+| `quando` da un elenco: `manca:<oggetto>`, `bloccato`, `pioggia`, `notte`, `chiesto:<cosa>`, `lite`, `impresa:ferma`, `impresa:finita` | Solo ciò che alza oggi un compito che fallisce: `missing` (e `missing:<oggetto>`), `blocked`, `full` (`FORK_WHEN`); gli altri aspettano chi li alzi (il calendario, il viandante: T245i e dopo) |
+| Le opzioni `compra`, `chiedi:vicino`, `chiedi:viandante`, `aspetta`, `ripara`, `continua`, `rinuncia`, `va_a_casa`, `aiuta`, `ignora` | Inglesi (ADR-0153): `buy`, `ask_neighbour`, `ask_wanderer`, `wait`, `continue`, `give_up`, `go_home`, e `pray`; `ripara`, `aiuta`, `ignora` no (nessun bivio di oggi le vuole). Restano solo quelle fattibili lì |
+| I bivi li dichiara il programma | Anche; un programma che non li dice ha quelli del kernel (`DEFAULT_FORKS`), così i mestieri di prima e quelli del Narratore li hanno; il Narratore non li scrive ancora in `job.program` |
+| Un'opzione fuori elenco vale `aspetta` | Vale la scelta del seme: il pavimento delle decisioni chiuse è la regola (ADR-0157) |
+| L'Attore o il Narratore scelgono | Anche Jev, con l'Attore spento e Jev presente: `npc.choose`, una decisione chiusa del censimento, il seme come regola, la battuta del kernel |
+| Al più `stretch(1, vite)` bivi al giorno per individuo (e «uno per fase a 1, uno al giorno a 0,5») | `forkEvery(lives)` = un quarto di giorno / `lives²`: una fase a 1, un giorno a 0,5, sei giorni a 0,2; uno ogni 20 s in tutto; al più 2 bivi a fase per individuo, poi la giornata va avanti come prima |
+| `npc/decisions.ts` | `npc/forks.ts` (`ai/decisions.ts` è già il nome dello strato di Jev) |
+| Tratti neutri «dal seme» per gli individui vecchi | `traitsOf`: ogni asse non detto da −0,3 a 0,3, dal seme e dal nome; nell'impronta della scheda solo quando ci sono, così le schede di prima non si riscrivono |
+| Costi stimati (4.2): ≈ 36 `npc.decide` l'ora a 0,5, 144 a 1, 0,35 ¢ l'uno | Misurati su valmora (`lab/banco/bivi/`): 0,08 ¢ l'uno col Narratore su Haiku 5.5, 1,3 ¢ con l'Attore su Sonnet 5.5 (0,4 ¢ con la cache); la stima dell'ora ne conta ~43 a 1 (`FORKS_SEEN`: un bivio in un terzo delle fasi degli individui in vista, un'ipotesi) |
+
 ## Sicurezza
 
 Nessuna superficie nuova nasce da questo documento. Ne nascerebbero, con i task, queste, ciascuna con la sua voce nel registro al momento:
