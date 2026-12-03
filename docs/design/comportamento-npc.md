@@ -997,6 +997,22 @@ Trovato spostando e lasciato com'era (T327 non cambia comportamento): gli incont
 | Tratti neutri «dal seme» per gli individui vecchi | `traitsOf`: ogni asse non detto da −0,3 a 0,3, dal seme e dal nome; nell'impronta della scheda solo quando ci sono, così le schede di prima non si riscrivono |
 | Costi stimati (4.2): ≈ 36 `npc.decide` l'ora a 0,5, 144 a 1, 0,35 ¢ l'uno | Misurati su valmora (`lab/banco/bivi/`): 0,08 ¢ l'uno col Narratore su Haiku 5.5, 1,3 ¢ con l'Attore su Sonnet 5.5 (0,4 ¢ con la cache); la stima dell'ora ne conta ~43 a 1 (`FORKS_SEEN`: un bivio in un terzo delle fasi degli individui in vista, un'ipotesi) |
 
+### 10.8 Com'è stato fatto T245i (ADR-0343): ciò che è cambiato rispetto al progetto
+
+| Il progetto diceva | È stato fatto |
+|---|---|
+| `npc.reflect` e `npc.life` in `npc/life.ts`, il calendario nel `tick()` della facciata | I dati e le regole pure in `npc/life.ts` (`calendarDay`, `applyLifeEvent`, `settleReflection`, vicini e colleghi), il comportamento in `npc/lifetimes.ts` (`Lifetimes`, nel `tick` della facciata); la cronaca in `npc/society.ts` accanto agli altri campi dell'individuo |
+| `cronaca`, `tratti`, `opinioni` | Nomi inglesi (ADR-0153): `chronicle` `{day, text, weight}`, `reflected`, `died`, `livesWith`; lo stato del calendario in un file suo, `world/life.json`, scritto solo dal kernel |
+| Gli eventi al cambio di fase | Al cambio del **giorno** del mondo, uno al più in tutto l'universo; `Kernel.ageWorld` per la console e i banchi |
+| Due fidanzati da 30 giorni si sposano; una coppia sposata da 60 giorni ha un figlio | Così, e i fidanzamenti nascono dal calendario (due adulti liberi dello stesso luogo, una coppia estratta al giorno), un figlio ogni 60 giorni al più 3; il neonato è **atteso** nel luogo della madre come un dichiarato (`declared.why`) |
+| Una festa come impresa di un giorno; una famiglia senza casa → una casa comune | Non fatte: le imprese vogliono un lotto (ADR-0147). Il trasloco è `livesWith` (la casa e il letto dello sposo) o, fra due luoghi, l'attesa nell'altro |
+| Un individuo senza lavoro e un mestiere richiesto cambia mestiere | Senza lavoro per le parole (`JOBLESS`) o giovane con un mestiere che nessun programma sa fare; il mestiere è uno che qualcuno del mondo fa, con la sua parola, prima i ruoli delle imprese aperte del luogo. Un adulto col suo mestiere lo tiene: a Cronaca i mestieri del mondo non diventano quelli del seme |
+| Un anziano ha una probabilità al giorno di morire nel letto: una tomba, un ricordo di peso 3, una trama possibile | La probabilità (circa una ogni 500 giorni), il ricordo di peso 3 per la famiglia, `died` e l'origine presa; niente tomba e niente trama (per dopo); mai a chi è in una trama aperta |
+| Chi lavora insieme tre settimane diventa `collega`, poi amico o rivale | I colleghi sono derivati (lo stesso mestiere nello stesso luogo, o la stessa impresa); dopo tre settimane un'amicizia o una rivalità dai tratti, un legame nuovo al mese a testa |
+| Vicini e colleghi come archi del grafo | `abita` c'era; l'arco `collega` è nuovo (lo stesso mestiere nello stesso luogo; le imprese non sono una fonte del grafo) |
+| La riflessione: una riga alla storia, ±1 a un'opinione, una in più, la più debole via, tratti di 0,1 | Il Narratore riscrive la storia intera (al più 400 caratteri) e dice tutte le opinioni; il kernel tiene i limiti (`settleReflection`); una storia con un legame che il registro non ha torna una volta (`bondClaims`); solo chi ha il corpo nel mondo caricato riflette, mai un animale |
+| Costi stimati (4.2): `npc.reflect` 20 l'ora a 0,5 e 40 a 1, `npc.life` 3 e 6 | Misurati su valmora invecchiata di 90 giorni (`lab/banco/vite/misura.md`): `npc.life` 12 300 token d'ingresso (12 000 dal prefisso), 215 di risposta, 0,04 ¢; `npc.reflect` 13 550 e 630, 0,09 ¢ (Haiku 5.5). La stima dell'ora conta 20 individui la cui cronaca cresce e un evento ogni due giorni (`LIVES_SEEN`, ipotesi) |
+
 ## Sicurezza
 
 Nessuna superficie nuova nasce da questo documento. Ne nascerebbero, con i task, queste, ciascuna con la sua voce nel registro al momento:

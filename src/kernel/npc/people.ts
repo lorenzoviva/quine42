@@ -18,7 +18,7 @@ import { dressInventory } from '../wearing';
 import type { NpcHost, NpcWanderer } from './host';
 import { outfitOf, type Garment, type Outfit } from './outfits';
 import { PLOTS_FILE, readPlots, reviewPlot, writePlots, type Plot } from './plots';
-import { addIndividual, applyRenames, type DeclaredPlace, bondWith, defaultRoutine, freshName, guessGender, opinionLines, readPeople, remember, repairSociety, sheetFingerprint, similarNames, societySummary, traitWords, type DayPhase, type Individual, type Species } from './society';
+import { addChronicle, addIndividual, alive, applyRenames, type DeclaredPlace, bondWith, defaultRoutine, freshName, guessGender, opinionLines, readPeople, remember, repairSociety, sheetFingerprint, similarNames, societySummary, traitWords, type DayPhase, type Individual, type People as Registry, type Species } from './society';
 
 export class People {
   constructor(private readonly host: NpcHost) {}
@@ -64,7 +64,7 @@ export class People {
       // character stays its archetype (the name of its module, no call), and nothing is written: the Narrator of the world makes them later.
       identity = { name: m.name, persona: m.persona, look: '', carrying: [], wearing: [], routine: defaultRoutine('') };
     } else if (known) {
-      identity = { name: known.name, persona: known.persona ?? m.persona, look: known.look ?? '', carrying: known.carries ?? [], wearing: known.wears ?? [], job: known.job, gender: known.gender, age: known.age, family: known.family, routine: known.routine, story: known.story, ...(known.traits ? { traits: known.traits } : {}), ...(known.opinions ? { opinions: known.opinions } : {}) };
+      identity = { name: known.name, persona: known.persona ?? m.persona, look: known.look ?? '', carrying: known.carries ?? [], wearing: known.wears ?? [], job: known.job, gender: known.gender, age: known.age, family: known.family, routine: known.routine, story: known.story, ...(known.traits ? { traits: known.traits } : {}), ...(known.opinions ? { opinions: known.opinions } : {}), ...(known.livesWith ? { livesWith: known.livesWith } : {}) };
     } else {
       const specie = this.speciesOf(modId!) ?? 'person';
       // Names already taken (people met, people around): a newcomer's name is unlike all of them,
@@ -349,6 +349,47 @@ export class People {
   rememberAbout(name: string, testo: string, con?: string, peso = 1, viandante?: string): void {
     if (!testo.trim()) return;
     this.updateIndividual(name, (p) => (p.memories = remember(p.memories, { when: this.when(), text: testo.slice(0, 200), ...(con ? { with: con } : {}), ...(viandante ? { wanderer: viandante } : {}), weight: Math.max(1, Math.min(3, peso)) })));
+  }
+
+  /**
+   * A line of an individual's chronicle (T245i, ADR-0343): what they did today, in the world's words and without the subject, written by the
+   * kernel with no call. Nothing for someone the registry does not know or who is dead.
+   */
+  chronicle(name: string, text: string, weight = 1): void {
+    if (!text.trim() || !this.individualOf(name) || !alive(this.individualOf(name)!)) return;
+    this.updateIndividual(name, (p) => (p.chronicle = addChronicle(p.chronicle, { day: this.host.day(), text, weight })));
+  }
+
+  /** The registry written whole (T245i: a day of the calendar), read by the world at once; committed with the next commit. */
+  writeRegistry(next: Registry): void {
+    this.host.write('world/people.json', JSON.stringify(next, null, 2) + '\n');
+    this.host.keepFile('world/people.json');
+  }
+
+  /**
+   * The bodies of the loaded world take what the registry says of them now (T245i): bonds, trade and day, whose home they share. Who the
+   * registry says is dead leaves the world (their origin is taken: the place no longer makes them).
+   */
+  syncBodies(): void {
+    const people = readPeople(this.host.files()).people;
+    for (const id of this.host.ecs.query('identity')) {
+      const identity: Identity = this.host.ecs.get(id, 'identity');
+      const p = people.find((x) => x.name === identity.name);
+      if (!p) continue;
+      if (!alive(p)) {
+        const origin = this.host.ecs.get(id, 'origin')?.key;
+        if (origin) this.host.consumed.add(origin);
+        this.host.ecs.destroy(id);
+        continue;
+      }
+      identity.family = p.family;
+      if (p.job && p.job !== identity.job) {
+        identity.job = p.job;
+        identity.routine = p.routine;
+      }
+      if (p.livesWith) identity.livesWith = p.livesWith;
+      else delete identity.livesWith;
+    }
   }
 
   /** A memory of the wanderer acting now: only they hear of it again (T34). */

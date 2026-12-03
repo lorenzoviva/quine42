@@ -51,6 +51,8 @@ export class Places {
     const ch = (key ? this.host.chunks.get(key) : undefined) ?? this.host.chunkAt(p.x, p.y);
     if (!ch || ch.stage !== 'planned') return undefined;
     const h = hashStr(identity.name);
+    // Home and bed are those of whom they live with (T245i: a spouse who moved in).
+    const hh = identity.livesWith ? hashStr(identity.livesWith) : h;
     const tile = (i: number) => ({ x: ch.cx * S + (i % S) + 0.5, y: ch.cy * S + Math.floor(i / S) + 0.5 });
     const free = (i: number) => !this.host.palette[ch.tiles[i]]?.solid;
     const around = (i: number, pred: (t: TerrainDef | undefined) => boolean) => [i - 1, i + 1, i - S, i + S].some((n) => n >= 0 && n < S * S && pred(this.host.palette[ch.tiles[n]]));
@@ -67,7 +69,7 @@ export class Places {
         return !!m && /letto|giaciglio|branda|pagliericcio|amaca/i.test(`${m.name} ${(m.tags ?? []).join(' ')}`) && this.host.chunkAt(ep.x, ep.y) === ch;
       });
       if (beds.length) {
-        const bp = this.host.ecs.get(beds[h % beds.length], 'pos');
+        const bp = this.host.ecs.get(beds[hh % beds.length], 'pos');
         return { x: bp.x + 0.6, y: bp.y };
       }
     }
@@ -87,13 +89,15 @@ export class Places {
     if (where === 'home' || activity === 'sleep' || activity === 'pray' || (where === 'work' && /fabbr|forn|oste|locand|bottega|mercant|sart|panett|cuoc|tessit|speziale|scriv|mago|monac/i.test(identity.job ?? ''))) {
       const bs = ch.lots.filter((b) => b.floor.some(free));
       if (bs.length) {
-        const b = bs[(h + (where === 'work' ? 1 : 0)) % bs.length];
+        // The lot of the work is the next one; home is the lot of whom they live with (the same as before when they live alone).
+        const k = where !== 'work' && identity.livesWith ? hh + 1 : h;
+        const b = bs[(where === 'work' ? h + 1 : hh) % bs.length];
         // Home is the floor of the house's model, inside its walls (its lot, until the model is ready).
         const sid = this.host.ecs.query('structure', 'origin').find((e) => this.host.ecs.get(e, 'origin').key === `${ch.key}#s${ch.lots.indexOf(b)}`);
         const inside = sid !== undefined ? this.host.interiorPoints(sid) : [];
-        if (inside.length) return inside[h % inside.length];
+        if (inside.length) return inside[k % inside.length];
         const floor = b.floor.filter(free);
-        return tile(floor[h % floor.length]);
+        return tile(floor[k % floor.length]);
       }
     }
     if (where === 'square') {

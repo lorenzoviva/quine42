@@ -8,7 +8,7 @@
 
 import { internalFields, internalName, italianName } from './internalNames';
 import type { FileMap, Manifest } from './types';
-import { readPeople, readPlots, relationProblem, relationsAgree, similarNames, type Individual, type Species } from './npc/model';
+import { colleaguesOf, readPeople, readPlots, relationProblem, relationsAgree, similarNames, type Individual, type Species } from './npc/model';
 import { readAtlas, regionAt } from './atlas';
 import { normName } from './content';
 import { hashStr, hex } from './rng';
@@ -17,7 +17,7 @@ import { bondWith, playerFile, readWandererState, SOLO, STATE_FILE, wandererOf, 
 export const GRAPH_FILE = 'world/graph.json';
 export const GRAPH_SCHEMA = 1;
 /** The version of the builder: raise it when the graph is built differently, so the files are rewritten. */
-export const GRAPH_BUILD = 5;
+export const GRAPH_BUILD = 6;
 
 export type NodeType = 'individual' | 'kind' | 'chunk' | 'region' | 'environment' | 'structure' | 'plot' | 'item' | 'recipe' | 'rune' | 'spell' | 'rule' | 'fact';
 
@@ -26,6 +26,7 @@ export type EdgeType =
   | 'e_un' // individual → kind
   | 'abita' // individual → chunk
   | 'lavora' // individual → chunk
+  | 'collega' // individual → individual (T245i: the same trade in the same place; derived, never written)
   | 'porta' // individual → item (what the wanderer carries)
   | 'coinvolge' // plot → individual
   | 'tappa' // plot → chunk
@@ -74,6 +75,7 @@ export const EDGE_NAME: Record<EdgeType, string> = {
   e_un: 'è un',
   abita: 'abita a',
   lavora: 'lavora a',
+  collega: 'collega di',
   porta: 'porta',
   coinvolge: 'coinvolge',
   tappa: 'tappa a',
@@ -327,8 +329,8 @@ export class WorldGraph {
     return [...seen].map((x) => this.nodes.get(x)!).filter(Boolean);
   }
 
-  /** One line describing a node with its edges, in Italian, for an agent. */
-  describe(id: string): string {
+  /** One line describing a node with its edges, in Italian, for an agent; its colleagues (T245i) only when asked (`colleagues`). */
+  describe(id: string, colleagues = true): string {
     const n = this.nodes.get(id);
     if (!n) return '';
     const name = (x: string) => this.nodes.get(x)?.label ?? x;
@@ -341,6 +343,7 @@ export class WorldGraph {
         case 'e_un': break;
         case 'abita': parts.push(`abita a ${t}`); break;
         case 'lavora': parts.push(`lavora a ${t}`); break;
+        case 'collega': if (colleagues) parts.push(`collega di ${t}`); break;
         case 'porta': parts.push(`porta ${t}`); break;
         case 'coinvolge': parts.push(`coinvolge ${t}`); break;
         case 'tappa': parts.push(`tappa a ${t} (giorno ${l.giorno}, ${italianName('momenti', String(l.momento))}, ${name(String(l.chi))})`); break;
@@ -354,6 +357,8 @@ export class WorldGraph {
         case 'cita': break;
       }
     }
+    // A colleague is one both ways: the edge goes from the first name to the second.
+    if (colleagues) for (const l of this.in.get(id) ?? []) if (l.relation === 'collega') parts.push(`collega di ${name(l.source)}`);
     if (n.tipo === 'chunk' && Array.isArray(n.strata) && n.strata.length) parts.push(`sotto ${(n.strata as string[]).join(', ')}`);
     const merged = new Map<string, string[]>();
     for (const p of parts) {
@@ -385,11 +390,13 @@ export class WorldGraph {
     for (const id of ids) push(id);
     const first = ids.flatMap((id) => this.neighbors(id, 1));
     for (const n of first) push(n.id);
-    for (const n of first) if (!HUBS.has(n.tipo) && !n.viandante) for (const m of this.neighbors(n.id, 1)) if (m.tipo !== 'fact') push(m.id);
+    // The colleagues (T245i) of whom is asked, not those of their neighbours: a brother's colleague has nothing to do with it.
+    const further = (Object.keys(EDGE_NAME) as EdgeType[]).filter((r) => r !== 'collega');
+    for (const n of first) if (!HUBS.has(n.tipo) && !n.viandante) for (const m of this.neighbors(n.id, 1, further)) if (m.tipo !== 'fact') push(m.id);
     const lines: string[] = [];
     let used = 0;
     for (const id of order) {
-      const line = this.describe(id);
+      const line = this.describe(id, ids.includes(id));
       if (!line) continue;
       if (used + line.length + 1 > budget && lines.length) break;
       lines.push(line);
@@ -464,7 +471,7 @@ const HUBS = new Set<NodeType>(['kind', 'region', 'environment', 'item', 'rune']
 const LEAVES = new Set<NodeType>(['item', 'kind', 'environment', 'structure', 'rune', 'recipe']);
 
 const DESCRIBE: Partial<Record<NodeType, (n: GraphNode) => string>> = {
-  individual: (n) => (n.viandante ? 'il viandante' : `${n.label}${n.atteso ? ' (se ne parla, ma nessuno l’ha incontrata)' : ''}${n.specie === 'animal' ? `, animale${n.genere ? ` ${italianName('specie', String(n.genere))}` : ''}` : n.genere === 'female' ? ', donna' : n.genere === 'male' ? ', uomo' : ''}${n.mestiere ? `, ${n.mestiere}` : ''}`),
+  individual: (n) => (n.viandante ? 'il viandante' : `${n.label}${n.atteso ? ' (se ne parla, ma nessuno l’ha incontrata)' : ''}${n.specie === 'animal' ? `, animale${n.genere ? ` ${italianName('specie', String(n.genere))}` : ''}` : n.genere === 'female' ? ', donna' : n.genere === 'male' ? ', uomo' : ''}${n.mestiere ? `, ${n.mestiere}` : ''}${typeof n.morto === 'number' ? ` (morto il giorno ${n.morto + 1})` : ''}`),
   chunk: (n) => `${n.label} (luogo${typeof n.cx === 'number' ? ` ${n.cx},${n.cy}` : ''})`,
   region: (n) => `${n.label} (regione)${n.descrizione ? `: ${n.descrizione}` : ''}`,
   plot: (n) => `trama «${n.label}»${n.stato === 'closed' ? ' (chiusa)' : ''}: ${n.mistero ?? ''}`,
@@ -591,7 +598,7 @@ export function buildGraph(files: FileMap, chunks: GraphChunk[] = [], speciesOf:
   const individualByName = new Map<string, string>();
   const PF = 'world/people.json';
   for (const p of people.people) {
-    const id = g.add('individual', p.name, p.name, PF, { specie: p.species ?? speciesOf(p.kind), genere: p.gender, tipo_modulo: p.kind, mestiere: p.job, eta: p.age, luogo: p.place, legame_viandante: bondWith(p, SOLO), ...(p.declared ? { dichiarato: true, ...(p.origin ? {} : { atteso: true }) } : {}) });
+    const id = g.add('individual', p.name, p.name, PF, { specie: p.species ?? speciesOf(p.kind), genere: p.gender, tipo_modulo: p.kind, mestiere: p.job, eta: p.age, luogo: p.place, legame_viandante: bondWith(p, SOLO), ...(p.declared ? { ...(p.declared.why ? {} : { dichiarato: true }), ...(p.origin ? {} : { atteso: true }) } : {}), ...(p.died !== undefined ? { morto: p.died } : {}) });
     individualByName.set(p.name, id);
   }
   // Someone named and not met is of the species of who named them (as the repair of the society assumes).
@@ -618,6 +625,8 @@ export function buildGraph(files: FileMap, chunks: GraphChunk[] = [], speciesOf:
       if (where.has('home') || !where.size) g.link(id, home, 'abita', PF);
       if (where.has('work')) g.link(id, home, 'lavora', PF);
     }
+    // The colleagues (T245i): who does the same trade in the same place, one edge a pair. The neighbours are those who live in the same place.
+    for (const q of colleaguesOf(people.people, p.name)) if (p.name < q && individualByName.has(q)) g.link(id, individualByName.get(q)!, 'collega', PF);
   }
   for (const a of people.expected) {
     const id = individualByName.get(a.name)!;

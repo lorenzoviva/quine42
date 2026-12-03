@@ -101,6 +101,8 @@ export class Forks {
   private lastFor = new Map<string, number>();
   /** The forks being chosen: the key of the fork. */
   private pending = new Set<string>();
+  /** The day each individual last had a line of chronicle from a fork (T245i): one a day. */
+  private chronicled = new Map<string, number>();
   /** How many forks were chosen, and by whom: for the tests and the bench. */
   readonly counts = { seed: 0, model: 0, decision: 0 };
 
@@ -275,6 +277,11 @@ export class Forks {
     if (seen && how.say && o !== 'ask_wanderer' && o !== 'ask_neighbour') this.host.speak(id, how.say);
     if (how.who) {
       const msg = `${how.who} al bivio (${itemName ? `manca ${itemName}` : h.reason}): ${optionMeaning(o, itemName)}${how.say ? ` — «${how.say}»` : ''}`;
+      // A line of their chronicle (T245i), one a day from the forks: what they did when the work did not go.
+      if (this.chronicled.get(how.who) !== job.day) {
+        this.chronicled.set(how.who, job.day);
+        this.people.chronicle(how.who, `${itemName ? `senza ${itemName}` : 'col lavoro fermo'}, ${optionMeaning(o, itemName)}`);
+      }
       this.host.log('lavoro', msg);
       if (how.by !== 'seed') this.host.council.say(how.by === 'actor' ? 'actor' : 'narrator', 'info', msg, undefined, how.by === 'jev' ? 'npc.choose' : 'npc.decide');
     }

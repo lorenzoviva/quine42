@@ -98,7 +98,58 @@ export interface Individual {
   traits?: Traits;
   /** What they think, at most six (T245h): of their world, never of ours; only a reflection changes them (T245i). */
   opinions?: Opinion[];
+  /**
+   * What they did, a line a time, written by the kernel with no call (T245i, ADR-0343): the events of their life, a fork, a venture done. At most
+   * `CHRONICLE_MAX`; a reflection (`npc.reflect`) folds the old lines into the story, else the lightest of the old ones goes.
+   */
+  chronicle?: ChronicleLine[];
+  /** The day of their last reflection (T245i): the lines after it are the new ones. */
+  reflected?: number;
+  /** The day they died (T245i): the registry keeps them (who remembers them, their bonds), the world no longer makes them. */
+  died?: number;
+  /** Whose home they share (T245i): a spouse who moved in with the other; home and bed are that one's. */
+  livesWith?: string;
 }
+
+/** A line of a chronicle (T245i): the day of the world, what they did (in the world's words, without the subject), how much it mattered (1-3). */
+export interface ChronicleLine {
+  day: number;
+  text: string;
+  weight?: number;
+}
+/** The lines a chronicle keeps (the design's 24): its cost does not grow with the story. */
+export const CHRONICLE_MAX = 24;
+
+/** A chronicle as the data say it: lines with a day and a text, a weight of 1-3, at most `CHRONICLE_MAX`. */
+export function readChronicle(raw: unknown): ChronicleLine[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const out = raw
+    .filter((l): l is Record<string, unknown> => !!l && typeof l === 'object')
+    .map((l) => ({ day: Math.max(0, Math.floor(Number(l.day) || 0)), text: String(l.text ?? '').trim().slice(0, 160), weight: Math.max(1, Math.min(3, Math.round(Number(l.weight) || 1))) }))
+    .filter((l) => l.text)
+    .slice(-CHRONICLE_MAX);
+  return out.length ? out : undefined;
+}
+
+/** A line more in a chronicle: past the ceiling the lightest of the oldest goes (the last eight stay whatever they weigh). */
+export function addChronicle(list: ChronicleLine[] | undefined, line: ChronicleLine): ChronicleLine[] {
+  const all = [...(list ?? []), { day: line.day, text: line.text.slice(0, 160), weight: Math.max(1, Math.min(3, line.weight ?? 1)) }];
+  while (all.length > CHRONICLE_MAX) {
+    const old = all.length - 8;
+    let drop = 0;
+    for (let i = 1; i < old; i++) if ((all[i].weight ?? 1) < (all[drop].weight ?? 1)) drop = i;
+    all.splice(drop, 1);
+  }
+  return all;
+}
+
+/** The lines of a chronicle after the last reflection. */
+export function newLines(p: Pick<Individual, 'chronicle' | 'reflected'>): ChronicleLine[] {
+  return (p.chronicle ?? []).filter((l) => p.reflected === undefined || l.day > p.reflected);
+}
+
+/** Alive (T245i): the registry keeps the dead, the world does not. */
+export const alive = (p: Pick<Individual, 'died'>): boolean => p.died === undefined;
 
 /** The axes of a character (T245h, ADR-0341): what weighs on the choices at a fork, and what the sheet says of them. */
 export const TRAITS = ['courage', 'openness', 'greed', 'loyalty', 'faith', 'temper', 'curiosity', 'distrust'] as const;
@@ -184,6 +235,8 @@ export interface DeclaredPlace {
   place: string;
   at?: [number, number];
   region?: string;
+  /** Awaited not because the master said so but by the calendar (T245i): a newborn, or who moved in with a spouse of another place. */
+  why?: 'birth' | 'move';
 }
 
 /** The individuals the master declared who are still awaited (T376): no entity of a place is theirs yet. */
@@ -245,13 +298,18 @@ export function readPeople(files: FileMap): People {
   }
 }
 
-/** Traits and opinions as they read (T245h): a hand-written file may say anything; what is not one of them goes. */
+/** Traits and opinions as they read (T245h), and the fields of the long lives (T245i): a hand-written file may say anything; what is not one of them goes. */
 function withCharacter(p: Individual): Individual {
-  if (p.traits === undefined && p.opinions === undefined) return p;
-  const { traits: t, opinions: o, ...rest } = p;
+  if (p.traits === undefined && p.opinions === undefined && p.chronicle === undefined && p.reflected === undefined && p.died === undefined && p.livesWith === undefined) return p;
+  const { traits: t, opinions: o, chronicle: c, reflected: r, died: d, livesWith: w, ...rest } = p;
   const traits = readTraits(t);
   const opinions = readOpinions(o);
-  return { ...rest, ...(traits ? { traits } : {}), ...(opinions ? { opinions } : {}) };
+  const chronicle = readChronicle(c);
+  const day = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.floor(v) : undefined);
+  const reflected = day(r);
+  const died = day(d);
+  const livesWith = typeof w === 'string' && w.trim() ? w.trim().slice(0, 60) : undefined;
+  return { ...rest, ...(traits ? { traits } : {}), ...(opinions ? { opinions } : {}), ...(chronicle ? { chronicle } : {}), ...(reflected !== undefined ? { reflected } : {}), ...(died !== undefined ? { died } : {}), ...(livesWith ? { livesWith } : {}) };
 }
 
 /** A registry written before T34 speaks of «Viandante»: that is the wanderer `io`. */
