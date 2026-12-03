@@ -62,9 +62,17 @@ avanti nei fermi, i passi che arrivano dopo il timer come dal canale):
 
 ## Conseguenze
 
-- Misure dopo (stesso banco, stesse copie): vedi l'esito di T658 e `docs/architettura/multigiocatore.md`. Il primo avvio aspetta ancora il
-  blocco (50 s di programma, ma in un altro processo): fino ad allora il blocco ferma col raggio; le forme brevi chieste intanto aspettano
-  un suo passo (fino a 5 s), non lui. Il costo dei sistemi per tick resta (sidera 21 ms di mediana, più dei 16,7 di un tick).
+- Misure (stesso banco, stesse copie, cammino nel centro con soste di 8 s):
+
+  | universo | prima | dopo, prima apertura | dopo, riapertura |
+  |---|---|---|---|
+  | neapolis | 28 fermi in 120 s (1,0-5,0 s), 44 correzioni fino a 22 caselle, 2 spostamenti da fermo (14,5 caselle), un tick di 0,9 s | 1 fermo in 200 s (la via di 0,9 s, misurata prima delle vie a passi; dopo, nessuna ricerca sopra 50 ms in un tick), 1 correzione | 0 fermi in 120 s, 0 correzioni |
+  | orichalcum | un fermo ogni 2-3 s (1,9-4,3 s), correzioni fino a 20,6 caselle, 1 spostamento da fermo (5 caselle) | 0 fermi in 200 s, 1 correzione; il blocco arriva in 61 s, letto in 45 ms | 0 fermi in 120 s, 1 correzione |
+  | sidera | 14 fermi in 120 s (1,0-1,9 s), tick 21 ms di mediana | 1 fermo all'avvio (1,1 s), 1 correzione, tick 19 ms di mediana | — |
+
+  Il primo avvio aspetta ancora il blocco (50-60 s di programma, ma in un altro processo): fino ad allora il blocco ferma col raggio; le
+  forme brevi chieste intanto aspettano un suo passo (fino a 5 s), non lui. Il costo dei sistemi per tick resta: in sidera 19 ms di mediana
+  (`sys.physics` 13 ms), più dei 16,7 di un tick, e il mondo resta in pari solo col credito dei fermi.
 - Un mondo acceso sono due processi, ognuno col suo limite di memoria (`QUINE_MONDO_MEMORIA`, 1024 MB): chi ospita conta il doppio per
   `QUINE_MONDI_MASSIMI`. La cartella `.forms/` non va nel backup (`docker-compose.yml` la esclude): si rifà.
 - Il kernel sale a 0.13.24 (`FormResult.ground` facoltativo, le vie a passi; nessun formato degli universi cambia: `.forms/` è fuori).
