@@ -60,6 +60,18 @@ ne dice l'ora (`programs`, `overHour`, `noteProgram`: le case comuni, i modelli 
 un'altra taglia non contano), e una struttura oltre aspetta col generico della sua classe. Con più viandanti il tetto è del mondo. La generazione
 differita (`ai.name` `differita`) non ha il tetto. La misura: i semi delle strutture di quattro universi (`lab/scripts/semi-strutture.ts`), il
 cammino prima e dopo (`lab/scripts/sessione-cammino.ts --nuove --tetto`), in `lab/banco/run-1/consumi.md` § 6.
+**La direzione: l'IA scrive la libreria, il kernel compone il mondo** (ADR-0342, T659): decisa dall'autore il 2/12, non ancora nel codice. Oggi
+vale ciò che questa pagina dice: un luogo nuovo è una chiamata al Cartografo in raggio, e quando i modelli del mondo non ci sono (senza chiave o
+`?offline`, un universo che si legge soltanto, chi paga senza crediti, la parte che una manopola non lascia passare) risponde `MockAiModels`, che
+scrive Valmora: fuori da Valmora il luogo resta bozza e il personaggio archetipo solo quando i modelli del kernel sono locali (ADR-0222), non per
+la parte razionata. La direzione: alla Genesi e nell'**arricchimento** (in sottofondo, quando c'è chi paga, entro un tetto orario, le promesse
+per prime) il Concilio scrive solo voci della **libreria del mondo**, coi loro tag e pesi, e le riserve dei nomi e degli individui; il piano di
+ogni luogo lo compone il kernel dalla libreria col seme del luogo, uguale online e offline, scegliendo fra ciò che c'è per intero; dove manca un
+nome, un individuo o una scelta degli interni scritti dall'IA quel dettaglio non si genera; senza il Concilio mancano solo le richieste dirette
+e le conversazioni, e i modelli locali non rispondono più dentro un mondo che gioca. Lo studio con le misure su quattro universi, una proposta
+per ogni punto aperto (nomi, interni, promesse e sostituzione, individui, pesi, ciò che si spegne) e la catena dei task:
+[`docs/design/mondo-dalla-libreria.md`](../design/mondo-dalla-libreria.md); le scelte dell'autore: `docs/pipeline/domande/T659.md`; la misura di
+una libreria sul disco: `lab/scripts/libreria-mondo.ts` (il «prima» in `lab/banco/libreria-mondo/`).
 **Fucina**: concetto (tipo, contesto, aspetto, comandi, azioni, contenitore, cose portate, persona,
 unicità) → fisica → codice → Arbitro → validatore → commit → bibbia; il modello (`appearance.model` suo, con la `classe`) lo scrive poi lo Scultore; gli oggetti dei pacchetti
 hanno una forma comune (`forma-…`, un programma per forma, ricolorato), i terreni con cose sopra un modello loro. Una cosa della Fucina non è mai della classe `structure`, l'edificio in cui si entra coi suoi piani, che è dei lotti del Cartografo (T515, ADR-0264): lo schema del concetto non la offre (`FORGE_CLASSES`), e il **paesaggio costruito** (una fontana, un pozzo, un abbeveratoio, una statua, un monumento: la testa del nome, `landmarkClassOf`) ha la sua classe, `building` o `monument` (`thingClass`, anche nella richiesta allo Scultore di un manifest di prima, `ModelDirector.missing`, e nel riscolpire); ciò che sta dove è costruito chiesto come strumento è una cosa del mondo (`standsInPlace`). Una cosa che il viandante trasceso chiede al Referente (`thing`) va nel luogo pianificato che nomina (`target`) o in quello dove sta, nel suo piano (`objects`, `outside`) e subito nel mondo se è caricato (`placeAsked`). **Genesi**: bibbia → stile → terreni (Fisico) → Arbitro → ambienti (provati) →

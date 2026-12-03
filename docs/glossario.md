@@ -1448,6 +1448,13 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Da non usare**: `edificio` (nel mondo: è dello studio), `building` (idem)
 - **Fermo**: il componente `structure` (`struttura` fino al contratto 0.4), `strutture`, `struttura-<concetto>`, la classe `struttura`.
 
+### Libreria del mondo
+- **Inglese**: `library`, `libraryIndex`, `reusableStructures`
+- **Definizione**: tutto ciò che il Concilio scrive una volta e il mondo usa molte: gli ambienti e i terreni, i moduli, gli oggetti e le ricette, i programmi dei modelli (`models/`, la libreria in senso stretto), i set, le masse, le tipologie e i quartieri, le regole degli interni, i programmi dei mestieri, i suoni, le rune. La scrive l'IA, alla Genesi e arricchendola; ogni luogo lo compone il kernel dalla libreria col seme del luogo, uguale online e offline, e dove una voce manca il dettaglio non si genera: è la direzione di ADR-0342, e le riserve, le distribuzioni e le promesse entrano qui coi task della sua catena (`docs/design/mondo-dalla-libreria.md`).
+- **Dove vive**: `universes/<nome>/` (i suoi `modules/`, `models/` e `world/`), `src/kernel/reuse.ts`, `src/kernel/agents/sculptor.ts`
+- **Da non usare**: nessuno (la «Biblioteca» è l'edificio della corona col leggio e le tavole delle regole; il «catalogo» è l'elenco dei moduli che un piano può posare, o dei mobili dello Scenografo)
+- **Fermo**: nessuno (è l'insieme dei file dell'universo, ognuno col suo formato).
+
 ### Modello
 - **Inglese**: `model`, `ModelInfo`, `maxModels`
 - **Definizione**: una voce della libreria `models/`: un programma per tipo di cosa, con la sua classe e taglia.
@@ -3180,6 +3187,7 @@ Stessa parola, concetti diversi: il problema che confonde di più, più dei sino
 
 | Parola | Significati | Come si distinguono |
 |---|---|---|
+| libreria / `library` | la libreria del mondo (ciò che il Concilio scrive e il kernel usa; in senso stretto `models/`); la Biblioteca del Mondo, l'edificio della corona, che nei commenti del codice è «the Library of the World» | «Libreria del mondo» e «Biblioteca» |
 | modello / `model` | voce della libreria; IA che risponde: si chiamava `kernel.models`, `Models` fino alla rinomina R2, ora è `kernel.ai`, `AiModels` | «Modello» e «Modello di IA» |
 | `Building` | edificio dello studio (`corona.ts`); il lotto si chiamava così fino alla rinomina R1, ora è `Lot` (`layout.ts`) | «Edificio» e «Lotto» |
 | piano | piano di un luogo (`plan`); piano di un edificio (`Storey`) | «Piano del luogo» e «Piano» |

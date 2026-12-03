@@ -24,6 +24,10 @@ pronunciate (T) diventano incantesimi e si consumano. Ciò che il Concilio decid
 Master, nella corona) crea e fa evolvere il mondo; dentro il mondo il viandante e gli individui vivono un
 mondo reale. Nei contenuti mai meta-gioco: niente codice, simulazione, Concilio, «crepe», bordi misurati.
 
+**L'IA scrive la libreria, il kernel compone il mondo** (ADR-0342, la direzione): alla Genesi e arricchendola in sottofondo il Concilio scrive
+solo contenuti della libreria, con tag, pesi e riserve; ogni luogo lo compone il kernel col seme, uguale online e offline; dove la coerenza
+manca il dettaglio non si genera. Finché la catena non è fatta valgono i dettagli (→ `concilio.md`).
+
 Design doc originale: [`docs/design.md`](docs/design.md). Decisioni: [`docs/adr/`](docs/adr/README.md).
 
 ## Regole inviolabili
@@ -99,7 +103,7 @@ npm run immagine            # immagine Docker del server di produzione (quine42:
 
 Famiglie di script (elenco uno per uno, opzioni e variabili `.env` in [`docs/architettura/comandi.md`](docs/architettura/comandi.md)):
 - **IA, Concilio, Jev e consumi** (`lab/scripts/`): banco e casi d'uso di Jev, riuso modelli, token dei prompt, lingua delle uscite, prova OpenRouter, prove pagate dello Scultore (Gemini, CLI, specialità), consumi e cache di una run, prova della coda API.
-- **Ispezione e pulizia degli universi sul disco** (`lab/scripts/`): apertura e migrazioni, pulizia offline, usi degli oggetti, veicoli, strutture riusabili, percorsi negli interni, climi, merli civili, piano di rigenerazione, edifici piccoli.
+- **Ispezione e pulizia degli universi sul disco** (`lab/scripts/`): apertura e migrazioni, pulizia offline, misura della libreria, usi degli oggetti, veicoli, strutture riusabili, percorsi negli interni, climi, merli civili, piano di rigenerazione, edifici piccoli.
 - **Banchi di modelli, taglie, parti e suono** (`lab/scripts/`): programmi sonori (`mjx-sound.ts`), navi, carte fatte a mano, tetto e `<pieces>`, taglie, parti del seme e del mondo, riferimento dell'ottima.
 - **Motore MarkovJunior, conformità e strutture modulari** (`lab/scripts/`): confronto e conformità nodo per nodo con mxgmn, varianza fra semi, prestazioni del motore, migrazioni (`0.6`, `0.11`), esportazione verso mxgmn, prove delle strutture modulari (dalla prima alla quinta: `strutture-modulari-coerenti.ts`, le tipologie per edificio, la vestizione delle facciate e i tetti).
 - **Terreno, rilievo, rete e automi** (`lab/scripts/`, `lab/terreno-ricco/`, `lab/terreno-3d/`): impronta delle mesh, strade larghe, copertura dal nome, taglio camera, regola 10 dei gradini e scavo, risoluzione del vento, misure del terreno ricco e del terreno 3D.
@@ -107,7 +111,7 @@ Famiglie di script (elenco uno per uno, opzioni e variabili `.env` in [`docs/arc
 
 `.env` (ignorato da git; esempio `.env.example`, elenco completo con predefiniti in [`docs/architettura/comandi.md`](docs/architettura/comandi.md)): chiavi (`GEMINI_API_KEY`, `OPENROUTER_API_KEY`, `TYPESAFE_KEY`, `ANTHROPIC_API_KEY` per la via diretta ad Anthropic e per `--api`), tetti giornalieri, produzione e rete (`QUINE_ORIGINI`, `QUINE_PORTA`/`PORT`, `QUINE_HOST`, `QUINE_UNIVERSI`, `QUINE_PROXY_FIDATI`, `QUINE_VIDEO`), account (`FIREBASE_*` o `QUINE_ACCOUNT=inviti` + `QUINE_SEGRETO_INVITI`), pagamenti (`QUINE_PAGAMENTI`, `QUINE_COMMISSIONE`, `STRIPE_*`), coda (`QUINE_CODA=1`) e Docker (`QUINE_KERNEL`, `CLOUDFLARE_TUNNEL_TOKEN`).
 Senza chiave o con `?offline`: modelli locali, texture e ostacoli procedurali. URL: `?skip` salta intro e Genesi; `?classica` mostra il vecchio aspetto al posto del cartone (ADR-0093); `?dev&teleport=46,0` porta oltre il tappeto (o `teleport=X,Y` dovunque, vedi [`docs/architettura/convalida-browser.md`](docs/architettura/convalida-browser.md)); `?universo=<nome>` apre un altro universo di `universes/`; in sviluppo `?viandante=<id>` sceglie il viandante della scheda in multigiocatore.
-Graphify (ADR-0045, ADR-0325): fuori dal progetto, nell'ambiente di `grafo.graphify` in `tools/pipeline/config.json` (`pipeline.mjs grafo installa`); fino al 22/12/2026 la pipeline dà il grafo del solo codice a metà dei task di codice, sorteggiati dal numero (aggiornato offline al lancio nel worktree, un paragrafo in `.pipeline-task.md`, `grafo` in `consumi.jsonl`) e `pipeline.mjs grafo` confronta i due gruppi; a mano `GRAPHIFY_BACKEND=none graphify update .` col `.graphifyignore` di `tools/pipeline/graphifyignore` (~80 s; `graphify-out/` ignorato da git; niente skill, MCP né hook; lo studio: `docs/design/graphify.md`).
+Graphify (ADR-0045, ADR-0325): fuori dal progetto, nell'ambiente di `grafo.graphify` in `tools/pipeline/config.json` (`pipeline.mjs grafo installa`); fino al 22/12/2026 la pipeline dà il grafo del solo codice a metà dei task di codice, sorteggiati dal numero, e `pipeline.mjs grafo` confronta i due gruppi; niente skill, MCP né hook; come si fa a mano → `comandi.md`.
 In console del browser: `window.quine` (o `window.rune`) è il kernel (`.feed()`, `.ai.usage`, `.content`).
 
 ## Struttura
