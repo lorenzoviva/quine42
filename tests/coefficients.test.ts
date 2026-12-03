@@ -90,7 +90,7 @@ describe('the coefficients of generation (T45b)', () => {
       else expect(COEFFICIENT_KEYS).toContain(c.coefficiente);
     }
     // 53 since T546: genesis.cover, the cover of the terrains at the Genesis (ADR-0275); 54 since T594: genesis.massing (ADR-0301); 59 since
-    // T595: region.quarter, typology.forms, typology.palette, massing.write, set.brick (ADR-0302); 60 since T614: genesis.under (ADR-0317); 62 since T245g: job.program and venture.plan (ADR-0339); 64 since T245h: npc.decide and npc.choose (ADR-0341); 66 since T245i: npc.reflect and npc.life (ADR-0342).
+    // T595: region.quarter, typology.forms, typology.palette, massing.write, set.brick (ADR-0302); 60 since T614: genesis.under (ADR-0317); 62 since T245g: job.program and venture.plan (ADR-0339); 64 since T245h: npc.decide and npc.choose (ADR-0341); 66 since T245i: npc.reflect and npc.life (ADR-0343).
     expect(CENSUS.length).toBe(66);
     expect(new Set(CENSUS.map((c) => c.compito)).size).toBe(66);
   });

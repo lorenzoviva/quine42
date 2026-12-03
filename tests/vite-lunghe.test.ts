@@ -1,4 +1,4 @@
-// T245i (ADR-0342): the long lives of the people. A line of chronicle a time, written by the kernel; the kernel's calendar (at most one event a
+// T245i (ADR-0343): the long lives of the people. A line of chronicle a time, written by the kernel; the kernel's calendar (at most one event a
 // day: betrothals, weddings, births, moves, a new trade, a natural death, a friendship or a rivalry between colleagues), the neighbours and the
 // colleagues derived; a reflection (`npc.reflect`) that folds the chronicle into the story and moves an opinion or a trait a little; the events
 // told by the Narrator (`npc.life`) when the knob `lives` lets it. A universe of trial made 90 days older. The local models answer: no network.

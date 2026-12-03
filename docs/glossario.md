@@ -1912,28 +1912,28 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 
 ### Cronaca di un individuo
 - **Inglese**: `chronicle`, `ChronicleLine`, `addChronicle`, `CHRONICLE_MAX`, `newLines`
-- **Definizione**: ciò che un individuo ha fatto, una riga per volta col giorno del mondo, scritta dal kernel senza chiamate (un evento della sua vita, un bivio, un'impresa finita), al più 24 righe: la memoria di ciò che ha fatto, distinta dai ricordi (ciò che gli è stato detto). Una riflessione raccoglie le righe nella storia (T245i, ADR-0342).
+- **Definizione**: ciò che un individuo ha fatto, una riga per volta col giorno del mondo, scritta dal kernel senza chiamate (un evento della sua vita, un bivio, un'impresa finita), al più 24 righe: la memoria di ciò che ha fatto, distinta dai ricordi (ciò che gli è stato detto). Una riflessione raccoglie le righe nella storia (T245i, ADR-0343).
 - **Dove vive**: `src/kernel/npc/society.ts`, `src/kernel/npc/lifetimes.ts`, `world/people.json`
 - **Da non usare**: `diario`, `log`, `storia` (la storia è il racconto dell'individuo che la riflessione riscrive), `Cronaca` da sola nel codice (è il grado 0 della manopola delle vite)
 - **Fermo**: `chronicle` in `world/people.json`, coi campi `day`, `text`, `weight`; `reflected`.
 
 ### Calendario delle vite
 - **Inglese**: `calendarDay`, `LifeEvent`, `LifeState`, `LIFE_FILE`, `LIFE_CHANCE`, `Lifetimes`, `npc.life`, `ageWorld`
-- **Definizione**: la regola del kernel che, una volta al giorno del mondo e senza chiamate, decide al più un evento di vita nell'universo (fidanzamento, nozze, trasloco, nascita, mestiere nuovo, morte naturale, amicizia o rivalità fra colleghi), dal seme e dai tratti, mai a chi un viandante vede; il Narratore lo racconta (`npc.life`) quando la manopola delle vite lo lascia (T245i, ADR-0342).
+- **Definizione**: la regola del kernel che, una volta al giorno del mondo e senza chiamate, decide al più un evento di vita nell'universo (fidanzamento, nozze, trasloco, nascita, mestiere nuovo, morte naturale, amicizia o rivalità fra colleghi), dal seme e dai tratti, mai a chi un viandante vede; il Narratore lo racconta (`npc.life`) quando la manopola delle vite lo lascia (T245i, ADR-0343).
 - **Dove vive**: `src/kernel/npc/life.ts`, `src/kernel/npc/lifetimes.ts`, `world/life.json`
 - **Da non usare**: `destino`, `eventi casuali` (non c'è niente di casuale: è il seme), `lifecycle`
 - **Fermo**: `world/life.json` (`day`, `since`, `events`), i valori di `LIFE_KINDS`, `died` e `livesWith` in `world/people.json`, `declared.why`, il compito `npc.life`.
 
 ### Riflessione
 - **Inglese**: `npc.reflect`, `npcReflect`, `settleReflection`, `bondClaims`, `REFLECT_LINES`
-- **Definizione**: un individuo che un viandante incontra ripensa alle righe nuove della sua cronaca: il Narratore riscrive la storia e, solo se c'è una causa, muove di poco un'opinione o un tratto, entro ciò che il kernel tiene; è la sola cosa che cambia tratti e opinioni (T245i, ADR-0342).
+- **Definizione**: un individuo che un viandante incontra ripensa alle righe nuove della sua cronaca: il Narratore riscrive la storia e, solo se c'è una causa, muove di poco un'opinione o un tratto, entro ciò che il kernel tiene; è la sola cosa che cambia tratti e opinioni (T245i, ADR-0343).
 - **Dove vive**: `src/kernel/npc/life.ts`, `src/kernel/npc/lifetimes.ts`, `src/kernel/agents/minds.ts`
 - **Da non usare**: `introspezione`, `memoria` (i ricordi sono un'altra cosa), `reflection` nei documenti
 - **Fermo**: il compito `npc.reflect`.
 
 ### Vicini e colleghi
 - **Inglese**: `neighboursOf`, `colleaguesOf`, `tradeStem`, l'arco `collega` del grafo
-- **Definizione**: chi vive nello stesso luogo di un individuo, e chi fa lo stesso mestiere nello stesso luogo o sta nella stessa impresa aperta: derivati dai fatti che il grafo ha (`abita`, `lavora`, il mestiere), mai scritti; chi trasloca ha altri vicini (T245i, ADR-0342).
+- **Definizione**: chi vive nello stesso luogo di un individuo, e chi fa lo stesso mestiere nello stesso luogo o sta nella stessa impresa aperta: derivati dai fatti che il grafo ha (`abita`, `lavora`, il mestiere), mai scritti; chi trasloca ha altri vicini (T245i, ADR-0343).
 - **Dove vive**: `src/kernel/npc/life.ts`, `src/kernel/graph.ts`
 - **Da non usare**: `vicinato` nel codice, `coworker`
 - **Fermo**: l'arco `collega` del grafo.

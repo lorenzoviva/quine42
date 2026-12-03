@@ -1,4 +1,4 @@
-# ADR-0342 — Le vite lunghe: la cronaca per righe, il calendario del kernel, vicini e colleghi derivati, `npc.reflect` e `npc.life`
+# ADR-0343 — Le vite lunghe: la cronaca per righe, il calendario del kernel, vicini e colleghi derivati, `npc.reflect` e `npc.life`
 
 Data: 2026-12-03 · Stato: accettato (task T245i del backlog) · Riferimenti: D8 dell'autore (04/11) e la sua richiesta del 02/12, `docs/design/comportamento-npc.md` (sezioni 4, 8, 9, 10.3.4), ADR-0055 (i semi), ADR-0113 (chi paga), ADR-0133 (le regolazioni fisse), ADR-0138 (la manopola `lives`), ADR-0157 (le decisioni chiuse), ADR-0166 (l'NPC come oggetto coeso), ADR-0188 e ADR-0192 (gli individui dichiarati), ADR-0291 (la via diretta ad Anthropic), ADR-0341 (i bivi, tratti e opinioni)
 

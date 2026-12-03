@@ -352,7 +352,7 @@ export class People {
   }
 
   /**
-   * A line of an individual's chronicle (T245i, ADR-0342): what they did today, in the world's words and without the subject, written by the
+   * A line of an individual's chronicle (T245i, ADR-0343): what they did today, in the world's words and without the subject, written by the
    * kernel with no call. Nothing for someone the registry does not know or who is dead.
    */
   chronicle(name: string, text: string, weight = 1): void {

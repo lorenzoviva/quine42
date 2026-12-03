@@ -30,7 +30,7 @@ Il kernel è in console come `window.quine` (o `window.rune`) in singola e per i
 - **Agire**: `await k.interact()` è `E` (sul dispositivo o sullo scaffale più vicino), `k.clickStudio(x, y)` il clic sinistro su un punto;
   i pannelli arrivano come eventi (`k.bus.on('ui:showcase', …)`, `ui:screens`, `ui:graph`…). Per far vedere uno stato senza Gemini:
   `k.council.say(agente, tipo, testo, a, compito)` scrive nel registro, `k.faults.raise(chiave, messaggio)` apre un guasto.
-- **Far invecchiare il mondo** (T245i, ADR-0342): `k.ageWorld(giorni)` muove l'orologio un giorno alla volta e fa vivere il calendario delle
+- **Far invecchiare il mondo** (T245i, ADR-0343): `k.ageWorld(giorni)` muove l'orologio un giorno alla volta e fa vivere il calendario delle
   persone (gli eventi tornano in un elenco, lo stato in `k.files['world/life.json']`); niente accade a chi il viandante vede da meno di 16
   caselle, quindi prima si porta il viandante lontano da chi si vuole guardare, poi lo si riporta lì.
 - **Guardare**: lo screenshot dello strumento del browser; la camera gira con i tasti `,` `.` mandati alla pagina (o trascinando col

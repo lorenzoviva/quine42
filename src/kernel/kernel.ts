@@ -15196,7 +15196,7 @@ export class Kernel {
   }
 
   /**
-   * The world grows older by some days (T245i, ADR-0342: the console, `quine.ageWorld(90)`, and the benches): the clock moves a day at a time
+   * The world grows older by some days (T245i, ADR-0343: the console, `quine.ageWorld(90)`, and the benches): the clock moves a day at a time
    * and the people's calendar lives each one (`npc.liveDays`), nothing else of the tick. The events of their lives, in order. Not in a mirror:
    * the world's kernel lives them; at most a year at once.
    */

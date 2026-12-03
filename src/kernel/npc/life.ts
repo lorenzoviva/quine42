@@ -1,4 +1,4 @@
-// The long lives of the people as data (T245i, ADR-0342; docs/design/comportamento-npc.md, section 8): the calendar of the kernel and what
+// The long lives of the people as data (T245i, ADR-0343; docs/design/comportamento-npc.md, section 8): the calendar of the kernel and what
 // it decides with no call (betrothals, weddings, births, moves, a new trade, a natural death, a friendship or a rivalry between colleagues),
 // the neighbours and the colleagues derived from the facts the graph of the world has (where one lives, what one does, the team of a
 // venture), the lines of a chronicle, and the checks of a reflection (`npc.reflect`). Pure: no state, no call to the models, no import of

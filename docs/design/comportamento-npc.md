@@ -997,7 +997,7 @@ Trovato spostando e lasciato com'era (T327 non cambia comportamento): gli incont
 | Tratti neutri «dal seme» per gli individui vecchi | `traitsOf`: ogni asse non detto da −0,3 a 0,3, dal seme e dal nome; nell'impronta della scheda solo quando ci sono, così le schede di prima non si riscrivono |
 | Costi stimati (4.2): ≈ 36 `npc.decide` l'ora a 0,5, 144 a 1, 0,35 ¢ l'uno | Misurati su valmora (`lab/banco/bivi/`): 0,08 ¢ l'uno col Narratore su Haiku 5.5, 1,3 ¢ con l'Attore su Sonnet 5.5 (0,4 ¢ con la cache); la stima dell'ora ne conta ~43 a 1 (`FORKS_SEEN`: un bivio in un terzo delle fasi degli individui in vista, un'ipotesi) |
 
-### 10.8 Com'è stato fatto T245i (ADR-0342): ciò che è cambiato rispetto al progetto
+### 10.8 Com'è stato fatto T245i (ADR-0343): ciò che è cambiato rispetto al progetto
 
 | Il progetto diceva | È stato fatto |
 |---|---|

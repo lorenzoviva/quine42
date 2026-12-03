@@ -1,4 +1,4 @@
-// The long lives of the people at work (T245i, ADR-0342; docs/design/comportamento-npc.md, section 8): the kernel's calendar lives a day at a
+// The long lives of the people at work (T245i, ADR-0343; docs/design/comportamento-npc.md, section 8): the kernel's calendar lives a day at a
 // time (`calendarDay`: at most one event a day in the universe, with no call), carries the event out on the registry and in the loaded world
 // (a body that dies or moves away leaves it, a newborn is awaited where the mother lives, a new trade is worked the next phase), writes a line
 // in the chronicle of whoever it touches and, when the knob `lives` lets it, has the Narrator tell it (`npc.life`). An individual a wanderer

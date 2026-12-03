@@ -604,7 +604,7 @@ export async function npcDecide(c: Council, ctx: ForkContext, focus?: string[], 
   return { choice: String(r.choice ?? ''), say: String(r.say ?? '').trim().slice(0, 140) };
 }
 
-/** What the Narrator reads to have an individual reflect (T245i, ADR-0342): who they are, what they did lately, who is around. Data of the world only. */
+/** What the Narrator reads to have an individual reflect (T245i, ADR-0343): who they are, what they did lately, who is around. Data of the world only. */
 export interface ReflectContext {
   name: string;
   job: string;

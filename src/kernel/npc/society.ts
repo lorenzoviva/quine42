@@ -99,7 +99,7 @@ export interface Individual {
   /** What they think, at most six (T245h): of their world, never of ours; only a reflection changes them (T245i). */
   opinions?: Opinion[];
   /**
-   * What they did, a line a time, written by the kernel with no call (T245i, ADR-0342): the events of their life, a fork, a venture done. At most
+   * What they did, a line a time, written by the kernel with no call (T245i, ADR-0343): the events of their life, a fork, a venture done. At most
    * `CHRONICLE_MAX`; a reflection (`npc.reflect`) folds the old lines into the story, else the lightest of the old ones goes.
    */
   chronicle?: ChronicleLine[];
