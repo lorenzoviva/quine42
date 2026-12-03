@@ -148,3 +148,32 @@ Come primo passo, Claude Code deve:
 - Provider IA per immagini e testo.
 - Cosa vede il giocatore quando il gioco si rompe.
 - Meccanica di uscita dalla simulazione.
+
+## 8. Due mesi dopo: l'IA scrive la libreria, il kernel compone il mondo
+
+> *Aggiunta del 3 dicembre 2026, dalle parole dell'autore del 2 dicembre ([ADR-0341](adr/0341-l-ia-scrive-la-libreria-il-kernel-compone-il-mondo.md)).
+> Il resto del documento resta com'era.*
+
+La sezione 0 dice che l'IA generativa «genera luoghi, immagini, storie, oggetti e perfino codice valido mentre il giocatore esplora», e la 3.5
+parla di «generazione anticipata dei chunk vicini al giocatore». Due mesi di gioco vero hanno mostrato il limite di quella frase presa alla
+lettera: se ogni luogo è una richiesta a un modello, il mondo costa a ogni passo, si ferma quando la rete o i crediti mancano, e inventa a
+ogni passo cose che nessuno ritroverà.
+
+La visione di oggi separa due mestieri.
+
+- **L'IA scrive la libreria.** Alla Genesi, e poi in sottofondo mentre si gioca, il Concilio scrive contenuti: ambienti, oggetti, programmi
+  dei modelli, tipi di edificio, individui, nomi, frasi, e i pesi con cui ognuno compare. Ogni contenuto è scritto una volta, è coerente con
+  il mondo ed è riusabile: un programma è un tipo, un'istanza è un seme.
+- **Il kernel compone il mondo.** Ogni luogo nasce dalla libreria, col seme del luogo, nelle proporzioni che la libreria dichiara: lo stesso
+  online e offline, lo stesso su ogni macchina. Il mondo «si genera da sé», come dice il principio «si parte da poco, poi il mondo cresce
+  generandosi», ma cresce perché cresce la libreria, non perché ogni passo chiama un modello.
+
+Ne seguono due regole.
+
+- **Coerenza alta, o niente dettaglio.** Dove la libreria non ha un nome, un individuo o un interno scritti dall'IA, quel dettaglio non si
+  genera: un luogo senza nome proprio, una casa chiusa, una strada senza gente sono coerenti; un nome a caso e una persona finta no.
+- **Senza il Concilio manca solo la conversazione.** Le richieste dirette al Concilio e i dialoghi con chi interpreta gli individui chiedono
+  un modello; tutto il resto del gioco no.
+
+L'unicità di ogni universo resta: la libreria di un mondo è sua, scritta dal suo Concilio, e la storia dei suoi commit è la storia di come è
+cresciuta. Lo studio che misura gli universi di oggi e propone come arrivarci è [`design/mondo-dalla-libreria.md`](design/mondo-dalla-libreria.md).

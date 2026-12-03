@@ -23,6 +23,9 @@ mondo, dentro il mondo si vive un mondo reale, senza meta-gioco. Il design di pa
 - **Il Concilio** (`src/kernel/agents/`): agenti sui modelli di Google o di OpenRouter (Narratore, Cartografo, Scultore, Artista, Fisico,
   Ingegnere, Arbitro, Referente, Musicista, Scenografo, Attore) e le decisioni chiuse di Jev; lavora per i luoghi che un viandante
   raggiunge presto, e ogni chiamata dice chi paga.
+- **La direzione** ([ADR-0341](adr/0341-l-ia-scrive-la-libreria-il-kernel-compone-il-mondo.md)): l'IA scrive la **libreria** del mondo, alla
+  Genesi e arricchendola in sottofondo; ogni luogo lo compone il kernel dalla libreria, col seme, uguale online e offline; dove la coerenza
+  manca il dettaglio non si genera. Lo studio e la catena: [`design/mondo-dalla-libreria.md`](design/mondo-dalla-libreria.md).
 - **A schermo** (`src/render/`, `src/ui/`, `src/audio/`): three.js a cartone, i worker per le forme e il terreno, l'HUD, il tocco.
 - **In molti** (`src/session/`, `server/`): il kernel gira sul server, un processo per mondo, e il client è sottile; attorno il server di
   produzione, gli account, i varchi delle chiavi, i saldi.
