@@ -1,4 +1,4 @@
-# La libreria di quattro universi, prima della catena di ADR-0341
+# La libreria di quattro universi, prima della catena di ADR-0342
 
 Le misure di T659 (3/12/2026) per lo studio [`docs/design/mondo-dalla-libreria.md`](../../../docs/design/mondo-dalla-libreria.md), § 3.
 Sono il «prima»: l'ultimo task della catena (il giro del generatore) le rifà e le confronta.

@@ -1,4 +1,4 @@
-# ADR-0341 — L'IA scrive la libreria, il kernel compone il mondo
+# ADR-0342 — L'IA scrive la libreria, il kernel compone il mondo
 
 Data: 2026-12-03 · Stato: accettato come direzione (task T659 del backlog; l'attuazione è la catena di
 [`docs/design/mondo-dalla-libreria.md`](../design/mondo-dalla-libreria.md) § 13) · Riferimenti: D/offline con le risposte dell'autore del 2/12

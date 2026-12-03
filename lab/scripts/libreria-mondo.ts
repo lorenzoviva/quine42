@@ -1,4 +1,4 @@
-// T659 (ADR-0341): what the library of a universe on the disk already has for the kernel to compose its world from, and what is missing:
+// T659 (ADR-0342): what the library of a universe on the disk already has for the kernel to compose its world from, and what is missing:
 //   npx vite-node lab/scripts/libreria-mondo.ts -- universes/<nome> [universes/<altro> …] [--json f]
 // The library (environments, regions, catalogue, items, structures worn again, complexes, furniture, trades), the world composed so far (the
 // plans of its places, their names, its people), the promises (what the bible and the atlas name and no place has yet) and the bill (the

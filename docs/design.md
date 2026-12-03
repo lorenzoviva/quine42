@@ -151,7 +151,7 @@ Come primo passo, Claude Code deve:
 
 ## 8. Due mesi dopo: l'IA scrive la libreria, il kernel compone il mondo
 
-> *Aggiunta del 3 dicembre 2026, dalle parole dell'autore del 2 dicembre ([ADR-0341](adr/0341-l-ia-scrive-la-libreria-il-kernel-compone-il-mondo.md)).
+> *Aggiunta del 3 dicembre 2026, dalle parole dell'autore del 2 dicembre ([ADR-0342](adr/0342-l-ia-scrive-la-libreria-il-kernel-compone-il-mondo.md)).
 > Il resto del documento resta com'era.*
 
 La sezione 0 dice che l'IA generativa «genera luoghi, immagini, storie, oggetti e perfino codice valido mentre il giocatore esplora», e la 3.5

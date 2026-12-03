@@ -1,6 +1,6 @@
 # Il mondo dalla libreria
 
-Studio di T659 (3/12/2026) · Decisione: [ADR-0341](../adr/0341-l-ia-scrive-la-libreria-il-kernel-compone-il-mondo.md) · Domande per
+Studio di T659 (3/12/2026) · Decisione: [ADR-0342](../adr/0342-l-ia-scrive-la-libreria-il-kernel-compone-il-mondo.md) · Domande per
 l'autore: [`pipeline/domande/T659.md`](../pipeline/domande/T659.md) · Nasce da [D/offline](../pipeline/domande/D-offline.md), chiusa
 dall'autore il 2/12.
 

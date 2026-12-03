@@ -60,7 +60,7 @@ ne dice l'ora (`programs`, `overHour`, `noteProgram`: le case comuni, i modelli 
 un'altra taglia non contano), e una struttura oltre aspetta col generico della sua classe. Con più viandanti il tetto è del mondo. La generazione
 differita (`ai.name` `differita`) non ha il tetto. La misura: i semi delle strutture di quattro universi (`lab/scripts/semi-strutture.ts`), il
 cammino prima e dopo (`lab/scripts/sessione-cammino.ts --nuove --tetto`), in `lab/banco/run-1/consumi.md` § 6.
-**La direzione: l'IA scrive la libreria, il kernel compone il mondo** (ADR-0341, T659): decisa dall'autore il 2/12, non ancora nel codice. Oggi
+**La direzione: l'IA scrive la libreria, il kernel compone il mondo** (ADR-0342, T659): decisa dall'autore il 2/12, non ancora nel codice. Oggi
 vale ciò che questa pagina dice: un luogo nuovo è una chiamata al Cartografo in raggio, e quando i modelli del mondo non ci sono (senza chiave o
 `?offline`, un universo che si legge soltanto, chi paga senza crediti, la parte che una manopola non lascia passare) risponde `MockAiModels`, che
 scrive Valmora: fuori da Valmora il luogo resta bozza e il personaggio archetipo solo quando i modelli del kernel sono locali (ADR-0222), non per

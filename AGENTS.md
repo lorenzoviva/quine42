@@ -24,7 +24,7 @@ pronunciate (T) diventano incantesimi e si consumano. Ciò che il Concilio decid
 Master, nella corona) crea e fa evolvere il mondo; dentro il mondo il viandante e gli individui vivono un
 mondo reale. Nei contenuti mai meta-gioco: niente codice, simulazione, Concilio, «crepe», bordi misurati.
 
-**L'IA scrive la libreria, il kernel compone il mondo** (ADR-0341, la direzione): alla Genesi e arricchendola in sottofondo il Concilio scrive
+**L'IA scrive la libreria, il kernel compone il mondo** (ADR-0342, la direzione): alla Genesi e arricchendola in sottofondo il Concilio scrive
 solo contenuti della libreria, con tag, pesi e riserve; ogni luogo lo compone il kernel col seme, uguale online e offline; dove la coerenza
 manca il dettaglio non si genera. Finché la catena non è fatta valgono i dettagli (→ `concilio.md`).
 
