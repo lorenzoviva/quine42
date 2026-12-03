@@ -37,7 +37,7 @@ progetto dava per il kernel 1.0.0 entra ora, come incremento (`Z`), perché è t
    casa e il letto sono quelli dell'altro (`placeFor`). Un mestiere nuovo arriva al corpo (`identity.job` e il giorno della routine) e
    `sys.work` lo fa dalla fase dopo; è sempre un mestiere che qualcuno del mondo fa, con la sua parola. Nascite e morti sono un commit.
 5. **Vicini e colleghi sono derivati, mai scritti** (`neighboursOf`: lo stesso luogo; `colleaguesOf`: lo stesso mestiere nello stesso luogo,
-   maschile o femminile che sia, o la stessa impresa aperta). Il grafo ha già `abita`; prende l'arco **`collega`** (`GRAPH_BUILD` 6) e dice i
+   maschile o femminile che sia, o la stessa impresa aperta). Il grafo ha già `abita`; prende l'arco **`collega`** (`GRAPH_BUILD` 6; nel contesto solo i colleghi di chi il compito chiede) e dice i
    morti, così `focusOn` porta vicini e colleghi nei prompt.
 6. **La riflessione** (`npc.reflect`, il Narratore): un individuo, persona, col corpo nel mondo caricato (incontrato), con tre righe nuove dopo
    l'ultima riflessione, ogni `stretch(3, lives)` giorni del mondo, uno alla volta e uno ogni 30 s in tutto. Il Narratore riscrive la storia (al

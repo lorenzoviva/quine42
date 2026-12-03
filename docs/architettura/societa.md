@@ -152,7 +152,7 @@
   `LIFE_CHANCE`, estratte dal seme e dal giorno, mai dall'orologio; niente a chi un viandante vede (16 caselle), a chi è legato a un
   viandante come fidanzato o sposo, e niente morti né traslochi a chi è in una trama aperta. **Vicini e colleghi** sono derivati, mai
   scritti (`neighboursOf`: lo stesso luogo; `colleaguesOf`: lo stesso mestiere nello stesso luogo, `tradeStem`, o la stessa impresa
-  aperta); il grafo ha `abita` e l'arco `collega` (`GRAPH_BUILD` 6) e dice i morti. A `lives` > 0 il Narratore racconta un evento
+  aperta); il grafo ha `abita` e l'arco `collega` (`GRAPH_BUILD` 6; nel contesto solo i colleghi di chi è chiesto) e dice i morti. A `lives` > 0 il Narratore racconta un evento
   su `lives` (`npc.life`, due righe e un ricordo: il ricordo di chi è toccato, il racconto in `life.json → tale`; a 0 il testo del
   calendario) e fa **riflettere** (`npc.reflect`, uno alla volta, uno ogni 30 s) chi ha il corpo nel mondo caricato e tre righe nuove
   dopo l'ultima riflessione, ogni `stretch(3, lives)` giorni: la storia le raccoglie (al più 400 caratteri), un'opinione si muove di uno
