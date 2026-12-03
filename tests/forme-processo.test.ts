@@ -106,6 +106,22 @@ describe('il processo delle forme (T658)', () => {
     expect(complexGround(house(), runForm(house()))).toBeUndefined();
   }, 120_000);
 
+  it('chi è chiesto mentre si tesse un complesso aspetta un suo passo, non il complesso', async () => {
+    const made: FormMade[] = [];
+    const turns: Array<() => void> = [];
+    const make = serveForms((m) => void made.push(m), undefined, (fn) => void turns.push(fn));
+    make({ id: 1, q: lot });
+    // The complex begins and takes a step; then a house is asked.
+    turns.shift()!();
+    turns.shift()!();
+    make({ id: 2, q: house(3) });
+    let n = 0;
+    while (turns.length && n++ < 10_000) turns.shift()!();
+    expect(made.map((m) => m.id)).toEqual([2, 1]);
+    expect(made.every((m) => typeof m.data === 'string')).toBe(true);
+    expect(decodeForm(Buffer.from(made[1]!.data!, 'base64'))?.ground).toBeDefined();
+  }, 120_000);
+
   it('un file rovinato o che non torna non si legge: la forma si rifà', () => {
     const whole = encodeForm({ ...runForm(lot), ground: complexGround(lot, runForm(lot)) });
     expect(decodeForm(whole)?.ground).toBeDefined();

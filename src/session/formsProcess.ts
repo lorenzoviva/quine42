@@ -2,7 +2,7 @@
 // dressing of a block of a complex 50 s, in steps of up to 5): in the world's own process every step was a silence of the ticks, the steps of
 // who walked waited and came in a burst, and the wanderer was put back. Now the world only asks; the server starts, beside each world, a
 // process of forms from the same program, as bare as the world's (`server/worldHost.ts`), and passes the requests on. That process makes
-// each form one after another, with the ground of a complex (`complexGround`), and writes it in the universe's folder of forms
+// the forms in order, what is short between two steps of a complex, with the ground of a complex (`complexGround`), and writes it in the universe's folder of forms
 // (`formsDisk.ts`), which the world only reads: what comes back over the channel is the name of the file, the bytes only where there is no
 // folder. A world that opens again finds there what was made before. Until a form has come it is not there, as in the browser: its entity
 // blocks by its radius (rule 10 does not invent the voxels).
@@ -49,24 +49,73 @@ export interface FormsLink {
 }
 
 /**
- * The work of a process of forms: what the world asks, made at once and in order. Kept in `disk` (finished only: a form the clock cut is half a
- * model and goes only to who asked), and answered with the name of the file; without a folder, with its bytes. A form already in the folder is
- * not made again.
+ * The work of a process of forms: what the world asks. Kept in `disk` (finished only: a form the clock cut is half a model and goes only to who
+ * asked), and answered with the name of the file; without a folder, with its bytes. A form already in the folder is not made again. A complex
+ * goes a step at a time (`runFormSteps`: a seed, a dressing, a building), and between two of its steps what is short goes first, in the
+ * order asked: a person or a thing asked while a block is being woven (50 s) waits one of its steps, not the block.
  */
-export function serveForms(reply: (m: FormMade) => void, disk?: DiskForms): (m: FormAsk) => void {
+export function serveForms(reply: (m: FormMade) => void, disk?: DiskForms, turn: (fn: () => void) => void = setImmediate): (m: FormAsk) => void {
+  const short: FormAsk[] = [];
+  const long: FormAsk[] = [];
+  let weaving: { m: FormAsk; key: string; steps: ReturnType<typeof runFormSteps> } | undefined;
+  let queued = false;
+  const fail = (m: FormAsk, e: unknown) => reply({ id: m.id, error: e instanceof Error ? e.message : String(e) });
+  const done = (m: FormAsk, key: string, made: FormResult, finished: boolean) => {
+    const ground = complexGround(m.q, made);
+    const result: FormResult = ground ? { ...made, ground } : made;
+    if (finished && disk?.write(key, result)) return reply({ id: m.id, file: formName(key) });
+    reply({ id: m.id, data: encodeForm(result).toString('base64') });
+  };
+  /** One piece of work: a short form whole, else a step of the complex under way, else the next complex begun. */
+  const pump = () => {
+    queued = false;
+    const m = short.shift();
+    if (m) {
+      try {
+        const key = formKey(m.q);
+        if (disk?.has(key)) reply({ id: m.id, file: formName(key) });
+        else {
+          const { model: _model, finished, ...made } = drain(runFormSteps(m.q));
+          done(m, key, made, finished);
+        }
+      } catch (e) {
+        fail(m, e);
+      }
+    } else if (weaving) {
+      const w = weaving;
+      try {
+        const r = w.steps.next(0);
+        if (r.done) {
+          weaving = undefined;
+          const { model: _model, finished, ...made } = r.value;
+          done(w.m, w.key, made, finished);
+        }
+      } catch (e) {
+        weaving = undefined;
+        fail(w.m, e);
+      }
+    } else {
+      const c = long.shift();
+      if (c)
+        try {
+          const key = formKey(c.q);
+          if (disk?.has(key)) reply({ id: c.id, file: formName(key) });
+          else weaving = { m: c, key, steps: runFormSteps(c.q) };
+        } catch (e) {
+          fail(c, e);
+        }
+    }
+    if (short.length || long.length || weaving) later();
+  };
+  const later = () => {
+    if (queued) return;
+    queued = true;
+    turn(pump);
+  };
   return (m) => {
     if (!m || typeof m.id !== 'number' || !m.q || typeof m.q !== 'object') return;
-    try {
-      const key = formKey(m.q);
-      if (disk?.has(key)) return reply({ id: m.id, file: formName(key) });
-      const { model: _model, finished, ...made } = drain(runFormSteps(m.q));
-      const ground = complexGround(m.q, made);
-      const result: FormResult = ground ? { ...made, ground } : made;
-      if (finished && disk?.write(key, result)) return reply({ id: m.id, file: formName(key) });
-      reply({ id: m.id, data: encodeForm(result).toString('base64') });
-    } catch (e) {
-      reply({ id: m.id, error: e instanceof Error ? e.message : String(e) });
-    }
+    (m.q.complex ? long : short).push(m);
+    later();
   };
 }
 
@@ -78,8 +127,8 @@ export function readMade(m: FormMade, disk?: Pick<DiskForms, 'readName'>): FormR
 }
 
 /**
- * A world's forms asked of its process of forms (`link` gives the channel to one; called again after one stopped). In the order asked; `idle`
- * waits for all. Without one (none at all, or `MAX_DEATHS`), `fallback`.
+ * A world's forms asked of its process of forms (`link` gives the channel to one; called again after one stopped), which answers what is short
+ * first (`serveForms`); `idle` waits for all. Without one (none at all, or `MAX_DEATHS`), `fallback`.
  */
 export class RemoteForms implements FormRunner {
   private current?: FormsLink;
@@ -157,7 +206,10 @@ export class RemoteForms implements FormRunner {
     if (!this.waiting.size) this.idlers.splice(0).forEach((r) => r());
   }
 
-  /** It stopped: the form it was making (the first asked of those waiting) fails, the others are asked again (of a new one, or of the fallback). */
+  /**
+   * It stopped: the form it was likely making fails (the first complex asked of those waiting, the long work; if none, the first asked), the others
+   * are asked again (of a new one, or of the fallback).
+   */
   private stopped(l: FormsLink, why: string): void {
     if (this.current !== l) return;
     this.current = undefined;
@@ -169,8 +221,9 @@ export class RemoteForms implements FormRunner {
     }
     const pending = [...this.waiting.entries()];
     this.waiting.clear();
-    const first = pending.shift();
-    first?.[1].fail(new Error(`il processo delle forme si è fermato: ${why}`));
+    const at = Math.max(0, pending.findIndex(([, w]) => !!w.q.complex));
+    const [lost] = pending.splice(at, 1);
+    lost?.[1].fail(new Error(`il processo delle forme si è fermato: ${why}`));
     for (const [, w] of pending) this.run(w.q).then(w.done, w.fail);
     this.wake();
   }

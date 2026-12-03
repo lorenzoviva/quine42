@@ -30,8 +30,8 @@ avanti nei fermi, i passi che arrivano dopo il timer come dal canale):
 1. **Il processo delle forme.** Accanto a ogni mondo il server avvia, alla sua prima richiesta, un processo dallo stesso programma
    (`forms`), spoglio come il mondo (`formsFlags`: il suo programma, niente saldi, niente segreti, il limite di memoria) che scrive solo
    nella cartella delle forme del suo universo, `.forms/<universo>/` accanto agli universi (`SERVER_FOLDERS.forms`); il mondo quella
-   cartella la legge soltanto (`worldFlags`). Il mondo chiede (`make`), il server passa, il processo delle forme fa una forma dopo l'altra
-   (`serveForms`), la scrive (`diskForms`, il formato dei test con il suolo) e dice solo il nome del file (`made`, lo SHA-256 della chiave,
+   cartella la legge soltanto (`worldFlags`). Il mondo chiede (`make`), il server passa, il processo delle forme fa le forme in ordine, le brevi fra
+   un passo e l'altro di un complesso (`serveForms`: chi è chiesto mentre si tesse un blocco aspetta un passo, non il blocco), la scrive (`diskForms`, il formato dei test con il suolo) e dice solo il nome del file (`made`, lo SHA-256 della chiave,
    mai un percorso); senza cartella i byte in base64. Il canale resta JSON: il server non deserializza ciò che un processo scrive. Il suolo
    di un complesso lo fa lui (`complexGround`, `FormResult.ground`), e `Forms` lo prende così com'è se densità e base tornano. La cartella è
    per versione del motore (`__QUINE_FORMS_ENGINE__`, che `buildWorld` scrive da `server/formsEngine.ts`), le altre versioni si tolgono
@@ -63,8 +63,8 @@ avanti nei fermi, i passi che arrivano dopo il timer come dal canale):
 ## Conseguenze
 
 - Misure dopo (stesso banco, stesse copie): vedi l'esito di T658 e `docs/architettura/multigiocatore.md`. Il primo avvio aspetta ancora il
-  blocco (50 s di programma, ma in un altro processo): fino ad allora il blocco ferma col raggio; le forme piccole chieste dopo aspettano
-  dietro di lui (in ordine). Il costo dei sistemi per tick resta (sidera 21 ms di mediana, più dei 16,7 di un tick).
+  blocco (50 s di programma, ma in un altro processo): fino ad allora il blocco ferma col raggio; le forme brevi chieste intanto aspettano
+  un suo passo (fino a 5 s), non lui. Il costo dei sistemi per tick resta (sidera 21 ms di mediana, più dei 16,7 di un tick).
 - Un mondo acceso sono due processi, ognuno col suo limite di memoria (`QUINE_MONDO_MEMORIA`, 1024 MB): chi ospita conta il doppio per
   `QUINE_MONDI_MASSIMI`. La cartella `.forms/` non va nel backup (`docker-compose.yml` la esclude): si rifà.
 - Il kernel sale a 0.13.24 (`FormResult.ground` facoltativo, le vie a passi; nessun formato degli universi cambia: `.forms/` è fuori).
