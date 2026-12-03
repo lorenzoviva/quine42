@@ -361,6 +361,8 @@ export class Worksites {
   private ventureDone(v: Venture): void {
     v.end = this.host.day();
     for (const m of v.team) this.people.rememberAbout(m.name, `Abbiamo finito «${v.title}».`, undefined, 3);
+    // A line of their chronicle (T245i): what they made with the others.
+    for (const m of v.team) this.people.chronicle(m.name, `ha finito con gli altri «${v.title}»`, 2);
     this.host.council.say('kernel', 'info', `«${v.title}» è finita.`, undefined, 'impresa.fine');
     if (v.origin && !v.area) this.host.consumed.delete(v.origin);
     this.syncVenturePlan(v);

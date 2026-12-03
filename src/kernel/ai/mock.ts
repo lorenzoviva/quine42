@@ -828,6 +828,22 @@ export class MockAiModels implements AiModels, DecisionModels {
         const say: Record<string, string> = { wait: 'Aspetto un poco, vediamo.', buy: 'Vado al magazzino, che tanto ci passo.', ask_neighbour: 'Chiedo a chi è qui accanto.', ask_wanderer: 'Ehi, forestiero!', go_home: 'Per oggi basta così.', give_up: 'Lascio stare, vado in piazza.', pray: 'Che mi assista chi può.', continue: 'Pazienza, si va avanti.' };
         return { choice: pick, say: say[pick] ?? 'Bah.' };
       }
+      case 'npc.reflect': {
+        // T245i: the story with the last line folded in, the strongest opinion held a little more, curiosity a little up.
+        const r = d.reflect ?? {};
+        const last = String((r.lines ?? []).slice(-1)[0] ?? '').replace(/^giorno \d+: /, '');
+        const opinions = (r.opinions ?? []).map((o: { about: string; text: string; strength: number }, i: number) => ({ ...o, strength: i === 0 ? Math.min(3, o.strength + 1) : o.strength }));
+        const axes = r.axes ?? {};
+        return {
+          story: `${String(r.story ?? '').trim() || `${r.name} è nato qui.`} Di recente ${last || 'non è successo molto'}.`.slice(0, 380),
+          opinions: opinions.length ? opinions : [{ about: 'il lavoro', text: 'chi lavora sodo non resta mai solo', strength: 1 }],
+          traits: typeof axes.curiosity === 'number' ? { curiosity: Math.min(1, axes.curiosity + 0.1) } : {},
+        };
+      }
+      case 'npc.life': {
+        const l = d.life ?? {};
+        return { tale: `In paese non si parla d'altro: ${l.text}. Chi c'era dice che è andata come doveva.`, memory: `Ricorderemo il giorno in cui ${String(l.text ?? '').replace(/^\p{Lu}/u, (c: string) => c.toLowerCase())}.` };
+      }
       case 'npc.dialogue':
         return {
           lines: [

@@ -5,7 +5,7 @@
 // and what the wanderer does with the people (talk, quests). The other face, `npc/model.ts`, is the data: who only reads comes from there.
 //
 // Inside, one way only: the facade → talk → stories → people, places, speech; worksites → people, trades; away → worksites, trades;
-// trades → places; the Narrator's parts (T245g) jobDirector → trades and ventureplans → trades, worksites; the forks (T245h) → people, trades; and all of them → the data (society, plots, jobs, ventures, route) and the port. Nothing of `npc/` imports the
+// trades → places; the Narrator's parts (T245g) jobDirector → trades and ventureplans → trades, worksites; the forks (T245h) → people, trades; the lives (T245i) lifetimes → people, trades, worksites; and all of them → the data (society, plots, jobs, ventures, route) and the port. Nothing of `npc/` imports the
 // kernel, the wanderers, the session, the renderer, the UI or the server (tests/npc-architecture.test.ts).
 
 import type { Id } from '../ecs';
@@ -18,6 +18,8 @@ import { Away } from './away';
 import { COMUNE } from '../cards';
 import { Forks } from './forks';
 import { JobDirector } from './jobDirector';
+import { Lifetimes } from './lifetimes';
+import { lifeStage, type LifeEvent } from './life';
 import { VenturePlans, type VentureOutcome } from './ventureplans';
 import type { NpcHost, NpcPlace, NpcWanderer } from './host';
 import { forksOf, matchJob, WORKERS_PER_PLACE, type ForkOption, type JobProgram, type JobTask } from './jobs';
@@ -48,6 +50,7 @@ export class Npc {
   private readonly jobs: JobDirector;
   private readonly plans: VenturePlans;
   private readonly forks: Forks;
+  private readonly lives: Lifetimes;
 
   constructor(private readonly host: NpcHost) {
     this.people = new People(host);
@@ -61,6 +64,7 @@ export class Npc {
     this.jobs = new JobDirector(host, this.trades);
     this.plans = new VenturePlans(host, this.trades, this.worksites);
     this.forks = new Forks(host, this.people, this.trades);
+    this.lives = new Lifetimes(host, this.people, this.trades, this.worksites);
   }
 
   // --- The moments of the world the kernel tells ------------------------------------------------
@@ -68,6 +72,7 @@ export class Npc {
   /** The files were read again from scratch (a universe opened, a rollback): the ventures are what `world/ventures.json` says. */
   reset(files: FileMap): void {
     this.worksites.reset(files);
+    this.lives.reset();
   }
 
   /** `world/ventures.json` to save when something moved since the last save (undefined: nothing). */
@@ -216,6 +221,36 @@ export class Npc {
     return this.trades.jobPrograms();
   }
 
+  // --- The long lives (T245i) -------------------------------------------------------------------
+
+  /**
+   * The days the calendar has not lived yet, up to today (the console and the benches, after the clock moved): the events. `force` starts a
+   * universe that has no calendar from today rather than from tomorrow.
+   */
+  liveDays(force = false): LifeEvent[] {
+    return this.lives.liveDays(Infinity, force);
+  }
+
+  /** An individual reflects now, whatever the rhythm (the bench): what changed, or undefined. */
+  reflectNow(name: string): Promise<{ changes: string[] } | undefined> {
+    return this.lives.reflect(name);
+  }
+
+  /** Who would reflect next (an individual of the loaded world with three new lines, whose days have passed). */
+  nextReflection(): string | undefined {
+    return this.lives.due();
+  }
+
+  /** How many events, tales and reflections (the tests, the bench). */
+  lifeCounts(): { events: number; told: number; reflections: number; refused: number } {
+    return { ...this.lives.counts };
+  }
+
+  /** A line of an individual's chronicle, written by the kernel (the tests, a bench). */
+  chronicle(name: string, text: string, weight = 1): void {
+    this.people.chronicle(name, text, weight);
+  }
+
   placeDeposit(chunkKey: string): Record<string, number> {
     return this.trades.placeDeposit(chunkKey);
   }
@@ -281,6 +316,7 @@ export class Npc {
     this.jobs.tick();
     this.plans.tick();
     this.forks.tick();
+    this.lives.tick();
     const workers = new Map<string, number>();
     for (const id of this.host.ecs.query('job', 'chunk')) {
       const k = this.host.ecs.get(id, 'chunk')?.key;
@@ -333,7 +369,8 @@ export class Npc {
     const program = mind.mode === 'wander' ? matchJob(identity.job, this.trades.jobPrograms()) : undefined;
     const place: string | undefined = this.host.ecs.get(id, 'chunk')?.key;
     // A trade with no program waits its turn for the Narrator (T245g): until then the individual lives as before.
-    if (!program && mind.mode === 'wander' && this.people.speciesOf(this.host.ecs.get(id, 'module')?.id ?? '') !== 'animal') this.jobs.want(identity.job);
+    // Not a child's (T245i): a newborn has no trade to write.
+    if (!program && mind.mode === 'wander' && this.people.speciesOf(this.host.ecs.get(id, 'module')?.id ?? '') !== 'animal' && lifeStage(identity) !== 'child') this.jobs.want(identity.job);
     if (!program || (!had && place && (workers.get(place) ?? 0) >= WORKERS_PER_PLACE)) {
       if (had) {
         this.host.ecs.remove(id, 'job');

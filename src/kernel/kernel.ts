@@ -11795,7 +11795,7 @@ export class Kernel {
         added.push(i);
       }
       this.npc.placeDeclared(p.name, `${ch.key}#o${i}`, plan.place.name);
-      this.council.say('kernel', 'info', `${p.name} è a «${plan.place.name}», come ha detto il master`, 'narrator', 'npc.individuate');
+      this.council.say('kernel', 'info', p.declared?.why === 'birth' ? `${p.name} è a «${plan.place.name}», dove è ${p.gender === 'female' ? 'nata' : 'nato'}` : p.declared?.why === 'move' ? `${p.name} ora vive a «${plan.place.name}»` : `${p.name} è a «${plan.place.name}», come ha detto il master`, 'narrator', 'npc.individuate');
     }
     if (added.length) void this.chunkStore.save(this.recordKey(ch), { plan }).catch(() => undefined);
     return added;
@@ -15195,6 +15195,21 @@ export class Kernel {
     return Math.floor((this.time / this.daySeconds()) + 0.12);
   }
 
+  /**
+   * The world grows older by some days (T245i, ADR-0342: the console, `quine.ageWorld(90)`, and the benches): the clock moves a day at a time
+   * and the people's calendar lives each one (`npc.liveDays`), nothing else of the tick. The events of their lives, in order. Not in a mirror:
+   * the world's kernel lives them; at most a year at once.
+   */
+  ageWorld(days: number): Array<{ day: number; kind: string; text: string }> {
+    if (this.mirror || !Number.isFinite(days)) return [];
+    const out: Array<{ day: number; kind: string; text: string }> = [];
+    for (let i = 0; i < Math.min(365, Math.max(0, Math.floor(days))); i++) {
+      this.time += this.daySeconds();
+      for (const e of this.npc.liveDays(true)) out.push({ day: e.day, kind: e.kind, text: e.text });
+    }
+    return out;
+  }
+
   // --- The people of the world (T327, ADR-0166) ----------------------------------------------------------------
   // Their behaviour is all in `npc/`, behind one facade: who they are, their day and trade, the ventures, the places nobody sees,
   // the walk, the talks, the plots. The kernel gives it the port below, the beat (`npc.tick`) and the moments of the places, and
@@ -15294,6 +15309,7 @@ export class Kernel {
       saveChunkSoon: (ch) => k.saveChunkSoon(ch as Chunk),
       spawnLot: (ch, origin, stage) => k.spawnLot(ch as Chunk, origin, stage),
       spawnPlannedHouse: (ch, house) => k.spawnPlannedHouse(ch as Chunk, house),
+      settleDeclared: () => k.settleLoaded(),
       wanderer: () => k.wanderer(),
       wandererById: (id) => k.wanderersById.get(id),
       as: (id, fn) => k.as(id, fn),

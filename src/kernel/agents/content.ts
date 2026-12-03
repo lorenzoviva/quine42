@@ -398,6 +398,8 @@ export interface Identity {
   /** Their character and what they think (T245h, ADR-0341): what weighs at a fork and what the sheet says. */
   traits?: Traits;
   opinions?: Opinion[];
+  /** Whose home they share (T245i): a spouse who moved in with the other. */
+  livesWith?: string;
 }
 
 const INDIVIDUAL_SCHEMA: Schema = {

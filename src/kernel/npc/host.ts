@@ -128,6 +128,8 @@ export interface NpcHost {
   spawnLot(ch: NpcPlace, origin: string, stage: number): void;
   /** A house of the plan on free ground, laid at its stage (once). */
   spawnPlannedHouse(ch: NpcPlace, house: PlannedHouse | undefined): void;
+  /** The loaded places take in the individuals awaited there now (T376; a newborn, who moved in, T245i): who came. */
+  settleDeclared(): string[];
 
   // --- The wanderers ---------------------------------------------------------------------------
   /** The wanderer acting now. */

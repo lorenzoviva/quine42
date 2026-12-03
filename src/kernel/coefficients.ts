@@ -146,6 +146,9 @@ export const CENSUS: Array<{ compito: string; agente: string; modo: 'diretta' | 
   // T245h (ADR-0341): the forks of the people near a wanderer, at the same knob; at 0 the seed chooses, weighed by the traits.
   { compito: 'npc.decide', agente: 'narrator', modo: 'diretta', coefficiente: 'lives', nota: "un bivio di un individuo a meno di 10 caselle da un viandante: una scelta fra opzioni chiuse e una battuta; con l'Attore acceso la fa l'Attore; al più uno ogni 20 s e uno per individuo ogni fase a 1, ogni giorno a 0,5" },
   { compito: 'npc.choose', agente: 'narrator', modo: 'diretta', coefficiente: 'lives', via: 'decide', nota: "il bivio come decisione chiusa di Jev, quando c'è e l'Attore è spento: la scelta senza battuta" },
+  // T245i (ADR-0342): the long lives, at the same knob; at 0 the chronicle stays in lines and the calendar's events are said by the kernel.
+  { compito: 'npc.reflect', agente: 'narrator', modo: 'diretta', coefficiente: 'lives', nota: "un individuo che un viandante incontra, con tre righe nuove di cronaca, ci pensa su: la storia le raccoglie, un'opinione o un tratto si muovono di poco; ogni tre giorni del mondo a 1, sei a 0,5, uno ogni 30 s in tutto" },
+  { compito: 'npc.life', agente: 'narrator', modo: 'diretta', coefficiente: 'lives', nota: "un evento del calendario (nozze, nascite, traslochi, mestieri, morti, amicizie) raccontato in due righe e un ricordo: al più uno al giorno del mondo, raccontato una volta su `lives`" },
   { compito: 'venture.plan', agente: 'narrator', modo: 'diretta', coefficiente: 'lives', nota: "un'impresa da una trama ogni tre giorni del mondo al più, e quelle che chiedono il master o un'azione; a 0 solo le imprese delle regole del kernel" },
   { compito: 'text.examine', agente: 'narrator', modo: 'diretta', coefficiente: 'looks', nota: '«Esamina»' },
   { compito: 'text.read', agente: 'narrator', modo: 'diretta', coefficiente: 'looks', nota: '«Leggi»' },
@@ -278,6 +281,12 @@ export const JOBS_FIRST_HOUR = 20;
  * one an individual every phase at the knob's 1 (`forkEvery`), the seed the rest.
  */
 export const FORKS_SEEN = { people: 6, share: 0.3 };
+/**
+ * The long lives of an hour (T245i): the individuals near a wanderer whose chronicle grows (a fork a day, a venture, an event), each thinking it
+ * over every `stretch(3, lives)` days of the world; and the calendar's events, at most one a day, about one day in two with one (`LIFE_CHANCE`
+ * draws more candidates than it lets through), told one in `lives`. Assumptions until a run says them.
+ */
+export const LIVES_SEEN = { reflecting: 20, eventShare: 0.5 };
 /** Tokens of an `npc.choose` call: one question with its options (about 300), the state of the individual. */
 const CHOOSE_WEIGHT = { prompt: 500, cached: 0, output: 0 };
 
@@ -367,6 +376,13 @@ export const CALL_TOKENS: Record<string, CallTokens> = {
    * The role, the principles and the bible are the prefix; the persona or the sheet, the character and the options the rest. Tokens of Claude.
    */
   'npc.decide': { prompt: 8500, prefix: 7000, output: 100, measured: true },
+  /**
+   * T245i, measured on a copy of valmora made 90 days older with real calls on the direct route to Anthropic (`lab/scripts/vite-npc.ts`, 03/12,
+   * `lab/banco/vite/misura.md`): 18 events told and 4 reflections by the Narrator (Haiku 5.5). The role, the principles and the bible are the
+   * prefix; the chronicle, the opinions, the bonds the rest. Tokens of Claude.
+   */
+  'npc.reflect': { prompt: 13550, prefix: 12480, output: 630, measured: true },
+  'npc.life': { prompt: 12300, prefix: 12000, output: 215, measured: true },
   'action.judge': { prompt: 8632, prefix: 6179, output: 756, measured: true },
   'text.examine': { prompt: 7380, prefix: 6124, output: 500 },
   'model.sculpt': { prompt: 8997, prefix: 4678, output: 1900, measured: true },
@@ -605,7 +621,7 @@ export function hourlyEstimate(ai: AiConfig, date?: string, opts: { decisions?: 
     add('Guardie sul testo del viandante (Jev, ritenzione zero)', 'diretta', guards, guards * (costOf(JEV_MODEL, GUARD_WEIGHT, date) ?? 0));
   }
   // The lives of the people (T245g): the programs of the trades the first hour (20 at the knob's 1, then almost none: a cost once per universe)
-  // and a venture from a plot every three days of the world, sent back once in three. The lives (T245i) come after.
+  // and a venture from a plot every three days of the world, sent back once in three.
   const jobs = c.lives > 0 ? JOBS_FIRST_HOUR * c.lives * 1.5 : 0;
   const ventures = c.lives > 0 ? (H.giorni / stretch(3, c.lives)) * 1.3 : 0;
   // The forks (T245h): the phases of an hour in which an individual in sight meets one, within the rhythm of the knob (a phase at 1, a day at
@@ -613,7 +629,10 @@ export function hourlyEstimate(ai: AiConfig, date?: string, opts: { decisions?: 
   const phases = H.giorni * 4;
   const forks = c.lives > 0 ? Math.min(FORKS_SEEN.people * phases * FORKS_SEEN.share, FORKS_SEEN.people * phases * Math.min(1, c.lives * c.lives), 3600 / 20) : 0;
   const forkCost = !actor.on && opts.decisions ? forks * (costOf(JEV_MODEL, CHOOSE_WEIGHT, date) ?? 0) : played(forks, 'npc.decide');
-  add(COEFFICIENT_INFO.lives.nome, 'diretta', jobs + ventures + forks, text(jobs, 'job.program') + text(ventures, 'venture.plan') + forkCost);
+  // The long lives (T245i): who thinks over their chronicle (one in five sent back once), the events of the calendar told.
+  const reflections = c.lives > 0 ? (LIVES_SEEN.reflecting * H.giorni) / stretch(3, c.lives) * 1.2 : 0;
+  const tales = c.lives > 0 ? H.giorni * LIVES_SEEN.eventShare * Math.min(1, c.lives) : 0;
+  add(COEFFICIENT_INFO.lives.nome, 'diretta', jobs + ventures + forks + reflections + tales, text(jobs, 'job.program') + text(ventures, 'venture.plan') + forkCost + text(reflections, 'npc.reflect') + text(tales, 'npc.life'));
   return { righe: rows, chiamate: Math.round(rows.reduce((s, r) => s + r.chiamate, 0)), dollari: rows.reduce((s, r) => s + r.dollari, 0) };
 }
 

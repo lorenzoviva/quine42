@@ -11,6 +11,7 @@ export * from './plots';
 export * from './jobs';
 export * from './ventures';
 export * from './outfits';
+export * from './life';
 
 /** The mind of a character on the ECS (`mind`): how it moves (`wander` its routine, `follow` the wanderer, `stay` where it is; ids since T310b), its mood, what was said with it. */
 export interface Mind {

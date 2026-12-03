@@ -603,3 +603,96 @@ export async function npcDecide(c: Council, ctx: ForkContext, focus?: string[], 
   const r = await c.ask<{ choice?: string; say?: string }>(by.agent, 'npc.decide', prompt, schema, { data: { fork: ctx }, temperature: 0.8, focus, chi: ctx.chi, model: by.model });
   return { choice: String(r.choice ?? ''), say: String(r.say ?? '').trim().slice(0, 140) };
 }
+
+/** What the Narrator reads to have an individual reflect (T245i, ADR-0342): who they are, what they did lately, who is around. Data of the world only. */
+export interface ReflectContext {
+  name: string;
+  job: string;
+  persona: string;
+  story: string;
+  /** The traits that stand out, in the words of the world, and the axes with their values. */
+  traits: string;
+  axes: Record<string, number>;
+  /** The opinions, with how strongly they are held. */
+  opinions: Array<{ about: string; text: string; strength: number }>;
+  /** The new lines of the chronicle: `giorno N: …`. */
+  lines: string[];
+  /** Their memories (those of the world, not of a wanderer). */
+  memories: string;
+  /** Their bonds, neighbours and colleagues by name. */
+  bonds: string[];
+  neighbours: string[];
+  colleagues: string[];
+}
+
+const REFLECT_SCHEMA: Schema = {
+  type: 'OBJECT',
+  properties: {
+    story: { type: 'STRING', description: 'their story rewritten in at most three sentences, in the language of the world: where they come from and what these days changed' },
+    opinions: {
+      type: 'ARRAY',
+      description: 'all their opinions after thinking it over (at most six): a strength moves by one at most, one new opinion at most, the weakest may go',
+      items: { type: 'OBJECT', properties: { about: { type: 'STRING' }, text: { type: 'STRING' }, strength: { type: 'INTEGER', description: '1 mild, 2 firm, 3 they will not hear otherwise' } }, required: ['about', 'text', 'strength'] },
+    },
+    traits: { type: 'OBJECT', description: 'only the axes of the character that these days moved, each by 0.1 at most, from -1 to 1', properties: {} },
+  },
+  required: ['story', 'opinions'],
+};
+
+/**
+ * An individual thinks over what they did (`npc.reflect`, T245i; design 8.2): the Narrator folds the new lines of their chronicle into their
+ * story and, only if the lines give a cause, moves an opinion or a trait a little. The kernel holds what it may change (`settleReflection`);
+ * what breaks the bonds of the registry or the fourth wall comes back once with the reason.
+ */
+export async function npcReflect(c: Council, ctx: ReflectContext, feedback = '', chi?: string): Promise<unknown> {
+  const traits: Schema = { ...REFLECT_SCHEMA.properties!.traits, properties: Object.fromEntries(Object.keys(ctx.axes).map((t) => [t, { type: 'NUMBER' } as Schema])) };
+  const schema: Schema = { ...REFLECT_SCHEMA, properties: { ...REFLECT_SCHEMA.properties, traits } };
+  const prompt = [
+    `${ctx.name} (${ctx.job}) thinks over the last days of their life. Rewrite their story with what mattered, and change what they think only where what happened gives a reason.`,
+    `WHO THEY ARE\n${ctx.persona.slice(0, 600)}`,
+    `Their story until now: ${ctx.story || '—'}`,
+    `Character: ${ctx.traits || 'nothing that stands out'} (${Object.entries(ctx.axes).map(([k, v]) => `${k} ${v}`).join(', ')})`,
+    ctx.opinions.length ? `What they think:\n${ctx.opinions.map((o) => `- about ${o.about} (${o.strength}): ${o.text}`).join('\n')}` : 'They have no opinions that stand out.',
+    `What they did and what happened to them lately:\n${ctx.lines.map((l) => `- ${l}`).join('\n')}`,
+    ctx.memories ? `What they remember:\n${ctx.memories}` : '',
+    `Their dear ones: ${ctx.bonds.join(', ') || 'nobody'}. Neighbours: ${ctx.neighbours.slice(0, 8).join(', ') || 'nobody'}. Colleagues: ${ctx.colleagues.slice(0, 6).join(', ') || 'nobody'}.`,
+    'The story stays theirs: keep where they come from, add what changed. Name people only with the bonds written above. An opinion is of their world (its powers, customs, neighbours, strangers), never of ours. A person changes slowly: most days change nothing of what they think.',
+    feedback ? `Your last answer did not hold: ${feedback} Write it again.` : '',
+  ]
+    .filter(Boolean)
+    .join('\n\n');
+  return c.ask('narrator', 'npc.reflect', prompt, schema, { data: { reflect: ctx }, temperature: 0.6, ...(chi ? { chi } : {}) });
+}
+
+/** An event of a life as the Narrator is told it (T245i): what the kernel decided, of whom, where. */
+export interface LifeTaleContext {
+  kind: string;
+  /** What happened, as the kernel says it. */
+  text: string;
+  place: string;
+  /** Who it touches: `name, trade` and their character. */
+  who: string[];
+}
+
+const LIFE_SCHEMA: Schema = {
+  type: 'OBJECT',
+  properties: {
+    tale: { type: 'STRING', description: 'how the place tells it, two short sentences in the language of the world' },
+    memory: { type: 'STRING', description: 'what those it touches will remember of it, one sentence in the first person plural or singular, in the language of the world' },
+  },
+  required: ['tale', 'memory'],
+};
+
+/**
+ * An event of a life told (`npc.life`, T245i; design 8.3): the kernel's calendar decided it with no call; the Narrator says in two lines how the
+ * place tells it and what those it touches remember. Nothing of it changes what happened.
+ */
+export async function npcLife(c: Council, ctx: LifeTaleContext, chi?: string): Promise<{ tale: string; memory: string }> {
+  const prompt = [
+    `Something happened in ${ctx.place || 'a place of the world'}: ${ctx.text}.`,
+    `Who it touches:\n${ctx.who.map((w) => `- ${w}`).join('\n')}`,
+    'Tell it as the people of the place tell it, in two short sentences: nothing that did not happen, no new people, no wonders. Then what those it touches remember of it, in one sentence. You are a person of the world: nothing of games or simulations.',
+  ].join('\n\n');
+  const r = await c.ask<{ tale?: string; memory?: string }>('narrator', 'npc.life', prompt, LIFE_SCHEMA, { data: { life: ctx }, temperature: 0.8, ...(chi ? { chi } : {}) });
+  return { tale: String(r.tale ?? '').trim().replace(/\s+/g, ' ').slice(0, 300), memory: String(r.memory ?? '').trim().replace(/\s+/g, ' ').slice(0, 200) };
+}
