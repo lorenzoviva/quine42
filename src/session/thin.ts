@@ -43,8 +43,10 @@ const HELD = ['up', 'down', 'left', 'right'] as const;
 const FOLLOW = 12;
 /** Farther than this (tiles) an entity jumps where it is instead of gliding there. */
 const JUMP = 4;
-/** Farther than this (tiles) from where the client thinks it is, the server carried its wanderer there (a rune, a door). */
+/** Farther than this (tiles) from where the client was at the last step the server read, the server carried its wanderer there (a rune, a door). */
 const CARRIED = 8;
+/** The steps sent that are remembered (T658), to know where the client was at the one the server read last: a silence of 12 s at 20 a second. */
+const SENT_KEPT = 256;
 /** The components an entity of the server may have here (besides its place). */
 // `structure` arrives only as the stage of a building under way (T245e), and goes when it is finished.
 const MIRRORED = ['module', 'form', 'glyph', 'structure', ...ENTITY_PARTS];
@@ -104,6 +106,8 @@ export class ThinClient {
   private lastStep: { x: number; y: number; t: number; on?: number } = { x: NaN, y: NaN, t: 0 };
   private clock = 0;
   private lastCorrection = 0;
+  /** The steps sent in the world, the newest last (T658): `carried` reads where the client was at the step the server read last. */
+  private stepsSent: Array<{ seq: number; x: number; y: number }> = [];
   /** The world's files as the server last told them: the master's branch is what their mirror has that these do not. */
   private main: FileMap = {};
   /** The branch as the server has it (or will, once what was sent arrives). */
@@ -201,7 +205,9 @@ export class ThinClient {
         this.session.move(at.x, at.y, { on, lx: sx, ly: sy });
       } else {
         this.lastStep = { ...at, t: this.clock };
-        this.session.move(at.x, at.y);
+        const seq = this.session.move(at.x, at.y);
+        this.stepsSent.push({ seq, x: at.x, y: at.y });
+        if (this.stepsSent.length > SENT_KEPT) this.stepsSent.splice(0, this.stepsSent.length - SENT_KEPT);
       }
     }
     // The phrase is the wanderer's own: what they compose here goes to the server when nothing else is under way.
@@ -319,7 +325,7 @@ export class ThinClient {
         }
         if (m.players && this.session.master) this.players();
         if (m.me) {
-          this.carried(m.me.x, m.me.y);
+          this.carried(m.me.x, m.me.y, m.ack);
           // What carries them now (T511), or nothing: let go, the server's correction puts them where it has them.
           this.myHook = readCarrierView(m.me.carrier);
           if (!this.myHook) this.k.ecs.remove(this.k.wandererEntity, 'carrier');
@@ -374,6 +380,7 @@ export class ThinClient {
     this.pending = 0;
     this.adopt = false;
     this.lastCorrection = 0;
+    this.stepsSent = [];
     const changed: FileChanges = {};
     for (const [p, v] of Object.entries(files)) if (this.main[p] !== v) changed[p] = v;
     for (const p of Object.keys(this.main)) if (files[p] === undefined) changed[p] = null;
@@ -462,9 +469,14 @@ export class ThinClient {
     this.lastStep = { x: m.x, y: m.y, t: this.clock };
   }
 
-  /** Where the server has the wanderer: lag is a step or two behind, farther means they were carried. */
-  private carried(x: number, y: number): void {
-    const at = this.k.wandererCarpet();
+  /**
+   * Where the server has the wanderer, at the last step of this client it had read (`ack`, T658): compared with where this client was at that
+   * step, far means they were carried. Compared with where it is now, a silence of the world that left the server some seconds behind put the
+   * wanderer back to where the server had got to, and then forward again as it read on. A step it does not remember (on a deck): where it is now.
+   */
+  private carried(x: number, y: number, ack?: number): void {
+    const said = typeof ack === 'number' ? this.stepsSent.find((s) => s.seq === ack) : undefined;
+    const at = said ?? this.k.wandererCarpet();
     if (Math.hypot(x - at.x, y - at.y) <= CARRIED) return;
     this.putMe(x, y);
     this.lastStep = { x, y, t: this.clock };

@@ -34,6 +34,11 @@ export const SERVER_FOLDERS = {
   identities: ['.identities.json'],
   /** The keys of OpenRouter linked alone on this machine (T364, ADR-0197): only the development server and the preview, never production. */
   keys: ['.keys'],
+  /**
+   * The forms of the worlds, one folder per universe (T658, ADR-0340): what each world's process of forms made, which the world reads when it opens
+   * again. Born with the kernel 0.13.24, it has no name of before; it can be deleted at any time.
+   */
+  forms: ['.forms'],
 } as const satisfies Record<string, readonly [string, string?]>;
 
 export type ServerFolder = keyof typeof SERVER_FOLDERS;

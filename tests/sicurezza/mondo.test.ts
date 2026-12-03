@@ -2,7 +2,7 @@
 // killed and starts again, its clients stay and are told, it holds no secret.
 
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import os from 'node:os';
@@ -435,6 +435,40 @@ describe('due mondi veri', () => {
       expect(git('log', '-3', '--format=%s')).toMatch(/ritorno|torna/i);
     } finally {
       await due.stop();
+    }
+  }, opening(1));
+
+  it('V-058 le forme le fa il processo delle forme nella cartella del suo universo, il mondo le legge; nessuno dei due scrive altrove', async () => {
+    const formsDir = path.join(dir, '.forms', 'uno');
+    mkdirSync(formsDir, { recursive: true });
+    const uno = world('uno', { formsDir });
+    try {
+      expect(await uno.start()).toEqual({ ok: true });
+      // What the opening asked (the campus) was made there, in the folder of the engine of this program.
+      const made = () => readdirSync(formsDir, { recursive: true }).map(String).filter((f) => f.endsWith('.form'));
+      expect(made().length).toBeGreaterThan(5);
+      expect(readdirSync(formsDir)).toHaveLength(1);
+      const one = path.join(formsDir, made()[0]!);
+      const look = (target: { send(m: unknown): void; on(e: string, f: (m: never) => void): void }, segreto: string, scrivi: string) =>
+        new Promise<{ lettura: string; scrittura: string }>((r) => {
+          target.on('message', (m: never) => (m as { t: string }).t === 'sonda-visto' && r(m));
+          target.send({ t: 'sonda-guarda', segreto, scrivi });
+        });
+      // The world reads its forms and writes nothing there.
+      const w = await look(childOf(uno), one, path.join(formsDir, 'del-mondo.form'));
+      expect(w.lettura).toBe('riuscito');
+      expect(w.scrittura).toBe('ERR_ACCESS_DENIED');
+      // The process of forms writes there and nowhere else: not in the universe, not in another universe's forms.
+      const forms = (uno as unknown as { forms: { send(m: unknown): void; on(e: string, f: (m: never) => void): void } }).forms;
+      const there = await look(forms, one, path.join(formsDir, 'prova.form'));
+      expect(there.scrittura).toBe('riuscito');
+      const universe = await look(forms, path.join(dir, 'uno', 'universe.json'), path.join(dir, 'uno', 'modules', 'scritto.txt'));
+      expect(universe.lettura).toBe('ERR_ACCESS_DENIED');
+      expect(universe.scrittura).toBe('ERR_ACCESS_DENIED');
+      mkdirSync(path.join(dir, '.forms', 'uno2'), { recursive: true });
+      expect((await look(forms, one, path.join(dir, '.forms', 'uno2', 'x.form'))).scrittura).toBe('ERR_ACCESS_DENIED');
+    } finally {
+      await uno.stop();
     }
   }, opening(1));
 

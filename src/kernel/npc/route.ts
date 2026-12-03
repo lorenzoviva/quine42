@@ -14,6 +14,14 @@ export const ROUTE_NEAR = 2.5;
 
 /** Tiles looked at, at most, for one way: beyond, there is no way (a place is 18×18, a few of them fit). */
 export const ROUTE_NODES = 4000;
+/**
+ * Tests of a tile or of a step all the searches of a tick may make (T658), counted as the calls of `free` they make: beyond, a search waits for the
+ * next tick where it got to, and who asked stands where they are. A goal no way reaches (a spot sealed in a block that has just come) was
+ * 4000 tiles and 176 000 tests, a second of the world's process in one tick. Counted, not timed: the world goes as it would on any machine.
+ */
+export const ROUTE_PROBES = 4000;
+/** What a search that has not finished within the tick says (`RouteCache.seek`): wait. */
+export const ROUTE_WAIT = Symbol('route-wait');
 
 const DIRS: ReadonlyArray<readonly [number, number, number]> = [
   [1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1],
@@ -71,6 +79,15 @@ export type StepTest = (col: number, row: number, toCol: number, toRow: number) 
  * one gets, if that is within `near` tiles of it: the way to the tile looked at nearest to it (T299).
  */
 export function findRoute(from: Cell, to: Cell, passable: (col: number, row: number) => boolean, step?: StepTest, near = 0, maxNodes = ROUTE_NODES): Cell[] | undefined {
+  const search = findRouteSteps(from, to, passable, step, near, maxNodes);
+  for (;;) {
+    const r = search.next();
+    if (r.done) return r.value;
+  }
+}
+
+/** `findRoute` a tile at a time (T658): it yields after every tile looked at, so that a search may go on at the next tick where it got to. */
+export function* findRouteSteps(from: Cell, to: Cell, passable: (col: number, row: number) => boolean, step?: StepTest, near = 0, maxNodes = ROUTE_NODES): Generator<void, Cell[] | undefined, void> {
   const [gc, gr] = to;
   const goalOk = passable(gc, gr);
   const isGoal = (c: number, r: number) => (goalOk ? c === gc && r === gr : Math.max(Math.abs(c - gc), Math.abs(r - gr)) === 1);
@@ -117,6 +134,7 @@ export function findRoute(from: Cell, to: Cell, passable: (col: number, row: num
       cells.set(nk, [nc, nr]);
       open.push(nk, cost + h(nc, nr));
     }
+    yield;
   }
   return bestH <= near ? wayTo(best) : undefined;
 }
@@ -131,7 +149,11 @@ export class RouteCache {
   /** The ways found to each goal (and body), the newest last: where a walker may already be. */
   private toGoal = new Map<string, Array<{ cells: Cell[]; at: number }>>();
   private steps = new Map<string, boolean>();
+  /** Whether a body stands on a tile (T658), kept as the steps are: a search asked it up to sixteen times. */
+  private tiles = new Map<string, boolean>();
   private stepsAt = 0;
+  /** The searches under way (T658), by start and goal: each goes on where it got to at the next tick that has tests left. */
+  private pending = new Map<string, { search: Generator<void, Cell[] | undefined, void>; at: number }>();
   constructor(
     private ttl = 600,
     private max = 512,
@@ -139,21 +161,63 @@ export class RouteCache {
 
   /** `body` tells apart the ways of bodies of different sizes. */
   get(from: Cell, to: Cell, now: number, find: () => Cell[] | undefined, body = ''): Cell[] | undefined {
+    const { k, goal, known, cells } = this.remembered(from, to, now, body);
+    if (cells !== ROUTE_WAIT) return cells;
+    return this.keep(k, goal, known, find(), now);
+  }
+
+  /**
+   * As `get`, with the search in steps (T658): it goes on while `go` says there are tests left in this tick, and where it has not finished it waits
+   * for the next one (`ROUTE_WAIT`), kept where it got to.
+   */
+  seek(from: Cell, to: Cell, now: number, search: () => Generator<void, Cell[] | undefined, void>, go: () => boolean, body = ''): Cell[] | undefined | typeof ROUTE_WAIT {
+    const { k, goal, known, cells } = this.remembered(from, to, now, body);
+    if (cells !== ROUTE_WAIT) return cells;
+    let p = this.pending.get(k);
+    if (!p) {
+      if (!go()) return ROUTE_WAIT;
+      // The oldest under way go first, beyond a few: who asked them has moved on, or will ask again.
+      for (const [old, q] of this.pending) if (this.pending.size >= 64 || now - q.at > this.ttl) this.pending.delete(old);
+      p = { search: search(), at: now };
+      this.pending.set(k, p);
+    }
+    p.at = now;
+    while (go()) {
+      const r = p.search.next();
+      if (!r.done) continue;
+      this.pending.delete(k);
+      return this.keep(k, goal, known, r.value, now);
+    }
+    return ROUTE_WAIT;
+  }
+
+  /** What is kept for a start and a goal: the way, or the rest of a way already found to the goal that passes there; `ROUTE_WAIT` if nothing. */
+  private remembered(from: Cell, to: Cell, now: number, body: string) {
     const goal = `${to[0]},${to[1]}${body && `@${body}`}`;
     const k = `${from[0]},${from[1]}>${goal}`;
-    const hit = this.ways.get(k);
-    if (hit && now - hit.at <= this.ttl) return hit.cells;
     const known = (this.toGoal.get(goal) ?? []).filter((w) => now - w.at <= this.ttl);
-    let cells: Cell[] | undefined;
-    for (let j = known.length - 1; j >= 0 && !cells; j--) {
+    const hit = this.ways.get(k);
+    if (hit && now - hit.at <= this.ttl) return { k, goal, known, cells: hit.cells };
+    for (let j = known.length - 1; j >= 0; j--) {
       const i = known[j].cells.findIndex(([c, r]) => c === from[0] && r === from[1]);
-      if (i >= 0) cells = known[j].cells.slice(i);
+      if (i >= 0) {
+        const cells = known[j].cells.slice(i);
+        this.remember(k, cells, now);
+        return { k, goal, known, cells };
+      }
     }
-    const found = !cells;
-    cells ??= find();
+    return { k, goal, known, cells: ROUTE_WAIT as Cell[] | undefined | typeof ROUTE_WAIT };
+  }
+
+  private remember(k: string, cells: Cell[] | undefined, now: number): void {
     if (this.ways.size >= this.max) this.ways.delete(this.ways.keys().next().value!);
     this.ways.set(k, { cells, at: now });
-    if (found && cells) {
+  }
+
+  /** A way found by a search: kept for its start, and for its goal (whoever walks it later goes on with the rest). */
+  private keep(k: string, goal: string, known: Array<{ cells: Cell[]; at: number }>, cells: Cell[] | undefined, now: number): Cell[] | undefined {
+    this.remember(k, cells, now);
+    if (cells) {
       known.push({ cells, at: now });
       if (known.length > 8) known.shift();
       this.toGoal.delete(goal);
@@ -163,9 +227,23 @@ export class RouteCache {
     return cells;
   }
 
+  /** Whether a body stands on a tile, as `test` says, kept as the steps are (T658). */
+  tile(c: number, r: number, body: string, now: number, test: () => boolean): boolean {
+    this.fresh(now);
+    const k = `${c},${r}@${body}`;
+    let ok = this.tiles.get(k);
+    if (ok === undefined) this.tiles.set(k, (ok = test()));
+    return ok;
+  }
+
+  /** The tests kept are forgotten after `ttl`, or when there are too many. */
+  private fresh(now: number): void {
+    if (now - this.stepsAt > this.ttl || this.steps.size > 200_000 || this.tiles.size > 200_000) this.steps.clear(), this.tiles.clear(), (this.stepsAt = now);
+  }
+
   /** Whether a body steps from one tile to the next, as `test` says, kept as long as the ways. */
   step(c: number, r: number, nc: number, nr: number, body: string, now: number, test: () => boolean): boolean {
-    if (now - this.stepsAt > this.ttl || this.steps.size > 200_000) this.steps.clear(), (this.stepsAt = now);
+    this.fresh(now);
     const k = `${c},${r}>${nc},${nr}@${body}`;
     let ok = this.steps.get(k);
     if (ok === undefined) this.steps.set(k, (ok = test()));
@@ -176,5 +254,7 @@ export class RouteCache {
     this.ways.clear();
     this.toGoal.clear();
     this.steps.clear();
+    this.tiles.clear();
+    this.pending.clear();
   }
 }

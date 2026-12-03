@@ -95,8 +95,8 @@ export class Npc {
   // --- What the Host gives Lua -------------------------------------------------------------------
 
   /** `world.path`: the next point of the way. */
-  routeStep(x: number, y: number, tx: number, ty: number, r?: number): { x: number; y: number } | undefined {
-    return this.places.routeStep(x, y, tx, ty, r);
+  routeStep(x: number, y: number, tx: number, ty: number, r?: number, budgeted = false): { x: number; y: number } | undefined {
+    return this.places.routeStep(x, y, tx, ty, r, budgeted);
   }
 
   /** `world.find_tile`: the nearest tile of a terrain. */

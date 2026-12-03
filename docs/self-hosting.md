@@ -92,8 +92,9 @@ Il PC deve restare acceso. Su Windows e macOS serve Docker Desktop; senza Docker
 
 Lo stesso `docker compose up -d`, con il TLS davanti: un **Caddy** sulla stessa macchina (`quine.example.org { reverse_proxy 127.0.0.1:8080 }`
 fa i certificati da solo e porta i WebSocket) o il bilanciatore del fornitore, e `QUINE_PROXY_FIDATI=1`. Lascia `QUINE_PUBBLICA_SU=127.0.0.1`:
-la porta 8080 la raggiunge solo Caddy. In alternativa il tunnel, anche qui. Taglia: il server più `QUINE_MONDO_MEMORIA` per ogni mondo acceso
-insieme; con un mondo da 1 GB una macchina da 2 GB è il minimo (la `e2-micro` gratuita di Google ne ha 1, troppo poco). Per una VM di Google
+la porta 8080 la raggiunge solo Caddy. In alternativa il tunnel, anche qui. Taglia: il server più due volte `QUINE_MONDO_MEMORIA` per ogni mondo acceso
+insieme (il mondo e il suo processo delle forme, ADR-0340); con un mondo da 1 GB una macchina da 2 GB è il minimo (il processo delle forme
+di rado arriva al suo tetto) (la `e2-micro` gratuita di Google ne ha 1, troppo poco). Per una VM di Google
 Cloud vale ciò che dice lo studio (`design/open-beta.md` § 2.2): una VM con un disco persistente, non Cloud Run (niente lock dei file per git,
 WebSocket che si chiudono a un'ora).
 
@@ -174,7 +175,8 @@ usa come `HEALTHCHECK`; Railway e Fly lo chiamano dalla loro configurazione. Non
 
 Tutto ciò che conta sta nella cartella degli universi (il volume `universi` di compose, `/app/universes` nel container): un repository git per
 universo e, accanto, le cartelle del server (saldi e registro della spesa in `.balances/`, ospiti e inviti in `.campaign/`, le identità in
-`.identities.json`, le carte fatte a mano in `.handmade/`). Le chiavi dei giocatori non ci sono: stanno solo in memoria e si ricollegano.
+`.identities.json`, le carte fatte a mano in `.handmade/`). Le chiavi dei giocatori non ci sono: stanno solo in memoria e si ricollegano. Le
+forme dei mondi (`.forms/`, una cartella per universo, fino a 1 GB l'una) restano fuori dal backup: il processo delle forme le rifà.
 
 - **Tutto, a server fermo** (la copia è coerente: nessun git a metà):
 

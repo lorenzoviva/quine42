@@ -73,6 +73,8 @@ export class SessionClient {
   corrections = 0;
   refused?: string;
   private seq = 0;
+  /** The last correction heard (T658): said with every step, so that the server does not walk what was sent before it. */
+  private corrected = 0;
   private waiting = new Map<number, (o: Outcome) => void>();
   private entered?: () => void;
   /** Resolves when the server has let the wanderer in (or refused them). */
@@ -123,7 +125,7 @@ export class SessionClient {
   move(x: number, y: number, deck?: { on: number; lx: number; ly: number }): number {
     const seq = ++this.seq;
     if (this.me) this.me = { ...this.me, x, y };
-    this.link.send(deck ? { t: 'step', seq, x: deck.lx, y: deck.ly, on: deck.on } : { t: 'step', seq, x, y });
+    this.link.send(deck ? { t: 'step', seq, x: deck.lx, y: deck.ly, on: deck.on, heard: this.corrected } : { t: 'step', seq, x, y, heard: this.corrected });
     return seq;
   }
 
@@ -165,6 +167,8 @@ export class SessionClient {
         if (m.state === 'restarted') this.reenter();
         break;
       case 'welcome':
+        // A world that started again has heard no correction from this client yet.
+        this.corrected = 0;
         Object.assign(this, { id: m.id, name: m.name, profile: m.profile, repaired: m.repaired ?? [], anonymous: !!m.anonymous, master: !!m.master, fee: m.fee, files: m.files, branch: m.branch ?? {}, me: m.me, form: m.form, state: m.state });
         if (m.settings) this.settingsAnswer = m.settings;
         this.feed.splice(0, this.feed.length, ...(m.council ?? []));
@@ -186,6 +190,7 @@ export class SessionClient {
         break;
       case 'correction': {
         this.corrections++;
+        if (typeof m.seq === 'number' && m.seq > this.corrected) this.corrected = m.seq;
         // Where the server has them, and what carries them now (T511), or nothing.
         if (!this.me) break;
         const { carrier: _carrier, ...me } = this.me;

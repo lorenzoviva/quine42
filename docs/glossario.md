@@ -1761,10 +1761,24 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Fermo**: il componente `form`, `forma` del protocollo, gli id `forma-…`.
 
 ### Lavoro a passi
-- **Inglese**: `Steps`, `drain`, `buildComplexSteps`, `furnishComplexSteps`, `runFormSteps`, `furnishWithRulesSteps`
-- **Definizione**: un lavoro lungo del kernel come generatore che rende fra un passo e l'altro e sa quanto è stato fermo; nel processo del mondo ogni passo ha il suo turno, altrove si scola in un colpo (ADR-0335; l'arredo di un edificio rende dopo ogni cammino, ADR-0337).
-- **Dove vive**: `src/kernel/steps.ts`, `src/kernel/complex.ts`, `src/kernel/complexinterior.ts`, `src/kernel/furnish.ts`, `src/session/host.ts` (`TurnRunner`)
+- **Inglese**: `Steps`, `drain`, `buildComplexSteps`, `furnishComplexSteps`, `runFormSteps`, `furnishWithRulesSteps`, `findRouteSteps`, `RouteCache.seek`
+- **Definizione**: un lavoro lungo del kernel come generatore che rende fra un passo e l'altro e sa quanto è stato fermo; nel processo del mondo ogni passo ha il suo turno, altrove si scola in un colpo (ADR-0335; l'arredo di un edificio rende dopo ogni cammino, ADR-0337). Anche la ricerca di una via di `world.path`: entro le prove del tick (`ROUTE_PROBES`), poi al tick dopo da dove era (ADR-0340).
+- **Dove vive**: `src/kernel/steps.ts`, `src/kernel/complex.ts`, `src/kernel/complexinterior.ts`, `src/kernel/furnish.ts`, `src/session/host.ts` (`TurnRunner`), `src/kernel/npc/route.ts`
 - **Da non usare**: `fette`, `chunk` (è il luogo)
+
+### Processo delle forme
+- **Inglese**: `RemoteForms`, `serveForms`, `formsFlags`, `FormsLink`, `diskForms`, `pruneForms`, `complexGround`, `MadeGround`
+- **Definizione**: il processo che il server avvia accanto a un mondo di molti, dallo stesso programma e spoglio come lui, per farne le forme: scrive solo nella cartella delle forme dell'universo (`.forms/<universo>/`), il mondo la legge e sul canale passa solo il nome del file; un mondo che si riapre vi trova le forme di prima (ADR-0340).
+- **Dove vive**: `src/session/formsProcess.ts`, `src/session/formsDisk.ts`, `src/session/worldProcess.ts`, `server/worldHost.ts`, `server/formsEngine.ts`
+- **Da non usare**: `worker delle forme`, `thread delle forme` (un thread del mondo potrebbe avere permessi suoi)
+- **Fermo**: i messaggi `forms`, `make`, `made`, `forms-ready`, `forms-stopped` del canale; la cartella `.forms/`.
+
+### Correzione sentita
+- **Inglese**: `heard`, `corrected`, `ack`, `stepsSent`
+- **Definizione**: l'ultima correzione che un client ha sentito, detta con ogni passo: il server non cammina i passi mandati prima dell'ultima che ha mandato. Con dove lo ha, il server dice l'ultimo passo letto, e il client sottile confronta dove era a quel passo (ADR-0340).
+- **Dove vive**: `src/session/client.ts`, `src/session/server.ts`, `src/session/thin.ts`, `src/session/protocol.ts`
+- **Da non usare**: `ultima correzione` (per il campo), `riconciliazione`
+- **Fermo**: `heard` su `step`, `ack` su `update`.
 
 ### Inchiostro
 - **Inglese**: `Ink`, `idsOf`, `thingOf`; nelle foto dei modelli `inkRaster`

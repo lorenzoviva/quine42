@@ -57,13 +57,13 @@ services:
         condition: service_healthy
 
   # The backup of every universe and of the server's folders beside them (balances, guests, identities, cards made by hand): a tar of the
-  # volume, with the server stopped, in ./backup/.
+  # volume, with the server stopped, in ./backup/. Not the forms of the worlds (.forms, ADR-0340): their process of forms makes them again.
   backup:
     image: quine42:${QUINE_KERNEL:?scrivi in .env QUINE_KERNEL, la versione del kernel (quella di package.json)}
     profiles: [backup]
     user: root
     entrypoint: ["sh", "-c"]
-    command: ["tar -czf /backup/universi-$$(date +%Y%m%d-%H%M%S).tar.gz -C /app/universes . && ls -l /backup"]
+    command: ["tar -czf /backup/universi-$$(date +%Y%m%d-%H%M%S).tar.gz --exclude=./.forms -C /app/universes . && ls -l /backup"]
     volumes:
       - universi:/app/universes:ro
       - ./backup:/backup

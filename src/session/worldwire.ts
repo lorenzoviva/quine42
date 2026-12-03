@@ -6,6 +6,8 @@ import type { HandmadeProgram } from '../kernel/handmade';
 import type { WorldPace } from '../kernel/worldPace';
 import type { WandererPlace } from '../kernel/wandererIds';
 import type { KeyHolders, KeyPolicy } from '../kernel/credits';
+import type { FormRequest } from '../kernel/forms';
+import type { FormMade } from './formsProcess';
 
 export type { KeyHolders, KeyPolicy };
 
@@ -47,6 +49,11 @@ export interface WorldOpen {
    * game (every two minutes) had them. Positions only, read again by the world (`keepPlaces`).
    */
   places?: Record<string, WandererPlace>;
+  /**
+   * The server has a process of forms beside this world (T658, ADR-0340): the world asks it for its forms (`make`) instead of making them in its own
+   * turns; `dir` is the universe's folder of forms, which the world only reads (what comes back is the name of a file there).
+   */
+  forms?: { dir?: string };
 }
 
 /** The calls a route may make to a running world; anything else is not a call. */
@@ -62,7 +69,15 @@ export type ToWorld =
   | { t: 'risposta'; id: number; ok: boolean; value?: unknown; error?: string }
   | { t: 'ferma' }
   /** The program of a handmade card to check (ADR-0161): a process started only for this (`server/programCheck.ts`) opens no universe. New on the wire, so in English (ADR-0153). */
-  | { t: 'check'; id: number; program: HandmadeProgram };
+  | { t: 'check'; id: number; program: HandmadeProgram }
+  /** A process started to make a world's forms (T658, ADR-0340): it opens no universe; `dir` is the universe's folder of forms, the only one it writes. */
+  | { t: 'forms'; dir?: string }
+  /** To the process of forms: a form the world asks for. */
+  | { t: 'make'; id: number; q: FormRequest }
+  /** To the world: a form its process of forms made (the name of its file in the folder, or its bytes), or why not. */
+  | ({ t: 'made' } & FormMade)
+  /** To the world: its process of forms stopped; what it asked and did not have is asked again. */
+  | { t: 'forms-stopped'; why: string };
 
 export type FromWorld =
   | { t: 'pronto' }
@@ -76,7 +91,13 @@ export type FromWorld =
   /** The master set the pace of the world (T373): the server keeps it in `.campaign`, repaired, so that a world that starts again has it. New on the wire, so in English. */
   | { t: 'pace'; pace: WorldPace }
   /** Why the program cannot be a card; empty: it can. */
-  | { t: 'checked'; id: number; errors: string[] };
+  | { t: 'checked'; id: number; errors: string[] }
+  /** A form the world asks of its process of forms (T658): the server passes it on. */
+  | { t: 'make'; id: number; q: FormRequest }
+  /** From the process of forms: ready to make forms. */
+  | { t: 'forms-ready' }
+  /** From the process of forms: a form made, which the server passes on to the world. */
+  | ({ t: 'made' } & FormMade);
 
 /** A call to Gemini (or to TypeSafe, or to OpenRouter: the same shape) as it crosses the channel. */
 export interface GeminiCall {

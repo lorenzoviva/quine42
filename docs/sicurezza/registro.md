@@ -650,6 +650,17 @@ Modello di una voce:
 - Test: `tests/sicurezza/modelli-compatibili.test.ts`, `tests/modelli-compatibili.test.ts`
 - Esito: chiusa da T369 (ADR-0336), 02/12/2026, branch `task/T369`: le contromisure nascono con l'endpoint. Ciò che l'endpoint stesso fa del testo che riceve (anche quello del viandante) è di chi ospita, come il resto del suo server (`docs/self-hosting.md`); non provato contro un vLLM o un Ollama veri (il banco passa per OpenRouter).
 
+### V-058 · Il processo delle forme: un secondo processo per mondo, che scrive sul disco
+- Gravità: media
+- Stato: `chiusa`
+- Superficie: `WorldHost.spawnForms`, `toForms`, `formsFlags` e `worldFlags` in `server/worldHost.ts`, la cartella `.forms/<universo>/` (`server/folders.ts`, `server/session.ts`), il ruolo `forms` e i messaggi `make`/`made`/`forms-stopped` in `src/session/worldProcess.ts` e `src/session/worldwire.ts`, `serveForms`, `readMade` e `RemoteForms` in `src/session/formsProcess.ts`, `decodeForm`, `diskForms` e `pruneForms` in `src/session/formsDisk.ts`
+- Proprietà violata: ogni mondo di molti è un processo senza segreti che scrive solo il suo archivio dei saldi (regola 8g): il processo che ne fa le forme non tocca altro che la cartella delle forme del suo universo; il mondo non scrive quella cartella né ne legge un file fuori; un mondo compromesso non arriva, attraverso le forme, a un altro universo, al server o al disco
+- Prova: test (T658); provato su Node 22.19 che un thread avviato con `--allow-worker` e `execArgv: ['--permission', '--allow-fs-write=*']` scrive fuori dai permessi del processo: per questo le forme non stanno in un thread del mondo
+- Contromisura: il processo delle forme parte dal programma del mondo con `formsFlags` (il programma, il limite di memoria, scrittura solo in `.forms/<universo>/*`, la cartella e il suo contenuto, mai una cartella che comincia allo stesso modo; nessun `--allow-worker`, `--allow-child-process`, `--allow-addons`, `--allow-wasi`), l'ambiente di un mondo (`worldEnv`) e niente token: non apre universi; il mondo legge quella cartella e non la scrive (`worldFlags`). Sul canale, JSON: il server passa solo `make` dal mondo (con una richiesta, entro `MAX_FORMS_BACKLOG`) e solo `made` dal processo delle forme, riscritto dai suoi campi (un nome, o dei byte, o un motivo di 500 caratteri); il mondo legge un nome solo se è uno SHA-256 (mai un percorso) e un file solo se è una forma intera e coerente (`decodeForm`: lati entro 4096, celle e suolo che tornano). La cartella resta sotto 1 GB all'avvio del processo (`pruneForms`); il nome dell'universo è già passato da `UNIVERSE_NAME_RE`
+- Task: T658
+- Test: `tests/sicurezza/forme.test.ts`, `tests/sicurezza/mondo.test.ts`, `tests/forme-processo.test.ts`
+- Esito: chiusa da T658 (ADR-0340), 03/12/2026, branch `task/T658`: le contromisure nascono col processo. Resta, accettato: un processo delle forme compromesso può riempire la sua cartella oltre il tetto fino al prossimo avvio (come un mondo il suo archivio dei saldi), e far leggere al suo mondo forme sbagliate ma intere (solo l'aspetto e la collisione di quel mondo).
+
 ## Le prove dell'autore
 
 Chi prova ogni voce (T137). Le lettere sono le prove `V-NNN.x`: del kit (`npm run sicurezza:prove`, `tools/sicurezza/catalogo.mjs`) e di [`prove-f12.md`](prove-f12.md); i test stanno in `tests/sicurezza/`. Le misure in [`esiti/`](esiti/). `tests/sicurezza-kit.test.ts` controlla che la tabella e il catalogo dicano le stesse prove: una voce nuova ha qui la sua riga.
@@ -713,6 +724,7 @@ Chi prova ogni voce (T137). Le lettere sono le prove `V-NNN.x`: del kit (`npm ru
 | V-055 | — | — | `immersione-molti.test.ts` | l’immersione in molti si prova sul kernel e sul server di sessione coi collegamenti finti: tests/sicurezza/immersione-molti.test.ts |
 | V-056 | — | — | `affondare.test.ts` | lo scafo e il relitto si provano sul kernel, nella sandbox e sul server di sessione coi collegamenti finti: tests/sicurezza/affondare.test.ts |
 | V-057 | — | — | `modelli-compatibili.test.ts` | il kit non ha un endpoint compatibile: l'indirizzo, il corpo, il costo e la chiave si provano con endpoint finti, tests/sicurezza/modelli-compatibili.test.ts; il banco di T369 passa per OpenRouter |
+| V-058 | — | — | `forme.test.ts`, `mondo.test.ts` | il processo delle forme si prova coi permessi veri di Node sul programma dei mondi costruito (tests/sicurezza/mondo.test.ts) e col programma finto per l'inoltro (tests/sicurezza/forme.test.ts) |
 
 ## Ciò che nessuna voce copre ancora
 
