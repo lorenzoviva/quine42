@@ -300,8 +300,8 @@ describe('the seed of today (0.4: the values of 0.3 under the fields of 0.4)', (
     expect(lua).toContain('"failed:no_way"');
     const lines = lua.split('\n');
     for (const c of json(bundledFiles['modules/sys.work/manifest.json']).cases) for (const n of c.lines as number[]) expect(n, `${c.title}: riga ${n}`).toBeLessThanOrEqual(lines.length);
-    // The same lines as before the rename: the cases of the bench cite them by number.
-    expect(lines.length).toBe(366);
+    // The same lines as before the rename (366), and since T245h the forks after the lines the cases of the bench cite by number (they do not move).
+    expect(lines.length).toBe(403);
   });
 
   it('runs 400 ticks offline without faults, and its people with a trade are at work', async () => {

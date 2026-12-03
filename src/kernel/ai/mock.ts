@@ -687,6 +687,13 @@ export class MockAiModels implements AiModels, DecisionModels {
           // What they wear (T353): a common garment when the world has one, by the words of its name; an animal nothing. Last, so
           // that the draws before it are those of before.
           wears: ((garments: string[]) => (d.archetype?.specie === 'animal' || !garments.length ? [] : [rng.pick(garments)]))(common.filter((n: string) => /mantell|sciall|cappell|berrett|cappucc|tunic|giubb|grembiul|camici/i.test(n))),
+          // Their character (T245h): two axes that stand out and an opinion of the place, drawn after everything else.
+          ...(d.archetype?.specie === 'animal'
+            ? {}
+            : {
+                traits: { [rng.pick(['courage', 'openness', 'faith', 'curiosity'])]: rng.pick([0.6, -0.6, 0.8]), [rng.pick(['greed', 'loyalty', 'temper', 'distrust'])]: rng.pick([0.5, -0.5, 0.9]) },
+                opinions: [{ about: 'i forestieri', text: rng.pick(['portano guai e storie strane', 'portano notizie, e le notizie fanno bene']), strength: rng.pick([1, 2, 3]) }],
+              }),
         };
       }
       case 'agent.chat': {
@@ -812,6 +819,14 @@ export class MockAiModels implements AiModels, DecisionModels {
             'Con uno sconosciuto sei cortese e breve; con chi ti è caro ti sciogli.',
           ].join('\n'),
         };
+      }
+      case 'npc.decide': {
+        // T245h: the first option that fits the character a little (the first one when nothing does), and a line.
+        const f = d.fork ?? {};
+        const ids: string[] = (f.options ?? []).map((o: { id: string }) => o.id);
+        const pick = (/devot/.test(String(f.traits)) && ids.includes('pray') ? 'pray' : /diffident/.test(String(f.traits)) ? ids.find((o) => !o.startsWith('ask_')) : ids.find((o) => o.startsWith('ask_'))) ?? ids[0] ?? 'continue';
+        const say: Record<string, string> = { wait: 'Aspetto un poco, vediamo.', buy: 'Vado al magazzino, che tanto ci passo.', ask_neighbour: 'Chiedo a chi è qui accanto.', ask_wanderer: 'Ehi, forestiero!', go_home: 'Per oggi basta così.', give_up: 'Lascio stare, vado in piazza.', pray: 'Che mi assista chi può.', continue: 'Pazienza, si va avanti.' };
+        return { choice: pick, say: say[pick] ?? 'Bah.' };
       }
       case 'npc.dialogue':
         return {

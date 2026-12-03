@@ -94,6 +94,86 @@ export interface Individual {
   sheet?: IndividualSheet;
   /** Declared by the master (T376, ADR-0188 §5.2): where they are; without `origin` they are awaited, and the first plan of that place takes them in. */
   declared?: DeclaredPlace;
+  /** Their character on eight closed axes, from -1 to 1 (T245h, ADR-0341): written by the Narrator; an axis not said is drawn from the seed (`traitsOf`). */
+  traits?: Traits;
+  /** What they think, at most six (T245h): of their world, never of ours; only a reflection changes them (T245i). */
+  opinions?: Opinion[];
+}
+
+/** The axes of a character (T245h, ADR-0341): what weighs on the choices at a fork, and what the sheet says of them. */
+export const TRAITS = ['courage', 'openness', 'greed', 'loyalty', 'faith', 'temper', 'curiosity', 'distrust'] as const;
+export type Trait = (typeof TRAITS)[number];
+export type Traits = Partial<Record<Trait, number>>;
+/** The words of the world for the axes, at their two ends (the sheet and the prompts say them). */
+export const TRAIT_WORDS: Record<Trait, [string, string]> = {
+  courage: ['pavido', 'coraggioso'],
+  openness: ['chiuso', 'aperto'],
+  greed: ['generoso', 'avido'],
+  loyalty: ['volubile', 'leale'],
+  faith: ['scettico', 'devoto'],
+  temper: ['paziente', 'collerico'],
+  curiosity: ['indifferente', 'curioso'],
+  distrust: ['fiducioso', 'diffidente'],
+};
+
+/** An opinion: what it is about, what they think, how strongly (1-3). */
+export interface Opinion {
+  about: string;
+  text: string;
+  strength: number;
+}
+export const MAX_OPINIONS = 6;
+
+/** Traits as the data say them: the known axes, each a number within -1..1 to two decimals; nothing else. */
+export function readTraits(raw: unknown): Traits | undefined {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+  const r = raw as Record<string, unknown>;
+  const out: Traits = {};
+  for (const t of TRAITS) {
+    if (r[t] === undefined || r[t] === null || r[t] === '') continue;
+    const v = Number(r[t]);
+    if (Number.isFinite(v)) out[t] = Math.round(Math.max(-1, Math.min(1, v)) * 100) / 100;
+  }
+  return Object.keys(out).length ? out : undefined;
+}
+
+/** Opinions as the data say them: at most six, with something said, a strength of 1-3. */
+export function readOpinions(raw: unknown): Opinion[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const out = raw
+    .filter((o): o is Record<string, unknown> => !!o && typeof o === 'object')
+    .map((o) => ({ about: String(o.about ?? '').trim().slice(0, 40), text: String(o.text ?? '').trim().slice(0, 160), strength: Math.max(1, Math.min(3, Math.round(Number(o.strength) || 1))) }))
+    .filter((o) => o.about && o.text)
+    .slice(0, MAX_OPINIONS);
+  return out.length ? out : undefined;
+}
+
+/**
+ * The traits of an individual (T245h): what the Narrator wrote, and for every axis it did not write a mild one drawn from the seed of the
+ * universe and their name (-0.3..0.3: an individual of before is nobody in particular, and always the same nobody).
+ */
+export function traitsOf(p: Pick<Individual, 'name' | 'traits'>, seed: number): Record<Trait, number> {
+  const out = {} as Record<Trait, number>;
+  for (const t of TRAITS) {
+    const said = p.traits?.[t];
+    out[t] = typeof said === 'number' && Number.isFinite(said) ? said : Math.round(((hashStr(`${seed}|${p.name}|${t}`) / 0xffffffff) * 0.6 - 0.3) * 100) / 100;
+  }
+  return out;
+}
+
+/** The traits that stand out (beyond 0.3), in the words of the world: «coraggioso, molto diffidente». */
+export function traitWords(traits: Traits | undefined): string {
+  return TRAITS.filter((t) => Math.abs(traits?.[t] ?? 0) > 0.3)
+    .map((t) => {
+      const v = traits![t]!;
+      return `${Math.abs(v) > 0.7 ? 'molto ' : ''}${TRAIT_WORDS[t][v > 0 ? 1 : 0]}`;
+    })
+    .join(', ');
+}
+
+/** The opinions in a line each: «su i signori del catasto (forte): mentono». */
+export function opinionLines(opinions: Opinion[] | undefined): string[] {
+  return (opinions ?? []).map((o) => `su ${o.about}${o.strength >= 3 ? ' (forte)' : o.strength <= 1 ? ' (debole)' : ''}: ${o.text}`);
 }
 
 /**
@@ -123,9 +203,11 @@ export interface IndividualSheet {
 }
 
 /** What a sheet depends on: who they are, their trade, their story, their bonds. Memories are not here: they go with every line. */
-export function sheetFingerprint(p: Pick<Individual, 'name' | 'persona' | 'job' | 'story' | 'family' | 'age' | 'gender'>): string {
+export function sheetFingerprint(p: Pick<Individual, 'name' | 'persona' | 'job' | 'story' | 'family' | 'age' | 'gender' | 'traits' | 'opinions'>): string {
   const bonds = [...(p.family ?? [])].map((f) => `${f.name}=${f.bond}`).sort().join(',');
-  return String(hashStr(`${p.name}|${p.persona ?? ''}|${p.job}|${p.story ?? ''}|${p.age ?? ''}|${p.gender ?? ''}|${bonds}`));
+  // Traits and opinions (T245h) only when there are some: the sheets of the individuals of before keep their fingerprint, and are not written again.
+  const character = p.traits || p.opinions?.length ? `|${traitWords(p.traits)}|${opinionLines(p.opinions).join(';')}` : '';
+  return String(hashStr(`${p.name}|${p.persona ?? ''}|${p.job}|${p.story ?? ''}|${p.age ?? ''}|${p.gender ?? ''}|${bonds}${character}`));
 }
 
 /** Keeps memories that matter: the heavy ones and the recent ones (at most 30). */
@@ -156,11 +238,20 @@ export function readPeople(files: FileMap): People {
     const p = JSON.parse(files['world/people.json'] ?? '{}');
     // Values of the contract 0.2 (`femmina`, `mattina`, T307b) and fields of 0.3 (`nome`, `famiglia`, T308a) read internal: the
     // migration ports the file, this a stray one. The values first: their repair reads the fields of before.
-    const people = (p.people ?? p.persone ?? []).map((x: Individual) => withWandererIds(internalFields('individual', internalIndividual(x))));
+    const people = (p.people ?? p.persone ?? []).map((x: Individual) => withCharacter(withWandererIds(internalFields('individual', internalIndividual(x)))));
     return { people, expected: (internalFields('people', { attesi: p.expected ?? p.attesi ?? [] }) as unknown as { expected?: People['expected'] }).expected ?? [] };
   } catch {
     return { people: [], expected: [] };
   }
+}
+
+/** Traits and opinions as they read (T245h): a hand-written file may say anything; what is not one of them goes. */
+function withCharacter(p: Individual): Individual {
+  if (p.traits === undefined && p.opinions === undefined) return p;
+  const { traits: t, opinions: o, ...rest } = p;
+  const traits = readTraits(t);
+  const opinions = readOpinions(o);
+  return { ...rest, ...(traits ? { traits } : {}), ...(opinions ? { opinions } : {}) };
 }
 
 /** A registry written before T34 speaks of «Viandante»: that is the wanderer `io`. */

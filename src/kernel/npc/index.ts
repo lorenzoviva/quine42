@@ -5,7 +5,7 @@
 // and what the wanderer does with the people (talk, quests). The other face, `npc/model.ts`, is the data: who only reads comes from there.
 //
 // Inside, one way only: the facade → talk → stories → people, places, speech; worksites → people, trades; away → worksites, trades;
-// trades → places; the Narrator's parts (T245g) jobDirector → trades and ventureplans → trades, worksites; and all of them → the data (society, plots, jobs, ventures, route) and the port. Nothing of `npc/` imports the
+// trades → places; the Narrator's parts (T245g) jobDirector → trades and ventureplans → trades, worksites; the forks (T245h) → people, trades; and all of them → the data (society, plots, jobs, ventures, route) and the port. Nothing of `npc/` imports the
 // kernel, the wanderers, the session, the renderer, the UI or the server (tests/npc-architecture.test.ts).
 
 import type { Id } from '../ecs';
@@ -16,10 +16,11 @@ import type { FormComp } from '../forms';
 import type { FileMap } from '../types';
 import { Away } from './away';
 import { COMUNE } from '../cards';
+import { Forks } from './forks';
 import { JobDirector } from './jobDirector';
 import { VenturePlans, type VentureOutcome } from './ventureplans';
 import type { NpcHost, NpcPlace, NpcWanderer } from './host';
-import { matchJob, WORKERS_PER_PLACE, type JobProgram, type JobTask } from './jobs';
+import { forksOf, matchJob, WORKERS_PER_PLACE, type ForkOption, type JobProgram, type JobTask } from './jobs';
 import type { Mind } from './model';
 import { People } from './people';
 import { Places } from './places';
@@ -46,6 +47,7 @@ export class Npc {
   private readonly talks: Talk;
   private readonly jobs: JobDirector;
   private readonly plans: VenturePlans;
+  private readonly forks: Forks;
 
   constructor(private readonly host: NpcHost) {
     this.people = new People(host);
@@ -58,6 +60,7 @@ export class Npc {
     this.talks = new Talk(host, this.people, this.stories, this.speech);
     this.jobs = new JobDirector(host, this.trades);
     this.plans = new VenturePlans(host, this.trades, this.worksites);
+    this.forks = new Forks(host, this.people, this.trades);
   }
 
   // --- The moments of the world the kernel tells ------------------------------------------------
@@ -199,6 +202,16 @@ export class Npc {
     return this.stories.quests();
   }
 
+  /** How many forks were chosen, and by whom (T245h): the seed, a model with a line, Jev. */
+  forkCounts(): { seed: number; model: number; decision: number } {
+    return { ...this.forks.counts };
+  }
+
+  /** A fork chosen now by whoever plays the people (T245h, the bench): the choice, the line, who chose. */
+  decideFork(name: string, reason: string, options: ForkOption[]): Promise<{ choice: ForkOption; say?: string; by: string } | undefined> {
+    return this.forks.askFor(name, reason, options);
+  }
+
   jobPrograms(): JobProgram[] {
     return this.trades.jobPrograms();
   }
@@ -267,6 +280,7 @@ export class Npc {
     this.away.awayTick();
     this.jobs.tick();
     this.plans.tick();
+    this.forks.tick();
     const workers = new Map<string, number>();
     for (const id of this.host.ecs.query('job', 'chunk')) {
       const k = this.host.ecs.get(id, 'chunk')?.key;
@@ -350,6 +364,8 @@ export class Npc {
       ...(luogo ? { chunk: luogo } : {}),
       tasks: venture ? [{ does: 'build' } as JobTask, ...structuredClone(program.day[fase])] : structuredClone(program.day[fase]),
       ...(venture ? { venture: venture.id, venture_spot: { x: venture.spot.x, y: venture.spot.y } } : {}),
+      // The forks it stops at (T245h): sys.work holds there until the kernel chooses (`npc/forks.ts`).
+      forks: forksOf(program).map((f) => f.when),
       // The places by the values of `dove` (T307b): sys.work reads `m[dove]`.
       ...(home ? { home } : {}),
       ...(square ? { square } : {}),

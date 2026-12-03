@@ -3,8 +3,9 @@
 // of behaviours, carried out by the Lua system `sys.work` of the seed; a program never holds code. Pure: the validator, the kernel and
 // the tests import it.
 
-import { ACTIVITIES, type Activity } from './society';
+import { ACTIVITIES, type Activity, type Trait } from './society';
 import type { DayPhase } from './society';
+import { hashStr } from '../rng';
 import { internalFields } from '../internalNames';
 
 /** The seed's system that carries out the trades (T307b: `sys.lavoro` before); its store holds the deposits of the places. */
@@ -58,6 +59,8 @@ export interface JobProgram {
   /** Where the work is: the tile of the place they work at. */
   workplace?: { tile?: string; entity?: string };
   day: Record<DayPhase, JobTask[]>;
+  /** The forks of the trade (T245h, ADR-0341): where two individuals with this program would do different things. Not said: `DEFAULT_FORKS`; `[]`: none. */
+  forks?: JobFork[];
   /** What the module that holds it is: for the log. */
   module?: string;
 }
@@ -169,8 +172,9 @@ export function validateJobProgram(raw: unknown, world: JobWorld): { program?: J
       return task;
     });
   }
+  const forks = r.forks === undefined ? undefined : readForks(r.forks, world, errors, id ?? '?');
   if (errors.length) return { errors };
-  const program: JobProgram = { id: id!, names: [...new Set(nomi)], day: giornata };
+  const program: JobProgram = { id: id!, names: [...new Set(nomi)], day: giornata, ...(forks ? { forks } : {}) };
   if (posto?.tile) program.workplace = { tile: String(posto.tile) };
   else if (typeof posto?.entity === 'string') program.workplace = { entity: posto.entity };
   return { program, errors };
@@ -246,4 +250,118 @@ export function jobProgramText(p: Pick<JobProgram, 'day'>): string {
 /** The things the trades of a universe bring: what some task gathers or makes. A venture's materials come from here (T245g). */
 export function producibleItems(programs: readonly JobProgram[]): Set<string> {
   return new Set(programs.flatMap((p) => JOB_PHASES.flatMap((f) => (p.day[f] ?? []).flatMap((t) => ((t.does === 'gather' || t.does === 'produce') && t.item ? [t.item] : [])))));
+}
+
+// --- The forks (T245h, ADR-0341; docs/design/comportamento-npc.md, section 2) -----------------------------------------------------
+//
+// A fork is the one point where two individuals with the same program would do different things: a task of the day fails (what it needs is
+// missing, the way is shut, the deposit is full) and `sys.work` stops there instead of going on. The kernel chooses among closed options,
+// all carried out without a model: the seed weighed by the traits, or, near a wanderer and within the knob `lives`, the Actor (or the
+// Narrator, or Jev) from the sheet. Never free Lua from a model: an option is a few tasks of the vocabulary the kernel writes itself.
+
+/** When a fork is raised: what the failure of a task says. `missing:<item>` is the fork of that thing only. */
+export const FORK_WHEN = ['missing', 'blocked', 'full'] as const;
+export type ForkWhen = (typeof FORK_WHEN)[number];
+
+/** What an individual may do at a fork: a closed list, every option a few tasks of the vocabulary. */
+export const FORK_OPTIONS = ['continue', 'wait', 'go_home', 'give_up', 'ask_neighbour', 'ask_wanderer', 'buy', 'pray'] as const;
+export type ForkOption = (typeof FORK_OPTIONS)[number];
+
+export interface JobFork {
+  /** `missing`, `missing:<item>`, `blocked`, `full`. */
+  when: string;
+  options: ForkOption[];
+}
+
+/** At most this many forks a program, options a fork. */
+export const MAX_FORKS = 4;
+export const MAX_FORK_OPTIONS = 6;
+
+/** The forks of a program that does not say them: every trade of before has them, the seed's and the Narrator's. */
+export const DEFAULT_FORKS: readonly JobFork[] = [
+  { when: 'missing', options: ['buy', 'ask_neighbour', 'ask_wanderer', 'wait', 'give_up'] },
+  { when: 'blocked', options: ['wait', 'go_home', 'continue'] },
+  { when: 'full', options: ['wait', 'continue', 'give_up'] },
+];
+
+/** The options that only make sense when something is missing. */
+const ONLY_MISSING: ReadonlySet<ForkOption> = new Set(['buy', 'ask_neighbour']);
+
+function readForks(raw: unknown, world: JobWorld, errors: string[], id: string): JobFork[] | undefined {
+  if (!Array.isArray(raw)) {
+    errors.push(`${id}: i bivi sono un elenco`);
+    return undefined;
+  }
+  if (raw.length > MAX_FORKS) errors.push(`${id}: più di ${MAX_FORKS} bivi`);
+  return raw.slice(0, MAX_FORKS).map((f, i) => {
+    const o = (f && typeof f === 'object' ? f : {}) as Record<string, unknown>;
+    const at = `${id}, bivio ${i + 1}`;
+    const when = typeof o.when === 'string' ? o.when : '';
+    const [kind, item] = when.split(/:(.*)/s);
+    if (!(FORK_WHEN as readonly string[]).includes(kind) || (item !== undefined && kind !== 'missing')) errors.push(`${at}: «${when}» non è un bivio (${FORK_WHEN.join(', ')}, missing:<oggetto>)`);
+    else if (item !== undefined && !world.items.has(item)) errors.push(`${at}: «${item}» non è un oggetto del registro`);
+    const list = Array.isArray(o.options) ? o.options : [];
+    const options = [...new Set(list.filter((x): x is ForkOption => (FORK_OPTIONS as readonly unknown[]).includes(x)))];
+    if (list.length && options.length < list.length) errors.push(`${at}: un'opzione non è fra ${FORK_OPTIONS.join(', ')}`);
+    if (!options.length || options.length > MAX_FORK_OPTIONS) errors.push(`${at}: da 1 a ${MAX_FORK_OPTIONS} opzioni`);
+    if (kind !== 'missing' && options.some((x) => ONLY_MISSING.has(x))) errors.push(`${at}: «buy» e «ask_neighbour» solo quando manca qualcosa`);
+    return { when, options };
+  });
+}
+
+/** The forks a program has: its own, or the kernel's. */
+export const forksOf = (p: Pick<JobProgram, 'forks'>): readonly JobFork[] => p.forks ?? DEFAULT_FORKS;
+
+/**
+ * What a failure of `sys.work` is as a fork (the reasons of its behaviours): `missing:<item>`, `blocked`, `full`, or undefined (a failure
+ * that is no fork: an unknown behaviour). The same mapping `sys.work` makes before it stops.
+ */
+export function forkKind(reason: string | undefined): string | undefined {
+  const r = typeof reason === 'string' ? reason.replace(/^failed:/, '') : '';
+  const item = /^missing:(.+)$/.exec(r)?.[1];
+  if (item) return `missing:${item}`;
+  if (r === 'deposit_full') return 'full';
+  if (/^no_place/.test(r) || r === 'no_way' || r === 'unreachable' || r === 'nothing_to_use') return 'blocked';
+  return undefined;
+}
+
+/** The fork of a program for a kind: the one of that very thing first (`missing:item.grano`), then the general one (`missing`). */
+export function forkFor(p: Pick<JobProgram, 'forks'>, kind: string): JobFork | undefined {
+  const all = forksOf(p);
+  return all.find((f) => f.when === kind) ?? all.find((f) => kind.startsWith(`${f.when}:`));
+}
+
+/** How each option leans on the traits: a brave one goes on, a pious one prays, a suspicious one asks nobody. */
+export const FORK_LEANING: Record<ForkOption, Partial<Record<Trait, number>>> = {
+  continue: { loyalty: 0.5, courage: 0.4 },
+  wait: { temper: -0.7, faith: 0.2 },
+  go_home: { courage: -0.6, loyalty: -0.3 },
+  give_up: { loyalty: -0.6, temper: 0.4 },
+  ask_neighbour: { openness: 0.6, distrust: -0.7 },
+  ask_wanderer: { curiosity: 0.6, courage: 0.3, distrust: -0.6 },
+  buy: { greed: -0.7, openness: 0.2 },
+  pray: { faith: 1 },
+};
+
+/** The weight of an option for a character: never below a twentieth, so that nobody is a machine. */
+export function forkWeight(option: ForkOption, traits: Partial<Record<Trait, number>>): number {
+  const lean = Object.entries(FORK_LEANING[option]) as Array<[Trait, number]>;
+  return Math.max(0.05, 1 + lean.reduce((s, [t, w]) => s + w * (traits[t] ?? 0), 0));
+}
+
+/**
+ * The seed's choice at a fork (grade 0, and the floor of every other): an option drawn from the seed of the universe, the individual's name
+ * and the moment (the day, the phase, the task: never the clock, ADR-0055), weighed by their traits. The same fork of the same world gives
+ * the same choice.
+ */
+export function seedFork(options: readonly ForkOption[], traits: Partial<Record<Trait, number>>, key: { seed: number; name: string; day: number; phase: string; step: number; kind: string }): ForkOption | undefined {
+  if (!options.length) return undefined;
+  const weights = options.map((o) => forkWeight(o, traits));
+  const total = weights.reduce((s, w) => s + w, 0);
+  let r = (hashStr(`${key.seed}|${key.name}|${key.day}|${key.phase}|${key.step}|${key.kind}`) / 0x100000000) * total;
+  for (let i = 0; i < options.length; i++) {
+    r -= weights[i];
+    if (r < 0) return options[i];
+  }
+  return options[options.length - 1];
 }

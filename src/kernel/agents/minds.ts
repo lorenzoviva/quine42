@@ -155,6 +155,9 @@ export interface SheetSubject {
   bonds: string[];
   routine: string;
   carries: string[];
+  /** Their character and what they think (T245h): the traits that stand out, the opinions a line each. */
+  traits?: string;
+  opinions?: string[];
 }
 
 /**
@@ -168,8 +171,8 @@ export async function npcSheet(c: Council, who: SheetSubject, focus?: string[], 
     'npc.sheet',
     [
       `Write the sheet of ${who.name} for the actor who will play them in the dialogues: the actor does not know the world, and will know only what the sheet says, plus the memories and what the world tells them each time.`,
-      `WHO THEY ARE\n${who.persona}\nTrade: ${who.job}${who.gender ? `; gender: ${who.gender}` : ''}${who.age ? `; age: ${who.age}` : ''}${who.look ? `\nLook: ${who.look}` : ''}${who.story ? `\nStory: ${who.story}` : ''}\nBonds: ${who.bonds.join(', ') || 'none'}\nDay: ${who.routine || '—'}\nCarries: ${who.carries.join(', ') || 'nothing'}`,
-      'In "sheet", in the second person and in the language of the world (in Italian «Sei…»), 8-14 short lines: how you speak (rhythm, words of the lexicon, fillers, what you would never say), your character and your underlying mood, what you want and what you fear, what you know of the world and of the people you are bound to (by name, with the true bond), what you know and do not say openly, how you treat a stranger and how you change with whoever is dear to you. Only what a person of their world can know: nothing that explains the lexicon, nothing that is not in the bible or in the bonds.',
+      `WHO THEY ARE\n${who.persona}\nTrade: ${who.job}${who.gender ? `; gender: ${who.gender}` : ''}${who.age ? `; age: ${who.age}` : ''}${who.look ? `\nLook: ${who.look}` : ''}${who.story ? `\nStory: ${who.story}` : ''}\nBonds: ${who.bonds.join(', ') || 'none'}\nDay: ${who.routine || '—'}\nCarries: ${who.carries.join(', ') || 'nothing'}${who.traits ? `\nCharacter: ${who.traits}` : ''}${who.opinions?.length ? `\nWhat they think: ${who.opinions.join('; ')}` : ''}`,
+      'In "sheet", in the second person and in the language of the world (in Italian «Sei…»), 8-14 short lines: how you speak (rhythm, words of the lexicon, fillers, what you would never say), your character and your underlying mood, what you want and what you fear, what you think (the opinions said, as strongly as they are held), what you know of the world and of the people you are bound to (by name, with the true bond), what you know and do not say openly, how you treat a stranger and how you change with whoever is dear to you. Only what a person of their world can know: nothing that explains the lexicon, nothing that is not in the bible or in the bonds.',
     ].join('\n\n'),
     SHEET_SCHEMA,
     { data: { who }, temperature: 0.8, focus, chi },
@@ -549,4 +552,54 @@ export async function planVenture(c: Council, ctx: VenturePlanContext, feedback 
     VENTURE_PLAN_SCHEMA,
     { data: { ...ctx, ...(feedback ? { feedback } : {}) }, temperature: 0.6, ...(chi ? { chi } : {}) },
   );
+}
+
+/** What the one who plays an individual is told at a fork (T245h, ADR-0341): who they are, what happened, what they may do. Data of the world only. */
+export interface ForkContext {
+  /** Who pays: `comune` for a fork the world raised (ADR-0113). */
+  chi?: string;
+  name: string;
+  job: string;
+  /** The persona, or the Actor's sheet. */
+  persona: string;
+  sheet?: string;
+  /** The traits that stand out and the opinions, in the words of the world. */
+  traits: string;
+  opinions: string[];
+  /** What is happening, in a line or two of the world (what is missing, where they are, who is near). */
+  situation: string;
+  place: string;
+  /** The options, each with what it means in the world. */
+  options: Array<{ id: string; means: string }>;
+  memories?: string;
+}
+
+/**
+ * The choice at a fork (`npc.decide`, T245h): whoever plays the individual (the Actor from the sheet, or the Narrator from the persona) picks
+ * one of the options, closed by the schema, and says a short line aloud. The kernel carries out the option; a choice outside the list is the
+ * seed's (the caller's floor).
+ */
+export async function npcDecide(c: Council, ctx: ForkContext, focus?: string[], by: Interpreter = NARRATOR_PLAYS): Promise<{ choice: string; say: string }> {
+  const schema: Schema = {
+    type: 'OBJECT',
+    properties: {
+      choice: { type: 'STRING', enum: ctx.options.map((o) => o.id) },
+      say: { type: 'STRING', description: 'what they say aloud as they decide, one short sentence in the language of the world, in their own voice; empty if they keep quiet' },
+    },
+    required: ['choice', 'say'],
+  };
+  const prompt = [
+    `Play ${ctx.name} (${ctx.job}) at a small turning point of their day: choose what they do, as they would, and nothing else.`,
+    by.agent === 'actor' && ctx.sheet ? `SHEET OF THE CHARACTER (written by the Narrator: it is who you are)\n${ctx.sheet}` : `SHEET OF THE CHARACTER\n${ctx.persona}`,
+    ctx.traits ? `Character: ${ctx.traits}.` : '',
+    ctx.opinions.length ? `What they think:\n${ctx.opinions.map((o) => `- ${o}`).join('\n')}` : '',
+    ctx.memories ? `What they remember:\n${ctx.memories}` : '',
+    `Where: ${ctx.place || 'their place'}. What happens: ${ctx.situation}`,
+    `What they can do (choose one, by its id, in "choice"):\n${ctx.options.map((o) => `- ${o.id}: ${o.means}`).join('\n')}`,
+    'Choose what fits their character, their opinions and their memories, not what is best. In "say" the words they mutter or call out, short; you are a person of your world and know nothing of games or simulations.',
+  ]
+    .filter(Boolean)
+    .join('\n\n');
+  const r = await c.ask<{ choice?: string; say?: string }>(by.agent, 'npc.decide', prompt, schema, { data: { fork: ctx }, temperature: 0.8, focus, chi: ctx.chi, model: by.model });
+  return { choice: String(r.choice ?? ''), say: String(r.say ?? '').trim().slice(0, 140) };
 }

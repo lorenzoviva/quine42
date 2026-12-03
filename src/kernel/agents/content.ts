@@ -12,7 +12,7 @@ import { ITEM_SHAPES, itemShapeModel } from '../modeldirector';
 import { internalName, internalValues } from '../internalNames';
 import { DECLARED_USES, type DeclaredUse } from '../itemuse';
 import { EFFECT_SCHEMA } from './effects';
-import { ACTIVITIES, DAY_PHASES, defaultRoutine, inferActivity, RELATION_KINDS, RELATION_WORDS, WHERES, type Activity, type DayPhase, type Gender, type Relation, type RoutineStep, type Species, type Where } from '../npc/model';
+import { ACTIVITIES, DAY_PHASES, defaultRoutine, inferActivity, readOpinions, readTraits, RELATION_KINDS, RELATION_WORDS, TRAITS, WHERES, type Activity, type DayPhase, type Gender, type Opinion, type Relation, type RoutineStep, type Species, type Traits, type Where } from '../npc/model';
 
 /** The places of the things (T310b, `posti`): where a thing is worn or held, as the Narrator's schema lists them. */
 const SLOTS = internalValues('posti');
@@ -395,6 +395,9 @@ export interface Identity {
   family?: Relation[];
   routine?: RoutineStep[];
   story?: string;
+  /** Their character and what they think (T245h, ADR-0341): what weighs at a fork and what the sheet says. */
+  traits?: Traits;
+  opinions?: Opinion[];
 }
 
 const INDIVIDUAL_SCHEMA: Schema = {
@@ -409,6 +412,13 @@ const INDIVIDUAL_SCHEMA: Schema = {
     gender: { type: 'STRING', enum: ['male', 'female'] },
     age: { type: 'STRING', description: 'young, adult, old…, in the language of the world' },
     story: { type: 'STRING', description: 'two sentences: where they come from, what happened to them' },
+    // T245h: the character on closed axes and a few opinions of their world.
+    traits: { type: 'OBJECT', description: 'their character, each axis from -1 to 1 (0 is ordinary): only those that stand out', properties: Object.fromEntries(TRAITS.map((t) => [t, { type: 'NUMBER' }])) },
+    opinions: {
+      type: 'ARRAY',
+      description: '0-4 opinions they hold about things, people or powers of their world (never of ours)',
+      items: { type: 'OBJECT', properties: { about: { type: 'STRING', description: 'what it is about, a few words of the world' }, text: { type: 'STRING', description: 'what they think, one short sentence in the language of the world' }, strength: { type: 'INTEGER', description: '1 mild, 2 firm, 3 they will not hear otherwise' } }, required: ['about', 'text', 'strength'] },
+    },
     family: {
       type: 'ARRAY',
       items: {
@@ -449,7 +459,7 @@ function relationRules(specie: Species): string {
  */
 export async function individuate(c: Council, archetype: { name: string; description: string; persona: string; specie?: Species }, ctx: { place: string; common: string[]; society?: string; avoid?: string[]; focus?: string[]; facts?: string; name?: string }, chi?: string): Promise<Identity> {
   const specie = archetype.specie ?? 'person';
-  const r = await c.ask<{ name: string; persona: string; look: string; carries: string[]; wears?: string[]; job?: string; gender?: string; age?: string; story?: string; storia?: string; family?: Array<{ name: string; bond: string; kind?: string }>; routine?: Array<{ when: string; does: string; where: string; activity?: string; action?: string }> }>(
+  const r = await c.ask<{ name: string; persona: string; look: string; carries: string[]; wears?: string[]; job?: string; gender?: string; age?: string; story?: string; storia?: string; traits?: unknown; opinions?: unknown; family?: Array<{ name: string; bond: string; kind?: string }>; routine?: Array<{ when: string; does: string; where: string; activity?: string; action?: string }> }>(
     'narrator',
     'npc.individuate',
     [
@@ -465,6 +475,7 @@ export async function individuate(c: Council, archetype: { name: string; descrip
       relationRules(specie),
       ctx.avoid?.length ? `Names already taken or too similar, NOT to use: ${ctx.avoid.join(', ')}.` : '',
       'Describe their day in "routine": morning, day, evening, night — what they do and where (home, work, square, about).',
+      specie === 'animal' ? '' : `Give them a character in "traits" (${TRAITS.join(', ')}: from -1 to 1, only the axes that stand out) and, if they have any, 1-4 opinions of their world in "opinions" (what they think of a power, a neighbour, a custom, strangers: they change what they do, not only what they say).`,
       `Prefer common things that exist already when they make sense: ${ctx.common.slice(0, 60).join(', ')}.`,
       'In "persona" write the sheet in the second person, in the language of the world (in Italian "Sei …"): how you speak, what you want, who your dear ones are, what you know and believe of your world (its legends, your way). You are a person of the world: you know nothing of games, code or simulations.',
     ]
@@ -500,5 +511,7 @@ export async function individuate(c: Council, archetype: { name: string; descrip
     // The kind of a bond as the schema says it (T310b); without it, the society reads the word (repairSociety).
     family: (r.family ?? []).filter((f) => f?.name && f?.bond).slice(0, 4).map((f) => ({ name: String(f.name).slice(0, 40), bond: String(f.bond).toLowerCase().slice(0, 20), ...(typeof f.kind === 'string' && (RELATION_KINDS as readonly string[]).includes(f.kind) ? { kind: f.kind } : {}) })),
     routine: DAY_PHASES.map((q) => routine.find((s) => s.when === q) ?? defaultRoutine(job).find((s) => s.when === q)!),
+    ...(specie !== 'animal' && readTraits(r.traits) ? { traits: readTraits(r.traits) } : {}),
+    ...(specie !== 'animal' && readOpinions(r.opinions) ? { opinions: readOpinions(r.opinions)!.slice(0, 4) } : {}),
   };
 }
