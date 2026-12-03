@@ -8264,3 +8264,63 @@ Nota (D/T521): A7, l'assistente coi crediti del sito sulla chiave del server con
 - Browser: sì — offline in `neapolis`, dentro una delle tre strutture oggi vuote; screenshot.
 - Quando è fatto: commit su `task/T663`; Sicurezza: scrivi l'esito.
 - Dipende da: T662
+
+### T664 · L4 · La riserva degli individui, il repertorio, le parole già dette — `da fare` (dipende da T663)
+- Pipeline: claude · sforzo extra · stima 5% · approvato · browser · priorità 9
+- Step: —
+- Contesto: ADR-0342, `docs/design/mondo-dalla-libreria.md` § 8 e § 3.6, il passo L4 di § 13 (da seguire per intero); le risposte dell'autore in `docs/pipeline/domande/T659.md` (3/12 sera): risposta 2 A, i tipi di personaggio della Genesi senza individuo restano archetipi finché il giro (T669) non dà loro un individuo; nei luoghi nuovi il compositore non posa mai un tipo senza individuo. Dopo T663 solo per non scontrarsi su `kernel.ts`. Nasce da T659: `dossier T659`.
+- Cosa fare: `people.json → reserve` a nuclei; la Genesi li scrive col repertorio (poi anche l'arricchimento, T666); il compositore li posa una volta; chi posa controlla che siano di questo mondo; senza il Concilio nessuna individuazione; le ultime battute dette tenute coi ricordi; «Parla» senza il Concilio dal repertorio. Escono dai mondi i saluti del kernel e le risposte dei modelli locali. ADR, dettagli, glossario, versione del kernel.
+- Test: un individuo mai in due posti; nomi mai simili; i ricordi restano; nessuna chiamata senza il Concilio; un estraneo mai posato; un nucleo sta insieme; un abitato senza riserva non nasce nelle terre comuni. Suite intera e typecheck coi turni.
+- Browser: sì — offline, un luogo composto con un nucleo e una riga del repertorio a «Parla»; screenshot.
+- Quando è fatto: commit su `task/T664`; Sicurezza: scrivi l'esito.
+- Dipende da: T663
+
+### T665 · L6 · Ciò che si spegne senza il Concilio — `da fare` (dipende da T664)
+- Pipeline: claude · sforzo high · stima 3% · approvato · browser · priorità 10
+- Step: —
+- Contesto: ADR-0342, `docs/design/mondo-dalla-libreria.md` § 10 e § 2.2, il passo L6 di § 13 (da seguire per intero); le risposte dell'autore in `docs/pipeline/domande/T659.md` (3/12 sera): risposta 3 A, «Esamina» resta offline ma legge solo ciò che è scritto (descrizione, storia, testo scritto online), nessun testo nuovo. Nasce da T659: `dossier T659`.
+- Cosa fare: un solo predicato nel kernel per «il Concilio non c'è per questo compito»; il menu senza azioni libere, fabbricazioni libere e combinazioni nuove; «Esamina» e «Leggi» da ciò che è scritto, col testo scritto online tenuto; nessuna risposta dei modelli locali in un mondo che gioca, nemmeno per la parte razionata; la riga di stato nell'HUD; la lobby dice che cosa fa una manopola a zero con le parole nuove. ADR, dettagli, versione del kernel.
+- Test: senza il Concilio nessuna chiamata per quei compiti; nessuna stringa di Valmora in una sessione di un altro mondo; le regole imparate e le ricette valgono; il menu nelle due condizioni. Suite intera e typecheck coi turni.
+- Browser: sì — il menu di una cosa e di un individuo, offline e online; screenshot.
+- Quando è fatto: commit su `task/T665`; Sicurezza: scrivi l'esito.
+- Dipende da: T664
+
+### T666 · L7 · L'arricchimento: il direttore della libreria — `da fare` (dipende da T661, T662, T663, T664)
+- Pipeline: claude · sforzo extra · stima 6% · approvato · priorità 11
+- Step: —
+- Contesto: ADR-0342, `docs/design/mondo-dalla-libreria.md` § 11.1, il passo L7 di § 13 (da seguire per intero); le risposte dell'autore in `docs/pipeline/domande/T659.md` (3/12 sera): risposta 5 A, un tetto solo nella lobby, «contenuti nuovi all'ora», oltre a quello delle strutture che c'è già; la manopola «Luoghi nuovi» diventa il suo ritmo e la stima oraria della lobby lo dichiara; i generi li ordina il kernel per ciò che manca di più. Risposta 4 A: la carta va a ciò che l'IA scrive (regione con distribuzione e nomi, struttura, famiglia). Nasce da T659: `dossier T659`.
+- Cosa fare: il direttore della libreria (le mancanze come funzione pura; l'ordine, prima le promesse poi il più vicino; il tetto orario nella lobby; chi paga, regola 8i; niente in pausa né senza il Concilio); i compiti che scrivono regioni, nomi, nuclei, interni, strutture per ruolo, ognuno una voce completa, validata, in un commit del Concilio, e carta di chi paga; i ritmi di oggi passano a lui; il censimento (regola 8b-bis: manopola), la stima oraria, il registro delle mancanze. `npm run genera` lo usa senza tetto orario. ADR, dettagli, glossario, versione del kernel.
+- Test: le mancanze contate su librerie finte; l'ordine; il tetto; niente senza chi paga; ciò che torna invalido non entra; la stima contro una sessione rigiocata. Una prova pagata con Flash-Lite su una copia in memoria, entro 1 $, per i costi veri. Suite intera e typecheck coi turni.
+- Browser: no.
+- Quando è fatto: commit su `task/T666`; Sicurezza: scrivi l'esito.
+- Dipende da: T661, T662, T663, T664
+
+### T667 · L8 · Le promesse: chi nomina dichiara, la terra libera, lo scheletro, il non visto — `da fare` (dipende da T662, T666)
+- Pipeline: claude · sforzo extra · stima 5% · approvato · browser · priorità 12
+- Step: —
+- Contesto: ADR-0342, `docs/design/mondo-dalla-libreria.md` § 7, il passo L8 di § 13 (da seguire per intero); le risposte dell'autore in `docs/pipeline/domande/T659.md` (3/12 sera): risposta 1 **B**, terra libera più il completamento del non visto (dentro un luogo composto il Concilio decide ciò che nessuno ha visto: interno di un edificio mai entrato, chi ci abita se nessuno l'ha incontrato, un contenitore mai aperto; l'esterno resta). La sostituzione dei luoghi (L10, via C) non si fa. Nasce da T659: `dossier T659`.
+- Cosa fare: il campo di ciò che si nomina negli schemi dei testi che affermano fatti, e il rinvio di un nome non dichiarato; la riserva dei luoghi notevoli nel contesto di chi scrive e il tetto delle promesse nuove; `world/promises.json`; il legame alla terra libera e la regione riservata; la priorità nell'arricchimento; lo scheletro vero (nome ed edificio chiuso del mondo per chi arriva prima, offline); i segni del visto nel piano e il completamento del non visto. Le promesse della bibbia alla Genesi. ADR, dettagli, glossario, versione del kernel.
+- Test: una promessa detta è legata, scritta e composta giusta al primo arrivo; arrivando prima si trova lo scheletro, poi l'interno senza che l'esterno cambi; un edificio entrato, un individuo incontrato, un contenitore aperto non cambiano mai; la missione aspetta e si compie; un nome non dichiarato torna indietro; la rete del luogo con l'edificio chiuso (regola 10). Suite intera e typecheck coi turni.
+- Browser: sì — una promessa fatta online e raggiunta offline, prima e dopo; screenshot.
+- Quando è fatto: commit su `task/T667`; Sicurezza: scrivi l'esito.
+- Dipende da: T662, T666
+
+### T668 · L9 · Una via sola anche online — `da fare` (dipende da T666, T667)
+- Pipeline: fable · sforzo high · stima 6% · approvato · browser · priorità 13
+- Step: —
+- Contesto: ADR-0342, `docs/design/mondo-dalla-libreria.md`, il passo L9 di § 13 (da seguire per intero); le risposte dell'autore in `docs/pipeline/domande/T659.md` (3/12 sera): risposta 4 A, i luoghi nuovi non sono più carte (come i riempitivi del master), la carta passa a regione, struttura, famiglia; le carte dei luoghi già fatti restano. Risposta 5 A per la manopola dei luoghi e la stima della lobby. Nasce da T659: `dossier T659`.
+- Cosa fare: `chunk.plan` esce dalla nascita dei luoghi, anche col Concilio e anche per Valmora; il Cartografo scrive regioni; le cose nuove nascono dall'arricchimento; quota al minuto, raggio e budget smettono di trattenere i luoghi; la manopola dei luoghi, la stima della lobby, le carte; i test che oggi contano sui piani del Cartografo finto. Un ADR che dice che cosa resta di ADR-0222, 0245 e 0247; `AGENTS.md` (il Cartografo, entro il tetto), versione del kernel.
+- Test: online e offline lo stesso luogo dà lo stesso piano con la stessa libreria; nessuna chiamata per luogo; le carte dei luoghi già fatti restano. Suite intera e typecheck coi turni.
+- Browser: sì — una sessione online su una copia: i luoghi nascono senza attesa, i consumi nel pannello; screenshot.
+- Quando è fatto: commit su `task/T668`; Sicurezza: scrivi l'esito.
+- Dipende da: T666, T667
+
+### T669 · L11 · Il giro del generatore sugli universi esistenti — `da fare` (dipende da T665, T668)
+- Pipeline: claude · sforzo high · stima 3% · approvato · browser · priorità 14
+- Step: —
+- Contesto: ADR-0342, `docs/design/mondo-dalla-libreria.md` § 3 e § 3.6, il passo L11 di § 13 (da seguire per intero); le risposte dell'autore in `docs/pipeline/domande/T659.md` (3/12 sera): risposta 6, gli universi `neapolis`, `orichalcum`, `sidera`, `aurora` più quelli che l'autore usa per le prove (l'elenco lo conferma l'orchestratore prima del lancio); si paga dalla coda dell'abbonamento col tetto per universo delle generazioni; la pulizia degli estranei sì, con un tag prima. Risposta 2 A: il giro dà un individuo ai tipi di personaggio della Genesi che non l'hanno. Nasce da T659: `dossier T659`.
+- Cosa fare: il tag prima; la pulizia degli estranei (in `orichalcum` e `sidera` 21 e 50 piani dei modelli locali di prima della Genesi, 3 e 6 loro individui nel registro, in `sidera` 24 individui e 8 trame del mondo precedente); poi il direttore senza tetto orario, dalla coda, scrive ciò che manca: distribuzioni delle regioni e delle terre comuni, riserva dei nomi, nuclei col repertorio, repertorio degli individui che ci sono, individui dei tipi senza individuo, ruoli e interni dei tipi senza scelta, nome comune delle strutture col concetto a nome proprio, promesse della bibbia. Si rimisura con `lab/scripts/libreria-mondo.ts`, prima e dopo. Mai con un mondo acceso (ADR-0143).
+- Spesa prevista: 80-120 chiamate e 1-1,5 milioni di token a universo (un quarto di una generazione intera).
+- Browser: sì — un cammino offline di cinque minuti in ognuno, oltre l'anello 2; screenshot.
+- Quando è fatto: le misure prima e dopo per universo, i commit negli universi; commit su `task/T669`; Sicurezza: scrivi l'esito.
+- Dipende da: T665, T668

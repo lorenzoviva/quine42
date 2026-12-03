@@ -2,7 +2,7 @@
 
 L'elenco unico (richiesta dell'autore, 04/11): l'orchestratore lo tiene aggiornato e lo riporta in chat. I numeri non cambiano; una risposta toglie la riga.
 
-- **D/T659 (aperta, 3/12 — il mondo dalla libreria, `domande/T659.md`, studio `docs/design/mondo-dalla-libreria.md`, catena L1-L11 ≈ 44 % + L10 facoltativo 4 %):** 1) promesse online: A terra libera, B A + completamento del non visto (consiglio), C B + sostituzione; 2) personaggi senza individuo: A restano archetipi fino al giro (consiglio), B spariscono; 3) «Esamina» offline: A legge solo il già scritto (consiglio), B tolta; 4) carte dei luoghi: A non più carte, la carta passa a regione/struttura/famiglia (consiglio), B carta a costo zero; 5) tetto dell'arricchimento: A uno solo nella lobby (consiglio), B per genere; 6) giro del generatore: i quattro misurati + quelli di prova, dalla coda col tetto per universo, pulizia con tag (consiglio).
+- **D/T659 (chiusa, autore 3/12 sera: 1 B, 2-5 A, 6 come il consiglio → T664-T669, L10 non si fa)**: `domande/T659.md`.
 - **D/offline (chiusa, autore 2/12 sera: 1-3 sì, con nomi, mobili, luoghi promessi e NPC da risolvere; 4-6 offline niente NPC nuovi né azioni libere, dove manca la coerenza non si genera il dettaglio; 7 sì → T659)**: `domande/D-offline.md`.
 - **D/pregenera (chiusa, superata da D/offline 7)**: `domande/D-pregenera.md`.
 - **D/T583 (chiusa, autore 1/12: 1B prova a caso per 2-3 settimane, 2A un grafo per worktree → T642)**
