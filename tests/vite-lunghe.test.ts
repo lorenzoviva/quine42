@@ -128,6 +128,10 @@ describe('la cronaca e chi sta attorno', () => {
     const elsa = g.resolve(['Elsa'])[0];
     expect(g.neighbors(elsa, 1, ['collega']).map((n) => n.label)).toEqual(expect.arrayContaining(['Ada', 'Fausto']));
     expect(g.describe(g.resolve(['Osvaldo'])[0])).toMatch(/morto il giorno 13/);
+    // Both ways in the line of whom is asked; not in the lines of the others (`context`: a neighbour's colleague is not about the task).
+    expect(g.describe(elsa)).toMatch(/collega di Ada/);
+    expect(g.describe(g.resolve(['Ada'])[0])).toMatch(/collega di Elsa/);
+    expect(g.describe(elsa, false)).not.toMatch(/collega/);
     expect(colleaguesOf(dead, 'Pia')).not.toContain('Osvaldo');
     expect(lifeStage({ age: 'anziana', job: 'tessitrice' })).toBe('old');
     expect(lifeStage({ age: 'neonato', job: 'bambino' })).toBe('child');
@@ -159,6 +163,7 @@ describe('il calendario del kernel', () => {
     for (const t of events.filter((e) => e.kind === 'trade')) {
       const p = people.people.find((x) => x.name === t.who[0])!;
       expect(['Gemma', 'Igor']).toContain(p.name);
+      if (p.name === 'Igor') expect(t.text).toBe(`Igor ha trovato un mestiere: ora fa ${p.job}`);
       expect(PROGRAMS.some((g) => g.names.includes(p.job))).toBe(true);
       expect(p.routine.find((r) => r.when === 'day')?.does).toContain(p.job);
     }

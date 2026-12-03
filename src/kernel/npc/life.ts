@@ -358,7 +358,7 @@ function describe(c: Candidate, day: number, seed: number, all: readonly Individ
     case 'move':
       return { ...base, to: b.name, text: `${a.name} è ${said(a, 'andato', 'andata')} a vivere con ${b.name}${b.place && b.place !== a.place ? ` a ${b.place}` : ''}` };
     case 'trade':
-      return { ...base, to: c.to, text: `${a.name} ha lasciato il mestiere di ${a.job} e ora fa ${c.to}` };
+      return { ...base, to: c.to, text: JOBLESS.test(a.job ?? '') ? `${a.name} ha trovato un mestiere: ora fa ${c.to}` : `${a.name} ha lasciato il mestiere di ${a.job} e ora fa ${c.to}` };
     case 'death':
       return { ...base, text: `${a.name} è ${said(a, 'morto', 'morta')} nel sonno` };
     case 'bond':
@@ -381,7 +381,7 @@ export function chronicleLine(e: LifeEvent, name: string, people: readonly Indiv
     case 'move':
       return name === e.who[0] ? `è ${s('andato', 'andata')} a vivere con ${e.to}` : `ha preso in casa ${e.who[0]}`;
     case 'trade':
-      return `ha lasciato il suo mestiere e ora fa ${e.to}`;
+      return e.text.includes('ha trovato un mestiere') ? `ha trovato un mestiere: ora fa ${e.to}` : `ha lasciato il suo mestiere e ora fa ${e.to}`;
     case 'death':
       return name === e.who[0] ? `è ${s('morto', 'morta')} nel sonno` : `ha perso ${e.who[0]}`;
     case 'bond':

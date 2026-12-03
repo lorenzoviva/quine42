@@ -329,8 +329,8 @@ export class WorldGraph {
     return [...seen].map((x) => this.nodes.get(x)!).filter(Boolean);
   }
 
-  /** One line describing a node with its edges, in Italian, for an agent. */
-  describe(id: string): string {
+  /** One line describing a node with its edges, in Italian, for an agent; its colleagues (T245i) only when asked (`colleagues`). */
+  describe(id: string, colleagues = true): string {
     const n = this.nodes.get(id);
     if (!n) return '';
     const name = (x: string) => this.nodes.get(x)?.label ?? x;
@@ -343,7 +343,7 @@ export class WorldGraph {
         case 'e_un': break;
         case 'abita': parts.push(`abita a ${t}`); break;
         case 'lavora': parts.push(`lavora a ${t}`); break;
-        case 'collega': parts.push(`collega di ${t}`); break;
+        case 'collega': if (colleagues) parts.push(`collega di ${t}`); break;
         case 'porta': parts.push(`porta ${t}`); break;
         case 'coinvolge': parts.push(`coinvolge ${t}`); break;
         case 'tappa': parts.push(`tappa a ${t} (giorno ${l.giorno}, ${italianName('momenti', String(l.momento))}, ${name(String(l.chi))})`); break;
@@ -357,6 +357,8 @@ export class WorldGraph {
         case 'cita': break;
       }
     }
+    // A colleague is one both ways: the edge goes from the first name to the second.
+    if (colleagues) for (const l of this.in.get(id) ?? []) if (l.relation === 'collega') parts.push(`collega di ${name(l.source)}`);
     if (n.tipo === 'chunk' && Array.isArray(n.strata) && n.strata.length) parts.push(`sotto ${(n.strata as string[]).join(', ')}`);
     const merged = new Map<string, string[]>();
     for (const p of parts) {
@@ -388,11 +390,13 @@ export class WorldGraph {
     for (const id of ids) push(id);
     const first = ids.flatMap((id) => this.neighbors(id, 1));
     for (const n of first) push(n.id);
-    for (const n of first) if (!HUBS.has(n.tipo) && !n.viandante) for (const m of this.neighbors(n.id, 1)) if (m.tipo !== 'fact') push(m.id);
+    // The colleagues (T245i) of whom is asked, not those of their neighbours: a brother's colleague has nothing to do with it.
+    const further = (Object.keys(EDGE_NAME) as EdgeType[]).filter((r) => r !== 'collega');
+    for (const n of first) if (!HUBS.has(n.tipo) && !n.viandante) for (const m of this.neighbors(n.id, 1, further)) if (m.tipo !== 'fact') push(m.id);
     const lines: string[] = [];
     let used = 0;
     for (const id of order) {
-      const line = this.describe(id);
+      const line = this.describe(id, ids.includes(id));
       if (!line) continue;
       if (used + line.length + 1 > budget && lines.length) break;
       lines.push(line);
