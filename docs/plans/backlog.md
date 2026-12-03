@@ -8223,3 +8223,44 @@ Nota (D/T521): A7, l'assistente coi crediti del sito sulla chiave del server con
 - Quando è fatto: ADR e documenti nello stesso commit; lo studio con le misure sulle copie, le proposte per ciascun punto aperto e la catena dei task stimata; le domande nuove per l'autore in `docs/pipeline/domande/T659.md`, ognuna con un consiglio.
 - Dipende da: —
 - Esito: ADR-0341 (la direzione «l'IA scrive la libreria, il kernel compone il mondo»), la riga nella visione di AGENTS.md (98 byte liberi sotto il tetto, Graphify accorciato verso comandi.md), panoramica, sezione 8 di docs/design.md, voce «Libreria del mondo» nel glossario, paragrafo in architettura/concilio.md; lo studio docs/design/mondo-dalla-libreria.md con le misure su copie di neapolis, orichalcum, sidera e aurora, una proposta per ognuno dei sei punti aperti e la catena L1-L11 stimata (dieci task ≈ 44 %, più L10 facoltativo 4 %; ultimo il giro del generatore); lab/scripts/libreria-mondo.ts e il «prima» in lab/banco/libreria-mondo/; sei domande aperte con consiglio in docs/pipeline/domande/T659.md (da portare in aperte.md; L1, L2, L3, L5 non ne dipendono). Kernel invariato, nessun task scritto nel backlog. Trovato per strada: in orichalcum e sidera 21 e 50 piani dei modelli locali di prima della Genesi mai letti, 3 e 6 loro individui nel registro, e in sidera 24 individui e 8 trame di un mondo precedente (pulizia proposta in L11, domanda 6); a manopola dei luoghi abbassata o senza crediti i modelli locali scrivono luoghi di Valmora anche in altri mondi. Non provato: le proposte sono solo progetto, senza prototipo né prova pagata; le stime dei costi vengono dai token delle generazioni. Typecheck e suite verdi nei loro turni (405 file, 5051 test, 1 saltato), un `tsc` lanciato per errore fuori turno. Sicurezza: nessuna superficie nuova.
+
+### T660 · L1 · Il compositore dei luoghi: senza il Cartografo il luogo lo compone il kernel — `da fare`
+- Pipeline: claude · sforzo extra · stima 5% · approvato · browser · priorità 5
+- Step: —
+- Autore (3/12 sera): approvati subito i passi della catena di T659 che non dipendono dalle sue risposte (L1, L2, L3, L5); le domande `D/T659` le sta leggendo.
+- Contesto: ADR-0342 e lo studio `docs/design/mondo-dalla-libreria.md` (§ 2, § 4, § 9.4; il passo L1 della catena in § 13, da seguire per intero). Oggi fuori da Valmora un luogo senza il Cartografo resta bozza (ADR-0222), e il piano di ripiego si chiama «Terra senza nome».
+- Cosa fare: quello che dice L1 in § 13: `src/kernel/compose.ts` puro (§ 4.1, pesi di ripiego di § 9.4, il nome dalla regione o dall'ambiente, nessuna persona senza individuo); in `develop` compone il kernel dove oggi il luogo resta bozza, dove risponde il piano di ripiego e dove la chiamata andrebbe ai modelli locali; col Cartografo vero niente cambia ancora; dove compone lui, compone ogni luogo caricato. ADR, dettagli, glossario, versione del kernel (ADR-0136).
+- Test: lo stesso luogo due volte e su due kernel dà lo stesso piano; 300 luoghi di ognuno dei mondi del seme passano `validatePlan` con la rete connessa (regola 10); nessun testo che non sia dei file del mondo (guardia sulle stringhe di Valmora); nessuna chiamata; il tempo a luogo. Suite intera e typecheck coi turni.
+- Browser: sì — su una copia offline di `neapolis`, oltre l'anello 2: luoghi composti, nessuna bozza, il nome della regione nell'HUD, edifici in cui si entra; screenshot.
+- Quando è fatto: offline un universo del Concilio non ha più bozze, e la suite è verde; commit su `task/T660`; Sicurezza: scrivi l'esito.
+- Dipende da: —
+
+### T661 · L2 · Le distribuzioni, i tag sugli assi chiusi, le terre comuni e le contrade — `da fare` (dipende da T660)
+- Pipeline: claude · sforzo high · stima 4% · approvato · priorità 6
+- Step: —
+- Contesto: ADR-0342, `docs/design/mondo-dalla-libreria.md` § 9 e il passo L2 di § 13 (da seguire per intero). Tocca `kernel.ts` come T662 e T663: si fanno uno dopo l'altro.
+- Cosa fare: gli assi chiusi (`role`, `biome`) e il peso sulle voci (manifest, indice dei modelli), col validatore; il modulo `distributions` e `region.distribution`; le terre comuni e le contrade; il compositore tira coi pesi veri dove ci sono; la Genesi li scrive (campi dell'atlante e degli ambienti, risposta dei modelli locali, riga del censimento). `AGENTS.md` (il manifest, entro il tetto), ADR, glossario.
+- Test: su 2 000 luoghi le frequenze stanno entro una tolleranza dai pesi; due ordini di composizione danno gli stessi piani; un universo senza distribuzioni compone come T660; una distribuzione scritta male torna col motivo. Suite intera e typecheck coi turni.
+- Browser: no.
+- Quando è fatto: commit su `task/T661`; Sicurezza: scrivi l'esito.
+- Dipende da: T660
+
+### T662 · L3 · La riserva dei nomi — `da fare` (dipende da T661)
+- Pipeline: claude · sforzo high · stima 4% · approvato · browser · priorità 7
+- Step: —
+- Contesto: ADR-0342, `docs/design/mondo-dalla-libreria.md` § 5 e il passo L3 di § 13 (da seguire per intero). Dopo T661 solo per non scontrarsi su `kernel.ts`.
+- Cosa fare: `world/names.json` (formato, lettura senza fidarsi, i controlli dei testi del mondo); la Genesi la scrive; il compositore assegna nomi di luogo, di complesso, di bottega (col cartello) e d'acqua; il livello sotto (regione, ambiente); il nome che arriva dopo a un luogo che non l'aveva. Finiscono i nomi coniati (`planetName`, `freshName`) e «Terra senza nome». ADR, dettagli, glossario.
+- Test: un nome mai dato due volte; finita la riserva nessun nome proprio; il nome dato resta a ogni caricamento; un pianeta senza nome non ne riceve uno a sillabe; un nome che somiglia a uno scritto è rifiutato. Suite intera e typecheck coi turni.
+- Browser: sì — i nomi nell'HUD e sull'atlante, un cartello di bottega letto offline; screenshot.
+- Quando è fatto: commit su `task/T662`; Sicurezza: scrivi l'esito.
+- Dipende da: T661
+
+### T663 · L5 · I ruoli delle strutture e gli interni per ruolo — `da fare` (dipende da T662)
+- Pipeline: claude · sforzo high · stima 3% · approvato · browser · priorità 8
+- Step: —
+- Contesto: ADR-0342, `docs/design/mondo-dalla-libreria.md` § 6 (e § 5 punto 5) e il passo L5 di § 13 (da seguire per intero). Dopo T662 solo per non scontrarsi su `kernel.ts`.
+- Cosa fare: il ruolo sulla voce di una struttura, il suo nome comune e se è unica; gli interni per ruolo alla Genesi (un compito dello Scenografo, la sua riga del censimento, la risposta dei modelli locali); l'ordine (del tipo, del ruolo, del kernel per i complessi, vuoto); la scelta fissata alla prima vestizione; la struttura completa prima di entrare nel sorteggio.
+- Test: la stessa forma a ogni seme e su ogni macchina; un tipo senza ruolo resta com'è oggi; lo Scenografo non è chiamato senza il Concilio; una scelta fissata non cambia; una struttura unica non è mai vestita due volte. Suite intera e typecheck coi turni.
+- Browser: sì — offline in `neapolis`, dentro una delle tre strutture oggi vuote; screenshot.
+- Quando è fatto: commit su `task/T663`; Sicurezza: scrivi l'esito.
+- Dipende da: T662
