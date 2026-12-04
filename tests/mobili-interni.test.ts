@@ -405,7 +405,8 @@ describe('in a multiplayer game (T514)', () => {
     const { house } = await putHouse(k, Math.floor(at.x) + 0.5, Math.floor(at.y) + 4.5);
     await mirror.forms.settled(HOUSE, HOUSE_SEED);
     await frames(20);
-    const chest = pieces(k).find((id) => k.ecs.get(id, 'module')?.id === 'obj.chest')!;
+    // The chest of the house of the test: the place around may have a furnished building of its own (T660: the start composed by the kernel).
+    const chest = pieces(k).find((id) => k.ecs.get(id, 'module')?.id === 'obj.chest' && comp(k, id).of === ORIGIN)!;
     const cp = k.ecs.get(chest, 'pos');
     // On the wire: the module, the body, the container's size, what the piece is and where; never who it is, nor a glyph.
     const views = heard.flatMap((m) => (m.t === 'update' || m.t === 'welcome' ? (m.entities ?? []) : [])).filter((e) => (e.c as { fitted?: unknown } | undefined)?.fitted);
@@ -441,7 +442,9 @@ describe('in a multiplayer game (T514)', () => {
     await taking;
     expect(k.ecs.alive.has(chest)).toBe(false);
     expect((k.ecs.get(house, 'form') as FormComp).out).toEqual([key]);
-    const theirs = mirror.ecs.query('form', 'pos').find((e) => (mirror.ecs.get(e, 'form') as FormComp).model === HOUSE)!;
+    // The house of the test, where the world put it: the world may wear the same model in a structure of its own (T660).
+    const hp = k.ecs.get(house, 'pos');
+    const theirs = mirror.ecs.query('form', 'pos').find((e) => (mirror.ecs.get(e, 'form') as FormComp).model === HOUSE && Math.hypot(mirror.ecs.get(e, 'pos').x - hp.x, mirror.ecs.get(e, 'pos').y - hp.y) < 0.01)!;
     expect((mirror.ecs.get(theirs, 'form') as FormComp).out).toEqual([key]);
     expect(mirror.ecs.alive.has(mine)).toBe(false);
   }, 240_000);

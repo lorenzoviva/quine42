@@ -346,6 +346,9 @@ describe('the world’s water as an automaton (T483)', () => {
     const cfg = JSON.parse(bundledFiles['universe.json']);
     const files = { ...bundledFiles, 'universe.json': JSON.stringify({ ...cfg, rilievo: { mare: 0 }, game: { mode: 'multiplayer', death: 3 }, nature: { ...DEFAULT_NATURE, automata: [{ id: 'water', family: 'flow' }] } }) };
     const k = await Kernel.boot({ files, store: memoryStore(), ai: new MockAiModels() });
+    // The master has credits: the Cartographer (here the local models, in their own world) plans the places this test knows; without, the
+    // kernel would compose them (T660), with other water near the pond.
+    expect(k.creditRecharge({ eventId: 'evt-acqua', sessionId: 'cs-acqua', wandererId: 'me', crediti: 100, cents: 10_000, timestamp: 0 }).ok).toBe(true);
     const server = new SessionServer(k);
     const { server: s, client: c } = fakeLink();
     server.connect(s);

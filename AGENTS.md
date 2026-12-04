@@ -213,14 +213,14 @@ Le righe per intero, con le funzioni, i file e i casi, e Registro, Luogo, Fucina
 - **Grafica a cartone**: il predefinito del mondo, fasce toon, contorni a inchiostro e foto dei modelli (`?classica` per confronto, ADR-0093) → `cartone.md`
 - **Grafo del mondo**: nodi e archi dai file, `focus` come contesto del Narratore → `grafo.md`
 - **Ambientazioni**: sette testi della Genesi con la loro natura, seme senza epoca per universi diversi, modelli locali all'estero inerti (ADR-0134, 0221, 0222) → `concilio.md`
-- **Il Concilio al lavoro**: registro, nascita dei luoghi solo in raggio (`reach.ts`, ADR-0245), riuso strutture e tetto orario (`reuse.ts`, ADR-0247), budget fermo, Fucina, Genesi, mancanze (ADR-0130) → `concilio.md`
+- **Il Concilio al lavoro**: registro, luoghi in raggio (`reach.ts`, ADR-0245) o composti (`compose.ts`, ADR-0344), riuso strutture e tetto orario (`reuse.ts`, ADR-0247), budget fermo, Fucina, Genesi, mancanze (ADR-0130) → `concilio.md`
 - **Le direttive del master**: `world/campaign.md` a sezioni per squadra, caricate in cache, quarta parete solo locale, mai ai client (ADR-0191) → `concilio.md`
 - **Il sito, il tema e le vesti**: landing launcher, `--skin-*`, scala aurea, veste sobria, a fumetto e futuristica (luci MarkovJunior e labirinto) → `sito.md`
 - **Confine e limiti di Lua**: sandbox wasmoon dietro `Crossing`, tetti di istruzioni, memoria e chiamate annidate → `lua-sandbox.md`
 - **Gemini, OpenRouter, Anthropic, Attore, coefficienti e Jev**: modelli, via diretta ad Anthropic (`AnthropicGate`, ADR-0291), cache esplicita dell'Attore (ADR-0186), decisioni chiuse (`decisions.ts`, ADR-0157), OpenRouter (ADR-0193) → `gemini.md`
 - **Il self-hosting** (ADR-0203): l'immagine Docker con l'etichetta del kernel, compose col tunnel di Cloudflare facoltativo e il backup, `.env.example`, la guida per chi ospita in [`docs/self-hosting.md`](docs/self-hosting.md) → `self-hosting.md`
 - **Convalida nel browser**: build, preview, spostarsi fermando il tappeto, `interact()` → `convalida-browser.md`
-- **Costi e prestazioni** → `costi.md`; **stato del progetto e prossimi passi** → `stato.md`; il lavoro da fare è in [`docs/plans/backlog.md`](docs/plans/backlog.md)
+- **Costi e prestazioni** → `costi.md`; **stato del progetto e prossimi passi** → `stato.md`; da fare: [`docs/plans/backlog.md`](docs/plans/backlog.md)
 - **La lingua interna** (ADR-0153): inglese per ciò che il codice legge, latino per i token delle rune magiche, la lingua dell'universo per il mondo; la tabella, i contratti `0.2`-`0.5` e il piano dei task in [`docs/lingua-interna.md`](docs/lingua-interna.md)
 - **Fasi e step** (ADR-0128): le quattro fasi dello sviluppo e gli step, obiettivi condivisi tra task, in [`docs/fasi.md`](docs/fasi.md)
 

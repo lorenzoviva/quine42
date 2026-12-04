@@ -108,9 +108,15 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 
 ### Piano del luogo
 - **Inglese**: `plan`, `ChunkPlan`, `planOf`
-- **Definizione**: ciò che il Cartografo decide di un luogo: ambiente, nome, cose, rune, strutture.
+- **Definizione**: ciò che si decide di un luogo: ambiente, nome, cose, rune, strutture. Lo scrive il Cartografo, o il kernel che compone il luogo dalla libreria (T660).
 - **Dove vive**: `src/kernel/agents/cartography.ts`, `maps/` dell'universo
 - **Da non usare**: `mappa`, `piano` (da solo: è anche di un edificio)
+
+### Composizione del luogo
+- **Inglese**: `composePlace`, `ComposeInput`, `ComposeLaid`, `composeAt`, `composesPlaces`, `composedPlan`
+- **Definizione**: il piano di un luogo scritto dal kernel dalla libreria del mondo, col seme del luogo, senza chiamate: l'ambiente della regione o uno di quelli liberi, il nome della regione o dell'ambiente, la struttura del lotto più grande fra quelle che la libreria ha per intero (o nessuna), le cose dal loro `spawn`, le rune dei frammenti; mai una persona senza individuo, un nome inventato, una cosa nuova. Dove il Cartografo non pianifica: i modelli locali fuori dal loro mondo, un universo che si legge soltanto, chi paga senza crediti, la manopola dei luoghi, il Cartografo che non risponde (T660, ADR-0344).
+- **Dove vive**: `src/kernel/compose.ts`, `src/kernel/kernel.ts` (`develop`, `compose`, `composedRaw`, `laidFor`, `structuresHeld`)
+- **Da non usare**: «composizione» da solo (è ciò che una struttura contiene, `Composition`), «piano di ripiego» (il «Terra senza nome» di prima, che non c'è più)
 
 ### Bozza
 - **Inglese**: `draft`, `sampleDrafts`
