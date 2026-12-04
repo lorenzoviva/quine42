@@ -15,7 +15,7 @@ import { WORLD_THEMES } from '../src/kernel/themes';
 import { metaBreak } from '../src/kernel/fourthwall';
 import { natureSummary, paletteSummary, wordsOf } from '../src/kernel/agents/council';
 import { VOID_BIBLE, VOID_TERRAINS } from '../src/kernel/agents/genesis';
-import { planetLine, VOID_ENVIRONMENTS } from '../src/kernel/agents/cartography';
+import { VOID_ENVIRONMENTS } from '../src/kernel/agents/cartography';
 import { EFFECTS_GUIDE } from '../src/kernel/agents/effects';
 import { DEFAULT_NATURE, isVoid, terrainPhysics, VOID_CODE, voidTerrain } from '../src/kernel/nature';
 import { dockOf, islandOf } from '../src/kernel/islands';
@@ -148,8 +148,8 @@ describe('offline Genesis of Space (T450)', () => {
     const planetChunk = k.chunks.get(`${pCx},0`)!;
     expect(planetChunk.stage).toBe('planned');
     expect(planetChunk.place?.name).toContain('Aldora');
-    const planCall = [...models.calls].reverse().find((c) => c.task === 'chunk.plan');
-    expect(planCall?.prompt).toContain(planetLine({ name: 'Aldora', gravity: 0.7, sky: 'earth', day: 600, climates: ['temperate', 'desert'] }));
+    // No place is a call (T668, ADR-0352): the kernel composes them from the library the Genesis wrote.
+    expect(models.calls.some((c) => c.task === 'chunk.plan')).toBe(false);
 
     // Capsules are docked at the starting station landing and at the planet's spaceport.
     const d = dockOf(k.config.seed, islandOf(k.config.seed, 0, 0, 'void'))!;

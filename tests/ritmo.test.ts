@@ -1,5 +1,5 @@
-// The pace of the world (T373, ADR-0188 §3, ADR-0196): held, the new places stay drafts and no call goes out; normal goes on from where the players
-// are; the pace never raises `placesPerMinute` above the lobby's. The master's alone, on the wire and on the store's route.
+// The pace of the world (T373, ADR-0188 §3, ADR-0196): held, no call goes out (the new places are composed all the same, T668); the pace is the master's
+// alone; the pace never raises what the lobby fixed (since T668 the places cost nothing: `slow` halves the enrichment's hour). The master's alone, on the wire and on the store's route.
 
 import { mkdtempSync, rmSync } from 'node:fs';
 import os from 'node:os';
@@ -11,7 +11,7 @@ import { memoryStore } from '../src/kernel/repo';
 import { MockAiModels } from '../src/kernel/ai/mock';
 import type { TextCall } from '../src/kernel/ai/models';
 import { BUDGET_SCALE } from '../src/kernel/universe';
-import { NORMAL_PACE, PACE_PLACES_SCALE, paceGap, placesPerMinute, readPace, SLOW_LEAST_GAP, SLOW_PLACES } from '../src/kernel/worldPace';
+import { NORMAL_PACE, PACE_PLACES_SCALE, paceGap, readPace, SLOW_LEAST_GAP } from '../src/kernel/worldPace';
 import { fakeLink } from '../src/session/protocol';
 import { LIMITS, SessionServer } from '../src/session/server';
 import { SessionClient } from '../src/session/client';
@@ -97,15 +97,7 @@ describe('il ritmo, una funzione pura (T373)', () => {
     expect(readPace({ mode: 'slow', placesPerMinute: '9' })).toEqual({ mode: 'slow' });
   });
 
-  it('non alza mai i luoghi al minuto sopra la lobby, e le pause solo più lunghe', () => {
-    for (const lobby of [1, 2, 4, 20, 120, Infinity])
-      for (const raw of [{ mode: 'normal' }, { mode: 'slow' }, { mode: 'slow', placesPerMinute: 120 }, { mode: 'slow', placesPerMinute: 1 }, { mode: 'hold' }]) {
-        const n = placesPerMinute(readPace(raw), lobby);
-        expect(n).toBeLessThanOrEqual(lobby);
-      }
-    expect(placesPerMinute({ mode: 'slow' }, 20)).toBe(SLOW_PLACES);
-    expect(placesPerMinute({ mode: 'slow' }, Infinity)).toBe(SLOW_PLACES);
-    expect(placesPerMinute({ mode: 'hold' }, 20)).toBe(0);
+  it('le pause solo più lunghe, mai più corte', () => {
     for (const gap of [0, 10, 60, 600, Infinity]) {
       expect(paceGap(gap, NORMAL_PACE)).toBe(gap);
       expect(paceGap(gap, { mode: 'slow' })).toBeGreaterThanOrEqual(gap);
@@ -116,7 +108,7 @@ describe('il ritmo, una funzione pura (T373)', () => {
 });
 
 describe('il ritmo nel kernel (T373)', () => {
-  it('in pausa i luoghi nuovi restano bozze e nessuna chiamata parte; «normale» riprende da dove sono i giocatori', async () => {
+  it('in pausa nessuna chiamata parte; i luoghi nuovi li compone il kernel lo stesso (T668), e l’arricchimento è fermo', async () => {
     const { k, models } = await boot();
     const server = new SessionServer(k);
     const anna = join(server, 'anna');
@@ -140,17 +132,12 @@ describe('il ritmo nel kernel (T373)', () => {
     // A new day too: plots, dialogues and new individuals wait.
     k.time += 24 * 60 * 60;
     await run(server, 30);
-    expect(models.calls.slice(before)).toEqual([]);
-    const here = k.chunks.get('14,-9')!;
-    expect(here.stage).toBe('draft');
-    expect(here.held).toBe(true);
-    // Going on again, the place where the player is comes first.
-    const planned = models.plans.length;
-    expect((await k.setPace({ mode: 'normal' }, k.masterId())).ok).toBe(true);
-    await run(server, 3);
-    expect(models.plans.slice(planned)[0]).toBe('14,-9');
     await settle(server);
+    expect(models.calls.slice(before)).toEqual([]);
+    // The place where the player is was composed all the same: it costs nothing (ADR-0352).
     expect(k.chunks.get('14,-9')!.stage).toBe('planned');
+    expect(k.enriching.blocked()).toMatch(/fermo/);
+    expect((await k.setPace({ mode: 'normal' }, k.masterId())).ok).toBe(true);
   }, 60_000);
 
   it('in pausa un luogo già scritto torna come era, senza chiamate', async () => {
@@ -173,24 +160,23 @@ describe('il ritmo nel kernel (T373)', () => {
     expect(models.calls.slice(before)).toEqual([]);
   }, 60_000);
 
-  it('lento: mai più luoghi nuovi al minuto della lobby, anche se il master ne chiede di più', async () => {
-    const { k, models } = await boot({ placesPerMinute: 2 });
+  it('lento: la metà dei contenuti nuovi all’ora, mai più di quanto la lobby ha deciso; i luoghi nascono lo stesso', async () => {
+    const { k, models } = await boot({ placesPerMinute: 2, newContentsPerHour: 10 });
     const server = new SessionServer(k);
     const anna = join(server, 'anna');
     await anna.ready;
-    // A slow pace that asks for 10: the lobby said 2.
+    const full = k.enriching.ceiling();
+    expect(full).toBe(10);
+    // The places a minute of before T668 are still read and kept, and rule nothing.
     const r = await k.setPace({ mode: 'slow', placesPerMinute: 10 }, k.masterId());
     expect(r).toEqual({ ok: true, pace: { mode: 'slow', placesPerMinute: 10 } });
-    await run(server, 60);
+    expect(k.enriching.ceiling()).toBe(5);
     put(k, 'anna', middleOf(-11, 7));
-    await run(server, 60);
-    expect(models.plans.length).toBeLessThanOrEqual(2);
-    // One a minute: one less than the lobby.
-    await k.setPace({ mode: 'slow', placesPerMinute: 1 }, k.masterId());
-    k.time += 61;
-    const at = models.plans.length;
-    await run(server, 60);
-    expect(models.plans.length - at).toBe(1);
+    await settle(server);
+    expect(k.chunks.get('-11,7')!.stage).toBe('planned');
+    expect(models.plans).toEqual([]);
+    await k.setPace({ mode: 'normal' }, k.masterId());
+    expect(k.enriching.ceiling()).toBe(full);
   }, 60_000);
 
   it('da soli il ritmo vale nel kernel del browser: lento ha un tetto anche dove la lobby non ne ha', async () => {

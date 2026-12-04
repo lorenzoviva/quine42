@@ -1,7 +1,7 @@
 // The structures a universe has, worn again with another seed (T495, ADR-0247): the programs of the structures grow by rules and vary by seed
-// (ADR-0160), so the Cartographer, planning a place, is offered the structures the world already has and asks a new concept only when none
-// fits; one it wears again costs no call to the Sculptor nor to the Artist, and the kernel gives its lot a seed of its own, from the place.
-// The new programs of the structures have a ceiling per hour of the world (`ai.newStructuresPerHour`): over it the Cartographer reuses.
+// (ADR-0160), so a place wears the structures the world already has: one worn again costs no call to the Sculptor nor to the Artist, and the
+// kernel gives its lot a seed of its own, from the place. Since T668 (ADR-0352) the kernel composes every place and draws among them; a new
+// concept comes only from the enrichment. The new programs of the structures have a ceiling per hour of the world (`ai.newStructuresPerHour`).
 // Pure: the kernel gives the files, what it may wear and how often it was worn.
 
 import type { FileMap } from './types';
@@ -57,21 +57,11 @@ export interface ReusableStructure {
   dressed?: string;
 }
 
-/** At most this many structures in the Cartographer's request: the least worn first (about 15 tokens each). */
-export const REUSE_OFFERED = 40;
-
 /**
  * The new programs of the structures an hour of the world (T495, D69.3), when `ai.newStructuresPerHour` says nothing: two at full detail. The
  * master raises it in the lobby (`BUDGET_SCALE`); 0 is never a new one, only the structures the world has.
  */
 export const NEW_STRUCTURES_PER_HOUR = 2;
-/**
- * A new concept about one place in ten (T495, the author's aim): after this many plans with none, under the ceiling, the Cartographer is invited
- * to give the next place a building new to the world (`reuseLines`, `invite`). On real Flash-Lite, offered the structures alone, it wore one of
- * them in every place, the same one in most harbours (`lab/banco/run-1/consumi.md` § 6).
- */
-export const FRESH_EVERY = 10;
-
 /** The window of the ceiling, in seconds of the world. */
 export const STRUCTURE_HOUR = 3600;
 
@@ -199,24 +189,6 @@ export function reusableOf(list: readonly ReusableStructure[], concept: string):
  */
 export function reusableEntry(s: ReusableStructure, size: SizeTier): ReusableEntry | undefined {
   return s.entries.find((e) => e.size === size) ?? (growsByRules(classOf(s.class)!, size) ? s.entries.find((e) => e.scales) : undefined);
-}
-
-/**
- * What the Cartographer is told of the structures of the world (T495): each with its sizes, its cellar and how many places have one; to write
- * exactly its concept and one of its sizes. `fresh` false: no new concept now (the ceiling of the hour, `ai.newStructuresPerHour`), and the
- * schema lets only these through; `invite`: a new concept is welcome here (`FRESH_EVERY` plans brought none).
- */
-export function reuseLines(list: ReadonlyArray<Pick<ReusableStructure, 'concept' | 'sizes' | 'uses' | 'cellar'>>, fresh: boolean, invite = false): string[] {
-  if (!list.length) return fresh ? [] : ['"structures": none this time (the world builds no new kind of building now): leave it empty.'];
-  const shown = list.slice(0, REUSE_OFFERED).map((s) => `- «${s.concept}» (${s.sizes.join(', ')}${s.cellar ? ', with a cellar' : ''}; ${s.uses ? `in ${s.uses} place${s.uses === 1 ? '' : 's'}` : 'not used yet'})`);
-  return [
-    `The structures this world already has (each is built again here with another seed: another building of the same kind, at no cost):\n${shown.join('\n')}`,
-    !fresh
-      ? 'For "structures", only these now (write EXACTLY one of their concepts, and one of its sizes), or none: the world builds no new kind of building at the moment.'
-      : invite
-        ? 'For "structures": no new kind of building has come for a while, so if this place has a structure, give it a concept of its own, new to the world and of this place (not one of these with another name); one of these only if it is exactly what the place calls for.'
-        : 'For "structures", choose one of these whenever one fits this place (write EXACTLY its concept, and one of its sizes); a new concept only when none of them suits the place, about one place in ten; prefer the ones used in fewer places.',
-  ];
 }
 
 /** The window of the new programs of the structures (T495): when each began, in seconds of the world; how many began in the last hour. */

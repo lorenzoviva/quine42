@@ -17,7 +17,7 @@ import { defaultCodes, harbour, MAX_PIER, PIER_INTO_DEEP, pierTouches, SHALLOW_P
 import { crossingOf, physicsOf, terrainPhysics, terrainPhysicsErrors } from '../src/kernel/nature';
 import { carries, toWorld } from '../src/kernel/vehicle';
 import { Council } from '../src/kernel/agents/council';
-import { ARCHIPELAGO_ENVIRONMENTS, designEnvironments, planChunk, SHORE_LINE, type ChunkPlan } from '../src/kernel/agents/cartography';
+import { ARCHIPELAGO_ENVIRONMENTS, designEnvironments, type ChunkPlan } from '../src/kernel/agents/cartography';
 import { BASE_CODES, toPalette } from '../src/kernel/agents/genesis';
 import { STEP } from '../src/kernel/network';
 import { TIMELESS_LAYOUTS, WORLD_THEMES } from '../src/kernel/themes';
@@ -195,20 +195,6 @@ describe('the harbour of the seed (T443)', () => {
     expect(TIMELESS_LAYOUTS.has('harbour')).toBe(true);
   });
 
-  it('is the offline Cartographer’s only on the shore of an island, and never a region of the atlas', async () => {
-    const m = new MockAiModels();
-    const ask = (data: Record<string, unknown>) => m.text({ task: 'chunk.plan', prompt: '', schema: {}, data } as unknown as TextCall).then((t) => JSON.parse(t).environment);
-    const ctx = (cx: number, island: boolean, terrain: string) => ({ cx, cy: 0, attempt: 0, terrain, neighbors: [], layouts: Object.keys(layouts).map((id) => ({ id })), catalog: [], fragments: [], wanted: [], start: false, ...(island ? { island: { name: 'Isola' } } : {}) });
-    const shore: string[] = [];
-    for (let cx = 1; cx <= 30; cx++) {
-      expect(await ask(ctx(cx, false, 'mare 50%, prato 50%'))).not.toBe('harbour');
-      expect(await ask(ctx(cx, true, 'prato 100%'))).not.toBe('harbour');
-      shore.push(await ask(ctx(cx, true, 'mare 40%, acqua 10%, prato 50%')));
-    }
-    expect(shore.filter((e) => e === 'harbour').length).toBeGreaterThan(5);
-    const atlas = JSON.parse(await m.text({ task: 'genesis.atlas', prompt: '', schema: {}, data: { layouts: Object.entries(layouts).map(([id, l]: [string, any]) => ({ id, name: l.name, description: l.description })) } } as unknown as TextCall));
-    expect(atlas.regions.map((r: { environment: string }) => r.environment)).not.toContain('harbour');
-  });
 });
 
 describe('the Cartographer of an archipelago (T443)', () => {
@@ -229,15 +215,6 @@ describe('the Cartographer of an archipelago (T443)', () => {
     const other = recording();
     await designEnvironments(other.c, palette);
     expect(other.prompts['genesis.layouts']).not.toContain(ARCHIPELAGO_ENVIRONMENTS);
-  });
-
-  it('is told of the harbour on the places of an island', async () => {
-    const { c, prompts } = recording();
-    const ctx = { cx: 2, cy: 1, terrain: 'mare 50%, prato 50%', neighbors: [], layouts: [{ id: 'harbour', name: 'Porto', description: '', environment: 'mixed' }], catalog: [], fragments: [], wanted: [], start: false, attempt: 0 };
-    await planChunk(c, { ...ctx, island: { name: 'Isola del Granchio', description: 'sabbia' } } as any);
-    expect(prompts['chunk.plan']).toContain(SHORE_LINE);
-    await planChunk(c, ctx as any);
-    expect(prompts['chunk.plan']).not.toContain(SHORE_LINE);
   });
 
   it('says the reef among the depths the Physicist may give, and a pier and a reef among the terrains of the islands', () => {

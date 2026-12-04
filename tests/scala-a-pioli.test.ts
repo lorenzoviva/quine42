@@ -9,7 +9,6 @@ import { bundledFiles } from '../src/kernel/bundle';
 import { CLIMB, STEP } from '../src/kernel/network';
 import { CLIMB_ACTION, CLIMB_WORDS, faceEnergy, faceSeconds, LADDER_FATIGUE, LADDER_GAP, LADDER_WORDS, ladderErrors, ladderOf, ladderPoint, ladderScale, ladderSeated, ladderSide, ladderYaw, startClimb } from '../src/kernel/climb';
 import { Validator } from '../src/kernel/validator';
-import { LADDER_LINE } from '../src/kernel/agents/cartography';
 import type { Chunk, Kernel } from '../src/kernel/kernel';
 import { boot, climbOption, edgeOf, level, many, near, planned, plateau, run, standAt } from './cliff';
 
@@ -140,10 +139,9 @@ describe('the rung ladder on a plateau eight levels high (T610, the synthetic ri
     expect(climbOption(k, e, row)).toMatchObject({ label: LADDER_WORDS.up, enabled: true });
   }, 120_000);
 
-  it('the Cartographer: told of the ladder; a plan puts it at the foot of a face, leaned, or nowhere', async () => {
+  it('a plan that has a ladder puts it at the foot of a face, leaned, or nowhere', async () => {
     const k = await boot(plateau(8));
     expect(k.catalog().find((c) => c.id === LADDER)).toMatchObject({ kind: 'ladder' });
-    expect(LADDER_LINE).toMatch(/rung ladder/);
     // A plan that asks for a ladder in a place with the plateau: made again, the ladder is at the foot of one of its faces, leaned on it.
     const apply = (ch: Chunk) => (k as unknown as { applyPlan: (c: Chunk, p: NonNullable<Chunk['plan']>) => void }).applyPlan(ch, ch.plan!);
     const ladders = () => k.ecs.query('module', 'pos', 'chunk').filter((id) => k.ecs.get(id, 'module').id === LADDER);

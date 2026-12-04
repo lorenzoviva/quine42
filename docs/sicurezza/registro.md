@@ -448,7 +448,7 @@ Modello di una voce:
 - Contromisura: il messaggio `pace` solo da `isMaster` (anche nel kernel, `setPace`), con un ritmo suo (`LIMITS.paceRate`, `paceBurst`) oltre a quello di ogni messaggio; il valore si ripara (`readPace`: tre modi, i luoghi al minuto interi nella scala della lobby, solo per `slow`) e si usa sempre col minimo della lobby (`placesPerMinute`, `paceGap`): il ritmo scende soltanto. La rotta `pace`: solo il master (`owns`), mai il token del mondo (`who.server`), solo JSON, 4 KiB, sotto `HEAVY`; un universo privato a chi non lo vede risponde come un nome che non c'è. Il mondo riceve il ritmo per valore (all'avvio, `WorldOpen.pace`; dalla rotta, `setPace`) e quando il master lo cambia sul filo lo dice al server col solo valore: il server lo ripara e lo scrive sotto il lucchetto (`keepPace`), solo il campo `pace`; un mondo compromesso può al più fermare o rallentare sé stesso. Un file illeggibile non ferma il mondo (`keptPace`: normale)
 - Task: T373
 - Test: `tests/sicurezza/ritmo.test.ts`, `tests/ritmo.test.ts`
-- Esito: chiusa da T373 (ADR-0196), 14/11/2026, branch `task/T373`: le contromisure nascono con il ritmo.
+- Esito: chiusa da T373 (ADR-0196), 14/11/2026, branch `task/T373`: le contromisure nascono con il ritmo. Da T668 (ADR-0352) i luoghi li compone il kernel senza chiamate e `placesPerMinute` non regola più niente: la proprietà vale sul tetto orario dell'arricchimento (`LibraryDirector.ceiling`), che `slow` dimezza e nessun ritmo alza sopra la lobby.
 
 ### V-040 · Le chiavi di OpenRouter dei giocatori sul server
 - Gravità: alta

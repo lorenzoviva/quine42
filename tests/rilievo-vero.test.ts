@@ -7,14 +7,13 @@
 //   terrace (block lots as mountain plateaus);
 // - lots placed by stamps and rewrite rules stay on terraces and never straddle cliffs (`onTerrace`);
 // - `k` becomes walkable bare mountain rock in true-relief worlds (no boulder model), while `r` stays solid boulder;
-// - Cartographer request (`PlanContext.relief` / `reliefLine`) carries elevation, terraces and cliffs (`enclave` in schema only when kept);
+// - (until T668 the Cartographer was told the relief of a place, `reliefLine`: the kernel composes the places now, ADR-0352);
 // - multiplayer thin clients receive `ChunkView.relief` (validated by `readRelief`) and match server ground levels without generator Lua.
 
 import { describe, expect, it } from 'vitest';
 import { bundledFiles } from '../src/kernel/bundle';
 import { Kernel, type Chunk } from '../src/kernel/kernel';
 import { MockAiModels } from '../src/kernel/ai/mock';
-import type { TextCall } from '../src/kernel/ai/models';
 import { memoryStore } from '../src/kernel/repo';
 import {
   chunkLevels,
@@ -37,7 +36,6 @@ import { keptNature } from '../src/kernel/reshape';
 import { natureOfBand, planetPlace } from '../src/kernel/planets';
 import { WORLD_THEMES } from '../src/kernel/themes';
 import { baseCodesFor, toPalette } from '../src/kernel/agents/genesis';
-import { reliefLine } from '../src/kernel/agents/cartography';
 import { defaultCodes, stamp } from '../src/kernel/stamps';
 import { Rng } from '../src/kernel/rng';
 import type { MjNode } from '../src/kernel/mj';
@@ -478,45 +476,6 @@ describe('walkable k at Genesis (T475)', () => {
     expect(kMed.nature().relief).toBeUndefined();
     expect(kMed.palette.k).toMatchObject({ layer: 'rock', solid: true, cross: 'none' });
   }, 60_000);
-});
-
-class Recording extends MockAiModels {
-  plans: TextCall[] = [];
-  override async text(call: TextCall): Promise<string> {
-    if (call.task === 'chunk.plan') this.plans.push(call);
-    return super.text(call);
-  }
-}
-
-describe('Cartographer request with true relief (T475)', () => {
-  it('reliefLine describes elevation, terraces and cliffs, and adds enclave wording only when enclaves exist', () => {
-    const noEnc = reliefLine({ roughness: 'mountainous', enclaves: 0, share: 0, means: 'jump', low: 4, high: 28, cliffs: 12, terraces: 3 });
-    expect(noEnc).toMatch(/1\.0 to 7\.0 tiles above sea level/);
-    expect(noEnc).toMatch(/3 terraces/);
-    expect(noEnc).toMatch(/flat terraces/);
-    expect(noEnc).not.toMatch(/"where": enclave/);
-
-    const withEnc = reliefLine({ roughness: 'mountainous', enclaves: 2, share: 0.12, means: 'climb', low: 0, high: 32, cliffs: 18, terraces: 4 });
-    expect(withEnc).toMatch(/4 terraces/);
-    expect(withEnc).toMatch(/"where": enclave/);
-    expect(withEnc).toMatch(/climbing/);
-  });
-
-  it('sends relief info to Cartographer on rough true-relief places and gates `enclave` in schema on kept enclaves', async () => {
-    const ai = new Recording();
-    const k = await Kernel.boot({ files: trueReliefFiles(), store: memoryStore(), ai });
-    // Plan a handful of places across different relief zones (including mountains).
-    for (let cx = -3; cx <= 3; cx++) await k.planAhead(cx, 2);
-    expect(ai.plans.length).toBeGreaterThan(0);
-    const withRelief = ai.plans.filter((p) => (p.data as { relief?: { high?: number } })?.relief?.high !== undefined);
-    expect(withRelief.length).toBeGreaterThan(0);
-    expect(withRelief[0].prompt).toMatch(/Relief of this place/);
-    for (const p of ai.plans) {
-      const r = (p.data as { relief?: { enclaves: number } })?.relief;
-      const hasEnclave = JSON.stringify(p.schema).includes('"enclave"');
-      expect(hasEnclave).toBe(!!(r && r.enclaves > 0));
-    }
-  }, 90_000);
 });
 
 describe('multiplayer thin client with true relief (T475)', () => {

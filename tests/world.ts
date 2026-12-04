@@ -5,6 +5,7 @@ import { bundledFiles } from '../src/kernel/bundle';
 import { memoryStore } from '../src/kernel/repo';
 import { MockAiModels } from '../src/kernel/ai/mock';
 import type { FileMap } from '../src/kernel/types';
+import type { ChunkPlan } from '../src/kernel/agents/cartography';
 
 export const DT = 1 / 60;
 
@@ -20,9 +21,44 @@ export function withPlaces(files: FileMap, places: Iterable<string>, environment
     n++;
     atlas.regions.push({ id: `prova-${n}`, name: `Borgo di prova ${n}`, description: 'case attorno a una piazza', environment, center: [cx, cy], radius: 0 });
   }
-  return { ...files, 'world/atlas.json': JSON.stringify(atlas, null, 2) + '
-' };
+  return { ...files, 'world/atlas.json': JSON.stringify(atlas, null, 2) + '\n' };
 }
+
+/**
+ * The plan the kernel composes for the places listed (`cx,cy`; none: every place), changed as a test wants it before the kernel finishes, saves
+ * and lays it (T668, ADR-0352): the seam the answer of a fake Cartographer was. `change` gets the composed plan and may return another.
+ */
+export function composing(k: Kernel, at: Iterable<string> | undefined, change: (plan: ChunkPlan, cx: number, cy: number) => ChunkPlan | void): void {
+  const places = at ? new Set(at) : undefined;
+  const self = k as unknown as { composedRaw(ch: { cx: number; cy: number }): ChunkPlan | undefined };
+  const raw = self.composedRaw.bind(k);
+  self.composedRaw = (ch) => {
+    const plan = raw(ch);
+    if (!plan || (places && !places.has(`${ch.cx},${ch.cy}`))) return plan;
+    return change(plan, ch.cx, ch.cy) ?? plan;
+  };
+}
+
+/** The local models that never corrupt an answer (a careless Cartographer no longer plans: the corruption left is the other agents'). */
+export function steady(): MockAiModels {
+  const ai = new MockAiModels();
+  ai.corruptRate = 0;
+  return ai;
+}
+
+/** A kernel booted with `composing` on from its first place: `ai` the steady local models unless said. */
+export async function bootComposing(
+  opts: Omit<Parameters<typeof Kernel.boot>[0], 'ai'> & { ai?: Parameters<typeof Kernel.boot>[0]['ai'] },
+  at: Iterable<string> | undefined,
+  change: (plan: ChunkPlan, cx: number, cy: number) => ChunkPlan | void,
+): Promise<Kernel> {
+  const k = await Kernel.boot({ ...opts, ai: opts.ai ?? steady() });
+  composing(k, at, change);
+  return k;
+}
+
+/** A composed plan as a village (the seed's environment): what a fake Cartographer answered `environment: 'village'` for. */
+export const asVillage = (plan: ChunkPlan): ChunkPlan => ({ ...plan, layout: 'village' });
 
 export async function boot(models = new MockAiModels()) {
   const k = await Kernel.boot({ files: bundledFiles, store: memoryStore(), ai: models });

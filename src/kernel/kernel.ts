@@ -5968,7 +5968,7 @@ export class Kernel {
 
   /**
    * The structures the world has, which a plan asks again by their concept (T495, ADR-0247): the Sculptor's and the brought ones, those the
-   * world wears (not an isolated card), by concept; how many places wear each is `knownStructures`'s.
+   * world wears (not an isolated card), by concept.
    */
   reusable(): ReusableStructure[] {
     const c = this.reusableCache;
@@ -5976,17 +5976,6 @@ export class Kernel {
     const list = reusableStructures(this.files, (id) => this.forms.usable(id));
     this.reusableCache = { files: this.files, broken: this.broken.size, list };
     return list;
-  }
-
-  /**
-   * The structures of the world as the Cartographer is told them (T495): with the places that wear each (the card uses), the least
-   * worn first; of the rare sizes only those the place may still have (`rari`, ADR-0092), and a structure with no other size not at all.
-   */
-  knownStructures(rari: readonly SizeTier[] = []): Array<{ concept: string; sizes: SizeTier[]; uses: number; cellar: boolean }> {
-    return this.reusable()
-      .map((s) => ({ concept: s.concept, sizes: s.sizes.filter((t) => !RARE_SIZES.includes(t) || rari.includes(t)), cellar: s.cellar, uses: s.entries.reduce((n, e) => n + this.cards.uses(`model:${nodeSlug(e.id)}`).chunks, 0) }))
-      .filter((s) => s.sizes.length)
-      .sort((a, b) => a.uses - b.uses || a.concept.localeCompare(b.concept));
   }
 
   /** The new programs of the structures an hour of the world, for the whole world (T495): the lobby's `ai.newStructuresPerHour`, fixed on entering. */
