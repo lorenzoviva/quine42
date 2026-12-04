@@ -163,6 +163,21 @@
 - **Personaggi** (ADR-0010, 0013, 0017, 0020): tipo + individuo (`identity`: anche `job family routine story`), `mind` (memoria, umore, modo), azioni
   `segui resta vaga dai nessuna`, oggetti citati → `wanted`. Al massimo 2 dello stesso tipo nel mondo
   caricato; nuovi tipi forgiati esplorando (`ai.maxCast`); ogni individuo è un seme del programma del suo tipo (pochi semi per classe).
+- **La riserva degli individui, il repertorio, le parole già dette** (ADR-0348, T664; `npc/reserve.ts`, i tipi in `npc/society.ts`): un individuo
+  nasce solo dall'IA, all'individuazione col Concilio o **in anticipo** nella riserva (`world/people.json → reserve`, nuclei di due-quattro
+  persone legate fra loro, per una regione o le terre comuni e ciò che gli sta, col `world` per cui sono scritti), che la Genesi scrive
+  (`genesis.people`, → `concilio.md`) e il compositore posa una volta in un luogo abitato che compone (`Kernel.peopleComposed`: personaggi
+  marcati `individual` come i dichiarati, gli individui nel registro con l'origine, il nucleo fuori dalla riserva); un nucleo non di questo
+  mondo mai (`foreignNucleus`). Finita la riserva non nasce nessuno, e fuori dalle regioni senza gente non nasce un abitato. **Il
+  repertorio** (`repertoire`, al più 12 righe `{ on, text }`; anche da `npc.individuate`): due legati che si incontrano si salutano con
+  una riga ciascuno (i saluti scritti nel kernel, `greeting`, non ci sono più; chi non ha righe non dice niente). **Senza il Concilio**
+  (`NpcHost.councilAbsent`, `Kernel.councilAbsent`: i modelli locali fuori dal loro mondo, o una chiamata che va ai locali per sola lettura,
+  manopola del compito a zero o crediti finiti, in un mondo che non è il loro) nessuna individuazione (resta l'archetipo, niente oggetti nuovi
+  per ciò che porta), nessun `npc.dialogue`, e «Parla» non apre il campo di testo: una riga del repertorio per il momento (`occasionOf`:
+  a riposo la sera e nel sonno, al lavoro col gesto d'un mestiere, un saluto, ogni tanto un congedo) o una già detta a quel viandante
+  (`pickLine`, intera, scelta col seme di chi, a chi e quante volte), altrimenti un cenno; in molti risponde il server alla chat. **Le parole
+  già dette**: le battute col Concilio stanno nel registro coi ricordi (`said`, le ultime 8, `People.rememberSaid`) e aprono la
+  conversazione della sessione dopo. Prove: `tests/riserva-individui.test.ts`, `tests/npc-talk.test.ts`.
 - **Individui e trame dichiarati dal master** (ADR-0192, T376; ADR-0188 § 5.2-5.3): l'incarico `individual` del Referente porta al Narratore
   i fatti del master (`npc.individuate` con `facts` e il nome detto, una chiamata, la manopola `people`), solo per il master, puliti
   (`cleanText`) e col filtro locale (`metaBreak`, mai Jev); il luogo è un luogo pianificato per nome o una regione dell'atlante, il tipo

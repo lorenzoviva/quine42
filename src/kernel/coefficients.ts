@@ -121,6 +121,8 @@ export const CENSUS: Array<{ compito: string; agente: string; modo: 'diretta' | 
   // T663: the interiors by role, one call a role of a building the world uses (at most eight), at the end of the Genesis (ADR-0347).
   { compito: 'genesis.interiors', agente: 'scenographer', modo: 'non regolabile', nota: GENESIS_ONCE },
   { compito: 'genesis.cast', agente: 'narrator', modo: 'non regolabile', nota: GENESIS_ONCE },
+  // T664: the reserve of the individuals, nuclei with their repertoire, one call a region and one for the commons, after the cast (ADR-0348).
+  { compito: 'genesis.people', agente: 'narrator', modo: 'non regolabile', nota: GENESIS_ONCE },
   { compito: 'chunk.plan', agente: 'cartographer', modo: 'diretta', coefficiente: 'chunks', nota: 'uno per luogo nuovo: quanto si esplora' },
   { compito: 'cartographer.environment', agente: 'cartographer', modo: 'diretta', coefficiente: 'studio', nota: 'su richiesta nella corona' },
   // T422: only in the regeneration of the models (`npm run genera --rigenera modelli`, ADR-0216), never in a world that plays.

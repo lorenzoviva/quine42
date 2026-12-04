@@ -59,7 +59,8 @@ src/
                         individui, legami, routine, attività, ricordi), le trame e le missioni (`plots.ts`), i programmi dei mestieri (`jobs.ts`:
                         `validateJobProgram`, `matchJob`, `JOB_BEHAVIOURS`, ADR-0140), le imprese (`ventures.ts`: `world/ventures.json`, il progresso
                         derivato, la squadra, il passo, ADR-0147), la via tra due caselle (`route.ts`: `findRoute`, `RouteCache`), gli abiti
-                        (`outfits.ts`: `outfitOf`, la scheda prima e il mestiere per le zone nude, `tradeStems`, ADR-0181); da fuori si importano
+                        (`outfits.ts`: `outfitOf`, la scheda prima e il mestiere per le zone nude, `tradeStems`, ADR-0181), la riserva degli individui
+                        e il repertorio (`reserve.ts`: `reserveErrors`, `drawNucleus`, `foreignNucleus`, `pickLine`, ADR-0348); da fuori si importano
                         solo `npc/index.ts` e `npc/model.ts` (`tests/npc-architecture.test.ts`)
     graph.ts            il grafo del mondo: nodi e archi dai file dell'universo, interrogazioni, controlli
     atlas.ts            l'atlante: regioni geolocalizzate, direzioni; le regioni del master (`masterRegion`, `regionKind`, ADR-0201)

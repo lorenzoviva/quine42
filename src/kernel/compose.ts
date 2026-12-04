@@ -7,7 +7,8 @@
 // those the largest lot holds, the things by their `spawn`. Where it has one (T661, ADR-0345: `distributions.ts`), the region's or the commons',
 // the true weights: the structure of the largest lot and every thing drawn on two levels (a role by its share, a voice by its weight), and
 // outside the regions the environment of the ward the place is in, from the biome of the ward's centre. It chooses only among what the library has whole (§ 4.2), and «nothing» is
-// always among the choices: a world with a poor library is barer, never wrong. No person without an individual (§ 8: no reserve yet, nobody),
+// always among the choices: a world with a poor library is barer, never wrong. No person without an individual (§ 8: the kernel puts a nucleus
+// of the reserve after, T664; outside the regions no settlement without people of the reserve),
 // no name it makes up (§ 5: the region's, or the environment's, and the plan says `unnamed`: the proper ones come from the reserve, T662), no thing it names on the ground (the loot of the terrain is the kernel's, as
 // ever), nothing new for the Forge.
 
@@ -83,6 +84,12 @@ export interface ComposeInput {
    * does not stand on draws its own. Absent, the free environments at par (as L1).
    */
   commons?: { environments: ReadonlyMap<string, number>; ward: Ward; wardBiome: BiomeId; biome: BiomeId };
+  /**
+   * Whether the reserve of the individuals has people for the land outside the regions (T664, ADR-0348; § 8 point 4). `false`: there a
+   * settlement does not enter the draw of the environment (without people a countryside is born, which without people is coherent), unless the
+   * world has nothing else; never at the start. Absent, not said (as before).
+   */
+  peopled?: boolean;
 }
 
 /** The limits of a composed place: as many things as the Cartographer puts at most, the runes it scatters, the lengths `validatePlan` takes. */
@@ -137,7 +144,10 @@ function chooseEnvironment(input: ComposeInput, environments: readonly ComposeEn
 export function composePlace(input: ComposeInput): ChunkPlan | undefined {
   const { seed, cx, cy } = input;
   const draw = (salt: number) => hash32(seed, cx, cy, salt);
-  const environments = [...input.environments].filter((e) => e.id).sort(byId);
+  const all = [...input.environments].filter((e) => e.id).sort(byId);
+  // Outside the regions a settlement needs people of the reserve (T664): without, the land is countryside, where the world has some.
+  const open = input.peopled === false && !input.region && !input.start ? all.filter((e) => !e.settles) : all;
+  const environments = open.length ? open : all;
   const environment = chooseEnvironment(input, environments, draw);
   if (!environment) return undefined;
   const region = input.region?.name.trim() ? input.region : undefined;

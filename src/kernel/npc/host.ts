@@ -74,6 +74,12 @@ export interface NpcHost {
   readonly offline: boolean;
   /** The local models over a world that is not theirs (T433, `Kernel.localModelsAbroad`): no new individual is made, none is saved. */
   readonly localModelsAbroad: boolean;
+  /**
+   * Whether the Council is not there for a task (T664, `Kernel.councilAbsent`): the call would reach no model of this world (the local models
+   * over a world not theirs, a universe read only, who pays without credits, the knob of the task at zero). No new individual then, and «Parla»
+   * gives a line of the repertoire.
+   */
+  councilAbsent(task: string, chi?: string): boolean;
   /** The day of the world (0 = the first) and its phase now. */
   day(): number;
   phase(): DayPhase;

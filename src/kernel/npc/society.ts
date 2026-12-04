@@ -108,6 +108,151 @@ export interface Individual {
   died?: number;
   /** Whose home they share (T245i): a spouse who moved in with the other; home and bed are that one's. */
   livesWith?: string;
+  /**
+   * Their repertoire (T664, ADR-0348): short lines of their own for an occasion, written by the Narrator with them (in the reserve or at their
+   * individuation). The kernel says a line whole, never changing it; without the Council «Parla» gives one.
+   */
+  repertoire?: RepertoireLine[];
+  /** The last lines they said to the wanderers (T664): kept with the memories, so that the words said do not go with the session. */
+  said?: SaidLine[];
+}
+
+/** The occasions of a line of the repertoire (T664): greeting, at work, at rest, taking leave, when they have things to do. */
+export const OCCASIONS = ['greet', 'work', 'rest', 'bye', 'busy'] as const;
+export type Occasion = (typeof OCCASIONS)[number];
+
+/** A line of a repertoire: its occasion and its words, whole. */
+export interface RepertoireLine {
+  on: Occasion;
+  text: string;
+}
+
+/** A line said to a wanderer (T664): who heard it (their id), the words, the day of the world. */
+export interface SaidLine {
+  wanderer: string;
+  text: string;
+  day: number;
+}
+
+/** How many lines a repertoire holds and how long one is; how many said lines an individual keeps. */
+export const REPERTOIRE_LIMITS = { lines: 12, text: 140, said: 8 } as const;
+
+/** One line of text of the world: trimmed, without what makes another line or a tag; empty when there is nothing. */
+const oneLine = (v: unknown, max: number): string => (typeof v === 'string' ? v.replace(/[\r\n\t]+/g, ' ').replace(/[<>{}]/g, '').trim().slice(0, max) : '');
+
+/** A repertoire as the data say it: lines of a known occasion with words, each once, at most `REPERTOIRE_LIMITS.lines`. */
+export function readRepertoire(raw: unknown): RepertoireLine[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const out: RepertoireLine[] = [];
+  for (const l of raw) {
+    if (!l || typeof l !== 'object') continue;
+    const o = l as Record<string, unknown>;
+    const on = typeof o.on === 'string' && (OCCASIONS as readonly string[]).includes(o.on) ? (o.on as Occasion) : undefined;
+    const text = oneLine(o.text, REPERTOIRE_LIMITS.text);
+    if (on && text && !out.some((x) => x.text === text)) out.push({ on, text });
+    if (out.length >= REPERTOIRE_LIMITS.lines) break;
+  }
+  return out.length ? out : undefined;
+}
+
+/** The said lines as the data say them: a wanderer, words, a day; the last `REPERTOIRE_LIMITS.said`. */
+export function readSaid(raw: unknown): SaidLine[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const out = raw
+    .filter((l): l is Record<string, unknown> => !!l && typeof l === 'object')
+    .map((l) => ({ wanderer: oneLine(l.wanderer, 60), text: oneLine(l.text, 300), day: Math.max(0, Math.floor(Number(l.day) || 0)) }))
+    .filter((l) => l.wanderer && l.text)
+    .slice(-REPERTOIRE_LIMITS.said);
+  return out.length ? out : undefined;
+}
+
+/**
+ * A nucleus of the reserve (T664, ADR-0348; docs/design/mondo-dalla-libreria.md § 8): two to four individuals bound to each other (a family, a
+ * workshop), written together by the Narrator for a region and what it fits, without a place. The kernel puts a nucleus whole in one place it
+ * composes, once: its individuals leave the reserve for the registry with the origin of their place.
+ */
+export interface Nucleus {
+  /** The region of the atlas it is for (its id); absent, the commons. */
+  region?: string;
+  /** A role of a building or an environment it fits (the baker's family by an oven); absent, any inhabited place. */
+  fits?: string;
+  /** The world it was written for (the bible's title): a nucleus of another world is never placed. */
+  world: string;
+  members: Individual[];
+}
+
+/** The caps of the reserve: how many nuclei, how many in a nucleus. */
+export const RESERVE_LIMITS = { nuclei: 120, members: 4 } as const;
+
+/** An individual of a nucleus as the data say it: a name and a kind, their words cut to their lengths; the bonds only among the nucleus. */
+function readMember(raw: unknown): Individual | undefined {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+  const o = raw as Record<string, unknown>;
+  const name = oneLine(o.name, 40);
+  const kind = oneLine(o.kind, 80);
+  if (!name || !kind) return undefined;
+  const text = (v: unknown, max: number) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : undefined);
+  const names = (v: unknown, n: number) => (Array.isArray(v) ? v.map((x) => oneLine(x, 60)).filter(Boolean).slice(0, n) : []);
+  const routine = (Array.isArray(o.routine) ? o.routine : [])
+    .filter((s): s is Record<string, unknown> => !!s && typeof s === 'object')
+    .filter((s) => (DAY_PHASES as readonly unknown[]).includes(s.when) && typeof s.does === 'string' && s.does.trim())
+    .map((s) => {
+      const where = ((WHERES as readonly unknown[]).includes(s.where) ? s.where : 'about') as Where;
+      const does = oneLine(s.does, 60);
+      return { when: s.when as DayPhase, does, where, activity: (ACTIVITIES as readonly unknown[]).includes(s.activity) ? (s.activity as Activity) : inferActivity(does, where) };
+    });
+  const family = (Array.isArray(o.family) ? o.family : [])
+    .filter((f): f is Record<string, unknown> => !!f && typeof f === 'object')
+    .map((f) => ({ name: oneLine(f.name, 40), bond: oneLine(f.bond, 20).toLowerCase(), ...(typeof f.kind === 'string' && (RELATION_KINDS as readonly string[]).includes(f.kind) ? { kind: f.kind } : {}) }))
+    .filter((f) => f.name && f.bond)
+    .slice(0, 4);
+  const job = oneLine(o.job, 40);
+  const gender = o.gender === 'male' || o.gender === 'female' ? o.gender : undefined;
+  const species = o.species === 'animal' || o.species === 'person' ? o.species : undefined;
+  const traits = readTraits(o.traits);
+  const opinions = readOpinions(o.opinions);
+  const repertoire = readRepertoire(o.repertoire);
+  return {
+    name,
+    kind,
+    job: job || kind,
+    family,
+    routine: DAY_PHASES.map((q) => routine.find((s) => s.when === q) ?? defaultRoutine(job).find((s) => s.when === q)!),
+    ...(species ? { species } : {}),
+    ...(gender ? { gender } : {}),
+    ...(text(o.age, 20) ? { age: text(o.age, 20) } : {}),
+    ...(text(o.story, 300) ? { story: text(o.story, 300) } : {}),
+    ...(text(o.persona, 1200) ? { persona: text(o.persona, 1200) } : {}),
+    ...(text(o.look, 200) ? { look: text(o.look, 200) } : {}),
+    ...(names(o.carries, 8).length ? { carries: names(o.carries, 8) } : {}),
+    ...(names(o.wears, 3).length ? { wears: names(o.wears, 3) } : {}),
+    ...(traits ? { traits } : {}),
+    ...(opinions ? { opinions: opinions.slice(0, 4) } : {}),
+    ...(repertoire ? { repertoire } : {}),
+  };
+}
+
+/**
+ * The reserve as the data say it (T664), read without trusting it: nuclei of a world with one to four individuals of a name and a kind, the
+ * bonds only among them; a nucleus with nobody left is left out. The checks of a text of the world are the writer's (`reserveErrors`).
+ */
+export function readReserve(raw: unknown): Nucleus[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const out: Nucleus[] = [];
+  for (const n of raw.slice(0, RESERVE_LIMITS.nuclei)) {
+    if (!n || typeof n !== 'object' || Array.isArray(n)) continue;
+    const o = n as Record<string, unknown>;
+    const world = oneLine(o.world, 120);
+    if (!world) continue;
+    const members = (Array.isArray(o.members) ? o.members : []).map(readMember).filter((m): m is Individual => !!m).slice(0, RESERVE_LIMITS.members);
+    const inside = new Set(members.map((m) => m.name.toLowerCase()));
+    for (const m of members) m.family = m.family.filter((f) => inside.has(f.name.toLowerCase()) && f.name.toLowerCase() !== m.name.toLowerCase());
+    if (!members.length) continue;
+    const region = oneLine(o.region, 80);
+    const fits = oneLine(o.fits, 80);
+    out.push({ ...(region ? { region } : {}), ...(fits ? { fits } : {}), world, members });
+  }
+  return out.length ? out : undefined;
 }
 
 /** A line of a chronicle (T245i): the day of the world, what they did (in the world's words, without the subject), how much it mattered (1-3). */
@@ -283,7 +428,12 @@ export interface People {
   people: Individual[];
   /** Named by someone, not met yet: a later individual of a fitting kind may turn out to be them. */
   expected: Array<{ name: string; bond: string; kind?: string; of: string }>;
+  /** The reserve (T664, ADR-0348): nuclei written ahead, without a place, that the kernel puts in the places it composes. */
+  reserve?: Nucleus[];
 }
+
+/** The reserve of a registry, carried as it is by whoever writes the registry again. */
+export const withReserve = (people: Pick<People, 'reserve'>): Pick<People, 'reserve'> => (people.reserve?.length ? { reserve: people.reserve } : {});
 
 export function readPeople(files: FileMap): People {
   try {
@@ -291,16 +441,20 @@ export function readPeople(files: FileMap): People {
     // Values of the contract 0.2 (`femmina`, `mattina`, T307b) and fields of 0.3 (`nome`, `famiglia`, T308a) read internal: the
     // migration ports the file, this a stray one. The values first: their repair reads the fields of before.
     const people = (p.people ?? p.persone ?? []).map((x: Individual) => withCharacter(withWandererIds(internalFields('individual', internalIndividual(x)))));
-    return { people, expected: (internalFields('people', { attesi: p.expected ?? p.attesi ?? [] }) as unknown as { expected?: People['expected'] }).expected ?? [] };
+    const reserve = readReserve(p.reserve);
+    return { people, expected: (internalFields('people', { attesi: p.expected ?? p.attesi ?? [] }) as unknown as { expected?: People['expected'] }).expected ?? [], ...(reserve ? { reserve } : {}) };
   } catch {
     return { people: [], expected: [] };
   }
 }
 
-/** Traits and opinions as they read (T245h), and the fields of the long lives (T245i): a hand-written file may say anything; what is not one of them goes. */
+/**
+ * Traits and opinions as they read (T245h), the fields of the long lives (T245i), the repertoire and the said lines (T664): a hand-written file
+ * may say anything; what is not one of them goes.
+ */
 function withCharacter(p: Individual): Individual {
-  if (p.traits === undefined && p.opinions === undefined && p.chronicle === undefined && p.reflected === undefined && p.died === undefined && p.livesWith === undefined) return p;
-  const { traits: t, opinions: o, chronicle: c, reflected: r, died: d, livesWith: w, ...rest } = p;
+  if (p.traits === undefined && p.opinions === undefined && p.chronicle === undefined && p.reflected === undefined && p.died === undefined && p.livesWith === undefined && p.repertoire === undefined && p.said === undefined) return p;
+  const { traits: t, opinions: o, chronicle: c, reflected: r, died: d, livesWith: w, repertoire: l, said: s, ...rest } = p;
   const traits = readTraits(t);
   const opinions = readOpinions(o);
   const chronicle = readChronicle(c);
@@ -308,7 +462,9 @@ function withCharacter(p: Individual): Individual {
   const reflected = day(r);
   const died = day(d);
   const livesWith = typeof w === 'string' && w.trim() ? w.trim().slice(0, 60) : undefined;
-  return { ...rest, ...(traits ? { traits } : {}), ...(opinions ? { opinions } : {}), ...(chronicle ? { chronicle } : {}), ...(reflected !== undefined ? { reflected } : {}), ...(died !== undefined ? { died } : {}), ...(livesWith ? { livesWith } : {}) };
+  const repertoire = readRepertoire(l);
+  const said = readSaid(s);
+  return { ...rest, ...(traits ? { traits } : {}), ...(opinions ? { opinions } : {}), ...(chronicle ? { chronicle } : {}), ...(reflected !== undefined ? { reflected } : {}), ...(died !== undefined ? { died } : {}), ...(livesWith ? { livesWith } : {}), ...(repertoire ? { repertoire } : {}), ...(said ? { said } : {}) };
 }
 
 /** A registry written before T34 speaks of «Viandante»: that is the wanderer `io`. */
@@ -714,7 +870,7 @@ export function repairSociety(people: People, speciesOf: (tipo: string) => Speci
       attesi.push({ name: r.name, bond: reverseRelation(r, undefined, p.species, p.species), kind: reverseKind(r, p.species, p.species), of: p.name });
     }
   }
-  return { people: { people: persone, expected: attesi.slice(-60) }, fixes, renames };
+  return { people: { people: persone, expected: attesi.slice(-60), ...withReserve(people) }, fixes, renames };
 }
 
 /** The validator of the society: what is wrong in it (nothing, when it is coherent). */
@@ -725,7 +881,7 @@ export function checkSociety(people: People, speciesOf?: (tipo: string) => Speci
 /** Adds an individual; the society is then made coherent (the other side of each relation, the awaited ones). */
 export function addIndividual(people: People, p: Individual, speciesOf?: (tipo: string) => Species | undefined): People {
   const persone = [...people.people.filter((x) => x.name !== p.name), p].slice(-200);
-  return repairSociety({ people: persone, expected: people.expected }, speciesOf).people;
+  return repairSociety({ people: persone, expected: people.expected, ...withReserve(people) }, speciesOf).people;
 }
 
 /** What the society looks like, for the Narrator creating someone new. */
@@ -755,19 +911,6 @@ export function defaultRoutine(job: string): RoutineStep[] {
     { when: 'evening', does: 'chiacchiera in piazza', where: 'square', activity: 'chat' },
     { when: 'night', does: 'dorme', where: 'home', activity: 'sleep' },
   ];
-}
-
-/** A line two related people say when they meet (cheap: no model): by the kind of the bond (T310b), the words are the world's. */
-export function greeting(a: { name: string; job: string }, b: { name: string }, rel: RelationLike, doing: string): [string, string] {
-  switch (relationKind(rel)) {
-    case 'child': return [`${b.name}! Non fare tardi stasera.`, `Sì, sì… sto ${doing || 'arrivando'}.`];
-    case 'parent': return [`Ciao! Sto ${doing || 'lavorando'}.`, `Brava gente lavora, ${a.name}. Ci vediamo a cena.`];
-    case 'spouse': return [`${b.name}, hai visto che cielo strano oggi?`, `Sembra sempre lo stesso, caro mio.`];
-    case 'sibling': return [`Ehi, ${b.name}! Ancora qui?`, `Dove vuoi che vada? Qui si torna sempre.`];
-    case 'rival': return [`Hmpf. ${b.name}.`, `${a.name}. Sempre in mezzo ai piedi.`];
-    case 'apprentice': return [`Maestro, ho quasi finito!`, `Quasi non basta, ${a.name}.`];
-    default: return [`Buongiorno, ${b.name}!`, `Buongiorno a te, ${a.name}. Come va il lavoro da ${a.job}?`];
-  }
 }
 
 /** What an individual is to a wanderer, if anything (T34; here since T327: a fact of the people, the wanderer is only an id). */

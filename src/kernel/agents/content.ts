@@ -12,7 +12,7 @@ import { ITEM_SHAPES, itemShapeModel } from '../modeldirector';
 import { internalName, internalValues } from '../internalNames';
 import { DECLARED_USES, type DeclaredUse } from '../itemuse';
 import { EFFECT_SCHEMA } from './effects';
-import { ACTIVITIES, DAY_PHASES, defaultRoutine, inferActivity, readOpinions, readTraits, RELATION_KINDS, RELATION_WORDS, TRAITS, WHERES, type Activity, type DayPhase, type Gender, type Opinion, type Relation, type RoutineStep, type Species, type Traits, type Where } from '../npc/model';
+import { ACTIVITIES, DAY_PHASES, defaultRoutine, inferActivity, OCCASION_NOTE, OCCASIONS, readOpinions, readRepertoire, readTraits, RELATION_KINDS, RELATION_WORDS, RESERVE_WRITE, TRAITS, WHERES, type Activity, type DayPhase, type Gender, type Opinion, type Relation, type RepertoireLine, type RoutineStep, type Species, type Traits, type Where } from '../npc/model';
 
 /** The places of the things (T310b, `posti`): where a thing is worn or held, as the Narrator's schema lists them. */
 const SLOTS = internalValues('posti');
@@ -400,7 +400,16 @@ export interface Identity {
   opinions?: Opinion[];
   /** Whose home they share (T245i): a spouse who moved in with the other. */
   livesWith?: string;
+  /** Their repertoire (T664, ADR-0348): short lines of their own for an occasion, said whole when the Council is not there. */
+  repertoire?: RepertoireLine[];
 }
+
+/** The repertoire of an individual (T664, ADR-0348): short lines of their own, each for an occasion, said whole when the Council is not there. */
+const LINES_SCHEMA: Schema = {
+  type: 'ARRAY',
+  description: `6-10 short lines of their own, each for an occasion (${OCCASIONS.map((o) => `${o}: ${OCCASION_NOTE[o]}`).join('; ')}), in the language of the world, in their voice: whole sentences said to anyone, with no name of whoever they speak to and nothing that needs a question before it`,
+  items: { type: 'OBJECT', properties: { on: { type: 'STRING', enum: [...OCCASIONS] }, text: { type: 'STRING', description: 'one short sentence, at most 120 characters' } }, required: ['on', 'text'] },
+};
 
 const INDIVIDUAL_SCHEMA: Schema = {
   type: 'OBJECT',
@@ -434,6 +443,8 @@ const INDIVIDUAL_SCHEMA: Schema = {
         required: ['name', 'bond', 'kind'],
       },
     },
+    // T664: the repertoire, written with the individual in the same call.
+    lines: LINES_SCHEMA,
     routine: {
       type: 'ARRAY',
       description: 'their day: 4 entries, one per moment',
@@ -461,7 +472,7 @@ function relationRules(specie: Species): string {
  */
 export async function individuate(c: Council, archetype: { name: string; description: string; persona: string; specie?: Species }, ctx: { place: string; common: string[]; society?: string; avoid?: string[]; focus?: string[]; facts?: string; name?: string }, chi?: string): Promise<Identity> {
   const specie = archetype.specie ?? 'person';
-  const r = await c.ask<{ name: string; persona: string; look: string; carries: string[]; wears?: string[]; job?: string; gender?: string; age?: string; story?: string; storia?: string; traits?: unknown; opinions?: unknown; family?: Array<{ name: string; bond: string; kind?: string }>; routine?: Array<{ when: string; does: string; where: string; activity?: string; action?: string }> }>(
+  const r = await c.ask<{ name: string; persona: string; look: string; carries: string[]; wears?: string[]; job?: string; gender?: string; age?: string; story?: string; storia?: string; traits?: unknown; opinions?: unknown; lines?: unknown; family?: Array<{ name: string; bond: string; kind?: string }>; routine?: Array<{ when: string; does: string; where: string; activity?: string; action?: string }> }>(
     'narrator',
     'npc.individuate',
     [
@@ -479,6 +490,7 @@ export async function individuate(c: Council, archetype: { name: string; descrip
       'Describe their day in "routine": morning, day, evening, night — what they do and where (home, work, square, about).',
       specie === 'animal' ? '' : `Give them a character in "traits" (${TRAITS.join(', ')}: from -1 to 1, only the axes that stand out) and, if they have any, 1-4 opinions of their world in "opinions" (what they think of a power, a neighbour, a custom, strangers: they change what they do, not only what they say).`,
       `Prefer common things that exist already when they make sense: ${ctx.common.slice(0, 60).join(', ')}.`,
+      specie === 'animal' ? 'In "lines" an animal has only its sounds and gestures, written as one sees them (in Italian: «Scodinzola e ti annusa le mani.»).' : 'In "lines" their repertoire: 6-10 short sentences of their own, in their voice, for the occasions of the schema; whole, said to anyone, with no name of whoever they speak to (the world says them when nobody asks them anything).',
       'In "persona" write the sheet in the second person, in the language of the world (in Italian "Sei …"): how you speak, what you want, who your dear ones are, what you know and believe of your world (its legends, your way). You are a person of the world: you know nothing of games, code or simulations.',
     ]
       .filter(Boolean)
@@ -515,5 +527,89 @@ export async function individuate(c: Council, archetype: { name: string; descrip
     routine: DAY_PHASES.map((q) => routine.find((s) => s.when === q) ?? defaultRoutine(job).find((s) => s.when === q)!),
     ...(specie !== 'animal' && readTraits(r.traits) ? { traits: readTraits(r.traits) } : {}),
     ...(specie !== 'animal' && readOpinions(r.opinions) ? { opinions: readOpinions(r.opinions)!.slice(0, 4) } : {}),
+    ...(readRepertoire(r.lines) ? { repertoire: readRepertoire(r.lines) } : {}),
   };
+}
+
+/** The task of the reserve of the individuals at the Genesis (T664, ADR-0348): the Narrator writes nuclei ahead, for a region and the commons. */
+export const PEOPLE_TASK = 'genesis.people';
+
+/** The commons in the schema of the reserve: the land outside the regions. */
+export const PEOPLE_COMMONS = 'commons';
+
+/**
+ * Genesis (T664, ADR-0348; docs/design/mondo-dalla-libreria.md § 8): the Narrator writes nuclei of the reserve for a land of the world (a region,
+ * or the commons): two to four individuals bound to each other (a family, a workshop), of the kinds of inhabitant the world has, each whole as at
+ * their individuation and with their repertoire. Nobody is placed now: the kernel puts each nucleus in a place it composes, once. What is written
+ * badly goes back with the reasons in `feedback` (`reserveErrors`); `taken` are the names already written, which no new one may be like. The
+ * nuclei as they come, with `lines` as `repertoire`: the kernel reads them without trusting them.
+ */
+export async function drawNuclei(
+  c: Council,
+  input: {
+    land: { name: string; description: string; environment?: string; settles: boolean };
+    kinds: Array<{ id: string; name: string; description: string; species: Species }>;
+    fits: string[];
+    common: string[];
+    society?: string;
+    taken: string[];
+    want: number;
+    feedback?: string;
+  },
+): Promise<unknown[]> {
+  const member: Schema = {
+    type: 'OBJECT',
+    properties: { kind: { type: 'STRING', enum: input.kinds.map((k) => k.id), description: 'the kind of inhabitant they are' }, ...(INDIVIDUAL_SCHEMA.properties ?? {}) },
+    required: ['kind', ...(INDIVIDUAL_SCHEMA.required ?? []), 'lines'],
+  };
+  const schema: Schema = {
+    type: 'OBJECT',
+    properties: {
+      nuclei: {
+        type: 'ARRAY',
+        items: {
+          type: 'OBJECT',
+          properties: {
+            fits: { type: 'STRING', enum: input.fits, description: 'the role of the building they live or work in (dwelling, shop, craft, inn, farm…), or the environment they belong to' },
+            members: { type: 'ARRAY', description: `${RESERVE_WRITE.members[0]}-${RESERVE_WRITE.members[1]} individuals bound to each other`, items: member },
+          },
+          required: ['members'],
+        },
+      },
+    },
+    required: ['nuclei'],
+  };
+  const raw = await c.ask<{ nuclei?: unknown }>(
+    'narrator',
+    PEOPLE_TASK,
+    [
+      `Write ${input.want} nuclei of people who live in this land of the world, before anyone meets them: «${input.land.name}»${input.land.environment ? ` [${input.land.environment}]` : ''} — ${input.land.description || 'no description'}.${input.land.settles ? ' It is a settled land: families, workshops, a tavern.' : ' Few live here: a farm, a family of herders, a hermit with an animal.'}`,
+      `A nucleus is ${RESERVE_WRITE.members[0]}-${RESERVE_WRITE.members[1]} individuals bound to each other (a family, a master and an apprentice, a household with its animal), who will live in the same place: every one of them has a bond with another of the nucleus, using EXACTLY their names, and no bond with anyone outside it. Say in "fits" the building they live or work in (the baker's family by an oven: "craft" or "shop"; a family at home: "dwelling"), or leave it out when any house fits.`,
+      `The kinds of inhabitant of the world (each individual is one of them):\n${input.kinds.map((k) => `- ${k.id}: «${k.name}», ${k.species === 'animal' ? 'an animal' : 'a person'} — ${k.description}`).join('\n')}`,
+      'Every individual as when one meets them: a proper name, a short character and a story of their own (not generic), a gender, a trade, a detail of their look, 3-6 things they carry, what they wear, their day, their character and opinions, and the sheet in "persona" in the second person, in the language of the world (in Italian "Sei …"); they know nothing of games, code or simulations.',
+      relationRules('person'),
+      `In "lines" each one's repertoire: 6-10 short sentences of their own, in their voice, for the occasions (${OCCASIONS.map((o) => `${o}: ${OCCASION_NOTE[o]}`).join('; ')}); whole, said to anyone, with no name of whoever they speak to. An animal's lines are its sounds and gestures as one sees them.`,
+      input.society ? `THE SOCIETY OF THE WORLD\n${input.society}` : '',
+      input.taken.length ? `Names already written, NOT to use nor to echo (also in their first word): ${input.taken.slice(0, 150).join(', ')}.` : '',
+      `Prefer common things that exist already when they make sense: ${input.common.slice(0, 60).join(', ')}.`,
+      input.feedback ? `SOME NUCLEI WERE INVALID, write others in their place: ${input.feedback}` : '',
+    ]
+      .filter(Boolean)
+      .join('\n\n'),
+    schema,
+    { data: { land: input.land, kinds: input.kinds, taken: input.taken, want: input.want, common: input.common }, temperature: 1 },
+  );
+  // The values of the routine as the individuation reads them (an Italian one is taken internal), the lines as the repertoire.
+  const steps = (r: unknown) => (Array.isArray(r) ? r : []).map((s) => (s && typeof s === 'object' ? { ...s, when: internalName('momenti', String((s as Record<string, unknown>).when)), where: internalName('dove', String((s as Record<string, unknown>).where)), ...((s as Record<string, unknown>).activity !== undefined ? { activity: internalName('attivita', String((s as Record<string, unknown>).activity)) } : {}) } : s));
+  return (Array.isArray(raw.nuclei) ? raw.nuclei : []).flatMap((n) => {
+    if (!n || typeof n !== 'object') return [];
+    const o = n as Record<string, unknown>;
+    const members = (Array.isArray(o.members) ? o.members : []).map((m) => {
+      if (!m || typeof m !== 'object') return m;
+      const { lines, routine, gender, story, storia, ...rest } = m as Record<string, unknown>;
+      const g = typeof gender === 'string' ? internalName('specie', gender) : undefined;
+      return { ...rest, ...(g ? { gender: g } : {}), ...((story ?? storia) !== undefined ? { story: story ?? storia } : {}), routine: steps(routine), repertoire: lines };
+    });
+    return [{ ...(typeof o.fits === 'string' && o.fits ? { fits: o.fits } : {}), members }];
+  });
 }
