@@ -115,7 +115,8 @@ export function repairProfile(raw: unknown, id: string, taken: string[], seeds: 
   }
   const others = taken.filter((t) => t && t !== WANDERER_NAME);
   if (nome && nome !== WANDERER_NAME && others.some((t) => similarNames(t, nome))) {
-    const fresh = freshName('person', guessGender({ name: nome, job: '', family: [] }), others, `viandante:${id}`);
+    // None left in the pool (T662: no name is coined): the name of whoever is not known.
+    const fresh = freshName('person', guessGender({ name: nome, job: '', family: [] }), others, `viandante:${id}`) ?? WANDERER_NAME;
     riparato.push(`«${nome}» somiglia al nome di qualcun altro: diventa «${fresh}»`);
     nome = fresh;
   }

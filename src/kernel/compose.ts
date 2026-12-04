@@ -8,7 +8,7 @@
 // the true weights: the structure of the largest lot and every thing drawn on two levels (a role by its share, a voice by its weight), and
 // outside the regions the environment of the ward the place is in, from the biome of the ward's centre. It chooses only among what the library has whole (§ 4.2), and «nothing» is
 // always among the choices: a world with a poor library is barer, never wrong. No person without an individual (§ 8: no reserve yet, nobody),
-// no name it makes up (§ 5: the region's, or the environment's), no thing it names on the ground (the loot of the terrain is the kernel's, as
+// no name it makes up (§ 5: the region's, or the environment's, and the plan says `unnamed`: the proper ones come from the reserve, T662), no thing it names on the ground (the loot of the terrain is the kernel's, as
 // ever), nothing new for the Forge.
 
 import { pickWeighted } from './complexprops';
@@ -210,5 +210,6 @@ export function composePlace(input: ComposeInput): ChunkPlan | undefined {
     lines = lines.filter((p) => p.line !== line);
   }
 
-  return { place, layout: environment.id, objects, ground: [], fresh: [], runes, structures };
+  // Its name is the region's or the environment's, never a proper one of its own: the kernel gives it one from the reserve (T662, `namePlace`).
+  return { place, layout: environment.id, objects, ground: [], fresh: [], runes, structures, unnamed: true };
 }

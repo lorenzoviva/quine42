@@ -89,8 +89,12 @@ export class People {
       // Still alike: a name the kernel picks (and the persona says it).
       if (identity.name !== m.name && alike(identity.name).length) {
         const old = identity.name;
-        identity.name = freshName(specie, identity.gender, taken(), origin ?? old);
-        identity.persona = applyRenames(identity.persona, [[old, identity.name]]);
+        const fresh = freshName(specie, identity.gender, taken(), origin ?? old);
+        // None left (T662: no name is coined): not an individual of their own, as when the Narrator does not answer.
+        if (fresh) {
+          identity.name = fresh;
+          identity.persona = applyRenames(identity.persona, [[old, fresh]]);
+        } else identity = { name: m.name, persona: m.persona, look: '', carrying: [], wearing: [], routine: defaultRoutine(''), gender: identity.gender };
       }
     }
     if (!this.host.ecs.alive.has(id)) return identity;
@@ -446,11 +450,12 @@ export class People {
     const p = this.host.ecs.get(parentId, 'pos');
     if (!parent || !entry || !p) return undefined;
     const origin = `${this.host.ecs.get(parentId, 'origin')?.key ?? parent.name}#figlio${this.host.worldStamp()}`;
-    const child = this.host.spawnModuleEntity(entry, p.x + 0.7, p.y + 0.4, this.host.ecs.get(parentId, 'chunk')?.key, origin);
     const gender = name ? guessGender({ name: name, job: '', family: [] }) : hashStr(origin) % 2 ? 'female' : 'male';
-    // A name of their own, unlike anyone else's (not "Piccola Berta" beside Berta).
+    // A name of their own, unlike anyone else's (not "Piccola Berta" beside Berta); none left, nobody is born (T662: no name is coined).
     const taken = readPeople(this.host.files()).people.map((x) => x.name);
     const nome = name && !taken.some((t) => similarNames(t, name)) ? name : freshName(this.speciesOf(entry.manifest.id) ?? 'person', gender, taken, origin);
+    if (!nome) return undefined;
+    const child = this.host.spawnModuleEntity(entry, p.x + 0.7, p.y + 0.4, this.host.ecs.get(parentId, 'chunk')?.key, origin);
     const child_ = gender === 'female' ? 'figlia' : 'figlio';
     const w = this.host.wanderer();
     const other = this.wandererWord(w);

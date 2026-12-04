@@ -15,6 +15,7 @@ import { REUSE_OFFERED, reuseLines } from '../reuse';
 import type { Means, Roughness } from '../network';
 import { readStreet } from '../streets';
 import { BIOMES, NO_STRUCTURE, OTHER_ROLE, readBiomes, ROLE_NOTE, ROLES, type CommonsSpec, type DistributionSpec } from '../distributions';
+import { NAME_KIND_NOTE, NAME_KINDS, SIGN_ROLES, type NameKind } from '../names';
 
 /**
  * What the Cartographer is told at the Genesis of an archipelago (T443, ADR-0230): the shores are most of its places, so among its environments
@@ -47,6 +48,8 @@ export interface PlacedObject {
   where: Where;
   /** The individual the master declared whom this character is (T376): written by the kernel, never by the Cartographer. */
   individual?: string;
+  /** The name on a shop's sign (T662, ADR-0346): a name of the reserve the kernel gave, read without a call. Written by the kernel, never by the Cartographer. */
+  sign?: string;
 }
 
 /** The water of a tile that has flowed (T51b): its bed, its water (levels), the tile it was before it became water. */
@@ -161,6 +164,12 @@ export interface ChunkPlan {
    * and the instance is not drawn as cover any more. Written only by the kernel, at most `MAX_UNCOVERED`.
    */
   uncovered?: import('../cover').Uncovered[];
+  /**
+   * A place without a proper name (T662, ADR-0346): composed by the kernel when the reserve of the names (`world/names.json`) had none for it, it
+   * is called as its region or its environment. The kernel gives it one the first time the reserve has one for it (`Kernel.nameLate`), and the
+   * mark goes. Written only by the kernel.
+   */
+  unnamed?: true;
 }
 
 /**
@@ -717,6 +726,84 @@ export async function drawDistributions(
   const regions: Record<string, string> = {};
   for (const r of Array.isArray(raw.regions) ? raw.regions : []) if (r && typeof r.region === 'string' && typeof r.distribution === 'string') regions[r.region] = r.distribution.trim().toLowerCase();
   return { distributions, ...(commons ? { commons } : {}), regions };
+}
+
+/** The task of the reserve of the names at the Genesis (T662, ADR-0346): the Cartographer writes the proper names the kernel will give out. */
+export const NAMES_TASK = 'genesis.names';
+
+/** The commons in the schema of the names: the land outside the regions. */
+export const COMMONS_REGION = 'commons';
+
+/** How many names of each kind a region asks (§ 5: a name for every place it has, a few complexes, signs and waters), the commons a few more. */
+export function namesWanted(radius: number): Record<NameKind, number> {
+  const places = (2 * Math.max(1, Math.min(3, Math.round(radius) || 1)) + 1) ** 2;
+  return { place: Math.max(4, Math.min(16, Math.round(places / 2))), complex: 2, shop: 4, water: 1, island: 0 };
+}
+
+/**
+ * Genesis (T662, ADR-0346; docs/design/mondo-dalla-libreria.md § 5): the Cartographer writes the reserve of the names, whole proper names of the
+ * world, each of a kind, of a region (or of the commons) and of what it fits; the kernel gives them out as it composes the places and never
+ * makes one up. What is written badly goes back with the reasons in `feedback` (`namesErrors`); `taken` are the names already written,
+ * which no new one may be like.
+ */
+export async function drawNames(
+  c: Council,
+  input: {
+    regions: Array<{ name: string; description: string; environment: string; radius: number }>;
+    environments: Array<{ id: string; name: string; description: string }>;
+    taken: string[];
+    islands?: boolean;
+    feedback?: string;
+  },
+): Promise<Array<{ name: string; kind: string; region?: string; fits?: string; description?: string }>> {
+  const kinds = NAME_KINDS.filter((k) => k !== 'island' || input.islands);
+  const regionNames = input.regions.map((r) => r.name);
+  const fits = [...new Set([...input.environments.map((e) => e.id), ...ROLES])];
+  const schema: Schema = {
+    type: 'OBJECT',
+    properties: {
+      names: {
+        type: 'ARRAY',
+        items: {
+          type: 'OBJECT',
+          properties: {
+            name: { type: 'STRING', description: 'the whole proper name, in the language of the world, at most 48 characters' },
+            kind: { type: 'STRING', enum: kinds },
+            region: { type: 'STRING', enum: [...regionNames, COMMONS_REGION], description: `the region it belongs to; "${COMMONS_REGION}" for the land outside the regions` },
+            fits: { type: 'STRING', enum: fits, description: 'a place: the environment it fits; a shop: its role (shop, craft, inn); a complex or a water: the environment' },
+            description: { type: 'STRING', description: 'only for a place: one line of what one sees there, in the language of the world' },
+          },
+          required: ['name', 'kind', 'region'],
+        },
+      },
+    },
+    required: ['names'],
+  };
+  const want = (r: { radius: number }) => namesWanted(r.radius);
+  const raw = await c.ask<{ names?: unknown }>(
+    'cartographer',
+    NAMES_TASK,
+    [
+      'Write the reserve of the proper names of this world: whole names the kernel will give to the places as wanderers reach them, never combining or inventing one of its own. When the reserve runs out a place is called just as its region, so write many, all different: no name may sound like another, nor like a region, a person or a planet already named.',
+      `Kinds:\n${kinds.map((k) => `- ${k}: ${NAME_KIND_NOTE[k]}`).join('\n')}`,
+      `Signs only for the roles ${[...SIGN_ROLES].join(', ')} (say which in "fits").`,
+      `Regions (how many names each wants):\n${input.regions.map((r) => { const w = want(r); return `- ${r.name} [${r.environment}]: ${r.description} — ${w.place} places, ${w.complex} complexes, ${w.shop} shops, a water if its land has one`; }).join('\n')}`,
+      `The commons (region "${COMMONS_REGION}"): 10 places, each fitting one of these environments, and 2 waters:\n${input.environments.map((e) => `- ${e.id}: ${e.name} — ${e.description}`).join('\n')}`,
+      input.taken.length ? `Names already written (none may be like them): ${input.taken.slice(0, 120).join(', ')}` : '',
+      input.feedback && `SOME NAMES WERE INVALID, write others in their place: ${input.feedback}`,
+    ]
+      .filter(Boolean)
+      .join('\n\n'),
+    schema,
+    { data: { regions: input.regions, environments: input.environments, taken: input.taken, kinds }, temperature: 0.8 },
+  );
+  const byName = new Map(input.regions.map((r) => [r.name, r]));
+  return (Array.isArray(raw.names) ? raw.names : []).flatMap((n) => {
+    if (!n || typeof n !== 'object') return [];
+    const o = n as Record<string, unknown>;
+    const region = typeof o.region === 'string' && o.region !== COMMONS_REGION ? (byName.has(o.region) ? o.region : `?${o.region}`) : undefined;
+    return [{ name: String(o.name ?? ''), kind: String(o.kind ?? ''), ...(region ? { region } : {}), ...(typeof o.fits === 'string' && o.fits ? { fits: o.fits } : {}), ...(typeof o.description === 'string' && o.description.trim() ? { description: o.description } : {}) }];
+  });
 }
 
 const ENV_SCHEMA: Schema = {

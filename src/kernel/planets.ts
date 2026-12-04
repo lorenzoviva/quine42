@@ -10,7 +10,6 @@
 // the same in every kernel, never a file.
 
 import { hash32 } from './rng';
-import { cleanCoined } from './coined';
 import { DEFAULT_NATURE, type Planet, type WorldNature } from './nature';
 import type { Dock } from './islands';
 import type { TerrainDef } from './types';
@@ -53,36 +52,23 @@ export function natureOfBand(n: WorldNature, k: number): WorldNature {
 /** What the orbit is called, in the language of the world: the destination of the voyage back to the stations. */
 export const ORBIT_NAME: Readonly<Record<string, string>> = { it: 'l’orbita', en: 'the orbit', fr: 'l’orbite', es: 'la órbita' };
 
-// No `th` («Thth», «Anth»: no word of the world) nor `ka` («Kaka», and with `zan` a «kaz…»): what is left is filtered (T462).
-const SYLLABLES = ['sol', 'ri', 'to', 'ne', 'su', 'mar', 'vel', 'do', 'li', 'an', 'or', 'te', 'zan', 'pe', 'ru', 'is', 'lo', 'ga', 'mi', 'na'];
-
-/** How many seeds a name is coined from before the fallback: the filter and the repeats turn down fewer than one in ten. */
-const NAME_TRIES = 64;
-
-/** Two or three syllables from a seed, as they come; `undefined` when one comes twice in a row («Gaga», «Velvel»: a child's word). */
-function syllables(seed: number): string | undefined {
-  const n = 2 + (hash32(seed, 17) % 2);
-  let s = '';
-  let last = -1;
-  for (let i = 0; i < n; i++) {
-    const at = hash32(seed, 31, i) % SYLLABLES.length;
-    if (at === last) return undefined;
-    s += SYLLABLES[(last = at)];
-  }
-  return s.charAt(0).toUpperCase() + s.slice(1);
-}
-
 /**
- * The name of a planet nobody named (a function of its seed): two or three syllables, as a word of the world and never a number. A name that
- * says or sounds like a word that offends (`cleanCoined`, T462), or says a syllable twice in a row, is coined again from the next seed;
- * after `NAME_TRIES` seeds, Velmar.
+ * What a planet nobody named is called (T662, ADR-0346): a common name in the language of the world, its place below the orbit («il secondo
+ * pianeta»), never a proper name the kernel makes up. The proper name comes from the Genesis, or later from the enrichment of the library.
  */
-export function planetName(seed: number): string {
-  for (let a = 0; a < NAME_TRIES; a++) {
-    const name = syllables((seed + a) | 0);
-    if (name && cleanCoined(name)) return name;
-  }
-  return 'Velmar';
+const PLANET_ORDINALS: Readonly<Record<string, readonly string[]>> = {
+  it: ['il primo pianeta', 'il secondo pianeta', 'il terzo pianeta', 'il quarto pianeta', 'il quinto pianeta', 'il sesto pianeta', 'il settimo pianeta', 'l’ottavo pianeta'],
+  en: ['the first planet', 'the second planet', 'the third planet', 'the fourth planet', 'the fifth planet', 'the sixth planet', 'the seventh planet', 'the eighth planet'],
+  fr: ['la première planète', 'la deuxième planète', 'la troisième planète', 'la quatrième planète', 'la cinquième planète', 'la sixième planète', 'la septième planète', 'la huitième planète'],
+  es: ['el primer planeta', 'el segundo planeta', 'el tercer planeta', 'el cuarto planeta', 'el quinto planeta', 'el sexto planeta', 'el séptimo planeta', 'el octavo planeta'],
+};
+
+/** The name of the planet of band `k` (from 1): its own, or, where nobody named it, its common name in the language of the world. */
+export function planetCalled(p: Pick<Planet, 'name'> | undefined, k: number, language = 'it'): string {
+  const own = typeof p?.name === 'string' ? p.name.trim() : '';
+  if (own) return own;
+  const list = PLANET_ORDINALS[language] ?? PLANET_ORDINALS.it;
+  return list[Math.max(0, Math.min(list.length - 1, Math.floor(k) - 1))];
 }
 
 /** Where a voyage can go: the orbit (band 0) and every planet, with its name. */
@@ -91,9 +77,9 @@ export interface Destination {
   name: string;
 }
 
-export function destinations(n: WorldNature, worldSeed: number, language = 'it'): Destination[] {
+export function destinations(n: WorldNature, _worldSeed: number, language = 'it'): Destination[] {
   const out: Destination[] = [{ band: 0, name: ORBIT_NAME[language] ?? ORBIT_NAME.it }];
-  (n.planets ?? []).forEach((p, i) => out.push({ band: i + 1, name: p.name || planetName(planetSeed(worldSeed, i + 1, p)) }));
+  (n.planets ?? []).forEach((p, i) => out.push({ band: i + 1, name: planetCalled(p, i + 1, language) }));
   return out;
 }
 

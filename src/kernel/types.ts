@@ -628,6 +628,8 @@ export type LobbySettings = AiSettings & { game?: { expenses?: GameExpenses } };
 export interface ChunkInfo {
   name: string;
   description: string;
+  /** The name of the water of the place (T662, ADR-0346): of its region, from the reserve of the names; absent, the water has none. */
+  water?: string;
 }
 
 export interface GeneratedRune {

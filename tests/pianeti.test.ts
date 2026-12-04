@@ -27,7 +27,7 @@ import {
   padTiles,
   PlanetLod,
   planetDock,
-  planetName,
+  planetCalled,
   planetPitch,
   planetPlace,
   PLANET_SPAN,
@@ -36,7 +36,6 @@ import {
   transitView,
 } from '../src/kernel/planets';
 import { readVehicleView } from '../src/kernel/vehicle';
-import { badRootOf, cleanCoined, COINED_ROOTS, foldName } from '../src/kernel/coined';
 import { freshName } from '../src/kernel/npc/model';
 
 const S = 18;
@@ -76,7 +75,7 @@ describe('the planets of the nature (T449)', () => {
     expect(natureOfBand(n, 0)).toMatchObject({ geography: 'void', sky: 'stars' });
     expect(natureOfBand(n, 0).planets).toBeUndefined();
     expect(destinations(n, 11).map((d) => d.name)).toEqual(['l’orbita', 'Aldora', 'Velmar']);
-    expect(planetName(5)).toMatch(/^[A-Z][a-z]+$/);
+    expect(planetCalled({}, 2)).toBe('il secondo pianeta');
   });
 });
 
@@ -319,43 +318,29 @@ describe('the origin that moves (T449)', () => {
   }, 120_000);
 });
 
-describe('i nomi coniati dal kernel senza parole offensive o ridicole (T462)', () => {
-  it('il filtro sente le radici senza accenti, doppie, k/c e th/t', () => {
-    expect(foldName('Thétta')).toBe('teta');
-    expect(foldName('Kakka')).toBe(foldName('cacca'));
-    for (const bad of ['Teruna', 'Terrone', 'Pene', 'Kaka', 'Cacca', 'Ruto', 'Kazzo', 'Thetta', 'Culoo', 'Nigero', 'Merde', 'Fuck', 'Puttana', 'Mierda', 'Salope', 'Ano'])
-      expect(badRootOf(bad), bad).toBeDefined();
-    for (const good of ['Velmar', 'Aldora', 'Doveldo', 'Ornali', 'Marisol', 'Adelina', 'Teodora']) expect(cleanCoined(good), good).toBe(true);
-    // A root is written as the filter hears it.
-    for (const r of COINED_ROOTS) expect(foldName(r)).toBe(r);
-  });
-
-  it("nessun pianeta senza nome ha una radice dell'elenco né una sillaba ripetuta, e i nomi restano tanti e fermi", () => {
-    const names = new Set<string>();
-    for (let seed = -5000; seed < 20000; seed++) {
-      const name = planetName(seed);
-      expect(badRootOf(name), name).toBeUndefined();
-      expect(name).toMatch(/^[A-Z][a-z]+$/);
-      expect(/^(?:(..)\1|(...)\2)/i.test(name), name).toBe(false);
-      names.add(name);
-    }
-    expect(names.size).toBeGreaterThan(4000);
-    expect(planetName(123456)).toBe(planetName(123456));
-    // The planets of a nature without names, in many worlds.
+describe('nessun nome coniato a sillabe (T662, ADR-0346)', () => {
+  it('un pianeta senza nome non ne riceve uno a sillabe: si chiama col suo nome comune nella lingua del mondo', () => {
     const n = repairNature({ geography: 'void', sky: 'stars', planets: Array.from({ length: MAX_PLANETS }, () => ({})) });
-    for (let world = 0; world < 500; world++) for (const d of destinations(n, world).slice(1)) expect(cleanCoined(d.name), d.name).toBe(true);
+    for (let world = 0; world < 50; world++) {
+      const names = destinations(n, world).slice(1).map((d) => d.name);
+      expect(names[0]).toBe('il primo pianeta');
+      expect(names[MAX_PLANETS - 1]).toBe('l’ottavo pianeta');
+      for (const name of names) expect(name).toMatch(/pianeta$/);
+    }
+    expect(destinations(n, 3, 'en')[2].name).toBe('the second planet');
+    // A planet the Genesis named keeps its name.
+    expect(planetCalled({ name: ' Aldora ' }, 1)).toBe('Aldora');
   });
 
-  it('neppure le persone coniate a sillabe quando i nomi del mondo sono finiti', () => {
+  it('una persona il cui nome somiglia a un altro prende un nome della riserva del kernel, e finita quella nessuno', () => {
     const taken: string[] = [];
-    for (let i = 0; i < 30; i++) taken.push(freshName('person', 'female', taken, 'f'), freshName('person', 'male', taken, 'm'));
-    const coined = new Set<string>();
-    for (let i = 0; i < 3000; i++) {
-      const name = freshName('person', i % 2 ? 'female' : 'male', taken, `seme${i}`);
-      expect(cleanCoined(name), name).toBe(true);
-      expect(name).toMatch(/^[A-Z][a-z]+$/);
-      coined.add(name);
+    for (let i = 0; i < 200; i++) {
+      const f = freshName('person', 'female', taken, `f${i}`);
+      if (!f) break;
+      taken.push(f);
     }
-    expect(coined.size).toBeGreaterThan(1000);
+    expect(taken.length).toBeGreaterThan(10);
+    expect(freshName('person', 'female', taken, 'altro')).toBeUndefined();
+    for (const name of taken) expect(taken.filter((t) => t === name)).toHaveLength(1);
   });
 });

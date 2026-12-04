@@ -5,7 +5,6 @@
 // there) and lets related people greet each other when they meet. No model calls here.
 
 import { internalFields, internalIndividual, italianName } from '../internalNames';
-import { cleanCoined } from '../coined';
 import { hashStr } from '../rng';
 import type { FileMap } from '../types';
 import { SOLO, WANDERER_NAME, wandererOf } from '../wandererIds';
@@ -503,20 +502,16 @@ const NAME_POOL: Record<Species, Record<Gender, string[]>> = {
   },
 };
 
-/** A name unlike every name taken: from the pool first, then made of syllables (deterministic for a seed), never one that offends (T462). */
-export function freshName(specie: Species, genere: Gender, taken: string[], seed: string): string {
+/**
+ * A name unlike every name taken, from the pool (deterministic for a seed); undefined when the pool has none left. The kernel never coins a name
+ * of syllables any more (T662, ADR-0346): who has no name of their own is not born, or keeps the one they had.
+ */
+export function freshName(specie: Species, genere: Gender, taken: string[], seed: string): string | undefined {
   const free = (n: string) => !taken.some((t) => similarNames(t, n));
   const pool = NAME_POOL[specie][genere];
   const h = hashStr(seed);
   for (let i = 0; i < pool.length; i++) if (free(pool[(h + i) % pool.length])) return pool[(h + i) % pool.length];
-  const C = ['b', 'c', 'd', 'f', 'g', 'l', 'm', 'n', 'p', 'r', 's', 't', 'v', 'z'];
-  const V = ['a', 'e', 'i', 'o', 'u'];
-  for (let i = 0; i < 2000; i++) {
-    const x = hashStr(`${seed}#${i}`);
-    const n = `${C[x % 14].toUpperCase()}${V[(x >>> 4) % 5]}${C[(x >>> 7) % 14]}${V[(x >>> 11) % 5]}${['', 'l', 'n', 'r'][(x >>> 14) % 4]}${genere === 'female' ? 'a' : 'o'}`;
-    if (free(n) && cleanCoined(n)) return n;
-  }
-  return `${pool[h % pool.length]} ${taken.length}`;
+  return undefined;
 }
 
 const MALE_IN_A = /^(luca|andrea|elia|barnaba|nicola|mattia|tobia|enea|battista|geremia|isaia|giona|zaccaria|evangelista)$/;
@@ -596,6 +591,11 @@ export function repairSociety(people: People, speciesOf: (tipo: string) => Speci
     if (taken.some((t) => similarNames(t, p.name))) {
       const old = p.name;
       const nuovo = freshName(p.species!, p.gender!, [...taken, ...persone.map((x) => x.name)], p.origin ?? old);
+      // No name left in the pool (T662: none is coined): they keep theirs, the namesake of someone before them.
+      if (!nuovo) {
+        taken.push(p.name);
+        continue;
+      }
       renames.push([old, nuovo]);
       fixes.push(`${old} → ${nuovo}: nome troppo simile a un altro`);
       // An exact namesake: only their own record speaks of them (the others mean the first one).
