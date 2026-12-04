@@ -233,49 +233,43 @@ describe('il kernel compone dove il Cartografo non pianifica (T660)', () => {
     }, 600_000);
 });
 
-describe('accanto al Cartografo (T660)', () => {
+describe('senza più il Cartografo accanto (T668, ADR-0352)', () => {
   const seedAi = JSON.parse(bundledFiles['universe.json']).ai;
 
-  it('a metà manopola un luogo nuovo su due lo pianifica il Cartografo e l’altro lo compone il kernel: la razione si conta una volta', async () => {
-    const { k, calls } = await boot(withConfig(bundledFiles, { ai: { ...seedAi, coefficients: { chunks: 0.5 } } }));
-    let cartographer = 0;
-    let composed = 0;
-    for (const [cx, cy] of around(5)) {
-      if ((await k.planAhead(cx, cy)) !== 'nuovo') continue;
-      const plan = k.chunks.get(`${cx},${cy}`)!.plan!;
-      if (!plan.layout || plan.block) continue;
-      if (plan.card) cartographer++;
-      else {
+  it('a ogni manopola il luogo lo compone il kernel: a metà come a uno, nessuna chiamata, nessuna carta', async () => {
+    for (const chunks of [0.5, 1]) {
+      const { k, calls } = await boot(withConfig(bundledFiles, { ai: { ...seedAi, coefficients: { chunks } } }));
+      let composed = 0;
+      for (const [cx, cy] of around(3)) {
+        if ((await k.planAhead(cx, cy)) !== 'nuovo') continue;
+        const plan = k.chunks.get(`${cx},${cy}`)!.plan!;
+        if (!plan.layout || plan.block) continue;
         composed++;
+        expect(plan.card).toBeUndefined();
         expect(foreignText(k, plan)).toBeUndefined();
       }
+      expect(composed).toBeGreaterThan(20);
+      expect(calls.filter((t) => t === 'chunk.plan')).toEqual([]);
     }
-    expect(cartographer + composed).toBeGreaterThan(20);
-    expect(Math.abs(cartographer - composed)).toBeLessThanOrEqual(1);
-    // Every place the knob let through reached the models (here the local ones, in their own world), once: the Council did not ration it again.
-    expect(calls.filter((t) => t === 'chunk.plan')).toHaveLength(cartographer);
   }, 120_000);
 
-  it('il Cartografo che non risponde: il luogo lo compone il kernel, mai più «Terra senza nome»', async () => {
-    // The seed's world under another bible, alone: the Council's world, whose Cartographer here answers nothing that holds.
+  it('in un mondo del Concilio coi suoi modelli: composto, coi testi del mondo, senza persone che non siano della riserva', async () => {
+    // The seed's world under another bible, alone: the Council's world, its models played by the local ones.
     const bible = JSON.parse(bundledFiles['world/bible.json']);
-    const files = { ...bundledFiles, 'world/bible.json': `${JSON.stringify({ ...bible, title: 'Le Città del Vapore di Oricalco' }, null, 2)}\n` };
+    const files = { ...bundledFiles, 'world/bible.json': `${JSON.stringify({ ...bible, title: 'Le Città del Vapore di Oricalco' }, null, 2)}
+` };
     const ai = new MockAiModels();
-    ai.world = undefined; // the models of the world, played by the local ones
+    ai.world = undefined;
     const asked: string[] = [];
     const text = ai.text.bind(ai);
-    ai.text = (call: TextCall) => {
-      asked.push(call.task ?? '');
-      return call.task === 'chunk.plan' ? Promise.resolve('{"place":{"name":""},"layout":"nessuno","objects":[],"ground":[],"fresh":[],"runes":[]}') : text(call);
-    };
+    ai.text = (call: TextCall) => (asked.push(call.task ?? ''), text(call));
     const k = await Kernel.boot({ files, store: memoryStore(), ai, chunks: new Counting() });
     expect(k.localModelsAbroad()).toBe(false);
+    asked.length = 0;
     expect(await k.planAhead(6, -4)).toBe('nuovo');
-    expect(asked.filter((t) => t === 'chunk.plan')).toHaveLength(3);
+    expect(asked).toEqual([]);
     const plan = k.chunks.get('6,-4')!.plan!;
-    expect(plan.place.name).not.toBe('Terra senza nome');
     expect(foreignText(k, plan)).toBeUndefined();
     expect(persons(k, plan)).toEqual([]);
-    expect(k.shortfalls.list().at(-1)).toMatchObject({ task: 'chunk.plan', outcome: 'invalid' });
   }, 120_000);
 });

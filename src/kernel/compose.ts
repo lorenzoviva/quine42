@@ -70,6 +70,11 @@ export interface ComposeInput {
   region?: { name: string; description: string };
   environments: readonly ComposeEnvironment[];
   things: readonly ComposeThing[];
+  /**
+   * The vehicles of the Council that can move in this place (T668; the kernel offers one only where its hull floats, rolls or hovers,
+   * `Kernel.catalogFor`): a settlement has one now and then, outside, and the kernel puts it where it moves. Absent, none.
+   */
+  rides?: readonly { id: string; weight?: number }[];
   /** The tile codes of the palette that are inside a building: a thing that stands only there goes `inside`. */
   indoor: ReadonlySet<string>;
   /** The rune fragments of the world, each with its weight (`RuneFragment`: 1 if it says none). */
@@ -95,8 +100,11 @@ export interface ComposeInput {
 /** The limits of a composed place: as many things as the Cartographer puts at most, the runes it scatters, the lengths `validatePlan` takes. */
 export const COMPOSE_LIMITS = { things: 6, attempts: 6, runes: 2, name: 60, description: 300 } as const;
 
+/** The chance a settlement where a vehicle of the Council can move has one (T668): a harbour has its barge, not every place of the shore. */
+export const RIDE_CHANCE = 0.5;
+
 /** The salts of the draws of a place (`hash32(seed, cx, cy, salt)`): each choice a draw of its own. */
-export const COMPOSE_SALTS = { environment: 6601, structure: 6602, things: 6603, runes: 6604, keep: 6605, roles: 6606 } as const;
+export const COMPOSE_SALTS = { environment: 6601, structure: 6602, things: 6603, runes: 6604, keep: 6605, roles: 6606, ride: 6607 } as const;
 
 const byId = <T extends { id: string }>(a: T, b: T) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 
@@ -201,6 +209,16 @@ export function composePlace(input: ComposeInput): ChunkPlan | undefined {
       const o = drawVoice(voices, tw, input.weights?.entries, hash32(h, i));
       return o ? [{ ...o }] : [];
     });
+  }
+
+  // A vehicle (T668): where the place is a settlement and one of the Council's can move there, now and then one, by its weight; one a place.
+  const rides = [...(input.rides ?? [])].filter((r) => r.id).sort(byId);
+  if (environment.settles && rides.length) {
+    const h = draw(COMPOSE_SALTS.ride);
+    if (h / 4294967296 < RIDE_CHANCE) {
+      const ride = pickWeighted(rides.map((r) => ({ r, weight: r.weight === undefined ? 1 : Math.max(0, r.weight) })), hash32(h, 1))?.r;
+      if (ride) objects.push({ module: ride.id, where: 'outside' });
+    }
   }
 
   // The runes: none, one or two lines of the fragments of the world by their weights, never the same twice.

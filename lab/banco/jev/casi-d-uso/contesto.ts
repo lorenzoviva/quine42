@@ -435,9 +435,9 @@ export function hourCalls(): Array<{ task: string; agent: string; perHour: numbe
   const sessions = places / 12;
   const packs = Math.min(places / 10, 4);
   const kinds = Math.min(places / 7, 3);
-  const fresh = Math.min(places * H.nuovi, 3);
+  const fresh = Math.min(places * 0.5, 3);
   const forges = sessions / 2 + kinds + fresh;
-  const people = places * H.persone;
+  const people = places * 0.7;
   const talks = H.vicini / 40;
   const plots = (H.giorni / 4) * 1.3;
   const models = Math.min(kinds + fresh + packs * 2 + places * 0.3, 3600 / 40, 40);
@@ -461,7 +461,7 @@ export function hourCalls(): Array<{ task: string; agent: string; perHour: numbe
     { task: 'content.physics', agent: 'physicist', perHour: packs, model: lite, note: '' },
     { task: 'content.review', agent: 'arbiter', perHour: packs, model: lite, note: '' },
     { task: 'content.recipes', agent: 'narrator', perHour: packs, model: lite, note: '' },
-    { task: 'content.define', agent: 'narrator', perHour: places * H.ignoti, model: lite, note: 'oggetti ignoti a terra' },
+    { task: 'content.define', agent: 'narrator', perHour: places * 0.75, model: lite, note: 'oggetti ignoti a terra' },
     { task: 'council.session', agent: 'arbiter', perHour: sessions, model: lite, note: 'ogni 12 luoghi' },
     { task: 'plot.weave', agent: 'narrator', perHour: plots, model: lite, note: '' },
     { task: 'model.sculpt', agent: 'sculptor', perHour: models * 0.5 * 2, model: DEFAULT_SCULPTORS.simple, note: 'cose semplici: due programmi' },
@@ -473,7 +473,7 @@ export function hourCalls(): Array<{ task: string; agent: string; perHour: numbe
 
 /** With the Actor on (T157): the people's lines on its model, and a sheet for each individual heard for the first time. */
 export function actorHour(): Array<{ task: string; agent: string; perHour: number; model: string; note: string }> {
-  const people = HOUR.luoghi * HOUR.persone;
+  const people = HOUR.luoghi * 0.7;
   return [
     { task: 'npc.reply', agent: 'actor', perHour: HOUR.parole, model: ACTOR_MODEL, note: "l'Attore acceso" },
     { task: 'npc.dialogue', agent: 'actor', perHour: HOUR.vicini / 40, model: ACTOR_MODEL, note: "l'Attore acceso" },

@@ -242,27 +242,29 @@ import { memoryStore } from '../src/kernel/repo';
 import { MemoryChunks } from '../src/kernel/chunks';
 import { MockAiModels } from '../src/kernel/ai/mock';
 import type { TextCall } from '../src/kernel/ai/models';
-import type { PlanContext } from '../src/kernel/agents/cartography';
 import { readAtlas } from '../src/kernel/atlas';
 import { BRICK_TASK, MASSING_WRITE_TASK, QUARTER_TASK, TYPOLOGY_FORMS_TASK, TYPOLOGY_PALETTE_TASK } from '../src/kernel/agents/quarters';
 import type { FileMap } from '../src/kernel/types';
 
-/** A Cartographer that plans a village at the places listed, and answers the quarter of a region as `quarter` says (else the local rule). */
+/**
+ * A Cartographer that answers the quarter of a region as `quarter` says (else the local rule). The places are composed by the kernel (T668,
+ * ADR-0352): those of the region of villages are villages, and the quarter is asked by the enrichment (`askQuarter`), not by its first place.
+ */
 class Quarters extends MockAiModels {
   readonly asked: string[] = [];
-  constructor(private at: Set<string>, private quarter?: (d: Record<string, unknown>) => unknown) {
+  constructor(_at: Set<string>, private quarter?: (d: Record<string, unknown>) => unknown) {
     super();
     this.corruptRate = 0;
   }
   async text(call: TextCall): Promise<string> {
     this.asked.push(call.task);
     if (call.task === QUARTER_TASK && this.quarter) return JSON.stringify(this.quarter(call.data as Record<string, unknown>));
-    const out = await super.text(call);
-    const d = call.data as PlanContext | undefined;
-    if (call.task !== 'chunk.plan' || !d || !this.at.has(`${d.cx},${d.cy}`)) return out;
-    return JSON.stringify({ ...JSON.parse(out), environment: 'village' });
+    return super.text(call);
   }
 }
+
+/** The enrichment asks the quarter of a region (T668): the writer of the genre `quarter`, as the director calls it. */
+const askQuarter = (k: Kernel, region: string) => k.enrich({ genre: 'quarter', target: region, key: `quarter:${region}`, distance: 0, want: 1, lack: 1 });
 
 /** The seed's universe building complexes, with a region of villages of radius 1 around 20,24 (on land, far from the start). */
 const world = (ai: Record<string, unknown> = {}): FileMap => {
@@ -280,13 +282,18 @@ describe('nel mondo: il quartiere di una regione (T595)', () => {
   });
   const region = 'borghi';
 
-  it('il Cartografo lo sceglie la prima volta, una volta per regione; i complessi della regione lo vestono', async () => {
+  it('il Cartografo lo sceglie una volta per regione, quando l’arricchimento lo chiede; i complessi della regione lo vestono', async () => {
     Kernel.COMPLEX_CHANCE = 1;
     Kernel.COMPLEX_BLOCKS = 0;
     const ai = new Quarters(new Set(['20,24', '21,24']));
     const k = await Kernel.boot({ files: world(), store: memoryStore(), ai, chunks: new MemoryChunks() });
     const mod = k.complexModule()!;
     expect(mod.quarters.map((q) => q.name)).toEqual(['borgo', 'contrada']);
+    // What the library lacks: the quarter of every settled region that has none, this one among them; asked, no longer.
+    const quarterless = () => k.libraryState().lands.filter((l) => l.quarterless).map((l) => l.region);
+    expect(quarterless()).toContain(region);
+    expect(await askQuarter(k, region)).toBe(true);
+    expect(quarterless()).not.toContain(region);
     expect(await k.planAhead(20, 24)).toBe('nuovo');
     const chosen = readAtlas(k.files).regions.find((r) => r.id === region)!.quarter!;
     expect(mod.quarters.map((q) => q.name)).toContain(chosen);
@@ -326,6 +333,7 @@ describe('nel mondo: il quartiere di una regione (T595)', () => {
     });
     const ai = new Quarters(new Set(['20,24']), asks);
     const k = await Kernel.boot({ files: world(), store: memoryStore(), ai, chunks: new MemoryChunks() });
+    expect(await askQuarter(k, region)).toBe(true);
     expect(await k.planAhead(20, 24)).toBe('nuovo');
     const mod = k.complexModule()!;
     const q = mod.quarters.find((x) => x.name === 'mercanti')!;
@@ -351,6 +359,7 @@ describe('nel mondo: il quartiere di una regione (T595)', () => {
       return { quarter: 'new', name: 'sobborgo', concept: 'il sobborgo', massings: [{ massing: 'lot', weight: 1 }], typologies: [{ typology: 'pietra', weight: 1 }], typology: { name: 'casa nuova', look: 'una casa', use: 'dwelling', massing: 'lot', weight: 1 } };
     });
     const k = await Kernel.boot({ files: world({ newStructuresPerHour: 0 }), store: memoryStore(), ai, chunks: new MemoryChunks() });
+    expect(await askQuarter(k, region)).toBe(true);
     expect(await k.planAhead(20, 24)).toBe('nuovo');
     expect(offered).toBeDefined();
     const mod = k.complexModule()!;
@@ -421,6 +430,7 @@ describe('il set che cresce: le varianti di un vano (T595)', () => {
     try {
       const ai = new Quarters(new Set(['20,24']), () => ({ quarter: 'new', name: 'orti', concept: 'il borgo degli orti', massings: [{ massing: 'lot', weight: 1 }], typologies: [{ typology: 'pietra', weight: 1 }], brick: { place: 'garden', look: 'un orto con le zucche', weight: 0.5 }, massing: { concept: 'case sparse fra gli orti', look: 'case basse lontane fra loro, orti attorno', weight: 0.5 } }));
       const k = await Kernel.boot({ files: world(), store: memoryStore(), ai, chunks: new MemoryChunks() });
+      expect(await askQuarter(k, 'borghi')).toBe(true);
       expect(await k.planAhead(20, 24)).toBe('nuovo');
       expect(ai.asked).toContain(BRICK_TASK);
       const m = k.complexModule()!;

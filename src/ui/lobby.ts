@@ -193,7 +193,8 @@ export class LobbyScreen {
     // The budgets: numbers for who sets them, words for who reads them (a player has only one field to fill: the ceiling).
     const budgetOf = (k: BudgetKey): number => (ai[k] as number | undefined) ?? BUDGET_DEFAULTS[k] ?? 0;
     const budgets = new Map<BudgetKey, HTMLInputElement>();
-    const budgetRows = BUDGET_KEYS.map((k) => {
+    // No row for the new places a minute (T668, ADR-0352): the kernel composes the places and no quota holds them; the field stays as it is.
+    const budgetRows = BUDGET_KEYS.filter((k) => k !== 'placesPerMinute').map((k) => {
       if (!isMaster) return el('div', {}, `${BUDGET_NAMES[k]}: ${budgetOf(k)}`);
       const input = lockIf(el('input', { type: 'number', id: `lobby-budget-${k}`, min: String(BUDGET_SCALE[k][0]), max: String(BUDGET_SCALE[k][1]), step: '1', value: String(budgetOf(k)) }) as HTMLInputElement);
       input.oninput = showEstimate;

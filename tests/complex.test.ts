@@ -22,8 +22,7 @@ import { Kernel } from '../src/kernel/kernel';
 import { memoryStore } from '../src/kernel/repo';
 import { MemoryChunks } from '../src/kernel/chunks';
 import { MockAiModels } from '../src/kernel/ai/mock';
-import type { TextCall } from '../src/kernel/ai/models';
-import type { PlanContext } from '../src/kernel/agents/cartography';
+import { withPlaces } from './world';
 import { playerFiles } from '../src/session/files';
 import { DX, DY } from '../src/mj/wfc';
 import type { FileMap } from '../src/kernel/types';
@@ -240,18 +239,12 @@ describe('una forma del gioco', () => {
 });
 
 /** A Cartographer that plans a village at the places listed. */
-class Villages extends MockAiModels {
-  constructor(private at: Set<string>) {
-    super();
-    this.corruptRate = 0;
-  }
-  async text(call: TextCall): Promise<string> {
-    const out = await super.text(call);
-    const d = call.data as PlanContext | undefined;
-    if (call.task !== 'chunk.plan' || !d || !this.at.has(`${d.cx},${d.cy}`)) return out;
-    return JSON.stringify({ ...JSON.parse(out), environment: 'village' });
-  }
-}
+/** The local models that never corrupt an answer; the villages of a test are regions of its atlas (`withPlaces`, T668). */
+const steady = (): MockAiModels => {
+  const ai = new MockAiModels();
+  ai.corruptRate = 0;
+  return ai;
+};
 
 const withComplexes = (on: boolean): FileMap => {
   const cfg = JSON.parse(bundledFiles['universe.json']);
@@ -270,7 +263,7 @@ describe('nel mondo', () => {
     Kernel.COMPLEX_BLOCKS = 0;
     const at = { x: 20, y: 24 };
     const key = `${at.x},${at.y}`;
-    const k = await Kernel.boot({ files: withComplexes(true), store: memoryStore(), ai: new Villages(new Set([key, '1,0'])), chunks: new MemoryChunks() });
+    const k = await Kernel.boot({ files: withPlaces(withComplexes(true), [key, '1,0']), store: memoryStore(), ai: steady(), chunks: new MemoryChunks() });
     expect(k.config.complexes).toBe(true);
     expect(k.complexModule()?.id).toBe('bricks.aurora');
     expect(await k.planAhead(at.x, at.y)).toBe('nuovo');
@@ -295,7 +288,7 @@ describe('nel mondo', () => {
     Kernel.COMPLEX_BLOCKS = 1;
     const at = { x: -30, y: 12 };
     const key = `${at.x},${at.y}`;
-    const k = await Kernel.boot({ files: withComplexes(true), store: memoryStore(), ai: new Villages(new Set([key])), chunks: new MemoryChunks() });
+    const k = await Kernel.boot({ files: withPlaces(withComplexes(true), [key]), store: memoryStore(), ai: steady(), chunks: new MemoryChunks() });
     expect(await k.planAhead(at.x, at.y)).toBe('nuovo');
     const plan = k.chunks.get(key)!.plan!;
     expect(plan.block).toMatchObject({ lot: 30 });
@@ -306,7 +299,7 @@ describe('nel mondo', () => {
     for (const [cx, cy] of [[b.x, b.y], [b.x + 1, b.y], [b.x, b.y + 1], [b.x + 1, b.y + 1]]) if (`${cx},${cy}` !== key) expect(await k.planAhead(cx, cy)).toBe('noto');
     expect(k.ai.usage.text).toBe(calls);
     // The seed's universe does not say it: the same village is a village.
-    const plain = await Kernel.boot({ files: withComplexes(false), store: memoryStore(), ai: new Villages(new Set([key])), chunks: new MemoryChunks() });
+    const plain = await Kernel.boot({ files: withPlaces(withComplexes(false), [key]), store: memoryStore(), ai: steady(), chunks: new MemoryChunks() });
     await plain.planAhead(at.x, at.y);
     expect(plain.chunks.get(key)!.plan!.structures?.some((s) => s.complex)).toBeFalsy();
     expect(plain.chunks.get(key)!.plan!.block).toBeUndefined();

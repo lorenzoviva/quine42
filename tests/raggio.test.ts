@@ -1,7 +1,6 @@
-// The reach (T488, ADR-0245): what the Council makes for a place it makes only when a wanderer can reach it soon. The places in reach (near the
-// wanderer, or on the way they are going) are planned, the nearest first; the others are only looked up for what costs nothing (a plan the universe
-// has, the open sea) and stay drafts; the things named on the ground of a planned place are defined when it comes in reach; the Sculptor of the
-// structures only for a place in reach; with more wanderers, around each; the pace of the world and the lobby's quota still hold.
+// The reach (T488, ADR-0245): what the Council makes for a place it makes only when a wanderer can reach it soon. Since T668 (ADR-0352) the
+// places themselves are composed by the kernel at no cost, in reach or not; the reach stays for what costs: the things named on the ground of a
+// place planned before are defined when it comes in reach, the Sculptor of the structures works only for a place in reach.
 // This file does not import tests/world.ts: it runs with the reach of the game (`REACH`), which the other tests of the kernel widen.
 import { describe, expect, it } from 'vitest';
 import { Kernel } from '../src/kernel/kernel';
@@ -145,27 +144,33 @@ describe('il raggio, funzioni pure (T488)', () => {
   });
 });
 
-describe('il raggio nel kernel (T488)', () => {
-  it('fermo nel mezzo di un luogo: il Cartografo pianifica solo i luoghi in raggio; gli altri caricati restano bozze, guardati e basta', async () => {
+/** The plan the universe has of a place, changed as a test wants it (a plan of before T668: what the Cartographer wrote in it). */
+async function rewrite(k: Kernel, chunks: MemoryChunks, cx: number, cy: number, change: (plan: Record<string, unknown>) => void) {
+  const key = (k as unknown as { recordKey(c: { cx: number; cy: number; key: string }): string }).recordKey({ cx, cy, key: `${cx},${cy}` });
+  const rec = (await chunks.load(key))!;
+  change(rec.plan as unknown as Record<string, unknown>);
+  await chunks.save(key, rec);
+}
+
+describe('il raggio nel kernel (T488; dopo T668 solo per ciò che costa)', () => {
+  it('fermo nel mezzo di un luogo: ogni luogo caricato si compone, in raggio o no, senza chiamate (T668)', async () => {
     const { k, models } = await boot();
     put(k, middleOf(3, 3));
     await settle(k);
-    await ticks(k, 120);
+    await ticks(k, 240);
     expect(k.chunks.get('3,3')?.stage).toBe('planned');
-    expect(models.plans).toEqual(['3,3']);
-    const drafts = [...k.chunks.values()].filter((c) => c.stage === 'draft');
-    expect(drafts.length).toBeGreaterThan(10);
-    for (const c of drafts) {
-      expect(k.placeInReach(c.cx, c.cy)).toBe(false);
-      expect(c.far).toBe(true);
-    }
+    expect(models.plans).toEqual([]);
+    const loaded = [...k.chunks.values()];
+    expect(loaded.length).toBeGreaterThan(10);
+    expect(loaded.filter((c) => c.stage === 'draft').map((c) => c.key)).toEqual([]);
+    // Most of them are out of reach: the reach no longer says which places are born.
+    expect(loaded.filter((c) => !k.placeInReach(c.cx, c.cy)).length).toBeGreaterThan(10);
   }, 60_000);
 
-  it("in cammino i luoghi davanti si pianificano prima di arrivarci, il più vicino per primo; niente bozza sotto i piedi", async () => {
-    const { k, models } = await boot();
+  it('in cammino niente bozza sotto i piedi', async () => {
+    const { k } = await boot();
     put(k, middleOf(3, 3));
     await settle(k);
-    const before = models.plans.length;
     const from = middleOf(3, 3);
     let onDraft = 0;
     // Eastwards at 6 tiles a second for 12 seconds: 72 tiles, four places.
@@ -175,49 +180,23 @@ describe('il raggio nel kernel (T488)', () => {
       if (!here || here.stage === 'draft') onDraft++;
     });
     expect(onDraft).toBe(0);
-    const asked = models.plans.slice(before);
-    // The places ahead, in the order they come: (4, 3) first.
-    expect(asked[0]).toBe('4,3');
-    expect(asked.indexOf('5,3')).toBeLessThan(asked.indexOf('6,3'));
-    // Nothing behind, nothing on the sides beyond a step.
-    for (const key of asked) {
-      const [cx, cy] = key.split(',').map(Number);
-      expect(cx).toBeGreaterThanOrEqual(4);
-      expect(cy).toBe(3);
-    }
   }, 60_000);
 
-  it('un luogo che l’universo ha già si applica anche fuori raggio: non costa niente', async () => {
+  it('le cose nominate a terra di un luogo scritto prima si definiscono quando il luogo entra in raggio, non quando si carica', async () => {
     const chunks = new MemoryChunks();
     const first = await boot({ chunks });
-    put(first.k, middleOf(5, 1));
-    await settle(first.k);
-    expect(first.k.chunks.get('5,1')?.stage).toBe('planned');
-    // Another session over the same plans, standing three places away: (5, 1) is loaded, out of reach, and comes with its plan.
-    const { k, models } = await boot({ chunks });
-    put(k, middleOf(2, 1));
-    await settle(k);
-    await ticks(k, 120);
-    expect(k.placeInReach(5, 1)).toBe(false);
-    expect(k.chunks.get('5,1')?.stage).toBe('planned');
-    expect(models.plans).not.toContain('5,1');
-  }, 60_000);
-
-  it('le cose nominate a terra di un luogo si definiscono quando il luogo entra in raggio, non quando si carica', async () => {
-    const chunks = new MemoryChunks();
-    const first = await boot({ chunks });
-    first.models.ground.set('6,2', ['Qwertz Plimbo']);
     put(first.k, middleOf(6, 2));
-    // The first session plans it and goes away before its things are asked: they are asked when it is in reach, at once here.
     await settle(first.k);
-    await ticks(first.k, 30);
-    expect(first.models.defined).toContain('Qwertz Plimbo');
-    // Another session, where nobody defined it yet (a fresh store of the files): it loads the plan out of reach and asks nothing.
+    expect(first.k.chunks.get('6,2')?.stage).toBe('planned');
+    // A plan of before T668: the Cartographer named a thing on its ground nobody knows.
+    await rewrite(first.k, chunks, 6, 2, (plan) => (plan.ground = ['Qwertz Plimbo']));
+    // Another session: it loads the plan out of reach and asks nothing.
     const { k, models } = await boot({ chunks });
     put(k, middleOf(3, 2));
     await settle(k);
     await ticks(k, 120);
     expect(k.chunks.get('6,2')?.stage).toBe('planned');
+    expect(k.placeInReach(6, 2)).toBe(false);
     expect(models.defined).not.toContain('Qwertz Plimbo');
     // Walking to it: asked now.
     put(k, middleOf(6, 2));
@@ -236,31 +215,20 @@ describe('il raggio nel kernel (T488)', () => {
     await ticks(k, 120);
     expect(k.chunks.get('3,3')?.stage).toBe('planned');
     expect(k.chunks.get('-4,5')?.stage).toBe('planned');
-    expect(new Set(models.plans)).toEqual(new Set(['3,3', '-4,5']));
-  }, 60_000);
-
-  it('il ritmo del mondo e la quota della lobby valgono ancora: in pausa niente, lento non oltre i luoghi al minuto', async () => {
-    const { k, models } = await boot({ many: true, ai: { placesPerMinute: 1 } });
-    k.giveCredits('me', 100);
-    put(k, middleOf(3, 3));
-    await settle(k);
-    expect(models.plans).toEqual(['3,3']);
-    // One a minute: walking east, the places ahead wait for the minute.
-    const from = middleOf(3, 3);
-    await ticks(k, 6 * 60, (i) => put(k, { x: from.x + 6 * i * DT, y: from.y }));
-    expect(models.plans.length).toBe(1);
-    expect((await k.setPace({ mode: 'hold' }, k.masterId())).ok).toBe(true);
-    k.time += 61;
-    await ticks(k, 120);
-    expect(models.plans.length).toBe(1);
+    expect(models.plans).toEqual([]);
   }, 60_000);
 
   it('lo Scultore delle strutture solo per ciò che sta in un luogo in raggio', async () => {
-    const { k } = await boot();
+    const chunks = new MemoryChunks();
+    const first = await boot({ chunks });
+    put(first.k, middleOf(0, 0));
+    await settle(first.k);
+    // A plan of before T668 at the start: a structure of a concept the library has no model of (the local models do not sculpt it).
+    await rewrite(first.k, chunks, 0, 0, (plan) => (plan.structures = [{ concept: 'un forno di prova col camino storto', size: 'large' }]));
+    const { k } = await boot({ chunks });
     put(k, middleOf(0, 0));
     await settle(k);
     await ticks(k, 60);
-    // The start has its bakery, a structure without a model (the local models do not sculpt it).
     const bakery = k.sculpting.missing(true).find((r) => r.classe === 'structure');
     expect(bakery).toBeDefined();
     expect(k.sculpting.missing().some((r) => r.id === bakery!.id)).toBe(true);
@@ -274,24 +242,19 @@ describe('il raggio nel kernel (T488)', () => {
   }, 60_000);
 });
 
-describe('la stima della lobby col ritmo di T488, il riuso e il tetto di T495, la cache di T496', () => {
-  it('i luoghi, le cose a terra, gli individui, i modelli e le strutture di un’ora sono quelli della sessione del cammino, e la stima le segue', () => {
-    // The walk of the first run, offline, with the reach and the reuse (lab/scripts/sessione-cammino.ts → lab/banco/run-1/sessione-t496.json;
-    // with the ceiling out of the way, sessione-t496-tetto60.json).
+describe('la stima della lobby dopo la via sola (T668; prima T488, T495, T496)', () => {
+  it('i luoghi non costano più: la stima sta sotto il cammino della prima run, che pagava un piano a luogo', () => {
+    // The walk of the first run, offline, with the reach and the reuse (lab/scripts/sessione-cammino.ts → lab/banco/run-1/sessione-t496.json):
+    // 200 plans an hour, and what each made be born. The measures of then stay on disk; the estimate no longer follows them by place.
     type Walk = { minutes: number; calls: Record<string, number>; sculpted: Record<string, number>; perHourList: number };
     const walk = JSON.parse(readFileSync('lab/banco/run-1/sessione-t496.json', 'utf8')) as Walk;
-    const free = JSON.parse(readFileSync('lab/banco/run-1/sessione-t496-tetto60.json', 'utf8')) as Walk;
-    const hour = (n: number, w = walk) => (n * 60) / w.minutes;
+    const hour = (n: number) => (n * 60) / walk.minutes;
     expect(HOUR.luoghi).toBeCloseTo(hour(walk.calls['chunk.plan']), -1);
-    expect(HOUR.luoghi * HOUR.ignoti).toBeCloseTo(hour(walk.calls['content.define']), -1);
-    expect(HOUR.luoghi * HOUR.persone * 1.2).toBeCloseTo(hour(walk.calls['npc.individuate']), -1);
-    expect(HOUR.modelliCose).toBeCloseTo(walk.sculpted.simple / walk.calls['content.define'], 1);
     expect(HOUR.modelliPersone).toBeCloseTo(walk.sculpted.figure / walk.calls['npc.individuate'], 1);
-    expect(HOUR.strutture).toBeCloseTo(hour(free.sculpted.structure, free), 0);
-    // The lobby's estimate at full detail with the seed's models is what the walk cost at the estimate's prices, within a sixth (the lobby
-    // caps the models at `ai.maxModels` a session and the new structures at two an hour, the walk sculpted at its pace).
     const ai = readConfig(bundledFiles).config.ai;
     const h = hourlyEstimate(ai, '2026-11-22', { decisions: true });
-    expect(Math.abs(h.dollari - walk.perHourList) / walk.perHourList).toBeLessThan(1 / 6);
+    expect(h.dollari).toBeGreaterThan(0);
+    expect(h.dollari).toBeLessThan(walk.perHourList);
+    expect(h.righe.some((r) => /Luoghi nuovi/.test(r.voce))).toBe(false);
   });
 });

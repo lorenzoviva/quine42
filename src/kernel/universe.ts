@@ -78,7 +78,7 @@ export function withinMinimums(ai: AiConfig): AiConfig {
 /** The Sculptor's classes that have a model of their own (the rest of `SculptorAiModels` is not a model). */
 export const SCULPTOR_CLASSES = ['simple', 'figure', 'structure', 'important', 'artist', 'musician'] as const;
 
-/** What every budget of `ai` may be, [least, most]: `placesPerMinute` at 0 would stop the world from having places at all. */
+/** What every budget of `ai` may be, [least, most]. `placesPerMinute` is of before T668 (ADR-0352): repaired as ever, it rules nothing and has no row in the lobby. */
 export const BUDGET_SCALE = { maxText: [0, 20000], maxForges: [0, 50], maxPacks: [0, 50], maxCast: [0, 50], maxModels: [0, 400], maxPieces: [0, 100], placesPerMinute: [1, 120], newStructuresPerHour: [0, 60], newContentsPerHour: [0, 120] } as const;
 export type BudgetKey = keyof typeof BUDGET_SCALE;
 export const BUDGET_KEYS = Object.keys(BUDGET_SCALE) as BudgetKey[];

@@ -4,8 +4,25 @@ import { Kernel } from '../src/kernel/kernel';
 import { bundledFiles } from '../src/kernel/bundle';
 import { memoryStore } from '../src/kernel/repo';
 import { MockAiModels } from '../src/kernel/ai/mock';
+import type { FileMap } from '../src/kernel/types';
 
 export const DT = 1 / 60;
+
+/**
+ * A world whose places listed (`cx,cy`) are of an environment (T668, ADR-0352: the kernel composes every place, so a test no longer makes a
+ * fake Cartographer answer it): a region of the atlas one place wide at each, of that environment, so the place composed there is one.
+ */
+export function withPlaces(files: FileMap, places: Iterable<string>, environment = 'village'): FileMap {
+  const atlas = JSON.parse(files['world/atlas.json']);
+  let n = 0;
+  for (const key of places) {
+    const [cx, cy] = key.split(',').map(Number);
+    n++;
+    atlas.regions.push({ id: `prova-${n}`, name: `Borgo di prova ${n}`, description: 'case attorno a una piazza', environment, center: [cx, cy], radius: 0 });
+  }
+  return { ...files, 'world/atlas.json': JSON.stringify(atlas, null, 2) + '
+' };
+}
 
 export async function boot(models = new MockAiModels()) {
   const k = await Kernel.boot({ files: bundledFiles, store: memoryStore(), ai: models });

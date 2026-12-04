@@ -12,7 +12,7 @@ import { StructureHour } from './reuse';
 import type { Kernel } from './kernel';
 
 /** The rhythms of before (T666): a kind, a pack, a session, each with its own cap a session. */
-const RHYTHMS: ReadonlySet<string> = new Set(['cast', 'items', 'session']);
+const RHYTHMS: ReadonlySet<string> = new Set(['cast', 'things', 'items', 'session']);
 
 export class LibraryDirector {
   private busy = false;
@@ -36,9 +36,13 @@ export class LibraryDirector {
     return this.k.ai.name === 'differita';
   }
 
-  /** The contents the enrichment may ask an hour now: the lobby's ceiling times the knob of the new places; none for a ceiling at 0. */
+  /**
+   * The contents the enrichment may ask an hour now: the lobby's ceiling times the knob of the new places; none for a ceiling at 0. In a world
+   * the master slowed (`slow`, ADR-0196) half of it (T668: the places cost nothing, what the pace slows is this).
+   */
   ceiling(): number {
-    return contentsCeiling(this.k.newContentsPerHour(), this.k.coefficients().chunks, this.deferred);
+    const most = contentsCeiling(this.k.newContentsPerHour(), this.k.coefficients().chunks, this.deferred);
+    return Number.isFinite(most) && most > 1 && this.k.worldPace().mode === 'slow' ? Math.max(1, Math.floor(most / 2)) : most;
   }
 
   /** Why the director asks nothing now, or undefined. */
@@ -74,6 +78,7 @@ export class LibraryDirector {
       case 'structure':
         return this.k.structureAskable();
       case 'cast':
+      case 'things':
       case 'items':
       case 'session':
         return this.k.rhythmLeft(d.genre);

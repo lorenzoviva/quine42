@@ -3108,7 +3108,7 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 
 ### Ritmo del mondo
 - **Inglese**: `WorldPace`, `PaceMode`, `setPace`, `applyPace`, `paceHeld`, `worldPace`, `readPace`, `keepPace`, `keptPace`
-- **Definizione**: la manopola del master che scende soltanto (ADR-0188 § 3, ADR-0196): `normal` (ciò che la lobby ha regolato), `slow` (meno luoghi nuovi al minuto, mai più della lobby, le pause dello Scultore e del Musicista raddoppiate) o `hold` («in pausa»: i luoghi nuovi restano bozze e il mondo non fa niente da sé, le risposte ai viandanti continuano). Si cambia a partita in corso; l'HUD dice ai giocatori che il mondo è in pausa.
+- **Definizione**: la manopola del master che scende soltanto (ADR-0188 § 3, ADR-0196): `normal` (ciò che la lobby ha regolato), `slow` (la metà dei contenuti nuovi all'ora dell'arricchimento, le pause dello Scultore e del Musicista raddoppiate) o `hold` («in pausa»: il mondo non fa niente da sé, le risposte ai viandanti continuano). I luoghi nuovi li compone il kernel qualunque sia il ritmo (ADR-0352). Si cambia a partita in corso; l'HUD dice ai giocatori che il mondo è in pausa.
 - **Dove vive**: `src/kernel/worldPace.ts`, `src/kernel/kernel.ts`, `src/session/server.ts`, `server/campaign.ts`, `src/ui/pace.ts`
 - **Da non usare**: «pausa» da sola per `generationHeld` (la lobby e la Genesi: un'altra cosa), «velocità», «ritmo» per i limiti dei messaggi (`Pace` di `src/session/server.ts` e di `server/rates.ts`: «ritmo per viandante»)
 - **Fermo**: il messaggio `pace` (`mode`, `placesPerMinute`) del client e del mondo, il campo `pace` di `welcome` e `update`, `universes/.campaign/<nome>.json → pace`, `WorldOpen.pace`, la chiamata `setPace`, la rotta `/api/universe/<nome>/pace`.
