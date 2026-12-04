@@ -72,7 +72,8 @@ export function reserveErrors(raw: unknown, ctx: ReserveContext): { kept: Nucleu
   const errors: string[] = [];
   const written = [...ctx.taken];
   const items = Array.isArray(raw) ? raw : [];
-  const read = readReserve(items.map((n) => (n && typeof n === 'object' ? { ...(n as object), world: ctx.world } : n))) ?? [];
+  // What the model writes never says its card (T666): the kernel stamps it when it commits.
+  const read = readReserve(items.map((n) => (n && typeof n === 'object' ? { ...(n as object), world: ctx.world, card: undefined } : n))) ?? [];
   if (items.length && !read.length) errors.push('nessun nucleo si legge: ognuno ha membri con un nome e un tipo');
   for (const n of read) {
     const who = n.members.map((m) => m.name).join(', ');
@@ -210,7 +211,8 @@ export function addSaid(list: readonly SaidLine[] | undefined, line: SaidLine): 
 
 /** The individuals of a nucleus as they enter the registry: the origin of their character in the place and the place's name. */
 export function settledMembers(n: Nucleus, origins: readonly string[], place: string): Individual[] {
-  return n.members.map((m, i) => ({ ...m, origin: origins[i], place }));
+  // The family's card goes to its individuals (T666): who paid for it paid for them.
+  return n.members.map((m, i) => ({ ...m, origin: origins[i], place, ...(n.card ? { card: n.card } : {}) }) as Individual);
 }
 
 /**

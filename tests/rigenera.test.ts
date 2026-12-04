@@ -84,7 +84,7 @@ const VECCHIO = 'npc-vecchio';
  */
 async function universeOfBefore(name: string): Promise<void> {
   const q = new FakeQueue();
-  const made = await generateUniverse({ name, dir, queue: q, weekly: still, luoghi: 1, modelli: 0, brani: 0 });
+  const made = await generateUniverse({ name, dir, queue: q, weekly: still, luoghi: 1, modelli: 0, brani: 0, libreria: 0 });
   expect(made.esito).toBe('finito');
   const index = json(name, 'models/index.json');
   index[FORNO] = { class: 'structure', name: 'il forno del borgo', author: 'di prima (T273)', vpt: 20 };

@@ -54,7 +54,7 @@ const world = (): FileMap => {
 async function stepsAfter(k: Kernel): Promise<string[]> {
   const done = new Set(spiral(N).map(([x, y]) => `luogo:${x},${y}`));
   const ids: string[] = [];
-  for await (const s of stepsOf(k, { luoghi: N, modelli: 100, brani: 0 } as DeferredRun, done)) if (s.id !== 'genesi') ids.push(s.id);
+  for await (const s of stepsOf(k, { luoghi: N, modelli: 100, brani: 0, libreria: 0 } as DeferredRun, done)) if (s.id !== 'genesi') ids.push(s.id);
   return ids;
 }
 
@@ -129,7 +129,7 @@ describe('la generazione differita ripresa dopo i luoghi (T640)', () => {
     // The run of orichalcum: 40 places, spent on items, terrains, covers, people and shapes before its station, its stable, its pumps.
     const done = new Set(spiral(N).map(([x, y]) => `luogo:${x},${y}`));
     const ids: string[] = [];
-    for await (const s of stepsOf(second, { luoghi: N, modelli: 2, brani: 0 } as DeferredRun, done)) if (s.id.startsWith('modello:')) ids.push(s.id);
+    for await (const s of stepsOf(second, { luoghi: N, modelli: 2, brani: 0, libreria: 0 } as DeferredRun, done)) if (s.id.startsWith('modello:')) ids.push(s.id);
     expect(ids).toEqual([`modello:${commonHouseModel(HOUSE, 'structure')}`, `modello:${BAKERY_MODEL}`]);
     // And in the whole list, nothing drawn as a building comes after something that is not.
     const all = second.sculpting.missing(true);

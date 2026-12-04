@@ -341,6 +341,17 @@ export class MockAiModels implements AiModels, DecisionModels {
       // The interiors by role at the Genesis (T663): the bench's offline answer for every role, as for a type, without strata.
       case 'genesis.interiors':
         return this.interior((d.catalogue ?? []) as string[]);
+      // The enrichment (T666, ADR-0350): the same answers as the Genesis's, one land or one role at a time, never a name taken.
+      case 'library.interiors':
+        return this.interior((d.catalogue ?? []) as string[]);
+      case 'library.people':
+        return { nuclei: this.nuclei(d) };
+      case 'library.names':
+        return { names: this.libraryNames(d) };
+      case 'library.region':
+        return this.libraryRegion(d);
+      case 'library.structure':
+        return this.libraryStructure(d);
       case 'model.action': {
         // Offline the Sculptor recolours part of the most used letter (or chips it away, if it cracks).
         const ls: Array<{ lettera: string }> = d.letters ?? [];
@@ -1286,6 +1297,80 @@ export class MockAiModels implements AiModels, DecisionModels {
    * The reserve of the individuals at the Genesis (T664): nuclei of two of no world in particular for the land asked, of the kinds given (a person
    * and a relative, or a person and their animal), with names of their own unlike the ones taken and the repertoire of everyone.
    */
+  /**
+   * The names of the enrichment (T666): for each region asked, three places, a complex, two signs and a water; for the commons, when asked, four
+   * places and a water; whole names of no world in particular, never one taken, in the same order on every run.
+   */
+  private libraryNames(d: { regions?: Array<{ name: string; environment: string }>; environments?: Array<{ id: string }>; taken?: string[]; commons?: boolean }): Array<Record<string, string>> {
+    const taken = new Set((Array.isArray(d.taken) ? d.taken : []).map((t) => String(t).toLowerCase()));
+    const heads = ['Poggio', 'Casale', 'Pieve', 'Fondo', 'Riva', 'Corte', 'Prato', 'Sasso', 'Colle', 'Borgo', 'Vigna', 'Ronco'];
+    const tails = ['Ardengo', 'Bellosguardo', 'dei Gelsi', 'Marino', 'del Fico', 'Ombroso', 'Fiorito', 'delle Querce', 'Tondo', 'di Mezzo', 'Lungo', 'Quieto', 'dei Mulini', 'Ventoso', 'del Pozzo', 'Selvatico'];
+    const shops = ['Bottega', 'Osteria', 'Forno', 'Fucina', 'Locanda', 'Mercerìa'];
+    const signs = ['della Luna', 'del Gallo', 'delle Tre Chiavi', 'del Melograno', 'della Stella', 'del Ponte', 'della Rosa', 'del Leone', 'del Cervo', 'della Spiga'];
+    const waters = ['Rio', 'Lago', 'Canale', 'Fonte', 'Gora', 'Stagno'];
+    const next = (a: string[], b: string[]): string | undefined => {
+      for (let i = 0; i < a.length * b.length; i++) {
+        const name = `${a[i % a.length]} ${b[Math.floor(i / a.length) % b.length]}`;
+        if (taken.has(name.toLowerCase())) continue;
+        taken.add(name.toLowerCase());
+        return name;
+      }
+      return undefined;
+    };
+    const out: Array<Record<string, string>> = [];
+    const push = (name: string | undefined, rest: Record<string, string>) => name && out.push({ name, ...rest });
+    for (const r of Array.isArray(d.regions) ? d.regions : []) {
+      for (let i = 0; i < 3; i++) push(next(heads, tails), { kind: 'place', region: r.name, fits: r.environment, description: 'Poche case raccolte e un sentiero che le attraversa.' });
+      push(next(['Palazzo', 'Villa', 'Rione'], tails), { kind: 'complex', region: r.name, fits: r.environment });
+      for (const role of ['shop', 'inn']) push(next(shops, signs), { kind: 'shop', region: r.name, fits: role });
+      push(next(waters, tails), { kind: 'water', region: r.name, fits: r.environment });
+    }
+    if (d.commons !== false) {
+      for (const e of (Array.isArray(d.environments) ? d.environments : []).slice(0, 4)) push(next(heads, tails), { kind: 'place', region: 'commons', fits: e.id });
+      push(next(waters, tails), { kind: 'water', region: 'commons' });
+    }
+    return out;
+  }
+
+  /**
+   * The Cartographer of the enrichment (T666): a new region where a wanderer walks into the commons (the first environment that is not a common
+   * countryside, a name never taken, the world's first distribution); the weights of a region (a distribution the world has: a settled one for a
+   * settlement, else the first; none, a new one); the weights of the commons (the free environments, the first heavier).
+   */
+  private libraryRegion(d: { direction?: string; region?: { name: string; environment: string }; environments?: Array<{ id: string } | string>; distributions?: string[]; regions?: string[]; taken?: string[] }): unknown {
+    const ids = (Array.isArray(d.environments) ? d.environments : []).map((e) => (typeof e === 'string' ? e : e.id));
+    const dists = Array.isArray(d.distributions) ? d.distributions : [];
+    const w = (pairs: Array<[string, number]>) => pairs.map(([role, weight]) => ({ role, weight }));
+    if (typeof d.direction === 'string') {
+      const taken = new Set([...(d.taken ?? []), ...(d.regions ?? [])].map((t) => String(t).toLowerCase()));
+      const heads = ['Valle', 'Piana', 'Colli', 'Selva', 'Brughiera', 'Conca', 'Altopiano', 'Costa'];
+      const tails = ['Alta', 'dei Venti', 'Remota', 'Grigia', 'del Sole', 'Fonda', 'delle Gru', 'Lontana'];
+      let name = '';
+      for (let i = 0; i < heads.length * tails.length && !name; i++) {
+        const n = `${heads[i % heads.length]} ${tails[Math.floor(i / heads.length) % tails.length]}`;
+        if (!taken.has(n.toLowerCase())) name = n;
+      }
+      const env = ids.find((id) => !/^(village|woods|fields|ruins|inn|harbour)$/.test(id)) ?? ids[0];
+      return { name: name || 'Terra Nuova', description: 'Una terra che pochi hanno attraversato, con sentieri appena segnati.', environment: env, radius: 1, ...(dists.length ? { distribution: dists[0] } : {}) };
+    }
+    if (d.region) {
+      const settled = /village|borgo|town|paese|harbour|porto|citt|inn|castle|brick/i.test(d.region.environment);
+      const fit = dists.find((id) => (settled ? /abitat|borg|town|citt/i : /selv|wild|bosc/i).test(id)) ?? dists[0];
+      if (fit) return { existing: fit };
+      return { existing: 'new', distribution: { id: settled ? 'abitato' : 'selva', name: settled ? 'Terra abitata' : 'Terra selvaggia', structures: w(settled ? [['dwelling', 60], ['shop', 30], ['other', 10]] : [['none', 70], ['other', 30]]), things: w([['other', 100]]) } };
+    }
+    return { commons: { environments: ids.map((environment, i) => ({ environment, weight: i === 0 ? 3 : 1 })), structures: w([['none', 50], ['dwelling', 30], ['other', 20]]), things: w([['nature', 60], ['other', 40]]) } };
+  }
+
+  /** A structure of a role for the library (T666): a common name of its role the world has not, the first size offered, never unique. */
+  private libraryStructure(d: { role?: string; known?: string[]; sizes?: string[] }): unknown {
+    const words: Record<string, string> = { dwelling: 'una casa a due piani', shop: 'una bottega con la vetrina', craft: 'un laboratorio con la tettoia', inn: 'una locanda con la corte', worship: 'una cappella di pietra', civic: 'una loggia del consiglio', defense: 'una torre di guardia', farm: 'un fienile con la stalla', harbour: 'un capanno delle barche', storage: 'un magazzino col portone', ruin: 'un rudere di pietra', monument: 'una colonna votiva' };
+    const known = new Set((d.known ?? []).map((k) => String(k).toLowerCase()));
+    const base = words[String(d.role)] ?? 'un edificio di legno';
+    const concept = [base, `${base} sul canto della via`, `${base} col cortile`, `${base} vicino al pozzo`].find((c) => !known.has(c.toLowerCase())) ?? `${base} nuova`;
+    return { concept, look: `${concept}, muri chiari e tetto di coppi`, size: (d.sizes ?? [])[0] ?? 'large', unique: false, cellar: false };
+  }
+
   private nuclei(d: { want?: number; kinds?: Array<{ id: string; species?: string }>; taken?: string[]; land?: { name?: string; settles?: boolean } }): unknown[] {
     const kinds = Array.isArray(d.kinds) ? d.kinds : [];
     const people = kinds.filter((k) => k.species !== 'animal');

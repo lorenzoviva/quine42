@@ -50,7 +50,11 @@ export const CARD_MAKERS: Readonly<Record<string, readonly string[]>> = {
   // T595: the quarter of a region and what it asked to grow (a typology, a massing) come into the module of the complexes in one commit.
   'region.quarter': ['region.quarter', 'typology.forms', 'typology.palette', 'massing.write', 'set.brick'],
   'forge.concept': ['forge.concept', 'forge.code', 'forge.physics', 'forge.review'],
-  'model.sculpt': ['model.sculpt', 'model.judge'],
+  // T666: a structure of a role the enrichment asks for is a model of the library, its concept the Cartographer's call before the Sculptor's.
+  'model.sculpt': ['model.sculpt', 'model.judge', 'library.structure'],
+  // T666 (ADR-0350, the author's answer 4 A of T659): a region the enrichment draws with its weights, a family of the reserve.
+  'library.region': ['library.region'],
+  'library.people': ['library.people'],
   'model.reuse': ['model.reuse'],
   'model.part': ['model.part'],
   'sound.compose': ['sound.compose'],
@@ -133,7 +137,7 @@ export class CardCosts {
  * people do among themselves, the reviews and repairs, the models the library lacks and the parts of the world taken from them (T472).
  * Every other call is paid by the wanderer it is made for (the place they explore, their chats, their «Altro…», their requests).
  */
-const COMMON_TASK = /^(genesis\.|council\.|plot\.|review\.|npc\.dialogue$|forge\.fix$|model\.(sculpt|judge|resculpt|reuse|part)$|sound\.compose$|interior\.design$|content\.)/;
+const COMMON_TASK = /^(genesis\.|library\.|council\.|plot\.|review\.|npc\.dialogue$|forge\.fix$|model\.(sculpt|judge|resculpt|reuse|part)$|sound\.compose$|interior\.design$|content\.)/;
 
 export function isCommonTask(task: string): boolean {
   return COMMON_TASK.test(task);
@@ -154,7 +158,7 @@ export function cardHolderOf(cardId: string, pagante: string, wanderers: string[
   return all.length ? all[hash32(seed, hashStr(cardId)) % all.length] : COMUNE;
 }
 
-export type CardKind = 'module' | 'item' | 'environment' | 'spell' | 'rune' | 'recipe' | 'model' | 'chunk' | 'individual' | 'plot' | 'rule';
+export type CardKind = 'module' | 'item' | 'environment' | 'spell' | 'rune' | 'recipe' | 'model' | 'chunk' | 'individual' | 'plot' | 'rule' | 'region' | 'household';
 
 export interface Uses {
   /** Places it entered (an entity, an environment, a structure). */
@@ -266,6 +270,10 @@ export function allCards(files: FileMap, shares = false): Card[] {
   // People and plots measured as the file has them, as the clone did (the repaired ones give the names).
   const people = raw('world/people.json', 'people', 'people');
   for (const p of readPeople(files).people) push(`individual:${slug(p.name)}`, 'individual', p.name, 'world/people.json', people.find((q) => q?.name === p.name) ?? p);
+  // The families of the reserve and the regions of the Council (T666, ADR-0350), as the files have them.
+  for (const n of raw('world/people.json', 'reserve', 'people')) if (householdName(n)) push(householdCardId(n), 'household', householdName(n), 'world/people.json', n);
+  const atlas = stamped(files[ATLAS_PATH]) as { regions?: unknown } | null;
+  for (const r of Array.isArray(atlas?.regions) ? (atlas.regions as any[]) : []) if (councilRegion(r)) push(`region:${slug(r.id)}`, 'region', String(r.name ?? r.id), ATLAS_PATH, r);
   const plots = raw('world/plots.json', 'plots', 'plots');
   for (const t of readPlots(files)) push(`plot:${slug(t.id)}`, 'plot', t.title, 'world/plots.json', plots.find((q) => q?.id === t.id) ?? t);
   for (const r of raw('world/rules.json', 'rules', 'rules') as Array<{ key?: string; text?: string; card?: CardStamp }>)
@@ -381,6 +389,25 @@ type Stampable = { card?: CardStamp };
  * The entries of a file that can be cards, by card id (the module itself, what a data module holds, people…).
  * Rules are not here: the kernel writes facts there too, and stamps the judgements itself (recordRule).
  */
+/** The atlas as the cards read it (`ATLAS_FILE` of atlas.ts, which imports the world's readers: not imported here). */
+const ATLAS_PATH = 'world/atlas.json';
+
+/** A region of the atlas that is a card (T666): one the Council drew, with an id; never the master's, nor an island. */
+const councilRegion = (r: any): boolean => !!r && typeof r === 'object' && typeof r.id === 'string' && !!r.id && r.master !== true && r.island === undefined;
+
+/** The name of a family of the reserve (T666): its members' names, the first four; none, no family. */
+export function householdName(n: unknown): string {
+  const members = n && typeof n === 'object' && Array.isArray((n as { members?: unknown }).members) ? (n as { members: unknown[] }).members : [];
+  return members
+    .map((m) => (m && typeof m === 'object' && typeof (m as { name?: unknown }).name === 'string' ? (m as { name: string }).name.trim() : ''))
+    .filter(Boolean)
+    .slice(0, 4)
+    .join(' e ');
+}
+
+/** The card of a family of the reserve (T666): by its members' names. */
+export const householdCardId = (n: unknown): string => `household:${slug(householdName(n))}`;
+
 function entriesOf(path: string, data: any): Map<string, Stampable> {
   const out = new Map<string, Stampable>();
   if (!data || typeof data !== 'object') return out;
@@ -400,6 +427,11 @@ function entriesOf(path: string, data: any): Map<string, Stampable> {
     for (const [id, info] of Object.entries(data)) add(`model:${slug(id)}`, info);
   } else if (path === 'world/people.json') {
     for (const p of Array.isArray(data.people) ? data.people : []) if (p?.name) add(`individual:${slug(p.name)}`, p);
+    // A family of the reserve (T666): a card until it is placed, when its individuals take it.
+    for (const n of Array.isArray(data.reserve) ? data.reserve : []) if (householdName(n)) add(householdCardId(n), n);
+  } else if (path === ATLAS_PATH) {
+    // A region the Council drew (T666): its card holds its weights and its names; never the master's, nor an island the kernel named.
+    for (const r of Array.isArray(data.regions) ? data.regions : []) if (councilRegion(r)) add(`region:${slug(r.id)}`, r);
   } else if (path === 'world/plots.json') {
     for (const t of Array.isArray(data.plots) ? data.plots : []) if (t?.id) add(`plot:${slug(t.id)}`, t);
   }
