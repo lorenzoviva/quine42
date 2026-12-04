@@ -67,8 +67,8 @@ function put(k: Kernel, id: string, to: { x: number; y: number }) {
 const S = 18;
 const middleOf = (cx: number, cy: number) => ({ x: cx * S + S / 2, y: cy * S + S / 2 });
 
-describe('new places with the lock, at the expense of who explores (T40)', () => {
-  it('two clients entering the same new place together: one plan, paid by the first, the other gets it ready', async () => {
+describe('new places in a game of many (T40; since T668 composed by the kernel, at nobody’s expense)', () => {
+  it('two clients entering the same new place together: composed once, without a call nor a card; the other gets it ready', async () => {
     const { k, models } = await bootMany();
     const server = new SessionServer(k);
     const anna = join(server, 'anna');
@@ -81,42 +81,34 @@ describe('new places with the lock, at the expense of who explores (T40)', () =>
     server.tick(DT);
     put(k, 'bruno', { x: far.x + 1, y: far.y });
     await settle(server);
-    // Every place was planned once, however many saw it.
-    const keys = models.plans.map((p) => p.key);
-    expect(new Set(keys).size).toBe(keys.length);
-    const target = models.plans.filter((p) => p.key === '12,9');
-    expect(target).toEqual([{ key: '12,9', chi: 'anna' }]);
+    // No place is a call (ADR-0352), whoever saw it first.
+    expect(models.plans).toEqual([]);
     const ch = k.chunks.get('12,9')!;
     expect(ch.stage).toBe('planned');
-    expect(ch.plan!.card!.payer).toBe('anna');
-    // Bruno has it, planned, with its name: he did not ask for it again.
+    // Nobody wrote it, nobody paid it: no card.
+    expect(ch.plan!.card).toBeUndefined();
+    // Bruno has it, planned, with its name.
     const seen = bruno.chunks.get(ch.key)!;
     expect(seen.stage).toBe('planned');
     expect(seen.name).toBe(ch.place!.name);
-    expect(models.plans.filter((p) => p.chi === 'bruno').every((p) => p.key !== '12,9')).toBe(true);
   }, 30_000);
 
-  it('a multiplayer universe plans at most so many new places a minute; then the rest', async () => {
+  it('no quota of a minute holds the new places any more: the lobby’s `placesPerMinute` rules nothing', async () => {
     const { k, models } = await bootMany({ placesPerMinute: 2 });
     const server = new SessionServer(k);
     const anna = join(server, 'anna');
     await anna.ready;
-    await run(server, 60);
-    const before = models.plans.length;
-    expect(before).toBeLessThanOrEqual(2);
+    await settle(server);
     put(k, 'anna', middleOf(-11, 7));
-    await run(server, 60);
-    // The quota of the minute is spent: the places around her wait as drafts.
-    expect(models.plans.length).toBe(2);
-    expect([...k.chunks.values()].some((c) => c.stage === 'draft' && c.held)).toBe(true);
-    // A minute later the world plans the next ones.
-    k.time += 61;
-    await run(server, 30);
-    expect(models.plans.length).toBeGreaterThan(2);
-    expect(models.plans.length).toBeLessThanOrEqual(4);
+    await settle(server);
+    // Every place around her is composed, in the same minute of the world.
+    expect([...k.chunks.values()].filter((c) => c.stage === 'draft').map((c) => c.key)).toEqual([]);
+    expect([...k.chunks.values()].some((c) => c.held)).toBe(false);
+    expect(k.chunks.get('-11,7')?.stage).toBe('planned');
+    expect(models.plans).toEqual([]);
   }, 30_000);
 
-  it('the world goes on planning for the players while the master is in the studio, or not connected', async () => {
+  it('the world goes on composing for the players while the master is in the studio, or not connected', async () => {
     const { k, models } = await bootMany();
     const server = new SessionServer(k);
     const anna = join(server, 'anna');
@@ -126,11 +118,9 @@ describe('new places with the lock, at the expense of who explores (T40)', () =>
     expect(k.as('me', () => k.councilRune())).toBe(true);
     await run(server, 5);
     expect(k.as('me', () => k.wandererPos().x)).toBeGreaterThanOrEqual(INTERIOR_X - 10);
-    const before = models.plans.length;
     put(k, 'anna', middleOf(-8, -10));
     await settle(server);
-    expect(models.plans.length).toBeGreaterThan(before);
-    expect(models.plans.slice(before).every((p) => p.chi === 'anna')).toBe(true);
     expect(k.chunks.get('-8,-10')?.stage).toBe('planned');
+    expect(models.plans).toEqual([]);
   }, 30_000);
 });

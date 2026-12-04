@@ -42,7 +42,7 @@ import { latheExecute, latheModels, type LatheModelEntry, type LatheShown } from
 import type { Rule } from './types';
 import { ATLAS_FILE, defaultAtlas, direction, directionsFrom, directionWord, islandRegion, MASTER_REGION_LIMITS, masterRegion, placeRegion, readAtlas, REGION_KIND_NAME, regionAir, regionAt, regionGravity, regionKind, regionRoughness, withoutMasterRegion, writeAtlas, type Atlas, type Region, type RegionAnswer } from './atlas';
 import { defaultCodes, STAMP_SHAPES } from './stamps';
-import { repairProgram, writtenCodes, type MjNode } from './mj';
+import { repairProgram, stampShapes, writtenCodes, type MjNode } from './mj';
 import { upgradeFromSeed, type PastCommit, type UniverseBackend } from './universes';
 import { dayPhase, declaredFor, drawNucleus, foreignNucleus, nucleiWanted, reserveErrors, housePhases, masterPlot, plotText, PLOTS_FILE, readPeople, readPlots, reserveHas, settleNucleus, unsettleNucleus, VENTURES_FILE, writePlots, type DeclaredPlace, type Individual, type JobProgram, type Mind, type Nucleus, type Plot, type Species, type Venture } from './npc/model';
 import { Npc, type NpcHost } from './npc';
@@ -3155,17 +3155,24 @@ export class Kernel {
       const role = readRole(m.role);
       return [{ id: c.id, tiles: rule.tiles.filter((t): t is string => typeof t === 'string'), chance: Number(rule.chance), max: Number(rule.max), ...(role ? { role } : {}), weight: readWeight(m.weight) }];
     });
+    // A coast (T668; the harbours of ADR-0230): on an island of an archipelago, where the draft has the sea and the land both.
+    const under = this.islandUnder(ch);
+    let sea = 0;
+    for (const c of ch.draft) if (crossingOf(this.palette[c]) === 'swim') sea++;
+    const coast = !!under && !under.island.body && sea >= 0.15 * ch.draft.length && sea <= 0.95 * ch.draft.length;
     const raw = composePlace({
       seed: this.config.seed,
       cx: ch.cx,
       cy: ch.cy,
       start: ch.cx === 0 && ch.cy === 0,
+      ...(coast ? { coast } : {}),
       // The vehicles of the Council that can move in this place (T487, `catalogFor`): a settlement has one now and then (T668).
       rides: [...rides].map((id) => ({ id, weight: readWeight(this.modules.get(id)?.manifest.weight) })),
       ...(region ? { region: { name: region.name, description: region.description ?? '' } } : {}),
       environments: environments.map((l) => {
         const biomes = readBiomes(this.content.layouts[l.id]?.biome);
-        return { id: l.id, name: l.name, description: l.description, settles: settles(this.content.layouts[l.id]), ...(biomes ? { biomes } : {}) };
+        const program = this.content.layouts[l.id]?.program;
+        return { id: l.id, name: l.name, description: l.description, settles: settles(this.content.layouts[l.id]), ...(biomes ? { biomes } : {}), ...(program && stampShapes(program).has('harbour') ? { shore: true } : {}) };
       }),
       things,
       indoor: new Set(Object.keys(this.palette).filter((code) => this.palette[code]?.indoor)),

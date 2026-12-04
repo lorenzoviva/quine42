@@ -26,7 +26,7 @@ const program = (id: string): JobProgram => JSON.parse(bundledFiles[`modules/job
 /** A module that hears the returns: it keeps the last one in its store. */
 const RETURNS: FileMap = {
   'modules/prova.ritorno/manifest.json': JSON.stringify({ id: 'prova.ritorno', name: 'Chi torna', kind: 'system', logic: 'logic.lua', order: 99 }),
-  'modules/prova.ritorno/logic.lua': 'local M = {}\nfunction M.update(dt) end\nfunction M.on_return(luogo, trascorso)\n  world.store_set("ultimo", { luogo = luogo, trascorso = trascorso })\nend\nreturn M\n',
+  'modules/prova.ritorno/logic.lua': 'local M = {}\nfunction M.update(dt) end\nfunction M.on_return(luogo, trascorso)\n  world.store_set("ultimo", { luogo = luogo, trascorso = trascorso })\n  world.store_set("luogo_" .. string.gsub(luogo, "[^%d]", "_"), { luogo = luogo, trascorso = trascorso })\nend\nreturn M\n',
 };
 
 describe('what a trade brings to its deposit in a day', () => {
@@ -124,7 +124,8 @@ describe('a place nobody sees', () => {
     const stage = k.ecs.get(k.ecs.query('structure', 'origin').find((e) => k.ecs.get(e, 'origin').key === origin)!, 'structure').stage;
     expect(stage).toBeGreaterThan(0);
     expect(k.chunks.get(key)!.plan!.stages?.[origin]).toBe(stage);
-    const heard = k.stores.get('prova.ritorno', 'ultimo') as { luogo: string; trascorso: number } | undefined;
+    // The last return of this place (T668: every place loaded is composed, so the places around come back too).
+    const heard = k.stores.get('prova.ritorno', `luogo_${key.replace(/[^\d]/g, '_')}`) as { luogo: string; trascorso: number } | undefined;
     expect(heard?.luogo).toBe(key);
     expect(heard!.trascorso).toBeGreaterThanOrEqual(2 * DAY);
     expect(k.chunks.get(key)!.plan!.seen).toBeUndefined();

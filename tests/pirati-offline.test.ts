@@ -4,6 +4,7 @@
 // every other theme, and the seed, keeps the offline palette and cast it had.
 
 import { describe, expect, it } from 'vitest';
+import { composing } from './world';
 import { bundledFiles } from '../src/kernel/bundle';
 import { Kernel } from '../src/kernel/kernel';
 import { MockAiModels } from '../src/kernel/ai/mock';
@@ -69,8 +70,11 @@ describe('the offline Genesis of the Pirates (T540)', () => {
     const kk = k as any;
     const deep = stampGround(k.palette).deep;
     const harbours: string[] = [];
-    const sunk = new Map<string, { z: number; bed: number; tile: string }>();
+    const sunk = new Map<string, { z: number; bed: number; surface: number; tile: string }>();
     let boats = 0;
+    // A chest on the seabed as the plans of before T668 have it (`where: underwater`; a place the kernel composes puts none there, ADR-0352):
+    // the plans composed from here on ask one, and the kernel lays it where the place has a seabed.
+    composing(k, undefined, (plan) => ({ ...plan, objects: [...plan.objects.slice(0, 7), { module: chest!.id, where: 'underwater' }] }));
     // Enough places for a chest sunk in open water (T510: without the snow, the Pirates' drafts lay their chests elsewhere).
     await visit(k, [[0, 0], [1, 0], [2, 0], [2, 1], [1, -2], [-3, -1], [-3, 0], [3, 1], [2, 2], [-2, -2]], () => {
       for (const ch of k.chunks.values()) {
@@ -85,18 +89,19 @@ describe('the offline Genesis of the Pirates (T540)', () => {
         const m = k.ecs.get(id, 'module');
         if (m?.id !== chest!.id) continue;
         const pos = k.ecs.get(id, 'pos');
-        sunk.set(k.ecs.get(id, 'origin')?.key ?? String(id), { z: k.ecs.get(id, 'below').z, bed: k.bedAt(pos.x, pos.y), tile: kk.tileAt(Math.floor(pos.x), Math.floor(pos.y)) });
+        sunk.set(k.ecs.get(id, 'origin')?.key ?? String(id), { z: k.ecs.get(id, 'below').z, bed: k.bedAt(pos.x, pos.y), surface: k.groundAt(pos.x, pos.y), tile: kk.tileAt(Math.floor(pos.x), Math.floor(pos.y)) });
       }
       boats = Math.max(boats, k.ecs.query('vehicle').length);
     });
     expect(harbours.length).toBeGreaterThanOrEqual(1);
-    // A place with a seabed asked the chest underwater, and the kernel laid it on the bed, under the water one swims.
+    // A place with a seabed has the chest underwater, and the kernel laid it on the bed, under the water one swims.
     const asked = [...k.chunks.values()].some((ch) => ch.plan?.objects.some((o) => o.module === chest!.id && o.where === 'underwater'));
     expect(asked).toBe(true);
     expect(sunk.size).toBeGreaterThanOrEqual(1);
     for (const s of sunk.values()) {
       expect(s.z).toBe(s.bed);
-      expect(s.z).toBeLessThan(0);
+      // Under the surface of its water (the sea, or a pond up a hill).
+      expect(s.z).toBeLessThan(s.surface);
       expect(crossingOf(k.palette[s.tile])).toBe('swim');
     }
     expect(boats).toBeGreaterThanOrEqual(1);

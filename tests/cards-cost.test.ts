@@ -86,7 +86,7 @@ describe('the cost of every card (T365)', () => {
     expect(JSON.parse(out['world/plots.json']).plots[0].card.usd).toBe(0.01);
   });
 
-  it('a Genesis and two places on a server: every card made says what it cost and where; the sum is what the calls of the cards cost', async () => {
+  it('a Genesis and the places around on a server: every card made says what it cost and where; the sum is what the calls of the cards cost', async () => {
     const ai = new Said();
     const k = await Kernel.boot({ files: bundledFiles, store: memoryStore(), ai, server: SERVER });
     expect(await k.runGenesis('un regno di pastori sulle colline')).toBe(true);
@@ -95,10 +95,8 @@ describe('the cost of every card (T365)', () => {
     expect(cards.length).toBeGreaterThan(5);
     // Made here: each one names the server.
     expect(cards.every((c) => c.server === SERVER)).toBe(true);
-    // The places: what planning them cost, each its own.
-    const chunks = cards.filter((c) => c.tipo === 'chunk');
-    expect(chunks.length).toBeGreaterThanOrEqual(2);
-    expect(chunks.every((c) => (c.usd ?? 0) > 0)).toBe(true);
+    // The places cost nothing and are no cards (T668, ADR-0352): the kernel composed them.
+    expect(cards.filter((c) => c.tipo === 'chunk')).toEqual([]);
     // What the Genesis made shares its calls.
     const genesis = cards.filter((c) => c.tipo === 'module' && c.payer === 'comune');
     expect(genesis.length).toBeGreaterThan(0);
@@ -110,9 +108,8 @@ describe('the cost of every card (T365)', () => {
     // Into the universe with the next commit, and read back as it was written.
     k.saveUsage();
     const file = JSON.parse(k.repo.head().files[CARDS_FILE]);
-    const first = chunks[0].id.slice('chunk:'.length);
-    expect(file.chunks[first]).toMatchObject({ usd: chunks[0].usd, server: SERVER });
-    expect(allCards(k.repo.head().files).find((c) => c.id === chunks[0].id)).toMatchObject({ usd: chunks[0].usd, server: SERVER });
+    expect(file.chunks).toEqual({});
+    expect(allCards(k.repo.head().files).find((c) => c.id === genesis[0].id)).toMatchObject({ usd: genesis[0].usd, server: SERVER });
   }, 60000);
 
   it('without a server (a browser, development) the cards say what they cost but not where', async () => {
@@ -158,9 +155,9 @@ describe('the cost of every card (T365)', () => {
   });
 
   it('the dollars said are the ones a card takes, not the price list', () => {
-    const r = { model: 'google/gemini-3.8-flash', agent: 'cartographer', task: 'chunk.plan', prompt: 1_000_000, cached: 0, output: 0, thoughts: 0, usd: 0.5 };
+    const r = { model: 'google/gemini-3.8-flash', agent: 'cartographer', task: 'library.region', prompt: 1_000_000, cached: 0, output: 0, thoughts: 0, usd: 0.5 };
     const c = new CardCosts();
     c.note(r.task, callCost(r));
-    expect(c.take('chunk.plan', 1)).toBe(0.5);
+    expect(c.take('library.region', 1)).toBe(0.5);
   });
 });

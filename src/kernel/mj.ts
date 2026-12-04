@@ -426,6 +426,17 @@ export function repairProgram(node: unknown, notes: string[] = [], depth = 0): M
 }
 
 /** Every code a program can write. */
+/** The shapes of the stamps a program lays (T668: an environment with the stamp `harbour` is one of a shore). */
+export function stampShapes(node: MjNode): Set<string> {
+  const out = new Set<string>();
+  const walk = (n: MjNode) => {
+    if (n.type === 'sequence' || n.type === 'markov') n.children.forEach(walk);
+    else if (n.type === 'stamp') out.add(n.shape);
+  };
+  walk(node);
+  return out;
+}
+
 export function writtenCodes(node: MjNode): Set<string> {
   const out = new Set<string>();
   const walk = (n: MjNode) => {

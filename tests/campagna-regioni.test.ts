@@ -197,7 +197,7 @@ describe('le regioni del master nel kernel (T375)', () => {
     expect(models.calls.slice(before)).toEqual([]);
   }, 60_000);
 
-  it('`trattenuta` resta bozza finché non si libera; poi il Cartografo la pianifica come il resto', async () => {
+  it('`trattenuta` resta bozza finché non si libera; poi il kernel la compone come il resto', async () => {
     const { k, models } = await boot();
     const server = new SessionServer(k);
     const anna = join(server, 'anna');
@@ -216,13 +216,13 @@ describe('le regioni del master nel kernel (T375)', () => {
     expect(models.plans).not.toContain('-10,4');
     // The deferred generation does not plan it either.
     expect(await k.planAhead(-10, 5)).toBe('no');
-    // Let go: planned as the rest of the world, the place where the player is first.
+    // Let go: composed as the rest of the world (T668: no Cartographer plans a place), the place where the player is first.
     const free = await k.releaseRegion(held.region.id, k.masterId());
     expect(free.ok).toBe(true);
     expect(readAtlas(k.files).regions.some((r) => r.master)).toBe(false);
     await until(server, '-10,4');
     expect(k.chunks.get('-10,4')!.stage).toBe('planned');
-    expect(models.plans).toContain('-10,4');
+    expect(models.plans).toEqual([]);
   }, 60_000);
 
   it('un luogo già pianificato resta com’è; da soli la regione la dichiara il viandante, che è il master', async () => {
