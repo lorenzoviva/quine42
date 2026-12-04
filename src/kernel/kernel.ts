@@ -82,6 +82,7 @@ import { blockGates, blockKey, blockLevel, blockPlaces, blockRecord, blockShapeF
 import { AGENTS, bibleHead, Council, readBible, wordsOf, type AgentId, type CatalogEntry, type FeedEntry } from './agents/council';
 import { designEnvironment, drawAtlas, planChunk, readStructure, type ChunkPlan, type PlanContext, type PlannedHouse, type WaterRecord, type Where } from './agents/cartography';
 import { FRESH_EVERY, NEW_STRUCTURES_PER_HOUR, nearestSize, newSeedFor, reusableEntry, reusableOf, reusableStructures, reuseSeed, StructureHour, type ReusableStructure } from './reuse';
+import { composePlace, type ComposeLaid, type ComposeStructure } from './compose';
 import { DEEP, WaterFlow, WET, type WaterChange } from './water';
 import { forge, ForgeRejected, judgeCombination, repairLogic, slug, type ForgeKind, type ForgeOrigin } from './agents/forge';
 import { agentReply, examine, narrate, NARRATOR_PLAYS, liaisonReply, type Interpreter, type NpcReply, type Turn } from './agents/minds';
@@ -2536,19 +2537,27 @@ export class Kernel {
     // Three at a time; one more only for the place under a wanderer's feet, which never waits for the others (T488).
     if (this.generationHeld || this.developers > Kernel.DEVELOPERS || !walkers.length) return;
     const S = this.config.chunkSize;
-    // A place the local models left a draft (T433) is not asked again in this session: they would not plan it now either.
-    // Nor one the budget stopped a moment ago (T457): asked again when `BUDGET_RETRY` has passed.
-    const quota = this.chunkQuota() && !this.localModelsAbroad() && !this.budgetHeld();
+    // A place the budget stopped a moment ago (T457) is not asked again: asked again when `BUDGET_RETRY` has passed.
+    const quota = this.chunkQuota() && !this.budgetHeld();
+    // Where the kernel composes the places (T660: the local models over a world not theirs, a universe read only, the knob at zero, who pays
+    // without credits) nothing waits, neither the quota nor the reach: every place loaded is composed, the nearest first.
+    const composing = new Map<string, boolean>();
+    const composed = (c: Chunk) => {
+      const chi = c.chi ?? COMUNE;
+      let v = composing.get(chi);
+      if (v === undefined) composing.set(chi, (v = this.composesPlaces(c)));
+      return v;
+    };
     // A region of the master (T375): what it holds is not asked again until it is let go; a filler place costs nothing, so neither the quota nor
     // the pace keeps it a draft.
     const drafts = [...this.chunks.values()].filter((c) => {
       if (c.stage !== 'draft' || c.developing) return false;
       const kind = regionKind(this.masterRegionOf(c));
-      return kind === 'filler' || (kind !== 'held' && (quota || !c.held));
+      return kind === 'filler' || (kind !== 'held' && (quota || !c.held || composed(c)));
     });
     const dist = (c: Chunk) => nearestCentre(walkers, c.cx, c.cy, S);
     const soon = drafts.filter((c) => inReach(walkers, c.cx, c.cy, S, Kernel.REACH));
-    const looked = drafts.filter((c) => !c.far && !soon.includes(c));
+    const looked = drafts.filter((c) => (!c.far || composed(c)) && !soon.includes(c));
     soon.sort((a, b) => dist(a) - dist(b));
     looked.sort((a, b) => dist(a) - dist(b));
     const feet = soon.find((c) => walkers.some((w) => squareDistance(w.x, w.y, c.cx, c.cy, S) === 0));
@@ -2798,16 +2807,8 @@ export class Kernel {
       if (this.alive(ch)) this.applyPlan(ch, plan);
       return;
     }
-    // The local models over a world that is not theirs (T433): they would plan a place of Valmora and the kernel would save it as the
-    // Council's. The place stays a draft until the models of the world come back.
-    if (this.localModelsAbroad()) {
-      if (!ch.held) this.council.say('kernel', 'info', `luogo ${ch.key}: i modelli locali non pianificano questo mondo, resta abbozzato`, 'cartographer', 'chunk.plan');
-      ch.held = true;
-      return;
-    }
     // The open sea (T441, ADR-0229): a place whose draft is all deep water one swims has nothing the Council would put there (nothing stands
-    // on the water) and costs nothing: the kernel plans it, without a call, outside the quota and the pace, as a filler (not by the local models over
-    // a world that is not theirs, above: nothing of theirs is saved, T433).
+    // on the water) and costs nothing: the kernel plans it, without a call, outside the quota and the pace, as a filler.
     // The void (T445, ADR-0233) the same: a place all void has nothing on it and costs nothing.
     if (this.openSea(ch.draft) || this.allVoid(ch.draft)) {
       ch.held = false;
@@ -2816,6 +2817,10 @@ export class Kernel {
       if (this.alive(ch)) this.applyPlan(ch, plan);
       return;
     }
+    // Without the Cartographer (T660, ADR-0344): the local models over a world that is not theirs (T433: they would plan a place of Valmora),
+    // a universe read only, who pays without credits, the knob of the new places at zero. The kernel composes the place from the library,
+    // without a call, outside the reach, the quota and the pace (it costs nothing): every place it loads, none stays a draft.
+    if (this.composesPlaces(ch)) return this.compose(ch, block);
     // Out of reach (T488): the Cartographer is asked only for a place someone can reach soon.
     if (far) {
       ch.far = true;
@@ -2828,6 +2833,9 @@ export class Kernel {
       ch.held = true;
       return;
     }
+    // The part of the new places the master's knob does not let through (T247): the kernel composes it (T660), where the local models planned it
+    // before. The kernel rations the plans itself, here, once a place: the Council does not ration `chunk.plan` again (`rationed`).
+    if (this.planRationed()) return this.compose(ch, block);
     ch.held = false;
     const made = this.time;
     this.chunksMade.push(made);
@@ -2835,7 +2843,15 @@ export class Kernel {
     const end = this.cardCosts.begin('chunk.plan');
     let plan: ChunkPlan | undefined;
     try {
-      plan = await this.makePlan(ch);
+      const answer = await this.makePlan(ch);
+      // Nothing in the library to compose it with, where the Cartographer did not answer (T660): a draft, held, nothing saved.
+      if (answer === null) {
+        const i = this.chunksMade.indexOf(made);
+        if (i >= 0) this.chunksMade.splice(i, 1);
+        ch.held = true;
+        return;
+      }
+      plan = answer;
       // Stopped by the budget (T457, ADR-0231): a draft, held, nothing saved and no place of the quota spent; the new places wait a while
       // before asking again.
       if (!plan) {
@@ -2846,27 +2862,8 @@ export class Kernel {
         return;
       }
       // The structures of the world it asks again wear them with a seed of their own; a new concept counts in the hour (T495).
-      this.wearAgain(ch, plan);
-      // A place with houses in a world that builds complexes is now and then one (T592), of the quarter of its region (T595).
-      await this.askComplex(ch, plan);
-      // A new plan's stamps cut their buildings for the structures at 16 (T407); a plan of before does not say it, and keeps its stamps.
-      plan.vpt = STRUCTURE_VPT;
-      // And it swims (T438, ADR-0224): its layout joins it through the water one swims and never digs it; a plan of before does not say it.
-      plan.swim = true;
-      // And its climates (T510): its draft has only those its world admits; a plan of before does not say it, and keeps its draft.
-      plan.climates = true;
-      // And its nature (T541): its draft has the relief and the geography of its world; a plan of before does not say it, and keeps its draft.
-      plan.nature = true;
-      // And its streets (T548): where the world's path is a road, it is wide with its sidewalk; a plan of before does not say it, and keeps its roads.
-      plan.streets = true;
-      // And its cut (T550): where the layout writes a terrain that digs, the ground goes down; a plan of before does not say it, and keeps its levels.
-      plan.cuts = true;
-      // And its strata (T418), by its environment's program over the draft (T478): the plan keeps them, and says how they are made.
-      plan.strataDepth = STRATA_DEPTH;
-      // And how rough it is, where a region of the master says it (T474): a region changed later does not move the place.
-      const roughness = regionRoughness(this.masterRegionOf(ch));
-      if (roughness) plan.roughness = roughness;
-      this.withStrata(ch, plan);
+      this.plansSinceFresh++;
+      await this.finishPlan(ch, plan, true);
       this.cardChunk(ch, plan, ch.chi);
     } finally {
       end();
@@ -2877,6 +2874,173 @@ export class Kernel {
     else if (this.alive(ch)) await this.claimBlock(ch, plan);
     await this.chunkStore.save(this.recordKey(ch), { plan });
     if (this.alive(ch)) this.applyPlan(ch, plan);
+  }
+
+  /**
+   * What the kernel adds to every new plan, the Cartographer's or its own (T660): the structures of the world worn again with a seed of their
+   * own (T495), now and then a complex (T592) of the quarter of its region (T595; not `ask`, a place composed, only the quarter the region
+   * has already, never a call), the marks of a new plan, its roughness and its strata.
+   */
+  private async finishPlan(ch: Chunk, plan: ChunkPlan, ask: boolean): Promise<void> {
+    this.wearAgain(ch, plan);
+    // A place with houses in a world that builds complexes is now and then one (T592), of the quarter of its region (T595).
+    await this.askComplex(ch, plan, ask);
+    // A new plan's stamps cut their buildings for the structures at 16 (T407); a plan of before does not say it, and keeps its stamps.
+    plan.vpt = STRUCTURE_VPT;
+    // And it swims (T438, ADR-0224): its layout joins it through the water one swims and never digs it; a plan of before does not say it.
+    plan.swim = true;
+    // And its climates (T510): its draft has only those its world admits; a plan of before does not say it, and keeps its draft.
+    plan.climates = true;
+    // And its nature (T541): its draft has the relief and the geography of its world; a plan of before does not say it, and keeps its draft.
+    plan.nature = true;
+    // And its streets (T548): where the world's path is a road, it is wide with its sidewalk; a plan of before does not say it, and keeps its roads.
+    plan.streets = true;
+    // And its cut (T550): where the layout writes a terrain that digs, the ground goes down; a plan of before does not say it, and keeps its levels.
+    plan.cuts = true;
+    // And its strata (T418), by its environment's program over the draft (T478): the plan keeps them, and says how they are made.
+    plan.strataDepth = STRATA_DEPTH;
+    // And how rough it is, where a region of the master says it (T474): a region changed later does not move the place.
+    const roughness = regionRoughness(this.masterRegionOf(ch));
+    if (roughness) plan.roughness = roughness;
+    this.withStrata(ch, plan);
+  }
+
+  /**
+   * Whether the kernel composes a new place instead of asking the Cartographer (T660, ADR-0344): where the call would reach no model of the
+   * world whatever comes. The local models over a world that is not theirs (T433), a universe read only (ADR-0156), the master's knob of the
+   * new places at zero (T247), who would pay for it without credits (T45a). Then it composes every place it loads, in reach or not. A mirror
+   * never: its server plans.
+   */
+  private composesPlaces(ch: Pick<Chunk, 'chi'>): boolean {
+    if (this.mirror) return false;
+    return this.localModelsAbroad() || this.readOnly() !== undefined || this.coefficients().chunks <= 0 || !this.hasCredits(ch.chi ?? COMUNE);
+  }
+
+  /**
+   * Whether the master's knob keeps this new place from the Cartographer (T247): the share it lets through, always in the same order
+   * (`Rationing`); the rest the kernel composes (T660). Asked once a place, where the plan would be asked.
+   */
+  private planRationed(): boolean {
+    const c = this.coefficients().chunks;
+    return c <= 0 || !this.rationing.allows('chunks', c);
+  }
+
+  /**
+   * A place composed by the kernel (T660, ADR-0344): its plan from the library (`composedPlan`), the lot of a block if its complex asks one,
+   * saved once as every plan (the library grows, and what was composed stays), laid out. No card: nobody wrote it, as a filler. Nothing in the
+   * library to compose it with: a draft, held.
+   */
+  private async compose(ch: Chunk, block?: Block): Promise<void> {
+    ch.far = false;
+    const plan = await this.composedPlan(ch);
+    if (!this.alive(ch)) return;
+    if (!plan) {
+      if (!ch.held) this.council.say('kernel', 'info', `luogo ${ch.key}: la libreria non ha di che comporlo, resta abbozzato`, 'cartographer', 'chunk.plan');
+      ch.held = true;
+      return;
+    }
+    ch.held = false;
+    if (block) plan.block = markOf(block);
+    else await this.claimBlock(ch, plan);
+    await this.chunkStore.save(this.recordKey(ch), { plan });
+    this.council.say('kernel', 'info', `luogo ${ch.key}: «${plan.place.name}» (${this.content.layouts[plan.layout]?.name ?? plan.layout}) composto dalla libreria, senza chiamate`, 'cartographer', 'chunk.plan');
+    if (this.alive(ch)) this.applyPlan(ch, plan);
+  }
+
+  /**
+   * The plan the kernel composes for a place (T660): the composer's (`composedRaw`) with what every new plan has (`finishPlan`, never a call).
+   * A complex drawn there is the place: the structure the composer chose for its largest lot stood where the complex's lot is now.
+   */
+  private async composedPlan(ch: Chunk): Promise<ChunkPlan | undefined> {
+    const plan = this.composedRaw(ch);
+    if (!plan) return undefined;
+    await this.finishPlan(ch, plan, false);
+    if (plan.structures?.some((s) => s.complex !== undefined)) plan.structures = plan.structures.filter((s) => s.complex !== undefined);
+    return plan;
+  }
+
+  /**
+   * The composer's plan of a place (T660, `composePlace` in compose.ts), validated as the Cartographer's (rule 2): among the environments the
+   * Cartographer would be offered (`environmentsFor`: the region's, or the free ones its climate admits), the things of the catalogue with their
+   * rule of appearance (never a person: nobody is born of a place composed), the structures of the library its largest lot holds whole
+   * (`laidFor`), the fragments of the world. Undefined when there is nothing to compose it with.
+   */
+  private composedRaw(ch: Chunk): ChunkPlan | undefined {
+    const { environments, region } = this.environmentsFor(ch);
+    const catalog = this.catalogFor(ch);
+    const placeable = new Set(catalog.map((c) => c.id));
+    const rides = new Set(catalog.filter((c) => c.kind === 'vehicle').map((c) => c.id));
+    const things = catalog.flatMap((c) => {
+      const m = this.modules.get(c.id)?.manifest;
+      const rule = m?.spawn;
+      if (!m || m.persona || c.kind === 'vehicle' || !rule || !Array.isArray(rule.tiles)) return [];
+      return [{ id: c.id, tiles: rule.tiles.filter((t): t is string => typeof t === 'string'), chance: Number(rule.chance), max: Number(rule.max) }];
+    });
+    const raw = composePlace({
+      seed: this.config.seed,
+      cx: ch.cx,
+      cy: ch.cy,
+      start: ch.cx === 0 && ch.cy === 0,
+      ...(region ? { region: { name: region.name, description: region.description ?? '' } } : {}),
+      environments: environments.map((l) => ({ id: l.id, name: l.name, description: l.description, settles: settles(this.content.layouts[l.id]) })),
+      things,
+      indoor: new Set(Object.keys(this.palette).filter((code) => this.palette[code]?.indoor)),
+      fragments: this.fragments.map((f) => f.line),
+      laid: (layout) => this.laidFor(ch, layout),
+    });
+    if (!raw) return undefined;
+    const verdict = this.validator.validatePlan(raw, new Set(environments.map((l) => l.id)), placeable, rides);
+    if (verdict.errors.length) {
+      this.council.say('kernel', 'scarta', `luogo ${ch.key}: il piano composto non passa: ${verdict.errors.join('; ')}`, 'cartographer', 'chunk.plan');
+      return undefined;
+    }
+    return verdict.plan;
+  }
+
+  /**
+   * What an environment lays out on a place (T660), as the plan will be laid: the codes its program leaves, and the structures of the library
+   * the largest lot holds whole (`structuresHeld`).
+   */
+  private laidFor(ch: Chunk, layout: string): ComposeLaid {
+    const probe: ChunkPlan = { place: { name: '', description: '' }, layout, objects: [], ground: [], fresh: [], runes: [], vpt: STRUCTURE_VPT, swim: true, climates: true, nature: true, streets: true, cuts: true };
+    const { result } = this.layoutOf(ch, probe, this.pathCode());
+    const codes = new Set<string>();
+    for (const row of result.grid) for (const c of row) codes.add(c);
+    const largest = result.lots
+      .map((b, i) => ({ i, area: (b.x1 - b.x0 + 1) * (b.y1 - b.y0 + 1), side: Math.max(b.x1 - b.x0 + 1, b.y1 - b.y0 + 1) }))
+      .sort((a, b) => b.area - a.area || a.i - b.i)[0];
+    return { codes, structures: largest ? this.structuresHeld(ch, largest.side) : [] };
+  }
+
+  /**
+   * The structures of the library a lot of this side holds whole (T660), as `claimSizes` would fit them: each at the largest of its sizes the
+   * lot takes, never under its class's own size where the lot holds that (T572), of the rare sizes only those the place may still have
+   * (ADR-0092). What is chosen is worn as it is: never a size the library does not have, never a call to the Sculptor.
+   */
+  private structuresHeld(ch: Pick<Chunk, 'cx' | 'cy' | 'key'>, side: number): ComposeStructure[] {
+    const cls = classOf(side >= 5 ? 'structure' : 'building')!;
+    const allowed = this.rareAllowed(ch);
+    const out: ComposeStructure[] = [];
+    for (const r of this.reusable()) {
+      const fits = (t: SizeTier) => Math.max(...this.lotTiles(cls, t, r.concept).slice(0, 2)) <= side && (!RARE_SIZES.includes(t) || allowed.includes(t));
+      const least = cls.id === 'structure' && fits(cls.taglia) ? sizeRank(cls.taglia) : -1;
+      const size = r.sizes.filter((t) => sizeRank(t) >= least && fits(t)).sort((a, b) => sizeRank(b) - sizeRank(a))[0];
+      if (size) out.push({ concept: r.concept, size, ...(r.cellar ? { cellar: true } : {}) });
+    }
+    return out;
+  }
+
+  /**
+   * The plan the kernel would compose for a place now (T660), without loading, saving or laying it out: the same twice, and on every kernel
+   * over the same library and the same atlas. For the console and the tests; a planned place keeps its plan.
+   */
+  async composeAt(cx: number, cy: number): Promise<ChunkPlan | undefined> {
+    if (!Number.isInteger(cx) || !Number.isInteger(cy)) return undefined;
+    const key = this.chunkKey(cx, cy);
+    const loaded = this.chunks.get(key);
+    const draft = loaded?.draft ?? this.genDraft(cx, cy);
+    const ch: Chunk = { cx, cy, key, draft, tiles: draft, version: 0, stage: 'draft', lots: [] };
+    return this.composedPlan(ch);
   }
 
   /** The block a place is part of (T370), if any: blocks are few (one Gargantuan structure a realm) and of any side (T404). */
@@ -2945,7 +3109,7 @@ export class Kernel {
    * its block is the largest. The Cartographer never writes one in a plan: what it may have said is dropped. Never where a Gargantuan
    * structure is asked, in a region of the master, nor at the start.
    */
-  private async askComplex(ch: Chunk, plan: ChunkPlan): Promise<void> {
+  private async askComplex(ch: Chunk, plan: ChunkPlan, ask = true): Promise<void> {
     if (plan.structures?.some((s) => s.complex !== undefined || s.quarter !== undefined)) plan.structures = plan.structures.map((s) => readStructure({ ...s, complex: undefined, quarter: undefined }));
     if (this.mirror || this.config.complexes !== true) return;
     if (!this.complexModule() || !this.complexFar(ch) || this.masterRegionOf(ch) || Kernel.asksGargantuan(plan)) return;
@@ -2966,7 +3130,10 @@ export class Kernel {
     }
     // A settlement: its environment says houses, a village, a quarter (never a castle, a temple, a tower, an interior).
     if (!settles(this.content.layouts[plan.layout])) return;
-    const quarter = await this.quarterFor(ch);
+    const quarter = await this.quarterFor(ch, ask);
+    // Composed by the kernel (T660): a place of a world with planets whose quarter nobody chose has none (never one of the land's or of
+    // another planet).
+    if (!ask && !quarter && this.quarterBand(ch.cx) !== undefined) return;
     // The module as the quarter left it (it may have grown).
     const mod = this.complexModule();
     if (!mod) return;
@@ -3029,9 +3196,10 @@ export class Kernel {
 
   /**
    * The quarter of the region of a place (T595, ADR-0302; D10 A to T568): the one the atlas says the region has, if the module has it; else the
-   * Cartographer chooses it now, once for the region (`chooseRegionQuarter`). None for a place in no region (the module's own weights).
+   * Cartographer chooses it now, once for the region (`chooseRegionQuarter`). None for a place in no region (the module's own weights). Not
+   * `ask` (T660, a place the kernel composes): only the quarter the region or the planet already has, never a call; none otherwise.
    */
-  private async quarterFor(ch: Pick<Chunk, 'cx' | 'cy'>): Promise<QuarterSpec | undefined> {
+  private async quarterFor(ch: Pick<Chunk, 'cx' | 'cy'>, ask = true): Promise<QuarterSpec | undefined> {
     const mod = this.complexModule();
     if (!mod) return undefined;
     // On a planet (T597, M7; D11 A to T568) its own quarters: a region's of its band, else the planet's first; never one of the land or of
@@ -3041,6 +3209,7 @@ export class Kernel {
     if (!region && band === undefined) return undefined;
     const known = region ? quarterOf(mod, region.quarter) : quartersOfBand(mod, band)[0];
     if (known && known.band === band) return known;
+    if (!ask) return undefined;
     const asker: Region = region ?? this.bandRegion(band!);
     let asked = this.quarterAsks.get(asker.id);
     if (!asked) {
@@ -3780,11 +3949,12 @@ export class Kernel {
   }
 
   /**
-   * The Cartographer's plan of a new place, or the kernel's fallback when it fails (three invalid answers, an error). Undefined when the
-   * budget stopped it (T457, ADR-0231: the session's text, the day's cap of the gate, a key without credit): the place stays a draft and is
-   * asked again when there is budget, never saved as a «Terra senza nome» of a random environment.
+   * The Cartographer's plan of a new place, or, when it fails (three invalid answers, an error), the place composed by the kernel from the
+   * library (T660, `composedRaw`). Undefined when the budget stopped it (T457, ADR-0231: the session's text, the day's cap of the gate, a key
+   * without credit): the place stays a draft and is asked again when there is budget. Null when it failed and the library has nothing to
+   * compose it with: a draft too.
    */
-  private async makePlan(ch: Chunk): Promise<ChunkPlan | undefined> {
+  private async makePlan(ch: Chunk): Promise<ChunkPlan | undefined | null> {
     const start = ch.cx === 0 && ch.cy === 0;
     const { environments, region } = this.environmentsFor(ch);
     const neighbors = [[0, -1], [0, 1], [-1, 0], [1, 0]]
@@ -3849,9 +4019,7 @@ export class Kernel {
       }
     }
     if (feedback) this.noteShortfall({ request: 'il piano di un luogo', who: ch.chi, agent: 'cartographer', task: 'chunk.plan', outcome: 'invalid', reason: feedback });
-    const plan = this.fallbackPlan(ch, environments.map((l) => l.id), start);
-    if (region) plan.place = { name: region.name, description: region.description };
-    return plan;
+    return this.composedRaw(ch) ?? null;
   }
 
   /** A universe without a geography gets one (the Cartographer may redraw it); explored places stay. */
@@ -4022,19 +4190,6 @@ export class Kernel {
     const cy = Math.floor(y / S);
     const chunks = [...this.chunks.values()].filter((c) => c.place).map((c) => ({ name: c.place!.name, cx: c.cx, cy: c.cy }));
     return directionsFrom(readAtlas(this.files), chunks, cx, cy);
-  }
-
-  private fallbackPlan(ch: Chunk, layouts: string[], start: boolean): ChunkPlan {
-    const rng = new Rng(hash32(this.config.seed, ch.cx, ch.cy, 404));
-    const trees = [...ch.draft].filter((c) => c === 't').length / ch.draft.length;
-    const layoutId = start ? (layouts.find((l) => /borgo|villag|paese|citt|quartier/.test(l)) ?? layouts[0]) : trees > 0.3 && layouts.includes('woods') ? 'woods' : layouts[rng.int(Math.max(1, layouts.length))];
-    const plan: ChunkPlan = { place: { name: 'Terra senza nome', description: 'Qui il mondo non ha ancora trovato le parole.' }, layout: layoutId ?? '', objects: [], ground: [], fresh: [], runes: [] };
-    for (const m of this.modules.values()) {
-      const rule = m.manifest.spawn;
-      if (m.manifest.kind !== 'entity' || !rule) continue;
-      for (let i = 0; i < rule.max; i++) if (rng.chance(rule.chance)) plan.objects.push({ module: m.manifest.id, where: rule.tiles.some((t) => this.palette[t]?.indoor) ? 'inside' : 'outside' });
-    }
-    return plan;
   }
 
   /** The tile the kernel digs paths with (and lays on lots). */
@@ -4535,9 +4690,9 @@ export class Kernel {
    * A new plan's structures (T495, ADR-0247): one the world has is worn again, by its concept as the library names it, at the size of it nearest
    * to the one asked, with a seed of its own from the place (`reuseSeed`; one with a cellar or a brought card at the seed of its lot); a cellar
    * asked of one that has none is not asked. A concept new to the world counts in the hour. Before the place is saved: on every load the same.
+   * The composed plans too (T660): their structures are all of the library.
    */
   private wearAgain(ch: Pick<Chunk, 'cx' | 'cy'>, plan: ChunkPlan): void {
-    this.plansSinceFresh++;
     if (!plan.structures?.length) return;
     const known = this.reusable();
     plan.structures = plan.structures.map(readStructure).map((s, slot) => {
@@ -13098,6 +13253,8 @@ export class Kernel {
     if (!knob) return false;
     const c = this.coefficients()[knob];
     if (c <= 0) return true;
+    // The plan of a place is rationed by the kernel before it asks (`planRationed`, T660): what went through is not rationed again.
+    if (task === 'chunk.plan') return false;
     return rationedKnob(task) !== undefined && !this.rationing.allows(knob, c);
   }
 
@@ -16299,7 +16456,7 @@ export class Kernel {
     const sealed = this.readOnly();
     if (sealed) return `l'universo si legge soltanto (${sealed}): il Concilio usa i modelli locali e niente arriva al repository`;
     if (this.ai.name === 'offline')
-      return this.localModelsAbroad() ? 'i modelli sono locali: i luoghi nuovi restano abbozzati, lo Scultore e il Musicista non scrivono' : 'i modelli sono locali: lo Scultore e il Musicista non scrivono';
+      return this.localModelsAbroad() ? 'i modelli sono locali: i luoghi nuovi li compone il kernel dalla libreria, lo Scultore e il Musicista non scrivono' : 'i modelli sono locali: lo Scultore e il Musicista non scrivono';
     if (this.paceHeld()) return 'il master ha fermato il ritmo del mondo: niente luoghi nuovi, nessuna chiamata da sé';
     if (this.generationHeld) return 'la Genesi o una rigenerazione è in corso: la generazione del mondo aspetta';
     if (!this.hasCredits(COMUNE)) return 'nessuno dei collegati ha crediti: ciò che il mondo chiede da sé va ai modelli locali';

@@ -1,5 +1,6 @@
 // The local models over a world that is not theirs (T433): `?offline` on a universe the Council made plans no place of Valmora and makes no
 // individual of its trades, and saves none in the universe's repository; the seed's world (Valmora, aurora, a Genesis offline) as before.
+// Its new places the kernel composes from the library (T660, ADR-0344): no draft is left, no call, nothing of Valmora.
 // And the seed's environments of an age (castle, fortress, the dragon's lair) never come back by themselves into a universe of another theme.
 import { describe, expect, it } from 'vitest';
 import { LOCAL_WORLD, MockAiModels } from '../src/kernel/ai/mock';
@@ -42,7 +43,7 @@ function characters(k: Kernel): number[] {
 }
 
 describe('i modelli locali sopra un mondo del Concilio (T433)', () => {
-  it('offline: i luoghi nuovi restano bozze, gli individui nuovi archetipi; niente arriva al repository', async () => {
+  it('offline: i luoghi nuovi li compone il kernel (T660), gli individui nuovi restano archetipi; niente di Valmora arriva al repository', async () => {
     // The universe as the Council left it: its places around the start planned, by the models of the world.
     const chunks = new Counting();
     const made = await Kernel.boot({ files: councilFiles(), store: memoryStore(), ai: councilModels(), chunks });
@@ -63,16 +64,18 @@ describe('i modelli locali sopra un mondo del Concilio (T433)', () => {
     expect(k.localModelsAbroad()).toBe(true);
     // What the Council planned is read as always.
     for (const [cx, cy] of planned) expect(await k.planAhead(cx, cy)).toBe('noto');
-    // A place far away, never planned: a draft, not a place of Valmora.
-    expect(await k.planAhead(9, 9)).toBe('no');
-    expect(await k.planAhead(-7, 4)).toBe('no');
-    for (let i = 0; i < 30; i++) {
+    // A place far away, never planned: composed by the kernel from the library (T660), not a place of Valmora, and saved as every plan.
+    expect(await k.planAhead(9, 9)).toBe('nuovo');
+    expect(await k.planAhead(-7, 4)).toBe('nuovo');
+    for (let i = 0; i < 300 && [...k.chunks.values()].some((c) => c.stage === 'draft'); i++) {
       k.tick(1 / 60);
       await new Promise((r) => setTimeout(r, 5));
     }
-    expect(k.chunks.get('9,9')?.stage).toBe('draft');
+    expect(k.chunks.get('9,9')?.stage).toBe('planned');
+    for (const key of ['9,9', '-7,4']) expect(JSON.stringify(k.chunks.get(key)?.place)).not.toMatch(/Valmora|Terra senza nome|Sussurri|Re Muto/);
     expect(asked.filter((t) => t === 'chunk.plan')).toEqual([]);
-    expect(chunks.saved).toEqual([]);
+    expect(chunks.saved.filter((key) => key.endsWith(':9,9'))).toHaveLength(1);
+    const composed = chunks.saved.length;
     // The characters of the planned places: their archetype, no individual of Valmora's trades.
     let n = 0;
     for (const [cx, cy] of planned) n += await k.peopleOf(cx, cy);
@@ -82,12 +85,12 @@ describe('i modelli locali sopra un mondo del Concilio (T433)', () => {
     }
     expect(asked.filter((t) => t === 'npc.individuate')).toEqual([]);
     expect(n).toBeGreaterThan(0);
-    // And the player's save takes none of it: people as the Council left them, no new plan.
+    // And the player's save takes none of it: people as the Council left them, no plan but the composed ones.
     expect(k.saveState()).toBe(true);
     expect(k.repo.head().files['world/people.json']).toBe(people);
-    expect(chunks.saved).toEqual([]);
-    // No place stays asked again at every tick (the held draft).
-    expect([...k.chunks.values()].filter((c) => c.stage === 'draft').every((c) => c.held)).toBe(true);
+    expect(chunks.saved).toHaveLength(composed);
+    // No place loaded stays a draft (T660): before, held for ever.
+    expect([...k.chunks.values()].filter((c) => c.stage === 'draft').map((c) => c.key)).toEqual([]);
   });
 
   it('offline: un luogo del Concilio che entra nel raggio non chiede niente ai modelli locali (T501)', async () => {
