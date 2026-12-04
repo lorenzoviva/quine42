@@ -17,7 +17,7 @@ Registro: `kernel.feed()`, pannello Concilio (`G`) e console. Nella corona ogni 
 membro per edificio, che va allo scaffale del file che cambia; si vedono parlare solo quelli che
 interagiscono nel registro; con `E` ci si parla. Il Cartografo crea ambienti e li colloca sull'atlante.
 Il Narratore intreccia trame tra gli individui e scrive i loro dialoghi.
-**Luogo** (18×18): bozza Lua continua (`g p t w r`) → piano del Cartografo (ambiente, cose `dentro`/
+**Luogo** (18×18): bozza Lua continua (`g p t w r`) → piano del Cartografo, o del kernel che lo compone dalla libreria (ambiente, cose `dentro`/
 `fuori`/`ovunque`, oggetti `a_terra`, rune, `strutture`) → layout (varchi deterministici, programma con bordo
 congelato, sentieri garantiti, edifici) → lotti: ogni edificio diventa una struttura, un modello intero girato
 verso la porta (ADR-0043) → cose su celle raggiungibili (quelle `dentro` sul pavimento del modello; niente cose solide su punti di articolazione né davanti alle porte, ADR-0064), bottino
@@ -76,13 +76,14 @@ ammette, alla pari; all'inizio un abitato, `settles`), il nome e la riga (della 
 lotto più grande (alla pari fra quelle della libreria, `reusable`, che il lotto tiene per intero alla taglia più grande che prende come la
 vestirebbe `claimSizes`, `structuresHeld`; sempre anche «nessuna», e gli altri lotti hanno le case comuni), le cose (i moduli del catalogo con
 la regola `spawn`, sui codici che il programma dell'ambiente lascia, `dentro` dove stanno solo dentro, al più `COMPOSE_LIMITS.things`, 6), da zero
-a due frammenti delle rune. Mai una persona (senza riserva degli individui nessuno), niente a terra per nome (il bottino del terreno resta del
+a due frammenti delle rune coi loro pesi (in una partita di molti nessuno che tocchi il tappeto o porti un legame, T37). Mai una persona (senza riserva degli individui nessuno), niente a terra per nome (il bottino del terreno resta del
 kernel), niente per la Fucina, nessuna carta. Ciò che un ambiente stende lo misura il kernel facendo girare il suo programma sulla bozza
 (`laidFor`). Il piano passa da `validatePlan` (`composedRaw`) e riceve ciò che il kernel dà a ogni piano nuovo (`finishPlan`: le strutture
 vestite col seme del luogo, il complesso del quartiere che la regione ha già, mai una chiamata per sceglierlo, su un pianeta senza quartiere
 nessun complesso; i segni, gli strati); un complesso estratto è il luogo, e la struttura del compositore cade; si salva una volta.
 **Dove compone** (`develop`, dopo il mare aperto e il vuoto): dove il Cartografo non pianificherebbe comunque (`composesPlaces`: i modelli locali
-fuori dal loro mondo, ADR-0222; un universo che si legge soltanto; la manopola dei luoghi a zero; chi paga senza crediti) ogni luogo caricato, in
+fuori dal loro mondo, ADR-0222; un universo che si legge soltanto; la manopola dei luoghi a zero; chi paga senza crediti, dai ganci del Concilio
+come `Council.write`: la generazione differita glieli toglie e il Cartografo resta) ogni luogo caricato, in
 raggio o no, fuori dalla quota e dal ritmo (`pumpDevelopment` non lascia bozze); la parte che la manopola sotto 1 non lascia passare
 (`planRationed`: la razione la tiene il kernel, una volta a luogo, e il Concilio non raziona più `chunk.plan`); il Cartografo che non risponde
 (`makePlan`). `composeAt(cx, cy)` dà il piano che il kernel comporrebbe, senza caricarlo né salvarlo (console e test). Offline un universo del

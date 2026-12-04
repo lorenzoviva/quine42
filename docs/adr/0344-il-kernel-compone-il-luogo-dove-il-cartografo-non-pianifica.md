@@ -31,7 +31,8 @@ Cartografo non pianifica; col Cartografo vero non cambia ancora niente.
 2. **I pesi di ripiego** (lo studio, § 9.4), finché la libreria non ha le distribuzioni: gli ambienti liberi alla pari; la struttura del lotto
    più grande alla pari fra quelle della libreria (`reusable`) che il lotto tiene per intero, ognuna alla taglia più grande che il lotto prende
    come la vestirebbe `claimSizes` (`structuresHeld`), e sempre «nessuna» fra le scelte (gli altri lotti hanno le case comuni); le cose dal loro
-   `spawn`, sui codici che l'ambiente lascia, dentro dove stanno dentro, al più 6; da zero a due frammenti delle rune.
+   `spawn`, sui codici che l'ambiente lascia, dentro dove stanno dentro, al più 6; da zero a due frammenti delle rune coi loro pesi (in una
+   partita di molti nessuno che tocchi il tappeto o porti uno dei suoi legami, T37: un `speed` da solo è metà di `speed = speed`).
 3. **Nessun testo che non sia del mondo**: il nome e la riga del luogo sono della regione, o dell'ambiente; nessuna persona (gli individui
    nascono dall'IA: senza riserva nessuno), niente a terra per nome (il bottino del terreno resta del kernel), niente per la Fucina.
 4. **Il piano composto è un piano come gli altri**: passa da `validatePlan` (regola 2), riceve ciò che il kernel aggiunge a ogni piano nuovo
@@ -40,7 +41,8 @@ Cartografo non pianifica; col Cartografo vero non cambia ancora niente.
    complesso estratto è il luogo: la struttura che il compositore aveva scelto per il lotto più grande non c'è più. Il quartiere lo dice la
    regione; se non l'ha scelto nessuno, i pesi del modulo, e su un pianeta nessun complesso: mai una chiamata.
 5. **Dove compone il kernel** (`develop`): dove il Cartografo non pianificherebbe comunque (`composesPlaces`: i modelli locali fuori dal loro
-   mondo, un universo che si legge soltanto, la manopola dei luoghi a zero, chi paga senza crediti), **ogni luogo caricato**, fuori dal raggio,
+   mondo, un universo che si legge soltanto, la manopola dei luoghi a zero, chi paga senza crediti, letti dai ganci del Concilio come li legge
+   `Council.write`: la generazione differita gli toglie i crediti, ADR-0143, e il Cartografo resta), **ogni luogo caricato**, fuori dal raggio,
    dalla quota e dal ritmo, perché non costa; la parte che la manopola sotto 1 non lascia passare (la razione la tiene il kernel, una volta a
    luogo, e il Concilio non razionerà più `chunk.plan`); il Cartografo che non risponde. Il mare aperto, il vuoto, i blocchi e le regioni del
    master restano come prima, prima del compositore. Col Cartografo vero un luogo nasce come prima.

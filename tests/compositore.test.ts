@@ -91,19 +91,27 @@ describe('il compositore puro (T660)', () => {
       { id: 'obj.pesce', tiles: ['w'], chance: 1, max: 4 },
     ],
     indoor: new Set(['f']),
-    fragments: ['x = 1', 'y = 2', 'z = 3'],
+    fragments: [{ line: 'x = 1', weight: 1 }, { line: 'y = 2', weight: 1 }, { line: 'z = 3', weight: 1 }],
     laid: () => ({ codes: new Set(['g', 'f', 'p']), structures: [{ concept: 'un mulino', size: 'large' }, { concept: 'una torre', size: 'large', cellar: true }] }),
     ...over,
   });
 
   it('dà lo stesso piano dagli stessi dati, in qualunque ordine arrivino', () => {
     const a = composePlace(input())!;
-    const b = composePlace(input({ environments: [...input().environments].reverse(), things: [...input().things].reverse(), fragments: ['z = 3', 'x = 1', 'y = 2'] }))!;
+    const b = composePlace(input({ environments: [...input().environments].reverse(), things: [...input().things].reverse(), fragments: [{ line: 'z = 3', weight: 1 }, { line: 'x = 1' }, { line: 'y = 2', weight: 1 }] }))!;
     expect(a).toEqual(b);
     expect(a.ground).toEqual([]);
     expect(a.fresh).toEqual([]);
     expect(a.runes.length).toBeLessThanOrEqual(COMPOSE_LIMITS.runes);
     expect(new Set(a.runes).size).toBe(a.runes.length);
+  });
+
+  it('le rune dai frammenti del mondo coi loro pesi: un peso nullo mai', () => {
+    const seen = new Map<string, number>();
+    for (let cx = 0; cx < 300; cx++)
+      for (const l of composePlace(input({ cx, fragments: [{ line: 'lux', weight: 6 }, { line: 'x', weight: 1 }, { line: 'speed', weight: 0 }] }))!.runes) seen.set(l, (seen.get(l) ?? 0) + 1);
+    expect(seen.get('speed')).toBeUndefined();
+    expect(seen.get('lux')!).toBeGreaterThan(seen.get('x')!);
   });
 
   it('il nome è della regione, o dell’ambiente; mai uno inventato', () => {

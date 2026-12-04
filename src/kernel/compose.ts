@@ -60,8 +60,8 @@ export interface ComposeInput {
   things: readonly ComposeThing[];
   /** The tile codes of the palette that are inside a building: a thing that stands only there goes `inside`. */
   indoor: ReadonlySet<string>;
-  /** The lines of the rune fragments of the world. */
-  fragments: readonly string[];
+  /** The rune fragments of the world, each with its weight (`RuneFragment`: 1 if it says none). */
+  fragments: readonly { line: string; weight?: number }[];
   /** What an environment lays out on this place (deterministic: the kernel runs its program on the draft, with the place's seed). */
   laid: (environment: string) => ComposeLaid;
 }
@@ -139,14 +139,21 @@ export function composePlace(input: ComposeInput): ChunkPlan | undefined {
     objects = objects.filter((_, i) => kept.has(i));
   }
 
-  // The runes: none, one or two lines of the fragments of the world, never the same twice.
-  const lines = [...new Set(input.fragments.map((l) => l.trim()).filter(Boolean))].sort();
+  // The runes: none, one or two lines of the fragments of the world by their weights, never the same twice.
+  const weights = new Map<string, number>();
+  for (const f of input.fragments) {
+    const line = typeof f.line === 'string' ? f.line.trim() : '';
+    const w = f.weight === undefined ? 1 : Number.isFinite(f.weight) ? Math.max(0, f.weight) : 0;
+    if (line && w > 0) weights.set(line, Math.max(weights.get(line) ?? 0, w));
+  }
+  let lines = [...weights].sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0)).map(([line, weight]) => ({ line, weight }));
   const runes: string[] = [];
   const rr = new Rng(draw(COMPOSE_SALTS.runes));
   const count = Math.min(lines.length, rr.int(COMPOSE_LIMITS.runes + 1));
   while (runes.length < count) {
-    const line = lines[rr.int(lines.length)];
-    if (!runes.includes(line)) runes.push(line);
+    const line = pickWeighted(lines, hash32(rr.seed(), runes.length))!.line;
+    runes.push(line);
+    lines = lines.filter((p) => p.line !== line);
   }
 
   return { place, layout: environment.id, objects, ground: [], fresh: [], runes, structures };

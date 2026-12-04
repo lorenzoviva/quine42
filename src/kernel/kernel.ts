@@ -52,7 +52,7 @@ import { ChainMeter, chainOf, type Chain } from './chain';
 import { alertOf, clampFrame, costBoard, liveFeed, SCREEN_NAME, timeline, type Budget, type ScreenField, type Screens } from './screens';
 import { Input } from './input';
 import { discoverModules, readConfig, repairAiSettings } from './universe';
-import { askedRunes, carpetLine, CARPET_TOKENS, tileIndex, COUNCIL_RUNE, extractLines, tokenize, type RuneComp, type RuneLine } from './runes';
+import { askedRunes, BINDINGS, carpetLine, CARPET_TOKENS, lex, tileIndex, COUNCIL_RUNE, extractLines, tokenize, type RuneComp, type RuneLine } from './runes';
 import { hash32, hashStr, hex, Rng } from './rng';
 import { knobOfTask, MAX_SESSIONS, onBeat, Rationing, rationedKnob, repairActor, repairCoefficients, type ActorConfig, type Coefficients } from './coefficients';
 import { BudgetError, type AiModels } from './ai/models';
@@ -2862,7 +2862,6 @@ export class Kernel {
         return;
       }
       // The structures of the world it asks again wear them with a seed of their own; a new concept counts in the hour (T495).
-      this.plansSinceFresh++;
       await this.finishPlan(ch, plan, true);
       this.cardChunk(ch, plan, ch.chi);
     } finally {
@@ -2882,7 +2881,7 @@ export class Kernel {
    * has already, never a call), the marks of a new plan, its roughness and its strata.
    */
   private async finishPlan(ch: Chunk, plan: ChunkPlan, ask: boolean): Promise<void> {
-    this.wearAgain(ch, plan);
+    this.wearAgain(ch, plan, ask);
     // A place with houses in a world that builds complexes is now and then one (T592), of the quarter of its region (T595).
     await this.askComplex(ch, plan, ask);
     // A new plan's stamps cut their buildings for the structures at 16 (T407); a plan of before does not say it, and keeps its stamps.
@@ -2908,12 +2907,15 @@ export class Kernel {
   /**
    * Whether the kernel composes a new place instead of asking the Cartographer (T660, ADR-0344): where the call would reach no model of the
    * world whatever comes. The local models over a world that is not theirs (T433), a universe read only (ADR-0156), the master's knob of the
-   * new places at zero (T247), who would pay for it without credits (T45a). Then it composes every place it loads, in reach or not. A mirror
+   * new places at zero (T247), who would pay for it without credits (T45a): as the Council routes the call (`Council.write`), through its own
+   * hooks (the deferred generation takes the credits away from it, ADR-0143). Then it composes every place it loads, in reach or not. A mirror
    * never: its server plans.
    */
   private composesPlaces(ch: Pick<Chunk, 'chi'>): boolean {
     if (this.mirror) return false;
-    return this.localModelsAbroad() || this.readOnly() !== undefined || this.coefficients().chunks <= 0 || !this.hasCredits(ch.chi ?? COMUNE);
+    const c = this.council;
+    const chi = ch.chi ?? c.payer?.('chunk.plan') ?? COMUNE;
+    return this.localModelsAbroad() || c.readOnly?.() !== undefined || this.coefficients().chunks <= 0 || (!!c.hasCredits && !c.hasCredits(chi));
   }
 
   /**
@@ -2985,7 +2987,8 @@ export class Kernel {
       environments: environments.map((l) => ({ id: l.id, name: l.name, description: l.description, settles: settles(this.content.layouts[l.id]) })),
       things,
       indoor: new Set(Object.keys(this.palette).filter((code) => this.palette[code]?.indoor)),
-      fragments: this.fragments.map((f) => f.line),
+      // In a game of many no line that touches the carpet or carries one of its bindings (T37): a lone `speed` is half of `speed = speed`.
+      fragments: this.manyPlayers() ? this.fragments.filter((f) => !carpetLine(f.line) && !lex(f.line).some((t) => BINDINGS.has(t))) : this.fragments,
       laid: (layout) => this.laidFor(ch, layout),
     });
     if (!raw) return undefined;
@@ -4690,9 +4693,10 @@ export class Kernel {
    * A new plan's structures (T495, ADR-0247): one the world has is worn again, by its concept as the library names it, at the size of it nearest
    * to the one asked, with a seed of its own from the place (`reuseSeed`; one with a cellar or a brought card at the seed of its lot); a cellar
    * asked of one that has none is not asked. A concept new to the world counts in the hour. Before the place is saved: on every load the same.
-   * The composed plans too (T660): their structures are all of the library.
+   * The composed plans too (T660): their structures are all of the library, and they are not counted among the plans (`counted`).
    */
-  private wearAgain(ch: Pick<Chunk, 'cx' | 'cy'>, plan: ChunkPlan): void {
+  private wearAgain(ch: Pick<Chunk, 'cx' | 'cy'>, plan: ChunkPlan, counted = true): void {
+    if (counted) this.plansSinceFresh++;
     if (!plan.structures?.length) return;
     const known = this.reusable();
     plan.structures = plan.structures.map(readStructure).map((s, slot) => {
