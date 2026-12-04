@@ -945,6 +945,34 @@ export class MockAiModels implements AiModels, DecisionModels {
           regions: (Array.isArray(d.regions) ? d.regions : []).map((r: { name: string; environment: string }) => ({ region: r.name, distribution: settled.test(r.environment) ? 'abitato' : 'selva' })),
         };
       }
+      case 'genesis.names': {
+        // T662 (ADR-0346): whole names of no world in particular, each once: places, complexes, signs and a water per region, places and waters
+        // of the commons on their environments.
+        const regions: Array<{ name: string; environment: string }> = Array.isArray(d.regions) ? d.regions : [];
+        const envs: Array<{ id: string }> = Array.isArray(d.environments) ? d.environments : [];
+        const kinds: string[] = Array.isArray(d.kinds) ? d.kinds : [];
+        const heads = ['Poggio', 'Casale', 'Pieve', 'Fondo', 'Riva', 'Corte', 'Prato', 'Sasso'];
+        const tails = ['Ardengo', 'Bellosguardo', 'dei Gelsi', 'Marino', 'del Fico', 'Ombroso', 'Fiorito', 'delle Querce', 'Tondo', 'di Mezzo', 'Lungo', 'Quieto'];
+        const shops = ['Bottega', 'Osteria', 'Forno', 'Fucina', 'Locanda', 'Mercerìa'];
+        const signs = ['della Luna', 'del Gallo', 'delle Tre Chiavi', 'del Melograno', 'della Stella', 'del Ponte', 'della Rosa', 'del Leone'];
+        const waters = ['Rio', 'Lago', 'Canale', 'Fonte'];
+        let n = 0;
+        const next = (a: string[], b: string[]) => {
+          const i = n++;
+          return `${a[i % a.length]} ${b[Math.floor(i / a.length) % b.length]}`;
+        };
+        const names: Array<Record<string, string>> = [];
+        for (const r of regions) {
+          for (let i = 0; i < 3; i++) names.push({ name: next(heads, tails), kind: 'place', region: r.name, fits: r.environment, description: 'Poche case raccolte e un sentiero che le attraversa.' });
+          names.push({ name: `Palazzo ${tails[n++ % tails.length]}`, kind: 'complex', region: r.name, fits: r.environment });
+          for (const role of ['shop', 'inn']) names.push({ name: next(shops, signs), kind: 'shop', region: r.name, fits: role });
+          names.push({ name: next(waters, tails), kind: 'water', region: r.name, fits: r.environment });
+        }
+        for (const e of envs.slice(0, 4)) names.push({ name: next(heads, tails), kind: 'place', region: 'commons', fits: e.id });
+        names.push({ name: next(waters, tails), kind: 'water', region: 'commons' });
+        if (kinds.includes('island')) names.push({ name: `Isola ${tails[n++ % tails.length]}`, kind: 'island', region: 'commons' });
+        return { names };
+      }
       case 'cartographer.environment': {
         const t = String(d.request ?? '');
         const elves = /elf|fat|incant/i.test(t);

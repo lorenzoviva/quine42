@@ -8248,7 +8248,7 @@ Nota (D/T521): A7, l'assistente coi crediti del sito sulla chiave del server con
 - Dipende da: T660
 - Esito: assi chiusi `role` e `biome` con `weight` su manifest, indice dei modelli e ambienti, col validatore; modulo `world.distributions` (`distributions`, `commons`) e `region.distribution`, letti senza fidarsi; il compositore tira coi pesi veri dove ci sono (prima il ruolo per la sua quota, poi la voce per il suo peso; `none`, `other`, `entries`) e senza distribuzioni compone come L1; terre comuni divise in contrade su un reticolo spostato dal seme, l'ambiente dal bioma del centro, indipendente dall'ordine; quartiere dalla distribuzione dove la regione non l'ha scelto; Genesi con `genesis.distributions` (censimento 67, motivi rimandati una volta, risposta dei modelli locali) e biomi negli ambienti; ADR-0345, glossario, dettagli, `AGENTS.md` (spostato del testo per stare nel tetto), kernel 0.13.28; suite intera e typecheck verdi. Restano ad altri task: persone e nomi propri per distribuzione (L3, L4), ruoli delle strutture scritti alla Genesi (L5), regioni nuove su contrade mai viste (L7). Non provato: la Genesi con un modello vero. Sicurezza: nessuna superficie nuova.
 
-### T662 · L3 · La riserva dei nomi — `da fare` (dipende da T661)
+### T662 · L3 · La riserva dei nomi — `fatto` (`022abbf3`) (dipende da T661)
 - Pipeline: claude · sforzo high · stima 4% · approvato · browser · priorità 7
 - Step: —
 - Contesto: ADR-0342, `docs/design/mondo-dalla-libreria.md` § 5 e il passo L3 di § 13 (da seguire per intero). Dopo T661 solo per non scontrarsi su `kernel.ts`.
@@ -8257,6 +8257,7 @@ Nota (D/T521): A7, l'assistente coi crediti del sito sulla chiave del server con
 - Browser: sì — i nomi nell'HUD e sull'atlante, un cartello di bottega letto offline; screenshot.
 - Quando è fatto: commit su `task/T662`; Sicurezza: scrivi l'esito.
 - Dipende da: T661
+- Esito: riserva dei nomi `world/names.json` (formato, lettura senza fidarsi, validatore, controlli dei testi del mondo e della somiglianza), scritta alla Genesi (`genesis.names`, censimento 68, carta della Genesi, risposta dei modelli locali); il kernel assegna nomi di luogo, complesso (per il blocco), insegna sul cartello del seme letta senza chiamate, acqua della regione/contrada e isola; livello sotto (regione, ambiente) col segno `unnamed` e nome che arriva dopo al caricamento; nomi rilasciati se il piano composto non si salva; finiscono `planetName` (nome comune ordinale) e i nomi a sillabe di `freshName` (via `coined.ts`); ADR-0346, dettagli, glossario, riga di AGENTS.md, kernel 0.13.29; suite intera (lanciata col vitest del progetto) e typecheck verdi. Manca: insegne nei mondi senza un cartello né una cosa che si legge (neapolis: L11 o la Fucina), insegne nelle stanze dei complessi (L5), il componente `sign` al client in molti. Non provato: la Genesi con un modello vero, il rilascio dei nomi con un test dedicato. Sicurezza: nessuna superficie nuova.
 
 ### T663 · L5 · I ruoli delle strutture e gli interni per ruolo — `da fare` (dipende da T662)
 - Pipeline: claude · sforzo high · stima 3% · approvato · browser · priorità 8

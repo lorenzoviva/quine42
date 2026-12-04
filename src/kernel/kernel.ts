@@ -80,10 +80,11 @@ import { PIECE_MARK, UNDER_NET_TASK, localSide, underPiece, underpassesBetween, 
 import { askWithin, underNetsOf } from './complexunder';
 import { blockGates, blockKey, blockLevel, blockPlaces, blockRecord, blockShapeFor, blocksAround, complexShapeFor, inBlock, lotIn, markOf, readBlockMark, readBlocks, reservedCells, sideOf, type Block, type BlockMark } from './block';
 import { AGENTS, bibleHead, Council, readBible, wordsOf, type AgentId, type CatalogEntry, type FeedEntry } from './agents/council';
-import { designEnvironment, drawAtlas, drawDistributions, DISTRIBUTIONS_TASK, planChunk, readStructure, type ChunkPlan, type PlanContext, type PlannedHouse, type WaterRecord, type Where } from './agents/cartography';
+import { designEnvironment, drawAtlas, drawDistributions, drawNames, DISTRIBUTIONS_TASK, NAMES_TASK, planChunk, readStructure, type ChunkPlan, type PlanContext, type PlannedHouse, type WaterRecord, type Where } from './agents/cartography';
 import { FRESH_EVERY, NEW_STRUCTURES_PER_HOUR, nearestSize, newSeedFor, reusableEntry, reusableOf, reusableStructures, reuseSeed, StructureHour, type ReusableStructure } from './reuse';
 import { composePlace, type ComposeInput, type ComposeLaid, type ComposeStructure } from './compose';
-import { DISTRIBUTIONS_MODULE, distributionsErrors, placeBiome, readBiomes, readDistributions, readRole, readWeight, wardOf, type BiomeId, type Distributions } from './distributions';
+import { drawName, givenWater, markTaken, NAME_SALTS, namePlace, namesErrors, NAMES_FILE, readNames, SIGN_ROLES, writeNames, type NameEntry, type SignComp } from './names';
+import { DISTRIBUTIONS_MODULE, distributionsErrors, placeBiome, readBiomes, readDistributions, readRole, readWeight, ROLES, wardOf, type BiomeId, type Distributions } from './distributions';
 import { DEEP, WaterFlow, WET, type WaterChange } from './water';
 import { forge, ForgeRejected, judgeCombination, repairLogic, slug, type ForgeKind, type ForgeOrigin } from './agents/forge';
 import { agentReply, examine, narrate, NARRATOR_PLAYS, liaisonReply, type Interpreter, type NpcReply, type Turn } from './agents/minds';
@@ -120,7 +121,7 @@ import { inReach, KERNEL_REACH, nearestCentre, nextPace, squareDistance, type Re
 import { NORMAL_PACE, PACE_NAME, paceGap, placesPerMinute, readPace, samePace, type PaceAnswer, type WorldPace } from './worldPace';
 import { blockShape, cellsOf, discCells, findSpot, itemShape, turnsBetween, type ItemShape, type PlacedRecord, type SpotFailure, type Support } from './placing';
 import { outList, overPiece, PIECE_SEED, PIECE_STORE, pieceFrame, pieceKeys, pieceLevels, pieceModule, pieceOrigin, storeNamed, type FittedComp, type PlacedPiece } from './fitted';
-import { bandOfPlace, bandOfTile, destinations, natureOfBand, padTiles, planetDock, planetLocal, planetName, planetPlace, planetSeed, TRAVEL_JUMP, TRAVEL_SECONDS, TRAVEL_WORDS, type Transit } from './planets';
+import { bandOfPlace, bandOfTile, destinations, natureOfBand, padTiles, planetCalled, planetDock, planetLocal, planetPlace, planetSeed, TRAVEL_JUMP, TRAVEL_SECONDS, TRAVEL_WORDS, type Transit } from './planets';
 import { MAX_WRECK_SLOTS, MAX_WRECKS, readWrecks, WRECK, WRECK_SHOWS, wreckHeight, wreckOrigin, type WreckComp, type WreckRecord } from './wreck';
 import { COUNCIL_ORIGINS, repairVehicleClaims, vehicleClassFor, vehicleSpot, vehicleWears, worldMedia, type VehicleSpot } from './vehicleclaim';
 import { BOARD_REACH, carried, carries, discPoints, facingOf, HELM_REACH, HULL, hullAfter, hullPace, helmOrders, hullPoints, LEAVE_REACH, MAX_VEHICLES, newVehicle, onDeck, PUSH_REACH, PUSH_STEP, readVehicles, saneVehicle, toWorld, turnBetween, underKeel, VEHICLE_WORDS, vehicleSpecOf, vehicleStep, type VehicleMedium, type VehiclePose, type VehicleRecord, type VehicleSpec, type VehicleState, type VehicleView } from './vehicle';
@@ -2776,7 +2777,10 @@ export class Kernel {
       // A plan of before the climates (T510) is laid on the draft it was planned on, where the world restricts them; and one of before T541
       // where the world has true relief or is an archipelago.
       if (this.draftOfBefore(ch.cx, rec.plan)) ch.draft = ch.tiles = this.genDraft(ch.cx, ch.cy, rec.plan);
-      return this.applyPlan(ch, rec.plan);
+      // A place composed without a proper name takes one when the reserve has one for it (T662).
+      const plan = rec.plan.unnamed ? await this.nameLate(ch, rec.plan) : rec.plan;
+      if (!this.alive(ch)) return;
+      return this.applyPlan(ch, plan);
     }
     // A place of a block whose plan is not saved yet (T370): the kernel's own, from the plan of the place with the structure, without a call.
     const block = this.blockOfPlace(ch.cx, ch.cy);
@@ -2864,6 +2868,8 @@ export class Kernel {
       }
       // The structures of the world it asks again wear them with a seed of their own; a new concept counts in the hour (T495).
       await this.finishPlan(ch, plan, true);
+      // Composed by the kernel where the Cartographer did not answer (T660): its names from the reserve (T662).
+      if (plan.unnamed) plan = this.nameComposed(ch, plan, true);
       this.cardChunk(ch, plan, ch.chi);
     } finally {
       end();
@@ -2935,8 +2941,12 @@ export class Kernel {
    */
   private async compose(ch: Chunk, block?: Block): Promise<void> {
     ch.far = false;
-    const plan = await this.composedPlan(ch);
-    if (!this.alive(ch)) return;
+    const plan = await this.composedPlan(ch, true);
+    if (!this.alive(ch)) {
+      // Not saved: the names it took go back to the reserve (T662).
+      if (plan) this.releaseNames(plan);
+      return;
+    }
     if (!plan) {
       if (!ch.held) this.council.say('kernel', 'info', `luogo ${ch.key}: la libreria non ha di che comporlo, resta abbozzato`, 'cartographer', 'chunk.plan');
       ch.held = true;
@@ -2954,12 +2964,136 @@ export class Kernel {
    * The plan the kernel composes for a place (T660): the composer's (`composedRaw`) with what every new plan has (`finishPlan`, never a call).
    * A complex drawn there is the place: the structure the composer chose for its largest lot stood where the complex's lot is now.
    */
-  private async composedPlan(ch: Chunk): Promise<ChunkPlan | undefined> {
+  private async composedPlan(ch: Chunk, keep = false): Promise<ChunkPlan | undefined> {
     const plan = this.composedRaw(ch);
     if (!plan) return undefined;
     await this.finishPlan(ch, plan, false);
     if (plan.structures?.some((s) => s.complex !== undefined)) plan.structures = plan.structures.filter((s) => s.complex !== undefined);
-    return plan;
+    return this.nameComposed(ch, plan, keep);
+  }
+
+  /** The reserve of the names of the world (T662, ADR-0346): `world/names.json`, read without trusting it, once for every set of files. */
+  nameReserve(): NameEntry[] {
+    if (this.namesRead?.files !== this.files) this.namesRead = { files: this.files, read: readNames(this.files) };
+    return this.namesRead.read;
+  }
+  private namesRead?: { files: FileMap; read: NameEntry[] };
+
+  /** The module of the seed's sign (T662): a thing one reads, where the world has it; the name of a shop goes on it. */
+  static readonly SIGN_MODULE = 'object.sign';
+
+  /**
+   * The thing a shop's name goes on (T662): the seed's sign where the world has it, else the first thing of the world (by id) one reads, that
+   * stands where it is (an entity, no person, not taken away); none, a shop has no sign.
+   */
+  private signModule(): string | undefined {
+    const reads = (m: Manifest | undefined) => !!m && m.kind === 'entity' && m.interaction?.type === 'read' && !m.persona && m.takeable !== true;
+    if (reads(this.modules.get(Kernel.SIGN_MODULE)?.manifest)) return Kernel.SIGN_MODULE;
+    return [...this.modules.keys()].sort().find((id) => reads(this.modules.get(id)?.manifest));
+  }
+
+  /**
+   * The names of a place the kernel composed (T662, ADR-0346; `namePlace` in names.ts): from the reserve, of its region (or of the commons) and
+   * of what it fits (its environment, the roles of its structures): a complex's name for a complex, else a place's; the shop's name on the seed's
+   * sign by a shop, a workshop or an inn (not `late`: a thing that was not there would come); the name of the water of its region where it has
+   * water one swims. Nothing left in the reserve: the region's or the environment's name stays and the plan says `unnamed`. `keep` marks the
+   * names taken in the reserve (`keepNames`): the plan is the one that will be saved.
+   */
+  private nameComposed(ch: Pick<Chunk, 'cx' | 'cy' | 'key' | 'draft'>, plan: ChunkPlan, keep: boolean, late = false): ChunkPlan {
+    const entries = this.nameReserve();
+    if (!entries.length) return plan;
+    const atlas = this.atlasNow();
+    const found = ch.cx === 0 && ch.cy === 0 ? undefined : regionAt(atlas, ch.cx, ch.cy);
+    const region = found && found.environment === plan.layout && !found.master ? found : undefined;
+    const roles = (plan.structures ?? []).map((st) => this.reusable().find((r) => r.concept === st.concept)?.role).filter((r): r is NonNullable<typeof r> => !!r);
+    const complex = (plan.structures ?? []).some((st) => st.complex !== undefined);
+    const first = plan.structures?.[0];
+    const firstRole = first && first.complex === undefined ? this.reusable().find((r) => r.concept === first.concept)?.role : undefined;
+    const sign = this.signModule();
+    const shop = !late && firstRole && SIGN_ROLES.has(firstRole) && sign ? { role: firstRole, sign } : undefined;
+    const wet = [...new Set(ch.draft)].some((c) => crossingOf(this.palette[c]) === 'swim');
+    const ward = region ? undefined : wardOf(this.config.seed, ch.cx, ch.cy);
+    const waterKey = region ? `water:${region.id}` : `water:ward:${ward!.i},${ward!.j}`;
+    const named = namePlace({
+      plan,
+      entries,
+      seed: this.config.seed,
+      cx: ch.cx,
+      cy: ch.cy,
+      ...(region ? { region: region.id } : {}),
+      fits: [plan.layout, ...roles],
+      complex,
+      ...(shop ? { shop } : {}),
+      ...(wet ? { water: { key: waterKey, given: givenWater(entries, waterKey) } } : {}),
+    });
+    // An island of an archipelago nobody named yet (T441): a name `island` of the reserve, the region of the island written as the Cartographer's.
+    const under = keep ? this.islandUnder(ch) : undefined;
+    if (under && !under.region) {
+      const isle = drawName(entries, { kind: 'island', fits: [plan.layout] }, hash32(this.config.seed, ch.cx, ch.cy, NAME_SALTS.island));
+      if (isle) {
+        this.nameIsland(under.island, { name: isle.name, description: isle.description ?? '' }, plan.layout);
+        if (islandRegion(this.atlasNow(), under.island.id)) named.taken.push({ name: isle.name, at: `island:${under.island.id}` });
+      }
+    }
+    if (keep && named.taken.length) {
+      this.keepNames(named.taken);
+      this.reserveHeld.set(named.plan, named.taken);
+    }
+    return named.plan;
+  }
+  /** The names a plan took from the reserve, until it is saved or dropped (T662). */
+  private reserveHeld = new WeakMap<ChunkPlan, ReadonlyArray<{ name: string; at: string }>>();
+
+  /** A composed plan that is not saved (its place went meanwhile): the names it took are free again, never lost; the water and the island, of a region, stay. */
+  private releaseNames(plan: ChunkPlan): void {
+    const taken = this.reserveHeld.get(plan);
+    if (!taken?.length || this.mirror) return;
+    this.reserveHeld.delete(plan);
+    const next = this.nameReserve().map((e) => (taken.some((t) => t.name === e.name && t.at === e.at) && !/^(island|water):/.test(e.at ?? '') ? (({ at: _, ...rest }) => rest)(e) : e));
+    const text = writeNames(next);
+    this.repo.write(NAMES_FILE, text);
+    this.files = { ...this.files, [NAMES_FILE]: text };
+  }
+
+  /** The names taken from the reserve, marked where they went (T662): written in the universe with the world's other files, never given again. */
+  private keepNames(taken: ReadonlyArray<{ name: string; at: string }>): void {
+    if (this.mirror) return;
+    const next = markTaken(this.nameReserve(), taken);
+    const text = writeNames(next);
+    this.repo.write(NAMES_FILE, text);
+    this.files = { ...this.files, [NAMES_FILE]: text };
+  }
+
+  /**
+   * The name that comes after (T662, § 5 point 4): a place composed without a proper name (`unnamed`) takes one the first time it is loaded
+   * with the reserve having one for it, and keeps it; the places of its block too. Adding a name to a place that had none contradicts nothing
+   * anyone has read. A mirror never: its server names. Returns the plan, named or as it was.
+   */
+  private async nameLate(ch: Chunk, plan: ChunkPlan): Promise<ChunkPlan> {
+    if (this.mirror || !plan.unnamed || !this.nameReserve().length) return plan;
+    const mark = readBlockMark(plan.block);
+    if (mark && this.blockOfPlace(ch.cx, ch.cy)?.anchor !== ch.key) return plan;
+    const named = this.nameComposed(ch, plan, true, true);
+    if (named.unnamed) return plan;
+    await this.chunkStore.save(this.recordKey(ch), { plan: named });
+    this.council.say('kernel', 'info', `luogo ${ch.key}: ora si chiama «${named.place.name}», dalla riserva dei nomi`, 'cartographer', 'chunk.plan');
+    if (mark) {
+      for (const [cx, cy] of blockPlaces(mark)) {
+        const key = this.chunkKey(cx, cy);
+        if (key === ch.key) continue;
+        const rk = this.recordKey({ cx, cy, key } as Chunk);
+        const rec = await this.chunkStore.load(rk).catch(() => undefined);
+        if (!rec) continue;
+        const place = { ...rec.plan.place, name: named.place.name, description: named.place.description };
+        await this.chunkStore.save(rk, { ...rec, plan: { ...rec.plan, place } }).catch(() => undefined);
+        const there = this.chunks.get(key);
+        if (there?.plan) {
+          there.plan = { ...there.plan, place };
+          there.place = place;
+        }
+      }
+    }
+    return named;
   }
 
   /**
@@ -4017,7 +4151,7 @@ export class Kernel {
     const pDef = band >= 1 ? this.planets()[band - 1] : undefined;
     const planet = pDef
       ? {
-          name: pDef.name || planetName(planetSeed(this.config.seed, band, pDef)),
+          name: planetCalled(pDef, band, languageOf(this.files)),
           gravity: pDef.gravity,
           sky: pDef.sky,
           day: pDef.day,
@@ -4117,7 +4251,7 @@ export class Kernel {
           raw = {};
         }
         this.writeCommanded('universe.json', JSON.stringify({ ...raw, nature: nextNature }, null, 2) + '\n');
-        this.council.say('cartographer', 'propone', `pianeti: ${(nextNature.planets ?? []).map((p, i) => p.name || planetName(planetSeed(this.config.seed, i + 1, p))).join(', ')}`, undefined, 'genesis.atlas');
+        this.council.say('cartographer', 'propone', `pianeti: ${(nextNature.planets ?? []).map((p, i) => planetCalled(p, i + 1, lang)).join(', ')}`, undefined, 'genesis.atlas');
       }
     }
     const atlas = { regions: [] as Region[] };
@@ -4189,6 +4323,55 @@ export class Kernel {
     this.applyFiles({ ...this.repo.working });
     const named = next.regions.filter((r) => r.distribution).length;
     this.council.say('cartographer', 'propone', `distribuzioni: ${best.distributions.map((d) => (d as { name: string }).name).join(', ')}${best.commons ? '; le terre comuni' : ''}; ${named} regioni pesate`, undefined, DISTRIBUTIONS_TASK);
+  }
+
+  /**
+   * Genesis (T662, ADR-0346): the Cartographer writes the reserve of the names (`drawNames`) for the regions it has just drawn and the commons.
+   * Each name passes the checks of every text of the world (`namesErrors`: one line, inside the fourth wall, like no name the world has
+   * written); what does not goes back to it once with the reasons, and the names that hold of both answers are kept. Nothing holds: no
+   * reserve, and the places are called as their regions or their environments.
+   */
+  async drawGenesisNames(): Promise<void> {
+    const atlas = this.atlasNow();
+    const regions = atlas.regions.filter((r) => !r.master && r.island === undefined);
+    const regional = new Set(regions.map((r) => r.environment));
+    const every = Object.entries(this.content.layouts).map(([id, l]) => ({ id, name: l.name, description: l.description }));
+    const free = every.filter((e) => !regional.has(e.id));
+    const words = wordsOf(this.repo.working);
+    const lang = languageOf(this.repo.working);
+    const written = [
+      ...atlas.regions.map((r) => r.name),
+      ...(this.config.nature.planets ?? []).map((p) => p.name ?? '').filter(Boolean),
+      ...readPeople(this.repo.working).people.map((p) => p.name),
+    ];
+    const ids = new Map(regions.map((r) => [r.name, r.id]));
+    const ctx = { regions: new Set(regions.map((r) => r.id)), fits: new Set<string>([...every.map((e) => e.id), ...ROLES]), meta: (t: string) => metaBreak(t, words, lang) };
+    const kept: NameEntry[] = [];
+    let feedback = '';
+    for (let attempt = 0; attempt < 2 && every.length; attempt++) {
+      let draft: Awaited<ReturnType<typeof drawNames>>;
+      try {
+        draft = await drawNames(this.council, { regions: regions.map((r) => ({ name: r.name, description: r.description, environment: r.environment, radius: r.radius })), environments: free.length ? free : every, taken: [...written, ...kept.map((k) => k.name)], islands: this.config.nature.geography === 'archipelago', feedback });
+      } catch (e) {
+        this.council.say('cartographer', 'errore', `nomi: ${(e as Error).message}`, undefined, NAMES_TASK);
+        break;
+      }
+      const { kept: held, errors } = namesErrors(draft.map((d) => ({ ...d, ...(d.region ? { region: ids.get(d.region) ?? d.region } : {}) })), { ...ctx, taken: [...written, ...kept.map((k) => k.name)] });
+      kept.push(...held);
+      if (!errors.length) break;
+      feedback = errors.slice(0, 12).join('; ');
+      this.council.say('kernel', 'scarta', `nomi: ${feedback}`, 'cartographer', NAMES_TASK);
+    }
+    if (!kept.length) {
+      if (this.repo.working[NAMES_FILE] !== undefined) this.repo.write(NAMES_FILE, null);
+      this.applyFiles({ ...this.repo.working });
+      this.council.say('cartographer', 'errore', 'nomi: nessuno regge, i luoghi si chiamano come le loro regioni', undefined, NAMES_TASK);
+      return;
+    }
+    this.repo.write(NAMES_FILE, writeNames(kept));
+    this.applyFiles({ ...this.repo.working });
+    const count = (k: string) => kept.filter((n) => n.kind === k).length;
+    this.council.say('cartographer', 'propone', `riserva dei nomi: ${count('place')} luoghi, ${count('complex')} complessi, ${count('shop')} insegne, ${count('water')} acque${count('island') ? `, ${count('island')} isole` : ''}`, undefined, NAMES_TASK);
   }
 
   /**
@@ -4593,9 +4776,16 @@ export class Kernel {
       // A ladder (T610): by the edge of the face it leans on; the kernel turns it there as it spawns it.
       const p = side ? ladderPoint(ch.cx * S + (tile % S), ch.cy * S + Math.floor(tile / S), side.dx, side.dy) : at(tile);
       const sid = side ? undefined : inLot(tile);
-      if (sid !== undefined) void this.placeInside(ch, sid, p, (x, y) => this.spawnModuleEntity(m, x, y, ch.key, origin), this.isSolidModule(m), (x, y) => !this.spotFailure(m.manifest, this.formFor(m.manifest, origin), x, y), plan.objects[index].where === 'under', this.formFor(m.manifest, origin));
+      // A shop's sign (T662): the name the kernel gave it from the reserve, read without a call.
+      const text = plan.objects[index].sign;
+      const spawn = (x: number, y: number) => {
+        const e = this.spawnModuleEntity(m, x, y, ch.key, origin);
+        if (text) this.ecs.set(e, 'sign', { text } satisfies SignComp);
+        return e;
+      };
+      if (sid !== undefined) void this.placeInside(ch, sid, p, spawn, this.isSolidModule(m), (x, y) => !this.spotFailure(m.manifest, this.formFor(m.manifest, origin), x, y), plan.objects[index].where === 'under', this.formFor(m.manifest, origin));
       else {
-        const eid = this.spawnModuleEntity(m, p.x, p.y, ch.key, origin);
+        const eid = spawn(p.x, p.y);
         // Sunken/underwater object (T480): rests on the seabed below the water surface, never NPCs.
         if (plan.objects[index].where === 'underwater' && !m.manifest.persona && this.hasBedAt(Math.floor(p.x)) && this.isClearWater(this.tileAt(Math.floor(p.x), Math.floor(p.y)))) {
           const bedZ = this.bedAt(p.x, p.y);
@@ -11622,13 +11812,20 @@ export class Kernel {
         if (!failed && typeof value === 'string') say(value);
         return;
       }
-      case 'leggi':
+      case 'leggi': {
+        // A sign with a name the kernel gave (T662): what is written on it, without a call.
+        const sign: SignComp | undefined = this.ecs.get(id, 'sign');
+        if (typeof sign?.text === 'string' && sign.text) {
+          say(`«${sign.text}»`);
+          return;
+        }
         try {
           say(await narrate(this.council, { name: speaker, description: m?.description ?? '', lore: m?.lore }, this.worldFacts(), this.focusOn([speaker, modId && `kind:${nodeSlug(modId)}`], this.ecs.get(id, 'pos'))));
         } catch (e) {
           say(`(le parole si confondono: ${(e as Error).message})`);
         }
         return;
+      }
       case 'esamina': {
         const identity: Identity | undefined = this.ecs.get(id, 'identity');
         // A piece of an interior no module wears (T514) is seen as its furniture of the library.
@@ -16104,6 +16301,8 @@ export class Kernel {
       const doing = this.npc.routineNow(identity)?.does;
       const extra = mind ? `${doing ? `${doing} · ` : ''}umore: ${mind.mood}` : this.ecs.has(eid, 'container') ? 'E per aprire' : m?.actions?.length ? `E: ${m.actions.map((a) => a.label).join(', ')}` : undefined;
       const fam = identity?.family?.length ? ` ${identity.family.map((f) => `${f.bond[0].toUpperCase()}${f.bond.slice(1)} di ${f.name}`).join(', ')}.` : '';
+      const sign: SignComp | undefined = this.ecs.get(eid, 'sign');
+      if (sign?.text && !identity) return { kind: 'entity', name: m?.name ?? '???', description: `«${sign.text}»`, extra };
       return { kind: 'entity', name: identity?.name ?? m?.name ?? this.ecs.get(eid, 'fitted')?.name ?? '???', description: identity ? `${identity.job ? identity.job[0].toUpperCase() + identity.job.slice(1) : m?.name}.${fam} ${identity.look}` : (m?.description ?? ''), extra };
     };
     for (const eid of this.ecs.query('pos', 'glyph')) {
@@ -16123,7 +16322,9 @@ export class Kernel {
     if (piece) return { kind: 'entity', name: piece.name, description: piece.in ? `Arredo — ${piece.in}` : 'Arredo', ...(thing !== undefined && this.ecs.has(thing, 'container') ? { extra: 'E per aprire' } : {}) };
     if (thing !== undefined) return describe(thing);
     const t = this.tileAt(Math.floor(cx), Math.floor(cy));
-    return t ? { kind: 'tile', name: `${this.palette[t]?.name ?? t}${this.palette[t]?.solid ? ' (invalicabile)' : ''}` } : null;
+    // The water of the place has the name of its region's water, where the reserve gave one (T662).
+    const water = t && crossingOf(this.palette[t]) === 'swim' ? this.chunkAt(cx, cy)?.place?.water : undefined;
+    return t ? { kind: 'tile', name: `${water ? `${water} — ` : ''}${this.palette[t]?.name ?? t}${this.palette[t]?.solid ? ' (invalicabile)' : ''}` } : null;
   }
 
   // --- The Forge and Genesis ---------------------------------------------------------------------
@@ -16441,6 +16642,8 @@ export class Kernel {
       await this.drawGenesisAtlas();
       onProgress?.('Il Cartografo pesa le regioni e le terre comuni');
       await this.drawGenesisDistributions();
+      onProgress?.('Il Cartografo scrive i nomi dei luoghi');
+      await this.drawGenesisNames();
       let done = 0;
       const queue = [...plan.cast];
       const worker = async () => {

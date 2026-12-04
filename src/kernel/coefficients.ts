@@ -116,6 +116,8 @@ export const CENSUS: Array<{ compito: string; agente: string; modo: 'diretta' | 
   { compito: 'genesis.atlas', agente: 'cartographer', modo: 'non regolabile', nota: GENESIS_ONCE },
   // T661: the distributions of the weights of the regions and the commons, once at the Genesis after the atlas (ADR-0345).
   { compito: 'genesis.distributions', agente: 'cartographer', modo: 'non regolabile', nota: GENESIS_ONCE },
+  // T662: the reserve of the names of the regions and the commons, once or twice at the Genesis after the distributions (ADR-0346).
+  { compito: 'genesis.names', agente: 'cartographer', modo: 'non regolabile', nota: GENESIS_ONCE },
   { compito: 'genesis.cast', agente: 'narrator', modo: 'non regolabile', nota: GENESIS_ONCE },
   { compito: 'chunk.plan', agente: 'cartographer', modo: 'diretta', coefficiente: 'chunks', nota: 'uno per luogo nuovo: quanto si esplora' },
   { compito: 'cartographer.environment', agente: 'cartographer', modo: 'diretta', coefficiente: 'studio', nota: 'su richiesta nella corona' },

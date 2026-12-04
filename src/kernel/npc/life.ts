@@ -334,14 +334,15 @@ export function calendarDay(w: CalendarWorld): { since: Record<string, number>; 
     for (const c of out.filter((x) => x.kind === kind)) {
       if (c.who.some(watched) || (c.to && kind === 'move' && watched(c.to))) continue;
       if (draw(seed, day, `${kind}|${c.who.join('|')}`) >= c.chance) continue;
-      return { since, event: describe(c, day, seed, w.people, byName) };
+      const event = describe(c, day, seed, w.people, byName);
+      if (event) return { since, event };
     }
   }
   return { since };
 }
 
 /** The event said in the world's words, the child named. */
-function describe(c: Candidate, day: number, seed: number, all: readonly Individual[], byName: Map<string, Individual>): LifeEvent {
+function describe(c: Candidate, day: number, seed: number, all: readonly Individual[], byName: Map<string, Individual>): LifeEvent | undefined {
   const [a, b] = c.who.map((n) => byName.get(n)!);
   const place = a.place;
   const base = { day, kind: c.kind, who: c.who, ...(place ? { place } : {}) };
@@ -353,6 +354,8 @@ function describe(c: Candidate, day: number, seed: number, all: readonly Individ
     case 'birth': {
       const gender: Gender = hashStr(`${seed}|${day}|${a.name}|figli`) % 2 ? 'female' : 'male';
       const child = freshName('person', gender, all.map((p) => p.name), `${seed}|${day}|${a.name}|${b.name}`);
+      // No name left (T662: none is coined): nobody is born.
+      if (!child) return undefined;
       return { ...base, to: child, who: [a.name, b.name, child], text: `${gender === 'female' ? 'è nata' : 'è nato'} ${child}, ${gender === 'female' ? 'figlia' : 'figlio'} di ${a.name} e ${b.name}` };
     }
     case 'move':

@@ -114,9 +114,22 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 
 ### Composizione del luogo
 - **Inglese**: `composePlace`, `ComposeInput`, `ComposeLaid`, `composeAt`, `composesPlaces`, `composedPlan`
-- **Definizione**: il piano di un luogo scritto dal kernel dalla libreria del mondo, col seme del luogo, senza chiamate: l'ambiente della regione o uno di quelli liberi, il nome della regione o dell'ambiente, la struttura del lotto più grande fra quelle che la libreria ha per intero (o nessuna), le cose dal loro `spawn`, le rune dei frammenti; mai una persona senza individuo, un nome inventato, una cosa nuova. Dove il Cartografo non pianifica: i modelli locali fuori dal loro mondo, un universo che si legge soltanto, chi paga senza crediti, la manopola dei luoghi, il Cartografo che non risponde (T660, ADR-0344).
+- **Definizione**: il piano di un luogo scritto dal kernel dalla libreria del mondo, col seme del luogo, senza chiamate: l'ambiente della regione o uno di quelli liberi, il nome della regione o dell'ambiente, la struttura del lotto più grande fra quelle che la libreria ha per intero (o nessuna), le cose dal loro `spawn`, le rune dei frammenti; mai una persona senza individuo, un nome inventato, una cosa nuova. Dove il Cartografo non pianifica: i modelli locali fuori dal loro mondo, un universo che si legge soltanto, chi paga senza crediti, la manopola dei luoghi, il Cartografo che non risponde (T660, ADR-0344). Il nome proprio viene poi dalla riserva dei nomi (T662).
 - **Dove vive**: `src/kernel/compose.ts`, `src/kernel/kernel.ts` (`develop`, `compose`, `composedRaw`, `laidFor`, `structuresHeld`)
 - **Da non usare**: «composizione» da solo (è ciò che una struttura contiene, `Composition`), «piano di ripiego» (il «Terra senza nome» di prima, che non c'è più)
+
+### Riserva dei nomi
+- **Inglese**: `reserve`, `NameEntry`, `readNames`, `namesErrors`, `namePlace`, `drawName`, `NAMES_FILE`, `NAME_KINDS`, `unnamed`
+- **Definizione**: i nomi propri interi che il Cartografo scrive in anticipo (alla Genesi, poi l'arricchimento), ognuno di un genere (luogo `place`, complesso `complex`, insegna `shop`, acqua `water`, isola `island`), di una regione o delle terre comuni e di ciò a cui sta bene; il kernel li dà ai luoghi che compone, uno per luogo e mai due volte, e segna dove sono andati. Finita la riserva il luogo si chiama come la regione o l'ambiente, e prende il suo nome quando la riserva ne ha uno (T662, ADR-0346).
+- **Dove vive**: `src/kernel/names.ts`, `world/names.json` dell'universo, `Kernel.nameComposed`, `Kernel.nameLate`, `Kernel.drawGenesisNames`
+- **Da non usare**: «riserva» da sola (è anche del file di spesa, e degli individui con L4), «elenco dei nomi», «nomi generati»
+- **Fermo**: `world/names.json` e i suoi campi (`names`, `name`, `kind`, `region`, `fits`, `description`, `at`); `unnamed` nel piano, `water` nel luogo, `sign` in un oggetto del piano.
+
+### Insegna
+- **Inglese**: `sign`, `SignComp`, `SIGN_ROLES`, `SIGN_MODULE`, `signModule`
+- **Definizione**: il nome di una bottega, di un laboratorio o di una locanda, dalla riserva dei nomi, scritto sul cartello del seme posato davanti: «Leggi» lo dice senza chiamate (T662, ADR-0346).
+- **Dove vive**: `src/kernel/names.ts`, `src/kernel/kernel.ts` (`applyPlan`, `perform`), `universe/modules/object.sign`
+- **Da non usare**: «cartello» per il nome (il cartello è la cosa che lo porta), «scritta»
 
 ### Distribuzione
 - **Inglese**: `distribution`, `DistributionSpec`, `readDistributions`, `distributionsErrors`, `DISTRIBUTIONS_MODULE`
@@ -605,18 +618,18 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Fermo**: l'id del modulo `vehicle.capsule`, il modello `capsule`, le origini `dock:<terra>`.
 
 ### Pianeta
-- **Inglese**: `Planet`, `nature.planets`, `repairPlanets`, `MAX_PLANETS`, `planetSeed`, `planetName`, `natureOfBand`
+- **Inglese**: `Planet`, `nature.planets`, `repairPlanets`, `MAX_PLANETS`, `planetSeed`, `planetCalled`, `natureOfBand`
 - **Definizione**: in un mondo del vuoto, un mondo con l'aria sotto il suo cielo, lontano un giorno e una notte di cammino dall'orbita: una **fascia** lontana dello stesso piano, con il suo seme, il suo rilievo, il suo mare, la sua gravità, il suo cielo e il suo giorno; la sua terra è quella del generatore attorno al suo centro (T449, ADR-0236).
 - **Dove vive**: `src/kernel/nature.ts`, `src/kernel/planets.ts`, `src/kernel/kernel.ts`, `universe.json → nature.planets`
 - **Da non usare**: `piano` e `livello` (per il pianeta: il piano è uno solo, il livello è del dettaglio o del rilievo), `mondo` (il mondo è l'universo intero), `dimensione`
 - **Fermo**: `planets` in `universe.json → nature` e i suoi campi (`name`, `seed`, `geography`, `sky`, `day`, `gravity`, `sea`).
 
-### Nome coniato
-- **Inglese**: `foldName`, `badRootOf`, `cleanCoined`, `COINED_ROOTS`, `planetName`, `freshName`
-- **Definizione**: un nome che il kernel compone da sé a sillabe dal seme (un pianeta senza nome, una persona quando i nomi del mondo sono finiti); mai una parola offensiva, volgare o ridicola in una delle lingue del mondo: un nome che cade nel filtro si ricompone col seme successivo (T462).
-- **Dove vive**: `src/kernel/coined.ts`, `src/kernel/planets.ts`, `src/kernel/npc/society.ts`
-- **Da non usare**: `nome casuale` (è una funzione del seme), `censura` (il filtro non tocca i nomi che il Concilio o il master scrivono)
-- **Fermo**: niente su disco: un nome coniato si ricava dal seme ogni volta (i pianeti) o si scrive una volta (le persone).
+### Nome comune di un pianeta
+- **Inglese**: `planetCalled`
+- **Definizione**: ciò che si dice di un pianeta che la Genesi non ha nominato: il suo posto sotto l'orbita nella lingua del mondo («il secondo pianeta»), mai un nome proprio inventato. Il kernel non conia più nomi a sillabe: quelli di T462 (un pianeta senza nome, una persona a nomi finiti, il filtro `coined.ts`) se ne sono andati con ADR-0346 (T662).
+- **Dove vive**: `src/kernel/planets.ts`
+- **Da non usare**: «nome coniato» (non ce ne sono più), «nome casuale»
+- **Fermo**: niente su disco: si ricava ogni volta.
 
 ### Fascia
 - **Inglese**: `band`, `bandOf`, `bandAt`, `bandOfPlace`, `bandOfTile`, `PLANET_SPAN`, `planetPitch`, `planetPlace`, `planetLocal`

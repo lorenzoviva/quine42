@@ -2,6 +2,7 @@
 // touches the universe. Invalid content is discarded and regenerated. The player is never
 // validated against: the player is allowed to break the game.
 
+import { NAMES_FILE, namesFileErrors } from './names';
 import type { Sandbox } from './sandbox';
 import type { Effect, FileMap, ItemDef, EnvironmentDef, Manifest, ModuleKind, GameSetup, TerrainDef } from './types';
 import { DEATH_LEVELS, DEFAULT_GAME_SETUP, isMultiplayer } from './gameSetup';
@@ -600,6 +601,8 @@ export class Validator {
     // The master's directives (T374): sections the Council reads, within their caps; what breaks the fourth wall is left out, not an error.
     if (path === CAMPAIGN_FILE) return readCampaign(content).errors;
     if (path.endsWith('manifest.json')) return this.parseManifest(path, content).errors;
+    // The reserve of the names (T662): each entry a name of a known kind.
+    if (path === NAMES_FILE) return namesFileErrors(content);
     // The index of the models: the role and the weight of a structure (T661), the rest as it was.
     if (path === 'models/index.json') {
       try {
@@ -736,6 +739,17 @@ export class Validator {
     if (typeof plan.place?.description !== 'string' || plan.place.description.length > 300) errors.push('luogo.descrizione non valida');
     if (!layouts.has(plan.layout)) errors.push(`ambiente sconosciuto "${plan.layout}" (scegli tra: ${[...layouts].join(', ')})`);
     if (errors.length) return { errors, plan, dropped };
+    // The name of the water and the text of a sign (T662): the kernel writes them from the reserve; one line of text, or nothing.
+    const line = (v: unknown) => typeof v === 'string' && v.trim().length > 0 && v.length <= 60 && !/[<>p{Cc}]/u.test(v);
+    if (plan.place.water !== undefined && !line(plan.place.water)) {
+      dropped.push('luogo.acqua: non è un nome');
+      const { water: _, ...place } = plan.place;
+      plan = { ...plan, place };
+    }
+    if (plan.objects.some((o) => o.sign !== undefined && !line(o.sign))) {
+      dropped.push('cartello: non è un nome');
+      plan = { ...plan, objects: plan.objects.map((o) => (o.sign !== undefined && !line(o.sign) ? (({ sign: _, ...rest }) => rest)(o) : o)) };
+    }
     let rides = 0;
     const objects = plan.objects.filter((o) => {
       if (!placeable.has(o.module)) {

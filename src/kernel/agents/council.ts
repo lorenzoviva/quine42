@@ -18,7 +18,7 @@ import { languageBlock, languageOf } from '../language';
 import { CAMPAIGN_FILE, campaignPrompt, readCampaign, type CampaignRead } from '../campaign';
 import { strataSummary } from '../strata';
 import { DEFAULT_NATURE, isVoid, repairNature, sameNature, STILL_DAY, terrainPhysics, type WorldNature } from '../nature';
-import { planetName, planetSeed } from '../planets';
+import { planetCalled } from '../planets';
 
 export type AgentId = 'narrator' | 'cartographer' | 'artist' | 'sculptor' | 'physicist' | 'engineer' | 'arbiter' | 'liaison' | 'actor' | 'musician' | 'scenographer';
 
@@ -272,7 +272,6 @@ export function natureSummary(files: FileMap): string {
   }
   const n: WorldNature = repairNature(raw.nature);
   if (sameNature(n, DEFAULT_NATURE)) return '';
-  const seed = typeof raw.seed === 'number' && Number.isFinite(raw.seed) ? raw.seed : 1337;
   const lines: string[] = [];
   if (n.geography === 'archipelago') lines.push('- Geography: archipelago of islands in the open sea (bodies swim between shores; hulls sail the sea).');
   else if (n.geography === 'void') lines.push('- Geography: void among the stars — stations (deck plating) and airless asteroids float in the void (~), with capsules docked at every landing.');
@@ -285,7 +284,7 @@ export function natureSummary(files: FileMap): string {
   if (n.climates?.length) lines.push(`- Climates: ${n.climates.join(', ')}.`);
   if (n.planets?.length) {
     const list = n.planets.map((p, i) => {
-      const name = p.name || planetName(planetSeed(seed, i + 1, p));
+      const name = planetCalled(p, i + 1, 'en');
       const traits = [`gravity ${p.gravity}×`, p.day === STILL_DAY ? 'still light' : `day ${p.day}s`, ...(p.climates?.length ? [p.climates.join('/')] : [])];
       return `${name} (${traits.join(', ')})`;
     });
