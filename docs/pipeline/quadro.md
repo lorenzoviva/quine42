@@ -3,11 +3,11 @@
 > La fotografia che l'orchestratore riscrive e che chi lo sostituisce legge per prima (`orchestra.md`, punto 7): sotto le 75 righe e i 10 000 caratteri, niente diario.
 > Gli eventi sono in [`orchestrazione.md`](orchestrazione.md).
 
-Aggiornato il 4/12/2026 16:35 CET, epoca 987 (neon). Crediti: vedi `stato`.
+Aggiornato il 4/12/2026 19:57 CET, epoca 989 (neon). Crediti: vedi `stato`.
 
 ## Stato attuale
 
-- **Orchestratore su `neon`** (epoca 987, `claude` senza crediti 5h): finestra 5h Claude/Fable **0 %** (reset 4/12 **19:09 CET**); settimana Claude **72 %**, Fable **77 %** (reset 10/12 16:59 CET). `Gemini Models` 5h **94 %** (reset 4/12 **20:48 CET**), settimana **82 %** (reset 9/12 03:03 CET).
+- **Orchestratore su `neon`** (epoca 989, `claude` sotto il 2 % 5h): finestra 5h Claude/Fable **1 %** (reset 5/12 **00:10 CET**); settimana Claude **66 %**, Fable **66 %** (reset 10/12 17:00 CET). `Gemini Models` 5h **93 %** (reset 4/12 **20:48 CET**), settimana **82 %** (reset 9/12 03:03 CET).
 - **Generatore (`claude`, abbonamento `api: false`):** tutti finiti (`neapolis`, `orichalcum`, `sidera`, `aurora`, `astra`, `thalassa`).
 - **Catena di T659 (ADR-0342, il mondo dalla libreria):** studio integrato; **L1 `T660`** (ADR-0344, `composePlace`) , **L2 `T661`** (ADR-0345, distribuzioni dei pesi, ruolo/bioma, contrade) **L3 `T662`** (ADR-0346, riserva dei nomi) **L5 `T663`** (ADR-0347, ruoli e interni per ruolo) **L4 `T664`** (ADR-0348, riserva degli individui e repertorio) **L6 `T665`** (ADR-0349, ciò che si spegne senza il Concilio) integrati; **L7 `T666`** (ADR-0350, direttore della libreria) integrato via `T670`; **L8 `T667`** (ADR-0351, le promesse) integrato; nel backlog T668-T669 (L9, L11), tutti approvati, in fila per `kernel.ts`; L10 (sostituzione) non si fa (D/T659 risposta 1 B). Kernel **0.13.34**.
 - **Step 44 (MJ, complessi e sottosuolo):** A1, M, U (`T635`), `T640`, `T644`, `T645`/`T647`, `T646`, `T650` (ADR-0335), `T651`/`T653` (ADR-0334), `T654` (arredo complessi, ADR-0337), `T656`/`T657` (ADR-0338) integrati. Resta la prova nel browser del sottosuolo; da proporre un task per il generico `structure` per `setting`.
@@ -18,7 +18,7 @@ Aggiornato il 4/12/2026 16:35 CET, epoca 987 (neon). Crediti: vedi `stato`.
 
 ## Pronti e priorità
 
-- **In corso/pronto:** `T668` (L9, `fable`, sforzo `high`) sospeso al limite 5h dopo la prima suite (riprende in automatico dopo le **19:11 CET**); poi `T669` (L11, giro del generatore) per ultimo. Nessun altro pronto.
+- **In corso/pronto:** `T668` (L9, `fable`, sforzo `high`, 2° tentativo) sospeso al limite 5h mentre aggiorna i test (`acqua-rete-passo`, `pulizia-offline`, `spazio-concilio`); riprende in automatico dopo le **00:11 CET** del 5/12. Poi `T669` (L11, giro del generatore) per ultimo. Nessun altro pronto.
 - **Integrati di recente:** `T667` (kernel 0.13.34, ADR-0351, promesse: chi nomina dichiara, terra libera, scheletro sbarrato nel non visto, `world/promises.json`; verificato nel browser su copia del seme; mancano dichiarazione nelle storie e nei cartelli, gente promessa a luogo già caricato, oggetto in contenitore mai aperto; non provato un modello vero), `T666`+`T670` (kernel 0.13.33, ADR-0350, direttore della libreria; prova Flash-Lite 0,041 $ per 12 contenuti; nessuna prova nel browser), `T665` (kernel 0.13.32, ADR-0349, `Council.absent`: senza Concilio niente «Altro…», fabbricazione libera e combinazioni nuove; testi di «Esamina»/«Leggi» tenuti in `world/looks.json`; verificato nel browser su copia di neapolis; universi di prima senza testi tenuti; non provato online coi modelli veri), `T664` (kernel 0.13.31, ADR-0348, riserva degli individui a nuclei e repertorio, «Parla» senza Concilio; verificato nel browser su copia di neapolis; universi esistenti senza riserva fino a L7/L11; «Altro…»/«Esamina» senza Concilio sono di L6; non provata la Genesi col Narratore vero), `T663` (kernel 0.13.30, ADR-0347, ruoli delle strutture e interni per ruolo dallo Scenografo alla Genesi; verificato nel browser su copia di neapolis; le tre strutture Medie vuote di neapolis restano senza mobili; ruoli negli universi esistenti col giro L11; non provata la Genesi con un modello vero), `T662` (kernel 0.13.29, ADR-0346, riserva dei nomi; verificato nel browser su copia di neapolis; mancano insegne senza cartello (L11/Fucina), nelle stanze dei complessi (L5), `sign` al client in molti; non provata la Genesi con un modello vero), `T661` (kernel 0.13.28, ADR-0345; non provata la Genesi con un modello vero), `T660` (kernel 0.13.27, ADR-0344, il compositore dei luoghi; difetti emersi da valutare: livelli server/client sottile in molti, via delle persone nel laboratorio di sidera), `T245i` (kernel 0.13.26, ADR-0343, vite lunghe; non fatti festa, casa comune, tomba, figli che crescono), `T245h` (kernel 0.13.25, ADR-0341; bivi del Narratore in `job.program`, del calendario e del viandante non fatti), `T658` (kernel 0.13.24), `T245g` (kernel 0.13.23, ADR-0339; non fatte prova a secco nel banco e con Gemini), `T656`/`T657` (kernel 0.13.22; non provato un mondo di molti dal vivo), `T654` (kernel 0.13.21, neapolis 0 → 51 mobili), `T369`/`T655` (kernel 0.13.20), `T650` (kernel 0.13.18).
 - **Riparazioni da proporre all'autore quando opportuno:** `lab/scripts/edifici-piccoli.ts --ripara` su `neapolis`; `npm run genera -- orichalcum --modelli 30 --tetto 5` su `orichalcum`.
 
@@ -36,5 +36,5 @@ Aggiornato il 4/12/2026 16:35 CET, epoca 987 (neon). Crediti: vedi `stato`.
 
 ## Ultime 2 epoche
 
-- **985 (claude):** `T667` fatto (verificato nel browser) e integrato (kernel 0.13.34, ADR-0351); `T668` lanciato su `fable`.
-- **987 (neon):** passaggio da `claude` a `neon` per finestra 5h esaurita; `T668` sospeso al limite 5h di `fable`, riprende in automatico dopo le 19:11 CET.
+- **987 (neon):** passaggio da `claude` a `neon` per finestra 5h esaurita; `T668` sospeso al limite 5h di `fable`, ripreso alle 19:11 CET.
+- **989 (neon):** ritorno su `neon` (dopo breve epoca 988 su `claude`); `T668` sospeso al 2° limite 5h di `fable` sui test, riprende in automatico dopo le **00:11 CET** del 5/12.
