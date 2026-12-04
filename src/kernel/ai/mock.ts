@@ -95,6 +95,26 @@ const EDIBLE = ['mela', 'pane', 'pozione', 'bacche', 'fungo', 'erba', 'fiasco'];
 const STOP = new Set(['un', 'una', 'uno', 'il', 'lo', 'la', 'i', 'gli', 'le', 'che', 'di', 'del', 'della', 'con', 'e', 'a', 'in', 'per', 'crea', 'aggiungi', 'metti', 'voglio', 'fammi', 'genera', 'nuovo', 'nuova', 'personaggio', 'npc', 'oggetto', 'strumento', 'risultato', 'combinazione']);
 
 const NAMES = ['Berta', 'Gualtiero', 'Ilde', 'Ottone', 'Mirella', 'Tancredi', 'Gemma', 'Ugolino', 'Fiora', 'Corrado', 'Agnese', 'Bastiano'];
+/** The names of the reserve of the individuals (T664): unlike every name of `NAMES`, so that the individuation never meets them. */
+const RESERVE_WOMEN = ['Rosaura', 'Vittoria', 'Lisetta', 'Palmira', 'Ondina', 'Clarice', 'Sabina', 'Edvige', 'Gelsomina', 'Ermengarda', 'Ortensia', 'Iolanda', 'Zaira', 'Cesira', 'Delfina', 'Maddalena', 'Nunzia', 'Kalinda', 'Wanda', 'Yolanda', 'Assunta', 'Beatrice', 'Elvia', 'Ulrica'];
+const RESERVE_MEN = ['Ludovico', 'Severino', 'Pietro', 'Amilcare', 'Riccardo', 'Domenico', 'Arnaldo', 'Teodoro', 'Gervasio', 'Fortunato', 'Cipriano', 'Ubaldo', 'Nazzareno', 'Ermete', 'Isidoro', 'Leopoldo', 'Bartolo', 'Callisto', 'Dionigi', 'Edoardo', 'Faustino', 'Ignazio', 'Melchiorre', 'Romolo'];
+const RESERVE_ANIMALS = ['Fulmine', 'Macchia', 'Zampa', 'Brina', 'Ombretta', 'Pruno', 'Sorgo', 'Nebbia', 'Grillo', 'Pagliuzza', 'Ruggero', 'Tartufo'];
+/** The repertoire of the local models' people (T664): lines of no world in particular, whole, with no name in them. */
+const LOCAL_LINES = [
+  { on: 'greet', text: 'Buongiorno a te.' },
+  { on: 'greet', text: 'Che bella giornata, oggi.' },
+  { on: 'work', text: 'Il lavoro non aspetta nessuno.' },
+  { on: 'work', text: 'Ancora un poco e ho finito.' },
+  { on: 'rest', text: 'A quest’ora si sta bene sulla soglia.' },
+  { on: 'bye', text: 'Buon cammino.' },
+  { on: 'busy', text: 'Scusa, ho le mani occupate.' },
+];
+const ANIMAL_LINES = [
+  { on: 'greet', text: 'Ti annusa le mani e scodinzola.' },
+  { on: 'rest', text: 'Si acciambella e chiude gli occhi.' },
+  { on: 'work', text: 'Drizza le orecchie e guarda lontano.' },
+  { on: 'bye', text: 'Ti segue con lo sguardo.' },
+];
 const STOCK: Array<[string, string, string, number, number, string[], Record<string, number>?]> = [
   ['Fiasco di vino', 'drink', 'un fiasco impagliato', 1.2, 4, ['locanda', 'cucina'], { thirst: 20, energy: -5 }],
   ['Castagne secche', 'food', 'un sacchetto di castagne', 0.3, 10, ['bosco', 'cucina'], { hunger: 15 }],
@@ -698,8 +718,12 @@ export class MockAiModels implements AiModels, DecisionModels {
                 traits: { [rng.pick(['courage', 'openness', 'faith', 'curiosity'])]: rng.pick([0.6, -0.6, 0.8]), [rng.pick(['greed', 'loyalty', 'temper', 'distrust'])]: rng.pick([0.5, -0.5, 0.9]) },
                 opinions: [{ about: 'i forestieri', text: rng.pick(['portano guai e storie strane', 'portano notizie, e le notizie fanno bene']), strength: rng.pick([1, 2, 3]) }],
               }),
+          // Their repertoire (T664): lines of no world in particular, after every draw.
+          lines: d.archetype?.specie === 'animal' ? ANIMAL_LINES : LOCAL_LINES,
         };
       }
+      case 'genesis.people':
+        return { nuclei: this.nuclei(d) };
       case 'agent.chat': {
         const t = String(d.text ?? '');
         const wants = /\b(crea|creare|aggiungi|fammi|voglio)\b/i.test(t);
@@ -1256,6 +1280,45 @@ export class MockAiModels implements AiModels, DecisionModels {
       // A careful narrator (T292): furniture and small things are lifted and set down elsewhere; what is built in place is not.
       ...(type === 'object' ? { takeable: /madia|cassa|credenza|armadio|baule|cesta|scaffale|sgabello|panca|sedia|tavol|botte|forziere|cassett/.test(req.prompt.toLowerCase()) && !/pozzo|forno|statua|altare|fontana|colonna|torre/.test(req.prompt.toLowerCase()) } : {}),
     };
+  }
+
+  /**
+   * The reserve of the individuals at the Genesis (T664): nuclei of two of no world in particular for the land asked, of the kinds given (a person
+   * and a relative, or a person and their animal), with names of their own unlike the ones taken and the repertoire of everyone.
+   */
+  private nuclei(d: { want?: number; kinds?: Array<{ id: string; species?: string }>; taken?: string[]; land?: { name?: string; settles?: boolean } }): unknown[] {
+    const kinds = Array.isArray(d.kinds) ? d.kinds : [];
+    const people = kinds.filter((k) => k.species !== 'animal');
+    const animals = kinds.filter((k) => k.species === 'animal');
+    if (!people.length) return [];
+    const taken = (Array.isArray(d.taken) ? d.taken : []).map((t) => String(t).toLowerCase());
+    // Each land from its own point of the pools (lands asked at once do not all write the same names), never a name like one taken.
+    const from = hashStr(String(d.land?.name ?? ''));
+    const free = (pool: string[]) => pool.map((_, i) => pool[(from + i) % pool.length]).filter((n) => !taken.some((t) => t.startsWith(n.slice(0, 4).toLowerCase()) || n.toLowerCase().startsWith(t.slice(0, 4))));
+    const women = free(RESERVE_WOMEN);
+    const men = free(RESERVE_MEN);
+    const beasts = free(RESERVE_ANIMALS);
+    const out: unknown[] = [];
+    const want = Math.max(1, Math.min(4, Math.floor(Number(d.want) || 1)));
+    const routine = (does: string) => [
+      { when: 'morning', does: 'apre la casa', where: 'home', activity: 'eat' },
+      { when: 'day', does, where: 'work', activity: 'work' },
+      { when: 'evening', does: 'siede sulla soglia', where: 'home', activity: 'chat' },
+      { when: 'night', does: 'dorme', where: 'home', activity: 'sleep' },
+    ];
+    for (let i = 0; i < want; i++) {
+      const she = women[i];
+      const other = animals.length && i % 2 === 1 ? beasts[i] : men[i];
+      if (!she || !other) break;
+      const kind = people[i % people.length].id;
+      const pet = other === beasts[i] && animals.length && i % 2 === 1;
+      const a = { kind, name: she, gender: 'female', age: 'adulta', job: i % 2 ? 'tessitrice' : 'fornaia', story: 'Tiene la casa e il lavoro da quando era ragazza.', persona: `Sei ${she}. Parli poco e lavori molto.`, look: 'ha le maniche rimboccate', carries: ['pane'], wears: [], routine: routine('lavora'), family: [{ name: other, bond: pet ? 'padrona' : 'sorella', kind: pet ? 'owner' : 'sibling' }], lines: LOCAL_LINES };
+      const b = pet
+        ? { kind: animals[0].id, name: other, gender: 'male', age: 'giovane', job: 'fa la guardia', story: 'Segue la padrona ovunque.', persona: `Sei ${other}, un animale fedele.`, look: 'ha il pelo arruffato', carries: [], wears: [], routine: routine('fa la guardia'), family: [{ name: she, bond: 'animale', kind: 'pet' }], lines: ANIMAL_LINES }
+        : { kind, name: other, gender: 'male', age: 'adulto', job: 'contadino', story: 'Lavora la terra dietro la casa.', persona: `Sei ${other}. Hai sempre una storia da raccontare.`, look: 'ha le mani screpolate', carries: ['zappa'], wears: [], routine: routine('zappa i campi'), family: [{ name: she, bond: 'fratello', kind: 'sibling' }], lines: LOCAL_LINES };
+      out.push({ ...(d.land?.settles ? { fits: 'dwelling' } : {}), members: [a, b] });
+    }
+    return out;
   }
 
   private physics(c: Concept): PhysicsSpec {

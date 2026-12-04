@@ -18,6 +18,7 @@ import {
   relationKind,
   TRAITS,
   traitsOf,
+  withReserve,
   type Gender,
   type Individual,
   type Opinion,
@@ -476,7 +477,7 @@ export function applyLifeEvent(people: People, e: LifeEvent): People {
       if (b) a.family.push({ name: b.name, bond: e.to === 'rival' ? 'rivale' : said(a, 'amico', 'amica'), kind: e.to === 'rival' ? 'rival' : 'friend' });
       break;
   }
-  return { people: all, expected: people.expected };
+  return { people: all, expected: people.expected, ...withReserve(people) };
 }
 
 /** The marks an event leaves on the calendar: the last child of a couple, the last bond of each of the two. */

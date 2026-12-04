@@ -1,6 +1,7 @@
-// The people talk (T327, ADR-0166): two who meet greet each other by their bond, or truly talk when the wanderer can hear
-// (`npc.dialogue`); a wanderer talks to one of them (`npc.reply`, the Actor from the sheet when it is on), and what is said becomes
-// mood, memories, bonds, things given, quests accepted. Part of `npc/`.
+// The people talk (T327, ADR-0166): two who meet greet each other with a line of their repertoire (T664), or truly talk when the wanderer can
+// hear (`npc.dialogue`); a wanderer talks to one of them (`npc.reply`, the Actor from the sheet when it is on), and what is said becomes
+// mood, memories, bonds, things given, quests accepted, and the words said are kept with the memories. Without the Council (T664, ADR-0348)
+// nobody calls it: an individual says a line of their own, whole, or makes a gesture. Part of `npc/`.
 
 import type { Id } from '../ecs';
 import type { Identity } from '../agents/content';
@@ -14,7 +15,8 @@ import type { NpcHost } from './host';
 import type { Mind, Relation } from './model';
 import type { People } from './people';
 import { handsOver, readPlots, secretsOf } from './plots';
-import { bondWith, greeting, memoriesFor, memorySummary } from './society';
+import { occasionOf, pickLine } from './reserve';
+import { bondWith, memoriesFor, memorySummary } from './society';
 import type { Speech } from './speech';
 import type { Stories } from './stories';
 
@@ -31,6 +33,28 @@ export class Talk {
   private talking = false;
 
   private lastTalk = -1e9;
+
+  /** How many times each wanderer talked to each individual in this session (T664): the line changes as one keeps talking. */
+  private talks = new Map<string, number>();
+
+  /**
+   * The line an individual says now without the Council (T664, § 8 point 7): one of their repertoire for the moment (asleep or in the evening at
+   * rest, at work at work, else a greeting; now and then a farewell), or one of the words they already said to this wanderer; undefined when
+   * they have nothing of their own.
+   */
+  lineOf(id: Id, identity: Pick<Identity, 'name' | 'repertoire'>, wanderer: string, turn: number): string | undefined {
+    const said = this.people.individualOf(identity.name)?.said;
+    const occasion = occasionOf(this.host.phase(), this.host.ecs.get(id, 'activity')?.kind, turn);
+    return pickLine({ name: identity.name, repertoire: identity.repertoire, said, wanderer, occasion, seed: this.host.config.seed, turn: turn + this.host.day() * 7 });
+  }
+
+  /** Two who meet greet each other (T664): each a line of their own; who has none, a gesture (nothing said). */
+  private greet(a: Id, b: Id, ia: Identity, ib: Identity): void {
+    const la = this.lineOf(a, ia, ib.name, 0);
+    const lb = this.lineOf(b, ib, ia.name, 0);
+    if (la) this.host.speak(a, la);
+    if (lb) this.speech.later(b, lb, this.host.time + 2.2);
+  }
 
   /** People who meet talk: by their relation, what they remember, the plots they are in. */
   meetings(people: Id[], pc: { x: number; y: number }): void {
@@ -50,16 +74,14 @@ export class Talk {
         if ((this.greeted.get(key) ?? -1e9) > this.host.time - (rel ? 90 : 240)) continue;
         const near = Math.hypot(pa.x - pc.x, pa.y - pc.y) < 10;
         // A real conversation (the Narrator) when the wanderer can hear it, at most one at a time.
-        if (near && !this.talking && this.host.time - this.lastTalk > stretch(40, this.host.coefficients().dialogues) && !this.host.generationHeld && !this.host.paused) {
+        if (near && !this.talking && this.host.time - this.lastTalk > stretch(40, this.host.coefficients().dialogues) && !this.host.generationHeld && !this.host.paused && !this.host.councilAbsent('npc.dialogue')) {
           this.greeted.set(key, this.host.time);
           void this.converse(a, b, ia, ib, rel);
           return;
         }
         if (!rel) continue;
         this.greeted.set(key, this.host.time);
-        const [la, lb] = greeting({ name: ia.name, job: ia.job ?? '' }, { name: ib.name }, rel, this.people.routineNow(ia)?.does ?? '');
-        this.host.speak(a, la);
-        this.speech.later(b, lb, this.host.time + 2.2);
+        this.greet(a, b, ia, ib);
       }
   }
 
@@ -87,11 +109,7 @@ export class Talk {
       if (r.memoryB) this.people.rememberAbout(ib.name, r.memoryB, ia.name, 1);
       this.host.council.say(by.agent, 'info', `${ia.name} e ${ib.name}: ${r.lines.map((l) => `«${l.say}»`).join(' ')}`, undefined, 'npc.dialogue');
     } catch {
-      if (rel) {
-        const [la, lb] = greeting({ name: ia.name, job: ia.job ?? '' }, { name: ib.name }, rel, this.people.routineNow(ia)?.does ?? '');
-        this.host.speak(a, la);
-        this.speech.later(b, lb, this.host.time + 2.2);
-      }
+      if (rel) this.greet(a, b, ia, ib);
     } finally {
       this.talking = false;
     }
@@ -109,6 +127,18 @@ export class Talk {
     let mind: Mind = this.host.ecs.get(id, 'mind');
     if (!mind) mind = this.host.ecs.set(id, 'mind', { mode: 'wander', mood: 'tranquillo', history: [] });
     mind.history ??= [];
+    const name0 = identity?.name ?? m.name;
+    const turnKey = `${name0}|${me.id}`;
+    const turn = this.talks.get(turnKey) ?? 0;
+    this.talks.set(turnKey, turn + 1);
+    // Without the Council (T664, ADR-0348): no call; a line of their own, whole, or a gesture. Nothing is remembered: nothing new was said.
+    if (this.host.councilAbsent('npc.reply', me.id)) {
+      const line = this.lineOf(id, { name: name0, repertoire: identity?.repertoire }, me.id, turn);
+      if (line) this.host.speak(id, line);
+      return { say: line ?? `(${name0} ti fa un cenno.)`, action: 'none', mood: mind.mood };
+    }
+    // The words they said to this wanderer before (T664), kept with the memories: a new session opens with them.
+    if (!mind.history.some((t) => (t.con ?? SOLO) === me.id)) for (const l of this.people.individualOf(name0)?.said?.filter((x) => x.wanderer === me.id) ?? []) mind.history.push({ who: 'npc', text: l.text, con: me.id });
     const inv: Inventory | undefined = this.host.ecs.get(id, 'inventory');
     const carrying = inv ? inv.slots.filter(Boolean).map((s) => this.host.itemInfo(s!.item).name) : [];
     const name = identity?.name ?? m.name;
@@ -137,6 +167,7 @@ export class Talk {
       return { say: `(${name} ti guarda in silenzio — ${(e as Error).message})`, action: 'none', mood: mind.mood };
     }
     mind.history.push({ who: 'player', text, con: me.id }, { who: 'npc', text: reply.say, con: me.id });
+    this.people.rememberSaid(name, me.id, reply.say);
     if (mind.history.length > 16) mind.history.splice(0, mind.history.length - 16);
     mind.mood = reply.mood;
     if (reply.action === 'follow' || reply.action === 'stay' || reply.action === 'wander') mind.mode = reply.action;

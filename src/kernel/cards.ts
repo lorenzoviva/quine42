@@ -43,7 +43,7 @@ export interface CardStamp {
  * of a task not here (a chat, a guard, a review, a session of the Council) makes no card: its dollars are the world's, not a card's.
  */
 export const CARD_MAKERS: Readonly<Record<string, readonly string[]>> = {
-  'genesis.cast': ['genesis.atlas', 'genesis.distributions', 'genesis.names', 'genesis.interiors', 'genesis.bible', 'genesis.cast', 'genesis.physics', 'genesis.review', 'genesis.style', 'genesis.terrain', 'genesis.cover', 'genesis.massing', 'genesis.under'],
+  'genesis.cast': ['genesis.atlas', 'genesis.distributions', 'genesis.names', 'genesis.interiors', 'genesis.people', 'genesis.bible', 'genesis.cast', 'genesis.physics', 'genesis.review', 'genesis.style', 'genesis.terrain', 'genesis.cover', 'genesis.massing', 'genesis.under'],
   'genesis.layouts': ['genesis.layouts', 'genesis.strata'],
   'cartographer.environment': ['cartographer.environment'],
   'chunk.plan': ['chunk.plan'],

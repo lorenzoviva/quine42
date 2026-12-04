@@ -122,7 +122,7 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Inglese**: `reserve`, `NameEntry`, `readNames`, `namesErrors`, `namePlace`, `drawName`, `NAMES_FILE`, `NAME_KINDS`, `unnamed`
 - **Definizione**: i nomi propri interi che il Cartografo scrive in anticipo (alla Genesi, poi l'arricchimento), ognuno di un genere (luogo `place`, complesso `complex`, insegna `shop`, acqua `water`, isola `island`), di una regione o delle terre comuni e di ciò a cui sta bene; il kernel li dà ai luoghi che compone, uno per luogo e mai due volte, e segna dove sono andati. Finita la riserva il luogo si chiama come la regione o l'ambiente, e prende il suo nome quando la riserva ne ha uno (T662, ADR-0346).
 - **Dove vive**: `src/kernel/names.ts`, `world/names.json` dell'universo, `Kernel.nameComposed`, `Kernel.nameLate`, `Kernel.drawGenesisNames`
-- **Da non usare**: «riserva» da sola (è anche del file di spesa, e degli individui con L4), «elenco dei nomi», «nomi generati»
+- **Da non usare**: «riserva» da sola (è anche del file di spesa, e degli individui: la riserva degli individui), «elenco dei nomi», «nomi generati»
 - **Fermo**: `world/names.json` e i suoi campi (`names`, `name`, `kind`, `region`, `fits`, `description`, `at`); `unnamed` nel piano, `water` nel luogo, `sign` in un oggetto del piano.
 
 ### Insegna
@@ -1950,6 +1950,34 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Dove vive**: `src/kernel/npc/society.ts`, `src/kernel/npc/people.ts`, `world/people.json`
 - **Da non usare**: `npc` (per l'individuo), `persona` (idem: è il valore di `specie`), `person`, `Person`, `DialoguePerson`, `addPerson`, `updatePerson`, `personOf`, `personFacts`, `personByName`, `personNode`, `noPerson`
 - **Fermo**: `world/people.json`, `persone`, il valore `persona` di `specie`, `npc.reply`, `npc.dialogue`, `npc.sheet`, `persona` nel manifest, `identity` e `mind` dei componenti.
+
+### Riserva degli individui
+- **Inglese**: `reserve`, `Nucleus`, `readReserve`, `reserveErrors`, `drawNucleus`, `settleNucleus`, `unsettleNucleus`, `nucleiWanted`, `drawNuclei`, `drawGenesisPeople`, `peopleComposed`, `PEOPLE_TASK`
+- **Definizione**: gli individui interi che il Narratore scrive in anticipo (alla Genesi, poi l'arricchimento), a **nuclei** di due-quattro persone legate fra loro (una famiglia, una bottega) per una regione o le terre comuni e ciò a cui stanno bene, senza un posto; il kernel ne posa uno, una volta, in un luogo abitato che compone, e i suoi individui passano al registro con l'origine del loro personaggio. Un nucleo scritto per un altro mondo, o di un tipo che il mondo non ha, non si posa mai. Finita la riserva non nasce nessuno (T664, ADR-0348).
+- **Dove vive**: `src/kernel/npc/reserve.ts`, `src/kernel/npc/society.ts`, `world/people.json → reserve`, `src/kernel/agents/content.ts` (`genesis.people`), `Kernel.peopleComposed`
+- **Da non usare**: «riserva» da sola (è anche dei nomi), «famiglia» per il nucleo (un nucleo può essere una bottega), «NPC pregenerati»
+- **Fermo**: `reserve` in `world/people.json` e i campi di un nucleo (`region`, `fits`, `world`, `members`); `individual` in un oggetto del piano.
+
+### Repertorio
+- **Inglese**: `repertoire`, `RepertoireLine`, `OCCASIONS` (`greet`, `work`, `rest`, `bye`, `busy`), `pickLine`, `occasionOf`, `lines` (nello schema del Narratore)
+- **Definizione**: le righe corte di un individuo, sue, per occasione (il saluto, il lavoro, il riposo, il congedo, quando ha da fare), scritte dal Narratore con lui; il kernel ne dice una intera, mai cambiata e senza nomi inseriti: quando due legati si incontrano, e a «Parla» senza il Concilio. Al posto dei saluti scritti nel kernel (`greeting`, tolti) (T664, ADR-0348).
+- **Dove vive**: `src/kernel/npc/reserve.ts`, `src/kernel/npc/talk.ts`, `world/people.json`
+- **Da non usare**: «frasi fatte», «battute del kernel», «saluti»
+- **Fermo**: `repertoire` di un individuo, le righe `{ on, text }` e i valori di `on`.
+
+### Parole già dette
+- **Inglese**: `said`, `SaidLine`, `rememberSaid`, `addSaid`
+- **Definizione**: le ultime battute che un individuo ha detto a un viandante col Concilio, tenute nel registro coi ricordi (le ultime otto) invece di perdersi con la sessione: aprono la conversazione dopo, e senza il Concilio «Parla» può ridirne una (T664, ADR-0348).
+- **Dove vive**: `src/kernel/npc/people.ts`, `src/kernel/npc/talk.ts`, `world/people.json`
+- **Da non usare**: «cronologia» (è `mind.history`, della sessione), «ricordi» (sono `memories`)
+- **Fermo**: `said` di un individuo e i campi `wanderer`, `text`, `day`.
+
+### Il Concilio non c'è
+- **Inglese**: `councilAbsent`
+- **Definizione**: per un compito, la chiamata non arriverebbe a nessun modello di questo mondo: i modelli locali fuori dal loro mondo, o una chiamata che va ai locali (sola lettura, manopola del compito a zero, chi paga senza crediti) in un mondo che non è il loro. Allora non nasce nessuno, gli individui non dialogano e «Parla» dà una riga del repertorio. Nel mondo dei modelli locali (il seme) loro sono il Concilio (T664, ADR-0348; il predicato unico di tutto ciò che si spegne è di L6).
+- **Dove vive**: `src/kernel/kernel.ts`, `src/kernel/npc/host.ts`
+- **Da non usare**: «offline» per dire questo (offline è solo uno dei casi), «modalità locale»
+- **Fermo**: nessuno.
 
 ### Facciata delle persone
 - **Inglese**: `Npc`, `NpcHost`, `npcHost`, `NpcPlace`, `NpcWanderer`

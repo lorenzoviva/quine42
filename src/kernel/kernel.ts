@@ -44,7 +44,7 @@ import { ATLAS_FILE, defaultAtlas, direction, directionsFrom, directionWord, isl
 import { defaultCodes, STAMP_SHAPES } from './stamps';
 import { repairProgram, writtenCodes, type MjNode } from './mj';
 import { upgradeFromSeed, type PastCommit, type UniverseBackend } from './universes';
-import { dayPhase, declaredFor, housePhases, masterPlot, plotText, PLOTS_FILE, readPeople, readPlots, VENTURES_FILE, writePlots, type DeclaredPlace, type Individual, type JobProgram, type Mind, type Plot, type Species, type Venture } from './npc/model';
+import { dayPhase, declaredFor, drawNucleus, nucleiWanted, reserveErrors, housePhases, masterPlot, plotText, PLOTS_FILE, readPeople, readPlots, reserveHas, settleNucleus, unsettleNucleus, VENTURES_FILE, writePlots, type DeclaredPlace, type Individual, type JobProgram, type Mind, type Nucleus, type Plot, type Species, type Venture } from './npc/model';
 import { Npc, type NpcHost } from './npc';
 import { buildGraph, GRAPH_FILE, graphHash, mergeChunks, chunksOf, readGraph, slug as nodeSlug, type GraphChunk, type WorldGraph } from './graph';
 import { situation as buildSituation, type PlayerSpot, type Situation } from './situation';
@@ -98,7 +98,7 @@ import { councilSession, inventRune, judgeAction, judgeCraft, judgeDeath, nameSp
 import { canonWithRune, MAX_MAGIC_RUNES, validateNewRune } from './magic';
 import { cleanPanel, designMechanic } from './agents/mechanics';
 import { BENCH, cleanCases, runCase, textKey, type BenchEntry, type BenchRun, type BenchScene, type BenchShown } from './bench';
-import { assemblePack, defineItems, itemPack, type Identity, type Pack } from './agents/content';
+import { assemblePack, defineItems, drawNuclei, itemPack, PEOPLE_TASK, type Identity, type Pack } from './agents/content';
 import { markedPacks, useWords, usesOf, type DeclaredUse, type UseWorld } from './itemuse';
 import { addItem, CARRY_CAPACITY, countItem, HOTBAR, emptied, equippedItem, isWorn, moveSlot, newInventory, putSlot, readInventory, removeItem, takeFromSlot, takeOff, thingOf, totalWeight, type Inventory, type Slot } from './inventory';
 import { keepWornMarks, wornItems, wornZoneOf, ZONE_WORDS, type WornZone } from './wearing';
@@ -2874,7 +2874,7 @@ export class Kernel {
       // The structures of the world it asks again wear them with a seed of their own; a new concept counts in the hour (T495).
       await this.finishPlan(ch, plan, true);
       // Composed by the kernel where the Cartographer did not answer (T660): its names from the reserve (T662).
-      if (plan.unnamed) plan = this.nameComposed(ch, plan, true);
+      if (plan.unnamed) plan = this.peopleComposed(ch, this.nameComposed(ch, plan, true), true);
       this.cardChunk(ch, plan, ch.chi);
     } finally {
       end();
@@ -2931,6 +2931,26 @@ export class Kernel {
   }
 
   /**
+   * Whether the Council is not there for a task (T664, ADR-0348): the call would reach no model of this world. The local models over a world that
+   * is not theirs (T433), or a call that goes to the local ones (a universe read only, who pays without credits, the master's knob of the task
+   * at zero) in a world that is not theirs; in their own world (the seed's) the local models are its Council. Then no new individual is made
+   * (`npc.individuate`), «Parla» gives a line of the repertoire (`npc.reply`), two who meet do not call the Narrator (`npc.dialogue`). A mirror
+   * never: its server decides. The part a knob above zero rations stays as it was (L6 brings it here).
+   */
+  councilAbsent(task: string, chi?: string): boolean {
+    if (this.mirror) return false;
+    if (this.localModelsAbroad()) return true;
+    const c = this.council;
+    const who = chi ?? c.payer?.(task) ?? COMUNE;
+    const knob = knobOfTask(task);
+    const local = c.readOnly?.() !== undefined || (!!knob && this.coefficients()[knob] <= 0) || (!!c.hasCredits && !c.hasCredits(who));
+    if (!local) return false;
+    const said = readBible(this.files)?.title;
+    const title = typeof said === 'string' ? said.trim() : '';
+    return !!title && title !== c.localAiModels.world;
+  }
+
+  /**
    * Whether the master's knob keeps this new place from the Cartographer (T247): the share it lets through, always in the same order
    * (`Rationing`); the rest the kernel composes (T660). Asked once a place, where the plan would be asked.
    */
@@ -2948,8 +2968,11 @@ export class Kernel {
     ch.far = false;
     const plan = await this.composedPlan(ch, true);
     if (!this.alive(ch)) {
-      // Not saved: the names it took go back to the reserve (T662).
-      if (plan) this.releaseNames(plan);
+      // Not saved: the names it took go back to the reserve (T662), and the people it took (T664).
+      if (plan) {
+        this.releaseNames(plan);
+        this.releasePeople(plan);
+      }
       return;
     }
     if (!plan) {
@@ -2974,7 +2997,7 @@ export class Kernel {
     if (!plan) return undefined;
     await this.finishPlan(ch, plan, false, keep);
     if (plan.structures?.some((s) => s.complex !== undefined)) plan.structures = plan.structures.filter((s) => s.complex !== undefined);
-    return this.nameComposed(ch, plan, keep);
+    return this.peopleComposed(ch, this.nameComposed(ch, plan, keep), keep);
   }
 
   /** The reserve of the names of the world (T662, ADR-0346): `world/names.json`, read without trusting it, once for every set of files. */
@@ -3060,6 +3083,69 @@ export class Kernel {
     this.files = { ...this.files, [NAMES_FILE]: text };
   }
 
+  /** The roles of a building people live or work in (T664): a place whose largest structure is one of them is inhabited. */
+  static readonly PEOPLED_ROLES: ReadonlySet<string> = new Set(['dwelling', 'shop', 'craft', 'inn', 'farm', 'harbour']);
+
+  /** The kinds of inhabitant of the world (T664): the modules with a persona. */
+  private inhabitantKinds(): Set<string> {
+    return new Set([...this.modules.values()].filter((m) => !!m.manifest.persona).map((m) => m.manifest.id));
+  }
+
+  /** The title of the world's bible (T664): the world a nucleus of the reserve must be written for. */
+  private worldTitle(): string | undefined {
+    const t = readBible(this.files)?.title;
+    return typeof t === 'string' && t.trim() ? t.trim() : undefined;
+  }
+
+  /**
+   * The people of a place the kernel composed (T664, ADR-0348; docs/design/mondo-dalla-libreria.md § 8): an inhabited place (its environment a
+   * settlement, or the structure of its largest lot one that people live or work in) takes a nucleus of the reserve of its land (its region's
+   * when its environment is the region's, else the commons'), one that fits its environment or its structures first, by the place's seed
+   * (`drawNucleus`); a nucleus not of this world is never taken (`foreignNucleus`). Its individuals are characters of the plan marked with their
+   * names; with `keep` they leave the reserve for the registry with their origins (`settleNucleus`): once, in one place. No nucleus for it:
+   * nobody is born there (its houses stay shut until the library writes who lives in them). A mirror never: its server composes.
+   */
+  private peopleComposed(ch: Pick<Chunk, 'cx' | 'cy' | 'key'>, plan: ChunkPlan, keep: boolean): ChunkPlan {
+    if (this.mirror) return plan;
+    const people = readPeople(this.files);
+    if (!people.reserve?.length) return plan;
+    const roles = (plan.structures ?? []).map((st) => this.reusable().find((r) => r.concept === st.concept)?.role).filter((r): r is NonNullable<typeof r> => !!r);
+    if (!settles(this.content.layouts[plan.layout]) && !roles.some((r) => Kernel.PEOPLED_ROLES.has(r))) return plan;
+    const found = ch.cx === 0 && ch.cy === 0 ? undefined : regionAt(this.atlasNow(), ch.cx, ch.cy);
+    const region = found && found.environment === plan.layout && !found.master && found.island === undefined ? found : undefined;
+    const index = drawNucleus(people.reserve, { ...(region ? { region: region.id } : {}), fits: [plan.layout, ...roles], seed: this.config.seed, cx: ch.cx, cy: ch.cy, world: this.worldTitle(), kinds: this.inhabitantKinds(), taken: people.people.map((p) => p.name) });
+    if (index === undefined) return plan;
+    const nucleus = people.reserve[index];
+    const objects = [...plan.objects];
+    const origins = nucleus.members.map((m) => {
+      objects.push({ module: m.kind, where: 'outside', individual: m.name });
+      return `${ch.key}#o${objects.length - 1}`;
+    });
+    const next: ChunkPlan = { ...plan, objects };
+    if (!keep) return next;
+    this.writePeople(settleNucleus(people, index, origins, plan.place.name, (k) => this.npc.speciesOf(k)));
+    this.peopleHeld.set(next, { nucleus, origins });
+    this.council.say('kernel', 'info', `luogo ${ch.key}: ${nucleus.members.map((m) => `${m.name}, ${m.job}`).join('; ')}, dalla riserva degli individui`, 'narrator', 'npc.individuate');
+    return next;
+  }
+  /** The nucleus a composed plan took from the reserve, until it is saved or dropped (T664). */
+  private peopleHeld = new WeakMap<ChunkPlan, { nucleus: Nucleus; origins: string[] }>();
+
+  /** A composed plan that is not saved (T664): the people it took go back to the reserve, as they were. */
+  private releasePeople(plan: ChunkPlan): void {
+    const held = this.peopleHeld.get(plan);
+    if (!held || this.mirror) return;
+    this.peopleHeld.delete(plan);
+    this.writePeople(unsettleNucleus(readPeople(this.files), held.nucleus, held.origins));
+  }
+
+  /** The registry written by the kernel (T664): in the universe with the world's other files, committed with the next commit. */
+  private writePeople(next: ReturnType<typeof readPeople>): void {
+    const text = JSON.stringify(next, null, 2) + '\n';
+    this.repo.write('world/people.json', text);
+    this.files = { ...this.files, 'world/people.json': text };
+  }
+
   /** The names taken from the reserve, marked where they went (T662): written in the universe with the world's other files, never given again. */
   private keepNames(taken: ReadonlyArray<{ name: string; at: string }>): void {
     if (this.mirror) return;
@@ -3135,6 +3221,8 @@ export class Kernel {
       fragments: this.manyPlayers() ? this.fragments.filter((f) => !carpetLine(f.line) && !lex(f.line).some((t) => BINDINGS.has(t))) : this.fragments,
       laid: (layout) => this.laidFor(ch, layout),
       ...this.placeWeights(ch, region),
+      // Outside the regions a settlement needs people of the reserve (T664): without, countryside.
+      ...(region ? {} : { peopled: reserveHas(readPeople(this.files).reserve, undefined, this.worldTitle(), this.inhabitantKinds()) }),
     });
     if (!raw) return undefined;
     const verdict = this.validator.validatePlan(raw, new Set(environments.map((l) => l.id)), placeable, rides);
@@ -4397,6 +4485,99 @@ export class Kernel {
     this.applyFiles({ ...this.repo.working });
     const count = (k: string) => kept.filter((n) => n.kind === k).length;
     this.council.say('cartographer', 'propone', `riserva dei nomi: ${count('place')} luoghi, ${count('complex')} complessi, ${count('shop')} insegne, ${count('water')} acque${count('island') ? `, ${count('island')} isole` : ''}`, undefined, NAMES_TASK);
+  }
+
+  /**
+   * Genesis (T664, ADR-0348; docs/design/mondo-dalla-libreria.md § 8): the Narrator writes the reserve of the individuals (`drawNuclei`), nuclei of
+   * two to four people bound to each other with their repertoire, for every region of the atlas (a settled one a few, `nucleiWanted`) and for the
+   * commons, of the kinds of inhabitant the world has now. Each nucleus passes the checks of the reserve (`reserveErrors`: of a kind of the world,
+   * bound together, names like none written, a repertoire, inside the fourth wall); what does not goes back once with the reasons, and what holds
+   * of both answers is kept, up to what the land asks. The reserve is the world's, written whole: a reserve of before goes. Only with the Council
+   * (never the local models over a world not theirs: nobody is born of them). The nuclei written.
+   */
+  async drawGenesisPeople(chi: string = COMUNE): Promise<number> {
+    if (this.mirror || this.readOnly() !== undefined) return 0;
+    if (this.councilAbsent(PEOPLE_TASK, chi)) {
+      this.council.say('kernel', 'info', 'riserva degli individui: il Concilio non c’è, nessuno nasce', 'narrator', PEOPLE_TASK);
+      return 0;
+    }
+    const said = readBible(this.repo.working)?.title;
+    const world = typeof said === 'string' && said.trim() ? said.trim() : undefined;
+    const kinds = [...this.modules.values()]
+      .map((m) => m.manifest)
+      .filter((m) => m.kind === 'entity' && !!m.persona)
+      .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+      .map((m) => ({ id: m.id, name: m.name, description: m.description ?? '', species: this.npc.speciesOf(m.id) ?? 'person' }));
+    if (!world || !kinds.some((k) => k.species === 'person')) {
+      this.council.say('kernel', 'info', 'riserva degli individui: il mondo non ha ancora tipi di abitante', 'narrator', PEOPLE_TASK);
+      return 0;
+    }
+    const atlas = this.atlasNow();
+    const regions = atlas.regions.filter((r) => !r.master && r.island === undefined);
+    const regional = new Set(regions.map((r) => r.environment));
+    const free = Object.entries(this.content.layouts).filter(([id]) => !regional.has(id));
+    const lands: Array<{ region?: string; name: string; description: string; environment?: string; settles: boolean; want: number }> = [
+      ...regions.map((r) => {
+        const settled = settles(this.content.layouts[r.environment]);
+        return { region: r.id, name: r.name, description: r.description ?? '', environment: r.environment, settles: settled, want: nucleiWanted(settled, r.radius) };
+      }),
+      { name: 'le terre comuni', description: `fuori dalle regioni: ${free.map(([, l]) => l.name).join(', ')}`, settles: free.some(([, l]) => settles(l)), want: 2 },
+    ];
+    const people = readPeople(this.repo.working);
+    const written = [
+      ...people.people.map((p) => p.name),
+      ...atlas.regions.map((r) => r.name),
+      ...(this.config.nature.planets ?? []).map((p) => p.name ?? '').filter(Boolean),
+      ...this.nameReserve().map((n) => n.name),
+    ];
+    const words = wordsOf(this.repo.working);
+    const lang = languageOf(this.repo.working);
+    const fits = [...new Set<string>([...ROLES, ...Object.keys(this.content.layouts)])];
+    const ctx = { world, kinds: new Map(kinds.map((k) => [k.id, k.species])), regions: new Set(regions.map((r) => r.id)), fits: new Set(fits), meta: (t: string) => metaBreak(t, words, lang) };
+    const common = [...this.content.items.values()].map((d) => d.name);
+    const kept: Nucleus[] = [];
+    const names = () => [...written, ...kept.flatMap((n) => n.members.map((m) => m.name))];
+    let stopped = false;
+    const ask = async (land: (typeof lands)[number], want: number, feedback = ''): Promise<unknown[] | undefined> => {
+      try {
+        return await drawNuclei(this.council, { land, kinds, fits, common, taken: names(), want, feedback });
+      } catch (e) {
+        this.council.say('narrator', 'errore', `riserva degli individui (${land.name}): ${(e as Error).message}`, undefined, PEOPLE_TASK);
+        if (e instanceof BudgetError) stopped = true;
+        return undefined;
+      }
+    };
+    // The first answers four at a time; each is checked in the order of the lands, against what the lands before it kept.
+    const first: Array<unknown[] | undefined> = new Array(lands.length);
+    for (let i = 0; i < lands.length && !stopped; i += 4) {
+      const batch = lands.slice(i, i + 4);
+      const answers = await Promise.all(batch.map((land) => ask(land, land.want)));
+      answers.forEach((a, j) => (first[i + j] = a));
+    }
+    for (const [i, land] of lands.entries()) {
+      let answer = first[i];
+      let got = 0;
+      for (let attempt = 0; attempt < 2 && answer; attempt++) {
+        const { kept: held, errors } = reserveErrors(answer.map((n) => (n && typeof n === 'object' && land.region ? { ...(n as object), region: land.region } : n)), { ...ctx, taken: names() });
+        const take = held.slice(0, land.want - got);
+        kept.push(...take);
+        got += take.length;
+        if (!errors.length || got >= land.want || stopped) break;
+        const feedback = errors.slice(0, 8).join('; ');
+        this.council.say('kernel', 'scarta', `riserva degli individui (${land.name}): ${feedback}`, 'narrator', PEOPLE_TASK);
+        answer = attempt === 0 ? await ask(land, land.want - got, feedback) : undefined;
+      }
+    }
+    if (!kept.length) {
+      this.council.say('narrator', 'errore', 'riserva degli individui: nessun nucleo regge, nei luoghi nuovi non nasce nessuno', undefined, PEOPLE_TASK);
+      return 0;
+    }
+    const { reserve: _, ...rest } = people;
+    this.repo.write('world/people.json', JSON.stringify({ ...rest, reserve: kept }, null, 2) + '\n');
+    this.applyFiles({ ...this.repo.working });
+    const count = kept.reduce((n, k) => n + k.members.length, 0);
+    this.council.say('narrator', 'propone', `riserva degli individui: ${kept.length} nuclei, ${count} persone (${kept.slice(0, 4).map((k) => k.members.map((m) => m.name).join(' e ')).join('; ')}${kept.length > 4 ? '…' : ''})`, undefined, PEOPLE_TASK);
+    return kept.length;
   }
 
   /** The roles of a building the world uses (T663): those its distributions and its commons weigh above zero, and those its structures say. */
@@ -11864,6 +12045,12 @@ export class Kernel {
         this.pickUpEntity(id);
         return;
       case 'parla':
+        // Without the Council (T664, ADR-0348) there is no conversation to open: a line of their own, whole, or a gesture.
+        if (m?.persona && this.councilAbsent('npc.reply', this.wanderer().id)) {
+          const r = await this.npc.talk(id, '');
+          this.bus.emit('ui:dialog', { speaker: this.nameOf(id), text: r.say });
+          return;
+        }
         await this.npc.ensureIdentity(id);
         this.bus.emit('ui:chat', { id, name: this.nameOf(id) });
         return;
@@ -15884,6 +16071,7 @@ export class Kernel {
       get localModelsAbroad() {
         return k.localModelsAbroad();
       },
+      councilAbsent: (task, chi) => k.councilAbsent(task, chi),
       day: () => k.day(),
       phase: () => dayPhase(k.time, k.daySeconds()),
       get modules() {
@@ -16818,6 +17006,9 @@ export class Kernel {
         }
       };
       await Promise.all([worker(), worker()]);
+      // The reserve of the individuals (T664, ADR-0348): the Narrator writes who lives in the world, now that its kinds of inhabitant exist.
+      onProgress?.('Il Narratore scrive chi vive nel mondo');
+      await this.drawGenesisPeople(COMUNE);
       // The massing of the universe's quarters (T594, M4): the Architect's, beside the seed's of its setting.
       onProgress?.('L’Architetto disegna la massa dei quartieri');
       await this.genesisMassing();

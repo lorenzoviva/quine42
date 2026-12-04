@@ -18,6 +18,7 @@ import { dressInventory } from '../wearing';
 import type { NpcHost, NpcWanderer } from './host';
 import { outfitOf, type Garment, type Outfit } from './outfits';
 import { PLOTS_FILE, readPlots, reviewPlot, writePlots, type Plot } from './plots';
+import { addSaid } from './reserve';
 import { addChronicle, addIndividual, alive, applyRenames, type DeclaredPlace, bondWith, defaultRoutine, freshName, guessGender, opinionLines, readPeople, remember, repairSociety, sheetFingerprint, similarNames, societySummary, traitWords, type DayPhase, type Individual, type People as Registry, type Species } from './society';
 
 export class People {
@@ -59,17 +60,19 @@ export class People {
     const people = readPeople(this.host.files());
     const known = origin ? people.people.find((p) => p.origin === origin && p.kind === modId) : undefined;
     let identity: Identity;
-    if (!known && this.host.localModelsAbroad) {
-      // The local models over a world that is not theirs (T433): a newcomer would be one of Valmora's trades, saved as the Narrator's. The
-      // character stays its archetype (the name of its module, no call), and nothing is written: the Narrator of the world makes them later.
+    if (!known && this.host.councilAbsent('npc.individuate')) {
+      // Without the Council (T664, ADR-0348; the local models over a world that is not theirs, T433: a newcomer would be one of Valmora's trades,
+      // saved as the Narrator's): the character stays its archetype (the name of its module, no call), and nothing is written. Nobody is born
+      // offline: the Narrator of the world makes them later, or the reserve brings them to the places the kernel composes.
       identity = { name: m.name, persona: m.persona, look: '', carrying: [], wearing: [], routine: defaultRoutine('') };
     } else if (known) {
-      identity = { name: known.name, persona: known.persona ?? m.persona, look: known.look ?? '', carrying: known.carries ?? [], wearing: known.wears ?? [], job: known.job, gender: known.gender, age: known.age, family: known.family, routine: known.routine, story: known.story, ...(known.traits ? { traits: known.traits } : {}), ...(known.opinions ? { opinions: known.opinions } : {}), ...(known.livesWith ? { livesWith: known.livesWith } : {}) };
+      identity = { name: known.name, persona: known.persona ?? m.persona, look: known.look ?? '', carrying: known.carries ?? [], wearing: known.wears ?? [], job: known.job, gender: known.gender, age: known.age, family: known.family, routine: known.routine, story: known.story, ...(known.traits ? { traits: known.traits } : {}), ...(known.opinions ? { opinions: known.opinions } : {}), ...(known.livesWith ? { livesWith: known.livesWith } : {}), ...(known.repertoire ? { repertoire: known.repertoire } : {}) };
     } else {
       const specie = this.speciesOf(modId!) ?? 'person';
       // Names already taken (people met, people around): a newcomer's name is unlike all of them,
       // unless they are someone named and awaited.
-      const taken = () => [...readPeople(this.host.files()).people.map((p) => p.name), ...this.host.ecs.query('identity').map((e) => this.host.ecs.get(e, 'identity').name as string)];
+      // The reserve's too (T664): an individual written ahead keeps their name, whoever comes first.
+      const taken = () => { const r = readPeople(this.host.files()); return [...r.people.map((p) => p.name), ...(r.reserve ?? []).flatMap((n) => n.members.map((m) => m.name)), ...this.host.ecs.query('identity').map((e) => this.host.ecs.get(e, 'identity').name as string)]; };
       const awaited = (n: string) => readPeople(this.host.files()).expected.some((a) => a.name.toLowerCase() === n.toLowerCase());
       const alike = (n: string) => (awaited(n) && !taken().includes(n) ? [] : taken().filter((t) => similarNames(t, n)));
       try {
@@ -103,7 +106,8 @@ export class People {
     // defines in one call for both lists (the same call that defined what they carried before).
     const byName = (n: string) => this.host.content.byName(n);
     const unknown = [...new Set([...identity.carrying, ...identity.wearing].filter((n) => !byName(n)))];
-    const introduced = unknown.length ? await this.host.introduceItems(unknown, `portati da ${identity.name}`) : [];
+    // Without the Council (T664) nothing new is defined: what the world does not have yet stays in their words only.
+    const introduced = unknown.length && !this.host.councilAbsent('content.define') ? await this.host.introduceItems(unknown, `portati da ${identity.name}`) : [];
     const defs = [...identity.carrying.map(byName).filter((d): d is ItemDef => !!d), ...introduced.filter((d) => !identity.wearing.some((n) => byName(n)?.id === d.id))];
     let inv: Inventory | undefined = this.host.ecs.get(id, 'inventory');
     if (!inv) inv = this.host.ecs.set(id, 'inventory', newInventory(10));
@@ -116,6 +120,7 @@ export class People {
         ...(identity.wearing.length ? { wears: identity.wearing } : {}),
         ...(identity.traits ? { traits: identity.traits } : {}),
         ...(identity.opinions?.length ? { opinions: identity.opinions } : {}),
+        ...(identity.repertoire?.length ? { repertoire: identity.repertoire } : {}),
       };
       // The kernel makes the society coherent: the other side of each relation, what this species can be.
       const next = addIndividual(readPeople(this.host.files()), individual, (t) => this.speciesOf(t));
@@ -353,6 +358,16 @@ export class People {
   rememberAbout(name: string, testo: string, con?: string, peso = 1, viandante?: string): void {
     if (!testo.trim()) return;
     this.updateIndividual(name, (p) => (p.memories = remember(p.memories, { when: this.when(), text: testo.slice(0, 200), ...(con ? { with: con } : {}), ...(viandante ? { wanderer: viandante } : {}), weight: Math.max(1, Math.min(3, peso)) })));
+  }
+
+  /**
+   * A line an individual said to a wanderer (T664, § 8 point 6): kept with the memories, the last few, so the words said do not go with the
+   * session; «Parla» without the Council may say one of them again, and with the Council they open the next talk. Nothing for someone the
+   * registry does not know.
+   */
+  rememberSaid(name: string, wanderer: string, text: string): void {
+    if (!text.trim() || !this.individualOf(name)) return;
+    this.updateIndividual(name, (p) => (p.said = addSaid(p.said, { wanderer, text, day: this.host.day() })));
   }
 
   /**
