@@ -145,13 +145,6 @@ export const MOCK_FIELD_PROGRAM = `<sequence values="BCRGW" ground="C" symmetry=
   <all in="B W" out="W *"/>
   <prl><rule in="R" out="W"/><rule in="G" out="W"/></prl>
 </sequence>`;
-/** The offline plans' house with a cellar (T417): how often a place has one, its concept, what goes down there. */
-export const CELLAR_CHANCE = 0.2;
-/** How far from the start (places) the offline plans may have one. */
-export const CELLAR_FROM = 2;
-export const CELLAR_HOUSE = 'la casa con la cantina';
-
-export const CELLAR_THING = 'obj.chest';
 /**
  * The seed's pier and reef (T443) as the offline Cartographer writes them for an archipelago (T540): with them the stamp `harbour` lays its pier
  * of `i` and its reefs of `y`, and the offline Pirates have shoals and quays without Gemini. Every other world keeps the palette it had.
@@ -176,8 +169,6 @@ const VOID_CAST = [
   { type: 'object', request: 'una vasca idroponica della serra' },
   { type: 'object', request: 'una navetta orbitale da carico' },
 ];
-/** The seed's harbour (T443): the offline plans choose it on the shore of an island, never elsewhere. */
-export const HARBOUR = 'harbour';
 /** What the local models put in a cellar (T419): the seed's shelf and rack, and a barrel. */
 export const CELLAR_FURNITURE = ['cellar-shelf', 'cellar-rack', 'barile'];
 

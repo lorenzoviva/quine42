@@ -7,7 +7,8 @@ import { describe, expect, it } from 'vitest';
 import { Kernel } from '../src/kernel/kernel';
 import { bundledFiles } from '../src/kernel/bundle';
 import { memoryStore } from '../src/kernel/repo';
-import { CELLAR_HOUSE, CELLAR_THING, MockAiModels } from '../src/kernel/ai/mock';
+import { MockAiModels } from '../src/kernel/ai/mock';
+import { CELLAR_HOUSE, CELLAR_THING, withCellarHouse } from './world';
 import { MOCK_STRUCTURE_PROGRAM } from '../src/kernel/ai/mockStructure';
 import type { TextCall } from '../src/kernel/ai/models';
 import { Council } from '../src/kernel/agents/council';
@@ -140,20 +141,10 @@ describe('the Cartographer asks for cellars', () => {
   });
 });
 
-/** Local models whose plan of the start asks its bakery with a cellar, and a chest down there. */
-class CellarPlans extends MockAiModels {
-  async text(call: TextCall): Promise<string> {
-    const a = await super.text(call);
-    if (call.task !== 'chunk.plan' || !(call.data as { start?: boolean })?.start) return a;
-    const plan = JSON.parse(a);
-    plan.structures = [{ concept: CELLAR_HOUSE, cellar: true }];
-    plan.objects = [...plan.objects, { module: CELLAR_THING, where: 'under' }];
-    return JSON.stringify(plan);
-  }
-}
-
 async function boot(files = bundledFiles) {
-  const k = await Kernel.boot({ files, store: memoryStore(), ai: new CellarPlans() });
+  // The plan of the start asks the house with a cellar, and a chest down there (`withCellarHouse`: a plan of before T668).
+  const k = await Kernel.boot({ files, store: memoryStore(), ai: new MockAiModels() });
+  withCellarHouse(k);
   for (let i = 0; i < 80; i++) {
     k.tick(1 / 60);
     await new Promise((r) => setTimeout(r, 25));

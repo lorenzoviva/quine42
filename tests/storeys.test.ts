@@ -4,6 +4,7 @@
 // goes from the floor one stands on, over a crate, onto the same floor.
 
 import { describe, expect, it } from 'vitest';
+import { composing } from './world';
 import { Kernel, JUMP_UP } from '../src/kernel/kernel';
 import { bundledFiles } from '../src/kernel/bundle';
 import { memoryStore } from '../src/kernel/repo';
@@ -167,7 +168,10 @@ describe('structures with more storeys', () => {
 
   it('a jump inside the tower goes over a crate and lands on the floor it started from, below and above', async () => {
     const k = await Kernel.boot({ files: files(), store: memoryStore(), ai: new MockAiModels() });
-    for (let i = 0; i < 120 && k.chunks.get('0,0')?.stage !== 'planned'; i++) {
+    // The start without a structure of the library on its largest lot (T668: the composed village may wear a fort, whose body comes later
+    // and would stand where the test puts its tower).
+    composing(k, ['0,0'], (plan) => ({ ...plan, structures: [] }));
+    for (let i = 0; i < 240 && (k.chunks.get('0,0')?.stage !== 'planned' || [...k.chunks.values()].some((c) => c.stage === 'draft')); i++) {
       k.tick(1 / 60);
       await new Promise((r) => setTimeout(r, 25));
     }

@@ -11,7 +11,7 @@ import { memoryStore } from '../src/kernel/repo';
 import { seedHashes, SEED_FILE, upgradeFromSeed } from '../src/kernel/universes';
 import { TIMELESS_LAYOUTS, WORLD_THEMES } from '../src/kernel/themes';
 import type { FileMap } from '../src/kernel/types';
-import { develop } from './world';
+import { composing, develop } from './world';
 
 const TITLE = 'Le Città del Vapore di Oricalco';
 
@@ -47,6 +47,8 @@ describe('i modelli locali sopra un mondo del Concilio (T433)', () => {
     // The universe as the Council left it: its places around the start planned, by the models of the world.
     const chunks = new Counting();
     const made = await Kernel.boot({ files: councilFiles(), store: memoryStore(), ai: councilModels(), chunks });
+    // As the Cartographer planned them before T668: a character of the world's kinds in every place (a composed one has only the reserve's).
+    composing(made, undefined, (plan) => ({ ...plan, objects: [...plan.objects.slice(0, 7), { module: 'npc.villager', where: 'outside' }] }));
     await develop(made);
     const planned = [...made.chunks.values()].filter((c) => c.stage === 'planned').map((c) => [c.cx, c.cy] as const);
     expect(planned.length).toBeGreaterThan(0);

@@ -60,8 +60,23 @@ export async function bootComposing(
 /** A composed plan as a village (the seed's environment): what a fake Cartographer answered `environment: 'village'` for. */
 export const asVillage = (plan: ChunkPlan): ChunkPlan => ({ ...plan, layout: 'village' });
 
+/**
+ * The structure the start of Valmora had while the local Cartographer planned it (until T668): its bakery, a concept the library has no model
+ * of, so its lot waits for the Sculptor. The tests of the lots, of the Sculptor and of the Scenografo stand on it.
+ */
+export const BAKERY = 'il forno del borgo';
+export const withBakery = (k: Kernel): void => composing(k, ['0,0'], (plan) => ({ ...plan, structures: [{ concept: BAKERY }] }));
+
+/** The house with a cellar and the chest down there, as a plan of before T668 asks them (T417): at the start, for the tests of the cellars. */
+export const CELLAR_HOUSE = 'la casa con la cantina';
+export const CELLAR_THING = 'obj.chest';
+export const withCellarHouse = (k: Kernel): void =>
+  composing(k, ['0,0'], (plan) => ({ ...plan, structures: [{ concept: CELLAR_HOUSE, cellar: true }], objects: [...plan.objects.slice(0, 7), { module: CELLAR_THING, where: 'under' }] }));
+
+/** The seed's world, its places composed, its start with the bakery of the tests (`withBakery`). */
 export async function boot(models = new MockAiModels()) {
   const k = await Kernel.boot({ files: bundledFiles, store: memoryStore(), ai: models });
+  withBakery(k);
   await develop(k);
   return k;
 }
