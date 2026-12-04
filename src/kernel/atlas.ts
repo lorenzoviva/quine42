@@ -65,6 +65,11 @@ export interface Region {
    * structures and things, which the Cartographer chose when it drew the region. Absent, or one the world does not have: the fallback weights.
    */
   distribution?: string;
+  /**
+   * The promise this region is reserved for (T667, ADR-0351): a place or a building somebody said, bound to free land before anyone saw it; its
+   * name is the promise's, its environment the one of its kind. The library writes it first (the enrichment). Never to the clients.
+   */
+  promise?: string;
 }
 
 export interface Atlas {

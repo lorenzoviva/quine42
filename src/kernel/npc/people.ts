@@ -19,6 +19,7 @@ import type { NpcHost, NpcWanderer } from './host';
 import { outfitOf, type Garment, type Outfit } from './outfits';
 import { PLOTS_FILE, readPlots, reviewPlot, writePlots, type Plot } from './plots';
 import { addSaid } from './reserve';
+import { promisedPeople } from '../promises';
 import { addChronicle, addIndividual, alive, applyRenames, type DeclaredPlace, bondWith, defaultRoutine, freshName, guessGender, opinionLines, readPeople, remember, repairSociety, sheetFingerprint, similarNames, societySummary, traitWords, type DayPhase, type Individual, type People as Registry, type Species } from './society';
 
 export class People {
@@ -269,7 +270,7 @@ export class People {
         kept.push(p);
         continue;
       }
-      const r = reviewPlot(p, people, wordsOf(this.host.files()));
+      const r = reviewPlot(p, people, wordsOf(this.host.files()), promisedPeople(this.host.files()));
       if (!r.problems.length) kept.push(p);
       else if (r.plot) kept.push(r.plot), fixes.push(`«${p.title}»: ${r.problems.join('; ')}`);
       else fixes.push(`«${p.title}» ritirata: ${r.problems.join('; ')}`);

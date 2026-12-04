@@ -170,6 +170,17 @@ export interface ChunkPlan {
    * mark goes. Written only by the kernel.
    */
   unnamed?: true;
+  /**
+   * The promise bound to this place (T667, ADR-0351; `world/promises.json`): its id, and `shut` while it is not written: the building of its
+   * largest lot stands closed, its door barred (the shell), until the library has what was said; then the mark goes and its people come in,
+   * the outside as it was. Written only by the kernel.
+   */
+  promise?: import('../promises').PlanPromise;
+  /**
+   * What a wanderer has seen of the place (T667, the way B of ADR-0351): the buildings entered, the individuals met, the containers opened. The
+   * completion of the unseen never touches them. Written only by the kernel.
+   */
+  seenParts?: import('../promises').SeenParts;
 }
 
 /**

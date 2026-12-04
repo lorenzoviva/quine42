@@ -163,8 +163,10 @@ export interface PlotReview {
  * brother), the runes do only what the canon says, nothing hints at the game. What can be repaired
  * is; a plot that contradicts the registry, the canon or the fourth wall cannot.
  */
-export function reviewPlot(plot: Plot, people: People, words: string[] = []): PlotReview {
+export function reviewPlot(plot: Plot, people: People, words: string[] = [], promised: readonly string[] = []): PlotReview {
   const problems: string[] = [];
+  // A person promised (T667, ADR-0351: said, not written yet) may be whom a quest sends to: the quest waits until they are in the world.
+  const awaited = (n: string | undefined) => !!n && promised.some((x) => x.trim().toLowerCase() === n.trim().toLowerCase());
   let fatal = false;
   const byName = new Map(people.people.map((p) => [p.name, p]));
   const isAnimal = (n: string) => byName.get(n)?.species === 'animal';
@@ -196,7 +198,7 @@ export function reviewPlot(plot: Plot, people: People, words: string[] = []): Pl
       ? `la missione è di ${missione.from}, che non esiste`
       : isAnimal(missione.from)
         ? `${missione.from} è un animale e non chiede nulla al viandante`
-        : (missione.obiettivo.type === 'talk' && !to) || (to && !byName.has(to))
+        : (missione.obiettivo.type === 'talk' && !to) || (to && !byName.has(to) && !awaited(to))
           ? `la missione manda da ${to ?? 'nessuno'}, che non esiste`
           : missione.obiettivo.type === 'talk' && to && isAnimal(to)
             ? `la missione manda a parlare con ${to}, che è un animale`

@@ -11,6 +11,7 @@ import { slug as nodeSlug } from '../graph';
 import { italianName } from '../internalNames';
 import { removeItem } from '../inventory';
 import { SOLO } from '../wandererIds';
+import { declaredOf, promisedPeople } from '../promises';
 import type { NpcHost } from './host';
 import type { People } from './people';
 import type { Places } from './places';
@@ -92,8 +93,11 @@ export class Stories {
     // The plot is checked against the people and the canon; what does not hold goes back to the
     // Narrator once, with the reasons; the second answer is repaired, or dropped if it cannot be.
     const attempt = async (feedback?: string) => {
-      const raw = plotFromRaw(await weavePlot(this.host.council, societySummary(society, 20), places, recent, feedback, this.host.focusOn(society.people.slice(-20).map((p) => p.name))), this.host.day(), `trama-${this.host.worldStamp()}`);
-      const review = reviewPlot(raw, society, wordsOf(this.host.files()));
+      const answer = await weavePlot(this.host.council, societySummary(society, 20), places, recent, feedback, this.host.focusOn(society.people.slice(-20).map((p) => p.name)));
+      const raw = plotFromRaw(answer, this.host.day(), `trama-${this.host.worldStamp()}`);
+      // The people promised (T667): those of the register, and those this very plot declared.
+      const promised = [...promisedPeople(this.host.files()), ...declaredOf(answer).filter((d) => d.kind === 'person').map((d) => d.name)];
+      const review = reviewPlot(raw, society, wordsOf(this.host.files()), promised);
       // What the words did not catch, the four questions of `text.fourthwall` (T350): a plot that breaks goes back to the Narrator.
       const wall = review.plot ? await this.host.council.fourthWall(plotText(review.plot)) : undefined;
       if (wall) return { titolo: raw.title, problems: [...review.problems, `rompe la quarta parete (${wall}): dentro il mondo nessuno sa di essere in un gioco`] };

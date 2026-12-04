@@ -20,7 +20,7 @@
 | <a id="gemini"></a>[Gemini, l'Attore, i coefficienti di generazione](architettura/gemini.md) | `universe/universe.json`, `src/kernel/ai/`, `src/kernel/coefficients.ts` |
 | <a id="lobby"></a>[La lobby multigiocatore](architettura/lobby.md) | `src/ui/lobby.ts`, `src/ui/creditdialog.ts` |
 | <a id="abbonamenti"></a>[La coda della CLI degli abbonamenti](architettura/abbonamenti.md) | `src/kernel/ai/subscription.ts`, `server/subscriptionQueue.ts`, `tools/abbonamenti/servi.ts`, `src/kernel/deferred.ts`, `tools/generazione/genera.ts` |
-| <a id="concilio"></a>[Il Concilio al lavoro: registro, Luogo, Fucina, Genesi](architettura/concilio.md) | `src/kernel/agents/`, `src/kernel/layout.ts`, `src/kernel/compose.ts`, `src/kernel/distributions.ts`, `src/kernel/names.ts`, `src/kernel/roleinteriors.ts` |
+| <a id="concilio"></a>[Il Concilio al lavoro: registro, Luogo, Fucina, Genesi](architettura/concilio.md) | `src/kernel/agents/`, `src/kernel/layout.ts`, `src/kernel/compose.ts`, `src/kernel/distributions.ts`, `src/kernel/names.ts`, `src/kernel/roleinteriors.ts`, `src/kernel/library.ts`, `src/kernel/promises.ts` |
 | <a id="spazi-rune-magia"></a>[Spazi, rune, magia, borse](architettura/spazi-rune-magia.md) | `src/kernel/kernel.ts`, `src/kernel/runes.ts`, `src/kernel/magic.ts`, `src/kernel/inventory.ts` |
 | <a id="lessico"></a>[Il lessico](architettura/lessico.md) | `world/lexicon.md`, `src/kernel/fourthwall.ts` |
 | <a id="regole-effetti"></a>[Regole, effetti, stati, morte, menu, salto, contenuti](architettura/regole-effetti.md) | `src/kernel/kernel.ts`, `src/kernel/content.ts`, `src/kernel/validator.ts`, `src/kernel/placing.ts`, `universe/modules/` |

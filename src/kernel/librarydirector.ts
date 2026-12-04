@@ -68,9 +68,9 @@ export class LibraryDirector {
   askable(d: Deficit): boolean {
     if (this.skip.has(d.key)) return false;
     switch (d.genre) {
-      // The promises are L8's: registered and bound there, written here then.
+      // The promises (T667, ADR-0351): what they need, the Council there for it.
       case 'promise':
-        return false;
+        return this.k.promiseAskable(d.target);
       case 'structure':
         return this.k.structureAskable();
       case 'cast':

@@ -1344,6 +1344,8 @@ export class SessionServer {
     // A building under way (T245e): of its structure only the stage, so every client sees it rise.
     const stage = k.ecs.get(id, 'structure')?.stage;
     if (typeof stage === 'number' && Number.isFinite(stage) && stage < 1) parts.structure = { stage };
+    // The shell of a promise (T667, ADR-0351): only that its door is barred, never which promise; the mirror's menu does not offer to open it.
+    if (k.ecs.get(id, 'structure')?.shut) parts.structure = { ...(parts.structure as object | undefined), shut: true };
     // What an individual wears (T353): the ids by zone, read as the kernel reads them; of its inventory nothing else.
     const inv = k.ecs.get(id, 'inventory');
     const worn = inv?.worn ? wornItems(inv, (item) => k.wornZone(item)) : {};

@@ -17,6 +17,8 @@ import { internalAnswer, internalFields, italianName } from '../internalNames';
 import { languageBlock, languageOf } from '../language';
 import { CAMPAIGN_FILE, campaignPrompt, readCampaign, type CampaignRead } from '../campaign';
 import { strataSummary } from '../strata';
+import { declaredOf, namesField, namingNote, namingTask, toldNames, undeclaredNames, undeclaredReason, withKnown, type NamingFrame, type NamingSpec } from '../promises';
+import { alikeNames } from '../names';
 import { DEFAULT_NATURE, isVoid, repairNature, sameNature, STILL_DAY, terrainPhysics, type WorldNature } from '../nature';
 import { planetCalled } from '../planets';
 
@@ -348,6 +350,11 @@ export class Council {
   readOnly?: () => string | undefined;
   /** The reasoning of every call that does not say its own (`ai.thinking`): the lobby sets it (T247). */
   thinking?: () => CallOptions['thinking'];
+  /**
+   * The names of the world for a text that affirms facts (T667, ADR-0351): the kernel's frame (what the world knows, the notable places, the
+   * hour of the new promises, where the declarations go), or undefined (a mirror). The texts of `NAMING_TASKS` declare what they name.
+   */
+  naming?: (task: string, chi: string, data: unknown) => NamingFrame | undefined;
   localAiModels: AiModels & DecisionModels = new MockAiModels();
   /** Who takes the closed decisions (ADR-0157): Jev through its gate, or (without a key) the local models, which answer with the rule. */
   decisions: DecisionModels = this.localAiModels;
@@ -581,6 +588,48 @@ export class Council {
   }
 
   async ask<T>(agent: AgentId, task: string, prompt: string, schema: Schema, opts: CallOptions & { system?: string | ReadonlyArray<string | undefined>; role?: string } = {}): Promise<T> {
+    const spec = namingTask(task);
+    if (spec && this.naming) {
+      const chi = opts.chi ?? this.payer?.(task) ?? COMUNE;
+      // The local models write stock texts and cannot follow a reason: their world's names are theirs (T667).
+      const frame = this.route(task, chi, false).local || this.ai.name === 'offline' ? undefined : this.naming(task, chi, opts.data);
+      if (frame) return this.askNamed<T>(agent, task, prompt, schema, opts, spec, frame, chi);
+    }
+    return this.askPlain<T>(agent, task, prompt, schema, opts);
+  }
+
+  /**
+   * A text that affirms facts of the world (T667, ADR-0351; docs/design/mondo-dalla-libreria.md § 7.2): its schema gets the field of what it
+   * names (`names`), its prompt the notable places and the rule. A proper name the world does not know and the text did not declare goes back
+   * once to whoever wrote it, with the reason (rule 2); what still says it the second time is left out of the text (the detail the coherence
+   * does not hold is not said). Past the hour of the new promises only the names listed are declared. What is declared goes to the kernel.
+   */
+  private async askNamed<T>(agent: AgentId, task: string, prompt: string, schema: Schema, opts: CallOptions & { system?: string | ReadonlyArray<string | undefined>; role?: string }, spec: NamingSpec, frame: NamingFrame, chi: string): Promise<T> {
+    const full: Schema = { ...schema, properties: { ...(schema.properties ?? {}), names: namesField(frame.over ? frame.listed : undefined) } };
+    const note = namingNote(frame.notable, frame.over);
+    const known = withKnown(frame.known, toldNames(prompt, spec.heard?.(opts.data) ?? [], frame.known));
+    const allowed = (name: string) => !frame.over || frame.listed.some((l) => alikeNames(l, name));
+    let answer: any;
+    let missing: string[] = [];
+    let feedback = '';
+    for (let attempt = 0; attempt < 2; attempt++) {
+      answer = await this.askPlain<any>(agent, task, [prompt, note, feedback].filter(Boolean).join('\n\n'), full, opts);
+      const declared = declaredOf(answer, frame.environments).filter((d) => allowed(d.name));
+      missing = undeclaredNames(spec.texts(answer), known, declared.map((d) => d.name));
+      if (!missing.length) break;
+      this.say('kernel', 'scarta', `«${task}»: ${undeclaredReason(missing)}`, agent, task);
+      feedback = `YOUR TEXT WAS SENT BACK, write it again: ${undeclaredReason(missing)}.`;
+    }
+    if (missing.length) {
+      answer = spec.strip(answer, missing);
+      this.say('kernel', 'info', `«${task}»: tolte le frasi con ${missing.map((n) => `«${n}»`).join(', ')}`, agent, task);
+    }
+    const declared = declaredOf(answer, frame.environments).filter((d) => allowed(d.name) && !missing.some((m) => alikeNames(m, d.name)));
+    if (declared.length) frame.declare(declared, { task, chi, by: spec.by?.(opts.data), data: opts.data });
+    return answer as T;
+  }
+
+  private async askPlain<T>(agent: AgentId, task: string, prompt: string, schema: Schema, opts: CallOptions & { system?: string | ReadonlyArray<string | undefined>; role?: string } = {}): Promise<T> {
     try {
       // The fields of the schemas are English (T310b): an answer with the Italian ones of before (a local model, a recorded answer) reads the same.
       return internalAnswer(parseJson<T>(await this.write(agent, task, prompt, { ...opts, schema })));
