@@ -158,6 +158,8 @@ describe('the explicit cache of the Actor (T351)', () => {
 
 /** Offline models that keep every call. */
 class Recording extends MockAiModels {
+  // The models of this world, not Valmora's (T665): over a bible of another title the local models are nobody's Council and nobody is called.
+  override world: string | undefined = undefined;
   calls: TextCall[] = [];
   async text(call: TextCall): Promise<string> {
     this.calls.push(call);

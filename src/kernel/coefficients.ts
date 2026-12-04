@@ -62,7 +62,7 @@ export function repairActor(raw: unknown): ActorConfig {
 /** What every coefficient regulates, in the words of the Genesis screen and of the lobby; `minimo` is what the game does at 0. */
 export const COEFFICIENT_INFO: Record<CoefficientKey, { nome: string; agente: string; modo: 'diretta' | 'indiretta'; testo: string; minimo: string }> = {
   sessions: { nome: 'Sessioni del Concilio', agente: 'arbiter', modo: 'diretta', testo: 'ogni 12 luoghi nuovi; a 0,5 ogni 24', minimo: "il Concilio non si riunisce" },
-  dialogues: { nome: 'Dialoghi tra individui', agente: 'narrator', modo: 'diretta', testo: 'al più uno ogni 40 secondi; a 0,5 ogni 80, a 0 solo saluti', minimo: "gli individui si scambiano solo saluti" },
+  dialogues: { nome: 'Dialoghi tra individui', agente: 'narrator', modo: 'diretta', testo: 'al più uno ogni 40 secondi; a 0,5 ogni 80', minimo: 'gli individui non si fermano a parlare fra loro' },
   plots: { nome: 'Trame', agente: 'narrator', modo: 'diretta', testo: 'una nuova quando nessuna è aperta; a 0,5 un giorno sì e uno no', minimo: "nessuna trama nuova" },
   reviews: { nome: 'Revisioni dei modelli', agente: 'sculptor', modo: 'diretta', testo: "sotto 0,75 un programma per le cose semplici, sotto 0,5 niente revisione, sotto 0,25 niente giudizio dell'Artista", minimo: "un programma solo, senza revisione né giudizio" },
   models: { nome: 'Modelli nuovi', agente: 'sculptor', modo: 'diretta', testo: 'una pausa tra un modello e il successivo: nessuna a 1, un minuto a 0,5; dopo un modello buono, finché il suo mestiere ne ha poche, una parte del mondo', minimo: "solo i modelli generici" },
@@ -72,13 +72,13 @@ export const COEFFICIENT_INFO: Record<CoefficientKey, { nome: string; agente: st
   entities: { nome: 'Cose nuove nei luoghi', agente: 'cartographer', modo: 'indiretta', testo: 'meno cose che la Fucina crea per un luogo e meno oggetti sconosciuti a terra', minimo: "nei luoghi solo ciò che esiste già" },
   pieces: { nome: 'Brani nuovi', agente: 'musician', modo: 'diretta', testo: 'un brano per ogni ambiente che non ne ha: due minuti tra uno e il successivo, quattro a 0,5, a 0 nessuno', minimo: "solo la musica che c'è" },
   chunks: { nome: 'Luoghi nuovi', agente: 'cartographer', modo: 'diretta', testo: 'la parte dei luoghi nuovi che il Cartografo scrive; gli altri li compone il kernel dalla libreria del mondo', minimo: 'ogni luogo lo compone il kernel dalla libreria: il nome della sua regione o del suo ambiente, le strutture e le cose che il mondo ha' },
-  words: { nome: 'Risposte degli individui', agente: 'narrator', modo: 'diretta', testo: 'la parte delle parole del viandante a cui risponde il modello', minimo: 'gli individui rispondono con frasi brevi e generiche, senza ricordi nuovi' },
-  looks: { nome: '«Esamina» e «Leggi»', agente: 'narrator', modo: 'diretta', testo: 'la parte degli sguardi che riceve un testo scritto apposta', minimo: 'una descrizione breve e generica' },
-  actions: { nome: '«Altro…» e fabbricazioni libere', agente: 'narrator', modo: 'diretta', testo: 'la parte delle azioni libere e delle combinazioni giudicate dal Narratore', minimo: 'un giudizio semplice: per lo più non succede nulla' },
-  magic: { nome: 'Incantesimi e rune nuove', agente: 'narrator', modo: 'diretta', testo: 'la parte degli incantesimi nuovi che il Narratore nomina', minimo: 'nomi ed effetti semplici; le rune del canone restano tutte' },
+  words: { nome: 'Risposte degli individui', agente: 'narrator', modo: 'diretta', testo: 'la parte delle parole del viandante a cui risponde il modello; alle altre un individuo risponde con parole sue', minimo: 'nessuna conversazione: un individuo risponde con una frase sua, scritta con lui o già detta, e non ricorda niente di nuovo' },
+  looks: { nome: '«Esamina» e «Leggi»', agente: 'narrator', modo: 'diretta', testo: 'la parte degli sguardi che riceve un testo scritto apposta, che poi resta; gli altri leggono ciò che è già scritto', minimo: 'si legge ciò che è già scritto: la descrizione, la storia della cosa e il testo scritto prima' },
+  actions: { nome: '«Altro…» e fabbricazioni libere', agente: 'narrator', modo: 'diretta', testo: 'la parte delle azioni libere, delle fabbricazioni libere e delle combinazioni nuove giudicate dal Narratore; le altre non succedono', minimo: 'niente «Altro…», fabbricazioni libere né combinazioni nuove: valgono le azioni imparate, le ricette e le combinazioni già giudicate' },
+  magic: { nome: 'Incantesimi e rune nuove', agente: 'narrator', modo: 'diretta', testo: 'la parte degli incantesimi nuovi che il Narratore nomina', minimo: 'una sequenza nuova si spegne senza nome; gli incantesimi noti e le rune del canone restano tutti' },
   death: { nome: 'Racconto della morte', agente: 'narrator', modo: 'diretta', testo: 'la parte delle morti che il Narratore racconta', minimo: 'vale la punizione scelta alla Genesi, alla lettera' },
   repairs: { nome: 'Riparazioni del codice', agente: 'engineer', modo: 'diretta', testo: "la parte dei moduli guasti che l'Ingegnere ripara", minimo: 'il modulo guasto resta isolato finché la partita non ricomincia' },
-  studio: { nome: 'Richieste nello studio', agente: 'liaison', modo: 'diretta', testo: 'la parte delle richieste al Referente e alle squadre, nella corona, che va ai modelli', minimo: 'nello studio rispondono i modelli locali' },
+  studio: { nome: 'Richieste nello studio', agente: 'liaison', modo: 'diretta', testo: 'la parte delle richieste al Referente e alle squadre, nella corona, che va ai modelli', minimo: 'nello studio non risponde nessuno' },
   interiors: { nome: 'Interni degli edifici', agente: 'scenographer', modo: 'diretta', testo: "un interno per ogni tipo di edificio che ne è senza: nessuna pausa a 1, un minuto a 0,5", minimo: 'gli edifici restano vuoti, validi e percorribili' },
   lives: { nome: 'Vite degli individui', agente: 'narrator', modo: 'diretta', testo: 'Cronaca a 0, Vita a 0,5, Teatro a 1: quanto spesso gli individui scelgono, riflettono e hanno mestieri e imprese scritti apposta', minimo: 'Cronaca: gli individui vivono dei loro mestieri come li sa il mondo, nessuno cambia idea' },
 };
@@ -189,6 +189,12 @@ export const CENSUS: Array<{ compito: string; agente: string; modo: 'diretta' | 
   // T350: the guard on what the wanderer writes (D45.5). Their free text: to Jev only through OpenRouter with zero retention, else the rule (D55.2).
   { compito: 'text.guard', agente: 'arbiter', modo: 'diretta', coefficiente: 'words', via: 'decide', freeText: true, nota: 'ciò che scrive il viandante detta ordini, è senza senso o fuori dal mondo? Mai isolato: va al Narratore, che resta nel mondo' },
 ];
+
+/**
+ * The wanderer's own requests to the Council (T665, ADR-0349): conversations and direct requests, whose answer a menu or a panel offers. Without
+ * the Council (`Kernel.councilAbsent`) the kernel does without them, from what is written; a server tells its client which ones are missing.
+ */
+export const WANDERER_TASKS = ['action.judge', 'craft.free', 'craft.judge', 'text.examine', 'text.read', 'npc.reply', 'agent.chat'] as const;
 
 /** The knob of a closed decision (ADR-0157), or undefined: a task the census does not name as a decision is never asked to the layer. */
 export const decisionKnob = (task: string): CoefficientKey | undefined => CENSUS.find((c) => c.compito === task && c.via === 'decide')?.coefficiente;

@@ -1973,11 +1973,18 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Fermo**: `said` di un individuo e i campi `wanderer`, `text`, `day`.
 
 ### Il Concilio non c'è
-- **Inglese**: `councilAbsent`
-- **Definizione**: per un compito, la chiamata non arriverebbe a nessun modello di questo mondo: i modelli locali fuori dal loro mondo, o una chiamata che va ai locali (sola lettura, manopola del compito a zero, chi paga senza crediti) in un mondo che non è il loro. Allora non nasce nessuno, gli individui non dialogano e «Parla» dà una riga del repertorio. Nel mondo dei modelli locali (il seme) loro sono il Concilio (T664, ADR-0348; il predicato unico di tutto ciò che si spegne è di L6).
-- **Dove vive**: `src/kernel/kernel.ts`, `src/kernel/npc/host.ts`
+- **Inglese**: `councilAbsent`, `Council.absent`, `CouncilAbsent` (la chiamata che non parte), `strangerModels`, `absentTasks`, `WANDERER_TASKS`
+- **Definizione**: per un compito, la chiamata non arriverebbe a nessun modello di questo mondo: i modelli locali fuori dal loro mondo, o una chiamata che va ai locali (sola lettura, manopola del compito a zero o la parte che una manopola abbassata non lascia passare, chi paga senza crediti) in un mondo che non è il loro. È il predicato solo di tutto ciò che si spegne: non nasce nessuno, gli individui non dialogano, «Parla» dà una riga del repertorio, il menu non ha «Altro…», fabbricazioni libere né combinazioni nuove, «Esamina» e «Leggi» dicono ciò che è scritto, e nessuno è chiamato. Nel mondo dei modelli locali (il seme) loro sono il Concilio (T664, T665, ADR-0348, ADR-0349).
+- **Dove vive**: `src/kernel/agents/council.ts`, `src/kernel/kernel.ts`, `src/kernel/npc/host.ts`
 - **Da non usare**: «offline» per dire questo (offline è solo uno dei casi), «modalità locale»
 - **Fermo**: nessuno.
+
+### Sguardi scritti
+- **Inglese**: `looks`, `LOOKS_FILE`, `lookOf`, `keepLook`
+- **Definizione**: i testi che il Narratore scrive per «Esamina» e «Leggi», tenuti nell'universo per chiave (la cosa, chi è): chi guarda di nuovo legge lo stesso, e senza il Concilio si legge quello che è stato scritto online (T665, ADR-0349).
+- **Dove vive**: `src/kernel/kernel.ts`, `world/looks.json`
+- **Da non usare**: «cache degli sguardi» (resta nell'universo, non è una cache), `examined` (la mappa in memoria di prima)
+- **Fermo**: `world/looks.json` e il campo `looks`.
 
 ### Facciata delle persone
 - **Inglese**: `Npc`, `NpcHost`, `npcHost`, `NpcPlace`, `NpcWanderer`

@@ -4,7 +4,9 @@
 
 - **Regole** (ADR-0019): ogni giudizio in `world/rules.json`, mostrato al Concilio; le azioni possibili si
   imparano (modulo o `ItemDef.actions`); «Altro…» anche nell'inventario e nel crafting (ricette in
-  `items.scoperte`); sessioni del Concilio ogni 12 luoghi.
+  `items.scoperte`, dove vanno anche le combinazioni giudicate, ADR-0349); sessioni del Concilio ogni 12 luoghi. Senza il Concilio
+  (`councilAbsent`, ADR-0349) il menu non ha «Altro…», fabbricazioni libere né combinazioni nuove; le regole imparate e le ricette restano,
+  «Esamina» e «Leggi» dicono ciò che è scritto (`world/looks.json`, la descrizione e la storia) (→ `concilio.md`).
 - **Effetti** (ADR-0014, 0096): insieme chiuso (`messaggio bisogni crea_oggetto consuma distruggi apri contenitore
   terreno rilievo fuoco luce scudo spingi evoca legame ricordo nascita stato togli_stato`), validati dal kernel;
   applicati da `core.effects` (Lua) e, per `rilievo {delta, raggio}`, dal kernel (`kernel.dig`, ADR-0094: persistente
