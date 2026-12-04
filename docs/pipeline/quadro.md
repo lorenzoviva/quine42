@@ -3,23 +3,23 @@
 > La fotografia che l'orchestratore riscrive e che chi lo sostituisce legge per prima (`orchestra.md`, punto 7): sotto le 75 righe e i 10 000 caratteri, niente diario.
 > Gli eventi sono in [`orchestrazione.md`](orchestrazione.md).
 
-Aggiornato il 3/12/2026 22:12 CET, epoca 975 (claude). Crediti: vedi `stato`.
+Aggiornato il 4/12/2026 03:08 CET, epoca 976 (claude). Crediti: vedi `stato`.
 
 ## Stato attuale
 
-- **Orchestratore su `claude`** (epoca 972): finestra 5h claude avanzo ~19 % (reset 4/12 **01:19 CET**); settimana Claude ~83 % di avanzo (reset 10/12 17:00 CET).
+- **Orchestratore su `claude`** (epoca 972): finestra 5h claude avanzo ~79 % (reset 4/12 **06:19 CET**); settimana Claude ~86 % di avanzo (reset 10/12 17:00 CET).
 - **Generatore (`claude`, abbonamento `api: false`):** tutti finiti (`neapolis`, `orichalcum`, `sidera`, `aurora`, `astra`, `thalassa`).
-- **Catena di T659 (ADR-0342, il mondo dalla libreria):** studio integrato; nel backlog T660-T669 (L1-L9, L11), tutti approvati, in fila per `kernel.ts`; L10 (sostituzione) non si fa (D/T659 risposta 1 B). Kernel **0.13.26**.
+- **Catena di T659 (ADR-0342, il mondo dalla libreria):** studio integrato; **L1 `T660` integrato** (ADR-0344, `composePlace`, kernel 0.13.27); nel backlog T661-T669 (L2-L9, L11), tutti approvati, in fila per `kernel.ts`; L10 (sostituzione) non si fa (D/T659 risposta 1 B). Kernel **0.13.27**.
 - **Step 44 (MJ, complessi e sottosuolo):** A1, M, U (`T635`), `T640`, `T644`, `T645`/`T647`, `T646`, `T650` (ADR-0335), `T651`/`T653` (ADR-0334), `T654` (arredo complessi, ADR-0337), `T656`/`T657` (ADR-0338) integrati. Resta la prova nel browser del sottosuolo; da proporre un task per il generico `structure` per `setting`.
 - **Terreno 3D e acqua (step 45):** C1-C10, `T604`, `T481`, `T483`, `T485` integrati.
 - **Assistente editor (A1-A6):** catena chiusa con `T631` (sicurezza verde). Suite sul base verde salvo 2 rossi locali dell'autore (`forte-handmade`).
 - **Spazio (S6):** `T450` integrato (ADR-0332; non provato contro Gemini reale).
-- **Fasi, pipeline e piattaforma:** `T648` (ADR-0331, sopravvivenza a rete che cade; attivo dal prossimo riavvio), `T576`, `T649` (ADR-0330), `T641` (ADR-0324), `T642` (ADR-0325, prova graphify fino al 22/12), `T369` (endpoint modelli aperti, ADR-0336, V-057 chiusa), via diretta Anthropic (`T585`, `T587`) integrati. Kernel attuale: **0.13.26** (`T245i`, ADR-0343).
+- **Fasi, pipeline e piattaforma:** `T648` (ADR-0331, sopravvivenza a rete che cade; attivo dal prossimo riavvio), `T576`, `T649` (ADR-0330), `T641` (ADR-0324), `T642` (ADR-0325, prova graphify fino al 22/12), `T369` (endpoint modelli aperti, ADR-0336, V-057 chiusa), via diretta Anthropic (`T585`, `T587`) integrati. Kernel attuale: **0.13.27** (`T660`, ADR-0344).
 
 ## Pronti e priorità
 
-- **In corso:** —. **Pronto:** `T660` (L1); poi in fila T661 (L2) → T662 (L3) → T663 (L5) → T664 (L4) → T665 (L6); T666 (L7) dopo T661-T664; T667 (L8, con il non visto) dopo T666; T668 (L9, `fable`) dopo T667; T669 (L11, giro del generatore) per ultimo.
-- **Integrati di recente:** `T245i` (kernel 0.13.26, ADR-0343, vite lunghe; non fatti festa, casa comune, tomba, figli che crescono), `T245h` (kernel 0.13.25, ADR-0341; bivi del Narratore in `job.program`, del calendario e del viandante non fatti), `T658` (kernel 0.13.24), `T245g` (kernel 0.13.23, ADR-0339; non fatte prova a secco nel banco e con Gemini), `T656`/`T657` (kernel 0.13.22; non provato un mondo di molti dal vivo), `T654` (kernel 0.13.21, neapolis 0 → 51 mobili), `T369`/`T655` (kernel 0.13.20), `T650` (kernel 0.13.18).
+- **In corso:** —. **Pronto:** `T661` (L2); poi in fila T662 (L3) → T663 (L5) → T664 (L4) → T665 (L6); T666 (L7) dopo T661-T664; T667 (L8, con il non visto) dopo T666; T668 (L9, `fable`) dopo T667; T669 (L11, giro del generatore) per ultimo.
+- **Integrati di recente:** `T660` (kernel 0.13.27, ADR-0344, il compositore dei luoghi; difetti emersi da valutare: livelli server/client sottile in molti, via delle persone nel laboratorio di sidera), `T245i` (kernel 0.13.26, ADR-0343, vite lunghe; non fatti festa, casa comune, tomba, figli che crescono), `T245h` (kernel 0.13.25, ADR-0341; bivi del Narratore in `job.program`, del calendario e del viandante non fatti), `T658` (kernel 0.13.24), `T245g` (kernel 0.13.23, ADR-0339; non fatte prova a secco nel banco e con Gemini), `T656`/`T657` (kernel 0.13.22; non provato un mondo di molti dal vivo), `T654` (kernel 0.13.21, neapolis 0 → 51 mobili), `T369`/`T655` (kernel 0.13.20), `T650` (kernel 0.13.18).
 - **Riparazioni da proporre all'autore quando opportuno:** `lab/scripts/edifici-piccoli.ts --ripara` su `neapolis`; `npm run genera -- orichalcum --modelli 30 --tetto 5` su `orichalcum`.
 
 ## Attese dall'autore
@@ -36,5 +36,5 @@ Aggiornato il 3/12/2026 22:12 CET, epoca 975 (claude). Crediti: vedi `stato`.
 
 ## Ultime 2 epoche
 
-- **974 (claude):** risposte dell'autore a D/T659 (1 B, 2-5 A, 6 come il consiglio) registrate; T664-T669 nel backlog, approvati.
-- **972 (claude):** `T659` integrato (ADR-0342), T660-T663 nel backlog.
+- **975 (claude):** `T245i` integrato (ADR-0343).
+- **976 (claude):** `T660` integrato (ADR-0344, verificato nel browser); `T661` pronto.
