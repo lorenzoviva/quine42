@@ -264,6 +264,11 @@ export interface EnvironmentDef {
    * the layout digs with is a road by its name, only on the plans with the mark (`ChunkPlan.streets`).
    */
   street?: { width?: number; sidewalk?: string };
+  /**
+   * The biomes of the draft its places stand on (T661, ADR-0345): one or more of `BIOMES` (distributions.ts). Outside the regions a ward
+   * draws it only on them; absent, on every one.
+   */
+  biome?: string | string[];
 }
 
 /**
@@ -385,6 +390,12 @@ export interface Manifest {
   context?: string;
   lore?: string;
   tags?: string[];
+  /**
+   * What the thing does (T661, ADR-0345), a tag on a closed axis (`ROLES` of distributions.ts), and its weight among the things of that role
+   * (0-10, 1 if not said): how often the composer draws it where a distribution weighs the roles. Free tags stay in `tags`.
+   */
+  role?: string;
+  weight?: number;
   /** Item module ids this entity leaves behind when destroyed by an item action. */
   drops?: string[];
   /** Who generated it: genesi | agente | cartografo | combinazione | disco. */
@@ -408,6 +419,13 @@ export interface Manifest {
   recipes?: Recipe[];
   loot?: Record<string, LootTable>;
   layouts?: Record<string, EnvironmentDef>;
+  /**
+   * The distributions of the weights (data modules, T661, ADR-0345; `src/kernel/distributions.ts`): each one the weights of the roles of the
+   * structures and of the things of a region, by its id (`region.distribution`); never changed once written.
+   */
+  distributions?: import('./distributions').DistributionSpec[];
+  /** The commons (T661): the weights of the free environments outside the regions, divided into wards, and of their roles. */
+  commons?: import('./distributions').CommonsSpec;
   /**
    * A structural set (data modules, T591, ADR-0295): the bricks a complex is woven of, each with its MarkovJunior program in the module's
    * folder (`bricks/<name>.xml`), its tags and its props; the kernel reads the faces from the voxels (`src/kernel/bricks.ts`).

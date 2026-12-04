@@ -12,6 +12,7 @@ import { isWorldPart } from './worldparts';
 import { seedAged } from './themes';
 import { hash32, hashStr, hex } from './rng';
 import { shareableProgram } from './agents/sculptor';
+import { readRole, readWeight, type Role } from './distributions';
 
 export const ownModelId = (id: string) => id.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'cosa';
 
@@ -45,6 +46,10 @@ export interface ReusableStructure {
   /** The places that wear one of its entries, as the card uses count them (a structure that is no card is not counted: 0). */
   uses: number;
   cellar: boolean;
+  /** Its role (T661, ADR-0345): the first of its entries' that is one of the axis; none, no role. */
+  role?: Role;
+  /** Its weight among the structures of its role (T661): the largest of its entries', 1 where none says one. */
+  weight?: number;
 }
 
 /** At most this many structures in the Cartographer's request: the least worn first (about 15 tokens each). */
@@ -140,12 +145,15 @@ export function reusableStructures(files: FileMap, usable: (id: string) => boole
     if (derived !== id && index[derived] && typeof info.brought !== 'string') continue;
     const entry: ReusableEntry = { id, size, cellar: cellarOf(info, xml) > 0, scales: growsByRules(cls, size) && shareableProgram(xml), brought: typeof info.brought === 'string' };
     let g = groups.find((x) => x.class === info.class && sameName(x.concept, concept));
-    if (!g) groups.push((g = { concept, class: info.class, entries: [], sizes: [], uses: 0, cellar: false }));
+    if (!g) groups.push((g = { concept, class: info.class, entries: [], sizes: [], uses: 0, cellar: false, weight: -1 }));
+    g.role ??= readRole(info.role);
+    g.weight = Math.max(g.weight ?? -1, info.weight === undefined ? -1 : readWeight(info.weight));
     g.entries.push(entry);
     g.uses += Math.max(0, uses(id) || 0);
     g.cellar ||= entry.cellar;
   }
   for (const g of groups) {
+    if ((g.weight ?? -1) < 0) g.weight = readWeight(undefined);
     const cls = classOf(g.class)!;
     const own = new Set(g.entries.map((e) => e.size));
     // The sizes a program that scales serves, unless the id of that size is another structure's.

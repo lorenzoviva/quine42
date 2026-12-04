@@ -8237,7 +8237,7 @@ Nota (D/T521): A7, l'assistente coi crediti del sito sulla chiave del server con
 - Dipende da: —
 - Esito: `composePlace` puro (`src/kernel/compose.ts`) e `develop` che compone dove il Cartografo non pianifica (modelli locali fuori dal loro mondo, sola lettura, nessun credito, manopola a zero o razionata, Cartografo che non risponde), ogni luogo caricato e senza chiamate; nome della regione o dell'ambiente, strutture della libreria, cose dal loro `spawn`, rune coi pesi, nessuna persona; finisce «Terra senza nome»; ADR-0344, dettagli, glossario, kernel 0.13.27; 300 luoghi per mondo del seme validi e connessi a 34–96 ms; suite e typecheck verdi; adattati tre test per i luoghi composti attorno; restano fuori le contrade e i pesi per bioma (L2) e due difetti trovati per strada (livelli server/client sottile in molti, via delle persone nel laboratorio di sidera); pausa e budget fermo restano bozze come prima (L6); sicurezza: nessuna superficie nuova.
 
-### T661 · L2 · Le distribuzioni, i tag sugli assi chiusi, le terre comuni e le contrade — `da fare` (dipende da T660)
+### T661 · L2 · Le distribuzioni, i tag sugli assi chiusi, le terre comuni e le contrade — `fatto` (`cde943cc`) (dipende da T660)
 - Pipeline: claude · sforzo high · stima 4% · approvato · priorità 6
 - Step: —
 - Contesto: ADR-0342, `docs/design/mondo-dalla-libreria.md` § 9 e il passo L2 di § 13 (da seguire per intero). Tocca `kernel.ts` come T662 e T663: si fanno uno dopo l'altro.
@@ -8246,6 +8246,7 @@ Nota (D/T521): A7, l'assistente coi crediti del sito sulla chiave del server con
 - Browser: no.
 - Quando è fatto: commit su `task/T661`; Sicurezza: scrivi l'esito.
 - Dipende da: T660
+- Esito: assi chiusi `role` e `biome` con `weight` su manifest, indice dei modelli e ambienti, col validatore; modulo `world.distributions` (`distributions`, `commons`) e `region.distribution`, letti senza fidarsi; il compositore tira coi pesi veri dove ci sono (prima il ruolo per la sua quota, poi la voce per il suo peso; `none`, `other`, `entries`) e senza distribuzioni compone come L1; terre comuni divise in contrade su un reticolo spostato dal seme, l'ambiente dal bioma del centro, indipendente dall'ordine; quartiere dalla distribuzione dove la regione non l'ha scelto; Genesi con `genesis.distributions` (censimento 67, motivi rimandati una volta, risposta dei modelli locali) e biomi negli ambienti; ADR-0345, glossario, dettagli, `AGENTS.md` (spostato del testo per stare nel tetto), kernel 0.13.28; suite intera e typecheck verdi. Restano ad altri task: persone e nomi propri per distribuzione (L3, L4), ruoli delle strutture scritti alla Genesi (L5), regioni nuove su contrade mai viste (L7). Non provato: la Genesi con un modello vero. Sicurezza: nessuna superficie nuova.
 
 ### T662 · L3 · La riserva dei nomi — `da fare` (dipende da T661)
 - Pipeline: claude · sforzo high · stima 4% · approvato · browser · priorità 7

@@ -14,6 +14,7 @@ import { CROSSINGS, DEPTHS, physicsOf, STILL_DAY, TERRAIN_LIMITS, type Climate, 
 import { REUSE_OFFERED, reuseLines } from '../reuse';
 import type { Means, Roughness } from '../network';
 import { readStreet } from '../streets';
+import { BIOMES, NO_STRUCTURE, OTHER_ROLE, readBiomes, ROLE_NOTE, ROLES, type CommonsSpec, type DistributionSpec } from '../distributions';
 
 /**
  * What the Cartographer is told at the Genesis of an archipelago (T443, ADR-0230): the shores are most of its places, so among its environments
@@ -464,8 +465,9 @@ const LAYOUTS_SCHEMA: Schema = {
           program_json: { type: 'STRING', description: 'the MarkovJunior program as JSON' },
           air: { type: 'BOOLEAN', description: 'false only for a place with no air to breathe (a flooded shaft, a toxic cavern, the open rock of an airless body); leave it out otherwise' },
           street_width: { type: 'NUMBER', description: 'only where the roads of its places are streets of a town or a city: how many tiles wide, 2-4 (a lane 1); leave it out otherwise' },
+          biome: { type: 'ARRAY', items: { type: 'STRING', enum: [...BIOMES] }, description: 'the grounds of the draft its places stand on (a wood on forest, a harbour on water and sand, a village on grassland); outside the regions it is drawn only there' },
         },
-        required: ['id', 'name', 'description', 'type', 'program_json'],
+        required: ['id', 'name', 'description', 'type', 'program_json', 'biome'],
       },
     },
   },
@@ -495,7 +497,7 @@ export async function designEnvironments(
     planets.length > 0
       ? `Planets below the orbit (${planets.length}): ${planets.map((p, i) => `planet ${i + 1} (${p.climates?.join('/') || 'all climates'}, gravity ${p.gravity}×)`).join('; ')}.`
       : '';
-  const raw = await c.ask<{ environments: Array<{ id: string; name: string; description: string; type: string; program_json: string; air?: unknown; street_width?: unknown }> }>(
+  const raw = await c.ask<{ environments: Array<{ id: string; name: string; description: string; type: string; program_json: string; air?: unknown; street_width?: unknown; biome?: unknown }> }>(
     'cartographer',
     'genesis.layouts',
     [
@@ -522,7 +524,8 @@ export async function designEnvironments(
     const id = String(a.id ?? '').toLowerCase().replace(/[^a-z0-9-]+/g, '-').slice(0, 24) || 'ambiente';
     try {
       const program = JSON.parse(a.program_json) as MjNode;
-      return { id, def: { name: String(a.name), description: String(a.description), environment: environmentTypeOf(a.type), program, ...(a.air === false ? { air: false as const } : {}), ...streetField(a.street_width) } };
+      const biome = readBiomes(a.biome);
+      return { id, def: { name: String(a.name), description: String(a.description), environment: environmentTypeOf(a.type), program, ...(a.air === false ? { air: false as const } : {}), ...streetField(a.street_width), ...(biome ? { biome } : {}) } };
     } catch (e) {
       return { id, error: `${id}: program_json non è JSON valido (${(e as Error).message})` };
     }
@@ -615,6 +618,105 @@ export async function drawAtlas(
     .filter((p) => p && typeof p.name === 'string' && p.name.trim() && typeof p.band === 'number' && Number.isInteger(p.band) && p.band >= 1 && p.band <= planets.length)
     .map((p) => ({ band: p.band as number, name: String(p.name).trim(), ...(typeof p.description === 'string' && p.description.trim() ? { description: p.description.trim().slice(0, 200) } : {}) }));
   return { regions: (raw.regions ?? []).filter((r) => ids.includes(r.environment)).slice(0, 16), planets: namedPlanets };
+}
+
+/** A list of weights as the schemas write a map (Gemini takes no free keys): a key of `keys` and its weight. */
+const weightList = (keys: readonly string[], key: string, what: string): Schema => ({
+  type: 'ARRAY',
+  items: { type: 'OBJECT', properties: { [key]: { type: 'STRING', enum: [...keys] }, weight: { type: 'NUMBER', description: `the share of ${what}, 0-100` } }, required: [key, 'weight'] },
+});
+
+/** A list of weights back to the map the module keeps: the last weight of a key wins, what is not a number is left to the validator. */
+function weightMap(raw: unknown, key: string): Record<string, number> | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const out: Record<string, number> = {};
+  for (const e of raw) if (e && typeof e === 'object' && typeof (e as Record<string, unknown>)[key] === 'string') out[(e as Record<string, string>)[key]] = (e as Record<string, number>).weight;
+  return Object.keys(out).length ? out : undefined;
+}
+
+/** The task of the distributions at the Genesis (T661, ADR-0345): the Cartographer weighs the regions and the commons, once. */
+export const DISTRIBUTIONS_TASK = 'genesis.distributions';
+
+/** What the Cartographer wrote of the distributions, as the module keeps them, and which region takes which. */
+export interface DistributionsDraft {
+  distributions: DistributionSpec[];
+  commons?: CommonsSpec;
+  /** Region name → distribution id. */
+  regions: Record<string, string>;
+}
+
+/**
+ * Genesis (T661, ADR-0345; docs/design/mondo-dalla-libreria.md § 9): the Cartographer writes the distributions of the weights, the commons and
+ * which region takes which distribution. The roles and the biomes are closed axes; the kernel validates (`distributionsErrors`) and gives back
+ * the reasons in `feedback`.
+ */
+export async function drawDistributions(
+  c: Council,
+  input: {
+    regions: Array<{ name: string; description: string; environment: string }>;
+    environments: Array<{ id: string; name: string; description: string; biome?: string[] }>;
+    quarters: string[];
+    feedback?: string;
+  },
+): Promise<DistributionsDraft> {
+  const free = input.environments.filter((e) => !input.regions.some((r) => r.environment === e.id));
+  const schema: Schema = {
+    type: 'OBJECT',
+    properties: {
+      distributions: {
+        type: 'ARRAY',
+        items: {
+          type: 'OBJECT',
+          properties: {
+            id: { type: 'STRING', description: 'a simple id: lowercase letters, digits, hyphens' },
+            name: { type: 'STRING', description: 'what the world calls such a land, in the language of the world' },
+            structures: weightList([...ROLES, NO_STRUCTURE, OTHER_ROLE], 'role', 'the places whose largest building is of that role'),
+            things: weightList([...ROLES, OTHER_ROLE], 'role', 'the things of that role among the things of a place'),
+            ...(input.quarters.length ? { quarter: { type: 'STRING', enum: input.quarters, description: 'the quarter its built-up places are made of' } } : {}),
+          },
+          required: ['id', 'name', 'structures', 'things'],
+        },
+      },
+      commons: {
+        type: 'OBJECT',
+        properties: {
+          environments: weightList(free.length ? free.map((e) => e.id) : input.environments.map((e) => e.id), 'environment', 'the land outside the regions made of that environment'),
+          structures: weightList([...ROLES, NO_STRUCTURE, OTHER_ROLE], 'role', 'the places whose largest building is of that role'),
+          things: weightList([...ROLES, OTHER_ROLE], 'role', 'the things of that role'),
+        },
+        required: ['environments', 'structures', 'things'],
+      },
+      regions: { type: 'ARRAY', items: { type: 'OBJECT', properties: { region: { type: 'STRING', enum: input.regions.map((r) => r.name) }, distribution: { type: 'STRING' } }, required: ['region', 'distribution'] } },
+    },
+    required: ['distributions', 'commons', 'regions'],
+  };
+  const raw = await c.ask<{ distributions?: unknown; commons?: Record<string, unknown>; regions?: unknown }>(
+    'cartographer',
+    DISTRIBUTIONS_TASK,
+    [
+      'Weigh what the places of this world are made of, so that the kernel can compose every place from the library in a coherent proportion. Write 3-8 distributions (a kind of land: a market town, a fishing village, a holy hill, the wilds) and give each region of the atlas one of them; then the commons, the land outside the regions: how much of it is each free environment, and what its places have.',
+      'Weights are shares, not counts: «dwelling 60, shop 30, worship 10» makes six places in ten have a dwelling as their largest building. "none" is a place whose largest lot keeps a common house; "other" what has no role, or a role you did not weigh. A role the land never has, leave it out.',
+      `Roles:\n${ROLES.map((r) => `- ${r}: ${ROLE_NOTE[r]}`).join('\n')}`,
+      `Regions:\n${input.regions.map((r) => `- ${r.name} [${r.environment}]: ${r.description}`).join('\n')}`,
+      `Free environments (the commons; each drawn only on the grounds it stands on):\n${(free.length ? free : input.environments).map((e) => `- ${e.id}: ${e.name} — ${e.description}${e.biome?.length ? ` (on ${e.biome.join(', ')})` : ''}`).join('\n')}`,
+      input.feedback && `SOME DISTRIBUTIONS WERE INVALID, fix them: ${input.feedback}`,
+    ]
+      .filter(Boolean)
+      .join('\n\n'),
+    schema,
+    { data: { regions: input.regions, environments: input.environments, free: free.map((e) => e.id), quarters: input.quarters }, temperature: 0.5 },
+  );
+  const distributions = (Array.isArray(raw.distributions) ? raw.distributions : []).map((d) => {
+    const o = (d && typeof d === 'object' ? d : {}) as Record<string, unknown>;
+    const structures = weightMap(o.structures, 'role');
+    const things = weightMap(o.things, 'role');
+    return { id: String(o.id ?? '').trim().toLowerCase(), name: String(o.name ?? '').trim(), ...(structures ? { structures } : {}), ...(things ? { things } : {}), ...(typeof o.quarter === 'string' && o.quarter ? { quarter: o.quarter } : {}) } as DistributionSpec;
+  });
+  const cm = raw.commons && typeof raw.commons === 'object' ? raw.commons : undefined;
+  const commons = cm ? ({ environments: weightMap(cm.environments, 'environment') ?? {}, ...(weightMap(cm.structures, 'role') ? { structures: weightMap(cm.structures, 'role') } : {}), ...(weightMap(cm.things, 'role') ? { things: weightMap(cm.things, 'role') } : {}) } as CommonsSpec) : undefined;
+  const regions: Record<string, string> = {};
+  for (const r of Array.isArray(raw.regions) ? raw.regions : []) if (r && typeof r.region === 'string' && typeof r.distribution === 'string') regions[r.region] = r.distribution.trim().toLowerCase();
+  return { distributions, ...(commons ? { commons } : {}), regions };
 }
 
 const ENV_SCHEMA: Schema = {

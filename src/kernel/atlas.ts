@@ -60,6 +60,11 @@ export interface Region {
    * and typologies, which the Cartographer chose the first time a place of the region was a complex. Absent: not chosen yet.
    */
   quarter?: string;
+  /**
+   * The distribution of the region (T661, ADR-0345): the id of one of the universe's module of distributions, the weights of the roles of its
+   * structures and things, which the Cartographer chose when it drew the region. Absent, or one the world does not have: the fallback weights.
+   */
+  distribution?: string;
 }
 
 export interface Atlas {

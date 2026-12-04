@@ -118,6 +118,42 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Dove vive**: `src/kernel/compose.ts`, `src/kernel/kernel.ts` (`develop`, `compose`, `composedRaw`, `laidFor`, `structuresHeld`)
 - **Da non usare**: «composizione» da solo (è ciò che una struttura contiene, `Composition`), «piano di ripiego» (il «Terra senza nome» di prima, che non c'è più)
 
+### Distribuzione
+- **Inglese**: `distribution`, `DistributionSpec`, `readDistributions`, `distributionsErrors`, `DISTRIBUTIONS_MODULE`
+- **Definizione**: i pesi di una regione: quanto pesa ogni ruolo fra le strutture del lotto più grande (con `none`, la casa comune, e `other`, ciò che non ha ruolo o ha un ruolo che non nomina) e fra le cose, una voce per id nei casi particolari, il quartiere dei suoi complessi. Pesa i tag, mai le voci: una voce nuova entra nel sorteggio senza riscriverla. La scrive il Cartografo alla Genesi nel modulo `world.distributions`, la regione la nomina (`region.distribution`), non cambia (T661, ADR-0345).
+- **Dove vive**: `src/kernel/distributions.ts`, `modules/world.distributions/manifest.json` dell'universo, `world/atlas.json`
+- **Da non usare**: «quartiere» (è dei complessi), «proporzioni», «percentuali»
+
+### Terre comuni
+- **Inglese**: `commons`, `CommonsSpec`
+- **Definizione**: il mondo fuori dalle regioni dell'atlante, coi suoi pesi: quanto pesa ogni ambiente libero sui biomi su cui sta, e i ruoli delle sue strutture e cose. Si divide in contrade (T661, ADR-0345).
+- **Dove vive**: `src/kernel/distributions.ts`, il campo `commons` del modulo delle distribuzioni
+- **Da non usare**: «comune» da solo (è chi paga, `COMUNE`), «terra di nessuno»
+
+### Contrada
+- **Inglese**: `ward`, `wardOf`, `Ward`, `WARD_SPACING`
+- **Definizione**: una cella delle terre comuni, di qualche luogo attorno a un punto di un reticolo spostato dal seme (come le isole di un arcipelago): tira il suo ambiente una volta, dal bioma del suo centro, e i suoi luoghi lo ereditano, salvo dove la bozza è di un bioma su cui quell'ambiente non sta. Non dipende dall'ordine in cui si esplora (T661, ADR-0345).
+- **Dove vive**: `src/kernel/distributions.ts`, `Kernel.placeWeights`
+- **Da non usare**: «quartiere», «zona» (è delle taglie rare), «regione» (è dell'atlante)
+
+### Ruolo
+- **Inglese**: `role`, `ROLES`, `readRole`
+- **Definizione**: che cosa fa una struttura o una cosa, su un asse chiuso in inglese (abitazione `dwelling`, bottega `shop`, laboratorio `craft`, locanda `inn`, culto `worship`, di tutti `civic`, difesa `defense`, campi `farm`, porto `harbour`, magazzino `storage`, rovina `ruin`, monumento `monument`, natura `nature`, arredo `furniture`, attrezzo `tool`): lo dicono la voce dell'indice dei modelli e il manifest, la distribuzione lo pesa. I tag liberi nella lingua del mondo restano per il racconto (T661, ADR-0345).
+- **Dove vive**: `src/kernel/distributions.ts`, `models/index.json`, `Manifest.role`
+- **Da non usare**: «tipo», «categoria» (è degli oggetti), «tag» da solo
+
+### Peso della voce
+- **Inglese**: `weight`, `readWeight`, `VOICE_WEIGHT`
+- **Definizione**: quanto spesso il compositore tira una voce fra quelle del suo ruolo, dove una distribuzione pesa i ruoli: da 0 (mai) a 10, 1 se non lo dice. Senza distribuzione non conta (T661, ADR-0345).
+- **Dove vive**: `src/kernel/distributions.ts`, `models/index.json`, `Manifest.weight`
+- **Da non usare**: «peso» da solo (è anche di un oggetto, `item.weight`)
+
+### Bioma della bozza
+- **Inglese**: `biome`, `BIOMES`, `BiomeId`, `placeBiome`, `readBiomes`
+- **Definizione**: il suolo che il generatore ha disegnato, su un asse chiuso (`grassland`, `forest`, `jungle`, `sand`, `snow`, `mountain`, `water`); un luogo è del bioma che ha più caselle nella sua bozza, un ambiente dice su quali sta (`biome`). Non è il clima della bozza, né il `Biome` degli strati (T661, ADR-0345).
+- **Dove vive**: `src/kernel/distributions.ts`, `EnvironmentDef.biome`
+- **Da non usare**: «clima» (è di `world.terrain`, ADR-0261), «terreno»
+
 ### Bozza
 - **Inglese**: `draft`, `sampleDrafts`
 - **Definizione**: il luogo come esce dal generatore continuo in Lua, prima del piano.

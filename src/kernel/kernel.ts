@@ -80,9 +80,10 @@ import { PIECE_MARK, UNDER_NET_TASK, localSide, underPiece, underpassesBetween, 
 import { askWithin, underNetsOf } from './complexunder';
 import { blockGates, blockKey, blockLevel, blockPlaces, blockRecord, blockShapeFor, blocksAround, complexShapeFor, inBlock, lotIn, markOf, readBlockMark, readBlocks, reservedCells, sideOf, type Block, type BlockMark } from './block';
 import { AGENTS, bibleHead, Council, readBible, wordsOf, type AgentId, type CatalogEntry, type FeedEntry } from './agents/council';
-import { designEnvironment, drawAtlas, planChunk, readStructure, type ChunkPlan, type PlanContext, type PlannedHouse, type WaterRecord, type Where } from './agents/cartography';
+import { designEnvironment, drawAtlas, drawDistributions, DISTRIBUTIONS_TASK, planChunk, readStructure, type ChunkPlan, type PlanContext, type PlannedHouse, type WaterRecord, type Where } from './agents/cartography';
 import { FRESH_EVERY, NEW_STRUCTURES_PER_HOUR, nearestSize, newSeedFor, reusableEntry, reusableOf, reusableStructures, reuseSeed, StructureHour, type ReusableStructure } from './reuse';
-import { composePlace, type ComposeLaid, type ComposeStructure } from './compose';
+import { composePlace, type ComposeInput, type ComposeLaid, type ComposeStructure } from './compose';
+import { DISTRIBUTIONS_MODULE, distributionsErrors, placeBiome, readBiomes, readDistributions, readRole, readWeight, wardOf, type BiomeId, type Distributions } from './distributions';
 import { DEEP, WaterFlow, WET, type WaterChange } from './water';
 import { forge, ForgeRejected, judgeCombination, repairLogic, slug, type ForgeKind, type ForgeOrigin } from './agents/forge';
 import { agentReply, examine, narrate, NARRATOR_PLAYS, liaisonReply, type Interpreter, type NpcReply, type Turn } from './agents/minds';
@@ -2976,7 +2977,8 @@ export class Kernel {
       const m = this.modules.get(c.id)?.manifest;
       const rule = m?.spawn;
       if (!m || m.persona || c.kind === 'vehicle' || !rule || !Array.isArray(rule.tiles)) return [];
-      return [{ id: c.id, tiles: rule.tiles.filter((t): t is string => typeof t === 'string'), chance: Number(rule.chance), max: Number(rule.max) }];
+      const role = readRole(m.role);
+      return [{ id: c.id, tiles: rule.tiles.filter((t): t is string => typeof t === 'string'), chance: Number(rule.chance), max: Number(rule.max), ...(role ? { role } : {}), weight: readWeight(m.weight) }];
     });
     const raw = composePlace({
       seed: this.config.seed,
@@ -2984,12 +2986,16 @@ export class Kernel {
       cy: ch.cy,
       start: ch.cx === 0 && ch.cy === 0,
       ...(region ? { region: { name: region.name, description: region.description ?? '' } } : {}),
-      environments: environments.map((l) => ({ id: l.id, name: l.name, description: l.description, settles: settles(this.content.layouts[l.id]) })),
+      environments: environments.map((l) => {
+        const biomes = readBiomes(this.content.layouts[l.id]?.biome);
+        return { id: l.id, name: l.name, description: l.description, settles: settles(this.content.layouts[l.id]), ...(biomes ? { biomes } : {}) };
+      }),
       things,
       indoor: new Set(Object.keys(this.palette).filter((code) => this.palette[code]?.indoor)),
       // In a game of many no line that touches the carpet or carries one of its bindings (T37): a lone `speed` is half of `speed = speed`.
       fragments: this.manyPlayers() ? this.fragments.filter((f) => !carpetLine(f.line) && !lex(f.line).some((t) => BINDINGS.has(t))) : this.fragments,
       laid: (layout) => this.laidFor(ch, layout),
+      ...this.placeWeights(ch, region),
     });
     if (!raw) return undefined;
     const verdict = this.validator.validatePlan(raw, new Set(environments.map((l) => l.id)), placeable, rides);
@@ -2999,6 +3005,39 @@ export class Kernel {
     }
     return verdict.plan;
   }
+
+  /**
+   * The distributions of the world (T661, ADR-0345): its modules', read without trusting them, once for every set of modules.
+   */
+  distributions(): Distributions {
+    if (this.distributionsRead?.modules !== this.modules) this.distributionsRead = { modules: this.modules, read: readDistributions([...this.modules.values()].map((m) => m.manifest)) };
+    return this.distributionsRead.read;
+  }
+  private distributionsRead?: { modules: Map<string, ModuleEntry>; read: Distributions };
+
+  /**
+   * The weights the composer draws a place with (T661, § 9): its region's distribution where it says one the world has; outside the regions the
+   * commons, with the ward of the place and the biome of the ward's centre and of its own draft. Nothing where the world has none (L1).
+   */
+  private placeWeights(ch: Pick<Chunk, 'cx' | 'cy' | 'draft'>, region: Region | undefined): Pick<ComposeInput, 'weights' | 'commons'> {
+    const d = this.distributions();
+    if (region) {
+      const own = region.distribution ? d.byId.get(region.distribution) : undefined;
+      return own ? { weights: own.weights } : {};
+    }
+    if (!d.commons) return {};
+    const ward = wardOf(this.config.seed, ch.cx, ch.cy);
+    const key = `${ward.i},${ward.j}`;
+    let wardBiome = this.wardBiomes.get(key);
+    if (!wardBiome) {
+      // Always the generator's draft of the centre, never a loaded place's (planned under the climates of before, T510): the same on every order.
+      wardBiome = placeBiome(this.genDraft(ward.cx, ward.cy), this.palette);
+      this.wardBiomes.set(key, wardBiome);
+    }
+    return { weights: d.commons.weights, commons: { environments: d.commons.environments, ward, wardBiome, biome: placeBiome(ch.draft, this.palette) } };
+  }
+  /** The biome of the centre of each ward met (T661): a function of the seed and the generator, kept until the places are cleared (`clearChunks`). */
+  private wardBiomes = new Map<string, BiomeId>();
 
   /**
    * What an environment lays out on a place (T660), as the plan will be laid: the codes its program leaves, and the structures of the library
@@ -3028,7 +3067,7 @@ export class Kernel {
       const fits = (t: SizeTier) => Math.max(...this.lotTiles(cls, t, r.concept).slice(0, 2)) <= side && (!RARE_SIZES.includes(t) || allowed.includes(t));
       const least = cls.id === 'structure' && fits(cls.taglia) ? sizeRank(cls.taglia) : -1;
       const size = r.sizes.filter((t) => sizeRank(t) >= least && fits(t)).sort((a, b) => sizeRank(b) - sizeRank(a))[0];
-      if (size) out.push({ concept: r.concept, size, ...(r.cellar ? { cellar: true } : {}) });
+      if (size) out.push({ concept: r.concept, size, ...(r.cellar ? { cellar: true } : {}), ...(r.role ? { role: r.role } : {}), weight: r.weight ?? 1 });
     }
     return out;
   }
@@ -3199,7 +3238,7 @@ export class Kernel {
 
   /**
    * The quarter of the region of a place (T595, ADR-0302; D10 A to T568): the one the atlas says the region has, if the module has it; else the
-   * Cartographer chooses it now, once for the region (`chooseRegionQuarter`). None for a place in no region (the module's own weights). Not
+   * Cartographer chooses it now, once for the region (`chooseRegionQuarter`); where the region has none, its distribution's (T661). None for a place in no region (the module's own weights). Not
    * `ask` (T660, a place the kernel composes): only the quarter the region or the planet already has, never a call; none otherwise.
    */
   private async quarterFor(ch: Pick<Chunk, 'cx' | 'cy'>, ask = true): Promise<QuarterSpec | undefined> {
@@ -3210,7 +3249,9 @@ export class Kernel {
     const band = this.quarterBand(ch.cx);
     const region = regionAt(this.atlasNow(), ch.cx, ch.cy);
     if (!region && band === undefined) return undefined;
-    const known = region ? quarterOf(mod, region.quarter) : quartersOfBand(mod, band)[0];
+    // The region's, else the one its distribution says (T661, ADR-0345): a distribution of a quarter the module does not have is no choice.
+    const said = region?.distribution ? this.distributions().byId.get(region.distribution)?.quarter : undefined;
+    const known = region ? (quarterOf(mod, region.quarter) ?? quarterOf(mod, said)) : quartersOfBand(mod, band)[0];
     if (known && known.band === band) return known;
     if (!ask) return undefined;
     const asker: Region = region ?? this.bandRegion(band!);
@@ -4089,6 +4130,65 @@ export class Kernel {
     this.repo.write(ATLAS_FILE, writeAtlas(final));
     this.applyFiles({ ...this.repo.working });
     this.council.say('cartographer', 'propone', `geografia: ${final.regions.map((r) => `${r.name} (${directionWord(direction(r.center[0], r.center[1]))})`).join(', ')}`, undefined, 'genesis.atlas');
+  }
+
+  /**
+   * Genesis (T661, ADR-0345): the Cartographer writes the distributions of the weights (`drawDistributions`) for the regions it has just drawn
+   * and the commons. What is written badly goes back to it once with the reasons (`distributionsErrors`, rule 2); then what holds is kept, one
+   * distribution at a time, and the regions take only a distribution the module has. Nothing holds: no module, the fallback weights (L1).
+   */
+  async drawGenesisDistributions(): Promise<void> {
+    const path = `modules/${DISTRIBUTIONS_MODULE}/manifest.json`;
+    const atlas = this.atlasNow();
+    const regions = atlas.regions.filter((r) => !r.master && r.island === undefined);
+    const environments = Object.entries(this.content.layouts).map(([id, l]) => ({ id, name: l.name, description: l.description, ...(readBiomes(l.biome) ? { biome: readBiomes(l.biome) } : {}) }));
+    const quarters = this.complexModule()?.quarters.filter((q) => q.band === undefined).map((q) => q.name) ?? [];
+    const ctx = { environments: new Set(environments.map((e) => e.id)), quarters: new Set(quarters) };
+    let feedback = '';
+    let best: { distributions: unknown[]; commons?: unknown; regions: Record<string, string> } | undefined;
+    for (let attempt = 0; attempt < 2 && environments.length; attempt++) {
+      let draft: Awaited<ReturnType<typeof drawDistributions>>;
+      try {
+        draft = await drawDistributions(this.council, { regions: regions.map((r) => ({ name: r.name, description: r.description, environment: r.environment })), environments, quarters, feedback });
+      } catch (e) {
+        this.council.say('cartographer', 'errore', `distribuzioni: ${(e as Error).message}`, undefined, DISTRIBUTIONS_TASK);
+        break;
+      }
+      const errors = distributionsErrors(draft, ctx);
+      const ids = new Set(draft.distributions.map((d) => d.id));
+      for (const [region, id] of Object.entries(draft.regions)) if (!ids.has(id)) errors.push(`regions: «${region}» prende «${id}», che non è fra le distribuzioni`);
+      // What holds, one distribution at a time: the commons whole or not at all.
+      const held = draft.distributions.filter((d) => !distributionsErrors({ distributions: [d] }, ctx).length);
+      const unique = held.filter((d, i) => held.findIndex((x) => x.id === d.id) === i);
+      const commons = draft.commons && !distributionsErrors({ commons: draft.commons }, ctx).length ? draft.commons : undefined;
+      best = { distributions: unique, ...(commons ? { commons } : {}), regions: draft.regions };
+      if (!errors.length) break;
+      feedback = errors.slice(0, 12).join('; ');
+      this.council.say('kernel', 'scarta', `distribuzioni: ${feedback}`, 'cartographer', DISTRIBUTIONS_TASK);
+    }
+    if (!best || (!best.distributions.length && !best.commons)) {
+      if (this.repo.working[path] !== undefined) this.repo.write(path, null);
+      this.applyFiles({ ...this.repo.working });
+      this.council.say('cartographer', 'errore', 'distribuzioni: nessuna regge, i luoghi si compongono coi pesi di ripiego', undefined, DISTRIBUTIONS_TASK);
+      return;
+    }
+    const manifest = { id: DISTRIBUTIONS_MODULE, name: 'Distribuzioni dei pesi', kind: 'data', origin: 'genesi', distributions: best.distributions, ...(best.commons ? { commons: best.commons } : {}) };
+    const parsed = this.validator.parseManifest(path, JSON.stringify(manifest));
+    if (parsed.errors.length) {
+      this.council.say('kernel', 'scarta', `distribuzioni: ${parsed.errors.join('; ')}`, 'cartographer', DISTRIBUTIONS_TASK);
+      return;
+    }
+    this.repo.write(path, JSON.stringify(manifest, null, 2) + '\n');
+    const kept = new Set(best.distributions.map((d) => (d as { id: string }).id));
+    const next: Atlas = { regions: atlas.regions.map((r): Region => {
+      const { distribution: _, ...rest } = r;
+      const id = !r.master && r.island === undefined ? best!.regions[r.name] : undefined;
+      return id && kept.has(id) ? { ...rest, distribution: id } : rest;
+    }) };
+    this.repo.write(ATLAS_FILE, writeAtlas(next));
+    this.applyFiles({ ...this.repo.working });
+    const named = next.regions.filter((r) => r.distribution).length;
+    this.council.say('cartographer', 'propone', `distribuzioni: ${best.distributions.map((d) => (d as { name: string }).name).join(', ')}${best.commons ? '; le terre comuni' : ''}; ${named} regioni pesate`, undefined, DISTRIBUTIONS_TASK);
   }
 
   /**
@@ -6709,6 +6809,7 @@ export class Kernel {
 
   private clearChunks(): void {
     for (const ch of [...this.chunks.values()]) this.unloadChunk(ch);
+    this.wardBiomes.clear();
   }
 
   /** Loads the chunks needed to draw the visible area of every wanderer (T38); unloads the far ones. */
@@ -12947,6 +13048,7 @@ export class Kernel {
     if (t === MASSING_TASK || t === UNDER_TASK || t === MASSING_WRITE_TASK || t === TYPOLOGY_FORMS_TASK || t === QUARTER_TASK || t === BRICK_TASK) return this.complexModule()?.dir ? `${this.complexModule()!.dir}manifest.json` : 'world/bible.json';
     // The Artist writes the palette of a typology in its house, with the style guide (T595).
     if (t === TYPOLOGY_PALETTE_TASK) return 'world/style.md';
+    if (t === DISTRIBUTIONS_TASK) return `modules/${DISTRIBUTIONS_MODULE}/manifest.json`;
     if (t.startsWith('genesis.')) return t === 'genesis.terrain' || t === 'genesis.physics' || t === 'genesis.strata' || t === 'genesis.cover' ? 'modules/world.terrain/manifest.json' : 'world/bible.json';
     if (t.startsWith('content.')) return 'modules/items.base/manifest.json';
     if (t === 'action.judge') return 'modules/core.effects/logic.lua';
@@ -16337,6 +16439,8 @@ export class Kernel {
       this.packsUsed = 0;
       onProgress?.('Il Cartografo disegna la geografia del mondo');
       await this.drawGenesisAtlas();
+      onProgress?.('Il Cartografo pesa le regioni e le terre comuni');
+      await this.drawGenesisDistributions();
       let done = 0;
       const queue = [...plan.cast];
       const worker = async () => {
