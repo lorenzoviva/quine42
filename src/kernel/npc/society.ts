@@ -179,6 +179,11 @@ export interface Nucleus {
   /** The world it was written for (the bible's title): a nucleus of another world is never placed. */
   world: string;
   members: Individual[];
+  /**
+   * Who wrote it and who paid (T666, ADR-0350: a family of the reserve is a card): the stamp as the file has it, kept as it is (the cards read
+   * it without trusting it); its individuals take it when the nucleus is placed.
+   */
+  card?: Record<string, unknown>;
 }
 
 /** The caps of the reserve: how many nuclei, how many in a nucleus. */
@@ -250,7 +255,8 @@ export function readReserve(raw: unknown): Nucleus[] | undefined {
     if (!members.length) continue;
     const region = oneLine(o.region, 80);
     const fits = oneLine(o.fits, 80);
-    out.push({ ...(region ? { region } : {}), ...(fits ? { fits } : {}), world, members });
+    const card = o.card && typeof o.card === 'object' && !Array.isArray(o.card) ? (o.card as Record<string, unknown>) : undefined;
+    out.push({ ...(region ? { region } : {}), ...(fits ? { fits } : {}), world, members, ...(card ? { card } : {}) });
   }
   return out.length ? out : undefined;
 }

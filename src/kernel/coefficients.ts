@@ -12,6 +12,7 @@ import type { AiConfig } from './types';
 import type { BudgetKey } from './universe';
 import { internalCoefficients, internalFields, internalSculptors } from './internalNames';
 import { NEW_STRUCTURES_PER_HOUR } from './reuse';
+import { contentsCeiling, NEW_CONTENTS_PER_HOUR, SESSION_EVERY, SESSION_FIRST } from './library';
 
 export const COEFFICIENT_KEYS = ['sessions', 'dialogues', 'plots', 'reviews', 'models', 'people', 'inhabitants', 'packs', 'entities', 'pieces', 'chunks', 'words', 'looks', 'actions', 'magic', 'death', 'repairs', 'studio', 'lives', 'interiors'] as const;
 export type CoefficientKey = (typeof COEFFICIENT_KEYS)[number];
@@ -61,17 +62,17 @@ export function repairActor(raw: unknown): ActorConfig {
 
 /** What every coefficient regulates, in the words of the Genesis screen and of the lobby; `minimo` is what the game does at 0. */
 export const COEFFICIENT_INFO: Record<CoefficientKey, { nome: string; agente: string; modo: 'diretta' | 'indiretta'; testo: string; minimo: string }> = {
-  sessions: { nome: 'Sessioni del Concilio', agente: 'arbiter', modo: 'diretta', testo: 'ogni 12 luoghi nuovi; a 0,5 ogni 24', minimo: "il Concilio non si riunisce" },
+  sessions: { nome: 'Sessioni del Concilio', agente: 'arbiter', modo: 'diretta', testo: 'una al giorno del mondo, la prima dopo tre minuti; a 0,5 ogni due giorni, dentro i «Contenuti nuovi all’ora»', minimo: "il Concilio non si riunisce" },
   dialogues: { nome: 'Dialoghi tra individui', agente: 'narrator', modo: 'diretta', testo: 'al più uno ogni 40 secondi; a 0,5 ogni 80', minimo: 'gli individui non si fermano a parlare fra loro' },
   plots: { nome: 'Trame', agente: 'narrator', modo: 'diretta', testo: 'una nuova quando nessuna è aperta; a 0,5 un giorno sì e uno no', minimo: "nessuna trama nuova" },
   reviews: { nome: 'Revisioni dei modelli', agente: 'sculptor', modo: 'diretta', testo: "sotto 0,75 un programma per le cose semplici, sotto 0,5 niente revisione, sotto 0,25 niente giudizio dell'Artista", minimo: "un programma solo, senza revisione né giudizio" },
   models: { nome: 'Modelli nuovi', agente: 'sculptor', modo: 'diretta', testo: 'una pausa tra un modello e il successivo: nessuna a 1, un minuto a 0,5; dopo un modello buono, finché il suo mestiere ne ha poche, una parte del mondo', minimo: "solo i modelli generici" },
   people: { nome: 'Individui per luogo', agente: 'narrator', modo: 'indiretta', testo: 'meno individui: meno risposte e dialoghi', minimo: "nessun individuo nuovo" },
-  inhabitants: { nome: 'Tipi di abitanti', agente: 'narrator', modo: 'indiretta', testo: 'un tipo nuovo ogni 7 luoghi; a 0,5 ogni 14', minimo: "solo i tipi di abitanti che ci sono" },
-  packs: { nome: 'Pacchetti di oggetti', agente: 'narrator', modo: 'indiretta', testo: 'un pacchetto ogni 10 luoghi; a 0,5 ogni 20', minimo: "solo gli oggetti che ci sono" },
+  inhabitants: { nome: 'Tipi di abitanti', agente: 'narrator', modo: 'indiretta', testo: 'un tipo nuovo finché il mondo ne ha meno di 8 e un viandante è vicino a una terra abitata; a 0,5 meno di 4, dentro i «Contenuti nuovi all’ora»', minimo: "solo i tipi di abitanti che ci sono" },
+  packs: { nome: 'Pacchetti di oggetti', agente: 'narrator', modo: 'indiretta', testo: 'un pacchetto finché il mondo ha meno di 120 oggetti; a 0,5 meno di 60, dentro i «Contenuti nuovi all’ora»', minimo: "solo gli oggetti che ci sono" },
   entities: { nome: 'Cose nuove nei luoghi', agente: 'cartographer', modo: 'indiretta', testo: 'meno cose che la Fucina crea per un luogo e meno oggetti sconosciuti a terra', minimo: "nei luoghi solo ciò che esiste già" },
   pieces: { nome: 'Brani nuovi', agente: 'musician', modo: 'diretta', testo: 'un brano per ogni ambiente che non ne ha: due minuti tra uno e il successivo, quattro a 0,5, a 0 nessuno', minimo: "solo la musica che c'è" },
-  chunks: { nome: 'Luoghi nuovi', agente: 'cartographer', modo: 'diretta', testo: 'la parte dei luoghi nuovi che il Cartografo scrive; gli altri li compone il kernel dalla libreria del mondo', minimo: 'ogni luogo lo compone il kernel dalla libreria: il nome della sua regione o del suo ambiente, le strutture e le cose che il mondo ha' },
+  chunks: { nome: 'Luoghi nuovi', agente: 'cartographer', modo: 'diretta', testo: 'la parte dei luoghi nuovi che il Cartografo scrive (gli altri li compone il kernel dalla libreria del mondo) e il ritmo dell’arricchimento: la parte dei «Contenuti nuovi all’ora» che la libreria riceve', minimo: 'ogni luogo lo compone il kernel dalla libreria, che non cresce più: il nome della sua regione o del suo ambiente, le strutture, le cose e le persone che il mondo ha' },
   words: { nome: 'Risposte degli individui', agente: 'narrator', modo: 'diretta', testo: 'la parte delle parole del viandante a cui risponde il modello; alle altre un individuo risponde con parole sue', minimo: 'nessuna conversazione: un individuo risponde con una frase sua, scritta con lui o già detta, e non ricorda niente di nuovo' },
   looks: { nome: '«Esamina» e «Leggi»', agente: 'narrator', modo: 'diretta', testo: 'la parte degli sguardi che riceve un testo scritto apposta, che poi resta; gli altri leggono ciò che è già scritto', minimo: 'si legge ciò che è già scritto: la descrizione, la storia della cosa e il testo scritto prima' },
   actions: { nome: '«Altro…» e fabbricazioni libere', agente: 'narrator', modo: 'diretta', testo: 'la parte delle azioni libere, delle fabbricazioni libere e delle combinazioni nuove giudicate dal Narratore; le altre non succedono', minimo: 'niente «Altro…», fabbricazioni libere né combinazioni nuove: valgono le azioni imparate, le ricette e le combinazioni già giudicate' },
@@ -124,6 +125,13 @@ export const CENSUS: Array<{ compito: string; agente: string; modo: 'diretta' | 
   // T664: the reserve of the individuals, nuclei with their repertoire, one call a region and one for the commons, after the cast (ADR-0348).
   { compito: 'genesis.people', agente: 'narrator', modo: 'non regolabile', nota: GENESIS_ONCE },
   { compito: 'chunk.plan', agente: 'cartographer', modo: 'diretta', coefficiente: 'chunks', nota: 'uno per luogo nuovo: quanto si esplora' },
+  // T666 (ADR-0350): the enrichment of the library, what it lacks near the wanderers, one content at a time, within «Contenuti nuovi all'ora»
+  // times the knob of the new places (its rhythm, the author's answer 5 A of T659); never paused, never without the Council, paid by the world.
+  { compito: 'library.region', agente: 'cartographer', modo: 'diretta', coefficiente: 'chunks', tetto: 'newContentsPerHour', nota: 'una regione nuova dove un viandante entra nelle terre comuni lontano da ogni regione, o i pesi di una regione (o delle terre comuni) che non li ha' },
+  { compito: 'library.names', agente: 'cartographer', modo: 'diretta', coefficiente: 'chunks', tetto: 'newContentsPerHour', nota: 'i nomi di una terra vicina a un viandante la cui riserva sta finendo' },
+  { compito: 'library.people', agente: 'narrator', modo: 'diretta', coefficiente: 'chunks', tetto: 'newContentsPerHour', nota: 'i nuclei di una terra abitata vicina a un viandante la cui riserva sta finendo' },
+  { compito: 'library.interiors', agente: 'scenographer', modo: 'diretta', coefficiente: 'chunks', tetto: 'newContentsPerHour', nota: 'l’interno di un ruolo che il mondo usa e non ne ha' },
+  { compito: 'library.structure', agente: 'cartographer', modo: 'diretta', coefficiente: 'chunks', tetto: 'newContentsPerHour', nota: 'una struttura di un ruolo che una distribuzione vicina pesa e la libreria non ha: il concetto, poi lo Scultore dentro «Strutture nuove all’ora»' },
   { compito: 'cartographer.environment', agente: 'cartographer', modo: 'diretta', coefficiente: 'studio', nota: 'su richiesta nella corona' },
   // T422: only in the regeneration of the models (`npm run genera --rigenera modelli`, ADR-0216), never in a world that plays.
   { compito: 'environment.recut', agente: 'cartographer', modo: 'diretta', coefficiente: 'models', nota: 'solo nella rigenerazione dei modelli: un ambiente di prima i cui edifici non tengono le strutture a 16 e il kernel non sa allargare' },
@@ -208,8 +216,13 @@ export const freeTextDecision = (task: string): boolean => !!CENSUS.find((c) => 
 /** The knobs the Council applies to a call itself (T247): what they do not let through goes to the local models. */
 export const RATIONED_KEYS: readonly CoefficientKey[] = ['chunks', 'words', 'looks', 'actions', 'magic', 'death', 'studio'];
 
-/** The knob that rations a task, if the Council rations it. `forge.fix` is not here: a local repair would empty the module, so the kernel does not ask. */
+/**
+ * The knob that rations a task, if the Council rations it. `forge.fix` is not here: a local repair would empty the module, so the kernel does not
+ * ask. Nor the enrichment's tasks (T666): the knob of the new places is their rhythm already, applied by the director to its ceiling; rationed
+ * again, a share of them would go to the local models, which write no library of another world.
+ */
 export const rationedKnob = (task: string): CoefficientKey | undefined => {
+  if (task.startsWith('library.')) return undefined;
   const k = CENSUS.find((c) => c.compito === task)?.coefficiente;
   return k && RATIONED_KEYS.includes(k) ? k : undefined;
 };
@@ -337,6 +350,12 @@ export const HOUR = {
    */
   modelliCose: 0.18,
   modelliPersone: 0.12,
+  /**
+   * The contents an hour of walking asks of the library (T666, ADR-0350): the regions near the way (some 200 places, five or six regions and the
+   * commons between them) each wanting its weights, its names or its people once in a while, and the structures and interiors of their roles.
+   * An assumption until a run says it; the ceiling of the lobby takes the lower of the two.
+   */
+  libreria: 10,
   /** What the wanderer asks: words to people, «Altro…» and fabrications, «Esamina» and «Leggi». */
   parole: 20,
   azioni: 8,
@@ -416,6 +435,17 @@ export const CALL_TOKENS: Record<string, CallTokens> = {
    * 200 tokens) with the thinking of a short task.
    */
   'model.part': { prompt: 7000, prefix: 4800, output: 1200 },
+  /**
+   * T666, measured on a copy of neapolis with real calls of Flash-Lite straight to Google (`lab/scripts/arricchimento.ts`, 04/12,
+   * `lab/banco/arricchimento/misura.md`): 12 contents, 13 calls, 0,041 $. The Cartographer's role, the principles and the bible are the prefix
+   * (what the implicit cache served from the second call on); the output with Flash-Lite's thinking (a role's interior thinks five times what it
+   * writes). The concept of a structure was not in the run (the knob of the models at 0): the Cartographer's prefix and a short answer, a guess.
+   */
+  'library.region': { prompt: 6700, prefix: 3700, output: 580, measured: true },
+  'library.names': { prompt: 6800, prefix: 3800, output: 1900, measured: true },
+  'library.people': { prompt: 11250, prefix: 8600, output: 4300, measured: true },
+  'library.interiors': { prompt: 2850, prefix: 1650, output: 1220, measured: true },
+  'library.structure': { prompt: 6600, prefix: 3700, output: 400 },
 };
 /**
  * The share of the stable prefix Google's implicit cache serves, model by model (T496, D68.2a), measured on the usage log of the first run of the
@@ -467,6 +497,34 @@ export const ACTOR_PREFIX_TOKENS = 5400;
  * instructions are the stable part, and a long program back. Its own row of the estimate, on the structures' model of the route.
  */
 export const STRUCTURE_SCULPT = { calls: 3, prompt: 20000, prefix: 7500, output: 6500 } as const;
+
+/**
+ * The enrichment in the estimate (T666, ADR-0350): its row's name; the share of each task among the contents an hour asks and its calls (a new
+ * region is its call and its names'), an assumption until a run says it; one call in five sent back once. The packs and the kinds of before, at
+ * their knob's 1, an hour of a young world (about what the old rhythms gave: a pack every ten places and the session's cap).
+ */
+export const ENRICHMENT_LINE = 'Arricchimento della libreria';
+export const LIBRARY_MIX: Readonly<Record<string, { share: number; calls: number }>> = {
+  'library.region': { share: 0.25, calls: 1.4 },
+  'library.names': { share: 0.3, calls: 1 },
+  'library.people': { share: 0.3, calls: 1 },
+  'library.interiors': { share: 0.05, calls: 1 },
+  'library.structure': { share: 0.1, calls: 1 },
+};
+export const LIBRARY_RESEND = 1.2;
+export const PACKS_HOUR = 2;
+export const KINDS_HOUR = 2;
+
+/** The new contents an hour (T666): the lobby's `ai.newContentsPerHour` as the kernel reads it, else `NEW_CONTENTS_PER_HOUR`. */
+export function newContentsCeiling(ai: Pick<AiConfig, 'newContentsPerHour'>): number {
+  const n = ai.newContentsPerHour;
+  return typeof n === 'number' && Number.isFinite(n) && n >= 0 ? Math.round(n) : NEW_CONTENTS_PER_HOUR;
+}
+
+/** The sessions of the Council an hour at a knob (T666): the first after `SESSION_FIRST`, then one every `SESSION_EVERY` stretched by the knob. */
+export function sessionsAnHour(c: number): number {
+  return c > 0 ? 1 + Math.floor((3600 - SESSION_FIRST) / (SESSION_EVERY / Math.min(1, c))) : 0;
+}
 
 /** The sessions of the Council a session of play holds at most (`Kernel.holdSession`). */
 export const MAX_SESSIONS = 4;
@@ -552,16 +610,25 @@ export function hourlyEstimate(ai: AiConfig, date?: string, opts: { decisions?: 
   const H = HOUR;
   const rows: HourLine[] = [];
   const add = (voce: string, modo: HourLine['modo'], chiamate: number, dollari: number) => rows.push({ voce, modo, chiamate: Math.round(chiamate * 10) / 10, dollari });
-  const per = (base: number, k: number) => (Number.isFinite(stretch(base, k)) ? H.luoghi / stretch(base, k) : 0);
 
   add(COEFFICIENT_INFO.chunks.nome, 'diretta', H.luoghi * c.chunks, text(H.luoghi * c.chunks, 'chunk.plan'));
-  // At most four sessions a session of play (`Kernel.holdSession`), whatever the places.
-  const sessions = Math.min(per(12, c.sessions), MAX_SESSIONS);
-  add(COEFFICIENT_INFO.sessions.nome, 'diretta', sessions * (1 + FORGE_CALLS / 2), text(sessions, 'council.session') + text((sessions * FORGE_CALLS) / 2, FORGE_TASKS));
-  const packs = Math.min(per(10, c.packs), ai.maxPacks ?? 4);
-  add(COEFFICIENT_INFO.packs.nome, 'indiretta', packs * PACK_CALLS, text(packs * PACK_CALLS, PACK_TASKS));
-  const kinds = Math.min(per(7, c.inhabitants), ai.maxCast ?? 3);
+  // The enrichment of the library (T666, ADR-0350): what an hour of walking asks of it (`H.libreria`), within «Contenuti nuovi all'ora» times the
+  // knob of the new places; the rhythms of before share what is left of the ceiling, in the director's order (a kind, the items, a session).
+  const ceiling = contentsCeiling(newContentsCeiling(ai), c.chunks);
+  const library = Math.min(ceiling, H.libreria);
+  const mix = Object.entries(LIBRARY_MIX) as Array<[string, { share: number; calls: number }]>;
+  const perContent = mix.reduce((n, [, m]) => n + m.share * m.calls, 0) * LIBRARY_RESEND;
+  add(ENRICHMENT_LINE, 'diretta', library * perContent, mix.reduce((d, [task, m]) => d + text(library * m.share * m.calls * LIBRARY_RESEND, task), 0));
+  let left = Math.max(0, ceiling - library);
+  const kinds = Math.min(c.inhabitants > 0 ? KINDS_HOUR * Math.min(1, c.inhabitants) : 0, ai.maxCast ?? 3, left);
+  left -= kinds;
   add(COEFFICIENT_INFO.inhabitants.nome, 'indiretta', kinds * FORGE_CALLS, text(kinds * FORGE_CALLS, FORGE_TASKS));
+  const packs = Math.min(c.packs > 0 ? PACKS_HOUR * Math.min(1, c.packs) : 0, ai.maxPacks ?? 4, left);
+  left -= packs;
+  add(COEFFICIENT_INFO.packs.nome, 'indiretta', packs * PACK_CALLS, text(packs * PACK_CALLS, PACK_TASKS));
+  // At most four sessions a session of play (`Kernel.holdSession`): the first after three minutes, then one a day of the world.
+  const sessions = Math.min(sessionsAnHour(c.sessions), MAX_SESSIONS, left);
+  add(COEFFICIENT_INFO.sessions.nome, 'diretta', sessions * (1 + FORGE_CALLS / 2), text(sessions, 'council.session') + text((sessions * FORGE_CALLS) / 2, FORGE_TASKS));
   const fresh = Math.min(H.luoghi * H.nuovi * c.entities, ai.maxForges);
   const unknown = H.luoghi * H.ignoti * c.entities;
   add(COEFFICIENT_INFO.entities.nome, 'indiretta', fresh * FORGE_CALLS + unknown, text(fresh * FORGE_CALLS, FORGE_TASKS) + text(unknown, 'content.define'));

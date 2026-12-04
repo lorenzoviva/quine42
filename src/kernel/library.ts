@@ -1,0 +1,223 @@
+// The enrichment of the library (T666, ADR-0350; docs/design/mondo-dalla-libreria.md § 11.1, the L7 of its chain): what the library lacks for
+// its proportions (its **deficits**), counted as a pure function of what the kernel tells (`LibraryState`), and the order the director of the
+// library asks the Council in: the promises first, then what is nearest a wanderer, then the rest, by what lacks most. The library grows by what
+// it lacks, never by how many places are crossed: the rhythms of before (a pack every 10 places, a kind of inhabitant every 7, the sessions of
+// the Council every 12) are deficits here too, at the end of the queue. One ceiling in the lobby, «Contenuti nuovi all'ora»
+// (`ai.newContentsPerHour`), times the knob of the new places (`chunks`), which becomes its rhythm (T659, the author's answer 5 A).
+//
+// Pure: no kernel, no files. The kernel measures (`Kernel.libraryState`), the director asks (`LibraryDirector`, librarydirector.ts).
+
+import type { Role } from './distributions';
+
+/**
+ * What the library may lack, in the order the director breaks ties in: a promise (L8 registers them; none yet), a new region on the commons a
+ * wanderer is reaching, the weights of a region (or of the commons) that has none, the names of a land, its individuals, the interior of a role,
+ * a structure of a role a distribution weighs, a kind of inhabitant, the items, a session of the Council.
+ */
+export const LIBRARY_GENRES = ['promise', 'region', 'distribution', 'names', 'people', 'interiors', 'structure', 'cast', 'items', 'session'] as const;
+export type LibraryGenre = (typeof LIBRARY_GENRES)[number];
+
+/**
+ * The task of the census a genre is written by (rule 8b-bis: each has its knob): the five of the library at the knob of the new places, those
+ * of before at theirs. A promise has none yet (L8).
+ */
+export const LIBRARY_TASKS: Readonly<Record<Exclude<LibraryGenre, 'promise'>, string>> = {
+  region: 'library.region',
+  distribution: 'library.region',
+  names: 'library.names',
+  people: 'library.people',
+  interiors: 'library.interiors',
+  structure: 'library.structure',
+  cast: 'forge.concept',
+  items: 'content.items',
+  session: 'council.session',
+};
+
+/** The tasks of the census the enrichment adds (T666): the knob `chunks`, the ceiling `newContentsPerHour`. */
+export const ENRICHMENT_TASKS = ['library.region', 'library.names', 'library.people', 'library.interiors', 'library.structure'] as const;
+
+/**
+ * The new contents an hour of the world, for the whole world, when `ai.newContentsPerHour` says nothing (T666, the author's answer 5 A): twelve,
+ * at the knob of the new places 1. The lobby raises or lowers it (`BUDGET_SCALE`); 0 is never one: the library stays as it is.
+ */
+export const NEW_CONTENTS_PER_HOUR = 12;
+
+/** The window of the ceiling, in seconds of the world (the structures' hour, ADR-0247). */
+export const CONTENT_HOUR = 3600;
+
+/** How far a land may be from a wanderer, in places, for what it lacks to be asked now: past it, what lacks waits (the reach of what costs, ADR-0245). */
+export const LIBRARY_NEAR = 8;
+
+/** A wanderer on the commons with no region within this many places asks for a new region (§ 11.1: the commons a wanderer is reaching). */
+export const REGION_SPAN = 6;
+
+/** The grid a new region is asked by, in places: while the wanderer walks inside one cell the request is the same (a failure is not asked again). */
+export const REGION_CELL = 8;
+
+/** Past this many regions of the Council the atlas takes no new one by itself: the master and the studio still can. */
+export const MAX_REGIONS = 48;
+
+/** A land asks for names when its free place names are fewer than this share of what it wants (§ 5: the reserve about to end). */
+export const NAMES_LOW = 0.25;
+
+/**
+ * The floors of the rhythms of before, at their knob's 1: a kind of inhabitant (a person) while the world has fewer than `CAST_FLOOR`, a pack of
+ * items while it has fewer than `ITEMS_FLOOR` items. The knob scales them (0.5: half). The four universes of the study have 9-11 kinds and
+ * 147-217 items (§ 3.1): a world that grew asks none, a young one some.
+ */
+export const CAST_FLOOR = 8;
+export const ITEMS_FLOOR = 120;
+
+/** A session of the Council: the first after `SESSION_FIRST` seconds of the world, then every `SESSION_EVERY` (a day of the world) stretched by the knob. */
+export const SESSION_FIRST = 180;
+export const SESSION_EVERY = 600;
+
+/** A land of the world as the enrichment sees it: a region of the atlas, or the commons (`region` undefined). */
+export interface LandState {
+  /** The region's id; undefined: the commons. */
+  region?: string;
+  /** The region's centre and radius, in places; the commons have none. */
+  center?: [number, number];
+  radius?: number;
+  /** Whether people live there (its environment a settlement; for the commons, one of their free environments). */
+  settles: boolean;
+  /** Whether it has its weights (a region its distribution, the commons the module's commons). */
+  weighed: boolean;
+  /** The free names of a place it has in the reserve, and how many it wants (`namesWanted`). */
+  names: number;
+  namesWanted: number;
+  /** The free nuclei of this world it has in the reserve, and how many it wants (`nucleiWanted`). */
+  nuclei: number;
+  nucleiWanted: number;
+  /** The roles of a structure its weights say above zero. */
+  roles: readonly Role[];
+}
+
+/** A promise as the enrichment sees it (L8 writes the register): an id, and the place it is bound to, if any. */
+export interface PromiseState {
+  id: string;
+  at?: [number, number];
+}
+
+/** What the kernel tells the enrichment: everything it counts, nothing it reads by itself. */
+export interface LibraryState {
+  /** The places the wanderers stand on. */
+  wanderers: ReadonlyArray<[number, number]>;
+  lands: readonly LandState[];
+  /** How many regions of the Council the atlas has (not the master's, not the islands). */
+  regions: number;
+  /** The roles a building of the world has (`usedRoles`, those of the interiors), and those an interior is written for. */
+  rolesUsed: readonly Role[];
+  roleInteriors: readonly Role[];
+  /** Whether the library has furniture to put in an interior: none, no interior is asked. */
+  furniture: boolean;
+  /** The structures of the library complete for the composer, by role (`role` → how many). */
+  structures: Partial<Record<Role, number>>;
+  /** The kinds of inhabitant (people) the world has, and how many the knob wants (0: none asked). */
+  kinds: number;
+  kindsWanted: number;
+  /** The items the world has, and how many the knob wants (0: none asked). */
+  items: number;
+  itemsWanted: number;
+  /** Whether a session of the Council is due. */
+  session: boolean;
+  promises: readonly PromiseState[];
+}
+
+/** One thing the library lacks. */
+export interface Deficit {
+  genre: LibraryGenre;
+  /** What it is for: a region's id, `commons`, a role, a cell of the commons (`new:i,j`), a promise's id, `world`. */
+  target: string;
+  /** `genre:target`: the same deficit is the same key until it is written. */
+  key: string;
+  /** Places from the nearest wanderer: 0 under their feet, Infinity what has no place (the items, a kind, a session, a role nobody weighs). */
+  distance: number;
+  /** How many are missing (names, nuclei); 1 for one thing. */
+  want: number;
+  /** How much of what is needed is missing, 0-1: the kernel orders the genres by what lacks most. */
+  lack: number;
+}
+
+/** The commons' target. */
+export const COMMONS_TARGET = 'commons';
+
+const cheb = (a: readonly [number, number], b: readonly [number, number]) => Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]));
+
+/** Places from the nearest wanderer to a land: to the edge of a region (0 inside), to the commons 0 where a wanderer stands on them. */
+export function landDistance(land: Pick<LandState, 'center' | 'radius'>, wanderers: LibraryState['wanderers'], inside: (p: readonly [number, number]) => boolean): number {
+  if (!wanderers.length) return Infinity;
+  if (!land.center) return wanderers.some((w) => !inside(w)) ? 0 : 1;
+  return Math.min(...wanderers.map((w) => Math.max(0, cheb(w, land.center!) - (land.radius ?? 0))));
+}
+
+/**
+ * What the library lacks (T666, § 11.1), each once, as a pure function of the state: `near` how far a land may be for what it lacks to count
+ * (`LIBRARY_NEAR` while one plays; Infinity for the deferred generation, which writes the whole world's).
+ */
+export function libraryDeficits(s: LibraryState, near: number = LIBRARY_NEAR): Deficit[] {
+  const out: Deficit[] = [];
+  const add = (genre: LibraryGenre, target: string, distance: number, want: number, lack: number) =>
+    out.push({ genre, target, key: `${genre}:${target}`, distance, want: Math.max(1, Math.round(want)), lack: Math.max(0, Math.min(1, lack)) });
+  const regions = s.lands.filter((l) => l.center);
+  const inside = (p: readonly [number, number]) => regions.some((r) => cheb(p, r.center!) <= (r.radius ?? 0));
+  for (const p of s.promises) add('promise', p.id, p.at && s.wanderers.length ? Math.min(...s.wanderers.map((w) => cheb(w, p.at!))) : Infinity, 1, 1);
+  // A new region where a wanderer walks the commons with no region in sight, one per cell of the commons.
+  if (s.regions < MAX_REGIONS) {
+    const cells = new Set<string>();
+    for (const w of s.wanderers) {
+      if (inside(w) || regions.some((r) => cheb(w, r.center!) - (r.radius ?? 0) <= REGION_SPAN)) continue;
+      const cell = `new:${Math.floor(w[0] / REGION_CELL)},${Math.floor(w[1] / REGION_CELL)}`;
+      if (!cells.has(cell)) add('region', cell, 0, 1, 1);
+      cells.add(cell);
+    }
+  }
+  const distances = new Map<LandState, number>();
+  for (const land of s.lands) {
+    const d = landDistance(land, s.wanderers, inside);
+    distances.set(land, d);
+    if (d > near) continue;
+    const target = land.region ?? COMMONS_TARGET;
+    if (!land.weighed) add('distribution', target, d, 1, 1);
+    if (land.namesWanted > 0 && land.names < Math.max(1, Math.ceil(land.namesWanted * NAMES_LOW))) add('names', target, d, land.namesWanted - land.names, 1 - land.names / land.namesWanted);
+    if (land.settles && s.kinds > 0 && land.nucleiWanted > 0 && land.nuclei < Math.ceil(land.nucleiWanted / 2)) add('people', target, d, land.nucleiWanted - land.nuclei, 1 - land.nuclei / land.nucleiWanted);
+  }
+  // A role: as near as the nearest land that weighs it; none weighs it, it has no place.
+  const roleDistance = (role: Role) => Math.min(Infinity, ...s.lands.filter((l) => l.roles.includes(role)).map((l) => distances.get(l) ?? Infinity));
+  if (s.furniture) for (const role of s.rolesUsed) if (!s.roleInteriors.includes(role)) add('interiors', role, roleDistance(role), 1, 1);
+  const weighed = [...new Set(s.lands.filter((l) => (distances.get(l) ?? Infinity) <= near).flatMap((l) => l.roles))];
+  for (const role of weighed) if (!(s.structures[role] ?? 0)) add('structure', role, roleDistance(role), 1, 1);
+  if (s.kindsWanted > 0 && s.kinds < s.kindsWanted && s.lands.some((l) => l.settles && (distances.get(l) ?? Infinity) <= near)) add('cast', 'world', Infinity, 1, 1 - s.kinds / s.kindsWanted);
+  if (s.itemsWanted > 0 && s.items < s.itemsWanted) add('items', 'world', Infinity, 1, 1 - s.items / s.itemsWanted);
+  if (s.session) add('session', 'world', Infinity, 1, 0);
+  return out;
+}
+
+/**
+ * The order the director asks in (§ 11.1): the promises first (the nearest first), then what has a place, the nearest first, then the rest; among
+ * the same distance what lacks most, then the genres in their order, then the key (never the order things happened in, ADR-0055).
+ */
+export function orderDeficits(list: readonly Deficit[]): Deficit[] {
+  const rank = (d: Deficit) => (d.genre === 'promise' ? 0 : Number.isFinite(d.distance) ? 1 : 2);
+  const genre = (d: Deficit) => LIBRARY_GENRES.indexOf(d.genre);
+  return [...list].sort((a, b) => rank(a) - rank(b) || (Number.isFinite(a.distance) && Number.isFinite(b.distance) ? a.distance - b.distance : 0) || b.lack - a.lack || genre(a) - genre(b) || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
+}
+
+/**
+ * The new contents the enrichment may ask in an hour of the world: the lobby's ceiling times the knob of the new places, at least one while
+ * both are above zero; the deferred generation (`npm run genera`) none: the master's subscription pays, before anyone plays.
+ */
+export function contentsCeiling(perHour: number, knob: number, deferred = false): number {
+  if (deferred) return Infinity;
+  if (!(perHour > 0) || !(knob > 0)) return 0;
+  return Math.max(1, Math.round(perHour * Math.min(1, knob)));
+}
+
+/** The floor of a rhythm of before at its knob (`CAST_FLOOR`, `ITEMS_FLOOR`): 0 at 0, nothing asked. */
+export const floorAt = (floor: number, knob: number): number => (knob > 0 ? Math.max(1, Math.round(floor * Math.min(1, knob))) : 0);
+
+/** Whether a session of the Council is due: the first after `SESSION_FIRST`, then every `SESSION_EVERY` stretched by the knob; never at 0. */
+export function sessionDue(now: number, last: number | undefined, knob: number): boolean {
+  if (knob <= 0) return false;
+  return last === undefined ? now >= SESSION_FIRST : now - last >= SESSION_EVERY / Math.min(1, knob);
+}

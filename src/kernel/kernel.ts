@@ -44,7 +44,7 @@ import { ATLAS_FILE, defaultAtlas, direction, directionsFrom, directionWord, isl
 import { defaultCodes, STAMP_SHAPES } from './stamps';
 import { repairProgram, writtenCodes, type MjNode } from './mj';
 import { upgradeFromSeed, type PastCommit, type UniverseBackend } from './universes';
-import { dayPhase, declaredFor, drawNucleus, nucleiWanted, reserveErrors, housePhases, masterPlot, plotText, PLOTS_FILE, readPeople, readPlots, reserveHas, settleNucleus, unsettleNucleus, VENTURES_FILE, writePlots, type DeclaredPlace, type Individual, type JobProgram, type Mind, type Nucleus, type Plot, type Species, type Venture } from './npc/model';
+import { dayPhase, declaredFor, drawNucleus, foreignNucleus, nucleiWanted, reserveErrors, housePhases, masterPlot, plotText, PLOTS_FILE, readPeople, readPlots, reserveHas, settleNucleus, unsettleNucleus, VENTURES_FILE, writePlots, type DeclaredPlace, type Individual, type JobProgram, type Mind, type Nucleus, type Plot, type Species, type Venture } from './npc/model';
 import { Npc, type NpcHost } from './npc';
 import { buildGraph, GRAPH_FILE, graphHash, mergeChunks, chunksOf, readGraph, slug as nodeSlug, type GraphChunk, type WorldGraph } from './graph';
 import { situation as buildSituation, type PlayerSpot, type Situation } from './situation';
@@ -54,7 +54,7 @@ import { Input } from './input';
 import { discoverModules, readConfig, repairAiSettings } from './universe';
 import { askedRunes, BINDINGS, carpetLine, CARPET_TOKENS, lex, tileIndex, COUNCIL_RUNE, extractLines, tokenize, type RuneComp, type RuneLine } from './runes';
 import { hash32, hashStr, hex, Rng } from './rng';
-import { knobOfTask, MAX_SESSIONS, WANDERER_TASKS, onBeat, Rationing, rationedKnob, repairActor, repairCoefficients, type ActorConfig, type Coefficients } from './coefficients';
+import { knobOfTask, MAX_SESSIONS, newContentsCeiling, WANDERER_TASKS, Rationing, rationedKnob, repairActor, repairCoefficients, type ActorConfig, type Coefficients } from './coefficients';
 import { BudgetError, type AiModels } from './ai/models';
 import type { DecisionModels } from './ai/decisions';
 import { billedModel } from './ai/prices';
@@ -65,13 +65,13 @@ import { MemoryChunks, SealedChunks, type ChunkStore } from './chunks';
 import { anyVisible, BODY_R, bodyFoot, bodyGround, formDeckAreas, Forms, holeCover, holesOf, InlineRunner, instanceGrid, JUMP_FAR, JUMP_UP, levelAt, rampBlocks, solidAtGround, stepOf, toLocal, topUnder, type Form, type FormComp, type FormRunner, type Ground, type TileHole } from './forms';
 import { boxOf, classOf, groundJoined, growsByRules, guessClass, RARE_SIZES, sizeOf, sizeRank, SIZE_TIERS, STRUCTURE_VPT, thingClass, TILE, tilesOf, type AssetClass, type SizeTier } from '../mj/classes';
 import { footprint, stageGrid } from '../mj/mesh';
-import { cellarFor, COMMON_HOUSE, commonHouseModel, GENERIC, hasCellar, ModelDirector, ownModelId, structureModel } from './modeldirector';
+import { cellarFor, COMMON_HOUSE, commonHouseModel, GENERIC, hasCellar, ModelDirector, ownModelId, structureModel, structureSiblings } from './modeldirector';
 import { ScoreDirector } from './scoredirector';
 import { InteriorDirector, MAX_INTERIORS } from './interiordirector';
-import { designRoleInterior, INTERIOR_TASK, ROLE_INTERIOR_TASK } from './agents/scenographer';
+import { designRoleInterior, INTERIOR_TASK, LIBRARY_INTERIORS_TASK, ROLE_INTERIOR_TASK } from './agents/scenographer';
 import { INTERIOR_ROLES, mayDress, PLACE_KEY, readRoleInteriors, ROLE_INTERIORS_FILE, rolesToFurnish, wholeStructure, writeRoleInteriors } from './roleinteriors';
 import type { InteriorSpec } from './furnish';
-import { categoryOf, repairSculptorTier, sculptAction, sculptorsOn, shareableProgram, SPECIALTY_NAMES, worldPartsOf, type AiRoute, type SculptorAiModels, type SculptorSpecialty } from './agents/sculptor';
+import { categoryOf, repairSculptorTier, sculptAction, sculptorsOn, shareableProgram, SPECIALTY_NAMES, worldPartsOf, type AiRoute, type SculptorAiModels, type SculptorSpecialty, type SculptRequest } from './agents/sculptor';
 import { PART_SEEDS, PART_TASK, sameGridErrors, type PartTaken } from './agents/parts';
 import { isWorldPart, partsInUse, partUsers, WORLD_PART_RE, WORLD_PARTS, type ComposedPart } from './worldparts';
 import { cellarOf, cellarVoxels, entryBox, MODELS_INDEX, withRoot, type ModelInfo } from './forms';
@@ -81,10 +81,10 @@ import { PIECE_MARK, UNDER_NET_TASK, localSide, underPiece, underpassesBetween, 
 import { askWithin, underNetsOf } from './complexunder';
 import { blockGates, blockKey, blockLevel, blockPlaces, blockRecord, blockShapeFor, blocksAround, complexShapeFor, inBlock, lotIn, markOf, readBlockMark, readBlocks, reservedCells, sideOf, type Block, type BlockMark } from './block';
 import { AGENTS, bibleHead, Council, CouncilAbsent, readBible, strangerModels, wordsOf, type AgentId, type CatalogEntry, type FeedEntry } from './agents/council';
-import { designEnvironment, drawAtlas, drawDistributions, drawNames, DISTRIBUTIONS_TASK, NAMES_TASK, planChunk, readStructure, type ChunkPlan, type PlanContext, type PlannedHouse, type WaterRecord, type Where } from './agents/cartography';
+import { COMMONS_NAMES, designEnvironment, drawAtlas, drawDistributions, drawNames, drawRegion, drawStructureConcept, DISTRIBUTIONS_TASK, LIBRARY_NAMES_TASK, LIBRARY_REGION_TASK, LIBRARY_STRUCTURE_TASK, namesWanted, NAMES_TASK, planChunk, weighLand, readStructure, type ChunkPlan, type PlanContext, type PlannedHouse, type WaterRecord, type Where } from './agents/cartography';
 import { FRESH_EVERY, NEW_STRUCTURES_PER_HOUR, nearestSize, newSeedFor, reusableEntry, reusableOf, reusableStructures, reuseSeed, StructureHour, type ReusableStructure } from './reuse';
 import { composePlace, type ComposeInput, type ComposeLaid, type ComposeStructure } from './compose';
-import { drawName, givenWater, markTaken, NAME_SALTS, namePlace, namesErrors, NAMES_FILE, readNames, SIGN_ROLES, writeNames, type NameEntry, type SignComp } from './names';
+import { alikeNames, drawName, givenWater, markTaken, NAME_SALTS, namePlace, namesErrors, NAMES_FILE, readNames, SIGN_ROLES, writeNames, type NameEntry, type SignComp } from './names';
 import { DISTRIBUTIONS_MODULE, distributionsErrors, placeBiome, readBiomes, readDistributions, readRole, readWeight, ROLE_NOTE, ROLES, wardOf, type BiomeId, type Distributions, type Role } from './distributions';
 import { DEEP, WaterFlow, WET, type WaterChange } from './water';
 import { forge, ForgeRejected, judgeCombination, repairLogic, slug, type ForgeKind, type ForgeOrigin } from './agents/forge';
@@ -98,7 +98,9 @@ import { councilSession, inventRune, judgeAction, judgeCraft, judgeDeath, nameSp
 import { canonWithRune, MAX_MAGIC_RUNES, validateNewRune } from './magic';
 import { cleanPanel, designMechanic } from './agents/mechanics';
 import { BENCH, cleanCases, runCase, textKey, type BenchEntry, type BenchRun, type BenchScene, type BenchShown } from './bench';
-import { assemblePack, defineItems, drawNuclei, itemPack, PEOPLE_TASK, type Identity, type Pack } from './agents/content';
+import { assemblePack, defineItems, drawNuclei, itemPack, LIBRARY_PEOPLE_TASK, PEOPLE_TASK, type Identity, type Pack } from './agents/content';
+import { CAST_FLOOR, COMMONS_TARGET, floorAt, ITEMS_FLOOR, REGION_CELL, sessionDue, type Deficit, type LandState, type LibraryState } from './library';
+import { LibraryDirector } from './librarydirector';
 import { markedPacks, useWords, usesOf, type DeclaredUse, type UseWorld } from './itemuse';
 import { addItem, CARRY_CAPACITY, countItem, HOTBAR, emptied, equippedItem, isWorn, moveSlot, newInventory, putSlot, readInventory, removeItem, takeFromSlot, takeOff, thingOf, totalWeight, type Inventory, type Slot } from './inventory';
 import { keepWornMarks, wornItems, wornZoneOf, ZONE_WORDS, type WornZone } from './wearing';
@@ -738,6 +740,8 @@ export class Kernel {
   readonly composing = new ScoreDirector(this);
   /** The Scenografo at work on the interiors the buildings lack (T410, ADR-0214). */
   readonly furnishing = new InteriorDirector(this);
+  /** The director of the library (T666, ADR-0350): what the library lacks near the wanderers, asked of the Council one content at a time. */
+  readonly enriching = new LibraryDirector(this);
   private lastSculptPump = 0;
   council!: Council;
   sandbox!: Sandbox;
@@ -868,7 +872,6 @@ export class Kernel {
   static NPC_CAP = 2;
   private plannedCount = 0;
   /** Places come in reach of a wanderer with their plan (T488): the rhythms of the world (packs, kinds, sessions) beat on these. */
-  private exploredCount = 0;
   /**
    * What is made for a place, only when a wanderer can reach it soon (T488, ADR-0245, `src/kernel/reach.ts`): the game's `REACH`. The tests of
    * something else widen `near` to every place loaded (Infinity), as the kernel planned before (tests/setup/reach-wide.ts).
@@ -4637,29 +4640,29 @@ export class Kernel {
    * has one keeps it, as a choice written. Called at the end of the Genesis (a task of it, `genesis.interiors`, not regulated) and by whoever
    * completes the library; without furniture in the library nothing is asked. A shortfall for each role that found none. The roles written.
    */
-  async designRoleInteriors(roles?: readonly Role[], chi?: string): Promise<Role[]> {
+  async designRoleInteriors(roles?: readonly Role[], chi?: string, task: string = ROLE_INTERIOR_TASK): Promise<Role[]> {
     if (this.mirror || this.readOnly() !== undefined) return [];
     const have = readRoleInteriors(this.repo.working);
     const wanted = (roles ?? rolesToFurnish(this.usedRoles())).filter((r, i, all) => INTERIOR_ROLES.includes(r) && all.indexOf(r) === i && !have.has(r));
     if (!wanted.length) return [];
     const catalogue = await this.furnishing.catalogue(STRUCTURE_VPT);
     if (!catalogue.length) {
-      this.council.say('kernel', 'info', 'interni per ruolo: la libreria non ha mobili da posare', 'scenographer', ROLE_INTERIOR_TASK);
+      this.council.say('kernel', 'info', 'interni per ruolo: la libreria non ha mobili da posare', 'scenographer', task);
       return [];
     }
     const written: Role[] = [];
     for (const role of wanted) {
       let r: Awaited<ReturnType<typeof designRoleInterior>>;
       try {
-        r = await designRoleInterior(this.council, { role, note: ROLE_NOTE[role], catalogue }, chi ? { chi } : {});
+        r = await designRoleInterior(this.council, { role, note: ROLE_NOTE[role], catalogue }, { ...(chi ? { chi } : {}), task });
       } catch (e) {
-        this.council.say('scenographer', 'errore', `interni di ogni «${role}»: ${(e as Error).message}`, undefined, ROLE_INTERIOR_TASK);
-        this.noteShortfall({ request: `gli interni di ogni «${role}»`, ...(chi ? { who: chi } : {}), agent: 'scenographer', task: ROLE_INTERIOR_TASK, outcome: 'error', reason: (e as Error).message });
+        this.council.say('scenographer', 'errore', `interni di ogni «${role}»: ${(e as Error).message}`, undefined, task);
+        this.noteShortfall({ request: `gli interni di ogni «${role}»`, ...(chi ? { who: chi } : {}), agent: 'scenographer', task: task, outcome: 'error', reason: (e as Error).message });
         if (e instanceof BudgetError) break;
         continue;
       }
       if (!r) {
-        this.noteShortfall({ request: `gli interni di ogni «${role}»`, ...(chi ? { who: chi } : {}), agent: 'scenographer', task: ROLE_INTERIOR_TASK, outcome: 'invalid', reason: this.lastDiscard('scenographer', ROLE_INTERIOR_TASK) });
+        this.noteShortfall({ request: `gli interni di ogni «${role}»`, ...(chi ? { who: chi } : {}), agent: 'scenographer', task: task, outcome: 'invalid', reason: this.lastDiscard('scenographer', task) });
         continue;
       }
       // No author by model: the same answer is the same world whoever gave it (the entry that takes it says `role:<role>`).
@@ -4670,13 +4673,506 @@ export class Kernel {
     const text = writeRoleInteriors(have);
     const errors = this.validator.validateFile(ROLE_INTERIORS_FILE, text);
     if (errors.length) {
-      this.council.say('kernel', 'scarta', `interni per ruolo: ${errors.join('; ')}`, 'scenographer', ROLE_INTERIOR_TASK);
+      this.council.say('kernel', 'scarta', `interni per ruolo: ${errors.join('; ')}`, 'scenographer', task);
       return [];
     }
     this.repo.write(ROLE_INTERIORS_FILE, text);
     this.applyFiles({ ...this.repo.working });
-    this.council.say('kernel', 'approva', `interni per ruolo: ${written.join(', ')}`, undefined, ROLE_INTERIOR_TASK);
+    this.council.say('kernel', 'approva', `interni per ruolo: ${written.join(', ')}`, undefined, task);
     return written;
+  }
+
+  // --- The enrichment of the library (T666, ADR-0350; docs/design/mondo-dalla-libreria.md § 11.1) -----------------------------------
+
+  /** The time of the world of the last session of the Council (T666): the next is due a day of the world after it (`sessionDue`). */
+  private lastSessionAt?: number;
+
+  /** The new contents an hour of the world (T666): the lobby's `ai.newContentsPerHour`, fixed on entering, else `NEW_CONTENTS_PER_HOUR`. */
+  newContentsPerHour(): number {
+    return newContentsCeiling(this.config.ai);
+  }
+
+  /** The places the wanderers stand on (T666): those the reach measured, else the wanderer's carpet (the deferred generation does not tick). */
+  private wandererCells(): Array<[number, number]> {
+    const S = this.config.chunkSize;
+    const at = (p: { x: number; y: number }): [number, number] => [Math.floor(p.x / S), Math.floor(p.y / S)];
+    if (this.walkersNow.length) return this.walkersNow.map(at);
+    const pc = this.wandererCarpet();
+    return this.corona.isInterior(this.wandererPos().x) ? [] : [at(pc)];
+  }
+
+  /**
+   * What the library has and lacks now (T666, the state of `libraryDeficits`): the wanderers' places; every region of the Council and the commons
+   * with their weights, their free names and nuclei and what they want of them; the roles the world uses and those with an interior; the
+   * structures whole for the composer by role; the kinds of inhabitant and the items against the floors of their knobs; whether a session is due.
+   * The promises are L8's: none yet.
+   */
+  libraryState(): LibraryState {
+    const atlas = this.atlasNow();
+    const regions = atlas.regions.filter((r) => !r.master && r.island === undefined);
+    const d = this.distributions();
+    const names = this.nameReserve().filter((n) => !n.at && n.kind === 'place');
+    const world = this.worldTitle();
+    const kinds = this.inhabitantKinds();
+    const reserve = (readPeople(this.files).reserve ?? []).filter((n) => !foreignNucleus(n, world, kinds));
+    const rolesOf = (w: { structures?: ReadonlyMap<string, number> } | undefined): Role[] => ROLES.filter((r) => (w?.structures?.get(r) ?? 0) > 0);
+    const regional = new Set(regions.map((r) => r.environment));
+    const free = Object.entries(this.content.layouts).filter(([id]) => !regional.has(id));
+    const lands: LandState[] = regions.map((r) => {
+      const dist = r.distribution ? d.byId.get(r.distribution) : undefined;
+      const lives = settles(this.content.layouts[r.environment]);
+      return { region: r.id, center: r.center, radius: r.radius, settles: lives, weighed: !!dist, names: names.filter((n) => n.region === r.id).length, namesWanted: namesWanted(r.radius).place, nuclei: reserve.filter((n) => n.region === r.id).length, nucleiWanted: nucleiWanted(lives, r.radius), roles: rolesOf(dist?.weights) };
+    });
+    const commonsLive = free.some(([, l]) => settles(l));
+    lands.push({ settles: commonsLive, weighed: !!d.commons, names: names.filter((n) => n.region === undefined).length, namesWanted: COMMONS_NAMES, nuclei: reserve.filter((n) => n.region === undefined).length, nucleiWanted: commonsLive ? 2 : 0, roles: rolesOf(d.commons?.weights) });
+    // The structures the composer can draw again in many places: of a role, whole, not unique.
+    const structures: Partial<Record<Role, number>> = {};
+    for (const r of this.reusable()) if (r.role && !r.unique && this.wholeStructure(r)) structures[r.role] = (structures[r.role] ?? 0) + 1;
+    const c = this.coefficients();
+    const persons = [...kinds].filter((id) => this.npc.speciesOf(id) !== 'animal').length;
+    return {
+      wanderers: this.wandererCells(),
+      lands,
+      regions: regions.length,
+      rolesUsed: this.usedRoles().filter((r) => INTERIOR_ROLES.includes(r)),
+      roleInteriors: [...readRoleInteriors(this.files).keys()],
+      furniture: this.forms.furniture().length > 0,
+      structures,
+      kinds: persons,
+      kindsWanted: floorAt(CAST_FLOOR, c.inhabitants),
+      items: this.content.items.size,
+      itemsWanted: floorAt(ITEMS_FLOOR, c.packs),
+      session: sessionDue(this.time, this.lastSessionAt, c.sessions),
+      promises: [],
+    };
+  }
+
+  /** Whether a rhythm of before may still be asked this session (T666): a kind, a pack, a session of the Council within their caps. */
+  rhythmLeft(genre: 'cast' | 'items' | 'session'): boolean {
+    if (genre === 'cast') return this.castUsed < (this.config.ai.maxCast ?? 3) && !this.councilAbsent('forge.concept', COMUNE);
+    if (genre === 'items') return this.packsUsed < (this.config.ai.maxPacks ?? 4) && !this.growing && !this.councilAbsent('content.items', COMUNE);
+    return this.sessions < MAX_SESSIONS && !this.councilAbsent('council.session', COMUNE);
+  }
+
+  /**
+   * Whether a structure of a role may be asked now (T666): the Cartographer and the Sculptor are there for the world, the Sculptor is idle and has
+   * models left in its session, and the new programs of the structures of the hour (`ai.newStructuresPerHour`) have room.
+   */
+  structureAskable(): boolean {
+    const sculptor = this.sculpting;
+    return !this.councilAbsent(LIBRARY_STRUCTURE_TASK, COMUNE) && !this.councilAbsent('model.sculpt', COMUNE) && sculptor.blocked() === undefined && !sculptor.working && !sculptor.overHour({ id: 'struttura-', nome: '', aspetto: '', classe: 'structure', shareWith: [] });
+  }
+
+  /**
+   * One thing the library lacks, written by the writer of its genre (T666): whether something entered the library. The writers ask the Council
+   * for the world (`comune`, rule 8i: after an await the payer is said, never derived), validate what comes back (rule 2), send it back once with
+   * the reasons, commit what holds as content of the Council (its card the payer's: a region, a family, a structure), and note what does not in
+   * the ledger of the shortfalls (ADR-0130).
+   */
+  async enrich(d: Deficit): Promise<boolean> {
+    switch (d.genre) {
+      case 'region':
+        return this.enrichRegion(d.target);
+      case 'distribution':
+        return this.enrichWeights(d.target);
+      case 'names':
+        return this.enrichNames(d.target);
+      case 'people':
+        return this.enrichPeople(d.target, d.want);
+      case 'interiors':
+        return this.enrichInteriors(d.target as Role);
+      case 'structure':
+        return this.enrichStructure(d.target as Role);
+      case 'cast':
+        return this.growCast(undefined);
+      case 'items':
+        return this.growContent('la libreria del mondo ha pochi oggetti', 16, false, COMUNE);
+      case 'session': {
+        const before = this.sessions;
+        await this.holdSession();
+        return this.sessions > before;
+      }
+      default:
+        return false;
+    }
+  }
+
+  /** The names written in the world (T666): regions, planets, people, the reserves; no new name may be like one of them. */
+  private writtenNames(): string[] {
+    const people = readPeople(this.files);
+    return [
+      ...this.atlasNow().regions.map((r) => r.name),
+      ...(this.config.nature.planets ?? []).map((p) => p.name ?? '').filter(Boolean),
+      ...people.people.map((p) => p.name),
+      ...(people.reserve ?? []).flatMap((n) => n.members.map((m) => m.name)),
+      ...this.nameReserve().map((n) => n.name),
+    ];
+  }
+
+  /** The places with a plan, on disk or loaded, and the places loaded (T666): the land somebody may have seen, which a new region keeps clear of. */
+  private async seenPlaces(): Promise<Set<string>> {
+    const seen = new Set<string>([...this.chunks.keys()]);
+    const prefix = this.recordKey({ cx: 0, cy: 0, key: '' } as Chunk).replace(/[:,]/g, '_');
+    for (const m of (await this.repo.backend?.listMaps?.().catch(() => [])) ?? []) {
+      if (!m.file.startsWith(prefix)) continue;
+      const parts = m.file.slice(prefix.length).split('_').map(Number);
+      if (parts.length >= 2 && parts.every(Number.isFinite)) seen.add(`${parts[0]},${parts[1]}`);
+    }
+    return seen;
+  }
+
+  /**
+   * A new region where a wanderer walks into the commons far from every region (T666, § 9.3 and § 11.1): the Cartographer draws it
+   * (`drawRegion`: a name and a line, an environment of the world, a radius, its distribution), the kernel checks it as a text of the world
+   * (`cleanText`, the fourth wall, a name like none written), places it on land nobody has seen the way the wanderer goes (`placeRegion`), asks
+   * its names, and commits the region with its names: a card of the payer. What does not hold goes back once.
+   */
+  private async enrichRegion(cell: string, chi: string = COMUNE): Promise<boolean> {
+    if (this.mirror || this.readOnly() !== undefined) return false;
+    const m = /^new:(-?\d+),(-?\d+)$/.exec(cell);
+    if (!m) return false;
+    const [i, j] = [Number(m[1]), Number(m[2])];
+    const here = this.wandererCells().find(([cx, cy]) => Math.floor(cx / REGION_CELL) === i && Math.floor(cy / REGION_CELL) === j) ?? [i * REGION_CELL + REGION_CELL / 2, j * REGION_CELL + REGION_CELL / 2];
+    const dir = direction(here[0], here[1]) === 'here' ? 'north' : direction(here[0], here[1]);
+    const environments = Object.entries(this.content.layouts).map(([id, l]) => ({ id, name: l.name, description: l.description }));
+    const distributions = [...this.distributions().byId.values()].map((x) => ({ id: x.id, name: x.name }));
+    const words = wordsOf(this.repo.working);
+    const lang = languageOf(this.repo.working);
+    const near = this.chunkAt((here[0] + 0.5) * this.config.chunkSize, (here[1] + 0.5) * this.config.chunkSize)?.place?.name;
+    let feedback = '';
+    for (let attempt = 0; attempt < 2 && environments.length; attempt++) {
+      const taken = this.writtenNames();
+      let draft: Awaited<ReturnType<typeof drawRegion>>;
+      try {
+        draft = await drawRegion(this.council, { here: `${near ? `oltre «${near}», ` : ''}a ${Math.max(Math.abs(here[0]), Math.abs(here[1]))} luoghi dal principio`, direction: directionWord(dir), environments, distributions, regions: this.atlasNow().regions.map((r) => r.name), taken, feedback }, { chi });
+      } catch (e) {
+        this.council.say('cartographer', 'errore', `regione nuova: ${(e as Error).message}`, undefined, LIBRARY_REGION_TASK);
+        this.noteShortfall({ request: 'una regione nuova nelle terre comuni', who: chi, agent: 'cartographer', task: LIBRARY_REGION_TASK, outcome: 'error', reason: (e as Error).message });
+        return false;
+      }
+      const errors: string[] = [];
+      const name = draft && cleanText(draft.name, 40, 'il nome');
+      const line = draft && cleanText(draft.description, 200, 'la riga');
+      if (!draft || !name || !line) errors.push('nessuna regione: un nome, una riga e un ambiente del mondo');
+      else {
+        if ('error' in name) errors.push(name.error);
+        if ('error' in line) errors.push(line.error);
+        const text = `${'text' in name ? name.text : ''} ${'text' in line ? line.text : ''}`;
+        if (metaBreak(text, words, lang)) errors.push('la regione rompe la quarta parete: dentro il mondo nessuno sa di essere in un gioco');
+        const like = 'text' in name ? taken.find((t) => alikeNames(t, name.text)) : undefined;
+        if (like) errors.push(`«${'text' in name ? name.text : ''}» somiglia a «${like}», che il mondo ha già`);
+      }
+      if (errors.length || !draft || !name || !line || !('text' in name) || !('text' in line)) {
+        feedback = errors.join('; ');
+        this.council.say('kernel', 'scarta', `regione nuova: ${feedback}`, 'cartographer', LIBRARY_REGION_TASK);
+        continue;
+      }
+      const atlas = readAtlas(this.repo.working);
+      const center = placeRegion(atlas, here, dir, 2, draft.radius, await this.seenPlaces());
+      let id = `${draft.environment}-${atlas.regions.length}`;
+      while (atlas.regions.some((r) => r.id === id)) id += '-n';
+      const region: Region = { id, name: name.text, description: line.text, environment: draft.environment, center, radius: draft.radius, ...(draft.distribution ? { distribution: draft.distribution } : {}) };
+      atlas.regions.push(region);
+      this.repo.write(ATLAS_FILE, writeAtlas(atlas));
+      this.applyFiles({ ...this.repo.working });
+      // Its names in the same commit: a region of the library comes with them (the author's answer 4 A of T659).
+      await this.enrichNames(region.id, chi, false);
+      const where = `${directionWord(direction(center[0] - here[0], center[1] - here[1]))}, a ${Math.max(Math.abs(center[0] - here[0]), Math.abs(center[1] - here[1]))} luoghi`;
+      const c = this.commitContent(`cartografo: la regione «${region.name}» (${where})`, LIBRARY_REGION_TASK, 'cartographer', chi);
+      this.council.say('cartographer', 'approva', `regione nuova: «${region.name}» — ${region.description} (${where}; commit ${c.id})`, undefined, LIBRARY_REGION_TASK);
+      return true;
+    }
+    this.noteShortfall({ request: 'una regione nuova nelle terre comuni', who: chi, agent: 'cartographer', task: LIBRARY_REGION_TASK, outcome: 'invalid', reason: feedback });
+    return false;
+  }
+
+  /**
+   * The weights of a region of the atlas, or of the commons, that has none (T666, § 9): the Cartographer chooses a distribution the world has or
+   * writes a new one (`weighLand`), the commons theirs; the validator's checks (`distributionsErrors`) send it back once; a distribution written
+   * never changes, so a new one only adds to the module (with an id of its own). Committed as the region's.
+   */
+  private async enrichWeights(target: string, chi: string = COMUNE): Promise<boolean> {
+    if (this.mirror || this.readOnly() !== undefined) return false;
+    const path = `modules/${DISTRIBUTIONS_MODULE}/manifest.json`;
+    const regions = this.atlasNow().regions.filter((r) => !r.master && r.island === undefined);
+    const region = target === COMMONS_TARGET ? undefined : regions.find((r) => r.id === target);
+    if (target !== COMMONS_TARGET && !region) return false;
+    const d = this.distributions();
+    if (region ? !!(region.distribution && d.byId.has(region.distribution)) : !!d.commons) return false;
+    const regional = new Set(regions.map((r) => r.environment));
+    const every = Object.entries(this.content.layouts).map(([id, l]) => ({ id, name: l.name, description: l.description, ...(readBiomes(l.biome) ? { biome: readBiomes(l.biome) } : {}) }));
+    const free = every.filter((e) => !regional.has(e.id));
+    const quarters = this.complexModule()?.quarters.filter((q) => q.band === undefined).map((q) => q.name) ?? [];
+    const ctx = { environments: new Set(every.map((e) => e.id)), quarters: new Set(quarters) };
+    const what = region ? `i pesi di «${region.name}»` : 'i pesi delle terre comuni';
+    let feedback = '';
+    for (let attempt = 0; attempt < 2; attempt++) {
+      let r: Awaited<ReturnType<typeof weighLand>>;
+      try {
+        r = await weighLand(this.council, { ...(region ? { region: { name: region.name, description: region.description ?? '', environment: region.environment } } : {}), distributions: [...d.byId.values()].map((x) => ({ id: x.id, name: x.name })), environments: free.length ? free : every, quarters, feedback }, { chi });
+      } catch (e) {
+        this.council.say('cartographer', 'errore', `${what}: ${(e as Error).message}`, undefined, LIBRARY_REGION_TASK);
+        this.noteShortfall({ request: what, who: chi, agent: 'cartographer', task: LIBRARY_REGION_TASK, outcome: 'error', reason: (e as Error).message });
+        return false;
+      }
+      const errors: string[] = [];
+      let spec = r.distribution;
+      if (region && !r.existing && !spec) errors.push('nessuna distribuzione: una del mondo per id, o una nuova in "distribution"');
+      if (spec) {
+        // An id the world has is another distribution: the new one takes a number (a distribution written never changes).
+        let id = spec.id || 'terra';
+        for (let n = 2; d.byId.has(id); n++) id = `${spec.id || 'terra'}-${n}`;
+        spec = { ...spec, id };
+        errors.push(...distributionsErrors({ distributions: [spec] }, ctx));
+      }
+      if (!region && !r.commons) errors.push('mancano i pesi delle terre comuni');
+      if (!region && r.commons) errors.push(...distributionsErrors({ commons: r.commons }, ctx));
+      if (errors.length) {
+        feedback = errors.slice(0, 8).join('; ');
+        this.council.say('kernel', 'scarta', `${what}: ${feedback}`, 'cartographer', LIBRARY_REGION_TASK);
+        continue;
+      }
+      let manifest: Record<string, unknown> = { id: DISTRIBUTIONS_MODULE, name: 'Distribuzioni dei pesi', kind: 'data', origin: LIBRARY_REGION_TASK, distributions: [] };
+      try {
+        const was = JSON.parse(this.repo.working[path] ?? 'null');
+        if (was && typeof was === 'object' && !Array.isArray(was)) manifest = was;
+      } catch {
+        // A module written badly is written again whole.
+      }
+      if (spec) manifest.distributions = [...(Array.isArray(manifest.distributions) ? manifest.distributions : []), spec];
+      if (!region) manifest.commons = r.commons;
+      const text = JSON.stringify(manifest, null, 2) + '\n';
+      const parsed = this.validator.parseManifest(path, text);
+      if (parsed.errors.length) {
+        feedback = parsed.errors.slice(0, 8).join('; ');
+        this.council.say('kernel', 'scarta', `${what}: ${feedback}`, 'cartographer', LIBRARY_REGION_TASK);
+        continue;
+      }
+      this.repo.write(path, text);
+      if (region) {
+        const atlas = readAtlas(this.repo.working);
+        atlas.regions = atlas.regions.map((x) => (x.id === region.id ? { ...x, distribution: spec?.id ?? r.existing! } : x));
+        this.repo.write(ATLAS_FILE, writeAtlas(atlas));
+      }
+      this.applyFiles({ ...this.repo.working });
+      const c = this.commitContent(`cartografo: ${what}`, LIBRARY_REGION_TASK, 'cartographer', chi);
+      this.council.say('cartographer', 'approva', `${what}: ${spec ? `«${spec.name}», nuova` : r.existing ? `«${d.byId.get(r.existing)?.name ?? r.existing}»` : 'gli ambienti liberi'} (commit ${c.id})`, undefined, LIBRARY_REGION_TASK);
+      return true;
+    }
+    this.noteShortfall({ request: what, who: chi, agent: 'cartographer', task: LIBRARY_REGION_TASK, outcome: 'invalid', reason: feedback });
+    return false;
+  }
+
+  /**
+   * The names of a land whose reserve is ending (T666, § 5 point 4): the Cartographer writes the names of a region (or of the commons) as at the
+   * Genesis (`drawNames`, one land), the checks of every text of the world (`namesErrors`) send back once what does not hold, and what holds is
+   * added to the reserve, never in place of a name given. `commit` false: a new region commits them with itself.
+   */
+  private async enrichNames(target: string, chi: string = COMUNE, commit = true): Promise<boolean> {
+    if (this.mirror || this.readOnly() !== undefined) return false;
+    const atlas = this.atlasNow();
+    const regions = atlas.regions.filter((r) => !r.master && r.island === undefined);
+    const region = target === COMMONS_TARGET ? undefined : regions.find((r) => r.id === target);
+    if (target !== COMMONS_TARGET && !region) return false;
+    const regional = new Set(regions.map((r) => r.environment));
+    const every = Object.entries(this.content.layouts).map(([id, l]) => ({ id, name: l.name, description: l.description }));
+    const free = every.filter((e) => !regional.has(e.id));
+    const words = wordsOf(this.repo.working);
+    const lang = languageOf(this.repo.working);
+    const ctx = { regions: new Set(regions.map((r) => r.id)), fits: new Set<string>([...every.map((e) => e.id), ...ROLES]), meta: (t: string) => metaBreak(t, words, lang) };
+    const what = region ? `nomi di «${region.name}»` : 'nomi delle terre comuni';
+    const kept: NameEntry[] = [];
+    let feedback = '';
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const taken = [...this.writtenNames(), ...kept.map((k) => k.name)];
+      let draft: Awaited<ReturnType<typeof drawNames>>;
+      try {
+        draft = await drawNames(this.council, { regions: region ? [{ name: region.name, description: region.description ?? '', environment: region.environment, radius: region.radius }] : [], environments: free.length ? free : every, taken, islands: false, commons: !region, ...(feedback ? { feedback } : {}) }, { task: LIBRARY_NAMES_TASK, chi });
+      } catch (e) {
+        this.council.say('cartographer', 'errore', `${what}: ${(e as Error).message}`, undefined, LIBRARY_NAMES_TASK);
+        this.noteShortfall({ request: what, who: chi, agent: 'cartographer', task: LIBRARY_NAMES_TASK, outcome: 'error', reason: (e as Error).message });
+        break;
+      }
+      // Only the land asked: a name of another region is not this request's.
+      const mine = draft.filter((n) => (region ? n.region === region.name : n.region === undefined)).map((n) => ({ ...n, ...(region ? { region: region.id } : {}) }));
+      const { kept: held, errors } = namesErrors(mine, { ...ctx, taken });
+      kept.push(...held);
+      if (!errors.length && held.length) break;
+      feedback = errors.length ? errors.slice(0, 12).join('; ') : `nessun nome per ${region ? `«${region.name}»` : 'le terre comuni'}`;
+      this.council.say('kernel', 'scarta', `${what}: ${feedback}`, 'cartographer', LIBRARY_NAMES_TASK);
+    }
+    if (!kept.length) {
+      this.noteShortfall({ request: what, who: chi, agent: 'cartographer', task: LIBRARY_NAMES_TASK, outcome: 'invalid', reason: feedback || 'nessun nome' });
+      return false;
+    }
+    this.repo.write(NAMES_FILE, writeNames([...readNames(this.repo.working), ...kept]));
+    this.applyFiles({ ...this.repo.working });
+    const count = (k: string) => kept.filter((n) => n.kind === k).length;
+    const summary = `${what}: ${count('place')} luoghi, ${count('complex')} complessi, ${count('shop')} insegne, ${count('water')} acque`;
+    if (commit) {
+      const c = this.commitContent(`cartografo: ${what}`, LIBRARY_NAMES_TASK, 'cartographer', chi);
+      this.council.say('cartographer', 'approva', `${summary} (commit ${c.id})`, undefined, LIBRARY_NAMES_TASK);
+    } else this.council.say('cartographer', 'propone', summary, undefined, LIBRARY_NAMES_TASK);
+    return true;
+  }
+
+  /**
+   * The individuals of a settled land whose reserve is ending (T666, § 8 point 5): the Narrator writes nuclei for it as at the Genesis
+   * (`drawNuclei`, one land), the checks of the reserve (`reserveErrors`) send back once what does not hold, and what holds is added to the
+   * reserve, each nucleus a family: a card of the payer. Only with the Council; never for a world without kinds of inhabitant.
+   */
+  private async enrichPeople(target: string, want: number, chi: string = COMUNE): Promise<boolean> {
+    if (this.mirror || this.readOnly() !== undefined || this.councilAbsent(LIBRARY_PEOPLE_TASK, chi)) return false;
+    const world = this.worldTitle();
+    const kinds = [...this.modules.values()]
+      .map((m) => m.manifest)
+      .filter((m) => m.kind === 'entity' && !!m.persona)
+      .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+      .map((m) => ({ id: m.id, name: m.name, description: m.description ?? '', species: this.npc.speciesOf(m.id) ?? 'person' }));
+    if (!world || !kinds.some((k) => k.species === 'person')) return false;
+    const atlas = this.atlasNow();
+    const regions = atlas.regions.filter((r) => !r.master && r.island === undefined);
+    const region = target === COMMONS_TARGET ? undefined : regions.find((r) => r.id === target);
+    if (target !== COMMONS_TARGET && !region) return false;
+    const regional = new Set(regions.map((r) => r.environment));
+    const free = Object.entries(this.content.layouts).filter(([id]) => !regional.has(id));
+    const land = region
+      ? { name: region.name, description: region.description ?? '', environment: region.environment, settles: settles(this.content.layouts[region.environment]) }
+      : { name: 'le terre comuni', description: `fuori dalle regioni: ${free.map(([, l]) => l.name).join(', ')}`, settles: free.some(([, l]) => settles(l)) };
+    const words = wordsOf(this.repo.working);
+    const lang = languageOf(this.repo.working);
+    const fits = [...new Set<string>([...ROLES, ...Object.keys(this.content.layouts)])];
+    const ctx = { world, kinds: new Map(kinds.map((k) => [k.id, k.species])), regions: new Set(regions.map((r) => r.id)), fits: new Set(fits), meta: (t: string) => metaBreak(t, words, lang) };
+    const common = [...this.content.items.values()].map((d) => d.name);
+    const what = `gli individui di ${region ? `«${region.name}»` : 'le terre comuni'}`;
+    const goal = Math.max(1, Math.min(4, Math.round(want)));
+    const kept: Nucleus[] = [];
+    let feedback = '';
+    for (let attempt = 0; attempt < 2 && kept.length < goal; attempt++) {
+      const taken = [...this.writtenNames(), ...kept.flatMap((n) => n.members.map((m) => m.name))];
+      let answer: unknown[];
+      try {
+        answer = await drawNuclei(this.council, { land, kinds, fits, common, taken, want: goal - kept.length, ...(feedback ? { feedback } : {}) }, { task: LIBRARY_PEOPLE_TASK, chi });
+      } catch (e) {
+        this.council.say('narrator', 'errore', `${what}: ${(e as Error).message}`, undefined, LIBRARY_PEOPLE_TASK);
+        this.noteShortfall({ request: what, who: chi, agent: 'narrator', task: LIBRARY_PEOPLE_TASK, outcome: 'error', reason: (e as Error).message });
+        break;
+      }
+      const { kept: held, errors } = reserveErrors(answer.map((n) => (n && typeof n === 'object' && region ? { ...(n as object), region: region.id } : n)), { ...ctx, taken });
+      kept.push(...held.slice(0, goal - kept.length));
+      if (!errors.length && held.length) break;
+      feedback = errors.length ? errors.slice(0, 8).join('; ') : 'nessun nucleo';
+      this.council.say('kernel', 'scarta', `${what}: ${feedback}`, 'narrator', LIBRARY_PEOPLE_TASK);
+    }
+    if (!kept.length) {
+      this.noteShortfall({ request: what, who: chi, agent: 'narrator', task: LIBRARY_PEOPLE_TASK, outcome: 'invalid', reason: feedback || 'nessun nucleo' });
+      return false;
+    }
+    let raw: Record<string, unknown> = {};
+    try {
+      const was = JSON.parse(this.repo.working['world/people.json'] ?? '{}');
+      if (was && typeof was === 'object' && !Array.isArray(was)) raw = was;
+    } catch {
+      raw = {};
+    }
+    // The reserve as the file has it (with the cards of its families), and the new nuclei after it.
+    const before = Array.isArray(raw.reserve) ? raw.reserve : [];
+    this.repo.write('world/people.json', JSON.stringify({ ...raw, reserve: [...before, ...kept] }, null, 2) + '\n');
+    this.applyFiles({ ...this.repo.working });
+    const c = this.commitContent(`narratore: ${what}`, LIBRARY_PEOPLE_TASK, 'narrator', chi);
+    this.council.say('narrator', 'approva', `${what}: ${kept.map((k) => k.members.map((m) => m.name).join(' e ')).join('; ')} (commit ${c.id})`, undefined, LIBRARY_PEOPLE_TASK);
+    return true;
+  }
+
+  /** The interior of a role the world uses and has none of (T666, § 6.2): the Scenografo's, as at the Genesis, committed now. */
+  private async enrichInteriors(role: Role, chi: string = COMUNE): Promise<boolean> {
+    if (!INTERIOR_ROLES.includes(role)) return false;
+    const written = await this.designRoleInteriors([role], chi, LIBRARY_INTERIORS_TASK);
+    if (!written.length) return false;
+    const c = this.commitContent(`scenografo: gli interni di ogni «${role}»`, LIBRARY_INTERIORS_TASK, 'scenographer', chi);
+    this.council.say('kernel', 'approva', `interni di ogni «${role}» nella libreria (commit ${c.id})`, undefined, LIBRARY_INTERIORS_TASK);
+    return true;
+  }
+
+  /**
+   * A structure of a role a distribution near a wanderer weighs and the library has none of (T666, § 3.5 point 2 and § 6.5): the Cartographer
+   * writes its concept, a common name (`drawStructureConcept`), the kernel checks it (a text of the world, a kind the library does not have), the
+   * Sculptor writes its program (the `ModelDirector`, within «Strutture nuove all'ora», its card the payer's), and the kernel puts on its entry the
+   * role and whether it is unique. Whole for the composer when its role has an interior (the enrichment asks that before, `interiors`).
+   */
+  private async enrichStructure(role: Role, chi: string = COMUNE): Promise<boolean> {
+    if (this.mirror || this.readOnly() !== undefined || !this.structureAskable()) return false;
+    const cls = classOf('structure')!;
+    const sizes = SIZE_TIERS.map((t) => t.id).filter((t) => growsByRules(cls, t) && !RARE_SIZES.includes(t));
+    const d = this.distributions();
+    const lands = this.atlasNow()
+      .regions.filter((r) => !r.master && r.island === undefined && r.distribution && (d.byId.get(r.distribution)?.weights.structures?.get(role) ?? 0) > 0)
+      .map((r) => `«${r.name}»`);
+    if ((d.commons?.weights.structures?.get(role) ?? 0) > 0) lands.push('le terre comuni');
+    const words = wordsOf(this.repo.working);
+    const lang = languageOf(this.repo.working);
+    const what = `una struttura di ruolo «${role}»`;
+    let feedback = '';
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const known = this.reusable().map((r) => r.concept);
+      let draft: Awaited<ReturnType<typeof drawStructureConcept>>;
+      try {
+        draft = await drawStructureConcept(this.council, { role, note: ROLE_NOTE[role], known, sizes, lands, ...(feedback ? { feedback } : {}) }, { chi });
+      } catch (e) {
+        this.council.say('cartographer', 'errore', `${what}: ${(e as Error).message}`, undefined, LIBRARY_STRUCTURE_TASK);
+        this.noteShortfall({ request: what, who: chi, agent: 'cartographer', task: LIBRARY_STRUCTURE_TASK, outcome: 'error', reason: (e as Error).message });
+        return false;
+      }
+      const concept = draft && cleanText(draft.concept, 120, 'il concetto');
+      const look = draft && cleanText(draft.look, 300, "l'aspetto");
+      const errors: string[] = [];
+      if (!draft || !concept || !look) errors.push('nessuna struttura: un concetto, il suo aspetto e la sua taglia');
+      else {
+        if ('error' in concept) errors.push(concept.error);
+        if ('error' in look) errors.push(look.error);
+        if ('text' in concept && 'text' in look && metaBreak(`${concept.text} ${look.text}`, words, lang)) errors.push('rompe la quarta parete: dentro il mondo nessuno sa di essere in un gioco');
+        if ('text' in concept && reusableOf(this.reusable(), concept.text)) errors.push(`«${concept.text}» è una struttura che il mondo ha già: scrivine un'altra`);
+      }
+      if (errors.length || !draft || !concept || !look || !('text' in concept) || !('text' in look)) {
+        feedback = errors.join('; ');
+        this.council.say('kernel', 'scarta', `${what}: ${feedback}`, 'cartographer', LIBRARY_STRUCTURE_TASK);
+        continue;
+      }
+      const size = draft.size ?? cls.taglia;
+      const id = structureModel(concept.text, size);
+      if (this.forms.info(id)) {
+        feedback = `«${concept.text}» è una struttura che il mondo ha già: scrivine un'altra`;
+        continue;
+      }
+      const cellar = draft.cellar && hasCellar('structure', size) ? cellarFor(size) : undefined;
+      const req: SculptRequest = {
+        id,
+        nome: concept.text,
+        aspetto: `${concept.text}: ${look.text}; a building one enters, with the door at the front${cellar ? ', with a cellar under it' : ''}`,
+        classe: 'structure',
+        taglia: size,
+        shareWith: structureSiblings(concept.text).filter((x) => x !== id),
+        ...(lands.length ? { contesto: lands.join(', ') } : {}),
+        ...(cellar ? { cellar } : {}),
+      };
+      if (!(await this.sculpting.make(req))) return false;
+      // The role, its uniqueness: on the entry the Sculptor's program came with, before any place wears it.
+      let index: Record<string, ModelInfo>;
+      try {
+        index = JSON.parse(this.repo.working[MODELS_INDEX] ?? '{}');
+      } catch {
+        return false;
+      }
+      if (!index[id]) return false;
+      index[id] = { ...index[id], role, ...(draft.unique ? { unique: true } : {}) };
+      this.repo.write(MODELS_INDEX, JSON.stringify(index, null, 1) + '\n');
+      this.applyFiles({ ...this.repo.working });
+      const c = this.commitContent(`cartografo: «${concept.text}», ${role}${draft.unique ? ', unica' : ''}`, LIBRARY_STRUCTURE_TASK, 'cartographer', chi);
+      this.council.say('cartographer', 'approva', `${what}: «${concept.text}» (${size}${draft.unique ? ', unica' : ''}; commit ${c.id})`, undefined, LIBRARY_STRUCTURE_TASK);
+      return true;
+    }
+    this.noteShortfall({ request: what, who: chi, agent: 'cartographer', task: LIBRARY_STRUCTURE_TASK, outcome: 'invalid', reason: feedback });
+    return false;
   }
 
   /**
@@ -5140,11 +5636,8 @@ export class Kernel {
         });
       });
       for (const f of plan.fresh ?? []) if (this.kept(`${ch.key}:${f.concept}`, coef.entities)) void this.forgeForChunk(ch, f, place.pick, at);
-      // The rhythms of the world (T45b): stretched by the coefficients of generation, on the places that came in reach (T488).
-      this.exploredCount++;
-      if (onBeat(this.exploredCount, 10, coef.packs)) void this.growContent('esplorazione');
-      if (onBeat(this.exploredCount, 7, coef.inhabitants)) void this.growCast(plan.place);
-      if ((this.exploredCount === 3 && coef.sessions > 0) || onBeat(this.exploredCount, 12, coef.sessions)) void this.holdSession();
+      // The rhythms of the world (a pack, a kind of inhabitant, a session) are the director of the library's since T666 (ADR-0350): the library
+      // grows by what it lacks, never by how many places are crossed.
     };
     this.asking.add(ch.key);
     this.pumpAsks();
@@ -7178,6 +7671,7 @@ export class Kernel {
   async holdSession(force = false): Promise<string> {
     if (!force && (this.sessions >= MAX_SESSIONS || this.generationHeld || this.paceHeld() || this.ai.name === 'offline')) return 'none';
     this.sessions++;
+    this.lastSessionAt = this.time;
     // The summary goes to the Arbiter's prompt (English since T310); the rules, people and places are the world's words.
     const rules = this.rules().slice(-12).map((r) => `- ${r.text}: ${r.possible ? 'possible' : 'not possible'}`).join('\n');
     const people = readPeople(this.files).people.slice(-10).map((p) => `- ${p.name}, ${p.job}`).join('\n');
@@ -16452,6 +16946,8 @@ export class Kernel {
       { nome: 'modelli', usati: this.sculpting.count, max: ai.maxModels ?? 40 },
       { nome: 'brani', usati: this.composing.count, max: ai.maxPieces ?? 8 },
       { nome: 'interni', usati: this.furnishing.count, max: MAX_INTERIORS },
+      // T666: the contents the enrichment asked in the hour of the world, against its ceiling.
+      { nome: 'libreria (l’ora)', usati: this.enriching.hour.count(this.time), max: Number.isFinite(this.enriching.ceiling()) ? this.enriching.ceiling() : 0 },
     ];
     return {
       time: timeline(log, Math.max(0, i), (c) => (c.parent ? this.repo.find(c.parent) : undefined)),
@@ -17854,6 +18350,7 @@ export class Kernel {
       this.sculpting.pump();
       this.composing.pump();
       this.furnishing.pump();
+      this.enriching.pump();
     }
     // The vehicles (T439) before the solids: they move, and who stands on them with them.
     this.vehicleTick(dt);

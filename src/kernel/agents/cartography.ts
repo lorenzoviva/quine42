@@ -744,6 +744,9 @@ export const NAMES_TASK = 'genesis.names';
 /** The commons in the schema of the names: the land outside the regions. */
 export const COMMONS_REGION = 'commons';
 
+/** The place names the commons ask at the Genesis, and when the enrichment fills them again (T666). */
+export const COMMONS_NAMES = 10;
+
 /** How many names of each kind a region asks (§ 5: a name for every place it has, a few complexes, signs and waters), the commons a few more. */
 export function namesWanted(radius: number): Record<NameKind, number> {
   const places = (2 * Math.max(1, Math.min(3, Math.round(radius) || 1)) + 1) ** 2;
@@ -764,8 +767,12 @@ export async function drawNames(
     taken: string[];
     islands?: boolean;
     feedback?: string;
+    /** Whether the commons are asked too (the Genesis); the enrichment asks one land at a time (T666). */
+    commons?: boolean;
   },
+  opts: { task?: string; chi?: string } = {},
 ): Promise<Array<{ name: string; kind: string; region?: string; fits?: string; description?: string }>> {
+  const commons = input.commons !== false;
   const kinds = NAME_KINDS.filter((k) => k !== 'island' || input.islands);
   const regionNames = input.regions.map((r) => r.name);
   const fits = [...new Set([...input.environments.map((e) => e.id), ...ROLES])];
@@ -779,7 +786,7 @@ export async function drawNames(
           properties: {
             name: { type: 'STRING', description: 'the whole proper name, in the language of the world, at most 48 characters' },
             kind: { type: 'STRING', enum: kinds },
-            region: { type: 'STRING', enum: [...regionNames, COMMONS_REGION], description: `the region it belongs to; "${COMMONS_REGION}" for the land outside the regions` },
+            region: { type: 'STRING', enum: [...regionNames, ...(commons ? [COMMONS_REGION] : [])], description: `the region it belongs to${commons ? `; "${COMMONS_REGION}" for the land outside the regions` : ''}` },
             fits: { type: 'STRING', enum: fits, description: 'a place: the environment it fits; a shop: its role (shop, craft, inn); a complex or a water: the environment' },
             description: { type: 'STRING', description: 'only for a place: one line of what one sees there, in the language of the world' },
           },
@@ -792,20 +799,20 @@ export async function drawNames(
   const want = (r: { radius: number }) => namesWanted(r.radius);
   const raw = await c.ask<{ names?: unknown }>(
     'cartographer',
-    NAMES_TASK,
+    opts.task ?? NAMES_TASK,
     [
       'Write the reserve of the proper names of this world: whole names the kernel will give to the places as wanderers reach them, never combining or inventing one of its own. When the reserve runs out a place is called just as its region, so write many, all different: no name may sound like another, nor like a region, a person or a planet already named.',
       `Kinds:\n${kinds.map((k) => `- ${k}: ${NAME_KIND_NOTE[k]}`).join('\n')}`,
       `Signs only for the roles ${[...SIGN_ROLES].join(', ')} (say which in "fits").`,
-      `Regions (how many names each wants):\n${input.regions.map((r) => { const w = want(r); return `- ${r.name} [${r.environment}]: ${r.description} — ${w.place} places, ${w.complex} complexes, ${w.shop} shops, a water if its land has one`; }).join('\n')}`,
-      `The commons (region "${COMMONS_REGION}"): 10 places, each fitting one of these environments, and 2 waters:\n${input.environments.map((e) => `- ${e.id}: ${e.name} — ${e.description}`).join('\n')}`,
+      input.regions.length ? `Regions (how many names each wants):\n${input.regions.map((r) => { const w = want(r); return `- ${r.name} [${r.environment}]: ${r.description} — ${w.place} places, ${w.complex} complexes, ${w.shop} shops, a water if its land has one`; }).join('\n')}` : '',
+      commons ? `The commons (region "${COMMONS_REGION}"): ${COMMONS_NAMES} places, each fitting one of these environments, and 2 waters:\n${input.environments.map((e) => `- ${e.id}: ${e.name} — ${e.description}`).join('\n')}` : '',
       input.taken.length ? `Names already written (none may be like them): ${input.taken.slice(0, 120).join(', ')}` : '',
       input.feedback && `SOME NAMES WERE INVALID, write others in their place: ${input.feedback}`,
     ]
       .filter(Boolean)
       .join('\n\n'),
     schema,
-    { data: { regions: input.regions, environments: input.environments, taken: input.taken, kinds }, temperature: 0.8 },
+    { data: { regions: input.regions, environments: input.environments, taken: input.taken, kinds, commons }, temperature: 0.8, ...(opts.chi ? { chi: opts.chi } : {}) },
   );
   const byName = new Map(input.regions.map((r) => [r.name, r]));
   return (Array.isArray(raw.names) ? raw.names : []).flatMap((n) => {
@@ -814,6 +821,218 @@ export async function drawNames(
     const region = typeof o.region === 'string' && o.region !== COMMONS_REGION ? (byName.has(o.region) ? o.region : `?${o.region}`) : undefined;
     return [{ name: String(o.name ?? ''), kind: String(o.kind ?? ''), ...(region ? { region } : {}), ...(typeof o.fits === 'string' && o.fits ? { fits: o.fits } : {}), ...(typeof o.description === 'string' && o.description.trim() ? { description: o.description } : {}) }];
   });
+}
+
+/** The tasks of the enrichment the Cartographer writes (T666, ADR-0350): a region and its weights, the names of a land, a structure of a role. */
+export const LIBRARY_REGION_TASK = 'library.region';
+export const LIBRARY_NAMES_TASK = 'library.names';
+export const LIBRARY_STRUCTURE_TASK = 'library.structure';
+
+/** The id the schema offers for a distribution the Cartographer writes new, beside those the world has. */
+export const NEW_DISTRIBUTION = 'new';
+
+/** A distribution as the schemas write it (lists of weights: Gemini takes no free keys). */
+const distributionSchema = (quarters: readonly string[]): Schema => ({
+  type: 'OBJECT',
+  properties: {
+    id: { type: 'STRING', description: 'a simple id: lowercase letters, digits, hyphens; not one the world has' },
+    name: { type: 'STRING', description: 'what the world calls such a land, in the language of the world' },
+    structures: weightList([...ROLES, NO_STRUCTURE, OTHER_ROLE], 'role', 'the places whose largest building is of that role'),
+    things: weightList([...ROLES, OTHER_ROLE], 'role', 'the things of that role among the things of a place'),
+    ...(quarters.length ? { quarter: { type: 'STRING', enum: [...quarters], description: 'the quarter its built-up places are made of' } } : {}),
+  },
+  required: ['id', 'name', 'structures', 'things'],
+});
+
+/** A distribution of the schema back to the module's: the lists of weights as maps. */
+function readDistributionDraft(raw: unknown): DistributionSpec | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const o = raw as Record<string, unknown>;
+  const structures = weightMap(o.structures, 'role');
+  const things = weightMap(o.things, 'role');
+  return { id: String(o.id ?? '').trim().toLowerCase(), name: String(o.name ?? '').trim(), ...(structures ? { structures } : {}), ...(things ? { things } : {}), ...(typeof o.quarter === 'string' && o.quarter ? { quarter: o.quarter } : {}) } as DistributionSpec;
+}
+
+/** What the roles are, for the prompts of the weights. */
+const rolesText = () => `Roles:\n${ROLES.map((r) => `- ${r}: ${ROLE_NOTE[r]}`).join('\n')}`;
+const WEIGHTS_RULE =
+  'Weights are shares, not counts: «dwelling 60, shop 30, worship 10» makes six places in ten have a dwelling as their largest building. "none" is a place whose largest lot keeps a common house; "other" what has no role, or a role you did not weigh. A role the land never has, leave it out.';
+
+/**
+ * The weights of one land of the world that has none (T666, § 9 and § 11.1 of docs/design/mondo-dalla-libreria.md): a region of the atlas takes
+ * one of the distributions the world has (`existing`) or a new one (`distribution`); the commons take the weights of their free environments.
+ * The kernel validates (`distributionsErrors`) and gives back the reasons in `feedback`.
+ */
+export async function weighLand(
+  c: Council,
+  input: {
+    region?: { name: string; description: string; environment: string };
+    distributions: Array<{ id: string; name: string }>;
+    environments: Array<{ id: string; name: string; description: string; biome?: string[] }>;
+    quarters: string[];
+    feedback?: string;
+  },
+  opts: { chi?: string } = {},
+): Promise<{ existing?: string; distribution?: DistributionSpec; commons?: CommonsSpec }> {
+  const ids = input.distributions.map((d) => d.id);
+  const schema: Schema = input.region
+    ? {
+        type: 'OBJECT',
+        properties: {
+          existing: { type: 'STRING', enum: [...ids, NEW_DISTRIBUTION], description: `one of the distributions of the world that fits this region, or "${NEW_DISTRIBUTION}" to write one in "distribution"` },
+          distribution: distributionSchema(input.quarters),
+        },
+        required: ['existing'],
+      }
+    : {
+        type: 'OBJECT',
+        properties: {
+          commons: {
+            type: 'OBJECT',
+            properties: {
+              environments: weightList(input.environments.map((e) => e.id), 'environment', 'the land outside the regions made of that environment'),
+              structures: weightList([...ROLES, NO_STRUCTURE, OTHER_ROLE], 'role', 'the places whose largest building is of that role'),
+              things: weightList([...ROLES, OTHER_ROLE], 'role', 'the things of that role'),
+            },
+            required: ['environments', 'structures', 'things'],
+          },
+        },
+        required: ['commons'],
+      };
+  const raw = await c.ask<{ existing?: unknown; distribution?: unknown; commons?: Record<string, unknown> }>(
+    'cartographer',
+    LIBRARY_REGION_TASK,
+    [
+      input.region
+        ? `Weigh what the places of the region «${input.region.name}» [${input.region.environment}] are made of — ${input.region.description} — so that the kernel composes every place of it from the library in a coherent proportion. Choose one of the distributions the world has when one fits; else write a new one.`
+        : 'Weigh the commons, the land outside the regions: how much of it is each free environment, and what its places have, so that the kernel composes every place of it from the library in a coherent proportion.',
+      WEIGHTS_RULE,
+      rolesText(),
+      input.distributions.length ? `The distributions of the world:\n${input.distributions.map((d) => `- ${d.id}: ${d.name}`).join('\n')}` : '',
+      input.region ? '' : `Free environments (each drawn only on the grounds it stands on):\n${input.environments.map((e) => `- ${e.id}: ${e.name} — ${e.description}${e.biome?.length ? ` (on ${e.biome.join(', ')})` : ''}`).join('\n')}`,
+      input.feedback && `YOUR ANSWER WAS INVALID, fix it: ${input.feedback}`,
+    ]
+      .filter(Boolean)
+      .join('\n\n'),
+    schema,
+    { data: { region: input.region, distributions: ids, environments: input.environments.map((e) => e.id), quarters: input.quarters }, temperature: 0.5, ...(opts.chi ? { chi: opts.chi } : {}) },
+  );
+  if (!input.region) {
+    const cm = raw.commons && typeof raw.commons === 'object' ? raw.commons : undefined;
+    return cm ? { commons: { environments: weightMap(cm.environments, 'environment') ?? {}, ...(weightMap(cm.structures, 'role') ? { structures: weightMap(cm.structures, 'role') } : {}), ...(weightMap(cm.things, 'role') ? { things: weightMap(cm.things, 'role') } : {}) } as CommonsSpec } : {};
+  }
+  const existing = typeof raw.existing === 'string' && ids.includes(raw.existing) ? raw.existing : undefined;
+  const distribution = existing ? undefined : readDistributionDraft(raw.distribution);
+  return { ...(existing ? { existing } : {}), ...(distribution ? { distribution } : {}) };
+}
+
+/** A new region as the Cartographer writes it (T666): its name and line, its environment, how wide, its weights by a distribution's id. */
+export interface NewRegionDraft {
+  name: string;
+  description: string;
+  environment: string;
+  radius: number;
+  distribution?: string;
+}
+
+/**
+ * A new region of the atlas on the commons a wanderer is reaching, where no region is near (T666, § 9.3 and § 11.1): a proper name and a line in
+ * the language of the world, an environment the world has, a radius, the distribution of the world it weighs as. The kernel places it on land
+ * nobody has seen, the way the wanderer goes, and asks its names after it; what does not hold comes back once with the reasons in `feedback`.
+ */
+export async function drawRegion(
+  c: Council,
+  input: {
+    here: string;
+    direction: string;
+    environments: Array<{ id: string; name: string; description: string }>;
+    distributions: Array<{ id: string; name: string }>;
+    regions: string[];
+    taken: string[];
+    feedback?: string;
+  },
+  opts: { chi?: string } = {},
+): Promise<NewRegionDraft | undefined> {
+  const ids = input.environments.map((e) => e.id);
+  const schema: Schema = {
+    type: 'OBJECT',
+    properties: {
+      name: REGION_SCHEMA.properties!.name,
+      description: { type: 'STRING', description: 'one line of what one finds there, in the language of the world' },
+      environment: { type: 'STRING', enum: ids },
+      radius: { type: 'INTEGER', description: '1 = a place and its neighbours, 2 = a wide zone' },
+      ...(input.distributions.length ? { distribution: { type: 'STRING', enum: input.distributions.map((d) => d.id), description: 'the distribution of the world its places are weighed by' } } : {}),
+    },
+    required: ['name', 'description', 'environment', 'radius', ...(input.distributions.length ? ['distribution'] : [])],
+  };
+  const raw = await c.ask<Record<string, unknown>>(
+    'cartographer',
+    LIBRARY_REGION_TASK,
+    [
+      `A wanderer is walking ${input.direction} into land no region of the atlas covers yet (${input.here}). Draw the region they are reaching: a proper name, a line, an environment among those the world has, how wide it is${input.distributions.length ? ', and the distribution of the world its places are weighed by' : ''}. It must belong to this world and to where it lies: what is farther from the start may be stranger.`,
+      `Environments:\n${input.environments.map((e) => `- ${e.id}: ${e.name} — ${e.description}`).join('\n')}`,
+      input.distributions.length ? `Distributions:\n${input.distributions.map((d) => `- ${d.id}: ${d.name}`).join('\n')}` : '',
+      input.regions.length ? `The regions of the atlas (no new one may be like them): ${input.regions.slice(0, 60).join(', ')}` : '',
+      input.taken.length ? `Names already written (none may be like them): ${input.taken.slice(0, 120).join(', ')}` : '',
+      input.feedback && `YOUR REGION WAS INVALID, write another: ${input.feedback}`,
+    ]
+      .filter(Boolean)
+      .join('\n\n'),
+    schema,
+    { data: { environments: input.environments, distributions: input.distributions.map((d) => d.id), regions: input.regions, taken: input.taken, direction: input.direction }, temperature: 0.8, ...(opts.chi ? { chi: opts.chi } : {}) },
+  );
+  if (!raw || typeof raw !== 'object' || typeof raw.environment !== 'string' || !ids.includes(raw.environment)) return undefined;
+  const distribution = typeof raw.distribution === 'string' && input.distributions.some((d) => d.id === raw.distribution) ? raw.distribution : undefined;
+  return { name: String(raw.name ?? ''), description: String(raw.description ?? ''), environment: raw.environment, radius: Math.max(1, Math.min(2, Math.round(Number(raw.radius)) || 1)), ...(distribution ? { distribution } : {}) };
+}
+
+/** A structure of a role as the Cartographer writes it for the library (T666): a common name, how it looks, its size, unique or not, a cellar. */
+export interface StructureConceptDraft {
+  concept: string;
+  look: string;
+  size?: SizeTier;
+  unique: boolean;
+  cellar: boolean;
+}
+
+/**
+ * A structure of a role a distribution weighs and the library has none of (T666, § 3.5 point 2, § 5 point 5, § 6.5): its concept as a common
+ * name (never a proper one: the kernel names each of its buildings from the reserve), what it looks like, its size among those offered, whether
+ * the world has one only, whether it has a cellar. The Sculptor writes its program after; the kernel puts the role on its entry.
+ */
+export async function drawStructureConcept(
+  c: Council,
+  input: { role: Role; note: string; known: string[]; sizes: SizeTier[]; lands: string[]; feedback?: string },
+  opts: { chi?: string } = {},
+): Promise<StructureConceptDraft | undefined> {
+  const schema: Schema = {
+    type: 'OBJECT',
+    properties: {
+      concept: { type: 'STRING', description: 'a common name, in the language of the world, as a kind of building (e.g. «un forno di quartiere con la carbonaia in cantina»): never a proper name, a person or a place' },
+      look: { type: 'STRING', description: 'what it looks like from outside, in one or two lines, for the Sculptor' },
+      size: { type: 'STRING', enum: [...input.sizes] },
+      unique: { type: 'BOOLEAN', description: 'true only for what a world has one of (a station, a palace, a cathedral)' },
+      cellar: { type: 'BOOLEAN', description: 'whether it has a cellar under it' },
+    },
+    required: ['concept', 'look', 'size', 'unique'],
+  };
+  const raw = await c.ask<Record<string, unknown>>(
+    'cartographer',
+    LIBRARY_STRUCTURE_TASK,
+    [
+      `The places of ${input.lands.length ? input.lands.join(', ') : 'this world'} call for buildings of the role «${input.role}» (${input.note}), and the world has none yet. Write one kind of such building for the library: the kernel builds it again in many places, each with a seed of its own, and gives each one its proper name.`,
+      'Its concept is a common name (what kind of building it is), never a proper name: «a mill on the stream», not «the mill of Berto».',
+      input.known.length ? `The structures the world has (write another kind): ${input.known.slice(0, 40).join('; ')}` : '',
+      input.feedback && `YOUR ANSWER WAS INVALID, write another: ${input.feedback}`,
+    ]
+      .filter(Boolean)
+      .join('\n\n'),
+    schema,
+    { data: { role: input.role, known: input.known, sizes: input.sizes, lands: input.lands }, temperature: 0.8, ...(opts.chi ? { chi: opts.chi } : {}) },
+  );
+  if (!raw || typeof raw !== 'object') return undefined;
+  const size = typeof raw.size === 'string' ? sizeOf(raw.size)?.id : undefined;
+  return { concept: String(raw.concept ?? '').trim(), look: String(raw.look ?? '').trim(), ...(size && input.sizes.includes(size) ? { size } : {}), unique: raw.unique === true, cellar: raw.cellar === true };
 }
 
 const ENV_SCHEMA: Schema = {

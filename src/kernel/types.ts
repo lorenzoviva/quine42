@@ -532,6 +532,12 @@ export interface AiConfig {
    * `NEW_STRUCTURES_PER_HOUR`): over it the Cartographer wears again the structures the world has, with another seed. The lobby, fixed on entering.
    */
   newStructuresPerHour?: number;
+  /**
+   * New contents the enrichment of the library asks for, an hour of the world, for the whole world (T666, ADR-0350; default 12,
+   * `NEW_CONTENTS_PER_HOUR`): regions, names, individuals, interiors, structures of a role, and the packs, kinds and sessions of before. The
+   * knob of the new places (`chunks`) is its rhythm. The lobby, fixed on entering.
+   */
+  newContentsPerHour?: number;
   /** Where the slow tasks of every agent run (T68, ADR-0077): `api` (default) or a subscription's CLI, `claude` (ADR-0106). */
   provider?: import('./ai/subscription').Provider;
   /** Agent id → provider, the exceptions to `provider`. Only in single play and development, never on the multiplayer server. */
@@ -545,7 +551,7 @@ export interface AiConfig {
 }
 
 /** What the master sets before entering (T247, ADR-0133): every knob of the consumption, none of the providers'. */
-export type AiSettings = Partial<Pick<AiConfig, 'textModel' | 'sculptors' | 'sculptorTier' | 'coefficients' | 'actor' | 'minimums' | 'maxText' | 'maxForges' | 'maxPacks' | 'maxCast' | 'maxModels' | 'maxPieces' | 'placesPerMinute' | 'newStructuresPerHour' | 'thinking'>>;
+export type AiSettings = Partial<Pick<AiConfig, 'textModel' | 'sculptors' | 'sculptorTier' | 'coefficients' | 'actor' | 'minimums' | 'maxText' | 'maxForges' | 'maxPacks' | 'maxCast' | 'maxModels' | 'maxPieces' | 'placesPerMinute' | 'newStructuresPerHour' | 'newContentsPerHour' | 'thinking'>>;
 
 /** Quality and spending minimums of an universe (T45d). */
 export interface AiMinimums {
