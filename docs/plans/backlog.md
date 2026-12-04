@@ -8302,12 +8302,12 @@ Nota (D/T521): A7, l'assistente coi crediti del sito sulla chiave del server con
 - Quando è fatto: commit su `task/T666`; Sicurezza: scrivi l'esito.
 - Dipende da: T661, T662, T663, T664
 
-### T670 · Integrare T666 nel base — `da fare` (dipende da T666)
+### T670 · Integrare T666 nel base — `da fare`
 - Pipeline: claude · sforzo high · stima 2% · approvato · priorità 11
 - Contesto: `integra T666` si è fermato sui conflitti in `AGENTS.md`, `docs/architettura/concilio.md`, `docs/architettura/lobby.md`, `docs/architettura/regole-effetti.md`, `src/kernel/coefficients.ts`, `src/kernel/kernel.ts`: T665 (ADR-0349, kernel 0.13.32) è entrato nel base mentre T666 lavorava, e T666 ha preso lo stesso ADR e la stessa versione. Nasce da T666: `dossier T666`, `traccia T666`.
 - Cosa fare: nel worktree `git merge task/T666`; risolvi tenendo entrambe le aggiunte (`Council.absent` di T665 resta: il direttore della libreria non lavora senza il Concilio, usalo); l'ADR di T666 diventa **ADR-0350** (file, rimandi in `AGENTS.md`, nei dettagli e nel glossario), il kernel sale a **0.13.33** (`src/kernel/version.ts` e `package.json`); `npm test` e `npm run typecheck` verdi; commit.
 - Quando è fatto: merge committato sul branch del task, suite e typecheck verdi, ADR-0349 di T665 e ADR-0350 di T666 distinti.
-- Dipende da: T666
+- Dipende da: — (il branch del task da integrare c’è già: la dipendenza bloccava finché non era integrato)
 
 ### T667 · L8 · Le promesse: chi nomina dichiara, la terra libera, lo scheletro, il non visto — `da fare` (dipende da T662, T666, T670)
 - Pipeline: claude · sforzo extra · stima 5% · approvato · browser · priorità 12
