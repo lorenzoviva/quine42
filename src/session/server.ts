@@ -42,6 +42,9 @@ export interface SessionOptions {
   masterUid?: string;
 }
 
+/** What the Council is not there for, for a client's state (T665): nothing when it is there for everything. */
+const absentOf = (tasks: string[]): { absent?: string[] } => (tasks.length ? { absent: tasks } : {});
+
 /** Seconds of walking a client may send at once (the network bunches steps): more than that is too fast. */
 const BURST = 0.5;
 /** A step a little faster than the pace still passes (timing of the client's frames). */
@@ -1216,6 +1219,7 @@ export class SessionServer {
       credits: k.creditsOf(c.id),
       fields: k.panelFields(),
       spend: shownSpend(k.spendView(c.id)),
+      ...absentOf(k.absentTasks(c.id)),
     }));
     const sKey = JSON.stringify(state);
     if (sKey !== c.state) out.state = JSON.parse(sKey);

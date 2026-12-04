@@ -561,23 +561,34 @@ async function main() {
   };
   window.addEventListener('keydown', startGame);
   intro.addEventListener('click', startGame);
+  // The status line (T665, ADR-0349): the models, then what the wanderer's requests do without when the Council is not there for them.
+  let modelsBase = '';
+  const showModelsHud = () => {
+    const line = kernel.councilLine();
+    const text = line ? `${modelsBase} · ${line}` : modelsBase;
+    if ($('#models').textContent !== text) $('#models').textContent = text;
+  };
   const updateAiModelsHud = async () => {
     if (thin) {
-      $('#models').textContent = `partita di molti · ${thin.session.name} (${thin.session.id})${thin.session.anonymous ? ' · anonimo: modelli locali' : ''}`;
-      return;
+      modelsBase = `partita di molti · ${thin.session.name} (${thin.session.id})${thin.session.anonymous ? ' · anonimo: modelli locali' : ''}`;
+      return showModelsHud();
     }
     const direct = kernel.aiRoute() === 'anthropic' && via !== 'anthropic' ? ' · Claude diretto' : '';
-    const base = online ? `${via === 'openrouter' ? 'OpenRouter' : via === 'anthropic' ? 'Anthropic' : 'Gemini'} · ${ai.textModel}${direct}` : 'offline: luoghi abbozzati, agenti locali';
+    // Offline over a world of the Council (T660, T665): its places composed from its library, nobody answering for it.
+    const base = online ? `${via === 'openrouter' ? 'OpenRouter' : via === 'anthropic' ? 'Anthropic' : 'Gemini'} · ${ai.textModel}${direct}` : kernel.localModelsAbroad() ? 'offline: il mondo dalla sua libreria' : 'offline: modelli locali';
     if (kernel.ai instanceof RoutedAiModels) {
       const firstQueue = Object.values(kernel.ai.queues)[0] as QueueAiModels | undefined;
       const qState = await QueueAiModels.queryState(firstQueue?.endpoint, firstQueue?.fetchImpl);
-      $('#models').textContent = `${base} · ${describeSubscriptions(kernel.ai.table)} · ${describeQueue(qState)}`;
+      modelsBase = `${base} · ${describeSubscriptions(kernel.ai.table)} · ${describeQueue(qState)}`;
     } else {
-      $('#models').textContent = base;
+      modelsBase = base;
     }
+    showModelsHud();
   };
   void updateAiModelsHud();
   kernel.bus.on('usage', () => void updateAiModelsHud());
+  // Credits, the lobby's knobs, a server's word change it without a call: looked at again every two seconds, without asking anything.
+  setInterval(showModelsHud, 2000);
   if (params.has('skip')) intro.hidden = true;
   if (params.has('ricarica')) {
     const outcome = params.get('ricarica');

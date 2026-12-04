@@ -755,6 +755,8 @@ export class ThinClient {
     if (s.states) k.ecs.set(pid, 'states', structuredClone(s.states));
     if (s.fields) k.takePanelFields(s.fields);
     if (s.spend !== undefined) k.setSpendSeen(s.spend);
+    // The state comes whole: what the Council is not there for, or nothing missing (T665).
+    k.setAbsentTasks(s.absent ?? []);
     if (typeof s.credits === 'number') {
       const prev = k.creditsOf(k.wanderer().id);
       k.setCredits(k.wanderer().id, s.credits);

@@ -187,7 +187,8 @@ export class InventoryPanel {
       const { available, opened } = k.recipes();
       side.append(
         el('div', { class: 'name' }, 'Ricette'),
-        this.freeLine('Altro… cosa vuoi fabbricare con ciò che porti?', 'Il Concilio valuta…', async (text) => {
+        // Without the Council (T665, ADR-0349) one crafts by the recipes written: no line for a new one.
+        k.councilAbsent('craft.free') ? '' : this.freeLine('Altro… cosa vuoi fabbricare con ciò che porti?', 'Il Concilio valuta…', async (text) => {
           const r = await k.freeCraft(text);
           return r.story;
         }),
@@ -403,14 +404,15 @@ export class InventoryPanel {
     const na = this.k.itemInfo(inv.slots[a]!.item).name;
     const nb = this.k.itemInfo(inv.slots[b]!.item).name;
     const swap = el('button', {}, 'Scambia');
-    const combine = el('button', { class: 'primary' }, 'Combina (chiedi al Concilio)');
-    const box = el('div', { class: 'combine' }, el('div', {}, `${na} + ${nb}`), swap, combine);
+    const combine = el('button', { class: 'primary' }, 'Combina');
+    // Without the Council (T665, ADR-0349) only a combination already judged is offered; a new one is not proposed.
+    const box = el('div', { class: 'combine' }, el('div', {}, `${na} + ${nb}`), swap, ...(this.k.canCombine(a, b) ? [combine] : []));
     swap.onclick = () => {
       this.k.moveSlot(a, b);
       this.render();
     };
     combine.onclick = async () => {
-      this.busy = 'Il Concilio valuta la combinazione…';
+      this.busy = 'Provi a combinarli…';
       this.render();
       this.busy = await this.k.combine(a, b);
       this.render();

@@ -297,6 +297,38 @@ export function catalogSummary(catalog: CatalogEntry[]): string {
   return catalog.map((m) => `- ${m.id} «${m.name}» [${m.kind}] terrains ${m.tiles.join('') || '-'}: ${m.context}`).join('\n');
 }
 
+/**
+ * Models that write another world (T433, T665, ADR-0349): the local ones say the one world they write (`AiModels.world`, Valmora); over a
+ * universe whose bible has another title they are strangers, and nothing they would write may enter it. A universe without a bible yet (the
+ * Genesis) is anybody's.
+ */
+export function strangerModels(models: Pick<AiModels, 'world'>, files: FileMap): boolean {
+  if (models.world === undefined) return false;
+  const title = bibleTitle(files);
+  return title !== '' && title !== models.world;
+}
+
+/** The last bible read for its title (a server asks it for every client at every update): by its text, parsed once. */
+let titled: { text: string | undefined; title: string } = { text: undefined, title: '' };
+
+/** The title of the world's bible, trimmed, or '' (T665). */
+export function bibleTitle(files: FileMap): string {
+  const text = files['world/bible.json'];
+  if (text !== titled.text) {
+    const t = readBible(files)?.title;
+    titled = { text, title: typeof t === 'string' ? t.trim() : '' };
+  }
+  return titled.title;
+}
+
+/** A call the Council does not make because it is not there for its task (T665, ADR-0349): who asked does without, from what is written. */
+export class CouncilAbsent extends Error {
+  constructor(readonly task: string) {
+    super(`il Concilio non c'è per «${task}»`);
+    this.name = 'CouncilAbsent';
+  }
+}
+
 export class Council {
   readonly feed: FeedEntry[] = [];
   onFeed?: (e: FeedEntry) => void;
@@ -304,8 +336,11 @@ export class Council {
   payer?: (task: string) => string;
   /** Whether a wanderer has credits for online calls (T45a); when false, local models are used. */
   hasCredits?: (chi: string) => boolean;
-  /** Whether a knob of the master keeps this call from the models (T247, ADR-0133): it goes to the local ones, as without credits. */
-  rationed?: (task: string) => boolean;
+  /**
+   * Whether a knob of the master keeps this call from the models (T247, ADR-0133): it goes to the local ones, as without credits. `draw` false
+   * (a menu, the predicate `absent`): only a knob at 0 counts, the share of a knob above it is not drawn (T665).
+   */
+  rationed?: (task: string, draw?: boolean) => boolean;
   /**
    * Why the universe is read-only now (T312, ADR-0156), or undefined: nothing the Council makes would be saved, so no call reaches the models,
    * every one goes to the local ones and the world stays playable.
@@ -524,6 +559,27 @@ export class Council {
     return broken.length ? broken.map((k) => FOURTH_WALL_REASONS[k]).join(', ') : undefined;
   }
 
+  /**
+   * The models a call of `task` paid by `chi` reaches (T665): the world's, or the local ones where the universe is read only, who pays has no
+   * credits or a knob keeps it (`draw`: the share of a knob above 0 is drawn, as a call; else only a knob at 0 counts).
+   */
+  private route(task: string, chi: string, draw: boolean): { models: AiModels; sealed: boolean; noCredits: boolean; local: boolean } {
+    const sealed = this.readOnly?.() !== undefined;
+    const noCredits = !sealed && !!this.hasCredits && !this.hasCredits(chi);
+    const local = sealed || noCredits || !!this.rationed?.(task, draw);
+    return { models: local ? this.localAiModels : this.ai, sealed, noCredits, local };
+  }
+
+  /**
+   * Whether the Council is not there for a task (T664, T665, ADR-0349): the one predicate of the kernel. Whatever the cause (no key or
+   * `?offline`, a universe read only, who pays without credits, a knob at 0, and with `draw` the share a knob above 0 does not let through),
+   * the call would reach only models that write another world (`strangerModels`): then nobody is called, and the kernel does without, from
+   * what the library has. In their own world (the seed's) the local models are its Council. A menu asks it without `draw`; a call draws.
+   */
+  absent(task: string, chi?: string, draw = false): boolean {
+    return strangerModels(this.route(task, chi ?? this.payer?.(task) ?? COMUNE, draw).models, this.files);
+  }
+
   async ask<T>(agent: AgentId, task: string, prompt: string, schema: Schema, opts: CallOptions & { system?: string | ReadonlyArray<string | undefined>; role?: string } = {}): Promise<T> {
     try {
       // The fields of the schemas are English (T310b): an answer with the Italian ones of before (a local model, a recorded answer) reads the same.
@@ -544,15 +600,17 @@ export class Council {
     // The focus goes last: what comes before it is the same for every focused task of the agent (the cache).
     const focus = this.focusContext(opts.focus);
     const chi = opts.chi ?? this.payer?.(task) ?? COMUNE;
-    const sealed = this.readOnly?.() !== undefined;
-    const noCredits = !sealed && !!this.hasCredits && !this.hasCredits(chi);
-    const useLocal = sealed || noCredits || !!this.rationed?.(task);
+    const { models, sealed, noCredits, local: useLocal } = this.route(task, chi, true);
+    // No answer of the local models in a world that is not theirs (T665, ADR-0349), not even for the share a knob rations: nobody is called.
+    if (strangerModels(models, this.files)) {
+      this.say('kernel', 'info', `«${task}»: il Concilio non c'è per questo mondo, nessuna chiamata`, undefined, task);
+      throw new CouncilAbsent(task);
+    }
     if (sealed) this.say('kernel', 'info', `«${task}»: questo universo si legge soltanto, i modelli locali`, undefined, task);
     else if (useLocal && !noCredits) this.say('kernel', 'info', `«${task}»: i modelli locali, come ha regolato il master`, undefined, task);
     if (noCredits) {
       this.say('kernel', 'info', chi === COMUNE ? `Nessuno dei collegati ha crediti: la richiesta «${task}» viene gestita con i modelli locali.` : `I crediti di ${chi} sono esauriti: la richiesta «${task}» viene gestita con i modelli locali.`, undefined, task);
     }
-    const models = useLocal ? this.localAiModels : this.ai;
     // An agent with an explicit cache (T351, ADR-0186): its system instructions are the stable prefix the cache keeps, the focus
     // changes at every call and opens the prompt instead.
     const cache = CACHED_AGENTS.has(agent);

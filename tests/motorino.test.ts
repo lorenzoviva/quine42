@@ -116,7 +116,8 @@ describe('the motorino in the kernel (T512)', () => {
     const { k, moto } = await street();
     expect(k.repo.log().some((c) => c.message.startsWith('riparazione:') && c.message.includes(`si guidano ${MOTORINO}`))).toBe(true);
     expect(k.modules.get(MOTORINO)!.manifest.vehicle?.medium).toBe('land');
-    expect(k.actionsFor(moto).map((o) => o.id)).toEqual(['board', 'act:rifornisci', 'esamina', 'altro']);
+    // Offline over a world of the Council there is no «Altro…» (T665, ADR-0349): the Council is not there to judge it.
+    expect(k.actionsFor(moto).map((o) => o.id)).toEqual(['board', 'act:rifornisci', 'esamina']);
     expect(k.actionsFor(moto)[0].label).toBe('Sali');
   }, 120_000);
 
@@ -131,7 +132,7 @@ describe('the motorino in the kernel (T512)', () => {
     const ground = k.groundAt(k.ecs.get(moto, 'pos').x, k.ecs.get(moto, 'pos').y);
     expect(k.wandererPos().z! - ground).toBeGreaterThan(0.2);
     expect(k.wandererPos().z! - ground).toBeLessThan(0.6);
-    expect(k.actionsFor(moto).map((o) => o.id)).toEqual(['unhelm', 'anchor', 'over', 'act:rifornisci', 'esamina', 'altro']);
+    expect(k.actionsFor(moto).map((o) => o.id)).toEqual(['unhelm', 'anchor', 'over', 'act:rifornisci', 'esamina']);
     const b0 = { ...k.ecs.get(moto, 'pos') };
     hold('up', 1);
     const b1 = { ...k.ecs.get(moto, 'pos') };

@@ -259,10 +259,10 @@ export class LobbyScreen {
       const paid = expenses.value === 'master';
       expensesNote.textContent = isMaster
         ? paid
-          ? 'Ogni richiesta del mondo e dei viandanti si scala dal tuo saldo: chi entra non usa i suoi crediti e il tetto che conta è il tuo. Le carte che nascono sono tue. A saldo finito, o al tuo tetto, tutti giocano con i modelli locali. Chi entra con un account anonimo resta ai modelli locali.'
+          ? 'Ogni richiesta del mondo e dei viandanti si scala dal tuo saldo: chi entra non usa i suoi crediti e il tetto che conta è il tuo. Le carte che nascono sono tue. A saldo finito, o al tuo tetto, tutti giocano senza il Concilio: il mondo dalla sua libreria, niente «Altro…», si legge ciò che è scritto. Chi entra con un account anonimo gioca così.'
           : 'Ognuno paga le richieste che fa; le spese comuni del mondo si dividono fra chi è collegato.'
         : paid
-          ? 'In questo mondo paga il master: entri senza usare i tuoi crediti. Le carte che nascono sono del master. Se i suoi crediti finiscono, tutti giocano con i modelli locali.'
+          ? 'In questo mondo paga il master: entri senza usare i tuoi crediti. Le carte che nascono sono del master. Se i suoi crediti finiscono, tutti giocano senza il Concilio: il mondo dalla sua libreria, niente «Altro…», si legge ciò che è scritto.'
           : 'Ognuno paga le richieste che fa; le spese comuni del mondo si dividono fra chi è collegato.';
     };
     expenses.onchange = () => {
@@ -405,11 +405,11 @@ export class LobbyScreen {
               'div',
               { class: 'note' },
               masterPays
-                ? 'Paghi tu la partita: il tuo tetto è quello di tutti, e si somma ai budget di IA dell’universo. Quando lo raggiungi, tutti continuano con i modelli locali.'
-                : 'Il tetto stabilisce la spesa massima autorizzata per questa sessione e si somma ai budget di IA dell’universo. Se esaurito durante il gioco, continuerai a giocare offline con i modelli locali.',
+                ? 'Paghi tu la partita: il tuo tetto è quello di tutti, e si somma ai budget di IA dell’universo. Quando lo raggiungi, tutti continuano senza il Concilio, col mondo che c’è.'
+                : 'Il tetto stabilisce la spesa massima autorizzata per questa sessione e si somma ai budget di IA dell’universo. Se esaurito durante il gioco, continuerai a giocare senza il Concilio, col mondo che c’è.',
             ),
           )
-        : el('div', { class: 'tetto-form master-pays' }, el('strong', {}, 'Paga il master: '), isAnonymous ? 'con un account anonimo giochi comunque con i modelli locali.' : 'entri senza un tetto di spesa, il tuo saldo non si tocca.'),
+        : el('div', { class: 'tetto-form master-pays' }, el('strong', {}, 'Paga il master: '), isAnonymous ? 'con un account anonimo giochi senza il Concilio, col mondo che c’è.' : 'entri senza un tetto di spesa, il tuo saldo non si tocca.'),
     );
 
     // Cards Collection block outside match (T45d)

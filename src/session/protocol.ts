@@ -48,6 +48,11 @@ export interface MyState {
   spend?: SpendView;
   /** What the panels of the mechanics show (T263, ADR-0139): `component.field` → value, only the fields a manifest's `ui` names. */
   fields?: Record<string, string | number | boolean>;
+  /**
+   * The wanderer's own requests the Council is not there for now (T665, ADR-0349; `WANDERER_TASKS`): the client's menu has no «Altro…», no
+   * free crafting and no new combination where they are missing. Absent: the Council is there for all of them.
+   */
+  absent?: string[];
 }
 
 /** A place near the wanderer: its tiles, sent again when they change. */

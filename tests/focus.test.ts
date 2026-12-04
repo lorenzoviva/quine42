@@ -18,6 +18,8 @@ import type { FileMap, Manifest } from '../src/kernel/types';
 
 /** Offline models that keep every call, to look at what the agents were sent. */
 class Recording extends MockAiModels {
+  // The models of this world, not Valmora's (T665): over a bible of another title the local models are nobody's Council and nobody is called.
+  override world: string | undefined = undefined;
   calls: TextCall[] = [];
   async text(call: TextCall): Promise<string> {
     this.calls.push(call);

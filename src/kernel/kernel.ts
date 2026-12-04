@@ -54,7 +54,7 @@ import { Input } from './input';
 import { discoverModules, readConfig, repairAiSettings } from './universe';
 import { askedRunes, BINDINGS, carpetLine, CARPET_TOKENS, lex, tileIndex, COUNCIL_RUNE, extractLines, tokenize, type RuneComp, type RuneLine } from './runes';
 import { hash32, hashStr, hex, Rng } from './rng';
-import { knobOfTask, MAX_SESSIONS, onBeat, Rationing, rationedKnob, repairActor, repairCoefficients, type ActorConfig, type Coefficients } from './coefficients';
+import { knobOfTask, MAX_SESSIONS, WANDERER_TASKS, onBeat, Rationing, rationedKnob, repairActor, repairCoefficients, type ActorConfig, type Coefficients } from './coefficients';
 import { BudgetError, type AiModels } from './ai/models';
 import type { DecisionModels } from './ai/decisions';
 import { billedModel } from './ai/prices';
@@ -80,7 +80,7 @@ import { gates, layout, type Lot, type LayoutResult, articulationPoints } from '
 import { PIECE_MARK, UNDER_NET_TASK, localSide, underPiece, underpassesBetween, type UnderPiece, type Underpass, type WorldFed } from './undernet';
 import { askWithin, underNetsOf } from './complexunder';
 import { blockGates, blockKey, blockLevel, blockPlaces, blockRecord, blockShapeFor, blocksAround, complexShapeFor, inBlock, lotIn, markOf, readBlockMark, readBlocks, reservedCells, sideOf, type Block, type BlockMark } from './block';
-import { AGENTS, bibleHead, Council, readBible, wordsOf, type AgentId, type CatalogEntry, type FeedEntry } from './agents/council';
+import { AGENTS, bibleHead, Council, CouncilAbsent, readBible, strangerModels, wordsOf, type AgentId, type CatalogEntry, type FeedEntry } from './agents/council';
 import { designEnvironment, drawAtlas, drawDistributions, drawNames, DISTRIBUTIONS_TASK, NAMES_TASK, planChunk, readStructure, type ChunkPlan, type PlanContext, type PlannedHouse, type WaterRecord, type Where } from './agents/cartography';
 import { FRESH_EVERY, NEW_STRUCTURES_PER_HOUR, nearestSize, newSeedFor, reusableEntry, reusableOf, reusableStructures, reuseSeed, StructureHour, type ReusableStructure } from './reuse';
 import { composePlace, type ComposeInput, type ComposeLaid, type ComposeStructure } from './compose';
@@ -253,6 +253,28 @@ const MAX_DIG = 8;
 const DECLARED_FACTS = 600;
 /** The end of what the seed's `core.items` says of a thing it does not use (T489): then the kernel says what one does with it. */
 const USE_FALLBACK = 'Prova a impugnarlo (F) o a combinarlo.';
+/**
+ * What the world says where nobody judges a request now (T665, ADR-0349): the share a knob does not let through, drawn at the call, or a menu
+ * opened before the Council went. In the world's words, never of the models or of the Council (rule 0); nothing is learned of it.
+ */
+const NOTHING_HAPPENS = 'Non succede niente.';
+const NO_IDEA = 'Non ti viene in mente come farlo con ciò che porti.';
+const NO_MATCH = 'Insieme non fanno niente.';
+/** What each of the wanderer's requests does without the Council, for the HUD (T665). */
+const ABSENT_WORDS: Record<(typeof WANDERER_TASKS)[number], string> = {
+  'action.judge': 'niente «Altro…»',
+  'craft.free': 'si fabbrica con le ricette',
+  'craft.judge': 'niente combinazioni nuove',
+  'text.examine': 'si legge ciò che è scritto',
+  'text.read': 'si legge ciò che è scritto',
+  'npc.reply': 'gli individui rispondono con parole loro',
+  'agent.chat': 'nello studio non risponde nessuno',
+};
+const NOTHING_WRITTEN = 'Non ci sono parole che si leggano.';
+/** The texts of «Esamina» and «Leggi» the Narrator wrote (T665, ADR-0349): kept in the universe, the last ones. */
+export const LOOKS_FILE = 'world/looks.json';
+const MAX_LOOKS = 600;
+const LOOK_CHARS = 1200;
 /** What the fault `universe:kernel` says first (T312): the panel of the faults, which shows the head of a reason, says the world is read-only. */
 export const READ_ONLY_WORDS = 'sola lettura: niente si salva, il Concilio usa i modelli locali';
 
@@ -867,7 +889,7 @@ export class Kernel {
   private forging = new Set<string>();
   private developers = 0;
   private repaired = new Set<string>();
-  private examined = new Map<string, string>();
+
   /** While true no chunk is planned and nothing is painted (e.g. during genesis). */
   generationHeld = false;
   /** Terrain generation is Lua and costs a few ms: at most this many new chunks per tick. */
@@ -1084,7 +1106,7 @@ export class Kernel {
     k.cards.load(repo.working);
     k.council.payer = (task) => payerOf(task, k.payerNow());
     k.council.hasCredits = (chi) => k.hasCredits(chi);
-    k.council.rationed = (task) => k.rationed(task);
+    k.council.rationed = (task, draw) => k.rationed(task, draw);
     k.council.thinking = () => k.config.ai.thinking;
     k.council.readOnly = () => k.readOnly();
     k.council.onFocus = (ids) => k.cards.use(k.withParts(ids), 'prompt', (id) => k.isCard(id));
@@ -2931,23 +2953,42 @@ export class Kernel {
   }
 
   /**
-   * Whether the Council is not there for a task (T664, ADR-0348): the call would reach no model of this world. The local models over a world that
-   * is not theirs (T433), or a call that goes to the local ones (a universe read only, who pays without credits, the master's knob of the task
-   * at zero) in a world that is not theirs; in their own world (the seed's) the local models are its Council. Then no new individual is made
-   * (`npc.individuate`), «Parla» gives a line of the repertoire (`npc.reply`), two who meet do not call the Narrator (`npc.dialogue`). A mirror
-   * never: its server decides. The part a knob above zero rations stays as it was (L6 brings it here).
+   * Whether the Council is not there for a task (T664, T665, ADR-0348, ADR-0349): the one predicate, `Council.absent`. The call would reach no
+   * model of this world: the local models over a world that is not theirs (T433), or a call that goes to the local ones (a universe read only,
+   * who pays without credits, the master's knob of the task at zero) in a world that is not theirs; in their own world (the seed's) the local
+   * models are its Council. Then no new individual is made, «Parla» gives a line of the repertoire, two who meet do not call the Narrator, the
+   * menu has no «Altro…», no free crafting and no new combination, «Esamina» and «Leggi» say what is written (T665). The share a knob above 0
+   * rations is not drawn here (a menu): the call draws it, and the Council calls nobody (`CouncilAbsent`). A mirror asks its server, which says
+   * it for the wanderer's own requests (`absentTasks`).
    */
   councilAbsent(task: string, chi?: string): boolean {
-    if (this.mirror) return false;
-    if (this.localModelsAbroad()) return true;
-    const c = this.council;
-    const who = chi ?? c.payer?.(task) ?? COMUNE;
-    const knob = knobOfTask(task);
-    const local = c.readOnly?.() !== undefined || (!!knob && this.coefficients()[knob] <= 0) || (!!c.hasCredits && !c.hasCredits(who));
-    if (!local) return false;
-    const said = readBible(this.files)?.title;
-    const title = typeof said === 'string' ? said.trim() : '';
-    return !!title && title !== c.localAiModels.world;
+    if (this.mirror) return this.mirrorAbsent.has(task);
+    return this.council.absent(task, chi);
+  }
+
+  /** What the server said the Council is not there for, for this mirror's wanderer (T665): the tasks of `WANDERER_TASKS`. */
+  private mirrorAbsent = new Set<string>();
+
+  /** The tasks of the wanderer's own requests for which the Council is not there now (T665): the server sends them to its client. */
+  absentTasks(chi: string = this.wanderer().id): string[] {
+    return WANDERER_TASKS.filter((t) => this.councilAbsent(t, chi));
+  }
+
+  /** A mirror (T665): what its server says the Council is not there for. */
+  setAbsentTasks(tasks: readonly string[]): void {
+    this.mirrorAbsent = new Set(tasks.filter((t) => (WANDERER_TASKS as readonly string[]).includes(t)));
+  }
+
+  /**
+   * The status line of the HUD (T665, ADR-0349): what the wanderer's own requests do without now, or undefined when the Council is there for
+   * all of them. The other table's words (rule 0: nothing in the world says it); the same on a mirror, from what its server said.
+   */
+  councilLine(): string | undefined {
+    const missing = this.absentTasks();
+    if (!missing.length) return undefined;
+    if (missing.length === WANDERER_TASKS.length) return 'senza il Concilio: niente «Altro…», si legge ciò che è scritto';
+    const words = [...new Set(missing.map((t) => ABSENT_WORDS[t as (typeof WANDERER_TASKS)[number]]))];
+    return `senza il Concilio: ${words.join(', ')}`;
   }
 
   /**
@@ -11691,6 +11732,8 @@ export class Kernel {
     try {
       j = await judgeCraft(this.council, text, this.carriedNames(), [...this.content.items.values()].map((d) => d.name), this.focusOn([]));
     } catch (e) {
+      // Without the Council (T665): one crafts by the recipes written; nothing new is judged.
+      if (e instanceof CouncilAbsent) return { ok: false, story: NO_IDEA };
       lacking('error', (e as Error).message);
       return { ok: false, story: `(il Concilio tace: ${(e as Error).message})` };
     }
@@ -11729,7 +11772,33 @@ export class Kernel {
     return { ok: true, story: j.story };
   }
 
-  /** Drag one item onto another: the Council decides if they combine, forging the result if needed. */
+  /** The key of the rule of a combination (T665): the two kinds, in either order. */
+  private combinationKey(a: string, b: string): string {
+    return `combine|${[a, b].sort().join('+')}`;
+  }
+
+  /** The recipe of a combination already judged possible (T665): one of each, nothing else, in either order. */
+  private combinationRecipe(a: string, b: string): Recipe | undefined {
+    return this.content.recipes.find((r) => !r.tools?.length && r.inputs.length === 2 && r.inputs.every((i) => i.count === 1) && [a, b].every((x) => r.inputs.some((i) => i.item === x)) && a !== b);
+  }
+
+  /**
+   * Whether combining what is in two slots can be offered (T665, ADR-0349): with the Council always; without, only a combination already judged
+   * (its recipe, or its refusal as a rule). A new one is not proposed.
+   */
+  canCombine(a: number, b: number): boolean {
+    const inv = this.inventory();
+    const sa = inv.slots[a];
+    const sb = inv.slots[b];
+    if (!sa || !sb || a === b) return false;
+    if (!this.councilAbsent('craft.judge')) return true;
+    return !!this.combinationRecipe(sa.item, sb.item) || this.rules().some((r) => r.key === this.combinationKey(sa.item, sb.item));
+  }
+
+  /**
+   * Drag one item onto another: the Council decides if they combine, forging the result if needed. What it judges stays (T665): a possible
+   * combination becomes a recipe of the world, an impossible one a rule; both are answered again without asking, with the Council or without.
+   */
   async combine(a: number, b: number): Promise<string> {
     const inv = this.inventory();
     const sa = inv.slots[a];
@@ -11737,24 +11806,48 @@ export class Kernel {
     if (!sa || !sb || a === b) return '';
     const ia = this.itemInfo(sa.item);
     const ib = this.itemInfo(sb.item);
-    const known = [...this.content.items.values()];
+    const key = this.combinationKey(sa.item, sb.item);
+    const ruled = this.rules().find((r) => r.key === key && !r.possible);
+    if (ruled) return ruled.story;
+    const known = this.combinationRecipe(sa.item, sb.item);
+    if (known) {
+      return this.craft(known.id) ? `${ia.name} + ${ib.name} → ${this.itemInfo(known.output.item).name}.` : NO_MATCH;
+    }
+    const all = [...this.content.items.values()];
     const me = this.payerNow();
+    const [itemA, itemB] = [sa.item, sb.item];
     let verdict;
     try {
-      verdict = await judgeCombination(this.council, ia, ib, known.map((d) => d.name).slice(-150), this.focusOn([ia.name, ib.name]));
+      verdict = await judgeCombination(this.council, ia, ib, all.map((d) => d.name).slice(-150), this.focusOn([ia.name, ib.name]));
     } catch (e) {
+      // Without the Council (T665): a new combination is not judged.
+      if (e instanceof CouncilAbsent) return NO_MATCH;
       this.noteShortfall({ request: `combinare «${ia.name}» e «${ib.name}»`, who: me, agent: 'narrator', task: 'craft.judge', outcome: 'error', reason: (e as Error).message });
       return `Il Concilio non risponde: ${(e as Error).message}`;
     }
-    if (!verdict.possible || !verdict.result) return verdict.reason;
+    if (!verdict.possible || !verdict.result) {
+      const why = verdict.reason || NO_MATCH;
+      this.recordRule({ key, text: `combinare «${ia.name}» e «${ib.name}»`, possible: false, story: why }, true, { task: 'craft.judge', author: 'narrator' });
+      return why;
+    }
     let result = this.content.byName(verdict.result)?.id;
     if (!result) {
       const defs = await this.introduceItems([verdict.result], `ottenuto combinando ${ia.name} e ${ib.name}: ${verdict.description ?? ''}`, me, { keep: true });
       result = defs[0]?.id;
       if (!result) return 'Il Concilio non riesce a dare forma al risultato.';
     }
-    removeItem(inv, sa.item, 1);
-    removeItem(inv, sb.item, 1);
+    // The combination becomes a recipe of the world (T665): what is judged once is made again without asking, offline too.
+    if (itemA !== itemB) {
+      const recipe: Recipe = { id: `ricetta.${slug(this.itemInfo(result).name)}`, name: this.itemInfo(result).name, inputs: [{ item: itemA, count: 1 }, { item: itemB, count: 1 }], output: { item: result, count: 1 } };
+      this.recordRule({ key, text: `combinare «${ia.name}» e «${ib.name}»`, possible: true, story: verdict.reason, effects: [`ricetta: ${ia.name} ×1 + ${ib.name} ×1`] }, false, { task: 'craft.judge', author: 'narrator' });
+      this.writePack('modules/items.scoperte/manifest.json', { id: 'items.scoperte', name: 'Ricette scoperte', description: 'Ricette che il viandante ha inventato e che il Concilio ha giudicato possibili: ora sono regole del mondo.' }, { items: [], recipes: [recipe], loot: {} });
+      this.applyFiles({ ...this.repo.working });
+      this.commitContent(`combinazione scoperta: ${this.itemInfo(result).name}`, 'craft.judge', 'narrator');
+    }
+    // The slots may have moved during the wait: by kind, as a recipe takes them.
+    if (countItem(inv, itemA) < 1 || countItem(inv, itemB) < (itemA === itemB ? 2 : 1)) return verdict.reason;
+    removeItem(inv, itemA, 1);
+    removeItem(inv, itemB, 1);
     this.give(result, 1);
     const name = this.itemInfo(result).name;
     this.message(`${ia.name} + ${ib.name} → ${name}`, 'good');
@@ -11772,7 +11865,7 @@ export class Kernel {
       out.push({ id: 'parla', label: 'Parla', enabled: true });
       if (this.introOf(id)) out.push({ id: 'chi', label: 'Chi è', enabled: true });
       this.inventory().slots.slice(0, HOTBAR).forEach((s, i) => s && out.push({ id: `dai:${i}`, label: `Dai ${this.itemInfo(s.item).name}${s.count > 1 ? ` ×${s.count}` : ''}`, enabled: true }));
-      if (this.gameSetup()?.freeActionsBetweenPlayers !== false) out.push({ id: 'altro', label: 'Altro…', enabled: true });
+      if (this.gameSetup()?.freeActionsBetweenPlayers !== false && !this.councilAbsent('action.judge')) out.push({ id: 'altro', label: 'Altro…', enabled: true });
       return out;
     }
     const m = this.modules.get(this.ecs.get(id, 'module')?.id)?.manifest;
@@ -11802,7 +11895,8 @@ export class Kernel {
     if (held && !carrying && this.offersPlace(id)) out.push({ id: 'posa', label: `Posa ${this.itemInfo(held).name} ${this.ecs.has(id, 'placed') ? 'accanto' : 'qui sopra'}`, enabled: true });
     if (held && !carrying) out.push({ id: 'strumento', label: `Usa ${this.itemInfo(held).name}`, enabled: true });
     out.push({ id: 'esamina', label: 'Esamina', enabled: true });
-    out.push({ id: 'altro', label: 'Altro…', enabled: true });
+    // Without the Council (T665, ADR-0349) there is no free action: what was learned is already in the menu, as rules.
+    if (!this.councilAbsent('action.judge')) out.push({ id: 'altro', label: 'Altro…', enabled: true });
     return out;
   }
 
@@ -11918,7 +12012,7 @@ export class Kernel {
     }
     if (t) {
       for (const a of t.actions ?? []) if (a.effects?.length) options.push({ id: `t:${a.id}`, label: `${a.label} (${t.name})`, enabled: !a.requires || countItem(this.inventory(), a.requires) > 0, reason: a.requires && countItem(this.inventory(), a.requires) <= 0 ? `serve: ${this.itemInfo(a.requires).name}` : undefined });
-      options.push({ id: 't:altro', label: `Altro… (${t.name})`, enabled: true });
+      if (!this.councilAbsent('action.judge')) options.push({ id: 't:altro', label: `Altro… (${t.name})`, enabled: true });
     }
     const title = [on !== undefined ? this.nameOf(on) : '', t?.name ?? ''].filter(Boolean).join(' — ');
     return { title, options, entity: on };
@@ -11951,7 +12045,7 @@ export class Kernel {
   /** A choice of a tile menu: the entity's action, a learned terrain action, or "Altro…" on the tile. */
   async performMenu(option: string, entity: Id, col: number, row: number): Promise<void> {
     if (option.startsWith('e:') && entity >= 0) return this.perform(entity, option.slice(2));
-    if (option === 't:altro') return void this.bus.emit('ui:freeaction', { id: -1, col, row, name: this.palette[this.tileAt(col, row) ?? '']?.name ?? 'qui' });
+    if (option === 't:altro') return void (!this.councilAbsent('action.judge') && this.bus.emit('ui:freeaction', { id: -1, col, row, name: this.palette[this.tileAt(col, row) ?? '']?.name ?? 'qui' }));
     if (option === `t:${CLIMB_ACTION}`) {
       const aim = this.climbTarget(col, row, entity);
       return void this.climbTo(aim.col, aim.row);
@@ -12088,7 +12182,7 @@ export class Kernel {
       case 'transit':
         return;
       case 'altro':
-        this.bus.emit('ui:freeaction', { id, name: speaker });
+        if (!this.councilAbsent('action.judge')) this.bus.emit('ui:freeaction', { id, name: speaker });
         return;
       case 'usa': {
         const { value, failed } = this.runModule(modId!, 'on_interact', id, this.wandererEntity);
@@ -12102,10 +12196,18 @@ export class Kernel {
           say(`«${sign.text}»`);
           return;
         }
+        // What was written on it once stays (T665, ADR-0349); without the Council it says what is already written of it.
+        const readKey = `read|${modId ?? ''}|${speaker}`;
+        const written = this.lookOf(readKey);
+        if (written) return say(written);
+        const plain = (m?.lore || m?.description || '').trim();
+        if (this.councilAbsent('text.read')) return say(plain || NOTHING_WRITTEN);
         try {
-          say(await narrate(this.council, { name: speaker, description: m?.description ?? '', lore: m?.lore }, this.worldFacts(), this.focusOn([speaker, modId && `kind:${nodeSlug(modId)}`], this.ecs.get(id, 'pos'))));
+          const text = (await narrate(this.council, { name: speaker, description: m?.description ?? '', lore: m?.lore }, this.worldFacts(), this.focusOn([speaker, modId && `kind:${nodeSlug(modId)}`], this.ecs.get(id, 'pos')))).trim();
+          if (text) this.keepLook(readKey, text, speaker);
+          say(text || plain || NOTHING_WRITTEN);
         } catch (e) {
-          say(`(le parole si confondono: ${(e as Error).message})`);
+          say(e instanceof CouncilAbsent ? plain || NOTHING_WRITTEN : `(le parole si confondono: ${(e as Error).message})`);
         }
         return;
       }
@@ -12114,18 +12216,24 @@ export class Kernel {
         // A piece of an interior no module wears (T514) is seen as its furniture of the library.
         const fu: FittedComp | undefined = modId ? undefined : this.ecs.get(id, 'fitted');
         const key = `${modId ?? this.ecs.get(id, 'pickup')?.item ?? (fu ? `piece:${fu.model}` : '')}|${identity?.name ?? ''}`;
-        let text = this.examined.get(key);
+        // What the Narrator wrote once stays (T665, ADR-0349), for whoever looks again, the Council there or not.
+        const lookKey = `examine|${key}`;
+        let text = this.lookOf(lookKey);
         // A thing lying there (T489): what one does with it, in the world's words, after what the Narrator sees, and to the Narrator too.
         const pk = this.ecs.get(id, 'pickup');
         const use = pk ? this.itemUseWords(pk.item) : [];
         if (!text) {
           const what = pk ? this.itemInfo(pk.item) : { name: speaker, description: fu ? `un mobile: ${fu.name}` : `${m?.description ?? ''}${identity ? ` ${identity.look}` : ''}`, lore: m?.lore };
-          try {
-            text = await examine(this.council, { name: what.name, description: what.description, lore: (what as { lore?: string }).lore, ...(use.length ? { use: use.join(' ') } : {}) }, this.worldFacts(), this.focusOn([what.name, modId && `kind:${nodeSlug(modId)}`], this.ecs.get(id, 'pos')));
-            this.examined.set(key, text);
-          } catch (e) {
-            text = `${what.description} (${(e as Error).message})`;
-          }
+          // Without the Council (T665): what is already written of it, its description and its story; no new text.
+          const plain = [what.description, (what as { lore?: string }).lore].map((x) => (x ?? '').trim()).filter(Boolean).join(' ');
+          if (this.councilAbsent('text.examine')) text = plain;
+          else
+            try {
+              text = (await examine(this.council, { name: what.name, description: what.description, lore: (what as { lore?: string }).lore, ...(use.length ? { use: use.join(' ') } : {}) }, this.worldFacts(), this.focusOn([what.name, modId && `kind:${nodeSlug(modId)}`], this.ecs.get(id, 'pos')))).trim();
+              if (text) this.keepLook(lookKey, text, what.name);
+            } catch (e) {
+              text = e instanceof CouncilAbsent ? plain : `${what.description} (${(e as Error).message})`;
+            }
         }
         say([text, ...use].filter(Boolean).join(' '));
         return;
@@ -12355,6 +12463,11 @@ export class Kernel {
         between: sub.wanderer ? { pvp: !!this.gameSetup()?.pvp, god: this.godMode(sub.wanderer) } : undefined,
       }, this.focusOn([sub.name, sub.learnModule && `kind:${nodeSlug(sub.learnModule.manifest.id)}`, sub.learnItem && `item:${nodeSlug(sub.learnItem)}`], p));
     } catch (e) {
+      // Without the Council (T665, ADR-0349; the share a knob does not let through, drawn now): nothing new is judged, nothing is learned.
+      if (e instanceof CouncilAbsent) {
+        say(NOTHING_HAPPENS);
+        return NOTHING_HAPPENS;
+      }
       const msg = `(il Concilio tace: ${(e as Error).message})`;
       lacking('error', (e as Error).message);
       say(msg);
@@ -12412,6 +12525,38 @@ export class Kernel {
     };
     walk(this.inventory());
     return out;
+  }
+
+  /**
+   * The texts of «Esamina» and «Leggi» the Narrator wrote (T665, ADR-0349), read without trusting the file: key → text, strings only, cut. Kept
+   * so that whoever looks again reads the same, and without the Council reads what was written online.
+   */
+  private looks(): Record<string, string> {
+    try {
+      const raw = JSON.parse(this.files[LOOKS_FILE] ?? '{}')?.looks;
+      if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+      return Object.fromEntries(Object.entries(raw as Record<string, unknown>).flatMap(([k, v]) => (typeof v === 'string' && v.trim() ? [[k, v.trim().slice(0, LOOK_CHARS)]] : [])));
+    } catch {
+      return {};
+    }
+  }
+
+  /** The text the Narrator wrote for a look (T665), or undefined. */
+  lookOf(key: string): string | undefined {
+    return this.looks()[key];
+  }
+
+  /** A text of the Narrator for a look, kept in the universe (T665): the last `MAX_LOOKS`, a commit of its own. A mirror keeps nothing. */
+  private keepLook(key: string, text: string, name: string): void {
+    if (this.mirror) return;
+    const all = this.looks();
+    delete all[key];
+    all[key] = text.slice(0, LOOK_CHARS);
+    const kept = Object.fromEntries(Object.entries(all).slice(-MAX_LOOKS));
+    this.repo.write(LOOKS_FILE, JSON.stringify({ looks: kept }, null, 2) + '\n');
+    this.files = { ...this.files, [LOOKS_FILE]: this.repo.working[LOOKS_FILE]! };
+    this.applyFiles({ ...this.repo.working });
+    this.repo.commit(`sguardo: ${name}`, 'agent');
   }
 
   /** The rules the Council established while the world was played (world/rules.json). */
@@ -13619,6 +13764,8 @@ export class Kernel {
     try {
       r = await agentReply(this.council, agent, history, text);
     } catch (e) {
+      // Without the Council (T665, ADR-0349) nobody answers in the studio: not a failure to note.
+      if (e instanceof CouncilAbsent) return { say: `(${AGENTS[agent].name} non risponde)` };
       this.noteShortfall({ request: text, who: chi, agent: agent, task: 'agent.chat', outcome: 'error', reason: (e as Error).message });
       return { say: `(${AGENTS[agent].name} non risponde: ${(e as Error).message})` };
     }
@@ -13646,6 +13793,7 @@ export class Kernel {
     try {
       r = await liaisonReply(this.council, history, text);
     } catch (e) {
+      if (e instanceof CouncilAbsent) return { say: '(il Referente non risponde)' };
       lacking('error', (e as Error).message);
       return { say: `(il Referente non risponde: ${(e as Error).message})` };
     }
@@ -13901,12 +14049,16 @@ export class Kernel {
 
   private rationing = new Rationing();
 
-  /** Whether the master's knob keeps a call of this task from the models (T247): the Council gives it to the local ones. */
-  private rationed(task: string): boolean {
+  /**
+   * Whether the master's knob keeps a call of this task from the models (T247): the Council gives it to the local ones (in a world not theirs,
+   * to nobody, T665). `draw` false (a menu): only a knob at 0, the share is not drawn.
+   */
+  private rationed(task: string, draw = true): boolean {
     const knob = knobOfTask(task);
     if (!knob) return false;
     const c = this.coefficients()[knob];
     if (c <= 0) return true;
+    if (!draw) return false;
     // The plan of a place is rationed by the kernel before it asks (`planRationed`, T660): what went through is not rationed again.
     if (task === 'chunk.plan') return false;
     return rationedKnob(task) !== undefined && !this.rationing.allows(knob, c);
@@ -14858,7 +15010,8 @@ export class Kernel {
     try {
       return await judgeDeath(this.council, { cause, level, punishment: deathRule(level), carried, states: Object.keys(this.states()), place: this.chunkHere()?.name ?? '' });
     } catch (e) {
-      this.council.say('kernel', 'errore', `il Narratore tace sulla morte (${(e as Error).message}): vale la punizione alla lettera`, 'narrator', 'player.death');
+      // Without the Council (T665) the punishment chosen at the Genesis, to the letter: not an error.
+      if (!(e instanceof CouncilAbsent)) this.council.say('kernel', 'errore', `il Narratore tace sulla morte (${(e as Error).message}): vale la punizione alla lettera`, 'narrator', 'player.death');
       return fallbackDeath(level, carried);
     }
   }
@@ -15503,7 +15656,8 @@ export class Kernel {
     try {
       draft = await nameSpell(this.council, runes, known, Object.entries(this.palette).filter(([c]) => c !== '?').map(([, t]) => t.name), this.focusOn(seq.map((t) => `rune:${nodeSlug(t)}`)));
     } catch (e) {
-      this.council.say('narrator', 'errore', `incantesimo ${seq.join(' ')}: ${(e as Error).message}`, undefined, 'spell.name');
+      // Without the Council (T665) a new sequence is not named now: the runes go out, the name comes with the Council.
+      if (!(e instanceof CouncilAbsent)) this.council.say('narrator', 'errore', `incantesimo ${seq.join(' ')}: ${(e as Error).message}`, undefined, 'spell.name');
       return undefined;
     }
     const v = validateEffects(draft.effects, { palette: this.palette, item: (x) => this.content.byName(x)?.id, module: () => undefined, loot: new Set(Object.keys(this.content.loot)) });
@@ -17141,10 +17295,7 @@ export class Kernel {
    */
   localModelsAbroad(): boolean {
     if (this.mirror) return false;
-    const world = this.ai.world;
-    if (world === undefined) return false;
-    const title = readBible(this.files)?.title;
-    return typeof title === 'string' && title.trim() !== '' && title.trim() !== world;
+    return strangerModels(this.ai, this.files);
   }
 
   /** universe.json unreadable or of another kernel (T260): the world running is not the universe's, nothing of it is saved. */
@@ -17634,7 +17785,7 @@ export class Kernel {
     if (body !== undefined) k.wandererEntity = body;
     k.council.payer = (task) => payerOf(task, wanderer);
     k.council.hasCredits = (chi) => this.hasCredits(chi);
-    k.council.rationed = (task) => this.rationed(task);
+    k.council.rationed = (task, draw) => this.rationed(task, draw);
     k.council.thinking = () => this.config.ai.thinking;
     k.onShortfall = (n) => this.noteShortfall(n);
     return k;
