@@ -63,12 +63,13 @@ import { SHORTFALLS_FILE, ShortfallLog, type ShortfallNote } from './shortfalls'
 import { addBudgetFromCap, costWithFee, DEFAULT_GRANT_CAP, DEFAULT_PLATFORM_FEE, MemoryLedger, splitCost, type KeyHolders, type KeyPolicy, type Ledger, type PaymentRecord } from './credits';
 import { MemoryChunks, SealedChunks, type ChunkStore } from './chunks';
 import { anyVisible, BODY_R, bodyFoot, bodyGround, formDeckAreas, Forms, holeCover, holesOf, InlineRunner, instanceGrid, JUMP_FAR, JUMP_UP, levelAt, rampBlocks, solidAtGround, stepOf, toLocal, topUnder, type Form, type FormComp, type FormRunner, type Ground, type TileHole } from './forms';
-import { boxOf, classOf, groundJoined, guessClass, RARE_SIZES, sizeOf, sizeRank, SIZE_TIERS, STRUCTURE_VPT, thingClass, TILE, tilesOf, type AssetClass, type SizeTier } from '../mj/classes';
+import { boxOf, classOf, groundJoined, growsByRules, guessClass, RARE_SIZES, sizeOf, sizeRank, SIZE_TIERS, STRUCTURE_VPT, thingClass, TILE, tilesOf, type AssetClass, type SizeTier } from '../mj/classes';
 import { footprint, stageGrid } from '../mj/mesh';
-import { cellarFor, commonHouseModel, GENERIC, hasCellar, ModelDirector, ownModelId, structureModel } from './modeldirector';
+import { cellarFor, COMMON_HOUSE, commonHouseModel, GENERIC, hasCellar, ModelDirector, ownModelId, structureModel } from './modeldirector';
 import { ScoreDirector } from './scoredirector';
 import { InteriorDirector, MAX_INTERIORS } from './interiordirector';
-import { INTERIOR_TASK } from './agents/scenographer';
+import { designRoleInterior, INTERIOR_TASK, ROLE_INTERIOR_TASK } from './agents/scenographer';
+import { INTERIOR_ROLES, mayDress, PLACE_KEY, readRoleInteriors, ROLE_INTERIORS_FILE, rolesToFurnish, wholeStructure, writeRoleInteriors } from './roleinteriors';
 import type { InteriorSpec } from './furnish';
 import { categoryOf, repairSculptorTier, sculptAction, sculptorsOn, shareableProgram, SPECIALTY_NAMES, worldPartsOf, type AiRoute, type SculptorAiModels, type SculptorSpecialty } from './agents/sculptor';
 import { PART_SEEDS, PART_TASK, sameGridErrors, type PartTaken } from './agents/parts';
@@ -84,7 +85,7 @@ import { designEnvironment, drawAtlas, drawDistributions, drawNames, DISTRIBUTIO
 import { FRESH_EVERY, NEW_STRUCTURES_PER_HOUR, nearestSize, newSeedFor, reusableEntry, reusableOf, reusableStructures, reuseSeed, StructureHour, type ReusableStructure } from './reuse';
 import { composePlace, type ComposeInput, type ComposeLaid, type ComposeStructure } from './compose';
 import { drawName, givenWater, markTaken, NAME_SALTS, namePlace, namesErrors, NAMES_FILE, readNames, SIGN_ROLES, writeNames, type NameEntry, type SignComp } from './names';
-import { DISTRIBUTIONS_MODULE, distributionsErrors, placeBiome, readBiomes, readDistributions, readRole, readWeight, ROLES, wardOf, type BiomeId, type Distributions } from './distributions';
+import { DISTRIBUTIONS_MODULE, distributionsErrors, placeBiome, readBiomes, readDistributions, readRole, readWeight, ROLE_NOTE, ROLES, wardOf, type BiomeId, type Distributions, type Role } from './distributions';
 import { DEEP, WaterFlow, WET, type WaterChange } from './water';
 import { forge, ForgeRejected, judgeCombination, repairLogic, slug, type ForgeKind, type ForgeOrigin } from './agents/forge';
 import { agentReply, examine, narrate, NARRATOR_PLAYS, liaisonReply, type Interpreter, type NpcReply, type Turn } from './agents/minds';
@@ -1959,6 +1960,7 @@ export class Kernel {
     // A broken card whose program is gone or written anew is not broken any more (T296): taken away, or mended by hand; it is tried again.
     this.forgetMended();
     // Entities that wait for a model of their own wear it as soon as the library has it (and it is not a card isolated here, T296).
+    const dressed: Array<{ model: string; place?: string; said: { role?: Role; unique?: boolean } }> = [];
     for (const id of this.ecs.query('form')) {
       const fc: FormComp = this.ecs.get(id, 'form');
       if (!fc.wanted || !this.forms.usable(fc.wanted)) continue;
@@ -1977,7 +1979,10 @@ export class Kernel {
       }
       delete fc.wanted;
       this.instanceFeet.delete(id);
+      // A structure that wears its own model now is dressed (T663), after this load.
+      if (placed?.model === fc.model) dressed.push({ model: fc.model, place: this.ecs.get(id, 'chunk')?.key, said: placed as { role?: Role; unique?: boolean } });
     }
+    for (const d of dressed) if (d.place) this.dressStructure(d.model, d.place, d.said);
     this.archive.reset();
     this.bus.emit('universe:reloaded', { changed: [...changed] });
   }
@@ -2887,8 +2892,8 @@ export class Kernel {
    * own (T495), now and then a complex (T592) of the quarter of its region (T595; not `ask`, a place composed, only the quarter the region
    * has already, never a call), the marks of a new plan, its roughness and its strata.
    */
-  private async finishPlan(ch: Chunk, plan: ChunkPlan, ask: boolean): Promise<void> {
-    this.wearAgain(ch, plan, ask);
+  private async finishPlan(ch: Chunk, plan: ChunkPlan, ask: boolean, keep = ask): Promise<void> {
+    this.wearAgain(ch, plan, ask, keep);
     // A place with houses in a world that builds complexes is now and then one (T592), of the quarter of its region (T595).
     await this.askComplex(ch, plan, ask);
     // A new plan's stamps cut their buildings for the structures at 16 (T407); a plan of before does not say it, and keeps its stamps.
@@ -2967,7 +2972,7 @@ export class Kernel {
   private async composedPlan(ch: Chunk, keep = false): Promise<ChunkPlan | undefined> {
     const plan = this.composedRaw(ch);
     if (!plan) return undefined;
-    await this.finishPlan(ch, plan, false);
+    await this.finishPlan(ch, plan, false, keep);
     if (plan.structures?.some((s) => s.complex !== undefined)) plan.structures = plan.structures.filter((s) => s.complex !== undefined);
     return this.nameComposed(ch, plan, keep);
   }
@@ -3198,12 +3203,32 @@ export class Kernel {
     const allowed = this.rareAllowed(ch);
     const out: ComposeStructure[] = [];
     for (const r of this.reusable()) {
+      // A unique structure dressed in another place (T663, § 5.5), and one with a role not whole yet (§ 6.5: no interior of its own nor of its role).
+      if (!mayDress(r, ch.key) || !this.wholeStructure(r)) continue;
       const fits = (t: SizeTier) => Math.max(...this.lotTiles(cls, t, r.concept).slice(0, 2)) <= side && (!RARE_SIZES.includes(t) || allowed.includes(t));
       const least = cls.id === 'structure' && fits(cls.taglia) ? sizeRank(cls.taglia) : -1;
       const size = r.sizes.filter((t) => sizeRank(t) >= least && fits(t)).sort((a, b) => sizeRank(b) - sizeRank(a))[0];
       if (size) out.push({ concept: r.concept, size, ...(r.cellar ? { cellar: true } : {}), ...(r.role ? { role: r.role } : {}), weight: r.weight ?? 1 });
     }
     return out;
+  }
+
+  /**
+   * Whether a structure of the library is whole enough for the composer to draw it (T663, ADR-0347; § 6.5 of the study, `wholeStructure`): one
+   * without a role as ever; one with a role if it has an interior of its own or of its role, or is no building the Scenografo furnishes.
+   */
+  wholeStructure(r: Pick<ReusableStructure, 'role' | 'entries'>): boolean {
+    const grows = (id: string) => {
+      const info = this.forms.info(id);
+      const c = info && classOf(info.class);
+      return !!c && growsByRules(c, info.size);
+    };
+    return wholeStructure({
+      ...(r.role ? { role: r.role } : {}),
+      furnishable: r.entries.some((e) => grows(e.id)),
+      own: r.entries.some((e) => !!this.forms.ownInterior(e.id)),
+      roleInterior: !!r.role && this.forms.hasRoleInterior(r.role),
+    });
   }
 
   /**
@@ -4374,6 +4399,64 @@ export class Kernel {
     this.council.say('cartographer', 'propone', `riserva dei nomi: ${count('place')} luoghi, ${count('complex')} complessi, ${count('shop')} insegne, ${count('water')} acque${count('island') ? `, ${count('island')} isole` : ''}`, undefined, NAMES_TASK);
   }
 
+  /** The roles of a building the world uses (T663): those its distributions and its commons weigh above zero, and those its structures say. */
+  usedRoles(): Role[] {
+    const out = new Set<string>();
+    const d = this.distributions();
+    for (const w of [...[...d.byId.values()].map((x) => x.weights), ...(d.commons ? [d.commons.weights] : [])]) for (const [k, v] of w.structures ?? []) if (v > 0) out.add(k);
+    for (const r of this.reusable()) if (r.role) out.add(r.role);
+    return ROLES.filter((r) => out.has(r));
+  }
+
+  /**
+   * The interiors by role (T663, ADR-0347; § 6.2 of docs/design/mondo-dalla-libreria.md): the Scenografo writes, once a role, which pieces of the
+   * library's furniture go in which kind of room of every building of that role (`designRoleInterior`), and the kernel keeps them in
+   * `world/interiors.json` (`ROLE_INTERIORS_FILE`). The roles asked are those given, else those the world uses (`rolesToFurnish`); a role that
+   * has one keeps it, as a choice written. Called at the end of the Genesis (a task of it, `genesis.interiors`, not regulated) and by whoever
+   * completes the library; without furniture in the library nothing is asked. A shortfall for each role that found none. The roles written.
+   */
+  async designRoleInteriors(roles?: readonly Role[], chi?: string): Promise<Role[]> {
+    if (this.mirror || this.readOnly() !== undefined) return [];
+    const have = readRoleInteriors(this.repo.working);
+    const wanted = (roles ?? rolesToFurnish(this.usedRoles())).filter((r, i, all) => INTERIOR_ROLES.includes(r) && all.indexOf(r) === i && !have.has(r));
+    if (!wanted.length) return [];
+    const catalogue = await this.furnishing.catalogue(STRUCTURE_VPT);
+    if (!catalogue.length) {
+      this.council.say('kernel', 'info', 'interni per ruolo: la libreria non ha mobili da posare', 'scenographer', ROLE_INTERIOR_TASK);
+      return [];
+    }
+    const written: Role[] = [];
+    for (const role of wanted) {
+      let r: Awaited<ReturnType<typeof designRoleInterior>>;
+      try {
+        r = await designRoleInterior(this.council, { role, note: ROLE_NOTE[role], catalogue }, chi ? { chi } : {});
+      } catch (e) {
+        this.council.say('scenographer', 'errore', `interni di ogni «${role}»: ${(e as Error).message}`, undefined, ROLE_INTERIOR_TASK);
+        this.noteShortfall({ request: `gli interni di ogni «${role}»`, ...(chi ? { who: chi } : {}), agent: 'scenographer', task: ROLE_INTERIOR_TASK, outcome: 'error', reason: (e as Error).message });
+        if (e instanceof BudgetError) break;
+        continue;
+      }
+      if (!r) {
+        this.noteShortfall({ request: `gli interni di ogni «${role}»`, ...(chi ? { who: chi } : {}), agent: 'scenographer', task: ROLE_INTERIOR_TASK, outcome: 'invalid', reason: this.lastDiscard('scenographer', ROLE_INTERIOR_TASK) });
+        continue;
+      }
+      // No author by model: the same answer is the same world whoever gave it (the entry that takes it says `role:<role>`).
+      have.set(role, { rules: r.rules });
+      written.push(role);
+    }
+    if (!written.length) return [];
+    const text = writeRoleInteriors(have);
+    const errors = this.validator.validateFile(ROLE_INTERIORS_FILE, text);
+    if (errors.length) {
+      this.council.say('kernel', 'scarta', `interni per ruolo: ${errors.join('; ')}`, 'scenographer', ROLE_INTERIOR_TASK);
+      return [];
+    }
+    this.repo.write(ROLE_INTERIORS_FILE, text);
+    this.applyFiles({ ...this.repo.working });
+    this.council.say('kernel', 'approva', `interni per ruolo: ${written.join(', ')}`, undefined, ROLE_INTERIOR_TASK);
+    return written;
+  }
+
   /**
    * "Un bosco degli elfi": the Cartographer writes the environment (rules, stamps, new terrains if
    * needed), the validator test-runs it, and it is placed on the atlas in an unexplored direction.
@@ -4985,11 +5068,18 @@ export class Kernel {
    * asked of one that has none is not asked. A concept new to the world counts in the hour. Before the place is saved: on every load the same.
    * The composed plans too (T660): their structures are all of the library, and they are not counted among the plans (`counted`).
    */
-  private wearAgain(ch: Pick<Chunk, 'cx' | 'cy'>, plan: ChunkPlan, counted = true): void {
+  private wearAgain(ch: Pick<Chunk, 'cx' | 'cy'>, plan: ChunkPlan, counted = true, keep = false): void {
     if (counted) this.plansSinceFresh++;
     if (!plan.structures?.length) return;
     const known = this.reusable();
-    plan.structures = plan.structures.map(readStructure).map((s, slot) => {
+    const here = this.chunkKey(ch.cx, ch.cy);
+    const dress: string[] = [];
+    // A unique structure dressed in another place is not asked again (T663, § 5.5): its lot keeps a common house.
+    plan.structures = plan.structures.map(readStructure).filter((s) => {
+      const r = s.complex === undefined ? reusableOf(known, s.concept) : undefined;
+      return !r || mayDress(r, here);
+    });
+    plan.structures = plan.structures.map((s, slot) => {
       const { seed: _said, ...asked } = s;
       const r = reusableOf(known, s.concept);
       const size = r && nearestSize(r.sizes, s.size ?? classOf(r.class)!.taglia);
@@ -5001,9 +5091,12 @@ export class Kernel {
         }
         return asked;
       }
-      const { cellar: _c, ...rest } = asked;
+      const { cellar: _c, role: _r, unique: _u, ...rest } = asked;
+      if (r.unique || r.role) dress.push(entry.id);
       return { ...rest, concept: r.concept, size, ...(s.cellar && entry.cellar ? { cellar: true } : {}), ...(newSeedFor(entry) ? { seed: reuseSeed(this.config.seed, ch.cx, ch.cy, slot) } : {}) };
     });
+    // The plan that will be saved dresses what it wears now (T663): a unique one is this place's before another plan asks it, a choice is fixed.
+    if (keep) for (const id of dress) this.dressStructure(id, here);
   }
 
   /**
@@ -5105,7 +5198,7 @@ export class Kernel {
         x: ch.cx * S + (b.x0 + b.x1 + 1) / 2,
         y: ch.cy * S + (b.y0 + b.y1 + 1) / 2,
         form,
-        structure: { concept: req?.concept ?? house ?? (classe === 'structure' ? 'una casa' : 'una casetta'), class: classe, ...(req?.size ? { size: req.size } : {}), ...(own ? { model: own } : {}), ...(req?.cellar && hasCellar(classe, req.size) ? { cellar: cellarFor(req.size) } : {}), ...(req?.seed !== undefined ? { seed: req.seed } : {}) },
+        structure: { concept: req?.concept ?? house ?? (classe === 'structure' ? 'una casa' : 'una casetta'), class: classe, ...(req?.size ? { size: req.size } : {}), ...(own ? { model: own } : {}), ...(req?.role ? { role: req.role } : {}), ...(req?.unique ? { unique: true } : {}), ...(req?.cellar && hasCellar(classe, req.size) ? { cellar: cellarFor(req.size) } : {}), ...(req?.seed !== undefined ? { seed: req.seed } : {}) },
       });
     }
     return { tiles: tiles.join(''), lots };
@@ -5120,6 +5213,9 @@ export class Kernel {
     for (const l of lots) {
       const st = stadi[l.origin];
       if (st !== undefined && Number.isFinite(st) && st < 1) l.structure = { ...l.structure, stage: Math.max(0, st) };
+      // The type the lot wears, its own (T663): dressed here, the first time, before its form is asked.
+      const worn = (l.structure as { model?: string }).model;
+      if (worn && worn === l.form.model && !l.form.wanted) this.dressStructure(worn, ch.key, l.structure as { role?: Role; unique?: boolean });
       const cellarTiles = l.structure.cellar ?? cellarOf(this.forms.info(l.form.model), this.files[`models/${l.form.model}.xml`]);
       if (cellarTiles > 0) {
         const stratum = this.cellarStratumAt(l.x, l.y, cellarTiles, ch);
@@ -12910,7 +13006,17 @@ export class Kernel {
     } catch {
       index = {};
     }
-    index[id] = info;
+    // A structure (T663): its program written again keeps the role, the uniqueness and the first place the kernel wrote; a new one takes the
+    // role and the uniqueness its plan said.
+    const before = index[id] && typeof index[id] === 'object' ? index[id] : undefined;
+    const structure = info.class === 'structure' || info.class === 'building';
+    const said = structure ? this.saidOf(id) : {};
+    index[id] = {
+      ...(structure && before?.role !== undefined ? { role: before.role } : said.role ? { role: said.role } : {}),
+      ...(structure && before?.unique !== undefined ? { unique: before.unique } : said.unique ? { unique: true } : {}),
+      ...(structure && before?.dressed !== undefined ? { dressed: before.dressed } : {}),
+      ...info,
+    };
     this.repo.write(path, xml);
     this.repo.write(MODELS_INDEX, JSON.stringify(index, null, 1) + '\n');
     this.applyFiles({ ...this.repo.working });
@@ -12994,6 +13100,63 @@ export class Kernel {
   /** The parts of the world of a trade, with their programs, the best voted first (T472): what the director counts and offers. */
   worldParts(specialty: SculptorSpecialty): Array<{ id: string; xml: string }> {
     return worldPartsOf(this.files, specialty);
+  }
+
+  /** What the plans of the places loaded said of a structure's model (T663): the role and the uniqueness of a new concept, the first that says one. */
+  private saidOf(model: string): { role?: Role; unique?: boolean } {
+    const out: { role?: Role; unique?: boolean } = {};
+    for (const id of this.ecs.query('structure')) {
+      const s = this.ecs.get(id, 'structure') as { model?: string; role?: Role; unique?: boolean };
+      if (s?.model !== model) continue;
+      out.role ??= readRole(s.role);
+      if (s.unique === true) out.unique = true;
+    }
+    return out;
+  }
+
+  /**
+   * The dressing of a structure (T663, ADR-0347; § 5.5 and § 6 of docs/design/mondo-dalla-libreria.md): the first time a place wears a type of
+   * the library that says a role or that it is unique (or whose plan says so of a new concept of the Cartographer's), or whose interior the local
+   * models chose (§ 6.4), the kernel writes on its entry the place (`dressed`), the role and the uniqueness the plan said where the entry says
+   * none, and, if the type has no interior of its own and its role has one, its role's rules with the author `role:<role>`: the choice is fixed
+   * there, and an interior seen never changes. A type without a role stays as it was, untouched. Never a complex (its interior is the kernel's or
+   * the Scenografo's), a common house, a generic, a mirror (its server dresses); written with the world's other files, as the names. Whether the
+   * entry changed.
+   */
+  dressStructure(model: string, place: string, said: { role?: Role; unique?: boolean } = {}): boolean {
+    if (this.mirror || typeof model !== 'string' || isComplexModel(model) || model.startsWith(COMMON_HOUSE) || GENERIC.has(model) || typeof place !== 'string' || !PLACE_KEY.test(place)) return false;
+    // Asked at every lot laid: what has nothing to write costs no reading of the index.
+    const info = this.forms.info(model);
+    if (!info) return false;
+    const role = readRole(info.role) ?? readRole(said.role);
+    const unique = info.unique === true || (info.unique === undefined && said.unique === true);
+    const ownSpec = this.forms.ownInterior(model);
+    if (!role && !unique && ownSpec?.author !== 'offline') return false;
+    const cls = classOf(info.class);
+    const fix = !ownSpec && role && cls && growsByRules(cls, info.size) ? this.forms.interiorOfRole(role) : undefined;
+    if (info.dressed !== undefined && (info.role !== undefined || !role) && (info.unique !== undefined || !unique) && !fix) return false;
+    let index: Record<string, ModelInfo>;
+    try {
+      index = JSON.parse(this.repo.working[MODELS_INDEX] ?? '{}');
+    } catch {
+      return false;
+    }
+    const e = index?.[model];
+    if (!e || typeof e !== 'object' || (e.class !== 'structure' && e.class !== 'building') || this.repo.working[`models/${model}.xml`] === undefined) return false;
+    const next: ModelInfo = { ...e };
+    if (next.dressed === undefined) next.dressed = place;
+    if (next.role === undefined && role) next.role = role;
+    if (next.unique === undefined && unique) next.unique = true;
+    // The choice is fixed at the first dressing: the role's rules on a type without its own (a type that grows by rules: one the Scenografo furnishes).
+    if (fix) next.interior = fix;
+    if (JSON.stringify(next) === JSON.stringify(e)) return false;
+    index[model] = next;
+    const text = JSON.stringify(index, null, 1) + '\n';
+    this.repo.write(MODELS_INDEX, text);
+    this.files = { ...this.files, [MODELS_INDEX]: text };
+    this.forms.load(this.files);
+    if (fix) this.council.say('kernel', 'info', `«${next.name ?? model}»: vestito la prima volta a ${place}, prende l'interno del suo ruolo (${role}, ${fix.rules.length} regole)`, 'scenographer', INTERIOR_TASK);
+    return true;
   }
 
   /**
@@ -13246,12 +13409,13 @@ export class Kernel {
     // The Artist writes the palette of a typology in its house, with the style guide (T595).
     if (t === TYPOLOGY_PALETTE_TASK) return 'world/style.md';
     if (t === DISTRIBUTIONS_TASK) return `modules/${DISTRIBUTIONS_MODULE}/manifest.json`;
+    if (t === ROLE_INTERIOR_TASK) return 'world/style.md';
     if (t.startsWith('genesis.')) return t === 'genesis.terrain' || t === 'genesis.physics' || t === 'genesis.strata' || t === 'genesis.cover' ? 'modules/world.terrain/manifest.json' : 'world/bible.json';
     if (t.startsWith('content.')) return 'modules/items.base/manifest.json';
     if (t === 'action.judge') return 'modules/core.effects/logic.lua';
     if (t === 'spell.name') return this.files['modules/magic.spells/manifest.json'] ? 'modules/magic.spells/manifest.json' : 'modules/magic.runes/manifest.json';
     // The Scenografo works where the models are, in the Artist's house (T410).
-    if (t.startsWith('model.') || t === INTERIOR_TASK) return 'world/style.md';
+    if (t.startsWith('model.') || t === INTERIOR_TASK || t === ROLE_INTERIOR_TASK) return 'world/style.md';
     // The Actor's lines are about no file: it speaks from its post in the Studio of the Characters.
     if (e.from === 'actor') return undefined;
     return e.from === 'kernel' ? undefined : `prompts/agents/${e.from}.md`;
@@ -16657,6 +16821,9 @@ export class Kernel {
       // The massing of the universe's quarters (T594, M4): the Architect's, beside the seed's of its setting.
       onProgress?.('L’Architetto disegna la massa dei quartieri');
       await this.genesisMassing();
+      // The interiors by role (T663, ADR-0347): the Scenografo, once a role of a building the world uses, over the furniture it has now.
+      onProgress?.('Lo Scenografo arreda gli edifici di ogni ruolo');
+      await this.designRoleInteriors(undefined, COMUNE);
       const path = 'modules/core.player/manifest.json';
       const man = JSON.parse(this.repo.working[path]);
       man.appearance = { glyph: '@', color: '#ffffff', look: plan.wandererPrompt };

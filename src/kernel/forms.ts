@@ -29,6 +29,8 @@ import { buildComplexSteps, buildUnderpass, complexBaseId, complexBox, complexMo
 import { propModelId, propStandIn, wantedProps, type PropPiece } from './complexprops';
 import { BRICK_VPT, type BrickProp } from './bricks';
 import { complexSeedInterior, furnishComplexSteps } from './complexinterior';
+import { readRoleInteriors, roleAuthor } from './roleinteriors';
+import { readRole, type Role } from './distributions';
 import { PIECE_MARK, readPieceCode, type UnderPiece } from './undernet';
 
 export const MODELS_DIR = 'models/';
@@ -137,6 +139,16 @@ export interface ModelInfo {
    */
   role?: string;
   weight?: number;
+  /**
+   * A structure there is one of in the world (T663, ADR-0347; § 5.5 of the study): a station, a palace. The composer and the plans dress it in
+   * one place only, the one `dressed` says. Absent, as many as the places that wear it.
+   */
+  unique?: boolean;
+  /**
+   * The place that wore this type first (T663, `cx,cy`): written by the kernel at its first dressing (`Kernel.dressStructure`), never by the
+   * Council. From then on its interior is fixed: the Scenografo no longer writes it (a choice seen does not change).
+   */
+  dressed?: string;
   /**
    * The interior of a building that grows by rules (T410, ADR-0214): the Scenografo's rules over the library's furniture, once for the type;
    * the kernel places them on every seed (`src/kernel/furnish.ts`). Read without trusting it (`readInterior`).
@@ -1219,6 +1231,8 @@ export class Forms {
   /** The interiors of the buildings (T410) and the furniture they may hold, read once per load of the files. */
   private interiors = new Map<string, { data: Omit<InteriorData, 'seed'>; hash: number; hasStratum: boolean } | null>();
   private offered?: string[];
+  /** The interiors by role of the world (T663, `world/interiors.json`), read without trusting them on every load of the files. */
+  private byRole = new Map<Role, InteriorSpec>();
   /** Bumped whenever a form becomes ready (renderers rebuild what used stand-ins). */
   version = 0;
   onReady?: (f: Form) => void;
@@ -1234,6 +1248,7 @@ export class Forms {
     this.includes.clear();
     this.interiors.clear();
     this.offered = undefined;
+    this.byRole = readRoleInteriors(files);
     try {
       // The class and size of a model as the contract 0.1 wrote them are read as the internal ones (T307a), and so are the fields of 0.3
       // (`classe`, `taglia`, T308a): the values first, their repair reads the fields of before.
@@ -1517,7 +1532,38 @@ export class Forms {
    * kernel's rules by the functions of its rooms (`complexSeedInterior`, author `kernel`), so that a complex is never entered bare.
    */
   interiorSpec(model: string): InteriorSpec | undefined {
-    return this.ownInterior(model) ?? this.seedInterior(model);
+    // The order of T663 (ADR-0347): the type's own choice, its role's, the kernel's for a complex, none.
+    return this.ownInterior(model) ?? this.roleInterior(model) ?? this.seedInterior(model);
+  }
+
+  /** The role of a structure that grows by rules, as its entry says it (T661), or undefined: one without, or not a building one furnishes. */
+  roleOf(model: string): Role | undefined {
+    const info = this.library[complexBaseId(model)];
+    const cls = info && classOf(info.class);
+    return info && cls && growsByRules(cls, info.size) ? readRole(info.role) : undefined;
+  }
+
+  /**
+   * The interior of a building's role (T663, ADR-0347): the Scenografo's rules for every building of that role (`world/interiors.json`), over
+   * the furniture the library has now, with the author `role:<role>`; undefined without a role, or where the world has none for it.
+   */
+  roleInterior(model: string): InteriorSpec | undefined {
+    const role = this.roleOf(model);
+    return role && this.info(model) ? this.interiorOfRole(role) : undefined;
+  }
+
+  /** The interior of a role over the furniture the library has now (T663), with the author `role:<role>`; undefined where the world has none. */
+  interiorOfRole(role: Role): InteriorSpec | undefined {
+    const spec = this.byRole.get(role);
+    if (!spec) return undefined;
+    const offered = new Set(this.furniture());
+    const read = readInterior({ rules: spec.rules }, (id) => offered.has(id));
+    return read ? { rules: read.rules, author: roleAuthor(role) } : undefined;
+  }
+
+  /** Whether the world has an interior for a role now (T663): what the composer asks of a structure before it draws it. */
+  hasRoleInterior(role: Role): boolean {
+    return !!this.interiorOfRole(role);
   }
 
   /** The kernel's interior of a complex without the Scenografo's (T646), from the library's furniture; undefined for any other model. */

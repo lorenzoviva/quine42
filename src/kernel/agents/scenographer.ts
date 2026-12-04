@@ -12,6 +12,7 @@ import { ANIMAL_AREAS, type InteriorPlan } from '../interior';
 import { areasOf } from '../../mj/areas';
 import { partVoxels } from '../../mj/classes';
 import type { Council } from './council';
+import type { Role } from '../distributions';
 
 export const INTERIOR_TASK = 'interior.design';
 
@@ -187,6 +188,56 @@ export async function designInterior(council: Council, req: InteriorDesignReques
     const why = `no rule the kernel can use: every rule needs ids of the list and a count from 1 to ${INTERIOR_LIMITS.count}${unknown.length ? `; not in the list: ${unknown.join(', ')}` : ''}`;
     council.say('kernel', 'scarta', `interni di «${req.name}»: ${why}`, 'scenographer', INTERIOR_TASK);
     prompt = `${description}\n\nFurnish this building.\n\nYour answer before could not be used: ${why}. Answer again.`;
+  }
+  return undefined;
+}
+
+/** The interiors by role at the Genesis (T663, ADR-0347): one call a role the world uses. */
+export const ROLE_INTERIOR_TASK = 'genesis.interiors';
+
+/** The schema of a role's interior: a type's, without the area of the ground (there is no building to name one by). */
+export function roleInteriorSchema(ids: readonly string[]): Schema {
+  const schema = interiorSchema(ids);
+  const item = (schema.properties!.rules as Schema).items as Schema;
+  const { area: _a, ...properties } = item.properties!;
+  return { ...schema, properties: { ...schema.properties, rules: { ...(schema.properties!.rules as Schema), items: { ...item, properties } } } };
+}
+
+/** What the Scenografo is told of a role: what goes on in its buildings, and the kinds of room every building of it has. */
+export interface RoleInteriorRequest {
+  role: Role;
+  /** What the role is (`ROLE_NOTE`), in the internal language. */
+  note: string;
+  catalogue: CataloguePiece[];
+}
+
+/**
+ * Asks the Scenografo for the interior of every building of a role (`genesis.interiors`, T663): no building to measure, so the rules say rooms
+ * by their kind and storey, never an area of the ground; the catalogue in the instructions as for a type. What the kernel cannot use goes back
+ * once with the reason; undefined if the second answer has none either.
+ */
+export async function designRoleInterior(council: Council, req: RoleInteriorRequest, opts: { chi?: string } = {}): Promise<InteriorDesign | undefined> {
+  const ids = req.catalogue.map((c) => c.id);
+  const known = new Set(ids);
+  const system = catalogueText(req.catalogue);
+  const ask = [
+    `Every building of the role «${req.role}» (${req.note}) in this world: the kernel builds many of them, each different, seed by seed, and furnishes them all with your rules.`,
+    `You do not see a building: write the rules by the kind of room ("room": hall the largest room of its storey, room another of at least ${ROOM_LEAST} tiles², small the others, cellar the floor under the ground when a building has one) and by the storey (0 the ground storey), never by an area. The first rule that matches a room decides; a room no rule matches stays bare. Keep the passages free: a few pieces a room.`,
+    'Furnish the buildings of this role.',
+  ].join('\n\n');
+  let prompt = ask;
+  for (let calls = 1; calls <= 2; calls++) {
+    const answer = await council.ask<unknown>('scenographer', ROLE_INTERIOR_TASK, prompt, roleInteriorSchema(ids), { system, data: { role: req.role, catalogue: ids }, ...(opts.chi ? { chi: opts.chi } : {}) });
+    const { rules, unknown } = readRules(answer, (id) => known.has(id));
+    // A rule of a role names no area nor stratum: there is no building, nor lot, to know them by.
+    const kept = rules.map(({ area: _a, stratum: _s, ...r }) => r);
+    if (kept.length) {
+      council.say('scenographer', 'propone', `interni di ogni «${req.role}»: ${kept.length} regole, ${[...new Set(kept.flatMap((r) => r.furniture))].join(', ')}`, undefined, ROLE_INTERIOR_TASK);
+      return { rules: kept, calls };
+    }
+    const why = `no rule the kernel can use: every rule needs ids of the list and a count from 1 to ${INTERIOR_LIMITS.count}${unknown.length ? `; not in the list: ${unknown.join(', ')}` : ''}`;
+    council.say('kernel', 'scarta', `interni di ogni «${req.role}»: ${why}`, 'scenographer', ROLE_INTERIOR_TASK);
+    prompt = `${ask}\n\nYour answer before could not be used: ${why}. Answer again.`;
   }
   return undefined;
 }

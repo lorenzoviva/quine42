@@ -8259,7 +8259,7 @@ Nota (D/T521): A7, l'assistente coi crediti del sito sulla chiave del server con
 - Dipende da: T661
 - Esito: riserva dei nomi `world/names.json` (formato, lettura senza fidarsi, validatore, controlli dei testi del mondo e della somiglianza), scritta alla Genesi (`genesis.names`, censimento 68, carta della Genesi, risposta dei modelli locali); il kernel assegna nomi di luogo, complesso (per il blocco), insegna sul cartello del seme letta senza chiamate, acqua della regione/contrada e isola; livello sotto (regione, ambiente) col segno `unnamed` e nome che arriva dopo al caricamento; nomi rilasciati se il piano composto non si salva; finiscono `planetName` (nome comune ordinale) e i nomi a sillabe di `freshName` (via `coined.ts`); ADR-0346, dettagli, glossario, riga di AGENTS.md, kernel 0.13.29; suite intera (lanciata col vitest del progetto) e typecheck verdi. Manca: insegne nei mondi senza un cartello né una cosa che si legge (neapolis: L11 o la Fucina), insegne nelle stanze dei complessi (L5), il componente `sign` al client in molti. Non provato: la Genesi con un modello vero, il rilascio dei nomi con un test dedicato. Sicurezza: nessuna superficie nuova.
 
-### T663 · L5 · I ruoli delle strutture e gli interni per ruolo — `da fare` (dipende da T662)
+### T663 · L5 · I ruoli delle strutture e gli interni per ruolo — `fatto` (`0f5949a4`) (dipende da T662)
 - Pipeline: claude · sforzo high · stima 3% · approvato · browser · priorità 8
 - Step: —
 - Contesto: ADR-0342, `docs/design/mondo-dalla-libreria.md` § 6 (e § 5 punto 5) e il passo L5 di § 13 (da seguire per intero). Dopo T662 solo per non scontrarsi su `kernel.ts`.
@@ -8268,6 +8268,7 @@ Nota (D/T521): A7, l'assistente coi crediti del sito sulla chiave del server con
 - Browser: sì — offline in `neapolis`, dentro una delle tre strutture oggi vuote; screenshot.
 - Quando è fatto: commit su `task/T663`; Sicurezza: scrivi l'esito.
 - Dipende da: T662
+- Esito: ruoli delle strutture (`role`, `unique`, `dressed` sulla voce; ruolo, unicità e nome comune chiesti al Cartografo per un concetto nuovo), interni per ruolo in `world/interiors.json` scritti alla Genesi dallo Scenografo (`genesis.interiors`, censimento 69, risposta dei modelli locali, senza autore per modello), ordine tipo > ruolo > kernel per i complessi > nessuno, scelta fissata sulla voce alla prima vestizione (`dressStructure`, autore `role:<ruolo>`; un tipo senza ruolo non si tocca, altrimenti il server in molti riscriveva l'indice), il compositore tira una struttura col ruolo solo intera e una unica in un luogo solo (anche nei piani del Cartografo); ADR-0347, dettagli, glossario, riga dello Scenografo in AGENTS.md, kernel 0.13.30; suite intera (col vitest del progetto) e typecheck verdi. Manca: le tre strutture vuote di neapolis sono di taglia Media (2,5 caselle a 20 voxel) e la posa del kernel non ci mette nessun mobile (0 pezzi misurati), quindi restano vuote; ruoli e interni negli universi esistenti arrivano col giro del generatore (L11); l'arricchimento degli interni che mancano è di L7. Non provato: la Genesi con lo Scenografo vero, solo coi modelli locali. Sicurezza: nessuna superficie nuova.
 
 ### T664 · L4 · La riserva degli individui, il repertorio, le parole già dette — `da fare` (dipende da T663)
 - Pipeline: claude · sforzo extra · stima 5% · approvato · browser · priorità 9

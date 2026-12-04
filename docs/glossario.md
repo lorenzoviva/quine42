@@ -161,6 +161,27 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Dove vive**: `src/kernel/distributions.ts`, `models/index.json`, `Manifest.weight`
 - **Da non usare**: «peso» da solo (è anche di un oggetto, `item.weight`)
 
+### Interni per ruolo
+- **Inglese**: `ROLE_INTERIORS_FILE`, `readRoleInteriors`, `designRoleInterior`, `designRoleInteriors`, `interiorOfRole`, `genesis.interiors`
+- **Definizione**: le regole dello Scenografo per ogni edificio di un ruolo (quali mobili della libreria in quale genere di stanza e a quale piano, mai per area), scritte una volta per ruolo che il mondo usa alla Genesi (al più otto) in `world/interiors.json`. Un tipo senza una scelta sua prende quella del suo ruolo; l'ordine è del tipo, del ruolo, del kernel per i complessi, nessuno (T663, ADR-0347).
+- **Dove vive**: `src/kernel/roleinteriors.ts`, `src/kernel/agents/scenographer.ts`, `Forms.interiorSpec`, `world/interiors.json` dell'universo
+- **Da non usare**: «arredo di ruolo», «interno generico», «interno di default»
+- **Fermo**: `world/interiors.json` e i suoi campi (`roles`, `rules`, `author`); l'autore `role:<ruolo>` sulla voce
+
+### Vestizione di una struttura
+- **Inglese**: `dressing`, `dressStructure`, `dressed`
+- **Definizione**: la prima volta che un luogo veste un tipo della libreria che ha un ruolo o è unico (o la cui scelta degli interni è dei modelli locali): il kernel scrive sulla sua voce il luogo (`dressed`), il ruolo e l'unicità che il piano dice se la voce non li ha, e, se il tipo non ha un interno suo e il suo ruolo ne ha uno, le regole del ruolo con l'autore `role:<ruolo>`: la scelta è fissata, e un interno visto non cambia più. Un tipo senza ruolo non si tocca (T663, ADR-0347).
+- **Dove vive**: `Kernel.dressStructure` (`settleLots`, `wearAgain`, `applyFiles`), `models/index.json`
+- **Da non usare**: «vestito» per l'indossato (è `dressed.ts`, dei viandanti), «istanziazione»
+- **Fermo**: `dressed` sulla voce dell'indice dei modelli
+
+### Struttura unica
+- **Inglese**: `unique`, `mayDress`
+- **Definizione**: una struttura di cui il mondo ha una sola (una stazione, un palazzo, una cattedrale): la voce lo dice, e si veste in un luogo solo, quello di `dressed`; il compositore e i piani nuovi non la tirano altrove (T663, ADR-0347). Il suo concetto, come quello di ogni struttura, è un nome comune; il nome proprio viene dalla riserva dei nomi.
+- **Dove vive**: `src/kernel/roleinteriors.ts`, `Kernel.structuresHeld`, `Kernel.wearAgain`, `models/index.json`
+- **Da non usare**: «unico» per un individuo o una cosa (`Manifest.unique` è della Fucina)
+- **Fermo**: `unique` sulla voce dell'indice dei modelli
+
 ### Bioma della bozza
 - **Inglese**: `biome`, `BIOMES`, `BiomeId`, `placeBiome`, `readBiomes`
 - **Definizione**: il suolo che il generatore ha disegnato, su un asse chiuso (`grassland`, `forest`, `jungle`, `sand`, `snow`, `mountain`, `water`); un luogo è del bioma che ha più caselle nella sua bozza, un ambiente dice su quali sta (`biome`). Non è il clima della bozza, né il `Biome` degli strati (T661, ADR-0345).

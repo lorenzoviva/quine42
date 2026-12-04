@@ -14,7 +14,7 @@ import { CROSSINGS, DEPTHS, physicsOf, STILL_DAY, TERRAIN_LIMITS, type Climate, 
 import { REUSE_OFFERED, reuseLines } from '../reuse';
 import type { Means, Roughness } from '../network';
 import { readStreet } from '../streets';
-import { BIOMES, NO_STRUCTURE, OTHER_ROLE, readBiomes, ROLE_NOTE, ROLES, type CommonsSpec, type DistributionSpec } from '../distributions';
+import { BIOMES, NO_STRUCTURE, OTHER_ROLE, readBiomes, readRole, ROLE_NOTE, ROLES, type CommonsSpec, type DistributionSpec, type Role } from '../distributions';
 import { NAME_KIND_NOTE, NAME_KINDS, SIGN_ROLES, type NameKind } from '../names';
 
 /**
@@ -192,6 +192,13 @@ export interface PlanStructure {
   complex?: string;
   /** The quarter of its region (T595), with a complex: the kernel's, from the atlas; its buildings draw their typologies by its weights. */
   quarter?: string;
+  /**
+   * What a new structure does (T663, ADR-0347), on the closed axis of the roles (ADR-0345), and whether the world has one of it only (a station,
+   * a palace): the Cartographer says them of a concept new to the world, and the kernel writes them on the entry of its model the first time a
+   * place wears it (`Kernel.dressStructure`). A structure the library has keeps its entry's.
+   */
+  role?: Role;
+  unique?: boolean;
 }
 
 export interface PlanContext {
@@ -270,7 +277,7 @@ const PLAN_SCHEMA: Schema = {
     ground: { type: 'ARRAY', items: { type: 'STRING' } },
     fresh: { type: 'ARRAY', items: { type: 'OBJECT', properties: { concept: { type: 'STRING' }, where: { type: 'STRING', enum: WHERE_PLAIN }, takeable: { type: 'BOOLEAN' } }, required: ['concept', 'where'] } },
     runes: { type: 'ARRAY', items: { type: 'STRING' } },
-    structures: { type: 'ARRAY', items: { type: 'OBJECT', properties: { concept: { type: 'STRING' }, size: { type: 'STRING', enum: internalValues('taglie') }, cellar: { type: 'BOOLEAN' } }, required: ['concept'] } },
+    structures: { type: 'ARRAY', items: { type: 'OBJECT', properties: { concept: { type: 'STRING', description: 'a common noun for the kind of building, never a proper name' }, size: { type: 'STRING', enum: internalValues('taglie') }, cellar: { type: 'BOOLEAN' }, role: { type: 'STRING', enum: [...ROLES], description: 'what the building does' }, unique: { type: 'BOOLEAN', description: 'true only if the world has one of it' } }, required: ['concept'] } },
   },
   required: ['place', 'environment', 'objects', 'runes'],
 };
@@ -288,7 +295,9 @@ export function readStructure(s: any): PlanStructure {
   const complex = typeof s?.complex === 'string' && /^[a-z0-9][a-z0-9-]{0,39}$/.test(s.complex) ? s.complex : undefined;
   // Its quarter (T595), only with a complex: a simple name of a quarter of the module.
   const quarter = complex && typeof s?.quarter === 'string' && /^[a-z0-9][a-z0-9-]{0,39}$/.test(s.quarter) ? s.quarter : undefined;
-  return { concept: String(s?.concept ?? s?.concetto ?? '').trim(), ...(size ? { size } : {}), ...(s?.cellar === true ? { cellar: true } : {}), ...(seed !== undefined ? { seed } : {}), ...(complex ? { complex } : {}), ...(quarter ? { quarter } : {}) };
+  // Its role and whether it is unique (T663): a role of the axis, true only if said true.
+  const role = readRole(s?.role);
+  return { concept: String(s?.concept ?? s?.concetto ?? '').trim(), ...(size ? { size } : {}), ...(s?.cellar === true ? { cellar: true } : {}), ...(seed !== undefined ? { seed } : {}), ...(complex ? { complex } : {}), ...(quarter ? { quarter } : {}), ...(role ? { role } : {}), ...(s?.unique === true ? { unique: true } : {}) };
 }
 
 export async function planChunk(c: Council, ctx: PlanContext): Promise<ChunkPlan> {
@@ -305,6 +314,7 @@ export async function planChunk(c: Council, ctx: PlanContext): Promise<ChunkPlan
     '"fresh": almost always empty; only a concrete thing or a character the place calls for and that does not exist among the modules; for a thing, "takeable": true if a wanderer could lift it and set it down elsewhere (a chest, a stool), false if it is fixed or built in place (a well, an oven, a statue).',
     `"runes": 0-2 fragments taken exactly from this list: ${ctx.fragments.map((f) => `«${f}»`).join(', ')}.`,
     '"structures": 0-2 buildings or constructions of this place, if the environment has some of its age (e.g. "the mill on the river", "the tram depot", "the boiler works"): each becomes a whole model one can enter, on the lots of the environment (the other lots have common houses). "cellar": true, now and then, for one that has rooms under the ground (the barrel cellar of an inn, the crypt of a temple, the vault of a bank): then put what belongs down there in "objects" with "where": under.',
+    `The concept of a structure is a common noun for its kind («a neighbourhood bakery with the coal cellar»), never a proper name nor someone's («the bakery of master Abbondio»): the same kind is built again in other places, and the names come from elsewhere. For a new concept say its "role" (${ROLES.map((r) => `${r}: ${ROLE_NOTE[r]}`).join('; ')}) and "unique": true only if the world has one of it (a station, a palace, a cathedral).`,
     ...(ctx.known ? reuseLines(ctx.known, ctx.newStructures !== false, ctx.freshWanted === true) : []),
     !ctx.known && ctx.brought?.length ? `These structures are already built in the library: ${ctx.brought.slice(0, 30).map((b) => `«${b.concept}»${b.size ? ` (${b.size})` : ''}`).join(', ')}. When one fits this place, write EXACTLY its concept (and its size) in "structures".` : '',
     `"size" (optional, as the sizes of D&D: tiny, small, medium, large, huge, gargantuan): medium a house, large a mill, a station or a tower; the kernel fits it to the lot.`,
