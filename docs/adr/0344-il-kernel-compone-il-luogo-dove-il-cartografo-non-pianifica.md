@@ -72,5 +72,10 @@ Cartografo non pianifica; col Cartografo vero non cambia ancora niente.
 - I ritmi che un luogo batte (pacchetti, abitanti, sessioni) restano come prima per i luoghi composti fuori dai modelli locali fuori dal loro
   mondo; ciò che si spegne senza il Concilio è di L6, il ritmo del mondo in pausa e il budget fermo restano bozze come prima (L6 li porta nel
   predicato unico).
+- Trovati per strada, coi luoghi composti attorno ai luoghi dei test (non corretti qui): in una partita di molti il terreno del server e
+  quello del client sottile differiscono di un livello in molte caselle (anche coi piani dei modelli locali di prima: il test dell'acqua ne
+  confrontava 36 che coincidevano); a sidera una persona può passare il giorno accanto al centro solido del laboratorio del plasma, dove la
+  via delle persone, a caselle, non trova la porta. I test che li toccavano (l'acqua in molti, i mestieri di sidera) tengono il mondo di
+  prima: il master con crediti, le bozze attorno.
 - Kernel 0.13.27: il formato dei piani non cambia, gli universi restano buoni. Sicurezza: nessuna superficie nuova (nessuna rotta, nessun
   campo al client, nessuna API Lua; il piano composto passa dal validatore come ogni piano).

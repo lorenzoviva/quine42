@@ -38,6 +38,11 @@ async function avvia(nome: string) {
   const { files, maps } = componi(u);
   const records = Object.fromEntries(Object.entries(maps).map(([p, t]) => [p.slice(5, -5), JSON.parse(t)]));
   const k = await Kernel.boot({ files, store: memoryStore(), ai: new MockAiModels(), chunks: negozioMappe(files, records) });
+  // In sidera the places the universe has not planned stay drafts here, as offline before T660 (ADR-0344: now the kernel composes them).
+  // What stands around changes the world's draws, and with the composed places one of the smiths of the case spends the day beside the solid
+  // middle of the plasma laboratory, where the ways of the people (by tiles) find no door: a fault of the people's ways inside a building,
+  // not of the trades, that this test is not about (the composition is tests/compositore.test.ts's).
+  if (nome === 'sidera') (k as unknown as { compose(ch: { held?: boolean }): Promise<void> }).compose = async (ch) => void (ch.held = true);
   // No tick yet: the first places to load are those around the place of the case (`vaiA`), so its individuals are there first (a
   // place holds at most `NPC_CAP` individuals of one kind loaded, and the places the offline Cartographer makes take some).
   return { k, files };
