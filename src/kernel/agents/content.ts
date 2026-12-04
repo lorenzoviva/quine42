@@ -534,7 +534,7 @@ export async function individuate(c: Council, archetype: { name: string; descrip
 /** The task of the reserve of the individuals at the Genesis (T664, ADR-0348): the Narrator writes nuclei ahead, for a region and the commons. */
 export const PEOPLE_TASK = 'genesis.people';
 
-/** The task of the enrichment that writes nuclei for a land whose reserve is ending (T666, ADR-0349). */
+/** The task of the enrichment that writes nuclei for a land whose reserve is ending (T666, ADR-0350). */
 export const LIBRARY_PEOPLE_TASK = 'library.people';
 
 /** The commons in the schema of the reserve: the land outside the regions. */

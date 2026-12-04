@@ -1,4 +1,4 @@
-// The director of the library (T666, ADR-0349; docs/design/mondo-dalla-libreria.md § 11.1): a director as those of the models, the interiors and
+// The director of the library (T666, ADR-0350; docs/design/mondo-dalla-libreria.md § 11.1): a director as those of the models, the interiors and
 // the trades. Every few seconds it measures what the library lacks (`libraryDeficits`, pure, on the state the kernel measures) and asks the
 // Council one thing at a time, in the order of `orderDeficits`: the promises, then what is nearest a wanderer, then the rest. It works only when
 // somebody pays for the world (`comune`, rule 8i), within «Contenuti nuovi all'ora» times the knob of the new places (ADR-0133, ADR-0247: fixed

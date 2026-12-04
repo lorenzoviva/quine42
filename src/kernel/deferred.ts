@@ -300,7 +300,7 @@ export async function* stepsOf(k: Kernel, r: DeferredRun, done: Set<string>): As
   // The places a run before this one planned are not in this process (T640): loaded from their plans, at no cost, or what their lots ask
   // for (the common houses, the structures, the complexes' props) would never be asked, and the interiors after them neither.
   await reloadPlaces(k, r);
-  // The library (T666, ADR-0349): what it lacks over the whole world, by the director of the game without the ceiling of the hour (the weights of
+  // The library (T666, ADR-0350): what it lacks over the whole world, by the director of the game without the ceiling of the hour (the weights of
   // the regions and of the commons, the names, the people, the interiors and the structures of the roles, the kinds and the items); never a session
   // of the Council, which is play. A step that wrote nothing is a shortfall, and the generation goes on.
   if ((r.libreria ?? LIBRARY_STEPS) > 0 && k.enriching.blocked() === undefined) {

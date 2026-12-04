@@ -4,7 +4,7 @@
 
 - **Regole** (ADR-0019): ogni giudizio in `world/rules.json`, mostrato al Concilio; le azioni possibili si
   imparano (modulo o `ItemDef.actions`); «Altro…» anche nell'inventario e nel crafting (ricette in
-  `items.scoperte`); sessioni del Concilio una al giorno del mondo, chieste dal direttore della libreria (ADR-0349).
+  `items.scoperte`); sessioni del Concilio una al giorno del mondo, chieste dal direttore della libreria (ADR-0350).
 - **Effetti** (ADR-0014, 0096): insieme chiuso (`messaggio bisogni crea_oggetto consuma distruggi apri contenitore
   terreno rilievo fuoco luce scudo spingi evoca legame ricordo nascita stato togli_stato`), validati dal kernel;
   applicati da `core.effects` (Lua) e, per `rilievo {delta, raggio}`, dal kernel (`kernel.dig`, ADR-0094: persistente

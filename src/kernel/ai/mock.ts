@@ -341,7 +341,7 @@ export class MockAiModels implements AiModels, DecisionModels {
       // The interiors by role at the Genesis (T663): the bench's offline answer for every role, as for a type, without strata.
       case 'genesis.interiors':
         return this.interior((d.catalogue ?? []) as string[]);
-      // The enrichment (T666, ADR-0349): the same answers as the Genesis's, one land or one role at a time, never a name taken.
+      // The enrichment (T666, ADR-0350): the same answers as the Genesis's, one land or one role at a time, never a name taken.
       case 'library.interiors':
         return this.interior((d.catalogue ?? []) as string[]);
       case 'library.people':

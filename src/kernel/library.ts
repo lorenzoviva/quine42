@@ -1,4 +1,4 @@
-// The enrichment of the library (T666, ADR-0349; docs/design/mondo-dalla-libreria.md § 11.1, the L7 of its chain): what the library lacks for
+// The enrichment of the library (T666, ADR-0350; docs/design/mondo-dalla-libreria.md § 11.1, the L7 of its chain): what the library lacks for
 // its proportions (its **deficits**), counted as a pure function of what the kernel tells (`LibraryState`), and the order the director of the
 // library asks the Council in: the promises first, then what is nearest a wanderer, then the rest, by what lacks most. The library grows by what
 // it lacks, never by how many places are crossed: the rhythms of before (a pack every 10 places, a kind of inhabitant every 7, the sessions of

@@ -52,7 +52,7 @@ export const CARD_MAKERS: Readonly<Record<string, readonly string[]>> = {
   'forge.concept': ['forge.concept', 'forge.code', 'forge.physics', 'forge.review'],
   // T666: a structure of a role the enrichment asks for is a model of the library, its concept the Cartographer's call before the Sculptor's.
   'model.sculpt': ['model.sculpt', 'model.judge', 'library.structure'],
-  // T666 (ADR-0349, the author's answer 4 A of T659): a region the enrichment draws with its weights, a family of the reserve.
+  // T666 (ADR-0350, the author's answer 4 A of T659): a region the enrichment draws with its weights, a family of the reserve.
   'library.region': ['library.region'],
   'library.people': ['library.people'],
   'model.reuse': ['model.reuse'],
@@ -270,7 +270,7 @@ export function allCards(files: FileMap, shares = false): Card[] {
   // People and plots measured as the file has them, as the clone did (the repaired ones give the names).
   const people = raw('world/people.json', 'people', 'people');
   for (const p of readPeople(files).people) push(`individual:${slug(p.name)}`, 'individual', p.name, 'world/people.json', people.find((q) => q?.name === p.name) ?? p);
-  // The families of the reserve and the regions of the Council (T666, ADR-0349), as the files have them.
+  // The families of the reserve and the regions of the Council (T666, ADR-0350), as the files have them.
   for (const n of raw('world/people.json', 'reserve', 'people')) if (householdName(n)) push(householdCardId(n), 'household', householdName(n), 'world/people.json', n);
   const atlas = stamped(files[ATLAS_PATH]) as { regions?: unknown } | null;
   for (const r of Array.isArray(atlas?.regions) ? (atlas.regions as any[]) : []) if (councilRegion(r)) push(`region:${slug(r.id)}`, 'region', String(r.name ?? r.id), ATLAS_PATH, r);

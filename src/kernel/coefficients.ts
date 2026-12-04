@@ -125,7 +125,7 @@ export const CENSUS: Array<{ compito: string; agente: string; modo: 'diretta' | 
   // T664: the reserve of the individuals, nuclei with their repertoire, one call a region and one for the commons, after the cast (ADR-0348).
   { compito: 'genesis.people', agente: 'narrator', modo: 'non regolabile', nota: GENESIS_ONCE },
   { compito: 'chunk.plan', agente: 'cartographer', modo: 'diretta', coefficiente: 'chunks', nota: 'uno per luogo nuovo: quanto si esplora' },
-  // T666 (ADR-0349): the enrichment of the library, what it lacks near the wanderers, one content at a time, within «Contenuti nuovi all'ora»
+  // T666 (ADR-0350): the enrichment of the library, what it lacks near the wanderers, one content at a time, within «Contenuti nuovi all'ora»
   // times the knob of the new places (its rhythm, the author's answer 5 A of T659); never paused, never without the Council, paid by the world.
   { compito: 'library.region', agente: 'cartographer', modo: 'diretta', coefficiente: 'chunks', tetto: 'newContentsPerHour', nota: 'una regione nuova dove un viandante entra nelle terre comuni lontano da ogni regione, o i pesi di una regione (o delle terre comuni) che non li ha' },
   { compito: 'library.names', agente: 'cartographer', modo: 'diretta', coefficiente: 'chunks', tetto: 'newContentsPerHour', nota: 'i nomi di una terra vicina a un viandante la cui riserva sta finendo' },
@@ -345,7 +345,7 @@ export const HOUR = {
   modelliCose: 0.18,
   modelliPersone: 0.12,
   /**
-   * The contents an hour of walking asks of the library (T666, ADR-0349): the regions near the way (some 200 places, five or six regions and the
+   * The contents an hour of walking asks of the library (T666, ADR-0350): the regions near the way (some 200 places, five or six regions and the
    * commons between them) each wanting its weights, its names or its people once in a while, and the structures and interiors of their roles.
    * An assumption until a run says it; the ceiling of the lobby takes the lower of the two.
    */
@@ -493,7 +493,7 @@ export const ACTOR_PREFIX_TOKENS = 5400;
 export const STRUCTURE_SCULPT = { calls: 3, prompt: 20000, prefix: 7500, output: 6500 } as const;
 
 /**
- * The enrichment in the estimate (T666, ADR-0349): its row's name; the share of each task among the contents an hour asks and its calls (a new
+ * The enrichment in the estimate (T666, ADR-0350): its row's name; the share of each task among the contents an hour asks and its calls (a new
  * region is its call and its names'), an assumption until a run says it; one call in five sent back once. The packs and the kinds of before, at
  * their knob's 1, an hour of a young world (about what the old rhythms gave: a pack every ten places and the session's cap).
  */
@@ -606,7 +606,7 @@ export function hourlyEstimate(ai: AiConfig, date?: string, opts: { decisions?: 
   const add = (voce: string, modo: HourLine['modo'], chiamate: number, dollari: number) => rows.push({ voce, modo, chiamate: Math.round(chiamate * 10) / 10, dollari });
 
   add(COEFFICIENT_INFO.chunks.nome, 'diretta', H.luoghi * c.chunks, text(H.luoghi * c.chunks, 'chunk.plan'));
-  // The enrichment of the library (T666, ADR-0349): what an hour of walking asks of it (`H.libreria`), within «Contenuti nuovi all'ora» times the
+  // The enrichment of the library (T666, ADR-0350): what an hour of walking asks of it (`H.libreria`), within «Contenuti nuovi all'ora» times the
   // knob of the new places; the rhythms of before share what is left of the ceiling, in the director's order (a kind, the items, a session).
   const ceiling = contentsCeiling(newContentsCeiling(ai), c.chunks);
   const library = Math.min(ceiling, H.libreria);

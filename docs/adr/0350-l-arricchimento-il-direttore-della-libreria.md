@@ -1,4 +1,4 @@
-# ADR-0349 — L'arricchimento: il direttore della libreria
+# ADR-0350 — L'arricchimento: il direttore della libreria
 
 Data: 2026-12-04 · Stato: accettato (task T666 del backlog, il passo L7 della catena di
 [`docs/design/mondo-dalla-libreria.md`](../design/mondo-dalla-libreria.md) § 11.1 e § 13) · Riferimenti: ADR-0342 (la direzione), ADR-0344 (il

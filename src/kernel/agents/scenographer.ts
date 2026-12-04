@@ -194,7 +194,7 @@ export async function designInterior(council: Council, req: InteriorDesignReques
 
 /** The interiors by role at the Genesis (T663, ADR-0347): one call a role the world uses. */
 export const ROLE_INTERIOR_TASK = 'genesis.interiors';
-/** The interior of a role the enrichment writes, when a role the world uses has none (T666, ADR-0349). */
+/** The interior of a role the enrichment writes, when a role the world uses has none (T666, ADR-0350). */
 export const LIBRARY_INTERIORS_TASK = 'library.interiors';
 
 /** The schema of a role's interior: a type's, without the area of the ground (there is no building to name one by). */

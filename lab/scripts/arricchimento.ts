@@ -1,4 +1,4 @@
-// T666 (ADR-0349): what the enrichment of the library costs, measured with real calls on a copy of a universe on the disk. The universe is read
+// T666 (ADR-0350): what the enrichment of the library costs, measured with real calls on a copy of a universe on the disk. The universe is read
 // into memory (its tracked files, the migrations and the seed as the browser takes them, its plans read and never written); every knob is at 0 but
 // the new places (`chunks`, the enrichment's rhythm), so the world asks nothing else by itself; the text model is Gemini's Flash-Lite, sent
 // straight to Google with the author's key (GEMINI_API_KEY from the .env of the main checkout, never printed nor written). The director of the

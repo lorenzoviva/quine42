@@ -6,7 +6,7 @@
 //   --luoghi <n>                       places from the centre, in a spiral (default 25: the 5 × 5 around (0, 0))
 //   --modelli <n>, --brani <n>          at most in this run (default the universe's ai.maxModels, ai.maxPieces)
 //   --libreria <n>                     what the library lacks, written by its director with no ceiling of the hour, at most this many in this run
-//                                      (T666, ADR-0349; default 80, 0 none)
+//                                      (T666, ADR-0350; default 80, 0 none)
 //   --tetto <%>                        this universe may use at most this much of the subscription's week (default 10); kept in
 //                                      universes/.generation/<universo>.json, which is read again before every step
 //   --universi <cartella>              where the universes are (default universes/)

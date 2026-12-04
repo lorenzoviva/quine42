@@ -180,7 +180,7 @@ export interface Nucleus {
   world: string;
   members: Individual[];
   /**
-   * Who wrote it and who paid (T666, ADR-0349: a family of the reserve is a card): the stamp as the file has it, kept as it is (the cards read
+   * Who wrote it and who paid (T666, ADR-0350: a family of the reserve is a card): the stamp as the file has it, kept as it is (the cards read
    * it without trusting it); its individuals take it when the nucleus is placed.
    */
   card?: Record<string, unknown>;

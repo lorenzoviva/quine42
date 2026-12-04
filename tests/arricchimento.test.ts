@@ -1,4 +1,4 @@
-// T666 (ADR-0349; docs/design/mondo-dalla-libreria.md § 11.1): the enrichment of the library. What the library lacks is a pure function of what
+// T666 (ADR-0350; docs/design/mondo-dalla-libreria.md § 11.1): the enrichment of the library. What the library lacks is a pure function of what
 // the kernel measures; the director asks the Council one thing at a time, the promises first, then the nearest, within «Contenuti nuovi
 // all'ora» times the knob of the new places; never without somebody who pays for the world, never paused, never without the Council; what comes
 // back invalid does not enter, and is a shortfall. The local models answer: no network.

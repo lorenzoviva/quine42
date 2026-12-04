@@ -148,7 +148,7 @@ describe('the coefficients of generation (T45b)', () => {
     expect(planned(low.k)).toBe(planned(full.k));
     expect(planned(full.k)).toBeGreaterThanOrEqual(36);
     // ...what the world adds by itself for the places is not: fewer new things and fewer individuals (T45b). The packs, the kinds and the
-    // sessions are the director of the library's since T666 (ADR-0349), by what the library lacks and within its ceiling, never by the places
+    // sessions are the director of the library's since T666 (ADR-0350), by what the library lacks and within its ceiling, never by the places
     // crossed: a walk beats none of them by itself (the library's own needs near the start come first).
     for (const w of [full, low]) expect(w.models.count('council.session', 'content.items')).toBe(0);
     // The knobs of the rhythms of before scale what the director asks: fewer items and kinds wanted, the sessions further apart.

@@ -718,7 +718,7 @@ export class Kernel {
   readonly composing = new ScoreDirector(this);
   /** The Scenografo at work on the interiors the buildings lack (T410, ADR-0214). */
   readonly furnishing = new InteriorDirector(this);
-  /** The director of the library (T666, ADR-0349): what the library lacks near the wanderers, asked of the Council one content at a time. */
+  /** The director of the library (T666, ADR-0350): what the library lacks near the wanderers, asked of the Council one content at a time. */
   readonly enriching = new LibraryDirector(this);
   private lastSculptPump = 0;
   council!: Council;
@@ -4641,7 +4641,7 @@ export class Kernel {
     return written;
   }
 
-  // --- The enrichment of the library (T666, ADR-0349; docs/design/mondo-dalla-libreria.md § 11.1) -----------------------------------
+  // --- The enrichment of the library (T666, ADR-0350; docs/design/mondo-dalla-libreria.md § 11.1) -----------------------------------
 
   /** The time of the world of the last session of the Council (T666): the next is due a day of the world after it (`sessionDue`). */
   private lastSessionAt?: number;
@@ -5595,7 +5595,7 @@ export class Kernel {
         });
       });
       for (const f of plan.fresh ?? []) if (this.kept(`${ch.key}:${f.concept}`, coef.entities)) void this.forgeForChunk(ch, f, place.pick, at);
-      // The rhythms of the world (a pack, a kind of inhabitant, a session) are the director of the library's since T666 (ADR-0349): the library
+      // The rhythms of the world (a pack, a kind of inhabitant, a session) are the director of the library's since T666 (ADR-0350): the library
       // grows by what it lacks, never by how many places are crossed.
     };
     this.asking.add(ch.key);

@@ -533,7 +533,7 @@ export interface AiConfig {
    */
   newStructuresPerHour?: number;
   /**
-   * New contents the enrichment of the library asks for, an hour of the world, for the whole world (T666, ADR-0349; default 12,
+   * New contents the enrichment of the library asks for, an hour of the world, for the whole world (T666, ADR-0350; default 12,
    * `NEW_CONTENTS_PER_HOUR`): regions, names, individuals, interiors, structures of a role, and the packs, kinds and sessions of before. The
    * knob of the new places (`chunks`) is its rhythm. The lobby, fixed on entering.
    */

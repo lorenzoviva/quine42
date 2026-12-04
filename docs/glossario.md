@@ -120,27 +120,27 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 
 ### Arricchimento della libreria
 - **Inglese**: `enrichment`, `LibraryDirector`, `enriching`, `enrich`, `libraryState`, `ENRICHMENT_TASKS`, `LIBRARY_TASKS`
-- **Definizione**: il Concilio che aggiunge alla libreria del mondo, in sottofondo, ciò che le manca vicino ai viandanti: una regione nuova nelle terre comuni, i pesi di una terra, i nomi e la gente di una terra la cui riserva sta finendo, l'interno di un ruolo, una struttura di un ruolo; e i ritmi di prima (un tipo d'abitante, un pacchetto d'oggetti, una sessione del Concilio), per ciò che manca e non per i luoghi attraversati. Lo chiede il **direttore della libreria**, una cosa alla volta, entro «Contenuti nuovi all'ora», solo quando qualcuno paga per il mondo e il Concilio c'è (T666, ADR-0349). La generazione differita lo usa senza tetto orario.
+- **Definizione**: il Concilio che aggiunge alla libreria del mondo, in sottofondo, ciò che le manca vicino ai viandanti: una regione nuova nelle terre comuni, i pesi di una terra, i nomi e la gente di una terra la cui riserva sta finendo, l'interno di un ruolo, una struttura di un ruolo; e i ritmi di prima (un tipo d'abitante, un pacchetto d'oggetti, una sessione del Concilio), per ciò che manca e non per i luoghi attraversati. Lo chiede il **direttore della libreria**, una cosa alla volta, entro «Contenuti nuovi all'ora», solo quando qualcuno paga per il mondo e il Concilio c'è (T666, ADR-0350). La generazione differita lo usa senza tetto orario.
 - **Dove vive**: `src/kernel/library.ts`, `src/kernel/librarydirector.ts`, `src/kernel/kernel.ts` (`libraryState`, `enrich`), `src/kernel/deferred.ts`
 - **Da non usare**: «generazione differita» (è il comando, `npm run genera`), «arricchitore», «rifornimento»
 - **Fermo**: i compiti `library.region`, `library.names`, `library.people`, `library.interiors`, `library.structure`; `ai.newContentsPerHour`.
 
 ### Mancanze della libreria
 - **Inglese**: `deficits`, `Deficit`, `libraryDeficits`, `orderDeficits`, `LIBRARY_GENRES`, `LibraryState`, `LandState`
-- **Definizione**: ciò che la libreria non ha per le sue proporzioni, contato da una funzione pura su ciò che il kernel misura: i pesi che una terra non ha, i nomi e i nuclei che stanno per finire, i ruoli senza interno o senza struttura, le regioni che un viandante sta per raggiungere senza che ce ne sia una, i tipi d'abitante e gli oggetti sotto la soglia della loro manopola, la sessione dovuta, e (dal passo L8) le promesse. In ordine: le promesse, poi il più vicino a un viandante, poi il resto, fra pari ciò che manca di più (T666, ADR-0349).
+- **Definizione**: ciò che la libreria non ha per le sue proporzioni, contato da una funzione pura su ciò che il kernel misura: i pesi che una terra non ha, i nomi e i nuclei che stanno per finire, i ruoli senza interno o senza struttura, le regioni che un viandante sta per raggiungere senza che ce ne sia una, i tipi d'abitante e gli oggetti sotto la soglia della loro manopola, la sessione dovuta, e (dal passo L8) le promesse. In ordine: le promesse, poi il più vicino a un viandante, poi il resto, fra pari ciò che manca di più (T666, ADR-0350).
 - **Dove vive**: `src/kernel/library.ts`
 - **Da non usare**: «mancanze» da sola (è il registro di ciò che il Concilio non è riuscito a fare, `world/shortfalls.json`), «buchi»
 
 ### Contenuti nuovi all'ora
 - **Inglese**: `newContentsPerHour`, `NEW_CONTENTS_PER_HOUR`, `contentsCeiling`, `newContentsCeiling`
-- **Definizione**: il tetto della lobby dell'arricchimento (12 se non è detto): quante cose la libreria riceve in un'ora del mondo, per tutto il mondo, per la manopola «Luoghi nuovi», che ne è il ritmo; a zero la libreria non cresce. Oltre a «Strutture nuove all'ora», che vale anche per le strutture di un ruolo (T666, ADR-0349).
+- **Definizione**: il tetto della lobby dell'arricchimento (12 se non è detto): quante cose la libreria riceve in un'ora del mondo, per tutto il mondo, per la manopola «Luoghi nuovi», che ne è il ritmo; a zero la libreria non cresce. Oltre a «Strutture nuove all'ora», che vale anche per le strutture di un ruolo (T666, ADR-0350).
 - **Dove vive**: `src/kernel/library.ts`, `src/kernel/coefficients.ts`, `src/ui/lobby.ts`
 - **Da non usare**: «contenuti all'ora» senza «nuovi», un tetto per genere
 - **Fermo**: `ai.newContentsPerHour` in `universe.json`.
 
 ### Famiglia
 - **Inglese**: `household`, `householdName`, `householdCardId`
-- **Definizione**: la carta di un nucleo della riserva degli individui: chi l'ha scritto e chi l'ha pagato (la risposta 4 A dell'autore a T659: la carta passa a ciò che l'IA scrive, la regione coi suoi pesi e i suoi nomi, la struttura, la famiglia). Quando il nucleo è posato, i suoi individui la prendono (T666, ADR-0349).
+- **Definizione**: la carta di un nucleo della riserva degli individui: chi l'ha scritto e chi l'ha pagato (la risposta 4 A dell'autore a T659: la carta passa a ciò che l'IA scrive, la regione coi suoi pesi e i suoi nomi, la struttura, la famiglia). Quando il nucleo è posato, i suoi individui la prendono (T666, ADR-0350).
 - **Dove vive**: `src/kernel/cards.ts`, `world/people.json → reserve`
 - **Da non usare**: «famiglia» per il nucleo stesso (è la sua carta; un nucleo può essere una bottega)
 - **Fermo**: le carte `household:<nomi>` e `region:<id>`.

@@ -823,7 +823,7 @@ export async function drawNames(
   });
 }
 
-/** The tasks of the enrichment the Cartographer writes (T666, ADR-0349): a region and its weights, the names of a land, a structure of a role. */
+/** The tasks of the enrichment the Cartographer writes (T666, ADR-0350): a region and its weights, the names of a land, a structure of a role. */
 export const LIBRARY_REGION_TASK = 'library.region';
 export const LIBRARY_NAMES_TASK = 'library.names';
 export const LIBRARY_STRUCTURE_TASK = 'library.structure';
