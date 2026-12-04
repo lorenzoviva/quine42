@@ -8292,7 +8292,7 @@ Nota (D/T521): A7, l'assistente coi crediti del sito sulla chiave del server con
 - Dipende da: T664
 - Esito: un predicato solo (`Council.absent`/`councilAbsent`, `strangerModels`); `Council.write` getta `CouncilAbsent` invece di chiamare i modelli locali in un mondo non loro, anche per la parte razionata; menu senza «Altro…», fabbricazione libera e combinazioni nuove (`canCombine`); combinazioni giudicate diventano ricette e regole; «Esamina» e «Leggi» tengono il testo in `world/looks.json`, senza il Concilio descrizione e storia; `MyState.absent` al client; riga dell'HUD (`councilLine`); lobby con le parole nuove; ADR-0349, dettagli, glossario, AGENTS.md, kernel 0.13.32; suite intera (col vitest del progetto) e typecheck verdi. Manca: gli universi di prima non hanno testi tenuti; con una manopola a metà «Altro…» c'è ma una chiamata su due non giudica niente (voluto). Non provato: il caso online coi modelli veri, solo simulato. Sicurezza: nessuna superficie nuova (lo stato del client dice solo i nomi dei compiti che mancano).
 
-### T666 · L7 · L'arricchimento: il direttore della libreria — `da fare` (dipende da T661, T662, T663, T664)
+### T666 · L7 · L'arricchimento: il direttore della libreria — `fatto` (`450a0b6c`) (dipende da T661, T662, T663, T664)
 - Pipeline: claude · sforzo extra · stima 6% · approvato · priorità 11
 - Step: —
 - Contesto: ADR-0342, `docs/design/mondo-dalla-libreria.md` § 11.1, il passo L7 di § 13 (da seguire per intero); le risposte dell'autore in `docs/pipeline/domande/T659.md` (3/12 sera): risposta 5 A, un tetto solo nella lobby, «contenuti nuovi all'ora», oltre a quello delle strutture che c'è già; la manopola «Luoghi nuovi» diventa il suo ritmo e la stima oraria della lobby lo dichiara; i generi li ordina il kernel per ciò che manca di più. Risposta 4 A: la carta va a ciò che l'IA scrive (regione con distribuzione e nomi, struttura, famiglia). Nasce da T659: `dossier T659`.
@@ -8301,6 +8301,7 @@ Nota (D/T521): A7, l'assistente coi crediti del sito sulla chiave del server con
 - Browser: no.
 - Quando è fatto: commit su `task/T666`; Sicurezza: scrivi l'esito.
 - Dipende da: T661, T662, T663, T664
+- Esito: direttore della libreria (mancanze come funzione pura, ordine promesse → più vicino → resto, tetto «Contenuti nuovi all'ora» per la manopola dei luoghi, mai senza chi paga per il mondo, in pausa o senza il Concilio), cinque compiti `library.*` validati e committati con la carta della regione e della famiglia, ritmi di prima passati al direttore, riga nella stima, `npm run genera` senza tetto (`--libreria`), ADR-0349, kernel 0.13.32; suite e typecheck verdi; prova pagata Flash-Lite su neapolis 0,041 $ per 12 contenuti. Manca: le promesse (L8). Non provato: la struttura di un ruolo con un modello vero; la stima ipotizza 10 contenuti l'ora e un miscuglio di compiti finché una run non li misura. Sicurezza: nessuna superficie nuova.
 
 ### T670 · Integrare T666 nel base — `fatto` (`cc1ffe04`)
 - Pipeline: claude · sforzo high · stima 2% · approvato · priorità 11
