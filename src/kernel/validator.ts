@@ -37,6 +37,7 @@ import { coverErrors } from './cover';
 import { insetErrors } from './inset';
 import { brickSetErrors, underSetErrors } from './bricks';
 import { complexErrors } from './complex';
+import { biomeErrors, distributionsErrors, voiceErrors } from './distributions';
 import { cutErrors } from './cut';
 import { alignErrors } from './align';
 import { driftErrors, windborneErrors } from './windborne';
@@ -466,6 +467,16 @@ export class Validator {
       if (!Number.isInteger(s.max) || s.max < 0 || s.max > 16) err('spawn.max deve essere un intero 0..16');
     }
     if (m.takeable !== undefined && typeof m.takeable !== 'boolean') err('takeable deve essere true o false');
+    // Its role on the closed axis and its weight among the things of that role (T661, ADR-0345): only a thing of the world, not someone.
+    if (m.role !== undefined || m.weight !== undefined) {
+      for (const e of voiceErrors(m)) err(e);
+      if (m.kind !== 'entity' && m.kind !== 'item') err('role e weight valgono solo per le cose del mondo (kind entity o item)');
+    }
+    // The distributions of the weights and the commons (T661): only in a data module; what the world names in them the kernel checks where it knows it.
+    if (m.distributions !== undefined || m.commons !== undefined) {
+      if (m.kind !== 'data') err('distributions e commons valgono solo in un modulo data');
+      for (const e of distributionsErrors(m)) err(e);
+    }
     // A structural set (T591, ADR-0295): only in a data module, its shape bounded; its programs run where the set is read (`structuralSet`).
     if (m.bricks !== undefined) {
       if (m.kind !== 'data') err('bricks vale solo in un modulo data');
@@ -589,6 +600,16 @@ export class Validator {
     // The master's directives (T374): sections the Council reads, within their caps; what breaks the fourth wall is left out, not an error.
     if (path === CAMPAIGN_FILE) return readCampaign(content).errors;
     if (path.endsWith('manifest.json')) return this.parseManifest(path, content).errors;
+    // The index of the models: the role and the weight of a structure (T661), the rest as it was.
+    if (path === 'models/index.json') {
+      try {
+        const index = JSON.parse(content) as Record<string, unknown>;
+        if (!index || typeof index !== 'object' || Array.isArray(index)) return [`${path}: un oggetto id → voce`];
+        return Object.entries(index).flatMap(([id, e]) => (e && typeof e === 'object' ? voiceErrors(e as { role?: unknown; weight?: unknown }).map((x) => `${path}: ${id}: ${x}`) : []));
+      } catch (e) {
+        return [`${path}: JSON non valido (${(e as Error).message})`];
+      }
+    }
     if (path.endsWith('.json')) {
       try {
         JSON.parse(content);
@@ -659,6 +680,9 @@ export class Validator {
     // Its streets (T548): a width in range and a code; a sidewalk the palette does not have is read as none.
     const street = streetErrors(id, (def as { street?: unknown }).street);
     if (street.length) return street;
+    // The biomes it stands on (T661): of the closed axis.
+    const biome = biomeErrors((def as { biome?: unknown }).biome).map((e) => `${id}: ${e}`);
+    if (biome.length) return biome;
     try {
       compile(def.program);
     } catch (e) {

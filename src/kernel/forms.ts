@@ -132,6 +132,12 @@ export interface ModelInfo {
    */
   brought?: string;
   /**
+   * What a structure does (T661, ADR-0345), a tag on a closed axis (`ROLES`), and its weight among the structures of that role (0-10, 1 if
+   * not said): how often the composer draws it where a distribution weighs the roles. Read without trusting it (`readRole`, `readWeight`).
+   */
+  role?: string;
+  weight?: number;
+  /**
    * The interior of a building that grows by rules (T410, ADR-0214): the Scenografo's rules over the library's furniture, once for the type;
    * the kernel places them on every seed (`src/kernel/furnish.ts`). Read without trusting it (`readInterior`).
    */

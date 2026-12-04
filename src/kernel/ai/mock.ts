@@ -605,8 +605,9 @@ export class MockAiModels implements AiModels, DecisionModels {
               description: 'casupole di pietra e recinti per le greggi',
               type: 'mixed',
               program_json: JSON.stringify({ type: 'sequence', children: [{ type: 'prl', rules: [{ in: 't', out: 'g', p: 0.8 }] }, { type: 'one', rules: [{ in: 'gggg/gggg/gggg/gggg', out: 'hhhh/hffh/hffh/hdhh' }], steps: 2 }, { type: 'path', from: 'd', to: 'p', on: 'gm', color: 'p', steps: 2 }] }),
+              biome: ['grassland', 'mountain'],
             },
-            { id: 'macchia', name: 'Macchia', description: 'boscaglia fitta con radure', type: 'outdoor', program_json: JSON.stringify({ type: 'prl', rules: [{ in: 'g', out: 't', p: 0.3 }] }) },
+            { id: 'macchia', name: 'Macchia', description: 'boscaglia fitta con radure', type: 'outdoor', program_json: JSON.stringify({ type: 'prl', rules: [{ in: 'g', out: 't', p: 0.3 }] }), biome: ['forest', 'grassland'] },
             { id: 'rotto', name: 'Programma rotto', description: 'non compila', type: 'outdoor', program_json: '{"type":"teletrasporta","dove":"altrove"}' },
           ],
         };
@@ -924,6 +925,25 @@ export class MockAiModels implements AiModels, DecisionModels {
           ? { planets: d.planets.map((p: { band?: number }, i: number) => ({ band: p.band ?? i + 1, name: PLANET_NAMES[i % PLANET_NAMES.length], description: 'Un pianeta raggiunto in capsula dalle stazioni.' })) }
           : {};
         return { regions: special.map((l: { id: string; name: string; description: string }, i: number) => ({ name: `${l.name} ${SUFFIX[i % SUFFIX.length]}`, description: l.description, environment: l.id, direction: dirs[(i * 3) % 8], distance: 3 + (i % 5), radius: 1 })), ...planets };
+      }
+      case 'genesis.distributions': {
+        // T661 (ADR-0345): a settled land and a wild one, the regions by their environment, the commons over the free environments.
+        const envs: Array<{ id: string }> = Array.isArray(d.environments) ? d.environments : [];
+        const free: string[] = Array.isArray(d.free) && d.free.length ? d.free : envs.map((e) => e.id);
+        const settled = /village|borgo|town|paese|harbour|porto|citt|stazzo|colonia|inn|castle|brick/i;
+        const w = (key: string, pairs: Array<[string, number]>) => pairs.map(([k, weight]) => ({ [key]: k, weight }));
+        return {
+          distributions: [
+            { id: 'abitato', name: 'Terra abitata', structures: w('role', [['dwelling', 60], ['shop', 25], ['worship', 10], ['other', 5]]), things: w('role', [['storage', 30], ['civic', 20], ['furniture', 30], ['other', 20]]) },
+            { id: 'selva', name: 'Terra selvaggia', structures: w('role', [['none', 60], ['ruin', 30], ['other', 10]]), things: w('role', [['nature', 70], ['other', 30]]) },
+          ],
+          commons: {
+            environments: free.map((id, i) => ({ environment: id, weight: i === 0 ? 3 : 1 })),
+            structures: w('role', [['none', 50], ['dwelling', 30], ['other', 20]]),
+            things: w('role', [['nature', 60], ['other', 40]]),
+          },
+          regions: (Array.isArray(d.regions) ? d.regions : []).map((r: { name: string; environment: string }) => ({ region: r.name, distribution: settled.test(r.environment) ? 'abitato' : 'selva' })),
+        };
       }
       case 'cartographer.environment': {
         const t = String(d.request ?? '');
