@@ -558,6 +558,11 @@ export async function drawNuclei(
     taken: string[];
     want: number;
     feedback?: string;
+    /**
+     * The people somebody already named (T667, ADR-0351: a promise of the world): one nucleus has them among its members, with these very
+     * names, and the line said of them.
+     */
+    must?: ReadonlyArray<{ name: string; line?: string }>;
   },
   opts: { task?: string; chi?: string } = {},
 ): Promise<unknown[]> {
@@ -594,6 +599,7 @@ export async function drawNuclei(
       relationRules('person'),
       `In "lines" each one's repertoire: 6-10 short sentences of their own, in their voice, for the occasions (${OCCASIONS.map((o) => `${o}: ${OCCASION_NOTE[o]}`).join('; ')}); whole, said to anyone, with no name of whoever they speak to. An animal's lines are its sounds and gestures as one sees them.`,
       input.society ? `THE SOCIETY OF THE WORLD\n${input.society}` : '',
+      input.must?.length ? `People already named in the world, who live here and are awaited: the first nucleus has them among its members, with EXACTLY these names (the others of the nucleus are their family or their household): ${input.must.map((m) => `«${m.name}»${m.line ? ` (${m.line})` : ''}`).join(', ')}.` : '',
       input.taken.length ? `Names already written, NOT to use nor to echo (also in their first word): ${input.taken.slice(0, 150).join(', ')}.` : '',
       `Prefer common things that exist already when they make sense: ${input.common.slice(0, 60).join(', ')}.`,
       input.feedback ? `SOME NUCLEI WERE INVALID, write others in their place: ${input.feedback}` : '',
@@ -601,7 +607,7 @@ export async function drawNuclei(
       .filter(Boolean)
       .join('\n\n'),
     schema,
-    { data: { land: input.land, kinds: input.kinds, taken: input.taken, want: input.want, common: input.common }, temperature: 1, ...(opts.chi ? { chi: opts.chi } : {}) },
+    { data: { land: input.land, kinds: input.kinds, taken: input.taken, want: input.want, common: input.common, ...(input.must?.length ? { must: input.must } : {}) }, temperature: 1, ...(opts.chi ? { chi: opts.chi } : {}) },
   );
   // The values of the routine as the individuation reads them (an Italian one is taken internal), the lines as the repertoire.
   const steps = (r: unknown) => (Array.isArray(r) ? r : []).map((s) => (s && typeof s === 'object' ? { ...s, when: internalName('momenti', String((s as Record<string, unknown>).when)), where: internalName('dove', String((s as Record<string, unknown>).where)), ...((s as Record<string, unknown>).activity !== undefined ? { activity: internalName('attivita', String((s as Record<string, unknown>).activity)) } : {}) } : s));

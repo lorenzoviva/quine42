@@ -84,7 +84,7 @@ import { AGENTS, bibleHead, Council, CouncilAbsent, readBible, strangerModels, w
 import { COMMONS_NAMES, designEnvironment, drawAtlas, drawDistributions, drawNames, drawRegion, drawStructureConcept, DISTRIBUTIONS_TASK, LIBRARY_NAMES_TASK, LIBRARY_REGION_TASK, LIBRARY_STRUCTURE_TASK, namesWanted, NAMES_TASK, planChunk, weighLand, readStructure, type ChunkPlan, type PlanContext, type PlannedHouse, type WaterRecord, type Where } from './agents/cartography';
 import { FRESH_EVERY, NEW_STRUCTURES_PER_HOUR, nearestSize, newSeedFor, reusableEntry, reusableOf, reusableStructures, reuseSeed, StructureHour, type ReusableStructure } from './reuse';
 import { composePlace, type ComposeInput, type ComposeLaid, type ComposeStructure } from './compose';
-import { alikeNames, drawName, givenWater, markTaken, NAME_SALTS, namePlace, namesErrors, NAMES_FILE, readNames, SIGN_ROLES, writeNames, type NameEntry, type SignComp } from './names';
+import { alikeNames, drawName, givenWater, markTaken, NAME_SALTS, namePlace, namesErrors, NAMES_FILE, normalName, readNames, SIGN_ROLES, writeNames, type NameEntry, type SignComp } from './names';
 import { DISTRIBUTIONS_MODULE, distributionsErrors, placeBiome, readBiomes, readDistributions, readRole, readWeight, ROLE_NOTE, ROLES, wardOf, type BiomeId, type Distributions, type Role } from './distributions';
 import { DEEP, WaterFlow, WET, type WaterChange } from './water';
 import { forge, ForgeRejected, judgeCombination, repairLogic, slug, type ForgeKind, type ForgeOrigin } from './agents/forge';
@@ -100,6 +100,7 @@ import { cleanPanel, designMechanic } from './agents/mechanics';
 import { BENCH, cleanCases, runCase, textKey, type BenchEntry, type BenchRun, type BenchScene, type BenchShown } from './bench';
 import { assemblePack, defineItems, drawNuclei, itemPack, LIBRARY_PEOPLE_TASK, PEOPLE_TASK, type Identity, type Pack } from './agents/content';
 import { CAST_FLOOR, COMMONS_TARGET, floorAt, ITEMS_FLOOR, REGION_CELL, sessionDue, type Deficit, type LandState, type LibraryState } from './library';
+import { biblePlaceRole, freeInRegion, freeLand, graphNames, knownNames, largestLot, structureSlot, nextPromiseId, NOTABLE_MAX, PROMISE_SALTS, PROMISES_FILE, PROMISES_PER_HOUR, promiseEnvironment, promisesInHour, readPlanPromise, readPromises, readSeen, UNSEEN_NEAR, unseenHost, withSeen, worldNames, writePromises, type Declared, type KnownNames, type NamingFrame, type Notable, type PromiseEntry, type SeenParts } from './promises';
 import { LibraryDirector } from './librarydirector';
 import { markedPacks, useWords, usesOf, type DeclaredUse, type UseWorld } from './itemuse';
 import { addItem, CARRY_CAPACITY, countItem, HOTBAR, emptied, equippedItem, isWorn, moveSlot, newInventory, putSlot, readInventory, removeItem, takeFromSlot, takeOff, thingOf, totalWeight, type Inventory, type Slot } from './inventory';
@@ -440,7 +441,7 @@ interface ChunkLot {
    * `cellar` (T417): tiles of cellar the Cartographer asked for, which the `ModelDirector` asks the Sculptor for. `seed` (T495): the seed of a
    * structure of the world worn again, from its place (the plan's), once it wears its own model.
    */
-  structure: { concept: string; class: string; size?: SizeTier; model?: string; stage?: number; cellar?: number; seed?: number };
+  structure: { concept: string; class: string; size?: SizeTier; model?: string; stage?: number; cellar?: number; seed?: number; shut?: string };
 }
 
 /** A planned place in miniature (T26): positions in tiles from the place's top-left corner, levels in `LEVEL`s. */
@@ -1112,6 +1113,8 @@ export class Kernel {
     k.council.rationed = (task, draw) => k.rationed(task, draw);
     k.council.thinking = () => k.config.ai.thinking;
     k.council.readOnly = () => k.readOnly();
+    // The names of the world for the texts that affirm facts (T667, ADR-0351): what they name and the world does not have is a promise.
+    k.council.naming = (task, chi, data) => k.namingFrame(task, chi, data);
     k.council.onFocus = (ids) => k.cards.use(k.withParts(ids), 'prompt', (id) => k.isCard(id));
     // A mirror saves nothing of its own: its commits hold only the files it was told and the master's edits (T42b). The Council
     // is fenced in on a mirror too: a kernel on the master's branch is one (T42e).
@@ -2058,6 +2061,8 @@ export class Kernel {
   modelActions(id: Id): Array<{ name: string; label: string }> {
     // A piece of an interior (T514) is voxels of its building: an action on its own model would change nothing one sees.
     if (this.ecs.has(id, 'fitted')) return [];
+    // The shell of a promise (T667, ADR-0351): its door barred until the library has what was said; it does not open (rule 10).
+    if (this.ecs.get(id, 'structure')?.shut) return [];
     const fc: FormComp | undefined = this.ecs.get(id, 'form');
     const f = fc && this.forms.ready(fc.model, fc.seed, fc.tint, fc.stratum);
     if (!fc || !f?.result?.actions.length) return [];
@@ -2566,6 +2571,8 @@ export class Kernel {
   private pumpDevelopment(): void {
     const walkers = this.measurePaces();
     this.pumpAsks();
+    // What the wanderers see of the places (T667): the buildings entered, the individuals met.
+    this.noteSeen(walkers);
     // Three at a time; one more only for the place under a wanderer's feet, which never waits for the others (T488).
     if (this.generationHeld || this.developers > Kernel.DEVELOPERS || !walkers.length) return;
     const S = this.config.chunkSize;
@@ -2808,9 +2815,13 @@ export class Kernel {
       // where the world has true relief or is an archipelago.
       if (this.draftOfBefore(ch.cx, rec.plan)) ch.draft = ch.tiles = this.genDraft(ch.cx, ch.cy, rec.plan);
       // A place composed without a proper name takes one when the reserve has one for it (T662).
-      const plan = rec.plan.unnamed ? await this.nameLate(ch, rec.plan) : rec.plan;
+      let plan = rec.plan.unnamed ? await this.nameLate(ch, rec.plan) : rec.plan;
+      // A building laid shut whose promise has been written since (T667): it opens, its people come in, the outside as it was.
+      plan = await this.openShell(ch, plan);
       if (!this.alive(ch)) return;
-      return this.applyPlan(ch, plan);
+      this.applyPlan(ch, plan);
+      this.keepPromise(plan);
+      return;
     }
     // A place of a block whose plan is not saved yet (T370): the kernel's own, from the plan of the place with the structure, without a call.
     const block = this.blockOfPlace(ch.cx, ch.cy);
@@ -2856,6 +2867,8 @@ export class Kernel {
     // a universe read only, who pays without credits, the knob of the new places at zero. The kernel composes the place from the library,
     // without a call, outside the reach, the quota and the pace (it costs nothing): every place it loads, none stays a draft.
     if (this.composesPlaces(ch)) return this.compose(ch, block);
+    // A structure promised here (T667): the kernel composes it, the promise first, whoever would plan it.
+    if (this.structurePromiseAt(ch.cx, ch.cy)) return this.compose(ch, block);
     // Out of reach (T488): the Cartographer is asked only for a place someone can reach soon.
     if (far) {
       ch.far = true;
@@ -3029,7 +3042,10 @@ export class Kernel {
     else await this.claimBlock(ch, plan);
     await this.chunkStore.save(this.recordKey(ch), { plan });
     this.council.say('kernel', 'info', `luogo ${ch.key}: «${plan.place.name}» (${this.content.layouts[plan.layout]?.name ?? plan.layout}) composto dalla libreria, senza chiamate`, 'cartographer', 'chunk.plan');
-    if (this.alive(ch)) this.applyPlan(ch, plan);
+    if (this.alive(ch)) {
+      this.applyPlan(ch, plan);
+      this.keepPromise(plan);
+    }
   }
 
   /**
@@ -3037,10 +3053,14 @@ export class Kernel {
    * A complex drawn there is the place: the structure the composer chose for its largest lot stood where the complex's lot is now.
    */
   private async composedPlan(ch: Chunk, keep = false): Promise<ChunkPlan | undefined> {
-    const plan = this.composedRaw(ch);
-    if (!plan) return undefined;
+    const raw = this.composedRaw(ch);
+    if (!raw) return undefined;
+    // A structure promised here comes before every draw (T667, § 4.1 point 9): its name, its building, shut until it is written.
+    const promised = this.structurePromiseAt(ch.cx, ch.cy);
+    const plan = promised ? this.promisedPlan(ch, raw, promised) : raw;
     await this.finishPlan(ch, plan, false, keep);
     if (plan.structures?.some((s) => s.complex !== undefined)) plan.structures = plan.structures.filter((s) => s.complex !== undefined);
+    if (promised) return promised.state === 'open' ? plan : this.promisedPeople(ch, plan, promised, keep);
     return this.peopleComposed(ch, this.nameComposed(ch, plan, keep), keep);
   }
 
@@ -3445,7 +3465,8 @@ export class Kernel {
   private async askComplex(ch: Chunk, plan: ChunkPlan, ask = true): Promise<void> {
     if (plan.structures?.some((s) => s.complex !== undefined || s.quarter !== undefined)) plan.structures = plan.structures.map((s) => readStructure({ ...s, complex: undefined, quarter: undefined }));
     if (this.mirror || this.config.complexes !== true) return;
-    if (!this.complexModule() || !this.complexFar(ch) || this.masterRegionOf(ch) || Kernel.asksGargantuan(plan)) return;
+    // A place a promise is bound to (T667) keeps the building said: never a complex.
+    if (!this.complexModule() || !this.complexFar(ch) || this.masterRegionOf(ch) || Kernel.asksGargantuan(plan) || plan.promise) return;
     const seed = this.config.seed;
     const drawn = complexDrawn(seed, ch.cx, ch.cy, Kernel.COMPLEX_CHANCE, Kernel.COMPLEX_BLOCKS);
     if (!drawn) return;
@@ -4278,7 +4299,8 @@ export class Kernel {
     const region = ch.cx === 0 && ch.cy === 0 ? undefined : regionAt(atlas, ch.cx, ch.cy);
     if (region && all.some((l) => l.id === region.environment)) return { environments: all.filter((l) => l.id === region.environment), region };
     // The master's regions do not take their environment away from the rest of the world (T375): nor the islands' (T441): only the Cartographer's regions are regional.
-    const regional = new Set(atlas.regions.filter((r) => !r.master && r.island === undefined).map((r) => r.environment));
+    // Nor a region reserved for a promise (T667): its environment is the one of its kind, not taken from the rest of the world.
+    const regional = new Set(atlas.regions.filter((r) => !r.master && r.island === undefined && r.promise === undefined).map((r) => r.environment));
     const free = all.filter((l) => !regional.has(l.id));
     return { environments: free.length ? free : all };
   }
@@ -4491,7 +4513,7 @@ export class Kernel {
   async drawGenesisNames(): Promise<void> {
     const atlas = this.atlasNow();
     const regions = atlas.regions.filter((r) => !r.master && r.island === undefined);
-    const regional = new Set(regions.map((r) => r.environment));
+    const regional = new Set(regions.filter((r) => r.promise === undefined).map((r) => r.environment));
     const every = Object.entries(this.content.layouts).map(([id, l]) => ({ id, name: l.name, description: l.description }));
     const free = every.filter((e) => !regional.has(e.id));
     const words = wordsOf(this.repo.working);
@@ -4558,7 +4580,7 @@ export class Kernel {
     }
     const atlas = this.atlasNow();
     const regions = atlas.regions.filter((r) => !r.master && r.island === undefined);
-    const regional = new Set(regions.map((r) => r.environment));
+    const regional = new Set(regions.filter((r) => r.promise === undefined).map((r) => r.environment));
     const free = Object.entries(this.content.layouts).filter(([id]) => !regional.has(id));
     const lands: Array<{ region?: string; name: string; description: string; environment?: string; settles: boolean; want: number }> = [
       ...regions.map((r) => {
@@ -4705,18 +4727,21 @@ export class Kernel {
    * What the library has and lacks now (T666, the state of `libraryDeficits`): the wanderers' places; every region of the Council and the commons
    * with their weights, their free names and nuclei and what they want of them; the roles the world uses and those with an interior; the
    * structures whole for the composer by role; the kinds of inhabitant and the items against the floors of their knobs; whether a session is due.
-   * The promises are L8's: none yet.
+   * The promises open (T667): first in the order.
    */
   libraryState(): LibraryState {
     const atlas = this.atlasNow();
-    const regions = atlas.regions.filter((r) => !r.master && r.island === undefined);
+    // A region reserved for the promise of a structure (T667) is one place, whole with its promise: no land of its own.
+    const structural = new Set(this.promises().filter((p) => p.kind === 'structure' && p.region).map((p) => p.region));
+    const regions = atlas.regions.filter((r) => !r.master && r.island === undefined && !structural.has(r.id));
     const d = this.distributions();
     const names = this.nameReserve().filter((n) => !n.at && n.kind === 'place');
     const world = this.worldTitle();
     const kinds = this.inhabitantKinds();
-    const reserve = (readPeople(this.files).reserve ?? []).filter((n) => !foreignNucleus(n, world, kinds));
+    // A nucleus written for a promise (T667) is its building's, not its land's.
+    const reserve = (readPeople(this.files).reserve ?? []).filter((n) => !foreignNucleus(n, world, kinds) && n.promise === undefined);
     const rolesOf = (w: { structures?: ReadonlyMap<string, number> } | undefined): Role[] => ROLES.filter((r) => (w?.structures?.get(r) ?? 0) > 0);
-    const regional = new Set(regions.map((r) => r.environment));
+    const regional = new Set(regions.filter((r) => r.promise === undefined).map((r) => r.environment));
     const free = Object.entries(this.content.layouts).filter(([id]) => !regional.has(id));
     const lands: LandState[] = regions.map((r) => {
       const dist = r.distribution ? d.byId.get(r.distribution) : undefined;
@@ -4743,7 +4768,7 @@ export class Kernel {
       items: this.content.items.size,
       itemsWanted: floorAt(ITEMS_FLOOR, c.packs),
       session: sessionDue(this.time, this.lastSessionAt, c.sessions),
-      promises: [],
+      promises: this.openPromises(),
     };
   }
 
@@ -4771,6 +4796,8 @@ export class Kernel {
    */
   async enrich(d: Deficit): Promise<boolean> {
     switch (d.genre) {
+      case 'promise':
+        return this.enrichPromise(d.target);
       case 'region':
         return this.enrichRegion(d.target);
       case 'distribution':
@@ -4806,6 +4833,8 @@ export class Kernel {
       ...people.people.map((p) => p.name),
       ...(people.reserve ?? []).flatMap((n) => n.members.map((m) => m.name)),
       ...this.nameReserve().map((n) => n.name),
+      // The promises (T667): a name said is the world's, whoever writes after.
+      ...this.promises().map((p) => p.name),
     ];
   }
 
@@ -4899,7 +4928,7 @@ export class Kernel {
     if (target !== COMMONS_TARGET && !region) return false;
     const d = this.distributions();
     if (region ? !!(region.distribution && d.byId.has(region.distribution)) : !!d.commons) return false;
-    const regional = new Set(regions.map((r) => r.environment));
+    const regional = new Set(regions.filter((r) => r.promise === undefined).map((r) => r.environment));
     const every = Object.entries(this.content.layouts).map(([id, l]) => ({ id, name: l.name, description: l.description, ...(readBiomes(l.biome) ? { biome: readBiomes(l.biome) } : {}) }));
     const free = every.filter((e) => !regional.has(e.id));
     const quarters = this.complexModule()?.quarters.filter((q) => q.band === undefined).map((q) => q.name) ?? [];
@@ -4974,7 +5003,7 @@ export class Kernel {
     const regions = atlas.regions.filter((r) => !r.master && r.island === undefined);
     const region = target === COMMONS_TARGET ? undefined : regions.find((r) => r.id === target);
     if (target !== COMMONS_TARGET && !region) return false;
-    const regional = new Set(regions.map((r) => r.environment));
+    const regional = new Set(regions.filter((r) => r.promise === undefined).map((r) => r.environment));
     const every = Object.entries(this.content.layouts).map(([id, l]) => ({ id, name: l.name, description: l.description }));
     const free = every.filter((e) => !regional.has(e.id));
     const words = wordsOf(this.repo.working);
@@ -5021,7 +5050,7 @@ export class Kernel {
    * (`drawNuclei`, one land), the checks of the reserve (`reserveErrors`) send back once what does not hold, and what holds is added to the
    * reserve, each nucleus a family: a card of the payer. Only with the Council; never for a world without kinds of inhabitant.
    */
-  private async enrichPeople(target: string, want: number, chi: string = COMUNE): Promise<boolean> {
+  private async enrichPeople(target: string, want: number, chi: string = COMUNE, promised?: { must: ReadonlyArray<{ name: string; line?: string }>; promise?: string; fits?: string }): Promise<boolean> {
     if (this.mirror || this.readOnly() !== undefined || this.councilAbsent(LIBRARY_PEOPLE_TASK, chi)) return false;
     const world = this.worldTitle();
     const kinds = [...this.modules.values()]
@@ -5034,7 +5063,7 @@ export class Kernel {
     const regions = atlas.regions.filter((r) => !r.master && r.island === undefined);
     const region = target === COMMONS_TARGET ? undefined : regions.find((r) => r.id === target);
     if (target !== COMMONS_TARGET && !region) return false;
-    const regional = new Set(regions.map((r) => r.environment));
+    const regional = new Set(regions.filter((r) => r.promise === undefined).map((r) => r.environment));
     const free = Object.entries(this.content.layouts).filter(([id]) => !regional.has(id));
     const land = region
       ? { name: region.name, description: region.description ?? '', environment: region.environment, settles: settles(this.content.layouts[region.environment]) }
@@ -5044,21 +5073,26 @@ export class Kernel {
     const fits = [...new Set<string>([...ROLES, ...Object.keys(this.content.layouts)])];
     const ctx = { world, kinds: new Map(kinds.map((k) => [k.id, k.species])), regions: new Set(regions.map((r) => r.id)), fits: new Set(fits), meta: (t: string) => metaBreak(t, words, lang) };
     const common = [...this.content.items.values()].map((d) => d.name);
-    const what = `gli individui di ${region ? `«${region.name}»` : 'le terre comuni'}`;
-    const goal = Math.max(1, Math.min(4, Math.round(want)));
+    const what = promised ? `${promised.must.map((m) => `«${m.name}»`).join(', ')}, come era stato detto` : `gli individui di ${region ? `«${region.name}»` : 'le terre comuni'}`;
+    const goal = promised ? 1 : Math.max(1, Math.min(4, Math.round(want)));
+    // The people promised (T667): their names are said already, not taken; the nucleus that has them all is theirs.
+    const must = promised?.must ?? [];
+    const hasAll = (n: Nucleus) => must.every((m) => n.members.some((x) => alikeNames(x.name, m.name)));
     const kept: Nucleus[] = [];
     let feedback = '';
     for (let attempt = 0; attempt < 2 && kept.length < goal; attempt++) {
-      const taken = [...this.writtenNames(), ...kept.flatMap((n) => n.members.map((m) => m.name))];
+      const taken = [...this.writtenNames(), ...kept.flatMap((n) => n.members.map((m) => m.name))].filter((t) => !must.some((m) => alikeNames(m.name, t)));
       let answer: unknown[];
       try {
-        answer = await drawNuclei(this.council, { land, kinds, fits, common, taken, want: goal - kept.length, ...(feedback ? { feedback } : {}) }, { task: LIBRARY_PEOPLE_TASK, chi });
+        answer = await drawNuclei(this.council, { land, kinds, fits, common, taken, want: goal - kept.length, ...(must.length ? { must } : {}), ...(feedback ? { feedback } : {}) }, { task: LIBRARY_PEOPLE_TASK, chi });
       } catch (e) {
         this.council.say('narrator', 'errore', `${what}: ${(e as Error).message}`, undefined, LIBRARY_PEOPLE_TASK);
         this.noteShortfall({ request: what, who: chi, agent: 'narrator', task: LIBRARY_PEOPLE_TASK, outcome: 'error', reason: (e as Error).message });
         break;
       }
-      const { kept: held, errors } = reserveErrors(answer.map((n) => (n && typeof n === 'object' && region ? { ...(n as object), region: region.id } : n)), { ...ctx, taken });
+      const { kept: read, errors } = reserveErrors(answer.map((n) => (n && typeof n === 'object' && region ? { ...(n as object), region: region.id } : n)), { ...ctx, taken });
+      const held = must.length ? read.filter(hasAll).map((n) => ({ ...n, ...(promised?.promise ? { promise: promised.promise } : {}), ...(promised?.fits ? { fits: promised.fits } : {}) })) : read;
+      if (must.length && !held.length) errors.push(`un nucleo deve avere ${must.map((m) => `«${m.name}»`).join(' e ')}, con questi nomi`);
       kept.push(...held.slice(0, goal - kept.length));
       if (!errors.length && held.length) break;
       feedback = errors.length ? errors.slice(0, 8).join('; ') : 'nessun nucleo';
@@ -5173,6 +5207,479 @@ export class Kernel {
     }
     this.noteShortfall({ request: what, who: chi, agent: 'cartographer', task: LIBRARY_STRUCTURE_TASK, outcome: 'invalid', reason: feedback });
     return false;
+  }
+
+  // --- The promises (T667, ADR-0351; docs/design/mondo-dalla-libreria.md § 7) -----------------------------------------------------------
+
+  /** The register of the promises (T667): `world/promises.json`, read without trusting it, once for every set of files. */
+  promises(): PromiseEntry[] {
+    if (this.promisesRead?.files !== this.files) this.promisesRead = { files: this.files, read: readPromises(this.files) };
+    return this.promisesRead.read;
+  }
+  private promisesRead?: { files: FileMap; read: PromiseEntry[] };
+
+  /** The register written by the kernel: in the universe with the world's other files (never to the clients, rule 8f). */
+  private writePromisesFile(list: readonly PromiseEntry[]): void {
+    const text = writePromises(list);
+    this.repo.write(PROMISES_FILE, text);
+    this.files = { ...this.files, [PROMISES_FILE]: text };
+  }
+
+  /** A promise changed in the register (its state, its binding). */
+  private updatePromise(id: string, change: Partial<PromiseEntry>): PromiseEntry | undefined {
+    let out: PromiseEntry | undefined;
+    const list = this.promises().map((p) => (p.id === id ? (out = { ...p, ...change }) : p));
+    if (out) this.writePromisesFile(list);
+    return out;
+  }
+
+  /** The names the world's files know (T667, `worldNames`), once for every set of files. */
+  private filesNames(): KnownNames {
+    if (this.namesKnown?.files !== this.files) {
+      const w = worldNames(this.files);
+      this.namesKnown = { files: this.files, known: knownNames(w.names, w.texts) };
+    }
+    return this.namesKnown.known;
+  }
+  private namesKnown?: { files: FileMap; known: KnownNames };
+
+  /** The names of what the world has as a thing, now: its regions, the places loaded, its people, its modules and items, its planets (T667). */
+  private thingsNamed(): string[] {
+    const people = readPeople(this.files);
+    return [
+      ...this.atlasNow().regions.map((r) => r.name),
+      ...[...this.chunks.values()].map((c) => c.place?.name ?? '').filter(Boolean),
+      ...people.people.map((p) => p.name),
+      ...(people.reserve ?? []).flatMap((n) => n.members.map((m) => m.name)),
+      ...[...this.modules.values()].map((m) => m.manifest.name),
+      ...[...this.content.items.values()].map((d) => d.name),
+      ...(this.config.nature.planets ?? []).map((p) => p.name ?? '').filter(Boolean),
+      ...this.ecs.query('identity').map((e) => String(this.ecs.get(e, 'identity')?.name ?? '')),
+      // The places planned and not loaded, as the graph of the world has them.
+      ...graphNames(this.files),
+    ];
+  }
+
+  /** The names the world knows now (T667): its files', the places loaded, the people in the world, the wanderers. */
+  knownNow(): KnownNames {
+    const base = this.filesNames();
+    const more = knownNames([...[...this.chunks.values()].map((c) => c.place?.name ?? ''), ...this.ecs.query('identity').map((e) => String(this.ecs.get(e, 'identity')?.name ?? '')), ...[...this.wanderersById.values()].map((w) => w.name)]);
+    return { words: new Set([...base.words, ...more.words]), wholes: [...base.wholes, ...more.wholes] };
+  }
+
+  /**
+   * The frame of the names for a text that affirms facts (T667, § 7.2; `Council.naming`): what the world knows, the notable places it has not
+   * placed yet, whether the hour of the new promises is full (then only those may be said), where the declarations go. None on a mirror (its
+   * server declares) nor in a universe that is read only (nothing would be kept).
+   */
+  namingFrame(_task: string, _chi: string, _data: unknown): NamingFrame | undefined {
+    if (this.mirror || this.readOnly() !== undefined) return undefined;
+    const notable = this.notablePlaces();
+    return {
+      known: this.knownNow(),
+      notable,
+      over: promisesInHour(this.promises(), this.time) >= PROMISES_PER_HOUR,
+      listed: notable.map((n) => n.name),
+      environments: new Set(Object.keys(this.content.layouts)),
+      declare: (names, ctx) => {
+        this.promising = this.promising.then(() => this.declarePromises(names, ctx)).catch(() => []);
+      },
+    };
+  }
+  /** The declarations in order, one after the other (the register is written by one at a time). */
+  private promising: Promise<unknown> = Promise.resolve();
+
+  /** When the promises declared so far are registered and bound (for the tests and the console). */
+  promisesSettled(): Promise<unknown> {
+    return this.promising;
+  }
+
+  /**
+   * The notable places the world has not placed yet (§ 7.2, «si narra dalla libreria»), nearest to the wanderers first: the promises open (they
+   * exist, nobody reached them), then the names of the reserve not given yet (a place, a complex, a shop) with their lines, of the regions
+   * nearest first.
+   */
+  private notablePlaces(): Notable[] {
+    const here = this.wandererCells()[0] ?? [0, 0];
+    const cheb = (at: readonly [number, number]) => Math.max(Math.abs(at[0] - here[0]), Math.abs(at[1] - here[1]));
+    const open = this.promises()
+      .filter((p) => p.state === 'open' && p.kind !== 'person')
+      .sort((a, b) => (a.at ? cheb(a.at) : Infinity) - (b.at ? cheb(b.at) : Infinity) || (a.id < b.id ? -1 : 1));
+    const out: Notable[] = open.slice(0, 4).map((p) => ({ name: p.name, ...(p.line ? { line: p.line } : {}), promised: true }));
+    const atlas = this.atlasNow();
+    const far = (region?: string) => {
+      const r = region ? atlas.regions.find((x) => x.id === region) : undefined;
+      return r ? Math.max(0, cheb(r.center) - r.radius) : 1;
+    };
+    const free = this.nameReserve()
+      .filter((n) => !n.at && (n.kind === 'place' || n.kind === 'complex' || n.kind === 'shop') && !out.some((o) => alikeNames(o.name, n.name)))
+      .sort((a, b) => far(a.region) - far(b.region) || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+    for (const n of free) {
+      if (out.length >= NOTABLE_MAX) break;
+      out.push({ name: n.name, ...(n.description ? { line: n.description } : {}) });
+    }
+    return out;
+  }
+
+  /** The place a wanderer stands on (their id), else the first wanderer's, else the start. */
+  private cellOf(chi: string): [number, number] {
+    const S = this.config.chunkSize;
+    if (this.wanderersById.has(chi)) {
+      const pc = this.as(chi, () => this.wandererCarpet());
+      return [Math.floor(pc.x / S), Math.floor(pc.y / S)];
+    }
+    return this.wandererCells()[0] ?? [0, 0];
+  }
+
+  /**
+   * What a text declared (T667, § 7.2-7.3): each name the world does not have as a thing becomes a promise of the register, bound at once
+   * (`bindPromise`); a name of the reserve that was said is bound in its region and given there; a name the world has, or one promised already,
+   * is nothing new. Past the hour of the new promises nothing new is registered. The register and the atlas are written and committed by the
+   * kernel. The places before the structures, the structures before the people (a person said to be in a place said with them).
+   */
+  async declarePromises(names: readonly Declared[], ctx: { task: string; chi: string; by?: string; data?: unknown }): Promise<PromiseEntry[]> {
+    if (this.mirror || this.readOnly() !== undefined || !names.length) return [];
+    const order = ['place', 'structure', 'person'];
+    const made: PromiseEntry[] = [];
+    const things = this.thingsNamed();
+    const from = this.cellOf(ctx.chi);
+    for (const d of [...names].sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind))) {
+      const list = this.promises();
+      if (list.some((p) => alikeNames(p.name, d.name))) continue;
+      const reserved = this.nameReserve().find((n) => !n.at && alikeNames(n.name, d.name));
+      if (!reserved && things.some((t) => alikeNames(t, d.name))) continue;
+      if (!reserved && promisesInHour(list, this.time) >= PROMISES_PER_HOUR) continue;
+      const entry: PromiseEntry = {
+        id: nextPromiseId(list),
+        name: d.name,
+        kind: d.kind,
+        ...(d.line ? { line: d.line } : {}),
+        ...(d.kind === 'structure' ? { role: d.role ?? biblePlaceRole(d.name) ?? 'dwelling' } : {}),
+        ...(d.environment ? { environment: d.environment } : {}),
+        by: ctx.by ?? 'narrator',
+        ...(ctx.chi !== COMUNE && this.wanderersById.has(ctx.chi) ? { to: ctx.chi } : {}),
+        from,
+        state: 'open',
+        time: this.time,
+        day: this.day(),
+      };
+      const bound = await this.bindPromise(entry, d, reserved);
+      // A name of the reserve said is given where the promise went, and never again.
+      if (reserved && bound.at) this.keepNames([{ name: reserved.name, at: bound.at.join(',') }]);
+      this.writePromisesFile([...this.promises(), bound]);
+      made.push(bound);
+      this.council.say('kernel', 'info', `promessa: «${bound.name}» (${bound.kind}${bound.at ? `, al luogo ${bound.at.join(',')}${bound.unseen ? ', in un edificio mai visto' : ''}` : ''}), detta da ${bound.by}`, undefined, ctx.task);
+    }
+    if (made.length) this.repo.commit(`promesse: ${made.map((p) => `«${p.name}»`).join(', ')}`, 'kernel');
+    return made;
+  }
+
+  /**
+   * A promise bound (T667, § 7.3): a person to the promise or the land they were said to be in (else the land where it was said), written with
+   * it; a place to the free land the way it was said (else a way of the seed), with a region of its own reserved on the atlas, of radius 1 and
+   * the environment of its kind; a structure said to be near to the building of a composed place nobody entered (the unseen), else to a free
+   * place of the region or the place promised it was said to be in, else to free land with a region of one place reserved for it; a name of
+   * the reserve said, to a free place of its region, the name given there.
+   */
+  private async bindPromise(entry: PromiseEntry, d: Declared, reserved?: NameEntry): Promise<PromiseEntry> {
+    const atlas = readAtlas(this.files);
+    const explored = await this.seenPlaces();
+    const held = new Set(this.promises().filter((p) => p.at).map((p) => p.at!.join(',')));
+    const here = entry.from ?? [0, 0];
+    const regions = atlas.regions.filter((r) => !r.master && r.island === undefined);
+    const inPromise = d.in ? this.promises().find((p) => alikeNames(p.name, d.in!)) : undefined;
+    const inRegion = d.in ? regions.find((r) => alikeNames(r.name, d.in!)) : reserved?.region ? regions.find((r) => r.id === reserved.region) : undefined;
+    const environments = Object.entries(this.content.layouts).map(([id, l]) => ({ id, name: l.name, settles: settles(l) }));
+    const out: PromiseEntry = { ...entry };
+    const reserve = (radius: number, kind: 'place' | 'structure') => {
+      const center = freeLand({ atlas, from: inRegion ? inRegion.center : here, direction: d.direction, seed: this.config.seed, name: entry.name, radius, explored, ...(inRegion ? { distance: inRegion.radius + radius + 2 } : {}) });
+      const environment = promiseEnvironment({ ...entry, kind }, environments, this.config.seed);
+      if (!environment) return;
+      let id = `promise-${entry.id}`;
+      while (atlas.regions.some((r) => r.id === id)) id += '-n';
+      atlas.regions.push({ id, name: entry.name, description: entry.line ?? '', environment, center, radius, promise: entry.id });
+      Object.assign(out, { at: center, region: id, environment });
+      this.writePromiseAtlas(atlas);
+    };
+    if (entry.kind === 'person') {
+      if (inPromise && inPromise.kind !== 'person') Object.assign(out, { in: inPromise.id, ...(inPromise.at ? { at: inPromise.at } : {}), ...(inPromise.region ? { land: inPromise.region } : {}) });
+      else {
+        const land = inRegion ?? regionAt(atlas, here[0], here[1]);
+        if (land && !land.master && land.island === undefined) out.land = land.id;
+      }
+      return out;
+    }
+    // A name of the reserve said: in its region, the name given there and never again.
+    if (reserved?.region && inRegion) {
+      const at = freeInRegion(inRegion.center, inRegion.radius, explored, held);
+      if (at) {
+        out.at = at;
+        out.land = inRegion.id;
+        this.keepNames([{ name: reserved.name, at: at.join(',') }]);
+        return out;
+      }
+    }
+    if (entry.kind === 'place') {
+      reserve(1, 'place');
+      return out;
+    }
+    // A structure said to be near: inside a composed place, the building of its largest lot nobody entered (the way B).
+    if (d.near) {
+      const host = this.unseenHostNear(here);
+      if (host) {
+        Object.assign(out, { at: [host.cx, host.cy] as [number, number], unseen: true as const });
+        await this.shutHost(host, entry.id);
+        return out;
+      }
+    }
+    const within = inPromise?.kind === 'place' && inPromise.region ? atlas.regions.find((r) => r.id === inPromise.region) : inRegion;
+    const at = within ? freeInRegion(within.center, within.radius, explored, held) : undefined;
+    if (at && within) {
+      Object.assign(out, { at, land: within.id, ...(inPromise ? { in: inPromise.id } : {}) });
+      return out;
+    }
+    reserve(0, 'structure');
+    return out;
+  }
+
+  /** The atlas written by the kernel (a region reserved for a promise, T667): in the universe with the world's other files. */
+  private writePromiseAtlas(atlas: Atlas): void {
+    const text = writeAtlas(atlas);
+    this.repo.write(ATLAS_FILE, text);
+    this.files = { ...this.files, [ATLAS_FILE]: text };
+  }
+
+  /**
+   * The composed place near `here` whose building nobody entered (T667, the way B): loaded, within `UNSEEN_NEAR` places, a single structure on
+   * its largest lot whose door was never opened (`unseenHost`), not a region of the master nor one reserved for a promise; the nearest first.
+   */
+  private unseenHostNear(here: readonly [number, number]): Chunk | undefined {
+    const atlas = this.atlasNow();
+    const cheb = (c: Chunk) => Math.max(Math.abs(c.cx - here[0]), Math.abs(c.cy - here[1]));
+    return [...this.chunks.values()]
+      .filter((c) => {
+        if (c.stage !== 'planned' || !c.plan || cheb(c) > UNSEEN_NEAR) return false;
+        const region = regionAt(atlas, c.cx, c.cy);
+        if (region?.master || region?.promise) return false;
+        const largest = largestLot(c.lots);
+        if (largest === undefined || !unseenHost(c.plan, c.cx, c.cy)) return false;
+        return !this.savedForms.get(`${c.key}#s${largest}`)?.length;
+      })
+      .sort((a, b) => cheb(a) - cheb(b) || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0))[0];
+  }
+
+  /** A building that takes a promise (T667, the way B): its plan marked, saved, and its door barred now, until the promise is written. */
+  private async shutHost(ch: Chunk, id: string): Promise<void> {
+    if (!ch.plan) return;
+    ch.plan.promise = { id, shut: true };
+    await this.chunkStore.save(this.recordKey(ch), { plan: ch.plan });
+    const largest = largestLot(ch.lots);
+    for (const e of this.ecs.query('structure', 'origin')) if (this.ecs.get(e, 'origin').key === `${ch.key}#s${largest}`) this.ecs.get(e, 'structure').shut = id;
+  }
+
+  /** The structure promised on a place (T667): bound there on free land or in a region, not a building inside a composed place. */
+  private structurePromiseAt(cx: number, cy: number): PromiseEntry | undefined {
+    return this.promises().find((p) => p.kind === 'structure' && !p.unseen && p.at?.[0] === cx && p.at?.[1] === cy);
+  }
+
+  /**
+   * The plan of a place a structure was promised on (T667, § 4.1 point 9 and § 7.4): the promise before every draw. Its largest lot wears a
+   * structure of the library of the promise's role that the lot holds (by the seed of the place), or none (a common house); the place takes the
+   * promise's name. Not written yet, it is the shell: the building shut, its door barred, nobody inside. Written, the building open, and its
+   * people come in (`promisedPeople`).
+   */
+  private promisedPlan(ch: Chunk, plan: ChunkPlan, p: PromiseEntry): ChunkPlan {
+    const role = p.role ?? 'dwelling';
+    const held = this.laidFor(ch, plan.layout).structures.filter((s) => s.role === role).sort((a, b) => (a.concept < b.concept ? -1 : a.concept > b.concept ? 1 : 0));
+    const pick = held.length ? held[hash32(this.config.seed, ch.cx, ch.cy, PROMISE_SALTS.structure) % held.length] : undefined;
+    const { unnamed: _, ...rest } = plan;
+    return {
+      ...rest,
+      place: { name: p.name.slice(0, 60), description: (p.line ?? plan.place.description).slice(0, 300) },
+      structures: pick ? [{ concept: pick.concept, size: pick.size, ...(pick.cellar ? { cellar: true } : {}) }] : [],
+      promise: { id: p.id, ...(p.state === 'open' ? { shut: true as const } : {}) },
+    };
+  }
+
+  /**
+   * The people of a promise written (T667): the nucleus of the reserve written for it (`Nucleus.promise`), inside its building, once; with
+   * `keep` they leave the reserve for the registry with their origins. Nobody if the reserve has none for it.
+   */
+  private promisedPeople(ch: Pick<Chunk, 'key'>, plan: ChunkPlan, p: PromiseEntry, keep: boolean, where: 'inside' | 'outside' = 'inside'): ChunkPlan {
+    if (this.mirror) return plan;
+    const people = readPeople(this.files);
+    const index = (people.reserve ?? []).findIndex((n) => n.promise === p.id && !foreignNucleus(n, this.worldTitle(), this.inhabitantKinds()));
+    if (index < 0) return plan;
+    const nucleus = people.reserve![index];
+    const objects = [...plan.objects];
+    const origins = nucleus.members.map((m) => {
+      objects.push({ module: m.kind, where, individual: m.name });
+      return `${ch.key}#o${objects.length - 1}`;
+    });
+    const next: ChunkPlan = { ...plan, objects };
+    if (!keep) return next;
+    this.writePeople(settleNucleus(people, index, origins, plan.place.name, (k) => this.npc.speciesOf(k)));
+    this.peopleHeld.set(next, { nucleus, origins });
+    this.council.say('kernel', 'info', `luogo ${ch.key}: ${nucleus.members.map((m) => m.name).join(', ')}, come era stato detto («${p.name}»)`, 'narrator', 'npc.individuate');
+    return next;
+  }
+
+  /**
+   * A place whose promise has been written since it was laid shut (T667, § 7.4): the building opens and its people come in, the outside as it
+   * was (its structures, its seed, its things are not touched). Saved; the promise kept. The same plan where there is nothing to open.
+   */
+  private async openShell(ch: Chunk, plan: ChunkPlan): Promise<ChunkPlan> {
+    const mark = readPlanPromise(plan.promise);
+    if (this.mirror || !mark?.shut) return plan;
+    const p = this.promises().find((x) => x.id === mark.id);
+    if (!p || p.state === 'open') return plan;
+    // A building someone walked into (one whose door was open in its model) keeps its inside as it was seen: its people come from outside.
+    const entered = (readSeen(plan.seenParts).entered ?? []).includes(0);
+    const next = this.promisedPeople(ch, { ...plan, promise: { id: p.id } }, p, true, entered ? 'outside' : 'inside');
+    await this.chunkStore.save(this.recordKey(ch), { plan: next });
+    this.council.say('kernel', 'info', `luogo ${ch.key}: «${p.name}» si apre, l'esterno com'era`, 'cartographer', 'chunk.plan');
+    return next;
+  }
+
+  /** A place laid out with its promise open and written (T667): the promise is kept. */
+  private keepPromise(plan: ChunkPlan): void {
+    const mark = readPlanPromise(plan.promise);
+    if (this.mirror || !mark || mark.shut) return;
+    const p = this.promises().find((x) => x.id === mark.id);
+    if (p?.state !== 'written') return;
+    // Its people with it: they are there now.
+    for (const x of this.promises()) if (x.id === p.id || (x.in === p.id && x.state === 'written')) this.updatePromise(x.id, { state: 'kept' });
+  }
+
+  /** Whether a promise may be written now (T667): the Council there for what it needs; a structure of a role the library lacks, the Sculptor too. */
+  promiseAskable(id: string): boolean {
+    const p = this.promises().find((x) => x.id === id);
+    if (!p || p.state !== 'open' || this.mirror || this.readOnly() !== undefined) return false;
+    if (this.councilAbsent(LIBRARY_PEOPLE_TASK, COMUNE) || this.councilAbsent(LIBRARY_REGION_TASK, COMUNE)) return false;
+    if (p.kind === 'structure' && !p.unseen && !this.reusable().some((r) => r.role === (p.role ?? 'dwelling') && this.wholeStructure(r))) return this.structureAskable();
+    return true;
+  }
+
+  /** The promises the enrichment writes first (T667): open, of a place, of a structure, of a person on their own (one in a building comes with it). */
+  private openPromises(): Array<{ id: string; at?: [number, number] }> {
+    return this.promises()
+      .filter((p) => p.state === 'open' && !(p.kind === 'person' && p.in))
+      .map((p) => ({ id: p.id, ...(p.at ? { at: p.at } : {}) }));
+  }
+
+  /**
+   * A promise written (T667, § 7.3: «l'arricchimento la scrive per prima»): a place, its region's weights and names; a structure, the interior
+   * of its role if the world has furniture and none, a structure of its role if the library has none whole (the Cartographer and the Sculptor),
+   * and the people said to be in it (a nucleus of the reserve with their very names, marked for it); a person alone, a nucleus of their land
+   * with their name. Then written, committed; a building laid shut opens at once (its door), its people at its next load. False: it waits.
+   */
+  private async enrichPromise(id: string, chi: string = COMUNE): Promise<boolean> {
+    const p = this.promises().find((x) => x.id === id);
+    if (!p || p.state !== 'open' || this.mirror || this.readOnly() !== undefined) return false;
+    const inside = this.promises().filter((x) => x.kind === 'person' && x.in === p.id && x.state === 'open');
+    if (p.kind === 'place') {
+      const region = this.atlasNow().regions.find((r) => r.id === p.region);
+      if (!region) return false;
+      const weighed = !!(region.distribution && this.distributions().byId.has(region.distribution));
+      if (!weighed && !(await this.enrichWeights(region.id, chi))) return false;
+      if (!this.nameReserve().some((n) => n.region === region.id) && !(await this.enrichNames(region.id, chi))) return false;
+      if (inside.length && !(await this.enrichPeople(region.id, 1, chi, { must: inside }))) return false;
+    } else if (p.kind === 'structure') {
+      const role = p.role ?? 'dwelling';
+      if (INTERIOR_ROLES.includes(role) && this.forms.furniture().length && !readRoleInteriors(this.files).has(role)) await this.enrichInteriors(role, chi);
+      // A building of the unseen is there already: only its inside is written.
+      if (!p.unseen && !this.reusable().some((r) => r.role === role && this.wholeStructure(r)) && !(await this.enrichStructure(role, chi))) return false;
+      if (inside.length && !(await this.enrichPeople(p.land ?? COMMONS_TARGET, 1, chi, { must: inside, promise: p.id, fits: role }))) return false;
+    } else if (!(await this.enrichPeople(p.land ?? COMMONS_TARGET, 1, chi, { must: [p] }))) return false;
+    for (const x of [p, ...inside]) this.updatePromise(x.id, { state: 'written' });
+    // A building laid shut, loaded now: its door opens (its people come at its next load, with its plan).
+    const ch = p.at ? this.chunks.get(this.chunkKey(p.at[0], p.at[1])) : undefined;
+    if (ch?.plan && readPlanPromise(ch.plan.promise)?.id === p.id) {
+      const opened = await this.openShell(ch, ch.plan);
+      ch.plan = opened;
+      for (const e of this.ecs.query('structure')) if (this.ecs.get(e, 'structure').shut === p.id) delete this.ecs.get(e, 'structure').shut;
+    }
+    const c = this.repo.commit(`promessa scritta: «${p.name}»`, 'kernel');
+    this.council.say('kernel', 'approva', `promessa scritta: «${p.name}»${inside.length ? `, con ${inside.map((x) => x.name).join(', ')}` : ''}${c ? ` (commit ${c.id})` : ''}`, undefined, 'library.promise');
+    return true;
+  }
+
+  /**
+   * The promises of the bible (T667, § 3.3 and § 7: the Genesis leaves some in every world): the places it names that the world has in no form
+   * (no region, no name of the reserve), bound to free land around the start; the people it names that no individual is, promised without a
+   * place. A building by the first word of its name (`biblePlaceRole`). Never past the hour: the Genesis wrote them.
+   */
+  async biblePromises(): Promise<PromiseEntry[]> {
+    const bible = readBible(this.files);
+    if (!bible || this.mirror || this.readOnly() !== undefined) return [];
+    const head = (line: unknown) => String(line ?? '').split(' — ')[0].trim();
+    const kinds = [...this.modules.values()].filter((m) => !!m.manifest.persona).map((m) => m.manifest.name);
+    const reserve = this.nameReserve().map((n) => n.name);
+    const has = (name: string) => [...this.thingsNamed(), ...reserve].some((t) => alikeNames(t, name) || ` ${normalName(t)} `.includes(` ${normalName(name)} `));
+    const out: Declared[] = [];
+    for (const line of Array.isArray(bible.places) ? bible.places : []) {
+      const name = head(line);
+      if (!name || name.length > 60 || has(name)) continue;
+      const role = biblePlaceRole(name);
+      out.push({ name, kind: role ? 'structure' : 'place', line: String(line).split(' — ').slice(1).join(' — ').slice(0, 200) || undefined, ...(role ? { role } : {}) } as Declared);
+    }
+    for (const line of Array.isArray(bible.characters) ? bible.characters : []) {
+      const name = head(line);
+      // A line of the bible that is a kind of the cast (the Genesis appends them) is no person.
+      if (!name || name.length > 60 || has(name) || kinds.some((k) => alikeNames(k, name) || normalName(k).includes(normalName(name)))) continue;
+      out.push({ name, kind: 'person', ...(String(line).includes(' — ') ? { line: String(line).split(' — ').slice(1).join(' — ').slice(0, 200) } : {}) } as Declared);
+    }
+    const made: PromiseEntry[] = [];
+    for (const d of out) {
+      const list = this.promises();
+      if (list.some((p) => alikeNames(p.name, d.name))) continue;
+      const entry: PromiseEntry = { id: nextPromiseId(list), name: d.name, kind: d.kind, ...(d.line ? { line: d.line } : {}), ...(d.role ? { role: d.role } : {}), by: 'bible', from: [0, 0], state: 'open', time: this.time, day: this.day() };
+      const bound = await this.bindPromise(entry, d);
+      this.writePromisesFile([...this.promises(), bound]);
+      made.push(bound);
+    }
+    if (made.length) this.council.say('kernel', 'info', `promesse della bibbia: ${made.map((p) => `«${p.name}»`).join(', ')}`, undefined, 'genesis.bible');
+    return made;
+  }
+
+  /**
+   * What the wanderers see of the places (T667, the way B): the buildings they walk into, the individuals near them (within the reach of the
+   * individuation), marked once in the plans of their places. Twice a second of the world at most.
+   */
+  private noteSeen(walkers: readonly Walker[]): void {
+    if (this.mirror || !walkers.length || this.time - this.seenAt < 0.5) return;
+    this.seenAt = this.time;
+    const S = this.config.chunkSize;
+    for (const w of walkers) {
+      const ch = this.chunkAt(w.x, w.y);
+      if (!ch?.plan) continue;
+      const tile = (Math.floor(w.y) - ch.cy * S) * S + (Math.floor(w.x) - ch.cx * S);
+      const lot = ch.lots.findIndex((b) => b.floor.includes(tile));
+      if (lot >= 0) this.markSeen(ch, 'entered', structureSlot(ch.lots, lot));
+    }
+    for (const id of this.ecs.query('identity', 'pos', 'origin')) {
+      const p = this.ecs.get(id, 'pos');
+      if (!walkers.some((w) => Math.hypot(w.x - p.x, w.y - p.y) < 9)) continue;
+      const key = String(this.ecs.get(id, 'origin').key).split('#')[0];
+      const ch = this.chunks.get(key);
+      const name = this.ecs.get(id, 'identity')?.name;
+      if (ch && typeof name === 'string') this.markSeen(ch, 'met', name);
+    }
+  }
+  private seenAt = -Infinity;
+
+  /** A part of a place a wanderer has seen (T667): marked in its plan once, and the plan saved. */
+  private markSeen(ch: Chunk, part: keyof SeenParts, value: number | string): void {
+    if (this.mirror || !ch.plan || ch.stage !== 'planned' || this.readOnly() !== undefined) return;
+    const next = withSeen(ch.plan.seenParts, part, value);
+    if (!next) return;
+    ch.plan.seenParts = next;
+    void this.chunkStore.save(this.recordKey(ch), { plan: ch.plan }).catch(() => undefined);
+  }
+
+  /** What a wanderer has seen of a place (T667): its plan's marks, read without trusting them. */
+  seenOf(cx: number, cy: number): SeenParts {
+    return readSeen(this.chunks.get(this.chunkKey(cx, cy))?.plan?.seenParts);
   }
 
   /**
@@ -5875,10 +6382,13 @@ export class Kernel {
     const lots: ChunkLot[] = [];
     const order = this.structureLots(ch, plan).map((b, i) => ({ b, i, area: (b.x1 - b.x0 + 1) * (b.y1 - b.y0 + 1) })).sort((a, b) => b.area - a.area || a.i - b.i);
     const edited = (c: number) => !!plan.edits && Object.hasOwn(plan.edits, String(c));
-    for (const { b, i } of order) {
+    // The shell of a promise (T667): the building of the largest lot stands shut, its door barred, until the promise is written.
+    const shell = readPlanPromise(plan.promise);
+    for (const [n, { b, i }] of order.entries()) {
       const w = b.x1 - b.x0 + 1, h = b.y1 - b.y0 + 1;
       const classe = Math.max(w, h) >= 5 ? 'structure' : 'building';
       const req = wanted.shift();
+      const shut = n === 0 && shell?.shut ? shell.id : undefined;
       // A world whose common houses are not the seed's cottages has its own (ADR-0134), one per class of lot, however many lots.
       const house = req ? undefined : this.terrain?.manifest.commonHouse;
       for (const c of [...b.walls, ...b.floor, ...b.doors]) {
@@ -5913,7 +6423,7 @@ export class Kernel {
         x: ch.cx * S + (b.x0 + b.x1 + 1) / 2,
         y: ch.cy * S + (b.y0 + b.y1 + 1) / 2,
         form,
-        structure: { concept: req?.concept ?? house ?? (classe === 'structure' ? 'una casa' : 'una casetta'), class: classe, ...(req?.size ? { size: req.size } : {}), ...(own ? { model: own } : {}), ...(req?.role ? { role: req.role } : {}), ...(req?.unique ? { unique: true } : {}), ...(req?.cellar && hasCellar(classe, req.size) ? { cellar: cellarFor(req.size) } : {}), ...(req?.seed !== undefined ? { seed: req.seed } : {}) },
+        structure: { concept: req?.concept ?? house ?? (classe === 'structure' ? 'una casa' : 'una casetta'), class: classe, ...(req?.size ? { size: req.size } : {}), ...(own ? { model: own } : {}), ...(req?.role ? { role: req.role } : {}), ...(req?.unique ? { unique: true } : {}), ...(req?.cellar && hasCellar(classe, req.size) ? { cellar: cellarFor(req.size) } : {}), ...(req?.seed !== undefined ? { seed: req.seed } : {}), ...(shut ? { shut } : {}) },
       });
     }
     return { tiles: tiles.join(''), lots };
@@ -9956,6 +10466,9 @@ export class Kernel {
     if (!box.filled) {
       box.filled = true;
       const origin = this.ecs.get(id, 'origin')?.key ?? `e${id}`;
+      // Opened (T667): what it holds is seen, and never changes for a promise.
+      const place = this.chunks.get(String(origin).split('#')[0]);
+      if (place) this.markSeen(place, 'opened', origin);
       const rng = new Rng(hash32(this.config.seed, hashStr(origin), 7));
       for (const l of this.content.roll(box.loot, rng, [...this.wanted])) addItem(box.inv, l.item, l.count, this.itemSpec(l.item));
     }
@@ -12377,6 +12890,8 @@ export class Kernel {
     if (this.ecs.has(id, 'container')) out.push({ id: 'apri', label: this.ecs.has(id, 'wreck') ? 'Fruga' : 'Apri', enabled: true });
     // What its model can do: rules on its voxels (a door that opens, a lid that lifts). Not a wreck's (T444): its sails are gone with it.
     if (!this.ecs.has(id, 'wreck')) for (const a of this.modelActions(id)) out.push({ id: `modello:${a.name}`, label: a.label, enabled: true });
+    // The shell of a promise (T667): its door is barred, and the menu says it, without a way to open it.
+    if (this.ecs.get(id, 'structure')?.shut) out.push({ id: 'sbarrata', label: 'La porta è sbarrata', enabled: false });
     const pickupItem = this.ecs.get(id, 'pickup')?.item;
     for (const a of [...(m?.actions ?? []), ...(pickupItem ? (this.content.get(pickupItem)?.actions ?? []) : [])]) {
       const ok = !a.requires || has(a.requires);
@@ -17665,6 +18180,9 @@ export class Kernel {
       // The interiors by role (T663, ADR-0347): the Scenografo, once a role of a building the world uses, over the furniture it has now.
       onProgress?.('Lo Scenografo arreda gli edifici di ogni ruolo');
       await this.designRoleInteriors(undefined, COMUNE);
+      // The promises of the bible (T667, ADR-0351): what it names and the world has in no form, bound to free land; the enrichment writes them first.
+      onProgress?.('Il Cartografo lega le promesse della bibbia');
+      await this.biblePromises();
       const path = 'modules/core.player/manifest.json';
       const man = JSON.parse(this.repo.working[path]);
       man.appearance = { glyph: '@', color: '#ffffff', look: plan.wandererPrompt };

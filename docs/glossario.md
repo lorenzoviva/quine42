@@ -127,9 +127,41 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 
 ### Mancanze della libreria
 - **Inglese**: `deficits`, `Deficit`, `libraryDeficits`, `orderDeficits`, `LIBRARY_GENRES`, `LibraryState`, `LandState`
-- **Definizione**: ciò che la libreria non ha per le sue proporzioni, contato da una funzione pura su ciò che il kernel misura: i pesi che una terra non ha, i nomi e i nuclei che stanno per finire, i ruoli senza interno o senza struttura, le regioni che un viandante sta per raggiungere senza che ce ne sia una, i tipi d'abitante e gli oggetti sotto la soglia della loro manopola, la sessione dovuta, e (dal passo L8) le promesse. In ordine: le promesse, poi il più vicino a un viandante, poi il resto, fra pari ciò che manca di più (T666, ADR-0350).
+- **Definizione**: ciò che la libreria non ha per le sue proporzioni, contato da una funzione pura su ciò che il kernel misura: i pesi che una terra non ha, i nomi e i nuclei che stanno per finire, i ruoli senza interno o senza struttura, le regioni che un viandante sta per raggiungere senza che ce ne sia una, i tipi d'abitante e gli oggetti sotto la soglia della loro manopola, la sessione dovuta, e le promesse aperte (T667, ADR-0351). In ordine: le promesse, poi il più vicino a un viandante, poi il resto, fra pari ciò che manca di più (T666, ADR-0350).
 - **Dove vive**: `src/kernel/library.ts`
 - **Da non usare**: «mancanze» da sola (è il registro di ciò che il Concilio non è riuscito a fare, `world/shortfalls.json`), «buchi»
+
+### Promessa
+- **Inglese**: `promise`, `PromiseEntry`, `PROMISES_FILE`, `readPromises`, `declarePromises`, `bindPromise`, `enrichPromise`, `biblePromises`, `PlanPromise`
+- **Definizione**: una cosa che il mondo deve perché qualcuno l'ha detta e il mondo non l'ha: un luogo, un edificio, una persona, nominati in una battuta, un dialogo, una trama (o dalla bibbia alla Genesi). Sta nel registro `world/promises.json` (mai ai client), si lega subito (la terra libera, o il non visto), l'arricchimento la scrive per prima; aperta, scritta, mantenuta (T667, ADR-0351).
+- **Dove vive**: `src/kernel/promises.ts`, `src/kernel/kernel.ts` (il blocco «The promises»), `src/kernel/agents/council.ts` (`askNamed`)
+- **Da non usare**: «impegno», «debito», «profezia»; «cose volute» (`wanted`) sono gli oggetti citati, che seguono la loro via
+- **Fermo**: `world/promises.json`, i generi `place`, `structure`, `person`, gli stati `open`, `written`, `kept`, il campo `names` degli schemi.
+
+### Chi nomina dichiara
+- **Inglese**: `naming`, `NamingFrame`, `NAMING_TASKS`, `namesField`, `undeclaredNames`, `properNames`, `stripNames`, `notablePlaces`
+- **Definizione**: la regola dei testi che affermano fatti del mondo: ciò che nominano e il mondo non ha lo dichiarano nel campo `names`; un nome proprio non dichiarato e sconosciuto torna una volta col motivo, poi la frase esce. Chi scrive riceve i **luoghi notevoli** (le promesse aperte, i nomi non dati della riserva) e oltre sei promesse nuove all'ora può dire solo quelli (T667, ADR-0351).
+- **Dove vive**: `src/kernel/promises.ts`, `src/kernel/agents/council.ts`, `src/kernel/kernel.ts` (`namingFrame`)
+- **Da non usare**: «nomi inventati» (il kernel non ne inventa), «censura dei nomi»
+
+### Terra libera
+- **Inglese**: `freeLand`, `freeInRegion`, `writePromiseAtlas`
+- **Definizione**: la terra dove nessun luogo ha un piano né è caricato, che quindi nessuno ha visto: lì si lega una promessa, nella direzione detta, con una **regione riservata** sull'atlante (il suo nome, l'ambiente del suo genere) che non toglie il suo ambiente alle terre comuni (T667, ADR-0351).
+- **Dove vive**: `src/kernel/promises.ts`, `src/kernel/atlas.ts`
+- **Da non usare**: «terra vergine», «terra di nessuno», «terre comuni» (sono il mondo fuori dalle regioni)
+
+### Scheletro
+- **Inglese**: `shell`, `shut`, `promisedPlan`, `openShell`
+- **Definizione**: ciò che vede di una promessa chi ci arriva prima che sia scritta: il nome e un edificio chiuso del mondo (una struttura del suo ruolo o la casa comune), con la porta sbarrata e nessuno dentro; scritta, la porta si apre e la gente detta entra, l'esterno com'era (T667, ADR-0351).
+- **Dove vive**: `src/kernel/kernel.ts` (`promisedPlan`, `lotsOf`, `modelActions`, `openShell`)
+- **Da non usare**: «segnaposto», «luogo finto», «carcere inventato»
+
+### Visto
+- **Inglese**: `seen`, `SeenParts`, `seenParts`, `markSeen`, `noteSeen`, `seenOf`, `unseenHost`
+- **Definizione**: ciò che un viandante ha visto di un luogo composto, segnato nel suo piano: gli edifici entrati, gli individui incontrati, i contenitori aperti. Il **non visto** è il resto: dentro un luogo già composto il Concilio può decidere l'interno di un edificio mai entrato e chi ci abita (la via B dell'autore); il visto non cambia mai (T667, ADR-0351).
+- **Dove vive**: `src/kernel/promises.ts`, `src/kernel/kernel.ts`
+- **Da non usare**: «osservato» (l'osservazione è di MarkovJunior), «esplorato» (sono i luoghi pianificati)
+- **Fermo**: `ChunkPlan.seenParts` con `entered`, `met`, `opened` (`ChunkPlan.seen` è un'altra cosa: quando il luogo è stato lasciato).
 
 ### Contenuti nuovi all'ora
 - **Inglese**: `newContentsPerHour`, `NEW_CONTENTS_PER_HOUR`, `contentsCeiling`, `newContentsCeiling`

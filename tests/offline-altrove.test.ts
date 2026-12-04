@@ -106,6 +106,9 @@ describe('i modelli locali sopra un mondo del Concilio (T433)', () => {
     await chunks.save(key, { plan: { ...record.plan, fresh: [{ concept: 'Cartello della gilda dei carrettieri, un palo con due frecce', where: 'outside' }] } });
     made.repo.commit('il mondo del Concilio', 'kernel');
     const files = { ...made.repo.working };
+    // The plans as the Council left them: what is saved again may only add what the wanderer saw (T667).
+    const before = new Map<string, unknown>();
+    for (const key of new Set(chunks.saved)) before.set(key, JSON.parse(JSON.stringify((await chunks.load(key))!.plan)));
 
     chunks.saved = [];
     const ai = new MockAiModels();
@@ -122,7 +125,12 @@ describe('i modelli locali sopra un mondo del Concilio (T433)', () => {
     // Nothing asked of them: no new thing forged, no thing found on the ground defined, no pack, inhabitant or session.
     expect(asked.filter((t) => /^(forge|content|council)\./.test(t))).toEqual([]);
     expect(Object.keys(k.repo.working).filter((p) => p.startsWith('modules/') && !(p in files))).toEqual([]);
-    expect(chunks.saved).toEqual([]);
+    // No plan rewritten: a place saved again has only the marks of what the wanderer saw (T667, ADR-0351: `seenParts`), its plan as it was.
+    for (const key of new Set(chunks.saved)) {
+      const { seenParts, ...plan } = (await chunks.load(key))!.plan;
+      expect(seenParts, key).toBeDefined();
+      expect(plan, key).toEqual(before.get(key));
+    }
   });
 
   it('il mondo dei modelli locali (Valmora, aurora, la Genesi offline) pianifica e salva come prima', async () => {

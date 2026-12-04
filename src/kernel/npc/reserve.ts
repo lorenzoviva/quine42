@@ -158,7 +158,7 @@ export function drawNucleus(reserve: readonly Nucleus[], q: NucleusQuery): numbe
   const key = (n: Nucleus) => n.members.map((m) => m.name).join('|');
   const free = reserve
     .map((n, i) => ({ n, i }))
-    .filter(({ n }) => (n.region ?? undefined) === (q.region ?? undefined) && !foreignNucleus(n, q.world, q.kinds) && !n.members.some((m) => q.taken.some((t) => similarNames(t, m.name))));
+    .filter(({ n }) => n.promise === undefined && (n.region ?? undefined) === (q.region ?? undefined) && !foreignNucleus(n, q.world, q.kinds) && !n.members.some((m) => q.taken.some((t) => similarNames(t, m.name))));
   const fitting = free.filter(({ n }) => n.fits !== undefined && q.fits.includes(n.fits));
   const pool = (fitting.length ? fitting : free.filter(({ n }) => n.fits === undefined)).sort((a, b) => (key(a.n) < key(b.n) ? -1 : key(a.n) > key(b.n) ? 1 : 0));
   if (!pool.length) return undefined;
@@ -167,7 +167,7 @@ export function drawNucleus(reserve: readonly Nucleus[], q: NucleusQuery): numbe
 
 /** Whether the reserve has a nucleus for a land (a region, or the commons) of this world. */
 export function reserveHas(reserve: readonly Nucleus[] | undefined, region: string | undefined, world: string | undefined, kinds: ReadonlySet<string>): boolean {
-  return (reserve ?? []).some((n) => (n.region ?? undefined) === (region ?? undefined) && !foreignNucleus(n, world, kinds));
+  return (reserve ?? []).some((n) => n.promise === undefined && (n.region ?? undefined) === (region ?? undefined) && !foreignNucleus(n, world, kinds));
 }
 
 /** The occasion of a moment: at rest asleep or in the evening and the night, at work when the gesture is a trade's, else a greeting; a farewell now and then. */

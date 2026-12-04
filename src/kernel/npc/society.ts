@@ -184,6 +184,11 @@ export interface Nucleus {
    * it without trusting it); its individuals take it when the nucleus is placed.
    */
   card?: Record<string, unknown>;
+  /**
+   * The promise it was written for (T667, ADR-0351): the people of a structure somebody said (`world/promises.json`), placed only in its
+   * building, never drawn for another place.
+   */
+  promise?: string;
 }
 
 /** The caps of the reserve: how many nuclei, how many in a nucleus. */
@@ -256,7 +261,8 @@ export function readReserve(raw: unknown): Nucleus[] | undefined {
     const region = oneLine(o.region, 80);
     const fits = oneLine(o.fits, 80);
     const card = o.card && typeof o.card === 'object' && !Array.isArray(o.card) ? (o.card as Record<string, unknown>) : undefined;
-    out.push({ ...(region ? { region } : {}), ...(fits ? { fits } : {}), world, members, ...(card ? { card } : {}) });
+    const promise = typeof o.promise === 'string' && /^[\w.:,-]{1,64}$/u.test(o.promise) ? o.promise : undefined;
+    out.push({ ...(region ? { region } : {}), ...(fits ? { fits } : {}), world, members, ...(card ? { card } : {}), ...(promise ? { promise } : {}) });
   }
   return out.length ? out : undefined;
 }

@@ -1371,7 +1371,7 @@ export class MockAiModels implements AiModels, DecisionModels {
     return { concept, look: `${concept}, muri chiari e tetto di coppi`, size: (d.sizes ?? [])[0] ?? 'large', unique: false, cellar: false };
   }
 
-  private nuclei(d: { want?: number; kinds?: Array<{ id: string; species?: string }>; taken?: string[]; land?: { name?: string; settles?: boolean } }): unknown[] {
+  private nuclei(d: { want?: number; kinds?: Array<{ id: string; species?: string }>; taken?: string[]; land?: { name?: string; settles?: boolean }; must?: Array<{ name: string }> }): unknown[] {
     const kinds = Array.isArray(d.kinds) ? d.kinds : [];
     const people = kinds.filter((k) => k.species !== 'animal');
     const animals = kinds.filter((k) => k.species === 'animal');
@@ -1391,8 +1391,10 @@ export class MockAiModels implements AiModels, DecisionModels {
       { when: 'evening', does: 'siede sulla soglia', where: 'home', activity: 'chat' },
       { when: 'night', does: 'dorme', where: 'home', activity: 'sleep' },
     ];
+    // The people already named (T667, a promise): the first of the first nucleus.
+    const must = Array.isArray(d.must) ? d.must.map((m) => String(m?.name ?? '')).filter(Boolean) : [];
     for (let i = 0; i < want; i++) {
-      const she = women[i];
+      const she = i === 0 && must[0] ? must[0] : women[i];
       const other = animals.length && i % 2 === 1 ? beasts[i] : men[i];
       if (!she || !other) break;
       const kind = people[i % people.length].id;
