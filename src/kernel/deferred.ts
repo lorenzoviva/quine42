@@ -1,6 +1,7 @@
 // The deferred generation (T207, ADR-0143): a universe generated before anyone plays, without a browser, only on the subscriptions.
 // A command (tools/generazione/genera.ts) opens the universe in a kernel and runs it step by step: the Genesis, the places in a
-// spiral from (0, 0) with the individuals behind their characters, the models, the pieces. Here what does not need Node:
+// spiral from (0, 0) with the individuals behind their characters, what the library lacks (its director without the ceiling of the hour, T666),
+// the models, the pieces. Here what does not need Node:
 //
 // - `DeferredModels`: every task to a subscription's queue; one that would go to the API stops the command, and nothing after it
 //   is asked (it never spends);
@@ -252,6 +253,8 @@ export interface DeferredRun {
   /** Models and pieces at most in this run (default the universe's `ai.maxModels`, `ai.maxPieces`). */
   modelli?: number;
   brani?: number;
+  /** What the library lacks, at most this many steps of its director in this run (T666; default `LIBRARY_STEPS`, 0 none). */
+  libreria?: number;
   /** True once whoever started it asked to stop (Ctrl+C): the step under way is not written. */
   interrupted?: () => boolean;
   log?: (line: string) => void;
@@ -268,6 +271,10 @@ export interface DeferredOutcome {
   /** Steps ended valid in this run. */
   fatti: string[];
 }
+
+/** The steps of the library in a generation (T666): `libreria:<genre>:<target>`, at most this many a run. */
+export const LIBRARY_STEP = 'libreria:';
+export const LIBRARY_STEPS = 80;
 
 /** The steps, in order, as the state of the world says them now (a step already done is not in the list twice). Exported for the tests. */
 export async function* stepsOf(k: Kernel, r: DeferredRun, done: Set<string>): AsyncGenerator<DeferredStep> {
@@ -293,6 +300,19 @@ export async function* stepsOf(k: Kernel, r: DeferredRun, done: Set<string>): As
   // The places a run before this one planned are not in this process (T640): loaded from their plans, at no cost, or what their lots ask
   // for (the common houses, the structures, the complexes' props) would never be asked, and the interiors after them neither.
   await reloadPlaces(k, r);
+  // The library (T666, ADR-0349): what it lacks over the whole world, by the director of the game without the ceiling of the hour (the weights of
+  // the regions and of the commons, the names, the people, the interiors and the structures of the roles, the kinds and the items); never a session
+  // of the Council, which is play. A step that wrote nothing is a shortfall, and the generation goes on.
+  if ((r.libreria ?? LIBRARY_STEPS) > 0 && k.enriching.blocked() === undefined) {
+    const asked = new Set<string>([...done].filter((id) => id.startsWith(LIBRARY_STEP)).map((id) => id.slice(LIBRARY_STEP.length)));
+    for (let made = 0; made < (r.libreria ?? LIBRARY_STEPS); made++) {
+      const d = k.enriching.next(asked, Infinity);
+      if (!d) break;
+      asked.add(d.key);
+      if (d.genre === 'session') continue;
+      yield { id: `${LIBRARY_STEP}${d.key}`, run: async () => ((await k.enriching.make(d)), true) };
+    }
+  }
   const tried = new Set<string>();
   for (let made = 0; made < (r.modelli ?? k.config.ai.maxModels ?? 40); made++) {
     // Every loaded structure, with nobody near (T488: the reach is the game's, not the generation's).

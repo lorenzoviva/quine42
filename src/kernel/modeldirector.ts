@@ -147,6 +147,11 @@ export class ModelDirector {
 
   constructor(private k: Kernel) {}
 
+  /** Whether a model is being sculpted now (T666: the director of the library waits for it before it asks a structure). */
+  get working(): boolean {
+    return this.busy;
+  }
+
   /** The models sculpted this session (out of `ai.maxModels`). */
   get count(): number {
     return this.used;

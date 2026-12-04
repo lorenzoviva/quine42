@@ -5,6 +5,8 @@
 //   --tema <id>                        one of the Genesis's settings (themes.ts), default the first; --testo "<testo>" for one of yours
 //   --luoghi <n>                       places from the centre, in a spiral (default 25: the 5 × 5 around (0, 0))
 //   --modelli <n>, --brani <n>          at most in this run (default the universe's ai.maxModels, ai.maxPieces)
+//   --libreria <n>                     what the library lacks, written by its director with no ceiling of the hour, at most this many in this run
+//                                      (T666, ADR-0349; default 80, 0 none)
 //   --tetto <%>                        this universe may use at most this much of the subscription's week (default 10); kept in
 //                                      universes/.generation/<universo>.json, which is read again before every step
 //   --universi <cartella>              where the universes are (default universes/)
@@ -160,6 +162,8 @@ export interface GenerateOptions extends CommonOptions {
   luoghi?: number;
   modelli?: number;
   brani?: number;
+  /** What the library lacks, at most this many steps of its director (T666; default `LIBRARY_STEPS`, 0 none). */
+  libreria?: number;
   /** The universes of before whose best cards come before the Genesis (T638). */
   porta?: string[];
   voto?: number;
@@ -306,6 +310,7 @@ export async function generateUniverse(o: GenerateOptions): Promise<DeferredOutc
       luoghi: o.luoghi ?? DEFAULT_PLACES,
       modelli: o.modelli,
       brani: o.brani,
+      ...(o.libreria !== undefined ? { libreria: o.libreria } : {}),
       interrupted: o.interrupted,
       log: o.log,
     });
@@ -416,7 +421,7 @@ export async function regenerateUniverse(o: RegenerateOptions): Promise<Deferred
 }
 
 const USAGE = [
-  'uso: npm run genera -- <universo> [--partita singola|multigiocatore] [--tema <id> | --testo "<testo>"] [--luoghi <n>] [--modelli <n>] [--brani <n>] [--tetto <%>] [--modello <id>] [--sforzo <livello>] [--via diretta|coda] [--env <file>] [--universi <cartella>] [--porta <universo>[,<universo>…] [--voto <n>] [--porta-max <n>] [--prova]]',
+  'uso: npm run genera -- <universo> [--partita singola|multigiocatore] [--tema <id> | --testo "<testo>"] [--luoghi <n>] [--modelli <n>] [--brani <n>] [--libreria <n>] [--tetto <%>] [--modello <id>] [--sforzo <livello>] [--via diretta|coda] [--env <file>] [--universi <cartella>] [--porta <universo>[,<universo>…] [--voto <n>] [--porta-max <n>] [--prova]]',
   '     npm run genera -- <universo> --rigenera terreno [--modelli <n>] [--tetto <%>] [--via diretta|coda] [--env <file>] [--universi <cartella>]',
   '     npm run genera -- <universo> --rigenera modelli [--tipi <id,…>] [--classi <classe,…>] [--modelli <n>] [--tetto <%>] [--modello <id>] [--sforzo <livello>] [--ambienti <id,…>] [--giro <nome>] [--via diretta|coda] [--env <file>] [--universi <cartella>]',
 ].join('\n');
@@ -503,10 +508,10 @@ export function parseArgs(argv: string[], cwd = process.cwd()): ({ rigenera?: un
     else if (k === '--luoghi') {
       o.luoghi = Number(v);
       if (!Number.isInteger(o.luoghi) || o.luoghi < 1 || o.luoghi > 400) return 'luoghi: da 1 a 400';
-    } else if (k === '--modelli' || k === '--brani') {
+    } else if (k === '--modelli' || k === '--brani' || k === '--libreria') {
       const n = Number(v);
       if (!Number.isInteger(n) || n < 0) return `${k.slice(2)}: un numero intero, 0 o più`;
-      o[k === '--modelli' ? 'modelli' : 'brani'] = n;
+      o[k === '--modelli' ? 'modelli' : k === '--brani' ? 'brani' : 'libreria'] = n;
     } else if (k === '--porta') {
       const from = v.split(',').map((s) => s.trim()).filter(Boolean);
       const bad = from.find((u) => !UNIVERSE_NAME_RE.test(u) || u === name);

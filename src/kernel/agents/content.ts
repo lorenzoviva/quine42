@@ -534,6 +534,9 @@ export async function individuate(c: Council, archetype: { name: string; descrip
 /** The task of the reserve of the individuals at the Genesis (T664, ADR-0348): the Narrator writes nuclei ahead, for a region and the commons. */
 export const PEOPLE_TASK = 'genesis.people';
 
+/** The task of the enrichment that writes nuclei for a land whose reserve is ending (T666, ADR-0349). */
+export const LIBRARY_PEOPLE_TASK = 'library.people';
+
 /** The commons in the schema of the reserve: the land outside the regions. */
 export const PEOPLE_COMMONS = 'commons';
 
@@ -556,6 +559,7 @@ export async function drawNuclei(
     want: number;
     feedback?: string;
   },
+  opts: { task?: string; chi?: string } = {},
 ): Promise<unknown[]> {
   const member: Schema = {
     type: 'OBJECT',
@@ -581,7 +585,7 @@ export async function drawNuclei(
   };
   const raw = await c.ask<{ nuclei?: unknown }>(
     'narrator',
-    PEOPLE_TASK,
+    opts.task ?? PEOPLE_TASK,
     [
       `Write ${input.want} nuclei of people who live in this land of the world, before anyone meets them: «${input.land.name}»${input.land.environment ? ` [${input.land.environment}]` : ''} — ${input.land.description || 'no description'}.${input.land.settles ? ' It is a settled land: families, workshops, a tavern.' : ' Few live here: a farm, a family of herders, a hermit with an animal.'}`,
       `A nucleus is ${RESERVE_WRITE.members[0]}-${RESERVE_WRITE.members[1]} individuals bound to each other (a family, a master and an apprentice, a household with its animal), who will live in the same place: every one of them has a bond with another of the nucleus, using EXACTLY their names, and no bond with anyone outside it. Say in "fits" the building they live or work in (the baker's family by an oven: "craft" or "shop"; a family at home: "dwelling"), or leave it out when any house fits.`,
@@ -597,7 +601,7 @@ export async function drawNuclei(
       .filter(Boolean)
       .join('\n\n'),
     schema,
-    { data: { land: input.land, kinds: input.kinds, taken: input.taken, want: input.want, common: input.common }, temperature: 1 },
+    { data: { land: input.land, kinds: input.kinds, taken: input.taken, want: input.want, common: input.common }, temperature: 1, ...(opts.chi ? { chi: opts.chi } : {}) },
   );
   // The values of the routine as the individuation reads them (an Italian one is taken internal), the lines as the repertoire.
   const steps = (r: unknown) => (Array.isArray(r) ? r : []).map((s) => (s && typeof s === 'object' ? { ...s, when: internalName('momenti', String((s as Record<string, unknown>).when)), where: internalName('dove', String((s as Record<string, unknown>).where)), ...((s as Record<string, unknown>).activity !== undefined ? { activity: internalName('attivita', String((s as Record<string, unknown>).activity)) } : {}) } : s));

@@ -194,6 +194,8 @@ export async function designInterior(council: Council, req: InteriorDesignReques
 
 /** The interiors by role at the Genesis (T663, ADR-0347): one call a role the world uses. */
 export const ROLE_INTERIOR_TASK = 'genesis.interiors';
+/** The interior of a role the enrichment writes, when a role the world uses has none (T666, ADR-0349). */
+export const LIBRARY_INTERIORS_TASK = 'library.interiors';
 
 /** The schema of a role's interior: a type's, without the area of the ground (there is no building to name one by). */
 export function roleInteriorSchema(ids: readonly string[]): Schema {
@@ -216,7 +218,8 @@ export interface RoleInteriorRequest {
  * by their kind and storey, never an area of the ground; the catalogue in the instructions as for a type. What the kernel cannot use goes back
  * once with the reason; undefined if the second answer has none either.
  */
-export async function designRoleInterior(council: Council, req: RoleInteriorRequest, opts: { chi?: string } = {}): Promise<InteriorDesign | undefined> {
+export async function designRoleInterior(council: Council, req: RoleInteriorRequest, opts: { chi?: string; task?: string } = {}): Promise<InteriorDesign | undefined> {
+  const task = opts.task ?? ROLE_INTERIOR_TASK;
   const ids = req.catalogue.map((c) => c.id);
   const known = new Set(ids);
   const system = catalogueText(req.catalogue);
@@ -227,16 +230,16 @@ export async function designRoleInterior(council: Council, req: RoleInteriorRequ
   ].join('\n\n');
   let prompt = ask;
   for (let calls = 1; calls <= 2; calls++) {
-    const answer = await council.ask<unknown>('scenographer', ROLE_INTERIOR_TASK, prompt, roleInteriorSchema(ids), { system, data: { role: req.role, catalogue: ids }, ...(opts.chi ? { chi: opts.chi } : {}) });
+    const answer = await council.ask<unknown>('scenographer', task, prompt, roleInteriorSchema(ids), { system, data: { role: req.role, catalogue: ids }, ...(opts.chi ? { chi: opts.chi } : {}) });
     const { rules, unknown } = readRules(answer, (id) => known.has(id));
     // A rule of a role names no area nor stratum: there is no building, nor lot, to know them by.
     const kept = rules.map(({ area: _a, stratum: _s, ...r }) => r);
     if (kept.length) {
-      council.say('scenographer', 'propone', `interni di ogni «${req.role}»: ${kept.length} regole, ${[...new Set(kept.flatMap((r) => r.furniture))].join(', ')}`, undefined, ROLE_INTERIOR_TASK);
+      council.say('scenographer', 'propone', `interni di ogni «${req.role}»: ${kept.length} regole, ${[...new Set(kept.flatMap((r) => r.furniture))].join(', ')}`, undefined, task);
       return { rules: kept, calls };
     }
     const why = `no rule the kernel can use: every rule needs ids of the list and a count from 1 to ${INTERIOR_LIMITS.count}${unknown.length ? `; not in the list: ${unknown.join(', ')}` : ''}`;
-    council.say('kernel', 'scarta', `interni di ogni «${req.role}»: ${why}`, 'scenographer', ROLE_INTERIOR_TASK);
+    council.say('kernel', 'scarta', `interni di ogni «${req.role}»: ${why}`, 'scenographer', task);
     prompt = `${ask}\n\nYour answer before could not be used: ${why}. Answer again.`;
   }
   return undefined;

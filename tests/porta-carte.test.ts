@@ -124,7 +124,7 @@ describe('le carte di prima nella rigenerazione dal seme (T638)', () => {
   it('npm run genera -- --porta: le carte in un commit del kernel prima della Genesi; di nuovo, a Genesi fatta, nulla', async () => {
     twoOld();
     const lines: string[] = [];
-    const out = await generateUniverse({ name: 'nuovo', dir, queue: new FakeQueue(), weekly: still, luoghi: 0, modelli: 0, brani: 0, partita: 'multiplayer', porta: ['vecchio-012', 'altro-012'], log: (l) => lines.push(l) });
+    const out = await generateUniverse({ name: 'nuovo', dir, queue: new FakeQueue(), weekly: still, luoghi: 0, modelli: 0, brani: 0, libreria: 0, partita: 'multiplayer', porta: ['vecchio-012', 'altro-012'], log: (l) => lines.push(l) });
     expect(out).toEqual({ esito: 'finito', fatti: ['genesi'] });
     expect(lines, lines.join(' | ')).toContain('carte di prima: 4, voto medio 7.0');
     const index = indexOf('nuovo');
@@ -141,7 +141,7 @@ describe('le carte di prima nella rigenerazione dal seme (T638)', () => {
     // Again, as the generator does at every run: the Genesis is behind, nothing is brought and the generation goes on.
     lines.length = 0;
     const before = indexOf('nuovo');
-    const again = await generateUniverse({ name: 'nuovo', dir, queue: new FakeQueue(), weekly: still, luoghi: 0, modelli: 0, brani: 0, partita: 'multiplayer', porta: ['vecchio-012', 'altro-012', 'nessuno'], log: (l) => lines.push(l) });
+    const again = await generateUniverse({ name: 'nuovo', dir, queue: new FakeQueue(), weekly: still, luoghi: 0, modelli: 0, brani: 0, libreria: 0, partita: 'multiplayer', porta: ['vecchio-012', 'altro-012', 'nessuno'], log: (l) => lines.push(l) });
     expect(again.esito).toBe('finito');
     expect(lines.join('\n')).toMatch(/carte di prima: nessuna \(la Genesi è già fatta/);
     expect(git('nuovo', 'log', '--format=%H', '--grep=^carte portate').trim().split(/\r?\n/)).toHaveLength(1);
@@ -150,7 +150,7 @@ describe('le carte di prima nella rigenerazione dal seme (T638)', () => {
 
   it('un universo di prima che non si legge, prima della Genesi, ferma il comando: niente Genesi senza le sue carte', async () => {
     const q = new FakeQueue();
-    const out = await generateUniverse({ name: 'senza', dir, queue: q, weekly: still, luoghi: 0, modelli: 0, brani: 0, porta: ['neapolis-012'] });
+    const out = await generateUniverse({ name: 'senza', dir, queue: q, weekly: still, luoghi: 0, modelli: 0, brani: 0, libreria: 0, porta: ['neapolis-012'] });
     expect(out).toMatchObject({ esito: 'errore', motivo: expect.stringMatching(/--porta: «neapolis-012» non c'è/) });
     expect(q.usage.text).toBe(0);
   });

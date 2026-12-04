@@ -8,6 +8,7 @@ import type { TextCall } from '../src/kernel/ai/models';
 import { readConfig } from '../src/kernel/universe';
 import { CALL_TOKENS, callCost, CENSUS, COEFFICIENT_KEYS, implicitCacheShare, TOKENS_MEASURED, FULL_DETAIL, hourlyEstimate, LOW_DETAIL, modelGap, onBeat, repairCoefficients, sculptPlan, stretch } from '../src/kernel/coefficients';
 import { sculpt } from '../src/kernel/agents/sculptor';
+import { sessionDue } from '../src/kernel/library';
 
 const DT = 1 / 60;
 const settle = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -91,8 +92,8 @@ describe('the coefficients of generation (T45b)', () => {
     }
     // 53 since T546: genesis.cover, the cover of the terrains at the Genesis (ADR-0275); 54 since T594: genesis.massing (ADR-0301); 59 since
     // T595: region.quarter, typology.forms, typology.palette, massing.write, set.brick (ADR-0302); 60 since T614: genesis.under (ADR-0317); 62 since T245g: job.program and venture.plan (ADR-0339); 64 since T245h: npc.decide and npc.choose (ADR-0341); 66 since T245i: npc.reflect and npc.life (ADR-0343); 67 since T661: genesis.distributions (ADR-0345); 68 since T662: genesis.names (ADR-0346); 69 since T663: genesis.interiors (ADR-0347); 70 since T664: genesis.people (ADR-0348).
-    expect(CENSUS.length).toBe(70);
-    expect(new Set(CENSUS.map((c) => c.compito)).size).toBe(70);
+    expect(CENSUS.length).toBe(75);
+    expect(new Set(CENSUS.map((c) => c.compito)).size).toBe(75);
   });
 
   it('the tokens of the estimate are the measured ones (T352): every task of the census it counts, a prefix inside the prompt', () => {
@@ -146,15 +147,18 @@ describe('the coefficients of generation (T45b)', () => {
     // The places are the same (what the wanderer explores is not regulated)...
     expect(planned(low.k)).toBe(planned(full.k));
     expect(planned(full.k)).toBeGreaterThanOrEqual(36);
-    // ...what the world adds by itself is not: sessions every 48 places instead of 12, packs every 40 instead of 10, new kinds every 28 instead of 7.
-    expect(full.models.count('council.session')).toBeGreaterThanOrEqual(2);
-    const beats = (base: number, c: number) => Array.from({ length: planned(low.k) }, (_, i) => i + 1).filter((n) => onBeat(n, base, c)).length;
-    expect(low.models.count('council.session')).toBe(1 + beats(12, LOW_DETAIL.coefficients.sessions));
-    expect(full.models.count('content.items')).toBeGreaterThanOrEqual(3);
-    expect(low.models.count('content.items')).toBe(beats(10, LOW_DETAIL.coefficients.packs));
-    const grown = (m: Counting) => m.count('council.session', 'content.items', 'content.physics', 'content.review', 'content.recipes', 'forge.concept', 'npc.individuate', 'content.define');
-    expect(grown(low.models)).toBeLessThan(grown(full.models) * 0.5);
+    // ...what the world adds by itself for the places is not: fewer new things and fewer individuals (T45b). The packs, the kinds and the
+    // sessions are the director of the library's since T666 (ADR-0349), by what the library lacks and within its ceiling, never by the places
+    // crossed: a walk beats none of them by itself (the library's own needs near the start come first).
+    for (const w of [full, low]) expect(w.models.count('council.session', 'content.items')).toBe(0);
+    // The knobs of the rhythms of before scale what the director asks: fewer items and kinds wanted, the sessions further apart.
+    const fs = full.k.libraryState(), ls = low.k.libraryState();
+    expect(ls.itemsWanted).toBeLessThan(fs.itemsWanted * 0.5);
+    expect(ls.kindsWanted).toBeLessThan(fs.kindsWanted * 0.5);
+    expect(sessionDue(1000, 200, LOW_DETAIL.coefficients.sessions)).toBe(false);
+    expect(sessionDue(1000, 200, 1)).toBe(true);
+    // Nothing the walk asks of the models is more at «Low Detail».
     const all = (m: Counting) => [...m.calls.values()].reduce((s, n) => s + n, 0);
-    expect(all(low.models)).toBeLessThan(all(full.models));
+    expect(all(low.models)).toBeLessThanOrEqual(all(full.models));
   }, 120_000);
 });

@@ -89,7 +89,7 @@ describe('la generazione differita (T207)', () => {
       limits: disk.limits,
       text: (call) => (dataOf.set(call.prompt, call.data), disk.text(call)),
     };
-    const out = await generateUniverse({ name: 'valle', dir, queue, weekly: still, luoghi: 4, modelli: 0, brani: 0, partita: 'multiplayer' });
+    const out = await generateUniverse({ name: 'valle', dir, queue, weekly: still, luoghi: 4, modelli: 0, brani: 0, libreria: 0, partita: 'multiplayer' });
     serving = false;
     await cli;
 
@@ -110,7 +110,7 @@ describe('la generazione differita (T207)', () => {
   it('un compito che andrebbe alle API ferma il comando subito: niente chiamate dopo, niente scritto del passo', async () => {
     // The universe says the Narrator goes to the API: in the deferred generation that is a stop, not a payment.
     const q = new FakeQueue();
-    const first = await generateUniverse({ name: 'ferma', dir, queue: q, weekly: still, luoghi: 0, modelli: 0, brani: 0 });
+    const first = await generateUniverse({ name: 'ferma', dir, queue: q, weekly: still, luoghi: 0, modelli: 0, brani: 0, libreria: 0 });
     expect(first.esito).toBe('finito');
     const cfg = universeJson('ferma');
     cfg.ai = { ...cfg.ai, agents: { narrator: 'api' } };
@@ -120,7 +120,7 @@ describe('la generazione differita (T207)', () => {
     const commits = git('ferma', 'rev-list', '--count', 'HEAD');
     const before = q.calls.length;
 
-    const out = await generateUniverse({ name: 'ferma', dir, queue: q, weekly: still, luoghi: 4, modelli: 0, brani: 0 });
+    const out = await generateUniverse({ name: 'ferma', dir, queue: q, weekly: still, luoghi: 4, modelli: 0, brani: 0, libreria: 0 });
     expect(out.esito).toBe('errore');
     expect(out.motivo).toMatch(/narrator: .*andrebbe alle API/);
     expect(q.calls.slice(before).filter((c) => c.agent === 'narrator')).toEqual([]);
@@ -139,13 +139,13 @@ describe('la generazione differita (T207)', () => {
     const q = new FakeQueue();
     let steps = 0;
     const log = (l: string) => void (l.startsWith('passo ') && steps++);
-    const first = await generateUniverse({ name: 'ripresa', dir, queue: q, weekly: still, luoghi: 6, modelli: 0, brani: 0, log, interrupted: () => steps >= 3 });
+    const first = await generateUniverse({ name: 'ripresa', dir, queue: q, weekly: still, luoghi: 6, modelli: 0, brani: 0, libreria: 0, log, interrupted: () => steps >= 3 });
     expect(first.esito).toBe('interrotto');
     expect(first.fatti).toEqual(['genesi', 'luogo:0,0', 'luogo:1,0']);
     const genesisCalls = q.calls.filter((c) => c.task.startsWith('genesis.')).length;
     expect(genesisCalls).toBeGreaterThan(0);
 
-    const second = await generateUniverse({ name: 'ripresa', dir, queue: q, weekly: still, luoghi: 6, modelli: 0, brani: 0 });
+    const second = await generateUniverse({ name: 'ripresa', dir, queue: q, weekly: still, luoghi: 6, modelli: 0, brani: 0, libreria: 0 });
     expect(second).toEqual({ esito: 'finito', fatti: ['luogo:1,1', 'luogo:0,1', 'luogo:-1,1', 'luogo:-1,0'] });
     expect(q.calls.filter((c) => c.task.startsWith('genesis.')).length).toBe(genesisCalls);
     expect(progressFile(dir, 'ripresa', { tetto: 10 }).load().passi).toHaveLength(7);
@@ -156,7 +156,7 @@ describe('la generazione differita (T207)', () => {
     let used = 40;
     // Each reading of the week: 2 % more, as if every step used that much.
     const weekly = async (): Promise<WeeklyUsage> => ({ usato: (used += 2), reset: '2026-11-12T08:00:00.000Z' });
-    const out = await generateUniverse({ name: 'tetto', dir, queue: q, weekly, luoghi: 9, modelli: 0, brani: 0, tetto: 5 });
+    const out = await generateUniverse({ name: 'tetto', dir, queue: q, weekly, luoghi: 9, modelli: 0, brani: 0, libreria: 0, tetto: 5 });
     expect(out.esito).toBe('tetto');
     expect(out.motivo).toMatch(/usato 6 % della settimana, il tetto è 5 %/);
     expect(out.fatti).toEqual(['genesi', 'luogo:0,0']);
@@ -165,16 +165,16 @@ describe('la generazione differita (T207)', () => {
     used = 80;
     const p = progressFile(dir, 'tetto', { tetto: 10 });
     p.save({ ...p.load(), tetto: 9 });
-    const again = await generateUniverse({ name: 'tetto', dir, queue: q, weekly, luoghi: 9, modelli: 0, brani: 0 });
+    const again = await generateUniverse({ name: 'tetto', dir, queue: q, weekly, luoghi: 9, modelli: 0, brani: 0, libreria: 0 });
     expect(again.esito).toBe('tetto');
     expect(again.fatti).toEqual(['luogo:1,0']);
     expect(p.load().consumo?.speso).toBe(10);
 
     // A new week starts from zero.
-    const week2 = await generateUniverse({ name: 'tetto', dir, queue: q, weekly: async () => ({ usato: 1, reset: '2026-11-19T08:00:00.000Z' }), luoghi: 9, modelli: 0, brani: 0 });
+    const week2 = await generateUniverse({ name: 'tetto', dir, queue: q, weekly: async () => ({ usato: 1, reset: '2026-11-19T08:00:00.000Z' }), luoghi: 9, modelli: 0, brani: 0, libreria: 0 });
     expect(week2.esito).toBe('finito');
     // A week that cannot be read is no ceiling: nothing is generated.
-    const blind = await generateUniverse({ name: 'tetto', dir, queue: q, weekly: async () => undefined, luoghi: 12, modelli: 0, brani: 0 });
+    const blind = await generateUniverse({ name: 'tetto', dir, queue: q, weekly: async () => undefined, luoghi: 12, modelli: 0, brani: 0, libreria: 0 });
     expect(blind.esito).toBe('errore');
     expect(blind.motivo).toMatch(/non si legge/);
   }, 120_000);
@@ -194,7 +194,7 @@ describe('la generazione differita (T207)', () => {
     expect(isWorldLit(dir, 'morto')).toBe(false);
 
     // The other way round: while it generates, the server does not light its world; two generations do not run together.
-    await generateUniverse({ name: 'molti', dir, queue: q, weekly: still, luoghi: 0, modelli: 0, brani: 0, partita: 'multiplayer' });
+    await generateUniverse({ name: 'molti', dir, queue: q, weekly: still, luoghi: 0, modelli: 0, brani: 0, libreria: 0, partita: 'multiplayer' });
     const held = takeGeneration(dir, 'molti');
     expect('release' in held).toBe(true);
     expect(worldRefusal(dir, 'molti', 0)).toMatch(/si sta generando/);
@@ -205,7 +205,7 @@ describe('la generazione differita (T207)', () => {
 
   it('un universo di un altro kernel non si genera: nessuna chiamata, nessun commit (T275, ADR-0136)', async () => {
     const q = new FakeQueue();
-    expect((await generateUniverse({ name: 'altro', dir, queue: q, weekly: still, luoghi: 0, modelli: 0, brani: 0 })).esito).toBe('finito');
+    expect((await generateUniverse({ name: 'altro', dir, queue: q, weekly: still, luoghi: 0, modelli: 0, brani: 0, libreria: 0 })).esito).toBe('finito');
     const repo = path.join(dir, 'altro');
     const git = (...args: string[]) => execFileSync('git', ['-c', 'user.name=prova', '-c', 'user.email=prova@quine', ...args], { cwd: repo, encoding: 'utf8' });
     const file = path.join(repo, 'universe.json');
@@ -214,7 +214,7 @@ describe('la generazione differita (T207)', () => {
     git('commit', '-m', 'un altro kernel');
     const head = git('rev-parse', 'HEAD');
     const calls = q.calls.length;
-    const out = await generateUniverse({ name: 'altro', dir, queue: q, weekly: still, luoghi: 1, modelli: 0, brani: 0 });
+    const out = await generateUniverse({ name: 'altro', dir, queue: q, weekly: still, luoghi: 1, modelli: 0, brani: 0, libreria: 0 });
     expect(out).toEqual({ esito: 'errore', motivo: expect.stringMatching(/non è di questo kernel/), fatti: [] });
     expect(q.calls.length).toBe(calls);
     expect(git('rev-parse', 'HEAD')).toBe(head);
@@ -222,9 +222,9 @@ describe('la generazione differita (T207)', () => {
 
   it('la partita si sceglie all’avvio e non cambia dopo la Genesi', async () => {
     const q = new FakeQueue();
-    expect((await generateUniverse({ name: 'sola', dir, queue: q, weekly: still, luoghi: 0, modelli: 0, brani: 0, partita: 'single' })).esito).toBe('finito');
+    expect((await generateUniverse({ name: 'sola', dir, queue: q, weekly: still, luoghi: 0, modelli: 0, brani: 0, libreria: 0, partita: 'single' })).esito).toBe('finito');
     expect(universeJson('sola').game?.mode ?? 'single').toBe('single');
-    const other = await generateUniverse({ name: 'sola', dir, queue: q, weekly: still, luoghi: 1, modelli: 0, brani: 0, partita: 'multiplayer' });
+    const other = await generateUniverse({ name: 'sola', dir, queue: q, weekly: still, luoghi: 1, modelli: 0, brani: 0, libreria: 0, partita: 'multiplayer' });
     expect(other).toEqual({ esito: 'errore', motivo: expect.stringMatching(/già una partita in singola/), fatti: [] });
   }, 120_000);
 });
