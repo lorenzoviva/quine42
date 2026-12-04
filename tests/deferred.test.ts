@@ -93,10 +93,13 @@ describe('la generazione differita (T207)', () => {
     serving = false;
     await cli;
 
-    expect(out).toEqual({ esito: 'finito', fatti: ['genesi', 'luogo:0,0', 'luogo:1,0', 'luogo:1,1', 'luogo:0,1'] });
+    // The Genesis, the four places composed by the kernel (T668: no call a place), then what the structures they wear still lack (an interior).
+    expect(out.esito).toBe('finito');
+    expect(out.fatti.slice(0, 5)).toEqual(['genesi', 'luogo:0,0', 'luogo:1,0', 'luogo:1,1', 'luogo:0,1']);
+    expect(out.fatti.slice(5).every((id) => id.startsWith('interno:'))).toBe(true);
     noApi();
     expect(served).toContain('narrator:genesis.bible');
-    expect(served.some((s) => s.endsWith(':chunk.plan'))).toBe(true);
+    expect(served.some((s) => s.endsWith(':chunk.plan'))).toBe(false);
     // On disk: the Genesis committed, the plans of the four places, the game chosen at the start.
     expect(git('valle', 'log', '--format=%s')).toMatch(/genesi: /);
     expect(git('valle', 'status', '--porcelain').trim()).toBe('');
@@ -108,29 +111,29 @@ describe('la generazione differita (T207)', () => {
   }, 120_000);
 
   it('un compito che andrebbe alle API ferma il comando subito: niente chiamate dopo, niente scritto del passo', async () => {
-    // The universe says the Narrator goes to the API: in the deferred generation that is a stop, not a payment.
+    // The universe says the Sculptor goes to the API: in the deferred generation that is a stop, not a payment. (Until T668 a place asked the
+    // Narrator for its people; a composed place asks nobody, so the stop is at the first model.)
     const q = new FakeQueue();
     const first = await generateUniverse({ name: 'ferma', dir, queue: q, weekly: still, luoghi: 0, modelli: 0, brani: 0, libreria: 0 });
     expect(first.esito).toBe('finito');
     const cfg = universeJson('ferma');
-    cfg.ai = { ...cfg.ai, agents: { narrator: 'api' } };
+    cfg.ai = { ...cfg.ai, agents: { sculptor: 'api' } };
     writeFileSync(path.join(dir, 'ferma', 'universe.json'), JSON.stringify(cfg, null, 2) + '\n');
-    git('ferma', '-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qam', 'il narratore alle API');
+    git('ferma', '-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qam', 'lo scultore alle API');
     rmSync(path.join(dir, '.generation', 'ferma.json'));
     const commits = git('ferma', 'rev-list', '--count', 'HEAD');
     const before = q.calls.length;
 
-    const out = await generateUniverse({ name: 'ferma', dir, queue: q, weekly: still, luoghi: 4, modelli: 0, brani: 0, libreria: 0 });
+    const out = await generateUniverse({ name: 'ferma', dir, queue: q, weekly: still, luoghi: 4, modelli: 4, brani: 0, libreria: 0 });
     expect(out.esito).toBe('errore');
-    expect(out.motivo).toMatch(/narrator: .*andrebbe alle API/);
-    expect(q.calls.slice(before).filter((c) => c.agent === 'narrator')).toEqual([]);
-    // The steps before it that did not need the Narrator are valid and kept; the one that stopped wrote nothing, not even its place's plan.
-    const stopped = /^(luogo:-?\d+,-?\d+):/.exec(out.motivo!)![1];
+    expect(out.motivo).toMatch(/sculptor: .*andrebbe alle API/);
+    expect(q.calls.slice(before).filter((c) => c.agent === 'sculptor')).toEqual([]);
+    // The steps before it that did not need the Sculptor are valid and kept (the four places); the one that stopped wrote nothing.
+    const stopped = /^(modello:[^:]+):/.exec(out.motivo!)![1];
     expect(out.fatti).not.toContain(stopped);
+    expect(out.fatti).toEqual(['luogo:0,0', 'luogo:1,0', 'luogo:1,1', 'luogo:0,1']);
     expect(progressFile(dir, 'ferma', { tetto: 10 }).load().passi).toEqual(out.fatti);
-    const maps = mapsOf('ferma');
-    expect(maps).toHaveLength(out.fatti.length);
-    expect(maps.some((f) => f.endsWith(`_${stopped.slice(6).replace(',', '_')}.json`))).toBe(false);
+    expect(mapsOf('ferma')).toHaveLength(out.fatti.length);
     expect(Number(git('ferma', 'rev-list', '--count', 'HEAD'))).toBeGreaterThanOrEqual(Number(commits));
     noApi();
   }, 120_000);

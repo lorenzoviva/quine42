@@ -308,6 +308,13 @@ export async function* stepsOf(k: Kernel, r: DeferredRun, done: Set<string>): As
         if (how === 'no') return `il luogo ${cx},${cy} non si è composto`;
         const people = await k.peopleOf(cx, cy);
         r.log?.(`  ${how === 'nuovo' ? 'composto dalla libreria' : 'già nell’universo'}, ${people} individui`);
+        // A composed place commits nothing by itself (T668: nobody wrote it): the step ends with a commit, so its plan, the names and the people it
+        // took from the reserves are in the history of the universe before the next step.
+        if (how === 'nuovo') {
+          const message = `luogo ${cx},${cy}: «${k.chunks.get(`${cx},${cy}`)?.place?.name ?? ''}» composto dalla libreria`;
+          k.repo.commit(message, 'kernel');
+          void r.gate.commit({}, message, 'kernel');
+        }
         return true;
       },
     };
