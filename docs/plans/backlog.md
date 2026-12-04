@@ -8302,7 +8302,14 @@ Nota (D/T521): A7, l'assistente coi crediti del sito sulla chiave del server con
 - Quando è fatto: commit su `task/T666`; Sicurezza: scrivi l'esito.
 - Dipende da: T661, T662, T663, T664
 
-### T667 · L8 · Le promesse: chi nomina dichiara, la terra libera, lo scheletro, il non visto — `da fare` (dipende da T662, T666)
+### T670 · Integrare T666 nel base — `da fare` (dipende da T666)
+- Pipeline: claude · sforzo high · stima 2% · approvato · priorità 11
+- Contesto: `integra T666` si è fermato sui conflitti in `AGENTS.md`, `docs/architettura/concilio.md`, `docs/architettura/lobby.md`, `docs/architettura/regole-effetti.md`, `src/kernel/coefficients.ts`, `src/kernel/kernel.ts`: T665 (ADR-0349, kernel 0.13.32) è entrato nel base mentre T666 lavorava, e T666 ha preso lo stesso ADR e la stessa versione. Nasce da T666: `dossier T666`, `traccia T666`.
+- Cosa fare: nel worktree `git merge task/T666`; risolvi tenendo entrambe le aggiunte (`Council.absent` di T665 resta: il direttore della libreria non lavora senza il Concilio, usalo); l'ADR di T666 diventa **ADR-0350** (file, rimandi in `AGENTS.md`, nei dettagli e nel glossario), il kernel sale a **0.13.33** (`src/kernel/version.ts` e `package.json`); `npm test` e `npm run typecheck` verdi; commit.
+- Quando è fatto: merge committato sul branch del task, suite e typecheck verdi, ADR-0349 di T665 e ADR-0350 di T666 distinti.
+- Dipende da: T666
+
+### T667 · L8 · Le promesse: chi nomina dichiara, la terra libera, lo scheletro, il non visto — `da fare` (dipende da T662, T666, T670)
 - Pipeline: claude · sforzo extra · stima 5% · approvato · browser · priorità 12
 - Step: —
 - Contesto: ADR-0342, `docs/design/mondo-dalla-libreria.md` § 7, il passo L8 di § 13 (da seguire per intero); le risposte dell'autore in `docs/pipeline/domande/T659.md` (3/12 sera): risposta 1 **B**, terra libera più il completamento del non visto (dentro un luogo composto il Concilio decide ciò che nessuno ha visto: interno di un edificio mai entrato, chi ci abita se nessuno l'ha incontrato, un contenitore mai aperto; l'esterno resta). La sostituzione dei luoghi (L10, via C) non si fa. Nasce da T659: `dossier T659`.
@@ -8310,7 +8317,7 @@ Nota (D/T521): A7, l'assistente coi crediti del sito sulla chiave del server con
 - Test: una promessa detta è legata, scritta e composta giusta al primo arrivo; arrivando prima si trova lo scheletro, poi l'interno senza che l'esterno cambi; un edificio entrato, un individuo incontrato, un contenitore aperto non cambiano mai; la missione aspetta e si compie; un nome non dichiarato torna indietro; la rete del luogo con l'edificio chiuso (regola 10). Suite intera e typecheck coi turni.
 - Browser: sì — una promessa fatta online e raggiunta offline, prima e dopo; screenshot.
 - Quando è fatto: commit su `task/T667`; Sicurezza: scrivi l'esito.
-- Dipende da: T662, T666
+- Dipende da: T662, T666, T670
 
 ### T668 · L9 · Una via sola anche online — `da fare` (dipende da T666, T667)
 - Pipeline: fable · sforzo high · stima 6% · approvato · browser · priorità 13
