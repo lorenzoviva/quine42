@@ -118,6 +118,8 @@ export const CENSUS: Array<{ compito: string; agente: string; modo: 'diretta' | 
   { compito: 'genesis.distributions', agente: 'cartographer', modo: 'non regolabile', nota: GENESIS_ONCE },
   // T662: the reserve of the names of the regions and the commons, once or twice at the Genesis after the distributions (ADR-0346).
   { compito: 'genesis.names', agente: 'cartographer', modo: 'non regolabile', nota: GENESIS_ONCE },
+  // T663: the interiors by role, one call a role of a building the world uses (at most eight), at the end of the Genesis (ADR-0347).
+  { compito: 'genesis.interiors', agente: 'scenographer', modo: 'non regolabile', nota: GENESIS_ONCE },
   { compito: 'genesis.cast', agente: 'narrator', modo: 'non regolabile', nota: GENESIS_ONCE },
   { compito: 'chunk.plan', agente: 'cartographer', modo: 'diretta', coefficiente: 'chunks', nota: 'uno per luogo nuovo: quanto si esplora' },
   { compito: 'cartographer.environment', agente: 'cartographer', modo: 'diretta', coefficiente: 'studio', nota: 'su richiesta nella corona' },

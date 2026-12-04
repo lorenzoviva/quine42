@@ -13,6 +13,7 @@ import { Kernel } from '../src/kernel/kernel';
 import { memoryStore } from '../src/kernel/repo';
 import { alikeNames, drawName, namePlace, NAMES_FILE, namesErrors, namesFileErrors, readNames, writeNames, type NameEntry } from '../src/kernel/names';
 import { Validator } from '../src/kernel/validator';
+import { ROLE_INTERIORS_FILE, writeRoleInteriors } from '../src/kernel/roleinteriors';
 import type { ChunkPlan } from '../src/kernel/agents/cartography';
 import type { FileMap } from '../src/kernel/types';
 
@@ -219,7 +220,9 @@ describe('la riserva dei nomi nel mondo (T662)', () => {
     const shops: NameEntry[] = Array.from({ length: 40 }, (_, i) => ({ name: `Bottega numero ${['Uno', 'Due', 'Tre', 'Quattro', 'Cinque', 'Sei', 'Sette', 'Otto'][i % 8]} ${['del Fico', 'della Luna', 'del Gallo', 'della Rosa', 'del Ponte'][Math.floor(i / 8)]}`, kind: 'shop' as const, fits: 'shop' }));
     const regions = readAtlas(base).regions.filter((r) => !r.master && r.island === undefined);
     for (const r of regions) for (let i = 0; i < 6; i++) shops.push({ name: `Insegna ${r.id} ${['Alfa', 'Beta', 'Gamma', 'Delta', 'Epsilon', 'Zeta'][i]}`, kind: 'shop', region: r.id, fits: 'shop' });
-    const files = withNames({ ...base, 'models/index.json': JSON.stringify(index, null, 1) + '\n' }, shops);
+    // With the interior of their role (T663, ADR-0347): a structure with a role enters the composer's draw only whole.
+    const interiors = writeRoleInteriors(new Map([['shop' as const, { rules: [{ room: 'hall', furniture: ['banco'], count: 2 }] }]]));
+    const files = withNames({ ...base, 'models/index.json': JSON.stringify(index, null, 1) + '\n', [ROLE_INTERIORS_FILE]: interiors }, shops);
     const { k, calls } = await boot(files);
     let found: { key: string; text: string } | undefined;
     for (const [cx, cy] of around(5)) {

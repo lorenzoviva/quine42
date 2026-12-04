@@ -81,7 +81,7 @@ export const GENERIC = new Set(['person', 'animal', 'beast', 'tree', 'bush', 'ro
 const BUILT_CLASSES = new Set(['structure', 'building', 'monument']);
 
 /** A model id for a module or an item of its own ("npc.mugnaio" → "npc-mugnaio"). */
-const COMMON_HOUSE = 'casa-comune-';
+export const COMMON_HOUSE = 'casa-comune-';
 /** The model of a world's common houses (ADR-0134): another description, another model, so a new Genesis does not find the old one. */
 export const commonHouseModel = (house: string, classe: string) => `${COMMON_HOUSE}${classe}-${hex(hashStr(house))}`;
 

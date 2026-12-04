@@ -49,7 +49,8 @@ export class InteriorDirector {
 
   /**
    * Whether a model is a building the Scenografo furnishes and has no interior yet: a structure that grows by rules, of its own (not the
-   * generic of its class, which stands in for one still to sculpt). One the local models furnished is asked again once the models are not local.
+   * generic of its class, which stands in for one still to sculpt). One the local models furnished is asked again once the models are not local,
+   * if no place has worn it yet; one whose role has an interior never (T663: it takes its role's).
    */
   wants(model: string): boolean {
     const info = this.k.forms.info(model);
@@ -57,7 +58,10 @@ export class InteriorDirector {
     if (!info || !cls || !growsByRules(cls, info.size) || GENERIC.has(model)) return false;
     // The kernel's interior of a complex (T646) stands in until the Scenografo furnishes it: only the entry's own counts here.
     const spec = this.k.forms.ownInterior(model);
-    return !spec || (spec.author === 'offline' && this.k.ai.name !== 'offline');
+    // A choice of the local models is asked again online only until a place has worn the type (T663, ADR-0347): a choice seen stays.
+    if (spec) return spec.author === 'offline' && this.k.ai.name !== 'offline' && this.k.forms.info(complexBaseId(model))?.dressed === undefined;
+    // A type of a role the world has an interior for takes it at its first dressing (T663): the Scenografo writes no choice of its own.
+    return !this.k.forms.roleInterior(model);
   }
 
   /** The buildings of the places loaded that wear a model of their own without an interior, the first met first. */

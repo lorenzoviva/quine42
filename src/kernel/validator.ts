@@ -3,6 +3,13 @@
 // validated against: the player is allowed to break the game.
 
 import { NAMES_FILE, namesFileErrors } from './names';
+import { PLACE_KEY, ROLE_INTERIORS_FILE, roleInteriorsFileErrors } from './roleinteriors';
+
+/** Why the uniqueness of a structure or the place it was dressed first is written badly (T663): a boolean, a place's key. */
+const dressErrors = (e: { unique?: unknown; dressed?: unknown }): string[] => [
+  ...(e.unique !== undefined && typeof e.unique !== 'boolean' ? ['unique: true o false'] : []),
+  ...(e.dressed !== undefined && (typeof e.dressed !== 'string' || !PLACE_KEY.test(e.dressed)) ? ['dressed: la chiave di un luogo, «cx,cy»'] : []),
+];
 import type { Sandbox } from './sandbox';
 import type { Effect, FileMap, ItemDef, EnvironmentDef, Manifest, ModuleKind, GameSetup, TerrainDef } from './types';
 import { DEATH_LEVELS, DEFAULT_GAME_SETUP, isMultiplayer } from './gameSetup';
@@ -603,12 +610,14 @@ export class Validator {
     if (path.endsWith('manifest.json')) return this.parseManifest(path, content).errors;
     // The reserve of the names (T662): each entry a name of a known kind.
     if (path === NAMES_FILE) return namesFileErrors(content);
-    // The index of the models: the role and the weight of a structure (T661), the rest as it was.
+    // The interiors by role (T663): each a role of a building with its rules.
+    if (path === ROLE_INTERIORS_FILE) return roleInteriorsFileErrors(content);
+    // The index of the models: the role and the weight of a structure (T661), whether it is unique and where it was dressed first (T663), the rest as it was.
     if (path === 'models/index.json') {
       try {
         const index = JSON.parse(content) as Record<string, unknown>;
         if (!index || typeof index !== 'object' || Array.isArray(index)) return [`${path}: un oggetto id → voce`];
-        return Object.entries(index).flatMap(([id, e]) => (e && typeof e === 'object' ? voiceErrors(e as { role?: unknown; weight?: unknown }).map((x) => `${path}: ${id}: ${x}`) : []));
+        return Object.entries(index).flatMap(([id, e]) => (e && typeof e === 'object' ? [...voiceErrors(e as { role?: unknown; weight?: unknown }), ...dressErrors(e as { unique?: unknown; dressed?: unknown })].map((x) => `${path}: ${id}: ${x}`) : []));
       } catch (e) {
         return [`${path}: JSON non valido (${(e as Error).message})`];
       }

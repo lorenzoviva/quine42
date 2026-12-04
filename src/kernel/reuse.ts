@@ -13,6 +13,7 @@ import { seedAged } from './themes';
 import { hash32, hashStr, hex } from './rng';
 import { shareableProgram } from './agents/sculptor';
 import { readRole, readWeight, type Role } from './distributions';
+import { PLACE_KEY } from './roleinteriors';
 
 export const ownModelId = (id: string) => id.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'cosa';
 
@@ -50,6 +51,10 @@ export interface ReusableStructure {
   role?: Role;
   /** Its weight among the structures of its role (T661): the largest of its entries', 1 where none says one. */
   weight?: number;
+  /** One of its entries says it is unique (T663, ADR-0347): it is dressed in one place only. */
+  unique?: boolean;
+  /** The place that dressed one of its entries first (T663), if any: the first of its entries' that says one. */
+  dressed?: string;
 }
 
 /** At most this many structures in the Cartographer's request: the least worn first (about 15 tokens each). */
@@ -147,6 +152,8 @@ export function reusableStructures(files: FileMap, usable: (id: string) => boole
     let g = groups.find((x) => x.class === info.class && sameName(x.concept, concept));
     if (!g) groups.push((g = { concept, class: info.class, entries: [], sizes: [], uses: 0, cellar: false, weight: -1 }));
     g.role ??= readRole(info.role);
+    if (info.unique === true) g.unique = true;
+    if (typeof info.dressed === 'string' && PLACE_KEY.test(info.dressed)) g.dressed ??= info.dressed;
     g.weight = Math.max(g.weight ?? -1, info.weight === undefined ? -1 : readWeight(info.weight));
     g.entries.push(entry);
     g.uses += Math.max(0, uses(id) || 0);

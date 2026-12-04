@@ -318,6 +318,9 @@ export class MockAiModels implements AiModels, DecisionModels {
       }
       case 'interior.design':
         return this.interior((d.catalogue ?? []) as string[], Array.isArray(d.strata) ? (d.strata as string[]) : undefined);
+      // The interiors by role at the Genesis (T663): the bench's offline answer for every role, as for a type, without strata.
+      case 'genesis.interiors':
+        return this.interior((d.catalogue ?? []) as string[]);
       case 'model.action': {
         // Offline the Sculptor recolours part of the most used letter (or chips it away, if it cracks).
         const ls: Array<{ lettera: string }> = d.letters ?? [];
