@@ -139,13 +139,15 @@ describe('the Direction', () => {
     expect(s.bounds.x1).toBeGreaterThanOrEqual(4);
   });
 
-  it('a place the Cartographer is planning pulses', async () => {
+  it('a place the kernel is composing pulses (T668: no Cartographer plans a place)', async () => {
     const k = await boot(files());
     k.tick(1 / 60);
-    const ch = [...k.chunks.values()].find((c) => c.stage === 'draft')!;
+    // A draft, or a place just composed taken back to one: the label is of the moment it is being made.
+    const ch = [...k.chunks.values()].find((c) => c.stage === 'draft') ?? [...k.chunks.values()][0];
+    ch.stage = 'draft';
     ch.developing = true;
     const op = k.situation().ops.find((o) => o.kind === 'chunk' && o.cx === ch.cx && o.cy === ch.cy)!;
     expect(op.live).toBe(true);
-    expect(op.detail).toBe('il Cartografo lo sta pianificando');
+    expect(op.detail).toBe('il kernel lo sta componendo');
   });
 });

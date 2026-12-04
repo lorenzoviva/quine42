@@ -241,9 +241,9 @@ export class CampaignPanel {
     });
     const meaning =
       now === 'hold'
-        ? 'In pausa: i luoghi nuovi restano abbozzati e il mondo non fa niente da sé (modelli, brani, trame, dialoghi fra individui); le risposte ai viandanti continuano. I giocatori lo vedono scritto.'
+        ? 'In pausa: il mondo non fa niente da sé (arricchimento della libreria, modelli, brani, trame, dialoghi fra individui), i luoghi nuovi li compone il kernel con ciò che la libreria ha; le risposte ai viandanti continuano. I giocatori lo vedono scritto.'
         : now === 'slow'
-          ? 'Lento: meno luoghi nuovi al minuto, le pause dello Scultore e del Musicista raddoppiate.'
+          ? 'Lento: la metà dei contenuti nuovi all’ora, le pause dello Scultore e del Musicista raddoppiate.'
           : now === 'normal'
             ? 'Normale: ciò che è stato regolato nella lobby.'
             : 'Non letto.';
