@@ -14,6 +14,7 @@ import { CENSUS, COEFFICIENT_INFO, hourlyEstimate, RATIONED_KEYS, rationedKnob }
 import { composePlace, RIDE_CHANCE, type ComposeInput } from '../src/kernel/compose';
 import { Kernel } from '../src/kernel/kernel';
 import { LIBRARY_GENRES, LIBRARY_TASKS, libraryDeficits, orderDeficits, THINGS_FLOOR, type LibraryState } from '../src/kernel/library';
+import { drawName, fitRegion } from '../src/kernel/names';
 import { memoryStore } from '../src/kernel/repo';
 import { readConfig } from '../src/kernel/universe';
 import { prepareUniverse } from '../src/kernel/universes';
@@ -228,6 +229,23 @@ describe('ciò che i luoghi chiedevano lo chiede l’arricchimento (T668)', () =
     expect(await k.growThings()).toBe(false);
     expect(COMUNE).toBe('comune');
   }, 60_000);
+});
+
+describe('i nomi di una regione vanno ai suoi luoghi (T668)', () => {
+  it('un nome di una regione che dice un altro ambiente vale per ogni luogo della regione; un ruolo, il suo ambiente e le terre comuni restano', () => {
+    const environments = new Set(['collina', 'piazza', 'parco']);
+    const of = (id: string) => (id === 'colle' ? 'collina' : undefined);
+    // Every place of a region has the region's environment: «fits: piazza» would never be given there.
+    expect(fitRegion({ name: 'Belvedere dei Platani', kind: 'place', region: 'colle', fits: 'piazza' }, of, environments)).toEqual({ name: 'Belvedere dei Platani', kind: 'place', region: 'colle' });
+    expect(fitRegion({ name: 'Salita dei Gelsi', kind: 'place', region: 'colle', fits: 'collina' }, of, environments).fits).toBe('collina');
+    expect(fitRegion({ name: 'Osteria del Pino', kind: 'shop', region: 'colle', fits: 'inn' }, of, environments).fits).toBe('inn');
+    expect(fitRegion({ name: 'Piazza del Pesce', kind: 'place', fits: 'piazza' }, of, environments).fits).toBe('piazza');
+    expect(fitRegion({ name: 'Largo Ignoto', kind: 'place', region: 'altrove', fits: 'piazza' }, of, environments).fits).toBe('piazza');
+    // Given: a place of the region composed after takes it.
+    const entries = [fitRegion({ name: 'Belvedere dei Platani', kind: 'place' as const, region: 'colle', fits: 'piazza' }, of, environments)];
+    expect(drawName(entries, { kind: 'place', region: 'colle', fits: ['collina'] }, 7)?.name).toBe('Belvedere dei Platani');
+    expect(drawName([{ name: 'Belvedere dei Platani', kind: 'place', region: 'colle', fits: 'piazza' }], { kind: 'place', region: 'colle', fits: ['collina'] }, 7)).toBeUndefined();
+  });
 });
 
 describe('i veicoli del Concilio nei luoghi composti (T668)', () => {

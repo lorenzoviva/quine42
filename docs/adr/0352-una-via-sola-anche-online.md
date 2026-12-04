@@ -49,7 +49,11 @@ il mondo: i pesi, i nomi, gli individui, gli interni per ruolo, e un direttore c
 8. **Le carte** (risposta 4 A): un luogo composto non è una carta, come un riempitivo; conta un uso delle carte che contiene (l'ambiente, le
    cose, le strutture). Le carte dei luoghi che il Cartografo ha pianificato prima restano dove sono (`world/cards.json`, il loro piano) col loro
    titolare e il loro costo. La carta è di ciò che l'IA scrive: la regione, la struttura, la famiglia (ADR-0350).
-9. **La generazione differita** (`npm run genera`) scrive prima la libreria (il direttore senza tetto) e poi compone i luoghi della spirale, che
+9. **I nomi di una regione vanno ai suoi luoghi** (`fitRegion`, `src/kernel/names.ts`): ogni luogo di una regione ha l'ambiente della regione,
+   ma al Cartografo si mostrano anche gli ambienti liberi, e un nome scritto per una regione con `fits` di un altro ambiente non veniva mai
+   dato (visto nella prova online: dodici nomi per «Colle dei Gelsi», nessuno per la sua collina). Alla Genesi e nell'arricchimento un `fits`
+   così si toglie: il nome vale per ogni luogo della sua regione. Un ruolo, l'ambiente della regione e i nomi delle terre comuni restano.
+10. **La generazione differita** (`npm run genera`) scrive prima la libreria (il direttore senza tetto) e poi compone i luoghi della spirale, che
    così nascono coi nomi, la gente e le strutture appena scritti; i luoghi non costano più niente alla coda. Un luogo composto non fa un commit
    da sé: il suo passo si chiude con un commit del kernel, così il piano, i nomi e la gente presi dalle riserve sono nella storia dell'universo
    prima del passo dopo.
@@ -81,6 +85,9 @@ il mondo: i pesi, i nomi, gli individui, gli interni per ruolo, e un direttore c
 ## Conseguenze
 
 - Online i luoghi nascono senza attesa e senza chiamate; ciò che si spende va alla libreria, entro un tetto che si legge in un numero.
+  Misurato nel browser su una copia di `neapolis` coi modelli di Google (4/12): il luogo sotto i piedi composto in 0,4-0,7 s dal salto, i 35
+  caricati in 5 s, nessuna chiamata per luogo; l'arricchimento ha scritto i 12 contenuti dell'ora (pesi, 48 nomi, tre famiglie, tre interni
+  per ruolo) in un minuto e mezzo per 0,07 $; il resto della sessione (0,28 $ in tutto) sono i modelli di tre strutture dei luoghi di prima.
 - Un mondo con poca libreria è più spoglio online come lo era offline: senza riserva niente gente nei luoghi nuovi, senza nomi il nome della
   regione. Lo colma l'arricchimento mentre si gioca e, per gli universi di prima, il giro del generatore (L11).
 - Si perde ciò che solo il Cartografo metteva in un luogo: le cose nelle enclavi, sul fondale e in cantina (`where: enclave | underwater |

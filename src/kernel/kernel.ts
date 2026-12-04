@@ -84,7 +84,7 @@ import { AGENTS, bibleHead, Council, CouncilAbsent, readBible, strangerModels, w
 import { COMMONS_NAMES, designEnvironment, drawAtlas, drawDistributions, drawNames, drawRegion, drawStructureConcept, DISTRIBUTIONS_TASK, LIBRARY_NAMES_TASK, LIBRARY_REGION_TASK, LIBRARY_STRUCTURE_TASK, namesWanted, NAMES_TASK, weighLand, readStructure, type ChunkPlan, type PlannedHouse, type WaterRecord, type Where } from './agents/cartography';
 import { NEW_STRUCTURES_PER_HOUR, nearestSize, newSeedFor, reusableEntry, reusableOf, reusableStructures, reuseSeed, StructureHour, type ReusableStructure } from './reuse';
 import { composePlace, type ComposeInput, type ComposeLaid, type ComposeStructure } from './compose';
-import { alikeNames, drawName, givenWater, markTaken, NAME_SALTS, namePlace, namesErrors, NAMES_FILE, normalName, readNames, SIGN_ROLES, writeNames, type NameEntry, type SignComp } from './names';
+import { alikeNames, drawName, fitRegion, givenWater, markTaken, NAME_SALTS, namePlace, namesErrors, NAMES_FILE, normalName, readNames, SIGN_ROLES, writeNames, type NameEntry, type SignComp } from './names';
 import { DISTRIBUTIONS_MODULE, distributionsErrors, placeBiome, readBiomes, readDistributions, readRole, readWeight, ROLE_NOTE, ROLES, wardOf, type BiomeId, type Distributions, type Role } from './distributions';
 import { DEEP, WaterFlow, WET, type WaterChange } from './water';
 import { forge, ForgeRejected, judgeCombination, repairLogic, slug, type ForgeKind, type ForgeOrigin } from './agents/forge';
@@ -4216,7 +4216,10 @@ export class Kernel {
         this.council.say('cartographer', 'errore', `nomi: ${(e as Error).message}`, undefined, NAMES_TASK);
         break;
       }
-      const { kept: held, errors } = namesErrors(draft.map((d) => ({ ...d, ...(d.region ? { region: ids.get(d.region) ?? d.region } : {}) })), { ...ctx, taken: [...written, ...kept.map((k) => k.name)] });
+      // A name of a region that says it fits another environment fits any place of its region (T668, `fitRegion`).
+      const environmentIds = new Set(every.map((e) => e.id));
+      const environmentOf = (id: string) => regions.find((r) => r.id === id)?.environment;
+      const { kept: held, errors } = namesErrors(draft.map((d) => fitRegion({ ...d, ...(d.region ? { region: ids.get(d.region) ?? d.region } : {}) }, environmentOf, environmentIds)), { ...ctx, taken: [...written, ...kept.map((k) => k.name)] });
       kept.push(...held);
       if (!errors.length) break;
       feedback = errors.slice(0, 12).join('; ');
@@ -4749,7 +4752,11 @@ export class Kernel {
         break;
       }
       // Only the land asked: a name of another region is not this request's.
-      const mine = draft.filter((n) => (region ? n.region === region.name : n.region === undefined)).map((n) => ({ ...n, ...(region ? { region: region.id } : {}) }));
+      // A name of the region that says it fits another environment fits any place of the region (T668, `fitRegion`).
+      const environmentIds = new Set(every.map((e) => e.id));
+      const mine = draft
+        .filter((n) => (region ? n.region === region.name : n.region === undefined))
+        .map((n) => fitRegion({ ...n, ...(region ? { region: region.id } : {}) }, () => region?.environment, environmentIds));
       const { kept: held, errors } = namesErrors(mine, { ...ctx, taken });
       kept.push(...held);
       if (!errors.length && held.length) break;

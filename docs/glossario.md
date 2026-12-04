@@ -113,7 +113,7 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Da non usare**: `mappa`, `piano` (da solo: è anche di un edificio)
 
 ### Composizione del luogo
-- **Inglese**: `composePlace`, `ComposeInput`, `ComposeLaid`, `composeAt`, `composedPlan`, `usePlace`
+- **Inglese**: `composePlace`, `ComposeInput`, `ComposeLaid`, `composeAt`, `composedPlan`, `usePlace`, `fitRegion`
 - **Definizione**: il piano di un luogo scritto dal kernel dalla libreria del mondo, col seme del luogo, senza chiamate: l'ambiente della regione o uno di quelli liberi, il nome della regione o dell'ambiente, la struttura del lotto più grande fra quelle che la libreria ha per intero (o nessuna), le cose dal loro `spawn`, le rune dei frammenti; mai una persona senza individuo, un nome inventato, una cosa nuova. Da ADR-0352 è la sola via con cui nasce un luogo, online e offline, anche a Valmora (`chunk.plan` non esiste più); in un arcipelago l'ambiente del porto solo dove il luogo ha una costa (`coast`, `shore`), e in un luogo abitato dove può muoversi un veicolo del Concilio, una volta su due (`rides`). Fino a T668, dove il Cartografo non pianificava: i modelli locali fuori dal loro mondo, un universo che si legge soltanto, chi paga senza crediti, la manopola dei luoghi, il Cartografo che non risponde (T660, ADR-0344). Il nome proprio viene poi dalla riserva dei nomi (T662).
 - **Dove vive**: `src/kernel/compose.ts`, `src/kernel/kernel.ts` (`develop`, `compose`, `composedRaw`, `laidFor`, `structuresHeld`)
 - **Da non usare**: «composizione» da solo (è ciò che una struttura contiene, `Composition`), «piano di ripiego» (il «Terra senza nome» di prima, che non c'è più)
