@@ -11,7 +11,6 @@ import { memoryStore } from '../src/kernel/repo';
 import { CELLAR_FURNITURE, MockAiModels } from '../src/kernel/ai/mock';
 import { CELLAR_HOUSE, CELLAR_THING, withCellarHouse } from './world';
 import { MOCK_STRUCTURE_PROGRAM } from '../src/kernel/ai/mockStructure';
-import type { TextCall } from '../src/kernel/ai/models';
 import { describeBuilding, interiorSchema, INTERIOR_TASK } from '../src/kernel/agents/scenographer';
 import { structureModel } from '../src/kernel/modeldirector';
 import { FormCache, Forms, groundOfForm, habitableParts, InlineRunner, solidAtGround, stepOf, storeysOf, walkIn, type FormComp, type ModelInfo } from '../src/kernel/forms';

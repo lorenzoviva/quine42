@@ -136,7 +136,8 @@ describe('il ritmo nel kernel (T373)', () => {
     expect(models.calls.slice(before)).toEqual([]);
     // The place where the player is was composed all the same: it costs nothing (ADR-0352).
     expect(k.chunks.get('14,-9')!.stage).toBe('planned');
-    expect(k.enriching.blocked()).toMatch(/fermo/);
+    expect(k.paceHeld()).toBe(true);
+    expect(k.enriching.blocked()).toBeDefined();
     expect((await k.setPace({ mode: 'normal' }, k.masterId())).ok).toBe(true);
   }, 60_000);
 

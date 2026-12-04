@@ -142,12 +142,15 @@ describe('offline Genesis of Space (T450)', () => {
     expect(startPlace.place?.name).not.toMatch(/Valmora/i);
     expect(startPlace.plan?.layout).toBe('stazione');
 
-    // A planet place (band 1, Aldora) receives planet context and a planet place name.
+    // A planet place (band 1, Aldora): composed by the kernel with an environment and a name of this world (T668: no Cartographer is told of
+    // the planet any more; the name is the reserve's, or the environment's).
     const pCx = planetPlace(1, S);
     await k.planAhead(pCx, 0);
     const planetChunk = k.chunks.get(`${pCx},0`)!;
     expect(planetChunk.stage).toBe('planned');
-    expect(planetChunk.place?.name).toContain('Aldora');
+    expect(planetChunk.place?.name).toBeTruthy();
+    expect(planetChunk.place?.name).not.toMatch(/Valmora/i);
+    expect(Object.keys(k.content.layouts)).toContain(planetChunk.plan?.layout);
     // No place is a call (T668, ADR-0352): the kernel composes them from the library the Genesis wrote.
     expect(models.calls.some((c) => c.task === 'chunk.plan')).toBe(false);
 

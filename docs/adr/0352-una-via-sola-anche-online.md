@@ -33,9 +33,11 @@ il mondo: i pesi, i nomi, gli individui, gli interni per ruolo, e un direttore c
    direttore ha il genere `things`: una cosa nuova per i luoghi (`forge.concept`, un oggetto, con la sua regola di comparsa) finché il catalogo
    ne ha meno di 12 (`THINGS_FLOOR`) per la manopola «Cose nuove nei luoghi», dentro `ai.maxForges` e i «Contenuti nuovi all'ora». Le strutture
    di un concetto nuovo vengono solo da `library.structure` e dai quartieri; gli abitanti, i pacchetti e le sessioni erano già suoi.
-5. **I veicoli del Concilio** li posava il Cartografo dove il luogo li chiedeva. Il compositore ne mette uno, una volta su due
-   (`RIDE_CHANCE`), in un luogo abitato dove il kernel dice che può muoversi (`catalogFor`: lo scafo galleggia, rotola o si libra lì), tirato per
-   peso; lo posa il kernel dove si muove, come prima (regola 10).
+5. **I porti e i veicoli del Concilio** li sceglieva il Cartografo dove il luogo li chiedeva. Il compositore: un ambiente di riva (il suo
+   programma ha il timbro `harbour`, `stampShapes`) entra solo dove il luogo ha una costa (su un'isola di un arcipelago, mare che si nuota e
+   terra nella bozza, fra il 15 e il 95 %), e lì fuori dalle regioni è scelto sei volte su dieci (`SHORE_CHANCE`); un veicolo, una volta su due
+   (`RIDE_CHANCE`), in un luogo abitato o in un porto dove il kernel dice che può muoversi (`catalogFor`: lo scafo galleggia, rotola o si libra
+   lì), tirato per peso; lo posa il kernel dove si muove, come prima (regola 10).
 6. **La manopola «Luoghi nuovi»** (`chunks`) è solo il ritmo dell'arricchimento: la parte dei «Contenuti nuovi all'ora» che la libreria riceve;
    a zero la libreria resta com'è e i luoghi nascono lo stesso. Non è più fra le manopole che il Concilio raziona (`RATIONED_KEYS`). «Luoghi
    nuovi al minuto» esce dalla lobby; il campo `ai.placesPerMinute`, e `placesPerMinute` del ritmo del mondo, si leggono ancora e non regolano
@@ -48,7 +50,9 @@ il mondo: i pesi, i nomi, gli individui, gli interni per ruolo, e un direttore c
    cose, le strutture). Le carte dei luoghi che il Cartografo ha pianificato prima restano dove sono (`world/cards.json`, il loro piano) col loro
    titolare e il loro costo. La carta è di ciò che l'IA scrive: la regione, la struttura, la famiglia (ADR-0350).
 9. **La generazione differita** (`npm run genera`) scrive prima la libreria (il direttore senza tetto) e poi compone i luoghi della spirale, che
-   così nascono coi nomi, la gente e le strutture appena scritti; i luoghi non costano più niente alla coda.
+   così nascono coi nomi, la gente e le strutture appena scritti; i luoghi non costano più niente alla coda. Un luogo composto non fa un commit
+   da sé: il suo passo si chiude con un commit del kernel, così il piano, i nomi e la gente presi dalle riserve sono nella storia dell'universo
+   prima del passo dopo.
 
 ## Che cosa resta di ADR-0222, ADR-0245 e ADR-0247
 
@@ -80,9 +84,17 @@ il mondo: i pesi, i nomi, gli individui, gli interni per ruolo, e un direttore c
 - Un mondo con poca libreria è più spoglio online come lo era offline: senza riserva niente gente nei luoghi nuovi, senza nomi il nome della
   regione. Lo colma l'arricchimento mentre si gioca e, per gli universi di prima, il giro del generatore (L11).
 - Si perde ciò che solo il Cartografo metteva in un luogo: le cose nelle enclavi, sul fondale e in cantina (`where: enclave | underwater |
-  under`), le cose nominate a terra, il nome di un'isola scritto col suo primo luogo (resta il nome della riserva, genere `island`).
-  I piani di prima le tengono.
-- I test che contavano sui piani del Cartografo finto compongono, o posano a mano ciò che provano.
+  under`), le cose nominate a terra, il nome di un'isola scritto col suo primo luogo (resta il nome della riserva, genere `island`: senza,
+  l'isola non ha nome), la struttura Gargantuesca chiesta a un luogo, che prendeva il lotto di un blocco (il compositore offre solo ciò che il
+  lotto del luogo regge: i blocchi restano dei complessi). I piani di prima le tengono, e il codice che le posa resta.
+- Valmora senza la sua Genesi (`?skip`, i test) ha solo la libreria del seme: i luoghi si chiamano come il loro ambiente e non hanno gente,
+  finché nessuno scrive le riserve. La Genesi dei modelli locali le scrive, come ogni Genesi.
+- Trovato per strada, non corretto qui: nella rete di un luogo aspro con molte rampe (un bosco composto del Far West, diciotto rampe) una rampa
+  fatta dopo può rialzare le caselle di una fatta prima; la raggiungibilità è calcolata sui livelli finali e la regola 10 regge, ma l'elenco
+  `Network.ramps` tiene il percorso vecchio (`tests/acqua-rete-passo.test.ts` lo conta). E i nomi delle terre comuni della riserva sono dati
+  anche sui pianeti di un mondo del vuoto.
+- I test che contavano sui piani del Cartografo finto compongono, o cambiano il piano composto nel punto in cui il Cartografo finto rispondeva
+  (`composing`, `withBakery`, `withCellarHouse` in `tests/world.ts`), o posano a mano ciò che provano.
 - Kernel 0.13.35: il formato dei piani non cambia, gli universi restano buoni; nessun campo nuovo su disco né sul filo.
 - Sicurezza: nessuna superficie nuova (nessuna rotta, nessuna API Lua, nessun campo al client; una chiamata in meno fra ciò che un
   viandante può far fare al mondo camminando, regola 8e).

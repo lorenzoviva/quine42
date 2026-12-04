@@ -100,7 +100,7 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Da non usare**: nessuno (per le altre sessioni: «Sessione del Concilio»)
 
 ### Luogo
-- **Inglese**: `chunk`, `Chunk`, `ChunkInfo`, `ChunkView`, `ChunkLot`, `ChunkMiniature`, `GraphChunk`, `chunkSize`, `planChunk`, `chunkHere`, `chunkCardId`, `CHUNK_PHASES`, `CHUNKS_PER_MINUTE`, `chunkMiniature`, `plannedChunks`, `ChunkMask`
+- **Inglese**: `chunk`, `Chunk`, `ChunkInfo`, `ChunkView`, `ChunkLot`, `ChunkMiniature`, `GraphChunk`, `chunkSize`, `chunkHere`, `chunkCardId`, `CHUNK_PHASES`, `chunkMiniature`, `plannedChunks`, `ChunkMask`
 - **Definizione**: il quadrato di 18 × 18 caselle: l'unità con cui il mondo si genera, si salva e si carica.
 - **Dove vive**: `src/kernel/kernel.ts`, `src/kernel/chunks.ts`, `src/kernel/layout.ts`
 - **Da non usare**: `place` (nel codice), `chunk` (nei documenti e nella UI), `Place`, `PlaceView`, `PlaceLot`, `PlaceMiniature`, `GraphPlace`, `placeHere`, `placeCardId`, `PLACE_PHASES`, `PLACES_PER_MINUTE`, `miniature` (di `Kernel`), `plannedPlaces`, `PlaceMask`
@@ -113,14 +113,14 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Da non usare**: `mappa`, `piano` (da solo: è anche di un edificio)
 
 ### Composizione del luogo
-- **Inglese**: `composePlace`, `ComposeInput`, `ComposeLaid`, `composeAt`, `composesPlaces`, `composedPlan`
-- **Definizione**: il piano di un luogo scritto dal kernel dalla libreria del mondo, col seme del luogo, senza chiamate: l'ambiente della regione o uno di quelli liberi, il nome della regione o dell'ambiente, la struttura del lotto più grande fra quelle che la libreria ha per intero (o nessuna), le cose dal loro `spawn`, le rune dei frammenti; mai una persona senza individuo, un nome inventato, una cosa nuova. Dove il Cartografo non pianifica: i modelli locali fuori dal loro mondo, un universo che si legge soltanto, chi paga senza crediti, la manopola dei luoghi, il Cartografo che non risponde (T660, ADR-0344). Il nome proprio viene poi dalla riserva dei nomi (T662).
+- **Inglese**: `composePlace`, `ComposeInput`, `ComposeLaid`, `composeAt`, `composedPlan`, `usePlace`
+- **Definizione**: il piano di un luogo scritto dal kernel dalla libreria del mondo, col seme del luogo, senza chiamate: l'ambiente della regione o uno di quelli liberi, il nome della regione o dell'ambiente, la struttura del lotto più grande fra quelle che la libreria ha per intero (o nessuna), le cose dal loro `spawn`, le rune dei frammenti; mai una persona senza individuo, un nome inventato, una cosa nuova. Da ADR-0352 è la sola via con cui nasce un luogo, online e offline, anche a Valmora (`chunk.plan` non esiste più); in un arcipelago l'ambiente del porto solo dove il luogo ha una costa (`coast`, `shore`), e in un luogo abitato dove può muoversi un veicolo del Concilio, una volta su due (`rides`). Fino a T668, dove il Cartografo non pianificava: i modelli locali fuori dal loro mondo, un universo che si legge soltanto, chi paga senza crediti, la manopola dei luoghi, il Cartografo che non risponde (T660, ADR-0344). Il nome proprio viene poi dalla riserva dei nomi (T662).
 - **Dove vive**: `src/kernel/compose.ts`, `src/kernel/kernel.ts` (`develop`, `compose`, `composedRaw`, `laidFor`, `structuresHeld`)
 - **Da non usare**: «composizione» da solo (è ciò che una struttura contiene, `Composition`), «piano di ripiego» (il «Terra senza nome» di prima, che non c'è più)
 
 ### Arricchimento della libreria
-- **Inglese**: `enrichment`, `LibraryDirector`, `enriching`, `enrich`, `libraryState`, `ENRICHMENT_TASKS`, `LIBRARY_TASKS`
-- **Definizione**: il Concilio che aggiunge alla libreria del mondo, in sottofondo, ciò che le manca vicino ai viandanti: una regione nuova nelle terre comuni, i pesi di una terra, i nomi e la gente di una terra la cui riserva sta finendo, l'interno di un ruolo, una struttura di un ruolo; e i ritmi di prima (un tipo d'abitante, un pacchetto d'oggetti, una sessione del Concilio), per ciò che manca e non per i luoghi attraversati. Lo chiede il **direttore della libreria**, una cosa alla volta, entro «Contenuti nuovi all'ora», solo quando qualcuno paga per il mondo e il Concilio c'è (T666, ADR-0350). La generazione differita lo usa senza tetto orario.
+- **Inglese**: `enrichment`, `LibraryDirector`, `enriching`, `enrich`, `libraryState`, `ENRICHMENT_TASKS`, `LIBRARY_TASKS`, `enrichQuarter`, `growThings`, `THINGS_FLOOR`
+- **Definizione**: il Concilio che aggiunge alla libreria del mondo, in sottofondo, ciò che le manca vicino ai viandanti: una regione nuova nelle terre comuni, i pesi di una terra, i nomi e la gente di una terra la cui riserva sta finendo, l'interno di un ruolo, una struttura di un ruolo; e i ritmi di prima (un tipo d'abitante, un pacchetto d'oggetti, una sessione del Concilio), per ciò che manca e non per i luoghi attraversati; da ADR-0352 anche ciò che prima chiedeva un luogo: il quartiere di una regione abitata di un mondo di complessi, e una cosa nuova per i luoghi finché il catalogo ne ha poche. Lo chiede il **direttore della libreria**, una cosa alla volta, entro «Contenuti nuovi all'ora», solo quando qualcuno paga per il mondo e il Concilio c'è (T666, ADR-0350). La generazione differita lo usa senza tetto orario.
 - **Dove vive**: `src/kernel/library.ts`, `src/kernel/librarydirector.ts`, `src/kernel/kernel.ts` (`libraryState`, `enrich`), `src/kernel/deferred.ts`
 - **Da non usare**: «generazione differita» (è il comando, `npm run genera`), «arricchitore», «rifornimento»
 - **Fermo**: i compiti `library.region`, `library.names`, `library.people`, `library.interiors`, `library.structure`; `ai.newContentsPerHour`.
@@ -650,7 +650,7 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Fermo**: —
 
 ### Porto
-- **Inglese**: `harbour` (il timbro e l'ambiente del seme), `ARCHIPELAGO_ENVIRONMENTS`, `SHORE_LINE`
+- **Inglese**: `harbour` (il timbro e l'ambiente del seme), `ARCHIPELAGO_ENVIRONMENTS`, `stampShapes`, `SHORE_CHANCE`
 - **Definizione**: il luogo su una riva dove una nave si affianca: il timbro `harbour` vi posa un molo e qualche secca al largo; l'ambiente «Porto» del seme, senza epoca, gli mette attorno le case. In un luogo senza riva il timbro non disegna niente (T443, ADR-0230).
 - **Dove vive**: `src/kernel/stamps.ts`, `universe/modules/world.layouts` (`harbour`), `src/kernel/agents/cartography.ts`
 - **Da non usare**: `darsena`, `approdo` (per il porto: l'approdo è ogni riva che si cammina), `scalo`
@@ -1060,15 +1060,15 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Fermo**: il campo `seeds` in `models/index.json`; il suffisso della taglia negli id `struttura-<concetto>-<taglia>`.
 
 ### Struttura riusata
-- **Inglese**: `reusableStructures`, `ReusableStructure`, `reusableOf`, `SHORT_NAME_WORDS`, `reusableEntry`, `knownStructures`, `wearAgain`, `reuseSeed`, `newSeedFor`
-- **Definizione**: una struttura che il mondo ha già (scolpita per lui, o venuta con le carte; quelle del seme solo in un mondo della sua epoca), che il Cartografo chiede di nuovo col suo concetto per un luogo nuovo: il kernel la veste con un seme suo, dal luogo (un altro edificio dello stesso genere), senza chiamare lo Scultore né l'Artista; una con la cantina e una carta portata tengono il seme del loro lotto (T495, ADR-0247).
+- **Inglese**: `reusableStructures`, `ReusableStructure`, `reusableOf`, `SHORT_NAME_WORDS`, `reusableEntry`, `wearAgain`, `reuseSeed`, `newSeedFor`
+- **Definizione**: una struttura che il mondo ha già (scolpita per lui, o venuta con le carte; quelle del seme solo in un mondo della sua epoca), che un luogo nuovo veste di nuovo (la sceglie il compositore fra quelle della libreria; fino a T668 la chiedeva il Cartografo col suo concetto): il kernel la veste con un seme suo, dal luogo (un altro edificio dello stesso genere), senza chiamare lo Scultore né l'Artista; una con la cantina e una carta portata tengono il seme del loro lotto (T495, ADR-0247).
 - **Dove vive**: `src/kernel/reuse.ts`, `src/kernel/kernel.ts` (`wearAgain`, `structureModelFor`, `claimSizes`), `src/kernel/agents/cartography.ts`
 - **Da non usare**: «struttura copiata», «clone della struttura» (il clone è un universo, ADR-0068), «riuso dei modelli» (è `model.reuse`, la decisione di Jev prima dello Scultore)
 - **Fermo**: il campo `seed` delle strutture dei piani in `maps/`.
 
 ### Strutture nuove all'ora
-- **Inglese**: `newStructuresPerHour`, `NEW_STRUCTURES_PER_HOUR`, `StructureHour`, `structureHour`, `newStructureAllowed`, `overHour`, `noteProgram`, `FRESH_EVERY`, `freshWanted`, `plansSinceFresh`
-- **Definizione**: il tetto dei programmi nuovi delle strutture dei luoghi in un'ora del mondo, per tutto il mondo (2 se la lobby non dice altro, 0-60): oltre, il Cartografo chiede solo le strutture che il mondo ha e lo Scultore non comincia un programma nuovo di struttura; il riuso con un seme nuovo non conta mai. Sotto, dopo dieci piani senza un concetto nuovo, il Cartografo è invitato a darne uno. Una regolazione della lobby, ferma a partita in corso (T495, ADR-0247).
+- **Inglese**: `newStructuresPerHour`, `NEW_STRUCTURES_PER_HOUR`, `StructureHour`, `structureHour`, `newStructureAllowed`, `overHour`, `noteProgram`
+- **Definizione**: il tetto dei programmi nuovi delle strutture dei luoghi in un'ora del mondo, per tutto il mondo (2 se la lobby non dice altro, 0-60): oltre, lo Scultore non comincia un programma nuovo di struttura (una struttura di un ruolo chiesta dall'arricchimento, una tipologia, una massa o un vano di un quartiere); il riuso con un seme nuovo non conta mai. Da ADR-0352 nessun luogo chiede un concetto nuovo: i luoghi vestono le strutture della libreria. Una regolazione della lobby, ferma a partita in corso (T495, ADR-0247).
 - **Dove vive**: `src/kernel/reuse.ts`, `src/kernel/kernel.ts`, `src/kernel/modeldirector.ts`, `src/kernel/universe.ts` (`BUDGET_SCALE`), `src/ui/lobby.ts`
 - **Da non usare**: «strutture all'ora» senza «nuove» (le strutture riusate non hanno tetto), «quota delle strutture» (la quota è dei luoghi al minuto)
 - **Fermo**: il campo `ai.newStructuresPerHour` di `universe.json`.
