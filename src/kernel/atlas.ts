@@ -277,21 +277,44 @@ export function directionVector(dir: string): [number, number] {
   return [Math.round(Math.cos(a)), Math.round(Math.sin(a))];
 }
 
+/** The share of a place one walks for a region or a promise to stand there (T674, rule 10): half of it, never the open sea nor the void. */
+export const LAND_SHARE = 0.5;
+
+/** How far a region looks for its place, in places past the distance said; and how far aside of the way said, on land (T674). */
+export const REGION_REACH = 30;
+export const REGION_ASIDE = 3;
+
 /**
  * Where a new region goes: in that direction, at that distance from `from`, not overlapping places
  * already explored nor other regions (it slides further out until it fits).
  */
 export function placeRegion(atlas: Atlas, from: [number, number], dir: string, dist: number, radius: number, explored: Set<string>): [number, number] {
+  return placeRegionOn(atlas, from, dir, dist, radius, explored) ?? (() => {
+    const [vx, vy] = directionVector(dir);
+    return [from[0] + vx * (dist + REGION_REACH), from[1] + vy * (dist + REGION_REACH)] as [number, number];
+  })();
+}
+
+/**
+ * Where a new region goes on land (T674): as `placeRegion`, its centre only on a place one walks (`land`, at least `LAND_SHARE` of it), on
+ * the way said or up to `REGION_ASIDE` places aside of it, the nearer first; undefined where none is within reach (whoever asked waits: a
+ * promise stays unbound, a region of the Genesis is not drawn). Without `land`, every place is land.
+ */
+export function placeRegionOn(atlas: Atlas, from: [number, number], dir: string, dist: number, radius: number, explored: Set<string>, land?: (cx: number, cy: number) => boolean): [number, number] | undefined {
   const [vx, vy] = directionVector(dir);
-  for (let d = Math.max(2, dist); d < dist + 30; d++) {
-    const c: [number, number] = [from[0] + vx * d, from[1] + vy * d];
-    let free = true;
-    for (let y = c[1] - radius; y <= c[1] + radius && free; y++) for (let x = c[0] - radius; x <= c[0] + radius && free; x++) if (explored.has(`${x},${y}`)) free = false;
-    for (const r of atlas.regions) if (Math.max(Math.abs(r.center[0] - c[0]), Math.abs(r.center[1] - c[1])) <= r.radius + radius) free = false;
-    if (Math.max(Math.abs(c[0]), Math.abs(c[1])) <= radius + 1) free = false;
-    if (free) return c;
-  }
-  return [from[0] + vx * (dist + 30), from[1] + vy * (dist + 30)];
+  const fits = (c: [number, number]): boolean => {
+    for (let y = c[1] - radius; y <= c[1] + radius; y++) for (let x = c[0] - radius; x <= c[0] + radius; x++) if (explored.has(`${x},${y}`)) return false;
+    for (const r of atlas.regions) if (Math.max(Math.abs(r.center[0] - c[0]), Math.abs(r.center[1] - c[1])) <= r.radius + radius) return false;
+    return Math.max(Math.abs(c[0]), Math.abs(c[1])) > radius + 1;
+  };
+  // Aside of the way: across it, one place, then the other side, then two… (a diagonal way has its own across).
+  const asides = land ? [0, ...Array.from({ length: REGION_ASIDE }, (_, i) => [i + 1, -(i + 1)]).flat()] : [0];
+  for (let d = Math.max(2, dist); d < dist + REGION_REACH; d++)
+    for (const a of asides) {
+      const c: [number, number] = [from[0] + vx * d - vy * a, from[1] + vy * d + vx * a];
+      if (fits(c) && (!land || land(c[0], c[1]))) return c;
+    }
+  return undefined;
 }
 
 /**

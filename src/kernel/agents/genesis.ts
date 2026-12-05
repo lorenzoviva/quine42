@@ -423,7 +423,34 @@ export async function planGenesis(
   climates: readonly Climate[] = CLIMATES,
   opts: { customTheme?: boolean; planets?: readonly Planet[] } = {},
 ): Promise<GenesisPlan> {
+  // The world being born, as the Council sees it (T674, ADR-0355): no bible until the Narrator's (never the seed's, which is Valmora's: a
+  // Cartographer that read it named «Centro Storico di Valmora» a quarter of a city of the nineties), then the Narrator's; the terrains of the
+  // Genesis once written. Taken away at the end, whatever happens.
+  c.during = { files: { 'world/bible.json': undefined } };
+  try {
+    return await bornGenesis(c, theme, base, checkEnvironment, brought, geography, breath, trueRelief, climates, opts);
+  } finally {
+    c.during = undefined;
+  }
+}
+
+async function bornGenesis(
+  c: Council,
+  theme: string,
+  base: FileMap,
+  checkEnvironment: EnvironmentCheck,
+  brought: GenesisBrought | undefined,
+  geography: Geography | undefined,
+  breath: boolean,
+  trueRelief: boolean,
+  climates: readonly Climate[],
+  opts: { customTheme?: boolean; planets?: readonly Planet[] },
+): Promise<GenesisPlan> {
   const data = { theme };
+  /** The bible the Council sees from now on: the Narrator's. */
+  const showBible = (b: Bible) => {
+    if (c.during) c.during.files['world/bible.json'] = JSON.stringify(b, null, 2) + '\n';
+  };
   const baseCodes = baseCodesFor(trueRelief, climates);
   const customTheme = opts.customTheme === true;
   // The fields of the bible are those of the file (English since T310b); `storia` of an answer of before is `history` here, not in internalAnswer.
@@ -466,6 +493,7 @@ export async function planGenesis(
     return cleanBible(b, words);
   };
   let bible = await worldBible();
+  showBible(bible);
   c.say('narrator', 'propone', `«${bible.title}» — ${bible.summary}`);
   let style = await askStyle(bible);
   c.say('artist', 'propone', `${style.style}; ${style.shapes}; luce ${style.light}`);
@@ -533,6 +561,8 @@ export async function planGenesis(
 
   // What grows or lies on every terrain one walks on (T546, ADR-0275): a cover of the library, or a new one the Landscaper sculpts.
   if (!errs.length) palette = await genesisCover(c, palette, base, theme);
+  // The terrains the Council sees from now on: the Genesis's (T674).
+  if (c.during && !errs.length) c.during.palette = palette;
 
   // The Arbiter checks that the story, the look and the land agree.
   const review = await c.ask<{ approved: boolean; problems: Array<{ agent: AgentId; problem: string }> }>(
@@ -548,6 +578,7 @@ export async function planGenesis(
     const issues = (a: AgentId) => review.problems.filter((p) => p.agent === a).map((p) => p.problem).join('; ');
     if (issues('narrator')) {
       bible = await worldBible(issues('narrator'));
+      showBible(bible);
       c.say('narrator', 'corregge', bible.summary);
     }
     if (issues('artist')) {

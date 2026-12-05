@@ -366,12 +366,32 @@ export class Council {
     private view: () => WorldView,
   ) {}
 
+  /**
+   * What the Council sees of the world being born (T674, ADR-0355): during a Genesis the files are still the seed's (its bible is Valmora's,
+   * its terrains the seed's), and the world being written is the Genesis's own until its end. A file here stands for the world's (undefined:
+   * the world has none yet), the palette for its terrains; `planGenesis` sets it and takes it away.
+   */
+  during?: { files: Record<string, string | undefined>; palette?: Record<string, TerrainDef> };
+
+  /** The world as the Council sees it: the kernel's, with what the Genesis has written so far in its place (`during`). */
+  private seen(): WorldView {
+    const v = this.view();
+    const o = this.during;
+    if (!o) return v;
+    const files: FileMap = { ...v.files };
+    for (const [p, t] of Object.entries(o.files)) {
+      if (t === undefined) delete files[p];
+      else files[p] = t;
+    }
+    return { ...v, files, ...(o.palette ? { palette: o.palette } : {}) };
+  }
+
   get files(): FileMap {
-    return this.view().files;
+    return this.seen().files;
   }
 
   world(): WorldView {
-    return this.view();
+    return this.seen();
   }
 
   say(from: AgentId | 'kernel', kind: FeedKind, text: string, to?: AgentId, task?: string): void {
@@ -386,7 +406,7 @@ export class Council {
    * from the graph, so the Narrator gets only the head of the bible (no list of everything, no catalog).
    */
   context(agent: AgentId, focused = false): string {
-    const v = this.view();
+    const v = this.seen();
     const bible = readBible(v.files);
     const style = v.files['world/style.md'] ?? '';
     const parts: string[] = [];

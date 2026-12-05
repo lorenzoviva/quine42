@@ -40,7 +40,7 @@ import { cleanText } from './cleantext';
 import { biblePages, touchingNodes, type BibleShown } from './bible';
 import { latheExecute, latheModels, type LatheModelEntry, type LatheShown } from './lathe';
 import type { Rule } from './types';
-import { ATLAS_FILE, defaultAtlas, direction, directionsFrom, directionWord, islandRegion, MASTER_REGION_LIMITS, masterRegion, placeRegion, readAtlas, REGION_KIND_NAME, regionAir, regionAt, regionGravity, regionKind, regionRoughness, withoutMasterRegion, writeAtlas, type Atlas, type Region, type RegionAnswer } from './atlas';
+import { ATLAS_FILE, COMPASS, defaultAtlas, direction, directionsFrom, directionWord, islandRegion, LAND_SHARE, MASTER_REGION_LIMITS, masterRegion, placeRegion, placeRegionOn, readAtlas, REGION_KIND_NAME, regionAir, regionAt, regionGravity, regionKind, regionRoughness, withoutMasterRegion, writeAtlas, type Atlas, type Region, type RegionAnswer } from './atlas';
 import { defaultCodes, STAMP_SHAPES } from './stamps';
 import { repairProgram, stampShapes, writtenCodes, type MjNode } from './mj';
 import { upgradeFromSeed, type PastCommit, type UniverseBackend } from './universes';
@@ -3062,12 +3062,19 @@ export class Kernel {
     const people = readPeople(this.files);
     if (!people.reserve?.length) return plan;
     const roles = (plan.structures ?? []).map((st) => this.reusable().find((r) => r.concept === st.concept)?.role).filter((r): r is NonNullable<typeof r> => !!r);
-    if (!settles(this.content.layouts[plan.layout]) && !roles.some((r) => Kernel.PEOPLED_ROLES.has(r))) return plan;
+    // A station of the void is lived in everywhere (T674): its environments are its decks and cabins, interiors none of which «settles», and
+    // its people would never come.
+    const station = this.islandUnder(ch)?.island.body === 'station';
+    if (!station && !settles(this.content.layouts[plan.layout]) && !roles.some((r) => Kernel.PEOPLED_ROLES.has(r))) return plan;
     const found = ch.cx === 0 && ch.cy === 0 ? undefined : regionAt(this.atlasNow(), ch.cx, ch.cy);
     const region = found && found.environment === plan.layout && !found.master && found.island === undefined ? found : undefined;
     // The commons of the reserve belong to the home world (band 0): on a planet, only a region declared on it settles nuclei (T672).
     if (!region && this.bandOf(ch.cx) > 0) return plan;
-    const index = drawNucleus(people.reserve, { ...(region ? { region: region.id } : {}), fits: [plan.layout, ...roles], seed: this.config.seed, cx: ch.cx, cy: ch.cy, world: this.worldTitle(), kinds: this.inhabitantKinds(), taken: people.people.map((p) => p.name) });
+    // A region of the home world with no nucleus of its own left in the reserve takes one of the commons that fits it (T674): the station of a
+    // world of the void, whose every place is in a region, had all its people in the commons and none came.
+    const own = !region || reserveHas(people.reserve, region.id, this.worldTitle(), this.inhabitantKinds());
+    if (!own && this.bandOf(ch.cx) > 0) return plan;
+    const index = drawNucleus(people.reserve, { ...(region && own ? { region: region.id } : {}), fits: [plan.layout, ...roles], seed: this.config.seed, cx: ch.cx, cy: ch.cy, world: this.worldTitle(), kinds: this.inhabitantKinds(), taken: people.people.map((p) => p.name) });
     if (index === undefined) return plan;
     const nucleus = people.reserve[index];
     const objects = [...plan.objects];
@@ -4010,6 +4017,59 @@ export class Kernel {
     return true;
   }
 
+  /**
+   * The share of a draft one walks (T674, rule 10): the tiles of a terrain one crosses on foot, not the water, the void, what blocks. Where a
+   * promise or a region with its buildings and its people stands, at least `LAND_SHARE` of the place: never the open sea nor the void.
+   */
+  private landShare(draft: string): number {
+    if (!draft.length) return 0;
+    const walk = new Map<string, boolean>();
+    let n = 0;
+    for (const c of draft) {
+      let w = walk.get(c);
+      if (w === undefined) walk.set(c, (w = !isVoid(this.palette[c]) && terrainPhysics(this.palette[c]).cross === 'walk'));
+      if (w) n++;
+    }
+    return n / draft.length;
+  }
+
+  /** Whether a place is land one walks (T674): its draft as the generator lays it, at least `LAND_SHARE` of it on foot. */
+  private onLand(cx: number, cy: number): boolean {
+    return this.landShare(this.genDraft(cx, cy)) >= LAND_SHARE;
+  }
+
+  /**
+   * Where a new region goes (T674, rule 10): `placeRegion` with its centre on land one walks, never the open sea nor the void, where a region
+   * with its buildings and its people would hold nothing; undefined where no land is within reach of the way said.
+   */
+  private regionOnLand(atlas: Atlas, from: [number, number], dir: string, dist: number, radius: number, explored: Set<string>): [number, number] | undefined {
+    return placeRegionOn(atlas, from, dir, dist, radius, explored, (x, y) => this.onLand(x, y));
+  }
+
+  /**
+   * Where a region of the library goes near a wanderer (T674): on the land nearest to them among the ways of the compass, the way they go first
+   * at the same distance; a lake or a bay on their way does not send it past the reach the director looks at (`REGION_SPAN`), where it would
+   * ask for another.
+   */
+  private regionNearOnLand(atlas: Atlas, from: [number, number], dir: string, dist: number, radius: number, explored: Set<string>): [number, number] | undefined {
+    const land = new Map<string, boolean>();
+    const onLand = (x: number, y: number) => {
+      const key = `${x},${y}`;
+      let v = land.get(key);
+      if (v === undefined) land.set(key, (v = this.onLand(x, y)));
+      return v;
+    };
+    const i = Math.max(0, COMPASS.indexOf(dir));
+    let best: [number, number] | undefined;
+    let bd = Infinity;
+    for (const turn of [0, 1, -1, 2, -2, 3, -3, 4]) {
+      const c = placeRegionOn(atlas, from, COMPASS[(i + turn + COMPASS.length) % COMPASS.length], dist, radius, explored, onLand);
+      const d = c ? Math.max(Math.abs(c[0] - from[0]), Math.abs(c[1] - from[1])) : Infinity;
+      if (d < bd) [best, bd] = [c, d];
+    }
+    return best;
+  }
+
   /** Whether a draft is all the void (T445): nothing but stars. */
   private allVoid(draft: string): boolean {
     return draft.length > 0 && [...new Set(draft)].every((c) => isVoid(this.palette[c]));
@@ -4152,7 +4212,12 @@ export class Kernel {
     const atlas = { regions: [] as Region[] };
     for (const d of drafts) {
       const raggio = Math.max(1, Math.min(3, Math.round(d.radius) || 1));
-      const centro = placeRegion(atlas, [0, 0], d.direction, Math.max(2, Math.min(14, Math.round(d.distance) || 4)), raggio, new Set());
+      // On land one walks (T674): a region of the sea or the void would hold none of what its weights draw.
+      const centro = this.regionOnLand(atlas, [0, 0], d.direction, Math.max(2, Math.min(14, Math.round(d.distance) || 4)), raggio, new Set());
+      if (!centro) {
+        this.council.say('kernel', 'scarta', `regione «${String(d.name).slice(0, 40)}»: verso ${directionWord(d.direction)} nessuna terra che si cammini`, 'cartographer', 'genesis.atlas');
+        continue;
+      }
       atlas.regions.push({ id: `${d.environment}-${atlas.regions.length}`, name: String(d.name).slice(0, 40), description: String(d.description).slice(0, 200), environment: d.environment, center: centro, radius: raggio });
     }
     const final = atlas.regions.length >= 3 ? atlas : defaultAtlas(this.content.layouts, new Set(), this.config.seed);
@@ -4661,7 +4726,12 @@ export class Kernel {
         continue;
       }
       const atlas = readAtlas(this.repo.working);
-      const center = placeRegion(atlas, here, dir, 2, draft.radius, await this.seenPlaces());
+      // On land one walks (T674): none within reach that way, no region (it would hold nothing).
+      const center = this.regionNearOnLand(atlas, here, dir, 2, draft.radius, await this.seenPlaces());
+      if (!center) {
+        this.noteShortfall({ request: 'una regione nuova nelle terre comuni', who: chi, agent: 'kernel', task: LIBRARY_REGION_TASK, outcome: 'invalid', reason: `verso ${directionWord(dir)} nessuna terra che si cammini` });
+        return false;
+      }
       let id = `${draft.environment}-${atlas.regions.length}`;
       while (atlas.regions.some((r) => r.id === id)) id += '-n';
       const region: Region = { id, name: name.text, description: line.text, environment: draft.environment, center, radius: draft.radius, ...(draft.distribution ? { distribution: draft.distribution } : {}) };
@@ -4858,7 +4928,7 @@ export class Kernel {
         this.noteShortfall({ request: what, who: chi, agent: 'narrator', task: LIBRARY_PEOPLE_TASK, outcome: 'error', reason: (e as Error).message });
         break;
       }
-      const { kept: read, errors } = reserveErrors(answer.map((n) => (n && typeof n === 'object' && region ? { ...(n as object), region: region.id } : n)), { ...ctx, taken });
+      const { kept: read, errors } = reserveErrors(answer.map((n) => (n && typeof n === 'object' && region ? { ...(n as object), region: region.id } : n)), { ...ctx, taken, said: must.map((m) => m.name) });
       const held = must.length ? read.filter(hasAll).map((n) => ({ ...n, ...(promised?.promise ? { promise: promised.promise } : {}), ...(promised?.fits ? { fits: promised.fits } : {}) })) : kind ? read.filter((n) => n.members.some((m) => m.kind === kind.id)) : read;
       if (must.length && !held.length) errors.push(`un nucleo deve avere ${must.map((m) => `«${m.name}»`).join(' e ')}, con questi nomi`);
       if (kind && !held.length) errors.push(`un nucleo deve avere qualcuno del tipo ${kind.id} («${kind.name}»)`);
@@ -5329,8 +5399,11 @@ export class Kernel {
     const inRegion = d.in ? regions.find((r) => alikeNames(r.name, d.in!)) : reserved?.region ? regions.find((r) => r.id === reserved.region) : undefined;
     const environments = Object.entries(this.content.layouts).map(([id, l]) => ({ id, name: l.name, settles: settles(l) }));
     const out: PromiseEntry = { ...entry };
+    const land = (x: number, y: number) => this.onLand(x, y);
     const reserve = (radius: number, kind: 'place' | 'structure') => {
-      const center = freeLand({ atlas, from: inRegion ? inRegion.center : here, direction: d.direction, seed: this.config.seed, name: entry.name, radius, explored, ...(inRegion ? { distance: inRegion.radius + radius + 2 } : {}) });
+      // Only on land one walks (T674, rule 10): none within reach, the promise waits unbound (open, nowhere).
+      const center = freeLand({ atlas, from: inRegion ? inRegion.center : here, direction: d.direction, seed: this.config.seed, name: entry.name, radius, explored, land, ...(inRegion ? { distance: inRegion.radius + radius + 2 } : {}) });
+      if (!center) return;
       const environment = promiseEnvironment({ ...entry, kind }, environments, this.config.seed);
       if (!environment) return;
       let id = `promise-${entry.id}`;
@@ -5349,7 +5422,7 @@ export class Kernel {
     }
     // A name of the reserve said: in its region, the name given there and never again.
     if (reserved?.region && inRegion) {
-      const at = freeInRegion(inRegion.center, inRegion.radius, explored, held);
+      const at = freeInRegion(inRegion.center, inRegion.radius, explored, held, land);
       if (at) {
         out.at = at;
         out.land = inRegion.id;
@@ -5371,7 +5444,7 @@ export class Kernel {
       }
     }
     const within = inPromise?.kind === 'place' && inPromise.region ? atlas.regions.find((r) => r.id === inPromise.region) : inRegion;
-    const at = within ? freeInRegion(within.center, within.radius, explored, held) : undefined;
+    const at = within ? freeInRegion(within.center, within.radius, explored, held, land) : undefined;
     if (at && within) {
       Object.assign(out, { at, land: within.id, ...(inPromise ? { in: inPromise.id } : {}) });
       return out;
@@ -5493,6 +5566,8 @@ export class Kernel {
   promiseAskable(id: string): boolean {
     const p = this.promises().find((x) => x.id === id);
     if (!p || p.state !== 'open' || this.mirror || this.readOnly() !== undefined) return false;
+    // A place or a structure with no land to stand on (T674): it waits, unbound, and nothing is asked for it.
+    if (p.kind !== 'person' && !p.at) return false;
     if (this.councilAbsent(LIBRARY_PEOPLE_TASK, COMUNE) || this.councilAbsent(LIBRARY_REGION_TASK, COMUNE)) return false;
     if (p.kind === 'structure' && !p.unseen && !this.reusable().some((r) => r.role === (p.role ?? 'dwelling') && this.wholeStructure(r))) return this.structureAskable();
     return true;
@@ -5687,7 +5762,7 @@ export class Kernel {
         this.repo.write(lp, JSON.stringify(lm, null, 2) + '\n');
       }
       const atlas = readAtlas(this.repo.working);
-      const centro = placeRegion(atlas, here, d.region.direction, d.region.distance, d.region.radius, this.explored());
+      const centro = this.regionOnLand(atlas, here, d.region.direction, d.region.distance, d.region.radius, this.explored()) ?? placeRegion(atlas, here, d.region.direction, d.region.distance, d.region.radius, this.explored());
       const region: Region = { id: `${layoutId}-${atlas.regions.length}`, name: d.region.name, description: d.region.description || d.description, environment: layoutId, center: centro, radius: d.region.radius };
       atlas.regions.push(region);
       this.repo.write(ATLAS_FILE, writeAtlas(atlas));

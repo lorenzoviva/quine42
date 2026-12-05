@@ -178,6 +178,9 @@
   (`pickLine`, intera, scelta col seme di chi, a chi e quante volte), altrimenti un cenno; in molti risponde il server alla chat. **Le parole
   già dette**: le battute col Concilio stanno nel registro coi ricordi (`said`, le ultime 8, `People.rememberSaid`) e aprono la
   conversazione della sessione dopo. Prove: `tests/riserva-individui.test.ts`, `tests/npc-talk.test.ts`.
+  Una regione del mondo di casa senza nuclei suoi nella riserva prende quelli delle terre comuni che le stanno; una stazione del vuoto è
+  abitata ovunque (i suoi interni contano come abitato); il nome di una persona promessa non si confronta coi nomi scritti prima
+  (`ReserveContext.said`): è già detto (ADR-0355, T674).
 - **Individui e trame dichiarati dal master** (ADR-0192, T376; ADR-0188 § 5.2-5.3): l'incarico `individual` del Referente porta al Narratore
   i fatti del master (`npc.individuate` con `facts` e il nome detto, una chiamata, la manopola `people`), solo per il master, puliti
   (`cleanText`) e col filtro locale (`metaBreak`, mai Jev); il luogo è un luogo pianificato per nome o una regione dell'atlante, il tipo

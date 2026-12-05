@@ -19,7 +19,7 @@
 
 import type { Schema } from './ai/models';
 import { cleanText } from './cleantext';
-import { COMPASS, placeRegion, type Atlas } from './atlas';
+import { COMPASS, placeRegion, placeRegionOn, type Atlas } from './atlas';
 import { ROLES, type Role } from './distributions';
 import { hash32 } from './rng';
 import { alikeNames, normalName } from './names';
@@ -580,11 +580,23 @@ export function graphNames(files: FileMap): string[] {
 /**
  * The free land a promise is bound to (§ 7.3): from where it was said, in the direction said (else one of the compass by the seed and the
  * name), past `PROMISE_DISTANCE` places, where no place has a plan nor is loaded (`explored`: nobody has seen it), far from the regions of
- * the atlas and from the start (`placeRegion`). Pure: the same promise on the same world goes to the same place.
+ * the atlas and from the start (`placeRegion`). With `land` (T674, rule 10) only on a place one walks: the way said, then the ways of the
+ * compass nearest to it; undefined where none has land within reach (the promise waits, unbound). Pure: the same promise on the same world
+ * goes to the same place.
  */
-export function freeLand(o: { atlas: Atlas; from: [number, number]; direction?: string; seed: number; name: string; radius: number; explored: ReadonlySet<string>; distance?: number }): [number, number] {
+type FreeLandQuery = { atlas: Atlas; from: [number, number]; direction?: string; seed: number; name: string; radius: number; explored: ReadonlySet<string>; distance?: number };
+export function freeLand(o: FreeLandQuery): [number, number];
+export function freeLand(o: FreeLandQuery & { land: (cx: number, cy: number) => boolean }): [number, number] | undefined;
+export function freeLand(o: FreeLandQuery & { land?: (cx: number, cy: number) => boolean }): [number, number] | undefined {
   const dir = o.direction && (COMPASS as readonly string[]).includes(o.direction) ? o.direction : COMPASS[hash32(o.seed, hashName(o.name), PROMISE_SALTS.direction) % COMPASS.length];
-  return placeRegion(o.atlas, o.from, dir, o.distance ?? PROMISE_DISTANCE, o.radius, new Set(o.explored));
+  if (!o.land) return placeRegion(o.atlas, o.from, dir, o.distance ?? PROMISE_DISTANCE, o.radius, new Set(o.explored));
+  const i = COMPASS.indexOf(dir as (typeof COMPASS)[number]);
+  for (const turn of [0, 1, -1, 2, -2, 3, -3, 4]) {
+    const way = COMPASS[(i + turn + COMPASS.length) % COMPASS.length];
+    const at = placeRegionOn(o.atlas, o.from, way, o.distance ?? PROMISE_DISTANCE, o.radius, new Set(o.explored), o.land);
+    if (at) return at;
+  }
+  return undefined;
 }
 
 /** A name as a number, for the draws. */
@@ -596,11 +608,11 @@ export function hashName(name: string): number {
 
 /**
  * The places of a region nobody has seen, nearest to its centre first (ties by place): where a structure said to be in it goes. Free of the
- * explored and of the places a promise holds already.
+ * explored and of the places a promise holds already; with `land` (T674, rule 10) only those one walks.
  */
-export function freeInRegion(center: [number, number], radius: number, explored: ReadonlySet<string>, held: ReadonlySet<string>): [number, number] | undefined {
+export function freeInRegion(center: [number, number], radius: number, explored: ReadonlySet<string>, held: ReadonlySet<string>, land?: (cx: number, cy: number) => boolean): [number, number] | undefined {
   const out: Array<[number, number]> = [];
-  for (let y = center[1] - radius; y <= center[1] + radius; y++) for (let x = center[0] - radius; x <= center[0] + radius; x++) if (!explored.has(`${x},${y}`) && !held.has(`${x},${y}`) && (x !== 0 || y !== 0)) out.push([x, y]);
+  for (let y = center[1] - radius; y <= center[1] + radius; y++) for (let x = center[0] - radius; x <= center[0] + radius; x++) if (!explored.has(`${x},${y}`) && !held.has(`${x},${y}`) && (x !== 0 || y !== 0) && (!land || land(x, y))) out.push([x, y]);
   out.sort((a, b) => Math.max(Math.abs(a[0] - center[0]), Math.abs(a[1] - center[1])) - Math.max(Math.abs(b[0] - center[0]), Math.abs(b[1] - center[1])) || a[1] - b[1] || a[0] - b[0]);
   return out[0];
 }

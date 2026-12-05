@@ -6,6 +6,7 @@
 // data of `npc/` (the format is `society.ts`).
 
 import { hash32, hashStr } from '../rng';
+import { alikeNames } from '../names';
 import {
   addIndividual,
   OCCASIONS,
@@ -57,6 +58,11 @@ export interface ReserveContext {
   fits: ReadonlySet<string>;
   /** The names already written (people, regions, places, planets): no individual's may be like one of them. */
   taken: readonly string[];
+  /**
+   * The names said already (T674: a promise's people, as the bible or an individual said them): a member with one of them is that person, not a
+   * new one, and is not checked against the names written; it still differs from the others of its nucleus.
+   */
+  said?: readonly string[];
   /** The fourth wall (rule 0): what breaks it, or undefined. */
   meta: (text: string) => string | undefined;
 }
@@ -96,7 +102,8 @@ export function reserveErrors(raw: unknown, ctx: ReserveContext): { kept: Nucleu
       continue;
     }
     const names = n.members.map((m) => m.name);
-    const alike = n.members.flatMap((m, i) => [...written, ...names.filter((_, j) => j !== i)].filter((t) => similarNames(t, m.name)).map((t) => `${m.name} somiglia a ${t}`));
+    const isSaid = (name: string) => (ctx.said ?? []).some((x) => alikeNames(x, name));
+    const alike = n.members.flatMap((m, i) => [...(isSaid(m.name) ? [] : written), ...names.filter((_, j) => j !== i)].filter((t) => similarNames(t, m.name)).map((t) => `${m.name} somiglia a ${t}`));
     if (alike.length) {
       wrong(`${alike[0]}: un nome nuovo, anche nella prima parola`);
       continue;

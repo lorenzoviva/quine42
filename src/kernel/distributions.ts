@@ -356,22 +356,68 @@ export function codeBiome(code: string, terrain: Pick<TerrainDef, 'layer' | 'cro
   return 'grassland';
 }
 
+/**
+ * The words of a terrain's name (or id) that say a biome (T674), in the languages of the worlds (the Italian and the English): what a terrain is,
+ * whatever letter its world gave it. The draft's letters are the generator's (`codeBiome`): in a city the snow's `n` may be gravel and the sand's
+ * `s` a sidewalk, and a program that lays them makes neither snow nor sand.
+ */
+const BIOME_WORDS: ReadonlyArray<[BiomeId, RegExp]> = [
+  ['snow', /\b(nev[ei]|nevos|ghiacci|brina|gelat|snow|ice\b|icy|frost|glacier|permafrost)/],
+  ['sand', /\b(sabbi|spiaggi|dun[ae]\b|desert|regolit|sand|beach|dunes?\b)/],
+  ['jungle', /\b(giungl|jungle|tropical|tropic)/],
+  ['mountain', /\b(rocci|rupe|montagn|scogli|pietraia|rock|cliff|crag|mountain|boulder)/],
+];
+
+/**
+ * The biome a terrain is (T674), for what an environment lays (`madeBiome`): by its layer (the water, the rock, the trees: the jungle by its
+ * name), else by the words of its name; the plain ground, the floors, the walls, what its name says nothing of, the grassland.
+ */
+export function terrainBiome(t: Pick<TerrainDef, 'layer' | 'cross' | 'solid' | 'name' | 'id'> | undefined): BiomeId {
+  if (!t) return 'grassland';
+  const words = ` ${`${t.id ?? ''} ${t.name ?? ''}`.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/[_-]+/g, ' ')}`;
+  const said = (b: BiomeId) => BIOME_WORDS.find(([x]) => x === b)![1].test(words);
+  if (t.layer === 'liquid') return t.cross === 'none' ? 'mountain' : 'water';
+  if (t.layer === 'rock') return 'mountain';
+  if (t.layer === 'vegetation') return said('jungle') ? 'jungle' : 'forest';
+  if (t.layer === 'wall' || t.layer === 'floor' || t.layer === 'door' || t.layer === 'void') return 'grassland';
+  for (const [b, re] of BIOME_WORDS) if (re.test(words)) return b;
+  return 'grassland';
+}
+
 /** The share of a place of plain ground an environment must turn into other biomes to be of the one it makes most (`madeBiome`): a quarter. */
 export const MADE_SHARE = 0.25;
 
 /**
- * The biome an environment that says none makes (T673): its program laid on a draft of plain ground (grassland), the codes it leaves counted
- * as a draft's (`codeBiome`). Where at least `MADE_SHARE` of them are of biomes other than grassland, the one of those that holds the most
- * (the desert's sand, the jungle's, the mountains' rock under the snow, the woods' trees); else undefined: it stands on every biome, as one
- * that says none did before.
+ * The biome of a code an environment lays (T674): the draft's letter (`codeBiome`) where the terrain the world has there is of its kind (the
+ * trees of `j` and `t`, the water of `w`, `o` and `y`, the rock or the bare ground of `k` and `r`); the ground's letters `n` and `s`, which
+ * every world gives to a ground of its own (gravel, a sidewalk, mud), and a letter whose terrain is of another kind, by what the terrain is
+ * (`terrainBiome`). The base ground `g` the program is laid on is the grassland.
  */
-export function madeBiome(codes: Iterable<string>, palette: Record<string, Pick<TerrainDef, 'layer' | 'cross' | 'solid'> | undefined>): BiomeId | undefined {
+export function madeCodeBiome(code: string, t: Pick<TerrainDef, 'layer' | 'cross' | 'solid' | 'name' | 'id'> | undefined): BiomeId {
+  if (code === 'g') return 'grassland';
+  const letter = codeBiome(code, t);
+  if (code === 'n' || code === 's' || !letter) return terrainBiome(t);
+  if (letter === 'water') return t?.layer === 'liquid' ? 'water' : terrainBiome(t);
+  if (letter === 'jungle' || letter === 'forest') return t?.layer === 'vegetation' ? letter : terrainBiome(t);
+  if (letter === 'mountain' && (code === 'k' || code === 'r')) return t?.layer === 'liquid' || t?.layer === 'vegetation' ? terrainBiome(t) : 'mountain';
+  return terrainBiome(t);
+}
+
+/**
+ * The biome an environment that says none makes (T673): its program laid on a draft of plain ground (grassland, the code `g`), the codes it
+ * leaves read by the terrain the world has there where its letter is not of that kind (`madeCodeBiome`, T674). Where at least `MADE_SHARE` of them are of
+ * biomes other than grassland, the one of those that holds the most (the desert's sand, the jungle's, the mountains' rock under the snow, the
+ * woods' trees); else undefined: it stands on every biome, as one that says none did before.
+ */
+export function madeBiome(codes: Iterable<string>, palette: Record<string, Pick<TerrainDef, 'layer' | 'cross' | 'solid' | 'name' | 'id'> | undefined>): BiomeId | undefined {
   const counts = new Map<BiomeId, number>();
+  const read = new Map<string, BiomeId>();
   let n = 0;
   for (const c of codes) {
     n++;
-    const b = codeBiome(c, palette[c]);
-    if (b && b !== 'grassland') counts.set(b, (counts.get(b) ?? 0) + 1);
+    let b = read.get(c);
+    if (b === undefined) read.set(c, (b = madeCodeBiome(c, palette[c])));
+    if (b !== 'grassland') counts.set(b, (counts.get(b) ?? 0) + 1);
   }
   let best: BiomeId | undefined;
   let most = 0;

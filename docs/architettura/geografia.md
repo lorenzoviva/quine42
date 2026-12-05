@@ -3,7 +3,8 @@
 > Livello 3 — [Indice dei dettagli](../architettura-dettagli.md) · [Panoramica](../panoramica.md) · Nucleo: [`AGENTS.md`](../../AGENTS.md)
 
 - **Geografia** (ADR-0023): biomi nel generatore (`s j o k n`), 21 ambienti nel seme (il porto da T443), nodo `stamp` di
-  MarkovJunior, atlante di regioni (`world/atlas.json`), direzioni note a NPC e Cartografo.
+  MarkovJunior, atlante di regioni (`world/atlas.json`), direzioni note a NPC e Cartografo. Una regione nuova ha il centro su terra che si
+  cammina (ADR-0355, `placeRegionOn` con `Kernel.onLand`): in un arcipelago sulle isole, nel vuoto sulle stazioni e sugli asteroidi.
 - **I climi della bozza** (ADR-0261, T510, kernel 0.10.38): il generatore disegna quattro climi su grande scala (`CLIMATES`: `temperate`,
   `desert`, `jungle`, `frozen`, la neve `n` e la neve sulle cime); `universe.json → nature.climates` dice quelli che il mondo ammette
   (assente, tutti: il seme e un tema scritto a mano non cambiano), dalla sua ambientazione alla Genesi (il Far West, i Pirati e il

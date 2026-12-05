@@ -125,3 +125,22 @@ e giudicate (circa 10 minuti e 5-8 chiamate ciascuna, 6-9 a universo).
   strutture né gente.
 - `thalassa`: l'isola grande finisce all'anello 2, molte regioni dell'atlante sono mare aperto; sull'isola del porto a (−1,8) c'è il
   Nostromo Bartolo Gherra, promesso dalla bibbia, col suo nucleo.
+
+## I difetti rimasti, corretti (T674, ADR-0355)
+
+Le cause nel kernel (0.13.39, `tests/difetti-giro.test.ts`), poi i dati dei sei universi dopo il tag `prima-di-T674`, a mondo spento, con
+`npx vite-node lab/scripts/difetti-giro-correggi.ts -- <universi> --scrivi` (un commit per universo); le misure con
+`lab/scripts/difetti-giro.ts` prima e dopo.
+
+| difetto | causa | dato corretto |
+|---|---|---|
+| la promessa di `sidera` in mare aperto | `freeLand`/`placeRegion` senza guardare la terra | «La Costa Annegata» da (9,−9), terra 0, a (10,−8), terra 0,86 |
+| regioni in mare o nel vuoto | la Genesi posa le regioni per direzione e distanza | spostate sulla terra le regioni mai viste su un po' di terra: `thalassa` 10 (14 col centro in mare prima), `astra` 7, `neapolis` 4, `sidera` 3 e la promessa, `orichalcum` 2 e l'osteria promessa, `aurora` 2 e una promessa |
+| il bordo della stazione di `astra` vuoto | nuclei solo delle terre comuni, ogni luogo della stazione in una regione; gli interni non sono un abitato | — (il kernel ora porta la riserva nelle regioni senza nuclei e sulla stazione) |
+| i 9 ambienti del seme in `astra` | `upgradeFromSeed` li dava a ogni mondo di un'altra epoca | tolti da `astra` e dai suoi pesi; negli altri restano: sono le loro terre comuni |
+| «Centro Storico di Valmora» | il Cartografo della Genesi leggeva la bibbia del seme | «di Valmora» tolto da `neapolis` (34), `sidera` (40), `thalassa` e `orichalcum` (1) |
+| il brecciolino sulla `n` della neve | `madeBiome` leggeva le lettere come la bozza | — (cambia il bioma fatto: in `sidera` cinque ambienti di città non sono più «di sabbia», in `astra` la piana gelata è di neve e non d'acqua) |
+| le promesse aperte | il nome promesso «somigliava» a uno scritto e il nucleo tornava sempre | restano aperte: il direttore le scrive per prime alla prossima corsa |
+
+Restano le regioni viste sul bordo di un'isola o della stazione (`thalassa` «Porto Corallo» e «Piantagione Valdossi», le quattro attorno alla
+stazione di `astra`), gli ambienti dei pianeti nelle terre comuni di `astra`, e le carte dei luoghi dei modelli locali tolti dal giro.

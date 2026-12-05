@@ -12,7 +12,7 @@ import { hashStr, hex } from './rng';
 import { runsOnThisKernel } from './version';
 import { migrateUniverse, MIGRATIONS } from './migrations';
 import { internalPath } from './internalNames';
-import { seedAged, TIMELESS_LAYOUTS } from './themes';
+import { seedAged } from './themes';
 import type { ChunkRecord, ChunkStore } from './chunks';
 import type { BringAnswer, BringRef, KinView } from './bring';
 
@@ -67,8 +67,9 @@ export function seedHashes(seed: FileMap): Record<string, string> {
  * A universe out of the range of the kernels it runs on (T302, ADR-0152) takes nothing: the seed is of another contract.
  * The environments a universe has keep their programs (T407, ADR-0211): its places were laid out with them and its plans keep their edits per
  * tile; it takes only the seed's new environments, as from a manifest it rewrote (`keepEnvironments`).
- * A universe of another age (T433, `seedAged`) takes from the seed only the environments of no age (`TIMELESS_LAYOUTS`): its Genesis left out
- * Valmora's castles and dragons, and no load brings them back.
+ * A universe of another age (T433, `seedAged`) takes no environment from the seed (T674, ADR-0355): its Genesis chose its own (and the seed's
+ * of no age only when it wrote too few, `TIMELESS_LAYOUTS`), and no load brings back what it left out, neither Valmora's castles nor the
+ * woods and the deserts of no age.
  */
 export function upgradeFromSeed(files: FileMap, seed: FileMap): { files: FileMap; changes: Record<string, string | null>; updated: string[] } {
   if (!runsOnThisKernel(files['universe.json'])) return { files, changes: {}, updated: [] };
@@ -98,7 +99,7 @@ export function upgradeFromSeed(files: FileMap, seed: FileMap): { files: FileMap
   }
   // Manifests the universe rewrote still receive what the kernel added to them: new terrains, new
   // environments, new runes and incantations — never replacing what the universe has; of the environments, in a world of another age,
-  // only those of no age (T433).
+  // none (T674: its Genesis chose them).
   // The seed's theme as the universe was made from it is the seed's age too (a universe of before T310, whose theme was Italian).
   const theme = out['prompts/theme.md'];
   const aged = seedAged(theme) || (theme !== undefined && base['prompts/theme.md'] === h(theme));
@@ -209,7 +210,7 @@ function mergeKeyed(mine: string, seed: string, aged = true): string | undefined
       if (!s[k] || typeof s[k] !== 'object') continue;
       m[k] ??= {};
       for (const [id, v] of Object.entries(s[k])) {
-        if (id in m[k] || (k === 'layouts' && !aged && !TIMELESS_LAYOUTS.has(id))) continue;
+        if (id in m[k] || (k === 'layouts' && !aged)) continue;
         m[k][id] = v;
         changed = true;
       }

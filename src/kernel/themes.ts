@@ -157,8 +157,8 @@ them in the greenhouse, children collect them. What they really do is written in
 ];
 
 /**
- * The seed's environments that belong to no age (ADR-0134): a Genesis that wrote too few keeps these, not a castle in a city of neon; and a
- * universe of another theme receives from the seed only these (T433, `upgradeFromSeed`), never the castles and the dragons of Valmora.
+ * The seed's environments that belong to no age (ADR-0134): a Genesis that wrote too few keeps these, not a castle in a city of neon. A
+ * universe of another theme no longer receives them from the seed at a load (T674, ADR-0355: `upgradeFromSeed`): only its Genesis chooses.
  */
 export const TIMELESS_LAYOUTS: ReadonlySet<string> = new Set(['woods', 'fields', 'ruins', 'dungeon', 'desert', 'jungle', 'mountains', 'lake', 'harbour']);
 
