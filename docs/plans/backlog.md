@@ -8344,7 +8344,7 @@ Nota (D/T521): A7, l'assistente coi crediti del sito sulla chiave del server con
 - Dipende da: T665, T668
 
 ### T671 · Le rampe di un luogo aspro sovrascritte nella rete — `da fare`
-- Pipeline: claude · sforzo high · stima 4% · approvato · priorità 15
+- Pipeline: claude · sforzo high · stima 4% · approvato · priorità 12
 - Step: —
 - Contesto: trovato e non corretto da T668 (esito di T668, ADR-0352): nella rete di un luogo aspro `Network.ramps` tiene il percorso vecchio, e le rampe vengono sovrascritte quando il luogo si ricompone o si ricarica. Regola 10 (ADR-0250), `docs/architettura/rete.md`, `src/kernel/network.ts`, `src/kernel/cut.ts`, `kernel.ts` (la rete di un luogo, T474). Decisione dell'autore del 5/12: farne un task.
 - Cosa fare: riprodurre in un test (un luogo aspro composto dal kernel, ricaricato o ricomposto: le rampe devono essere quelle del piano di adesso, deterministiche, e ciò che il mondo dà per raggiungibile resta raggiunto); correggere dove `Network.ramps` viene scritto; se il caso cambia, la versione del kernel.
@@ -8365,7 +8365,7 @@ Nota (D/T521): A7, l'assistente coi crediti del sito sulla chiave del server con
 - Esito: le terre comuni (nomi in `nameComposed`/`nameLate`, pesi e contrade in `placeWeights`, riserva degli individui in `peopleComposed` e `composedRaw`) limitate alla fascia 0 del mondo di casa, così sui pianeti valgono solo eventuali regioni dichiarate sul pianeta (kernel 0.13.36, commit `33db5bf7`); aggiunti i test in `tests/spazio-concilio.test.ts` e aggiornati `docs/architettura/pianeti.md` e `docs/architettura/concilio.md`; suite intera (416 file, 5200 test) e typecheck verdi. Manca: nulla. Non provato: sessione online con modelli reali. Sicurezza: nessuna superficie nuova.
 
 ### T673 · Il «Deserto» accanto al parco di Neapolis — `da fare`
-- Pipeline: claude · sforzo high · stima 3% · approvato · priorità 17
+- Pipeline: claude · sforzo high · stima 3% · approvato · priorità 13
 - Step: —
 - Contesto: trovato e non corretto da T668: in `neapolis` accanto al parco nasce un «Deserto» da una regione senza pesi (distribuzioni di ADR-0345, `fitRegion` di T668, `src/kernel/compose.ts`, `distributions.ts`). Una regione senza pesi non dovrebbe ripiegare su un bioma estraneo all'universo. Decisione dell'autore del 5/12: farne un task. Copia di neapolis per la prova: memoria «verifica dei luoghi composti» (copia di beta-run-3).
 - Cosa fare: trovare perché una regione senza pesi dà il deserto (il ripiego del compositore o della bozza dei biomi), farla ripiegare su ciò che la regione e i vicini dicono; un test; versione del kernel se cambia il caso. Il giro del generatore di T669 scrive le distribuzioni mancanti: il ripiego deve reggere anche senza.
