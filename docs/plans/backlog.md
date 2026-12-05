@@ -8394,3 +8394,157 @@ Nota (D/T521): A7, l'assistente coi crediti del sito sulla chiave del server con
 - Quando è fatto: commit su `task/T674` e negli universi; versione del kernel se cambia il caso; Sicurezza: scrivi l'esito.
 - Dipende da: T669, T673
 - Esito: i 7 difetti del giro hanno la causa corretta nel kernel 0.13.39 (ADR-0355, `tests/difetti-giro.test.ts`): regioni e promesse solo su terra che si cammina, la regione della libreria sulla terra più vicina al viandante, la riserva nelle regioni senza nuclei e sulla stazione del vuoto, niente ambienti del seme nei mondi nati, la Genesi che non vede la bibbia di Valmora, il bioma fatto letto dal terreno, il nome promesso esentato dal controllo di somiglianza; dati corretti nei sei universi dopo il tag `prima-di-T674`, un commit ciascuno (Valmora tolto, 29 regioni e promesse spostate su terra, 9 ambienti del seme tolti da astra); suite intera e typecheck verdi. Restano aperte le promesse di persone e l'osteria di orichalcum (le scrive il direttore alla prossima corsa, non provato); restano in acqua le regioni già viste sul bordo; trovati e non corretti gli ambienti dei pianeti nelle zone comuni di astra e le carte vecchie con «di Valmora». Sicurezza: nessuna superficie nuova.
+
+## La prova dei sei universi della run 4 (to-do del 05/12/2026, testo intero: `docs/userchats/to-do-2026-12-05.md`)
+
+Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktrees\beta-run-4\universes\` (tag `prima-della-run-4`, memoria «La run 4 della beta»): sono lo stato che ha visto e **non si scrivono**. Ogni task che prova nel browser le clona nella propria cartella (`universes/<nome>-T6xx`) e lavora sulla copia; un dato da correggere negli universi veri si corregge solo con un tag prima e mai con un mondo acceso (ADR-0143).
+
+### T675 · Indagine: i modelli in miniatura, le casette che trapelano in tutti gli universi, la casetta compenetrata e il torchio ovunque — `da fare`
+- Pipeline: claude · sforzo max · stima 3% · approvato · priorità 10
+- Step: —
+- Contesto: nella prova della run 4 l'autore ha visto, in `neapolis`, `sidera`, `thalassa` e `aurora`, **case evidentemente a due piani mostrate come case a un piano in miniatura** (dentro due caselle calpestabili, una occupata da un mobile; in thalassa «una bellissima fattoria in miniatura»); la sua ipotesi è che siano **i modelli importati dalla rigenerazione** (`--rigenera modelli`, ADR-0216: a 16 voxel per casella o a 20, `vpt`, `shownRank`, ADR-0223) o portati con `--porta` (ADR-0319). Poi: **le casette 2 × 2 col tetto di mattoni in stile medievale «di aurora»** in orichalcum e sidera, e il **prefabbricato temporaneo** (le case che il kernel mostra finché il modello manca: in aurora quella col tetto di paglia, piccolissima, negli altri quella con le tegole; ADR-0337, T656, «Casa a graticcio» e «Casetta» del seme); in **orichalcum** una casetta col tetto di paglia in centro con la mesh per metà dentro una casa, che **non c'è più tornando in centro**; in **sidera** un edificio a metà fra lo stile di orichalcum e quello di sidera con davanti un grande **torchio da stampa in ghisa, replicato un po' in tutto l'universo**. Da sapere: tutte le copie della run 4 hanno `universe.json → name: "aurora"` (già negli originali): da escludere o confermare come via per cui i modelli di aurora trapelano. Dettagli: `docs/architettura/taglie.md` (`claimSizes`, `oddLot`, ADR-0289, ADR-0334), `lotti.md`, `abbonamenti.md` (rigenerazione, `regenerationPlan`), `clone-eredita.md` (carte portate, `kin`/`bring`), `markovjunior-modelli.md` (`Forms.seedFor`, cache delle forme), `concilio.md` (riuso, pesi della libreria, ADR-0345, `composePlace`).
+- Cosa fare, **solo lettura e misura offline, nessuna chiamata pagata**: (1) per ogni universo l'elenco delle strutture mostrate più piccole di come sono disegnate (taglia e `vpt` della voce, lotto che le porta, scala a cui si mostrano, piani del modello contro piani mostrati, da dove viene il modello: Genesi, ModelDirector, rigenerazione, carta portata), con uno script in `lab/scripts/` che lo misura su tutti e sei; (2) da dove entrano nei sei universi le casette di aurora e quale prefabbricato si mostra e perché in aurora è quello di paglia (seme, carte, cache delle forme per nome dell'universo, generico della classe); (3) la casetta di orichalcum: perché la sua impronta finisce dentro una casa (lotto, `claimSizes`, il prefabbricato più grande o più piccolo del modello vero) e perché sparisce tornando in centro (il luogo ricomposto diverso, la via sola di ADR-0353 non deterministica, il prefabbricato sostituito); (4) il torchio di sidera: perché un modello con un prop così particolare è in quasi ogni luogo (pesi della libreria, riuso, unicità, ruolo). Per ognuno la causa nel codice o nel dato, con la riga e la prova, e il rimedio proposto (kernel, dato degli universi, o rigenerazione da rifare, col costo stimato).
+- Test: nessun test nuovo obbligatorio; lo script di misura gira sui sei universi senza scriverli.
+- Browser: no (lettura e misure offline; le foto dei modelli si possono fare con gli script del laboratorio).
+- Quando è fatto: il resoconto in `lab/banco/miniature/README.md` con le quattro cause, le misure per universo e i rimedi; nell'esito la proposta di come spezzare T676 se le cause sono più famiglie; commit su `task/T675`.
+- Dipende da: —
+
+### T676 · I modelli alla loro scala, niente casette di altri universi, la casetta di orichalcum al suo posto, il torchio non ovunque — `da fare`
+- Pipeline: claude · sforzo max · stima 4% · approvato · browser · priorità 11
+- Step: —
+- Contesto: la correzione delle cause che T675 trova (il suo resoconto `lab/banco/miniature/README.md` e l'esito). Se T675 dice che le famiglie di cause sono più di una e il lavoro non sta in una finestra, questo task fa la prima e l'esito dice il resto.
+- Cosa fare: correggere nel kernel le cause trovate (un test ciascuna: una struttura a due piani non si mostra a un piano in scala ridotta; un modello di un altro universo non entra; il prefabbricato non si compenetra con una casa e il luogo tornato è lo stesso; un modello non si ripete oltre ciò che il suo peso dice), poi il dato dei sei universi dove è solo dato (tag `prima-di-T676`, mai con un mondo acceso, un commit per universo); se serve una rigenerazione pagata, scrivere il comando e il costo nell'esito senza eseguirlo. Versione del kernel se cambia il caso.
+- Test: un test per ogni causa nel kernel; suite intera e typecheck coi turni (`node node_modules/vitest/vitest.mjs run`).
+- Browser: sì, su copie dei sei universi: il centro di neapolis, sidera, thalassa (la fattoria) e aurora con le case alla loro scala; orichalcum andando e tornando in centro; nessuna casetta di aurora fuori da aurora.
+- Quando è fatto: verifica nel browser con screenshot prima e dopo; commit su `task/T676` e negli universi; Sicurezza: scrivi l'esito.
+- Dipende da: T675
+
+### T677 · I comandi invertiti dello slittino e le barche di thalassa che girano soltanto — `da fare`
+- Pipeline: claude · sforzo high · stima 2.5% · approvato · browser · priorità 10
+- Step: —
+- Contesto: nella prova della run 4, in `neapolis` l'unico veicolo era uno slittino, con **i comandi stranamente invertiti**; in `thalassa` l'autore non è riuscito a guidare le barche: **sembrano ruotare e basta**. Sono difetti della guida, non della generazione (quella è T678). Dettagli: `docs/architettura/veicoli.md` (`vehicleTick`, `thrust`/`steer`, la sella di ADR-0300, `driveVehicle`, il verso del modello e `heading` = `yaw` della forma, `measureVessel`, il timone e `nearHelm`, `draught`), `portato.md`.
+- Cosa fare: riprodurre su copie di neapolis e thalassa; trovare perché il verso dello slittino è invertito (il verso del modello contro `heading`, il segno di `steer` o della spinta per un mezzo di terra in sella, la camera) e perché la barca gira sul posto (spinta nulla: pescaggio contro profondità, ancora, `power`, lo scafo che urta a ogni passo, il timone fuori portata, la forma girata); correggere la causa nel kernel con un test per ciascuna, per tutti i mezzi (terra, acqua, vuoto) e in molti come da soli.
+- Test: i due test nuovi, i test dei veicoli; suite intera e typecheck coi turni.
+- Browser: sì — su copie di neapolis (lo slittino) e thalassa (una barca): avanti è avanti, a destra è a destra, la barca va dove la si guida.
+- Quando è fatto: verifica nel browser con screenshot; commit su `task/T677`; versione del kernel se cambia il caso; Sicurezza: scrivi l'esito.
+- Dipende da: —
+
+### T678 · Più veicoli in ogni universo, e quelli dell'epoca: i motorini e le moto di neapolis — `da fare`
+- Pipeline: claude · sforzo extra · stima 3.5% · approvato · browser · priorità 20
+- Step: —
+- Contesto: nella prova della run 4, **in tutti gli universi non si generano abbastanza veicoli**: in neapolis l'unico era lo slittino, e l'autore si aspettava motorini e moto. Oggi un veicolo del Concilio nasce **uno, una volta su due** (`RIDE_CHANCE`) in un luogo abitato dove il kernel dice che può muoversi (`catalogFor`), e solo se la libreria ne ha (ADR-0244, ADR-0342: l'IA scrive la libreria, il kernel compone). Dettagli: `docs/architettura/veicoli.md` (i veicoli del Concilio, `vehicleclaim.ts`, `IT_HEADS`/`EN_WORDS` che già conoscono motorino e moto, la sella di ADR-0300, la classe del mezzo `vehicleWears`), `concilio.md` (composizione, arricchimento del direttore della libreria, ADR-0350), `markovjunior-modelli.md` (il Carrozziere).
+- Cosa fare: (1) misurare offline nei sei universi quanti veicoli ha la libreria, di che mezzo, e quanti ne nascono per luogo composto; (2) fare in modo che la libreria abbia i mezzi della sua ambientazione (in un mondo moderno motorini, moto, biciclette, auto ferme; in uno antico carri e carretti; sull'acqua barche) già alla Genesi e dal direttore della libreria per gli universi di prima; (3) nel compositore più veicoli dove la gente vive e lungo le strade (proposta: almeno uno in ogni luogo abitato, due o tre nei centri e sulle strade larghe, parcheggiati come lo sarebbero; regola 10: ciò che sembra un veicolo si guida, quindi niente veicoli decorativi). Coi modelli locali offline; per gli universi veri, il comando del generatore che aggiunge i veicoli alla libreria, con la stima del costo, nell'esito e non eseguito.
+- Test: offline col compositore (un luogo abitato di un mondo moderno con la libreria dei motorini ne ha); suite intera e typecheck coi turni.
+- Browser: sì — su una copia di neapolis coi veicoli della libreria (anche offline coi modelli locali): motorini parcheggiati che si guidano.
+- Quando è fatto: verifica nel browser con screenshot; misure prima e dopo nell'esito; commit su `task/T678`; versione del kernel se cambia il caso; Sicurezza: scrivi l'esito.
+- Dipende da: —
+
+### T679 · Studio: treni, tram e metropolitane, le rotaie e le stazioni — `da fare`
+- Pipeline: claude · sforzo max · stima 3% · approvato · priorità 30
+- Step: —
+- Contesto: nella prova della run 4 l'autore nota che **i veicoli su rotaia (treno, tram, metro) non vengono generati, né le rotaie né le stazioni**. Oggi `vehicleclaim.ts` esclude apposta ciò che va su rotaia o vola (ADR-0244); sotto i complessi ci sono già le linee della metropolitana del kernel con banchina, binario `I` e stazione (`undernet.ts`, ADR-0314, ADR-0316, ADR-0321) ma senza treni; in superficie ci sono le strade larghe (`streets.ts`, ADR-0271) e i bracci delle linee (`align`, ADR-0280). È una cosa nuova del mondo e della regola 10 (un mezzo che va solo dove c'è il binario).
+- Cosa fare: uno studio in `docs/design/rotaie.md`: che cosa è una rotaia (terreno, linea del kernel come le strade larghe e la metropolitana, o struttura), chi la disegna (il kernel sulla scala del mondo, il Cartografo coi suoi pesi), le stazioni in superficie e sotto, il veicolo su rotaia (una primitiva nuova di `vehicle` col binario come mezzo, a orario o guidato, in molti), il treno di più carrozze (portato da, ADR-0298), le epoche che ne hanno (tram e treno a vapore nello steampunk, metro moderna, niente nel medievale), il costo e la rete, e la catena di task con stime; le decisioni dell'autore in `docs/pipeline/domande/T679.md` con le opzioni e il consiglio, e la riga in `domande/aperte.md`.
+- Test: nessuno (studio).
+- Browser: no.
+- Quando è fatto: lo studio con la catena e le domande scritte; commit su `task/T679`.
+- Dipende da: —
+
+### T680 · Studio: la planimetria del piano dei complessi — porte con un senso, spazi comuni e case, terrazzi, finestre, sgabuzzini — `da fare`
+- Pipeline: fable · sforzo max · stima 7% · approvato · priorità 15
+- Step: —
+- Contesto: nella prova della run 4 in neapolis l'autore ha visitato una decina di complessi: **le porte sono «come al Colosseo», mille porte da tutte le parti, un'architettura non ben definita** («eppure ci sono già le basi»), e **sono tutte arcate**; chiede **una planimetria del piano** che dica quali muri hanno le porte e quali porte (portoni, porte di casa, vetrine delle botteghe, porte del terrazzo, tutte diverse), dove sono le finestre (dallo step precedente), quali spazi sono condominiali e quali abitativi, compresi i terrazzi; le porte scritte poi **con un programma MarkovJunior sulla base della planimetria**. Inoltre **troppi sgabuzzini**, a maglia, tutti attaccati e quadrati come box delle auto: va bene uno ogni tanto, o un garage. Oggi: `fabricRooms` (i vani di stanza uniti dai lati aperti, divisi dalle porte), `assignRoomUses`, le porte delle botteghe e della scala esterna, le tipologie con le finestre nella campata (ADR-0302), le varianti dei vani, il complesso in `src/kernel/complex.ts` e l'arredo in `complexinterior.ts`. Dettagli: `docs/architettura/strutture-modulari.md` (tutto), `lotti.md` (interni e Scenografo), `rete.md` (regola 10: ogni stanza a terra alla porta).
+- Cosa fare: uno studio in `docs/design/planimetria-complessi.md`: misurare su qualche seme dei complessi di neapolis, aurora e dello steampunk quante porte ha un piano, quante stanze sono sgabuzzini (e perché: vani rimasti, lati chiusi), quanti appartamenti si riconoscono; proporre la planimetria come dato del kernel (gli appartamenti e le parti comuni di ogni piano, il vano scala e il pianerottolo, le botteghe a terra, i terrazzi, una porta per appartamento sul comune, le porte interne solo fra stanze dello stesso appartamento, i tipi di porta e di finestra per muro), dove nasce (dopo la massa e la tipologia, prima dell'arredo), il programma MarkovJunior che veste porte e finestre dalla planimetria (il seme e lo Scultore), cosa diventano gli sgabuzzini (pochi ripostigli, garage a terra sulla strada), la regola 10 (ogni stanza raggiunge la sua porta; un mobile non chiude una porta, che T681 corregge già), la compatibilità coi complessi di prima (`COMPLEX_VERSION`, contratto) e la catena di task con le stime; le decisioni dell'autore in `docs/pipeline/domande/T680.md` con le opzioni e il consiglio, e la riga in `domande/aperte.md`.
+- Test: nessuno (studio); le misure con uno script in `lab/scripts/`.
+- Browser: no (le misure sono offline; foto dei complessi dagli script del laboratorio se servono).
+- Quando è fatto: lo studio con le misure, la catena e le domande; commit su `task/T680`.
+- Dipende da: —
+
+### T681 · Un mobile non chiude mai una porta nei complessi — `da fare`
+- Pipeline: claude · sforzo high · stima 2% · approvato · browser · priorità 12
+- Step: —
+- Contesto: nella prova della run 4, in neapolis, in uno dei dieci complessi visitati **un mobile bloccava una porta**. È la regola 10 (ogni stanza a terra raggiunge la porta; ciò che sembra percorribile lo è). L'arredo dei complessi: `src/kernel/complexinterior.ts` (`furnishComplex`, `furnishWithRulesSteps`, la guardia sui passaggi, `CROP_MARGINS`), `docs/architettura/strutture-modulari.md` («L'arredo senza lo Scenografo», ADR-0326), `lotti.md` (`fitted.ts`), `rete.md`.
+- Cosa fare: trovare come un mobile finisce davanti a una porta (la guardia che guarda solo le porte di una parte, le porte fra due edifici o sul pianerottolo, le porte che una variante o il sottosuolo aggiunge dopo, i mobili grandi su più caselle, i mobili posati dallo Scenografo invece che dalle regole) e correggere: nessun mobile sulla casella di una porta né su quella subito davanti, da entrambi i lati; un test che arreda molti semi di complessi e lo controlla.
+- Test: il test nuovo su molti semi; `tests/arredo-complessi.test.ts`; suite intera e typecheck coi turni.
+- Browser: sì — su una copia di neapolis, qualche complesso arredato: nessuna porta chiusa da un mobile.
+- Quando è fatto: verifica nel browser con screenshot; commit su `task/T681`; versione del kernel se cambia il caso; Sicurezza: scrivi l'esito.
+- Dipende da: —
+
+### T682 · Più mobili nelle case dei complessi — `da fare`
+- Pipeline: claude · sforzo high · stima 2.5% · approvato · browser · priorità 18
+- Step: —
+- Contesto: nella prova della run 4, in neapolis, **anche dopo l'arredamento il numero di mobili nelle case dei complessi è molto piccolo**. L'arredo dei complessi: regole del kernel per funzione delle stanze o lo Scenografo (`interior.design`, quanti mobili per stanza), `furnishComplex` in `src/kernel/complexinterior.ts`, ADR-0326, `docs/architettura/strutture-modulari.md`, `lotti.md` (Scenografo, `fitted`), `concilio.md` (interni per ruolo, ADR-0347). Tocca lo stesso file di T681: viene dopo.
+- Cosa fare: misurare offline quanti mobili ha una stanza dei complessi per funzione (soggiorno, cucina, camera, bottega) contro le case comuni arredate dallo Scenografo; capire dove si perdono (scelte dello Scenografo poche, mobili scartati dalla guardia o dal ritaglio, libreria di mobili povera nell'universo, stanze contate due volte); portare una stanza abitata ad avere ciò che la sua funzione chiede (letto, armadio, tavolo e sedie, cucina…), con la regola 10 rispettata. Se la causa è la libreria dei mobili, il comando per arricchirla nell'esito, non eseguito.
+- Test: un test sul numero di mobili per stanza abitata su più semi; suite intera e typecheck coi turni.
+- Browser: sì — su una copia di neapolis: le case dei complessi arredate, screenshot prima e dopo.
+- Quando è fatto: verifica nel browser con screenshot; misure prima e dopo nell'esito; commit su `task/T682`; versione del kernel se cambia il caso; Sicurezza: scrivi l'esito.
+- Dipende da: T681
+
+### T683 · Le cantine delle abitazioni più grandi e arredate — `da fare`
+- Pipeline: claude · sforzo extra · stima 3% · approvato · browser · priorità 25
+- Step: —
+- Contesto: nella prova della run 4, in tutti gli universi, **i sotterranei delle abitazioni sono piccoli e spogli**. Oggi: le cantine delle case (`under="N"`, `part-cellar`, il taglio in `underground.ts`), le cantine dei complessi nel sottosuolo (`q Q`, ADR-0314) che l'arredo dei complessi **non arreda** per scelta, lo Scenografo che arreda per piano. Dettagli: `docs/architettura/sotterranei.md`, `strutture-modulari.md`, `lotti.md`, `markovjunior-modelli.md` (la parte della cantina dello Scultore).
+- Cosa fare: misurare offline quanto sono grandi e cosa contengono le cantine nei sei universi (case comuni, strutture, complessi); farle grandi quanto l'impronta della casa (o quasi) e arredate secondo il mondo (botti, scaffali, casse, attrezzi, la dispensa; nei mondi del vuoto il magazzino), dalle regole del kernel e dallo Scenografo, con la regola 10 (la scala raggiunge ogni stanza della cantina).
+- Test: offline su cantine di case comuni e di complessi; suite intera e typecheck coi turni.
+- Browser: sì — su copie di neapolis e aurora: scendere in una cantina di casa e in una di complesso, screenshot prima e dopo.
+- Quando è fatto: verifica nel browser con screenshot; commit su `task/T683`; versione del kernel se cambia il caso; Sicurezza: scrivi l'esito.
+- Dipende da: —
+
+### T684 · Il cambio di pianeta di astra blocca la pagina per minuti — `da fare`
+- Pipeline: claude · sforzo extra · stima 3.5% · approvato · browser · priorità 14
+- Step: —
+- Contesto: nella prova della run 4, in `astra`, **cambiando pianeta la pagina si è bloccata per circa 5 minuti** (Chrome chiedeva se aspettare; il computer era carico, ma la cosa resta impraticabile). L'effetto è molto bello e va tenuto. Il viaggio e il globo: `travelTo`, `transitTick`, `landingOf`, `PlanetLod` (sedici livelli di 32 × 32 celle, riempiti nelle pause), `Planets` in `src/render/planet.ts`, l'origine mobile del renderer; all'arrivo la terra del pianeta (generatore col seme del pianeta), le forme e il terreno nei worker. Dettagli: `docs/architettura/pianeti.md`, `mondo3d.md`, `costi.md`; strumenti `lab/scripts/misura-frame.mjs` (GPU) e il profilo V8.
+- Cosa fare: riprodurre su una copia di astra il viaggio fra due pianeti e misurare dove va il tempo (thread principale contro worker e GPU: il globo, la ricomposizione del terreno di tutti i luoghi in vista, le forme dei modelli nuovi, la composizione dei luoghi del pianeta, i luoghi del pianeta di partenza non liberati); correggere le cause più grosse perché il viaggio non fermi mai la pagina più di un frame lungo (lavoro spezzato nelle pause o nei worker, niente lavoro rifatto), tenendo l'effetto.
+- Test: offline sulle parti pure che cambiano; suite intera e typecheck coi turni.
+- Browser: sì — su una copia di astra: due viaggi fra pianeti misurati prima e dopo (tempo del viaggio, frame più lungo, uso della GPU), screenshot dell'arrivo.
+- Quando è fatto: verifica nel browser con le misure prima e dopo nell'esito; commit su `task/T684`; versione del kernel se cambia il caso; Sicurezza: scrivi l'esito.
+- Dipende da: —
+
+### T685 · Le capsule di astra: edifici arredati, più grandi, col taglio della camera; le brandine dentro e non a terra su «Orbita» — `da fare`
+- Pipeline: claude · sforzo high · stima 3% · approvato · browser · priorità 22
+- Step: —
+- Contesto: nella prova della run 4, in `astra`, **le capsule sono bellissime ma non arredate, né riconosciute come edifici** (niente taglio della camera verso chi sta dentro) **e piccoline**; sul luogo **«Orbita» le brandine (anch'esse molto belle) stanno a terra invece che nelle capsule**. Da capire prima che cosa sono quelle capsule: le capsule del vuoto del kernel (`dockCapsules`, il veicolo di 2,5 × 4 dello spazioporto, ADR-0236), strutture abitate dei luoghi della stazione (il bordo riempito da T674) o moduli del Concilio. Dettagli: `docs/architettura/pianeti.md`, `veicoli.md`, `lotti.md` (strutture, interni, Scenografo, taglio verso la camera ADR-0257 in `rilievo.md`), `taglie.md`, `concilio.md` (riserva e stazione del vuoto, ADR-0355).
+- Cosa fare: dire cosa sono le capsule di astra e perché non si comportano da edifici; farle edifici (una struttura abitabile con l'interno: taglio della camera, arredo dello Scenografo o delle regole, una taglia che tiene una brandina e qualcosa d'altro) o, se sono veicoli, dar loro un interno e il taglio come a una nave; le brandine e i mobili delle capsule posati dentro di loro, non sul suolo del luogo.
+- Test: offline (un luogo di Orbita composto ha le brandine dentro le capsule; una capsula abitabile ha un interno); suite intera e typecheck coi turni.
+- Browser: sì — su una copia di astra, il luogo «Orbita»: entrare in una capsula, il taglio della camera, i mobili dentro; screenshot prima e dopo.
+- Quando è fatto: verifica nel browser con screenshot; commit su `task/T685` e, se serve correggere il dato, nella copia e nell'universo con un tag prima; versione del kernel se cambia il caso; Sicurezza: scrivi l'esito.
+- Dipende da: —
+
+### T686 · I nomi delle cose nella lingua del mondo, non terrestri (astra) — `da fare`
+- Pipeline: claude · sforzo high · stima 2.5% · approvato · priorità 26
+- Step: —
+- Contesto: nella prova della run 4, in `astra`, **gli oggetti hanno nomi molto «terrestri»** («cesta di limoni», «pesce»); l'autore li vorrebbe originali, del mondo («cesta di bacche lunn», «sworkak (pesce di Brina)»), con un po' di immaginazione. Il lessico del mondo esiste (`docs/architettura/lessico.md`: le parole e le usanze, mai spiegate come un glossario), i nomi degli oggetti li scrive il Narratore nei pacchetti di oggetti, ricette e bottino, e la riserva dei nomi del Cartografo (ADR-0346); in un mondo come neapolis i limoni restano limoni.
+- Cosa fare: dove il mondo non è la Terra (la bibbia, la natura: il vuoto, i pianeti, un'ambientazione inventata), il Narratore nomina cibi, piante, animali e materiali con le parole del lessico del mondo e ne scrive di nuove nel lessico quando servono (il nome e, una volta, cosa è, come vuole il lessico: mai una spiegazione da glossario), il validatore o una decisione chiusa segnala i nomi comuni terrestri in quei mondi; i modelli locali danno un esempio coerente. Per gli universi veri (astra, e sidera se il suo mondo lo chiede) il comando che rinomina gli oggetti della libreria, con la stima del costo, nell'esito e non eseguito; i nomi già detti nel gioco restano finché non si rinominano con una migrazione dei dati.
+- Test: offline coi modelli locali e coi prompt (il pacchetto di oggetti di un mondo del vuoto usa il lessico); suite intera e typecheck coi turni.
+- Browser: no (offline; nell'esito un elenco di nomi prima e dopo da un pacchetto di prova).
+- Quando è fatto: commit su `task/T686`; versione del kernel se cambia il caso; Sicurezza: scrivi l'esito.
+- Dipende da: —
+
+### T687 · L'acqua di thalassa a gradini: blocchi d'acqua con sezioni ad altezze diverse — `da fare`
+- Pipeline: claude · sforzo extra · stima 3.5% · approvato · browser · priorità 11
+- Step: —
+- Contesto: nella prova della run 4, in `thalassa`, **ci sono blocchi d'acqua con sezioni che finiscono ad altezze diverse**: per l'autore un errore fisico grave (l'acqua ferma ha un pelo solo, regola 10 e fisica). L'acqua: l'automa `flow` (`water.ts`), i livelli del disegno (`Kernel.drawnLevels`, `FlowField.rest`, `seep`), il letto di un luogo (`bedLevelAt`), il mare al suo livello, le cascate chiuse fra luoghi del rilievo vero (`cascadeSides`), le correnti (ADR-0328); a schermo il mare sulla GPU (`sea.ts`, `wave`/`seaWeight`, ADR-0329), il rilievo vero e il fondale. Dettagli: `docs/architettura/acqua.md`, `rilievo.md`, `automi.md`, `fisica.md`.
+- Cosa fare: su una copia di thalassa trovare i blocchi a gradini e dire per ognuno se è il dato (livelli diversi scritti da due luoghi accostati, il letto di un luogo contro il mare), la simulazione (l'acqua disegnata tenuta al livello del disegno accanto a quella che scorre, un confine fra luoghi o fra chunk che non si livella) o il disegno (la superficie dell'acqua a schermo per casella o per chunk); correggere la causa nel kernel o nel renderer, perché una massa d'acqua ferma e connessa abbia un pelo solo, e le cascate vere restino dove il rilievo le vuole. Un test per la causa nel kernel.
+- Test: il test nuovo; i test dell'acqua e del rilievo; suite intera e typecheck coi turni.
+- Browser: sì — su una copia di thalassa, i blocchi trovati: screenshot prima e dopo, anche ai bordi dei luoghi.
+- Quando è fatto: verifica nel browser con screenshot; commit su `task/T687`; versione del kernel se cambia il caso; Sicurezza: scrivi l'esito.
+- Dipende da: —
+
+### T688 · Lo stile degli edifici di thalassa coerente col deserto, i colori con parsimonia — `da fare`
+- Pipeline: claude · sforzo high · stima 3% · approvato · browser · priorità 24
+- Step: —
+- Contesto: nella prova della run 4, in `thalassa`, **alcuni edifici non fanno deserto**: c'è uno stile riconoscibile e coerente (legno, porticato, finestrelle con battenti) e **un altro che sembra innestato, alieno** (tetti di tegole rosse, finestre da città moderna, muri bianchi); **alcuni colori andrebbero evitati o usati con parsimonia**. Può essere la stessa causa delle casette di altri universi (T675: modelli trapelati o portati) o la guida di stile dell'Artista e le tavolozze delle tipologie (ADR-0302). Dettagli: `docs/architettura/concilio.md` (Artista, guida di stile), `strutture-modulari.md` (tipologie, tavolozze, quartieri), `markovjunior-modelli.md` (Capomastro e Architetto), il resoconto di T675.
+- Cosa fare: elencare i modelli di edifici di thalassa per stile (da dove vengono, quale guida li ha scolpiti); se sono trapelati, li toglie la correzione di T676 e qui si verifica; altrimenti far valere la guida di stile dell'universo su ogni struttura nuova (palette con i colori rari detti come rari, materiali e finestre dell'ambientazione, un controllo dell'Artista sullo stile e non solo sulla qualità) e dire quali modelli di thalassa riscolpire, col comando e il costo nell'esito, non eseguito.
+- Test: offline sulla parte del kernel o del prompt che cambia; suite intera e typecheck coi turni.
+- Browser: sì — su una copia di thalassa: il centro e qualche luogo, screenshot prima e dopo.
+- Quando è fatto: verifica nel browser con screenshot; commit su `task/T688`; Sicurezza: scrivi l'esito.
+- Dipende da: T675
+
+### T689 · Aurora: edifici per lo più di uno o due piani, raramente tre, anche nei complessi; il palazzo rosa troppo moderno — `da fare`
+- Pipeline: claude · sforzo high · stima 3% · approvato · browser · priorità 20
+- Step: —
+- Contesto: nella prova della run 4, in `aurora`, **il complesso è molto bello ma il palazzo con le facciate rosa è troppo moderno e alto** (`docs/userchats/palazzo_aurora.png`): gli edifici di aurora devono essere **per lo più di uno o due piani e raramente di tre**, mentre oggi un complesso ha spesso edifici di tre piani; l'autore chiede i piani **per universo**. Oggi le premesse delle masse dicono `aurora` ≤ 3 piani, ≤ 12 vani (`tools/bricks/massings.ts`, `PREMISES`, ADR-0317), le tipologie del Concilio e i quartieri hanno pesi (ADR-0302), `complexStorey` l'altezza. Dettagli: `docs/architettura/strutture-modulari.md`, `lotti.md`, `concilio.md` (l'Architetto e le premesse dell'autore, ADR-0301).
+- Cosa fare: una distribuzione dei piani per universo (per aurora: quasi tutti uno o due, tre di rado) che valga per le masse dei complessi, per le tipologie e per le strutture che lo Scultore scolpisce, scritta nelle premesse dell'universo e letta dal kernel (non solo un tetto); la tipologia «facciate rosa» moderna di aurora riportata all'ambientazione (palette e finestre della tipologia, o tolta dai pesi del quartiere) col dato dell'universo corretto (tag prima, mai con un mondo acceso). Misurare su molti semi dei complessi di aurora la distribuzione prima e dopo.
+- Test: offline (la distribuzione dei piani sui semi; le premesse lette); suite intera e typecheck coi turni.
+- Browser: sì — su una copia di aurora: il complesso e il centro, screenshot prima e dopo.
+- Quando è fatto: verifica nel browser con screenshot; misure prima e dopo nell'esito; commit su `task/T689` e nell'universo; versione del kernel se cambia il caso; Sicurezza: scrivi l'esito.
+- Dipende da: —
