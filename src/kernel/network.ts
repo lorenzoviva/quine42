@@ -8,6 +8,8 @@
 // earth moved where it is not needed). What is walked by four tiles or more and only a cliff parts from the network is an **enclave**:
 // kept where the place's roughness concedes it (a share of the place, its pass within a means of the world), joined with a ramp otherwise.
 // The ramps are the earth they move, tile by tile, as the digs are (`Network.moved`): the kernel adds it to the levels of the place.
+// A last-resort regrade (T475) may even again the tiles of a ramp laid before, never parting from the network anything it reached: the
+// ramps are listed as the final levels have them (T671), each walked from its first tile to its last.
 // Before them the cut of the layout (T550, ADR-0284, `cutLevels`): the tiles whose terrain digs go down as it says, never lower than a step
 // under an open neighbour they were within a step of, so what the steps joined stays joined; its earth goes with the ramps'.
 //
@@ -373,7 +375,8 @@ export function placeNetwork(g: PlaceGround, start: number, targets: readonly nu
               from = i;
             }
             const nextReach = flood([first]);
-            if (snap && (!nextReach[source] || wanted.some((w) => reach[w] && !nextReach[w]))) {
+            // A regrade that parts from the network anything it reached (a target, a part joined before, a tile of the land) is undone (T671).
+            if (snap && (!nextReach[source] || reach.some((v, i) => v === 1 && !nextReach[i]))) {
               lv.set(snap);
               continue;
             }
@@ -404,6 +407,26 @@ export function placeNetwork(g: PlaceGround, start: number, targets: readonly nu
       }
     }
     return false;
+  };
+  /** The shortest way the steps walk from `a` to `b` through the tiles reached (T671), in the order of the four directions; none: undefined. */
+  const wayOf = (a: number, b: number): number[] | undefined => {
+    if (!reach[a] || !reach[b]) return undefined;
+    const prev = new Int32Array(N).fill(-1);
+    const q = [a];
+    prev[a] = a;
+    for (let h = 0; h < q.length && prev[b] < 0; h++) {
+      const x = q[h];
+      for (let m = near(x, nb), k = 0; k < m; k++) {
+        const n = nb[k];
+        if (prev[n] >= 0 || !reach[n] || !joined(x, n)) continue;
+        prev[n] = x;
+        q.push(n);
+      }
+    }
+    if (prev[b] < 0) return undefined;
+    const way = [b];
+    for (let c = b; c !== a; c = prev[c]) way.push(prev[c]);
+    return way.reverse();
   };
   const ramp = (source: number, loose = false): boolean =>
     findRamp(source, loose, true, false) || findRamp(source, loose, false, false) || findRamp(source, loose, true, true);
@@ -469,6 +492,16 @@ export function placeNetwork(g: PlaceGround, start: number, targets: readonly nu
       continue;
     }
     if (ramps.length < MAX_RAMPS) join(part, cells);
+  }
+  // Each ramp as the levels now are (T671): a later regrade (T475) may even again the tiles of a ramp laid before, keeping joined all it
+  // reached; the ramp it crossed is then listed as the way the steps now walk from its first tile to its last (the shortest, through the
+  // tiles reached), never as the path it had, so that every ramp listed is walked.
+  for (let r = 0; r < ramps.length; r++) {
+    const path = ramps[r];
+    if (path.every((c, n) => n === 0 || joined(path[n - 1], c))) continue;
+    const way = wayOf(path[0], path[path.length - 1]);
+    if (way) ramps[r] = way;
+    else ramps.splice(r--, 1);
   }
   // What is left apart and walked by four tiles or more: the enclaves, as the levels now are.
   const enclaves: Enclave[] = [];
