@@ -23,7 +23,7 @@ const LOGS = path.join(STATE_DIR, 'log');
 const RUNS = path.join(STATE_DIR, 'esecuzioni.json');
 export const BUDGET = path.join(STATE_DIR, 'budget.json');
 const HISTORY = process.env.PIPELINE_STATE ? path.join(STATE_DIR, 'consumi.jsonl') : path.join(REPO, 'docs', 'pipeline', 'consumi.jsonl');
-const PLAN = process.env.PIPELINE_STATE ? path.join(STATE_DIR, 'PIANO.md') : path.join(REPO, 'docs', 'pipeline', 'PIANO.md');
+const PLAN = path.join(STATE_DIR, 'PIANO.md');
 const REPORT = process.env.PIPELINE_STATE ? path.join(STATE_DIR, 'diario.md') : path.join(REPO, 'docs', 'pipeline', 'orchestrazione.md');
 const ORCHESTRATOR = path.join(STATE_DIR, 'orchestratore.json');
 // PIPELINE_BACKLOG: another backlog, with PIPELINE_STATE and PIPELINE_CONFIG, for trying `esegui` on tasks of its own (T641).
@@ -77,7 +77,7 @@ export function pathsOf(opts = {}) {
     shutdown: path.join(stateDir, 'spegnimento.json'),
     mode: path.join(stateDir, 'modalita.json'),
     history: path.join(repo, 'docs', 'pipeline', 'consumi.jsonl'),
-    plan: customState ? path.join(stateDir, 'PIANO.md') : path.join(repo, 'docs', 'pipeline', 'PIANO.md'),
+    plan: path.join(stateDir, 'PIANO.md'),
     report: customState ? path.join(stateDir, 'diario.md') : path.join(repo, 'docs', 'pipeline', 'orchestrazione.md'),
     backlog: opts.backlog ?? (opts.repo ? path.join(repo, 'docs', 'plans', 'backlog.md') : BACKLOG_FILE),
     fasi: path.join(repo, 'docs', 'fasi.md'),
@@ -1851,7 +1851,7 @@ function status() {
   for (const [kind, h] of Object.entries(turnsOf())) console.log(`turno ${kind}: ${h.chi ? `${h.chi} (${h.comando}, dal ${h.dal})` : 'libero'}${h.attesa ? `, ${h.attesa} in attesa` : ''}`);
   for (const line of describeNetwork({ stateDir: STATE_DIR })) console.log(line);
   for (const line of generatorOf().describe(budget)) console.log(line);
-  console.log('Piano in docs/pipeline/PIANO.md');
+  console.log('Piano in .pipeline/PIANO.md');
 }
 
 function listWorktrees() {

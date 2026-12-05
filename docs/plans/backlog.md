@@ -8599,7 +8599,7 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Quando è fatto: `git status` nel base non mostra più il piano dopo un giro di `esegui`; commit su `task/T693`.
 - Dipende da: —
 
-### T694 · Integrare T693 — `da fare`
+### T694 · Integrare T693 — `fatto` (`6a85cdd4`)
 - Pipeline: hydrogen · sforzo high · stima 1% · approvato · priorità 20
 - Step: —
 - Contesto: nasce da T693 (`dossier T693`) e dall'integrazione di T692 (`ff829d42`): `integra T693` ha trovato conflitti in `tests/pipeline.test.ts`.
@@ -8608,3 +8608,4 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Browser: no.
 - Quando è fatto: merge pulito con `task/T693`, test e typecheck verdi nei turni, commit su `task/T694`.
 - Dipende da: —
+- Esito: unito `task/T693` in `task/T694` (`6a85cdd4`) risolvendo il conflitto in `tests/pipeline.test.ts` (mantenuti i test di T692 su `limiti.conto.claude` e i test di T693 su `.pipeline/PIANO.md`, con `docs/pipeline/PIANO.md` rimosso); `tests/pipeline.test.ts`, `tests/documenti.test.ts`, `turno typecheck` e `turno test` verdi (420 file, 5233 passati, 1 skippato); nessuna verifica browser richiesta.

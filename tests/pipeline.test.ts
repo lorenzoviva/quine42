@@ -1321,8 +1321,9 @@ describe('interfaccia web della pipeline (T69)', () => {
     expect(W.handleApi('POST', '/api/approva', { ids: ['T3', 'T4'] }, opts).status).toBe(200);
     st = W.handleApi('GET', '/api/stato', {}, opts).data;
     expect(st.code.pronti.map((t: any) => t.id)).toEqual(['T4', 'T3']); // p5 before p10
-    const piano = fsMod.readFileSync(path.join(tmpRepo, 'docs', 'pipeline', 'PIANO.md'), 'utf8');
+    const piano = fsMod.readFileSync(path.join(tmpRepo, '.pipeline', 'PIANO.md'), 'utf8');
     expect(piano).toContain('**T4**');
+    expect(fsMod.existsSync(path.join(tmpRepo, 'docs', 'pipeline', 'PIANO.md'))).toBe(false);
   });
 
   it('POST /api/interrompi e POST /api/riprendi fermano e rimettono in coda un task', () => {
@@ -3627,6 +3628,49 @@ describe('tetto per conto della sessione delle 5 ore (T692, ADR-0356)', () => {
       expect(W.renderHtml()).toContain('s.config.limiti?.conto?.[acc]');
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('PIANO.md in .pipeline/ (T693)', () => {
+  it('pathsOf, writePlan e stato scrivono in .pipeline/PIANO.md senza toccare docs/pipeline/', async () => {
+    const pUrl = pathToFileURL(path.resolve(__dirname, '../tools/pipeline/pipeline.mjs')).href;
+    const wUrl = pathToFileURL(path.resolve(__dirname, '../tools/pipeline/web.mjs')).href;
+    const PM = (await import(/* @vite-ignore */ pUrl)) as {
+      pathsOf(o?: Record<string, unknown>): { plan: string; stateDir: string };
+      writePlan(q: Record<string, unknown[]>, b: Record<string, unknown>, o?: Record<string, unknown>): void;
+    };
+    const W = (await import(/* @vite-ignore */ wUrl)) as { renderHtml(): string };
+
+    const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'quine-t693-'));
+    try {
+      expect(PM.pathsOf({ repo }).plan).toBe(path.join(repo, '.pipeline', 'PIANO.md'));
+      const customState = path.join(repo, 'stato-custom');
+      expect(PM.pathsOf({ stateDir: customState }).plan).toBe(path.join(customState, 'PIANO.md'));
+
+      const q = { inCorso: [], daIntegrare: [], pronti: [{ id: 'T1', title: 'Prova', provider: 'claude', estimate: 1 }], daApprovare: [], daStimare: [], bloccati: [], inAttesa: [] };
+      PM.writePlan(q, { claude: { residuo: 80 } }, { repo });
+      expect(fs.existsSync(path.join(repo, '.pipeline', 'PIANO.md'))).toBe(true);
+      expect(fs.readFileSync(path.join(repo, '.pipeline', 'PIANO.md'), 'utf8')).toContain('**T1** Prova');
+      expect(fs.existsSync(path.join(repo, 'docs', 'pipeline', 'PIANO.md'))).toBe(false);
+
+      // Comando CLI `stato` con stato e backlog isolati: scrive PIANO.md nello stato e non tocca docs/pipeline/.
+      const stateDir = path.join(repo, 'cli-state');
+      const backlogFile = path.join(repo, 'backlog.md');
+      fs.writeFileSync(backlogFile, '### T1 · Prova — `da fare`\n- Pipeline: claude · stima 1% · approvato · priorità 1\n');
+      const out = execFileSync(process.execPath, [path.resolve(__dirname, '../tools/pipeline/pipeline.mjs'), 'stato'], {
+        encoding: 'utf8',
+        env: { ...process.env, PIPELINE_STATE: stateDir, PIPELINE_BACKLOG: backlogFile },
+      });
+      expect(out).toContain('Piano in .pipeline/PIANO.md');
+      expect(fs.existsSync(path.join(stateDir, 'PIANO.md'))).toBe(true);
+      expect(fs.existsSync(path.resolve(__dirname, '../docs/pipeline/PIANO.md'))).toBe(false);
+
+      const html = W.renderHtml();
+      expect(html).toContain('Rigenera .pipeline/PIANO.md');
+      expect(html).toContain('.pipeline/PIANO.md rigenerato');
+    } finally {
+      fs.rmSync(repo, { recursive: true, force: true });
     }
   });
 });
