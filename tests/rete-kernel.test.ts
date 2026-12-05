@@ -156,9 +156,10 @@ describe('a plateau eight levels high (T474, the synthetic rise)', () => {
       expect(rampsWalked(k, ch), ch.key).toBe(true);
       // The border is the relief's: the gates meet the next place as before.
       for (const g of gates(ch.cx, ch.cy, S, k.config.seed)) expect(onPlateau(ch.cx * S + (g % S), ch.cy * S + Math.floor(g / S))).toBe(false);
-      // What the world gives as reachable (the paths) is on the network.
+      // What the world gives as reachable (the paths the tiles alone join to the start) is on the network; a path in a pocket the layout
+      // closes (the scattered paths of the ruins among the trees, T673) is the layout's, neither reached nor apart.
       const path = (k as unknown as { pathCode(): string }).pathCode();
-      for (let i = 0; i < S * S; i++) if (ch.tiles[i] === path) expect(net.reach[i], `${ch.key} ${i}`).toBe(1);
+      for (let i = 0; i < S * S; i++) if (ch.tiles[i] === path) expect(net.apart[i], `${ch.key} ${i}`).toBe(0);
     }
     expect(ramps).toBeGreaterThan(0);
   }, 120_000);
@@ -219,10 +220,12 @@ describe('a mesa a jump high: an enclave (T474)', () => {
         expect(e.pass).toBeGreaterThan(STEP);
         expect(e.pass).toBeLessThanOrEqual(4);
         expect(e.means).toBe('jump');
-        expect(e.cells.every((i) => onPlateau(ch.cx * S + (i % S), ch.cy * S + Math.floor(i / S)))).toBe(true);
       }
     }
-    // The chest the plan put up there (where it says `enclave`) stands on the mesa.
+    // The mesa is one of them: an enclave all on the plateau (a pocket at its foot the trees close, T673, may be one too).
+    const mesa = (e: Network['enclaves'][number], ch: Chunk) => e.cells.every((i) => onPlateau(ch.cx * S + (i % S), ch.cy * S + Math.floor(i / S)));
+    expect(kept.some((ch) => ch.network!.enclaves.some((e) => e.kept && mesa(e, ch)))).toBe(true);
+    // The chest the plan put up there (where it says `enclave`) stands in a kept enclave of its place: the mesa, or the pocket at its foot.
     const withChest = kept.filter((ch) => ch.plan!.objects.some((o) => o.where === 'enclave'));
     expect(withChest.length).toBeGreaterThan(0);
     for (const ch of withChest) {
@@ -230,7 +233,8 @@ describe('a mesa a jump high: an enclave (T474)', () => {
       const id = k.ecs.query('origin').find((x) => (k.ecs.get(x, 'origin') as { key: string }).key === `${ch.key}#o${i}`);
       expect(id, ch.key).toBeDefined();
       const p = k.ecs.get(id!, 'pos') as { x: number; y: number };
-      expect(onPlateau(Math.floor(p.x), Math.floor(p.y)), ch.key).toBe(true);
+      const cell = (Math.floor(p.y) - ch.cy * S) * S + (Math.floor(p.x) - ch.cx * S);
+      expect(ch.network!.enclaves.some((e) => e.kept && e.cells.includes(cell)), ch.key).toBe(true);
     }
   }, 120_000);
 

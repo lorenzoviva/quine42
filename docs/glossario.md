@@ -242,8 +242,8 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Fermo**: `unique` sulla voce dell'indice dei modelli
 
 ### Bioma della bozza
-- **Inglese**: `biome`, `BIOMES`, `BiomeId`, `placeBiome`, `readBiomes`
-- **Definizione**: il suolo che il generatore ha disegnato, su un asse chiuso (`grassland`, `forest`, `jungle`, `sand`, `snow`, `mountain`, `water`); un luogo è del bioma che ha più caselle nella sua bozza, un ambiente dice su quali sta (`biome`). Non è il clima della bozza, né il `Biome` degli strati (T661, ADR-0345).
+- **Inglese**: `biome`, `BIOMES`, `BiomeId`, `placeBiome`, `readBiomes`, `madeBiome`
+- **Definizione**: il suolo che il generatore ha disegnato, su un asse chiuso (`grassland`, `forest`, `jungle`, `sand`, `snow`, `mountain`, `water`); un luogo è del bioma che ha più caselle nella sua bozza, un ambiente dice su quali sta (`biome`); uno che non lo dice sta sul bioma che il suo programma fa su un luogo di solo prato, se ne fa uno (`madeBiome`, T673, ADR-0353). Non è il clima della bozza, né il `Biome` degli strati (T661, ADR-0345).
 - **Dove vive**: `src/kernel/distributions.ts`, `EnvironmentDef.biome`
 - **Da non usare**: «clima» (è di `world.terrain`, ADR-0261), «terreno»
 

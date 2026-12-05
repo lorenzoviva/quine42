@@ -3,7 +3,8 @@
 // given and the seed decide everything, never the clock nor the order in which things happen (ADR-0055); the same place composed twice, or by
 // two kernels over the same library, is the same plan.
 //
-// Its weights are the fallback ones (§ 9.4) where the library has no distribution: the free environments at par, the structures at par among
+// Its weights are the fallback ones (§ 9.4) where the library has no distribution: the free environments at par on their biome, in the wards
+// outside the regions (T673), the structures at par among
 // those the largest lot holds, the things by their `spawn`. Where it has one (T661, ADR-0345: `distributions.ts`), the region's or the commons',
 // the true weights: the structure of the largest lot and every thing drawn on two levels (a role by its share, a voice by its weight), and
 // outside the regions the environment of the ward the place is in, from the biome of the ward's centre. It chooses only among what the library has whole (§ 4.2), and «nothing» is
@@ -91,11 +92,12 @@ export interface ComposeInput {
   /** The weights of the place (T661): its region's distribution, or the commons'; absent, the fallback ones (as L1). */
   weights?: PlaceWeights;
   /**
-   * Outside the regions, where the world has commons (T661, § 9.3): the weights of the free environments, the ward of the place and the biome
-   * of its centre, the biome of the place's own draft. The ward draws its environment once; a place whose draft is of a biome that environment
-   * does not stand on draws its own. Absent, the free environments at par (as L1).
+   * Outside the regions (T661, § 9.3): the weights of the free environments where the world has commons (absent, at par: the fallback of § 9.4,
+   * T673), the ward of the place and the biome of its centre (absent on a planet), the biome of the place's own draft. The ward draws its
+   * environment once among those that stand on its centre's biome; a place whose draft is of a biome that environment does not stand on draws its
+   * own among those that stand on it. Absent, the free environments at par anywhere (as L1).
    */
-  commons?: { environments: ReadonlyMap<string, number>; ward: Ward; wardBiome: BiomeId; biome: BiomeId };
+  commons?: { environments?: ReadonlyMap<string, number>; ward?: Ward; wardBiome?: BiomeId; biome: BiomeId };
   /**
    * Whether the reserve of the individuals has people for the land outside the regions (T664, ADR-0348; § 8 point 4). `false`: there a
    * settlement does not enter the draw of the environment (without people a countryside is born, which without people is coherent), unless the
@@ -134,16 +136,16 @@ function whereOf(codes: readonly string[], indoor: ReadonlySet<string>): Where {
 }
 
 /**
- * The environment of a place: at the start a settlement where there is one; outside the regions, where the world has commons (T661), the ward's
- * (drawn once from the biome of its centre by the commons' weights), or, where the place's draft is of a biome it does not stand on, the place's
- * own by the same weights; else, and where the weights leave none, one of the free ones at par (L1).
+ * The environment of a place: at the start a settlement where there is one; outside the regions (T661) the ward's (drawn once from the biome of
+ * its centre by the commons' weights, or at par where the world has none, T673), or, where the place's draft is of a biome it does not stand on,
+ * the place's own among those that stand on it; else, and where the weights leave none, one of the free ones at par (L1).
  */
 function chooseEnvironment(input: ComposeInput, environments: readonly ComposeEnvironment[], draw: (salt: number) => number): ComposeEnvironment | undefined {
   const c = input.commons;
   if (c && !input.start) {
     const stands = (e: ComposeEnvironment, b: BiomeId) => !e.biomes || e.biomes.includes(b);
-    const pool = (b: BiomeId) => environments.filter((e) => stands(e, b)).map((e) => ({ e, weight: c.environments.get(e.id) ?? 0 })).filter((o) => o.weight > 0);
-    const ward = pickWeighted(pool(c.wardBiome), hash32(input.seed, c.ward.i, c.ward.j, WARD_SALTS.environment))?.e;
+    const pool = (b: BiomeId) => environments.filter((e) => stands(e, b)).map((e) => ({ e, weight: c.environments ? (c.environments.get(e.id) ?? 0) : 1 })).filter((o) => o.weight > 0);
+    const ward = c.ward && c.wardBiome ? pickWeighted(pool(c.wardBiome), hash32(input.seed, c.ward.i, c.ward.j, WARD_SALTS.environment))?.e : undefined;
     if (ward && stands(ward, c.biome)) return ward;
     const own = pickWeighted(pool(c.biome), draw(COMPOSE_SALTS.environment))?.e;
     if (own) return own;

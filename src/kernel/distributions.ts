@@ -356,6 +356,33 @@ export function codeBiome(code: string, terrain: Pick<TerrainDef, 'layer' | 'cro
   return 'grassland';
 }
 
+/** The share of a place of plain ground an environment must turn into other biomes to be of the one it makes most (`madeBiome`): a quarter. */
+export const MADE_SHARE = 0.25;
+
+/**
+ * The biome an environment that says none makes (T673): its program laid on a draft of plain ground (grassland), the codes it leaves counted
+ * as a draft's (`codeBiome`). Where at least `MADE_SHARE` of them are of biomes other than grassland, the one of those that holds the most
+ * (the desert's sand, the jungle's, the mountains' rock under the snow, the woods' trees); else undefined: it stands on every biome, as one
+ * that says none did before.
+ */
+export function madeBiome(codes: Iterable<string>, palette: Record<string, Pick<TerrainDef, 'layer' | 'cross' | 'solid'> | undefined>): BiomeId | undefined {
+  const counts = new Map<BiomeId, number>();
+  let n = 0;
+  for (const c of codes) {
+    n++;
+    const b = codeBiome(c, palette[c]);
+    if (b && b !== 'grassland') counts.set(b, (counts.get(b) ?? 0) + 1);
+  }
+  let best: BiomeId | undefined;
+  let most = 0;
+  let other = 0;
+  for (const b of BIOMES) {
+    other += counts.get(b) ?? 0;
+    if ((counts.get(b) ?? 0) > most) [best, most] = [b, counts.get(b)!];
+  }
+  return best && n && other >= MADE_SHARE * n ? best : undefined;
+}
+
 /** The biome of a place: the most of its draft's codes (ties in the axis's order); grassland where the draft says nothing. */
 export function placeBiome(draft: string, palette: Record<string, Pick<TerrainDef, 'layer' | 'cross' | 'solid'> | undefined>): BiomeId {
   const counts = new Map<BiomeId, number>();

@@ -7,7 +7,7 @@
 import { describe, expect, it } from 'vitest';
 import { MockAiModels } from '../src/kernel/ai/mock';
 import type { TextCall } from '../src/kernel/ai/models';
-import { readAtlas } from '../src/kernel/atlas';
+import { readAtlas, writeAtlas } from '../src/kernel/atlas';
 import { bundledFiles } from '../src/kernel/bundle';
 import { Kernel } from '../src/kernel/kernel';
 import { memoryStore } from '../src/kernel/repo';
@@ -314,7 +314,11 @@ describe('lo scheletro, poi l’interno (T667)', () => {
 
 describe('il non visto (T667, la via B)', () => {
   it('detta vicino, una promessa va nell’edificio mai entrato di un luogo composto; uno entrato non la prende mai; chi è stato incontrato e ciò che è stato aperto restano', async () => {
-    const { k } = await world();
+    // The snow of the seed around the start composes ruins, with no building (T673): a region of fields on the meadow west of it has the
+    // shed of its program, a building on a lot.
+    const atlas = readAtlas(bundledFiles);
+    const fields = { id: 'campi-del-guado', name: 'Campi del Guado', description: 'campi e un capanno', environment: 'fields', center: [-1, 0] as [number, number], radius: 1 };
+    const { k } = await world(undefined, { 'world/atlas.json': writeAtlas({ ...atlas, regions: [...atlas.regions, fields] }) });
     for (let cy = -1; cy <= 1; cy++) for (let cx = -1; cx <= 1; cx++) await k.planAhead(cx, cy);
     const hosts = [...k.chunks.values()].filter((c) => c.plan && c.lots.length && unseenHost(c.plan, c.cx, c.cy));
     expect(hosts.length).toBeGreaterThan(0);

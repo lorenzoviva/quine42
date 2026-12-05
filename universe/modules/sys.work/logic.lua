@@ -25,7 +25,7 @@ local BLOCCATO = 8
 local function fermo(id, p, d)
   local s = ecs.get(id, "work")
   if not s then return false end
-  if not s.px or math.abs(p.x - s.px) + math.abs(p.y - s.py) >= 0.05 then
+  if not s.px or math.abs(p.x - s.px) + math.abs(p.y - s.py) >= 0.25 then -- who pushes at a bank slides by a tenth of a tile (T673)
     s.px, s.py, s.dal = p.x, p.y, time
   end
   local da = time - (s.dal or time)

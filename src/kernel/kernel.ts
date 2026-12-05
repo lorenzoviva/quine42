@@ -85,7 +85,7 @@ import { COMMONS_NAMES, designEnvironment, drawAtlas, drawDistributions, drawNam
 import { NEW_STRUCTURES_PER_HOUR, nearestSize, newSeedFor, reusableEntry, reusableOf, reusableStructures, reuseSeed, StructureHour, type ReusableStructure } from './reuse';
 import { composePlace, type ComposeInput, type ComposeLaid, type ComposeStructure } from './compose';
 import { alikeNames, drawName, fitRegion, givenWater, markTaken, NAME_SALTS, namePlace, namesErrors, NAMES_FILE, normalName, readNames, SIGN_ROLES, writeNames, type NameEntry, type SignComp } from './names';
-import { DISTRIBUTIONS_MODULE, distributionsErrors, placeBiome, readBiomes, readDistributions, readRole, readWeight, ROLE_NOTE, ROLES, wardOf, type BiomeId, type Distributions, type Role } from './distributions';
+import { DISTRIBUTIONS_MODULE, distributionsErrors, madeBiome, placeBiome, readBiomes, readDistributions, readRole, readWeight, ROLE_NOTE, ROLES, wardOf, type BiomeId, type Distributions, type Role } from './distributions';
 import { DEEP, WaterFlow, WET, type WaterChange } from './water';
 import { forge, ForgeRejected, judgeCombination, repairLogic, slug, type ForgeKind, type ForgeOrigin } from './agents/forge';
 import { agentReply, examine, narrate, NARRATOR_PLAYS, liaisonReply, type Interpreter, type NpcReply, type Turn } from './agents/minds';
@@ -3174,7 +3174,8 @@ export class Kernel {
       rides: [...rides].map((id) => ({ id, weight: readWeight(this.modules.get(id)?.manifest.weight) })),
       ...(region ? { region: { name: region.name, description: region.description ?? '' } } : {}),
       environments: environments.map((l) => {
-        const biomes = readBiomes(this.content.layouts[l.id]?.biome);
+        // An environment that says no biome stands on the one it makes (T673, `madeBiomes`): the desert on the sand, never beside a park.
+        const biomes = readBiomes(this.content.layouts[l.id]?.biome) ?? this.madeBiomes(l.id);
         const program = this.content.layouts[l.id]?.program;
         return { id: l.id, name: l.name, description: l.description, settles: settles(this.content.layouts[l.id]), ...(biomes ? { biomes } : {}), ...(program && stampShapes(program).has('harbour') ? { shore: true } : {}) };
       }),
@@ -3215,8 +3216,10 @@ export class Kernel {
       const own = region.distribution ? d.byId.get(region.distribution) : undefined;
       return own ? { weights: own.weights } : {};
     }
-    // The commons belong to the home world (band 0): on a planet, only a region declared on it brings its own distribution (T672).
-    if (!d.commons || this.bandOf(ch.cx) > 0) return {};
+    // The commons belong to the home world (band 0): on a planet, only a region declared on it brings its own distribution (T672). There, and
+    // where the world has no commons, the fallback of § 9.4 (T673): the free environments at par on their biome, in the wards on the home world.
+    const biome = placeBiome(ch.draft, this.palette);
+    if (this.bandOf(ch.cx) > 0) return { commons: { biome } };
     const ward = wardOf(this.config.seed, ch.cx, ch.cy);
     const key = `${ward.i},${ward.j}`;
     let wardBiome = this.wardBiomes.get(key);
@@ -3225,8 +3228,35 @@ export class Kernel {
       wardBiome = placeBiome(this.genDraft(ward.cx, ward.cy), this.palette);
       this.wardBiomes.set(key, wardBiome);
     }
-    return { weights: d.commons.weights, commons: { environments: d.commons.environments, ward, wardBiome, biome: placeBiome(ch.draft, this.palette) } };
+    if (!d.commons) return { commons: { ward, wardBiome, biome } };
+    return { weights: d.commons.weights, commons: { environments: d.commons.environments, ward, wardBiome, biome } };
   }
+
+  /**
+   * The biome an environment that says none makes (T673, `madeBiome`): its program laid on a place of plain ground, with the seed of the world,
+   * once for every set of environments. Undefined where it makes none: it stands on every biome.
+   */
+  private madeBiomes(id: string): BiomeId[] | undefined {
+    if (this.madeRead?.layouts !== this.content.layouts || this.madeRead.palette !== this.palette) this.madeRead = { layouts: this.content.layouts, palette: this.palette, made: new Map() };
+    const made = this.madeRead.made;
+    if (!made.has(id)) {
+      const S = this.config.chunkSize;
+      const program = this.content.layouts[id]?.program;
+      let biome: BiomeId | undefined;
+      if (program && this.palette.g)
+        try {
+          const rows = Array.from({ length: S }, () => 'g'.repeat(S));
+          const { grid } = layout(rows, this.palette, { cx: 0, cy: 0, seed: this.config.seed, pathCode: this.pathCode(), vpt: STRUCTURE_VPT, program });
+          biome = madeBiome(grid.join(''), this.palette);
+        } catch {
+          biome = undefined;
+        }
+      made.set(id, biome);
+    }
+    const biome = made.get(id);
+    return biome ? [biome] : undefined;
+  }
+  private madeRead?: { layouts: Kernel['content']['layouts']; palette: Kernel['palette']; made: Map<string, BiomeId | undefined> };
   /** The biome of the centre of each ward met (T661): a function of the seed and the generator, kept until the places are cleared (`clearChunks`). */
   private wardBiomes = new Map<string, BiomeId>();
 

@@ -112,7 +112,13 @@ luoghi) spostato dal seme (`wardOf`); la contrada tira il suo ambiente una volta
 bioma del suo centro (`placeBiome` della bozza del generatore, mai di un luogo caricato), coi pesi di `commons.environments`; un luogo la cui
 bozza è di un bioma su cui quell'ambiente non sta tira il suo, e dove nessun ambiente pesato sta resta alla pari (L1). La regione senza
 distribuzione, o con una che il mondo non ha, compone coi pesi di ripiego; il quartiere dei complessi è quello della regione, altrimenti quello
-della sua distribuzione. Senza il modulo tutto è come in L1, anche con ruoli e biomi sulle voci. **La Genesi**: dopo l'atlante il Cartografo
+della sua distribuzione. **Il ripiego** (ADR-0353, T673, kernel 0.13.37; § 9.4 dello studio): senza terre comuni, e sui pianeti, gli ambienti
+liberi stanno alla pari sul loro bioma: la contrada tira il suo fra quelli che stanno sul bioma del suo centro (sul mondo di casa), il luogo
+d'altro bioma il suo fra quelli che ci stanno, e solo dove nessuno ci sta tutti alla pari; un ambiente che non dice il suo `biome` sta su
+quello che il suo programma fa su un luogo di solo prato (`madeBiome`, `Kernel.madeBiomes`: il bioma diverso dal prato che ne copre di più,
+se il suolo cambiato è almeno `MADE_SHARE`, un quarto; altrimenti su tutti): il deserto, la giungla e le montagne senza epoca del seme stanno
+sulla sabbia, sulla giungla e sulla roccia, mai accanto al parco di una città. Le strutture alla pari e le cose col loro `spawn` restano come in
+L1. Prove: `tests/ripiego-bioma.test.ts`. **La Genesi**: dopo l'atlante il Cartografo
 scrive le distribuzioni (`genesis.distributions`, `drawDistributions`, i pesi come elenchi nello schema), il kernel le valida, rimanda i motivi
 una volta, tiene ciò che regge e scrive `region.distribution` (`drawGenesisDistributions`); gli ambienti della Genesi dicono il loro `biome`
 (`genesis.layouts`). I modelli locali rispondono con una terra abitata, una selvaggia e le terre comuni. Prove: `tests/distribuzioni.test.ts`.

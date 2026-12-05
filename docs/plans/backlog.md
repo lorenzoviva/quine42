@@ -8365,7 +8365,7 @@ Nota (D/T521): A7, l'assistente coi crediti del sito sulla chiave del server con
 - Dipende da: T668
 - Esito: le terre comuni (nomi in `nameComposed`/`nameLate`, pesi e contrade in `placeWeights`, riserva degli individui in `peopleComposed` e `composedRaw`) limitate alla fascia 0 del mondo di casa, così sui pianeti valgono solo eventuali regioni dichiarate sul pianeta (kernel 0.13.36, commit `33db5bf7`); aggiunti i test in `tests/spazio-concilio.test.ts` e aggiornati `docs/architettura/pianeti.md` e `docs/architettura/concilio.md`; suite intera (416 file, 5200 test) e typecheck verdi. Manca: nulla. Non provato: sessione online con modelli reali. Sicurezza: nessuna superficie nuova.
 
-### T673 · Il «Deserto» accanto al parco di Neapolis — `da fare`
+### T673 · Il «Deserto» accanto al parco di Neapolis — `fatto` (`af338d4a`)
 - Pipeline: claude · sforzo high · stima 3% · approvato · priorità 13
 - Step: —
 - Contesto: trovato e non corretto da T668: in `neapolis` accanto al parco nasce un «Deserto» da una regione senza pesi (distribuzioni di ADR-0345, `fitRegion` di T668, `src/kernel/compose.ts`, `distributions.ts`). Una regione senza pesi non dovrebbe ripiegare su un bioma estraneo all'universo. Decisione dell'autore del 5/12: farne un task. Copia di neapolis per la prova: memoria «verifica dei luoghi composti» (copia di beta-run-3).
@@ -8374,3 +8374,4 @@ Nota (D/T521): A7, l'assistente coi crediti del sito sulla chiave del server con
 - Browser: sì — su una copia di neapolis, accanto al parco: screenshot prima e dopo.
 - Quando è fatto: commit su `task/T673`; Sicurezza: scrivi l'esito.
 - Dipende da: T668
+- Esito: ripiego sul bioma e a contrade (ADR-0353, kernel 0.13.37): senza terre comuni gli ambienti liberi alla pari sul loro bioma, nelle contrade sul mondo di casa e solo sul bioma del luogo sui pianeti; un ambiente senza `biome` sta su quello che il suo programma fa sul prato (`madeBiome`, `Kernel.madeBiomes`), quindi niente deserto, giungla né montagne sul prato di neapolis; nuovo `tests/ripiego-bioma.test.ts`; test di rete, promesse e mestieri portati a ciò che controllano; `sys.work` del seme conta immobile chi resta entro un quarto di casella (la pescatrice alla riva, difetto già esistente); typecheck verde; suite intera verde salvo il conteggio delle righe di `sys.work`, poi corretto e riprovato sui 24 file collegati, ma la suite intera non è stata rilanciata dopo l'ultima riga. Non provato: un universo con le terre comuni del generatore (T669). Trovato e non corretto: il bioma fatto legge le lettere come la bozza (il brecciolino sulla `n` della neve). Sicurezza: nessuna superficie nuova.

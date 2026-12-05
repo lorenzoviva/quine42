@@ -213,7 +213,7 @@ Le righe per intero, con le funzioni, i file e i casi, e Registro, Luogo, Fucina
 - **Grafica a cartone**: il predefinito del mondo, fasce toon, contorni a inchiostro e foto dei modelli (`?classica` per confronto, ADR-0093) → `cartone.md`
 - **Grafo del mondo**: nodi e archi dai file, `focus` come contesto del Narratore → `grafo.md`
 - **Ambientazioni**: sette testi della Genesi con la loro natura, seme senza epoca per universi diversi, modelli locali all'estero inerti (ADR-0134, 0221, 0222) → `concilio.md`
-- **Il Concilio al lavoro**: registro, luoghi composti dal kernel, una via sola (ADR-0344, 0352), raggio per ciò che costa (ADR-0245), riuso e tetto (ADR-0247), arricchimento (ADR-0350), promesse (ADR-0351), Fucina, Genesi, mancanze (ADR-0130), senza il Concilio (ADR-0349) → `concilio.md`
+- **Il Concilio al lavoro**: registro, luoghi composti dal kernel, una via sola (ADR-0344, 0352, 0353), raggio per ciò che costa (ADR-0245), riuso e tetto (ADR-0247), arricchimento (ADR-0350), promesse (ADR-0351), Fucina, Genesi, mancanze (ADR-0130), senza il Concilio (ADR-0349) → `concilio.md`
 - **Le direttive del master**: `world/campaign.md` a sezioni per squadra, caricate in cache, quarta parete solo locale, mai ai client (ADR-0191) → `concilio.md`
 - **Il sito, il tema e le vesti**: landing launcher, `--skin-*`, scala aurea, veste sobria, a fumetto e futuristica (luci MarkovJunior e labirinto) → `sito.md`
 - **Confine e limiti di Lua**: sandbox wasmoon dietro `Crossing`, tetti di istruzioni, memoria e chiamate annidate → `lua-sandbox.md`

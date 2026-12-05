@@ -334,10 +334,14 @@ describe('nel kernel (T661)', () => {
     expect(same / pairs).toBeGreaterThan(0.3);
   }, 120_000);
 
-  it('un universo senza distribuzioni compone come L1, anche con ruoli e biomi sulle voci', async () => {
+  it('un universo senza distribuzioni compone coi pesi di ripiego: un bioma detto vale quanto lo stesso bioma fatto (T673)', async () => {
     const files = weighted();
     delete files[`modules/${DISTRIBUTIONS_MODULE}/manifest.json`];
-    const plain = { ...bundledFiles, 'universe.json': files['universe.json'] };
+    // The environments whose program makes the biome they say (`madeBiome`) compose alike without saying it.
+    const lp = 'modules/world.layouts/manifest.json';
+    const lm = JSON.parse(files[lp]);
+    for (const id of ['woods', 'desert', 'jungle', 'mountains']) delete lm.layouts[id].biome;
+    const plain = { ...files, [lp]: JSON.stringify(lm, null, 2) + '\n' };
     const a = await Kernel.boot({ files, store: memoryStore(), ai: new MockAiModels() });
     const b = await Kernel.boot({ files: plain, store: memoryStore(), ai: new MockAiModels() });
     expect(a.distributions().byId.size).toBe(0);
