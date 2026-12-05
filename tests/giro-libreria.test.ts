@@ -14,6 +14,7 @@ import { readPeople } from '../src/kernel/npc/model';
 import { libraryRoundSteps } from '../src/kernel/libraryround';
 import { LIBRARY_STEP } from '../src/kernel/deferred';
 import { distinctiveWords, namedAlready } from '../src/kernel/promises';
+import { reusableOf } from '../src/kernel/reuse';
 import { BEFORE_LIBRARY_ROUND, beforeTag } from '../src/kernel/regenerate';
 import { parseArgs } from '../tools/generazione/genera';
 import { cleanPeople, cleanPlots, isStranger, worldMapsPrefix } from '../lab/scripts/pulisci-offline';
@@ -81,6 +82,9 @@ describe('il giro della libreria, sul mondo del seme', () => {
     const forge = after.find((r) => r.entries.some((e) => e.id === 'struttura-fucina'))!;
     expect(forge.concept).toBe('fucina del fabbro, con la carbonaia sotto terra');
     expect(forge.role).toBe('dwelling');
+    // The plans of before ask it by its old concept, whose id is not the entry's: still found (`was`).
+    expect(forge.aliases).toEqual(['Fucina del fabbro, con la carbonaia sotto terra']);
+    expect(reusableOf(after, 'Fucina del fabbro, con la carbonaia sotto terra')?.entries.map((e) => e.id)).toEqual(['struttura-fucina']);
     // The entry keeps its id: the places that wear it by the old concept still find it.
     expect(after.find((r) => r.entries.some((e) => ids.includes(e.id)))?.role).toBeUndefined();
     expect(k.structuresWithoutRole().map((r) => r.concept)).toEqual(['Locanda del Cinghiale, con la cantina delle botti']);

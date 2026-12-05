@@ -5008,7 +5008,7 @@ export class Kernel {
         const worn = a.unique && !r.dressed ? plans.find((p) => (p.plan.structures ?? []).some((s) => s.complex === undefined && sameName(s.concept, r.concept))) : undefined;
         r.entries.forEach((e, i) => {
           if (!index[e.id]) return;
-          index[e.id] = { ...index[e.id], name, role: a.role, ...(a.unique ? { unique: true } : {}), ...(worn && i === 0 ? { dressed: `${worn.cx},${worn.cy}` } : {}) };
+          index[e.id] = { ...index[e.id], name, role: a.role, ...(a.unique ? { unique: true } : {}), ...(worn && i === 0 ? { dressed: `${worn.cx},${worn.cy}` } : {}), ...(name !== r.concept ? { was: index[e.id].was ?? r.concept } : {}) };
         });
         done.push(name === r.concept ? `«${r.concept}» ${a.role}${a.unique ? ', unica' : ''}` : `«${r.concept}» → «${name}» ${a.role}`);
       }

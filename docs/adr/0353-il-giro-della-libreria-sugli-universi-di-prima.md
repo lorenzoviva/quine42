@@ -29,7 +29,8 @@ un altro mondo, individui dei modelli locali e di un mondo che la cartella aveva
    - `giro:voci:<n>`: il Cartografo rivede dieci strutture alla volta che non dicono il ruolo (`library.review`, `reviewStructures`): il ruolo
      su un asse chiuso (`BUILDING_ROLES`), un nome comune, se è unica. Il kernel scrive il ruolo su ogni voce della struttura; un'unica tiene le
      sue parole, dice `unique` e `dressed` nel primo luogo che già la veste; le altre prendono il nome comune come concetto, con cui un luogo
-     nuovo le chiede, mentre la voce tiene il suo id e i luoghi che la vestono il loro concetto. Un nome comune con un nome proprio dentro
+     nuovo le chiede, e tengono il concetto di prima in `was` (solo il kernel lo scrive): la voce tiene il suo id e i piani di prima la
+     ritrovano per quello (`reusableOf` guarda anche `was`), anche dove l'id non viene dal concetto (le strutture del seme di aurora). Un nome comune con un nome proprio dentro
      (una maiuscola dopo la prima parola), un testo fuori dalla quarta parete o il nome di un'altra struttura tornano una volta col motivo;
    - `giro:repertorio:<n>`: il Narratore scrive il repertorio di sei individui alla volta nati prima di T664 (`library.repertoire`,
      `writeRepertoires`), da ciò che il mondo dice di ognuno, senza fatti nuovi; almeno quattro righe, dentro la quarta parete;
@@ -47,7 +48,8 @@ un altro mondo, individui dei modelli locali e di un mondo che la cartella aveva
 ## Conseguenze
 
 - Gli universi restano del loro contratto (0.13): niente migrazione, il kernel sale di incremento (0.13.38).
-- Un concetto rinominato cambia solo come i luoghi nuovi chiedono la struttura: i piani di prima la vestono per l'id che il loro concetto dà.
+- Un concetto rinominato cambia solo come i luoghi nuovi chiedono la struttura: i piani di prima la vestono per il concetto di prima (`was`).
+  Le prime quattro voci girate senza `was` lo hanno ricevuto da `lab/scripts/giro-was.mjs`, confrontando l'indice col tag di prima.
 - Il giro si può rifare: un passo fatto non torna (il progresso), una struttura con il ruolo, un individuo col repertorio e un tipo con qualcuno
   non si chiedono più.
 - Sicurezza: nessuna superficie nuova (file già ammessi dell'universo, `models/index.json` e `world/people.json`, scritti con un commit del
