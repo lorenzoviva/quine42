@@ -180,10 +180,11 @@ export function reusableOf(list: readonly ReusableStructure[], concept: string):
   if (same) return same;
   const w = wordsOf(concept);
   const starts = (long: string[], short: string[]) => short.length >= SHORT_NAME_WORDS && short.length < long.length && short.every((x, i) => long[i] === x);
-  return list.find((s) => {
-    const k = wordsOf(s.concept);
+  // Its concept, or one it had before the round of the library (T669, `was`).
+  return list.find((s) => [s.concept, ...(s.aliases ?? [])].some((c) => {
+    const k = wordsOf(c);
     return starts(k, w) || starts(w, k);
-  });
+  }));
 }
 
 /**
