@@ -8376,3 +8376,20 @@ Nota (D/T521): A7, l'assistente coi crediti del sito sulla chiave del server con
 - Quando è fatto: commit su `task/T673`; Sicurezza: scrivi l'esito.
 - Dipende da: T668
 - Esito: ripiego sul bioma e a contrade (ADR-0353, kernel 0.13.37): senza terre comuni gli ambienti liberi alla pari sul loro bioma, nelle contrade sul mondo di casa e solo sul bioma del luogo sui pianeti; un ambiente senza `biome` sta su quello che il suo programma fa sul prato (`madeBiome`, `Kernel.madeBiomes`), quindi niente deserto, giungla né montagne sul prato di neapolis; nuovo `tests/ripiego-bioma.test.ts`; test di rete, promesse e mestieri portati a ciò che controllano; `sys.work` del seme conta immobile chi resta entro un quarto di casella (la pescatrice alla riva, difetto già esistente); typecheck verde; suite intera verde salvo il conteggio delle righe di `sys.work`, poi corretto e riprovato sui 24 file collegati, ma la suite intera non è stata rilanciata dopo l'ultima riga. Non provato: un universo con le terre comuni del generatore (T669). Trovato e non corretto: il bioma fatto legge le lettere come la bozza (il brecciolino sulla `n` della neve). Sicurezza: nessuna superficie nuova.
+
+### T674 · I difetti rimasti dal giro della libreria, prima della prova pagata — `da fare`
+- Pipeline: claude · sforzo high · stima 8% · approvato · priorità 10
+- Step: —
+- Contesto: nasce da T669 e T673 (`dossier T669`, `dossier T673`, misure in `lab/banco/libreria-mondo/giro.md`, ADR-0342, 0351, 0353, 0354). Decisione dell'autore del 5/12: sistemarli prima di una prova pagata. Copia di neapolis per la prova: memoria «verifica dei luoghi composti».
+- Cosa fare, un difetto alla volta, con la causa nel kernel dove c'è (un test ciascuno) e il dato dell'universo corretto dove è solo dato (mai con un mondo acceso, ADR-0143; tag prima di toccare un universo):
+  1. la promessa di `sidera` posata in mare aperto: una promessa sta solo su terra che si cammina (regola 10), o si rimanda;
+  2. regioni di `thalassa` in mare: una regione con strutture e individui non cade su caselle d'acqua profonda;
+  3. il bordo della stazione di `astra` quasi vuoto;
+  4. i 9 ambienti del seme aggiunti ad `astra` dall'aggiornamento del kernel (un universo nato non prende gli ambienti del seme che non ha scelto: capire da dove entrano);
+  5. il «Centro Storico di Valmora» in `neapolis` (di prima del giro): capire cos'è che non va e correggerlo;
+  6. il bioma fatto (`madeBiome`, T673) che legge le lettere come la bozza: il brecciolino sulla `n` della neve;
+  7. le 1-2 promesse aperte per universo: mantenute o ritirate.
+- Test: un test per ogni causa nel kernel; poi la **suite intera e il typecheck sul risultato** (non rilanciati dopo T669 e T673), coi turni.
+- Browser: sì — su copie degli universi toccati, ogni difetto prima e dopo; screenshot.
+- Quando è fatto: commit su `task/T674` e negli universi; versione del kernel se cambia il caso; Sicurezza: scrivi l'esito.
+- Dipende da: T669, T673
