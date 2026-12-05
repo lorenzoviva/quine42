@@ -7,8 +7,8 @@ Claude Code e Gemini (Antigravity CLI), ciascun task nel suo worktree, entro i l
 docs/userchats/to-do.md        (1) le richieste dell'autore, testo libero, con «> Provider proposto: …» (o in chat all'orchestratore)
   └─ docs/pipeline/domande/Txx.md   (2, facoltativa) lo scambio: l'agente chiede, l'autore risponde nello stesso file
 docs/plans/backlog.md          (3) i task, uno per sessione; ogni task pianificato ha la riga «- Pipeline:»
-docs/pipeline/PIANO.md         (4) il piano: le code per provider (generato dallo script, non toccarlo)
-.pipeline/                     (5) l'esecuzione: esecuzioni.json, budget.json, orchestratore.json, rete.json, log/ (locale, ignorato da git)
+.pipeline/PIANO.md             (4) il piano: le code per provider (generato dallo script, locale e ignorato da git, non toccarlo)
+.pipeline/                     (5) l'esecuzione: PIANO.md, esecuzioni.json, budget.json, orchestratore.json, rete.json, log/ (locale, ignorato da git)
   └─ orchestra/                    la conversazione dell'orchestratore: stato.json, eventi.jsonl, chat.jsonl, coda.json, avvio.md
 docs/pipeline/quadro.md            lo stato e le intenzioni, scritti dall'orchestratore: chi lo sostituisce parte da qui
 docs/pipeline/orchestrazione.md    il diario: lanci, esiti, limiti, integrazioni, note
@@ -33,7 +33,7 @@ turno e l'altro, anche se non scrivi nulla.
 
 **L'interfaccia web** (`tools/pipeline/web.mjs`) legge e scrive gli stessi file e comandi della pipeline, senza una seconda fonte di verità:
 1. **Chat e Orchestra**: chat con l'orchestratore (`.pipeline/orchestra/chat.jsonl` + `coda.json`), eventi (`eventi.jsonl`), il quadro (`quadro.md`) e il diario (`orchestrazione.md`). Nella barra in alto, accanto all'orchestratore, la **modalità dei lanci** (ADR-0324): automatici o manuali, «domanda» quando una aspetta risposta (il testo col mouse sopra), i lanci chiesti e il cambio che aspetta. Nei messaggi della chat un riferimento a un task esistente (`T93`) è sottolineato a puntini: col mouse sopra si legge il titolo, col clic si apre il dettaglio. Sotto, **gli ultimi finiti** (T304): i 15 task `fatto` più recenti, in alto il più nuovo, con quando (integrato, o finito, o la data del commit), il commit (quello nel titolo del backlog, o l'ultimo `Txx: …` della storia, `git log` letto al più ogni 20 s) e la riga dell'esito, che si apre intera al clic.
-2. **Lavagna e Tabella**: lavagna Kanban a colonne con le code di `PIANO.md` (In corso, Finiti da integrare, Pronti, Da approvare / stimare, Bloccati, In attesa) e tabella filtrabile di tutti i task del backlog. Il titolo di una tile (e della tabella) è Markdown in linea, e ogni `Txx` o `txx` di un task esistente apre quel task (T304). In alto a destra di ogni tile, dopo provider e stima: la **priorità** (scala logaritmica, rossa la più alta, blu da 100), lo **sforzo** (del task, della sua esecuzione o del provider; una scala da `low`, verde acqua, a `max`, magenta; senza sforzo nessuna etichetta) e lo **step** (un colore da un hash del numero, sempre lo stesso; senza step nessuna etichetta); i colori in `tools/pipeline/tiles.mjs`.
+2. **Lavagna e Tabella**: lavagna Kanban a colonne con le code di `.pipeline/PIANO.md` (In corso, Finiti da integrare, Pronti, Da approvare / stimare, Bloccati, In attesa) e tabella filtrabile di tutti i task del backlog. Il titolo di una tile (e della tabella) è Markdown in linea, e ogni `Txx` o `txx` di un task esistente apre quel task (T304). In alto a destra di ogni tile, dopo provider e stima: la **priorità** (scala logaritmica, rossa la più alta, blu da 100), lo **sforzo** (del task, della sua esecuzione o del provider; una scala da `low`, verde acqua, a `max`, magenta; senza sforzo nessuna etichetta) e lo **step** (un colore da un hash del numero, sempre lo stesso; senza step nessuna etichetta); i colori in `tools/pipeline/tiles.mjs`.
 3. **Dettaglio di un task**: dossier completo (`dossier`), log dell'esecuzione (`log/<Txx>.<tentativo>.log`) e **conversazione in diretta** dell'agente che sta lavorando (letta dal `.jsonl` di Claude o da `transcript.jsonl` di Antigravity).
 4. **Azioni dirette**: approvare (`approva`), assegnare provider/stima/priorità (`assegna`), interrompere (`interrompi`), riprendere (`riprendi`) e integrare (`integra`).
 5. **Domande & To-Do**: rispondere alle domande in `docs/pipeline/domande/*.md` e aggiungere o modificare richieste in `docs/userchats/to-do.md`.
@@ -65,7 +65,7 @@ riprendono la loro conversazione, un task finito mentre la pipeline era spenta (
 pagina di avvio dell'epoca nuova dice all'orchestratore cosa era in corso, cosa è stato interrotto e cosa è finito nel frattempo.
 
 Al posto di PLAN_CLAUDE.md/PLAN_GEMINI.md/TASK_*.md c'è **una sola fonte**, il backlog: il provider e la stima
-stanno nel task, le code per provider sono sezioni di `PIANO.md`, l'esecuzione è stato locale. Così nessun task
+stanno nel task, le code per provider sono sezioni di `.pipeline/PIANO.md`, l'esecuzione è stato locale. Così nessun task
 (fatto o da fare) si perde e non ci sono due file da tenere allineati.
 
 ## Le fasi 1-4: la pianificazione (un agente)
@@ -89,7 +89,7 @@ già `approvato`. Per approvare basta aggiungere `· approvato` alla riga.
 ## La fase 5: l'esecuzione (uno script)
 
 ```bash
-node tools/pipeline/pipeline.mjs stato                  # rigenera PIANO.md e stampa le code
+node tools/pipeline/pipeline.mjs stato                  # rigenera .pipeline/PIANO.md e stampa le code
 node tools/pipeline/pipeline.mjs budget claude 40       # il residuo attuale (%) del limite settimanale
 node tools/pipeline/pipeline.mjs sospendi claude [fino a <data>] # non dà nuovi task a Claude fino a revoca o scadenza (T96)
 node tools/pipeline/pipeline.mjs riattiva claude         # riattiva l'assegnazione di nuovi task a Claude
