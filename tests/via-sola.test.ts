@@ -149,7 +149,7 @@ describe('il censimento, la manopola e la stima dopo la via sola (T668)', () => 
   it('`chunk.plan` non è più un compito; la manopola dei luoghi è il ritmo dell’arricchimento e non si raziona', () => {
     expect(CENSUS.find((c) => c.compito === 'chunk.plan')).toBeUndefined();
     const knobbed = CENSUS.filter((c) => c.coefficiente === 'chunks').map((c) => c.compito).sort();
-    expect(knobbed).toEqual(['library.interiors', 'library.names', 'library.people', 'library.region', 'library.structure', 'region.quarter']);
+    expect(knobbed).toEqual(['library.interiors', 'library.names', 'library.people', 'library.region', 'library.repertoire', 'library.review', 'library.structure', 'region.quarter']);
     for (const c of CENSUS.filter((x) => x.coefficiente === 'chunks')) {
       expect(c.tetto, c.compito).toBe('newContentsPerHour');
       expect(rationedKnob(c.compito), c.compito).toBeUndefined();
