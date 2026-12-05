@@ -162,6 +162,9 @@
       "claude": 3,
       "agy": 2
     },
+    "conto": {
+      "claude": 1
+    },
     "modello": {
       "claude": 3,
       "sonnet": 1,

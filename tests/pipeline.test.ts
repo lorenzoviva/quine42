@@ -2449,13 +2449,15 @@ describe('i modelli di Claude distinti e lo sforzo (T255)', () => {
     expect(P.fitsOn('sonnet', t, { budget, live: [], config })).toBe(true);
     expect(P.fitsOn('sonnet', t, { budget, live: [{ provider: 'claude', stima: 14 }], config })).toBe(false); // 20 - 14 < 5 + riserva
     expect(P.fitsOn('sonnet', t, { budget, live: [{ provider: 'gemini', stima: 14 }], config })).toBe(true);
-    // Sulla CLI di Claude al più `limiti.provider.claude` task, di qualunque modello.
+    // Sulla CLI di Claude al più `limiti.provider.claude` task, di qualunque modello (con priorità 0 o senza `limiti.conto`).
     const full = { sonnet: { residuo: 90, sessione: 100, slot: 1, tetto: 1 } };
     const small = { estimate: 1, priority: 10 };
+    const urgent = { estimate: 1, priority: 0 };
     const claudePool = ['claude', 'claude', 'fable'];
     const claudeLive = Array.from({ length: config.limiti.provider.claude }, (_, i) => ({ provider: claudePool[i % claudePool.length], stima: 1 }));
-    expect(P.fitsOn('sonnet', small, { budget: full, live: claudeLive, config })).toBe(false);
-    expect(P.fitsOn('sonnet', small, { budget: full, live: claudeLive.slice(1), config })).toBe(true);
+    expect(P.fitsOn('sonnet', urgent, { budget: full, live: claudeLive, config })).toBe(false);
+    expect(P.fitsOn('sonnet', urgent, { budget: full, live: claudeLive.slice(1), config })).toBe(true);
+    expect(P.fitsOn('sonnet', small, { budget: full, live: claudeLive.slice(1), config: { ...config, limiti: { ...config.limiti, conto: {} } } })).toBe(true);
     // Su agy al più `limiti.provider.agy` task, anche se sono di altri modelli e su un altro conto.
     const agy = { 'agy-sonnet': { residuo: 90, sessione: 100, slot: 1, tetto: 1 } };
     const agyLive = Array.from({ length: config.limiti.provider.agy }, (_, i) => ({ provider: i % 2 === 0 ? 'argon' : 'gemini', stima: 1 }));
@@ -3022,14 +3024,14 @@ describe('la modalità manuale dei lanci (T641)', () => {
     expect(q.testo).toMatch(/^decidi il lancio \(modalità manuale\): posti liberi su claude; in automatico partirebbe T701/);
     expect(q.testo).toContain('`lancia Txx`');
     expect(q.testo).toContain('`aspetta`');
-    expect(q.testo).toMatch(/claude \(Opus 5\.5\): 2 posti liberi · 5 ore: avanzo 30 %, reset 2026-12-01T13:00Z · settimana: avanzo 59 %, reset 2026-12-04T08:00Z/);
+    expect(q.testo).toMatch(/claude \(Opus 5\.5\): 1 posto libero · 5 ore: avanzo 30 %, reset 2026-12-01T13:00Z · settimana: avanzo 59 %, reset 2026-12-04T08:00Z/);
     expect(q.testo).toMatch(/★ T701 · Il primo pronto \(p1, stima 1 %, costo 5 ore 12 %\): partirebbe in automatico/);
     expect(q.testo).toMatch(/- T702 · Il secondo, grande \(p2, stima 4 %, costo 5 ore 48 %\): sfora la finestra delle 5 ore: costo 48 %, avanzo 30 %, reset 2026-12-01T13:00Z: solo con --rischio/);
     // Gemini ha il suo tetto pieno: nessun posto, e i suoi pronti non si lanciano nemmeno col rischio.
     expect(q.testo).toMatch(/gemini \(.+\): nessun posto \(gemini ha già 1 task in corso, il suo tetto \(1\)\)/);
     expect(q.testo).toMatch(/T705 · Su Gemini .*: non si lancia: gemini ha già 1 task in corso/);
     expect(q.testo).not.toMatch(/T703|T704|T709/);
-    expect(q.chiave).toBe('claude:2:T701,T702');
+    expect(q.chiave).toBe('claude:1:T701,T702');
     expect(q.reset).toBe(RESET_5H);
     // Ogni riga dopo la prima è annidata: nel diario resta un elemento solo, con i suoi sotto-elementi.
     expect(q.testo.split('\n').slice(1).every((l) => l.startsWith('  - ') || l.startsWith('    - '))).toBe(true);
@@ -3069,10 +3071,10 @@ describe('la modalità manuale dei lanci (T641)', () => {
     expect(big).toMatchObject({ ok: false, rischiabile: true });
     expect(big.motivi![0]).toMatch(/^sfora la finestra delle 5 ore: costo 48 %, avanzo 30 %, reset 2026-12-01T13:00Z$/);
     expect(ask('T701')).toMatchObject({ ok: true, rischi: [] });
-    // Il lancio già chiesto conta come in corso: T701 tiene 12 punti della finestra, a T702 ne restano 18.
+    // Il lancio già chiesto conta come in corso: T701 prende il posto del conto claude e 12 punti della finestra, a T702 ne restano 18.
     const risked = ask('T702', true);
     expect(risked.ok).toBe(true);
-    expect(risked.rischi).toEqual(['sfora la finestra delle 5 ore: costo 48 %, avanzo 18 %, reset 2026-12-01T13:00Z']);
+    expect(risked.rischi).toEqual(['conto claude pieno (1 di 1)', 'sfora la finestra delle 5 ore: costo 48 %, avanzo 18 %, reset 2026-12-01T13:00Z']);
     expect(ask('T701')).toMatchObject({ ok: false, motivi: ['già chiesto: parte al prossimo controllo'] });
     expect(M.modeOf(opts).lanci.map((l) => [l.id, l.rischio, l.chi])).toEqual([['T701', false, 'orchestratore'], ['T702', true, 'orchestratore']]);
     // Il rischio preso va nel diario al lancio.
@@ -3086,9 +3088,9 @@ describe('la modalità manuale dei lanci (T641)', () => {
     expect(full.motivi).toEqual(['claude ha già 3 task in corso, il suo tetto (3)', 'la CLI claude ha già 3 task in corso, il suo tetto (3)']);
     expect(M.requestLaunch('T705', { ...s2.opts, rischio: true, nowMs: NOW }).motivi).toEqual(['gemini ha già 1 task in corso, il suo tetto (1)']);
     expect(M.modeOf(s2.opts).lanci).toEqual([]);
-    // Uno slot pieno sotto il tetto è un rischio della settimana: col rischio parte.
+    // Uno slot pieno sotto il tetto (e il posto del conto preso) sono rischi della finestra/settimana: col rischio parte.
     const s3 = sandbox({ R1: busy.R1 }, budgetOf({ residuo: 60, sessione: 90, slot: 1 }));
-    expect(M.requestLaunch('T701', { ...s3.opts, nowMs: NOW })).toMatchObject({ ok: false, motivi: ['slot pieni (1 di 1, tetto 3)'], rischiabile: true });
+    expect(M.requestLaunch('T701', { ...s3.opts, nowMs: NOW })).toMatchObject({ ok: false, motivi: ['slot pieni (1 di 1, tetto 3)', 'conto claude pieno (1 di 1)'], rischiabile: true });
     expect(M.requestLaunch('T701', { ...s3.opts, rischio: true, nowMs: NOW }).ok).toBe(true);
     for (const d of [dir, s2.dir, s3.dir]) fs.rmSync(d, { recursive: true, force: true });
   });
@@ -3408,5 +3410,125 @@ describe('il grafo del codice nel flusso (T642)', () => {
     expect(text).toMatch(/Meno di 20 task/);
     expect(G.describeGraphComparison(c, { grafo: { graphify: 'X:/g.exe', fino: '2026-12-22' } }, { installed: false }).join('\n')).toMatch(/MANCA/);
     expect(G.describeGraphComparison(G.compareGraph([]), {})).toEqual([expect.stringMatching(/non è configurata/)]);
+  });
+});
+
+describe('tetto per conto della sessione delle 5 ore (T692, ADR-0356)', () => {
+  type AccountApi = {
+    accountOf(provider: string, config?: unknown): string;
+    accountCeilingOf(provider: string, config?: unknown): number | undefined;
+    fitsOn(prov: string, t: unknown, o: Record<string, unknown>): boolean;
+    automaticPicks(ready: unknown[], o: Record<string, unknown>): Array<{ id: string }>;
+    launchCheck(t: unknown, o: Record<string, unknown>): { blocchi: string[]; posto: string[]; stima: string[]; rischi: string[]; ok: boolean };
+    launchQuestion(o: Record<string, unknown>): { chiave: string; testo: string; automatico: string[] } | undefined;
+    writePlan(queues: unknown, budget: unknown, opts: unknown): void;
+  };
+  const A = () => P as unknown as AccountApi;
+  const realConfig = () => JSON.parse(fs.readFileSync(path.resolve(__dirname, '../tools/pipeline/config.json'), 'utf8'));
+  const NOW = Date.parse('2026-12-05T22:00:00Z');
+  const RESET_5H = '2026-12-06T02:00:00.000Z';
+  const RESET_WEEK = '2026-12-10T09:00:00.000Z';
+  const CLAUDE_FAMILY = ['claude', 'fable', 'sonnet', 'haiku'] as const;
+  const budgetAll = () => {
+    const c = [{ nome: 'session', finestra: '5h', residuo: 80, reset: RESET_5H }, { nome: 'week (all models)', finestra: 'settimana', residuo: 80, reset: RESET_WEEK }];
+    return {
+      claude: { residuo: 80, sessione: 80, slot: 3, tetto: 3, contatori: c },
+      fable: { residuo: 80, sessione: 80, slot: 1, tetto: 1, contatori: c },
+      sonnet: { residuo: 80, sessione: 80, slot: 1, tetto: 1, contatori: c },
+      haiku: { residuo: 80, sessione: 80, slot: 1, tetto: 1, contatori: c },
+      neon: { residuo: 80, sessione: 80, slot: 2, tetto: 2, contatori: [{ nome: 'Gemini Models', finestra: 'settimana', residuo: 80, reset: RESET_WEEK }] },
+      gemini: { residuo: 80, sessione: 80, slot: 1, tetto: 1, contatori: [{ nome: 'Gemini Models', finestra: 'settimana', residuo: 80, reset: RESET_WEEK }] },
+      'agy-opus': { residuo: 80, sessione: 80, slot: 1, tetto: 1, contatori: [{ nome: 'Claude and GPT models', finestra: 'settimana', residuo: 80, reset: RESET_WEEK }] },
+    };
+  };
+
+  it('config.json dichiara limiti.conto.claude = 1 e mantiene limiti.provider.claude = 3', () => {
+    const c = realConfig();
+    expect(c.limiti.conto).toEqual({ claude: 1 });
+    expect(c.limiti.provider.claude).toBe(3);
+    for (const p of CLAUDE_FAMILY) expect(A().accountCeilingOf(p, c)).toBe(1);
+    for (const p of ['neon', 'gemini', 'argon', 'agy-opus', 'agy-sonnet']) expect(A().accountCeilingOf(p, c)).toBeUndefined();
+  });
+
+  it('fitsOn: con un claude vivo rifiuta fable, sonnet, haiku e un secondo claude; priorità 0 accetta; agy non è toccato', () => {
+    const c = realConfig();
+    const budget = budgetAll();
+    const normal = { estimate: 1, priority: 20 };
+    const urgent = { estimate: 1, priority: 0 };
+    const liveClaude = [{ id: 'T675', provider: 'claude', stima: 1 }];
+    for (const p of CLAUDE_FAMILY) {
+      expect(A().fitsOn(p, normal, { budget, live: [], orch: 'claude', config: c, nowMs: NOW })).toBe(true);
+      expect(A().fitsOn(p, normal, { budget, live: liveClaude, orch: 'claude', config: c, nowMs: NOW })).toBe(false);
+      // Anche in ripresa aspetta che il posto del conto si liberi.
+      expect(A().fitsOn(p, normal, { budget, live: liveClaude, orch: 'claude', resuming: true, config: c, nowMs: NOW })).toBe(false);
+      // L'urgenza dell'autore (priorità 0) scavalca il tetto del conto come la finestra.
+      expect(A().fitsOn(p, urgent, { budget, live: liveClaude, orch: 'claude', config: c, nowMs: NOW })).toBe(true);
+    }
+    // Vale anche se il task vivo è fable, sonnet o haiku.
+    for (const running of ['fable', 'sonnet', 'haiku']) {
+      const live = [{ id: 'T680', provider: running, stima: 1 }];
+      expect(A().fitsOn('claude', normal, { budget, live, orch: 'claude', config: c, nowMs: NOW })).toBe(false);
+      expect(A().fitsOn('claude', urgent, { budget, live, orch: 'claude', config: c, nowMs: NOW })).toBe(true);
+    }
+    // I task su agy (altro conto) non sono toccati.
+    for (const p of ['neon', 'gemini', 'agy-opus']) {
+      expect(A().fitsOn(p, normal, { budget, live: liveClaude, orch: 'claude', config: c, nowMs: NOW })).toBe(true);
+    }
+    // L'orchestratore su claude non prende il posto dei task: con live vuoto parte un task della famiglia.
+    expect(A().fitsOn('fable', normal, { budget, live: [], orch: 'claude', config: c, nowMs: NOW })).toBe(true);
+  });
+
+  it('automaticPicks e la domanda della modalità manuale saltano la famiglia Claude quando il posto del conto è preso', () => {
+    const c = { ...realConfig(), intervalloLanciMinuti: 0 };
+    const budget = budgetAll();
+    const task = (id: string, provider: string, priority = 20) => ({ id, title: `Task ${id}`, status: 'da fare', deps: [], provider, estimate: 1, priority, approved: true });
+    const claudeTasks = [task('T801', 'claude', 10), task('T802', 'fable', 11), task('T803', 'sonnet', 12), task('T804', 'haiku', 13)];
+    const emptyQueues = (pronti: unknown[]) => ({ pronti, bloccati: [], daApprovare: [], daStimare: [], inAttesa: [], inCorso: [], daIntegrare: [] });
+    // Con 0 vivi, in automatico parte al più uno della famiglia Claude (non claude + fable insieme).
+    expect(A().automaticPicks(claudeTasks, { budget, live: [], orch: 'claude', config: c, nowMs: NOW }).map((t) => t.id)).toEqual(['T801']);
+    // Con un claude vivo e solo task della famiglia Claude pronti: nessuna domanda in modalità manuale.
+    const liveClaude = [{ id: 'T675', provider: 'claude', stima: 1 }];
+    expect(A().launchQuestion({ queues: emptyQueues(claudeTasks), budget, live: liveClaude, orch: 'claude', config: c, nowMs: NOW })).toBeUndefined();
+    // Con un task agy pronto accanto ai Claude: la domanda propone solo agy e segna i Claude senza posto per il conto pieno.
+    const mixed = [...claudeTasks, task('T805', 'neon', 15)];
+    const q = A().launchQuestion({ queues: emptyQueues(mixed), budget, live: liveClaude, orch: 'claude', config: c, nowMs: NOW })!;
+    expect(q).toBeDefined();
+    expect(q.automatico).toEqual(['T805']);
+    expect(q.testo).toMatch(/^decidi il lancio \(modalità manuale\): posti liberi su neon; in automatico partirebbe T805/);
+    expect(q.testo).toMatch(/fable \(Fable 5\.2\): nessun posto \(conto claude pieno \(1 di 1\)\)/);
+    expect(q.testo).toMatch(/sonnet \(Sonnet 5\.5\): nessun posto \(conto claude pieno \(1 di 1\)\)/);
+    expect(q.testo).toMatch(/haiku \(Haiku 5\.5\): nessun posto \(conto claude pieno \(1 di 1\)\)/);
+    // Un task della famiglia Claude con priorità 0 scavalca il tetto del conto anche nella proposta manuale.
+    const qUrgent = A().launchQuestion({ queues: emptyQueues([task('T806', 'fable', 0)]), budget, live: liveClaude, orch: 'claude', config: c, nowMs: NOW })!;
+    expect(qUrgent).toBeDefined();
+    expect(qUrgent.automatico).toEqual(['T806']);
+    expect(qUrgent.testo).toContain('fable (Fable 5.2): 0 posti liberi (uno solo per la priorità 0)');
+  });
+
+  it('stato (PIANO.md) e interfaccia web mostrano il tetto del conto', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'quine-t692-'));
+    try {
+      const c = realConfig();
+      const empty = { inCorso: [], daIntegrare: [], pronti: [], daApprovare: [], daStimare: [], bloccati: [], inAttesa: [] };
+      const budget = budgetAll();
+      const planFile = path.join(dir, 'PIANO.md');
+      A().writePlan(empty, budget, { stateDir: dir, plan: planFile, config: c });
+      const text = fs.readFileSync(planFile, 'utf8');
+      expect(text).toContain('**claude** (Opus 5.5): settimana 80 %, 5 ore 80 %; tetto 3 (conto claude: 1)');
+      expect(text).toContain('**fable** (Fable 5.2): settimana 80 %, 5 ore 80 %; tetto 1 (conto claude: 1)');
+      expect(text).toContain('**neon** (Gemini 4 Neon): settimana 80 %, 5 ore 80 %; tetto 2, slot 2');
+      const W = (await import(/* @vite-ignore */ pathToFileURL(path.resolve(__dirname, '../tools/pipeline/web.mjs')).href)) as {
+        buildStateSnapshot(o: Record<string, unknown>): Record<string, any>;
+        renderHtml(): string;
+      };
+      fs.mkdirSync(path.join(dir, 'docs', 'plans'), { recursive: true });
+      fs.writeFileSync(path.join(dir, 'docs', 'plans', 'backlog.md'), '# Backlog\n');
+      const snap = W.buildStateSnapshot({ repo: dir, stateDir: dir, config: c });
+      expect(snap.config.limiti.conto).toEqual({ claude: 1 });
+      expect(snap.config.contoDi).toMatchObject({ claude: 'claude', fable: 'claude', sonnet: 'claude', haiku: 'claude', neon: 'gemini' });
+      expect(W.renderHtml()).toContain('s.config.limiti?.conto?.[acc]');
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

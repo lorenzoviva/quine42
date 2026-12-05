@@ -9,6 +9,7 @@ import { markdownToHtml, taskRefsToHtml } from './markdown.mjs';
 import { badgeStyle, effortStyle, priorityStyle, stepStyle } from './tiles.mjs';
 export { captureScroll, patchHtml, patchText, patchValue, restoreScroll };
 import {
+  accountOf,
   approveTasks,
   assignTask,
   canOrchestrate,
@@ -278,6 +279,7 @@ export function buildStateSnapshot(opts = {}) {
       riserva: p.config.riserva,
       maxParalleli: p.config.maxParalleli,
       limiti: p.config.limiti ?? {},
+      contoDi: Object.fromEntries(Object.keys(p.config.providers).map((k) => [k, accountOf(k, p.config)])),
       approvazione: p.config.approvazione,
       ordine: p.config.orchestra?.ordine ?? ['claude', 'argon', 'gemini'],
       abbonamenti: p.config.abbonamenti ?? {},
@@ -1724,6 +1726,8 @@ export function renderHtml() {
         const wColor = w <= s.config.sogliaUnSolo ? 'var(--red)' : w <= 25 ? 'var(--amber)' : 'var(--green)';
         const hColor = h5 <= s.config.sogliaUnSolo ? 'var(--red)' : h5 <= 25 ? 'var(--amber)' : 'var(--accent)';
         const isOrch = s.orchestratore.provider === prov;
+        const acc = s.config.contoDi?.[prov] ?? prov;
+        const accCap = s.config.limiti?.conto?.[acc];
         const counters = (b.contatori || []).map((c) =>
           \`<div style="font-size:12px; color:var(--muted); display:flex; justify-content:space-between;">
             <span>\${esc(c.nome)} (\${esc(c.finestra)})</span>
@@ -1744,7 +1748,7 @@ export function renderHtml() {
           <div style="display:flex; justify-content:space-between; font-size:12px;"><span>Finestra 5 ore</span><strong>\${b.sessione ?? '—'}% residuo</strong></div>
           <div class="progress-bar"><div class="progress-fill" style="width:\${Math.max(0, Math.min(100, h5))}%; background:\${hColor};"></div></div>
           <div style="margin:8px 0;">\${counters}</div>
-          <div style="font-size:12px; color:var(--muted);">Slot <strong>\${b.slot ?? '?'}</strong> / tetto \${b.tetto ?? '?'} · in programma \${b.domanda ?? '?'} · esaurimento \${b.previsione ? esc(b.previsione.slice(0, 16).replace('T', ' ')) : '—'} · reset \${b.resetSettimana ? esc(b.resetSettimana.slice(0, 16).replace('T', ' ')) : '—'}</div>
+          <div style="font-size:12px; color:var(--muted);">Slot <strong>\${b.slot ?? '?'}</strong> / tetto \${b.tetto ?? '?'}\${accCap !== undefined ? \` · conto \${esc(acc)}: \${accCap}\` : ''} · in programma \${b.domanda ?? '?'} · esaurimento \${b.previsione ? esc(b.previsione.slice(0, 16).replace('T', ' ')) : '—'} · reset \${b.resetSettimana ? esc(b.resetSettimana.slice(0, 16).replace('T', ' ')) : '—'}</div>
           <div style="display:flex; gap:6px; align-items:center; margin-top:10px;">
             <input type="number" id="manual-budget-\${esc(prov)}" min="0" max="100" value="\${w}" style="width:70px;" />
             <button onclick="setManualBudget('\${esc(prov)}')">Imposta % manuale</button>

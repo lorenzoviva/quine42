@@ -143,8 +143,8 @@ muore, al riavvio `esegui` segue i task ancora vivi e riprende la conversazione 
 - lancia i task **pronti** (dipendenze `fatto` nel base, approvati, con stima) entro gli **slot** del provider, se la
   stima scalata (per il `moltiplicatoreStima` del provider se c'è, altrimenti per quello del piano) sta nel residuo del provider meno ciò che i task in corso hanno già impegnato e la `riserva`;
 - **la finestra delle 5 ore** (ADR-0119): un task nuovo parte solo se la sessione, meno ciò che i task in corso sullo stesso conto dovrebbero consumare (tutta la loro stima, anche se sono a metà: è una stima prudente), regge il suo costo (stima scalata × `ratioSessioneSettimana`, al più 85), oppure se il contatore delle 5 ore si azzera entro 20 minuti, oppure se ha priorità 0. Morire a metà sul limite costa la cache del prompt. Queste eccezioni non superano `sogliaUnSolo`, che resta in vigore. Nessuno toglie `· approvato` per dosare i lanci;
-- **tetti e slot** (ADR-0087): il tetto lo decide l'autore in `limiti` (`limiti.provider` per CLI, `claude` e `agy`;
-  `limiti.modello` per voce di `providers`; oggi `claude` a 3 e `agy` a 2 per CLI, con `claude` a 3, `neon` a 2 e gli altri modelli a 1); sotto il tetto gli
+- **tetti e slot** (ADR-0087, ADR-0356): il tetto lo decide l'autore in `limiti` (`limiti.provider` per CLI, `claude` e `agy`;
+  `limiti.modello` per voce di `providers`; `limiti.conto` per conto condiviso della sessione delle 5 ore, oggi `limiti.conto.claude: 1`, letto da `fitsOn` con `accountOf`, che conta insieme `claude`, `fable`, `sonnet` e `haiku` in automatico e nelle proposte della modalità manuale — la priorità 0 lo scavalca come la finestra, l'orchestratore e il generatore restano fuori dai posti, ADR-0285, mentre `limiti.provider.claude` resta il tetto della CLI; oggi `claude` a 3 e `agy` a 2 per CLI, con `claude` a 3, `neon` a 2 e gli altri modelli a 1); sotto il tetto gli
   **slot dinamici** (da 1 al tetto, T96): a ogni controllo la pipeline campiona il residuo settimanale (`budget.json → storia`,
   ultimi `giorniStoria` giorni) e prevede dal ritmo degli ultimi `giorniPrevisione` giorni quando la settimana arriva al 100 %;
   se cade dopo il reset settimanale (o il provider non consuma) aggiunge uno slot, se cade prima lo toglie (al più uno spostamento
@@ -153,7 +153,7 @@ muore, al riavvio `esegui` segue i task ancora vivi e riprende la conversazione 
   in attesa dell'autore). La decisione di non dare nuovi task a un provider per un po' è dell'orchestratore (`sospendi <provider> [fino a <data>]` / `riattiva <provider>`).
   Sotto `sogliaUnSolo` (2 % dal 22/11, prima 10 %; settimana o 5 ore) nessun task nuovo e al più uno in corso, nessuno su
   quello dell'orchestratore. Un task a **priorità 0** (le urgenze dell'autore) può usare uno slot in più, mai oltre il tetto.
-  `stato` (e `PIANO.md`, l'interfaccia web) mostra per provider tetto, slot, sospensione, task in programma, esaurimento previsto e reset;
+  `stato` (e `PIANO.md`, l'interfaccia web) mostra per provider tetto (e tetto del conto se configurato), slot, sospensione, task in programma, esaurimento previsto e reset;
 - **il generatore fuori dai posti** (ADR-0177, T88; ADR-0285, T569): acceso, con un universo di `generazione` entro i suoi tetti, `esegui`
   lancia `npm run genera` (T207) su di lui (e `npm run abbonamento` se nessuno serve la coda). Gira **fuori dai posti**: non conta nel tetto della
   CLI (`limiti`) né negli slot della previsione, non toglie posto ai task e non si ferma per un task pronto; non c'è più la condizione dell'avanzo
