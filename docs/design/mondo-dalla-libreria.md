@@ -457,7 +457,8 @@ diverso compongono lo stesso mondo. Quando l'arricchimento disegna una regione n
 
 ### 9.4 Senza distribuzione
 
-Un universo che non ne ha (tutti quelli di oggi) compone coi pesi di ripiego: gli ambienti liberi alla pari sul loro bioma, le strutture
+Un universo che non ne ha (tutti quelli di oggi) compone coi pesi di ripiego: gli ambienti liberi alla pari sul loro bioma, a contrade (T673:
+un ambiente che non dice il suo bioma sta su quello che il suo programma fa), le strutture
 alla pari fra quelle che il lotto tiene, le cose col loro `spawn`. È ciò che il primo task della catena usa. I pesi veri non si ricavano
 dai 25 piani di una generazione (§ 3.5, punto 3): li scrive il Cartografo, nel giro del generatore.
 
