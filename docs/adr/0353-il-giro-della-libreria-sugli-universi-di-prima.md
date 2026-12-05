@@ -49,7 +49,7 @@ un altro mondo, individui dei modelli locali e di un mondo che la cartella aveva
 
 - Gli universi restano del loro contratto (0.13): niente migrazione, il kernel sale di incremento (0.13.38).
 - Un concetto rinominato cambia solo come i luoghi nuovi chiedono la struttura: i piani di prima la vestono per il concetto di prima (`was`).
-  Le prime quattro voci girate senza `was` lo hanno ricevuto da `lab/scripts/giro-was.mjs`, confrontando l'indice col tag di prima.
+  Gli universi girati prima di `was` lo hanno ricevuto da `lab/scripts/giro-was.mjs`, confrontando l'indice col tag di prima.
 - Il giro si può rifare: un passo fatto non torna (il progresso), una struttura con il ruolo, un individuo col repertorio e un tipo con qualcuno
   non si chiedono più.
 - Sicurezza: nessuna superficie nuova (file già ammessi dell'universo, `models/index.json` e `world/people.json`, scritti con un commit del
