@@ -171,13 +171,14 @@ describe('gli ambienti del seme in un mondo di un altro tema (T433)', () => {
     };
   }
 
-  it('lo steampunk (o un tema scritto a mano) riceve dal seme solo gli ambienti senza epoca', () => {
+  it('lo steampunk (o un tema scritto a mano) non riceve dal seme nessun ambiente, nemmeno quelli senza epoca (T674)', () => {
     expect(aged).toEqual(expect.arrayContaining(['castle', 'fortress', 'dragon_lair', 'pyramid', 'barracks']));
     for (const theme of [WORLD_THEMES[1].text, WORLD_THEMES[3].text, '# Tema: La Grande Città, anni Novanta\n\nCondomini e tram.']) {
       const up = upgradeFromSeed(genesisOf(theme), bundledFiles);
       const ids = Object.keys(JSON.parse(up.files[LAYOUTS]).layouts);
-      expect(ids).toEqual(expect.arrayContaining(['piazza_pesa', 'fonderia', 'scalo', ...seedLayouts.filter((id) => TIMELESS_LAYOUTS.has(id))]));
-      for (const id of aged) expect(ids, id).not.toContain(id);
+      // The environments its Genesis chose, and nothing else: neither Valmora's castles nor the woods and the deserts of no age.
+      expect(ids.sort()).toEqual(['fonderia', 'piazza_pesa', 'scalo']);
+      for (const id of [...aged, ...TIMELESS_LAYOUTS]) expect(ids, id).not.toContain(id);
       // And again at the next load: nothing more comes.
       expect(upgradeFromSeed(up.files, bundledFiles).changes[LAYOUTS]).toBeUndefined();
     }
