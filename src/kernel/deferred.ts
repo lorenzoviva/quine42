@@ -283,23 +283,8 @@ export async function* stepsOf(k: Kernel, r: DeferredRun, done: Set<string>): As
       id: 'genesi',
       run: async () => ((await k.runGenesis(r.theme, (s) => r.log?.(`  ${s}`), { mode: r.partita ?? 'single' })) ? true : 'la Genesi non è riuscita'),
     };
-  for (const [cx, cy] of spiral(r.luoghi)) {
-    const id = `luogo:${cx},${cy}`;
-    if (done.has(id)) continue;
-    yield {
-      id,
-      run: async () => {
-        const how = await k.planAhead(cx, cy);
-        if (how === 'no') return `il luogo ${cx},${cy} non si è pianificato`;
-        const people = await k.peopleOf(cx, cy);
-        r.log?.(`  ${how === 'nuovo' ? 'pianificato' : 'già nell’universo'}, ${people} individui`);
-        return true;
-      },
-    };
-  }
-  // The places a run before this one planned are not in this process (T640): loaded from their plans, at no cost, or what their lots ask
-  // for (the common houses, the structures, the complexes' props) would never be asked, and the interiors after them neither.
-  await reloadPlaces(k, r);
+  // First the library, then the places (T668, ADR-0352): the kernel composes the places of the spiral from it, at no cost, so they are born
+  // with the names, the people and the structures just written.
   // The library (T666, ADR-0350): what it lacks over the whole world, by the director of the game without the ceiling of the hour (the weights of
   // the regions and of the commons, the names, the people, the interiors and the structures of the roles, the kinds and the items); never a session
   // of the Council, which is play. A step that wrote nothing is a shortfall, and the generation goes on.
@@ -313,6 +298,30 @@ export async function* stepsOf(k: Kernel, r: DeferredRun, done: Set<string>): As
       yield { id: `${LIBRARY_STEP}${d.key}`, run: async () => ((await k.enriching.make(d)), true) };
     }
   }
+  for (const [cx, cy] of spiral(r.luoghi)) {
+    const id = `luogo:${cx},${cy}`;
+    if (done.has(id)) continue;
+    yield {
+      id,
+      run: async () => {
+        const how = await k.planAhead(cx, cy);
+        if (how === 'no') return `il luogo ${cx},${cy} non si è composto`;
+        const people = await k.peopleOf(cx, cy);
+        r.log?.(`  ${how === 'nuovo' ? 'composto dalla libreria' : 'già nell’universo'}, ${people} individui`);
+        // A composed place commits nothing by itself (T668: nobody wrote it): the step ends with a commit, so its plan, the names and the people it
+        // took from the reserves are in the history of the universe before the next step.
+        if (how === 'nuovo') {
+          const message = `luogo ${cx},${cy}: «${k.chunks.get(`${cx},${cy}`)?.place?.name ?? ''}» composto dalla libreria`;
+          k.repo.commit(message, 'kernel');
+          void r.gate.commit({}, message, 'kernel');
+        }
+        return true;
+      },
+    };
+  }
+  // The places a run before this one planned are not in this process (T640): loaded from their plans, at no cost, or what their lots ask
+  // for (the common houses, the structures, the complexes' props) would never be asked, and the interiors after them neither.
+  await reloadPlaces(k, r);
   const tried = new Set<string>();
   for (let made = 0; made < (r.modelli ?? k.config.ai.maxModels ?? 40); made++) {
     // Every loaded structure, with nobody near (T488: the reach is the game's, not the generation's).

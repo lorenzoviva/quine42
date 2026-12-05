@@ -5,6 +5,7 @@
 // pond's never, the current carries who swims, and a world without a `flow` keeps `water.ts`. No call to the models.
 
 import { describe, expect, it } from 'vitest';
+import { composing } from './world';
 import {
   automatonLoadMs,
   DEFAULT_SEEP,
@@ -226,10 +227,17 @@ describe('the field of the water (T483)', () => {
   });
 });
 
+/**
+ * The two places the pond of these tests lies across, as open fields with nothing on them (T668: the kernel composes every place, and what it
+ * draws there, a building, a wall, another water, is not what these tests are about).
+ */
+const plainPlaces = (k: Kernel): void => composing(k, ['0,0', '1,0'], (plan) => ({ ...plan, layout: 'fields', structures: [], objects: [], runes: [] }));
+
 async function boot(automata?: object[]): Promise<Kernel> {
   const cfg = JSON.parse(bundledFiles['universe.json']);
   const files = { ...bundledFiles, 'universe.json': JSON.stringify({ ...cfg, rilievo: { mare: 0 }, ...(automata ? { nature: { ...DEFAULT_NATURE, automata } } : {}) }) };
   const k = await Kernel.boot({ files, store: memoryStore(), ai: new MockAiModels() });
+  plainPlaces(k);
   for (let i = 0; i < 400 && (k.chunks.get('0,0')?.stage !== 'planned' || k.chunks.get('1,0')?.stage !== 'planned'); i++) {
     k.tick(DT);
     await new Promise((r) => setTimeout(r, 5));
@@ -346,8 +354,7 @@ describe('the world’s water as an automaton (T483)', () => {
     const cfg = JSON.parse(bundledFiles['universe.json']);
     const files = { ...bundledFiles, 'universe.json': JSON.stringify({ ...cfg, rilievo: { mare: 0 }, game: { mode: 'multiplayer', death: 3 }, nature: { ...DEFAULT_NATURE, automata: [{ id: 'water', family: 'flow' }] } }) };
     const k = await Kernel.boot({ files, store: memoryStore(), ai: new MockAiModels() });
-    // The master has credits: the Cartographer (here the local models, in their own world) plans the places this test knows; without, the
-    // kernel would compose them (T660), with other water near the pond.
+    plainPlaces(k);
     expect(k.creditRecharge({ eventId: 'evt-acqua', sessionId: 'cs-acqua', wandererId: 'me', crediti: 100, cents: 10_000, timestamp: 0 }).ok).toBe(true);
     const server = new SessionServer(k);
     const { server: s, client: c } = fakeLink();

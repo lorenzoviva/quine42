@@ -104,16 +104,17 @@ describe('the Council', () => {
     expect(planned.every((c) => k.content.layouts[c.plan!.layout])).toBe(true);
   });
 
-  it('invalid plans are discarded and regenerated, invalid runes dropped one by one', async () => {
-    class Careless extends MockAiModels {
-      plans = 0;
-      async text(call: Parameters<MockAiModels['text']>[0]) {
-        if (call.task === 'chunk.plan' && this.plans++ === 0) return JSON.stringify({ luogo: { nome: 'X', descrizione: '' }, ambiente: 'luna', oggetti: [], rune: [] });
-        return super.text(call);
-      }
-    }
-    const k = await boot(new Careless());
-    expect(k.feed().some((e) => e.from === 'kernel' && e.kind === 'scarta' && /ambiente sconosciuto/.test(e.text))).toBe(true);
+  it('an invalid plan does not pass the validator, whoever wrote it; the runes of the composed places compile', async () => {
+    const k = await boot();
+    // Rule 2: the plan of a place, composed by the kernel since T668 (ADR-0352), passes from the validator as the Cartographer's did.
+    const environments = new Set(Object.keys(k.content.layouts));
+    const bad = k.validator.validatePlan({ place: { name: 'X', description: '' }, layout: 'luna', objects: [], ground: [], fresh: [], runes: [] }, environments, new Set(), new Set());
+    expect(bad.errors.join(' ')).toMatch(/ambiente sconosciuto/);
+    // An invalid rune is dropped by itself, the others stay.
+    const good = k.fragments[0].line;
+    const runes = k.validator.validatePlan({ place: { name: 'X', description: 'un prato' }, layout: [...environments][0], objects: [], ground: [], fresh: [], runes: ['x = = 1', good] }, environments, new Set(), new Set());
+    expect(runes.errors).toEqual([]);
+    expect(runes.plan.runes).toEqual([good]);
     for (const st of k.lines.values()) expect(st.compiled).toBe(true);
   });
 });

@@ -18,7 +18,7 @@ describe('kernel', () => {
     expect(k.needsGenesis()).toBe(true);
   });
 
-  it('every chunk gets an environment from the Cartographer; the start is a village with lots', () => {
+  it('every chunk gets an environment, composed by the kernel from the library (T668); the start is a village with lots', () => {
     const chunks = [...k.chunks.values()];
     expect(chunks.every((c) => c.stage === 'planned' && c.place?.name && k.content.layouts[c.plan!.layout])).toBe(true);
     const start = k.chunks.get('0,0')!;
@@ -28,7 +28,7 @@ describe('kernel', () => {
     const S = k.config.chunkSize;
     expect(k.lotAt((b.floor[0] % S) + 0.5, Math.floor(b.floor[0] / S) + 0.5)?.lot).toBe(b);
     for (const st of k.lines.values()) expect(st.compiled).toBe(true);
-    expect(k.feed().some((e) => e.from === 'cartographer' && e.kind === 'propone')).toBe(true);
+    expect(k.feed().some((e) => e.from === 'kernel' && /composto dalla libreria, senza chiamate/.test(e.text))).toBe(true);
   });
 
   it('the world is full of things: furniture with contents, items on the ground', () => {

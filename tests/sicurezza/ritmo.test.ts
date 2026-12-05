@@ -19,7 +19,7 @@ import { bundledFiles } from '../../src/kernel/bundle';
 import { Kernel } from '../../src/kernel/kernel';
 import { memoryStore } from '../../src/kernel/repo';
 import { INTERNAL_HEADER } from '../../src/kernel/universes';
-import { NORMAL_PACE, placesPerMinute, readPace } from '../../src/kernel/worldPace';
+import { NORMAL_PACE, readPace } from '../../src/kernel/worldPace';
 import { fakeLink } from '../../src/session/protocol';
 import { LIMITS, SessionServer } from '../../src/session/server';
 import { SessionClient } from '../../src/session/client';
@@ -73,12 +73,14 @@ describe('V-039 il ritmo sul filo', () => {
     expect(answers.filter((a) => a.ok)).toHaveLength(LIMITS.paceBurst);
   });
 
-  it('V-039 qualunque ritmo detto, il mondo non pianifica più luoghi nuovi al minuto della lobby', async () => {
+  it('V-039 qualunque ritmo detto, il mondo non chiede più contenuti all’ora di quanti la lobby ne ha fissati', async () => {
     const k = await bootMany();
+    // Since T668 (ADR-0352) a place costs nothing; what the pace could raise is the hour of the enrichment.
+    const lobby = k.enriching.ceiling();
     for (const raw of [{ mode: 'slow', placesPerMinute: 120 }, { mode: 'slow', placesPerMinute: 1e12 }, { mode: 'slow', placesPerMinute: -1 }, { mode: 'normal', placesPerMinute: 99 }, { mode: 'hold' }, { mode: '__proto__' }, null, 'hold', 42]) {
       const r = await k.setPace(raw, k.masterId());
       expect(r.ok).toBe(true);
-      expect(placesPerMinute(k.worldPace(), 3)).toBeLessThanOrEqual(3);
+      expect(k.enriching.ceiling()).toBeLessThanOrEqual(lobby);
       expect(k.pacedGap(10)).toBeGreaterThanOrEqual(10);
     }
   });

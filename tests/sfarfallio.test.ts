@@ -122,12 +122,18 @@ describe('the ground on screen through a reload of the files (T492)', () => {
     const S = k.config.chunkSize;
     let reloads = 0;
     k.bus.on('universe:reloaded', () => reloads++);
-    // Four places east, then four north: the places ahead load (and the Council plans them, with its commits), those behind go.
+    // Four places east, then four north: the places ahead load, those behind go. Along the way the files of the universe are loaded again,
+    // as a commit of the Council does (until T668 the offline Cartographer's plans did it by themselves; a composed place commits nothing).
     for (const [dx, dy] of [[1, 0], [0, 1]]) {
       for (let i = 0; i < 4 * S; i++) {
         const w = k.wandererPos();
         w.x += dx;
         w.y += dy;
+        if (i % S === S - 1) {
+          k.repo.write('world/lexicon.md', `${k.repo.working['world/lexicon.md'] ?? ''}
+`);
+          (k as unknown as { applyFiles(files: Record<string, string>): void }).applyFiles({ ...k.repo.working } as Record<string, string>);
+        }
         await p.frame();
       }
     }
@@ -136,7 +142,7 @@ describe('the ground on screen through a reload of the files (T492)', () => {
     // Only the places loaded are on screen.
     expect(p.world.children.length).toBe(k.chunks.size);
     expect(p.shown().size).toBe(k.chunks.size);
-    expect(reloads, 'il Concilio offline ha pianificato e salvato luoghi nuovi strada facendo').toBeGreaterThan(0);
+    expect(reloads, 'i file dell’universo sono stati ricaricati strada facendo').toBeGreaterThan(0);
     p.r.mesher.dispose();
   }, 120_000);
 });

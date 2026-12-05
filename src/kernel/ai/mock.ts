@@ -5,8 +5,6 @@
 import { emptyUsage, type Limits, type AiModels, type TextCall } from './models';
 import { ruleDecisions, type DecisionCall, type DecisionModels, type Decisions } from './decisions';
 import { hashStr, Rng } from '../rng';
-import { tokenize } from '../runes';
-import type { PlanContext } from '../agents/cartography';
 import type { Concept, ForgeRequest, PhysicsSpec } from '../agents/forge';
 import type { NpcContext } from '../agents/minds';
 import { fallbackDeath } from '../gameSetup';
@@ -21,58 +19,8 @@ import { vehicleMediumIn } from '../vehicleclaim';
 import { saysDrift } from '../windborne';
 import { STRATA_EXAMPLE } from '../strata';
 
-const PLACES: Record<string, { nouns: string[]; descr: string[] }> = {
-  forest: {
-    nouns: ['Bosco', 'Selva', 'Macchia', 'Foresta'],
-    descr: ['Gli alberi crescono in file troppo ordinate.', 'Il vento muove le foglie tutte nello stesso istante.', 'Tra i tronchi qualcosa scorre, come un nastro sotto i piedi.'],
-  },
-  water: {
-    nouns: ['Lago', 'Guado', 'Stagno', 'Palude'],
-    descr: ["L'acqua è fredda e limpida.", 'Le onde arrivano a riva lente, portando foglie.', 'Sul fondo si vedono sassi lisci e qualche pesce.'],
-  },
-  rock: {
-    nouns: ['Colle', 'Rupe', 'Altura', 'Cava'],
-    descr: ['Le pietre sono coperte di muschio.', 'Da quassù si vedono i tetti del borgo.', "L'eco ripete i tuoi passi."],
-  },
-  plain: {
-    nouns: ['Piana', 'Radura', 'Prato', 'Campagna', 'Borgo'],
-    descr: ["L'erba si piega al vento.", 'Un sentiero di pecore attraversa il prato.', 'In lontananza suona una campana.', 'Qualcuno ha lasciato un cesto vuoto sul sasso.'],
-  },
-};
-/** The names the offline Cartographer gives the islands of an archipelago (T441). */
-const ISLANDS = ['Isola del Granchio', 'Isola delle Palme', 'Isola della Tartaruga', 'Isola dei Pellicani', 'Isola del Corallo', 'Isola della Conchiglia', 'Isola Ventosa', 'Isola del Faro Spento'];
-const ISLETS = ['Secca del Gabbiano', 'Banco delle Sterne', 'Scoglio Bianco', 'Secca della Murena'];
-/** And the stations and the asteroids of the void (T445). */
-const STATIONS = ['Stazione Meridiana', 'Anello di Vesta', 'Molo Orbitale Sette', 'Stazione delle Serre', 'Cantiere Boreale'];
-const ASTEROIDS = ['Scoglio di Ferro', 'Masso del Ghiaccio Azzurro', 'Pietra di Talia', 'Sasso Ramingo'];
 /** Offline planet names for `genesis.atlas` (T450). */
 const PLANET_NAMES = ['Aldora', 'Crios', 'Vespera', 'Talia', 'Orione', 'Nereide', 'Solaria', 'Aurelia'];
-/** Offline place names and descriptions on stations, asteroids and planets (T450). */
-const SPACE_PLACES = {
-  station: {
-    nouns: ['Ponte', 'Settore', 'Modulo', 'Molo', 'Corridoio', 'Hangar'],
-    suffix: ['di Vesta', 'del Porto Alto', 'dell’Anello', 'delle Serre', 'del Faro', 'di Meridiana'],
-    descr: ['Le piastre di lamiera vibrano piano sotto i passi.', 'Oltre il bordo si aprono le stelle e il buio quieto.', 'Cavi e tubi corrono ordinati lungo le paratie.'],
-  },
-  asteroid: {
-    nouns: ['Cratere', 'Scavo', 'Costone', 'Vena', 'Ghiacciaio'],
-    suffix: ['di Ferro', 'del Ghiaccio', 'di Talia', 'delle Polveri', 'Silente'],
-    descr: ['Polvere fine e roccia scura sotto le stelle immobili.', 'Qui non c’è aria: solo il silenzio e la luce netta.', 'Blocchi di ghiaccio affiorano tra i massi.'],
-  },
-  planet: {
-    nouns: ['Piana', 'Avamposto', 'Valle', 'Altopiano', 'Rada'],
-    descr: ['Un cielo nuovo si stende sopra la colonia.', 'La terra sotto i piedi ha un peso diverso da quello della stazione.', 'In lontananza il rilievo sale verso l’orizzonte.'],
-  },
-};
-function islandName(cx: number, cy: number, islet: boolean, body?: 'station' | 'asteroid'): { name: string; description: string } {
-  const rng = new Rng(hashStr(`island|${cx}|${cy}`));
-  if (body === 'station') return { name: rng.pick(STATIONS), description: 'Ponti di lamiera, corridoi e moduli accesi, sospesi tra le stelle.' };
-  if (body === 'asteroid') return { name: rng.pick(ASTEROIDS), description: 'Roccia, polvere e ghiaccio, e le stelle tutt’attorno.' };
-  return islet
-    ? { name: rng.pick(ISLETS), description: 'Una lingua di sabbia in mezzo al mare, dove ci si ferma a riprendere fiato.' }
-    : { name: rng.pick(ISLANDS), description: rng.pick(['Spiagge chiare e una macchia fitta nel mezzo.', 'Scogli a nord, una baia tranquilla a sud.', 'Palme, sabbia e un sentiero che sale.']) };
-}
-
 const SUFFIX = ['di Valmora', 'dei Sussurri', 'del Re Muto', 'delle Lanterne', 'Senza Ritorno', "dell'Eco", 'del Primo Passo', 'delle Rune', 'del Nastro', 'Immobile'];
 
 const VILLAGER = [
@@ -197,34 +145,6 @@ export const MOCK_FIELD_PROGRAM = `<sequence values="BCRGW" ground="C" symmetry=
   <all in="B W" out="W *"/>
   <prl><rule in="R" out="W"/><rule in="G" out="W"/></prl>
 </sequence>`;
-/** The offline plans' house with a cellar (T417): how often a place has one, its concept, what goes down there. */
-export const CELLAR_CHANCE = 0.2;
-/** How far from the start (places) the offline plans may have one. */
-export const CELLAR_FROM = 2;
-export const CELLAR_HOUSE = 'la casa con la cantina';
-
-/** The rare sizes (ADR-0092): an offline plan wears a structure of the world again at a common one. */
-const RARE: readonly string[] = ['huge', 'gargantuan'];
-
-/**
- * The structures of an offline plan (T495, ADR-0247): its own, unless the world builds no new kind now (`newStructures` false, the ceiling of
- * the hour): then, for each, one the world has (`known`), drawn by the place, with a cellar if it asks one and without if not, at its first common
- * size; none if the world has none. Drawn apart: a plan under the ceiling stays the one it was.
- */
-function worldStructures(ctx: PlanContext, own: Array<{ concept: string; cellar?: boolean }>): Array<{ concept: string; size?: string; cellar?: boolean }> {
-  if (ctx.newStructures !== false) return own;
-  const known = ctx.known ?? [];
-  return own.flatMap((s, i) => {
-    // Of a common size (a house, a mill), as a place usually has lots for: the rare sizes are for the places that deserve them.
-    const common = known.filter((k) => k.sizes.some((t) => !RARE.includes(t)));
-    const fit = common.filter((k) => !!s.cellar === k.cellar);
-    const list = fit.length ? fit : common;
-    if (!list.length) return [];
-    const k = list[new Rng(hashStr(`reuse|${ctx.cx}|${ctx.cy}|${i}`)).int(list.length)];
-    return [{ concept: k.concept, size: k.sizes.find((t) => !RARE.includes(t))!, ...(s.cellar && k.cellar ? { cellar: true } : {}) }];
-  });
-}
-export const CELLAR_THING = 'obj.chest';
 /**
  * The seed's pier and reef (T443) as the offline Cartographer writes them for an archipelago (T540): with them the stamp `harbour` lays its pier
  * of `i` and its reefs of `y`, and the offline Pirates have shoals and quays without Gemini. Every other world keeps the palette it had.
@@ -249,10 +169,6 @@ const VOID_CAST = [
   { type: 'object', request: 'una vasca idroponica della serra' },
   { type: 'object', request: 'una navetta orbitale da carico' },
 ];
-/** The chest of a world's catalogue (T540): the seed's, or one the Forge made and named so (the Pirates' ship's chest). */
-const CHEST_RE = /^(cassa|forziere|baule)\b/i;
-/** The seed's harbour (T443): the offline plans choose it on the shore of an island, never elsewhere. */
-export const HARBOUR = 'harbour';
 /** What the local models put in a cellar (T419): the seed's shelf and rack, and a barrel. */
 export const CELLAR_FURNITURE = ['cellar-shelf', 'cellar-rack', 'barile'];
 
@@ -295,8 +211,6 @@ export class MockAiModels implements AiModels, DecisionModels {
   private answer(call: TextCall): unknown {
     const d = (call.data ?? {}) as any;
     switch (call.task) {
-      case 'chunk.plan':
-        return this.plan(d as PlanContext);
       case 'forge.concept':
         return this.concept((d.request ?? { prompt: call.prompt }) as ForgeRequest);
       case 'forge.physics':
@@ -1178,83 +1092,6 @@ export class MockAiModels implements AiModels, DecisionModels {
         ...byStratum,
         ...(cellar.length ? [{ room: 'cellar', furniture: cellar, count: 4 }] : []),
       ],
-    };
-  }
-
-  private plan(ctx: PlanContext): unknown {
-    const rng = new Rng(hashStr(`plan|${ctx.cx}|${ctx.cy}|${ctx.attempt}`));
-    const forest = /bosco (\d+)%/.exec(ctx.terrain);
-    const water = /acqua (\d+)%/.exec(ctx.terrain);
-    const biome = forest && +forest[1] > 30 ? 'forest' : water && +water[1] > 20 ? 'water' : 'plain';
-    const lex = PLACES[biome];
-    // The harbour (T443) only on the shore of an island, drawn apart: the offline worlds of before stay the ones they were.
-    const ids = ctx.layouts.map((l) => l.id).filter((id) => id !== HARBOUR);
-    const neighbour = ctx.neighbors.find((n) => ids.includes(n.layout))?.layout;
-    const sea = [...ctx.terrain.matchAll(/(?:mare|acqua) (\d+)%/g)].reduce((a, m) => a + Number(m[1]), 0);
-    const shore = !ctx.start && !!ctx.island && sea >= 15 && sea <= 95 && ctx.layouts.some((l) => l.id === HARBOUR) && new Rng(hashStr(`harbour|${ctx.cx}|${ctx.cy}`)).chance(0.6);
-    const picked = ctx.start
-      ? (ctx.island?.body === 'station' && ids.includes('stazione') ? 'stazione' : ids.find((i) => i === 'village') ?? ids[0])
-      : ctx.island?.body === 'asteroid' && ids.includes('miniera')
-        ? 'miniera'
-        : ctx.planet && ids.includes('colonia')
-          ? 'colonia'
-          : neighbour && rng.chance(0.4)
-            ? neighbour
-            : biome === 'forest' && ids.includes('woods')
-              ? 'woods'
-              : rng.pick(ids);
-    const ambiente = shore ? HARBOUR : picked;
-    const objects: Array<{ module: string; where: string }> = [];
-    // In the order of the ids of before T307b (`obj.letto`, not `obj.bed`): the offline worlds of the seed stay the ones they were.
-    const legacy = (id: string) => italianName('moduli-seme', id);
-    // A vehicle the catalogue offers (T487) is apart: only where it can move, and the draws of the rest stay the ones they were. What the wind
-    // carries (T551) too: the kernel rolls it over the terrains that say it, the offline cartographer never puts it in a plan.
-    const ride = ctx.catalog.find((m) => m.kind === 'vehicle');
-    for (const m of [...ctx.catalog].filter((x) => x.kind !== 'vehicle' && x.kind !== 'ladder' && !saysDrift(x.name)).sort((a, b) => (legacy(a.id) < legacy(b.id) ? -1 : legacy(a.id) > legacy(b.id) ? 1 : 0))) {
-      if (objects.length >= 6) break;
-      const p = m.kind === 'furniture' ? 0.45 : m.kind === 'npc' ? 0.35 : 0.25;
-      if (rng.chance(p)) objects.push({ module: m.id, where: m.kind === 'furniture' ? 'inside' : 'outside' });
-    }
-    const runes: string[] = [];
-    const n = rng.chance(0.4) ? 0 : 1 + rng.int(2);
-    for (let i = 0; i < n && ctx.fragments.length; i++) runes.push(rng.pick(ctx.fragments));
-    // A careless cartographer: a rune line that does not compile (the validator drops it).
-    if (!ctx.start && ctx.attempt === 0 && runes.length && rng.chance(this.corruptRate)) {
-      const t = tokenize(runes[0]);
-      runes[0] = t.length > 1 ? t.slice(0, -1).join(' ') : `${runes[0]} =`;
-    }
-    // Now and then a house with a cellar and a chest down there (T417, ADR-0091 point 4), drawn apart: the rest of the plan stays the one it was;
-    // never around the start, whose places the offline worlds and their tests know as they were.
-    const cellar = Math.max(Math.abs(ctx.cx), Math.abs(ctx.cy)) >= CELLAR_FROM && ctx.catalog.some((m) => m.id === CELLAR_THING) && new Rng(hashStr(`cellar|${ctx.cx}|${ctx.cy}`)).chance(CELLAR_CHANCE);
-    // Where the place keeps an enclave (T474: only with a relief that has cliffs, never in a place of today), a chest up there.
-    const ledge = !!ctx.relief?.enclaves && ctx.catalog.some((m) => m.id === CELLAR_THING);
-    // A rung ladder (T610) is apart too, so the draws of the rest stay the ones they were: where the place keeps an enclave, one to reach it.
-    const ladder = ctx.relief?.enclaves ? ctx.catalog.find((m) => m.kind === 'ladder') : undefined;
-    // Where the place has a seabed (T480: only in true-relief worlds with swimmable water), a sunken chest on the bed, drawn apart.
-    // The chest is the seed's or, in a world of its own, a chest the Forge made (T540: the Pirates' ship's chest).
-    const chest = ctx.catalog.find((m) => m.id === CELLAR_THING) ?? ctx.catalog.find((m) => m.kind === 'furniture' && CHEST_RE.test(m.name));
-    const sunken = !!ctx.seabed?.tiles && !!chest && new Rng(hashStr(`seabed|${ctx.cx}|${ctx.cy}`)).chance(0.5);
-    // Space places (T450): stations, asteroids and planets get fitting names and descriptions, drawn apart so other worlds stay untouched.
-    const spacePlace = (() => {
-      const body = ctx.island?.body;
-      if (!body && !ctx.planet) return undefined;
-      const sr = new Rng(hashStr(`spaceplace|${ctx.cx}|${ctx.cy}|${ctx.attempt}`));
-      if (body === 'station') return { name: `${sr.pick(SPACE_PLACES.station.nouns)} ${sr.pick(SPACE_PLACES.station.suffix)}`, description: sr.pick(SPACE_PLACES.station.descr) };
-      if (body === 'asteroid') return { name: `${sr.pick(SPACE_PLACES.asteroid.nouns)} ${sr.pick(SPACE_PLACES.asteroid.suffix)}`, description: sr.pick(SPACE_PLACES.asteroid.descr) };
-      return { name: `${sr.pick(SPACE_PLACES.planet.nouns)} di ${ctx.planet!.name}`, description: sr.pick(SPACE_PLACES.planet.descr) };
-    })();
-    const startStructure = ctx.island?.body === 'station' ? 'la sala di comando della stazione' : 'il forno del borgo';
-    return {
-      place: spacePlace ?? { name: `${rng.pick(lex.nouns)} ${rng.pick(SUFFIX)}`, description: rng.pick(lex.descr) },
-      environment: ambiente,
-      objects: [...objects, ...(cellar ? [{ module: CELLAR_THING, where: 'under' }] : []), ...(ledge ? [{ module: CELLAR_THING, where: 'enclave' }] : []), ...(ladder ? [{ module: ladder.id, where: 'outside' }] : []), ...(sunken ? [{ module: chest!.id, where: 'underwater' }] : []), ...(ride ? [{ module: ride.id, where: 'outside' }] : [])],
-      ground: ctx.wanted.length && rng.chance(0.5) ? [rng.pick(ctx.wanted)] : [],
-      fresh: [],
-      runes,
-      // The start has its bakery (or command hall on a station): a structure of its own; over the ceiling of the hour (T495) one the world has.
-      structures: worldStructures(ctx, ctx.start ? [{ concept: startStructure }] : cellar ? [{ concept: CELLAR_HOUSE, cellar: true }] : []),
-      // The island it stands on, if nobody has named it (T441): drawn apart, the rest of the plan stays the one it was.
-      ...(ctx.island && !ctx.island.name ? { island: islandName(ctx.cx, ctx.cy, !!ctx.island.islet, ctx.island.body) } : {}),
     };
   }
 

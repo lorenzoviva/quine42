@@ -15,9 +15,7 @@ import { underLotXml, underBlockXml } from '../tools/bricks/undermassing';
 import { Kernel } from '../src/kernel/kernel';
 import { memoryStore } from '../src/kernel/repo';
 import { MemoryChunks } from '../src/kernel/chunks';
-import { MockAiModels } from '../src/kernel/ai/mock';
-import type { TextCall } from '../src/kernel/ai/models';
-import type { PlanContext } from '../src/kernel/agents/cartography';
+import { asVillage, bootComposing } from './world';
 import type { Fabric } from '../src/kernel/bricks';
 import type { FileMap } from '../src/kernel/types';
 
@@ -228,7 +226,7 @@ describe('nelle forme e nel mondo (T613)', () => {
     Kernel.COMPLEX_BLOCKS = 0;
     const at = { x: 20, y: 24 };
     const key = `${at.x},${at.y}`;
-    const k = await Kernel.boot({ files: neapolis(), store: memoryStore(), ai: new Villages(new Set([key])), chunks: new MemoryChunks() });
+    const k = await bootComposing({ files: neapolis(), store: memoryStore(), chunks: new MemoryChunks() }, new Set([key]), asVillage);
     expect(k.complexModule()?.setting).toBe('neapolis');
     expect(await k.planAhead(at.x, at.y)).toBe('nuovo');
     const ch = k.chunks.get(key)!;
@@ -250,18 +248,6 @@ describe('nelle forme e nel mondo (T613)', () => {
   }, 120_000);
 });
 
-class Villages extends MockAiModels {
-  constructor(private at: Set<string>) {
-    super();
-    this.corruptRate = 0;
-  }
-  async text(call: TextCall): Promise<string> {
-    const out = await super.text(call);
-    const d = call.data as PlanContext | undefined;
-    if (call.task !== 'chunk.plan' || !d || !this.at.has(`${d.cx},${d.cy}`)) return out;
-    return JSON.stringify({ ...JSON.parse(out), environment: 'village' });
-  }
-}
 
 /** The seed's files as a world of neapolis that builds complexes. */
 function neapolis(): FileMap {

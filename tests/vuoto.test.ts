@@ -4,6 +4,7 @@
 // the clock of the earth for the routines). A world of today does not notice: no void in its palette, its nature the same.
 
 import { describe, expect, it } from 'vitest';
+import { NAMES_FILE, writeNames } from '../src/kernel/names';
 import { bundledFiles } from '../src/kernel/bundle';
 import { Kernel } from '../src/kernel/kernel';
 import { MockAiModels } from '../src/kernel/ai/mock';
@@ -188,7 +189,9 @@ describe('a world of the void in the kernel (T445)', () => {
 
   it('has the void in its palette, the start on a station, the void planned by the kernel without a call, a station named once', async () => {
     const models = new Recording();
-    const k = await Kernel.boot({ files: voidFiles(), store: memoryStore(), ai: models });
+    // The lands of the void take their names from the reserve (T662, T668: no Cartographer names one with its first place any more).
+    const names = writeNames([{ name: 'Stazione Meridiana', kind: 'island' }, { name: 'Anello di Vesta', kind: 'island' }]);
+    const k = await Kernel.boot({ files: { ...voidFiles(), [NAMES_FILE]: names }, store: memoryStore(), ai: models });
     expect(k.nature()).toMatchObject({ geography: 'void', sky: 'stars' });
     expect(isVoid(k.palette[VOID_CODE])).toBe(true);
     expect(k.placeDraft(0, 0).join('')).not.toContain(VOID_CODE);
@@ -200,13 +203,13 @@ describe('a world of the void in the kernel (T445)', () => {
     expect(empty.place?.name).toBe(OPEN_VOID.it.name);
     expect(empty.tiles).toBe(VOID_CODE.repeat(S * S));
     expect(models.plans).not.toContain('5,5');
-    // A land of the lattice: the Cartographer plans it and names it.
+    // A land of the lattice: the kernel composes it, without a call, and names it from the reserve.
     const land = islandOf(k.config.seed, 1, 0, 'void');
     const at = [Math.floor(land.x / S), Math.floor(land.y / S)];
     expect(await k.planAhead(at[0], at[1])).toBe('nuovo');
-    expect(models.plans).toContain(`${at[0]},${at[1]}`);
+    expect(models.plans).toEqual([]);
     const named = islandRegion(readAtlas(k.files), '1,0');
-    expect(named?.name).toMatch(land.body === 'station' ? /Stazione|Anello|Molo|Cantiere/ : /Scoglio|Masso|Pietra|Sasso/);
+    expect(named?.name).toMatch(/Stazione Meridiana|Anello di Vesta/);
     // The tiles of the void stayed void in the planned place, and nothing stands on them.
     const placed = k.chunks.get(`${at[0]},${at[1]}`)!;
     const draft = k.placeDraft(at[0], at[1]).join('');

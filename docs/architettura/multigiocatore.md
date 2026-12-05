@@ -34,9 +34,9 @@
   `input.held(azione, id)` e vede ogni viandante con `world.wanderers()` (`{id, chi, x, y}`): un sistema che gira una volta sola sul
   server guida un carro con i tasti di chi guida e rilancia la palla a chiunque la tocchi. Da soli tutto come prima.
 - **Luoghi nuovi con il lock** (ADR-0060, T40): il chunk ricorda chi lo ha voluto vedere per primo (`Chunk.chi`); se il piano non è
-  in `maps/` lo paga lui (la chiamata del Cartografo, la carta del luogo, la Fucina di ciò che il piano chiede). Le bozze si pianificano
-  vicino a qualunque viandante fuori dallo studio (il master nello studio o scollegato non ferma gli altri); in multigiocatore al più
-  `ai.placesPerMinute` (20) luoghi nuovi per minuto del mondo, gli altri restano bozze (`Chunk.held`). Il Concilio gira solo sul server.
+  in `maps/` il luogo lo compone il kernel dalla libreria, senza chiamate e senza carta (ADR-0352: una via sola; fino a T668 lo pagava lui, col
+  Cartografo, entro `ai.placesPerMinute` luoghi al minuto). Le bozze si compongono dalla più vicina a qualunque viandante fuori dallo studio (il
+  master nello studio o scollegato non ferma gli altri); resta bozza (`Chunk.held`) solo il luogo di una regione trattenuta. Il Concilio gira solo sul server.
 - **Il client del giocatore** (ADR-0061, T41): a un giocatore il server manda solo i file che il client disegna (`playerFiles` in
   `files.ts`, a elenco di campi, ADR-0109: `universe.json` senza `ai`, `models/`, rilievo, atlante, manifest senza storie né `logic` tranne `PER_WANDERER`); prompt, bibbia,
   individui, trame, regole, grafo, carte, consumi e viandanti restano sul server. Il `welcome` dice `master`; il registro del Concilio

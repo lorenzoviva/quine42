@@ -12,7 +12,7 @@ import { memoryStore } from '../src/kernel/repo';
 import { MemoryChunks } from '../src/kernel/chunks';
 import { MockAiModels } from '../src/kernel/ai/mock';
 import type { TextCall } from '../src/kernel/ai/models';
-import type { PlanContext } from '../src/kernel/agents/cartography';
+import { asVillage, bootComposing } from './world';
 import { QUARTER_TASK } from '../src/kernel/agents/quarters';
 import { DEFAULT_NATURE } from '../src/kernel/nature';
 import { complexRise, COMPLEX_NEAR, planetPlace } from '../src/kernel/planets';
@@ -147,7 +147,7 @@ const voidWorld = (): FileMap => {
   return { ...bundledFiles, 'universe.json': JSON.stringify({ ...cfg, seed: 11, complexes: true, nature: { ...DEFAULT_NATURE, geography: 'void', sky: 'stars', planets: PLANETS }, ai: { ...cfg.ai, maxModels: 0 } }, null, 2) + '\n' };
 };
 
-/** A Cartographer that plans a village wherever it plans, and counts what it is asked. */
+/** The local models, counting what they are asked; every place composed is a village (`asVillage`, T668). */
 class Villages extends MockAiModels {
   readonly asked: string[] = [];
   constructor() {
@@ -156,10 +156,7 @@ class Villages extends MockAiModels {
   }
   async text(call: TextCall): Promise<string> {
     this.asked.push(call.task);
-    const out = await super.text(call);
-    const d = call.data as PlanContext | undefined;
-    if (call.task !== 'chunk.plan' || !d) return out;
-    return JSON.stringify({ ...JSON.parse(out), environment: 'village' });
+    return super.text(call);
   }
 }
 
@@ -176,11 +173,13 @@ describe('nel mondo: le città dei pianeti e le sale delle stazioni (T597)', () 
     Kernel.COMPLEX_CHANCE = 1;
     Kernel.COMPLEX_BLOCKS = 0;
     const ai = new Villages();
-    const k = await Kernel.boot({ files: voidWorld(), store: memoryStore(), ai, chunks: new MemoryChunks() });
+    const k = await bootComposing({ files: voidWorld(), store: memoryStore(), ai, chunks: new MemoryChunks() }, undefined, asVillage);
     const land = k.complexModule()!.quarters.map((q) => q.name);
     const seen = new Map<number, string>();
     for (const band of [1, 2]) {
       const x0 = planetPlace(band, S);
+      // The quarter of the planet's towns is asked by the enrichment (T668, ADR-0352), once a planet: no place asks it.
+      expect(await k.enrich({ genre: 'quarter', target: `band:${band}`, key: `quarter:band:${band}`, distance: 0, want: 1, lack: 1 })).toBe(true);
       // The places around the landing are never a complex; farther, the first of land that is one.
       expect(await k.planAhead(x0 + 1, 1)).toBe('nuovo');
       expect(complexOf(k, `${x0 + 1},1`)).toBeUndefined();
@@ -217,7 +216,7 @@ describe('nel mondo: le città dei pianeti e le sale delle stazioni (T597)', () 
   }, 240_000);
 
   it('il globo dipinge dal seme, dove nessuno è passato, una parte dei luoghi; mai fuori da un mondo che costruisce complessi', async () => {
-    const k = await Kernel.boot({ files: voidWorld(), store: memoryStore(), ai: new Villages(), chunks: new MemoryChunks() });
+    const k = await bootComposing({ files: voidWorld(), store: memoryStore(), ai: new Villages(), chunks: new MemoryChunks() }, undefined, asVillage);
     let towns = 0, n = 0;
     for (let i = 0; i < 400; i++) {
       const x = 200 * S + i * 7 * S, y = (i % 13) * 11 * S;
@@ -242,7 +241,7 @@ describe('nel mondo: le città dei pianeti e le sale delle stazioni (T597)', () 
   it('una sala sulla stazione: un luogo tutto di pavimento è un complesso della stazione, mai un luogo col vuoto', async () => {
     Kernel.COMPLEX_CHANCE = 1;
     Kernel.COMPLEX_BLOCKS = 1;
-    const k = await Kernel.boot({ files: voidWorld(), store: memoryStore(), ai: new Villages(), chunks: new MemoryChunks() });
+    const k = await bootComposing({ files: voidWorld(), store: memoryStore(), ai: new Villages(), chunks: new MemoryChunks() }, undefined, asVillage);
     // The start's station is 40 tiles round the origin: the place (-2, 0) is all of its floor, (2, 0) reaches the void.
     expect(await k.planAhead(-2, 0)).toBe('nuovo');
     const s = complexOf(k, '-2,0')!;

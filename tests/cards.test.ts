@@ -31,7 +31,7 @@ describe('the cards (T36)', () => {
     for (const t of ['chunk.plan', 'npc.reply', 'action.judge', 'craft.free', 'referente.coordinate', 'items.citati', 'forge.concept']) expect(payerOf(t, 'anna')).toBe('anna');
   });
 
-  it('a Genesis and two places: cards with author, payer and uses; the usage log knows who paid', async () => {
+  it('a Genesis and the places around: cards with author, payer and uses, none for a place; the usage log knows who paid', async () => {
     const k = await Kernel.boot({ files: bundledFiles, store: memoryStore(), ai: new Billed() });
     expect(await k.runGenesis('un regno di pastori sulle colline')).toBe(true);
     await develop(k);
@@ -44,10 +44,10 @@ describe('the cards (T36)', () => {
     const envs = cards.filter((c) => c.tipo === 'environment');
     expect(envs.length).toBeGreaterThan(0);
     expect(envs.every((c) => c.author === 'cartographer' && c.payer === COMUNE)).toBe(true);
-    // The places are the explorer's.
+    // The places are nobody's card (T668, ADR-0352): the kernel composed them, nobody wrote nor paid them.
     const chunks = cards.filter((c) => c.tipo === 'chunk');
-    expect(chunks.length).toBeGreaterThanOrEqual(2);
-    expect(chunks.every((c) => c.author === 'cartographer' && c.payer === 'me' && c.holder === 'me' && c.nome)).toBe(true);
+    expect(chunks).toEqual([]);
+    expect([...k.chunks.values()].filter((c) => c.stage === 'planned').length).toBeGreaterThanOrEqual(2);
     // The content of the seed is nobody's card.
     expect(cards.some((c) => c.id === 'kind:core.carpet')).toBe(false);
     // Uses: the environments of the places, what stands in them.
@@ -67,8 +67,8 @@ describe('the cards (T36)', () => {
     const usage = JSON.parse(k.repo.head().files[USAGE_FILE]);
     const payers = Object.values(usage.payers)[0] as Record<string, { calls: number }>;
     expect(payers[COMUNE].calls).toBeGreaterThan(5);
-    expect(payers.me.calls).toBeGreaterThanOrEqual(2);
-    expect(k.usage.sessionByPayer.me.calls).toBe(payers.me.calls);
+    // No place is a call of who explores any more.
+    expect(payers.me?.calls ?? 0).toBe(k.usage.sessionByPayer.me?.calls ?? 0);
   }, 60000);
 
   it('common cards go to one of the wanderers, drawn with the seed; the same in every kernel', async () => {

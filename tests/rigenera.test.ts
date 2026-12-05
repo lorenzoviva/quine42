@@ -99,7 +99,8 @@ async function universeOfBefore(name: string): Promise<void> {
   write(name, 'modules/world.layouts/manifest.json', lm);
   const file = `maps/${mapOf(name, 0, 0)}`;
   const rec = json(name, file);
-  expect(rec.plan.structures).toEqual([{ concept: 'il forno del borgo' }]);
+  // The plan of the start as the Cartographer of then wrote it (since T668 the kernel composes it, with the structures of the library).
+  rec.plan.structures = [{ concept: 'il forno del borgo' }];
   rec.plan.layout = 'village';
   delete rec.plan.vpt;
   write(name, file, rec);

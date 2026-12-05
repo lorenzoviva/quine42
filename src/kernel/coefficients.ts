@@ -70,9 +70,9 @@ export const COEFFICIENT_INFO: Record<CoefficientKey, { nome: string; agente: st
   people: { nome: 'Individui per luogo', agente: 'narrator', modo: 'indiretta', testo: 'meno individui: meno risposte e dialoghi', minimo: "nessun individuo nuovo" },
   inhabitants: { nome: 'Tipi di abitanti', agente: 'narrator', modo: 'indiretta', testo: 'un tipo nuovo finché il mondo ne ha meno di 8 e un viandante è vicino a una terra abitata; a 0,5 meno di 4, dentro i «Contenuti nuovi all’ora»', minimo: "solo i tipi di abitanti che ci sono" },
   packs: { nome: 'Pacchetti di oggetti', agente: 'narrator', modo: 'indiretta', testo: 'un pacchetto finché il mondo ha meno di 120 oggetti; a 0,5 meno di 60, dentro i «Contenuti nuovi all’ora»', minimo: "solo gli oggetti che ci sono" },
-  entities: { nome: 'Cose nuove nei luoghi', agente: 'cartographer', modo: 'indiretta', testo: 'meno cose che la Fucina crea per un luogo e meno oggetti sconosciuti a terra', minimo: "nei luoghi solo ciò che esiste già" },
+  entities: { nome: 'Cose nuove nei luoghi', agente: 'cartographer', modo: 'indiretta', testo: 'una cosa nuova per i luoghi finché il mondo ne ha meno di 12; a 0,5 meno di 6, dentro i «Contenuti nuovi all’ora»; e ciò che i luoghi scritti prima chiedono ancora alla Fucina', minimo: "nei luoghi solo ciò che esiste già" },
   pieces: { nome: 'Brani nuovi', agente: 'musician', modo: 'diretta', testo: 'un brano per ogni ambiente che non ne ha: due minuti tra uno e il successivo, quattro a 0,5, a 0 nessuno', minimo: "solo la musica che c'è" },
-  chunks: { nome: 'Luoghi nuovi', agente: 'cartographer', modo: 'diretta', testo: 'la parte dei luoghi nuovi che il Cartografo scrive (gli altri li compone il kernel dalla libreria del mondo) e il ritmo dell’arricchimento: la parte dei «Contenuti nuovi all’ora» che la libreria riceve', minimo: 'ogni luogo lo compone il kernel dalla libreria, che non cresce più: il nome della sua regione o del suo ambiente, le strutture, le cose e le persone che il mondo ha' },
+  chunks: { nome: 'Luoghi nuovi', agente: 'cartographer', modo: 'diretta', testo: 'il ritmo dell’arricchimento: la parte dei «Contenuti nuovi all’ora» che la libreria del mondo riceve (regioni, pesi, quartieri, nomi, famiglie, interni, strutture). I luoghi li compone sempre il kernel dalla libreria, senza chiamate', minimo: 'la libreria resta com’è: i luoghi nuovi nascono lo stesso, composti dal kernel con ciò che il mondo ha già' },
   words: { nome: 'Risposte degli individui', agente: 'narrator', modo: 'diretta', testo: 'la parte delle parole del viandante a cui risponde il modello; alle altre un individuo risponde con parole sue', minimo: 'nessuna conversazione: un individuo risponde con una frase sua, scritta con lui o già detta, e non ricorda niente di nuovo' },
   looks: { nome: '«Esamina» e «Leggi»', agente: 'narrator', modo: 'diretta', testo: 'la parte degli sguardi che riceve un testo scritto apposta, che poi resta; gli altri leggono ciò che è già scritto', minimo: 'si legge ciò che è già scritto: la descrizione, la storia della cosa e il testo scritto prima' },
   actions: { nome: '«Altro…» e fabbricazioni libere', agente: 'narrator', modo: 'diretta', testo: 'la parte delle azioni libere, delle fabbricazioni libere e delle combinazioni nuove giudicate dal Narratore; le altre non succedono', minimo: 'niente «Altro…», fabbricazioni libere né combinazioni nuove: valgono le azioni imparate, le ricette e le combinazioni già giudicate' },
@@ -124,7 +124,6 @@ export const CENSUS: Array<{ compito: string; agente: string; modo: 'diretta' | 
   { compito: 'genesis.cast', agente: 'narrator', modo: 'non regolabile', nota: GENESIS_ONCE },
   // T664: the reserve of the individuals, nuclei with their repertoire, one call a region and one for the commons, after the cast (ADR-0348).
   { compito: 'genesis.people', agente: 'narrator', modo: 'non regolabile', nota: GENESIS_ONCE },
-  { compito: 'chunk.plan', agente: 'cartographer', modo: 'diretta', coefficiente: 'chunks', nota: 'uno per luogo nuovo: quanto si esplora' },
   // T666 (ADR-0350): the enrichment of the library, what it lacks near the wanderers, one content at a time, within «Contenuti nuovi all'ora»
   // times the knob of the new places (its rhythm, the author's answer 5 A of T659); never paused, never without the Council, paid by the world.
   { compito: 'library.region', agente: 'cartographer', modo: 'diretta', coefficiente: 'chunks', tetto: 'newContentsPerHour', nota: 'una regione nuova dove un viandante entra nelle terre comuni lontano da ogni regione, o i pesi di una regione (o delle terre comuni) che non li ha' },
@@ -174,7 +173,8 @@ export const CENSUS: Array<{ compito: string; agente: string; modo: 'diretta' | 
   { compito: 'model.sculpt', agente: 'sculptor', modo: 'diretta', coefficiente: 'models', tetto: 'newStructuresPerHour', nota: 'e revisioni; delle strutture dei luoghi al più «Strutture nuove all’ora» programmi nuovi, il riuso con un seme nuovo non conta' },
   { compito: 'model.judge', agente: 'artist', modo: 'diretta', coefficiente: 'reviews' },
   // T595 (ADR-0302): the quarter of a region, once, at its first complex; what a region asks to grow is within the new structures of the hour.
-  { compito: 'region.quarter', agente: 'cartographer', modo: 'diretta', coefficiente: 'chunks', nota: 'una volta per regione, al suo primo complesso: un quartiere del modulo o uno nuovo, coi pesi delle masse e delle tipologie' },
+  // T668 (ADR-0352): asked by the enrichment, no longer by the first place of the region.
+  { compito: 'region.quarter', agente: 'cartographer', modo: 'diretta', coefficiente: 'chunks', tetto: 'newContentsPerHour', nota: 'una volta per regione abitata di un mondo di complessi, chiesto dall’arricchimento: un quartiere del modulo o uno nuovo, coi pesi delle masse e delle tipologie' },
   { compito: 'typology.forms', agente: 'sculptor', modo: 'diretta', coefficiente: 'models', tetto: 'newStructuresPerHour', nota: 'una tipologia che una regione chiede: le forme, dall’Architetto; dentro «Strutture nuove all’ora»' },
   { compito: 'typology.palette', agente: 'artist', modo: 'diretta', coefficiente: 'models', tetto: 'newStructuresPerHour', nota: 'la tavolozza della tipologia che una regione chiede, dalla guida di stile' },
   { compito: 'massing.write', agente: 'sculptor', modo: 'diretta', coefficiente: 'models', tetto: 'newStructuresPerHour', nota: 'una massa che una regione chiede, a mondo acceso; dentro «Strutture nuove all’ora»' },
@@ -213,16 +213,19 @@ export const decisionKnob = (task: string): CoefficientKey | undefined => CENSUS
  */
 export const freeTextDecision = (task: string): boolean => !!CENSUS.find((c) => c.compito === task && c.via === 'decide')?.freeText;
 
-/** The knobs the Council applies to a call itself (T247): what they do not let through goes to the local models. */
-export const RATIONED_KEYS: readonly CoefficientKey[] = ['chunks', 'words', 'looks', 'actions', 'magic', 'death', 'studio'];
+/**
+ * The knobs the Council applies to a call itself (T247): what they do not let through goes to the local models. Not the knob of the new places
+ * (T668): no place is a call any more, and it is the rhythm of the enrichment, applied by its director to its ceiling.
+ */
+export const RATIONED_KEYS: readonly CoefficientKey[] = ['words', 'looks', 'actions', 'magic', 'death', 'studio'];
 
 /**
  * The knob that rations a task, if the Council rations it. `forge.fix` is not here: a local repair would empty the module, so the kernel does not
- * ask. Nor the enrichment's tasks (T666): the knob of the new places is their rhythm already, applied by the director to its ceiling; rationed
+ * ask. Nor the enrichment's tasks (T666; the quarter of a region too, T668): the knob of the new places is their rhythm already, applied by the director to its ceiling; rationed
  * again, a share of them would go to the local models, which write no library of another world.
  */
 export const rationedKnob = (task: string): CoefficientKey | undefined => {
-  if (task.startsWith('library.')) return undefined;
+  if (task.startsWith('library.') || task === 'region.quarter') return undefined;
   const k = CENSUS.find((c) => c.compito === task)?.coefficiente;
   return k && RATIONED_KEYS.includes(k) ? k : undefined;
 };
@@ -323,32 +326,36 @@ const CHOOSE_WEIGHT = { prompt: 500, cached: 0, output: 0 };
 // again offline in 18 minutes, the local models answering as Gemini did in the run (`lab/scripts/sessione-cammino.ts`,
 // `lab/banco/run-1/sessione-dopo.json`, `lab/banco/run-1/consumi.md`); the run itself, before the reach, asked for 870 places an hour.
 export const HOUR = {
-  /** New places planned: those that came in reach of the wanderer (60 plans in 18 minutes; 40 was a guess before T488). */
+  /**
+   * New places an hour of walking loads (60 in 18 minutes within the reach, T488). Since T668 (ADR-0352) the kernel composes them from the
+   * library: they cost no call, and nothing below is counted by place any more.
+   */
   luoghi: 200,
   /** Days of the world (10 minutes each). */
   giorni: 6,
-  /** Individuals made per place planned (50 `npc.individuate` in 18 minutes, for the people within 9 tiles of the wanderer). */
-  persone: 0.7,
+  /**
+   * Individuals made an hour (T668): a composed place has only people of the reserve, written whole by the enrichment; `npc.individuate` is left
+   * to the characters of the places the Cartographer planned before, when a wanderer comes near one. An assumption: a few an hour.
+   */
+  individui: 6,
   /** Seconds out of the hour spent near two people who could talk. */
   vicini: 1800,
   /** Environments walked in that no program names yet. */
   ambientiSenzaBrano: 4,
-  /** New entities the Cartographer asks for (0.52 a plan in the run; the Forge takes `ai.maxForges`), calls for unknown items on the ground (45 in 60 plans), per place. */
-  nuovi: 0.5,
-  ignoti: 0.75,
+  /**
+   * New things for the places an hour of a young world (T668): the enrichment asks the Forge for one while the catalogue has fewer than
+   * `THINGS_FLOOR`, within the ceiling and `ai.maxForges`. No place names unknown things on its ground any more.
+   */
+  cose: 2,
   /**
    * Structures of a concept not sculpted yet (T397): one program per concept, shared by its sizes and seeds (ADR-0160), so far fewer than the
    * structures the places show; the Sculptor of the structures writes these, the rest of the models are simple things and figures. Since the
-   * reuse (T495, ADR-0247) the places wear the structures the world has with a seed of their own and a new concept comes when the kernel invites
-   * one, about every ten plans: the walk of the run with the ceiling out of the way (60) sculpted 2 in 18 minutes (3 before the reuse, 10 an
-   * hour). The ceiling of the lobby (`ai.newStructuresPerHour`, 2) takes the lower of the two.
+   * reuse (T495, ADR-0247) the places wear the structures the world has with a seed of their own; since T668 a new concept comes only from the
+   * enrichment (`library.structure`, its share of the contents of the hour) and from the quarters of the regions. The most an hour asks; the
+   * ceiling of the lobby (`ai.newStructuresPerHour`, 2) takes the lower of the two.
    */
   strutture: 7,
-  /**
-   * The models the things and the people of the places in reach ask for (T496): of the things defined on the ground, those that wear a model
-   * of their own (8 of 45 in the walk after T495), of the individuals made, those of a figure the world has not (6 of 51).
-   */
-  modelliCose: 0.18,
+  /** The models the people ask for (T496): of the individuals made, those of a figure the world has not (6 of 51 in the walk after T495). */
   modelliPersone: 0.12,
   /**
    * The contents an hour of walking asks of the library (T666, ADR-0350): the regions near the way (some 200 places, five or six regions and the
@@ -378,7 +385,6 @@ export interface CallTokens {
   measured?: boolean;
 }
 export const CALL_TOKENS: Record<string, CallTokens> = {
-  'chunk.plan': { prompt: 7793, prefix: 5595, output: 964, measured: true },
   'council.session': { prompt: 8042, prefix: 7362, output: 1124, measured: true },
   'forge.concept': { prompt: 9354, prefix: 8152, output: 1687, measured: true },
   'forge.physics': { prompt: 2807, prefix: 2283, output: 404, measured: true },
@@ -611,7 +617,7 @@ export function hourlyEstimate(ai: AiConfig, date?: string, opts: { decisions?: 
   const rows: HourLine[] = [];
   const add = (voce: string, modo: HourLine['modo'], chiamate: number, dollari: number) => rows.push({ voce, modo, chiamate: Math.round(chiamate * 10) / 10, dollari });
 
-  add(COEFFICIENT_INFO.chunks.nome, 'diretta', H.luoghi * c.chunks, text(H.luoghi * c.chunks, 'chunk.plan'));
+  // The places cost nothing (T668, ADR-0352): the kernel composes them. The knob of the new places is the rhythm of the enrichment, the row below.
   // The enrichment of the library (T666, ADR-0350): what an hour of walking asks of it (`H.libreria`), within «Contenuti nuovi all'ora» times the
   // knob of the new places; the rhythms of before share what is left of the ceiling, in the director's order (a kind, the items, a session).
   const ceiling = contentsCeiling(newContentsCeiling(ai), c.chunks);
@@ -623,16 +629,17 @@ export function hourlyEstimate(ai: AiConfig, date?: string, opts: { decisions?: 
   const kinds = Math.min(c.inhabitants > 0 ? KINDS_HOUR * Math.min(1, c.inhabitants) : 0, ai.maxCast ?? 3, left);
   left -= kinds;
   add(COEFFICIENT_INFO.inhabitants.nome, 'indiretta', kinds * FORGE_CALLS, text(kinds * FORGE_CALLS, FORGE_TASKS));
+  // The new things of the places (T668): asked by the enrichment, within the Forge's cap of the session.
+  const fresh = Math.min(c.entities > 0 ? H.cose * Math.min(1, c.entities) : 0, ai.maxForges, left);
+  left -= fresh;
   const packs = Math.min(c.packs > 0 ? PACKS_HOUR * Math.min(1, c.packs) : 0, ai.maxPacks ?? 4, left);
   left -= packs;
   add(COEFFICIENT_INFO.packs.nome, 'indiretta', packs * PACK_CALLS, text(packs * PACK_CALLS, PACK_TASKS));
   // At most four sessions a session of play (`Kernel.holdSession`): the first after three minutes, then one a day of the world.
   const sessions = Math.min(sessionsAnHour(c.sessions), MAX_SESSIONS, left);
   add(COEFFICIENT_INFO.sessions.nome, 'diretta', sessions * (1 + FORGE_CALLS / 2), text(sessions, 'council.session') + text((sessions * FORGE_CALLS) / 2, FORGE_TASKS));
-  const fresh = Math.min(H.luoghi * H.nuovi * c.entities, ai.maxForges);
-  const unknown = H.luoghi * H.ignoti * c.entities;
-  add(COEFFICIENT_INFO.entities.nome, 'indiretta', fresh * FORGE_CALLS + unknown, text(fresh * FORGE_CALLS, FORGE_TASKS) + text(unknown, 'content.define'));
-  const people = H.luoghi * H.persone * c.people;
+  add(COEFFICIENT_INFO.entities.nome, 'indiretta', fresh * FORGE_CALLS, text(fresh * FORGE_CALLS, FORGE_TASKS));
+  const people = H.individui * c.people;
   add(COEFFICIENT_INFO.people.nome, 'indiretta', people * 1.2, text(people * 1.2, 'npc.individuate'));
   const talks = c.dialogues <= 0 ? 0 : (H.vicini / (40 / c.dialogues)) * Math.min(1, c.people * 1.5);
   add(COEFFICIENT_INFO.dialogues.nome, 'diretta', talks, played(talks, 'npc.dialogue'));
@@ -658,8 +665,8 @@ export function hourlyEstimate(ai: AiConfig, date?: string, opts: { decisions?: 
   // Models: what is missing comes from new kinds, packs and structures; the pause between two of them caps it. Of the structures only the new
   // concepts (T495): the others wear a program the world has, with no call; never more an hour than the lobby's ceiling.
   const gap = modelGap(c.models);
-  const structuresWanted = Math.min(H.strutture, newStructuresCeiling(ai));
-  const wanted = (kinds + fresh + packs * 2 + unknown * H.modelliCose + people * H.modelliPersone + structuresWanted) * (c.models > 0 ? 1 : 0);
+  const structuresWanted = Math.min(H.strutture, library * (LIBRARY_MIX['library.structure']?.share ?? 0) + 1, newStructuresCeiling(ai));
+  const wanted = (kinds + fresh + packs * 2 + people * H.modelliPersone + structuresWanted) * (c.models > 0 ? 1 : 0);
   let models = Math.min(wanted, Number.isFinite(gap) ? 3600 / (40 + gap) : 0, ai.maxModels ?? 40);
   const plan = sculptPlan(c.reviews);
   // The structures of a new concept (T397, T495) come first within the models of the hour (they come in reach and the ceiling holds them); the

@@ -36,6 +36,12 @@ describe('a society', () => {
     // Routines give them somewhere to go; relatives who meet greet each other.
     for (let i = 0; i < 70; i++) k.tick(1 / 60);
     expect(k.ecs.get(again, 'goal') ?? k.ecs.get(b, 'goal')).toBeTruthy();
+    // Their greeting, or the conversation the wanderer overhears (the Narrator's, which answers a moment later: nobody else has talked before
+    // them since the places have no people of their own, T668).
+    for (let i = 0; i < 200 && !(k.bubbles.has(again) || k.bubbles.has(b)); i++) {
+      k.tick(1 / 60);
+      await new Promise((r) => setTimeout(r, 10));
+    }
     expect(k.bubbles.has(again) || k.bubbles.has(b)).toBe(true);
   });
 });

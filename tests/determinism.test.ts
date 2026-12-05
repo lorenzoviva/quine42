@@ -104,6 +104,12 @@ describe('shared seeds and determinism (T35)', () => {
     // The generation is asynchronous: both worlds are planned before they start to live.
     await develop(a, ma);
     await develop(b, mb);
+    // Two who wander, at the same points of both worlds: a place the kernel composes has nobody of its own without a reserve (T668).
+    for (const k of [a, b]) {
+      const pc = k.wandererCarpet();
+      k.spawnModuleEntity(k.modules.get('npc.villager')!, pc.x + 3, pc.y + 2, undefined, 'prova#a');
+      k.spawnModuleEntity(k.modules.get('npc.villager')!, pc.x - 4, pc.y + 3, undefined, 'prova#b');
+    }
     const before = snapshot(a);
     expect(snapshot(b)).toEqual(before);
     play(a, 240);

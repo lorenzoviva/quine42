@@ -15,9 +15,7 @@ import { underBlockXml, underLotXml } from '../tools/bricks/undermassing';
 import { Kernel } from '../src/kernel/kernel';
 import { memoryStore } from '../src/kernel/repo';
 import { MemoryChunks } from '../src/kernel/chunks';
-import { MockAiModels } from '../src/kernel/ai/mock';
-import type { TextCall } from '../src/kernel/ai/models';
-import type { PlanContext } from '../src/kernel/agents/cartography';
+import { asVillage, bootComposing } from './world';
 import type { FileMap } from '../src/kernel/types';
 
 const files = bundledFiles;
@@ -161,18 +159,6 @@ describe('la forma del passante e i programmi del seme (T635)', () => {
   }, 120_000);
 });
 
-class Villages extends MockAiModels {
-  constructor(private at: Set<string>) {
-    super();
-    this.corruptRate = 0;
-  }
-  async text(call: TextCall): Promise<string> {
-    const out = await super.text(call);
-    const d = call.data as PlanContext | undefined;
-    if (call.task !== 'chunk.plan' || !d || !this.at.has(`${d.cx},${d.cy}`)) return out;
-    return JSON.stringify({ ...JSON.parse(out), environment: 'village' });
-  }
-}
 
 function neapolis(): FileMap {
   const cfg = JSON.parse(bundledFiles['universe.json']);
@@ -191,7 +177,7 @@ describe('nel mondo: il passante fra due lotti vicini, le cuciture alimentate, i
     Kernel.COMPLEX_BLOCKS = 0;
     // Two places of the seed's world (1337) side by side on a backbone of the sewers (the row 21), both villages: two lots of neapolis.
     const a = { x: 23, y: 21 }, b = { x: 24, y: 21 };
-    const k = await Kernel.boot({ files: neapolis(), store: memoryStore(), ai: new Villages(new Set([`${a.x},${a.y}`, `${b.x},${b.y}`])), chunks: new MemoryChunks() });
+    const k = await bootComposing({ files: neapolis(), store: memoryStore(), chunks: new MemoryChunks() }, new Set([`${a.x},${a.y}`, `${b.x},${b.y}`]), asVillage);
     expect(lineAt(k.config.seed, 'sewer', 0, a.y)).toBe(true);
     await k.planAhead(a.x, a.y);
     await k.planAhead(b.x, b.y);

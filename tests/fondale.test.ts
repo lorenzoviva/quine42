@@ -12,8 +12,7 @@ import { MockAiModels } from '../src/kernel/ai/mock';
 import { LEVEL, RELIEF_DEPTH, TrueRelief, parseRelief, readRelief } from '../src/kernel/relief';
 import { DEEP, WaterFlow } from '../src/kernel/water';
 import { bedStratum, biomeOf, SEED_STRATA, strataPalette } from '../src/kernel/strata';
-import { planChunk, seabedLine, WHERE, whereOf, type PlanContext } from '../src/kernel/agents/cartography';
-import { Council } from '../src/kernel/agents/council';
+import { WHERE, whereOf } from '../src/kernel/agents/cartography';
 import { buildChunk, chunkInput, chunkView, chunkSig, WATER_Y } from '../src/render/terrain';
 import { answerChunk, chunkArrays, inputSource, waterAlpha } from '../src/render/terrainmesh';
 import { SEA_MAT } from '../src/render/sea';
@@ -23,7 +22,6 @@ import { SessionClient } from '../src/session/client';
 import { ThinClient } from '../src/session/thin';
 import { fakeLink, type ChunkView } from '../src/session/protocol';
 import { playerFiles } from '../src/session/files';
-import { emptyUsage, type AiModels, type Schema, type TextCall } from '../src/kernel/ai/models';
 
 /** Files for a true-relief archipelago world (pirates/coast) with a real seabed. */
 function trueReliefFiles(geography: 'archipelago' | 'continents' = 'archipelago'): Record<string, string> {
@@ -227,60 +225,11 @@ describe('translucent water, seabed mesh, and worker parity (T480)', () => {
   });
 });
 
-describe('Cartographer `where: underwater` placement (T480)', () => {
-  it('offers `underwater` in schema and prompt only when PlanContext.seabed is present, and combines with `enclave`', async () => {
+describe('`where: underwater` placement (T480; the plans of before T668)', () => {
+  it('`underwater` is a place of a plan, read as written; no Cartographer is asked for it any more (T668)', () => {
+    // The plans of before T668 keep it; a place the kernel composes puts nothing there.
     expect(WHERE).toContain('underwater');
     expect(whereOf('underwater')).toBe('underwater');
-    expect(seabedLine(undefined)).toBe('');
-    expect(seabedLine({ tiles: 40, deep: 20, reef: 4, maxDepth: 16, strata: ['sabbia compatta', 'fango'] })).toContain('"where": underwater');
-
-    const seen: Array<{ prompt: string; schema: Schema }> = [];
-    const spyAi: AiModels = {
-      name: 'spy',
-      async text(call: TextCall) {
-        if (call.schema) seen.push({ prompt: call.prompt, schema: call.schema });
-        return JSON.stringify({ place: { name: 'Baia', description: 'una baia' }, environment: 'harbour', objects: [], ground: [], fresh: [], runes: [], structures: [] });
-      },
-      usage: emptyUsage(),
-      limits: new MockAiModels().limits,
-    };
-    const council = new Council(spyAi, () => ({ files: bundledFiles, palette: {}, catalog: [] }));
-    const baseCtx: PlanContext = {
-      cx: 1,
-      cy: 0,
-      terrain: 'mare 60%, terra 40%',
-      neighbors: [],
-      layouts: [{ id: 'harbour', name: 'Porto', description: 'un porto', environment: 'mixed' }],
-      catalog: [],
-      fragments: [],
-      wanted: [],
-      start: false,
-      attempt: 0,
-    };
-
-    // Plain place: neither enclave nor underwater.
-    await planChunk(council, baseCtx);
-    const plainEnum = (seen[0]!.schema.properties!.objects.items!.properties!.where as { enum: string[] }).enum;
-    expect(plainEnum).not.toContain('underwater');
-    expect(plainEnum).not.toContain('enclave');
-    expect(seen[0]!.prompt).not.toContain('Seabed of this place');
-
-    // Place with seabed only.
-    await planChunk(council, { ...baseCtx, seabed: { tiles: 30, deep: 12, reef: 2, maxDepth: 12, strata: ['fango'] } });
-    const seaEnum = (seen[1]!.schema.properties!.objects.items!.properties!.where as { enum: string[] }).enum;
-    expect(seaEnum).toContain('underwater');
-    expect(seaEnum).not.toContain('enclave');
-    expect(seen[1]!.prompt).toContain('Seabed of this place');
-
-    // Place with both seabed and enclave.
-    await planChunk(council, {
-      ...baseCtx,
-      seabed: { tiles: 30, deep: 12, reef: 2, maxDepth: 12, strata: ['fango'] },
-      relief: { roughness: 'mountainous', enclaves: 1, share: 0.08, means: 'climb' },
-    });
-    const bothEnum = (seen[2]!.schema.properties!.objects.items!.properties!.where as { enum: string[] }).enum;
-    expect(bothEnum).toContain('underwater');
-    expect(bothEnum).toContain('enclave');
   });
 
   it('places underwater objects on the seabed with `below`, never drowns NPCs, and keeps surface swimmers unblocked', async () => {

@@ -21,10 +21,11 @@
   riscrive `max_tokens` dei modelli dell'elenco che ne hanno uno (Opus e Fable, 32 000), così il tetto al giorno regge il modello più caro.
 
   **Il ritmo del mondo** (ADR-0188 punto 3, ADR-0196, T373): l'eccezione «solo verso il basso» alla partita in corso. Il master, in ogni momento, può
-  rallentare (`slow`: `placesPerMinute` al più quello della lobby, 4 se non dice altro, anche da soli dove la lobby non ha quota; le pause dello Scultore e
+  rallentare (`slow`: la metà dei «Contenuti nuovi all'ora» dell'arricchimento, ADR-0352; le pause dello Scultore e
   del Musicista doppie, almeno 60 s) o fermare (`hold`) ciò che il mondo fa da sé, mai accelerarlo: `src/kernel/worldPace.ts` (`readPace`,
-  `placesPerMinute`, `paceGap`), `Kernel.setPace` (solo il master) e `applyPace`. In pausa la quota dei luoghi nuovi è 0: le bozze nuove restano
-  bozze (`held`), un luogo con il piano su disco torna senza ciò che chiederebbe (oggetti ignoti, concetti nuovi, i battiti dei pacchetti, del cast e
+  `paceGap`), `Kernel.setPace` (solo il master) e `applyPace`. I luoghi nuovi non sono più materia del ritmo (ADR-0352): li compone il kernel senza
+  chiamate, anche in pausa, e `placesPerMinute` (del ritmo e della lobby, dove non ha più una riga) si legge ancora ma non regola niente. In pausa
+  un luogo con il piano su disco torna senza ciò che chiederebbe (oggetti ignoti, concetti nuovi, i battiti dei pacchetti, del cast e
   delle sessioni), e sono fermi i direttori dei modelli e dei brani, le sessioni del Concilio e, nella società (`NpcHost.paused`), gli individui nuovi,
   le trame (le tappe dovute accadono al primo sguardo dopo) e i dialoghi fra individui; ciò che un viandante fa ha la sua risposta. «Normale» riprende
   dalle bozze più vicine ai viandanti. Si cambia col messaggio `pace` (solo il master, `LIMITS.paceRate`), dalla console («Concilio») e dalla

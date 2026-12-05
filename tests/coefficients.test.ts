@@ -92,8 +92,9 @@ describe('the coefficients of generation (T45b)', () => {
     }
     // 53 since T546: genesis.cover, the cover of the terrains at the Genesis (ADR-0275); 54 since T594: genesis.massing (ADR-0301); 59 since
     // T595: region.quarter, typology.forms, typology.palette, massing.write, set.brick (ADR-0302); 60 since T614: genesis.under (ADR-0317); 62 since T245g: job.program and venture.plan (ADR-0339); 64 since T245h: npc.decide and npc.choose (ADR-0341); 66 since T245i: npc.reflect and npc.life (ADR-0343); 67 since T661: genesis.distributions (ADR-0345); 68 since T662: genesis.names (ADR-0346); 69 since T663: genesis.interiors (ADR-0347); 70 since T664: genesis.people (ADR-0348).
-    expect(CENSUS.length).toBe(75);
-    expect(new Set(CENSUS.map((c) => c.compito)).size).toBe(75);
+    // 74 since T668: `chunk.plan` is gone, the kernel composes every place (ADR-0352).
+    expect(CENSUS.length).toBe(74);
+    expect(new Set(CENSUS.map((c) => c.compito)).size).toBe(74);
   });
 
   it('the tokens of the estimate are the measured ones (T352): every task of the census it counts, a prefix inside the prompt', () => {
@@ -117,7 +118,7 @@ describe('the coefficients of generation (T45b)', () => {
     const full = hourlyEstimate({ ...cfg, coefficients: FULL_DETAIL });
     const low = hourlyEstimate({ ...cfg, coefficients: LOW_DETAIL.coefficients, sculptors: LOW_DETAIL.sculptors });
     expect(full.dollari).toBeGreaterThan(0);
-    // The places in reach (T488: 200 an hour) are planned at every detail: a larger share of the calls than before.
+    // The places cost nothing (T668): what is left is what the knobs thin.
     expect(low.chiamate).toBeLessThan(full.chiamate * 0.7);
     expect(low.dollari).toBeLessThan(full.dollari * 0.5);
     // What the wanderer asks costs the same.
@@ -146,7 +147,7 @@ describe('the coefficients of generation (T45b)', () => {
     await walk(low.k, 12);
     // The places are the same (what the wanderer explores is not regulated)...
     expect(planned(low.k)).toBe(planned(full.k));
-    expect(planned(full.k)).toBeGreaterThanOrEqual(36);
+    expect(planned(full.k)).toBeGreaterThanOrEqual(20);
     // ...what the world adds by itself for the places is not: fewer new things and fewer individuals (T45b). The packs, the kinds and the
     // sessions are the director of the library's since T666 (ADR-0350), by what the library lacks and within its ceiling, never by the places
     // crossed: a walk beats none of them by itself (the library's own needs near the start come first).

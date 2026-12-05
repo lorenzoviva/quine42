@@ -173,7 +173,7 @@ async function settle(k: Kernel): Promise<void> {
     const now = [...k.chunks.values()].map((c) => `${c.key}:${c.stage}:${c.version}`).sort().join('|');
     still = now === last ? still + 1 : 0;
     last = now;
-    const done = [...k.chunks.values()].every((c) => c.stage === 'planned' || c.held || c.far);
+    const done = [...k.chunks.values()].every((c) => c.stage === 'planned' || c.held);
     if ((done && still >= 60) || still >= 1500) return;
   }
 }

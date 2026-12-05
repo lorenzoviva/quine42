@@ -39,6 +39,19 @@ export const NAME_LIMITS = { name: 48, description: 300, entries: 2000, id: 64 }
 /** The salts of the draws of a place's names (`hash32(seed, cx, cy, salt)`). */
 export const NAME_SALTS = { place: 6621, complex: 6622, shop: 6623, water: 6624, island: 6625 } as const;
 
+/**
+ * A name written for a region as its places can take it (T668): every place of a region has the region's environment, so a name that says it
+ * fits another environment (the Cartographer is shown the free ones too) would never be given; it is kept, fitting any place of its region. A
+ * role, the region's own environment, a name of the commons: as written.
+ */
+export function fitRegion<T extends { region?: string; fits?: string }>(entry: T, environmentOf: (region: string) => string | undefined, environments: ReadonlySet<string>): T {
+  if (entry.region === undefined || entry.fits === undefined || !environments.has(entry.fits)) return entry;
+  const own = environmentOf(entry.region);
+  if (own === undefined || own === entry.fits) return entry;
+  const { fits: _fits, ...rest } = entry;
+  return rest as T;
+}
+
 /** A name of the reserve. */
 export interface NameEntry {
   /** The whole name, in the language of the world. */

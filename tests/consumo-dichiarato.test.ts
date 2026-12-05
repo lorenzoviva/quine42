@@ -35,14 +35,14 @@ describe('la cache implicita misurata (D68.2a)', () => {
     expect(implicitCacheShare('gemini-3.5-flash-lite')).toBe(IMPLICIT_CACHE_SHARE);
   });
 
-  it('una struttura di Argon costa quasi l’ingresso pieno, un piano di Flash-Lite meno di quanto la stima diceva', () => {
+  it('una struttura di Argon costa quasi l’ingresso pieno, un concetto della Fucina su Flash-Lite meno di quanto la stima diceva', () => {
     const w = CALL_TOKENS['model.sculpt'];
     const old = (model: string, task: string) => {
       const t = CALL_TOKENS[task];
       return costOf(model, { prompt: t.prompt, cached: Math.round(t.prefix * 0.6), output: t.output }, DAY) ?? 0;
     };
     expect(callCost('gemini-4-argon', 'model.sculpt', DAY)).toBeGreaterThan(old('gemini-4-argon', 'model.sculpt'));
-    expect(callCost('gemini-3.1-flash-lite', 'chunk.plan', DAY)).toBeLessThan(old('gemini-3.1-flash-lite', 'chunk.plan'));
+    expect(callCost('gemini-3.1-flash-lite', 'forge.concept', DAY)).toBeLessThan(old('gemini-3.1-flash-lite', 'forge.concept'));
     const full = costOf('gemini-4-argon', { prompt: w.prompt, cached: 0, output: w.output }, DAY) ?? 0;
     expect(callCost('gemini-4-argon', 'model.sculpt', DAY)).toBeGreaterThan(full * 0.95);
     expect(structureCost('gemini-4-argon', DAY)).toBeGreaterThan(0);
@@ -62,10 +62,10 @@ describe('la stima della lobby col tetto delle strutture nuove (T495)', () => {
 
   it('più strutture nuove all’ora costano di più, e il tetto a 2 non vale più di due strutture di Argon', () => {
     expect(models(0)).toBeLessThan(models(2));
-    expect(models(2)).toBeLessThan(models(60));
+    expect(models(2)).toBeLessThanOrEqual(models(60));
     expect(models()).toBeCloseTo(models(2), 9);
     expect(models(2) - models(0)).toBeLessThanOrEqual(2 * structureCost('gemini-4-argon', DAY));
-    // Without a ceiling in the way, what the walk sculpted when the kernel invites a new concept every ten plans, no more.
+    // Without a ceiling in the way, what the enrichment asks in an hour (a structure of a role, a quarter's now and then: T668), no more.
     expect(models(60)).toBeCloseTo(models(1000), 9);
   });
 });

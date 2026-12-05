@@ -9,10 +9,12 @@ import { memoryStore } from '../src/kernel/repo';
 import { MockAiModels } from '../src/kernel/ai/mock';
 import { BODY_R, InlineRunner, type FormComp, type FormRequest, type FormRunner } from '../src/kernel/forms';
 import type { ChunkPlan } from '../src/kernel/agents/cartography';
+import { withBakery } from './world';
 
-/** A kernel whose loaded chunks have all been planned by the Cartographer. */
+/** A kernel whose loaded chunks have all been composed, its start with the bakery of the tests (a concept still to sculpt). */
 async function boot(files = bundledFiles, forms?: FormRunner) {
   const k = await Kernel.boot({ files, store: memoryStore(), ai: new MockAiModels(), ...(forms ? { forms } : {}) });
+  withBakery(k);
   for (let i = 0; i < 80; i++) {
     k.tick(1 / 60);
     await new Promise((r) => setTimeout(r, 25));
@@ -58,7 +60,7 @@ describe('lots and structures', () => {
         expect(t?.layer ?? 'ground').toBe('ground');
       }
     }
-    // The Cartographer's structure goes on the largest lot and waits for its model; the others are houses.
+    // The plan's structure goes on the largest lot and waits for its model; the others are houses.
     const area = (i: number) => (ch.lots[i].x1 - ch.lots[i].x0 + 1) * (ch.lots[i].y1 - ch.lots[i].y0 + 1);
     const largest = ch.lots.map((_, i) => i).sort((a, b) => area(b) - area(a) || a - b)[0];
     const s = k.ecs.get(structures[largest], 'structure');

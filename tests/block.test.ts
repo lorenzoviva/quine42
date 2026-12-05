@@ -15,8 +15,7 @@ import { bundledFiles } from '../src/kernel/bundle';
 import { memoryStore } from '../src/kernel/repo';
 import { MemoryChunks } from '../src/kernel/chunks';
 import { MockAiModels } from '../src/kernel/ai/mock';
-import type { TextCall } from '../src/kernel/ai/models';
-import type { PlanContext } from '../src/kernel/agents/cartography';
+import { composing } from './world';
 import { entryBox, type FormComp } from '../src/kernel/forms';
 import { migrateUniverse } from '../src/kernel/migrations';
 import { structureModel } from '../src/kernel/modeldirector';
@@ -180,28 +179,24 @@ describe('the Gargantuan structure, 25 × 25 tiles', () => {
   });
 });
 
-/** The Cartographer of the mock, who asks for a citadel at the places listed. */
-class Citadels extends MockAiModels {
-  constructor(private at: Set<string>) {
-    super();
-    this.corruptRate = 0;
-  }
-  async text(call: TextCall): Promise<string> {
-    const out = await super.text(call);
-    const d = call.data as PlanContext | undefined;
-    if (call.task !== 'chunk.plan' || !d || !this.at.has(`${d.cx},${d.cy}`)) return out;
-    const a = JSON.parse(out);
-    a.structures = [{ concept: 'il mulino' }, { concept: 'la cittadella', size: 'gargantuan' }];
-    return JSON.stringify(a);
-  }
-}
+/** The local models that never corrupt an answer. */
+const steady = (): MockAiModels => {
+  const ai = new MockAiModels();
+  ai.corruptRate = 0;
+  return ai;
+};
 
 const filesWithoutSculpting = (): FileMap => {
   const cfg = JSON.parse(bundledFiles['universe.json']);
   return { ...bundledFiles, 'universe.json': JSON.stringify({ ...cfg, ai: { ...cfg.ai, maxModels: 0 } }, null, 2) + '\n' };
 };
 
-const boot = (files: FileMap = filesWithoutSculpting(), chunks = new MemoryChunks(), at = new Set<string>()) => Kernel.boot({ files, store: memoryStore(), ai: new Citadels(at), chunks });
+/** A world whose composed plan asks for a mill and a citadel at the places listed (T668: the seam the fake Cartographer was). */
+const boot = async (files: FileMap = filesWithoutSculpting(), chunks = new MemoryChunks(), at = new Set<string>()) => {
+  const k = await Kernel.boot({ files, store: memoryStore(), ai: steady(), chunks });
+  composing(k, at, (plan) => ({ ...plan, structures: [{ concept: 'il mulino' }, { concept: 'la cittadella', size: 'gargantuan' }] }));
+  return k;
+};
 
 /** The cells of a place one walks on from its first gate (4-neighbourhood, by its tiles). */
 function walked(k: Kernel, key: string, from: number): Set<number> {

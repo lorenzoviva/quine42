@@ -9,7 +9,8 @@ import { memoryStore } from '../src/kernel/repo';
 import { MemoryChunks } from '../src/kernel/chunks';
 import { MockAiModels } from '../src/kernel/ai/mock';
 import type { TextCall } from '../src/kernel/ai/models';
-import type { PlanContext } from '../src/kernel/agents/cartography';
+import type { ChunkPlan } from '../src/kernel/agents/cartography';
+import { bootComposing } from './world';
 import { spiral, stepsOf, type DeferredRun } from '../src/kernel/deferred';
 import { commonHouseModel } from '../src/kernel/modeldirector';
 import { propModelId, wantedProps } from '../src/kernel/complexprops';
@@ -20,7 +21,7 @@ const HOUSE = 'un condominio di quattro piani con i balconi';
 const BAKERY = 'il forno di Ortensia';
 const BAKERY_MODEL = 'struttura-il-forno-di-ortensia';
 
-/** The local Cartographer, with a bakery among the houses of one place; every call counted. */
+/** The local models, every call counted; the bakery among the houses of one place is the composed plan's (`bakery`, T668). */
 class Planner extends MockAiModels {
   readonly asked: string[] = [];
   constructor() {
@@ -29,12 +30,12 @@ class Planner extends MockAiModels {
   }
   async text(call: TextCall): Promise<string> {
     this.asked.push(call.task);
-    const out = await super.text(call);
-    const d = call.data as PlanContext | undefined;
-    if (call.task !== 'chunk.plan' || !d || d.cx !== 0 || d.cy !== -1) return out;
-    return JSON.stringify({ ...JSON.parse(out), structures: [{ concept: BAKERY }] });
+    return super.text(call);
   }
 }
+/** The place with the bakery, and its plan as composed with it. */
+const BAKERY_AT = ['0,-1'];
+const bakery = (plan: ChunkPlan): ChunkPlan => ({ ...plan, structures: [{ concept: BAKERY }] });
 
 /** The seed building complexes, a region of villages around the start, and condominiums for its common houses. */
 const world = (): FileMap => {
@@ -72,7 +73,7 @@ describe('la generazione differita ripresa dopo i luoghi (T640)', () => {
     Kernel.COMPLEX_FROM = 0;
     // The first process plans the places, and is interrupted before the models.
     const chunks = new MemoryChunks();
-    const first = await Kernel.boot({ files: world(), store: memoryStore(), ai: new Planner(), chunks });
+    const first = await bootComposing({ files: world(), store: memoryStore(), ai: new Planner(), chunks }, BAKERY_AT, bakery);
     for (const [x, y] of spiral(N)) expect(await first.planAhead(x, y)).toBe('nuovo');
     const house = commonHouseModel(HOUSE, 'structure');
     const asked = first.sculpting.missing(true).map((r) => r.id);
@@ -82,7 +83,8 @@ describe('la generazione differita ripresa dopo i luoghi (T640)', () => {
     expect(asked).toEqual(expect.arrayContaining([house, BAKERY_MODEL, ...props]));
     const interiors = first.furnishing.missing();
     expect(interiors.length).toBeGreaterThan(0);
-    expect(interiors.every((m) => m.startsWith('complex-'))).toBe(true);
+    // The complexes', and those of the structures of the library the composed places wear that have none yet (T668).
+    expect(interiors.some((m) => m.startsWith('complex-'))).toBe(true);
 
     // The second process: the same universe, nothing loaded. Before the steps it sees none of it.
     const ai = new Planner();
@@ -92,7 +94,8 @@ describe('la generazione differita ripresa dopo i luoghi (T640)', () => {
     const calls = ai.asked.length;
     const steps = await stepsAfter(second);
     // The common houses first, the bakery, the props; the interiors of the complexes.
-    expect(steps[0]).toBe(`modello:${house}`);
+    expect(steps[0]).toMatch(/^modello:casa-comune-/);
+    expect(steps).toContain(`modello:${house}`);
     expect(steps).toEqual(expect.arrayContaining([`modello:${BAKERY_MODEL}`, ...props.map((p) => `modello:${p}`), ...interiors.map((m) => `interno:${m}`)]));
     // Loading them asked the Council nothing, and planned no place anew.
     expect(ai.asked.slice(calls)).toEqual([]);
@@ -102,7 +105,7 @@ describe('la generazione differita ripresa dopo i luoghi (T640)', () => {
   it('l’interno di una struttura scolpita da un processo di prima; un luogo senza piano non si pianifica', async () => {
     Kernel.COMPLEX_FROM = 1000;
     const chunks = new MemoryChunks();
-    const first = await Kernel.boot({ files: world(), store: memoryStore(), ai: new Planner(), chunks });
+    const first = await bootComposing({ files: world(), store: memoryStore(), ai: new Planner(), chunks }, BAKERY_AT, bakery);
     for (const [x, y] of spiral(N)) await first.planAhead(x, y);
     // The bakery sculpted by a process in between (here the generic structure under its id).
     const index = JSON.parse(first.files['models/index.json']);
@@ -121,16 +124,18 @@ describe('la generazione differita ripresa dopo i luoghi (T640)', () => {
   it('con pochi posti per i modelli, prima le case comuni e le strutture dei luoghi, poi le cose e le forme (T656)', async () => {
     Kernel.COMPLEX_FROM = 1000;
     const chunks = new MemoryChunks();
-    const first = await Kernel.boot({ files: world(), store: memoryStore(), ai: new Planner(), chunks });
+    const first = await bootComposing({ files: world(), store: memoryStore(), ai: new Planner(), chunks }, BAKERY_AT, bakery);
     for (const [x, y] of spiral(N)) await first.planAhead(x, y);
     // A thing of the Forge without its model, met before the structures in the list of before.
     const lamp = { id: 'obj.lanterna-di-prova', name: 'Lanterna di prova', kind: 'entity', appearance: { glyph: 'L', color: '#fc0', model: 'obj-lanterna-di-prova', class: 'object' } };
-    const second = await Kernel.boot({ files: { ...first.files, 'modules/obj.lanterna-di-prova/manifest.json': JSON.stringify(lamp) }, store: memoryStore(), ai: new Planner(), chunks });
+    const second = await bootComposing({ files: { ...first.files, 'modules/obj.lanterna-di-prova/manifest.json': JSON.stringify(lamp) }, store: memoryStore(), ai: new Planner(), chunks }, BAKERY_AT, bakery);
     // The run of orichalcum: 40 places, spent on items, terrains, covers, people and shapes before its station, its stable, its pumps.
     const done = new Set(spiral(N).map(([x, y]) => `luogo:${x},${y}`));
     const ids: string[] = [];
     for await (const s of stepsOf(second, { luoghi: N, modelli: 2, brani: 0, libreria: 0 } as DeferredRun, done)) if (s.id.startsWith('modello:')) ids.push(s.id);
-    expect(ids).toEqual([`modello:${commonHouseModel(HOUSE, 'structure')}`, `modello:${BAKERY_MODEL}`]);
+    // The two places go to what stands on the lots (the common houses of both classes come first, then the bakery), never to the lantern.
+    expect(ids).toHaveLength(2);
+    for (const id of ids) expect(id.startsWith('modello:casa-comune-') || id === `modello:${BAKERY_MODEL}`, id).toBe(true);
     // And in the whole list, nothing drawn as a building comes after something that is not.
     const all = second.sculpting.missing(true);
     const built = all.map((r) => ['structure', 'building', 'monument'].includes(r.classe));

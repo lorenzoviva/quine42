@@ -10,11 +10,12 @@
 import type { Role } from './distributions';
 
 /**
- * What the library may lack, in the order the director breaks ties in: a promise (L8 registers them; none yet), a new region on the commons a
- * wanderer is reaching, the weights of a region (or of the commons) that has none, the names of a land, its individuals, the interior of a role,
- * a structure of a role a distribution weighs, a kind of inhabitant, the items, a session of the Council.
+ * What the library may lack, in the order the director breaks ties in: a promise (T667), a new region on the commons a wanderer is reaching, the
+ * weights of a region (or of the commons) that has none, the quarter of a region of a world of complexes (T668: no place asks it any more), the
+ * names of a land, its individuals, the interior of a role, a structure of a role a distribution weighs, a kind of inhabitant, a thing of the
+ * catalogue (T668: no place asks the Forge for one any more), the items, a session of the Council.
  */
-export const LIBRARY_GENRES = ['promise', 'region', 'distribution', 'names', 'people', 'interiors', 'structure', 'cast', 'items', 'session'] as const;
+export const LIBRARY_GENRES = ['promise', 'region', 'distribution', 'quarter', 'names', 'people', 'interiors', 'structure', 'cast', 'things', 'items', 'session'] as const;
 export type LibraryGenre = (typeof LIBRARY_GENRES)[number];
 
 /**
@@ -24,11 +25,13 @@ export type LibraryGenre = (typeof LIBRARY_GENRES)[number];
 export const LIBRARY_TASKS: Readonly<Record<Exclude<LibraryGenre, 'promise'>, string>> = {
   region: 'library.region',
   distribution: 'library.region',
+  quarter: 'region.quarter',
   names: 'library.names',
   people: 'library.people',
   interiors: 'library.interiors',
   structure: 'library.structure',
   cast: 'forge.concept',
+  things: 'forge.concept',
   items: 'content.items',
   session: 'council.session',
 };
@@ -67,6 +70,12 @@ export const NAMES_LOW = 0.25;
  */
 export const CAST_FLOOR = 8;
 export const ITEMS_FLOOR = 120;
+/**
+ * The floor of the things of the catalogue (T668, ADR-0352), at the knob of the entities: the things a place may have (a module with its rule
+ * of appearance, no person, no vehicle). Until L9 a place asked the Forge for a new one now and then (`fresh`); now the library asks, while it has
+ * fewer than this. The four universes of the study have 7-11 (§ 3.1).
+ */
+export const THINGS_FLOOR = 12;
 
 /** A session of the Council: the first after `SESSION_FIRST` seconds of the world, then every `SESSION_EVERY` (a day of the world) stretched by the knob. */
 export const SESSION_FIRST = 180;
@@ -91,6 +100,8 @@ export interface LandState {
   nucleiWanted: number;
   /** The roles of a structure its weights say above zero. */
   roles: readonly Role[];
+  /** A region of a world of complexes whose settlement has no quarter yet (T668): the Cartographer chooses it, once (`region.quarter`). */
+  quarterless?: boolean;
 }
 
 /** A promise as the enrichment sees it (L8 writes the register): an id, and the place it is bound to, if any. */
@@ -119,6 +130,11 @@ export interface LibraryState {
   /** The items the world has, and how many the knob wants (0: none asked). */
   items: number;
   itemsWanted: number;
+  /** The things of the catalogue the world has, and how many the knob wants (T668; absent or 0: none asked). */
+  things?: number;
+  thingsWanted?: number;
+  /** The planets a wanderer stands on whose towns have no quarter yet (T668): their bands. */
+  bands?: readonly number[];
   /** Whether a session of the Council is due. */
   session: boolean;
   promises: readonly PromiseState[];
@@ -127,7 +143,7 @@ export interface LibraryState {
 /** One thing the library lacks. */
 export interface Deficit {
   genre: LibraryGenre;
-  /** What it is for: a region's id, `commons`, a role, a cell of the commons (`new:i,j`), a promise's id, `world`. */
+  /** What it is for: a region's id, `commons`, a role, a cell of the commons (`new:i,j`), a planet (`band:n`), a promise's id, `world`. */
   target: string;
   /** `genre:target`: the same deficit is the same key until it is written. */
   key: string;
@@ -179,6 +195,7 @@ export function libraryDeficits(s: LibraryState, near: number = LIBRARY_NEAR): D
     if (d > near) continue;
     const target = land.region ?? COMMONS_TARGET;
     if (!land.weighed) add('distribution', target, d, 1, 1);
+    if (land.quarterless && land.region) add('quarter', target, d, 1, 1);
     if (land.namesWanted > 0 && land.names < Math.max(1, Math.ceil(land.namesWanted * NAMES_LOW))) add('names', target, d, land.namesWanted - land.names, 1 - land.names / land.namesWanted);
     if (land.settles && s.kinds > 0 && land.nucleiWanted > 0 && land.nuclei < Math.ceil(land.nucleiWanted / 2)) add('people', target, d, land.nucleiWanted - land.nuclei, 1 - land.nuclei / land.nucleiWanted);
   }
@@ -188,6 +205,9 @@ export function libraryDeficits(s: LibraryState, near: number = LIBRARY_NEAR): D
   const weighed = [...new Set(s.lands.filter((l) => (distances.get(l) ?? Infinity) <= near).flatMap((l) => l.roles))];
   for (const role of weighed) if (!(s.structures[role] ?? 0)) add('structure', role, roleDistance(role), 1, 1);
   if (s.kindsWanted > 0 && s.kinds < s.kindsWanted && s.lands.some((l) => l.settles && (distances.get(l) ?? Infinity) <= near)) add('cast', 'world', Infinity, 1, 1 - s.kinds / s.kindsWanted);
+  for (const band of s.bands ?? []) add('quarter', `band:${band}`, 0, 1, 1);
+  const things = s.things ?? 0, thingsWanted = s.thingsWanted ?? 0;
+  if (thingsWanted > 0 && things < thingsWanted) add('things', 'world', Infinity, 1, 1 - things / thingsWanted);
   if (s.itemsWanted > 0 && s.items < s.itemsWanted) add('items', 'world', Infinity, 1, 1 - s.items / s.itemsWanted);
   if (s.session) add('session', 'world', Infinity, 1, 0);
   return out;

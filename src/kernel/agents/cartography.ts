@@ -9,10 +9,9 @@ import type { EnvironmentDef, ChunkInfo, TerrainDef } from '../types';
 import type { MjNode } from '../mj';
 import { sizeOf, type SizeTier } from '../../mj/classes';
 import { internalName, internalValues } from '../internalNames';
-import { paletteSummary, type CatalogEntry, type Council } from './council';
-import { CROSSINGS, DEPTHS, physicsOf, STILL_DAY, TERRAIN_LIMITS, type Climate, type Geography, type Planet, type Sky } from '../nature';
-import { REUSE_OFFERED, reuseLines } from '../reuse';
-import type { Means, Roughness } from '../network';
+import { paletteSummary, type Council } from './council';
+import { CROSSINGS, DEPTHS, physicsOf, STILL_DAY, TERRAIN_LIMITS, type Geography, type Planet } from '../nature';
+import type { Roughness } from '../network';
 import { readStreet } from '../streets';
 import { BIOMES, NO_STRUCTURE, OTHER_ROLE, readBiomes, readRole, ROLE_NOTE, ROLES, type CommonsSpec, type DistributionSpec, type Role } from '../distributions';
 import { NAME_KIND_NOTE, NAME_KINDS, SIGN_ROLES, type NameKind } from '../names';
@@ -30,10 +29,6 @@ export const ARCHIPELAGO_ENVIRONMENTS =
  */
 export const VOID_ENVIRONMENTS =
   'This world is in the void among the stars: stations (deck plating "p") and asteroids (dust "s", rock "r", ice "n") float in the void ("~", kept by the kernel: NEVER write "~" in any program), and capsules travel between them and the planets below. Include environments for stations (station modules with corridors and rooms, a hangar or docking bay, a glass greenhouse, a deck market or workshop), for asteroids (an asteroid mine, bare crater rock with "air": false), and for the surfaces of the planets below (settlements, frontier plains, ice or wilderness matching their climates).';
-
-/** What the Cartographer is told of a place on a shore (T443): the harbour only where the place has the sea. */
-export const SHORE_LINE =
-  'On a shore: a harbour (an environment with the stamp "harbour") puts a pier where the water is deep enough for a ship; choose it only where this place has the sea and few places around have a harbour; lighthouses, shipyards, wrecks and reefs belong to the shores too.';
 
 /**
  * Where a thing of a plan stands (T310b, `dove-piano`): inside the lots, outside them, anywhere; `under` (T417, ADR-0091 point 4) in the cellar
@@ -212,85 +207,11 @@ export interface PlanStructure {
   unique?: boolean;
 }
 
-export interface PlanContext {
-  cx: number;
-  cy: number;
-  /** What the procedural draft looks like (terrain proportions). */
-  terrain: string;
-  neighbors: Array<{ place: string; layout: string }>;
-  layouts: Array<{ id: string; name: string; description: string; environment: string }>;
-  catalog: CatalogEntry[];
-  fragments: string[];
-  /** Items people talked about, to bring into the world when coherent. */
-  wanted: string[];
-  start: boolean;
-  attempt: number;
-  feedback?: string;
-  /** The region of the atlas this place belongs to, if any. */
-  region?: { name: string; description: string };
-  /**
-   * The island of an archipelago this place stands on (T441, ADR-0229): its name if the Cartographer gave it one, otherwise how large it is,
-   * and the Cartographer names it in `island` with this first place on it.
-   */
-  island?: { name?: string; description?: string; islet?: boolean; across?: number; body?: 'station' | 'asteroid' };
-  /**
-   * The planet this place stands on in a world of the void with planets (T450, ADR-0236): its name and its physical traits (gravity, sky,
-   * day, climates), so the Cartographer chooses a planetary environment and name instead of a station in orbit.
-   */
-  planet?: { name: string; gravity: number; sky: Sky; day: number; climates?: Climate[] };
-  /**
-   * The rare sizes a structure here may still have (ADR-0092): Huge one per zone of the world (about a
-   * million tiles), Gargantuan one per realm (4 × 4 zones); the kernel enforces it anyway.
-   */
-  rari?: SizeTier[];
-  /** Who pays for the plan (T40): the wanderer who first came to the place. */
-  chi?: string;
-  /** The structures that came with the cards (T295, ADR-0170): asked by their concept and size, they are worn as they are, at no cost. */
-  brought?: Array<{ concept: string; size?: SizeTier }>;
-  /**
-   * The structures the world has (T495, ADR-0247), the brought ones among them: the Cartographer asks one again by its concept, the kernel
-   * builds it with another seed; in their order (the least worn first).
-   */
-  known?: Array<{ concept: string; sizes: SizeTier[]; uses: number; cellar: boolean }>;
-  /** Whether a new concept of structure may be asked now (T495): false over the ceiling of the hour (`ai.newStructuresPerHour`), then only `known`. */
-  newStructures?: boolean;
-  /** A new concept is welcome here (T495): under the ceiling, and `FRESH_EVERY` plans brought none. */
-  freshWanted?: boolean;
-  /**
-   * The relief of the place where it keeps enclaves (T474, ADR-0250) or has true relief with terraces, cliffs or elevation (T475, ADR-0256):
-   * its roughness, how many enclaves, their share and the hardest pass's means, plus (in true relief) lowest/highest levels over sea, cliffs
-   * and buildable terraces. Absent for a plain hills place: nothing is said, and the schema has `enclave` only when `enclaves >= 1`.
-   */
-  relief?: { roughness: Roughness; enclaves: number; share: number; means: Means; low?: number; high?: number; cliffs?: number; terraces?: number };
-  /**
-   * The seabed of the place in a true-relief world when it has swimmable water with a visible bed underneath (T480, ADR-0259): how many
-   * interior water tiles, how many deep or reef tiles, maximum depth in levels, and the names of the seabed strata. Absent elsewhere.
-   */
-  seabed?: { tiles: number; deep: number; reef: number; maxDepth: number; strata: string[] };
-}
-
 export const WHERE: Where[] = ['inside', 'outside', 'anywhere', 'under', 'enclave', 'underwater'];
-/** The places the schema offers where the place has neither enclaves nor a seabed (T474, T480). */
-const WHERE_PLAIN = WHERE.filter((w) => w !== 'enclave' && w !== 'underwater');
-
 /** Where a thing stands, as the Cartographer wrote it (or a plan of before T310b, in Italian): one of `WHERE`, `anywhere` otherwise. */
 export const whereOf = (w: unknown): Where => {
   const said = internalName('dove-piano', String(w ?? ''));
   return WHERE.includes(said as Where) ? (said as Where) : 'anywhere';
-};
-
-const PLAN_SCHEMA: Schema = {
-  type: 'OBJECT',
-  properties: {
-    place: { type: 'OBJECT', properties: { name: { type: 'STRING' }, description: { type: 'STRING' } }, required: ['name', 'description'] },
-    environment: { type: 'STRING' },
-    objects: { type: 'ARRAY', items: { type: 'OBJECT', properties: { module: { type: 'STRING' }, where: { type: 'STRING', enum: WHERE_PLAIN } }, required: ['module', 'where'] } },
-    ground: { type: 'ARRAY', items: { type: 'STRING' } },
-    fresh: { type: 'ARRAY', items: { type: 'OBJECT', properties: { concept: { type: 'STRING' }, where: { type: 'STRING', enum: WHERE_PLAIN }, takeable: { type: 'BOOLEAN' } }, required: ['concept', 'where'] } },
-    runes: { type: 'ARRAY', items: { type: 'STRING' } },
-    structures: { type: 'ARRAY', items: { type: 'OBJECT', properties: { concept: { type: 'STRING', description: 'a common noun for the kind of building, never a proper name' }, size: { type: 'STRING', enum: internalValues('taglie') }, cellar: { type: 'BOOLEAN' }, role: { type: 'STRING', enum: [...ROLES], description: 'what the building does' }, unique: { type: 'BOOLEAN', description: 'true only if the world has one of it' } }, required: ['concept'] } },
-  },
-  required: ['place', 'environment', 'objects', 'runes'],
 };
 
 /**
@@ -309,166 +230,6 @@ export function readStructure(s: any): PlanStructure {
   // Its role and whether it is unique (T663): a role of the axis, true only if said true.
   const role = readRole(s?.role);
   return { concept: String(s?.concept ?? s?.concetto ?? '').trim(), ...(size ? { size } : {}), ...(s?.cellar === true ? { cellar: true } : {}), ...(seed !== undefined ? { seed } : {}), ...(complex ? { complex } : {}), ...(quarter ? { quarter } : {}), ...(role ? { role } : {}), ...(s?.unique === true ? { unique: true } : {}) };
-}
-
-export async function planChunk(c: Council, ctx: PlanContext): Promise<ChunkPlan> {
-  const prompt = [
-    `Design the place (${ctx.cx}, ${ctx.cy}). Starting terrain: ${ctx.terrain}.`,
-    ctx.neighbors.length ? `Neighbouring places: ${ctx.neighbors.map((n) => `${n.place} (${n.layout})`).join('; ')}. Keep continuity: a settlement does not end all at once, a wood fades out.` : '',
-    `Available environments ("environment" = one of these ids):\n${ctx.layouts.map((l) => `- ${l.id}: ${l.name} [${l.environment}] — ${l.description}`).join('\n')}`,
-    ctx.start ? 'It is the starting square: choose an inhabited, welcoming environment.' : '',
-    ctx.region ? `This place belongs to the region «${ctx.region.name}» (${ctx.region.description}): its name and what is in it must belong to the region (e.g. «${ctx.region.name} — the north gate», in the language of the world).` : '',
-    `Things and characters: 2-6 entries in "objects", "module" = EXACTLY one of the ids below; "where": inside (in the buildings), outside, anywhere, under (in the cellar of a structure with "cellar": true). Furnish the interiors (beds, tables, cupboards, chests) and people the place: about one place in two has at least one character; vary the characters (do not always put the same kind, and never the same as the neighbouring places).\n${ctx.catalog.map((m) => `- ${m.id} «${m.name}» [${m.kind}]: ${m.context}`).join('\n')}`,
-    ctx.catalog.some((m) => m.kind === 'ladder') ? LADDER_LINE : '',
-    ctx.catalog.some((m) => m.kind === 'vehicle') ? 'A [vehicle] is ridden and steered (a boat, a barge, a cart, a shuttle): it is offered only where this place has room for it to move; at most one per place, with "where": outside, only where the place calls for it (a harbour, a landing, a ford, a docking bay); the kernel puts it where it floats, rolls or hovers.' : '',
-    `"ground": 0-4 names of common things lying on the ground here (new ones too, if consistent).${ctx.wanted.length ? ` If it makes sense, include something people have talked about: ${ctx.wanted.join(', ')}.` : ''}`,
-    '"fresh": almost always empty; only a concrete thing or a character the place calls for and that does not exist among the modules; for a thing, "takeable": true if a wanderer could lift it and set it down elsewhere (a chest, a stool), false if it is fixed or built in place (a well, an oven, a statue).',
-    `"runes": 0-2 fragments taken exactly from this list: ${ctx.fragments.map((f) => `«${f}»`).join(', ')}.`,
-    '"structures": 0-2 buildings or constructions of this place, if the environment has some of its age (e.g. "the mill on the river", "the tram depot", "the boiler works"): each becomes a whole model one can enter, on the lots of the environment (the other lots have common houses). "cellar": true, now and then, for one that has rooms under the ground (the barrel cellar of an inn, the crypt of a temple, the vault of a bank): then put what belongs down there in "objects" with "where": under.',
-    `The concept of a structure is a common noun for its kind («a neighbourhood bakery with the coal cellar»), never a proper name nor someone's («the bakery of master Abbondio»): the same kind is built again in other places, and the names come from elsewhere. For a new concept say its "role" (${ROLES.map((r) => `${r}: ${ROLE_NOTE[r]}`).join('; ')}) and "unique": true only if the world has one of it (a station, a palace, a cathedral).`,
-    ...(ctx.known ? reuseLines(ctx.known, ctx.newStructures !== false, ctx.freshWanted === true) : []),
-    !ctx.known && ctx.brought?.length ? `These structures are already built in the library: ${ctx.brought.slice(0, 30).map((b) => `«${b.concept}»${b.size ? ` (${b.size})` : ''}`).join(', ')}. When one fits this place, write EXACTLY its concept (and its size) in "structures".` : '',
-    `"size" (optional, as the sizes of D&D: tiny, small, medium, large, huge, gargantuan): medium a house, large a mill, a station or a tower; the kernel fits it to the lot.`,
-    ctx.rari?.length
-      ? `The biggest sizes are rare: this part of the world may still have ${ctx.rari.map((t) => (t === 'huge' ? 'one "huge" structure (what is huge in its age: a castle, a power station, a skyscraper)' : 'one "gargantuan" structure (a citadel, a cathedral, a tower-city, an immense ruin)')).join(' and ')}: at most one per place, only if the place truly deserves it.`
-      : 'No "huge" or "gargantuan" structures here: this part of the world already has its remarkable places.',
-    reliefLine(ctx.relief),
-    seabedLine(ctx.seabed),
-    ctx.feedback ? `THE PREVIOUS ATTEMPT WAS DISCARDED: ${ctx.feedback}. Fix it.` : '',
-    islandLine(ctx.island),
-    planetLine(ctx.planet),
-    ctx.island ? (ctx.island.body ? VOID_LINE : SHORE_LINE) : '',
-  ]
-    .filter(Boolean)
-    .join('\n\n');
-  // The environment can only be one of the existing ids: the schema says so. An island nobody has named yet is named with it (T441).
-  const unnamed = !!ctx.island && !ctx.island.name;
-  // Over the ceiling of the hour (T495) a structure is one the world has, or none: the schema lets only their concepts through.
-  const { structures: _s, ...rest } = PLAN_SCHEMA.properties!;
-  const structures: Record<string, Schema> = ctx.newStructures === false ? (ctx.known?.length ? { structures: knownStructures(ctx.known) } : {}) : { structures: PLAN_SCHEMA.properties!.structures };
-  // Where the place keeps enclaves (T474) or has a seabed (T480), the schema offers those places only then.
-  const extras: Where[] = [
-    ...(ctx.relief && ctx.relief.enclaves > 0 ? (['enclave'] as const) : []),
-    ...(ctx.seabed && ctx.seabed.tiles > 0 ? (['underwater'] as const) : []),
-  ];
-  const placed = withWhere(rest, extras);
-  const schema: Schema = {
-    ...PLAN_SCHEMA,
-    properties: { ...placed, ...structures, environment: { type: 'STRING', enum: ctx.layouts.map((l) => l.id) }, ...(unnamed ? { island: ISLAND_SCHEMA } : {}) },
-    ...(unnamed ? { required: [...PLAN_SCHEMA.required!, 'island'] } : {}),
-  };
-  const raw = await c.ask<any>('cartographer', 'chunk.plan', prompt, schema, { data: ctx, temperature: 0.9, chi: ctx.chi });
-  // `oggetti` of a plan of before T310b are its objects (`internalAnswer` does not port the word: a pack's are items).
-  const objects = Array.isArray(raw?.objects) ? raw.objects : Array.isArray(raw?.oggetti) ? raw.oggetti : [];
-  return {
-    place: { name: String(raw?.place?.name ?? '').trim(), description: String(raw?.place?.description ?? '').trim() },
-    layout: String(raw?.environment ?? ''),
-    objects: objects.slice(0, 8).map((o: any) => ({ module: String(o?.module ?? ''), where: whereOf(o?.where) })),
-    ground: (raw?.ground ?? []).slice(0, 4).map(String),
-    fresh: (raw?.fresh ?? []).slice(0, 1).map((o: any) => ({ concept: String(o?.concept ?? ''), where: whereOf(o?.where), ...(typeof o?.takeable === 'boolean' ? { takeable: o.takeable } : {}) })),
-    runes: (raw?.runes ?? []).slice(0, 3).map(String),
-    // The seed is never the Cartographer's (T495): the kernel writes it for a structure of the world worn again.
-    structures: (Array.isArray(raw?.structures) ? raw.structures : []).slice(0, 3).map((x: unknown) => {
-      const { seed: _seed, ...said } = readStructure(x);
-      return said;
-    }),
-    // The island's name as said (T441): the kernel checks it and writes it on the atlas, never in the plan.
-    ...(unnamed && raw?.island ? { island: raw.island } : {}),
-  } as ChunkPlan;
-}
-
-/** The structures of a plan when only those of the world may be asked (T495): their concepts as an enumeration, as the environments. */
-const knownStructures = (known: NonNullable<PlanContext['known']>): Schema => ({
-  type: 'ARRAY',
-  items: { type: 'OBJECT', properties: { concept: { type: 'STRING', enum: known.slice(0, REUSE_OFFERED).map((k) => k.concept) }, size: { type: 'STRING', enum: internalValues('taglie') }, cellar: { type: 'BOOLEAN' } }, required: ['concept'] },
-});
-
-/** The objects and the fresh things of the plan's schema with extra `Where` values (`enclave`, `underwater`; T474, T480). */
-function withWhere(props: Record<string, Schema>, extras: Where[]): Record<string, Schema> {
-  if (!extras.length) return props;
-  const allowed = [...WHERE_PLAIN, ...extras];
-  const out = JSON.parse(JSON.stringify(props)) as Record<string, { items: { properties: { where: { enum: string[] } } } }>;
-  for (const k of ['objects', 'fresh']) if (out[k]?.items?.properties?.where) out[k].items.properties.where.enum = allowed;
-  return out as unknown as Record<string, Schema>;
-}
-
-/**
- * What the Cartographer is told of a place's seabed (T480, ADR-0259): only in true-relief worlds where the place has swimmable water
- * with a visible bed underneath; nothing elsewhere.
- */
-export function seabedLine(seabed: PlanContext['seabed']): string {
-  if (!seabed || seabed.tiles <= 0) return '';
-  const maxT = (seabed.maxDepth * 0.25).toFixed(1);
-  const parts: string[] = [`up to ${maxT} tiles deep`];
-  if (seabed.reef > 0) parts.push(`${seabed.reef} reef tiles`);
-  if (seabed.deep > 0) parts.push(`${seabed.deep} deep-water tiles`);
-  const bed = seabed.strata.length ? ` (bed: ${seabed.strata.join(', ')})` : '';
-  return `Seabed of this place: ${seabed.tiles} tiles of water with a visible bed ${parts.join(', ')}${bed}. Sunken or underwater details (a sunken chest, an anchor, ruins, amphorae, kelp, corals) may have "where": underwater; never people or vehicles.`;
-}
-
-/** What the means of a pass are, in the request (T474). */
-const MEANS_WORDS: Record<Means, string> = { jump: 'jumping', climb: 'climbing', build: 'building their way up (steps cut in the rock, a ladder, a bridge) or digging' };
-
-/**
- * What the Cartographer is told of a place's relief (T474, ADR-0250; T475, ADR-0256): in true-relief worlds its elevation, terraces and
- * cliffs (buildings sit only on flat terraces, never straddling a cliff), and where it keeps enclaves how many parts only a cliff parts
- * from its paths, so a thing meant to be found there may stand in one. Nothing for a plain hills place of today.
- */
-export function reliefLine(relief: PlanContext['relief']): string {
-  if (!relief) return '';
-  const parts: string[] = [];
-  if (relief.high !== undefined && relief.low !== undefined) {
-    const lo = (relief.low * 0.25).toFixed(1);
-    const hi = (relief.high * 0.25).toFixed(1);
-    const terraces = relief.terraces && relief.terraces > 1 ? ` across ${relief.terraces} terraces` : '';
-    const cliffs = relief.cliffs && relief.cliffs > 0 ? ', with cliffs between them (buildings sit only on flat terraces, never straddling a cliff)' : '';
-    parts.push(`Relief of this place (${relief.roughness}): the ground rises from ${lo} to ${hi} tiles above sea level${terraces}${cliffs}.`);
-  }
-  if (relief.enclaves >= 1) {
-    const rough = relief.roughness === 'rugged' ? 'rugged' : 'mountainous';
-    const share = Math.max(1, Math.round(relief.share * 100));
-    parts.push(`The ground of this place is ${rough}: cliffs part ${relief.enclaves === 1 ? 'one ledge or rise' : `${relief.enclaves} ledges and rises`} (about ${share}% of its tiles) from its paths, reached only by ${MEANS_WORDS[relief.means]}. A thing meant to be found there (a hidden chest, a nest, a shrine on a crag) may have "where": enclave; whatever people use, live in or need to reach stays elsewhere.`);
-  }
-  return parts.join(' ');
-}
-
-/**
- * What the Cartographer is told of a rung ladder (T610, ADR-0305): the kernel leans it on a cliff of the place, and anyone goes up and down it
- * without a rope; only where the place has cliffs, best where it reaches a ledge.
- */
-export const LADDER_LINE =
-  'A [ladder] is a rung ladder: the kernel leans it on a cliff of this place (a face of at most three tiles), from its foot to the ground above, and anyone goes up and down it without a rope. Put one, "where": outside, only where the relief has cliffs between terraces or ledges, best where it reaches a ledge that has something worth finding; where there is no cliff the kernel leaves it out.';
-
-/** The island's name and a line about it, as the Cartographer gives them with the first place on it (T441). */
-const ISLAND_SCHEMA: Schema = { type: 'OBJECT', properties: { name: { type: 'STRING' }, description: { type: 'STRING' } }, required: ['name', 'description'] };
-
-/** The edge of a station or an asteroid (T445, ADR-0233), as the Cartographer is told: the void around, where nothing stands. */
-export const VOID_LINE =
-  'Around this land is the void, with the stars above and below: nothing stands on it and nobody walks or swims it; what the place has is on its land, and its edge looks out on the stars.';
-
-/** What the Cartographer is told of the island a place stands on (T441), or of the station or the asteroid in the void (T445): its name, or that it is to be named. */
-function islandLine(island: PlanContext['island']): string {
-  if (!island) return '';
-  const land = island.body === 'station' ? 'station' : island.body === 'asteroid' ? 'asteroid' : 'island';
-  if (island.name) return `This place is on the ${land} «${island.name}» (${island.description ?? ''}): its name and what is in it belong to the ${land}; ${island.body ? 'the void around it is empty' : 'the sea around it is open water'}.`;
-  const what = island.body
-    ? `a ${land} about ${island.across ?? 1} places across, in the void among the stars${island.body === 'station' ? ' (built: decks, corridors, modules)' : ' (rock, dust and ice)'}`
-    : island.islet
-      ? 'a cay, a few tiles of sand in the open sea between two far islands'
-      : `an island about ${island.across ?? 1} places across, in the open sea`;
-  return `This place is the first one explored on ${what}, which has no name yet: name it in "island" ("name", short, as the people of the world call it, and "description", one line), in the language of the world.`;
-}
-
-/** What the Cartographer is told of the planet a place stands on (T450, ADR-0236): its name, gravity, sky, day and climates. */
-export function planetLine(planet: PlanContext['planet']): string {
-  if (!planet) return '';
-  const traits = [
-    `gravity ${planet.gravity}× earth`,
-    planet.day === STILL_DAY ? 'still light' : `day ${planet.day}s`,
-    planet.sky === 'stars' ? 'starry sky' : 'open sky',
-    ...(planet.climates?.length ? [`climates: ${planet.climates.join(', ')}`] : []),
-  ];
-  return `This place is on the surface of the planet «${planet.name}» (${traits.join('; ')}): name the place and choose an environment and things fitting this planet's surface, not an orbital station.`;
 }
 
 /** The types of an environment (T310b, `tipi-ambiente`), as the Cartographer's schemas list them. */

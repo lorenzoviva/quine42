@@ -11,9 +11,8 @@ import { Kernel, realmOf } from '../src/kernel/kernel';
 import { bundledFiles } from '../src/kernel/bundle';
 import { memoryStore } from '../src/kernel/repo';
 import { MemoryChunks } from '../src/kernel/chunks';
-import { MockAiModels } from '../src/kernel/ai/mock';
-import type { TextCall } from '../src/kernel/ai/models';
-import type { PlanContext } from '../src/kernel/agents/cartography';
+import type { ChunkPlan } from '../src/kernel/agents/cartography';
+import { bootComposing } from './world';
 import { structureModel } from '../src/kernel/modeldirector';
 import { GARGANTUAN_LOT } from '../src/mj/classes';
 import type { FileMap, TerrainDef } from '../src/kernel/types';
@@ -144,21 +143,8 @@ describe('the geometry of a block of 3 × 3', () => {
   });
 });
 
-/** The Cartographer of the mock, who asks for a Gargantuan citadel at the places listed. */
-class Citadels extends MockAiModels {
-  constructor(private at: Set<string>) {
-    super();
-    this.corruptRate = 0;
-  }
-  async text(call: TextCall): Promise<string> {
-    const out = await super.text(call);
-    const d = call.data as PlanContext | undefined;
-    if (call.task !== 'chunk.plan' || !d || !this.at.has(`${d.cx},${d.cy}`)) return out;
-    const a = JSON.parse(out);
-    a.structures = [{ concept: 'il mulino' }, { concept: 'la cittadella', size: 'gargantuan' }];
-    return JSON.stringify(a);
-  }
-}
+/** A composed plan that asks for a mill and a Gargantuan citadel (T668: the seam the fake Cartographer was). */
+const citadel = (plan: ChunkPlan): ChunkPlan => ({ ...plan, structures: [{ concept: 'il mulino' }, { concept: 'la cittadella', size: 'gargantuan' }] });
 
 /** The seed with the citadel in the library as the author's fort is (500 × 500 voxels, its own box) at a density, and no sculpting. */
 function withCitadel(vpt: number): FileMap {
@@ -199,7 +185,7 @@ describe('the author\'s fort at 10 voxels a tile in the world', () => {
     const b = { x: 20, y: 24, side: 3, lot: 50 };
     const A = key(b.x, b.y);
     const chunks = new MemoryChunks();
-    const k = await Kernel.boot({ files: withCitadel(10), store: memoryStore(), ai: new Citadels(new Set([A])), chunks });
+    const k = await bootComposing({ files: withCitadel(10), store: memoryStore(), chunks }, new Set([A]), citadel);
     const id = structureModel('la cittadella', 'gargantuan');
     expect(k.forms.entryTiles(id)).toEqual([50, 50, 0.8]);
     expect(await k.planAhead(b.x, b.y)).toBe('nuovo');
@@ -255,7 +241,7 @@ describe('the author\'s fort at 10 voxels a tile in the world', () => {
     const state = JSON.parse(k.repo.head().files['world/state.json']!);
     expect(state.blocks).toEqual({ [A]: { anchor: A, side: 3, lot: 50 } });
     expect(state.rares.gargantuan).toEqual({ [realmOf(b.x, b.y)]: A });
-    const again = await Kernel.boot({ files: k.repo.head().files, store: memoryStore(), ai: new Citadels(new Set()), chunks });
+    const again = await bootComposing({ files: k.repo.head().files, store: memoryStore(), chunks }, new Set(), citadel);
     expect(again.blockOfPlace(b.x + 1, b.y + 2)).toEqual({ ...b, anchor: A });
     for (const [cx, cy] of [...blockPlaces(b)].reverse()) expect(await again.planAhead(cx, cy)).toBe('noto');
     for (const [cx, cy] of blockPlaces(b)) expect(again.chunks.get(key(cx, cy))!.tiles, key(cx, cy)).toBe(k.chunks.get(key(cx, cy))!.tiles);
@@ -264,7 +250,7 @@ describe('the author\'s fort at 10 voxels a tile in the world', () => {
     // Without the state, the plans know the block and its shape.
     const files = { ...k.repo.head().files };
     delete files['world/state.json'];
-    const bare = await Kernel.boot({ files, store: memoryStore(), ai: new Citadels(new Set()), chunks });
+    const bare = await bootComposing({ files, store: memoryStore(), chunks }, new Set(), citadel);
     expect(await bare.planAhead(b.x + 2, b.y + 1)).toBe('noto');
     expect(bare.blockOfPlace(b.x + 1, b.y + 1)).toEqual({ ...b, anchor: '' });
     expect(bare.chunks.get(key(b.x + 2, b.y + 1))!.tiles).toBe(k.chunks.get(key(b.x + 2, b.y + 1))!.tiles);
@@ -272,7 +258,7 @@ describe('the author\'s fort at 10 voxels a tile in the world', () => {
 
   it('the places of a block of 3 × 3 come and go together', async () => {
     const b = { x: 20, y: 24, side: 3, lot: 50 };
-    const k = await Kernel.boot({ files: withCitadel(10), store: memoryStore(), ai: new Citadels(new Set([key(b.x, b.y)])), chunks: new MemoryChunks() });
+    const k = await bootComposing({ files: withCitadel(10), store: memoryStore(), chunks: new MemoryChunks() }, new Set([key(b.x, b.y)]), citadel);
     expect(await k.planAhead(b.x, b.y)).toBe('nuovo');
     const want = new Set<string>();
     // The wanderer looks at one corner place: the block brings the other eight.
@@ -285,7 +271,7 @@ describe('the author\'s fort at 10 voxels a tile in the world', () => {
   it('the place that asks is never the middle one, all lot: its plan keeps ground of its own', async () => {
     // The middle place of the block 20,24-22,26. Four places planned first leave free only the block where it would be in the middle.
     const at = { x: 21, y: 25 };
-    const k = await Kernel.boot({ files: withCitadel(10), store: memoryStore(), ai: new Citadels(new Set([key(at.x, at.y)])), chunks: new MemoryChunks() });
+    const k = await bootComposing({ files: withCitadel(10), store: memoryStore(), chunks: new MemoryChunks() }, new Set([key(at.x, at.y)]), citadel);
     for (const [cx, cy] of [[at.x + 2, at.y], [at.x - 2, at.y], [at.x, at.y + 2], [at.x, at.y - 2]]) await k.planAhead(cx, cy);
     expect(await k.planAhead(at.x, at.y)).toBe('nuovo');
     expect(k.chunks.get(key(at.x, at.y))!.plan!.block).toBeUndefined();
@@ -295,7 +281,7 @@ describe('the author\'s fort at 10 voxels a tile in the world', () => {
 
   it('at 5 voxels a tile it is 100 tiles, larger than the largest block: no block, it goes down a size', async () => {
     const at = { x: 20, y: 24 };
-    const k = await Kernel.boot({ files: withCitadel(5), store: memoryStore(), ai: new Citadels(new Set([key(at.x, at.y)])), chunks: new MemoryChunks() });
+    const k = await bootComposing({ files: withCitadel(5), store: memoryStore(), chunks: new MemoryChunks() }, new Set([key(at.x, at.y)]), citadel);
     expect(await k.planAhead(at.x, at.y)).toBe('nuovo');
     const ch = k.chunks.get(key(at.x, at.y))!;
     expect(ch.plan!.block).toBeUndefined();
@@ -306,7 +292,7 @@ describe('the author\'s fort at 10 voxels a tile in the world', () => {
 
   it('at 20 voxels a tile the same entry is 25 tiles and takes the block of 2 × 2 of T370', async () => {
     const at = { x: 20, y: 24 };
-    const k = await Kernel.boot({ files: withCitadel(20), store: memoryStore(), ai: new Citadels(new Set([key(at.x, at.y)])), chunks: new MemoryChunks() });
+    const k = await bootComposing({ files: withCitadel(20), store: memoryStore(), chunks: new MemoryChunks() }, new Set([key(at.x, at.y)]), citadel);
     expect(await k.planAhead(at.x, at.y)).toBe('nuovo');
     expect(k.chunks.get(key(at.x, at.y))!.plan!.block).toEqual({ x: at.x, y: at.y });
     expect(k.blockOfPlace(at.x + 1, at.y + 1)).toEqual({ x: at.x, y: at.y, anchor: key(at.x, at.y) });

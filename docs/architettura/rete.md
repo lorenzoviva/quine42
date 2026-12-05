@@ -57,7 +57,7 @@ in tre punti: la collisione, la rete di ogni luogo quando il suo piano si stende
   `ChunkPlan.roughness` quando un luogo nuovo si pianifica nella regione (anche il riempitivo): i luoghi pianificati prima restano come sono.
 - **I piazzamenti** (`placementsOf`): dalle caselle raggiungibili del layout si tolgono quelle di `apart`; `where: 'enclave'` sceglie fra
   le caselle delle enclavi tenute (fuori dai lotti), altrimenti dovunque. Col rilievo di oggi `apart` è vuoto e ogni cosa sta dove stava.
-- **Il Cartografo** (`draftRelief`): dalla bozza del luogo da sola (i suoi livelli, il rialzo, il layout nudo) la rete con l'asprezza del
+- **Il Cartografo** (`draftRelief`; **fino a T668**: da ADR-0352 i luoghi li compone il kernel, che non mette niente in un'enclave, e `draftRelief`, `PlanContext.relief` e `reliefLine` non ci sono più; `where: enclave` resta per i piani di prima): dalla bozza del luogo da sola (i suoi livelli, il rialzo, il layout nudo) la rete con l'asprezza del
   master o del rilievo; se tiene enclavi, `PlanContext.relief` porta l'asprezza, quante, quanta parte e il mezzo più duro, la richiesta ha
   la riga (`reliefLine`) e lo schema `enclave` fra i posti; altrimenti la richiesta e lo schema sono quelli di prima. I modelli locali vi
   mettono un forziere.

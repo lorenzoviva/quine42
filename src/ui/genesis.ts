@@ -191,7 +191,7 @@ export class GenesisScreen {
           ? `Il Concilio (${this.k.config.ai.textModel}) scriverà bibbia, stile, terreni, ambienti, decine di oggetti e i primi abitanti (circa 60 chiamate di testo, economiche). Niente immagini: ogni cosa sarà un modello scritto in regole.`
           : local
             ? 'Senza Gemini: i modelli locali non leggono il tema e scrivono sempre lo stesso mondo, ma ogni passo della Genesi si compie e il tema resta scritto.'
-            : 'Manca GEMINI_API_KEY nel file .env, oppure il server non è quello di Vite. Puoi giocare offline: i luoghi saranno abbozzati e gli agenti risponderanno con un modello locale.',
+            : 'Manca GEMINI_API_KEY nel file .env, oppure il server non è quello di Vite. Puoi giocare offline: i luoghi li compone il kernel dalla libreria del mondo e gli agenti rispondono con un modello locale.',
       );
       const feed = el('div', { class: 'feed' });
       const status = el('div', { class: 'status' });

@@ -15,7 +15,7 @@ import { gates } from '../src/kernel/layout';
 import { STEP, type Network } from '../src/kernel/network';
 import { SOLO } from '../src/kernel/wandererIds';
 import { findRoute } from '../src/kernel/npc/route';
-import type { TextCall } from '../src/kernel/ai/models';
+import { composing } from './world';
 import { fakeLink, type ChunkView } from '../src/session/protocol';
 import { SessionServer } from '../src/session/server';
 import { SessionClient } from '../src/session/client';
@@ -35,8 +35,9 @@ const level = (k: Kernel, c: number, r: number) => Math.round(k.groundAt(c + 0.5
 const planned = (k: Kernel) => [...k.chunks.values()].filter((ch) => ch.stage === 'planned' && ch.plan);
 const walked = (k: Kernel, c: number, r: number) => k.palette[k.tileAt(c, r) ?? '']?.solid === false;
 
-async function boot(rise?: (c: number, r: number) => number, ai = new MockAiModels()) {
+async function boot(rise?: (c: number, r: number) => number, ai = new MockAiModels(), ready?: (k: Kernel) => void) {
   const k = await Kernel.boot({ files: bundledFiles, store: memoryStore(), ai });
+  ready?.(k);
   if (rise) k.syntheticRise(rise);
   await developAll(k);
   k.carpet()!.active = false;
@@ -204,19 +205,10 @@ describe('a plateau eight levels high (T474, the synthetic rise)', () => {
   }, 120_000);
 });
 
-/** The local models, with the plans they were asked kept. */
-class Recording extends MockAiModels {
-  plans: TextCall[] = [];
-  override async text(call: TextCall): Promise<string> {
-    if (call.task === 'chunk.plan') this.plans.push(call);
-    return super.text(call);
-  }
-}
-
 describe('a mesa a jump high: an enclave (T474)', () => {
-  it('kept where the place is mountainous, with what the Cartographer puts there; told in the request, with `enclave` in the schema', async () => {
-    const ai = new Recording();
-    const k = await boot(plateau(4), ai);
+  it('kept where the place is mountainous, with what a plan puts there (`where: enclave`, the plans of before T668)', async () => {
+    // A chest up there in every plan: a place the kernel composes puts nothing in an enclave (ADR-0352), a plan of before may.
+    const k = await boot(plateau(4), undefined, (w) => composing(w, undefined, (plan) => ({ ...plan, objects: [...plan.objects.slice(0, 7), { module: 'obj.chest', where: 'enclave' }] })));
     // The places whose network keeps the mesa: an enclave with its pass, the means a jump.
     const kept = planned(k).filter((ch) => ch.network!.enclaves.some((e) => e.kept));
     expect(kept.length).toBeGreaterThan(0);
@@ -230,15 +222,7 @@ describe('a mesa a jump high: an enclave (T474)', () => {
         expect(e.cells.every((i) => onPlateau(ch.cx * S + (i % S), ch.cy * S + Math.floor(i / S)))).toBe(true);
       }
     }
-    // The Cartographer heard of it: the relief in the request, the place `enclave` offered.
-    const told = ai.plans.filter((p) => (p.data as { relief?: unknown })?.relief);
-    expect(told.length).toBeGreaterThan(0);
-    expect(told[0].prompt).toMatch(/"where": enclave/);
-    expect(JSON.stringify(told[0].schema)).toContain('"enclave"');
-    // A place of today is told nothing: no relief, no `enclave` in its schema.
-    const plain = ai.plans.filter((p) => !(p.data as { relief?: unknown })?.relief);
-    for (const p of plain) expect(JSON.stringify(p.schema)).not.toContain('enclave');
-    // The chest the local Cartographer put up there (where the plan says `enclave`) stands on the mesa.
+    // The chest the plan put up there (where it says `enclave`) stands on the mesa.
     const withChest = kept.filter((ch) => ch.plan!.objects.some((o) => o.where === 'enclave'));
     expect(withChest.length).toBeGreaterThan(0);
     for (const ch of withChest) {

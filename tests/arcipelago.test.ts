@@ -3,6 +3,7 @@
 // Cartographer who names an island with the first place on it; `world.region_at` and `world.islands` for Lua, read only.
 
 import { describe, expect, it } from 'vitest';
+import { NAMES_FILE, writeNames } from '../src/kernel/names';
 import { bundledFiles } from '../src/kernel/bundle';
 import { Kernel } from '../src/kernel/kernel';
 import { MockAiModels } from '../src/kernel/ai/mock';
@@ -203,7 +204,9 @@ describe('an archipelago in the kernel (T441)', () => {
 
   it('the draft has the kernel’s islands; the open sea is planned by the kernel without a call; an island is named once', async () => {
     const models = new Recording();
-    const k = await Kernel.boot({ files: archipelagoFiles(), store: memoryStore(), ai: models });
+    // The islands take their names from the reserve (T662, T668: no Cartographer names one with its first place any more).
+    const names = writeNames([{ name: 'Isola del Granchio', kind: 'island', description: 'Spiagge chiare e una macchia fitta nel mezzo.' }, { name: 'Isola delle Palme', kind: 'island' }]);
+    const k = await Kernel.boot({ files: archipelagoFiles({ [NAMES_FILE]: names }), store: memoryStore(), ai: models });
     expect(k.nature().geography).toBe('archipelago');
     // The start is land; between the cells the open sea.
     expect(k.placeDraft(0, 0).join('')).not.toMatch(/o/);
@@ -216,12 +219,13 @@ describe('an archipelago in the kernel (T441)', () => {
     expect(sea.place?.name).toBe(OPEN_SEA.it.name);
     expect(sea.tiles).toBe('o'.repeat(S * S));
     expect(models.plans).not.toContain('5,5');
-    // The first place on an island: the Cartographer plans it and names the island.
+    // The first place on an island: the kernel composes it, without a call, and names the island from the reserve.
     const island = islandOf(k.config.seed, 1, 0);
     const at = [Math.floor(island.x / S), Math.floor(island.y / S)];
     const key = `${at[0]},${at[1]}`;
     expect(await k.planAhead(at[0], at[1])).toBe('nuovo');
-    expect(models.plans).toContain(key);
+    expect(models.plans).toEqual([]);
+    expect(k.chunks.get(key)!.stage).toBe('planned');
     const named = islandRegion(readAtlas(k.files), '1,0');
     expect(named).toBeTruthy();
     expect(named!.name).toMatch(/Isola/);

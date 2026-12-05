@@ -23,19 +23,25 @@ class Kept extends MemoryChunks {
 }
 
 describe('la pulizia dei modelli locali (T454)', () => {
-  it('riconosce ogni luogo e ogni individuo che i modelli locali scrivono oggi', async () => {
+  it('riconosce i luoghi che i modelli locali scrivevano e gli individui che scrivono oggi; un luogo composto dal kernel non è loro', async () => {
     const chunks = new Kept();
     const k = await Kernel.boot({ files: bundledFiles, store: memoryStore(), ai: new MockAiModels(), chunks });
     await develop(k);
-    const places: Array<[number, number]> = [];
-    for (let x = -3; x <= 3; x++) for (let y = -3; y <= 3; y++) places.push([x, y]);
-    for (const [x, y] of places) await k.planAhead(x, y);
-    let born = 0;
-    for (const [x, y] of places) born += await k.peopleOf(x, y);
-    expect(chunks.plans.length).toBeGreaterThan(20);
-    for (const r of chunks.plans) expect(isLocalPlan(r.plan as never), JSON.stringify(r.plan?.place)).toBe(true);
+    // Since T668 (ADR-0352) the local models plan no place: the kernel composes it with the texts of the world, and the cleaning leaves it.
+    for (let x = -2; x <= 2; x++) for (let y = -2; y <= 2; y++) await k.planAhead(x, y);
+    expect(chunks.plans.length).toBeGreaterThan(10);
+    for (const r of chunks.plans) expect(isLocalPlan(r.plan as never), JSON.stringify(r.plan?.place)).toBe(false);
+    // The places they wrote in the universes of before are still known: a noun of a biome and a suffix, or one of their lines.
+    expect(isLocalPlan({ place: { name: 'Prato di Valmora', description: 'un prato' } } as never)).toBe(true);
+    expect(isLocalPlan({ place: { name: 'Bosco dei Sussurri', description: '' } } as never)).toBe(true);
+    expect(isLocalPlan({ place: { name: 'Qualunque', description: 'Gli alberi crescono in file troppo ordinate.' } } as never)).toBe(true);
+    // The individuals they write today, behind a character one comes near.
+    const pc = k.wandererCarpet();
+    for (const [n, dx] of [['a', 2], ['b', 3], ['c', 4]] as const) {
+      const id = k.spawnModuleEntity(k.modules.get('npc.villager')!, pc.x + dx, pc.y, undefined, `prova#${n}`);
+      expect(await k.ensureIdentity(id)).toBeDefined();
+    }
     const people = readPeople(k.files).people;
-    expect(born).toBeGreaterThan(0);
     expect(people.length).toBeGreaterThan(0);
     for (const p of people) expect(isLocalPerson(p as never), p.name).toBe(true);
   }, 60_000);
