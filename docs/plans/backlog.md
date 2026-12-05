@@ -8589,7 +8589,7 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Dipende da: —
 - Esito: introdotto `limiti.conto.claude: 1` (`accountCeilingOf` in `pipeline.mjs`) che conta insieme `claude`, `fable`, `sonnet` e `haiku` in `fitsOn`, `launchCheck` e `launchQuestion` (priorità 0 lo scavalca come la finestra; orchestratore e generatore restano fuori, ADR-0285; `limiti.provider.claude` resta il tetto della CLI), esposto in `stato`/`PIANO.md` e `web.mjs`, documentato in `ADR-0356`, `docs/pipeline/README.md` e `AGENTS.md`; typecheck e intera suite vitest v4 (420 file, 5231 test) verdi nei turni; commit `b01b2fe4` su `task/T692`.
 
-### T693 · `PIANO.md` esce da git: il piano generato sta in `.pipeline/` come gli altri file di stato — `da fare`
+### T693 · `PIANO.md` esce da git: il piano generato sta in `.pipeline/` come gli altri file di stato — `fatto` (`42d35f86`)
 - Pipeline: neon · sforzo medium · stima 2% · approvato · priorità 21
 - Step: —
 - Contesto: l'autore (5/12) trova di continuo modifiche «non sue» a `docs/pipeline/PIANO.md`. Il file lo riscrive `writePlan` (`tools/pipeline/pipeline.mjs`) a ogni giro di `esegui` e a ogni `stato`, anche da un worktree di task, ma è tracciato da git: resta sempre modificato nel base (l'ultimo commit che lo registra è del 26/11) e gli agenti devono ripristinarlo prima di committare. L'autore ha scelto di toglierlo da git e spostarlo fra lo stato della pipeline.
@@ -8598,6 +8598,7 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Browser: no.
 - Quando è fatto: `git status` nel base non mostra più il piano dopo un giro di `esegui`; commit su `task/T693`.
 - Dipende da: —
+- Esito: spostato il percorso predefinito del piano in `.pipeline/PIANO.md` (`PLAN`, `pathsOf().plan` e messaggio di `stato` in `tools/pipeline/pipeline.mjs`, rimandi e toast in `tools/pipeline/web.mjs`, `PIPELINE_STATE` invariato), rimosso `docs/pipeline/PIANO.md` da git e disco, aggiornati `docs/pipeline/README.md`, `docs/pipeline/pianifica.md` e `tests/pipeline.test.ts` (con test su `pathsOf`, `writePlan`, CLI `stato` e pagina web); `turno typecheck` e `turno test` verdi (420 file, 5229 test passati, 1 skippato), committato su `task/T693` (`42d35f86`); nulla manca, nessuna verifica browser richiesta.
 
 ### T694 · Integrare T693 — `fatto` (`6a85cdd4`)
 - Pipeline: hydrogen · sforzo high · stima 1% · approvato · priorità 20
