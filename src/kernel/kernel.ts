@@ -2983,6 +2983,8 @@ export class Kernel {
     const atlas = this.atlasNow();
     const found = ch.cx === 0 && ch.cy === 0 ? undefined : regionAt(atlas, ch.cx, ch.cy);
     const region = found && found.environment === plan.layout && !found.master ? found : undefined;
+    // The commons of the reserve belong to the home world (band 0): on a planet, only a region declared on it takes names from the reserve (T672).
+    if (!region && this.bandOf(ch.cx) > 0) return plan;
     const roles = (plan.structures ?? []).map((st) => this.reusable().find((r) => r.concept === st.concept)?.role).filter((r): r is NonNullable<typeof r> => !!r);
     const complex = (plan.structures ?? []).some((st) => st.complex !== undefined);
     const first = plan.structures?.[0];
@@ -3063,6 +3065,8 @@ export class Kernel {
     if (!settles(this.content.layouts[plan.layout]) && !roles.some((r) => Kernel.PEOPLED_ROLES.has(r))) return plan;
     const found = ch.cx === 0 && ch.cy === 0 ? undefined : regionAt(this.atlasNow(), ch.cx, ch.cy);
     const region = found && found.environment === plan.layout && !found.master && found.island === undefined ? found : undefined;
+    // The commons of the reserve belong to the home world (band 0): on a planet, only a region declared on it settles nuclei (T672).
+    if (!region && this.bandOf(ch.cx) > 0) return plan;
     const index = drawNucleus(people.reserve, { ...(region ? { region: region.id } : {}), fits: [plan.layout, ...roles], seed: this.config.seed, cx: ch.cx, cy: ch.cy, world: this.worldTitle(), kinds: this.inhabitantKinds(), taken: people.people.map((p) => p.name) });
     if (index === undefined) return plan;
     const nucleus = people.reserve[index];
@@ -3180,8 +3184,8 @@ export class Kernel {
       fragments: this.manyPlayers() ? this.fragments.filter((f) => !carpetLine(f.line) && !lex(f.line).some((t) => BINDINGS.has(t))) : this.fragments,
       laid: (layout) => this.laidFor(ch, layout),
       ...this.placeWeights(ch, region),
-      // Outside the regions a settlement needs people of the reserve (T664): without, countryside.
-      ...(region ? {} : { peopled: reserveHas(readPeople(this.files).reserve, undefined, this.worldTitle(), this.inhabitantKinds()) }),
+      // Outside the regions of the home world (band 0) a settlement needs people of the commons' reserve (T664, T672): without, countryside.
+      ...(region || this.bandOf(ch.cx) > 0 ? {} : { peopled: reserveHas(readPeople(this.files).reserve, undefined, this.worldTitle(), this.inhabitantKinds()) }),
     });
     if (!raw) return undefined;
     const verdict = this.validator.validatePlan(raw, new Set(environments.map((l) => l.id)), placeable, rides);
@@ -3211,7 +3215,8 @@ export class Kernel {
       const own = region.distribution ? d.byId.get(region.distribution) : undefined;
       return own ? { weights: own.weights } : {};
     }
-    if (!d.commons) return {};
+    // The commons belong to the home world (band 0): on a planet, only a region declared on it brings its own distribution (T672).
+    if (!d.commons || this.bandOf(ch.cx) > 0) return {};
     const ward = wardOf(this.config.seed, ch.cx, ch.cy);
     const key = `${ward.i},${ward.j}`;
     let wardBiome = this.wardBiomes.get(key);

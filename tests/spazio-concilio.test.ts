@@ -20,8 +20,13 @@ import { EFFECTS_GUIDE } from '../src/kernel/agents/effects';
 import { DEFAULT_NATURE, isVoid, terrainPhysics, VOID_CODE, voidTerrain } from '../src/kernel/nature';
 import { dockOf, islandOf } from '../src/kernel/islands';
 import { planetPlace } from '../src/kernel/planets';
+import { readAtlas, writeAtlas } from '../src/kernel/atlas';
+import { MemoryChunks } from '../src/kernel/chunks';
+import { DISTRIBUTIONS_MODULE } from '../src/kernel/distributions';
+import { NAMES_FILE, readNames, writeNames, type NameEntry } from '../src/kernel/names';
+import { defaultRoutine, readPeople, type Nucleus } from '../src/kernel/npc/model';
 import { vehicleFor, vehicleMediumIn, worldMedia } from '../src/kernel/vehicleclaim';
-import type { TerrainDef } from '../src/kernel/types';
+import type { FileMap, TerrainDef } from '../src/kernel/types';
 
 const S = 18;
 const spaceTheme = WORLD_THEMES.find((t) => t.id === 'space')!;
@@ -142,15 +147,16 @@ describe('offline Genesis of Space (T450)', () => {
     expect(startPlace.place?.name).not.toMatch(/Valmora/i);
     expect(startPlace.plan?.layout).toBe('stazione');
 
-    // A planet place (band 1, Aldora): composed by the kernel with an environment and a name of this world (T668: no Cartographer is told of
-    // the planet any more; the name is the reserve's, or the environment's).
+    // A planet place (band 1, Aldora): composed by the kernel with an environment of this world, never a name of the home world's commons (T672).
     const pCx = planetPlace(1, S);
     await k.planAhead(pCx, 0);
     const planetChunk = k.chunks.get(`${pCx},0`)!;
     expect(planetChunk.stage).toBe('planned');
-    expect(planetChunk.place?.name).toBeTruthy();
+    expect(planetChunk.place?.name).toBe(k.content.layouts[planetChunk.plan!.layout].name);
+    expect(planetChunk.plan?.unnamed).toBe(true);
     expect(planetChunk.place?.name).not.toMatch(/Valmora/i);
     expect(Object.keys(k.content.layouts)).toContain(planetChunk.plan?.layout);
+    expect(readNames(k.files).some((e) => e.at === `${pCx},0`)).toBe(false);
     // No place is a call (T668, ADR-0352): the kernel composes them from the library the Genesis wrote.
     expect(models.calls.some((c) => c.task === 'chunk.plan')).toBe(false);
 
@@ -242,4 +248,124 @@ describe('T437 physics primitives usable outside preset themes (T450)', () => {
     expect(vehicleMediumIn('Cargo spaceship', [], worldMedia('void'))).toBe('void');
     expect(vehicleMediumIn('Astronave da carico', [], worldMedia('continent'))).toBeUndefined();
   });
+});
+
+describe('le terre comuni restano nel mondo di casa, mai sui pianeti (T672)', () => {
+  const WORLD_TITLE = JSON.parse(bundledFiles['world/bible.json']).title as string;
+  const pCx = planetPlace(1, S);
+
+  const nucleus = (a: string, b: string, region?: string): Nucleus => ({
+    world: WORLD_TITLE,
+    ...(region ? { region } : {}),
+    members: [
+      { name: a, kind: 'npc.villager', gender: 'female', job: 'colona', family: [{ name: b, bond: 'sorella', kind: 'sibling' }], routine: defaultRoutine('colona') },
+      { name: b, kind: 'npc.villager', gender: 'male', job: 'tecnico', family: [{ name: a, bond: 'fratello', kind: 'sibling' }], routine: defaultRoutine('tecnico') },
+    ],
+  });
+
+  function planetWorld(opts: { commonsDist?: boolean; planetRegion?: boolean } = {}): FileMap {
+    const cfg = JSON.parse(bundledFiles['universe.json']);
+    const files: FileMap = {
+      ...bundledFiles,
+      'universe.json': JSON.stringify({
+        ...cfg,
+        seed: 11,
+        nature: { ...DEFAULT_NATURE, geography: 'void', sky: 'stars', planets: [{ name: 'Aldora', gravity: 0.7, sky: 'earth', day: 600 }] },
+        ai: { ...cfg.ai, coefficients: { chunks: 0 } },
+      }, null, 2) + '\n',
+    };
+    const names: NameEntry[] = [
+      { name: 'Poggio delle Terre Comuni', kind: 'place' },
+      { name: 'Casale delle Terre Comuni', kind: 'place', fits: 'village' },
+      { name: 'Bosco delle Terre Comuni', kind: 'place', fits: 'woods' },
+      { name: 'Campi delle Terre Comuni', kind: 'place', fits: 'fields' },
+      { name: 'Osteria delle Terre Comuni', kind: 'shop', fits: 'shop' },
+      { name: 'Lago delle Terre Comuni', kind: 'water' },
+      ...(opts.planetRegion ? [{ name: 'Avamposto di Aldora', kind: 'place' as const, region: 'aldora-valle', description: 'Case basse sotto il cielo di Aldora.' }] : []),
+    ];
+    files[NAMES_FILE] = writeNames(names);
+    const people = readPeople(files);
+    files['world/people.json'] = JSON.stringify({
+      ...people,
+      reserve: [
+        nucleus('Margherita', 'Giacomo'),
+        ...(opts.planetRegion ? [nucleus('Selene', 'Cassio', 'aldora-valle')] : []),
+      ],
+    }, null, 2) + '\n';
+    const atlas = readAtlas(files);
+    if (opts.planetRegion) {
+      atlas.regions.push({ id: 'aldora-valle', name: 'Valle di Aldora', description: 'Colonia di fondovalle.', environment: 'village', center: [pCx + 2, 0], radius: 1, distribution: 'colonia-dist' });
+      files['world/atlas.json'] = writeAtlas(atlas);
+    }
+    const distributions = opts.planetRegion ? [{ id: 'colonia-dist', name: 'Colonia', structures: { none: 100 }, things: { other: 1 } }] : [];
+    if (opts.commonsDist || distributions.length) {
+      files[`modules/${DISTRIBUTIONS_MODULE}/manifest.json`] = JSON.stringify({
+        id: DISTRIBUTIONS_MODULE,
+        name: 'Distribuzioni',
+        kind: 'data',
+        ...(distributions.length ? { distributions } : {}),
+        ...(opts.commonsDist ? { commons: { environments: { woods: 100 }, structures: { none: 100 }, things: { other: 1 } } } : {}),
+      });
+    }
+    return files;
+  }
+
+  it('un luogo su un pianeta fuori dalle sue regioni non prende nomi, pesi né nuclei dalle terre comuni (nemmeno al ricaricamento); sul mondo di casa sì', async () => {
+    const chunks = new MemoryChunks();
+    const withCommons = planetWorld({ commonsDist: true });
+    const withoutCommons = planetWorld({ commonsDist: false });
+    const k = await Kernel.boot({ files: withCommons, store: memoryStore(), ai: new MockAiModels(), chunks });
+    const bare = await Kernel.boot({ files: withoutCommons, store: memoryStore(), ai: new MockAiModels() });
+
+    const commonsNames = new Set(readNames(withCommons).filter((e) => !e.region).map((e) => e.name));
+    for (const [cx, cy] of [[pCx, 0], [pCx + 1, 0], [pCx, 1], [pCx + 2, 1], [pCx + 3, 2]]) {
+      // Same plan with or without `commons` in `world.distributions`: home-world commons weights/wards never apply on a planet.
+      expect(await k.composeAt(cx, cy)).toEqual(await bare.composeAt(cx, cy));
+      await k.planAhead(cx, cy);
+      const plan = k.chunks.get(`${cx},${cy}`)!.plan!;
+      expect(plan.unnamed, `${cx},${cy}`).toBe(true);
+      expect(plan.place.name, `${cx},${cy}`).toBe(k.content.layouts[plan.layout].name);
+      expect(commonsNames.has(plan.place.name), `${cx},${cy}: ${plan.place.name}`).toBe(false);
+      expect(plan.place.water, `${cx},${cy}`).toBeUndefined();
+      expect(plan.objects.some((o) => o.sign && commonsNames.has(o.sign)), `${cx},${cy}`).toBe(false);
+      expect(plan.objects.some((o) => o.individual === 'Margherita' || o.individual === 'Giacomo'), `${cx},${cy}`).toBe(false);
+    }
+    // Commons reserve (names and people) is completely untouched by the planet places.
+    expect(readNames(k.files).every((e) => !e.at)).toBe(true);
+    expect(readPeople(k.files).reserve?.some((n) => n.region === undefined)).toBe(true);
+
+    // Reloading the saved unnamed planet place (`nameLate`) still does not pull a commons name.
+    const reloaded = await Kernel.boot({ files: withCommons, store: memoryStore(), ai: new MockAiModels(), chunks });
+    await reloaded.planAhead(pCx, 0);
+    const after = reloaded.chunks.get(`${pCx},0`)!.plan!;
+    expect(after.unnamed).toBe(true);
+    expect(commonsNames.has(after.place.name)).toBe(false);
+    expect(readNames(reloaded.files).every((e) => !e.at)).toBe(true);
+
+    // Meanwhile, on band 0 (the home world), the commons names still work as before.
+    await reloaded.planAhead(0, 0);
+    const home = reloaded.chunks.get('0,0')!.plan!;
+    expect(home.unnamed).toBeUndefined();
+    expect(commonsNames.has(home.place.name)).toBe(true);
+  }, 120_000);
+
+  it('una regione dichiarata su un pianeta usa i propri nomi, la propria distribuzione e i propri nuclei, mai le terre comuni', async () => {
+    const files = planetWorld({ commonsDist: true, planetRegion: true });
+    const k = await Kernel.boot({ files, store: memoryStore(), ai: new MockAiModels() });
+    const commonsNames = new Set(readNames(files).filter((e) => !e.region).map((e) => e.name));
+
+    await k.planAhead(pCx + 2, 0);
+    const plan = k.chunks.get(`${pCx + 2},0`)!.plan!;
+    expect(plan.layout).toBe('village');
+    expect(plan.unnamed).toBeUndefined();
+    expect(plan.place.name).toBe('Avamposto di Aldora');
+    expect(commonsNames.has(plan.place.name)).toBe(false);
+    // Its own distribution (`structures: { none: 100 }`) leaves no library structure.
+    expect(plan.structures ?? []).toEqual([]);
+    // Its own nucleus (`aldora-valle`) is settled, while the home-world commons nucleus stays untouched.
+    expect(plan.objects.map((o) => o.individual).filter(Boolean)).toEqual(['Selene', 'Cassio']);
+    expect(readPeople(k.files).reserve?.some((n) => n.region === undefined && n.members.some((m) => m.name === 'Margherita'))).toBe(true);
+    expect(readNames(k.files).filter((e) => !e.region).every((e) => !e.at)).toBe(true);
+    expect(readNames(k.files).find((e) => e.name === 'Avamposto di Aldora')?.at).toBe(`${pCx + 2},0`);
+  }, 120_000);
 });
