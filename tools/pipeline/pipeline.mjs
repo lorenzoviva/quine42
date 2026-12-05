@@ -142,6 +142,9 @@ export function sessionCost(provider, estimate, config = CONFIG) {
 /** The account whose credits a provider spends: Fable, Sonnet and Haiku spend also those of Claude, so they must leave them to the orchestrator. */
 export const accountOf = (provider, config = CONFIG) => config.providers?.[provider]?.stessoContoDi ?? provider;
 
+/** The ceiling of concurrent tasks for a provider's account (`limiti.conto`, shared 5-hour session), or undefined. */
+export const accountCeilingOf = (provider, config = CONFIG) => config.limiti?.conto?.[accountOf(provider, config)];
+
 export const EFFORTS = ['low', 'medium', 'high', 'extra', 'xhigh', 'max'];
 
 export function normalizeEffort(value) {
@@ -189,9 +192,10 @@ export function capOf({ left, session, provider, orchestrator: orch, slot = 1, t
 }
 
 /**
- * Whether a provider can take one more task now: under its slots and ceiling, its CLI under its own (`limiti.provider`);
- * a new task also needs its scaled estimate to fit the week and its cost to fit the 5-hour window. A resumed run only needs
- * the provider not to be stopped.
+ * Whether a provider can take one more task now: under its slots and ceiling, its CLI under its own (`limiti.provider`),
+ * and its account under its 5-hour session ceiling (`limiti.conto`, overridden by priority 0); a new task also needs its
+ * scaled estimate to fit the week and its cost to fit the 5-hour window. A resumed run only needs the provider not to be
+ * stopped (and its slot, CLI and account ceilings).
  */
 export function fitsOn(prov, t, { budget, live = [], orch, resuming = false, config = CONFIG, nowMs = Date.now() }) {
   const b = budget[prov];
@@ -203,7 +207,9 @@ export function fitsOn(prov, t, { budget, live = [], orch, resuming = false, con
   const cap = capOf({ left, session: b.sessione, provider: prov, orchestrator: orch, slot: b.slot, tetto: b.tetto ?? ceilingOf(prov, config), threshold: config.sogliaUnSolo, urgent: t.priority === 0, resuming, config });
   const cmd = config.providers[prov].cmd;
   const cli = live.filter((r) => config.providers[r.provider]?.cmd === cmd).length;
+  const accountLimit = accountCeilingOf(prov, config) ?? Infinity;
   if (mine.length >= cap || cli >= (config.limiti?.provider?.[cmd] ?? Infinity)) return false;
+  if (t.priority !== 0 && account.length >= accountLimit) return false;
   return resuming || (scaledEstimate(prov, t.estimate, config) <= left - config.riserva && windowAdmits(prov, t, { b, live, config, nowMs }));
 }
 
@@ -713,14 +719,18 @@ export function plan(tasks, runs, budget, only) {
   return queues;
 }
 
-const describe = (b) => `settimana ${b.residuo} %, 5 ore ${b.sessione ?? '?'} %${b.fermoFino ? `, fermo fino a ${b.fermoFino}` : ''}${isSuspended(b) ? (typeof b.sospeso === 'string' && !isNaN(Date.parse(b.sospeso)) ? `, sospeso fino a ${b.sospeso}` : (b.sospeso?.fino ? `, sospeso fino a ${b.sospeso.fino}` : ', sospeso')) : ''}` +
-  `; tetto ${b.tetto ?? '?'}, slot ${b.slot ?? '?'}${b.domanda !== undefined ? ` (task in programma ${b.domanda})` : ''}, esaurimento previsto ${b.previsione ?? 'mai a questo ritmo'}, reset ${b.resetSettimana ?? '?'}`;
+const describe = (b, prov, config = CONFIG) => {
+  const accLimit = prov ? accountCeilingOf(prov, config) : undefined;
+  const acc = accLimit !== undefined ? ` (conto ${accountOf(prov, config)}: ${accLimit})` : '';
+  return `settimana ${b.residuo} %, 5 ore ${b.sessione ?? '?'} %${b.fermoFino ? `, fermo fino a ${b.fermoFino}` : ''}${isSuspended(b) ? (typeof b.sospeso === 'string' && !isNaN(Date.parse(b.sospeso)) ? `, sospeso fino a ${b.sospeso}` : (b.sospeso?.fino ? `, sospeso fino a ${b.sospeso.fino}` : ', sospeso')) : ''}` +
+    `; tetto ${b.tetto ?? '?'}${acc}, slot ${b.slot ?? '?'}${b.domanda !== undefined ? ` (task in programma ${b.domanda})` : ''}, esaurimento previsto ${b.previsione ?? 'mai a questo ritmo'}, reset ${b.resetSettimana ?? '?'}`;
+};
 
 export function writePlan(queues, budget, opts) {
   const p = pathsOf(opts);
   const line = (t) => `- **${t.id}** ${t.title}${t.provider ? ` — ${t.provider} (${modelOf(t.provider, p.config)})${t.sforzo ? `, sforzo ${t.sforzo}` : ''}, ${t.estimate ?? '?'} %` : ''}${t.missing ? ` (aspetta ${t.missing.join(', ')})` : ''}`;
   const section = (title, list) => `## ${title} (${list.length})\n\n${list.map(line).join('\n') || '_nessuno_'}\n`;
-  const budgets = Object.entries(budget).map(([prov, b]) => `- **${prov}** (${modelOf(prov, p.config)}): ${describe(b)}${b.letto ? ` (letto da /usage il ${b.letto})` : ' (impostato a mano)'}` +
+  const budgets = Object.entries(budget).map(([prov, b]) => `- **${prov}** (${modelOf(prov, p.config)}): ${describe(b, prov, p.config)}${b.letto ? ` (letto da /usage il ${b.letto})` : ' (impostato a mano)'}` +
     (b.contatori ?? []).map((c) => `\n  - ${c.nome}, ${c.finestra}: ${c.residuo} % residuo, reset ${c.reset}`).join('')).join('\n');
   const text = `# Il piano della pipeline\n\n> Generato da \`node tools/pipeline/pipeline.mjs stato\` il ${now()}: non modificarlo a mano,\n> la fonte è \`docs/plans/backlog.md\` (righe \`- Pipeline:\`).\n\n## Budget\n\nOrchestratore: **${orchestrator(opts)}** (sotto il ${p.config.sogliaUnSolo} % nessun task su di lui; si cambia con \`orchestratore <provider>\`).\n\nModalità dei lanci: **${describeMode(modeOf(opts))}** (\`modalita manuale|automatica\`, T641).\n\n${budgets}\n\n` +
     [['In corso', queues.inCorso], ['Finiti, da guardare e integrare (`integra Txx`)', queues.daIntegrare], ['Pronti, in ordine di priorità', queues.pronti], ['Da approvare (provider e stima proposti)', queues.daApprovare],
@@ -1644,6 +1654,7 @@ export function launchCheck(t, { queues, runs = {}, budget = {}, live = [], orch
   // The controls `fitsOn` makes, one by one, with what they measure.
   if (b.fermoFino && Date.parse(b.fermoFino) > nowMs) posto.push(`${prov} è fermo fino a ${minute(b.fermoFino)} (limite raggiunto)`);
   const account = live.filter((r) => accountOf(r.provider, config) === accountOf(prov, config));
+  const accLimit = accountCeilingOf(prov, config) ?? Infinity;
   const left = b.residuo - account.reduce((sum, r) => sum + scaledEstimate(r.provider, r.stima, config), 0);
   const weeklyOnly = conf.finestra5h === false;
   const sess = weeklyOnly ? left : (b.sessione ?? left);
@@ -1653,6 +1664,8 @@ export function launchCheck(t, { queues, runs = {}, budget = {}, live = [], orch
     const slots = Math.min(tetto, (b.slot ?? 1) + (t.priority === 0 ? 1 : 0));
     if (mine >= slots && mine < tetto) posto.push(`slot pieni (${mine} di ${slots}, tetto ${tetto})`);
   }
+  if (t.priority !== 0 && account.length >= accLimit && mine < tetto && cli < cliLimit)
+    posto.push(`conto ${accountOf(prov, config)} pieno (${account.length} di ${accLimit})`);
   const scaled = scaledEstimate(prov, t.estimate, config);
   const weekLeft = left - (config.riserva ?? 0);
   const settimana = { stima: round1(scaled), avanzo: round1(weekLeft), reset: weeklyResetOf(b, conf, nowMs) };
@@ -1706,16 +1719,17 @@ export function launchQuestion({ queues, runs = {}, budget = {}, live = [], orch
   const open = providers.filter((prov) => ready.some((t) => t.provider === prov && placed(t)));
   if (!open.length) return undefined;
   const auto = automaticPicks(ready, { budget, live, orch, max, lastLaunch, config, nowMs }).map((t) => t.id);
-  // The free places of a provider for a task of ordinary priority: what is left under its slots, its CLI and the pipeline.
+  // The free places of a provider for a task of ordinary priority: what is left under its slots, its CLI, its account and the pipeline.
   const places = (prov) => {
     const b = budget[prov];
     const conf = config.providers[prov];
     const mine = live.filter((r) => r.provider === prov).length;
     const cli = live.filter((r) => config.providers[r.provider]?.cmd === conf.cmd).length;
     const account = live.filter((r) => accountOf(r.provider, config) === accountOf(prov, config));
+    const accLimit = accountCeilingOf(prov, config) ?? Infinity;
     const left = b.residuo - account.reduce((sum, r) => sum + scaledEstimate(r.provider, r.stima, config), 0);
     const cap = capOf({ left, session: b.sessione, provider: prov, orchestrator: orch, slot: b.slot, tetto: b.tetto ?? ceilingOf(prov, config), threshold: config.sogliaUnSolo, config });
-    return Math.max(0, Math.min(cap - mine, (config.limiti?.provider?.[conf.cmd] ?? Infinity) - cli, max - live.length));
+    return Math.max(0, Math.min(cap - mine, (config.limiti?.provider?.[conf.cmd] ?? Infinity) - cli, accLimit - account.length, max - live.length));
   };
   const resets = [];
   const lines = [];
@@ -1829,7 +1843,7 @@ function status() {
   for (const [k, l] of Object.entries(queues)) console.log(`${k}: ${l.map((t) => t.id).join(' ') || '—'}`);
   console.log(`modalità dei lanci: ${describeMode(modeOf())}`);
   for (const [p, b] of Object.entries(budget))
-    console.log(`${p} (${modelOf(p)}): ${describe(b)}${(b.contatori ?? []).map((c) => `\n  ${c.nome} (${c.finestra}): ${c.residuo} %, reset ${c.reset}`).join('')}`);
+    console.log(`${p} (${modelOf(p)}): ${describe(b, p, CONFIG)}${(b.contatori ?? []).map((c) => `\n  ${c.nome} (${c.finestra}): ${c.residuo} %, reset ${c.reset}`).join('')}`);
   const others = new Map();
   for (const b of Object.values(budget)) for (const c of b.tutti ?? []) others.set(`${c.nome} (${c.finestra})`, c);
   for (const b of Object.values(budget)) for (const c of b.contatori ?? []) others.delete(`${c.nome} (${c.finestra})`);

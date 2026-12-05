@@ -8578,7 +8578,7 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Quando è fatto: la copia temporanea non resta mai nel base né in git; commit su `task/T691`.
 - Dipende da: —
 - Esito: `replaceDir` in `tools/pipeline/grafo.mjs` riprova le rinomine su `EPERM`/`EBUSY`/`EACCES`, sposta il vecchio grafo in `.vecchio` e lo ripristina in caso di errore, rimuove sempre la copia temporanea `.nuovo` e riporta il motivo (loggato in `tools/pipeline/pipeline.mjs`); `.gitignore` esclude `graphify-out.*.nuovo/` e `graphify-out.*.vecchio/`; aggiunti i test in `tests/pipeline.test.ts`; `typecheck` e suite della pipeline (e tutta la suite, con `tests/complex.test.ts` rilanciato a parte per OOM del worker nella corsa completa) verdi.
-### T692 · La famiglia Claude ha un posto solo: claude, fable, sonnet e haiku si contano insieme per la sessione delle 5 ore — `da fare`
+### T692 · La famiglia Claude ha un posto solo: claude, fable, sonnet e haiku si contano insieme per la sessione delle 5 ore — `fatto` (`b01b2fe4`)
 - Pipeline: neon · sforzo high · stima 2% · approvato · priorità 20
 - Step: —
 - Contesto: l'autore (5/12, dopo la regola «Un solo Claude» data a mano all'orchestratore) dice che i modelli di Claude condividono la stessa sessione delle 5 ore e competono per lo stesso limite: due lanciati insieme la esauriscono. Oggi la pipeline li lascia partire insieme: `limiti.provider.claude` è 3 e `limiti.modello` dà 3 a `claude` e 1 a `fable`, `sonnet`, `haiku` (tutti sulla CLI `claude`); `fable` ha `stessoContoDi: claude` e `windowAdmits` somma il costo stimato dei task vivi dello stesso conto, ma la stima dei task a sforzo `max` è molto sotto il vero, così `T675` (claude) e `T680` (fable) sono partiti insieme.
@@ -8587,6 +8587,7 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Browser: no.
 - Quando è fatto: con un task della famiglia Claude in corso la pipeline non ne lancia un altro, né in automatico né proponendolo; commit su `task/T692`.
 - Dipende da: —
+- Esito: introdotto `limiti.conto.claude: 1` (`accountCeilingOf` in `pipeline.mjs`) che conta insieme `claude`, `fable`, `sonnet` e `haiku` in `fitsOn`, `launchCheck` e `launchQuestion` (priorità 0 lo scavalca come la finestra; orchestratore e generatore restano fuori, ADR-0285; `limiti.provider.claude` resta il tetto della CLI), esposto in `stato`/`PIANO.md` e `web.mjs`, documentato in `ADR-0356`, `docs/pipeline/README.md` e `AGENTS.md`; typecheck e intera suite vitest v4 (420 file, 5231 test) verdi nei turni; commit `b01b2fe4` su `task/T692`.
 
 ### T693 · `PIANO.md` esce da git: il piano generato sta in `.pipeline/` come gli altri file di stato — `da fare`
 - Pipeline: neon · sforzo medium · stima 2% · approvato · priorità 21
