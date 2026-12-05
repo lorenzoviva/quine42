@@ -8577,3 +8577,12 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Browser: no.
 - Quando è fatto: la copia temporanea non resta mai nel base né in git; commit su `task/T691`.
 - Dipende da: —
+### T692 · La famiglia Claude ha un posto solo: claude, fable, sonnet e haiku si contano insieme per la sessione delle 5 ore — `da fare`
+- Pipeline: neon · sforzo high · stima 2% · approvato · priorità 20
+- Step: —
+- Contesto: l'autore (5/12, dopo la regola «Un solo Claude» data a mano all'orchestratore) dice che i modelli di Claude condividono la stessa sessione delle 5 ore e competono per lo stesso limite: due lanciati insieme la esauriscono. Oggi la pipeline li lascia partire insieme: `limiti.provider.claude` è 3 e `limiti.modello` dà 3 a `claude` e 1 a `fable`, `sonnet`, `haiku` (tutti sulla CLI `claude`); `fable` ha `stessoContoDi: claude` e `windowAdmits` somma il costo stimato dei task vivi dello stesso conto, ma la stima dei task a sforzo `max` è molto sotto il vero, così `T675` (claude) e `T680` (fable) sono partiti insieme.
+- Cosa fare: un tetto per conto in `config.json` (`limiti.conto.claude: 1`, letto da `fitsOn` con `accountOf`), che conta tutti i task vivi della famiglia (claude, fable, sonnet, haiku) e vale in automatico e nelle proposte della modalità manuale (la domanda «decidi il lancio» non propone un Claude se il posto del conto è preso); l'urgenza dell'autore (priorità 0) lo scavalca come oggi la finestra; l'orchestratore e il generatore restano fuori dal conto dei posti (il generatore già fuori dai posti, ADR-0285: dirlo). `stato` e l'interfaccia web mostrano il tetto del conto. `limiti.provider.claude` resta il tetto della CLI. Riga in `docs/pipeline/README.md` e ADR (un tetto per conto della sessione delle 5 ore), riga in `AGENTS.md` nel paragrafo dei piani.
+- Test: `fitsOn` con un claude vivo rifiuta fable, sonnet, haiku e un secondo claude; con priorità 0 accetta; un task `agy` non è toccato; la proposta della modalità manuale salta i Claude col posto preso; suite della pipeline e typecheck coi turni.
+- Browser: no.
+- Quando è fatto: con un task della famiglia Claude in corso la pipeline non ne lancia un altro, né in automatico né proponendolo; commit su `task/T692`.
+- Dipende da: —
