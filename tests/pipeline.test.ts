@@ -3246,6 +3246,7 @@ describe('il grafo del codice nel flusso (T642)', () => {
     graphDraw(id: string, seme?: string): 'con' | 'senza';
     graphChoice(id: string, block: string, config?: unknown, nowMs?: number): 'con' | 'senza' | undefined;
     graphParagraph(conf?: unknown): string;
+    replaceDir(from: string, to: string, o?: unknown): Promise<{ ok: boolean; motivo?: string }>;
     prepareGraph(dir: string, o?: unknown): Promise<{ ok: boolean; motivo?: string; secondi?: number; nodi?: number }>;
     compareGraph(rows: Rows): { gruppi: Record<string, any>; provider: Record<string, any>; differenze: Record<string, number | undefined> };
     describeGraphComparison(result: unknown, config?: unknown, o?: unknown): string[];
@@ -3268,6 +3269,8 @@ describe('il grafo del codice nel flusso (T642)', () => {
     expect((Date.parse(conf.fino) - Date.parse(conf.dal)) / 86_400_000).toBe(21);
     const ignore = fs.readFileSync(path.resolve(__dirname, '../.gitignore'), 'utf8');
     expect(ignore).toMatch(/^graphify-out\/$/m);
+    expect(ignore).toMatch(/^graphify-out\.\*\.nuovo\/$/m);
+    expect(ignore).toMatch(/^graphify-out\.\*\.vecchio\/$/m);
     expect(ignore).toMatch(/^\.graphifyignore$/m);
     // Il .graphifyignore del solo codice di T583.
     const gi = fs.readFileSync(path.resolve(__dirname, '../tools/pipeline/graphifyignore'), 'utf8');
@@ -3375,6 +3378,101 @@ describe('il grafo del codice nel flusso (T642)', () => {
     expect(missing.motivo).toMatch(/graphify non c'è/);
     expect((await G.prepareGraph(dir, { config: {}, run })).ok).toBe(false);
     expect(calls).toHaveLength(2);
+  });
+
+  it('replaceDir: riprova la rinomina su EPERM/EBUSY/EACCES; se fallisce sempre ripristina il vecchio grafo, toglie la copia temporanea e lo dice nel motivo (T691)', async () => {
+    const err = (code: string) => Object.assign(new Error(`bloccato ${code}`), { code });
+    const noTemp = (parent: string) => fs.readdirSync(parent).filter((n) => /\.nuovo$|\.vecchio$/.test(n));
+
+    // 1. Fallisce le prime tre volte (EPERM, EBUSY, EACCES), poi riesce: il nuovo grafo è al suo posto, nessuna copia temporanea.
+    const root1 = tmp();
+    const from1 = path.join(root1, 'src');
+    const to1 = path.join(root1, 'graphify-out');
+    fs.mkdirSync(from1); fs.writeFileSync(path.join(from1, 'graph.json'), '{"nuovo":1}');
+    fs.mkdirSync(to1); fs.writeFileSync(path.join(to1, 'graph.json'), '{"vecchio":1}');
+    const delays1: number[] = [];
+    const codes = ['EPERM', 'EBUSY', 'EACCES'];
+    let n1 = 0;
+    const r1 = await G.replaceDir(from1, to1, {
+      wait: async (ms: number) => { delays1.push(ms); },
+      retries: 4,
+      delayMs: 10,
+      rename: (src: string, dst: string) => {
+        if (n1 < codes.length) throw err(codes[n1++]);
+        fs.renameSync(src, dst);
+      },
+    });
+    expect(r1).toEqual({ ok: true });
+    expect(delays1).toEqual([10, 20, 30]);
+    expect(fs.readFileSync(path.join(to1, 'graph.json'), 'utf8')).toBe('{"nuovo":1}');
+    expect(noTemp(root1)).toEqual([]);
+
+    // 2. Fallisce sempre sulla prima rinomina: resta il vecchio grafo, nessuna copia temporanea, motivo chiaro.
+    const root2 = tmp();
+    const from2 = path.join(root2, 'src');
+    const to2 = path.join(root2, 'graphify-out');
+    fs.mkdirSync(from2); fs.writeFileSync(path.join(from2, 'graph.json'), '{"nuovo":2}');
+    fs.mkdirSync(to2); fs.writeFileSync(path.join(to2, 'graph.json'), '{"vecchio":2}');
+    const delays2: number[] = [];
+    const r2 = await G.replaceDir(from2, to2, {
+      wait: async (ms: number) => { delays2.push(ms); },
+      retries: 2,
+      delayMs: 5,
+      rename: () => { throw err('EPERM'); },
+    });
+    expect(r2.ok).toBe(false);
+    expect(r2.motivo).toMatch(/EPERM/);
+    expect(delays2).toEqual([5, 10]);
+    expect(fs.readFileSync(path.join(to2, 'graph.json'), 'utf8')).toBe('{"vecchio":2}');
+    expect(noTemp(root2)).toEqual([]);
+
+    // 3. Sposta il vecchio ma la rinomina del nuovo fallisce sempre: ripristina il vecchio grafo, nessuna copia temporanea.
+    const root3 = tmp();
+    const from3 = path.join(root3, 'src');
+    const to3 = path.join(root3, 'graphify-out');
+    fs.mkdirSync(from3); fs.writeFileSync(path.join(from3, 'graph.json'), '{"nuovo":3}');
+    fs.mkdirSync(to3); fs.writeFileSync(path.join(to3, 'graph.json'), '{"vecchio":3}');
+    const r3 = await G.replaceDir(from3, to3, {
+      wait: async () => {},
+      retries: 2,
+      delayMs: 1,
+      rename: (src: string, dst: string) => {
+        if (src.endsWith('.nuovo')) throw err('EBUSY');
+        fs.renameSync(src, dst);
+      },
+    });
+    expect(r3.ok).toBe(false);
+    expect(r3.motivo).toMatch(/EBUSY/);
+    expect(fs.readFileSync(path.join(to3, 'graph.json'), 'utf8')).toBe('{"vecchio":3}');
+    expect(noTemp(root3)).toEqual([]);
+
+    // 4. Tramite prepareGraph(refreshBase: true): se la rinomina nel base fallisce, il worktree resta ok col suo grafo, il motivo lo dice e il base tiene il vecchio grafo senza copie temporanee.
+    const dir4 = tmp();
+    const base4 = tmp();
+    const exe4 = path.join(tmp(), 'graphify.exe');
+    fs.writeFileSync(exe4, '');
+    fs.mkdirSync(path.join(base4, 'graphify-out'), { recursive: true });
+    fs.writeFileSync(path.join(base4, 'graphify-out', 'graph.json'), '{"vecchio":4}');
+    const r4 = await G.prepareGraph(dir4, {
+      config: { grafo: { graphify: exe4 } },
+      base: base4,
+      refreshBase: true,
+      wait: async () => {},
+      retries: 1,
+      delayMs: 1,
+      rename: () => { throw err('EACCES'); },
+      run: async () => {
+        fs.writeFileSync(path.join(dir4, 'graphify-out', 'graph.json'), '{"nuovo":4}');
+        return { code: 0, output: 'Rebuilt: 100 nodes' };
+      },
+    });
+    expect(r4.ok).toBe(true);
+    expect(r4.motivo).toMatch(/EACCES/);
+    expect(fs.readFileSync(path.join(dir4, 'graphify-out', 'graph.json'), 'utf8')).toBe('{"nuovo":4}');
+    expect(fs.readFileSync(path.join(base4, 'graphify-out', 'graph.json'), 'utf8')).toBe('{"vecchio":4}');
+    expect(noTemp(base4)).toEqual([]);
+
+    for (const d of [root1, root2, root3, dir4, base4]) fs.rmSync(d, { recursive: true, force: true });
   });
 
   it('il confronto su dati finti: costo per punto, tempo, falliti e rifatti, quanti task per gruppo; i «fuori» a parte', () => {

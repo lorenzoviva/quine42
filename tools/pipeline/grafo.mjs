@@ -98,21 +98,59 @@ export function graphEnv(env = process.env) {
   return { ...Object.fromEntries(Object.entries(withoutApiKeys(env)).filter(([k]) => !keys.test(k))), GRAPHIFY_BACKEND: 'none' };
 }
 
-/** Copies a folder over another, through a temporary one so a reader never sees half of it. */
-function replaceDir(from, to) {
+const RETRY_CODES = new Set(['EPERM', 'EBUSY', 'EACCES']);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const RM_OPTS = { recursive: true, force: true, maxRetries: 5, retryDelay: 100 };
+
+/**
+ * Copies a folder over another through a temporary one, retrying transient Windows rename locks (`EPERM`/`EBUSY`/`EACCES`).
+ * Moves the previous folder aside only after the copy is ready and restores it if the final rename fails; never leaves a temporary
+ * folder behind. Resolves with `{ ok: true }` or `{ ok: false, motivo }`; never rejects.
+ */
+export async function replaceDir(from, to, { rename = fs.renameSync, wait = sleep, retries = 5, delayMs = 150 } = {}) {
   const tmp = `${to}.${process.pid}.nuovo`;
-  fs.rmSync(tmp, { recursive: true, force: true });
-  fs.cpSync(from, tmp, { recursive: true });
-  fs.rmSync(to, { recursive: true, force: true });
-  fs.renameSync(tmp, to);
+  const old = `${to}.${process.pid}.vecchio`;
+  const rm = (p) => { try { fs.rmSync(p, RM_OPTS); } catch { /* best effort */ } };
+  const renameRetry = async (src, dst) => {
+    let last;
+    for (let i = 0; i <= retries; i++) {
+      try { rename(src, dst); return; }
+      catch (e) {
+        last = e;
+        if (!RETRY_CODES.has(e?.code) || i === retries) throw e;
+        await wait(delayMs * (i + 1));
+      }
+    }
+    throw last;
+  };
+  let movedOld = false;
+  try {
+    rm(tmp);
+    rm(old);
+    fs.cpSync(from, tmp, { recursive: true });
+    if (fs.existsSync(to)) {
+      await renameRetry(to, old);
+      movedOld = true;
+    }
+    await renameRetry(tmp, to);
+    if (movedOld) rm(old);
+    return { ok: true };
+  } catch (e) {
+    if (movedOld && !fs.existsSync(to) && fs.existsSync(old)) {
+      try { await renameRetry(old, to); } catch { /* keep old if restoring fails */ }
+    }
+    rm(tmp);
+    const code = e?.code ? `${e.code}: ` : '';
+    return { ok: false, motivo: `aggiornamento del grafo del base fallito (${code}${e?.message ?? e})` };
+  }
 }
 
 /**
  * Makes the graph of a worktree: the ignore file, the base's graph copied in (its cache makes the update a matter of seconds), `graphify
  * update .` offline; with `refreshBase` (a worktree just made from the base), the result goes back to the base for the next one. Resolves
- * with `{ ok: true, secondi, nodi? }` or `{ ok: false, motivo }`; never rejects.
+ * with `{ ok: true, secondi, nodi?, motivo? }` or `{ ok: false, motivo }`; never rejects.
  */
-export async function prepareGraph(dir, { config = {}, base, refreshBase = false, run = runProgram, env = process.env, nowMs = () => Date.now() } = {}) {
+export async function prepareGraph(dir, { config = {}, base, refreshBase = false, run = runProgram, env = process.env, nowMs = () => Date.now(), rename, wait, retries, delayMs } = {}) {
   const conf = graphConf(config) ?? {};
   const exe = conf.graphify;
   if (!exe) return { ok: false, motivo: 'grafo.graphify non è detto in config.json' };
@@ -129,8 +167,12 @@ export async function prepareGraph(dir, { config = {}, base, refreshBase = false
       return { ok: false, motivo: `graphify update è uscito con ${r.code}${last ? `: ${last.slice(0, 200)}` : ''}` };
     }
     const nodi = Number(/Rebuilt:\s*(\d+)\s*nodes/i.exec(r.output ?? '')?.[1]) || undefined;
-    if (refreshBase && shared) { try { replaceDir(own, shared); } catch { /* the base keeps its older graph: the next update is longer */ } }
-    return { ok: true, secondi: Math.round((nowMs() - t0) / 1000), ...(nodi ? { nodi } : {}) };
+    let baseNota;
+    if (refreshBase && shared) {
+      const rep = await replaceDir(own, shared, { ...(rename ? { rename } : {}), ...(wait ? { wait } : {}), ...(retries !== undefined ? { retries } : {}), ...(delayMs !== undefined ? { delayMs } : {}) });
+      if (!rep.ok) baseNota = rep.motivo;
+    }
+    return { ok: true, secondi: Math.round((nowMs() - t0) / 1000), ...(nodi ? { nodi } : {}), ...(baseNota ? { motivo: baseNota } : {}) };
   } catch (e) {
     return { ok: false, motivo: `grafo non preparato: ${e.message}` };
   }

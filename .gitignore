@@ -11,6 +11,8 @@ universes/
 *.webm
 lab/out/
 graphify-out/
+graphify-out.*.nuovo/
+graphify-out.*.vecchio/
 .pipeline/
 .pipeline-task.md
 docs/.tmp/
