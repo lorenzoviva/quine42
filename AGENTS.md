@@ -97,6 +97,7 @@ npm run abbonamento [-- --api --tetto-api <usd>]  # serve /api/coda con la CLI d
 npm run genera -- <universo> [--partita singola|multigiocatore] [--luoghi 25] [--tetto 10] [--porta <vecchio>]  # genera un universo dalla coda degli abbonamenti, mai con un mondo acceso (ADR-0143); --porta: prima della Genesi le carte migliori di un universo di prima della stessa era (ADR-0319)
 npm run genera -- <universo> --rigenera modelli [--tipi <id,…>] [--classi …] [--modelli n] [--tetto 25] [--ambienti <id,…>] [--giro <nome>]  # riscolpisce i modelli che l'universo indossa su Opus 5.5 dalla coda (ADR-0216)
 npm run genera -- <universo> --rigenera terreno [--modelli n] [--tetto 10]  # copertura, vento e bracci delle linee di un universo di prima dal Cartografo e dal Paesaggista, il seme dove non riesce (ADR-0296)
+npm run genera -- <universo> --rigenera libreria [--libreria n]  # ciò che manca alla libreria di un universo di prima (ADR-0354)
 npm run inviti -- padrone [--giorni 30] | elenco | revoca <id>  # sul server senza Firebase (QUINE_ACCOUNT=inviti): link del padrone, identità, revoche (ADR-0194)
 npm run immagine            # immagine Docker del server di produzione (quine42:X.Y.Z, guida docs/self-hosting.md, ADR-0203)
 ```

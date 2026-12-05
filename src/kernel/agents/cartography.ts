@@ -807,6 +807,74 @@ export async function drawStructureConcept(
   return { concept: String(raw.concept ?? '').trim(), look: String(raw.look ?? '').trim(), ...(size && input.sizes.includes(size) ? { size } : {}), unique: raw.unique === true, cellar: raw.cellar === true };
 }
 
+/** The review of the structures of the library born before their role (T669, the round of the library, ADR-0354). */
+export const LIBRARY_REVIEW_TASK = 'library.review';
+
+/** The roles a building of the library may say (`ROLES` without what is not a building). */
+export const BUILDING_ROLES: readonly Role[] = ['dwelling', 'shop', 'craft', 'inn', 'worship', 'civic', 'defense', 'farm', 'harbour', 'storage', 'ruin', 'monument'];
+
+/** What the Cartographer says of a structure of the library: its role, its common name, whether the world has one only. */
+export interface StructureReview {
+  concept: string;
+  role?: Role;
+  common?: string;
+  unique: boolean;
+}
+
+/**
+ * The round of the library (T669, ADR-0354; docs/design/mondo-dalla-libreria.md § 5 point 5 and § 6, the L11 of § 13): the structures a universe
+ * of before has in its library have no role, and many a concept that is a proper name («il forno di mastro Abbondio»), which dressed again in ten
+ * places would be ten ovens of the same master. The Cartographer says of each its role, a common name for what kind of building it is, and whether
+ * the world has one only (a station, a palace): then it keeps its name and is dressed once. The answer as it comes; the kernel checks it.
+ */
+export async function reviewStructures(
+  c: Council,
+  input: { structures: Array<{ concept: string; class: string; sizes: string[] }>; feedback?: string },
+  opts: { chi?: string } = {},
+): Promise<StructureReview[]> {
+  const schema: Schema = {
+    type: 'OBJECT',
+    properties: {
+      structures: {
+        type: 'ARRAY',
+        items: {
+          type: 'OBJECT',
+          properties: {
+            concept: { type: 'STRING', enum: input.structures.map((s) => s.concept), description: 'the structure, EXACTLY as listed' },
+            role: { type: 'STRING', enum: [...BUILDING_ROLES] },
+            common: { type: 'STRING', description: 'what kind of building it is, as a common name in the language of the world (e.g. «un forno di quartiere con la carbonaia in cantina»): no proper name of a person or a place; the same words when it is one already' },
+            unique: { type: 'BOOLEAN', description: 'true only for what the world has one of (a station, a palace, a cathedral, a named landmark)' },
+          },
+          required: ['concept', 'role', 'common', 'unique'],
+        },
+      },
+    },
+    required: ['structures'],
+  };
+  const raw = await c.ask<{ structures?: unknown }>(
+    'cartographer',
+    LIBRARY_REVIEW_TASK,
+    [
+      'These are structures of the library of the world: the kernel builds each again in many places, each with a seed of its own, and gives each building its proper name. Say of each one what it is for (its role), what kind of building it is as a common name, and whether the world has one only.',
+      `The roles: ${BUILDING_ROLES.map((r) => `${r} (${ROLE_NOTE[r]})`).join('; ')}.`,
+      input.structures.map((s) => `- «${s.concept}» (${s.class}, ${s.sizes.join('/') || 'any size'})`).join('\n'),
+      'A common name keeps what the building is and how it looks, without the person or the place: «the mill of Berto on the stream» becomes «a mill on the stream». A structure that is one of a kind in the world (the station of the city, the palace of the duke) says unique, and keeps its words.',
+      input.feedback ? `SOME ANSWERS WERE INVALID, write them again: ${input.feedback}` : '',
+    ]
+      .filter(Boolean)
+      .join('\n\n'),
+    schema,
+    { data: { structures: input.structures.map((s) => s.concept) }, temperature: 0.4, ...(opts.chi ? { chi: opts.chi } : {}) },
+  );
+  return (Array.isArray(raw.structures) ? raw.structures : []).flatMap((s) => {
+    if (!s || typeof s !== 'object') return [];
+    const o = s as Record<string, unknown>;
+    const role = typeof o.role === 'string' && (BUILDING_ROLES as readonly string[]).includes(o.role) ? (o.role as Role) : undefined;
+    const common = typeof o.common === 'string' && o.common.trim() ? o.common.trim() : undefined;
+    return typeof o.concept === 'string' ? [{ concept: o.concept, ...(role ? { role } : {}), ...(common ? { common } : {}), unique: o.unique === true }] : [];
+  });
+}
+
 const ENV_SCHEMA: Schema = {
   type: 'OBJECT',
   properties: {

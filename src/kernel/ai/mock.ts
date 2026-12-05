@@ -266,6 +266,12 @@ export class MockAiModels implements AiModels, DecisionModels {
         return this.libraryRegion(d);
       case 'library.structure':
         return this.libraryStructure(d);
+      // The round of the library (T669, ADR-0354): the repertoire of each individual asked, the same lines offline; each structure a dwelling,
+      // its concept as its common name, none unique.
+      case 'library.repertoire':
+        return { people: (Array.isArray(d.people) ? (d.people as unknown[]) : []).map((name) => ({ name: String(name), lines: LOCAL_LINES })) };
+      case 'library.review':
+        return { structures: (Array.isArray(d.structures) ? (d.structures as unknown[]) : []).map((concept) => ({ concept: String(concept), role: 'dwelling', common: String(concept), unique: false })) };
       case 'model.action': {
         // Offline the Sculptor recolours part of the most used letter (or chips it away, if it cracks).
         const ls: Array<{ lettera: string }> = d.letters ?? [];
@@ -1208,7 +1214,7 @@ export class MockAiModels implements AiModels, DecisionModels {
     return { concept, look: `${concept}, muri chiari e tetto di coppi`, size: (d.sizes ?? [])[0] ?? 'large', unique: false, cellar: false };
   }
 
-  private nuclei(d: { want?: number; kinds?: Array<{ id: string; species?: string }>; taken?: string[]; land?: { name?: string; settles?: boolean }; must?: Array<{ name: string }> }): unknown[] {
+  private nuclei(d: { want?: number; kinds?: Array<{ id: string; species?: string }>; taken?: string[]; land?: { name?: string; settles?: boolean }; must?: Array<{ name: string }>; kind?: string }): unknown[] {
     const kinds = Array.isArray(d.kinds) ? d.kinds : [];
     const people = kinds.filter((k) => k.species !== 'animal');
     const animals = kinds.filter((k) => k.species === 'animal');
@@ -1232,13 +1238,16 @@ export class MockAiModels implements AiModels, DecisionModels {
     const must = Array.isArray(d.must) ? d.must.map((m) => String(m?.name ?? '')).filter(Boolean) : [];
     for (let i = 0; i < want; i++) {
       const she = i === 0 && must[0] ? must[0] : women[i];
-      const other = animals.length && i % 2 === 1 ? beasts[i] : men[i];
+      // An animal nobody of the world is yet (T669): the first nucleus has it as its pet.
+      const beast = i === 0 && d.kind ? animals.find((a) => a.id === d.kind) : undefined;
+      const other = (animals.length && i % 2 === 1) || beast ? beasts[i] : men[i];
       if (!she || !other) break;
-      const kind = people[i % people.length].id;
-      const pet = other === beasts[i] && animals.length && i % 2 === 1;
+      // A kind nobody of the world is yet (T669): the first of the first nucleus is one of them.
+      const kind = i === 0 && d.kind && people.some((p) => p.id === d.kind) ? d.kind : people[i % people.length].id;
+      const pet = other === beasts[i] && animals.length && (i % 2 === 1 || !!beast);
       const a = { kind, name: she, gender: 'female', age: 'adulta', job: i % 2 ? 'tessitrice' : 'fornaia', story: 'Tiene la casa e il lavoro da quando era ragazza.', persona: `Sei ${she}. Parli poco e lavori molto.`, look: 'ha le maniche rimboccate', carries: ['pane'], wears: [], routine: routine('lavora'), family: [{ name: other, bond: pet ? 'padrona' : 'sorella', kind: pet ? 'owner' : 'sibling' }], lines: LOCAL_LINES };
       const b = pet
-        ? { kind: animals[0].id, name: other, gender: 'male', age: 'giovane', job: 'fa la guardia', story: 'Segue la padrona ovunque.', persona: `Sei ${other}, un animale fedele.`, look: 'ha il pelo arruffato', carries: [], wears: [], routine: routine('fa la guardia'), family: [{ name: she, bond: 'animale', kind: 'pet' }], lines: ANIMAL_LINES }
+        ? { kind: (beast ?? animals[0]).id, name: other, gender: 'male', age: 'giovane', job: 'fa la guardia', story: 'Segue la padrona ovunque.', persona: `Sei ${other}, un animale fedele.`, look: 'ha il pelo arruffato', carries: [], wears: [], routine: routine('fa la guardia'), family: [{ name: she, bond: 'animale', kind: 'pet' }], lines: ANIMAL_LINES }
         : { kind, name: other, gender: 'male', age: 'adulto', job: 'contadino', story: 'Lavora la terra dietro la casa.', persona: `Sei ${other}. Hai sempre una storia da raccontare.`, look: 'ha le mani screpolate', carries: ['zappa'], wears: [], routine: routine('zappa i campi'), family: [{ name: she, bond: 'fratello', kind: 'sibling' }], lines: LOCAL_LINES };
       out.push({ ...(d.land?.settles ? { fits: 'dwelling' } : {}), members: [a, b] });
     }

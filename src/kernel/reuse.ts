@@ -55,6 +55,8 @@ export interface ReusableStructure {
   unique?: boolean;
   /** The place that dressed one of its entries first (T663), if any: the first of its entries' that says one. */
   dressed?: string;
+  /** The concepts its entries had before the round of the library named them (T669, `was`): the plans of before ask it by them. */
+  aliases?: string[];
 }
 
 /**
@@ -144,6 +146,7 @@ export function reusableStructures(files: FileMap, usable: (id: string) => boole
     g.role ??= readRole(info.role);
     if (info.unique === true) g.unique = true;
     if (typeof info.dressed === 'string' && PLACE_KEY.test(info.dressed)) g.dressed ??= info.dressed;
+    if (typeof info.was === 'string' && info.was.trim() && !(g.aliases ?? []).includes(info.was)) g.aliases = [...(g.aliases ?? []), info.was];
     g.weight = Math.max(g.weight ?? -1, info.weight === undefined ? -1 : readWeight(info.weight));
     g.entries.push(entry);
     g.uses += Math.max(0, uses(id) || 0);
@@ -173,14 +176,15 @@ export const SHORT_NAME_WORDS = 4;
  * vapore, su palafitte sopra l'acqua») and Flash-Lite, asked for a new one, gave it back cut after «a vapore» (`consumi.md` § 6.3).
  */
 export function reusableOf(list: readonly ReusableStructure[], concept: string): ReusableStructure | undefined {
-  const same = list.find((s) => sameName(s.concept, concept));
+  const same = list.find((s) => sameName(s.concept, concept)) ?? list.find((s) => s.aliases?.some((a) => sameName(a, concept)));
   if (same) return same;
   const w = wordsOf(concept);
   const starts = (long: string[], short: string[]) => short.length >= SHORT_NAME_WORDS && short.length < long.length && short.every((x, i) => long[i] === x);
-  return list.find((s) => {
-    const k = wordsOf(s.concept);
+  // Its concept, or one it had before the round of the library (T669, `was`).
+  return list.find((s) => [s.concept, ...(s.aliases ?? [])].some((c) => {
+    const k = wordsOf(c);
     return starts(k, w) || starts(w, k);
-  });
+  }));
 }
 
 /**

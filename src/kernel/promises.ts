@@ -361,6 +361,30 @@ export interface KnownNames {
 /** The words of a name that tell it apart: three letters or more, not a little word, not a common capitalised one. */
 const tellingWords = (name: string) => normalName(name).split(' ').filter((w) => w.length >= 3 && !LITTLE.has(w) && !COMMON.has(w));
 
+/**
+ * The words that tell a name of the bible apart (T669): its capitalised words after the first, of four letters or more («La Torre degli Ormeggi»:
+ * torre, ormeggi); a name with none, its long words. As `lab/scripts/libreria-mondo.ts` measures them.
+ */
+export function distinctiveWords(name: string): string[] {
+  const words = name.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  const proper = words.slice(1).filter((w) => /^\p{Lu}/u.test(w) && w.length >= 4).map(normalName);
+  return proper.length ? proper : words.filter((w) => w.length >= 5).map(normalName);
+}
+
+/**
+ * Whether the world has already, in some form, what a line of the bible names (T669): a name of the world in which every distinctive word of it
+ * begins a word («La campagna di Pianalba» is the region «Campagne di Pianalba», «La Piazza della Stazione di Ferrolva» the place «Ferrolva,
+ * piazza della Stazione»). The universes generated before the promises named their places in their own words.
+ */
+export function namedAlready(name: string, names: readonly string[]): boolean {
+  const words = distinctiveWords(name);
+  if (!words.length) return false;
+  return names.some((n) => {
+    const text = ` ${normalName(n)}`;
+    return words.every((w) => text.includes(` ${w}`));
+  });
+}
+
 /** The known names of these texts and names: every name whole, and every word of them; of the free texts only their capitalised words. */
 export function knownNames(names: Iterable<string>, texts: Iterable<string> = []): KnownNames {
   const words = new Set<string>();

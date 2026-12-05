@@ -150,6 +150,11 @@ export interface ModelInfo {
    */
   dressed?: string;
   /**
+   * The concept a structure had before the round of the library gave it a common name (T669, ADR-0354): the plans of before ask it by this one,
+   * and `reusableOf` still finds it. Written by the kernel, never by the Council.
+   */
+  was?: string;
+  /**
    * The interior of a building that grows by rules (T410, ADR-0214): the Scenografo's rules over the library's furniture, once for the type;
    * the kernel places them on every seed (`src/kernel/furnish.ts`). Read without trusting it (`readInterior`).
    */

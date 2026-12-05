@@ -1,0 +1,2219 @@
+[
+ {
+  "universo": "neapolis",
+  "testa": "9949704",
+  "kernel": "0.13.38",
+  "titolo": "La Città dei Platani",
+  "libreria": {
+   "ambienti": {
+    "tutti": 22,
+    "di una regione": 13,
+    "abitati": 5,
+    "senza epoca del seme": 9
+   },
+   "terreni": {
+    "tutti": 26,
+    "con copertura": 5
+   },
+   "atlante": {
+    "regioni": 13,
+    "del master": 0,
+    "con un quartiere": 2,
+    "isole": 0,
+    "luoghi in una regione (%)": {
+     "entro 2": 28,
+     "entro 5": 44.6,
+     "entro 10": 41.3,
+     "entro 20": 12.7
+    }
+   },
+   "catalogo": {
+    "personaggi": 9,
+    "cose": 12,
+    "con regola di comparsa (spawn)": 20,
+    "con un contesto": 21,
+    "con un modello proprio": 20,
+    "veicoli": 1,
+    "scale": 0,
+    "per origine": {
+     "genesi": 10,
+     "agente": 2,
+     "cartografo": 8,
+     "esempio": 1
+    }
+   },
+   "oggetti": {
+    "definiti": 147,
+    "ricette": 51,
+    "con i tag": 147
+   },
+   "strutture": {
+    "concetti che si vestono di nuovo": 10,
+    "voci": 10,
+    "con la cantina": 1,
+    "tipi che il mondo veste": 13,
+    "di cui con una scelta degli interni": 3,
+    "voci di strutture ed edifici": 39,
+    "complessi": 2,
+    "con l'interno": 3,
+    "autori dell'interno": {
+     "gemini-3.1-flash-lite": 3
+    }
+   },
+   "complessi": {
+    "accesi": "sì",
+    "ambientazione": "neapolis",
+    "masse": 6,
+    "tipologie": 12,
+    "quartieri": 4,
+    "tipi di prop": 14,
+    "prop con un modello": 14
+   },
+   "modelli": {
+    "person": 14,
+    "animal": 2,
+    "beast": 1,
+    "tree": 6,
+    "bush": 6,
+    "rock": 4,
+    "pebble": 3,
+    "furniture": 26,
+    "monument": 6,
+    "object": 27,
+    "building": 7,
+    "structure": 34,
+    "vessel": 2,
+    "suono": 50,
+    "cover": 6,
+    "arm": 8
+   },
+   "mestieri": {
+    "programmi": 12,
+    "scritti dal Narratore": 0,
+    "nomi": 167,
+    "frasi di circostanza (says)": 11,
+    "frasi diverse": 11
+   },
+   "rune": {
+    "frammenti": 19,
+    "incantesimi": 0
+   }
+  },
+  "mondo": {
+   "luoghi": {
+    "pianificati": 27,
+    "piani di un altro mondo, mai letti": 0,
+    "anello intero attorno al centro": 2,
+    "in una regione": 7,
+    "con l'ambiente della regione": 7,
+    "dei modelli locali": 0,
+    "senza nome («Terra senza nome»)": 0,
+    "per autore": {
+     "cartographer": 24,
+     "kernel": 3
+    },
+    "ambienti usati": 7
+   },
+   "piani": {
+    "cose a luogo (media)": 4.67,
+    "luoghi con un personaggio (%)": 88.9,
+    "cose per genere": {
+     "personaggio": 27,
+     "cosa": 99
+    },
+    "coppie ambiente-cosa": 48,
+    "coppie viste una volta sola (%)": 54.2,
+    "nomi a terra": 79,
+    "nomi a terra diversi": 38,
+    "nomi a terra che sono oggetti definiti (%)": 87.3,
+    "strutture": 26,
+    "concetti diversi": 25,
+    "di un concetto della libreria (%)": 15.4,
+    "col loro modello scolpito (%)": 30.8,
+    "col seme del luogo (vestite di nuovo)": 0,
+    "complessi": 3,
+    "cose nuove chieste alla Fucina": 7,
+    "rune a luogo (media)": 0.89
+   },
+   "nomi": {
+    "diversi": 22,
+    "uguali a quello della regione": 0,
+    "che cominciano col nome della regione": 7,
+    "che nominano la regione": 7
+   },
+   "persone": {
+    "nel registro": 13,
+    "estranei: dei modelli locali": 0,
+    "estranei: di un tipo che il mondo non ha": 0,
+    "individui di questo mondo": 13,
+    "animali": 1,
+    "luoghi che ne hanno": 11,
+    "per tipo (al più)": 3,
+    "tipi con un individuo": 6,
+    "con la scheda dell’Attore": 0,
+    "con ricordi": 0,
+    "ricordi": 0,
+    "nomi di battesimo ripetuti": 0,
+    "mestieri diversi": 7,
+    "mestieri senza programma": [
+     "Ortensia",
+     "bambina, raccoglitrice di foglie di plat",
+     "portinaia del condominio",
+     "caldarrostaio",
+     "spalatore comunale della darsena"
+    ],
+    "dichiarati": 0
+   }
+  },
+  "promesse": {
+   "luoghi della bibbia": 9,
+   "luoghi della bibbia per ciò che il mondo ne ha": {
+    "un luogo": 2,
+    "una regione senza luoghi": 5,
+    "niente": 2
+   },
+   "regioni senza un luogo pianificato": [
+    "Mercato delle Pulci di Porta Sale (-4,4, raggio 1)",
+    "Cantiere di Piazza Garibaldi (0,-4, raggio 1)",
+    "Porto Vecchio (0,9, raggio 3)",
+    "Canale dei Lavandai (5,5, raggio 1)",
+    "Orti di Porta Verde (-7,7, raggio 1)",
+    "Vecchia Fornace dei Mattoni (7,0, raggio 2)",
+    "Centro Commerciale Il Girasole (8,-8, raggio 1)",
+    "Colle San Rocco (0,-9, raggio 3)",
+    "Rocca di San Rocco (-8,-8, raggio 1)",
+    "Orto Botanico Comunale (-10,0, raggio 1)"
+   ],
+   "persone della bibbia": 15,
+   "persone della bibbia per ciò che il mondo ne ha": {
+    "una persona che non c’è": 6,
+    "un tipo senza individui": 3,
+    "un tipo con individui": 6
+   },
+   "trame": 0,
+   "trame di soli estranei": 0,
+   "elenco": {
+    "luoghi": [
+     {
+      "nome": "Viale dei Platani",
+      "nel mondo": "un luogo",
+      "citazioni": 24
+     },
+     {
+      "nome": "Quartiere Borgo Fornaci",
+      "nel mondo": "un luogo",
+      "citazioni": 47
+     },
+     {
+      "nome": "Mercato delle Pulci di Porta Sale",
+      "nel mondo": "una regione senza luoghi",
+      "citazioni": 7
+     },
+     {
+      "nome": "Centro Commerciale Il Girasole",
+      "nel mondo": "una regione senza luoghi",
+      "citazioni": 2
+     },
+     {
+      "nome": "Cantiere della metropolitana linea due",
+      "nel mondo": "una regione senza luoghi",
+      "citazioni": 0
+     },
+     {
+      "nome": "Il porto vecchio",
+      "nel mondo": "una regione senza luoghi",
+      "citazioni": 6
+     },
+     {
+      "nome": "Colle San Rocco",
+      "nel mondo": "una regione senza luoghi",
+      "citazioni": 10
+     },
+     {
+      "nome": "Bar Sport Da Nino",
+      "nel mondo": "niente",
+      "citazioni": 6
+     },
+     {
+      "nome": "Radio Ciok Ciok Centocinque",
+      "nel mondo": "niente",
+      "citazioni": 2
+     }
+    ],
+    "persone": [
+     {
+      "nome": "Nino Ferraris",
+      "nel mondo": "una persona che non c’è"
+     },
+     {
+      "nome": "Rosaria Lunetti",
+      "nel mondo": "una persona che non c’è"
+     },
+     {
+      "nome": "Dario Pace",
+      "nel mondo": "una persona che non c’è"
+     },
+     {
+      "nome": "Giulia Ferri",
+      "nel mondo": "una persona che non c’è"
+     },
+     {
+      "nome": "Amedeo Salvi",
+      "nel mondo": "una persona che non c’è"
+     },
+     {
+      "nome": "Totò Mancuso",
+      "nel mondo": "una persona che non c’è"
+     },
+     {
+      "nome": "Bruno il maniscalco",
+      "nel mondo": "un tipo senza individui"
+     },
+     {
+      "nome": "Padre Anselmo",
+      "nel mondo": "un tipo senza individui"
+     },
+     {
+      "nome": "Tranviere della linea 9",
+      "nel mondo": "un tipo senza individui"
+     }
+    ]
+   }
+  },
+  "catena": {
+   "regioni con la loro distribuzione": 12,
+   "distribuzioni": 12,
+   "terre comuni coi pesi": "sì",
+   "nomi di riserva": 197,
+   "nomi di riserva liberi": 197,
+   "nomi di riserva per genere": {
+    "place": 105,
+    "water": 14,
+    "complex": 26,
+    "shop": 52
+   },
+   "nuclei di riserva": 12,
+   "persone di riserva": 32,
+   "individui con il repertorio": 13,
+   "tipi di personaggio senza individuo né riserva": 0,
+   "strutture con il ruolo": 10,
+   "strutture uniche": 0,
+   "strutture per ruolo": {
+    "dwelling": 1,
+    "craft": 1,
+    "storage": 1,
+    "monument": 1,
+    "ruin": 1,
+    "civic": 1,
+    "shop": 1,
+    "harbour": 1,
+    "nature": 1,
+    "inn": 1
+   },
+   "ruoli con gli interni": 10,
+   "promesse": 4,
+   "promesse per stato": {
+    "open": 1,
+    "written": 3
+   },
+   "promesse della bibbia": 4
+  },
+  "conto": {
+   "in tutto": {
+    "chiamate": 669,
+    "token": 7142512
+   },
+   "genesi": {
+    "chiamate": 13,
+    "token": 129518,
+    "% dei token": 1.8,
+    "usd": 0.93
+   },
+   "cose": {
+    "chiamate": 172,
+    "token": 1957161,
+    "% dei token": 27.4,
+    "usd": 7.105
+   },
+   "luoghi": {
+    "chiamate": 26,
+    "token": 343066,
+    "% dei token": 4.8,
+    "usd": 1.23
+   },
+   "persone": {
+    "chiamate": 14,
+    "token": 169073,
+    "% dei token": 2.4,
+    "usd": 0.57
+   },
+   "conversazioni": {
+    "chiamate": 3,
+    "token": 33140,
+    "% dei token": 0.5,
+    "usd": 0.177
+   },
+   "altro": {
+    "chiamate": 69,
+    "token": 350344,
+    "% dei token": 4.9,
+    "usd": 0.064
+   },
+   "modelli": {
+    "chiamate": 372,
+    "token": 4160210,
+    "% dei token": 58.2,
+    "usd": 0.4
+   }
+  }
+ },
+ {
+  "universo": "orichalcum",
+  "testa": "d91e154",
+  "kernel": "0.13.38",
+  "titolo": "Le Città del Vapore",
+  "libreria": {
+   "ambienti": {
+    "tutti": 18,
+    "di una regione": 13,
+    "abitati": 4,
+    "senza epoca del seme": 9
+   },
+   "terreni": {
+    "tutti": 26,
+    "con copertura": 5
+   },
+   "atlante": {
+    "regioni": 17,
+    "del master": 0,
+    "con un quartiere": 0,
+    "isole": 0,
+    "luoghi in una regione (%)": {
+     "entro 2": 48,
+     "entro 5": 61.2,
+     "entro 10": 44.9,
+     "entro 20": 15.8
+    }
+   },
+   "catalogo": {
+    "personaggi": 11,
+    "cose": 8,
+    "con regola di comparsa (spawn)": 18,
+    "con un contesto": 19,
+    "con un modello proprio": 18,
+    "veicoli": 0,
+    "scale": 0,
+    "per origine": {
+     "agente": 2,
+     "cartografo": 6,
+     "genesi": 10,
+     "esempio": 1
+    }
+   },
+   "oggetti": {
+    "definiti": 217,
+    "ricette": 76,
+    "con i tag": 217
+   },
+   "strutture": {
+    "concetti che si vestono di nuovo": 11,
+    "voci": 11,
+    "con la cantina": 4,
+    "tipi che il mondo veste": 14,
+    "di cui con una scelta degli interni": 8,
+    "voci di strutture ed edifici": 34,
+    "complessi": 2,
+    "con l'interno": 8,
+    "autori dell'interno": {
+     "gemini-3.1-flash-lite": 8
+    }
+   },
+   "complessi": {
+    "accesi": "sì",
+    "ambientazione": "steampunk",
+    "masse": 4,
+    "tipologie": 6,
+    "quartieri": 2,
+    "tipi di prop": 11,
+    "prop con un modello": 3
+   },
+   "modelli": {
+    "person": 13,
+    "animal": 2,
+    "beast": 1,
+    "tree": 7,
+    "bush": 5,
+    "rock": 5,
+    "pebble": 3,
+    "furniture": 17,
+    "monument": 2,
+    "object": 21,
+    "building": 2,
+    "structure": 34,
+    "vessel": 2,
+    "suono": 48,
+    "cover": 8,
+    "arm": 7
+   },
+   "mestieri": {
+    "programmi": 12,
+    "scritti dal Narratore": 0,
+    "nomi": 167,
+    "frasi di circostanza (says)": 11,
+    "frasi diverse": 11
+   },
+   "rune": {
+    "frammenti": 19,
+    "incantesimi": 0
+   }
+  },
+  "mondo": {
+   "luoghi": {
+    "pianificati": 27,
+    "piani di un altro mondo, mai letti": 0,
+    "anello intero attorno al centro": 2,
+    "in una regione": 12,
+    "con l'ambiente della regione": 12,
+    "dei modelli locali": 0,
+    "senza nome («Terra senza nome»)": 0,
+    "per autore": {
+     "cartographer": 24,
+     "kernel": 3
+    },
+    "ambienti usati": 6
+   },
+   "piani": {
+    "cose a luogo (media)": 4.44,
+    "luoghi con un personaggio (%)": 88.9,
+    "cose per genere": {
+     "cosa": 89,
+     "personaggio": 31
+    },
+    "coppie ambiente-cosa": 44,
+    "coppie viste una volta sola (%)": 43.2,
+    "nomi a terra": 85,
+    "nomi a terra diversi": 60,
+    "nomi a terra che sono oggetti definiti (%)": 72.9,
+    "strutture": 27,
+    "concetti diversi": 27,
+    "di un concetto della libreria (%)": 18.5,
+    "col loro modello scolpito (%)": 25.9,
+    "col seme del luogo (vestite di nuovo)": 0,
+    "complessi": 2,
+    "cose nuove chieste alla Fucina": 11,
+    "rune a luogo (media)": 0.81
+   },
+   "nomi": {
+    "diversi": 22,
+    "uguali a quello della regione": 0,
+    "che cominciano col nome della regione": 11,
+    "che nominano la regione": 12
+   },
+   "persone": {
+    "nel registro": 14,
+    "estranei: dei modelli locali": 0,
+    "estranei: di un tipo che il mondo non ha": 0,
+    "individui di questo mondo": 14,
+    "animali": 2,
+    "luoghi che ne hanno": 13,
+    "per tipo (al più)": 2,
+    "tipi con un individuo": 8,
+    "con la scheda dell’Attore": 0,
+    "con ricordi": 0,
+    "ricordi": 0,
+    "nomi di battesimo ripetuti": 0,
+    "mestieri diversi": 10,
+    "mestieri senza programma": [
+     "lampionaia",
+     "garzone d'orologiaio",
+     "fuochista",
+     "lavandaia",
+     "spazzacamino",
+     "caldarrostaio"
+    ],
+    "dichiarati": 0
+   }
+  },
+  "promesse": {
+   "luoghi della bibbia": 10,
+   "luoghi della bibbia per ciò che il mondo ne ha": {
+    "un luogo": 4,
+    "una regione senza luoghi": 6
+   },
+   "regioni senza un luogo pianificato": [
+    "Lago del Grigiolo (7,0, raggio 2)",
+    "Colline di Brunasca (0,-7, raggio 2)",
+    "Campagna di Pianalba (-5,5, raggio 2)",
+    "Palazzo Ardengo (-7,0, raggio 1)",
+    "Banchine di Porto Salmastro (8,8, raggio 2)",
+    "Dune del Sale Grigio (0,11, raggio 3)",
+    "Selva della Serra Rotta (-11,0, raggio 2)",
+    "Il Viadotto delle Cento Arcate (11,0, raggio 1)",
+    "Il Vicolo degli Orologiai (12,12, raggio 1)",
+    "Le Miniere di Brunasca (15,15, raggio 1)",
+    "L'Osteria del Fazzoletto Rosso (5,5, raggio 0)"
+   ],
+   "persone della bibbia": 17,
+   "persone della bibbia per ciò che il mondo ne ha": {
+    "una persona che non c’è": 6,
+    "un tipo con individui": 8,
+    "un tipo senza individui": 3
+   },
+   "trame": 0,
+   "trame di soli estranei": 0,
+   "elenco": {
+    "luoghi": [
+     {
+      "nome": "Ferrolva",
+      "nel mondo": "un luogo",
+      "citazioni": 46
+     },
+     {
+      "nome": "Il Viadotto delle Cento Arcate",
+      "nel mondo": "una regione senza luoghi",
+      "citazioni": 4
+     },
+     {
+      "nome": "La Torre degli Ormeggi",
+      "nel mondo": "un luogo",
+      "citazioni": 3
+     },
+     {
+      "nome": "Il Vicolo degli Orologiai",
+      "nel mondo": "una regione senza luoghi",
+      "citazioni": 10
+     },
+     {
+      "nome": "La Filanda Corvara",
+      "nel mondo": "un luogo",
+      "citazioni": 8
+     },
+     {
+      "nome": "Le Miniere di Brunasca",
+      "nel mondo": "una regione senza luoghi",
+      "citazioni": 0
+     },
+     {
+      "nome": "Porto Salmastro",
+      "nel mondo": "una regione senza luoghi",
+      "citazioni": 5
+     },
+     {
+      "nome": "La campagna di Pianalba",
+      "nel mondo": "una regione senza luoghi",
+      "citazioni": 6
+     },
+     {
+      "nome": "La Piazza della Stazione di Ferrolva",
+      "nel mondo": "un luogo",
+      "citazioni": 16
+     },
+     {
+      "nome": "L'Osteria del Fazzoletto Rosso",
+      "nel mondo": "una regione senza luoghi",
+      "citazioni": 6
+     }
+    ],
+    "persone": [
+     {
+      "nome": "Tobia Granelli",
+      "nel mondo": "una persona che non c’è"
+     },
+     {
+      "nome": "Nina Ruggeri",
+      "nel mondo": "una persona che non c’è"
+     },
+     {
+      "nome": "Augusto Bellini",
+      "nel mondo": "una persona che non c’è"
+     },
+     {
+      "nome": "Mastro Ezio Valsecchi",
+      "nel mondo": "una persona che non c’è"
+     },
+     {
+      "nome": "Pippo Scarsella",
+      "nel mondo": "una persona che non c’è"
+     },
+     {
+      "nome": "Madre Teodora",
+      "nel mondo": "una persona che non c’è"
+     },
+     {
+      "nome": "Pesatore di magazzino",
+      "nel mondo": "un tipo senza individui"
+     },
+     {
+      "nome": "Ormeggiatore della Torre",
+      "nel mondo": "un tipo senza individui"
+     },
+     {
+      "nome": "Carbonaio del Borgo",
+      "nel mondo": "un tipo senza individui"
+     }
+    ]
+   }
+  },
+  "catena": {
+   "regioni con la loro distribuzione": 16,
+   "distribuzioni": 15,
+   "terre comuni coi pesi": "sì",
+   "nomi di riserva": 254,
+   "nomi di riserva liberi": 254,
+   "nomi di riserva per genere": {
+    "place": 141,
+    "complex": 32,
+    "shop": 64,
+    "water": 17
+   },
+   "nuclei di riserva": 10,
+   "persone di riserva": 26,
+   "individui con il repertorio": 14,
+   "tipi di personaggio senza individuo né riserva": 0,
+   "strutture con il ruolo": 11,
+   "strutture uniche": 0,
+   "strutture per ruolo": {
+    "ruin": 1,
+    "craft": 3,
+    "civic": 2,
+    "harbour": 1,
+    "dwelling": 1,
+    "defense": 1,
+    "nature": 1,
+    "monument": 1
+   },
+   "ruoli con gli interni": 10,
+   "promesse": 9,
+   "promesse per stato": {
+    "written": 8,
+    "open": 1
+   },
+   "promesse della bibbia": 9
+  },
+  "conto": {
+   "in tutto": {
+    "chiamate": 617,
+    "token": 6800515
+   },
+   "genesi": {
+    "chiamate": 22,
+    "token": 223669,
+    "% dei token": 3.3,
+    "usd": 0
+   },
+   "cose": {
+    "chiamate": 182,
+    "token": 1273061,
+    "% dei token": 18.7,
+    "usd": 0
+   },
+   "luoghi": {
+    "chiamate": 27,
+    "token": 251624,
+    "% dei token": 3.7,
+    "usd": 0
+   },
+   "persone": {
+    "chiamate": 14,
+    "token": 196840,
+    "% dei token": 2.9,
+    "usd": 0
+   },
+   "conversazioni": {
+    "chiamate": 3,
+    "token": 28686,
+    "% dei token": 0.4,
+    "usd": 0
+   },
+   "modelli": {
+    "chiamate": 296,
+    "token": 4500024,
+    "% dei token": 66.2,
+    "usd": 0
+   },
+   "altro": {
+    "chiamate": 73,
+    "token": 326611,
+    "% dei token": 4.8,
+    "usd": 0
+   }
+  }
+ },
+ {
+  "universo": "sidera",
+  "testa": "fa23fbe",
+  "kernel": "0.13.38",
+  "titolo": "Neon sulla Pioggia",
+  "libreria": {
+   "ambienti": {
+    "tutti": 22,
+    "di una regione": 13,
+    "abitati": 3,
+    "senza epoca del seme": 9
+   },
+   "terreni": {
+    "tutti": 26,
+    "con copertura": 6
+   },
+   "atlante": {
+    "regioni": 15,
+    "del master": 0,
+    "con un quartiere": 0,
+    "isole": 0,
+    "luoghi in una regione (%)": {
+     "entro 2": 32,
+     "entro 5": 52.1,
+     "entro 10": 32.2,
+     "entro 20": 9.9
+    }
+   },
+   "catalogo": {
+    "personaggi": 10,
+    "cose": 10,
+    "con regola di comparsa (spawn)": 19,
+    "con un contesto": 20,
+    "con un modello proprio": 19,
+    "veicoli": 0,
+    "scale": 0,
+    "per origine": {
+     "cartografo": 7,
+     "genesi": 10,
+     "agente": 2,
+     "esempio": 1
+    }
+   },
+   "oggetti": {
+    "definiti": 208,
+    "ricette": 96,
+    "con i tag": 208
+   },
+   "strutture": {
+    "concetti che si vestono di nuovo": 13,
+    "voci": 13,
+    "con la cantina": 3,
+    "tipi che il mondo veste": 14,
+    "di cui con una scelta degli interni": 10,
+    "voci di strutture ed edifici": 36,
+    "complessi": 0,
+    "con l'interno": 10,
+    "autori dell'interno": {
+     "gemini-3.1-flash-lite": 10
+    }
+   },
+   "complessi": {
+    "accesi": "no",
+    "ambientazione": "aurora",
+    "masse": 3,
+    "tipologie": 6,
+    "quartieri": 2,
+    "tipi di prop": 8,
+    "prop con un modello": 0
+   },
+   "modelli": {
+    "person": 12,
+    "animal": 2,
+    "beast": 1,
+    "tree": 4,
+    "bush": 3,
+    "rock": 2,
+    "pebble": 1,
+    "furniture": 19,
+    "monument": 2,
+    "object": 29,
+    "building": 2,
+    "structure": 34,
+    "vessel": 2,
+    "suono": 50,
+    "cover": 4,
+    "arm": 5
+   },
+   "mestieri": {
+    "programmi": 12,
+    "scritti dal Narratore": 0,
+    "nomi": 167,
+    "frasi di circostanza (says)": 11,
+    "frasi diverse": 11
+   },
+   "rune": {
+    "frammenti": 19,
+    "incantesimi": 0
+   }
+  },
+  "mondo": {
+   "luoghi": {
+    "pianificati": 25,
+    "piani di un altro mondo, mai letti": 0,
+    "anello intero attorno al centro": 2,
+    "in una regione": 8,
+    "con l'ambiente della regione": 8,
+    "dei modelli locali": 0,
+    "senza nome («Terra senza nome»)": 0,
+    "per autore": {
+     "cartographer": 25
+    },
+    "ambienti usati": 4
+   },
+   "piani": {
+    "cose a luogo (media)": 5.28,
+    "luoghi con un personaggio (%)": 100,
+    "cose per genere": {
+     "personaggio": 29,
+     "cosa": 103
+    },
+    "coppie ambiente-cosa": 31,
+    "coppie viste una volta sola (%)": 41.9,
+    "nomi a terra": 82,
+    "nomi a terra diversi": 56,
+    "nomi a terra che sono oggetti definiti (%)": 84.1,
+    "strutture": 23,
+    "concetti diversi": 23,
+    "di un concetto della libreria (%)": 43.5,
+    "col loro modello scolpito (%)": 56.5,
+    "col seme del luogo (vestite di nuovo)": 0,
+    "complessi": 0,
+    "cose nuove chieste alla Fucina": 2,
+    "rune a luogo (media)": 0.72
+   },
+   "nomi": {
+    "diversi": 19,
+    "uguali a quello della regione": 0,
+    "che cominciano col nome della regione": 8,
+    "che nominano la regione": 8
+   },
+   "persone": {
+    "nel registro": 11,
+    "estranei: dei modelli locali": 0,
+    "estranei: di un tipo che il mondo non ha": 0,
+    "individui di questo mondo": 11,
+    "animali": 2,
+    "luoghi che ne hanno": 10,
+    "per tipo (al più)": 2,
+    "tipi con un individuo": 6,
+    "con la scheda dell’Attore": 0,
+    "con ricordi": 0,
+    "ricordi": 0,
+    "nomi di battesimo ripetuti": 0,
+    "mestieri diversi": 6,
+    "mestieri senza programma": [
+     "strillone dei fogli",
+     "tranviera",
+     "lattoniere delle grondaie"
+    ],
+    "dichiarati": 0
+   }
+  },
+  "promesse": {
+   "luoghi della bibbia": 10,
+   "luoghi della bibbia per ciò che il mondo ne ha": {
+    "un luogo": 4,
+    "una regione senza luoghi": 6
+   },
+   "regioni senza un luogo pianificato": [
+    "Stazione Sospesa di Quarto Ponte (0,-4, raggio 1)",
+    "Blocchi di Via Cinerina (-4,0, raggio 1)",
+    "Torre Halvane (-5,-5, raggio 1)",
+    "Canali della Chiusa Grigia (5,5, raggio 1)",
+    "Parco delle Edere di San Lucio (6,-6, raggio 1)",
+    "Serre di Ponente (-7,0, raggio 1)",
+    "Le Mura del Molo Vecchio (0,7, raggio 1)",
+    "Gallerie della Chiusa Vecchia (-9,9, raggio 1)",
+    "Giungla delle Serre Vecchie (-11,0, raggio 2)",
+    "La Distesa dei Rottami (10,0, raggio 2)",
+    "La Costa Annegata (9,-9, raggio 1)"
+   ],
+   "persone della bibbia": 16,
+   "persone della bibbia per ciò che il mondo ne ha": {
+    "una persona che non c’è": 6,
+    "un tipo con individui": 6,
+    "un tipo senza individui": 4
+   },
+   "trame": 0,
+   "trame di soli estranei": 0,
+   "elenco": {
+    "luoghi": [
+     {
+      "nome": "Piazza del Viadotto Grande",
+      "nel mondo": "un luogo",
+      "citazioni": 28
+     },
+     {
+      "nome": "Mercato delle Lanterne",
+      "nel mondo": "un luogo",
+      "citazioni": 25
+     },
+     {
+      "nome": "Torre Halvane",
+      "nel mondo": "una regione senza luoghi",
+      "citazioni": 2
+     },
+     {
+      "nome": "Serre di Ponente",
+      "nel mondo": "una regione senza luoghi",
+      "citazioni": 3
+     },
+     {
+      "nome": "Stazione Sospesa di Quarto Ponte",
+      "nel mondo": "una regione senza luoghi",
+      "citazioni": 7
+     },
+     {
+      "nome": "Vicolo dei Riparatori",
+      "nel mondo": "un luogo",
+      "citazioni": 23
+     },
+     {
+      "nome": "I Tetti del Rione Basso",
+      "nel mondo": "un luogo",
+      "citazioni": 10
+     },
+     {
+      "nome": "Le Mura del Molo Vecchio",
+      "nel mondo": "una regione senza luoghi",
+      "citazioni": 5
+     },
+     {
+      "nome": "La Costa Annegata",
+      "nel mondo": "una regione senza luoghi",
+      "citazioni": 3
+     },
+     {
+      "nome": "La Distesa dei Rottami",
+      "nel mondo": "una regione senza luoghi",
+      "citazioni": 0
+     }
+    ],
+    "persone": [
+     {
+      "nome": "Nonna Ottavia Brena",
+      "nel mondo": "una persona che non c’è"
+     },
+     {
+      "nome": "Teo Varga",
+      "nel mondo": "una persona che non c’è"
+     },
+     {
+      "nome": "Sira Moll",
+      "nel mondo": "una persona che non c’è"
+     },
+     {
+      "nome": "Dottor Elio Rasca",
+      "nel mondo": "una persona che non c’è"
+     },
+     {
+      "nome": "Capitana Dalia Ferrante",
+      "nel mondo": "una persona che non c’è"
+     },
+     {
+      "nome": "Brunetto Kai",
+      "nel mondo": "una persona che non c’è"
+     },
+     {
+      "nome": "Brodaia del banco al neon",
+      "nel mondo": "un tipo senza individui"
+     },
+     {
+      "nome": "Riparatore di automi del Vicolo",
+      "nel mondo": "un tipo senza individui"
+     },
+     {
+      "nome": "Compositrice della stamperia",
+      "nel mondo": "un tipo senza individui"
+     },
+     {
+      "nome": "Medica dell'Ambulatorio di Vicolo Storto",
+      "nel mondo": "un tipo senza individui"
+     }
+    ]
+   }
+  },
+  "catena": {
+   "regioni con la loro distribuzione": 14,
+   "distribuzioni": 14,
+   "terre comuni coi pesi": "sì",
+   "nomi di riserva": 208,
+   "nomi di riserva liberi": 208,
+   "nomi di riserva per genere": {
+    "place": 101,
+    "complex": 30,
+    "shop": 60,
+    "water": 17
+   },
+   "nuclei di riserva": 10,
+   "persone di riserva": 26,
+   "individui con il repertorio": 11,
+   "tipi di personaggio senza individuo né riserva": 0,
+   "strutture con il ruolo": 13,
+   "strutture uniche": 0,
+   "strutture per ruolo": {
+    "nature": 1,
+    "defense": 1,
+    "dwelling": 1,
+    "farm": 1,
+    "monument": 1,
+    "civic": 1,
+    "shop": 1,
+    "inn": 1,
+    "craft": 4,
+    "storage": 1
+   },
+   "ruoli con gli interni": 10,
+   "promesse": 6,
+   "promesse per stato": {
+    "written": 5,
+    "open": 1
+   },
+   "promesse della bibbia": 6
+  },
+  "conto": {
+   "in tutto": {
+    "chiamate": 577,
+    "token": 6464860
+   },
+   "genesi": {
+    "chiamate": 10,
+    "token": 69243,
+    "% dei token": 1.1,
+    "usd": 0
+   },
+   "cose": {
+    "chiamate": 179,
+    "token": 1254150,
+    "% dei token": 19.4,
+    "usd": 0
+   },
+   "luoghi": {
+    "chiamate": 26,
+    "token": 228847,
+    "% dei token": 3.5,
+    "usd": 0
+   },
+   "persone": {
+    "chiamate": 11,
+    "token": 155907,
+    "% dei token": 2.4,
+    "usd": 0
+   },
+   "conversazioni": {
+    "chiamate": 3,
+    "token": 27764,
+    "% dei token": 0.4,
+    "usd": 0
+   },
+   "modelli": {
+    "chiamate": 279,
+    "token": 4387871,
+    "% dei token": 67.9,
+    "usd": 0
+   },
+   "altro": {
+    "chiamate": 69,
+    "token": 341078,
+    "% dei token": 5.3,
+    "usd": 0
+   }
+  }
+ },
+ {
+  "universo": "aurora",
+  "testa": "0161fae",
+  "kernel": "0.13.38",
+  "titolo": "Il Regno di Valmora",
+  "libreria": {
+   "ambienti": {
+    "tutti": 24,
+    "di una regione": 13,
+    "abitati": 5,
+    "senza epoca del seme": 9
+   },
+   "terreni": {
+    "tutti": 26,
+    "con copertura": 6
+   },
+   "atlante": {
+    "regioni": 15,
+    "del master": 0,
+    "con un quartiere": 1,
+    "isole": 0,
+    "luoghi in una regione (%)": {
+     "entro 2": 44,
+     "entro 5": 54.5,
+     "entro 10": 39.2,
+     "entro 20": 14.2
+    }
+   },
+   "catalogo": {
+    "personaggi": 10,
+    "cose": 8,
+    "con regola di comparsa (spawn)": 17,
+    "con un contesto": 18,
+    "con un modello proprio": 17,
+    "veicoli": 0,
+    "scale": 0,
+    "per origine": {
+     "genesi": 10,
+     "cartografo": 6,
+     "agente": 1,
+     "esempio": 1
+    }
+   },
+   "oggetti": {
+    "definiti": 193,
+    "ricette": 76,
+    "con i tag": 193
+   },
+   "strutture": {
+    "concetti che si vestono di nuovo": 17,
+    "voci": 17,
+    "con la cantina": 7,
+    "tipi che il mondo veste": 20,
+    "di cui con una scelta degli interni": 3,
+    "voci di strutture ed edifici": 31,
+    "complessi": 3,
+    "con l'interno": 3,
+    "autori dell'interno": {
+     "gemini-3.1-flash-lite": 3
+    }
+   },
+   "complessi": {
+    "accesi": "sì",
+    "ambientazione": "aurora",
+    "masse": 4,
+    "tipologie": 6,
+    "quartieri": 3,
+    "tipi di prop": 8,
+    "prop con un modello": 8
+   },
+   "modelli": {
+    "person": 12,
+    "animal": 1,
+    "beast": 2,
+    "tree": 7,
+    "bush": 5,
+    "rock": 4,
+    "pebble": 1,
+    "furniture": 18,
+    "monument": 2,
+    "object": 33,
+    "building": 7,
+    "structure": 27,
+    "vessel": 2,
+    "suono": 46,
+    "cover": 6,
+    "arm": 6
+   },
+   "mestieri": {
+    "programmi": 12,
+    "scritti dal Narratore": 0,
+    "nomi": 167,
+    "frasi di circostanza (says)": 11,
+    "frasi diverse": 11
+   },
+   "rune": {
+    "frammenti": 19,
+    "incantesimi": 0
+   }
+  },
+  "mondo": {
+   "luoghi": {
+    "pianificati": 29,
+    "piani di un altro mondo, mai letti": 0,
+    "anello intero attorno al centro": 2,
+    "in una regione": 13,
+    "con l'ambiente della regione": 13,
+    "dei modelli locali": 0,
+    "senza nome («Terra senza nome»)": 0,
+    "per autore": {
+     "cartographer": 23,
+     "kernel": 6
+    },
+    "ambienti usati": 3
+   },
+   "piani": {
+    "cose a luogo (media)": 3.59,
+    "luoghi con un personaggio (%)": 75.9,
+    "cose per genere": {
+     "personaggio": 27,
+     "cosa": 76,
+     "modulo che non c’è più": 1
+    },
+    "coppie ambiente-cosa": 25,
+    "coppie viste una volta sola (%)": 20,
+    "nomi a terra": 87,
+    "nomi a terra diversi": 63,
+    "nomi a terra che sono oggetti definiti (%)": 81.6,
+    "strutture": 11,
+    "concetti diversi": 5,
+    "di un concetto della libreria (%)": 72.7,
+    "col loro modello scolpito (%)": 100,
+    "col seme del luogo (vestite di nuovo)": 3,
+    "complessi": 3,
+    "cose nuove chieste alla Fucina": 5,
+    "rune a luogo (media)": 0.79
+   },
+   "nomi": {
+    "diversi": 21,
+    "uguali a quello della regione": 0,
+    "che cominciano col nome della regione": 13,
+    "che nominano la regione": 13
+   },
+   "persone": {
+    "nel registro": 10,
+    "estranei: dei modelli locali": 0,
+    "estranei: di un tipo che il mondo non ha": 0,
+    "individui di questo mondo": 10,
+    "animali": 0,
+    "luoghi che ne hanno": 9,
+    "per tipo (al più)": 2,
+    "tipi con un individuo": 6,
+    "con la scheda dell’Attore": 0,
+    "con ricordi": 0,
+    "ricordi": 0,
+    "nomi di battesimo ripetuti": 0,
+    "mestieri diversi": 7,
+    "mestieri senza programma": [
+     "pagosso",
+     "pagosso anziano",
+     "spalatore della borgata",
+     "carrettiera della gilda",
+     "bottaio",
+     "ghiacciaiola del crocevia"
+    ],
+    "dichiarati": 0
+   }
+  },
+  "promesse": {
+   "luoghi della bibbia": 8,
+   "luoghi della bibbia per ciò che il mondo ne ha": {
+    "un luogo": 4,
+    "una regione senza luoghi": 4
+   },
+   "regioni senza un luogo pianificato": [
+    "Casetta di Fiorenzo Lanterna (4,-4, raggio 1)",
+    "Cantine della Collina Cava (0,-5, raggio 1)",
+    "Castello di Rocca Bruna (-7,-7, raggio 1)",
+    "Passi del Corno Grigio (0,-10, raggio 3)",
+    "Capanne del Miele (6,6, raggio 1)",
+    "Tempio delle Lastre Chiare (-7,7, raggio 1)",
+    "Approdo del Sale (-11,0, raggio 3)",
+    "Rive dei Giunchi Lontani (10,0, raggio 2)",
+    "Torre delle Sopracciglia Bruciate (0,11, raggio 1)",
+    "Bosco dei Sussurri (-4,-4, raggio 1)",
+    "Mulino del Guado (0,-14, raggio 0)",
+    "Colline delle Pecore Bianche (0,6, raggio 1)"
+   ],
+   "persone della bibbia": 16,
+   "persone della bibbia per ciò che il mondo ne ha": {
+    "una persona che non c’è": 6,
+    "un tipo con individui": 6,
+    "un tipo senza individui": 4
+   },
+   "trame": 0,
+   "trame di soli estranei": 0,
+   "elenco": {
+    "luoghi": [
+     {
+      "nome": "Piazza di Valmora",
+      "nel mondo": "un luogo",
+      "citazioni": 39
+     },
+     {
+      "nome": "Bosco dei Sussurri",
+      "nel mondo": "una regione senza luoghi",
+      "citazioni": 2
+     },
+     {
+      "nome": "Lago del Re Muto",
+      "nel mondo": "un luogo",
+      "citazioni": 12
+     },
+     {
+      "nome": "Mulino del Guado",
+      "nel mondo": "una regione senza luoghi",
+      "citazioni": 17
+     },
+     {
+      "nome": "Colline delle Pecore Bianche",
+      "nel mondo": "una regione senza luoghi",
+      "citazioni": 4
+     },
+     {
+      "nome": "Castello di Rocca Bruna",
+      "nel mondo": "una regione senza luoghi",
+      "citazioni": 3
+     },
+     {
+      "nome": "Borgo di Fontescura",
+      "nel mondo": "un luogo",
+      "citazioni": 22
+     },
+     {
+      "nome": "Crocevia delle Tre Querce",
+      "nel mondo": "un luogo",
+      "citazioni": 13
+     }
+    ],
+    "persone": [
+     {
+      "nome": "Mastro Gualtiero",
+      "nel mondo": "una persona che non c’è"
+     },
+     {
+      "nome": "Nonna Ilde",
+      "nel mondo": "una persona che non c’è"
+     },
+     {
+      "nome": "Berto il Pastore",
+      "nel mondo": "una persona che non c’è"
+     },
+     {
+      "nome": "Sorella Agnese",
+      "nel mondo": "una persona che non c’è"
+     },
+     {
+      "nome": "Fiorenzo detto Lanterna",
+      "nel mondo": "una persona che non c’è"
+     },
+     {
+      "nome": "Rosalba la Rossa",
+      "nel mondo": "una persona che non c’è"
+     },
+     {
+      "nome": "Pescatore del Lago",
+      "nel mondo": "un tipo senza individui"
+     },
+     {
+      "nome": "Asino del mugnaio",
+      "nel mondo": "un tipo senza individui"
+     },
+     {
+      "nome": "Maga della contrada del lago",
+      "nel mondo": "un tipo senza individui"
+     },
+     {
+      "nome": "Pittrice di porte",
+      "nel mondo": "un tipo senza individui"
+     }
+    ]
+   }
+  },
+  "catena": {
+   "regioni con la loro distribuzione": 14,
+   "distribuzioni": 13,
+   "terre comuni coi pesi": "sì",
+   "nomi di riserva": 218,
+   "nomi di riserva liberi": 218,
+   "nomi di riserva per genere": {
+    "place": 118,
+    "complex": 28,
+    "shop": 56,
+    "water": 16
+   },
+   "nuclei di riserva": 5,
+   "persone di riserva": 15,
+   "individui con il repertorio": 10,
+   "tipi di personaggio senza individuo né riserva": 0,
+   "strutture con il ruolo": 17,
+   "strutture uniche": 1,
+   "strutture per ruolo": {
+    "worship": 2,
+    "defense": 3,
+    "ruin": 1,
+    "farm": 1,
+    "shop": 1,
+    "civic": 3,
+    "craft": 2,
+    "inn": 3,
+    "dwelling": 1
+   },
+   "ruoli con gli interni": 10,
+   "promesse": 4,
+   "promesse per stato": {
+    "written": 4
+   },
+   "promesse della bibbia": 4
+  },
+  "conto": {
+   "in tutto": {
+    "chiamate": 617,
+    "token": 4463829
+   },
+   "genesi": {
+    "chiamate": 12,
+    "token": 119670,
+    "% dei token": 2.7,
+    "usd": 0
+   },
+   "cose": {
+    "chiamate": 180,
+    "token": 1245842,
+    "% dei token": 27.9,
+    "usd": 0
+   },
+   "luoghi": {
+    "chiamate": 24,
+    "token": 209593,
+    "% dei token": 4.7,
+    "usd": 0
+   },
+   "persone": {
+    "chiamate": 10,
+    "token": 134965,
+    "% dei token": 3,
+    "usd": 0
+   },
+   "conversazioni": {
+    "chiamate": 3,
+    "token": 36646,
+    "% dei token": 0.8,
+    "usd": 0
+   },
+   "modelli": {
+    "chiamate": 331,
+    "token": 2483409,
+    "% dei token": 55.6,
+    "usd": 0
+   },
+   "altro": {
+    "chiamate": 57,
+    "token": 233704,
+    "% dei token": 5.2,
+    "usd": 0
+   }
+  }
+ },
+ {
+  "universo": "astra",
+  "testa": "f52f166",
+  "kernel": "0.13.38",
+  "titolo": "Le Rotte tra le Stelle",
+  "libreria": {
+   "ambienti": {
+    "tutti": 22,
+    "di una regione": 6,
+    "abitati": 3,
+    "senza epoca del seme": 9
+   },
+   "terreni": {
+    "tutti": 26,
+    "con copertura": 6
+   },
+   "atlante": {
+    "regioni": 12,
+    "del master": 0,
+    "con un quartiere": 0,
+    "isole": 1,
+    "luoghi in una regione (%)": {
+     "entro 2": 48,
+     "entro 5": 36.4,
+     "entro 10": 28.1,
+     "entro 20": 10.7
+    }
+   },
+   "catalogo": {
+    "personaggi": 10,
+    "cose": 10,
+    "con regola di comparsa (spawn)": 19,
+    "con un contesto": 20,
+    "con un modello proprio": 16,
+    "veicoli": 1,
+    "scale": 0,
+    "per origine": {
+     "genesi": 10,
+     "cartografo": 7,
+     "agente": 2,
+     "esempio": 1
+    }
+   },
+   "oggetti": {
+    "definiti": 182,
+    "ricette": 73,
+    "con i tag": 182
+   },
+   "strutture": {
+    "concetti che si vestono di nuovo": 12,
+    "voci": 12,
+    "con la cantina": 1,
+    "tipi che il mondo veste": 13,
+    "di cui con una scelta degli interni": 0,
+    "voci di strutture ed edifici": 36,
+    "complessi": 0,
+    "con l'interno": 0,
+    "autori dell'interno": {}
+   },
+   "complessi": {
+    "accesi": "no",
+    "ambientazione": "aurora",
+    "masse": 3,
+    "tipologie": 6,
+    "quartieri": 2,
+    "tipi di prop": 8,
+    "prop con un modello": 0
+   },
+   "modelli": {
+    "person": 12,
+    "animal": 1,
+    "beast": 1,
+    "tree": 4,
+    "bush": 3,
+    "rock": 2,
+    "pebble": 1,
+    "furniture": 20,
+    "monument": 2,
+    "object": 27,
+    "building": 4,
+    "structure": 32,
+    "vessel": 2,
+    "suono": 51,
+    "cover": 4,
+    "arm": 5
+   },
+   "mestieri": {
+    "programmi": 12,
+    "scritti dal Narratore": 0,
+    "nomi": 167,
+    "frasi di circostanza (says)": 11,
+    "frasi diverse": 11
+   },
+   "rune": {
+    "frammenti": 19,
+    "incantesimi": 0
+   }
+  },
+  "mondo": {
+   "luoghi": {
+    "pianificati": 25,
+    "piani di un altro mondo, mai letti": 0,
+    "anello intero attorno al centro": 2,
+    "in una regione": 12,
+    "con l'ambiente della regione": 12,
+    "dei modelli locali": 0,
+    "senza nome («Terra senza nome»)": 0,
+    "per autore": {
+     "cartographer": 24,
+     "kernel (mare, vuoto)": 1
+    },
+    "ambienti usati": 5
+   },
+   "piani": {
+    "cose a luogo (media)": 4.8,
+    "luoghi con un personaggio (%)": 96,
+    "cose per genere": {
+     "personaggio": 27,
+     "cosa": 93
+    },
+    "coppie ambiente-cosa": 36,
+    "coppie viste una volta sola (%)": 22.2,
+    "nomi a terra": 77,
+    "nomi a terra diversi": 46,
+    "nomi a terra che sono oggetti definiti (%)": 89.6,
+    "strutture": 20,
+    "concetti diversi": 20,
+    "di un concetto della libreria (%)": 0,
+    "col loro modello scolpito (%)": 0,
+    "col seme del luogo (vestite di nuovo)": 0,
+    "complessi": 0,
+    "cose nuove chieste alla Fucina": 8,
+    "rune a luogo (media)": 0.92
+   },
+   "nomi": {
+    "diversi": 23,
+    "uguali a quello della regione": 0,
+    "che cominciano col nome della regione": 12,
+    "che nominano la regione": 12
+   },
+   "persone": {
+    "nel registro": 8,
+    "estranei: dei modelli locali": 0,
+    "estranei: di un tipo che il mondo non ha": 0,
+    "individui di questo mondo": 8,
+    "animali": 1,
+    "luoghi che ne hanno": 7,
+    "per tipo (al più)": 2,
+    "tipi con un individuo": 6,
+    "con la scheda dell’Attore": 0,
+    "con ricordi": 0,
+    "ricordi": 0,
+    "nomi di battesimo ripetuti": 0,
+    "mestieri diversi": 6,
+    "mestieri senza programma": [
+     "riparatore di automi",
+     "pagossa di stazione",
+     "Verniciatrice di portelli",
+     "Barman della taverna del molo d'attracco",
+     "Cambiafiltri dell'impianto d'aria"
+    ],
+    "dichiarati": 0
+   }
+  },
+  "promesse": {
+   "luoghi della bibbia": 9,
+   "luoghi della bibbia per ciò che il mondo ne ha": {
+    "un luogo": 3,
+    "una regione senza luoghi": 3,
+    "niente": 3
+   },
+   "regioni senza un luogo pianificato": [
+    "Cuccette dei Turni Lunghi (5,5, raggio 1)",
+    "Molo del Ferro Grigio (5,-5, raggio 1)",
+    "Asteroide del Ferro Grigio (9,-9, raggio 2)",
+    "Conche del Sasso Morto (0,-9, raggio 2)",
+    "Cupola dei Ghiacci (9,0, raggio 1)",
+    "Serra dei Ghiacciai (12,0, raggio 1)",
+    "Cimitero delle Carcasse (-10,10, raggio 3)",
+    "Mercato dei Recuperi (-8,0, raggio 1)"
+   ],
+   "persone della bibbia": 16,
+   "persone della bibbia per ciò che il mondo ne ha": {
+    "una persona che non c’è": 6,
+    "un tipo senza individui": 4,
+    "un tipo con individui": 6
+   },
+   "trame": 0,
+   "trame di soli estranei": 0,
+   "elenco": {
+    "luoghi": [
+     {
+      "nome": "Stazione Crocevia",
+      "nel mondo": "un luogo",
+      "citazioni": 49
+     },
+     {
+      "nome": "Serra Lunga di Crocevia",
+      "nel mondo": "un luogo",
+      "citazioni": 9
+     },
+     {
+      "nome": "Baia d'Attracco Sette",
+      "nel mondo": "un luogo",
+      "citazioni": 16
+     },
+     {
+      "nome": "Asteroide del Ferro Grigio",
+      "nel mondo": "una regione senza luoghi",
+      "citazioni": 12
+     },
+     {
+      "nome": "Cupola dei Ghiacci",
+      "nel mondo": "una regione senza luoghi",
+      "citazioni": 11
+     },
+     {
+      "nome": "Ocra Bassa",
+      "nel mondo": "niente",
+      "citazioni": 3
+     },
+     {
+      "nome": "Luna di Brina",
+      "nel mondo": "niente",
+      "citazioni": 4
+     },
+     {
+      "nome": "Mare Leggero",
+      "nel mondo": "niente",
+      "citazioni": 4
+     },
+     {
+      "nome": "Cimitero delle Carcasse",
+      "nel mondo": "una regione senza luoghi",
+      "citazioni": 2
+     }
+    ],
+    "persone": [
+     {
+      "nome": "Nella Strozzi",
+      "nel mondo": "una persona che non c’è"
+     },
+     {
+      "nome": "Tobia Marenghi",
+      "nel mondo": "una persona che non c’è"
+     },
+     {
+      "nome": "Agata Ferri",
+      "nel mondo": "una persona che non c’è"
+     },
+     {
+      "nome": "Bruno detto Rivetto",
+      "nel mondo": "una persona che non c’è"
+     },
+     {
+      "nome": "Madre Ilde",
+      "nel mondo": "una persona che non c’è"
+     },
+     {
+      "nome": "Sauro Lenzi",
+      "nel mondo": "una persona che non c’è"
+     },
+     {
+      "nome": "Nerina Sbarra",
+      "nel mondo": "un tipo senza individui"
+     },
+     {
+      "nome": "Guardiano di stazione",
+      "nel mondo": "un tipo senza individui"
+     },
+     {
+      "nome": "Mozza",
+      "nel mondo": "un tipo senza individui"
+     },
+     {
+      "nome": "Coltivatore della Serra Lunga",
+      "nel mondo": "un tipo senza individui"
+     }
+    ]
+   }
+  },
+  "catena": {
+   "regioni con la loro distribuzione": 12,
+   "distribuzioni": 10,
+   "terre comuni coi pesi": "sì",
+   "nomi di riserva": 179,
+   "nomi di riserva liberi": 179,
+   "nomi di riserva per genere": {
+    "place": 97,
+    "water": 10,
+    "complex": 24,
+    "shop": 48
+   },
+   "nuclei di riserva": 6,
+   "persone di riserva": 18,
+   "individui con il repertorio": 8,
+   "tipi di personaggio senza individuo né riserva": 0,
+   "strutture con il ruolo": 12,
+   "strutture uniche": 0,
+   "strutture per ruolo": {
+    "dwelling": 1,
+    "shop": 1,
+    "monument": 1,
+    "harbour": 1,
+    "nature": 1,
+    "craft": 1,
+    "worship": 1,
+    "defense": 1,
+    "farm": 1,
+    "inn": 1,
+    "civic": 1,
+    "storage": 1
+   },
+   "ruoli con gli interni": 10,
+   "promesse": 4,
+   "promesse per stato": {
+    "written": 2,
+    "open": 2
+   },
+   "promesse della bibbia": 4
+  },
+  "conto": {
+   "in tutto": {
+    "chiamate": 582,
+    "token": 5185995
+   },
+   "genesi": {
+    "chiamate": 12,
+    "token": 112038,
+    "% dei token": 2.2,
+    "usd": 0
+   },
+   "cose": {
+    "chiamate": 195,
+    "token": 1376960,
+    "% dei token": 26.6,
+    "usd": 0
+   },
+   "luoghi": {
+    "chiamate": 24,
+    "token": 226947,
+    "% dei token": 4.4,
+    "usd": 0
+   },
+   "persone": {
+    "chiamate": 9,
+    "token": 125168,
+    "% dei token": 2.4,
+    "usd": 0
+   },
+   "conversazioni": {
+    "chiamate": 3,
+    "token": 29681,
+    "% dei token": 0.6,
+    "usd": 0
+   },
+   "modelli": {
+    "chiamate": 270,
+    "token": 3019062,
+    "% dei token": 58.2,
+    "usd": 0
+   },
+   "altro": {
+    "chiamate": 69,
+    "token": 296139,
+    "% dei token": 5.7,
+    "usd": 0
+   }
+  }
+ },
+ {
+  "universo": "thalassa",
+  "testa": "ed6bea1",
+  "kernel": "0.13.38",
+  "titolo": "Le Isole dei Fratelli",
+  "libreria": {
+   "ambienti": {
+    "tutti": 22,
+    "di una regione": 13,
+    "abitati": 5,
+    "senza epoca del seme": 9
+   },
+   "terreni": {
+    "tutti": 26,
+    "con copertura": 7
+   },
+   "atlante": {
+    "regioni": 14,
+    "del master": 0,
+    "con un quartiere": 0,
+    "isole": 1,
+    "luoghi in una regione (%)": {
+     "entro 2": 40,
+     "entro 5": 53.7,
+     "entro 10": 38.8,
+     "entro 20": 12.7
+    }
+   },
+   "catalogo": {
+    "personaggi": 10,
+    "cose": 9,
+    "con regola di comparsa (spawn)": 19,
+    "con un contesto": 19,
+    "con un modello proprio": 18,
+    "veicoli": 1,
+    "scale": 0,
+    "per origine": {
+     "genesi": 10,
+     "agente": 2,
+     "cartografo": 7
+    }
+   },
+   "oggetti": {
+    "definiti": 169,
+    "ricette": 78,
+    "con i tag": 169
+   },
+   "strutture": {
+    "concetti che si vestono di nuovo": 18,
+    "voci": 18,
+    "con la cantina": 1,
+    "tipi che il mondo veste": 19,
+    "di cui con una scelta degli interni": 5,
+    "voci di strutture ed edifici": 45,
+    "complessi": 0,
+    "con l'interno": 5,
+    "autori dell'interno": {
+     "gemini-3.1-flash-lite": 5
+    }
+   },
+   "complessi": {
+    "accesi": "no",
+    "ambientazione": "aurora",
+    "masse": 3,
+    "tipologie": 6,
+    "quartieri": 2,
+    "tipi di prop": 8,
+    "prop con un modello": 0
+   },
+   "modelli": {
+    "person": 12,
+    "animal": 2,
+    "beast": 1,
+    "tree": 6,
+    "bush": 3,
+    "rock": 4,
+    "pebble": 2,
+    "furniture": 15,
+    "monument": 2,
+    "object": 23,
+    "building": 13,
+    "structure": 32,
+    "vessel": 3,
+    "suono": 50,
+    "cover": 8,
+    "arm": 6
+   },
+   "mestieri": {
+    "programmi": 12,
+    "scritti dal Narratore": 0,
+    "nomi": 167,
+    "frasi di circostanza (says)": 11,
+    "frasi diverse": 11
+   },
+   "rune": {
+    "frammenti": 19,
+    "incantesimi": 0
+   }
+  },
+  "mondo": {
+   "luoghi": {
+    "pianificati": 25,
+    "piani di un altro mondo, mai letti": 0,
+    "anello intero attorno al centro": 2,
+    "in una regione": 10,
+    "con l'ambiente della regione": 7,
+    "dei modelli locali": 0,
+    "senza nome («Terra senza nome»)": 0,
+    "per autore": {
+     "cartographer": 22,
+     "kernel (mare, vuoto)": 3
+    },
+    "ambienti usati": 4
+   },
+   "piani": {
+    "cose a luogo (media)": 4.2,
+    "luoghi con un personaggio (%)": 84,
+    "cose per genere": {
+     "personaggio": 25,
+     "cosa": 80
+    },
+    "coppie ambiente-cosa": 31,
+    "coppie viste una volta sola (%)": 38.7,
+    "nomi a terra": 81,
+    "nomi a terra diversi": 46,
+    "nomi a terra che sono oggetti definiti (%)": 90.1,
+    "strutture": 15,
+    "concetti diversi": 15,
+    "di un concetto della libreria (%)": 73.3,
+    "col loro modello scolpito (%)": 86.7,
+    "col seme del luogo (vestite di nuovo)": 0,
+    "complessi": 0,
+    "cose nuove chieste alla Fucina": 13,
+    "rune a luogo (media)": 0.36
+   },
+   "nomi": {
+    "diversi": 19,
+    "uguali a quello della regione": 0,
+    "che cominciano col nome della regione": 7,
+    "che nominano la regione": 7
+   },
+   "persone": {
+    "nel registro": 10,
+    "estranei: dei modelli locali": 0,
+    "estranei: di un tipo che il mondo non ha": 0,
+    "individui di questo mondo": 10,
+    "animali": 2,
+    "luoghi che ne hanno": 9,
+    "per tipo (al più)": 2,
+    "tipi con un individuo": 7,
+    "con la scheda dell’Attore": 0,
+    "con ricordi": 0,
+    "ricordi": 0,
+    "nomi di battesimo ripetuti": 0,
+    "mestieri diversi": 9,
+    "mestieri senza programma": [
+     "pagossa",
+     "imbianchino di calce",
+     "tuffatrice d'aragoste"
+    ],
+    "dichiarati": 0
+   }
+  },
+  "promesse": {
+   "luoghi della bibbia": 9,
+   "luoghi della bibbia per ciò che il mondo ne ha": {
+    "un luogo": 2,
+    "una regione senza luoghi": 5,
+    "una regione raggiunta": 2
+   },
+   "regioni senza un luogo pianificato": [
+    "Forte San Brando (0,-4, raggio 1)",
+    "Faro di Punta Lucia (6,-6, raggio 1)",
+    "Selva delle Scimmie Urlatrici (-10,0, raggio 3)",
+    "Santuario della Marea (-7,-7, raggio 1)",
+    "Borgo dell'Isola delle Capre (0,6, raggio 1)",
+    "Capanne della Laguna Quieta (-5,5, raggio 1)",
+    "Spiaggia dei Fasciami (7,7, raggio 2)",
+    "Secca della Madonna Storta (9,0, raggio 2)",
+    "Cayo dei Granchi (11,11, raggio 1)",
+    "Grotta di Mezzabarba (-12,-12, raggio 1)"
+   ],
+   "persone della bibbia": 16,
+   "persone della bibbia per ciò che il mondo ne ha": {
+    "una persona che non c’è": 6,
+    "un tipo con individui": 7,
+    "un tipo senza individui": 3
+   },
+   "trame": 0,
+   "trame di soli estranei": 0,
+   "elenco": {
+    "luoghi": [
+     {
+      "nome": "Porto Corallo",
+      "nel mondo": "un luogo",
+      "citazioni": 61
+     },
+     {
+      "nome": "Forte San Brando",
+      "nel mondo": "una regione senza luoghi",
+      "citazioni": 0
+     },
+     {
+      "nome": "Taverna della Murena",
+      "nel mondo": "una regione raggiunta",
+      "citazioni": 7
+     },
+     {
+      "nome": "Cantiere delle Tre Chiglie",
+      "nel mondo": "una regione raggiunta",
+      "citazioni": 6
+     },
+     {
+      "nome": "Piantagione Valdossi",
+      "nel mondo": "un luogo",
+      "citazioni": 7
+     },
+     {
+      "nome": "Selva delle Scimmie Urlatrici",
+      "nel mondo": "una regione senza luoghi",
+      "citazioni": 1
+     },
+     {
+      "nome": "Cayo dei Granchi",
+      "nel mondo": "una regione senza luoghi",
+      "citazioni": 6
+     },
+     {
+      "nome": "Secca della Madonna Storta",
+      "nel mondo": "una regione senza luoghi",
+      "citazioni": 7
+     },
+     {
+      "nome": "Isola delle Capre",
+      "nel mondo": "una regione senza luoghi",
+      "citazioni": 13
+     }
+    ],
+    "persone": [
+     {
+      "nome": "Nostromo Bartolo Gherra",
+      "nel mondo": "una persona che non c’è"
+     },
+     {
+      "nome": "Mamma Rosalba Fichera",
+      "nel mondo": "una persona che non c’è"
+     },
+     {
+      "nome": "Capitano di porto Anselmo Duranti",
+      "nel mondo": "una persona che non c’è"
+     },
+     {
+      "nome": "Ilaria detta la Lesta",
+      "nel mondo": "una persona che non c’è"
+     },
+     {
+      "nome": "Mastro Tobia Scalzo",
+      "nel mondo": "una persona che non c’è"
+     },
+     {
+      "nome": "Pagossa Nerina",
+      "nel mondo": "una persona che non c’è"
+     },
+     {
+      "nome": "Marinaio a terra fra un ingaggio e l'altro",
+      "nel mondo": "un tipo senza individui"
+     },
+     {
+      "nome": "Mulattiere della piantagione",
+      "nel mondo": "un tipo senza individui"
+     },
+     {
+      "nome": "Fornaciaio della calce",
+      "nel mondo": "un tipo senza individui"
+     }
+    ]
+   }
+  },
+  "catena": {
+   "regioni con la loro distribuzione": 14,
+   "distribuzioni": 14,
+   "terre comuni coi pesi": "sì",
+   "nomi di riserva": 215,
+   "nomi di riserva liberi": 215,
+   "nomi di riserva per genere": {
+    "place": 115,
+    "water": 16,
+    "complex": 28,
+    "shop": 56
+   },
+   "nuclei di riserva": 13,
+   "persone di riserva": 36,
+   "individui con il repertorio": 10,
+   "tipi di personaggio senza individuo né riserva": 0,
+   "strutture con il ruolo": 18,
+   "strutture uniche": 0,
+   "strutture per ruolo": {
+    "harbour": 1,
+    "craft": 3,
+    "shop": 3,
+    "worship": 1,
+    "dwelling": 3,
+    "farm": 2,
+    "civic": 1,
+    "monument": 1,
+    "inn": 1,
+    "defense": 1,
+    "nature": 1
+   },
+   "ruoli con gli interni": 10,
+   "promesse": 6,
+   "promesse per stato": {
+    "written": 6
+   },
+   "promesse della bibbia": 6
+  },
+  "conto": {
+   "in tutto": {
+    "chiamate": 645,
+    "token": 6355437
+   },
+   "genesi": {
+    "chiamate": 11,
+    "token": 70043,
+    "% dei token": 1.1,
+    "usd": 0
+   },
+   "cose": {
+    "chiamate": 186,
+    "token": 1276137,
+    "% dei token": 20.1,
+    "usd": 0
+   },
+   "luoghi": {
+    "chiamate": 22,
+    "token": 222191,
+    "% dei token": 3.5,
+    "usd": 0
+   },
+   "persone": {
+    "chiamate": 10,
+    "token": 133198,
+    "% dei token": 2.1,
+    "usd": 0
+   },
+   "conversazioni": {
+    "chiamate": 3,
+    "token": 27913,
+    "% dei token": 0.4,
+    "usd": 0
+   },
+   "modelli": {
+    "chiamate": 339,
+    "token": 4282288,
+    "% dei token": 67.4,
+    "usd": 0
+   },
+   "altro": {
+    "chiamate": 74,
+    "token": 343667,
+    "% dei token": 5.4,
+    "usd": 0
+   }
+  }
+ }
+]

@@ -15,6 +15,10 @@ import { reusableOf, reusableStructures, structureModel } from '../../src/kernel
 import { hashStr, hex } from '../../src/kernel/rng';
 import { themeOfText, TIMELESS_LAYOUTS } from '../../src/kernel/themes';
 import type { FileMap } from '../../src/kernel/types';
+import { readNames } from '../../src/kernel/names';
+import { readPromises } from '../../src/kernel/promises';
+import { readRoleInteriors } from '../../src/kernel/roleinteriors';
+import { DISTRIBUTIONS_MODULE } from '../../src/kernel/distributions';
 
 type Json = Record<string, any>;
 
@@ -280,8 +284,37 @@ async function measure(dir: string): Promise<Json> {
   for (const g of Object.values(bill)) g['% dei token'] = share(g.token, tokens);
   const total = { chiamate: Object.values(bill).reduce((n, g) => n + g.chiamate, 0), token: tokens };
 
+  // --- What the chain of ADR-0342 added to the library (T669: the round of the library measures it before and after) --------------------
+  const peopleFile = read('world/people.json') ?? {};
+  const reserve: Json[] = Array.isArray(peopleFile.reserve) ? peopleFile.reserve : [];
+  const reserveKinds = new Set(reserve.flatMap((n) => (Array.isArray(n.members) ? n.members : []).map((m: Json) => String(m.kind))));
+  const dist = read(`modules/${DISTRIBUTIONS_MODULE}/manifest.json`) ?? {};
+  const nameList = readNames(files);
+  const promiseList = readPromises(files);
+  const roleInteriors = readRoleInteriors(files);
+  const roleOf = (r: (typeof reusable)[number]) => r.role;
+  const chain = {
+    'regioni con la loro distribuzione': regions.filter((r) => r.distribution).length,
+    distribuzioni: Array.isArray(dist.distributions) ? dist.distributions.length : 0,
+    'terre comuni coi pesi': dist.commons ? 'sì' : 'no',
+    'nomi di riserva': nameList.length,
+    'nomi di riserva liberi': nameList.filter((n) => !n.at).length,
+    'nomi di riserva per genere': tally(nameList, (n) => n.kind),
+    'nuclei di riserva': reserve.length,
+    'persone di riserva': reserve.reduce((n, k) => n + (Array.isArray(k.members) ? k.members.length : 0), 0),
+    'individui con il repertorio': people.filter((p) => Array.isArray(p.repertoire) && p.repertoire.length).length,
+    'tipi di personaggio senza individuo né riserva': characters.filter((m) => !people.some((p) => p.kind === m.id) && !reserveKinds.has(String(m.id))).length,
+    'strutture con il ruolo': reusable.filter(roleOf).length,
+    'strutture uniche': reusable.filter((r) => r.unique).length,
+    'strutture per ruolo': tally(reusable.filter(roleOf), (r) => String(r.role)),
+    'ruoli con gli interni': roleInteriors.size,
+    promesse: promiseList.length,
+    'promesse per stato': tally(promiseList, (p) => String(p.state)),
+    'promesse della bibbia': promiseList.filter((p) => p.by === 'bible').length,
+  };
+
   const head = execFileSync('git', ['rev-parse', '--short', 'HEAD'], { cwd: dir, encoding: 'utf8' }).trim();
-  return { universo: path.basename(dir), testa: head, kernel: config.kernel, titolo: bible.title, libreria: library, mondo: world, promesse: promises, conto: { 'in tutto': total, ...bill } };
+  return { universo: path.basename(dir), testa: head, kernel: config.kernel, titolo: bible.title, libreria: library, mondo: world, promesse: promises, catena: chain, conto: { 'in tutto': total, ...bill } };
 }
 
 const args = process.argv.slice(2).filter((a) => a !== '--');

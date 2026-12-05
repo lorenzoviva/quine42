@@ -125,6 +125,13 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Da non usare**: «generazione differita» (è il comando, `npm run genera`), «arricchitore», «rifornimento»
 - **Fermo**: i compiti `library.region`, `library.names`, `library.people`, `library.interiors`, `library.structure`; `ai.newContentsPerHour`.
 
+### Giro della libreria
+- **Inglese**: `libraryRoundSteps`, `reviewLibraryStructures`, `writePeopleRepertoires`, `peopleOfKind`, `kindsWithoutIndividual`, `BEFORE_LIBRARY_ROUND`
+- **Definizione**: il modo della rigenerazione (`npm run genera -- <universo> --rigenera libreria`) che scrive ciò che manca alla libreria di un universo nato prima della catena di ADR-0342: le promesse della bibbia, il ruolo, il nome comune e l'unicità delle strutture (le **voci**), il repertorio degli individui di prima, un nucleo della riserva per ogni tipo di personaggio che non è nessuno, poi il direttore della libreria senza tetto. Prima, sul disco, la **pulizia degli estranei** (`pulisci-offline.ts --estranei`): piani di un altro mondo, individui di un tipo che il mondo non ha, trame di soli estranei (T669, ADR-0354).
+- **Dove vive**: `src/kernel/libraryround.ts`, `src/kernel/kernel.ts`, `tools/generazione/genera.ts`, `lab/scripts/pulisci-offline.ts`
+- **Da non usare**: «rigenerazione della libreria» (non si rifà niente: si aggiunge ciò che manca), «migrazione» (il contratto non cambia)
+- **Fermo**: i compiti `library.review` e `library.repertoire`; il tag `prima-del-giro-della-libreria`; il progresso `rigenera-libreria`.
+
 ### Mancanze della libreria
 - **Inglese**: `deficits`, `Deficit`, `libraryDeficits`, `orderDeficits`, `LIBRARY_GENRES`, `LibraryState`, `LandState`
 - **Definizione**: ciò che la libreria non ha per le sue proporzioni, contato da una funzione pura su ciò che il kernel misura: i pesi che una terra non ha, i nomi e i nuclei che stanno per finire, i ruoli senza interno o senza struttura, le regioni che un viandante sta per raggiungere senza che ce ne sia una, i tipi d'abitante e gli oggetti sotto la soglia della loro manopola, la sessione dovuta, e le promesse aperte (T667, ADR-0351). In ordine: le promesse, poi il più vicino a un viandante, poi il resto, fra pari ciò che manca di più (T666, ADR-0350).

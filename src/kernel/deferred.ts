@@ -276,6 +276,22 @@ export interface DeferredOutcome {
 export const LIBRARY_STEP = 'libreria:';
 export const LIBRARY_STEPS = 80;
 
+/**
+ * The steps of the director of the library over the whole world (T666), at most `max`: each deficit once (`libreria:<genre>:<target>`, a step
+ * done in a run before is not asked again), never a session of the Council. Shared by the generation and the round of the library (T669).
+ */
+export async function* libraryDirectorSteps(k: Kernel, max: number, done: Set<string>): AsyncGenerator<DeferredStep> {
+  if (max <= 0 || k.enriching.blocked() !== undefined) return;
+  const asked = new Set<string>([...done].filter((id) => id.startsWith(LIBRARY_STEP)).map((id) => id.slice(LIBRARY_STEP.length)));
+  for (let made = 0; made < max; made++) {
+    const d = k.enriching.next(asked, Infinity);
+    if (!d) break;
+    asked.add(d.key);
+    if (d.genre === 'session') continue;
+    yield { id: `${LIBRARY_STEP}${d.key}`, run: async () => ((await k.enriching.make(d)), true) };
+  }
+}
+
 /** The steps, in order, as the state of the world says them now (a step already done is not in the list twice). Exported for the tests. */
 export async function* stepsOf(k: Kernel, r: DeferredRun, done: Set<string>): AsyncGenerator<DeferredStep> {
   if (k.needsGenesis())
@@ -288,16 +304,7 @@ export async function* stepsOf(k: Kernel, r: DeferredRun, done: Set<string>): As
   // The library (T666, ADR-0350): what it lacks over the whole world, by the director of the game without the ceiling of the hour (the weights of
   // the regions and of the commons, the names, the people, the interiors and the structures of the roles, the kinds and the items); never a session
   // of the Council, which is play. A step that wrote nothing is a shortfall, and the generation goes on.
-  if ((r.libreria ?? LIBRARY_STEPS) > 0 && k.enriching.blocked() === undefined) {
-    const asked = new Set<string>([...done].filter((id) => id.startsWith(LIBRARY_STEP)).map((id) => id.slice(LIBRARY_STEP.length)));
-    for (let made = 0; made < (r.libreria ?? LIBRARY_STEPS); made++) {
-      const d = k.enriching.next(asked, Infinity);
-      if (!d) break;
-      asked.add(d.key);
-      if (d.genre === 'session') continue;
-      yield { id: `${LIBRARY_STEP}${d.key}`, run: async () => ((await k.enriching.make(d)), true) };
-    }
-  }
+  yield* libraryDirectorSteps(k, r.libreria ?? LIBRARY_STEPS, done);
   for (const [cx, cy] of spiral(r.luoghi)) {
     const id = `luogo:${cx},${cy}`;
     if (done.has(id)) continue;
