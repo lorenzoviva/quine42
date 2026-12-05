@@ -8598,3 +8598,13 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Browser: no.
 - Quando è fatto: `git status` nel base non mostra più il piano dopo un giro di `esegui`; commit su `task/T693`.
 - Dipende da: —
+
+### T694 · Integrare T693 — `da fare`
+- Pipeline: hydrogen · sforzo high · stima 1% · approvato · priorità 20
+- Step: —
+- Contesto: nasce da T693 (`dossier T693`) e dall'integrazione di T692 (`ff829d42`): `integra T693` ha trovato conflitti in `tests/pipeline.test.ts`.
+- Cosa fare: nel tuo worktree fai `git merge task/T693` e risolvi il conflitto in `tests/pipeline.test.ts` tenendo sia i test di T692 (`limiti.conto.claude`) sia le modifiche e i test di T693 (`.pipeline/PIANO.md`, verificando che nessun test di T692 legga ancora `docs/pipeline/PIANO.md` se usa `writePlan`/`stato`); verifica che non restino altri file in conflitto e che `docs/pipeline/PIANO.md` resti rimosso; committa il merge su `task/T694`.
+- Test: `tests/pipeline.test.ts`, `tests/documenti.test.ts`, `turno typecheck -- npm run typecheck` e `turno test -- node node_modules/vitest/vitest.mjs run`.
+- Browser: no.
+- Quando è fatto: merge pulito con `task/T693`, test e typecheck verdi nei turni, commit su `task/T694`.
+- Dipende da: —
