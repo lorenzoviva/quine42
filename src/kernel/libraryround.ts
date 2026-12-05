@@ -1,4 +1,4 @@
-// The round of the library over a universe of before (T669, ADR-0353; docs/design/mondo-dalla-libreria.md § 13, the L11 of its chain):
+// The round of the library over a universe of before (T669, ADR-0354; docs/design/mondo-dalla-libreria.md § 13, the L11 of its chain):
 // `npm run genera -- <universo> --rigenera libreria`. A universe generated before the chain of ADR-0342 has a library the kernel cannot compose
 // from well: no weights, no reserve of names nor of people, structures without a role (and with a proper name for a concept), individuals without a
 // repertoire, kinds of inhabitant nobody is, the promises of its bible unbound. The round writes what lacks, on the subscriptions' queue, without

@@ -627,11 +627,11 @@ export async function drawNuclei(
   });
 }
 
-/** The repertoire of the individuals the world has already (T669, the round of the library on the universes of before, ADR-0353). */
+/** The repertoire of the individuals the world has already (T669, the round of the library on the universes of before, ADR-0354). */
 export const LIBRARY_REPERTOIRE_TASK = 'library.repertoire';
 
 /**
- * The round of the library (T669, ADR-0353; docs/design/mondo-dalla-libreria.md § 8 and § 13, L11): the individuals of a universe born before
+ * The round of the library (T669, ADR-0354; docs/design/mondo-dalla-libreria.md § 8 and § 13, L11): the individuals of a universe born before
  * the repertoire (T664) have none, and without the Council they would say nothing of their own. The Narrator writes theirs, a few at a time, from
  * what the world already says of each (their sheet, their trade, their story): short whole lines for the occasions, in their voice. The answer as it
  * comes, `lines` as `repertoire`: the kernel reads it without trusting it.

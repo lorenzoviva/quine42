@@ -1,4 +1,4 @@
-# ADR-0353 — Il giro della libreria sugli universi di prima
+# ADR-0354 — Il giro della libreria sugli universi di prima
 
 Data: 2026-12-05 · Stato: accettato (task T669 del backlog, il passo L11 della catena di
 [`docs/design/mondo-dalla-libreria.md`](../design/mondo-dalla-libreria.md) § 13) · Riferimenti: ADR-0342 (la direzione), ADR-0143 (la

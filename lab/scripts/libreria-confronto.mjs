@@ -1,4 +1,4 @@
-// T669 (ADR-0353): the measures of the library before and after the round, side by side, from two outputs of `libreria-mondo.ts --json`:
+// T669 (ADR-0354): the measures of the library before and after the round, side by side, from two outputs of `libreria-mondo.ts --json`:
 //   node lab/scripts/libreria-confronto.mjs <prima.json> <dopo.json> > lab/banco/libreria-mondo/giro.md
 // Every leaf that changed in some universe, as «before → after»; the lists as their length. Reads only.
 import fs from 'node:fs';

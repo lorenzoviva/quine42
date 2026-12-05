@@ -807,7 +807,7 @@ export async function drawStructureConcept(
   return { concept: String(raw.concept ?? '').trim(), look: String(raw.look ?? '').trim(), ...(size && input.sizes.includes(size) ? { size } : {}), unique: raw.unique === true, cellar: raw.cellar === true };
 }
 
-/** The review of the structures of the library born before their role (T669, the round of the library, ADR-0353). */
+/** The review of the structures of the library born before their role (T669, the round of the library, ADR-0354). */
 export const LIBRARY_REVIEW_TASK = 'library.review';
 
 /** The roles a building of the library may say (`ROLES` without what is not a building). */
@@ -822,7 +822,7 @@ export interface StructureReview {
 }
 
 /**
- * The round of the library (T669, ADR-0353; docs/design/mondo-dalla-libreria.md § 5 point 5 and § 6, the L11 of § 13): the structures a universe
+ * The round of the library (T669, ADR-0354; docs/design/mondo-dalla-libreria.md § 5 point 5 and § 6, the L11 of § 13): the structures a universe
  * of before has in its library have no role, and many a concept that is a proper name («il forno di mastro Abbondio»), which dressed again in ten
  * places would be ten ovens of the same master. The Cartographer says of each its role, a common name for what kind of building it is, and whether
  * the world has one only (a station, a palace): then it keeps its name and is dressed once. The answer as it comes; the kernel checks it.

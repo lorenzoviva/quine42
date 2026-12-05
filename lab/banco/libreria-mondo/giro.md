@@ -1,4 +1,4 @@
-# Il giro della libreria sugli universi di prima (T669, ADR-0353)
+# Il giro della libreria sugli universi di prima (T669, ADR-0354)
 
 Il 5/12/2026, sui sei universi della coda (`neapolis`, `orichalcum`, `sidera`, `aurora`, `astra`, `thalassa`, in
 `.claude/worktrees/step8.2A-lab3d/universes/`), dalla coda dell'abbonamento (Opus 5.5, sforzo low), col tetto per universo delle generazioni:

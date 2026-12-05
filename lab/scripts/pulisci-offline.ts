@@ -11,7 +11,7 @@
 //   - the cards of the places and individuals gone leave world/cards.json, their nodes and links world/graph.json (the kernel rebuilds it whole at
 //     the next commit: its hash no longer matches);
 //   - with --multigiocatore, `universe.json → game.mode` becomes `multiplayer`, its master `me` (D66.3, C1);
-//   - with --estranei (T669, the round of the library, ADR-0353; docs/design/mondo-dalla-libreria.md § 3.6): the strangers too. The plans saved under
+//   - with --estranei (T669, the round of the library, ADR-0354; docs/design/mondo-dalla-libreria.md § 3.6): the strangers too. The plans saved under
 //     another world's print (`maps/<name>_<seed>_<print of the bible's title>_`: the kernel never reads them) go; the individuals of a kind of
 //     inhabitant the world does not have (of the world the folder had before) leave world/people.json with the bonds the others had with them; a
 //     plot whose people are all gone leaves world/plots.json. The tag of before is the caller's (`prima-del-giro-della-libreria`).

@@ -1,4 +1,4 @@
-// T669 (ADR-0353; docs/design/mondo-dalla-libreria.md § 13, L11): the round of the library over a universe of before. The Cartographer gives the
+// T669 (ADR-0354; docs/design/mondo-dalla-libreria.md § 13, L11): the round of the library over a universe of before. The Cartographer gives the
 // structures without a role their role, a common name and whether they are one of a kind; the Narrator writes the repertoire of the individuals
 // born before it, and a nucleus of the reserve for every kind of inhabitant nobody is (the author's answer 2 A of T659); then the director of the
 // library. What comes back invalid goes back once, then stays as it was. The strangers are cleaned on the disk before (`pulisci-offline.ts

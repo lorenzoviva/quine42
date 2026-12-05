@@ -266,7 +266,7 @@ export class MockAiModels implements AiModels, DecisionModels {
         return this.libraryRegion(d);
       case 'library.structure':
         return this.libraryStructure(d);
-      // The round of the library (T669, ADR-0353): the repertoire of each individual asked, the same lines offline; each structure a dwelling,
+      // The round of the library (T669, ADR-0354): the repertoire of each individual asked, the same lines offline; each structure a dwelling,
       // its concept as its common name, none unique.
       case 'library.repertoire':
         return { people: (Array.isArray(d.people) ? (d.people as unknown[]) : []).map((name) => ({ name: String(name), lines: LOCAL_LINES })) };

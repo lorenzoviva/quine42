@@ -4857,7 +4857,7 @@ export class Kernel {
     return true;
   }
 
-  // --- The round of the library over a universe of before (T669, ADR-0353; docs/design/mondo-dalla-libreria.md § 13, L11) ------------------
+  // --- The round of the library over a universe of before (T669, ADR-0354; docs/design/mondo-dalla-libreria.md § 13, L11) ------------------
 
   /**
    * The kinds of inhabitant of this world nobody is (T669, the author's answer 2 A of T659): no individual in the registry, nobody in the reserve.
@@ -4890,7 +4890,7 @@ export class Kernel {
   }
 
   /**
-   * The repertoire of the individuals the world had before it (T669, ADR-0353): the Narrator, a few at a time (`writeRepertoires`), from what the
+   * The repertoire of the individuals the world had before it (T669, ADR-0354): the Narrator, a few at a time (`writeRepertoires`), from what the
    * world says of each; a repertoire that reads (`readRepertoire`), of at least `RESERVE_WRITE.lines` lines, inside the fourth wall, is written on
    * the individual in `world/people.json`; the others stay as they were, a shortfall. How many got one.
    */
@@ -4944,7 +4944,7 @@ export class Kernel {
   }
 
   /**
-   * The review of the structures of before (T669, ADR-0353; § 5 point 5 and § 6): the Cartographer says of each its role, a common name and
+   * The review of the structures of before (T669, ADR-0354; § 5 point 5 and § 6): the Cartographer says of each its role, a common name and
    * whether the world has one only (`reviewStructures`). The kernel checks each (a role of a building, a text of the world with no proper name,
    * a name no other structure has) and writes it on every entry of the structure in `models/index.json`: the role; one of a kind keeps its words
    * and says `unique` (and, if a place wears it already, `dressed` there: it is dressed nowhere else); the others take the common name as their

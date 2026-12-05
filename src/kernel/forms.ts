@@ -150,7 +150,7 @@ export interface ModelInfo {
    */
   dressed?: string;
   /**
-   * The concept a structure had before the round of the library gave it a common name (T669, ADR-0353): the plans of before ask it by this one,
+   * The concept a structure had before the round of the library gave it a common name (T669, ADR-0354): the plans of before ask it by this one,
    * and `reusableOf` still finds it. Written by the kernel, never by the Council.
    */
   was?: string;

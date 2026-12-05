@@ -42,7 +42,7 @@
 // sculpts the covers and the arms the library lacks) instead of the seed's by the names; what its terrains say stays. Tag of before
 // `prima-della-rigenerazione-terreno`, progress in universes/.generation/<universo>.rigenera-terreno.json; the universe's own Sculptor.
 //
-// The round of the library (T669, ADR-0353): `npm run genera -- <universo> --rigenera libreria [--libreria <n>] [--tetto <%>]` writes what a universe
+// The round of the library (T669, ADR-0354): `npm run genera -- <universo> --rigenera libreria [--libreria <n>] [--tetto <%>]` writes what a universe
 // generated before the chain of ADR-0342 lacks for the kernel to compose its world: the promises of its bible, the role and the common name of its
 // structures, the repertoire of its individuals, a nucleus for every kind of inhabitant nobody is, then the director of the library over the whole
 // world (weights, names, nuclei, interiors, structures of a role). Tag of before `prima-del-giro-della-libreria` (put by hand before

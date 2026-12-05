@@ -1,4 +1,4 @@
-// T669 (ADR-0353): the structures the round of the library renamed before `was` existed get their concept of before back as `was`, so the plans of
+// T669 (ADR-0354): the structures the round of the library renamed before `was` existed get their concept of before back as `was`, so the plans of
 // before still find them (`reusableOf`). Compares `models/index.json` with the tag `prima-del-giro-della-libreria`; one commit in the universe.
 //   node lab/scripts/giro-was.mjs <universes/nome> [--scrivi]
 // Never with a world lit nor with the round running on that universe.
