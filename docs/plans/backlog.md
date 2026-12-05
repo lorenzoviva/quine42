@@ -8353,7 +8353,7 @@ Nota (D/T521): A7, l'assistente coi crediti del sito sulla chiave del server con
 - Quando è fatto: commit su `task/T671`; Sicurezza: scrivi l'esito.
 - Dipende da: T668
 
-### T672 · I nomi delle terre comuni non sui pianeti — `da fare`
+### T672 · I nomi delle terre comuni non sui pianeti — `fatto` (`33db5bf7`)
 - Pipeline: neon · sforzo high · stima 2% · approvato · priorità 16
 - Step: —
 - Contesto: trovato e non corretto da T668: i nomi delle terre comuni (`commons`, ADR-0345, `src/kernel/distributions.ts`, `names.ts`, `compose.ts`) vengono dati anche ai luoghi sui pianeti (`nature.planets`, ADR-0236, `docs/architettura/pianeti.md`), dove non hanno senso. Decisione dell'autore del 5/12: farne un task.
@@ -8362,6 +8362,7 @@ Nota (D/T521): A7, l'assistente coi crediti del sito sulla chiave del server con
 - Browser: no (offline coi test), salvo che il cambio tocchi ciò che si vede.
 - Quando è fatto: commit su `task/T672`; Sicurezza: scrivi l'esito.
 - Dipende da: T668
+- Esito: le terre comuni (nomi in `nameComposed`/`nameLate`, pesi e contrade in `placeWeights`, riserva degli individui in `peopleComposed` e `composedRaw`) limitate alla fascia 0 del mondo di casa, così sui pianeti valgono solo eventuali regioni dichiarate sul pianeta (kernel 0.13.36, commit `33db5bf7`); aggiunti i test in `tests/spazio-concilio.test.ts` e aggiornati `docs/architettura/pianeti.md` e `docs/architettura/concilio.md`; suite intera (416 file, 5200 test) e typecheck verdi. Manca: nulla. Non provato: sessione online con modelli reali. Sicurezza: nessuna superficie nuova.
 
 ### T673 · Il «Deserto» accanto al parco di Neapolis — `da fare`
 - Pipeline: claude · sforzo high · stima 3% · approvato · priorità 17
