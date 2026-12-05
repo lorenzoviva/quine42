@@ -26,11 +26,12 @@ import { COUNCIL_ORIGINS, vehicleClassFor, vehicleWears } from './vehicleclaim';
 import type { Usage } from './ai/models';
 
 /**
- * The modes of a regeneration: the models (`--rigenera modelli`, T411) and the terrains (`--rigenera terreno`, T553, ADR-0296: the cover, the
- * wind and the arms of the lines by the Cartographer and the Landscaper, `terrainRepairSteps`).
+ * The modes of a regeneration: the models (`--rigenera modelli`, T411), the terrains (`--rigenera terreno`, T553, ADR-0296: the cover, the
+ * wind and the arms of the lines by the Cartographer and the Landscaper, `terrainRepairSteps`) and the library (`--rigenera libreria`, T669,
+ * ADR-0353: what a universe of before lacks for the kernel to compose its world, `libraryRoundSteps`).
  */
-export type RegenMode = 'modelli' | 'terreno';
-export const REGEN_MODES: readonly RegenMode[] = ['modelli', 'terreno'];
+export type RegenMode = 'modelli' | 'terreno' | 'libreria';
+export const REGEN_MODES: readonly RegenMode[] = ['modelli', 'terreno', 'libreria'];
 /** The name of a mode's progress beside the universes (`universes/.generation/<nome>.rigenera-modelli.json`). */
 export const regenKind = (mode: RegenMode): string => `rigenera-${mode}`;
 
@@ -46,7 +47,10 @@ export const REGEN_CLASSES: readonly string[] = ['furniture', 'structure', 'buil
 export const BEFORE_REGENERATION = 'prima-della-rigenerazione';
 
 /** The tag of the state of before of a mode (T553): the models' of T411 as it was, the terrains' its own (a universe whose models were done keeps it). */
-export const beforeTag = (mode: RegenMode): string => (mode === 'modelli' ? BEFORE_REGENERATION : `${BEFORE_REGENERATION}-${mode}`);
+export const beforeTag = (mode: RegenMode): string => (mode === 'modelli' ? BEFORE_REGENERATION : mode === 'libreria' ? BEFORE_LIBRARY_ROUND : `${BEFORE_REGENERATION}-${mode}`);
+
+/** The tag of before of the round of the library (T669): put before the strangers are cleaned (`pulisci-offline.ts --estranei`), kept by the round. */
+export const BEFORE_LIBRARY_ROUND = 'prima-del-giro-della-libreria';
 
 /** The model of the CLI that sculpts, judges and furnishes (the author, T411: the stable Sculptor on Opus 5.5) and its effort, the bench's (T406, T413). */
 export const REGEN_MODEL = 'claude-opus-5-5';

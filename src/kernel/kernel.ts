@@ -44,7 +44,7 @@ import { ATLAS_FILE, defaultAtlas, direction, directionsFrom, directionWord, isl
 import { defaultCodes, STAMP_SHAPES } from './stamps';
 import { repairProgram, stampShapes, writtenCodes, type MjNode } from './mj';
 import { upgradeFromSeed, type PastCommit, type UniverseBackend } from './universes';
-import { dayPhase, declaredFor, drawNucleus, foreignNucleus, nucleiWanted, reserveErrors, housePhases, masterPlot, plotText, PLOTS_FILE, readPeople, readPlots, reserveHas, settleNucleus, unsettleNucleus, VENTURES_FILE, writePlots, type DeclaredPlace, type Individual, type JobProgram, type Mind, type Nucleus, type Plot, type Species, type Venture } from './npc/model';
+import { dayPhase, declaredFor, drawNucleus, foreignNucleus, nucleiWanted, readRepertoire, RESERVE_WRITE, reserveErrors, housePhases, masterPlot, plotText, PLOTS_FILE, readPeople, readPlots, reserveHas, settleNucleus, unsettleNucleus, VENTURES_FILE, writePlots, type DeclaredPlace, type Individual, type JobProgram, type Mind, type Nucleus, type Plot, type RepertoireLine, type Species, type Venture } from './npc/model';
 import { Npc, type NpcHost } from './npc';
 import { buildGraph, GRAPH_FILE, graphHash, mergeChunks, chunksOf, readGraph, slug as nodeSlug, type GraphChunk, type WorldGraph } from './graph';
 import { situation as buildSituation, type PlayerSpot, type Situation } from './situation';
@@ -81,7 +81,7 @@ import { PIECE_MARK, UNDER_NET_TASK, localSide, underPiece, underpassesBetween, 
 import { askWithin, underNetsOf } from './complexunder';
 import { blockGates, blockKey, blockLevel, blockPlaces, blockRecord, blockShapeFor, blocksAround, complexShapeFor, inBlock, lotIn, markOf, readBlockMark, readBlocks, reservedCells, sideOf, type Block, type BlockMark } from './block';
 import { AGENTS, bibleHead, Council, CouncilAbsent, readBible, strangerModels, wordsOf, type AgentId, type CatalogEntry, type FeedEntry } from './agents/council';
-import { COMMONS_NAMES, designEnvironment, drawAtlas, drawDistributions, drawNames, drawRegion, drawStructureConcept, DISTRIBUTIONS_TASK, LIBRARY_NAMES_TASK, LIBRARY_REGION_TASK, LIBRARY_STRUCTURE_TASK, namesWanted, NAMES_TASK, weighLand, readStructure, type ChunkPlan, type PlannedHouse, type WaterRecord, type Where } from './agents/cartography';
+import { COMMONS_NAMES, designEnvironment, drawAtlas, drawDistributions, drawNames, drawRegion, drawStructureConcept, DISTRIBUTIONS_TASK, LIBRARY_REVIEW_TASK, reviewStructures, LIBRARY_NAMES_TASK, LIBRARY_REGION_TASK, LIBRARY_STRUCTURE_TASK, namesWanted, NAMES_TASK, weighLand, readStructure, type ChunkPlan, type PlannedHouse, type WaterRecord, type Where } from './agents/cartography';
 import { NEW_STRUCTURES_PER_HOUR, nearestSize, newSeedFor, reusableEntry, reusableOf, reusableStructures, reuseSeed, StructureHour, type ReusableStructure } from './reuse';
 import { composePlace, type ComposeInput, type ComposeLaid, type ComposeStructure } from './compose';
 import { alikeNames, drawName, fitRegion, givenWater, markTaken, NAME_SALTS, namePlace, namesErrors, NAMES_FILE, normalName, readNames, SIGN_ROLES, writeNames, type NameEntry, type SignComp } from './names';
@@ -98,7 +98,7 @@ import { councilSession, inventRune, judgeAction, judgeCraft, judgeDeath, nameSp
 import { canonWithRune, MAX_MAGIC_RUNES, validateNewRune } from './magic';
 import { cleanPanel, designMechanic } from './agents/mechanics';
 import { BENCH, cleanCases, runCase, textKey, type BenchEntry, type BenchRun, type BenchScene, type BenchShown } from './bench';
-import { assemblePack, defineItems, drawNuclei, itemPack, LIBRARY_PEOPLE_TASK, PEOPLE_TASK, type Identity, type Pack } from './agents/content';
+import { assemblePack, defineItems, drawNuclei, itemPack, LIBRARY_PEOPLE_TASK, LIBRARY_REPERTOIRE_TASK, PEOPLE_TASK, writeRepertoires, type Identity, type Pack } from './agents/content';
 import { CAST_FLOOR, COMMONS_TARGET, floorAt, ITEMS_FLOOR, REGION_CELL, THINGS_FLOOR, sessionDue, type Deficit, type LandState, type LibraryState } from './library';
 import { biblePlaceRole, freeInRegion, freeLand, graphNames, knownNames, largestLot, structureSlot, nextPromiseId, NOTABLE_MAX, PROMISE_SALTS, PROMISES_FILE, PROMISES_PER_HOUR, promiseEnvironment, promisesInHour, readPlanPromise, readPromises, readSeen, UNSEEN_NEAR, unseenHost, withSeen, worldNames, writePromises, type Declared, type KnownNames, type NamingFrame, type Notable, type PromiseEntry, type SeenParts } from './promises';
 import { LibraryDirector } from './librarydirector';
@@ -4788,7 +4788,7 @@ export class Kernel {
    * (`drawNuclei`, one land), the checks of the reserve (`reserveErrors`) send back once what does not hold, and what holds is added to the
    * reserve, each nucleus a family: a card of the payer. Only with the Council; never for a world without kinds of inhabitant.
    */
-  private async enrichPeople(target: string, want: number, chi: string = COMUNE, promised?: { must: ReadonlyArray<{ name: string; line?: string }>; promise?: string; fits?: string }): Promise<boolean> {
+  private async enrichPeople(target: string, want: number, chi: string = COMUNE, promised?: { must: ReadonlyArray<{ name: string; line?: string }>; promise?: string; fits?: string }, kind?: { id: string; name: string }): Promise<boolean> {
     if (this.mirror || this.readOnly() !== undefined || this.councilAbsent(LIBRARY_PEOPLE_TASK, chi)) return false;
     const world = this.worldTitle();
     const kinds = [...this.modules.values()]
@@ -4811,7 +4811,7 @@ export class Kernel {
     const fits = [...new Set<string>([...ROLES, ...Object.keys(this.content.layouts)])];
     const ctx = { world, kinds: new Map(kinds.map((k) => [k.id, k.species])), regions: new Set(regions.map((r) => r.id)), fits: new Set(fits), meta: (t: string) => metaBreak(t, words, lang) };
     const common = [...this.content.items.values()].map((d) => d.name);
-    const what = promised ? `${promised.must.map((m) => `«${m.name}»`).join(', ')}, come era stato detto` : `gli individui di ${region ? `«${region.name}»` : 'le terre comuni'}`;
+    const what = promised ? `${promised.must.map((m) => `«${m.name}»`).join(', ')}, come era stato detto` : kind ? `chi è «${kind.name}»` : `gli individui di ${region ? `«${region.name}»` : 'le terre comuni'}`;
     const goal = promised ? 1 : Math.max(1, Math.min(4, Math.round(want)));
     // The people promised (T667): their names are said already, not taken; the nucleus that has them all is theirs.
     const must = promised?.must ?? [];
@@ -4822,15 +4822,16 @@ export class Kernel {
       const taken = [...this.writtenNames(), ...kept.flatMap((n) => n.members.map((m) => m.name))].filter((t) => !must.some((m) => alikeNames(m.name, t)));
       let answer: unknown[];
       try {
-        answer = await drawNuclei(this.council, { land, kinds, fits, common, taken, want: goal - kept.length, ...(must.length ? { must } : {}), ...(feedback ? { feedback } : {}) }, { task: LIBRARY_PEOPLE_TASK, chi });
+        answer = await drawNuclei(this.council, { land, kinds, fits, common, taken, want: goal - kept.length, ...(must.length ? { must } : {}), ...(kind ? { kind } : {}), ...(feedback ? { feedback } : {}) }, { task: LIBRARY_PEOPLE_TASK, chi });
       } catch (e) {
         this.council.say('narrator', 'errore', `${what}: ${(e as Error).message}`, undefined, LIBRARY_PEOPLE_TASK);
         this.noteShortfall({ request: what, who: chi, agent: 'narrator', task: LIBRARY_PEOPLE_TASK, outcome: 'error', reason: (e as Error).message });
         break;
       }
       const { kept: read, errors } = reserveErrors(answer.map((n) => (n && typeof n === 'object' && region ? { ...(n as object), region: region.id } : n)), { ...ctx, taken });
-      const held = must.length ? read.filter(hasAll).map((n) => ({ ...n, ...(promised?.promise ? { promise: promised.promise } : {}), ...(promised?.fits ? { fits: promised.fits } : {}) })) : read;
+      const held = must.length ? read.filter(hasAll).map((n) => ({ ...n, ...(promised?.promise ? { promise: promised.promise } : {}), ...(promised?.fits ? { fits: promised.fits } : {}) })) : kind ? read.filter((n) => n.members.some((m) => m.kind === kind.id)) : read;
       if (must.length && !held.length) errors.push(`un nucleo deve avere ${must.map((m) => `«${m.name}»`).join(' e ')}, con questi nomi`);
+      if (kind && !held.length) errors.push(`un nucleo deve avere qualcuno del tipo ${kind.id} («${kind.name}»)`);
       kept.push(...held.slice(0, goal - kept.length));
       if (!errors.length && held.length) break;
       feedback = errors.length ? errors.slice(0, 8).join('; ') : 'nessun nucleo';
@@ -4854,6 +4855,175 @@ export class Kernel {
     const c = this.commitContent(`narratore: ${what}`, LIBRARY_PEOPLE_TASK, 'narrator', chi);
     this.council.say('narrator', 'approva', `${what}: ${kept.map((k) => k.members.map((m) => m.name).join(' e ')).join('; ')} (commit ${c.id})`, undefined, LIBRARY_PEOPLE_TASK);
     return true;
+  }
+
+  // --- The round of the library over a universe of before (T669, ADR-0353; docs/design/mondo-dalla-libreria.md § 13, L11) ------------------
+
+  /**
+   * The kinds of inhabitant of this world nobody is (T669, the author's answer 2 A of T659): no individual in the registry, nobody in the reserve.
+   * A universe of before has three or four, cast at its Genesis and never met; the round of the library gives each a nucleus of the reserve.
+   */
+  kindsWithoutIndividual(): Array<{ id: string; name: string }> {
+    const people = readPeople(this.files);
+    const have = new Set([...people.people.map((p) => p.kind), ...(people.reserve ?? []).flatMap((n) => n.members.map((m) => m.kind))]);
+    return [...this.modules.values()]
+      .map((m) => m.manifest)
+      .filter((m) => m.kind === 'entity' && !!m.persona && !have.has(m.id))
+      .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+      .map((m) => ({ id: m.id, name: m.name }));
+  }
+
+  /**
+   * A nucleus of the reserve with somebody of a kind nobody of the world is yet (T669, 2 A): the Narrator, as for the reserve of a land
+   * (`library.people`), the land a settled region (the first, by id) or the commons. A card of the payer, as every family.
+   */
+  async peopleOfKind(kind: { id: string; name: string }, chi: string = COMUNE): Promise<boolean> {
+    const regions = this.atlasNow().regions.filter((r) => !r.master && r.island === undefined && r.promise === undefined && settles(this.content.layouts[r.environment]));
+    const target = [...regions].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))[hashStr(kind.id) % Math.max(1, regions.length)]?.id ?? COMMONS_TARGET;
+    return this.enrichPeople(target, 1, chi, undefined, kind);
+  }
+
+  /** The individuals of this world (of a kind it has) without a repertoire (T669): those born before T664. */
+  peopleWithoutRepertoire(): Individual[] {
+    const kinds = new Set([...this.modules.values()].filter((m) => !!m.manifest.persona).map((m) => m.manifest.id));
+    return readPeople(this.files).people.filter((p) => kinds.has(p.kind) && !(p.repertoire?.length));
+  }
+
+  /**
+   * The repertoire of the individuals the world had before it (T669, ADR-0353): the Narrator, a few at a time (`writeRepertoires`), from what the
+   * world says of each; a repertoire that reads (`readRepertoire`), of at least `RESERVE_WRITE.lines` lines, inside the fourth wall, is written on
+   * the individual in `world/people.json`; the others stay as they were, a shortfall. How many got one.
+   */
+  async writePeopleRepertoires(names: readonly string[], chi: string = COMUNE): Promise<number> {
+    if (this.mirror || this.readOnly() !== undefined || this.councilAbsent(LIBRARY_REPERTOIRE_TASK, chi)) return 0;
+    const asked = this.peopleWithoutRepertoire().filter((p) => names.includes(p.name));
+    if (!asked.length) return 0;
+    const words = wordsOf(this.repo.working);
+    const lang = languageOf(this.repo.working);
+    let answer: Array<{ name: string; repertoire: unknown }>;
+    try {
+      answer = await writeRepertoires(this.council, { people: asked.map((p) => ({ name: p.name, kind: this.modules.get(p.kind)?.manifest.name ?? p.kind, species: p.species ?? this.npc.speciesOf(p.kind) ?? 'person', persona: p.persona, job: p.job, story: p.story })) }, { chi });
+    } catch (e) {
+      this.council.say('narrator', 'errore', `il repertorio di ${asked.map((p) => p.name).join(', ')}: ${(e as Error).message}`, undefined, LIBRARY_REPERTOIRE_TASK);
+      this.noteShortfall({ request: `il repertorio di ${asked.length} individui`, who: chi, agent: 'narrator', task: LIBRARY_REPERTOIRE_TASK, outcome: 'error', reason: (e as Error).message });
+      return 0;
+    }
+    const got = new Map<string, RepertoireLine[]>();
+    const refused: string[] = [];
+    for (const a of answer) {
+      const who = asked.find((p) => p.name === a.name);
+      const lines = readRepertoire(a.repertoire);
+      if (!who || got.has(who.name)) continue;
+      if (!lines || lines.length < RESERVE_WRITE.lines) refused.push(`${a.name}: ${lines?.length ?? 0} righe, almeno ${RESERVE_WRITE.lines}`);
+      else if (metaBreak(lines.map((l) => l.text).join('\n'), words, lang)) refused.push(`${a.name}: rompe la quarta parete`);
+      else got.set(who.name, lines);
+    }
+    if (refused.length) this.council.say('kernel', 'scarta', `repertorio: ${refused.join('; ')}`, 'narrator', LIBRARY_REPERTOIRE_TASK);
+    if (!got.size) {
+      this.noteShortfall({ request: `il repertorio di ${asked.length} individui`, who: chi, agent: 'narrator', task: LIBRARY_REPERTOIRE_TASK, outcome: 'invalid', reason: refused.join('; ') || 'nessun repertorio' });
+      return 0;
+    }
+    let raw: Record<string, unknown>;
+    try {
+      raw = JSON.parse(this.repo.working['world/people.json'] ?? '{}');
+    } catch {
+      return 0;
+    }
+    if (!raw || typeof raw !== 'object' || !Array.isArray(raw.people)) return 0;
+    raw.people = (raw.people as unknown[]).map((p) => (p && typeof p === 'object' && got.has(String((p as Record<string, unknown>).name)) && !Array.isArray((p as Record<string, unknown>).repertoire) ? { ...(p as object), repertoire: got.get(String((p as Record<string, unknown>).name)) } : p));
+    this.repo.write('world/people.json', JSON.stringify(raw, null, 2) + '\n');
+    this.applyFiles({ ...this.repo.working });
+    const c = this.commitContent(`narratore: il repertorio di ${[...got.keys()].join(', ')}`, LIBRARY_REPERTOIRE_TASK, 'narrator', chi);
+    this.council.say('narrator', 'approva', `repertorio di ${[...got.keys()].join(', ')} (commit ${c.id})`, undefined, LIBRARY_REPERTOIRE_TASK);
+    return got.size;
+  }
+
+  /** The structures of the library that say no role (T669): those of before L5, by concept. */
+  structuresWithoutRole(): ReusableStructure[] {
+    return this.reusable().filter((r) => !r.role);
+  }
+
+  /**
+   * The review of the structures of before (T669, ADR-0353; § 5 point 5 and § 6): the Cartographer says of each its role, a common name and
+   * whether the world has one only (`reviewStructures`). The kernel checks each (a role of a building, a text of the world with no proper name,
+   * a name no other structure has) and writes it on every entry of the structure in `models/index.json`: the role; one of a kind keeps its words
+   * and says `unique` (and, if a place wears it already, `dressed` there: it is dressed nowhere else); the others take the common name as their
+   * concept, by which a new place asks them (the places that wear them keep their concept, and the entry its id). What does not hold goes back
+   * once with the reasons, then stays as it was. How many were written.
+   */
+  async reviewLibraryStructures(concepts: readonly string[], chi: string = COMUNE): Promise<number> {
+    if (this.mirror || this.readOnly() !== undefined || this.councilAbsent(LIBRARY_REVIEW_TASK, chi)) return 0;
+    const words = wordsOf(this.repo.working);
+    const lang = languageOf(this.repo.working);
+    let todo = this.structuresWithoutRole().filter((r) => concepts.some((c) => sameName(c, r.concept)));
+    const what = `le voci di ${todo.length} strutture`;
+    const done: string[] = [];
+    let feedback = '';
+    for (let attempt = 0; attempt < 2 && todo.length; attempt++) {
+      let answer: Awaited<ReturnType<typeof reviewStructures>>;
+      try {
+        answer = await reviewStructures(this.council, { structures: todo.map((r) => ({ concept: r.concept, class: r.class, sizes: r.sizes })), ...(feedback ? { feedback } : {}) }, { chi });
+      } catch (e) {
+        this.council.say('cartographer', 'errore', `${what}: ${(e as Error).message}`, undefined, LIBRARY_REVIEW_TASK);
+        this.noteShortfall({ request: what, who: chi, agent: 'cartographer', task: LIBRARY_REVIEW_TASK, outcome: 'error', reason: (e as Error).message });
+        break;
+      }
+      const errors: string[] = [];
+      let index: Record<string, ModelInfo>;
+      try {
+        index = JSON.parse(this.repo.working[MODELS_INDEX] ?? '{}');
+      } catch {
+        return done.length;
+      }
+      const plans = await this.plannedChunks();
+      for (const r of todo) {
+        const a = answer.find((x) => sameName(x.concept, r.concept));
+        if (!a || !a.role) {
+          errors.push(`«${r.concept}»: manca il ruolo`);
+          continue;
+        }
+        let name = r.concept;
+        if (!a.unique) {
+          const common = cleanText(a.common ?? '', 120, `il nome comune di «${r.concept}»`);
+          if ('error' in common) {
+            errors.push(common.error);
+            continue;
+          }
+          if (common.text.split(/\s+/).slice(1).some((w) => /^\p{Lu}/u.test(w))) {
+            errors.push(`«${common.text}» ha un nome proprio: scrivi che genere di edificio è`);
+            continue;
+          }
+          if (metaBreak(common.text, words, lang)) {
+            errors.push(`«${common.text}» rompe la quarta parete`);
+            continue;
+          }
+          const other = this.reusable().find((x) => x.concept !== r.concept && sameName(x.concept, common.text));
+          if (other) {
+            errors.push(`«${common.text}» è il nome di un'altra struttura`);
+            continue;
+          }
+          name = common.text;
+        }
+        // One of a kind already worn: dressed in the first place that wears it (the order of the places, never of the run).
+        const worn = a.unique && !r.dressed ? plans.find((p) => (p.plan.structures ?? []).some((s) => s.complex === undefined && sameName(s.concept, r.concept))) : undefined;
+        r.entries.forEach((e, i) => {
+          if (!index[e.id]) return;
+          index[e.id] = { ...index[e.id], name, role: a.role, ...(a.unique ? { unique: true } : {}), ...(worn && i === 0 ? { dressed: `${worn.cx},${worn.cy}` } : {}) };
+        });
+        done.push(name === r.concept ? `«${r.concept}» ${a.role}${a.unique ? ', unica' : ''}` : `«${r.concept}» → «${name}» ${a.role}`);
+      }
+      this.repo.write(MODELS_INDEX, JSON.stringify(index, null, 1) + '\n');
+      this.applyFiles({ ...this.repo.working });
+      todo = this.structuresWithoutRole().filter((r) => concepts.some((c) => sameName(c, r.concept)));
+      if (!errors.length) break;
+      feedback = errors.slice(0, 8).join('; ');
+      this.council.say('kernel', 'scarta', `${what}: ${feedback}`, 'cartographer', LIBRARY_REVIEW_TASK);
+    }
+    if (todo.length) this.noteShortfall({ request: what, who: chi, agent: 'cartographer', task: LIBRARY_REVIEW_TASK, outcome: 'invalid', reason: feedback || 'nessuna risposta' });
+    if (!done.length) return 0;
+    const c = this.commitContent(`cartografo: le voci delle strutture (${done.length})`, LIBRARY_REVIEW_TASK, 'cartographer', chi);
+    this.council.say('cartographer', 'approva', `voci delle strutture: ${done.join('; ')} (commit ${c.id})`, undefined, LIBRARY_REVIEW_TASK);
+    return done.length;
   }
 
   /** The interior of a role the world uses and has none of (T666, § 6.2): the Scenografo's, as at the Genesis, committed now. */

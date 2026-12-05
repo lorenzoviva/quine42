@@ -151,7 +151,7 @@ describe('la riparazione dei terreni (T553, --rigenera terreno)', () => {
   }, 120_000);
 
   it('il comando: --rigenera terreno, con il suo tag di prima', () => {
-    expect(REGEN_MODES).toEqual(['modelli', 'terreno']);
+    expect(REGEN_MODES).toEqual(['modelli', 'terreno', 'libreria']);
     expect(beforeTag('modelli')).toBe(BEFORE_REGENERATION);
     expect(beforeTag('terreno')).toBe(`${BEFORE_REGENERATION}-terreno`);
     const o = parseArgs(['mesa', '--rigenera', 'terreno', '--modelli', '4'], 'H:/x');
