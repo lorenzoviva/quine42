@@ -8568,7 +8568,7 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Dipende da: T675
 
 
-### T691 · Il grafo del base non resta a metà: la rinomina di `replaceDir` riprova, la copia temporanea si toglie e git la ignora — `da fare`
+### T691 · Il grafo del base non resta a metà: la rinomina di `replaceDir` riprova, la copia temporanea si toglie e git la ignora — `fatto` (`fb76b485`)
 - Pipeline: neon · sforzo medium · stima 1% · approvato · priorità 21
 - Step: —
 - Contesto: l'autore ha visto nel base una cartella non committata `graphify-out.<pid>.nuovo` (5/12). `replaceDir` in `tools/pipeline/grafo.mjs` copia il grafo in `<to>.<pid>.nuovo`, cancella `graphify-out/` e rinomina la copia; su Windows la rinomina è fallita (un blocco momentaneo sui file), l'errore è stato ignorato e il base è rimasto senza `graphify-out/` e con la copia temporanea, che `.gitignore` non esclude. L'orchestratore l'ha rinominata a mano.
@@ -8577,6 +8577,7 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Browser: no.
 - Quando è fatto: la copia temporanea non resta mai nel base né in git; commit su `task/T691`.
 - Dipende da: —
+- Esito: `replaceDir` in `tools/pipeline/grafo.mjs` riprova le rinomine su `EPERM`/`EBUSY`/`EACCES`, sposta il vecchio grafo in `.vecchio` e lo ripristina in caso di errore, rimuove sempre la copia temporanea `.nuovo` e riporta il motivo (loggato in `tools/pipeline/pipeline.mjs`); `.gitignore` esclude `graphify-out.*.nuovo/` e `graphify-out.*.vecchio/`; aggiunti i test in `tests/pipeline.test.ts`; `typecheck` e suite della pipeline (e tutta la suite, con `tests/complex.test.ts` rilanciato a parte per OOM del worker nella corsa completa) verdi.
 ### T692 · La famiglia Claude ha un posto solo: claude, fable, sonnet e haiku si contano insieme per la sessione delle 5 ore — `da fare`
 - Pipeline: neon · sforzo high · stima 2% · approvato · priorità 20
 - Step: —

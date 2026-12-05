@@ -1149,7 +1149,7 @@ async function graphOf(run, saveRuns) {
   let fresh = false;
   try { fresh = git(['rev-parse', 'HEAD'], run.dir) === git(['rev-parse', 'HEAD'], base); } catch { /* not a git folder: no refresh */ }
   const r = await prepareGraph(run.dir, { config: CONFIG, base, refreshBase: fresh });
-  if (r.ok) { run.grafoSecondi = r.secondi; say(`${run.id}: grafo del codice pronto in ${r.secondi} s${r.nodi ? ` (${r.nodi} nodi)` : ''}`); }
+  if (r.ok) { run.grafoSecondi = r.secondi; say(`${run.id}: grafo del codice pronto in ${r.secondi} s${r.nodi ? ` (${r.nodi} nodi)` : ''}${r.motivo ? ` (${r.motivo})` : ''}`); }
   else { run.grafo = 'fuori'; run.grafoNota = r.motivo; say(`${run.id}: senza grafo, fuori dal confronto — ${r.motivo}`); }
   saveRuns(run.id);
 }
