@@ -8336,9 +8336,39 @@ Nota (D/T521): A7, l'assistente coi crediti del sito sulla chiave del server con
 ### T669 · L11 · Il giro del generatore sugli universi esistenti — `da fare` (dipende da T665, T668)
 - Pipeline: claude · sforzo high · stima 3% · approvato · browser · priorità 14
 - Step: —
-- Contesto: ADR-0342, `docs/design/mondo-dalla-libreria.md` § 3 e § 3.6, il passo L11 di § 13 (da seguire per intero); le risposte dell'autore in `docs/pipeline/domande/T659.md` (3/12 sera): risposta 6, gli universi `neapolis`, `orichalcum`, `sidera`, `aurora` più quelli che l'autore usa per le prove (l'elenco lo conferma l'orchestratore prima del lancio); si paga dalla coda dell'abbonamento col tetto per universo delle generazioni; la pulizia degli estranei sì, con un tag prima. Risposta 2 A: il giro dà un individuo ai tipi di personaggio della Genesi che non l'hanno. Nasce da T659: `dossier T659`.
+- Contesto: ADR-0342, `docs/design/mondo-dalla-libreria.md` § 3 e § 3.6, il passo L11 di § 13 (da seguire per intero); le risposte dell'autore in `docs/pipeline/domande/T659.md` (3/12 sera): risposta 6, gli universi `neapolis`, `orichalcum`, `sidera`, `aurora` più quelli che l'autore usa per le prove (confermato dall'autore il 5/12: `neapolis`, `orichalcum`, `sidera`, `aurora`, `astra`, `thalassa`; non `valmora`, che non ha Genesi); si paga dalla coda dell'abbonamento col tetto per universo delle generazioni; la pulizia degli estranei sì, con un tag prima. Risposta 2 A: il giro dà un individuo ai tipi di personaggio della Genesi che non l'hanno. Nasce da T659: `dossier T659`.
 - Cosa fare: il tag prima; la pulizia degli estranei (in `orichalcum` e `sidera` 21 e 50 piani dei modelli locali di prima della Genesi, 3 e 6 loro individui nel registro, in `sidera` 24 individui e 8 trame del mondo precedente); poi il direttore senza tetto orario, dalla coda, scrive ciò che manca: distribuzioni delle regioni e delle terre comuni, riserva dei nomi, nuclei col repertorio, repertorio degli individui che ci sono, individui dei tipi senza individuo, ruoli e interni dei tipi senza scelta, nome comune delle strutture col concetto a nome proprio, promesse della bibbia. Si rimisura con `lab/scripts/libreria-mondo.ts`, prima e dopo. Mai con un mondo acceso (ADR-0143).
 - Spesa prevista: 80-120 chiamate e 1-1,5 milioni di token a universo (un quarto di una generazione intera).
 - Browser: sì — un cammino offline di cinque minuti in ognuno, oltre l'anello 2; screenshot.
 - Quando è fatto: le misure prima e dopo per universo, i commit negli universi; commit su `task/T669`; Sicurezza: scrivi l'esito.
 - Dipende da: T665, T668
+
+### T671 · Le rampe di un luogo aspro sovrascritte nella rete — `da fare`
+- Pipeline: claude · sforzo high · stima 4% · approvato · priorità 15
+- Step: —
+- Contesto: trovato e non corretto da T668 (esito di T668, ADR-0352): nella rete di un luogo aspro `Network.ramps` tiene il percorso vecchio, e le rampe vengono sovrascritte quando il luogo si ricompone o si ricarica. Regola 10 (ADR-0250), `docs/architettura/rete.md`, `src/kernel/network.ts`, `src/kernel/cut.ts`, `kernel.ts` (la rete di un luogo, T474). Decisione dell'autore del 5/12: farne un task.
+- Cosa fare: riprodurre in un test (un luogo aspro composto dal kernel, ricaricato o ricomposto: le rampe devono essere quelle del piano di adesso, deterministiche, e ciò che il mondo dà per raggiungibile resta raggiunto); correggere dove `Network.ramps` viene scritto; se il caso cambia, la versione del kernel.
+- Test: il test nuovo, `tests/` della rete e dei gradini, suite intera e typecheck coi turni.
+- Browser: sì — un luogo aspro su una copia di neapolis o del seme: si sale per le rampe, screenshot.
+- Quando è fatto: commit su `task/T671`; Sicurezza: scrivi l'esito.
+- Dipende da: T668
+
+### T672 · I nomi delle terre comuni non sui pianeti — `da fare`
+- Pipeline: neon · sforzo high · stima 2% · approvato · priorità 16
+- Step: —
+- Contesto: trovato e non corretto da T668: i nomi delle terre comuni (`commons`, ADR-0345, `src/kernel/distributions.ts`, `names.ts`, `compose.ts`) vengono dati anche ai luoghi sui pianeti (`nature.planets`, ADR-0236, `docs/architettura/pianeti.md`), dove non hanno senso. Decisione dell'autore del 5/12: farne un task.
+- Cosa fare: capire da dove il compositore prende le terre comuni per un luogo di pianeta e limitarle al mondo di casa (o alle terre che il pianeta dichiara); un test che lo afferma; versione del kernel se cambia il caso.
+- Test: il test nuovo, suite intera e typecheck coi turni.
+- Browser: no (offline coi test), salvo che il cambio tocchi ciò che si vede.
+- Quando è fatto: commit su `task/T672`; Sicurezza: scrivi l'esito.
+- Dipende da: T668
+
+### T673 · Il «Deserto» accanto al parco di Neapolis — `da fare`
+- Pipeline: claude · sforzo high · stima 3% · approvato · priorità 17
+- Step: —
+- Contesto: trovato e non corretto da T668: in `neapolis` accanto al parco nasce un «Deserto» da una regione senza pesi (distribuzioni di ADR-0345, `fitRegion` di T668, `src/kernel/compose.ts`, `distributions.ts`). Una regione senza pesi non dovrebbe ripiegare su un bioma estraneo all'universo. Decisione dell'autore del 5/12: farne un task. Copia di neapolis per la prova: memoria «verifica dei luoghi composti» (copia di beta-run-3).
+- Cosa fare: trovare perché una regione senza pesi dà il deserto (il ripiego del compositore o della bozza dei biomi), farla ripiegare su ciò che la regione e i vicini dicono; un test; versione del kernel se cambia il caso. Il giro del generatore di T669 scrive le distribuzioni mancanti: il ripiego deve reggere anche senza.
+- Test: il test nuovo, suite intera e typecheck coi turni.
+- Browser: sì — su una copia di neapolis, accanto al parco: screenshot prima e dopo.
+- Quando è fatto: commit su `task/T673`; Sicurezza: scrivi l'esito.
+- Dipende da: T668
