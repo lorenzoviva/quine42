@@ -119,6 +119,23 @@ describe('il giro della libreria, sul mondo del seme', () => {
     expect(k.usedRoles()).toContain('dwelling');
   }, 180_000);
 
+  it('le promesse di una bibbia di prima, che scriveva «Nome, che cos’è» e «Nome: chi è»', async () => {
+    const cfg = JSON.parse(bundledFiles['universe.json']);
+    const bible = JSON.parse(bundledFiles['world/bible.json']);
+    const files = {
+      ...bundledFiles,
+      'universe.json': JSON.stringify({ ...cfg, ai: { ...cfg.ai, coefficients: QUIET } }, null, 2),
+      'world/bible.json': JSON.stringify({ ...bible, places: ['Osteria del Gallo Nero, in fondo alla strada dei mulini'], characters: ['Nerina Valli, la cuoca dell’osteria: sala il brodo due volte'] }, null, 2),
+    };
+    const k = await Kernel.boot({ files, store: memoryStore(), ai: new Round() });
+    const made = await k.biblePromises();
+    expect(made.map((p) => [p.name, p.kind, p.line])).toEqual([
+      ['Osteria del Gallo Nero', 'structure', 'in fondo alla strada dei mulini'],
+      ['Nerina Valli', 'person', 'la cuoca dell’osteria: sala il brodo due volte'],
+    ]);
+    expect(made[0].role).toBe('inn');
+  }, 120_000);
+
   it('il comando: --rigenera libreria, con il suo tag di prima', () => {
     expect(beforeTag('libreria')).toBe(BEFORE_LIBRARY_ROUND);
     expect(parseArgs(['neapolis', '--rigenera', 'libreria', '--libreria', '40', '--tetto', '15'], 'H:/x')).toMatchObject({ rigenera: 'libreria', mode: 'libreria', libreria: 40, tetto: 15 });

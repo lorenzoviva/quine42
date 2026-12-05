@@ -286,6 +286,10 @@ async function main(): Promise<void> {
     console.log(`(prova: ${changes.size} file cambierebbero; --scrivi per scriverli e committarli)`);
     return;
   }
+  if (!changes.size) {
+    console.log('niente da scrivere: nessun commit');
+    return;
+  }
   for (const [p, t] of changes) {
     if (t === null) await fs.rm(path.join(dir, p));
     else await fs.writeFile(path.join(dir, p), t);

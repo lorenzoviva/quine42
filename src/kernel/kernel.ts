@@ -5520,7 +5520,14 @@ export class Kernel {
   async biblePromises(): Promise<PromiseEntry[]> {
     const bible = readBible(this.files);
     if (!bible || this.mirror || this.readOnly() !== undefined) return [];
-    const head = (line: unknown) => String(line ?? '').split(' — ')[0].trim();
+    // A line of the bible is «Name — what it is»; the bibles before T667 wrote «Name, what it is» or «Name: what it is» (T669: the round of the
+    // library binds their promises too). The name, and what is said of it.
+    const split = (line: unknown): [string, string] => {
+      const text = String(line ?? '');
+      const at = text.includes(' — ') ? text.indexOf(' — ') : text.search(/[,:] /);
+      return at < 0 ? [text.trim(), ''] : [text.slice(0, at).trim(), text.slice(at).replace(/^( — |[,:] )/, '').trim()];
+    };
+    const head = (line: unknown) => split(line)[0];
     const kinds = [...this.modules.values()].filter((m) => !!m.manifest.persona).map((m) => m.manifest.name);
     const reserve = this.nameReserve().map((n) => n.name);
     const has = (name: string) => [...this.thingsNamed(), ...reserve].some((t) => alikeNames(t, name) || ` ${normalName(t)} `.includes(` ${normalName(name)} `));
@@ -5529,13 +5536,13 @@ export class Kernel {
       const name = head(line);
       if (!name || name.length > 60 || has(name)) continue;
       const role = biblePlaceRole(name);
-      out.push({ name, kind: role ? 'structure' : 'place', line: String(line).split(' — ').slice(1).join(' — ').slice(0, 200) || undefined, ...(role ? { role } : {}) } as Declared);
+      out.push({ name, kind: role ? 'structure' : 'place', line: split(line)[1].slice(0, 200) || undefined, ...(role ? { role } : {}) } as Declared);
     }
     for (const line of Array.isArray(bible.characters) ? bible.characters : []) {
       const name = head(line);
       // A line of the bible that is a kind of the cast (the Genesis appends them) is no person.
       if (!name || name.length > 60 || has(name) || kinds.some((k) => alikeNames(k, name) || normalName(k).includes(normalName(name)))) continue;
-      out.push({ name, kind: 'person', ...(String(line).includes(' — ') ? { line: String(line).split(' — ').slice(1).join(' — ').slice(0, 200) } : {}) } as Declared);
+      out.push({ name, kind: 'person', ...(split(line)[1] ? { line: split(line)[1].slice(0, 200) } : {}) } as Declared);
     }
     const made: PromiseEntry[] = [];
     for (const d of out) {
