@@ -525,7 +525,7 @@ export interface AiConfig {
   thinking?: 'low' | 'medium' | 'high' | 'off';
   /** Seconds before a request is given up (and not repeated). */
   timeout?: number;
-  /** New places a multiplayer universe plans per minute, for everyone together (T40; default 20). */
+  /** Of before T668 (ADR-0352): the new places a multiplayer universe planned per minute (T40). Read and repaired as ever; it rules nothing. */
   placesPerMinute?: number;
   /**
    * New programs of the structures a plan asks for, an hour of the world, for the whole world (T495, ADR-0247; default 2,

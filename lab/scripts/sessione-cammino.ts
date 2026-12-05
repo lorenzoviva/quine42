@@ -1,3 +1,4 @@
+// Since T668 (ADR-0352) the kernel composes every place: over this kernel the walk counts no `chunk.plan` (use `--sorgente` for one of before).
 // T488: a scripted session of walking, offline, with the calls counted: the path of the first run of the beta (lab/banco/run-1/percorso.json,
 // written by consumi-run.ts) walked again over the seed's world in `--minuti` minutes of the world, by a kernel on local models that answer
 // as Gemini did in the run, after the time Gemini takes (in the world's time, not the machine's):

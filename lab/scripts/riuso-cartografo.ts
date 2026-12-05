@@ -1,3 +1,5 @@
+// HISTORICAL since T668 (ADR-0352): the kernel composes every place and `chunk.plan` is no task any more; this script measured it and no longer
+// plans anything with the Cartographer. Kept for the record of the measure (lab/banco/run-1/consumi.md § 6).
 // T495: the Cartographer on real Gemini over a copy in memory of a universe on the disk: new places planned with the structures of the world
 // offered (ADR-0247), every other call on the local models; how many of their structures are worn again, how many are new concepts.
 //   npx vite-node lab/scripts/riuso-cartografo.ts -- <universo> --root <cartella col .env> [--luoghi 20] [--ora 60] [--tetto 0.3] [--modello gemini-3.1-flash-lite] [--json f]

@@ -2598,8 +2598,8 @@ export class Kernel {
   private asking = new Set<string>();
 
   /**
-   * The deferred generation (T207, ADR-0143): the place (cx, cy) planned now, with nobody near it and outside the quota of new places per
-   * minute (the world's time does not run there). `nuovo` if the Council planned it now, `noto` if the universe had its plan, `no` otherwise.
+   * The deferred generation (T207, ADR-0143): the place (cx, cy) planned now, with nobody near it. `nuovo` if the kernel composed it now (T668,
+   * ADR-0352: no call), `noto` if the universe had its plan, `no` otherwise (a region the master holds, nothing to compose it with).
    */
   async planAhead(cx: number, cy: number): Promise<'nuovo' | 'noto' | 'no'> {
     if (this.mirror || !Number.isInteger(cx) || !Number.isInteger(cy)) return 'no';
@@ -3960,7 +3960,7 @@ export class Kernel {
    */
   private fillerPlan(region: Region): ChunkPlan {
     const description = region.description || this.content.layouts[region.environment]?.description || '';
-    // The roughness the master said for the region (T474) is the plan's, as for a place the Cartographer plans there.
+    // The roughness the master said for the region (T474) is the plan's, as for a place the kernel composes there.
     const roughness = regionRoughness(region);
     return { place: { name: region.name, description }, layout: region.environment, objects: [], ground: [], fresh: [], runes: [], vpt: STRUCTURE_VPT, swim: true, climates: true, nature: true, streets: true, cuts: true, strataDepth: STRATA_DEPTH, ...(roughness ? { roughness } : {}) };
   }
@@ -17995,8 +17995,8 @@ export class Kernel {
 
   /**
    * Why the Council does nothing by itself now (T656), in a sentence for the console of who hosts the world, or undefined if nothing holds it: the
-   * first gate of the read-only universe, the local models (and, over a world not theirs, the places that stay drafts), the master's pace, the
-   * Genesis or a regeneration under way, the commons without a payer, the budget that stopped the Cartographer, the Sculptor's own block. Only
+   * first gate of the read-only universe, the local models, the master's pace, the Genesis or a regeneration under way, the commons without a
+   * payer, the Sculptor's own block (the places are never held for it: the kernel composes them, T668). Only
    * what the world does by itself: a wanderer's request may still pay its way. A mirror decides nothing.
    */
   councilHeld(): string | undefined {
