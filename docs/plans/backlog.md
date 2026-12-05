@@ -8343,7 +8343,7 @@ Nota (D/T521): A7, l'assistente coi crediti del sito sulla chiave del server con
 - Quando è fatto: le misure prima e dopo per universo, i commit negli universi; commit su `task/T669`; Sicurezza: scrivi l'esito.
 - Dipende da: T665, T668
 
-### T671 · Le rampe di un luogo aspro sovrascritte nella rete — `da fare`
+### T671 · Le rampe di un luogo aspro sovrascritte nella rete — `fatto` (`f3b96189`)
 - Pipeline: claude · sforzo high · stima 4% · approvato · priorità 12
 - Step: —
 - Contesto: trovato e non corretto da T668 (esito di T668, ADR-0352): nella rete di un luogo aspro `Network.ramps` tiene il percorso vecchio, e le rampe vengono sovrascritte quando il luogo si ricompone o si ricarica. Regola 10 (ADR-0250), `docs/architettura/rete.md`, `src/kernel/network.ts`, `src/kernel/cut.ts`, `kernel.ts` (la rete di un luogo, T474). Decisione dell'autore del 5/12: farne un task.
@@ -8352,6 +8352,7 @@ Nota (D/T521): A7, l'assistente coi crediti del sito sulla chiave del server con
 - Browser: sì — un luogo aspro su una copia di neapolis o del seme: si sale per le rampe, screenshot.
 - Quando è fatto: commit su `task/T671`; Sicurezza: scrivi l'esito.
 - Dipende da: T668
+- Esito: `Network.ramps` dice le rampe come i livelli sono alla fine: il risagomare di T475 si annulla se stacca qualunque casella già raggiunta, e una rampa ripassata si elenca come la via più corta che i gradini fanno ora fra i suoi capi (kernel 0.13.37); nel Far West offline niente cambia in ciò che si raggiunge, in terra mossa né nei punti staccati, e spariscono le 2 rampe vecchie di (4,-1) e (4,0); nuovo `tests/rampe-ripassate.test.ts` coi dati veri dei due luoghi, la rete ricomposta e ricaricata uguale; test di T504 senza tolleranza; `rete.md` aggiornato; suite intera (417 file, 5204 test), typecheck e build verdi. Non provato: in molti, su neapolis, il caso in cui il controllo più severo lascia un punto staccato in più. Sicurezza: nessuna superficie nuova (solo la funzione pura della rete; `ChunkView.ramps` invariato).
 
 ### T672 · I nomi delle terre comuni non sui pianeti — `fatto` (`33db5bf7`)
 - Pipeline: neon · sforzo high · stima 2% · approvato · priorità 16
