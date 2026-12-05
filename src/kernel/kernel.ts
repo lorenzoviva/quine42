@@ -90,7 +90,7 @@ import { DEEP, WaterFlow, WET, type WaterChange } from './water';
 import { forge, ForgeRejected, judgeCombination, repairLogic, slug, type ForgeKind, type ForgeOrigin } from './agents/forge';
 import { agentReply, examine, narrate, NARRATOR_PLAYS, liaisonReply, type Interpreter, type NpcReply, type Turn } from './agents/minds';
 import { planGenesis, type GenesisBrought } from './agents/genesis';
-import { broughtModels, CAST_CLASSES, sameName, withCardChoice, type BringAnswer, type BringRef, type KinView } from './bring';
+import { broughtModels, CAST_CLASSES, readIndex, sameName, withCardChoice, type BringAnswer, type BringRef, type KinView } from './bring';
 import { breakReason, brokenFault, broughtCardsOf, cardFamily, CARD_ID_RE, reasonText, withoutCards, type BreakKind, type BrokenCard, type BroughtCardView, type RemoveCardAnswer } from './brokencards';
 import { COMPOSE_TASK } from './agents/composer';
 import { soundPrograms, SOUND_CLASS } from '../mj/sound';
@@ -100,7 +100,7 @@ import { cleanPanel, designMechanic } from './agents/mechanics';
 import { BENCH, cleanCases, runCase, textKey, type BenchEntry, type BenchRun, type BenchScene, type BenchShown } from './bench';
 import { assemblePack, defineItems, drawNuclei, itemPack, LIBRARY_PEOPLE_TASK, LIBRARY_REPERTOIRE_TASK, PEOPLE_TASK, writeRepertoires, type Identity, type Pack } from './agents/content';
 import { CAST_FLOOR, COMMONS_TARGET, floorAt, ITEMS_FLOOR, REGION_CELL, THINGS_FLOOR, sessionDue, type Deficit, type LandState, type LibraryState } from './library';
-import { biblePlaceRole, freeInRegion, freeLand, graphNames, knownNames, largestLot, structureSlot, nextPromiseId, NOTABLE_MAX, PROMISE_SALTS, PROMISES_FILE, PROMISES_PER_HOUR, promiseEnvironment, promisesInHour, readPlanPromise, readPromises, readSeen, UNSEEN_NEAR, unseenHost, withSeen, worldNames, writePromises, type Declared, type KnownNames, type NamingFrame, type Notable, type PromiseEntry, type SeenParts } from './promises';
+import { biblePlaceRole, namedAlready, freeInRegion, freeLand, graphNames, knownNames, largestLot, structureSlot, nextPromiseId, NOTABLE_MAX, PROMISE_SALTS, PROMISES_FILE, PROMISES_PER_HOUR, promiseEnvironment, promisesInHour, readPlanPromise, readPromises, readSeen, UNSEEN_NEAR, unseenHost, withSeen, worldNames, writePromises, type Declared, type KnownNames, type NamingFrame, type Notable, type PromiseEntry, type SeenParts } from './promises';
 import { LibraryDirector } from './librarydirector';
 import { markedPacks, useWords, usesOf, type DeclaredUse, type UseWorld } from './itemuse';
 import { addItem, CARRY_CAPACITY, countItem, HOTBAR, emptied, equippedItem, isWorn, moveSlot, newInventory, putSlot, readInventory, removeItem, takeFromSlot, takeOff, thingOf, totalWeight, type Inventory, type Slot } from './inventory';
@@ -5530,7 +5530,10 @@ export class Kernel {
     const head = (line: unknown) => split(line)[0];
     const kinds = [...this.modules.values()].filter((m) => !!m.manifest.persona).map((m) => m.manifest.name);
     const reserve = this.nameReserve().map((n) => n.name);
-    const has = (name: string) => [...this.thingsNamed(), ...reserve].some((t) => alikeNames(t, name) || ` ${normalName(t)} `.includes(` ${normalName(name)} `));
+    // What the world has in some form (T669): its names, the reserve, the structures of its library and its models by their names, the places
+    // planned (the graph); a line of the bible that names one of them by its distinctive words is no promise.
+    const known = [...this.thingsNamed(), ...reserve, ...this.reusable().map((r) => r.concept), ...Object.values(readIndex(this.files) as Record<string, { name?: unknown }>).map((i) => String(i?.name ?? '')).filter(Boolean)];
+    const has = (name: string) => known.some((t) => alikeNames(t, name) || ` ${normalName(t)} `.includes(` ${normalName(name)} `)) || namedAlready(name, known);
     const out: Declared[] = [];
     for (const line of Array.isArray(bible.places) ? bible.places : []) {
       const name = head(line);

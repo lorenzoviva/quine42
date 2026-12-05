@@ -13,6 +13,7 @@ import { memoryStore } from '../src/kernel/repo';
 import { readPeople } from '../src/kernel/npc/model';
 import { libraryRoundSteps } from '../src/kernel/libraryround';
 import { LIBRARY_STEP } from '../src/kernel/deferred';
+import { distinctiveWords, namedAlready } from '../src/kernel/promises';
 import { BEFORE_LIBRARY_ROUND, beforeTag } from '../src/kernel/regenerate';
 import { parseArgs } from '../tools/generazione/genera';
 import { cleanPeople, cleanPlots, isStranger, worldMapsPrefix } from '../lab/scripts/pulisci-offline';
@@ -135,6 +136,17 @@ describe('il giro della libreria, sul mondo del seme', () => {
     ]);
     expect(made[0].role).toBe('inn');
   }, 120_000);
+
+  it('ciò che la bibbia nomina e il mondo ha già, con parole sue, non è una promessa', () => {
+    const names = ['Campagne di Pianalba', 'Ferrolva, piazza della Stazione', 'il molo della Torre degli Ormeggi', 'Miniere di Brunasca (pozzo)'];
+    expect(distinctiveWords('La Torre degli Ormeggi')).toEqual(['torre', 'ormeggi']);
+    expect(namedAlready('La campagna di Pianalba', names)).toBe(true);
+    expect(namedAlready('La Piazza della Stazione di Ferrolva', names)).toBe(true);
+    expect(namedAlready('La Torre degli Ormeggi', names)).toBe(true);
+    expect(namedAlready('Le Miniere di Brunasca', names)).toBe(true);
+    expect(namedAlready("L'Osteria del Fazzoletto Rosso", names)).toBe(false);
+    expect(namedAlready('Il Vicolo degli Orologiai', names)).toBe(false);
+  });
 
   it('il comando: --rigenera libreria, con il suo tag di prima', () => {
     expect(beforeTag('libreria')).toBe(BEFORE_LIBRARY_ROUND);
