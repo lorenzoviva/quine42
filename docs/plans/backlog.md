@@ -8586,3 +8586,13 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Browser: no.
 - Quando è fatto: con un task della famiglia Claude in corso la pipeline non ne lancia un altro, né in automatico né proponendolo; commit su `task/T692`.
 - Dipende da: —
+
+### T693 · `PIANO.md` esce da git: il piano generato sta in `.pipeline/` come gli altri file di stato — `da fare`
+- Pipeline: neon · sforzo medium · stima 2% · approvato · priorità 21
+- Step: —
+- Contesto: l'autore (5/12) trova di continuo modifiche «non sue» a `docs/pipeline/PIANO.md`. Il file lo riscrive `writePlan` (`tools/pipeline/pipeline.mjs`) a ogni giro di `esegui` e a ogni `stato`, anche da un worktree di task, ma è tracciato da git: resta sempre modificato nel base (l'ultimo commit che lo registra è del 26/11) e gli agenti devono ripristinarlo prima di committare. L'autore ha scelto di toglierlo da git e spostarlo fra lo stato della pipeline.
+- Cosa fare: il percorso predefinito del piano diventa `.pipeline/PIANO.md` (già ignorato da git; `PLAN` in testa a `pipeline.mjs` e `plan` nei percorsi per repo, con `PIPELINE_STATE` che resta com'è); `git rm --cached docs/pipeline/PIANO.md` e il file tolto; aggiornare i rimandi: il messaggio di `stato` («Piano in …»), `web.mjs` (lettura delle code, titolo del pulsante `/stato`, toast), `docs/pipeline/README.md` (schema dei file e righe che lo citano), `docs/pipeline/pianifica.md`, `docs/pipeline/orchestra.md` se lo cita; i test di `tests/pipeline.test.ts` che leggono `docs/pipeline/PIANO.md` nel repo temporaneo. Il diario e gli ADR non si riscrivono.
+- Test: `stato` scrive `.pipeline/PIANO.md` e non tocca `docs/pipeline/`; la pagina web legge le code dal nuovo percorso; suite della pipeline e typecheck coi turni.
+- Browser: no.
+- Quando è fatto: `git status` nel base non mostra più il piano dopo un giro di `esegui`; commit su `task/T693`.
+- Dipende da: —
