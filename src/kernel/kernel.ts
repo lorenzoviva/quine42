@@ -40,7 +40,7 @@ import { cleanText } from './cleantext';
 import { biblePages, touchingNodes, type BibleShown } from './bible';
 import { latheExecute, latheModels, type LatheModelEntry, type LatheShown } from './lathe';
 import type { Rule } from './types';
-import { ATLAS_FILE, defaultAtlas, direction, directionsFrom, directionWord, islandRegion, LAND_SHARE, MASTER_REGION_LIMITS, masterRegion, placeRegion, placeRegionOn, readAtlas, REGION_KIND_NAME, regionAir, regionAt, regionGravity, regionKind, regionRoughness, withoutMasterRegion, writeAtlas, type Atlas, type Region, type RegionAnswer } from './atlas';
+import { ATLAS_FILE, COMPASS, defaultAtlas, direction, directionsFrom, directionWord, islandRegion, LAND_SHARE, MASTER_REGION_LIMITS, masterRegion, placeRegion, placeRegionOn, readAtlas, REGION_KIND_NAME, regionAir, regionAt, regionGravity, regionKind, regionRoughness, withoutMasterRegion, writeAtlas, type Atlas, type Region, type RegionAnswer } from './atlas';
 import { defaultCodes, STAMP_SHAPES } from './stamps';
 import { repairProgram, stampShapes, writtenCodes, type MjNode } from './mj';
 import { upgradeFromSeed, type PastCommit, type UniverseBackend } from './universes';
@@ -4046,6 +4046,30 @@ export class Kernel {
     return placeRegionOn(atlas, from, dir, dist, radius, explored, (x, y) => this.onLand(x, y));
   }
 
+  /**
+   * Where a region of the library goes near a wanderer (T674): on the land nearest to them among the ways of the compass, the way they go first
+   * at the same distance; a lake or a bay on their way does not send it past the reach the director looks at (`REGION_SPAN`), where it would
+   * ask for another.
+   */
+  private regionNearOnLand(atlas: Atlas, from: [number, number], dir: string, dist: number, radius: number, explored: Set<string>): [number, number] | undefined {
+    const land = new Map<string, boolean>();
+    const onLand = (x: number, y: number) => {
+      const key = `${x},${y}`;
+      let v = land.get(key);
+      if (v === undefined) land.set(key, (v = this.onLand(x, y)));
+      return v;
+    };
+    const i = Math.max(0, COMPASS.indexOf(dir));
+    let best: [number, number] | undefined;
+    let bd = Infinity;
+    for (const turn of [0, 1, -1, 2, -2, 3, -3, 4]) {
+      const c = placeRegionOn(atlas, from, COMPASS[(i + turn + COMPASS.length) % COMPASS.length], dist, radius, explored, onLand);
+      const d = c ? Math.max(Math.abs(c[0] - from[0]), Math.abs(c[1] - from[1])) : Infinity;
+      if (d < bd) [best, bd] = [c, d];
+    }
+    return best;
+  }
+
   /** Whether a draft is all the void (T445): nothing but stars. */
   private allVoid(draft: string): boolean {
     return draft.length > 0 && [...new Set(draft)].every((c) => isVoid(this.palette[c]));
@@ -4703,7 +4727,7 @@ export class Kernel {
       }
       const atlas = readAtlas(this.repo.working);
       // On land one walks (T674): none within reach that way, no region (it would hold nothing).
-      const center = this.regionOnLand(atlas, here, dir, 2, draft.radius, await this.seenPlaces());
+      const center = this.regionNearOnLand(atlas, here, dir, 2, draft.radius, await this.seenPlaces());
       if (!center) {
         this.noteShortfall({ request: 'una regione nuova nelle terre comuni', who: chi, agent: 'kernel', task: LIBRARY_REGION_TASK, outcome: 'invalid', reason: `verso ${directionWord(dir)} nessuna terra che si cammini` });
         return false;

@@ -20,6 +20,7 @@ import {
   libraryDeficits,
   MAX_REGIONS,
   NEW_CONTENTS_PER_HOUR,
+  REGION_SPAN,
   orderDeficits,
   sessionDue,
   SESSION_EVERY,
@@ -318,8 +319,9 @@ describe('il direttore della libreria, sul mondo del seme', () => {
     const atlas = readAtlas(k.files);
     expect(atlas.regions.length).toBe(regions + 1);
     const made = atlas.regions[atlas.regions.length - 1];
-    // Beyond the wanderer, the way they go (north), on land nobody has loaded.
-    expect(made.center[1]).toBeLessThan(-30);
+    // Near the wanderer, on land one walks that nobody has loaded (T674: north of them is a lake, and a region is never on the water).
+    expect(Math.max(Math.abs(made.center[0]), Math.abs(made.center[1] + 30)) - made.radius).toBeLessThanOrEqual(REGION_SPAN);
+    expect((k as unknown as { onLand(x: number, y: number): boolean }).onLand(made.center[0], made.center[1])).toBe(true);
     expect(k.chunks.has(`${made.center[0]},${made.center[1]}`)).toBe(false);
     expect(readNames(k.files).filter((n) => n.region === made.id).length).toBeGreaterThan(0);
     const card = allCards(k.files).find((x) => x.id === `region:${made.id}`);

@@ -122,7 +122,7 @@ L1. Prove: `tests/ripiego-bioma.test.ts`. **I difetti del giro** (ADR-0355, T674
 la lettera della bozza dove il terreno è del suo genere, alberi per `j` e `t`, liquido per `w`, `o`, `y`, roccia o suolo per `k` e `r`;
 le lettere del suolo `n` e `s` e le altre da ciò che il terreno è, `terrainBiome`: lo strato, poi le parole del nome), quindi il brecciolino
 sulla `n` e il marciapiede sulla `s` non fanno neve né sabbia; le regioni nuove (Genesi, libreria, Referente) e le promesse hanno il centro su
-terra che si cammina (`LAND_SHARE`, `Kernel.onLand` sulla bozza, `placeRegionOn` sulla via detta o fino a `REGION_ASIDE` di lato), e senza
+terra che si cammina (`LAND_SHARE`, `Kernel.onLand` sulla bozza, `placeRegionOn` sulla via detta o fino a `REGION_ASIDE` di lato; quella della libreria sulla terra più vicina al viandante fra le vie della bussola, `regionNearOnLand`, perché un lago sulla sua via non la porti oltre `REGION_SPAN`), e senza
 terra a portata la regione non si fa e la promessa aspetta senza posto; una regione del mondo di casa senza nuclei suoi nella riserva prende
 quelli delle terre comuni che le stanno, e una stazione del vuoto è abitata ovunque (`peopleComposed`); durante la Genesi il Concilio vede il
 mondo che nasce (`Council.during`: nessuna bibbia finché il Narratore non scrive la sua, poi i terreni della Genesi), mai la bibbia di
