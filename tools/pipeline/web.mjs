@@ -1110,7 +1110,7 @@ export function renderHtml() {
               <textarea id="chat-input" placeholder="Scrivi all'orchestratore (stessa coda del terminale)… Invio o Ctrl+Invio"></textarea>
               <div class="chat-actions">
                 <div style="display:flex; gap:5px;">
-                  <button type="button" id="btn-quick-stato" title="Rigenera PIANO.md">/stato</button>
+                  <button type="button" id="btn-quick-stato" title="Rigenera .pipeline/PIANO.md">/stato</button>
                   <button type="button" id="btn-quick-epoca" title="Nuova epoca">/epoca</button>
                   <button type="button" id="btn-quick-nota" title="Aggiungi una nota al diario">+ Nota</button>
                 </div>
@@ -1136,7 +1136,7 @@ export function renderHtml() {
         </div>
         </div>
 
-        <!-- Colonna destra: Lavagne tipo Trello con le code di PIANO.md -->
+        <!-- Colonna destra: Lavagne tipo Trello con le code di .pipeline/PIANO.md -->
         <div class="boards-wrap" id="boards-wrap"></div>
       </div>
     </section>
@@ -1995,7 +1995,7 @@ export function renderHtml() {
     });
     document.getElementById('btn-quick-stato').addEventListener('click', async () => {
       await api('POST', '/api/chat', { testo: '/stato' });
-      showToast('PIANO.md rigenerato');
+      showToast('.pipeline/PIANO.md rigenerato');
       await loadState();
     });
     document.getElementById('btn-quick-epoca').addEventListener('click', async () => {
