@@ -8567,3 +8567,13 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Quando è fatto: nessun prefabbricato per gli edifici non ancora fatti, il fantasma nel gioco verificato nel browser; commit su `task/T690`.
 - Dipende da: T675
 
+
+### T691 · Il grafo del base non resta a metà: la rinomina di `replaceDir` riprova, la copia temporanea si toglie e git la ignora — `da fare`
+- Pipeline: neon · sforzo medium · stima 1% · approvato · priorità 21
+- Step: —
+- Contesto: l'autore ha visto nel base una cartella non committata `graphify-out.<pid>.nuovo` (5/12). `replaceDir` in `tools/pipeline/grafo.mjs` copia il grafo in `<to>.<pid>.nuovo`, cancella `graphify-out/` e rinomina la copia; su Windows la rinomina è fallita (un blocco momentaneo sui file), l'errore è stato ignorato e il base è rimasto senza `graphify-out/` e con la copia temporanea, che `.gitignore` non esclude. L'orchestratore l'ha rinominata a mano.
+- Cosa fare: in `replaceDir` riprovare la rinomina alcune volte con una breve attesa (EPERM/EBUSY/EACCES di Windows); se non riesce ancora, togliere la copia temporanea e dirlo nel motivo (mai lasciare il base senza grafo e con la copia: meglio tenere il vecchio grafo, cioè cancellare `to` solo quando la copia è pronta e ripristinare se la rinomina fallisce). Aggiungere `graphify-out.*.nuovo/` a `.gitignore`.
+- Test: un test di `replaceDir` (esportata o tramite `prepareGraph`) con una rinomina che fallisce le prime volte e una che fallisce sempre: nessuna cartella temporanea resta, il grafo c'è; suite della pipeline e typecheck coi turni.
+- Browser: no.
+- Quando è fatto: la copia temporanea non resta mai nel base né in git; commit su `task/T691`.
+- Dipende da: —
