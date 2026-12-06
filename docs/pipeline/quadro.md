@@ -3,7 +3,7 @@
 > La fotografia che l'orchestratore riscrive e che chi lo sostituisce legge per prima (`orchestra.md`, punto 7): sotto le 75 righe e i 10 000 caratteri, niente diario.
 > Gli eventi sono in [`orchestrazione.md`](orchestrazione.md).
 
-Aggiornato il 6/12/2026 15:10 CET, epoca 1037 (claude). Crediti: vedi `stato`.
+Aggiornato il 6/12/2026 15:20 CET, epoca 1038 (claude). Crediti: vedi `stato`.
 
 ## Stato attuale
 
@@ -18,11 +18,10 @@ Aggiornato il 6/12/2026 15:10 CET, epoca 1037 (claude). Crediti: vedi `stato`.
 
 ## Pronti e priorità
 
-- **In corso:** `T682` (`claude`). Pronti su `claude` (tutti con browser) `T678 T689 T690 T685 T688 T683 T676` (`T676` a p90 finché l'autore non decide la divisione); al più un Claude alla volta.
+- **In corso:** `T682` (`claude`). Pronti su `claude`/`fable`: `T696` (p5), `T697` (p6), poi `T678 T689 T690 T685 T688 T683 T676` (`T676` a p90 finché l'autore non decide la divisione); al più un Claude alla volta.
 - **Proposta in attesa dell'autore (da `T684`):** `T695` (piazzola di Brina non piana: chi arriva perde il timone, la discesa si ferma), da approvare.
 - **Proposta in attesa dell'autore (da `T675`):** dividere `T676` in a (porta e piani controllati a ogni taglia, una Media ha un piano), b (al posto di un modello mancante la casa comune del mondo, non il generico del seme; domanda: aurora tiene la Casetta?), c (set dei complessi non più scelto dal nome «aurora»), d (tetto alla ripetizione nel compositore, decisione dell'autore su quanta), e (riparazioni a pagamento, ~0,3 $ a Media, ~0,6 $ a Grande). Resoconto in `lab/banco/miniature/`.
-- **D/T679 in attesa dell'autore:** 9 domande sulle reti su più blocchi (`domande/T679.md`); la catena V1 + R1-R13 va nel backlog dopo le risposte.
-- **D/T680 in attesa dell'autore:** 8 domande sulla planimetria dei complessi (`domande/T680.md`, studio `docs/design/planimetria-complessi.md`); catena P1-P6 (~27 % + 4 verifiche nel browser) da approvare, non pianificata.
+- **D/T679 e D/T680 chiuse (autore 6/12):** unire reti e planimetria in una **catena delle scale** (strati dal mondo al mobile, planimetria e reti come programmi della libreria su primitive del kernel, porte dalla libreria e vere, strade larghe il doppio, reti anche a mondo acceso) → `T696` (studio unificato, fable max, p5), `T697` (V1 vicoli, claude, p6), `T698` (studio idrografia, dopo T696, p8); tutti approvati.
 - **Integrati di recente:** `T684` (`51748bd1`, kernel 0.13.43, ADR-0361: il globo non chiede il rilievo mentre si disegna, approdo preparato nelle pause; viaggi di astra da 126-131 s con frame fino a 31 s a 17-19 s con frame massimo 0,36 s; restano arredo all'arrivo 0,8 s e shader 0,35 s; esito scritto a mano, lo script non trovò la riga), `T679` (`fa9223f4`, studio `docs/design/reti-su-piu-blocchi.md`: reti sui confini dei luoghi, catena V1 + R1-R13 ~81 %, script `lab/scripts/reti-*.ts`, niente codice del gioco; suite e typecheck verdi), `T686` (`fc9ad8f7`, kernel 0.13.42, ADR-0360: lessico dei mondi non terrestri in `world/lexicon.json`, `worldOrigin`, `earthNameIssues`/`items.earthNames`, `--rigenera oggetti` non eseguito su `astra`/`sidera`; 423 file, 5255 test e typecheck verdi; sicurezza: nessuna superficie nuova), `T681` (`19524dea`, ADR-0359, `FURNISHING` 4: nessun mobile in una porta né sulla casella davanti, ogni piano; suite, typecheck, build verdi; browser verificato su copia di neapolis; non provati con la versione finale torre e blocchi di aurora/steampunk), `T687` (kernel 0.13.41, ADR-0358: un pelo solo per l'acqua ferma del rilievo vero, cascate solo ai dirupi; thalassa da 58 gradini sui bordi a 0; suite e typecheck verdi; browser verificato su copia di thalassa; non provato in molti nel browser), `T677` (kernel 0.13.40, ADR-0357: il timone va dove dicono i tasti in direzione del mondo, chi lo tiene ha almeno `HELM_POWER` 0,4; browser verificato su copie di thalassa e neapolis; suite intera non rilanciata dopo l'ultima correzione; aperti: l'ancora nello stagno di thalassa incastra lo scafo, «Sali a bordo» due volte nel menu della barca), `T680` (studio della planimetria: celle di corridoio 49 % dei vani di neapolis, prova su 43 complessi in `lab/strutture-modulari/planimetria/`, niente codice del gioco; suite e typecheck verdi), `T675` (indagine sulle strutture in miniatura: quattro cause con prova, script `lab/scripts/strutture-in-miniatura.ts`, nessun cambio al kernel), `T693`+`T694` (`c4959c0b`, `60657b5a`: `PIANO.md` spostato in `.pipeline/PIANO.md`), `T692` (ADR-0356, `limiti.conto.claude: 1`), `T691` (rinomina grafo del base), `T674` (kernel 0.13.39, ADR-0355, 7 difetti del giro corretti nel kernel e nei sei universi dopo `prima-di-T674`), `T673` (ADR-0353, ripiego sul bioma e a contrade; trovato e non corretto: brecciolino sulla `n` della neve), e prima (`T658`-`T672`) nel diario.
 - **Riparazioni da proporre all'autore quando opportuno:** `lab/scripts/edifici-piccoli.ts --ripara` su `neapolis`; `npm run genera -- orichalcum --modelli 30 --tetto 5` su `orichalcum`; `npm run genera -- astra --rigenera oggetti --modello claude-sonnet-5-5` (~$0,09–$0,27 su Sonnet 5.5, $0 su coda; opzionale `sidera`, 0 chiamate se terrestre).
 
@@ -40,5 +39,5 @@ Aggiornato il 6/12/2026 15:10 CET, epoca 1037 (claude). Crediti: vedi `stato`.
 
 ## Ultime 2 epoche
 
+- **1038 (claude):** risposte a D/T679 e D/T680 registrate; pianificati e approvati `T696`-`T698`; `T682` in corso.
 - **1037 (claude):** `T684` integrato (`51748bd1`), proposto `T695`; `T682` in corso.
-- **1036 (claude):** `T679` (studio delle reti, Fable max) finito e integrato (`fa9223f4`), 9 domande all'autore; `T684` in corso.
