@@ -1,0 +1,114 @@
+
+# neapolis: 254 modelli, 60 moduli
+porte: 0 modelli (—); parti del seme 1 (part-door)
+finestre: 0 modelli (—); parti del seme 1 (part-window)
+mobili della libreria (classe furniture, senza le parti): 31
+  camera: 2 (Letto, Armadio di noce a foglie di platano)
+  cucina: 2 (Credenza, Forno a legna della bottega)
+  bagno: 0
+  salone: 0
+  sgabuzzino: 5 (Barile, Cassa, Scaffale della cantina, Rastrelliera delle botti, Botte di rosso del Borgo)
+  esposizione: 4 (Bancarella del mercato, Scaffale della cantina, Rastrelliera delle botti, Bancarella a strisce del mercato)
+  casse: 1 (Banco da lavoro)
+  camerini: 0
+  distributori: 0
+veicoli: 1 (Slittino di legno con le stecche rosse, land)
+cose di un marciapiede: 3 moduli del catalogo (Cabina telefonica a gettoni e schede, Edicola di lamiera verde, Panchina sepolta nella neve), 10 modelli (Cartello, Lampione (corona), Panchina (corona), Panchina sepolta nella neve, lanterna (forma comune degli oggetti), Cabina telefonica a gettoni e schede, Edicola di lamiera verde, fontanella, … (10))
+cartelli e insegne: —
+strutture col ruolo: craft 1, shop 1, dwelling 1, civic 1, harbour 1, inn 1, ruin 1, storage 1, monument 1, nature 1, farm 1
+opere grandi nominate dai testi del mondo (bibbia, atlante, nomi, promesse, trame): fabbrica ×47 [regioni: Cantiere di Piazza Garibaldi], acquedotto o canale ×37 [regioni: Canale dei Lavandai], castello ×32 [regioni: Rocca di San Rocco], porto o scalo ×24 [regioni: Porto Vecchio; Canale dei Lavandai], mercato ×21 [regioni: Mercato delle Pulci di Porta Sale], ferrovia o tram ×21 [regioni: Viale dei Platani; Vecchia Fornace dei Mattoni], parco ×14, metropolitana ×6 [regioni: Cantiere di Piazza Garibaldi], miniera ×5, tralicci ×5, centro commerciale ×4 [regioni: Centro Commerciale Il Girasole], teatro ×2 [regioni: Centro Commerciale Il Girasole], faro ×2, stazione ×1, università o scuola ×1, chiesa grande ×1, dungeon ×1, albergo o locanda ×1
+
+# orichalcum: 225 modelli, 61 moduli
+porte: 0 modelli (—); parti del seme 1 (part-door)
+finestre: 0 modelli (—); parti del seme 1 (part-window)
+mobili della libreria (classe furniture, senza le parti): 24
+  camera: 2 (Letto, Letto a castello delle filatrici)
+  cucina: 1 (Credenza)
+  bagno: 0
+  salone: 1 (Stufa di ghisa panciuta)
+  sgabuzzino: 4 (Barile, Cassa, Scaffale della cantina, Rastrelliera delle botti)
+  esposizione: 3 (Bancarella del mercato, Scaffale della cantina, Rastrelliera delle botti)
+  casse: 2 (Banco da lavoro, Banco da orologiaio)
+  camerini: 0
+  distributori: 0
+veicoli: 0
+cose di un marciapiede: 0 moduli del catalogo (—), 4 modelli (Cartello, Lampione (corona), Panchina (corona), lanterna (forma comune degli oggetti))
+cartelli e insegne: —
+strutture col ruolo: civic 2, craft 3, dwelling 1, harbour 1, ruin 1, defense 1, monument 1, nature 1
+opere grandi nominate dai testi del mondo (bibbia, atlante, nomi, promesse, trame): porto o scalo ×39 [regioni: Banchine di Porto Salmastro; Dune del Sale Grigio], ferrovia o tram ×17 [regioni: Il Viadotto delle Cento Arcate], stazione ×8, castello ×8 [regioni: Colline di Brunasca; Le Miniere di Brunasca], tralicci ×8, fabbrica ×7, albergo o locanda ×7, miniera ×6 [regioni: Le Miniere di Brunasca], acquedotto o canale ×6 [regioni: Campagna di Pianalba], chiesa grande ×4 [regioni: Tempio del Focolare], università o scuola ×3, dungeon ×2, mercato ×1
+
+# sidera: 223 modelli, 61 moduli
+porte: 0 modelli (—); parti del seme 1 (part-door)
+finestre: 0 modelli (—); parti del seme 1 (part-window)
+mobili della libreria (classe furniture, senza le parti): 26
+  camera: 2 (Letto, Branda di ferro con la coperta grigia)
+  cucina: 1 (Credenza)
+  bagno: 0
+  salone: 0
+  sgabuzzino: 5 (Barile, Cassa, Scaffale della cantina, Rastrelliera delle botti, Cassa da carico del porto)
+  esposizione: 3 (Bancarella del mercato, Scaffale della cantina, Rastrelliera delle botti)
+  casse: 2 (Banco da lavoro, Banco da riparatore di automi)
+  camerini: 0
+  distributori: 1 (Distributore di tè all'angolo)
+veicoli: 0
+cose di un marciapiede: 2 moduli del catalogo (Cabina del telefono a gettoni, Pensilina del tram sotto il pilone), 5 modelli (Cartello, Lampione (corona), Panchina (corona), Pensilina del tram sotto il pilone, lanterna (forma comune degli oggetti))
+cartelli e insegne: Cane randagio delle insegne
+strutture col ruolo: craft 4, dwelling 1, farm 1, shop 1, inn 1, storage 1, civic 1, defense 1, monument 1, nature 1
+opere grandi nominate dai testi del mondo (bibbia, atlante, nomi, promesse, trame): acquedotto o canale ×65 [regioni: Torre Halvane; Canali della Chiusa Grigia; Le Mura del Molo Vecchio; Gallerie della Chiusa Vecchia], porto o scalo ×53, mercato ×30 [regioni: Mercato delle Lanterne; Stazione Sospesa di Quarto Ponte], ferrovia o tram ×24 [regioni: Stazione Sospesa di Quarto Ponte], castello ×18, parco ×17 [regioni: Parco delle Edere di San Lucio], tralicci ×12 [regioni: Parco delle Edere di San Lucio], albergo o locanda ×4, stazione ×3 [regioni: Stazione Sospesa di Quarto Ponte], miniera ×3, teatro ×2, fabbrica ×2, faro ×2, università o scuola ×1, dungeon ×1, cimitero ×1
+
+# aurora: 227 modelli, 60 moduli
+porte: 0 modelli (—); parti del seme 1 (part-door)
+finestre: 0 modelli (—); parti del seme 1 (part-window)
+mobili della libreria (classe furniture, senza le parti): 25
+  camera: 1 (Letto)
+  cucina: 3 (Credenza, Forno comune, Madia di castagno)
+  bagno: 0
+  salone: 0
+  sgabuzzino: 5 (Barile, Cassa, Scaffale della cantina, Rastrelliera delle botti, Botte del sidro)
+  esposizione: 3 (Bancarella del mercato, Scaffale della cantina, Rastrelliera delle botti)
+  casse: 2 (Banco da lavoro, Banco del mercato)
+  camerini: 0
+  distributori: 0
+veicoli: 1 (Slitta da ghiaccio, land)
+cose di un marciapiede: 1 moduli del catalogo (Lanterna di latta), 6 modelli (Cartello, Lampione (corona), Panchina (corona), Lanterna di latta, lanterna (forma comune degli oggetti), fontanella)
+cartelli e insegne: —
+strutture col ruolo: civic 3, defense 3, craft 2, inn 5, worship 2, dwelling 1, farm 1, ruin 1, shop 1
+opere grandi nominate dai testi del mondo (bibbia, atlante, nomi, promesse, trame): albergo o locanda ×16 [regioni: Crocevia delle Tre Querce], dungeon ×15, castello ×10 [regioni: Castello di Rocca Bruna], miniera ×6 [regioni: Cantine della Collina Cava], mercato ×5, chiesa grande ×5 [regioni: Tempio delle Lastre Chiare], stazione ×4 [regioni: Crocevia delle Tre Querce], porto o scalo ×4, fabbrica ×3, ospedale ×1, università o scuola ×1, faro ×1, parco ×1
+
+# thalassa: 233 modelli, 60 moduli
+porte: 0 modelli (—); parti del seme 1 (part-door)
+finestre: 0 modelli (—); parti del seme 1 (part-window)
+mobili della libreria (classe furniture, senza le parti): 22
+  camera: 1 (Letto)
+  cucina: 1 (Credenza)
+  bagno: 0
+  salone: 0
+  sgabuzzino: 6 (Barile, Cassa, Scaffale della cantina, Rastrelliera delle botti, Botte di salamoia, Rastrelliera delle reti)
+  esposizione: 4 (Bancarella del mercato, Scaffale della cantina, Rastrelliera delle botti, Rastrelliera delle reti)
+  casse: 1 (Banco da lavoro)
+  camerini: 0
+  distributori: 0
+veicoli: 1 (Barchino della riva, water)
+cose di un marciapiede: 1 moduli del catalogo (Lanterna di latta), 4 modelli (Cartello, Lampione (corona), Panchina (corona), Lanterna di latta)
+cartelli e insegne: —
+strutture col ruolo: craft 3, shop 3, farm 2, dwelling 3, civic 1, defense 1, harbour 1, inn 1, worship 1, nature 1, monument 1
+opere grandi nominate dai testi del mondo (bibbia, atlante, nomi, promesse, trame): porto o scalo ×47 [regioni: Porto Corallo; Taverna della Murena; Cantiere delle Tre Chiglie; Forte San Brando; Spiaggia dei Fasciami; Grotta di Mezzabarba; Isola Grande], miniera ×28, albergo o locanda ×12 [regioni: Taverna della Murena], fabbrica ×8 [regioni: Cantiere delle Tre Chiglie], acquedotto o canale ×7 [regioni: Forte San Brando], faro ×2 [regioni: Faro di Punta Lucia], stazione ×1, ospedale ×1, università o scuola ×1, dungeon ×1
+
+# astra: 228 modelli, 61 moduli
+porte: 0 modelli (—); parti del seme 1 (part-door)
+finestre: 0 modelli (—); parti del seme 1 (part-window)
+mobili della libreria (classe furniture, senza le parti): 28
+  camera: 1 (Letto)
+  cucina: 2 (Credenza, Fornello a spirale di famiglia)
+  bagno: 0
+  salone: 1 (Tavolo pieghevole di famiglia)
+  sgabuzzino: 5 (Barile, Cassa, Scaffale della cantina, Rastrelliera delle botti, Cassa magnetica dei carrettieri)
+  esposizione: 3 (Bancarella del mercato, Scaffale della cantina, Rastrelliera delle botti)
+  casse: 3 (Banco da lavoro, Banco da officina d'acciaio, Banco dei colori di famiglia)
+  camerini: 0
+  distributori: 0
+veicoli: 1 (Capsula, void)
+cose di un marciapiede: 1 moduli del catalogo (Colonnina dell'aria), 5 modelli (Cartello, Lampione (corona), Panchina (corona), Colonnina dell'aria, lanterna (forma comune degli oggetti))
+cartelli e insegne: —
+strutture col ruolo: civic 1, craft 1, defense 1, dwelling 2, farm 1, harbour 1, inn 1, shop 1, storage 1, worship 1, nature 1, monument 1
+opere grandi nominate dai testi del mondo (bibbia, atlante, nomi, promesse, trame): miniera ×45 [regioni: Asteroide del Ferro Grigio; Conche del Sasso Morto], mercato ×32 [regioni: Mercato dei Recuperi], stazione ×29 [regioni: Ponte di Mezzo di Crocevia; Serra Lunga di Crocevia; Cupola dei Ghiacci; Mercato dei Recuperi; Stazione Crocevia], tralicci ×20 [regioni: Cuccette di Poppa], faro ×11 [regioni: Cupola dei Ghiacci], cimitero ×7 [regioni: Cimitero delle Carcasse; Mercato dei Recuperi], albergo o locanda ×3, porto o scalo ×2, fabbrica ×2, ferrovia o tram ×2, università o scuola ×1, chiesa grande ×1

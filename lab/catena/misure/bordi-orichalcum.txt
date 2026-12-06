@@ -1,0 +1,13 @@
+
+# orichalcum (seme 1337): 111 luoghi pianificati
+cose solide sul suolo libero dei luoghi: 101
+(piena: 8 caselle o più, la via doppia; media 6-7; stretta 4-5, la via di T679; corsia 2-3; chiusa: meno di 2; sull'acqua: la linea del confine è acqua per metà o più; le percentuali sui confini all'asciutto)
+confini fra due luoghi già pianificati: 199; larghezza libera oggi → piena 82 (48.2 %), media 66 (38.8 %), stretta 13 (7.6 %), corsia 1 (0.6 %), chiusa 8 (4.7 %); sull'acqua 29
+    contando i vicoli di bordo dei complessi come sede → piena 99 (58.2 %), media 50 (29.4 %), stretta 12 (7.1 %), corsia 1 (0.6 %), chiusa 8 (4.7 %); sull'acqua 29; all'asciutto: con un ponte da fare 60, con cose da spostare 57
+confini sull'orlo della terra vista (un lato solo pianificato): 46; larghezza libera oggi → piena 23 (63.9 %), media 13 (36.1 %), stretta 0 (0.0 %), corsia 0 (0.0 %), chiusa 0 (0.0 %); sull'acqua 10
+    contando i vicoli di bordo dei complessi come sede → piena 28 (77.8 %), media 8 (22.2 %), stretta 0 (0.0 %), corsia 0 (0.0 %), chiusa 0 (0.0 %); sull'acqua 10; all'asciutto: con un ponte da fare 14, con cose da spostare 6
+tratte fra i nodi di due contrade vicine che toccano terra vista: 18
+    sul tracciato diritto (il migliore dei due a gomito): piena 4, media 11, stretta 2, corsia 0, chiusa 0, acqua 1; contando i vicoli dei complessi: piena 6, media 9, stretta 2, corsia 0, chiusa 0, acqua 1
+    col giro più largo entro 3 luoghi: piena 9, media 9, stretta 0, corsia 0, chiusa 0, acqua 0; contando i vicoli dei complessi: piena 10, media 8, stretta 0, corsia 0, chiusa 0, acqua 0
+    tratte che il giro allunga: 6 su 18, in media di 2.3 confini (un confine sono 18 caselle)
+    carta: lab\catena\foto\bordi-orichalcum.png

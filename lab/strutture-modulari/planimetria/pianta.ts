@@ -20,14 +20,15 @@ import type { ComplexBuilding, ComplexMassing } from '../../../src/kernel/comple
 import { hash32 } from '../../../src/kernel/rng';
 import { DX, DY } from '../../../src/mj/wfc';
 
-export const UNIT_KINDS = ['common', 'dwelling', 'shop', 'hall', 'lodging', 'garage', 'storage', 'unreached'] as const;
+// `annex` (T696): a part too small for a dwelling under the least bays its setting asks (`PlanPremises.least`): never with T680's premises.
+export const UNIT_KINDS = ['common', 'dwelling', 'shop', 'hall', 'lodging', 'garage', 'storage', 'unreached', 'annex'] as const;
 export type UnitKind = (typeof UNIT_KINDS)[number];
 
 export const DOOR_TYPES = ['main', 'front', 'inner', 'shop', 'garage', 'terrace', 'stair'] as const;
 export type DoorType = (typeof DOOR_TYPES)[number];
 
 /** What a room of the plan is for: the kernel's functions, and what the plan adds (a garage, the common hall; `void` where nobody gets). */
-export type PlanUse = RoomUse | 'garage' | 'hall' | 'void';
+export type PlanUse = RoomUse | 'garage' | 'hall' | 'void' | 'fitting';
 
 /** A side of a bay as the plan wants it: open inside a room, a wall, a door (in the middle of the side, or at the end where the landing of a stair core lies). */
 export interface PlanSide {
@@ -95,6 +96,50 @@ export interface PlanPremises {
   garages: number;
   /** Whether a dwelling may open on a flank of a landing (false: the set's core of today, the front door only; to measure what it leaves out). */
   flanks?: boolean;
+  /** T696: the fewest bays a dwelling takes (a kitchen, a bathroom and a bedroom are three); a part under it is an `annex`. Absent: T680's, any. */
+  least?: number;
+  /**
+   * T696 (docs/design/catena-delle-scale.md): the rooms of a unit from a program of the library (programmi.ts) in place of the rule here.
+   * It answers the rooms, each with its function and its bays, or undefined to leave the unit to the rule.
+   */
+  zone?: (ask: ZoneAsk) => ZoneRoom[] | undefined;
+  /**
+   * T696: the dwellings of a part of a storey from a program of the library (programmi.ts) in place of `share`: the bays of each, every
+   * one with a bay where its door may stand and at least `least` bays; undefined to leave the part to the rule.
+   */
+  floor?: (ask: FloorAsk) => number[][] | undefined;
+}
+
+/** A part of a storey asked of a program (T696): its bays, those where the door of a unit may stand, the fewest bays a unit takes. */
+export interface FloorAsk {
+  bays: Array<{ i: number; x: number; y: number }>;
+  entries: number[];
+  least: number;
+  /** The most units the premises of the setting give a part this large. */
+  most: number;
+  storey: number;
+  seed: number;
+}
+
+/** What stands beyond a side of a bay of a unit, for a program that lays out its rooms. */
+export type ZoneSide = 'in' | 'open' | 'street' | 'blind' | 'common';
+
+/** A unit asked of a program (T696): its kind, its bays and the bay behind its door, what stands beyond every side. */
+export interface ZoneAsk {
+  kind: UnitKind;
+  /** What its building is for, and what its ground storey is. */
+  use: BuildingUse;
+  ground: string;
+  storey: number;
+  bays: Array<{ i: number; x: number; y: number }>;
+  entrance: number;
+  side: (i: number, d: number) => ZoneSide;
+  seed: number;
+}
+
+export interface ZoneRoom {
+  use: PlanUse;
+  bays: number[];
 }
 export const PLAN_PREMISES: Readonly<Record<string, PlanPremises>> = {
   neapolis: { two: 4, three: 9, garages: 0.6 },
@@ -281,10 +326,17 @@ export function planOf(m: ComplexMassing, buildings: readonly ComplexBuilding[],
       }
     }
     for (const x of rest) x.r = addRoom(u, uses.get(x.bays) ?? (lodging ? 'hotel-room' : 'bedroom'), x.bays);
-    // One door a room, toward the room reached before it from the unit's door: the living room first, never through a bathroom or a
-    // storeroom if another way is there.
+    linkRooms(made, order);
+  };
+
+  /**
+   * One door a room, toward the room reached before it from the unit's door: the first room first, never through a bathroom or a
+   * storeroom if another way is there.
+   */
+  const linkRooms = (made: Array<{ r: number; bays: number[] }>, order: number[]) => {
+    const rest = made.slice(1);
     const reachedRooms = new Set([made[0].r]);
-    const through = (r: number) => (rooms[r].use === 'bathroom' || rooms[r].use === 'storeroom' ? 1 : 0);
+    const through = (r: number) => (rooms[r].use === 'bathroom' || rooms[r].use === 'storeroom' || rooms[r].use === 'fitting' ? 1 : 0);
     for (let guard = 0; guard < made.length && reachedRooms.size < made.length; guard++) {
       let best: { i: number; d: number; r: number; cost: number } | undefined;
       for (const x of rest) {
@@ -301,6 +353,28 @@ export function planOf(m: ComplexMassing, buildings: readonly ComplexBuilding[],
       addDoor(best.i, best.d, 'inner');
       reachedRooms.add(best.r);
     }
+  };
+
+  /** What stands beyond a side of a bay of a unit (T696): for the programs that lay out its rooms. */
+  const sideOf = (u: number, i: number, d: number): ZoneSide => {
+    const j = step(i, d);
+    if (j >= 0 && unitOf[j] === u) return 'in';
+    if (onOpen(i, d)) return pos(i)[2] === 0 && beyond(i, d) === 'S' ? 'street' : 'open';
+    if (j >= 0 && (landingSides.has(j) || (unitOf[j] >= 0 && units[unitOf[j]].kind === 'common'))) return 'common';
+    return 'blind';
+  };
+
+  /** The rooms of a unit from the program of the library its premises give (T696), with the doors of the tree; false where it gives none. */
+  const zoned = (u: number, entrance: number, typology: { use: BuildingUse; ground: string }): boolean => {
+    if (!premises.zone) return false;
+    const unit = units[u];
+    const got = premises.zone({ kind: unit.kind, use: typology.use, ground: typology.ground, storey: unit.storey, bays: unit.bays.map((i) => ({ i, x: pos(i)[0], y: pos(i)[1] })), entrance, side: (i, d) => sideOf(u, i, d), seed: hash32(seed, 7103, unit.bays[0]) });
+    if (!got?.length) return false;
+    // The room of the entrance first: the tree of the doors starts there.
+    const sorted = [...got].sort((a, b) => Number(b.bays.includes(entrance)) - Number(a.bays.includes(entrance)));
+    const made = sorted.map((room) => ({ r: addRoom(u, room.use, room.bays), bays: room.bays }));
+    linkRooms(made, flood(entrance, new Set(unit.bays)));
+    return true;
   };
 
   /** A door of a unit onto the open ground: on the street first, then a yard, a garden, a portico; the side nearest to the middle of the unit's front. */
@@ -440,6 +514,10 @@ export function planOf(m: ComplexMassing, buildings: readonly ComplexBuilding[],
             for (const shop of share(seeds, part)) {
               const u = addUnit(b.index, z, 'shop', shop);
               const d = [0, 1, 2, 3].find((e) => onOpen(shop[0], e) && beyond(shop[0], e) === out.letter)!;
+              if (zoned(u, shop[0], b.typology)) {
+                addDoor(shop[0], d, 'shop');
+                continue;
+              }
               const far = flood(shop[0], new Set(shop));
               const back = shop.length >= 4 ? far.slice(-1) : [];
               addRoom(u, 'shop', far.slice(0, far.length - back.length));
@@ -484,6 +562,8 @@ export function planOf(m: ComplexMassing, buildings: readonly ComplexBuilding[],
           }
           const h = onHall();
           if (h && !firsts.has(h.i)) (firsts.add(h.i), entries.push({ bay: h.i, open: () => addDoor(h.i, h.d, 'front') }));
+          // T696: the ways in from the common parts come first; a program of the storey starts its units on them where there are any.
+          const inside = entries.length;
           // The head of an outdoor stair (the massing's: `u` under `Z` beside a room).
           if (z > 0)
             for (const i of part)
@@ -497,12 +577,33 @@ export function planOf(m: ComplexMassing, buildings: readonly ComplexBuilding[],
             problems.push(`edificio ${b.index} piano ${z}: ${part.length} vani che nessuno raggiunge (${part.map((i) => pos(i).slice(0, 2).join(',')).join(' ')})`);
             return;
           }
-          const n = Math.min(entries.length, part.length >= premises.three ? 3 : part.length >= premises.two ? 2 : 1);
-          const chosen = entries.slice(0, n);
-          share(chosen.map((e) => e.bay), part).forEach((bays, k) => {
+          // T696: a part under the least bays of a dwelling is not one (an annex of the dwelling beside or below it: the chain's task).
+          const least = lodging ? 1 : (premises.least ?? 1);
+          if (part.length < least) {
+            const u = addUnit(b.index, z, 'annex', part);
+            entries[0].open();
+            addRoom(u, 'bedroom', part);
+            return;
+          }
+          let n = Math.min(entries.length, part.length >= premises.three ? 3 : part.length >= premises.two ? 2 : 1, Math.max(1, Math.floor(part.length / least)));
+          // The bays shared out; a share under the least takes one way in less and is shared again.
+          let chosen = entries.slice(0, n);
+          let shares = share(chosen.map((e) => e.bay), part);
+          while (n > 1 && shares.some((bays) => bays.length < least)) {
+            n--;
+            chosen = entries.slice(0, n);
+            shares = share(chosen.map((e) => e.bay), part);
+          }
+          // T696: the program of the storey, where the premises give one and it holds (every share with its way in).
+          const programmed = premises.floor?.({ bays: part.map((i) => ({ i, x: pos(i)[0], y: pos(i)[1] })), entries: entries.slice(0, inside || entries.length).map((e) => e.bay), least, most: n, storey: z, seed: hash32(seed, 7219, part[0]) });
+          if (programmed?.length && programmed.every((bays) => entries.some((e) => bays.includes(e.bay)))) {
+            shares = programmed;
+            chosen = programmed.map((bays) => entries.find((e) => bays.includes(e.bay))!);
+          }
+          shares.forEach((bays, k) => {
             const u = addUnit(b.index, z, kind, bays);
             chosen[k].open();
-            dwellingRooms(u, chosen[k].bay, lodging);
+            if (!zoned(u, chosen[k].bay, b.typology)) dwellingRooms(u, chosen[k].bay, lodging);
           });
         }
       }

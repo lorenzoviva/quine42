@@ -1,0 +1,66 @@
+{
+ "aurora/lot": {
+  "wove": 3,
+  "failed": 0,
+  "both": 3,
+  "sealed": 0,
+  "doors": 29,
+  "why": []
+ },
+ "aurora/block": {
+  "wove": 1,
+  "failed": 0,
+  "both": 1,
+  "sealed": 0,
+  "doors": 65,
+  "why": []
+ },
+ "neapolis/lot": {
+  "wove": 3,
+  "failed": 0,
+  "both": 3,
+  "sealed": 0,
+  "doors": 69,
+  "why": []
+ },
+ "neapolis/villa": {
+  "wove": 3,
+  "failed": 0,
+  "both": 3,
+  "sealed": 0,
+  "doors": 54,
+  "why": []
+ },
+ "neapolis/tower": {
+  "wove": 3,
+  "failed": 0,
+  "both": 3,
+  "sealed": 0,
+  "doors": 357,
+  "why": []
+ },
+ "neapolis/block": {
+  "wove": 1,
+  "failed": 0,
+  "both": 1,
+  "sealed": 0,
+  "doors": 208,
+  "why": []
+ },
+ "steampunk/lot": {
+  "wove": 3,
+  "failed": 0,
+  "both": 3,
+  "sealed": 0,
+  "doors": 84,
+  "why": []
+ },
+ "steampunk/block": {
+  "wove": 1,
+  "failed": 0,
+  "both": 1,
+  "sealed": 0,
+  "doors": 95,
+  "why": []
+ }
+}

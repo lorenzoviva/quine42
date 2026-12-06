@@ -1,0 +1,24 @@
+aurora/lot su 7 × 7 vani (oggi): masse fatte 12 su 12; edifici 1.3 a massa, piani 1.6 a edificio, vani costruiti 9.0; nell'anello di bordo 0 vani costruiti su 288; tessuti 2 su 2, 1.6 s
+aurora/lot su 6 × 6 vani: masse fatte 12 su 12; edifici 1.0 a massa, piani 1.6 a edificio, vani costruiti 7.4; nell'anello di bordo 0 vani costruiti su 240; tessuti 2 su 2, 1.2 s
+aurora/lot su 5 × 5 vani: masse fatte 12 su 12; edifici 1.0 a massa, piani 1.7 a edificio, vani costruiti 6.8; nell'anello di bordo 0 vani costruiti su 192; tessuti 2 su 2, 0.5 s
+aurora/block su 15 × 15 vani (oggi): masse fatte 12 su 12; edifici 11.0 a massa, piani 1.5 a edificio, vani costruiti 68.3; nell'anello di bordo 0 vani costruiti su 672; tessuti 2 su 2, 9.5 s
+aurora/block su 14 × 14 vani: masse fatte 12 su 12; edifici 8.8 a massa, piani 1.7 a edificio, vani costruiti 63.8; nell'anello di bordo 0 vani costruiti su 624; tessuti 2 su 2, 8.8 s
+aurora/block su 13 × 13 vani: masse fatte 12 su 12; edifici 5.0 a massa, piani 1.8 a edificio, vani costruiti 37.2; nell'anello di bordo 0 vani costruiti su 576; tessuti 2 su 2, 4.5 s
+neapolis/lot su 7 × 7 vani (oggi): masse fatte 12 su 12; edifici 4.0 a massa, piani 1.6 a edificio, vani costruiti 24.0; nell'anello di bordo 0 vani costruiti su 288; tessuti 2 su 2, 1.9 s
+neapolis/lot su 6 × 6 vani: masse fatte 12 su 12; edifici 2.8 a massa, piani 1.4 a edificio, vani costruiti 16.0; nell'anello di bordo 0 vani costruiti su 240; tessuti 2 su 2, 1.2 s
+neapolis/lot su 5 × 5 vani: masse fatte 12 su 12; edifici 1.7 a massa, piani 1.1 a edificio, vani costruiti 9.0; nell'anello di bordo 0 vani costruiti su 192; tessuti 2 su 2, 0.7 s
+neapolis/villa su 7 × 7 vani (oggi): masse fatte 12 su 12; edifici 3.0 a massa, piani 1.3 a edificio, vani costruiti 14.1; nell'anello di bordo 0 vani costruiti su 288; tessuti 2 su 2, 1.2 s
+neapolis/villa su 6 × 6 vani: masse fatte 12 su 12; edifici 1.0 a massa, piani 2.0 a edificio, vani costruiti 9.0; nell'anello di bordo 0 vani costruiti su 240; tessuti 2 su 2, 0.8 s
+neapolis/villa su 5 × 5 vani: masse fatte 12 su 12; edifici 1.7 a massa, piani 1.0 a edificio, vani costruiti 3.9; nell'anello di bordo 0 vani costruiti su 192; tessuti 2 su 2, 0.5 s
+neapolis/tower su 7 × 7 vani (oggi): masse fatte 12 su 12; edifici 1.0 a massa, piani 10.0 a edificio, vani costruiti 16.0; nell'anello di bordo 0 vani costruiti su 288; tessuti 2 su 2, 4.4 s
+neapolis/tower su 6 × 6 vani: masse fatte 12 su 12; edifici 1.0 a massa, piani 10.0 a edificio, vani costruiti 16.0; nell'anello di bordo 0 vani costruiti su 240; tessuti 2 su 2, 4.0 s
+neapolis/tower su 5 × 5 vani: masse fatte 12 su 12; edifici 0.0 a massa, piani 0.0 a edificio, vani costruiti 0.0; nell'anello di bordo 0 vani costruiti su 192; tessuti 2 su 2, 0.7 s
+neapolis/block su 15 × 15 vani (oggi): masse fatte 12 su 12; edifici 14.7 a massa, piani 1.7 a edificio, vani costruiti 128.0; nell'anello di bordo 0 vani costruiti su 672; tessuti 2 su 2, 8.8 s
+neapolis/block su 14 × 14 vani: masse fatte 12 su 12; edifici 8.1 a massa, piani 1.7 a edificio, vani costruiti 80.0; nell'anello di bordo 0 vani costruiti su 624; tessuti 2 su 2, 10.0 s
+neapolis/block su 13 × 13 vani: masse fatte 12 su 12; edifici 13.1 a massa, piani 1.5 a edificio, vani costruiti 96.0; nell'anello di bordo 0 vani costruiti su 576; tessuti 2 su 2, 6.5 s
+steampunk/lot su 7 × 7 vani (oggi): masse fatte 12 su 12; edifici 2.0 a massa, piani 3.1 a edificio, vani costruiti 12.5; nell'anello di bordo 0 vani costruiti su 288; tessuti 2 su 2, 1.9 s
+steampunk/lot su 6 × 6 vani: masse fatte 12 su 12; edifici 2.0 a massa, piani 3.1 a edificio, vani costruiti 12.0; nell'anello di bordo 0 vani costruiti su 240; tessuti 2 su 2, 1.2 s
+steampunk/lot su 5 × 5 vani: masse fatte 12 su 12; edifici 0.0 a massa, piani 0.0 a edificio, vani costruiti 0.0; nell'anello di bordo 0 vani costruiti su 192; tessuti 2 su 2, 0.5 s
+steampunk/block su 15 × 15 vani (oggi): masse fatte 12 su 12; edifici 9.6 a massa, piani 3.0 a edificio, vani costruiti 58.5; nell'anello di bordo 0 vani costruiti su 672; tessuti 2 su 2, 6.2 s
+steampunk/block su 14 × 14 vani: masse fatte 12 su 12; edifici 11.0 a massa, piani 3.0 a edificio, vani costruiti 66.8; nell'anello di bordo 0 vani costruiti su 624; tessuti 2 su 2, 5.8 s
+steampunk/block su 13 × 13 vani: masse fatte 12 su 12; edifici 8.0 a massa, piani 3.1 a edificio, vani costruiti 49.0; nell'anello di bordo 0 vani costruiti su 576; tessuti 2 su 2, 4.7 s

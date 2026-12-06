@@ -1,0 +1,85 @@
+{
+ "orichalcum": {
+  "places": 111,
+  "inner": {
+   "borders": 199,
+   "dry": 170,
+   "width": {
+    "piena": 82,
+    "media": 66,
+    "stretta": 13,
+    "corsia": 1,
+    "chiusa": 8,
+    "acqua": 29
+   },
+   "laned": {
+    "piena": 99,
+    "media": 50,
+    "stretta": 12,
+    "corsia": 1,
+    "chiusa": 8,
+    "acqua": 29
+   },
+   "bridges": 60,
+   "things": 57
+  },
+  "rim": {
+   "borders": 46,
+   "dry": 36,
+   "width": {
+    "piena": 23,
+    "media": 13,
+    "stretta": 0,
+    "corsia": 0,
+    "chiusa": 0,
+    "acqua": 10
+   },
+   "laned": {
+    "piena": 28,
+    "media": 8,
+    "stretta": 0,
+    "corsia": 0,
+    "chiusa": 0,
+    "acqua": 10
+   },
+   "bridges": 14,
+   "things": 6
+  },
+  "spans": {
+   "count": 18,
+   "direct": {
+    "piena": 4,
+    "media": 11,
+    "stretta": 2,
+    "corsia": 0,
+    "chiusa": 0,
+    "acqua": 1
+   },
+   "directLaned": {
+    "piena": 6,
+    "media": 9,
+    "stretta": 2,
+    "corsia": 0,
+    "chiusa": 0,
+    "acqua": 1
+   },
+   "round": {
+    "piena": 9,
+    "media": 9,
+    "stretta": 0,
+    "corsia": 0,
+    "chiusa": 0,
+    "acqua": 0
+   },
+   "roundLaned": {
+    "piena": 10,
+    "media": 8,
+    "stretta": 0,
+    "corsia": 0,
+    "chiusa": 0,
+    "acqua": 0
+   },
+   "longer": 6
+  }
+ }
+}
