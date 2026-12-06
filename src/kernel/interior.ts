@@ -3,8 +3,8 @@
 // already made. The kernel measures what a body uses and what must stay as it is, and keeps only the furniture that breaks nothing:
 //
 //   - the plan (`interiorPlan`): on the feet layer of every storey, the free floor a body sweeps, only where something is above it (the
-//     yard and the fields outside are not furnished); what is kept (the door and the straight way in, the stairs and a body around their
-//     feet and heads, what belongs to no room, the rooms smaller than `SMALL_ROOM`, the storeys smaller than `SMALL_STOREY`); the place of
+//     yard and the fields outside are not furnished); what is kept (the door and the straight way in, every other door with the tile in
+//     front of it on both sides, T681, the stairs and a body around their feet and heads, what belongs to no room, the rooms smaller than `SMALL_ROOM`, the storeys smaller than `SMALL_STOREY`); the place of
 //     the animals (the tiles of an area that names them, `ANIMAL_AREAS`);
 //   - the stage (`stageGrid`): those classes as letters, `W` any part of the building, `F` free floor, `C` free floor under the ground,
 //     `P` kept, `A` the free floor of the animals; a program of a second stage reads only these, so one program serves every seed;
@@ -28,6 +28,80 @@ export const SMALL_STOREY = 2;
 export const SMALL_ROOM = 0.6;
 /** The narrowest passage that still joins two rooms, in tiles: the floor of a storey is cut there into rooms. */
 export const NARROW = 0.4;
+/**
+ * The widest passage that is a door, in tiles (T681): a gap in a wall up to this wide (the complexes' doors are 11 voxels at 16, the
+ * Sculptor's a tile or so), so its body centres a run of at most this less a body across. A corridor or a room is wider.
+ */
+export const DOOR_SPAN = 1.25;
+
+/**
+ * The doors of a storey kept (T681): a door is where the storey's body centres pass a gap in a wall, a run of them across no longer than a
+ * door less a body (`DOOR_SPAN`), for a stretch along the way through no longer than a wall a tile thick and a body (the centres a body
+ * short of the jambs), and open at both its ends: on a room (centres wider than the gap) or on air at the feet for more than a body (the
+ * street, the yard, a stair). A niche, a narrow room closed at its end (a cellar of a tile), a corridor longer than that are not doors. The
+ * gap's centres are kept a body to each side, so the whole width of the door, and a tile beyond them along the way through, on both
+ * sides: the door's tile and the one in front of it. `keep` is told every column kept (the plan marks its air); `air` says whether a
+ * column is air at the storey's feet.
+ */
+export function keepDoors(centres: ReadonlySet<number>, X: number, Y: number, vpt: number, r: number, keep: (x: number, y: number) => void, air: (x: number, y: number) => boolean): void {
+  const neck = Math.max(1, Math.round(DOOR_SPAN * vpt) - 2 * r);
+  const longest = vpt + 2 * r;
+  /** The run of centres through every centre, along x (`d` 0) or y (1). */
+  const runs = [0, 1].map((d) => {
+    const run = new Int32Array(X * Y);
+    const [U, V] = d ? [Y, X] : [X, Y];
+    const at = (u: number, v: number) => (d ? v + u * X : u + v * X);
+    for (let v = 0; v < V; v++)
+      for (let u = 0; u < U; ) {
+        if (!centres.has(at(u, v))) {
+          u++;
+          continue;
+        }
+        let e = u;
+        while (e + 1 < U && centres.has(at(e + 1, v))) e++;
+        for (let k = u; k <= e; k++) run[at(k, v)] = e - u + 1;
+        u = e + 1;
+      }
+    return run;
+  });
+  // Across `d` (the gap's run along that axis), through along the other: the stretches of narrow centres, column by column.
+  for (const d of [0, 1]) {
+    const run = runs[d];
+    const [U, V] = d ? [X, Y] : [Y, X];
+    /** The cell at `u` along the way through, `v` across. */
+    const at = (u: number, v: number) => (d ? u + v * X : v + u * X);
+    const narrow = (u: number, v: number) => u >= 0 && u < U && centres.has(at(u, v)) && run[at(u, v)] <= neck;
+    /** Whether the way through goes on past `u` (towards `step`): a room, or air at the feet for more than a body. */
+    const opens = (u: number, v: number, step: number): boolean => {
+      if (u >= 0 && u < U && centres.has(at(u, v))) return true;
+      for (let k = 0; k <= r + 1; k++) {
+        const w = u + step * k;
+        if (w < 0 || w >= U) return true;
+        const i = at(w, v);
+        if (!air(i % X, (i - (i % X)) / X)) return false;
+      }
+      return true;
+    };
+    for (let v = 0; v < V; v++)
+      for (let u = 0; u < U; ) {
+        if (!narrow(u, v)) {
+          u++;
+          continue;
+        }
+        let e = u;
+        while (narrow(e + 1, v)) e++;
+        if (e - u + 1 <= longest && opens(u - 1, v, -1) && opens(e + 1, v, 1))
+          for (let k = u; k <= e; k++) {
+            const i = at(k, v);
+            const x = i % X, y = (i - x) / X;
+            // The door's width, a body each side of the gap's centres; a tile along the way through, both sides.
+            const [ax, ay] = d ? [vpt, r] : [r, vpt];
+            for (let dy = -ay; dy <= ay; dy++) for (let dx = -ax; dx <= ax; dx++) keep(x + dx, y + dy);
+          }
+        u = e + 1;
+      }
+  }
+}
 
 /** The classes of the stage: the letters a program of a second stage reads (T303). */
 export const STAGE = { wall: 'W', free: 'F', cellar: 'C', kept: 'P', animals: 'A' } as const;
@@ -189,6 +263,9 @@ export function interiorPlan(b: InteriorBuilding): InteriorPlan {
     // The straight way in from the door, a body wide.
     for (let y = door.y; y >= Math.max(0, door.y - Math.round(1.5 * vpt)); y--) flood(at.kept, door.x, y, at.z, keep);
   }
+  // Every door of every storey (T681, rule 10): the door, its tile and the tile in front of it on both sides stay free. Before, only the
+  // front door was kept and the guard's walk let a piece half across another door (a bed before the door of a bedroom with a second way in).
+  for (const p of storeys) keepDoors(p.centres, X, Y, vpt, r, (x, y) => mark(p.kept, x, y, p.z, 0), (x, y) => air(x, y, p.z));
   // A small storey stays empty, and so do a small room and what belongs to no room (a cell too small to have a core, the neck of a
   // stair): a storey keeps the floor that makes it a storey.
   for (const p of storeys) {

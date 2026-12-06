@@ -275,7 +275,8 @@
 - **Gli interni, la parte del kernel** (ADR-0212, T409; il progetto in `docs/design/scenografo.md`): un edificio che cresce a regole cambia
   a ogni seme, e il suo interno lo scrive lo Scenografo sull'edificio fatto (i suoi task sono il § 10.2-10.3). Il kernel dà il pavimento,
   in `src/kernel/interior.ts`: il piano (`interiorPlan`) sullo strato dei piedi di ogni piano raggiunto (`walkIn`, `storeysOf`), il
-  pavimento libero solo sotto un tetto, il protetto (porta e strada dritta, piedi e teste delle scale, anche quelle piene sotto le pedate dai
+  pavimento libero solo sotto un tetto, il protetto (porta e strada dritta, ogni altra porta con la casella davanti da entrambi i lati, T681,
+  ADR-0358: `keepDoors`, dove i centri passano un varco largo al più `DOOR_SPAN` 1,25 caselle per un tratto corto, aperto ai due capi, piedi e teste delle scale, anche quelle piene sotto le pedate dai
   centri accanto alla prima, T419, ciò che non è di una stanza, le stanze
   sotto 0,6 caselle², i piani sotto `SMALL_STOREY` 2 caselle²), il posto degli animali (le aree che li nominano, `ANIMAL_AREAS`); il palco
   (`stageGrid`: `W` l'edificio, `F` libero, `C` cantina, `P` protetto, `A` animali), l'unica cosa che un programma di secondo stadio

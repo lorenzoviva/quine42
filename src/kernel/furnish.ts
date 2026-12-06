@@ -141,9 +141,10 @@ export const furnitureOf = (rules: readonly InteriorRule[]): string[] => [...new
 
 /**
  * What a furnishing gives, as a number: raised when it changes, so a furnished form kept before (the page's cache on disk) is made again.
- * 2 (T431): the box of every piece (`FormResult.furniture`); 3 (T514): its voxels too, which leave the building when it is taken away.
+ * 2 (T431): the box of every piece (`FormResult.furniture`); 3 (T514): its voxels too, which leave the building when it is taken away;
+ * 4 (T681): every door kept with the tile in front of it (`keepDoors`), the pieces stand elsewhere.
  */
-export const FURNISHING = 3;
+export const FURNISHING = 4;
 
 /** What an interior is for the key of its form (`interiorKey`): the rules, the base, each piece by the key of its program, the furnishing's number. */
 export function interiorText(i: InteriorData): string {
