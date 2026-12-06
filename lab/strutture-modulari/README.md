@@ -6,7 +6,9 @@
 > struttura, una tipologia per edificio scelta dalla massa, la vestizione delle facciate e i tetti come programmi MarkovJunior, le masse per
 > universo) in [`coerenti/`](coerenti/README.md), § 14 dello studio. Il lotto di `neapolis` come quartiere (T615, almeno due edifici, la torre a sé) è
 > in [`neapolis-lotto/`](neapolis-lotto/README.md); la Londra vittoriana di `orichalcum` (T616: le schiere, il ferro, gli
-> ornamenti delle tipologie) in [`orichalcum/`](orichalcum/README.md). Qui resta la prima, com'era.
+> ornamenti delle tipologie) in [`orichalcum/`](orichalcum/README.md); la planimetria del piano (T680: i complessi di oggi misurati piano per
+> piano, la planimetria come dato prima dell'onda, le porte vestite per tipo) in [`planimetria/`](planimetria/README.md). Qui resta la prima,
+> com'era.
 
 Lo studio è [`docs/design/strutture-modulari.md`](../../docs/design/strutture-modulari.md). Qui un set di **tasselli** nello stile delle palazzine
 di `neapolis`, la lettura delle loro facce dai voxel come la farebbe il kernel, il **tessuto** a WFC sopra 3 × 3 luoghi (col risolutore della

@@ -1,0 +1,3177 @@
+{
+ "aurora": {
+  "today": {
+   "complexes": 11,
+   "seeds": [
+    "lot:1:borgo",
+    "lot:2:contrada",
+    "lot:3:borgo",
+    "lot:4:contrada",
+    "lot:5:borgo",
+    "lot:6:contrada",
+    "lot:7:borgo",
+    "lot:8:contrada",
+    "block:1001:borgo",
+    "block:2:contrada",
+    "block:3:borgo"
+   ],
+   "buildings": 42,
+   "storeys": 61,
+   "baysPerStorey": 7.1,
+   "bays": {
+    "room": 242,
+    "corridor": 127,
+    "core": 66,
+    "stair": 0
+   },
+   "cellShare": "29 %",
+   "roomShare": "56 %",
+   "storeysNoRoom": "6 (10 %)",
+   "narrow": "33 di 369 (9 %)",
+   "cellsWide": "94 (74 % delle celle)",
+   "doors": {
+    "room-room": 0,
+    "room-landing": 0,
+    "cell": 138,
+    "inner-stair": 0,
+    "street": 55,
+    "yard": 100,
+    "portico": 0,
+    "terrace": 0,
+    "outdoor-stair": 0,
+    "bridge": 0
+   },
+   "doorsAll": 293,
+   "mainDoors": 18,
+   "doorsPerStorey": {
+    "mean": 4.8,
+    "median": 4,
+    "max": 12
+   },
+   "doorsPer10Bays": 6.7,
+   "ground": {
+    "perimeter": 418,
+    "doors": 155,
+    "share": "37 %",
+    "outDoorsPerBuilding": {
+     "mean": 3.7,
+     "max": 8
+    }
+   },
+   "rooms": 52,
+   "roomBays": {
+    "4": 35,
+    "6": 17
+   },
+   "roomSquare": "35 (67 %)",
+   "roomUses": {
+    "tavern": 6,
+    "hotel-room": 1,
+    "living": 30,
+    "bedroom": 15
+   },
+   "storerooms": "0 (0 %)",
+   "storeroomWhy": {},
+   "roomDoors": {
+    "mean": 2.3,
+    "max": 4,
+    "three": 22
+   },
+   "roomBlind": "0 (0 %)",
+   "cells": 127,
+   "cellDoors": {
+    "mean": 2.2,
+    "max": 4
+   },
+   "cellsInGrid": "31 (24 %)",
+   "units": 52,
+   "apartments": 14,
+   "unitsThrough": 38,
+   "unitsNoDoor": 0,
+   "storeysWithApartment": "14 (23 %)",
+   "terraces": {
+    "turret": 0,
+    "rooms": 0,
+    "outdoor": 0,
+    "none": 0
+   },
+   "unreached": 0,
+   "ms": {
+    "mean": 3178.8,
+    "max": 12282
+   }
+  },
+  "planned": {
+   "complexes": 11,
+   "seeds": [
+    "lot:1:borgo",
+    "lot:2:contrada",
+    "lot:3:borgo",
+    "lot:4:contrada",
+    "lot:5:borgo",
+    "lot:6:contrada",
+    "lot:7:borgo",
+    "lot:8:contrada",
+    "block:1001:borgo",
+    "block:2:contrada",
+    "block:3:borgo"
+   ],
+   "buildings": 42,
+   "storeys": 61,
+   "baysPerStorey": 7.1,
+   "bays": {
+    "room": 369,
+    "corridor": 0,
+    "core": 66,
+    "stair": 0
+   },
+   "cellShare": "0 %",
+   "roomShare": "85 %",
+   "storeysNoRoom": "0 (0 %)",
+   "narrow": "33 di 369 (9 %)",
+   "cellsWide": "0 (— delle celle)",
+   "doors": {
+    "room-room": 103,
+    "room-landing": 63,
+    "cell": 0,
+    "inner-stair": 0,
+    "street": 39,
+    "yard": 3,
+    "portico": 0,
+    "terrace": 0,
+    "outdoor-stair": 0,
+    "bridge": 0
+   },
+   "doorsAll": 208,
+   "mainDoors": 0,
+   "doorsPerStorey": {
+    "mean": 3.4,
+    "median": 4,
+    "max": 5
+   },
+   "doorsPer10Bays": 4.8,
+   "ground": {
+    "perimeter": 418,
+    "doors": 42,
+    "share": "10 %",
+    "outDoorsPerBuilding": {
+     "mean": 1,
+     "max": 1
+    }
+   },
+   "rooms": 193,
+   "roomBays": {
+    "1": 39,
+    "2": 143,
+    "3": 4,
+    "4": 3,
+    "5": 4
+   },
+   "roomSquare": "0 (0 %)",
+   "roomUses": {
+    "tavern": 7,
+    "kitchen": 20,
+    "storeroom": 1,
+    "hotel-room": 6,
+    "bathroom": 28,
+    "entrance": 23,
+    "living": 35,
+    "bedroom": 73
+   },
+   "storerooms": "1 (1 %)",
+   "storeroomWhy": {
+    "typology": 1
+   },
+   "roomDoors": {
+    "mean": 1.6,
+    "max": 4,
+    "three": 22
+   },
+   "roomBlind": "0 (0 %)",
+   "cells": 0,
+   "cellDoors": {
+    "mean": 0,
+    "max": 0
+   },
+   "cellsInGrid": "0 (—)",
+   "units": 90,
+   "apartments": 76,
+   "unitsThrough": 14,
+   "unitsNoDoor": 0,
+   "storeysWithApartment": "57 (93 %)",
+   "terraces": {
+    "turret": 0,
+    "rooms": 0,
+    "outdoor": 0,
+    "none": 0
+   },
+   "unreached": 0,
+   "ms": {
+    "mean": 2760.2,
+    "max": 6631
+   }
+  },
+  "plan": {
+   "woven": 11,
+   "failed": [],
+   "units": {
+    "common": 13,
+    "dwelling": 78,
+    "shop": 0,
+    "hall": 7,
+    "lodging": 4,
+    "garage": 0,
+    "storage": 0,
+    "unreached": 0
+   },
+   "rooms": {
+    "tavern": 7,
+    "kitchen": 17,
+    "storeroom": 1,
+    "hotel-room": 8,
+    "living": 78,
+    "bedroom": 69,
+    "hall": 13
+   },
+   "doors": {
+    "main": 13,
+    "front": 82,
+    "inner": 91,
+    "shop": 7,
+    "garage": 0,
+    "terrace": 0,
+    "stair": 15
+   },
+   "doorsAll": 208,
+   "dwellingBays": {
+    "mean": 3.8,
+    "max": 6
+   },
+   "dwellingRooms": {
+    "mean": 2,
+    "max": 3
+   },
+   "dwellingsPerStorey": {
+    "mean": 1.5,
+    "max": 2
+   },
+   "terraces": {
+    "common": 0,
+    "own": 0,
+    "none": 0
+   },
+   "planUnreached": 0,
+   "twoDoors": 0,
+   "proof": {
+    "onlyGraph": 0,
+    "groundOut": 0,
+    "unreachedGraph": 0,
+    "stitched": 0,
+    "waveTries": 1
+   },
+   "roomBricks": 17,
+   "patterns": 395,
+   "doorsPass": {
+    "dressed": 165,
+    "voxels": {
+     "g": 5208,
+     "f": 840,
+     "i": 28392,
+     "h": 14352,
+     "b": 216,
+     "s": 1694,
+     "l": 4056,
+     "a": 112
+    },
+    "ms": 61.7,
+    "failed": 0
+   },
+   "ms": {
+    "mean": 2760.2,
+    "max": 6631,
+    "proof": 1067.5
+   }
+  },
+  "massings": {
+   "lot": {
+    "today": {
+     "complexes": 8,
+     "seeds": [
+      "1:borgo",
+      "2:contrada",
+      "3:borgo",
+      "4:contrada",
+      "5:borgo",
+      "6:contrada",
+      "7:borgo",
+      "8:contrada"
+     ],
+     "buildings": 12,
+     "storeys": 19,
+     "baysPerStorey": 7.1,
+     "bays": {
+      "room": 80,
+      "corridor": 33,
+      "core": 22,
+      "stair": 0
+     },
+     "cellShare": "24 %",
+     "roomShare": "59 %",
+     "storeysNoRoom": "1 (5 %)",
+     "narrow": "11 di 113 (10 %)",
+     "cellsWide": "22 (67 % delle celle)",
+     "doors": {
+      "room-room": 0,
+      "room-landing": 0,
+      "cell": 38,
+      "inner-stair": 0,
+      "street": 16,
+      "yard": 21,
+      "portico": 0,
+      "terrace": 0,
+      "outdoor-stair": 0,
+      "bridge": 0
+     },
+     "doorsAll": 75,
+     "mainDoors": 5,
+     "doorsPerStorey": {
+      "mean": 3.9,
+      "median": 4,
+      "max": 7
+     },
+     "doorsPer10Bays": 5.6,
+     "ground": {
+      "perimeter": 116,
+      "doors": 37,
+      "share": "32 %",
+      "outDoorsPerBuilding": {
+       "mean": 3.1,
+       "max": 6
+      }
+     },
+     "rooms": 17,
+     "roomBays": {
+      "4": 11,
+      "6": 6
+     },
+     "roomSquare": "11 (65 %)",
+     "roomUses": {
+      "tavern": 2,
+      "hotel-room": 1,
+      "living": 9,
+      "bedroom": 5
+     },
+     "storerooms": "0 (0 %)",
+     "storeroomWhy": {},
+     "roomDoors": {
+      "mean": 2.1,
+      "max": 4,
+      "three": 4
+     },
+     "roomBlind": "0 (0 %)",
+     "cells": 33,
+     "cellDoors": {
+      "mean": 2,
+      "max": 4
+     },
+     "cellsInGrid": "6 (18 %)",
+     "units": 17,
+     "apartments": 6,
+     "unitsThrough": 11,
+     "unitsNoDoor": 0,
+     "storeysWithApartment": "6 (32 %)",
+     "terraces": {
+      "turret": 0,
+      "rooms": 0,
+      "outdoor": 0,
+      "none": 0
+     },
+     "unreached": 0,
+     "ms": {
+      "mean": 1352.6,
+      "max": 1927
+     }
+    },
+    "planned": {
+     "complexes": 8,
+     "seeds": [
+      "1:borgo",
+      "2:contrada",
+      "3:borgo",
+      "4:contrada",
+      "5:borgo",
+      "6:contrada",
+      "7:borgo",
+      "8:contrada"
+     ],
+     "buildings": 12,
+     "storeys": 19,
+     "baysPerStorey": 7.1,
+     "bays": {
+      "room": 113,
+      "corridor": 0,
+      "core": 22,
+      "stair": 0
+     },
+     "cellShare": "0 %",
+     "roomShare": "84 %",
+     "storeysNoRoom": "0 (0 %)",
+     "narrow": "11 di 113 (10 %)",
+     "cellsWide": "0 (— delle celle)",
+     "doors": {
+      "room-room": 31,
+      "room-landing": 21,
+      "cell": 0,
+      "inner-stair": 0,
+      "street": 12,
+      "yard": 0,
+      "portico": 0,
+      "terrace": 0,
+      "outdoor-stair": 0,
+      "bridge": 0
+     },
+     "doorsAll": 64,
+     "mainDoors": 0,
+     "doorsPerStorey": {
+      "mean": 3.4,
+      "median": 4,
+      "max": 5
+     },
+     "doorsPer10Bays": 4.7,
+     "ground": {
+      "perimeter": 116,
+      "doors": 12,
+      "share": "10 %",
+      "outDoorsPerBuilding": {
+       "mean": 1,
+       "max": 1
+      }
+     },
+     "rooms": 59,
+     "roomBays": {
+      "1": 13,
+      "2": 43,
+      "4": 1,
+      "5": 2
+     },
+     "roomSquare": "0 (0 %)",
+     "roomUses": {
+      "tavern": 2,
+      "kitchen": 5,
+      "storeroom": 1,
+      "hotel-room": 6,
+      "bathroom": 9,
+      "entrance": 4,
+      "living": 10,
+      "bedroom": 22
+     },
+     "storerooms": "1 (2 %)",
+     "storeroomWhy": {
+      "typology": 1
+     },
+     "roomDoors": {
+      "mean": 1.6,
+      "max": 4,
+      "three": 5
+     },
+     "roomBlind": "0 (0 %)",
+     "cells": 0,
+     "cellDoors": {
+      "mean": 0,
+      "max": 0
+     },
+     "cellsInGrid": "0 (—)",
+     "units": 28,
+     "apartments": 24,
+     "unitsThrough": 4,
+     "unitsNoDoor": 0,
+     "storeysWithApartment": "17 (89 %)",
+     "terraces": {
+      "turret": 0,
+      "rooms": 0,
+      "outdoor": 0,
+      "none": 0
+     },
+     "unreached": 0,
+     "ms": {
+      "mean": 1342.1,
+      "max": 1515
+     }
+    },
+    "plan": {
+     "woven": 8,
+     "failed": [],
+     "units": {
+      "common": 3,
+      "dwelling": 22,
+      "shop": 0,
+      "hall": 2,
+      "lodging": 4,
+      "garage": 0,
+      "storage": 0,
+      "unreached": 0
+     },
+     "rooms": {
+      "tavern": 2,
+      "kitchen": 3,
+      "storeroom": 1,
+      "hotel-room": 8,
+      "living": 22,
+      "bedroom": 20,
+      "hall": 3
+     },
+     "doors": {
+      "main": 3,
+      "front": 26,
+      "inner": 28,
+      "shop": 2,
+      "garage": 0,
+      "terrace": 0,
+      "stair": 5
+     },
+     "doorsAll": 64,
+     "dwellingBays": {
+      "mean": 3.6,
+      "max": 6
+     },
+     "dwellingRooms": {
+      "mean": 2,
+      "max": 3
+     },
+     "dwellingsPerStorey": {
+      "mean": 1.5,
+      "max": 2
+     },
+     "terraces": {
+      "common": 0,
+      "own": 0,
+      "none": 0
+     },
+     "planUnreached": 0,
+     "twoDoors": 0,
+     "proof": {
+      "onlyGraph": 0,
+      "groundOut": 0,
+      "unreachedGraph": 0,
+      "stitched": 0,
+      "waveTries": 1
+     },
+     "roomBricks": 17,
+     "patterns": 395,
+     "doorsPass": {
+      "dressed": 51,
+      "voxels": {
+       "g": 1488,
+       "f": 240,
+       "i": 8736,
+       "h": 4992,
+       "b": 72,
+       "s": 392,
+       "l": 936
+      },
+      "ms": 30.4,
+      "failed": 0
+     },
+     "ms": {
+      "mean": 1342.1,
+      "max": 1515,
+      "proof": 564.1
+     }
+    }
+   },
+   "block": {
+    "today": {
+     "complexes": 3,
+     "seeds": [
+      "1001:borgo",
+      "2:contrada",
+      "3:borgo"
+     ],
+     "buildings": 30,
+     "storeys": 42,
+     "baysPerStorey": 7.1,
+     "bays": {
+      "room": 162,
+      "corridor": 94,
+      "core": 44,
+      "stair": 0
+     },
+     "cellShare": "31 %",
+     "roomShare": "54 %",
+     "storeysNoRoom": "5 (12 %)",
+     "narrow": "22 di 256 (9 %)",
+     "cellsWide": "72 (77 % delle celle)",
+     "doors": {
+      "room-room": 0,
+      "room-landing": 0,
+      "cell": 100,
+      "inner-stair": 0,
+      "street": 39,
+      "yard": 79,
+      "portico": 0,
+      "terrace": 0,
+      "outdoor-stair": 0,
+      "bridge": 0
+     },
+     "doorsAll": 218,
+     "mainDoors": 13,
+     "doorsPerStorey": {
+      "mean": 5.2,
+      "median": 5,
+      "max": 12
+     },
+     "doorsPer10Bays": 7.3,
+     "ground": {
+      "perimeter": 302,
+      "doors": 118,
+      "share": "39 %",
+      "outDoorsPerBuilding": {
+       "mean": 3.9,
+       "max": 8
+      }
+     },
+     "rooms": 35,
+     "roomBays": {
+      "4": 24,
+      "6": 11
+     },
+     "roomSquare": "24 (69 %)",
+     "roomUses": {
+      "living": 21,
+      "tavern": 4,
+      "bedroom": 10
+     },
+     "storerooms": "0 (0 %)",
+     "storeroomWhy": {},
+     "roomDoors": {
+      "mean": 2.5,
+      "max": 4,
+      "three": 18
+     },
+     "roomBlind": "0 (0 %)",
+     "cells": 94,
+     "cellDoors": {
+      "mean": 2.2,
+      "max": 4
+     },
+     "cellsInGrid": "25 (27 %)",
+     "units": 35,
+     "apartments": 8,
+     "unitsThrough": 27,
+     "unitsNoDoor": 0,
+     "storeysWithApartment": "8 (19 %)",
+     "terraces": {
+      "turret": 0,
+      "rooms": 0,
+      "outdoor": 0,
+      "none": 0
+     },
+     "unreached": 0,
+     "ms": {
+      "mean": 8048.7,
+      "max": 12282
+     }
+    },
+    "planned": {
+     "complexes": 3,
+     "seeds": [
+      "1001:borgo",
+      "2:contrada",
+      "3:borgo"
+     ],
+     "buildings": 30,
+     "storeys": 42,
+     "baysPerStorey": 7.1,
+     "bays": {
+      "room": 256,
+      "corridor": 0,
+      "core": 44,
+      "stair": 0
+     },
+     "cellShare": "0 %",
+     "roomShare": "85 %",
+     "storeysNoRoom": "0 (0 %)",
+     "narrow": "22 di 256 (9 %)",
+     "cellsWide": "0 (— delle celle)",
+     "doors": {
+      "room-room": 72,
+      "room-landing": 42,
+      "cell": 0,
+      "inner-stair": 0,
+      "street": 27,
+      "yard": 3,
+      "portico": 0,
+      "terrace": 0,
+      "outdoor-stair": 0,
+      "bridge": 0
+     },
+     "doorsAll": 144,
+     "mainDoors": 0,
+     "doorsPerStorey": {
+      "mean": 3.4,
+      "median": 4,
+      "max": 5
+     },
+     "doorsPer10Bays": 4.8,
+     "ground": {
+      "perimeter": 302,
+      "doors": 30,
+      "share": "10 %",
+      "outDoorsPerBuilding": {
+       "mean": 1,
+       "max": 1
+      }
+     },
+     "rooms": 134,
+     "roomBays": {
+      "1": 26,
+      "2": 100,
+      "3": 4,
+      "4": 2,
+      "5": 2
+     },
+     "roomSquare": "0 (0 %)",
+     "roomUses": {
+      "entrance": 19,
+      "living": 25,
+      "bedroom": 51,
+      "tavern": 5,
+      "kitchen": 15,
+      "bathroom": 19
+     },
+     "storerooms": "0 (0 %)",
+     "storeroomWhy": {},
+     "roomDoors": {
+      "mean": 1.6,
+      "max": 3,
+      "three": 17
+     },
+     "roomBlind": "0 (0 %)",
+     "cells": 0,
+     "cellDoors": {
+      "mean": 0,
+      "max": 0
+     },
+     "cellsInGrid": "0 (—)",
+     "units": 62,
+     "apartments": 52,
+     "unitsThrough": 10,
+     "unitsNoDoor": 0,
+     "storeysWithApartment": "40 (95 %)",
+     "terraces": {
+      "turret": 0,
+      "rooms": 0,
+      "outdoor": 0,
+      "none": 0
+     },
+     "unreached": 0,
+     "ms": {
+      "mean": 6541.7,
+      "max": 6631
+     }
+    },
+    "plan": {
+     "woven": 3,
+     "failed": [],
+     "units": {
+      "common": 10,
+      "dwelling": 56,
+      "shop": 0,
+      "hall": 5,
+      "lodging": 0,
+      "garage": 0,
+      "storage": 0,
+      "unreached": 0
+     },
+     "rooms": {
+      "living": 56,
+      "kitchen": 14,
+      "bedroom": 49,
+      "tavern": 5,
+      "hall": 10
+     },
+     "doors": {
+      "main": 10,
+      "front": 56,
+      "inner": 63,
+      "shop": 5,
+      "garage": 0,
+      "terrace": 0,
+      "stair": 10
+     },
+     "doorsAll": 144,
+     "dwellingBays": {
+      "mean": 3.8,
+      "max": 6
+     },
+     "dwellingRooms": {
+      "mean": 2,
+      "max": 3
+     },
+     "dwellingsPerStorey": {
+      "mean": 1.5,
+      "max": 2
+     },
+     "terraces": {
+      "common": 0,
+      "own": 0,
+      "none": 0
+     },
+     "planUnreached": 0,
+     "twoDoors": 0,
+     "proof": {
+      "onlyGraph": 0,
+      "groundOut": 0,
+      "unreachedGraph": 0,
+      "stitched": 0,
+      "waveTries": 1
+     },
+     "roomBricks": 17,
+     "patterns": 395,
+     "doorsPass": {
+      "dressed": 114,
+      "voxels": {
+       "h": 9360,
+       "b": 144,
+       "i": 19656,
+       "g": 3720,
+       "f": 600,
+       "s": 1302,
+       "l": 3120,
+       "a": 112
+      },
+      "ms": 145.3,
+      "failed": 0
+     },
+     "ms": {
+      "mean": 6541.7,
+      "max": 6631,
+      "proof": 2409.7
+     }
+    }
+   }
+  }
+ },
+ "neapolis": {
+  "today": {
+   "complexes": 21,
+   "seeds": [
+    "lot:1:centro",
+    "lot:2:rione",
+    "lot:3:periferia",
+    "lot:4:centro",
+    "lot:5:rione",
+    "lot:6:periferia",
+    "lot:7:centro",
+    "lot:8:rione",
+    "villa:1:rione",
+    "villa:2:periferia",
+    "villa:3:rione",
+    "villa:4:periferia",
+    "villa:5:rione",
+    "villa:6:periferia",
+    "villa:7:rione",
+    "villa:8:periferia",
+    "tower:1:periferia",
+    "tower:2:periferia",
+    "block:1:centro",
+    "block:1002:rione",
+    "block:3:periferia"
+   ],
+   "buildings": 98,
+   "storeys": 171,
+   "baysPerStorey": 9.8,
+   "bays": {
+    "room": 618,
+    "corridor": 814,
+    "core": 212,
+    "stair": 24
+   },
+   "cellShare": "49 %",
+   "roomShare": "37 %",
+   "storeysNoRoom": "83 (49 %)",
+   "narrow": "624 di 1456 (43 %)",
+   "cellsWide": "199 (24 % delle celle)",
+   "doors": {
+    "room-room": 13,
+    "room-landing": 22,
+    "cell": 740,
+    "inner-stair": 0,
+    "street": 171,
+    "yard": 201,
+    "portico": 59,
+    "terrace": 0,
+    "outdoor-stair": 6,
+    "bridge": 4
+   },
+   "doorsAll": 1216,
+   "mainDoors": 15,
+   "doorsPerStorey": {
+    "mean": 7.1,
+    "median": 7,
+    "max": 24
+   },
+   "doorsPer10Bays": 7.3,
+   "ground": {
+    "perimeter": 727,
+    "doors": 374,
+    "share": "51 %",
+    "outDoorsPerBuilding": {
+     "mean": 4.4,
+     "max": 16
+    }
+   },
+   "rooms": 101,
+   "roomBays": {
+    "1": 1,
+    "2": 2,
+    "4": 41,
+    "5": 1,
+    "6": 23,
+    "7+": 33
+   },
+   "roomSquare": "41 (41 %)",
+   "roomUses": {
+    "living": 33,
+    "shop": 4,
+    "bedroom": 52,
+    "dining-hall": 4,
+    "entrance": 1,
+    "kitchen": 5,
+    "bathroom": 2
+   },
+   "storerooms": "0 (0 %)",
+   "storeroomWhy": {},
+   "roomDoors": {
+    "mean": 2.4,
+    "max": 6,
+    "three": 44
+   },
+   "roomBlind": "0 (0 %)",
+   "cells": 814,
+   "cellDoors": {
+    "mean": 2,
+    "max": 4
+   },
+   "cellsInGrid": "323 (40 %)",
+   "units": 98,
+   "apartments": 34,
+   "unitsThrough": 63,
+   "unitsNoDoor": 1,
+   "storeysWithApartment": "31 (18 %)",
+   "terraces": {
+    "turret": 33,
+    "rooms": 0,
+    "outdoor": 13,
+    "none": 114
+   },
+   "unreached": 21,
+   "ms": {
+    "mean": 2603.4,
+    "max": 8431
+   }
+  },
+  "planned": {
+   "complexes": 21,
+   "seeds": [
+    "lot:1:centro",
+    "lot:2:rione",
+    "lot:3:periferia",
+    "lot:4:centro",
+    "lot:5:rione",
+    "lot:6:periferia",
+    "lot:7:centro",
+    "lot:8:rione",
+    "villa:1:rione",
+    "villa:2:periferia",
+    "villa:3:rione",
+    "villa:4:periferia",
+    "villa:5:rione",
+    "villa:6:periferia",
+    "villa:7:rione",
+    "villa:8:periferia",
+    "tower:1:periferia",
+    "tower:2:periferia",
+    "block:1:centro",
+    "block:1002:rione",
+    "block:3:periferia"
+   ],
+   "buildings": 98,
+   "storeys": 171,
+   "baysPerStorey": 9.8,
+   "bays": {
+    "room": 1456,
+    "corridor": 0,
+    "core": 212,
+    "stair": 0
+   },
+   "cellShare": "0 %",
+   "roomShare": "87 %",
+   "storeysNoRoom": "2 (1 %)",
+   "narrow": "624 di 1456 (43 %)",
+   "cellsWide": "0 (— delle celle)",
+   "doors": {
+    "room-room": 433,
+    "room-landing": 228,
+    "cell": 0,
+    "inner-stair": 0,
+    "street": 80,
+    "yard": 44,
+    "portico": 6,
+    "terrace": 0,
+    "outdoor-stair": 0,
+    "bridge": 0
+   },
+   "doorsAll": 791,
+   "mainDoors": 0,
+   "doorsPerStorey": {
+    "mean": 4.6,
+    "median": 4,
+    "max": 14
+   },
+   "doorsPer10Bays": 4.7,
+   "ground": {
+    "perimeter": 727,
+    "doors": 124,
+    "share": "17 %",
+    "outDoorsPerBuilding": {
+     "mean": 1.3,
+     "max": 7
+    }
+   },
+   "rooms": 758,
+   "roomBays": {
+    "1": 175,
+    "2": 524,
+    "3": 26,
+    "4": 27,
+    "5": 1,
+    "6": 3,
+    "7+": 2
+   },
+   "roomSquare": "12 (2 %)",
+   "roomUses": {
+    "living": 83,
+    "entrance": 33,
+    "shop": 14,
+    "bedroom": 389,
+    "kitchen": 42,
+    "storeroom": 96,
+    "bathroom": 93,
+    "dining-hall": 8
+   },
+   "storerooms": "96 (13 %)",
+   "storeroomWhy": {
+    "back": 25,
+    "rest": 67,
+    "typology": 4
+   },
+   "roomDoors": {
+    "mean": 1.6,
+    "max": 4,
+    "three": 96
+   },
+   "roomBlind": "42 (6 %)",
+   "cells": 0,
+   "cellDoors": {
+    "mean": 0,
+    "max": 0
+   },
+   "cellsInGrid": "0 (—)",
+   "units": 325,
+   "apartments": 295,
+   "unitsThrough": 27,
+   "unitsNoDoor": 3,
+   "storeysWithApartment": "164 (96 %)",
+   "terraces": {
+    "turret": 33,
+    "rooms": 0,
+    "outdoor": 11,
+    "none": 115
+   },
+   "unreached": 5,
+   "ms": {
+    "mean": 3077.1,
+    "max": 10236
+   }
+  },
+  "plan": {
+   "woven": 21,
+   "failed": [],
+   "units": {
+    "common": 23,
+    "dwelling": 282,
+    "shop": 27,
+    "hall": 8,
+    "lodging": 0,
+    "garage": 3,
+    "storage": 0,
+    "unreached": 3
+   },
+   "rooms": {
+    "living": 282,
+    "kitchen": 106,
+    "bathroom": 38,
+    "shop": 27,
+    "bedroom": 261,
+    "hall": 23,
+    "void": 3,
+    "dining-hall": 8,
+    "storeroom": 7,
+    "garage": 3
+   },
+   "doors": {
+    "main": 29,
+    "front": 282,
+    "inner": 412,
+    "shop": 35,
+    "garage": 3,
+    "terrace": 0,
+    "stair": 30
+   },
+   "doorsAll": 791,
+   "dwellingBays": {
+    "mean": 4.6,
+    "max": 23
+   },
+   "dwellingRooms": {
+    "mean": 2.4,
+    "max": 11
+   },
+   "dwellingsPerStorey": {
+    "mean": 1.9,
+    "max": 4
+   },
+   "terraces": {
+    "common": 34,
+    "own": 0,
+    "none": 67
+   },
+   "planUnreached": 5,
+   "twoDoors": 0,
+   "proof": {
+    "onlyGraph": 0,
+    "groundOut": 1,
+    "unreachedGraph": 9,
+    "stitched": 72,
+    "waveTries": 1
+   },
+   "roomBricks": 33,
+   "patterns": 517,
+   "doorsPass": {
+    "dressed": 755,
+    "voxels": {
+     "h": 78624,
+     "i": 128232,
+     "g": 26040,
+     "f": 4200,
+     "b": 1028,
+     "s": 2992,
+     "l": 7176,
+     "a": 784,
+     "r": 756,
+     "air": 1296
+    },
+    "ms": 122.9,
+    "failed": 0
+   },
+   "ms": {
+    "mean": 3077.1,
+    "max": 10236,
+    "proof": 1281.1
+   }
+  },
+  "massings": {
+   "lot": {
+    "today": {
+     "complexes": 8,
+     "seeds": [
+      "1:centro",
+      "2:rione",
+      "3:periferia",
+      "4:centro",
+      "5:rione",
+      "6:periferia",
+      "7:centro",
+      "8:rione"
+     ],
+     "buildings": 28,
+     "storeys": 48,
+     "baysPerStorey": 8.1,
+     "bays": {
+      "room": 116,
+      "corridor": 217,
+      "core": 58,
+      "stair": 0
+     },
+     "cellShare": "55 %",
+     "roomShare": "30 %",
+     "storeysNoRoom": "26 (54 %)",
+     "narrow": "175 di 333 (53 %)",
+     "cellsWide": "42 (19 % delle celle)",
+     "doors": {
+      "room-room": 1,
+      "room-landing": 8,
+      "cell": 187,
+      "inner-stair": 0,
+      "street": 31,
+      "yard": 58,
+      "portico": 13,
+      "terrace": 0,
+      "outdoor-stair": 0,
+      "bridge": 0
+     },
+     "doorsAll": 298,
+     "mainDoors": 1,
+     "doorsPerStorey": {
+      "mean": 6.2,
+      "median": 6,
+      "max": 17
+     },
+     "doorsPer10Bays": 7.6,
+     "ground": {
+      "perimeter": 176,
+      "doors": 89,
+      "share": "51 %",
+      "outDoorsPerBuilding": {
+       "mean": 3.6,
+       "max": 8
+      }
+     },
+     "rooms": 21,
+     "roomBays": {
+      "4": 14,
+      "6": 2,
+      "7+": 5
+     },
+     "roomSquare": "14 (67 %)",
+     "roomUses": {
+      "living": 9,
+      "shop": 3,
+      "bedroom": 8,
+      "dining-hall": 1
+     },
+     "storerooms": "0 (0 %)",
+     "storeroomWhy": {},
+     "roomDoors": {
+      "mean": 2.1,
+      "max": 5,
+      "three": 8
+     },
+     "roomBlind": "0 (0 %)",
+     "cells": 217,
+     "cellDoors": {
+      "mean": 1.9,
+      "max": 4
+     },
+     "cellsInGrid": "97 (45 %)",
+     "units": 21,
+     "apartments": 8,
+     "unitsThrough": 13,
+     "unitsNoDoor": 0,
+     "storeysWithApartment": "8 (17 %)",
+     "terraces": {
+      "turret": 9,
+      "rooms": 0,
+      "outdoor": 0,
+      "none": 38
+     },
+     "unreached": 6,
+     "ms": {
+      "mean": 1694.3,
+      "max": 1899
+     }
+    },
+    "planned": {
+     "complexes": 8,
+     "seeds": [
+      "1:centro",
+      "2:rione",
+      "3:periferia",
+      "4:centro",
+      "5:rione",
+      "6:periferia",
+      "7:centro",
+      "8:rione"
+     ],
+     "buildings": 28,
+     "storeys": 48,
+     "baysPerStorey": 8.1,
+     "bays": {
+      "room": 333,
+      "corridor": 0,
+      "core": 58,
+      "stair": 0
+     },
+     "cellShare": "0 %",
+     "roomShare": "85 %",
+     "storeysNoRoom": "0 (0 %)",
+     "narrow": "175 di 333 (53 %)",
+     "cellsWide": "0 (— delle celle)",
+     "doors": {
+      "room-room": 78,
+      "room-landing": 61,
+      "cell": 0,
+      "inner-stair": 0,
+      "street": 13,
+      "yard": 29,
+      "portico": 1,
+      "terrace": 0,
+      "outdoor-stair": 0,
+      "bridge": 0
+     },
+     "doorsAll": 182,
+     "mainDoors": 0,
+     "doorsPerStorey": {
+      "mean": 3.8,
+      "median": 4,
+      "max": 7
+     },
+     "doorsPer10Bays": 4.7,
+     "ground": {
+      "perimeter": 176,
+      "doors": 42,
+      "share": "24 %",
+      "outDoorsPerBuilding": {
+       "mean": 1.5,
+       "max": 7
+      }
+     },
+     "rooms": 173,
+     "roomBays": {
+      "1": 35,
+      "2": 125,
+      "3": 6,
+      "4": 6,
+      "6": 1
+     },
+     "roomSquare": "4 (2 %)",
+     "roomUses": {
+      "living": 23,
+      "entrance": 11,
+      "shop": 7,
+      "bedroom": 73,
+      "kitchen": 11,
+      "storeroom": 24,
+      "bathroom": 23,
+      "dining-hall": 1
+     },
+     "storerooms": "24 (14 %)",
+     "storeroomWhy": {
+      "back": 15,
+      "rest": 8,
+      "typology": 1
+     },
+     "roomDoors": {
+      "mean": 1.5,
+      "max": 4,
+      "three": 17
+     },
+     "roomBlind": "22 (13 %)",
+     "cells": 0,
+     "cellDoors": {
+      "mean": 0,
+      "max": 0
+     },
+     "cellsInGrid": "0 (—)",
+     "units": 95,
+     "apartments": 86,
+     "unitsThrough": 8,
+     "unitsNoDoor": 1,
+     "storeysWithApartment": "47 (98 %)",
+     "terraces": {
+      "turret": 9,
+      "rooms": 0,
+      "outdoor": 0,
+      "none": 36
+     },
+     "unreached": 1,
+     "ms": {
+      "mean": 1929.8,
+      "max": 2084
+     }
+    },
+    "plan": {
+     "woven": 8,
+     "failed": [],
+     "units": {
+      "common": 7,
+      "dwelling": 76,
+      "shop": 16,
+      "hall": 1,
+      "lodging": 0,
+      "garage": 0,
+      "storage": 0,
+      "unreached": 1
+     },
+     "rooms": {
+      "living": 76,
+      "kitchen": 20,
+      "bathroom": 9,
+      "shop": 16,
+      "bedroom": 42,
+      "hall": 7,
+      "void": 1,
+      "dining-hall": 1,
+      "storeroom": 1
+     },
+     "doors": {
+      "main": 8,
+      "front": 76,
+      "inner": 72,
+      "shop": 17,
+      "garage": 0,
+      "terrace": 0,
+      "stair": 9
+     },
+     "doorsAll": 182,
+     "dwellingBays": {
+      "mean": 3.7,
+      "max": 11
+     },
+     "dwellingRooms": {
+      "mean": 1.9,
+      "max": 5
+     },
+     "dwellingsPerStorey": {
+      "mean": 1.8,
+      "max": 3
+     },
+     "terraces": {
+      "common": 10,
+      "own": 0,
+      "none": 20
+     },
+     "planUnreached": 1,
+     "twoDoors": 0,
+     "proof": {
+      "onlyGraph": 0,
+      "groundOut": 1,
+      "unreachedGraph": 1,
+      "stitched": 10,
+      "waveTries": 1
+     },
+     "roomBricks": 33,
+     "patterns": 517,
+     "doorsPass": {
+      "dressed": 172,
+      "voxels": {
+       "h": 23400,
+       "i": 22464,
+       "g": 12648,
+       "f": 2040,
+       "b": 256,
+       "s": 872,
+       "l": 2184,
+       "a": 336
+      },
+      "ms": 81.8,
+      "failed": 0
+     },
+     "ms": {
+      "mean": 1929.8,
+      "max": 2084,
+      "proof": 691.8
+     }
+    }
+   },
+   "villa": {
+    "today": {
+     "complexes": 8,
+     "seeds": [
+      "1:rione",
+      "2:periferia",
+      "3:rione",
+      "4:periferia",
+      "5:rione",
+      "6:periferia",
+      "7:rione",
+      "8:periferia"
+     ],
+     "buildings": 24,
+     "storeys": 32,
+     "baysPerStorey": 5.8,
+     "bays": {
+      "room": 66,
+      "corridor": 89,
+      "core": 32,
+      "stair": 0
+     },
+     "cellShare": "48 %",
+     "roomShare": "35 %",
+     "storeysNoRoom": "17 (53 %)",
+     "narrow": "59 di 155 (38 %)",
+     "cellsWide": "30 (34 % delle celle)",
+     "doors": {
+      "room-room": 0,
+      "room-landing": 0,
+      "cell": 69,
+      "inner-stair": 0,
+      "street": 54,
+      "yard": 59,
+      "portico": 0,
+      "terrace": 0,
+      "outdoor-stair": 0,
+      "bridge": 0
+     },
+     "doorsAll": 182,
+     "mainDoors": 5,
+     "doorsPerStorey": {
+      "mean": 5.7,
+      "median": 6,
+      "max": 11
+     },
+     "doorsPer10Bays": 9.7,
+     "ground": {
+      "perimeter": 214,
+      "doors": 113,
+      "share": "53 %",
+      "outDoorsPerBuilding": {
+       "mean": 4.7,
+       "max": 7
+      }
+     },
+     "rooms": 13,
+     "roomBays": {
+      "4": 6,
+      "6": 7
+     },
+     "roomSquare": "6 (46 %)",
+     "roomUses": {
+      "living": 8,
+      "bedroom": 5
+     },
+     "storerooms": "0 (0 %)",
+     "storeroomWhy": {},
+     "roomDoors": {
+      "mean": 2.2,
+      "max": 4,
+      "three": 5
+     },
+     "roomBlind": "0 (0 %)",
+     "cells": 89,
+     "cellDoors": {
+      "mean": 2.3,
+      "max": 4
+     },
+     "cellsInGrid": "16 (18 %)",
+     "units": 13,
+     "apartments": 4,
+     "unitsThrough": 9,
+     "unitsNoDoor": 0,
+     "storeysWithApartment": "4 (13 %)",
+     "terraces": {
+      "turret": 8,
+      "rooms": 0,
+      "outdoor": 0,
+      "none": 27
+     },
+     "unreached": 0,
+     "ms": {
+      "mean": 1071.8,
+      "max": 1130
+     }
+    },
+    "planned": {
+     "complexes": 8,
+     "seeds": [
+      "1:rione",
+      "2:periferia",
+      "3:rione",
+      "4:periferia",
+      "5:rione",
+      "6:periferia",
+      "7:rione",
+      "8:periferia"
+     ],
+     "buildings": 24,
+     "storeys": 32,
+     "baysPerStorey": 5.8,
+     "bays": {
+      "room": 155,
+      "corridor": 0,
+      "core": 32,
+      "stair": 0
+     },
+     "cellShare": "0 %",
+     "roomShare": "83 %",
+     "storeysNoRoom": "0 (0 %)",
+     "narrow": "59 di 155 (38 %)",
+     "cellsWide": "0 (— delle celle)",
+     "doors": {
+      "room-room": 43,
+      "room-landing": 32,
+      "cell": 0,
+      "inner-stair": 0,
+      "street": 24,
+      "yard": 0,
+      "portico": 0,
+      "terrace": 0,
+      "outdoor-stair": 0,
+      "bridge": 0
+     },
+     "doorsAll": 99,
+     "mainDoors": 0,
+     "doorsPerStorey": {
+      "mean": 3.1,
+      "median": 4,
+      "max": 5
+     },
+     "doorsPer10Bays": 5.3,
+     "ground": {
+      "perimeter": 214,
+      "doors": 24,
+      "share": "11 %",
+      "outDoorsPerBuilding": {
+       "mean": 1,
+       "max": 1
+      }
+     },
+     "rooms": 91,
+     "roomBays": {
+      "1": 27,
+      "2": 64
+     },
+     "roomSquare": "0 (0 %)",
+     "roomUses": {
+      "bedroom": 35,
+      "living": 24,
+      "entrance": 8,
+      "kitchen": 8,
+      "bathroom": 16
+     },
+     "storerooms": "0 (0 %)",
+     "storeroomWhy": {},
+     "roomDoors": {
+      "mean": 1.6,
+      "max": 3,
+      "three": 8
+     },
+     "roomBlind": "0 (0 %)",
+     "cells": 0,
+     "cellDoors": {
+      "mean": 0,
+      "max": 0
+     },
+     "cellsInGrid": "0 (—)",
+     "units": 48,
+     "apartments": 40,
+     "unitsThrough": 8,
+     "unitsNoDoor": 0,
+     "storeysWithApartment": "32 (100 %)",
+     "terraces": {
+      "turret": 8,
+      "rooms": 0,
+      "outdoor": 0,
+      "none": 27
+     },
+     "unreached": 0,
+     "ms": {
+      "mean": 1326.4,
+      "max": 1401
+     }
+    },
+    "plan": {
+     "woven": 8,
+     "failed": [],
+     "units": {
+      "common": 8,
+      "dwelling": 48,
+      "shop": 0,
+      "hall": 0,
+      "lodging": 0,
+      "garage": 0,
+      "storage": 0,
+      "unreached": 0
+     },
+     "rooms": {
+      "living": 48,
+      "bedroom": 35,
+      "hall": 8
+     },
+     "doors": {
+      "main": 8,
+      "front": 48,
+      "inner": 35,
+      "shop": 0,
+      "garage": 0,
+      "terrace": 0,
+      "stair": 8
+     },
+     "doorsAll": 99,
+     "dwellingBays": {
+      "mean": 3.1,
+      "max": 4
+     },
+     "dwellingRooms": {
+      "mean": 1.7,
+      "max": 2
+     },
+     "dwellingsPerStorey": {
+      "mean": 1.5,
+      "max": 2
+     },
+     "terraces": {
+      "common": 8,
+      "own": 0,
+      "none": 16
+     },
+     "planUnreached": 0,
+     "twoDoors": 0,
+     "proof": {
+      "onlyGraph": 0,
+      "groundOut": 0,
+      "unreachedGraph": 0,
+      "stitched": 6,
+      "waveTries": 1
+     },
+     "roomBricks": 33,
+     "patterns": 517,
+     "doorsPass": {
+      "dressed": 91,
+      "voxels": {
+       "h": 12480,
+       "b": 192,
+       "i": 10920,
+       "s": 1120,
+       "l": 2496
+      },
+      "ms": 40.4,
+      "failed": 0
+     },
+     "ms": {
+      "mean": 1326.4,
+      "max": 1401,
+      "proof": 544.1
+     }
+    }
+   },
+   "tower": {
+    "today": {
+     "complexes": 2,
+     "seeds": [
+      "1:periferia",
+      "2:periferia"
+     ],
+     "buildings": 2,
+     "storeys": 20,
+     "baysPerStorey": 14.6,
+     "bays": {
+      "room": 116,
+      "corridor": 128,
+      "core": 40,
+      "stair": 8
+     },
+     "cellShare": "44 %",
+     "roomShare": "40 %",
+     "storeysNoRoom": "2 (10 %)",
+     "narrow": "108 di 252 (43 %)",
+     "cellsWide": "20 (16 % delle celle)",
+     "doors": {
+      "room-room": 3,
+      "room-landing": 0,
+      "cell": 148,
+      "inner-stair": 0,
+      "street": 0,
+      "yard": 0,
+      "portico": 2,
+      "terrace": 0,
+      "outdoor-stair": 0,
+      "bridge": 0
+     },
+     "doorsAll": 153,
+     "mainDoors": 0,
+     "doorsPerStorey": {
+      "mean": 7.7,
+      "median": 8,
+      "max": 12
+     },
+     "doorsPer10Bays": 5.2,
+     "ground": {
+      "perimeter": 0,
+      "doors": 0,
+      "share": "—",
+      "outDoorsPerBuilding": {
+       "mean": 1,
+       "max": 1
+      }
+     },
+     "rooms": 18,
+     "roomBays": {
+      "2": 2,
+      "4": 3,
+      "6": 2,
+      "7+": 11
+     },
+     "roomSquare": "3 (17 %)",
+     "roomUses": {
+      "living": 2,
+      "bedroom": 16
+     },
+     "storerooms": "0 (0 %)",
+     "storeroomWhy": {},
+     "roomDoors": {
+      "mean": 2.2,
+      "max": 4,
+      "three": 6
+     },
+     "roomBlind": "0 (0 %)",
+     "cells": 128,
+     "cellDoors": {
+      "mean": 1.9,
+      "max": 3
+     },
+     "cellsInGrid": "70 (55 %)",
+     "units": 18,
+     "apartments": 6,
+     "unitsThrough": 12,
+     "unitsNoDoor": 0,
+     "storeysWithApartment": "6 (30 %)",
+     "terraces": {
+      "turret": 2,
+      "rooms": 0,
+      "outdoor": 0,
+      "none": 0
+     },
+     "unreached": 0,
+     "ms": {
+      "mean": 4408,
+      "max": 4451
+     }
+    },
+    "planned": {
+     "complexes": 2,
+     "seeds": [
+      "1:periferia",
+      "2:periferia"
+     ],
+     "buildings": 2,
+     "storeys": 20,
+     "baysPerStorey": 14.6,
+     "bays": {
+      "room": 252,
+      "corridor": 0,
+      "core": 40,
+      "stair": 0
+     },
+     "cellShare": "0 %",
+     "roomShare": "86 %",
+     "storeysNoRoom": "2 (10 %)",
+     "narrow": "108 di 252 (43 %)",
+     "cellsWide": "0 (— delle celle)",
+     "doors": {
+      "room-room": 90,
+      "room-landing": 54,
+      "cell": 0,
+      "inner-stair": 0,
+      "street": 0,
+      "yard": 0,
+      "portico": 2,
+      "terrace": 0,
+      "outdoor-stair": 0,
+      "bridge": 0
+     },
+     "doorsAll": 146,
+     "mainDoors": 0,
+     "doorsPerStorey": {
+      "mean": 7.3,
+      "median": 8,
+      "max": 8
+     },
+     "doorsPer10Bays": 5,
+     "ground": {
+      "perimeter": 0,
+      "doors": 0,
+      "share": "—",
+      "outDoorsPerBuilding": {
+       "mean": 1,
+       "max": 1
+      }
+     },
+     "rooms": 144,
+     "roomBays": {
+      "1": 36,
+      "2": 108
+     },
+     "roomSquare": "0 (0 %)",
+     "roomUses": {
+      "living": 2,
+      "storeroom": 10,
+      "kitchen": 2,
+      "bathroom": 18,
+      "bedroom": 112
+     },
+     "storerooms": "10 (7 %)",
+     "storeroomWhy": {
+      "rest": 10
+     },
+     "roomDoors": {
+      "mean": 1.6,
+      "max": 3,
+      "three": 18
+     },
+     "roomBlind": "0 (0 %)",
+     "cells": 0,
+     "cellDoors": {
+      "mean": 0,
+      "max": 0
+     },
+     "cellsInGrid": "0 (—)",
+     "units": 54,
+     "apartments": 54,
+     "unitsThrough": 0,
+     "unitsNoDoor": 0,
+     "storeysWithApartment": "18 (90 %)",
+     "terraces": {
+      "turret": 2,
+      "rooms": 0,
+      "outdoor": 0,
+      "none": 0
+     },
+     "unreached": 0,
+     "ms": {
+      "mean": 4810.5,
+      "max": 4917
+     }
+    },
+    "plan": {
+     "woven": 2,
+     "failed": [],
+     "units": {
+      "common": 0,
+      "dwelling": 54,
+      "shop": 0,
+      "hall": 0,
+      "lodging": 0,
+      "garage": 0,
+      "storage": 0,
+      "unreached": 0
+     },
+     "rooms": {
+      "living": 54,
+      "bedroom": 54,
+      "kitchen": 36
+     },
+     "doors": {
+      "main": 2,
+      "front": 54,
+      "inner": 90,
+      "shop": 0,
+      "garage": 0,
+      "terrace": 0,
+      "stair": 0
+     },
+     "doorsAll": 146,
+     "dwellingBays": {
+      "mean": 4.7,
+      "max": 6
+     },
+     "dwellingRooms": {
+      "mean": 2.7,
+      "max": 3
+     },
+     "dwellingsPerStorey": {
+      "mean": 3,
+      "max": 3
+     },
+     "terraces": {
+      "common": 2,
+      "own": 0,
+      "none": 0
+     },
+     "planUnreached": 0,
+     "twoDoors": 0,
+     "proof": {
+      "onlyGraph": 0,
+      "groundOut": 0,
+      "unreachedGraph": 0,
+      "stitched": 8,
+      "waveTries": 1
+     },
+     "roomBricks": 33,
+     "patterns": 517,
+     "doorsPass": {
+      "dressed": 144,
+      "voxels": {
+       "h": 11232,
+       "b": 216,
+       "i": 28080
+      },
+      "ms": 250,
+      "failed": 0
+     },
+     "ms": {
+      "mean": 4810.5,
+      "max": 4917,
+      "proof": 2691
+     }
+    }
+   },
+   "block": {
+    "today": {
+     "complexes": 3,
+     "seeds": [
+      "1:centro",
+      "1002:rione",
+      "3:periferia"
+     ],
+     "buildings": 44,
+     "storeys": 71,
+     "baysPerStorey": 11.2,
+     "bays": {
+      "room": 320,
+      "corridor": 380,
+      "core": 82,
+      "stair": 16
+     },
+     "cellShare": "48 %",
+     "roomShare": "40 %",
+     "storeysNoRoom": "38 (54 %)",
+     "narrow": "282 di 716 (39 %)",
+     "cellsWide": "107 (28 % delle celle)",
+     "doors": {
+      "room-room": 9,
+      "room-landing": 14,
+      "cell": 336,
+      "inner-stair": 0,
+      "street": 86,
+      "yard": 84,
+      "portico": 44,
+      "terrace": 0,
+      "outdoor-stair": 6,
+      "bridge": 4
+     },
+     "doorsAll": 583,
+     "mainDoors": 9,
+     "doorsPerStorey": {
+      "mean": 8.2,
+      "median": 7,
+      "max": 24
+     },
+     "doorsPer10Bays": 7.3,
+     "ground": {
+      "perimeter": 337,
+      "doors": 172,
+      "share": "51 %",
+      "outDoorsPerBuilding": {
+       "mean": 4.9,
+       "max": 16
+      }
+     },
+     "rooms": 49,
+     "roomBays": {
+      "1": 1,
+      "4": 18,
+      "5": 1,
+      "6": 12,
+      "7+": 17
+     },
+     "roomSquare": "18 (37 %)",
+     "roomUses": {
+      "entrance": 1,
+      "living": 14,
+      "kitchen": 5,
+      "dining-hall": 3,
+      "bedroom": 23,
+      "bathroom": 2,
+      "shop": 1
+     },
+     "storerooms": "0 (0 %)",
+     "storeroomWhy": {},
+     "roomDoors": {
+      "mean": 2.6,
+      "max": 6,
+      "three": 25
+     },
+     "roomBlind": "0 (0 %)",
+     "cells": 380,
+     "cellDoors": {
+      "mean": 2,
+      "max": 4
+     },
+     "cellsInGrid": "140 (37 %)",
+     "units": 46,
+     "apartments": 16,
+     "unitsThrough": 29,
+     "unitsNoDoor": 1,
+     "storeysWithApartment": "13 (18 %)",
+     "terraces": {
+      "turret": 14,
+      "rooms": 0,
+      "outdoor": 13,
+      "none": 49
+     },
+     "unreached": 15,
+     "ms": {
+      "mean": 7909.3,
+      "max": 8431
+     }
+    },
+    "planned": {
+     "complexes": 3,
+     "seeds": [
+      "1:centro",
+      "1002:rione",
+      "3:periferia"
+     ],
+     "buildings": 44,
+     "storeys": 71,
+     "baysPerStorey": 11.2,
+     "bays": {
+      "room": 716,
+      "corridor": 0,
+      "core": 82,
+      "stair": 0
+     },
+     "cellShare": "0 %",
+     "roomShare": "90 %",
+     "storeysNoRoom": "0 (0 %)",
+     "narrow": "282 di 716 (39 %)",
+     "cellsWide": "0 (— delle celle)",
+     "doors": {
+      "room-room": 222,
+      "room-landing": 81,
+      "cell": 0,
+      "inner-stair": 0,
+      "street": 43,
+      "yard": 15,
+      "portico": 3,
+      "terrace": 0,
+      "outdoor-stair": 0,
+      "bridge": 0
+     },
+     "doorsAll": 364,
+     "mainDoors": 0,
+     "doorsPerStorey": {
+      "mean": 5.1,
+      "median": 4,
+      "max": 14
+     },
+     "doorsPer10Bays": 4.6,
+     "ground": {
+      "perimeter": 337,
+      "doors": 58,
+      "share": "17 %",
+      "outDoorsPerBuilding": {
+       "mean": 1.4,
+       "max": 4
+      }
+     },
+     "rooms": 350,
+     "roomBays": {
+      "1": 77,
+      "2": 227,
+      "3": 20,
+      "4": 21,
+      "5": 1,
+      "6": 2,
+      "7+": 2
+     },
+     "roomSquare": "8 (2 %)",
+     "roomUses": {
+      "kitchen": 21,
+      "storeroom": 62,
+      "bathroom": 36,
+      "entrance": 14,
+      "shop": 7,
+      "dining-hall": 7,
+      "living": 34,
+      "bedroom": 169
+     },
+     "storerooms": "62 (18 %)",
+     "storeroomWhy": {
+      "rest": 49,
+      "back": 10,
+      "typology": 3
+     },
+     "roomDoors": {
+      "mean": 1.7,
+      "max": 4,
+      "three": 53
+     },
+     "roomBlind": "20 (6 %)",
+     "cells": 0,
+     "cellDoors": {
+      "mean": 0,
+      "max": 0
+     },
+     "cellsInGrid": "0 (—)",
+     "units": 128,
+     "apartments": 115,
+     "unitsThrough": 11,
+     "unitsNoDoor": 2,
+     "storeysWithApartment": "67 (94 %)",
+     "terraces": {
+      "turret": 14,
+      "rooms": 0,
+      "outdoor": 11,
+      "none": 52
+     },
+     "unreached": 4,
+     "ms": {
+      "mean": 9650,
+      "max": 10236
+     }
+    },
+    "plan": {
+     "woven": 3,
+     "failed": [],
+     "units": {
+      "common": 8,
+      "dwelling": 104,
+      "shop": 11,
+      "hall": 7,
+      "lodging": 0,
+      "garage": 3,
+      "storage": 0,
+      "unreached": 2
+     },
+     "rooms": {
+      "hall": 8,
+      "living": 104,
+      "kitchen": 50,
+      "bedroom": 130,
+      "bathroom": 29,
+      "garage": 3,
+      "shop": 11,
+      "dining-hall": 7,
+      "storeroom": 6,
+      "void": 2
+     },
+     "doors": {
+      "main": 11,
+      "front": 104,
+      "inner": 215,
+      "shop": 18,
+      "garage": 3,
+      "terrace": 0,
+      "stair": 13
+     },
+     "doorsAll": 364,
+     "dwellingBays": {
+      "mean": 5.9,
+      "max": 23
+     },
+     "dwellingRooms": {
+      "mean": 3,
+      "max": 11
+     },
+     "dwellingsPerStorey": {
+      "mean": 1.8,
+      "max": 4
+     },
+     "terraces": {
+      "common": 14,
+      "own": 0,
+      "none": 31
+     },
+     "planUnreached": 4,
+     "twoDoors": 0,
+     "proof": {
+      "onlyGraph": 0,
+      "groundOut": 0,
+      "unreachedGraph": 8,
+      "stitched": 48,
+      "waveTries": 1
+     },
+     "roomBricks": 33,
+     "patterns": 517,
+     "doorsPass": {
+      "dressed": 348,
+      "voxels": {
+       "s": 1000,
+       "l": 2496,
+       "h": 31512,
+       "b": 364,
+       "i": 66768,
+       "r": 756,
+       "air": 1296,
+       "g": 13392,
+       "f": 2160,
+       "a": 448
+      },
+      "ms": 367.7,
+      "failed": 0
+     },
+     "ms": {
+      "mean": 9650,
+      "max": 10236,
+      "proof": 3878
+     }
+    }
+   }
+  }
+ },
+ "steampunk": {
+  "today": {
+   "complexes": 11,
+   "seeds": [
+    "lot:1:fabbriche",
+    "lot:2:viali",
+    "lot:3:fabbriche",
+    "lot:4:viali",
+    "lot:5:fabbriche",
+    "lot:6:viali",
+    "lot:7:fabbriche",
+    "lot:8:viali",
+    "block:1:fabbriche",
+    "block:2:viali",
+    "block:3:fabbriche"
+   ],
+   "buildings": 44,
+   "storeys": 141,
+   "baysPerStorey": 6.3,
+   "bays": {
+    "room": 388,
+    "corridor": 218,
+    "core": 282,
+    "stair": 0
+   },
+   "cellShare": "25 %",
+   "roomShare": "44 %",
+   "storeysNoRoom": "25 (18 %)",
+   "narrow": "522 di 606 (86 %)",
+   "cellsWide": "10 (5 % delle celle)",
+   "doors": {
+    "room-room": 8,
+    "room-landing": 62,
+    "cell": 213,
+    "inner-stair": 0,
+    "street": 139,
+    "yard": 28,
+    "portico": 0,
+    "terrace": 0,
+    "outdoor-stair": 17,
+    "bridge": 0
+   },
+   "doorsAll": 467,
+   "mainDoors": 18,
+   "doorsPerStorey": {
+    "mean": 3.3,
+    "median": 3,
+    "max": 9
+   },
+   "doorsPer10Bays": 5.3,
+   "ground": {
+    "perimeter": 358,
+    "doors": 167,
+    "share": "47 %",
+    "outDoorsPerBuilding": {
+     "mean": 3.8,
+     "max": 6
+    }
+   },
+   "rooms": 122,
+   "roomBays": {
+    "2": 48,
+    "3": 23,
+    "4": 41,
+    "5": 4,
+    "6": 3,
+    "7+": 3
+   },
+   "roomSquare": "1 (1 %)",
+   "roomUses": {
+    "living": 35,
+    "shop": 36,
+    "bedroom": 40,
+    "tavern": 4,
+    "kitchen": 2,
+    "hotel-room": 5
+   },
+   "storerooms": "0 (0 %)",
+   "storeroomWhy": {},
+   "roomDoors": {
+    "mean": 1.3,
+    "max": 4,
+    "three": 8
+   },
+   "roomBlind": "6 (5 %)",
+   "cells": 218,
+   "cellDoors": {
+    "mean": 2.1,
+    "max": 4
+   },
+   "cellsInGrid": "39 (18 %)",
+   "units": 118,
+   "apartments": 82,
+   "unitsThrough": 29,
+   "unitsNoDoor": 7,
+   "storeysWithApartment": "81 (57 %)",
+   "terraces": {
+    "turret": 26,
+    "rooms": 0,
+    "outdoor": 20,
+    "none": 0
+   },
+   "unreached": 14,
+   "ms": {
+    "mean": 2696.3,
+    "max": 6133
+   }
+  },
+  "planned": {
+   "complexes": 11,
+   "seeds": [
+    "lot:1:fabbriche",
+    "lot:2:viali",
+    "lot:3:fabbriche",
+    "lot:4:viali",
+    "lot:5:fabbriche",
+    "lot:6:viali",
+    "lot:7:fabbriche",
+    "lot:8:viali",
+    "block:1:fabbriche",
+    "block:2:viali",
+    "block:3:fabbriche"
+   ],
+   "buildings": 44,
+   "storeys": 141,
+   "baysPerStorey": 6.3,
+   "bays": {
+    "room": 606,
+    "corridor": 0,
+    "core": 282,
+    "stair": 0
+   },
+   "cellShare": "0 %",
+   "roomShare": "68 %",
+   "storeysNoRoom": "0 (0 %)",
+   "narrow": "522 di 606 (86 %)",
+   "cellsWide": "0 (— delle celle)",
+   "doors": {
+    "room-room": 119,
+    "room-landing": 159,
+    "cell": 0,
+    "inner-stair": 0,
+    "street": 80,
+    "yard": 0,
+    "portico": 0,
+    "terrace": 0,
+    "outdoor-stair": 0,
+    "bridge": 0
+   },
+   "doorsAll": 358,
+   "mainDoors": 0,
+   "doorsPerStorey": {
+    "mean": 2.5,
+    "median": 2,
+    "max": 5
+   },
+   "doorsPer10Bays": 4,
+   "ground": {
+    "perimeter": 358,
+    "doors": 80,
+    "share": "22 %",
+    "outDoorsPerBuilding": {
+     "mean": 1.8,
+     "max": 2
+    }
+   },
+   "rooms": 310,
+   "roomBays": {
+    "1": 54,
+    "2": 216,
+    "3": 40
+   },
+   "roomSquare": "0 (0 %)",
+   "roomUses": {
+    "entrance": 4,
+    "living": 40,
+    "kitchen": 44,
+    "bathroom": 14,
+    "shop": 36,
+    "storeroom": 36,
+    "bedroom": 116,
+    "tavern": 4,
+    "hotel-room": 16
+   },
+   "storerooms": "36 (12 %)",
+   "storeroomWhy": {
+    "back": 36
+   },
+   "roomDoors": {
+    "mean": 1.5,
+    "max": 4,
+    "three": 8
+   },
+   "roomBlind": "5 (2 %)",
+   "cells": 0,
+   "cellDoors": {
+    "mean": 0,
+    "max": 0
+   },
+   "cellsInGrid": "0 (—)",
+   "units": 191,
+   "apartments": 147,
+   "unitsThrough": 44,
+   "unitsNoDoor": 0,
+   "storeysWithApartment": "137 (97 %)",
+   "terraces": {
+    "turret": 26,
+    "rooms": 0,
+    "outdoor": 20,
+    "none": 0
+   },
+   "unreached": 0,
+   "ms": {
+    "mean": 2933.4,
+    "max": 6923
+   }
+  },
+  "plan": {
+   "woven": 11,
+   "failed": [],
+   "units": {
+    "common": 40,
+    "dwelling": 107,
+    "shop": 36,
+    "hall": 4,
+    "lodging": 8,
+    "garage": 0,
+    "storage": 0,
+    "unreached": 0
+   },
+   "rooms": {
+    "hall": 40,
+    "living": 107,
+    "bedroom": 103,
+    "shop": 36,
+    "tavern": 4,
+    "kitchen": 4,
+    "hotel-room": 16
+   },
+   "doors": {
+    "main": 40,
+    "front": 115,
+    "inner": 115,
+    "shop": 40,
+    "garage": 0,
+    "terrace": 0,
+    "stair": 48
+   },
+   "doorsAll": 358,
+   "dwellingBays": {
+    "mean": 3.8,
+    "max": 4
+   },
+   "dwellingRooms": {
+    "mean": 2,
+    "max": 2
+   },
+   "dwellingsPerStorey": {
+    "mean": 1.1,
+    "max": 2
+   },
+   "terraces": {
+    "common": 26,
+    "own": 0,
+    "none": 0
+   },
+   "planUnreached": 0,
+   "twoDoors": 0,
+   "proof": {
+    "onlyGraph": 0,
+    "groundOut": 0,
+    "unreachedGraph": 0,
+    "stitched": 44,
+    "waveTries": 1
+   },
+   "roomBricks": 13,
+   "patterns": 393,
+   "doorsPass": {
+    "dressed": 288,
+    "voxels": {
+     "s": 4616,
+     "l": 12480,
+     "h": 29016,
+     "b": 372,
+     "i": 35880,
+     "g": 29760,
+     "f": 4800
+    },
+    "ms": 105.3,
+    "failed": 0
+   },
+   "ms": {
+    "mean": 2933.4,
+    "max": 6923,
+    "proof": 1423.8
+   }
+  },
+  "massings": {
+   "lot": {
+    "today": {
+     "complexes": 8,
+     "seeds": [
+      "1:fabbriche",
+      "2:viali",
+      "3:fabbriche",
+      "4:viali",
+      "5:fabbriche",
+      "6:viali",
+      "7:fabbriche",
+      "8:viali"
+     ],
+     "buildings": 16,
+     "storeys": 52,
+     "baysPerStorey": 6.5,
+     "bays": {
+      "room": 157,
+      "corridor": 75,
+      "core": 104,
+      "stair": 0
+     },
+     "cellShare": "22 %",
+     "roomShare": "47 %",
+     "storeysNoRoom": "6 (12 %)",
+     "narrow": "184 di 232 (79 %)",
+     "cellsWide": "7 (9 % delle celle)",
+     "doors": {
+      "room-room": 4,
+      "room-landing": 22,
+      "cell": 77,
+      "inner-stair": 0,
+      "street": 53,
+      "yard": 10,
+      "portico": 0,
+      "terrace": 0,
+      "outdoor-stair": 8,
+      "bridge": 0
+     },
+     "doorsAll": 174,
+     "mainDoors": 6,
+     "doorsPerStorey": {
+      "mean": 3.3,
+      "median": 3,
+      "max": 9
+     },
+     "doorsPer10Bays": 5.2,
+     "ground": {
+      "perimeter": 146,
+      "doors": 63,
+      "share": "43 %",
+      "outDoorsPerBuilding": {
+       "mean": 3.9,
+       "max": 6
+      }
+     },
+     "rooms": 49,
+     "roomBays": {
+      "2": 20,
+      "3": 10,
+      "4": 13,
+      "5": 2,
+      "6": 3,
+      "7+": 1
+     },
+     "roomSquare": "1 (2 %)",
+     "roomUses": {
+      "living": 13,
+      "shop": 12,
+      "bedroom": 16,
+      "tavern": 2,
+      "kitchen": 1,
+      "hotel-room": 5
+     },
+     "storerooms": "0 (0 %)",
+     "storeroomWhy": {},
+     "roomDoors": {
+      "mean": 1.3,
+      "max": 4,
+      "three": 4
+     },
+     "roomBlind": "1 (2 %)",
+     "cells": 75,
+     "cellDoors": {
+      "mean": 2.1,
+      "max": 3
+     },
+     "cellsInGrid": "11 (15 %)",
+     "units": 48,
+     "apartments": 33,
+     "unitsThrough": 12,
+     "unitsNoDoor": 3,
+     "storeysWithApartment": "32 (62 %)",
+     "terraces": {
+      "turret": 11,
+      "rooms": 0,
+      "outdoor": 10,
+      "none": 0
+     },
+     "unreached": 6,
+     "ms": {
+      "mean": 1479.1,
+      "max": 2111
+     }
+    },
+    "planned": {
+     "complexes": 8,
+     "seeds": [
+      "1:fabbriche",
+      "2:viali",
+      "3:fabbriche",
+      "4:viali",
+      "5:fabbriche",
+      "6:viali",
+      "7:fabbriche",
+      "8:viali"
+     ],
+     "buildings": 16,
+     "storeys": 52,
+     "baysPerStorey": 6.5,
+     "bays": {
+      "room": 232,
+      "corridor": 0,
+      "core": 104,
+      "stair": 0
+     },
+     "cellShare": "0 %",
+     "roomShare": "69 %",
+     "storeysNoRoom": "0 (0 %)",
+     "narrow": "184 di 232 (79 %)",
+     "cellsWide": "0 (— delle celle)",
+     "doors": {
+      "room-room": 48,
+      "room-landing": 62,
+      "cell": 0,
+      "inner-stair": 0,
+      "street": 28,
+      "yard": 0,
+      "portico": 0,
+      "terrace": 0,
+      "outdoor-stair": 0,
+      "bridge": 0
+     },
+     "doorsAll": 138,
+     "mainDoors": 0,
+     "doorsPerStorey": {
+      "mean": 2.7,
+      "median": 2,
+      "max": 5
+     },
+     "doorsPer10Bays": 4.1,
+     "ground": {
+      "perimeter": 146,
+      "doors": 28,
+      "share": "19 %",
+      "outDoorsPerBuilding": {
+       "mean": 1.8,
+       "max": 2
+      }
+     },
+     "rooms": 120,
+     "roomBays": {
+      "1": 22,
+      "2": 84,
+      "3": 14
+     },
+     "roomSquare": "0 (0 %)",
+     "roomUses": {
+      "entrance": 2,
+      "living": 14,
+      "kitchen": 16,
+      "bathroom": 8,
+      "shop": 12,
+      "storeroom": 12,
+      "bedroom": 42,
+      "tavern": 2,
+      "hotel-room": 12
+     },
+     "storerooms": "12 (10 %)",
+     "storeroomWhy": {
+      "back": 12
+     },
+     "roomDoors": {
+      "mean": 1.6,
+      "max": 4,
+      "three": 4
+     },
+     "roomBlind": "0 (0 %)",
+     "cells": 0,
+     "cellDoors": {
+      "mean": 0,
+      "max": 0
+     },
+     "cellsInGrid": "0 (—)",
+     "units": 72,
+     "apartments": 56,
+     "unitsThrough": 16,
+     "unitsNoDoor": 0,
+     "storeysWithApartment": "50 (96 %)",
+     "terraces": {
+      "turret": 11,
+      "rooms": 0,
+      "outdoor": 10,
+      "none": 0
+     },
+     "unreached": 0,
+     "ms": {
+      "mean": 1531.8,
+      "max": 1879
+     }
+    },
+    "plan": {
+     "woven": 8,
+     "failed": [],
+     "units": {
+      "common": 14,
+      "dwelling": 40,
+      "shop": 12,
+      "hall": 2,
+      "lodging": 6,
+      "garage": 0,
+      "storage": 0,
+      "unreached": 0
+     },
+     "rooms": {
+      "hall": 14,
+      "living": 40,
+      "bedroom": 38,
+      "shop": 12,
+      "tavern": 2,
+      "kitchen": 2,
+      "hotel-room": 12
+     },
+     "doors": {
+      "main": 14,
+      "front": 46,
+      "inner": 46,
+      "shop": 14,
+      "garage": 0,
+      "terrace": 0,
+      "stair": 18
+     },
+     "doorsAll": 138,
+     "dwellingBays": {
+      "mean": 3.8,
+      "max": 4
+     },
+     "dwellingRooms": {
+      "mean": 2,
+      "max": 2
+     },
+     "dwellingsPerStorey": {
+      "mean": 1.2,
+      "max": 2
+     },
+     "terraces": {
+      "common": 11,
+      "own": 0,
+      "none": 0
+     },
+     "planUnreached": 0,
+     "twoDoors": 0,
+     "proof": {
+      "onlyGraph": 0,
+      "groundOut": 0,
+      "unreachedGraph": 0,
+      "stitched": 18,
+      "waveTries": 1
+     },
+     "roomBricks": 13,
+     "patterns": 393,
+     "doorsPass": {
+      "dressed": 113,
+      "voxels": {
+       "s": 1596,
+       "l": 4368,
+       "h": 12168,
+       "b": 156,
+       "i": 14352,
+       "g": 10416,
+       "f": 1680
+      },
+      "ms": 63.6,
+      "failed": 0
+     },
+     "ms": {
+      "mean": 1531.8,
+      "max": 1879,
+      "proof": 726.3
+     }
+    }
+   },
+   "block": {
+    "today": {
+     "complexes": 3,
+     "seeds": [
+      "1:fabbriche",
+      "2:viali",
+      "3:fabbriche"
+     ],
+     "buildings": 28,
+     "storeys": 89,
+     "baysPerStorey": 6.2,
+     "bays": {
+      "room": 231,
+      "corridor": 143,
+      "core": 178,
+      "stair": 0
+     },
+     "cellShare": "26 %",
+     "roomShare": "42 %",
+     "storeysNoRoom": "19 (21 %)",
+     "narrow": "338 di 374 (90 %)",
+     "cellsWide": "3 (2 % delle celle)",
+     "doors": {
+      "room-room": 4,
+      "room-landing": 40,
+      "cell": 136,
+      "inner-stair": 0,
+      "street": 86,
+      "yard": 18,
+      "portico": 0,
+      "terrace": 0,
+      "outdoor-stair": 9,
+      "bridge": 0
+     },
+     "doorsAll": 293,
+     "mainDoors": 12,
+     "doorsPerStorey": {
+      "mean": 3.3,
+      "median": 3,
+      "max": 9
+     },
+     "doorsPer10Bays": 5.3,
+     "ground": {
+      "perimeter": 212,
+      "doors": 104,
+      "share": "49 %",
+      "outDoorsPerBuilding": {
+       "mean": 3.7,
+       "max": 6
+      }
+     },
+     "rooms": 73,
+     "roomBays": {
+      "2": 28,
+      "3": 13,
+      "4": 28,
+      "5": 2,
+      "7+": 2
+     },
+     "roomSquare": "0 (0 %)",
+     "roomUses": {
+      "living": 22,
+      "shop": 24,
+      "bedroom": 24,
+      "tavern": 2,
+      "kitchen": 1
+     },
+     "storerooms": "0 (0 %)",
+     "storeroomWhy": {},
+     "roomDoors": {
+      "mean": 1.3,
+      "max": 4,
+      "three": 4
+     },
+     "roomBlind": "5 (7 %)",
+     "cells": 143,
+     "cellDoors": {
+      "mean": 2,
+      "max": 4
+     },
+     "cellsInGrid": "28 (20 %)",
+     "units": 70,
+     "apartments": 49,
+     "unitsThrough": 17,
+     "unitsNoDoor": 4,
+     "storeysWithApartment": "49 (55 %)",
+     "terraces": {
+      "turret": 15,
+      "rooms": 0,
+      "outdoor": 10,
+      "none": 0
+     },
+     "unreached": 8,
+     "ms": {
+      "mean": 5942,
+      "max": 6133
+     }
+    },
+    "planned": {
+     "complexes": 3,
+     "seeds": [
+      "1:fabbriche",
+      "2:viali",
+      "3:fabbriche"
+     ],
+     "buildings": 28,
+     "storeys": 89,
+     "baysPerStorey": 6.2,
+     "bays": {
+      "room": 374,
+      "corridor": 0,
+      "core": 178,
+      "stair": 0
+     },
+     "cellShare": "0 %",
+     "roomShare": "68 %",
+     "storeysNoRoom": "0 (0 %)",
+     "narrow": "338 di 374 (90 %)",
+     "cellsWide": "0 (— delle celle)",
+     "doors": {
+      "room-room": 71,
+      "room-landing": 97,
+      "cell": 0,
+      "inner-stair": 0,
+      "street": 52,
+      "yard": 0,
+      "portico": 0,
+      "terrace": 0,
+      "outdoor-stair": 0,
+      "bridge": 0
+     },
+     "doorsAll": 220,
+     "mainDoors": 0,
+     "doorsPerStorey": {
+      "mean": 2.5,
+      "median": 2,
+      "max": 5
+     },
+     "doorsPer10Bays": 4,
+     "ground": {
+      "perimeter": 212,
+      "doors": 52,
+      "share": "25 %",
+      "outDoorsPerBuilding": {
+       "mean": 1.9,
+       "max": 2
+      }
+     },
+     "rooms": 190,
+     "roomBays": {
+      "1": 32,
+      "2": 132,
+      "3": 26
+     },
+     "roomSquare": "0 (0 %)",
+     "roomUses": {
+      "living": 26,
+      "entrance": 2,
+      "shop": 24,
+      "storeroom": 24,
+      "kitchen": 28,
+      "bathroom": 6,
+      "bedroom": 74,
+      "tavern": 2,
+      "hotel-room": 4
+     },
+     "storerooms": "24 (13 %)",
+     "storeroomWhy": {
+      "back": 24
+     },
+     "roomDoors": {
+      "mean": 1.5,
+      "max": 4,
+      "three": 4
+     },
+     "roomBlind": "5 (3 %)",
+     "cells": 0,
+     "cellDoors": {
+      "mean": 0,
+      "max": 0
+     },
+     "cellsInGrid": "0 (—)",
+     "units": 119,
+     "apartments": 91,
+     "unitsThrough": 28,
+     "unitsNoDoor": 0,
+     "storeysWithApartment": "87 (98 %)",
+     "terraces": {
+      "turret": 15,
+      "rooms": 0,
+      "outdoor": 10,
+      "none": 0
+     },
+     "unreached": 0,
+     "ms": {
+      "mean": 6671,
+      "max": 6923
+     }
+    },
+    "plan": {
+     "woven": 3,
+     "failed": [],
+     "units": {
+      "common": 26,
+      "dwelling": 67,
+      "shop": 24,
+      "hall": 2,
+      "lodging": 2,
+      "garage": 0,
+      "storage": 0,
+      "unreached": 0
+     },
+     "rooms": {
+      "hall": 26,
+      "living": 67,
+      "bedroom": 65,
+      "shop": 24,
+      "tavern": 2,
+      "kitchen": 2,
+      "hotel-room": 4
+     },
+     "doors": {
+      "main": 26,
+      "front": 69,
+      "inner": 69,
+      "shop": 26,
+      "garage": 0,
+      "terrace": 0,
+      "stair": 30
+     },
+     "doorsAll": 220,
+     "dwellingBays": {
+      "mean": 3.9,
+      "max": 4
+     },
+     "dwellingRooms": {
+      "mean": 2,
+      "max": 2
+     },
+     "dwellingsPerStorey": {
+      "mean": 1.1,
+      "max": 2
+     },
+     "terraces": {
+      "common": 15,
+      "own": 0,
+      "none": 0
+     },
+     "planUnreached": 0,
+     "twoDoors": 0,
+     "proof": {
+      "onlyGraph": 0,
+      "groundOut": 0,
+      "unreachedGraph": 0,
+      "stitched": 26,
+      "waveTries": 1
+     },
+     "roomBricks": 13,
+     "patterns": 393,
+     "doorsPass": {
+      "dressed": 175,
+      "voxels": {
+       "s": 3020,
+       "l": 8112,
+       "h": 16848,
+       "b": 216,
+       "i": 21528,
+       "g": 19344,
+       "f": 3120
+      },
+      "ms": 216.3,
+      "failed": 0
+     },
+     "ms": {
+      "mean": 6671,
+      "max": 6923,
+      "proof": 3284
+     }
+    }
+   }
+  }
+ }
+}

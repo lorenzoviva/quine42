@@ -1,0 +1,525 @@
+{
+ "aurora": {
+  "lot": {
+   "plans": 24,
+   "buildings": 29,
+   "storeys": 55,
+   "bays": 361,
+   "units": {
+    "common": 12,
+    "dwelling": 74,
+    "shop": 0,
+    "hall": 4,
+    "lodging": 12,
+    "garage": 0,
+    "storage": 0,
+    "unreached": 0
+   },
+   "rooms": {
+    "tavern": 4,
+    "kitchen": 9,
+    "storeroom": 3,
+    "hotel-room": 24,
+    "living": 74,
+    "bedroom": 65,
+    "hall": 12,
+    "bathroom": 2
+   },
+   "blind": {},
+   "doors": {
+    "main": 12,
+    "front": 86,
+    "inner": 91,
+    "shop": 4,
+    "garage": 0,
+    "terrace": 0,
+    "stair": 18
+   },
+   "doorsPerStorey": {
+    "mean": 3.8,
+    "max": 5
+   },
+   "dwellingsPerStorey": {
+    "mean": 1.7,
+    "max": 2
+   },
+   "dwellingBays": {
+    "2": 9,
+    "3": 27,
+    "4": 45,
+    "6": 3,
+    "9+": 2
+   },
+   "terraces": {
+    "common": 0,
+    "own": 0,
+    "none": 0
+   },
+   "unreached": 0,
+   "unreachedFrontOnly": 0,
+   "twoDoors": 0,
+   "problems": [],
+   "msPerPlan": 0.5
+  },
+  "block": {
+   "plans": 24,
+   "buildings": 258,
+   "storeys": 379,
+   "bays": 2271,
+   "units": {
+    "common": 62,
+    "dwelling": 427,
+    "shop": 0,
+    "hall": 55,
+    "lodging": 60,
+    "garage": 0,
+    "storage": 0,
+    "unreached": 0
+   },
+   "rooms": {
+    "living": 427,
+    "bedroom": 385,
+    "hall": 62,
+    "tavern": 55,
+    "kitchen": 111,
+    "storeroom": 17,
+    "hotel-room": 120,
+    "bathroom": 6
+   },
+   "blind": {
+    "kitchen": 1
+   },
+   "doors": {
+    "main": 62,
+    "front": 487,
+    "inner": 579,
+    "shop": 55,
+    "garage": 0,
+    "terrace": 0,
+    "stair": 97
+   },
+   "doorsPerStorey": {
+    "mean": 3.4,
+    "max": 5
+   },
+   "dwellingsPerStorey": {
+    "mean": 1.5,
+    "max": 2
+   },
+   "dwellingBays": {
+    "2": 42,
+    "3": 127,
+    "4": 262,
+    "6": 50,
+    "9+": 6
+   },
+   "terraces": {
+    "common": 0,
+    "own": 0,
+    "none": 0
+   },
+   "unreached": 0,
+   "unreachedFrontOnly": 0,
+   "twoDoors": 0,
+   "problems": [],
+   "msPerPlan": 1.3
+  }
+ },
+ "neapolis": {
+  "lot": {
+   "plans": 24,
+   "buildings": 95,
+   "storeys": 143,
+   "bays": 864,
+   "units": {
+    "common": 21,
+    "dwelling": 196,
+    "shop": 43,
+    "hall": 14,
+    "lodging": 0,
+    "garage": 0,
+    "storage": 0,
+    "unreached": 9
+   },
+   "rooms": {
+    "living": 196,
+    "kitchen": 50,
+    "bathroom": 19,
+    "shop": 43,
+    "bedroom": 105,
+    "hall": 21,
+    "void": 9,
+    "dining-hall": 14,
+    "storeroom": 2
+   },
+   "blind": {
+    "bathroom": 11,
+    "void": 3,
+    "living": 1
+   },
+   "doors": {
+    "main": 22,
+    "front": 196,
+    "inner": 176,
+    "shop": 57,
+    "garage": 0,
+    "terrace": 0,
+    "stair": 27
+   },
+   "doorsPerStorey": {
+    "mean": 3.3,
+    "max": 7
+   },
+   "dwellingsPerStorey": {
+    "mean": 1.7,
+    "max": 3
+   },
+   "dwellingBays": {
+    "1": 12,
+    "2": 76,
+    "3": 39,
+    "4": 27,
+    "5": 9,
+    "6": 20,
+    "7": 1,
+    "8": 4,
+    "9+": 8
+   },
+   "terraces": {
+    "common": 27,
+    "own": 0,
+    "none": 74
+   },
+   "unreached": 15,
+   "unreachedFrontOnly": 23,
+   "twoDoors": 0,
+   "problems": [
+    "seme 7: edificio 0 piano 0: 1 vani che nessuno raggiunge (2,4)",
+    "seme 9: edificio 5 piano 1: 2 vani che nessuno raggiunge (4,5 5,5)",
+    "seme 9: edificio 5 piano 2: 2 vani che nessuno raggiunge (4,5 5,5)",
+    "seme 14: edificio 0 piano 0: 1 vani che nessuno raggiunge (4,4)",
+    "seme 19: edificio 0 piano 1: 2 vani che nessuno raggiunge (1,4 1,5)",
+    "seme 19: edificio 0 piano 2: 2 vani che nessuno raggiunge (1,4 1,5)",
+    "seme 19: edificio 0 piano 3: 2 vani che nessuno raggiunge (1,4 1,5)",
+    "seme 20: edificio 0 piano 1: 2 vani che nessuno raggiunge (1,4 1,5)",
+    "seme 24: edificio 1 piano 0: 1 vani che nessuno raggiunge (4,4)"
+   ],
+   "msPerPlan": 0.8
+  },
+  "villa": {
+   "plans": 24,
+   "buildings": 72,
+   "storeys": 96,
+   "bays": 452,
+   "units": {
+    "common": 24,
+    "dwelling": 132,
+    "shop": 0,
+    "hall": 0,
+    "lodging": 0,
+    "garage": 12,
+    "storage": 0,
+    "unreached": 0
+   },
+   "rooms": {
+    "living": 132,
+    "bedroom": 92,
+    "hall": 24,
+    "garage": 12
+   },
+   "blind": {},
+   "doors": {
+    "main": 24,
+    "front": 132,
+    "inner": 92,
+    "shop": 0,
+    "garage": 12,
+    "terrace": 0,
+    "stair": 24
+   },
+   "doorsPerStorey": {
+    "mean": 3,
+    "max": 5
+   },
+   "dwellingsPerStorey": {
+    "mean": 1.6,
+    "max": 2
+   },
+   "dwellingBays": {
+    "2": 40,
+    "3": 44,
+    "4": 48
+   },
+   "terraces": {
+    "common": 24,
+    "own": 0,
+    "none": 48
+   },
+   "unreached": 0,
+   "unreachedFrontOnly": 0,
+   "twoDoors": 0,
+   "problems": [],
+   "msPerPlan": 0.3
+  },
+  "tower": {
+   "plans": 24,
+   "buildings": 24,
+   "storeys": 240,
+   "bays": 3024,
+   "units": {
+    "common": 0,
+    "dwelling": 648,
+    "shop": 0,
+    "hall": 0,
+    "lodging": 0,
+    "garage": 0,
+    "storage": 0,
+    "unreached": 0
+   },
+   "rooms": {
+    "living": 648,
+    "bedroom": 576,
+    "kitchen": 432
+   },
+   "blind": {},
+   "doors": {
+    "main": 24,
+    "front": 648,
+    "inner": 1008,
+    "shop": 0,
+    "garage": 0,
+    "terrace": 0,
+    "stair": 0
+   },
+   "doorsPerStorey": {
+    "mean": 7,
+    "max": 9
+   },
+   "dwellingsPerStorey": {
+    "mean": 3,
+    "max": 3
+   },
+   "dwellingBays": {
+    "2": 72,
+    "3": 54,
+    "4": 162,
+    "5": 90,
+    "6": 270
+   },
+   "terraces": {
+    "common": 24,
+    "own": 0,
+    "none": 0
+   },
+   "unreached": 0,
+   "unreachedFrontOnly": 0,
+   "twoDoors": 0,
+   "problems": [],
+   "msPerPlan": 1.4
+  },
+  "block": {
+   "plans": 24,
+   "buildings": 342,
+   "storeys": 566,
+   "bays": 5823,
+   "units": {
+    "common": 88,
+    "dwelling": 794,
+    "shop": 106,
+    "hall": 58,
+    "lodging": 0,
+    "garage": 28,
+    "storage": 1,
+    "unreached": 14
+   },
+   "rooms": {
+    "hall": 88,
+    "living": 794,
+    "kitchen": 445,
+    "bedroom": 962,
+    "bathroom": 250,
+    "garage": 28,
+    "shop": 106,
+    "dining-hall": 58,
+    "storeroom": 51,
+    "void": 14
+   },
+   "blind": {
+    "storeroom": 7,
+    "kitchen": 5,
+    "void": 7,
+    "bathroom": 36,
+    "bedroom": 1
+   },
+   "doors": {
+    "main": 106,
+    "front": 794,
+    "inner": 1708,
+    "shop": 164,
+    "garage": 28,
+    "terrace": 0,
+    "stair": 118
+   },
+   "doorsPerStorey": {
+    "mean": 5.2,
+    "max": 15
+   },
+   "dwellingsPerStorey": {
+    "mean": 1.8,
+    "max": 4
+   },
+   "dwellingBays": {
+    "1": 37,
+    "2": 174,
+    "3": 88,
+    "4": 89,
+    "5": 67,
+    "6": 73,
+    "7": 45,
+    "8": 39,
+    "9+": 182
+   },
+   "terraces": {
+    "common": 124,
+    "own": 0,
+    "none": 227
+   },
+   "unreached": 33,
+   "unreachedFrontOnly": 99,
+   "twoDoors": 0,
+   "problems": [
+    "seme 2: edificio 2 piano 0: 1 vani che nessuno raggiunge (9,2)",
+    "seme 2: edificio 7 piano 0: 1 vani che nessuno raggiunge (2,5)",
+    "seme 6: edificio 8 piano 0: 1 vani che nessuno raggiunge (12,5)",
+    "seme 7: edificio 4 piano 1: 1 vani che nessuno raggiunge (5,6)",
+    "seme 7: edificio 4 piano 2: 1 vani che nessuno raggiunge (5,6)",
+    "seme 7: edificio 9 piano 0: 1 vani che nessuno raggiunge (12,9)",
+    "seme 8: edificio 5 piano 1: 2 vani che nessuno raggiunge (5,8 6,8)",
+    "seme 10: edificio 3 piano 1: 7 vani che nessuno raggiunge (10,5 11,5 10,6 12,5 11,6 12,6 13,6)",
+    "seme 10: edificio 3 piano 2: 7 vani che nessuno raggiunge (10,5 11,5 10,6 12,5 11,6 12,6 13,6)",
+    "seme 10: edificio 3 piano 3: 7 vani che nessuno raggiunge (10,5 11,5 10,6 12,5 11,6 12,6 13,6)",
+    "seme 17: edificio 10 piano 0: 1 vani che nessuno raggiunge (12,9)",
+    "seme 18: edificio 15 piano 0: 1 vani che nessuno raggiunge (5,9)"
+   ],
+   "msPerPlan": 3.1
+  }
+ },
+ "steampunk": {
+  "lot": {
+   "plans": 24,
+   "buildings": 48,
+   "storeys": 155,
+   "bays": 716,
+   "units": {
+    "common": 43,
+    "dwelling": 134,
+    "shop": 35,
+    "hall": 5,
+    "lodging": 13,
+    "garage": 0,
+    "storage": 0,
+    "unreached": 0
+   },
+   "rooms": {
+    "hall": 43,
+    "living": 134,
+    "bedroom": 126,
+    "shop": 35,
+    "tavern": 5,
+    "kitchen": 5,
+    "hotel-room": 26
+   },
+   "blind": {},
+   "doors": {
+    "main": 43,
+    "front": 147,
+    "inner": 144,
+    "shop": 40,
+    "garage": 0,
+    "terrace": 0,
+    "stair": 53
+   },
+   "doorsPerStorey": {
+    "mean": 2.8,
+    "max": 5
+   },
+   "dwellingsPerStorey": {
+    "mean": 1.3,
+    "max": 2
+   },
+   "dwellingBays": {
+    "2": 8,
+    "3": 24,
+    "4": 115
+   },
+   "terraces": {
+    "common": 27,
+    "own": 0,
+    "none": 0
+   },
+   "unreached": 0,
+   "unreachedFrontOnly": 21,
+   "twoDoors": 0,
+   "problems": [],
+   "msPerPlan": 0.4
+  },
+  "block": {
+   "plans": 24,
+   "buildings": 227,
+   "storeys": 671,
+   "bays": 2792,
+   "units": {
+    "common": 192,
+    "dwelling": 426,
+    "shop": 180,
+    "hall": 35,
+    "lodging": 66,
+    "garage": 0,
+    "storage": 0,
+    "unreached": 0
+   },
+   "rooms": {
+    "hall": 192,
+    "living": 426,
+    "bedroom": 414,
+    "shop": 180,
+    "tavern": 35,
+    "kitchen": 35,
+    "hotel-room": 132
+   },
+   "blind": {},
+   "doors": {
+    "main": 192,
+    "front": 492,
+    "inner": 515,
+    "shop": 215,
+    "garage": 0,
+    "terrace": 0,
+    "stair": 262
+   },
+   "doorsPerStorey": {
+    "mean": 2.5,
+    "max": 5
+   },
+   "dwellingsPerStorey": {
+    "mean": 1.1,
+    "max": 2
+   },
+   "dwellingBays": {
+    "2": 12,
+    "3": 24,
+    "4": 456
+   },
+   "terraces": {
+    "common": 132,
+    "own": 0,
+    "none": 0
+   },
+   "unreached": 0,
+   "unreachedFrontOnly": 18,
+   "twoDoors": 0,
+   "problems": [],
+   "msPerPlan": 1.4
+  }
+ }
+}
