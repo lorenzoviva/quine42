@@ -1,0 +1,896 @@
+{
+ "neapolis": {
+  "porte": {
+   "models": [],
+   "parts": [
+    "part-door"
+   ]
+  },
+  "finestre": {
+   "models": [],
+   "parts": [
+    "part-window"
+   ]
+  },
+  "furniture": {
+   "all": 31,
+   "rooms": {
+    "camera": [
+     "Letto",
+     "Armadio di noce a foglie di platano"
+    ],
+    "cucina": [
+     "Credenza",
+     "Forno a legna della bottega"
+    ],
+    "bagno": [],
+    "salone": [],
+    "sgabuzzino": [
+     "Barile",
+     "Cassa",
+     "Scaffale della cantina",
+     "Rastrelliera delle botti",
+     "Botte di rosso del Borgo"
+    ],
+    "esposizione": [
+     "Bancarella del mercato",
+     "Scaffale della cantina",
+     "Rastrelliera delle botti",
+     "Bancarella a strisce del mercato"
+    ],
+    "casse": [
+     "Banco da lavoro"
+    ],
+    "camerini": [],
+    "distributori": []
+   }
+  },
+  "vehicles": [
+   {
+    "name": "Slittino di legno con le stecche rosse",
+    "medium": "land"
+   }
+  ],
+  "street": {
+   "modules": [
+    "Cabina telefonica a gettoni e schede",
+    "Edicola di lamiera verde",
+    "Panchina sepolta nella neve"
+   ],
+   "models": [
+    "Cartello",
+    "Lampione (corona)",
+    "Panchina (corona)",
+    "Panchina sepolta nella neve",
+    "lanterna (forma comune degli oggetti)",
+    "Cabina telefonica a gettoni e schede",
+    "Edicola di lamiera verde",
+    "fontanella",
+    "lampione",
+    "panchina"
+   ]
+  },
+  "roles": {
+   "craft": 1,
+   "shop": 1,
+   "dwelling": 1,
+   "civic": 1,
+   "harbour": 1,
+   "inn": 1,
+   "ruin": 1,
+   "storage": 1,
+   "monument": 1,
+   "nature": 1,
+   "farm": 1
+  },
+  "works": {
+   "centro commerciale": {
+    "mentions": 4,
+    "regions": [
+     "Centro Commerciale Il Girasole"
+    ]
+   },
+   "stazione": {
+    "mentions": 1,
+    "regions": []
+   },
+   "porto o scalo": {
+    "mentions": 24,
+    "regions": [
+     "Porto Vecchio",
+     "Canale dei Lavandai"
+    ]
+   },
+   "mercato": {
+    "mentions": 21,
+    "regions": [
+     "Mercato delle Pulci di Porta Sale"
+    ]
+   },
+   "università o scuola": {
+    "mentions": 1,
+    "regions": []
+   },
+   "teatro": {
+    "mentions": 2,
+    "regions": [
+     "Centro Commerciale Il Girasole"
+    ]
+   },
+   "chiesa grande": {
+    "mentions": 1,
+    "regions": []
+   },
+   "castello": {
+    "mentions": 32,
+    "regions": [
+     "Rocca di San Rocco"
+    ]
+   },
+   "fabbrica": {
+    "mentions": 47,
+    "regions": [
+     "Cantiere di Piazza Garibaldi"
+    ]
+   },
+   "miniera": {
+    "mentions": 5,
+    "regions": []
+   },
+   "dungeon": {
+    "mentions": 1,
+    "regions": []
+   },
+   "ferrovia o tram": {
+    "mentions": 21,
+    "regions": [
+     "Viale dei Platani",
+     "Vecchia Fornace dei Mattoni"
+    ]
+   },
+   "metropolitana": {
+    "mentions": 6,
+    "regions": [
+     "Cantiere di Piazza Garibaldi"
+    ]
+   },
+   "acquedotto o canale": {
+    "mentions": 37,
+    "regions": [
+     "Canale dei Lavandai"
+    ]
+   },
+   "tralicci": {
+    "mentions": 5,
+    "regions": []
+   },
+   "faro": {
+    "mentions": 2,
+    "regions": []
+   },
+   "parco": {
+    "mentions": 14,
+    "regions": []
+   },
+   "albergo o locanda": {
+    "mentions": 1,
+    "regions": []
+   }
+  }
+ },
+ "orichalcum": {
+  "porte": {
+   "models": [],
+   "parts": [
+    "part-door"
+   ]
+  },
+  "finestre": {
+   "models": [],
+   "parts": [
+    "part-window"
+   ]
+  },
+  "furniture": {
+   "all": 24,
+   "rooms": {
+    "camera": [
+     "Letto",
+     "Letto a castello delle filatrici"
+    ],
+    "cucina": [
+     "Credenza"
+    ],
+    "bagno": [],
+    "salone": [
+     "Stufa di ghisa panciuta"
+    ],
+    "sgabuzzino": [
+     "Barile",
+     "Cassa",
+     "Scaffale della cantina",
+     "Rastrelliera delle botti"
+    ],
+    "esposizione": [
+     "Bancarella del mercato",
+     "Scaffale della cantina",
+     "Rastrelliera delle botti"
+    ],
+    "casse": [
+     "Banco da lavoro",
+     "Banco da orologiaio"
+    ],
+    "camerini": [],
+    "distributori": []
+   }
+  },
+  "vehicles": [],
+  "street": {
+   "modules": [],
+   "models": [
+    "Cartello",
+    "Lampione (corona)",
+    "Panchina (corona)",
+    "lanterna (forma comune degli oggetti)"
+   ]
+  },
+  "roles": {
+   "civic": 2,
+   "craft": 3,
+   "dwelling": 1,
+   "harbour": 1,
+   "ruin": 1,
+   "defense": 1,
+   "monument": 1,
+   "nature": 1
+  },
+  "works": {
+   "stazione": {
+    "mentions": 8,
+    "regions": []
+   },
+   "porto o scalo": {
+    "mentions": 39,
+    "regions": [
+     "Banchine di Porto Salmastro",
+     "Dune del Sale Grigio"
+    ]
+   },
+   "mercato": {
+    "mentions": 1,
+    "regions": []
+   },
+   "università o scuola": {
+    "mentions": 3,
+    "regions": []
+   },
+   "chiesa grande": {
+    "mentions": 4,
+    "regions": [
+     "Tempio del Focolare"
+    ]
+   },
+   "castello": {
+    "mentions": 8,
+    "regions": [
+     "Colline di Brunasca",
+     "Le Miniere di Brunasca"
+    ]
+   },
+   "fabbrica": {
+    "mentions": 7,
+    "regions": []
+   },
+   "miniera": {
+    "mentions": 6,
+    "regions": [
+     "Le Miniere di Brunasca"
+    ]
+   },
+   "dungeon": {
+    "mentions": 2,
+    "regions": []
+   },
+   "ferrovia o tram": {
+    "mentions": 17,
+    "regions": [
+     "Il Viadotto delle Cento Arcate"
+    ]
+   },
+   "acquedotto o canale": {
+    "mentions": 6,
+    "regions": [
+     "Campagna di Pianalba"
+    ]
+   },
+   "tralicci": {
+    "mentions": 8,
+    "regions": []
+   },
+   "albergo o locanda": {
+    "mentions": 7,
+    "regions": []
+   }
+  }
+ },
+ "sidera": {
+  "porte": {
+   "models": [],
+   "parts": [
+    "part-door"
+   ]
+  },
+  "finestre": {
+   "models": [],
+   "parts": [
+    "part-window"
+   ]
+  },
+  "furniture": {
+   "all": 26,
+   "rooms": {
+    "camera": [
+     "Letto",
+     "Branda di ferro con la coperta grigia"
+    ],
+    "cucina": [
+     "Credenza"
+    ],
+    "bagno": [],
+    "salone": [],
+    "sgabuzzino": [
+     "Barile",
+     "Cassa",
+     "Scaffale della cantina",
+     "Rastrelliera delle botti",
+     "Cassa da carico del porto"
+    ],
+    "esposizione": [
+     "Bancarella del mercato",
+     "Scaffale della cantina",
+     "Rastrelliera delle botti"
+    ],
+    "casse": [
+     "Banco da lavoro",
+     "Banco da riparatore di automi"
+    ],
+    "camerini": [],
+    "distributori": [
+     "Distributore di tè all'angolo"
+    ]
+   }
+  },
+  "vehicles": [],
+  "street": {
+   "modules": [
+    "Cabina del telefono a gettoni",
+    "Pensilina del tram sotto il pilone"
+   ],
+   "models": [
+    "Cartello",
+    "Lampione (corona)",
+    "Panchina (corona)",
+    "Pensilina del tram sotto il pilone",
+    "lanterna (forma comune degli oggetti)"
+   ]
+  },
+  "roles": {
+   "craft": 4,
+   "dwelling": 1,
+   "farm": 1,
+   "shop": 1,
+   "inn": 1,
+   "storage": 1,
+   "civic": 1,
+   "defense": 1,
+   "monument": 1,
+   "nature": 1
+  },
+  "works": {
+   "stazione": {
+    "mentions": 3,
+    "regions": [
+     "Stazione Sospesa di Quarto Ponte"
+    ]
+   },
+   "porto o scalo": {
+    "mentions": 53,
+    "regions": []
+   },
+   "mercato": {
+    "mentions": 30,
+    "regions": [
+     "Mercato delle Lanterne",
+     "Stazione Sospesa di Quarto Ponte"
+    ]
+   },
+   "università o scuola": {
+    "mentions": 1,
+    "regions": []
+   },
+   "teatro": {
+    "mentions": 2,
+    "regions": []
+   },
+   "castello": {
+    "mentions": 18,
+    "regions": []
+   },
+   "fabbrica": {
+    "mentions": 2,
+    "regions": []
+   },
+   "miniera": {
+    "mentions": 3,
+    "regions": []
+   },
+   "dungeon": {
+    "mentions": 1,
+    "regions": []
+   },
+   "ferrovia o tram": {
+    "mentions": 24,
+    "regions": [
+     "Stazione Sospesa di Quarto Ponte"
+    ]
+   },
+   "acquedotto o canale": {
+    "mentions": 65,
+    "regions": [
+     "Torre Halvane",
+     "Canali della Chiusa Grigia",
+     "Le Mura del Molo Vecchio",
+     "Gallerie della Chiusa Vecchia"
+    ]
+   },
+   "tralicci": {
+    "mentions": 12,
+    "regions": [
+     "Parco delle Edere di San Lucio"
+    ]
+   },
+   "faro": {
+    "mentions": 2,
+    "regions": []
+   },
+   "parco": {
+    "mentions": 17,
+    "regions": [
+     "Parco delle Edere di San Lucio"
+    ]
+   },
+   "albergo o locanda": {
+    "mentions": 4,
+    "regions": []
+   },
+   "cimitero": {
+    "mentions": 1,
+    "regions": []
+   }
+  }
+ },
+ "aurora": {
+  "porte": {
+   "models": [],
+   "parts": [
+    "part-door"
+   ]
+  },
+  "finestre": {
+   "models": [],
+   "parts": [
+    "part-window"
+   ]
+  },
+  "furniture": {
+   "all": 25,
+   "rooms": {
+    "camera": [
+     "Letto"
+    ],
+    "cucina": [
+     "Credenza",
+     "Forno comune",
+     "Madia di castagno"
+    ],
+    "bagno": [],
+    "salone": [],
+    "sgabuzzino": [
+     "Barile",
+     "Cassa",
+     "Scaffale della cantina",
+     "Rastrelliera delle botti",
+     "Botte del sidro"
+    ],
+    "esposizione": [
+     "Bancarella del mercato",
+     "Scaffale della cantina",
+     "Rastrelliera delle botti"
+    ],
+    "casse": [
+     "Banco da lavoro",
+     "Banco del mercato"
+    ],
+    "camerini": [],
+    "distributori": []
+   }
+  },
+  "vehicles": [
+   {
+    "name": "Slitta da ghiaccio",
+    "medium": "land"
+   }
+  ],
+  "street": {
+   "modules": [
+    "Lanterna di latta"
+   ],
+   "models": [
+    "Cartello",
+    "Lampione (corona)",
+    "Panchina (corona)",
+    "Lanterna di latta",
+    "lanterna (forma comune degli oggetti)",
+    "fontanella"
+   ]
+  },
+  "roles": {
+   "civic": 3,
+   "defense": 3,
+   "craft": 2,
+   "inn": 5,
+   "worship": 2,
+   "dwelling": 1,
+   "farm": 1,
+   "ruin": 1,
+   "shop": 1
+  },
+  "works": {
+   "stazione": {
+    "mentions": 4,
+    "regions": [
+     "Crocevia delle Tre Querce"
+    ]
+   },
+   "porto o scalo": {
+    "mentions": 4,
+    "regions": []
+   },
+   "mercato": {
+    "mentions": 5,
+    "regions": []
+   },
+   "ospedale": {
+    "mentions": 1,
+    "regions": []
+   },
+   "università o scuola": {
+    "mentions": 1,
+    "regions": []
+   },
+   "chiesa grande": {
+    "mentions": 5,
+    "regions": [
+     "Tempio delle Lastre Chiare"
+    ]
+   },
+   "castello": {
+    "mentions": 10,
+    "regions": [
+     "Castello di Rocca Bruna"
+    ]
+   },
+   "fabbrica": {
+    "mentions": 3,
+    "regions": []
+   },
+   "miniera": {
+    "mentions": 6,
+    "regions": [
+     "Cantine della Collina Cava"
+    ]
+   },
+   "dungeon": {
+    "mentions": 15,
+    "regions": []
+   },
+   "faro": {
+    "mentions": 1,
+    "regions": []
+   },
+   "parco": {
+    "mentions": 1,
+    "regions": []
+   },
+   "albergo o locanda": {
+    "mentions": 16,
+    "regions": [
+     "Crocevia delle Tre Querce"
+    ]
+   }
+  }
+ },
+ "thalassa": {
+  "porte": {
+   "models": [],
+   "parts": [
+    "part-door"
+   ]
+  },
+  "finestre": {
+   "models": [],
+   "parts": [
+    "part-window"
+   ]
+  },
+  "furniture": {
+   "all": 22,
+   "rooms": {
+    "camera": [
+     "Letto"
+    ],
+    "cucina": [
+     "Credenza"
+    ],
+    "bagno": [],
+    "salone": [],
+    "sgabuzzino": [
+     "Barile",
+     "Cassa",
+     "Scaffale della cantina",
+     "Rastrelliera delle botti",
+     "Botte di salamoia",
+     "Rastrelliera delle reti"
+    ],
+    "esposizione": [
+     "Bancarella del mercato",
+     "Scaffale della cantina",
+     "Rastrelliera delle botti",
+     "Rastrelliera delle reti"
+    ],
+    "casse": [
+     "Banco da lavoro"
+    ],
+    "camerini": [],
+    "distributori": []
+   }
+  },
+  "vehicles": [
+   {
+    "name": "Barchino della riva",
+    "medium": "water"
+   }
+  ],
+  "street": {
+   "modules": [
+    "Lanterna di latta"
+   ],
+   "models": [
+    "Cartello",
+    "Lampione (corona)",
+    "Panchina (corona)",
+    "Lanterna di latta"
+   ]
+  },
+  "roles": {
+   "craft": 3,
+   "shop": 3,
+   "farm": 2,
+   "dwelling": 3,
+   "civic": 1,
+   "defense": 1,
+   "harbour": 1,
+   "inn": 1,
+   "worship": 1,
+   "nature": 1,
+   "monument": 1
+  },
+  "works": {
+   "stazione": {
+    "mentions": 1,
+    "regions": []
+   },
+   "porto o scalo": {
+    "mentions": 47,
+    "regions": [
+     "Porto Corallo",
+     "Taverna della Murena",
+     "Cantiere delle Tre Chiglie",
+     "Forte San Brando",
+     "Spiaggia dei Fasciami",
+     "Grotta di Mezzabarba",
+     "Isola Grande"
+    ]
+   },
+   "ospedale": {
+    "mentions": 1,
+    "regions": []
+   },
+   "università o scuola": {
+    "mentions": 1,
+    "regions": []
+   },
+   "fabbrica": {
+    "mentions": 8,
+    "regions": [
+     "Cantiere delle Tre Chiglie"
+    ]
+   },
+   "miniera": {
+    "mentions": 28,
+    "regions": []
+   },
+   "dungeon": {
+    "mentions": 1,
+    "regions": []
+   },
+   "acquedotto o canale": {
+    "mentions": 7,
+    "regions": [
+     "Forte San Brando"
+    ]
+   },
+   "faro": {
+    "mentions": 2,
+    "regions": [
+     "Faro di Punta Lucia"
+    ]
+   },
+   "albergo o locanda": {
+    "mentions": 12,
+    "regions": [
+     "Taverna della Murena"
+    ]
+   }
+  }
+ },
+ "astra": {
+  "porte": {
+   "models": [],
+   "parts": [
+    "part-door"
+   ]
+  },
+  "finestre": {
+   "models": [],
+   "parts": [
+    "part-window"
+   ]
+  },
+  "furniture": {
+   "all": 28,
+   "rooms": {
+    "camera": [
+     "Letto"
+    ],
+    "cucina": [
+     "Credenza",
+     "Fornello a spirale di famiglia"
+    ],
+    "bagno": [],
+    "salone": [
+     "Tavolo pieghevole di famiglia"
+    ],
+    "sgabuzzino": [
+     "Barile",
+     "Cassa",
+     "Scaffale della cantina",
+     "Rastrelliera delle botti",
+     "Cassa magnetica dei carrettieri"
+    ],
+    "esposizione": [
+     "Bancarella del mercato",
+     "Scaffale della cantina",
+     "Rastrelliera delle botti"
+    ],
+    "casse": [
+     "Banco da lavoro",
+     "Banco da officina d'acciaio",
+     "Banco dei colori di famiglia"
+    ],
+    "camerini": [],
+    "distributori": []
+   }
+  },
+  "vehicles": [
+   {
+    "name": "Capsula",
+    "medium": "void"
+   }
+  ],
+  "street": {
+   "modules": [
+    "Colonnina dell'aria"
+   ],
+   "models": [
+    "Cartello",
+    "Lampione (corona)",
+    "Panchina (corona)",
+    "Colonnina dell'aria",
+    "lanterna (forma comune degli oggetti)"
+   ]
+  },
+  "roles": {
+   "civic": 1,
+   "craft": 1,
+   "defense": 1,
+   "dwelling": 2,
+   "farm": 1,
+   "harbour": 1,
+   "inn": 1,
+   "shop": 1,
+   "storage": 1,
+   "worship": 1,
+   "nature": 1,
+   "monument": 1
+  },
+  "works": {
+   "stazione": {
+    "mentions": 29,
+    "regions": [
+     "Ponte di Mezzo di Crocevia",
+     "Serra Lunga di Crocevia",
+     "Cupola dei Ghiacci",
+     "Mercato dei Recuperi",
+     "Stazione Crocevia"
+    ]
+   },
+   "porto o scalo": {
+    "mentions": 2,
+    "regions": []
+   },
+   "mercato": {
+    "mentions": 32,
+    "regions": [
+     "Mercato dei Recuperi"
+    ]
+   },
+   "università o scuola": {
+    "mentions": 1,
+    "regions": []
+   },
+   "chiesa grande": {
+    "mentions": 1,
+    "regions": []
+   },
+   "fabbrica": {
+    "mentions": 2,
+    "regions": []
+   },
+   "miniera": {
+    "mentions": 45,
+    "regions": [
+     "Asteroide del Ferro Grigio",
+     "Conche del Sasso Morto"
+    ]
+   },
+   "ferrovia o tram": {
+    "mentions": 2,
+    "regions": []
+   },
+   "tralicci": {
+    "mentions": 20,
+    "regions": [
+     "Cuccette di Poppa"
+    ]
+   },
+   "faro": {
+    "mentions": 11,
+    "regions": [
+     "Cupola dei Ghiacci"
+    ]
+   },
+   "albergo o locanda": {
+    "mentions": 3,
+    "regions": []
+   },
+   "cimitero": {
+    "mentions": 7,
+    "regions": [
+     "Cimitero delle Carcasse",
+     "Mercato dei Recuperi"
+    ]
+   }
+  }
+ }
+}

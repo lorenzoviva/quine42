@@ -1,0 +1,13 @@
+
+# thalassa (seme 1337): 135 luoghi pianificati
+cose solide sul suolo libero dei luoghi: 46
+(piena: 8 caselle o più, la via doppia; media 6-7; stretta 4-5, la via di T679; corsia 2-3; chiusa: meno di 2; sull'acqua: la linea del confine è acqua per metà o più; le percentuali sui confini all'asciutto)
+confini fra due luoghi già pianificati: 245; larghezza libera oggi → piena 8 (27.6 %), media 4 (13.8 %), stretta 11 (37.9 %), corsia 6 (20.7 %), chiusa 0 (0.0 %); sull'acqua 216
+    contando i vicoli di bordo dei complessi come sede → piena 8 (27.6 %), media 4 (13.8 %), stretta 11 (37.9 %), corsia 6 (20.7 %), chiusa 0 (0.0 %); sull'acqua 216; all'asciutto: con un ponte da fare 17, con cose da spostare 19
+confini sull'orlo della terra vista (un lato solo pianificato): 50; larghezza libera oggi → piena 0 (—), media 0 (—), stretta 0 (—), corsia 0 (—), chiusa 0 (—); sull'acqua 50
+    contando i vicoli di bordo dei complessi come sede → piena 0 (—), media 0 (—), stretta 0 (—), corsia 0 (—), chiusa 0 (—); sull'acqua 50; all'asciutto: con un ponte da fare 0, con cose da spostare 0
+tratte fra i nodi di due contrade vicine che toccano terra vista: 5
+    sul tracciato diritto (il migliore dei due a gomito): piena 1, media 1, stretta 0, corsia 2, chiusa 0, acqua 1; contando i vicoli dei complessi: piena 1, media 1, stretta 0, corsia 2, chiusa 0, acqua 1
+    col giro più largo entro 3 luoghi: piena 1, media 1, stretta 2, corsia 0, chiusa 0, acqua 1; contando i vicoli dei complessi: piena 1, media 1, stretta 2, corsia 0, chiusa 0, acqua 1
+    tratte che il giro allunga: 2 su 5, in media di 2.0 confini (un confine sono 18 caselle)
+    carta: lab\catena\foto\bordi-thalassa.png

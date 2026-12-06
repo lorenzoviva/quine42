@@ -1,5 +1,10 @@
 # La planimetria del piano dei complessi: porte con un senso, parti comuni e case, terrazzi, finestre, sgabuzzini (T680)
 
+> **Rivisto e unito** alle reti, dopo le risposte dell'autore del 6/12, in [`catena-delle-scale.md`](catena-delle-scale.md) (T696): lì la
+> planimetria come programma della libreria, i tipi di unità coi loro minimi, le porte dal pool e le porte vere, e la catena dei task rivista
+> (§ 3-5, § 8). Questo studio resta il riferimento per le misure dei complessi di oggi e per la prova col set; la sua regola (`planOf`) è il
+> ripiego del kernel.
+
 Data: 2026-12-06 · Richiesta: l'autore, 5/12, dopo la prova della run 4 in `neapolis` ([`docs/userchats/to-do-2026-12-05.md`](../userchats/to-do-2026-12-05.md)):
 «Le porte: nei complessi è come al colosseo, mille porte da tutte le parti, architettura non ben definita, eppure ci sono già le basi. Perché non
 facciamo una "planimetria" del piano? [...] Le porte sono solo arcate, sarebbe da fare vetrine, portoni, porte di casa, porte del terrazzo, tutte

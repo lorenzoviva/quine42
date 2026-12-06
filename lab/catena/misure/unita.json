@@ -1,0 +1,763 @@
+{
+ "aurora": {
+  "lot": {
+   "plans": 24,
+   "before": {
+    "dwellings": 74,
+    "whole": 2,
+    "dwellingBays": 273,
+    "lodgings": 12,
+    "lodgingsBath": 0,
+    "shops": 0,
+    "shopsFitting": 0,
+    "annexes": 0,
+    "annexBays": 0,
+    "unreached": 0,
+    "rooms": {
+     "tavern": 4,
+     "kitchen": 9,
+     "storeroom": 3,
+     "hotel-room": 24,
+     "living": 74,
+     "bedroom": 65,
+     "hall": 12,
+     "bathroom": 2
+    },
+    "sizes": {
+     "2": 9,
+     "3": 21,
+     "4": 39,
+     "6": 3,
+     "7+": 2
+    },
+    "bays": 361
+   },
+   "after": {
+    "dwellings": 65,
+    "whole": 65,
+    "dwellingBays": 273,
+    "lodgings": 12,
+    "lodgingsBath": 7,
+    "shops": 0,
+    "shopsFitting": 0,
+    "annexes": 0,
+    "annexBays": 0,
+    "unreached": 0,
+    "rooms": {
+     "tavern": 4,
+     "kitchen": 69,
+     "storeroom": 3,
+     "hotel-room": 12,
+     "bathroom": 72,
+     "living": 44,
+     "bedroom": 97,
+     "hall": 12
+    },
+    "sizes": {
+     "3": 21,
+     "4": 30,
+     "6": 12,
+     "7+": 2
+    },
+    "bays": 361
+   },
+   "programs": {
+    "asked": 77,
+    "held": [
+     77
+    ],
+    "failed": 0,
+    "why": {},
+    "small": 0,
+    "ms": 100.9908000000014,
+    "byProgram": {
+     "guestroom": 12,
+     "flat": 65
+    }
+   },
+   "floors": {
+    "asked": 51,
+    "units": {
+     "1": 25,
+     "2": 26
+    },
+    "held": [
+     42,
+     6,
+     2,
+     1
+    ],
+    "failed": 0,
+    "ms": 25.687700000002224
+   },
+   "unreachedBefore": 0,
+   "unreachedAfter": 0,
+   "twoDoors": 0,
+   "msPerPlan": 5.741737499999999
+  },
+  "block": {
+   "plans": 24,
+   "before": {
+    "dwellings": 427,
+    "whole": 6,
+    "dwellingBays": 1657,
+    "lodgings": 60,
+    "lodgingsBath": 0,
+    "shops": 0,
+    "shopsFitting": 0,
+    "annexes": 0,
+    "annexBays": 0,
+    "unreached": 0,
+    "rooms": {
+     "living": 427,
+     "bedroom": 385,
+     "hall": 62,
+     "tavern": 55,
+     "kitchen": 111,
+     "storeroom": 17,
+     "hotel-room": 120,
+     "bathroom": 6
+    },
+    "sizes": {
+     "2": 42,
+     "3": 97,
+     "4": 232,
+     "6": 50,
+     "7+": 6
+    },
+    "bays": 2271
+   },
+   "after": {
+    "dwellings": 384,
+    "whole": 384,
+    "dwellingBays": 1657,
+    "lodgings": 60,
+    "lodgingsBath": 30,
+    "shops": 0,
+    "shopsFitting": 0,
+    "annexes": 0,
+    "annexBays": 0,
+    "unreached": 0,
+    "rooms": {
+     "living": 288,
+     "bedroom": 580,
+     "kitchen": 439,
+     "bathroom": 414,
+     "hall": 62,
+     "tavern": 55,
+     "storeroom": 17,
+     "hotel-room": 60
+    },
+    "sizes": {
+     "3": 96,
+     "4": 189,
+     "6": 92,
+     "7+": 7
+    },
+    "bays": 2271
+   },
+   "programs": {
+    "asked": 444,
+    "held": [
+     444
+    ],
+    "failed": 0,
+    "why": {},
+    "small": 0,
+    "ms": 494.5005000000165,
+    "byProgram": {
+     "flat": 384,
+     "guestroom": 60
+    }
+   },
+   "floors": {
+    "asked": 324,
+    "units": {
+     "1": 204,
+     "2": 120
+    },
+    "held": [
+     291,
+     21,
+     10,
+     2
+    ],
+    "failed": 0,
+    "ms": 94.31309999995938
+   },
+   "unreachedBefore": 0,
+   "unreachedAfter": 0,
+   "twoDoors": 0,
+   "msPerPlan": 26.460008333333235
+  }
+ },
+ "neapolis": {
+  "lot": {
+   "plans": 24,
+   "before": {
+    "dwellings": 191,
+    "whole": 14,
+    "dwellingBays": 682,
+    "lodgings": 0,
+    "lodgingsBath": 0,
+    "shops": 22,
+    "shopsFitting": 0,
+    "annexes": 0,
+    "annexBays": 0,
+    "unreached": 15,
+    "rooms": {
+     "dining-hall": 23,
+     "living": 191,
+     "kitchen": 57,
+     "bathroom": 20,
+     "bedroom": 113,
+     "hall": 21,
+     "shop": 22,
+     "storeroom": 4,
+     "void": 9
+    },
+    "sizes": {
+     "1": 10,
+     "2": 70,
+     "3": 41,
+     "4": 27,
+     "5": 9,
+     "6": 17,
+     "7+": 17
+    },
+    "bays": 864
+   },
+   "after": {
+    "dwellings": 126,
+    "whole": 126,
+    "dwellingBays": 638,
+    "lodgings": 0,
+    "lodgingsBath": 0,
+    "shops": 22,
+    "shopsFitting": 5,
+    "annexes": 24,
+    "annexBays": 44,
+    "unreached": 15,
+    "rooms": {
+     "dining-hall": 23,
+     "living": 71,
+     "kitchen": 137,
+     "bedroom": 310,
+     "bathroom": 126,
+     "hall": 21,
+     "shop": 22,
+     "storeroom": 9,
+     "void": 9,
+     "fitting": 5
+    },
+    "sizes": {
+     "3": 32,
+     "4": 36,
+     "5": 20,
+     "6": 15,
+     "7+": 23
+    },
+    "bays": 864
+   },
+   "programs": {
+    "asked": 148,
+    "held": [
+     148
+    ],
+    "failed": 0,
+    "why": {},
+    "small": 0,
+    "ms": 170.7484000000004,
+    "byProgram": {
+     "flat": 126,
+     "shop": 17,
+     "clothes": 5
+    }
+   },
+   "floors": {
+    "asked": 107,
+    "units": {
+     "1": 88,
+     "2": 19
+    },
+    "held": [
+     104,
+     3
+    ],
+    "failed": 0,
+    "ms": 31.401800000001458
+   },
+   "unreachedBefore": 15,
+   "unreachedAfter": 15,
+   "twoDoors": 0,
+   "msPerPlan": 9.140479166666864
+  },
+  "villa": {
+   "plans": 24,
+   "before": {
+    "dwellings": 132,
+    "whole": 0,
+    "dwellingBays": 404,
+    "lodgings": 0,
+    "lodgingsBath": 0,
+    "shops": 0,
+    "shopsFitting": 0,
+    "annexes": 0,
+    "annexBays": 0,
+    "unreached": 0,
+    "rooms": {
+     "living": 132,
+     "bedroom": 92,
+     "hall": 24,
+     "garage": 12
+    },
+    "sizes": {
+     "2": 40,
+     "3": 44,
+     "4": 48
+    },
+    "bays": 452
+   },
+   "after": {
+    "dwellings": 90,
+    "whole": 90,
+    "dwellingBays": 372,
+    "lodgings": 0,
+    "lodgingsBath": 0,
+    "shops": 0,
+    "shopsFitting": 0,
+    "annexes": 16,
+    "annexBays": 32,
+    "unreached": 0,
+    "rooms": {
+     "kitchen": 90,
+     "bathroom": 90,
+     "bedroom": 156,
+     "hall": 24,
+     "living": 48,
+     "garage": 12
+    },
+    "sizes": {
+     "3": 42,
+     "4": 22,
+     "6": 24,
+     "7+": 2
+    },
+    "bays": 452
+   },
+   "programs": {
+    "asked": 90,
+    "held": [
+     89,
+     1
+    ],
+    "failed": 0,
+    "why": {},
+    "small": 0,
+    "ms": 115.70230000000265,
+    "byProgram": {
+     "flat": 90
+    }
+   },
+   "floors": {
+    "asked": 68,
+    "units": {
+     "1": 46,
+     "2": 22
+    },
+    "held": [
+     60,
+     6,
+     2
+    ],
+    "failed": 0,
+    "ms": 25.86729999999079
+   },
+   "unreachedBefore": 0,
+   "unreachedAfter": 0,
+   "twoDoors": 0,
+   "msPerPlan": 6.314999999999979
+  },
+  "tower": {
+   "plans": 24,
+   "before": {
+    "dwellings": 648,
+    "whole": 0,
+    "dwellingBays": 3024,
+    "lodgings": 0,
+    "lodgingsBath": 0,
+    "shops": 0,
+    "shopsFitting": 0,
+    "annexes": 0,
+    "annexBays": 0,
+    "unreached": 0,
+    "rooms": {
+     "living": 648,
+     "bedroom": 576,
+     "kitchen": 432
+    },
+    "sizes": {
+     "2": 72,
+     "3": 54,
+     "4": 162,
+     "5": 90,
+     "6": 270
+    },
+    "bays": 3024
+   },
+   "after": {
+    "dwellings": 574,
+    "whole": 574,
+    "dwellingBays": 3024,
+    "lodgings": 0,
+    "lodgingsBath": 0,
+    "shops": 0,
+    "shopsFitting": 0,
+    "annexes": 0,
+    "annexBays": 0,
+    "unreached": 0,
+    "rooms": {
+     "living": 403,
+     "bedroom": 1328,
+     "bathroom": 574,
+     "kitchen": 574
+    },
+    "sizes": {
+     "3": 113,
+     "4": 120,
+     "5": 74,
+     "6": 126,
+     "7+": 141
+    },
+    "bays": 3024
+   },
+   "programs": {
+    "asked": 574,
+    "held": [
+     574
+    ],
+    "failed": 0,
+    "why": {},
+    "small": 0,
+    "ms": 682.4699999999557,
+    "byProgram": {
+     "flat": 574
+    }
+   },
+   "floors": {
+    "asked": 216,
+    "units": {
+     "2": 74,
+     "3": 142
+    },
+    "held": [
+     159,
+     33,
+     14,
+     10
+    ],
+    "failed": 0,
+    "ms": 113.94359999999688
+   },
+   "unreachedBefore": 0,
+   "unreachedAfter": 0,
+   "twoDoors": 0,
+   "msPerPlan": 35.3126833333331
+  },
+  "block": {
+   "plans": 24,
+   "before": {
+    "dwellings": 777,
+    "whole": 223,
+    "dwellingBays": 4790,
+    "lodgings": 0,
+    "lodgingsBath": 0,
+    "shops": 116,
+    "shopsFitting": 0,
+    "annexes": 0,
+    "annexBays": 0,
+    "unreached": 33,
+    "rooms": {
+     "hall": 85,
+     "living": 777,
+     "kitchen": 446,
+     "bedroom": 969,
+     "bathroom": 246,
+     "garage": 30,
+     "shop": 116,
+     "dining-hall": 74,
+     "void": 14,
+     "storeroom": 52
+    },
+    "sizes": {
+     "1": 33,
+     "2": 165,
+     "3": 90,
+     "4": 88,
+     "5": 64,
+     "6": 76,
+     "7+": 261
+    },
+    "bays": 5823
+   },
+   "after": {
+    "dwellings": 592,
+    "whole": 592,
+    "dwellingBays": 4686,
+    "lodgings": 0,
+    "lodgingsBath": 0,
+    "shops": 116,
+    "shopsFitting": 29,
+    "annexes": 63,
+    "annexBays": 104,
+    "unreached": 33,
+    "rooms": {
+     "hall": 85,
+     "living": 454,
+     "bedroom": 2256,
+     "bathroom": 592,
+     "kitchen": 630,
+     "garage": 30,
+     "storeroom": 43,
+     "shop": 116,
+     "dining-hall": 74,
+     "void": 14,
+     "fitting": 29
+    },
+    "sizes": {
+     "3": 75,
+     "4": 106,
+     "5": 72,
+     "6": 74,
+     "7+": 265
+    },
+    "bays": 5823
+   },
+   "programs": {
+    "asked": 708,
+    "held": [
+     704,
+     4
+    ],
+    "failed": 0,
+    "why": {},
+    "small": 0,
+    "ms": 764.7732000000688,
+    "byProgram": {
+     "flat": 592,
+     "shop": 87,
+     "clothes": 29
+    }
+   },
+   "floors": {
+    "asked": 432,
+    "units": {
+     "1": 276,
+     "2": 152,
+     "3": 4
+    },
+    "held": [
+     409,
+     17,
+     4,
+     2
+    ],
+    "failed": 0,
+    "ms": 103.8114000000096
+   },
+   "unreachedBefore": 33,
+   "unreachedAfter": 33,
+   "twoDoors": 0,
+   "msPerPlan": 40.45871666666593
+  }
+ },
+ "steampunk": {
+  "lot": {
+   "plans": 24,
+   "before": {
+    "dwellings": 134,
+    "whole": 0,
+    "dwellingBays": 496,
+    "lodgings": 13,
+    "lodgingsBath": 0,
+    "shops": 35,
+    "shopsFitting": 0,
+    "annexes": 0,
+    "annexBays": 0,
+    "unreached": 0,
+    "rooms": {
+     "hall": 43,
+     "living": 134,
+     "bedroom": 126,
+     "shop": 35,
+     "tavern": 5,
+     "kitchen": 5,
+     "hotel-room": 26
+    },
+    "sizes": {
+     "2": 8,
+     "3": 24,
+     "4": 102
+    },
+    "bays": 716
+   },
+   "after": {
+    "dwellings": 126,
+    "whole": 126,
+    "dwellingBays": 496,
+    "lodgings": 13,
+    "lodgingsBath": 13,
+    "shops": 35,
+    "shopsFitting": 12,
+    "annexes": 0,
+    "annexBays": 0,
+    "unreached": 0,
+    "rooms": {
+     "hall": 43,
+     "living": 69,
+     "kitchen": 131,
+     "bedroom": 174,
+     "bathroom": 139,
+     "shop": 35,
+     "fitting": 12,
+     "tavern": 5,
+     "hotel-room": 13
+    },
+    "sizes": {
+     "3": 24,
+     "4": 94,
+     "6": 8
+    },
+    "bays": 716
+   },
+   "programs": {
+    "asked": 174,
+    "held": [
+     174
+    ],
+    "failed": 0,
+    "why": {},
+    "small": 0,
+    "ms": 157.43859999998676,
+    "byProgram": {
+     "flat": 126,
+     "clothes": 12,
+     "shop": 23,
+     "guestroom": 13
+    }
+   },
+   "floors": {
+    "asked": 115,
+    "units": {
+     "1": 91,
+     "2": 24
+    },
+    "held": [
+     105,
+     9,
+     1
+    ],
+    "failed": 0,
+    "ms": 20.440500000015163
+   },
+   "unreachedBefore": 0,
+   "unreachedAfter": 0,
+   "twoDoors": 0,
+   "msPerPlan": 7.914233333333414
+  },
+  "block": {
+   "plans": 24,
+   "before": {
+    "dwellings": 429,
+    "whole": 0,
+    "dwellingBays": 1668,
+    "lodgings": 63,
+    "lodgingsBath": 0,
+    "shops": 181,
+    "shopsFitting": 0,
+    "annexes": 0,
+    "annexBays": 0,
+    "unreached": 0,
+    "rooms": {
+     "hall": 193,
+     "living": 429,
+     "bedroom": 417,
+     "tavern": 34,
+     "kitchen": 34,
+     "hotel-room": 126,
+     "shop": 181
+    },
+    "sizes": {
+     "2": 12,
+     "3": 24,
+     "4": 393
+    },
+    "bays": 2792
+   },
+   "after": {
+    "dwellings": 417,
+    "whole": 417,
+    "dwellingBays": 1668,
+    "lodgings": 63,
+    "lodgingsBath": 63,
+    "shops": 181,
+    "shopsFitting": 64,
+    "annexes": 0,
+    "annexBays": 0,
+    "unreached": 0,
+    "rooms": {
+     "hall": 193,
+     "living": 167,
+     "bathroom": 480,
+     "kitchen": 451,
+     "bedroom": 667,
+     "tavern": 34,
+     "hotel-room": 63,
+     "shop": 181,
+     "fitting": 64
+    },
+    "sizes": {
+     "3": 24,
+     "4": 381,
+     "6": 12
+    },
+    "bays": 2792
+   },
+   "programs": {
+    "asked": 661,
+    "held": [
+     661
+    ],
+    "failed": 0,
+    "why": {},
+    "small": 0,
+    "ms": 534.5350999999573,
+    "byProgram": {
+     "flat": 417,
+     "guestroom": 63,
+     "shop": 117,
+     "clothes": 64
+    }
+   },
+   "floors": {
+    "asked": 456,
+    "units": {
+     "1": 432,
+     "2": 24
+    },
+    "held": [
+     448,
+     7,
+     null,
+     1
+    ],
+    "failed": 0,
+    "ms": 76.77920000000086
+   },
+   "unreachedBefore": 0,
+   "unreachedAfter": 0,
+   "twoDoors": 0,
+   "msPerPlan": 27.44557083333287
+  }
+ }
+}

@@ -1,5 +1,9 @@
 # Le reti del mondo su più blocchi: strade, rotaie e stazioni, metropolitana, fogne, vicoli (T679)
 
+> **Rivisto e unito** alla planimetria, dopo le risposte dell'autore del 6/12, in [`catena-delle-scale.md`](catena-delle-scale.md) (T696): lì le
+> strade larghe il doppio, la primitiva generica di rete, i tipi a mondo acceso, la terra già vista e la catena dei task rivista (§ 6-8). Questo
+> studio resta il riferimento per le misure, il perché dei fallimenti e il modello delle reti sui confini.
+
 Data: 2026-12-06 · Richiesta: l'autore, 5/12 sera e 6/12 ([`docs/userchats/to-do-2026-12-05.md`](../userchats/to-do-2026-12-05.md), «Dopo la
 pianificazione»): «per le strutture fisiche che si estendono su più blocchi, abbiamo già fallito sistematicamente ogni tentativo di implementazione
 […] Le strade, le rotaie, le metropolitane, la rete fognaria connessa, non sono mai entrate con successo nel gioco. Ci serve un piano lungimirante

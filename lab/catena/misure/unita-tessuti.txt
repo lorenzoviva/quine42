@@ -1,0 +1,9 @@
+aurora/lot: tessuti 3 su 3; grafo e cammino concordi 3, vani dove il corpo non arriva 0, porte vestite 29; 2.0 s a complesso
+aurora/block: tessuti 1 su 1; grafo e cammino concordi 1, vani dove il corpo non arriva 0, porte vestite 65; 8.9 s a complesso
+neapolis/lot: tessuti 3 su 3; grafo e cammino concordi 3, vani dove il corpo non arriva 0, porte vestite 69; 2.3 s a complesso
+neapolis/villa: tessuti 3 su 3; grafo e cammino concordi 3, vani dove il corpo non arriva 0, porte vestite 54; 1.7 s a complesso
+neapolis/tower: tessuti 3 su 3; grafo e cammino concordi 3, vani dove il corpo non arriva 0, porte vestite 357; 5.1 s a complesso
+neapolis/block: tessuti 1 su 1; grafo e cammino concordi 1, vani dove il corpo non arriva 0, porte vestite 208; 11.3 s a complesso
+steampunk/lot: tessuti 3 su 3; grafo e cammino concordi 3, vani dove il corpo non arriva 0, porte vestite 84; 2.1 s a complesso
+steampunk/block: tessuti 1 su 1; grafo e cammino concordi 1, vani dove il corpo non arriva 0, porte vestite 95; 7.6 s a complesso
+misure in lab/catena/misure/unita-tessuti.json

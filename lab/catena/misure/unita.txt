@@ -1,0 +1,49 @@
+
+aurora/lot: 24 planimetrie
+  la regola di T680: abitazioni 74 (3.7 vani l'una; per vani 2: 9, 3: 21, 4: 39, 6: 3, 7+: 2), con cucina, bagno e camera 2 (3 %); camere in affitto 12, col bagno 0; botteghe 0; stanze {"tavern":4,"kitchen":9,"storeroom":3,"hotel-room":24,"living":74,"bedroom":65,"hall":12,"bathroom":2}
+  coi programmi e almeno 3 vani: abitazioni 65 (4.2 vani l'una; per vani 3: 21, 4: 30, 6: 12, 7+: 2), con cucina, bagno e camera 65 (100 %); parti troppo piccole 0 (0 vani, 0 % dei vani delle unità); camere in affitto 12, col bagno 7; botteghe 0, coi camerini 0; stanze {"tavern":4,"kitchen":69,"storeroom":3,"hotel-room":12,"bathroom":72,"living":44,"bedroom":97,"hall":12}
+  i programmi: chiesti 77, riusciti al primo seme 77, al secondo 0, dopo 0, lasciati alla regola 0, troppo piccoli 0; per programma {"guestroom":12,"flat":65}; 1.31 ms a unità, 5.7 ms a planimetria; vani non raggiunti 0 (prima 0), unità con due ingressi 0
+  i programmi dei piani: parti chieste 51, divise dal programma in 1: 25, in 2: 26 (al primo seme 42, dopo 9), lasciate alla regola 0; 0.50 ms a parte
+
+aurora/block: 24 planimetrie
+  la regola di T680: abitazioni 427 (3.9 vani l'una; per vani 2: 42, 3: 97, 4: 232, 6: 50, 7+: 6), con cucina, bagno e camera 6 (1 %); camere in affitto 60, col bagno 0; botteghe 0; stanze {"living":427,"bedroom":385,"hall":62,"tavern":55,"kitchen":111,"storeroom":17,"hotel-room":120,"bathroom":6}
+  coi programmi e almeno 3 vani: abitazioni 384 (4.3 vani l'una; per vani 3: 96, 4: 189, 6: 92, 7+: 7), con cucina, bagno e camera 384 (100 %); parti troppo piccole 0 (0 vani, 0 % dei vani delle unità); camere in affitto 60, col bagno 30; botteghe 0, coi camerini 0; stanze {"living":288,"bedroom":580,"kitchen":439,"bathroom":414,"hall":62,"tavern":55,"storeroom":17,"hotel-room":60}
+  i programmi: chiesti 444, riusciti al primo seme 444, al secondo 0, dopo 0, lasciati alla regola 0, troppo piccoli 0; per programma {"flat":384,"guestroom":60}; 1.11 ms a unità, 26.5 ms a planimetria; vani non raggiunti 0 (prima 0), unità con due ingressi 0
+  i programmi dei piani: parti chieste 324, divise dal programma in 1: 204, in 2: 120 (al primo seme 291, dopo 33), lasciate alla regola 0; 0.29 ms a parte
+
+neapolis/lot: 24 planimetrie
+  la regola di T680: abitazioni 191 (3.6 vani l'una; per vani 1: 10, 2: 70, 3: 41, 4: 27, 5: 9, 6: 17, 7+: 17), con cucina, bagno e camera 14 (7 %); camere in affitto 0, col bagno 0; botteghe 22; stanze {"dining-hall":23,"living":191,"kitchen":57,"bathroom":20,"bedroom":113,"hall":21,"shop":22,"storeroom":4,"void":9}
+  coi programmi e almeno 3 vani: abitazioni 126 (5.1 vani l'una; per vani 3: 32, 4: 36, 5: 20, 6: 15, 7+: 23), con cucina, bagno e camera 126 (100 %); parti troppo piccole 24 (44 vani, 5 % dei vani delle unità); camere in affitto 0, col bagno 0; botteghe 22, coi camerini 5; stanze {"dining-hall":23,"living":71,"kitchen":137,"bedroom":310,"bathroom":126,"hall":21,"shop":22,"storeroom":9,"void":9,"fitting":5}
+  i programmi: chiesti 148, riusciti al primo seme 148, al secondo 0, dopo 0, lasciati alla regola 0, troppo piccoli 0; per programma {"flat":126,"shop":17,"clothes":5}; 1.15 ms a unità, 9.1 ms a planimetria; vani non raggiunti 15 (prima 15), unità con due ingressi 0
+  i programmi dei piani: parti chieste 107, divise dal programma in 1: 88, in 2: 19 (al primo seme 104, dopo 3), lasciate alla regola 0; 0.29 ms a parte
+
+neapolis/villa: 24 planimetrie
+  la regola di T680: abitazioni 132 (3.1 vani l'una; per vani 2: 40, 3: 44, 4: 48), con cucina, bagno e camera 0 (0 %); camere in affitto 0, col bagno 0; botteghe 0; stanze {"living":132,"bedroom":92,"hall":24,"garage":12}
+  coi programmi e almeno 3 vani: abitazioni 90 (4.1 vani l'una; per vani 3: 42, 4: 22, 6: 24, 7+: 2), con cucina, bagno e camera 90 (100 %); parti troppo piccole 16 (32 vani, 7 % dei vani delle unità); camere in affitto 0, col bagno 0; botteghe 0, coi camerini 0; stanze {"kitchen":90,"bathroom":90,"bedroom":156,"hall":24,"living":48,"garage":12}
+  i programmi: chiesti 90, riusciti al primo seme 89, al secondo 1, dopo 0, lasciati alla regola 0, troppo piccoli 0; per programma {"flat":90}; 1.29 ms a unità, 6.3 ms a planimetria; vani non raggiunti 0 (prima 0), unità con due ingressi 0
+  i programmi dei piani: parti chieste 68, divise dal programma in 1: 46, in 2: 22 (al primo seme 60, dopo 8), lasciate alla regola 0; 0.38 ms a parte
+
+neapolis/tower: 24 planimetrie
+  la regola di T680: abitazioni 648 (4.7 vani l'una; per vani 2: 72, 3: 54, 4: 162, 5: 90, 6: 270), con cucina, bagno e camera 0 (0 %); camere in affitto 0, col bagno 0; botteghe 0; stanze {"living":648,"bedroom":576,"kitchen":432}
+  coi programmi e almeno 3 vani: abitazioni 574 (5.3 vani l'una; per vani 3: 113, 4: 120, 5: 74, 6: 126, 7+: 141), con cucina, bagno e camera 574 (100 %); parti troppo piccole 0 (0 vani, 0 % dei vani delle unità); camere in affitto 0, col bagno 0; botteghe 0, coi camerini 0; stanze {"living":403,"bedroom":1328,"bathroom":574,"kitchen":574}
+  i programmi: chiesti 574, riusciti al primo seme 574, al secondo 0, dopo 0, lasciati alla regola 0, troppo piccoli 0; per programma {"flat":574}; 1.19 ms a unità, 35.3 ms a planimetria; vani non raggiunti 0 (prima 0), unità con due ingressi 0
+  i programmi dei piani: parti chieste 216, divise dal programma in 2: 74, in 3: 142 (al primo seme 159, dopo 57), lasciate alla regola 0; 0.53 ms a parte
+
+neapolis/block: 24 planimetrie
+  la regola di T680: abitazioni 777 (6.2 vani l'una; per vani 1: 33, 2: 165, 3: 90, 4: 88, 5: 64, 6: 76, 7+: 261), con cucina, bagno e camera 223 (29 %); camere in affitto 0, col bagno 0; botteghe 116; stanze {"hall":85,"living":777,"kitchen":446,"bedroom":969,"bathroom":246,"garage":30,"shop":116,"dining-hall":74,"void":14,"storeroom":52}
+  coi programmi e almeno 3 vani: abitazioni 592 (7.9 vani l'una; per vani 3: 75, 4: 106, 5: 72, 6: 74, 7+: 265), con cucina, bagno e camera 592 (100 %); parti troppo piccole 63 (104 vani, 2 % dei vani delle unità); camere in affitto 0, col bagno 0; botteghe 116, coi camerini 29; stanze {"hall":85,"living":454,"bedroom":2256,"bathroom":592,"kitchen":630,"garage":30,"storeroom":43,"shop":116,"dining-hall":74,"void":14,"fitting":29}
+  i programmi: chiesti 708, riusciti al primo seme 704, al secondo 4, dopo 0, lasciati alla regola 0, troppo piccoli 0; per programma {"flat":592,"shop":87,"clothes":29}; 1.08 ms a unità, 40.5 ms a planimetria; vani non raggiunti 33 (prima 33), unità con due ingressi 0
+  i programmi dei piani: parti chieste 432, divise dal programma in 1: 276, in 2: 152, in 3: 4 (al primo seme 409, dopo 23), lasciate alla regola 0; 0.24 ms a parte
+
+steampunk/lot: 24 planimetrie
+  la regola di T680: abitazioni 134 (3.7 vani l'una; per vani 2: 8, 3: 24, 4: 102), con cucina, bagno e camera 0 (0 %); camere in affitto 13, col bagno 0; botteghe 35; stanze {"hall":43,"living":134,"bedroom":126,"shop":35,"tavern":5,"kitchen":5,"hotel-room":26}
+  coi programmi e almeno 3 vani: abitazioni 126 (3.9 vani l'una; per vani 3: 24, 4: 94, 6: 8), con cucina, bagno e camera 126 (100 %); parti troppo piccole 0 (0 vani, 0 % dei vani delle unità); camere in affitto 13, col bagno 13; botteghe 35, coi camerini 12; stanze {"hall":43,"living":69,"kitchen":131,"bedroom":174,"bathroom":139,"shop":35,"fitting":12,"tavern":5,"hotel-room":13}
+  i programmi: chiesti 174, riusciti al primo seme 174, al secondo 0, dopo 0, lasciati alla regola 0, troppo piccoli 0; per programma {"flat":126,"clothes":12,"shop":23,"guestroom":13}; 0.90 ms a unità, 7.9 ms a planimetria; vani non raggiunti 0 (prima 0), unità con due ingressi 0
+  i programmi dei piani: parti chieste 115, divise dal programma in 1: 91, in 2: 24 (al primo seme 105, dopo 10), lasciate alla regola 0; 0.18 ms a parte
+
+steampunk/block: 24 planimetrie
+  la regola di T680: abitazioni 429 (3.9 vani l'una; per vani 2: 12, 3: 24, 4: 393), con cucina, bagno e camera 0 (0 %); camere in affitto 63, col bagno 0; botteghe 181; stanze {"hall":193,"living":429,"bedroom":417,"tavern":34,"kitchen":34,"hotel-room":126,"shop":181}
+  coi programmi e almeno 3 vani: abitazioni 417 (4.0 vani l'una; per vani 3: 24, 4: 381, 6: 12), con cucina, bagno e camera 417 (100 %); parti troppo piccole 0 (0 vani, 0 % dei vani delle unità); camere in affitto 63, col bagno 63; botteghe 181, coi camerini 64; stanze {"hall":193,"living":167,"bathroom":480,"kitchen":451,"bedroom":667,"tavern":34,"hotel-room":63,"shop":181,"fitting":64}
+  i programmi: chiesti 661, riusciti al primo seme 661, al secondo 0, dopo 0, lasciati alla regola 0, troppo piccoli 0; per programma {"flat":417,"guestroom":63,"shop":117,"clothes":64}; 0.81 ms a unità, 27.4 ms a planimetria; vani non raggiunti 0 (prima 0), unità con due ingressi 0
+  i programmi dei piani: parti chieste 456, divise dal programma in 1: 432, in 2: 24 (al primo seme 448, dopo 8), lasciate alla regola 0; 0.17 ms a parte
+misure in lab/catena/misure/unita.json

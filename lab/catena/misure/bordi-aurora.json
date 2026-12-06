@@ -1,0 +1,85 @@
+{
+ "aurora": {
+  "places": 119,
+  "inner": {
+   "borders": 215,
+   "dry": 176,
+   "width": {
+    "piena": 116,
+    "media": 36,
+    "stretta": 14,
+    "corsia": 2,
+    "chiusa": 8,
+    "acqua": 39
+   },
+   "laned": {
+    "piena": 131,
+    "media": 24,
+    "stretta": 11,
+    "corsia": 2,
+    "chiusa": 8,
+    "acqua": 39
+   },
+   "bridges": 65,
+   "things": 60
+  },
+  "rim": {
+   "borders": 46,
+   "dry": 35,
+   "width": {
+    "piena": 33,
+    "media": 2,
+    "stretta": 0,
+    "corsia": 0,
+    "chiusa": 0,
+    "acqua": 11
+   },
+   "laned": {
+    "piena": 33,
+    "media": 2,
+    "stretta": 0,
+    "corsia": 0,
+    "chiusa": 0,
+    "acqua": 11
+   },
+   "bridges": 7,
+   "things": 5
+  },
+  "spans": {
+   "count": 19,
+   "direct": {
+    "piena": 11,
+    "media": 4,
+    "stretta": 3,
+    "corsia": 0,
+    "chiusa": 0,
+    "acqua": 1
+   },
+   "directLaned": {
+    "piena": 11,
+    "media": 4,
+    "stretta": 3,
+    "corsia": 0,
+    "chiusa": 0,
+    "acqua": 1
+   },
+   "round": {
+    "piena": 13,
+    "media": 6,
+    "stretta": 0,
+    "corsia": 0,
+    "chiusa": 0,
+    "acqua": 0
+   },
+   "roundLaned": {
+    "piena": 13,
+    "media": 6,
+    "stretta": 0,
+    "corsia": 0,
+    "chiusa": 0,
+    "acqua": 0
+   },
+   "longer": 5
+  }
+ }
+}
