@@ -39,6 +39,8 @@ export const MODELS_INDEX = 'models/index.json';
 export const VPT = 20;
 /** The half-side of the wanderer's body (`core.player`, physics.radius), in tiles. */
 export const BODY_R = 0.22;
+/** The half-side of a person of the world whose module says no radius (`spawnModuleEntity`, 0,35), in tiles: what a complex's lanes let pass (T697). */
+export const PERSON_R = 0.35;
 /** How high a jump clears obstacles and lands (tiles). */
 export const JUMP_UP = 1.05;
 /** How far a jump reaches (tiles). */
@@ -869,8 +871,10 @@ export function walkIn(
   base: number,
   actions: readonly MjxClip[],
   seed: number,
-  opts: { jumps?: boolean; from?: ReadonlyArray<readonly [number, number, number]>; closed?: boolean; fromFloors?: boolean; ground?: Ground; also?: ReadonlyArray<readonly [number, number, number]> } = {},
+  opts: { jumps?: boolean; from?: ReadonlyArray<readonly [number, number, number]>; closed?: boolean; fromFloors?: boolean; ground?: Ground; also?: ReadonlyArray<readonly [number, number, number]>; radius?: number } = {},
 ): Walked {
+  // The body's half-width (T697): the wanderer's, or a person's of the world (`PERSON_R`), whom a complex's proof walks too.
+  const R = opts.radius !== undefined && opts.radius > 0 && opts.radius < 1 ? opts.radius : BODY_R;
   let g = grid;
   let opened: number[] | undefined;
   // The door opens with the action `open` (`apri` before the contract 0.5, T308b): measured open, as a body finds it.
@@ -889,15 +893,15 @@ export function walkIn(
   const f = { result: { grid: g }, vpt, base } as unknown as Form;
   const { levels } = ground;
   const step = stepOf(vpt);
-  const m = Math.ceil(BODY_R * vpt) + 2;
+  const m = Math.ceil(R * vpt) + 2;
   const W = g.X + 2 * m;
   const key = (x: number, y: number, at: number) => (x + m + (y + m) * W) * 8192 + (at + 256);
   const blocks = (x: number, y: number, at: number) => {
     const lx = (x + 0.5 - g.X / 2) / vpt, ly = (y + 0.5 - g.Y / 2) / vpt;
-    return rampBlocks(f, ground, lx - BODY_R, ly - BODY_R, lx + BODY_R, ly + BODY_R, at);
+    return rampBlocks(f, ground, lx - R, ly - R, lx + R, ly + R, at);
   };
   const piatto = (x: number, y: number, at: number) => {
-    const r = Math.ceil(BODY_R * vpt);
+    const r = Math.ceil(R * vpt);
     for (let dy = -r; dy <= r; dy++)
       for (let dx = -r; dx <= r; dx++) {
         const nx = x + dx, ny = y + dy;
@@ -943,7 +947,7 @@ export function walkIn(
         // tile too (T513: before, only where it lands was looked at, and the walk went through the wall between two rooms).
         for (let k = 1; k * 0.1 <= JUMP_FAR + 1e-6; k++) {
           const d = k * 0.1, lx = lx0 + dx * d, ly = ly0 + dy * d;
-          const t = topUnder(f, levels, lx - BODY_R, ly - BODY_R, lx + BODY_R, ly + BODY_R, at, JUMP_UP * vpt);
+          const t = topUnder(f, levels, lx - R, ly - R, lx + R, ly + R, at, JUMP_UP * vpt);
           const h0 = (at - base) / vpt;
           if (t !== undefined && t - h0 > JUMP_UP) break;
           const vx = Math.floor(lx * vpt + g.X / 2), vy = Math.floor(ly * vpt + g.Y / 2);

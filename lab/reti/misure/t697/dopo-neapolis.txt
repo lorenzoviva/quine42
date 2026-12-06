@@ -1,0 +1,63 @@
+
+# neapolis (seme 1337, kernel 0.13.39, rilievo collinare, continent): 243 luoghi caricati su 243 piani
+## A. Le vie in superficie
+la via del layout: "p" marciapiede (non una strada: un sentiero, nessuna strada larga); il suolo di base "g" prato
+la strada larga: nessuna
+terreni che sono strade per il nome: "a" asfalto; marciapiedi: "p" marciapiede
+linee (align: line): "t" platani e siepi (hedge, solido), "l" binari del tram (rails), "c" rete da cantiere (fence, solido); terreni che si scavano (cut): nessuno
+la via del layout "p": 5167 caselle in 166 luoghi su 243; 322 tratti, 272 (84.5 %) dentro un luogo solo; i più lunghi: 425 caselle in 17 luoghi; 386 caselle in 13 luoghi; 359 caselle in 10 luoghi
+strade: 188 caselle in 14 luoghi su 243; 37 tratti, 37 (100.0 %) dentro un luogo solo; i più lunghi: 12 caselle in 1 luoghi; 12 caselle in 1 luoghi; 8 caselle in 1 luoghi
+marciapiedi: 5167 caselle in 166 luoghi su 243; 322 tratti, 272 (84.5 %) dentro un luogo solo; i più lunghi: 425 caselle in 17 luoghi; 386 caselle in 13 luoghi; 359 caselle in 10 luoghi
+linea "t" platani e siepi (hedge): 2520 caselle in 128 luoghi su 243; 995 tratti, 839 (84.3 %) dentro un luogo solo; i più lunghi: 42 caselle in 1 luoghi; 37 caselle in 2 luoghi; 32 caselle in 2 luoghi
+linea "l" binari del tram (rails): 78 caselle in 7 luoghi su 243; 9 tratti, 9 (100.0 %) dentro un luogo solo; i più lunghi: 12 caselle in 1 luoghi; 12 caselle in 1 luoghi; 12 caselle in 1 luoghi
+linea "c" rete da cantiere (fence): 10 caselle in 1 luoghi su 243; 2 tratti, 2 (100.0 %) dentro un luogo solo; i più lunghi: 9 caselle in 1 luoghi; 1 caselle in 1 luoghi
+la via del layout "p" sul bordo fra due luoghi: 531 caselle arrivano al bordo; 334 (62.9 %) continuano dall'altra parte, 170 finiscono su suolo che si cammina, 27 contro qualcosa di solido
+strade sul bordo fra due luoghi: 0 caselle arrivano al bordo; 0 (—) continuano dall'altra parte, 0 finiscono su suolo che si cammina, 0 contro qualcosa di solido
+marciapiedi sul bordo fra due luoghi: 531 caselle arrivano al bordo; 334 (62.9 %) continuano dall'altra parte, 170 finiscono su suolo che si cammina, 27 contro qualcosa di solido
+binari sul bordo fra due luoghi: 0 caselle arrivano al bordo; 0 (—) continuano dall'altra parte, 0 finiscono su suolo che si cammina, 0 contro qualcosa di solido
+varchi fra due luoghi (fuori dai blocchi): 422; strada (per il nome) da tutte e due le parti 0 (0.0 %), da una sola 0, da nessuna 422; la via del layout o una strada da tutte e due 48 (11.4 %); varchi sull'acqua che si nuota 139, sul vuoto 0, non camminabili da una parte 0
+lo scarto fra i due varchi che si guardano in un luogo: in media 4.7 caselle (su 18), 17.1 % entro una casella, 45.1 % da 5 in su
+traversate da varco a varco (ovest-est, nord-sud) fatte solo di caselle della via del layout o di strada: 2 su 468 (0.4 %)
+pendenza lungo le vie del layout e le strade: 7110 coppie di caselle accanto; in piano 80.5 %, con un dislivello 19.5 % (1 livello = 25 % di pendenza: 1341; 2 livelli = 50 %: 44), oltre il gradino 0
+pendenza lungo i binari: 78 coppie di caselle accanto; in piano 87.2 %, con un dislivello 12.8 % (1 livello = 25 % di pendenza: 10; 2 livelli = 50 %: 0), oltre il gradino 0
+cose solide del mondo fuori dalle strutture: 398 (dentro una struttura 14); sulla carreggiata 4 (Botte di rosso del Borgo ×2, Pupazzo di neve con la sciarpa a righe ×1, Forno a legna della bottega ×1); sul marciapiede 39 (Pupazzo di neve con la sciarpa a righe ×7, Barca dei lavandai capovolta, tirata in secco sulla neve ×5, Fontana dei platani ×5, Juke-box del bar ×4, Edicola di lamiera verde ×3, Cabina telefonica a gettoni e schede ×3, Stendibiancheria di ferro ×3, Bancarella a strisce del mercato ×3, Armadio di noce a foglie di platano ×2, Panchina sepolta nella neve ×2, Botte di rosso del Borgo ×2); sui binari 0
+lotti: 11, con una porta entro due caselle da una via, da una strada o da un marciapiede 11 (100.0 %); porte 11, di cui sulla strada 11
+la fascia di 2 caselle lungo i bordi (luoghi fuori dai blocchi): camminata 60.6 %, acqua 30.9 %, terreno solido 8.5 %, muri e interni 0.0 %; luoghi con un edificio nella fascia 2 su 234 (0.9 %)
+la fascia di 3 caselle lungo i bordi (luoghi fuori dai blocchi): camminata 61.3 %, acqua 30.8 %, terreno solido 7.9 %, muri e interni 0.0 %; luoghi con un edificio nella fascia 3 su 234 (1.3 %)
+## B. Le reti del sottosuolo
+il modulo dei complessi: neapolis (6 masse; il suo sottosuolo scava: fogne sì, metropolitana sì); complessi del mondo: 6 (5 su un lotto, 1 su un blocco)
+fogne (una linea ogni 2 luoghi): 6 file e 12 colonne sui luoghi dell'universo, 184 luoghi attraversati; complessi che ne ricevono un pezzo 6 su 6; luoghi dove la linea può essere scavata (sotto un complesso) 8 su 184 (4.3 %)
+metropolitana (una linea ogni 4 luoghi): 3 file e 6 colonne sui luoghi dell'universo, 109 luoghi attraversati; complessi che ne ricevono un pezzo 1 su 6; luoghi dove la linea può essere scavata (sotto un complesso) 3 su 109 (2.8 %)
+coppie di complessi accanto: 2; passanti sotto l'anello che i loro pezzi ammettono: 2 (3,-1→4,-1 sewer; -2,0→-2,1 sewer); dal lotto di ogni complesso a quello più vicino: 80, 4, 4, 4, 4, 10 caselle di terra non scavata
+## C. Rotaie, stazioni, veicoli
+moduli che sono veicoli: 1 (land 1); veicoli nel mondo salvato: 2 (obj.slittino-di-legno-con-le)
+cose il cui nome dice un mezzo su rotaia: 0
+strutture dei piani che sono stazioni, fermate o rimesse di ciò che va su rotaia: 0, con dei binari nel loro luogo 0
+## D. I vicoli e i props dei complessi
+  complex-neapolis-lot.centro~usam- a (-27, 9), seme 93419129, 5598 ms: vani aperti a terra 25, a piedi 25, solo saltando 0, mai 0; collaudo: 79 vani, solo il grafo 0, stanze a terra fuori 0, vani aperti chiusi 0; props vestiti 10, vuoti 6, del set 0; sottosuolo E 85 C 7 Q 3 q 3, cuciture 0, rinunce sewer
+  complex-neapolis-lot.centro~usfm- a (-27, 27), seme 2123782381, 4033 ms: vani aperti a terra 27, a piedi 26, solo saltando 0, mai 1; collaudo: 62 vani, solo il grafo 0, stanze a terra fuori 0, vani aperti chiusi 1; props vestiti 11, vuoti 5, del set 0; sottosuolo E 74 W 18 M 1 Q 1 q 1 C 1 s 1 Z 1, cuciture 4
+      6,5 cortile-well
+      collaudo: vano aperto chiuso per una persona del mondo 6,5,0 cortile-well
+  complex-neapolis-lot.centro~usam- a (9, -63), seme 232490676, 3884 ms: vani aperti a terra 23, a piedi 22, solo saltando 0, mai 1; collaudo: 50 vani, solo il grafo 0, stanze a terra fuori 0, vani aperti chiusi 4; props vestiti 13, vuoti 3, del set 0; sottosuolo E 77 W 12 Q 1 q 1 C 4 M 1 s 1 Z 1, cuciture 2
+      5,6 cortile
+      collaudo: vano aperto chiuso per una persona del mondo 1,3,0 portico-archi
+      collaudo: vano aperto chiuso per una persona del mondo 2,3,0 portico-archi
+      collaudo: vano aperto chiuso per una persona del mondo 3,3,0 strada
+      collaudo: vano aperto chiuso per una persona del mondo 5,6,0 cortile
+  complex-neapolis-block~usfm0@13r a (0, 54), seme 1128690292, 18377 ms: vani aperti a terra 101, a piedi 99, solo saltando 0, mai 2; collaudo: 247 vani, solo il grafo 0, stanze a terra fuori 0, vani aperti chiusi 6; props vestiti 57, vuoti 28, del set 0; sottosuolo E 385 G 12 I 3 X 1 p 1 P 3 W 25 C 6 q 3 Q 3 Z 1 M 4 s 1 K 1 k 1, cuciture 6, rinunce metro-crossing
+      0,5 strada
+      8,14 strada
+      collaudo: vano aperto chiuso per una persona del mondo 3,3,0 strada
+      collaudo: vano aperto chiuso per una persona del mondo 4,3,0 strada
+      collaudo: vano aperto chiuso per una persona del mondo 10,3,0 strada
+      collaudo: vano aperto chiuso per una persona del mondo 10,4,0 strada
+      collaudo: vano aperto chiuso per una persona del mondo 0,5,0 strada
+      collaudo: vano aperto chiuso per una persona del mondo 8,14,0 strada
+  complex-neapolis-lot.borgo-popolare~us5m- a (63, -9), seme 507867631, 4901 ms: vani aperti a terra 25, a piedi 24, solo saltando 0, mai 1; collaudo: 84 vani, solo il grafo 0, stanze a terra fuori 0, vani aperti chiusi 1; props vestiti 8, vuoti 10, del set 0; sottosuolo E 73 W 12 M 1 Q 2 q 2 C 6 s 1 Z 1, cuciture 2
+      6,5 cortile-laundry
+      collaudo: vano aperto chiuso per una persona del mondo 6,5,0 cortile-laundry
+  complex-neapolis-palazzo-e-casette-nel-verde.borgo-popolare~usfm-f8 a (81, -9), seme 818957092, 3096 ms: vani aperti a terra 39, a piedi 39, solo saltando 0, mai 0; collaudo: 33 vani, solo il grafo 0, stanze a terra fuori 0, vani aperti chiusi 0; props vestiti 13, vuoti 6, del set 0; sottosuolo E 95 Q 1 q 1 C 1, cuciture 0, rinunce sewer sewer-seam
+in tutto: 6 complessi, 240 vani aperti a terra: a piedi 235 (97.9 %), solo saltando 0 (0.0 %), mai 5 (2.1 %)
+per tipo: street 105 (a piedi 103, saltando 0, mai 2); lane 0 (a piedi 0, saltando 0, mai 0); yard 98 (a piedi 95, saltando 0, mai 3); garden 13 (a piedi 13, saltando 0, mai 0); portico 24 (a piedi 24, saltando 0, mai 0)
+props: vestiti con un modello 112, posti lasciati vuoti 58, rimasti del set 0; in un vano di strada o di vicolo 19, di cui al centro del vano (nessun lato con una casella libera) 0, col mezzo a meno di un quarto del vano dal centro 0
+collaudo: vani aperti chiusi per una persona del mondo 12; sottosuolo tenuto in 6 complessi, perso in 0

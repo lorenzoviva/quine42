@@ -14827,7 +14827,7 @@ export class Kernel {
     const info = f.result?.complex;
     if (!info || this.mirror || !this.forms.complexOf(f.model) || f.model.indexOf(PIECE_MARK) < 0) return;
     const what = `«${this.forms.complexOf(f.model)!.massing.concept}» (${info.massing})`;
-    const words: Record<string, string> = { sewer: 'la fogna', metro: 'la metropolitana', 'metro-crossing': "l'incrocio di due linee della metropolitana" };
+    const words: Record<string, string> = { sewer: 'la fogna', metro: 'la metropolitana', 'metro-crossing': "l'incrocio di due linee della metropolitana", 'sewer-seam': 'la fogna dal blocco accanto', 'metro-seam': 'la metropolitana dal blocco accanto' };
     for (const r of info.renounced ?? [])
       this.noteShortfall({ request: `${words[r] ?? r} sotto il complesso ${what}`, agent: 'sculptor', task: UNDER_NET_TASK, outcome: 'fault', reason: r === 'metro-crossing' ? 'il programma del sottosuolo fa una linea sola per blocco' : `al seme ${info.seed}: nessuna scala del blocco né cucitura raggiunge la rete` });
     if (info.underProblem) this.noteShortfall({ request: `il sottosuolo del complesso ${what}`, agent: 'sculptor', task: UNDER_NET_TASK, outcome: 'fault', reason: `al seme ${info.seed}: ${info.underProblem}` });

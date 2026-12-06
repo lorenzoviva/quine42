@@ -98,7 +98,9 @@ describe('gli edifici dei complessi in cui si entra hanno i mobili della loro fu
     const look = (s: string) => JSON.stringify([r.palette[s]?.color, r.palette[s]?.glow ?? null, r.palette[s]?.alpha ?? null]);
     const own = r.grid.alphabet.filter((s) => s >= '' && s < '').map(look);
     const woven = new Set(r.grid.alphabet.filter((s) => s < '' || s >= '').map(look));
-    expect(own.length).toBeGreaterThan(0);
+    // Its own letters while the block has some left: with its underground (T697, the colours counted before the passes) a block of the seed
+    // fills the 255 with its props and facades, and then the furniture takes the nearest colours the complex has.
+    expect(own.length > 0 || r.grid.alphabet.length === 256).toBe(true);
     expect(new Set(own).size).toBe(own.length);
     expect(own.filter((l) => woven.has(l))).toEqual([]);
   }, 300_000);

@@ -1,0 +1,49 @@
+
+# orichalcum (seme 1337, kernel 0.13.39, rilievo collinare, continent): 111 luoghi caricati su 111 piani
+## A. Le vie in superficie
+la via del layout: "p" strada battuta (una strada per il suo nome); il suolo di base "g" prato
+la strada larga: 2 caselle, marciapiede nessuno
+terreni che sono strade per il nome: "p" strada battuta; marciapiedi: nessuno
+linee (align: line): "e" binari (rails), "c" cancellata di ferro (railing, solido); terreni che si scavano (cut): nessuno
+la via del layout "p": 4781 caselle in 100 luoghi su 111; 279 tratti, 254 (91.0 %) dentro un luogo solo; i più lunghi: 888 caselle in 19 luoghi; 480 caselle in 10 luoghi; 442 caselle in 10 luoghi
+strade: 4781 caselle in 100 luoghi su 111; 279 tratti, 254 (91.0 %) dentro un luogo solo; i più lunghi: 888 caselle in 19 luoghi; 480 caselle in 10 luoghi; 442 caselle in 10 luoghi
+linea "e" binari (rails): 0 caselle in 0 luoghi su 111; 0 tratti, 0 (—) dentro un luogo solo; i più lunghi: —
+linea "c" cancellata di ferro (railing): 0 caselle in 0 luoghi su 111; 0 tratti, 0 (—) dentro un luogo solo; i più lunghi: —
+la via del layout "p" sul bordo fra due luoghi: 304 caselle arrivano al bordo; 210 (69.1 %) continuano dall'altra parte, 80 finiscono su suolo che si cammina, 14 contro qualcosa di solido
+strade sul bordo fra due luoghi: 304 caselle arrivano al bordo; 210 (69.1 %) continuano dall'altra parte, 80 finiscono su suolo che si cammina, 14 contro qualcosa di solido
+binari sul bordo fra due luoghi: 0 caselle arrivano al bordo; 0 (—) continuano dall'altra parte, 0 finiscono su suolo che si cammina, 0 contro qualcosa di solido
+varchi fra due luoghi (fuori dai blocchi): 173; strada (per il nome) da tutte e due le parti 22 (12.7 %), da una sola 15, da nessuna 136; la via del layout o una strada da tutte e due 22 (12.7 %); varchi sull'acqua che si nuota 26, sul vuoto 0, non camminabili da una parte 0
+lo scarto fra i due varchi che si guardano in un luogo: in media 4.5 caselle (su 18), 18.3 % entro una casella, 43.1 % da 5 in su
+traversate da varco a varco (ovest-est, nord-sud) fatte solo di caselle della via del layout o di strada: 1 su 202 (0.5 %)
+pendenza lungo le vie del layout e le strade: 6645 coppie di caselle accanto; in piano 87.1 %, con un dislivello 12.9 % (1 livello = 25 % di pendenza: 826; 2 livelli = 50 %: 31), oltre il gradino 0
+pendenza lungo i binari: 0 coppie di caselle accanto; in piano —, con un dislivello — (1 livello = 25 % di pendenza: 0; 2 livelli = 50 %: 0), oltre il gradino 0
+cose solide del mondo fuori dalle strutture: 110 (dentro una struttura 57); sulla carreggiata 18 (Cassetta della posta di ghisa ×4, Mastello di legno cerchiato di ferro ×4, Stufa di ghisa panciuta ×3, Letto a castello delle filatrici ×3, Banco da orologiaio ×2, Cassapanca da fuochista ×1, Pompa di ghisa con abbeveratoio ×1); sul marciapiede 0 (—); sui binari 0
+lotti: 73, con una porta entro due caselle da una via, da una strada o da un marciapiede 73 (100.0 %); porte 82, di cui sulla strada 82
+la fascia di 2 caselle lungo i bordi (luoghi fuori dai blocchi): camminata 73.6 %, acqua 15.7 %, terreno solido 10.6 %, muri e interni 0.0 %; luoghi con un edificio nella fascia 0 su 101 (0.0 %)
+la fascia di 3 caselle lungo i bordi (luoghi fuori dai blocchi): camminata 74.1 %, acqua 15.0 %, terreno solido 10.6 %, muri e interni 0.3 %; luoghi con un edificio nella fascia 5 su 101 (5.0 %)
+## B. Le reti del sottosuolo
+il modulo dei complessi: steampunk (4 masse; il suo sottosuolo scava: fogne sì, metropolitana sì); complessi del mondo: 4 (2 su un lotto, 2 su un blocco)
+fogne (una linea ogni 2 luoghi): 6 file e 5 colonne sui luoghi dell'universo, 83 luoghi attraversati; complessi che ne ricevono un pezzo 3 su 4; luoghi dove la linea può essere scavata (sotto un complesso) 7 su 83 (8.4 %)
+metropolitana (una linea ogni 4 luoghi): 3 file e 2 colonne sui luoghi dell'universo, 45 luoghi attraversati; complessi che ne ricevono un pezzo 1 su 4; luoghi dove la linea può essere scavata (sotto un complesso) 2 su 45 (4.4 %)
+coppie di complessi accanto: 0; passanti sotto l'anello che i loro pezzi ammettono: 0; dal lotto di ogni complesso a quello più vicino: 5, 5, 26, 102 caselle di terra non scavata
+## C. Rotaie, stazioni, veicoli
+moduli che sono veicoli: 0 (—); veicoli nel mondo salvato: 0 (—)
+cose il cui nome dice un mezzo su rotaia: 1: Pompa di ghisa con abbeveratoio → non un mezzo
+strutture dei piani che sono stazioni, fermate o rimesse di ciò che va su rotaia: 1, con dei binari nel loro luogo 0: 0,0 «la stazione di Ferrolva, con la pensilina di ferro e la sala d'aspetto» (0 caselle di binari nel suo luogo)
+## D. I vicoli e i props dei complessi
+  complex-steampunk-block~usfm1@13 a (0, -36), seme 1440845684, 11008 ms: vani aperti a terra 162, a piedi 160, solo saltando 0, mai 2; collaudo: 178 vani, solo il grafo 0, stanze a terra fuori 0, vani aperti chiusi 2; props vestiti 1, vuoti 66, del set 0; sottosuolo E 397 G 12 X 1 p 1 I 3 P 3 W 25 M 4 s 1 Z 1 K 1 k 1, cuciture 6
+      0,9 strada-lamp
+      14,9 strada
+      collaudo: vano aperto chiuso per una persona del mondo 0,9,0 strada-lamp
+      collaudo: vano aperto chiuso per una persona del mondo 14,9,0 strada
+  complex-steampunk-block.viali~usfm- a (-108, 18), seme 2059399546, 10145 ms: vani aperti a terra 165, a piedi 164, solo saltando 0, mai 1; collaudo: 201 vani, solo il grafo 0, stanze a terra fuori 0, vani aperti chiusi 1; props vestiti 2, vuoti 86, del set 0; sottosuolo E 419 W 25 M 4 Z 1 s 1, cuciture 4
+      5,14 strada-lamp
+      collaudo: vano aperto chiuso per una persona del mondo 5,14,0 strada-lamp
+  complex-steampunk-lot~us0m- a (27, -27), seme 2064383155, 1786 ms: vani aperti a terra 35, a piedi 35, solo saltando 0, mai 0; collaudo: 34 vani, solo il grafo 0, stanze a terra fuori 0, vani aperti chiusi 0; props vestiti 0, vuoti 17, del set 0; sottosuolo nessuno
+  complex-steampunk-lot.viali~us5m- a (63, -9), seme 507867631, 2812 ms: vani aperti a terra 32, a piedi 31, solo saltando 0, mai 1; collaudo: 52 vani, solo il grafo 0, stanze a terra fuori 0, vani aperti chiusi 1; props vestiti 0, vuoti 13, del set 0; sottosuolo E 83 W 12 M 1 s 1 Z 1, cuciture 2
+      0,5 strada-lamp
+      collaudo: vano aperto chiuso per una persona del mondo 0,5,0 strada-lamp
+in tutto: 4 complessi, 394 vani aperti a terra: a piedi 390 (99.0 %), solo saltando 0 (0.0 %), mai 4 (1.0 %)
+per tipo: street 277 (a piedi 273, saltando 0, mai 4); lane 0 (a piedi 0, saltando 0, mai 0); yard 117 (a piedi 117, saltando 0, mai 0); garden 0 (a piedi 0, saltando 0, mai 0); portico 0 (a piedi 0, saltando 0, mai 0)
+props: vestiti con un modello 3, posti lasciati vuoti 182, rimasti del set 0; in un vano di strada o di vicolo 0, di cui al centro del vano (nessun lato con una casella libera) 0, col mezzo a meno di un quarto del vano dal centro 0
+collaudo: vani aperti chiusi per una persona del mondo 4; sottosuolo tenuto in 3 complessi, perso in 0

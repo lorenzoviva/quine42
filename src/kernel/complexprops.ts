@@ -15,7 +15,7 @@
 // Pure: a function of (set, wave, pieces, seed): the same voxels on every machine.
 
 import { hash32 } from './rng';
-import { BAY, BODY_H, STOREY, bottomFace, BrickVoxels, faceText, propBox, sideFace, transform, type Brick, type BrickProp, type BrickSet, type BrickSpec, type Face, type Fabric, type Pattern } from './bricks';
+import { BAY, BODY_H, BRICK_VPT, STOREY, bottomFace, BrickVoxels, faceText, propBox, sideFace, transform, type Brick, type BrickProp, type BrickSet, type BrickSpec, type Face, type Fabric, type Pattern } from './bricks';
 import { walkBrick } from './brickproof';
 import type { FurniturePiece } from './furnish';
 import type { PropRecord } from './brickfabric';
@@ -289,16 +289,106 @@ function scaled(piece: FurniturePiece, s: number, index: ReadonlyMap<number, num
  * Where a scaled piece goes in a bay (its offset), or undefined: its whole footprint inside the band of the sides, what it holds at a man's
  * height on the free floor (`propFloor`), the nearest to where the set's prop stood.
  */
-function placeOf(p: Scaled, floor: Uint8Array, centre: [number, number]): [number, number] | undefined {
+function placeOf(p: Scaled, floor: Uint8Array, centre: [number, number], keeps?: (ox: number, oy: number) => boolean): [number, number] | undefined {
   const lo = PROP_BAND, hi = BAY - 1 - PROP_BAND;
-  let best: [number, number] | undefined, bestDist = Infinity;
+  const all: Array<{ at: [number, number]; dist: number }> = [];
   for (let oy = lo - p.box[1]; oy + p.box[3] <= hi; oy++)
     for (let ox = lo - p.box[0]; ox + p.box[2] <= hi; ox++) {
-      const dist = (ox + p.lowCentre[0] - centre[0]) ** 2 + (oy + p.lowCentre[1] - centre[1]) ** 2;
-      if (dist >= bestDist) continue;
-      if (p.low.every(([x, y]) => floor[x + ox + (y + oy) * BAY])) (best = [ox, oy]), (bestDist = dist);
+      if (!p.low.every(([x, y]) => floor[x + ox + (y + oy) * BAY])) continue;
+      all.push({ at: [ox, oy], dist: (ox + p.lowCentre[0] - centre[0]) ** 2 + (oy + p.lowCentre[1] - centre[1]) ** 2 });
     }
-  return best;
+  // The nearest first; in a bay of passage the nearest that leaves the way (`keeps`): against a side, never in the middle.
+  all.sort((a, b) => a.dist - b.dist || a.at[1] - b.at[1] || a.at[0] - b.at[0]);
+  return all.find((c) => !keeps || keeps(c.at[0], c.at[1]))?.at;
+}
+
+/**
+ * The way a model leaves in a bay of passage (T697, V1 of docs/design/reti-su-piu-blocchi.md): one tile (`BRICK_VPT`), or the way the bay
+ * had without it where that was narrower. In `aurora` every cart stood in the middle of its lane and left 0,56-0,63 tiles a side: a body of
+ * 0,44 passed by a hair, a person of the world (0,70) not at all.
+ */
+export const PROP_WAY = BRICK_VPT;
+
+/** The places a bay is a way through (a street, a lane): there a model leaves `PROP_WAY` between its passages. */
+export const PASSAGE_PLACES: ReadonlySet<PropPlace> = new Set(['street', 'lane']);
+
+/** What a kerb is (voxels): the obstacles of a way stand higher than it over the prop's floor. */
+const KERB = 3;
+
+/** A passage of a bay as the way reads it (t = 0): its side and its run along that side. */
+interface WayMouth {
+  d: number;
+  u0: number;
+  u1: number;
+}
+
+const wayMouths = (faces: readonly Face[]): WayMouth[] => faces.flatMap((f, d) => (f.k === 'P' || f.k === 'D' ? [{ d, u0: f.u0, u1: f.u1 }] : []));
+
+/**
+ * Whether a square body of side `w` voxels goes in a bay (32 × 32 columns, `blocked` 1 where something stands at a man's height) from the
+ * passage `a` to the passage `b`: at a passage the body stands against its side, within its run.
+ */
+function wayGoes(blocked: Uint8Array, a: WayMouth, b: WayMouth, w: number): boolean {
+  const N = BAY - w + 1;
+  if (N <= 0) return false;
+  // The sums of the blocked columns, so a body's square is read at once.
+  const S = new Int32Array((BAY + 1) * (BAY + 1));
+  for (let y = 0; y < BAY; y++) for (let x = 0; x < BAY; x++) S[x + 1 + (y + 1) * (BAY + 1)] = blocked[x + y * BAY] + S[x + (y + 1) * (BAY + 1)] + S[x + 1 + y * (BAY + 1)] - S[x + y * (BAY + 1)];
+  const free = (x: number, y: number) => S[x + w + (y + w) * (BAY + 1)] - S[x + (y + w) * (BAY + 1)] - S[x + w + y * (BAY + 1)] + S[x + y * (BAY + 1)] === 0;
+  const at = (m: WayMouth, x: number, y: number) => {
+    const [side, u] = m.d === 0 ? [x === N - 1, y] : m.d === 2 ? [x === 0, y] : m.d === 1 ? [y === N - 1, x] : [y === 0, x];
+    return side && u >= m.u0 && u + w - 1 <= m.u1;
+  };
+  const seen = new Uint8Array(N * N);
+  const queue: number[] = [];
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (at(a, x, y) && free(x, y)) (seen[x + y * N] = 1), queue.push(x + y * N);
+  for (let h = 0; h < queue.length; h++) {
+    const i = queue[h], x = i % N, y = Math.floor(i / N);
+    if (at(b, x, y)) return true;
+    for (const [nx, ny] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]] as const) {
+      if (nx < 0 || ny < 0 || nx >= N || ny >= N || seen[nx + ny * N] || !free(nx, ny)) continue;
+      seen[nx + ny * N] = 1;
+      queue.push(nx + ny * N);
+    }
+  }
+  return false;
+}
+
+/** The widest square body (up to `PROP_WAY`) that goes from passage `a` to `b` (0 none). */
+function wayWidth(blocked: Uint8Array, a: WayMouth, b: WayMouth): number {
+  for (let w = PROP_WAY; w > 0; w--) if (wayGoes(blocked, a, b, w)) return w;
+  return 0;
+}
+
+/**
+ * The ways of a bay of passage before a model stands in it (T697): every pair of its passages one of which is as wide as `PROP_WAY` (a street's
+ * or a lane's run, not only a door), with the body that went from one to the other then; what a model must leave.
+ */
+interface Way {
+  a: WayMouth;
+  b: WayMouth;
+  w: number;
+}
+
+function waysOf(blocked: Uint8Array, faces: readonly Face[]): Way[] {
+  const mouths = wayMouths(faces);
+  const out: Way[] = [];
+  for (let i = 0; i < mouths.length; i++)
+    for (let j = i + 1; j < mouths.length; j++) {
+      const a = mouths[i], b = mouths[j];
+      if (a.u1 - a.u0 + 1 < PROP_WAY && b.u1 - b.u0 + 1 < PROP_WAY) continue;
+      const w = wayWidth(blocked, a, b);
+      if (w > 0) out.push({ a, b, w });
+    }
+  return out;
+}
+
+/** The columns of a bay (t = 0) where something stands at a man's height over the floor `z0`, higher than a kerb. */
+function blockedColumns(cells: Uint8Array, z0: number): Uint8Array {
+  const out = new Uint8Array(BAY * BAY);
+  for (let z = z0 + KERB; z < Math.min(STOREY, z0 + MAN_HEIGHT); z++)
+    for (let i = 0; i < BAY * BAY; i++) if (cells[i + z * BAY * BAY]) out[i] = 1;
+  return out;
 }
 
 /** What stands at a man's height over a floor (voxels): the body (`BODY_H`) and a step. */
@@ -343,9 +433,17 @@ function fitNow(set: BrickSet, b: Brick, letters: string, piece: PropPiece, stor
   const list = [...colours.values()];
   const index = new Map([...colours.entries()].map(([c, col]) => [c, list.indexOf(col)]));
   const centre: [number, number] = [(box[0] + box[3]) / 2, (box[1] + box[4]) / 2];
+  // A bay of passage (T697): the ways it had without the prop, which the model leaves as wide (`PROP_WAY` at most).
+  const before = PASSAGE_PLACES.has(propPlace(b)!) ? blockedColumns(base, z0) : undefined;
+  const ways = before ? waysOf(before, faces0) : [];
   for (const k of PROP_SCALES) {
     const sp = scaled(piece, s0 * k, index, MAN_HEIGHT);
-    const off = sp ? placeOf(sp, floor, centre) : undefined;
+    const keeps = sp && ways.length ? (ox: number, oy: number) => {
+      const blocked = new Uint8Array(before!);
+      for (const [x, y] of sp.low) blocked[x + ox + (y + oy) * BAY] = 1;
+      return ways.every((w) => wayGoes(blocked, w.a, w.b, w.w));
+    } : undefined;
+    const off = sp ? placeOf(sp, floor, centre, keeps) : undefined;
     if (!sp || !off) continue;
     const cells = new Uint8Array(base);
     const paint = new Uint8Array(base.length);
