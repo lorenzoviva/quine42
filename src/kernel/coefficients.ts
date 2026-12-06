@@ -134,6 +134,8 @@ export const CENSUS: Array<{ compito: string; agente: string; modo: 'diretta' | 
   // T669 (ADR-0354): only in the round of the library over a universe of before (`npm run genera --rigenera libreria`), never in a world that plays.
   { compito: 'library.review', agente: 'cartographer', modo: 'diretta', coefficiente: 'chunks', tetto: 'newContentsPerHour', nota: 'solo nel giro della libreria: il ruolo, il nome comune e se è unica di ogni struttura di prima che non dice il suo ruolo' },
   { compito: 'library.repertoire', agente: 'narrator', modo: 'diretta', coefficiente: 'chunks', tetto: 'newContentsPerHour', nota: 'solo nel giro della libreria: il repertorio degli individui nati prima che lo avessero' },
+  // ADR-0360: only in `--rigenera oggetti`, renaming terrestrial items of a non-Earth universe's library into its lexicon.
+  { compito: 'library.renameItems', agente: 'narrator', modo: 'diretta', coefficiente: 'packs', nota: 'solo nella rinomina degli oggetti (`--rigenera oggetti`): porta i nomi terrestri della libreria di un mondo non terrestre nel lessico del mondo' },
   { compito: 'cartographer.environment', agente: 'cartographer', modo: 'diretta', coefficiente: 'studio', nota: 'su richiesta nella corona' },
   // T422: only in the regeneration of the models (`npm run genera --rigenera modelli`, ADR-0216), never in a world that plays.
   { compito: 'environment.recut', agente: 'cartographer', modo: 'diretta', coefficiente: 'models', nota: 'solo nella rigenerazione dei modelli: un ambiente di prima i cui edifici non tengono le strutture a 16 e il kernel non sa allargare' },
@@ -199,6 +201,8 @@ export const CENSUS: Array<{ compito: string; agente: string; modo: 'diretta' | 
   { compito: 'text.fourthwall', agente: 'arbiter', modo: 'indiretta', coefficiente: 'sessions', via: 'decide', nota: 'ciò che il Concilio scrive per il mondo rompe la quarta parete? Quattro sì o no dopo il filtro di parole' },
   // T350: the guard on what the wanderer writes (D45.5). Their free text: to Jev only through OpenRouter with zero retention, else the rule (D55.2).
   { compito: 'text.guard', agente: 'arbiter', modo: 'diretta', coefficiente: 'words', via: 'decide', freeText: true, nota: 'ciò che scrive il viandante detta ordini, è senza senso o fuori dal mondo? Mai isolato: va al Narratore, che resta nel mondo' },
+  // ADR-0360: terrestrial item names in a non-Earth world, after the validator's local rule; only world data, never wanderer text.
+  { compito: 'items.earthNames', agente: 'arbiter', modo: 'indiretta', coefficiente: 'packs', via: 'decide', nota: 'in un mondo che non è la Terra, il nome di un oggetto è un nome comune terrestre fuori posto? Un sì o no per oggetto, dopo la regola locale' },
 ];
 
 /**
@@ -455,6 +459,8 @@ export const CALL_TOKENS: Record<string, CallTokens> = {
   'library.people': { prompt: 11250, prefix: 8600, output: 4300, measured: true },
   'library.interiors': { prompt: 2850, prefix: 1650, output: 1220, measured: true },
   'library.structure': { prompt: 6600, prefix: 3700, output: 400 },
+  /** ADR-0360: batch rename of terrestrial items in a non-Earth universe (same Narrator prefix as content.define). */
+  'library.renameItems': { prompt: 8800, prefix: 8100, output: 1400 },
 };
 /**
  * The share of the stable prefix Google's implicit cache serves, model by model (T496, D68.2a), measured on the usage log of the first run of the

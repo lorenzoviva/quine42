@@ -73,6 +73,25 @@ const STOCK: Array<[string, string, string, number, number, string[], Record<str
   ['Ricotta', 'food', 'ricotta fresca in un canestro', 0.5, 3, ['cucina', 'contadino'], { hunger: 20 }],
   ['Erba medica', 'medicine', 'un mazzetto di erbe che curano', 0.05, 10, ['erbe'], { health: 15 }],
 ];
+/** Offline lexicon and stock items for non-Earth worlds (ADR-0360): vivid world names, never explained like a glossary. */
+const NON_EARTH_LEXICON: ReadonlyArray<{ word: string; kind: 'food' | 'plant' | 'animal' | 'material'; note: string }> = [
+  { word: 'bacche lunn', kind: 'plant', note: 'piccole bacche azzurrine e aspre coltivate nelle serre idroponiche' },
+  { word: 'sworkak', kind: 'animal', note: 'pesce pallido dalle scaglie sottili pescato nei mari freddi di Brina' },
+  { word: 'foglie vesh', kind: 'plant', note: 'foglie grigio-verdi dall’odore pungente usate per infusi e impacchi' },
+  { word: 'fibra krel', kind: 'material', note: 'filamento tenace intrecciato da radici di serra per cime e fasce' },
+  { word: 'grano voss', kind: 'plant', note: 'spiga corta e chiara che cresce sotto le lampade delle stazioni' },
+  { word: 'miele di tora', kind: 'food', note: 'nettare denso e ambrato raccolto dai bachi di serra tora' },
+];
+const NON_EARTH_STOCK: ReadonlyArray<Record<string, unknown>> = [
+  { name: 'Cesta di bacche lunn', category: 'food', description: 'una cesta leggera colma di bacche lunn appena colte in serra', weight: 0.4, stack: 6, tags: ['cucina', 'serra', 'frutta'], effects: { hunger: 18, thirst: 8 }, equippable: false, look: 'una cesta metallica traforata piena di bacche azzurrine', shape: 'fruit', use: 'consume' },
+  { name: 'Sworkak (pesce di Brina)', category: 'food', description: 'trancio essiccato di sworkak salato per i turni di bordo', weight: 0.5, stack: 6, tags: ['cucina', 'stazione', 'viaggio'], effects: { hunger: 26, thirst: -4 }, equippable: false, look: 'un pesce pallido e lungo, seccato al freddo', shape: 'bread', use: 'consume' },
+  { name: 'Fiasca di infuso vesh', category: 'drink', description: 'fiasca termica con infuso caldo di foglie vesh', weight: 0.6, stack: 4, tags: ['cucina', 'stazione', 'erbe'], effects: { thirst: 28, energy: 10 }, equippable: false, look: 'una fiasca d’acciaio dal tappo scuro', shape: 'bottle', use: 'consume' },
+  { name: 'Impacco di foglie vesh', category: 'medicine', description: 'fascia sterile imbevuta d’estratto di foglie vesh', weight: 0.15, stack: 8, tags: ['cura', 'erbe', 'stazione'], effects: { health: 22 }, equippable: false, look: 'un panno chiaro macchiato di verde-grigio', shape: 'sack', use: 'consume' },
+  { name: 'Cima di fibra krel', category: 'material', description: 'matassa robusta di fibra krel, utile per ancorarsi e salire sulle pareti', weight: 0.7, stack: 5, tags: ['bottega', 'stazione', 'viaggio'], equippable: true, bonus: { climb: 12 }, look: 'una matassa argentea e tesa di fibra intrecciata', shape: 'rope', use: 'wear' },
+  { name: 'Galletta di grano voss', category: 'food', description: 'gallette croccanti di grano voss pressato per le lunghe traversate', weight: 0.25, stack: 10, tags: ['cucina', 'viaggio'], effects: { hunger: 20 }, equippable: false, look: 'dischi sottili e pallidi legati in un pacchetto', shape: 'bread', use: 'consume' },
+  { name: 'Vasetto di miele di tora', category: 'food', description: 'miele di tora ambrato, sigillato sotto vuoto', weight: 0.35, stack: 5, tags: ['cucina', 'serra'], effects: { hunger: 16, energy: 12 }, equippable: false, look: 'un vasetto trasparente pieno di nettare dorato', shape: 'bottle', use: 'consume' },
+  { name: 'Torcia a diodi', category: 'light', description: 'lampada da scafo a luce fredda', weight: 0.5, stack: 1, tags: ['luce', 'stazione', 'metallo'], equippable: true, look: 'una torcia cilindrica scura con lente azzurra', shape: 'tool', use: 'light' },
+];
 const delay = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const words = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').match(/[a-z]+/g) ?? [];
 
@@ -592,8 +611,15 @@ export class MockAiModels implements AiModels, DecisionModels {
             ...(d.geography === 'void' ? VOID_CAST : []),
           ],
         };
-      case 'content.items':
-        return { items: this.items(d.count ?? 6, d.existing ?? [], d.hints ?? [], d.breath === true) };
+      case 'content.items': {
+        const nonEarth = d.nonEarth === true;
+        const items = this.items(d.count ?? 6, d.existing ?? [], d.hints ?? [], d.breath === true, nonEarth);
+        if (!nonEarth) return { items };
+        const known = new Set((Array.isArray(d.lexiconWords) ? d.lexiconWords : []).map((w: unknown) => String(w).toLowerCase()));
+        return { items, lexicon: NON_EARTH_LEXICON.filter((w) => !known.has(w.word.toLowerCase())) };
+      }
+      case 'library.renameItems':
+        return this.renameItems(Array.isArray(d.items) ? d.items : [], Array.isArray(d.lexiconWords) ? d.lexiconWords : []);
       case 'content.define':
         return { items: (d.names ?? []).map((n: string) => this.item(n)) };
       case 'content.physics':
@@ -1052,7 +1078,7 @@ export class MockAiModels implements AiModels, DecisionModels {
     return { name: name.trim().replace(/^./, (c) => c.toUpperCase()), description: `${name}, come lo si trova nel regno`, category: food ? 'food' : 'misc', weight: 0.5, stack: food ? 5 : 1, tags: [food ? 'cucina' : 'casa'], effects: food ? { hunger: 15 } : undefined, equippable: false, look: name, shape: food ? 'bread' : 'sack', use: food ? 'consume' : 'decoration' };
   }
 
-  private items(count: number, existing: string[], hints: string[], breath = false): unknown[] {
+  private items(count: number, existing: string[], hints: string[], breath = false, nonEarth = false): unknown[] {
     const out: unknown[] = hints.slice(0, 2).map((h) => this.item(h));
     if (breath) {
       if (!existing.includes("Bombola d'ossigeno") && out.length < count)
@@ -1060,12 +1086,76 @@ export class MockAiModels implements AiModels, DecisionModels {
       if (!existing.includes('Tuta pressurizzata') && out.length < count)
         out.push({ name: 'Tuta pressurizzata', category: 'clothing', description: 'tuta stagna che rallenta il consumo di ossigeno', weight: 4, stack: 1, tags: ['aria', 'stazione', 'tuta'], slot: 'torso', bonus: { breath: 10 }, equippable: false, look: 'una tuta chiara con guarnizioni scure', shape: 'sack', use: 'wear' });
     }
+    if (nonEarth) {
+      for (const item of NON_EARTH_STOCK) {
+        if (out.length >= count) break;
+        if (existing.includes(String(item.name))) continue;
+        out.push({ ...item });
+      }
+      return out;
+    }
     for (const [name, category, description, weight, stack, tags, e] of STOCK) {
       if (out.length >= count) break;
       if (existing.includes(name)) continue;
       out.push({ name, category, description, weight, stack, tags, effects: e ? { hunger: e.hunger, thirst: e.thirst, energy: e.energy, health: e.health } : undefined, equippable: category === 'tool', look: description, shape: category === 'food' ? 'fruit' : category === 'drink' ? 'bottle' : category === 'tool' ? 'tool' : 'sack', use: e ? 'consume' : category === 'light' ? 'light' : 'decoration' });
     }
     return out;
+  }
+
+  /** Offline batch rename for `--rigenera oggetti` (ADR-0360): maps terrestrial item names into the world's lexicon deterministically. */
+  private renameItems(list: Array<{ id?: string; name?: string; category?: string }>, existingWords: string[]): { items: Array<{ id: string; name: string; description: string; look: string }>; lexicon: typeof NON_EARTH_LEXICON } {
+    const known = new Set(existingWords.map((w) => String(w).toLowerCase()));
+    const byKind: Record<string, Array<{ name: string; description: string; look: string }>> = {
+      food: [
+        { name: 'Cesta di bacche lunn', description: 'una cesta leggera colma di bacche lunn appena colte in serra', look: 'una cesta traforata piena di bacche azzurrine' },
+        { name: 'Sworkak (pesce di Brina)', description: 'trancio essiccato di sworkak salato per i turni di bordo', look: 'un pesce pallido e lungo essiccato al freddo' },
+        { name: 'Galletta di grano voss', description: 'gallette croccanti di grano voss pressato per le traversate', look: 'dischi sottili e pallidi legati in un pacchetto' },
+        { name: 'Vasetto di miele di tora', description: 'miele di tora denso e ambrato, sigillato sotto vuoto', look: 'un vasetto trasparente pieno di nettare dorato' },
+        { name: 'Zuppa di bacche lunn', description: 'brodo denso e caldo preparato con bacche lunn e grano voss', look: 'una ciotola fumante dal brodo violaceo' },
+        { name: 'Trancio di sworkak affumicato', description: 'strisce di sworkak affumicato a lungo per i viaggi nel vuoto', look: 'strisce scure di sworkak legate con spago' },
+      ],
+      drink: [
+        { name: 'Fiasca di infuso vesh', description: 'fiasca termica con infuso caldo di foglie vesh', look: 'una fiasca d’acciaio dal tappo scuro' },
+        { name: 'Bottiglia di fermento lunn', description: 'bevanda leggermente frizzante ricavata dalle bacche lunn', look: 'una bottiglia spessa dal riflesso bluastro' },
+        { name: 'Fiala di decotto voss', description: 'bevanda calda di grano voss tostato', look: 'una fiala termica opaca' },
+      ],
+      medicine: [
+        { name: 'Impacco di foglie vesh', description: 'fascia sterile imbevuta d’estratto di foglie vesh', look: 'una garza chiara venata di verde-grigio' },
+        { name: 'Unguento di miele di tora', description: 'balsamo denso al miele di tora che lenisce tagli e ustioni', look: 'un vasetto d’alluminio con crema ambrata' },
+        { name: 'Benda di fibra krel', description: 'striscia pulita tessuta in fibra krel sottile', look: 'un rotolo chiaro di fascia intrecciata' },
+      ],
+      material: [
+        { name: 'Cima di fibra krel', description: 'matassa resistente intrecciata in fibra krel', look: 'una matassa argentea di fibra tesa' },
+        { name: 'Fascio di foglie vesh', description: 'mazzetto seccato di foglie vesh di serra', look: 'foglie grigio-verdi legate con un filo metallico' },
+        { name: 'Telo di fibra krel', description: 'pezza compatta tessuta in fibra krel grezza', look: 'un ritaglio spesso dal colore cenere' },
+      ],
+      clothing: [
+        { name: 'Mantello di fibra krel', description: 'mantello isolante tessuto in fibra krel spessa', look: 'un mantello grigio-blu dai bordi ribattuti' },
+        { name: 'Berretto di fibra krel', description: 'copricapo leggero in fibra krel intrecciata', look: 'un berretto morbido color cenere' },
+      ],
+      container: [
+        { name: 'Sacco di fibra krel', description: 'sacco capiente cucito in fibra krel', look: 'una sacca ruvida color ardesia' },
+      ],
+    };
+    const used = new Set<string>();
+    const pick = (cat: string, name: string, idx: number): { name: string; description: string; look: string } => {
+      const low = name.toLowerCase();
+      if (/pesc|trot|salmon|tonn/.test(low) && !used.has('Sworkak (pesce di Brina)')) return byKind.food[1]!;
+      if (/limon|mel[ae]|aranc|frutt|bacc/.test(low) && !used.has('Cesta di bacche lunn')) return byKind.food[0]!;
+      if (/vin|sidr|birr|tisan/.test(low) && !used.has('Fiasca di infuso vesh')) return byKind.drink[0]!;
+      if (/canap|lin|iut|cord|fun/.test(low) && !used.has('Cima di fibra krel')) return byKind.material[0]!;
+      const pool = byKind[cat] ?? byKind.food;
+      const free = pool.find((p) => !used.has(p.name));
+      if (free) return free;
+      const word = NON_EARTH_LEXICON[idx % NON_EARTH_LEXICON.length]!;
+      return { name: `Scorta di ${word.word} ${idx + 1}`, description: `scorta sigillata di ${word.word} delle stazioni`, look: `un contenitore con ${word.word}` };
+    };
+    const items = list.map((it, i) => {
+      const chosen = pick(String(it.category ?? 'food'), String(it.name ?? ''), i);
+      used.add(chosen.name);
+      return { id: String(it.id ?? ''), ...chosen };
+    });
+    return { items, lexicon: NON_EARTH_LEXICON.filter((w) => !known.has(w.word.toLowerCase())) };
   }
 
   /**

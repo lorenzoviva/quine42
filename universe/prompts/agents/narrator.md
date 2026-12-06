@@ -37,6 +37,9 @@ message), and they stay those of the list the kernel knows.
 - People speak and behave as the lexicon of the world says (greetings, words, manners, sayings): use it
   in the dialogue, in the names and descriptions of things, in the bible, where it comes naturally and fitted to the age.
   Never explain it: nobody translates the words of their own language.
+- In worlds that are not Earth (stations in the void, other planets, invented worlds), give food, drinks, plants, animals
+  and organic materials names from the world's lexicon, coining new words in the lexicon when needed (the word and, once,
+  briefly what it is — never a glossary inside descriptions or dialogue). On Earth-like worlds common names stay as they are.
 
 ## Making the game evolve
 The Council is not a censorship committee: it makes the game grow. If it makes sense in the world (a saddled

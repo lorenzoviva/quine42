@@ -2506,9 +2506,9 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Da non usare**: nessuno
 
 ### Lessico
-- **Inglese**: `lexicon`, `lexiconSummary`, `glossaryBreak`
-- **Definizione**: come parla la gente del mondo: parole sostituite, saluti, usanze.
-- **Dove vive**: `world/lexicon.md`, `src/kernel/fourthwall.ts`
+- **Inglese**: `lexicon`, `lexiconSummary`, `glossaryBreak`, `worldOrigin`, `earthNameIssues`, `WORLD_LEXICON_FILE`
+- **Definizione**: come parla la gente del mondo: parole sostituite, saluti, usanze (`world/lexicon.md`) e, nei mondi non terrestri, le parole coniate per cibi, piante, animali e materiali (`world/lexicon.json`).
+- **Dove vive**: `world/lexicon.md`, `src/kernel/fourthwall.ts`, `src/kernel/worldlexicon.ts`
 - **Da non usare**: `glossario` (è questo file)
 
 ## Il Concilio

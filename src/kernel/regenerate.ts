@@ -27,11 +27,12 @@ import type { Usage } from './ai/models';
 
 /**
  * The modes of a regeneration: the models (`--rigenera modelli`, T411), the terrains (`--rigenera terreno`, T553, ADR-0296: the cover, the
- * wind and the arms of the lines by the Cartographer and the Landscaper, `terrainRepairSteps`) and the library (`--rigenera libreria`, T669,
- * ADR-0354: what a universe of before lacks for the kernel to compose its world, `libraryRoundSteps`).
+ * wind and the arms of the lines by the Cartographer and the Landscaper, `terrainRepairSteps`), the library (`--rigenera libreria`, T669,
+ * ADR-0354: what a universe of before lacks for the kernel to compose its world, `libraryRoundSteps`), and the item names (`--rigenera oggetti`,
+ * ADR-0360: renames terrestrial library items of a non-Earth universe into its lexicon, `itemRenameSteps`).
  */
-export type RegenMode = 'modelli' | 'terreno' | 'libreria';
-export const REGEN_MODES: readonly RegenMode[] = ['modelli', 'terreno', 'libreria'];
+export type RegenMode = 'modelli' | 'terreno' | 'libreria' | 'oggetti';
+export const REGEN_MODES: readonly RegenMode[] = ['modelli', 'terreno', 'libreria', 'oggetti'];
 /** The name of a mode's progress beside the universes (`universes/.generation/<nome>.rigenera-modelli.json`). */
 export const regenKind = (mode: RegenMode): string => `rigenera-${mode}`;
 

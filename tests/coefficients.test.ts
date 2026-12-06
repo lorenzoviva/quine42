@@ -92,9 +92,9 @@ describe('the coefficients of generation (T45b)', () => {
     }
     // 53 since T546: genesis.cover, the cover of the terrains at the Genesis (ADR-0275); 54 since T594: genesis.massing (ADR-0301); 59 since
     // T595: region.quarter, typology.forms, typology.palette, massing.write, set.brick (ADR-0302); 60 since T614: genesis.under (ADR-0317); 62 since T245g: job.program and venture.plan (ADR-0339); 64 since T245h: npc.decide and npc.choose (ADR-0341); 66 since T245i: npc.reflect and npc.life (ADR-0343); 67 since T661: genesis.distributions (ADR-0345); 68 since T662: genesis.names (ADR-0346); 69 since T663: genesis.interiors (ADR-0347); 70 since T664: genesis.people (ADR-0348).
-    // 74 since T668: `chunk.plan` is gone, the kernel composes every place (ADR-0352); 76 since T669: library.review and library.repertoire (ADR-0354).
-    expect(CENSUS.length).toBe(76);
-    expect(new Set(CENSUS.map((c) => c.compito)).size).toBe(76);
+    // 74 since T668: `chunk.plan` is gone, the kernel composes every place (ADR-0352); 76 since T669: library.review and library.repertoire (ADR-0354); 78 since T686: library.renameItems and items.earthNames (ADR-0360).
+    expect(CENSUS.length).toBe(78);
+    expect(new Set(CENSUS.map((c) => c.compito)).size).toBe(78);
   });
 
   it('the tokens of the estimate are the measured ones (T352): every task of the census it counts, a prefix inside the prompt', () => {

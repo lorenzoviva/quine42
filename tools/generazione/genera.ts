@@ -75,6 +75,7 @@ import { INTERNAL_HEADER, prepareUniverse, SEED_FILE, seedHashes, UniverseChunks
 import { DeferredModels, deferredTable, runDeferred, StepChunks, StepGate, type DeferredOutcome, type DeferredStorage, type WeeklyUsage } from '../../src/kernel/deferred';
 import { terrainRepairSteps } from '../../src/kernel/terrainrepair';
 import { libraryRoundSteps } from '../../src/kernel/libraryround';
+import { itemRenameSteps } from '../../src/kernel/itemrename';
 import { beforeTag, REGEN_CLASSES, REGEN_EFFORT, REGEN_MODEL, REGEN_MODES, regenerationSteps, regenKind, type RegenMode } from '../../src/kernel/regenerate';
 import { serverPath } from '../../server/folders';
 import { AnthropicGate, anthropicSettings } from '../../server/anthropicProxy';
@@ -424,7 +425,7 @@ export async function regenerateUniverse(o: RegenerateOptions): Promise<Deferred
       luoghi: 0,
       interrupted: o.interrupted,
       log: o.log,
-      steps: (k, done) => mode === 'libreria' ? libraryRoundSteps(k, { ...(o.libreria !== undefined ? { max: o.libreria } : {}), log: o.log }, done) : mode === 'terreno' ? terrainRepairSteps(k, { ...(o.modelli !== undefined ? { max: o.modelli } : {}), log: o.log }, done) : regenerationSteps(k, { ...(o.classi ? { classes: o.classi } : {}), ...(o.tipi ? { only: o.tipi } : {}), ...(o.modelli !== undefined ? { max: o.modelli } : {}), ...(o.ambienti ? { environments: o.ambienti } : {}), model, seedLayouts: layouts, log: o.log }, done),
+      steps: (k, done) => mode === 'libreria' ? libraryRoundSteps(k, { ...(o.libreria !== undefined ? { max: o.libreria } : {}), log: o.log }, done) : mode === 'terreno' ? terrainRepairSteps(k, { ...(o.modelli !== undefined ? { max: o.modelli } : {}), log: o.log }, done) : mode === 'oggetti' ? itemRenameSteps(k, { log: o.log }, done) : regenerationSteps(k, { ...(o.classi ? { classes: o.classi } : {}), ...(o.tipi ? { only: o.tipi } : {}), ...(o.modelli !== undefined ? { max: o.modelli } : {}), ...(o.ambienti ? { environments: o.ambienti } : {}), model, seedLayouts: layouts, log: o.log }, done),
     });
   });
 }
@@ -432,6 +433,7 @@ export async function regenerateUniverse(o: RegenerateOptions): Promise<Deferred
 const USAGE = [
   'uso: npm run genera -- <universo> [--partita singola|multigiocatore] [--tema <id> | --testo "<testo>"] [--luoghi <n>] [--modelli <n>] [--brani <n>] [--libreria <n>] [--tetto <%>] [--modello <id>] [--sforzo <livello>] [--via diretta|coda] [--env <file>] [--universi <cartella>] [--porta <universo>[,<universo>…] [--voto <n>] [--porta-max <n>] [--prova]]',
   '     npm run genera -- <universo> --rigenera libreria [--libreria <n>] [--tetto <%>] [--modello <id>] [--sforzo <livello>] [--via diretta|coda] [--env <file>] [--universi <cartella>]',
+  '     npm run genera -- <universo> --rigenera oggetti [--tetto <%>] [--modello <id>] [--sforzo <livello>] [--via diretta|coda] [--env <file>] [--universi <cartella>]',
   '     npm run genera -- <universo> --rigenera terreno [--modelli <n>] [--tetto <%>] [--via diretta|coda] [--env <file>] [--universi <cartella>]',
   '     npm run genera -- <universo> --rigenera modelli [--tipi <id,…>] [--classi <classe,…>] [--modelli <n>] [--tetto <%>] [--modello <id>] [--sforzo <livello>] [--ambienti <id,…>] [--giro <nome>] [--via diretta|coda] [--env <file>] [--universi <cartella>]',
 ].join('\n');

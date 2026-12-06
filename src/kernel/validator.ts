@@ -4,6 +4,7 @@
 
 import { NAMES_FILE, namesFileErrors } from './names';
 import { PLACE_KEY, ROLE_INTERIORS_FILE, roleInteriorsFileErrors } from './roleinteriors';
+import { earthNameIssues, WORLD_LEXICON_FILE, worldLexiconFileErrors, type EarthCheckContext, type EarthNameIssue } from './worldlexicon';
 
 /** Why the uniqueness of a structure or the place it was dressed first is written badly (T663): a boolean, a place's key. */
 const dressErrors = (e: { unique?: unknown; dressed?: unknown; was?: unknown }): string[] => [
@@ -586,6 +587,18 @@ export class Validator {
     return out;
   }
 
+  /**
+   * The rule of the world's lexicon for non-Earth worlds (ADR-0360): flags items whose names use common terrestrial flora, fauna, food
+   * or organic material names without adapting them to the world's lexicon. Returns a map of item id → reason for the Narrator.
+   */
+  validateWorldItemNames(items: readonly ItemDef[], ctx: EarthCheckContext): Map<string, EarthNameIssue> {
+    const out = new Map<string, EarthNameIssue>();
+    for (const issue of earthNameIssues(items, ctx)) {
+      if (issue.id) out.set(issue.id, issue);
+    }
+    return out;
+  }
+
   checkLua(path: string, src: string): string[] {
     const e = this.sandbox.check(src, path);
     return e ? [e] : [];
@@ -611,6 +624,8 @@ export class Validator {
     if (path.endsWith('manifest.json')) return this.parseManifest(path, content).errors;
     // The reserve of the names (T662): each entry a name of a known kind.
     if (path === NAMES_FILE) return namesFileErrors(content);
+    // The world's own lexicon (ADR-0360): coined words for non-Earth worlds.
+    if (path === WORLD_LEXICON_FILE) return worldLexiconFileErrors(content);
     // The interiors by role (T663): each a role of a building with its rules.
     if (path === ROLE_INTERIORS_FILE) return roleInteriorsFileErrors(content);
     // The index of the models: the role and the weight of a structure (T661), whether it is unique and where it was dressed first (T663), the rest as it was.

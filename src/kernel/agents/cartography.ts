@@ -15,6 +15,7 @@ import type { Roughness } from '../network';
 import { readStreet } from '../streets';
 import { BIOMES, NO_STRUCTURE, OTHER_ROLE, readBiomes, readRole, ROLE_NOTE, ROLES, type CommonsSpec, type DistributionSpec, type Role } from '../distributions';
 import { NAME_KIND_NOTE, NAME_KINDS, SIGN_ROLES, type NameKind } from '../names';
+import { readWorldLexicon, worldOrigin } from '../worldlexicon';
 
 /**
  * What the Cartographer is told at the Genesis of an archipelago (T443, ADR-0230): the shores are most of its places, so among its environments
@@ -569,6 +570,13 @@ export async function drawNames(
     required: ['names'],
   };
   const want = (r: { radius: number }) => namesWanted(r.radius);
+  const nonEarth = worldOrigin(c.files).nonEarth;
+  const worldWords = nonEarth ? readWorldLexicon(c.files) : [];
+  const worldLexNote = nonEarth
+    ? worldWords.length
+      ? `This world is not Earth: when naming places or shops after local flora, fauna, food or materials, draw from this world's words (${worldWords.slice(0, 24).map((w) => w.word).join(', ')}) rather than ordinary terrestrial ones.`
+      : 'This world is not Earth: avoid naming places or shops after ordinary terrestrial crops, fruits or farm animals.'
+    : '';
   const raw = await c.ask<{ names?: unknown }>(
     'cartographer',
     opts.task ?? NAMES_TASK,
@@ -576,6 +584,7 @@ export async function drawNames(
       'Write the reserve of the proper names of this world: whole names the kernel will give to the places as wanderers reach them, never combining or inventing one of its own. When the reserve runs out a place is called just as its region, so write many, all different: no name may sound like another, nor like a region, a person or a planet already named.',
       `Kinds:\n${kinds.map((k) => `- ${k}: ${NAME_KIND_NOTE[k]}`).join('\n')}`,
       `Signs only for the roles ${[...SIGN_ROLES].join(', ')} (say which in "fits").`,
+      worldLexNote,
       input.regions.length ? `Regions (how many names each wants):\n${input.regions.map((r) => { const w = want(r); return `- ${r.name} [${r.environment}]: ${r.description} — ${w.place} places, ${w.complex} complexes, ${w.shop} shops, a water if its land has one`; }).join('\n')}` : '',
       commons ? `The commons (region "${COMMONS_REGION}"): ${COMMONS_NAMES} places, each fitting one of these environments, and 2 waters:\n${input.environments.map((e) => `- ${e.id}: ${e.name} — ${e.description}`).join('\n')}` : '',
       input.taken.length ? `Names already written (none may be like them): ${input.taken.slice(0, 120).join(', ')}` : '',

@@ -95,9 +95,7 @@ npm run mancanze -- <universo>  # rapporto di ciò che il Concilio non è riusci
 npm run universi:cloud      # installa in universes/ aurora, orichalcum, neapolis e sidera a costo zero
 npm run abbonamento [-- --api --tetto-api <usd>]  # serve /api/coda con la CLI di Claude (QUINE_CODA=1, ADR-0077, ADR-0106; con --api coi crediti API, ADR-0262)
 npm run genera -- <universo> [--partita singola|multigiocatore] [--luoghi 25] [--tetto 10] [--porta <vecchio>]  # genera un universo dalla coda degli abbonamenti, mai con un mondo acceso (ADR-0143); --porta: prima della Genesi le carte migliori di un universo di prima della stessa era (ADR-0319)
-npm run genera -- <universo> --rigenera modelli [--tipi <id,…>] [--classi …] [--modelli n] [--tetto 25] [--ambienti <id,…>] [--giro <nome>]  # riscolpisce i modelli che l'universo indossa su Opus 5.5 dalla coda (ADR-0216)
-npm run genera -- <universo> --rigenera terreno [--modelli n] [--tetto 10]  # copertura, vento e bracci delle linee di un universo di prima dal Cartografo e dal Paesaggista, il seme dove non riesce (ADR-0296)
-npm run genera -- <universo> --rigenera libreria [--libreria n]  # ciò che manca alla libreria di un universo di prima (ADR-0354)
+npm run genera -- <universo> --rigenera modelli|terreno|libreria|oggetti [opzioni]  # modelli su Opus 5.5 (ADR-0216), copertura/vento/bracci (ADR-0296), libreria (ADR-0354), nomi terrestri nel lessico del mondo (ADR-0360); opzioni → comandi.md
 npm run inviti -- padrone [--giorni 30] | elenco | revoca <id>  # sul server senza Firebase (QUINE_ACCOUNT=inviti): link del padrone, identità, revoche (ADR-0194)
 npm run immagine            # immagine Docker del server di produzione (quine42:X.Y.Z, guida docs/self-hosting.md, ADR-0203)
 ```
@@ -177,7 +175,7 @@ Le righe per intero, con le funzioni, i file e i casi, e Registro, Luogo, Fucina
 > I rimandi `→ <nome>.md` sono file in `docs/architettura/` (indice con i file sorgente: [`docs/architettura-dettagli.md`](docs/architettura-dettagli.md)): prima di toccare un'area leggi il suo.
 
 - **Spazi, tappeto, rune, magia, borse**: cerchio di raggio 42 col tappeto, rune come token Lua eseguiti, canone, frase, `T` e mana → `spazi-rune-magia.md`
-- **Lessico**: le parole e le usanze del mondo, mai spiegate come un glossario → `lessico.md`
+- **Lessico**: le parole e le usanze del mondo (`world/lexicon.md`, e `world/lexicon.json` nei mondi non terrestri, ADR-0360), mai spiegate come un glossario → `lessico.md`
 - **Regole, effetti, stati, morte, menu, salto, arrampicata, contenuti**: giudizi come regole, effetti chiusi, `states`, azioni su caselle e mobili (`placing.ts`, `moving.ts`), arrampicata (ADR-0252), usi degli oggetti (`itemuse.ts`, ADR-0251) → `regole-effetti.md`
 - **La scala a pioli**: un modulo col campo `ladder` (`{ reach }` entro `CLIMB`; `object.ladder` del seme) che il kernel appoggia alla parete più vicina (`ladderSeat`) o non mette: un mezzo del luogo per chiunque, «Sali la scala» (ADR-0305), il tombino (ADR-0314) → `regole-effetti.md`
 - **Società, vita degli NPC, personaggi**: individui, legami, routine, trame, missioni, mestieri (`sys.work`) e imprese (`ventures.ts`, ADR-0339), bivi (ADR-0341), vite lunghe (ADR-0343), la riserva (ADR-0348), stadi, fuori vista, dietro `src/kernel/npc/` (`Npc`/`NpcHost`, ADR-0166) → `societa.md`
