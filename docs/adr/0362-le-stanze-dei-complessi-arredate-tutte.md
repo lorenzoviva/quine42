@@ -45,7 +45,7 @@ Nella prova della run 4 della beta, in neapolis, anche dopo lo Scenografo le cas
 6. **Il ripiego per funzione** (`Forms.interiorBase`): un complesso arredato dalle regole dello Scenografo o del suo ruolo porta dopo di esse
    quelle del kernel per funzione; la prima regola che prende una stanza decide, quindi lo Scenografo vince dove ha detto qualcosa.
 7. **Dodici edifici** (`COMPLEX_FURNISHING.buildings`, prima sei).
-8. **`FURNISHING` sale a 5** e il kernel a 0.13.43: le forme arredate si rifanno; gli universi della stessa `0.13` restano buoni (niente
+8. **`FURNISHING` sale a 5** e il kernel a 0.13.44 (0.13.43 era già di ADR-0361): le forme arredate si rifanno; gli universi della stessa `0.13` restano buoni (niente
    cambia su disco).
 
 ## Conseguenze
