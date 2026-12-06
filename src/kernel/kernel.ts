@@ -107,7 +107,7 @@ import { addItem, CARRY_CAPACITY, countItem, HOTBAR, emptied, equippedItem, isWo
 import { keepWornMarks, wornItems, wornZoneOf, ZONE_WORDS, type WornZone } from './wearing';
 import { isWornZone, wornSections } from '../mj/worn';
 import { facingYaw, isThing, MAX_MOVED, PUT_DOWN, putRefusal, readMoved, readParts, splitBetween, takeRefusal, thingItem, thingModule, walkGroups, type MovedRecord, type PutFailure, type TakeFailure, type ThingParts, type TileArea, type Walk } from './moving';
-import { BandedRelief, chunkLevels, flatRelief, HILLS, LEVEL, parseRelief, Relief, RELIEF_DEPTH, RELIEF_PATH, TrueRelief, worldLevels, type ChunkReliefData, type LotBox } from './relief';
+import { BandedRelief, chunkLevels, flatRelief, HILLS, laidStill, LEVEL, parseRelief, Relief, RELIEF_DEPTH, RELIEF_PATH, TrueRelief, worldLevels, type ChunkReliefData, type LotBox } from './relief';
 import { CardCosts, CardUses, CARDS_FILE, readServer, COMUNE, allCards, collectionOf, moduleCardId, receivedBy, type Received, payerOf, stampFiles, cardHolderOf, type Card, type CardStamp } from './cards';
 import { playerFile, PLAYERS_DIR, readWandererState, repairProfile, SOLO, validWandererId, WANDERER_NAME, wandererColor, wandererOf, wanderersIn, type Profile, type ProfileRepair, type Wanderer, type WandererState, PER_WANDERER } from './wanderers';
 import { readPlaces, type WandererPlace } from './wandererIds';
@@ -6510,9 +6510,10 @@ export class Kernel {
     // Its own levels, as if alone (T51a): the same miniature whether or not the places around are loaded.
     const relief = this.relief;
     const keepCliffs = relief.hasCliffs(ch.cx * S);
-    const field = worldLevels([{ ...ch, tiles }], S, liquid, (c, r) => relief.level(c, r), this.seaLevel, undefined, keepCliffs)[0];
+    const still = keepCliffs ? (_k: number, i: number) => this.stillAt(ch, i) : undefined;
+    const field = worldLevels([{ ...ch, tiles }], S, liquid, (c, r) => relief.level(c, r), this.seaLevel, still, keepCliffs)[0];
     const height = (c: number, r: number) => field[r * S + c];
-    const levels = chunkLevels(tiles, S, liquid, height, lotBoxes, keepCliffs);
+    const levels = chunkLevels(tiles, S, liquid, height, lotBoxes, keepCliffs, this.stillHeld(ch, tiles));
     this.riseOn(ch, levels, tiles, lotBoxes);
     addMoved(levels, net.moved);
     const local = (tile: number) => ({ x: (tile % S) + 0.5, y: Math.floor(tile / S) + 0.5 });
@@ -6533,7 +6534,7 @@ export class Kernel {
     const runes = place.runes.filter((r) => !this.consumed.has(r.origin)).map((r) => ({ x: r.col - ch.cx * S + 0.5, y: r.row - ch.cy * S + 0.5, token: r.token, line: r.line, color: this.content.runes[r.token]?.color }));
     // The phases (T26): what changes from one to the next is lit; before the lots, the ground is not levelled for them.
     const changed = (a: string, b: string) => [...b].flatMap((c, i) => (c !== a[i] ? [i] : []));
-    const phase = (t: string, lit: number[], lv?: Int16Array) => ({ tiles: t, levels: [...(lv ?? chunkLevels(t, S, liquid, height, [], keepCliffs))], lit: [...new Set(lit)].sort((a, b) => a - b) });
+    const phase = (t: string, lit: number[], lv?: Int16Array) => ({ tiles: t, levels: [...(lv ?? chunkLevels(t, S, liquid, height, [], keepCliffs, this.stillHeld(ch, t)))], lit: [...new Set(lit)].sort((a, b) => a - b) });
     const gated = result.stages!.gated.join(''), programmed = result.stages!.programmed.join('');
     const tileOf = (p: { x: number; y: number }) => Math.floor(p.y) * S + Math.floor(p.x);
     const phases = [
@@ -6917,19 +6918,36 @@ export class Kernel {
     return relief;
   }
 
-  /** Base relief levels of a place for the session wire (T475): only in true-relief worlds; undefined otherwise. */
-  chunkReliefOf(ch: Pick<Chunk, 'cx' | 'cy'>): Int16Array | undefined {
-    const S = this.config.chunkSize;
-    if (!this.relief.hasCliffs(ch.cx * S)) return undefined;
-    return this.relief.chunkLevelsAt(ch.cx, ch.cy, S);
+  /**
+   * Base relief levels of a place for the session wire (T475): only in true-relief worlds; undefined otherwise. Its tiles of water at the
+   * surface of the still water of the relief (T687, ADR-0358, `laidStill`): a thin client levels them as the server does.
+   */
+  chunkReliefOf(ch: Pick<Chunk, 'cx' | 'cy'> & { tiles?: string }): Int16Array | undefined {
+    return this.wireRelief(ch)?.levels;
   }
 
-  /** Seabed levels of a place for the session wire (T480): only in true-relief worlds; undefined otherwise. */
-  chunkBedOf(ch: Pick<Chunk, 'cx' | 'cy'>): Int16Array | undefined {
+  /** Seabed levels of a place for the session wire (T480): only in true-relief worlds; undefined otherwise. Under its still water, as deep. */
+  chunkBedOf(ch: Pick<Chunk, 'cx' | 'cy'> & { tiles?: string }): Int16Array | undefined {
+    return this.wireRelief(ch)?.bed;
+  }
+
+  /** The relief of a place for the wire, the same arrays while its tiles and the relief's stay (the server sends it again only when they change). */
+  private wireRelief(ch: Pick<Chunk, 'cx' | 'cy'> & { tiles?: string }): ChunkReliefData | undefined {
     const S = this.config.chunkSize;
     if (!this.relief.hasCliffs(ch.cx * S)) return undefined;
-    return this.relief.chunkBedAt(ch.cx, ch.cy, S);
+    const levels = this.relief.chunkLevelsAt(ch.cx, ch.cy, S), bed = this.relief.chunkBedAt(ch.cx, ch.cy, S);
+    if (!levels || !bed) return levels ? { levels, bed: levels } : undefined;
+    const tiles = ch.tiles ?? this.chunks.get(this.chunkKey(ch.cx, ch.cy))?.tiles;
+    if (!tiles) return { levels, bed };
+    const key = this.chunkKey(ch.cx, ch.cy);
+    const hit = this.wireCache.get(key);
+    if (hit && hit.levels === levels && hit.bed === bed && hit.tiles === tiles) return hit.out;
+    const out = laidStill(levels, bed, (i) => (this.palette[tiles[i]]?.layer === 'liquid' ? this.stillAt(ch, i) : undefined));
+    if (this.wireCache.size > 4096) this.wireCache.clear();
+    this.wireCache.set(key, { levels, bed, tiles, out });
+    return out;
   }
+  private wireCache = new Map<string, { levels: Int16Array; bed: Int16Array; tiles: string; out: ChunkReliefData }>();
 
   /** Whether the column lies in a true-relief band where swimmable water renders a visible seabed (T480, ADR-0259). */
   hasBedAt(col: number): boolean {
@@ -7028,7 +7046,9 @@ export class Kernel {
           (k, i) => {
             const w = this.waterOf(list[k])?.[i];
             if (w && w[1] > WET) return w[0] + w[1];
-            return drawn && !(w && w[2] !== undefined) ? drawn[k][i] : undefined;
+            if (drawn && !(w && w[2] !== undefined)) return drawn[k][i];
+            // The still water of the true relief (T687, ADR-0358): the surface of its body, the same in every place it reaches.
+            return keepCliffs ? this.stillAt(list[k], i) : undefined;
           },
           keepCliffs,
         );
@@ -7069,11 +7089,27 @@ export class Kernel {
     const hit = cache.find((d) => d.sea === sea && d.relief === relief && d.keepCliffs === keepCliffs && d.tiles.size === tiles.size && [...tiles].every(([c, t]) => d.tiles.get(c) === t));
     if (hit) return list.map((c) => hit.levels[[...hit.tiles.keys()].indexOf(c)]);
     const chunks = list.map((c) => ({ cx: c.cx, cy: c.cy, draft: c.draft, tiles: tiles.get(c)! }));
-    const levels = worldLevels(chunks, S, (code) => this.palette[code]?.layer === 'liquid', (c, r) => relief.level(c, r), sea, undefined, keepCliffs);
+    const still = keepCliffs ? (k: number, i: number) => this.stillAt(list[k], i) : undefined;
+    const levels = worldLevels(chunks, S, (code) => this.palette[code]?.layer === 'liquid', (c, r) => relief.level(c, r), sea, still, keepCliffs);
     const kept = cache.filter((d) => d.keepCliffs !== keepCliffs);
     kept.push({ sea, relief, keepCliffs, tiles, levels });
     this.drawnField = kept;
     return levels;
+  }
+
+  /**
+   * The surface of the still water of the true relief on a tile of a place (T687, ADR-0358, `Relief.still`): the same for its whole body,
+   * whatever places are loaded, so that the field of the loaded world, the network of a place alone and a thin client agree on it.
+   */
+  private stillAt(ch: Pick<Chunk, 'cx' | 'cy'>, tile: number): number | undefined {
+    const S = this.config.chunkSize;
+    return this.relief.still(ch.cx * S + (tile % S), ch.cy * S + Math.floor(tile / S));
+  }
+
+  /** The tiles of water of a place that keep the surface of the still water of the true relief (T687): no body of the place flattens them. */
+  private stillHeld(ch: Pick<Chunk, 'cx' | 'cy'>, tiles: string): ((i: number) => boolean) | undefined {
+    if (!this.relief.hasCliffs(ch.cx * this.config.chunkSize)) return undefined;
+    return (i) => this.palette[tiles[i]]?.layer === 'liquid' && this.stillAt(ch, i) !== undefined;
   }
 
   /** The ground dug or raised and the water that has flowed of a place (T51b): its plan's, or what the server said. */
@@ -7133,13 +7169,19 @@ export class Kernel {
   /**
    * Whether two tiles beside each other are across a fall (T504): on the border of two places of the true relief, each levelled alone
    * (`levelsOf`), more than a step apart in the world's field. The water that flows does not pour over it (`WaterWorld.joined`): the lake of
-   * a massif stays where it is when the ground beside it is dug.
+   * a massif stays where it is when the ground beside it is dug. Inside a place, two tiles of water more than a step apart (T687, ADR-0358):
+   * the cascade between two bodies of the still water of the relief, where its cliff is.
    */
   private fallBetween(col: number, row: number, toCol: number, toRow: number): boolean {
     const S = this.config.chunkSize;
-    if (Math.floor(col / S) === Math.floor(toCol / S) && Math.floor(row / S) === Math.floor(toRow / S)) return false;
+    const inside = Math.floor(col / S) === Math.floor(toCol / S) && Math.floor(row / S) === Math.floor(toRow / S);
+    if (inside && !(this.liquidAt(col, row) && this.liquidAt(toCol, toRow))) return false;
     if (!this.relief.hasCliffs(col) || !this.relief.hasCliffs(toCol)) return false;
     return Math.abs(this.fieldAt(col, row) - this.fieldAt(toCol, toRow)) > STEP;
+  }
+
+  private liquidAt(col: number, row: number): boolean {
+    return this.palette[this.tileAt(col, row) ?? '']?.layer === 'liquid';
   }
 
   /** The level of a tile in the world's field before the lots (T51a): the water's surface for water. */
@@ -7634,6 +7676,7 @@ export class Kernel {
    * The sides of a tile that are a cascade (T483; T504, ADR-0258): to a planned place of the true relief more than a step apart
    * (`fallBetween`), bits of `SHUT`. The world's water does not cross them, as `water.ts` did not (`WaterWorld.joined`): measured, a
    * cascade the water crosses empties the brink of the place above by three levels and a half and floods the banks of the one below.
+   * Inside a place, the cascade between two tiles of water (T687, ADR-0358: two bodies of the still water of the relief, at its cliff).
    */
   private cascadeSides(col: number, row: number): number {
     if (!this.relief.hasCliffs(col)) return 0;
@@ -7641,11 +7684,12 @@ export class Kernel {
     const here = this.tileOf(col, row);
     if (!here) return 0;
     const level = this.placeMemo(here.ch).field[here.tile];
+    const wet = this.liquidAt(col, row);
     let bits = 0;
     for (const [dc, dr, bit] of [[1, 0, SHUT.e], [0, 1, SHUT.s], [-1, 0, SHUT.w], [0, -1, SHUT.n]] as const) {
       const nc = col + dc, nr = row + dr;
-      // `fallBetween`: on the border of two places of the true relief, more than a step apart in the world's field.
-      if (Math.floor(nc / S) === Math.floor(col / S) && Math.floor(nr / S) === Math.floor(row / S)) continue;
+      // `fallBetween`: on the border of two places of the true relief, more than a step apart in the world's field; inside, two tiles of water.
+      if (Math.floor(nc / S) === Math.floor(col / S) && Math.floor(nr / S) === Math.floor(row / S) && !(wet && this.liquidAt(nc, nr))) continue;
       const there = this.tileOf(nc, nr);
       if (!there || there.ch.stage !== 'planned' || !this.relief.hasCliffs(nc)) continue;
       if (Math.abs(level - this.placeMemo(there.ch).field[there.tile]) > STEP) bits |= bit;
@@ -7841,7 +7885,7 @@ export class Kernel {
     if (l?.tiles !== ch.tiles || l.lots !== ch.lots || l.field !== field || l.block !== ch.blockLot || l.ramps !== ch.ramps || l.rise !== this.rise) {
       const lots = ch.blockLot ? [ch.blockLot, ...ch.lots] : ch.lots;
       const liquid = (code: string) => this.palette[code]?.layer === 'liquid';
-      const levels = chunkLevels(ch.tiles, S, liquid, (c, r) => field[r * S + c], lots, this.relief.hasCliffs(ch.cx * S));
+      const levels = chunkLevels(ch.tiles, S, liquid, (c, r) => field[r * S + c], lots, this.relief.hasCliffs(ch.cx * S), this.stillHeld(ch, ch.tiles));
       this.riseOn(ch, levels, ch.tiles, lots);
       // The earth of the ramps and of the cut (T550), never on the water: a ditch the water filled lies at its surface.
       addMoved(levels, ch.ramps, (i) => !liquid(ch.tiles[i]));
@@ -7907,8 +7951,10 @@ export class Kernel {
     const liquid = (code: string) => this.palette[code]?.layer === 'liquid';
     const relief = this.relief;
     const keepCliffs = relief.hasCliffs(ch.cx * S);
-    const field = worldLevels([{ cx: ch.cx, cy: ch.cy, tiles, draft: ch.draft }], S, liquid, (c, r) => relief.level(c, r), this.seaLevel, undefined, keepCliffs)[0];
-    const levels = chunkLevels(tiles, S, liquid, (c, r) => field[r * S + c], [...lots], keepCliffs);
+    // The still water of the true relief lies as in the world (T687, ADR-0358): its surface is its body's, not this place's alone.
+    const still = keepCliffs ? (_k: number, i: number) => this.stillAt(ch, i) : undefined;
+    const field = worldLevels([{ cx: ch.cx, cy: ch.cy, tiles, draft: ch.draft }], S, liquid, (c, r) => relief.level(c, r), this.seaLevel, still, keepCliffs)[0];
+    const levels = chunkLevels(tiles, S, liquid, (c, r) => field[r * S + c], [...lots], keepCliffs, this.stillHeld(ch, tiles));
     this.riseOn(ch, levels, tiles, lots);
     const ground: PlaceGround = { ...this.groundOfPlace(tiles, levels, lots, plan.swim === true), ...(plan.cuts === true ? { cut: (i: number) => cutOf(this.palette[tiles[i]], tiles[i]) } : {}) };
     const codes = defaultCodes(this.palette, this.pathCode());

@@ -8530,7 +8530,7 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Quando è fatto: commit su `task/T686`; versione del kernel se cambia il caso; Sicurezza: scrivi l'esito.
 - Dipende da: —
 
-### T687 · L'acqua di thalassa a gradini: blocchi d'acqua con sezioni ad altezze diverse — `da fare`
+### T687 · L'acqua di thalassa a gradini: blocchi d'acqua con sezioni ad altezze diverse — `fatto` (`0a1ba772`)
 - Pipeline: claude · sforzo extra · stima 3.5% · approvato · browser · priorità 11
 - Step: —
 - Contesto: nella prova della run 4, in `thalassa`, **ci sono blocchi d'acqua con sezioni che finiscono ad altezze diverse**: per l'autore un errore fisico grave (l'acqua ferma ha un pelo solo, regola 10 e fisica). L'acqua: l'automa `flow` (`water.ts`), i livelli del disegno (`Kernel.drawnLevels`, `FlowField.rest`, `seep`), il letto di un luogo (`bedLevelAt`), il mare al suo livello, le cascate chiuse fra luoghi del rilievo vero (`cascadeSides`), le correnti (ADR-0328); a schermo il mare sulla GPU (`sea.ts`, `wave`/`seaWeight`, ADR-0329), il rilievo vero e il fondale. Dettagli: `docs/architettura/acqua.md`, `rilievo.md`, `automi.md`, `fisica.md`.
@@ -8539,6 +8539,7 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Browser: sì — su una copia di thalassa, i blocchi trovati: screenshot prima e dopo, anche ai bordi dei luoghi.
 - Quando è fatto: verifica nel browser con screenshot; commit su `task/T687`; versione del kernel se cambia il caso; Sicurezza: scrivi l'esito.
 - Dipende da: —
+- Esito: l'acqua ferma del rilievo vero ha un pelo per massa, uguale in tutti i luoghi, per rete, piedi e client sottile (`Relief.still`, ADR-0358, kernel 0.13.41); le cascate restano solo ai dirupi del rilievo, anche dentro un luogo, e l'acqua che scorre non le scavalca; thalassa da 58 gradini sui bordi a 0, Far West offline 137 cascate vere e 3 casi di acqua messa dal luogo sulla terra; test nuovo `acqua-un-pelo` e quattro test adattati; typecheck e suite intera verdi; resta per luogo solo l'acqua che un luogo mette sulla terra; non provato in multigiocatore nel browser (coperto dai test del client sottile); sicurezza: nessuna superficie nuova.
 
 ### T688 · Lo stile degli edifici di thalassa coerente col deserto, i colori con parsimonia — `da fare`
 - Pipeline: claude · sforzo high · stima 3% · approvato · browser · priorità 24

@@ -321,11 +321,16 @@ describe('multiplayer wire transport of ChunkView.bed (T480)', () => {
     const mch = mirror.chunks.get('0,0')!;
     expect(mch.bed).toBeDefined();
 
-    // Compare bedAt, groundAt, and relief.bed on every tile of the starting chunk between server and thin client.
+    // Compare bedAt, groundAt, and relief.bed on every tile of the starting chunk between server and thin client. Under the still water of
+    // the relief the wire lays the surface of its body (T687, ADR-0358): there the thin client has the same surface and the same depth.
     for (let r = 0; r < S; r++) {
       for (let c = 0; c < S; c++) {
         const x = c + 0.5, y = r + 0.5;
-        expect(mirror.relief.bed(c, r), `relief.bed ${c},${r}`).toBe(serverK.relief.bed(c, r));
+        const still = serverK.palette[serverK.tileAt(c, r)!]?.layer === 'liquid' ? serverK.relief.still(c, r) : undefined;
+        if (still !== undefined && still < serverK.relief.level(c, r)) {
+          expect(mirror.relief.still(c, r), `still ${c},${r}`).toBe(still);
+          expect(mirror.relief.level(c, r) - mirror.relief.bed(c, r), `depth ${c},${r}`).toBe(serverK.relief.level(c, r) - serverK.relief.bed(c, r));
+        } else expect(mirror.relief.bed(c, r), `relief.bed ${c},${r}`).toBe(serverK.relief.bed(c, r));
         expect(mirror.groundAt(x, y), `groundAt ${c},${r}`).toBe(serverK.groundAt(x, y));
         expect(mirror.bedAt(x, y), `bedAt ${c},${r}`).toBe(serverK.bedAt(x, y));
       }

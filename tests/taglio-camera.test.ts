@@ -172,29 +172,26 @@ describe('the kernel and the cut towards the camera (T476)', () => {
     const k = await Kernel.boot({ files: trueReliefFiles(), store: memoryStore(), ai: new MockAiModels() });
     k.carpet()!.active = false;
     const S = k.config.chunkSize;
-    // Over the massifs: the wanderer taken where the ground hides, the places around loaded.
+    // Wanted: a column over the head behind too (a gorge, a pit), which the cut leaves whole. The one the search over the massifs found was a
+    // pond sunk in a pit of its place; since the still water lies at the surface of its body (T687, ADR-0358) the true relief around the
+    // start has no gorge so narrow, so the test digs one with the synthetic rise (T474): the wanderer on a tile 16 levels under all around.
+    const X = S / 2, Y = S / 2;
+    const p = k.wandererPos();
+    Object.assign(k.carpet()!, { ox: X - p.x, oy: Y - p.y });
+    k.tick(1 / 60);
+    const gx = Math.floor(X), gy = Math.floor(Y);
+    k.syntheticRise((c, r) => (Math.abs(c - gx) <= 8 && Math.abs(r - gy) <= 8 && (c !== gx || r !== gy) ? 16 : 0));
+    k.tick(1 / 60);
     let found: { cut: Cut; t: Towards } | undefined;
-    for (let j = -3; j <= 3 && !found; j++)
-      for (let i = -3; i <= 3 && !found; i++) {
-        const X = i * 3 * S + S / 2, Y = j * 3 * S + S / 2;
-        const p = k.wandererPos();
-        Object.assign(k.carpet()!, { ox: X - p.x, oy: Y - p.y });
-        k.tick(1 / 60);
-        for (let dy = -6; dy <= 6 && !found; dy++)
-          for (let dx = -6; dx <= 6 && !found; dx++) {
-            const at = { x: X + dx + 0.5, y: Y + dy + 0.5 };
-            if (k.tileAt(Math.floor(at.x), Math.floor(at.y)) === undefined) continue;
-            for (const t of QUARTERS) {
-              const cut = k.cameraCut(view(t), at);
-              // Wanted: a column over the head behind too (a gorge, a pit), which the cut leaves whole.
-              const behind = k.groundAt(at.x - t.x, at.y - t.y);
-              if (cut && behind > cut.cut + 0.5 && k.tileAt(Math.floor(at.x) + t.x * 9, Math.floor(at.y) + t.y * 9) !== undefined) {
-                found = { cut, t };
-                break;
-              }
-            }
-          }
+    const at = { x: gx + 0.5, y: gy + 0.5 };
+    for (const t of QUARTERS) {
+      const cut = k.cameraCut(view(t), at);
+      const behind = k.groundAt(at.x - t.x, at.y - t.y);
+      if (cut && behind > cut.cut + 0.5 && k.tileAt(gx + t.x * 9, gy + t.y * 9) !== undefined) {
+        found = { cut, t };
+        break;
       }
+    }
     expect(found).toBeDefined();
     const { cut, t } = found!;
     const mesh = buildCut(k, cut, t)!;
