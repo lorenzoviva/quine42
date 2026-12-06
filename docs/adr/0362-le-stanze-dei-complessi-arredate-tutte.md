@@ -1,4 +1,4 @@
-# ADR-0361 — Le stanze dei complessi arredate tutte
+# ADR-0362 — Le stanze dei complessi arredate tutte
 
 Data: 2026-12-06 · Stato: accettato (task T682 del backlog) · Completa: ADR-0214 (lo Scenografo e la via dei dati), ADR-0302 (le funzioni delle
 stanze), ADR-0326 (l'arredo dei complessi senza lo Scenografo), ADR-0359 (nessun mobile davanti a una porta)

@@ -64,7 +64,7 @@
   pezzo prima della guardia; un edificio con azioni sulle lettere (la porta che si apre) lascia fuori come prima. L'arredo di un edificio
   rende dopo ogni cammino (`furnishWithRulesSteps`). Nessun mobile in una porta né sulla casella davanti, da entrambi i lati (T681, ADR-0359):
   il piano tiene ogni porta di ogni piano (`keepDoors`), non solo quella d'ingresso del ritaglio; prima un letto poteva stringere la porta
-  di una camera fino alla larghezza di un corpo. **Le stanze arredate tutte** (T682, ADR-0361): su un piano di un edificio dove il registro
+  di una camera fino alla larghezza di un corpo. **Le stanze arredate tutte** (T682, ADR-0362): su un piano di un edificio dove il registro
   non ha stanze ogni cella di corridoio è una stanza dell'arredo con la funzione che l'edificio darebbe lì (`furnishingRooms`, letta da
   `roomUseAt`; il registro non cambia; nelle celle a più porte entrano solo i pezzi di mezza casella); un pavimento di più funzioni è tante
   stanze, la sala è la più grande dell'edificio, non del ritaglio; il numero della regola cresce con la stanza (`USE_ROUND`), un pezzo di
