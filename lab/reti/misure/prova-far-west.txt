@@ -1,0 +1,27 @@
+# western offline, seme 1337: rilievo true, continent, mare 0; 22 contrade con un nodo all'asciutto (una ogni 4 luoghi; 3 tutte d'acqua), 30 archi fra contrade vicine
+sentiero (1 livello a casella): archi fatti 11 su 30 (954 caselle); in piano 82.0 %, terrapieno 7.0 %, trincea 7.5 %, ponte 3.5 %, viadotto 0.0 %, galleria 0.0 %; terra mossa in media 1.8 livelli dove si muove, al più 3.0; contrade unite 10 su 22; 185.0 ms ad arco
+    rifiutati: un ponte più lungo di 6 caselle 7; una galleria 7; un viadotto 5
+strada (1 livello ogni 2 caselle): archi fatti 17 su 30 (1530 caselle); in piano 73.2 %, terrapieno 6.1 %, trincea 5.0 %, ponte 8.6 %, viadotto 2.5 %, galleria 4.6 %; terra mossa in media 2.2 livelli dove si muove, al più 4.0; contrade unite 15 su 22; 0.4 ms ad arco
+    rifiutati: un viadotto più lungo di 18 7; una galleria più lunga di 36 3; i due nodi troppo distanti in quota per la pendenza 2; un ponte più lungo di 18 caselle 1
+ferrovia (1 livello ogni 8 caselle): archi fatti 17 su 30 (1620 caselle); in piano 66.7 %, terrapieno 4.0 %, trincea 3.0 %, ponte 7.9 %, viadotto 2.6 %, galleria 15.9 %; terra mossa in media 2.2 livelli dove si muove, al più 4.0; contrade unite 14 su 22; 0.3 ms ad arco
+    rifiutati: i due nodi troppo distanti in quota per la pendenza 12; un viadotto più lungo di 54 1
+canale (in piano): archi fatti 0 su 30 (0 caselle); in piano —, terrapieno —, trincea —, ponte —, viadotto —, galleria —; terra mossa in media 0.0 livelli dove si muove, al più 0.0; contrade unite 1 su 22; 0.3 ms ad arco
+    rifiutati: i due nodi troppo distanti in quota per la pendenza 28; l'acqua sulla via 2
+# western offline, seme 9256: rilievo true, continent, mare 0; 21 contrade con un nodo all'asciutto (una ogni 4 luoghi; 5 tutte d'acqua), 28 archi fra contrade vicine
+sentiero (1 livello a casella): archi fatti 20 su 28 (1674 caselle); in piano 85.8 %, terrapieno 4.4 %, trincea 4.8 %, ponte 5.0 %, viadotto 0.0 %, galleria 0.0 %; terra mossa in media 1.6 livelli dove si muove, al più 3.5; contrade unite 14 su 21; 149.0 ms ad arco
+    rifiutati: un ponte più lungo di 6 caselle 7; una galleria 1
+strada (1 livello ogni 2 caselle): archi fatti 24 su 28 (2160 caselle); in piano 76.1 %, terrapieno 6.5 %, trincea 8.9 %, ponte 7.6 %, viadotto 0.3 %, galleria 0.6 %; terra mossa in media 2.0 livelli dove si muove, al più 4.0; contrade unite 15 su 21; 0.3 ms ad arco
+    rifiutati: un ponte più lungo di 18 caselle 2; i due nodi troppo distanti in quota per la pendenza 1; un viadotto più lungo di 18 1
+ferrovia (1 livello ogni 8 caselle): archi fatti 21 su 28 (1872 caselle); in piano 75.5 %, terrapieno 6.9 %, trincea 4.1 %, ponte 9.4 %, viadotto 1.1 %, galleria 3.0 %; terra mossa in media 2.5 livelli dove si muove, al più 4.0; contrade unite 15 su 21; 0.3 ms ad arco
+    rifiutati: i due nodi troppo distanti in quota per la pendenza 7
+canale (in piano): archi fatti 2 su 28 (72 caselle); in piano 51.4 %, terrapieno 36.1 %, trincea 12.5 %, ponte 0.0 %, viadotto 0.0 %, galleria 0.0 %; terra mossa in media 1.0 livelli dove si muove, al più 1.0; contrade unite 2 su 21; 0.2 ms ad arco
+    rifiutati: i due nodi troppo distanti in quota per la pendenza 21; l'acqua sulla via 3; una galleria 2
+# western offline, seme 17175: rilievo true, continent, mare 0; 27 contrade con un nodo all'asciutto (una ogni 4 luoghi; 1 tutte d'acqua), 38 archi fra contrade vicine
+sentiero (1 livello a casella): archi fatti 15 su 38 (1368 caselle); in piano 84.4 %, terrapieno 6.3 %, trincea 7.1 %, ponte 2.3 %, viadotto 0.0 %, galleria 0.0 %; terra mossa in media 1.7 livelli dove si muove, al più 4.0; contrade unite 9 su 27; 158.9 ms ad arco
+    rifiutati: un ponte più lungo di 6 caselle 12; un viadotto 6; una galleria 4; i due nodi troppo distanti in quota per la pendenza 1
+strada (1 livello ogni 2 caselle): archi fatti 26 su 38 (2376 caselle); in piano 55.0 %, terrapieno 13.0 %, trincea 12.5 %, ponte 8.8 %, viadotto 2.1 %, galleria 8.7 %; terra mossa in media 2.2 livelli dove si muove, al più 4.0; contrade unite 21 su 27; 0.3 ms ad arco
+    rifiutati: i due nodi troppo distanti in quota per la pendenza 5; un ponte più lungo di 18 caselle 5; un viadotto più lungo di 18 2
+ferrovia (1 livello ogni 8 caselle): archi fatti 19 su 38 (1782 caselle); in piano 49.4 %, terrapieno 13.9 %, trincea 4.8 %, ponte 11.5 %, viadotto 7.9 %, galleria 12.5 %; terra mossa in media 2.3 livelli dove si muove, al più 4.0; contrade unite 11 su 27; 0.3 ms ad arco
+    rifiutati: i due nodi troppo distanti in quota per la pendenza 17; un ponte più lungo di 36 caselle 2
+canale (in piano): archi fatti 0 su 38 (0 caselle); in piano —, terrapieno —, trincea —, ponte —, viadotto —, galleria —; terra mossa in media 0.0 livelli dove si muove, al più 0.0; contrade unite 1 su 27; 0.3 ms ad arco
+    rifiutati: i due nodi troppo distanti in quota per la pendenza 36; l'acqua sulla via 2

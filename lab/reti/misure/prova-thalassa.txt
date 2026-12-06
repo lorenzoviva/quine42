@@ -1,0 +1,9 @@
+# thalassa, seme 1337: rilievo true, archipelago, mare 0; 8 contrade con un nodo all'asciutto (una ogni 4 luoghi; 17 tutte d'acqua), 5 archi fra contrade vicine
+sentiero (1 livello a casella): archi fatti 4 su 5 (144 caselle); in piano 89.6 %, terrapieno 2.1 %, trincea 8.3 %, ponte 0.0 %, viadotto 0.0 %, galleria 0.0 %; terra mossa in media 1.0 livelli dove si muove, al più 1.0; contrade unite 4 su 8; 75.5 ms ad arco
+    rifiutati: un ponte più lungo di 6 caselle 1
+strada (1 livello ogni 2 caselle): archi fatti 4 su 5 (144 caselle); in piano 38.2 %, terrapieno 16.0 %, trincea 36.1 %, ponte 0.0 %, viadotto 0.0 %, galleria 9.7 %; terra mossa in media 2.2 livelli dove si muove, al più 4.0; contrade unite 4 su 8; 0.4 ms ad arco
+    rifiutati: un ponte più lungo di 18 caselle 1
+ferrovia (1 livello ogni 8 caselle): archi fatti 2 su 5 (72 caselle); in piano 37.5 %, terrapieno 2.8 %, trincea 16.7 %, ponte 0.0 %, viadotto 0.0 %, galleria 43.1 %; terra mossa in media 2.2 livelli dove si muove, al più 3.5; contrade unite 3 su 8; 0.4 ms ad arco
+    rifiutati: i due nodi troppo distanti in quota per la pendenza 2; un ponte più lungo di 36 caselle 1
+canale (in piano): archi fatti 0 su 5 (0 caselle); in piano —, terrapieno —, trincea —, ponte —, viadotto —, galleria —; terra mossa in media 0.0 livelli dove si muove, al più 0.0; contrade unite 1 su 8; 0.3 ms ad arco
+    rifiutati: i due nodi troppo distanti in quota per la pendenza 5

@@ -1,0 +1,135 @@
+{
+ "thalassa": {
+  "places": 135,
+  "paths": {
+   "cells": 822,
+   "places": 20,
+   "stretches": 46,
+   "inOnePlace": 43,
+   "longest": [
+    {
+     "tiles": 252,
+     "places": 5
+    },
+    {
+     "tiles": 210,
+     "places": 4
+    },
+    {
+     "tiles": 48,
+     "places": 1
+    }
+   ]
+  },
+  "line:c": {
+   "cells": 180,
+   "places": 6,
+   "stretches": 6,
+   "inOnePlace": 6,
+   "longest": [
+    {
+     "tiles": 30,
+     "places": 1
+    },
+    {
+     "tiles": 30,
+     "places": 1
+    },
+    {
+     "tiles": 30,
+     "places": 1
+    }
+   ]
+  },
+  "pathBorders": {
+   "on": 24,
+   "off": 6,
+   "solid": 3,
+   "lone": 9
+  },
+  "gates": {
+   "pairs": 245,
+   "bothRoad": 0,
+   "oneRoad": 0,
+   "noRoad": 245,
+   "bothWay": 4,
+   "water": 218,
+   "void": 0,
+   "solid": 0,
+   "meanJog": 4.507407407407407,
+   "through": 0,
+   "throughOf": 270
+  },
+  "waySlope": {
+   "pairs": 1031,
+   "by": {
+    "0": 615,
+    "1": 347,
+    "2": 43,
+    "3": 20,
+    "4": 6
+   }
+  },
+  "things": {
+   "solids": 59,
+   "indoors": 4,
+   "road": 0,
+   "sidewalk": 0,
+   "rail": 0
+  },
+  "lots": {
+   "lots": 40,
+   "lotsOnStreet": 40,
+   "doors": 40,
+   "onStreet": 40
+  },
+  "band2": {
+   "cells": 17280,
+   "built": 0,
+   "solid": 161,
+   "water": 15464,
+   "walked": 1655,
+   "placesWithBuilt": 0,
+   "places": 135
+  },
+  "band3": {
+   "cells": 24300,
+   "built": 36,
+   "solid": 195,
+   "water": 21710,
+   "walked": 2359,
+   "placesWithBuilt": 4,
+   "places": 135
+  },
+  "under": {
+   "complexes": 0,
+   "sewer": {
+    "rows": 6,
+    "cols": 6,
+    "placesCrossed": 98,
+    "complexes": 0,
+    "placesDug": 0
+   },
+   "metro": {
+    "rows": 3,
+    "cols": 3,
+    "placesCrossed": 57,
+    "complexes": 0,
+    "placesDug": 0
+   },
+   "pairs": 0,
+   "underpasses": 0,
+   "gaps": []
+  },
+  "rail": {
+   "vehicles": 1,
+   "media": {
+    "water": 1
+   },
+   "railThings": [],
+   "stations": [],
+   "stationsOnRails": 0,
+   "inWorld": 2
+  }
+ }
+}

@@ -1,0 +1,27 @@
+# astra (seme 1337, kernel 0.13.39, rilievo true, void): 280 luoghi caricati su 280 piani
+## A. Le vie in superficie
+la via del layout: "p" lamiera di ponte (non una strada: un sentiero, nessuna strada larga); il suolo di base "g" terra di serra
+la strada larga: nessuna
+terreni che sono strade per il nome: nessuno; marciapiedi: nessuno
+linee (align: line): "x" grata esterna (railing), "a" condotta di rame (pipe, solido); terreni che si scavano (cut): "e" cratere
+la via del layout "p": 9124 caselle in 124 luoghi su 280; 280 tratti, 258 (92.1 %) dentro un luogo solo; i più lunghi: 5501 caselle in 32 luoghi; 650 caselle in 17 luoghi; 446 caselle in 10 luoghi
+linea "x" grata esterna (railing): 0 caselle in 0 luoghi su 280; 0 tratti, 0 (—) dentro un luogo solo; i più lunghi: —
+linea "a" condotta di rame (pipe): 24 caselle in 9 luoghi su 280; 23 tratti, 23 (100.0 %) dentro un luogo solo; i più lunghi: 2 caselle in 1 luoghi; 1 caselle in 1 luoghi; 1 caselle in 1 luoghi
+la via del layout "p" sul bordo fra due luoghi: 1017 caselle arrivano al bordo; 928 (91.2 %) continuano dall'altra parte, 72 finiscono su suolo che si cammina, 17 contro qualcosa di solido
+varchi fra due luoghi (fuori dai blocchi): 510; strada (per il nome) da tutte e due le parti 0 (0.0 %), da una sola 0, da nessuna 510; la via del layout o una strada da tutte e due 61 (12.0 %); varchi sull'acqua che si nuota 82, sul vuoto 223, non camminabili da una parte 0
+lo scarto fra i due varchi che si guardano in un luogo: in media 4.6 caselle (su 18), 19.8 % entro una casella, 45.4 % da 5 in su
+traversate da varco a varco (ovest-est, nord-sud) fatte solo di caselle della via del layout o di strada: 31 su 560 (5.5 %)
+pendenza lungo le vie del layout e le strade: 15257 coppie di caselle accanto; in piano 91.8 %, con un dislivello 8.2 % (1 livello = 25 % di pendenza: 684; 2 livelli = 50 %: 188), oltre il gradino 380
+cose solide del mondo fuori dalle strutture: 336 (dentro una struttura 6); sulla carreggiata 0 (—); sul marciapiede 0 (—); sui binari 0
+lotti: 189, con una porta entro due caselle da una via, da una strada o da un marciapiede 189 (100.0 %); porte 189, di cui sulla strada 189
+la fascia di 2 caselle lungo i bordi (luoghi fuori dai blocchi): camminata 36.4 %, acqua 17.0 %, terreno solido 46.5 %, muri e interni 0.1 %; luoghi con un edificio nella fascia 12 su 280 (4.3 %)
+la fascia di 3 caselle lungo i bordi (luoghi fuori dai blocchi): camminata 36.2 %, acqua 16.9 %, terreno solido 46.5 %, muri e interni 0.4 %; luoghi con un edificio nella fascia 30 su 280 (10.7 %)
+## B. Le reti del sottosuolo
+il modulo dei complessi: nessuno: il mondo non costruisce complessi, e nessuna rete del sottosuolo vi si scava; complessi del mondo: 0 (0 su un lotto, 0 su un blocco)
+fogne (una linea ogni 2 luoghi): 7 file e 12 colonne sui luoghi dell'universo, 208 luoghi attraversati; complessi che ne ricevono un pezzo 0 su 0; luoghi dove la linea può essere scavata (sotto un complesso) 0 su 208 (0.0 %)
+metropolitana (una linea ogni 4 luoghi): 4 file e 5 colonne sui luoghi dell'universo, 118 luoghi attraversati; complessi che ne ricevono un pezzo 0 su 0; luoghi dove la linea può essere scavata (sotto un complesso) 0 su 118 (0.0 %)
+coppie di complessi accanto: 0; passanti sotto l'anello che i loro pezzi ammettono: 0; dal lotto di ogni complesso a quello più vicino: — caselle di terra non scavata
+## C. Rotaie, stazioni, veicoli
+moduli che sono veicoli: 1 (void 1); veicoli nel mondo salvato: 1 (vehicle.capsule)
+cose il cui nome dice un mezzo su rotaia: 0
+strutture dei piani che sono stazioni, fermate o rimesse di ciò che va su rotaia: 1, con dei binari nel loro luogo 0: 58251,3 «una fattoria idroponica di stazione con le vasche dei tuberi sotto le lampade e la stalla delle capre da latte» (0 caselle di binari nel suo luogo)
