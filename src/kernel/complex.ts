@@ -37,7 +37,7 @@ import { hash32, hashStr, Rng } from './rng';
 import type { FileMap } from './types';
 import { BAY, BRICK_VPT, MASSING_ROLES, STOREY, brickSetErrors, goes, reachedBays, rolesOf, sidesMeet, stacks, stretchVoxels, structuralSet, transform, underSetErrors, walkable, type Brick, type BrickProp, type BrickSet, type BrickSetSpec, type Fabric, type Pattern } from './bricks';
 import { dressProps, PROP_TALL, type PropPiece, type PropsRun } from './complexprops';
-import { BUILDING_USES, ROOM_USES, builtRole, cellMasks, fabricRecord, type BuildingUse, type FabricRecord, type Masks, type RoomUse } from './brickfabric';
+import { assignRoomUses, BUILDING_USES, ROOM_USES, builtRole, cellMasks, fabricRecord, type BuildingUse, type FabricRecord, type FabricRoom, type Masks, type RoomUse } from './brickfabric';
 import { dressFacades, roofComplex, roofPlans, type FacadeRun, type RoofKind, type RoofRun } from './complexpasses';
 import { facadeCoherence, type Coherence } from './coherence';
 import { groundOfForm, walkIn, type Ground } from './forms';
@@ -1878,12 +1878,53 @@ function scaledRecord(r: FabricRecord, storey: number): FabricRecord {
 }
 
 /**
+ * The rooms a complex is furnished by (T682): the record's, and on every storey of a building where the record has no room, its corridor bays,
+ * one room each, with the functions the building would give rooms there (`assignRoomUses`, its storeys counted with the record's rooms). A
+ * corridor of a set is a whole bay walled about with its doors (2 × 2 tiles, as a room's), and a building of a narrow lot is often woven of
+ * corridors alone: before, its storeys had no function and no piece. Where a storey has rooms its corridors stay passages. Without the
+ * buildings (an old record), the record's rooms alone.
+ */
+export function furnishingRooms(info: Pick<ComplexInfo, 'record'> & Partial<Pick<ComplexInfo, 'buildings'>>): FabricRecord['rooms'] {
+  const rooms = info.record.rooms;
+  const buildings = info.buildings;
+  if (!buildings?.length) return rooms;
+  const lived = new Set(rooms.map((r) => `${r.building},${r.storey}`));
+  const extra = new Map<number, FabricRoom[]>();
+  for (const b of info.record.bays) {
+    const k = b.building;
+    if (k === undefined || k < 0 || k >= buildings.length || b.room !== undefined || !b.tags.includes('corridor') || b.at[2] < 0) continue;
+    if (lived.has(`${k},${b.at[2]}`)) continue;
+    const list = extra.get(k) ?? extra.set(k, []).get(k)!;
+    // The bay's place as the woven grid counts it, for the order of the rooms of a size (the first bay first): its coordinates as a number.
+    list.push({ building: k, storey: b.at[2], bays: [b.at[0] + b.at[1] * 4096 + b.at[2] * 4096 * 4096], tiles: 4, entrance: b.tags.includes('door') || b.tags.includes('entrance') });
+  }
+  if (!extra.size) return rooms;
+  const out: FabricRecord['rooms'] = [...rooms];
+  for (const [k, list] of [...extra].sort((a, b) => a[0] - b[0])) {
+    // The building's rooms of the record count its storeys (the ground, the first a dwelling lives on); their functions stay the record's.
+    const own: FabricRoom[] = rooms.filter((r) => r.building === k).map((r) => ({ building: k, storey: r.storey, bays: [-1], tiles: r.tiles, entrance: false }));
+    assignRoomUses([...own, ...list], buildings[k].use);
+    for (const r of list) {
+      const i = r.bays[0];
+      out.push({ building: k, storey: r.storey, tiles: r.tiles, ...(r.use ? { use: r.use } : {}), bays: [[i % 4096, Math.floor(i / 4096) % 4096, Math.floor(i / (4096 * 4096))]] });
+    }
+  }
+  return out;
+}
+
+/** The storey of a complex a floor at height `z` of its grid is on (T682): from the ground, 0 its ground storey, as its record counts them. */
+export function complexStoreyAt(info: Pick<ComplexInfo, 'storey' | 'under'>): (z: number) => number {
+  const base = info.under?.base ?? 0;
+  return (z) => Math.floor((z + 1 - base) / info.storey);
+}
+
+/**
  * The function of the room a voxel of a complex stands in (the bay under a body's feet, on its storey), from the record: what the furnishing
  * reads to match the Scenografo's rules by function (`InteriorRule.use`).
  */
-export function roomUseAt(info: Pick<ComplexInfo, 'record' | 'storey' | 'under'>): (x: number, y: number, z: number) => RoomUse | undefined {
+export function roomUseAt(info: Pick<ComplexInfo, 'record' | 'storey' | 'under'> & Partial<Pick<ComplexInfo, 'buildings'>>): (x: number, y: number, z: number) => RoomUse | undefined {
   const byBay = new Map<string, RoomUse>();
-  for (const r of info.record.rooms) if (r.use) for (const [bx, by, bz] of r.bays) byBay.set(`${bx},${by},${bz}`, r.use);
+  for (const r of furnishingRooms(info)) if (r.use) for (const [bx, by, bz] of r.bays) byBay.set(`${bx},${by},${bz}`, r.use);
   // With its underground (T612) the grid starts `base` voxels under the ground: the storeys are counted from the ground, nothing under it.
   const base = info.under?.base ?? 0;
   return (x, y, z) => (z < base ? undefined : byBay.get(`${Math.floor(x / BAY)},${Math.floor(y / BAY)},${Math.floor((z - base) / info.storey)}`));

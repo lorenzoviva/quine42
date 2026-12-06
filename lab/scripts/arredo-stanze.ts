@@ -1,0 +1,133 @@
+// T682: how many pieces of furniture a room of a complex has, by its function, against the buildings the Scenografo furnishes on their own.
+// Every complex the plans of a universe on the disk wear (at its seeds, or `--semi`), woven bare and furnished as the world furnishes it
+// (`furnishComplex` with the entry's interior: the Scenografo's, or the kernel's by function); each room of the record with a function gets
+// the pieces whose foot stands in its bays. Then where the rooms without a piece are lost: the building past the ones furnished, no rule for
+// the function, a rule and no piece kept. The other buildings with an interior of the plans, furnished as `runForm` does: their pieces a room.
+//   npx vite-node lab/scripts/arredo-stanze.ts -- universes/<nome> [--semi 1,2,3] [--solo id,…] [--regole seme] [--case]
+// `--regole seme`: the kernel's rules by function (`complexSeedInterior`) in place of the entry's. No calls, writes nothing in the universe.
+import { promises as fs } from 'node:fs';
+import path from 'node:path';
+import { complexModelId, furnishingRooms, type ComplexInfo } from '../../src/kernel/complex';
+import { complexSeedInterior, COMPLEX_FURNISHING, furnishComplex } from '../../src/kernel/complexinterior';
+import { BAY } from '../../src/kernel/bricks';
+import { FormCache, Forms, InlineRunner, runForm } from '../../src/kernel/forms';
+import { interiorRooms, ruleFor } from '../../src/kernel/furnish';
+import { interiorPlan } from '../../src/kernel/interior';
+import type { FileMap } from '../../src/kernel/types';
+
+const args = process.argv.slice(2).filter((a) => a !== '--');
+const opt = (name: string) => {
+  const i = args.indexOf(name);
+  return i >= 0 ? args[i + 1] : undefined;
+};
+const dir = path.resolve(args.find((a, k) => !a.startsWith('--') && !args[k - 1]?.startsWith('--')) ?? 'universe');
+const only = opt('--solo')?.split(',');
+const given = opt('--semi')?.split(',').map(Number);
+const seedRules = opt('--regole') === 'seme';
+const houses = args.includes('--case');
+
+async function readTree(root: string, sub: string, out: Record<string, string>): Promise<void> {
+  for (const e of await fs.readdir(path.join(root, sub), { withFileTypes: true }).catch(() => [])) {
+    const rel = `${sub}/${e.name}`;
+    if (e.isDirectory()) await readTree(root, rel, out);
+    else out[rel] = await fs.readFile(path.join(root, rel), 'utf8');
+  }
+}
+const files: Record<string, string> = {};
+for (const sub of ['models', 'modules']) await readTree(dir, sub, files);
+for (const f of ['universe.json', 'seed.json']) files[f] = await fs.readFile(path.join(dir, f), 'utf8').catch(() => '');
+const forms = new Forms(new InlineRunner(new FormCache()));
+forms.load(files as FileMap);
+const index = JSON.parse(files['models/index.json'] ?? '{}') as Record<string, { interior?: unknown; name?: string; class?: string }>;
+
+// The complexes and the buildings with an interior the plans wear, at their seeds.
+const worn = new Map<string, Set<number>>();
+for (const f of await fs.readdir(path.join(dir, 'maps')).catch(() => [] as string[])) {
+  const j = JSON.parse(await fs.readFile(path.join(dir, 'maps', f), 'utf8'));
+  for (const s of (j.plan ?? j).structures ?? []) {
+    const id = s.complex ? complexModelId(JSON.parse(files['universe.json'] || '{}').setting ?? 'neapolis', s.complex) + (s.quarter ? `.${s.quarter}` : '') : s.model;
+    if (!id || typeof s.seed !== 'number') continue;
+    (worn.get(id) ?? worn.set(id, new Set()).get(id)!).add(s.seed);
+  }
+}
+const complexes = Object.keys(index).filter((k) => k.startsWith('complex-'));
+for (const id of complexes) if (!worn.has(id)) worn.set(id, new Set([1, 2]));
+
+/** The functions a room is lived in: what it should hold. */
+const LIVED = new Set(['living', 'bedroom', 'kitchen', 'shop', 'hotel-room', 'tavern', 'bar', 'saloon', 'dining-hall']);
+const byUse = new Map<string, number[]>();
+const lost = { past: 0, noRule: 0, empty: 0 };
+let pieces = 0, rooms = 0;
+for (const [id, seeds] of worn) {
+  if (!id.startsWith('complex-') || (only && !only.includes(id))) continue;
+  for (const seed of given ?? [...seeds]) {
+    const q = forms.request(id, seed);
+    if (!q?.complex) continue;
+    const t0 = performance.now();
+    const bare = runForm({ ...q, interior: undefined });
+    const info = bare.complex as ComplexInfo;
+    const spec = seedRules ? complexSeedInterior(Object.entries(index).filter(([, v]) => v.class === 'furniture').map(([k, v]) => ({ id: k, name: v.name ?? k }))) : undefined;
+    const interior = q.interior && spec ? { ...q.interior, rules: spec.rules, furniture: Object.fromEntries(spec.rules.flatMap((r) => r.furniture).map((f) => [f, forms.request(f, 1)!])) } : q.interior;
+    if (!interior) {
+      console.log(`${id} ${seed}: nessun interno`);
+      continue;
+    }
+    const t1 = performance.now();
+    const f = furnishComplex(interior, { grid: bare.grid, palette: bare.palette }, q.vpt, info);
+    const ms = Math.round(performance.now() - t1);
+    const all = furnishingRooms(info);
+    const base = info.under?.base ?? 0;
+    const roomOf = new Map<string, number>();
+    all.forEach((r, n) => r.bays.forEach(([x, y, z]) => roomOf.set(`${x},${y},${z}`, n)));
+    const count = new Array(all.length).fill(0);
+    for (const it of f?.items ?? []) {
+      const cx = (it.box[0] + it.box[3]) / 2, cy = (it.box[1] + it.box[4]) / 2;
+      const n = roomOf.get(`${Math.floor(cx / BAY)},${Math.floor(cy / BAY)},${Math.floor((it.box[2] + 1 - base) / info.storey)}`);
+      if (n !== undefined) count[n]++;
+    }
+    // The buildings furnished: the first `COMPLEX_FURNISHING.buildings` with a room some rule takes.
+    const any = interior.rules.some((r) => !r.use);
+    const wanted = new Set(interior.rules.flatMap((r) => (r.use ? [r.use] : [])));
+    const chosen = new Set(info.buildings.map((_, k) => k).filter((k) => all.some((r) => r.building === k && r.use && (any || wanted.has(r.use)))).slice(0, COMPLEX_FURNISHING.buildings));
+    const line: string[] = [];
+    all.forEach((r, n) => {
+      if (!r.use || !LIVED.has(r.use)) return;
+      rooms++;
+      pieces += count[n];
+      (byUse.get(r.use) ?? byUse.set(r.use, []).get(r.use)!).push(count[n]);
+      if (count[n]) return;
+      if (!chosen.has(r.building)) lost.past++;
+      else if (!interior.rules.some((x) => (!x.use || x.use === r.use) && x.room !== 'cellar')) lost.noRule++;
+      else lost.empty++;
+    });
+    line.push(`${info.buildings.length} edifici (${chosen.size} arredati), ${all.filter((r) => r.use && LIVED.has(r.use)).length} stanze abitate (${info.record.rooms.filter((r) => r.use && LIVED.has(r.use)).length} del registro), ${f?.pieces ?? 0} mobili, scartati ${JSON.stringify(f?.refused ?? {})}`);
+    console.log(`${id} ${seed}: ${line.join(' ')} (arredo ${ms} ms, in tutto ${Math.round(performance.now() - t0)} ms)`);
+  }
+}
+console.log(`\nstanze abitate ${rooms}, mobili ${pieces} (${(pieces / Math.max(1, rooms)).toFixed(2)} a stanza)`);
+for (const [use, list] of [...byUse].sort()) {
+  const zero = list.filter((n) => !n).length;
+  console.log(`  ${use.padEnd(11)} ${String(list.length).padStart(4)} stanze, ${(list.reduce((a, b) => a + b, 0) / list.length).toFixed(2)} a stanza, ${zero} vuote`);
+}
+console.log(`vuote: edificio oltre i ${COMPLEX_FURNISHING.buildings} arredati ${lost.past}, nessuna regola per la funzione ${lost.noRule}, regola e nessun mobile ${lost.empty}`);
+
+if (houses) {
+  console.log('\nle case arredate dallo Scenografo (fuori dai complessi):');
+  let hp = 0, hr = 0;
+  for (const id of Object.keys(index).filter((k) => index[k].interior && !k.startsWith('complex-'))) {
+    if (only && !only.includes(id)) continue;
+    for (const seed of given ?? [...(worn.get(id) ?? [1])].slice(0, 2)) {
+      const q = forms.request(id, seed);
+      if (!q?.interior) continue;
+      const bare = runForm({ ...q, interior: undefined });
+      const plan = interiorPlan({ grid: bare.grid, palette: bare.palette, vpt: q.vpt, base: q.base ?? 0, actions: forms.compiled(id)?.actions ?? [], seed: q.interior.seed });
+      const ruled = interiorRooms(plan).filter((r) => r.kind !== 'cellar' && ruleFor(q.interior!.rules, r)).length;
+      const r = runForm(q);
+      const n = (r.furniture ?? []).filter((it) => it.box[2] >= (q.base ?? 0)).length;
+      hp += n;
+      hr += ruled;
+      console.log(`  ${id} ${seed}: ${ruled} stanze con una regola, ${n} mobili fuori dalla cantina`);
+    }
+  }
+  console.log(`  in tutto ${hr} stanze, ${hp} mobili (${(hp / Math.max(1, hr)).toFixed(2)} a stanza)`);
+}

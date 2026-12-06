@@ -297,7 +297,8 @@
   della carta dell'edificio), lette senza fidarsi (`readInterior`). **La posa** è del kernel, `src/kernel/furnish.ts`: le stanze dei piani
   sopra il suolo (`interiorRooms`), la prima regola che corrisponde, un pezzo alla volta a caso fra i suoi id, girato, sul pavimento libero
   contro un muro, mai sugli animali né oltre metà dei centri della stanza, prima un filtro (i centri del piano restano in tanti pezzi quanti
-  prima) e poi **la guardia** (al più 4 rifiuti per pezzo; 0,75-1,2 s per edificio); i mobili (`pieceOf`) col primo seme, ritagliati e
+  prima) e poi **la guardia** (al più 4 rifiuti per pezzo; 0,75-1,2 s per edificio); in una stanza con una funzione (un complesso, T682,
+  ADR-0361) il numero cresce con la stanza (`USE_ROUND`), prima un pezzo di ogni id della regola, e i giri in più vengono dopo il primo di ogni stanza; i mobili (`pieceOf`) col primo seme, ritagliati e
   ricampionati alla densità dell'edificio, tenuti dal processo (`furniturePiece`); i loro colori una lettera per aspetto, mai oltre 255; un
   pezzo non va oltre l'edificio sopra di lui. Alla fine **i piani del cammino del kernel** (`storeysOf(walkIn)`, i salti compresi, che la
   guardia non cammina): se l'arredo ne toglie uno, il primo pezzo con cui si perde se ne va, trovato dimezzando, al più 12 cammini
