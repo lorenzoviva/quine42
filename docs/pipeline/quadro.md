@@ -3,11 +3,11 @@
 > La fotografia che l'orchestratore riscrive e che chi lo sostituisce legge per prima (`orchestra.md`, punto 7): sotto le 75 righe e i 10 000 caratteri, niente diario.
 > Gli eventi sono in [`orchestrazione.md`](orchestrazione.md).
 
-Aggiornato il 6/12/2026 01:35 CET, epoca 1024 (neon). Crediti: vedi `stato`.
+Aggiornato il 6/12/2026 03:11 CET, epoca 1025 (claude). Crediti: vedi `stato`.
 
 ## Stato attuale
 
-- **Orchestratore su `neon`** (epoca 1024, riavvio dopo `ferma --ora` del 6/12 01:32 CET per re-login; `claude` senza crediti 5h): finestra 5h Claude/Fable **0 %** (fermo fino al reset 6/12 **03:10 CET**); settimana Claude **32 %**, Fable **43 %** (reset 10/12 17:00 CET). `Gemini Models` 5h **78 %** (reset 6/12 **03:55 CET**), settimana **94 %** (reset 12/12 22:55 CET).
+- **Orchestratore su `claude`** (epoca 1025, dopo il reset 5h del 6/12 03:10 CET): finestra 5h Claude/Fable **32 %** usata; settimana Claude **32 %**, Fable **43 %** (reset 10/12 17:00 CET). `Gemini Models` 5h **78 %** (reset 6/12 **03:55 CET**), settimana **94 %** (reset 12/12 22:55 CET).
 - **Generatore (`claude`, abbonamento `api: false`):** tutti finiti (`neapolis`, `orichalcum`, `sidera`, `aurora`, `astra`, `thalassa`).
 - **Catena di T659 (ADR-0342, il mondo dalla libreria): chiusa.** L1-L9 e L11 integrati (`T660`-`T669`, ADR-0344-0352, 0354); L10 (sostituzione) non si fa (D/T659 1 B). `T669` (L11): giro della libreria sui sei universi (tag `prima-del-giro-della-libreria`, misure in `lab/banco/libreria-mondo/giro.md`). I difetti del giro corretti da `T674` (kernel 0.13.39, ADR-0355). Restano, da proporre: ambienti dei pianeti nelle zone comuni di astra, carte vecchie con «di Valmora», regioni già viste in acqua sul bordo; promesse di persone e osteria di orichalcum alla prossima corsa del direttore (non provato).
 - **Step 44 (MJ, complessi e sottosuolo):** A1, M, U (`T635`), `T640`, `T644`, `T645`/`T647`, `T646`, `T650` (ADR-0335), `T651`/`T653` (ADR-0334), `T654` (arredo complessi, ADR-0337), `T656`/`T657` (ADR-0338) integrati. Resta la prova nel browser del sottosuolo; da proporre un task per il generico `structure` per `setting`.
@@ -36,5 +36,5 @@ Aggiornato il 6/12/2026 01:35 CET, epoca 1024 (neon). Crediti: vedi `stato`.
 
 ## Ultime 2 epoche
 
+- **1025 (claude):** reset 5h; `T675` e `T680` ripresi (in corso); domanda di lancio su claude/fable → `aspetta` (regola «Un solo Claude»).
 - **1024 (neon):** riavvio dopo `ferma --ora` (01:32 CET, re-login autore); `T675` e `T680` sospesi per limite 5h fino alle 03:10 CET (`T675` riprende per primo, `T680` aspetta per `conto claude: 1`), nulla da integrare.
-- **1022-1023 (neon):** riavvio dopo `ferma --ora` (01:03 CET) con `T648`/`T692`/`T693` attivi; confermato `T675` prima di `T680`, poi `ferma --ora` alle 01:32 CET.
