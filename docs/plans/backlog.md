@@ -8522,7 +8522,7 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Dipende da: —
 
 ### T686 · I nomi delle cose nella lingua del mondo, non terrestri (astra) — `da fare`
-- Pipeline: claude · sforzo high · stima 2.5% · approvato · priorità 26
+- Pipeline: neon · sforzo high · stima 2.5% · approvato · priorità 26
 - Step: —
 - Contesto: nella prova della run 4, in `astra`, **gli oggetti hanno nomi molto «terrestri»** («cesta di limoni», «pesce»); l'autore li vorrebbe originali, del mondo («cesta di bacche lunn», «sworkak (pesce di Brina)»), con un po' di immaginazione. Il lessico del mondo esiste (`docs/architettura/lessico.md`: le parole e le usanze, mai spiegate come un glossario), i nomi degli oggetti li scrive il Narratore nei pacchetti di oggetti, ricette e bottino, e la riserva dei nomi del Cartografo (ADR-0346); in un mondo come neapolis i limoni restano limoni.
 - Cosa fare: dove il mondo non è la Terra (la bibbia, la natura: il vuoto, i pianeti, un'ambientazione inventata), il Narratore nomina cibi, piante, animali e materiali con le parole del lessico del mondo e ne scrive di nuove nel lessico quando servono (il nome e, una volta, cosa è, come vuole il lessico: mai una spiegazione da glossario), il validatore o una decisione chiusa segnala i nomi comuni terrestri in quei mondi; i modelli locali danno un esempio coerente. Per gli universi veri (astra, e sidera se il suo mondo lo chiede) il comando che rinomina gli oggetti della libreria, con la stima del costo, nell'esito e non eseguito; i nomi già detti nel gioco restano finché non si rinominano con una migrazione dei dati.
