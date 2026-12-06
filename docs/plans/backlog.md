@@ -8502,7 +8502,7 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Quando è fatto: verifica nel browser con screenshot; commit su `task/T683`; versione del kernel se cambia il caso; Sicurezza: scrivi l'esito.
 - Dipende da: —
 
-### T684 · Il cambio di pianeta di astra blocca la pagina per minuti — `da fare`
+### T684 · Il cambio di pianeta di astra blocca la pagina per minuti — `fatto`
 - Pipeline: claude · sforzo extra · stima 3.5% · approvato · browser · priorità 14
 - Step: —
 - Contesto: nella prova della run 4, in `astra`, **cambiando pianeta la pagina si è bloccata per circa 5 minuti** (Chrome chiedeva se aspettare; il computer era carico, ma la cosa resta impraticabile). L'effetto è molto bello e va tenuto. Il viaggio e il globo: `travelTo`, `transitTick`, `landingOf`, `PlanetLod` (sedici livelli di 32 × 32 celle, riempiti nelle pause), `Planets` in `src/render/planet.ts`, l'origine mobile del renderer; all'arrivo la terra del pianeta (generatore col seme del pianeta), le forme e il terreno nei worker. Dettagli: `docs/architettura/pianeti.md`, `mondo3d.md`, `costi.md`; strumenti `lab/scripts/misura-frame.mjs` (GPU) e il profilo V8.
@@ -8511,7 +8511,17 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Browser: sì — su una copia di astra: due viaggi fra pianeti misurati prima e dopo (tempo del viaggio, frame più lungo, uso della GPU), screenshot dell'arrivo.
 - Quando è fatto: verifica nel browser con le misure prima e dopo nell'esito; commit su `task/T684`; versione del kernel se cambia il caso; Sicurezza: scrivi l'esito.
 - Dipende da: —
-- Esito: ? (senza riga)
+- Esito: fatto (`228e5977`, merge `51748bd1`) — il globo dei pianeti non chiede più il rilievo mentre si disegna (rilievo delle celle campionato nelle pause e tenuto nella cache, `LOD_VERSION` 2) e il rilievo attorno all'approdo si prepara nelle pause prima del salto (`warmLanding`); su una copia di astra i due viaggi passano da 126 e 131 s, con frame fino a 31 s, a 18,8 e 17,3 s, col frame più lungo di 0,36 e 0,21 s; kernel 0.13.43, ADR-0361, test e typecheck verdi; restano i costi dell'arrivo come un caricamento a freddo (arredo degli interni fino a 0,8 s, shader ~0,35 s); difetto trovato e non corretto: la piazzola di Brina non piana fa perdere il timone a metà del viaggio Ocra Bassa → Brina (serve un task sul terreno della piazzola); sicurezza: nessuna superficie nuova. BROWSER: verificato con Chrome headless sulla GPU vera (`misura-frame --viaggio astra --rotte 1,3`), prima e dopo, screenshot della discesa e dell'arrivo.
+
+### T695 · La piazzola di Brina non è piana: chi arriva perde il timone e la discesa sul globo si ferma — `da fare`
+- Pipeline: claude · sforzo high · stima 2.5% · browser · priorità 15
+- Step: —
+- Contesto: trovato da `T684` (ADR-0361) su una copia di `astra`: nel viaggio Ocra Bassa → Brina la casella sotto la prua della capsula sta un gradino sopra il ponte, quindi chi arriva non risulta più a bordo (`world.vehicle_of`), perde il timone e la discesa sul globo si ferma a metà. Succedeva già prima di `T684`. Le piazzole e le capsule del vuoto: `dockCapsules`, `landingOf`, `travelTo`/`transitTick` (`docs/architettura/pianeti.md`, `veicoli.md`, `rete.md`, regola 10).
+- Cosa fare: capire perché la piazzola di Brina non è piana (rilievo vero del pianeta, terrazze, la posa della capsula) e far sì che ogni piazzola di uno spazioporto sia piana sotto tutta la capsula, o che la capsula si posi dove lo è; chi è a bordo resta a bordo per tutto il viaggio.
+- Test: offline (ogni piazzola dei pianeti di astra è piana sotto la capsula; chi arriva resta a bordo); suite intera e typecheck coi turni.
+- Browser: sì — `misura-frame --viaggio astra --rotte 1,2` su una copia di astra: la discesa su Brina arriva fino in fondo col viandante a bordo; screenshot dell'arrivo.
+- Quando è fatto: verifica nel browser; commit su `task/T695`; versione del kernel se cambiano le regole del terreno (migrazione dei piani se serve); Sicurezza: scrivi l'esito.
+- Dipende da: —
 
 ### T685 · Le capsule di astra: edifici arredati, più grandi, col taglio della camera; le brandine dentro e non a terra su «Orbita» — `da fare`
 - Pipeline: claude · sforzo high · stima 3% · approvato · browser · priorità 22
