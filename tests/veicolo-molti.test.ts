@@ -66,7 +66,7 @@ describe('the vehicle in a multiplayer game (T442)', () => {
     const brunoOn = deckOf('bruno')!;
     const corrections = bruno.session.corrections;
     const annaFrom = anna.k.wandererCarpet().x;
-    anna.k.input.setHeld('up', true);
+    anna.k.input.setHeld('right', true);
     // Bruno's place on his mirror's deck, and how far his mirror's boat goes at every frame.
     const drift: number[] = [];
     const strides: number[] = [];
@@ -78,7 +78,7 @@ describe('the vehicle in a multiplayer game (T442)', () => {
       strides.push(Math.hypot(now.x - last.x, now.y - last.y));
       last = now;
     });
-    anna.k.input.setHeld('up', false);
+    anna.k.input.setHeld('right', false);
     // The server moved it, toward its bow; Bruno stayed at his point of the deck there.
     expect(k.ecs.get(boat, 'pos').x - x0).toBeGreaterThan(1);
     expect(deckOf('bruno')!.lx).toBeCloseTo(brunoOn.lx, 3);
@@ -94,9 +94,9 @@ describe('the vehicle in a multiplayer game (T442)', () => {
     expect(anna.k.wandererCarpet().x - annaFrom).toBeCloseTo(k.ecs.get(boat, 'pos').x - x0, 0);
     expect(deckOf('anna')!.ly).toBeCloseTo(-0.9, 2);
     // Turning: the boat turns on the server and in the mirrors, Bruno with it.
-    anna.k.input.setHeld('left', true);
+    anna.k.input.setHeld('up', true);
     run(server, all, 60);
-    anna.k.input.setHeld('left', false);
+    anna.k.input.setHeld('up', false);
     run(server, all, 6);
     expect(turnBetween(Math.PI / 2, k.vehiclePose(boat)!.heading)).toBeGreaterThan(0.3);
     expect(Math.abs(turnBetween(bruno.k.vehiclePose(boatIn(bruno))!.heading, k.vehiclePose(boat)!.heading))).toBeLessThan(0.1);
@@ -108,7 +108,7 @@ describe('the vehicle in a multiplayer game (T442)', () => {
   it('walks on a sailing deck with steps in its frame: the server walks the same, the voyage costs no credit; Anna sees him there', async () => {
     const { server, anna, bruno, all, deckOf, mine } = await fleet();
     await ask(server, all, anna.k.perform(boatIn(anna), 'helm') as Promise<void>);
-    anna.k.input.setHeld('up', true);
+    anna.k.input.setHeld('right', true);
     run(server, all, 40);
     const corrections = bruno.session.corrections;
     const from = mine(bruno);
@@ -128,13 +128,13 @@ describe('the vehicle in a multiplayer game (T442)', () => {
     const seen = onDeck(anna.k.vehiclePose(boatIn(anna))!, b.x, b.y);
     expect(seen[0]).toBeCloseTo(walked[0], 1);
     expect(seen[1]).toBeCloseTo(walked[1], 1);
-    anna.k.input.setHeld('up', false);
+    anna.k.input.setHeld('right', false);
   }, 90_000);
 
   it('over the side always: in the water beside the hull, the client told at once, left behind; the helm let go if held', async () => {
     const { k, server, anna, bruno, all, boat, deckOf } = await fleet();
     await ask(server, all, anna.k.perform(boatIn(anna), 'helm') as Promise<void>);
-    anna.k.input.setHeld('up', true);
+    anna.k.input.setHeld('right', true);
     run(server, all, 30);
     await ask(server, all, bruno.k.perform(boatIn(bruno), 'over') as Promise<void>);
     run(server, all, 4);
@@ -148,7 +148,7 @@ describe('the vehicle in a multiplayer game (T442)', () => {
     const p = k.vehiclePose(boat)!;
     expect(Math.hypot(k.wandererAt('bruno')!.x - p.x, k.wandererAt('bruno')!.y - p.y)).toBeGreaterThan(1.8);
     // The helmsman goes over too: the helm is let go, and with nobody aboard the anchor comes down.
-    anna.k.input.setHeld('up', false);
+    anna.k.input.setHeld('right', false);
     await ask(server, all, anna.k.perform(boatIn(anna), 'over') as Promise<void>);
     run(server, all, 8);
     expect(k.ecs.get(boat, 'vehicle').helm).toBeUndefined();
@@ -163,7 +163,7 @@ describe('the vehicle in a multiplayer game (T442)', () => {
     run(server, all, 6);
     expect(k.as('carla', () => k.swimming())).toBe(true);
     await ask(server, all, anna.k.perform(boatIn(anna), 'helm') as Promise<void>);
-    anna.k.input.setHeld('up', true);
+    anna.k.input.setHeld('right', true);
     const free: boolean[] = [];
     run(server, all, 50, () =>
       free.push(
@@ -173,7 +173,7 @@ describe('the vehicle in a multiplayer game (T442)', () => {
         }),
       ),
     );
-    anna.k.input.setHeld('up', false);
+    anna.k.input.setHeld('right', false);
     // The boat went on, Carla before its bow (1.775 tiles from its middle), never under it.
     const bow = k.ecs.get(boat, 'pos').x + 1.775;
     expect(bow).toBeGreaterThan(x0 + 8.8);
@@ -192,9 +192,9 @@ describe('the vehicle in a multiplayer game (T442)', () => {
     expect(no.messages).toContain('Al timone c’è già qualcuno.');
     expect(plain.k.ecs.get(plain.boat, 'vehicle').helm).toBe('anna');
     // Against the shore: the helmsman hears it, in their client.
-    plain.anna.k.input.setHeld('up', true);
+    plain.anna.k.input.setHeld('right', true);
     run(plain.server, plain.all, 360);
-    plain.anna.k.input.setHeld('up', false);
+    plain.anna.k.input.setHeld('right', false);
     expect(plain.anna.session.notices.filter((n) => n.type === 'world').map((n) => n.text)).toContain('Lo scafo urta e si ferma.');
 
     const master = await fleet({ master: 'bruno' });

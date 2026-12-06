@@ -782,8 +782,8 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Fermo**: —
 
 ### Timone
-- **Inglese**: `helm`, `takeHelm`, `leaveHelm`, `atHelm`, `nearHelm`, `HELM_REACH`, `helmOrders`, `HELM_STILLS`, `HELM_VIEW`, `ZOOM.helm`, `seizesHelm`
-- **Definizione**: chi governa un veicolo: lo prende dal menu chi è sul ponte, se è libero (vicino alla sua area `helm`, se la forma ne ha una, T440); non cammina, i suoi tasti spingono (su, giù) e girano la prua (sinistra, destra); lo lascia dal menu o scendendo. In molti anche da un client (i tasti col messaggio `keys`); uno tenuto da un altro lo prende solo il master, o chiunque se la partita dice `pvp` (T442, ADR-0232). Sui carri «la guida» (T439, ADR-0227).
+- **Inglese**: `helm`, `takeHelm`, `leaveHelm`, `atHelm`, `nearHelm`, `HELM_REACH`, `helmOrders`, `HELM_POWER`, `HELM_EASE`, `HELM_TURN_WAY`, `HELM_BEHIND`, `HELM_KEEP`, `HELM_STILLS`, `HELM_VIEW`, `ZOOM.helm`, `seizesHelm`
+- **Definizione**: chi governa un veicolo: lo prende dal menu chi è sul ponte, se è libero (vicino alla sua area `helm`, se la forma ne ha una, T440); non cammina, i suoi tasti dicono dove andare, come quando si cammina: la prua gira verso la direzione premuta e lo scafo ci va (indietro, facendo manovra, se è dietro), e la spinta non scende sotto `HELM_POWER` (T677, ADR-0357); lo lascia dal menu o scendendo. In molti anche da un client (i tasti col messaggio `keys`); uno tenuto da un altro lo prende solo il master, o chiunque se la partita dice `pvp` (T442, ADR-0232). Sui carri «la guida» (T439, ADR-0227).
 - **Dove vive**: `src/kernel/kernel.ts`, `src/kernel/vehicle.ts` (`VEHICLE_WORDS`), `src/render/camera.ts`
 - **Da non usare**: `pilota`, `guidatore` (per chi lo tiene: è il timoniere), `volante`
 - **Fermo**: `helm` nel componente `vehicle`.

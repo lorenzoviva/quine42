@@ -125,6 +125,8 @@ async function docked(seed = SEEDS[0]) {
     Object.assign(p, { x: x - ox, y: y - oy });
     k.tick(1 / 60);
   };
+  /** The key toward a direction of the world (T677: at the controls the keys say where to go). */
+  const toward = (v: number[]): Action => (Math.abs(v[0]) >= Math.abs(v[1]) ? (v[0] > 0 ? 'right' : 'left') : v[1] > 0 ? 'down' : 'up');
   const hold = (keys: Action[], s: number) => {
     for (const key of keys) k.input.setHeld(key, true);
     for (let i = 0; i < s * 60; i++) k.tick(1 / 60);
@@ -138,7 +140,7 @@ async function docked(seed = SEEDS[0]) {
     return toLocal(w.x - b.x, w.y - b.y, k.ecs.get(c, 'vehicle').heading);
   };
   const menu = () => k.actionsFor(c).map((o) => o.id).filter((o) => ['board', 'helm', 'unhelm', 'anchor', 'weigh', 'over'].includes(o));
-  return { k, d, c, put, hold, said, onDeck, menu };
+  return { k, d, c, put, hold, toward, said, onDeck, menu };
 }
 
 describe('rule 10 at the landing (T448)', () => {
@@ -208,7 +210,7 @@ describe('aboard a capsule (T448)', () => {
   }, 60_000);
 
   it('at the controls it flies over the void only: the land stops it, who is aboard goes with it, nobody steps out into the void', async () => {
-    const { k, d, c, put, hold, said, menu, onDeck } = await docked();
+    const { k, d, c, put, hold, toward, said, menu, onDeck } = await docked();
     // Before the controls, on the deck.
     const bow = [Math.sin(d.heading), Math.cos(d.heading)];
     put(d.x + bow[0] * 0.8, d.y + bow[1] * 0.8);
@@ -218,7 +220,7 @@ describe('aboard a capsule (T448)', () => {
     expect(said).toContain('Prendi i comandi.');
     expect(k.ecs.get(c, 'vehicle').anchored).toBe(false);
     const at = onDeck();
-    hold(['up'], 1.5);
+    hold([toward(bow)], 1.5);
     const p = k.ecs.get(c, 'pos');
     const gone = (p.x - d.x) * bow[0] + (p.y - d.y) * bow[1];
     expect(gone).toBeGreaterThan(0.5);
@@ -230,8 +232,8 @@ describe('aboard a capsule (T448)', () => {
     await k.perform(c, 'over');
     expect(k.aboard()).toBe(c);
     expect(said).toContain('Fuori c’è solo il vuoto: niente su cui posare i piedi.');
-    // Astern, back to the land: the edge stops it.
-    hold(['down'], 6);
+    // Back toward the land (behind it, T677: astern while the bow comes round): the edge stops it.
+    hold([toward([-bow[0], -bow[1]])], 6);
     const back = (k.ecs.get(c, 'pos').x - d.x) * bow[0] + (k.ecs.get(c, 'pos').y - d.y) * bow[1];
     expect(back).toBeGreaterThan(-0.2);
     expect(back).toBeLessThan(0.2);
@@ -244,14 +246,14 @@ describe('aboard a capsule (T448)', () => {
 
 describe('the capsule left idle (T448)', () => {
   it('is not kept in the save and goes back to its landing; one taken away leaves a new one at the landing', async () => {
-    const { k, d, c, put, hold } = await docked();
+    const { k, d, c, put, hold, toward } = await docked();
     // Idle at its landing: the save does not keep it.
     expect(((k as unknown as { vehiclesToSave(): unknown[] }).vehiclesToSave())).toEqual([]);
     // Someone at its controls takes it away: kept, with its origin.
     const bow = [Math.sin(d.heading), Math.cos(d.heading)];
     put(d.x + bow[0] * 0.8, d.y + bow[1] * 0.8);
     await k.perform(c, 'helm');
-    hold(['up'], 4);
+    hold([toward(bow)], 4);
     const saved = (k as unknown as { vehiclesToSave(): Array<{ origin: string }> }).vehiclesToSave();
     expect(saved.map((r) => r.origin)).toEqual(['dock:0,0']);
     // The place of the landing again: another capsule docks there.

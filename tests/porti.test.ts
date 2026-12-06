@@ -284,7 +284,8 @@ describe('a ship on a reef (T443)', () => {
       for (let i = 0; i < s * 60; i++) k.tick(1 / 60);
       for (const key of keys) k.input.setHeld(key, false);
     };
-    hold(['up'], 4);
+    // Its bow toward +x: right goes there (T677).
+    hold(['right'], 4);
     expect(k.ecs.get(boat, 'vehicle').bumped).toBe(true);
     // The bow (1.775 tiles ahead of its middle) at the reef's edge, not over it.
     expect(k.ecs.get(boat, 'pos').x + 1.775).toBeLessThanOrEqual(x0 + 10);

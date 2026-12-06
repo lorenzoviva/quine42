@@ -11111,7 +11111,7 @@ export class Kernel {
     if (h !== undefined && (!aboard.includes(h) || this.dying.has(h) || this.ecs.has(this.wanderersById.get(h)!.entity, 'jump'))) this.letGoHelm(id, v, spec);
     if (v.helm !== undefined) {
       const who = v.helm;
-      Object.assign(v, helmOrders((a) => this.heldBy(who, a)));
+      Object.assign(v, helmOrders((a) => this.heldBy(who, a), v));
       const pl = this.as(who, () => this.wandererComp());
       if (pl) pl.facing = facingOf(v.heading);
     }

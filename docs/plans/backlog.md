@@ -8420,7 +8420,7 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Quando è fatto: verifica nel browser con screenshot prima e dopo; commit su `task/T676` e negli universi; Sicurezza: scrivi l'esito.
 - Dipende da: T675
 
-### T677 · I comandi invertiti dello slittino e le barche di thalassa che girano soltanto — `da fare`
+### T677 · I comandi invertiti dello slittino e le barche di thalassa che girano soltanto — `fatto` (`d4a9a65d`)
 - Pipeline: claude · sforzo high · stima 2.5% · approvato · browser · priorità 10
 - Step: —
 - Contesto: nella prova della run 4, in `neapolis` l'unico veicolo era uno slittino, con **i comandi stranamente invertiti**; in `thalassa` l'autore non è riuscito a guidare le barche: **sembrano ruotare e basta**. Sono difetti della guida, non della generazione (quella è T678). Dettagli: `docs/architettura/veicoli.md` (`vehicleTick`, `thrust`/`steer`, la sella di ADR-0300, `driveVehicle`, il verso del modello e `heading` = `yaw` della forma, `measureVessel`, il timone e `nearHelm`, `draught`), `portato.md`.
@@ -8429,6 +8429,7 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Browser: sì — su copie di neapolis (lo slittino) e thalassa (una barca): avanti è avanti, a destra è a destra, la barca va dove la si guida.
 - Quando è fatto: verifica nel browser con screenshot; commit su `task/T677`; versione del kernel se cambia il caso; Sicurezza: scrivi l'esito.
 - Dipende da: —
+- Esito: the helm keys say where to go (the bow turns toward the world direction pressed, astern while maneuvering when the course is behind or the bow has hit something), for land, water and void, alone and in multiplayer; whoever holds the helm has at least HELM_POWER 0.4 of power (the thalassa rowboat had power 0 from its Lua); kernel 0.13.40, ADR-0357, veicoli.md/glossary/AGENTS updated; new tests in tests/veicolo.test.ts and the other vehicle tests adapted; typecheck green, full suite run (3 failures from the seed's version, fixed and rerun, full suite not rerun after that); still open: the "rusty anchor in the mud" in the thalassa pond, a solid object in the water, can wedge the hull against the shore at one heading (handling of objects under the hull, not fixed), and the rowboat menu shows "Sali a bordo" twice (kernel + module); sicurezza: nessuna superficie nuova
 
 ### T678 · Più veicoli in ogni universo, e quelli dell'epoca: i motorini e le moto di neapolis — `da fare`
 - Pipeline: claude · sforzo extra · stima 3.5% · approvato · browser · priorità 20
