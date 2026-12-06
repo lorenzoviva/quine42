@@ -53,6 +53,8 @@ Nella prova della run 4 della beta, in neapolis, anche dopo lo Scenografo le cas
 - Sui sei complessi di neapolis della run 4, prima → dopo: 87 → 284 mobili, 2,72 → 6,97 per stanza abitata del registro (camere 2,0 → 5,9,
   cucine 2,3 → 5,8, soggiorni 3,3 → 7,1, botteghe 4,0 → 10,2), stanze abitate vuote 4 → 1, edifici senza mobili 12 → 3. Sul seme (lotti e
   ville di ogni ambientazione, nove semi, le regole del kernel): 49 → 124 mobili, 1,81 → 4,59 per stanza abitata.
+- Nel browser, sulla copia di neapolis della run 4: il lotto del centro di −2,0 da 4 a 38 mobili (prima solo la bottega, ora anche i piani
+  alti dell'edificio di soli corridoi, con armadi e panchine contro i muri e le porte libere), quello di −2,1 da 16 a 40.
 - L'arredo costa di più, quasi in proporzione ai mobili (un cammino della guardia per pezzo): i sei complessi di neapolis da 54 a 123
   secondi offline su un filo; un blocco da 31 a 58. Nel processo del mondo e nel worker va a passi come prima (`furnishWithRulesSteps`).
 - Gli edifici di soli corridoi a più porte restano quasi vuoti: la cura è la planimetria del piano (lo studio T680, la sua catena), che fa
