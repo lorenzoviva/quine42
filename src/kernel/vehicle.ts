@@ -234,7 +234,9 @@ export const ANCHOR_BRAKE = 3;
  */
 export function vehicleStep(v: VehicleState, spec: VehicleSpec, dt: number, push = 1): { speed: number; turn: number; dx: number; dy: number; dyaw: number } {
   const p = Number.isFinite(push) ? Math.max(0, push) : 1;
-  const target = v.anchored ? 0 : (v.thrust >= 0 ? v.thrust : v.thrust * REVERSE) * v.power * p * spec.speed;
+  // Who holds the helm always has the way of their own hands (T677): Lua's power never leaves a helmsman a hull that only turns.
+  const power = v.helm !== undefined ? Math.max(v.power, HELM_POWER) : v.power;
+  const target = v.anchored ? 0 : (v.thrust >= 0 ? v.thrust : v.thrust * REVERSE) * power * p * spec.speed;
   const a = spec.accel * (v.anchored ? ANCHOR_BRAKE : 1) * dt;
   const speed = v.speed + within(target - v.speed, [-a, a]);
   const grip = TURN_AT_REST + (1 - TURN_AT_REST) * Math.min(1, Math.abs(speed) / spec.speed);
@@ -244,9 +246,43 @@ export function vehicleStep(v: VehicleState, spec: VehicleSpec, dt: number, push
   return { speed, turn, dyaw, dx: Math.sin(h) * speed * dt, dy: Math.cos(h) * speed * dt };
 }
 
-/** What the helmsman's keys ask: up pushes ahead, down astern, left turns the bow to its left (port), right to its right. */
-export function helmOrders(held: (action: string) => boolean): { thrust: number; steer: number } {
-  return { thrust: (held('up') ? 1 : 0) - (held('down') ? 1 : 0), steer: (held('left') ? 1 : 0) - (held('right') ? 1 : 0) };
+/**
+ * The least power a helmsman has (T677): the oars, the feet, the rope of whoever steers, when Lua says less (`power` 0 on a boat still moored
+ * by its module, a sled off the snow). A hull at the helm goes where it is steered, slowly if the world says so, never only round on itself.
+ */
+export const HELM_POWER = 0.4;
+/** Within this angle of the course (radians) the bow eases onto it (T677): the helm turns it less and less, it never swings past. */
+export const HELM_EASE = 0.35;
+/** The way a hull makes while it turns toward a course to one side (T677): a cart, a boat, turn while they go, faster than standing. */
+export const HELM_TURN_WAY = 0.5;
+/** Beyond this angle the course is behind (T677): from rest the hull goes astern while its bow comes round toward it, as a cart turns in three. */
+export const HELM_BEHIND = (2 * Math.PI) / 3;
+
+/** Under way, a hull keeps going the way it goes while the course is more than this off its bow (T677): a manoeuvre goes on until it is done. */
+export const HELM_KEEP = Math.PI / 4;
+
+/**
+ * What the helmsman's keys ask (T677, ADR-0357): where to go, as walking does. The keys say a direction of the world (`up` north, the screen
+ * turned by the camera, `Input.isHeld`); the bow turns toward it (`steer`, positive turns the heading up, toward the bow's left as it looks)
+ * and the hull goes ahead, at least at half way while the course is to one side. Astern, the bow still coming round, when the course is behind
+ * and it is at rest, or when its bow has hit something while it must still turn (a boat with its bow on the shore, a cart against a wall); once
+ * going astern it goes on so until the course is within `HELM_KEEP` of its bow, as a cart turns in three; a stern that hits something goes
+ * ahead again. Under way ahead it turns round going ahead. No key, no order. `v` is the vehicle now (its last orders and whether it was stopped).
+ * Before T677 up pushed ahead and left turned the bow to its left whatever it faced: with the bow toward the camera, or the camera turned,
+ * every key looked inverted.
+ */
+export function helmOrders(held: (action: string) => boolean, v: Pick<VehicleState, 'heading' | 'speed' | 'thrust' | 'bumped'>): { thrust: number; steer: number } {
+  const wx = (held('right') ? 1 : 0) - (held('left') ? 1 : 0);
+  const wy = (held('down') ? 1 : 0) - (held('up') ? 1 : 0);
+  if (!wx && !wy) return { thrust: 0, steer: 0 };
+  const off = turnBetween(finite(v.heading) ? v.heading : 0, Math.atan2(wx, wy));
+  const side = Math.abs(off);
+  const was = finite(v.thrust) ? Math.sign(v.thrust) : 0;
+  const going = finite(v.speed) && Math.abs(v.speed) > 1e-6 ? Math.sign(v.speed) : 0;
+  // Stopped against something: the other way, if the bow must still turn (never astern into what stopped the stern).
+  const back = v.bumped && was ? was > 0 && side > HELM_EASE : going && side > HELM_KEEP ? going < 0 : side > HELM_BEHIND;
+  const along = Math.cos(off);
+  return { thrust: back ? Math.min(along, -HELM_TURN_WAY) : Math.max(along, HELM_TURN_WAY), steer: within(off / HELM_EASE, [-1, 1]) };
 }
 
 /** The facing of a body that looks where the bow points (the quarter nearest to the heading). */

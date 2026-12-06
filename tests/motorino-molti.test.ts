@@ -69,9 +69,9 @@ describe('the saddle in a multiplayer game (T512)', () => {
     expect(bruno.k.actionsFor(motoIn(bruno)).map((o) => o.id)).not.toContain('board');
     // Her keys drive it on the server; she goes with it there and in her mirror.
     const x = k.ecs.get(moto, 'pos').x;
-    anna.k.input.setHeld('up', true);
+    anna.k.input.setHeld('right', true);
     run(server, all, 60);
-    anna.k.input.setHeld('up', false);
+    anna.k.input.setHeld('right', false);
     run(server, all, 30);
     const p = k.ecs.get(moto, 'pos');
     expect(p.x - x).toBeGreaterThan(1);

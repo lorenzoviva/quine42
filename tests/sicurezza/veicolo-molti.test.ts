@@ -71,7 +71,7 @@ describe('V-046 · the vehicle in a multiplayer game', () => {
   it('V-046 on a sailing deck the steps cost what they walk on it: a burst of them is cut to the credit, the voyage is free', async () => {
     const { k, server, anna, bruno, all, boat } = await fleet();
     await ask(server, all, anna.k.perform(boatIn(anna), 'helm') as Promise<void>);
-    anna.k.input.setHeld('up', true);
+    anna.k.input.setHeld('right', true);
     run(server, all, 60);
     // The deck carried Bruno well past what a second of walking gives credit for, and he said not a step: no correction.
     const deck0 = k.carriedOn(k.wandererAt('bruno')!.entity)!;
@@ -91,7 +91,7 @@ describe('V-046 · the vehicle in a multiplayer game', () => {
       last = now;
     }
     expect(walked).toBeLessThanOrEqual(credit + 0.05);
-    anna.k.input.setHeld('up', false);
+    anna.k.input.setHeld('right', false);
   }, 90_000);
 
   it('V-046 the helm: not from the shore, a held one not by a player nor by Lua; over the side always, whoever steers', async () => {
@@ -108,13 +108,13 @@ describe('V-046 · the vehicle in a multiplayer game', () => {
     expect(k.takeHelm(boat, 'bruno', true)).toBe(false);
     expect(k.ecs.get(boat, 'vehicle').helm).toBe('anna');
     // Anna takes him away: he goes over the side when he wants, wherever she steers.
-    anna.k.input.setHeld('up', true);
+    anna.k.input.setHeld('right', true);
     run(server, all, 40);
     const over = await ask(server, all, bruno.session.act({ t: 'action', entity: boat, action: 'over' }));
     expect(over.ok).toBe(true);
     run(server, all, 2);
     expect(k.carriedOn(k.wandererAt('bruno')!.entity)).toBeUndefined();
-    anna.k.input.setHeld('up', false);
+    anna.k.input.setHeld('right', false);
     // Over the side of a vehicle one does not stand on: refused, nobody moves.
     const at = { ...k.wandererAt('carla')! };
     const no2 = await ask(server, all, carla.session.act({ t: 'action', entity: boat, action: 'over' }));
@@ -147,9 +147,9 @@ describe('V-046 · the vehicle in a multiplayer game', () => {
   it('V-046 what leaves of a vehicle is a list: its way and its helm, the manifest of what it moves on; never what is asked of it', async () => {
     const { k, server, anna, bruno, all, boat } = await fleet();
     await ask(server, all, anna.k.perform(boatIn(anna), 'helm') as Promise<void>);
-    anna.k.input.setHeld('up', true);
+    anna.k.input.setHeld('right', true);
     run(server, all, 30);
-    anna.k.input.setHeld('up', false);
+    anna.k.input.setHeld('right', false);
     const v = k.ecs.get(boat, 'vehicle');
     expect(v.thrust).not.toBe(0);
     const seen = bruno.session.entities.get(boat)!;

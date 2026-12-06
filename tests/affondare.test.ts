@@ -161,9 +161,9 @@ describe('sinking, alone (T444)', () => {
     expect(k.hullLeft(boat)).toBe(80);
     expect(said).toContain('Lo scafo è colpito e scricchiola.');
     // Against the shore: it stops, its hull stays as it was.
-    k.input.setHeld('up', true);
+    k.input.setHeld('right', true);
     for (let i = 0; i < 6 * 60; i++) k.tick(1 / 60);
-    k.input.setHeld('up', false);
+    k.input.setHeld('right', false);
     expect(k.ecs.get(boat, 'vehicle').bumped).toBe(true);
     expect(k.hullLeft(boat)).toBe(80);
     k.saveState();

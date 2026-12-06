@@ -10,7 +10,7 @@ import { Kernel } from '../src/kernel/kernel';
 import { MockAiModels } from '../src/kernel/ai/mock';
 import { memoryStore } from '../src/kernel/repo';
 import { toLocal, waterlineOf } from '../src/kernel/forms';
-import { carried, carries, facingOf, helmOrders, hullPoints, MAX_VEHICLES, newVehicle, readVehicles, saneVehicle, toWorld, VEHICLE_LIMITS, vehicleSpecErrors, vehicleSpecOf, vehicleStep } from '../src/kernel/vehicle';
+import { carried, carries, facingOf, HELM_EASE, HELM_POWER, HELM_TURN_WAY, helmOrders, hullPoints, MAX_VEHICLES, newVehicle, readVehicles, saneVehicle, toWorld, VEHICLE_LIMITS, vehicleSpecErrors, vehicleSpecOf, vehicleStep } from '../src/kernel/vehicle';
 import { HELM_VIEW, ZOOM, pinchDistance, zoomDistance } from '../src/render/camera';
 import type { Action } from '../src/kernel/input';
 import type { FileMap, TerrainDef } from '../src/kernel/types';
@@ -58,9 +58,91 @@ describe('the vehicle, as data (T439)', () => {
     // At anchor: no turn, and the way goes three times as fast as it came.
     const held = vehicleStep({ ...v, anchored: true, steer: 1 }, spec, 0.5);
     expect([held.speed, held.dyaw]).toEqual([1, 0]);
-    expect(helmOrders((a) => a === 'up' || a === 'left')).toEqual({ thrust: 1, steer: 1 });
     expect(facingOf(Math.PI / 2)).toBe('right');
     expect(facingOf(Math.PI)).toBe('up');
+  });
+
+  // T677: in the fourth run of the beta the sled of neapolis had «the controls strangely inverted». Up pushed ahead and left turned the bow to
+  // its left, whatever the bow faced: a sled with its bow toward the camera went down the screen when up was pressed and right when left was;
+  // and the keys reach the helm as directions of the world (`Input.isHeld` turns the screen by the camera), so with the camera turned up was
+  // astern. Now the keys say where to go, as walking: the bow comes round toward it and the hull goes there.
+  it('goes where the keys say, as walking does: the bow comes round toward the course, ahead, aside at half way, behind astern (T677)', () => {
+    const keys = (...on: string[]) => (a: string) => on.includes(a);
+    /** A vehicle at rest heading so, or as `more` says (its way, its last orders, whether its last move was stopped). */
+    const at = (heading: number, more: { speed?: number; thrust?: number; bumped?: boolean } = {}) => ({ heading, speed: 0, thrust: 0, ...more });
+    const east = Math.PI / 2;
+    // Toward the bow: all ahead, no turn.
+    expect(helmOrders(keys('right'), at(east))).toEqual({ thrust: 1, steer: 0 });
+    // Up (north, heading π) is to the bow's left: the heading grows, the hull goes on at half way while it turns.
+    expect(helmOrders(keys('up'), at(east))).toEqual({ thrust: HELM_TURN_WAY, steer: 1 });
+    expect(helmOrders(keys('down'), at(east))).toEqual({ thrust: HELM_TURN_WAY, steer: -1 });
+    // Behind: astern, the bow coming round.
+    const back = helmOrders(keys('left'), at(east));
+    expect(back.thrust).toBeCloseTo(-1);
+    expect(Math.abs(back.steer)).toBe(1);
+    // Up and right: the course north-east, ahead at the cosine, turning.
+    const ne = helmOrders(keys('up', 'right'), at(east));
+    expect(ne.thrust).toBeCloseTo(Math.SQRT1_2);
+    expect(ne.steer).toBe(1);
+    // Near the course the bow eases onto it: the turn shrinks with the angle, never past it.
+    const near = helmOrders(keys('right'), at(east - 0.1));
+    expect(near.steer).toBeCloseTo(0.1 / HELM_EASE);
+    expect(near.thrust).toBeCloseTo(Math.cos(0.1));
+    // Under way ahead, a course behind is a turn ahead, not a stop; under way astern it goes on astern until the course is near the bow.
+    expect(helmOrders(keys('left'), at(east, { speed: 2, thrust: 1 })).thrust).toBe(HELM_TURN_WAY);
+    expect(helmOrders(keys('up'), at(east, { speed: -0.5, thrust: -0.5 })).thrust).toBe(-HELM_TURN_WAY);
+    expect(helmOrders(keys('up', 'right'), at(east + 0.6, { speed: -0.5, thrust: -0.5 })).thrust).toBeGreaterThan(0.9);
+    // The bow stopped by the shore while it must turn (the boat of thalassa in its pond, the course to one side): astern, turning.
+    expect(helmOrders(keys('up'), at(east, { bumped: true, thrust: HELM_TURN_WAY }))).toEqual({ thrust: -HELM_TURN_WAY, steer: 1 });
+    // Straight at the shore it keeps pushing (where it was told); the stern stopped while backing: ahead again.
+    expect(helmOrders(keys('right'), at(east, { bumped: true, thrust: 1 })).thrust).toBe(1);
+    expect(helmOrders(keys('left'), at(east, { bumped: true, thrust: -1 })).thrust).toBe(HELM_TURN_WAY);
+    // No key, no order; a heading that is not a number is north-south.
+    expect(helmOrders(keys(), at(east))).toEqual({ thrust: 0, steer: 0 });
+    expect(helmOrders(keys('down'), at(Number.NaN))).toEqual({ thrust: 1, steer: 0 });
+    // The sled of neapolis, bow toward the camera (heading 0, toward +y): up no longer drives it down the screen, nor right to the left.
+    const sled = 0;
+    const up = helmOrders(keys('up'), at(sled));
+    expect(up.thrust).toBeLessThan(0);
+    for (let h = sled, i = 0; i < 400; i++) {
+      const o = helmOrders(keys('right'), at(h));
+      h += o.steer * 0.9 * (1 / 60);
+      if (i === 399) expect(Math.sin(h)).toBeGreaterThan(0.99);
+    }
+    // In every heading the hull ends going where the key says: the way it makes along the course is never against it once the bow is round.
+    for (const [key, dir] of [['up', [0, -1]], ['down', [0, 1]], ['left', [-1, 0]], ['right', [1, 0]]] as const)
+      for (let h0 = 0; h0 < 2 * Math.PI; h0 += Math.PI / 6) {
+        const spec = vehicleSpecOf({ medium: 'land', speed: 4, accel: 2, turn: 1 })!;
+        const v = { ...newVehicle(h0), anchored: false, helm: 'me' };
+        let x = 0, y = 0;
+        for (let i = 0; i < 60 * 12; i++) {
+          Object.assign(v, helmOrders(keys(key), v));
+          const st = vehicleStep(v, spec, 1 / 60);
+          Object.assign(v, { speed: st.speed, turn: st.turn, heading: v.heading + st.dyaw });
+          x += st.dx;
+          y += st.dy;
+        }
+        expect(Math.sin(v.heading) * dir[0] + Math.cos(v.heading) * dir[1], `${key} da ${h0.toFixed(2)}`).toBeGreaterThan(0.99);
+        expect(v.speed, `${key} da ${h0.toFixed(2)}`).toBeGreaterThan(3.9);
+      }
+  });
+
+  // T677: in thalassa the boats «only turn». The rowboat's Lua keeps `power` 0 while it is moored (its `on_spawn`, «Ormeggia al palo»), and
+  // taking the helm weighs the anchor: the turn does not hang on the power, the way does, so a helmsman turned it on itself and nothing more.
+  it('at the helm it always makes way: the power Lua gives is never less than the helmsman’s own hands (T677)', () => {
+    const spec = vehicleSpecOf({ medium: 'water', speed: 2.2, accel: 1, turn: 1.1 })!;
+    const moored = { ...newVehicle(0), anchored: false, power: 0, thrust: 1 };
+    // Nobody at the helm: Lua asks for nothing, nothing goes (a module that drives it by itself keeps its power).
+    let v = { ...moored };
+    for (let i = 0; i < 120; i++) Object.assign(v, vehicleStep(v, spec, 1 / 60));
+    expect(v.speed).toBe(0);
+    // Someone at the helm: the oars of their own hands.
+    v = { ...moored, helm: 'me' };
+    for (let i = 0; i < 600; i++) Object.assign(v, vehicleStep(v, spec, 1 / 60));
+    expect(v.speed).toBeCloseTo(spec.speed * HELM_POWER);
+    // More power than that is Lua's (the sled on the snow); at anchor nothing, at the helm as well.
+    expect(vehicleStep({ ...moored, helm: 'me', power: 1, speed: 2.2 }, spec, 1 / 60).speed).toBeCloseTo(2.2);
+    expect(vehicleStep({ ...moored, helm: 'me', anchored: true, speed: 0 }, spec, 1 / 60).speed).toBe(0);
   });
 
   it('keeps its state sane, and the frame of its deck is the frame of its form', () => {
@@ -215,16 +297,17 @@ describe('the vehicle in the kernel (T439)', () => {
     expect(k.ecs.get(boat, 'vehicle').anchored).toBe(false);
     expect(said).toContain('Prendi il timone.');
     const x0 = k.ecs.get(boat, 'pos').x, deck0 = onDeck();
-    hold(['up'], 1);
+    // Its bow toward +x: right is ahead (T677: the keys say where to go).
+    hold(['right'], 1);
     const moved = k.ecs.get(boat, 'pos').x - x0;
     expect(moved).toBeGreaterThan(0.5);
     // Carried, not walked: the same place of the deck.
     expect(onDeck()[0]).toBeCloseTo(deck0[0], 4);
     expect(onDeck()[1]).toBeCloseTo(deck0[1], 4);
     expect(k.wandererComp().facing).toBe('right');
-    // Turning: the heading changes, the wanderer turns with the deck.
+    // Turning toward the north (heading π, up): the heading changes, the wanderer turns with the deck.
     const h0 = k.ecs.get(boat, 'vehicle').heading;
-    hold(['left'], 1);
+    hold(['up'], 1);
     expect(k.ecs.get(boat, 'vehicle').heading).toBeGreaterThan(h0 + 0.2);
     expect(k.ecs.get(boat, 'form').yaw).toBe(k.ecs.get(boat, 'vehicle').heading);
     expect(onDeck()[0]).toBeCloseTo(deck0[0], 4);
@@ -235,10 +318,25 @@ describe('the vehicle in the kernel (T439)', () => {
     expect(menuOf(k, boat)).toEqual(['unhelm', 'anchor']);
   }, 60_000);
 
+  // T677: the keys reach the helm turned by the camera (`Input.isHeld`); before, up on the screen with the camera from the north was astern.
+  it('with the camera turned, up on the screen is up on the screen: the bow comes round toward it and the hull goes there (T677)', async () => {
+    const { k, boat, hold } = await harbour();
+    await k.perform(boat, 'helm');
+    // The camera from the north: up on the screen is +y in the world.
+    k.input.setTurn(2);
+    const y0 = k.ecs.get(boat, 'pos').y;
+    hold(['up'], 3);
+    k.input.setTurn(0);
+    const v = k.ecs.get(boat, 'vehicle');
+    expect(Math.cos(v.heading)).toBeGreaterThan(0.9);
+    expect(k.ecs.get(boat, 'pos').y).toBeGreaterThan(y0 + 0.3);
+    expect(k.wandererComp().facing).toBe('down');
+  }, 60_000);
+
   it('stops at the shore, said once, without breaking; it turns away and goes on', async () => {
     const { k, boat, x0, hold, said } = await harbour();
     await k.perform(boat, 'helm');
-    hold(['up'], 6);
+    hold(['right'], 6);
     const v = k.ecs.get(boat, 'vehicle');
     const b = k.ecs.get(boat, 'pos');
     expect(v.bumped).toBe(true);
@@ -248,22 +346,36 @@ describe('the vehicle in the kernel (T439)', () => {
     expect(b.x + 1.775).toBeGreaterThan(x0 + 11.9);
     expect(said.filter((s) => s === 'Lo scafo urta e si ferma.')).toHaveLength(1);
     expect(k.aboard()).toBe(boat);
-    // Astern it comes off the shore.
+    // Away from the shore (behind it, T677): astern it comes off, its bow coming round.
     const stuck = b.x;
-    hold(['down'], 1);
+    hold(['left'], 1);
     expect(k.ecs.get(boat, 'pos').x).toBeLessThan(stuck - 0.2);
     expect(k.ecs.get(boat, 'vehicle').bumped).toBeUndefined();
+  }, 60_000);
+
+  // T677: in the browser, the rowboat of thalassa with its bow on the edge of its pond and the course to one side could not turn where it
+  // stood: the bow hits the shore as it swings. It backs off, turning, and goes where it is steered.
+  it('with its bow on the shore and the course to one side, it backs off turning and goes there (T677)', async () => {
+    const { k, boat, hold } = await harbour();
+    await k.perform(boat, 'helm');
+    hold(['right'], 6);
+    expect(k.ecs.get(boat, 'vehicle').bumped).toBe(true);
+    const x = k.ecs.get(boat, 'pos').x;
+    hold(['up'], 5);
+    const v = k.ecs.get(boat, 'vehicle');
+    expect(Math.cos(v.heading)).toBeLessThan(-0.9);
+    expect(k.ecs.get(boat, 'pos').x).toBeLessThan(x - 0.2);
   }, 60_000);
 
   it('holds at anchor; let go, the helm is nobody’s and who held it walks again; nobody aboard, it anchors by itself', async () => {
     const { k, boat, hold, board } = await harbour();
     await k.perform(boat, 'helm');
-    hold(['up'], 0.5);
+    hold(['right'], 0.5);
     await k.perform(boat, 'anchor');
     expect(k.ecs.get(boat, 'vehicle').anchored).toBe(true);
     hold([], 0.5);
     const x = k.ecs.get(boat, 'pos').x;
-    hold(['up'], 1);
+    hold(['right'], 1);
     expect(k.ecs.get(boat, 'pos').x).toBe(x);
     await k.perform(boat, 'unhelm');
     expect(k.atHelm()).toBeUndefined();
@@ -284,7 +396,7 @@ describe('the vehicle in the kernel (T439)', () => {
   it('is of no place: the save keeps it where it is and how it heads, and it comes back there', async () => {
     const { k, boat, hold } = await harbour();
     await k.perform(boat, 'helm');
-    hold(['up', 'left'], 1.5);
+    hold(['right', 'up'], 1.5);
     const { x, y } = k.ecs.get(boat, 'pos');
     const heading = k.ecs.get(boat, 'vehicle').heading;
     const origin = k.ecs.get(boat, 'origin').key;

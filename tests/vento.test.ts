@@ -328,9 +328,11 @@ async function sailing(files: FileMap, heading: number) {
   Object.assign(p, { x: b.x + wx - ox, y: b.y + wy - oy });
   k.tick(DT);
   await k.perform(boat, 'helm');
-  k.input.setHeld('up', true);
+  // The key toward the bow (T677: at the helm the keys say where to go).
+  const key = Math.abs(Math.sin(heading)) >= Math.abs(Math.cos(heading)) ? (Math.sin(heading) > 0 ? 'right' : 'left') : Math.cos(heading) > 0 ? 'down' : 'up';
+  k.input.setHeld(key, true);
   for (let i = 0; i < 30; i++) k.tick(DT);
-  k.input.setHeld('up', false);
+  k.input.setHeld(key, false);
   const pos = k.ecs.get(boat, 'pos');
   return { k, boat, speed: k.ecs.get(boat, 'vehicle').speed as number, wind: k.worldWind(pos.x, pos.y) };
 }

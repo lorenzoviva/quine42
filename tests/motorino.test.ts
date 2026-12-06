@@ -134,7 +134,8 @@ describe('the motorino in the kernel (T512)', () => {
     expect(k.wandererPos().z! - ground).toBeLessThan(0.6);
     expect(k.actionsFor(moto).map((o) => o.id)).toEqual(['unhelm', 'anchor', 'over', 'act:rifornisci', 'esamina']);
     const b0 = { ...k.ecs.get(moto, 'pos') };
-    hold('up', 1);
+    // Its bow toward +x: right goes there (T677: the keys say where to go).
+    hold('right', 1);
     const b1 = { ...k.ecs.get(moto, 'pos') };
     expect(b1.x - b0.x).toBeGreaterThan(1);
     expect(Math.abs(b1.y - b0.y)).toBeLessThan(0.05);
@@ -145,7 +146,7 @@ describe('the motorino in the kernel (T512)', () => {
     expect(k.wandererComp().facing).toBe('right');
     // It turns, and the rider with it.
     const h0 = k.ecs.get(moto, 'vehicle').heading;
-    hold('left', 0.5);
+    hold('up', 0.5);
     expect(k.ecs.get(moto, 'vehicle').heading).not.toBeCloseTo(h0, 2);
     expect(k.wandererCarpet().x).toBeCloseTo(k.ecs.get(moto, 'pos').x, 4);
     // Off, beside it, on the ground, walking again.
@@ -166,7 +167,7 @@ describe('the motorino in the kernel (T512)', () => {
     for (let r = 0; r <= 10; r++) expect(k.setTile(x0 + 8, y0 + r, 'o')).toBe(true);
     expect(k.tileAt(x0 + 8, y0 + 5)).toBe('o');
     await perform('board');
-    hold('up', 3);
+    hold('right', 3);
     const p = k.ecs.get(moto, 'pos');
     expect(p.x).toBeLessThan(x0 + 8);
     expect(p.x).toBeGreaterThan(x0 + 6.5);
