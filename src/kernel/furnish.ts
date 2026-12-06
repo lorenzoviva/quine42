@@ -142,9 +142,10 @@ export const furnitureOf = (rules: readonly InteriorRule[]): string[] => [...new
 /**
  * What a furnishing gives, as a number: raised when it changes, so a furnished form kept before (the page's cache on disk) is made again.
  * 2 (T431): the box of every piece (`FormResult.furniture`); 3 (T514): its voxels too, which leave the building when it is taken away;
- * 4 (T681): every door kept with the tile in front of it (`keepDoors`), the pieces stand elsewhere.
+ * 4 (T681): every door kept with the tile in front of it (`keepDoors`), the pieces stand elsewhere; 5 (T682): a complex's corridors on the
+ * storeys without rooms are furnished by function, a floor of more functions is as many rooms, a room's count grows with it (`USE_ROUND`).
  */
-export const FURNISHING = 4;
+export const FURNISHING = 5;
 
 /** What an interior is for the key of its form (`interiorKey`): the rules, the base, each piece by the key of its program, the furnishing's number. */
 export function interiorText(i: InteriorData): string {
@@ -182,14 +183,19 @@ export interface InteriorRoom {
 export interface RoomsOf {
   useOf?: (x: number, y: number, z: number) => RoomUse | undefined;
   keep?: (x: number, y: number) => boolean;
+  /**
+   * The storey of a floor at a height, as the building counts them (T682: a complex's record, the ground 0): a plan counts every level a body
+   * stands on, the landings of the stairs between two storeys too, and the rules the Scenografo wrote by storey matched other rooms.
+   */
+  storeyOf?: (z: number) => number;
 }
 
 /**
  * The rooms of a building's plan, storey by storey above the ground, the largest first (the bench's `arredaDati`, T303); then the cellar's
  * (T419), its storey -1: after the others, so what a building's rules place above the ground is the same with or without a cellar rule.
- * With `of` (T592) every room takes the function most of its centres stand in and keeps only the centres of that function (the record's
- * room: a corridor beside it is not furnished as the kitchen); one with no function (a corridor, a stair) and one whose centres are mostly
- * out of `keep` are left out.
+ * With `of` (T592) a room is as many rooms as the functions its centres stand in, each with only the centres of its function (T682: the
+ * kitchen and the bedroom beside it through a wide doorway are two rooms, a stair beside the kitchen is not furnished as the kitchen); a floor
+ * with no function (a stair, a core) and one whose centres are mostly out of `keep` are left out.
  */
 export function interiorRooms(plan: InteriorPlan, areas: AreaMap = areasOf(plan.built, plan.palette, plan.vpt, plan.base), stratum?: string, of: RoomsOf = {}): InteriorRoom[] {
   const { X, vpt } = plan;
@@ -199,7 +205,10 @@ export function interiorRooms(plan: InteriorPlan, areas: AreaMap = areasOf(plan.
   let storey = 0;
   const order = plan.storeys.map((p, at) => ({ p, at }));
   for (const { p, at } of [...order.filter((s) => !s.p.cellar), ...order.filter((s) => s.p.cellar)]) {
-    const rooms = roomsOf(p.centres, X, plan.Y, Math.round(NARROW * vpt)).sort((a, b) => b.length - a.length);
+    // The rooms of the building furnished (`keep`): the hall is the largest of them, not a room of the building beside it on the crop (T682).
+    const rooms = roomsOf(p.centres, X, plan.Y, Math.round(NARROW * vpt))
+      .filter((cells) => !of.keep || cells.filter((i) => of.keep!(i % X, Math.floor(i / X))).length * 2 > cells.length)
+      .sort((a, b) => b.length - a.length);
     rooms.forEach((cells, n) => {
       const tiles = cells.length / (vpt * vpt);
       const count = new Map<string, number>();
@@ -209,20 +218,25 @@ export function interiorRooms(plan: InteriorPlan, areas: AreaMap = areasOf(plan.
       }
       const area = [...count.entries()].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))[0]?.[0];
       const kind: RoomKind = p.cellar ? 'cellar' : n === 0 ? 'hall' : tiles >= ROOM_LEAST ? 'room' : 'small';
-      if (of.keep && cells.filter((i) => of.keep!(i % X, Math.floor(i / X))).length * 2 <= cells.length) return;
-      let use: RoomUse | undefined;
-      let own = cells;
-      if (of.useOf) {
-        const uses = new Map<RoomUse, number>();
-        for (const i of cells) {
-          const u = of.useOf(i % X, Math.floor(i / X), p.z);
-          if (u) uses.set(u, (uses.get(u) ?? 0) + 1);
-        }
-        use = [...uses.entries()].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))[0]?.[0];
-        if (!use) return;
-        own = cells.filter((i) => of.useOf!(i % X, Math.floor(i / X), p.z) === use);
+      const base = { storey: p.cellar ? -1 : of.storeyOf ? of.storeyOf(p.z) : storey, ...(area ? { area } : {}), ...(p.cellar && stratum ? { stratum } : {}), at };
+      if (!of.useOf) {
+        out.push({ ...base, kind, tiles, cells });
+        return;
       }
-      out.push({ storey: p.cellar ? -1 : storey, kind, tiles: own === cells ? tiles : own.length / (vpt * vpt), ...(area ? { area } : {}), ...(p.cellar && stratum ? { stratum } : {}), ...(use ? { use } : {}), cells: own, at });
+      // A floor that runs through rooms of more functions (a doorway wide enough not to cut it, T682) is as many rooms, one a function,
+      // the most of its centres first: the largest keeps the floor's kind, the others are a room or small by their size. Before, only the
+      // function of most of its centres was furnished and the others' rooms stayed bare.
+      const byUse = new Map<RoomUse, number[]>();
+      for (const i of cells) {
+        const u = of.useOf(i % X, Math.floor(i / X), p.z);
+        if (u) (byUse.get(u) ?? byUse.set(u, []).get(u)!).push(i);
+      }
+      [...byUse.entries()]
+        .sort((a, b) => b[1].length - a[1].length || (a[0] < b[0] ? -1 : 1))
+        .forEach(([use, own], k) => {
+          const t = own.length / (vpt * vpt);
+          out.push({ ...base, kind: k === 0 ? kind : p.cellar ? 'cellar' : t >= ROOM_LEAST ? 'room' : 'small', tiles: t, use, cells: own });
+        });
     });
     if (!p.cellar) storey++;
   }
@@ -462,6 +476,12 @@ const STRIDE = 2;
 export const FURNISH_CAPS = { pieces: 64, guard: 96, walks: 12 } as const;
 
 /**
+ * How the count of a rule grows with a room that has a function (a complex's, T682): once for every `tiles` tiles² of its body centres (a bay
+ * alone has about 1.6, two bays about 4, three about 6.6, two by two about 10.6), at least once, at most `most` times.
+ */
+export const USE_ROUND = { tiles: 3.5, most: 3 } as const;
+
+/**
  * The letter of a grid whose colour is nearest to a piece's (T646, T654), for a grid whose 255 letters are taken: never the air, never a letter
  * one does not see as a plain colour (hidden, glass, a part of a rig, an area of the ground), a light only for a light where the grid has one.
  * Undefined when the grid has no such letter. The first of the nearest: the same on every machine.
@@ -582,16 +602,15 @@ export function* furnishWithRulesSteps(plan: InteriorPlan, rules: readonly Inter
   /** The pieces kept, in the order they were placed, and what each is. */
   const kept: number[][] = [];
   const items: NonNullable<Furnished['items']> = [];
+  // The rooms a rule furnishes, with what each asks; then their pieces round by round (T682): first the rule's count in every room, then
+  // the rounds a room with a function adds as it grows (`USE_ROUND`), so the rooms of the upper storeys have theirs before the caps of a
+  // building are reached by the large rooms below. A room without a function has one round: its pieces in the order of before.
+  const jobs: Array<{ room: InteriorRoom; rule: InteriorRule; list: string[]; distinct: string[]; count: number; inRoom: Set<number>; box: [number, number, number, number] }> = [];
   for (const room of interiorRooms(plan, undefined, stratum, of)) {
-    if (tried >= FURNISH_CAPS.pieces || walks >= FURNISH_CAPS.guard) break;
     const rule = ruleFor(rules, room);
     if (!rule) continue;
     const list = rule.furniture.filter((id) => pieces.has(id));
     if (!list.length) continue;
-    const p: StoreyPlan = plan.storeys[room.at];
-    const animals = p === plan.ground ? plan.animals : undefined;
-    const inRoom = new Set(room.cells);
-    const all = room.cells.length;
     let bx0 = X, by0 = Y, bx1 = 0, by1 = 0;
     for (const i of room.cells) {
       const x = i % X, y = Math.floor(i / X);
@@ -600,11 +619,26 @@ export function* furnishWithRulesSteps(plan: InteriorPlan, rules: readonly Inter
       if (y < by0) by0 = y;
       if (y > by1) by1 = y;
     }
+    // A room with a function (a complex's, T682): the rule's count for every `USE_ROUND.tiles` of it, and first one of each piece the rule
+    // names, in its order (the bed, then the wardrobe), the rest at random. Before, a bedroom of three bays had two pieces, maybe two beds.
+    const distinct = room.use ? [...new Set(list)] : [];
+    const count = room.use ? rule.count * Math.max(1, Math.min(USE_ROUND.most, Math.round(room.tiles / USE_ROUND.tiles))) : rule.count;
+    jobs.push({ room, rule, list, distinct, count, inRoom: new Set(room.cells), box: [bx0, by0, bx1, by1] });
+  }
+  const rounds = Math.max(0, ...jobs.map((j) => Math.ceil(j.count / j.rule.count)));
+  rounds: for (let round = 0; round < rounds; round++)
+  for (const { room, rule, list, distinct, count, inRoom, box } of jobs) {
+    if (tried >= FURNISH_CAPS.pieces || walks >= FURNISH_CAPS.guard) break rounds;
+    const p: StoreyPlan = plan.storeys[room.at];
+    const animals = p === plan.ground ? plan.animals : undefined;
+    const all = room.cells.length;
+    const [bx0, by0, bx1, by1] = box;
     const ceiling = ceilingOf(p);
-    for (let k = 0; k < rule.count && tried < FURNISH_CAPS.pieces && walks < FURNISH_CAPS.guard; k++) {
+    for (let k = round * rule.count; k < Math.min(count, (round + 1) * rule.count) && tried < FURNISH_CAPS.pieces && walks < FURNISH_CAPS.guard; k++) {
       tried++;
       // The draws in the order of before (T410): the piece, then its turn.
-      const pick = list[rng.int(list.length)];
+      const drawn = list[rng.int(list.length)];
+      const pick = k < distinct.length ? distinct[k] : drawn;
       const quarter = rng.int(4);
       const chosen = turned(pieces.get(pick)!, quarter);
       // Its back (the side away from its front, y = 0 before it turns): in the cellar it goes against the wall (T419), a shelf or a rack

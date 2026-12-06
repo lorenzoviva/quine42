@@ -111,7 +111,14 @@ describe('gli edifici dei complessi in cui si entra hanno i mobili della loro fu
     const r = f!.result!;
     const info = r.complex as ComplexInfo;
     const pieces = placed(r);
-    expect(pieces.every((p) => p.id === 'credenza' && p.use === 'bedroom')).toBe(true);
+    // The Scenografo's rule takes every bedroom; the rooms its rules do not take have the kernel's by function after them (T682).
+    const index = JSON.parse(bundledFiles['models/index.json']) as Record<string, { name?: string }>;
+    const seed = complexSeedInterior(forms.furniture().map((id) => ({ id, name: index[id]?.name ?? id })))!.rules;
+    expect(pieces.filter((p) => p.use === 'bedroom').length).toBeGreaterThan(0);
+    for (const p of pieces) {
+      if (p.use === 'bedroom') expect(p.id).toBe('credenza');
+      else expect(seed.find((x) => x.use === p.use)?.furniture, `${p.id} in ${p.use}`).toContain(p.id);
+    }
     // Its bedrooms are on many storeys: a piece on most of them (the crop of one bay around the tower did not reach its stairs).
     const storeys = new Set(info.record.rooms.filter((x) => x.use === 'bedroom').map((x) => x.storey));
     const reached = new Set((r.furniture ?? []).map((it) => Math.floor((it.box[2] + 1 - (info.under?.base ?? 0)) / info.storey)));

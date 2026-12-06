@@ -10,16 +10,17 @@ import type { VoxelGrid } from '../mj/mesh';
 import { hash32 } from './rng';
 import { BAY } from './bricks';
 import type { RoomUse } from './brickfabric';
-import { roomUseAt, type ComplexInfo } from './complex';
+import { complexStoreyAt, furnishingRooms, roomUseAt, type ComplexInfo } from './complex';
 import { furnishable, furnishWithRulesSteps, interiorPieces, INTERIOR_LIMITS, nearestLetter, type InteriorData, type InteriorRule, type InteriorSpec, type RoomsOf } from './furnish';
 import { interiorPlan, type Furnished } from './interior';
 import { drain, type Steps } from './steps';
 
 /**
- * The most buildings of a complex furnished, in their order (each is a crop the guard walks, about a second to two on a block): the rest stay
- * as they were woven. Only a building with a room some rule may take is furnished at all.
+ * The most buildings of a complex furnished, in their order (each is a crop the guard walks, a few seconds on a block): the rest stay as they
+ * were woven. Only a building with a room some rule may take is furnished at all. 12 since T682 (6 before): a block of neapolis has up to
+ * eleven buildings, and with their corridors (`furnishingRooms`) almost all have a room to furnish.
  */
-export const COMPLEX_FURNISHING = { buildings: 6 } as const;
+export const COMPLEX_FURNISHING = { buildings: 12 } as const;
 
 /** The bays around a building its crop takes, tried in order until the walk reaches all its rooms (T646): the one that reaches most is furnished. */
 const CROP_MARGINS = [1, 2, 3] as const;
@@ -52,6 +53,9 @@ export function* furnishComplexSteps(i: InteriorData, built: { grid: VoxelGrid; 
     const pieces = interiorPieces(i, vpt);
     if (!pieces.size) return undefined;
     const useAt = roomUseAt(info);
+    const storeyAt = complexStoreyAt(info);
+    // The rooms of the record and the corridors of the storeys without one (T682): what is furnished, and by which function.
+    const furnished = furnishingRooms(info);
     const g0 = built.grid;
     const cells = new Uint8Array(g0.cells);
     const alphabet = [...g0.alphabet];
@@ -74,12 +78,12 @@ export function* furnishComplexSteps(i: InteriorData, built: { grid: VoxelGrid; 
     // The buildings with a room a rule may take: one with its function (a rule that names none takes any room with a function).
     const any = i.rules.some((r) => !r.use);
     const wanted = new Set(i.rules.flatMap((r) => (r.use ? [r.use] : [])));
-    const chosen = info.buildings.map((b, k) => ({ b, k })).filter(({ k }) => info.record.rooms.some((r) => r.building === k && r.use && (any || wanted.has(r.use)))).slice(0, COMPLEX_FURNISHING.buildings);
+    const chosen = info.buildings.map((b, k) => ({ b, k })).filter(({ k }) => furnished.some((r) => r.building === k && r.use && (any || wanted.has(r.use)))).slice(0, COMPLEX_FURNISHING.buildings);
     for (const { b, k } of chosen) {
       own.clear();
       for (const r of info.record.bays) if (r.building === k) own.add(`${r.at[0]},${r.at[1]}`);
       // The rooms of the building a rule may take, by their bays: the crop must reach them (T646).
-      const rooms = info.record.rooms.filter((r) => r.building === k && r.use && (any || wanted.has(r.use)));
+      const rooms = furnished.filter((r) => r.building === k && r.use && (any || wanted.has(r.use)));
       const base = info.under?.base ?? 0;
       let best: { plan: ReturnType<typeof interiorPlan>; x0: number; y0: number; x1: number; y1: number; of: RoomsOf; reached: number } | undefined;
       for (const m of CROP_MARGINS) {
@@ -90,13 +94,13 @@ export function* furnishComplexSteps(i: InteriorData, built: { grid: VoxelGrid; 
         const plan = interiorPlan({ grid: part, palette: built.palette, vpt, base, actions: [], seed: i.seed });
         yield;
         if (!furnishable(plan)) continue;
-        const of: RoomsOf = { useOf: (x, y, z) => useAt(x + cx0, y + cy0, z), keep: (x, y) => own.has(`${Math.floor((x + cx0) / BAY)},${Math.floor((y + cy0) / BAY)}`) };
+        const of: RoomsOf = { useOf: (x, y, z) => useAt(x + cx0, y + cy0, z), storeyOf: storeyAt, keep: (x, y) => own.has(`${Math.floor((x + cx0) / BAY)},${Math.floor((y + cy0) / BAY)}`) };
         // The bays the walk reaches, storey by storey; a room is reached when one of its bays is.
         const bays = new Set<string>();
         const W = cx1 - cx0;
         for (const p of plan.storeys) {
           if (p.cellar) continue;
-          const bz = Math.floor((p.z + 1 - base) / info.storey);
+          const bz = storeyAt(p.z);
           for (const c of p.centres) bays.add(`${Math.floor(((c % W) + cx0) / BAY)},${Math.floor((Math.floor(c / W) + cy0) / BAY)},${bz}`);
         }
         const reached = rooms.filter((r) => r.bays.some(([x, y, z]) => bays.has(`${x},${y},${z}`))).length;
@@ -158,8 +162,8 @@ const BARRELS = /\b(botte|botti|barile|barili|barrel|cask)\b/;
 const SEED_ROOMS: ReadonlyArray<{ use: RoomUse; words: readonly RegExp[]; count: number }> = [
   { use: 'bedroom', words: [/\b(lett[oi]|bed|branda|giaciglio|culla)/, /\b(armad|wardrobe|cassettone|comò|cassapanca|baule|chest)/], count: 2 },
   { use: 'hotel-room', words: [/\b(lett[oi]|bed|branda)/, /\b(armad|wardrobe|cassettone|comò)/], count: 2 },
-  { use: 'kitchen', words: [/\b(forn[oi]|stove|oven|fornell|focolare|camino)/, /\b(credenz|madia|cupboard|dresser|dispensa)/, /\b(tavol|table)/], count: 2 },
-  { use: 'living', words: [/\b(credenz|madia|cupboard|dresser)/, /\b(divan|sofa|poltron|armchair)/, /\b(tavol|table|sedi[ae]|chair)/, /\b(armad|wardrobe)/], count: 2 },
+  { use: 'kitchen', words: [/\b(forn[oi]|stove|oven|fornell|focolare|camino)/, /\b(credenz|madia|cupboard|dresser|dispensa)/, /\b(tavol|table)/], count: 3 },
+  { use: 'living', words: [/\b(credenz|madia|cupboard|dresser)/, /\b(divan|sofa|poltron|armchair)/, /\b(tavol|table|sedi[ae]|chair)/, /\b(armad|wardrobe)/], count: 3 },
   { use: 'dining-hall', words: [/\b(tavol|table|pan(c|ch)[ae]|bench)/, /\b(credenz|madia|cupboard)/, /\b(banco|bancone|counter)\b/], count: 3 },
   { use: 'tavern', words: [/\b(bancone|banco|counter)\b/, BARRELS, /\b(tavol|table)/], count: 3 },
   { use: 'bar', words: [/\b(bancone|banco|counter)\b/, BARRELS, /\b(tavol|table)/], count: 2 },
@@ -184,8 +188,11 @@ export function complexSeedInterior(catalogue: readonly CataloguedPiece[]): Inte
   const list = catalogue.filter((p) => !p.id.startsWith('part-')).map((p) => ({ id: p.id, text: `${p.id.replace(/[-_]/g, ' ')} ${p.name}`.toLowerCase() }));
   const rules: InteriorRule[] = [];
   for (const room of SEED_ROOMS) {
+    // The first piece of every word, then the second of every word… (T682): the room is furnished first with one of each (`USE_ROUND`),
+    // the bed and the wardrobe, not two beds of the library.
+    const byWord = room.words.map((w) => list.filter((p) => w.test(p.text)).map((p) => p.id));
     const furniture: string[] = [];
-    for (const w of room.words) for (const p of list) if (w.test(p.text) && !furniture.includes(p.id)) furniture.push(p.id);
+    for (let n = 0; byWord.some((ids) => n < ids.length); n++) for (const ids of byWord) if (n < ids.length && !furniture.includes(ids[n])) furniture.push(ids[n]);
     if (furniture.length) rules.push({ use: room.use, furniture: furniture.slice(0, INTERIOR_LIMITS.furniture), count: room.count });
   }
   return rules.length ? { rules: rules.slice(0, INTERIOR_LIMITS.rules), author: COMPLEX_SEED_AUTHOR } : undefined;

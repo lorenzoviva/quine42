@@ -28,7 +28,7 @@ import { drain, type Steps } from './steps';
 import { buildComplexSteps, buildUnderpass, complexBaseId, complexBox, complexModelId, complexModules, COMPLEX_TIME, COMPLEX_VERSION, moduleFiles, readUnderpassId, type ComplexInfo, type ComplexModule, type MassingSpec, type QuarterSpec, type UnderpassInfo } from './complex';
 import { propModelId, propStandIn, wantedProps, type PropPiece } from './complexprops';
 import { BRICK_VPT, type BrickProp } from './bricks';
-import { complexSeedInterior, furnishComplexSteps } from './complexinterior';
+import { COMPLEX_SEED_AUTHOR, complexSeedInterior, furnishComplexSteps } from './complexinterior';
 import { readRoleInteriors, roleAuthor } from './roleinteriors';
 import { readRole, type Role } from './distributions';
 import { PIECE_MARK, readPieceCode, type UnderPiece } from './undernet';
@@ -1594,13 +1594,17 @@ export class Forms {
     let out: { data: Omit<InteriorData, 'seed'>; hash: number; hasStratum: boolean } | undefined;
     const spec = this.interiorSpec(model);
     if (spec) {
+      // A complex furnished by the Scenografo's rules or its role's (T682): a room with a function none of them takes (a bedroom on a storey
+      // its rules do not say) takes the kernel's rule for that function after them (`complexSeedInterior`): the first rule that matches decides.
+      const fallback = spec.author !== COMPLEX_SEED_AUTHOR ? this.seedInterior(model)?.rules ?? [] : [];
+      const rules = fallback.length ? [...spec.rules, ...fallback] : spec.rules;
       const furniture: Record<string, FormRequest> = {};
-      for (const id of furnitureOf(spec.rules)) {
+      for (const id of furnitureOf(rules)) {
         const q = this.request(id, 1, undefined, { bare: true });
         if (q) furniture[id] = { xml: q.xml, seed: q.seed, vpt: q.vpt, model: id, ...(q.size ? { size: q.size } : {}), ...(q.tempo ? { tempo: q.tempo } : {}), ...(q.files ? { files: q.files } : {}) };
       }
-      const data = { rules: spec.rules, furniture, base: cellarVoxels(this.entry(model), this.files[`${MODELS_DIR}${model}.xml`]) };
-      if (Object.keys(furniture).length) out = { data, hash: hashStr(interiorText({ ...data, seed: 0 })), hasStratum: hasStratumRules(spec.rules) };
+      const data = { rules, furniture, base: cellarVoxels(this.entry(model), this.files[`${MODELS_DIR}${model}.xml`]) };
+      if (Object.keys(furniture).length) out = { data, hash: hashStr(interiorText({ ...data, seed: 0 })), hasStratum: hasStratumRules(rules) };
     }
     this.interiors.set(model, out ?? null);
     return out;
