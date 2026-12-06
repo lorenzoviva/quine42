@@ -1,0 +1,26 @@
+# thalassa (seme 1337, kernel 0.13.39, rilievo true, archipelago): 135 luoghi caricati su 135 piani
+## A. Le vie in superficie
+la via del layout: "p" sentiero battuto (non una strada: un sentiero, nessuna strada larga); il suolo di base "g" sabbia di spiaggia
+la strada larga: nessuna
+terreni che sono strade per il nome: nessuno; marciapiedi: nessuno
+linee (align: line): "c" staccionata (fence, solido); terreni che si scavano (cut): nessuno
+la via del layout "p": 822 caselle in 20 luoghi su 135; 46 tratti, 43 (93.5 %) dentro un luogo solo; i più lunghi: 252 caselle in 5 luoghi; 210 caselle in 4 luoghi; 48 caselle in 1 luoghi
+linea "c" staccionata (fence): 180 caselle in 6 luoghi su 135; 6 tratti, 6 (100.0 %) dentro un luogo solo; i più lunghi: 30 caselle in 1 luoghi; 30 caselle in 1 luoghi; 30 caselle in 1 luoghi
+la via del layout "p" sul bordo fra due luoghi: 33 caselle arrivano al bordo; 24 (72.7 %) continuano dall'altra parte, 6 finiscono su suolo che si cammina, 3 contro qualcosa di solido
+varchi fra due luoghi (fuori dai blocchi): 245; strada (per il nome) da tutte e due le parti 0 (0.0 %), da una sola 0, da nessuna 245; la via del layout o una strada da tutte e due 4 (1.6 %); varchi sull'acqua che si nuota 218, sul vuoto 0, non camminabili da una parte 0
+lo scarto fra i due varchi che si guardano in un luogo: in media 4.5 caselle (su 18), 18.5 % entro una casella, 42.2 % da 5 in su
+traversate da varco a varco (ovest-est, nord-sud) fatte solo di caselle della via del layout o di strada: 0 su 270 (0.0 %)
+pendenza lungo le vie del layout e le strade: 1031 coppie di caselle accanto; in piano 59.7 %, con un dislivello 40.3 % (1 livello = 25 % di pendenza: 347; 2 livelli = 50 %: 43), oltre il gradino 26
+cose solide del mondo fuori dalle strutture: 59 (dentro una struttura 4); sulla carreggiata 0 (—); sul marciapiede 0 (—); sui binari 0
+lotti: 40, con una porta entro due caselle da una via, da una strada o da un marciapiede 40 (100.0 %); porte 40, di cui sulla strada 40
+la fascia di 2 caselle lungo i bordi (luoghi fuori dai blocchi): camminata 9.6 %, acqua 89.5 %, terreno solido 0.9 %, muri e interni 0.0 %; luoghi con un edificio nella fascia 0 su 135 (0.0 %)
+la fascia di 3 caselle lungo i bordi (luoghi fuori dai blocchi): camminata 9.7 %, acqua 89.3 %, terreno solido 0.8 %, muri e interni 0.1 %; luoghi con un edificio nella fascia 4 su 135 (3.0 %)
+## B. Le reti del sottosuolo
+il modulo dei complessi: nessuno: il mondo non costruisce complessi, e nessuna rete del sottosuolo vi si scava; complessi del mondo: 0 (0 su un lotto, 0 su un blocco)
+fogne (una linea ogni 2 luoghi): 6 file e 6 colonne sui luoghi dell'universo, 98 luoghi attraversati; complessi che ne ricevono un pezzo 0 su 0; luoghi dove la linea può essere scavata (sotto un complesso) 0 su 98 (0.0 %)
+metropolitana (una linea ogni 4 luoghi): 3 file e 3 colonne sui luoghi dell'universo, 57 luoghi attraversati; complessi che ne ricevono un pezzo 0 su 0; luoghi dove la linea può essere scavata (sotto un complesso) 0 su 57 (0.0 %)
+coppie di complessi accanto: 0; passanti sotto l'anello che i loro pezzi ammettono: 0; dal lotto di ogni complesso a quello più vicino: — caselle di terra non scavata
+## C. Rotaie, stazioni, veicoli
+moduli che sono veicoli: 1 (water 1); veicoli nel mondo salvato: 2 (obj.barchino-della-riva)
+cose il cui nome dice un mezzo su rotaia: 0
+strutture dei piani che sono stazioni, fermate o rimesse di ciò che va su rotaia: 0, con dei binari nel loro luogo 0

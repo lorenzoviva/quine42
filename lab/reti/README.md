@@ -1,0 +1,63 @@
+# Le reti del mondo su più blocchi: le misure (T679)
+
+Lo studio è [`docs/design/reti-su-piu-blocchi.md`](../../docs/design/reti-su-piu-blocchi.md); qui stanno le uscite degli script che lo reggono.
+Niente codice del gioco, nessun modello chiamato, niente scritto negli universi.
+
+## Gli script
+
+- **`lab/scripts/reti-mondo.ts`**: dove le reti di un universo sul disco si spezzano, si bloccano o non compaiono.
+  `npx vite-node lab/scripts/reti-mondo.ts -- universes/<nome>… [--vicoli] [--esempi 6] [--json <file>]`
+  - A. le vie in superficie: la via del layout e se è una strada per il nome, i tratti (caselle unite per i lati, oltre i luoghi), che cosa fa
+    una via al bordo di due luoghi, i varchi, lo scarto fra i due varchi che si guardano, le traversate, la pendenza, ciò che sta in carreggiata
+    e sul marciapiede, le porte dei lotti, che cosa c'è nella fascia di 2 e di 3 caselle lungo i bordi;
+  - B. il sottosuolo: le linee del seme sui luoghi dell'universo, i complessi, il pezzo che ricevono, i passanti possibili, quanto è scavato;
+  - C. rotaie, stazioni, veicoli: i moduli che sono veicoli, ciò che il nome dice su rotaia, le strutture che sono stazioni;
+  - D. (`--vicoli`) ogni complesso rifatto come lo fa il mondo: i vani aperti a terra raggiunti a piedi, solo saltando, mai; i props vestiti, i
+    posti vuoti, i modelli al centro di un vano di passaggio;
+  - E. (`--vicoli`) ogni complesso nel suo mondo: il cammino con la collisione del kernel (`bodyFree`, `floorAt`) ogni ottavo di casella, col
+    corpo del viandante (0,22) e con quello di un abitante (0,35), dalle caselle che la rete dei suoi luoghi raggiunge; il bordo del lotto.
+- **`lab/scripts/reti-prova.ts`**: la prova del modello dello studio (§ 6.3) sui rilievi veri.
+  `npx vite-node lab/scripts/reti-prova.ts -- universes/<nome>|western|pirates|… [--raggio 8] [--semi 4] [--json <file>] [--foto <cartella>]`
+  I nodi delle contrade (all'asciutto), le tratte lungo i confini fra i luoghi (il meno caro di due tracciati), il profilo con la pendenza di
+  ogni tipo (sentiero, strada, ferrovia, canale), le opere casella per casella, le tratte rifiutate e perché, le contrade che restano unite.
+
+## Come rifare le misure
+
+Gli universi misurati sono **copie** di quelli della run 4 (`.claude/worktrees/beta-run-4/universes/`, kernel 0.13.39), clonate nel worktree:
+
+```bash
+for u in neapolis orichalcum sidera aurora thalassa astra; do git clone <run-4>/universes/$u universes/$u; done
+npx vite-node lab/scripts/reti-mondo.ts -- universes/neapolis --vicoli --esempi 14 --json lab/reti/misure/neapolis.json
+npx vite-node lab/scripts/reti-prova.ts -- universes/aurora --raggio 8 --semi 4
+npx vite-node lab/scripts/reti-prova.ts -- western --raggio 8 --semi 3
+```
+
+`universes/` è fuori da git. Un universo senza complessi sta in 2 minuti; con `--vicoli` `neapolis` (5 lotti e un blocco) in 8-10.
+
+## Le uscite
+
+In [`misure/`](misure/): `<universo>.txt` (il testo intero) e `<universo>.json` per i sei universi; `prova-collinare.txt` (quattro semi sul
+rilievo collinare di `aurora`), `prova-far-west.txt` (tre semi del Far West offline, rilievo vero), `prova-thalassa.txt` (l'arcipelago).
+`aurora-macchina-carica.txt` è una corsa di `aurora` fatta mentre girava la suite dei test: nella parte E il blocco in (0, 54) ha 151 vani
+aperti invece di 155, perché il seme del complesso ha perso il tempo ed è passato al seguente (§ 3.4 dello studio). Le misure si fanno a
+macchina libera.
+
+In [`foto/`](foto/) le carte della prova (`--foto`): `aurora-strada.png`, `aurora-ferrovia.png` (rilievo collinare), `western-strada.png`,
+`western-ferrovia.png` (rilievo vero). Tre pixel a casella, il reticolo sono i luoghi, i quadrati bianchi i nodi; le tratte fatte in chiaro, i
+ponti in celeste, i terrapieni in arancio, le trincee in marrone, i viadotti in viola, le gallerie in nero, le tratte rifiutate in rosso.
+
+## I numeri in breve
+
+| | `neapolis` | `orichalcum` | `sidera` | `aurora` | `thalassa` | `astra` |
+|---|---|---|---|---|---|---|
+| tratti della via del layout dentro un luogo solo | 84,5 % | 91,0 % | 93,3 % | 85,4 % | 93,5 % | 92,1 % |
+| caselle di via che continuano oltre il bordo | 62,9 % | 69,1 % | 67,2 % | 67,0 % | 72,7 % | 91,2 % |
+| varchi con la via da tutte e due le parti | 11,4 % | 12,7 % | 9,4 % | 13,3 % | 1,6 % | 12,0 % |
+| luoghi di una dorsale delle fogne dove può essere scavata | 4,3 % | 8,4 % | — | — | — | — |
+| complessi uniti sotto terra | 0 | 0 | — | 0 | — | — |
+| vani aperti a terra dei complessi raggiunti a piedi | 236 su 239 | 390 su 394 | — | 368 su 368 | — | — |
+| modelli al centro di un vano di passaggio | 9 su 18 | 0 su 0 | — | 26 su 26 | — | — |
+| props vestiti · posti vuoti | 124 · 46 | 3 · 182 | — | 207 · 48 | — | — |
+
+La prova del modello: nei mondi collinari si costruisce l'87-97 % delle tratte di strada e il 95-100 % di quelle di ferrovia, senza viadotti né
+gallerie; nel Far West (rilievo vero) il 57-86 % e il 50-75 %, con gallerie sul 3-16 % della ferrovia.

@@ -1,0 +1,33 @@
+# aurora, seme 1337: rilievo collinare, continent, mare 2; 22 contrade con un nodo all'asciutto (una ogni 4 luoghi; 3 tutte d'acqua), 30 archi fra contrade vicine
+sentiero (1 livello a casella): archi fatti 17 su 30 (1584 caselle); in piano 96.3 %, terrapieno 0.0 %, trincea 0.0 %, ponte 3.7 %, viadotto 0.0 %, galleria 0.0 %; terra mossa in media 0.0 livelli dove si muove, al più 0.0; contrade unite 12 su 22; 51.7 ms ad arco
+    rifiutati: un ponte più lungo di 6 caselle 13
+strada (1 livello ogni 2 caselle): archi fatti 28 su 30 (2682 caselle); in piano 91.5 %, terrapieno 0.1 %, trincea 0.0 %, ponte 8.4 %, viadotto 0.0 %, galleria 0.0 %; terra mossa in media 1.0 livelli dove si muove, al più 1.0; contrade unite 22 su 22; 0.3 ms ad arco
+    rifiutati: un ponte più lungo di 18 caselle 2
+ferrovia (1 livello ogni 8 caselle): archi fatti 30 su 30 (2862 caselle); in piano 84.3 %, terrapieno 4.0 %, trincea 1.3 %, ponte 10.3 %, viadotto 0.0 %, galleria 0.0 %; terra mossa in media 1.3 livelli dove si muove, al più 2.5; contrade unite 22 su 22; 0.3 ms ad arco
+canale (in piano): archi fatti 0 su 30 (0 caselle); in piano —, terrapieno —, trincea —, ponte —, viadotto —, galleria —; terra mossa in media 0.0 livelli dove si muove, al più 0.0; contrade unite 1 su 22; 0.3 ms ad arco
+    rifiutati: i due nodi troppo distanti in quota per la pendenza 23; l'acqua sulla via 7
+# aurora, seme 9256: rilievo collinare, continent, mare 2; 21 contrade con un nodo all'asciutto (una ogni 4 luoghi; 5 tutte d'acqua), 28 archi fra contrade vicine
+sentiero (1 livello a casella): archi fatti 20 su 28 (1566 caselle); in piano 95.0 %, terrapieno 0.0 %, trincea 0.0 %, ponte 5.0 %, viadotto 0.0 %, galleria 0.0 %; terra mossa in media 0.0 livelli dove si muove, al più 0.0; contrade unite 19 su 21; 49.5 ms ad arco
+    rifiutati: un ponte più lungo di 6 caselle 8
+strada (1 livello ogni 2 caselle): archi fatti 26 su 28 (2286 caselle); in piano 89.9 %, terrapieno 0.3 %, trincea 0.2 %, ponte 9.7 %, viadotto 0.0 %, galleria 0.0 %; terra mossa in media 1.0 livelli dove si muove, al più 1.3; contrade unite 19 su 21; 0.3 ms ad arco
+    rifiutati: un ponte più lungo di 18 caselle 2
+ferrovia (1 livello ogni 8 caselle): archi fatti 28 su 28 (2502 caselle); in piano 75.1 %, terrapieno 8.1 %, trincea 5.3 %, ponte 11.5 %, viadotto 0.0 %, galleria 0.0 %; terra mossa in media 1.3 livelli dove si muove, al più 3.0; contrade unite 20 su 21; 0.2 ms ad arco
+canale (in piano): archi fatti 1 su 28 (36 caselle); in piano 27.8 %, terrapieno 52.8 %, trincea 19.4 %, ponte 0.0 %, viadotto 0.0 %, galleria 0.0 %; terra mossa in media 1.1 livelli dove si muove, al più 2.0; contrade unite 2 su 21; 0.2 ms ad arco
+    rifiutati: i due nodi troppo distanti in quota per la pendenza 20; l'acqua sulla via 7
+# aurora, seme 17175: rilievo collinare, continent, mare 2; 27 contrade con un nodo all'asciutto (una ogni 4 luoghi; 1 tutte d'acqua), 38 archi fra contrade vicine
+sentiero (1 livello a casella): archi fatti 23 su 38 (2016 caselle); in piano 96.5 %, terrapieno 0.0 %, trincea 0.0 %, ponte 3.5 %, viadotto 0.0 %, galleria 0.0 %; terra mossa in media 0.0 livelli dove si muove, al più 0.0; contrade unite 15 su 27; 54.2 ms ad arco
+    rifiutati: un ponte più lungo di 6 caselle 15
+strada (1 livello ogni 2 caselle): archi fatti 33 su 38 (2916 caselle); in piano 91.0 %, terrapieno 0.4 %, trincea 0.4 %, ponte 8.2 %, viadotto 0.0 %, galleria 0.0 %; terra mossa in media 1.0 livelli dove si muove, al più 1.5; contrade unite 26 su 27; 0.3 ms ad arco
+    rifiutati: un ponte più lungo di 18 caselle 5
+ferrovia (1 livello ogni 8 caselle): archi fatti 36 su 38 (3294 caselle); in piano 78.2 %, terrapieno 8.7 %, trincea 2.9 %, ponte 10.3 %, viadotto 0.0 %, galleria 0.0 %; terra mossa in media 1.4 livelli dove si muove, al più 3.3; contrade unite 26 su 27; 0.3 ms ad arco
+    rifiutati: un ponte più lungo di 36 caselle 2
+canale (in piano): archi fatti 3 su 38 (180 caselle); in piano 47.2 %, terrapieno 16.7 %, trincea 36.1 %, ponte 0.0 %, viadotto 0.0 %, galleria 0.0 %; terra mossa in media 1.3 livelli dove si muove, al più 3.0; contrade unite 3 su 27; 0.2 ms ad arco
+    rifiutati: i due nodi troppo distanti in quota per la pendenza 30; l'acqua sulla via 5
+# aurora, seme 25094: rilievo collinare, continent, mare 2; 24 contrade con un nodo all'asciutto (una ogni 4 luoghi; 3 tutte d'acqua), 35 archi fra contrade vicine
+sentiero (1 livello a casella): archi fatti 19 su 35 (1602 caselle); in piano 96.9 %, terrapieno 0.0 %, trincea 0.0 %, ponte 3.1 %, viadotto 0.0 %, galleria 0.0 %; terra mossa in media 0.0 livelli dove si muove, al più 0.0; contrade unite 12 su 24; 58.5 ms ad arco
+    rifiutati: un ponte più lungo di 6 caselle 16
+strada (1 livello ogni 2 caselle): archi fatti 34 su 35 (3222 caselle); in piano 90.0 %, terrapieno 0.3 %, trincea 0.1 %, ponte 9.6 %, viadotto 0.0 %, galleria 0.0 %; terra mossa in media 1.1 livelli dove si muove, al più 1.5; contrade unite 24 su 24; 0.3 ms ad arco
+    rifiutati: un ponte più lungo di 18 caselle 1
+ferrovia (1 livello ogni 8 caselle): archi fatti 35 su 35 (3276 caselle); in piano 82.9 %, terrapieno 4.2 %, trincea 2.4 %, ponte 10.4 %, viadotto 0.0 %, galleria 0.0 %; terra mossa in media 1.3 livelli dove si muove, al più 2.4; contrade unite 24 su 24; 0.3 ms ad arco
+canale (in piano): archi fatti 2 su 35 (216 caselle); in piano 38.4 %, terrapieno 18.1 %, trincea 43.5 %, ponte 0.0 %, viadotto 0.0 %, galleria 0.0 %; terra mossa in media 1.3 livelli dove si muove, al più 3.0; contrade unite 2 su 24; 0.3 ms ad arco
+    rifiutati: i due nodi troppo distanti in quota per la pendenza 23; l'acqua sulla via 10

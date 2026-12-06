@@ -1,0 +1,78 @@
+# aurora (seme 1337, kernel 0.13.39, rilievo collinare, continent): 119 luoghi caricati su 119 piani
+## A. Le vie in superficie
+la via del layout: "p" sentiero (non una strada: un sentiero, nessuna strada larga); il suolo di base "g" prato
+la strada larga: nessuna
+terreni che sono strade per il nome: nessuno; marciapiedi: nessuno
+linee (align: line): "c" staccionata (fence, solido); terreni che si scavano (cut): nessuno
+la via del layout "p": 3622 caselle in 105 luoghi su 119; 226 tratti, 193 (85.4 %) dentro un luogo solo; i più lunghi: 470 caselle in 10 luoghi; 349 caselle in 10 luoghi; 338 caselle in 12 luoghi
+linea "c" staccionata (fence): 240 caselle in 8 luoghi su 119; 8 tratti, 8 (100.0 %) dentro un luogo solo; i più lunghi: 30 caselle in 1 luoghi; 30 caselle in 1 luoghi; 30 caselle in 1 luoghi
+la via del layout "p" sul bordo fra due luoghi: 333 caselle arrivano al bordo; 223 (67.0 %) continuano dall'altra parte, 98 finiscono su suolo che si cammina, 12 contro qualcosa di solido
+varchi fra due luoghi (fuori dai blocchi): 188; strada (per il nome) da tutte e due le parti 0 (0.0 %), da una sola 0, da nessuna 188; la via del layout o una strada da tutte e due 25 (13.3 %); varchi sull'acqua che si nuota 37, sul vuoto 0, non camminabili da una parte 0
+lo scarto fra i due varchi che si guardano in un luogo: in media 4.5 caselle (su 18), 17.7 % entro una casella, 42.3 % da 5 in su
+traversate da varco a varco (ovest-est, nord-sud) fatte solo di caselle della via del layout o di strada: 0 su 220 (0.0 %)
+pendenza lungo le vie del layout e le strade: 4971 coppie di caselle accanto; in piano 85.4 %, con un dislivello 14.6 % (1 livello = 25 % di pendenza: 699; 2 livelli = 50 %: 25), oltre il gradino 0
+cose solide del mondo fuori dalle strutture: 122 (dentro una struttura 11); sulla carreggiata 0 (—); sul marciapiede 0 (—); sui binari 0
+lotti: 49, con una porta entro due caselle da una via, da una strada o da un marciapiede 49 (100.0 %); porte 54, di cui sulla strada 54
+la fascia di 2 caselle lungo i bordi (luoghi fuori dai blocchi): camminata 71.7 %, acqua 17.4 %, terreno solido 10.9 %, muri e interni 0.1 %; luoghi con un edificio nella fascia 2 su 110 (1.8 %)
+la fascia di 3 caselle lungo i bordi (luoghi fuori dai blocchi): camminata 72.3 %, acqua 16.5 %, terreno solido 10.9 %, muri e interni 0.3 %; luoghi con un edificio nella fascia 5 su 110 (4.5 %)
+## B. Le reti del sottosuolo
+il modulo dei complessi: aurora (4 masse; il suo sottosuolo scava: fogne no, metropolitana no); complessi del mondo: 3 (1 su un lotto, 2 su un blocco)
+fogne (una linea ogni 2 luoghi): 6 file e 5 colonne sui luoghi dell'universo, 87 luoghi attraversati; complessi che ne ricevono un pezzo 0 su 3; luoghi dove la linea può essere scavata (sotto un complesso) 0 su 87 (0.0 %)
+metropolitana (una linea ogni 4 luoghi): 3 file e 3 colonne sui luoghi dell'universo, 53 luoghi attraversati; complessi che ne ricevono un pezzo 0 su 3; luoghi dove la linea può essere scavata (sotto un complesso) 0 su 53 (0.0 %)
+coppie di complessi accanto: 0; passanti sotto l'anello che i loro pezzi ammettono: 0; dal lotto di ogni complesso a quello più vicino: 5, 5, 60 caselle di terra non scavata
+## C. Rotaie, stazioni, veicoli
+moduli che sono veicoli: 1 (land 1); veicoli nel mondo salvato: 0 (—)
+cose il cui nome dice un mezzo su rotaia: 0
+strutture dei piani che sono stazioni, fermate o rimesse di ciò che va su rotaia: 0, con dei binari nel loro luogo 0
+## D. I vicoli e i props dei complessi
+  complex-aurora-block~us0m- a (0, -36), seme 1440845684, 24855 ms: vani aperti a terra 173, a piedi 173, solo saltando 0, mai 0; collaudo: 110 vani, solo il grafo 0, stanze a terra fuori 0; props vestiti 100, vuoti 30, del set 0; sottosuolo E 438 C 4 q 4 Q 4, cuciture 0
+      13,0 cart (prop-aurora-cart) al centro del vano: libero ai lati 0.63 / 0.63 / 0.56 / 0.63 caselle
+      0,4 cart (prop-aurora-cart) al centro del vano: libero ai lati 0.63 / 0.63 / 0.56 / 0.63 caselle
+      6,7 cart (prop-aurora-cart) al centro del vano: libero ai lati 0.63 / 0.63 / 0.56 / 0.63 caselle
+      11,7 cart (prop-aurora-cart) al centro del vano: libero ai lati 0.63 / 0.63 / 0.56 / 0.63 caselle
+      12,7 cart (prop-aurora-cart) al centro del vano: libero ai lati 0.56 / 0.63 / 0.63 / 0.63 caselle
+      13,7 cart (prop-aurora-cart) al centro del vano: libero ai lati 0.63 / 0.63 / 0.56 / 0.63 caselle
+      7,9 cart (prop-aurora-cart) al centro del vano: libero ai lati 0.56 / 0.63 / 0.63 / 0.63 caselle
+      7,12 cart (prop-aurora-cart) al centro del vano: libero ai lati 0.63 / 0.63 / 0.56 / 0.63 caselle
+      10,14 cart (prop-aurora-cart) al centro del vano: libero ai lati 0.63 / 0.63 / 0.56 / 0.63 caselle
+  complex-aurora-block.borgo-dei-cavatori~us0m- a (0, 54), seme 1128691292, 44454 ms: vani aperti a terra 155, a piedi 155, solo saltando 0, mai 0; collaudo: 105 vani, solo il grafo 0, stanze a terra fuori 0; props vestiti 87, vuoti 13, del set 0; sottosuolo E 435 C 9 q 3 Q 3, cuciture 0
+      5,0 cart (prop-aurora-cart) al centro del vano: libero ai lati 0.56 / 0.63 / 0.63 / 0.63 caselle
+      7,0 cart (prop-aurora-cart) al centro del vano: libero ai lati 0.56 / 0.63 / 0.63 / 0.63 caselle
+      0,1 cart (prop-aurora-cart) al centro del vano: libero ai lati 0.63 / 0.63 / 0.56 / 0.63 caselle
+      0,2 cart (prop-aurora-cart) al centro del vano: libero ai lati 0.63 / 0.63 / 0.56 / 0.63 caselle
+      1,7 cart (prop-aurora-cart) al centro del vano: libero ai lati 0.56 / 0.63 / 0.63 / 0.63 caselle
+      6,7 cart (prop-aurora-cart) al centro del vano: libero ai lati 0.56 / 0.63 / 0.63 / 0.63 caselle
+      10,7 cart (prop-aurora-cart) al centro del vano: libero ai lati 0.63 / 0.63 / 0.56 / 0.63 caselle
+      12,7 cart (prop-aurora-cart) al centro del vano: libero ai lati 0.63 / 0.63 / 0.56 / 0.63 caselle
+      14,9 cart (prop-aurora-cart) al centro del vano: libero ai lati 0.63 / 0.63 / 0.56 / 0.63 caselle
+      7,12 cart (prop-aurora-cart) al centro del vano: libero ai lati 0.56 / 0.63 / 0.63 / 0.63 caselle
+      3,14 well (prop-aurora-well) al centro del vano: libero ai lati 0.63 / 0.56 / 0.50 / 0.56 caselle
+      8,14 cart (prop-aurora-cart) al centro del vano: libero ai lati 0.63 / 0.63 / 0.56 / 0.63 caselle
+  complex-aurora-lot~us0m- a (27, -27), seme 2064383155, 4190 ms: vani aperti a terra 40, a piedi 40, solo saltando 0, mai 0; collaudo: 26 vani, solo il grafo 0, stanze a terra fuori 0; props vestiti 20, vuoti 5, del set 0; sottosuolo E 93 C 3 q 1 Q 1, cuciture 0
+      1,0 cart (prop-aurora-cart) al centro del vano: libero ai lati 0.63 / 0.63 / 0.56 / 0.63 caselle
+      6,1 cart (prop-aurora-cart) al centro del vano: libero ai lati 0.56 / 0.63 / 0.63 / 0.63 caselle
+      6,2 cart (prop-aurora-cart) al centro del vano: libero ai lati 0.56 / 0.63 / 0.63 / 0.63 caselle
+      0,5 cart (prop-aurora-cart) al centro del vano: libero ai lati 0.63 / 0.63 / 0.56 / 0.63 caselle
+      3,6 cart (prop-aurora-cart) al centro del vano: libero ai lati 0.63 / 0.63 / 0.56 / 0.63 caselle
+in tutto: 3 complessi, 368 vani aperti a terra: a piedi 368 (100.0 %), solo saltando 0 (0.0 %), mai 0 (0.0 %)
+per tipo: street 0 (a piedi 0, saltando 0, mai 0); lane 186 (a piedi 186, saltando 0, mai 0); yard 0 (a piedi 0, saltando 0, mai 0); garden 182 (a piedi 182, saltando 0, mai 0); portico 0 (a piedi 0, saltando 0, mai 0)
+props: vestiti con un modello 207, posti lasciati vuoti 48, rimasti del set 0; in un vano di strada o di vicolo 26, di cui al centro del vano 26
+## E. I complessi nel mondo: il bordo del lotto e il cammino del viandante
+  complex-aurora-block~us0m- a (0, -36), 4809 ms, 352 caselle di partenza: vani aperti a terra 173; raggiunti dalla forma da sola 173, nel mondo dal viandante 173 (il 73 % dei punti del lotto), da una persona del mondo 173; lati aperti sul bordo del lotto 60, chiusi da fuori 0; caselle oltre il bordo davanti ai vani aperti 120, che si camminano 120
+  complex-aurora-block.borgo-dei-cavatori~us0m- a (0, 54), 3708 ms, 378 caselle di partenza: vani aperti a terra 151; raggiunti dalla forma da sola 151, nel mondo dal viandante 151 (il 69 % dei punti del lotto), da una persona del mondo 136; lati aperti sul bordo del lotto 60, chiusi da fuori 0; caselle oltre il bordo davanti ai vani aperti 120, che si camminano 120
+      3,2 giardino-bush: una persona del mondo (raggio 0.35) non ci arriva
+      3,3 giardino-tree: una persona del mondo (raggio 0.35) non ci arriva
+      3,4 giardino: una persona del mondo (raggio 0.35) non ci arriva
+      4,4 giardino-bush: una persona del mondo (raggio 0.35) non ci arriva
+      10,4 giardino-bush: una persona del mondo (raggio 0.35) non ci arriva
+      11,4 giardino-grass: una persona del mondo (raggio 0.35) non ci arriva
+      11,8 giardino: una persona del mondo (raggio 0.35) non ci arriva
+      3,9 giardino-grass: una persona del mondo (raggio 0.35) non ci arriva
+      11,9 giardino-bush: una persona del mondo (raggio 0.35) non ci arriva
+      3,10 giardino: una persona del mondo (raggio 0.35) non ci arriva
+      9,10 giardino-bush: una persona del mondo (raggio 0.35) non ci arriva
+      10,10 giardino-bush: una persona del mondo (raggio 0.35) non ci arriva
+      11,10 giardino-well: una persona del mondo (raggio 0.35) non ci arriva
+      3,11 giardino-well: una persona del mondo (raggio 0.35) non ci arriva
+  complex-aurora-lot~us0m- a (27, -27), 1129 ms, 112 caselle di partenza: vani aperti a terra 40; raggiunti dalla forma da sola 40, nel mondo dal viandante 40 (il 75 % dei punti del lotto), da una persona del mondo 40; lati aperti sul bordo del lotto 28, chiusi da fuori 0; caselle oltre il bordo davanti ai vani aperti 56, che si camminano 56
+in tutto: 3 complessi, 364 vani aperti a terra: raggiunti dalla forma da sola 364 (100.0 %), nel mondo dal viandante 364 (100.0 %), da una persona del mondo 349 (95.9 %); lati aperti sul bordo 148, chiusi da fuori 0 (0.0 %); caselle oltre il bordo 296, camminabili 296 (100.0 %)

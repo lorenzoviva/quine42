@@ -1,0 +1,676 @@
+{
+ "neapolis": {
+  "places": 243,
+  "paths": {
+   "cells": 5167,
+   "places": 166,
+   "stretches": 322,
+   "inOnePlace": 272,
+   "longest": [
+    {
+     "tiles": 425,
+     "places": 17
+    },
+    {
+     "tiles": 386,
+     "places": 13
+    },
+    {
+     "tiles": 359,
+     "places": 10
+    }
+   ]
+  },
+  "roads": {
+   "cells": 188,
+   "places": 14,
+   "stretches": 37,
+   "inOnePlace": 37,
+   "longest": [
+    {
+     "tiles": 12,
+     "places": 1
+    },
+    {
+     "tiles": 12,
+     "places": 1
+    },
+    {
+     "tiles": 8,
+     "places": 1
+    }
+   ]
+  },
+  "sidewalks": {
+   "cells": 5167,
+   "places": 166,
+   "stretches": 322,
+   "inOnePlace": 272,
+   "longest": [
+    {
+     "tiles": 425,
+     "places": 17
+    },
+    {
+     "tiles": 386,
+     "places": 13
+    },
+    {
+     "tiles": 359,
+     "places": 10
+    }
+   ]
+  },
+  "line:t": {
+   "cells": 2520,
+   "places": 128,
+   "stretches": 995,
+   "inOnePlace": 839,
+   "longest": [
+    {
+     "tiles": 42,
+     "places": 1
+    },
+    {
+     "tiles": 37,
+     "places": 2
+    },
+    {
+     "tiles": 32,
+     "places": 2
+    }
+   ]
+  },
+  "line:l": {
+   "cells": 78,
+   "places": 7,
+   "stretches": 9,
+   "inOnePlace": 9,
+   "longest": [
+    {
+     "tiles": 12,
+     "places": 1
+    },
+    {
+     "tiles": 12,
+     "places": 1
+    },
+    {
+     "tiles": 12,
+     "places": 1
+    }
+   ]
+  },
+  "line:c": {
+   "cells": 10,
+   "places": 1,
+   "stretches": 2,
+   "inOnePlace": 2,
+   "longest": [
+    {
+     "tiles": 9,
+     "places": 1
+    },
+    {
+     "tiles": 1,
+     "places": 1
+    }
+   ]
+  },
+  "pathBorders": {
+   "on": 334,
+   "off": 170,
+   "solid": 27,
+   "lone": 197
+  },
+  "roadBorders": {
+   "on": 0,
+   "off": 0,
+   "solid": 0,
+   "lone": 0
+  },
+  "sidewalkBorders": {
+   "on": 334,
+   "off": 170,
+   "solid": 27,
+   "lone": 197
+  },
+  "railBorders": {
+   "on": 0,
+   "off": 0,
+   "solid": 0,
+   "lone": 0
+  },
+  "gates": {
+   "pairs": 422,
+   "bothRoad": 0,
+   "oneRoad": 0,
+   "noRoad": 422,
+   "bothWay": 48,
+   "water": 139,
+   "void": 0,
+   "solid": 0,
+   "meanJog": 4.735042735042735,
+   "through": 2,
+   "throughOf": 468
+  },
+  "waySlope": {
+   "pairs": 7110,
+   "by": {
+    "0": 5725,
+    "1": 1341,
+    "2": 44
+   }
+  },
+  "railSlope": {
+   "pairs": 78,
+   "by": {
+    "0": 68,
+    "1": 10
+   }
+  },
+  "things": {
+   "solids": 398,
+   "indoors": 14,
+   "road": 4,
+   "sidewalk": 39,
+   "rail": 0
+  },
+  "lots": {
+   "lots": 11,
+   "lotsOnStreet": 11,
+   "doors": 11,
+   "onStreet": 11
+  },
+  "band2": {
+   "cells": 29952,
+   "built": 10,
+   "solid": 2546,
+   "water": 9255,
+   "walked": 18141,
+   "placesWithBuilt": 2,
+   "places": 234
+  },
+  "band3": {
+   "cells": 42120,
+   "built": 12,
+   "solid": 3320,
+   "water": 12960,
+   "walked": 25828,
+   "placesWithBuilt": 3,
+   "places": 234
+  },
+  "under": {
+   "complexes": 6,
+   "sewer": {
+    "rows": 6,
+    "cols": 12,
+    "placesCrossed": 184,
+    "complexes": 6,
+    "placesDug": 8
+   },
+   "metro": {
+    "rows": 3,
+    "cols": 6,
+    "placesCrossed": 109,
+    "complexes": 1,
+    "placesDug": 3
+   },
+   "pairs": 2,
+   "underpasses": 2,
+   "gaps": [
+    80,
+    4,
+    4,
+    4,
+    4,
+    10
+   ]
+  },
+  "rail": {
+   "vehicles": 1,
+   "media": {
+    "land": 1
+   },
+   "railThings": [],
+   "stations": [],
+   "stationsOnRails": 0,
+   "inWorld": 2
+  },
+  "lanes": {
+   "complexes": [
+    {
+     "model": "complex-neapolis-lot.centro~usam-",
+     "at": [
+      -27,
+      9
+     ],
+     "seed": 93419129,
+     "ms": 3082,
+     "bays": 25,
+     "foot": 25,
+     "jump": 0,
+     "never": 0,
+     "proof": {
+      "both": 79,
+      "onlyGraph": [],
+      "onlyWalk": 0,
+      "groundOut": [],
+      "under": {
+       "both": 13,
+       "missing": [],
+       "cellar": true
+      },
+      "ms": 1013.2814999999973
+     },
+     "props": {
+      "dressed": 12,
+      "kept": 0,
+      "none": 4
+     },
+     "under": {
+      "bays": {
+       "E": 85,
+       "C": 7,
+       "Q": 3,
+       "q": 3
+      },
+      "seams": 0
+     },
+     "renounced": [
+      "sewer"
+     ],
+     "blocked": []
+    },
+    {
+     "model": "complex-neapolis-lot.centro~usfm-",
+     "at": [
+      -27,
+      27
+     ],
+     "seed": 2123782381,
+     "ms": 3253,
+     "bays": 27,
+     "foot": 26,
+     "jump": 0,
+     "never": 1,
+     "proof": {
+      "both": 62,
+      "onlyGraph": [],
+      "onlyWalk": 0,
+      "groundOut": [],
+      "under": {
+       "both": 24,
+       "missing": [],
+       "cellar": true
+      },
+      "ms": 988.9321999999956
+     },
+     "props": {
+      "dressed": 11,
+      "kept": 0,
+      "none": 5
+     },
+     "under": {
+      "bays": {
+       "E": 74,
+       "W": 18,
+       "M": 1,
+       "Q": 1,
+       "q": 1,
+       "C": 1,
+       "s": 1,
+       "Z": 1
+      },
+      "seams": 4
+     },
+     "blocked": [
+      "6,5 cortile-well"
+     ]
+    },
+    {
+     "model": "complex-neapolis-lot.centro~usam-",
+     "at": [
+      9,
+      -63
+     ],
+     "seed": 232490676,
+     "ms": 2916,
+     "bays": 23,
+     "foot": 22,
+     "jump": 0,
+     "never": 1,
+     "proof": {
+      "both": 50,
+      "onlyGraph": [],
+      "onlyWalk": 0,
+      "groundOut": [],
+      "under": {
+       "both": 21,
+       "missing": [],
+       "cellar": true
+      },
+      "ms": 857.8877999999968
+     },
+     "props": {
+      "dressed": 13,
+      "kept": 0,
+      "none": 3
+     },
+     "under": {
+      "bays": {
+       "E": 77,
+       "W": 12,
+       "Q": 1,
+       "q": 1,
+       "C": 4,
+       "M": 1,
+       "s": 1,
+       "Z": 1
+      },
+      "seams": 2
+     },
+     "blocked": [
+      "5,6 cortile"
+     ]
+    },
+    {
+     "model": "complex-neapolis-block~usfm0@13r",
+     "at": [
+      0,
+      54
+     ],
+     "seed": 1128692292,
+     "ms": 21396,
+     "bays": 100,
+     "foot": 100,
+     "jump": 0,
+     "never": 0,
+     "proof": {
+      "both": 358,
+      "onlyGraph": [],
+      "onlyWalk": 0,
+      "groundOut": [],
+      "ms": 4926.039999999979
+     },
+     "props": {
+      "dressed": 60,
+      "kept": 0,
+      "none": 25
+     },
+     "underProblem": "i giunti non si fanno: più di 255 colori in un complesso",
+     "renounced": [
+      "metro-crossing"
+     ],
+     "blocked": [
+      "7,1 bench (prop-neapolis-bench) al centro del vano: libero ai lati 1.13 / 0.50 / 0.50 / 0.63 caselle",
+      "7,3 bench (prop-neapolis-bench) al centro del vano: libero ai lati 0.50 / 0.63 / 1.13 / 0.50 caselle",
+      "7,5 bench (prop-neapolis-bench) al centro del vano: libero ai lati 1.13 / 0.50 / 0.63 / 0.50 caselle",
+      "7,6 bench (prop-neapolis-bench) al centro del vano: libero ai lati 1.13 / 0.50 / 0.63 / 0.50 caselle",
+      "1,7 bench (prop-neapolis-bench) al centro del vano: libero ai lati 0.63 / 0.50 / 1.13 / 0.50 caselle",
+      "10,7 bench (prop-neapolis-bench) al centro del vano: libero ai lati 0.63 / 0.50 / 1.13 / 0.50 caselle"
+     ]
+    },
+    {
+     "model": "complex-neapolis-lot.borgo-popolare~us5m-",
+     "at": [
+      63,
+      -9
+     ],
+     "seed": 507867631,
+     "ms": 3671,
+     "bays": 25,
+     "foot": 24,
+     "jump": 0,
+     "never": 1,
+     "proof": {
+      "both": 84,
+      "onlyGraph": [],
+      "onlyWalk": 0,
+      "groundOut": [],
+      "under": {
+       "both": 25,
+       "missing": [],
+       "cellar": true
+      },
+      "ms": 1279.737300000008
+     },
+     "props": {
+      "dressed": 14,
+      "kept": 0,
+      "none": 4
+     },
+     "under": {
+      "bays": {
+       "E": 73,
+       "W": 12,
+       "M": 1,
+       "Q": 2,
+       "q": 2,
+       "C": 6,
+       "s": 1,
+       "Z": 1
+      },
+      "seams": 2
+     },
+     "blocked": [
+      "6,5 cortile-laundry"
+     ]
+    },
+    {
+     "model": "complex-neapolis-palazzo-e-casette-nel-verde.borgo-popolare~usfm-f8",
+     "at": [
+      81,
+      -9
+     ],
+     "seed": 818957092,
+     "ms": 2347,
+     "bays": 39,
+     "foot": 39,
+     "jump": 0,
+     "never": 0,
+     "proof": {
+      "both": 33,
+      "onlyGraph": [],
+      "onlyWalk": 0,
+      "groundOut": [],
+      "ms": 659.3110999999917
+     },
+     "props": {
+      "dressed": 14,
+      "kept": 0,
+      "none": 5
+     },
+     "underProblem": "la massa del sottosuolo lascia \"u\" in 3,0,-1",
+     "blocked": [
+      "5,0 bench (prop-neapolis-bench) al centro del vano: libero ai lati 1.13 / 0.50 / 0.50 / 0.63 caselle",
+      "6,0 bench (prop-neapolis-bench) al centro del vano: libero ai lati 0.50 / 0.63 / 1.13 / 0.50 caselle",
+      "6,2 bench (prop-neapolis-bench) al centro del vano: libero ai lati 0.50 / 0.63 / 0.50 / 1.13 caselle"
+     ]
+    }
+   ],
+   "sum": {
+    "bays": 239,
+    "foot": 236,
+    "jump": 0,
+    "never": 3,
+    "dressed": 124,
+    "none": 46,
+    "kept": 0,
+    "inWay": 9,
+    "wayProps": 18
+   },
+   "by": {
+    "street": {
+     "bays": 98,
+     "foot": 98,
+     "jump": 0,
+     "never": 0
+    },
+    "lane": {
+     "bays": 0,
+     "foot": 0,
+     "jump": 0,
+     "never": 0
+    },
+    "yard": {
+     "bays": 105,
+     "foot": 102,
+     "jump": 0,
+     "never": 3
+    },
+    "garden": {
+     "bays": 13,
+     "foot": 13,
+     "jump": 0,
+     "never": 0
+    },
+    "portico": {
+     "bays": 23,
+     "foot": 23,
+     "jump": 0,
+     "never": 0
+    }
+   }
+  },
+  "inWorld": {
+   "complexes": [
+    {
+     "model": "complex-neapolis-lot.centro~usam-",
+     "at": [
+      -27,
+      9
+     ],
+     "ms": 1008,
+     "seeds": 119,
+     "share": 0.6261160714285714,
+     "bays": 25,
+     "world": 25,
+     "person": 25,
+     "form": 25,
+     "mouths": 25,
+     "shut": 0,
+     "edge": 50,
+     "edgeWalked": 50,
+     "lost": []
+    },
+    {
+     "model": "complex-neapolis-lot.centro~usfm-",
+     "at": [
+      -27,
+      27
+     ],
+     "ms": 884,
+     "seeds": 103,
+     "share": 0.6307397959183674,
+     "bays": 27,
+     "world": 26,
+     "person": 26,
+     "form": 26,
+     "mouths": 28,
+     "shut": 0,
+     "edge": 56,
+     "edgeWalked": 56,
+     "lost": []
+    },
+    {
+     "model": "complex-neapolis-lot.centro~usam-",
+     "at": [
+      9,
+      -63
+     ],
+     "ms": 811,
+     "seeds": 126,
+     "share": 0.5876116071428571,
+     "bays": 23,
+     "world": 22,
+     "person": 19,
+     "form": 22,
+     "mouths": 23,
+     "shut": 0,
+     "edge": 46,
+     "edgeWalked": 46,
+     "lost": [
+      "1,3 portico-archi: una persona del mondo (raggio 0.35) non ci arriva",
+      "2,3 portico-archi: una persona del mondo (raggio 0.35) non ci arriva",
+      "3,3 strada: una persona del mondo (raggio 0.35) non ci arriva"
+     ]
+    },
+    {
+     "model": "complex-neapolis-block~usfm0@13r",
+     "at": [
+      0,
+      54
+     ],
+     "ms": 3646,
+     "seeds": 380,
+     "share": 0.6234722222222222,
+     "bays": 100,
+     "world": 100,
+     "person": 94,
+     "form": 100,
+     "mouths": 49,
+     "shut": 0,
+     "edge": 98,
+     "edgeWalked": 98,
+     "lost": [
+      "10,10 cortile-laundry: una persona del mondo (raggio 0.35) non ci arriva",
+      "11,10 strada: una persona del mondo (raggio 0.35) non ci arriva",
+      "10,11 cortile: una persona del mondo (raggio 0.35) non ci arriva",
+      "11,11 cortile-tree: una persona del mondo (raggio 0.35) non ci arriva",
+      "11,12 portico-archi: una persona del mondo (raggio 0.35) non ci arriva",
+      "11,13 portico-archi: una persona del mondo (raggio 0.35) non ci arriva"
+     ]
+    },
+    {
+     "model": "complex-neapolis-lot.borgo-popolare~us5m-",
+     "at": [
+      63,
+      -9
+     ],
+     "ms": 881,
+     "seeds": 112,
+     "share": 0.6162308673469388,
+     "bays": 25,
+     "world": 24,
+     "person": 24,
+     "form": 24,
+     "mouths": 25,
+     "shut": 0,
+     "edge": 50,
+     "edgeWalked": 50,
+     "lost": []
+    },
+    {
+     "model": "complex-neapolis-palazzo-e-casette-nel-verde.borgo-popolare~usfm-f8",
+     "at": [
+      81,
+      -9
+     ],
+     "ms": 958,
+     "seeds": 112,
+     "share": 0.7780612244897959,
+     "bays": 39,
+     "world": 39,
+     "person": 39,
+     "form": 39,
+     "mouths": 28,
+     "shut": 0,
+     "edge": 56,
+     "edgeWalked": 56,
+     "lost": []
+    }
+   ],
+   "sum": {
+    "bays": 239,
+    "world": 236,
+    "person": 227,
+    "form": 236,
+    "mouths": 178,
+    "shut": 0,
+    "edge": 356,
+    "edgeWalked": 356
+   }
+  }
+ }
+}

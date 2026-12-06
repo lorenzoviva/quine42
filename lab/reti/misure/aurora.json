@@ -1,0 +1,411 @@
+{
+ "aurora": {
+  "places": 119,
+  "paths": {
+   "cells": 3622,
+   "places": 105,
+   "stretches": 226,
+   "inOnePlace": 193,
+   "longest": [
+    {
+     "tiles": 470,
+     "places": 10
+    },
+    {
+     "tiles": 349,
+     "places": 10
+    },
+    {
+     "tiles": 338,
+     "places": 12
+    }
+   ]
+  },
+  "line:c": {
+   "cells": 240,
+   "places": 8,
+   "stretches": 8,
+   "inOnePlace": 8,
+   "longest": [
+    {
+     "tiles": 30,
+     "places": 1
+    },
+    {
+     "tiles": 30,
+     "places": 1
+    },
+    {
+     "tiles": 30,
+     "places": 1
+    }
+   ]
+  },
+  "pathBorders": {
+   "on": 223,
+   "off": 98,
+   "solid": 12,
+   "lone": 110
+  },
+  "gates": {
+   "pairs": 188,
+   "bothRoad": 0,
+   "oneRoad": 0,
+   "noRoad": 188,
+   "bothWay": 25,
+   "water": 37,
+   "void": 0,
+   "solid": 0,
+   "meanJog": 4.454545454545454,
+   "through": 0,
+   "throughOf": 220
+  },
+  "waySlope": {
+   "pairs": 4971,
+   "by": {
+    "0": 4247,
+    "1": 699,
+    "2": 25
+   }
+  },
+  "things": {
+   "solids": 122,
+   "indoors": 11,
+   "road": 0,
+   "sidewalk": 0,
+   "rail": 0
+  },
+  "lots": {
+   "lots": 49,
+   "lotsOnStreet": 49,
+   "doors": 54,
+   "onStreet": 54
+  },
+  "band2": {
+   "cells": 14080,
+   "built": 11,
+   "solid": 1533,
+   "water": 2445,
+   "walked": 10091,
+   "placesWithBuilt": 2,
+   "places": 110
+  },
+  "band3": {
+   "cells": 19800,
+   "built": 59,
+   "solid": 2159,
+   "water": 3269,
+   "walked": 14313,
+   "placesWithBuilt": 5,
+   "places": 110
+  },
+  "under": {
+   "complexes": 3,
+   "sewer": {
+    "rows": 6,
+    "cols": 5,
+    "placesCrossed": 87,
+    "complexes": 0,
+    "placesDug": 0
+   },
+   "metro": {
+    "rows": 3,
+    "cols": 3,
+    "placesCrossed": 53,
+    "complexes": 0,
+    "placesDug": 0
+   },
+   "pairs": 0,
+   "underpasses": 0,
+   "gaps": [
+    5,
+    5,
+    60
+   ]
+  },
+  "rail": {
+   "vehicles": 1,
+   "media": {
+    "land": 1
+   },
+   "railThings": [],
+   "stations": [],
+   "stationsOnRails": 0,
+   "inWorld": 0
+  },
+  "lanes": {
+   "complexes": [
+    {
+     "model": "complex-aurora-block~us0m-",
+     "at": [
+      0,
+      -36
+     ],
+     "seed": 1440845684,
+     "ms": 16374,
+     "bays": 173,
+     "foot": 173,
+     "jump": 0,
+     "never": 0,
+     "proof": {
+      "both": 110,
+      "onlyGraph": [],
+      "onlyWalk": 0,
+      "groundOut": [],
+      "under": {
+       "both": 12,
+       "missing": [],
+       "cellar": true
+      },
+      "ms": 3100.6612999999925
+     },
+     "props": {
+      "dressed": 100,
+      "kept": 0,
+      "none": 30
+     },
+     "under": {
+      "bays": {
+       "E": 438,
+       "C": 4,
+       "q": 4,
+       "Q": 4
+      },
+      "seams": 0
+     },
+     "blocked": [
+      "13,0 cart (prop-aurora-cart) al centro del vano: libero ai lati 0.63 / 0.63 / 0.56 / 0.63 caselle",
+      "0,4 cart (prop-aurora-cart) al centro del vano: libero ai lati 0.63 / 0.63 / 0.56 / 0.63 caselle",
+      "6,7 cart (prop-aurora-cart) al centro del vano: libero ai lati 0.63 / 0.63 / 0.56 / 0.63 caselle",
+      "11,7 cart (prop-aurora-cart) al centro del vano: libero ai lati 0.63 / 0.63 / 0.56 / 0.63 caselle",
+      "12,7 cart (prop-aurora-cart) al centro del vano: libero ai lati 0.56 / 0.63 / 0.63 / 0.63 caselle",
+      "13,7 cart (prop-aurora-cart) al centro del vano: libero ai lati 0.63 / 0.63 / 0.56 / 0.63 caselle",
+      "7,9 cart (prop-aurora-cart) al centro del vano: libero ai lati 0.56 / 0.63 / 0.63 / 0.63 caselle",
+      "7,12 cart (prop-aurora-cart) al centro del vano: libero ai lati 0.63 / 0.63 / 0.56 / 0.63 caselle",
+      "10,14 cart (prop-aurora-cart) al centro del vano: libero ai lati 0.63 / 0.63 / 0.56 / 0.63 caselle"
+     ]
+    },
+    {
+     "model": "complex-aurora-block.borgo-dei-cavatori~us0m-",
+     "at": [
+      0,
+      54
+     ],
+     "seed": 1128691292,
+     "ms": 28330,
+     "bays": 155,
+     "foot": 155,
+     "jump": 0,
+     "never": 0,
+     "proof": {
+      "both": 105,
+      "onlyGraph": [],
+      "onlyWalk": 0,
+      "groundOut": [],
+      "under": {
+       "both": 15,
+       "missing": [],
+       "cellar": true
+      },
+      "ms": 2999.62460000001
+     },
+     "props": {
+      "dressed": 87,
+      "kept": 0,
+      "none": 13
+     },
+     "under": {
+      "bays": {
+       "E": 435,
+       "C": 9,
+       "q": 3,
+       "Q": 3
+      },
+      "seams": 0
+     },
+     "blocked": [
+      "5,0 cart (prop-aurora-cart) al centro del vano: libero ai lati 0.56 / 0.63 / 0.63 / 0.63 caselle",
+      "7,0 cart (prop-aurora-cart) al centro del vano: libero ai lati 0.56 / 0.63 / 0.63 / 0.63 caselle",
+      "0,1 cart (prop-aurora-cart) al centro del vano: libero ai lati 0.63 / 0.63 / 0.56 / 0.63 caselle",
+      "0,2 cart (prop-aurora-cart) al centro del vano: libero ai lati 0.63 / 0.63 / 0.56 / 0.63 caselle",
+      "1,7 cart (prop-aurora-cart) al centro del vano: libero ai lati 0.56 / 0.63 / 0.63 / 0.63 caselle",
+      "6,7 cart (prop-aurora-cart) al centro del vano: libero ai lati 0.56 / 0.63 / 0.63 / 0.63 caselle",
+      "10,7 cart (prop-aurora-cart) al centro del vano: libero ai lati 0.63 / 0.63 / 0.56 / 0.63 caselle",
+      "12,7 cart (prop-aurora-cart) al centro del vano: libero ai lati 0.63 / 0.63 / 0.56 / 0.63 caselle",
+      "14,9 cart (prop-aurora-cart) al centro del vano: libero ai lati 0.63 / 0.63 / 0.56 / 0.63 caselle",
+      "7,12 cart (prop-aurora-cart) al centro del vano: libero ai lati 0.56 / 0.63 / 0.63 / 0.63 caselle",
+      "3,14 well (prop-aurora-well) al centro del vano: libero ai lati 0.63 / 0.56 / 0.50 / 0.56 caselle",
+      "8,14 cart (prop-aurora-cart) al centro del vano: libero ai lati 0.63 / 0.63 / 0.56 / 0.63 caselle"
+     ]
+    },
+    {
+     "model": "complex-aurora-lot~us0m-",
+     "at": [
+      27,
+      -27
+     ],
+     "seed": 2064383155,
+     "ms": 2395,
+     "bays": 40,
+     "foot": 40,
+     "jump": 0,
+     "never": 0,
+     "proof": {
+      "both": 26,
+      "onlyGraph": [],
+      "onlyWalk": 0,
+      "groundOut": [],
+      "under": {
+       "both": 5,
+       "missing": [],
+       "cellar": true
+      },
+      "ms": 737.1340999999957
+     },
+     "props": {
+      "dressed": 20,
+      "kept": 0,
+      "none": 5
+     },
+     "under": {
+      "bays": {
+       "E": 93,
+       "C": 3,
+       "q": 1,
+       "Q": 1
+      },
+      "seams": 0
+     },
+     "blocked": [
+      "1,0 cart (prop-aurora-cart) al centro del vano: libero ai lati 0.63 / 0.63 / 0.56 / 0.63 caselle",
+      "6,1 cart (prop-aurora-cart) al centro del vano: libero ai lati 0.56 / 0.63 / 0.63 / 0.63 caselle",
+      "6,2 cart (prop-aurora-cart) al centro del vano: libero ai lati 0.56 / 0.63 / 0.63 / 0.63 caselle",
+      "0,5 cart (prop-aurora-cart) al centro del vano: libero ai lati 0.63 / 0.63 / 0.56 / 0.63 caselle",
+      "3,6 cart (prop-aurora-cart) al centro del vano: libero ai lati 0.63 / 0.63 / 0.56 / 0.63 caselle"
+     ]
+    }
+   ],
+   "sum": {
+    "bays": 368,
+    "foot": 368,
+    "jump": 0,
+    "never": 0,
+    "dressed": 207,
+    "none": 48,
+    "kept": 0,
+    "inWay": 26,
+    "wayProps": 26
+   },
+   "by": {
+    "street": {
+     "bays": 0,
+     "foot": 0,
+     "jump": 0,
+     "never": 0
+    },
+    "lane": {
+     "bays": 186,
+     "foot": 186,
+     "jump": 0,
+     "never": 0
+    },
+    "yard": {
+     "bays": 0,
+     "foot": 0,
+     "jump": 0,
+     "never": 0
+    },
+    "garden": {
+     "bays": 182,
+     "foot": 182,
+     "jump": 0,
+     "never": 0
+    },
+    "portico": {
+     "bays": 0,
+     "foot": 0,
+     "jump": 0,
+     "never": 0
+    }
+   }
+  },
+  "inWorld": {
+   "complexes": [
+    {
+     "model": "complex-aurora-block~us0m-",
+     "at": [
+      0,
+      -36
+     ],
+     "ms": 2830,
+     "seeds": 352,
+     "share": 0.7266493055555555,
+     "bays": 173,
+     "world": 173,
+     "person": 173,
+     "form": 173,
+     "mouths": 60,
+     "shut": 0,
+     "edge": 120,
+     "edgeWalked": 120,
+     "lost": []
+    },
+    {
+     "model": "complex-aurora-block.borgo-dei-cavatori~us0m-",
+     "at": [
+      0,
+      54
+     ],
+     "ms": 2454,
+     "seeds": 378,
+     "share": 0.6841840277777778,
+     "bays": 155,
+     "world": 155,
+     "person": 149,
+     "form": 155,
+     "mouths": 60,
+     "shut": 0,
+     "edge": 120,
+     "edgeWalked": 120,
+     "lost": [
+      "3,2 giardino: una persona del mondo (raggio 0.35) non ci arriva",
+      "3,3 giardino: una persona del mondo (raggio 0.35) non ci arriva",
+      "4,3 giardino-bush: una persona del mondo (raggio 0.35) non ci arriva",
+      "5,3 giardino-bush: una persona del mondo (raggio 0.35) non ci arriva",
+      "2,4 giardino-tree: una persona del mondo (raggio 0.35) non ci arriva",
+      "3,4 giardino-grass: una persona del mondo (raggio 0.35) non ci arriva"
+     ]
+    },
+    {
+     "model": "complex-aurora-lot~us0m-",
+     "at": [
+      27,
+      -27
+     ],
+     "ms": 710,
+     "seeds": 112,
+     "share": 0.7478475765306123,
+     "bays": 40,
+     "world": 40,
+     "person": 40,
+     "form": 40,
+     "mouths": 28,
+     "shut": 0,
+     "edge": 56,
+     "edgeWalked": 56,
+     "lost": []
+    }
+   ],
+   "sum": {
+    "bays": 368,
+    "world": 368,
+    "person": 362,
+    "form": 368,
+    "mouths": 148,
+    "shut": 0,
+    "edge": 296,
+    "edgeWalked": 296
+   }
+  }
+ }
+}

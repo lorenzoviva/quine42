@@ -1,0 +1,470 @@
+{
+ "orichalcum": {
+  "places": 111,
+  "paths": {
+   "cells": 4781,
+   "places": 100,
+   "stretches": 279,
+   "inOnePlace": 254,
+   "longest": [
+    {
+     "tiles": 888,
+     "places": 19
+    },
+    {
+     "tiles": 480,
+     "places": 10
+    },
+    {
+     "tiles": 442,
+     "places": 10
+    }
+   ]
+  },
+  "roads": {
+   "cells": 4781,
+   "places": 100,
+   "stretches": 279,
+   "inOnePlace": 254,
+   "longest": [
+    {
+     "tiles": 888,
+     "places": 19
+    },
+    {
+     "tiles": 480,
+     "places": 10
+    },
+    {
+     "tiles": 442,
+     "places": 10
+    }
+   ]
+  },
+  "line:e": {
+   "cells": 0,
+   "places": 0,
+   "stretches": 0,
+   "inOnePlace": 0,
+   "longest": []
+  },
+  "line:c": {
+   "cells": 0,
+   "places": 0,
+   "stretches": 0,
+   "inOnePlace": 0,
+   "longest": []
+  },
+  "pathBorders": {
+   "on": 210,
+   "off": 80,
+   "solid": 14,
+   "lone": 94
+  },
+  "roadBorders": {
+   "on": 210,
+   "off": 80,
+   "solid": 14,
+   "lone": 94
+  },
+  "railBorders": {
+   "on": 0,
+   "off": 0,
+   "solid": 0,
+   "lone": 0
+  },
+  "gates": {
+   "pairs": 173,
+   "bothRoad": 22,
+   "oneRoad": 15,
+   "noRoad": 136,
+   "bothWay": 22,
+   "water": 26,
+   "void": 0,
+   "solid": 0,
+   "meanJog": 4.50990099009901,
+   "through": 1,
+   "throughOf": 202
+  },
+  "waySlope": {
+   "pairs": 6645,
+   "by": {
+    "0": 5788,
+    "1": 826,
+    "2": 31
+   }
+  },
+  "railSlope": {
+   "pairs": 0,
+   "by": {}
+  },
+  "things": {
+   "solids": 111,
+   "indoors": 56,
+   "road": 18,
+   "sidewalk": 0,
+   "rail": 0
+  },
+  "lots": {
+   "lots": 73,
+   "lotsOnStreet": 73,
+   "doors": 82,
+   "onStreet": 82
+  },
+  "band2": {
+   "cells": 12928,
+   "built": 0,
+   "solid": 1375,
+   "water": 2032,
+   "walked": 9521,
+   "placesWithBuilt": 0,
+   "places": 101
+  },
+  "band3": {
+   "cells": 18180,
+   "built": 57,
+   "solid": 1918,
+   "water": 2734,
+   "walked": 13471,
+   "placesWithBuilt": 5,
+   "places": 101
+  },
+  "under": {
+   "complexes": 4,
+   "sewer": {
+    "rows": 6,
+    "cols": 5,
+    "placesCrossed": 83,
+    "complexes": 3,
+    "placesDug": 7
+   },
+   "metro": {
+    "rows": 3,
+    "cols": 2,
+    "placesCrossed": 45,
+    "complexes": 1,
+    "placesDug": 2
+   },
+   "pairs": 0,
+   "underpasses": 0,
+   "gaps": [
+    5,
+    5,
+    26,
+    102
+   ]
+  },
+  "rail": {
+   "vehicles": 0,
+   "media": {},
+   "railThings": [
+    "Pompa di ghisa con abbeveratoio → non un mezzo"
+   ],
+   "stations": [
+    "0,0 «la stazione di Ferrolva, con la pensilina di ferro e la sala d'aspetto» (0 caselle di binari nel suo luogo)"
+   ],
+   "stationsOnRails": 0,
+   "inWorld": 0
+  },
+  "lanes": {
+   "complexes": [
+    {
+     "model": "complex-steampunk-block~usfm1@13",
+     "at": [
+      0,
+      -36
+     ],
+     "seed": 1440845684,
+     "ms": 12275,
+     "bays": 162,
+     "foot": 160,
+     "jump": 0,
+     "never": 2,
+     "proof": {
+      "both": 178,
+      "onlyGraph": [],
+      "onlyWalk": 0,
+      "groundOut": [],
+      "under": {
+       "both": 53,
+       "missing": [],
+       "cellar": true
+      },
+      "ms": 3898.4753999999957
+     },
+     "props": {
+      "dressed": 1,
+      "kept": 0,
+      "none": 66
+     },
+     "under": {
+      "bays": {
+       "E": 397,
+       "G": 12,
+       "X": 1,
+       "p": 1,
+       "I": 3,
+       "P": 3,
+       "W": 25,
+       "M": 4,
+       "s": 1,
+       "Z": 1,
+       "K": 1,
+       "k": 1
+      },
+      "seams": 6
+     },
+     "blocked": [
+      "0,9 strada-lamp",
+      "14,9 strada"
+     ]
+    },
+    {
+     "model": "complex-steampunk-block.viali~usfm-",
+     "at": [
+      -108,
+      18
+     ],
+     "seed": 2059399546,
+     "ms": 11565,
+     "bays": 165,
+     "foot": 164,
+     "jump": 0,
+     "never": 1,
+     "proof": {
+      "both": 201,
+      "onlyGraph": [],
+      "onlyWalk": 0,
+      "groundOut": [],
+      "under": {
+       "both": 31,
+       "missing": [],
+       "cellar": true
+      },
+      "ms": 3915.724900000001
+     },
+     "props": {
+      "dressed": 2,
+      "kept": 0,
+      "none": 86
+     },
+     "under": {
+      "bays": {
+       "E": 419,
+       "W": 25,
+       "M": 4,
+       "Z": 1,
+       "s": 1
+      },
+      "seams": 4
+     },
+     "blocked": [
+      "5,14 strada-lamp"
+     ]
+    },
+    {
+     "model": "complex-steampunk-lot~us0m-",
+     "at": [
+      27,
+      -27
+     ],
+     "seed": 2064383155,
+     "ms": 1963,
+     "bays": 35,
+     "foot": 35,
+     "jump": 0,
+     "never": 0,
+     "proof": {
+      "both": 34,
+      "onlyGraph": [],
+      "onlyWalk": 0,
+      "groundOut": [],
+      "ms": 638.3122000000149
+     },
+     "props": {
+      "dressed": 0,
+      "kept": 0,
+      "none": 17
+     },
+     "blocked": []
+    },
+    {
+     "model": "complex-steampunk-lot.viali~us5m-",
+     "at": [
+      63,
+      -9
+     ],
+     "seed": 507867631,
+     "ms": 3206,
+     "bays": 32,
+     "foot": 31,
+     "jump": 0,
+     "never": 1,
+     "proof": {
+      "both": 52,
+      "onlyGraph": [],
+      "onlyWalk": 0,
+      "groundOut": [],
+      "under": {
+       "both": 15,
+       "missing": [],
+       "cellar": true
+      },
+      "ms": 945.8605000000098
+     },
+     "props": {
+      "dressed": 0,
+      "kept": 0,
+      "none": 13
+     },
+     "under": {
+      "bays": {
+       "E": 83,
+       "W": 12,
+       "M": 1,
+       "s": 1,
+       "Z": 1
+      },
+      "seams": 2
+     },
+     "blocked": [
+      "0,5 strada-lamp"
+     ]
+    }
+   ],
+   "sum": {
+    "bays": 394,
+    "foot": 390,
+    "jump": 0,
+    "never": 4,
+    "dressed": 3,
+    "none": 182,
+    "kept": 0,
+    "inWay": 0,
+    "wayProps": 0
+   },
+   "by": {
+    "street": {
+     "bays": 277,
+     "foot": 273,
+     "jump": 0,
+     "never": 4
+    },
+    "lane": {
+     "bays": 0,
+     "foot": 0,
+     "jump": 0,
+     "never": 0
+    },
+    "yard": {
+     "bays": 117,
+     "foot": 117,
+     "jump": 0,
+     "never": 0
+    },
+    "garden": {
+     "bays": 0,
+     "foot": 0,
+     "jump": 0,
+     "never": 0
+    },
+    "portico": {
+     "bays": 0,
+     "foot": 0,
+     "jump": 0,
+     "never": 0
+    }
+   }
+  },
+  "inWorld": {
+   "complexes": [
+    {
+     "model": "complex-steampunk-block~usfm1@13",
+     "at": [
+      0,
+      -36
+     ],
+     "ms": 3067,
+     "seeds": 351,
+     "share": 0.7911111111111111,
+     "bays": 162,
+     "world": 160,
+     "person": 160,
+     "form": 160,
+     "mouths": 60,
+     "shut": 0,
+     "edge": 120,
+     "edgeWalked": 120,
+     "lost": []
+    },
+    {
+     "model": "complex-steampunk-block.viali~usfm-",
+     "at": [
+      -108,
+      18
+     ],
+     "ms": 3043,
+     "seeds": 379,
+     "share": 0.7990104166666666,
+     "bays": 165,
+     "world": 164,
+     "person": 164,
+     "form": 164,
+     "mouths": 60,
+     "shut": 0,
+     "edge": 120,
+     "edgeWalked": 120,
+     "lost": []
+    },
+    {
+     "model": "complex-steampunk-lot~us0m-",
+     "at": [
+      27,
+      -27
+     ],
+     "ms": 680,
+     "seeds": 113,
+     "share": 0.7795758928571429,
+     "bays": 35,
+     "world": 35,
+     "person": 35,
+     "form": 35,
+     "mouths": 28,
+     "shut": 0,
+     "edge": 56,
+     "edgeWalked": 56,
+     "lost": []
+    },
+    {
+     "model": "complex-steampunk-lot.viali~us5m-",
+     "at": [
+      63,
+      -9
+     ],
+     "ms": 662,
+     "seeds": 110,
+     "share": 0.7382015306122449,
+     "bays": 32,
+     "world": 31,
+     "person": 31,
+     "form": 31,
+     "mouths": 28,
+     "shut": 0,
+     "edge": 56,
+     "edgeWalked": 56,
+     "lost": []
+    }
+   ],
+   "sum": {
+    "bays": 394,
+    "world": 390,
+    "person": 390,
+    "form": 390,
+    "mouths": 176,
+    "shut": 0,
+    "edge": 352,
+    "edgeWalked": 352
+   }
+  }
+ }
+}
