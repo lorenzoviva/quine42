@@ -62,7 +62,7 @@
   del complesso per aspetto, uno per aspetto, il più vicino oltre le 255 lettere (un blocco ne usa ~236). Il più vicino vale anche dentro il ritaglio
   (T654, ADR-0337, `nearestLetter`): un blocco che tesse tutte le 256 lettere (quello di neapolis col sottosuolo) prima lasciava fuori ogni
   pezzo prima della guardia; un edificio con azioni sulle lettere (la porta che si apre) lascia fuori come prima. L'arredo di un edificio
-  rende dopo ogni cammino (`furnishWithRulesSteps`). Nessun mobile in una porta né sulla casella davanti, da entrambi i lati (T681, ADR-0358):
+  rende dopo ogni cammino (`furnishWithRulesSteps`). Nessun mobile in una porta né sulla casella davanti, da entrambi i lati (T681, ADR-0359):
   il piano tiene ogni porta di ogni piano (`keepDoors`), non solo quella d'ingresso del ritaglio; prima un letto poteva stringere la porta
   di una camera fino alla larghezza di un corpo. I test: `tests/arredo-complessi.test.ts`, `tests/arredo-alfabeto-pieno.test.ts`, `tests/arredo-porte.test.ts`.
 - **Nel mondo** (`src/kernel/kernel.ts`): `universe.json → complexes` (scritto dalla Genesi, `chooseNature`, per un tema con un set:
