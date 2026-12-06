@@ -113,7 +113,9 @@ describe('the network and the feet on the true relief (T504, the places of T503)
         const pairs = ramp.slice(1).map((b, n) => [ramp[n], b] as const);
         for (const [a, b] of pairs) expect(Math.abs((a % S) - (b % S)) + Math.abs(Math.floor(a / S) - Math.floor(b / S))).toBe(1);
         for (const [a, b] of pairs) {
-          expect(Math.abs(level(...at(a)) - level(...at(b))), `${ch.key} ramp ${ramp}`).toBeLessThanOrEqual(STEP);
+          // Two tiles of water are swum whatever their levels: a ramp through water may cross a cascade of the relief (T687, ADR-0358).
+          const swum = liquid(ch.tiles[a]) && liquid(ch.tiles[b]);
+          if (!swum) expect(Math.abs(level(...at(a)) - level(...at(b))), `${ch.key} ramp ${ramp}`).toBeLessThanOrEqual(STEP);
           expect(k.riseOnStep(...at(a), ...at(b))).toBe(false);
         }
       }
@@ -130,7 +132,8 @@ describe('the network and the feet on the true relief (T504, the places of T503)
     const lv = (i: number) => level(west.cx * S + (i % S), west.cy * S + Math.floor(i / S));
     expect(Math.abs(lv(firstLand) - lv(water))).toBeLessThanOrEqual(STEP);
 
-    // (5,1): a lake of the massif lies at the lowest of its own tiles (53 in T503's world), not in a pit at the valley's water.
+    // (5,1): a lake of the massif lies at the surface of its still water (T687, ADR-0358: two bodies there, 52 and 57, a cliff of the relief
+    // between them, the lower one going on into the place beside), not in a pit at the valley's water (53 in T503's world, all at its lowest).
     const lakeChunk = k.chunks.get('5,1') as Chunk;
     const own = new Set<number>();
     let lowest = Infinity;
@@ -138,18 +141,32 @@ describe('the network and the feet on the true relief (T504, the places of T503)
       if (!liquid(lakeChunk.tiles[i])) continue;
       const [c, r] = [lakeChunk.cx * S + (i % S), lakeChunk.cy * S + Math.floor(i / S)];
       own.add(level(c, r));
-      lowest = Math.min(lowest, Math.max(k.seaLevel, k.relief.level(c, r)));
+      const still = k.relief.still(c, r);
+      if (still !== undefined) expect(level(c, r), `${c},${r}`).toBe(still);
+      lowest = Math.min(lowest, level(c, r));
     }
-    expect([...own]).toEqual([lowest]);
+    expect(own.size).toBeGreaterThan(0);
     expect(lowest).toBeGreaterThan(40);
 
-    // Its west border is a fall onto the lake of (4,1): a dig beside it lets the water flow, never over the fall.
-    const [fc, fr] = [lakeChunk.cx * S, lakeChunk.cy * S + 8];
-    expect(liquid(k.tileAt(fc, fr)!) && liquid(k.tileAt(fc - 1, fr)!)).toBe(true);
-    expect(level(fc, fr) - level(fc - 1, fr)).toBeGreaterThan(STEP);
-    expect(k.dig(fc + 1, fr, -1)).toBe(true);
+    // Its west border was a fall onto the lake of (4,1) (T504): the same water at one surface now, the relief has no cliff there (T687).
+    const [wc, wr] = [lakeChunk.cx * S, lakeChunk.cy * S + 8];
+    expect(liquid(k.tileAt(wc, wr)!) && liquid(k.tileAt(wc - 1, wr)!)).toBe(true);
+    expect(level(wc, wr)).toBe(level(wc - 1, wr));
+    // The cascade of the relief inside it (T687, ADR-0358): a dig in the body above lets the water flow, never over the cascade.
+    const sides = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const;
+    let fall: { c: number; r: number; lc: number; lr: number; dc: number; dr: number } | undefined;
+    for (let i = 0; i < S * S && !fall; i++) {
+      const [c, r] = [lakeChunk.cx * S + (i % S), lakeChunk.cy * S + Math.floor(i / S)];
+      if (!liquid(lakeChunk.tiles[i])) continue;
+      const low = sides.map(([x, y]) => [c + x, r + y]).find(([x, y]) => liquid(k.tileAt(x, y)!) && level(c, r) - level(x, y) > STEP);
+      const dug = sides.map(([x, y]) => [c + x, r + y]).find(([x, y]) => liquid(k.tileAt(x, y)!) && level(x, y) === level(c, r));
+      if (low && dug) fall = { c, r, lc: low[0], lr: low[1], dc: dug[0], dr: dug[1] };
+    }
+    expect(fall).toBeDefined();
+    const { c: fc, r: fr, lc, lr } = fall!;
+    expect(k.dig(fall!.dc, fall!.dr, -1)).toBe(true);
     for (let i = 0; i < 4000 && k.water.step(); i++);
-    expect(k.water.water(fc - 1, fr)).toBeUndefined();
+    expect(k.water.water(lc, lr)).toBeUndefined();
     expect(k.water.water(fc, fr)!.water).toBeGreaterThan(1.5);
   }, 120_000);
 });

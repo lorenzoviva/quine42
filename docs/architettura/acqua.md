@@ -8,7 +8,8 @@
   di «Altro…» che scava); il piano tiene `scavi` e `acqua` (il campo di `worldLevels` li prende: la superficie dell'acqua che ha scorso
   è fissata), le caselle che si riempiono o si asciugano cambiano tipo con `setTile`; il client sottile li riceve nel `ChunkView`. Col rilievo vero
   l'acqua non passa una cascata fra due luoghi (`WaterWorld.joined`, `Kernel.fallBetween`, T504, ADR-0258): uno scavo non svuota un lago di
-  montagna nella valle oltre il bordo. Lo scavo del layout (ADR-0284, → `#rete`): il suolo dell'acqua di una casella scavata è quello del suo
+  montagna nella valle oltre il bordo; né quella fra due masse d'acqua ferma dentro un luogo, dove il rilievo ha il dirupo (T687, ADR-0358,
+  → `rilievo.md`). Lo scavo del layout (ADR-0284, → `#rete`): il suolo dell'acqua di una casella scavata è quello del suo
   luogo (`cutGround`), e quando un luogo si posa il kernel sveglia l'acqua dove una casella scavata sta sotto la superficie dell'acqua che si
   nuota accanto (`fillCut`): il fosso si riempie come uno scavo (un canale), il lago scende di ciò che ha dato, il mare no.
   MarkovJunior resta per generare.
@@ -24,7 +25,7 @@
   (`Kernel.drawnLevels`: i luoghi col terreno di prima che l'acqua scorresse e senza scavi, perché i colli stendono uno specchio al livello della
   sua casella più bassa e `chunkLevels` lo spiana in ogni luogo; `levelsOf` lo fissa lì, `refreshRest` lo rilegge quando i luoghi caricati
   cambiano; anche nello specchio, che non fa girare l'automa ma stende i livelli come il server); quell'acqua non si scrive mai nei piani, uno scavo sotto di lei la fissa al livello del disegno sul letto nuovo. **Le cascate**
-  fra luoghi del rilievo vero restano chiuse (`cascadeSides`, `SHUT`, `FlowField.shut`): aperte, il ciglio si svuota di 3,5 livelli e il piede
+  fra luoghi del rilievo vero, e fra due masse d'acqua ferma dentro un luogo (T687), restano chiuse (`cascadeSides`, `SHUT`, `FlowField.shut`): aperte, il ciglio si svuota di 3,5 livelli e il piede
   trabocca. **Il sonno** a blocchi di 16 celle (`FLOW_BLOCK`, `FLOW_SLEEP`), **il passo stabile** (`flowSubsteps`, `FLOW_LIMITS.stableDepth`
   12 caselle, contato nel carico) → `automi.md`. **Nei piani** (`flowTick` ogni `WATER_EVERY` tick, `flowChange`, `applyFlow` su
   `applyWater`): delle caselle dei blocchi mossi ciò che si vede (`waterSays`), a blocco fermo le quantità esatte, un luogo che esce prima di

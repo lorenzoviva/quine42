@@ -955,9 +955,15 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 
 ### Cascata
 - **Inglese**: `fallBetween`, `WaterWorld.joined`, `cascadeSides`, `SHUT`
-- **Definizione**: il bordo fra due luoghi del rilievo vero dove le loro caselle vicine stanno a più di un gradino nel campo del mondo, di solito l'acqua di un luogo accanto a quella più bassa del vicino: col rilievo vero ogni luogo si livella da solo, per la rete e per i piedi, e la sua acqua sta al più basso delle sue caselle, mai a quella dei vicini. Due caselle d'acqua si nuotano anche lì; l'acqua che scorre non la passa (T504, ADR-0258), né quella di `water.ts` né l'acqua del mondo come automa, che vi chiude i suoi tubi (T483, ADR-0328).
+- **Definizione**: dove due caselle d'acqua vicine del rilievo vero stanno a più di un gradino: fra due masse d'acqua ferma, dove il rilievo ha un dirupo, anche dentro un luogo (T687, ADR-0358), o sul bordo fra due luoghi più di un gradino distanti nel campo del mondo (col rilievo vero ogni luogo si livella da solo, per la rete e per i piedi). Due caselle d'acqua si nuotano anche lì; l'acqua che scorre non la passa (T504, ADR-0258), né quella di `water.ts` né l'acqua del mondo come automa, che vi chiude i suoi tubi (T483, ADR-0328).
 - **Dove vive**: `src/kernel/kernel.ts`, `src/kernel/water.ts`, `src/kernel/relief.ts`, `src/kernel/automata.ts`
 - **Da non usare**: «dirupo» (è della terra, `STEP`), «salto» (è `jump`)
+
+### Acqua ferma
+- **Inglese**: `still`, `STILL_REACH`, `stillAt`, `stillHeld`, `laidStill`
+- **Definizione**: l'acqua del rilievo vero (dove il letto sta sotto la superficie: secche, stagni, fiumi; il mare aperto a parte) divisa in masse, unite dove le superfici di due caselle vicine stanno entro un gradino; ogni massa ha un pelo solo, la superficie più bassa delle sue caselle (quella del mare se lo tocca entro un gradino), lo stesso in ogni luogo che attraversa, qualunque luogo sia caricato. Il campo del mondo, la rete di un luogo da solo e il client sottile lo appuntano; fra due masse a più di un gradino c'è una cascata. Una massa oltre `STILL_REACH` caselle tiene le superfici delle sue caselle (T687, ADR-0358).
+- **Dove vive**: `src/kernel/relief.ts`, `src/kernel/kernel.ts`
+- **Da non usare**: «specchio d'acqua» (è quello dei collinari, livellato sul mondo caricato da `worldLevels`), «lago» (è un ambiente, non l'acqua del rilievo)
 
 ### Terrazza
 - **Inglese**: `onTerrace`

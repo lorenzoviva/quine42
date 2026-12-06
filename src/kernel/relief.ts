@@ -51,6 +51,13 @@ const MAX_RELIEF_CHUNKS = 2048;
 const RELIEF_STEP = 2;
 /** Levels the earth's jump clears (mirrors `JUMP` in network.ts). */
 const RELIEF_JUMP = 4;
+/**
+ * The most tiles a body of still water of the true relief is followed over (T687, ADR-0358): one larger keeps, tile by tile, the surface the
+ * relief gives it (none was seen: the largest of a Far West of 81 places has 2 088 tiles, of the archipelago 335).
+ */
+export const STILL_REACH = 8192;
+/** A tile with no still water of the relief, in the caches of `TrueRelief.still`. */
+const NO_STILL = -32768;
 /** The two repeating boxes: coprime sides, `Hills`' own height. */
 const SIDES = [64, 45];
 const DEPTH = 12;
@@ -163,6 +170,14 @@ export class Relief {
   /** Whether this relief keeps true cliffs and terraces at this world column (T475, ADR-0256). False for `Hills` and flat worlds. */
   hasCliffs(_col = 0): boolean {
     return false;
+  }
+
+  /**
+   * The surface of the still water the relief has at (col, row) (T687, ADR-0358): one for each body of it, wherever its places are; undefined
+   * where the relief has no water over a bed, and always with `Hills` (whose bodies of water the loaded world levels, `worldLevels`).
+   */
+  still(_col: number, _row: number): number | undefined {
+    return undefined;
   }
 
   /** Base relief levels of a chunk for wire transport in a true-relief world (T475); undefined for `Hills` and flat worlds. */
@@ -481,6 +496,92 @@ export class TrueRelief extends Relief {
     return this.chunkData(cx, cy).bed[(row - cy * S) * S + (col - cx * S)];
   }
 
+  /**
+   * The surface of the still water of the relief (T687, ADR-0358). Its water is where the bed lies under the surface (`bed < level`: the
+   * shallows, the ponds, the rivers of the generator), the open sea apart (a level under the sea's: the sea, at its level). A body of it is
+   * the tiles of that water joined where their surfaces are within a step (`RELIEF_STEP`): more than a step between two of them is a cliff
+   * of the relief, and a cascade there. Each body lies at the lowest surface of its tiles, at the sea's if it meets the sea within a step:
+   * wherever the places cut it, the same. A body of more than `STILL_REACH` tiles keeps its tiles' own surfaces. A thin client's relief
+   * (`cacheMissing` false) is the server's with the still water already laid on the tiles of water (`laidStill`, `Kernel.chunkReliefOf`):
+   * its surface is the level.
+   */
+  override still(col: number, row: number): number | undefined {
+    const S = this.size;
+    const cx = Math.floor(col / S), cy = Math.floor(row / S);
+    const i = (row - cy * S) * S + (col - cx * S);
+    if (!this.cacheMissing) {
+      const d = this.chunkData(cx, cy);
+      return d.bed[i] < d.levels[i] ? Math.max(0, d.levels[i]) : undefined;
+    }
+    const v = this.stillChunk(cx, cy)[i];
+    return v === NO_STILL ? undefined : v;
+  }
+
+  private stillCache = new Map<string, Int16Array>();
+
+  /** The surfaces of the still water of a chunk (`NO_STILL` where there is none), each body followed over the chunks it reaches. */
+  private stillChunk(cx: number, cy: number): Int16Array {
+    const key = `${cx},${cy}`;
+    const hit = this.stillCache.get(key);
+    if (hit) return hit;
+    const S = this.size, A = S * S;
+    const out = new Int16Array(A).fill(NO_STILL);
+    const own = this.chunkData(cx, cy);
+    // The chunks a body reaches, read once for the whole chunk.
+    const near = new Map<string, ChunkReliefData>([[key, own]]);
+    const data = (c: number, r: number) => {
+      const ncx = Math.floor(c / S), ncy = Math.floor(r / S), k = `${ncx},${ncy}`;
+      let d = near.get(k);
+      if (!d) near.set(k, (d = this.chunkData(ncx, ncy)));
+      return { d, i: (r - ncy * S) * S + (c - ncx * S) };
+    };
+    for (let i = 0; i < A; i++) {
+      if (out[i] !== NO_STILL || own.bed[i] >= own.levels[i]) continue;
+      const surf0 = Math.max(0, own.levels[i]);
+      if (surf0 <= 0) {
+        out[i] = 0;
+        continue;
+      }
+      // Breadth first over the body: the full body up to `STILL_REACH`, so that its surface is the body's whatever tile it starts from.
+      const col0 = cx * S + (i % S), row0 = cy * S + Math.floor(i / S);
+      const cols = [col0], rows = [row0], surfs = [surf0];
+      const seen = new Set<string>([`${col0},${row0}`]);
+      let low = surf0, sea = false, big = false;
+      for (let q = 0; q < cols.length; q++) {
+        if (q >= STILL_REACH) {
+          big = true;
+          break;
+        }
+        const c = cols[q], r = rows[q], s = surfs[q];
+        if (s < low) low = s;
+        for (const [dc, dr] of NEIGHBOURS) {
+          const nc = c + dc, nr = r + dr;
+          const { d, i: j } = data(nc, nr);
+          const lv = d.levels[j];
+          // The sea, and the shallows at its level: met within a step, the body lies at the sea's level.
+          if (lv < 0 || (lv <= 0 && d.bed[j] < lv)) {
+            if (s <= RELIEF_STEP) sea = true;
+            continue;
+          }
+          if (d.bed[j] >= lv || Math.abs(lv - s) > RELIEF_STEP) continue;
+          const k = `${nc},${nr}`;
+          if (seen.has(k)) continue;
+          seen.add(k);
+          cols.push(nc);
+          rows.push(nr);
+          surfs.push(lv);
+        }
+      }
+      const x0 = cx * S, y0 = cy * S;
+      for (let q = 0; q < cols.length; q++) {
+        const c = cols[q] - x0, r = rows[q] - y0;
+        if (c < 0 || r < 0 || c >= S || r >= S) continue;
+        out[r * S + c] = big ? surfs[q] : sea ? 0 : low;
+      }
+    }
+    return this.put(this.stillCache, key, out);
+  }
+
   override chunkLevelsAt(cx: number, cy: number, size: number): Int16Array | undefined {
     return size === this.size ? this.chunkData(cx, cy).levels : undefined;
   }
@@ -491,13 +592,40 @@ export class TrueRelief extends Relief {
 }
 
 /**
+ * The relief of a place for the wire with its still water laid (T687, ADR-0358): each tile of water `still` gives a surface lower than the
+ * relief's lies at it, its bed as far under it as the relief had it; the rest as the relief has it. A thin client reads the still water from
+ * these levels alone (`TrueRelief.still` with `cacheMissing` false), and its land and the depth of its water stay the server's.
+ */
+export function laidStill(levels: Int16Array, bed: Int16Array, still: (i: number) => number | undefined): ChunkReliefData {
+  let outL: Int16Array | undefined, outB: Int16Array | undefined;
+  for (let i = 0; i < levels.length; i++) {
+    const s = still(i);
+    if (s === undefined || s >= levels[i]) continue;
+    outL ??= Int16Array.from(levels);
+    outB ??= Int16Array.from(bed);
+    outL[i] = s;
+    outB[i] = Math.max(-RELIEF_DEPTH, Math.min(s - 1, bed[i] - (levels[i] - s)));
+  }
+  return { levels: outL ?? levels, bed: outB ?? bed };
+}
+
+const NEIGHBOURS = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const;
+
+/**
  * Water lies flat: each body of water of a chunk (its liquid tiles, joined by their sides) is as high as
  * the lowest of them; -1 for what is not water. Only the chunk's own tiles count, so it is the same
  * whatever is loaded around it; where a river crosses into the next chunk it may fall a step.
+ * The tiles `held` (T687, ADR-0358: the still water of the true relief, flat as the world has it) keep their level and join no body.
  */
-export function waterLevels(tiles: string, size: number, liquid: (code: string) => boolean, level: (c: number, r: number) => number): Int16Array {
+export function waterLevels(tiles: string, size: number, liquid: (code: string) => boolean, level: (c: number, r: number) => number, held?: (i: number) => boolean): Int16Array {
   const out = new Int16Array(size * size).fill(-1);
   const seen = new Uint8Array(size * size);
+  if (held)
+    for (let i = 0; i < size * size; i++)
+      if (liquid(tiles[i]) && held(i)) {
+        seen[i] = 1;
+        out[i] = level(i % size, Math.floor(i / size));
+      }
   for (let start = 0; start < size * size; start++) {
     if (seen[start] || !liquid(tiles[start])) continue;
     const body = [start];
@@ -552,6 +680,8 @@ export const SEA_DRAFT = 'o';
  *
  * `pinned` (T51b) gives the surface of the water that has flowed (`water.ts`): those tiles of water keep it, never
  * lowered by what is around them, and the water they touch that has not flowed goes down to them as to any lower water.
+ * With the true relief the kernel pins there the still water of the relief too (T687, ADR-0358, `Relief.still`): one surface for each body
+ * of it whatever places are loaded, so that a pond two places share has one level in both, and a cascade only where the relief has a cliff.
  */
 export function worldLevels(chunks: WaterChunk[], size: number, liquid: (code: string) => boolean, level: (col: number, row: number) => number, sea: number, pinned?: (chunk: number, cell: number) => number | undefined, keepCliffs = false): Int16Array[] {
   const S = size, A = S * S;
@@ -644,10 +774,11 @@ export interface LotBox {
  * them, so that neighbours on land still differ by at most two levels, while the chunk's border keeps the
  * relief and meets the next chunk as before. With `keepCliffs` (T475, ADR-0256, true relief) each lot lies flat within its own terrace
  * without bending to the border, only same-terrace ring tiles join it, and surrounding cliffs stay intact. Only the chunk's own tiles count, as for water.
+ * The water `held` (T687, ADR-0358: the still water of the true relief) keeps the level `level` gives it.
  */
-export function chunkLevels(tiles: string, size: number, liquid: (code: string) => boolean, level: (c: number, r: number) => number, lots: LotBox[], keepCliffs = false): Int16Array {
+export function chunkLevels(tiles: string, size: number, liquid: (code: string) => boolean, level: (c: number, r: number) => number, lots: LotBox[], keepCliffs = false, held?: (i: number) => boolean): Int16Array {
   const S = size;
-  const out = waterLevels(tiles, S, liquid, level);
+  const out = waterLevels(tiles, S, liquid, level, held);
   const wet = (i: number) => liquid(tiles[i]);
   // 0 free, 1 fixed by the relief (the border), 2 fixed by a lot, 3 free but starting at a lot's level (its ring, where it cannot be flat).
   const fixed = new Uint8Array(S * S);
@@ -822,6 +953,14 @@ export class BandedRelief extends Relief {
     const k = this.bandOf(col);
     const p = k ? this.planet(k) : undefined;
     return p ? p.relief.bed(col - this.planets[k - 1].x0, row) + p.shift : this.home.bed(col, row);
+  }
+
+  override still(col: number, row: number): number | undefined {
+    const k = this.bandOf(col);
+    const p = k ? this.planet(k) : undefined;
+    if (!p) return this.home.still(col, row);
+    const s = p.relief.still(col - this.planets[k - 1].x0, row);
+    return s === undefined ? undefined : s + p.shift;
   }
 
   override chunkLevelsAt(cx: number, cy: number, size: number): Int16Array | undefined {
