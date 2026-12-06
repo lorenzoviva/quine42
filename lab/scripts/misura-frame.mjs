@@ -21,7 +21,10 @@
 // `--viaggio <universo>` (T449, ADR-0236): a universe of the void with planets (`nature.planets`); after the cold load the levels of detail
 // of the planet 1 are precomputed with no cache (how long, how many cells), the wanderer takes the controls of the capsule at the start's
 // landing and travels to the planet: the frames of the whole voyage, the JS heap and the buffers, what the levels hold on the GPU, then the
-// frames on the planet's ground. Only that, as `--blocco`.
+// frames on the planet's ground. Only that, as `--blocco`. `--rotte 1,3` (T684): the voyages in a row (to the first band, then from there to
+// the next), each with its longest frame and longest time without one, its long tasks and worst frames counted from the jump, how much of it
+// showed the globe and kept the wanderer aboard, then its landing until the places are made; `--foto <cartella>` a screenshot three quarters
+// down and one at the arrival, `--profilo <file>` the V8 profile of the first voyage.
 //
 // `--terreno` (T459, docs/design/terreno-3d.md): the ways of the ground of lab/terreno-3d/ (bundled from `pagina.ts` with esbuild and
 // evaluated in the page). After the cold load the wanderer goes to the place with the most relief near the start; the frames there with
@@ -83,6 +86,8 @@ const port = argv[0] && !argv[0].startsWith('--') ? argv[0] : '4173';
 const seconds = Number(opt('secondi', 8));
 const chrome = opt('chrome', 'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe');
 const out = opt('json');
+// `--foto <cartella>` with `--viaggio` (T684): a screenshot of each arrival.
+const shots = opt('viaggio') ? opt('foto') : undefined;
 const debugPort = 9300 + Math.floor(Math.random() * 500);
 const profile = path.resolve('.pipeline/misura/chrome-frame');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -318,6 +323,9 @@ function summary(label, d) {
     terrain: (() => { const t = d.jobs.filter((j) => j.kind === 'terreno').map((j) => j.back - j.sent); return { jobs: t.length, median: median(t), p95: p95(t), max: Math.max(0, ...t) }; })(),
     workers: { workers, jobs: d.jobs.length, forms: forms.length, formMs: { median: median(forms.map((j) => j.back - j.sent)), p95: p95(forms.map((j) => j.back - j.sent)), max: Math.max(0, ...forms.map((j) => j.back - j.sent)) }, busyShare: workers ? busy / (span * workers) : 0, stillOpen: d.open },
     long: { n: d.long.length, ms: d.long.reduce((a, l) => a + l.ms, 0), max: Math.max(0, ...d.long.map((l) => l.ms)) },
+    // The longest the page went without a frame (T684): from the start of a frame to the start of the next, whatever held it.
+    gapMax: frames.reduce((a, f, i) => (i ? Math.max(a, f.at - frames[i - 1].at) : a), 0),
+    frameJsMax: Math.max(0, ...frames.map((f) => f.js)),
   };
   console.log(`\n## ${label} — ${row.seconds.toFixed(1)} s, ${row.fps.toFixed(0)} fps (senza vsync), ${row.ticksPerSecond.toFixed(0)} tick/s`);
   console.log(`frame JS   mediana ${f1(row.frameJs.median)} ms · media ${f1(row.frameJs.mean)} · p95 ${f1(row.frameJs.p95)}`);
@@ -335,7 +343,7 @@ function summary(label, d) {
   const slow = forms.sort((a, b) => b.back - b.sent - (a.back - a.sent)).slice(0, 8);
   if (slow.length) console.log(`i più lenti: ${slow.map((j) => `${j.model ?? '?'} ${(j.back - j.sent).toFixed(0)} ms`).join(' · ')}`);
   row.slowest = slow.map((j) => ({ model: j.model, ms: j.back - j.sent }));
-  console.log(`long task  ${row.long.n} · ${row.long.ms.toFixed(0)} ms in tutto · il più lungo ${row.long.max.toFixed(0)} ms`);
+  console.log(`long task  ${row.long.n} · ${row.long.ms.toFixed(0)} ms in tutto · il più lungo ${row.long.max.toFixed(0)} ms · il frame più lungo ${row.frameJsMax.toFixed(0)} ms · senza frame al più ${row.gapMax.toFixed(0)} ms`);
   return row;
 }
 
@@ -598,8 +606,14 @@ try {
     const before = await heapNow();
     // The levels of the planet 1, with no cache (a profile of its own): in the pauses between frames, as in the game.
     const t1 = Date.now();
-    const lod = await page.eval(`(async () => { for (let i = 0; i < 600; i++) { const s = window.view.planetStats(); if (s?.ready?.[1] === 16) return s; await new Promise((r) => setTimeout(r, 250)); } return window.view.planetStats(); })()`);
-    console.log(`\nlivelli del pianeta 1: ${lod?.ready?.[1]} su 16 in ${((Date.now() - t1) / 1000).toFixed(1)} s (${lod?.sampled} celle campionate, ${lod?.ms} ms di lavoro nelle pause)`);
+    // `--rotte 1,2` (T684): the voyages in a row, from the start's landing: to the first band, then from there to the next.
+    const routes = (opt('rotte') ?? '1').split(',').map(Number).filter((n) => Number.isInteger(n) && n >= 0);
+    const planetsOf = [...new Set(routes.filter((n) => n > 0))];
+    const lod = await page.eval(`(async () => { const want = ${JSON.stringify(planetsOf)}; for (let i = 0; i < 1200; i++) { const s = window.view.planetStats(); if (want.every((b) => s?.ready?.[b] === 16)) return s; await new Promise((r) => setTimeout(r, 250)); } return window.view.planetStats(); })()`);
+    console.log(`
+livelli dei pianeti ${planetsOf.join(', ')}: ${planetsOf.map((b) => lod?.ready?.[b]).join(', ')} su 16 in ${((Date.now() - t1) / 1000).toFixed(1)} s (${lod?.sampled} celle campionate, ${lod?.ms} ms di lavoro nelle pause)`);
+    // The globe's part of the frame (T684): the levels shown and their meshes made.
+    await page.eval(`(() => { const m = window.__misura, v = window.view, p = v.planets; if (!p || p.__wrapped) return; p.__wrapped = true; const f = p.show; p.show = function (...a) { const t0 = performance.now(); try { return f.apply(this, a); } finally { const el = performance.now() - t0; if (m.cur) m.cur.parts['disegno: globo (livelli)'] = (m.cur.parts['disegno: globo (livelli)'] ?? 0) + el; } }; })()`);
     const aboard = await page.eval(`(async () => {
       const k = window.quine; k.carpet().active = false;
       const d = k.landingOf(0); const cp = k.carpet(); Object.assign(cp, { ox: Math.round(d.x), oy: Math.round(d.y) });
@@ -611,21 +625,59 @@ try {
     })()`);
     if (aboard.aboard !== aboard.c || !aboard.courses) throw new Error(`niente capsula ai comandi: ${JSON.stringify(aboard)}`);
     await settle(page, 30);
-    await page.eval(RESET);
-    const went = await page.eval(`(async () => { const k = window.quine, c = window.__c; const t0 = performance.now(); await k.perform(c, 'travel:1'); let most = 0;
-      for (let i = 0; i < 600 && k.transitOf(c); i++) { most = Math.max(most, window.view.planetStats()?.bytes ?? 0); await new Promise((r) => setTimeout(r, 100)); }
-      return { ms: Math.round(performance.now() - t0), band: k.bandAt(k.wandererCarpet().x), levelsMB: most / 2 ** 20 }; })()`);
-    rows.push({ ...summary(`il viaggio verso il pianeta 1 (${(went.ms / 1000).toFixed(1)} s, i livelli fino a ${went.levelsMB.toFixed(1)} MB)`, await page.eval(TAKE)), went, lod });
+    let went = { band: -1 };
+    // `--profilo <file>` (T684): the V8 profile of the first voyage, to see what its long tasks are.
+    const profileOut = opt('profilo');
+    await page.eval(`(() => { const k = window.quine; window.__jumps = []; k.bus.on('vehicle:jumped', () => window.__jumps.push(performance.now())); k.bus.on('vehicle:arrived', () => window.__jumps.push(-performance.now())); })()`);
+    for (const [n, to] of routes.entries()) {
+      if (profileOut && n === 0) {
+        await page.send('Profiler.enable');
+        await page.send('Profiler.setSamplingInterval', { interval: 250 });
+        await page.send('Profiler.start');
+      }
+      await page.eval('window.__jumps.length = 0');
+      await page.eval(RESET);
+      const going = page.eval(`(async () => { const k = window.quine, c = window.__c; const from = k.bandAt(k.wandererCarpet().x); const t0 = performance.now(); await k.perform(c, 'travel:${to}'); let most = 0, looks = 0, globe = 0, aboard = 0;
+        for (let i = 0; i < 6000 && k.transitOf(c); i++) { most = Math.max(most, window.view.planetStats()?.bytes ?? 0); looks++; if (window.view.planets?.globe?.visible) globe++; if (k.aboard() === c) aboard++; await new Promise((r) => setTimeout(r, 100)); }
+        return { from, ms: Math.round(performance.now() - t0), band: k.bandAt(k.wandererCarpet().x), levelsMB: most / 2 ** 20, globeShare: globe / Math.max(1, looks), aboardShare: aboard / Math.max(1, looks), zone: k.zone }; })()`);
+      // The descent (T684): a screenshot at three quarters of the voyage, the globe of the destination under the vehicle.
+      if (shots) {
+        await sleep(12000);
+        const shot = await page.send('Page.captureScreenshot', { format: 'png' });
+        fs.mkdirSync(shots, { recursive: true });
+        fs.writeFileSync(path.join(shots, `discesa-${n + 1}-fascia-${to}.png`), Buffer.from(shot.data, 'base64'));
+      }
+      went = await going;
+      if (profileOut && n === 0) fs.writeFileSync(profileOut, JSON.stringify((await page.send('Profiler.stop')).profile));
+      // When the long tasks were, from the jump halfway (the places of the destination come after it).
+      const marks = await page.eval('window.__jumps.slice()');
+      const taken = await page.eval(TAKE);
+      const jumpAt = marks.find((m) => m > 0);
+      const rel = (t) => (jumpAt === undefined ? '?' : `${t - jumpAt >= 0 ? '+' : ''}${((t - jumpAt) / 1000).toFixed(2)} s`);
+      console.log(`viaggio ${n + 1}: i long task più lunghi dal salto: ${[...taken.long].sort((a, b) => b.ms - a.ms).slice(0, 6).map((l) => `${l.ms.toFixed(0)} ms a ${rel(l.at)}`).join(' · ')}`);
+      console.log(`viaggio ${n + 1}: i frame più lunghi: ${[...taken.frames].sort((a, b) => b.js - a.js).slice(0, 4).map((f) => `${f.js.toFixed(0)} ms a ${rel(f.at)} (${Object.entries(f.parts).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, v]) => `${k} ${v.toFixed(0)}`).join(', ')})`).join(' · ')}`);
+      console.log(`viaggio ${n + 1}: il globo visibile ${(100 * went.globeShare).toFixed(0)} % del viaggio, a bordo ${(100 * went.aboardShare).toFixed(0)} %, zona ${went.zone}`);
+      rows.push({ ...summary(`viaggio ${n + 1}: dalla fascia ${went.from} alla ${to} (${(went.ms / 1000).toFixed(1)} s, i livelli fino a ${went.levelsMB.toFixed(1)} MB)`, await page.eval(TAKE)), went, lod });
+      // The landing: until the places of the planet are made and the workers idle.
+      await page.eval(RESET);
+      const t2 = Date.now();
+      const settledAt = await settle(page, 90);
+      rows.push({ ...summary(`viaggio ${n + 1}: l'arrivo, fino ai luoghi fatti (${settledAt} s)`, await page.eval(TAKE)), settledAt, ms: Date.now() - t2 });
+      if (shots) {
+        const shot = await page.send('Page.captureScreenshot', { format: 'png' });
+        fs.mkdirSync(shots, { recursive: true });
+        fs.writeFileSync(path.join(shots, `arrivo-${n + 1}-fascia-${to}.png`), Buffer.from(shot.data, 'base64'));
+      }
+    }
     const after = { ...(await heapNow()), levels: await page.eval('window.view.planetStats()') };
-    console.log(`memoria JS: prima ${before.heapMB.toFixed(0)} MB, buffer ${before.buffersMB.toFixed(0)} MB; dopo l'atterraggio ${after.heapMB.toFixed(0)} MB, buffer ${after.buffersMB.toFixed(0)} MB; livelli sulla GPU: ${after.levels?.meshes} mesh, ${Math.round((after.levels?.triangles ?? 0) / 1000)}k triangoli, ${((after.levels?.bytes ?? 0) / 2 ** 20).toFixed(1)} MB`);
-    await settle(page, 60);
+    console.log(`memoria JS: prima ${before.heapMB.toFixed(0)} MB, buffer ${before.buffersMB.toFixed(0)} MB; dopo l'ultimo atterraggio ${after.heapMB.toFixed(0)} MB, buffer ${after.buffersMB.toFixed(0)} MB; livelli sulla GPU: ${after.levels?.meshes} mesh, ${Math.round((after.levels?.triangles ?? 0) / 1000)}k triangoli, ${((after.levels?.bytes ?? 0) / 2 ** 20).toFixed(1)} MB; luoghi caricati ${await page.eval('window.quine.chunks.size')}`);
     await page.eval(RESET);
     await sleep(seconds * 1000);
     rows.push({ ...summary(`sul pianeta, atterrati`, await page.eval(TAKE)), before, after });
     await json(`http://127.0.0.1:${debugPort}/json/close/${target.id}`).catch(() => {});
     ws.close();
     if (out) fs.writeFileSync(out, JSON.stringify({ env, rows }, null, 2));
-    process.exitCode = went.band === 1 ? 0 : 1;
+    process.exitCode = went.band === routes[routes.length - 1] ? 0 : 1;
   }
   const blockFile = opt('blocco');
   if (opt('viaggio')) {

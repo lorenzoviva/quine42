@@ -193,7 +193,7 @@ export class Renderer {
    * The voyage the wanderer is on (T449), as it is shown: the vehicle and what is aboard, the body under it (the one left until the kernel moves
    * the vehicle, the one reached after) and how high over its landing (`transitView`).
    */
-  private voyageNow(dt: number): { id: number; band: number; altitude: number; ids: Set<number> } | undefined {
+  private voyageNow(dt: number): { id: number; band: number; altitude: number; ids: Set<number>; to: number } | undefined {
     const k = this.kernel;
     const id = k.planets().length && !k.watched() && k.zone === 'sim' ? k.aboard() : undefined;
     const tr = id !== undefined ? k.transitOf(id) : undefined;
@@ -208,18 +208,18 @@ export class Renderer {
     const top = (b: number) => (b > 0 ? GLOBE_TOP * GLOBE_RADIUS : ORBIT_TOP);
     const s = transitView({ ...tr, t: v.t }, top);
     const band = tr.jumped ? tr.to : tr.from;
-    return { id, band, altitude: band === s.band ? s.altitude : top(band), ids: v.ids };
+    return { id, band, altitude: band === s.band ? s.altitude : top(band), ids: v.ids, to: tr.to };
   }
 
   /** What the planets are asked this frame (T449): the body under the voyage, its altitude, its sky if it has air (by its own day). */
-  private planetSight(v: { band: number; altitude: number }): { band: number; altitude: number; sky?: THREE.Color } {
+  private planetSight(v: { band: number; altitude: number; to: number }): { band: number; altitude: number; sky?: THREE.Color; to: number } {
     const k = this.kernel;
-    if (v.band < 1) return v;
+    if (v.band < 1) return { band: v.band, altitude: v.altitude, to: v.to };
     const S = k.config.chunkSize;
     const n = natureOfBand(k.config.nature, v.band);
-    if (n.sky !== 'earth') return v;
+    if (n.sky !== 'earth') return { band: v.band, altitude: v.altitude, to: v.to };
     const day = k.daylight(planetPlace(v.band, S) * S);
-    return { ...v, sky: day > 0.6 ? SKY.day.clone() : day > 0.3 ? SKY.dusk.clone().lerp(SKY.day, (day - 0.3) / 0.3) : SKY.night.clone().lerp(SKY.dusk, day / 0.3) };
+    return { band: v.band, altitude: v.altitude, to: v.to, sky: day > 0.6 ? SKY.day.clone() : day > 0.3 ? SKY.dusk.clone().lerp(SKY.day, (day - 0.3) / 0.3) : SKY.night.clone().lerp(SKY.dusk, day / 0.3) };
   }
 
   /** The tiles of the places loaded on a band (T449): the levels leave them to the true places. */

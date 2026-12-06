@@ -32,10 +32,15 @@
   sopra un pianeta oltre `PLACES_BELOW` (160) il resto del mondo si nasconde.
 - **I livelli di dettaglio** (`PlanetLod` in `planets.ts`, `Planets` in `src/render/planet.ts`): sedici livelli di 32 × 32 celle centrate sul
   centro del pianeta, da 32 768 caselle alla casella (`lodCell`, `lodPoint`); il codice di ogni cella dal generatore (`Kernel.planetTile`: una casella
-  col seme del pianeta, senza toccare `seedLua` né i guasti; ~0,18 ms nel browser). Si riempiono dal più grosso nelle pause (5 ms ogni 40, 14 in
-  viaggio, il pianeta del viaggio per primo) e si tengono nel `localStorage` (`quine:pianeta:v<LOD_VERSION>:<planetSignature>`). Ogni livello è una
-  mesh di voxel sul globo (`levelGeometry`, `globePoint`: mappa azimutale equidistante, raggio `GLOBE_RADIUS`, l'equatore lungo la fascia; le
-  altezze da `cellHeight` e dal rilievo dove la cella è di poche caselle), al più `KEPT` (10) mesh sulla GPU.
+  col seme del pianeta, senza toccare `seedLua` né i guasti; ~0,18 ms nel browser). Sui livelli le cui celle sono di `LOD_RELIEF_CELL` (256)
+  caselle o meno (dal 7 al 15, `lodRelief`) anche il rilievo della cella sopra il mare (`PlanetLod.rises`, un carattere a cella), campionato
+  con il codice (ADR-0361, T684): `Kernel.planetLevel` legge `Relief.sample`, che col rilievo vero è una casella sola di `generate_relief`
+  (`TrueRelief.sample`, il luogo già fatto se c'è), mai il luogo e i suoi quattro vicini come `level`. Si riempiono dal più grosso nelle pause (5
+  ms ogni 40, 14 in viaggio, il pianeta del viaggio per primo) e si tengono nel `localStorage` (`quine:pianeta:v<LOD_VERSION>:<planetSignature>`,
+  `{ codes, rises }`; la firma dice anche il rilievo, il mare del pianeta e le colline del mondo; le chiavi di una versione vecchia si tolgono).
+  Ogni livello è una mesh di voxel sul globo (`levelGeometry`, `globePoint`: mappa azimutale equidistante, raggio `GLOBE_RADIUS`, l'equatore lungo
+  la fascia; le altezze da `cellHeight` e da ciò che i livelli tengono del rilievo), al più `KEPT` (10) mesh sulla GPU. **Fare la mesh di un
+  livello non chiede niente al rilievo né a Lua** (solo la tavolozza e i complessi): la si fa nel frame che la vuole, in pochi millisecondi.
 - **Il passaggio fra i livelli**: il voluto ha celle di circa nove pixel (`lodWanted`); il più fine entra a retino complementare (`ditherAt` dello
   schermo: `uShow`, il quadrato `uInner` che il più grosso gli lascia con `uInnerShow`), i più grossi fino a cinque sotto; sotto `PLACES_BELOW` il
   rettangolo dei luoghi caricati della fascia è un buco dei livelli (`uHole`). Da lontano il globo gira attorno al veicolo verso dove guarda la
@@ -45,8 +50,20 @@
 - **L'origine mobile**: `Builder.geometry(origin)` e `FoamBuilder.geometry(origin)` (i vertici relativi all'angolo del luogo, il gruppo lì), le
   istanze relative; `buildCut` relativo alla sua casella; `U.cutOff` la frazione dello scorrimento e `U.cutTile` relativa alla parte intera; le
   onde dall'attributo `seaPhase` (`swellPhases`, in doppia precisione) e la schiuma da `foamPhase`; la scia relativa al primo sbuffo.
-- **Le misure** (`lab/scripts/misura-frame.mjs --viaggio <universo>`): sono nell'ADR-0236; i long task del viaggio cadono dopo il salto, quando
-  arrivano i luoghi nuovi del pianeta, come in un caricamento a freddo.
+- **L'approdo fatto prima** (`Kernel.warmLanding`, `Relief.warm`, ADR-0361): i luoghi entro `WARM_AROUND` (2) da quello dell'approdo, dal suo
+  verso fuori, col loro rilievo e l'acqua ferma che raggiungono (ADR-0358: su un pianeta di mare un luogo accanto all'acqua ne chiedeva 116 di
+  `generate_relief`, quasi un secondo), fatti un luogo del generatore alla volta finché la pausa lo concede: in viaggio per la destinazione
+  prima dei livelli (`PlanetSight.to`), a riposo, finiti i livelli, per l'approdo di ogni pianeta. Solo le cache del rilievo.
+- **Le misure** (`lab/scripts/misura-frame.mjs --viaggio <universo> [--rotte 1,3] [--foto <cartella>] [--profilo <file>]`: i viaggi di fila
+  dall'approdo dell'orbita, il frame più lungo e il tempo più lungo senza frame, i long task e i frame peggiori contati dal salto, il globo
+  visibile e chi è a bordo, uno screenshot a metà discesa e all'arrivo, il profilo V8 del primo viaggio). Su una copia di astra (T684, RTX 2070,
+  orbita → Ocra Bassa → Mare Leggero): prima di ADR-0361 i due viaggi duravano 126 e 131 s, con frame fino a 31 s (il globo); dopo 18,9 e 17,5 s,
+  il frame più lungo 0,36 e 0,18 s, il globo 0,1 ms a frame. Restano, dopo il salto, i costi di un caricamento a freddo: l'arredo degli interni
+  quando arriva la forma di un edificio (fino a 0,8 s in un task), gli shader nuovi del pianeta (circa 0,35 s, una volta), le forme nei worker.
+  La GPU: 5-7 ms a frame in viaggio (mediana), 11-12 ms a terra su Ocra Bassa e Mare Leggero, coi loro 15-17 milioni di triangoli.
+- **Un difetto noto** (T684): la piazzola di un pianeta col rilievo vero non è piana (`dockApron` la tiene camminata, non in piano): su Brina
+  la casella della prua sta un gradino sopra il ponte della capsula, chi è a bordo vi finisce sopra, non è più a bordo e perde il timone, e
+  la discesa sul globo si ferma a metà.
 - **I complessi nel globo** (ADR-0307, T597): `Kernel.planetComplexAt(k, x, y)` dice, per il punto che una cella campiona, la massa che il luogo
   ha (il piano di un luogo pianificato e caricato) o avrebbe (il primo tiro di `askComplex`, `complexDrawn`, puro, su una parte `GLOBE_SETTLED`
   dei luoghi, coi pesi del primo quartiere del pianeta): i piani, l'altezza di un piano, il colore del muro della tipologia più pesata.

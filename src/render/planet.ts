@@ -11,7 +11,7 @@
 
 import * as THREE from 'three';
 import type { Kernel } from '../kernel/kernel';
-import { cellHeight, complexRise, globePoint, GLOBE_RADIUS, LOD_CELLS, LOD_VERSION, lodCell, lodPoint, lodWanted, onGlobe, PlanetLod, planetPlace } from '../kernel/planets';
+import { cellHeight, complexRise, globePoint, GLOBE_RADIUS, LOD_CELLS, LOD_VERSION, lodCell, lodPoint, lodRelief, lodWanted, onGlobe, PlanetLod, planetPlace, riseIn } from '../kernel/planets';
 import { LEVEL } from '../kernel/relief';
 import { BRICK_VPT } from '../kernel/bricks';
 import { SUN_FROM } from './cartoon';
@@ -60,21 +60,14 @@ const smooth = (x: number) => {
   return c * c * (3 - 2 * c);
 };
 
-const rgbOf = (hex: string | undefined, k = 1): [number, number, number] => {
-  const c = new THREE.Color(hex ?? '#3a5f8a');
-  return [c.r * k, c.g * k, c.b * k];
-};
-
 /**
  * The mesh of a level of a planet: a voxel for every cell on the globe, its top at its height and its sides down to the lower neighbours (to
  * under the surface at the edge of the level, so that no gap shows under a finer one). Relative to the planet's centre at the sea's level.
+ * `rises` the relief of its cells (`PlanetLod.rises`, T684): sampled with the codes in the pauses, never here, where a frame waits for it.
  */
-export function levelGeometry(k: Kernel, band: number, L: number, codes: string): THREE.BufferGeometry {
+export function levelGeometry(k: Kernel, band: number, L: number, codes: string, rises = ''): THREE.BufferGeometry {
   const N = LOD_CELLS;
   const c = lodCell(L);
-  const S = k.config.chunkSize;
-  const x0 = planetPlace(band, S) * S;
-  const sea = k.seaLevel;
   const pal = k.palette;
   const cells = [...codes];
   const heights = new Float64Array(N * N).fill(NaN);
@@ -85,27 +78,47 @@ export function levelGeometry(k: Kernel, band: number, L: number, codes: string)
       const code = cells[j * N + i];
       if (!code || code === '?' || !onGlobe(L, i, j)) continue;
       const def = pal[code];
-      const [px, py] = lodPoint(L, i, j);
-      const relief = c <= 256 ? (Math.max(sea, k.relief.level(x0 + Math.floor(px), Math.floor(py))) - sea) * LEVEL : 0;
       if (def?.layer === 'liquid') {
         heights[j * N + i] = 0;
         continue;
       }
+      const [px, py] = lodPoint(L, i, j);
+      const relief = lodRelief(L) ? riseIn(rises, j * N + i) * LEVEL : 0;
       const town = def?.layer === 'void' ? undefined : k.planetComplexAt(band, Math.floor(px), Math.floor(py));
       if (town) built.set(j * N + i, town.color);
       heights[j * N + i] = town ? cellHeight({ layer: 'ground', solid: false }, c, relief) + complexRise(c, (town.storeys * town.storey) / BRICK_VPT) : cellHeight(def, c, relief);
     }
-  const pos: number[] = [], nor: number[] = [], col: number[] = [], cell: number[] = [];
-  const a = new THREE.Vector3(), b = new THREE.Vector3(), d = new THREE.Vector3(), n = new THREE.Vector3();
-  const quad = (p: Array<[number, number, number]>, rgb: [number, number, number], cu: number, cv: number) => {
-    a.set(...p[1]).sub(b.set(...p[0]));
-    d.set(...p[2]).sub(b);
-    n.crossVectors(a, d).normalize();
+  // At most a top and four sides a cell, six vertices a quad: the arrays made once, cut to what was written.
+  const most = N * N * 5 * 6;
+  const pos = new Float32Array(most * 3), nor = new Float32Array(most * 3), col = new Float32Array(most * 3), cell = new Float32Array(most * 2);
+  let v = 0;
+  const colours = new Map<string | undefined, THREE.Color>();
+  const colourOf = (hex: string | undefined) => {
+    let got = colours.get(hex);
+    if (!got) colours.set(hex, (got = new THREE.Color(hex ?? '#3a5f8a')));
+    return got;
+  };
+  const p = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+  const ea = new THREE.Vector3(), eb = new THREE.Vector3(), n = new THREE.Vector3();
+  const at = (q: THREE.Vector3, u: number, w: number, h: number) => q.set(...globePoint(u, w, h));
+  const quad = (rgb: THREE.Color, k2: number, cu: number, cv: number) => {
+    ea.subVectors(p[1]!, p[0]!);
+    eb.subVectors(p[2]!, p[0]!);
+    n.crossVectors(ea, eb).normalize();
     for (const i of [0, 1, 2, 0, 2, 3]) {
-      pos.push(...p[i]!);
-      nor.push(n.x, n.y, n.z);
-      col.push(...rgb);
-      cell.push(cu, cv);
+      const q = p[i]!;
+      pos[v * 3] = q.x;
+      pos[v * 3 + 1] = q.y;
+      pos[v * 3 + 2] = q.z;
+      nor[v * 3] = n.x;
+      nor[v * 3 + 1] = n.y;
+      nor[v * 3 + 2] = n.z;
+      col[v * 3] = rgb.r * k2;
+      col[v * 3 + 1] = rgb.g * k2;
+      col[v * 3 + 2] = rgb.b * k2;
+      cell[v * 2] = cu;
+      cell[v * 2 + 1] = cv;
+      v++;
     }
   };
   const skirt = -Math.max(0.5, c * 0.4);
@@ -114,26 +127,27 @@ export function levelGeometry(k: Kernel, band: number, L: number, codes: string)
       const h = heights[j * N + i]!;
       if (Number.isNaN(h)) continue;
       const def = pal[cells[j * N + i]!];
-      const town = built.get(j * N + i);
+      const rgb = colourOf(built.get(j * N + i) ?? def?.color);
       const u0 = (i - N / 2) * c, v0 = (j - N / 2) * c, u1 = u0 + c, v1 = v0 + c;
       const cu = u0 + c / 2, cv = v0 + c / 2;
       const shade = 0.94 + ((i * 7 + j * 13) % 9) / 100;
-      quad([globePoint(u0, v0, h), globePoint(u0, v1, h), globePoint(u1, v1, h), globePoint(u1, v0, h)], rgbOf(town ?? def?.color, shade), cu, cv);
-      const side = rgbOf(town ?? def?.color, 0.7 * shade);
+      at(p[0]!, u0, v0, h), at(p[1]!, u0, v1, h), at(p[2]!, u1, v1, h), at(p[3]!, u1, v0, h);
+      quad(rgb, shade, cu, cv);
       for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
         const ni = i + di, nj = j + dj;
         const inside = ni >= 0 && nj >= 0 && ni < N && nj < N;
         const nh = inside && !Number.isNaN(heights[nj * N + ni]!) ? heights[nj * N + ni]! : skirt;
         if (nh >= h) continue;
-        const [ea, eb]: Array<[number, number]> = di === 1 ? [[u1, v0], [u1, v1]] : di === -1 ? [[u0, v1], [u0, v0]] : dj === 1 ? [[u1, v1], [u0, v1]] : [[u0, v0], [u1, v0]];
-        quad([globePoint(ea[0], ea[1], h), globePoint(eb[0], eb[1], h), globePoint(eb[0], eb[1], nh), globePoint(ea[0], ea[1], nh)], side, cu, cv);
+        const [a0, a1, b0, b1] = di === 1 ? [u1, v0, u1, v1] : di === -1 ? [u0, v1, u0, v0] : dj === 1 ? [u1, v1, u0, v1] : [u0, v0, u1, v0];
+        at(p[0]!, a0, a1, h), at(p[1]!, b0, b1, h), at(p[2]!, b0, b1, nh), at(p[3]!, a0, a1, nh);
+        quad(rgb, 0.7 * shade, cu, cv);
       }
     }
   const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
-  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  g.setAttribute('cell', new THREE.Float32BufferAttribute(cell, 2));
+  g.setAttribute('position', new THREE.BufferAttribute(pos.slice(0, v * 3), 3));
+  g.setAttribute('normal', new THREE.BufferAttribute(nor.slice(0, v * 3), 3));
+  g.setAttribute('color', new THREE.BufferAttribute(col.slice(0, v * 3), 3));
+  g.setAttribute('cell', new THREE.BufferAttribute(cell.slice(0, v * 2), 2));
   g.computeBoundingSphere();
   return g;
 }
@@ -143,10 +157,27 @@ export interface PlanetSight {
   band: number;
   altitude: number;
   sky?: THREE.Color;
+  /** Where the voyage goes (T684): its landing's relief is made in the pauses before the jump. */
+  to?: number;
 }
 
-/** Where the cache keeps a planet's levels. */
+/** Where the cache keeps a planet's levels (`{ codes, rises }`; an array of codes until the version 1). */
 const cacheKey = (k: Kernel, band: number) => `quine:pianeta:v${LOD_VERSION}:${k.planetSignature(band)}`;
+
+/** The levels kept by an older version (T684: those of before the relief was kept with them) are never read again: they go. */
+function sweepOldLevels(): void {
+  try {
+    const ls = globalThis.localStorage;
+    if (!ls) return;
+    for (let i = ls.length - 1; i >= 0; i--) {
+      const key = ls.key(i);
+      const m = key ? /^quine:pianeta:v(\d+):/.exec(key) : null;
+      if (m && Number(m[1]) < LOD_VERSION) ls.removeItem(key!);
+    }
+  } catch {
+    // No storage: nothing kept.
+  }
+}
 
 export class Planets {
   /** The scene and the camera of the pass before the world's (`Bloom.background`). */
@@ -160,10 +191,12 @@ export class Planets {
   private frame = 0;
   /** The planet a voyage is going to or leaving: its levels come first. */
   private wanted?: number;
+  /** Where the voyage under way goes (T684): the relief around its landing first, then its levels. */
+  private dest?: number;
   private voyage = false;
   /** Whether the levels' program and the stars' are on the GPU (`warm`). */
   private compiled = false;
-  /** The planets whose relief is made. */
+  /** The bands whose relief around the landing is made (`Kernel.warmLanding`). */
   private warmed = new Set<number>();
   /** Cells sampled so far and the milliseconds it took (for `stats`). */
   private sampled = 0;
@@ -184,6 +217,7 @@ export class Planets {
       o.renderOrder = -1;
     });
     this.scene.background = new THREE.Color('#05060c');
+    sweepOldLevels();
     this.pump();
   }
 
@@ -191,58 +225,70 @@ export class Planets {
   lod(band: number): PlanetLod {
     let lod = this.lods.get(band);
     if (!lod) {
-      let saved: unknown;
+      let saved: { codes?: unknown; rises?: unknown } | null = null;
       try {
         saved = JSON.parse(globalThis.localStorage?.getItem(cacheKey(this.k, band)) ?? 'null');
       } catch {
         saved = null;
       }
-      lod = new PlanetLod(Array.isArray(saved) ? saved : undefined);
+      const list = (x: unknown) => (Array.isArray(x) ? x : undefined);
+      lod = new PlanetLod(list(saved?.codes), list(saved?.rises));
       this.lods.set(band, lod);
     }
     return lod;
   }
 
-  /** The levels are filled in the pauses between frames: the planet a voyage wants first, then the others, from the coarsest. */
+  /**
+   * The relief of a planet at a tile (T684), as the levels keep it: how many levels its ground stands over the sea, none on water. One tile of
+   * the generator (`Kernel.planetLevel`), sampled with its code in the pauses.
+   */
+  private riseAt(band: number, x: number, y: number, code: string): number {
+    if (this.k.palette[code]?.layer === 'liquid') return 0;
+    return this.k.planetLevel(band, x, y) - this.k.seaLevel;
+  }
+
+  /**
+   * The levels are filled in the pauses between frames: the planet a voyage wants first, then the others, from the coarsest; on a voyage the
+   * relief around its landing before them (T684), and with every level made the landing of each planet.
+   */
   private pump(): void {
     if (typeof setTimeout !== 'function') return;
     this.timer = setTimeout(() => {
       const n = this.k.planets().length;
       if (n) {
-        const order = [...(this.wanted ? [this.wanted] : []), ...Array.from({ length: n }, (_, i) => i + 1)];
-        const band = order.find((b) => !this.lod(b).done);
-        // Every level made: each planet's relief once (a few hundred milliseconds of MarkovJunior the first time a tile of its band is
-        // asked for), here in a pause rather than at the jump of a voyage or at the first level that reads it.
-        const cold = band === undefined ? order.find((b) => !this.warmed.has(b)) : undefined;
-        if (cold !== undefined) {
-          this.warmed.add(cold);
-          const S = this.k.config.chunkSize;
-          this.k.relief.level(planetPlace(cold, S) * S, 0);
-        }
+        const start = performance.now();
+        const stop = start + (this.voyage ? PUMP_VOYAGE : PUMP_IDLE);
+        const more = () => performance.now() < stop;
+        const order = [...new Set([...(this.wanted ? [this.wanted] : []), ...(this.dest && this.dest > 0 ? [this.dest] : []), ...Array.from({ length: n }, (_, i) => i + 1)])];
+        // The relief around the landing of a voyage under way (T684): its places and the still water they reach, made before the jump
+        // asks for them all at once (a planet's sea, a second of Lua); then, every level made, the landing of each planet in the pauses.
+        const ahead = this.dest !== undefined && !this.warmed.has(this.dest) ? this.dest : undefined;
+        const band = ahead === undefined ? order.find((b) => !this.lod(b).done) : undefined;
+        const cold = ahead ?? (band === undefined ? order.find((b) => !this.warmed.has(b)) : undefined);
+        if (cold !== undefined && this.k.warmLanding(cold, more)) this.warmed.add(cold);
         if (band !== undefined) {
           const lod = this.lod(band);
           const before = lod.ready;
-          const start = performance.now();
-          const stop = start + (this.voyage ? PUMP_VOYAGE : PUMP_IDLE);
-          this.sampled += lod.fill((x, y) => this.k.planetTile(band, x, y), () => performance.now() < stop);
-          this.spent += performance.now() - start;
+          this.sampled += lod.fill((x, y) => this.k.planetTile(band, x, y), more, (x, y, code) => this.riseAt(band, x, y, code));
           if (lod.ready > before)
             try {
-              globalThis.localStorage?.setItem(cacheKey(this.k, band), JSON.stringify(lod.codes.slice(0, lod.ready)));
+              globalThis.localStorage?.setItem(cacheKey(this.k, band), JSON.stringify({ codes: lod.codes.slice(0, lod.ready), rises: lod.rises.slice(0, lod.ready) }));
             } catch {
               // A full storage: the levels are made again next time.
             }
         }
+        this.spent += performance.now() - start;
       }
       this.pump();
     }, PUMP_EVERY);
   }
 
-  private meshOf(band: number, L: number, codes: string): THREE.Mesh {
+  private meshOf(band: number, L: number): THREE.Mesh {
     const key = `${band}:${L}`;
     let got = this.meshes.get(key);
     if (!got) {
-      const mesh = new THREE.Mesh(levelGeometry(this.k, band, L, codes), levelMaterial());
+      const lod = this.lod(band);
+      const mesh = new THREE.Mesh(levelGeometry(this.k, band, L, lod.codes[L]!, lod.rises[L]), levelMaterial());
       mesh.frustumCulled = false;
       this.globe.add(mesh);
       this.meshes.set(key, (got = { mesh, used: this.frame }));
@@ -274,6 +320,7 @@ export class Planets {
     this.frame++;
     this.voyage = !!sight;
     this.wanted = sight && sight.band > 0 ? sight.band : undefined;
+    this.dest = sight?.to;
     if (!sight || sight.band < 1 || sight.band > this.k.planets().length) return (this.globe.visible = false);
     const lod = this.lod(sight.band);
     if (!lod.ready) return (this.globe.visible = false);
@@ -320,7 +367,7 @@ export class Planets {
       got.mesh.visible = b === sight.band && L! >= first && L! <= last;
     }
     for (let L = first; L <= last; L++) {
-      const mesh = this.meshOf(sight.band, L, lod.codes[L]!);
+      const mesh = this.meshOf(sight.band, L);
       mesh.visible = true;
       const u = (mesh.material as ReturnType<typeof levelMaterial>).userData.u;
       u.uShow.value = showOf(L);
@@ -341,7 +388,7 @@ export class Planets {
     const band = Array.from({ length: this.k.planets().length }, (_, i) => i + 1).find((b) => this.lod(b).ready > 0);
     if (band === undefined) return;
     this.compiled = true;
-    const mesh = this.meshOf(band, 0, this.lod(band).codes[0]!);
+    const mesh = this.meshOf(band, 0);
     const shown = this.globe.visible;
     this.globe.visible = mesh.visible = true;
     this.stars.root.visible = true;
@@ -371,9 +418,9 @@ export class Planets {
   }
 }
 
-/** All the levels at once, for a page that has no pauses to wait for (the lab, a test): sampled now. */
+/** All the levels at once, for a page that has no pauses to wait for (the lab, a test): sampled now, with their relief. */
 export function fillNow(k: Kernel, band: number, lod = new PlanetLod()): PlanetLod {
-  lod.fill((x, y) => k.planetTile(band, x, y), () => true);
+  lod.fill((x, y) => k.planetTile(band, x, y), () => true, (x, y, code) => (k.palette[code]?.layer === 'liquid' ? 0 : k.planetLevel(band, x, y) - k.seaLevel));
   return lod;
 }
 

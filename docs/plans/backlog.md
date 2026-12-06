@@ -8511,6 +8511,7 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Browser: sì — su una copia di astra: due viaggi fra pianeti misurati prima e dopo (tempo del viaggio, frame più lungo, uso della GPU), screenshot dell'arrivo.
 - Quando è fatto: verifica nel browser con le misure prima e dopo nell'esito; commit su `task/T684`; versione del kernel se cambia il caso; Sicurezza: scrivi l'esito.
 - Dipende da: —
+- Esito: ? (senza riga)
 
 ### T685 · Le capsule di astra: edifici arredati, più grandi, col taglio della camera; le brandine dentro e non a terra su «Orbita» — `da fare`
 - Pipeline: claude · sforzo high · stima 3% · approvato · browser · priorità 22

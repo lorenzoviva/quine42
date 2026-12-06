@@ -3,7 +3,7 @@
 // its gravity its own; the spaceport's pad with its capsule; the voyage that moves the scroll of the carpet of whoever is aboard and never where
 // they stand in the circle; the levels of detail of a planet's globe, filled from the coarsest to the tile, the last one the draft's.
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { bundledFiles } from '../src/kernel/bundle';
 import { CAPSULE, Kernel } from '../src/kernel/kernel';
 import { MockAiModels } from '../src/kernel/ai/mock';
@@ -21,6 +21,7 @@ import {
   LOD_LEVELS,
   lodCell,
   lodPoint,
+  lodRelief,
   lodWanted,
   natureOfBand,
   onGlobe,
@@ -258,7 +259,7 @@ describe('the levels of detail of a planet (T449)', () => {
     // Every level, for the rest of the test (one sample a cell).
     lod.fill((x, y) => k.planetTile(1, x, y), () => true);
     expect(lod.done).toBe(true);
-    const again = new PlanetLod(lod.codes);
+    const again = new PlanetLod(lod.codes, lod.rises);
     expect(again.done).toBe(true);
     expect(new PlanetLod([lod.codes[0], 'short']).ready).toBe(1);
     const last = lod.codes[LOD_LEVELS - 1]!;
@@ -315,6 +316,106 @@ describe('the origin that moves (T449)', () => {
     const whole = levelGeometry(k, 1, 0, lod.codes[0]!);
     whole.computeBoundingSphere();
     expect(whole.boundingSphere!.radius).toBeGreaterThan(GLOBE_RADIUS * 0.9);
+  }, 120_000);
+});
+
+describe('the globe of a planet of true relief does not stop the page (T684)', () => {
+  const TRUE = [
+    { name: 'Aldora', relief: 'true', climates: ['temperate'] },
+    { name: 'Velmar', relief: 'true', seed: 777, sea: 6 },
+  ];
+
+  it('a tile of its relief is one tile of the generator, never its place and its neighbours; once the place is made, the place’s', async () => {
+    const k = await Kernel.boot({ files: planetFiles(TRUE), store: memoryStore(), ai: new MockAiModels() });
+    const kk = k as unknown as { genRelief(cx: number, cy: number, band?: number): unknown };
+    const genRelief = kk.genRelief.bind(k);
+    let places = 0;
+    kk.genRelief = (cx, cy, band) => (places++, genRelief(cx, cy, band));
+    const far = Array.from({ length: 40 }, (_, i): [number, number] => [3000 + i * 701, -2000 + i * 233]);
+    const sampled = far.map(([x, y]) => k.planetLevel(1, x, y));
+    expect(places).toBe(0);
+    // The ground of the places there, made: mended and aligned at their gates, a tile here and there may differ from the sample.
+    const made = far.map(([x, y]) => k.relief.level(planetPlace(1, S) * S + x, y));
+    expect(places).toBeGreaterThanOrEqual(far.length);
+    expect(sampled.filter((v, i) => v === made[i]).length).toBeGreaterThanOrEqual(far.length - 4);
+    expect(new Set(made).size).toBeGreaterThan(1);
+    // Once a place is made, its tile is the sample.
+    expect(far.map(([x, y]) => k.planetLevel(1, x, y))).toEqual(made);
+    // The orbit and what is no planet: the sea's level, nothing asked.
+    expect(k.planetLevel(0, 5, 5)).toBe(k.seaLevel);
+    expect(k.planetLevel(1, Number.NaN, 5)).toBe(k.seaLevel);
+  }, 60_000);
+
+  it('the relief around a landing is made ahead in pauses, a place at a time: the arrival then asks nothing of the generator', async () => {
+    const k = await Kernel.boot({ files: planetFiles(TRUE), store: memoryStore(), ai: new MockAiModels() });
+    const kk = k as unknown as { genRelief(cx: number, cy: number, band?: number): unknown };
+    const genRelief = kk.genRelief.bind(k);
+    let places = 0;
+    kk.genRelief = (cx, cy, band) => (places++, genRelief(cx, cy, band));
+    // Pauses that each allow one place of the generator: never all in one.
+    let pauses = 0, budget = 0;
+    while (!k.warmLanding(1, () => budget-- > 0) && pauses < 5000) {
+      budget = 1;
+      pauses++;
+    }
+    expect(k.warmLanding(1, () => false)).toBe(true);
+    expect(pauses).toBeGreaterThan(Kernel.WARM_AROUND);
+    expect(places).toBeGreaterThanOrEqual((2 * Kernel.WARM_AROUND + 1) ** 2);
+    // The places around the landing, their ground and their still water: made, nothing more asked.
+    const d = k.landingOf(1)!;
+    const cx = Math.floor(d.x / S), cy = Math.floor(d.y / S);
+    places = 0;
+    const still: Array<number | undefined> = [];
+    for (let dy = -Kernel.WARM_AROUND; dy <= Kernel.WARM_AROUND; dy++)
+      for (let dx = -Kernel.WARM_AROUND; dx <= Kernel.WARM_AROUND; dx++)
+        for (let t = 0; t < S * S; t += 7) {
+          const x = (cx + dx) * S + (t % S), y = (cy + dy) * S + Math.floor(t / S);
+          k.relief.level(x, y);
+          still.push(k.relief.still(x, y));
+        }
+    expect(places).toBe(0);
+    // The same still water as a world that made it all at once.
+    const cold = await Kernel.boot({ files: planetFiles(TRUE), store: memoryStore(), ai: new MockAiModels() });
+    const again: Array<number | undefined> = [];
+    for (let dy = -Kernel.WARM_AROUND; dy <= Kernel.WARM_AROUND; dy++)
+      for (let dx = -Kernel.WARM_AROUND; dx <= Kernel.WARM_AROUND; dx++)
+        for (let t = 0; t < S * S; t += 7) again.push(cold.relief.still((cx + dx) * S + (t % S), (cy + dy) * S + Math.floor(t / S)));
+    expect(still).toEqual(again);
+    // The orbit has nothing to make (the void is flat).
+    expect(k.warmLanding(0, () => false)).toBe(true);
+  }, 120_000);
+
+  it('the levels keep the relief of their finer cells, sampled with the codes; a level is drawn from what they keep alone', async () => {
+    const { levelGeometry } = await import('../src/render/planet');
+    const k = await Kernel.boot({ files: planetFiles(TRUE), store: memoryStore(), ai: new MockAiModels() });
+    const first = Array.from({ length: LOD_LEVELS }, (_, L) => L).find(lodRelief)!;
+    expect(first).toBeGreaterThan(0);
+    const lod = new PlanetLod();
+    const relief = (x: number, y: number, code: string) => (k.palette[code]?.layer === 'liquid' ? 0 : k.planetLevel(1, x, y) - k.seaLevel);
+    lod.fill((x, y) => k.planetTile(1, x, y), () => lod.ready < first + 2, relief);
+    for (let L = 0; L < first + 2; L++) expect(lod.rises[L]).toHaveLength(lodRelief(L) ? LOD_CELLS * LOD_CELLS : 0);
+    const L = first + 1;
+    let high = 0;
+    for (let j = 0; j < LOD_CELLS; j++) for (let i = 0; i < LOD_CELLS; i++) high = Math.max(high, lod.riseAt(L, i, j));
+    expect(high).toBeGreaterThan(0);
+    // Kept and read again; a cache without the relief of a finer level is made again from there.
+    expect(new PlanetLod(lod.codes, lod.rises).ready).toBe(first + 2);
+    expect(new PlanetLod(lod.codes).ready).toBe(first);
+    expect(new PlanetLod(lod.codes, lod.rises.map((r) => (r ? 'x'.repeat(r.length) : r))).ready).toBe(first);
+    // Drawing a level asks nothing of the relief: what the levels keep is enough.
+    const level = vi.spyOn(k.relief, 'level');
+    const sample = vi.spyOn(k.relief, 'sample');
+    const withRelief = levelGeometry(k, 1, L, lod.codes[L]!, lod.rises[L]);
+    expect(level).not.toHaveBeenCalled();
+    expect(sample).not.toHaveBeenCalled();
+    // The relief raises the cells: the same level without it stands lower.
+    const tops = (g: ReturnType<typeof levelGeometry>) => {
+      const p = g.getAttribute('position');
+      let sum = 0;
+      for (let i = 0; i < p.count; i++) if (g.getAttribute('normal').getY(i) > 0.9) sum += p.getY(i);
+      return sum;
+    };
+    expect(tops(withRelief)).toBeGreaterThan(tops(levelGeometry(k, 1, L, lod.codes[L]!)));
   }, 120_000);
 });
 
