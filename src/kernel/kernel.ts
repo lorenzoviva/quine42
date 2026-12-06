@@ -2363,11 +2363,51 @@ export class Kernel {
     return this.palette[c] ? c : this.palette[DRAFT_FALLBACK[c]] ? DRAFT_FALLBACK[c] : '?';
   }
 
-  /** What identifies a planet's levels of detail (T449): the generator, the planet's seed, the palette's colours; another is computed again. */
+  /**
+   * The relief at a tile of a planet (T684: the heights of its globe's levels), in the planet's own coordinates as `planetTile`: the level of
+   * the world's relief there, as one sample (`Relief.sample`): a true relief reads one tile of the generator, never the place and its
+   * neighbours (five places of Lua a sample: minutes for a level of the globe). Nothing is kept, counted or raised.
+   */
+  planetLevel(k: number, x: number, y: number): number {
+    if (k < 1 || k > this.planets().length || !Number.isFinite(x) || !Number.isFinite(y)) return this.seaLevel;
+    return this.relief.sample(planetPlace(k, this.config.chunkSize) * this.config.chunkSize + Math.floor(x), Math.floor(y));
+  }
+
+  /**
+   * One tile of a planet's true relief (T684), as `planetTile` one of its draft: `generate_relief` of a place one tile wide, with the planet's
+   * seed, in its own coordinates; undefined where the generator has none or fails (the fallback's, then). No fault, no count: a sample.
+   */
+  private reliefTile(k: number, x: number, y: number): number | undefined {
+    if (!this.terrain || this.bench) return undefined;
+    const id = this.terrain.manifest.id;
+    if (!this.sandbox.has(id, 'generate_relief')) return undefined;
+    const was = this.draftBand;
+    this.draftBand = k;
+    this.sandbox.seed(hash32(this.bandSeed(k), Math.floor(x), Math.floor(y), 4051));
+    const outer = this.luaModule;
+    this.luaModule = id;
+    let value: unknown;
+    try {
+      value = this.sandbox.run(id, 'generate_relief', Math.floor(x), Math.floor(y), this.bandSeed(k), 1);
+    } catch {
+      value = undefined;
+    } finally {
+      this.luaModule = outer;
+      this.draftBand = was;
+    }
+    return parseRelief(value, 1)?.levels[0];
+  }
+
+  /**
+   * What identifies a planet's levels of detail (T449): the generator, the planet's seed, the palette's colours, and (T684) its relief, its sea
+   * and the hills of the world, which make the heights the levels keep; another is computed again.
+   */
   planetSignature(k: number): string {
     const src = this.terrain ? (this.files[`modules/${this.terrain.manifest.id}/logic.lua`] ?? '') : '';
     const colours = Object.entries(this.palette).map(([c, t]) => `${c}${t.color}${t.layer ?? ''}`).join('');
-    return `${this.config.name}|${k}|${this.bandSeed(k)}|${hashStr(src)}|${hashStr(colours)}`;
+    const p = this.planets()[k - 1];
+    const relief = `${p?.relief ?? ''}${p?.sea ?? ''}${this.seaLevel}${hashStr(this.files[RELIEF_PATH] ?? '')}`;
+    return `${this.config.name}|${k}|${this.bandSeed(k)}|${hashStr(src)}|${hashStr(colours)}|${hashStr(relief)}`;
   }
 
   /**
@@ -7051,7 +7091,7 @@ export class Kernel {
                     false,
                     false,
                   )
-                : new TrueRelief(seed, S, (cx, cy) => this.genRelief(cx, cy, band), () => makeHills(seed));
+                : new TrueRelief(seed, S, (cx, cy) => this.genRelief(cx, cy, band), () => makeHills(seed), true, true, (x, y) => this.reliefTile(band, x, y));
             } else {
               try {
                 r = new Relief(seed, this.files[RELIEF_PATH] ?? HILLS);
@@ -11606,6 +11646,27 @@ export class Kernel {
   landingOf(band: number): Dock | undefined {
     if (band > 0) return band <= this.planets().length ? planetDock(band, this.config.chunkSize) : undefined;
     return this.config.nature.geography === 'void' ? this.dockOfLand(islandOf(this.config.seed, 0, 0, 'void')) : undefined;
+  }
+
+  /** How far (places) around a landing its relief is made ahead of a voyage (T684, `warmLanding`): the places the arrival loads first. */
+  static WARM_AROUND = 2;
+
+  /**
+   * The relief around the landing of a band made ahead (T684), while `more()` says so: the places of `WARM_AROUND` from the landing's, from
+   * it outward, and the still water they reach (`Relief.warm`), so that the jump of a voyage finds them made and does not stop the page for
+   * the second of Lua a planet's sea may ask. Only the caches of the relief: nothing of the world changes. True when it is all made.
+   */
+  warmLanding(band: number, more: () => boolean): boolean {
+    const d = this.landingOf(band);
+    if (!d || this.mirror) return true;
+    const S = this.config.chunkSize;
+    const cx = Math.floor(d.x / S), cy = Math.floor(d.y / S);
+    const R = Kernel.WARM_AROUND;
+    const ring: Array<[number, number]> = [];
+    for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) ring.push([dx, dy]);
+    ring.sort((a, b) => Math.max(Math.abs(a[0]), Math.abs(a[1])) - Math.max(Math.abs(b[0]), Math.abs(b[1])));
+    for (const [dx, dy] of ring) if (!this.relief.warm((cx + dx) * S, (cy + dy) * S, more)) return false;
+    return true;
   }
 
   /** Whether a landing has another vehicle at it that is not an idle capsule (which gives its berth). */

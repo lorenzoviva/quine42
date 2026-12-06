@@ -740,8 +740,8 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Fermo**: l'isola `planet:<k>` del suo `Dock`.
 
 ### Livelli di dettaglio
-- **Inglese**: `PlanetLod`, `LOD_CELLS`, `LOD_LEVELS`, `lodCell`, `lodPoint`, `lodWanted`, `GLOBE_RADIUS`, `globePoint`, `planetTile`, `Planets`, `levelGeometry`
-- **Definizione**: come si vede un pianeta dallo spazio: sedici livelli, dal pianeta intero in celle di 32 768 caselle alla casella, ognuno 32 × 32 celle campionate dal generatore e precalcolate nelle pause fra un frame e l'altro (tenute nel browser); più vicino, un livello più fine entra a retino sopra quello più grosso, fino ai luoghi veri all'atterraggio. Solo disegno (T449, ADR-0236).
+- **Inglese**: `PlanetLod`, `LOD_CELLS`, `LOD_LEVELS`, `lodCell`, `lodPoint`, `lodWanted`, `GLOBE_RADIUS`, `globePoint`, `planetTile`, `Planets`, `levelGeometry`, `rises`, `lodRelief`, `planetLevel`, `Relief.sample`, `warmLanding`, `Relief.warm`
+- **Definizione**: come si vede un pianeta dallo spazio: sedici livelli, dal pianeta intero in celle di 32 768 caselle alla casella, ognuno 32 × 32 celle campionate dal generatore e precalcolate nelle pause fra un frame e l'altro (tenute nel browser); più vicino, un livello più fine entra a retino sopra quello più grosso, fino ai luoghi veri all'atterraggio. Sui livelli fini ogni cella tiene anche il rilievo sopra il mare, campionato una casella alla volta con il codice (il campione del rilievo: una casella del generatore, mai il luogo intero), così fare la mesh di un livello non chiede niente al rilievo; e prima del salto di un viaggio le pause fanno il rilievo attorno all'approdo della destinazione e l'acqua ferma che raggiunge. Solo disegno e cache (T449, ADR-0236; T684, ADR-0361).
 - **Dove vive**: `src/kernel/planets.ts`, `src/render/planet.ts`
 - **Da non usare**: `LOD` da solo nei testi italiani, `mipmap`, `risoluzione` (per il livello)
 - **Fermo**: la chiave della cache `quine:pianeta:v<LOD_VERSION>:…` nel `localStorage`.

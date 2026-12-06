@@ -232,29 +232,56 @@ export function lodWanted(distance: number, pixel: number): number {
   return Math.min(LOD_LEVELS - 1, Math.max(0, LOD_LEVELS - 1 - Math.log2(want)));
 }
 
-/** The cache's version of the levels: a level computed by another rule is not read. */
-export const LOD_VERSION = 1;
+/** The cache's version of the levels: a level computed by another rule is not read (2, T684: the relief of the finer levels kept with them). */
+export const LOD_VERSION = 2;
+
+/** The cells of at most this many tiles carry the planet's relief (the levels 7 to 15): coarser ones, what grows there alone (`cellHeight`). */
+export const LOD_RELIEF_CELL = 256;
+
+/** Whether a level's cells carry the relief. */
+export const lodRelief = (L: number): boolean => lodCell(L) <= LOD_RELIEF_CELL;
+
+/** How a level of the relief is kept in a string (T684): a character a cell, from U+0100 (a level 0 over the sea) to U+01FF. */
+const RISE_BASE = 0x100;
+const RISE_MAX = 0xff;
+
+/** The relief of the cell at `index` of a level's kept string (`PlanetLod.rises`): 0 where there is none. */
+export const riseIn = (rises: string | undefined, index: number): number => (rises ? Math.max(0, rises.charCodeAt(index) - RISE_BASE) || 0 : 0);
 
 /**
- * The levels of detail of a planet, filled a few cells at a time (they are computed once and kept: `codes` is what the cache saves): the
- * terrain code of every cell of every level, from the coarsest, which the voyage needs first, to the tile. `sample(x, y)` is the generator
- * at a tile of the planet (its own coordinates).
+ * The levels of detail of a planet, filled a few cells at a time (they are computed once and kept: `codes` and `rises` are what the cache
+ * saves): the terrain code of every cell of every level, from the coarsest, which the voyage needs first, to the tile, and (T684) on the levels
+ * whose cells are a few places or less (`lodRelief`) how many levels of the relief the cell's ground stands over the sea. `sample(x, y)` is the
+ * generator at a tile of the planet (its own coordinates); `relief(x, y, code)` the relief there, sampled with the code, never when a level
+ * is drawn: a level's mesh reads only what is kept here.
  */
 export class PlanetLod {
   readonly codes: Array<string | undefined> = new Array(LOD_LEVELS).fill(undefined);
+  /** The relief of each level's cells over the sea (`riseAt`), '' for a level without it. */
+  readonly rises: Array<string | undefined> = new Array(LOD_LEVELS).fill(undefined);
   private level = 0;
   private cell = 0;
   private part = '';
+  private risePart: number[] = [];
 
-  constructor(saved?: ReadonlyArray<string | null | undefined>) {
+  constructor(saved?: ReadonlyArray<string | null | undefined>, savedRises?: ReadonlyArray<string | null | undefined>) {
     if (!saved) return;
     for (let L = 0; L < LOD_LEVELS; L++) {
       const s = saved[L];
-      if (typeof s === 'string' && [...s].length === LOD_CELLS * LOD_CELLS) this.codes[L] = s;
-      else break;
+      const r = savedRises?.[L];
+      const rises = !lodRelief(L) ? '' : typeof r === 'string' && r.length === LOD_CELLS * LOD_CELLS && ![...r].some((c) => c.charCodeAt(0) < RISE_BASE || c.charCodeAt(0) > RISE_BASE + RISE_MAX) ? r : undefined;
+      if (typeof s === 'string' && [...s].length === LOD_CELLS * LOD_CELLS && rises !== undefined) {
+        this.codes[L] = s;
+        this.rises[L] = rises;
+      } else break;
     }
     this.level = this.codes.findIndex((c) => c === undefined);
     if (this.level < 0) this.level = LOD_LEVELS;
+  }
+
+  /** The relief of a cell over the sea (levels, from 0): 0 on a level without it, or one not ready. */
+  riseAt(L: number, i: number, j: number): number {
+    return riseIn(this.rises[L], j * LOD_CELLS + i);
   }
 
   /** How many levels are ready, from the coarsest. */
@@ -266,22 +293,33 @@ export class PlanetLod {
     return this.level >= LOD_LEVELS;
   }
 
-  /** Fills cells while `more()` says so; returns how many it sampled. A cell off the globe is the sea's `?`, never sampled. */
-  fill(sample: (x: number, y: number) => string, more: () => boolean): number {
+  /**
+   * Fills cells while `more()` says so; returns how many it sampled. A cell off the globe is the sea's `?`, never sampled. On a level with
+   * the relief (`lodRelief`), `relief` at the same tile, for a cell whose code is not `?` (its levels over the sea; 0 without it).
+   */
+  fill(sample: (x: number, y: number) => string, more: () => boolean, relief?: (x: number, y: number, code: string) => number): number {
     let n = 0;
     while (this.level < LOD_LEVELS && more()) {
       const i = this.cell % LOD_CELLS, j = Math.floor(this.cell / LOD_CELLS);
       let code = '?';
+      let rise = 0;
       if (onGlobe(this.level, i, j)) {
         const [x, y] = lodPoint(this.level, i, j);
         const got = sample(Math.floor(x), Math.floor(y));
         code = typeof got === 'string' && [...got].length === 1 ? got : '?';
+        if (relief && code !== '?' && lodRelief(this.level)) {
+          const r = relief(Math.floor(x), Math.floor(y), code);
+          rise = Number.isFinite(r) ? Math.max(0, Math.min(RISE_MAX, Math.round(r))) : 0;
+        }
         n++;
       }
       this.part += code;
+      this.risePart.push(rise);
       if (++this.cell === LOD_CELLS * LOD_CELLS) {
+        this.rises[this.level] = lodRelief(this.level) ? String.fromCharCode(...this.risePart.map((r) => RISE_BASE + r)) : '';
         this.codes[this.level++] = this.part;
         this.part = '';
+        this.risePart = [];
         this.cell = 0;
       }
     }

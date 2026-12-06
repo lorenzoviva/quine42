@@ -58,6 +58,8 @@ const RELIEF_JUMP = 4;
 export const STILL_REACH = 8192;
 /** A tile with no still water of the relief, in the caches of `TrueRelief.still`. */
 const NO_STILL = -32768;
+/** What stops `TrueRelief.warm` when its pause is over (T684): the places made so far stay made. */
+const WARM_STOP = Symbol('warm');
 /** The two repeating boxes: coprime sides, `Hills`' own height. */
 const SIDES = [64, 45];
 const DEPTH = 12;
@@ -167,6 +169,22 @@ export class Relief {
     return this.level(col, row);
   }
 
+  /**
+   * The level of a tile as one sample (T684): the same as `level` where it is cheap; a true relief reads one tile of its generator there
+   * rather than the place around it and its neighbours (`TrueRelief.sample`), for what samples a tile here and there (a planet's globe).
+   */
+  sample(col: number, row: number): number {
+    return this.level(col, row);
+  }
+
+  /**
+   * Makes ahead, while `more()` says so, what reading the place of (col, row) will ask of this relief (T684: the places around the landing of
+   * a voyage, in the pauses before it lands): true when nothing is left. Nothing to make where a tile costs nothing (`Hills`, flat).
+   */
+  warm(_col: number, _row: number, _more: () => boolean): boolean {
+    return true;
+  }
+
   /** Whether this relief keeps true cliffs and terraces at this world column (T475, ADR-0256). False for `Hills` and flat worlds. */
   hasCliffs(_col = 0): boolean {
     return false;
@@ -204,6 +222,9 @@ export interface ChunkReliefData {
 
 /** Provides raw chunk relief data for (cx, cy) from the world's generator (or thin client's chunks); undefined triggers fallback. */
 export type ChunkReliefSource = (cx: number, cy: number) => ChunkReliefData | undefined;
+
+/** The raw level of one tile from the world's generator (T684: `generate_relief` of a place one tile wide); undefined triggers fallback. */
+export type TileReliefSource = (col: number, row: number) => number | undefined;
 
 /** Parses one line of `n` comma/space-separated integers, clamped to [lo, hi]; returns undefined on any invalid token or wrong count. */
 function parseLevelLine(line: string, n: number, lo: number, hi: number): Int16Array | undefined {
@@ -397,9 +418,27 @@ export class TrueRelief extends Relief {
     private makeFallback: () => Relief,
     private alignGates = true,
     private cacheMissing = true,
+    private point?: TileReliefSource,
   ) {
     super(0, null);
     (this as { max: number }).max = RELIEF_PEAK;
+  }
+
+  /**
+   * One tile's level without making its place (T684): the place's own if it is already made; else one tile of the generator (`point`,
+   * neither mended nor aligned at the gates: a sample, not ground to walk), or the fallback's. A thin client's: its place, or the fallback.
+   * About a three-hundredth of a place, where `level` makes the place and its four neighbours.
+   */
+  override sample(col: number, row: number): number {
+    const S = this.size;
+    const cx = Math.floor(col / S), cy = Math.floor(row / S);
+    const i = (row - cy * S) * S + (col - cx * S);
+    const made = this.cacheMissing ? this.alignedCache.get(`${cx},${cy}`) : this.source(cx, cy);
+    if (made) return made.levels[i];
+    const raw = this.cacheMissing ? this.point?.(col, row) : undefined;
+    const fb = raw === undefined ? (this.fallback ??= this.makeFallback()) : undefined;
+    const v = fb ? fb.level(col, row) - fb.sea : raw!;
+    return Number.isFinite(v) ? Math.max(-RELIEF_DEPTH, Math.min(RELIEF_PEAK, Math.round(v))) : 0;
   }
 
   override get sea(): number {
@@ -519,20 +558,47 @@ export class TrueRelief extends Relief {
 
   private stillCache = new Map<string, Int16Array>();
 
-  /** The surfaces of the still water of a chunk (`NO_STILL` where there is none), each body followed over the chunks it reaches. */
-  private stillChunk(cx: number, cy: number): Int16Array {
+  /**
+   * The place of (col, row) and the still water it reaches made ahead (T684), a place of the generator at a time while `more()` says so:
+   * what `still` would make at once there (a body of water may reach a hundred places: a second of Lua). True when it is all made.
+   */
+  override warm(col: number, row: number, more: () => boolean): boolean {
+    if (!this.cacheMissing) return true;
+    const S = this.size;
+    const cx = Math.floor(col / S), cy = Math.floor(row / S);
+    if (this.stillCache.has(`${cx},${cy}`)) return true;
+    try {
+      this.stillChunk(cx, cy, () => {
+        if (!more()) throw WARM_STOP;
+      });
+      return true;
+    } catch (e) {
+      if (e === WARM_STOP) return false;
+      throw e;
+    }
+  }
+
+  /**
+   * The surfaces of the still water of a chunk (`NO_STILL` where there is none), each body followed over the chunks it reaches. `making`
+   * (T684, `warm`): told before a place not made yet is made.
+   */
+  private stillChunk(cx: number, cy: number, making?: () => void): Int16Array {
     const key = `${cx},${cy}`;
     const hit = this.stillCache.get(key);
     if (hit) return hit;
     const S = this.size, A = S * S;
     const out = new Int16Array(A).fill(NO_STILL);
-    const own = this.chunkData(cx, cy);
+    const made = (ncx: number, ncy: number) => {
+      if (making && !this.alignedCache.has(`${ncx},${ncy}`)) making();
+      return this.chunkData(ncx, ncy);
+    };
+    const own = made(cx, cy);
     // The chunks a body reaches, read once for the whole chunk.
     const near = new Map<string, ChunkReliefData>([[key, own]]);
     const data = (c: number, r: number) => {
       const ncx = Math.floor(c / S), ncy = Math.floor(r / S), k = `${ncx},${ncy}`;
       let d = near.get(k);
-      if (!d) near.set(k, (d = this.chunkData(ncx, ncy)));
+      if (!d) near.set(k, (d = made(ncx, ncy)));
       return { d, i: (r - ncy * S) * S + (c - ncx * S) };
     };
     for (let i = 0; i < A; i++) {
@@ -947,6 +1013,18 @@ export class BandedRelief extends Relief {
     const k = this.bandOf(col);
     const p = k ? this.planet(k) : undefined;
     return p ? p.relief.level(col - this.planets[k - 1].x0, row) + p.shift : this.home.level(col, row);
+  }
+
+  override sample(col: number, row: number): number {
+    const k = this.bandOf(col);
+    const p = k ? this.planet(k) : undefined;
+    return p ? p.relief.sample(col - this.planets[k - 1].x0, row) + p.shift : this.home.sample(col, row);
+  }
+
+  override warm(col: number, row: number, more: () => boolean): boolean {
+    const k = this.bandOf(col);
+    const p = k ? this.planet(k) : undefined;
+    return p ? p.relief.warm(col - this.planets[k - 1].x0, row, more) : this.home.warm(col, row, more);
   }
 
   override bed(col: number, row: number): number {
