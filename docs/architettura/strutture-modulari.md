@@ -35,11 +35,15 @@
 - **Il complesso** (`src/kernel/complex.ts`, `buildComplex`): la massa nel motore sulla griglia che il kernel prepara (`preparedGround`: 7 × 7 vani
   per il lotto di un luogo, 15 × 15 con la croce di strade per un blocco), gli edifici dal livello degli edifici (`#100 + 4k + h`, la tipologia k),
   le maschere (`cellMasks`), l'onda col risolutore della `wfc` del motore (`weave`, dentro i tetti del mondo), la ricucitura (`stitch`, mai fra
-  due edifici), i voxel nella tavolozza di ogni edificio (`assemble`, `Colours`: al più 255 colori), i due passi del kernel
+  due edifici; anche verso i vani aperti del pian terreno, `openGround`, ADR-0363), i voxel nella tavolozza di ogni edificio (`assemble`,
+  `Colours`: al più 255 colori; i colori del sottosuolo contati subito dopo, `reserveUnderColours`, e oltre le 255 lettere facciate e tetti
+  prendono il colore più vicino, `Colours.near`, ADR-0363), i due passi del kernel
   (`src/kernel/complexpasses.ts`: `dressFacades` col programma `FACADE_XML` su un foglio di tutte le facciate, `roofPlans` e `roofComplex` coi
   programmi `roofXml`; una terrazza solo dove una scala arriva, D7 A), lo stiramento all'altezza dei piani (`stretchVoxels`, `complexStorey`: un
-  blocco di cinque strati al più a 34), il collaudo del seme (`proveComplex`: `walkIn` sui voxel finali da fuori, ogni vano del grafo e ogni
-  stanza dei pian terreni raggiunti, se no il seme seguente, `nextComplexSeed`, per conto e mai per orologio, fino a otto, `COMPLEX_RETRIES`,
+  blocco di cinque strati al più a 34), il collaudo del seme (`proveComplex`: `walkIn` a piedi sui voxel finali da fuori, ogni vano del grafo
+  e ogni stanza dei pian terreni raggiunti, e col corpo di una persona del mondo, `PERSON_R`, ogni vano aperto del pian terreno, strada,
+  cortile, giardino, portico, `ComplexProof.openOut`, ADR-0363: tolgono i modelli accanto e scelgono fra i semi provati, mai un seme in
+  più; se il grafo o una stanza mancano il seme seguente, `nextComplexSeed`, per conto e mai per orologio, fino a otto, `COMPLEX_RETRIES`,
   dentro `COMPLEX_TIME`; un seme caduto per il tempo prima di quello preso fa il complesso `late`, una mezza forma che non si tiene; se nessuno
   si tesse la forma fallisce e il kernel scrive la mancanza della massa, `complexFailed`, T617, ADR-0309) e la distinta (`fabricRecord`) con la funzione
   delle stanze. Il collaudo di un set (`proveSet`) cammina i tasselli anche all'altezza dei piani del suo universo. Tempi: un lotto 1,3-3 s, la
@@ -163,7 +167,9 @@ stanza ha da dove entrare; sopra stanze, portici e cima del nucleo un solaio, il
   `SculptRequest.approved`: `model.reuse` offre solo i modelli col voto dell'Artista ≥ `EXAMPLE_SCORE` o scritti a mano, poi lo Scultore). Un
   modello entra (`propFit`, in cache): fuori dalla fascia dei lati (`PROP_BAND`), ciò che sta ad altezza d'uomo fuori dal grembiule davanti
   al mezzo di ogni lato aperto (`propFloor`, `PROP_APRON`), vicino a dove stava il prop, la scala più grande che regge (`PROP_SCALES`), solo
-  nell'aria, se il vano tiene le facce (`faceKeeps`) e il cammino del tassello (`walkBrick`). Le forme portano i modelli che la libreria ha
+  nell'aria, se il vano tiene le facce (`faceKeeps`) e il cammino del tassello (`walkBrick`); in un vano di strada o di vicolo
+  (`PASSAGE_PLACES`) il posto più vicino che lascia ogni via fra i passaggi larga com'era, fino a una casella (`PROP_WAY`, `waysOf`,
+  `wayGoes`: contro un lato, o più piccolo, o niente; ADR-0363). Le forme portano i modelli che la libreria ha
   (`ComplexRequest.props`, nella chiave e nell'impronta `hashOf`; `furniturePiece` a 16 voxel per casella), la distinta dice il modello
   (`PropRecord.model`), la forma quanti (`ComplexInfo.props`, `ComplexInfo.variants`). Se il collaudo del seme perde qualcosa coi modelli e le
   varianti, i vani accanto restano vuoti, poi tutti (`buildComplex`): mai un complesso peggiore di prima. Misure e foto:
@@ -204,7 +210,8 @@ stanza ha da dove entrare; sopra stanze, portici e cima del nucleo un solaio, il
   di tre vani con la banchina e la scala fino a due bocche, una volta ciascuna), le reti cresciute dalle loro scale (la linea lungo la fila;
   le fogne dai candidati raggiunti, il resto terra), i tombini sui tratti dritti sotto la strada, le cantine sotto tre nuclei su quattro, dalla
   porta del piede sotto lo stesso edificio; `under-block` per il blocco, `under-lot` per il lotto, la villetta e la torre. **La lettura**
-  (`readUnder`: le lettere di `UNDER_ROLES`, le scale coi loro pianerottoli e la porta del piede, la cantina sotto un nucleo e girata come lui,
+  (`readUnder`: le lettere di `UNDER_ROLES`; una cucitura alimentata, `u` o `n`, che il programma lascia indecisa è terra e si dice fra le
+  rinunce, `sewer-seam` e `metro-seam`, ADR-0363; le scale coi loro pianerottoli e la porta del piede, la cantina sotto un nucleo e girata come lui,
   le uscite verso le cuciture, `exits`), le maschere (`underMasks`, `underWant`), l'onda (`weave`, tre semi) e il grafo dalle cime delle scale
   (`underCut`), in `weaveUnderground`; ciò che non regge lascia il complesso sul suolo e dice perché (`ComplexInfo.underProblem`). **I giunti**
   (`joinUnder`, prima dello stiramento; `undoJoints` li rimette): il nucleo che scende (il segmento sopra al posto di quello del pian terreno

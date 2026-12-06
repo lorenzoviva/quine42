@@ -35,16 +35,16 @@ import { CONTRADICTORY_START, DX, DY, DZ, waveBytes, WfcSolver } from '../mj/wfc
 import { WAVE_WHY, waveWhy, waveWhyText } from './wavewhy';
 import { hash32, hashStr, Rng } from './rng';
 import type { FileMap } from './types';
-import { BAY, BRICK_VPT, MASSING_ROLES, STOREY, brickSetErrors, goes, reachedBays, rolesOf, sidesMeet, stacks, stretchVoxels, structuralSet, transform, underSetErrors, walkable, type Brick, type BrickProp, type BrickSet, type BrickSetSpec, type Fabric, type Pattern } from './bricks';
+import { BAY, BODY_H, BRICK_VPT, MASSING_ROLES, STOREY, brickSetErrors, goes, reachedBays, rolesOf, sidesMeet, stacks, stretchVoxels, structuralSet, transform, underSetErrors, walkable, type Brick, type BrickProp, type BrickSet, type BrickSetSpec, type Fabric, type Pattern } from './bricks';
 import { dressProps, PROP_TALL, type PropPiece, type PropsRun } from './complexprops';
 import { assignRoomUses, BUILDING_USES, ROOM_USES, builtRole, cellMasks, fabricRecord, type BuildingUse, type FabricRecord, type FabricRoom, type Masks, type RoomUse } from './brickfabric';
 import { dressFacades, roofComplex, roofPlans, type FacadeRun, type RoofKind, type RoofRun } from './complexpasses';
 import { facadeCoherence, type Coherence } from './coherence';
-import { groundOfForm, walkIn, type Ground } from './forms';
+import { groundOfForm, PERSON_R, walkIn, type Ground } from './forms';
 import { MAX_PLANETS } from './nature';
 import { PIECE_MARK, pieceCode, type UnderPiece } from './undernet';
 import { drain, type Steps } from './steps';
-import { UNDER_BASE, UNDER_LAYERS, askWithin, exitOpen, fedFloors, joinUnder, ownExits, underNetsOf, preparedUnder, programLetters, readUnder, stackUnder, underCut, underInfo, underMasks, undoJoints, type UnderAsk, type UnderInfo, type UnderMassing } from './complexunder';
+import { UNDER_BASE, UNDER_LAYERS, underCodes, askWithin, exitOpen, fedFloors, joinUnder, ownExits, underNetsOf, preparedUnder, programLetters, readUnder, stackUnder, underCut, underInfo, underMasks, undoJoints, type UnderAsk, type UnderInfo, type UnderMassing } from './complexunder';
 
 // ---------------------------------------------------------------- the format: massings and typologies beside the set (D9)
 
@@ -954,6 +954,12 @@ export const wantedBay = (m: ComplexMassing) => (p: Pattern, i: number, X: numbe
   return m.letter(i % X, Math.floor(i / X) % Y, Math.floor(i / (X * Y))) === 'R';
 };
 
+/** The families of the open bays (T697): a street or a lane, a yard or a garden, a portico. */
+export const OPEN_FAMILIES: ReadonlySet<string> = new Set(['street', 'yard', 'portico']);
+
+/** An open bay of the ground (T697): what a person of the world walks into from outside, and the stitching reaches as it reaches a room. */
+export const openGround = (p: Pattern, i: number, X: number, Y: number): boolean => i < X * Y && OPEN_FAMILIES.has(p.brick.family) && walkable(p);
+
 /**
  * T543's stitching with the kernel's masks: where a wanted bay is not reached and a reached one stands beside it, the two bays are dressed
  * again with patterns their masks allow, of the same family, that meet every neighbour and lose no passage, with a passage there. The masks
@@ -1058,6 +1064,41 @@ export class Colours {
     this.byKey.set(key, i);
     return i;
   }
+  /**
+   * The code of a colour, or past the 255 letters the nearest one the complex has (T697): what dresses a complex (its facades, its roofs)
+   * never takes away what stands under it (before, a block of `neapolis` filled the letters with its facades and lost its underground).
+   */
+  near(key: string, name: string, color: string): number {
+    const i = this.byKey.get(key);
+    if (i !== undefined) return i;
+    if (this.alphabet.length <= 255) return this.code(key, name, color);
+    let best = 1, bestDist = Infinity;
+    for (let c = 1; c < this.alphabet.length; c++) {
+      const d = colourDistance(this.palette[this.alphabet[c]]?.color ?? '#888888', color);
+      if (d < bestDist) (best = c), (bestDist = d);
+    }
+    this.byKey.set(key, best);
+    return best;
+  }
+}
+
+/**
+ * The colours of an underground in a complex's letters (T697), before the passes dress it: the railing of the mouths, the iron of the
+ * manholes, every letter its dug columns hold (the keys `joinUnder` and `stackUnder` ask, no more: the furniture of a block wants the
+ * rest). Where the letters are already full they are not: the joints say it, the complex stands without its underground (rule 7).
+ */
+export function reserveUnderColours(under: Fabric, um: UnderMassing, cols: Colours): void {
+  const L = under.set.spec.letters;
+  try {
+    cols.code('under:Y', L.Y?.name ?? 'ringhiera', L.Y?.color ?? '4a4d52');
+    cols.code('under:J', L.J?.name ?? 'ferro', L.J?.color ?? '3e4247');
+    for (const i of underCodes(under, um)) {
+      const ch = under.set.alphabet[i];
+      cols.code(`under:${ch}`, L[ch]?.name ?? ch, L[ch]?.color ?? '888888');
+    }
+  } catch {
+    // Full: the joints find it so.
+  }
 }
 
 /** The voxels of a complex: its grid in the letters of `colours`, the building of every column of bays (-1 none). */
@@ -1131,8 +1172,10 @@ export function assemble(set: BrickSet, m: ComplexMassing, buildings: readonly C
  */
 // 6 since T614: a core under the top of its stair goes down with the set's segment of a storey (`UnderCore.segment`); 7 since T635: the row
 // of the metro's line fixed for the line, the seams the block's own stairs reach (`UnderMassing.own`); 8 since T645: the set's voxels of a prop
-// never drawn, a model of the library by place and height in their place or nothing (`dressProps`).
-export const COMPLEX_VERSION = 8;
+// never drawn, a model of the library by place and height in their place or nothing (`dressProps`); 9 since T697: a model leaves a way of a
+// tile in a street or a lane, the stitching reaches the open bays of the ground, the proof walks on foot and with a person's body, the colours
+// of the underground counted before the passes, a letter its program leaves undecided the earth.
+export const COMPLEX_VERSION = 9;
 
 /** The milliseconds a complex may take, all its seeds together (the world's longest form, `MAX_FORM_TIME`). */
 export const COMPLEX_TIME = 30_000;
@@ -1153,6 +1196,11 @@ export interface ComplexProof {
   onlyWalk: number;
   /** Bays of rooms and corridors of a ground storey nobody reaches (rule 10: every room on the ground is reached from a door). */
   groundOut: string[];
+  /**
+   * Open bays of the ground (streets, lanes, yards, gardens, porticoes) a person of the world (`PERSON_R`) does not reach on foot from outside
+   * (T697, V1 of docs/design/reti-su-piu-blocchi.md): a lane that a cart closes, a yard with no way in.
+   */
+  openOut?: string[];
   /**
    * The underground (T612), where the complex has one: the bays a body stands in that the walk reached from the street, those it did not, and
    * whether the world's cellar rule holds (every floor under the ground reached from the ground storey: without it nobody goes down).
@@ -1232,8 +1280,10 @@ export function proveComplex(f: Fabric, m: ComplexMassing, reached: Uint8Array, 
   const base = under?.base ?? 0;
   // The rule by network (T613): the floors of the seams the next block feeds are reached as the street is, by the cellar rule and by the walk.
   const fed = under?.fed?.length ? under.fed : undefined;
-  const ground: Ground | undefined = under ? groundOfForm(g, palette, BRICK_VPT, base, fed) : undefined;
-  const walked = walkIn(g, palette, BRICK_VPT, base, [], 1, ground ? { ground, ...(fed ? { also: fed } : {}) } : {});
+  // The ground of the voxels once, for both walks (T697).
+  const ground: Ground = groundOfForm(g, palette, BRICK_VPT, base, under ? fed : undefined);
+  // On foot (T697): the people of the world and the wanderer who does not jump go in as the proof says (before, it jumped).
+  const walked = walkIn(g, palette, BRICK_VPT, base, [], 1, { jumps: false, ground, ...(fed ? { also: fed } : {}) });
   const { X, Y, Z } = f;
   const byWalk = new Uint8Array(X * Y * Z);
   const u = under?.fabric;
@@ -1262,7 +1312,24 @@ export function proveComplex(f: Fabric, m: ComplexMassing, reached: Uint8Array, 
     else if (b) onlyWalk++;
     if (z === 0 && !a && !b && (p.brick.family === 'room' || p.brick.family === 'corridor') && m.building(x, y) >= 0) groundOut.push(`${x},${y},0 ${p.brick.name}`);
   }
-  if (!u || !byWalkUnder) return { both, onlyGraph, onlyWalk, groundOut, ms: performance.now() - t0 };
+  // The open bays of the ground with a person's body (T697): from outside, on foot, on the ground storey.
+  const person = walkIn(g, palette, BRICK_VPT, base, [], 1, { jumps: false, radius: PERSON_R, ground });
+  const byPerson = new Uint8Array(X * Y);
+  const BODY = Math.ceil(2 * PERSON_R * BRICK_VPT);
+  const feet = new Uint16Array(X * Y);
+  for (const c of person.celle) {
+    if (c.z < base - 3 || c.z >= base + storey - BODY_H) continue;
+    const bx = Math.floor(c.x / BAY), by = Math.floor(c.y / BAY);
+    if (bx >= 0 && by >= 0 && bx < X && by < Y) feet[bx + by * X]++;
+  }
+  // Reached: a patch a body stands on (its own square); less is the rim of a neighbour's floor.
+  for (let i = 0; i < X * Y; i++) byPerson[i] = feet[i] >= BODY * BODY ? 1 : 0;
+  const openOut: string[] = [];
+  for (let i = 0; i < X * Y; i++) {
+    const p = f.set.patterns[f.at[i]];
+    if (openGround(p, i, X, Y) && !byPerson[i]) openOut.push(`${i % X},${Math.floor(i / X)},0 ${p.brick.name}`);
+  }
+  if (!u || !byWalkUnder) return { both, onlyGraph, onlyWalk, groundOut, openOut, ms: performance.now() - t0 };
   // Every bay of the underground a body stands in, reached from the street (the cellar rule first: without it nobody goes down).
   const missing: string[] = [];
   let down = 0;
@@ -1272,7 +1339,7 @@ export function proveComplex(f: Fabric, m: ComplexMassing, reached: Uint8Array, 
     if (byWalkUnder[i]) down++;
     else missing.push(`${i % X},${Math.floor(i / X) % Y},${Math.floor(i / (X * Y)) - u.Z} ${p.brick.name}`);
   }
-  return { both, onlyGraph, onlyWalk, groundOut, under: { both: down, missing, cellar: !!ground?.hole }, ms: performance.now() - t0 };
+  return { both, onlyGraph, onlyWalk, groundOut, openOut, under: { both: down, missing, cellar: !!ground.hole }, ms: performance.now() - t0 };
 }
 
 /**
@@ -1332,6 +1399,9 @@ export function* buildComplexSteps(mod: ComplexModule, files: Record<string, str
   const ask: UnderAsk | undefined = asked ? askWithin(asked, nets) : !nets.sewer ? { sewer: [] } : undefined;
   let best: ComplexResult | undefined;
   let bestScore = Infinity;
+  // The open bays a person does not reach (T697): they choose between two dressings or two seeds of the same score, never a seed more.
+  const openOf = (d: { result: ComplexResult }) => d.result.info.proof.openOut?.length ?? 0;
+  const better = (a: { result: ComplexResult; score: number }, b: { result: ComplexResult; score: number }) => a.score < b.score || (a.score === b.score && openOf(a) < openOf(b));
   const why: string[] = [];
   const retries = o.retries ?? COMPLEX_RETRIES;
   let late = false;
@@ -1384,7 +1454,8 @@ export function* buildComplexSteps(mod: ComplexModule, files: Record<string, str
     const fabric: Fabric = { set, X: massing.X, Y: massing.Y, Z: massing.Z, at: w.at };
     const sources = fabricSources(fabric, massing);
     const wanted = wantedBay(massing);
-    stitch(fabric, masks, sources, (p, i) => wanted(p, i, massing.X, massing.Y));
+    // The open bays of the ground too (T697): a yard with no way in gets one, as a room does.
+    stitch(fabric, masks, sources, (p, i) => wanted(p, i, massing.X, massing.Y) || openGround(p, i, massing.X, massing.Y));
     const reached = reachedBays(fabric, sources);
     ms.stitch = performance.now() - ta;
     // The underground of the seed (T612): its massing from the program on the grid the kernel prepares under the complex, its masks, its wave,
@@ -1420,6 +1491,8 @@ export function* buildComplexSteps(mod: ComplexModule, files: Record<string, str
       const worn = wearVariants(set, fabric.at, s, quarter?.variants, may);
       const fab: Fabric = { ...fabric, set: worn.set, at: worn.at };
       const voxels = assemble(fab.set, massing, buildings, fab.at);
+      // The colours of the underground before what dresses the complex (T697): the props, the facades and the roofs take what is left.
+      if (under) reserveUnderColours(under.fabric, under.um, voxels.colours);
       // The props of the bays from their tags (T595, T645): the set's voxels of a prop never drawn, in their place a model of the library by
       // place and by the building's height, or nothing; before the passes, as they stood. A complex woven bare keeps the set's.
       let props: PropsRun | undefined;
@@ -1513,18 +1586,23 @@ export function* buildComplexSteps(mod: ComplexModule, files: Record<string, str
       done = yield* dressed();
       // A model of the library that closes a way the set's prop left open (T595, rule 10): the bays beside what the walk lost leave their
       // places empty (T645); if it is still lost, every bay does. Never a complex worse than without them.
-      if (done.score > 0 && done.result.info.props?.dressed) {
-        const lost = [...done.result.info.proof.onlyGraph, ...done.result.info.proof.groundOut].map((t) => t.split(' ')[0].split(',').map(Number));
+      // An open bay of the ground a person does not reach (T697) does the same where a model stands in it or beside it; what the set itself
+      // closes (an outdoor stair low over a street, the arches of a portico narrower than a person) is said in the proof, never a seed more:
+      // a block's seed takes seconds, and the next ones close the same (every seed of `orichalcum`'s blocks).
+      const openAt = (r: ComplexResult) => (r.info.proof.openOut ?? []).map((t) => t.split(' ')[0].split(',').map(Number));
+      const modelBy = (r: ComplexResult) => openAt(r).some(([lx, ly]) => r.info.record.bays.some((b) => b.at[2] === 0 && Math.abs(b.at[0] - lx) <= 1 && Math.abs(b.at[1] - ly) <= 1 && b.props?.some((p) => p.model)));
+      if (done.result.info.props?.dressed && (done.score > 0 || modelBy(done.result))) {
+        const lost = [...done.result.info.proof.onlyGraph, ...done.result.info.proof.groundOut].map((t) => t.split(' ')[0].split(',').map(Number)).concat(openAt(done.result));
         const X = massing.X, Y = massing.Y;
         const far = (bay: number) => {
           const x = bay % X, y = Math.floor(bay / X) % Y;
           return !lost.some(([lx, ly]) => Math.abs(lx - x) <= 1 && Math.abs(ly - y) <= 1);
         };
-        for (const only of [far, () => false]) {
+        for (const only of done.score > 0 ? [far, () => false] : [far]) {
           pause(yield);
           const again = yield* dressed(only);
-          if (again.score < done.score) done = again;
-          if (done.score === 0) break;
+          if (better(again, done)) done = again;
+          if (done.score === 0 && !openOf(done)) break;
         }
       }
     } catch (e) {
@@ -1537,8 +1615,8 @@ export function* buildComplexSteps(mod: ComplexModule, files: Record<string, str
       if (late) result.info.late = true;
       return result;
     }
-    why.push(`seme ${s}: ${[...proof.onlyGraph.map((b) => `solo il grafo ${b}`), ...proof.groundOut.map((b) => `stanza a terra fuori ${b}`)].slice(0, 4).join('; ') || 'un passo non è finito'}`);
-    if (score < bestScore) (best = result), (bestScore = score);
+    why.push(`seme ${s}: ${[...proof.onlyGraph.map((b) => `solo il grafo ${b}`), ...proof.groundOut.map((b) => `stanza a terra fuori ${b}`), ...(proof.openOut ?? []).map((b) => `vano aperto chiuso ${b}`)].slice(0, 4).join('; ') || 'un passo non è finito'}`);
+    if (!best || better(done, { result: best, score: bestScore })) (best = result), (bestScore = score);
   }
   if (!best) throw new Error(`nessun seme regge il complesso ${mod.setting}/${m.name} (${tried} da ${seed}${late ? ', fuori tempo' : ''}): ${why.slice(0, 3).join(' | ')}`);
   best.info.problems = why.slice(0, 8);

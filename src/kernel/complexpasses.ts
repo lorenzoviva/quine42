@@ -598,15 +598,15 @@ export function dressFacades(v: ComplexVoxels, m: ComplexMassing, buildings: rea
   // Back into the complex, in every building's palette.
   for (const { fc, x: sx, y: sy } of place) {
     const a = fc.b.typology, p = a.palette;
-    const c = (key: string, name: string, color: string) => v.colours.code(`${a.id}:facade:${key}`, name, color);
+    const c = (key: string, name: string, color: string) => v.colours.near(`${a.id}:facade:${key}`, name, color);
     // The glass every complex shares, or the typology's own (T616: the warm light of the steampunk's windows), named the same.
-    const glass = p.glass ? c('L', 'vetro', p.glass) : v.colours.code('shared:glass', 'vetro', '4f7fa8');
-    const iron = v.colours.code('shared:railing', 'ringhiera', '2a2a2a');
+    const glass = p.glass ? c('L', 'vetro', p.glass) : v.colours.near('shared:glass', 'vetro', '4f7fa8');
+    const iron = v.colours.near('shared:railing', 'ringhiera', '2a2a2a');
     const table: Record<string, number> = {
       // The steampunk's ornaments (T616), only where the typology has them: the dial, the brass of the typology, the copper of every pipe.
-      ...(a.clock ? { O: v.colours.code('shared:dial', 'quadrante di vetro', 'ece4c8') } : {}),
+      ...(a.clock ? { O: v.colours.near('shared:dial', 'quadrante di vetro', 'ece4c8') } : {}),
       ...(a.clock || a.gears || a.pipes ? { Q: c('Q', 'ingranaggio', p.accent) } : {}),
-      ...(a.pipes ? { Y: v.colours.code('shared:copper', 'tubo', 'c27838') } : {}),
+      ...(a.pipes ? { Y: v.colours.near('shared:copper', 'tubo', 'c27838') } : {}),
       W: c('W', 'muro', p.wall), R: c('W', 'muro', p.wall), M: c('W', 'muro', p.wall), E: c('W', 'muro', p.wall), F: c('W', 'muro', p.wall),
       w: c('w', 'muro', shade(p.wall, a.texture === 'brick' ? 0.82 : 0.9)),
       N: c('f', 'telaio', p.frame), f: c('f', 'telaio', p.frame), g: c('g', 'telaio di legno', p.accent),
@@ -973,7 +973,7 @@ export function roofComplex(v: ComplexVoxels, m: ComplexMassing, plans: readonly
     if (!r.finished) failed++;
     else if (lantern && crownLantern(grid, C + ex + 0.5, C + ey + 0.5, Math.min(ex, ey))) lanterns++;
     // Back into the complex, in the building's palette.
-    const code = (key: string, name: string, color: string) => v.colours.code(`${a.id}:roof:${key}`, name, color);
+    const code = (key: string, name: string, color: string) => v.colours.near(`${a.id}:roof:${key}`, name, color);
     const write: Record<string, number> = {
       u: code('a', dome ? 'cupola' : 'tegole', a.palette.roof),
       a: code('a', dome ? 'cupola' : 'tegole', a.palette.roof),
@@ -982,9 +982,9 @@ export function roofComplex(v: ComplexVoxels, m: ComplexMassing, plans: readonly
       d: code('w', 'timpano', a.palette.wall),
       c: code('c', 'comignolo', a.palette.wall2),
       k: code('k', dome ? 'lanterna' : 'comignolo', a.palette.trim),
-      g: a.palette.glass ? code('g', 'vetro', a.palette.glass) : v.colours.code('shared:glass', 'vetro', '4f7fa8'),
+      g: a.palette.glass ? code('g', 'vetro', a.palette.glass) : v.colours.near('shared:glass', 'vetro', '4f7fa8'),
       // The iron stacks and their rings of the typology's brass (T616), only where it has them.
-      ...(a.stacks ? { s: v.colours.code('shared:stack', 'ciminiera', '35302c'), r: code('r', 'cerchio della ciminiera', a.palette.accent) } : {}),
+      ...(a.stacks ? { s: v.colours.near('shared:stack', 'ciminiera', '35302c'), r: code('r', 'cerchio della ciminiera', a.palette.accent) } : {}),
     };
     for (let z = 0; z < Z; z++)
       for (let y = 0; y < D; y++)

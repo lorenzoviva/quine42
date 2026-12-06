@@ -61,3 +61,23 @@ ponti in celeste, i terrapieni in arancio, le trincee in marrone, i viadotti in 
 
 La prova del modello: nei mondi collinari si costruisce l'87-97 % delle tratte di strada e il 95-100 % di quelle di ferrovia, senza viadotti né
 gallerie; nel Far West (rilievo vero) il 57-86 % e il 50-75 %, con gallerie sul 3-16 % della ferrovia.
+
+## Dopo la correzione V1 (T697, ADR-0363)
+
+In [`misure/t697/`](misure/t697/): `prima-<universo>.txt` col kernel di prima (0.13.44: le parti A-E) e `dopo-<universo>.txt` col kernel
+0.13.45 (solo le forme, `--senza-mondo`, la parte D) sulle stesse copie della run 4, a macchina libera. La parte D dice ora «al centro del
+vano» un modello che non lascia una casella libera da nessun lato (prima: col mezzo a meno di un quarto del vano dal centro, che conta anche
+un modello spinto contro un lato), conta i vani aperti chiusi del collaudo (`ComplexProof.openOut`) e dove il sottosuolo regge.
+
+| | prima | dopo |
+|---|---|---|
+| modelli in un vano di strada o di vicolo · senza una casella libera accanto | 44 · 35 | 43 · **0** |
+| complessi col sottosuolo che la massa scava · che lo tengono | 12 · 10 | 12 · **12** |
+| il blocco di `neapolis`: sottosuolo | perso («più di 255 colori») | fogne, stazione e linea della metropolitana |
+| il lotto di `neapolis` in (4, −1) | perso (`u` indecisa) | cantina; la cucitura detta fra le rinunce (`sewer-seam`) |
+| vani aperti a terra che una persona del mondo non raggiunge (il collaudo) | — | 16 (`neapolis` 12, `orichalcum` 4, `aurora` 0) |
+| tempi della forma: blocchi · lotti | 12-29 s · 2-4 s | 10-28 s · 2-6 s (il secondo cammino), nessuna forma in ritardo |
+
+I 16 vani chiusi sono dei tasselli e ci sono in ogni seme: in `orichalcum` una scala esterna bassa sopra una strada del bordo (12 voxel
+liberi sopra il selciato), in `neapolis` gli archi dei portici più stretti di una persona (0,70 caselle) e tre cortili senza ingresso che la
+ricucitura non apre. Farli ripartire dal seme seguente portava i blocchi a 36-40 s, oltre `COMPLEX_TIME`.

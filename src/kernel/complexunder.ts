@@ -470,14 +470,24 @@ export function readUnder(xml: string, prep: PreparedUnder, m: ComplexMassing, s
   const L = new Array<string>(X * Y * Z);
   const idx = (x: number, y: number, z: number) => x + y * X + z * X * Y;
   const inside = (x: number, y: number) => x >= 0 && y >= 0 && x < X && y < Y;
+  // A seam the next block feeds that the program left undecided (T697: it did not grow from it) is the earth: what is dug around it holds,
+  // and the seam left so is said among what the networks renounce; before, the whole underground fell. Only those: a seam fed exists only in
+  // the world, never on the seeds of the proof (`proveUnder`), and every other letter left is the program's error, which goes back to it.
+  const undecided = new Set<string>();
+  const fedSeams = new Set<string>([UNDER_INPUT.sewerFed, UNDER_INPUT.metroFed]);
   for (let z = 0; z < Z; z++)
     for (let y = 0; y < Y; y++)
       for (let x = 0; x < X; x++) {
         const raw = grid.alphabet[grid.cells[idx(x, y, z)]];
-        const ch = raw === '.' ? UNDER_INPUT.earth : raw;
-        if (!(ch in UNDER_ROLES)) throw new Error(`la massa del sottosuolo lascia "${ch}" in ${x},${y},${z - Z}`);
+        let ch = raw === '.' ? UNDER_INPUT.earth : raw;
+        if (!(ch in UNDER_ROLES)) {
+          if (!fedSeams.has(ch)) throw new Error(`la massa del sottosuolo lascia "${ch}" in ${x},${y},${z - Z}`);
+          undecided.add(ch);
+          ch = UNDER_INPUT.earth;
+        }
         L[idx(x, y, z)] = ch;
       }
+  const leftSeams = [...(undecided.has(UNDER_INPUT.sewerFed) ? ['sewer-seam'] : []), ...(undecided.has(UNDER_INPUT.metroFed) ? ['metro-seam'] : [])];
   const letter = (x: number, y: number, z: number) => (inside(x, y) && z >= 0 && z < Z ? L[idx(x, y, z)] : 'E');
   const owner = (x: number, y: number) => m.building(x, y);
   // The stairs: a landing and its flights beside it on one layer; the metro's segment (k K) over its foot (p X).
@@ -538,7 +548,7 @@ export function readUnder(xml: string, prep: PreparedUnder, m: ComplexMassing, s
   for (const l of L) counts[l] = (counts[l] ?? 0) + 1;
   const dug = L.length - (counts.E ?? 0);
   const nets = { cellars: stairs.filter((s) => s.kind === 'cellar').length, sewer: (counts.W ?? 0) + (counts.M ?? 0) > 0, metro: (counts.G ?? 0) + (counts.I ?? 0) > 0 };
-  const dropped = [...(prep.sewers && !nets.sewer ? ['sewer'] : []), ...(prep.metro && !nets.metro ? ['metro'] : [])];
+  const dropped = [...(prep.sewers && !nets.sewer ? ['sewer'] : []), ...(prep.metro && !nets.metro ? ['metro'] : []), ...leftSeams];
   return { X, Y, Z, letter, owner, stairs, manholes, exits, counts, dug, nets, dropped, cores: prep.cores.length };
 }
 
@@ -839,13 +849,37 @@ export function undoJoints(g: JointGrid, undo: JointUndo): void {
  * underground written only in the columns of bays where something is dug, the earth of those columns too (under a cellar, over the metro); the
  * others are the place's own earth, its strata, as the terrain draws them (`Form.hole` is the dug columns). Its codes the complex's.
  */
+/**
+ * The codes of the underground's set its dug columns hold (T697), in the order `stackUnder` meets them: the letters the complex takes for
+ * it, and no other.
+ */
+export function underCodes(under: Fabric, um: UnderMassing): number[] {
+  const seen = new Uint8Array(under.set.alphabet.length);
+  const out: number[] = [];
+  for (let by = 0; by < um.Y; by++)
+    for (let bx = 0; bx < um.X; bx++) {
+      let dug = false;
+      for (let z = 0; z < um.Z; z++) dug ||= um.letter(bx, by, z) !== 'E';
+      if (!dug) continue;
+      for (let bz = 0; bz < um.Z; bz++)
+        for (const c of under.set.patterns[under.at[bx + by * um.X + bz * um.X * um.Y]].voxels.cells)
+          if (c && !seen[c]) {
+            seen[c] = 1;
+            out.push(c);
+          }
+    }
+  return out;
+}
+
 export function stackUnder<T extends { X: number; Y: number; Z: number; cells: Uint8Array }>(surface: T, under: Fabric, um: UnderMassing, code: ColourCode): T {
   const X = surface.X, Y = surface.Y, XY = X * Y;
   if (X !== um.X * BAY || Y !== um.Y * BAY) throw new Error(`il complesso è ${X}×${Y}, il sottosuolo ${um.X * BAY}×${um.Y * BAY}`);
   const Z = UNDER_BASE + surface.Z;
   const cells = new Uint8Array(XY * Z);
   const letters = under.set.spec.letters;
-  const table = under.set.alphabet.map((ch, i) => (i === 0 ? 0 : code(`under:${ch}`, letters[ch]?.name ?? ch, letters[ch]?.color ?? '888888')));
+  // Only the letters the dug columns hold take a colour (T697): `underCodes`, the ones the complex reserved before its passes.
+  const table = new Array<number>(under.set.alphabet.length).fill(0);
+  for (const i of underCodes(under, um)) table[i] = code(`under:${under.set.alphabet[i]}`, letters[under.set.alphabet[i]]?.name ?? under.set.alphabet[i], letters[under.set.alphabet[i]]?.color ?? '888888');
   for (let by = 0; by < um.Y; by++)
     for (let bx = 0; bx < um.X; bx++) {
       let dug = false;
