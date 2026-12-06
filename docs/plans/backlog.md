@@ -8521,7 +8521,7 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Quando è fatto: verifica nel browser con screenshot; commit su `task/T685` e, se serve correggere il dato, nella copia e nell'universo con un tag prima; versione del kernel se cambia il caso; Sicurezza: scrivi l'esito.
 - Dipende da: —
 
-### T686 · I nomi delle cose nella lingua del mondo, non terrestri (astra) — `da fare`
+### T686 · I nomi delle cose nella lingua del mondo, non terrestri (astra) — `fatto` (`220fb120`)
 - Pipeline: neon · sforzo high · stima 2.5% · approvato · priorità 26
 - Step: —
 - Contesto: nella prova della run 4, in `astra`, **gli oggetti hanno nomi molto «terrestri»** («cesta di limoni», «pesce»); l'autore li vorrebbe originali, del mondo («cesta di bacche lunn», «sworkak (pesce di Brina)»), con un po' di immaginazione. Il lessico del mondo esiste (`docs/architettura/lessico.md`: le parole e le usanze, mai spiegate come un glossario), i nomi degli oggetti li scrive il Narratore nei pacchetti di oggetti, ricette e bottino, e la riserva dei nomi del Cartografo (ADR-0346); in un mondo come neapolis i limoni restano limoni.
@@ -8530,6 +8530,7 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Browser: no (offline; nell'esito un elenco di nomi prima e dopo da un pacchetto di prova).
 - Quando è fatto: commit su `task/T686`; versione del kernel se cambia il caso; Sicurezza: scrivi l'esito.
 - Dipende da: —
+- Esito: introdotto il lessico del mondo non terrestre (`world/lexicon.json`, `worldOrigin`, `earthNameIssues`, decisione chiusa `items.earthNames`, `itemPack`/`defineItems`/`drawNames`, modelli locali coerenti) e il comando `--rigenera oggetti` (`library.renameItems`, non eseguito su astra/sidera: ~$0,09-$0,27 su Sonnet 5.5 o ~$0,18-$0,54 su Opus 5.5 per 48-72 oggetti, $0 su coda; sui mondi terrestri 0 chiamate); kernel 0.13.42, ADR-0360, 423/423 file di test (5255 passati) e typecheck verdi; sicurezza: nessuna superficie nuova. Prima/dopo prova: Cesta di limoni → Cesta di bacche lunn, Pesce → Sworkak (pesce di Brina), Fiasco di vino → Fiasca di infuso vesh, Castagne secche → Galletta di grano voss, Ricotta → Vasetto di miele di tora, Fune di canapa → Cima di fibra krel; Bombola d'ossigeno/Tuta pressurizzata e items.citati invariati.
 
 ### T687 · L'acqua di thalassa a gradini: blocchi d'acqua con sezioni ad altezze diverse — `fatto` (`0a1ba772`)
 - Pipeline: claude · sforzo extra · stima 3.5% · approvato · browser · priorità 11

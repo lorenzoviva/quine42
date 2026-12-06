@@ -13,6 +13,9 @@ import { internalName, internalValues } from '../internalNames';
 import { DECLARED_USES, type DeclaredUse } from '../itemuse';
 import { EFFECT_SCHEMA } from './effects';
 import { ACTIVITIES, DAY_PHASES, defaultRoutine, inferActivity, OCCASION_NOTE, OCCASIONS, readOpinions, readRepertoire, readTraits, RELATION_KINDS, RELATION_WORDS, RESERVE_WRITE, TRAITS, WHERES, type Activity, type DayPhase, type Gender, type Opinion, type Relation, type RepertoireLine, type RoutineStep, type Species, type Traits, type Where } from '../npc/model';
+import { lexiconWords } from '../fourthwall';
+import { languageOf } from '../language';
+import { readWorldLexicon, WORLD_WORD_KINDS, worldLexiconErrors, worldLexiconRule, worldOrigin, worldProperNames, type WorldWord } from '../worldlexicon';
 
 /** The places of the things (T310b, `posti`): where a thing is worn or held, as the Narrator's schema lists them. */
 const SLOTS = internalValues('posti');
@@ -184,10 +187,43 @@ export function declaredRecipes(items: readonly RawItem[]): unknown[] {
   return out;
 }
 
+/** Schema for new words the Narrator coins for a non-Earth world's lexicon (`world/lexicon.json`, ADR-0360). */
+const WORLD_LEXICON_SCHEMA: Schema = {
+  type: 'ARRAY',
+  description: 'only when this world is not Earth: new words coined here for food, plants, animals or biological materials (the word, its kind, and once briefly what it is; never explained as a glossary inside item descriptions)',
+  items: {
+    type: 'OBJECT',
+    properties: {
+      word: { type: 'STRING', description: 'the coined word or short phrase in the language of the world (e.g. «bacche lunn», «sworkak»)' },
+      kind: { type: 'STRING', enum: [...WORLD_WORD_KINDS] },
+      note: { type: 'STRING', description: 'briefly, once, what it is (for the lexicon only)' },
+    },
+    required: ['word', 'kind', 'note'],
+  },
+};
+
+/** Validates proposed lexicon entries against the universe's seed and existing lexicon. */
+function keptWorldWords(c: Council, raw: unknown): WorldWord[] {
+  if (!Array.isArray(raw) || !raw.length) return [];
+  const files = c.files;
+  const existing = readWorldLexicon(files);
+  const seedWords = lexiconWords(files['world/lexicon.md'] ?? '');
+  const { kept, errors } = worldLexiconErrors(raw, existing, seedWords, languageOf(files));
+  if (errors.length) c.say('kernel', 'scarta', `lessico: ${errors.slice(0, 4).join('; ')}`, 'narrator');
+  return kept;
+}
+
 /** A pack of new items with recipes and loot tables, cross-checked by the Physicist and the Arbiter. */
-export async function itemPack(c: Council, opts: { count: number; existing: string[]; hints: string[]; tags: string[]; places?: string[]; breath?: boolean }): Promise<{ items: RawItem[]; recipes: unknown[]; loot: unknown }> {
+export async function itemPack(
+  c: Council,
+  opts: { count: number; existing: string[]; hints: string[]; tags: string[]; places?: string[]; breath?: boolean; chi?: string },
+): Promise<{ items: RawItem[]; recipes: unknown[]; loot: unknown; lexicon: WorldWord[] }> {
+  const files = c.files;
+  const nonEarth = worldOrigin(files).nonEarth;
+  const existingLex = nonEarth ? readWorldLexicon(files) : [];
+  const properNames = nonEarth ? worldProperNames(files) : [];
   const askItems = (feedback = '') =>
-    c.ask<{ items?: RawItem[]; oggetti?: RawItem[] }>(
+    c.ask<{ items?: RawItem[]; oggetti?: RawItem[]; lexicon?: unknown[] }>(
       'narrator',
       'content.items',
       [
@@ -196,6 +232,7 @@ export async function itemPack(c: Council, opts: { count: number; existing: stri
         opts.breath
           ? 'In this world bodies count their breath (out of air oxygen runs out): include oxygen canisters/tanks (use "consume" with effects.oxygen up to 100) and wearable breathing gear (pressurized suits, helmets or masks with slot and bonus.breath 2-10, use "wear").'
           : 'When the world has diving, mines or airless spots, breathing masks/suits may carry bonus.breath (2-10) and air canisters effects.oxygen (up to 100).',
+        nonEarth ? worldLexiconRule(existingLex, properNames) : '',
         opts.hints.length ? `Include, if consistent with the world: ${opts.hints.join(', ')}.` : '',
         opts.existing.length ? `They exist already (do not repeat them): ${opts.existing.slice(-80).join(', ')}.` : '',
         `"effects" (from -50 to 60; oxygen up to 100) only for what is consumed: hunger/thirst/energy/health/oxygen restored. "stack": how many stack (1 for tools and weapons). "weight" in units (the wanderer carries 20). "tags": words useful to find and combine them, like the common ones (in Italian e.g. cucina, legno, metallo, erbe, bottega, contadino). Common tags to use: ${opts.tags.join(', ')}.`,
@@ -206,10 +243,12 @@ export async function itemPack(c: Council, opts: { count: number; existing: stri
       ]
         .filter(Boolean)
         .join('\n'),
-      { type: 'OBJECT', properties: { items: { type: 'ARRAY', items: ITEM_SCHEMA } }, required: ['items'] },
-      { data: { ...opts, feedback }, temperature: 0.95 },
-    ).then(itemsOf);
-  let items = await askItems();
+      { type: 'OBJECT', properties: { items: { type: 'ARRAY', items: ITEM_SCHEMA }, ...(nonEarth ? { lexicon: WORLD_LEXICON_SCHEMA } : {}) }, required: ['items'] },
+      { data: { ...opts, nonEarth, lexiconWords: existingLex.map((w) => w.word), feedback }, temperature: 0.95, ...(opts.chi ? { chi: opts.chi } : {}) },
+    );
+  const first = await askItems();
+  let items = itemsOf(first);
+  let newWords = nonEarth ? keptWorldWords(c, first.lexicon) : [];
   c.say('narrator', 'propone', `${items.length} oggetti: ${items.slice(0, 8).map((o) => o.name).join(', ')}${items.length > 8 ? '…' : ''}`);
 
   // The Physicist checks weights, stacks and effects against what the things are.
@@ -227,7 +266,7 @@ export async function itemPack(c: Council, opts: { count: number; existing: stri
       },
       required: ['fixes'],
     },
-    { data: { items }, temperature: 0.2 },
+    { data: { items }, temperature: 0.2, ...(opts.chi ? { chi: opts.chi } : {}) },
   );
   for (const fix of phys.fixes ?? []) {
     const it = items.find((o) => o.name === fix.name);
@@ -241,14 +280,22 @@ export async function itemPack(c: Council, opts: { count: number; existing: stri
   const review = await c.ask<{ approved: boolean; problems: Array<{ agent: AgentId; problem: string }> }>(
     'arbiter',
     'content.review',
-    `Are these things consistent with the world (age, tone, technology)? Point out only the ones out of place.\n${items.map((o) => `${o.name} (${o.category}): ${o.description}`).join('\n')}`,
+    `Are these things consistent with the world (age, tone, technology${nonEarth ? ', non-Earth lexicon: flag any ordinary terrestrial fruit, fish, plant, animal or organic material name' : ''})? Point out only the ones out of place.\n${items.map((o) => `${o.name} (${o.category}): ${o.description}`).join('\n')}`,
     { type: 'OBJECT', properties: { approved: { type: 'BOOLEAN' }, problems: { type: 'ARRAY', items: { type: 'OBJECT', properties: { agent: { type: 'STRING', enum: ['narrator'] }, problem: { type: 'STRING' } }, required: ['agent', 'problem'] } } }, required: ['approved', 'problems'] },
-    { data: { items }, temperature: 0.2 },
+    { data: { items, nonEarth }, temperature: 0.2, ...(opts.chi ? { chi: opts.chi } : {}) },
   );
-  if (!review.approved && review.problems?.length) {
-    const issues = review.problems.map((p) => p.problem).join('; ');
-    c.say('arbiter', 'obietta', issues, 'narrator');
-    items = await askItems(issues);
+  // In non-Earth worlds, also check terrestrial names via validator floor + closed decision `items.earthNames` (ADR-0360).
+  const earthIssues = nonEarth ? await c.earthItemNames(items, newWords, opts.chi) : [];
+  const allIssues = [
+    ...(!review.approved && review.problems?.length ? review.problems.map((p) => p.problem) : []),
+    ...earthIssues.map((e) => e.reason),
+  ];
+  if (allIssues.length) {
+    const issues = allIssues.join('; ');
+    c.say(earthIssues.length && review.approved ? 'kernel' : 'arbiter', 'obietta', issues, 'narrator');
+    const retry = await askItems(issues);
+    items = itemsOf(retry);
+    if (nonEarth) newWords = keptWorldWords(c, [...newWords, ...(Array.isArray(retry.lexicon) ? retry.lexicon : [])]);
     c.say('narrator', 'corregge', `${items.length} oggetti riscritti`);
   } else c.say('arbiter', 'approva', 'Gli oggetti appartengono al mondo.');
 
@@ -294,34 +341,44 @@ export async function itemPack(c: Council, opts: { count: number; existing: stri
       },
       required: ['recipes', 'loot'],
     },
-    { data: { names }, temperature: 0.6 },
+    { data: { names }, temperature: 0.6, ...(opts.chi ? { chi: opts.chi } : {}) },
   );
   c.say('narrator', 'propone', `${(rec.recipes ?? []).length} ricette e ${Array.isArray(rec.loot) ? rec.loot.length : 0} tabelle di bottino`);
-  return { items, recipes: rec.recipes ?? [], loot: rec.loot ?? [] };
+  return { items, recipes: rec.recipes ?? [], loot: rec.loot ?? [], lexicon: newWords };
 }
 
 /**
  * Things someone talked about that do not exist yet: the Narrator defines them, coherently, each with its use (T489): `places` the places
  * one wears things on in this world, `known` things of the world a recipe may name, `feedback` the reasons of a definition sent back.
  */
-export async function defineItems(c: Council, names: string[], context: string, opts: { places?: string[]; known?: string[]; feedback?: string } = {}): Promise<RawItem[]> {
-  if (!names.length) return [];
-  const r = await c.ask<{ items?: RawItem[]; oggetti?: RawItem[] }>(
+export async function defineItems(
+  c: Council,
+  names: string[],
+  context: string,
+  opts: { places?: string[]; known?: string[]; feedback?: string } = {},
+): Promise<{ items: RawItem[]; lexicon: WorldWord[] }> {
+  if (!names.length) return { items: [], lexicon: [] };
+  const files = c.files;
+  const nonEarth = worldOrigin(files).nonEarth;
+  const existingLex = nonEarth ? readWorldLexicon(files) : [];
+  const r = await c.ask<{ items?: RawItem[]; oggetti?: RawItem[]; lexicon?: unknown[] }>(
     'narrator',
     'content.define',
     [
       `In the world people talked about: ${names.join(', ')} (${context}). Define each one as a thing of the world, consistent with the bible. If something cannot exist in this world, leave it out.`,
+      nonEarth ? 'This world is not Earth: when a new thing introduces a word of this world for food, a plant, an animal or an organic material, add it to "lexicon" ({ word, kind, note }), never explaining it like a glossary in descriptions.' : '',
       useRule(opts.places ?? [], opts.known ?? []),
       opts.feedback ? `The kernel sent these back, give them a use the world knows: ${opts.feedback}` : '',
     ]
       .filter(Boolean)
       .join('\n'),
-    { type: 'OBJECT', properties: { items: { type: 'ARRAY', items: ITEM_SCHEMA } }, required: ['items'] },
-    { data: { names, context, ...(opts.feedback ? { feedback: opts.feedback } : {}) }, temperature: 0.6 },
+    { type: 'OBJECT', properties: { items: { type: 'ARRAY', items: ITEM_SCHEMA }, ...(nonEarth ? { lexicon: WORLD_LEXICON_SCHEMA } : {}) }, required: ['items'] },
+    { data: { names, context, nonEarth, lexiconWords: existingLex.map((w) => w.word), ...(opts.feedback ? { feedback: opts.feedback } : {}) }, temperature: 0.6 },
   );
   const items = itemsOf(r);
+  const lexicon = nonEarth ? keptWorldWords(c, r.lexicon) : [];
   if (items.length) c.say('narrator', 'propone', `nuovi oggetti nel mondo: ${items.map((o) => o.name).join(', ')}`);
-  return items;
+  return { items, lexicon };
 }
 
 /**
@@ -666,4 +723,78 @@ export async function writeRepertoires(
     { data: { people: input.people.map((p) => p.name) }, temperature: 0.9, ...(opts.chi ? { chi: opts.chi } : {}) },
   );
   return (Array.isArray(raw.people) ? raw.people : []).flatMap((p) => (p && typeof p === 'object' && typeof (p as Record<string, unknown>).name === 'string' ? [{ name: String((p as Record<string, unknown>).name), repertoire: (p as Record<string, unknown>).lines }] : []));
+}
+
+/** Task of the regeneration that renames terrestrial library items of a non-Earth universe into its lexicon (ADR-0360). */
+export const LIBRARY_RENAME_ITEMS_TASK = 'library.renameItems';
+
+export interface RenamedItemDraft {
+  id: string;
+  name: string;
+  description: string;
+  look: string;
+}
+
+/**
+ * Renames a batch of terrestrial items in a non-Earth universe's library (`--rigenera oggetti`, ADR-0360): keeps every item's id and
+ * mechanical role, replaces its terrestrial name, description and look with words of the world's lexicon, and coins new lexicon entries
+ * when needed.
+ */
+export async function renameItems(
+  c: Council,
+  input: {
+    items: Array<{ id: string; name: string; category: string; description: string; look?: string; reason: string }>;
+    taken: string[];
+    feedback?: string;
+  },
+  opts: { chi?: string } = {},
+): Promise<{ items: RenamedItemDraft[]; lexicon: WorldWord[] }> {
+  if (!input.items.length) return { items: [], lexicon: [] };
+  const files = c.files;
+  const existingLex = readWorldLexicon(files);
+  const properNames = worldProperNames(files);
+  const schema: Schema = {
+    type: 'OBJECT',
+    properties: {
+      items: {
+        type: 'ARRAY',
+        items: {
+          type: 'OBJECT',
+          properties: {
+            id: { type: 'STRING', enum: input.items.map((i) => i.id) },
+            name: { type: 'STRING', description: 'new name in the language of this world (at most 40 chars)' },
+            description: { type: 'STRING', description: 'short description in the language of this world (at most 240 chars, never a glossary)' },
+            look: { type: 'STRING', description: 'short visual appearance for its model (at most 200 chars)' },
+          },
+          required: ['id', 'name', 'description', 'look'],
+        },
+      },
+      lexicon: WORLD_LEXICON_SCHEMA,
+    },
+    required: ['items'],
+  };
+  const raw = await c.ask<{ items?: unknown; lexicon?: unknown }>(
+    'narrator',
+    LIBRARY_RENAME_ITEMS_TASK,
+    [
+      'These items already exist in this non-Earth universe, but their names sound terrestrial. Rewrite ONLY the name, description and look of each item into the language and lexicon of this world, keeping its exact "id" and what it is for (food stays food, drink stays drink, medicine stays medicine, fiber/material stays material).',
+      worldLexiconRule(existingLex, properNames),
+      input.items.map((it) => `- ${it.id} · «${it.name}» [${it.category}]: ${it.description}${it.look ? ` (aspetto: ${it.look})` : ''} — motivo: ${it.reason}`).join('\n'),
+      input.taken.length ? `Existing item names not to duplicate: ${input.taken.slice(0, 120).join(', ')}.` : '',
+      input.feedback ? `SOME NAMES WERE SENT BACK, rewrite them: ${input.feedback}` : '',
+    ]
+      .filter(Boolean)
+      .join('\n\n'),
+    schema,
+    { data: { items: input.items, lexiconWords: existingLex.map((w) => w.word), taken: input.taken, ...(input.feedback ? { feedback: input.feedback } : {}) }, temperature: 0.9, ...(opts.chi ? { chi: opts.chi } : {}) },
+  );
+  const list = Array.isArray(raw.items) ? raw.items : [];
+  const items: RenamedItemDraft[] = [];
+  for (const x of list) {
+    if (!x || typeof x !== 'object') continue;
+    const o = x as Record<string, unknown>;
+    if (typeof o.id !== 'string' || typeof o.name !== 'string') continue;
+    items.push({ id: o.id, name: o.name.trim(), description: String(o.description ?? '').trim(), look: String(o.look ?? o.name).trim() });
+  }
+  return { items, lexicon: keptWorldWords(c, raw.lexicon) };
 }

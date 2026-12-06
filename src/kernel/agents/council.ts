@@ -21,6 +21,7 @@ import { declaredOf, namesField, namingNote, namingTask, toldNames, undeclaredNa
 import { alikeNames } from '../names';
 import { DEFAULT_NATURE, isVoid, repairNature, sameNature, STILL_DAY, terrainPhysics, type WorldNature } from '../nature';
 import { planetCalled } from '../planets';
+import { earthNameIssues, earthNamesDecision, formatWorldLexicon, readWorldLexicon, worldOrigin, worldProperNames, type EarthNameIssue, type WorldWord } from '../worldlexicon';
 
 export type AgentId = 'narrator' | 'cartographer' | 'artist' | 'sculptor' | 'physicist' | 'engineer' | 'arbiter' | 'liaison' | 'actor' | 'musician' | 'scenographer';
 
@@ -228,23 +229,28 @@ export function canonSummary(files: FileMap): string {
     .join('\n\n');
 }
 
-/** The words of the lexicon (world/lexicon.md) no text of the world explains (T65). */
+/** The words of the lexicon (world/lexicon.md + world/lexicon.json) no text of the world explains (T65, ADR-0360). */
 export function wordsOf(files: FileMap): string[] {
-  return lexiconWords(files['world/lexicon.md'] ?? '');
+  const seed = lexiconWords(files['world/lexicon.md'] ?? '');
+  const own = readWorldLexicon(files).map((w) => w.word);
+  return own.length ? [...new Set([...seed, ...own])] : seed;
 }
 
 /**
  * The lexicon (world/lexicon.md): how people speak and behave in every universe, whatever the setting, plus
- * the few customs this universe added (bible → usanze). Every narrative task gets it, like the rune canon.
+ * the few customs this universe added (bible → usanze) and the words this world coined (world/lexicon.json, ADR-0360).
+ * Every narrative task gets it, like the rune canon.
  */
 export function lexiconSummary(files: FileMap): string {
   const lexicon = (files['world/lexicon.md'] ?? '').replace(/^# .*\n+/, '').trim();
-  if (!lexicon) return '';
+  const worldWords = formatWorldLexicon(readWorldLexicon(files));
+  if (!lexicon && !worldWords) return '';
   const own = readBible(files)?.customs ?? [];
   return [
     "## Lexicon of the world (always holds: people speak and behave like this, in every age; use it in dialogue, in things and in the bible, never explaining it)",
     lexicon,
     own.length ? `### Customs of this world\n${own.map((l) => `- ${l}`).join('\n')}` : '',
+    worldWords,
   ]
     .filter(Boolean)
     .join('\n\n');
@@ -584,6 +590,40 @@ export class Council {
     const d = await this.decide('arbiter', 'text.fourthwall', { state: { world, text: text.slice(0, 4000) }, questions: FOURTH_WALL_QUESTIONS, rule: FOURTH_WALL_RULE, ...(chi ? { chi } : {}) });
     const broken = (Object.keys(FOURTH_WALL_QUESTIONS) as FourthWallBreak[]).filter((k) => d[k] === true);
     return broken.length ? broken.map((k) => FOURTH_WALL_REASONS[k]).join(', ') : undefined;
+  }
+
+  /**
+   * Checks item names in a non-Earth world (ADR-0360): the deterministic local rule first (`earthNameIssues`), then the closed decision
+   * `items.earthNames` on remaining biological/food/material items (today's rule is the floor; local models add nothing).
+   */
+  async earthItemNames(
+    items: ReadonlyArray<{ id?: string; name: string; category?: string; description?: string }>,
+    extraLexicon: readonly WorldWord[] = [],
+    chi?: string,
+  ): Promise<EarthNameIssue[]> {
+    const files = this.files;
+    if (!worldOrigin(files).nonEarth || !items.length) return [];
+    const lexicon = [...readWorldLexicon(files), ...extraLexicon];
+    const properNames = worldProperNames(files);
+    const issues = earthNameIssues(items, { lexicon, properNames });
+    const caught = new Set(issues.map((i) => i.name));
+    const rest = items.filter((it) => !caught.has(it.name));
+    if (!rest.length) return issues;
+    const plan = earthNamesDecision(rest, bibleHead(readBible(files)), lexicon);
+    if (!plan.candidates.length) return issues;
+    const d = await this.decide('arbiter', 'items.earthNames', { state: plan.state, questions: plan.questions, rule: plan.rule, ...(chi ? { chi } : {}) });
+    for (const c of plan.candidates) {
+      if (d[c.key] === true) {
+        const it = rest.find((r) => r.name === c.name);
+        issues.push({
+          ...(it?.id ? { id: it.id } : {}),
+          name: c.name,
+          term: c.name,
+          reason: `«${c.name}» suona come un nome comune terrestre fuori posto in questo mondo: usa una parola del lessico del mondo o coniane una nuova in "lexicon"`,
+        });
+      }
+    }
+    return issues;
   }
 
   /**

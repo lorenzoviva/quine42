@@ -553,6 +553,11 @@ export function worldNames(files: FileMap): { names: string[]; texts: string[] }
   }
   const lexicon = files['world/lexicon.md'] ?? files['world/lessico.md'];
   if (lexicon) texts.push(lexicon);
+  const worldLex = json('world/lexicon.json');
+  for (const w of Array.isArray(worldLex?.words) ? worldLex.words : []) {
+    push(w?.word);
+    if (typeof w?.note === 'string' && w.note.trim()) texts.push(w.note);
+  }
   names.push(...graphNames(files));
   return { names, texts };
 }

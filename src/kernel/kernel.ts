@@ -98,7 +98,8 @@ import { councilSession, inventRune, judgeAction, judgeCraft, judgeDeath, nameSp
 import { canonWithRune, MAX_MAGIC_RUNES, validateNewRune } from './magic';
 import { cleanPanel, designMechanic } from './agents/mechanics';
 import { BENCH, cleanCases, runCase, textKey, type BenchEntry, type BenchRun, type BenchScene, type BenchShown } from './bench';
-import { assemblePack, defineItems, drawNuclei, itemPack, LIBRARY_PEOPLE_TASK, LIBRARY_REPERTOIRE_TASK, PEOPLE_TASK, writeRepertoires, type Identity, type Pack } from './agents/content';
+import { assemblePack, defineItems, drawNuclei, itemPack, LIBRARY_PEOPLE_TASK, LIBRARY_RENAME_ITEMS_TASK, LIBRARY_REPERTOIRE_TASK, PEOPLE_TASK, renameItems, writeRepertoires, type Identity, type Pack } from './agents/content';
+import { earthNameIssues, mergeWorldLexicon, readWorldLexicon, WORLD_LEXICON_FILE, worldOrigin, worldProperNames, writeWorldLexicon, type EarthNameIssue, type WorldWord } from './worldlexicon';
 import { CAST_FLOOR, COMMONS_TARGET, floorAt, ITEMS_FLOOR, REGION_CELL, THINGS_FLOOR, sessionDue, type Deficit, type LandState, type LibraryState } from './library';
 import { biblePlaceRole, namedAlready, freeInRegion, freeLand, graphNames, knownNames, largestLot, structureSlot, nextPromiseId, NOTABLE_MAX, PROMISE_SALTS, PROMISES_FILE, PROMISES_PER_HOUR, promiseEnvironment, promisesInHour, readPlanPromise, readPromises, readSeen, UNSEEN_NEAR, unseenHost, withSeen, worldNames, writePromises, type Declared, type KnownNames, type NamingFrame, type Notable, type PromiseEntry, type SeenParts } from './promises';
 import { LibraryDirector } from './librarydirector';
@@ -5041,6 +5042,155 @@ export class Kernel {
   /** The structures of the library that say no role (T669): those of before L5, by concept. */
   structuresWithoutRole(): ReusableStructure[] {
     return this.reusable().filter((r) => !r.role);
+  }
+
+  /**
+   * Library items in a non-Earth universe whose names are still ordinary terrestrial ones (ADR-0360): scans `modules/items.*\/manifest.json`,
+   * leaving out `items.citati` (names already spoken in play stay until a data migration). Returns empty on Earth-like worlds.
+   */
+  earthNamedLibraryItems(): Array<{ pack: string; item: ItemDef; issue: EarthNameIssue }> {
+    if (!worldOrigin(this.repo.working).nonEarth) return [];
+    const ctx = { lexicon: readWorldLexicon(this.repo.working), properNames: worldProperNames(this.repo.working) };
+    const out: Array<{ pack: string; item: ItemDef; issue: EarthNameIssue }> = [];
+    for (const path of Object.keys(this.repo.working).sort()) {
+      if (!/^modules\/items\.[^/]+\/manifest\.json$/.test(path) || path === 'modules/items.citati/manifest.json') continue;
+      let man: { items?: ItemDef[] };
+      try {
+        man = JSON.parse(this.repo.working[path] ?? '{}');
+      } catch {
+        continue;
+      }
+      if (!Array.isArray(man?.items)) continue;
+      const byId = new Map(man.items.map((it) => [it.id, it]));
+      for (const issue of earthNameIssues(man.items, ctx)) {
+        const item = issue.id ? byId.get(issue.id) : undefined;
+        if (item) out.push({ pack: path, item, issue });
+      }
+    }
+    return out;
+  }
+
+  /**
+   * Renames a batch of terrestrial library items in a non-Earth universe (`--rigenera oggetti`, ADR-0360): keeps every item's id and
+   * mechanics, rewrites name/description/look into the world's lexicon, merges any newly coined words into `world/lexicon.json`, and
+   * commits once. Invalid proposals go back once with the reason; what still fails stays as it was.
+   */
+  async renameLibraryItems(ids: readonly string[], chi: string = COMUNE): Promise<Array<{ id: string; before: string; after: string }>> {
+    if (this.mirror || this.readOnly() !== undefined || this.councilAbsent(LIBRARY_RENAME_ITEMS_TASK, chi)) return [];
+    const wanted = new Set(ids);
+    let todo = this.earthNamedLibraryItems().filter((e) => wanted.has(e.item.id));
+    if (!todo.length) return [];
+    const lang = languageOf(this.repo.working);
+    const properNames = worldProperNames(this.repo.working);
+    let workingLex = readWorldLexicon(this.repo.working);
+    const addedWords: WorldWord[] = [];
+    const renamed = new Map<string, { pack: string; before: string; after: string; description: string; look: string }>();
+    const takenNames = new Set([...this.content.items.values()].map((d) => normName(d.name)));
+    let feedback = '';
+    for (let attempt = 0; attempt < 2 && todo.length; attempt++) {
+      let answer: Awaited<ReturnType<typeof renameItems>>;
+      try {
+        answer = await renameItems(
+          this.council,
+          {
+            items: todo.map((e) => ({ id: e.item.id, name: e.item.name, category: e.item.category, description: e.item.description, look: e.item.look, reason: e.issue.reason })),
+            taken: [...this.content.items.values()].map((d) => d.name),
+            ...(feedback ? { feedback } : {}),
+          },
+          { chi },
+        );
+      } catch (e) {
+        this.council.say('narrator', 'errore', `rinomina oggetti: ${(e as Error).message}`, undefined, LIBRARY_RENAME_ITEMS_TASK);
+        this.noteShortfall({ request: `rinomina di ${todo.length} oggetti`, who: chi, agent: 'narrator', task: LIBRARY_RENAME_ITEMS_TASK, outcome: 'error', reason: (e as Error).message });
+        break;
+      }
+      if (answer.lexicon.length) {
+        workingLex = mergeWorldLexicon(workingLex, answer.lexicon);
+        addedWords.push(...answer.lexicon);
+      }
+      const allWords = [...new Set([...wordsOf(this.repo.working), ...workingLex.map((w) => w.word)])];
+      const errors: string[] = [];
+      const nextTodo: typeof todo = [];
+      for (const entry of todo) {
+        const draft = answer.items.find((x) => x.id === entry.item.id);
+        if (!draft) {
+          errors.push(`«${entry.item.name}» (${entry.item.id}): mancante nella risposta`);
+          nextTodo.push(entry);
+          continue;
+        }
+        const name = cleanText(draft.name, 40, `il nome di ${entry.item.id}`);
+        const desc = cleanText(draft.description, 240, `la descrizione di ${entry.item.id}`);
+        const look = cleanText(draft.look || draft.name, 200, `l'aspetto di ${entry.item.id}`);
+        if ('error' in name || 'error' in desc || 'error' in look) {
+          errors.push('error' in name ? name.error : 'error' in desc ? desc.error : (look as { error: string }).error);
+          nextTodo.push(entry);
+          continue;
+        }
+        const broken = metaBreak(name.text, allWords, lang) ?? metaBreak(desc.text, allWords, lang) ?? metaBreak(look.text, allWords, lang);
+        if (broken) {
+          errors.push(`«${name.text}»: rompe la quarta parete o spiega il lessico («${broken}»)`);
+          nextTodo.push(entry);
+          continue;
+        }
+        const earth = earthNameIssues([{ id: entry.item.id, name: name.text }], { lexicon: workingLex, properNames });
+        if (earth.length) {
+          errors.push(earth[0]!.reason);
+          nextTodo.push(entry);
+          continue;
+        }
+        const norm = normName(name.text);
+        if (norm !== normName(entry.item.name) && takenNames.has(norm)) {
+          errors.push(`«${name.text}»: esiste già un oggetto con quel nome`);
+          nextTodo.push(entry);
+          continue;
+        }
+        takenNames.delete(normName(entry.item.name));
+        takenNames.add(norm);
+        renamed.set(entry.item.id, { pack: entry.pack, before: entry.item.name, after: name.text, description: desc.text, look: look.text });
+      }
+      if (errors.length) this.council.say('kernel', 'scarta', `rinomina oggetti: ${errors.slice(0, 4).join('; ')}`, 'narrator', LIBRARY_RENAME_ITEMS_TASK);
+      feedback = errors.join('; ');
+      todo = nextTodo;
+    }
+    if (todo.length && feedback) {
+      this.noteShortfall({ request: `rinomina di ${todo.length} oggetti`, who: chi, agent: 'narrator', task: LIBRARY_RENAME_ITEMS_TASK, outcome: 'invalid', reason: feedback.slice(0, 400) });
+    }
+    if (!renamed.size) return [];
+    const byPack = new Map<string, Array<{ id: string; before: string; after: string; description: string; look: string }>>();
+    for (const [id, r] of renamed) {
+      const list = byPack.get(r.pack);
+      if (list) list.push({ id, ...r });
+      else byPack.set(r.pack, [{ id, ...r }]);
+    }
+    for (const [packPath, changes] of byPack) {
+      let man: { items?: ItemDef[]; recipes?: Recipe[] };
+      try {
+        man = JSON.parse(this.repo.working[packPath] ?? '{}');
+      } catch {
+        continue;
+      }
+      const byId = new Map(changes.map((c) => [c.id, c]));
+      if (Array.isArray(man.items)) {
+        man.items = man.items.map((it) => {
+          const ch = byId.get(it.id);
+          return ch ? { ...it, name: ch.after, description: ch.description, look: ch.look } : it;
+        });
+      }
+      if (Array.isArray(man.recipes)) {
+        const beforeToAfter = new Map(changes.map((c) => [normName(c.before), c.after]));
+        man.recipes = man.recipes.map((rec) => {
+          const rep = beforeToAfter.get(normName(rec.name));
+          return rep ? { ...rec, name: rep } : rec;
+        });
+      }
+      this.repo.write(packPath, JSON.stringify(man, null, 2) + '\n');
+    }
+    this.writeWorldLexiconWords(addedWords);
+    this.applyFiles({ ...this.repo.working });
+    const out = [...renamed.entries()].map(([id, r]) => ({ id, before: r.before, after: r.after }));
+    const c = this.commitContent(`lessico: rinominati ${out.length} oggetti (${out.slice(0, 4).map((x) => `${x.before} → ${x.after}`).join(', ')}${out.length > 4 ? '…' : ''})`, LIBRARY_RENAME_ITEMS_TASK, 'narrator', chi);
+    this.council.say('narrator', 'approva', `rinominati ${out.length} oggetti nel lessico del mondo (commit ${c.id})`, undefined, LIBRARY_RENAME_ITEMS_TASK);
+    return out;
   }
 
   /**
@@ -17688,9 +17838,12 @@ export class Kernel {
     if (!fresh.length) return names.map((n) => this.content.byName(n)).filter((d): d is ItemDef => !!d);
     const request = `definire ${fresh.join(', ')}: ${context}`;
     const ask = { places: this.wearPlaces(), known: this.recipeNames() };
-    let raw: Awaited<ReturnType<typeof defineItems>>;
+    let raw: Awaited<ReturnType<typeof defineItems>>['items'];
+    let newLexicon: WorldWord[] = [];
     try {
-      raw = await defineItems(this.council, fresh, context, ask);
+      const def = await defineItems(this.council, fresh, context, ask);
+      raw = def.items;
+      newLexicon = def.lexicon;
     } catch (e) {
       this.council.say('narrator', 'errore', (e as Error).message);
       this.noteShortfall({ request, who: chi, agent: 'narrator', task: 'content.define', outcome: 'error', reason: (e as Error).message });
@@ -17710,7 +17863,8 @@ export class Kernel {
       const said = new Set(back.map(normName));
       try {
         const again = await defineItems(this.council, back, context, { ...ask, feedback: why });
-        raw = [...raw.filter((r) => !said.has(normName(String(r?.name ?? '')))), ...again.filter((r) => said.has(normName(String(r?.name ?? ''))) || !this.content.byName(String(r?.name ?? ''))).slice(0, back.length + 2)];
+        raw = [...raw.filter((r) => !said.has(normName(String(r?.name ?? '')))), ...again.items.filter((r) => said.has(normName(String(r?.name ?? ''))) || !this.content.byName(String(r?.name ?? ''))).slice(0, back.length + 2)];
+        if (again.lexicon.length) newLexicon = [...newLexicon, ...again.lexicon];
         pack = assemble();
         refused = this.refusedUses(pack);
       } catch (e) {
@@ -17727,6 +17881,7 @@ export class Kernel {
       return [];
     }
     this.writePack('modules/items.citati/manifest.json', { id: 'items.citati', name: 'Oggetti di cui si è parlato', description: 'Oggetti entrati nel mondo perché qualcuno ne ha parlato.' }, { items: defs, recipes: pack.recipes, loot: {} });
+    this.writeWorldLexiconWords(newLexicon);
     this.applyFiles({ ...this.repo.working });
     this.commitContent(`contenuti: ${defs.map((d) => d.name).join(', ')}`, 'items.citati', 'narrator');
     return defs;
@@ -17764,6 +17919,14 @@ export class Kernel {
     this.repo.write(path, JSON.stringify(existing, null, 2) + '\n');
   }
 
+  /** Merges newly coined world words into `world/lexicon.json` when non-empty (ADR-0360). */
+  private writeWorldLexiconWords(added: readonly WorldWord[]): void {
+    if (!added.length) return;
+    const current = readWorldLexicon(this.repo.working);
+    const merged = mergeWorldLexicon(current, added);
+    if (merged.length > current.length) this.repo.write(WORLD_LEXICON_FILE, writeWorldLexicon(merged));
+  }
+
   /** The world grows as it is explored: a new pack of items, recipes and loot (text only, cheap). */
   async growContent(reason: string, count = 16, force = false, chi?: string): Promise<boolean> {
     if (this.growing || (!force && (this.packsUsed >= (this.config.ai.maxPacks ?? 4) || this.paceHeld() || this.ai.name === 'offline'))) return false;
@@ -17771,7 +17934,7 @@ export class Kernel {
     this.packsUsed++;
     try {
       const tags = [...new Set([...this.content.items.values()].flatMap((d) => d.tags))].slice(0, 30);
-      const raw = await itemPack(this.council, { count, existing: [...this.content.items.values()].map((d) => d.name), hints: [...this.wanted].map((id) => this.itemInfo(id).name), tags, places: this.wearPlaces(), breath: this.config.nature.oxygen });
+      const raw = await itemPack(this.council, { count, existing: [...this.content.items.values()].map((d) => d.name), hints: [...this.wanted].map((id) => this.itemInfo(id).name), tags, places: this.wearPlaces(), breath: this.config.nature.oxygen, ...(chi ? { chi } : {}) });
       const known = new Map([...this.content.items.values()].map((d) => [normName(d.name), d.id]));
       const pack = assemblePack(raw, known, new Set(this.content.items.keys()));
       // Every thing with a use the world knows (T489, ADR-0251): what has none goes, with the recipes it was in, and the Narrator hears why.
@@ -17780,6 +17943,16 @@ export class Kernel {
         const gone = this.dropRefused(pack, refused, false);
         this.council.say('kernel', 'scarta', [...gone.values()].join('; '), 'narrator', 'content.items');
         this.noteShortfall({ request: `un pacchetto di oggetti: ${reason}`, who: chi, agent: 'narrator', task: 'content.items', outcome: 'invalid', reason: [...gone.values()].join('; ').slice(0, 400) });
+      }
+      // In non-Earth worlds, drop items that still carry ordinary terrestrial names after the Narrator's retry (ADR-0360).
+      if (worldOrigin(this.repo.working).nonEarth) {
+        const mergedLex = mergeWorldLexicon(readWorldLexicon(this.repo.working), raw.lexicon);
+        const earthBad = this.validator.validateWorldItemNames(pack.items, { lexicon: mergedLex, properNames: worldProperNames(this.repo.working) });
+        if (earthBad.size) {
+          const gone = this.dropRefused(pack, new Map([...earthBad].map(([id, e]) => [id, e.reason])), false);
+          this.council.say('kernel', 'scarta', [...gone.values()].join('; '), 'narrator', 'content.items');
+          this.noteShortfall({ request: `un pacchetto di oggetti: ${reason}`, who: chi, agent: 'narrator', task: 'content.items', outcome: 'invalid', reason: [...gone.values()].join('; ').slice(0, 400) });
+        }
       }
       const errors = this.validator.validateItems(pack.items);
       if (errors.length || !pack.items.length) {
@@ -17790,6 +17963,7 @@ export class Kernel {
       let n = 1;
       while (this.repo.working[`modules/items.pacco-${n}/manifest.json`]) n++;
       this.writePack(`modules/items.pacco-${n}/manifest.json`, { id: `items.pacco-${n}`, name: `Pacchetto ${n}`, description: `Oggetti scritti dal Concilio (${reason}).` }, pack);
+      this.writeWorldLexiconWords(raw.lexicon);
       this.applyFiles({ ...this.repo.working });
       const c = this.commitContent(`contenuti: pacchetto ${n} (${pack.items.length} oggetti, ${pack.recipes.length} ricette)`, 'content.items', 'narrator');
       this.council.say('kernel', 'approva', `pacchetto ${n}: ${pack.items.length} oggetti, ${pack.recipes.length} ricette, ${Object.keys(pack.loot).length} tabelle → commit ${c.id}`);
@@ -18193,6 +18367,7 @@ export class Kernel {
       this.waitingVehicles = [];
       this.berths.clear();
       this.repo.write('world/state.json', null);
+      if (this.repo.working[WORLD_LEXICON_FILE] !== undefined) this.repo.write(WORLD_LEXICON_FILE, null);
       for (const p of Object.keys(this.repo.working)) if (p.startsWith(PLAYERS_DIR)) this.repo.write(p, null);
       this.wanted.clear();
       onProgress?.('Il Narratore scrive gli oggetti comuni del mondo');
