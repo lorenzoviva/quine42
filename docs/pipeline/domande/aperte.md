@@ -2,6 +2,7 @@
 
 L'elenco unico (richiesta dell'autore, 04/11): l'orchestratore lo tiene aggiornato e lo riporta in chat. I numeri non cambiano; una risposta toglie la riga.
 
+- **D/T675 (aperta, 6/12 — strutture in miniatura, `domande/T675.md`):** 1) dividere T676 in a-e (consiglio sì); 2) aurora: Casetta del seme come casa comune o una sua (consiglio: scolpirla in T676e); 3) quanta ripetizione nel compositore (consiglio: la stessa struttura al più una volta ogni ~6 luoghi vicini).
 - **D/T659 (chiusa, autore 3/12 sera: 1 B, 2-5 A, 6 come il consiglio → T664-T669, L10 non si fa)**: `domande/T659.md`.
 - **D/offline (chiusa, autore 2/12 sera: 1-3 sì, con nomi, mobili, luoghi promessi e NPC da risolvere; 4-6 offline niente NPC nuovi né azioni libere, dove manca la coerenza non si genera il dettaglio; 7 sì → T659)**: `domande/D-offline.md`.
 - **D/pregenera (chiusa, superata da D/offline 7)**: `domande/D-pregenera.md`.
