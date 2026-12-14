@@ -250,7 +250,7 @@ export class MockAiModels implements AiModels, DecisionModels {
       case 'genesis.bible':
         return { mysteries: ['i vecchi non calpestano le rune: dicono che porti sfortuna'], title: LOCAL_WORLD, tone: 'concreto e caldo', summary: 'Un regno quieto di prati, boschi e borghi.', history: '', places: ['Piazza di Valmora'], characters: ['Abitanti di Valmora'], facts: ['Il pane del forno di piazza è famoso in tutto il regno.'], customs: ['Chi sforna il primo pane del giorno lo lascia sulla soglia per il primo che passa.'] };
       case 'genesis.style':
-        return { style: 'voxel medievale, semplice e caldo', shapes: 'persone tozze dalla testa grande, case basse', palette: ['verde', 'ocra', 'blu'], light: 'diurna morbida', rules: ['niente testo'], protagonist: 'un viandante incappucciato' };
+        return { style: 'voxel medievale, semplice e caldo', shapes: 'persone tozze dalla testa grande, case basse', palette: ['verde', 'ocra', 'blu'], light: 'diurna morbida', rules: ['niente testo'], protagonist: 'un viandante incappucciato', buildings: 'case basse di pietra e legno coi tetti di paglia, finestre piccole con gli scuri', accents: ['il rosso di una porta'] };
       case 'model.sculpt': {
         // Offline the Sculptor answers with the library's hand-written program of the class; without one, a program of the nodes of
         // T333-T336 (a field leads a walker to its goal, the rule written in <in>/<out> children), which holds in every box but a procedural one.
@@ -300,7 +300,7 @@ export class MockAiModels implements AiModels, DecisionModels {
         return `<action name="${r.azione}" label="${r.etichetta}"><prl in="${ls[0]?.lettera ?? 'C'}" out="${to}" p="0.3" steps="1"/></action>`;
       }
       case 'model.judge':
-        return { score: 7, recognizable: true, problems: [], advice: [] };
+        return { score: 7, recognizable: true, problems: [], advice: [], inStyle: true };
       case 'model.part':
         // A part of the world (T472): the local models find nothing worth sharing, unless a test asks them to cut the last step of a program.
         return this.parts ? mockPart(String(d.xml ?? ''), String(d.request?.nome ?? 'cosa')) : '<none/>';

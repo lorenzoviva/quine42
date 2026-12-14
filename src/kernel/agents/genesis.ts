@@ -116,13 +116,15 @@ const STYLE_SCHEMA: Schema = {
   properties: {
     style: { type: 'STRING' },
     shapes: { type: 'STRING', description: 'proportions and shapes of the models (big or realistic heads, squat or slender buildings…)' },
-    palette: { type: 'ARRAY', items: { type: 'STRING' } },
+    palette: { type: 'ARRAY', items: { type: 'STRING' }, description: 'the common colours, those most things wear' },
+    accents: { type: 'ARRAY', items: { type: 'STRING' }, description: 'the few saturated colours to use rarely, each on few things (a roof in several, a flag): never the colour of every roof or wall' },
+    buildings: { type: 'STRING', description: 'what the buildings are made of in this age and land: walls, roofs, doors, windows (shutters, openings, glass only where the age has it), and how they change with each climate of the world' },
     light: { type: 'STRING' },
     rules: { type: 'ARRAY', items: { type: 'STRING' } },
     protagonist: { type: 'STRING', description: 'what the wanderer (the one who plays) looks like' },
     common_houses: { type: 'STRING', description: 'what the common houses look like, if they are not cottages of stone, wood and straw; empty otherwise' },
   },
-  required: ['style', 'shapes', 'palette', 'light', 'rules', 'protagonist'],
+  required: ['style', 'shapes', 'palette', 'accents', 'buildings', 'light', 'rules', 'protagonist'],
 };
 
 const TERRAIN_SCHEMA: Schema = {
@@ -244,6 +246,10 @@ interface RawStyle {
   rules: string[];
   protagonist: string;
   common_houses?: string;
+  /** The rare accents (T688): the saturated colours the guide wants on few things; absent in an answer of before. */
+  accents?: string[];
+  /** The buildings of the age and land (T688): walls, roofs, doors, windows, by climate; absent in an answer of before. */
+  buildings?: string;
 }
 
 interface RawTerrain {
@@ -269,16 +275,26 @@ interface RawTerrain {
   air?: boolean;
 }
 
+/**
+ * The style guide as `world/style.md` keeps it. The rare accents and the buildings (T688) have lines of their own, so that every building
+ * the Sculptor makes and the Artist judges reads them as such; a guide of before, without them, says them in its palette and its shapes.
+ */
 export function styleMarkdown(s: RawStyle): string {
+  const accents = Array.isArray(s.accents) ? s.accents.map(String).filter((a) => a.trim()) : [];
+  const buildings = typeof s.buildings === 'string' ? s.buildings.trim() : '';
   return [
     `# Guida di stile`,
     `Stile: ${s.style}`,
     `Forme: ${s.shapes}`,
     `Luce: ${s.light}`,
     `Palette: ${(s.palette ?? []).join(', ')}`,
+    accents.length && `Accenti rari (su poche cose, mai su ogni tetto o muro): ${accents.join(', ')}`,
+    buildings && `Edifici: ${buildings}`,
     `Regole:\n${(s.rules ?? []).map((r) => `- ${r}`).join('\n')}`,
     `Protagonista: ${s.protagonist}`,
-  ].join('\n');
+  ]
+    .filter(Boolean)
+    .join('\n');
 }
 
 export function terrainErrors(terrains: RawTerrain[]): string[] {
@@ -468,7 +484,7 @@ async function bornGenesis(
     c.ask<RawStyle>(
       'artist',
       'genesis.style',
-      `Write the style guide for all the models of this universe: it is a 3D game where everything (people, animals, trees, rocks, things, buildings) is a voxel model (20 voxels per tile) built by a program of rules, seen from above in 3/4. The world is drawn like a cartoon: flat bands of light and a dark outline where the part changes. Say the style (simple and readable from afar), the shapes and proportions (squat and simplified), the palette (a muted, light environment, few saturated accents on the things that matter), the light, 3-6 rules (among them: one solid colour per part, neighbouring parts well apart in light and dark, details as dark marks) and the look of the protagonist, all in the age of the theme. In "common_houses", only if the common houses of this age are not cottages of stone, wood and straw, say in one sentence what they are like (a block of flats with balconies, a tin shack with a sign); otherwise leave it empty.${brought?.all.length ? `\nSome models of the library were made before this guide and stay as they are: ${listed(brought.all)}. Let the palette and the shapes welcome them, without naming them in the guide.` : ''}\nTheme: ${theme}\nTitle: ${bible.title}\nTone: ${bible.tone}\nSummary: ${bible.summary}${feedback ? `\nThe Arbiter objected: ${feedback}` : ''}`,
+      `Write the style guide for all the models of this universe: it is a 3D game where everything (people, animals, trees, rocks, things, buildings) is a voxel model (20 voxels per tile) built by a program of rules, seen from above in 3/4. The world is drawn like a cartoon: flat bands of light and a dark outline where the part changes. Say the style (simple and readable from afar), the shapes and proportions (squat and simplified), the palette (a muted, light environment: the common colours) and apart the few saturated accents, each for few things that matter (a roof in several, a flag, a lantern), the buildings of this age and land (walls, roofs, doors, windows: shutters or openings, glass only where the age has it; how they change with each climate of the world${climates.length < CLIMATES.length ? `: ${climates.join(', ')}` : ''}), the light, 3-6 rules (among them: one solid colour per part, neighbouring parts well apart in light and dark, details as dark marks) and the look of the protagonist, all in the age of the theme. In "common_houses", only if the common houses of this age are not cottages of stone, wood and straw, say in one sentence what they are like (a block of flats with balconies, a tin shack with a sign); otherwise leave it empty.${brought?.all.length ? `\nSome models of the library were made before this guide and stay as they are: ${listed(brought.all)}. Let the palette and the shapes welcome them, without naming them in the guide.` : ''}\nTheme: ${theme}\nTitle: ${bible.title}\nTone: ${bible.tone}\nSummary: ${bible.summary}${feedback ? `\nThe Arbiter objected: ${feedback}` : ''}`,
       STYLE_SCHEMA,
       { data: { ...data, bible } },
     );

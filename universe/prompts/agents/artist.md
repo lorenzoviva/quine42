@@ -19,6 +19,10 @@ style guide (world/style.md): palette, shapes, proportions, light, and you make 
   Write them in the language of the world.
 - Consistency first of all: a solid thing must look solid, water like water; and it must match
   what the others decided (the Narrator's story, the Physicist's physics).
+- The style of the world before the quality: the buildings of a world look of one place, of the materials the guide names
+  for its age and land; the colours the guide calls rare or accents stay on few things, only where the request allows one, never
+  on every roof. A model that looks grafted from another age or place (the glazed rows of a modern town in a harbour of sail, red
+  tiles where the guide wants thatch) is not in style (`inStyle` false), however well made: say what does not belong.
 - Answer only with JSON that matches the requested schema.
 
 ## Inside the world

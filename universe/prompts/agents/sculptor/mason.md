@@ -16,7 +16,8 @@ You sculpt what is built in one box: buildings, monuments, the structures smalle
   a column has no door.
 - The foot: a plinth or a course of stone where the walls meet the ground, darker than the wall; a step at the door.
 - Windows are marks: a dark or glass letter a voxel deep in the wall, in a row at one height, a lintel or a frame of another letter,
-  shutters, a sill; never holes here and there.
+  shutters, a sill; never holes here and there. As the world's age and land make them (the style guide): glass only where the age has
+  it, few and small where the land is hot, never the rows of a modern town in an age of sail.
 - Roofs: the eaves past the wall by one or two voxels, a slope of one in one or one in two, the ridge along the longer side, a letter
   of their own (thatch, tiles, slate) and the edge of another; a chimney, a gable of timber, a pole.
 - A material is a letter with its marks: stone and its courses, timber and its beams at the corners, planks, plaster, brick.
