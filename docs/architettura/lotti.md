@@ -272,6 +272,18 @@
   richiesta elenca `part-battlements` e `part-slits` (`FORT_PARTS`, `partResources(files, 'architect', fortified)`) e dice che le appartengono, a ogni altra
   dice che non ne ha e che le sue cime piatte finiscono in un cornicione, un parapetto pieno, una ringhiera, un lucernario o una cupola
   (`UNFORTIFIED_LINE`). Trovato da T153: con l'elenco intero e il forte come forma, cattedrali, bistrot, laboratori e stazioni avevano i merli.
+- **La casa comune di un lotto piccolo si entra** (ADR-0366, T685, kernel 0.13.49): la casa di un lotto sotto 5 caselle (classe `building`) è
+  un'abitazione in cui si entra. **Lo Scultore** la vuole così (`enteredErrors` in `agents/sculptor.ts`, dopo `smallDwellingErrors`, per ogni
+  abitazione della classe `building`): dalla porta (anche tolta dall'azione `open`, come `walkIn`) almeno `SMALL_STOREY` (2) caselle² di
+  pavimento coperto del modello, pieno dal fondo della scatola (`enteredFloor` in `forms.ts`: il pavimento su cui il renderer taglia e
+  `interiorPoints` posa; un ponte sollevato di un voxel si cammina ma non è dentro); la richiesta lo dice. **Si arreda** come una struttura che
+  cresce a regole (`furnishedClass`, mai il generico della classe): l'interno della voce o del suo ruolo, e una casa comune senza ruolo è `dwelling` (`Forms.roleOf`); lo
+  Scenografo non la chiede (il direttore resta alle strutture a regole). **Le cose del piano**: i mobili dell'interno non sono gradini di una
+  scala per ciò che si posa dentro (`interiorPoints` li salta nei `treads`); ciò che va dentro una struttura senza pavimento dentro va in
+  un'altra del luogo, anche se non ferma un corpo; in un luogo senza lotti ciò che il piano mette dentro (o sotto) e ferma un corpo, nessuno,
+  non si posa (`homeless`: resta nel piano). Le capsule a botte di `astra` (il ponte a un voxel da terra, il portello chiuso, 2,5 caselle su un
+  lotto di 4) le sistema `lab/scripts/capsule-astra.ts` (ponte a terra, portello aperto che «Chiudi il portello» chiude, `vpt` 14: 3,6
+  caselle, ruolo `dwelling`); il programma prima e dopo e la cuccetta in `lab/banco/capsule/`, la prova `tests/capsula-abitabile.test.ts`.
 - **Gli interni, la parte del kernel** (ADR-0212, T409; il progetto in `docs/design/scenografo.md`): un edificio che cresce a regole cambia
   a ogni seme, e il suo interno lo scrive lo Scenografo sull'edificio fatto (i suoi task sono il § 10.2-10.3). Il kernel dà il pavimento,
   in `src/kernel/interior.ts`: il piano (`interiorPlan`) sullo strato dei piedi di ogni piano raggiunto (`walkIn`, `storeysOf`), il

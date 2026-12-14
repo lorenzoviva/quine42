@@ -95,7 +95,8 @@ describe('un edificio del seme arredato dai dati con la guardia (T410)', () => {
     const other = withInterior(HOUSE, { rules: [{ furniture: ['letto'], count: 2 }] }).request(HOUSE, 1)!;
     expect(formKey(other)).not.toBe(formKey(q));
     expect(formKey(withInterior(HOUSE, RULES).request(HOUSE, 1)!)).toBe(formKey(q));
-    // A building that does not grow by rules, a piece that is not furniture, a corona's lamp: no interior.
+    // The generic of the class `building` (a stand-in, T685: a small building of its own one enters is furnished), a piece that is not
+    // furniture, a corona's lamp: no interior.
     expect(withInterior('building', RULES).request('building', 1)!.interior).toBeUndefined();
     expect(withInterior(HOUSE, { rules: [{ furniture: ['corona-lampione', 'structure'], count: 2 }] }).request(HOUSE, 1)!.interior).toBeUndefined();
     expect(forms.furniture().some((id) => id.startsWith('corona-'))).toBe(false);

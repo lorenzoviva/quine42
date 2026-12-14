@@ -39,6 +39,15 @@ export const MODELS_INDEX = 'models/index.json';
 export const VPT = 20;
 /** The half-side of the wanderer's body (`core.player`, physics.radius), in tiles. */
 export const BODY_R = 0.22;
+/** The prefix of a world's common houses' models (ADR-0134; `commonHouseModel` in modeldirector.ts): here, where the forms read it (T685). */
+export const COMMON_HOUSE = 'casa-comune-';
+
+/**
+ * Whether an entry of a class and a size is a building one furnishes (T685, ADR-0366): a structure that grows by rules (T410), or a small
+ * building one enters (the class `building`: the house of a small lot), wherever the kernel finds a room in it (`furnishForm`); never the
+ * generic of the class (`model` its id), which stands in for a pump or a kiosk still to sculpt.
+ */
+export const furnishedClass = (cls: AssetClass, size: string | undefined, model: string): boolean => growsByRules(cls, size) || (cls.id === 'building' && model !== cls.id);
 /** The half-side of a person of the world whose module says no radius (`spawnModuleEntity`, 0,35), in tiles: what a complex's lanes let pass (T697). */
 export const PERSON_R = 0.35;
 /** How high a jump clears obstacles and lands (tiles). */
@@ -709,6 +718,25 @@ export interface Walked {
   blocks: (x: number, y: number, at: number) => boolean;
   /** Whether a body got to a column with its feet `at` voxels up: also the columns just out of the grid, at the height of the ground. */
   reached: (x: number, y: number, at: number) => boolean;
+}
+
+/**
+ * The covered floor a body enters in a small building (T685, ADR-0366), in tiles²: the centres of the walk from the door (the action `open`
+ * taken, as `walkIn` does) on the ground storey, with something over the head, on the model's own floor, solid from the ground (`floors`): the
+ * floor the world cuts the building above (`Kernel.structureAt`) and puts what goes inside on (`interiorPoints`). A deck a voxel over the ground
+ * is walked but is no floor of the model: nothing there is inside.
+ */
+export function enteredFloor(w: Walked, palette: Record<string, PaletteEntry>, vpt: number): number {
+  const ground = floors(w.g, palette);
+  const step = stepOf(vpt);
+  const seen = new Set<number>();
+  for (const c of w.celle) {
+    if (c.x < 0 || c.y < 0 || c.x >= w.g.X || c.y >= w.g.Y) continue;
+    const i = c.x + c.y * w.g.X;
+    if (c.z > step || !ground[i] || ground[i] > step || headroomAbove(w.levels, i, c.z) === undefined) continue;
+    seen.add(i);
+  }
+  return seen.size / (vpt * vpt);
 }
 
 export function storeysOf(w: Walked, vpt: number): number[] {
@@ -1545,11 +1573,15 @@ export class Forms {
     return this.ownInterior(model) ?? this.roleInterior(model) ?? this.seedInterior(model);
   }
 
-  /** The role of a structure that grows by rules, as its entry says it (T661), or undefined: one without, or not a building one furnishes. */
+  /**
+   * The role of a building one furnishes, as its entry says it (T661), or undefined: one without, or not a building one furnishes. A common
+   * house of a small lot (T685) is a dwelling where its entry says no role: what the Sculptor was asked for (`dwelling`).
+   */
   roleOf(model: string): Role | undefined {
     const info = this.library[complexBaseId(model)];
     const cls = info && classOf(info.class);
-    return info && cls && growsByRules(cls, info.size) ? readRole(info.role) : undefined;
+    if (!info || !cls || !furnishedClass(cls, info.size, complexBaseId(model))) return undefined;
+    return readRole(info.role) ?? (cls.id === 'building' && model.startsWith(COMMON_HOUSE) ? 'dwelling' : undefined);
   }
 
   /**
@@ -1581,12 +1613,12 @@ export class Forms {
     return complexSeedInterior(this.furniture().map((id) => ({ id, name: this.library[id]?.name ?? id })));
   }
 
-  /** A building's interior as its entry says it, read without trusting it (`readInterior`), or undefined: only a structure that grows by rules. */
+  /** A building's interior as its entry says it, read without trusting it (`readInterior`), or undefined: only a building one furnishes (T685). */
   ownInterior(model: string): InteriorSpec | undefined {
     // A complex with a piece of the world's networks (T613) has the interior of the complex without it: the rooms are the same.
     const info = this.library[complexBaseId(model)];
     const cls = info && classOf(info.class);
-    if (!info?.interior || !cls || !growsByRules(cls, info.size) || !this.info(model)) return undefined;
+    if (!info?.interior || !cls || !furnishedClass(cls, info.size, complexBaseId(model)) || !this.info(model)) return undefined;
     const offered = new Set(this.furniture());
     return readInterior(info.interior, (id) => offered.has(id));
   }

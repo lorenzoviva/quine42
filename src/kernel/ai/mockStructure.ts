@@ -154,11 +154,12 @@ Not S nor #90-#97: they belong to the parts.
 
 /**
  * The house of a small lot the Sculptor answers with offline (T572): a dwelling of the class `building` takes its box (`SMALL_DWELLING`), so the
- * library's cottage (a cottage in a garden, 32 × 16 voxels at the first seed) does not pass its checks. A body of 42 × 34 voxels on a stone
- * course, walls taller than a body, a row of windows, the door at the front with its leaf, a pitched roof past the walls; the seeds move
- * the door along the front and give the walls a lighter or darker plaster.
+ * library's cottage (a cottage in a garden, 32 × 16 voxels at the first seed) does not pass its checks. A body of 45 × 39 voxels on a stone
+ * course, walls taller than a body, a row of windows, the door at the front with its leaf, a pitched roof past the walls; the seeds give the
+ * walls a lighter or darker plaster. One enters it (T685, ADR-0366): the door goes through the wall, wider than a body, over a floor of the
+ * model (the stone course, from the ground), and under the roof more than 2 tiles² of floor where a body stands.
  */
-export const MOCK_SMALL_HOUSE_PROGRAM = `<!-- A house of a small lot: the body takes the box (42 × 34 voxels), the door at the front (large y), a pitched roof. -->
+export const MOCK_SMALL_HOUSE_PROGRAM = `<!-- A house of a small lot: the body takes the box (45 × 39 voxels), the door at the front (large y) through the wall, a pitched roof. -->
 <sequence values="BWwDRrGLO" size="50 50 50">
   <color symbol="W" value="d8c9a3" name="intonaco"/>
   <color symbol="w" value="c4b48c" name="intonaco in ombra"/>
@@ -168,20 +169,20 @@ export const MOCK_SMALL_HOUSE_PROGRAM = `<!-- A house of a small lot: the body t
   <color symbol="G" value="5a7f92" name="vetro"/>
   <color symbol="L" value="5a3218" name="porta"/>
   <color symbol="O" hidden="True" name="porta aperta"/>
-  <box at="25 25 0" size="42 34 30" color="W"/>
-  <box at="25 25 1" size="38 30 28" color="B"/>
-  <box at="25 25 0" size="42 34 3" color="D"/>
-  <box at="25 25 1" size="38 30 2" color="B"/>
+  <box at="25 24 0" size="45 39 30" color="W"/>
+  <box at="25 24 1" size="41 35 28" color="B"/>
+  <box at="25 24 0" size="45 39 3" color="D"/>
+  <box at="25 24 1" size="41 35 2" color="B"/>
   <prl in="W" out="w" p="0.5" steps="1"/>
   <all in="w" out="W"/>
-  <box at="25 25 30" size="46 38 2" color="r"/>
-  <box at="25 25 32" size="40 32 3" color="R"/>
-  <box at="25 25 35" size="32 24 3" color="R"/>
-  <box at="25 25 38" size="24 16 3" color="R"/>
-  <box at="25 25 41" size="16 8 2" color="r"/>
-  <box at="25 41 17" size="30 1 5" color="G"/>
-  <box at="25 8 17" size="30 1 5" color="G"/>
-  <box at="25 41 3" size="8 1 22" color="L"/>
+  <box at="25 24 30" size="49 43 2" color="r"/>
+  <box at="25 24 32" size="43 37 3" color="R"/>
+  <box at="25 24 35" size="35 29 3" color="R"/>
+  <box at="25 24 38" size="27 21 3" color="R"/>
+  <box at="25 24 41" size="19 13 2" color="r"/>
+  <box at="25 42.5 17" size="31 2 5" color="G"/>
+  <box at="25 5.5 17" size="31 2 5" color="G"/>
+  <box at="25 42.5 3" size="13 2 22" color="L"/>
   <action name="open" label="Apri la porta"><all in="L" out="O"/></action>
   <action name="close" label="Chiudi la porta"><all in="O" out="L"/></action>
 </sequence>

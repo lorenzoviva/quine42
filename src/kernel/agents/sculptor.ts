@@ -22,9 +22,9 @@ import { isNoteLine, symbolName } from '../../mj/symbols';
 import { traceText } from '../../mj/trace';
 import { fillDistance, planDistance, planView, sectionHeights, shapeDistance, sideBySide, viewsText } from '../../mj/views';
 import { meshVoxels } from '../../mj/mesh';
-import { cellarVoxels, classSeeds, groundOfForm, habitablePartsOf, holesOf, vptOf, walkIn, waterlineOf, type ModelInfo } from '../forms';
+import { cellarVoxels, classSeeds, enteredFloor, groundOfForm, habitablePartsOf, holesOf, vptOf, walkIn, waterlineOf, type ModelInfo } from '../forms';
 import { measureVessel, vesselErrors, VESSEL_LEAST } from '../../mj/vessel';
-import { roomsReached, storeyFloors } from '../interior';
+import { roomsReached, SMALL_STOREY, storeyFloors } from '../interior';
 import type { FileMap } from '../types';
 import { internalFields } from '../internalNames';
 import { isTileset, WORLD_NODE_LIMITS, worldNodeErrors } from '../validator';
@@ -941,6 +941,8 @@ function checkOnce(xml: string, cls: AssetClass, taglia: string | undefined, see
     const notes = [...a.errors];
     // A house of a small lot takes its lot (T572): its footprint in the box of its class, at the density the world shows it (the structures' dwellings have their floor, below).
     if (opts.dwelling && cls.id === 'building' && !notes.length) notes.push(...smallDwellingErrors(a.bbox, box[0], box[1]));
+    // And one enters it (T685, ADR-0366): through its door, on a covered floor of its own where a bed and something else stand.
+    if (opts.dwelling && cls.id === 'building' && !notes.length) notes.push(...enteredErrors(result, model.program.palette, densityFor(cls, taglia), model.actions, seed));
     // What is worn (T290): its sections tried on the kernel's two bodies, as the validator and the world will.
     if (wornSections(xml).length) notes.push(...wornErrors(xml, { background: symbolName(model.background), palette: model.program.palette }));
     const cells = result.grid.X * result.grid.Y * result.grid.Z;
@@ -1157,13 +1159,24 @@ export function textViews(c: Pick<Checked, 'model' | 'result' | 'others' | 'fail
 const storeysLine = (s: { want?: number; max: number }): string =>
   `Storeys: ${s.want ?? 2} covered storeys reached on foot; the buildings of this world are low, never more than ${s.max} storeys (the check counts them and refuses more).`;
 
+/**
+ * Why a house of a small lot is not one a body enters (T685, ADR-0366), or nothing: less than `SMALL_STOREY` tiles² of covered floor of its own
+ * (`enteredFloor`) reached on foot from the front of its box, through the door the action `open` takes away. The barrel capsules of astra had
+ * the hatch shut and the deck a voxel over the ground: no camera cut, nothing inside, the bunks of their places on the street.
+ */
+export function enteredErrors(result: RunResult, palette: Record<string, PaletteEntry>, vpt: number, actions: MjxModel['actions'], seed: number): string[] {
+  const area = enteredFloor(walkIn(result.grid, palette, vpt, 0, actions, seed, { jumps: false }), palette, vpt);
+  if (area >= SMALL_STOREY) return [];
+  return [`dentro: ${area.toFixed(1).replace('.', ',')} caselle² di pavimento coperto dove si entra, una casa di un lotto piccolo ne vuole almeno ${SMALL_STOREY}: la porta aperta (o tolta dall'azione open) con la soglia a filo del pavimento, il pavimento pieno fino al fondo della scatola, il tetto sopra`];
+}
+
 /** What a dwelling's request says of its floor (T413, ADR-0213): the same at every size, measured as the check does. */
 const DWELLING_LINE = `It is a dwelling (see «What fits»): the house takes most of the area, not a cottage in a garden. At least ${DWELLING.floor} tiles² of covered floor where a body stands (its centre, half a body off every wall) on the ground storey and on another storey, the ground storey in ${DWELLING.groundRooms} rooms or more of at least ${String(DWELLING.room)} tiles² each (the hall and a room) divided by an inner wall with a door: about 75 × 65 voxels inside the outer walls at every size, two storeys.`;
 
 /** What the request of a house of a small lot says of its footprint (T572): the numbers the check wants, in the box it is sculpted in. */
 const smallDwellingLine = (box: readonly number[]): string => {
   const [L, S] = [Math.max(box[0], box[1]), Math.min(box[0], box[1])];
-  return `It is a house on a small lot: its body takes the box, never a toy house in the middle of it. Its visible voxels span at least ${Math.ceil(SMALL_DWELLING.long * L)} × ${Math.ceil(SMALL_DWELLING.short * S)} of the ${box[0]} × ${box[1]} (eaves and steps count), the door at the front.`;
+  return `It is a house on a small lot: its body takes the box, never a toy house in the middle of it. Its visible voxels span at least ${Math.ceil(SMALL_DWELLING.long * L)} × ${Math.ceil(SMALL_DWELLING.short * S)} of the ${box[0]} × ${box[1]} (eaves and steps count), the door at the front. One enters it: the doorway open (or opened by an action open), its threshold level with a floor solid down to the bottom of the box, and under the roof at least ${SMALL_STOREY} tiles² of floor where a body stands, room for a bed and something else.`;
 };
 
 /**
@@ -1186,6 +1199,7 @@ const MEANINGS: Array<[RegExp, string]> = [
   [/^troppo basso/, 'the height of the top against the box of the class'],
   [/^impronta:/, 'the box of the visible voxels seen from above against the box of the class: a house of a small lot is drawn at the measure of its lot'],
   [/^casa:/, 'a dwelling: the covered floor of each storey where the centre of a body stands (half a body off every wall), cut into rooms where a passage is narrower than 0.4 tiles (a door in a wall cuts), in tiles² (a tile is 16 × 16 voxels)'],
+  [/^dentro:/, 'a house of a small lot one enters: the covered floor reached on foot from the front of the box through its door, on the floor of the model itself (solid from the bottom of the box, not a deck over a gap), in tiles²'],
   [/^cantina:/, 'the cellar under the ground: something there, every floor down there reached from the ground storey, a body going down to it on foot from the door'],
 ];
 
