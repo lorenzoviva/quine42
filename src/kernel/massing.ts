@@ -16,12 +16,13 @@
 //   (`MASSING_WEAVE_SEEDS`, T617: a massing one of them does not weave is fragile, and does not come in), with the kernel's walk
 //   (`buildComplex`, bare: the passes do not change what is reached).
 
-import { buildComplex, COMPLEX_GROUNDS, COMPLEX_LIMITS, FIRST_BUILDING_SYMBOL, MASSING_PROGRAM_RE, massingsErrors, PREMISE_KEYS, runMassing, type ComplexBuilding, type ComplexModule, type ComplexMassing, type MassingPremises, type MassingSpec, type PremiseBound, type TypologySpec, type UnderPremises } from './complex';
+import { buildComplex, drawnStoreys, normalShares, STOREY_LETTERS, COMPLEX_GROUNDS, COMPLEX_LIMITS, FIRST_BUILDING_SYMBOL, MASSING_PROGRAM_RE, massingsErrors, PREMISE_KEYS, runMassing, type ComplexBuilding, type ComplexModule, type ComplexMassing, type MassingPremises, type MassingSpec, type PremiseBound, type TypologySpec, type UnderPremises } from './complex';
 import { UNDER_LIMITS, underNetsOf, type UnderAsk } from './complexunder';
 import type { BrickSetSpec } from './bricks';
+import { hash32, hashStr } from './rng';
 
-/** The letters of a storey one lives in: rooms, porticoes and pilotis, the stair core's segments under the roof. */
-export const STOREY_LETTERS: ReadonlySet<string> = new Set([...'HBPqQkKjJ']);
+/** The letters of a storey one lives in: rooms, porticoes and pilotis, the stair core's segments under the roof (complex.ts holds them, T689). */
+export { STOREY_LETTERS };
 
 /** The classes the layer of the buildings may hold in a massing the Council writes: one letter a building, the kernel's choice reads them. */
 export const BUILDING_CLASSES = ['a', 'b', 'c', 'd'] as const;
@@ -158,6 +159,9 @@ export function premisesFor(mod: Pick<ComplexModule, 'premises'>, m: Pick<Massin
     const b = meet(m.landmark === true && k === 'buildings' ? undefined : mod.premises?.[k], m.premises?.[k]);
     if (b && (b.min !== undefined || b.max !== undefined)) out[k] = b;
   }
+  // The shares of the storeys (T689): the massing's own, else the module's; a landmark only its own (as `storeySharesFor`).
+  const shares = m.premises?.storeyShares ?? (m.landmark === true ? undefined : mod.premises?.storeyShares);
+  if (shares) out.storeyShares = shares;
   return out;
 }
 
@@ -452,9 +456,37 @@ export const measureText = (ms: readonly MassingMeasure[]): string => {
   return `edifici ${Math.min(...ms.map((m) => m.buildings))}-${Math.max(...ms.map((m) => m.buildings))}, piani ${Math.min(...ms.map((m) => m.storeys.min))}-${Math.max(...ms.map((m) => m.storeys.max))}, vani a edificio ${Math.min(...ms.map((m) => m.footprint.min))}-${Math.max(...ms.map((m) => m.footprint.max))}, accostati ${avg((m) => m.touching)}, verde ${avg((m) => m.green)}, densità ${avg((m) => m.density)}`;
 };
 
-/** The premises in a line (what the Architect reads). */
-export const premisesText = (p: MassingPremises): string =>
-  PREMISE_KEYS.flatMap((k) => (p[k] ? [`${PREMISE_WORDS[k]} ${boundText(p[k]!)}`] : [])).join('; ') || 'nessuna';
+/** The shares of the storeys in words (T689): «1 piano il 45 %, 2 piani il 45 %, 3 piani il 10 %». */
+export const sharesText = (shares: Readonly<Record<number, number>>): string =>
+  Object.keys(shares)
+    .map(Number)
+    .sort((a, b) => a - b)
+    .map((k) => `${k} ${k === 1 ? 'piano' : 'piani'} il ${Math.round(shares[k] * 100)} %`)
+    .join(', ');
+
+/** The premises in a line (what the Architect reads); the shares of the storeys with what the kernel does of them (T689). */
+export const premisesText = (p: MassingPremises): string => {
+  const shares = normalShares(p.storeyShares);
+  const out = PREMISE_KEYS.flatMap((k) => (p[k] ? [`${PREMISE_WORDS[k]} ${boundText(p[k]!)}`] : []));
+  if (shares) out.push(`gli edifici per piani: ${sharesText(shares)} (ogni edificio tira i suoi piani e il kernel abbassa i più alti: scrivili di quei piani o più alti)`);
+  return out.join('; ') || 'nessuna';
+};
+
+/**
+ * The storeys of a structure the Sculptor writes in a universe whose complexes say their storeys (T689, ADR-0365): drawn from the shares
+ * from its id (never from the clock), among two storeys or more (a structure one enters has two, ADR-0162), and the most the universe
+ * builds (the tallest share, within its bound on the storeys), never under two. Undefined in a universe without the shares.
+ */
+export function structureStoreys(p: Pick<MassingPremises, 'storeyShares' | 'storeys'> | undefined, id: string): { want: number; max: number } | undefined {
+  const shares = normalShares(p?.storeyShares);
+  if (!shares) return undefined;
+  const keys = Object.keys(shares).map(Number);
+  const max = Math.max(2, Math.min(Math.max(...keys), p?.storeys?.max ?? Infinity));
+  const tall = Object.fromEntries(keys.filter((k) => k >= 2 && k <= max).map((k) => [k, shares[k]]));
+  const total = Object.values(tall).reduce((x, y) => x + y, 0);
+  if (!total) return { want: 2, max };
+  return { want: drawnStoreys(tall, (hash32(hashStr(id), 6891) / 2 ** 32) * total), max };
+}
 
 // ---------------------------------------------------------------- the undergrounds (T614)
 

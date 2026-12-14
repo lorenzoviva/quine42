@@ -521,6 +521,8 @@ export interface ToolTypology {
   pipes?: boolean;
   stacks?: number;
   lantern?: boolean;
+  /** The storeys of the buildings it dresses (T689): a quarter draws it only for those. */
+  storeys?: { min?: number; max?: number };
 }
 
 type RoomFunction = 'entrance' | 'living' | 'bedroom' | 'kitchen' | 'bathroom' | 'storeroom' | 'shop' | 'tavern' | 'saloon' | 'bar' | 'dining-hall' | 'hotel-room';
@@ -569,7 +571,10 @@ const AURORA: ToolTypology[] = [
   { ...BASE, id: 'graticcio-bianco', name: 'casa a graticcio, intonaco bianco e travi scure, finestrelle con gli scuri, tetto a falde di coppi', use: 'dwelling', window: 'small', width: 8, height: 10, sill: 10, courses: false, cornice: 'eaves', plinth: 'stone', roof: 'pitched', slope: 1, timber: true, chimneys: 1, palette: P({ wall: 'ece4d2', wall2: '8c8273', trim: '4a3424', roof: 'b5562f', roof2: '9c4527', frame: '4a3424', shutter: '6b4a2e', accent: '4a3424', core: 'ddd3bf', slab: '6b4a2e' }) },
   { ...BASE, id: 'graticcio-ocra', name: 'casa a graticcio ocra, bifore, tetto a padiglione d’ardesia con gli abbaini', use: 'dwelling', window: 'twin', width: 12, height: 12, sill: 9, courses: false, cornice: 'eaves', plinth: 'stone', roof: 'hipped', slope: 1, dormers: true, timber: true, chimneys: 1, palette: P({ wall: 'd9b778', wall2: '857a68', trim: '5a3a22', roof: '5a5f66', roof2: '4c5157', frame: '5a3a22', shutter: '5a3a22', accent: '5a3a22', core: 'c9a868', slab: '5a3a22' }) },
   { ...BASE, id: 'pietra', name: 'casa di pietra, finestre ad arco, tetto a falde di coppi, due comignoli', use: 'dwelling', window: 'arched', width: 8, height: 13, sill: 9, courses: false, cornice: 'eaves', plinth: 'none', roof: 'pitched', slope: 1, texture: 'stone', chimneys: 2, palette: P({ wall: 'a89a84', wall2: '93866f', trim: 'c4b8a4', roof: 'b5562f', roof2: '9c4527', frame: '5a3a22', shutter: '5a3a22', core: '9a8c76', slab: '6b4a2e' }) },
-  { ...BASE, id: 'intonaco-rosa', name: 'locanda intonacata di rosa, scuri verdi, cornice di pietra, tetto a padiglione, l’insegna', use: 'inn', window: 'small', width: 8, height: 12, sill: 9, courses: true, cornice: 'plain', plinth: 'stone', roof: 'hipped', slope: 1, chimneys: 1, signs: true, rooms: { ground: ['tavern', 'kitchen', 'storeroom'] }, palette: P({ wall: 'd9a89a', wall2: '8c8273', trim: 'efe6d6', roof: 'b5562f', roof2: '9c4527', frame: '4a3424', shutter: '3f6b45', core: 'c99888', slab: '6b4a2e' }) },
+  // The inn (T689, the author's of 6/12: the palazzo of pink facades too modern and too tall): no more string courses nor a white cornice
+  // on smooth plaster, a storey over the other as a palazzo, but the borgo's own, timbers in sight on a faded pink lime, twin windows with
+  // shutters of wood, the eaves of the other houses, at most two storeys (a quarter draws it only for a building so low).
+  { ...BASE, id: 'intonaco-rosa', name: 'locanda a graticcio intonacata di rosa antico, travi scure, bifore con gli scuri di legno, tetto a padiglione di coppi, l’insegna', use: 'inn', window: 'twin', width: 12, height: 12, sill: 9, courses: false, cornice: 'eaves', plinth: 'stone', roof: 'hipped', slope: 1, timber: true, chimneys: 2, signs: true, storeys: { max: 2 }, rooms: { ground: ['tavern', 'kitchen', 'storeroom'] }, palette: P({ wall: 'd6b2a2', wall2: '8c8273', trim: '5a3a22', roof: 'b5562f', roof2: '9c4527', frame: '5a3a22', shutter: '6b4a2e', accent: '5a3a22', core: 'c6a292', slab: '6b4a2e' }) },
 ];
 
 /**
@@ -658,9 +663,10 @@ function stationOf(setting: Setting, T: ToolTypology[]): ToolMassing {
  * The author's premises for every setting (T594, M4; the author's of 28/11, docs/design/strutture-modulari.md § 14.3), what every massing of
  * the module keeps, the seed's and the Architect's: aurora never more than three storeys, small houses never stuck together, gardens around
  * them; neapolis up to the tower of ten storeys; the steampunk in between, two to four storeys, workshops apart by a lane or a yard.
+ * aurora's buildings mostly of one or two storeys, rarely of three (T689, the author's of 6/12: the shares the kernel draws them from).
  */
 export const PREMISES: Record<Setting, MassingPremises> = {
-  aurora: { storeys: { max: 3 }, footprint: { max: 12 }, touching: { max: 0 }, green: { min: 0.5 } },
+  aurora: { storeys: { max: 3 }, footprint: { max: 12 }, touching: { max: 0 }, green: { min: 0.5 }, storeyShares: { 1: 0.45, 2: 0.5, 3: 0.05 } },
   neapolis: { storeys: { max: 10 }, buildings: { min: 2 } },
   steampunk: { storeys: { min: 2, max: 4 }, footprint: { max: 16 }, buildings: { min: 2 } },
 };
@@ -727,8 +733,9 @@ export const QUARTERS: Record<Setting, QuarterSpec[]> = {
     { name: 'periferia', concept: 'la periferia di cemento', massings: { lot: 0.4, tower: 0.3, villa: 0.1, block: 0.2 }, typologies: { popolare: 0.5, stecca: 0.3, 'palazzina-gialla': 0.1, 'palazzina-rosa': 0.1, torre: 1, villetta: 1 } },
   ],
   aurora: [
-    { name: 'borgo', concept: 'il borgo delle case a graticcio', massings: { lot: 0.6, block: 0.4 }, typologies: { 'graticcio-bianco': 0.45, 'graticcio-ocra': 0.35, 'intonaco-rosa': 0.2 } },
-    { name: 'contrada', concept: 'la contrada delle case di pietra', massings: { lot: 0.7, block: 0.3 }, typologies: { pietra: 0.6, 'graticcio-ocra': 0.2, 'intonaco-rosa': 0.2 } },
+    // The inn one building in ten (T689: a borgo has an inn or two, not a palazzo every five houses).
+    { name: 'borgo', concept: 'il borgo delle case a graticcio', massings: { lot: 0.6, block: 0.4 }, typologies: { 'graticcio-bianco': 0.5, 'graticcio-ocra': 0.4, 'intonaco-rosa': 0.1 } },
+    { name: 'contrada', concept: 'la contrada delle case di pietra', massings: { lot: 0.7, block: 0.3 }, typologies: { pietra: 0.65, 'graticcio-ocra': 0.25, 'intonaco-rosa': 0.1 } },
   ],
   steampunk: [
     { name: 'fabbriche', concept: 'il quartiere delle fabbriche', massings: { lot: 0.5, block: 0.5 }, typologies: { officina: 0.45, 'casa-mattoni': 0.35, 'casa-intonaco': 0.2, 'torre-orologio': 1 } },

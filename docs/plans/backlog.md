@@ -8567,7 +8567,7 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Quando è fatto: verifica nel browser con screenshot; commit su `task/T688`; Sicurezza: scrivi l'esito.
 - Dipende da: T675
 
-### T689 · Aurora: edifici per lo più di uno o due piani, raramente tre, anche nei complessi; il palazzo rosa troppo moderno — `da fare`
+### T689 · Aurora: edifici per lo più di uno o due piani, raramente tre, anche nei complessi; il palazzo rosa troppo moderno — `fatto` (`f65e5d76`)
 - Pipeline: claude · sforzo high · stima 3% · approvato · browser · priorità 20
 - Step: —
 - Contesto: nella prova della run 4, in `aurora`, **il complesso è molto bello ma il palazzo con le facciate rosa è troppo moderno e alto** (`docs/userchats/palazzo_aurora.png`): gli edifici di aurora devono essere **per lo più di uno o due piani e raramente di tre**, mentre oggi un complesso ha spesso edifici di tre piani; l'autore chiede i piani **per universo**. Oggi le premesse delle masse dicono `aurora` ≤ 3 piani, ≤ 12 vani (`tools/bricks/massings.ts`, `PREMISES`, ADR-0317), le tipologie del Concilio e i quartieri hanno pesi (ADR-0302), `complexStorey` l'altezza. Dettagli: `docs/architettura/strutture-modulari.md`, `lotti.md`, `concilio.md` (l'Architetto e le premesse dell'autore, ADR-0301).
@@ -8576,6 +8576,7 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Browser: sì — su una copia di aurora: il complesso e il centro, screenshot prima e dopo.
 - Quando è fatto: verifica nel browser con screenshot; misure prima e dopo nell'esito; commit su `task/T689` e nell'universo; versione del kernel se cambia il caso; Sicurezza: scrivi l'esito.
 - Dipende da: —
+- Esito: quote dei piani per universo (`premises.storeyShares`) lette dal kernel nelle masse dei complessi (abbassa i più alti contando le case basse della massa), nelle tipologie (`storeys`; la locanda di aurora a graticcio, ≤ 2 piani, un edificio su dieci, anche senza quartiere) e nelle strutture dello Scultore (piani estratti dalle quote, controllo ≤ massimo); aurora 45/50/5 nel seme e nell'universo dell'autore (tag `prima-di-T689`, due commit); su 200 semi i tre piani passano dal 17 % al 5 % (per superficie dal 25 % al 7 %), la locanda mai a tre piani; kernel 0.13.46, ADR-0364, `tests/piani-universo.test.ts`; suite intera e typecheck verdi. Manca: il blocco resta al 68 % di case a un piano (le fa la massa, il kernel non alza); le strutture già scolpite di aurora non sono rigenerate; un kernel di prima rifiuta il campo nuovo. Sicurezza: nessuna superficie nuova.
 
 ### T690 · L'edificio non ancora fatto è un blocco fantasma ciano delle sue misure, non un prefabbricato — `da fare`
 - Pipeline: claude · sforzo high · stima 3% · approvato · browser · priorità 20

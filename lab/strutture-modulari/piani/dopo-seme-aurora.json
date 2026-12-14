@@ -1,0 +1,88 @@
+{
+ "aurora": {
+  "massings": {
+   "lot.borgo": {
+    "buildings": 248,
+    "storeys": {
+     "1": 109,
+     "2": 131,
+     "3": 8
+    }
+   },
+   "lot.contrada": {
+    "buildings": 248,
+    "storeys": {
+     "1": 109,
+     "2": 131,
+     "3": 8
+    }
+   },
+   "block.borgo": {
+    "buildings": 2101,
+    "storeys": {
+     "1": 1436,
+     "2": 558,
+     "3": 107
+    }
+   },
+   "block.contrada": {
+    "buildings": 2101,
+    "storeys": {
+     "1": 1436,
+     "2": 558,
+     "3": 107
+    }
+   }
+  },
+  "all": {
+   "1": 3090,
+   "2": 1378,
+   "3": 230
+  },
+  "bays": {
+   "1": 15028,
+   "2": 12402,
+   "3": 2070
+  },
+  "typologies": {
+   "intonaco-rosa": {
+    "1": 316,
+    "2": 146
+   },
+   "graticcio-ocra": {
+    "1": 1008,
+    "2": 442,
+    "3": 76
+   },
+   "graticcio-bianco": {
+    "1": 770,
+    "2": 351,
+    "3": 72
+   },
+   "pietra": {
+    "1": 996,
+    "2": 439,
+    "3": 82
+   }
+  },
+  "premises": {
+   "storeys": {
+    "max": 3
+   },
+   "footprint": {
+    "max": 12
+   },
+   "touching": {
+    "max": 0
+   },
+   "green": {
+    "min": 0.5
+   },
+   "storeyShares": {
+    "1": 0.45,
+    "2": 0.5,
+    "3": 0.05
+   }
+  }
+ }
+}

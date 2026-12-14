@@ -76,6 +76,8 @@ describe('il seme seguente nel mondo', () => {
     const r = read(a, WORKSHOPS, 'officine');
     const manifest = JSON.parse(bundledFiles[`${a.dir}manifest.json`]);
     manifest.massings.push(r.spec);
+    // The workshops as they are written (T689): aurora's shares of the storeys would lower them, and lowered they weave at every seed.
+    delete manifest.premises.storeyShares;
     const cfg = JSON.parse(bundledFiles['universe.json']);
     const files: FileMap = {
       ...bundledFiles,

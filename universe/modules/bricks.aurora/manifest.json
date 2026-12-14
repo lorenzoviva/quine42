@@ -1984,23 +1984,26 @@
       "pitch": 1,
       "sill": 9,
       "height": 12,
-      "width": 8,
+      "width": 12,
       "balconies": "none",
-      "courses": true,
-      "cornice": "plain",
+      "courses": false,
+      "cornice": "eaves",
       "plinth": "stone",
       "ground": "dwelling",
       "roof": "hipped",
       "slope": 1,
       "dormers": false,
-      "chimneys": 1,
-      "timber": false,
+      "chimneys": 2,
+      "timber": true,
       "texture": "smooth",
       "signs": true,
       "id": "intonaco-rosa",
-      "name": "locanda intonacata di rosa, scuri verdi, cornice di pietra, tetto a padiglione, l’insegna",
+      "name": "locanda a graticcio intonacata di rosa antico, travi scure, bifore con gli scuri di legno, tetto a padiglione di coppi, l’insegna",
       "use": "inn",
-      "window": "small",
+      "window": "twin",
+      "storeys": {
+        "max": 2
+      },
       "rooms": {
         "ground": [
           "tavern",
@@ -2010,16 +2013,16 @@
       },
       "palette": {
         "wall2": "8c8273",
-        "frame": "4a3424",
-        "shutter": "3f6b45",
+        "frame": "5a3a22",
+        "shutter": "6b4a2e",
         "roof2": "9c4527",
         "terrace": "cbbfae",
-        "core": "c99888",
+        "core": "c6a292",
         "slab": "6b4a2e",
-        "accent": "efe6d6",
+        "accent": "5a3a22",
         "sign": "7a2e22",
-        "wall": "d9a89a",
-        "trim": "efe6d6",
+        "wall": "d6b2a2",
+        "trim": "5a3a22",
         "roof": "b5562f"
       }
     },
@@ -2109,6 +2112,11 @@
     },
     "green": {
       "min": 0.5
+    },
+    "storeyShares": {
+      "1": 0.45,
+      "2": 0.5,
+      "3": 0.05
     }
   },
   "quarters": [
@@ -2120,9 +2128,9 @@
         "block": 0.4
       },
       "typologies": {
-        "graticcio-bianco": 0.45,
-        "graticcio-ocra": 0.35,
-        "intonaco-rosa": 0.2
+        "graticcio-bianco": 0.5,
+        "graticcio-ocra": 0.4,
+        "intonaco-rosa": 0.1
       }
     },
     {
@@ -2133,9 +2141,9 @@
         "block": 0.3
       },
       "typologies": {
-        "pietra": 0.6,
-        "graticcio-ocra": 0.2,
-        "intonaco-rosa": 0.2
+        "pietra": 0.65,
+        "graticcio-ocra": 0.25,
+        "intonaco-rosa": 0.1
       }
     }
   ],

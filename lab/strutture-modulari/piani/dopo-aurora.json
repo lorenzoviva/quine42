@@ -1,0 +1,112 @@
+{
+ "aurora": {
+  "massings": {
+   "lot.borgo": {
+    "buildings": 248,
+    "storeys": {
+     "1": 109,
+     "2": 131,
+     "3": 8
+    }
+   },
+   "lot.contrada": {
+    "buildings": 248,
+    "storeys": {
+     "1": 109,
+     "2": 131,
+     "3": 8
+    }
+   },
+   "lot.borgo-dei-cavatori": {
+    "buildings": 248,
+    "storeys": {
+     "1": 109,
+     "2": 131,
+     "3": 8
+    }
+   },
+   "block.borgo": {
+    "buildings": 2101,
+    "storeys": {
+     "1": 1436,
+     "2": 558,
+     "3": 107
+    }
+   },
+   "block.contrada": {
+    "buildings": 2101,
+    "storeys": {
+     "1": 1436,
+     "2": 558,
+     "3": 107
+    }
+   },
+   "block.borgo-dei-cavatori": {
+    "buildings": 2101,
+    "storeys": {
+     "1": 1436,
+     "2": 558,
+     "3": 107
+    }
+   },
+   "podere-sparso.borgo-dei-cavatori": {
+    "buildings": 668,
+    "storeys": {
+     "1": 338,
+     "2": 294,
+     "3": 36
+    }
+   }
+  },
+  "all": {
+   "1": 4973,
+   "2": 2361,
+   "3": 381
+  },
+  "bays": {
+   "1": 22993,
+   "2": 20173,
+   "3": 3351
+  },
+  "typologies": {
+   "intonaco-rosa": {
+    "1": 540,
+    "2": 270
+   },
+   "graticcio-ocra": {
+    "1": 1172,
+    "2": 527,
+    "3": 90
+   },
+   "graticcio-bianco": {
+    "1": 770,
+    "2": 351,
+    "3": 72
+   },
+   "pietra": {
+    "1": 2491,
+    "2": 1213,
+    "3": 219
+   }
+  },
+  "premises": {
+   "storeys": {
+    "max": 3
+   },
+   "footprint": {
+    "max": 12
+   },
+   "touching": {
+    "max": 0
+   },
+   "green": {
+    "min": 0.5
+   },
+   "storeyShares": {
+    "1": 0.45,
+    "2": 0.5,
+    "3": 0.05
+   }
+  }
+ }
+}

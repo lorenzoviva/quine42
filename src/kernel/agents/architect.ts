@@ -7,7 +7,7 @@
 
 import type { Schema } from '../ai/models';
 import { MASSING_ROLES } from '../bricks';
-import { COMPLEX_LIMITS, GROUND_BAYS, PREMISE_RANGE, premisesErrors, type ComplexModule, type MassingPremises, type MassingSpec } from '../complex';
+import { COMPLEX_LIMITS, GROUND_BAYS, PREMISE_KEYS, PREMISE_RANGE, premisesErrors, type ComplexModule, type MassingPremises, type MassingSpec } from '../complex';
 import { BUILDING_CLASSES, MASSING_WEAVE_SEEDS, measureText, premisesFor, premisesText, proveMassing, withChoice, type MassingMeasure } from '../massing';
 import type { Council } from './council';
 
@@ -19,7 +19,7 @@ export const MASSING_GUIDE_PATH = 'prompts/agents/sculptor/massing.md';
 const GROUND = 'lot' as const;
 
 /** What the Architect may say of its premises, flat (a schema the models keep): each the bound of a premise of `MassingPremises`. */
-const PREMISE_FIELDS: Record<string, [keyof MassingPremises, 'min' | 'max']> = {
+const PREMISE_FIELDS: Record<string, [(typeof PREMISE_KEYS)[number], 'min' | 'max']> = {
   storeysMin: ['storeys', 'min'],
   storeysMax: ['storeys', 'max'],
   footprintMin: ['footprint', 'min'],
@@ -96,7 +96,8 @@ export function readMassing(raw: unknown, mod: ComplexModule, taken: ReadonlySet
   } catch (e) {
     return { error: (e as Error).message };
   }
-  const premises = premisesFor(mod, { premises: declared });
+  // The shares of the storeys stay the module's (T689): what the author changes there holds for this massing too.
+  const { storeyShares: _shares, ...premises } = premisesFor(mod, { premises: declared });
   const spec: MassingSpec = { name, concept, ground: GROUND, program: `massings/${name}.xml`, layers: typeof a.layers === 'number' ? Math.round(a.layers) : NaN, weight: 1, ...(Object.keys(premises).length ? { premises } : {}) };
   return { spec, xml };
 }
@@ -133,8 +134,12 @@ export function sampleMassing(): string {
     return `<rule in="${rows.join('/')}" out="${out.join('/')}"/>`;
   };
   return `<sequence values="ASUOGHBFqQjJbwW" symmetry="(xy)">
-  <!-- the houses, apart, in the corners of the lot: their border is the ring, the street or a free bay, never another house -->
-  <one steps="3">
+  <!-- the houses, apart, in the corners of the lot: their border is the ring, the street or a free bay, never another house; the one with
+       the stair core first (its cellar, T689: in a universe that lowers some houses to one storey, a core stays on most seeds) -->
+  <one steps="1">
+    ${corner(['bb', 'wb', 'Wb'])}
+  </one>
+  <one steps="2">
     ${corner(['bb', 'wb', 'Wb'])}
     ${corner(['bb', 'bb', 'bb'])}
     ${corner(['bb', 'bb'])}
