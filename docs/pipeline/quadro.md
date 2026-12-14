@@ -3,11 +3,11 @@
 > La fotografia che l'orchestratore riscrive e che chi lo sostituisce legge per prima (`orchestra.md`, punto 7): sotto le 75 righe e i 10 000 caratteri, niente diario.
 > Gli eventi sono in [`orchestrazione.md`](orchestrazione.md).
 
-Aggiornato il 6/12/2026 22:08 CET, epoca 1048 (claude). Crediti: vedi `stato`.
+Aggiornato il 14/12/2026, epoca 1054 (claude). Crediti: vedi `stato`.
 
 ## Stato attuale
 
-- **Orchestratore su `claude`** (epoca 1048): finestra 5h Claude/Fable **5 %** residuo (reset 6/12 **23:10 CET**); settimana `all models` **2 %** (reset 10/12 **17:00 CET**): niente lanci Claude fino al reset. `Gemini Models` settimana **85 %** (reset 12/12 22:55 CET).
+- **Orchestratore su `claude`** (epoca 1050, riacceso il 14/12 dopo lo spegnimento del 7/12): finestra 5h e settimana Claude/Fable **100 %** residuo (reset settimana 17/12 **17:00 CET**); `Gemini Models` 100 % (reset 21/12).
 - **Generatore (`claude`, abbonamento `api: false`):** tutti finiti (`neapolis`, `orichalcum`, `sidera`, `aurora`, `astra`, `thalassa`).
 - **Catena di T659 (ADR-0342, il mondo dalla libreria): chiusa.** L1-L9 e L11 integrati (`T660`-`T669`, ADR-0344-0352, 0354); L10 (sostituzione) non si fa (D/T659 1 B). `T669` (L11): giro della libreria sui sei universi (tag `prima-del-giro-della-libreria`, misure in `lab/banco/libreria-mondo/giro.md`). I difetti del giro corretti da `T674` (kernel 0.13.39, ADR-0355). Restano, da proporre: ambienti dei pianeti nelle zone comuni di astra, carte vecchie con «di Valmora», regioni già viste in acqua sul bordo; promesse di persone e osteria di orichalcum alla prossima corsa del direttore (non provato).
 - **Step 44 (MJ, complessi e sottosuolo):** A1, M, U (`T635`), `T640`, `T644`, `T645`/`T647`, `T646`, `T650` (ADR-0335), `T651`/`T653` (ADR-0334), `T654` (arredo complessi, ADR-0337), `T656`/`T657` (ADR-0338) integrati. Resta la prova nel browser del sottosuolo; da proporre un task per il generico `structure` per `setting`.
@@ -18,7 +18,7 @@ Aggiornato il 6/12/2026 22:08 CET, epoca 1048 (claude). Crediti: vedi `stato`.
 
 ## Pronti e priorità
 
-- **In corso:** nessuno. **Modalità manuale (autore 6/12 15:55):** ogni lancio lo decide l'orchestratore; l'autore spegne l'ambiente dall'8/12 al 14/12, poi fino al reset del 17/12 17:00 CET. **`T696` integrato** (`3e6f54c7`, studio `docs/design/catena-delle-scale.md`, catena C1-C21 ~135 %, nessun codice del gioco): **5 domande in `domande/T696.md`** (consigli: D1 A, D2 A, D3 A ora B dopo, D4 A, D5 A); la catena va nel backlog dopo le risposte. Pronti su `claude`/`fable` (dopo il reset del 10/12): `T678 T689 T690 T685 T688 T683 T676` (`T676` a p90 finché l'autore non decide la divisione); al più un Claude alla volta.
+- **In corso:** `T678` (veicoli dell'epoca, claude, lanciato in automatica il 14/12). **Modalità automatica** dal 14/12 17:14 CET (autore). **`T698` integrato** (`3a613ab6`, studio `docs/design/idrografia.md`, catena I1-I8 ~40 %, nessun codice del gioco): **5 domande in `domande/T698.md`** (consigli: D1 B, D2 A, D3 A, D4 A, D5 A); la catena va nel backlog dopo le risposte. **`T696` integrato** (`3e6f54c7`, studio `docs/design/catena-delle-scale.md`, catena C1-C21 ~135 %, nessun codice del gioco): **5 domande in `domande/T696.md`** (consigli: D1 A, D2 A, D3 A ora B dopo, D4 A, D5 A); la catena va nel backlog dopo le risposte. Pronti su `claude`/`fable`: `T689 T690 T685 T688 T683 T676` (`T676` a p90 finché l'autore non decide la divisione); al più un Claude alla volta.
 - **Proposta in attesa dell'autore (da `T684`):** `T695` (piazzola di Brina non piana: chi arriva perde il timone, la discesa si ferma), da approvare.
 - **Proposta in attesa dell'autore (da `T675`):** dividere `T676` in a (porta e piani controllati a ogni taglia, una Media ha un piano), b (al posto di un modello mancante la casa comune del mondo, non il generico del seme; domanda: aurora tiene la Casetta?), c (set dei complessi non più scelto dal nome «aurora»), d (tetto alla ripetizione nel compositore, decisione dell'autore su quanta), e (riparazioni a pagamento, ~0,3 $ a Media, ~0,6 $ a Grande). Resoconto in `lab/banco/miniature/`.
 - **D/T679 e D/T680 chiuse (autore 6/12):** unire reti e planimetria in una **catena delle scale** (strati dal mondo al mobile, planimetria e reti come programmi della libreria su primitive del kernel, porte dalla libreria e vere, strade larghe il doppio, reti anche a mondo acceso) → `T696` (studio unificato, fable max, p5), `T697` (V1 vicoli, claude, p6), `T698` (studio idrografia, dopo T696, p8); tutti approvati.
@@ -39,5 +39,5 @@ Aggiornato il 6/12/2026 22:08 CET, epoca 1048 (claude). Crediti: vedi `stato`.
 
 ## Ultime 2 epoche
 
-- **1048 (claude):** `T697` integrato, kernel 0.13.45; settimana Claude al 2 %, nessun lancio.
-- **1042 (claude):** `T682` integrato, kernel 0.13.44; niente in corso, `T696` aspetta le 18:10.
+- **1054 (claude):** `T698` integrato (5 domande); partito `T678` in automatica.
+- **1050 (claude):** riacceso il 14/12, crediti pieni fino al 17/12; lanciato `T698`.
