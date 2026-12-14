@@ -44,7 +44,7 @@ piani si leggeva come un palazzo dell'Ottocento.
 7. **Il dato dell'universo**: l'`aurora` dell'autore (`step8.2A-lab3d/universes/aurora`, tag `prima-di-T689`) ha le quote, la locanda nuova e
    i suoi pesi nei due quartieri del seme; il quartiere del Cartografo («borgo dei cavatori») resta com'era.
 
-Il kernel sale a 0.13.46: un universo che non dice le quote resta com'era; uno che le dice va letto da un kernel che le conosce (uno di prima
+Il kernel sale a 0.13.47: un universo che non dice le quote resta com'era; uno che le dice va letto da un kernel che le conosce (uno di prima
 rifiuta la premessa sconosciuta e il modulo dei complessi).
 
 ## Conseguenze
