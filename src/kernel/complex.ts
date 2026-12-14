@@ -842,10 +842,7 @@ export function quarterTypologies(mod: Pick<ComplexModule, 'typologies'>, m: Pic
     return typeof w === 'number' && Number.isFinite(w) && w > 0 ? Math.min(1, w) : 0;
   };
   // A typology that says its storeys (T689) is drawn only for a building of those, if the quarter has another for it.
-  const fits = (k: number, n: number | undefined) => {
-    const b = mod.typologies[k].storeys;
-    return n === undefined || !b || ((b.min === undefined || n >= b.min) && (b.max === undefined || n <= b.max));
-  };
+  const fits = (k: number, n: number | undefined) => n === undefined || fitsStoreys(mod.typologies[k], n);
   const out: number[] = [];
   parts.forEach((p, i) => {
     const weighed = can(p.h).filter((k) => weight(k) > 0);
@@ -945,9 +942,31 @@ export function runMassing(mod: ComplexModule, m: MassingSpec, xml: string, seed
     return n;
   };
   if (quarter) ({ buildings, bmap } = quarterBuildings(mod, m, xml, quarter, buildings, drew, X, Y, seed, storeysAt));
+  else refitStoreys(mod, m, xml, buildings, drew, seed, storeysAt);
   const map = bmap;
   const massing: ComplexMassing = { X, Y, Z, letter: letterAt, building: (x, y) => (x < 0 || y < 0 || x >= X || y >= Y ? -1 : map[x + y * X]) };
   return { massing, buildings, ms: performance.now() - t0 };
+}
+
+/** Whether a typology dresses a building of `n` storeys (T689): its own bound on them, absent any. */
+const fitsStoreys = (t: Pick<TypologySpec, 'storeys'>, n: number): boolean => !t.storeys || ((t.storeys.min === undefined || n >= t.storeys.min) && (t.storeys.max === undefined || n <= t.storeys.max));
+
+/**
+ * The buildings of a massing without a quarter (the complexes of before the quarters, T689): a building whose typology does not dress its
+ * storeys takes one that does among those its massing may wear for its class (`wearableTypologies`), from the seed and its first column;
+ * if none does, it keeps its own. Nothing changes where no typology says its storeys.
+ */
+function refitStoreys(mod: ComplexModule, m: MassingSpec, xml: string, buildings: ComplexBuilding[], drew: ReadonlyMap<ComplexBuilding, { k: number; h: number }>, seed: number, storeysAt: (x: number, y: number) => number): void {
+  if (!mod.typologies.some((t) => t.storeys)) return;
+  const can = wearableTypologies(mod, m, xml);
+  for (const b of buildings) {
+    const n = Math.max(0, ...b.columns.map((c) => storeysAt(c.x, c.y)));
+    if (fitsStoreys(b.typology, n)) continue;
+    const pool = can(drew.get(b)!.h).filter((k) => fitsStoreys(mod.typologies[k], n));
+    if (!pool.length) continue;
+    const first = b.columns.reduce((a, c) => (c.y < a.y || (c.y === a.y && c.x < a.x) ? c : a));
+    b.typology = mod.typologies[pool[hash32(seed, 6892, first.x, first.y) % pool.length]];
+  }
 }
 
 /** The seeds a massing's own storeys are measured on (T689): fixed, never the clock. */

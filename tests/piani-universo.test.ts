@@ -17,12 +17,12 @@ const mod = (setting: string): ComplexModule => modules.find((m) => m.setting ==
 const bare = (m: ComplexModule): ComplexModule => ({ ...m, premises: undefined });
 
 /** The storeys of every building of a massing over seeds, as one sees them, with its typology. */
-function storeys(m: ComplexModule, massing: string, seeds: number, quarter = m.quarters[0]) {
+function storeys(m: ComplexModule, massing: string, seeds: number, quarter: ComplexModule['quarters'][number] | null = m.quarters[0]) {
   const files = moduleFiles(bundledFiles, m.dir);
   const spec = m.massings.find((x) => x.name === massing)!;
   const out: Array<{ storeys: number; typology: string }> = [];
   for (let seed = 1; seed <= seeds; seed++) {
-    const { massing: g, buildings } = runMassing(m, spec, files[m.dir + spec.program], seed, 10_000, quarter);
+    const { massing: g, buildings } = runMassing(m, spec, files[m.dir + spec.program], seed, 10_000, quarter ?? undefined);
     for (const b of apartBuildings(buildings)) {
       const at = g.building(b.columns[0].x, b.columns[0].y);
       const n = Math.max(...b.columns.map((c) => Array.from({ length: g.Z }, (_v, z) => g.letter(c.x, c.y, z)).filter((ch) => STOREY_LETTERS.has(ch)).length));
@@ -50,15 +50,15 @@ describe('le quote dei piani come premessa (T689)', () => {
 
   it('aurora le dice nel seme, neapolis e lo steampunk no; una massa le prende dal modulo, una a sé e la stazione no', () => {
     const a = mod('aurora');
-    expect(a.premises?.storeyShares).toEqual({ 1: 0.45, 2: 0.45, 3: 0.1 });
-    expect(storeySharesFor(a, a.massings.find((m) => m.name === 'lot')!)).toEqual({ 1: 0.45, 2: 0.45, 3: 0.1 });
+    expect(a.premises?.storeyShares).toEqual({ 1: 0.45, 2: 0.5, 3: 0.05 });
+    expect(storeySharesFor(a, a.massings.find((m) => m.name === 'lot')!)).toEqual({ 1: 0.45, 2: 0.5, 3: 0.05 });
     expect(storeySharesFor(a, a.massings.find((m) => m.name === 'station')!)).toBeUndefined();
     expect(storeySharesFor(a, { landmark: true })).toBeUndefined();
     expect(storeySharesFor(a, { premises: { storeyShares: { 2: 1 } } })).toEqual({ 2: 1 });
     expect(mod('neapolis').premises?.storeyShares).toBeUndefined();
     expect(mod('steampunk').premises?.storeyShares).toBeUndefined();
     // What the Architect reads.
-    expect(premisesText(premisesFor(a, {}))).toContain('gli edifici per piani: 1 piano il 45 %, 2 piani il 45 %, 3 piani il 10 %');
+    expect(premisesText(premisesFor(a, {}))).toContain('gli edifici per piani: 1 piano il 45 %, 2 piani il 50 %, 3 piani il 5 %');
   });
 
   it('ogni piano dall’alto prende la sua quota dagli edifici alti abbastanza: con le case basse della massa la distribuzione torna', () => {
@@ -100,6 +100,16 @@ describe('le quote dei piani come premessa (T689)', () => {
     expect(after.some((b) => b.typology === 'intonaco-rosa')).toBe(true);
   });
 
+  it('senza quartiere (i complessi di prima dei quartieri) la locanda non sta su tre piani: prende un’altra tipologia che la massa veste', () => {
+    const a = mod('aurora');
+    const after = storeys(a, 'block', 24, null);
+    expect(after.filter((b) => b.typology === 'intonaco-rosa' && b.storeys > 2)).toEqual([]);
+    expect(after.some((b) => b.typology === 'intonaco-rosa')).toBe(true);
+    // Without the bound of the inn, the program's own draw puts it on three storeys too.
+    const loose: ComplexModule = { ...a, typologies: a.typologies.map((t) => ({ ...t, storeys: undefined })) };
+    expect(storeys(loose, 'block', 24, null).some((b) => b.typology === 'intonaco-rosa' && b.storeys > 2)).toBe(true);
+  });
+
   it('le masse abbassate tengono le premesse, si tessono e si camminano ai semi di prova; lo stesso seme dà la stessa massa', () => {
     const a = mod('aurora');
     const files = moduleFiles(bundledFiles, a.dir);
@@ -121,8 +131,8 @@ describe('le strutture dello Scultore nei piani dell’universo (T689)', () => {
     const asked = Array.from({ length: 400 }, (_v, i) => structureStoreys(p, `struttura-${i}`)!);
     expect(asked.every((s) => s.max === 3 && (s.want === 2 || s.want === 3))).toBe(true);
     const three = asked.filter((s) => s.want === 3).length / asked.length;
-    expect(three).toBeGreaterThan(0.1);
-    expect(three).toBeLessThan(0.3);
+    expect(three).toBeGreaterThan(0.03);
+    expect(three).toBeLessThan(0.18);
     expect(structureStoreys(p, 'struttura-1')).toEqual(structureStoreys(p, 'struttura-1'));
     expect(structureStoreys(mod('neapolis').premises, 'x')).toBeUndefined();
     expect(structureStoreys({ storeyShares: { 1: 1 } }, 'x')).toEqual({ want: 2, max: 2 });

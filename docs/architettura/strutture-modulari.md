@@ -144,9 +144,9 @@ stanza ha da dove entrare; sopra stanze, portici e cima del nucleo un solaio, il
   piede del nucleo è una stanza), mai sotto la porta di una scala esterna o di un ponte accanto, mai a un piano col torrino, mai alzati. Le
   quote sono di tutti gli edifici: i piani che la massa dà da sé, misurati una volta per programma su 32 semi fissi (`ownStoreys`,
   `SHARE_SEEDS`), contano, e dall'alto ogni piano prende la sua quota dagli edifici alti abbastanza (`storeyTakes`; ciò che un piano non può avere passa al piano sotto). Una tipologia può dire i
-  suoi piani (`TypologySpec.storeys`): il quartiere la tira solo per un edificio di quei piani, se ne ha un'altra (`quarterTypologies`). Le
+  suoi piani (`TypologySpec.storeys`): il quartiere la tira solo per un edificio di quei piani, se ne ha un'altra (`quarterTypologies`); senza quartiere l'edificio ne prende un'altra fra quelle che la massa veste (`refitStoreys`). Le
   premesse le dicono all'Architetto (`premisesText`); una massa scritta non le copia. Le strutture dello Scultore: `structureStoreys` e il
-  controllo (`lotti.md`). Il seme: `aurora` 45 % / 45 % / 10 %, la locanda (`intonaco-rosa`) a graticcio su intonaco rosa antico, bifore, gronda,
+  controllo (`lotti.md`). Il seme: `aurora` 45 % / 50 % / 5 %, la locanda (`intonaco-rosa`) a graticcio su intonaco rosa antico, bifore, gronda,
   al più due piani, un edificio su dieci nei quartieri. La prova di una tipologia resta su tre piani (senza le premesse). Misure: `npx
   vite-node lab/scripts/piani-complessi.ts -- [universes/<nome>] --ambientazione aurora --semi 200`; i test: `tests/piani-universo.test.ts`.
 - **I quartieri delle regioni e ciò che cresce** (ADR-0302, T595, M5): il **quartiere** è un dato del modulo (`quarters`, `QuarterSpec`: il

@@ -666,7 +666,7 @@ function stationOf(setting: Setting, T: ToolTypology[]): ToolMassing {
  * aurora's buildings mostly of one or two storeys, rarely of three (T689, the author's of 6/12: the shares the kernel draws them from).
  */
 export const PREMISES: Record<Setting, MassingPremises> = {
-  aurora: { storeys: { max: 3 }, footprint: { max: 12 }, touching: { max: 0 }, green: { min: 0.5 }, storeyShares: { 1: 0.45, 2: 0.45, 3: 0.1 } },
+  aurora: { storeys: { max: 3 }, footprint: { max: 12 }, touching: { max: 0 }, green: { min: 0.5 }, storeyShares: { 1: 0.45, 2: 0.5, 3: 0.05 } },
   neapolis: { storeys: { max: 10 }, buildings: { min: 2 } },
   steampunk: { storeys: { min: 2, max: 4 }, footprint: { max: 16 }, buildings: { min: 2 } },
 };

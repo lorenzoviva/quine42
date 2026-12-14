@@ -25,7 +25,7 @@ const filesOf = (m: ComplexModule) => moduleFiles(bundledFiles, m.dir);
 
 describe('le premesse del seme', () => {
   it("ogni ambientazione ha le premesse dell'autore, e ogni massa del seme le tiene su sei semi", () => {
-    expect(mod('aurora').premises).toEqual({ storeys: { max: 3 }, footprint: { max: 12 }, touching: { max: 0 }, green: { min: 0.5 }, storeyShares: { 1: 0.45, 2: 0.45, 3: 0.1 } });
+    expect(mod('aurora').premises).toEqual({ storeys: { max: 3 }, footprint: { max: 12 }, touching: { max: 0 }, green: { min: 0.5 }, storeyShares: { 1: 0.45, 2: 0.5, 3: 0.05 } });
     expect(mod('steampunk').premises?.storeys).toEqual({ min: 2, max: 4 });
     expect(mod('neapolis').premises).toEqual({ storeys: { max: 10 }, buildings: { min: 2 } });
     for (const m of modules)

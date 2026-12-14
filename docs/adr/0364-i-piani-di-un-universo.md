@@ -18,7 +18,7 @@ piani si leggeva come un palazzo dell'Ottocento.
 1. **Le quote dei piani sono una premessa dell'universo** (`MassingPremises.storeyShares`, `src/kernel/complex.ts`): i piani («1»-«12») → il
    peso 0-1, nel modulo del set dei complessi (`premises`) o in una massa (la sua); il validatore le vuole intere e coi pesi (`storeySharesErrors`
    in `premisesErrors`). Una massa prende le sue o quelle del modulo; una massa a sé (la torre di `neapolis`) solo le sue, la stazione del vuoto
-   nessuna (`storeySharesFor`). Il seme le dice solo per `aurora`: 45 % un piano, 45 % due, 10 % tre (`tools/bricks/massings.ts`, `PREMISES`).
+   nessuna (`storeySharesFor`). Il seme le dice solo per `aurora`: 45 % un piano, 50 % due, 5 % tre (`tools/bricks/massings.ts`, `PREMISES`): «raramente» è uno su venti.
 2. **Il kernel le legge, non come tetto** (`storeysByShares` in `runMassing`): dopo il programma della massa, ogni edificio come si vede tira i
    suoi piani dal seme e dalla sua prima colonna, mai dall'orologio, e il kernel abbassa i più alti colonna per colonna (vanno i piani sotto
    l'ultimo: l'ultimo piano, la cima del nucleo, il tetto e ciò che vi sta scendono; a un piano il piede del nucleo diventa una stanza). Mai sotto
@@ -27,10 +27,12 @@ piani si leggeva come un palazzo dell'Ottocento.
 3. **Le quote sono di tutti gli edifici, e contano quelli bassi che la massa fa da sé.** Il kernel misura una volta per programma i piani che la
    massa dà ai suoi edifici su 32 semi fissi (`ownStoreys`, `SHARE_SEEDS`), e dall'alto ogni piano prende la sua quota dagli edifici alti
    abbastanza (`storeyTakes`); un edificio scende dai suoi piani finché uno lo prende, con un solo tiro. La quota che un piano non può avere (troppo pochi edifici così alti) passa al piano sotto, mai dritta a terra: una massa di sole case di due piani ne tiene il 55 %. Così il lotto di un luogo di `aurora`
-   arriva alle quote dette (44 % / 46 % / 10 %), e il borgo di un blocco, dove la massa fa da sé il 68 % di casette di un piano, tiene le sue
-   casette e porta i tre piani al 9 %. Prima, a ogni seme per conto suo, il lotto di un luogo (un edificio o due) restava al 67 % di un piano.
+   arriva quasi alle quote dette (44 % / 53 % / 3 %: la quota dei tre piani va solo alle case nate di tre), e il borgo di un blocco, dove la massa fa da sé il 68 % di casette di un piano, tiene le sue
+   casette e porta i tre piani al 5 %. Con la prima quota provata (45 / 45 / 10) un blocco della run teneva ancora tre case su sette a tre
+   piani: «raramente» è stato portato a uno su venti. Prima, a ogni seme per conto suo, il lotto di un luogo (un edificio o due) restava al 67 % di un piano.
 4. **Una tipologia può dire i suoi piani** (`TypologySpec.storeys`, `{ min, max }`): il quartiere la tira solo per un edificio di quei piani, se
-   ne ha un'altra (`quarterTypologies`). La locanda di `aurora` torna al borgo: a graticcio su un intonaco rosa antico, travi scure, bifore con gli
+   ne ha un'altra (`quarterTypologies`); senza quartiere (i complessi posati prima dei quartieri) un edificio che la sua tipologia non veste ne
+   prende un'altra fra quelle che la massa veste (`refitStoreys`). La locanda di `aurora` torna al borgo: a graticcio su un intonaco rosa antico, travi scure, bifore con gli
    scuri di legno, la gronda delle altre case, senza marcapiani né cornice chiara, al più di due piani, e un edificio su dieci nei quartieri
    del seme (prima uno su cinque).
 5. **Le strutture dello Scultore** (`structureStoreys`, `src/kernel/massing.ts`): in un universo con le quote la richiesta di una struttura che
@@ -47,7 +49,7 @@ rifiuta la premessa sconosciuta e il modulo dei complessi).
 
 ## Conseguenze
 
-- Su 200 semi l'`aurora` dell'autore passa da 64 % / 19 % / 17 % a 64 % / 26 % / 10 % (per vani di terra da 49 / 26 / 25 a 49 / 36 / 14); la
+- Su 200 semi l'`aurora` dell'autore passa da 64 % / 19 % / 17 % a 64 % / 31 % / 5 % (per vani di terra da 49 / 26 / 25 a 49 / 43 / 7); la
   locanda non sta più su tre piani. Misure: `npx vite-node lab/scripts/piani-complessi.ts -- [universes/<nome>] --ambientazione aurora
   --semi 200`, in `lab/strutture-modulari/piani/`. I test: `tests/piani-universo.test.ts`.
 - Le masse abbassate si tessono e si camminano ai semi di prova come prima (`proveMassing` su tutte le masse del seme).
