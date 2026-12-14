@@ -1141,6 +1141,13 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Da non usare**: «casa» per il concetto del controllo (una casa è una delle abitazioni), «residenza»
 - **Fermo**: nessuno (nulla su disco: la misura e la soglia stanno nel codice).
 
+### Accento raro
+- **Inglese**: `accents`, `accentAllowed`, `ACCENT_SHARE`, `inStyle`, `critiqueOf`, `OFF_STYLE_SCORE`, `styleLine`
+- **Definizione**: un colore saturo che la guida di stile vuole su poche cose (un tetto su più, una bandiera, una lanterna), mai su ogni tetto o muro; la guida della Genesi lo dice nella riga «Accenti rari», accanto a «Edifici» (di che cosa sono fatti gli edifici dell'età e della terra). Un edificio può portarne uno su una parte solo se il suo concetto è fra uno su quattro (`accentAllowed`), e la richiesta glielo dice; l'Artista giudica lo stile prima della qualità, e un modello fuori stile (`inStyle` falso) ha al più 5 e torna allo Scultore (T688, ADR-0367).
+- **Dove vive**: `src/kernel/agents/sculptor.ts`, `src/kernel/agents/genesis.ts`, `universe/prompts/agents/artist.md`
+- **Da non usare**: «colore speciale», «tinta d'accento» per il concetto
+- **Fermo**: le righe «Accenti rari» ed «Edifici» di `world/style.md` (testo, nella lingua del mondo); il campo `inStyle` della risposta dell'Artista.
+
 ### Fortificazione
 - **Inglese**: `fortified`, `isFortified`, `fortifiedOf`, `FORT_PARTS`
 - **Definizione**: una struttura il cui concetto è una fortificazione militare (forte, castello, rocca, mastio, bastione, cittadella, mura, torre di guardia), detta dalla richiesta o dalle parole del suo nome; solo lei ha merli e feritoie (`part-battlements`, `part-slits`), che la richiesta le elenca; ogni altra struttura finisce le cime piatte in cornicioni, parapetti pieni, ringhiere, lucernari o cupole. Il forte dell'autore è il metro della ricchezza, non della forma (T434).

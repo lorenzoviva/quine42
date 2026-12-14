@@ -8557,7 +8557,7 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Dipende da: —
 - Esito: l'acqua ferma del rilievo vero ha un pelo per massa, uguale in tutti i luoghi, per rete, piedi e client sottile (`Relief.still`, ADR-0358, kernel 0.13.41); le cascate restano solo ai dirupi del rilievo, anche dentro un luogo, e l'acqua che scorre non le scavalca; thalassa da 58 gradini sui bordi a 0, Far West offline 137 cascate vere e 3 casi di acqua messa dal luogo sulla terra; test nuovo `acqua-un-pelo` e quattro test adattati; typecheck e suite intera verdi; resta per luogo solo l'acqua che un luogo mette sulla terra; non provato in multigiocatore nel browser (coperto dai test del client sottile); sicurezza: nessuna superficie nuova.
 
-### T688 · Lo stile degli edifici di thalassa coerente col deserto, i colori con parsimonia — `da fare`
+### T688 · Lo stile degli edifici di thalassa coerente col deserto, i colori con parsimonia — `fatto` (`af4195f4`)
 - Pipeline: claude · sforzo high · stima 3% · approvato · browser · priorità 24
 - Step: —
 - Contesto: nella prova della run 4, in `thalassa`, **alcuni edifici non fanno deserto**: c'è uno stile riconoscibile e coerente (legno, porticato, finestrelle con battenti) e **un altro che sembra innestato, alieno** (tetti di tegole rosse, finestre da città moderna, muri bianchi); **alcuni colori andrebbero evitati o usati con parsimonia**. Può essere la stessa causa delle casette di altri universi (T675: modelli trapelati o portati) o la guida di stile dell'Artista e le tavolozze delle tipologie (ADR-0302). Dettagli: `docs/architettura/concilio.md` (Artista, guida di stile), `strutture-modulari.md` (tipologie, tavolozze, quartieri), `markovjunior-modelli.md` (Capomastro e Architetto), il resoconto di T675.
@@ -8566,6 +8566,7 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Browser: sì — su una copia di thalassa: il centro e qualche luogo, screenshot prima e dopo.
 - Quando è fatto: verifica nel browser con screenshot; commit su `task/T688`; Sicurezza: scrivi l'esito.
 - Dipende da: T675
+- Esito: the alien buildings in thalassa are its own eleven large structures, made by the architect at generation, not borrowed models; new buildings now get the style in their request, one in four may use a rare accent, the Artist judges style (at most 5 if off-style, forcing a redo), and the Genesis writes "Accenti rari" and "Edifici" into the guide (ADR-0367, kernel 0.13.49, `tests/stile-edifici.test.ts`); report, photos, re-make command and cost (≈ 7–10.5 $, not run) in `lab/banco/stile-thalassa/`; not done: thalassa's guide and models (paid re-make, outside the worktree), the full suite after the version fix (the 3 failing files now pass), and the effect on a real paid sculpture; sicurezza: nessuna superficie nuova.
 
 ### T689 · Aurora: edifici per lo più di uno o due piani, raramente tre, anche nei complessi; il palazzo rosa troppo moderno — `fatto` (`f65e5d76`)
 - Pipeline: claude · sforzo high · stima 3% · approvato · browser · priorità 20

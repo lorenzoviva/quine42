@@ -31,7 +31,7 @@ import { isTileset, WORLD_NODE_LIMITS, worldNodeErrors } from '../validator';
 import { wornErrors, wornSections, type WornZone } from '../../mj/worn';
 import { isWorldPart, partContract, WORLD_PARTS, worldPartsIn } from '../worldparts';
 import type { LotStratum } from '../strata';
-import { instanceSeed } from '../rng';
+import { hash32, hashStr, instanceSeed } from '../rng';
 import type { Council } from './council';
 
 export type ModelCategory = 'simple' | 'figure' | 'structure';
@@ -192,6 +192,11 @@ export interface Critique {
   recognizable: boolean;
   problems: string[];
   advice: string[];
+  /**
+   * Whether it belongs to the world's style guide (T688): its materials, its colours (a rare accent only where the request allows one), its
+   * doors, windows and roofs as the world's age and land build them. Absent in an answer of before: it counts as in style.
+   */
+  inStyle?: boolean;
 }
 
 export interface SculptResult {
@@ -210,9 +215,29 @@ const CRITIQUE_SCHEMA: Schema = {
     recognizable: { type: 'BOOLEAN' },
     problems: { type: 'ARRAY', items: { type: 'STRING' } },
     advice: { type: 'ARRAY', items: { type: 'STRING' } },
+    inStyle: { type: 'BOOLEAN', description: 'whether it belongs to the style guide of this world: false if it looks grafted from another age or place, whatever its quality' },
   },
-  required: ['score', 'recognizable', 'problems', 'advice'],
+  required: ['score', 'recognizable', 'problems', 'advice', 'inStyle'],
 };
+
+/** The most a model out of the world's style gets (T688): under the vote that asks for a revision, so it is sculpted again with the reasons. */
+export const OFF_STYLE_SCORE = 5;
+
+/** What the kernel puts first among the problems of a model out of style (T688), in the Sculptor's language: the Artist's words say why. */
+export const OFF_STYLE_PROBLEM = 'out of the style of this world (the style guide): it looks grafted from another age or place';
+
+/**
+ * The Artist's answer as the kernel keeps it (T688): the vote within 0-10, and a model out of the world's style never above `OFF_STYLE_SCORE`,
+ * with the reason first among its problems, whatever its quality: the revision and the choice among the candidates go by the vote.
+ */
+export function critiqueOf(raw: Partial<Critique>): Critique {
+  const problems = Array.isArray(raw.problems) ? raw.problems.map(String) : [];
+  const advice = Array.isArray(raw.advice) ? raw.advice.map(String) : [];
+  const score = Math.max(0, Math.min(10, Math.round(Number(raw.score) || 0)));
+  const recognizable = raw.recognizable === true;
+  if (raw.inStyle !== false) return { score, recognizable, problems, advice, ...(raw.inStyle === true ? { inStyle: true } : {}) };
+  return { score: Math.min(score, OFF_STYLE_SCORE), recognizable, problems: [OFF_STYLE_PROBLEM, ...problems], advice, inStyle: false };
+}
 
 const classLine = (c: AssetClass) => {
   const b = boxOf(c);
@@ -1012,6 +1037,7 @@ export function describe(req: SculptRequest, cls: AssetClass): string {
     procedural(cls, req.taglia) && req.storeys && storeysLine(req.storeys),
     cls.id === 'building' && dwellingOf(req) && smallDwellingLine(box),
     procedural(cls, req.taglia) && (fortifiedOf(req) ? FORTIFIED_LINE : UNFORTIFIED_LINE),
+    styleLine(req, cls),
     cellarLine(req, cls),
     strataLine(req, cls),
     isVessel(cls) && vesselLine(cls, req.taglia),
@@ -1020,6 +1046,34 @@ export function describe(req: SculptRequest, cls: AssetClass): string {
   ]
     .filter(Boolean)
     .join('\n');
+}
+
+/** The classes of what stands as a building (T688): their request says how the style guide holds for them. */
+export const STYLED_CLASSES: ReadonlySet<string> = new Set(['structure', 'building']);
+
+/** One building in so many may wear one of the guide's rare accents (T688): the others take its common colours. */
+export const ACCENT_SHARE = 4;
+
+/**
+ * Whether a building may wear one of the style guide's rare accents (T688): one concept in `ACCENT_SHARE`, from its words, so every size of
+ * the same concept says the same and a library of buildings wears the accents with the parsimony the guide asks, not on every roof.
+ */
+export const accentAllowed = (nome: string): boolean => hash32(hashStr(nome.trim().toLowerCase())) % ACCENT_SHARE === 0;
+
+/** What the Artist judges of the style (T688), in the request of `model.judge`. */
+const JUDGE_STYLE =
+  'its materials and colours are those the guide names for this world, a rare accent only where the request allows one and never by default, its doors, windows and roofs as the age and the land of this world build them; inStyle false if it looks grafted from another age or place';
+
+/**
+ * What a building's request says of the style (T688): the guide's materials, its doors, windows and roofs of the world's age and land, and
+ * whether this one may wear one of the guide's rare accents. Only in the requests of buildings: the prompts do not grow.
+ */
+function styleLine(req: SculptRequest, cls: AssetClass): string | undefined {
+  if (!STYLED_CLASSES.has(cls.id)) return undefined;
+  const accent = accentAllowed(req.nome)
+    ? "This one may wear one of the guide's rare accents, on one part (a roof, a door, the shutters), never on all of it."
+    : "This one wears none of the guide's rare accents (the saturated colours it calls rare, or accents): its walls, roof, doors and shutters take its common colours.";
+  return `Style: the style guide holds for this building as for every other of the world, so that they look of one place: walls, roof, doors and windows of the materials it names for this age and land (shutters, a dark opening, glass only where the age has it; few and small windows where the land is hot), never those of another age or of a modern town. ${accent}`;
 }
 
 /** What an arm's request says (T549, ADR-0280): the numbers the kernel checks; the section says how. */
@@ -1247,18 +1301,13 @@ export function modelFor(req: SculptRequest, cls: AssetClass, m: SculptorAiModel
 
 export async function judge(c: Council, req: SculptRequest, cls: AssetClass, checked: Checked, artist: string): Promise<Critique | undefined> {
   try {
-    const raw = await c.ask<Partial<Critique>>('artist', 'model.judge', `${describe(req, cls)}\nThe image shows the model from four sides (front, right, back, left), as it looks in the world: flat bands of light and a dark outline where the part changes. Judge it, also by how its parts read as outlines.`, CRITIQUE_SCHEMA, {
+    const raw = await c.ask<Partial<Critique>>('artist', 'model.judge', `${describe(req, cls)}\nThe image shows the model from four sides (front, right, back, left), as it looks in the world: flat bands of light and a dark outline where the part changes. Judge it, also by how its parts read as outlines, and by the style guide: ${JUDGE_STYLE}.`, CRITIQUE_SCHEMA, {
       images: [views(checked)],
       model: artist,
       temperature: 0.3,
       data: { request: req },
     });
-    return {
-      score: Math.max(0, Math.min(10, Math.round(Number(raw.score) || 0))),
-      recognizable: raw.recognizable === true,
-      problems: Array.isArray(raw.problems) ? raw.problems.map(String) : [],
-      advice: Array.isArray(raw.advice) ? raw.advice.map(String) : [],
-    };
+    return critiqueOf(raw);
   } catch (e) {
     c.say('artist', 'errore', `non riesce a guardare «${req.nome}»: ${(e as Error).message}`, undefined, 'model.judge');
     return undefined;
