@@ -62,7 +62,7 @@ import { callCost, hourlyPace, readSpend, USAGE_FILE, UsageLog, type CallRecord,
 import { SHORTFALLS_FILE, ShortfallLog, type ShortfallNote } from './shortfalls';
 import { addBudgetFromCap, costWithFee, DEFAULT_GRANT_CAP, DEFAULT_PLATFORM_FEE, MemoryLedger, splitCost, type KeyHolders, type KeyPolicy, type Ledger, type PaymentRecord } from './credits';
 import { MemoryChunks, SealedChunks, type ChunkStore } from './chunks';
-import { anyVisible, BODY_R, bodyFoot, bodyGround, formDeckAreas, Forms, holeCover, holesOf, InlineRunner, instanceGrid, JUMP_FAR, JUMP_UP, levelAt, rampBlocks, solidAtGround, stepOf, toLocal, topUnder, type Form, type FormComp, type FormRunner, type Ground, type TileHole } from './forms';
+import { anyVisible, BODY_R, bodyFoot, bodyGround, formDeckAreas, Forms, holeCover, holesOf, InlineRunner, instanceGrid, isGhostModel, JUMP_FAR, JUMP_UP, levelAt, rampBlocks, solidAtGround, stepOf, toLocal, topUnder, type Form, type FormComp, type FormRunner, type Ground, type TileHole } from './forms';
 import { boxOf, classOf, groundJoined, growsByRules, guessClass, RARE_SIZES, sizeOf, sizeRank, SIZE_TIERS, STRUCTURE_VPT, thingClass, TILE, tilesOf, type AssetClass, type SizeTier } from '../mj/classes';
 import { footprint, stageGrid } from '../mj/mesh';
 import { cellarFor, COMMON_HOUSE, commonHouseModel, GENERIC, hasCellar, ModelDirector, ownModelId, structureModel, structureSiblings } from './modeldirector';
@@ -2036,7 +2036,7 @@ export class Kernel {
     const said = app?.class ?? (man?.kind === 'player' ? 'person' : man ? guessClass(`${man.name} ${man.description ?? ''} ${app?.look ?? ''}`, man.persona ? 'figure' : undefined).id : 'object');
     // A vehicle wears only a model of its class (T573): the generic of its class until the Sculptor makes its own anew.
     const classe = ride ? vehicleClassFor(ride, said) : said;
-    const model = app?.model && !this.wears(man, app.model) ? this.forms.resolve(undefined, classe) : this.forms.resolve(app?.model, classe);
+    const model = app?.model && !this.wears(man, app.model) ? this.forms.resolve(undefined, classe) : this.forms.resolve(app?.model, classe, { size: app?.size });
     return { model, seed: this.forms.seedFor(model, who), yaw: man?.persona || man?.kind === 'player' ? 0 : (hashStr(who) % 628) / 100, ...(app?.model && app.model !== model ? { wanted: app.model, classe } : {}) };
   }
 
@@ -2101,7 +2101,7 @@ export class Kernel {
   shapeModel(id: Id): string | undefined {
     if (this.ecs.has(id, 'fitted')) return undefined;
     const fc: FormComp | undefined = this.ecs.get(id, 'form');
-    if (!fc || GENERIC.has(fc.model) || !this.forms.info(fc.model) || this.modules.get(this.ecs.get(id, 'module')?.id)?.manifest.persona) return undefined;
+    if (!fc || GENERIC.has(fc.model) || isGhostModel(fc.model) || !this.forms.info(fc.model) || this.modules.get(this.ecs.get(id, 'module')?.id)?.manifest.persona) return undefined;
     return categoryOf(this.forms.classOf(fc.model)) === 'figure' ? undefined : fc.model;
   }
 
@@ -6682,7 +6682,9 @@ export class Kernel {
       // looks (T613, undernet.ts); one the universe does not have any more, the generic structure (never one to sculpt).
       const origin = `${ch.key}#s${i}`;
       const own = req?.complex !== undefined ? this.complexModelFor(req.complex, req.quarter, this.complexPiece(ch, plan, req.complex, yaw, origin)) : req ? this.structureModelFor(req.concept, req.size) : house ? commonHouseModel(house, classe) : undefined;
-      const model = this.forms.resolve(own, classe);
+      // What waits for its model is the ghost of its lot (T690, ADR-0366): the lot's footprint as the model looks, the height of its size's box.
+      const turned = Math.abs(Math.sin(yaw)) > 0.5;
+      const model = this.forms.resolve(own, classe, { tiles: [turned ? h : w, turned ? w : h, tilesOf(classOf(classe)!, req?.size)[2]] });
       // A structure of the world worn again has the seed of its place (T495), once it wears its own model; the generic of before, its lot's.
       const form: FormComp = { model, seed: req?.seed !== undefined && model === own ? req.seed : this.forms.seedFor(model, origin), yaw, ...(own && own !== model ? { wanted: own, classe } : {}) };
       const done = this.savedForms.get(origin);
@@ -14871,7 +14873,7 @@ export class Kernel {
    * entry changed.
    */
   dressStructure(model: string, place: string, said: { role?: Role; unique?: boolean } = {}): boolean {
-    if (this.mirror || typeof model !== 'string' || isComplexModel(model) || model.startsWith(COMMON_HOUSE) || GENERIC.has(model) || typeof place !== 'string' || !PLACE_KEY.test(place)) return false;
+    if (this.mirror || typeof model !== 'string' || isComplexModel(model) || model.startsWith(COMMON_HOUSE) || GENERIC.has(model) || isGhostModel(model) || typeof place !== 'string' || !PLACE_KEY.test(place)) return false;
     // Asked at every lot laid: what has nothing to write costs no reading of the index.
     const info = this.forms.info(model);
     if (!info) return false;

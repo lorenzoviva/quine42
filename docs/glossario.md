@@ -1638,6 +1638,13 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Da non usare**: `pozione`, `sacco` (era l'aspetto di prima)
 - **Fermo**: l'id `object` del modello generico.
 
+### Fantasma
+- **Inglese**: `ghost`, `ghostModelId`, `readGhostId`, `ghostProgram`, `isGhostModel`, `GHOST_CLASSES`
+- **Definizione**: l'aspetto di un edificio (classe `structure` o `building`) che aspetta il suo modello: un blocco ciano semitrasparente delle sue misure, un programma che il kernel scrive dall'id `ghost-<x>-<y>-<z>`; blocca come l'edificio, non si apre, e il modello vero lo sostituisce (ADR-0366).
+- **Dove vive**: `src/kernel/forms.ts` (`Forms.resolve`, `ghostTiles`), `src/kernel/kernel.ts` (`lotsOf`)
+- **Da non usare**: `prefabbricato`, `segnaposto` (per l'aspetto di ciò che aspetta: era il generico del seme, che resta per ciò che non aspetta niente)
+- **Fermo**: il prefisso `ghost-` degli id, che arrivano dal filo.
+
 ### Programma
 - **Inglese**: `program`, `checkProgram`, `repairProgram`
 - **Definizione**: il testo MarkovJunior (XML) di un modello o di un ambiente. Come gira lo dice MarkovJunior di mxgmn: dal T500 (la scelta A1 dell'autore) il metro è la **conformità** voxel per voxel all'originale, con lo stesso programma, la stessa griglia di partenza e lo stesso seme (il caso dell'originale si riproduce), misurata contro il C# e contro la sua traduzione riga per riga nel laboratorio (il riferimento, `lab/banco/conformita/`); le differenze di oggi, una per una, in `docs/design/markov-allineamento.md` e `tests/mj-conformita.test.ts`.

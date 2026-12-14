@@ -12,6 +12,7 @@ import { furnishable, pieceOf } from './furnish';
 import { interiorPlan } from './interior';
 import type { Kernel } from './kernel';
 import { GENERIC } from './modeldirector';
+import { isGhostModel } from './forms';
 import { stratumKey } from './strata';
 import { classOf, growsByRules } from '../mj/classes';
 
@@ -55,7 +56,7 @@ export class InteriorDirector {
   wants(model: string): boolean {
     const info = this.k.forms.info(model);
     const cls = info && classOf(info.class);
-    if (!info || !cls || !growsByRules(cls, info.size) || GENERIC.has(model)) return false;
+    if (!info || !cls || !growsByRules(cls, info.size) || GENERIC.has(model) || isGhostModel(model)) return false;
     // The kernel's interior of a complex (T646) stands in until the Scenografo furnishes it: only the entry's own counts here.
     const spec = this.k.forms.ownInterior(model);
     // A choice of the local models is asked again online only until a place has worn the type (T663, ADR-0347): a choice seen stays.

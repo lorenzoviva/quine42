@@ -1211,6 +1211,65 @@ interface KnownComplex {
   net?: UnderPiece;
 }
 
+/**
+ * The ghost of a building not made yet (T690, ADR-0366): what waits for its own model of class `structure` or `building` (a structure of a lot,
+ * a common house, a thing of the class, a card isolated here) is a block of translucent cyan at the measures it will have, the same in every
+ * universe, never the seed's cottage of its class. A program of the kernel (rule 11), as the complexes: its id says its measures in voxels at
+ * `GHOST_VPT`, x × y × z (`ghostModelId`), and the forms read it back without trusting it (ids come from the wire). It has no action, no
+ * door and no interior: the building opens only when its own model arrives; and it blocks where it stands, as the building will (rule 10).
+ */
+export const GHOST_PREFIX = 'ghost-';
+/** Voxels a tile of a ghost: a quarter of a tile, a coarse grid (a block of a lot of many places stays small). */
+export const GHOST_VPT = 4;
+/** The classes whose waiting is a ghost: the buildings. A monument, a vessel, a thing wear the generic of their class as before. */
+export const GHOST_CLASSES: ReadonlySet<string> = new Set(['structure', 'building']);
+/** The longest side of a ghost, in voxels (64 tiles at `GHOST_VPT`), and the shortest. */
+const GHOST_MAX = 256;
+/** The colours of a ghost: the block and its edges, translucent (`alpha`), never glowing (what glows in the world are the runes, rule 0). */
+const GHOST_BODY = '5fe3f0';
+const GHOST_EDGE = 'b4f6ff';
+
+/** The id of the ghost of these measures (tiles: across, deep, tall, as the model looks), each at least a quarter of a tile. */
+export function ghostModelId(tiles: readonly number[]): string {
+  const q = [0, 1, 2].map((i) => {
+    const t = Number(tiles[i]);
+    return Math.max(1, Math.min(GHOST_MAX, Math.round((Number.isFinite(t) ? t : 1) * GHOST_VPT)));
+  });
+  return `${GHOST_PREFIX}${q[0]}-${q[1]}-${q[2]}`;
+}
+
+/** The measures in voxels a ghost's id says (`ghostModelId`), or undefined for any other id. */
+export function readGhostId(id: string | undefined): Vec3 | undefined {
+  const m = typeof id === 'string' ? /^ghost-([1-9]\d{0,2})-([1-9]\d{0,2})-([1-9]\d{0,2})$/.exec(id) : null;
+  const v = m ? [Number(m[1]), Number(m[2]), Number(m[3])] : undefined;
+  return v && v.every((n) => n <= GHOST_MAX) ? (v as Vec3) : undefined;
+}
+
+/** Whether a model is the ghost of a building not made yet (T690). */
+export const isGhostModel = (id: string | undefined): boolean => !!readGhostId(id);
+
+/** The program of a ghost: its box filled with the translucent cyan, its twelve edges a little more opaque, so the block reads as one. */
+export function ghostProgram([X, Y, Z]: Vec3): string {
+  const [x, y, z] = [X - 1, Y - 1, Z - 1];
+  const edge = (a: Vec3, b: Vec3) => `  <line at="${a.join(' ')}" to="${b.join(' ')}" r="0" color="E"/>`;
+  const edges: string[] = [];
+  for (const [a, b] of [[0, 0], [x, 0], [0, y], [x, y]] as const) edges.push(edge([a, b, 0], [a, b, z]));
+  for (const h of z > 0 ? [0, z] : [0]) {
+    edges.push(edge([0, 0, h], [x, 0, h]), edge([0, y, h], [x, y, h]), edge([0, 0, h], [0, y, h]), edge([x, 0, h], [x, y, h]));
+  }
+  return [
+    `<sequence values="BCE" size="${X} ${Y} ${Z}" name="Fantasma">`,
+    `  <color symbol="C" value="${GHOST_BODY}" alpha="0.32" name="ciò che non è ancora fatto"/>`,
+    `  <color symbol="E" value="${GHOST_EDGE}" alpha="0.7" name="i suoi spigoli"/>`,
+    '  <all in="B" out="C"/>',
+    ...edges,
+    '</sequence>',
+  ].join('\n');
+}
+
+/** The entry of a ghost: a building of the kernel at `GHOST_VPT`, one seed. */
+const GHOST_ENTRY: ModelInfo = { class: 'building', name: 'fantasma', author: 'kernel', vpt: GHOST_VPT, seeds: 1 };
+
 /** The entry of an underpass (T635): a structure of the kernel at 16 voxels a tile, one seed (the same bays everywhere). */
 const UNDERPASS_ENTRY: ModelInfo = { class: 'structure', size: 'large', name: 'passante', author: 'kernel', vpt: STRUCTURE_VPT, seeds: 1 };
 
@@ -1367,6 +1426,7 @@ export class Forms {
   }
 
   info(id: string): ModelInfo | undefined {
+    if (isGhostModel(id)) return GHOST_ENTRY;
     const c = this.complexAt(id);
     if (c) return this.complexEntry(id, c);
     if (this.underpassAt(id)) return UNDERPASS_ENTRY;
@@ -1378,6 +1438,7 @@ export class Forms {
    * it is written. Its cellar from the program's `under` is `cellarVoxels(entry, xml)`.
    */
   entry(id: string): ModelInfo | undefined {
+    if (isGhostModel(id)) return GHOST_ENTRY;
     const c = this.complexAt(id);
     if (c) return this.complexEntry(id, c);
     if (this.underpassAt(id)) return UNDERPASS_ENTRY;
@@ -1391,6 +1452,8 @@ export class Forms {
 
   /** The hash of a program as it is written now, with the files it reads: what a form of it is a form of. Undefined if there is no such program. */
   hashOf(model: string): number | undefined {
+    const ghost = readGhostId(model);
+    if (ghost) return hashStr(ghostProgram(ghost));
     const c = this.complexAt(model);
     if (c) return c.hash;
     const u = this.underpassAt(model);
@@ -1442,10 +1505,29 @@ export class Forms {
    * The program an entity uses: its own model if the library has it (and it is not isolated, T296), otherwise the generic model of its
    * class (the seed has one per class), otherwise the generic entity.
    */
-  resolve(model: string | undefined, classe?: string): string {
+  resolve(model: string | undefined, classe?: string, measure: { tiles?: readonly number[]; size?: string } = {}): string {
     if (model && this.usable(model)) return model;
     const cls = classe && classOf(classe) ? classe : model && classOf(model) ? model : 'object';
+    // A building that waits for its own model (T690, ADR-0366) is the ghost of its measures, never the seed's cottage of its class.
+    if (model && model !== cls && GHOST_CLASSES.has(cls)) return ghostModelId(measure.tiles ?? this.ghostTiles(model, cls, measure.size));
     return this.info(cls) ? cls : 'object';
+  }
+
+  /**
+   * The measures in tiles of what a model will be, for its ghost (T690): its entry's box if the library has it (a card isolated here, a program
+   * written anew), else its class's at its size (the voice of the Sculptor's request: the box it will be sculpted in).
+   */
+  ghostTiles(model: string, classe: string, size?: string): [number, number, number] {
+    const info = this.entry(model);
+    const cls = classOf(info?.class) ?? classOf(classe) ?? CLASSES.find((c) => c.id === 'building')!;
+    if (info) {
+      const xml = this.files[`${MODELS_DIR}${model}.xml`];
+      const own = xml && /\ssize="(\d+)\s+(\d+)\s+(\d+)"/.exec(rootTag(xml));
+      const box = own ? [Number(own[1]), Number(own[2]), Number(own[3])] : entryBox(cls, info);
+      const vpt = vptOf(info);
+      return box.map((v) => v / vpt) as [number, number, number];
+    }
+    return tilesOf(cls, size);
   }
 
   classOf(model: string): AssetClass {
@@ -1483,6 +1565,8 @@ export class Forms {
    * interior (T410) carries it, unless `bare` is asked: the building as the Sculptor wrote it.
    */
   request(model: string, seed: number, tint?: string, opts: { bare?: boolean; stratum?: string } = {}): FormRequest | undefined {
+    const ghost = readGhostId(model);
+    if (ghost) return { xml: ghostProgram(ghost), seed: instanceSeed(seed), vpt: GHOST_VPT, model };
     const u = this.underpassAt(model);
     if (u) return { xml: '', seed: instanceSeed(seed), vpt: STRUCTURE_VPT, model, tempo: COMPLEX_TIME, complex: { dir: u.mod.dir, massing: '', files: u.files, underpass: { net: u.net, bays: u.bays } } };
     const c = this.complexAt(model);
