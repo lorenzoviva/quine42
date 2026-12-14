@@ -25,7 +25,7 @@ const filesOf = (m: ComplexModule) => moduleFiles(bundledFiles, m.dir);
 
 describe('le premesse del seme', () => {
   it("ogni ambientazione ha le premesse dell'autore, e ogni massa del seme le tiene su sei semi", () => {
-    expect(mod('aurora').premises).toEqual({ storeys: { max: 3 }, footprint: { max: 12 }, touching: { max: 0 }, green: { min: 0.5 } });
+    expect(mod('aurora').premises).toEqual({ storeys: { max: 3 }, footprint: { max: 12 }, touching: { max: 0 }, green: { min: 0.5 }, storeyShares: { 1: 0.45, 2: 0.45, 3: 0.1 } });
     expect(mod('steampunk').premises?.storeys).toEqual({ min: 2, max: 4 });
     expect(mod('neapolis').premises).toEqual({ storeys: { max: 10 }, buildings: { min: 2 } });
     for (const m of modules)
@@ -146,7 +146,9 @@ describe("l'Architetto", () => {
   });
 
   it('una massa che rompe le premesse torna una volta col motivo; la seconda che regge entra', async () => {
-    const a = mod('aurora');
+    // The bound alone (T689: with the shares of the storeys the kernel lowers a building of four, and the massing keeps the bound).
+    const { storeyShares: _shares, ...bounds } = mod('aurora').premises!;
+    const a: ComplexModule = { ...mod('aurora'), premises: bounds };
     // Four storeys: aurora never more than three.
     const tall = sampleMassing()
       .replace(/<rule in="A A A A ([bwW])" out="b A A A [bwW]"\/>/g, (_m, c) => `<rule in="A A A A A ${c}" out="b A A A A ${c}"/>`)

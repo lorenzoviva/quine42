@@ -66,6 +66,9 @@ export const STOREY_RANGE = { min: STOREY, max: 48 } as const;
 /** The first number of the buildings' symbols in a massing: `#100 + 4k + h` is a building of the typology k (h a class the program keeps). */
 export const FIRST_BUILDING_SYMBOL = 100;
 
+/** The letters of a storey one lives in: rooms, porticoes and pilotis, the stair core's segments under the roof (massing.ts re-says them). */
+export const STOREY_LETTERS: ReadonlySet<string> = new Set([...'HBPqQkKjJ']);
+
 /** The bounds of what a module says of its complexes (rule 7). */
 export const COMPLEX_LIMITS = { massings: 12, typologies: 16, layers: 12, program: 60_000, name: 40, concept: 80, quarters: 24 } as const;
 
@@ -129,7 +132,17 @@ export interface MassingPremises {
   buildings?: PremiseBound;
   touching?: PremiseBound;
   green?: PremiseBound;
+  /**
+   * The share of the buildings by their storeys (T689, ADR-0364; the author's of 6/12: aurora mostly of one or two storeys, rarely of three):
+   * storeys («1»-«12») → weight, read by the kernel, never only a ceiling. Every building of a complex draws its storeys from it, from the
+   * seed and its first column, and the kernel lowers the taller ones (`storeysByShares` in `runMassing`); the structures the Sculptor
+   * writes take theirs from it (`structureStoreys`, massing.ts). Absent, the buildings keep the storeys their massing gives.
+   */
+  storeyShares?: StoreyShares;
 }
+
+/** The weights of the buildings by their storeys (T689): the storeys as a whole number «1»-«12», the weight 0-1. */
+export type StoreyShares = Record<string, number>;
 export const PREMISE_KEYS = ['storeys', 'footprint', 'buildings', 'touching', 'green'] as const;
 /** The range of every premise: the shares 0-1, the storeys up to the layers, the bays up to a block's, the buildings to a hundred. */
 export const PREMISE_RANGE: Readonly<Record<(typeof PREMISE_KEYS)[number], { lo: number; hi: number; whole: boolean }>> = {
@@ -174,14 +187,60 @@ export function underPremisesErrors(raw: unknown, at = 'underPremises'): string[
   return out;
 }
 
-/** What is wrong with premises (rule 2): known keys, bounds in their range, the min under the max. */
+/** What is wrong with the shares of the storeys (T689): whole storeys 1-12, weights 0-1, one at least above 0. */
+export function storeySharesErrors(raw: unknown, at = 'premises.storeyShares'): string[] {
+  if (!isObj(raw)) return [`${at}: un oggetto { "1": peso, "2": peso, … }`];
+  const out: string[] = [];
+  const hi = PREMISE_RANGE.storeys.hi;
+  for (const [k, v] of Object.entries(raw)) {
+    if (!/^\d+$/.test(k) || Number(k) < 1 || Number(k) > hi) out.push(`${at}: ${k} non è un numero di piani da 1 a ${hi}`);
+    if (typeof v !== 'number' || !Number.isFinite(v) || v < 0 || v > 1) out.push(`${at}.${k}: un peso da 0 a 1`);
+  }
+  if (!out.length && !Object.values(raw).some((v) => (v as number) > 0)) out.push(`${at}: almeno un numero di piani con un peso`);
+  return out;
+}
+
+/**
+ * The shares of the storeys a massing of a module keeps (T689, ADR-0364), as weights that sum to 1 by storeys: its own, else the module's
+ * (the author's for the universe); a landmark (neapolis's tower) only its own, a station of the void none (its hall and its modules are the
+ * station's). Undefined where none is said, or what is said does not hold.
+ */
+export function storeySharesFor(mod: Pick<ComplexModule, 'premises'>, m: Pick<MassingSpec, 'premises' | 'landmark' | 'body'>): Record<number, number> | undefined {
+  if (m.body) return undefined;
+  const raw = m.premises?.storeyShares ?? (m.landmark === true ? undefined : mod.premises?.storeyShares);
+  return normalShares(raw);
+}
+
+/** Shares as weights summing to 1 by whole storeys, undefined if they do not hold (`storeySharesErrors`). */
+export function normalShares(raw: unknown): Record<number, number> | undefined {
+  if (raw === undefined || storeySharesErrors(raw).length) return undefined;
+  const entries = Object.entries(raw as StoreyShares).filter(([, v]) => v > 0);
+  const total = entries.reduce((a, [, v]) => a + v, 0);
+  return Object.fromEntries(entries.map(([k, v]) => [Number(k), v / total]));
+}
+
+/** The storeys drawn from shares at a point between 0 and 1 (the lowest first). */
+export function drawnStoreys(shares: Readonly<Record<number, number>>, at: number): number {
+  const keys = Object.keys(shares).map(Number).sort((a, b) => a - b);
+  for (const k of keys) {
+    at -= shares[k];
+    if (at < 0) return k;
+  }
+  return keys[keys.length - 1];
+}
+
+/** What is wrong with premises (rule 2): known keys, bounds in their range, the min under the max; the shares of the storeys (T689). */
 export function premisesErrors(raw: unknown, at = 'premises'): string[] {
   if (!isObj(raw)) return [`${at}: un oggetto`];
   const out: string[] = [];
   for (const [k, v] of Object.entries(raw)) {
+    if (k === 'storeyShares') {
+      out.push(...storeySharesErrors(v, `${at}.storeyShares`));
+      continue;
+    }
     const r = PREMISE_RANGE[k as (typeof PREMISE_KEYS)[number]];
     if (!r) {
-      out.push(`${at}: ${k} non è una premessa (${PREMISE_KEYS.join(', ')})`);
+      out.push(`${at}: ${k} non è una premessa (${PREMISE_KEYS.join(', ')}, storeyShares)`);
       continue;
     }
     if (!isObj(v) || Object.keys(v).some((x) => x !== 'min' && x !== 'max') || (v.min === undefined && v.max === undefined)) {
@@ -289,6 +348,11 @@ export interface TypologySpec {
    * Council writes for the quarter of a region names the massing it is for, and the kernel draws it there by the quarter's weights.
    */
   massings?: string[];
+  /**
+   * The storeys of the buildings it dresses (T689, ADR-0364), absent any: a quarter draws it only for a building of those storeys, if it has
+   * another typology for the others (aurora's inn of pink plaster, a house of the village, never a palazzo of three storeys).
+   */
+  storeys?: PremiseBound;
   /**
    * The ornaments of the steampunk (T616, the author's 30/11: the Victorian London with its details), all only look, absent none: a clock's
    * dial on the top storey of every facade (`clock`), gears and flywheels of brass on the wall between the windows (`gears`), copper pipes
@@ -407,6 +471,7 @@ export function typologiesErrors(raw: unknown): string[] {
     for (const f of ['courses', 'dormers', 'timber', 'signs'] as const) if (typeof t[f] !== 'boolean') out.push(`${at}: ${f} booleano`);
     for (const f of ['panels', 'fins', 'mezzanine', 'clock', 'gears', 'pipes', 'lantern'] as const) if (t[f] !== undefined && typeof t[f] !== 'boolean') out.push(`${at}: ${f} booleano`);
     if (t.stacks !== undefined && !whole(t.stacks, 0, 3)) out.push(`${at}: stacks, le ciminiere di ferro, da 0 a 3`);
+    if (t.storeys !== undefined && premisesErrors({ storeys: t.storeys }, at).length) out.push(`${at}: storeys { min, max }, i piani degli edifici che veste, interi da 1 a ${PREMISE_RANGE.storeys.hi}`);
     if (t.stairwell !== undefined && !oneOf(STAIRWELLS, t.stairwell)) out.push(`${at}: stairwell uno tra ${STAIRWELLS.join(', ')}`);
     if (t.massings !== undefined && (!Array.isArray(t.massings) || t.massings.length > COMPLEX_LIMITS.massings || !t.massings.every((m) => typeof m === 'string' && NAME_RE.test(m)))) out.push(`${at}: massings, i nomi delle masse che veste (al più ${COMPLEX_LIMITS.massings})`);
     if (t.rooms !== undefined) {
@@ -757,6 +822,8 @@ interface DrawnPart {
   columns: Array<{ x: number; y: number }>;
   k: number;
   h: number;
+  /** Its storeys one lives in (T689), for the typologies that say theirs; absent, any. */
+  storeys?: number;
 }
 
 /**
@@ -774,9 +841,16 @@ export function quarterTypologies(mod: Pick<ComplexModule, 'typologies'>, m: Pic
     const w = q.typologies[mod.typologies[k].id];
     return typeof w === 'number' && Number.isFinite(w) && w > 0 ? Math.min(1, w) : 0;
   };
+  // A typology that says its storeys (T689) is drawn only for a building of those, if the quarter has another for it.
+  const fits = (k: number, n: number | undefined) => {
+    const b = mod.typologies[k].storeys;
+    return n === undefined || !b || ((b.min === undefined || n >= b.min) && (b.max === undefined || n <= b.max));
+  };
   const out: number[] = [];
   parts.forEach((p, i) => {
-    const options = can(p.h).filter((k) => weight(k) > 0);
+    const weighed = can(p.h).filter((k) => weight(k) > 0);
+    const sized = weighed.filter((k) => fits(k, p.storeys));
+    const options = sized.length ? sized : weighed;
     if (!options.length) return out.push(p.k);
     const near = new Set<number>();
     for (const c of p.columns)
@@ -832,6 +906,9 @@ export function runMassing(mod: ComplexModule, m: MassingSpec, xml: string, seed
   for (let z = 0; z < Z; z++)
     for (let y = 0; y < Y; y++)
       for (let x = 0; x < X; x++) if (!(letterAt(x, y, z) in MASSING_ROLES)) throw new Error(`la massa ${m.name} lascia "${symbolName(letterAt(x, y, z))}" in ${x},${y},${z}`);
+  // The universe's storeys (T689, ADR-0364): every building drawn from the shares of the premises, the taller lowered.
+  const shares = storeySharesFor(mod, m);
+  if (shares) storeysByShares(grid, Z, shares, seed, ownStoreys(mod, m, xml));
   // The layer of the buildings: a symbol a building, its typology the k of `#100 + 4k + h`.
   let bmap = new Int32Array(X * Y).fill(-1);
   const bySymbol = new Map<string, ComplexBuilding>();
@@ -862,21 +939,182 @@ export function runMassing(mod: ComplexModule, m: MassingSpec, xml: string, seed
       b.box = { x0: Math.min(b.box.x0, x), y0: Math.min(b.box.y0, y), x1: Math.max(b.box.x1, x), y1: Math.max(b.box.y1, y) };
       bmap[x + y * X] = b.index;
     }
-  if (quarter) ({ buildings, bmap } = quarterBuildings(mod, m, xml, quarter, buildings, drew, X, Y, seed));
+  const storeysAt = (x: number, y: number) => {
+    let n = 0;
+    for (let z = 0; z < Z; z++) if (STOREY_LETTERS.has(letterAt(x, y, z))) n++;
+    return n;
+  };
+  if (quarter) ({ buildings, bmap } = quarterBuildings(mod, m, xml, quarter, buildings, drew, X, Y, seed, storeysAt));
   const map = bmap;
   const massing: ComplexMassing = { X, Y, Z, letter: letterAt, building: (x, y) => (x < 0 || y < 0 || x >= X || y >= Y ? -1 : map[x + y * X]) };
   return { massing, buildings, ms: performance.now() - t0 };
+}
+
+/** The seeds a massing's own storeys are measured on (T689): fixed, never the clock. */
+export const SHARE_SEEDS = Array.from({ length: 32 }, (_v, i) => i + 1);
+
+const ownStoreysCache = new Map<string, Record<number, number>>();
+
+/**
+ * The storeys a massing gives its buildings of itself (T689, ADR-0364), before the shares of the storeys lower any: the share of its
+ * buildings by storeys, its program run bare on `SHARE_SEEDS`, every building as one sees it; by program. A seed that does not run counts
+ * nothing; none, empty.
+ */
+export function ownStoreys(mod: ComplexModule, m: MassingSpec, xml: string): Record<number, number> {
+  const key = `${m.ground}|${m.layers}|${m.flow ?? ''}|${xml}`;
+  const known = ownStoreysCache.get(key);
+  if (known) return known;
+  const bare: ComplexModule = { ...mod, premises: undefined };
+  const own: MassingSpec = { ...m, premises: m.premises ? { ...m.premises, storeyShares: undefined } : undefined };
+  const count: Record<number, number> = {};
+  let all = 0;
+  for (const seed of SHARE_SEEDS) {
+    try {
+      const { massing, buildings } = runMassing(bare, own, xml, seed);
+      for (const b of buildings)
+        for (const part of apartColumns(b.columns)) {
+          let tall = 0;
+          for (const c of part) {
+            let n = 0;
+            for (let z = 0; z < massing.Z; z++) if (STOREY_LETTERS.has(massing.letter(c.x, c.y, z))) n++;
+            tall = Math.max(tall, n);
+          }
+          count[tall] = (count[tall] ?? 0) + 1;
+          all++;
+        }
+    } catch {
+      // A seed that does not run counts nothing (the world takes the next one).
+    }
+  }
+  const out = Object.fromEntries(Object.entries(count).map(([k, n]) => [Number(k), n / all]));
+  if (ownStoreysCache.size > 32) ownStoreysCache.delete(ownStoreysCache.keys().next().value!);
+  ownStoreysCache.set(key, out);
+  return out;
+}
+
+/**
+ * What every storey takes of the buildings tall enough for it (T689), from the top down: storeys → the share of the buildings still
+ * standing at it or above that stop there. The storeys from the top take their share of the universe's from the buildings the massing makes
+ * at least so tall (`own`), what is left goes on down, and the one storey takes the rest. A share a storey cannot fill (too few buildings
+ * so tall) goes to the storey under it, never straight to the ground: a massing of houses of two storeys in a universe of 45 / 45 / 10 keeps
+ * 55 % of them. Without `own`, as if every building were as tall as the tallest share: the shares themselves.
+ */
+export function storeyTakes(shares: Readonly<Record<number, number>>, own: Readonly<Record<number, number>> = {}): Record<number, number> {
+  const top = Math.max(...Object.keys(shares).map(Number), ...Object.keys(own).map(Number));
+  const left: Record<number, number> = {};
+  const known = Object.values(own).reduce((a, b) => a + b, 0) > 0;
+  for (let t = 1; t <= top; t++) left[t] = known ? (own[t] ?? 0) : t === top ? 1 : 0;
+  const takes: Record<number, number> = {};
+  let carry = 0;
+  for (let t = top; t >= 2; t--) {
+    let standing = 0;
+    for (let s = t; s <= top; s++) standing += left[s];
+    const want = (shares[t] ?? 0) + carry;
+    const take = standing > 0 ? Math.min(1, want / standing) : 0;
+    takes[t] = take;
+    carry = Math.max(0, want - take * standing);
+    for (let s = t; s <= top; s++) left[s] *= 1 - take;
+  }
+  takes[1] = 1;
+  return takes;
+}
+
+/** The letters of a stair core (its ground, its storeys, its top): on a building of one storey its ground is a room. */
+const CORE_LETTERS = new Set([...'qQkKjJ']);
+
+/**
+ * The storeys of the buildings by the universe's shares (T689, ADR-0364), on the grid of a massing just run: every building as one sees it
+ * (the columns of a symbol of the layer of the buildings side by side) draws its storeys from the shares, from the seed and its first column
+ * (never from the clock), and a taller one is lowered, column by column. The shares are of all the buildings, and the massing's own
+ * storeys (`own`, `ownStoreys`) count: every storey from the top takes its share from the buildings at least so tall (`storeyTakes`), a
+ * building goes down from its own storeys until one takes it (a borgo of many small houses and a few tall ones keeps the small, the tall
+ * mostly of two storeys, rarely three). Lowered: the storeys under its top one go (the top storey, the top of its core, its roof and what
+ * stands on it come down), on one storey the core's ground is a room. Never lower than an outdoor stair or a bridge
+ * beside it arrives (`z` `Z` `N` at a layer: a door there), nor to one storey where a turret stands or no room letter is in the
+ * program; a building whose storeys are not one on the other from the ground stays as it is. How many it lowered.
+ */
+export function storeysByShares(grid: Grid3, Z: number, shares: Readonly<Record<number, number>>, seed: number, own: Readonly<Record<number, number>> = {}): number {
+  const { X, Y } = grid;
+  const plane = X * Y;
+  const name = (x: number, y: number, z: number) => symbolName(grid.alphabet[grid.cells[x + y * X + z * plane]]);
+  const air = grid.alphabet.indexOf('A') >= 0 ? grid.alphabet.indexOf('A') : grid.alphabet.indexOf('.');
+  const room = grid.alphabet.indexOf('H');
+  if (air < 0) return 0;
+  const bySymbol = new Map<string, Array<{ x: number; y: number }>>();
+  for (let y = 0; y < Y; y++)
+    for (let x = 0; x < X; x++) {
+      const sym = name(x, y, Z);
+      if (!sym.startsWith('#') || Number(sym.slice(1)) < FIRST_BUILDING_SYMBOL) continue;
+      let list = bySymbol.get(sym);
+      if (!list) bySymbol.set(sym, (list = []));
+      list.push({ x, y });
+    }
+  type Part = { part: Array<{ x: number; y: number }>; height: Map<number, number>; tall: number; least: number; even: boolean };
+  const parts: Part[] = [];
+  for (const columns of bySymbol.values())
+    for (const part of apartColumns(columns)) {
+      const own = new Set(part.map((c) => c.x + c.y * X));
+      const height = new Map<number, number>();
+      let tall = 0, least = 1, even = true;
+      for (const c of part) {
+        let n = 0;
+        while (n < Z && STOREY_LETTERS.has(name(c.x, c.y, n))) n++;
+        for (let z = n; z < Z; z++) if (STOREY_LETTERS.has(name(c.x, c.y, z))) even = false;
+        height.set(c.x + c.y * X, n);
+        tall = Math.max(tall, n);
+        for (let z = 0; z < Z; z++) {
+          const ch = name(c.x, c.y, z);
+          if (ch === 'T' || ch === 'V' || (room < 0 && CORE_LETTERS.has(ch))) least = Math.max(least, 2);
+        }
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const x = c.x + dx, y = c.y + dy;
+          if (x < 0 || y < 0 || x >= X || y >= Y || own.has(x + y * X)) continue;
+          for (let z = 0; z < Z; z++) if ('zZN'.includes(name(x, y, z))) least = Math.max(least, z + 1);
+        }
+      }
+      parts.push({ part, height, tall, least, even });
+    }
+  const takes = storeyTakes(shares, own);
+  let lowered = 0;
+  for (const { part, height, tall, least, even } of parts) {
+    if (!even || tall < 2) continue;
+    const first = part.reduce((a, c) => (c.y < a.y || (c.y === a.y && c.x < a.x) ? c : a));
+    // Down from its own storeys until one takes it, by one draw (the rest of the point at every storey it passes).
+    let at = hash32(seed, 6890, first.x, first.y) / 2 ** 32;
+    let drawn = 1;
+    for (let t = tall; t >= 2; t--) {
+      const take = takes[t] ?? 0;
+      if (at < take) {
+        drawn = t;
+        break;
+      }
+      at = take < 1 ? (at - take) / (1 - take) : 0;
+    }
+    const want = Math.max(least, drawn);
+    if (want >= tall) continue;
+    lowered++;
+    for (const c of part) {
+      const n = height.get(c.x + c.y * X)!;
+      const cut = n - want;
+      if (cut <= 0) continue;
+      const at = (z: number) => c.x + c.y * X + z * plane;
+      for (let z = Math.max(1, want - 1); z < Z - cut; z++) grid.cells[at(z)] = grid.cells[at(z + cut)];
+      for (let z = Z - cut; z < Z; z++) grid.cells[at(z)] = air;
+      if (want === 1 && CORE_LETTERS.has(name(c.x, c.y, 0))) grid.cells[at(0)] = room;
+    }
+  }
+  return lowered;
 }
 
 /**
  * The buildings of a massing in a quarter (T595): every building as one sees it its own (the columns of one symbol side by side), in the order
  * of its first column, with the typology the quarter draws for it (`quarterTypologies`).
  */
-function quarterBuildings(mod: ComplexModule, m: MassingSpec, xml: string, q: Pick<QuarterSpec, 'typologies'>, drawn: readonly ComplexBuilding[], drew: ReadonlyMap<ComplexBuilding, { k: number; h: number }>, X: number, Y: number, seed: number): { buildings: ComplexBuilding[]; bmap: Int32Array } {
+function quarterBuildings(mod: ComplexModule, m: MassingSpec, xml: string, q: Pick<QuarterSpec, 'typologies'>, drawn: readonly ComplexBuilding[], drew: ReadonlyMap<ComplexBuilding, { k: number; h: number }>, X: number, Y: number, seed: number, storeysAt: (x: number, y: number) => number): { buildings: ComplexBuilding[]; bmap: Int32Array } {
   const parts: Array<DrawnPart & { cols: ComplexBuilding['columns'] }> = [];
   for (const b of drawn) {
     const d = drew.get(b)!;
-    for (const part of apartColumns(b.columns)) parts.push({ columns: part, cols: part, k: d.k, h: d.h });
+    for (const part of apartColumns(b.columns)) parts.push({ columns: part, cols: part, k: d.k, h: d.h, storeys: Math.max(0, ...part.map((c) => storeysAt(c.x, c.y))) });
   }
   const firstOf = (p: { columns: Array<{ x: number; y: number }> }) => p.columns.reduce((n, c) => Math.min(n, c.x + c.y * X), Infinity);
   parts.sort((a, b) => firstOf(a) - firstOf(b));
@@ -1860,7 +2098,8 @@ export function proveTypology(mod: ComplexModule, files: Record<string, string>,
   const data = typologyErrors(t);
   if (data.length) return { problems: data, ms: performance.now() - t0 };
   const program = `massings/${PROBE_MASSING}.xml`;
-  const probe: ComplexModule = { ...mod, massings: [{ name: PROBE_MASSING, concept: 'la prova di una tipologia', ground: 'lot', program, layers: 4 }], typologies: [t] };
+  // The probe's building of three storeys stays so (T689): the universe's shares of the storeys are for its complexes, not for the probe.
+  const probe: ComplexModule = { ...mod, premises: undefined, massings: [{ name: PROBE_MASSING, concept: 'la prova di una tipologia', ground: 'lot', program, layers: 4 }], typologies: [t] };
   let r: ComplexResult;
   try {
     r = buildComplex(probe, { ...files, [mod.dir + program]: probeXml(t) }, PROBE_MASSING, seed, { retries: 1, measure: t.ground === 'dwelling' ? true : 'above', deadline: 15_000 });

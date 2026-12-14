@@ -21,6 +21,7 @@ import { isLine } from './align';
 import { vehicleSpecOf } from './vehicle';
 import { COUNCIL_ORIGINS, vehicleClassFor } from './vehicleclaim';
 import { isComplexModel } from './complex';
+import { structureStoreys } from './massing';
 import { PROP_CLASS, PROP_WORDS, propModelId, wantedProps } from './complexprops';
 
 /**
@@ -223,7 +224,9 @@ export class ModelDirector {
       const strata = k.lotStrataAt(pos.x, pos.y, s.class, s.size, cellar);
       // A structure the world has at another size (T495) shares its program if it scales, whatever its id.
       const known = reusableOf(k.reusable(), s.concept)?.entries.map((e) => e.id) ?? [];
-      out.push({ id: s.model!, nome: s.concept, shareWith: [...new Set([...structureSiblings(s.concept), ...known])].filter((x) => x !== s.model), aspetto: `${s.concept}: a building one enters, with the door at the front${cellar ? ', with a cellar under it' : ''}${place ? `, at «${place.name}» (${place.description})` : ''}`, classe: s.class, ...(s.size ? { taglia: s.size } : {}), contesto: place?.name, ...(s.model!.startsWith(COMMON_HOUSE) ? { dwelling: true } : {}), ...(cellar ? { cellar } : {}), ...(strata.length ? { strata } : {}) });
+      // The universe's storeys (T689, ADR-0364): drawn from the shares of its complexes, by the model's id.
+      const storeys = structureStoreys(k.complexModule()?.premises, s.model!);
+      out.push({ ...(storeys ? { storeys } : {}), id: s.model!, nome: s.concept, shareWith: [...new Set([...structureSiblings(s.concept), ...known])].filter((x) => x !== s.model), aspetto: `${s.concept}: a building one enters, with the door at the front${cellar ? ', with a cellar under it' : ''}${place ? `, at «${place.name}» (${place.description})` : ''}`, classe: s.class, ...(s.size ? { taglia: s.size } : {}), contesto: place?.name, ...(s.model!.startsWith(COMMON_HOUSE) ? { dwelling: true } : {}), ...(cellar ? { cellar } : {}), ...(strata.length ? { strata } : {}) });
     }
     // The props of the complexes from their tags (T595, ADR-0302): once a complex stands in reach, the models of the library its bricks' props
     // wear (the Artist's, by `model.reuse`, or sculpted if none fits), a kind and its variants by place.

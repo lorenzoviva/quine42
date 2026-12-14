@@ -1286,6 +1286,13 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Da non usare**: «vincolo», «requisito», «regola» (le regole sono del mondo)
 - **Fermo**: i campi di `premises` nei manifest (`storeys`, `footprint`, `buildings`, `touching`, `green`, `min`, `max`) e `massings[].landmark`.
 
+### Quote dei piani
+- **Inglese**: `storeyShares` (la premessa), `StoreyShares`, `storeySharesErrors`, `storeySharesFor`, `normalShares`, `storeysByShares`, `ownStoreys`, `storeyTakes`, `SHARE_SEEDS`, `structureStoreys`, `storeys` (di una tipologia)
+- **Definizione**: la parte degli edifici di un universo per numero di piani (i piani «1»-«12» → il peso), una premessa dell'autore nel modulo dei complessi che il kernel legge, non un tetto: ogni edificio di un complesso tira i suoi piani e il kernel abbassa i più alti, contando prima i piani che la massa dà da sé; una tipologia può dire i piani degli edifici che veste; le strutture dello Scultore tirano i loro e il controllo rifiuta oltre il più alto (T689, ADR-0364). In `aurora` 45 % un piano, 45 % due, 10 % tre.
+- **Dove vive**: `src/kernel/complex.ts`, `src/kernel/massing.ts`, `src/kernel/agents/sculptor.ts`, `tools/bricks/massings.ts`
+- **Da non usare**: «distribuzione delle altezze» (l'altezza di un piano è `bricks.storey`), «tetto dei piani» (è `storeys.max`)
+- **Fermo**: `premises.storeyShares` e `typologies[].storeys` nei manifest, le chiavi dei piani come stringhe di interi.
+
 ### Maschera
 - **Inglese**: `cellMasks`, `Masks`, `partyWalls`
 - **Definizione**: i motivi che un vano può tenere: quelli della lettera della massa, e sui lati ciò che il suo edificio chiede: mai un passaggio verso un altro edificio (il **muro di confine**), la porta di ogni vano di una bottega sulla strada, la porta in cima alla scala esterna, il recinto del giardino sulla strada e solo lì, nessun tassello di più vani fuori dalla griglia (T568, nel kernel con T591).

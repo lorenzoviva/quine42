@@ -24,6 +24,7 @@ import { anthropicCost } from './ai/prices';
 import { vehicleSpecOf, type VehicleMedium } from './vehicle';
 import { COUNCIL_ORIGINS, vehicleClassFor, vehicleWears } from './vehicleclaim';
 import type { Usage } from './ai/models';
+import { structureStoreys } from './massing';
 
 /**
  * The modes of a regeneration: the models (`--rigenera modelli`, T411), the terrains (`--rigenera terreno`, T553, ADR-0296: the cover, the
@@ -205,7 +206,10 @@ export function regenerationTargets(k: Kernel, chunks: readonly PlannedChunk[], 
     if (opts.only ? !opts.only.includes(id) : !wearers.has(id)) continue;
     if (k.files[`models/${id}.xml`] === undefined) continue;
     const w = wearers.get(id) ?? [];
-    out.push({ id, info, request: requestOf(id, info, w), wearers: w.length });
+    const request = requestOf(id, info, w);
+    // The universe's storeys (T689, ADR-0364), for the structures that grow by rules as the `ModelDirector` asks them.
+    const storeys = info.class === 'structure' ? structureStoreys(k.complexModule()?.premises, id) : undefined;
+    out.push({ id, info, request: storeys ? { ...request, storeys } : request, wearers: w.length });
   }
   const rank = (c: string) => classes.indexOf(c);
   return out.sort((a, b) => rank(a.info.class) - rank(b.info.class) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));

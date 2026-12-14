@@ -164,6 +164,11 @@ export interface SculptRequest {
   fortified?: boolean;
   /** The strata under the structure's lot, from row 0 (0–1 tiles below the soil) down (T479, ADR-0253). */
   strata?: LotStratum[];
+  /**
+   * The storeys of a structure in a universe that says them (T689, ADR-0364; `structureStoreys`, massing.ts): the ones it is asked for,
+   * drawn from the universe's shares, and the most the universe builds; the checks want no more than `max` reached on foot.
+   */
+  storeys?: { want?: number; max: number };
 }
 
 /** Whether a structure asked for is a dwelling (T413, ADR-0213): the request says it, or its concept (`isDwelling`). */
@@ -900,6 +905,8 @@ export const leastHeight = (cls: AssetClass, taglia?: string): number => Math.ro
 export interface CheckOptions {
   dwelling?: boolean;
   cellar?: number;
+  /** The most storeys the universe builds (T689): more reached on foot do not come in. */
+  storeys?: number;
 }
 
 /** The box a program is checked in: its class's at its size, `base` voxels deeper for a cellar (T417), as the library runs it (`sizeFor`). */
@@ -949,6 +956,8 @@ function checkOnce(xml: string, cls: AssetClass, taglia: string | undefined, see
       const walk = walkIn(result.grid, model.program.palette, vpt, base, model.actions, seed);
       const parts = habitablePartsOf(walk, vpt, partVoxels(vpt).storey.clear, base);
       if (parts.storeys.length < 2) notes.push(`piani: ${parts.storeys.length} (serve ≥ 2)`);
+      // The universe's storeys (T689, ADR-0364): never taller than the most its buildings have.
+      else if (opts.storeys !== undefined && parts.storeys.length > opts.storeys) notes.push(`piani: ${parts.storeys.length} (in questo mondo al più ${opts.storeys})`);
       notes.push(...partErrors(parts, vpt));
       // Every room of the ground storey is reached from the door (T513): a room behind a wall with no door, with the stair in it, is not.
       notes.push(...closedRoomErrors(roomsReached(walk, vpt, base).rooms));
@@ -1000,6 +1009,7 @@ export function describe(req: SculptRequest, cls: AssetClass): string {
     req.worn && `It is worn ${WORN_ON[req.worn]}: after the program write its <worn zone="${req.worn}"> section (see «Worn things»).`,
     procedural(cls, req.taglia) && bodyLine(cls, req.taglia),
     procedural(cls, req.taglia) && dwellingOf(req) && DWELLING_LINE,
+    procedural(cls, req.taglia) && req.storeys && storeysLine(req.storeys),
     cls.id === 'building' && dwellingOf(req) && smallDwellingLine(box),
     procedural(cls, req.taglia) && (fortifiedOf(req) ? FORTIFIED_LINE : UNFORTIFIED_LINE),
     cellarLine(req, cls),
@@ -1142,6 +1152,10 @@ export function textViews(c: Pick<Checked, 'model' | 'result' | 'others' | 'fail
   }
   return parts.join('\n');
 }
+
+/** What a structure's request says of its storeys in a universe that says them (T689, ADR-0364). */
+const storeysLine = (s: { want?: number; max: number }): string =>
+  `Storeys: ${s.want ?? 2} covered storeys reached on foot; the buildings of this world are low, never more than ${s.max} storeys (the check counts them and refuses more).`;
 
 /** What a dwelling's request says of its floor (T413, ADR-0213): the same at every size, measured as the check does. */
 const DWELLING_LINE = `It is a dwelling (see «What fits»): the house takes most of the area, not a cottage in a garden. At least ${DWELLING.floor} tiles² of covered floor where a body stands (its centre, half a body off every wall) on the ground storey and on another storey, the ground storey in ${DWELLING.groundRooms} rooms or more of at least ${String(DWELLING.room)} tiles² each (the hall and a room) divided by an inner wall with a door: about 75 × 65 voxels inside the outer walls at every size, two storeys.`;
@@ -1317,7 +1331,7 @@ async function write(c: Council, req: SculptRequest, cls: AssetClass, model: str
       calls++;
       xml = await call(i === 0 ? prompt : `${prompt}\n\nThe program you wrote:\n${last!.xml.slice(0, proc ? 24_000 : 6000)}\nIt does not pass: ${proc ? withMeaning(last!.error!) : last!.error}${seen(last!)}\nFix it and answer with the whole program.`);
     }
-    last = checkProgram(xml, cls, req.taglia, filesOf(xml, c.files), { dwelling: dwellingOf(req), ...(req.cellar ? { cellar: req.cellar } : {}) });
+    last = checkProgram(xml, cls, req.taglia, filesOf(xml, c.files), { dwelling: dwellingOf(req), ...(req.cellar ? { cellar: req.cellar } : {}), ...(req.storeys ? { storeys: req.storeys.max } : {}) });
     if (!last.error) {
       // The variance between seeds (T537): said, and in the revision's request if there is one; it comes in all the same.
       if (last.warning) c.say('kernel', 'info', `«${req.nome}»: ${last.warning.slice(0, 160)}`, 'sculptor', 'model.sculpt');
@@ -1327,7 +1341,7 @@ async function write(c: Council, req: SculptRequest, cls: AssetClass, model: str
   }
   // A structure whose cellar does not hold comes in without it (ADR-0091 point 3): the same program, nothing under the ground, if it passes so.
   if (last?.cellarOnly) {
-    const without = checkProgram(last.xml, cls, req.taglia, filesOf(last.xml, c.files), { dwelling: dwellingOf(req) });
+    const without = checkProgram(last.xml, cls, req.taglia, filesOf(last.xml, c.files), { dwelling: dwellingOf(req), ...(req.storeys ? { storeys: req.storeys.max } : {}) });
     if (!without.error) {
       c.say('kernel', 'scarta', `«${req.nome}»: la cantina non regge, entra senza`, 'sculptor', 'model.sculpt');
       return { checked: { ...without, cellarless: true }, calls };
