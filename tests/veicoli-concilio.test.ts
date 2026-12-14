@@ -189,12 +189,13 @@ describe('the repair of the universes made before (T487)', () => {
     expect(hand.catalogFor({ cx: 7, cy: 7, draft: 'o'.repeat(S * S) }).map((c) => c.id)).not.toContain('obj.barca-a-mano');
   }, 60_000);
 
-  it('a plan keeps one vehicle a place', async () => {
+  it('a plan keeps at most three vehicles a place (T678; before, one)', async () => {
     const k = await Kernel.boot({ files: bundledFiles, store: memoryStore(), ai: new MockAiModels() });
-    const plan = { place: { name: 'Darsena', description: 'Una darsena.' }, layout: Object.keys(k.content.layouts)[0], objects: [{ module: 'a', where: 'outside' as const }, { module: 'a', where: 'outside' as const }, { module: 'b', where: 'inside' as const }], ground: [], fresh: [], runes: [] };
+    const ride = { module: 'a', where: 'outside' as const };
+    const plan = { place: { name: 'Darsena', description: 'Una darsena.' }, layout: Object.keys(k.content.layouts)[0], objects: [ride, ride, ride, ride, { module: 'b', where: 'inside' as const }], ground: [], fresh: [], runes: [] };
     const v = k.validator.validatePlan(plan, new Set([plan.layout]), new Set(['a', 'b']), new Set(['a']));
-    expect(v.plan.objects.map((o) => o.module)).toEqual(['a', 'b']);
-    expect(v.dropped.join(' ')).toMatch(/un veicolo per luogo/);
+    expect(v.plan.objects.map((o) => o.module)).toEqual(['a', 'a', 'a', 'b']);
+    expect(v.dropped.join(' ')).toMatch(/al più 3 veicoli per luogo/);
   }, 60_000);
 });
 

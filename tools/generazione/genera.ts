@@ -47,6 +47,8 @@
 // structures, the repertoire of its individuals, a nucleus for every kind of inhabitant nobody is, then the director of the library over the whole
 // world (weights, names, nuclei, interiors, structures of a role). Tag of before `prima-del-giro-della-libreria` (put by hand before
 // `lab/scripts/pulisci-offline.ts --estranei` cleans the strangers), progress in universes/.generation/<universo>.rigenera-libreria.json.
+// `--generi <genere,…>` (T678): only the director's steps of these genres, without the four before (`rides`: the vehicles of the setting the
+// library lacks, ADR-0364); with `--giro <nome>` its own progress.
 //
 // Local only: it never runs on the production server (which does not have it) and never on a universe with a world lit.
 
@@ -75,6 +77,7 @@ import { INTERNAL_HEADER, prepareUniverse, SEED_FILE, seedHashes, UniverseChunks
 import { DeferredModels, deferredTable, runDeferred, StepChunks, StepGate, type DeferredOutcome, type DeferredStorage, type WeeklyUsage } from '../../src/kernel/deferred';
 import { terrainRepairSteps } from '../../src/kernel/terrainrepair';
 import { libraryRoundSteps } from '../../src/kernel/libraryround';
+import { LIBRARY_GENRES, type LibraryGenre } from '../../src/kernel/library';
 import { itemRenameSteps } from '../../src/kernel/itemrename';
 import { beforeTag, REGEN_CLASSES, REGEN_EFFORT, REGEN_MODEL, REGEN_MODES, regenerationSteps, regenKind, type RegenMode } from '../../src/kernel/regenerate';
 import { serverPath } from '../../server/folders';
@@ -199,6 +202,8 @@ export interface RegenerateOptions extends CommonOptions {
   giro?: string;
   /** The round of the library (T669): the director's steps at most in this run. */
   libreria?: number;
+  /** The round of the library, only these genres of its director (T678, `--generi`). */
+  generi?: LibraryGenre[];
 }
 
 /** The name of a run of its own (`--giro`): it goes into a file name beside the universes. */
@@ -425,14 +430,14 @@ export async function regenerateUniverse(o: RegenerateOptions): Promise<Deferred
       luoghi: 0,
       interrupted: o.interrupted,
       log: o.log,
-      steps: (k, done) => mode === 'libreria' ? libraryRoundSteps(k, { ...(o.libreria !== undefined ? { max: o.libreria } : {}), log: o.log }, done) : mode === 'terreno' ? terrainRepairSteps(k, { ...(o.modelli !== undefined ? { max: o.modelli } : {}), log: o.log }, done) : mode === 'oggetti' ? itemRenameSteps(k, { log: o.log }, done) : regenerationSteps(k, { ...(o.classi ? { classes: o.classi } : {}), ...(o.tipi ? { only: o.tipi } : {}), ...(o.modelli !== undefined ? { max: o.modelli } : {}), ...(o.ambienti ? { environments: o.ambienti } : {}), model, seedLayouts: layouts, log: o.log }, done),
+      steps: (k, done) => mode === 'libreria' ? libraryRoundSteps(k, { ...(o.libreria !== undefined ? { max: o.libreria } : {}), ...(o.generi ? { genres: o.generi } : {}), log: o.log }, done) : mode === 'terreno' ? terrainRepairSteps(k, { ...(o.modelli !== undefined ? { max: o.modelli } : {}), log: o.log }, done) : mode === 'oggetti' ? itemRenameSteps(k, { log: o.log }, done) : regenerationSteps(k, { ...(o.classi ? { classes: o.classi } : {}), ...(o.tipi ? { only: o.tipi } : {}), ...(o.modelli !== undefined ? { max: o.modelli } : {}), ...(o.ambienti ? { environments: o.ambienti } : {}), model, seedLayouts: layouts, log: o.log }, done),
     });
   });
 }
 
 const USAGE = [
   'uso: npm run genera -- <universo> [--partita singola|multigiocatore] [--tema <id> | --testo "<testo>"] [--luoghi <n>] [--modelli <n>] [--brani <n>] [--libreria <n>] [--tetto <%>] [--modello <id>] [--sforzo <livello>] [--via diretta|coda] [--env <file>] [--universi <cartella>] [--porta <universo>[,<universo>…] [--voto <n>] [--porta-max <n>] [--prova]]',
-  '     npm run genera -- <universo> --rigenera libreria [--libreria <n>] [--tetto <%>] [--modello <id>] [--sforzo <livello>] [--via diretta|coda] [--env <file>] [--universi <cartella>]',
+  '     npm run genera -- <universo> --rigenera libreria [--libreria <n>] [--generi <genere,…>] [--giro <nome>] [--tetto <%>] [--modello <id>] [--sforzo <livello>] [--via diretta|coda] [--env <file>] [--universi <cartella>]',
   '     npm run genera -- <universo> --rigenera oggetti [--tetto <%>] [--modello <id>] [--sforzo <livello>] [--via diretta|coda] [--env <file>] [--universi <cartella>]',
   '     npm run genera -- <universo> --rigenera terreno [--modelli <n>] [--tetto <%>] [--via diretta|coda] [--env <file>] [--universi <cartella>]',
   '     npm run genera -- <universo> --rigenera modelli [--tipi <id,…>] [--classi <classe,…>] [--modelli <n>] [--tetto <%>] [--modello <id>] [--sforzo <livello>] [--ambienti <id,…>] [--giro <nome>] [--via diretta|coda] [--env <file>] [--universi <cartella>]',
@@ -502,6 +507,11 @@ export function parseArgs(argv: string[], cwd = process.cwd()): ({ rigenera?: un
         const n = Number(v);
         if (!Number.isInteger(n) || n < 0) return 'libreria: un numero intero, 0 o più';
         o.libreria = n;
+      } else if (k === '--generi' && mode === 'libreria') {
+        const ids = v.split(',').map((x) => x.trim()).filter(Boolean);
+        const bad = ids.find((x) => !(LIBRARY_GENRES as readonly string[]).includes(x) || x === 'session');
+        if (!ids.length || bad !== undefined) return `generi: uno o più fra ${LIBRARY_GENRES.filter((g) => g !== 'session').join(', ')}, separati da virgole${bad ? `, non ${bad}` : ''}`;
+        o.generi = ids as LibraryGenre[];
       } else return `opzione sconosciuta con --rigenera: ${k}`;
     }
     return o;

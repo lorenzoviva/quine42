@@ -17,6 +17,7 @@ import type { Author } from './repo';
 import type { FileMap } from './types';
 import type { UniverseBackend } from './universes';
 import type { Kernel } from './kernel';
+import type { LibraryGenre } from './library';
 
 type Subscription = Exclude<Provider, 'api'>;
 
@@ -280,11 +281,12 @@ export const LIBRARY_STEPS = 80;
  * The steps of the director of the library over the whole world (T666), at most `max`: each deficit once (`libreria:<genre>:<target>`, a step
  * done in a run before is not asked again), never a session of the Council. Shared by the generation and the round of the library (T669).
  */
-export async function* libraryDirectorSteps(k: Kernel, max: number, done: Set<string>): AsyncGenerator<DeferredStep> {
+export async function* libraryDirectorSteps(k: Kernel, max: number, done: Set<string>, genres?: ReadonlySet<LibraryGenre>): AsyncGenerator<DeferredStep> {
   if (max <= 0 || k.enriching.blocked() !== undefined) return;
   const asked = new Set<string>([...done].filter((id) => id.startsWith(LIBRARY_STEP)).map((id) => id.slice(LIBRARY_STEP.length)));
   for (let made = 0; made < max; made++) {
-    const d = k.enriching.next(asked, Infinity);
+    // Only the genres asked (T678: `--generi rides`, the vehicles of the setting), else what lacks first.
+    const d = genres ? k.enriching.deficits(Infinity).find((x) => genres.has(x.genre) && !asked.has(x.key) && k.enriching.askable(x)) : k.enriching.next(asked, Infinity);
     if (!d) break;
     asked.add(d.key);
     if (d.genre === 'session') continue;

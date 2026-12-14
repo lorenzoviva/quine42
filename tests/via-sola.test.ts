@@ -11,7 +11,8 @@ import { bundledFiles } from '../src/kernel/bundle';
 import { allCards, CARDS_FILE, COMUNE } from '../src/kernel/cards';
 import { MemoryChunks, type ChunkRecord } from '../src/kernel/chunks';
 import { CENSUS, COEFFICIENT_INFO, hourlyEstimate, RATIONED_KEYS, rationedKnob } from '../src/kernel/coefficients';
-import { composePlace, RIDE_CHANCE, type ComposeInput } from '../src/kernel/compose';
+import { composePlace, EXTRA_RIDE, ridesWanted, type ComposeInput } from '../src/kernel/compose';
+import { PLACE_RIDES } from '../src/kernel/vehicleclaim';
 import { Kernel } from '../src/kernel/kernel';
 import { LIBRARY_GENRES, LIBRARY_TASKS, libraryDeficits, orderDeficits, THINGS_FLOOR, type LibraryState } from '../src/kernel/library';
 import { drawName, fitRegion } from '../src/kernel/names';
@@ -261,25 +262,50 @@ describe('i veicoli del Concilio nei luoghi composti (T668)', () => {
     ...over,
   });
 
-  it('un luogo abitato dove un veicolo può muoversi ne ha uno, una volta su due circa, sempre lo stesso per lo stesso luogo; altrove mai', () => {
-    let with1 = 0;
+  it('un luogo abitato dove un veicolo può muoversi ne ha sempre almeno uno (T678), uno in più ogni tanto, sempre gli stessi per lo stesso luogo; altrove mai', () => {
+    let extra = 0;
     const N = 400;
     for (let i = 0; i < N; i++) {
       const p = composePlace(input({ cx: i, cy: -i, rides: [{ id: 'veh.barca' }, { id: 'veh.chiatta', weight: 0 }] }))!;
       const rides = p.objects.filter((o) => o.module.startsWith('veh.'));
-      expect(rides.length).toBeLessThanOrEqual(1);
-      if (rides.length) {
-        with1++;
-        expect(rides[0]).toEqual({ module: 'veh.barca', where: 'outside' });
-      }
+      // One, now and then two (a settlement that is not a centre and has no wide streets): never a vehicle of weight 0.
+      expect(rides.length).toBeGreaterThanOrEqual(1);
+      expect(rides.length).toBeLessThanOrEqual(2);
+      for (const r of rides) expect(r).toEqual({ module: 'veh.barca', where: 'outside' });
+      if (rides.length === 2) extra++;
       expect(composePlace(input({ cx: i, cy: -i, rides: [{ id: 'veh.chiatta', weight: 0 }, { id: 'veh.barca' }] }))).toEqual(p);
     }
-    expect(with1 / N).toBeGreaterThan(RIDE_CHANCE - 0.1);
-    expect(with1 / N).toBeLessThan(RIDE_CHANCE + 0.1);
+    expect(extra / N).toBeGreaterThan(EXTRA_RIDE - 0.1);
+    expect(extra / N).toBeLessThan(EXTRA_RIDE + 0.1);
     // Not a settlement: none. No ride offered: none.
     for (let i = 0; i < 50; i++) {
       expect(composePlace(input({ cx: i, environments: [{ id: 'bosco', name: 'Bosco', description: 'Alberi.' }], rides: [{ id: 'veh.barca' }] }))!.objects).toEqual([]);
       expect(composePlace(input({ cx: i }))!.objects).toEqual([]);
+    }
+  });
+
+  it('due o tre veicoli sulle strade larghe e nel centro, diversi finché ce ne sono, al più PLACE_RIDES; un porto prima una barca (T678)', () => {
+    expect(ridesWanted({ settles: true }, false, 0.9)).toBe(1);
+    expect(ridesWanted({ settles: true }, false, 0)).toBe(2);
+    expect(ridesWanted({ settles: true, street: true }, false, 0.9)).toBe(2);
+    expect(ridesWanted({ settles: true, street: true }, true, 0.9)).toBe(3);
+    expect(ridesWanted({ settles: true, street: true }, true, 0)).toBe(PLACE_RIDES);
+    expect(ridesWanted({ street: true }, false, 0)).toBe(2);
+    expect(ridesWanted({ shore: true }, false, 0)).toBe(1);
+    expect(ridesWanted({}, true, 0)).toBe(0);
+    const city = [{ id: 'viale', name: 'Viale', description: 'Case e negozi.', settles: true, street: true }];
+    const rides = [{ id: 'veh.bici', medium: 'land' as const }, { id: 'veh.moto', medium: 'land' as const }, { id: 'veh.motorino', medium: 'land' as const }];
+    for (let i = 0; i < 60; i++) {
+      const p = composePlace(input({ cx: 0, cy: 0, start: false, centre: true, environments: city, rides, seed: i }))!;
+      const got = p.objects.filter((o) => o.module.startsWith('veh.')).map((o) => o.module);
+      expect(got.length).toBe(3);
+      expect(new Set(got).size).toBe(3);
+    }
+    // A harbour: a boat first, where one floats there.
+    const harbour = [{ id: 'molo', name: 'Molo', description: 'Barche.', shore: true }];
+    for (let i = 0; i < 60; i++) {
+      const p = composePlace(input({ cx: i, environments: harbour, rides: [{ id: 'veh.barca', medium: 'water' }, { id: 'veh.carro', medium: 'land', weight: 10 }] }))!;
+      expect(p.objects.filter((o) => o.module.startsWith('veh.'))[0]).toEqual({ module: 'veh.barca', where: 'outside' });
     }
   });
 });

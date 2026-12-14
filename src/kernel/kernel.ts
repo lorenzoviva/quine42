@@ -101,6 +101,7 @@ import { BENCH, cleanCases, runCase, textKey, type BenchEntry, type BenchRun, ty
 import { assemblePack, defineItems, drawNuclei, itemPack, LIBRARY_PEOPLE_TASK, LIBRARY_RENAME_ITEMS_TASK, LIBRARY_REPERTOIRE_TASK, PEOPLE_TASK, renameItems, writeRepertoires, type Identity, type Pack } from './agents/content';
 import { earthNameIssues, mergeWorldLexicon, readWorldLexicon, WORLD_LEXICON_FILE, worldOrigin, worldProperNames, writeWorldLexicon, type EarthNameIssue, type WorldWord } from './worldlexicon';
 import { CAST_FLOOR, COMMONS_TARGET, floorAt, ITEMS_FLOOR, REGION_CELL, THINGS_FLOOR, sessionDue, type Deficit, type LandState, type LibraryState } from './library';
+import { ridesLacking, settingRides, type SettingRide } from './rides';
 import { biblePlaceRole, namedAlready, freeInRegion, freeLand, graphNames, knownNames, largestLot, structureSlot, nextPromiseId, NOTABLE_MAX, PROMISE_SALTS, PROMISES_FILE, PROMISES_PER_HOUR, promiseEnvironment, promisesInHour, readPlanPromise, readPromises, readSeen, UNSEEN_NEAR, unseenHost, withSeen, worldNames, writePromises, type Declared, type KnownNames, type NamingFrame, type Notable, type PromiseEntry, type SeenParts } from './promises';
 import { LibraryDirector } from './librarydirector';
 import { markedPacks, useWords, usesOf, type DeclaredUse, type UseWorld } from './itemuse';
@@ -128,8 +129,9 @@ import { blockShape, cellsOf, discCells, findSpot, itemShape, turnsBetween, type
 import { outList, overPiece, PIECE_SEED, PIECE_STORE, pieceFrame, pieceKeys, pieceLevels, pieceModule, pieceOrigin, storeNamed, type FittedComp, type PlacedPiece } from './fitted';
 import { bandOfPlace, bandOfTile, destinations, natureOfBand, padTiles, planetCalled, planetDock, planetLocal, planetPlace, planetSeed, TRAVEL_JUMP, TRAVEL_SECONDS, TRAVEL_WORDS, type Transit } from './planets';
 import { MAX_WRECK_SLOTS, MAX_WRECKS, readWrecks, WRECK, WRECK_SHOWS, wreckHeight, wreckOrigin, type WreckComp, type WreckRecord } from './wreck';
-import { COUNCIL_ORIGINS, repairVehicleClaims, vehicleClassFor, vehicleSpot, vehicleWears, worldMedia, type VehicleSpot } from './vehicleclaim';
-import { BOARD_REACH, carried, carries, discPoints, facingOf, HELM_REACH, HULL, hullAfter, hullPace, helmOrders, hullPoints, LEAVE_REACH, MAX_VEHICLES, newVehicle, onDeck, PUSH_REACH, PUSH_STEP, readVehicles, saneVehicle, toWorld, turnBetween, underKeel, VEHICLE_WORDS, vehicleSpecOf, vehicleStep, type VehicleMedium, type VehiclePose, type VehicleRecord, type VehicleSpec, type VehicleState, type VehicleView } from './vehicle';
+import { COUNCIL_ORIGINS, repairVehicleClaims, spotTiles, vehicleClassFor, vehicleSpot, vehicleWears, worldMedia, type SpotGround, type VehicleSpot } from './vehicleclaim';
+import { isRoad, readStreet, sidewalkOf, STREET_WIDTH } from './streets';
+import { BOARD_REACH, carried, carries, discPoints, facingOf, HELM_REACH, HULL, hullAfter, hullPace, helmOrders, hullPoints, LEAVE_REACH, MAX_PARKED, MAX_VEHICLES, newVehicle, onDeck, PUSH_REACH, PUSH_STEP, readVehicles, saneVehicle, toWorld, turnBetween, underKeel, VEHICLE_WORDS, vehicleSpecOf, vehicleStep, type VehicleMedium, type VehiclePose, type VehicleRecord, type VehicleSpec, type VehicleState, type VehicleView } from './vehicle';
 import { askedOffset, CARRY_LIFT, CARRY_STEP, CARRY_WORDS, carriedAt, carrierChain, headingOfFacing, heightUnder, HOLD_REACH, leaveWords, MAX_CARRIED, MAX_CHAIN, MAX_LEAP, offsetOf, saneCarrier, type Carrier, type CarrierPose, type CarrierView } from './carrier';
 
 /** A solid entity with a model, as collision sees it: where it is, its form, where it blocks and its floors. */
@@ -1832,12 +1834,25 @@ export class Kernel {
   catalogFor(ch: Pick<Chunk, 'cx' | 'cy' | 'draft'>): CatalogEntry[] {
     const out = this.catalog();
     if (this.vehicleCount() >= MAX_VEHICLES) return out;
+    for (const r of this.ridesFor(ch)) {
+      const on = r.medium === 'water' ? "si guida sull'acqua" : r.medium === 'land' ? 'si guida su terra' : 'si guida nel vuoto';
+      out.push({ id: r.id, name: r.name, kind: 'vehicle', tiles: [], context: `${r.context} (${on})` });
+    }
+    return out;
+  }
+
+  /**
+   * The vehicles of the Council that can move in a place (T487, T678): the modules it forged (never what is written by hand, nor the seed's
+   * capsule, which the landings have) whose hull floats, rolls or hovers somewhere in its draft (`vehicleSpot`), with what they move on. How many
+   * the world has does not change them (the composer's plan is the same on every kernel): the kernel parks each only while it has room
+   * (`MAX_PARKED`).
+   */
+  ridesFor(ch: Pick<Chunk, 'cx' | 'cy' | 'draft'>): Array<{ id: string; name: string; medium: VehicleMedium; context: string }> {
+    const out: Array<{ id: string; name: string; medium: VehicleMedium; context: string }> = [];
     for (const m of this.modules.values()) {
-      // The Council's (a module it forged says its origin): what is written by hand, and the seed's capsule, the plans do not place.
       const spec = m.manifest.id === CAPSULE || !COUNCIL_ORIGINS.has(m.manifest.origin ?? '') ? undefined : this.vehicleSpecFor(m.manifest);
       if (!spec || !this.vehicleSpotIn(ch, m.manifest, spec, undefined, ch.draft)) continue;
-      const on = spec.medium === 'water' ? "si guida sull'acqua" : spec.medium === 'land' ? 'si guida su terra' : 'si guida nel vuoto';
-      out.push({ id: m.manifest.id, name: m.manifest.name, kind: 'vehicle', tiles: [], context: `${m.manifest.context ?? m.manifest.description ?? ''} (${on})` });
+      out.push({ id: m.manifest.id, name: m.manifest.name, medium: spec.medium, context: m.manifest.context ?? m.manifest.description ?? '' });
     }
     return out;
   }
@@ -3197,9 +3212,11 @@ export class Kernel {
    */
   private composedRaw(ch: Chunk): ChunkPlan | undefined {
     const { environments, region } = this.environmentsFor(ch);
-    const catalog = this.catalogFor(ch);
-    const placeable = new Set(catalog.map((c) => c.id));
-    const rides = new Set(catalog.filter((c) => c.kind === 'vehicle').map((c) => c.id));
+    const catalog = this.catalog();
+    // The vehicles that can move here (T678): whatever the world has of them, so the plan is the same on every kernel.
+    const offered = this.ridesFor(ch);
+    const rides = new Set(offered.map((r) => r.id));
+    const placeable = new Set([...catalog.map((c) => c.id), ...rides]);
     const things = catalog.flatMap((c) => {
       const m = this.modules.get(c.id)?.manifest;
       const rule = m?.spawn;
@@ -3218,14 +3235,16 @@ export class Kernel {
       cy: ch.cy,
       start: ch.cx === 0 && ch.cy === 0,
       ...(coast ? { coast } : {}),
-      // The vehicles of the Council that can move in this place (T487, `catalogFor`): a settlement has one now and then (T668).
-      rides: [...rides].map((id) => ({ id, weight: readWeight(this.modules.get(id)?.manifest.weight) })),
+      // The vehicles of the Council that can move in this place (T487, `ridesFor`): a settlement, a street, a harbour has them (T668, T678),
+      // one more in the centre of its land (the start, the middle place of its region).
+      rides: offered.map((r) => ({ id: r.id, weight: readWeight(this.modules.get(r.id)?.manifest.weight), medium: r.medium })),
+      ...((ch.cx === 0 && ch.cy === 0) || (region && region.center[0] === ch.cx && region.center[1] === ch.cy) ? { centre: true } : {}),
       ...(region ? { region: { name: region.name, description: region.description ?? '' } } : {}),
       environments: environments.map((l) => {
         // An environment that says no biome stands on the one it makes (T673, `madeBiomes`): the desert on the sand, never beside a park.
         const biomes = readBiomes(this.content.layouts[l.id]?.biome) ?? this.madeBiomes(l.id);
         const program = this.content.layouts[l.id]?.program;
-        return { id: l.id, name: l.name, description: l.description, settles: settles(this.content.layouts[l.id]), ...(biomes ? { biomes } : {}), ...(program && stampShapes(program).has('harbour') ? { shore: true } : {}) };
+        return { id: l.id, name: l.name, description: l.description, settles: settles(this.content.layouts[l.id]), ...(biomes ? { biomes } : {}), ...(program && stampShapes(program).has('harbour') ? { shore: true } : {}), ...(this.wideStreets(l.id) ? { street: true } : {}) };
       }),
       things,
       indoor: new Set(Object.keys(this.palette).filter((code) => this.palette[code]?.indoor)),
@@ -3243,6 +3262,17 @@ export class Kernel {
       return undefined;
     }
     return verdict.plan;
+  }
+
+  /**
+   * Whether an environment has wide streets (T678, for its vehicles): what it says of them (`street`, wider than a lane), else, where the world's
+   * paths are roads by their name (ADR-0271), a settlement's.
+   */
+  private wideStreets(id: string): boolean {
+    const l = this.content.layouts[id];
+    if (l?.street !== undefined) return (readStreet(l.street).width ?? STREET_WIDTH) > 1;
+    const road = this.pathCode();
+    return settles(l) && isRoad(this.palette[road], road);
   }
 
   /**
@@ -4581,6 +4611,9 @@ export class Kernel {
     const bands = complexes && this.planets().length ? [...new Set(cells.map(([cx]) => this.bandOf(cx)))].filter((b) => b >= 1 && !quartersOfBand(complexes, b).length).sort((a, b) => a - b) : [];
     // The things a place may have (T668): what the composer draws among (a module with its rule of appearance, no person, no vehicle).
     const things = this.catalog().filter((e) => e.kind !== 'npc' && this.modules.get(e.id)?.manifest.spawn).length;
+    // The vehicles of the setting (T678): those of the Council the places can have, against those its theme rides.
+    const library = this.councilRides();
+    const setting = this.settingRides();
     const commonsLive = free.some(([, l]) => settles(l));
     lands.push({ settles: commonsLive, weighed: !!d.commons, names: names.filter((n) => n.region === undefined).length, namesWanted: COMMONS_NAMES, nuclei: reserve.filter((n) => n.region === undefined).length, nucleiWanted: commonsLive ? 2 : 0, roles: rolesOf(d.commons?.weights) });
     // The structures the composer can draw again in many places: of a role, whole, not unique.
@@ -4593,6 +4626,9 @@ export class Kernel {
       lands,
       things,
       thingsWanted: floorAt(THINGS_FLOOR, c.entities),
+      rides: library.length,
+      ridesWanted: setting.length ? floorAt(setting.length, c.entities) : 0,
+      ridesLacking: ridesLacking(setting, library),
       ...(bands.length ? { bands } : {}),
       regions: regions.length,
       rolesUsed: this.usedRoles().filter((r) => INTERIOR_ROLES.includes(r)),
@@ -4609,8 +4645,8 @@ export class Kernel {
   }
 
   /** Whether a rhythm of before may still be asked this session (T666): a kind, a pack, a session of the Council within their caps. */
-  rhythmLeft(genre: 'cast' | 'things' | 'items' | 'session'): boolean {
-    if (genre === 'things') return this.forgesUsed < this.config.ai.maxForges && !this.councilAbsent('forge.concept', COMUNE);
+  rhythmLeft(genre: 'cast' | 'rides' | 'things' | 'items' | 'session'): boolean {
+    if (genre === 'things' || genre === 'rides') return this.forgesUsed < this.config.ai.maxForges && !this.councilAbsent('forge.concept', COMUNE);
     if (genre === 'cast') return this.castUsed < (this.config.ai.maxCast ?? 3) && !this.councilAbsent('forge.concept', COMUNE);
     if (genre === 'items') return this.packsUsed < (this.config.ai.maxPacks ?? 4) && !this.growing && !this.councilAbsent('content.items', COMUNE);
     return this.sessions < MAX_SESSIONS && !this.councilAbsent('council.session', COMUNE);
@@ -4651,6 +4687,8 @@ export class Kernel {
         return this.enrichQuarter(d.target);
       case 'cast':
         return this.growCast(undefined);
+      case 'rides':
+        return this.growRides(d.target);
       case 'things':
         return this.growThings();
       case 'items':
@@ -4692,6 +4730,40 @@ export class Kernel {
     this.council.say('cartographer', 'propone', `ai luoghi del mondo manca qualcosa (finora: ${known})`, undefined, 'forge.concept');
     const r = await this.forgeModule(`una cosa nuova che si trova nei luoghi di questo mondo, del suo tempo e dei suoi ambienti: diversa da tutte quelle già note (${known})`, 'cartografo', 'object', false, COMUNE);
     return r.ok;
+  }
+
+  /**
+   * The vehicles of the world's setting (T678, `settingRides`): those of its theme of the Genesis, else one of its own on land and one on the
+   * water; once for every set of files.
+   */
+  settingRides(): SettingRide[] {
+    const theme = this.files[this.config.theme];
+    if (this.ridesRead?.theme !== theme || this.ridesRead.geography !== this.config.nature.geography) this.ridesRead = { theme, geography: this.config.nature.geography, rides: settingRides(theme, this.config.nature.geography) };
+    return this.ridesRead.rides;
+  }
+  private ridesRead?: { theme: string | undefined; geography: unknown; rides: SettingRide[] };
+
+  /** The vehicles of the Council the places of the world can have (T678): forged by it, not the seed's capsule, on a medium of the world. */
+  private councilRides(): Array<{ name: string; medium: VehicleMedium }> {
+    const media = worldMedia(this.config.nature.geography);
+    return [...this.modules.values()].flatMap((m) => {
+      const spec = m.manifest.id === CAPSULE || !COUNCIL_ORIGINS.has(m.manifest.origin ?? '') ? undefined : this.vehicleSpecFor(m.manifest);
+      return spec && media.includes(spec.medium) ? [{ name: m.manifest.name, medium: spec.medium }] : [];
+    });
+  }
+
+  /**
+   * A vehicle of the world's setting the library lacks (T678, ADR-0364): the Forge makes it from the setting's request, for the library, and the
+   * places composed after park it. Within the Forge's cap of the session, as a new thing (`growThings`); true only if what came is a vehicle.
+   */
+  async growRides(key: string): Promise<boolean> {
+    if (this.forgesUsed >= this.config.ai.maxForges || this.generationHeld || this.paceHeld() || this.ai.name === 'offline') return false;
+    const ride = this.settingRides().find((r) => r.key === key);
+    if (!ride) return false;
+    this.forgesUsed++;
+    this.council.say('cartographer', 'propone', `ai luoghi del mondo mancano i mezzi del suo tempo: ${ride.request}`, undefined, 'forge.concept');
+    const r = await this.forgeModule(ride.request, 'cartografo', 'object', false, COMUNE);
+    return r.ok && !!r.id && !!this.vehicleSpecFor(this.modules.get(r.id)?.manifest);
   }
 
   /** The names written in the world (T666): regions, planets, people, the reserves; no new name may be like one of them. */
@@ -8634,8 +8706,8 @@ export class Kernel {
     const man = m.manifest;
     if (man.kind === 'item') return this.spawnItem(man.id, x, y, 1, chunkKey, origin);
     // A vehicle (T439): of no place (its place does not make it again, nor takes it away), with an origin that says who it is; at most
-    // `MAX_VEHICLES`, beyond which a place's is a thing of its place.
-    const vehicle = !piece && !!this.vehicleSpecFor(man) && this.ecs.query('vehicle').length < MAX_VEHICLES;
+    // `MAX_VEHICLES`, beyond which a place's is a thing of its place. One a place parks (T678) counts among the parked ones (`MAX_PARKED`).
+    const vehicle = !piece && !!this.vehicleSpecFor(man) && (this.parking ? this.parkedCount() < MAX_PARKED : this.ecs.query('vehicle').length - this.parkedCount() < MAX_VEHICLES);
     if (vehicle) {
       origin ??= this.freshOrigin(man.id, { x, y });
       chunkKey = undefined;
@@ -11839,10 +11911,20 @@ export class Kernel {
     return worldMedia(this.config.nature.geography);
   }
 
-  /** The vehicles of the world (T487): in it, and waiting in the save for their module. */
+  /** The vehicles of the world that are of no place (T487): in it but those parked at their place's berth (T678), and waiting in the save for their module. */
   private vehicleCount(): number {
-    return this.ecs.query('vehicle').length + this.waitingVehicles.length;
+    return this.ecs.query('vehicle').length - this.parkedCount() + this.waitingVehicles.length;
   }
+
+  /** The vehicles parked at the berth their place gave them (T678): of their place, not saved, at most `MAX_PARKED`. */
+  private parkedCount(): number {
+    let n = 0;
+    for (const id of this.berths.keys()) if (this.ecs.alive.has(id)) n++;
+    return n;
+  }
+
+  /** Whether the vehicle being spawned is one a place parks (T678): it counts among the parked ones, not among those of no place. */
+  private parking = false;
 
   /** The box of a vehicle's form in tiles, across and along its bow (T487): its class at its size. */
   private vehicleBox(man: Manifest): [number, number] {
@@ -11855,25 +11937,84 @@ export class Kernel {
    * Where in a place a vehicle comes in (T487, `vehicleSpot`): its whole box on what carries it, near a shore one boards from, nearest to the
    * tile `near`; on the place's tiles, or on its draft (`draft`, the catalogue of a place not planned yet).
    */
-  private vehicleSpotIn(ch: Pick<Chunk, 'cx' | 'cy'>, man: Manifest, spec: VehicleSpec, near?: number, draft?: string): VehicleSpot | undefined {
+  private vehicleSpotIn(ch: Pick<Chunk, 'cx' | 'cy'> & Partial<Chunk>, man: Manifest, spec: VehicleSpec, near?: number, draft?: string): VehicleSpot | undefined {
     const S = this.config.chunkSize;
-    const at = (c: number, r: number) => this.palette[(draft ? draft[c + r * S] : this.tileAt(ch.cx * S + c, ch.cy * S + r)) ?? ''];
-    const ground = { side: S, carries: (c: number, r: number) => carries(spec, at(c, r)), walks: (c: number, r: number) => ((t) => !!t && crossingOf(t) === 'walk')(at(c, r)) };
+    const code = (c: number, r: number) => (draft ? draft[c + r * S] : this.tileAt(ch.cx * S + c, ch.cy * S + r)) ?? '';
+    const at = (c: number, r: number) => this.palette[code(c, r)];
+    const ground: SpotGround = { side: S, carries: (c: number, r: number) => carries(spec, at(c, r)), walks: (c: number, r: number) => ((t) => !!t && crossingOf(t) === 'walk')(at(c, r)) };
+    // On a place laid out (T678): parked as it would be, off what is taken, never cutting the way.
+    if (!draft && ch.key) Object.assign(ground, this.parkingGround(ch as Chunk, spec, code));
     return vehicleSpot(ground, this.vehicleBox(man), near === undefined ? undefined : [near % S, Math.floor(near / S)]);
   }
 
   /**
-   * A vehicle of a place's plan comes into the world (T487, ADR-0244): where it can move (`vehicleSpotIn`), its bow along a side of the place;
-   * never on a tile that stops it nor in a place without what carries it, and, beyond the vehicles a world keeps, not at all (it would be a
-   * thing that looks like one and does not move, what rule 10 forbids). Of no place from then on, as every vehicle. Not in a mirror.
+   * Where a vehicle parks in a place laid out (T678, `SpotGround`): never on another vehicle's box nor on a solid thing of the place; on land
+   * never on a lot (its floor, its walls, its doors and the doorway before them), the lot of a block, the border where the gates open, and on the
+   * road of its street along it by the kerb (the sidewalk where the street has no road), leaving the way of the place (its network) joined as
+   * it was. On the water what carries it is water already.
+   */
+  private parkingGround(ch: Chunk, spec: VehicleSpec, code: (c: number, r: number) => string): Partial<SpotGround> {
+    const S = this.config.chunkSize;
+    const taken = new Set<number>();
+    const inside = (c: number, r: number) => c >= 0 && r >= 0 && c < S && r < S;
+    const land = spec.medium === 'land';
+    for (const lot of land ? ch.lots ?? [] : []) {
+      for (const i of [...lot.floor, ...lot.walls]) taken.add(i);
+      for (const d of lot.doors)
+        for (let dy = -1; dy <= 1; dy++)
+          for (let dx = -1; dx <= 1; dx++) {
+            const c = (d % S) + dx, r = Math.floor(d / S) + dy;
+            if (inside(c, r)) taken.add(c + r * S);
+          }
+    }
+    const b = land ? ch.blockLot : undefined;
+    if (b) for (let r = Math.max(0, b.y0); r <= Math.min(S - 1, b.y1); r++) for (let c = Math.max(0, b.x0); c <= Math.min(S - 1, b.x1); c++) taken.add(c + r * S);
+    const x0 = ch.cx * S, y0 = ch.cy * S;
+    for (const id of this.ecs.query('pos')) {
+      const p = this.ecs.get(id, 'pos');
+      const c = Math.floor(p.x - x0), r = Math.floor(p.y - y0);
+      if (!inside(c, r)) continue;
+      const v: VehicleState | undefined = this.ecs.get(id, 'vehicle');
+      const man = v ? this.modules.get(this.ecs.get(id, 'module')?.id)?.manifest : undefined;
+      if (v && man) for (const i of spotTiles({ x: p.x - x0, y: p.y - y0, heading: v.heading }, this.vehicleBox(man), S)) taken.add(i);
+      // A solid thing of the place (a person walks away, a wanderer is of no place).
+      else if (!v && this.ecs.get(id, 'chunk')?.key === ch.key && this.ecs.get(id, 'body')?.solid && !this.modules.get(this.ecs.get(id, 'module')?.id)?.manifest.persona) taken.add(c + r * S);
+    }
+    if (!land) return { taken: (c, r) => taken.has(c + r * S) };
+    const layout = ch.plan ? this.content.layouts[ch.plan.layout] : undefined;
+    // The sidewalk the environment says, else the world's (the code of its paths too, as in a city whose paths are its sidewalks).
+    const sidewalk = readStreet(layout?.street).sidewalk ?? sidewalkOf(this.palette, '');
+    const reach = ch.network?.reach;
+    const walks = (c: number, r: number) => crossingOf(this.palette[code(c, r)]) === 'walk';
+    return {
+      taken: (c, r) => taken.has(c + r * S) || c === 0 || r === 0 || c === S - 1 || r === S - 1,
+      street: (c, r) => {
+        const k = code(c, r);
+        return isRoad(this.palette[k], k) ? 2 : sidewalk !== undefined && k === sidewalk ? 1 : 0;
+      },
+      way: (c, r) => (reach ? reach[c + r * S] === 1 : walks(c, r)),
+    };
+  }
+
+  /**
+   * A vehicle of a place's plan comes into the world (T487, ADR-0244): where it can move (`vehicleSpotIn`), its bow along a side of the place,
+   * parked as it would be (T678, `parkingGround`); never on a tile that stops it nor in a place without what carries it, and, beyond the
+   * vehicles parked at once (`MAX_PARKED`), not at all (it would be a thing that looks like one and does not move, what rule 10 forbids). At
+   * its berth until someone moves it, then of no place, as every vehicle. Not in a mirror.
    */
   private placeVehicle(ch: Chunk, m: ModuleEntry, spec: VehicleSpec, origin: string, near?: number): Id | undefined {
-    if (this.mirror || this.consumed.has(origin) || this.vehicleCount() >= MAX_VEHICLES) return undefined;
+    if (this.mirror || this.consumed.has(origin) || this.parkedCount() >= MAX_PARKED) return undefined;
     if (this.ecs.query('origin').some((e) => this.ecs.get(e, 'origin').key === origin)) return undefined;
     const spot = this.vehicleSpotIn(ch, m.manifest, spec, near);
     if (!spot) return undefined;
     const S = this.config.chunkSize;
-    const id = this.spawnModuleEntity(m, ch.cx * S + spot.x, ch.cy * S + spot.y, ch.key, origin);
+    this.parking = true;
+    let id: Id;
+    try {
+      id = this.spawnModuleEntity(m, ch.cx * S + spot.x, ch.cy * S + spot.y, ch.key, origin);
+    } finally {
+      this.parking = false;
+    }
     const v: VehicleState | undefined = this.ecs.get(id, 'vehicle');
     if (!v) {
       this.ecs.destroy(id);

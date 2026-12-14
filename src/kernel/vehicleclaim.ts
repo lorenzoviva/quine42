@@ -24,14 +24,14 @@ const LEAD = String.raw`(?:(?:l['’]|un['’])\s*|(?:la|il|lo|una|un|uno|le|i|g
 const IT_HEADS: Record<VehicleMedium, string> = {
   water: 'barca|barche|barchetta|barchette|barcone|barconi|barcaccia|chiatta|chiatte|chiattone|chiattoni|zattera|zattere|canoa|canoe|piroga|piroghe|kayak|gondola|gondole|battello|battelli|traghetto|traghetti|piroscafo|piroscafi|vaporetto|vaporetti|nave|navi|veliero|velieri|scialuppa|scialuppe|peschereccio|pescherecci|gozzo|gozzi|brigantino|brigantini|galeone|galeoni|caravella|caravelle|vascello|vascelli|goletta|golette|feluca|feluche|giunca|giunche|catamarano|catamarani|motoscafo|motoscafi|rimorchiatore|rimorchiatori|sandolo|sandoli|imbarcazione|imbarcazioni|natante|natanti|drakkar',
   // What rolls on its own wheels with an engine or pedals (T512: the «motorino» of `neapolis`): a rider in the saddle steers it.
-  land: 'carro|carri|carretto|carretti|carretta|carrette|carrozza|carrozze|calesse|calessi|diligenza|diligenze|biroccio|birocci|barroccio|barrocci|slitta|slitte|biga|bighe|cocchio|cocchi|landò|risciò|motorino|motorini|scooter|ciclomotore|ciclomotori|moto|motocicletta|motociclette|motocarro|motocarri|motocarrozzetta|bicicletta|biciclette|bici|triciclo|tricicli|monopattino|monopattini|automobile|automobili|auto|utilitaria|utilitarie|furgone|furgoni|furgoncino|furgoncini|camion|camioncino|camioncini|taxi|jeep|trattore|trattori',
+  land: 'carro|carri|carretto|carretti|carretta|carrette|carrozza|carrozze|calesse|calessi|diligenza|diligenze|biroccio|birocci|barroccio|barrocci|slitta|slitte|biga|bighe|cocchio|cocchi|landò|risciò|motorino|motorini|scooter|ciclomotore|ciclomotori|moto|motocicletta|motociclette|motocarro|motocarri|motocarrozzetta|bicicletta|biciclette|bici|triciclo|tricicli|monopattino|monopattini|automobile|automobili|auto|utilitaria|utilitarie|furgone|furgoni|furgoncino|furgoncini|camion|camioncino|camioncini|taxi|jeep|fuoristrada|rover|trattore|trattori|velocipede|velocipedi',
   void: 'capsula|capsule|navetta|navette|astronave|astronavi',
 };
 
 /** The same in English (a model may slip into it), anywhere in the first words of a name: «Steam barge», «Old fishing boat». */
 const EN_WORDS: Record<VehicleMedium, string> = {
   water: 'boats?|barges?|rafts?|canoes?|kayaks?|gondolas?|ferry|ferries|steamboats?|steamers?|ships?|sailboats?|rowboats?|dinghy|dinghies|skiffs?|punts?|sloops?|schooners?|galleons?|brigs?|brigantines?|caravels?|longships?|catamarans?|tugboats?|lifeboats?|riverboats?|houseboats?|keelboats?',
-  land: 'carts?|wagons?|waggons?|carriages?|stagecoach(?:es)?|buggy|buggies|chariots?|sleds?|sledges?|sleighs?|oxcarts?|handcarts?|scooters?|mopeds?|motorbikes?|motorcycles?|bikes?|bicycles?|tricycles?|(?<!(?:rail|cable|tram|mine|street)\\s)cars?|automobiles?|trucks?|vans?|jeeps?|taxis?|taxicabs?|tractors?|rickshaws?',
+  land: 'carts?|wagons?|waggons?|carriages?|stagecoach(?:es)?|buggy|buggies|chariots?|sleds?|sledges?|sleighs?|oxcarts?|handcarts?|scooters?|mopeds?|motorbikes?|motorcycles?|bikes?|bicycles?|tricycles?|(?<!(?:rail|cable|tram|mine|street)\\s)cars?|automobiles?|trucks?|vans?|jeeps?|taxis?|taxicabs?|tractors?|rickshaws?|rovers?|velocipedes?',
   void: 'capsules?|shuttles?|spaceships?|starships?|landers?',
 };
 
@@ -258,6 +258,38 @@ export interface SpotGround {
   side: number;
   carries(col: number, row: number): boolean;
   walks(col: number, row: number): boolean;
+  /**
+   * Where no hull may come (T678): a building's lot and its doors, the border a gate opens on, the box of a vehicle already there, a solid thing.
+   * Absent, nowhere: the catalogue asks only whether a vehicle can move in a place's draft.
+   */
+  taken?(col: number, row: number): boolean;
+  /**
+   * The street of the place (T678), for a vehicle that parks: 2 the road, 1 its sidewalk, 0 the rest. A vehicle parks on the road along it, by
+   * its kerb, as it would be left; without a road on the sidewalk; without a street where it fits. Absent, it does not park (a boat).
+   */
+  street?(col: number, row: number): 0 | 1 | 2;
+  /**
+   * The tiles a body walks that stay joined (T678, rule 10): a hull put there never parts them (a car across a lane, before a door). Absent,
+   * not checked (a boat on the water stops nobody who walks).
+   */
+  way?(col: number, row: number): boolean;
+}
+
+/**
+ * The vehicles a place has at most (T678): a centre with wide streets has three, as many as `validatePlan` keeps of a plan; before, one.
+ * The kernel puts each where it moves, parked as it would be, never on another's box.
+ */
+export const PLACE_RIDES = 3;
+
+/** The tiles a hull's box covers where it came in (T678): its box and the margin around it, the bow along `heading`, inside the place. */
+export function spotTiles(spot: VehicleSpot, box: readonly [number, number], side: number): number[] {
+  const across = Math.max(0.5, Number.isFinite(box[0]) ? box[0] : 1), along = Math.max(0.5, Number.isFinite(box[1]) ? box[1] : 1);
+  const turned = Math.abs(Math.sin(spot.heading)) > Math.SQRT1_2;
+  const hx = (turned ? along : across) / 2 + SPOT_MARGIN, hy = (turned ? across : along) / 2 + SPOT_MARGIN;
+  const out: number[] = [];
+  for (let r = Math.max(0, Math.floor(spot.y - hy)); r <= Math.min(side - 1, Math.ceil(spot.y + hy) - 1); r++)
+    for (let c = Math.max(0, Math.floor(spot.x - hx)); c <= Math.min(side - 1, Math.ceil(spot.x + hx) - 1); c++) out.push(c + r * side);
+  return out;
 }
 
 /** Where a vehicle comes into a place: its middle (local tiles) and where its bow points (the yaw of its form: 0 toward +y, π/2 toward +x). */
@@ -271,9 +303,39 @@ export interface VehicleSpot {
 export const SPOT_MARGIN = 0.25;
 
 /**
+ * How a box parks on a street (T678; `SpotGround.street`): 3 on the road, along it (the road goes on past its bow and its stern, or out of the
+ * place) and by its kerb (a side of it is not road); 2 on the road along it; 1 all on the street (the sidewalk where there is no road); 0 else.
+ */
+function parking(street: NonNullable<SpotGround['street']>, S: number, c0: number, c1: number, r0: number, r1: number, heading: number): number {
+  let road = true, onStreet = true;
+  for (let r = r0; r <= r1; r++)
+    for (let c = c0; c <= c1; c++) {
+      const s = street(c, r);
+      if (s !== 2) road = false;
+      if (!s) onStreet = false;
+    }
+  if (!onStreet) return 0;
+  if (!road) return 1;
+  const isRoad = (c: number, r: number) => c < 0 || r < 0 || c >= S || r >= S || street(c, r) === 2;
+  // Bow toward +y (heading 0): the rows before and after; toward +x: the columns.
+  const line = (fixed: number, from: number, to: number, alongRows: boolean, test: (c: number, r: number) => boolean) => {
+    for (let a = from; a <= to; a++) if (!(alongRows ? test(a, fixed) : test(fixed, a))) return false;
+    return true;
+  };
+  const turned = heading !== 0;
+  const along = turned ? line(c0 - 1, r0, r1, false, isRoad) && line(c1 + 1, r0, r1, false, isRoad) : line(r0 - 1, c0, c1, true, isRoad) && line(r1 + 1, c0, c1, true, isRoad);
+  if (!along) return 1;
+  const notRoad = (c: number, r: number) => c >= 0 && r >= 0 && c < S && r < S && street(c, r) !== 2;
+  const kerb = turned ? line(r0 - 1, c0, c1, true, notRoad) || line(r1 + 1, c0, c1, true, notRoad) : line(c0 - 1, r0, r1, false, notRoad) || line(c1 + 1, r0, r1, false, notRoad);
+  return kerb ? 3 : 2;
+}
+
+/**
  * Where in a place a vehicle comes in (T487, point 3): a middle where its whole box (`box`: across, along its bow, in tiles) stands on what
- * carries it, inside the place, the bow along a side of it; of those, first the ones a wanderer boards from the ground (a tile of the hull
- * within `BOARD_REACH` of one that is walked), then the nearest to `near` (the tile the plan gave it), then the first in reading order.
+ * carries it, inside the place, the bow along a side of it, never on what is taken (T678: a lot, a door, the border, another vehicle); of
+ * those, first the ones a wanderer boards from the ground (a tile of the hull within `BOARD_REACH` of one that is walked), then, for one that
+ * parks (T678, `street`), the ones on the road along it and by its kerb, then the nearest to `near` (the tile the plan gave it), then the first
+ * in reading order; and of those the first that leaves the way whole (`way`: the tiles one walks joined as they were, rule 10).
  * Undefined if nowhere: a barge in a place without water does not come into it. Deterministic, no random draw.
  */
 export function vehicleSpot(g: SpotGround, box: readonly [number, number], near?: readonly [number, number]): VehicleSpot | undefined {
@@ -302,8 +364,9 @@ export function vehicleSpot(g: SpotGround, box: readonly [number, number], near?
     }
   }
   const carried = new Uint8Array(S * S);
-  for (let i = 0; i < S * S; i++) carried[i] = g.carries(i % S, Math.floor(i / S)) ? 1 : 0;
-  let best: { spot: VehicleSpot; boards: boolean; d: number } | undefined;
+  for (let i = 0; i < S * S; i++) carried[i] = g.carries(i % S, Math.floor(i / S)) && !g.taken?.(i % S, Math.floor(i / S)) ? 1 : 0;
+  type Candidate = { spot: VehicleSpot; boards: boolean; park: number; d: number; n: number; box: [number, number, number, number] };
+  const found: Candidate[] = [];
   for (const heading of [0, Math.PI / 2]) {
     const hx = (heading ? along : across) / 2 + SPOT_MARGIN, hy = (heading ? across : along) / 2 + SPOT_MARGIN;
     // Middles every half tile, so a box of an even or an odd width fits as well.
@@ -322,8 +385,61 @@ export function vehicleSpot(g: SpotGround, box: readonly [number, number], near?
       }
       if (!fits) continue;
       const d = near ? Math.hypot(x - (near[0] + 0.5), y - (near[1] + 0.5)) : 0;
-      if (!best || (boards && !best.boards) || (boards === best.boards && d < best.d - 1e-9)) best = { spot: { x, y, heading }, boards, d };
+      const park = g.street ? parking(g.street, S, c0, c1, r0, r1, heading) : 0;
+      found.push({ spot: { x, y, heading }, boards, park, d, n: found.length, box: [c0, c1, r0, r1] });
     }
   }
-  return best?.spot;
+  // Boarded from the ground, parked as it would be, the nearest, the first: the same order as before T678 where nothing parks.
+  found.sort((a, b) => Number(b.boards) - Number(a.boards) || b.park - a.park || (Math.abs(a.d - b.d) > 1e-9 ? a.d - b.d : 0) || a.n - b.n);
+  if (!g.way || !found.length) return found[0]?.spot;
+  // The way (rule 10): the tiles one walks, each part of them still one part without the hull's tiles.
+  const way = new Uint8Array(S * S);
+  for (let i = 0; i < S * S; i++) way[i] = g.way(i % S, Math.floor(i / S)) ? 1 : 0;
+  const before = partsOf(way, S);
+  for (const f of found) {
+    const [c0, c1, r0, r1] = f.box;
+    const cut = new Set<number>();
+    for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) if (way[c + r * S]) cut.add(c + r * S);
+    if (!cut.size || keepsWay(way, S, before, cut)) return f.spot;
+  }
+  return undefined;
+}
+
+/** The parts of the tiles one walks joined side by side, each tile with its part (-1 not walked or cut away). */
+function partsOf(way: Uint8Array, S: number, cut?: ReadonlySet<number>): Int32Array {
+  const part = new Int32Array(S * S).fill(-1);
+  let n = 0;
+  const queue: number[] = [];
+  for (let i = 0; i < S * S; i++) {
+    if (!way[i] || part[i] >= 0 || cut?.has(i)) continue;
+    part[i] = n;
+    queue.length = 0;
+    queue.push(i);
+    for (let q = 0; q < queue.length; q++) {
+      const j = queue[q], c = j % S, r = Math.floor(j / S);
+      for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+        const nc = c + dc, nr = r + dr;
+        if (nc < 0 || nr < 0 || nc >= S || nr >= S) continue;
+        const k = nc + nr * S;
+        if (!way[k] || part[k] >= 0 || cut?.has(k)) continue;
+        part[k] = n;
+        queue.push(k);
+      }
+    }
+    n++;
+  }
+  return part;
+}
+
+/** Whether every part of the way is still one part without `cut` (a part all cut away is gone, never parted). */
+function keepsWay(way: Uint8Array, S: number, before: Int32Array, cut: ReadonlySet<number>): boolean {
+  const after = partsOf(way, S, cut);
+  const of = new Map<number, number>();
+  for (let i = 0; i < S * S; i++) {
+    if (after[i] < 0) continue;
+    const was = of.get(before[i]);
+    if (was === undefined) of.set(before[i], after[i]);
+    else if (was !== after[i]) return false;
+  }
+  return true;
 }

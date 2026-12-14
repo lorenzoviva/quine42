@@ -18,6 +18,8 @@ import { hash32, Rng } from './rng';
 import type { ChunkPlan, PlacedObject, PlanStructure, Where } from './agents/cartography';
 import type { SizeTier } from '../mj/classes';
 import { drawVoice, NO_STRUCTURE, WARD_SALTS, type BiomeId, type PlaceWeights, type Role, type Ward } from './distributions';
+import type { VehicleMedium } from './vehicle';
+import { PLACE_RIDES } from './vehicleclaim';
 
 /** An environment a place may be composed of: the ones its region or its climate leave (`Kernel.environmentsFor`). */
 export interface ComposeEnvironment {
@@ -33,6 +35,8 @@ export interface ComposeEnvironment {
    * nothing. Only where the place has a coast (`ComposeInput.coast`), and there now and then (`SHORE_CHANCE`).
    */
   shore?: boolean;
+  /** Wide streets (T678; `EnvironmentDef.street`): the vehicles of a town are parked along them. */
+  street?: boolean;
 }
 
 /** A thing of the catalogue the kernel may put in a place: a module with its rule of appearance (`spawn`), never a person. */
@@ -78,9 +82,12 @@ export interface ComposeInput {
   things: readonly ComposeThing[];
   /**
    * The vehicles of the Council that can move in this place (T668; the kernel offers one only where its hull floats, rolls or hovers,
-   * `Kernel.catalogFor`): a settlement or a harbour has one now and then, outside, and the kernel puts it where it moves. Absent, none.
+   * `Kernel.ridesFor`), with what they move on: a settlement, a street of a town or a harbour has them (T678, `ridesWanted`), outside, and
+   * the kernel parks each where it moves. Absent, none.
    */
-  rides?: readonly { id: string; weight?: number }[];
+  rides?: readonly { id: string; weight?: number; medium?: VehicleMedium }[];
+  /** The centre of the place's land (T678): the start of the world, or the middle place of its region. It has one vehicle more. */
+  centre?: boolean;
   /** Whether the place has a coast (T668): on an island of an archipelago, sea one swims and land both in its draft. Absent, none. */
   coast?: boolean;
   /** The tile codes of the palette that are inside a building: a thing that stands only there goes `inside`. */
@@ -112,8 +119,22 @@ export const COMPOSE_LIMITS = { things: 6, attempts: 6, runes: 2, name: 60, desc
 /** The chance a place with a coast, outside the regions, is one of the environments of a shore (T668: a harbour, as the Cartographer chose it on the islands). */
 export const SHORE_CHANCE = 0.6;
 
-/** The chance a settlement where a vehicle of the Council can move has one (T668): a harbour has its barge, not every place of the shore. */
-export const RIDE_CHANCE = 0.5;
+/**
+ * The chance a settlement has one vehicle more than its streets and its centre give it (T678; before, T668, the chance it had one at all: in the
+ * fourth run of the beta a city had one in every two of its places, and one kind).
+ */
+export const EXTRA_RIDE = 0.35;
+
+/**
+ * How many vehicles a place has (T678, the author's proposal): one where people live, by a harbour or on the wide streets of a town; one more on
+ * wide streets, one more in the centre of its land, now and then one more in a settlement (`draw` 0-1 under `EXTRA_RIDE`); at most
+ * `PLACE_RIDES`. None in the country, the woods, the ruins: a place of nobody has no vehicle left in it.
+ */
+export function ridesWanted(env: Pick<ComposeEnvironment, 'settles' | 'shore' | 'street'>, centre: boolean, draw: number): number {
+  if (!env.settles && !env.shore && !env.street) return 0;
+  const n = 1 + (env.street ? 1 : 0) + (centre ? 1 : 0) + (env.settles && draw < EXTRA_RIDE ? 1 : 0);
+  return Math.min(PLACE_RIDES, n);
+}
 
 /** The salts of the draws of a place (`hash32(seed, cx, cy, salt)`): each choice a draw of its own. */
 export const COMPOSE_SALTS = { environment: 6601, structure: 6602, things: 6603, runes: 6604, keep: 6605, roles: 6606, ride: 6607, shore: 6608 } as const;
@@ -229,14 +250,21 @@ export function composePlace(input: ComposeInput): ChunkPlan | undefined {
     });
   }
 
-  // A vehicle (T668): where the place is a settlement or a harbour and one of the Council's can move there, now and then one, by its weight;
-  // one a place.
+  // The vehicles (T668, T678): as many as the place has (`ridesWanted`), each by its weight among those of the Council that can move there, a
+  // different one each until every one is there; a harbour's first a boat where one can float there.
   const rides = [...(input.rides ?? [])].filter((r) => r.id).sort(byId);
-  if ((environment.settles || environment.shore) && rides.length) {
+  const pool = rides.map((r) => ({ r, weight: r.weight === undefined ? 1 : Number.isFinite(r.weight) ? Math.max(0, r.weight) : 0 })).filter((o) => o.weight > 0);
+  if (pool.length) {
     const h = draw(COMPOSE_SALTS.ride);
-    if (h / 4294967296 < RIDE_CHANCE) {
-      const ride = pickWeighted(rides.map((r) => ({ r, weight: r.weight === undefined ? 1 : Math.max(0, r.weight) })), hash32(h, 1))?.r;
-      if (ride) objects.push({ module: ride.id, where: 'outside' });
+    const want = ridesWanted(environment, input.centre === true, h / 4294967296);
+    let left = pool;
+    for (let i = 0; i < want; i++) {
+      let from = left.length ? left : pool;
+      if (i === 0 && environment.shore && from.some((o) => o.r.medium === 'water')) from = from.filter((o) => o.r.medium === 'water');
+      const ride = pickWeighted(from, hash32(h, i + 1))?.r;
+      if (!ride) break;
+      objects.push({ module: ride.id, where: 'outside' });
+      left = left.filter((o) => o.r !== ride);
     }
   }
 

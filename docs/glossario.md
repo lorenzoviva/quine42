@@ -114,7 +114,7 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 
 ### Composizione del luogo
 - **Inglese**: `composePlace`, `ComposeInput`, `ComposeLaid`, `composeAt`, `composedPlan`, `usePlace`, `fitRegion`
-- **Definizione**: il piano di un luogo scritto dal kernel dalla libreria del mondo, col seme del luogo, senza chiamate: l'ambiente della regione o uno di quelli liberi, il nome della regione o dell'ambiente, la struttura del lotto più grande fra quelle che la libreria ha per intero (o nessuna), le cose dal loro `spawn`, le rune dei frammenti; mai una persona senza individuo, un nome inventato, una cosa nuova. Da ADR-0352 è la sola via con cui nasce un luogo, online e offline, anche a Valmora (`chunk.plan` non esiste più); in un arcipelago l'ambiente del porto solo dove il luogo ha una costa (`coast`, `shore`), e in un luogo abitato dove può muoversi un veicolo del Concilio, una volta su due (`rides`). Fino a T668, dove il Cartografo non pianificava: i modelli locali fuori dal loro mondo, un universo che si legge soltanto, chi paga senza crediti, la manopola dei luoghi, il Cartografo che non risponde (T660, ADR-0344). Il nome proprio viene poi dalla riserva dei nomi (T662).
+- **Definizione**: il piano di un luogo scritto dal kernel dalla libreria del mondo, col seme del luogo, senza chiamate: l'ambiente della regione o uno di quelli liberi, il nome della regione o dell'ambiente, la struttura del lotto più grande fra quelle che la libreria ha per intero (o nessuna), le cose dal loro `spawn`, le rune dei frammenti; mai una persona senza individuo, un nome inventato, una cosa nuova. Da ADR-0352 è la sola via con cui nasce un luogo, online e offline, anche a Valmora (`chunk.plan` non esiste più); in un arcipelago l'ambiente del porto solo dove il luogo ha una costa (`coast`, `shore`), e i veicoli del Concilio che possono muoversi nel luogo: uno in ogni abitato, due o tre nei centri e sulle strade larghe (`rides`, `ridesWanted`, T678). Fino a T668, dove il Cartografo non pianificava: i modelli locali fuori dal loro mondo, un universo che si legge soltanto, chi paga senza crediti, la manopola dei luoghi, il Cartografo che non risponde (T660, ADR-0344). Il nome proprio viene poi dalla riserva dei nomi (T662).
 - **Dove vive**: `src/kernel/compose.ts`, `src/kernel/kernel.ts` (`develop`, `compose`, `composedRaw`, `laidFor`, `structuresHeld`)
 - **Da non usare**: «composizione» da solo (è ciò che una struttura contiene, `Composition`), «piano di ripiego» (il «Terra senza nome» di prima, che non c'è più)
 
@@ -691,9 +691,16 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Da non usare**: `mezzo`, `nave` e `barca` (per la primitiva: sono ciò che il Concilio ne fa), `cavalcatura`
 - **Fermo**: `vehicle` nei manifest e come componente, `vehicles` in `world/state.json`, `medium` `water`/`land`/`void`, l'azione `board` («Sali a bordo», T448).
 
+### Mezzi dell'ambientazione
+- **Inglese**: `SETTING_RIDES`, `SettingRide`, `settingRides`, `ridesLacking`, `isRide`, `asksRide`, `RIDES_FLOOR`, `GENESIS_RIDES`, `growRides`, il genere `rides` della libreria
+- **Definizione**: i veicoli che la gente di un mondo usa, come il suo tempo li ha: per ognuno dei sette temi della Genesi un elenco (la città moderna motorino, moto, bicicletta, utilitaria, barca; il medioevo carretto, carro, barca…), per un tema scritto a mano uno suo su terra e uno sull'acqua. La Genesi chiede alla Fucina i primi tre che il cast non chiede, l'arricchimento della libreria quelli che una libreria di prima non ha; il compositore li parcheggia dove la gente vive (T678, ADR-0364).
+- **Dove vive**: `src/kernel/rides.ts`, `src/kernel/library.ts`, `src/kernel/agents/genesis.ts`, `src/kernel/kernel.ts`
+- **Da non usare**: `parco veicoli`, `flotta` (un mondo non ha una flotta: ha i mezzi del suo tempo), `mezzi d'epoca`
+- **Fermo**: niente su disco né sul filo: le chiavi (`scooter`, `cart`…) solo nelle mancanze della libreria.
+
 ### Ormeggio
-- **Inglese**: `berths`, `atBerth`, `leaveBerth`, `placeVehicle`, `vehicleSpot`
-- **Definizione**: il posto dove il piano di un luogo ha messo un veicolo (sull'acqua che lo porta, vicino a una riva). Finché nessuno lo muove il veicolo è del suo luogo: non si salva, se ne va col luogo e torna con lui; mosso, lascia l'ormeggio ed è di nessun luogo (T487, ADR-0244).
+- **Inglese**: `berths`, `atBerth`, `leaveBerth`, `placeVehicle`, `vehicleSpot`, `parkingGround`, `MAX_PARKED`, `parkedCount`
+- **Definizione**: il posto dove il piano di un luogo ha messo un veicolo (sull'acqua che lo porta, vicino a una riva; su terra parcheggiato lungo la strada contro il marciapiede, mai sopra un altro né dove taglia la via, T678). Finché nessuno lo muove il veicolo è del suo luogo: non si salva, se ne va col luogo e torna con lui; mosso, lascia l'ormeggio ed è di nessun luogo (T487, ADR-0244). I veicoli all'ormeggio hanno un tetto loro, `MAX_PARKED` (ADR-0364).
 - **Dove vive**: `src/kernel/vehicleclaim.ts`, `src/kernel/kernel.ts`
 - **Da non usare**: `attracco` (è l'approdo della capsula, `dockOf`), `posto barca`, `banchina` (è un luogo)
 
