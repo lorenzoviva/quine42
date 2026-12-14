@@ -53,6 +53,10 @@ rifiuta la premessa sconosciuta e il modulo dei complessi).
   locanda non sta più su tre piani. Misure: `npx vite-node lab/scripts/piani-complessi.ts -- [universes/<nome>] --ambientazione aurora
   --semi 200`, in `lab/strutture-modulari/piani/`. I test: `tests/piani-universo.test.ts`.
 - Le masse abbassate si tessono e si camminano ai semi di prova come prima (`proveMassing` su tutte le masse del seme).
+- Nel browser, su due copie dell'`aurora` dell'autore (prima e dopo il tag): il blocco dei cavatori in (0, 54) perde le due case di tre
+  piani e la locanda rosa diventa una casa a graticcio di un piano; nel blocco in (0, −36), senza quartiere, la locanda passa a una casa di un
+  piano e due case su sette restano di tre (il tiro di quel seme); il centro non cambia (sono strutture scolpite). Le foto in
+  `lab/strutture-modulari/piani/foto/`.
 - La prova di una tipologia resta sull'edificio di tre piani (`proveTypology` senza le premesse).
 - Meno case alte, meno nuclei e quindi meno cantine sotto di essi: il campione dei modelli locali per l'Architetto (`sampleMassing`) mette per
   prima la casa col nucleo, così il suo sottosuolo ha dove scavare.
