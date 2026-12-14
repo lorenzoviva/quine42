@@ -1288,7 +1288,7 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 
 ### Quote dei piani
 - **Inglese**: `storeyShares` (la premessa), `StoreyShares`, `storeySharesErrors`, `storeySharesFor`, `normalShares`, `storeysByShares`, `ownStoreys`, `storeyTakes`, `SHARE_SEEDS`, `structureStoreys`, `storeys` (di una tipologia)
-- **Definizione**: la parte degli edifici di un universo per numero di piani (i piani «1»-«12» → il peso), una premessa dell'autore nel modulo dei complessi che il kernel legge, non un tetto: ogni edificio di un complesso tira i suoi piani e il kernel abbassa i più alti, contando prima i piani che la massa dà da sé; una tipologia può dire i piani degli edifici che veste; le strutture dello Scultore tirano i loro e il controllo rifiuta oltre il più alto (T689, ADR-0364). In `aurora` 45 % un piano, 50 % due, 5 % tre.
+- **Definizione**: la parte degli edifici di un universo per numero di piani (i piani «1»-«12» → il peso), una premessa dell'autore nel modulo dei complessi che il kernel legge, non un tetto: ogni edificio di un complesso tira i suoi piani e il kernel abbassa i più alti, contando prima i piani che la massa dà da sé; una tipologia può dire i piani degli edifici che veste; le strutture dello Scultore tirano i loro e il controllo rifiuta oltre il più alto (T689, ADR-0365). In `aurora` 45 % un piano, 50 % due, 5 % tre.
 - **Dove vive**: `src/kernel/complex.ts`, `src/kernel/massing.ts`, `src/kernel/agents/sculptor.ts`, `tools/bricks/massings.ts`
 - **Da non usare**: «distribuzione delle altezze» (l'altezza di un piano è `bricks.storey`), «tetto dei piani» (è `storeys.max`)
 - **Fermo**: `premises.storeyShares` e `typologies[].storeys` nei manifest, le chiavi dei piani come stringhe di interi.

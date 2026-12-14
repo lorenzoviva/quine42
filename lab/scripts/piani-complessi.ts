@@ -1,6 +1,6 @@
 // T689: the storeys of the buildings of the complexes, on many seeds, for every massing and quarter of a setting: how many buildings of one,
 // two, three storeys and more (the storeys one lives in, `STOREY_LETTERS`, the tallest column of a building as one sees it), and the
-// typologies on each; against the universe's distribution (`storeyShares` of the premises, ADR-0364) where it has one. Offline, no calls,
+// typologies on each; against the universe's distribution (`storeyShares` of the premises, ADR-0365) where it has one. Offline, no calls,
 // writes nothing in the universes; the seed's modules or a universe on disk (a copy: its modules as the kernel reads them).
 //
 //   npx vite-node lab/scripts/piani-complessi.ts -- [universes/<nome>] [--ambientazione aurora] [--semi 200] [--json f]

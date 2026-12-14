@@ -1,4 +1,4 @@
-// The storeys of a universe (T689, ADR-0364; the author's of 6/12: aurora's buildings mostly of one or two storeys, rarely of three, also
+// The storeys of a universe (T689, ADR-0365; the author's of 6/12: aurora's buildings mostly of one or two storeys, rarely of three, also
 // in the complexes): the shares of the storeys in the premises of the module of the complexes, read by the kernel. Every building of a
 // complex draws its storeys from them and the kernel lowers the taller (`storeysByShares` in `runMassing`), the massing's own low houses
 // counting first (`ownStoreys`, `storeyTakes`); a typology may say its storeys (aurora's inn at most two); the structures the Sculptor

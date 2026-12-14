@@ -224,7 +224,7 @@ export class ModelDirector {
       const strata = k.lotStrataAt(pos.x, pos.y, s.class, s.size, cellar);
       // A structure the world has at another size (T495) shares its program if it scales, whatever its id.
       const known = reusableOf(k.reusable(), s.concept)?.entries.map((e) => e.id) ?? [];
-      // The universe's storeys (T689, ADR-0364): drawn from the shares of its complexes, by the model's id.
+      // The universe's storeys (T689, ADR-0365): drawn from the shares of its complexes, by the model's id.
       const storeys = structureStoreys(k.complexModule()?.premises, s.model!);
       out.push({ ...(storeys ? { storeys } : {}), id: s.model!, nome: s.concept, shareWith: [...new Set([...structureSiblings(s.concept), ...known])].filter((x) => x !== s.model), aspetto: `${s.concept}: a building one enters, with the door at the front${cellar ? ', with a cellar under it' : ''}${place ? `, at «${place.name}» (${place.description})` : ''}`, classe: s.class, ...(s.size ? { taglia: s.size } : {}), contesto: place?.name, ...(s.model!.startsWith(COMMON_HOUSE) ? { dwelling: true } : {}), ...(cellar ? { cellar } : {}), ...(strata.length ? { strata } : {}) });
     }

@@ -133,7 +133,7 @@ export interface MassingPremises {
   touching?: PremiseBound;
   green?: PremiseBound;
   /**
-   * The share of the buildings by their storeys (T689, ADR-0364; the author's of 6/12: aurora mostly of one or two storeys, rarely of three):
+   * The share of the buildings by their storeys (T689, ADR-0365; the author's of 6/12: aurora mostly of one or two storeys, rarely of three):
    * storeys («1»-«12») → weight, read by the kernel, never only a ceiling. Every building of a complex draws its storeys from it, from the
    * seed and its first column, and the kernel lowers the taller ones (`storeysByShares` in `runMassing`); the structures the Sculptor
    * writes take theirs from it (`structureStoreys`, massing.ts). Absent, the buildings keep the storeys their massing gives.
@@ -201,7 +201,7 @@ export function storeySharesErrors(raw: unknown, at = 'premises.storeyShares'): 
 }
 
 /**
- * The shares of the storeys a massing of a module keeps (T689, ADR-0364), as weights that sum to 1 by storeys: its own, else the module's
+ * The shares of the storeys a massing of a module keeps (T689, ADR-0365), as weights that sum to 1 by storeys: its own, else the module's
  * (the author's for the universe); a landmark (neapolis's tower) only its own, a station of the void none (its hall and its modules are the
  * station's). Undefined where none is said, or what is said does not hold.
  */
@@ -349,7 +349,7 @@ export interface TypologySpec {
    */
   massings?: string[];
   /**
-   * The storeys of the buildings it dresses (T689, ADR-0364), absent any: a quarter draws it only for a building of those storeys, if it has
+   * The storeys of the buildings it dresses (T689, ADR-0365), absent any: a quarter draws it only for a building of those storeys, if it has
    * another typology for the others (aurora's inn of pink plaster, a house of the village, never a palazzo of three storeys).
    */
   storeys?: PremiseBound;
@@ -903,7 +903,7 @@ export function runMassing(mod: ComplexModule, m: MassingSpec, xml: string, seed
   for (let z = 0; z < Z; z++)
     for (let y = 0; y < Y; y++)
       for (let x = 0; x < X; x++) if (!(letterAt(x, y, z) in MASSING_ROLES)) throw new Error(`la massa ${m.name} lascia "${symbolName(letterAt(x, y, z))}" in ${x},${y},${z}`);
-  // The universe's storeys (T689, ADR-0364): every building drawn from the shares of the premises, the taller lowered.
+  // The universe's storeys (T689, ADR-0365): every building drawn from the shares of the premises, the taller lowered.
   const shares = storeySharesFor(mod, m);
   if (shares) storeysByShares(grid, Z, shares, seed, ownStoreys(mod, m, xml));
   // The layer of the buildings: a symbol a building, its typology the k of `#100 + 4k + h`.
@@ -975,7 +975,7 @@ export const SHARE_SEEDS = Array.from({ length: 32 }, (_v, i) => i + 1);
 const ownStoreysCache = new Map<string, Record<number, number>>();
 
 /**
- * The storeys a massing gives its buildings of itself (T689, ADR-0364), before the shares of the storeys lower any: the share of its
+ * The storeys a massing gives its buildings of itself (T689, ADR-0365), before the shares of the storeys lower any: the share of its
  * buildings by storeys, its program run bare on `SHARE_SEEDS`, every building as one sees it; by program. A seed that does not run counts
  * nothing; none, empty.
  */
@@ -1042,7 +1042,7 @@ export function storeyTakes(shares: Readonly<Record<number, number>>, own: Reado
 const CORE_LETTERS = new Set([...'qQkKjJ']);
 
 /**
- * The storeys of the buildings by the universe's shares (T689, ADR-0364), on the grid of a massing just run: every building as one sees it
+ * The storeys of the buildings by the universe's shares (T689, ADR-0365), on the grid of a massing just run: every building as one sees it
  * (the columns of a symbol of the layer of the buildings side by side) draws its storeys from the shares, from the seed and its first column
  * (never from the clock), and a taller one is lowered, column by column. The shares are of all the buildings, and the massing's own
  * storeys (`own`, `ownStoreys`) count: every storey from the top takes its share from the buildings at least so tall (`storeyTakes`), a

@@ -473,7 +473,7 @@ export const premisesText = (p: MassingPremises): string => {
 };
 
 /**
- * The storeys of a structure the Sculptor writes in a universe whose complexes say their storeys (T689, ADR-0364): drawn from the shares
+ * The storeys of a structure the Sculptor writes in a universe whose complexes say their storeys (T689, ADR-0365): drawn from the shares
  * from its id (never from the clock), among two storeys or more (a structure one enters has two, ADR-0162), and the most the universe
  * builds (the tallest share, within its bound on the storeys), never under two. Undefined in a universe without the shares.
  */

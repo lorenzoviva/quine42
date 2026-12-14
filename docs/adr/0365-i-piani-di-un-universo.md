@@ -1,4 +1,4 @@
-# ADR-0364 — I piani di un universo: le quote dei piani nelle premesse, lette dal kernel
+# ADR-0365 — I piani di un universo: le quote dei piani nelle premesse, lette dal kernel
 
 Data: 2026-12-14 · Stato: accettato (task T689 del backlog) · Completa: ADR-0297 (i complessi), ADR-0301 (le premesse e l'Architetto),
 ADR-0302 (i quartieri), ADR-0162 (i piani di una struttura che cresce a regole)

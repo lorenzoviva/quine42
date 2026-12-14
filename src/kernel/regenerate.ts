@@ -207,7 +207,7 @@ export function regenerationTargets(k: Kernel, chunks: readonly PlannedChunk[], 
     if (k.files[`models/${id}.xml`] === undefined) continue;
     const w = wearers.get(id) ?? [];
     const request = requestOf(id, info, w);
-    // The universe's storeys (T689, ADR-0364), for the structures that grow by rules as the `ModelDirector` asks them.
+    // The universe's storeys (T689, ADR-0365), for the structures that grow by rules as the `ModelDirector` asks them.
     const storeys = info.class === 'structure' ? structureStoreys(k.complexModule()?.premises, id) : undefined;
     out.push({ id, info, request: storeys ? { ...request, storeys } : request, wearers: w.length });
   }

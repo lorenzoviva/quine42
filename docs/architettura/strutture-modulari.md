@@ -137,7 +137,7 @@ stanza ha da dove entrare; sopra stanze, portici e cima del nucleo un solaio, il
   steampunk solo sul piede `x` e la testa `u` della massa (`GroundKit.stairs`), mai in un cortile né su un terrazzo;
   dove le posano le masse lo dicono le masse (al più un profferlo in un blocco di `aurora`; nello steampunk, T616, una scala d'emergenza sul
   lotto di un luogo e tre su un blocco, dal cortile a una porta del primo piano). I test: `tests/massing.test.ts`.
-- **I piani di un universo** (ADR-0364, T689; l'autore il 6/12: in `aurora` per lo più uno o due piani, di rado tre, anche nei complessi): le
+- **I piani di un universo** (ADR-0365, T689; l'autore il 6/12: in `aurora` per lo più uno o due piani, di rado tre, anche nei complessi): le
   premesse del modulo (o di una massa) dicono le quote dei piani (`storeyShares`, i piani «1»-«12» → il peso; `storeySharesErrors`; una massa
   a sé solo le sue, la stazione nessuna, `storeySharesFor`). Il kernel le legge in `runMassing` (`storeysByShares`): ogni edificio come si
   vede tira i suoi piani dal seme e dalla prima colonna, e i più alti scendono colonna per colonna (vanno i piani sotto l'ultimo; a un piano il

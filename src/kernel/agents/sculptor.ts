@@ -165,7 +165,7 @@ export interface SculptRequest {
   /** The strata under the structure's lot, from row 0 (0–1 tiles below the soil) down (T479, ADR-0253). */
   strata?: LotStratum[];
   /**
-   * The storeys of a structure in a universe that says them (T689, ADR-0364; `structureStoreys`, massing.ts): the ones it is asked for,
+   * The storeys of a structure in a universe that says them (T689, ADR-0365; `structureStoreys`, massing.ts): the ones it is asked for,
    * drawn from the universe's shares, and the most the universe builds; the checks want no more than `max` reached on foot.
    */
   storeys?: { want?: number; max: number };
@@ -956,7 +956,7 @@ function checkOnce(xml: string, cls: AssetClass, taglia: string | undefined, see
       const walk = walkIn(result.grid, model.program.palette, vpt, base, model.actions, seed);
       const parts = habitablePartsOf(walk, vpt, partVoxels(vpt).storey.clear, base);
       if (parts.storeys.length < 2) notes.push(`piani: ${parts.storeys.length} (serve ≥ 2)`);
-      // The universe's storeys (T689, ADR-0364): never taller than the most its buildings have.
+      // The universe's storeys (T689, ADR-0365): never taller than the most its buildings have.
       else if (opts.storeys !== undefined && parts.storeys.length > opts.storeys) notes.push(`piani: ${parts.storeys.length} (in questo mondo al più ${opts.storeys})`);
       notes.push(...partErrors(parts, vpt));
       // Every room of the ground storey is reached from the door (T513): a room behind a wall with no door, with the stair in it, is not.
@@ -1153,7 +1153,7 @@ export function textViews(c: Pick<Checked, 'model' | 'result' | 'others' | 'fail
   return parts.join('\n');
 }
 
-/** What a structure's request says of its storeys in a universe that says them (T689, ADR-0364). */
+/** What a structure's request says of its storeys in a universe that says them (T689, ADR-0365). */
 const storeysLine = (s: { want?: number; max: number }): string =>
   `Storeys: ${s.want ?? 2} covered storeys reached on foot; the buildings of this world are low, never more than ${s.max} storeys (the check counts them and refuses more).`;
 
