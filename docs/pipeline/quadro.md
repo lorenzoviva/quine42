@@ -14,7 +14,7 @@ Aggiornato il 14/12/2026, epoca 1056 (claude). Crediti: vedi `stato`.
 - **Terreno 3D e acqua (step 45):** C1-C10, `T604`, `T481`, `T483`, `T485` integrati.
 - **Assistente editor (A1-A6):** catena chiusa con `T631` (sicurezza verde). Suite sul base verde salvo 2 rossi locali dell'autore (`forte-handmade`).
 - **Spazio (S6):** `T450` integrato (ADR-0332; non provato contro Gemini reale).
-- **Fasi, pipeline e piattaforma:** `T648` (ADR-0331, sopravvivenza a rete che cade), `T692` (ADR-0356, `limiti.conto.claude: 1`) e `T693` (`.pipeline/PIANO.md`) **attivi**; `T576`, `T649` (ADR-0330), `T641` (ADR-0324), `T642` (ADR-0325, prova graphify fino al 22/12), `T369` (endpoint modelli aperti, ADR-0336, V-057 chiusa), via diretta Anthropic (`T585`, `T587`) integrati. Kernel attuale: **0.13.47** (`T689`, ADR-0365; portato da 0.13.46 in `02c002f1` perché era già di `T678`).
+- **Fasi, pipeline e piattaforma:** `T648` (ADR-0331, sopravvivenza a rete che cade), `T692` (ADR-0356, `limiti.conto.claude: 1`) e `T693` (`.pipeline/PIANO.md`) **attivi**; `T576`, `T649` (ADR-0330), `T641` (ADR-0324), `T642` (ADR-0325, prova graphify fino al 22/12), `T369` (endpoint modelli aperti, ADR-0336, V-057 chiusa), via diretta Anthropic (`T585`, `T587`) integrati. Kernel attuale: **0.13.47** (`T689`, ADR-0365; 0.13.46 era di `T678`).
 
 ## Pronti e priorità
 
