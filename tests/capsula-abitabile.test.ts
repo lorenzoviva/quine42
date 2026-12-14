@@ -1,4 +1,4 @@
-// T685, ADR-0366: the common house of a small lot is a house one enters. In astra the barrel «capsules» of the cabins had the hatch shut and the
+// T685, ADR-0367: the common house of a small lot is a house one enters. In astra the barrel «capsules» of the cabins had the hatch shut and the
 // deck a voxel over the ground: no camera cut, no point inside, no furniture, and the bunks of their places on the street. The Sculptor's checks
 // now want a house of a small lot entered (`enteredErrors`), a building one enters is furnished by its role (a common house is a dwelling), and
 // what goes inside a structure with no floor inside goes into another of the place.
@@ -97,7 +97,7 @@ describe('la casa comune di un lotto piccolo si entra (T685)', () => {
     }));
     await settle(k);
     const kk = k as unknown as { interiorPoints(id: number): Array<{ x: number; y: number }>; rebuildSolids(): void };
-    // A common house is a dwelling: the role's interior furnishes it (the class `building` too, ADR-0366).
+    // A common house is a dwelling: the role's interior furnishes it (the class `building` too, ADR-0367).
     expect(k.forms.roleOf(ID)).toBe('dwelling');
     expect(k.forms.interiorSpec(ID)?.author).toBe('role:dwelling');
     const capsules = k.ecs.query('structure', 'form').filter((id) => (k.ecs.get(id, 'form') as FormComp).model === ID);

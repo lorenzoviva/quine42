@@ -1,4 +1,4 @@
-# ADR-0366 — La casa comune di un lotto piccolo si entra: il pavimento dove si entra, l'arredo, le cose del piano
+# ADR-0367 — La casa comune di un lotto piccolo si entra: il pavimento dove si entra, l'arredo, le cose del piano
 
 Data: 2026-12-14 · Stato: accettato (task T685 del backlog) · Completa: ADR-0043 (lotti e strutture), ADR-0134 (la casa comune del mondo),
 ADR-0213 (la casa che usa la Grande), ADR-0347 (gli interni per ruolo), ADR-0289 (l'impronta della casa di un lotto piccolo)

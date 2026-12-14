@@ -2783,13 +2783,13 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 
 ### Pavimento dove si entra
 - **Inglese**: `enteredFloor`, `enteredErrors`, `furnishedClass`
-- **Definizione**: il pavimento coperto di un edificio piccolo (la classe `building`) a cui un corpo arriva a piedi dalla porta (anche aperta dall'azione `open`), sul pavimento del modello pieno dal fondo: dove il renderer taglia l'edificio e si posano le cose di dentro. Un'abitazione della classe ne vuole almeno 2 caselle², altrimenti i controlli dello Scultore la rimandano col motivo `dentro:`; un edificio così si arreda dal suo interno o dal suo ruolo, la casa comune come un'abitazione (ADR-0366).
+- **Definizione**: il pavimento coperto di un edificio piccolo (la classe `building`) a cui un corpo arriva a piedi dalla porta (anche aperta dall'azione `open`), sul pavimento del modello pieno dal fondo: dove il renderer taglia l'edificio e si posano le cose di dentro. Un'abitazione della classe ne vuole almeno 2 caselle², altrimenti i controlli dello Scultore la rimandano col motivo `dentro:`; un edificio così si arreda dal suo interno o dal suo ruolo, la casa comune come un'abitazione (ADR-0367).
 - **Dove vive**: `src/kernel/forms.ts`, `src/kernel/agents/sculptor.ts`
 - **Da non usare**: `interno` per la misura (l'interno sono le regole dei mobili, ADR-0212)
 
 ### Cosa senza casa
 - **Inglese**: `homeless`
-- **Definizione**: una cosa che il piano di un luogo mette dentro (o sotto) un edificio, che ferma un corpo e non è nessuno, in un luogo che non ha lotti: resta nel piano e non si posa, invece di stare per strada (ADR-0366).
+- **Definizione**: una cosa che il piano di un luogo mette dentro (o sotto) un edificio, che ferma un corpo e non è nessuno, in un luogo che non ha lotti: resta nel piano e non si posa, invece di stare per strada (ADR-0367).
 - **Dove vive**: `src/kernel/kernel.ts`
 - **Da non usare**: nessuno
 
