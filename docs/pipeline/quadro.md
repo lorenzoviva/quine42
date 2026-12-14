@@ -3,7 +3,7 @@
 > La fotografia che l'orchestratore riscrive e che chi lo sostituisce legge per prima (`orchestra.md`, punto 7): sotto le 75 righe e i 10 000 caratteri, niente diario.
 > Gli eventi sono in [`orchestrazione.md`](orchestrazione.md).
 
-Aggiornato il 14/12/2026, epoca 1058 (claude). Crediti: vedi `stato`.
+Aggiornato il 15/12/2026, epoca 1059 (claude). Crediti: vedi `stato`.
 
 ## Stato attuale
 
@@ -18,7 +18,7 @@ Aggiornato il 14/12/2026, epoca 1058 (claude). Crediti: vedi `stato`.
 
 ## Pronti e priorità
 
-- **In corso:** nessuno; **`T685` finito** (capsule di astra abitabili, kernel 0.13.49, browser verificato) ma `integra` in conflitto con T690 → **`T699`** (integrare, claude, p1, 2 %), poi `integra T699` e `integra T685`; ADR di T685 da rinumerare a 0367. **Modalità automatica** dal 14/12 17:14 CET (autore). **`T698` integrato** (`3a613ab6`, studio `docs/design/idrografia.md`, catena I1-I8 ~40 %, nessun codice del gioco): **5 domande in `domande/T698.md`** (consigli: D1 B, D2 A, D3 A, D4 A, D5 A); la catena va nel backlog dopo le risposte. **`T696` integrato** (`3e6f54c7`, studio `docs/design/catena-delle-scale.md`, catena C1-C21 ~135 %, nessun codice del gioco): **5 domande in `domande/T696.md`** (consigli: D1 A, D2 A, D3 A ora B dopo, D4 A, D5 A); la catena va nel backlog dopo le risposte. Pronti su `claude`/`fable`: `T688 T683 T676` (`T676` a p90 finché l'autore non decide la divisione); al più un Claude alla volta.
+- **In corso:** `T683` (claude, extra). **`T688` integrato** (`c73f7bb4`, kernel 0.13.49, ADR-0367: stile del mondo su ogni edificio, rifacimento di thalassa ~7-10,5 $ non eseguito). **`T685` finito** ma in conflitto → **`T699`** (claude, p1, dopo T683: kernel 0.13.50, ADR di T685 a 0368), poi `integra T699` e `integra T685`. **Modalità automatica** dal 14/12 17:14 CET (autore). **`T698` integrato** (`3a613ab6`, studio `docs/design/idrografia.md`, catena I1-I8 ~40 %, nessun codice del gioco): **5 domande in `domande/T698.md`** (consigli: D1 B, D2 A, D3 A, D4 A, D5 A); la catena va nel backlog dopo le risposte. **`T696` integrato** (`3e6f54c7`, studio `docs/design/catena-delle-scale.md`, catena C1-C21 ~135 %, nessun codice del gioco): **5 domande in `domande/T696.md`** (consigli: D1 A, D2 A, D3 A ora B dopo, D4 A, D5 A); la catena va nel backlog dopo le risposte. Pronti su `claude`/`fable`: `T699 T676` (`T676` a p90 finché l'autore non decide la divisione); al più un Claude alla volta.
 - **Proposta in attesa dell'autore (da `T684`):** `T695` (piazzola di Brina non piana: chi arriva perde il timone, la discesa si ferma), da approvare.
 - **Proposta in attesa dell'autore (da `T675`):** dividere `T676` in a (porta e piani controllati a ogni taglia, una Media ha un piano), b (al posto di un modello mancante la casa comune del mondo, non il generico del seme; domanda: aurora tiene la Casetta?), c (set dei complessi non più scelto dal nome «aurora»), d (tetto alla ripetizione nel compositore, decisione dell'autore su quanta), e (riparazioni a pagamento, ~0,3 $ a Media, ~0,6 $ a Grande). Resoconto in `lab/banco/miniature/`.
 - **D/T679 e D/T680 chiuse (autore 6/12):** unire reti e planimetria in una **catena delle scale** (strati dal mondo al mobile, planimetria e reti come programmi della libreria su primitive del kernel, porte dalla libreria e vere, strade larghe il doppio, reti anche a mondo acceso) → `T696` (studio unificato, fable max, p5), `T697` (V1 vicoli, claude, p6), `T698` (studio idrografia, dopo T696, p8); tutti approvati.
@@ -39,5 +39,5 @@ Aggiornato il 14/12/2026, epoca 1058 (claude). Crediti: vedi `stato`.
 
 ## Ultime 2 epoche
 
+- **1059 (claude):** `T688` integrato (ADR-0367, kernel 0.13.49); `T699` riallineato (0.13.50, ADR-0368); partito `T683`.
 - **1058 (claude):** `T685` finito, conflitti all'integrazione → `T699`.
-- **1057 (claude):** `T690` integrato (ADR-0366, kernel 0.13.48); partito `T685`.
