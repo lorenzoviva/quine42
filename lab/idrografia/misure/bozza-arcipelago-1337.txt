@@ -1,0 +1,8 @@
+
+# bozza arcipelago seme 1337: 40 × 40 luoghi (720 × 720 caselle) in 56 s; mare al livello 0
+  la linea del fiume: 1378 caselle, acqua 1378 (100.0 %); interrotta da {}
+  i fiumi della bozza: 1378 caselle in 21 pezzi (18 contando gli angoli); lunghezze {"n":21,"min":1,"p50":46,"p90":149,"max":250,"mean":65.6}
+    anelli chiusi 1; pezzi che toccano il mare 0; dove finiscono: {"al limite del visto":6,"la bozza: solo un angolo":18,"in uno stagno":4,"la bozza: la linea finisce":2}
+    il rilievo sotto ogni pezzo di 8 caselle o più (livelli fra il più basso e il più alto): {"n":15,"min":0,"p50":12,"p90":45,"max":62,"mean":16.6} {">32":3,"17-32":1,"≤2":1,"9-16":4,"5-8":4,"3-4":2}
+  stagni e oasi della bozza (4 caselle o più, interi nella finestra): {"bodies":28,"tiles":2349,"sizes":{"n":28,"min":4,"p50":51,"p90":176,"max":575,"mean":83.9},"fromPrograms":0,"measured":23,"inHollow":5,"hollowShare":"21.7 %","reliefUnder":{"n":23,"min":0,"p50":7,"p90":12,"max":29,"mean":7},"overRim":{"n":23,"min":0,"p50":7,"p90":13,"max":30,"mean":7.7}}
+  mare aperto 91.2 % della finestra

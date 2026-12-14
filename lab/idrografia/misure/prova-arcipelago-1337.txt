@@ -1,0 +1,30 @@
+# arcipelago, seme 1337: un foglio di 48 × 48 luoghi (144 × 144 celle di 6 caselle), mare al livello 0; campioni in 15.8 s (6.84 ms a luogo)
+  bacini in 39 ms, corsi in 5 ms (in tutto 18 s col kernel)
+
+## il foglio di arcipelago, seme 1337
+  16 fiumi (sorgenti 4, delta 0); dove finiscono: {"mare":16}; dove arrivano, affluenti compresi: {"mare":16}
+  lunghezze in caselle {"n":16,"min":6,"p50":12,"p90":24,"max":30,"sum":216}; larghezza alla fine {"1":7,"2":6,"3":3}; livelli che salgono a valle: 0
+  laghi 1 (16 celle, che non versano 0); conche piccole attraversate tagliando l'orlo 2 (1 livelli·cella); celle senza via d'uscita 0
+  salti oltre il gradino 18 (oltre il salto 12, al più 57 livelli); celle di fiume in una gola (l'orlo di un lago tagliato) 0
+  caselle d'acqua: fiumi 521, laghi 708, delta 0 (1.7 % della terra)
+  luoghi 2304: con acqua 32 (1.4 %), attraversati da un fiume 8 (0.3 %), con un lago 4, con un fiume di 4 caselle o più 0
+
+## il corso contro il rilievo delle caselle (il rilievo vero del generatore)
+  caselle di fiume 521: col suolo sopra il pelo 289 (55.5 %, al più 23.049531996250153 livelli: il letto si scava)
+  lati di riva 600: sotto il pelo 237 (39.5 %, al più 27.842430114746094 livelli: l'argine si alza di 495.1479268670082 livelli in tutto); oltre il gradino sopra il pelo 98 (16.3 %), oltre quattro gradini 7; la terra da togliere per la valle 235.71391665935516 livelli (al più 32.04953199625015 su una casella)
+  (il rilievo delle caselle in 1 s)
+
+## il visto di thalassa: 135 luoghi nel foglio (135 in tutto)
+  senza tenerne conto, l'acqua nuova cadrebbe su 6 luoghi visti (791 caselle)
+  i fiumi vecchi che escono dal visto: 0 celle; girando attorno al visto, dove arrivano: {}
+  laghi contro il visto 0; celle chiuse dal visto senza via d'uscita 0
+
+## il foglio girando attorno al visto di thalassa
+  15 fiumi (sorgenti 4, delta 0); dove finiscono: {"mare":15}; dove arrivano, affluenti compresi: {"mare":15}
+  lunghezze in caselle {"n":15,"min":6,"p50":12,"p90":18,"max":30,"sum":192}; larghezza alla fine {"1":7,"2":6,"3":2}; livelli che salgono a valle: 0
+  laghi 0 (0 celle, che non versano 0); conche piccole attraversate tagliando l'orlo 2 (1 livelli·cella); celle senza via d'uscita 0
+  salti oltre il gradino 17 (oltre il salto 11, al più 57 livelli); celle di fiume in una gola (l'orlo di un lago tagliato) 0
+  caselle d'acqua: fiumi 438, laghi 0, delta 0 (0.6 % della terra)
+  luoghi 2304: con acqua 26 (1.1 %), attraversati da un fiume 7 (0.3 %), con un lago 0, con un fiume di 4 caselle o più 0
+
+  le carte in lab/idrografia/foto (lo zoom dai luoghi -6,-18)

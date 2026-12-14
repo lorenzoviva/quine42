@@ -1,0 +1,17 @@
+# vero, seme 1337: un foglio di 48 × 48 luoghi (144 × 144 celle di 6 caselle), mare al livello 0; campioni in 15.4 s (6.69 ms a luogo)
+  bacini in 39 ms, corsi in 30 ms (in tutto 18 s col kernel)
+
+## il foglio di vero, seme 1337
+  80 fiumi (sorgenti 35, delta 2); dove finiscono: {"mare":25,"lago":25,"bordo":9,"affluente":21}; dove arrivano, affluenti compresi: {"mare":37,"lago":33,"bordo":10}
+  lunghezze in caselle {"n":80,"min":6,"p50":24,"p90":60,"max":174,"sum":2412}; larghezza alla fine {"1":11,"2":28,"3":12,"4":11,"5":6,"6":3,"7":9}; livelli che salgono a valle: 0
+  laghi 39 (1143 celle, che non versano 16); conche piccole attraversate tagliando l'orlo 198 (3232 livelli·cella); celle senza via d'uscita 0
+  salti oltre il gradino 48 (oltre il salto 36, al più 16 livelli); celle di fiume in una gola (l'orlo di un lago tagliato) 14
+  caselle d'acqua: fiumi 9314, laghi 46367, delta 372 (11.2 % della terra)
+  luoghi 2304: con acqua 478 (20.7 %), attraversati da un fiume 178 (7.7 %), con un lago 265, con un fiume di 4 caselle o più 123
+
+## il corso contro il rilievo delle caselle (il rilievo vero del generatore)
+  caselle di fiume 9314: col suolo sopra il pelo 6849 (73.5 %, al più 16.355137825012207 livelli: il letto si scava)
+  lati di riva 6874: sotto il pelo 1567 (22.8 %, al più 21 livelli: l'argine si alza di 1077.0338026881218 livelli in tutto); oltre il gradino sopra il pelo 990 (14.4 %), oltre quattro gradini 236; la terra da togliere per la valle 3926.6864775419235 livelli (al più 14.512703895568848 su una casella)
+  (il rilievo delle caselle in 6 s)
+
+  le carte in lab/idrografia/foto (lo zoom dai luoghi -10,-2)

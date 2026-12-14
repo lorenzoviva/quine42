@@ -1,0 +1,96 @@
+{
+ "kind": "collinare",
+ "seed": 2024,
+ "side": 48,
+ "cell": 6,
+ "params": {
+  "riverQ": 24,
+  "lakeDepth": 2,
+  "lakeCells": 3,
+  "lakeMax": 8,
+  "evaporation": 0.35,
+  "deltaQ": 220,
+  "deltaRise": 2,
+  "maxWidth": 7,
+  "meander": 2,
+  "jitter": 1.5
+ },
+ "ms": {
+  "samples": 2019.755000000001,
+  "route": 33.630199999999604,
+  "courses": 10.682400000001508
+ },
+ "sheet": {
+  "land": 13055,
+  "rivers": 49,
+  "ends": {
+   "bordo": 7,
+   "mare": 24,
+   "affluente": 17,
+   "secca": 1
+  },
+  "finals": {
+   "bordo": 12,
+   "mare": 36,
+   "secca": 1
+  },
+  "lengths": {
+   "n": 49,
+   "min": 6,
+   "p50": 30,
+   "p90": 126,
+   "max": 222,
+   "sum": 2730
+  },
+  "widthAtEnd": {
+   "1": 8,
+   "2": 16,
+   "3": 12,
+   "4": 3,
+   "5": 5,
+   "6": 4,
+   "7": 1
+  },
+  "rises": 0,
+  "springs": 22,
+  "deltas": 2,
+  "lakes": 0,
+  "lakeCells": 0,
+  "terminal": 0,
+  "pits": 120,
+  "breach": 361,
+  "closedCells": 0,
+  "falls": {
+   "n": 0,
+   "overJump": 0,
+   "max": 0
+  },
+  "gorgeCells": 0,
+  "tiles": {
+   "river": 10734,
+   "lake": 0,
+   "delta": 308,
+   "share": "2.3 %"
+  },
+  "places": {
+   "all": 2304,
+   "withWater": 261,
+   "crossed": 199,
+   "lakesIn": 0,
+   "wide": 94
+  }
+ },
+ "relief": {
+  "riverTiles": 10734,
+  "bedCut": 7131,
+  "bedMax": 5,
+  "banks": 8573,
+  "banksUnder": 1096,
+  "raise": 415.81771218776703,
+  "raiseMax": 1.2475999593734741,
+  "banksOverStep": 512,
+  "earth": 580.8931640386581,
+  "earthMax": 3,
+  "gorge": 0
+ }
+}

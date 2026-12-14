@@ -1,0 +1,69 @@
+# collinare, seme 1337: un foglio di 48 × 48 luoghi (144 × 144 celle di 6 caselle), mare al livello 2; campioni in 2.0 s (0.87 ms a luogo)
+  bacini in 38 ms, corsi in 15 ms (in tutto 4 s col kernel)
+
+## il foglio di collinare, seme 1337
+  69 fiumi (sorgenti 33, delta 6); dove finiscono: {"mare":26,"bordo":10,"affluente":33}; dove arrivano, affluenti compresi: {"mare":48,"bordo":21}
+  lunghezze in caselle {"n":69,"min":6,"p50":42,"p90":138,"max":222,"sum":4146}; larghezza alla fine {"1":10,"2":17,"3":18,"4":9,"5":4,"6":6,"7":5}; livelli che salgono a valle: 0
+  laghi 0 (0 celle, che non versano 0); conche piccole attraversate tagliando l'orlo 152 (339 livelli·cella); celle senza via d'uscita 0
+  salti oltre il gradino 0 (oltre il salto 0, al più 0 livelli); celle di fiume in una gola (l'orlo di un lago tagliato) 0
+  caselle d'acqua: fiumi 17624, laghi 0, delta 998 (3.7 % della terra)
+  luoghi 2304: con acqua 394 (17.1 %), attraversati da un fiume 323 (14.0 %), con un lago 0, con un fiume di 4 caselle o più 177
+
+## il corso contro il rilievo delle caselle (le colline del kernel)
+  caselle di fiume 17624: col suolo sopra il pelo 11796 (66.9 %, al più 4 livelli: il letto si scava)
+  lati di riva 13084: sotto il pelo 1391 (10.6 %, al più 2.092421293258667 livelli: l'argine si alza di 635.0401821136475 livelli in tutto); oltre il gradino sopra il pelo 386 (3.0 %), oltre quattro gradini 0; la terra da togliere per la valle 401.1067590713501 livelli (al più 2 su una casella)
+  (il rilievo delle caselle in 0 s)
+
+## il visto di neapolis: 243 luoghi nel foglio (243 in tutto)
+  senza tenerne conto, l'acqua nuova cadrebbe su 56 luoghi visti (2648 caselle)
+  i fiumi vecchi che escono dal visto: 15 celle; girando attorno al visto, dove arrivano: {"mare":11,"non è un fiume":3,"bordo":1}
+  laghi contro il visto 0; celle chiuse dal visto senza via d'uscita 0
+
+## il foglio girando attorno al visto di neapolis
+  67 fiumi (sorgenti 28, delta 5); dove finiscono: {"mare":21,"bordo":10,"affluente":36}; dove arrivano, affluenti compresi: {"mare":46,"bordo":21}
+  lunghezze in caselle {"n":67,"min":6,"p50":42,"p90":126,"max":258,"sum":3840}; larghezza alla fine {"1":12,"2":15,"3":17,"4":8,"5":4,"6":6,"7":5}; livelli che salgono a valle: 0
+  laghi 0 (0 celle, che non versano 0); conche piccole attraversate tagliando l'orlo 138 (311 livelli·cella); celle senza via d'uscita 0
+  salti oltre il gradino 1 (oltre il salto 0, al più 2 livelli); celle di fiume in una gola (l'orlo di un lago tagliato) 0
+  caselle d'acqua: fiumi 16386, laghi 0, delta 789 (3.9 % della terra)
+  luoghi 2304: con acqua 352 (15.3 %), attraversati da un fiume 292 (12.7 %), con un lago 0, con un fiume di 4 caselle o più 173
+
+## il visto di aurora: 119 luoghi nel foglio (119 in tutto)
+  senza tenerne conto, l'acqua nuova cadrebbe su 42 luoghi visti (2256 caselle)
+  i fiumi vecchi che escono dal visto: 4 celle; girando attorno al visto, dove arrivano: {"mare":4}
+  laghi contro il visto 0; celle chiuse dal visto senza via d'uscita 0
+
+## il foglio girando attorno al visto di aurora
+  65 fiumi (sorgenti 30, delta 5); dove finiscono: {"bordo":10,"affluente":32,"mare":23}; dove arrivano, affluenti compresi: {"bordo":21,"mare":44}
+  lunghezze in caselle {"n":65,"min":6,"p50":48,"p90":138,"max":222,"sum":3936}; larghezza alla fine {"1":10,"2":16,"3":16,"4":9,"5":4,"6":6,"7":4}; livelli che salgono a valle: 0
+  laghi 0 (0 celle, che non versano 0); conche piccole attraversate tagliando l'orlo 147 (346 livelli·cella); celle senza via d'uscita 0
+  salti oltre il gradino 0 (oltre il salto 0, al più 0 livelli); celle di fiume in una gola (l'orlo di un lago tagliato) 0
+  caselle d'acqua: fiumi 16043, laghi 0, delta 796 (3.6 % della terra)
+  luoghi 2304: con acqua 369 (16.0 %), attraversati da un fiume 300 (13.0 %), con un lago 0, con un fiume di 4 caselle o più 159
+
+## il visto di orichalcum: 111 luoghi nel foglio (111 in tutto)
+  senza tenerne conto, l'acqua nuova cadrebbe su 39 luoghi visti (2255 caselle)
+  i fiumi vecchi che escono dal visto: 8 celle; girando attorno al visto, dove arrivano: {"mare":8}
+  laghi contro il visto 0; celle chiuse dal visto senza via d'uscita 0
+
+## il foglio girando attorno al visto di orichalcum
+  67 fiumi (sorgenti 27, delta 6); dove finiscono: {"bordo":10,"affluente":34,"mare":23}; dove arrivano, affluenti compresi: {"bordo":21,"mare":46}
+  lunghezze in caselle {"n":67,"min":6,"p50":48,"p90":138,"max":222,"sum":4008}; larghezza alla fine {"1":9,"2":17,"3":17,"4":9,"5":5,"6":6,"7":4}; livelli che salgono a valle: 0
+  laghi 0 (0 celle, che non versano 0); conche piccole attraversate tagliando l'orlo 142 (341 livelli·cella); celle senza via d'uscita 0
+  salti oltre il gradino 0 (oltre il salto 0, al più 0 livelli); celle di fiume in una gola (l'orlo di un lago tagliato) 0
+  caselle d'acqua: fiumi 16260, laghi 0, delta 917 (3.7 % della terra)
+  luoghi 2304: con acqua 372 (16.1 %), attraversati da un fiume 302 (13.1 %), con un lago 0, con un fiume di 4 caselle o più 163
+
+## il visto di sidera: 107 luoghi nel foglio (107 in tutto)
+  senza tenerne conto, l'acqua nuova cadrebbe su 36 luoghi visti (1987 caselle)
+  i fiumi vecchi che escono dal visto: 6 celle; girando attorno al visto, dove arrivano: {"mare":6}
+  laghi contro il visto 0; celle chiuse dal visto senza via d'uscita 0
+
+## il foglio girando attorno al visto di sidera
+  67 fiumi (sorgenti 30, delta 6); dove finiscono: {"bordo":10,"affluente":31,"mare":26}; dove arrivano, affluenti compresi: {"bordo":21,"mare":46}
+  lunghezze in caselle {"n":67,"min":6,"p50":48,"p90":138,"max":222,"sum":4008}; larghezza alla fine {"1":10,"2":16,"3":17,"4":9,"5":4,"6":7,"7":4}; livelli che salgono a valle: 0
+  laghi 0 (0 celle, che non versano 0); conche piccole attraversate tagliando l'orlo 145 (350 livelli·cella); celle senza via d'uscita 0
+  salti oltre il gradino 0 (oltre il salto 0, al più 0 livelli); celle di fiume in una gola (l'orlo di un lago tagliato) 0
+  caselle d'acqua: fiumi 16410, laghi 0, delta 956 (3.7 % della terra)
+  luoghi 2304: con acqua 379 (16.4 %), attraversati da un fiume 304 (13.2 %), con un lago 0, con un fiume di 4 caselle o più 167
+
+  le carte in lab/idrografia/foto (lo zoom dai luoghi -8,-22)

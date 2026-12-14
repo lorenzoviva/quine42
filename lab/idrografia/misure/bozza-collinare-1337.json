@@ -1,0 +1,82 @@
+{
+ "bozza collinare seme 1337": {
+  "side": 40,
+  "line": 13797,
+  "drawnLine": 12515,
+  "cut": {
+   "la spiaggia": 603,
+   "una roccia": 494,
+   "il monte": 185
+  },
+  "rivers": {
+   "pieces": 62,
+   "pieces8": 51,
+   "tiles": 12515,
+   "lengths": {
+    "n": 62,
+    "min": 1,
+    "p50": 109,
+    "p90": 548,
+    "max": 1282,
+    "mean": 201.9
+   },
+   "loops": 6,
+   "toSea": 9,
+   "ends": {
+    "al limite del visto": 8,
+    "la bozza: solo un angolo": 63,
+    "la bozza: la riva, una roccia, il centro": 23,
+    "nel mare": 5,
+    "in uno stagno": 5
+   }
+  },
+  "climb": {
+   "span": {
+    "n": 48,
+    "min": 1,
+    "p50": 3,
+    "p90": 4,
+    "max": 6,
+    "mean": 3.2
+   },
+   "spanHist": {
+    "3-4": 30,
+    "≤2": 14,
+    "5-8": 4
+   }
+  },
+  "lakes": {
+   "bodies": 165,
+   "tiles": 17007,
+   "sizes": {
+    "n": 165,
+    "min": 4,
+    "p50": 41,
+    "p90": 257,
+    "max": 939,
+    "mean": 103.1
+   },
+   "fromPrograms": 0,
+   "measured": 153,
+   "inHollow": 7,
+   "hollowShare": "4.6 %",
+   "reliefUnder": {
+    "n": 153,
+    "min": 0,
+    "p50": 2,
+    "p90": 4,
+    "max": 5,
+    "mean": 2.1
+   },
+   "overRim": {
+    "n": 153,
+    "min": 0,
+    "p50": 2,
+    "p90": 4,
+    "max": 5,
+    "mean": 2.2
+   }
+  },
+  "seaShare": 0.31548804012345677
+ }
+}

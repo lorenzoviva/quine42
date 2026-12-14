@@ -1,0 +1,372 @@
+{
+ "kind": "collinare",
+ "seed": 1337,
+ "side": 48,
+ "cell": 6,
+ "params": {
+  "riverQ": 24,
+  "lakeDepth": 2,
+  "lakeCells": 3,
+  "lakeMax": 8,
+  "evaporation": 0.35,
+  "deltaQ": 220,
+  "deltaRise": 2,
+  "maxWidth": 7,
+  "meander": 2,
+  "jitter": 1.5
+ },
+ "ms": {
+  "samples": 1999.347499999998,
+  "route": 37.73210000000108,
+  "courses": 15.31919999999809
+ },
+ "sheet": {
+  "land": 13852,
+  "rivers": 69,
+  "ends": {
+   "mare": 26,
+   "bordo": 10,
+   "affluente": 33
+  },
+  "finals": {
+   "mare": 48,
+   "bordo": 21
+  },
+  "lengths": {
+   "n": 69,
+   "min": 6,
+   "p50": 42,
+   "p90": 138,
+   "max": 222,
+   "sum": 4146
+  },
+  "widthAtEnd": {
+   "1": 10,
+   "2": 17,
+   "3": 18,
+   "4": 9,
+   "5": 4,
+   "6": 6,
+   "7": 5
+  },
+  "rises": 0,
+  "springs": 33,
+  "deltas": 6,
+  "lakes": 0,
+  "lakeCells": 0,
+  "terminal": 0,
+  "pits": 152,
+  "breach": 339,
+  "closedCells": 0,
+  "falls": {
+   "n": 0,
+   "overJump": 0,
+   "max": 0
+  },
+  "gorgeCells": 0,
+  "tiles": {
+   "river": 17624,
+   "lake": 0,
+   "delta": 998,
+   "share": "3.7 %"
+  },
+  "places": {
+   "all": 2304,
+   "withWater": 394,
+   "crossed": 323,
+   "lakesIn": 0,
+   "wide": 177
+  }
+ },
+ "relief": {
+  "riverTiles": 17624,
+  "bedCut": 11796,
+  "bedMax": 4,
+  "banks": 13084,
+  "banksUnder": 1391,
+  "raise": 635.0401821136475,
+  "raiseMax": 2.092421293258667,
+  "banksOverStep": 386,
+  "earth": 401.1067590713501,
+  "earthMax": 2,
+  "gorge": 0
+ },
+ "visto neapolis": {
+  "seen": 243,
+  "inSheet": 243,
+  "onSeen": 2648,
+  "seenHit": 56,
+  "oldExits": 15,
+  "oldEnds": {
+   "mare": 11,
+   "non è un fiume": 3,
+   "bordo": 1
+  },
+  "lakesAgainst": 0,
+  "around": {
+   "land": 12079,
+   "rivers": 67,
+   "ends": {
+    "mare": 21,
+    "bordo": 10,
+    "affluente": 36
+   },
+   "finals": {
+    "mare": 46,
+    "bordo": 21
+   },
+   "lengths": {
+    "n": 67,
+    "min": 6,
+    "p50": 42,
+    "p90": 126,
+    "max": 258,
+    "sum": 3840
+   },
+   "widthAtEnd": {
+    "1": 12,
+    "2": 15,
+    "3": 17,
+    "4": 8,
+    "5": 4,
+    "6": 6,
+    "7": 5
+   },
+   "rises": 0,
+   "springs": 28,
+   "deltas": 5,
+   "lakes": 0,
+   "lakeCells": 0,
+   "terminal": 0,
+   "pits": 138,
+   "breach": 311,
+   "closedCells": 0,
+   "falls": {
+    "n": 1,
+    "overJump": 0,
+    "max": 2.114441394805908
+   },
+   "gorgeCells": 0,
+   "tiles": {
+    "river": 16386,
+    "lake": 0,
+    "delta": 789,
+    "share": "3.9 %"
+   },
+   "places": {
+    "all": 2304,
+    "withWater": 352,
+    "crossed": 292,
+    "lakesIn": 0,
+    "wide": 173
+   }
+  }
+ },
+ "visto aurora": {
+  "seen": 119,
+  "inSheet": 119,
+  "onSeen": 2256,
+  "seenHit": 42,
+  "oldExits": 4,
+  "oldEnds": {
+   "mare": 4
+  },
+  "lakesAgainst": 0,
+  "around": {
+   "land": 12834,
+   "rivers": 65,
+   "ends": {
+    "bordo": 10,
+    "affluente": 32,
+    "mare": 23
+   },
+   "finals": {
+    "bordo": 21,
+    "mare": 44
+   },
+   "lengths": {
+    "n": 65,
+    "min": 6,
+    "p50": 48,
+    "p90": 138,
+    "max": 222,
+    "sum": 3936
+   },
+   "widthAtEnd": {
+    "1": 10,
+    "2": 16,
+    "3": 16,
+    "4": 9,
+    "5": 4,
+    "6": 6,
+    "7": 4
+   },
+   "rises": 0,
+   "springs": 30,
+   "deltas": 5,
+   "lakes": 0,
+   "lakeCells": 0,
+   "terminal": 0,
+   "pits": 147,
+   "breach": 346,
+   "closedCells": 0,
+   "falls": {
+    "n": 0,
+    "overJump": 0,
+    "max": 0
+   },
+   "gorgeCells": 0,
+   "tiles": {
+    "river": 16043,
+    "lake": 0,
+    "delta": 796,
+    "share": "3.6 %"
+   },
+   "places": {
+    "all": 2304,
+    "withWater": 369,
+    "crossed": 300,
+    "lakesIn": 0,
+    "wide": 159
+   }
+  }
+ },
+ "visto orichalcum": {
+  "seen": 111,
+  "inSheet": 111,
+  "onSeen": 2255,
+  "seenHit": 39,
+  "oldExits": 8,
+  "oldEnds": {
+   "mare": 8
+  },
+  "lakesAgainst": 0,
+  "around": {
+   "land": 12879,
+   "rivers": 67,
+   "ends": {
+    "bordo": 10,
+    "affluente": 34,
+    "mare": 23
+   },
+   "finals": {
+    "bordo": 21,
+    "mare": 46
+   },
+   "lengths": {
+    "n": 67,
+    "min": 6,
+    "p50": 48,
+    "p90": 138,
+    "max": 222,
+    "sum": 4008
+   },
+   "widthAtEnd": {
+    "1": 9,
+    "2": 17,
+    "3": 17,
+    "4": 9,
+    "5": 5,
+    "6": 6,
+    "7": 4
+   },
+   "rises": 0,
+   "springs": 27,
+   "deltas": 6,
+   "lakes": 0,
+   "lakeCells": 0,
+   "terminal": 0,
+   "pits": 142,
+   "breach": 341,
+   "closedCells": 0,
+   "falls": {
+    "n": 0,
+    "overJump": 0,
+    "max": 0
+   },
+   "gorgeCells": 0,
+   "tiles": {
+    "river": 16260,
+    "lake": 0,
+    "delta": 917,
+    "share": "3.7 %"
+   },
+   "places": {
+    "all": 2304,
+    "withWater": 372,
+    "crossed": 302,
+    "lakesIn": 0,
+    "wide": 163
+   }
+  }
+ },
+ "visto sidera": {
+  "seen": 107,
+  "inSheet": 107,
+  "onSeen": 1987,
+  "seenHit": 36,
+  "oldExits": 6,
+  "oldEnds": {
+   "mare": 6
+  },
+  "lakesAgainst": 0,
+  "around": {
+   "land": 12975,
+   "rivers": 67,
+   "ends": {
+    "bordo": 10,
+    "affluente": 31,
+    "mare": 26
+   },
+   "finals": {
+    "bordo": 21,
+    "mare": 46
+   },
+   "lengths": {
+    "n": 67,
+    "min": 6,
+    "p50": 48,
+    "p90": 138,
+    "max": 222,
+    "sum": 4008
+   },
+   "widthAtEnd": {
+    "1": 10,
+    "2": 16,
+    "3": 17,
+    "4": 9,
+    "5": 4,
+    "6": 7,
+    "7": 4
+   },
+   "rises": 0,
+   "springs": 30,
+   "deltas": 6,
+   "lakes": 0,
+   "lakeCells": 0,
+   "terminal": 0,
+   "pits": 145,
+   "breach": 350,
+   "closedCells": 0,
+   "falls": {
+    "n": 0,
+    "overJump": 0,
+    "max": 0
+   },
+   "gorgeCells": 0,
+   "tiles": {
+    "river": 16410,
+    "lake": 0,
+    "delta": 956,
+    "share": "3.7 %"
+   },
+   "places": {
+    "all": 2304,
+    "withWater": 379,
+    "crossed": 304,
+    "lakesIn": 0,
+    "wide": 167
+   }
+  }
+ }
+}

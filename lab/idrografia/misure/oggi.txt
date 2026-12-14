@@ -1,0 +1,122 @@
+
+# neapolis: 243 luoghi posati su 243 piani, seme 1337, rilievo collinare, geografia continent, mare al livello 2 (207 s)
+
+## neapolis: 243 luoghi, rilievo collinare
+  acqua nei piani: 23048 caselle; dalla bozza tenuta {"R":1455,"P":6837,"C":396,"O":14247} (R fiume, P stagno, C acqua di costa, O/S mare, L laguna); messa dai programmi 113
+  acqua della bozza tolta dai programmi: {"R":11,"P":77,"C":8,"O":7}, diventata {"terra che si cammina":49,"costruito":37,"solido (alberi, roccia)":17}
+  i fiumi della bozza sul visto: 1466 caselle in 14 pezzi (12 contando gli angoli); lunghezze {"n":14,"min":1,"p50":65,"p90":236,"max":509,"mean":104.7}
+    anelli chiusi 1; pezzi che toccano il mare 2; dove finiscono: {"la bozza: solo un angolo":7,"al limite del visto":4,"la bozza: la riva, una roccia, il centro":2,"in uno stagno":5,"nel mare":2}
+    il rilievo sotto ogni pezzo di 8 caselle o più (livelli fra il più basso e il più alto): {"n":10,"min":1,"p50":3,"p90":5,"max":5,"mean":3} {"3-4":6,"≤2":3,"5-8":1}
+  i fiumi nei piani: 1455 caselle in 15 pezzi (13 contando gli angoli); lunghezze {"n":15,"min":1,"p50":41,"p90":227,"max":509,"mean":97}
+    anelli chiusi 1; pezzi che toccano il mare 2; dove finiscono: {"la bozza: solo un angolo":7,"al limite del visto":4,"la bozza: la riva, una roccia, il centro":2,"in uno stagno":5,"nel mare":2}
+    il rilievo sotto ogni pezzo di 8 caselle o più (livelli fra il più basso e il più alto): {"n":11,"min":1,"p50":3,"p90":4,"max":5,"mean":2.8} {"3-4":6,"≤2":4,"5-8":1}
+    l'acqua sotto il rilievo che il generatore le dà: {"n":1441,"min":-1,"p50":1,"p90":2,"max":4,"mean":1.1}; caselle sotto: 1122, di oltre 4 livelli 0, di oltre 8 0; peli per pezzo {"n":11,"min":1,"p50":1,"p90":1,"max":1,"mean":1}; salti fra due caselle d'acqua oltre il gradino 0 (al più 0)
+  le rive (livelli della terra sopra il pelo, lati d'acqua con la terra che si cammina): {"fiume":{"lati":1108,"si esce (entro un gradino)":"100.0 %","col salto":"0.0 %","muro":"0.0 %","sotto":0,"piu_alta":2},"stagno":{"lati":2389,"si esce (entro un gradino)":"100.0 %","col salto":"0.0 %","muro":"0.0 %","sotto":0,"piu_alta":2},"di un programma":{"lati":184,"si esce (entro un gradino)":"100.0 %","col salto":"0.0 %","muro":"0.0 %","sotto":0,"piu_alta":2},"mare":{"lati":568,"si esce (entro un gradino)":"100.0 %","col salto":"0.0 %","muro":"0.0 %","sotto":0,"piu_alta":2}}
+  laghi e stagni (né fiume né mare, 4 caselle o più): {"bodies":42,"tiles":4039,"sizes":{"n":42,"min":4,"p50":34,"p90":306,"max":470,"mean":96.2},"fromPrograms":10,"measured":40,"inHollow":4,"hollowShare":"10.0 %","reliefUnder":{"n":40,"min":0,"p50":2,"p90":4,"max":5,"mean":1.9},"overRim":{"n":40,"min":0,"p50":2,"p90":4,"max":5,"mean":2}}
+  i luoghi: {"places":243,"withWater":182,"crossedByRiver":44,"partedBySwimming":32,"partedWithBuildingsOnTwoSides":0,"partedWhereARiverRuns":26}
+  l'acqua al limite del visto: {"tiles":490,"runs":{"fiume":10,"stagno":4,"mare":7}}
+  colline: l'acqua dove la rete di un luogo da solo e i piedi la mettono a livelli diversi: 457 caselle su 23048 in 35 luoghi, al più 2 livelli
+
+# orichalcum: 111 luoghi posati su 111 piani, seme 1337, rilievo collinare, geografia continent, mare al livello 2 (170 s)
+
+## orichalcum: 111 luoghi, rilievo collinare
+  acqua nei piani: 4170 caselle; dalla bozza tenuta {"C":671,"O":54,"P":2822,"R":561} (R fiume, P stagno, C acqua di costa, O/S mare, L laguna); messa dai programmi 62
+  acqua della bozza tolta dai programmi: {"P":785,"C":195,"R":219}, diventata {"solido (alberi, roccia)":138,"costruito":1011,"terra che si cammina":50}
+  i fiumi della bozza sul visto: 780 caselle in 6 pezzi (5 contando gli angoli); lunghezze {"n":6,"min":2,"p50":148,"p90":296,"max":296,"mean":130}
+    anelli chiusi 1; pezzi che toccano il mare 0; dove finiscono: {"la bozza: solo un angolo":6,"la bozza: la riva, una roccia, il centro":1,"in uno stagno":1}
+    il rilievo sotto ogni pezzo di 8 caselle o più (livelli fra il più basso e il più alto): {"n":5,"min":2,"p50":3,"p90":4,"max":4,"mean":3} {"≤2":1,"3-4":4}
+  i fiumi nei piani: 561 caselle in 13 pezzi (13 contando gli angoli); lunghezze {"n":13,"min":2,"p50":35,"p90":82,"max":90,"mean":43.2}
+    anelli chiusi 1; pezzi che toccano il mare 0; dove finiscono: {"al limite del visto":2,"mangiato da un programma":9,"la bozza: solo un angolo":4,"in uno stagno":1}
+    il rilievo sotto ogni pezzo di 8 caselle o più (livelli fra il più basso e il più alto): {"n":12,"min":1,"p50":2,"p90":3,"max":4,"mean":2.1} {"≤2":8,"3-4":4}
+    l'acqua sotto il rilievo che il generatore le dà: {"n":559,"min":-1,"p50":1,"p90":2,"max":3,"mean":1.1}; caselle sotto: 438, di oltre 4 livelli 0, di oltre 8 0; peli per pezzo {"n":12,"min":1,"p50":1,"p90":1,"max":1,"mean":1}; salti fra due caselle d'acqua oltre il gradino 0 (al più 0)
+  le rive (livelli della terra sopra il pelo, lati d'acqua con la terra che si cammina): {"mare":{"lati":146,"si esce (entro un gradino)":"100.0 %","col salto":"0.0 %","muro":"0.0 %","sotto":0,"piu_alta":2},"stagno":{"lati":1313,"si esce (entro un gradino)":"97.4 %","col salto":"2.6 %","muro":"0.0 %","sotto":0,"piu_alta":3},"fiume":{"lati":548,"si esce (entro un gradino)":"99.6 %","col salto":"0.4 %","muro":"0.0 %","sotto":0,"piu_alta":3},"di un programma":{"lati":89,"si esce (entro un gradino)":"100.0 %","col salto":"0.0 %","muro":"0.0 %","sotto":0,"piu_alta":2}}
+  laghi e stagni (né fiume né mare, 4 caselle o più): {"bodies":26,"tiles":1754,"sizes":{"n":26,"min":5,"p50":41,"p90":207,"max":310,"mean":67.5},"fromPrograms":1,"measured":21,"inHollow":0,"hollowShare":"0.0 %","reliefUnder":{"n":21,"min":1,"p50":2,"p90":4,"max":5,"mean":2.2},"overRim":{"n":21,"min":1,"p50":2,"p90":3,"max":4,"mean":2.3}}
+  i luoghi: {"places":111,"withWater":81,"crossedByRiver":23,"partedBySwimming":20,"partedWithBuildingsOnTwoSides":3,"partedWhereARiverRuns":12}
+  l'acqua al limite del visto: {"tiles":194,"runs":{"mare":4,"fiume":5,"stagno":7}}
+  colline: l'acqua dove la rete di un luogo da solo e i piedi la mettono a livelli diversi: 340 caselle su 4170 in 28 luoghi, al più 2 livelli
+
+# sidera: 107 luoghi posati su 107 piani, seme 1337, rilievo collinare, geografia continent, mare al livello 2 (47 s)
+
+## sidera: 107 luoghi, rilievo collinare
+  acqua nei piani: 6717 caselle; dalla bozza tenuta {"R":610,"C":1606,"O":1473,"P":2966} (R fiume, P stagno, C acqua di costa, O/S mare, L laguna); messa dai programmi 62
+  acqua della bozza tolta dai programmi: {"P":438,"C":1,"R":46}, diventata {"costruito":133,"terra che si cammina":352}
+  i fiumi della bozza sul visto: 656 caselle in 6 pezzi (5 contando gli angoli); lunghezze {"n":6,"min":2,"p50":109,"p90":329,"max":329,"mean":109.3}
+    anelli chiusi 1; pezzi che toccano il mare 0; dove finiscono: {"al limite del visto":3,"la bozza: solo un angolo":6,"la bozza: la riva, una roccia, il centro":1}
+    il rilievo sotto ogni pezzo di 8 caselle o più (livelli fra il più basso e il più alto): {"n":4,"min":2,"p50":3,"p90":4,"max":4,"mean":2.8} {"≤2":2,"3-4":2}
+  i fiumi nei piani: 610 caselle in 8 pezzi (7 contando gli angoli); lunghezze {"n":8,"min":2,"p50":57,"p90":329,"max":329,"mean":76.3}
+    anelli chiusi 1; pezzi che toccano il mare 0; dove finiscono: {"al limite del visto":3,"la bozza: solo un angolo":6,"la bozza: la riva, una roccia, il centro":1,"mangiato da un programma":2}
+    il rilievo sotto ogni pezzo di 8 caselle o più (livelli fra il più basso e il più alto): {"n":6,"min":1,"p50":2,"p90":4,"max":4,"mean":2.2} {"≤2":5,"3-4":1}
+    l'acqua sotto il rilievo che il generatore le dà: {"n":606,"min":-1,"p50":1,"p90":2,"max":3,"mean":1.1}; caselle sotto: 484, di oltre 4 livelli 0, di oltre 8 0; peli per pezzo {"n":6,"min":1,"p50":1,"p90":1,"max":1,"mean":1}; salti fra due caselle d'acqua oltre il gradino 0 (al più 0)
+  le rive (livelli della terra sopra il pelo, lati d'acqua con la terra che si cammina): {"fiume":{"lati":552,"si esce (entro un gradino)":"100.0 %","col salto":"0.0 %","muro":"0.0 %","sotto":0,"piu_alta":2},"mare":{"lati":290,"si esce (entro un gradino)":"100.0 %","col salto":"0.0 %","muro":"0.0 %","sotto":0,"piu_alta":2},"stagno":{"lati":1151,"si esce (entro un gradino)":"100.0 %","col salto":"0.0 %","muro":"0.0 %","sotto":0,"piu_alta":2},"di un programma":{"lati":85,"si esce (entro un gradino)":"100.0 %","col salto":"0.0 %","muro":"0.0 %","sotto":0,"piu_alta":2}}
+  laghi e stagni (né fiume né mare, 4 caselle o più): {"bodies":24,"tiles":1241,"sizes":{"n":24,"min":5,"p50":28,"p90":101,"max":306,"mean":51.7},"fromPrograms":0,"measured":14,"inHollow":0,"hollowShare":"0.0 %","reliefUnder":{"n":14,"min":0,"p50":2,"p90":4,"max":4,"mean":2.1},"overRim":{"n":14,"min":1,"p50":3,"p90":4,"max":5,"mean":2.4}}
+  i luoghi: {"places":107,"withWater":83,"crossedByRiver":21,"partedBySwimming":20,"partedWithBuildingsOnTwoSides":6,"partedWhereARiverRuns":13}
+  l'acqua al limite del visto: {"tiles":247,"runs":{"fiume":5,"mare":1,"stagno":12}}
+  colline: l'acqua dove la rete di un luogo da solo e i piedi la mettono a livelli diversi: 265 caselle su 6717 in 23 luoghi, al più 2 livelli
+
+# aurora: 119 luoghi posati su 119 piani, seme 1337, rilievo collinare, geografia continent, mare al livello 2 (93 s)
+
+## aurora: 119 luoghi, rilievo collinare
+  acqua nei piani: 5422 caselle; dalla bozza tenuta {"C":416,"O":929,"P":3239,"R":809} (R fiume, P stagno, C acqua di costa, O/S mare, L laguna); messa dai programmi 29
+  acqua della bozza tolta dai programmi: {"C":559,"O":32,"P":610,"R":170}, diventata {"solido (alberi, roccia)":278,"costruito":615,"terra che si cammina":478}
+  i fiumi della bozza sul visto: 979 caselle in 6 pezzi (5 contando gli angoli); lunghezze {"n":6,"min":2,"p50":199,"p90":329,"max":329,"mean":163.2}
+    anelli chiusi 2; pezzi che toccano il mare 0; dove finiscono: {"la bozza: solo un angolo":6,"la bozza: la riva, una roccia, il centro":1}
+    il rilievo sotto ogni pezzo di 8 caselle o più (livelli fra il più basso e il più alto): {"n":5,"min":2,"p50":3,"p90":4,"max":4,"mean":3.2} {"≤2":1,"3-4":4}
+  i fiumi nei piani: 809 caselle in 19 pezzi (16 contando gli angoli); lunghezze {"n":19,"min":1,"p50":5,"p90":236,"max":302,"mean":42.6}
+    anelli chiusi 4; pezzi che toccano il mare 0; dove finiscono: {"mangiato da un programma":17,"in uno stagno":3}
+    il rilievo sotto ogni pezzo di 8 caselle o più (livelli fra il più basso e il più alto): {"n":8,"min":1,"p50":2,"p90":4,"max":4,"mean":2.3} {"≤2":5,"3-4":3}
+    l'acqua sotto il rilievo che il generatore le dà: {"n":784,"min":-1,"p50":1,"p90":2,"max":3,"mean":1.2}; caselle sotto: 637, di oltre 4 livelli 0, di oltre 8 0; peli per pezzo {"n":8,"min":1,"p50":1,"p90":1,"max":1,"mean":1}; salti fra due caselle d'acqua oltre il gradino 0 (al più 0)
+  le rive (livelli della terra sopra il pelo, lati d'acqua con la terra che si cammina): {"mare":{"lati":122,"si esce (entro un gradino)":"100.0 %","col salto":"0.0 %","muro":"0.0 %","sotto":0,"piu_alta":2},"stagno":{"lati":1269,"si esce (entro un gradino)":"100.0 %","col salto":"0.0 %","muro":"0.0 %","sotto":0,"piu_alta":2},"fiume":{"lati":625,"si esce (entro un gradino)":"100.0 %","col salto":"0.0 %","muro":"0.0 %","sotto":0,"piu_alta":2},"di un programma":{"lati":73,"si esce (entro un gradino)":"100.0 %","col salto":"0.0 %","muro":"0.0 %","sotto":0,"piu_alta":2}}
+  laghi e stagni (né fiume né mare, 4 caselle o più): {"bodies":23,"tiles":1841,"sizes":{"n":23,"min":5,"p50":43,"p90":234,"max":301,"mean":80},"fromPrograms":0,"measured":19,"inHollow":0,"hollowShare":"0.0 %","reliefUnder":{"n":19,"min":1,"p50":2,"p90":4,"max":5,"mean":2},"overRim":{"n":19,"min":1,"p50":2,"p90":3,"max":4,"mean":2.1}}
+  i luoghi: {"places":119,"withWater":88,"crossedByRiver":26,"partedBySwimming":19,"partedWithBuildingsOnTwoSides":3,"partedWhereARiverRuns":11}
+  l'acqua al limite del visto: {"tiles":203,"runs":{"mare":2,"fiume":4,"stagno":5}}
+  colline: l'acqua dove la rete di un luogo da solo e i piedi la mettono a livelli diversi: 245 caselle su 5422 in 26 luoghi, al più 2 livelli
+
+# thalassa: 135 luoghi posati su 135 piani, seme 1337, rilievo true, geografia archipelago, mare al livello 0 (17 s)
+
+## thalassa: 135 luoghi, rilievo vero
+  acqua nei piani: 38804 caselle; dalla bozza tenuta {"O":37891,"S":443,"R":2,"P":458} (R fiume, P stagno, C acqua di costa, O/S mare, L laguna); messa dai programmi 10
+  acqua della bozza tolta dai programmi: {"O":271,"S":67,"P":8}, diventata {"costruito":189,"terra che si cammina":157}
+  i fiumi della bozza sul visto: 2 caselle in 2 pezzi (2 contando gli angoli); lunghezze {"n":2,"min":1,"p50":1,"p90":1,"max":1,"mean":1}
+    anelli chiusi 0; pezzi che toccano il mare 0; dove finiscono: {"in uno stagno":2}
+    il rilievo sotto ogni pezzo di 8 caselle o più (livelli fra il più basso e il più alto): {"n":0} {}
+  i fiumi nei piani: 2 caselle in 2 pezzi (2 contando gli angoli); lunghezze {"n":2,"min":1,"p50":1,"p90":1,"max":1,"mean":1}
+    anelli chiusi 0; pezzi che toccano il mare 0; dove finiscono: {"in uno stagno":2}
+    il rilievo sotto ogni pezzo di 8 caselle o più (livelli fra il più basso e il più alto): {"n":0} {}
+    l'acqua sotto il rilievo che il generatore le dà: {"n":0}; caselle sotto: 0, di oltre 4 livelli 0, di oltre 8 0; peli per pezzo {"n":0}; salti fra due caselle d'acqua oltre il gradino 0 (al più 0)
+  le rive (livelli della terra sopra il pelo, lati d'acqua con la terra che si cammina): {"mare":{"lati":319,"si esce (entro un gradino)":"100.0 %","col salto":"0.0 %","muro":"0.0 %","sotto":0,"piu_alta":1},"di un programma":{"lati":40,"si esce (entro un gradino)":"90.0 %","col salto":"10.0 %","muro":"0.0 %","sotto":0,"piu_alta":3},"fiume":{"lati":5,"si esce (entro un gradino)":"100.0 %","col salto":"0.0 %","muro":"0.0 %","sotto":3,"piu_alta":0},"stagno":{"lati":208,"si esce (entro un gradino)":"56.3 %","col salto":"6.7 %","muro":"37.0 %","sotto":15,"piu_alta":12}}
+  laghi e stagni (né fiume né mare, 4 caselle o più): {"bodies":2,"tiles":358,"sizes":{"n":2,"min":47,"p50":311,"p90":311,"max":311,"mean":179},"fromPrograms":0,"measured":2,"inHollow":0,"hollowShare":"0.0 %","reliefUnder":{"n":2,"min":8,"p50":12,"p90":12,"max":12,"mean":10},"overRim":{"n":2,"min":10,"p50":13,"p90":13,"max":13,"mean":11.5}}
+  i luoghi: {"places":135,"withWater":134,"crossedByRiver":0,"partedBySwimming":5,"partedWithBuildingsOnTwoSides":3,"partedWhereARiverRuns":0}
+  l'acqua al limite del visto: {"tiles":887,"runs":{"mare":9}}
+
+# astra: 280 luoghi posati su 280 piani, seme 1337, rilievo true, geografia void, mare al livello 0 (26 s)
+
+## astra: 144 luoghi, rilievo collinare
+  acqua nei piani: 32 caselle; dalla bozza tenuta {} (R fiume, P stagno, C acqua di costa, O/S mare, L laguna); messa dai programmi 32
+  acqua della bozza tolta dai programmi: {}, diventata {}
+  i fiumi della bozza sul visto: 0 caselle in 0 pezzi (0 contando gli angoli); lunghezze {"n":0}
+    anelli chiusi 0; pezzi che toccano il mare 0; dove finiscono: {}
+    il rilievo sotto ogni pezzo di 8 caselle o più (livelli fra il più basso e il più alto): {"n":0} {}
+  i fiumi nei piani: 0 caselle in 0 pezzi (0 contando gli angoli); lunghezze {"n":0}
+    anelli chiusi 0; pezzi che toccano il mare 0; dove finiscono: {}
+    il rilievo sotto ogni pezzo di 8 caselle o più (livelli fra il più basso e il più alto): {"n":0} {}
+    l'acqua sotto il rilievo che il generatore le dà: {"n":0}; caselle sotto: 0, di oltre 4 livelli 0, di oltre 8 0; peli per pezzo {"n":0}; salti fra due caselle d'acqua oltre il gradino 0 (al più 0)
+  le rive (livelli della terra sopra il pelo, lati d'acqua con la terra che si cammina): {"di un programma":{"lati":57,"si esce (entro un gradino)":"100.0 %","col salto":"0.0 %","muro":"0.0 %","sotto":0,"piu_alta":0}}
+  laghi e stagni (né fiume né mare, 4 caselle o più): {"bodies":8,"tiles":32,"sizes":{"n":8,"min":4,"p50":4,"p90":4,"max":4,"mean":4},"fromPrograms":8,"measured":8,"inHollow":8,"hollowShare":"100.0 %","reliefUnder":{"n":8,"min":0,"p50":0,"p90":0,"max":0,"mean":0},"overRim":{"n":8,"min":0,"p50":0,"p90":0,"max":0,"mean":0}}
+  i luoghi: {"places":144,"withWater":4,"crossedByRiver":0,"partedBySwimming":0,"partedWithBuildingsOnTwoSides":0,"partedWhereARiverRuns":0}
+  l'acqua al limite del visto: {"tiles":0,"runs":{}}
+
+## astra · Ocra Bassa: 136 luoghi, rilievo vero
+  acqua nei piani: 14989 caselle; dalla bozza tenuta {"R":1014,"P":559,"C":143,"O":13246} (R fiume, P stagno, C acqua di costa, O/S mare, L laguna); messa dai programmi 27
+  acqua della bozza tolta dai programmi: {"R":81,"P":31,"O":254,"C":4}, diventata {"costruito":230,"terra che si cammina":140}
+  i fiumi della bozza sul visto: 1095 caselle in 4 pezzi (4 contando gli angoli); lunghezze {"n":4,"min":51,"p50":257,"p90":708,"max":708,"mean":273.8}
+    anelli chiusi 1; pezzi che toccano il mare 0; dove finiscono: {"al limite del visto":1,"la bozza: la riva, una roccia, il centro":1,"la bozza: solo un angolo":1}
+    il rilievo sotto ogni pezzo di 8 caselle o più (livelli fra il più basso e il più alto): {"n":4,"min":1,"p50":51,"p90":57,"max":57,"mean":32.5} {">32":2,"≤2":1,"17-32":1}
+  i fiumi nei piani: 1014 caselle in 9 pezzi (9 contando gli angoli); lunghezze {"n":9,"min":1,"p50":73,"p90":389,"max":389,"mean":112.7}
+    anelli chiusi 1; pezzi che toccano il mare 0; dove finiscono: {"mangiato da un programma":12,"al limite del visto":1,"la bozza: solo un angolo":1}
+    il rilievo sotto ogni pezzo di 8 caselle o più (livelli fra il più basso e il più alto): {"n":7,"min":1,"p50":20,"p90":57,"max":57,"mean":26.9} {">32":3,"≤2":2,"3-4":1,"17-32":1}
+    l'acqua sotto il rilievo che il generatore le dà: {"n":1012,"min":0,"p50":2,"p90":5,"max":6,"mean":2.4}; caselle sotto: 862, di oltre 4 livelli 122, di oltre 8 0; peli per pezzo {"n":7,"min":1,"p50":4,"p90":13,"max":13,"mean":5.3}; salti fra due caselle d'acqua oltre il gradino 120 (al più 12)
+  le rive (livelli della terra sopra il pelo, lati d'acqua con la terra che si cammina): {"fiume":{"lati":932,"si esce (entro un gradino)":"57.4 %","col salto":"30.5 %","muro":"12.1 %","sotto":43,"piu_alta":12},"stagno":{"lati":309,"si esce (entro un gradino)":"91.3 %","col salto":"5.8 %","muro":"2.9 %","sotto":15,"piu_alta":19},"di un programma":{"lati":108,"si esce (entro un gradino)":"98.1 %","col salto":"1.9 %","muro":"0.0 %","sotto":0,"piu_alta":4},"mare":{"lati":474,"si esce (entro un gradino)":"97.3 %","col salto":"2.1 %","muro":"0.6 %","sotto":0,"piu_alta":5}}
+  laghi e stagni (né fiume né mare, 4 caselle o più): {"bodies":5,"tiles":263,"sizes":{"n":5,"min":14,"p50":45,"p90":97,"max":97,"mean":52.6},"fromPrograms":0,"measured":5,"inHollow":1,"hollowShare":"20.0 %","reliefUnder":{"n":5,"min":0,"p50":1,"p90":6,"max":6,"mean":2.6},"overRim":{"n":5,"min":0,"p50":2,"p90":9,"max":9,"mean":3.8}}
+  i luoghi: {"places":136,"withWater":104,"crossedByRiver":31,"partedBySwimming":26,"partedWithBuildingsOnTwoSides":12,"partedWhereARiverRuns":21}
+  l'acqua al limite del visto: {"tiles":307,"runs":{"fiume":5,"stagno":2,"mare":3}}
+  colline: l'acqua dove la rete di un luogo da solo e i piedi la mettono a livelli diversi: 0 caselle su 32 in 0 luoghi, al più 0 livelli

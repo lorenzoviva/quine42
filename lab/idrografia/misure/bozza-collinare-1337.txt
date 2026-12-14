@@ -1,0 +1,8 @@
+
+# bozza collinare seme 1337: 40 × 40 luoghi (720 × 720 caselle) in 34 s; mare al livello 2
+  la linea del fiume: 13797 caselle, acqua 12515 (90.7 %); interrotta da {"la spiaggia":603,"una roccia":494,"il monte":185}
+  i fiumi della bozza: 12515 caselle in 62 pezzi (51 contando gli angoli); lunghezze {"n":62,"min":1,"p50":109,"p90":548,"max":1282,"mean":201.9}
+    anelli chiusi 6; pezzi che toccano il mare 9; dove finiscono: {"al limite del visto":8,"la bozza: solo un angolo":63,"la bozza: la riva, una roccia, il centro":23,"nel mare":5,"in uno stagno":5}
+    il rilievo sotto ogni pezzo di 8 caselle o più (livelli fra il più basso e il più alto): {"n":48,"min":1,"p50":3,"p90":4,"max":6,"mean":3.2} {"3-4":30,"≤2":14,"5-8":4}
+  stagni e oasi della bozza (4 caselle o più, interi nella finestra): {"bodies":165,"tiles":17007,"sizes":{"n":165,"min":4,"p50":41,"p90":257,"max":939,"mean":103.1},"fromPrograms":0,"measured":153,"inHollow":7,"hollowShare":"4.6 %","reliefUnder":{"n":153,"min":0,"p50":2,"p90":4,"max":5,"mean":2.1},"overRim":{"n":153,"min":0,"p50":2,"p90":4,"max":5,"mean":2.2}}
+  mare aperto 31.5 % della finestra
