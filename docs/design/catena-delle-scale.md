@@ -94,7 +94,7 @@ colonna dice se oggi c'è.
 |---|---|---|---|---|---|---|---|
 | 0 | la natura del mondo | — | il seme, l'ambientazione | rilievo, climi, gravità, pianeti | i campi continui | la Genesi | c'è |
 | 1 | la carta | la contrada (4 × 4 luoghi), il luogo | il seme, i biomi della bozza | regioni, contrade, l'ambiente di ognuna, le promesse | l'ambiente e i pesi di ogni luogo | il Cartografo (atlante, distribuzioni), `wardOf` | c'è (ADR-0345) |
-| 2 | il terreno | la casella | la natura, il seme | suolo, quota, acqua, strati | la bozza e il rilievo di ogni luogo | il generatore (`generate_chunk`, `generate_relief`) | c'è; l'idrografia vera è `T698` |
+| 2 | il terreno | la casella | la natura, il seme | suolo, quota, acqua, strati | la bozza e il rilievo di ogni luogo | il generatore (`generate_chunk`, `generate_relief`) | c'è; l'idrografia vera è `T698`, uno strato 2a suo ([`idrografia.md`](idrografia.md)) |
 | 3 | **le reti del mondo** | il confine fra due luoghi, il nodo | i nodi delle contrade, il rilievo, i tipi di rete | quali confini portano quale sede, a che quota, con quali opere | a ogni luogo le fasce dei suoi quattro lati, ai lotti i fronti | — | **manca** (T679) |
 | 4 | **il distretto** | il luogo | l'ambiente della contrada, le reti che la toccano, i pesi | la griglia delle vie di città, che cosa è ogni luogo (isolato, complesso, piazza, impianto), i blocchi | a ogni luogo il suo ruolo e le sue fasce | — | **manca**: un complesso si tira a caso (`complexDrawn`), un blocco lo prende chi pianifica per primo (`claimBlock`) |
 | 5 | il luogo | la casella (18 × 18) | la bozza, le fasce, il blocco, l'ambiente | terreni, lotti, sentieri; cose e persone | i lotti, la rete del luogo (regola 10) | il programma dell'ambiente, `composePlace` | c'è; mancano le fasce e i fronti |
@@ -677,7 +677,7 @@ vista entra con la scala del § 7. `--rigenera reti` fa lo stesso su un universo
 - **L'acqua** (D7 A): i canali restano nella catena (una sede d'acqua al pelo della sua massa). L'idrografia vera è `T698`, e qui le si lascia
   il posto: un fiume è una rete il cui tracciato non segue i confini ma le valli. Il tipo di rete dice quindi il suo **appoggio** (`border`,
   quello di tutta questa catena, o `field`, un tracciato dato casella per casella dal terreno), e i luoghi leggono una sede allo stesso modo
-  qualunque sia. Nessun task di questa catena fa l'appoggio `field`: lo studia `T698`.
+  qualunque sia. Nessun task di questa catena fa l'appoggio `field`: lo studia `T698` ([`idrografia.md`](idrografia.md), la catena I1-I8).
 - **Miniere e dungeon** (D8 A): un sottosuolo a blocco senza complesso sopra, più piani, la bocca in un lotto o nel fianco di un colle. Con la
   planimetria ogni piano di una miniera o di un dungeon è un piano come gli altri: le sue unità sono le sale, i suoi tipi (la sala delle
   vene, la cripta, la cella) sono tipi di unità dell'universo, e ciò che c'è dentro sono posti e Lua.
@@ -875,7 +875,7 @@ dipendono fra loro, tranne C14.
 | `T682` (più mobili nelle case dei complessi) | fatto | ha dato una funzione alle celle di corridoio dei piani senza stanze. Con C2 le celle non ci sono più: C5 toglie quel ripiego. I tavoli e le sedie che mancano a `neapolis` sono il genere nuovo del direttore (C5) |
 | `T683` (le cantine più grandi e arredate) | da fare | prima di C2, o subito dopo: tocca il nucleo che scende e l'arredo sotto terra. La cantina di un'abitazione diventa una stanza della sua unità in C5 |
 | `T676` (i modelli alla loro scala) | in coda | indipendente; prima di C21, che rimisura sugli universi nuovi |
-| `T698` (l'idrografia) | da fare | studio. C7 lascia l'appoggio `field` senza farlo; i canali (C19) non lo aspettano |
+| `T698` (l'idrografia) | fatto (studio) | [`idrografia.md`](idrografia.md): la catena I1-I8; C7 lascia l'appoggio `field` a I1, C8 dopo I2 (i ponti sui fronti d'acqua), i canali (C19) partono dal pelo di un fiume con I7 |
 
 ## 9. I nomi proposti
 

@@ -1,0 +1,83 @@
+{
+ "bozza vero seme 1337": {
+  "side": 40,
+  "line": 13797,
+  "drawnLine": 13194,
+  "cut": {
+   "la spiaggia": 603
+  },
+  "rivers": {
+   "pieces": 34,
+   "pieces8": 28,
+   "tiles": 13194,
+   "lengths": {
+    "n": 34,
+    "min": 2,
+    "p50": 294,
+    "p90": 843,
+    "max": 1806,
+    "mean": 388.1
+   },
+   "loops": 6,
+   "toSea": 8,
+   "ends": {
+    "al limite del visto": 8,
+    "la bozza: la riva, una roccia, il centro": 13,
+    "la bozza: solo un angolo": 24,
+    "nel mare": 5,
+    "in uno stagno": 1
+   }
+  },
+  "climb": {
+   "span": {
+    "n": 28,
+    "min": 2,
+    "p50": 45,
+    "p90": 59,
+    "max": 60,
+    "mean": 34.8
+   },
+   "spanHist": {
+    "9-16": 5,
+    "3-4": 2,
+    ">32": 16,
+    "17-32": 1,
+    "5-8": 3,
+    "≤2": 1
+   }
+  },
+  "lakes": {
+   "bodies": 112,
+   "tiles": 10535,
+   "sizes": {
+    "n": 112,
+    "min": 4,
+    "p50": 39,
+    "p90": 249,
+    "max": 939,
+    "mean": 94.1
+   },
+   "fromPrograms": 0,
+   "measured": 105,
+   "inHollow": 18,
+   "hollowShare": "17.1 %",
+   "reliefUnder": {
+    "n": 105,
+    "min": 0,
+    "p50": 1,
+    "p90": 16,
+    "max": 20,
+    "mean": 4.8
+   },
+   "overRim": {
+    "n": 105,
+    "min": 0,
+    "p50": 1,
+    "p90": 16,
+    "max": 20,
+    "mean": 5
+   }
+  },
+  "seaShare": 0.31548804012345677
+ }
+}

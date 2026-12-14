@@ -1,0 +1,96 @@
+{
+ "kind": "vero",
+ "seed": 1337,
+ "side": 48,
+ "cell": 6,
+ "params": {
+  "riverQ": 24,
+  "lakeDepth": 2,
+  "lakeCells": 3,
+  "lakeMax": 8,
+  "evaporation": 0.35,
+  "deltaQ": 220,
+  "deltaRise": 2,
+  "maxWidth": 7,
+  "meander": 2,
+  "jitter": 1.5
+ },
+ "ms": {
+  "samples": 15405.3024,
+  "route": 38.90549999999712,
+  "courses": 30.44430000000284
+ },
+ "sheet": {
+  "land": 13852,
+  "rivers": 80,
+  "ends": {
+   "mare": 25,
+   "lago": 25,
+   "bordo": 9,
+   "affluente": 21
+  },
+  "finals": {
+   "mare": 37,
+   "lago": 33,
+   "bordo": 10
+  },
+  "lengths": {
+   "n": 80,
+   "min": 6,
+   "p50": 24,
+   "p90": 60,
+   "max": 174,
+   "sum": 2412
+  },
+  "widthAtEnd": {
+   "1": 11,
+   "2": 28,
+   "3": 12,
+   "4": 11,
+   "5": 6,
+   "6": 3,
+   "7": 9
+  },
+  "rises": 0,
+  "springs": 35,
+  "deltas": 2,
+  "lakes": 39,
+  "lakeCells": 1143,
+  "terminal": 16,
+  "pits": 198,
+  "breach": 3232,
+  "closedCells": 0,
+  "falls": {
+   "n": 48,
+   "overJump": 36,
+   "max": 15.941320419311523
+  },
+  "gorgeCells": 14,
+  "tiles": {
+   "river": 9314,
+   "lake": 46367,
+   "delta": 372,
+   "share": "11.2 %"
+  },
+  "places": {
+   "all": 2304,
+   "withWater": 478,
+   "crossed": 178,
+   "lakesIn": 265,
+   "wide": 123
+  }
+ },
+ "relief": {
+  "riverTiles": 9314,
+  "bedCut": 6849,
+  "bedMax": 16.355137825012207,
+  "banks": 6874,
+  "banksUnder": 1567,
+  "raise": 1077.0338026881218,
+  "raiseMax": 21,
+  "banksOverStep": 990,
+  "earth": 3926.6864775419235,
+  "earthMax": 14.512703895568848,
+  "gorge": 236
+ }
+}

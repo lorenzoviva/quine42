@@ -1,0 +1,8 @@
+
+# bozza vero seme 1337: 40 × 40 luoghi (720 × 720 caselle) in 53 s; mare al livello 0
+  la linea del fiume: 13797 caselle, acqua 13194 (95.6 %); interrotta da {"la spiaggia":603}
+  i fiumi della bozza: 13194 caselle in 34 pezzi (28 contando gli angoli); lunghezze {"n":34,"min":2,"p50":294,"p90":843,"max":1806,"mean":388.1}
+    anelli chiusi 6; pezzi che toccano il mare 8; dove finiscono: {"al limite del visto":8,"la bozza: la riva, una roccia, il centro":13,"la bozza: solo un angolo":24,"nel mare":5,"in uno stagno":1}
+    il rilievo sotto ogni pezzo di 8 caselle o più (livelli fra il più basso e il più alto): {"n":28,"min":2,"p50":45,"p90":59,"max":60,"mean":34.8} {"9-16":5,"3-4":2,">32":16,"17-32":1,"5-8":3,"≤2":1}
+  stagni e oasi della bozza (4 caselle o più, interi nella finestra): {"bodies":112,"tiles":10535,"sizes":{"n":112,"min":4,"p50":39,"p90":249,"max":939,"mean":94.1},"fromPrograms":0,"measured":105,"inHollow":18,"hollowShare":"17.1 %","reliefUnder":{"n":105,"min":0,"p50":1,"p90":16,"max":20,"mean":4.8},"overRim":{"n":105,"min":0,"p50":1,"p90":16,"max":20,"mean":5}}
+  mare aperto 31.5 % della finestra

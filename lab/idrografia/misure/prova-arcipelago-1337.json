@@ -1,0 +1,147 @@
+{
+ "kind": "arcipelago",
+ "seed": 1337,
+ "side": 48,
+ "cell": 6,
+ "params": {
+  "riverQ": 4,
+  "lakeDepth": 2,
+  "lakeCells": 2,
+  "lakeMax": 8,
+  "evaporation": 0.35,
+  "deltaQ": 120,
+  "deltaRise": 2,
+  "maxWidth": 3,
+  "meander": 2,
+  "jitter": 1.5
+ },
+ "ms": {
+  "samples": 15752.189899999998,
+  "route": 38.95019999999931,
+  "courses": 5.141800000004878
+ },
+ "sheet": {
+  "land": 2015,
+  "rivers": 16,
+  "ends": {
+   "mare": 16
+  },
+  "finals": {
+   "mare": 16
+  },
+  "lengths": {
+   "n": 16,
+   "min": 6,
+   "p50": 12,
+   "p90": 24,
+   "max": 30,
+   "sum": 216
+  },
+  "widthAtEnd": {
+   "1": 7,
+   "2": 6,
+   "3": 3
+  },
+  "rises": 0,
+  "springs": 4,
+  "deltas": 0,
+  "lakes": 1,
+  "lakeCells": 16,
+  "terminal": 0,
+  "pits": 2,
+  "breach": 1,
+  "closedCells": 0,
+  "falls": {
+   "n": 18,
+   "overJump": 12,
+   "max": 56.891962110996246
+  },
+  "gorgeCells": 0,
+  "tiles": {
+   "river": 521,
+   "lake": 708,
+   "delta": 0,
+   "share": "1.7 %"
+  },
+  "places": {
+   "all": 2304,
+   "withWater": 32,
+   "crossed": 8,
+   "lakesIn": 4,
+   "wide": 0
+  }
+ },
+ "relief": {
+  "riverTiles": 521,
+  "bedCut": 289,
+  "bedMax": 23.049531996250153,
+  "banks": 600,
+  "banksUnder": 237,
+  "raise": 495.1479268670082,
+  "raiseMax": 27.842430114746094,
+  "banksOverStep": 98,
+  "earth": 235.71391665935516,
+  "earthMax": 32.04953199625015,
+  "gorge": 7
+ },
+ "visto thalassa": {
+  "seen": 135,
+  "inSheet": 135,
+  "onSeen": 791,
+  "seenHit": 6,
+  "oldExits": 0,
+  "oldEnds": {},
+  "lakesAgainst": 0,
+  "around": {
+   "land": 1873,
+   "rivers": 15,
+   "ends": {
+    "mare": 15
+   },
+   "finals": {
+    "mare": 15
+   },
+   "lengths": {
+    "n": 15,
+    "min": 6,
+    "p50": 12,
+    "p90": 18,
+    "max": 30,
+    "sum": 192
+   },
+   "widthAtEnd": {
+    "1": 7,
+    "2": 6,
+    "3": 2
+   },
+   "rises": 0,
+   "springs": 4,
+   "deltas": 0,
+   "lakes": 0,
+   "lakeCells": 0,
+   "terminal": 0,
+   "pits": 2,
+   "breach": 1,
+   "closedCells": 0,
+   "falls": {
+    "n": 17,
+    "overJump": 11,
+    "max": 56.891962110996246
+   },
+   "gorgeCells": 0,
+   "tiles": {
+    "river": 438,
+    "lake": 0,
+    "delta": 0,
+    "share": "0.6 %"
+   },
+   "places": {
+    "all": 2304,
+    "withWater": 26,
+    "crossed": 7,
+    "lakesIn": 0,
+    "wide": 0
+   }
+  }
+ }
+}
