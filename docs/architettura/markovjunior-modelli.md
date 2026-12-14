@@ -16,6 +16,13 @@
   `itemIcon`, ferma con `prefers-reduced-motion`). Gli universi la prendono dal seme se non hanno riscritto `models/object.xml`
   (`upgradeFromSeed`), e la voce di un programma preso dal seme ora segue quella del seme (`mergeEntries` con `taken`: `vpt`, `tint`, il nome;
   i campi che ha solo l'universo restano).
+- **Il fantasma** (ADR-0366, T690, kernel 0.13.48): ciò che aspetta il suo modello ed è di una classe di edificio (`GHOST_CLASSES`:
+  `structure`, `building`) non veste il generico della classe ma il fantasma delle sue misure: `Forms.resolve(model, classe, { tiles, size })`
+  dà `ghost-<x>-<y>-<z>` (voxel a `GHOST_VPT` = 4, da 1 a 256: `ghostModelId`, riletto senza fidarsi da `readGhostId`), un programma che
+  il kernel scrive (`ghostProgram`: la scatola piena di ciano con `alpha` 0,32 e gli spigoli a 0,7, che il renderer disegna col vetro di sempre),
+  con la voce di un edificio del kernel; misure dal lotto, dalla voce se la libreria ce l'ha, o dalla classe alla taglia (`ghostTiles`).
+  Nessuna azione (`compiled` non c'è), niente Scenografo, forma da cambiare né vestizione; ciò che non aspetta niente (`wanted` assente)
+  veste il generico come prima. In molti lo specchio ne fa la forma dall'id. Lo stesso in ogni universo, come la stella.
 - **I simboli** (ADR-0175, T342, contratto 0.6): un simbolo è una lettera o `#` e un numero (`#0`…`#2047`), letto avidamente
   (`#12A` sono `#12` e `A`, `#1#2` due), senza zeri davanti; una cifra da sola e un `#` senza numero sono errori del compilatore
   col motivo, anche nel modo che ripara. Valgono ovunque si legge un simbolo: `values`, pattern (attributi, figli, file),

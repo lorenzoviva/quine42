@@ -8,7 +8,7 @@ import { EXAMPLE_SCORE, procedural, requestSpecialty, sculpt, shareableProgram, 
 import { extractPart, PART_TASK, PART_TRIES } from './agents/parts';
 import { WORLD_PARTS } from './worldparts';
 import { classOf, densityFor, growsByRules, guessClass, isVessel, RARE_SIZES, sizeOf, SIZE_TIERS, thingClass, TILE, type SizeTier } from '../mj/classes';
-import { cellarOf, type ModelInfo } from './forms';
+import { cellarOf, isGhostModel, type ModelInfo } from './forms';
 import { BudgetError } from './ai/models';
 import { modelGap, sculptPlan } from './coefficients';
 import { hashStr, hex } from './rng';
@@ -473,6 +473,6 @@ export class ModelDirector {
 
   /** A model of its own for an entity that showed a generic one, or a new version of its own. */
   isGeneric(id: string): boolean {
-    return GENERIC.has(id);
+    return GENERIC.has(id) || isGhostModel(id);
   }
 }

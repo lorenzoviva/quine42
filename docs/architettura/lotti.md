@@ -14,6 +14,12 @@
   pavimento per ogni tratto di pieno (`surfaces`, `Form.levels`), il corpo sta su quello più vicino all'altezza dei suoi piedi,
   `pos.z`, che il kernel tiene dopo ogni tick (`settleHeights`) e che `free`/`free_real`/`floorAt` prendono (senza: il piano terra);
   il renderer taglia sopra il piano in cui si è.
+- **Il fantasma di ciò che non è ancora fatto** (ADR-0366, T690, kernel 0.13.48): una struttura il cui modello manca (del piano, la casa comune
+  del mondo, una carta isolata, in attesa della generazione differita o della rigenerazione) non veste più la Casa a graticcio o la Casetta
+  del seme ma un **blocco ciano semitrasparente** delle sue misure: l'impronta del lotto come il modello la guarda e l'altezza della scatola
+  della sua taglia (`lotsOf`, `Forms.resolve(own, classe, { tiles })`); un programma del kernel, `ghost-<x>-<y>-<z>` a 4 voxel per casella
+  (`ghostModelId`, `ghostProgram` in `src/kernel/forms.ts`, → `markovjunior-modelli.md`). Blocca come l'edificio, non ha porta né interno, e
+  il modello vero lo sostituisce appena c'è (`FormComp.wanted`). Le case comuni di aurora, che non aspettano niente, restano quelle del seme.
 - **Le strutture che crescono** (ADR-0160, T156): la classe `structure` da Grande in su ha il prompt procedurale del banco (T182),
   dal T468 il prompt dell'Architetto, `prompts/agents/sculptor/architect.md` (prima la parte di `prompts/agents/sculptor.md` dopo
   `<!-- strutture -->`, che un universo di prima tiene; `sculptorRole(files, 'architect')`, `procedural`, ADR-0239), senza esempi della libreria

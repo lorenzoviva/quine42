@@ -7,7 +7,7 @@ import { Kernel, IMPORTANT_ZONE, INDOOR_R, REALM, realmOf, zoneOf } from '../src
 import { bundledFiles } from '../src/kernel/bundle';
 import { memoryStore } from '../src/kernel/repo';
 import { MockAiModels } from '../src/kernel/ai/mock';
-import { BODY_R, InlineRunner, type FormComp, type FormRequest, type FormRunner } from '../src/kernel/forms';
+import { BODY_R, InlineRunner, isGhostModel, type FormComp, type FormRequest, type FormRunner } from '../src/kernel/forms';
 import type { ChunkPlan } from '../src/kernel/agents/cartography';
 import { withBakery } from './world';
 
@@ -67,7 +67,8 @@ describe('lots and structures', () => {
     expect(s.concept).toBe('il forno del borgo');
     expect(s.model).toBe('struttura-il-forno-del-borgo');
     const fc = k.ecs.get(structures[largest], 'form') as FormComp;
-    expect(fc.model).toBe(s.class);
+    // Until then the ghost of its lot (T690), never the seed's cottage of its class.
+    expect(isGhostModel(fc.model)).toBe(true);
     expect(fc.wanted).toBe('struttura-il-forno-del-borgo');
     expect(k.sculpting.missing().some((r) => r.id === 'struttura-il-forno-del-borgo' && r.classe === s.class)).toBe(true);
     for (const [i, sid] of structures.entries()) if (i !== largest) expect(k.ecs.get(sid, 'structure').concept).toMatch(/^una cas/);
@@ -302,7 +303,7 @@ describe('lots and structures', () => {
     expect(sid).toBeDefined();
     const fc = k.ecs.get(sid, 'form') as FormComp;
     const own = fc.wanted!;
-    const generic = fc.model;
+    const generic = k.ecs.get(sid, 'structure').class as string;
     // The Sculptor's program (here the generic one of its class, under its own name) enters the library.
     expect(k.addModel(own, bundledFiles[`models/${generic}.xml`], { class: generic, name: 'il forno del borgo' }, `scultore: ${own}`)).toBe(true);
     expect(fc.model).toBe(own);
