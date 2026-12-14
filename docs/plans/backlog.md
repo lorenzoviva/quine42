@@ -8680,8 +8680,8 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Pipeline: claude · sforzo high · stima 2% · approvato · priorità 1
 - Step: —
 - Contesto: `integra T685` (casa comune dei lotti piccoli che si entra, ADR-0366 del task, kernel 0.13.49) si ferma su conflitti con il base dopo `T690` (ADR-0366 del fantasma, kernel 0.13.48): `AGENTS.md`, `package.json`, `src/kernel/modeldirector.ts`, `src/kernel/version.ts`, `universe/universe.json`.
-- Cosa fare: nel worktree di `T685` (`task/T685`) `git merge` del base (`3d`), risolvere i conflitti tenendo entrambe le modifiche (in `modeldirector.ts` il blocco fantasma di T690 e i controlli di T685); kernel **0.13.49** in `version.ts`, `package.json` e `universe.json`; l'ADR di T685 rinumerato a **0367** (file, rimandi in `AGENTS.md`, nei documenti di `docs/architettura/` e nel codice e nei test); riga dell'indice ADR.
+- Cosa fare: nel proprio worktree `git merge task/T685`, risolvere i conflitti tenendo entrambe le modifiche (in `modeldirector.ts` il blocco fantasma di T690 e i controlli di T685); kernel **0.13.49** in `version.ts`, `package.json` e `universe.json`; l'ADR di T685 rinumerato a **0367** (file, rimandi in `AGENTS.md`, nei documenti di `docs/architettura/` e nel codice e nei test); riga dell'indice ADR.
 - Test: suite intera e typecheck coi turni, in particolare `tests/capsula-abitabile.test.ts` e i test del fantasma di T690.
 - Browser: no.
-- Quando è fatto: commit di merge su `task/T685`; suite e typecheck verdi.
+- Quando è fatto: commit di merge su `task/T699`; suite e typecheck verdi.
 - Dipende da: T685
