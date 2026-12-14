@@ -39,6 +39,13 @@ export const VEHICLE_LIMITS = {
 /** The vehicles of a world (a save keeps no more): beyond, a place's vehicle stays a thing of its place, Lua's is not made. */
 export const MAX_VEHICLES = 32;
 
+/**
+ * The vehicles parked at once in the places of the world (T678): of their place, at the berth it gave them, not saved, gone with it; beyond,
+ * a place's does not come in. Apart from `MAX_VEHICLES`, so the places of a town do not take the room of the vehicles of no place (a boat
+ * someone sailed away, Lua's, a capsule).
+ */
+export const MAX_PARKED = 64;
+
 /** A vehicle as the kernel reads its manifest. */
 export interface VehicleSpec {
   medium: VehicleMedium;

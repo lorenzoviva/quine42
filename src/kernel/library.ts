@@ -12,10 +12,10 @@ import type { Role } from './distributions';
 /**
  * What the library may lack, in the order the director breaks ties in: a promise (T667), a new region on the commons a wanderer is reaching, the
  * weights of a region (or of the commons) that has none, the quarter of a region of a world of complexes (T668: no place asks it any more), the
- * names of a land, its individuals, the interior of a role, a structure of a role a distribution weighs, a kind of inhabitant, a thing of the
- * catalogue (T668: no place asks the Forge for one any more), the items, a session of the Council.
+ * names of a land, its individuals, the interior of a role, a structure of a role a distribution weighs, a kind of inhabitant, a vehicle of the
+ * world's setting (T678), a thing of the catalogue (T668: no place asks the Forge for one any more), the items, a session of the Council.
  */
-export const LIBRARY_GENRES = ['promise', 'region', 'distribution', 'quarter', 'names', 'people', 'interiors', 'structure', 'cast', 'things', 'items', 'session'] as const;
+export const LIBRARY_GENRES = ['promise', 'region', 'distribution', 'quarter', 'names', 'people', 'interiors', 'structure', 'cast', 'rides', 'things', 'items', 'session'] as const;
 export type LibraryGenre = (typeof LIBRARY_GENRES)[number];
 
 /**
@@ -31,6 +31,7 @@ export const LIBRARY_TASKS: Readonly<Record<Exclude<LibraryGenre, 'promise'>, st
   interiors: 'library.interiors',
   structure: 'library.structure',
   cast: 'forge.concept',
+  rides: 'forge.concept',
   things: 'forge.concept',
   items: 'content.items',
   session: 'council.session',
@@ -133,6 +134,13 @@ export interface LibraryState {
   /** The things of the catalogue the world has, and how many the knob wants (T668; absent or 0: none asked). */
   things?: number;
   thingsWanted?: number;
+  /**
+   * The vehicles of the Council the places can have (T678: on the media of the world), how many of its setting the knob wants
+   * (`settingRides`, at most `RIDES_FLOOR`; absent or 0: none asked) and the keys of those the library lacks, in the setting's order.
+   */
+  rides?: number;
+  ridesWanted?: number;
+  ridesLacking?: readonly string[];
   /** The planets a wanderer stands on whose towns have no quarter yet (T668): their bands. */
   bands?: readonly number[];
   /** Whether a session of the Council is due. */
@@ -206,6 +214,9 @@ export function libraryDeficits(s: LibraryState, near: number = LIBRARY_NEAR): D
   for (const role of weighed) if (!(s.structures[role] ?? 0)) add('structure', role, roleDistance(role), 1, 1);
   if (s.kindsWanted > 0 && s.kinds < s.kindsWanted && s.lands.some((l) => l.settles && (distances.get(l) ?? Infinity) <= near)) add('cast', 'world', Infinity, 1, 1 - s.kinds / s.kindsWanted);
   for (const band of s.bands ?? []) add('quarter', `band:${band}`, 0, 1, 1);
+  // The vehicles of the setting (T678): each one the library lacks while it has fewer than the setting wants, the most common first.
+  const rides = s.rides ?? 0, ridesWanted = s.ridesWanted ?? 0;
+  if (ridesWanted > 0 && rides < ridesWanted) (s.ridesLacking ?? []).forEach((key, i) => add('rides', key, Infinity, 1, 1 - rides / ridesWanted - i / 1000));
   const things = s.things ?? 0, thingsWanted = s.thingsWanted ?? 0;
   if (thingsWanted > 0 && things < thingsWanted) add('things', 'world', Infinity, 1, 1 - things / thingsWanted);
   if (s.itemsWanted > 0 && s.items < s.itemsWanted) add('items', 'world', Infinity, 1, 1 - s.items / s.itemsWanted);

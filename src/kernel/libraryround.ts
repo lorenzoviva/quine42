@@ -17,6 +17,7 @@
 import type { DeferredStep } from './deferred';
 import { libraryDirectorSteps } from './deferred';
 import type { Kernel } from './kernel';
+import type { LibraryGenre } from './library';
 
 /** The structures a call of the review says of, and the individuals a call of the repertoire writes for. */
 export const REVIEW_BATCH = 10;
@@ -27,6 +28,11 @@ export const ROUND_LIBRARY_STEPS = 160;
 export interface LibraryRoundOptions {
   /** The director's steps at most in this run (default `ROUND_LIBRARY_STEPS`). */
   max?: number;
+  /**
+   * Only the director's steps of these genres (T678, `--generi`: `rides`, the vehicles of the setting a library of before lacks), without the
+   * four steps before it. Absent, the whole round.
+   */
+  genres?: readonly LibraryGenre[];
   log?: (line: string) => void;
 }
 
@@ -36,6 +42,11 @@ const chunks = <T>(xs: readonly T[], n: number): T[][] => Array.from({ length: M
 /** The steps of the round, in order, as the state of the world says them now; a step done in a run before is not yielded again. */
 export async function* libraryRoundSteps(k: Kernel, o: LibraryRoundOptions, done: Set<string>): AsyncGenerator<DeferredStep> {
   const log = (l: string) => o.log?.(l);
+  if (o.genres) {
+    log(`giro della libreria, solo: ${o.genres.join(', ')}`);
+    yield* libraryDirectorSteps(k, o.max ?? ROUND_LIBRARY_STEPS, done, new Set(o.genres));
+    return;
+  }
   const roleless = k.structuresWithoutRole().map((r) => r.concept);
   const mute = k.peopleWithoutRepertoire().map((p) => p.name);
   const kindless = k.kindsWithoutIndividual();

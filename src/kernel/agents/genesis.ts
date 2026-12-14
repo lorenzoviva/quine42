@@ -11,7 +11,9 @@ import { repairProgram } from '../mj';
 import { bibleBreaks, cleanBible, metaBreak } from '../fourthwall';
 import { internalFields, internalName } from '../internalNames';
 import { FORGE_KINDS, type ForgeKind } from './forge';
-import { TIMELESS_LAYOUTS } from '../themes';
+import { themeOfText, TIMELESS_LAYOUTS } from '../themes';
+import { asksRide, GENESIS_RIDES, settingRides } from '../rides';
+import { worldMedia } from '../vehicleclaim';
 import { CLIMATES, DEPTHS, NATURE_ACCEPTS, physicsOf, STILL_DAY, TERRAIN_LIMITS, WATER_CODES, type Climate, type Crossing, type Geography, type Planet, type Sky, type WorldNature } from '../nature';
 import { SEED_STRATA, STRATA_DEPTH, STRATA_EXAMPLE, strataErrors, strataPalette, STRATUM_ROLES } from '../strata';
 import { GRAIN_LIMITS, readGrain, type Grain } from '../grain';
@@ -622,7 +624,7 @@ async function bornGenesis(
   const cast = await c.ask<{ modules: Array<{ type?: string; request?: string }> }>(
     'narrator',
     'genesis.cast',
-    `Choose the first inhabitants and the first things of «${bible.title}»: 5 npcs very different from each other (at least 3 people of different trades, ages and genders, and 1 animal; none the same as another), 5 objects that stand in the world (at least 3 pieces of furniture or containers, as its age has them: bed, cupboard, chest, workbench…, and 1-2 outdoor things to do something with: well, altar, bonfire, booth, vending machine…), 2 special tools ("type": npc, object, item). For each one a one-sentence request for the Forge, consistent with the bible.${breath ? ' In this world bodies count their breath: include breathing gear or an air/oxygen station among the things or tools.' : ''}${geography === 'void' ? ' The kernel already docks capsules at station and asteroid landings; you may still ask for a shuttle or space gear fitting the world. For local plants, food or alien creatures, use original words of this world rather than plain terrestrial names.' : ''}${brought?.cast.length ? ` These already have their look: ${listed(brought.cast, 30)}; when one fits this world, ask for it with exactly its name.` : ''}`,
+    `Choose the first inhabitants and the first things of «${bible.title}»: 5 npcs very different from each other (at least 3 people of different trades, ages and genders, and 1 animal; none the same as another), 5 objects that stand in the world (at least 3 pieces of furniture or containers, as its age has them: bed, cupboard, chest, workbench…, and 1-2 outdoor things to do something with: well, altar, bonfire, booth, vending machine…), 2 special tools${themeOfText(theme) ? '' : ', 2 vehicles its people ride and steer, as its age has them (type object: a cart, a boat, a bicycle, a scooter…; never what runs on rails or flies)'} ("type": npc, object, item). For each one a one-sentence request for the Forge, consistent with the bible.${breath ? ' In this world bodies count their breath: include breathing gear or an air/oxygen station among the things or tools.' : ''}${geography === 'void' ? ' The kernel already docks capsules at station and asteroid landings; you may still ask for a shuttle or space gear fitting the world. For local plants, food or alien creatures, use original words of this world rather than plain terrestrial names.' : ''}${brought?.cast.length ? ` These already have their look: ${listed(brought.cast, 30)}; when one fits this world, ask for it with exactly its name.` : ''}`,
     CAST_SCHEMA,
     // The geography and breath for the local models only (T540, T450): offline cast of an archipelago or the void has its own things.
     { data: { bible, geography, breath } },
@@ -632,7 +634,16 @@ async function bornGenesis(
     const type = internalName('tipi-fucina', String(m?.type ?? ''));
     return m?.request && (FORGE_KINDS as readonly string[]).includes(type) ? [{ type: type as ForgeKind, request: String(m.request) }] : [];
   });
+  // The vehicles of its age (T678, ADR-0364): those of its theme that the cast does not ask for, the most common first; a theme written by hand
+  // asks the Narrator for two of its own (above), and the director of the library asks for the rest.
+  const rides: CastEntry[] = themeOfText(theme)
+    ? settingRides(theme, geography)
+        .filter((r) => !moduli.some((m) => m.type === 'object' && asksRide(r, m.request, worldMedia(geography))))
+        .slice(0, GENESIS_RIDES)
+        .map((r) => ({ type: 'object', request: r.request }))
+    : [];
   c.say('narrator', 'propone', `Primi abitanti e cose: ${moduli.map((m) => m.request).join(' · ')}`);
+  if (rides.length) c.say('kernel', 'propone', `i mezzi del suo tempo: ${rides.map((m) => m.request).join(' · ')}`, 'narrator');
 
   const files: FileMap = {
     'world/bible.json': JSON.stringify(bible, null, 2) + '\n',
@@ -658,7 +669,7 @@ async function bornGenesis(
     lm.layouts = { ...layouts, ...Object.fromEntries(keep) };
     files[lp] = JSON.stringify(lm, null, 2) + '\n';
   }
-  return { files, cast: moduli.slice(0, 14), wandererPrompt: style.protagonist, palette, ...(naturePatch ? { naturePatch } : {}) };
+  return { files, cast: [...moduli.slice(0, 14), ...rides], wandererPrompt: style.protagonist, palette, ...(naturePatch ? { naturePatch } : {}) };
 }
 
 // ---------------------------------------------------------------------------------------------------------------- the strata (T478)

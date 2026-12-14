@@ -86,8 +86,10 @@ kernel 0.13.35; il passo L9 della catena): `chunk.plan` non esiste più, ogni lu
 minuto, dal ritmo del master e dal budget (`pumpDevelopment` compone le bozze dalla più vicina a un viandante; resta bozza solo il luogo di una
 regione trattenuta dal master e quello che la libreria non ha di che comporre). Lo stesso luogo con la stessa libreria è lo stesso piano online
 e offline (`tests/via-sola.test.ts`). Un luogo composto non è una carta e conta un uso delle carte che contiene (`usePlace`); le carte dei
-luoghi pianificati prima restano. I veicoli del Concilio: uno, una volta su due (`RIDE_CHANCE`), in un luogo abitato dove il kernel dice che può
-muoversi (`catalogFor`). Ciò che solo il Cartografo metteva (le cose in un'enclave, sul fondale, in cantina, i nomi a terra, le cose nuove per
+luoghi pianificati prima restano. I veicoli del Concilio (ADR-0364, T678; prima uno, una volta su due): uno in ogni luogo abitato, in un porto e sulle strade
+larghe, uno in più sulle strade larghe e nel centro della sua terra, ogni tanto uno in più in un abitato, al più tre (`ridesWanted`,
+`PLACE_RIDES`), fra quelli che il kernel dice capaci di muoversi lì (`ridesFor`), parcheggiati lungo la strada senza tagliare la via
+(`parkingGround`, → `veicoli.md`); i mezzi della sua ambientazione li chiedono la Genesi e il genere `rides` dell'arricchimento (`growRides`). Ciò che solo il Cartografo metteva (le cose in un'enclave, sul fondale, in cantina, i nomi a terra, le cose nuove per
 la Fucina) non nasce più da un luogo: i piani di prima lo tengono, e ciò che chiedono ancora al Concilio (`asks`) aspetta il raggio (ADR-0245).
 `composeAt(cx, cy)` dà il piano che il kernel comporrebbe, senza caricarlo né salvarlo (console e test). Offline un universo del
 Concilio non ha più bozze; il personaggio senza individuo resta archetipo e il luogo composto non chiede niente ai modelli locali (ADR-0222). I pesi

@@ -54,7 +54,7 @@ import { driftErrors, windborneErrors } from './windborne';
 import { streetErrors } from './streets';
 import { vehicleSpecErrors, type VehicleMedium } from './vehicle';
 import { ladderErrors } from './climb';
-import { vehicleClaimErrors } from './vehicleclaim';
+import { PLACE_RIDES, vehicleClaimErrors } from './vehicleclaim';
 import { worldPartErrors } from './worldparts';
 import { useError, type UseWorld } from './itemuse';
 import { CLIMB } from './network';
@@ -753,7 +753,7 @@ export class Validator {
    * The Cartographer's plan: place and environment are essential (fatal); objects, runes and new
    * things that break a rule are dropped one by one, so nothing invalid ever enters the world.
    */
-  /** `vehicles` (T487): the modules of `placeable` that are vehicles, at most one of which a place has. */
+  /** `vehicles` (T487): the modules of `placeable` that are vehicles, at most `PLACE_RIDES` of which a place has (T678; before, one). */
   validatePlan(plan: ChunkPlan, layouts: Set<string>, placeable: Set<string>, vehicles: ReadonlySet<string> = new Set()): PlanVerdict {
     const errors: string[] = [];
     const dropped: string[] = [];
@@ -781,9 +781,9 @@ export class Validator {
         dropped.push(`oggetto ${o.module}: modulo inesistente o non posizionabile`);
         return false;
       }
-      // A vehicle a place (T487): one, where the kernel found it can move (the catalogue offers it only there).
-      if (vehicles.has(o.module) && rides++ > 0) {
-        dropped.push(`oggetto ${o.module}: un veicolo per luogo`);
+      // The vehicles of a place (T487, T678): at most `PLACE_RIDES`, where the kernel found they can move (the catalogue offers them only there).
+      if (vehicles.has(o.module) && rides++ >= PLACE_RIDES) {
+        dropped.push(`oggetto ${o.module}: al più ${PLACE_RIDES} veicoli per luogo`);
         return false;
       }
       return true;

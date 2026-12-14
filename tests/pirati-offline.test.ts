@@ -1,7 +1,7 @@
 // The offline Genesis of the Pirates (T540): with the local models an archipelago has the seed's pier `i` and reef `y` in its palette, the
 // harbour's stamp lays its pier of `i` out to the deep water and its reefs of `y`, the first things have a ship's chest that the plan of a
 // place with a seabed sinks (`where: 'underwater'`, the kernel lays it on the bed with `below`) and a rowing boat that moors by a shore;
-// every other theme, and the seed, keeps the offline palette and cast it had.
+// every other theme, and the seed, keeps the offline palette and cast it had, with the vehicles of its age the kernel adds (T678, ADR-0364).
 
 import { describe, expect, it } from 'vitest';
 import { composing } from './world';
@@ -141,11 +141,14 @@ describe('the offline Genesis of the Pirates (T540)', () => {
     expect(KEEL.deep).toBeGreaterThan(KEEL.shallow);
   });
 
-  it('every other theme keeps the offline palette and the first things it had', async () => {
+  it('every other theme keeps the offline palette and the first things it had, and the vehicles of its age (T678)', async () => {
     const k = await genesisOf('medievale');
     expect(k.palette.i).toBeUndefined();
     expect(k.palette.y).toBeUndefined();
-    expect(k.files['modules/obj.barca/manifest.json']).toBeUndefined();
     expect(k.catalog().some((c) => /^(cassa|forziere|baule)/i.test(c.name))).toBe(false);
+    // Not the islands' rowing boat of the fishermen: the cart, the wagon and the boat its setting rides, which the kernel adds to the cast.
+    const rides = [...k.modules.values()].filter((m) => m.manifest.vehicle && m.manifest.origin === 'genesi');
+    expect(rides.map((m) => m.manifest.name).sort()).toEqual(['Barca', 'Carretto', 'Carro']);
+    expect(JSON.parse(k.files['modules/obj.barca/manifest.json']).description).toMatch(/^barca a remi tirata a riva/);
   }, 60_000);
 });

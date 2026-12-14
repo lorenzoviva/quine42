@@ -78,6 +78,7 @@ export class LibraryDirector {
       case 'structure':
         return this.k.structureAskable();
       case 'cast':
+      case 'rides':
       case 'things':
       case 'items':
       case 'session':
