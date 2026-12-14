@@ -8675,3 +8675,13 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Quando è fatto: lo studio con misure, prova, catena e domande; commit su `task/T698`; nessun codice del gioco cambiato.
 - Dipende da: T696
 - Esito: studio `docs/design/idrografia.md` (strato 2a della catena delle scale): misure sui sei universi della run 4 e sulla bozza di tre nature, prototipo in `lab/idrografia/` provato su cinque fogli di 48 × 48 luoghi (due semi colline, due rilievo vero, uno arcipelago) e sul visto di cinque universi, catena I1-I8 ~40 % coi criteri 14-17, cinque domande aperte in `domande/T698.md` con la riga in `aperte.md`, script `lab/scripts/idrografia.ts` e `idrografia-prova.ts` con due righe in `comandi.md`, rimandi in `catena-delle-scale.md`; nessun codice del gioco cambiato, kernel invariato, sicurezza: nessuna superficie nuova; typecheck verde, suite intera verde (vitest del progetto lanciato direttamente nel turno: 425 file, 5 268 test passati, 1 saltato). Manca: le risposte dell'autore e la catena da mettere nel backlog. Non provato: niente nel gioco né nel browser; il corso posato sul rilievo delle caselle (vicino ai salti un quarto delle rive del rilievo vero resta sotto il pelo); la valle scavata; i fogli dopo il primo e i loro fronti; cascate, guadi e passerelle nella rete; la corrente; la foce che passa la spiaggia nell'arcipelago; i laghi nelle colline; i parametri delle altre ambientazioni.
+
+### T699 · Integrare T685: i conflitti col base dopo T690 — `da fare`
+- Pipeline: claude · sforzo high · stima 2% · approvato · priorità 1
+- Step: —
+- Contesto: `integra T685` (casa comune dei lotti piccoli che si entra, ADR-0366 del task, kernel 0.13.49) si ferma su conflitti con il base dopo `T690` (ADR-0366 del fantasma, kernel 0.13.48): `AGENTS.md`, `package.json`, `src/kernel/modeldirector.ts`, `src/kernel/version.ts`, `universe/universe.json`.
+- Cosa fare: nel worktree di `T685` (`task/T685`) `git merge` del base (`3d`), risolvere i conflitti tenendo entrambe le modifiche (in `modeldirector.ts` il blocco fantasma di T690 e i controlli di T685); kernel **0.13.49** in `version.ts`, `package.json` e `universe.json`; l'ADR di T685 rinumerato a **0367** (file, rimandi in `AGENTS.md`, nei documenti di `docs/architettura/` e nel codice e nei test); riga dell'indice ADR.
+- Test: suite intera e typecheck coi turni, in particolare `tests/capsula-abitabile.test.ts` e i test del fantasma di T690.
+- Browser: no.
+- Quando è fatto: commit di merge su `task/T685`; suite e typecheck verdi.
+- Dipende da: T685
