@@ -6156,7 +6156,7 @@ export class Kernel {
   private blockLevels = new Map<string, { relief: Relief; sea: number; level: number }>();
 
   /**
-   * Whether a thing of a plan has no house (T685, ADR-0368): it goes inside (or under), it stops a body, it is nobody, and the place has no lot,
+   * Whether a thing of a plan has no house (T685, ADR-0369): it goes inside (or under), it stops a body, it is nobody, and the place has no lot,
    * no building it could be inside of. It stays in the plan and is not put down: a bed on the street is not one of a house.
    */
   private homeless(lots: readonly unknown[], where: Where | undefined, m: ModuleEntry): boolean {

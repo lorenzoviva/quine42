@@ -43,7 +43,7 @@ export const BODY_R = 0.22;
 export const COMMON_HOUSE = 'casa-comune-';
 
 /**
- * Whether an entry of a class and a size is a building one furnishes (T685, ADR-0368): a structure that grows by rules (T410), or a small
+ * Whether an entry of a class and a size is a building one furnishes (T685, ADR-0369): a structure that grows by rules (T410), or a small
  * building one enters (the class `building`: the house of a small lot), wherever the kernel finds a room in it (`furnishForm`); never the
  * generic of the class (`model` its id), which stands in for a pump or a kiosk still to sculpt.
  */
@@ -721,7 +721,7 @@ export interface Walked {
 }
 
 /**
- * The covered floor a body enters in a small building (T685, ADR-0368), in tiles²: the centres of the walk from the door (the action `open`
+ * The covered floor a body enters in a small building (T685, ADR-0369), in tiles²: the centres of the walk from the door (the action `open`
  * taken, as `walkIn` does) on the ground storey, with something over the head, on the model's own floor, solid from the ground (`floors`): the
  * floor the world cuts the building above (`Kernel.structureAt`) and puts what goes inside on (`interiorPoints`). A deck a voxel over the ground
  * is walked but is no floor of the model: nothing there is inside.

@@ -278,7 +278,7 @@
   richiesta elenca `part-battlements` e `part-slits` (`FORT_PARTS`, `partResources(files, 'architect', fortified)`) e dice che le appartengono, a ogni altra
   dice che non ne ha e che le sue cime piatte finiscono in un cornicione, un parapetto pieno, una ringhiera, un lucernario o una cupola
   (`UNFORTIFIED_LINE`). Trovato da T153: con l'elenco intero e il forte come forma, cattedrali, bistrot, laboratori e stazioni avevano i merli.
-- **La casa comune di un lotto piccolo si entra** (ADR-0368, T685, kernel 0.13.50): la casa di un lotto sotto 5 caselle (classe `building`) è
+- **La casa comune di un lotto piccolo si entra** (ADR-0369, T685, kernel 0.13.50): la casa di un lotto sotto 5 caselle (classe `building`) è
   un'abitazione in cui si entra. **Lo Scultore** la vuole così (`enteredErrors` in `agents/sculptor.ts`, dopo `smallDwellingErrors`, per ogni
   abitazione della classe `building`): dalla porta (anche tolta dall'azione `open`, come `walkIn`) almeno `SMALL_STOREY` (2) caselle² di
   pavimento coperto del modello, pieno dal fondo della scatola (`enteredFloor` in `forms.ts`: il pavimento su cui il renderer taglia e

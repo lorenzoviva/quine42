@@ -156,7 +156,7 @@ Not S nor #90-#97: they belong to the parts.
  * The house of a small lot the Sculptor answers with offline (T572): a dwelling of the class `building` takes its box (`SMALL_DWELLING`), so the
  * library's cottage (a cottage in a garden, 32 × 16 voxels at the first seed) does not pass its checks. A body of 45 × 39 voxels on a stone
  * course, walls taller than a body, a row of windows, the door at the front with its leaf, a pitched roof past the walls; the seeds give the
- * walls a lighter or darker plaster. One enters it (T685, ADR-0368): the door goes through the wall, wider than a body, over a floor of the
+ * walls a lighter or darker plaster. One enters it (T685, ADR-0369): the door goes through the wall, wider than a body, over a floor of the
  * model (the stone course, from the ground), and under the roof more than 2 tiles² of floor where a body stands.
  */
 export const MOCK_SMALL_HOUSE_PROGRAM = `<!-- A house of a small lot: the body takes the box (45 × 39 voxels), the door at the front (large y) through the wall, a pitched roof. -->

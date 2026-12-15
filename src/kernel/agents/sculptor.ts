@@ -966,7 +966,7 @@ function checkOnce(xml: string, cls: AssetClass, taglia: string | undefined, see
     const notes = [...a.errors];
     // A house of a small lot takes its lot (T572): its footprint in the box of its class, at the density the world shows it (the structures' dwellings have their floor, below).
     if (opts.dwelling && cls.id === 'building' && !notes.length) notes.push(...smallDwellingErrors(a.bbox, box[0], box[1]));
-    // And one enters it (T685, ADR-0368): through its door, on a covered floor of its own where a bed and something else stand.
+    // And one enters it (T685, ADR-0369): through its door, on a covered floor of its own where a bed and something else stand.
     if (opts.dwelling && cls.id === 'building' && !notes.length) notes.push(...enteredErrors(result, model.program.palette, densityFor(cls, taglia), model.actions, seed));
     // What is worn (T290): its sections tried on the kernel's two bodies, as the validator and the world will.
     if (wornSections(xml).length) notes.push(...wornErrors(xml, { background: symbolName(model.background), palette: model.program.palette }));
@@ -1214,7 +1214,7 @@ const storeysLine = (s: { want?: number; max: number }): string =>
   `Storeys: ${s.want ?? 2} covered storeys reached on foot; the buildings of this world are low, never more than ${s.max} storeys (the check counts them and refuses more).`;
 
 /**
- * Why a house of a small lot is not one a body enters (T685, ADR-0368), or nothing: less than `SMALL_STOREY` tiles² of covered floor of its own
+ * Why a house of a small lot is not one a body enters (T685, ADR-0369), or nothing: less than `SMALL_STOREY` tiles² of covered floor of its own
  * (`enteredFloor`) reached on foot from the front of its box, through the door the action `open` takes away. The barrel capsules of astra had
  * the hatch shut and the deck a voxel over the ground: no camera cut, nothing inside, the bunks of their places on the street.
  */

@@ -1,4 +1,4 @@
-# Le capsule di astra (T685, ADR-0368)
+# Le capsule di astra (T685, ADR-0369)
 
 La casa comune dei lotti piccoli di `astra` (`casa-comune-building-30aa5bf7`, «moduli abitativi di lamiera rivettata a botte», classe
 `building`), come lo Scultore l'ha scritta nella run 4 e come l'ha sistemata `lab/scripts/capsule-astra.ts`:
