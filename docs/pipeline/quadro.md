@@ -3,11 +3,11 @@
 > La fotografia che l'orchestratore riscrive e che chi lo sostituisce legge per prima (`orchestra.md`, punto 7): sotto le 75 righe e i 10 000 caratteri, niente diario.
 > Gli eventi sono in [`orchestrazione.md`](orchestrazione.md).
 
-Aggiornato il 15/12/2026, epoca 1078 (claude). Crediti: vedi `stato`.
+Aggiornato il 15/12/2026, epoca 1080 (neon). Crediti: vedi `stato`.
 
 ## Stato attuale
 
-- **Orchestratore su `claude`** (epoca 1074): Claude/Fable 5h libera (100 %), reset **17:00 CET**; settimana 72 %, reset 17/12 17:00 CET; `Gemini Models` 5h libera (reset 18:14 CET), settimana 93 %.
+- **Orchestratore su `neon`** (epoca 1080, subentrato a `claude` senza crediti 5h): Claude/Fable 5h a 0 %, reset **17:59 CET** (settimana 65 %, reset 17/12 16:59 CET); `Gemini Models` 5h a 100 % (reset **19:30 CET**), settimana 93 % (reset 22/12).
 - **Generatore (`claude`, abbonamento `api: false`):** acceso, tutti finiti (`neapolis`, `orichalcum`, `sidera`, `aurora`, `astra`, `thalassa`).
 - **Catena di T659 (ADR-0342, il mondo dalla libreria): chiusa.** L1-L9 e L11 integrati (`T660`-`T669`, ADR-0344-0352, 0354); L10 non si fa; difetti corretti da `T674` (0.13.39, ADR-0355). Restano: `T713` (pianeti nelle terre comuni di astra), regioni già viste in acqua sul bordo; promesse di persone e osteria di orichalcum alla prossima corsa del direttore.
 - **Step 44 (MJ, complessi e sottosuolo):** A1, M, U (`T635`), `T640`, `T644`, `T645`/`T647`, `T646`, `T650`-`T657` integrati. Restano `T714` (prova browser sottosuolo). **`T712` integrato** via `T716` (`e8164ced`, ADR-0372, kernel **0.13.54**: generico per ambientazione).
@@ -16,12 +16,12 @@ Aggiornato il 15/12/2026, epoca 1078 (claude). Crediti: vedi `stato`.
 
 ## Pronti e priorità
 
-- **Finiti da integrare / in corso:** **`T709`** (`neon`, commit `4b1e6b3c`, ADR-0370, 431/431 test verdi) **trattenuto prima dell'integrazione**: `generatore` è acceso e alle 08:00 CET lancerebbe subito la voce (a) `thalassa` (11 Grandi), che `D/T700` §7 propone dopo TM1; attesa decisione autore. **`T701` integrato** (`1b5d3d19`, ADR-0370, I1: foglio idrografico puro `hydro.ts`; niente nel gioco né nel browser). `T709` all'integrazione prenderà ADR-0373 (0372 va a `T712`).
+- **Finiti da integrare / in corso:** **`T702`** (`fable`, I2, sforzo max) **sospeso** per limite 5h (133 chiamate, era sull'aggiornamento di `AGENTS.md`), riprende automaticamente dopo le **18:01 CET**. **`T709`** (`neon`, commit `4b1e6b3c`, ADR-0370, 431/431 test verdi) **trattenuto prima dell'integrazione**: `generatore` è acceso e alle 08:00 CET lancerebbe subito la voce (a) `thalassa` (11 Grandi), che `D/T700` §7 propone dopo TM1; attesa decisione autore. **`T701` integrato** (`1b5d3d19`, ADR-0370, I1: foglio idrografico puro `hydro.ts`). `T709` all'integrazione prenderà ADR-0373 (0372 va a `T712`).
 - **`T676b` integrato** (`5454598e`, ADR-0371, 0.13.53: copia gratuita di un'altra taglia anche mentre lo Scultore scolpisce e offline; le cose fuori dai lotti evitano l'impronta visibile delle strutture; browser verde su orichalcum; non coperti: case delle imprese su terra libera, caselle del luogo vicino).
 - **`T676c` integrato** (`5d4cb5d8`, kernel 0.13.52: `complexModuleOf` senza ripiego sul nome «aurora», quartieri dei complessi offerti al Cartografo solo a complessi accesi). **`T715`, `T699`, `T685` integrati** (`a0af606a`, 0.13.51, ADR-0369: casa comune lotti piccoli entrabile e arredata, capsule di astra da 3,6 caselle con 4 mobili; manca strato `block-quarter` stazione, case comuni vecchie da rigenerare). `T688` integrato (0.13.49, ADR-0367; rifare thalassa ~7-10,5 $, non fatto). **Modalità automatica** dal 14/12 17:14 CET.
-- **Studi integrati e catene:** **`T698`** (`docs/design/idrografia.md`, D/T698 chiusa) → **`T702`-`T708`** (I2-I8, p3-p5; I1 fatto, `T702` pronto su `fable`, I7 aspetta C8). **`T696`** (`docs/design/catena-delle-scale.md`, C1-C21 ~135 %): 5 domande in `domande/T696.md` (risposte attese). **`T700`** (`docs/design/taglia-minima-abitabile.md`, TM1-TM6 ~20 %, assorbe `T676a`/`e`, riduce `T676b`): 7 domande in `domande/T700.md` (consigli tutti A).
+- **Studi integrati e catene:** **`T698`** (`docs/design/idrografia.md`, D/T698 chiusa) → **`T702`-`T708`** (I2-I8, p3-p5; I1 fatto, `T702` sospeso su `fable` fino alle 18:01 CET, **`T706` spostato su `neon` sforzo `extra`**, I7 aspetta C8). **`T696`** (`docs/design/catena-delle-scale.md`, C1-C21 ~135 %): 5 domande in `domande/T696.md` (risposte attese). **`T700`** (`docs/design/taglia-minima-abitabile.md`, TM1-TM6 ~20 %, assorbe `T676a`/`e`, riduce `T676b`): 7 domande in `domande/T700.md` (consigli tutti A).
 - **`T695` integrato** (`2a5b5498`, 0.13.53: piazzola degli spazioporti piana, la capsula sale col suolo; browser verde su astra, Ocra Bassa → Brina 17,8 s a bordo).
-- **Pronti su `claude`:** `T676a/d` (p25/28, a/T712 toccati da D/T700; D/T676d chiusa: B + voci di C), `T710` (p30), `T711` (p31), `T713` (p33), `T714` (p34); al più un Claude alla volta.
+- **Pronti:** su `neon`: **`T706`** (I6, p4, senza browser, sforzo `extra`); su `claude`: `T676a/d` (p25/28, `a` toccato da D/T700; D/T676d chiusa: B + voci di C), `T710` (p30), `T711` (p31), `T713` (p33), `T714` (p34); al più un Claude alla volta.
 - **Decisioni dell'autore del 15/12 (epoca 1063):** resta un Claude alla volta (`limiti.conto.claude: 1`); riparazioni col generatore (`T709`); `T695` approvato, `T676` diviso in a-e; scartata Valmora (2D); risposte a `T696` domani sera.
 - **Integrati di recente:** `T683` (`13d5cf6c`, ADR-0368, cantine 55-84 % arredate), `T690` (`53cffd9a`, 0.13.48, ADR-0366, fantasma ciano per modelli mancanti), `T689` (`03a2bb29`, 0.13.47, ADR-0365, quote piani `premises.storeyShares`), `T678` (`16a3be30`, 0.13.46, ADR-0364, mezzi per tema), `T697` (`28230401`, 0.13.45, ADR-0363, vicoli complessi liberi 0/43 chiusi), `T682` (`ca7f40cc`, 0.13.44, ADR-0362, complessi arredati tutti); `T684`, `T679`, `T686`, `T681` e prima nel diario.
 - **Riparazioni approvate (via `T709`):** thalassa (stile + 11 Grandi, da coordinare con TM1), mezzi sui sei universi (`--generi rides --giro mezzi`), `orichalcum --modelli 30 --tetto 5`, `astra --rigenera oggetti --modello claude-sonnet-5-5`, `edifici-piccoli.ts --ripara` su `neapolis`.
@@ -42,5 +42,5 @@ Aggiornato il 15/12/2026, epoca 1078 (claude). Crediti: vedi `stato`.
 
 ## Ultime 2 epoche
 
-- **1077 (claude):** `T712` finito; `integra` in conflitto → `T716`; `T709` ancora trattenuto.
 - **1078 (claude):** `T716` fatto (suite 5384 verde); `T716` e `T712` integrati (`e8164ced`, 0.13.54); `T709` ancora trattenuto.
+- **1080 (neon):** subentro per esaurimento 5h Claude; `T702` (`fable`) sospeso fino alle 18:01 CET (era su `AGENTS.md`); `T706` (I6, senza browser) spostato su `neon` (`extra`) per avanzare sull'idrografia; `T709` ancora trattenuto.

@@ -8819,7 +8819,7 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Dipende da: T702, T703
 
 ### T706 · Idrografia I6: la Genesi e i nomi — `da fare`
-- Pipeline: claude · sforzo high · stima 4% · approvato · priorità 4
+- Pipeline: neon · sforzo extra · stima 4% · approvato · priorità 4
 - Step: —
 - Contesto: `docs/design/idrografia.md` § 4.6 e § 8 (I6).
 - Cosa fare: le premesse dell'idrografia dalla Genesi per ambientazione (accanto alla natura, fisse); i nomi di fiumi e laghi dalla riserva dei nomi (due generi in più) e l'arricchimento del Cartografo; fiumi e laghi nell'atlante e nel grafo del mondo; le parole del Narratore («il fiume», «la sorgente»). Nessuna prova pagata.
