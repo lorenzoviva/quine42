@@ -19,11 +19,13 @@ import { CURRENT, currentHere, tileWater, waterSays, waterSpecOf, type CurrentHe
 import { readWindView, relativeWind, sailPush, viewBytes, viewCorner, WIND_VIEW, windHere, windInView, windSpecOf, windViewOf, type WindHere, type WindView } from './wind';
 import { DRIFT, driftOf, driftWay, sheddingOf, thingsOnPlace, type Shedding } from './windborne';
 import { climatesOf, clockDay, crossingOf, DEFAULT_NATURE, gaitOf, gravityOf, isVoid, leapOf, offClimate, PLANET_ACCEPTS, repairNature, sameNature, stillLight, terrainPhysics, VOID_CODE, voidTerrain, type WorldNature } from './nature';
-import { DOCK_NEAR, dockOf, islandAtTile, islandOf, islandDraft, islandOfPlace, islandPlaces, islandRelief, islandsNear, ISLANDS_REACH, MAX_ISLANDS_SEEN, OPEN_SEA, OPEN_VOID, voidDraft, voidGates, type Dock, type Island, type Lattice } from './islands';
+import { DOCK_NEAR, dockOf, islandAtTile, islandOf, islandDraft, islandOfPlace, islandPlaces, islandRelief, groundAt as latticeGround, islandsNear, islandsOfPlace, ISLANDS_REACH, MAX_ISLANDS_SEEN, OPEN_SEA, OPEN_VOID, voidDraft, voidGates, type Dock, type Island, type Lattice } from './islands';
 import { DROWNED, SWIM_FEET, swimTick, TOO_LOADED, TOO_LOADED_EVERY, tooLoadedToSwim, WATERLINE } from './swim';
 import { DIVE_ACTION, DIVE_MIN_ENERGY, DIVE_MIN_OXYGEN, DIVE_WORDS, diveGrain, divesAt, diveStep, roomUnder, saneDive, SURFACE_ACTION, type DiveRefusal } from './dive';
 import { AIR_AGAIN, airOf, ASPHYXIATED, breathOf, breathTick, FULL_OXYGEN, NO_AIR } from './air';
-import { themeOfText } from './themes';
+import { themeHydro, themeOfText } from './themes';
+import { hydroPremisesOf, type HydroPremises } from './hydro';
+import { parseClimateRow, parseReliefRow, ROW_PACK, type HydroSource } from './hydrosample';
 import { GROUND_BAYS, underpassModelId, bandQuarterRule, complexBaseId, COMPLEX_DRAW, COMPLEX_LIMITS, complexDrawn, complexErrors, complexModelId, isComplexModel, complexModuleOf, complexModules, complexSeed, groundTiles, massingFor, moduleFiles, quarterOf, quartersOfBand, settles, type ComplexInfo, type ComplexModule, type MassingSpec, type QuarterSpec } from './complex';
 import { MASSING_GUIDE_PATH, MASSING_TASK, writeMassing } from './agents/architect';
 import { UNDER_GUIDE_PATH, UNDER_TASK, writeUnder } from './agents/undermassing';
@@ -2497,6 +2499,89 @@ export class Kernel {
     this.faults.clear(`module:${id}:generate_relief`);
     if (band === 0 && this.config.nature.geography === 'archipelago') return islandRelief(parsed.levels, parsed.bed, this.config.seed, cx, cy, S);
     return parsed;
+  }
+
+  /**
+   * What the hydrography reads a band of this world through (T701, ADR-0370, `hydrosample.ts`), in the band's own tiles and places: the
+   * relief of the world tile by tile, the sea of its islands in an archipelago, the draft of its places, and the generator's rows
+   * (`sample_relief` where the band has the true relief of its generator, `sample_climate`), read without trusting them. Undefined where
+   * there is no water to route, or no generator to ask: the void (its stations and its asteroids), the bench, a world without a generator,
+   * a mirror (its world is the server's). As the samples of a planet's globe, a row neither counts nor draws (the draws of the world stay
+   * the same), and one that is no row raises a fault; what is read the slow way is read as every place is (`genRelief`, `genDraft`).
+   */
+  hydroSource(band = 0): HydroSource | undefined {
+    if (!this.terrain || this.bench || this.mirror || !Number.isInteger(band) || band < 0 || band > this.planets().length) return undefined;
+    const lattice = band ? undefined : this.lattice();
+    if (lattice === 'void') return undefined;
+    const S = this.config.chunkSize;
+    const id = this.terrain.manifest.id;
+    const first = band ? planetPlace(band, S) : 0;
+    const seed = this.bandSeed(band);
+    const relief = this.relief;
+    const row = <T>(fn: string, salt: number, x0: number, y0: number, step: number, count: number, read: (raw: unknown, count: number) => T | undefined): T | undefined => {
+      const was = this.draftBand, outer = this.luaModule;
+      this.draftBand = band;
+      this.luaModule = id;
+      this.sandbox.seed(hash32(seed, x0, y0, salt));
+      let value: unknown;
+      try {
+        value = this.sandbox.run(id, fn, x0, y0, step * ROW_PACK + count, seed);
+      } catch {
+        value = undefined;
+      } finally {
+        this.luaModule = outer;
+        this.draftBand = was;
+      }
+      const got = read(value, count);
+      if (got) this.faults.clear(`module:${id}:${fn}`);
+      else this.faults.raise(`module:${id}:${fn}`, `${fn} deve restituire una riga di ${count} celle`);
+      return got;
+    };
+    const islands = lattice === 'archipelago';
+    const cliffs = relief.hasCliffs(first * S);
+    const shift = relief.shift(first * S);
+    // What is read place by place is kept for the places a row of cells crosses: the islands that may touch a place, its relief as its
+    // generator gives it (the kernel's islands laid on it; neither mended nor aligned at the gates: a sample, not ground to walk).
+    const kept = <T>(make: (cx: number, cy: number) => T) => {
+      const known = new Map<string, T>();
+      return (cx: number, cy: number): T => {
+        const key = `${cx},${cy}`;
+        let v = known.get(key);
+        if (v === undefined) {
+          if (known.size >= 512) known.clear();
+          known.set(key, (v = make(cx, cy)));
+        }
+        return v;
+      };
+    };
+    const isles = kept((cx, cy) => islandsOfPlace(this.config.seed, cx, cy, S));
+    const raw = kept((cx, cy) => this.genRelief(cx, cy, band)?.levels ?? null);
+    return {
+      seaLevel: this.seaLevel,
+      level: (x, y) => {
+        const cx = Math.floor(x / S), cy = Math.floor(y / S);
+        const levels = cliffs ? raw(cx, cy) : null;
+        return levels ? levels[(y - cy * S) * S + (x - cx * S)] + shift : relief.level(first * S + x, y);
+      },
+      ...(islands ? { seaAt: (x: number, y: number) => ['sea', 'shallows'].includes(latticeGround(isles(Math.floor(x / S), Math.floor(y / S)), x + 0.5, y + 0.5).ground) } : {}),
+      // The islands are the kernel's over the generator's relief (`islandRelief`): there the relief is read tile by tile.
+      ...(cliffs && !islands && this.sandbox.has(id, 'sample_relief')
+        ? {
+            reliefRow: (x0: number, y0: number, step: number, count: number) => {
+              const got = row('sample_relief', 4053, x0, y0, step, count, parseReliefRow);
+              return got && shift ? got.map((v) => v + shift) : got;
+            },
+          }
+        : {}),
+      ...(this.sandbox.has(id, 'sample_climate') ? { climateRow: (x0: number, y0: number, step: number, count: number) => row('sample_climate', 4057, x0, y0, step, count, parseClimateRow) } : {}),
+      draft: (cx, cy) => this.genDraft(first + cx, cy),
+    };
+  }
+
+  /** The premises of the waters of a band (T701): its nature's, under what the setting of its Genesis says (`WorldTheme.hydro`), within the ceilings. */
+  hydroPremises(band = 0): HydroPremises {
+    const theme = this.files['prompts/theme.md'];
+    return hydroPremisesOf(natureOfBand(this.config.nature, band), band ? undefined : themeHydro(theme));
   }
 
   /** Whether a plan's draft is not the one a new place has here (T510, T541): it lacks a mark whose draft its world changes. */

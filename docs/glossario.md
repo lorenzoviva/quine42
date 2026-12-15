@@ -961,9 +961,9 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Fermo**: `"underwater"` in `Where` (`maps/*.json → objects[].where`, `fresh[].where`), `ChunkView.bed` sul filo.
 
 ### Cascata
-- **Inglese**: `fallBetween`, `WaterWorld.joined`, `cascadeSides`, `SHUT`
-- **Definizione**: dove due caselle d'acqua vicine del rilievo vero stanno a più di un gradino: fra due masse d'acqua ferma, dove il rilievo ha un dirupo, anche dentro un luogo (T687, ADR-0358), o sul bordo fra due luoghi più di un gradino distanti nel campo del mondo (col rilievo vero ogni luogo si livella da solo, per la rete e per i piedi). Due caselle d'acqua si nuotano anche lì; l'acqua che scorre non la passa (T504, ADR-0258), né quella di `water.ts` né l'acqua del mondo come automa, che vi chiude i suoi tubi (T483, ADR-0328).
-- **Dove vive**: `src/kernel/kernel.ts`, `src/kernel/water.ts`, `src/kernel/relief.ts`, `src/kernel/automata.ts`
+- **Inglese**: `fallBetween`, `WaterWorld.joined`, `cascadeSides`, `SHUT`, `WaterFall`, `fallsOf`
+- **Definizione**: dove due caselle d'acqua vicine del rilievo vero stanno a più di un gradino: fra due masse d'acqua ferma, dove il rilievo ha un dirupo, anche dentro un luogo (T687, ADR-0358), o sul bordo fra due luoghi più di un gradino distanti nel campo del mondo (col rilievo vero ogni luogo si livella da solo, per la rete e per i piedi). Due caselle d'acqua si nuotano anche lì; l'acqua che scorre non la passa (T504, ADR-0258), né quella di `water.ts` né l'acqua del mondo come automa, che vi chiude i suoi tubi (T483, ADR-0328). Nel foglio idrografico, dove il pelo di un fiume cade più di un gradino fra due sue celle, in ciò in cui finisce o uscendo da un lago (`fallsOf`; `high` oltre il salto, che a nuoto non si risalirà: D3 A di T698, T701, ADR-0370).
+- **Dove vive**: `src/kernel/kernel.ts`, `src/kernel/water.ts`, `src/kernel/relief.ts`, `src/kernel/automata.ts`, `src/kernel/hydro.ts`
 - **Da non usare**: «dirupo» (è della terra, `STEP`), «salto» (è `jump`)
 
 ### Acqua ferma
@@ -971,6 +971,74 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Definizione**: l'acqua del rilievo vero (dove il letto sta sotto la superficie: secche, stagni, fiumi; il mare aperto a parte) divisa in masse, unite dove le superfici di due caselle vicine stanno entro un gradino; ogni massa ha un pelo solo, la superficie più bassa delle sue caselle (quella del mare se lo tocca entro un gradino), lo stesso in ogni luogo che attraversa, qualunque luogo sia caricato. Il campo del mondo, la rete di un luogo da solo e il client sottile lo appuntano; fra due masse a più di un gradino c'è una cascata. Una massa oltre `STILL_REACH` caselle tiene le superfici delle sue caselle (T687, ADR-0358).
 - **Dove vive**: `src/kernel/relief.ts`, `src/kernel/kernel.ts`
 - **Da non usare**: «specchio d'acqua» (è quello dei collinari, livellato sul mondo caricato da `worldLevels`), «lago» (è un ambiente, non l'acqua del rilievo)
+
+### Idrografia
+- **Inglese**: `hydro`, `routeSheet`, `sheetFrom`, `makeSheet`
+- **Definizione**: lo strato 2a della catena delle scale, fra la carta del mondo e il terreno dei luoghi: dove va l'acqua del mondo, decisa a bacini su un foglio prima dei luoghi (i fiumi dalla sorgente alla foce, i laghi nelle conche, i fronti d'acqua di ogni luogo), dal seme, dal campione del mondo e dalle premesse dell'ambientazione, mai da ciò che è caricato. Oggi è pura: niente nel gioco la usa ancora (T701, ADR-0370; lo studio è `docs/design/idrografia.md`).
+- **Dove vive**: `src/kernel/hydro.ts`, `src/kernel/hydrosample.ts`
+- **Da non usare**: «idrologia», «rete dei fiumi» (una rete è una sede su un confine, della catena delle scale), «acqua che scorre» (è l'automa, `water.ts`)
+
+### Foglio idrografico
+- **Inglese**: `HydroSheet`, `SheetFrame`, `sheetFrame`, `sheetOfPlace`, `sheetPath`, `SHEET_PLACES`, `HYDRO_CELL`, `HYDRO_VERSION`, `encodeSheet`, `parseSheet`, `sheetErrors`, `startCells`
+- **Definizione**: 48 × 48 luoghi di una fascia del mondo (il primo centrato sulla sua origine) in celle di un terzo di luogo, inondati dal mare: di ogni cella dove va la sua acqua e a che livello. Ciò che se ne scrive sono i fiumi (catene di celle col pelo, la portata, il letto scavato), i laghi, ciò che entra dai fogli accanto. Un foglio dopo il primo prende come fissi i fronti di quelli già scritti; il visto, i lati verso un foglio scritto e la partenza della fascia sono muri, e nessun lago vi si ferma contro. Si legge senza fidarsi: un foglio che rompe una sua garanzia non è un foglio (T701, ADR-0370).
+- **Dove vive**: `src/kernel/hydro.ts`
+- **Da non usare**: «mappa dei fiumi», «griglia dei bacini», «foglio» da solo dove c'è un altro foglio della catena delle scale
+- **Fermo**: `world/hydro/<fascia>_<i>_<j>.json` e i suoi campi (`version`, `band`, `i`, `j`, `place`, `cell`, `seed`, `sea`, `premises`, `inflows`, `lakes`, `rivers`).
+
+### Campione del foglio
+- **Inglese**: `HydroSamples`, `HydroSource`, `SheetSampling`, `sampleSheet`, `hydroSource`, `sample_relief`, `sample_climate`, `parseReliefRow`, `parseClimateRow`
+- **Definizione**: ciò che il kernel legge del mondo sulle celle di un foglio senza fare un luogo: il livello della terra (il più basso della cella, mai sotto il mare), se è mare aperto, quanto è umido il clima. Dal rilievo del kernel, dalle sue isole, e dalle due funzioni del generatore (`sample_relief`, `sample_climate`: una riga di celle a chiamata); un generatore che non le ha, o che risponde ciò che non è una riga, si legge casella per casella e dalla bozza di ogni luogo (T701, ADR-0370).
+- **Dove vive**: `src/kernel/hydrosample.ts`, `src/kernel/kernel.ts`, `universe/modules/world.terrain/logic.lua`
+- **Da non usare**: «campionamento del rilievo» (campiona anche il mare e il clima), «campione» da solo (è quello di un suono)
+- **Fermo**: `sample_relief` e `sample_climate` nel generatore Lua (i loro argomenti e le loro righe).
+
+### Premesse dell'idrografia
+- **Inglese**: `HydroPremises`, `HYDRO_LIMITS`, `HYDRO_TEMPERATE`, `HYDRO_DRY`, `HYDRO_ISLANDS`, `repairHydroPremises`, `hydroPremisesOf`, `hydroPremises`, `themeHydro`
+- **Definizione**: ciò che un'ambientazione fissa delle sue acque, dati del mondo e mai un programma: quanta pioggia e quanta evaporazione, la portata di un ruscello, da che profondità e larghezza una conca è un lago e fin dove può esserlo, quanti laghi di pianura, i delta, la larghezza di un fiume, i letti asciutti, i fiumi gelati, la cella del foglio. Ognuna sta nel tetto del kernel. Oggi si ricavano dalla natura del mondo e dal tema della Genesi (la frontiera è secca, le isole hanno bacini piccoli); la Genesi le scriverà accanto alla natura (T701, ADR-0370).
+- **Dove vive**: `src/kernel/hydro.ts`, `src/kernel/themes.ts`, `src/kernel/kernel.ts`
+- **Da non usare**: «parametri dei fiumi», «regolazioni dell'acqua» (le regolazioni sono quelle dell'IA)
+
+### Portata
+- **Inglese**: `riverWidth`, `DRY_SHARE`
+- **Definizione**: quanta acqua porta una cella del foglio: la pioggia del suo clima, meno ciò che la terra secca si riprende, sommata lungo la via dell'acqua, in celle di riferimento di pioggia piena (36 caselle). Dalla portata di un ruscello nasce un fiume, che resta fiume finché ne porta la metà; la larghezza di un fiume cresce col suo logaritmo. Il campo è `q` (dei fiumi, cella per cella, e dei laghi, ciò che ne esce) (T701, ADR-0370).
+- **Dove vive**: `src/kernel/hydro.ts`
+- **Da non usare**: «flusso» (è `flow`, l'automa), «corrente» (è ciò che porta chi nuota)
+
+### Sorgente di un fiume
+- **Inglese**: `spring`
+- **Definizione**: dove un fiume del foglio comincia da niente: la prima cella in cui la portata arriva a quella di un ruscello. Un fiume comincia anche dove un lago versa (`lake`) o dove entra nel foglio (`inflow`): mai da uno spezzone (T701, ADR-0370).
+- **Dove vive**: `src/kernel/hydro.ts`
+- **Da non usare**: «fonte» (è il mobile), `source` (è la sorgente dell'automa dell'acqua, e qui il campo che dice da quale lago o ingresso nasce un fiume)
+
+### Lago di pianura
+- **Inglese**: `dug`, `PLAIN_REACH`, `PLAIN_RISE`, `PLAIN_APART`
+- **Definizione**: un lago di un mondo collinare, dove il rilievo non ha conche: dove un fiume attraversa una piana il seme scava ogni tanto una conca (quanto spesso lo dicono le premesse, `plainLakes`), l'inondazione la riempie fino all'orlo e il fiume entra da un lato ed esce dall'altro. Il suo letto non è del rilievo: lo scava chi posa il luogo (T701, ADR-0370; D2 A di T698).
+- **Dove vive**: `src/kernel/hydro.ts`
+- **Da non usare**: «stagno» (è l'acqua bassa del rumore della bozza), «lago» da solo per l'ambiente «lago»
+
+### Lago salato
+- **Inglese**: `terminal`, `SALT_ROUNDS`
+- **Definizione**: un lago che la terra secca beve prima che arrivi al suo orlo: non versa, nessun fiume ne esce, e sta alto solo quanto ciò che arriva lo tiene, dalla sua cella più bassa in su; è la fine del suo bacino, come il mare. Dove non arriva niente la conca resta asciutta (T701, ADR-0370).
+- **Dove vive**: `src/kernel/hydro.ts`
+- **Da non usare**: «lago chiuso», «lago endoreico», «salina»
+
+### Letto asciutto
+- **Inglese**: `dryBeds`, `DRY_BED_MAX`
+- **Definizione**: la via che l'acqua di un fiume prenderebbe oltre il punto in cui si secca, dove le premesse dell'ambientazione la tengono (la frontiera): celle senz'acqua, fino alla prossima acqua o a un tetto di celle (T701, ADR-0370).
+- **Dove vive**: `src/kernel/hydro.ts`
+- **Da non usare**: «arroyo» fuori dai testi del mondo, «fiume secco»
+
+### Gola
+- **Inglese**: `cut`
+- **Definizione**: dove il pelo di un fiume sta più di un gradino sotto il suolo della sua cella: il letto scavato perché il livello non salga a valle (l'orlo di un lago oltre la sua profondità o la sua larghezza, un fiume che entra da un foglio scritto più in basso della terra che trova, una conca contro un muro). Le pareti restano muri (T701, ADR-0370).
+- **Dove vive**: `src/kernel/hydro.ts`
+- **Da non usare**: «canyon» fuori dai testi del mondo, «trincea», «scavo» (è `dig`, che il mondo salva)
+
+### Fronte d'acqua
+- **Inglese**: `WaterFront`, `placeWater`, `frontAt`, `mirrorFront`, `WaterReach`, `PlaceWater`, `inflowsFrom`, `exitsOf`
+- **Definizione**: dove un fiume (o un ramo di delta, o un letto asciutto) passa un lato di un luogo: la prima casella lungo il lato, la larghezza, il pelo a monte, se esce. È funzione del legame fra due celle del foglio, mai del luogo che chiede: i due luoghi di un lato lo hanno uguale in ogni ordine di caricamento, anche da due fogli. Sta dentro il lato e, se si dicono i varchi, fuori dal varco. Con i fronti un luogo riceve i tratti dei fiumi dentro di sé, le parti dei laghi, le sorgenti (T701, ADR-0370).
+- **Dove vive**: `src/kernel/hydro.ts`
+- **Da non usare**: «fronte» da solo (è il lato di un lotto su una sede), «varco d'acqua» (il varco è della rete del luogo), «foce» (è dove un fiume entra nel mare)
 
 ### Terrazza
 - **Inglese**: `onTerrace`

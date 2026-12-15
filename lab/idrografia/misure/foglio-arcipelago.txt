@@ -1,0 +1,40 @@
+# arcipelago, seme 1337, foglio 0,0: 288 × 288 celle di 3 caselle; campione 3.4 s, bacini 114 ms
+  mare 90.3 %; 55 fiumi ({"spring":55}), dove finiscono {"sea":54,"river":1}; 177 celle di fiume; larghezza alla fine {"1":19,"2":24,"3":12}
+  laghi 0 (0 salati, 0 di pianura; celle []); ingressi dai fogli accanto 0
+  cascate 19 (oltre il salto 8, la più alta 36 livelli); delta 0; letti asciutti 0; celle di letto scavato 4 (al più 7 livelli)
+  il foglio scritto: 7.6 KB; errori []
+# arcipelago, seme 2024, foglio 0,0: 288 × 288 celle di 3 caselle; campione 3.4 s, bacini 91 ms
+  mare 90.6 %; 44 fiumi ({"spring":44}), dove finiscono {"sea":38,"river":6}; 162 celle di fiume; larghezza alla fine {"1":13,"2":21,"3":10}
+  laghi 0 (0 salati, 0 di pianura; celle []); ingressi dai fogli accanto 0
+  cascate 30 (oltre il salto 9, la più alta 20 livelli); delta 0; letti asciutti 0; celle di letto scavato 7 (al più 7 livelli)
+  il foglio scritto: 6.4 KB; errori []
+# arcipelago, seme 7, foglio 0,0: 288 × 288 celle di 3 caselle; campione 3.2 s, bacini 111 ms
+  mare 90.9 %; 41 fiumi ({"spring":41}), dove finiscono {"sea":41}; 125 celle di fiume; larghezza alla fine {"1":13,"2":18,"3":10}
+  laghi 0 (0 salati, 0 di pianura; celle []); ingressi dai fogli accanto 0
+  cascate 13 (oltre il salto 6, la più alta 18 livelli); delta 0; letti asciutti 0; celle di letto scavato 7 (al più 9 livelli)
+  il foglio scritto: 5.6 KB; errori []
+# arcipelago, seme 42, foglio 0,0: 288 × 288 celle di 3 caselle; campione 3.3 s, bacini 96 ms
+  mare 90.2 %; 40 fiumi ({"spring":40}), dove finiscono {"sea":39,"river":1}; 142 celle di fiume; larghezza alla fine {"1":12,"2":17,"3":11}
+  laghi 0 (0 salati, 0 di pianura; celle []); ingressi dai fogli accanto 0
+  cascate 24 (oltre il salto 11, la più alta 37 livelli); delta 0; letti asciutti 0; celle di letto scavato 9 (al più 35 livelli)
+  il foglio scritto: 5.8 KB; errori []
+# arcipelago, seme 99, foglio 0,0: 288 × 288 celle di 3 caselle; campione 3.1 s, bacini 110 ms
+  mare 90.7 %; 51 fiumi ({"spring":51}), dove finiscono {"sea":49,"river":2}; 166 celle di fiume; larghezza alla fine {"1":15,"2":22,"3":14}
+  laghi 0 (0 salati, 0 di pianura; celle []); ingressi dai fogli accanto 0
+  cascate 29 (oltre il salto 15, la più alta 23 livelli); delta 0; letti asciutti 0; celle di letto scavato 6 (al più 7 livelli)
+  il foglio scritto: 7.1 KB; errori []
+# arcipelago, seme 123456, foglio 0,0: 288 × 288 celle di 3 caselle; campione 2.7 s, bacini 80 ms
+  mare 91.2 %; 44 fiumi ({"spring":44}), dove finiscono {"sea":43,"river":1}; 154 celle di fiume; larghezza alla fine {"1":19,"2":16,"3":9}
+  laghi 0 (0 salati, 0 di pianura; celle []); ingressi dai fogli accanto 0
+  cascate 18 (oltre il salto 4, la più alta 6 livelli); delta 0; letti asciutti 0; celle di letto scavato 6 (al più 7 livelli)
+  il foglio scritto: 6.3 KB; errori []
+# arcipelago, seme 31415, foglio 0,0: 288 × 288 celle di 3 caselle; campione 3.7 s, bacini 78 ms
+  mare 90.0 %; 54 fiumi ({"spring":54}), dove finiscono {"sea":51,"river":3}; 179 celle di fiume; larghezza alla fine {"1":26,"2":15,"3":13}
+  laghi 0 (0 salati, 0 di pianura; celle []); ingressi dai fogli accanto 0
+  cascate 30 (oltre il salto 13, la più alta 48 livelli); delta 0; letti asciutti 0; celle di letto scavato 6 (al più 9 livelli)
+  il foglio scritto: 7.5 KB; errori []
+# arcipelago, seme 271828, foglio 0,0: 288 × 288 celle di 3 caselle; campione 3.9 s, bacini 64 ms
+  mare 89.0 %; 50 fiumi ({"spring":50}), dove finiscono {"sea":48,"river":2}; 146 celle di fiume; larghezza alla fine {"1":22,"2":19,"3":9}
+  laghi 0 (0 salati, 0 di pianura; celle []); ingressi dai fogli accanto 0
+  cascate 23 (oltre il salto 17, la più alta 26 livelli); delta 0; letti asciutti 0; celle di letto scavato 4 (al più 8 livelli)
+  il foglio scritto: 6.7 KB; errori []

@@ -2,6 +2,8 @@
 // A theme is not a seed of its own: what a universe keeps of it is `prompts/theme.md`, like any theme written by hand.
 // A theme is a prompt of the Council, so it is English (T310, ADR-0165); the world it makes speaks the language of its universe.
 
+import { HYDRO_DRY } from './hydro';
+
 export interface WorldTheme {
   id: 'medievale' | 'steampunk' | 'moderno' | 'futuristico' | 'western' | 'pirates' | 'space';
   /** The name the Genesis screen shows (the interface, Italian until T239). */
@@ -17,6 +19,12 @@ export interface WorldTheme {
    * cactus of the frontier); the others, as a theme written by hand, have them all.
    */
   nature?: Partial<import('./nature').WorldNature>;
+  /**
+   * The premises of its waters (T701, ADR-0370; docs/design/idrografia.md § 4.6), over those its nature gives (`hydroPremisesOf`): the
+   * frontier has half the rain and a land that drinks more (few rivers, dry beds where they end, salt lakes in the hollows); the islands
+   * take theirs from the archipelago; every other theme the temperate continent's.
+   */
+  hydro?: Partial<import('./hydro').HydroPremises>;
 }
 
 /** The first is the seed's own `prompts/theme.md`: a test keeps them equal. */
@@ -100,6 +108,7 @@ Here and there, on the ground, lie the runes: slabs carved with a sign that give
 in the riverbed. Prospectors pick them up with the nuggets, the store buys them by weight, the preacher warns against them;
 whoever has spoken one does not boast of it at the bar. What they really do is written in the canon of the runes.`,
     nature: { relief: 'true', climates: ['temperate', 'desert', 'jungle'] },
+    hydro: HYDRO_DRY,
   },
   {
     id: 'pirates',
@@ -188,4 +197,13 @@ export const isSettingName = (v: unknown): v is string => typeof v === 'string' 
 export function themeClimates(theme: string | undefined): import('./nature').Climate[] | undefined {
   const said = theme === undefined ? undefined : themeOfText(theme)?.nature?.climates;
   return said ? [...said] : undefined;
+}
+
+/**
+ * The premises of the waters a universe takes from its theme (T701), as its climates (`themeClimates`): only a theme of the list as it is
+ * says any; a theme written by hand, or none, leaves those of the nature. Derived at every reading, never written.
+ */
+export function themeHydro(theme: string | undefined): Partial<import('./hydro').HydroPremises> | undefined {
+  const said = theme === undefined ? undefined : themeOfText(theme)?.hydro;
+  return said ? { ...said } : undefined;
 }

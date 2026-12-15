@@ -1,0 +1,40 @@
+# vero (western), seme 1337, foglio 0,0: 144 × 144 celle di 6 caselle; campione 2.0 s, bacini 67 ms
+  mare 33.2 %; 24 fiumi ({"lake":18,"spring":6}), dove finiscono {"edge":3,"sea":10,"lake":9,"river":2}; 169 celle di fiume; larghezza alla fine {"1":8,"2":5,"3":5,"4":3,"5":1,"6":2}
+  laghi 20 (0 salati, 0 di pianura; celle [96,83,64,60,57,50,37,37,26,20,20,20]); ingressi dai fogli accanto 0
+  cascate 8 (oltre il salto 7, la più alta 19 livelli); delta 0; letti asciutti 0; celle di letto scavato 12 (al più 7 livelli)
+  il foglio scritto: 10.4 KB; errori []
+# vero (western), seme 2024, foglio 0,0: 144 × 144 celle di 6 caselle; campione 2.3 s, bacini 44 ms
+  mare 37.1 %; 12 fiumi ({"spring":5,"lake":7}), dove finiscono {"edge":3,"sea":4,"lake":3,"river":2}; 68 celle di fiume; larghezza alla fine {"1":4,"2":3,"4":2,"5":2,"6":1}
+  laghi 7 (0 salati, 0 di pianura; celle [183,66,34,21,18,13,6]); ingressi dai fogli accanto 0
+  cascate 2 (oltre il salto 2, la più alta 8 livelli); delta 0; letti asciutti 0; celle di letto scavato 3 (al più 17 livelli)
+  il foglio scritto: 5.0 KB; errori []
+# vero (western), seme 7, foglio 0,0: 144 × 144 celle di 6 caselle; campione 2.3 s, bacini 41 ms
+  mare 32.5 %; 22 fiumi ({"lake":7,"spring":15}), dove finiscono {"edge":5,"sea":10,"river":4,"lake":3}; 191 celle di fiume; larghezza alla fine {"1":9,"2":6,"3":1,"4":2,"5":3,"6":1}
+  laghi 9 (0 salati, 0 di pianura; celle [170,149,76,72,29,28,25,24,24]); ingressi dai fogli accanto 0
+  cascate 3 (oltre il salto 1, la più alta 7 livelli); delta 0; letti asciutti 0; celle di letto scavato 6 (al più 7 livelli)
+  il foglio scritto: 9.2 KB; errori []
+# vero (western), seme 42, foglio 0,0: 144 × 144 celle di 6 caselle; campione 2.4 s, bacini 31 ms
+  mare 29.6 %; 18 fiumi ({"lake":12,"spring":6}), dove finiscono {"edge":3,"sea":7,"river":3,"dry":2,"lake":3}; 144 celle di fiume; larghezza alla fine {"1":10,"2":4,"4":4}
+  laghi 17 (2 salati, 0 di pianura; celle [160,160,147,131,70,70,52,45,36,34,28,23]); ingressi dai fogli accanto 0
+  cascate 4 (oltre il salto 2, la più alta 15 livelli); delta 0; letti asciutti 2; celle di letto scavato 10 (al più 16 livelli)
+  il foglio scritto: 11.3 KB; errori []
+# vero (western), seme 99, foglio 0,0: 144 × 144 celle di 6 caselle; campione 2.4 s, bacini 48 ms
+  mare 29.0 %; 25 fiumi ({"lake":9,"spring":16}), dove finiscono {"edge":2,"sea":15,"river":2,"lake":6}; 232 celle di fiume; larghezza alla fine {"1":5,"2":7,"3":8,"4":3,"5":2}
+  laghi 12 (1 salati, 0 di pianura; celle [187,70,41,36,31,30,25,25,23,23,22,8]); ingressi dai fogli accanto 0
+  cascate 4 (oltre il salto 4, la più alta 8 livelli); delta 0; letti asciutti 0; celle di letto scavato 11 (al più 1 livelli)
+  il foglio scritto: 10.0 KB; errori []
+# vero (western), seme 123456, foglio 0,0: 144 × 144 celle di 6 caselle; campione 2.1 s, bacini 23 ms
+  mare 43.0 %; 6 fiumi ({"lake":2,"spring":4}), dove finiscono {"edge":2,"sea":4}; 41 celle di fiume; larghezza alla fine {"1":4,"2":1,"3":1}
+  laghi 4 (1 salati, 0 di pianura; celle [22,19,16,9]); ingressi dai fogli accanto 0
+  cascate 1 (oltre il salto 0, la più alta 3 livelli); delta 0; letti asciutti 0; celle di letto scavato 0 (al più 0 livelli)
+  il foglio scritto: 2.2 KB; errori []
+# vero (western), seme 31415, foglio 0,0: 144 × 144 celle di 6 caselle; campione 2.8 s, bacini 22 ms
+  mare 21.7 %; 30 fiumi ({"lake":14,"spring":16}), dove finiscono {"edge":5,"dry":2,"sea":9,"river":3,"lake":11}; 258 celle di fiume; larghezza alla fine {"1":9,"2":12,"3":3,"4":1,"5":2,"6":3}
+  laghi 17 (0 salati, 0 di pianura; celle [122,117,66,43,39,38,33,31,30,28,23,23]); ingressi dai fogli accanto 0
+  cascate 12 (oltre il salto 11, la più alta 27 livelli); delta 0; letti asciutti 0; celle di letto scavato 29 (al più 12 livelli)
+  il foglio scritto: 11.9 KB; errori []
+# vero (western), seme 271828, foglio 0,0: 144 × 144 celle di 6 caselle; campione 2.6 s, bacini 32 ms
+  mare 26.9 %; 19 fiumi ({"spring":7,"lake":12}), dove finiscono {"edge":7,"sea":4,"dry":1,"lake":7}; 140 celle di fiume; larghezza alla fine {"1":8,"2":6,"3":2,"4":3}
+  laghi 14 (0 salati, 0 di pianura; celle [84,76,62,61,57,53,52,35,25,24,23,19]); ingressi dai fogli accanto 0
+  cascate 4 (oltre il salto 3, la più alta 8 livelli); delta 0; letti asciutti 1; celle di letto scavato 0 (al più 0 livelli)
+  il foglio scritto: 8.8 KB; errori []
