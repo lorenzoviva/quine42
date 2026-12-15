@@ -8878,7 +8878,7 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Quando è fatto: verifica nel browser; misure prima e poi nell'esito; commit su `task/T711`; Sicurezza: scrivi l'esito.
 - Dipende da: —
 
-### T712 · Il generico `structure` per `setting`: ciò che resta col fantasma — `da fare`
+### T712 · Il generico `structure` per `setting`: ciò che resta col fantasma — `fatto` (`f72a1e72`)
 - Pipeline: claude · sforzo high · stima 2% · approvato · browser · priorità 32
 - Step: 44
 - Contesto: dall'esito di T640 e dal quadro dello step 44: offline un mondo moderno mostrava le case a graticcio medievali del seme (`universe/models/structure.xml`, `building.xml`) al posto delle sue strutture; consigliato un generico scelto dal `setting`, con un ADR. T690 (ADR-0366) ha tolto la via principale: un edificio che aspetta il suo modello è un fantasma ciano. Il generico del seme si vede ancora dove **non aspetta niente**: le case comuni di un mondo che non ne ha una sua (aurora, dove sono le sue case, ADR-0134) e, da verificare, un mondo nuovo della Genesi offline coi modelli locali (moderno, futuristico, del vuoto) senza `commonHouse`, i moduli che non nominano un modello, le carte. La Casetta del seme (1,60 × 0,80 × 1,60 caselle) è sotto la soglia abitabile che lo studio T700 propone. Dettagli: `docs/architettura/lotti.md`, `markovjunior-modelli.md` (`Forms.resolve`), `strutture-modulari.md` (`setting`, `THEME_SETTINGS`).
@@ -8887,6 +8887,7 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Browser: sì — una Genesi offline moderna (o la copia dove il generico si vedeva) e aurora; screenshot.
 - Quando è fatto: la misura nell'esito, e il generico per `setting` col suo ADR se serve, verificato nel browser; commit su `task/T712`; Sicurezza: scrivi l'esito.
 - Dipende da: T700
+- Esito: il generico del seme si vedeva in aurora (13 lotti, giusto) e in ogni Genesi offline; ora ciò che non aspetta niente veste la casa del seme della sua ambientazione (dodici programmi che si entrano, `tools/generici/`, scelti da `Forms.resolve` col tema o col `setting`, ADR-0371, kernel 0.13.54); il medievale e aurora restano come sono; non provato: un lotto composto dal mondo con le case nuove nel browser (la Genesi offline moderna non ne ha messi entro 3 luoghi: case posate dalla console con `forms.resolve`); le case medievali del seme (Casetta, Casa a graticcio) restano sotto la soglia di T700, come chiede la domanda 5 di T700; sicurezza: nessuna superficie nuova.
 
 ### T713 · Gli ambienti dei pianeti nelle terre comuni di astra — `da fare`
 - Pipeline: claude · sforzo high · stima 2% · approvato · browser · priorità 33
