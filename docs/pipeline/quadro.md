@@ -3,20 +3,20 @@
 > La fotografia che l'orchestratore riscrive e che chi lo sostituisce legge per prima (`orchestra.md`, punto 7): sotto le 75 righe e i 10 000 caratteri, niente diario.
 > Gli eventi sono in [`orchestrazione.md`](orchestrazione.md).
 
-Aggiornato il 15/12/2026, epoca 1076 (claude). Crediti: vedi `stato`.
+Aggiornato il 15/12/2026, epoca 1077 (claude). Crediti: vedi `stato`.
 
 ## Stato attuale
 
-- **Orchestratore su `claude`** (epoca 1074): Claude/Fable 5h 24 % residuo, reset **13:00 CET**; settimana 74 %, reset 17/12 17:00 CET; `Gemini Models` 5h 71 %, reset 11:08 CET, settimana 93 %. **`T712`** in corso su `claude`.
+- **Orchestratore su `claude`** (epoca 1074): Claude/Fable 5h 10 %, reset **13:00 CET**; settimana 73 %, reset 17/12 17:00 CET; `Gemini Models` 5h 71 %, reset 11:08 CET, settimana 93 %. **`T716`** (integrare `T712`) in coda su `claude`.
 - **Generatore (`claude`, abbonamento `api: false`):** acceso, tutti finiti (`neapolis`, `orichalcum`, `sidera`, `aurora`, `astra`, `thalassa`).
 - **Catena di T659 (ADR-0342, il mondo dalla libreria): chiusa.** L1-L9 e L11 integrati (`T660`-`T669`, ADR-0344-0352, 0354); L10 non si fa; difetti corretti da `T674` (0.13.39, ADR-0355). Restano: `T713` (pianeti nelle terre comuni di astra), regioni già viste in acqua sul bordo; promesse di persone e osteria di orichalcum alla prossima corsa del direttore.
-- **Step 44 (MJ, complessi e sottosuolo):** A1, M, U (`T635`), `T640`, `T644`, `T645`/`T647`, `T646`, `T650`-`T657` integrati. Restano `T714` (prova browser sottosuolo) e `T712` (generico `structure` per `setting`).
+- **Step 44 (MJ, complessi e sottosuolo):** A1, M, U (`T635`), `T640`, `T644`, `T645`/`T647`, `T646`, `T650`-`T657` integrati. Restano `T714` (prova browser sottosuolo); `T712` finito (generico per ambientazione, ADR-0372, 0.13.54, browser verde), da integrare via `T716` (conflitti in AGENTS.md, lotti.md, glossario).
 - **Terreno 3D e acqua (step 45):** C1-C10, `T604`, `T481`, `T483`, `T485` integrati. **Assistente editor (A1-A6):** chiusa (`T631`, sicurezza verde; base verde salvo 2 rossi locali `forte-handmade`). **Spazio (S6):** `T450` integrato (non provato su Gemini reale).
 - **Fasi, pipeline e piattaforma:** `T648` (ADR-0331), `T692` (ADR-0356, `limiti.conto.claude: 1`) e `T693` (`.pipeline/PIANO.md`) **attivi**; `T576`, `T649`, `T641`, `T642` (graphify fino al 22/12), `T369` (ADR-0336), Anthropic diretta (`T585`, `T587`) integrati. Kernel attuale: **0.13.53** (`T695`).
 
 ## Pronti e priorità
 
-- **Finiti da integrare / in corso:** **`T709`** (`neon`, commit `4b1e6b3c`, ADR-0370, 431/431 test verdi) **trattenuto prima dell'integrazione**: `generatore` è acceso e alle 08:00 CET lancerebbe subito la voce (a) `thalassa` (11 Grandi), che `D/T700` §7 propone dopo TM1; attesa decisione autore. **`T701` integrato** (`1b5d3d19`, ADR-0370, I1: foglio idrografico puro `hydro.ts`; niente nel gioco né nel browser). `T709` all'integrazione prenderà ADR-0372 (0371 preso da `T676b`).
+- **Finiti da integrare / in corso:** **`T709`** (`neon`, commit `4b1e6b3c`, ADR-0370, 431/431 test verdi) **trattenuto prima dell'integrazione**: `generatore` è acceso e alle 08:00 CET lancerebbe subito la voce (a) `thalassa` (11 Grandi), che `D/T700` §7 propone dopo TM1; attesa decisione autore. **`T701` integrato** (`1b5d3d19`, ADR-0370, I1: foglio idrografico puro `hydro.ts`; niente nel gioco né nel browser). `T709` all'integrazione prenderà ADR-0373 (0372 va a `T712`).
 - **`T676b` integrato** (`5454598e`, ADR-0371, 0.13.53: copia gratuita di un'altra taglia anche mentre lo Scultore scolpisce e offline; le cose fuori dai lotti evitano l'impronta visibile delle strutture; browser verde su orichalcum; non coperti: case delle imprese su terra libera, caselle del luogo vicino).
 - **`T676c` integrato** (`5d4cb5d8`, kernel 0.13.52: `complexModuleOf` senza ripiego sul nome «aurora», quartieri dei complessi offerti al Cartografo solo a complessi accesi). **`T715`, `T699`, `T685` integrati** (`a0af606a`, 0.13.51, ADR-0369: casa comune lotti piccoli entrabile e arredata, capsule di astra da 3,6 caselle con 4 mobili; manca strato `block-quarter` stazione, case comuni vecchie da rigenerare). `T688` integrato (0.13.49, ADR-0367; rifare thalassa ~7-10,5 $, non fatto). **Modalità automatica** dal 14/12 17:14 CET.
 - **Studi integrati e catene:** **`T698`** (`docs/design/idrografia.md`, D/T698 chiusa) → **`T702`-`T708`** (I2-I8, p3-p5; I1 fatto, `T702` pronto su `fable`, I7 aspetta C8). **`T696`** (`docs/design/catena-delle-scale.md`, C1-C21 ~135 %): 5 domande in `domande/T696.md` (risposte attese). **`T700`** (`docs/design/taglia-minima-abitabile.md`, TM1-TM6 ~20 %, assorbe `T676a`/`e`, riduce `T676b`): 7 domande in `domande/T700.md` (consigli tutti A).
@@ -42,5 +42,5 @@ Aggiornato il 15/12/2026, epoca 1076 (claude). Crediti: vedi `stato`.
 
 ## Ultime 2 epoche
 
-- **1075 (claude):** `T695` finito e integrato (`2a5b5498`, 0.13.53); parte `T676b`; `T709` ancora trattenuto.
 - **1076 (claude):** `T676b` finito e integrato (`5454598e`, ADR-0371); parte `T712`; `T709` ancora trattenuto.
+- **1077 (claude):** `T712` finito; `integra` in conflitto → `T716`; `T709` ancora trattenuto.
