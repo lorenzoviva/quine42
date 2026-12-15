@@ -186,10 +186,13 @@ describe('the prompt of the structures without a skeleton (T354)', () => {
     expect(r!.xml).toContain('<import file="part-stair"/>');
   }, 120_000);
 
-  it('the bench keeps the fort written as the Sculptor writes it, and the kernel takes it too', () => {
+  it('the bench keeps the fort written as the Sculptor writes it: its 45-voxel keep (2.8 tiles) now falls only on the habitable floor threshold (T717)', () => {
     const fort = fs.readFileSync('lab/banco/taglie/scultore-rocca.xml', 'utf8');
     expect(fort).not.toMatch(/\ssize="/);
-    expect(checkProgram(fort, structure, undefined, seedFiles(fort)).error).toBeUndefined();
+    // Written in T354 with a 9 × 9 plan-cell keep (45 × 45 voxels = 2.81 tiles at 16): passes storeys, parts and rooms, and since T717 (ADR-0374) falls only on `pavimento:`.
+    const c = checkProgram(fort, structure, undefined, seedFiles(fort));
+    expect(c.error).toMatch(/^taglia Grande, seme 1: pavimento: 8,8 caselle² dalla porta \(largo 2,8 caselle\)/);
+    expect(c.error).not.toMatch(/piani:|porta:|stanza:|stanze:/);
   }, 120_000);
 });
 

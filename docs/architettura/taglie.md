@@ -17,8 +17,17 @@
   disegnano, letti dalle regole (`oddBuildings`) e dagli abbozzi di prova; `lab/scripts/edifici-piccoli.ts` misura le strutture sul loro
   lotto («piccola sul lotto», `--ripara` alla densità del lotto) ed elenca gli ambienti che ne hanno.
 - **Taglie di D&D**: sul lotto che regge la Grande una struttura chiesta più piccola sale alla Grande, `claimSizes`, ADR-0289
-- **La taglia minima abitabile** (T700, studio in [`taglia-minima-abitabile.md`](../design/taglia-minima-abitabile.md), domande in
-  `docs/pipeline/domande/T700.md`): una casella è circa un metro; in una scatola di 2,5 caselle (la Media, la classe `building`) 9 caselle² di
-  pavimento non entrano, e nei sei universi della run 4 ogni lotto che indossa una Media o un `building` è sotto quella soglia (67 su 67 entro 3
-  luoghi). La proposta, finché l'autore non decide: la soglia in un punto del kernel e la Media degli edifici rifatta dal metro, il monolocale di
-  4 × 4 × 4 caselle a 16; la misura è `lab/scripts/taglia-minima.ts`.
+- **La scala del mondo** (ADR-0374, T700, T717): **una casella è circa un metro** (1,1–1,2 m se la persona è alta 1,7 m): la persona è alta
+  1,5 caselle (`person` in `src/mj/classes.ts`), la luce di un piano è 1,875 caselle (`PARTS.storey`), una porta 0,69 × 1,875 (`PARTS.door`).
+  Un monolocale realistico (capanno, tenda, igloo) ha **9 caselle²** di pavimento calpestabile (~9 m², almeno 3 × 3 caselle dentro i muri).
+- **La taglia minima abitabile** (ADR-0374, T700, T717, kernel 0.13.56; studio in [`taglia-minima-abitabile.md`](../design/taglia-minima-abitabile.md),
+  risposte dell'autore del 15/12 in [`domande/T700.md`](../pipeline/domande/T700.md)): in una scatola di 2,5 caselle (la Media, la classe
+  `building`) 9 caselle² di pavimento non entrano (nei sei universi della run 4 ogni lotto che indossa una Media o un `building` è sotto la
+  soglia, 67 su 67 entro 3 luoghi, più 21 Grandi nelle librerie, quasi tutte non abitazioni). Nel kernel la soglia è `HABITABLE = { floor: 9,
+  side: 3 }` in `src/mj/classes.ts` (accanto a `PARTS` e `DWELLING`), misurata sulla stessa camminata di `walkIn` da `habitableFloor(walk, vpt,
+  base)` in `src/kernel/forms.ts` (pavimento coperto al piano terra raggiunto a piedi dalla porta, allargato del mezzo corpo, e lato corto del
+  suo riquadro sulle righe e colonne più larghe di una porta) e controllata da `habitableErrors` in `src/mj/check.ts` (un voxel di tolleranza
+  per lato, motivo `pavimento:`). I controlli dello Scultore (`agents/sculptor.ts`) la applicano subito a tutte le strutture dalla Grande in su,
+  abitazioni e non abitazioni (cappelle, capanni, torri, magazzini); `lab/scripts/edifici-piccoli.ts` mostra in tabella anche le colonne
+  «pavimento», «largo», «piani in miniatura» e «porta in miniatura»; la misura dell'intero studio è `lab/scripts/taglia-minima.ts`. I passi
+  successivi portano la Media dal metro (4 × 4 × 4 a 16, contratto 0.14), il validatore/compositore, il seme e i complessi.

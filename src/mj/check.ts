@@ -1,7 +1,7 @@
 // Judging voxel models, like src/kernel/validator.ts does for the game: the model a program builds is
 // measured, and what makes it unusable (empty, floating, in pieces, too low) goes back to the sculptor.
 
-import { DWELLING, partVoxels, SMALL_DWELLING } from './classes';
+import { DWELLING, HABITABLE, partVoxels, SMALL_DWELLING } from './classes';
 import { AIR, type Grid3, type PaletteEntry, type RunResult, type Vec3 } from './engine';
 
 export interface Analysis {
@@ -182,6 +182,39 @@ export function closedRoomErrors(rooms: ReadonlyArray<{ area: number; reached: b
   if (!shut.length) return [];
   return [
     `stanze: ${shut.length === 1 ? `una stanza a terra di ${sq(shut[0].area)} caselle² non si raggiunge` : `${shut.length} stanze a terra (${shut.map((r) => sq(r.area)).join(', ')} caselle²) non si raggiungono`} a piedi dalla porta: apri una porta (part-door) nella parete che la separa dalle altre`,
+  ];
+}
+
+/** The ground storey's habitable floor as the walk from the door finds it (`habitableFloor` in src/kernel/forms.ts). */
+export interface HabitableFloor {
+  /** Covered floor on the ground storey reached on foot from the door, body half-width included (tiles²). */
+  floor: number;
+  /** How wide that floor is inside the walls: the shorter side of its box on rows and columns wider than a doorway (tiles). */
+  side: number;
+}
+
+/**
+ * A building one enters under the least habitable floor (`HABITABLE` in classes.ts, T700, T717, ADR-0374): less than `HABITABLE.floor`
+ * tiles² of covered floor reached on foot from the door on the ground storey, or narrower than `HABITABLE.side` tiles inside the walls
+ * (one voxel of tolerance on each side, as calibrated in `docs/design/taglia-minima-abitabile.md`). Applies to every building one enters,
+ * dwelling or not (chapels, sheds, towers, storehouses).
+ */
+export function habitableErrors(m: HabitableFloor, vpt: number): string[] {
+  if (!(vpt > 0)) return [];
+  const floor = Number.isFinite(m.floor) ? Math.max(0, m.floor) : 0;
+  const side = Number.isFinite(m.side) ? Math.max(0, m.side) : 0;
+  // One voxel of tolerance on each side: a 3 × 3 room is 48 voxels at 16, 47 still passes.
+  const leastSide = Math.max(0, HABITABLE.side - 1 / vpt);
+  const leastFloor = Math.max(0, Math.sqrt(HABITABLE.floor) - 1 / vpt) ** 2;
+  const scant = floor < leastFloor - 1e-9;
+  const narrow = side < leastSide - 1e-9;
+  if (!scant && !narrow) return [];
+  if (scant || floor < HABITABLE.floor)
+    return [
+      `pavimento: ${sq(floor)} caselle² dalla porta (largo ${sq(side)} caselle), un edificio in cui si entra ne vuole almeno ${HABITABLE.floor}, larghe ${HABITABLE.side}: il corpo dell'edificio occupa la scatola, con muri sottili e la porta aperta sull'interno`,
+    ];
+  return [
+    `pavimento: ${sq(floor)} caselle² dalla porta ma largo solo ${sq(side)} caselle, un edificio in cui si entra ne vuole almeno ${HABITABLE.floor}, larghe ${HABITABLE.side}: allarga il corpo dell'edificio dentro i muri, non un corridoio stretto`,
   ];
 }
 

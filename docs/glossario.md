@@ -1216,6 +1216,13 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Da non usare**: «casa» per il concetto del controllo (una casa è una delle abitazioni), «residenza»
 - **Fermo**: nessuno (nulla su disco: la misura e la soglia stanno nel codice).
 
+### Pavimento abitabile
+- **Inglese**: `HABITABLE`, `HabitableFloor`, `habitableFloor`, `habitableErrors`
+- **Definizione**: la soglia minima di ogni edificio in cui si entra (abitazione o no: cappelle, capanni, torri, magazzini): al piano terra, raggiunte a piedi dalla porta, almeno 9 caselle² di pavimento coperto dove un corpo cammina (i centri allargati del mezzo corpo), larghe almeno 3 caselle dentro i muri (il lato corto del riquadro sulle righe e colonne più larghe di una porta, con un voxel di tolleranza per lato; una casella è circa un metro, un monolocale di ~9 m²). Ciò che sta sotto non si entra: è paesaggio costruito. I controlli dello Scultore la applicano alle strutture dalla Grande in su col motivo `pavimento:` (T700, T717, ADR-0374).
+- **Dove vive**: `src/mj/classes.ts`, `src/mj/check.ts`, `src/kernel/forms.ts`, `src/kernel/agents/sculptor.ts`, `lab/scripts/edifici-piccoli.ts`
+- **Da non usare**: «superficie minima», «area minima» (si dice «pavimento abitabile»; «pavimento dove si entra» è `enteredFloor` di ADR-0369)
+- **Fermo**: nessuno (la soglia e la misura stanno nel codice, non su disco).
+
 ### Accento raro
 - **Inglese**: `accents`, `accentAllowed`, `ACCENT_SHARE`, `inStyle`, `critiqueOf`, `OFF_STYLE_SCORE`, `styleLine`
 - **Definizione**: un colore saturo che la guida di stile vuole su poche cose (un tetto su più, una bandiera, una lanterna), mai su ogni tetto o muro; la guida della Genesi lo dice nella riga «Accenti rari», accanto a «Edifici» (di che cosa sono fatti gli edifici dell'età e della terra). Un edificio può portarne uno su una parte solo se il suo concetto è fra uno su quattro (`accentAllowed`), e la richiesta glielo dice; l'Artista giudica lo stile prima della qualità, e un modello fuori stile (`inStyle` falso) ha al più 5 e torna allo Scultore (T688, ADR-0367).

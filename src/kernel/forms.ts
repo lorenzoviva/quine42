@@ -9,6 +9,8 @@
 
 import type { SoundPurpose } from '../mj/sound';
 import { areasOf, columnAreasOf, type AreaMap } from '../mj/areas';
+import type { HabitableFloor } from '../mj/check';
+export type { HabitableFloor };
 import { boxOf, classOf, CLASSES, growsByRules, isVessel, scaledTiles, STRUCTURE_VPT, tilesOf, VESSEL_VPT, voxelsOf, type AssetClass } from '../mj/classes';
 import { Mj3Error, type Grid3, type PaletteEntry, type Vec3 } from '../mj/engine';
 import { colorTable, floors, footprint, surfaces, type Levels, type VoxelGrid } from '../mj/mesh';
@@ -803,6 +805,85 @@ export function habitablePartsOf(w: Walked, vpt: number, clear: number, base = 0
     return { z, area, room: side ? side + body : 0, clear: top };
   }).filter((r) => r.room > 0);
   return { storeys: aboveGround(storeysOf(w, vpt), base, vpt), cellar: base > 0 ? cellarStoreys(w, base, vpt) : [], rooms, doors: w.opened ? doorsOf(w.opened, g.X, g.Y) : [] };
+}
+
+/**
+ * The ground storey's habitable floor a body walks on reached on foot from the door (T700, T717, ADR-0374): on the same walk as
+ * `habitablePartsOf` (`walkIn`, through the open door), the covered cells on the lowest storey above ground (`aboveGround(storeysOf)`, or the
+ * height with most reached covered cells up to a tile above the ground when no storey reaches a storey's area), each widened by the body's
+ * half-width (`BODY_R`, the square `rampBlocks` reads): `floor` is that area in tiles², `side` is how wide it is inside the walls (the shorter
+ * side of the box on rows and columns wider than a doorway, so the door's passage does not widen it and partitions, a stair or a hearth inside
+ * do not narrow it).
+ */
+export function habitableFloor(w: Walked, vpt: number, base = 0): HabitableFloor {
+  if (!(vpt > 0)) return { floor: 0, side: 0 };
+  const { g, levels } = w;
+  const X = g.X, Y = g.Y;
+  const step = stepOf(vpt);
+  const reached = w.celle.filter((c) => c.z >= base - step && headroomAbove(levels, c.x + c.y * X, c.z) !== undefined);
+  let zg: number | undefined = aboveGround(storeysOf(w, vpt), base, vpt)[0];
+  if (zg === undefined && reached.length) {
+    const n = new Map<number, number>();
+    for (const c of reached) if (c.z <= base + vpt) n.set(c.z, (n.get(c.z) ?? 0) + 1);
+    zg = [...n].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0]?.[0];
+  }
+  if (zg === undefined) return { floor: 0, side: 0 };
+  const mask = new Uint8Array(X * Y);
+  for (const c of reached) if (Math.abs(c.z - zg) <= 1) mask[c.x + c.y * X] = 1;
+  // Every walked centre widened by the body's half-width (`rampBlocks` reads a square around the centre), so a 48-voxel room at 16 is 48 voxels of floor.
+  const half = Math.max(0, Math.ceil(BODY_R * vpt - 0.5));
+  const floorMask = new Uint8Array(X * Y);
+  for (let i = 0; i < X * Y; i++) {
+    if (!mask[i]) continue;
+    const x0 = i % X, y0 = (i - x0) / X;
+    for (let dy = -half; dy <= half; dy++) {
+      const y = y0 + dy;
+      if (y < 0 || y >= Y) continue;
+      const row = y * X;
+      for (let dx = -half; dx <= half; dx++) {
+        const x = x0 + dx;
+        if (x >= 0 && x < X) floorMask[x + row] = 1;
+      }
+    }
+  }
+  let x0 = X, x1 = -1, y0 = Y, y1 = -1, count = 0;
+  for (let y = 0; y < Y; y++) {
+    const row = y * X;
+    for (let x = 0; x < X; x++) {
+      if (!floorMask[x + row]) continue;
+      count++;
+      if (x < x0) x0 = x;
+      if (x > x1) x1 = x;
+      if (y < y0) y0 = y;
+      if (y > y1) y1 = y;
+    }
+  }
+  if (!count) return { floor: 0, side: 0 };
+  // Rows and columns wider than a doorway (`minBand`): the door's passage does not widen the box, while partitions, a stair or a hearth inside do not narrow it.
+  const minBand = 2 * half + 2 * Math.round(0.3 * vpt);
+  let ry0 = Y, ry1 = -1, maxRow = 0;
+  for (let y = y0; y <= y1; y++) {
+    let n = 0;
+    const row = y * X;
+    for (let x = x0; x <= x1; x++) n += floorMask[x + row];
+    if (n > maxRow) maxRow = n;
+    if (n >= minBand) {
+      if (y < ry0) ry0 = y;
+      ry1 = y;
+    }
+  }
+  let rx0 = X, rx1 = -1, maxCol = 0;
+  for (let x = x0; x <= x1; x++) {
+    let n = 0;
+    for (let y = y0; y <= y1; y++) n += floorMask[x + y * X];
+    if (n > maxCol) maxCol = n;
+    if (n >= minBand) {
+      if (x < rx0) rx0 = x;
+      rx1 = x;
+    }
+  }
+  const sideVoxels = rx1 >= rx0 && ry1 >= ry0 ? Math.min(rx1 - rx0 + 1, ry1 - ry0 + 1) : Math.min(maxRow, maxCol);
+  return { floor: count / (vpt * vpt), side: sideVoxels / vpt };
 }
 
 /** A covered floor of a column where a body stands (T338): the column, the height of the feet, the ceiling above them. */

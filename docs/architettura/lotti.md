@@ -56,7 +56,7 @@
   1,25 di fondo (fino a T405 0,55 × 1,5, 1,5, 1,4, 1,5 e 1: gli stessi voxel a 20). `habitableParts` (`forms.ts`) le misura sulla griglia: i piani raggiunti a piedi (`reachableStoreys`), le stanze su ogni
   pavimento coperto dove sta un corpo, raggiunto o no (il lato del quadrato più grande con il soffitto ad almeno la luce di un piano,
   il corpo compreso), le porte dalle celle che l'azione `open` cambia. In `checkProgram` (`checkOnce`) una parte sotto la sua misura
-  è un errore col motivo (`partErrors` in `src/mj/check.ts`: la fattoria di 5 × 5 di prima ha la stanza di 0,6-1,3 caselle); al primo seme
+  è un errore col motivo (`partErrors` in `src/mj/check.ts`: la fattoria di 5 × 5 di prima ha la stanza di 0,6-1,3 caselle), e dal T717 (ADR-0374) ogni struttura dalla Grande in su — abitazione o no — deve avere almeno `HABITABLE` (9 caselle² larghe 3) di pavimento calpestabile al piano terra raggiunto dalla porta (`habitableFloor`, `habitableErrors`, motivo `pavimento:`); al primo seme
   delle due taglie provate la più grande deve contenere di più (`compositionOf`: le parti sono i pezzi di una lettera di almeno
   `MIN_PART` voxel; `varietyError`: un tipo di parte in più o un quarto di parti in più, `failedAt` alla più grande). L'altezza minima
   di una struttura che cresce a regole è quella della scatola della sua classe (`leastHeight`): l'area cresce, l'altezza non deve. Il
