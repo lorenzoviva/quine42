@@ -72,24 +72,126 @@ export interface Region {
   promise?: string;
 }
 
+export type AtlasWaterKind = 'river' | 'lake';
+
+/**
+ * A named river or lake on the atlas (T706, ADR-0373): derived from a hydrographic sheet (`world/hydro/`) with a proper name drawn from the
+ * reserve (`world/names.json`). Compact: the places it crosses, its spring and end (for a river), and its traits (salt lake, dry bed, frozen).
+ */
+export interface AtlasWater {
+  /** Stable id across the world: e.g. `river-0_0_0-3` or `lake-0_0_0-1`. */
+  id: string;
+  /** Proper name from the reserve (never invented by the kernel). */
+  name: string;
+  kind: AtlasWaterKind;
+  /** Band of the world (absent for band 0, or a planet's band). */
+  band?: number;
+  /** The sheet key and index (`<band>_<i>_<j>:<idx>`), matching the reserve's `at` (`river:<key>` / `lake:<key>`). */
+  sheet: string;
+  /** Representative place in band coordinates (middle of the course or lake centre). */
+  center: [number, number];
+  /** Unique places the river (including its dry bed) or lake touches, in course order for rivers. */
+  places: Array<[number, number]>;
+  /** Place of the spring («la sorgente»), for a river that begins at one. */
+  spring?: [number, number];
+  /** Place of the river's end («la foce», confluence, edge or where it dries). */
+  mouth?: [number, number];
+  /** How a river ends (`sea` | `lake` | `river` | `edge` | `dry`). */
+  end?: 'sea' | 'lake' | 'river' | 'edge' | 'dry';
+  /** A terminal (salt) lake that does not spill. */
+  terminal?: true;
+  /** A river that dries and leaves a dry bed (arroyo) beyond where its water ends. */
+  dry?: true;
+  /** Ice-bound water (frozen planet). */
+  frozen?: true;
+}
+
 export interface Atlas {
   regions: Region[];
+  /** Named rivers and lakes from the hydrographic sheets (T706, ADR-0373); omitted when empty. */
+  waters?: AtlasWater[];
 }
 
 export const ATLAS_FILE = 'world/atlas.json';
+
+const WATER_ENDS = new Set(['sea', 'lake', 'river', 'edge', 'dry']);
+const pair = (v: unknown): [number, number] | undefined =>
+  Array.isArray(v) && v.length === 2 && Number.isInteger(v[0]) && Number.isInteger(v[1]) ? [v[0] as number, v[1] as number] : undefined;
+
+function readAtlasWaters(raw: unknown): AtlasWater[] {
+  if (!Array.isArray(raw)) return [];
+  const out: AtlasWater[] = [];
+  for (const w of raw) {
+    if (!w || typeof w !== 'object' || Array.isArray(w)) continue;
+    const o = w as Record<string, unknown>;
+    if (typeof o.id !== 'string' || !o.id || typeof o.name !== 'string' || !o.name.trim()) continue;
+    if (o.kind !== 'river' && o.kind !== 'lake') continue;
+    if (typeof o.sheet !== 'string' || !o.sheet) continue;
+    const center = pair(o.center);
+    if (!center) continue;
+    const places = Array.isArray(o.places) ? o.places.map(pair).filter((p): p is [number, number] => !!p) : [];
+    if (!places.length) places.push(center);
+    const spring = pair(o.spring);
+    const mouth = pair(o.mouth);
+    const end = typeof o.end === 'string' && WATER_ENDS.has(o.end) ? (o.end as AtlasWater['end']) : undefined;
+    const band = typeof o.band === 'number' && Number.isInteger(o.band) && o.band > 0 ? o.band : undefined;
+    out.push({
+      id: o.id,
+      name: o.name.trim(),
+      kind: o.kind,
+      ...(band !== undefined ? { band } : {}),
+      sheet: o.sheet,
+      center,
+      places,
+      ...(spring ? { spring } : {}),
+      ...(mouth ? { mouth } : {}),
+      ...(end ? { end } : {}),
+      ...(o.terminal === true ? { terminal: true as const } : {}),
+      ...(o.dry === true ? { dry: true as const } : {}),
+      ...(o.frozen === true ? { frozen: true as const } : {}),
+    });
+  }
+  return out;
+}
 
 export function readAtlas(files: FileMap): Atlas {
   try {
     // An atlas of the contract 0.3 (`regioni`, `centro`) reads internal (T308a): the migration ports the file, this a stray one.
     const a = internalFields('atlas', JSON.parse(files[ATLAS_FILE] ?? '{}'));
-    return { regions: Array.isArray(a.regions) ? a.regions : [] };
+    const waters = readAtlasWaters(a.waters);
+    return { regions: Array.isArray(a.regions) ? a.regions : [], ...(waters.length ? { waters } : {}) };
   } catch {
     return { regions: [] };
   }
 }
 
 export function writeAtlas(a: Atlas): string {
-  return JSON.stringify(a, null, 2) + '\n';
+  const out: Atlas = a.waters?.length ? { regions: a.regions, waters: a.waters } : { regions: a.regions };
+  return JSON.stringify(out, null, 2) + '\n';
+}
+
+/** Named rivers and lakes of `band` that cross place `(cx, cy)` (T706): rivers first, then lakes. */
+export function watersAt(atlas: Atlas, cx: number, cy: number, band = 0): AtlasWater[] {
+  const list = atlas.waters;
+  if (!list?.length) return [];
+  const hits = list.filter((w) => (w.band ?? 0) === band && w.places.some(([px, py]) => px === cx && py === cy));
+  return hits.sort((a, b) => (a.kind === b.kind ? 0 : a.kind === 'river' ? -1 : 1));
+}
+
+/** In-world Italian line describing a named river or lake at place `(cx, cy)` (T706). */
+export function waterSummary(w: AtlasWater, cx: number, cy: number): string {
+  if (w.kind === 'lake') return `qui si stende il ${w.terminal ? 'lago salato' : w.frozen ? 'lago gelato' : 'lago'} «${w.name}»`;
+  if (w.spring && w.spring[0] === cx && w.spring[1] === cy) {
+    return `qui nasce la sorgente del fiume «${w.name}»${w.dry ? ' (a valle si secca in un letto asciutto)' : w.frozen ? ' (gelato)' : ''}`;
+  }
+  if (w.mouth && w.mouth[0] === cx && w.mouth[1] === cy) {
+    if (w.end === 'sea') return `qui il fiume «${w.name}» sfocia nel mare`;
+    if (w.end === 'dry') return `qui il fiume «${w.name}» si secca e lascia il letto asciutto`;
+    if (w.end === 'lake') return `qui il fiume «${w.name}» entra in un lago`;
+  }
+  const src = w.spring ? ` (la sorgente è verso ${directionWord(direction(w.spring[0] - cx, w.spring[1] - cy))})` : '';
+  const tail = w.frozen ? ', gelato' : w.dry ? '; più a valle si secca in un letto asciutto' : '';
+  return `qui scorre il fiume «${w.name}»${src}${tail}`;
 }
 
 /**
@@ -243,7 +345,7 @@ export function masterRegion(atlas: Atlas, raw: unknown, environments: Record<st
   };
   if (at >= 0) regions[at] = region;
   else regions.push(region);
-  return { atlas: { regions }, region };
+  return { atlas: { regions, ...(atlas.waters?.length ? { waters: atlas.waters } : {}) }, region };
 }
 
 /** What declaring or letting go a region answers (T375): the region, or every reason why not. */
@@ -252,7 +354,7 @@ export type RegionAnswer = { ok: true; region: Region } | { ok: false; reasons: 
 /** The atlas without a region of the master (T375, «Libera»): the Cartographer's are never taken away. Undefined when there is none so. */
 export function withoutMasterRegion(atlas: Atlas, id: unknown): { atlas: Atlas; region: Region } | undefined {
   const region = typeof id === 'string' ? atlas.regions.find((r) => r.id === id && r.master) : undefined;
-  return region ? { atlas: { regions: atlas.regions.filter((r) => r !== region) }, region } : undefined;
+  return region ? { atlas: { regions: atlas.regions.filter((r) => r !== region), ...(atlas.waters?.length ? { waters: atlas.waters } : {}) }, region } : undefined;
 }
 
 // The directions as ids (T310b, `direzioni`): the Cartographer writes them, the world says them in its language (`directionWord`).
@@ -346,6 +448,25 @@ export function directionsFrom(atlas: Atlas, chunks: Array<{ name: string; cx: n
     if (!d || d > 6 || seen.has(p.name)) continue;
     seen.add(p.name);
     out.push({ d, text: `«${p.name}»: ${directionWord(direction(p.cx - cx, p.cy - cy))}, ${d === 1 ? 'appena oltre' : `a ${d} luoghi da qui`}` });
+  }
+  for (const w of atlas.waters ?? []) {
+    if ((w.band ?? 0) !== 0 || seen.has(w.name)) continue;
+    let best: [number, number] = w.center;
+    let d = Math.max(Math.abs(best[0] - cx), Math.abs(best[1] - cy));
+    for (const p of w.places) {
+      const dp = Math.max(Math.abs(p[0] - cx), Math.abs(p[1] - cy));
+      if (dp < d) [best, d] = [p, dp];
+    }
+    if (d > 6) continue;
+    seen.add(w.name);
+    if (d === 0) {
+      out.push({ d: 0.25, text: waterSummary(w, cx, cy) });
+    } else if (w.kind === 'river') {
+      const src = w.spring ? ` (la sorgente è verso ${directionWord(direction(w.spring[0] - cx, w.spring[1] - cy))})` : '';
+      out.push({ d: d + 0.3, text: `il fiume «${w.name}»${w.dry ? ' (letto asciutto a valle)' : ''}: ${directionWord(direction(best[0] - cx, best[1] - cy))}, ${d === 1 ? 'appena oltre' : `a ${d} luoghi da qui`}${src}` });
+    } else {
+      out.push({ d: d + 0.3, text: `il ${w.terminal ? 'lago salato' : w.frozen ? 'lago gelato' : 'lago'} «${w.name}»: ${directionWord(direction(best[0] - cx, best[1] - cy))}, ${d === 1 ? 'appena oltre' : `a ${d} luoghi da qui`}` });
+    }
   }
   for (const r of atlas.regions) {
     const d = Math.max(Math.abs(r.center[0] - cx), Math.abs(r.center[1] - cy));

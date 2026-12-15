@@ -576,6 +576,8 @@ export interface UniverseConfig {
   game: GameSetup;
   /** The nature of the world (T437, ADR-0224): from the theme at the Genesis, never changed after; absent, the world of today (`DEFAULT_NATURE`). */
   nature: import('./nature').WorldNature;
+  /** The premises of the waters of the world (T706, ADR-0373): written at the Genesis beside `nature`, fixed after; absent, derived from `nature` and theme. */
+  hydro?: import('./hydro').HydroPremises;
   /** The relief (ADR-0048): `mare` is the sea's level (T51a); without it, the one the relief gives. */
   relief?: { sea?: number };
   /** The heritage of clones (T45c, ADR-0084): what of every use of a cloned card goes back to who held it before. */

@@ -90,8 +90,8 @@ describe('the Nucleus', () => {
   it('has a colour and a name for every kind of node and edge', () => {
     expect(Object.keys(NODE_NAME).sort()).toEqual(Object.keys(NODE_COLOR).sort());
     for (const c of Object.values(NODE_COLOR)) expect(c).toMatch(/^#[0-9a-f]{6}$/);
-    // 16 since T245i: `collega` (ADR-0343).
-    expect(Object.keys(EDGE_NAME).length).toBe(16);
+    // 17 since T706: `bagna` (ADR-0373); 16 since T245i: `collega` (ADR-0343).
+    expect(Object.keys(EDGE_NAME).length).toBe(17);
   });
 
   it('lays out a graph of thousands of nodes in a few seconds', () => {

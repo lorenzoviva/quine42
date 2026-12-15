@@ -20,6 +20,7 @@ import { strataSummary } from '../strata';
 import { declaredOf, namesField, namingNote, namingTask, toldNames, undeclaredNames, undeclaredReason, withKnown, type NamingFrame, type NamingSpec } from '../promises';
 import { alikeNames } from '../names';
 import { DEFAULT_NATURE, isVoid, repairNature, sameNature, STILL_DAY, terrainPhysics, type WorldNature } from '../nature';
+import { HYDRO_TEMPERATE, repairHydroPremises, sameHydro } from '../hydro';
 import { planetCalled } from '../planets';
 import { earthNameIssues, earthNamesDecision, formatWorldLexicon, readWorldLexicon, worldOrigin, worldProperNames, type EarthNameIssue, type WorldWord } from '../worldlexicon';
 
@@ -279,7 +280,8 @@ export function natureSummary(files: FileMap): string {
     return '';
   }
   const n: WorldNature = repairNature(raw.nature);
-  if (sameNature(n, DEFAULT_NATURE)) return '';
+  const h = raw.hydro !== undefined ? repairHydroPremises(raw.hydro) : undefined;
+  if (sameNature(n, DEFAULT_NATURE) && (!h || sameHydro(h, HYDRO_TEMPERATE))) return '';
   const lines: string[] = [];
   if (n.geography === 'archipelago') lines.push('- Geography: archipelago of islands in the open sea (bodies swim between shores; hulls sail the sea).');
   else if (n.geography === 'void') lines.push('- Geography: void among the stars — stations (deck plating) and airless asteroids float in the void (~), with capsules docked at every landing.');
@@ -290,6 +292,9 @@ export function natureSummary(files: FileMap): string {
   if (n.oxygen) lines.push('- Breath: bodies count their oxygen; outside breathable air it runs out (suits with bonus.breath slow it, air tanks with effects.oxygen refill it).');
   if (n.relief === 'true') lines.push('- Relief: true relief with cliffs, terraces and seabeds.');
   if (n.climates?.length) lines.push(`- Climates: ${n.climates.join(', ')}.`);
+  if (h?.dryBeds) lines.push('- Waters: arid basins — few rivers, dry arroyo beds where streams vanish, salt lakes in closed hollows.');
+  else if (h?.frozen) lines.push('- Waters: frozen rivers and lakes (ice one walks across).');
+  else if (h && h.rain < 0.7) lines.push('- Waters: scarce rain and thin streams.');
   if (n.planets?.length) {
     const list = n.planets.map((p, i) => {
       const name = planetCalled(p, i + 1, 'en');

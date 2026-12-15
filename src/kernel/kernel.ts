@@ -24,8 +24,8 @@ import { DROWNED, SWIM_FEET, swimTick, TOO_LOADED, TOO_LOADED_EVERY, tooLoadedTo
 import { DIVE_ACTION, DIVE_MIN_ENERGY, DIVE_MIN_OXYGEN, DIVE_WORDS, diveGrain, divesAt, diveStep, roomUnder, saneDive, SURFACE_ACTION, type DiveRefusal } from './dive';
 import { AIR_AGAIN, airOf, ASPHYXIATED, breathOf, breathTick, FULL_OXYGEN, NO_AIR } from './air';
 import { themeHydro, themeOfText } from './themes';
-import { hydroPremisesOf, type HydroPremises } from './hydro';
-import { parseClimateRow, parseReliefRow, ROW_PACK, type HydroSource } from './hydrosample';
+import { encodeSheet, HYDRO_DIR, hydroPremisesOf, nameSheetWaters, parseSheet, sameHydro, sheetFrame, sheetPath, type HydroPremises, type HydroSheet } from './hydro';
+import { parseClimateRow, parseReliefRow, ROW_PACK, sheetFrom, SheetSampling, type HydroSource } from './hydrosample';
 import { GROUND_BAYS, underpassModelId, bandQuarterRule, complexBaseId, COMPLEX_DRAW, COMPLEX_LIMITS, complexDrawn, complexErrors, complexModelId, isComplexModel, complexModuleOf, complexModules, complexSeed, groundTiles, massingFor, moduleFiles, quarterOf, quartersOfBand, settles, type ComplexInfo, type ComplexModule, type MassingSpec, type QuarterSpec } from './complex';
 import { MASSING_GUIDE_PATH, MASSING_TASK, writeMassing } from './agents/architect';
 import { UNDER_GUIDE_PATH, UNDER_TASK, writeUnder } from './agents/undermassing';
@@ -42,13 +42,13 @@ import { cleanText } from './cleantext';
 import { biblePages, touchingNodes, type BibleShown } from './bible';
 import { latheExecute, latheModels, type LatheModelEntry, type LatheShown } from './lathe';
 import type { Rule } from './types';
-import { ATLAS_FILE, COMPASS, defaultAtlas, direction, directionsFrom, directionWord, islandRegion, LAND_SHARE, MASTER_REGION_LIMITS, masterRegion, placeRegion, placeRegionOn, readAtlas, REGION_KIND_NAME, regionAir, regionAt, regionGravity, regionKind, regionRoughness, withoutMasterRegion, writeAtlas, type Atlas, type Region, type RegionAnswer } from './atlas';
+import { ATLAS_FILE, COMPASS, defaultAtlas, direction, directionsFrom, directionWord, islandRegion, LAND_SHARE, MASTER_REGION_LIMITS, masterRegion, placeRegion, placeRegionOn, readAtlas, REGION_KIND_NAME, regionAir, regionAt, regionGravity, regionKind, regionRoughness, watersAt, waterSummary, withoutMasterRegion, writeAtlas, type Atlas, type AtlasWater, type Region, type RegionAnswer } from './atlas';
 import { defaultCodes, STAMP_SHAPES } from './stamps';
 import { repairProgram, stampShapes, writtenCodes, type MjNode } from './mj';
 import { upgradeFromSeed, type PastCommit, type UniverseBackend } from './universes';
 import { dayPhase, declaredFor, drawNucleus, foreignNucleus, nucleiWanted, readRepertoire, RESERVE_WRITE, reserveErrors, housePhases, masterPlot, plotText, PLOTS_FILE, readPeople, readPlots, reserveHas, settleNucleus, unsettleNucleus, VENTURES_FILE, writePlots, type DeclaredPlace, type Individual, type JobProgram, type Mind, type Nucleus, type Plot, type RepertoireLine, type Species, type Venture } from './npc/model';
 import { Npc, type NpcHost } from './npc';
-import { buildGraph, GRAPH_FILE, graphHash, mergeChunks, chunksOf, readGraph, slug as nodeSlug, type GraphChunk, type WorldGraph } from './graph';
+import { buildGraph, GRAPH_FILE, graphHash, mergeChunks, chunksOf, readGraph, slug as nodeSlug, waterNodeId, type GraphChunk, type WorldGraph } from './graph';
 import { situation as buildSituation, type PlayerSpot, type Situation } from './situation';
 import { ChainMeter, chainOf, type Chain } from './chain';
 import { alertOf, clampFrame, costBoard, liveFeed, SCREEN_NAME, timeline, type Budget, type ScreenField, type Screens } from './screens';
@@ -84,7 +84,7 @@ import { PIECE_MARK, UNDER_NET_TASK, localSide, underPiece, underpassesBetween, 
 import { askWithin, underNetsOf } from './complexunder';
 import { blockGates, blockKey, blockLevel, blockPlaces, blockRecord, blockShapeFor, blocksAround, complexShapeFor, inBlock, lotIn, markOf, readBlockMark, readBlocks, reservedCells, sideOf, type Block, type BlockMark } from './block';
 import { AGENTS, bibleHead, Council, CouncilAbsent, readBible, strangerModels, wordsOf, type AgentId, type CatalogEntry, type FeedEntry } from './agents/council';
-import { COMMONS_NAMES, designEnvironment, drawAtlas, drawDistributions, drawNames, drawRegion, drawStructureConcept, DISTRIBUTIONS_TASK, LIBRARY_REVIEW_TASK, reviewStructures, LIBRARY_NAMES_TASK, LIBRARY_REGION_TASK, LIBRARY_STRUCTURE_TASK, namesWanted, NAMES_TASK, weighLand, readStructure, type ChunkPlan, type PlannedHouse, type WaterRecord, type Where } from './agents/cartography';
+import { COMMONS_LAKES, COMMONS_NAMES, COMMONS_RIVERS, designEnvironment, drawAtlas, drawDistributions, drawNames, drawRegion, drawStructureConcept, DISTRIBUTIONS_TASK, LIBRARY_REVIEW_TASK, reviewStructures, LIBRARY_NAMES_TASK, LIBRARY_REGION_TASK, LIBRARY_STRUCTURE_TASK, namesWanted, NAMES_TASK, weighLand, readStructure, type ChunkPlan, type PlannedHouse, type WaterRecord, type Where } from './agents/cartography';
 import { NEW_STRUCTURES_PER_HOUR, nearestSize, newSeedFor, reusableEntry, reusableOf, reusableStructures, reuseSeed, StructureHour, type ReusableStructure } from './reuse';
 import { composePlace, type ComposeInput, type ComposeLaid, type ComposeStructure } from './compose';
 import { alikeNames, drawName, fitRegion, givenWater, markTaken, NAME_SALTS, namePlace, namesErrors, NAMES_FILE, normalName, readNames, SIGN_ROLES, writeNames, type NameEntry, type SignComp } from './names';
@@ -103,7 +103,7 @@ import { cleanPanel, designMechanic } from './agents/mechanics';
 import { BENCH, cleanCases, runCase, textKey, type BenchEntry, type BenchRun, type BenchScene, type BenchShown } from './bench';
 import { assemblePack, defineItems, drawNuclei, itemPack, LIBRARY_PEOPLE_TASK, LIBRARY_RENAME_ITEMS_TASK, LIBRARY_REPERTOIRE_TASK, PEOPLE_TASK, renameItems, writeRepertoires, type Identity, type Pack } from './agents/content';
 import { earthNameIssues, mergeWorldLexicon, readWorldLexicon, WORLD_LEXICON_FILE, worldOrigin, worldProperNames, writeWorldLexicon, type EarthNameIssue, type WorldWord } from './worldlexicon';
-import { CAST_FLOOR, COMMONS_TARGET, floorAt, ITEMS_FLOOR, REGION_CELL, THINGS_FLOOR, sessionDue, type Deficit, type LandState, type LibraryState } from './library';
+import { CAST_FLOOR, COMMONS_TARGET, floorAt, ITEMS_FLOOR, REGION_CELL, THINGS_FLOOR, WATERS_TARGET, sessionDue, type Deficit, type LandState, type LibraryState } from './library';
 import { ridesLacking, settingRides, type SettingRide } from './rides';
 import { biblePlaceRole, namedAlready, freeInRegion, freeLand, graphNames, knownNames, largestLot, structureSlot, nextPromiseId, NOTABLE_MAX, PROMISE_SALTS, PROMISES_FILE, PROMISES_PER_HOUR, promiseEnvironment, promisesInHour, readPlanPromise, readPromises, readSeen, UNSEEN_NEAR, unseenHost, withSeen, worldNames, writePromises, type Declared, type KnownNames, type NamingFrame, type Notable, type PromiseEntry, type SeenParts } from './promises';
 import { LibraryDirector } from './librarydirector';
@@ -1006,6 +1006,8 @@ export class Kernel {
   private game?: GameSetup;
   /** The nature of the world chosen at the Genesis (T437, ADR-0224): universe.json follows it, as the game, but the gravity (T452, `keptNature`). */
   private worldNature?: WorldNature;
+  /** The hydrography premises chosen at the Genesis (T706, ADR-0373): `null` when the world opened without them; universe.json follows them. */
+  private worldHydro?: HydroPremises | null;
   /** The world a kernel of the master's branch stands for (T452): its places are those the Physicist must not cut (`crossingBreaks`). */
   private branchOf?: Kernel;
   /** Files the kernel or the master wrote and no commit has brought yet: `fenceCouncil` leaves them be. */
@@ -2579,10 +2581,51 @@ export class Kernel {
     };
   }
 
-  /** The premises of the waters of a band (T701): its nature's, under what the setting of its Genesis says (`WorldTheme.hydro`), within the ceilings. */
+  /** The premises of the waters of a band (T701, T706): on band 0 what the Genesis fixed (`universe.json → hydro`), else from nature and theme. */
   hydroPremises(band = 0): HydroPremises {
-    const theme = this.files['prompts/theme.md'];
+    if (!band && this.config.hydro) return { ...this.config.hydro };
+    const theme = this.files[this.config.theme] ?? this.files['prompts/theme.md'];
     return hydroPremisesOf(natureOfBand(this.config.nature, band), band ? undefined : themeHydro(theme));
+  }
+
+  /**
+   * Computes (if missing) and reads a hydrographic sheet (T706, ADR-0373): samples the terrain without planning places, routes basins with
+   * `hydroPremises`, writes `world/hydro/<band>_<i>_<j>.json`, and names its rivers and lakes from the reserve into `world/atlas.json`.
+   */
+  ensureHydroSheet(band = 0, i = 0, j = 0): HydroSheet | undefined {
+    const path = sheetPath(band, i, j);
+    const existing = this.files[path] ? parseSheet(this.files[path]) : undefined;
+    if (existing) {
+      if (!this.mirror && this.readOnly() === undefined) this.nameHydroSheet(existing);
+      return existing;
+    }
+    if (this.mirror || this.readOnly() !== undefined) return undefined;
+    const source = this.hydroSource(band);
+    if (!source) return undefined;
+    const premises = this.hydroPremises(band);
+    const frame = sheetFrame(band, i, j, this.config.chunkSize, premises.cell);
+    const job = new SheetSampling(source, frame);
+    job.step();
+    const sheet = sheetFrom(job.samples, this.bandSeed(band), premises);
+    const text = encodeSheet(sheet);
+    this.repo.write(path, text);
+    this.files = { ...this.files, [path]: text };
+    this.nameHydroSheet(sheet);
+    return sheet;
+  }
+
+  /** Names the rivers and lakes of a hydrographic sheet from `world/names.json` into `world/atlas.json` (T706, ADR-0373). */
+  nameHydroSheet(sheet: HydroSheet): AtlasWater[] {
+    if (this.mirror || this.readOnly() !== undefined) return [];
+    const atlas = this.atlasNow();
+    const { waters, taken } = nameSheetWaters(sheet, atlas, this.nameReserve(), this.bandSeed(sheet.band));
+    if (!waters.length) return [];
+    if (taken.length) this.keepNames(taken);
+    const next: Atlas = { ...atlas, waters: [...(atlas.waters ?? []), ...waters] };
+    const text = writeAtlas(next);
+    this.repo.write(ATLAS_FILE, text);
+    this.files = { ...this.files, [ATLAS_FILE]: text };
+    return waters;
   }
 
   /** Whether a plan's draft is not the one a new place has here (T510, T541): it lacks a mark whose draft its world changes. */
@@ -3171,7 +3214,7 @@ export class Kernel {
     const taken = this.reserveHeld.get(plan);
     if (!taken?.length || this.mirror) return;
     this.reserveHeld.delete(plan);
-    const next = this.nameReserve().map((e) => (taken.some((t) => t.name === e.name && t.at === e.at) && !/^(island|water):/.test(e.at ?? '') ? (({ at: _, ...rest }) => rest)(e) : e));
+    const next = this.nameReserve().map((e) => (taken.some((t) => t.name === e.name && t.at === e.at) && !/^(island|water|river|lake):/.test(e.at ?? '') ? (({ at: _, ...rest }) => rest)(e) : e));
     const text = writeNames(next);
     this.repo.write(NAMES_FILE, text);
     this.files = { ...this.files, [NAMES_FILE]: text };
@@ -4431,11 +4474,14 @@ export class Kernel {
     }
     this.repo.write(path, JSON.stringify(manifest, null, 2) + '\n');
     const kept = new Set(best.distributions.map((d) => (d as { id: string }).id));
-    const next: Atlas = { regions: atlas.regions.map((r): Region => {
-      const { distribution: _, ...rest } = r;
-      const id = !r.master && r.island === undefined ? best!.regions[r.name] : undefined;
-      return id && kept.has(id) ? { ...rest, distribution: id } : rest;
-    }) };
+    const next: Atlas = {
+      ...atlas,
+      regions: atlas.regions.map((r): Region => {
+        const { distribution: _, ...rest } = r;
+        const id = !r.master && r.island === undefined ? best!.regions[r.name] : undefined;
+        return id && kept.has(id) ? { ...rest, distribution: id } : rest;
+      }),
+    };
     this.repo.write(ATLAS_FILE, writeAtlas(next));
     this.applyFiles({ ...this.repo.working });
     const named = next.regions.filter((r) => r.distribution).length;
@@ -4468,7 +4514,7 @@ export class Kernel {
     for (let attempt = 0; attempt < 2 && every.length; attempt++) {
       let draft: Awaited<ReturnType<typeof drawNames>>;
       try {
-        draft = await drawNames(this.council, { regions: regions.map((r) => ({ name: r.name, description: r.description, environment: r.environment, radius: r.radius })), environments: free.length ? free : every, taken: [...written, ...kept.map((k) => k.name)], islands: this.config.nature.geography === 'archipelago', feedback });
+        draft = await drawNames(this.council, { regions: regions.map((r) => ({ name: r.name, description: r.description, environment: r.environment, radius: r.radius })), environments: free.length ? free : every, taken: [...written, ...kept.map((k) => k.name)], islands: this.config.nature.geography === 'archipelago', noWaters: this.config.nature.geography === 'void', hydro: this.hydroPremises(0), feedback });
       } catch (e) {
         this.council.say('cartographer', 'errore', `nomi: ${(e as Error).message}`, undefined, NAMES_TASK);
         break;
@@ -4491,7 +4537,7 @@ export class Kernel {
     this.repo.write(NAMES_FILE, writeNames(kept));
     this.applyFiles({ ...this.repo.working });
     const count = (k: string) => kept.filter((n) => n.kind === k).length;
-    this.council.say('cartographer', 'propone', `riserva dei nomi: ${count('place')} luoghi, ${count('complex')} complessi, ${count('shop')} insegne, ${count('water')} acque${count('island') ? `, ${count('island')} isole` : ''}`, undefined, NAMES_TASK);
+    this.council.say('cartographer', 'propone', `riserva dei nomi: ${count('place')} luoghi, ${count('complex')} complessi, ${count('shop')} insegne, ${count('water')} acque${count('river') ? `, ${count('river')} fiumi` : ''}${count('lake') ? `, ${count('lake')} laghi` : ''}${count('island') ? `, ${count('island')} isole` : ''}`, undefined, NAMES_TASK);
   }
 
   /**
@@ -4677,7 +4723,11 @@ export class Kernel {
     const regions = atlas.regions.filter((r) => !r.master && r.island === undefined && !structural.has(r.id));
     const d = this.distributions();
     const complexes = !this.mirror && this.config.complexes === true ? this.complexModule() : undefined;
-    const names = this.nameReserve().filter((n) => !n.at && n.kind === 'place');
+    const reserveNames = this.nameReserve();
+    const names = reserveNames.filter((n) => !n.at && n.kind === 'place');
+    const hasWaters = this.config.nature.geography !== 'void';
+    const riverNames = hasWaters ? reserveNames.filter((n) => !n.at && n.kind === 'river').length : 0;
+    const lakeNames = hasWaters ? reserveNames.filter((n) => !n.at && n.kind === 'lake').length : 0;
     const world = this.worldTitle();
     const kinds = this.inhabitantKinds();
     // A nucleus written for a promise (T667) is its building's, not its land's.
@@ -4716,6 +4766,7 @@ export class Kernel {
       ridesWanted: setting.length ? floorAt(setting.length, c.entities) : 0,
       ridesLacking: ridesLacking(setting, library),
       ...(bands.length ? { bands } : {}),
+      ...(hasWaters ? { riverNames, riverNamesWanted: COMMONS_RIVERS, lakeNames, lakeNamesWanted: COMMONS_LAKES } : {}),
       regions: regions.length,
       rolesUsed: this.usedRoles().filter((r) => INTERIOR_ROLES.includes(r)),
       roleInteriors: [...readRoleInteriors(this.files).keys()],
@@ -4852,11 +4903,13 @@ export class Kernel {
     return r.ok && !!r.id && !!this.vehicleSpecFor(this.modules.get(r.id)?.manifest);
   }
 
-  /** The names written in the world (T666): regions, planets, people, the reserves; no new name may be like one of them. */
+  /** The names written in the world (T666): regions, waters, planets, people, the reserves; no new name may be like one of them. */
   private writtenNames(): string[] {
     const people = readPeople(this.files);
+    const atlas = this.atlasNow();
     return [
-      ...this.atlasNow().regions.map((r) => r.name),
+      ...atlas.regions.map((r) => r.name),
+      ...(atlas.waters ?? []).map((w) => w.name),
       ...(this.config.nature.planets ?? []).map((p) => p.name ?? '').filter(Boolean),
       ...people.people.map((p) => p.name),
       ...(people.reserve ?? []).flatMap((n) => n.members.map((m) => m.name)),
@@ -5034,22 +5087,23 @@ export class Kernel {
     if (this.mirror || this.readOnly() !== undefined) return false;
     const atlas = this.atlasNow();
     const regions = atlas.regions.filter((r) => !r.master && r.island === undefined);
-    const region = target === COMMONS_TARGET ? undefined : regions.find((r) => r.id === target);
-    if (target !== COMMONS_TARGET && !region) return false;
+    const waters = target === WATERS_TARGET;
+    const region = target === COMMONS_TARGET || waters ? undefined : regions.find((r) => r.id === target);
+    if (target !== COMMONS_TARGET && !waters && !region) return false;
     const regional = new Set(regions.filter((r) => r.promise === undefined).map((r) => r.environment));
     const every = Object.entries(this.content.layouts).map(([id, l]) => ({ id, name: l.name, description: l.description }));
     const free = every.filter((e) => !regional.has(e.id));
     const words = wordsOf(this.repo.working);
     const lang = languageOf(this.repo.working);
     const ctx = { regions: new Set(regions.map((r) => r.id)), fits: new Set<string>([...every.map((e) => e.id), ...ROLES]), meta: (t: string) => metaBreak(t, words, lang) };
-    const what = region ? `nomi di «${region.name}»` : 'nomi delle terre comuni';
+    const what = waters ? 'nomi di fiumi e laghi' : region ? `nomi di «${region.name}»` : 'nomi delle terre comuni';
     const kept: NameEntry[] = [];
     let feedback = '';
     for (let attempt = 0; attempt < 2; attempt++) {
       const taken = [...this.writtenNames(), ...kept.map((k) => k.name)];
       let draft: Awaited<ReturnType<typeof drawNames>>;
       try {
-        draft = await drawNames(this.council, { regions: region ? [{ name: region.name, description: region.description ?? '', environment: region.environment, radius: region.radius }] : [], environments: free.length ? free : every, taken, islands: false, commons: !region, ...(feedback ? { feedback } : {}) }, { task: LIBRARY_NAMES_TASK, chi });
+        draft = await drawNames(this.council, { regions: region ? [{ name: region.name, description: region.description ?? '', environment: region.environment, radius: region.radius }] : [], environments: free.length ? free : every, taken, islands: false, commons: !region, watersOnly: waters, noWaters: this.config.nature.geography === 'void', hydro: this.hydroPremises(0), ...(feedback ? { feedback } : {}) }, { task: LIBRARY_NAMES_TASK, chi });
       } catch (e) {
         this.council.say('cartographer', 'errore', `${what}: ${(e as Error).message}`, undefined, LIBRARY_NAMES_TASK);
         this.noteShortfall({ request: what, who: chi, agent: 'cartographer', task: LIBRARY_NAMES_TASK, outcome: 'error', reason: (e as Error).message });
@@ -5059,12 +5113,12 @@ export class Kernel {
       // A name of the region that says it fits another environment fits any place of the region (T668, `fitRegion`).
       const environmentIds = new Set(every.map((e) => e.id));
       const mine = draft
-        .filter((n) => (region ? n.region === region.name : n.region === undefined))
+        .filter((n) => (waters ? (n.kind === 'river' || n.kind === 'lake') && n.region === undefined : region ? n.region === region.name : n.region === undefined))
         .map((n) => fitRegion({ ...n, ...(region ? { region: region.id } : {}) }, () => region?.environment, environmentIds));
       const { kept: held, errors } = namesErrors(mine, { ...ctx, taken });
       kept.push(...held);
       if (!errors.length && held.length) break;
-      feedback = errors.length ? errors.slice(0, 12).join('; ') : `nessun nome per ${region ? `«${region.name}»` : 'le terre comuni'}`;
+      feedback = errors.length ? errors.slice(0, 12).join('; ') : `nessun nome per ${waters ? 'fiumi e laghi' : region ? `«${region.name}»` : 'le terre comuni'}`;
       this.council.say('kernel', 'scarta', `${what}: ${feedback}`, 'cartographer', LIBRARY_NAMES_TASK);
     }
     if (!kept.length) {
@@ -5074,7 +5128,9 @@ export class Kernel {
     this.repo.write(NAMES_FILE, writeNames([...readNames(this.repo.working), ...kept]));
     this.applyFiles({ ...this.repo.working });
     const count = (k: string) => kept.filter((n) => n.kind === k).length;
-    const summary = `${what}: ${count('place')} luoghi, ${count('complex')} complessi, ${count('shop')} insegne, ${count('water')} acque`;
+    const summary = waters
+      ? `${what}: ${count('river')} fiumi, ${count('lake')} laghi`
+      : `${what}: ${count('place')} luoghi, ${count('complex')} complessi, ${count('shop')} insegne, ${count('water')} acque${count('river') ? `, ${count('river')} fiumi` : ''}${count('lake') ? `, ${count('lake')} laghi` : ''}`;
     if (commit) {
       const c = this.commitContent(`cartografo: ${what}`, LIBRARY_NAMES_TASK, 'cartographer', chi);
       this.council.say('cartographer', 'approva', `${summary} (commit ${c.id})`, undefined, LIBRARY_NAMES_TASK);
@@ -5599,11 +5655,13 @@ export class Kernel {
   }
   private namesKnown?: { files: FileMap; known: KnownNames };
 
-  /** The names of what the world has as a thing, now: its regions, the places loaded, its people, its modules and items, its planets (T667). */
+  /** The names of what the world has as a thing, now: its regions, its waters, the places loaded, its people, its modules and items, its planets (T667). */
   private thingsNamed(): string[] {
     const people = readPeople(this.files);
+    const atlas = this.atlasNow();
     return [
-      ...this.atlasNow().regions.map((r) => r.name),
+      ...atlas.regions.map((r) => r.name),
+      ...(atlas.waters ?? []).map((w) => w.name),
       ...[...this.chunks.values()].map((c) => c.place?.name ?? '').filter(Boolean),
       ...people.people.map((p) => p.name),
       ...(people.reserve ?? []).flatMap((n) => n.members.map((m) => m.name)),
@@ -6130,7 +6188,7 @@ export class Kernel {
    * What the Cartographer's atlas shows, without generating anything: places planned (ever, from the
    * universe's maps, and now), places only sketched (drafts loaded, not yet planned), the regions, you.
    */
-  async atlasView(): Promise<{ planned: Array<{ cx: number; cy: number; name: string; layout: string }>; drafts: Array<{ cx: number; cy: number }>; regions: Region[]; here: { cx: number; cy: number }; players: Array<PlayerSpot & { cx: number; cy: number }> }> {
+  async atlasView(): Promise<{ planned: Array<{ cx: number; cy: number; name: string; layout: string }>; drafts: Array<{ cx: number; cy: number }>; regions: Region[]; waters: AtlasWater[]; here: { cx: number; cy: number }; players: Array<PlayerSpot & { cx: number; cy: number }> }> {
     const S = this.config.chunkSize;
     const planned = new Map<string, { cx: number; cy: number; name: string; layout: string }>();
     const prefix = this.recordKey({ cx: 0, cy: 0, key: '' } as Chunk).replace(/[:,]/g, '_');
@@ -6145,7 +6203,8 @@ export class Kernel {
     const pc = this.corona.isInterior(this.wandererPos().x) ? this.lastWorld : this.wandererCarpet();
     // The players connected (T42c), each on their chunk.
     const players = this.players().map((p) => ({ ...p, cx: Math.floor(p.x / S), cy: Math.floor(p.y / S) }));
-    return { planned: [...planned.values()], drafts, regions: readAtlas(this.files).regions, here: { cx: Math.floor(pc.x / S), cy: Math.floor(pc.y / S) }, players };
+    const atlas = readAtlas(this.files);
+    return { planned: [...planned.values()], drafts, regions: atlas.regions, waters: atlas.waters ?? [], here: { cx: Math.floor(pc.x / S), cy: Math.floor(pc.y / S) }, players };
   }
 
   /** Where things are, seen from a carpet point: places nearby and regions of the atlas. */
@@ -16004,6 +16063,7 @@ export class Kernel {
    */
   private keepGame(config: UniverseConfig, files: FileMap): void {
     this.keepNature(config, files);
+    this.keepHydro(config, files);
     if (!this.game) {
       this.game = config.game;
       return;
@@ -16044,6 +16104,40 @@ export class Kernel {
     }
     if (this.repo.working['universe.json'] !== undefined) this.repo.write('universe.json', JSON.stringify({ ...raw, nature: this.worldNature }, null, 2) + '\n');
     this.council?.say('kernel', 'scarta', "la natura del mondo (geografia, rilievo, cielo, giorno, respiro) si sceglie solo alla Genesi, la gravità e gli automi li rimodella il Fisico: universe.json la tiene com'era");
+  }
+
+  /**
+   * The hydrography premises are written at the Genesis beside `nature` and never change after (T706, ADR-0373): the first universe.json
+   * fixes them (or their absence for a universe of before), a later one that says otherwise is written back; only `runGenesis` writes new ones.
+   */
+  private keepHydro(config: UniverseConfig, files: FileMap): void {
+    if (this.worldHydro === undefined) {
+      this.worldHydro = config.hydro ?? null;
+      return;
+    }
+    if (this.worldHydro === null) {
+      if (config.hydro === undefined) return;
+      delete config.hydro;
+    } else {
+      if (config.hydro && sameHydro(config.hydro, this.worldHydro)) return;
+      config.hydro = this.worldHydro;
+    }
+    let raw: Record<string, unknown>;
+    try {
+      raw = internalFields('config', JSON.parse(files['universe.json'] ?? '{}'));
+    } catch {
+      return;
+    }
+    const next =
+      this.worldHydro === null
+        ? (() => {
+            const { hydro: _hydro, ...rest } = raw;
+            return JSON.stringify(rest, null, 2) + '\n';
+          })()
+        : JSON.stringify({ ...raw, hydro: this.worldHydro }, null, 2) + '\n';
+    if (this.repo.working['universe.json'] !== undefined) this.repo.write('universe.json', next);
+    if (files['universe.json'] !== undefined) files['universe.json'] = next;
+    this.council?.say('kernel', 'scarta', "le premesse dell'idrografia si scelgono solo alla Genesi: universe.json le tiene com'erano");
   }
 
   /**
@@ -16355,9 +16449,10 @@ export class Kernel {
       });
   }
 
-  /** The Genesis writes the nature its theme brings (a theme written by hand brings the world of today): the world is born again with it. */
+  /** The Genesis writes the nature and hydrography premises its theme brings (a theme written by hand brings the world of today): the world is born again with them. */
   private chooseNature(theme: string): void {
     const nature = repairNature(themeOfText(theme)?.nature);
+    const hydro = hydroPremisesOf(nature, themeHydro(theme));
     let raw: Record<string, unknown>;
     try {
       raw = internalFields('config', JSON.parse(this.repo.working['universe.json'] ?? '{}'));
@@ -16365,16 +16460,17 @@ export class Kernel {
       raw = {};
     }
     this.worldNature = nature;
+    this.worldHydro = hydro;
     // A world whose theme has a structural set builds complexes (T592, ADR-0297), and says of which setting (T620, ADR-0310): the Genesis
     // says it, once, and the kernel never guesses it again from the theme's text.
     const id = themeOfText(theme)?.id;
     const mod = id ? complexModuleOf(this.files, id) : undefined;
     const complexes = mod ? { complexes: true as const, setting: mod.setting } : {};
-    this.config = { ...this.config, nature, ...complexes };
+    this.config = { ...this.config, nature, hydro, ...complexes };
     this.trialDrafts = undefined;
     // The void is in the palette of a world of the void only (T445).
     this.palette = this.paletteOf(this.terrain?.manifest.tiles);
-    this.writeCommanded('universe.json', JSON.stringify({ ...raw, nature, ...complexes }, null, 2) + '\n');
+    this.writeCommanded('universe.json', JSON.stringify({ ...raw, nature, hydro, ...complexes }, null, 2) + '\n');
   }
 
   /** `universe.json → ai` as it was when the match started (T247, ADR-0133); undefined when no match is under way. */
@@ -17683,18 +17779,23 @@ export class Kernel {
     }
   }
 
-  private worldFacts(): Record<string, unknown> {
+  private worldFacts(at?: { x: number; y: number }): Record<string, unknown> {
     const held = equippedItem(this.inventory());
     const n = this.needs();
-    const pc = this.wandererCarpet();
+    const pc = at ?? this.wandererCarpet();
     const ch = this.chunkAt(pc.x, pc.y);
+    const S = this.config.chunkSize;
+    const cx = ch ? ch.cx : Math.floor(pc.x / S);
+    const cy = ch ? ch.cy : Math.floor(pc.y / S);
     const sotto = ch ? summarizePlaceStrata(this.strataOf(ch), this.strata) : [];
+    const acque = watersAt(this.atlasNow(), cx, cy).map((w) => waterSummary(w, cx, cy));
     return {
       luogo: ch?.place?.name,
       ...(sotto.length ? { sotto } : {}),
+      ...(acque.length ? { acque } : {}),
       ora: Math.floor(this.time),
       momento: this.daylight() > 0.6 ? 'giorno' : this.daylight() > 0.15 ? 'crepuscolo' : 'notte',
-      // Locals know their surroundings: which places and regions are where.
+      // Locals know their surroundings: which places, regions, rivers and lakes are where.
       dintorni: this.directionsAt(pc.x, pc.y),
       viandanteImpugna: held ? this.itemInfo(held).name : 'niente',
       viandante: n ? { fame: Math.round(100 - n.hunger), sete: Math.round(100 - n.thirst), stanchezza: Math.round(100 - n.energy) } : undefined,
@@ -17840,7 +17941,7 @@ export class Kernel {
       speak: (id, text) => k.speak(id, text),
       recordRule: (rule, commit) => k.recordRule(rule, commit),
       directionsAt: (x, y) => k.directionsAt(x, y),
-      worldFacts: () => k.worldFacts(),
+      worldFacts: (at) => k.worldFacts(at),
       get council() {
         return k.council;
       },
@@ -18328,7 +18429,11 @@ export class Kernel {
   focusOn(refs: Array<string | false | undefined>, at?: { x: number; y: number }): string[] {
     const p = at ?? this.wandererCarpet();
     const ch = this.chunkAt(p.x, p.y);
-    return [...refs.filter((r): r is string => !!r), ...(ch ? [`chunk:${nodeSlug(`${ch.cx}_${ch.cy}`)}`] : [])];
+    const S = this.config.chunkSize;
+    const cx = ch ? ch.cx : Math.floor(p.x / S);
+    const cy = ch ? ch.cy : Math.floor(p.y / S);
+    const waters = watersAt(this.atlasNow(), cx, cy).map(waterNodeId);
+    return [...refs.filter((r): r is string => !!r), ...(ch ? [`chunk:${nodeSlug(`${ch.cx}_${ch.cy}`)}`] : []), ...waters];
   }
 
   chunkHere(): ChunkInfo | undefined {
@@ -18403,8 +18508,11 @@ export class Kernel {
     if (piece) return { kind: 'entity', name: piece.name, description: piece.in ? `Arredo — ${piece.in}` : 'Arredo', ...(thing !== undefined && this.ecs.has(thing, 'container') ? { extra: 'E per aprire' } : {}) };
     if (thing !== undefined) return describe(thing);
     const t = this.tileAt(Math.floor(cx), Math.floor(cy));
-    // The water of the place has the name of its region's water, where the reserve gave one (T662).
-    const water = t && crossingOf(this.palette[t]) === 'swim' ? this.chunkAt(cx, cy)?.place?.water : undefined;
+    // The water of the place: a named river/lake from the atlas (T706), else its region's water from the reserve (T662).
+    const hitChunk = this.chunkAt(cx, cy);
+    const water = t && crossingOf(this.palette[t]) === 'swim'
+      ? (hitChunk ? watersAt(this.atlasNow(), hitChunk.cx, hitChunk.cy)[0]?.name : undefined) ?? hitChunk?.place?.water
+      : undefined;
     return t ? { kind: 'tile', name: `${water ? `${water} — ` : ''}${this.palette[t]?.name ?? t}${this.palette[t]?.solid ? ' (invalicabile)' : ''}` } : null;
   }
 
@@ -18650,6 +18758,7 @@ export class Kernel {
     const backup = { ...this.repo.working };
     const keptGame = this.game;
     const keptNature = this.worldNature;
+    const keptHydro = this.worldHydro;
     try {
       // The game is chosen once, for a universe that was never generated (ADR-0053).
       // The cards came before (T295): the Genesis closes the choice (a commit of its own, before the game is chosen), and its agents know what came.
@@ -18673,8 +18782,10 @@ export class Kernel {
       );
       if (customTheme && plan.naturePatch && Object.keys(plan.naturePatch).length) {
         const nextNature = repairNature({ ...this.config.nature, ...plan.naturePatch });
+        const nextHydro = hydroPremisesOf(nextNature, themeHydro(theme));
         this.worldNature = nextNature;
-        this.config = { ...this.config, nature: nextNature };
+        this.worldHydro = nextHydro;
+        this.config = { ...this.config, nature: nextNature, hydro: nextHydro };
         this.trialDrafts = undefined;
         let rawCfg: Record<string, unknown> = {};
         try {
@@ -18682,7 +18793,7 @@ export class Kernel {
         } catch {
           rawCfg = {};
         }
-        this.writeCommanded('universe.json', JSON.stringify({ ...rawCfg, nature: nextNature }, null, 2) + '\n');
+        this.writeCommanded('universe.json', JSON.stringify({ ...rawCfg, nature: nextNature, hydro: nextHydro }, null, 2) + '\n');
       }
       for (const [p, src] of Object.entries(plan.files)) this.repo.write(p, src);
       this.stampContent('genesis.layouts', 'cartographer', COMUNE);
@@ -18711,7 +18822,7 @@ export class Kernel {
       this.berths.clear();
       this.repo.write('world/state.json', null);
       if (this.repo.working[WORLD_LEXICON_FILE] !== undefined) this.repo.write(WORLD_LEXICON_FILE, null);
-      for (const p of Object.keys(this.repo.working)) if (p.startsWith(PLAYERS_DIR)) this.repo.write(p, null);
+      for (const p of Object.keys(this.repo.working)) if (p.startsWith(PLAYERS_DIR) || p.startsWith(HYDRO_DIR)) this.repo.write(p, null);
       this.wanted.clear();
       onProgress?.('Il Narratore scrive gli oggetti comuni del mondo');
       if (!(await this.growContent('genesi', 30, true))) {
@@ -18726,6 +18837,19 @@ export class Kernel {
       await this.drawGenesisDistributions();
       onProgress?.('Il Cartografo scrive i nomi dei luoghi');
       await this.drawGenesisNames();
+      // The first hydrographic sheet (T706, ADR-0373): sampled and routed with the setting's fixed premises, its rivers and lakes named from the reserve into the atlas.
+      if (this.hydroSource(0)) {
+        onProgress?.('Il Cartografo traccia i fiumi e i laghi');
+        const sheet = this.ensureHydroSheet(0, 0, 0);
+        if (sheet) {
+          const named = (this.atlasNow().waters ?? []).filter((w) => !w.band);
+          const rivers = named.filter((w) => w.kind === 'river').length;
+          const lakes = named.filter((w) => w.kind === 'lake').length;
+          const dry = sheet.rivers.filter((r) => r.dry?.length).length;
+          const salt = sheet.lakes.filter((l) => l.terminal).length;
+          this.council.say('cartographer', 'propone', `idrografia: ${sheet.rivers.length} fiumi (${rivers} con nome${dry ? `, ${dry} letti asciutti` : ''}), ${sheet.lakes.length} laghi (${lakes} con nome${salt ? `, ${salt} salati` : ''})`, undefined, NAMES_TASK);
+        }
+      }
       let done = 0;
       const queue = [...plan.cast];
       const worker = async () => {
@@ -18764,6 +18888,7 @@ export class Kernel {
       this.noteShortfall({ request: 'la Genesi', agent: (e as { agent?: string }).agent ?? 'kernel', task: 'genesis', outcome: 'error', reason: (e as Error).message });
       this.game = keptGame;
       this.worldNature = keptNature;
+      this.worldHydro = keptHydro;
       this.repo.restore();
       this.applyFiles({ ...this.repo.working });
       return false;

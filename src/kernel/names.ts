@@ -18,7 +18,7 @@ import type { FileMap } from './types';
 export const NAMES_FILE = 'world/names.json';
 
 /** What a name is the name of (a closed axis, in English: ADR-0153). */
-export const NAME_KINDS = ['place', 'complex', 'shop', 'water', 'island'] as const;
+export const NAME_KINDS = ['place', 'complex', 'shop', 'water', 'island', 'river', 'lake'] as const;
 export type NameKind = (typeof NAME_KINDS)[number];
 
 /** What each kind is, for the prompts and the docs. */
@@ -26,8 +26,10 @@ export const NAME_KIND_NOTE: Record<NameKind, string> = {
   place: 'a place of a region: a hamlet, a clearing, a crossroads, a farmstead (its line says what one sees there)',
   complex: 'a block of buildings that stands as one: a palace, a quarter, a cloister, a rione',
   shop: 'the sign of a shop, a workshop or an inn: «Osteria della Luna», «Forge of the Twin Anvils»',
-  water: 'a body of water of a region: a river, a lake, a bay, a canal',
+  water: 'a minor body of water of a region: a bay, a canal, a spring, a pond',
   island: 'an island of an archipelago',
+  river: 'a river or stream of the world: «Fiume Brenta», «Torrente Rosso», «Rio delle Gole»',
+  lake: 'a lake or salt lake of the world: «Lago dello Specchio», «Salina del Corvo»',
 };
 
 /** The roles whose structure has a sign: a shop, a workshop, an inn (`ROLES` of distributions.ts). */
@@ -37,7 +39,7 @@ export const SIGN_ROLES: ReadonlySet<string> = new Set(['shop', 'craft', 'inn'])
 export const NAME_LIMITS = { name: 48, description: 300, entries: 2000, id: 64 } as const;
 
 /** The salts of the draws of a place's names (`hash32(seed, cx, cy, salt)`). */
-export const NAME_SALTS = { place: 6621, complex: 6622, shop: 6623, water: 6624, island: 6625 } as const;
+export const NAME_SALTS = { place: 6621, complex: 6622, shop: 6623, water: 6624, island: 6625, river: 6626, lake: 6627 } as const;
 
 /**
  * A name written for a region as its places can take it (T668): every place of a region has the region's environment, so a name that says it
@@ -63,7 +65,7 @@ export interface NameEntry {
   fits?: string;
   /** For a place, its line (what one sees there); absent, the region's or the environment's. */
   description?: string;
-  /** Where it was given (a place `cx,cy`, a water `water:<region>`, an island `island:<id>`): taken, it never goes back. */
+  /** Where it was given (a place `cx,cy`, a water `water:<region>`, an island `island:<id>`, a river `river:<id>`, a lake `lake:<id>`): taken, it never goes back. */
   at?: string;
 }
 
@@ -311,6 +313,25 @@ export function markTaken(entries: readonly NameEntry[], taken: ReadonlyArray<{ 
 /** The name of a water already given (`at` its key), if any. */
 export function givenWater(entries: readonly NameEntry[], key: string): string | undefined {
   return entries.find((e) => e.kind === 'water' && e.at === key)?.name;
+}
+
+/** The name of a river or lake already given (`at` its key, e.g. `river:0_0_0:3` or `lake:0_0_0:1`), if any (T706). */
+export function givenHydro(entries: readonly NameEntry[], key: string): string | undefined {
+  return entries.find((e) => (e.kind === 'river' || e.kind === 'lake') && e.at === key)?.name;
+}
+
+/**
+ * A free river or lake name of the reserve (T706), drawn with `h`: in `region` first if given, else in the commons, else any free name of that
+ * kind (rivers cross regions). Pure: independent of the file's order; skips entries already taken (`at`) or in `skip`.
+ */
+export function drawHydroName(entries: readonly NameEntry[], kind: 'river' | 'lake', region: string | undefined, h: number, skip?: ReadonlySet<string>): NameEntry | undefined {
+  const free = entries.filter((e) => !e.at && e.kind === kind && !skip?.has(e.name));
+  const pick = (pool: NameEntry[]) => {
+    if (!pool.length) return undefined;
+    const sorted = [...pool].sort((a, b) => (normalName(a.name) < normalName(b.name) ? -1 : normalName(a.name) > normalName(b.name) ? 1 : 0));
+    return sorted[(h >>> 0) % sorted.length];
+  };
+  return (region ? pick(free.filter((e) => e.region === region)) : undefined) ?? pick(free.filter((e) => e.region === undefined)) ?? pick(free);
 }
 
 /** The component of a sign that carries a name (T662): what «Leggi» says, without a call. Written only by the kernel. */

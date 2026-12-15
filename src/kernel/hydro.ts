@@ -20,6 +20,8 @@
 import { hash32 } from './rng';
 import { JUMP, STEP } from './network';
 import type { WorldNature } from './nature';
+import { regionAt, type Atlas, type AtlasWater } from './atlas';
+import { drawHydroName, givenHydro, NAME_SALTS, type NameEntry } from './names';
 
 // --- The sheet and its frame ----------------------------------------------------------------------------------------------------------
 
@@ -167,8 +169,8 @@ const WHOLE: ReadonlySet<string> = new Set(['cell', 'lakeDepth', 'lakeCells', 'l
 export const HYDRO_TEMPERATE: Readonly<HydroPremises> = Object.freeze({
   cell: HYDRO_CELL, rain: 1, evaporation: 0.35, stream: 24, lakeDepth: 2, lakeCells: 3, lakeMax: 8, lakeArea: 200, plainLakes: 3, deltaQ: 220, deltaRise: 2, maxWidth: 7, meander: 2, jitter: 0.9, dryBeds: false, frozen: false,
 });
-/** The frontier (§ 4.6): half the rain, the dry land takes more; few rivers, dry beds where they end, salt lakes in the hollows. */
-export const HYDRO_DRY: Readonly<Partial<HydroPremises>> = Object.freeze({ rain: 0.5, evaporation: 0.6, dryBeds: true });
+/** The frontier (§ 4.6, T706): scarce rain, dry land drinks hard; fewer rivers, dry beds where they end, salt lakes in the hollows. */
+export const HYDRO_DRY: Readonly<Partial<HydroPremises>> = Object.freeze({ rain: 0.55, evaporation: 1.3, stream: 8, dryBeds: true });
 /** The islands (§ 4.4, § 4.6): small basins, a finer cell, streams that fall into the sea, ponds inside the islands. */
 export const HYDRO_ISLANDS: Readonly<Partial<HydroPremises>> = Object.freeze({ cell: 3, evaporation: 0.3, stream: 4, lakeCells: 2, deltaQ: 120, maxWidth: 3 });
 
@@ -205,6 +207,13 @@ export function hydroPremisesOf(nature: Pick<WorldNature, 'geography' | 'relief'
   };
   const base = repairHydroPremises({ ...fromNature, ...(theme ?? {}) });
   return said === undefined ? base : repairHydroPremises(said, base);
+}
+
+const HYDRO_KEYS = Object.keys(HYDRO_TEMPERATE) as Array<keyof HydroPremises>;
+
+/** Whether two sets of hydrography premises agree on every field. */
+export function sameHydro(a: Readonly<HydroPremises>, b: Readonly<HydroPremises>): boolean {
+  return HYDRO_KEYS.every((k) => a[k] === b[k]);
 }
 
 /** The width of a river of discharge q, in tiles: a stream is one, it grows with the logarithm of the discharge. */
@@ -1561,4 +1570,128 @@ export function parseSheet(text: unknown, expect?: Partial<Pick<HydroSheet, 'ban
   } catch {
     return undefined;
   }
+}
+
+/**
+ * Names the rivers and lakes of a hydrographic sheet from the reserve (`world/names.json`, T706, ADR-0373): ranks prominent rivers (near the
+ * start, crossing regions, carrying dry beds, main stems, longer/larger) and lakes (salt/terminal lakes, near the start, larger) so the most
+ * notable waters are named first; never invents a name when the reserve runs out; never duplicates waters already on the atlas. Pure.
+ */
+export function nameSheetWaters(
+  sheet: HydroSheet,
+  atlas: Atlas,
+  entries: readonly NameEntry[],
+  seed: number,
+): { waters: AtlasWater[]; taken: Array<{ name: string; at: string }> } {
+  const frame = sheetFrame(sheet.band, sheet.i, sheet.j, sheet.place, sheet.cell);
+  const tag = `${sheet.band}_${sheet.i}_${sheet.j}`;
+  const existing = new Set((atlas.waters ?? []).map((w) => `${w.kind}:${w.sheet}`));
+  const used = new Set((atlas.waters ?? []).map((w) => w.name));
+  const waters: AtlasWater[] = [];
+  const taken: Array<{ name: string; at: string }> = [];
+
+  const cellPlace = (c: number): [number, number] => {
+    const x = c % frame.n;
+    const y = (c - x) / frame.n;
+    return [frame.px0 + Math.floor(x / frame.per), frame.py0 + Math.floor(y / frame.per)];
+  };
+  const placesOf = (cells: readonly number[]): Array<[number, number]> => {
+    const seen = new Set<string>();
+    const out: Array<[number, number]> = [];
+    for (const c of cells) {
+      const [cx, cy] = cellPlace(c);
+      const k = `${cx},${cy}`;
+      if (seen.has(k)) continue;
+      seen.add(k);
+      out.push([cx, cy]);
+    }
+    return out;
+  };
+  const regionOf = (places: ReadonlyArray<[number, number]>): string | undefined => {
+    if (sheet.band !== 0) return undefined;
+    for (const [cx, cy] of places) {
+      const r = regionAt(atlas, cx, cy);
+      if (r && !r.master && r.island === undefined) return r.id;
+    }
+    return undefined;
+  };
+
+  const riverOrder = sheet.rivers
+    .map((r, idx) => {
+      const all = r.dry?.length ? [...r.cells, ...r.dry] : r.cells;
+      const places = placesOf(all);
+      const maxQ = r.q.reduce((m, v) => (v > m ? v : m), 0);
+      const dist = places.reduce((m, [x, y]) => Math.min(m, Math.max(Math.abs(x), Math.abs(y))), Infinity);
+      const reg = regionOf(places);
+      const hasDry = !!(r.dry && r.dry.length > 0);
+      const main = r.end !== 'river';
+      const score = (dist <= 6 ? 40 : dist <= 12 ? 15 : 0) + (reg ? 25 : 0) + (hasDry ? 20 : 0) + (main ? 15 : 0) + Math.min(30, places.length * 2) + Math.min(20, Math.log2(1 + maxQ) * 3);
+      return { r, idx, all, places, reg, hasDry, maxQ, score };
+    })
+    .sort((a, b) => b.score - a.score || b.places.length - a.places.length || b.maxQ - a.maxQ || a.idx - b.idx);
+
+  for (const item of riverOrder) {
+    if (!item.places.length) continue;
+    const sheetKey = `${tag}:${item.idx}`;
+    const atKey = `river:${sheetKey}`;
+    if (existing.has(atKey)) continue;
+    const already = givenHydro(entries, atKey);
+    const picked = already ? undefined : drawHydroName(entries, 'river', item.reg, hash32(seed, sheet.i * 1009 + item.idx, sheet.j * 1009 + 1, NAME_SALTS.river), used);
+    const name = already ?? picked?.name;
+    if (!name) break;
+    used.add(name);
+    if (!already) taken.push({ name, at: atKey });
+    const spring = item.r.from === 'spring' && item.r.cells.length ? cellPlace(item.r.cells[0]) : undefined;
+    const mouth = item.all.length ? cellPlace(item.all[item.all.length - 1]) : undefined;
+    waters.push({
+      id: `river-${tag}-${item.idx}`,
+      name,
+      kind: 'river',
+      ...(sheet.band ? { band: sheet.band } : {}),
+      sheet: sheetKey,
+      center: item.places[Math.floor(item.places.length / 2)],
+      places: item.places,
+      ...(spring ? { spring } : {}),
+      ...(mouth ? { mouth } : {}),
+      end: item.r.end,
+      ...(item.hasDry ? { dry: true as const } : {}),
+      ...(sheet.premises.frozen ? { frozen: true as const } : {}),
+    });
+  }
+
+  const lakeOrder = sheet.lakes
+    .map((l, idx) => {
+      const places = placesOf(l.cells);
+      const dist = places.reduce((m, [x, y]) => Math.min(m, Math.max(Math.abs(x), Math.abs(y))), Infinity);
+      const reg = regionOf(places);
+      const score = (l.terminal ? 30 : 0) + (dist <= 8 ? 25 : dist <= 16 ? 10 : 0) + (reg ? 20 : 0) + Math.min(30, l.cells.length * 2);
+      return { l, idx, places, reg, score };
+    })
+    .sort((a, b) => b.score - a.score || b.l.cells.length - a.l.cells.length || a.idx - b.idx);
+
+  for (const item of lakeOrder) {
+    if (!item.places.length) continue;
+    const sheetKey = `${tag}:${item.idx}`;
+    const atKey = `lake:${sheetKey}`;
+    if (existing.has(atKey)) continue;
+    const already = givenHydro(entries, atKey);
+    const picked = already ? undefined : drawHydroName(entries, 'lake', item.reg, hash32(seed, sheet.i * 1009 + item.idx, sheet.j * 1009 + 2, NAME_SALTS.lake), used);
+    const name = already ?? picked?.name;
+    if (!name) break;
+    used.add(name);
+    if (!already) taken.push({ name, at: atKey });
+    waters.push({
+      id: `lake-${tag}-${item.idx}`,
+      name,
+      kind: 'lake',
+      ...(sheet.band ? { band: sheet.band } : {}),
+      sheet: sheetKey,
+      center: item.places[Math.floor(item.places.length / 2)],
+      places: item.places,
+      ...(item.l.terminal ? { terminal: true as const } : {}),
+      ...(sheet.premises.frozen ? { frozen: true as const } : {}),
+    });
+  }
+
+  return { waters, taken };
 }

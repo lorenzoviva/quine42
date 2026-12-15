@@ -143,6 +143,11 @@ export interface LibraryState {
   ridesLacking?: readonly string[];
   /** The planets a wanderer stands on whose towns have no quarter yet (T668): their bands. */
   bands?: readonly number[];
+  /** Free river and lake names in the reserve, and how many the world wants (T706; absent or 0: none asked). */
+  riverNames?: number;
+  riverNamesWanted?: number;
+  lakeNames?: number;
+  lakeNamesWanted?: number;
   /** Whether a session of the Council is due. */
   session: boolean;
   promises: readonly PromiseState[];
@@ -165,6 +170,8 @@ export interface Deficit {
 
 /** The commons' target. */
 export const COMMONS_TARGET = 'commons';
+/** The waters' target (T706: river and lake names in the reserve). */
+export const WATERS_TARGET = 'waters';
 
 const cheb = (a: readonly [number, number], b: readonly [number, number]) => Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]));
 
@@ -206,6 +213,14 @@ export function libraryDeficits(s: LibraryState, near: number = LIBRARY_NEAR): D
     if (land.quarterless && land.region) add('quarter', target, d, 1, 1);
     if (land.namesWanted > 0 && land.names < Math.max(1, Math.ceil(land.namesWanted * NAMES_LOW))) add('names', target, d, land.namesWanted - land.names, 1 - land.names / land.namesWanted);
     if (land.settles && s.kinds > 0 && land.nucleiWanted > 0 && land.nuclei < Math.ceil(land.nucleiWanted / 2)) add('people', target, d, land.nucleiWanted - land.nuclei, 1 - land.nuclei / land.nucleiWanted);
+  }
+  // Rivers and lakes (T706): refilled when free river or lake names drop below the low share, after nearby land needs (`Infinity`).
+  const rn = s.riverNames ?? 0, rnw = s.riverNamesWanted ?? 0;
+  const ln = s.lakeNames ?? 0, lnw = s.lakeNamesWanted ?? 0;
+  if ((rnw > 0 && rn < Math.max(1, Math.ceil(rnw * NAMES_LOW))) || (lnw > 0 && ln < Math.max(1, Math.ceil(lnw * NAMES_LOW)))) {
+    const want = Math.max(0, rnw - rn) + Math.max(0, lnw - ln);
+    const total = rnw + lnw;
+    add('names', WATERS_TARGET, Infinity, want, total > 0 ? Math.min(1, want / total) : 1);
   }
   // A role: as near as the nearest land that weighs it; none weighs it, it has no place.
   const roleDistance = (role: Role) => Math.min(Infinity, ...s.lands.filter((l) => l.roles.includes(role)).map((l) => distances.get(l) ?? Infinity));

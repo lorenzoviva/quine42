@@ -5,7 +5,7 @@
 // the regions of the master are listed with «Cambia» and «Libera».
 
 import type { Kernel } from '../kernel/kernel';
-import { regionAt, regionKind, REGION_KIND_NAME, type Region } from '../kernel/atlas';
+import { regionAt, regionKind, REGION_KIND_NAME, watersAt, type Region } from '../kernel/atlas';
 import { OPERATION_COLOR } from '../kernel/situation';
 import { $, el } from './dom';
 import { closeButton } from './panels';
@@ -318,8 +318,10 @@ export class AtlasPanel {
     const p = v.planned.find((q) => q.cx === cx && q.cy === cy);
     const r = cx === 0 && cy === 0 ? undefined : regionAt({ regions: v.regions }, cx, cy);
     const kind = regionKind(r);
+    const waters = watersAt({ regions: v.regions, waters: v.waters }, cx, cy);
     const d = v.drafts.some((q) => q.cx === cx && q.cy === cy);
     const who = v.players.filter((q) => q.cx === cx && q.cy === cy).map((q) => q.name);
-    this.info.textContent = `(${cx}, ${cy}) — ${p ? `«${p.name}» [${p.layout}]` : d ? 'abbozzato, non ancora progettato' : 'mai visto'}${r ? ` — regione «${r.name}»${kind ? ` (${REGION_KIND_NAME[kind]})` : ''}` : ''}${who.length ? ` — qui: ${who.join(', ')}` : ''}`;
+    const waterNote = waters.length ? ` — ${waters.map((w) => `${w.kind === 'river' ? 'fiume' : w.terminal ? 'lago salato' : 'lago'} «${w.name}»`).join(', ')}` : '';
+    this.info.textContent = `(${cx}, ${cy}) — ${p ? `«${p.name}» [${p.layout}]` : d ? 'abbozzato, non ancora progettato' : 'mai visto'}${r ? ` — regione «${r.name}»${kind ? ` (${REGION_KIND_NAME[kind]})` : ''}` : ''}${waterNote}${who.length ? ` — qui: ${who.join(', ')}` : ''}`;
   }
 }

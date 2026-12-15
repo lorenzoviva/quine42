@@ -61,7 +61,7 @@ describe('il foglio idrografico nel rilievo vero, otto semi', () => {
 
   it('le premesse della frontiera vengono dal suo tema, quelle di un tema scritto a mano dalla natura', async () => {
     const k = await world('true', 1337, 'western');
-    expect(k.hydroPremises()).toMatchObject({ rain: 0.5, evaporation: 0.6, dryBeds: true, plainLakes: 0, cell: 6 });
+    expect(k.hydroPremises()).toMatchObject({ ...HYDRO_DRY, plainLakes: 0, cell: 6 });
     const files = worldFiles('true', 1337);
     files['prompts/theme.md'] = '# Theme: mine\n\nA land of my own.';
     const mine = await Kernel.boot({ files, store: memoryStore(), ai: new MockAiModels() });
@@ -142,7 +142,7 @@ describe('il foglio idrografico nel rilievo vero, otto semi', () => {
     expect(k.hydroSource(0)).toBeUndefined();
     expect(k.hydroSource(4)).toBeUndefined();
     // The ochre planet is a dry land (the desert without the jungle), the second one of ice.
-    expect(k.hydroPremises(1)).toMatchObject({ rain: 0.5, dryBeds: true, frozen: false, plainLakes: 0 });
+    expect(k.hydroPremises(1)).toMatchObject({ ...HYDRO_DRY, frozen: false, plainLakes: 0 });
     expect(k.hydroPremises(2)).toMatchObject({ frozen: true, plainLakes: 0 });
     for (const band of [1, 3]) {
       const source = k.hydroSource(band)!;
