@@ -8439,7 +8439,7 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Quando è fatto: verifica nel browser; commit su `task/T676b`; Sicurezza: scrivi l'esito.
 - Dipende da: T700
 
-### T676c · Il set dei complessi non si sceglie più dal nome «aurora» — `da fare`
+### T676c · Il set dei complessi non si sceglie più dal nome «aurora» — `fatto` (`34b4171e`)
 - Pipeline: neon · sforzo high · stima 1% · approvato · priorità 27
 - Step: —
 - Contesto: T675 § 5: le copie dei sei universi dicono `universe.json → name: "aurora"` perché nascono dal seme, e `complexModuleOf` (`src/kernel/complex.ts:661-666`) senza `setting` prende il modulo che si chiama come l'universo: sidera, astra e thalassa hanno il set di aurora. È latente (i loro complessi sono spenti), ma la Genesi e l'arricchimento offrono al Cartografo i quartieri di quel modulo anche a complessi spenti (`kernel.ts:4239`, `4768`; `complexModule()` a `kernel.ts:3380`): le loro distribuzioni nominano «borgo» e «contrada». Rinominare gli universi no: il nome è nella chiave di ogni mappa (`recordKey`). Non aspetta lo studio della taglia minima. Dettagli: `docs/architettura/strutture-modulari.md` (`setting`, ADR-0310), `concilio.md`.
@@ -8448,6 +8448,7 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Browser: no.
 - Quando è fatto: commit su `task/T676c`; Sicurezza: scrivi l'esito.
 - Dipende da: —
+- Esito: rimosso il ripiego sul nome dell'universo in `complexModuleOf` (resta `setting`, poi il modulo del tema), offerti i quartieri dei complessi al Cartografo in Genesi e arricchimento solo con `complexes === true`, aggiornati chiamanti/UI/doc e versione del kernel a `0.13.52`, aggiunti test in `tests/ambientazione.test.ts`; i quartieri già scritti nelle distribuzioni di sidera, astra e thalassa restano innocui (`readDistributions` li tollera e `quarterFor` li usa solo a complessi accesi se il modulo ha quel quartiere); typecheck e suite intera (431 file, 5311 test) verdi nei turni; sicurezza: nessuna superficie nuova.
 
 ### T676d · Un tetto alla ripetizione nel compositore — `da fare` (dipende da T700)
 - Pipeline: claude · sforzo high · stima 3% · approvato · browser · priorità 28

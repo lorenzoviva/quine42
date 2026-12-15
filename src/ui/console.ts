@@ -393,12 +393,12 @@ export class Console {
 
   /**
    * The master's choice of the world's setting (T620, ADR-0310): of which structural set its complexes are woven (`universe.json → setting`),
-   * among its modules', or none (read from the name and the theme). One commit; the complexes still stand only where the world builds them.
+   * among its modules', or none (read from the theme, T676c). One commit; the complexes still stand only where the world builds them.
    */
   private settingRow(): HTMLElement {
     const k = this.kernel;
     const now = k.config.setting ?? '';
-    const choice = el('select', { 'data-setting': now }, el('option', { value: '' }, 'dal nome e dal tema'), ...k.complexSettings().map((s) => el('option', { value: s }, s))) as HTMLSelectElement;
+    const choice = el('select', { 'data-setting': now }, el('option', { value: '' }, 'dal tema'), ...k.complexSettings().map((s) => el('option', { value: s }, s))) as HTMLSelectElement;
     choice.value = now;
     choice.onchange = () => {
       const r = k.setSetting(choice.value || null);

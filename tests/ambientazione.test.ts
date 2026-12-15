@@ -5,11 +5,13 @@
 // on disk, the local models only.
 
 import { describe, expect, it } from 'vitest';
+import { readAtlas } from '../src/kernel/atlas';
 import { bundledFiles } from '../src/kernel/bundle';
 import { complexModuleOf } from '../src/kernel/complex';
 import { Kernel } from '../src/kernel/kernel';
 import { MIGRATIONS, migrateUniverse, settingFor0_13 } from '../src/kernel/migrations';
 import { MockAiModels } from '../src/kernel/ai/mock';
+import type { TextCall } from '../src/kernel/ai/models';
 import { memoryStore } from '../src/kernel/repo';
 import { themeOfText, WORLD_THEMES } from '../src/kernel/themes';
 import { readConfig } from '../src/kernel/universe';
@@ -39,8 +41,8 @@ describe('la migrazione 0.12 → 0.13 (T620)', () => {
     expect(json(up.files['universe.json'])).toMatchObject({ name: 'orichalcum', setting: 'steampunk', kernels: { from: KERNEL_CONTRACT } });
     expect(json(up.files['universe.json']).complexes).toBeUndefined();
     // Before T620 the kernel read it from the theme's text only: none.
-    expect(complexModuleOf(up.files, themeOfText(up.files['prompts/theme.md'])?.id, 'orichalcum')).toBeUndefined();
-    expect(complexModuleOf(up.files, undefined, 'orichalcum', 'steampunk')?.id).toBe('bricks.steampunk');
+    expect(complexModuleOf(up.files, themeOfText(up.files['prompts/theme.md'])?.id)).toBeUndefined();
+    expect(complexModuleOf(up.files, undefined, 'steampunk')?.id).toBe('bricks.steampunk');
     const k = await Kernel.boot({ files: withConfig(up.files, { complexes: true }), store: memoryStore(), ai: new MockAiModels() });
     expect(k.config.setting).toBe('steampunk');
     expect(k.complexModule()?.id).toBe('bricks.steampunk');
@@ -70,16 +72,97 @@ describe('la migrazione 0.12 → 0.13 (T620)', () => {
   });
 });
 
-describe('il kernel legge l’ambientazione detta (T620)', () => {
-  it('prima del nome e del testo del tema; una detta che nessun modulo ha non ne prende un’altra', () => {
+describe('il kernel legge l’ambientazione detta (T620, T676c)', () => {
+  it('prima del testo del tema, mai dal nome dell’universo; una detta che nessun modulo ha non ne prende un’altra', () => {
     const medieval = themeOfText(bundledFiles['prompts/theme.md'])?.id;
-    expect(complexModuleOf(bundledFiles, medieval, 'aurora')?.setting).toBe('aurora');
-    expect(complexModuleOf(bundledFiles, medieval, 'aurora', 'neapolis')?.setting).toBe('neapolis');
-    expect(complexModuleOf(bundledFiles, medieval, 'aurora', 'atlantide')).toBeUndefined();
+    expect(complexModuleOf(bundledFiles, medieval)?.setting).toBe('aurora');
+    expect(complexModuleOf(bundledFiles, medieval, 'neapolis')?.setting).toBe('neapolis');
+    expect(complexModuleOf(bundledFiles, medieval, 'atlantide')).toBeUndefined();
+    expect(complexModuleOf(bundledFiles, 'futuristico')).toBeUndefined();
+    expect(complexModuleOf(bundledFiles, undefined)).toBeUndefined();
     // Only a simple name is read.
     expect(readConfig(withConfig(bundledFiles, { setting: 'Steam Punk!' })).config.setting).toBeUndefined();
     expect(readConfig(withConfig(bundledFiles, { setting: 'steampunk' })).config.setting).toBe('steampunk');
   });
+
+  it('un universo chiamato «aurora», senza setting e col tema futuristico (o senza set), non prende bricks.aurora (T676c)', async () => {
+    for (const themeId of ['futuristico', 'pirates', 'space'] as const) {
+      const theme = WORLD_THEMES.find((t) => t.id === themeId)!.text;
+      const files: FileMap = { ...withConfig(bundledFiles, { name: 'aurora' }), 'prompts/theme.md': theme };
+      const k = await Kernel.boot({ files, store: memoryStore(), ai: new MockAiModels() });
+      expect(k.config.name).toBe('aurora');
+      expect(k.config.setting).toBeUndefined();
+      expect(k.complexModule(), themeId).toBeUndefined();
+    }
+    const hand: FileMap = { ...withConfig(bundledFiles, { name: 'aurora' }), 'prompts/theme.md': '# Theme: A world of glass\n\nNothing medieval.' };
+    const kh = await Kernel.boot({ files: hand, store: memoryStore(), ai: new MockAiModels() });
+    expect(kh.complexModule()).toBeUndefined();
+    // With the seed's medieval theme and no setting, it still comes from the theme.
+    const km = await Kernel.boot({ files: bundledFiles, store: memoryStore(), ai: new MockAiModels() });
+    expect(km.complexModule()?.id).toBe('bricks.aurora');
+  }, 60_000);
+
+  it('a complessi spenti il Cartografo (Genesi e arricchimento) non riceve quartieri; a complessi accesi sì (T676c)', async () => {
+    class Spy extends MockAiModels {
+      readonly name = 'prova' as 'offline';
+      calls: TextCall[] = [];
+      override?: (call: TextCall, n: number) => unknown;
+      async text(call: TextCall): Promise<string> {
+        this.calls.push(call);
+        const out = this.override?.(call, this.calls.filter((c) => c.task === call.task).length);
+        return out === undefined ? super.text(call) : JSON.stringify(out);
+      }
+    }
+    const region = readAtlas(bundledFiles).regions.find((r) => !r.master && r.island === undefined)!;
+    const deficit = { genre: 'distribution' as const, target: region.id, key: `distribution:${region.id}`, distance: 0, want: 1, lack: 1 };
+
+    // Complexes off (even with `setting: 'aurora'`): no quarters to the Cartographer at Genesis or enrichment, and a quarter answered is rejected.
+    const offFiles = withConfig(bundledFiles, { setting: 'aurora' });
+    const spyOffGenesis = new Spy();
+    spyOffGenesis.override = (call, n) =>
+      call.task === 'genesis.distributions' && n === 1
+        ? {
+            distributions: [{ id: 'borgo', name: 'Borgo', structures: [{ role: 'dwelling', weight: 1 }], things: [], quarter: 'borgo' }],
+            commons: { environments: [{ environment: 'woods', weight: 1 }], structures: [{ role: 'none', weight: 1 }], things: [] },
+            regions: [{ region: region.name, distribution: 'borgo' }],
+          }
+        : undefined;
+    const kOff = await Kernel.boot({ files: offFiles, store: memoryStore(), ai: spyOffGenesis });
+    expect(kOff.config.complexes).not.toBe(true);
+    expect(kOff.complexModule()?.id).toBe('bricks.aurora');
+    await kOff.drawGenesisDistributions();
+    const genOff = spyOffGenesis.calls.filter((c) => c.task === 'genesis.distributions');
+    expect(genOff).toHaveLength(2);
+    expect((genOff[0].data as { quarters?: string[] }).quarters).toEqual([]);
+    expect(genOff[0].schema?.properties?.distributions?.items?.properties?.quarter).toBeUndefined();
+    expect(genOff[1].prompt).toMatch(/quarter: un quartiere del modulo dei complessi \(nessuno\)/);
+
+    const spyOffEnrich = new Spy();
+    const kOffEnrich = await Kernel.boot({ files: offFiles, store: memoryStore(), ai: spyOffEnrich });
+    expect(await kOffEnrich.enrich(deficit)).toBe(true);
+    const enrOff = spyOffEnrich.calls.filter((c) => c.task === 'library.region');
+    expect(enrOff).toHaveLength(1);
+    expect((enrOff[0].data as { quarters?: string[] }).quarters).toEqual([]);
+    expect(enrOff[0].schema?.properties?.distribution?.properties?.quarter).toBeUndefined();
+
+    // Complexes on: quarters are offered at both Genesis and enrichment.
+    const onFiles = withConfig(bundledFiles, { complexes: true, setting: 'aurora' });
+    const spyOn = new Spy();
+    const kOn = await Kernel.boot({ files: onFiles, store: memoryStore(), ai: spyOn });
+    await kOn.drawGenesisDistributions();
+    const genOn = spyOn.calls.filter((c) => c.task === 'genesis.distributions');
+    expect(genOn).toHaveLength(1);
+    expect((genOn[0].data as { quarters?: string[] }).quarters).toEqual(['borgo', 'contrada']);
+    expect(genOn[0].schema?.properties?.distributions?.items?.properties?.quarter?.enum).toEqual(['borgo', 'contrada']);
+
+    const spyOnEnrich = new Spy();
+    const kOnEnrich = await Kernel.boot({ files: onFiles, store: memoryStore(), ai: spyOnEnrich });
+    expect(await kOnEnrich.enrich(deficit)).toBe(true);
+    const enrOn = spyOnEnrich.calls.filter((c) => c.task === 'library.region');
+    expect(enrOn).toHaveLength(1);
+    expect((enrOn[0].data as { quarters?: string[] }).quarters).toEqual(['borgo', 'contrada']);
+    expect(enrOn[0].schema?.properties?.distribution?.properties?.quarter?.enum).toEqual(['borgo', 'contrada']);
+  }, 120_000);
 
   it('la Genesi la scrive con i complessi per un tema dell’elenco, e niente per un tema scritto a mano', async () => {
     const steam = WORLD_THEMES.find((t) => t.id === 'steampunk')!.text;
