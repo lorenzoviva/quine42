@@ -3,11 +3,11 @@
 > La fotografia che l'orchestratore riscrive e che chi lo sostituisce legge per prima (`orchestra.md`, punto 7): sotto le 75 righe e i 10 000 caratteri, niente diario.
 > Gli eventi sono in [`orchestrazione.md`](orchestrazione.md).
 
-Aggiornato il 15/12/2026, epoca 1070 (neon). Crediti: vedi `stato`.
+Aggiornato il 15/12/2026, epoca 1071 (neon). Crediti: vedi `stato`.
 
 ## Stato attuale
 
-- **Orchestratore su `neon`** (epoca 1070: `claude` e `fable` al limite 5h fino alle **08:01 CET**, reset 5h 07:59/08:00 CET; settimana Claude 80 % residuo, Fable 89 %, reset 17/12 16:59 CET; `Gemini Models` 100 %, reset 22/12 06:04 CET). **`T701`** (`fable`, max) sospeso al limite 5h mentre scriveva `tests/idrografia.test.ts`, riprende dopo le 08:01 CET.
+- **Orchestratore su `neon`** (epoca 1071: `claude` e `fable` al limite 5h fino alle **07:59/08:00 CET**; settimana Claude 80 % residuo, Fable 88 %, reset 17/12 16:59 CET; `Gemini Models` 5h 75 %, reset **11:08 CET**, settimana 94 %, reset 22/12 06:08 CET). **`T701`** (`fable`, max) sospeso al limite 5h, riprende dopo le 08:01 CET. **`T676c`** in corso su `neon` (nei test).
 - **Generatore (`claude`, abbonamento `api: false`):** acceso, tutti finiti (`neapolis`, `orichalcum`, `sidera`, `aurora`, `astra`, `thalassa`).
 - **Catena di T659 (ADR-0342, il mondo dalla libreria): chiusa.** L1-L9 e L11 integrati (`T660`-`T669`, ADR-0344-0352, 0354); L10 non si fa; difetti corretti da `T674` (0.13.39, ADR-0355). Restano: `T713` (pianeti nelle terre comuni di astra), regioni già viste in acqua sul bordo; promesse di persone e osteria di orichalcum alla prossima corsa del direttore.
 - **Step 44 (MJ, complessi e sottosuolo):** A1, M, U (`T635`), `T640`, `T644`, `T645`/`T647`, `T646`, `T650`-`T657` integrati. Restano `T714` (prova browser sottosuolo) e `T712` (generico `structure` per `setting`).
@@ -16,7 +16,7 @@ Aggiornato il 15/12/2026, epoca 1070 (neon). Crediti: vedi `stato`.
 
 ## Pronti e priorità
 
-- **In corso / su `neon`:** `T701` (`fable`, sospeso fino alle 08:01 CET). Spostati su **`neon`** (`sforzo high`, senza browser) per sfruttare `Gemini Models` al 100 % durante la pausa di Claude: **`T709`** (generatore riparazioni, 1.5 %, p24 — **attenzione prima dell'integrazione**: il generatore è acceso e D/T700 §7 propone la voce (a) thalassa dopo TM1) e **`T676c`** (set complessi non dal nome «aurora», 1 %, p27).
+- **Finiti da integrare / in corso:** **`T709`** (`neon`, commit `4b1e6b3c`, ADR-0370, 431/431 test verdi) **trattenuto prima dell'integrazione**: `generatore` è acceso e alle 07:59 CET lancerebbe subito la voce (a) `thalassa` (11 Grandi), che `D/T700` §7 propone dopo TM1; attesa decisione autore. **`T676c`** in corso su `neon` (`high`). **`T701`** (`fable`, max) sospeso fino alle 08:01 CET.
 - **`T715`, `T699`, `T685` integrati** (`a0af606a`, kernel 0.13.51, ADR-0369: casa comune lotti piccoli entrabile e arredata, capsule di astra da 3,6 caselle con 4 mobili; manca strato `block-quarter` stazione, case comuni vecchie da rigenerare). `T688` integrato (0.13.49, ADR-0367; rifare thalassa ~7-10,5 $, non fatto). **Modalità automatica** dal 14/12 17:14 CET.
 - **Studi integrati e catene:** **`T698`** (`docs/design/idrografia.md`, D/T698 chiusa) → **`T701`-`T708`** (I1-I8 ~40 %, p3-p5; I1-I2 su `fable`, I7 aspetta C8). **`T696`** (`docs/design/catena-delle-scale.md`, C1-C21 ~135 %): 5 domande in `domande/T696.md` (risposte attese). **`T700`** (`docs/design/taglia-minima-abitabile.md`, TM1-TM6 ~20 %, assorbe `T676a`/`e`, riduce `T676b`): 7 domande in `domande/T700.md` (consigli tutti A).
 - **Pronti su `claude`:** `T695` (p15), `T676a/b/d` (p25/26/28, a/b/T712 toccati da D/T700; D/T676d chiusa: B + voci di C), `T710` (p30), `T711` (p31), `T712` (p32), `T713` (p33), `T714` (p34); al più un Claude alla volta.
@@ -26,6 +26,7 @@ Aggiornato il 15/12/2026, epoca 1070 (neon). Crediti: vedi `stato`.
 
 ## Attese dall'autore
 
+- **Integrazione `T709`:** decidere se trattenerlo fino a `D/T700` §7 (consigliato), spegnere il generatore e integrarlo, o integrarlo subito (alle 07:59 CET partirebbe `(a) thalassa` prima di TM1).
 - **Domande aperte:** `domande/T696.md` (5 domande, catena delle scale C1-C21) e `domande/T700.md` (7 domande, taglia minima abitabile TM1-TM6).
 - **Aperte a lungo termine:** D3.4 (Fase VI), `T45f` (`domande/T45f.md`), V1-V12 di D35 prima del lancio.
 
@@ -39,5 +40,5 @@ Aggiornato il 15/12/2026, epoca 1070 (neon). Crediti: vedi `stato`.
 
 ## Ultime 2 epoche
 
-- **1068 (claude):** `T715` integrato, con esso `T699` e `T685` (kernel 0.13.51, ADR-0369).
 - **1070 (neon):** cambio orchestratore al limite 5h di Claude (`T701` sospeso fino alle 08:01 CET); `T709` e `T676c` spostati su `neon` (`high`) per lavorare durante la pausa.
+- **1071 (neon):** `T709` finito verde su `neon` (ADR-0370), trattenuto in `daIntegrare` per non far partire `(a) thalassa` alle 07:59 CET prima della decisione su `D/T700` §7; `T676c` nei test.
