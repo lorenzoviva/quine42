@@ -8849,7 +8849,7 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Quando è fatto: commit su `task/T708`.
 - Dipende da: T702, T703, T704, T705
 
-### T709 · Il generatore lancia le riparazioni: argomenti a elenco, i modi `libreria` e `oggetti`, gli script di riparazione, il tag di riserva — `da fare`
+### T709 · Il generatore lancia le riparazioni: argomenti a elenco, i modi `libreria` e `oggetti`, gli script di riparazione, il tag di riserva — `fatto` (`14f85c12`)
 - Pipeline: neon · sforzo high · stima 1.5% · approvato · priorità 24
 - Step: —
 - Contesto: l'autore ha approvato (15/12) le riparazioni a pagamento degli universi, ma il generatore della pipeline (`tools/pipeline/generatore.mjs`, ADR-0177, ADR-0216, ADR-0285) sa solo generare o `--rigenera modelli`: `REGEN_MODES = ['modelli']`, `comandoRigenera` fisso con `{universo} {rigenera} {tetto}`, e una voce con un altro modo si salta. I comandi da lanciare sono in `docs/architettura/comandi.md` e `abbonamenti.md`: `npm run genera -- <u> --rigenera modelli [--tipi …] [--classi …] [--modelli n] [--ambienti …] [--giro <nome>]`, `--rigenera libreria [--libreria n] [--generi g,…] [--giro nome]`, `--rigenera oggetti [--modello <id>] [--sforzo …]`, più uno script senza chiamate, `lab/scripts/edifici-piccoli.ts --ripara` (T428, ADR-0219). Test esistenti: `tests/pipeline-generatore.test.ts`.
@@ -8858,6 +8858,7 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Browser: no.
 - Quando è fatto: il generatore sa lanciare le cinque voci (provato con un comando finto, mai su un universo vero); le voci in `config.json` nell'ordine detto; commit su `task/T709`.
 - Dipende da: —
+- Esito: esteso `tools/pipeline/generatore.mjs` con `argomenti` a elenco validato (`EXTRA_FLAGS`), `REGEN_MODES` (`modelli`, `terreno`, `libreria`, `oggetti`) con `--giro` in chiave/progresso, `script` di riparazione a elenco (`edifici-piccoli` con `npx vite-node` senza coda), passo idempotente `righeStile` su `world/style.md`, cancello ADR-0143 anche per gli script (e in `edifici-piccoli.ts --ripara`) e tag di riserva `prima-della-riparazione-<data>`; aggiunto `--giro` senza `--rigenera` in `genera.ts` (verificato `--modelli 30 --tetto 5` con `--libreria 0 --giro modelli-mancanti` per `orichalcum`); configurate in `tools/pipeline/config.json` (`api: false`, via `coda`) le cinque riparazioni in ordine: (a) `thalassa` con `righeStile` come passo idempotente della voce + `--rigenera modelli --tipi <11 Grandi> --giro stile-grandi`, (b) `libreria --generi rides --giro mezzi` sui sei universi, (c) `orichalcum --modelli 30 --libreria 0 --giro modelli-mancanti --tetto 5`, (d) `astra --rigenera oggetti --modello claude-sonnet-5-5`, (e) `neapolis` con `script: edifici-piccoli`; aggiunti test offline in `tests/pipeline-generatore.test.ts`, ADR-0370 e aggiornati `AGENTS.md`, `docs/pipeline/README.md`, `docs/architettura/abbonamenti.md` (typecheck e suite 431/431 verdi; nessun universo reale toccato).
 
 ### T710 · I vani aperti dei complessi chiusi dai tasselli stessi dei set: orichalcum e neapolis — `da fare`
 - Pipeline: claude · sforzo high · stima 2.5% · approvato · browser · priorità 30
