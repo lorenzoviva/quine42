@@ -262,7 +262,7 @@ export interface WorldNature {
    */
   climates?: Climate[];
   /**
-   * The waters of the world are its hydrography's (T702, ADR-0372; `hydro.ts`, `course.ts`): the rivers from their springs to the sea, the
+   * The waters of the world are its hydrography's (T702, ADR-0376; `hydro.ts`, `course.ts`): the rivers from their springs to the sea, the
    * lakes in the hollows, decided by basins before the places and laid by the kernel on every place; the generator draws no water of its own
    * but the sea's. Only true says it, written at the Genesis and fixed like the geography; omitted, the world of before, whose rivers are the
    * generator's. Its planets have theirs too.

@@ -1,4 +1,4 @@
-// T702 (ADR-0372): the hydrography in the worlds of the true relief, as the kernel lays it: a Far West (the frontier's premises) and an
+// T702 (ADR-0376): the hydrography in the worlds of the true relief, as the kernel lays it: a Far West (the frontier's premises) and an
 // archipelago (the islands'). The rivers go from their springs to the sea through many places, the same tiles and the same levels in
 // three orders of loading; the level of their water is the sheet's, tile by tile (a river goes down: it is no body of still water), with
 // its bed under it; the land beside it is never lower; in the islands the mouth crosses the beach.

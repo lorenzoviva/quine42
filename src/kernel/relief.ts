@@ -210,7 +210,7 @@ export class Relief {
   forget(): void {}
 
   /**
-   * Whether the water of a tile is the hydrography's (T702, ADR-0372): a river, a lake, a branch of a delta laid by the kernel from the
+   * Whether the water of a tile is the hydrography's (T702, ADR-0376): a river, a lake, a branch of a delta laid by the kernel from the
    * sheet of its basins. Its surface is `still`'s, its own tile by tile (a river goes down), and no program of an environment writes it.
    */
   course(_col: number, _row: number): boolean {
@@ -767,7 +767,7 @@ export class TrueRelief extends Relief {
 }
 
 /**
- * The hills of a world with its hydrography (T702, ADR-0372): the hills as they are, and on the places the hydrography has something to
+ * The hills of a world with its hydrography (T702, ADR-0376): the hills as they are, and on the places the hydrography has something to
  * say of (`source`: a place with water on it or beside it) its levels: the surface of its water on the tiles of water, with the bed under
  * it, and the land raised to the water beside it (the levee, `leveeOf`), so that no river lies over its banks. `still` is the surface of
  * that water, the same whatever is loaded (the field of the loaded world pins it, `worldLevels`); the land around still goes down to it two

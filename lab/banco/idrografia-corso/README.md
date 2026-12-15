@@ -1,6 +1,6 @@
 # Il corso nel luogo nel browser (T702, I2 dell'idrografia)
 
-Data: 2026-12-15 · kernel 0.13.54 · Decisione: [ADR-0372](../../../docs/adr/0372-il-corso-nel-luogo.md) · Dettagli:
+Data: 2026-12-15 · kernel 0.13.54 · Decisione: [ADR-0376](../../../docs/adr/0376-il-corso-nel-luogo.md) · Dettagli:
 [`docs/architettura/idrografia.md`](../../../docs/architettura/idrografia.md) · Studio: [`docs/design/idrografia.md`](../../../docs/design/idrografia.md)
 
 Il «Fatto quando» di T702 chiede di guardare **un mondo nuovo delle colline e uno del Far West: i fiumi che scendono e sfociano**. Qui
@@ -48,7 +48,7 @@ Far West, 50 nelle colline), nessun errore della pagina in console.
    mondo d'esempio è stato esplorato» in `tests/idrografia-mondo-colline.test.ts`. L'universo `colline-t702` è quello nato col difetto.
 2. **I laghi del rilievo vero erano pietra bagnata.** Dove la conca era fonda un livello o due, l'acqua (trasparente) lasciava vedere
    il fondo e il lago era grigio chiaro. Corretto: il letto non è mai un velo (`riverDepth` da 3, `LAKE_SHORE`, la conca che scende
-   verso il largo, `RIVER_DEEP` 8; ADR-0372 punto 13).
+   verso il largo, `RIVER_DEEP` 8; ADR-0376 punto 13).
 
 ## Che cosa non si è guardato
 

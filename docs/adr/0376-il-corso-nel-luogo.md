@@ -1,4 +1,4 @@
-# ADR-0372 — Il corso nel luogo: i fiumi fra i fronti, il pelo nei livelli, l'acqua ferma per i programmi
+# ADR-0376 — Il corso nel luogo: i fiumi fra i fronti, il pelo nei livelli, l'acqua ferma per i programmi
 
 Data: 2026-12-15 · Stato: accettato (task T702 del backlog, I2 dello studio [`idrografia.md`](../design/idrografia.md), § 4.3 e § 7; risposte
 dell'autore del 15/12 in [`domande/T698.md`](../pipeline/domande/T698.md): D1 B, D2 A, D3 A senza sentiero, D4 A, D5 A) · Completa:

@@ -1,4 +1,4 @@
-// T702 (ADR-0372): the hydrography in a world of the hills, as the kernel lays it. A universe born with it (`nature.hydro`, the mark the
+// T702 (ADR-0376): the hydrography in a world of the hills, as the kernel lays it. A universe born with it (`nature.hydro`, the mark the
 // Genesis writes) writes its first sheet when its first place is asked; its rivers go from their springs to the sea through many places,
 // the same tiles and the same levels in three orders of loading, never a stub; no program of an environment writes on them; the level of
 // their water is the sheet's, and the land beside it is never lower; a plan of before stays on the draft it was planned on, and a universe

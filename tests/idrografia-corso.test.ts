@@ -1,4 +1,4 @@
-// T702 (ADR-0372): the course of the waters on the tiles of a place (src/kernel/course.ts), pure, on worlds made up for the purpose: a
+// T702 (ADR-0376): the course of the waters on the tiles of a place (src/kernel/course.ts), pure, on worlds made up for the purpose: a
 // river is one body of water from its spring to the sea whatever order its places are drawn in, never a stub, its level never rising; it
 // crosses a side only in a front, at one level on the two sides; a fall lies on the tiles where the land drops; a lake fills its hollow and
 // keeps its shore inside its own cells; a lake of the plain, a delta, a dry bed, the banks.

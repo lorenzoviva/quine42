@@ -138,7 +138,7 @@ export interface ChunkPlan {
    */
   nature?: boolean;
   /**
-   * The mark of the hydrography (T702, ADR-0372): true, written by the kernel on every plan it makes in a world that has one, its draft and
+   * The mark of the hydrography (T702, ADR-0376): true, written by the kernel on every plan it makes in a world that has one, its draft and
    * its levels have the course of the waters of its sheet (the rivers between their fronts, the lakes in their hollows), which no program of
    * its environment writes on; absent, a plan of before, laid again on the draft it was planned on, with the rivers and the ponds its
    * generator drew.

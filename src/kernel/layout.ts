@@ -68,7 +68,7 @@ export interface LayoutOptions {
   /** Cells that must be walked and reached from the gates (the edge of the lot of a block, T370): path where they block, frozen for the program. */
   apron?: ReadonlySet<number>;
   /**
-   * The tiles of the hydrography (T702, ADR-0372: its rivers, its lakes, the beds of its dry rivers): frozen for the program, as the border
+   * The tiles of the hydrography (T702, ADR-0376: its rivers, its lakes, the beds of its dry rivers): frozen for the program, as the border
    * is; an environment neither builds on a river nor turns it into a meadow. Only for the plans with the mark (`ChunkPlan.hydro`).
    */
   water?: ReadonlySet<number>;

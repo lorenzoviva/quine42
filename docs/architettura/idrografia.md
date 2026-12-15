@@ -4,7 +4,7 @@
 
 Lo strato **2a** della catena delle scale, fra la carta del mondo e il terreno dei luoghi: lo studio è
 [`design/idrografia.md`](../design/idrografia.md) (T698), le decisioni in [ADR-0370](../adr/0370-il-foglio-idrografico.md) e
-[ADR-0372](../adr/0372-il-corso-nel-luogo.md). Qui ci sono i primi due passi della catena I1-I8: **il foglio idrografico, puro** (T701:
+[ADR-0376](../adr/0376-il-corso-nel-luogo.md). Qui ci sono i primi due passi della catena I1-I8: **il foglio idrografico, puro** (T701:
 `src/kernel/hydro.ts`, le premesse, la cornice, l'inondazione, i laghi, la portata, i fiumi, i fronti, il foglio su disco;
 `src/kernel/hydrosample.ts`, il campione) e **il corso nel luogo** (T702: `src/kernel/course.ts`, il corso sulle caselle di un luogo, puro;
 `src/kernel/hydroworld.ts`, i fogli a mondo acceso; nel kernel la bozza, il rilievo, i livelli, il segno `hydro`). **Un universo ha
@@ -100,7 +100,7 @@ resto della natura): gli universi nati prima non lo dicono e non cambiano in nie
   fiume, oltre il lato; un ramo di delta; un letto asciutto; lo sbocco di un lago in un'altra acqua) e dalle stesse catene escono i
   fronti (`placeWater`) e i tratti: per ogni luogo, ogni serie di legami con un capo nel luogo, le celle in celle del luogo (una fuori,
   dove il legame attraversa un lato). `lakesAround` dà i laghi delle celle del luogo e dell'anello di celle attorno.
-- **Il corso nel luogo** (`course.ts`: `placeCourse`, `PlaceCourse`; ADR-0372): di ogni casella che cosa è (`LAND`, `RIVER`, `LAKE`,
+- **Il corso nel luogo** (`course.ts`: `placeCourse`, `PlaceCourse`; ADR-0376): di ogni casella che cosa è (`LAND`, `RIVER`, `LAKE`,
   `DELTA`, `SPRING`, `DRY`), il pelo, quanto sta sotto il letto, se scorre in una gola, e nelle celle di un lago il livello del lago
   (`shore`). Puro: il foglio, il luogo, i suoi varchi e il livello della sua terra (`ground`); **un luogo disegna da solo**, e ciò che lo
   fa combaciare col vicino sta nel foglio (i fronti) e in tre regole del bordo: l'acqua di un fiume sta sull'orlo solo in un fronte;

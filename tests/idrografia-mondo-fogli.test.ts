@@ -1,4 +1,4 @@
-// T702 (ADR-0372): the sheets of the hydrography as a world runs, the thin client of a game of many, the planets. A sheet beyond the
+// T702 (ADR-0376): the sheets of the hydrography as a world runs, the thin client of a game of many, the planets. A sheet beyond the
 // first is asked ahead of the wanderer and sampled in the pauses of the world, a row at a time, and takes as fixed the rivers that leave
 // the sheet already written; a place waits for the sheets it is laid from. A thin client has no sheet: the server sends it the levels of
 // the places the hydrography laid its waters on, in the hills too, and its ground is the server's. A planet has its own sheets, in its own

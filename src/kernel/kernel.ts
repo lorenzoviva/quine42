@@ -1898,7 +1898,7 @@ export class Kernel {
    * new environments, tiles or regions must not regenerate what was already explored.
    */
   private worldSignature(): string {
-    // A world born with its hydrography (T702, ADR-0372: `nature.hydro`, which only a Genesis writes) is another world than the one that
+    // A world born with its hydrography (T702, ADR-0376: `nature.hydro`, which only a Genesis writes) is another world than the one that
     // stood under the same title before it: the places the example world planned before a Genesis with the local models (the same
     // title) have the rivers of its generator, and are not this world's; they are planned again, on the draft of the sheet.
     return hex(hashStr(readBible(this.files)?.title ?? '')) + (this.config?.nature.hydro === true ? 'h' : '');
@@ -2644,7 +2644,7 @@ export class Kernel {
   }
 
 
-  // --- The hydrography in the world (T702, ADR-0372; `hydroworld.ts`, `course.ts`) ---------------------------------------------------
+  // --- The hydrography in the world (T702, ADR-0376; `hydroworld.ts`, `course.ts`) ---------------------------------------------------
 
   /**
    * Whether a band of this world has its hydrography (T702): its nature says it (`nature.hydro`, written at the Genesis) and there is water
@@ -16737,7 +16737,7 @@ export class Kernel {
 
   /** The Genesis writes the nature its theme brings (a theme written by hand brings the world of today): the world is born again with it. */
   private chooseNature(theme: string): void {
-    // Every world born now has its hydrography (T702, ADR-0372): its rivers go from their springs to the sea.
+    // Every world born now has its hydrography (T702, ADR-0376): its rivers go from their springs to the sea.
     const nature = repairNature({ ...themeOfText(theme)?.nature, hydro: true });
     let raw: Record<string, unknown>;
     try {

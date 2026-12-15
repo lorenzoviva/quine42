@@ -1,4 +1,4 @@
-// The sheets of the hydrography of a world as it runs (T702, ADR-0372; docs/architettura/idrografia.md): which sheets are ready, which
+// The sheets of the hydrography of a world as it runs (T702, ADR-0376; docs/architettura/idrografia.md): which sheets are ready, which
 // are being made, where they are read from and written. A sheet is decided once and written in the universe (`world/hydro/`): read back
 // without trusting it (`parseSheet`), made when a place first asks for one that is not there. The first sheet of a band is made at once
 // (nothing of the world is laid before it); the sheets after it are sampled a row at a time in the pauses of a world that runs, ahead of

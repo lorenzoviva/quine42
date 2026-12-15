@@ -1,4 +1,4 @@
-// T702 (ADR-0372): what the tests of the hydrography in the world share: a universe born with its hydrography (as a Genesis of today
+// T702 (ADR-0376): what the tests of the hydrography in the world share: a universe born with its hydrography (as a Genesis of today
 // leaves it), the places along its rivers, and what is asked of them once the kernel laid them.
 import { Kernel, type Chunk } from '../src/kernel/kernel';
 import { memoryStore, type KeyValueStore } from '../src/kernel/repo';

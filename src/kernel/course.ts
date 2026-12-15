@@ -1,4 +1,4 @@
-// The course of the waters in a place (T702, ADR-0372; docs/design/idrografia.md § 4.3, docs/architettura/idrografia.md): what the
+// The course of the waters in a place (T702, ADR-0376; docs/design/idrografia.md § 4.3, docs/architettura/idrografia.md): what the
 // hydrography of a sheet (`hydro.ts`) is on the tiles of one place. The rivers run between the place's **fronts** (where they cross its
 // sides, the same for the two places of a side) through the middles of their cells, smooth, with their meanders, as wide as their
 // discharge; the level of their water is their cells', and where it drops between two cells the drop lies on the tiles where the land

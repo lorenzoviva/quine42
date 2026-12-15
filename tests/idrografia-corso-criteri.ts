@@ -1,4 +1,4 @@
-// T702 (ADR-0372): the criteria of the course of the waters on the tiles, checked from outside the code that draws it (`course.ts`). A
+// T702 (ADR-0376): the criteria of the course of the waters on the tiles, checked from outside the code that draws it (`course.ts`). A
 // sheet's places are drawn one by one, each alone (as the kernel draws them, in whatever order), and laid side by side on one grid of tiles:
 //   - no stub, no rise: from every tile of water a way goes down, by tiles of water side by side at levels that never rise, to where
 //     the water arrives (the sea, the side of the sheet, a lake that does not spill, where a river dries);
