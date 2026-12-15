@@ -1,6 +1,6 @@
 # D/fuori-griglia — Eccezioni alla griglia per strade maestre e ferrovie fuori città
 
-Stato: aperta
+Stato: chiusa (autore 15/12/2026: **A** → `T744`)
 
 ## Contesto
 
@@ -21,3 +21,7 @@ Che cosa prevedono già gli studi (`docs/design/reti-su-piu-blocchi.md` §§ 5.1
 - **C.** **Restano solo `border` con le curve morbide nei nodi (raggio ≥ 6) e il serpeggio nella fascia**: nessuna strada o ferrovia fuori dai confini (l'appoggio `field` resta solo per i fiumi).
 
 **Consiglio: A.** Garantisce subito che nessun binario o strada veloce giri a gomito, non blocca C1-C8 e lascia il contratto pronto per aggiungere le strade/ferrovie organiche fuori città come estensione pulita sullo stesso foglio di rilievo di `T701`.
+
+## Risposta dell'autore (15/12/2026)
+
+**A.** Pianificato e approvato **`T744`** (Catena C22: tracciati fuori griglia `field` per strade maestre e ferrovie fuori città, su `fable` sforzo `max`, stima 7 %, browser, dopo `T730`, `T734`, `T737` e prima della prova pagata `T743`). Restano confermati in `T729` (C7) e `T737` (C15) il raggio di curva ≥ 6 e il contratto `field` aperto.
