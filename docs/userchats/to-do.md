@@ -23,3 +23,4 @@ Per ogni richiesta, facoltativi: `> Provider proposto: Claude Code | Antigravity
 <!-- Pianificate il 04/11/2026 in docs/plans/backlog.md, T230-T240 (testo originale: docs/userchats/to-do-2026-11-04.md: il sito come launcher, fasi e step, beta, lingue, lancio). -->
 
 <!-- Pianificate il 05/12/2026 in docs/plans/backlog.md, T675-T689 (testo originale: docs/userchats/to-do-2026-12-05.md, la prova dei sei universi dopo T674). -->
+<!-- Pianificata il 15/12/2026 in docs/plans/backlog.md, T700 (testo originale: docs/userchats/to-do-2026-12-15.md, la taglia minima abitabile degli edifici). -->

@@ -8418,7 +8418,7 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Test: un test per ogni causa nel kernel; suite intera e typecheck coi turni (`node node_modules/vitest/vitest.mjs run`).
 - Browser: sì, su copie dei sei universi: il centro di neapolis, sidera, thalassa (la fattoria) e aurora con le case alla loro scala; orichalcum andando e tornando in centro; nessuna casetta di aurora fuori da aurora.
 - Quando è fatto: verifica nel browser con screenshot prima e dopo; commit su `task/T676` e negli universi; Sicurezza: scrivi l'esito.
-- Dipende da: T675
+- Dipende da: T675, T700 (lo studio della taglia minima abitabile decide se T676 va rivisto o assorbito)
 
 ### T677 · I comandi invertiti dello slittino e le barche di thalassa che girano soltanto — `fatto` (`d4a9a65d`)
 - Pipeline: claude · sforzo high · stima 2.5% · approvato · browser · priorità 10
@@ -8565,7 +8565,7 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Test: offline sulla parte del kernel o del prompt che cambia; suite intera e typecheck coi turni.
 - Browser: sì — su una copia di thalassa: il centro e qualche luogo, screenshot prima e dopo.
 - Quando è fatto: verifica nel browser con screenshot; commit su `task/T688`; Sicurezza: scrivi l'esito.
-- Dipende da: T675
+- Dipende da: T675, T700 (lo studio della taglia minima abitabile decide se T676 va rivisto o assorbito)
 - Esito: the alien buildings in thalassa are its own eleven large structures, made by the architect at generation, not borrowed models; new buildings now get the style in their request, one in four may use a rare accent, the Artist judges style (at most 5 if off-style, forcing a redo), and the Genesis writes "Accenti rari" and "Edifici" into the guide (ADR-0367, kernel 0.13.49, `tests/stile-edifici.test.ts`); report, photos, re-make command and cost (≈ 7–10.5 $, not run) in `lab/banco/stile-thalassa/`; not done: thalassa's guide and models (paid re-make, outside the worktree), the full suite after the version fix (the 3 failing files now pass), and the effect on a real paid sculpture; sicurezza: nessuna superficie nuova.
 
 ### T689 · Aurora: edifici per lo più di uno o due piani, raramente tre, anche nei complessi; il palazzo rosa troppo moderno — `fatto` (`f65e5d76`)
@@ -8587,7 +8587,7 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Test: un test che una struttura senza modello veste il fantasma con le misure del lotto (anche in molti, lo specchio del client); suite intera e typecheck coi turni.
 - Browser: sì: su una copia di un universo (mai l'originale), un edificio in generazione si vede come blocco ciano delle sue misure, offline e coi modelli locali; poi l'edificio vero lo sostituisce.
 - Quando è fatto: nessun prefabbricato per gli edifici non ancora fatti, il fantasma nel gioco verificato nel browser; commit su `task/T690`.
-- Dipende da: T675
+- Dipende da: T675, T700 (lo studio della taglia minima abitabile decide se T676 va rivisto o assorbito)
 - Esito: un edificio (`structure`, `building`) che aspetta il suo modello è un blocco fantasma ciano delle sue misure (programma del kernel `ghost-<x>-<y>-<z>`, ADR-0366, kernel 0.13.48), mai più il generico del seme; blocca come l'edificio, non ha porte né interno, il modello vero lo sostituisce senza ricomporre il luogo, anche sullo specchio in molti; test `tests/fantasma.test.ts` e `lots.test.ts` aggiornato, suite (lanciata con vitest diretto) e typecheck verdi; non provato: un modello che arriva dallo Scultore vero, e chi resta dentro quando il modello vero sborda dal lotto (lo libera la regola del kernel per chi è incastrato).
 
 
@@ -8685,4 +8685,14 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Test: suite intera e typecheck coi turni, in particolare `tests/capsula-abitabile.test.ts` e i test del fantasma di T690.
 - Browser: no.
 - Quando è fatto: commit di merge su `task/T699`; suite e typecheck verdi.
+- Dipende da: —
+
+### T700 · Studio: la taglia minima abitabile — nessun edificio sotto 3 × 3 caselle di pavimento, e perché i Medi di 2,5 caselle tornano sempre — `da fare`
+- Pipeline: claude · sforzo max · stima 4% · approvato · browser · priorità 2
+- Step: —
+- Contesto: richiesta dell'autore del 15/12 (testo: `docs/userchats/to-do-2026-12-15.md`). Nelle foto di T688 (`lab/banco/stile-thalassa/foto/*-medium.png`) gli edifici **Medi** sono cubetti di 2-3 caselle: carini ma **non abitabili** (si entra a fatica, dentro ci stanno il viandante e un mobile). Il gioco è **realistico**: l'edificio più piccolo ammissibile ha **9 caselle di pavimento al primo piano** (3 × 3 calpestabili, un monolocale di ~9 m²: capanno, tenda, igloo); il riferimento di scala è `lab/banco/stile-thalassa/foto/thalassa-struttura-una-colonna-votiva-di-corallo-.png`. Il difetto c'è **dall'introduzione degli edifici** e torna nonostante molti task: `T54` (taglie, ADR-0092), `T338` (vani minimi, ADR-0179), `T405`/ADR-0209 (scala a 16), `T572` (impronta delle abitazioni `building`), ADR-0289 (`claimSizes`: la Media sale alla Grande sul lotto che la regge), ADR-0334 (`oddLot`, `SMALL_LOT` 5 / `LARGE_LOT` 7), `T675`/`T676` (miniature, punto a: «una Media ha un piano»), `T685` (casa comune che si entra, `tests/capsula-abitabile.test.ts`), `T690` (fantasma, ADR-0366), `T688` (stile, ADR-0367). Oggi in `src/mj/classes.ts` la classe `building` è Media di 2,5 × 2,5 × 2,5 caselle («well, fountain, hut») e `structure` diventa a regole solo da Grande (`growsByRules`). Dettagli: `docs/architettura/taglie.md`, `lotti.md`, `markovjunior-modelli.md`, `strutture-modulari.md`.
+- Cosa fare (studio, niente codice del gioco salvo script di misura in `lab/scripts/`): (1) misurare nei sei universi (copie, mai con un mondo acceso) quanti edifici abitabili hanno meno di 3 × 3 caselle calpestabili al piano terra, per classe, taglia e origine (Scultore, case comuni, complessi, carte, fantasma), con le foto; (2) trovare **tutte** le vie per cui un edificio sotto la soglia arriva nel mondo (taglia solita della classe, prompt dello Scultore, `claimSizes`, lotti, case comuni dei lotti piccoli, carte vecchie, riuso dei modelli) e **perché ogni task precedente l'ha chiuso solo in parte**; (3) proporre la regola unica e il punto del kernel che la impone (un pavimento minimo abitabile nel validatore e nel compositore, la scala delle taglie per gli edifici rifatta dal metro e non da D&D, cosa diventano i Medi esistenti: monumenti/pozzi/fontane non abitabili o ingranditi), con la catena di task, le stime, il costo delle rigenerazioni e le domande per l'autore in `docs/pipeline/domande/T700.md`; dire come cambia `T676` (che va rivisto o assorbito).
+- Test: suite e typecheck verdi coi turni se tocca codice; gli script di misura girano offline.
+- Browser: sì — screenshot di un Medio di oggi accanto al viandante e a una casa comune, in due universi, per lo studio.
+- Quando è fatto: studio in `docs/design/taglia-minima-abitabile.md` con misure, cause, regola proposta e catena; domande scritte; commit su `task/T700`.
 - Dipende da: —
