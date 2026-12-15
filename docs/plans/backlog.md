@@ -8739,6 +8739,16 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Quando è fatto: commit di merge su `task/T699`; suite e typecheck verdi.
 - Dipende da: —
 
+### T715 · Integrare T699 (e T685): i conflitti col base dopo T683 — `da fare`
+- Pipeline: claude · sforzo high · stima 2% · approvato · priorità 1
+- Step: —
+- Contesto: `T699` ha unito `task/T685` partendo dal base di prima di `T683` (`dcad3bc9`) e ha usato kernel 0.13.50 e ADR-0368 per T685, numeri che nel frattempo ha preso `T683` (cantine, ADR-0368 `la-cantina-sotto-tutta-la-casa`, kernel 0.13.50). `integra T699` si ferma su un conflitto in `src/kernel/forms.ts` (T699 esporta `COMMON_HOUSE`, T683 tocca le cantine nello stesso punto); lo script rinumera gli ADR ma non il kernel.
+- Cosa fare: nel proprio worktree `git merge task/T699`; risolvere `src/kernel/forms.ts` tenendo entrambe le modifiche (cantine di T683, `COMMON_HOUSE` esportato di T685/T699); kernel **0.13.51** in `version.ts`, `package.json` e `universe/universe.json`; l'ADR di T685 (`0368-la-casa-comune-di-un-lotto-piccolo-si-entra.md` sul ramo di T699) rinumerato a **0369** (file, riga dell'indice ADR, rimandi in `AGENTS.md`, `docs/architettura/lotti.md`, glossario, commenti del codice, test, README del banco), senza toccare l'ADR-0368 di T683; la riga dei lotti di `AGENTS.md` con ADR-0366, 0368 e 0369 entro 300 caratteri.
+- Test: suite intera e typecheck coi turni (vitest diretto: `node node_modules/vitest/vitest.mjs run`), in particolare `tests/capsula-abitabile.test.ts`, i test delle cantine di T683 e del fantasma di T690.
+- Browser: no.
+- Quando è fatto: commit di merge su `task/T715`; suite e typecheck verdi.
+- Dipende da: —
+
 ### T700 · Studio: la taglia minima abitabile — nessun edificio sotto 3 × 3 caselle di pavimento, e perché i Medi di 2,5 caselle tornano sempre — `da fare`
 - Pipeline: claude · sforzo max · stima 4% · approvato · browser · priorità 2
 - Step: —
