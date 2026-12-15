@@ -208,6 +208,14 @@ export class Relief {
     return undefined;
   }
 
+  /**
+   * How many levels the relief at this column is lifted over its own (T701): 0, but for a planet's, lifted so that its sea lies at the
+   * world's (`BandedRelief`). What reads a generator's levels of a band itself (the samples of the hydrography) adds it.
+   */
+  shift(_col = 0): number {
+    return 0;
+  }
+
   /** The height of a tile's ground, in tiles. */
   height(col: number, row: number): number {
     return this.level(col, row) * LEVEL;
@@ -1007,6 +1015,11 @@ export class BandedRelief extends Relief {
     const k = this.bandOf(col);
     if (!k) return this.home.hasCliffs(col);
     return !!this.planets[k - 1]?.trueRelief;
+  }
+
+  override shift(col = 0): number {
+    const k = this.bandOf(col);
+    return (k ? this.planet(k)?.shift : undefined) ?? 0;
   }
 
   override level(col: number, row: number): number {

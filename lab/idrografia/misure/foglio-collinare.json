@@ -1,0 +1,616 @@
+[
+ {
+  "kind": "collinare",
+  "seed": 1337,
+  "sheet": [
+   0,
+   0
+  ],
+  "cell": 6,
+  "premises": {
+   "cell": 6,
+   "rain": 1,
+   "evaporation": 0.35,
+   "stream": 24,
+   "lakeDepth": 2,
+   "lakeCells": 3,
+   "lakeMax": 8,
+   "lakeArea": 200,
+   "plainLakes": 3,
+   "deltaQ": 220,
+   "deltaRise": 2,
+   "maxWidth": 7,
+   "meander": 2,
+   "jitter": 0.9,
+   "dryBeds": false,
+   "frozen": false
+  },
+  "ms": {
+   "samples": 292,
+   "route": 72
+  },
+  "sea": 0.332,
+  "rivers": 76,
+  "from": {
+   "spring": 69,
+   "lake": 7
+  },
+  "ends": {
+   "edge": 13,
+   "river": 35,
+   "sea": 18,
+   "lake": 10
+  },
+  "riverCells": 794,
+  "widthAtEnd": {
+   "1": 13,
+   "2": 19,
+   "3": 12,
+   "4": 13,
+   "5": 10,
+   "6": 4,
+   "7": 5
+  },
+  "inflows": 0,
+  "lakes": 7,
+  "lakeCells": [
+   19,
+   19,
+   15,
+   14,
+   13,
+   7,
+   7
+  ],
+  "salt": 0,
+  "dug": 7,
+  "falls": 0,
+  "fallsOverJump": 0,
+  "highestFall": 0,
+  "deltas": 3,
+  "dryBeds": 0,
+  "cutCells": 0,
+  "deepestCut": 0,
+  "errors": [],
+  "bytes": 20098
+ },
+ {
+  "kind": "collinare",
+  "seed": 2024,
+  "sheet": [
+   0,
+   0
+  ],
+  "cell": 6,
+  "premises": {
+   "cell": 6,
+   "rain": 1,
+   "evaporation": 0.35,
+   "stream": 24,
+   "lakeDepth": 2,
+   "lakeCells": 3,
+   "lakeMax": 8,
+   "lakeArea": 200,
+   "plainLakes": 3,
+   "deltaQ": 220,
+   "deltaRise": 2,
+   "maxWidth": 7,
+   "meander": 2,
+   "jitter": 0.9,
+   "dryBeds": false,
+   "frozen": false
+  },
+  "ms": {
+   "samples": 285,
+   "route": 39
+  },
+  "sea": 0.371,
+  "rivers": 59,
+  "from": {
+   "spring": 51,
+   "lake": 8
+  },
+  "ends": {
+   "edge": 17,
+   "sea": 11,
+   "river": 22,
+   "lake": 9
+  },
+  "riverCells": 644,
+  "widthAtEnd": {
+   "1": 9,
+   "2": 15,
+   "3": 12,
+   "4": 7,
+   "5": 9,
+   "6": 3,
+   "7": 4
+  },
+  "inflows": 0,
+  "lakes": 8,
+  "lakeCells": [
+   19,
+   18,
+   17,
+   16,
+   14,
+   10,
+   7,
+   5
+  ],
+  "salt": 0,
+  "dug": 8,
+  "falls": 0,
+  "fallsOverJump": 0,
+  "highestFall": 0,
+  "deltas": 0,
+  "dryBeds": 0,
+  "cutCells": 0,
+  "deepestCut": 0,
+  "errors": [],
+  "bytes": 16471
+ },
+ {
+  "kind": "collinare",
+  "seed": 7,
+  "sheet": [
+   0,
+   0
+  ],
+  "cell": 6,
+  "premises": {
+   "cell": 6,
+   "rain": 1,
+   "evaporation": 0.35,
+   "stream": 24,
+   "lakeDepth": 2,
+   "lakeCells": 3,
+   "lakeMax": 8,
+   "lakeArea": 200,
+   "plainLakes": 3,
+   "deltaQ": 220,
+   "deltaRise": 2,
+   "maxWidth": 7,
+   "meander": 2,
+   "jitter": 0.9,
+   "dryBeds": false,
+   "frozen": false
+  },
+  "ms": {
+   "samples": 271,
+   "route": 48
+  },
+  "sea": 0.325,
+  "rivers": 88,
+  "from": {
+   "spring": 80,
+   "lake": 8
+  },
+  "ends": {
+   "edge": 16,
+   "sea": 16,
+   "river": 46,
+   "lake": 10
+  },
+  "riverCells": 885,
+  "widthAtEnd": {
+   "1": 17,
+   "2": 27,
+   "3": 16,
+   "4": 11,
+   "5": 8,
+   "6": 4,
+   "7": 5
+  },
+  "inflows": 0,
+  "lakes": 8,
+  "lakeCells": [
+   18,
+   13,
+   12,
+   12,
+   10,
+   7,
+   7,
+   5
+  ],
+  "salt": 0,
+  "dug": 8,
+  "falls": 0,
+  "fallsOverJump": 0,
+  "highestFall": 0,
+  "deltas": 2,
+  "dryBeds": 0,
+  "cutCells": 0,
+  "deepestCut": 0,
+  "errors": [],
+  "bytes": 22747
+ },
+ {
+  "kind": "collinare",
+  "seed": 42,
+  "sheet": [
+   0,
+   0
+  ],
+  "cell": 6,
+  "premises": {
+   "cell": 6,
+   "rain": 1,
+   "evaporation": 0.35,
+   "stream": 24,
+   "lakeDepth": 2,
+   "lakeCells": 3,
+   "lakeMax": 8,
+   "lakeArea": 200,
+   "plainLakes": 3,
+   "deltaQ": 220,
+   "deltaRise": 2,
+   "maxWidth": 7,
+   "meander": 2,
+   "jitter": 0.9,
+   "dryBeds": false,
+   "frozen": false
+  },
+  "ms": {
+   "samples": 253,
+   "route": 20
+  },
+  "sea": 0.296,
+  "rivers": 76,
+  "from": {
+   "spring": 66,
+   "lake": 10
+  },
+  "ends": {
+   "edge": 11,
+   "sea": 14,
+   "river": 38,
+   "lake": 13
+  },
+  "riverCells": 849,
+  "widthAtEnd": {
+   "1": 13,
+   "2": 18,
+   "3": 16,
+   "4": 7,
+   "5": 11,
+   "6": 7,
+   "7": 4
+  },
+  "inflows": 0,
+  "lakes": 10,
+  "lakeCells": [
+   18,
+   16,
+   13,
+   13,
+   13,
+   10,
+   10,
+   7,
+   7,
+   5
+  ],
+  "salt": 0,
+  "dug": 10,
+  "falls": 0,
+  "fallsOverJump": 0,
+  "highestFall": 0,
+  "deltas": 4,
+  "dryBeds": 0,
+  "cutCells": 0,
+  "deepestCut": 0,
+  "errors": [],
+  "bytes": 21652
+ },
+ {
+  "kind": "collinare",
+  "seed": 99,
+  "sheet": [
+   0,
+   0
+  ],
+  "cell": 6,
+  "premises": {
+   "cell": 6,
+   "rain": 1,
+   "evaporation": 0.35,
+   "stream": 24,
+   "lakeDepth": 2,
+   "lakeCells": 3,
+   "lakeMax": 8,
+   "lakeArea": 200,
+   "plainLakes": 3,
+   "deltaQ": 220,
+   "deltaRise": 2,
+   "maxWidth": 7,
+   "meander": 2,
+   "jitter": 0.9,
+   "dryBeds": false,
+   "frozen": false
+  },
+  "ms": {
+   "samples": 267,
+   "route": 27
+  },
+  "sea": 0.29,
+  "rivers": 83,
+  "from": {
+   "spring": 71,
+   "lake": 12
+  },
+  "ends": {
+   "edge": 12,
+   "sea": 20,
+   "river": 34,
+   "lake": 17
+  },
+  "riverCells": 956,
+  "widthAtEnd": {
+   "1": 14,
+   "2": 24,
+   "3": 12,
+   "4": 10,
+   "5": 7,
+   "6": 7,
+   "7": 9
+  },
+  "inflows": 0,
+  "lakes": 12,
+  "lakeCells": [
+   18,
+   18,
+   17,
+   16,
+   16,
+   13,
+   12,
+   11,
+   10,
+   9,
+   8,
+   5
+  ],
+  "salt": 0,
+  "dug": 12,
+  "falls": 0,
+  "fallsOverJump": 0,
+  "highestFall": 0,
+  "deltas": 8,
+  "dryBeds": 0,
+  "cutCells": 0,
+  "deepestCut": 0,
+  "errors": [],
+  "bytes": 24522
+ },
+ {
+  "kind": "collinare",
+  "seed": 123456,
+  "sheet": [
+   0,
+   0
+  ],
+  "cell": 6,
+  "premises": {
+   "cell": 6,
+   "rain": 1,
+   "evaporation": 0.35,
+   "stream": 24,
+   "lakeDepth": 2,
+   "lakeCells": 3,
+   "lakeMax": 8,
+   "lakeArea": 200,
+   "plainLakes": 3,
+   "deltaQ": 220,
+   "deltaRise": 2,
+   "maxWidth": 7,
+   "meander": 2,
+   "jitter": 0.9,
+   "dryBeds": false,
+   "frozen": false
+  },
+  "ms": {
+   "samples": 265,
+   "route": 15
+  },
+  "sea": 0.43,
+  "rivers": 48,
+  "from": {
+   "spring": 44,
+   "lake": 4
+  },
+  "ends": {
+   "edge": 12,
+   "sea": 13,
+   "river": 17,
+   "lake": 6
+  },
+  "riverCells": 515,
+  "widthAtEnd": {
+   "1": 11,
+   "2": 14,
+   "3": 7,
+   "4": 5,
+   "5": 4,
+   "6": 5,
+   "7": 2
+  },
+  "inflows": 0,
+  "lakes": 4,
+  "lakeCells": [
+   16,
+   15,
+   12,
+   8
+  ],
+  "salt": 0,
+  "dug": 4,
+  "falls": 0,
+  "fallsOverJump": 0,
+  "highestFall": 0,
+  "deltas": 2,
+  "dryBeds": 0,
+  "cutCells": 0,
+  "deepestCut": 0,
+  "errors": [],
+  "bytes": 13067
+ },
+ {
+  "kind": "collinare",
+  "seed": 31415,
+  "sheet": [
+   0,
+   0
+  ],
+  "cell": 6,
+  "premises": {
+   "cell": 6,
+   "rain": 1,
+   "evaporation": 0.35,
+   "stream": 24,
+   "lakeDepth": 2,
+   "lakeCells": 3,
+   "lakeMax": 8,
+   "lakeArea": 200,
+   "plainLakes": 3,
+   "deltaQ": 220,
+   "deltaRise": 2,
+   "maxWidth": 7,
+   "meander": 2,
+   "jitter": 0.9,
+   "dryBeds": false,
+   "frozen": false
+  },
+  "ms": {
+   "samples": 270,
+   "route": 17
+  },
+  "sea": 0.217,
+  "rivers": 87,
+  "from": {
+   "spring": 75,
+   "lake": 12
+  },
+  "ends": {
+   "edge": 17,
+   "sea": 7,
+   "river": 48,
+   "lake": 15
+  },
+  "riverCells": 1084,
+  "widthAtEnd": {
+   "1": 15,
+   "2": 19,
+   "3": 17,
+   "4": 11,
+   "5": 10,
+   "6": 7,
+   "7": 8
+  },
+  "inflows": 0,
+  "lakes": 12,
+  "lakeCells": [
+   18,
+   16,
+   13,
+   13,
+   12,
+   11,
+   10,
+   10,
+   9,
+   7,
+   6,
+   5
+  ],
+  "salt": 0,
+  "dug": 12,
+  "falls": 0,
+  "fallsOverJump": 0,
+  "highestFall": 0,
+  "deltas": 1,
+  "dryBeds": 0,
+  "cutCells": 0,
+  "deepestCut": 0,
+  "errors": [],
+  "bytes": 26229
+ },
+ {
+  "kind": "collinare",
+  "seed": 271828,
+  "sheet": [
+   0,
+   0
+  ],
+  "cell": 6,
+  "premises": {
+   "cell": 6,
+   "rain": 1,
+   "evaporation": 0.35,
+   "stream": 24,
+   "lakeDepth": 2,
+   "lakeCells": 3,
+   "lakeMax": 8,
+   "lakeArea": 200,
+   "plainLakes": 3,
+   "deltaQ": 220,
+   "deltaRise": 2,
+   "maxWidth": 7,
+   "meander": 2,
+   "jitter": 0.9,
+   "dryBeds": false,
+   "frozen": false
+  },
+  "ms": {
+   "samples": 267,
+   "route": 21
+  },
+  "sea": 0.269,
+  "rivers": 70,
+  "from": {
+   "lake": 9,
+   "spring": 61
+  },
+  "ends": {
+   "edge": 17,
+   "sea": 15,
+   "river": 24,
+   "lake": 14
+  },
+  "riverCells": 700,
+  "widthAtEnd": {
+   "1": 14,
+   "2": 16,
+   "3": 14,
+   "4": 11,
+   "5": 5,
+   "6": 7,
+   "7": 3
+  },
+  "inflows": 0,
+  "lakes": 9,
+  "lakeCells": [
+   20,
+   18,
+   18,
+   15,
+   15,
+   10,
+   9,
+   7,
+   7
+  ],
+  "salt": 0,
+  "dug": 9,
+  "falls": 0,
+  "fallsOverJump": 0,
+  "highestFall": 0,
+  "deltas": 5,
+  "dryBeds": 0,
+  "cutCells": 0,
+  "deepestCut": 0,
+  "errors": [],
+  "bytes": 18961
+ }
+]

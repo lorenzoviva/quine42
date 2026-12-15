@@ -1,0 +1,105 @@
+# L'idrografia
+
+> Livello 3 — [Indice dei dettagli](../architettura-dettagli.md) · [Panoramica](../panoramica.md) · Nucleo: [`AGENTS.md`](../../AGENTS.md)
+
+Lo strato **2a** della catena delle scale, fra la carta del mondo e il terreno dei luoghi: lo studio è
+[`design/idrografia.md`](../design/idrografia.md) (T698), le decisioni in [ADR-0370](../adr/0370-il-foglio-idrografico.md). Qui c'è il primo
+passo della catena I1-I8, **il foglio idrografico nel kernel, puro** (T701): `src/kernel/hydro.ts` (le premesse, la cornice, l'inondazione, i
+laghi, la portata, i fiumi, i fronti, il foglio su disco) e `src/kernel/hydrosample.ts` (il campione). **Nessun universo cambia ancora**:
+niente nel gioco chiede un foglio, niente lo scrive in un universo, la bozza e il rilievo dei luoghi sono quelli di prima; lo usano i test e
+lo script `lab/scripts/idrografia-foglio.ts`. Il corso nei luoghi, la bozza e il segno `hydro` sono I2 (T702).
+
+- **Il foglio** (`SheetFrame`, `sheetFrame`, `sheetOfPlace`): 48 × 48 luoghi (`SHEET_PLACES`), il primo centrato sull'origine della sua
+  fascia (i luoghi da −24 a 23); una **cella** è un terzo di luogo (`HYDRO_CELL`, 6 caselle; 3 nelle isole: `cellFor` prende il divisore del
+  lato del luogo più vicino a ciò che le premesse chiedono), quindi 144 × 144 celle (288 × 288 nelle isole). Ogni pianeta ha i suoi fogli,
+  nei suoi luoghi (`band`); il vuoto non ne ha. Il file è `world/hydro/<fascia>_<i>_<j>.json` (`sheetPath`, un percorso ammesso dalla regola
+  8c; non è fra ciò che esce a un client, regola 8f).
+- **Il campione** (`hydrosample.ts`: `HydroSource`, `SheetSampling`, `sampleSheet`): di ogni cella il livello della terra (il più basso
+  delle sue caselle, mai sotto il mare), se è mare aperto (la via d'uscita dell'acqua), quanto è umido il clima (la pioggia). Il mondo si
+  legge da una `HydroSource` che dà il kernel (`Kernel.hydroSource(fascia)`): il rilievo casella per casella (le colline del kernel; il
+  rilievo vero come lo dà il generatore, con le isole del kernel sopra, senza le pozze riparate né i varchi allineati: è un campione, non un
+  suolo), il mare delle isole in un arcipelago (`seaAt`), la bozza di un luogo, e **le due funzioni del generatore**, una riga di celle a
+  chiamata: `sample_relief(x0, y0, passo * 1000 + quante, seme)` (una riga di livelli interi: il più basso di nove punti per cella, gli
+  angoli compresi; solo dove la fascia ha il rilievo vero del generatore e non è un arcipelago) e `sample_climate` (due righe: l'umidità in
+  percento, e 1 dove è mare aperto). **Il ripiego**: un generatore che non le ha (un universo l'ha riscritto) si legge casella per casella
+  dal rilievo del kernel e luogo per luogo dalla bozza (mare dove la casella di mezzo è `o`, pioggia dai codici: sabbia 0,25, giungla 0,8,
+  il resto 0,5); una riga che non è una riga (`parseReliefRow`, `parseClimateRow`: intera, di numeri interi nel loro intervallo, regola 7)
+  alza il guasto `module:<id>:sample_relief|sample_climate` e si legge allo stesso modo lento (`SheetSampling.refused` le conta). Come i
+  campioni del globo di un pianeta, una riga non conta e non estrae (i sorteggi del mondo restano gli stessi). Si campiona a righe
+  (`step(more)`), perché un mondo acceso lo faccia nelle sue pause. Misurato: 0,2-0,3 s un foglio delle colline, 2-3 s del rilievo vero,
+  3-4 s di un arcipelago (lo studio, con ogni casella in Lua: 2 s e 16 s); le nove caselle contro tutte e trentasei, su 2 674 celle: lo
+  stesso livello nel 98,5 %, entro uno nel 99,5 %, mai più in basso.
+- **L'inondazione** (`routeSheet`, Priority-Flood): dal mare, dai lati aperti del foglio e dai laghi che non versano, la cella più bassa
+  prima; ogni cella raggiunta prende il livello più alto fra il suo e quello di chi la raggiunge, e lì manda la sua acqua, a otto vicini ma
+  **mai per l'angolo di quattro luoghi** (`linked`): così ogni legame fra due luoghi passa un lato solo, e lì ha il suo fronte. I livelli
+  sono interi; il piccolo rilievo del seme (`jitter`, un rumore di quattro celle, uguale attraverso due fogli) ordina solo le celle allo
+  stesso livello (sta sotto mezzo livello: non mette mai una terra più alta sotto una più bassa), così sulle piane l'acqua serpeggia.
+- **Mai un livello che sale a valle** (criterio 14): il pelo di ogni cella è il suolo più alto sulla sua via d'uscita. Ciò che deve stare
+  più in basso di quanto l'inondazione dà **si scava nel suolo che l'inondazione legge, e si inonda di nuovo** (`settle`, `carve`, al più
+  `HYDRO_PASSES`): un lago oltre la sua profondità (`lakeMax`) o la sua larghezza (`lakeArea`), un fiume che entra da un foglio già scritto
+  più in basso della terra che trova, una conca contro un muro. I livelli sono sempre quelli di un'inondazione, mai una toppa sopra; quanto
+  un letto è scavato sotto il suolo della cella è `cut` (oltre un gradino, una **gola**).
+- **I laghi**: una conca (le celle il cui pelo sta sopra il suolo, unite di lato: stanno tutte a un livello) è un lago da `lakeDepth`
+  livelli e `lakeCells` celle di riferimento; versa da **una cella sola** (`outlet` → `spill`: l'albero dentro il lago si rifà verso quella)
+  e la sua acqua si conta insieme (ciò che entra in ogni sua cella, ciò che ognuna guadagna o perde). Una conca più bassa o più stretta è
+  una pozza del fiume che la attraversa. **I laghi di pianura** (D2 A di T698, `plainLakes`: quanti ogni cento celle di fiume in pianura): le
+  colline non hanno conche, quindi dove un fiume con una volta e mezza la portata di un ruscello attraversa una piana (`PLAIN_REACH`,
+  `PLAIN_RISE`) e viene da oltre la riva, il seme scava ogni tanto una conca dalla riva che ondeggia (`digPlainLakes`, mai due entro
+  `PLAIN_APART`): l'inondazione la riempie fino all'orlo, il fiume entra da un lato ed esce dall'altro (`dug`: il letto lo scava chi posa il
+  luogo). **I laghi salati** (`terminal`, `dryOut`): un lago da cui esce meno di una cella di pioggia non versa; sta alto solo quanto ciò
+  che arriva lo tiene, dalla sua cella più bassa in su, e diventa la fine del suo bacino come il mare (l'interno della conca scende a lui);
+  dove non arriva niente la conca resta asciutta e ciò che vi corre si secca lì.
+- **La portata e i fiumi**: la pioggia di una cella (`rain` × l'umidità), meno ciò che la terra secca si riprende (`evaporation` × la
+  secchezza al quadrato), in **celle di riferimento** di pioggia piena (36 caselle, qualunque sia la cella del foglio), si somma lungo
+  l'albero. Un fiume nasce dove arriva a `stream` e resta fiume finché porta `DRY_SHARE` (la metà) di un ruscello: sotto, **si secca**
+  (`end: 'dry'`), e dove le premesse lo dicono resta il **letto asciutto** (`dry`, al più `DRY_BED_MAX` celle). Un fiume (`HydroRiver`) è una
+  catena di celle lungo l'albero col ramo di portata maggiore, dalla **sorgente** (`from: 'spring'`), dal lago che lascia (`'lake'`, se
+  versa più di ogni fiume che arriva lì) o da dove entra (`'inflow'`), fino al mare, a un lago, a un fiume, al lato del foglio (`'edge'`) o
+  a dove si secca: mai un anello, mai uno spezzone (criterio 15). Di ogni cella il pelo, la portata, il letto scavato; la larghezza è
+  `riverWidth` (da 1 a `maxWidth` caselle, col logaritmo della portata). Le **cascate** (`fallsOf`: il pelo che cade oltre un gradino fra
+  due celle, in ciò in cui un fiume finisce o uscendo da un lago; `high` oltre il salto, che a nuoto non si risale, D3 A) e i **delta**
+  (`delta`: un fiume da `deltaQ` che arriva al mare con le ultime celle entro `deltaRise` livelli si apre in due rami, catene di celle fino
+  al mare) si leggono dal foglio.
+- **I muri**: le celle del visto (`blocked`, D1 B: l'acqua nuova non le attraversa e non vi entra), i lati verso un foglio già scritto, e
+  **la partenza della fascia** (`startCells`: le celle attorno all'origine che il kernel tiene sgombre, il quadrato di partenza della bozza
+  e la piazzola di un pianeta; `sheetFrom` le mura sempre). Sulle celle di un lato chiuso e accanto a un muro l'acqua non sta sopra il
+  suolo: nessun lago si ferma contro il visto, contro un foglio scritto né sulla partenza (in ogni arcipelago di prova la cupola dell'isola
+  di partenza teneva un lago proprio lì). Ciò che l'inondazione non raggiunge (chiuso dal visto e dai lati) scende alla sua cella più
+  bassa, e lì si secca.
+- **I fogli dopo il primo** (`inflowsFrom`, `exitsOf`, `sheetFrom`): un foglio nuovo prende come fissi i fronti di quelli già scritti
+  accanto. I fiumi che ne escono verso di lui entrano dove sono usciti (`Inflow`: la cella, la portata, il pelo; la cella è di fiume
+  comunque, e il suo pelo non sta mai più in alto: se la terra lì è più alta, il letto si scava); il lato verso un foglio scritto è
+  **chiuso**: niente di nuovo entra in ciò che è scritto, la sua acqua trova un'altra via (spesso lungo il lato). La scelta dipende
+  dall'ordine in cui il mondo si esplora ed è ammessa perché è presa una volta e scritta. Un vicino di un'altra fascia, di un altro luogo
+  o di un'altra cella è un muro che non dà niente.
+- **I fronti di un luogo** (`placeWater(foglio, cx, cy, varchi?)`, criterio 17): dove un fiume, un ramo di delta o un letto asciutto passa
+  ciascuno dei quattro lati (`WaterFront`: il lato, la prima casella lungo il lato, la larghezza, il pelo a monte, se esce); i tratti
+  dentro il luogo (`WaterReach`: le celle in ordine col pelo, la larghezza, il letto scavato), le parti dei laghi, le sorgenti. Un fronte
+  è funzione **del legame fra due celle**, mai del luogo che chiede: i due luoghi di un lato lo hanno uguale in ogni ordine, anche da due
+  fogli (il foglio che riceve tiene l'ingresso come il vicino lo ha scritto). `frontAt` lo centra dove il legame passa il lato, lo tiene
+  dentro il lato a una casella dagli angoli e, se si dicono i varchi del luogo, fuori dal varco del lato (il varco resta terra su una riva).
+  La regola dei fronti ha la versione del foglio (`HYDRO_VERSION`): non cambia per un foglio scritto.
+- **Il foglio scritto e letto** (`encodeSheet`, `parseSheet`, `sheetErrors`): una riga per lago e per fiume. Si legge **senza fidarsi**
+  (regola 7): ciò che non è un foglio intero di questa versione, della fascia, del posto, del lato del luogo e del seme chiesti, o rompe
+  una garanzia, non è un foglio (`undefined`): un livello che sale a valle, un fiume che non arriva o non nasce da niente, un anello, due
+  celle non accanto o legate per l'angolo di quattro luoghi, una cella di due acque, un lago in due pezzi. Le premesse si rileggono dentro i
+  loro tetti. Un foglio delle colline pesa 13-26 KB, del rilievo vero 12-26 KB, di un arcipelago 6-8 KB.
+- **Le premesse per ambientazione e i loro tetti** (`HydroPremises`, `HYDRO_LIMITS`, `repairHydroPremises`, `hydroPremisesOf`,
+  `Kernel.hydroPremises`; § 4.6 dello studio): dati del mondo, mai un programma. `cell` (3-9), `rain` (0,1-2), `evaporation` (0-1,5),
+  `stream` (2-200), `lakeDepth` (1-8), `lakeCells` (1-64), `lakeMax` (2-24), `lakeArea` (4-4096), `plainLakes` (0-20), `deltaQ` (20-5000),
+  `deltaRise` (0-8), `maxWidth` (1-9), `meander` (0-4, lo legge il corso nel luogo), `jitter` (0-0,98), `dryBeds`, `frozen`. Il continente
+  temperato (`HYDRO_TEMPERATE`: pioggia della bozza, evaporazione 0,35, ruscello 24, laghi da 2 livelli e 3 celle, al più 8 livelli e 200
+  celle, 3 laghi di pianura ogni cento celle); dalla natura: il rilievo vero non ha laghi di pianura, l'arcipelago ha le premesse delle
+  isole (`HYDRO_ISLANDS`: cella 3, ruscello 4, larghezza 3), una terra col deserto e senza giungla è secca (`HYDRO_DRY`: metà pioggia,
+  evaporazione 0,6, letti asciutti), una di solo gelo ha i fiumi gelati; dal tema della Genesi (`WorldTheme.hydro`, `themeHydro`): la
+  frontiera è secca. Le scriverà la Genesi accanto alla natura (I6); oggi si ricavano a ogni lettura.
+- **Che cosa non c'è ancora**: il corso casella per casella e i meandri, la valle e l'argine, la bozza e il rilievo dei luoghi nuovi, il
+  segno `hydro` nei piani (I2); la regola 10 coi fiumi (I3); il visto come un muro al primo avvio di un universo di prima (I4: qui ci sono
+  `blocked` e gli ingressi dei fiumi vecchi, non chi li calcola); la corrente (I5); le premesse dalla Genesi e i nomi (I6); le reti (I7);
+  `--rigenera idrografia` (I8). Un lago largo quanto `lakeArea` su un fondo del tutto piatto si prosciuga invece di restringersi. I
+  parametri della frontiera danno pochi fiumi e pochi laghi salati (0-2 a foglio) e letti asciutti rari: sono da tarare con I6.
+- **Come si prova**: `tests/idrografia.test.ts` (mondi fatti apposta: premesse, conche, terre secche, muri, due fogli, fronti, il foglio
+  letto senza fidarsi, il campione senza fidarsi di Lua), `tests/idrografia-colline.test.ts`, `-rilievo-vero`, `-arcipelago` (i criteri 14,
+  15 e 17 su otto semi per natura, col generatore del seme; i controlli sono in `tests/idrografia-criteri.ts`, scritti fuori dal codice
+  che fa il foglio). La carta di un foglio: `npx vite-node lab/scripts/idrografia-foglio.ts -- --mondo collinare|vero|arcipelago
+  [--tema western] [--seme N] [--foglio i,j] [--foto lab/idrografia/foto]`.

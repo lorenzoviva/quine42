@@ -269,4 +269,48 @@ function M.generate_relief(cx, cy, seed, size)
   return table.concat(levels, ",") .. "\n" .. table.concat(beds, ",")
 end
 
+-- The samples of a row of cells of a sheet of the hydrography (T701, ADR-0370): what the kernel reads of the generator without making a
+-- place. Both take the first tile of the row (x0, y0), meta = step * 1000 + count (count cells of step tiles going east: a call takes
+-- four arguments) and the seed. A generator without them is read place by place, more slowly (generate_relief, generate_chunk).
+
+-- For each cell the lowest level of its land: one line of count integers. The land as relief_at has it under the water the draft draws
+-- (a river and a pond of the draft lie on their banks), read on three points a side of the cell, its corners among them: a slope is
+-- lowest at a corner, and the lower side of a cliff holds one of the nine but where it is a sliver (measured against every tile of
+-- 2674 cells: the same level in 98.5%, within one in 99.5%, never lower).
+function M.sample_relief(x0, y0, meta, seed)
+  local out, C = {}, {}
+  local step, count = math.floor(meta / 1000), math.floor(meta % 1000)
+  local sub = math.min(step, 3)
+  local at = {}
+  for a = 0, sub - 1 do at[a] = sub > 1 and math.floor(a * (step - 1) / (sub - 1)) or 0 end
+  for i = 0, count - 1 do
+    local cx = x0 + i * step
+    local low = nil
+    for a = 0, sub - 1 do
+      for b = 0, sub - 1 do
+        local lv = relief_at(C, cx + at[a], y0 + at[b], seed, nil, 1, 1)
+        if low == nil or lv < low then low = lv end
+      end
+    end
+    out[#out + 1] = math.floor(low)
+  end
+  return table.concat(out, ",")
+end
+
+-- For each cell, at its middle: how wet its climate is (a whole percentage) and whether it is the open sea (1) or not (0): two lines of
+-- count integers. The sea as the draft has it: the open water of the continent and the water of its shore.
+function M.sample_climate(x0, y0, meta, seed)
+  local wet, sea, C = {}, {}, {}
+  local step, count = math.floor(meta / 1000), math.floor(meta % 1000)
+  local my = y0 + math.floor(step / 2)
+  for i = 0, count - 1 do
+    local mx = x0 + i * step + math.floor(step / 2)
+    local _, umid, cont = bioma(C, mx, my, seed)
+    local open = cont < 0.24 or (cont < 0.28 and fbm(C, mx, my, seed) < 0.45)
+    wet[#wet + 1] = math.floor(clamp(umid, 0, 1) * 100 + 0.5)
+    sea[#sea + 1] = open and 1 or 0
+  end
+  return table.concat(wet, ",") .. "\n" .. table.concat(sea, ",")
+end
+
 return M

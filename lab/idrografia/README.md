@@ -76,3 +76,36 @@ In [`foto/`](foto/):
 | prova: livelli che salgono a valle | 0 | 0 | 0 |
 | prova: laghi (che non versano) · cascate oltre il salto | 0 · 0 | 39 (16) · 36 | 1 (0) · 12 |
 | prova: inondazione di un foglio · campione a luogo | 38 ms · 0,9 ms | 39 ms · 6,7 ms | 39 ms · 6,8 ms |
+
+## Il foglio nel kernel (T701, I1)
+
+Il foglio idrografico è nel kernel, puro (`src/kernel/hydro.ts`, `src/kernel/hydrosample.ts`; [ADR-0370](../../docs/adr/0370-il-foglio-idrografico.md),
+[`docs/architettura/idrografia.md`](../../docs/architettura/idrografia.md)): `bacini.ts` e `mondo.ts` restano il prototipo dello studio, e i
+loro numeri quelli delle sue tabelle. Nessun universo cambia ancora. **`lab/scripts/idrografia-foglio.ts`** fa un foglio come lo fa il kernel
+(il campione dal generatore del seme con le sue due funzioni, i bacini, il foglio scritto) e ne disegna la carta:
+
+```bash
+S=1337,2024,7,42,99,123456,31415,271828
+for m in collinare vero arcipelago; do npx vite-node lab/scripts/idrografia-foglio.ts -- --mondo $m --semi $S --json lab/idrografia/misure/foglio-$m.json > lab/idrografia/misure/foglio-$m.txt; done
+npx vite-node lab/scripts/idrografia-foglio.ts -- --mondo vero --tema western --semi $S --json lab/idrografia/misure/foglio-vero-western.json > lab/idrografia/misure/foglio-vero-western.txt
+npx vite-node lab/scripts/idrografia-foglio.ts -- --mondo collinare --seme 2024 --foglio 1,0 --foto lab/idrografia/foto   # il foglio a est del primo, coi fiumi che entrano
+```
+
+Otto semi per natura, un foglio di 48 × 48 luoghi (dal più piccolo al più grande degli otto):
+
+| | colline | rilievo vero | arcipelago | rilievo vero, premesse della frontiera |
+|---|---|---|---|---|
+| campione · bacini (cambiano di poco a ogni corsa) | 0,3 s · 15-72 ms | 2,1-2,6 s · 27-69 ms | 2,7-3,9 s · 64-114 ms | 2-2,8 s · 22-67 ms |
+| fiumi (celle di fiume) | 48-88 (515-1 084) | 51-103 (348-687) | 40-55 (125-179) | 6-30 (41-258) |
+| finiscono in mare · in un lago · al bordo · si seccano | 7-20 · 6-17 · 11-17 · 0 | 19-33 · 1-28 · 7-16 · 0-1 | 38-54 · 0 · 0 · 0 | 4-15 · 0-11 · 2-7 · 0-2 |
+| livelli che salgono a valle · fiumi che non arrivano · fronti diversi dai due lati | 0 · 0 · 0 | 0 · 0 · 0 | 0 · 0 · 0 | 0 · 0 · 0 |
+| laghi (salati · di pianura; il più largo, celle) | 4-12 (0 · tutti; 16-20) | 8-23 (0-1 · 0; 37-187) | 0 | 4-20 (0-2 · 0; 22-187) |
+| cascate (oltre il salto; la più alta, livelli) | 0 | 14-63 (10-56; 12-38) | 13-30 (4-17; 6-48) | 1-12 (0-11; 3-27) |
+| delta · letti asciutti | 0-8 · 0 | 1-5 · 0 | 0 · 0 | 0 · 0-2 |
+| celle di letto scavato (al più, livelli) | 0 | 0-71 (32) | 4-9 (35) | 0-29 (17) |
+| il foglio scritto | 13-26 KB | 12-26 KB | 6-8 KB | 2-12 KB |
+
+In [`foto/`](foto/), `foglio-<natura>[-<tema>]-<seme>[-<i>_<j>].png` (un pixel a casella): i fiumi larghi quanto la portata (più scuri dove
+il letto è scavato), le sorgenti (verde), le cascate (rosso oltre il salto, arancio entro), dove un fiume esce dal foglio (viola) o vi entra
+(bianco), dove si secca (giallo) e il suo letto asciutto (sabbia), i laghi (celeste; turchese quelli di pianura, bianchi i salati), i rami
+dei delta (celeste chiaro). I laghi sono disegnati a celle: la riva vera la fa chi posa il luogo (I2).
