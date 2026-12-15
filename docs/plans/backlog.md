@@ -9206,7 +9206,7 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Quando è fatto: verifica nel browser su due schede, test e typecheck verdi, ADR; commit su `task/T744`; Sicurezza: scrivi l'esito.
 - Dipende da: T730, T734, T737
 
-### T745 · Integrare T709: il conflitto in `lab/scripts/edifici-piccoli.ts` dopo T717 — `da fare`
+### T745 · Integrare T709: il conflitto in `lab/scripts/edifici-piccoli.ts` dopo T717 — `fatto` (`e416176a`)
 - Pipeline: hydrogen · sforzo high · stima 1% · approvato · priorità 1
 - Step: —
 - Contesto: `integra T709` si ferma su conflitto in `lab/scripts/edifici-piccoli.ts` dopo l'integrazione di `T717` (TM1, ADR-0374, kernel `0.13.56`): `T709` ha aggiunto il cancello ADR-0143 in `--ripara`, mentre `T717` ha aggiornato le colonne della tabella («pavimento», «largo», «piani in miniatura», «porta in miniatura»). Lo script ha già rinumerato l'ADR di `T709` a **0375** su `task/T709` (`14f85c12`).
@@ -9215,3 +9215,4 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Browser: no.
 - Quando è fatto: commit di merge su `task/T745`; suite e typecheck verdi.
 - Dipende da: —
+- Esito: integrato `task/T709` (`14f85c12`) su `task/T745` con commit di merge `e416176a`, risolto `lab/scripts/edifici-piccoli.ts` tenendo le colonne di `T717` e il cancello `ADR-0143` di `T709`, aggiornato `AGENTS.md` a `ADR-0375` lasciando `T717` su `ADR-0374` e `KERNEL_VERSION` a `0.13.56`; typecheck verde e 439/439 file di test verdi (5402 passati, 1 saltato) tramite `node node_modules/vitest/vitest.mjs run` in `turno test` (`npm test` non parte in worktree perché aggancia `vitest` 2.1.4 fuori dal worktree con conflitto `minThreads`/`maxThreads`).

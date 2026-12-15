@@ -181,6 +181,8 @@ export interface GenerateOptions extends CommonOptions {
   portaMax?: number;
   /** With `porta`: only the list of the cards, nothing written nor generated. */
   prova?: boolean;
+  /** A run of its own, with its own progress (`universes/.generation/<nome>.<giro>.json`, T709). */
+  giro?: string;
   /** For the tests: the check of the programs of the cards. */
   checker?: ProgramChecker;
 }
@@ -304,7 +306,8 @@ export async function generateUniverse(o: GenerateOptions): Promise<DeferredOutc
         snap = await client.load();
       }
     }
-    const progress = progressFile(o.dir, o.name, { tetto: DEFAULT_CEILING });
+    if (o.giro !== undefined && !RUN_NAME_RE.test(o.giro)) return failed(`nome del giro non valido: ${o.giro}`);
+    const progress = progressFile(o.dir, o.name, { tetto: DEFAULT_CEILING }, o.giro);
     if (o.tetto !== undefined) progress.save({ ...progress.load(), tetto: o.tetto });
     const cli = { ...(o.modello ? { model: o.modello } : {}), ...(o.sforzo ? { effort: o.sforzo } : {}) };
     const direct = !o.queue && viaOf(o) === 'diretta' ? directRoute(o, cli) : undefined;
@@ -436,7 +439,7 @@ export async function regenerateUniverse(o: RegenerateOptions): Promise<Deferred
 }
 
 const USAGE = [
-  'uso: npm run genera -- <universo> [--partita singola|multigiocatore] [--tema <id> | --testo "<testo>"] [--luoghi <n>] [--modelli <n>] [--brani <n>] [--libreria <n>] [--tetto <%>] [--modello <id>] [--sforzo <livello>] [--via diretta|coda] [--env <file>] [--universi <cartella>] [--porta <universo>[,<universo>…] [--voto <n>] [--porta-max <n>] [--prova]]',
+  'uso: npm run genera -- <universo> [--partita singola|multigiocatore] [--tema <id> | --testo "<testo>"] [--luoghi <n>] [--modelli <n>] [--brani <n>] [--libreria <n>] [--giro <nome>] [--tetto <%>] [--modello <id>] [--sforzo <livello>] [--via diretta|coda] [--env <file>] [--universi <cartella>] [--porta <universo>[,<universo>…] [--voto <n>] [--porta-max <n>] [--prova]]',
   '     npm run genera -- <universo> --rigenera libreria [--libreria <n>] [--generi <genere,…>] [--giro <nome>] [--tetto <%>] [--modello <id>] [--sforzo <livello>] [--via diretta|coda] [--env <file>] [--universi <cartella>]',
   '     npm run genera -- <universo> --rigenera oggetti [--tetto <%>] [--modello <id>] [--sforzo <livello>] [--via diretta|coda] [--env <file>] [--universi <cartella>]',
   '     npm run genera -- <universo> --rigenera terreno [--modelli <n>] [--tetto <%>] [--via diretta|coda] [--env <file>] [--universi <cartella>]',
@@ -538,6 +541,9 @@ export function parseArgs(argv: string[], cwd = process.cwd()): ({ rigenera?: un
       const n = Number(v);
       if (!Number.isInteger(n) || n < 0) return `${k.slice(2)}: un numero intero, 0 o più`;
       o[k === '--modelli' ? 'modelli' : k === '--brani' ? 'brani' : 'libreria'] = n;
+    } else if (k === '--giro') {
+      if (!RUN_NAME_RE.test(v)) return `giro: lettere minuscole, cifre e trattini, non ${v}`;
+      o.giro = v;
     } else if (k === '--porta') {
       const from = v.split(',').map((s) => s.trim()).filter(Boolean);
       const bad = from.find((u) => !UNIVERSE_NAME_RE.test(u) || u === name);
