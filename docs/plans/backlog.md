@@ -8907,3 +8907,13 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Browser: sì — screenshot per universo.
 - Quando è fatto: le prove con screenshot nell'esito; commit su `task/T714`; versione del kernel se cambia il caso; Sicurezza: scrivi l'esito.
 - Dipende da: —
+
+### T716 · Integrare T712: i conflitti col base dopo T676b — `da fare`
+- Pipeline: claude · sforzo high · stima 2% · approvato · priorità 1
+- Step: —
+- Contesto: `integra T712` si ferma su conflitti in `AGENTS.md`, `docs/architettura/lotti.md` e `docs/glossario.md`: `T676b` (ADR-0371, kernel 0.13.53) è entrato nel base mentre `T712` lavorava. Lo script ha già rinumerato l'ADR di T712 a **0372** sul ramo (`f72a1e72`); il kernel di T712 è 0.13.54, successivo a quello del base.
+- Cosa fare: nel proprio worktree `git merge task/T712`; risolvere i tre file tenendo entrambe le modifiche (due aggiunte nello stesso punto restano entrambe); controllare che i rimandi di T712 dicano ADR-0372 e quelli di T676b ADR-0371; la riga dei lotti di `AGENTS.md` entro 300 caratteri; kernel 0.13.54 in `version.ts`, `package.json` e `universe/universe.json`.
+- Test: suite intera e typecheck coi turni (vitest diretto: `node node_modules/vitest/vitest.mjs run`), in particolare `tests/documenti.test.ts` e i test di T712 e T676b.
+- Browser: no.
+- Quando è fatto: commit di merge su `task/T716`; suite e typecheck verdi.
+- Dipende da: —
