@@ -8419,9 +8419,9 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Browser: sì, su copie dei sei universi: il centro di neapolis, sidera, thalassa (la fattoria) e aurora con le case alla loro scala; orichalcum andando e tornando in centro; nessuna casetta di aurora fuori da aurora.
 - Quando è fatto: verifica nel browser con screenshot prima e dopo; commit su `task/T676` e negli universi; Sicurezza: scrivi l'esito.
 
-### T676a · Le parti a ogni taglia: porta e piani misurati anche sotto la Grande, una Media ha un piano — `da fare`
-- Pipeline: claude · sforzo extra · stima 3% · approvato · priorità 25
+### T676a · Le parti a ogni taglia: porta e piani misurati anche sotto la Grande, una Media ha un piano — assorbito in T718 (TM2)
 - Step: —
+- Assorbito il 15/12/2026 (risposta dell'autore a `D/T700`, 7 A): entra in `T718` (TM2, la Media dal metro 4 × 4 × 4 a 16) insieme alla soglia abitabile di `T717` (TM1). Il testo di prima resta sotto.
 - Contesto: la causa 1 di T675 (`lab/banco/miniature/README.md` § 1, `foto/`): strutture chieste **Medie** (2,5 caselle a 20 voxel) per concetti di edifici a più piani; lo Scultore mette i due piani nella scatola, piani da 1-1,25 caselle e porte che scendono a 0,65 (una persona è alta 1,5); i controlli della porta e dei piani girano solo dalla Grande in su (`agents/sculptor.ts:945`, `modeldirector.ts:226`, `kernel.ts:3290` e `6397`). Nella run 4, entro 3 luoghi dal centro, 1 lotto in neapolis, 2 in sidera, 4 in thalassa, 4 in aurora. Lo studio della taglia minima abitabile (T700: nessun edificio sotto 3 × 3 caselle di pavimento) può rifare la scala delle taglie degli edifici: questo task parte dalla sua regola. Dettagli: `docs/architettura/taglie.md`, `markovjunior-modelli.md` (lo Scultore a specialità, il Capomastro), `lotti.md`.
 - Cosa fare: la porta del `open` e il soffitto dei piani misurati per ogni edificio che si entra (`building` e strutture sotto la Grande, non solo dalla Grande in su); una Media ha un piano solo e il suo tetto, detto nella richiesta («one storey and its roof: the box holds no more») e nella sezione del Capomastro (`universe/prompts/agents/sculptor/mason.md`), e misurato: un programma a due piani in una Media torna allo Scultore col motivo; se T700 decide un pavimento minimo abitabile, la sua soglia nello stesso controllo; il censimento `lab/scripts/edifici-piccoli.ts` con «piani in miniatura» e «porta in miniatura». Versione del kernel (`Z`).
 - Test: un programma a due piani in una Media rifiutato col motivo; una porta più bassa della persona rifiutata a ogni taglia; suite intera e typecheck coi turni (`node node_modules/vitest/vitest.mjs run`).
@@ -8461,11 +8461,11 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Test: su molti semi nessuna voce oltre il tetto deciso; le stamperie di sidera non su ogni lotto piccolo; il torchio mai fuori da una struttura che lo regge; suite intera e typecheck coi turni.
 - Browser: sì — una copia di orichalcum e una di sidera: le strade senza la stessa casa ripetuta; screenshot prima e poi.
 - Quando è fatto: verifica nel browser; commit su `task/T676d`; Sicurezza: scrivi l'esito.
-- Dipende da: T700
+- Dipende da: T700, T718
 
-### T676e · Le riparazioni a pagamento dei sei universi: Medie in miniatura, strutture mancanti di orichalcum, ambienti coi lotti 5 × 5 — `da fare`
-- Pipeline: claude · sforzo high · stima 1.5% · approvato · priorità 29
+### T676e · Le riparazioni a pagamento dei sei universi: Medie in miniatura, strutture mancanti di orichalcum, ambienti coi lotti 5 × 5 — assorbito in T722 (TM6)
 - Step: —
+- Assorbito il 15/12/2026 (risposta dell'autore a `D/T700`, 7 A): entra in `T722` (TM6, ingrandimento gratuito per densità + elenco riscolture nel formato di `T709`; i lotti 5 × 5 li risolve la Media nuova di `T718`). Il testo di prima resta sotto.
 - Contesto: T675 («Come spezzare T676», riga T676e; misure in `lab/banco/miniature/misure-fine-run.md`) e T688 (`lab/banco/stile-thalassa/README.md`: le Medie in miniatura di thalassa, la casetta del fattore e la vecchia fornace, passano a questo task). Costi misurati nella run 4: una Media su Opus 5.5 ≈ 0,3 $, una Grande ≈ 0,6 $ (fino a 0,95 $ con la revisione di stile), un tentativo del Cartografo sugli ambienti ≈ 0,1 $. Le riparazioni le lancia il generatore della pipeline (T709) sull'abbonamento, mai con un mondo acceso: questo task non spende, prepara, misura e scrive le voci.
 - Cosa fare: con i controlli di T676a e i sostituti di T676b nel base, misurare con `lab/scripts/strutture-in-miniatura.ts` e `edifici-piccoli.ts` (raggio più grande di 3; le copie della run 4 e gli universi veri in sola lettura) che cosa resta da rifare in ogni universo: le Medie in miniatura (`--rigenera modelli --tipi …`, ≈ 0,3 $ l'una), le strutture mancanti di orichalcum (la stazione di Ferrolva, la rimessa, la stalla delle pompe, le case del tempio, ≈ 0,6 $ l'una: la voce `orichalcum --modelli 30 --tetto 5` di T709, da rivedere se non basta), gli ambienti coi lotti 5 × 5 (`brick-village`, `rione-mattoni`, `quartiere-condomini`: `--rigenera modelli --ambienti …`), la casa comune di aurora se lo studio della taglia minima la vuole; per ognuna il comando, i tipi, il costo stimato e la voce di `tools/pipeline/config.json → generazione` nel formato di T709; nell'esito il totale e l'ordine. Niente esecuzioni pagate.
 - Test: nessuno di codice; suite e typecheck verdi coi turni se tocca script.
@@ -8832,12 +8832,12 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 ### T707 · Idrografia I7: i fiumi e le reti — `da fare`
 - Pipeline: claude · sforzo high · stima 4% · approvato · browser · priorità 5
 - Step: —
-- Contesto: `docs/design/idrografia.md` § 6.1 e § 8 (I7); con D5 A i ponti bassi li fa C8 della catena delle scale (`docs/design/catena-delle-scale.md`), nato dopo I2; C8 e C19 non sono ancora nel backlog (aspettano le risposte a D/T696).
-- Cosa fare: il lungofiume come sede, i posti della riva (mulino, lavatoio, pontile); i ponti sui fronti delle tratte dove C8 non li ha fatti; i canali che partono dal pelo di un fiume (con C19).
+- Contesto: `docs/design/idrografia.md` § 6.1 e § 8 (I7); con D5 A i ponti bassi li fa C8 della catena delle scale (`T730`, nato dopo `T702`), i canali sono C19 (`T741`).
+- Cosa fare: il lungofiume come sede, i posti della riva (mulino, lavatoio, pontile); i ponti sui fronti delle tratte dove `T730` non li ha fatti; i canali che partono dal pelo di un fiume (coordinati con `T741`).
 - Test: una via nuova attraversa un fiume su un ponte in un universo nuovo; un canale parte da un fiume.
 - Browser: sì.
 - Quando è fatto: commit su `task/T707`.
-- Dipende da: T702, C8 della catena delle scale (da pianificare dopo D/T696)
+- Dipende da: T702, T730
 
 ### T708 · Idrografia I8: le misure e la rigenerazione — `da fare`
 - Pipeline: claude · sforzo high · stima 3% · approvato · browser · priorità 5
@@ -8920,3 +8920,277 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Quando è fatto: commit di merge su `task/T716`; suite e typecheck verdi.
 - Dipende da: —
 - Esito: merge di `task/T712` in `task/T716`: conflitti in AGENTS.md, lotti.md e glossario risolti tenendo entrambe le aggiunte; la riga dei lotti dell'indice ora dice «fantasma e generici (ADR-0366, 0371, 0372)», 297 caratteri, senza più «l'ottima», che resta in lotti.md; rimandi ADR-0371 per T676b e ADR-0372 per T712; kernel 0.13.54 nei tre file; suite intera verde (5384 passati, 1 saltato) e typecheck verde; browser non richiesto.
+
+## Catena della taglia minima abitabile (`T700`, risposte autore 15/12/2026)
+
+### T717 · Taglia minima TM1: la soglia abitabile nel kernel (`HABITABLE`, `habitableFloor`, `habitableErrors`) — `da fare`
+- Pipeline: neon · sforzo extra · stima 2.5% · approvato · priorità 2
+- Step: —
+- Contesto: catena di `T700` (`dossier T700`, studio `docs/design/taglia-minima-abitabile.md` §§ 1, 5.3, 6; risposte autore del 15/12 in `docs/pipeline/domande/T700.md`: 1 A, 4 A, 7 A). Primo passo: impone la soglia di **9 caselle² di pavimento calpestabile raggiunte a piedi dalla porta, larghe almeno 3**, così che le undici Grandi di `thalassa` (`T709`, voce a) vengano riscolpite una volta sola con la soglia già attiva. Dettagli: `docs/architettura/taglie.md`, `lotti.md`, `markovjunior-modelli.md`.
+- Cosa fare: `HABITABLE = { floor: 9, side: 3 }` in `src/mj/classes.ts` accanto a `PARTS` e `DWELLING`; `habitableFloor(walk, vpt, base)` in `src/kernel/forms.ts` sulla stessa camminata di `walkIn`; `habitableErrors` in `src/mj/check.ts` col motivo chiaro per lo Scultore; i controlli delle Grandi (`agents/sculptor.ts`) la applicano subito anche alle non abitazioni sotto i 9 (cappelle, capanni, torri, magazzini); `lab/scripts/edifici-piccoli.ts` con le colonne «pavimento», «largo», «piani in miniatura» e «porta in miniatura»; la scala del mondo (1 casella ≈ 1 m) scritta in `docs/architettura/taglie.md`, la voce «pavimento abitabile» nel glossario, ADR nuovo, `KERNEL_VERSION` sale di `Z`. Nessun modello cambia ancora.
+- Test: taratura di `habitableFloor` (monolocale 3 × 3 dentro passa, Media 2,5 sotto, corridoio 2 × 6 sotto perché stretto); una Grande non abitazione sotto la soglia rifiutata col motivo; suite intera (`node node_modules/vitest/vitest.mjs run`) e typecheck coi turni.
+- Browser: no (misura e controlli puri; la verifica a schermo è in `T718`).
+- Quando è fatto: test e typecheck verdi, ADR e documenti aggiornati; commit su `task/T717`; Sicurezza: scrivi l'esito.
+- Dipende da: —
+
+### T718 · Taglia minima TM2: la Media dal metro (4 × 4 × 4 a 16, contratto 0.14 e migrazione; assorbe T676a) — `da fare`
+- Pipeline: claude · sforzo max · stima 7% · approvato · browser · priorità 2
+- Step: —
+- Contesto: `docs/design/taglia-minima-abitabile.md` §§ 5.2, 6, 7 (TM2, risposte 2 A, 7 A in `domande/T700.md`), assorbe `T676a` (`dossier T676a`). Si coordina con quanto integrato dopo il 6/12: `T685`/`T715` (ADR-0369, casa comune dei lotti piccoli), `T690` (ADR-0366, fantasma ciano), `T676b` (ADR-0371, copia gratuita e impronta visibile) e `T712` (ADR-0372, generici `structure` per `setting`). Dettagli: `docs/architettura/taglie.md`, `lotti.md`, `markovjunior-modelli.md`.
+- Cosa fare: (1) scala degli edifici dal metro: la Media di classe `structure` diventa **4 × 4 × 4 caselle a 16 voxel/casella** (64 voxel), un piano e il tetto; la classe `building` resta solo per ciò che non si entra (pozzo, fontana, edicola, chiosco, forno, pompa: niente porta, mai casa di un lotto); (2) i lotti fino a 6 × 6 (anche 5 e 6, dove oggi la Grande sborda) prendono `structure` Media (casa comune dei lotti piccoli compresa, con un id suo); gli ambienti nuovi non disegnano più lotti/edifici più stretti di 4 × 4 (`oddLot`/validatore); aggiornare `claimSizes`, `structuresHeld`, `lotsOf`, il fantasma di `T690` alla nuova misura Media e `MOCK_SMALL_HOUSE_PROGRAM` a 4 × 4; (3) controlli a ogni taglia (da `T676a`): porta di `open`, soffitto dei piani e soglia `HABITABLE` misurati per ogni `structure` sotto la Grande; una Media ha un piano solo e il tetto (rifiutati due piani col motivo); prompt del Cartografo e del Capomastro (`cartographer.md`, `sculptor/mason.md`) aggiornati; (4) contratto **0.14.0** e migrazione che tiene ferme le voci già scolpite di prima (`vpt` 20 e taglia di prima: niente di già scolpito cambia da sé). ADR nuovo.
+- Test: Media 4 × 4 × 4 passa `HABITABLE`; Media a due piani o con porta bassa rifiutata col motivo; lotti 5 × 5 vestono Media senza sbordare; migrazione 0.13 → 0.14 tiene ferme le voci vecchie; suite intera e typecheck coi turni.
+- Browser: sì — una Media nuova offline accanto alla persona e a una Grande, e su una copia di `thalassa`/`sidera`: il fantasma e la casa comune alla nuova scala; screenshot.
+- Quando è fatto: verifica nel browser, test e typecheck verdi, ADR e documenti aggiornati; commit su `task/T718`; Sicurezza: scrivi l'esito.
+- Dipende da: T717
+
+### T719 · Taglia minima TM3: il validatore e le vie senza Scultore — `da fare`
+- Pipeline: neon · sforzo extra · stima 3.5% · approvato · priorità 2
+- Step: —
+- Contesto: `docs/design/taglia-minima-abitabile.md` §§ 5.3, 6 (TM3). Chiude le vie senza Scultore (validatore, riuso, copia gratuita di `T676b`, carte, editor) e aggiorna `furnishedClass` introdotto da `T685`/`T715` (ADR-0369). Dettagli: `docs/architettura/taglie.md`, `lotti.md`, `markovjunior-modelli.md`.
+- Cosa fare: `Validator.validateFile` (`Kernel.addModel` su `models/*.xml`) rifiuta ogni nuovo modello `structure` sotto `HABITABLE` da qualunque via arrivi (Scultore, rigenerazione, copia gratuita, carta, editor; le voci già presenti al caricamento restano); il kernel scrive `ModelInfo.floor` (al seme 1, pura, mai il Concilio); `structuresHeld` e `model.reuse` non offrono per luoghi nuovi voci sotto la soglia (i lotti dei luoghi già composti tengono ciò che indossavano: niente fantasmi nuovi); la classe `building` non chiede porta né arredo (`furnishedClass` rivisto: solo `structure`, mai `building`). `KERNEL_VERSION` sale di `Z`.
+- Test: `addModel` rifiuta una `structure` nuova sotto soglia; un luogo nuovo non tira dal compositore né dal riuso una voce sotto soglia, mentre un luogo già salvato la mantiene; `building` mai arredata; suite intera e typecheck coi turni.
+- Browser: no.
+- Quando è fatto: test e typecheck verdi; commit su `task/T719`; Sicurezza: scrivi l'esito.
+- Dipende da: T718
+
+### T720 · Taglia minima TM4: Casetta, Casa a graticcio e Fattoria del seme riscritte a mano alla soglia abitabile — `da fare`
+- Pipeline: claude · sforzo high · stima 2.5% · approvato · browser · priorità 3
+- Step: —
+- Contesto: `docs/design/taglia-minima-abitabile.md` § 6 (TM4, risposta 5 A in `domande/T700.md`, domanda di `T675` e nota di `T712` ADR-0372 che aveva lasciato le case medievali del seme a questo task). Vale gratis per `aurora` e per ogni mondo dell'epoca del seme.
+- Cosa fare: riscrivere a mano in `universe/models/` la **Casetta** (monolocale Media 4 × 4 × 4 a 16 voxel/casella, ≥ 9 caselle² dalla porta larghe ≥ 3), la **Casa a graticcio** (Grande abitabile ≥ 9 caselle²) e la **Fattoria** del seme (≥ 9 caselle²), coerenti con la scala nuova di `T718` e con i generici per `setting` di `T712` (ADR-0372). Aggiornare i test del seme e le impronte se cambiano.
+- Test: tutte e tre passano `habitableFloor` e i controlli a più semi; suite intera e typecheck coi turni.
+- Browser: sì — su una copia di `aurora` (Piazza di Valmora) e sul seme: entrare in Casetta, Casa a graticcio e Fattoria accanto al viandante; screenshot prima e poi.
+- Quando è fatto: verifica nel browser, test e typecheck verdi; commit su `task/T720`; Sicurezza: scrivi l'esito.
+- Dipende da: T718
+
+### T721 · Taglia minima TM5: i complessi — edifici abitativi ≥ 2 × 2 vani, pochi annessi di 1 vano non abitativi, fusione di stanze o terrazze — `da fare`
+- Pipeline: claude · sforzo extra · stima 3.5% · approvato · browser · priorità 3
+- Step: —
+- Contesto: `docs/design/taglia-minima-abitabile.md` §§ 2.3, 6 (TM5), **con la modifica esplicita dell'autore su D6 (15/12, `domande/T700.md`)**: «gli edifici di un vano solo (2 × 2 caselle) vanno bene come box auto, ripostiglio, camerino, etc… Non devono essercene molti; in caso si può aprire il muro interno di un vano ed estendere una stanza già esistente, dove possibile. Oppure una terrazza esterna». Si coordina con `T689` (`premises.storeyShares`, ADR-0365) e prepara il terreno alla planimetria di `T723`/`T724` (C1/C2). Dettagli: `docs/architettura/strutture-modulari.md`.
+- Cosa fare: (1) nelle prove e nelle premesse delle masse (`massing.ts`, `complex.ts`): ogni edificio **abitativo** di un complesso ha a terra almeno 2 × 2 vani coperti (4 × 4 caselle); gli edifici/corpi di **1 vano solo** (2 × 2) sono ammessi solo come **annessi non abitativi** (box auto, ripostiglio, deposito, camerino) e con un **tetto basso** (pochi per complesso, mai abitazioni di 1 vano); (2) dove un vano singolo o stretto confina con una stanza/edificio esistente, **aprire il muro interno** per estendere la stanza quando possibile, **oppure convertirlo in terrazza esterna** praticabile o tettoia; (3) rivedere le masse che oggi sforano (nel seme `tools/bricks/`: insulae, blocco e ville di `neapolis`; nei quartieri: podere sparso di `aurora`, palazzo con casette nel verde di `neapolis`, officine nei vicoli di `orichalcum`), rispettando `premises.storeyShares` di `T689`. `KERNEL_VERSION` sale di `Z`.
+- Test: su 6-12 semi delle masse di `neapolis`, `aurora` e `orichalcum` nessuna abitazione di 1 vano, annessi di 1 vano entro il tetto, vani fusi o terrazze camminati dal collaudo; suite intera e typecheck coi turni.
+- Browser: sì — copie di `neapolis`, `orichalcum` e `aurora`: verificare annessi, stanze estese e terrazze nei complessi; screenshot.
+- Quando è fatto: verifica nel browser, misure prima e poi con `lab/scripts/taglia-minima.ts --solo-complessi`; commit su `task/T721`; Sicurezza: scrivi l'esito.
+- Dipende da: T717
+
+### T722 · Taglia minima TM6: riparazioni dei sei universi — ingrandimento gratuito per densità ed elenco riscolture (assorbe T676e) — `da fare`
+- Pipeline: neon · sforzo high · stima 1.5% · approvato · priorità 4
+- Step: —
+- Contesto: `docs/design/taglia-minima-abitabile.md` §§ 5.4, 6, 7 (TM6, risposte 3 A, 4 A, 7 A in `domande/T700.md`), assorbe `T676e`. Le riparazioni pagate le lancia il generatore (`T709`) sull'abbonamento, mai questo task.
+- Cosa fare: (1) aggiungere a `lab/scripts/taglia-minima.ts` (o uno script ammesso dal generatore di `T709`) l'ingrandimento gratuito per densità (`vpt`) dove regge (6 voci Medie su 31 lotti: casa comune e sala del mercato di `thalassa`, condominio e forno di `neapolis`, due stamperie di `sidera`, con tag prima e cancello ADR-0143), e registrarlo nell'elenco degli script ammessi di `tools/pipeline/generatore.mjs`; (2) rimisurare i sei universi in sola lettura dopo `T718`/`T719` e scrivere in `tools/pipeline/config.json → generazione` (formato `T709`) e nell'esito, coi costi stimati, le voci di riscoltura: Medie e case comuni piccole nella nuova scatola 4 × 4 × 4 (≈ 5,7 $, o ≈ 3,9 $ dopo ingrandimento), le 3 Grandi indossate entro 3 luoghi sotto la soglia (≈ 1,8 $), e verificare la voce `c` di `orichalcum` (strutture mancanti). Nessun ambiente coi lotti 5 × 5 da ritagliare (risolto da `T718`). Nessuna chiamata pagata eseguita.
+- Test: test offline dello script di ingrandimento e della validazione in `tests/pipeline-generatore.test.ts`; suite intera e typecheck coi turni.
+- Browser: no.
+- Quando è fatto: script, misure, elenco voci in `config.json` e costi nell'esito; commit su `task/T722`; Sicurezza: scrivi l'esito.
+- Dipende da: T718, T719, T709
+
+## Catena delle scale (`T696`, risposte autore 15/12/2026)
+
+### T723 · Catena C1: la planimetria nel kernel, a programmi (foglio, unità, minimi, pool del seme) — `da fare`
+- Pipeline: fable · sforzo max · stima 6% · approvato · priorità 6
+- Step: —
+- Contesto: tappa 1 della catena delle scale (`dossier T696`, studio `docs/design/catena-delle-scale.md` §§ 2-4, § 8.2 riga C1; risposte autore del 15/12 in `domande/T696.md`: tutte A). Integrato con `T721` (TM5: annessi di 1 vano ammessi solo come box auto/ripostiglio/camerino e pochi, apertura muro interno per estendere stanze o terrazza esterna) e `T689` (`premises.storeyShares`). Nessun voxel cambia ancora.
+- Cosa fare: il foglio condiviso (`src/kernel/sheet.ts`), il foglio del piano e dell'unità, i programmi di piano e i tipi di unità nel modulo coi loro minimi (`needs`, `bays.min`, inclusi box auto/ripostiglio/camerino e terrazze di `T721`), la lettura, `checkPlan`, il ripiego alla regola di `T680` portata nel kernel; i tipi del seme per le tre ambientazioni (appartamento, casa intera, camera, botteghe, box, androne, ballatoio); riparare le masse del seme dove lasciano vani senza via; `provePlan`. ADR nuovo, `KERNEL_VERSION` sale di `Z`.
+- Test: criteri 9 (100 % abitazioni con cucina/bagno/camera su 24 semi di ogni massa, 1 ingresso/unità, 0 vani senza via), 10 (ripiego senza programmi) e 11 (voce nuova non cambia il composto) verdi sui tre moduli; nessun universo cambia; suite intera e typecheck coi turni.
+- Browser: no.
+- Quando è fatto: criteri 9, 10, 11 verdi, ADR e documenti aggiornati; commit su `task/T723`; Sicurezza: scrivi l'esito.
+- Dipende da: T721
+
+### T724 · Catena C2: il set veste la planimetria (`COMPLEX_VERSION` 9, rientro sicuro) — `da fare`
+- Pipeline: fable · sforzo max · stima 10% · approvato · browser · priorità 7
+- Step: —
+- Contesto: `docs/design/catena-delle-scale.md` §§ 4, 7.4, 8.2 riga C2. `T697` (V1, ADR-0363) e `T689` (quote piani, ADR-0365) sono già nel base; rispetta i vani fusi, gli annessi non abitativi e le terrazze di `T721` (TM5). **Punto di controllo dell'autore nel browser alla fine di questo task.**
+- Cosa fare: le stanze a pareti composte dal kernel, la tromba delle scale con le porte sui fianchi, le maschere dalla planimetria, le celle fuori dai complessi, il collaudo su ogni piano (non solo piano terra), le case intere e le abitazioni su due piani, le parti troppo piccole (box/ripostiglio/fusione stanza/terrazza); `COMPLEX_VERSION` 9; i complessi già visti col **rientro sicuro** (`safeReturn`, § 7.4) per cose, persone e viandanti dentro. ADR e `KERNEL_VERSION`.
+- Test: nei tre universi nessuna cella di corridoio, ogni abitazione entrata da una porta sola e con cucina/bagno/camera, il corpo arriva in ogni vano di ogni piano; `safeReturn` testato; suite intera e typecheck coi turni.
+- Browser: sì — copie di `neapolis`, `aurora`, `orichalcum`: visitare i complessi nuovi (piani, appartamenti, botteghe, terrazze, box); screenshot per il punto di controllo dell'autore.
+- Quando è fatto: verifica nel browser con screenshot, test e typecheck verdi; commit su `task/T724`; Sicurezza: scrivi l'esito.
+- Dipende da: T723
+
+### T725 · Catena C3: le aperture dal pool della libreria (`opening`, sei per ambientazione) — `da fare`
+- Pipeline: claude · sforzo extra · stima 6% · approvato · browser · priorità 8
+- Step: —
+- Contesto: `docs/design/catena-delle-scale.md` §§ 5.1-5.2, 8.2 riga C3 (D3 C di T680).
+- Cosa fare: la classe `opening` coi tag chiusi (`main`, `front`, `inner`, `shop`, `garage`, `terrace`, `gate`, luce, apertura `swing`/`fold`/`roll`/`slide`), le sei aperture del seme per ciascuna delle tre ambientazioni coi complessi, l'estrazione per tipo e per tipologia, il posto e la prova nei due stati (chiusa chiude il vano, aperta lascia il passaggio), la muratura sul foglio delle facciate, le finestre dalla planimetria (vetrina, bagno, niente su box e ripostigli), la mancanza «un'apertura senza voci» nel direttore della libreria. ADR e `KERNEL_VERSION`.
+- Test: in un complesso ogni porta ha tipo e modello dal pool (offline le sei del seme), il cammino passa come prima, una porta che non regge nei due stati non si posa; suite intera e typecheck coi turni.
+- Browser: sì — un complesso di `neapolis` e uno di `aurora`: portoni, porte di casa, vetrine, serrande, finestre; screenshot.
+- Quando è fatto: verifica nel browser, test e typecheck verdi; commit su `task/T725`; Sicurezza: scrivi l'esito.
+- Dipende da: T724
+
+### T726 · Catena C4: le porte vere che si aprono (viandanti, NPC, multigiocatore) — `da fare`
+- Pipeline: claude · sforzo max · stima 7% · approvato · browser · priorità 9
+- Step: —
+- Contesto: `docs/design/catena-delle-scale.md` §§ 5.3, 8.2 riga C4; risposta D3 A dell'autore (`domande/T696.md`): **chiuse** di regola le porte di casa e fra le stanze, **aperti di giorno** portoni e botteghe (chiusi di notte), tutte si aprono con `E` senza chiave (stato predisposto per future serrature). Regola 8e (ritmo in molti) e criterio 12 (due schede).
+- Cosa fare: stato delle porte sull'istanza del complesso (elenco porte aperte/chiuse, salvato e sul filo); apertura/chiusura con `E` (con ritmo sul server in molti); **le persone (NPC) aprono e richiudono le porte** dietro di sé nel kernel (vale anche per le case scolpite); collaudo e guardia arredo nei due stati (incluso l'arco dell'anta, estendendo `T681` ADR-0358). ADR, voce sicurezza se tocca il filo, `KERNEL_VERSION`.
+- Test: una persona entra ed esce da casa sua a porte chiuse (complesso e casa scolpita); in molti una porta aperta da uno si vede aperta dall'altro; nessuno resta chiuso dentro; suite intera, sicurezza e typecheck coi turni.
+- Browser: sì, e **due schede** in multigiocatore: aprire/chiudere porte, osservare un NPC che attraversa una porta chiusa; screenshot.
+- Quando è fatto: verifica nel browser su due schede, test e typecheck verdi; commit su `task/T726`; Sicurezza: scrivi l'esito.
+- Dipende da: T725
+
+### T727 · Catena C5: l'arredo per unità, le zone e le famiglie nelle abitazioni — `da fare`
+- Pipeline: claude · sforzo high · stima 5% · approvato · browser · priorità 9
+- Step: —
+- Contesto: `docs/design/catena-delle-scale.md` §§ 4.6, 8.2 riga C5. Integrato con `T681` (guardia porte, ADR-0358), `T682` (arredo complessi, ADR-0362: toglie il ripiego delle celle di corridoio che non esistono più dopo `T724`), `T683` (cantine grandi/arredate, ADR-0368: la cantina diventa stanza dell'unità) e `T711` (genere `furniture` del direttore della libreria: se `T711` è già nel base, estenderlo per bagno, salone, camerini e casse invece di duplicarlo).
+- Cosa fare: regole d'arredo per unità e funzioni nuove (`fitting`, `garage`, `hall`, `vending`, bagno, salone), le **zone** (camerini, casse, distributori, angolo cottura), la guardia dalle porte della planimetria al posto della lettura voxel di `T681`, la cantina di `T683` come stanza della sua unità, un nucleo della riserva posato in un'abitazione (con la sua porta di casa), il mezzo della libreria nel box auto; genere del direttore «una funzione usata senza mobili» (coordinato con `T711`). `KERNEL_VERSION` sale di `Z`.
+- Test: bagno, salone e camerini arredati quando la libreria ha i mobili; ogni nucleo ha la sua unità; il ripiego celle di `T682` rimosso; suite intera e typecheck coi turni.
+- Browser: sì — su una copia di `neapolis` arricchita offline: appartamenti, bagno, camerini, box auto e famiglie nelle case; screenshot.
+- Quando è fatto: verifica nel browser, test e typecheck verdi; commit su `task/T727`; Sicurezza: scrivi l'esito.
+- Dipende da: T724
+
+### T728 · Catena C6: l'Architetto scrive planimetrie, l'attico e i balconi praticabili — `da fare`
+- Pipeline: claude · sforzo extra · stima 6% · approvato · browser · priorità 10
+- Step: —
+- Contesto: `docs/design/catena-delle-scale.md` §§ 4.8, 8.2 riga C6 (D7 B e C di T680). Rispetta `premises.storeyShares` (`T689`, ADR-0365) e le regole di `T721` (TM5). Prevede una prova pagata entro **1 $** sull'Architetto vero (o `MockAiModels` se offline).
+- Cosa fare: schema, prompt e guida per l'Architetto sui programmi di piano e i tipi di unità (con l'esempio della voce che corre per contare i minimi), prove in `provePlan` e campioni dei modelli locali; l'**attico** nelle masse del seme (ultimo piano arretrato con terrazzo e portafinestra); i **balconi praticabili** (solaio profondo 1 casella con ringhiera, porta `terrace`, collaudo a piedi e guardia contro gli arredi sotto); prova pagata entro 1 $ (con spesa riportata nell'esito) che l'Architetto scriva una tipologia col suo piano che passa `provePlan`. ADR e `KERNEL_VERSION`.
+- Test: tipologia scritta dai modelli locali e dalla prova regge `provePlan`; un attico e un balcone camminati dal collaudo; suite intera e typecheck coi turni.
+- Browser: sì — salire su un attico e camminare su un balcone praticabile; screenshot.
+- Quando è fatto: verifica nel browser, esito della prova pagata (≤ 1 $), test e typecheck verdi; commit su `task/T728`; Sicurezza: scrivi l'esito.
+- Dipende da: T723, T725
+
+### T729 · Catena C7: il grafo, i confini e la primitiva di rete (puro) — `da fare`
+- Pipeline: fable · sforzo max · stima 7% · approvato · priorità 6
+- Step: —
+- Contesto: tappa 2 della catena delle scale (`dossier T696`, studio `docs/design/catena-delle-scale.md` §§ 6, 8.2 riga C7; `docs/design/reti-su-piu-blocchi.md` §§ 5-6). **Nota dell'autore del 15/12 (griglia e curve):** i binari e le linee veloci **non devono fare curve a gomito** (raggio minimo ≥ 6 caselle tagliando l'angolo del luogo del nodo, che lo riserva prima); inoltre il contratto dell'appoggio (`support: 'border' | 'field'`) va tenuto pulito e aperto a **qualunque** tipo di rete — compatibile con `src/kernel/hydro.ts` (`T701`, ADR-0370) e predisposto per eventuali strade/ferrovie organiche `field` fuori città (`domande/fuori-griglia.md`). Puro: nessun universo cambia ancora.
+- Cosa fare: tipi di rete come moduli `net.<nome>` letti e validati (`proveNet`), i tre tracciati del kernel (`wards`, `grid`, `line`) e il tracciato a programma MarkovJunior sul foglio del distretto (`sheet.ts` o congiunto), nodi, tratte, linee, la sede di un confine con le sezioni doppie (§ 6.1), il raggio di curva nei nodi (taglio d'angolo riservato per ferrovie/linee veloci), il profilo altimetrico con le pendenze e le opere, i rifiuti, l'appoggio `border`/`field` compatibile con `hydro.ts`; le carte del grafo in `lab/`. ADR nuovo, `KERNEL_VERSION` sale di `Z`.
+- Test: prova di continuità e indipendenza dall'ordine su 8 semi e due rilievi (colline e Far West); raggio di curva rispettato ai nodi ferroviari; nessun universo cambia; suite intera e typecheck coi turni.
+- Browser: no.
+- Quando è fatto: test di continuità e typecheck verdi, carte di prova, ADR; commit su `task/T729`; Sicurezza: scrivi l'esito.
+- Dipende da: —
+
+### T730 · Catena C8: la sede nei luoghi nuovi, il distretto e i fronti — `da fare`
+- Pipeline: fable · sforzo max · stima 9% · approvato · browser · priorità 7
+- Step: —
+- Contesto: `docs/design/catena-delle-scale.md` §§ 6.1, 8.2 riga C8 (D2 A: densità della griglia decisa dal distretto per ambiente). Integrato con **`T702` (I2, idrografia)** — così le strade e i ponti bassi nascono sapendo dove sono i fiumi (D5 A di `T698`) — e con **`T718` (TM2, Media 4 × 4 × 4)** — così la fascia di prova per gli ambienti nuovi rispetta il minimo di 4 × 4 per i lotti abitabili. **Punto di controllo dell'autore nel browser alla fine di questo task.**
+- Cosa fare: la fascia delle sedi scritta dal kernel prima del programma dell'ambiente (e l'angolo riservato delle curve a raggio ≥ 6 di `T729`), i nodi, il segno e la firma `nets` nel piano del luogo, la quota dal profilo, i ponti bassi sui fiumi di `T702` e sull'acqua; il **distretto** (densità `every`/`sparse`/`none` per ambiente e quartiere, ruolo di ogni luogo di una contrada abitata, i blocchi che non scavalcano una linea); l'anello dei complessi che diventa marciapiede dove dà su una sede; i fronti dei lotti verso la sede; la fascia fra le bozze di prova nel validatore degli ambienti (rispettando i lotti ≥ 4 × 4 di `T718`). ADR e `KERNEL_VERSION`.
+- Test: universo nuovo in tre ordini di caricamento dà lo stesso mondo; ogni casella di sede continua oltre il bordo; un corpo percorre ogni tratta da nodo a nodo; in città ogni luogo abitato tocca una via; ponti bassi sui corsi di `T702`; suite intera e typecheck coi turni.
+- Browser: sì, e **due schede** in multigiocatore — universo nuovo moderno e collinare: strade doppie continue fra luoghi, marciapiedi, incroci, ponti sui fiumi; screenshot per il punto di controllo dell'autore.
+- Quando è fatto: verifica nel browser su due schede, test e typecheck verdi; commit su `task/T730`; Sicurezza: scrivi l'esito.
+- Dipende da: T729, T702, T718
+
+### T731 · Catena C9: i posti, la segnaletica e la sosta sui marciapiedi — `da fare`
+- Pipeline: claude · sforzo high · stima 5% · approvato · browser · priorità 8
+- Step: —
+- Contesto: `docs/design/catena-delle-scale.md` §§ 6.2, 8.2 riga C9; `reti-su-piu-blocchi.md` § 5.6. Si appoggia alla regola «una casella libera» di `T697` (ADR-0363, già nel base) e si collega ai box auto della planimetria (`T724` quando presente) per i passi carrai.
+- Cosa fare: regole dei posti sul marciapiede di 2 caselle (fascia verso carreggiata per l'arredo, fascia verso il muro sempre libera per camminare), le tre garanzie del kernel (mai in carreggiata/binario/davanti a porte o sbocchi, un corpo e mezzo libero, origine salvata), i nomi delle vie e delle linee dalla riserva dei nomi (`road`/`line`) sulla segnaletica senza chiamate IA, la fascia di sosta coi veicoli della libreria, i passi carrai (cordolo abbassato). `KERNEL_VERSION` sale di `Z`.
+- Test: in un `neapolis` nuovo niente in carreggiata, marciapiede sempre percorribile, segnaletica letta senza chiamate; suite intera e typecheck coi turni.
+- Browser: sì — `neapolis` nuovo: cabine, lampioni, cartelli, passi carrai, sosta; frame misurati con `misura-frame.mjs`; screenshot.
+- Quando è fatto: verifica nel browser con misure frame, test e typecheck verdi; commit su `task/T731`; Sicurezza: scrivi l'esito.
+- Dipende da: T730
+
+### T732 · Catena C10: la Genesi delle reti, i tipi a mondo acceso e le primitive Lua — `da fare`
+- Pipeline: claude · sforzo high · stima 5% · approvato · priorità 9
+- Step: —
+- Contesto: `docs/design/catena-delle-scale.md` §§ 6.3-6.4, 8.2 riga C10 (D3 B e D5 di T679). Prevede una prova pagata entro **1 $** (spesa riportata nell'esito).
+- Cosa fare: `genesis.nets` entro le premesse per ambientazione, i tipi di rete del seme per le tre ambientazioni, il genere del direttore della libreria per una rete mancante e l'incarico del Referente per il master, `npm run genera -- <u> --rigenera reti`, la manopola in `CENSUS` (regola 8b-bis); le **primitive basse per Lua** dietro `Host` (`world.border`, `world.net_ask`, `world.net_at`, `world.net_near`, `world.net_route`, `world.net_spots`, `world.net_ride`), validate e coi tetti della regola 8e/regola 7. ADR, voce sicurezza se espone API Lua/rete, `KERNEL_VERSION`.
+- Test: Genesi offline scrive tipi che passano `proveNet`; un tipo aggiunto a mondo acceso vale per i luoghi nuovi e non cambia quelli già composti (criterio 11); primitive Lua testate contro input invalidi; suite intera, sicurezza e typecheck coi turni.
+- Browser: no.
+- Quando è fatto: test verdi, prova pagata entro 1 $ (se eseguita, esito e costo), ADR; commit su `task/T732`; Sicurezza: scrivi l'esito.
+- Dipende da: T730
+
+### T733 · Catena C11: le reti sulla terra già vista (scala senza demolizioni, cantieri, rientro sicuro) — `da fare`
+- Pipeline: fable · sforzo max · stima 8% · approvato · browser · priorità 10
+- Step: —
+- Contesto: `docs/design/catena-delle-scale.md` §§ 7, 8.2 riga C11; risposta **D1 A** dell'autore (`domande/T696.md`): scala coi cantieri **senza demolire mai** (posare, stringere, girare, capolinea; la quarta via sopra/sotto entra con `T734`). Criteri 12 (due schede) e 13 (niente di un viandante si tocca).
+- Cosa fare: tracciamento delle caselle modificate da un viandante (trattate come muro/occupato); la scala sulla terra vista (posare, stringere, girare entro pochi luoghi, capolinea), mai demolizioni automatiche; il **cantiere** come impresa del mondo a fasi (`works` nel piano: transenne con varchi, fondo, sede, arredo; un commit per tratta intera, regola 6); il **rientro sicuro** (`safeReturn`, condiviso con `T724`) all'ingresso su luogo revisionato; in molti la fase avanza solo senza viandanti sulla fascia. ADR e `KERNEL_VERSION`.
+- Test: criterio 13 (scavo, mobile o cosa di un viandante nella fascia fa stringere, girare o rinunciare); su una copia di `sidera` una via attraversa la terra vista coi cantieri senza toccare nessun edificio; uscita e rientro su una fascia porta sulla rete del luogo; suite intera e typecheck coi turni.
+- Browser: sì, e **due schede** in multigiocatore — su una copia di `sidera`: vedere avanzare un cantiere, uscire sulla fascia e rientrare sul punto sicuro; screenshot.
+- Quando è fatto: verifica nel browser su due schede, test e typecheck verdi; commit su `task/T733`; Sicurezza: scrivi l'esito.
+- Dipende da: T730, T732
+
+### T734 · Catena C12: le opere (terrapieni, trincee, viadotti, gallerie coperte, ponti alti) — `da fare`
+- Pipeline: claude · sforzo max · stima 7% · approvato · browser · priorità 12
+- Step: —
+- Contesto: tappa 3 della catena delle scale (`docs/design/catena-delle-scale.md` § 8.2 riga C12; `reti-su-piu-blocchi.md` §§ 6.2-6.3). Aggiunge la quarta via della scala (sopra o sotto).
+- Cosa fare: fianchi di terrapieni e trincee (muri di sostegno oltre il gradino, regola 10), viadotti (impalcato camminabile, si passa sotto), gallerie con scavo coperto (portali ai due capi, terreno sopra intatto), ponti alti (sotto cui passa una barca); collegata come quarta via della scala sulla terra vista. ADR e `KERNEL_VERSION`.
+- Test: i numeri di `reti-su-piu-blocchi.md` § 6.3 sul rilievo vero del Far West; un corpo percorre ogni galleria e ogni viadotto e passa sotto i ponti alti; suite intera e typecheck coi turni.
+- Browser: sì — mondo con rilievo vero (Far West): attraversare una galleria, un viadotto e passare sotto un ponte alto; screenshot.
+- Quando è fatto: verifica nel browser, test e typecheck verdi; commit su `task/T734`; Sicurezza: scrivi l'esito.
+- Dipende da: T730
+
+### T735 · Catena C13: il sottosuolo lungo i confini (fogne, metropolitana, stazioni, allacci) — `da fare`
+- Pipeline: fable · sforzo max · stima 8% · approvato · browser · priorità 12
+- Step: —
+- Contesto: `docs/design/catena-delle-scale.md` § 8.2 riga C13; `reti-su-piu-blocchi.md` §§ 3.2, 5.5. Porta fogne e metropolitana fuori dai soli complessi, lungo i confini sotto le sedi. Criterio 12 (due schede).
+- Cosa fare: fogne (−1) e metropolitana (−2) a tratti continui sotto le sedi dei confini, stazioni sotto i nodi (con scambio dove si incrociano due linee), tombini come posti in superficie, allaccio corto dai complessi alle linee sotto la strada. ADR e `KERNEL_VERSION`.
+- Test: linea scavata nel 100 % dei luoghi di città che attraversa; percorso a piedi da un complesso a una stazione a tre luoghi di distanza; suite intera e typecheck coi turni.
+- Browser: sì, e **due schede** in multigiocatore — scendere in un complesso di `neapolis` nuovo, arrivare alla fogna/metropolitana e raggiungere una stazione a tre luoghi; screenshot.
+- Quando è fatto: verifica nel browser su due schede, test e typecheck verdi; commit su `task/T735`; Sicurezza: scrivi l'esito.
+- Dipende da: T730, T732
+
+### T736 · Catena C14: miniere e dungeon come sottosuolo a blocco su più piani — `da fare`
+- Pipeline: claude · sforzo max · stima 8% · approvato · browser · priorità 13
+- Step: —
+- Contesto: `docs/design/catena-delle-scale.md` §§ 6.5, 8.2 riga C14 (D8 A di T679). Usa la planimetria a unità di `T723` per sale, cripte, celle e vene.
+- Cosa fare: sottosuolo a blocco senza complesso sopra, su più piani con scale e pozzi, bocca d'ingresso in un lotto o nel fianco di un colle (usando lo scavo coperto di `T734`), sale come tipi di unità dell'universo (miniera per `orichalcum`, dungeon/cripte per `aurora`) con posti e comportamenti Lua. ADR e `KERNEL_VERSION`.
+- Test: in `aurora` un dungeon di due blocchi e tre piani percorso fino in fondo; in `orichalcum` una miniera con più livelli; regola 10 su ogni sala; suite intera e typecheck coi turni.
+- Browser: sì — entrare dalla bocca in un dungeon di `aurora` e in una miniera di `orichalcum`, scendere fino in fondo; screenshot.
+- Quando è fatto: verifica nel browser, test e typecheck verdi; commit su `task/T736`; Sicurezza: scrivi l'esito.
+- Dipende da: T723, T734, T735
+
+### T737 · Catena C15: il binario a curve ampie e il mezzo su rotaia (`rail`) — `da fare`
+- Pipeline: fable · sforzo max · stima 7% · approvato · browser · priorità 14
+- Step: —
+- Contesto: tappa 4 della catena delle scale (`docs/design/catena-delle-scale.md` § 8.2 riga C15; `reti-su-piu-blocchi.md` §§ 5.3, 6.1, 8). **Richiesta esplicita dell'autore (15/12):** nessuna curva a gomito — i binari girano con **curve ampie (raggio ≥ 6 caselle)** tagliando l'angolo riservato del nodo, con rotazione fluida del mezzo. Sblocca l'esclusione dei mezzi su rotaia in `vehicleclaim.ts` (ADR-0244). Criterio 12 (due schede).
+- Cosa fare: fascia `binario` col percorso continuo 1D (inclusi archi di curva a raggio ≥ 6 nei nodi e scambi), mezzo `rail` nel kernel che scorre lungo il binario (in singolo e in molti, client sottile allineato), scambi azionabili, sblocco in `vehicleclaim.ts`. ADR e `KERNEL_VERSION`.
+- Test: un tram percorre una linea di 6 luoghi con una curva (raggio ≥ 6, non a gomito) e uno scambio, da soli e in molti; suite intera e typecheck coi turni.
+- Browser: sì, e **due schede** in multigiocatore — salire su un tram, percorrere la curva ampia e uno scambio; screenshot.
+- Quando è fatto: verifica nel browser su due schede, test e typecheck verdi; commit su `task/T737`; Sicurezza: scrivi l'esito.
+- Dipende da: T730
+
+### T738 · Catena C16: il treno di più carrozze e il servizio a orario — `da fare`
+- Pipeline: claude · sforzo extra · stima 6% · approvato · browser · priorità 15
+- Step: —
+- Contesto: `docs/design/catena-delle-scale.md` §§ 6.5, 8.2 riga C16 (D6 A di T679: treni a orario e guidabili da fermi o propri; una corsa di linea non si ruba). Si appoggia alla primitiva «portato da» (`T511`, ADR-0298) e al binario di `T737`.
+- Cosa fare: coda di carrozze che seguono la motrice lungo il binario in curva, servizio a orario come funzione deterministica dell'ora del mondo (fermate, apertura porte, ripartenza), guida manuale dei mezzi fermi o propri (bloccata sulle corse di linea). ADR e `KERNEL_VERSION`.
+- Test: salire a una fermata e scendere a un'altra su una corsa a orario; tre vagoni che affrontano la curva di raggio ≥ 6 senza deragliare né staccarsi; corsa di linea non guidabile dal giocatore; suite intera e typecheck coi turni.
+- Browser: sì — prendere un treno/tram a tre vagoni in curva da una fermata all'altra; screenshot.
+- Quando è fatto: verifica nel browser, test e typecheck verdi; commit su `task/T738`; Sicurezza: scrivi l'esito.
+- Dipende da: T737
+
+### T739 · Catena C17: le stazioni e le banchine sui binari — `da fare`
+- Pipeline: claude · sforzo high · stima 5% · approvato · browser · priorità 15
+- Step: —
+- Contesto: `docs/design/catena-delle-scale.md` § 8.2 riga C17. Risolve definitivamente le stazioni e fermate posate lontano dai binari (misura di `T679` § 3.3).
+- Cosa fare: lotti e fronti di stazione vincolati a una fascia `binario`, banchine a quota porta del mezzo, posti di fermata/pensilina/tabellone (`platform`), collegamento alla rete pedonale (regola 10). `KERNEL_VERSION` sale di `Z`.
+- Test: nessuna stazione lontana da un binario; ogni stazione ha la sua banchina raggiunta a piedi dalla strada e dal treno; suite intera e typecheck coi turni.
+- Browser: sì — arrivare a una stazione, salire sulla banchina e prendere il treno; screenshot.
+- Quando è fatto: verifica nel browser, test e typecheck verdi; commit su `task/T739`; Sicurezza: scrivi l'esito.
+- Dipende da: T731, T737
+
+### T740 · Catena C18: le reti aeree e la prova della primitiva (tralicci, tubi di `orichalcum`, tubi pneumatici di `sidera`) — `da fare`
+- Pipeline: claude · sforzo high · stima 5% · approvato · browser · priorità 16
+- Step: —
+- Contesto: tappa 5 della catena delle scale (`docs/design/catena-delle-scale.md` §§ 6.3, 8.2 riga C18). Prova sul campo la richiesta D5 dell'autore: i **tubi pneumatici di `sidera`** scritti come puro modulo dell'universo usando solo i tre livelli della primitiva di rete, senza codice speciale nel kernel.
+- Cosa fare: livello `above` (+2 aereo) con sostegni sul ciglio e campate sospese (si cammina sotto, regola 10); tralicci elettrici, tubi di `orichalcum`, e il modulo `net.tubi` di `sidera` scritto con le sole primitive di `T729`/`T732` (`net_route`, `net_ride`, cantiere sulla terra vista di `T733`). `KERNEL_VERSION` sale di `Z`.
+- Test: linea di tralicci su 8 luoghi; su una copia di `sidera` (terra vista) si entra in una bocca pneumatica e si esce da un'altra; niente codice specifico per i tubi nel kernel; suite intera e typecheck coi turni.
+- Browser: sì — tralicci/tubi sospesi e viaggio nei tubi pneumatici su una copia di `sidera`; screenshot.
+- Quando è fatto: verifica nel browser, test e typecheck verdi; commit su `task/T740`; Sicurezza: scrivi l'esito.
+- Dipende da: T731, T733
+
+### T741 · Catena C19: i canali navigabili — `da fare`
+- Pipeline: claude · sforzo high · stima 5% · approvato · browser · priorità 16
+- Step: —
+- Contesto: `docs/design/catena-delle-scale.md` §§ 6.5, 8.2 riga C19; `reti-su-piu-blocchi.md` § 6.4. Si coordina con `T707` (I7, canali dal pelo di un fiume) e usa i ponti alti di `T734`.
+- Cosa fare: sede `canale` (banchina 2 · acqua 4 · banchina 2, in piano al pelo della massa d'acqua da cui parte: mare, lago o fiume di `T702`/`T707`), darsena finale dove il terreno sale oltre il tetto di scavo, ponti alti nei nodi sotto cui passa una barca, ormeggi e risalita in banchina (regola 10). `KERNEL_VERSION` sale di `Z`.
+- Test: un canale di 4 luoghi dal mare o da un fiume, navigato in barca passando sotto due ponti; suite intera e typecheck coi turni.
+- Browser: sì — navigare un canale con una barca sotto due ponti e scendere sulla banchina; screenshot.
+- Quando è fatto: verifica nel browser, test e typecheck verdi; commit su `task/T741`; Sicurezza: scrivi l'esito.
+- Dipende da: T734
+
+### T742 · Catena C20: gli impianti (edifici grandi e speciali: centro commerciale di `neapolis`, ippodromo di `aurora`) — `da fare`
+- Pipeline: claude · sforzo max · stima 7% · approvato · browser · priorità 17
+- Step: —
+- Contesto: `docs/design/catena-delle-scale.md` §§ 4.7, 8.2 riga C20; risposta **D4 A** dell'autore (`domande/T696.md`): voce «impianto» (`precinct`) e i due esempi scritti a mano nel seme (**centro commerciale** di `neapolis` nella sua regione «Il Girasole», **ippodromo** di `aurora`); l'aeroporto resta a quando ci sarà il volo.
+- Cosa fare: la voce `precinct` nella libreria (impronta 1 × 1..4 × 4 luoghi, posa su terra libera come promessa ADR-0351, programma sul foglio del distretto, sedi interne, lotti coi ruoli, premesse); nel seme il **centro commerciale** (galleria comune coperta, negozi con vetrine, sala, bagni, sosta fuori) e l'**ippodromo** (blocco 3 × 3 con pista ad anello, servizio cavalli, tribune e scuderie). ADR e `KERNEL_VERSION`.
+- Test: si entra nella galleria del Girasole e in tre suoi negozi; un giro completo della pista dell'ippodromo di `aurora`; regola 10 su entrambi; suite intera e typecheck coi turni.
+- Browser: sì — visitare il centro commerciale e l'ippodromo; screenshot.
+- Quando è fatto: verifica nel browser, test e typecheck verdi; commit su `task/T742`; Sicurezza: scrivi l'esito.
+- Dipende da: T727, T730, T732
+
+### T743 · Catena C21: la prova pagata su universi nuovi (neapolis, orichalcum, aurora) — `da fare`
+- Pipeline: claude · sforzo high · stima 3% · approvato · browser · priorità 18
+- Step: —
+- Contesto: `docs/design/catena-delle-scale.md` § 8.2 riga C21. Misura tutta la catena insieme (catena delle scale C1-C20, idrografia, taglia minima abitabile `T717`-`T722`, tetto alla ripetizione `T676d`) su universi nuovi generati dall'inizio, usando il generatore entro il suo tetto.
+- Cosa fare: Genesi e giro del generatore per un `neapolis`, un `orichalcum` e un'`aurora` nuovi (in copia di prova, senza toccare gli originali dell'autore finché non approva), rimisurare tutti i numeri dei §§ 2.2 e 7.1 di `catena-delle-scale.md`, `taglia-minima.ts` e `idrografia.ts`, scrivere il rapporto con le foto e i costi reali.
+- Test: tutti gli script di misura verdi contro le soglie della catena; nessun universo dell'autore modificato.
+- Browser: sì — giro completo nei tre universi nuovi (complessi, strade, marciapiedi, porte, treni, fiumi, impianti); screenshot.
+- Quando è fatto: rapporto, misure prima/dopo, costi e screenshot committati su `task/T743`; Sicurezza: scrivi l'esito.
+- Dipende da: T723, T724, T725, T726, T727, T728, T729, T730, T731, T732, T733, T734, T735, T736, T737, T738, T739, T740, T741, T742, T722, T676d
