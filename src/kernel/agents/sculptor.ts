@@ -9,8 +9,8 @@
 
 import type { Schema } from '../ai/models';
 import { MOCK_STRUCTURE_PROGRAM } from '../ai/mockStructure';
-import { analyse, closedRoomErrors, compositionOf, dwellingErrors, partErrors, smallDwellingErrors, varietyError, type Composition } from '../../mj/check';
-import { boxOf, classOf, CLASSES, densityFor, DWELLING, groundJoined, growsByRules, isDwelling, isFortified, isVessel, partVoxels, PARTS, RARE_SIZES, sizeOf, sizeRank, SIZE_TIERS, SMALL_DWELLING, TILE, tilesOf, type AssetClass, type SizeTier } from '../../mj/classes';
+import { analyse, closedRoomErrors, compositionOf, dwellingErrors, habitableErrors, partErrors, smallDwellingErrors, varietyError, type Composition } from '../../mj/check';
+import { boxOf, classOf, CLASSES, densityFor, DWELLING, groundJoined, growsByRules, HABITABLE, isDwelling, isFortified, isVessel, partVoxels, PARTS, RARE_SIZES, sizeOf, sizeRank, SIZE_TIERS, SMALL_DWELLING, TILE, tilesOf, type AssetClass, type SizeTier } from '../../mj/classes';
 import { Mj3Error, type PaletteEntry, type RunResult, type Vec3 } from '../../mj/engine';
 import { compileMjx, hasMapIn, mapsBackToBox, mjxIncludes, type MjxFiles, type MjxModel } from '../../mj/model';
 import { MJ_PALETTE } from '../../mj/palette';
@@ -22,7 +22,7 @@ import { isNoteLine, symbolName } from '../../mj/symbols';
 import { traceText } from '../../mj/trace';
 import { fillDistance, planDistance, planView, sectionHeights, shapeDistance, sideBySide, viewsText } from '../../mj/views';
 import { meshVoxels } from '../../mj/mesh';
-import { cellarVoxels, classSeeds, enteredFloor, groundOfForm, habitablePartsOf, holesOf, isSettingGeneric, vptOf, walkIn, waterlineOf, type ModelInfo } from '../forms';
+import { cellarVoxels, classSeeds, enteredFloor, groundOfForm, habitableFloor, habitablePartsOf, holesOf, isSettingGeneric, vptOf, walkIn, waterlineOf, type ModelInfo } from '../forms';
 import { measureVessel, vesselErrors, VESSEL_LEAST } from '../../mj/vessel';
 import { roomsReached, SMALL_STOREY, storeyFloors } from '../interior';
 import type { FileMap } from '../types';
@@ -986,6 +986,8 @@ function checkOnce(xml: string, cls: AssetClass, taglia: string | undefined, see
       // The universe's storeys (T689, ADR-0365): never taller than the most its buildings have.
       else if (opts.storeys !== undefined && parts.storeys.length > opts.storeys) notes.push(`piani: ${parts.storeys.length} (in questo mondo al più ${opts.storeys})`);
       notes.push(...partErrors(parts, vpt));
+      // The least habitable floor (T700, T717, ADR-0374): every building one enters, dwelling or not (chapels, sheds, towers, storehouses).
+      notes.push(...habitableErrors(habitableFloor(walk, vpt, base), vpt));
       // Every room of the ground storey is reached from the door (T513): a room behind a wall with no door, with the stair in it, is not.
       notes.push(...closedRoomErrors(roomsReached(walk, vpt, base).rooms));
       // A dwelling gives the house the floor of its size (T413, ADR-0213): measured as the Scenografo's bench does; a cellar is not a storey (T417).
@@ -1170,7 +1172,7 @@ function bodyLine(cls: AssetClass, taglia?: string): string {
   const larger = sizeRank(next) > sizeRank(own);
   return [
     `Body: ${body(own)}; the area is ${area(own)} tiles.`,
-    `Parts that never shrink, at every size: a door at least ${p.door.width} × ${p.door.height}, a room at least ${p.room.side} a side under a ceiling at least ${p.storey.clear} up, a lean-to at least ${p.shelter.clear} clear and ${p.shelter.depth} deep (${PARTS.room.side} tiles a room). Build what fits at their measure: if the whole building does not fit, build less of it, not a smaller one (a small fort is one tower with a wide base, a small farm a house with a lean-to and the hay behind).`,
+    `Parts that never shrink, at every size: a door at least ${p.door.width} × ${p.door.height}, a room at least ${p.room.side} a side under a ceiling at least ${p.storey.clear} up, a lean-to at least ${p.shelter.clear} clear and ${p.shelter.depth} deep (${PARTS.room.side} tiles a room). Ground storey reached on foot from the door: at least ${HABITABLE.floor} tiles² of walkable floor, at least ${HABITABLE.side} tiles wide inside the walls (for every building one enters, dwelling or not). Build what fits at their measure: if the whole building does not fit, build less of it, not a smaller one (a small fort is one tower with a wide base, a small farm a house with a lean-to and the hay behind).`,
     `The same program also serves the size ${next} (box ${boxOf(cls, next).join(' × ')}, ${area(next)} tiles, ${body(next)}): ${larger ? 'there it must contain more' : 'here it must contain more than there'}, another kind of part or a quarter more parts (an annex, a fence, fields, a wall, towers), not the same building bigger. It runs with ${STRUCTURE_SEEDS} seeds: each one is another building of the same kind.`,
   ].join('\n');
 }
@@ -1246,6 +1248,7 @@ const MEANINGS: Array<[RegExp, string]> = [
   [/^stanza:/, 'the largest square of covered floor where a body stands (the body counted), under a ceiling at least a storey up'],
   [/^piano:/, 'the clear height from a floor to its ceiling where a body stands'],
   [/^porta:/, 'the leaf the action open takes away: its width and its height'],
+  [/^pavimento:/, 'the covered ground-storey floor a body walks on reached on foot from the front through the open door (body half-width included) and its inner width across the walls, in tiles² and tiles'],
   [/^varietà:/, 'what the larger size contains against the smaller: the kinds of parts (letters with a piece of 8 voxels or more) and the pieces'],
   [/^riempie/, 'the share of the box that is full'],
   [/^il programma non finisce/, 'the time at the largest size: every growth needs steps'],

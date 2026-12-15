@@ -84,13 +84,16 @@ describe('the measure of the kernel is the bench’s (T413)', () => {
 });
 
 describe("the Sculptor's checks on the bench's buildings (T413)", () => {
-  it("T406's country house and farm do not pass as dwellings (one room a storey, 4.5-6.2 tiles²); as something else they do", () => {
+  it("T406's country house and farm do not pass as dwellings (one room a storey, 4.5-6.2 tiles²); under T717's threshold they fall as non-dwellings too (45 voxels = 2.8 tiles wide)", () => {
     for (const nome of ['villetta', 'fattoria']) {
       const xml = bare(read(program('misura16', 'giro1', nome)));
       const c = checkProgram(xml, structure, undefined, filesOf(xml, bundledFiles), { dwelling: true });
-      expect(c.error).toMatch(/^taglia Grande, seme 1: casa: pavimento coperto \d,\d · \d,\d caselle² per piano/);
+      expect(c.error).toMatch(/casa: pavimento coperto \d,\d · \d,\d caselle² per piano/);
       expect(c.error).toMatch(/casa: il piano terra ha una stanza sola/);
-      expect(checkProgram(xml, structure, undefined, filesOf(xml, bundledFiles)).error).toBeUndefined();
+      // Since T717 (ADR-0374) every Large building, dwelling or not, needs 9 tiles² and 3 tiles of inner width: T406's 45-voxel body (2.8 tiles) falls on `pavimento:`, not `casa:`.
+      const plain = checkProgram(xml, structure, undefined, filesOf(xml, bundledFiles));
+      expect(plain.error).toMatch(/^taglia Grande, seme 1: pavimento: 8,\d caselle² dalla porta \(largo 2,8 caselle\)/);
+      expect(plain.error).not.toMatch(/casa:/);
     }
   }, 120_000);
 

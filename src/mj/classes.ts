@@ -228,6 +228,15 @@ export const PARTS = {
 export const DWELLING = { floor: 10, storeys: 2, groundRooms: 2, room: 1.5 } as const;
 
 /**
+ * The least habitable floor of a building one enters (T700, T717, ADR-0374): on the ground storey, reached on foot from the door, at least
+ * `floor` tiles² of covered floor where a body walks (its centres widened by half a body), at least `side` tiles wide inside the walls (the
+ * shorter side of that floor's box, on the rows and columns wider than a doorway): a 3 × 3 room (~9 m², since a tile is about a metre and a
+ * person 1.5 tiles tall). Applies to every building one enters, dwelling or not (chapels, sheds, towers, storehouses); smaller than this is
+ * built landscape (`building`, `monument`) that nobody enters.
+ */
+export const HABITABLE = { floor: 9, side: 3 } as const;
+
+/**
  * The footprint of a dwelling of the class `building` (T572): a house of a lot under 5 tiles (the common house of the small lots, a cottage
  * the Cartographer asks), whose box is its lot's house. Its visible voxels at the ground take at least `long` of the box's side on their longer
  * side and `short` on the shorter (40 × 30 voxels of the 50 × 50 at 20 a tile, 2 × 1.5 tiles): under them it is drawn as a toy house in the

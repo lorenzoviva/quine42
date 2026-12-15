@@ -8923,7 +8923,7 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 
 ## Catena della taglia minima abitabile (`T700`, risposte autore 15/12/2026)
 
-### T717 · Taglia minima TM1: la soglia abitabile nel kernel (`HABITABLE`, `habitableFloor`, `habitableErrors`) — `da fare`
+### T717 · Taglia minima TM1: la soglia abitabile nel kernel (`HABITABLE`, `habitableFloor`, `habitableErrors`) — `fatto` (`59774111`)
 - Pipeline: neon · sforzo extra · stima 2.5% · approvato · priorità 2
 - Step: —
 - Contesto: catena di `T700` (`dossier T700`, studio `docs/design/taglia-minima-abitabile.md` §§ 1, 5.3, 6; risposte autore del 15/12 in `docs/pipeline/domande/T700.md`: 1 A, 4 A, 7 A). Primo passo: impone la soglia di **9 caselle² di pavimento calpestabile raggiunte a piedi dalla porta, larghe almeno 3**, così che le undici Grandi di `thalassa` (`T709`, voce a) vengano riscolpite una volta sola con la soglia già attiva. Dettagli: `docs/architettura/taglie.md`, `lotti.md`, `markovjunior-modelli.md`.
@@ -8932,6 +8932,7 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Browser: no (misura e controlli puri; la verifica a schermo è in `T718`).
 - Quando è fatto: test e typecheck verdi, ADR e documenti aggiornati; commit su `task/T717`; Sicurezza: scrivi l'esito.
 - Dipende da: —
+- Esito: introdotta la soglia abitabile nel kernel (`HABITABLE = { floor: 9, side: 3 }`, `habitableFloor`, `habitableErrors`), applicata subito ai controlli dello Scultore per tutte le Grandi anche non abitazioni, aggiornate le colonne di `lab/scripts/edifici-piccoli.ts`, aggiunta la scala del mondo (1 casella ≈ 1 m) in `taglie.md`, la voce «Pavimento abitabile» nel glossario, ADR-0374 e `KERNEL_VERSION` `0.13.56` (commit `59774111`, typecheck e 439/439 file di test verdi; sicurezza: nessuna superficie nuova; nessun modello modificato).
 
 ### T718 · Taglia minima TM2: la Media dal metro (4 × 4 × 4 a 16, contratto 0.14 e migrazione; assorbe T676a) — `da fare`
 - Pipeline: claude · sforzo max · stima 7% · approvato · browser · priorità 2
