@@ -9217,3 +9217,13 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Quando è fatto: commit di merge su `task/T745`; suite e typecheck verdi.
 - Dipende da: —
 - Esito: integrato `task/T709` (`14f85c12`) su `task/T745` con commit di merge `e416176a`, risolto `lab/scripts/edifici-piccoli.ts` tenendo le colonne di `T717` e il cancello `ADR-0143` di `T709`, aggiornato `AGENTS.md` a `ADR-0375` lasciando `T717` su `ADR-0374` e `KERNEL_VERSION` a `0.13.56`; typecheck verde e 439/439 file di test verdi (5402 passati, 1 saltato) tramite `node node_modules/vitest/vitest.mjs run` in `turno test` (`npm test` non parte in worktree perché aggancia `vitest` 2.1.4 fuori dal worktree con conflitto `minThreads`/`maxThreads`).
+
+### T746 · Integrare T702: i conflitti dopo T706, T709, T717 — `da fare`
+- Pipeline: claude · sforzo high · stima 3% · approvato · priorità 1
+- Step: —
+- Contesto: `integra T702` (I2 dell'idrografia, `fatto`, browser verificato) si ferma su conflitti in `AGENTS.md`, `docs/architettura/idrografia.md`, `package.json`, `src/kernel/kernel.ts`, `src/kernel/version.ts`, `universe/universe.json`. Lo script ha già rinumerato l'ADR di `T702` a **0376** su `task/T702` (`9d17ed72`). Nel base nel frattempo: `T706` (ADR-0373, 0.13.55), `T717` (ADR-0374, 0.13.56), `T709` (ADR-0375).
+- Cosa fare: nel proprio worktree `git merge task/T702`; risolvere tenendo entrambe le modifiche (due aggiunte nello stesso punto restano entrambe); `KERNEL_VERSION` e `package.json` a **0.13.57** (uguali, `universe.json → kernel` coerente); tutti i rimandi dell'ADR di `T702` dicono ADR-0376 (non 0372, che è di `T712`); in `kernel.ts` comporre il corso di `T702` con le premesse/nomi di `T706` e la soglia abitabile di `T717`; `AGENTS.md` dentro il tetto di 60 KB e le righe dentro i limiti di `tests/documenti.test.ts` (era a 35 byte dal tetto: accorciare, non alzare il tetto).
+- Test: suite intera e typecheck coi turni (`node node_modules/vitest/vitest.mjs run`), in particolare i test dell'idrografia, `tests/taglia-minima.test.ts` e `tests/documenti.test.ts`.
+- Browser: no (T702 già verificato; se il merge in `kernel.ts` non è meccanico, una prova rapida di un mondo nuovo coi modelli locali con un fiume).
+- Quando è fatto: commit di merge su `task/T746`; suite e typecheck verdi.
+- Dipende da: —
