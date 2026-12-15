@@ -8739,7 +8739,7 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Quando è fatto: commit di merge su `task/T699`; suite e typecheck verdi.
 - Dipende da: —
 
-### T715 · Integrare T699 (e T685): i conflitti col base dopo T683 — `da fare`
+### T715 · Integrare T699 (e T685): i conflitti col base dopo T683 — `fatto` (`a0af606a`)
 - Pipeline: claude · sforzo high · stima 2% · approvato · priorità 1
 - Step: —
 - Contesto: `T699` ha unito `task/T685` partendo dal base di prima di `T683` (`dcad3bc9`) e ha usato kernel 0.13.50 e ADR-0368 per T685, numeri che nel frattempo ha preso `T683` (cantine, ADR-0368 `la-cantina-sotto-tutta-la-casa`, kernel 0.13.50). `integra T699` si ferma su un conflitto in `src/kernel/forms.ts` (T699 esporta `COMMON_HOUSE`, T683 tocca le cantine nello stesso punto); lo script rinumera gli ADR ma non il kernel.
@@ -8748,6 +8748,7 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Browser: no.
 - Quando è fatto: commit di merge su `task/T715`; suite e typecheck verdi.
 - Dipende da: —
+- Esito: merge di T699 (T685) dopo T683: in `forms.ts` restano sia la regola della cantina sia la casa comune che si arreda (`COMMON_HOUSE`, `furnishedClass`); kernel 0.13.51 (anche nei rimandi di ADR-0369 e di `lotti.md`); ADR di T685 a 0369 (rinomina già sul ramo di T699), ADR-0368 di T683 intatto; riga dei lotti di `AGENTS.md` con ADR-0366, 0368 e 0369 in 299 caratteri; suite intera (5309 test) e typecheck verdi; nessuna verifica nel browser (il task non la chiede); sicurezza: nessuna superficie nuova.
 
 ### T700 · Studio: la taglia minima abitabile — nessun edificio sotto 3 × 3 caselle di pavimento, e perché i Medi di 2,5 caselle tornano sempre — `fatto` (`5031e2b4`)
 - Pipeline: claude · sforzo max · stima 4% · approvato · browser · priorità 2
