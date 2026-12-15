@@ -8696,3 +8696,84 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Browser: sì — screenshot di un Medio di oggi accanto al viandante e a una casa comune, in due universi, per lo studio.
 - Quando è fatto: studio in `docs/design/taglia-minima-abitabile.md` con misure, cause, regola proposta e catena; domande scritte; commit su `task/T700`.
 - Dipende da: —
+
+
+### T701 · Idrografia I1: il foglio idrografico nel kernel, puro — `da fare`
+- Pipeline: fable · sforzo max · stima 7% · approvato · priorità 3
+- Step: —
+- Contesto: catena dell'idrografia (studio `docs/design/idrografia.md`, § 4 e § 8, da `T698`; risposte dell'autore del 15/12 in `docs/pipeline/domande/T698.md`: D1 B, D2 A, D3 A senza sentiero, D4 A, D5 A). Primo strato 2a della catena delle scale, fra la carta del mondo e il terreno dei luoghi. Prototipo in `lab/idrografia/`, script `lab/scripts/idrografia.ts` e `idrografia-prova.ts`.
+- Cosa fare: il foglio idrografico di 48 × 48 luoghi nel kernel, puro: il campione del rilievo (le due funzioni del generatore col ripiego per un generatore che non le ha), l'inondazione dal mare, la portata dal clima, i laghi nelle conche, i salati, le secche, i fiumi, i salti, le gole, i delta; i laghi di pianura dalle premesse nei mondi collinari (D2 A, § 4.6); i fronti di un luogo; il foglio scritto in `world/hydro/` e letto senza fidarsi; i fogli dopo il primo coi fronti dei vicini; le premesse per ambientazione coi loro tetti. Nessun universo cambia ancora.
+- Test: i criteri 14 (nessun livello sale a valle), 15 (ogni fiume arriva da qualche parte, mai un anello né uno spezzone) e 17 (fronti uguali dai due lati) su otto semi e tre nature; suite e typecheck verdi.
+- Browser: no.
+- Quando è fatto: il foglio nel kernel coi test; commit su `task/T701`.
+- Dipende da: —
+
+### T702 · Idrografia I2: il corso nel luogo — `da fare`
+- Pipeline: fable · sforzo max · stima 8% · approvato · browser · priorità 3
+- Step: —
+- Contesto: `docs/design/idrografia.md` § 4.3 e § 8 (I2); D5 A: I2 viene **prima** della sede delle reti C8 della catena delle scale, così le strade nascono sapendo dove sono i fiumi.
+- Cosa fare: il corso fra i fronti sul rilievo delle caselle (i salti sulle caselle del dirupo), larghezza dalla portata, meandri, sorgente, lago, delta, la foce che passa la spiaggia nell'arcipelago; la bozza e il rilievo dei luoghi nuovi (`world.hydro_at` per il generatore, il kernel che posa come le isole), il pelo nei livelli (`pinned`), la valle e l'argine, le caselle d'acqua ferme per i programmi; il segno `hydro` nei piani, quelli di prima restano sulla loro bozza; `Z` (o `Y` se il contratto cambia) sale.
+- Test: un universo nuovo coi fiumi dalle sorgenti al mare attraverso molti luoghi in tre ordini di caricamento, nessuno spezzone; un luogo di prima uguale (criterio 16).
+- Browser: sì — un mondo nuovo delle colline e uno del Far West: i fiumi che scendono e sfociano.
+- Quando è fatto: commit su `task/T702`.
+- Dipende da: T701
+
+### T703 · Idrografia I3: la regola 10 coi fiumi — `da fare`
+- Pipeline: claude · sforzo max · stima 6% · approvato · browser · priorità 3
+- Step: —
+- Contesto: `docs/design/idrografia.md` § 5 e § 8 (I3). **D3 dell'autore (15/12): A ma senza sentiero**: una cascata oltre il salto non si risale a nuoto, in giù ci si butta se sotto l'acqua è profonda; **niente sentiero né scala posati accanto**: c'è l'arrampicata (ADR-0252), e chi vuole arrivare in cima troverà il modo coi mezzi che il Concilio mette a disposizione. D4 A: guadi e passerelle.
+- Cosa fare: in `network.ts` due caselle d'acqua a più del salto non si uniscono in salita; la discesa solo con acqua profonda sotto; il guado (terreno con `cross: walk`, lento, per tutti) dove un sentiero del luogo incontra un ruscello; la passerella nei luoghi abitati divisi da un fiume largo, il collaudo del luogo che la chiede; il carico nell'acqua profonda dei fiumi grandi. Aggiornare la regola 10 e `rete.md` (l'enclave dietro una cascata resta raggiungibile arrampicando o col mezzo; dirlo, ADR).
+- Test: in un Far West nuovo nessuna cascata si risale a nuoto; ogni luogo abitato diviso ha un guado o una passerella e le persone passano; nessun sentiero posato accanto alle cascate.
+- Browser: sì — una cascata che non si risale, un guado e una passerella.
+- Quando è fatto: commit su `task/T703`.
+- Dipende da: T702
+
+### T704 · Idrografia I4: il già visto come un muro — `da fare`
+- Pipeline: claude · sforzo high · stima 4% · approvato · browser · priorità 3
+- Step: —
+- Contesto: `docs/design/idrografia.md` § 7 e § 8 (I4); **D1 B** dell'autore: tutti gli universi ricevono l'idrografia oltre ciò che si è visto; dentro il già visto i fiumi restano quelli di oggi.
+- Cosa fare: al primo avvio col kernel nuovo, il primo foglio di un universo di prima nasce col visto bloccato; i fiumi vecchi che ne escono continuano come sorgenti dei fiumi nuovi fino al mare; la misura sui sei universi (copie, mai con un mondo acceso).
+- Test: il criterio 16 sulle copie dei sei universi; i fiumi nuovi di `neapolis` oltre il visto arrivano al mare.
+- Browser: sì — una copia di `neapolis` e una di `aurora`, al bordo del già visto.
+- Quando è fatto: commit su `task/T704`.
+- Dipende da: T702
+
+### T705 · Idrografia I5: la corrente e le barche — `da fare`
+- Pipeline: claude · sforzo high · stima 4% · approvato · browser · priorità 4
+- Step: —
+- Contesto: `docs/design/idrografia.md` § 6.2 e § 8 (I5); `acqua.md` (correnti, ADR-0328), `veicoli.md`.
+- Cosa fare: la corrente dall'idrografia (direzione e velocità entro `CURRENT`), le sorgenti del disegno al pelo dell'idrografia dove c'è un `flow`, le rapide aperte e le cascate chiuse, gli scafi di pescaggio basso sui fiumi.
+- Test: in un mondo nuovo si nuota controcorrente più piano, una barca scende un fiume; con un `flow` la corrente nasce dall'automa.
+- Browser: sì.
+- Quando è fatto: commit su `task/T705`.
+- Dipende da: T702, T703
+
+### T706 · Idrografia I6: la Genesi e i nomi — `da fare`
+- Pipeline: claude · sforzo high · stima 4% · approvato · priorità 4
+- Step: —
+- Contesto: `docs/design/idrografia.md` § 4.6 e § 8 (I6).
+- Cosa fare: le premesse dell'idrografia dalla Genesi per ambientazione (accanto alla natura, fisse); i nomi di fiumi e laghi dalla riserva dei nomi (due generi in più) e l'arricchimento del Cartografo; fiumi e laghi nell'atlante e nel grafo del mondo; le parole del Narratore («il fiume», «la sorgente»). Nessuna prova pagata.
+- Test: una Genesi offline del Far West dà letti asciutti e laghi salati; un fiume ha un nome detto da chi ci vive.
+- Browser: no.
+- Quando è fatto: commit su `task/T706`.
+- Dipende da: T701
+
+### T707 · Idrografia I7: i fiumi e le reti — `da fare`
+- Pipeline: claude · sforzo high · stima 4% · approvato · browser · priorità 5
+- Step: —
+- Contesto: `docs/design/idrografia.md` § 6.1 e § 8 (I7); con D5 A i ponti bassi li fa C8 della catena delle scale (`docs/design/catena-delle-scale.md`), nato dopo I2; C8 e C19 non sono ancora nel backlog (aspettano le risposte a D/T696).
+- Cosa fare: il lungofiume come sede, i posti della riva (mulino, lavatoio, pontile); i ponti sui fronti delle tratte dove C8 non li ha fatti; i canali che partono dal pelo di un fiume (con C19).
+- Test: una via nuova attraversa un fiume su un ponte in un universo nuovo; un canale parte da un fiume.
+- Browser: sì.
+- Quando è fatto: commit su `task/T707`.
+- Dipende da: T702, C8 della catena delle scale (da pianificare dopo D/T696)
+
+### T708 · Idrografia I8: le misure e la rigenerazione — `da fare`
+- Pipeline: claude · sforzo high · stima 3% · approvato · browser · priorità 5
+- Step: —
+- Contesto: `docs/design/idrografia.md` §§ 2.2, 4.5 e § 8 (I8).
+- Cosa fare: `npm run genera -- <universo> --rigenera idrografia` per un universo; gli script dello studio (`lab/scripts/idrografia.ts --oggi`, `idrografia-prova.ts --prova`) sugli universi nuovi coi numeri da battere: nessun anello, nessuno spezzone, i fiumi al mare.
+- Test: i numeri dei §§ 2.2 e 4.5 su un universo nuovo di ogni natura.
+- Browser: sì.
+- Quando è fatto: commit su `task/T708`.
+- Dipende da: T702, T703, T704, T705
