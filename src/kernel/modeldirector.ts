@@ -8,7 +8,7 @@ import { EXAMPLE_SCORE, procedural, requestSpecialty, sculpt, shareableProgram, 
 import { extractPart, PART_TASK, PART_TRIES } from './agents/parts';
 import { WORLD_PARTS } from './worldparts';
 import { classOf, densityFor, growsByRules, guessClass, isVessel, RARE_SIZES, sizeOf, SIZE_TIERS, thingClass, TILE, type SizeTier } from '../mj/classes';
-import { cellarOf, COMMON_HOUSE, isGhostModel, type ModelInfo } from './forms';
+import { cellarOf, COMMON_HOUSE, GENERIC_SETTINGS, isGhostModel, isSettingGeneric, settingGenericId, type ModelInfo } from './forms';
 
 export { COMMON_HOUSE };
 import { BudgetError } from './ai/models';
@@ -78,7 +78,11 @@ export const SHAPE_PREFIX = 'shape-';
 export const itemShapeModel = (f: string) => `${SHAPE_PREFIX}${f}`;
 
 /** The generic programs of the classes: shared by every kind of entity without a model of its own. */
-export const GENERIC = new Set(['person', 'animal', 'beast', 'tree', 'bush', 'rock', 'pebble', 'object', 'furniture', 'building', 'monument', 'structure', 'vessel']);
+export const GENERIC = new Set([
+  ...['person', 'animal', 'beast', 'tree', 'bush', 'rock', 'pebble', 'object', 'furniture', 'building', 'monument', 'structure', 'vessel'],
+  // The generic houses of the settings (T712, ADR-0372): what waits for nothing in a world of that setting.
+  ...GENERIC_SETTINGS.flatMap((s) => [settingGenericId('building', s), settingGenericId('structure', s)]),
+]);
 
 /** The classes whose generic is a building of the seed (T656): what is missing of them is asked right after the common houses. */
 const BUILT_CLASSES = new Set(['structure', 'building', 'monument']);
@@ -306,7 +310,8 @@ export class ModelDirector {
     const out: Array<{ id: string; name: string; xml: string }> = [];
     for (const [id, info] of Object.entries(k.forms.models())) {
       // Not the parts of the seed (`part-…`, T417: a stair, a cellar alone is not a building); a request with a cellar only what has one.
-      if (id === req.id || id === REUSE_NEW || info.class !== req.classe || info.sound || /^(corona-|schermo-|circuito-|part-)/.test(id)) continue;
+      // Nor a setting's generic house (T712): a house of another age, or the one the world shows for what waits for nothing.
+      if (id === req.id || id === REUSE_NEW || info.class !== req.classe || info.sound || /^(corona-|schermo-|circuito-|part-)/.test(id) || isSettingGeneric(id)) continue;
       if (req.cellar && !cellarOf(info)) continue;
       // A prop of the complexes (T595) wears only what the Artist approved, or what was written by hand.
       if (req.approved && (info.score ?? (GENERIC.has(id) ? EXAMPLE_SCORE : 0)) < EXAMPLE_SCORE) continue;

@@ -1122,5 +1122,77 @@
   "class": "bush",
   "name": "Cespuglio rotolante",
   "author": "procedurale, a mano (T551, ciò che il vento porta)"
+ },
+ "building-steampunk": {
+  "class": "building",
+  "name": "Casetta di mattoni",
+  "author": "procedurale, a mano (Claude Code, T712)",
+  "vpt": 16
+ },
+ "structure-steampunk": {
+  "class": "structure",
+  "name": "Casa di mattoni a due piani",
+  "author": "procedurale, a mano (Claude Code, T712)",
+  "vpt": 16
+ },
+ "building-moderno": {
+  "class": "building",
+  "name": "Villetta d'intonaco",
+  "author": "procedurale, a mano (Claude Code, T712)",
+  "vpt": 16
+ },
+ "structure-moderno": {
+  "class": "structure",
+  "name": "Palazzina",
+  "author": "procedurale, a mano (Claude Code, T712)",
+  "vpt": 16
+ },
+ "building-futuristico": {
+  "class": "building",
+  "name": "Modulo abitativo",
+  "author": "procedurale, a mano (Claude Code, T712)",
+  "vpt": 16
+ },
+ "structure-futuristico": {
+  "class": "structure",
+  "name": "Casa a pannelli",
+  "author": "procedurale, a mano (Claude Code, T712)",
+  "vpt": 16
+ },
+ "building-western": {
+  "class": "building",
+  "name": "Baracca di assi",
+  "author": "procedurale, a mano (Claude Code, T712)",
+  "vpt": 16
+ },
+ "structure-western": {
+  "class": "structure",
+  "name": "Casa col falso fronte",
+  "author": "procedurale, a mano (Claude Code, T712)",
+  "vpt": 16
+ },
+ "building-pirates": {
+  "class": "building",
+  "name": "Casetta imbiancata",
+  "author": "procedurale, a mano (Claude Code, T712)",
+  "vpt": 16
+ },
+ "structure-pirates": {
+  "class": "structure",
+  "name": "Casa con la veranda",
+  "author": "procedurale, a mano (Claude Code, T712)",
+  "vpt": 16
+ },
+ "building-space": {
+  "class": "building",
+  "name": "Cabina di lamiera",
+  "author": "procedurale, a mano (Claude Code, T712)",
+  "vpt": 16
+ },
+ "structure-space": {
+  "class": "structure",
+  "name": "Modulo a botte",
+  "author": "procedurale, a mano (Claude Code, T712)",
+  "vpt": 16
  }
 }

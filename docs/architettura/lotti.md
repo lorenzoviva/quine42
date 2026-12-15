@@ -27,6 +27,13 @@
   `src/kernel/overhang.ts`: la scatola della classe alla taglia del piano, quadrata attorno al mezzo del lotto, tolto il pavimento) la evitano le
   cose del piano fuori dai lotti (`placementsOf`: `pick` se il luogo ha altro posto, le rune e la scala a pioli sempre) e il ripiego «accanto»
   di `placeInside`. Dal piano e dalle classi, mai dalla libreria: il luogo è lo stesso col fantasma e col modello, e tornando (ADR-0353).
+- **La casa generica della sua ambientazione** (ADR-0372, T712, kernel 0.13.54): ciò che non aspetta niente (un lotto senza struttura chiesta
+  in un mondo senza casa comune sua, la casa di un'impresa, un modulo di classe edificio senza modello) veste la casa del seme della sua
+  ambientazione, `structure-<ambientazione>` sui lotti di 5 e più e `building-<ambientazione>` su quelli piccoli (`GENERIC_SETTINGS`: steampunk,
+  moderno, futuristico, western, pirates, space; scritti da `tools/generici/`), che si entrano (una stanza di almeno 3 × 3 caselle dalla porta,
+  la soglia di T700); l'ambientazione dal tema della Genesi o dal `setting` (`genericSettingOf`); il medievale tiene la Casetta e la Casa a
+  graticcio. La misura (`lab/scripts/generico-setting.ts`): nei sei universi della run 4 il generico del seme solo in aurora (13 lotti entro 3
+  luoghi, giusto: ADR-0134); prima di T712 in ogni Genesi offline, perché i modelli locali non scrivono la casa comune.
 - **Le strutture che crescono** (ADR-0160, T156): la classe `structure` da Grande in su ha il prompt procedurale del banco (T182),
   dal T468 il prompt dell'Architetto, `prompts/agents/sculptor/architect.md` (prima la parte di `prompts/agents/sculptor.md` dopo
   `<!-- strutture -->`, che un universo di prima tiene; `sculptorRole(files, 'architect')`, `procedural`, ADR-0239), senza esempi della libreria

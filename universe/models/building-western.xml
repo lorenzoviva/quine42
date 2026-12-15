@@ -1,0 +1,67 @@
+<!-- Baracca di assi: the generic house of a small lot of the setting «western» (T712, ADR-0372): a house of weathered boards with a tall false front over the door, a porch on posts and a shingle gable roof behind.
+     Written by tools/generici/costruisci.ts: one enters it through the door at the front (large y), its ground storey a room of more than 3 × 3 tiles. -->
+<sequence values="BWwDNRrLUFSAKO" size="56 56 67">
+  <color symbol="W" value="b08a5c" name="muri"/>
+  <color symbol="w" value="96734a" name="muri segnati"/>
+  <color symbol="D" value="7d766c" name="zoccolo"/>
+  <color symbol="N" value="5a3e26" name="cornici"/>
+  <color symbol="R" value="6e5a48" name="tetto"/>
+  <color symbol="r" value="4e3e30" name="gronda e colmo"/>
+  <color symbol="L" value="6b4423" name="porta"/>
+  <color symbol="U" value="8fb0b8" name="vetro"/>
+  <color symbol="F" value="8a6440" name="pavimento"/>
+  <color symbol="S" value="5a3e26" name="scuri"/>
+  <color symbol="A" value="c9a36b" name="accento"/>
+  <color symbol="K" value="7d766c" name="comignolo"/>
+  <color symbol="O" hidden="True" name="porta aperta"/>
+  <!-- The body: walls of one voxel on a course of stone, the floor and the room of the ground storey inside. -->
+  <box at="27.5 27.5 0" size="52 52 40" color="W"/>
+  <box at="27.5 27.5 0" size="52 52 3" color="D"/>
+  <box at="27.5 27.5 1" size="50 50 38" color="B"/>
+  <box at="27.5 27.5 0" size="50 50 1" color="F"/>
+  <!-- The windows of every storey: beside the door, at the back, on the sides. -->
+  <box at="11.5 53 11" size="10 1 14" color="N"/>
+  <box at="11.5 53 12" size="8 1 12" color="U"/>
+  <box at="43.5 53 11" size="10 1 14" color="N"/>
+  <box at="43.5 53 12" size="8 1 12" color="U"/>
+  <box at="15.5 2 11" size="10 1 14" color="N"/>
+  <box at="15.5 2 12" size="8 1 12" color="U"/>
+  <box at="39.5 2 11" size="10 1 14" color="N"/>
+  <box at="39.5 2 12" size="8 1 12" color="U"/>
+  <box at="2 1.5 11" size="1 10 14" color="N"/>
+  <box at="2 1.5 12" size="1 8 12" color="U"/>
+  <box at="53 52.5 11" size="1 10 14" color="N"/>
+  <box at="53 52.5 12" size="1 8 12" color="U"/>
+  <!-- The door at the front, through the wall, in its frame. -->
+  <box at="27 53 1" size="17 1 32" color="N"/>
+  <box at="27 53 1" size="13 1 30" color="L"/>
+  <!-- The roof: two slopes. -->
+  <box at="27.5 27.5 40" size="56 56 2" color="r"/>
+  <box at="27.5 27.5 42" size="50 56 2" color="R"/>
+  <box at="27.5 27.5 40" size="48 52 2" color="W"/>
+  <box at="27.5 27.5 44" size="44 56 2" color="R"/>
+  <box at="27.5 27.5 42" size="42 52 2" color="W"/>
+  <box at="27.5 27.5 46" size="38 56 2" color="R"/>
+  <box at="27.5 27.5 44" size="36 52 2" color="W"/>
+  <box at="27.5 27.5 48" size="32 56 2" color="R"/>
+  <box at="27.5 27.5 46" size="30 52 2" color="W"/>
+  <box at="27.5 27.5 50" size="26 56 2" color="R"/>
+  <box at="27.5 27.5 48" size="24 52 2" color="W"/>
+  <box at="27.5 27.5 52" size="20 56 2" color="R"/>
+  <box at="27.5 27.5 50" size="18 52 2" color="W"/>
+  <box at="27.5 27.5 54" size="14 56 2" color="R"/>
+  <box at="27.5 27.5 52" size="12 52 2" color="W"/>
+  <box at="27.5 27.5 56" size="8 56 2" color="R"/>
+  <box at="27.5 27.5 54" size="6 52 2" color="W"/>
+  <box at="27.5 27.5 58" size="2 56 2" color="r"/>
+  <!-- The false front: the facade goes up over the roof, square, with a board and a cornice. -->
+  <box at="27.5 53 40" size="52 1 23" color="W"/>
+  <box at="27.5 52 40" size="52 1 23" color="W"/>
+  <box at="27.5 53.5 63" size="54 2 2" color="N"/>
+  <box at="27.5 54 44" size="40 1 15" color="A"/>
+  <!-- The porch roof over the door. -->
+  <box at="27 54.5 34" size="25 2 2" color="r"/>
+  <prl in="W" out="w" p="0.06" steps="1"/>
+  <action name="open" label="Apri la porta"><all in="L" out="O"/></action>
+  <action name="close" label="Chiudi la porta"><all in="O" out="L"/></action>
+</sequence>
