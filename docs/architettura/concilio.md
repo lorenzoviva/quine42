@@ -57,7 +57,8 @@ lotto tiene; `structureModelFor` la trova per concetto qualunque sia il suo id, 
 partita in corso, la riga `tetto` di `model.sculpt` nel censimento) il Cartografo riceve solo le strutture del mondo, e lo schema lascia passare
 solo i loro concetti (o nessuna struttura, se il mondo non ne ha); il `ModelDirector` non comincia più programmi nuovi di strutture dei piani di quanti
 ne dice l'ora (`programs`, `overHour`, `noteProgram`: le case comuni, i modelli dei moduli, ciò che dà la libreria, `model.reuse`, e le copie di
-un'altra taglia non contano), e una struttura oltre aspetta col generico della sua classe. Con più viandanti il tetto è del mondo. La generazione
+un'altra taglia non contano), e una struttura oltre aspetta col fantasma (ADR-0366). Le copie di un'altra taglia e i modelli delle carte non
+aspettano niente: né lo Scultore al lavoro né i modelli del mondo, anche offline (ADR-0371, → `lotti.md`). Con più viandanti il tetto è del mondo. La generazione
 differita (`ai.name` `differita`) non ha il tetto. La misura: i semi delle strutture di quattro universi (`lab/scripts/semi-strutture.ts`), il
 cammino prima e dopo (`lab/scripts/sessione-cammino.ts --nuove --tetto`), in `lab/banco/run-1/consumi.md` § 6.
 **La direzione: l'IA scrive la libreria, il kernel compone il mondo** (ADR-0342, T659): decisa dall'autore il 2/12; nel codice c'è il primo

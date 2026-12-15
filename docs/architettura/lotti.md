@@ -20,6 +20,13 @@
   della sua taglia (`lotsOf`, `Forms.resolve(own, classe, { tiles })`); un programma del kernel, `ghost-<x>-<y>-<z>` a 4 voxel per casella
   (`ghostModelId`, `ghostProgram` in `src/kernel/forms.ts`, → `markovjunior-modelli.md`). Blocca come l'edificio, non ha porta né interno, e
   il modello vero lo sostituisce appena c'è (`FormComp.wanted`). Le case comuni di aurora, che non aspettano niente, restano quelle del seme.
+- **Il fantasma dura meno, e una cosa non entra nella casa accanto** (ADR-0371, T676b, kernel 0.13.53): ciò che non costa (il programma di
+  un'altra taglia, `shareWith`, e il modello venuto con le carte) il `ModelDirector` lo copia a ogni giro (`pump` → `free`) anche mentre lo
+  Scultore scolpisce e coi modelli locali; non in un mondo fermo (`pace`), su uno specchio o un banco, in un universo che si legge soltanto, né
+  per la richiesta che lo Scultore sta scolpendo. E l'**impronta visibile** delle strutture di un luogo (`structureBoxes`, `overhangCells` in
+  `src/kernel/overhang.ts`: la scatola della classe alla taglia del piano, quadrata attorno al mezzo del lotto, tolto il pavimento) la evitano le
+  cose del piano fuori dai lotti (`placementsOf`: `pick` se il luogo ha altro posto, le rune e la scala a pioli sempre) e il ripiego «accanto»
+  di `placeInside`. Dal piano e dalle classi, mai dalla libreria: il luogo è lo stesso col fantasma e col modello, e tornando (ADR-0353).
 - **Le strutture che crescono** (ADR-0160, T156): la classe `structure` da Grande in su ha il prompt procedurale del banco (T182),
   dal T468 il prompt dell'Architetto, `prompts/agents/sculptor/architect.md` (prima la parte di `prompts/agents/sculptor.md` dopo
   `<!-- strutture -->`, che un universo di prima tiene; `sculptorRole(files, 'architect')`, `procedural`, ADR-0239), senza esempi della libreria
