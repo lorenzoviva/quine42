@@ -8729,7 +8729,7 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Dipende da: T696
 - Esito: studio `docs/design/idrografia.md` (strato 2a della catena delle scale): misure sui sei universi della run 4 e sulla bozza di tre nature, prototipo in `lab/idrografia/` provato su cinque fogli di 48 × 48 luoghi (due semi colline, due rilievo vero, uno arcipelago) e sul visto di cinque universi, catena I1-I8 ~40 % coi criteri 14-17, cinque domande aperte in `domande/T698.md` con la riga in `aperte.md`, script `lab/scripts/idrografia.ts` e `idrografia-prova.ts` con due righe in `comandi.md`, rimandi in `catena-delle-scale.md`; nessun codice del gioco cambiato, kernel invariato, sicurezza: nessuna superficie nuova; typecheck verde, suite intera verde (vitest del progetto lanciato direttamente nel turno: 425 file, 5 268 test passati, 1 saltato). Manca: le risposte dell'autore e la catena da mettere nel backlog. Non provato: niente nel gioco né nel browser; il corso posato sul rilievo delle caselle (vicino ai salti un quarto delle rive del rilievo vero resta sotto il pelo); la valle scavata; i fogli dopo il primo e i loro fronti; cascate, guadi e passerelle nella rete; la corrente; la foce che passa la spiaggia nell'arcipelago; i laghi nelle colline; i parametri delle altre ambientazioni.
 
-### T699 · Integrare T685: i conflitti col base dopo T690 — `da fare`
+### T699 · Integrare T685: i conflitti col base dopo T690 — `fatto` (`ddeae80f`)
 - Pipeline: claude · sforzo high · stima 2% · approvato · priorità 1
 - Step: —
 - Contesto: `integra T685` (casa comune dei lotti piccoli che si entra, ADR-0366 del task, kernel 0.13.49) si ferma su conflitti con il base dopo `T690` (ADR-0366 del fantasma, kernel 0.13.48), `T688` (ADR-0367 dello stile degli edifici, kernel 0.13.49) e `T683` (ADR-0368 delle cantine, kernel 0.13.50): `AGENTS.md`, `package.json`, `src/kernel/modeldirector.ts`, `src/kernel/version.ts`, `universe/universe.json`.
@@ -8738,6 +8738,7 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Browser: no.
 - Quando è fatto: commit di merge su `task/T699`; suite e typecheck verdi.
 - Dipende da: —
+- Esito: merge di task/T685 su task/T699 (`c0388a61`): in modeldirector.ts sia il fantasma di T690 sia `COMMON_HOUSE` di T685 (ora esportato da forms.ts), la riga dei lotti di AGENTS.md con ADR-0366 e ADR-0368 accorciata a 298 caratteri, T688 intatto; kernel 0.13.50 in version.ts, package.json e universe.json; ADR di T685 rinumerato a 0368 (file, indice, lotti.md, glossario, commenti del codice, test, README del banco); suite (430 file, 5300 passati, 1 saltato, lanciata con vitest diretto nel turno) e typecheck verdi; browser non richiesto.
 
 ### T715 · Integrare T699 (e T685): i conflitti col base dopo T683 — `fatto` (`a0af606a`)
 - Pipeline: claude · sforzo high · stima 2% · approvato · priorità 1
