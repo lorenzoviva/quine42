@@ -67,6 +67,7 @@ import { MemoryChunks, SealedChunks, type ChunkStore } from './chunks';
 import { anyVisible, BODY_R, bodyFoot, bodyGround, formDeckAreas, Forms, holeCover, holesOf, InlineRunner, instanceGrid, isGhostModel, JUMP_FAR, JUMP_UP, levelAt, rampBlocks, solidAtGround, stepOf, toLocal, topUnder, type Form, type FormComp, type FormRunner, type Ground, type TileHole } from './forms';
 import { boxOf, classOf, groundJoined, growsByRules, guessClass, RARE_SIZES, sizeOf, sizeRank, SIZE_TIERS, STRUCTURE_VPT, thingClass, TILE, tilesOf, type AssetClass, type SizeTier } from '../mj/classes';
 import { footprint, stageGrid } from '../mj/mesh';
+import { overhangCells, type StructureBox } from './overhang';
 import { cellarFor, COMMON_HOUSE, commonHouseModel, GENERIC, hasCellar, ModelDirector, ownModelId, structureModel, structureSiblings } from './modeldirector';
 import { ScoreDirector } from './scoredirector';
 import { InteriorDirector, MAX_INTERIORS } from './interiordirector';
@@ -6272,6 +6273,12 @@ export class Kernel {
     // A planet's pad (T449) stays clear: its capsule stands there.
     if (this.bandOf(ch.cx)) for (const a of this.dockApron(ch)) occupied.add(a);
     const indoorSet = new Set(result.lots.flatMap((b) => b.floor));
+    // The visible box of every lot's structure (T676b): what stands outside the lots avoids it, or it stands inside the house's mesh.
+    const overhang = overhangCells(this.structureBoxes({ ...ch, lots: result.lots }, plan), S, indoorSet);
+    const clear = (pool: number[]) => {
+      const out = pool.filter((i) => !overhang.has(i));
+      return out.length ? out : pool;
+    };
     // Only what a rise parts from the network leaves the cells of before (`apart`): with the relief of today, none.
     const reachable = net ? new Set([...result.reachable].filter((i) => net.apart[i] !== 1)) : result.reachable;
     const enclave = net ? net.enclaves.filter((e) => e.kept).flatMap((e) => e.cells).filter((i) => result.reachable.has(i) && !indoorSet.has(i)) : [];
@@ -6317,6 +6324,8 @@ export class Kernel {
       let pool = (kept.length ? kept : where === 'under' && below.length ? below : (where === 'inside' || where === 'under') && indoor.length ? indoor : (where === 'outside' || where === 'underwater') && outdoor.length ? outdoor : reach).filter((i) => !occupied.has(i));
       // Rule 10 (ADR-0064, ADR-0230, T505): no solid obstacle on articulation points nor on any tile of a pier (including its head, a leaf of `freeTiles`).
       if (solid) pool = pool.filter((i) => !arts.has(i) && !piers.has(i));
+      // Past the box of the structures beside it (T676b); only where the place has nothing else, as before.
+      pool = clear(pool);
       if (!pool.length) return undefined;
       const tile = pool[rng.int(pool.length)];
       occupied.add(tile);
@@ -6345,7 +6354,7 @@ export class Kernel {
         const col = 1 + rng.int(Math.max(1, S - 1 - w));
         let ok = col + w <= S - 1;
         for (let k = -1; k <= w && ok; k++) if (occupied.has(row * S + col + k)) ok = false;
-        for (let k = 0; k < w && ok; k++) if (!reachable.has(row * S + col + k) || indoorSet.has(row * S + col + k)) ok = false;
+        for (let k = 0; k < w && ok; k++) if (!reachable.has(row * S + col + k) || indoorSet.has(row * S + col + k) || overhang.has(row * S + col + k)) ok = false;
         if (!ok) continue;
         for (let k = 0; k < w; k++) occupied.add(row * S + col + k);
         toks.forEach((token, j) => runes.push({ token, line: i, col: ch.cx * S + col + j, row: ch.cy * S + row, origin: `${ch.key}#r${i}.${j}` }));
@@ -6359,7 +6368,7 @@ export class Kernel {
     const pickLadder = (levels: number): { tile: number; side: { dx: number; dy: number } } | undefined => {
       const found: Array<{ tile: number; side: { dx: number; dy: number }; ledge: boolean }> = [];
       for (const i of reach) {
-        if (occupied.has(i) || indoorSet.has(i) || piers.has(i)) continue;
+        if (occupied.has(i) || indoorSet.has(i) || piers.has(i) || overhang.has(i)) continue;
         const c = i % S, r = Math.floor(i / S);
         for (const side of SIDES) {
           const nc = c + side.dx, nr = r + side.dy;
@@ -6723,6 +6732,27 @@ export class Kernel {
     const anchor = known?.anchor || (Kernel.asksBlock(plan) ? ch.key : '');
     if (!known || known.anchor !== anchor) this.blocks.set(key, { ...markOf(b), anchor });
     if (anchor === ch.key) this.blockAnchors.set(key, plan);
+  }
+
+  /**
+   * The visible boxes of the structures of a place's own lots (T676b, `overhangCells`): by the order `lotsOf` gives the lots their structures
+   * (the largest first), the box of the lot's class at the size the plan says (a common house, its class's own), a square around the lot's middle;
+   * a complex none (its massing is the block's). From the plan and the classes only, never from the library: the same place before and after
+   * its models come. The lot of a block is not one of the place's (its edge is kept clear by itself, `blockLayout`).
+   */
+  private structureBoxes(ch: Pick<Chunk, 'cx' | 'cy' | 'lots'>, plan: ChunkPlan): StructureBox[] {
+    const wanted = (plan.structures ?? []).map(readStructure);
+    const own = new Set<Lot>(ch.lots);
+    const order = this.structureLots(ch, plan).map((b, i) => ({ b, i, area: (b.x1 - b.x0 + 1) * (b.y1 - b.y0 + 1) })).sort((a, b) => b.area - a.area || a.i - b.i);
+    const out: StructureBox[] = [];
+    order.forEach(({ b }, n) => {
+      const req = wanted[n];
+      if (!own.has(b) || req?.complex !== undefined) return;
+      const cls = classOf(Math.max(b.x1 - b.x0 + 1, b.y1 - b.y0 + 1) >= 5 ? 'structure' : 'building')!;
+      const [w, h] = tilesOf(cls, req?.size);
+      out.push({ x0: b.x0, y0: b.y0, x1: b.x1, y1: b.y1, side: Math.max(w, h) });
+    });
+    return out;
   }
 
   /**
@@ -7133,8 +7163,10 @@ export class Kernel {
       // The nearest tiles of the place outside every lot, by distance from the structure, then by index: the first where it may stand.
       const at = this.ecs.get(sid, 'pos');
       const lots = new Set(ch.lots.flatMap((b) => [...b.floor, ...b.walls, ...b.doors]));
+      // Nor under the box of a structure past its lot (T676b): a model, or a ghost, larger than its lot.
+      const hang = ch.plan ? overhangCells(this.structureBoxes(ch, ch.plan), S) : new Set<number>();
       const tiles = Array.from({ length: S * S }, (_, i) => i)
-        .filter((i) => !lots.has(i))
+        .filter((i) => !lots.has(i) && !hang.has(i))
         .map((i) => ({ x: ch.cx * S + (i % S) + 0.5, y: ch.cy * S + Math.floor(i / S) + 0.5 }))
         .map((q, i) => ({ q, i, d: Math.hypot(q.x - at.x, q.y - at.y) }))
         .sort((a, b) => a.d - b.d || a.i - b.i)

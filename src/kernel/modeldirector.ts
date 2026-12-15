@@ -130,6 +130,8 @@ export function bySpecialty<T>(reqs: readonly T[], trade: (r: T) => string, last
 
 export class ModelDirector {
   private busy = false;
+  /** The request being sculpted now, while `busy` (T676b: `free` leaves it to the Sculptor). */
+  private sculpting?: string;
   private used = 0;
   private skip = new Set<string>();
   private stopped = false;
@@ -366,11 +368,16 @@ export class ModelDirector {
     return true;
   }
 
-  /** Called every few seconds: starts the next model if idle. */
+  /**
+   * Called every few seconds: first what costs nothing (`free`), then the next model if idle. What another size already has, or what came
+   * with the cards, costs nothing and waits for nobody (T676b): not the budget, not the Sculptor at work (minutes), not the models of the
+   * world, so offline too; only a world that is held (`pace`, ADR-0196), a mirror or a bench, and a universe that is only read.
+   */
   pump(): void {
-    if (!this.active || this.busy || this.k.generationHeld || this.k.paceHeld()) return;
-    // What another size already has costs nothing, and does not wait for the budget; nor what came with the cards (in reach or not, T488).
-    for (const r of this.missing(true)) if (this.free(r)) return;
+    if (this.k.generationHeld || this.k.paceHeld()) return;
+    // In reach or not (T488); never the request the Sculptor is sculpting now, which its own model will answer.
+    if (this.k.readOnly() === undefined) for (const r of this.missing(true)) if (r.id !== this.sculpting && this.free(r)) return;
+    if (!this.active || this.busy) return;
     if (this.used >= (this.k.config.ai.maxModels ?? 40) || this.k.time < this.nextAt || this.k.coefficients().models <= 0) return;
     // Over the ceiling of the hour (T495) a structure of a plan waits for its program: the generic of its class meanwhile; the rest goes on.
     const req = this.missing().find((r) => !this.overHour(r));
@@ -401,6 +408,7 @@ export class ModelDirector {
    */
   async make(req: SculptRequest): Promise<boolean> {
     this.busy = true;
+    this.sculpting = req.id;
     const cls = classOf(req.classe);
     try {
       if (await this.reuse(req)) return true;
@@ -429,6 +437,7 @@ export class ModelDirector {
       return false;
     } finally {
       this.busy = false;
+      this.sculpting = undefined;
     }
   }
 

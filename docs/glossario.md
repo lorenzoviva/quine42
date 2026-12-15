@@ -1727,6 +1727,12 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Da non usare**: `prefabbricato`, `segnaposto` (per l'aspetto di ciò che aspetta: era il generico del seme, che resta per ciò che non aspetta niente)
 - **Fermo**: il prefisso `ghost-` degli id, che arrivano dal filo.
 
+### Impronta visibile di una struttura
+- **Inglese**: `overhangCells`, `StructureBox`, `structureBoxes`
+- **Definizione**: le caselle di un luogo che la scatola del modello di un lotto copre, quadrata attorno al mezzo del lotto e larga quanto la scatola della classe alla taglia del piano (la casa comune Grande, 6,25 caselle, su un lotto di 5 × 5 ne sborda di 0,6), tolto il pavimento del lotto: ciò che il piano mette fuori dai lotti la evita, se il luogo ha altro posto. Dal piano e dalle classi, mai dalla libreria: il luogo è lo stesso col fantasma e col modello (ADR-0371).
+- **Dove vive**: `src/kernel/overhang.ts`, `src/kernel/kernel.ts` (`placementsOf`, `placeInside`)
+- **Da non usare**: `impronta del lotto` (il lotto sono le sue caselle; l'impronta visibile è del modello)
+
 ### Programma
 - **Inglese**: `program`, `checkProgram`, `repairProgram`
 - **Definizione**: il testo MarkovJunior (XML) di un modello o di un ambiente. Come gira lo dice MarkovJunior di mxgmn: dal T500 (la scelta A1 dell'autore) il metro è la **conformità** voxel per voxel all'originale, con lo stesso programma, la stessa griglia di partenza e lo stesso seme (il caso dell'originale si riproduce), misurata contro il C# e contro la sua traduzione riga per riga nel laboratorio (il riferimento, `lab/banco/conformita/`); le differenze di oggi, una per una, in `docs/design/markov-allineamento.md` e `tests/mj-conformita.test.ts`.
