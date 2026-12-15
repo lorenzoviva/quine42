@@ -1,4 +1,4 @@
-<!-- Modulo a botte: the generic house of a lot of 5 or more of the setting «space» (T712, ADR-0371): a module of riveted sheet metal under a barrel vault, round portholes, an oval hatch and an amber lamp over the entrance.
+<!-- Modulo a botte: the generic house of a lot of 5 or more of the setting «space» (T712, ADR-0372): a module of riveted sheet metal under a barrel vault, round portholes, an oval hatch and an amber lamp over the entrance.
      Written by tools/generici/costruisci.ts: one enters it through the door at the front (large y), its ground storey a room of more than 3 × 3 tiles. -->
 <sequence values="BWwDNRrLUFSAKO" size="80 80 78">
   <color symbol="W" value="8f979e" name="muri"/>

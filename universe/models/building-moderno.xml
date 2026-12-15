@@ -1,4 +1,4 @@
-<!-- Villetta d'intonaco: the generic house of a small lot of the setting «moderno» (T712, ADR-0371): a plastered house with a flat roof and its parapet, green shutters, a dark door under an awning; the large one has two storeys and a balcony.
+<!-- Villetta d'intonaco: the generic house of a small lot of the setting «moderno» (T712, ADR-0372): a plastered house with a flat roof and its parapet, green shutters, a dark door under an awning; the large one has two storeys and a balcony.
      Written by tools/generici/costruisci.ts: one enters it through the door at the front (large y), its ground storey a room of more than 3 × 3 tiles. -->
 <sequence values="BWwDNRrLUFSAKO" size="56 56 46">
   <color symbol="W" value="d9cdb4" name="muri"/>

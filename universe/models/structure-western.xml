@@ -1,4 +1,4 @@
-<!-- Casa col falso fronte: the generic house of a lot of 5 or more of the setting «western» (T712, ADR-0371): a house of weathered boards with a tall false front over the door, a porch on posts and a shingle gable roof behind.
+<!-- Casa col falso fronte: the generic house of a lot of 5 or more of the setting «western» (T712, ADR-0372): a house of weathered boards with a tall false front over the door, a porch on posts and a shingle gable roof behind.
      Written by tools/generici/costruisci.ts: one enters it through the door at the front (large y), its ground storey a room of more than 3 × 3 tiles. -->
 <sequence values="BWwDNRrLUFSAKO" size="80 80 76">
   <color symbol="W" value="b08a5c" name="muri"/>

@@ -80,7 +80,7 @@ export const itemShapeModel = (f: string) => `${SHAPE_PREFIX}${f}`;
 /** The generic programs of the classes: shared by every kind of entity without a model of its own. */
 export const GENERIC = new Set([
   ...['person', 'animal', 'beast', 'tree', 'bush', 'rock', 'pebble', 'object', 'furniture', 'building', 'monument', 'structure', 'vessel'],
-  // The generic houses of the settings (T712, ADR-0371): what waits for nothing in a world of that setting.
+  // The generic houses of the settings (T712, ADR-0372): what waits for nothing in a world of that setting.
   ...GENERIC_SETTINGS.flatMap((s) => [settingGenericId('building', s), settingGenericId('structure', s)]),
 ]);
 

@@ -1,4 +1,4 @@
-# Le case generiche di ogni ambientazione (T712, ADR-0371)
+# Le case generiche di ogni ambientazione (T712, ADR-0372)
 
 ## Dove si vedeva il generico del seme
 

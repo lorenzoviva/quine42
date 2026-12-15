@@ -1,4 +1,4 @@
-// T712, ADR-0371: the seed's generic houses of each setting of the Genesis (`WORLD_THEMES`), what a lot with no structure asked and no common
+// T712, ADR-0372: the seed's generic houses of each setting of the Genesis (`WORLD_THEMES`), what a lot with no structure asked and no common
 // house of its world wears (`Forms.resolve`), instead of the half-timbered house and the cottage of the medieval seed. One program a class
 // (`building`, the house of a small lot; `structure`, the house of a lot of 5 or more) and a setting, written here as boxes of a few parts and
 // kept in `universe/models/` (rule 11: an aspect is a program; the files are the truth, this writes them again):
@@ -296,7 +296,7 @@ export function genericProgram(setting: GenericSetting, cls: GenericClass): stri
   const Z = height + 2;
   const parts = Object.keys(st.colors) as Part[];
   const head = [
-    `<!-- ${st.names[cls]}: the generic house of a ${cls === 'building' ? 'small lot' : 'lot of 5 or more'} of the setting «${setting}» (T712, ADR-0371): ${st.look}.`,
+    `<!-- ${st.names[cls]}: the generic house of a ${cls === 'building' ? 'small lot' : 'lot of 5 or more'} of the setting «${setting}» (T712, ADR-0372): ${st.look}.`,
     `     Written by tools/generici/costruisci.ts: one enters it through the door at the front (large y), its ground storey a room of more than 3 × 3 tiles. -->`,
     `<sequence values="B${parts.join('')}O" size="${G} ${G} ${Z}">`,
     ...parts.map((p) => `  <color symbol="${p}" value="${st.colors[p]}" name="${PART_NAMES[p]}"/>`),

@@ -1,4 +1,4 @@
-// T712, ADR-0371: what waits for nothing (a lot with no structure asked in a world with no common house of its own) wears the generic house of
+// T712, ADR-0372: what waits for nothing (a lot with no structure asked in a world with no common house of its own) wears the generic house of
 // the world's setting, never the medieval half-timbered house and cottage of the seed in a world of another age; each one is a house one enters
 // (the least habitable floor of T700). The medieval setting and aurora keep the seed's (ADR-0134); a building that waits for its own model is
 // still its ghost (T690).
@@ -123,7 +123,7 @@ describe('il generico di ogni ambientazione (T712)', () => {
   });
 
   it("né esempio dello Scultore né modello da riusare: è la casa di un'età", () => {
-    for (const classe of ['building', 'structure']) for (const xml of examplesFor(bundledFiles, classe)) expect(xml).not.toMatch(/T712, ADR-0371/);
+    for (const classe of ['building', 'structure']) for (const xml of examplesFor(bundledFiles, classe)) expect(xml).not.toMatch(/T712, ADR-0372/);
   });
 
   it('aurora (il seme medievale) resta com’è: i lotti senza struttura vestono la Casetta e la Casa a graticcio', async () => {

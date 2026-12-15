@@ -1251,7 +1251,7 @@ interface KnownComplex {
  * door and no interior: the building opens only when its own model arrives; and it blocks where it stands, as the building will (rule 10).
  */
 /**
- * The generic houses of a setting (T712, ADR-0371): what a building that waits for nothing wears (a lot with no structure asked in a world with
+ * The generic houses of a setting (T712, ADR-0372): what a building that waits for nothing wears (a lot with no structure asked in a world with
  * no common house of its own, a venture's house, a module of the class that names no model) is the seed's house of the world's setting, so a
  * world of today offline does not show the medieval half-timbered house and cottage. One program a class and a setting in the seed
  * (`structure-<setting>`, `building-<setting>`, written by `tools/generici/`), each a house one enters (the least habitable floor of T700);
@@ -1585,7 +1585,7 @@ export class Forms {
     const cls = classe && classOf(classe) ? classe : model && classOf(model) ? model : 'object';
     // A building that waits for its own model (T690, ADR-0366) is the ghost of its measures, never the seed's cottage of its class.
     if (model && model !== cls && GHOST_CLASSES.has(cls)) return ghostModelId(measure.tiles ?? this.ghostTiles(model, cls, measure.size));
-    // What waits for nothing (T712, ADR-0371): the generic house of the world's setting, where the seed has one; else the seed's of its class.
+    // What waits for nothing (T712, ADR-0372): the generic house of the world's setting, where the seed has one; else the seed's of its class.
     const own = GHOST_CLASSES.has(cls) && this.genericSetting ? settingGenericId(cls, this.genericSetting) : undefined;
     if (own && this.usable(own)) return own;
     return this.info(cls) ? cls : 'object';

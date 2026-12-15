@@ -1,4 +1,4 @@
-# ADR-0371 — La casa generica della sua ambientazione
+# ADR-0372 — La casa generica della sua ambientazione
 
 Data: 2026-12-15 · Stato: accettato (task T712 del backlog, dall'esito di T640 e dal quadro dello step 44) · Riferimenti: ADR-0366 (il
 fantasma), ADR-0134 (le case comuni del mondo), ADR-0310 (`setting`), ADR-0037 e ADR-0041 (ogni aspetto è un programma), lo studio di T700

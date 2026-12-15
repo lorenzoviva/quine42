@@ -20,7 +20,7 @@
   della sua taglia (`lotsOf`, `Forms.resolve(own, classe, { tiles })`); un programma del kernel, `ghost-<x>-<y>-<z>` a 4 voxel per casella
   (`ghostModelId`, `ghostProgram` in `src/kernel/forms.ts`, → `markovjunior-modelli.md`). Blocca come l'edificio, non ha porta né interno, e
   il modello vero lo sostituisce appena c'è (`FormComp.wanted`). Le case comuni di aurora, che non aspettano niente, restano quelle del seme.
-- **La casa generica della sua ambientazione** (ADR-0371, T712, kernel 0.13.54): ciò che non aspetta niente (un lotto senza struttura chiesta
+- **La casa generica della sua ambientazione** (ADR-0372, T712, kernel 0.13.54): ciò che non aspetta niente (un lotto senza struttura chiesta
   in un mondo senza casa comune sua, la casa di un'impresa, un modulo di classe edificio senza modello) veste la casa del seme della sua
   ambientazione, `structure-<ambientazione>` sui lotti di 5 e più e `building-<ambientazione>` su quelli piccoli (`GENERIC_SETTINGS`: steampunk,
   moderno, futuristico, western, pirates, space; scritti da `tools/generici/`), che si entrano (una stanza di almeno 3 × 3 caselle dalla porta,

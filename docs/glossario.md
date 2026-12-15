@@ -1729,7 +1729,7 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 
 ### Casa generica dell'ambientazione
 - **Inglese**: `GENERIC_SETTINGS`, `settingGenericId`, `isSettingGeneric`, `genericSettingOf`
-- **Definizione**: la casa del seme che veste un edificio che non aspetta niente (un lotto senza struttura in un mondo senza casa comune sua, un modulo di classe edificio senza modello) nell'ambientazione del mondo: `structure-<ambientazione>` sui lotti di 5 e più, `building-<ambientazione>` su quelli piccoli, una casa che si entra; il medievale tiene la Casetta e la Casa a graticcio (ADR-0371).
+- **Definizione**: la casa del seme che veste un edificio che non aspetta niente (un lotto senza struttura in un mondo senza casa comune sua, un modulo di classe edificio senza modello) nell'ambientazione del mondo: `structure-<ambientazione>` sui lotti di 5 e più, `building-<ambientazione>` su quelli piccoli, una casa che si entra; il medievale tiene la Casetta e la Casa a graticcio (ADR-0372).
 - **Dove vive**: `src/kernel/forms.ts` (`Forms.resolve`), `tools/generici/`, `universe/models/` (`structure-<ambientazione>.xml`, `building-<ambientazione>.xml`)
 - **Da non usare**: `prefabbricato` (è ciò che il mondo è, non un segnaposto)
 - **Fermo**: gli id `structure-<ambientazione>` e `building-<ambientazione>` e gli id dei temi della Genesi.

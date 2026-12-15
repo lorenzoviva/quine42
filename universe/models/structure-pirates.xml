@@ -1,4 +1,4 @@
-<!-- Casa con la veranda: the generic house of a lot of 5 or more of the setting «pirates» (T712, ADR-0371): a whitewashed house on a coral-stone course, a terracotta hip roof, blue shutters and door; the large one has a veranda on posts.
+<!-- Casa con la veranda: the generic house of a lot of 5 or more of the setting «pirates» (T712, ADR-0372): a whitewashed house on a coral-stone course, a terracotta hip roof, blue shutters and door; the large one has a veranda on posts.
      Written by tools/generici/costruisci.ts: one enters it through the door at the front (large y), its ground storey a room of more than 3 × 3 tiles. -->
 <sequence values="BWwDNRrLUFSAKO" size="80 80 70">
   <color symbol="W" value="efe9dc" name="muri"/>

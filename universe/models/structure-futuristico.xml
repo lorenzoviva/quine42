@@ -1,4 +1,4 @@
-<!-- Casa a pannelli: the generic house of a lot of 5 or more of the setting «futuristico» (T712, ADR-0371): a house of white panels with a flat roof, a band of cyan glass around it, grey frames and an antenna.
+<!-- Casa a pannelli: the generic house of a lot of 5 or more of the setting «futuristico» (T712, ADR-0372): a house of white panels with a flat roof, a band of cyan glass around it, grey frames and an antenna.
      Written by tools/generici/costruisci.ts: one enters it through the door at the front (large y), its ground storey a room of more than 3 × 3 tiles. -->
 <sequence values="BWwDNRrLUFSAKO" size="80 80 93">
   <color symbol="W" value="e8ecee" name="muri"/>
