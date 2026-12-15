@@ -3,16 +3,16 @@
 > La fotografia che l'orchestratore riscrive e che chi lo sostituisce legge per prima (`orchestra.md`, punto 7): sotto le 75 righe e i 10 000 caratteri, niente diario.
 > Gli eventi sono in [`orchestrazione.md`](orchestrazione.md).
 
-Aggiornato il 15/12/2026, epoca 1077 (claude). Crediti: vedi `stato`.
+Aggiornato il 15/12/2026, epoca 1078 (claude). Crediti: vedi `stato`.
 
 ## Stato attuale
 
-- **Orchestratore su `claude`** (epoca 1074): Claude/Fable 5h 10 %, reset **13:00 CET**; settimana 73 %, reset 17/12 17:00 CET; `Gemini Models` 5h 71 %, reset 11:08 CET, settimana 93 %. **`T716`** (integrare `T712`) in coda su `claude`.
+- **Orchestratore su `claude`** (epoca 1074): Claude/Fable 5h libera (100 %), reset **17:00 CET**; settimana 72 %, reset 17/12 17:00 CET; `Gemini Models` 5h libera (reset 18:14 CET), settimana 93 %.
 - **Generatore (`claude`, abbonamento `api: false`):** acceso, tutti finiti (`neapolis`, `orichalcum`, `sidera`, `aurora`, `astra`, `thalassa`).
 - **Catena di T659 (ADR-0342, il mondo dalla libreria): chiusa.** L1-L9 e L11 integrati (`T660`-`T669`, ADR-0344-0352, 0354); L10 non si fa; difetti corretti da `T674` (0.13.39, ADR-0355). Restano: `T713` (pianeti nelle terre comuni di astra), regioni già viste in acqua sul bordo; promesse di persone e osteria di orichalcum alla prossima corsa del direttore.
-- **Step 44 (MJ, complessi e sottosuolo):** A1, M, U (`T635`), `T640`, `T644`, `T645`/`T647`, `T646`, `T650`-`T657` integrati. Restano `T714` (prova browser sottosuolo); `T712` finito (generico per ambientazione, ADR-0372, 0.13.54, browser verde), da integrare via `T716` (conflitti in AGENTS.md, lotti.md, glossario).
+- **Step 44 (MJ, complessi e sottosuolo):** A1, M, U (`T635`), `T640`, `T644`, `T645`/`T647`, `T646`, `T650`-`T657` integrati. Restano `T714` (prova browser sottosuolo). **`T712` integrato** via `T716` (`e8164ced`, ADR-0372, kernel **0.13.54**: generico per ambientazione).
 - **Terreno 3D e acqua (step 45):** C1-C10, `T604`, `T481`, `T483`, `T485` integrati. **Assistente editor (A1-A6):** chiusa (`T631`, sicurezza verde; base verde salvo 2 rossi locali `forte-handmade`). **Spazio (S6):** `T450` integrato (non provato su Gemini reale).
-- **Fasi, pipeline e piattaforma:** `T648` (ADR-0331), `T692` (ADR-0356, `limiti.conto.claude: 1`) e `T693` (`.pipeline/PIANO.md`) **attivi**; `T576`, `T649`, `T641`, `T642` (graphify fino al 22/12), `T369` (ADR-0336), Anthropic diretta (`T585`, `T587`) integrati. Kernel attuale: **0.13.53** (`T695`).
+- **Fasi, pipeline e piattaforma:** `T648` (ADR-0331), `T692` (ADR-0356, `limiti.conto.claude: 1`) e `T693` (`.pipeline/PIANO.md`) **attivi**; `T576`, `T649`, `T641`, `T642` (graphify fino al 22/12), `T369` (ADR-0336), Anthropic diretta (`T585`, `T587`) integrati. Kernel attuale: **0.13.54** (`T712`).
 
 ## Pronti e priorità
 
@@ -42,5 +42,5 @@ Aggiornato il 15/12/2026, epoca 1077 (claude). Crediti: vedi `stato`.
 
 ## Ultime 2 epoche
 
-- **1076 (claude):** `T676b` finito e integrato (`5454598e`, ADR-0371); parte `T712`; `T709` ancora trattenuto.
 - **1077 (claude):** `T712` finito; `integra` in conflitto → `T716`; `T709` ancora trattenuto.
+- **1078 (claude):** `T716` fatto (suite 5384 verde); `T716` e `T712` integrati (`e8164ced`, 0.13.54); `T709` ancora trattenuto.
