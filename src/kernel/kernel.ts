@@ -6155,6 +6155,14 @@ export class Kernel {
   }
   private blockLevels = new Map<string, { relief: Relief; sea: number; level: number }>();
 
+  /**
+   * Whether a thing of a plan has no house (T685, ADR-0368): it goes inside (or under), it stops a body, it is nobody, and the place has no lot,
+   * no building it could be inside of. It stays in the plan and is not put down: a bed on the street is not one of a house.
+   */
+  private homeless(lots: readonly unknown[], where: Where | undefined, m: ModuleEntry): boolean {
+    return !lots.length && (where === 'inside' || where === 'under') && this.isSolidModule(m) && !m.manifest.persona;
+  }
+
   /** Whether a module entity represents a solid obstacle when placed in the world. */
   isSolidModule(m?: ModuleEntry): boolean {
     if (!m || m.manifest.kind === 'item') return false;
@@ -6369,6 +6377,9 @@ export class Kernel {
       // A ladder (T610): by the edge of the face it leans on; the kernel turns it there as it spawns it.
       const p = side ? ladderPoint(ch.cx * S + (tile % S), ch.cy * S + Math.floor(tile / S), side.dx, side.dy) : at(tile);
       const sid = side ? undefined : inLot(tile);
+      // A thing the plan puts inside, in a place with no building to be inside of (T685), is not put down on the street: astra's station
+      // places of a layout that lays no lot on its deck had their bunks on the floor. What stops a body only; the rest lies where it falls.
+      if (this.homeless(ch.lots, plan.objects[index].where, m)) continue;
       // A shop's sign (T662): the name the kernel gave it from the reserve, read without a call.
       const text = plan.objects[index].sign;
       const spawn = (x: number, y: number) => {
@@ -6785,7 +6796,7 @@ export class Kernel {
     for (const { index, tile } of place.objects) {
       const m = this.modules.get(plan.objects[index].module);
       const origin = `${ch.key}#o${index}`;
-      if (!m || tile === undefined || this.consumed.has(origin)) continue;
+      if (!m || tile === undefined || this.consumed.has(origin) || this.homeless(result.lots, plan.objects[index].where, m)) continue;
       const f = this.formFor(m.manifest, origin);
       entities.push({ ...local(tile), model: f.model, seed: f.seed, yaw: f.yaw, color: m.manifest.appearance?.color });
     }
@@ -6849,9 +6860,15 @@ export class Kernel {
     // storey above. Not for people: where they stand and work stops nobody for long.
     const treads: number[] = [];
     const treadTop = TREAD_TOP * f.vpt;
+    // The furniture of its interior is no stair (T685): the top of a cupboard is as high as a tread, and in a small house one piece took every
+    // point from what the plan puts in (the bunks of astra's capsules went out on the street).
+    const pieces = new Uint8Array(X * Y);
+    if (stairKeep > 0)
+      for (const { box } of f.result!.furniture ?? [])
+        for (let y = Math.max(0, box[1]); y <= Math.min(Y - 1, box[4]); y++) for (let x = Math.max(0, box[0]); x <= Math.min(X - 1, box[3]); x++) pieces[x + y * X] = 1;
     if (stairKeep > 0)
       for (let i = 0; i < X * Y; i++)
-        for (let l = levels.start[i]; l < levels.start[i + 1]; l++) {
+        for (let l = pieces[i] ? levels.start[i + 1] : levels.start[i]; l < levels.start[i + 1]; l++) {
           const up = levels.z[l] - f.base;
           if (!levels.block[l] && up > step && up <= treadTop) {
             treads.push(i);
@@ -7011,8 +7028,9 @@ export class Kernel {
     const open = inside.filter((q) => this.free(q.x, q.y, INDOOR_R));
     let roomy = roomyOf(inside);
     // A solid thing with no room in its structure goes into another of the place that has some (T407), never where the plan said:
-    // that tile may be inside the walls, or under the roof.
-    if (!roomy.length && solid) {
+    // that tile may be inside the walls, or under the roof. So does any thing whose structure has no floor inside at all (T685: the bunks
+    // of a house one does not enter lay on the street); one with a crowded floor stays in its own.
+    if (!roomy.length && (solid || !inside.length)) {
       const others = this.ecs.query('structure', 'chunk').filter((id) => id !== sid && this.ecs.get(id, 'chunk').key === ch.key).sort((a, b) => a - b);
       for (const id of others) {
         const other: FormComp | undefined = this.ecs.get(id, 'form');

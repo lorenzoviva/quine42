@@ -8,7 +8,9 @@ import { EXAMPLE_SCORE, procedural, requestSpecialty, sculpt, shareableProgram, 
 import { extractPart, PART_TASK, PART_TRIES } from './agents/parts';
 import { WORLD_PARTS } from './worldparts';
 import { classOf, densityFor, growsByRules, guessClass, isVessel, RARE_SIZES, sizeOf, SIZE_TIERS, thingClass, TILE, type SizeTier } from '../mj/classes';
-import { cellarOf, isGhostModel, type ModelInfo } from './forms';
+import { cellarOf, COMMON_HOUSE, isGhostModel, type ModelInfo } from './forms';
+
+export { COMMON_HOUSE };
 import { BudgetError } from './ai/models';
 import { modelGap, sculptPlan } from './coefficients';
 import { hashStr, hex } from './rng';
@@ -81,8 +83,6 @@ export const GENERIC = new Set(['person', 'animal', 'beast', 'tree', 'bush', 'ro
 /** The classes whose generic is a building of the seed (T656): what is missing of them is asked right after the common houses. */
 const BUILT_CLASSES = new Set(['structure', 'building', 'monument']);
 
-/** A model id for a module or an item of its own ("npc.mugnaio" → "npc-mugnaio"). */
-export const COMMON_HOUSE = 'casa-comune-';
 /** The model of a world's common houses (ADR-0134): another description, another model, so a new Genesis does not find the old one. */
 export const commonHouseModel = (house: string, classe: string) => `${COMMON_HOUSE}${classe}-${hex(hashStr(house))}`;
 
