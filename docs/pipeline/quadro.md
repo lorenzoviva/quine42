@@ -3,7 +3,7 @@
 > La fotografia che l'orchestratore riscrive e che chi lo sostituisce legge per prima (`orchestra.md`, punto 7): sotto le 75 righe e i 10 000 caratteri, niente diario.
 > Gli eventi sono in [`orchestrazione.md`](orchestrazione.md).
 
-Aggiornato il 15/12/2026, epoca 1089 (neon). Crediti: vedi `stato`.
+Aggiornato il 15/12/2026, epoca 1092 (claude). Crediti: vedi `stato`.
 
 ## Stato attuale
 
@@ -16,7 +16,7 @@ Aggiornato il 15/12/2026, epoca 1089 (neon). Crediti: vedi `stato`.
 
 ## Pronti e priorità
 
-- **In corso / da integrare:** **`T702`** (`fable`, I2, sforzo max, fermo per limite 5h fino alle 23:00 CET) **in corso**. Nessun task da integrare.
+- **In corso / da integrare:** **`T702`** (I2) **finito** (browser verificato), `integra` in conflitto (6 file, ADR rinumerato a **0376**) → **`T746`** (`claude`, p1, 3 %) lo integra; `T721` interrotto per errore dall'autore, da riprendere. Modalità **manuale** (autore, 15/12 23:17): Claude 5h all'8 % (reset **03:59 CET**), si aspetta il reset.
 - **Taglia minima abitabile (`T700` → `T717`-`T722`):** **`T717` (TM1) integrato** (`0.13.56`, ADR-0374). Pronti su `claude`: **`T718`** (TM2, max 7 %, contratto 0.14; assorbe `T676a`) e **`T721`** (TM5, regola autore D6). Seguono `T719` (TM3, `neon`), `T720` (TM4, `claude`), `T722` (TM6, `neon`, dopo `T720`; assorbe `T676e`), `T676d` dopo `T718`.
 - **Catena delle scale (`T696` + `D/fuori-griglia` A → `T723`-`T744`):** Tappa 1 (`T723`-`T728`, C1 dopo `T721`), Tappa 2 (`T729` C7 pronto su `fable` con raggio ≥ 6 e contratto `field`; C8 `T730` dopo `T729`, `T702`, `T718`), Tappe 3-5 (`T734`-`T742`), tracciati organici `field` fuori città (**`T744`** C22 dopo `T730`, `T734`, `T737`), prova pagata finale (`T743` C21).
 - **Idrografia (`T698`, `T701`-`T708`):** `T701` (ADR-0370) e `T706` (ADR-0373) integrati; `T702` in corso; `T703`-`T705`, `T707` (su `T702, T730`), `T708` bloccati su `T702`.
