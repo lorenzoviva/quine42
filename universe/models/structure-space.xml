@@ -1,0 +1,112 @@
+<!-- Modulo a botte: the generic house of a lot of 5 or more of the setting «space» (T712, ADR-0372): a module of riveted sheet metal under a barrel vault, round portholes, an oval hatch and an amber lamp over the entrance.
+     Written by tools/generici/costruisci.ts: one enters it through the door at the front (large y), its ground storey a room of more than 3 × 3 tiles. -->
+<sequence values="BWwDNRrLUFSAKO" size="80 80 78">
+  <color symbol="W" value="8f979e" name="muri"/>
+  <color symbol="w" value="737b82" name="muri segnati"/>
+  <color symbol="D" value="4d545b" name="zoccolo"/>
+  <color symbol="N" value="3d4349" name="cornici"/>
+  <color symbol="R" value="a9b0b6" name="tetto"/>
+  <color symbol="r" value="7d858c" name="gronda e colmo"/>
+  <color symbol="L" value="5c6670" name="porta"/>
+  <color symbol="U" value="6fb6c8" name="vetro"/>
+  <color symbol="F" value="5d6670" name="pavimento"/>
+  <color symbol="S" value="3d4349" name="scuri"/>
+  <color symbol="A" value="e0a040" name="accento"/>
+  <color symbol="K" value="3d4349" name="comignolo"/>
+  <color symbol="O" hidden="True" name="porta aperta"/>
+  <!-- The body: walls of one voxel on a course of stone, the floor and the room of the ground storey inside. -->
+  <box at="39.5 39.5 0" size="70 70 42" color="W"/>
+  <box at="39.5 39.5 0" size="70 70 3" color="D"/>
+  <box at="39.5 39.5 1" size="68 68 40" color="B"/>
+  <box at="39.5 39.5 0" size="68 68 1" color="F"/>
+  <!-- The windows of every storey: beside the door, at the back, on the sides. -->
+  <box at="19.5 74 14" size="10 1 10" color="N"/>
+  <box at="15 74 14" size="1 1 1" color="W"/>
+  <box at="24 74 14" size="1 1 1" color="W"/>
+  <box at="15 74 23" size="1 1 1" color="W"/>
+  <box at="24 74 23" size="1 1 1" color="W"/>
+  <box at="19.5 74 15" size="8 1 8" color="U"/>
+  <box at="59.5 74 14" size="10 1 10" color="N"/>
+  <box at="55 74 14" size="1 1 1" color="W"/>
+  <box at="64 74 14" size="1 1 1" color="W"/>
+  <box at="55 74 23" size="1 1 1" color="W"/>
+  <box at="64 74 23" size="1 1 1" color="W"/>
+  <box at="59.5 74 15" size="8 1 8" color="U"/>
+  <box at="19.5 5 14" size="10 1 10" color="N"/>
+  <box at="15 5 14" size="1 1 1" color="W"/>
+  <box at="24 5 14" size="1 1 1" color="W"/>
+  <box at="15 5 23" size="1 1 1" color="W"/>
+  <box at="24 5 23" size="1 1 1" color="W"/>
+  <box at="19.5 5 15" size="8 1 8" color="U"/>
+  <box at="39.5 5 14" size="10 1 10" color="N"/>
+  <box at="35 5 14" size="1 1 1" color="W"/>
+  <box at="44 5 14" size="1 1 1" color="W"/>
+  <box at="35 5 23" size="1 1 1" color="W"/>
+  <box at="44 5 23" size="1 1 1" color="W"/>
+  <box at="39.5 5 15" size="8 1 8" color="U"/>
+  <box at="59.5 5 14" size="10 1 10" color="N"/>
+  <box at="55 5 14" size="1 1 1" color="W"/>
+  <box at="64 5 14" size="1 1 1" color="W"/>
+  <box at="55 5 23" size="1 1 1" color="W"/>
+  <box at="64 5 23" size="1 1 1" color="W"/>
+  <box at="59.5 5 15" size="8 1 8" color="U"/>
+  <box at="5 4.5 14" size="1 10 10" color="N"/>
+  <box at="5 0 14" size="1 1 1" color="W"/>
+  <box at="5 9 14" size="1 1 1" color="W"/>
+  <box at="5 0 23" size="1 1 1" color="W"/>
+  <box at="5 9 23" size="1 1 1" color="W"/>
+  <box at="5 4.5 15" size="1 8 8" color="U"/>
+  <box at="74 73.5 14" size="1 10 10" color="N"/>
+  <box at="74 69 14" size="1 1 1" color="W"/>
+  <box at="74 78 14" size="1 1 1" color="W"/>
+  <box at="74 69 23" size="1 1 1" color="W"/>
+  <box at="74 78 23" size="1 1 1" color="W"/>
+  <box at="74 73.5 15" size="1 8 8" color="U"/>
+  <box at="5 4.5 14" size="1 10 10" color="N"/>
+  <box at="5 0 14" size="1 1 1" color="W"/>
+  <box at="5 9 14" size="1 1 1" color="W"/>
+  <box at="5 0 23" size="1 1 1" color="W"/>
+  <box at="5 9 23" size="1 1 1" color="W"/>
+  <box at="5 4.5 15" size="1 8 8" color="U"/>
+  <box at="74 73.5 14" size="1 10 10" color="N"/>
+  <box at="74 69 14" size="1 1 1" color="W"/>
+  <box at="74 78 14" size="1 1 1" color="W"/>
+  <box at="74 69 23" size="1 1 1" color="W"/>
+  <box at="74 78 23" size="1 1 1" color="W"/>
+  <box at="74 73.5 15" size="1 8 8" color="U"/>
+  <!-- The door at the front, through the wall, in its frame. -->
+  <box at="39 74 1" size="17 1 32" color="N"/>
+  <box at="39 74 1" size="13 1 30" color="L"/>
+  <box at="39.5 75 34" size="3 1 3" color="A"/>
+  <!-- The roof: a barrel vault. -->
+  <box at="39.5 39.5 42" size="72 72 1" color="r"/>
+  <box at="39.5 39.5 43" size="72 72 1" color="R"/>
+  <box at="39.5 39.5 44" size="72 72 1" color="R"/>
+  <box at="39.5 39.5 45" size="72 72 1" color="R"/>
+  <box at="39.5 39.5 46" size="70 72 1" color="R"/>
+  <box at="39.5 39.5 47" size="70 72 1" color="R"/>
+  <box at="39.5 39.5 48" size="68 72 1" color="R"/>
+  <box at="39.5 39.5 49" size="68 72 1" color="R"/>
+  <box at="39.5 39.5 50" size="66 72 1" color="R"/>
+  <box at="39.5 39.5 51" size="64 72 1" color="R"/>
+  <box at="39.5 39.5 52" size="64 72 1" color="R"/>
+  <box at="39.5 39.5 53" size="62 72 1" color="R"/>
+  <box at="39.5 39.5 54" size="60 72 1" color="R"/>
+  <box at="39.5 39.5 55" size="56 72 1" color="R"/>
+  <box at="39.5 39.5 56" size="54 72 1" color="R"/>
+  <box at="39.5 39.5 57" size="52 72 1" color="R"/>
+  <box at="39.5 39.5 58" size="48 72 1" color="R"/>
+  <box at="39.5 39.5 59" size="44 72 1" color="R"/>
+  <box at="39.5 39.5 60" size="38 72 1" color="R"/>
+  <box at="39.5 39.5 61" size="34 72 1" color="R"/>
+  <box at="39.5 39.5 62" size="26 72 1" color="R"/>
+  <box at="39.5 39.5 63" size="16 72 1" color="R"/>
+  <box at="39.5 28 42" size="72 1 1" color="N"/>
+  <box at="39.5 51 42" size="72 1 1" color="N"/>
+  <!-- The antenna on the roof. -->
+  <box at="40 13 63" size="1 1 13" color="N"/>
+  <box at="40 13 75" size="5 1 1" color="A"/>
+  <prl in="W" out="w" p="0.05" steps="1"/>
+  <action name="open" label="Apri la porta"><all in="L" out="O"/></action>
+  <action name="close" label="Chiudi la porta"><all in="O" out="L"/></action>
+</sequence>

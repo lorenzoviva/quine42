@@ -1,0 +1,45 @@
+<!-- Modulo abitativo: the generic house of a small lot of the setting «futuristico» (T712, ADR-0372): a house of white panels with a flat roof, a band of cyan glass around it, grey frames and an antenna.
+     Written by tools/generici/costruisci.ts: one enters it through the door at the front (large y), its ground storey a room of more than 3 × 3 tiles. -->
+<sequence values="BWwDNRrLUFSAKO" size="56 56 57">
+  <color symbol="W" value="e8ecee" name="muri"/>
+  <color symbol="w" value="d5dbe0" name="muri segnati"/>
+  <color symbol="D" value="6f7a85" name="zoccolo"/>
+  <color symbol="N" value="5d6873" name="cornici"/>
+  <color symbol="R" value="c9d0d6" name="tetto"/>
+  <color symbol="r" value="9aa5ae" name="gronda e colmo"/>
+  <color symbol="L" value="4a6070" name="porta"/>
+  <color symbol="U" value="5fd0e0" name="vetro"/>
+  <color symbol="F" value="a9b4bd" name="pavimento"/>
+  <color symbol="S" value="5d6873" name="scuri"/>
+  <color symbol="A" value="e08a3c" name="accento"/>
+  <color symbol="K" value="5d6873" name="comignolo"/>
+  <color symbol="O" hidden="True" name="porta aperta"/>
+  <!-- The body: walls of one voxel on a course of stone, the floor and the room of the ground storey inside. -->
+  <box at="27.5 27.5 0" size="52 52 40" color="W"/>
+  <box at="27.5 27.5 0" size="52 52 3" color="D"/>
+  <box at="27.5 27.5 1" size="50 50 38" color="B"/>
+  <box at="27.5 27.5 0" size="50 50 1" color="F"/>
+  <!-- The windows of every storey: beside the door, at the back, on the sides. -->
+  <box at="27.5 27.5 11" size="52 52 9" color="N"/>
+  <box at="27.5 27.5 11" size="50 50 9" color="B"/>
+  <box at="27.5 27.5 12" size="52 52 7" color="U"/>
+  <box at="27.5 27.5 12" size="50 50 7" color="B"/>
+  <box at="14 2 12" size="1 1 7" color="N"/>
+  <box at="14 53 12" size="1 1 7" color="N"/>
+  <box at="41 2 12" size="1 1 7" color="N"/>
+  <box at="41 53 12" size="1 1 7" color="N"/>
+  <!-- The door at the front, through the wall, in its frame. -->
+  <box at="27 53 1" size="17 1 32" color="N"/>
+  <box at="27 53 1" size="13 1 30" color="L"/>
+  <!-- The roof: flat, with its parapet. -->
+  <box at="27.5 27.5 40" size="54 54 2" color="r"/>
+  <box at="27.5 27.5 41" size="52 52 1" color="R"/>
+  <box at="27.5 27.5 42" size="54 54 2" color="r"/>
+  <box at="27.5 27.5 42" size="50 50 2" color="B"/>
+  <!-- The antenna on the roof. -->
+  <box at="10 10 42" size="1 1 13" color="N"/>
+  <box at="10 10 54" size="5 1 1" color="A"/>
+  <prl in="W" out="w" p="0.02" steps="1"/>
+  <action name="open" label="Apri la porta"><all in="L" out="O"/></action>
+  <action name="close" label="Chiudi la porta"><all in="O" out="L"/></action>
+</sequence>

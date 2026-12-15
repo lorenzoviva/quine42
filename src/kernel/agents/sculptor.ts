@@ -22,7 +22,7 @@ import { isNoteLine, symbolName } from '../../mj/symbols';
 import { traceText } from '../../mj/trace';
 import { fillDistance, planDistance, planView, sectionHeights, shapeDistance, sideBySide, viewsText } from '../../mj/views';
 import { meshVoxels } from '../../mj/mesh';
-import { cellarVoxels, classSeeds, enteredFloor, groundOfForm, habitablePartsOf, holesOf, vptOf, walkIn, waterlineOf, type ModelInfo } from '../forms';
+import { cellarVoxels, classSeeds, enteredFloor, groundOfForm, habitablePartsOf, holesOf, isSettingGeneric, vptOf, walkIn, waterlineOf, type ModelInfo } from '../forms';
 import { measureVessel, vesselErrors, VESSEL_LEAST } from '../../mj/vessel';
 import { roomsReached, SMALL_STOREY, storeyFloors } from '../interior';
 import type { FileMap } from '../types';
@@ -487,7 +487,7 @@ const byId = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
  * 2. If there is one, the best of the universe of the request's class, size and density, worn if and only if the request is, with a vote of
  *    the Artist of at least `EXAMPLE_SCORE`: the higher vote, then by id; never the same program as the first. A model brought with the
  *    cards (ADR-0170) is one of these by the vote it brought from where it was born, no longer second by being brought.
- * A program teaches if it is of the world (`NOT_EXAMPLES`), of an asset class (not a sound), not the request itself, does not grow by rules
+ * A program teaches if it is of the world (`NOT_EXAMPLES`), not a setting's generic house (T712: another age's), of an asset class (not a sound), not the request itself, does not grow by rules
  * (a box alone would learn the opposite, T156), floats if it is a vessel (the Sculptor's vessels are on water, the request asks for the
  * waterline: the capsule of the void is not theirs), is worn only if the request is (a thing of its own would learn a `<worn>` section) and
  * is not longer than `EXAMPLE_CHARS`. The structures that grow by rules get none (`write`): their prompt composes from the concept.
@@ -511,7 +511,7 @@ export function examplesFor(files: FileMap, request: ExampleRequest | string): s
   for (const [id, info] of Object.entries(index)) {
     const xml = files[`models/${id}.xml`]?.trim();
     const cls = info && typeof info === 'object' ? classOf(info.class) : undefined;
-    if (!cls || !xml || id === req.id || NOT_EXAMPLES.test(id) || growsByRules(cls, info!.size) || xml.length > EXAMPLE_CHARS) continue;
+    if (!cls || !xml || id === req.id || NOT_EXAMPLES.test(id) || isSettingGeneric(id) || growsByRules(cls, info!.size) || xml.length > EXAMPLE_CHARS) continue;
     if (isVessel(cls) && !waterlineOf(xml)) continue;
     const isWorn = wornSections(xml).length > 0;
     if (isWorn && !worn) continue;

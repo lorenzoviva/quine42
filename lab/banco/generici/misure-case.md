@@ -1,0 +1,30 @@
+| modello | seme | scatola (caselle) | piani dalla porta | quadrato più grande (caselle) | porta (caselle) |
+|---|---|---|---|---|---|
+| `building` | 1 | 2,50 × 2,50 × 2,40 | 0 | 0,00 | 0,00 |
+| `building` | 2 | 2,50 × 2,50 × 2,40 | 0 | 0,00 | 0,00 |
+| `building-steampunk` | 1 | 3,50 × 3,50 × 4,38 | 1 | 3,06 | 1,88 |
+| `building-steampunk` | 2 | 3,50 × 3,50 × 4,38 | 1 | 3,06 | 1,88 |
+| `building-moderno` | 1 | 3,50 × 3,50 × 2,88 | 1 | 3,06 | 1,88 |
+| `building-moderno` | 2 | 3,50 × 3,50 × 2,88 | 1 | 3,06 | 1,88 |
+| `building-futuristico` | 1 | 3,50 × 3,50 × 3,56 | 1 | 3,06 | 1,88 |
+| `building-futuristico` | 2 | 3,50 × 3,50 × 3,56 | 1 | 3,06 | 1,88 |
+| `building-western` | 1 | 3,50 × 3,50 × 4,19 | 1 | 3,06 | 1,88 |
+| `building-western` | 2 | 3,50 × 3,50 × 4,19 | 1 | 3,06 | 1,88 |
+| `building-pirates` | 1 | 3,50 × 3,50 × 3,88 | 1 | 3,06 | 1,88 |
+| `building-pirates` | 2 | 3,50 × 3,50 × 3,88 | 1 | 3,06 | 1,88 |
+| `building-space` | 1 | 3,50 × 3,50 × 4,38 | 1 | 3,06 | 1,88 |
+| `building-space` | 2 | 3,50 × 3,50 × 4,38 | 1 | 3,06 | 1,88 |
+| `structure` | 1 | 4,50 × 4,50 × 5,63 | 1 | 1,25 | 2,06 |
+| `structure` | 2 | 4,50 × 4,50 × 5,63 | 1 | 1,06 | 2,06 |
+| `structure-steampunk` | 1 | 5,00 × 5,00 × 7,00 | 1 | 4,19 | 1,88 |
+| `structure-steampunk` | 2 | 5,00 × 5,00 × 7,00 | 1 | 4,19 | 1,88 |
+| `structure-moderno` | 1 | 5,00 × 5,00 × 5,13 | 1 | 4,19 | 1,88 |
+| `structure-moderno` | 2 | 5,00 × 5,00 × 5,13 | 1 | 4,19 | 1,88 |
+| `structure-futuristico` | 1 | 5,00 × 5,00 × 5,81 | 1 | 4,19 | 1,88 |
+| `structure-futuristico` | 2 | 5,00 × 5,00 × 5,81 | 1 | 4,19 | 1,88 |
+| `structure-western` | 1 | 5,00 × 5,00 × 4,75 | 1 | 4,19 | 1,88 |
+| `structure-western` | 2 | 5,00 × 5,00 × 4,75 | 1 | 4,19 | 1,88 |
+| `structure-pirates` | 1 | 5,00 × 5,00 × 4,38 | 1 | 4,19 | 1,88 |
+| `structure-pirates` | 2 | 5,00 × 5,00 × 4,38 | 1 | 4,19 | 1,88 |
+| `structure-space` | 1 | 5,00 × 5,00 × 4,88 | 1 | 4,19 | 1,88 |
+| `structure-space` | 2 | 5,00 × 5,00 × 4,88 | 1 | 4,19 | 1,88 |

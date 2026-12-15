@@ -8908,7 +8908,7 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Quando è fatto: le prove con screenshot nell'esito; commit su `task/T714`; versione del kernel se cambia il caso; Sicurezza: scrivi l'esito.
 - Dipende da: —
 
-### T716 · Integrare T712: i conflitti col base dopo T676b — `da fare`
+### T716 · Integrare T712: i conflitti col base dopo T676b — `fatto` (`051f5bdf`)
 - Pipeline: claude · sforzo high · stima 2% · approvato · priorità 1
 - Step: —
 - Contesto: `integra T712` si ferma su conflitti in `AGENTS.md`, `docs/architettura/lotti.md` e `docs/glossario.md`: `T676b` (ADR-0371, kernel 0.13.53) è entrato nel base mentre `T712` lavorava. Lo script ha già rinumerato l'ADR di T712 a **0372** sul ramo (`f72a1e72`); il kernel di T712 è 0.13.54, successivo a quello del base.
@@ -8917,3 +8917,4 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Browser: no.
 - Quando è fatto: commit di merge su `task/T716`; suite e typecheck verdi.
 - Dipende da: —
+- Esito: merge di `task/T712` in `task/T716`: conflitti in AGENTS.md, lotti.md e glossario risolti tenendo entrambe le aggiunte; la riga dei lotti dell'indice ora dice «fantasma e generici (ADR-0366, 0371, 0372)», 297 caratteri, senza più «l'ottima», che resta in lotti.md; rimandi ADR-0371 per T676b e ADR-0372 per T712; kernel 0.13.54 nei tre file; suite intera verde (5384 passati, 1 saltato) e typecheck verde; browser non richiesto.
