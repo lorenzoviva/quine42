@@ -323,14 +323,14 @@ for (const d of dirs) {
     if (flags.length) small.push({ id, info, shown: s, flags });
   }
 
-  // --- The module of complexes the name would choose ----------------------------------------------------------------------------------
+  // --- The module of complexes ----------------------------------------------------------------------------------------------------------
   const said = k.config.setting;
-  const byName = complexModuleOf(k.files, themeOfText(k.files[k.config.theme] ?? '')?.id, k.config.name, undefined)?.setting;
+  const byTheme = complexModuleOf(k.files, themeOfText(k.files[k.config.theme] ?? '')?.id)?.setting;
   const chosen = k.complexModule()?.setting;
 
   // --- The report -----------------------------------------------------------------------------------------------------------------------
   console.log(`\n## ${name}${TAG ? ` (modelli al tag ${TAG})` : ''}\n`);
-  console.log(`- universo: nome «${k.config.name}», setting ${said ?? 'non detto'}, complessi ${k.config.complexes === true ? 'accesi' : 'spenti'}; il modulo dei complessi: ${chosen ?? 'nessuno'}${!said && byName ? ` (dal nome «${k.config.name}»)` : ''}; casa comune ${k.terrain?.manifest.commonHouse ? 'sua' : 'nessuna: i generici del seme'}`);
+  console.log(`- universo: nome «${k.config.name}», setting ${said ?? 'non detto'}, complessi ${k.config.complexes === true ? 'accesi' : 'spenti'}; il modulo dei complessi: ${chosen ?? 'nessuno'}${!said && byTheme ? ' (dal tema)' : ''}; casa comune ${k.terrain?.manifest.commonHouse ? 'sua' : 'nessuna: i generici del seme'}`);
   const generic = lots.filter((l) => l.wanted && GENERICS.has(l.model));
   const seedHouses = lots.filter((l) => !l.wanted && GENERICS.has(l.model));
   console.log(`- lotti entro ${R} luoghi dal centro: ${lots.length}; col generico del seme al posto del modello che manca: ${generic.length} (Casa a graticcio ${generic.filter((l) => l.model === 'structure').length}, Casetta ${generic.filter((l) => l.model === 'building').length}); case comuni del seme: ${seedHouses.length}; complessi ${lots.filter((l) => l.model.startsWith('complex-')).length}`);

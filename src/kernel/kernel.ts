@@ -3442,13 +3442,13 @@ export class Kernel {
   }
 
   /**
-   * The module of complexes of this universe (T592): of the setting it says (T620, `universe.json → setting`), else its theme's setting's,
-   * or the one named as it; read again when the files change.
+   * The module of complexes of this universe (T592): of the setting it says (T620, `universe.json → setting`), else its theme's setting's
+   * (T676c: never from the universe's name); read again when the files change.
    */
   complexModule(): ComplexModule | undefined {
     const c = this.complexModuleRead;
     if (c?.files === this.files && c.setting === this.config.setting) return c.mod;
-    const mod = complexModuleOf(this.files, themeOfText(this.files[this.config.theme] ?? '')?.id, this.config.name, this.config.setting);
+    const mod = complexModuleOf(this.files, themeOfText(this.files[this.config.theme] ?? '')?.id, this.config.setting);
     this.complexModuleRead = { files: this.files, setting: this.config.setting, mod };
     return mod;
   }
@@ -4307,7 +4307,7 @@ export class Kernel {
     const atlas = this.atlasNow();
     const regions = atlas.regions.filter((r) => !r.master && r.island === undefined);
     const environments = Object.entries(this.content.layouts).map(([id, l]) => ({ id, name: l.name, description: l.description, ...(readBiomes(l.biome) ? { biome: readBiomes(l.biome) } : {}) }));
-    const quarters = this.complexModule()?.quarters.filter((q) => q.band === undefined).map((q) => q.name) ?? [];
+    const quarters = this.config.complexes === true ? (this.complexModule()?.quarters.filter((q) => q.band === undefined).map((q) => q.name) ?? []) : [];
     const ctx = { environments: new Set(environments.map((e) => e.id)), quarters: new Set(quarters) };
     let feedback = '';
     let best: { distributions: unknown[]; commons?: unknown; regions: Record<string, string> } | undefined;
@@ -4878,7 +4878,7 @@ export class Kernel {
     const regional = new Set(regions.filter((r) => r.promise === undefined).map((r) => r.environment));
     const every = Object.entries(this.content.layouts).map(([id, l]) => ({ id, name: l.name, description: l.description, ...(readBiomes(l.biome) ? { biome: readBiomes(l.biome) } : {}) }));
     const free = every.filter((e) => !regional.has(e.id));
-    const quarters = this.complexModule()?.quarters.filter((q) => q.band === undefined).map((q) => q.name) ?? [];
+    const quarters = this.config.complexes === true ? (this.complexModule()?.quarters.filter((q) => q.band === undefined).map((q) => q.name) ?? []) : [];
     const ctx = { environments: new Set(every.map((e) => e.id)), quarters: new Set(quarters) };
     const what = region ? `i pesi di «${region.name}»` : 'i pesi delle terre comuni';
     let feedback = '';
@@ -7827,7 +7827,7 @@ export class Kernel {
 
   /**
    * The master chooses the setting of the world (T620, ADR-0310): `universe.json → setting`, the structural set its complexes are woven of,
-   * one of its modules' (`complexSettings`), or none (`null`: the kernel reads it from the name and the theme, as before). One commit; the complexes
+   * one of its modules' (`complexSettings`), or none (`null`: the kernel reads it from the theme, T676c). One commit; the complexes
    * still stand only where `complexes` says so. Only the master, never on a mirror nor on a universe that is only read.
    */
   setSetting(setting: string | null): { ok: true; text: string } | { ok: false; reason: string } {
@@ -7848,7 +7848,7 @@ export class Kernel {
     this.repo.write('universe.json', JSON.stringify(raw, null, 2) + '\n');
     this.applyFiles({ ...this.repo.working });
     this.repo.commit(setting === null ? 'ambientazione tolta' : `ambientazione ${setting}`, 'player');
-    return { ok: true, text: setting === null ? "Ambientazione tolta: il mondo la ricava dal suo nome e dal suo tema." : `Ambientazione: ${setting}.` };
+    return { ok: true, text: setting === null ? "Ambientazione tolta: il mondo la ricava dal suo tema." : `Ambientazione: ${setting}.` };
   }
 
   /**
@@ -16247,7 +16247,7 @@ export class Kernel {
     // A world whose theme has a structural set builds complexes (T592, ADR-0297), and says of which setting (T620, ADR-0310): the Genesis
     // says it, once, and the kernel never guesses it again from the theme's text.
     const id = themeOfText(theme)?.id;
-    const mod = id ? complexModuleOf(this.files, id, '') : undefined;
+    const mod = id ? complexModuleOf(this.files, id) : undefined;
     const complexes = mod ? { complexes: true as const, setting: mod.setting } : {};
     this.config = { ...this.config, nature, ...complexes };
     this.trialDrafts = undefined;

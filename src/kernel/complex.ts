@@ -720,14 +720,15 @@ export const THEME_SETTINGS: Readonly<Record<string, string>> = { medievale: 'au
 
 /**
  * The module of complexes of a universe (T592): the one of the setting it says (`universe.json → setting`, T620: said once, never guessed
- * again; none when no module has it), else the one named as the universe (`neapolis`, `aurora`), else the one of its theme's setting
- * when the theme is a text of the list word for word; none for a world of its own (until its Council writes a set, M5).
+ * again; none when no module has it), else the one of its theme's setting when the theme is a text of the list word for word; never from
+ * the universe's name (T676c: every universe born from the seed is named `aurora`, and the 0.12 → 0.13 migration already wrote `setting`
+ * from the name once). None for a world of its own (until its Council writes a set, M5).
  */
-export function complexModuleOf(files: FileMap, theme: string | undefined, name: string, said?: string): ComplexModule | undefined {
+export function complexModuleOf(files: FileMap, theme: string | undefined, said?: string): ComplexModule | undefined {
   const mods = complexModules(files);
   if (said) return mods.find((m) => m.setting === said);
   const setting = theme ? THEME_SETTINGS[theme] : undefined;
-  return (name ? mods.find((m) => m.setting === name) : undefined) ?? mods.find((m) => m.setting === setting);
+  return setting ? mods.find((m) => m.setting === setting) : undefined;
 }
 
 /**

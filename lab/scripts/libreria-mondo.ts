@@ -115,7 +115,7 @@ async function measure(dir: string): Promise<Json> {
   const interiors = [...structureEntries, ...complexEntries].filter((id) => index[id].interior);
   // The types of building the world wears: what a plan may wear again, its common houses, its complexes.
   const worn = [...new Set([...reusable.flatMap((s) => s.entries.map((e) => e.id)), ...ids.filter((id) => id.startsWith('casa-comune-')), ...complexEntries])];
-  const mod = complexModuleOf(files, themeOfText(files[String(config.theme ?? 'prompts/theme.md')] ?? '')?.id, String(config.name ?? ''), config.setting);
+  const mod = complexModuleOf(files, themeOfText(files[String(config.theme ?? 'prompts/theme.md')] ?? '')?.id, config.setting);
   const props = mod ? wantedProps(mod.spec.bricks).filter((k) => PROP_CLASS[k] !== undefined) : [];
 
   const jobs: Json[] = manifests.flatMap((m) => (m.kind === 'data' && Array.isArray(m.jobs) ? m.jobs.map((j: Json) => ({ ...j, module: m.id, origin: m.origin })) : []));
