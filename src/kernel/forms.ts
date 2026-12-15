@@ -19,13 +19,14 @@ import { hexColor } from '../mj/palette';
 import { act, FORM_RUN_LIMITS, MAX_FORM_TIME, MAX_FORM_XML, runMjx } from '../mj/run';
 import { symbolOf } from '../mj/symbols';
 import { hashStr, instanceSeed } from './rng';
+import { themeOfText } from './themes';
 import { internalFields, internalModelInfo } from './internalNames';
 import type { FileMap } from './types';
 import { furnishForm, furnitureOf, furniturePiece, hasStratumRules, INTERIOR_LIMITS, interiorText, readInterior, type InteriorData, type InteriorRule, type InteriorSpec } from './furnish';
 import type { PieceBox } from './interior';
 import { withoutPieces } from './fitted';
 import { drain, type Steps } from './steps';
-import { buildComplexSteps, buildUnderpass, complexBaseId, complexBox, complexModelId, complexModules, COMPLEX_TIME, COMPLEX_VERSION, moduleFiles, readUnderpassId, type ComplexInfo, type ComplexModule, type MassingSpec, type QuarterSpec, type UnderpassInfo } from './complex';
+import { buildComplexSteps, buildUnderpass, complexBaseId, complexBox, complexModelId, complexModules, COMPLEX_TIME, COMPLEX_VERSION, moduleFiles, readUnderpassId, THEME_SETTINGS, type ComplexInfo, type ComplexModule, type MassingSpec, type QuarterSpec, type UnderpassInfo } from './complex';
 import { propModelId, propStandIn, wantedProps, type PropPiece } from './complexprops';
 import { BRICK_VPT, type BrickProp } from './bricks';
 import { COMPLEX_SEED_AUTHOR, complexSeedInterior, furnishComplexSteps } from './complexinterior';
@@ -1249,6 +1250,38 @@ interface KnownComplex {
  * `GHOST_VPT`, x × y × z (`ghostModelId`), and the forms read it back without trusting it (ids come from the wire). It has no action, no
  * door and no interior: the building opens only when its own model arrives; and it blocks where it stands, as the building will (rule 10).
  */
+/**
+ * The generic houses of a setting (T712, ADR-0371): what a building that waits for nothing wears (a lot with no structure asked in a world with
+ * no common house of its own, a venture's house, a module of the class that names no model) is the seed's house of the world's setting, so a
+ * world of today offline does not show the medieval half-timbered house and cottage. One program a class and a setting in the seed
+ * (`structure-<setting>`, `building-<setting>`, written by `tools/generici/`), each a house one enters (the least habitable floor of T700);
+ * the medieval setting, and a world whose setting is none of these, keep the seed's `structure` and `building` (aurora, ADR-0134).
+ */
+export const GENERIC_SETTINGS = ['steampunk', 'moderno', 'futuristico', 'western', 'pirates', 'space'] as const;
+/** The id of a setting's generic house of a class. */
+export const settingGenericId = (classe: string, setting: string): string => `${classe}-${setting}`;
+const SETTING_GENERIC = new RegExp(`^(structure|building)-(${GENERIC_SETTINGS.join('|')})$`);
+/** Whether a model is the generic house of a setting (T712): a generic as the seed's of its class, never an example nor an option to reuse. */
+export const isSettingGeneric = (id: string | undefined): boolean => typeof id === 'string' && SETTING_GENERIC.test(id);
+
+/**
+ * The setting whose generic houses a universe wears (T712): its theme of the Genesis, when it is one of the list word for word; else the
+ * theme of the structural set it says (`universe.json → setting`, T620: aurora the medieval, neapolis the modern, steampunk); else none.
+ */
+export function genericSettingOf(files: FileMap): string | undefined {
+  let config: { theme?: unknown; setting?: unknown } = {};
+  try {
+    const read = JSON.parse(files['universe.json'] ?? '{}');
+    if (read && typeof read === 'object') config = read;
+  } catch {
+    // An unreadable universe.json: the seed's generics.
+  }
+  const theme = themeOfText(files[typeof config.theme === 'string' ? config.theme : 'prompts/theme.md'] ?? '')?.id;
+  if (theme) return theme;
+  const said = typeof config.setting === 'string' ? config.setting : undefined;
+  return said ? Object.entries(THEME_SETTINGS).find(([, s]) => s === said)?.[0] : undefined;
+}
+
 export const GHOST_PREFIX = 'ghost-';
 /** Voxels a tile of a ghost: a quarter of a tile, a coarse grid (a block of a lot of many places stays small). */
 export const GHOST_VPT = 4;
@@ -1334,6 +1367,8 @@ export class Forms {
   private byRole = new Map<Role, InteriorSpec>();
   /** Whether the world is of the void (T683, `nature.geography`): the kernel's cellar rule is the storeroom's. */
   private voidWorld = false;
+  /** The setting whose generic houses this universe wears (T712, `genericSettingOf`). */
+  private genericSetting?: string;
   /** Bumped whenever a form becomes ready (renderers rebuild what used stand-ins). */
   version = 0;
   onReady?: (f: Form) => void;
@@ -1355,6 +1390,7 @@ export class Forms {
     } catch {
       this.voidWorld = false;
     }
+    this.genericSetting = genericSettingOf(files);
     try {
       // The class and size of a model as the contract 0.1 wrote them are read as the internal ones (T307a), and so are the fields of 0.3
       // (`classe`, `taglia`, T308a): the values first, their repair reads the fields of before.
@@ -1540,14 +1576,18 @@ export class Forms {
   }
 
   /**
-   * The program an entity uses: its own model if the library has it (and it is not isolated, T296), otherwise the generic model of its
-   * class (the seed has one per class), otherwise the generic entity.
+   * The program an entity uses: its own model if the library has it (and it is not isolated, T296); a building that waits for its own, its
+   * ghost (T690); otherwise the generic model of its class (the seed has one per class; a building, the house of the world's setting, T712),
+   * otherwise the generic entity.
    */
   resolve(model: string | undefined, classe?: string, measure: { tiles?: readonly number[]; size?: string } = {}): string {
     if (model && this.usable(model)) return model;
     const cls = classe && classOf(classe) ? classe : model && classOf(model) ? model : 'object';
     // A building that waits for its own model (T690, ADR-0366) is the ghost of its measures, never the seed's cottage of its class.
     if (model && model !== cls && GHOST_CLASSES.has(cls)) return ghostModelId(measure.tiles ?? this.ghostTiles(model, cls, measure.size));
+    // What waits for nothing (T712, ADR-0371): the generic house of the world's setting, where the seed has one; else the seed's of its class.
+    const own = GHOST_CLASSES.has(cls) && this.genericSetting ? settingGenericId(cls, this.genericSetting) : undefined;
+    if (own && this.usable(own)) return own;
     return this.info(cls) ? cls : 'object';
   }
 

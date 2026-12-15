@@ -23,6 +23,10 @@
   con la voce di un edificio del kernel; misure dal lotto, dalla voce se la libreria ce l'ha, o dalla classe alla taglia (`ghostTiles`).
   Nessuna azione (`compiled` non c'è), niente Scenografo, forma da cambiare né vestizione; ciò che non aspetta niente (`wanted` assente)
   veste il generico come prima. In molti lo specchio ne fa la forma dall'id. Lo stesso in ogni universo, come la stella.
+- **La casa della sua ambientazione** (ADR-0371, T712): per ciò che non aspetta niente di classe `structure` o `building`, `Forms.resolve` dà
+  `<classe>-<ambientazione>` se la libreria l'ha (`settingGenericId`, l'ambientazione da `genericSettingOf`: il tema della Genesi, se no il
+  `setting`), altrimenti il generico della classe. Sono in `GENERIC` e non sono esempi né riusi (`isSettingGeneric`); i programmi li scrive
+  `tools/generici/costruisci.ts` (`-- --prova` li controlla).
 - **I simboli** (ADR-0175, T342, contratto 0.6): un simbolo è una lettera o `#` e un numero (`#0`…`#2047`), letto avidamente
   (`#12A` sono `#12` e `A`, `#1#2` due), senza zeri davanti; una cifra da sola e un `#` senza numero sono errori del compilatore
   col motivo, anche nel modo che ripara. Valgono ovunque si legge un simbolo: `values`, pattern (attributi, figli, file),

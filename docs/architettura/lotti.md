@@ -20,6 +20,13 @@
   della sua taglia (`lotsOf`, `Forms.resolve(own, classe, { tiles })`); un programma del kernel, `ghost-<x>-<y>-<z>` a 4 voxel per casella
   (`ghostModelId`, `ghostProgram` in `src/kernel/forms.ts`, → `markovjunior-modelli.md`). Blocca come l'edificio, non ha porta né interno, e
   il modello vero lo sostituisce appena c'è (`FormComp.wanted`). Le case comuni di aurora, che non aspettano niente, restano quelle del seme.
+- **La casa generica della sua ambientazione** (ADR-0371, T712, kernel 0.13.54): ciò che non aspetta niente (un lotto senza struttura chiesta
+  in un mondo senza casa comune sua, la casa di un'impresa, un modulo di classe edificio senza modello) veste la casa del seme della sua
+  ambientazione, `structure-<ambientazione>` sui lotti di 5 e più e `building-<ambientazione>` su quelli piccoli (`GENERIC_SETTINGS`: steampunk,
+  moderno, futuristico, western, pirates, space; scritti da `tools/generici/`), che si entrano (una stanza di almeno 3 × 3 caselle dalla porta,
+  la soglia di T700); l'ambientazione dal tema della Genesi o dal `setting` (`genericSettingOf`); il medievale tiene la Casetta e la Casa a
+  graticcio. La misura (`lab/scripts/generico-setting.ts`): nei sei universi della run 4 il generico del seme solo in aurora (13 lotti entro 3
+  luoghi, giusto: ADR-0134); prima di T712 in ogni Genesi offline, perché i modelli locali non scrivono la casa comune.
 - **Le strutture che crescono** (ADR-0160, T156): la classe `structure` da Grande in su ha il prompt procedurale del banco (T182),
   dal T468 il prompt dell'Architetto, `prompts/agents/sculptor/architect.md` (prima la parte di `prompts/agents/sculptor.md` dopo
   `<!-- strutture -->`, che un universo di prima tiene; `sculptorRole(files, 'architect')`, `procedural`, ADR-0239), senza esempi della libreria

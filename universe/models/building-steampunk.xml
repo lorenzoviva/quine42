@@ -1,0 +1,63 @@
+<!-- Casetta di mattoni: the generic house of a small lot of the setting «steampunk» (T712, ADR-0371): a house of dark red brick with a slate gable roof, iron-framed windows and a tall soot-stained chimney.
+     Written by tools/generici/costruisci.ts: one enters it through the door at the front (large y), its ground storey a room of more than 3 × 3 tiles. -->
+<sequence values="BWwDNRrLUFSAKO" size="56 56 70">
+  <color symbol="W" value="8e3b2c" name="muri"/>
+  <color symbol="w" value="6e2a20" name="muri segnati"/>
+  <color symbol="D" value="5a5550" name="zoccolo"/>
+  <color symbol="N" value="3a2a22" name="cornici"/>
+  <color symbol="R" value="4a5562" name="tetto"/>
+  <color symbol="r" value="333b45" name="gronda e colmo"/>
+  <color symbol="L" value="4f3420" name="porta"/>
+  <color symbol="U" value="9fb8b0" name="vetro"/>
+  <color symbol="F" value="6b5a48" name="pavimento"/>
+  <color symbol="S" value="b08d3c" name="scuri"/>
+  <color symbol="A" value="b08d3c" name="accento"/>
+  <color symbol="K" value="7a3528" name="comignolo"/>
+  <color symbol="O" hidden="True" name="porta aperta"/>
+  <!-- The body: walls of one voxel on a course of stone, the floor and the room of the ground storey inside. -->
+  <box at="27.5 27.5 0" size="52 52 40" color="W"/>
+  <box at="27.5 27.5 0" size="52 52 3" color="D"/>
+  <box at="27.5 27.5 1" size="50 50 38" color="B"/>
+  <box at="27.5 27.5 0" size="50 50 1" color="F"/>
+  <!-- The windows of every storey: beside the door, at the back, on the sides. -->
+  <box at="11.5 53 11" size="10 1 14" color="N"/>
+  <box at="11.5 53 12" size="8 1 12" color="U"/>
+  <box at="43.5 53 11" size="10 1 14" color="N"/>
+  <box at="43.5 53 12" size="8 1 12" color="U"/>
+  <box at="15.5 2 11" size="10 1 14" color="N"/>
+  <box at="15.5 2 12" size="8 1 12" color="U"/>
+  <box at="39.5 2 11" size="10 1 14" color="N"/>
+  <box at="39.5 2 12" size="8 1 12" color="U"/>
+  <box at="2 1.5 11" size="1 10 14" color="N"/>
+  <box at="2 1.5 12" size="1 8 12" color="U"/>
+  <box at="53 52.5 11" size="1 10 14" color="N"/>
+  <box at="53 52.5 12" size="1 8 12" color="U"/>
+  <!-- The door at the front, through the wall, in its frame. -->
+  <box at="27 53 1" size="17 1 32" color="N"/>
+  <box at="27 53 1" size="13 1 30" color="L"/>
+  <!-- The roof: two slopes. -->
+  <box at="27.5 27.5 40" size="56 56 2" color="r"/>
+  <box at="27.5 27.5 42" size="56 50 2" color="R"/>
+  <box at="27.5 27.5 40" size="52 48 2" color="W"/>
+  <box at="27.5 27.5 44" size="56 44 2" color="R"/>
+  <box at="27.5 27.5 42" size="52 42 2" color="W"/>
+  <box at="27.5 27.5 46" size="56 38 2" color="R"/>
+  <box at="27.5 27.5 44" size="52 36 2" color="W"/>
+  <box at="27.5 27.5 48" size="56 32 2" color="R"/>
+  <box at="27.5 27.5 46" size="52 30 2" color="W"/>
+  <box at="27.5 27.5 50" size="56 26 2" color="R"/>
+  <box at="27.5 27.5 48" size="52 24 2" color="W"/>
+  <box at="27.5 27.5 52" size="56 20 2" color="R"/>
+  <box at="27.5 27.5 50" size="52 18 2" color="W"/>
+  <box at="27.5 27.5 54" size="56 14 2" color="R"/>
+  <box at="27.5 27.5 52" size="52 12 2" color="W"/>
+  <box at="27.5 27.5 56" size="56 8 2" color="R"/>
+  <box at="27.5 27.5 54" size="52 6 2" color="W"/>
+  <box at="27.5 27.5 58" size="56 2 2" color="r"/>
+  <!-- The chimney at the back, over the ridge. -->
+  <box at="45.5 10.5 40" size="6 6 27" color="K"/>
+  <box at="45.5 10.5 67" size="8 8 1" color="N"/>
+  <prl in="W" out="w" p="0.05" steps="1"/>
+  <action name="open" label="Apri la porta"><all in="L" out="O"/></action>
+  <action name="close" label="Chiudi la porta"><all in="O" out="L"/></action>
+</sequence>
