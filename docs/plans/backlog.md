@@ -9205,3 +9205,13 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Browser: sì, e **due schede** in multigiocatore — mondo collinare/montano: strada maestra che segue una valle/costa e treno/tram che percorre un tratto ferroviario diagonale/curvo `field` fuori città raccordandosi alla stazione in città; screenshot.
 - Quando è fatto: verifica nel browser su due schede, test e typecheck verdi, ADR; commit su `task/T744`; Sicurezza: scrivi l'esito.
 - Dipende da: T730, T734, T737
+
+### T745 · Integrare T709: il conflitto in `lab/scripts/edifici-piccoli.ts` dopo T717 — `da fare`
+- Pipeline: hydrogen · sforzo high · stima 1% · approvato · priorità 1
+- Step: —
+- Contesto: `integra T709` si ferma su conflitto in `lab/scripts/edifici-piccoli.ts` dopo l'integrazione di `T717` (TM1, ADR-0374, kernel `0.13.56`): `T709` ha aggiunto il cancello ADR-0143 in `--ripara`, mentre `T717` ha aggiornato le colonne della tabella («pavimento», «largo», «piani in miniatura», «porta in miniatura»). Lo script ha già rinumerato l'ADR di `T709` a **0375** su `task/T709` (`14f85c12`).
+- Cosa fare: nel proprio worktree `git merge task/T709`; risolvere il conflitto in `lab/scripts/edifici-piccoli.ts` tenendo entrambe le modifiche (sia le nuove colonne della tabella di `T717` sia il cancello ADR-0143 di `T709` su `--ripara`); verificare che tutti i rimandi dell'ADR di `T709` dicano ADR-0375 e che `T717` resti ADR-0374, e che le righe di `AGENTS.md` rispettino i limiti di `tests/documenti.test.ts`; non abbassare `KERNEL_VERSION` (`0.13.56`).
+- Test: suite intera e typecheck coi turni (`node node_modules/vitest/vitest.mjs run`), in particolare `tests/pipeline-generatore.test.ts`, `tests/taglia-minima.test.ts` e `tests/documenti.test.ts`.
+- Browser: no.
+- Quando è fatto: commit di merge su `task/T745`; suite e typecheck verdi.
+- Dipende da: —
