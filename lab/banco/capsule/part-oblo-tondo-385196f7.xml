@@ -1,0 +1,51 @@
+<!--
+A round porthole on a wall that faces large y (the front). Before it, paint the wall in W and set one seed cell k in the outer face of that wall, at the centre of the porthole and at least five cells from any edge of the wall. This part grows the k seed into a disc of radius about three in the x-z plane (two straight steps, then one diagonal step), spreading only over W. It rings the disc with a one-voxel gasket of N wherever the disc touches W. It turns the disc into G glass, then empties the W cell directly behind each glass cell (smaller y), so the opening goes through a wall two voxels thick. Declare k hidden. Give G a translucent pane colour, for example `alpha="0.4"`. Make N a dark tone well apart from the W plating. More than one k seed gives more portholes, as long as they are far enough apart that their discs do not merge. Reads: k W. Writes: k N G.
+
+A part of this world (T472, ADR-0243): lines 135-158 of «Le case comuni sono moduli abitativi di lamiera rivettata a botte, bassi e uniti in fila lungo un corridoio, con un oblò tondo, un portello ovale e una lampada ambrata sopra l'ingresso.» (casa-comune-building-30aa5bf7), which includes it in their place. It works on what the
+program that includes it has drawn: alone it draws nothing.
+-->
+<sequence values="BWADNOHGYoLhkqrQmxXt">
+  <color symbol="W" value="b9bcb6" name="lamiera rivettata"/>
+  <color symbol="A" value="5e6266" name="giunture delle lamiere"/>
+  <color symbol="D" value="4a4540" name="zoccolo e travi di ponte"/>
+  <color symbol="N" value="2e3134" name="rivetti, guarnizioni e mensola"/>
+  <color symbol="L" value="7f7a72" name="collare e telaio del portello"/>
+  <color symbol="O" value="9e3d2c" name="portello rosso"/>
+  <color symbol="H" value="c08a3a" name="portello ocra"/>
+  <color symbol="G" value="9fd8e8" alpha="0.4" name="vetro dell'oblò"/>
+  <color symbol="Y" value="ffb347" glow="True" name="lampada ambrata"/>
+  <color symbol="o" value="b06a38" name="condotte di rame"/>
+  <color symbol="h" hidden="True" name="posti possibili"/>
+  <color symbol="k" hidden="True" name="scelta"/>
+  <color symbol="q" hidden="True" name="oblò di fianco"/>
+  <color symbol="r" hidden="True" name="costola"/>
+  <color symbol="Q" hidden="True" name="tinta del portello"/>
+  <color symbol="m" hidden="True" name="mescola"/>
+  <color symbol="t" hidden="True" name="fila di rivetti"/>
+  <color symbol="x" hidden="True" name="portello rosso aperto"/>
+  <color symbol="X" hidden="True" name="portello ocra aperto"/>
+  <all steps="2">
+    <rule in="kW" out="*k"/>
+    <rule in="Wk" out="k*"/>
+    <rule in="k W" out="* k"/>
+    <rule in="W k" out="k *"/>
+  </all>
+  <all steps="1">
+    <rule in="kW" out="*k"/>
+    <rule in="Wk" out="k*"/>
+    <rule in="k W" out="* k"/>
+    <rule in="W k" out="k *"/>
+    <rule in="k* *W" out="** *k"/>
+    <rule in="*k W*" out="** k*"/>
+    <rule in="*W k*" out="*k **"/>
+    <rule in="W* *k" out="k* **"/>
+  </all>
+  <all>
+    <rule in="kW" out="N*"/>
+    <rule in="Wk" out="*N"/>
+    <rule in="k W" out="N *"/>
+    <rule in="W k" out="* N"/>
+  </all>
+  <all in="k" out="G"/>
+  <all in="W/G" out="B/*"/>
+</sequence>

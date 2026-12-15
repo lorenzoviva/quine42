@@ -1,0 +1,32 @@
+<!--
+Turns a marked vertical line into a row of rivets on a sheet-metal hull. Before including it, paint the hull in E. Then draw each rivet line as a vertical column of r, one voxel wide, usually on an edge or seam of the hull. The bottom cell of each column must sit directly on top of an E cell. The part starts from the bottom of each column and works upward. It makes the lowest r an e, then repeats a pair of steps all the way up: the next r becomes E (plain hull) and the one above it becomes e (rivet). The result is one rivet every two cells. Any r left over at the top becomes E, so no r remains. A column whose bottom does not rest on E becomes plain E with no rivets. Colour e with a dedicated dark tone of the hull's hue (for example 16302e on a 2e6460 hull) so the rivets read as a single dark mark. Declare r hidden. Reads: r E. Writes: e E.
+
+A part of this world (T472, ADR-0243): lines 37-39 of «Armadietto stagno da molo» (obj-armadietto-stagno-da-mol), which includes it in their place. It works on what the
+program that includes it has drawn: alone it draws nothing.
+-->
+<sequence values="BXEedAiILluUHhoOKYrcvw">
+  <color symbol="E" value="2e6460" name="lamiera verde petrolio"/>
+  <color symbol="e" value="16302e" name="rivetti e grata"/>
+  <color symbol="d" value="1c2624" name="fondo interno"/>
+  <color symbol="A" value="a3a8aa" name="acciaio scrostato"/>
+  <color symbol="i" value="141414" name="guarnizione"/>
+  <color symbol="I" value="4a4f5a" name="ferro"/>
+  <color symbol="L" value="3f7d77" name="sportello"/>
+  <color symbol="U" value="3f7d77" name="sportello aperto"/>
+  <color symbol="H" value="c9a040" name="leva"/>
+  <color symbol="O" value="c9a040" name="leva aperta"/>
+  <color symbol="K" value="d4b060" name="targhetta"/>
+  <color symbol="Y" value="e8c030" name="tacca gialla"/>
+  <color symbol="X" hidden="True" name="vano"/>
+  <color symbol="l" hidden="True" name="sportello chiuso nascosto"/>
+  <color symbol="u" hidden="True" name="sportello aperto nascosto"/>
+  <color symbol="h" hidden="True" name="leva chiusa nascosta"/>
+  <color symbol="o" hidden="True" name="leva aperta nascosta"/>
+  <color symbol="r" hidden="True" name="filare di rivetti"/>
+  <color symbol="c" hidden="True" name="scrostatura"/>
+  <color symbol="v" hidden="True" name="altezze del ripiano"/>
+  <color symbol="w" hidden="True" name="ripiano"/>
+  <all in="r E" out="e *"/>
+  <one in="r r e" out="e E *"/>
+  <all in="r" out="E"/>
+</sequence>

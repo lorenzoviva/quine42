@@ -1,0 +1,131 @@
+<!-- Cuccetta ripiegabile: sculpted by gemini-3.1-flash-lite (step 9), the Artist's vote 4/10 -->
+<sequence values="BEerADWMmkOofhgaxXJjHQqIilp" size="20 20 20" symmetry="(xy)" name="Cuccetta ripiegabile">
+  <color symbol="E" value="8c8780" name="paratia d'acciaio"/>
+  <color symbol="e" value="45413d" name="rivetti e giunture"/>
+  <color symbol="r" hidden="True" name="filare di rivetti"/>
+  <color symbol="A" value="c4c8cc" name="ripiano di lamiera"/>
+  <color symbol="I" value="3e434a" name="cerniere"/>
+  <color symbol="i" value="3e434a" name="appendiabiti"/>
+  <color symbol="Q" value="6f767e" name="catenelle"/>
+  <color symbol="D" value="5e6b78" name="materassino"/>
+  <color symbol="W" value="e8dcc0" name="cuscino di tela"/>
+  <color symbol="O" value="c99a2e" name="coperta senape"/>
+  <color symbol="o" value="7a5a14" name="cuciture"/>
+  <color symbol="a" value="ddd2b2" name="risvolto della coperta"/>
+  <color symbol="J" value="5f6b2e" name="cinghie verde oliva"/>
+  <color symbol="H" value="d8b040" name="fibbie d'ottone"/>
+  <color symbol="M" hidden="True" name="cuscino scelto"/>
+  <color symbol="m" hidden="True" name="dove può stare il cuscino"/>
+  <color symbol="k" hidden="True" name="spazio accanto al cuscino"/>
+  <color symbol="f" hidden="True" name="orlo della coperta"/>
+  <color symbol="h" hidden="True" name="risvolto scelto"/>
+  <color symbol="g" hidden="True" name="risvolto largo"/>
+  <color symbol="x" hidden="True" name="dove possono passare le cinghie"/>
+  <color symbol="X" hidden="True" name="cinghia possibile"/>
+  <color symbol="j" hidden="True" name="cinghia sul davanti"/>
+  <color symbol="q" hidden="True" name="catenella che sale"/>
+  <color symbol="p" hidden="True" name="dove può stare l'appendiabiti"/>
+  <color symbol="l" hidden="True" name="gancio"/>
+
+  <!-- Bulkhead panel standing on the floor, one seam, riveted edges -->
+  <box at="10 2 0" size="18 2 20" color="E"/>
+  <box at="10 2 12" size="18 1 1" color="e"/>
+  <box at="1 2 1" size="1 1 19" color="r"/>
+  <box at="7 2 1" size="1 1 19" color="r"/>
+  <box at="12 2 1" size="1 1 19" color="r"/>
+  <box at="18 2 1" size="1 1 19" color="r"/>
+  <import file="part-filare-di-rivetti-3e0e83f0"/>
+
+  <!-- The folded-down shelf, two big hinges under its back edge -->
+  <box at="10 8 6" size="18 10 2" color="A"/>
+  <box at="5 4 4" size="4 2 2" color="I"/>
+  <box at="15 4 4" size="4 2 2" color="I"/>
+  <box at="2 12 6" size="1 1 1" color="e"/>
+  <box at="5 12 6" size="1 1 1" color="e"/>
+  <box at="8 12 6" size="1 1 1" color="e"/>
+  <box at="11 12 6" size="1 1 1" color="e"/>
+  <box at="14 12 6" size="1 1 1" color="e"/>
+  <box at="17 12 6" size="1 1 1" color="e"/>
+
+  <!-- Chains: from the front corners up and back to the panel -->
+  <all symmetry="(x)">
+    <rule in="BB/BB BA/BB" out="*q/** **/**"/>
+  </all>
+  <all symmetry="()">
+    <rule in="B/* */q" out="q/* */Q"/>
+  </all>
+  <all in="q" out="Q"/>
+
+  <!-- Thin mattress -->
+  <box at="10 8 8" size="16 10 1" color="D"/>
+
+  <!-- Flat pillow at one end, chosen by the seed -->
+  <box at="4 8 9" size="4 8 2" color="m"/>
+  <box at="16 8 9" size="4 8 2" color="m"/>
+  <one in="m" out="M" steps="1"/>
+  <all in="Mm" out="MM" symmetry="(xyz)"/>
+  <all in="m" out="B"/>
+  <all in="BB BM" out="** *B" steps="1"/>
+  <all in="M" out="W"/>
+
+  <!-- Quilted blanket, a gap of mattress next to the pillow -->
+  <all in="WB DD" out="*k **" symmetry="(x)"/>
+  <all in="B D" out="O *"/>
+  <all in="O/W" out="B/*"/>
+  <all symmetry="()">
+    <rule in="O/k" out="k/*"/>
+    <rule in="k/O" out="*/k"/>
+  </all>
+  <!-- Turned-down edge, or not -->
+  <all in="kO" out="*f" symmetry="(x)"/>
+  <one steps="1">
+    <rule in="f" out="h"/>
+    <rule in="f" out="O"/>
+  </one>
+  <all in="hf" out="hh"/>
+  <all in="hO" out="*g" symmetry="(x)" steps="1"/>
+  <all in="B [hg]" out="a *"/>
+  <all>
+    <rule in="h" out="O"/>
+    <rule in="g" out="O"/>
+    <rule in="f" out="O"/>
+  </all>
+  <box at="10 6 9" size="18 1 1" color="o" on="O"/>
+  <box at="10 9 9" size="18 1 1" color="o" on="O"/>
+  <box at="5 8 9" size="1 10 1" color="o" on="O"/>
+  <box at="8 8 9" size="1 10 1" color="o" on="O"/>
+  <box at="11 8 9" size="1 10 1" color="o" on="O"/>
+  <box at="14 8 9" size="1 10 1" color="o" on="O"/>
+
+  <!-- Two olive straps across, where the seed puts them -->
+  <box at="10 12 10" size="18 1 1" color="x" on="B"/>
+  <all in="x [Oo]" out="X *"/>
+  <all in="x" out="B"/>
+  <one in="X" out="J" steps="1"/>
+  <all symmetry="(x)">
+    <rule in="JX" out="*B"/>
+    <rule in="J*X" out="**B"/>
+    <rule in="J**X" out="***B"/>
+  </all>
+  <one in="X" out="J" steps="1"/>
+  <all in="X" out="B"/>
+  <all symmetry="()">
+    <rule in="B/J [Oo]/*" out="J/* */*"/>
+  </all>
+  <all in="J/B" out="*/j" symmetry="()"/>
+  <all in="j B" out="* j" steps="4"/>
+  <all symmetry="()">
+    <rule in="J/j */j */j" out="*/* */H */H"/>
+  </all>
+  <all in="j" out="J"/>
+
+  <!-- Small coat hook on the panel -->
+  <box at="10 3 15" size="16 1 1" color="p" on="B"/>
+  <one in="p" out="i" steps="1"/>
+  <all in="p" out="B"/>
+  <all in="i/B" out="*/l" symmetry="()"/>
+  <all in="B l" out="i *"/>
+  <all in="l" out="i"/>
+
+  <all in="k" out="B"/>
+</sequence>
