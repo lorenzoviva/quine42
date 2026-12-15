@@ -138,6 +138,13 @@ export interface ChunkPlan {
    */
   nature?: boolean;
   /**
+   * The mark of the hydrography (T702, ADR-0372): true, written by the kernel on every plan it makes in a world that has one, its draft and
+   * its levels have the course of the waters of its sheet (the rivers between their fronts, the lakes in their hollows), which no program of
+   * its environment writes on; absent, a plan of before, laid again on the draft it was planned on, with the rivers and the ponds its
+   * generator drew.
+   */
+  hydro?: boolean;
+  /**
    * The mark of the wide streets (T548, ADR-0271): true, written by the kernel on every plan it makes, its roads (where the code the layout
    * digs with is a road by its name) are 2-4 tiles wide with the sidewalk at their sides (`widenStreets`); absent, a plan of before, whose
    * roads stay as they were laid (its things and its edits are per tile).

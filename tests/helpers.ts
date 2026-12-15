@@ -37,6 +37,7 @@ export function fakeHost() {
     region_at: () => undefined,
     air_at: () => true,
     stratum_at: () => undefined,
+    hydro_at: () => undefined,
     cover_at: () => [],
     uncover: () => undefined,
     field: () => undefined,

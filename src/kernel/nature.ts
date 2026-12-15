@@ -261,6 +261,13 @@ export interface WorldNature {
    * world of today). A universe of before that does not say them takes its theme's (`themeClimates`, `readConfig`), without a call.
    */
   climates?: Climate[];
+  /**
+   * The waters of the world are its hydrography's (T702, ADR-0372; `hydro.ts`, `course.ts`): the rivers from their springs to the sea, the
+   * lakes in the hollows, decided by basins before the places and laid by the kernel on every place; the generator draws no water of its own
+   * but the sea's. Only true says it, written at the Genesis and fixed like the geography; omitted, the world of before, whose rivers are the
+   * generator's. Its planets have theirs too.
+   */
+  hydro?: true;
   geography: Geography;
   sky: Sky;
   /**
@@ -313,6 +320,7 @@ export function repairNature(raw: unknown): WorldNature {
     ...(automata.length ? { automata } : {}),
     ...(relief === 'true' ? { relief } : {}),
     ...(climates ? { climates } : {}),
+    ...(r.hydro === true ? { hydro: true as const } : {}),
     geography,
     sky: one(r.sky, NATURE_ACCEPTS.sky, DEFAULT_NATURE.sky),
     day: r.day === STILL_DAY ? STILL_DAY : num(r.day, NATURE_ACCEPTS.day, DEFAULT_NATURE.day),
@@ -382,6 +390,7 @@ export const stillLight = (nature: Pick<WorldNature, 'day'> | undefined): boolea
 export const sameNature = (a: WorldNature, b: WorldNature): boolean =>
   (Object.keys(DEFAULT_NATURE) as Array<keyof WorldNature>).every((k) => a[k] === b[k]) &&
   (a.relief ?? 'hills') === (b.relief ?? 'hills') &&
+  (a.hydro === true) === (b.hydro === true) &&
   climatesOf(a).join() === climatesOf(b).join() &&
   JSON.stringify(a.planets ?? []) === JSON.stringify(b.planets ?? []) &&
   JSON.stringify(a.automata ?? []) === JSON.stringify(b.automata ?? []);

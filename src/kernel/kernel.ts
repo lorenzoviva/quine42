@@ -18,14 +18,16 @@ import { AutomataEngine, automatonWords, cloneAutomata, FLOW_BLOCK, FlowField, S
 import { CURRENT, currentHere, tileWater, waterSays, waterSpecOf, type CurrentHere } from './currents';
 import { readWindView, relativeWind, sailPush, viewBytes, viewCorner, WIND_VIEW, windHere, windInView, windSpecOf, windViewOf, type WindHere, type WindView } from './wind';
 import { DRIFT, driftOf, driftWay, sheddingOf, thingsOnPlace, type Shedding } from './windborne';
-import { climatesOf, clockDay, crossingOf, DEFAULT_NATURE, gaitOf, gravityOf, isVoid, leapOf, offClimate, PLANET_ACCEPTS, repairNature, sameNature, stillLight, terrainPhysics, VOID_CODE, voidTerrain, type WorldNature } from './nature';
+import { climatesOf, clockDay, crossingOf, DEFAULT_NATURE, gaitOf, gravityOf, isVoid, leapOf, offClimate, PLANET_ACCEPTS, repairNature, sameNature, stillLight, terrainPhysics, VOID_CODE, voidTerrain, WATER_CODES, type WorldNature } from './nature';
 import { DOCK_NEAR, dockOf, islandAtTile, islandOf, islandDraft, islandOfPlace, islandPlaces, islandRelief, groundAt as latticeGround, islandsNear, islandsOfPlace, ISLANDS_REACH, MAX_ISLANDS_SEEN, OPEN_SEA, OPEN_VOID, voidDraft, voidGates, type Dock, type Island, type Lattice } from './islands';
 import { DROWNED, SWIM_FEET, swimTick, TOO_LOADED, TOO_LOADED_EVERY, tooLoadedToSwim, WATERLINE } from './swim';
 import { DIVE_ACTION, DIVE_MIN_ENERGY, DIVE_MIN_OXYGEN, DIVE_WORDS, diveGrain, divesAt, diveStep, roomUnder, saneDive, SURFACE_ACTION, type DiveRefusal } from './dive';
 import { AIR_AGAIN, airOf, ASPHYXIATED, breathOf, breathTick, FULL_OXYGEN, NO_AIR } from './air';
 import { themeHydro, themeOfText } from './themes';
-import { hydroPremisesOf, type HydroPremises } from './hydro';
+import { HYDRO_DIR, hydroPremisesOf, sheetOfPlace, START_TILES, type HydroPremises, type HydroSheet } from './hydro';
 import { parseClimateRow, parseReliefRow, ROW_PACK, type HydroSource } from './hydrosample';
+import { HydroSheets } from './hydroworld';
+import { courseRelief, DELTA, DRY, isWater, LAKE, LAND, leveeOf, NO_LEVEL, placeCourse, SPRING, type PlaceCourse } from './course';
 import { GROUND_BAYS, underpassModelId, bandQuarterRule, complexBaseId, COMPLEX_DRAW, COMPLEX_LIMITS, complexDrawn, complexErrors, complexModelId, isComplexModel, complexModuleOf, complexModules, complexSeed, groundTiles, massingFor, moduleFiles, quarterOf, quartersOfBand, settles, type ComplexInfo, type ComplexModule, type MassingSpec, type QuarterSpec } from './complex';
 import { MASSING_GUIDE_PATH, MASSING_TASK, writeMassing } from './agents/architect';
 import { UNDER_GUIDE_PATH, UNDER_TASK, writeUnder } from './agents/undermassing';
@@ -112,7 +114,7 @@ import { addItem, CARRY_CAPACITY, countItem, HOTBAR, emptied, equippedItem, isWo
 import { keepWornMarks, wornItems, wornZoneOf, ZONE_WORDS, type WornZone } from './wearing';
 import { isWornZone, wornSections } from '../mj/worn';
 import { facingYaw, isThing, MAX_MOVED, PUT_DOWN, putRefusal, readMoved, readParts, splitBetween, takeRefusal, thingItem, thingModule, walkGroups, type MovedRecord, type PutFailure, type TakeFailure, type ThingParts, type TileArea, type Walk } from './moving';
-import { BandedRelief, chunkLevels, FlatOver, flatRelief, HILLS, laidStill, LEVEL, parseRelief, Relief, RELIEF_DEPTH, RELIEF_PATH, TrueRelief, worldLevels, type ChunkReliefData, type LotBox } from './relief';
+import { BandedRelief, chunkLevels, FlatOver, flatRelief, HILLS, HydroHills, laidStill, LEVEL, parseRelief, Relief, RELIEF_DEPTH, RELIEF_PATH, SEA_DRAFT, TrueRelief, worldLevels, type ChunkReliefData, type LotBox } from './relief';
 import { CardCosts, CardUses, CARDS_FILE, readServer, COMUNE, allCards, collectionOf, moduleCardId, receivedBy, type Received, payerOf, stampFiles, cardHolderOf, type Card, type CardStamp } from './cards';
 import { playerFile, PLAYERS_DIR, readWandererState, repairProfile, SOLO, validWandererId, WANDERER_NAME, wandererColor, wandererOf, wanderersIn, type Profile, type ProfileRepair, type Wanderer, type WandererState, PER_WANDERER } from './wanderers';
 import { readPlaces, type WandererPlace } from './wandererIds';
@@ -1224,6 +1226,7 @@ export class Kernel {
       air_at: (x, y) => (typeof x === 'number' && typeof y === 'number' && Number.isFinite(x) && Number.isFinite(y) ? this.airAt(x, y) : true),
       // The strata under the ground (T479, ADR-0253): read only, fresh copy per call.
       stratum_at: (x, y, depth) => this.stratumInfoAt(x, y, depth),
+      hydro_at: (x, y) => this.hydroInfoAt(x, y),
       // The cover of the terrains (T545, ADR-0269): the instances of a tile (copies), and one of them made a thing of the world.
       cover_at: (x, y) => this.coverSeen(x, y),
       uncover: (x, y, module, model, n) => this.uncover(x, y, module, model === undefined ? undefined : { model, n }),
@@ -1895,7 +1898,10 @@ export class Kernel {
    * new environments, tiles or regions must not regenerate what was already explored.
    */
   private worldSignature(): string {
-    return hex(hashStr(readBible(this.files)?.title ?? ''));
+    // A world born with its hydrography (T702, ADR-0372: `nature.hydro`, which only a Genesis writes) is another world than the one that
+    // stood under the same title before it: the places the example world planned before a Genesis with the local models (the same
+    // title) have the rivers of its generator, and are not this world's; they are planned again, on the draft of the sheet.
+    return hex(hashStr(readBible(this.files)?.title ?? '')) + (this.config?.nature.hydro === true ? 'h' : '');
   }
 
   /**
@@ -2349,9 +2355,10 @@ export class Kernel {
 
   /**
    * The marks the plan whose draft is being made lacks (T510, T541): without `climates`, `world.nature()` says none, all of them are drawn;
-   * without `nature`, it says neither the true relief nor the archipelago, as the generator saw them before (a userdata it took for nothing).
+   * without `nature`, it says neither the true relief nor the archipelago, as the generator saw them before (a userdata it took for nothing);
+   * without `hydro` (T702), it does not say the hydrography: the generator draws its own rivers and ponds, as it did.
    */
-  private draftBefore: { climates?: boolean; nature?: boolean } = {};
+  private draftBefore: { climates?: boolean; nature?: boolean; hydro?: boolean } = {};
 
   /**
    * The generator at a tile of a planet (T449: the levels of detail its globe is drawn with), in the planet's own coordinates: what its draft
@@ -2433,52 +2440,102 @@ export class Kernel {
    * draft it was laid on, every climate of the generator (the snow of a Far West born before stays where its places were planned on it);
    * a new place, or a plan that says them, has only the climates its world (or its planet) admits, and the kernel's floor on what is left.
    */
-  private genDraft(cx: number, cy: number, plan?: Pick<ChunkPlan, 'climates' | 'nature'>): string {
+  private genDraft(cx: number, cy: number, plan?: Pick<ChunkPlan, 'climates' | 'nature' | 'hydro'>): string {
     const S = this.config.chunkSize;
     const n = S * S;
     if (this.bench) return this.benchDraft(cx, cy);
     if (this.terrain) {
-      const id = this.terrain.manifest.id;
       // A planet's place (T449): its generator around its own centre, with its own seed, under its own nature.
       const band = this.bandOf(cx);
       const before = !!plan && plan.climates !== true;
       const off = before ? undefined : offClimate(natureOfBand(this.config.nature, band));
-      this.draftBand = band;
-      this.draftBefore = { climates: before, nature: !!plan && plan.nature !== true };
-      let got: { value: unknown; failed: boolean };
-      try {
-        got = this.runModule(id, 'generate_chunk', band ? planetLocal(cx, band, S) : cx, cy, this.bandSeed(band), S);
-      } finally {
-        this.draftBand = undefined;
-        this.draftBefore = {};
-      }
-      const { value, failed } = got;
-      if (!failed) {
-        // In an archipelago (T441, ADR-0229) the kernel's islands decide where the land is: the sea, the shallows and the beach around them;
-        // in the void (T445, ADR-0233) its stations and asteroids, and the void around them.
-        const lattice = this.lattice(cx);
-        const drawn = typeof value === 'string' && value.length === n && lattice ? (lattice === 'void' ? voidDraft : islandDraft)(value, this.config.seed, cx, cy, S) : value;
+      // The course of its waters (T702), where the world has its hydrography: drawn first (the generator may ask of it, `world.hydro_at`),
+      // laid after. A plan of before the hydrography keeps the waters its generator drew.
+      const watered = !(plan && plan.hydro !== true) && this.hasHydro(band);
+      const course = watered ? this.courseOf(cx, cy) : undefined;
+      const drawn = this.drawDraft(cx, cy, { climates: before, nature: !!plan && plan.nature !== true, hydro: !watered });
+      if (drawn !== undefined) {
+        const laid = course ? this.courseDraft(drawn, course, band) : drawn;
         // A code the palette lacks becomes the nearest base terrain (sand → grass, sea → water…), never the void; a code of a climate the
         // world does not admit (T510) what the kernel makes of it (snow → grass, jungle → trees), whatever the generator says.
-        if (typeof drawn === 'string' && drawn.length === n)
-          return [...drawn]
-            .map((d) => {
-              const c = off?.get(d) ?? d;
-              return this.palette[c] ? c : this.palette[DRAFT_FALLBACK[c]] ? DRAFT_FALLBACK[c] : '?';
-            })
-            .join('');
-        this.faults.raise(`module:${id}:generate_chunk`, `generate_chunk deve restituire una stringa di ${n} caratteri`);
+        return [...laid]
+          .map((d) => {
+            const c = off?.get(d) ?? d;
+            return this.palette[c] ? c : this.palette[DRAFT_FALLBACK[c]] ? DRAFT_FALLBACK[c] : '?';
+          })
+          .join('');
       }
     }
     return '?'.repeat(n);
   }
 
+  /** The drafts of the generator asked for (`drawDraft`), while the files of the universe stay the same. */
+  private rawDrafts = new Map<string, string>();
+  private rawDraftsOf?: FileMap;
+
+  /**
+   * A place's draft as its generator draws it, with the kernel's lands laid: in an archipelago (T441, ADR-0229) the kernel's islands decide
+   * where the land is (the sea, the shallows and the beach around them), in the void (T445, ADR-0233) its stations and asteroids. Before the
+   * course of its waters and before the palette. `before`, the marks its plan lacks. Undefined, with a fault, where the generator fails.
+   */
+  private drawDraft(cx: number, cy: number, before: { climates?: boolean; nature?: boolean; hydro?: boolean }): string | undefined {
+    if (!this.terrain) return undefined;
+    const S = this.config.chunkSize;
+    const n = S * S;
+    if (this.rawDraftsOf !== this.files) {
+      this.rawDrafts.clear();
+      this.rawDraftsOf = this.files;
+    }
+    const key = `${cx},${cy}|${before.climates ? 1 : 0}${before.nature ? 1 : 0}${before.hydro ? 1 : 0}`;
+    const hit = this.rawDrafts.get(key);
+    if (hit !== undefined) return hit;
+    const id = this.terrain.manifest.id;
+    const band = this.bandOf(cx);
+    const was = { band: this.draftBand, before: this.draftBefore };
+    this.draftBand = band;
+    this.draftBefore = before;
+    let got: { value: unknown; failed: boolean };
+    try {
+      got = this.runModule(id, 'generate_chunk', band ? planetLocal(cx, band, S) : cx, cy, this.bandSeed(band), S);
+    } finally {
+      this.draftBand = was.band;
+      this.draftBefore = was.before;
+    }
+    if (got.failed) return undefined;
+    const lattice = this.lattice(cx);
+    const value = got.value;
+    const drawn = typeof value === 'string' && value.length === n && lattice ? (lattice === 'void' ? voidDraft : islandDraft)(value, this.config.seed, cx, cy, S) : value;
+    if (typeof drawn !== 'string' || drawn.length !== n) {
+      this.faults.raise(`module:${id}:generate_chunk`, `generate_chunk deve restituire una stringa di ${n} caratteri`);
+      return undefined;
+    }
+    if (this.rawDrafts.size >= 512) this.rawDrafts.clear();
+    this.rawDrafts.set(key, drawn);
+    return drawn;
+  }
+
   /**
    * True relief levels (and bed under water) of a place from the terrain generator's `generate_relief` (T475, ADR-0256): parsed without
    * trusting Lua (`parseRelief`), with the kernel's islands imposed in an archipelago (`islandRelief`). Returns undefined if the generator
-   * lacks `generate_relief` or returns invalid data (raising a fault), so `TrueRelief` falls back cleanly (rule 7).
+   * lacks `generate_relief` or returns invalid data (raising a fault), so `TrueRelief` falls back cleanly (rule 7). Where the world has
+   * its hydrography (T702) the course of the place's waters is laid on it (`courseRelief`): their level and their bed, the levee, the
+   * valley; `genLand` is the land alone, which the hydrography itself reads.
    */
   private genRelief(cx: number, cy: number, band = 0): ChunkReliefData | undefined {
+    const land = this.genLand(cx, cy, band);
+    if (!land || !this.hasHydro(band)) return land;
+    const S = this.config.chunkSize;
+    const wx = band ? cx + planetPlace(band, S) : cx;
+    const course = this.courseOf(wx, cy, land);
+    if (!course) return land;
+    // The course is in the world's levels, the generator's relief in its band's own.
+    const shift = this.relief.shift(wx * S);
+    const own = shift ? { ...course, level: course.level.map((v) => (v === NO_LEVEL ? v : v - shift)), shore: course.shore.map((v) => (v === NO_LEVEL ? v : v - shift)) } : course;
+    return courseRelief(land.levels, land.bed, own, this.seaLevel - shift, this.hydroPremises(band).frozen);
+  }
+
+  /** The true relief of a place as its generator gives it, the kernel's islands laid in an archipelago: the land, before any water of the hydrography. */
+  private genLand(cx: number, cy: number, band = 0): ChunkReliefData | undefined {
     const S = this.config.chunkSize;
     if (this.bench) return { levels: new Int16Array(S * S), bed: new Int16Array(S * S) };
     if (!this.terrain) return undefined;
@@ -2556,13 +2613,14 @@ export class Kernel {
       };
     };
     const isles = kept((cx, cy) => islandsOfPlace(this.config.seed, cx, cy, S));
-    const raw = kept((cx, cy) => this.genRelief(cx, cy, band)?.levels ?? null);
+    // The land alone (T702): what the hydrography reads is never the waters it laid.
+    const raw = kept((cx, cy) => this.genLand(cx, cy, band)?.levels ?? null);
     return {
       seaLevel: this.seaLevel,
       level: (x, y) => {
         const cx = Math.floor(x / S), cy = Math.floor(y / S);
         const levels = cliffs ? raw(cx, cy) : null;
-        return levels ? levels[(y - cy * S) * S + (x - cx * S)] + shift : relief.level(first * S + x, y);
+        return levels ? levels[(y - cy * S) * S + (x - cx * S)] + shift : relief.land(first * S + x, y);
       },
       ...(islands ? { seaAt: (x: number, y: number) => ['sea', 'shallows'].includes(latticeGround(isles(Math.floor(x / S), Math.floor(y / S)), x + 0.5, y + 0.5).ground) } : {}),
       // The islands are the kernel's over the generator's relief (`islandRelief`): there the relief is read tile by tile.
@@ -2575,7 +2633,7 @@ export class Kernel {
           }
         : {}),
       ...(this.sandbox.has(id, 'sample_climate') ? { climateRow: (x0: number, y0: number, step: number, count: number) => row('sample_climate', 4057, x0, y0, step, count, parseClimateRow) } : {}),
-      draft: (cx, cy) => this.genDraft(first + cx, cy),
+      draft: (cx, cy) => this.drawDraft(first + cx, cy, {}),
     };
   }
 
@@ -2585,10 +2643,311 @@ export class Kernel {
     return hydroPremisesOf(natureOfBand(this.config.nature, band), band ? undefined : themeHydro(theme));
   }
 
-  /** Whether a plan's draft is not the one a new place has here (T510, T541): it lacks a mark whose draft its world changes. */
-  private draftOfBefore(cx: number, plan: Pick<ChunkPlan, 'climates' | 'nature'>): boolean {
-    const nature = natureOfBand(this.config.nature, this.bandOf(cx));
-    return (plan.climates !== true && !!nature.climates) || (plan.nature !== true && (nature.relief === 'true' || nature.geography === 'archipelago'));
+
+  // --- The hydrography in the world (T702, ADR-0372; `hydroworld.ts`, `course.ts`) ---------------------------------------------------
+
+  /**
+   * Whether a band of this world has its hydrography (T702): its nature says it (`nature.hydro`, written at the Genesis) and there is water
+   * to route there (a generator, not the void). Never on a thin client (its world is the server's: it has no sheet) nor on the bench.
+   */
+  hasHydro(band = 0): boolean {
+    if (this.mirror || this.bench || !this.terrain || this.config.nature.hydro !== true) return false;
+    return !!this.hydroSourceOf(band);
+  }
+
+  /** What a band is read through for its sheets, while the relief stays the same (`hydroSource` makes it again). */
+  private hydroSourceOf(band: number): HydroSource | undefined {
+    const relief = this.relief;
+    const hit = this.hydroSources.get(band);
+    if (hit && hit.relief === relief) return hit.source;
+    const source = this.hydroSource(band);
+    this.hydroSources.set(band, { relief, source });
+    return source;
+  }
+  private hydroSources = new Map<number, { relief: Relief; source: HydroSource | undefined }>();
+
+  /** The sheets of the hydrography of this world (`HydroSheets`): read from its files, made and written when a place first asks. */
+  private get hydro(): HydroSheets {
+    const relief = this.relief;
+    if (this.hydroSheets?.relief !== relief) {
+      this.hydroSheets = {
+        relief,
+        sheets: new HydroSheets({
+          place: this.config.chunkSize,
+          source: (band) => this.hydroSourceOf(band),
+          premises: (band) => this.hydroPremises(band),
+          seed: (band) => this.bandSeed(band),
+          read: (path) => this.files[path],
+          write: (path, text) => this.sheetWritten(path, text),
+        }),
+      };
+      this.courses.clear();
+      this.hillsWaters.clear();
+    }
+    return this.hydroSheets.sheets;
+  }
+  private hydroSheets?: { relief: Relief; sheets: HydroSheets };
+  /** Sheets written and not committed yet: committed in the next pause of the world (`pumpHydro`). */
+  private sheetsUnsaved: string[] = [];
+
+  /**
+   * A sheet made now is written in the universe (T702): what the relief made of the places before it (a place sampled, the relief around a
+   * landing) is forgotten, for the waters are laid on it now, and the places loaded are levelled again.
+   */
+  private sheetWritten(path: string, text: string): void {
+    this.repo.write(path, text);
+    this.files = { ...this.files, [path]: text };
+    this.sheetsUnsaved.push(path);
+    this.relief.forget();
+    this.courses.clear();
+    this.hillsWaters.clear();
+    this.rawDrafts.clear();
+    this.wireCache.clear();
+    this.groundVersion++;
+    for (const ch of this.chunks.values()) ch.levels = (ch.levels ?? 0) + 1;
+  }
+
+  /** How many places before the side of a sheet the next one is made ahead of a wanderer (T702), in the pauses of the world. */
+  static HYDRO_AHEAD = 8;
+  /** A row of a sheet being made every so many ticks (T702): a row of the true relief is a few milliseconds of Lua. */
+  static HYDRO_EVERY = 3;
+
+  /**
+   * Whether the sheets a place is laid from are ready (T702): its own and those of the places around it (the waters beside a place raise
+   * its banks). Not ready, they are asked for, and made in the pauses of the world (`pumpHydro`); with `now`, made at once (the place a
+   * wanderer stands on, a world nobody walks yet, a generation with nobody in it). A band without its hydrography has nothing to wait for.
+   */
+  private hydroReady(cx: number, cy: number, now: boolean): boolean {
+    const S = this.config.chunkSize;
+    const band = this.bandOf(cx);
+    if (!this.hasHydro(band)) return true;
+    const lcx = band ? planetLocal(cx, band, S) : cx;
+    const hydro = this.hydro;
+    let ready = true;
+    const seen = new Set<string>();
+    for (const [dx, dy] of [[0, 0], [-1, -1], [1, -1], [-1, 1], [1, 1]] as const) {
+      const [i, j] = sheetOfPlace(lcx + dx, cy + dy);
+      const key = `${i},${j}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      if (hydro.settled(band, i, j)) continue;
+      if (now) hydro.make(band, i, j);
+      else {
+        hydro.want(band, i, j);
+        ready = false;
+      }
+    }
+    return ready;
+  }
+
+  /**
+   * The sheets of the hydrography in the pauses of the world (T702): those a wanderer is walking toward are asked for ahead
+   * (`HYDRO_AHEAD` places before the side), a row of the one being made is sampled every `HYDRO_EVERY` ticks, and what was written is
+   * committed, as the game is saved.
+   */
+  private pumpHydro(): void {
+    if (this.config.nature.hydro !== true || this.mirror) return;
+    const S = this.config.chunkSize;
+    if (this.tickCount % 30 === 0) {
+      const A = Kernel.HYDRO_AHEAD;
+      for (const w of this.wanderersById.keys())
+        this.as(w, () => {
+          if (this.corona.isInterior(this.wandererPos().x)) return;
+          const pc = this.wandererCarpet();
+          const cx = Math.floor(pc.x / S), cy = Math.floor(pc.y / S);
+          for (const [dx, dy] of [[-A, 0], [A, 0], [0, -A], [0, A]] as const) this.hydroReady(cx + dx, cy + dy, false);
+        });
+    }
+    if (this.hydroSheets?.sheets.busy && this.tickCount % Kernel.HYDRO_EVERY === 0) this.hydroSheets.sheets.step();
+    if (this.sheetsUnsaved.length && !this.generationHeld && !this.foreignUniverse()) {
+      const names = this.sheetsUnsaved.map((p) => p.slice(HYDRO_DIR.length).replace(/\.json$/, ''));
+      this.sheetsUnsaved = [];
+      this.repo.commit(`idrografia: ${names.length === 1 ? `il foglio ${names[0]}` : `i fogli ${names.join(', ')}`}`, 'kernel');
+    }
+  }
+
+  /** The courses of the places asked for, each with the sheet it was drawn from (another sheet, another course). */
+  private courses = new Map<string, { sheet: HydroSheet; course: PlaceCourse }>();
+
+  /**
+   * The course of the waters on a place of the world (T702, `placeCourse`), in the world's levels: from the sheet of its band, its gates as
+   * the layout has them, and the level of its land (the hills under the waters; with the true relief what its generator gives, the
+   * kernel's islands laid: `land`, if whoever asks already has it). Undefined where the band has no hydrography, or its sheet is not ready.
+   */
+  private courseOf(cx: number, cy: number, land?: ChunkReliefData): PlaceCourse | undefined {
+    const S = this.config.chunkSize;
+    const band = this.bandOf(cx);
+    if (!this.hasHydro(band)) return undefined;
+    const lcx = band ? planetLocal(cx, band, S) : cx;
+    const [i, j] = sheetOfPlace(lcx, cy);
+    const sheet = this.hydro.ready(band, i, j);
+    if (!sheet) return undefined;
+    const key = this.chunkKey(cx, cy);
+    let hit = this.courses.get(key);
+    if (hit?.sheet === sheet) return hit.course;
+    const relief = this.relief;
+    let ground: (c: number, r: number) => number;
+    if (relief.hasCliffs(cx * S)) {
+      // The true relief of a place carries its course (`genRelief`): asked for, it draws it from the land it has just made.
+      if (!land) {
+        relief.level(cx * S, cy * S);
+        hit = this.courses.get(key);
+        if (hit?.sheet === sheet) return hit.course;
+      }
+      const own = land ?? this.genLand(lcx, cy, band);
+      const shift = relief.shift(cx * S);
+      ground = own ? (c, r) => own.levels[r * S + c] + shift : (c, r) => relief.land(cx * S + c, cy * S + r);
+    } else ground = (c, r) => relief.land(cx * S + c, cy * S + r);
+    // The start of the band stays clear (the square the generator keeps, a planet's pad): no river widens onto it.
+    const [lo, hi] = START_TILES;
+    const near = lcx * S <= hi && lcx * S + S > lo && cy * S <= hi && cy * S + S > lo;
+    const clear = near ? (c: number, r: number) => lcx * S + c >= lo && lcx * S + c <= hi && cy * S + r >= lo && cy * S + r <= hi : undefined;
+    const course = placeCourse({ sheet, cx: lcx, cy, gates: gates(cx, cy, S, this.config.seed), ground, ...(clear ? { clear } : {}) });
+    if (!course) return undefined;
+    if (this.courses.size >= 4096) this.courses.clear();
+    this.courses.set(key, { sheet, course });
+    return course;
+  }
+
+  /** The waters laid on the hills of the places asked for (`hillsWater`), each with the course it was laid from; null where there is nothing to lay. */
+  private hillsWaters = new Map<string, { course: PlaceCourse; data: ChunkReliefData | null }>();
+
+  /**
+   * The hills of a place with its waters (T702, `HydroHills`), in the levels of its band's own relief: on its tiles of water their level
+   * with the bed under it, but where its draft has the open sea (the sea keeps its tiles at its level: a river that reaches them has
+   * arrived), and its land raised to the water beside it, here or in the places around (`leveeOf`). Undefined where there is nothing to
+   * lay: no hydrography, a sheet not ready, a place with no water on it nor near it, a place whose plan is of before.
+   */
+  private hillsWater(cx: number, cy: number): ChunkReliefData | undefined {
+    const key = this.chunkKey(cx, cy);
+    const plan = this.chunks.get(key)?.plan;
+    if (plan && plan.hydro !== true) return undefined;
+    const own = this.courseOf(cx, cy);
+    if (!own) return undefined;
+    const hit = this.hillsWaters.get(key);
+    if (hit?.course === own) return hit.data ?? undefined;
+    const S = this.config.chunkSize;
+    const around: Array<PlaceCourse | undefined> = [];
+    let any = false;
+    for (let dy = -1; dy <= 1; dy++)
+      for (let dx = -1; dx <= 1; dx++) {
+        const c = dx || dy ? this.courseOf(cx + dx, cy + dy) : own;
+        around.push(c);
+        if (c?.wet) any = true;
+      }
+    let data: ChunkReliefData | null = null;
+    if (any) {
+      const water = (c: number, r: number): number => {
+        const px = Math.floor(c / S), py = Math.floor(r / S);
+        const co = around[(py + 1) * 3 + px + 1];
+        if (!co) return NO_LEVEL;
+        const i = (r - py * S) * S + (c - px * S);
+        return isWater(co.kind[i]) ? co.level[i] : NO_LEVEL;
+      };
+      const levee = leveeOf(S, water);
+      const relief = this.relief;
+      const band = this.bandOf(cx);
+      const shift = relief.shift(cx * S);
+      const frozen = this.hydroPremises(band).frozen;
+      // The open sea keeps its tiles (the draft a new place has here: asked for already, when the place is laid).
+      const drawn = own.wet ? this.drawDraft(cx, cy, {}) : undefined;
+      const levels = new Int16Array(S * S), bed = new Int16Array(S * S);
+      let changed = false;
+      for (let i = 0; i < S * S; i++) {
+        const land = relief.land(cx * S + (i % S), cy * S + Math.floor(i / S));
+        if (isWater(own.kind[i]) && drawn?.[i] !== SEA_DRAFT) {
+          levels[i] = own.level[i] - shift;
+          bed[i] = frozen ? levels[i] : levels[i] - Math.max(1, own.depth[i]);
+          changed = true;
+          continue;
+        }
+        const up = levee && levee[i] !== NO_LEVEL ? Math.max(land, levee[i]) : land;
+        levels[i] = bed[i] = up - shift;
+        if (up !== land) changed = true;
+      }
+      if (changed) data = { levels, bed };
+    }
+    if (this.hillsWaters.size >= 4096) this.hillsWaters.clear();
+    this.hillsWaters.set(key, { course: own, data });
+    return data ?? undefined;
+  }
+
+  /** What the hills of a band read their waters from (`HydroHills`): this kernel's own (`hillsWater`), or, in a thin client, what the server sent of each place. */
+  private hillsSource(band: number, shift: number): (cx: number, cy: number) => ChunkReliefData | undefined {
+    const S = this.config.chunkSize;
+    const first = band ? planetPlace(band, S) : 0;
+    if (!this.mirror) return (cx, cy) => this.hillsWater(first + cx, cy);
+    const own = new WeakMap<Int16Array, Int16Array>();
+    const lowered = (v: Int16Array): Int16Array => {
+      if (!shift) return v;
+      let out = own.get(v);
+      if (!out) own.set(v, (out = v.map((x) => x - shift)));
+      return out;
+    };
+    return (cx, cy) => {
+      const ch = this.chunks.get(this.chunkKey(first + cx, cy));
+      return ch?.relief && ch.bed ? { levels: lowered(ch.relief), bed: lowered(ch.bed) } : undefined;
+    };
+  }
+
+  /**
+   * A place's draft with its course laid (T702), as the islands are laid: water on the tiles of its rivers and of its lakes (ice, where its
+   * rivers are frozen), sand on the bed of a river that dried; the water its generator drew (the sea, its shore) keeps its tiles. Whatever
+   * the generator draws, a generator a universe rewrote too.
+   */
+  private courseDraft(drawn: string, course: PlaceCourse, band: number): string {
+    const frozen = this.hydroPremises(band).frozen;
+    let codes: string[] | undefined;
+    for (let i = 0; i < course.kind.length; i++) {
+      const k = course.kind[i];
+      if (k === LAND || WATER_CODES[drawn[i]] !== undefined) continue;
+      const code = k === DRY ? 's' : frozen ? 'n' : 'w';
+      if (drawn[i] === code) continue;
+      (codes ??= [...drawn])[i] = code;
+    }
+    return codes ? codes.join('') : drawn;
+  }
+
+  /** The tiles of a place its course lies on (T702): frozen for the program of its environment (`LayoutOptions.water`). None, undefined. */
+  private courseTiles(cx: number, cy: number): Set<number> | undefined {
+    const course = this.courseOf(cx, cy);
+    if (!course) return undefined;
+    let out: Set<number> | undefined;
+    for (let i = 0; i < course.kind.length; i++) if (course.kind[i] !== LAND) (out ??= new Set()).add(i);
+    return out;
+  }
+
+  /**
+   * What `world.hydro_at(x, y)` gives Lua (T702): on a tile of the hydrography `{kind, level, frozen}`, a copy: `river`, `lake`, `delta`,
+   * `spring` (water, at `level`) or `dry` (the bed of a river that dried); undefined on any other tile, in a world without its hydrography
+   * and where its sheet is not ready. The generator at work reads its own band's tiles (a planet's around its centre); it is told nothing
+   * while it draws for a plan of before.
+   */
+  hydroInfoAt(x: unknown, y: unknown): { kind: string; level: number; frozen?: true } | undefined {
+    if (typeof x !== 'number' || typeof y !== 'number' || !Number.isFinite(x) || !Number.isFinite(y) || this.config.nature.hydro !== true) return undefined;
+    const S = this.config.chunkSize;
+    const drawing = this.draftBand !== undefined;
+    if (drawing && this.draftBefore.hydro) return undefined;
+    const col = Math.floor(x) + (drawing && this.draftBand ? planetPlace(this.draftBand, S) * S : 0), row = Math.floor(y);
+    const cx = Math.floor(col / S), cy = Math.floor(row / S);
+    // A place laid by a plan of before has the waters of its generator.
+    const plan = this.chunks.get(this.chunkKey(cx, cy))?.plan;
+    if (!drawing && plan && plan.hydro !== true) return undefined;
+    // Never made here: the generator is told of the place the kernel is laying (its course is drawn first), a module of the places loaded.
+    const course = this.courses.get(this.chunkKey(cx, cy))?.course;
+    if (!course) return undefined;
+    const i = (row - cy * S) * S + (col - cx * S);
+    const k = course.kind[i];
+    if (k === LAND) return undefined;
+    const kind = k === DRY ? 'dry' : k === LAKE ? 'lake' : k === DELTA ? 'delta' : k === SPRING ? 'spring' : 'river';
+    return { kind, level: course.level[i], ...(this.hydroPremises(this.bandOf(cx)).frozen ? { frozen: true as const } : {}) };
+  }
+
+  /** Whether a plan's draft is not the one a new place has here (T510, T541, T702): it lacks a mark whose draft its world changes. */
+  private draftOfBefore(cx: number, plan: Pick<ChunkPlan, 'climates' | 'nature' | 'hydro'>): boolean {
+    const band = this.bandOf(cx);
+    const nature = natureOfBand(this.config.nature, band);
+    return (plan.climates !== true && !!nature.climates) || (plan.nature !== true && (nature.relief === 'true' || nature.geography === 'archipelago')) || (plan.hydro !== true && this.hasHydro(band));
   }
 
   /** The scene of the bench (5 × 5 around the cell of the wanderer, (0, 0)); the first walkable terrain around it. */
@@ -2622,12 +2981,14 @@ export class Kernel {
     return Array.from({ length: S }, (_, r) => tiles.slice(r * S, (r + 1) * S));
   }
 
-  private ensureChunk(cx: number, cy: number): Chunk | undefined {
+  private ensureChunk(cx: number, cy: number, urgent = false): Chunk | undefined {
     const key = this.chunkKey(cx, cy);
     const existing = this.chunks.get(key);
     if (existing) return existing;
     // A thin client has only the places the server sent.
     if (this.genBudget <= 0 || this.mirror) return undefined;
+    // A place is laid from the sheets of its hydrography (T702): until they are ready it waits; at once for a world nobody walks yet.
+    if (!this.hydroReady(cx, cy, urgent || !this.chunks.size)) return undefined;
     this.genBudget--;
     const draft = this.genDraft(cx, cy);
     const ch: Chunk = { cx, cy, key, draft, tiles: draft, version: 0, stage: 'draft', lots: [], chi: this.wanderer().id };
@@ -2746,7 +3107,7 @@ export class Kernel {
   async planAhead(cx: number, cy: number): Promise<'nuovo' | 'noto' | 'no'> {
     if (this.mirror || !Number.isInteger(cx) || !Number.isInteger(cy)) return 'no';
     this.genBudget = Math.max(this.genBudget, 1);
-    const ch = this.ensureChunk(cx, cy);
+    const ch = this.ensureChunk(cx, cy, true);
     if (!ch || ch.developing) return 'no';
     if (ch.stage === 'planned') return 'noto';
     const known = !!(await this.chunkStore.load(this.recordKey(ch)));
@@ -2783,7 +3144,7 @@ export class Kernel {
     // Only a plan `develop` lays as it is: one whose environment is gone would be planned anew, and that costs.
     if (!rec?.plan || (rec.plan.layout && !this.content.layouts[rec.plan.layout])) return false;
     this.genBudget = Math.max(this.genBudget, 1);
-    const ch = this.ensureChunk(cx, cy);
+    const ch = this.ensureChunk(cx, cy, true);
     if (!ch || ch.developing) return false;
     ch.developing = true;
     this.developers++;
@@ -2993,6 +3354,8 @@ export class Kernel {
     plan.climates = true;
     // And its nature (T541): its draft has the relief and the geography of its world; a plan of before does not say it, and keeps its draft.
     plan.nature = true;
+    // And its waters (T702): its draft has the course of the hydrography, where its world has one; a plan of before does not say it, and keeps its draft.
+    if (this.hasHydro(this.bandOf(ch.cx))) plan.hydro = true;
     // And its streets (T548): where the world's path is a road, it is wide with its sidewalk; a plan of before does not say it, and keeps its roads.
     plan.streets = true;
     // And its cut (T550): where the layout writes a terrain that digs, the ground goes down; a plan of before does not say it, and keeps its levels.
@@ -4020,7 +4383,7 @@ export class Kernel {
    * else of its own (no thing, rune or structure asked: it is the ring of the structure), the block's mark. The kernel's, without a call.
    */
   private blockPlan(b: BlockMark, anchor: ChunkPlan): ChunkPlan {
-    return { place: { name: anchor.place.name, description: anchor.place.description }, layout: anchor.layout, objects: [], ground: [], fresh: [], runes: [], block: markOf(b), vpt: STRUCTURE_VPT, swim: true, climates: true, nature: true, streets: true, cuts: true, strataDepth: STRATA_DEPTH };
+    return { place: { name: anchor.place.name, description: anchor.place.description }, layout: anchor.layout, objects: [], ground: [], fresh: [], runes: [], block: markOf(b), vpt: STRUCTURE_VPT, swim: true, climates: true, nature: true, ...(anchor.hydro === true ? { hydro: true } : {}), streets: true, cuts: true, strataDepth: STRATA_DEPTH };
   }
 
   /**
@@ -4043,11 +4406,14 @@ export class Kernel {
         if (this.masterRegionOf({ cx, cy }) || regionOf(cx, cy) !== regionOf(ch.cx, ch.cy)) return false;
       }
       const draft = there?.draft ?? this.genDraft(cx, cy);
+      // No lot over the waters of the hydrography (T702): a river is never cut by a building, nor a lake built over.
+      const course = this.courseOf(cx, cy);
       for (const i of reservedCells(b, S, cx, cy)) {
         tiles++;
         if (this.palette[draft[i]]?.layer === 'liquid') wet++;
         // No lot over the void (T445): nothing stands on it.
         if (isVoid(this.palette[draft[i]])) return false;
+        if (course && course.kind[i] !== LAND) return false;
       }
     }
     return tiles > 0 && wet * 4 <= tiles;
@@ -4161,7 +4527,7 @@ export class Kernel {
     const description = region.description || this.content.layouts[region.environment]?.description || '';
     // The roughness the master said for the region (T474) is the plan's, as for a place the kernel composes there.
     const roughness = regionRoughness(region);
-    return { place: { name: region.name, description }, layout: region.environment, objects: [], ground: [], fresh: [], runes: [], vpt: STRUCTURE_VPT, swim: true, climates: true, nature: true, streets: true, cuts: true, strataDepth: STRATA_DEPTH, ...(roughness ? { roughness } : {}) };
+    return { place: { name: region.name, description }, layout: region.environment, objects: [], ground: [], fresh: [], runes: [], vpt: STRUCTURE_VPT, swim: true, climates: true, nature: true, ...(this.config.nature.hydro === true ? { hydro: true } : {}), streets: true, cuts: true, strataDepth: STRATA_DEPTH, ...(roughness ? { roughness } : {}) };
   }
 
   /** Whether a draft is all open sea (T441): every tile deep water one swims. */
@@ -4234,7 +4600,7 @@ export class Kernel {
 
   /** The plan of a place of open sea (T441), or of the void (T445): its name in the language of the world, no environment, nothing in it; the kernel's. */
   private seaPlan(empty = false): ChunkPlan {
-    return { place: { ...(empty ? OPEN_VOID : OPEN_SEA)[languageOf(this.files)] }, layout: '', objects: [], ground: [], fresh: [], runes: [], vpt: STRUCTURE_VPT, swim: true, climates: true, nature: true, streets: true, cuts: true, strataDepth: STRATA_DEPTH };
+    return { place: { ...(empty ? OPEN_VOID : OPEN_SEA)[languageOf(this.files)] }, layout: '', objects: [], ground: [], fresh: [], runes: [], vpt: STRUCTURE_VPT, swim: true, climates: true, nature: true, ...(this.config.nature.hydro === true ? { hydro: true } : {}), streets: true, cuts: true, strataDepth: STRATA_DEPTH };
   }
 
   /** The island a place stands on in an archipelago (T441), or its station or asteroid in the void (T445), with its region of the atlas if the Cartographer has named it. */
@@ -6184,7 +6550,9 @@ export class Kernel {
     const trueLv = relief.hasCliffs(ch.cx * S)
       ? { levels: worldLevels([{ cx: ch.cx, cy: ch.cy, tiles: ch.draft, draft: ch.draft }], S, (code) => this.palette[code]?.layer === 'liquid', (c, r) => relief.level(c, r), this.seaLevel, undefined, true)[0] }
       : {};
-    const opts = { cx: ch.cx, cy: ch.cy, seed: this.config.seed, pathCode, stages: quiet, vpt: plan.vpt === STRUCTURE_VPT ? STRUCTURE_VPT : TILE, swim: plan.swim === true, ...(plan.streets === true ? { street: this.content.layouts[plan.layout] ?? {} } : {}), ...voidAt, ...(blockAt ?? {}), ...apron, ...trueLv };
+    // The course of its waters (T702): no program of an environment writes on it.
+    const water = plan.hydro === true ? this.courseTiles(ch.cx, ch.cy) : undefined;
+    const opts = { cx: ch.cx, cy: ch.cy, seed: this.config.seed, pathCode, stages: quiet, vpt: plan.vpt === STRUCTURE_VPT ? STRUCTURE_VPT : TILE, swim: plan.swim === true, ...(plan.streets === true ? { street: this.content.layouts[plan.layout] ?? {} } : {}), ...voidAt, ...(blockAt ?? {}), ...apron, ...trueLv, ...(water ? { water } : {}) };
     try {
       result = layout(this.rows(ch.draft), this.palette, { ...opts, program });
     } catch (e) {
@@ -6900,7 +7268,7 @@ export class Kernel {
     // Its own levels, as if alone (T51a): the same miniature whether or not the places around are loaded.
     const relief = this.relief;
     const keepCliffs = relief.hasCliffs(ch.cx * S);
-    const still = keepCliffs ? (_k: number, i: number) => this.stillAt(ch, i) : undefined;
+    const still = (_k: number, i: number) => this.stillAt(ch, i);
     const field = worldLevels([{ ...ch, tiles }], S, liquid, (c, r) => relief.level(c, r), this.seaLevel, still, keepCliffs)[0];
     const height = (c: number, r: number) => field[r * S + c];
     const levels = chunkLevels(tiles, S, liquid, height, lotBoxes, keepCliffs, this.stillHeld(ch, tiles));
@@ -7239,7 +7607,8 @@ export class Kernel {
     const trueRelief = !flat && this.config.nature.relief === 'true';
     const planetsRef = this.config.nature.planets;
     const genSrc = this.terrain ? (this.files[`modules/${this.terrain.manifest.id}/logic.lua`] ?? '') : '';
-    const baseKey = `${this.config.seed}|${flat ? 'flat' : trueRelief ? `true:${this.config.nature.geography}:${this.mirror ? 'm' : 's'}` : 'hills'}|${this.config.chunkSize}`;
+    const watered = this.config.nature.hydro === true;
+    const baseKey = `${this.config.seed}|${flat ? 'flat' : trueRelief ? `true:${this.config.nature.geography}:${this.mirror ? 'm' : 's'}` : `hills${watered ? (this.mirror ? ':wm' : ':w') : ''}`}|${this.config.chunkSize}`;
     const hit = this.reliefCache;
     if (hit && hit.key === baseKey && hit.xml === xml && hit.genSrc === genSrc && hit.planets === planetsRef) return hit.relief;
     const planets = this.planets();
@@ -7271,7 +7640,11 @@ export class Kernel {
             false,
           )
         : new TrueRelief(this.config.seed, S, (cx, cy) => this.genRelief(cx, cy, 0), () => makeHills(this.config.seed));
-    } else relief = makeHills(this.config.seed);
+    } else {
+      relief = makeHills(this.config.seed);
+      // The hills with the waters of their hydrography (T702): the surface of every river and lake, the land raised to them.
+      if (watered) relief = new HydroHills(relief, S, this.hillsSource(0, 0));
+    }
     // The planets (T449): each band its own hills (or true relief, T475) and its sea, at the world's sea level.
     if (planets.length) {
       const home = relief;
@@ -7309,6 +7682,8 @@ export class Kernel {
               }
               // The spaceport's pad lies flat (T695): its first place is the planet's place 0, in its own coordinates.
               r = new FlatOver(r, PAD_BOX);
+              // Its hills with the waters of its hydrography (T702).
+              if (watered) r = new HydroHills(r, S, this.hillsSource(band, homeSea - (p.sea ?? r.sea)));
             }
             return { relief: r, shift: homeSea - (p.sea ?? r.sea) };
           },
@@ -7335,7 +7710,7 @@ export class Kernel {
   /** The relief of a place for the wire, the same arrays while its tiles and the relief's stay (the server sends it again only when they change). */
   private wireRelief(ch: Pick<Chunk, 'cx' | 'cy'> & { tiles?: string }): ChunkReliefData | undefined {
     const S = this.config.chunkSize;
-    if (!this.relief.hasCliffs(ch.cx * S)) return undefined;
+    // In the hills only a place the hydrography laid its waters on has levels to send (T702, `HydroHills`).
     const levels = this.relief.chunkLevelsAt(ch.cx, ch.cy, S), bed = this.relief.chunkBedAt(ch.cx, ch.cy, S);
     if (!levels || !bed) return levels ? { levels, bed: levels } : undefined;
     const tiles = ch.tiles ?? this.chunks.get(this.chunkKey(ch.cx, ch.cy))?.tiles;
@@ -7448,8 +7823,9 @@ export class Kernel {
             const w = this.waterOf(list[k])?.[i];
             if (w && w[1] > WET) return w[0] + w[1];
             if (drawn && !(w && w[2] !== undefined)) return drawn[k][i];
-            // The still water of the true relief (T687, ADR-0358): the surface of its body, the same in every place it reaches.
-            return keepCliffs ? this.stillAt(list[k], i) : undefined;
+            // The still water of the true relief (T687, ADR-0358): the surface of its body, the same in every place it reaches; and the
+            // water of the hydrography (T702), in the hills too.
+            return this.stillAt(list[k], i);
           },
           keepCliffs,
         );
@@ -7490,7 +7866,7 @@ export class Kernel {
     const hit = cache.find((d) => d.sea === sea && d.relief === relief && d.keepCliffs === keepCliffs && d.tiles.size === tiles.size && [...tiles].every(([c, t]) => d.tiles.get(c) === t));
     if (hit) return list.map((c) => hit.levels[[...hit.tiles.keys()].indexOf(c)]);
     const chunks = list.map((c) => ({ cx: c.cx, cy: c.cy, draft: c.draft, tiles: tiles.get(c)! }));
-    const still = keepCliffs ? (k: number, i: number) => this.stillAt(list[k], i) : undefined;
+    const still = (k: number, i: number) => this.stillAt(list[k], i);
     const levels = worldLevels(chunks, S, (code) => this.palette[code]?.layer === 'liquid', (c, r) => relief.level(c, r), sea, still, keepCliffs);
     const kept = cache.filter((d) => d.keepCliffs !== keepCliffs);
     kept.push({ sea, relief, keepCliffs, tiles, levels });
@@ -7509,7 +7885,8 @@ export class Kernel {
 
   /** The tiles of water of a place that keep the surface of the still water of the true relief (T687): no body of the place flattens them. */
   private stillHeld(ch: Pick<Chunk, 'cx' | 'cy'>, tiles: string): ((i: number) => boolean) | undefined {
-    if (!this.relief.hasCliffs(ch.cx * this.config.chunkSize)) return undefined;
+    // In the hills only the water of the hydrography (T702) is held: where the world has none, as before.
+    if (!this.relief.hasCliffs(ch.cx * this.config.chunkSize) && this.config.nature.hydro !== true) return undefined;
     return (i) => this.palette[tiles[i]]?.layer === 'liquid' && this.stillAt(ch, i) !== undefined;
   }
 
@@ -8352,8 +8729,9 @@ export class Kernel {
     const liquid = (code: string) => this.palette[code]?.layer === 'liquid';
     const relief = this.relief;
     const keepCliffs = relief.hasCliffs(ch.cx * S);
-    // The still water of the true relief lies as in the world (T687, ADR-0358): its surface is its body's, not this place's alone.
-    const still = keepCliffs ? (_k: number, i: number) => this.stillAt(ch, i) : undefined;
+    // The still water of the true relief lies as in the world (T687, ADR-0358): its surface is its body's, not this place's alone; and
+    // the water of the hydrography (T702), in the hills too.
+    const still = (_k: number, i: number) => this.stillAt(ch, i);
     const field = worldLevels([{ cx: ch.cx, cy: ch.cy, tiles, draft: ch.draft }], S, liquid, (c, r) => relief.level(c, r), this.seaLevel, still, keepCliffs)[0];
     const levels = chunkLevels(tiles, S, liquid, (c, r) => field[r * S + c], [...lots], keepCliffs, this.stillHeld(ch, tiles));
     this.riseOn(ch, levels, tiles, lots);
@@ -8819,7 +9197,7 @@ export class Kernel {
     const pcx = Math.floor(pc.x / S);
     const pcy = Math.floor(pc.y / S);
     this.genBudget = Math.max(this.genBudget, 1);
-    this.ensureChunk(pcx, pcy);
+    this.ensureChunk(pcx, pcy, true);
     want.add(this.chunkKey(pcx, pcy));
     if (x0 <= x1 && y0 <= y1) {
       const around: Array<[number, number]> = [];
@@ -16062,6 +16440,8 @@ export class Kernel {
       delete base.relief;
       if (base.geography === 'archipelago') base.geography = DEFAULT_NATURE.geography;
     }
+    // And the one of a plan of before the hydrography (T702) with the waters of its generator.
+    if (this.draftBefore.hydro) delete base.hydro;
     return base.automata ? { ...base, automata: cloneAutomata(base.automata) } : base;
   }
 
@@ -16357,7 +16737,8 @@ export class Kernel {
 
   /** The Genesis writes the nature its theme brings (a theme written by hand brings the world of today): the world is born again with it. */
   private chooseNature(theme: string): void {
-    const nature = repairNature(themeOfText(theme)?.nature);
+    // Every world born now has its hydrography (T702, ADR-0372): its rivers go from their springs to the sea.
+    const nature = repairNature({ ...themeOfText(theme)?.nature, hydro: true });
     let raw: Record<string, unknown>;
     try {
       raw = internalFields('config', JSON.parse(this.repo.working['universe.json'] ?? '{}'));
@@ -19421,6 +19802,8 @@ export class Kernel {
           if (n && !Number.isFinite(n.mana)) n.mana = 60;
         });
     }
+    // The sheets of the hydrography (T702): made ahead of the wanderers, in the pauses.
+    this.pumpHydro();
     this.updateChunks();
     // The furniture of the interiors (T514): its things where the buildings' forms have it, before the solids are made.
     this.syncFitted();

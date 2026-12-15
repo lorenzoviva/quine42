@@ -198,6 +198,25 @@ export class Relief {
     return undefined;
   }
 
+  /**
+   * The level of the land of a tile before the waters of the hydrography are laid on it (T702): what the hydrography itself reads of the
+   * hills. The same as `level` but where the hills carry them (`HydroHills`).
+   */
+  land(col: number, row: number): number {
+    return this.level(col, row);
+  }
+
+  /** Forgets what was made of the places (T702: a sheet of the hydrography made since changes what is laid on them). Nothing for the hills. */
+  forget(): void {}
+
+  /**
+   * Whether the water of a tile is the hydrography's (T702, ADR-0372): a river, a lake, a branch of a delta laid by the kernel from the
+   * sheet of its basins. Its surface is `still`'s, its own tile by tile (a river goes down), and no program of an environment writes it.
+   */
+  course(_col: number, _row: number): boolean {
+    return false;
+  }
+
   /** Base relief levels of a chunk for wire transport in a true-relief world (T475); undefined for `Hills` and flat worlds. */
   chunkLevelsAt(_cx: number, _cy: number, _size: number): Int16Array | undefined {
     return undefined;
@@ -226,6 +245,11 @@ export class Relief {
 export interface ChunkReliefData {
   levels: Int16Array;
   bed: Int16Array;
+  /**
+   * 1 where the water of the tile is the hydrography's (T702, `courseRelief`): its level is its surface, whatever lies around it; it joins
+   * no body of still water, and neither the mending of the pits nor the alignment of a gate moves it.
+   */
+  flow?: Uint8Array;
 }
 
 /**
@@ -525,7 +549,7 @@ export class TrueRelief extends Relief {
           if (bed[r * S + c] > flat) bed[r * S + c] = flat;
         }
     }
-    const data = { levels, bed };
+    const data = { levels, bed, ...(raw.flow ? { flow: raw.flow } : {}) };
     this.put(this.flatCache, key, { raw, data });
     return data;
   }
@@ -573,9 +597,13 @@ export class TrueRelief extends Relief {
     const bed = Int16Array.from(raw.bed);
     const S = this.size;
     mendPits(levels, S, 0);
+    // The water of the hydrography lies where its sheet says (T702): no pit is mended over it.
+    const flow = raw.flow;
+    if (flow) for (let i = 0; i < S * S; i++) if (flow[i]) levels[i] = raw.levels[i];
     for (let i = 0; i < S * S; i++) if (bed[i] > levels[i]) bed[i] = levels[i];
     for (const [idx, ncx, ncy, nidx] of this.gatesOf(cx, cy)) {
       const here = raw.levels[idx];
+      if (flow?.[idx]) continue;
       const across = this.groundChunk(ncx, ncy).levels[nidx];
       const aligned = gateEdgeLevel(here, across, 0);
       if (aligned !== here && here >= 0) {
@@ -583,7 +611,7 @@ export class TrueRelief extends Relief {
         if (bed[idx] > aligned) bed[idx] = aligned;
       }
     }
-    return this.put(this.alignedCache, key, { levels, bed });
+    return this.put(this.alignedCache, key, { levels, bed, ...(flow ? { flow } : {}) });
   }
 
   override level(col: number, row: number): number {
@@ -666,6 +694,11 @@ export class TrueRelief extends Relief {
     };
     for (let i = 0; i < A; i++) {
       if (out[i] !== NO_STILL || own.bed[i] >= own.levels[i]) continue;
+      // The water of the hydrography (T702): its surface is its own, tile by tile.
+      if (own.flow?.[i]) {
+        out[i] = own.levels[i];
+        continue;
+      }
       const surf0 = Math.max(0, own.levels[i]);
       if (surf0 <= 0) {
         out[i] = 0;
@@ -692,7 +725,7 @@ export class TrueRelief extends Relief {
             if (s <= RELIEF_STEP) sea = true;
             continue;
           }
-          if (d.bed[j] >= lv || Math.abs(lv - s) > RELIEF_STEP) continue;
+          if (d.bed[j] >= lv || d.flow?.[j] || Math.abs(lv - s) > RELIEF_STEP) continue;
           const k = `${nc},${nr}`;
           if (seen.has(k)) continue;
           seen.add(k);
@@ -711,12 +744,90 @@ export class TrueRelief extends Relief {
     return this.put(this.stillCache, key, out);
   }
 
+  override course(col: number, row: number): boolean {
+    const S = this.size;
+    const cx = Math.floor(col / S), cy = Math.floor(row / S);
+    return this.chunkData(cx, cy).flow?.[(row - cy * S) * S + (col - cx * S)] === 1;
+  }
+
+  override forget(): void {
+    this.rawCache.clear();
+    this.alignedCache.clear();
+    this.flatCache.clear();
+    this.stillCache.clear();
+  }
+
   override chunkLevelsAt(cx: number, cy: number, size: number): Int16Array | undefined {
     return size === this.size ? this.chunkData(cx, cy).levels : undefined;
   }
 
   override chunkBedAt(cx: number, cy: number, size: number): Int16Array | undefined {
     return size === this.size ? this.chunkData(cx, cy).bed : undefined;
+  }
+}
+
+/**
+ * The hills of a world with its hydrography (T702, ADR-0372): the hills as they are, and on the places the hydrography has something to
+ * say of (`source`: a place with water on it or beside it) its levels: the surface of its water on the tiles of water, with the bed under
+ * it, and the land raised to the water beside it (the levee, `leveeOf`), so that no river lies over its banks. `still` is the surface of
+ * that water, the same whatever is loaded (the field of the loaded world pins it, `worldLevels`); the land around still goes down to it two
+ * levels a tile, as to any water (the valley). A thin client's `source` is what the server sent of each place.
+ */
+export class HydroHills extends Relief {
+  constructor(
+    private inner: Relief,
+    private size: number,
+    private source: ChunkReliefSource,
+  ) {
+    super(0, null);
+    (this as { max: number }).max = inner.max;
+  }
+
+  override get sea(): number {
+    return this.inner.sea;
+  }
+
+  /** The hills under the waters: what the hydrography itself reads. */
+  override land(col: number, row: number): number {
+    return this.inner.land(col, row);
+  }
+
+  private at(col: number, row: number): { d: ChunkReliefData | undefined; i: number } {
+    const S = this.size;
+    const cx = Math.floor(col / S), cy = Math.floor(row / S);
+    return { d: this.source(cx, cy), i: (row - cy * S) * S + (col - cx * S) };
+  }
+
+  override level(col: number, row: number): number {
+    const { d, i } = this.at(col, row);
+    return d ? d.levels[i] : this.inner.level(col, row);
+  }
+
+  override bed(col: number, row: number): number {
+    const { d, i } = this.at(col, row);
+    return d ? d.bed[i] : this.inner.level(col, row);
+  }
+
+  override sample(col: number, row: number): number {
+    return this.level(col, row);
+  }
+
+  override still(col: number, row: number): number | undefined {
+    const { d, i } = this.at(col, row);
+    return d && d.bed[i] < d.levels[i] ? d.levels[i] : undefined;
+  }
+
+  override course(col: number, row: number): boolean {
+    const { d, i } = this.at(col, row);
+    return !!d && d.bed[i] < d.levels[i];
+  }
+
+  override chunkLevelsAt(cx: number, cy: number, size: number): Int16Array | undefined {
+    return size === this.size ? this.source(cx, cy)?.levels : undefined;
+  }
+
+  override chunkBedAt(cx: number, cy: number, size: number): Int16Array | undefined {
+    return size === this.size ? this.source(cx, cy)?.bed : undefined;
   }
 }
 
@@ -1082,6 +1193,10 @@ export class FlatOver extends Relief {
   override sample(col: number, row: number): number {
     return this.over(col, row) ?? this.inner.sample(col, row);
   }
+
+  override land(col: number, row: number): number {
+    return this.over(col, row) ?? this.inner.land(col, row);
+  }
 }
 
 /**
@@ -1153,11 +1268,28 @@ export class BandedRelief extends Relief {
     return s === undefined ? undefined : s + p.shift;
   }
 
+  override course(col: number, row: number): boolean {
+    const k = this.bandOf(col);
+    const p = k ? this.planet(k) : undefined;
+    return p ? p.relief.course(col - this.planets[k - 1].x0, row) : this.home.course(col, row);
+  }
+
+  override land(col: number, row: number): number {
+    const k = this.bandOf(col);
+    const p = k ? this.planet(k) : undefined;
+    return p ? p.relief.land(col - this.planets[k - 1].x0, row) + p.shift : this.home.land(col, row);
+  }
+
+  override forget(): void {
+    this.home.forget();
+    for (const p of this.made) p?.relief.forget();
+  }
+
   override chunkLevelsAt(cx: number, cy: number, size: number): Int16Array | undefined {
     const k = this.bandOf(cx * size);
     if (!k) return this.home.chunkLevelsAt(cx, cy, size);
     const p = this.planet(k);
-    if (!p || !this.planets[k - 1]?.trueRelief) return undefined;
+    if (!p) return undefined;
     const localCx = cx - Math.round(this.planets[k - 1].x0 / size);
     const raw = p.relief.chunkLevelsAt(localCx, cy, size);
     if (!raw) return undefined;
@@ -1171,7 +1303,7 @@ export class BandedRelief extends Relief {
     const k = this.bandOf(cx * size);
     if (!k) return this.home.chunkBedAt(cx, cy, size);
     const p = this.planet(k);
-    if (!p || !this.planets[k - 1]?.trueRelief) return undefined;
+    if (!p) return undefined;
     const localCx = cx - Math.round(this.planets[k - 1].x0 / size);
     const raw = p.relief.chunkBedAt(localCx, cy, size);
     if (!raw) return undefined;

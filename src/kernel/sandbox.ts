@@ -60,6 +60,12 @@ export interface Host {
    */
   stratum_at(x: number, y: number, depth?: number): unknown;
   /**
+   * The hydrography at a tile (T702, ADR-0372): `{kind, level, frozen}` on a tile of a river (`river`), of a lake (`lake`), of a branch
+   * of a delta (`delta`), of a spring (`spring`) or of the bed of a river that dried (`dry`), `level` the level of its water (a quarter
+   * of a tile each), a fresh copy; undefined on any other tile and in a world without its hydrography. Read only: the waters are the kernel's.
+   */
+  hydro_at(x: number, y: number): unknown;
+  /**
    * The cover of a tile (T545, ADR-0269): `{model, n, x, y}` of each instance drawn there, fresh copies, in the order of its terrain's
    * kinds; an empty list where there is none. Read only: the cover is how a terrain looks, never state.
    */
@@ -468,6 +474,7 @@ function emptyHost(): Host {
     region_at: () => undefined,
     air_at: () => true,
     stratum_at: () => undefined,
+    hydro_at: () => undefined,
     cover_at: () => [],
     uncover: () => undefined,
     field: () => undefined,

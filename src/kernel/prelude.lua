@@ -830,6 +830,11 @@ local function make_api()
       if depth ~= nil and type(depth) ~= "number" then return nil end
       return host.stratum_at(x, y, depth or 0)
     end,
+    -- The hydrography (T702, ADR-0372): the river, the lake, the spring or the dry bed of a tile, read only, a fresh copy per call.
+    hydro_at = function(x, y)
+      if type(x) ~= "number" or type(y) ~= "number" then return nil end
+      return host.hydro_at(x, y)
+    end,
     -- The cover of the terrains (T545, ADR-0269): the instances of a tile (copies), read only; and one of them made a thing of the world.
     cover_at = function(x, y)
       if type(x) ~= "number" or type(y) ~= "number" then return {} end

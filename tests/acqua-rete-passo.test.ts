@@ -16,6 +16,7 @@ import { LEVEL, worldLevels, type WaterChunk } from '../src/kernel/relief';
 import { STEP, type Network } from '../src/kernel/network';
 import { WaterFlow, type WaterWorld } from '../src/kernel/water';
 import { WORLD_THEMES } from '../src/kernel/themes';
+import { bornBefore } from './idrografia-mondo';
 
 describe('worldLevels with keepCliffs levels each place alone (T504)', () => {
   const S = 6;
@@ -73,11 +74,16 @@ describe('the water that flows does not pour over a fall (T504)', () => {
   });
 });
 
-/** The Far West of T503: a Genesis of the western offline, the places around (4,1) and (5,1) planned. */
+/**
+ * The Far West of T503: a Genesis of the western offline, the places around (4,1) and (5,1) planned. A universe born before the
+ * hydrography (T702, `bornBefore`): its lakes and its rivers are its generator's, the still water of the relief.
+ */
 async function farWest(): Promise<Kernel> {
-  const k = await Kernel.boot({ files: bundledFiles, store: memoryStore(), ai: new MockAiModels() });
-  expect(await k.runGenesis(WORLD_THEMES.find((t) => t.id === 'western')!.text)).toBe(true);
+  const born = await Kernel.boot({ files: bundledFiles, store: memoryStore(), ai: new MockAiModels() });
+  expect(await born.runGenesis(WORLD_THEMES.find((t) => t.id === 'western')!.text)).toBe(true);
+  const k = await bornBefore(born);
   expect(k.nature().relief).toBe('true');
+  expect(k.nature().hydro).toBeUndefined();
   for (let cy = 0; cy <= 2; cy++) for (let cx = 3; cx <= 6; cx++) await k.planAhead(cx, cy);
   return k;
 }

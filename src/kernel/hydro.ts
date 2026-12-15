@@ -336,7 +336,7 @@ const U32 = 1 / 4294967296;
 const h01 = (seed: number, a: number, b: number, salt: number): number => hash32(seed, a, b, salt) * U32;
 
 /** A value noise of the seed, 0..1, smooth between the whole points. */
-function valueNoise(seed: number, x: number, y: number, salt: number): number {
+export function valueNoise(seed: number, x: number, y: number, salt: number): number {
   const ix = Math.floor(x), iy = Math.floor(y);
   const sx = x - ix, sy = y - iy;
   const fx = sx * sx * (3 - 2 * sx), fy = sy * sy * (3 - 2 * sy);
@@ -1124,23 +1124,65 @@ interface Crossing {
   river: number;
 }
 
+/** What a cell of a strand is to the water that runs on it, where it is not one of its own cells. */
+export type StrandRole = 'source' | 'edge' | 'sea' | 'lake' | 'river';
+
+/**
+ * A cell on the way of a water through a place (T702): in cells of the place (0 to `per − 1` inside it; one off, where the way goes on
+ * beyond a side), the level of the water there, how wide it runs from there on, how deep its bed is carved.
+ */
+export interface StrandNode {
+  x: number;
+  y: number;
+  level: number;
+  width: number;
+  cut: number;
+  /** Whether the cell is the place's. */
+  own: boolean;
+  /**
+   * What the cell is, where the water only starts from it or ends in it: the cell it comes from (`source`: the lake it leaves, the river a
+   * branch or a dry bed leaves, the cell beyond the side of the sheet), the cell beyond the side it leaves the sheet by (`edge`), the water
+   * it ends in (`sea`, `lake`, `river`).
+   */
+  role?: StrandRole;
+}
+
+/**
+ * A stretch of a water as a place draws it (T702): the cells of its way that are the place's, with the cell before and the cell after
+ * them, which may lie beyond a side (the link between the two crosses it: a front) or be the water it starts from or ends in.
+ */
+export interface WaterStrand {
+  river: number;
+  kind: WaterKind;
+  nodes: StrandNode[];
+  /** Whether its first cell is where a river starts from nothing: a spring. */
+  spring: boolean;
+}
+
 interface SheetIndex {
   frame: SheetFrame;
-  /** By place (`lx + ly * SHEET_PLACES`): what crosses its sides, its reaches, its lakes, its springs. */
+  /** By place (`lx + ly * SHEET_PLACES`): what crosses its sides, its reaches, its lakes, its springs, its strands. */
   crossings: Map<number, Crossing[]>;
   water: Map<number, Omit<PlaceWater, 'fronts'>>;
+  strands: Map<number, WaterStrand[]>;
+  /** The lake of every cell (its index), -1 where there is none. */
+  lakeOf: Int32Array;
 }
 
 const indexes = new WeakMap<HydroSheet, SheetIndex>();
+
+/** Where the link between two cells side by side or corner to corner crosses the side between their places, in tiles along the side from its first: the cells in cells of either place. */
+export const crossingCentre = (vertical: boolean, ax: number, ay: number, bx: number, by: number, cell: number): number => ((vertical ? ay + by : ax + bx) / 2 + 0.5) * cell;
 
 function indexOf(sheet: HydroSheet): SheetIndex {
   const hit = indexes.get(sheet);
   if (hit) return hit;
   const frame = frameOf(sheet);
-  const { n, per, cell, place } = frame;
+  const { n, per, cell } = frame;
   const P = SHEET_PLACES;
   const crossings = new Map<number, Crossing[]>();
   const water = new Map<number, Omit<PlaceWater, 'fronts'>>();
+  const strands = new Map<number, WaterStrand[]>();
   const placeOf = (x: number, y: number): number => (x < 0 || y < 0 || x >= n || y >= n ? -1 : Math.floor(x / per) + Math.floor(y / per) * P);
   const waterOf = (pl: number): Omit<PlaceWater, 'fronts'> => {
     let w = water.get(pl);
@@ -1159,13 +1201,22 @@ function indexOf(sheet: HydroSheet): SheetIndex {
     if (pax === pbx && pay === pby) return;
     // Never across a corner (`linked`): the link parts two places side by side.
     const vertical = pax !== pbx;
-    const centre = vertical ? ((ay + by) / 2 + 0.5) * cell - pay * place : ((ax + bx) / 2 + 0.5) * cell - pax * place;
+    const centre = vertical ? crossingCentre(true, ax, ay - pay * per, bx, by - pay * per, cell) : crossingCentre(false, ax - pax * per, ay, bx - pax * per, by, cell);
     const sideA: Side = vertical ? (pbx > pax ? 1 : 0) : pby > pay ? 3 : 2;
     cross(placeOf(ax, ay), { side: sideA, centre, width, level, out: true, kind, river });
     cross(placeOf(bx, by), { side: opposite(sideA), centre, width, level, out: false, kind, river });
   };
   const xy = (c: number): [number, number] => [c % n, Math.floor(c / n)];
   const p = sheet.premises;
+  const lakeOf = new Int32Array(n * n).fill(-1);
+  const levelAt = new Map<number, number>();
+  sheet.rivers.forEach((rv) => rv.cells.forEach((c, k) => levelAt.set(c, rv.level[k])));
+  sheet.lakes.forEach((lake, id) => {
+    for (const c of lake.cells) {
+      lakeOf[c] = id;
+      levelAt.set(c, lake.level);
+    }
+  });
   /** The cells of a chain inside each place it crosses, as reaches in the order of the water. */
   const reach = (river: number, kind: WaterKind, cells: readonly number[], at: (k: number) => { level: number; width: number; cut: number }): void => {
     let cur: WaterReach | undefined, curPlace = -1;
@@ -1180,14 +1231,87 @@ function indexOf(sheet: HydroSheet): SheetIndex {
       cur.cells.push({ x: x % per, y: y % per, ...at(k) });
     });
   };
+  /** A cell on the way of a water, in the cells of the sheet (just off it, where the way crosses a side of the sheet). */
+  interface ChainNode {
+    x: number;
+    y: number;
+    level: number;
+    width: number;
+    cut: number;
+    role?: StrandRole;
+  }
+  /**
+   * The way of a water, cell by cell: its fronts where a link parts two places (as wide and as high as the cell upstream), and for every
+   * place it touches its strands: each run of its links with an end in the place.
+   */
+  const chain = (river: number, kind: WaterKind, nodes: readonly ChainNode[], spring: boolean): void => {
+    const open = new Map<number, { strand: WaterStrand; last: number }>();
+    const local = (pl: number, v: ChainNode): StrandNode => {
+      const px = pl % P, py = Math.floor(pl / P);
+      return { x: v.x - px * per, y: v.y - py * per, level: v.level, width: v.width, cut: v.cut, own: placeOf(v.x, v.y) === pl, ...(v.role ? { role: v.role } : {}) };
+    };
+    const start = (pl: number, k: number): { strand: WaterStrand; last: number } => {
+      const strand: WaterStrand = { river, kind, nodes: [local(pl, nodes[k])], spring: spring && k === 0 };
+      const list = strands.get(pl);
+      if (list) list.push(strand);
+      else strands.set(pl, [strand]);
+      const made = { strand, last: k };
+      open.set(pl, made);
+      return made;
+    };
+    if (nodes.length === 1) {
+      const pl = placeOf(nodes[0].x, nodes[0].y);
+      if (pl >= 0) start(pl, 0);
+      return;
+    }
+    for (let k = 0; k + 1 < nodes.length; k++) {
+      const a = nodes[k], b = nodes[k + 1];
+      link(a.x, a.y, b.x, b.y, a.width, a.level, kind, river);
+      const pa = placeOf(a.x, a.y), pb = placeOf(b.x, b.y);
+      for (const pl of pa === pb ? [pa] : [pa, pb]) {
+        if (pl < 0) continue;
+        let cur = open.get(pl);
+        if (!cur || cur.last !== k) cur = start(pl, k);
+        cur.strand.nodes.push(local(pl, b));
+        cur.last = k + 1;
+      }
+    }
+  };
+  const wet = wetCells(sheet);
+  /** The river that starts where a lake spills, if any. */
+  const fromLake = new Map<number, number>();
+  sheet.rivers.forEach((rv, id) => {
+    if (rv.from === 'lake') fromLake.set(rv.source, id);
+  });
   sheet.rivers.forEach((rv, id) => {
     const last = rv.cells.length - 1;
     const width = rv.q.map((q) => riverWidth(q, p));
     reach(id, 'river', rv.cells, (k) => ({ level: rv.level[k], width: width[k], cut: rv.cut[k] }));
-    for (let k = 0; k < last; k++) link(...xy(rv.cells[k]), ...xy(rv.cells[k + 1]), width[k], rv.level[k], 'river', id);
+    const nodes: ChainNode[] = [];
+    if (rv.from === 'lake') {
+      // It leaves its lake from the cell the lake spills from, as wide as what the lake spills.
+      const lake = sheet.lakes[lakeOf[rv.source]];
+      const [x, y] = xy(rv.source);
+      nodes.push({ x, y, level: lake?.level ?? rv.level[0], width: riverWidth(lake?.q ?? rv.q[0], p), cut: 0, role: 'source' });
+    } else if (rv.from === 'inflow') {
+      // What comes in from the sheet beyond a side: the front is the river's that left it, as it left.
+      const w = sheet.inflows[rv.source];
+      if (w && w.side !== undefined) {
+        const [x, y] = xy(w.cell);
+        nodes.push({ x: x + SIDE_STEP[w.side][0], y: y + SIDE_STEP[w.side][1], level: w.level, width: riverWidth(w.q, p), cut: 0, role: 'source' });
+      }
+    }
+    rv.cells.forEach((c, k) => {
+      const [x, y] = xy(c);
+      nodes.push({ x, y, level: rv.level[k], width: width[k], cut: rv.cut[k] });
+    });
     const [lx, ly] = xy(rv.cells[last]);
-    if (rv.end === 'edge' && rv.side !== undefined) link(lx, ly, lx + SIDE_STEP[rv.side][0], ly + SIDE_STEP[rv.side][1], width[last], rv.level[last], 'river', id);
-    else if (rv.to >= 0) link(lx, ly, ...xy(rv.to), width[last], rv.level[last], 'river', id);
+    if (rv.end === 'edge' && rv.side !== undefined) nodes.push({ x: lx + SIDE_STEP[rv.side][0], y: ly + SIDE_STEP[rv.side][1], level: rv.level[last], width: width[last], cut: 0, role: 'edge' });
+    else if (rv.to >= 0 && rv.end !== 'edge' && rv.end !== 'dry') {
+      const [x, y] = xy(rv.to);
+      nodes.push({ x, y, level: Math.min(rv.level[last], levelAt.get(rv.to) ?? sheet.sea), width: width[last], cut: 0, role: rv.end });
+    }
+    chain(id, 'river', nodes, rv.from === 'spring');
     if (rv.from === 'spring') {
       const [x, y] = xy(rv.cells[0]);
       waterOf(placeOf(x, y)).springs.push({ x: x % per, y: y % per, level: rv.level[0], river: id });
@@ -1197,21 +1321,19 @@ function indexOf(sheet: HydroSheet): SheetIndex {
       reach(id, 'delta', branch.slice(1, -1), () => ({ level: sheet.sea, width: w, cut: 0 }));
       // The branch leaves its river at the river's level there, and lies at the sea's from its first cell.
       const leave = rv.level[rv.cells.indexOf(branch[0])] ?? sheet.sea;
-      for (let k = 0; k + 1 < branch.length; k++) link(...xy(branch[k]), ...xy(branch[k + 1]), w, k === 0 ? leave : sheet.sea, 'delta', id);
+      chain(id, 'delta', branch.map((c, k) => ({ x: c % n, y: Math.floor(c / n), level: k === 0 ? leave : sheet.sea, width: w, cut: 0, ...(k === 0 ? { role: 'source' as const } : k === branch.length - 1 ? { role: 'sea' as const } : {}) })), false);
     }
     if (rv.dry?.length) {
       reach(id, 'dry', rv.dry, () => ({ level: rv.level[last], width: width[last], cut: 0 }));
-      const bed = [rv.cells[last], ...rv.dry];
-      for (let k = 0; k + 1 < bed.length; k++) link(...xy(bed[k]), ...xy(bed[k + 1]), width[last], rv.level[last], 'dry', id);
+      chain(id, 'dry', [rv.cells[last], ...rv.dry].map((c, k) => ({ x: c % n, y: Math.floor(c / n), level: rv.level[last], width: width[last], cut: 0, ...(k === 0 ? { role: 'source' as const } : {}) })), false);
     }
   });
-  // What comes in from the sheet beyond a side: the front is the river's that left it, as it left.
+  // What comes in from the sheet beyond a side where no river starts (the sea took it): its front all the same.
   sheet.inflows.forEach((w, k) => {
-    if (w.side === undefined) return;
+    if (w.side === undefined || sheet.rivers.some((rv) => rv.from === 'inflow' && rv.source === k)) return;
     const [x, y] = xy(w.cell);
-    link(x + SIDE_STEP[w.side][0], y + SIDE_STEP[w.side][1], x, y, riverWidth(w.q, p), w.level, 'river', sheet.rivers.findIndex((rv) => rv.from === 'inflow' && rv.source === k));
+    link(x + SIDE_STEP[w.side][0], y + SIDE_STEP[w.side][1], x, y, riverWidth(w.q, p), w.level, 'river', -1);
   });
-  const wet = wetCells(sheet);
   sheet.lakes.forEach((lake, id) => {
     const parts = new Map<number, PlaceLake>();
     for (const c of lake.cells) {
@@ -1224,11 +1346,15 @@ function indexOf(sheet: HydroSheet): SheetIndex {
       }
       part.cells.push((x % per) + (y % per) * per);
     }
-    // Where its water leaves it as a stream: a front if the two cells are of two places.
-    if (spills(sheet, lake, wet))
-      link(...xy(lake.outlet), ...xy(lake.spill), riverWidth(lake.q, p), lake.level, 'river', sheet.rivers.findIndex((rv) => rv.from === 'lake' && rv.source === lake.outlet));
+    // Where its water leaves it as a stream into another water (no river starts there: the river that does has the link as its own).
+    if (lake.outlet >= 0 && lake.spill >= 0 && !fromLake.has(lake.outlet) && spills(sheet, lake, wet)) {
+      const [ax, ay] = xy(lake.outlet), [bx, by] = xy(lake.spill);
+      const w = riverWidth(lake.q, p);
+      const into: StrandRole = lakeOf[lake.spill] >= 0 ? 'lake' : wet.has(lake.spill) ? 'river' : 'sea';
+      chain(-1, 'river', [{ x: ax, y: ay, level: lake.level, width: w, cut: 0, role: 'source' }, { x: bx, y: by, level: Math.min(lake.level, levelAt.get(lake.spill) ?? sheet.sea), width: w, cut: 0, role: into }], false);
+    }
   });
-  const made: SheetIndex = { frame, crossings, water };
+  const made: SheetIndex = { frame, crossings, water, strands, lakeOf };
   indexes.set(sheet, made);
   return made;
 }
@@ -1247,17 +1373,63 @@ export function placeWater(sheet: HydroSheet, cx: number, cy: number, gates?: re
   const list = crossings.get(pl), w = water.get(pl);
   if (!list && !w) return NO_WATER;
   const S = frame.place;
-  const gateOf = (side: Side): number | undefined => {
-    const g = gates?.[side];
-    return g === undefined || !Number.isInteger(g) ? undefined : side < 2 ? Math.floor(g / S) : g % S;
-  };
-  const fronts: WaterFront[] = (list ?? []).map((c) => ({ side: c.side, at: frontAt(c.centre, c.width, S, gateOf(c.side)), width: c.width, level: c.level, out: c.out, kind: c.kind, river: c.river }));
+  const fronts: WaterFront[] = (list ?? []).map((c) => ({ side: c.side, at: frontAt(c.centre, c.width, S, gateAlong(gates, c.side, S)), width: c.width, level: c.level, out: c.out, kind: c.kind, river: c.river }));
   fronts.sort((a, b) => a.side - b.side || a.at - b.at || a.width - b.width || a.level - b.level || Number(a.out) - Number(b.out) || a.kind.localeCompare(b.kind));
   return { fronts, reaches: w?.reaches ?? [], lakes: w?.lakes ?? [], springs: w?.springs ?? [] };
 }
 
 /** A front as the place beyond its side sees it. */
 export const mirrorFront = (f: WaterFront): WaterFront => ({ ...f, side: opposite(f.side), out: !f.out });
+
+/** The side of a place a cell just beyond it lies on (the cell in cells of the place), or undefined for a cell of the place. */
+export function sideOfCell(x: number, y: number, per: number): Side | undefined {
+  return x < 0 ? 0 : x >= per ? 1 : y < 0 ? 2 : y >= per ? 3 : undefined;
+}
+
+/** The gate of a side of a place along the side, from the gates as the layout has them ([west, east, north, south], tiles of the place). */
+export function gateAlong(gates: readonly number[] | undefined, side: Side, place: number): number | undefined {
+  const g = gates?.[side];
+  return g === undefined || !Number.isInteger(g) ? undefined : side < 2 ? Math.floor(g / place) : g % place;
+}
+
+const NO_STRANDS: readonly WaterStrand[] = Object.freeze([]);
+
+/**
+ * The strands of a place of a sheet (T702): every stretch of a river, of a branch of a delta, of a dry bed that runs on it, with the cell
+ * it comes from and the cell it goes on to. `undefined` if the place is not on the sheet. The link between a cell of the place and one
+ * beyond a side is where the place has a front (`placeWater`): the same link, the same width, the same level.
+ */
+export function placeStrands(sheet: HydroSheet, cx: number, cy: number): readonly WaterStrand[] | undefined {
+  const { frame, strands } = indexOf(sheet);
+  const lx = cx - frame.px0, ly = cy - frame.py0;
+  if (!Number.isInteger(lx) || !Number.isInteger(ly) || lx < 0 || ly < 0 || lx >= SHEET_PLACES || ly >= SHEET_PLACES) return undefined;
+  return strands.get(lx + ly * SHEET_PLACES) ?? NO_STRANDS;
+}
+
+/**
+ * The lakes around a place of a sheet (T702): of every cell of the place and of the ring of cells around it (`(per + 2)²` cells, the
+ * place's first at (1, 1)), the lake it is of (its index in the sheet), -1 where it is of none or off the sheet. `undefined` if the place is
+ * not on the sheet, or has no lake on it nor beside it.
+ */
+export function lakesAround(sheet: HydroSheet, cx: number, cy: number): Int32Array | undefined {
+  const { frame, lakeOf } = indexOf(sheet);
+  const lx = cx - frame.px0, ly = cy - frame.py0;
+  if (!sheet.lakes.length || !Number.isInteger(lx) || !Number.isInteger(ly) || lx < 0 || ly < 0 || lx >= SHEET_PLACES || ly >= SHEET_PLACES) return undefined;
+  const { n, per } = frame;
+  const side = per + 2;
+  const out = new Int32Array(side * side).fill(-1);
+  let any = false;
+  for (let y = 0; y < side; y++)
+    for (let x = 0; x < side; x++) {
+      const gx = lx * per + x - 1, gy = ly * per + y - 1;
+      if (gx < 0 || gy < 0 || gx >= n || gy >= n) continue;
+      const id = lakeOf[gy * n + gx];
+      if (id < 0) continue;
+      out[y * side + x] = id;
+      any = true;
+    }
+  return any ? out : undefined;
+}
 
 /** Where the water drops more than a step: between two cells of a river, into what a river ends in, out of a lake. */
 export interface WaterFall {
