@@ -17,3 +17,8 @@
   disegnano, letti dalle regole (`oddBuildings`) e dagli abbozzi di prova; `lab/scripts/edifici-piccoli.ts` misura le strutture sul loro
   lotto («piccola sul lotto», `--ripara` alla densità del lotto) ed elenca gli ambienti che ne hanno.
 - **Taglie di D&D**: sul lotto che regge la Grande una struttura chiesta più piccola sale alla Grande, `claimSizes`, ADR-0289
+- **La taglia minima abitabile** (T700, studio in [`taglia-minima-abitabile.md`](../design/taglia-minima-abitabile.md), domande in
+  `docs/pipeline/domande/T700.md`): una casella è circa un metro; in una scatola di 2,5 caselle (la Media, la classe `building`) 9 caselle² di
+  pavimento non entrano, e nei sei universi della run 4 ogni lotto che indossa una Media o un `building` è sotto quella soglia (67 su 67 entro 3
+  luoghi). La proposta, finché l'autore non decide: la soglia in un punto del kernel e la Media degli edifici rifatta dal metro, il monolocale di
+  4 × 4 × 4 caselle a 16; la misura è `lab/scripts/taglia-minima.ts`.
