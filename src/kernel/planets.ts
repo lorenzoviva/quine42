@@ -98,11 +98,17 @@ export function planetDock(k: number, S: number): Dock {
   return { island: `planet:${k}`, x: x0 + PAD.x, y: PAD.y, heading: PAD.heading, land: [x0 + PAD.land[0], PAD.land[1]] };
 }
 
+/**
+ * The box of a planet's pad in the tiles of its first place (T695): under the capsule and the land at its hatch. Its relief lies flat there,
+ * at one level (`ReliefFlats`, `FlatOver`): the capsule stands level, and who is aboard stays on its deck (rule 10).
+ */
+export const PAD_BOX = { x0: 0, y0: 0, x1: 2, y1: PAD.land[1] } as const;
+
 /** The tiles of a planet's pad (carpet space): under the capsule and the land at its hatch, inside the planet's first place. */
 export function padTiles(k: number, S: number): Array<[number, number]> {
   const x0 = planetPlace(k, S) * S;
   const out: Array<[number, number]> = [];
-  for (let y = 0; y <= PAD.land[1]; y++) for (let x = 0; x <= 2; x++) out.push([x0 + x, y]);
+  for (let y = PAD_BOX.y0; y <= PAD_BOX.y1; y++) for (let x = PAD_BOX.x0; x <= PAD_BOX.x1; x++) out.push([x0 + x, y]);
   return out;
 }
 

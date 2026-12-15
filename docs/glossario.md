@@ -740,8 +740,8 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Fermo**: `transit` (`from`, `to`, `t`, `total`, `jumped`) nel componente `vehicle` e in `EntityView.vehicle`, l'azione `travel:<fascia>`.
 
 ### Spazioporto
-- **Inglese**: `PAD`, `planetDock`, `padTiles`, `landingOf`
-- **Definizione**: l'approdo di un pianeta: la piazzola nel suo primo luogo dove arriva un viaggio e dove il kernel mette la sua capsula, con le caselle sotto lo scafo e al portello che il layout tiene camminate e libere (T449, ADR-0236).
+- **Inglese**: `PAD`, `planetDock`, `padTiles`, `landingOf`, `PAD_BOX`
+- **Definizione**: l'approdo di un pianeta: la piazzola nel suo primo luogo dove arriva un viaggio e dove il kernel mette la sua capsula, con le caselle sotto lo scafo e al portello che il layout tiene camminate e libere (T449, ADR-0236) e il rilievo piane, a un livello (`ReliefFlats`, `FlatOver`, T695).
 - **Dove vive**: `src/kernel/planets.ts`, `src/kernel/kernel.ts`
 - **Da non usare**: `hangar` (è un ambiente della stazione, T450), `aeroporto`, `pista`
 - **Fermo**: l'isola `planet:<k>` del suo `Dock`.

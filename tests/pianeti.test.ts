@@ -134,8 +134,8 @@ describe('a planet in the world (T449)', () => {
 });
 
 /** A world with planets, the wanderer at the controls of the capsule docked at the start's station. */
-async function atTheControls() {
-  const k = await Kernel.boot({ files: planetFiles(), store: memoryStore(), ai: new MockAiModels() });
+async function atTheControls(files: Record<string, string> = planetFiles()) {
+  const k = await Kernel.boot({ files, store: memoryStore(), ai: new MockAiModels() });
   k.carpet()!.active = false;
   const d = dockOf(k.config.seed, islandOf(k.config.seed, 0, 0, 'void'))!;
   const cx = Math.floor(d.x / S), cy = Math.floor(d.y / S);
@@ -215,6 +215,57 @@ describe('the voyage (T449)', () => {
     expect(readVehicleView({ heading: 0, transit: { from: 0, to: 0, t: 3 } })?.transit).toBeUndefined();
     expect(saneTransit({ from: 1, to: 99 }, 2)).toBeUndefined();
     expect(saneTransit({ from: 1, to: 0, t: 1e9, total: 1e9 }, 2)).toEqual({ from: 1, to: 0, t: 120, total: 120 });
+  }, 120_000);
+});
+
+describe('the spaceport’s pad lies flat (T695)', () => {
+  // Seeds whose pads did not lie flat before T695: the seed 3 the third (true relief, a level apart) and the fourth (hills, two apart), the
+  // seed 9 the first (true relief) and the fourth.
+  const PADS = [
+    { name: 'Aldora', relief: 'true', climates: ['temperate'] },
+    { name: 'Velmar', relief: 'true', seed: 777, sea: 6 },
+    { name: 'Brume', relief: 'true', climates: ['frozen'] },
+    { name: 'Colle', gravity: 1 },
+  ];
+
+  it('every pad lies at one level under its capsule and at its hatch, on true relief and on hills', async () => {
+    for (const seed of [3, 9]) {
+      const k = await Kernel.boot({ files: planetFiles(PADS, seed), store: memoryStore(), ai: new MockAiModels() });
+      for (let b = 1; b <= PADS.length; b++) {
+        const cx = planetPlace(b, S);
+        await k.planAhead(cx, 0);
+        const ground = new Set(padTiles(b, S).map(([x, y]) => k.groundAt(x + 0.5, y + 0.5)));
+        expect([...ground], `seme ${seed}, pianeta ${b}`).toHaveLength(1);
+        // The relief as the session sends it lies flat there too: a thin client levels the pad as the world does.
+        if (PADS[b - 1].relief === 'true') {
+          const lv = k.chunkReliefOf({ cx, cy: 0 })!;
+          expect(new Set(padTiles(b, S).map(([x, y]) => lv[y * S + x - cx * S])).size, `seme ${seed}, pianeta ${b}`).toBe(1);
+        }
+      }
+    }
+  }, 180_000);
+
+  it('who arrives on a pad whose bow was a level over its middle stays aboard, at the helm, all the voyage long and after', async () => {
+    const { k, c } = await atTheControls(planetFiles(PADS, 9));
+    expect(k.aboard()).toBe(c);
+    await k.perform(c, 'travel:1');
+    expect(k.transitOf(c)?.to).toBe(1);
+    const lost: number[] = [];
+    for (let i = 0; i < 60 * TRAVEL_SECONDS + 60; i++) {
+      k.tick(1 / 60);
+      if (k.aboard() !== c) lost.push(i);
+    }
+    expect(k.transitOf(c)).toBeUndefined();
+    await k.planAhead(planetPlace(1, S), 0);
+    for (let i = 0; i < 120; i++) k.tick(1 / 60);
+    expect(lost).toEqual([]);
+    expect(k.aboard()).toBe(c);
+    expect(k.atHelm()).toBe(c);
+    // Nowhere under the capsule does the ground stand over its deck: who walks on it from bow to stern stays aboard.
+    const deck = k.wandererPos().z!;
+    for (const [x, y] of padTiles(1, S)) expect(k.groundAt(x + 0.5, y + 0.5), `${x},${y}`).toBeLessThan(deck);
+    // The way back is at hand: whoever holds the helm sets a course.
+    expect(k.actionsFor(c).some((o) => o.id === 'travel:0')).toBe(true);
   }, 120_000);
 });
 

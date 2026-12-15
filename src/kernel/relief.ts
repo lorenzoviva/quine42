@@ -228,6 +228,12 @@ export interface ChunkReliefData {
   bed: Int16Array;
 }
 
+/**
+ * What lies flat in a place's relief (T695): boxes of its tiles (local to the place, inclusive), each at one level, the median of its tiles;
+ * a planet's spaceport pad, so that its capsule stands level on it (rule 10). Only on the world's relief, never on a thin client's.
+ */
+export type ReliefFlats = (cx: number, cy: number) => readonly LotBox[] | undefined;
+
 /** Provides raw chunk relief data for (cx, cy) from the world's generator (or thin client's chunks); undefined triggers fallback. */
 export type ChunkReliefSource = (cx: number, cy: number) => ChunkReliefData | undefined;
 
@@ -427,6 +433,7 @@ export class TrueRelief extends Relief {
     private alignGates = true,
     private cacheMissing = true,
     private point?: TileReliefSource,
+    private flats?: ReliefFlats,
   ) {
     super(0, null);
     (this as { max: number }).max = RELIEF_PEAK;
@@ -481,6 +488,67 @@ export class TrueRelief extends Relief {
     return { levels, bed };
   }
 
+  /**
+   * The raw relief of a place with what lies flat on it (T695, `ReliefFlats`): each box at one level, the median of its tiles (never under the
+   * sea), brought within a step of the land across a gate of the place that falls in it, so that `gateEdgeLevel` leaves that gate as it is
+   * on both sides. Before the pits are mended and the gates aligned, so that the place and its neighbours align on the same levels.
+   */
+  private groundChunk(cx: number, cy: number): ChunkReliefData {
+    const raw = this.rawChunk(cx, cy);
+    const boxes = this.cacheMissing ? this.flats?.(cx, cy) : undefined;
+    if (!boxes?.length) return raw;
+    const key = `${cx},${cy}`;
+    const hit = this.flatCache.get(key);
+    if (hit?.raw === raw) return hit.data;
+    const S = this.size;
+    const levels = Int16Array.from(raw.levels);
+    const bed = Int16Array.from(raw.bed);
+    const gates = this.gatesOf(cx, cy);
+    for (const b of boxes) {
+      const x0 = Math.max(0, Math.floor(b.x0)), y0 = Math.max(0, Math.floor(b.y0));
+      const x1 = Math.min(S - 1, Math.floor(b.x1)), y1 = Math.min(S - 1, Math.floor(b.y1));
+      if (x1 < x0 || y1 < y0) continue;
+      const own: number[] = [];
+      for (let r = y0; r <= y1; r++) for (let c = x0; c <= x1; c++) own.push(levels[r * S + c]);
+      own.sort((a, z) => a - z);
+      let flat = Math.max(0, own[own.length >> 1]);
+      for (const [idx, ncx, ncy, nidx] of gates) {
+        const c = idx % S, r = (idx - c) / S;
+        if (c < x0 || c > x1 || r < y0 || r > y1) continue;
+        const across = Math.max(0, this.rawChunk(ncx, ncy).levels[nidx]);
+        flat = Math.max(across - RELIEF_STEP, Math.min(across + RELIEF_STEP, flat));
+      }
+      flat = Math.max(-RELIEF_DEPTH, Math.min(RELIEF_PEAK, flat));
+      for (let r = y0; r <= y1; r++)
+        for (let c = x0; c <= x1; c++) {
+          levels[r * S + c] = flat;
+          if (bed[r * S + c] > flat) bed[r * S + c] = flat;
+        }
+    }
+    const data = { levels, bed };
+    this.put(this.flatCache, key, { raw, data });
+    return data;
+  }
+
+  private flatCache = new Map<string, { raw: ChunkReliefData; data: ChunkReliefData }>();
+
+  /** The gates of a place on its four borders (T475): [tile here, the place across, its tile there]. */
+  private gatesOf(cx: number, cy: number): Array<[number, number, number, number]> {
+    const S = this.size;
+    if (!this.alignGates || S < 5) return [];
+    const along = (a: number, b: number, c: number) => 2 + (hash32(this.seed, a, b, c) % (S - 4));
+    const west = along(cx, cy, 1);
+    const east = along(cx + 1, cy, 1);
+    const north = along(cx, cy, 2);
+    const south = along(cx, cy + 1, 2);
+    return [
+      [west * S, cx - 1, cy, west * S + (S - 1)],
+      [east * S + (S - 1), cx + 1, cy, east * S],
+      [north, cx, cy - 1, (S - 1) * S + north],
+      [(S - 1) * S + south, cx, cy + 1, south],
+    ];
+  }
+
   private rawChunk(cx: number, cy: number): ChunkReliefData {
     const key = `${cx},${cy}`;
     if (!this.cacheMissing) {
@@ -500,32 +568,19 @@ export class TrueRelief extends Relief {
     const key = `${cx},${cy}`;
     const cached = this.alignedCache.get(key);
     if (cached) return cached;
-    const raw = this.rawChunk(cx, cy);
+    const raw = this.groundChunk(cx, cy);
     const levels = Int16Array.from(raw.levels);
     const bed = Int16Array.from(raw.bed);
     const S = this.size;
     mendPits(levels, S, 0);
     for (let i = 0; i < S * S; i++) if (bed[i] > levels[i]) bed[i] = levels[i];
-    if (this.alignGates && S >= 5) {
-      const along = (a: number, b: number, c: number) => 2 + (hash32(this.seed, a, b, c) % (S - 4));
-      const west = along(cx, cy, 1);
-      const east = along(cx + 1, cy, 1);
-      const north = along(cx, cy, 2);
-      const south = along(cx, cy + 1, 2);
-      const pairs: Array<[number, number, number, number]> = [
-        [west * S, cx - 1, cy, west * S + (S - 1)],
-        [east * S + (S - 1), cx + 1, cy, east * S],
-        [north, cx, cy - 1, (S - 1) * S + north],
-        [(S - 1) * S + south, cx, cy + 1, south],
-      ];
-      for (const [idx, ncx, ncy, nidx] of pairs) {
-        const here = raw.levels[idx];
-        const across = this.rawChunk(ncx, ncy).levels[nidx];
-        const aligned = gateEdgeLevel(here, across, 0);
-        if (aligned !== here && here >= 0) {
-          levels[idx] = aligned;
-          if (bed[idx] > aligned) bed[idx] = aligned;
-        }
+    for (const [idx, ncx, ncy, nidx] of this.gatesOf(cx, cy)) {
+      const here = raw.levels[idx];
+      const across = this.groundChunk(ncx, ncy).levels[nidx];
+      const aligned = gateEdgeLevel(here, across, 0);
+      if (aligned !== here && here >= 0) {
+        levels[idx] = aligned;
+        if (bed[idx] > aligned) bed[idx] = aligned;
       }
     }
     return this.put(this.alignedCache, key, { levels, bed });
@@ -983,6 +1038,50 @@ export interface BandRelief {
   trueRelief?: boolean;
   /** The planet's relief and how much it is lifted so that its sea lies at the world's level. */
   make: () => { relief: Relief; shift: number };
+}
+
+/**
+ * A relief of hills with a box of its tiles at one level (T695): the median of its tiles, never under its sea; a planet's spaceport pad, so
+ * that its capsule stands level. Its hills differ by a level from tile to tile, so the box's edge stays within the step (rule 10).
+ */
+export class FlatOver extends Relief {
+  private flat?: number;
+
+  constructor(
+    private inner: Relief,
+    private box: LotBox,
+  ) {
+    super(0, null);
+    (this as { max: number }).max = inner.max;
+  }
+
+  override get sea(): number {
+    return this.inner.sea;
+  }
+
+  private over(col: number, row: number): number | undefined {
+    const b = this.box;
+    if (col < b.x0 || col > b.x1 || row < b.y0 || row > b.y1) return undefined;
+    if (this.flat === undefined) {
+      const own: number[] = [];
+      for (let r = b.y0; r <= b.y1; r++) for (let c = b.x0; c <= b.x1; c++) own.push(this.inner.level(c, r));
+      own.sort((a, z) => a - z);
+      this.flat = Math.max(this.inner.sea, own[own.length >> 1]);
+    }
+    return this.flat;
+  }
+
+  override level(col: number, row: number): number {
+    return this.over(col, row) ?? this.inner.level(col, row);
+  }
+
+  override bed(col: number, row: number): number {
+    return this.over(col, row) ?? this.inner.bed(col, row);
+  }
+
+  override sample(col: number, row: number): number {
+    return this.over(col, row) ?? this.inner.sample(col, row);
+  }
 }
 
 /**

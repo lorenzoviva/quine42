@@ -111,7 +111,7 @@ import { addItem, CARRY_CAPACITY, countItem, HOTBAR, emptied, equippedItem, isWo
 import { keepWornMarks, wornItems, wornZoneOf, ZONE_WORDS, type WornZone } from './wearing';
 import { isWornZone, wornSections } from '../mj/worn';
 import { facingYaw, isThing, MAX_MOVED, PUT_DOWN, putRefusal, readMoved, readParts, splitBetween, takeRefusal, thingItem, thingModule, walkGroups, type MovedRecord, type PutFailure, type TakeFailure, type ThingParts, type TileArea, type Walk } from './moving';
-import { BandedRelief, chunkLevels, flatRelief, HILLS, laidStill, LEVEL, parseRelief, Relief, RELIEF_DEPTH, RELIEF_PATH, TrueRelief, worldLevels, type ChunkReliefData, type LotBox } from './relief';
+import { BandedRelief, chunkLevels, FlatOver, flatRelief, HILLS, laidStill, LEVEL, parseRelief, Relief, RELIEF_DEPTH, RELIEF_PATH, TrueRelief, worldLevels, type ChunkReliefData, type LotBox } from './relief';
 import { CardCosts, CardUses, CARDS_FILE, readServer, COMUNE, allCards, collectionOf, moduleCardId, receivedBy, type Received, payerOf, stampFiles, cardHolderOf, type Card, type CardStamp } from './cards';
 import { playerFile, PLAYERS_DIR, readWandererState, repairProfile, SOLO, validWandererId, WANDERER_NAME, wandererColor, wandererOf, wanderersIn, type Profile, type ProfileRepair, type Wanderer, type WandererState, PER_WANDERER } from './wanderers';
 import { readPlaces, type WandererPlace } from './wandererIds';
@@ -129,7 +129,7 @@ import { inReach, KERNEL_REACH, nearestCentre, nextPace, squareDistance, type Re
 import { NORMAL_PACE, PACE_NAME, paceGap, readPace, samePace, type PaceAnswer, type WorldPace } from './worldPace';
 import { blockShape, cellsOf, discCells, findSpot, itemShape, turnsBetween, type ItemShape, type PlacedRecord, type SpotFailure, type Support } from './placing';
 import { outList, overPiece, PIECE_SEED, PIECE_STORE, pieceFrame, pieceKeys, pieceLevels, pieceModule, pieceOrigin, storeNamed, type FittedComp, type PlacedPiece } from './fitted';
-import { bandOfPlace, bandOfTile, destinations, natureOfBand, padTiles, planetCalled, planetDock, planetLocal, planetPlace, planetSeed, TRAVEL_JUMP, TRAVEL_SECONDS, TRAVEL_WORDS, type Transit } from './planets';
+import { bandOfPlace, bandOfTile, destinations, natureOfBand, PAD_BOX, padTiles, planetCalled, planetDock, planetLocal, planetPlace, planetSeed, TRAVEL_JUMP, TRAVEL_SECONDS, TRAVEL_WORDS, type Transit } from './planets';
 import { MAX_WRECK_SLOTS, MAX_WRECKS, readWrecks, WRECK, WRECK_SHOWS, wreckHeight, wreckOrigin, type WreckComp, type WreckRecord } from './wreck';
 import { COUNCIL_ORIGINS, repairVehicleClaims, spotTiles, vehicleClassFor, vehicleSpot, vehicleWears, worldMedia, type SpotGround, type VehicleSpot } from './vehicleclaim';
 import { isRoad, readStreet, sidewalkOf, STREET_WIDTH } from './streets';
@@ -7268,13 +7268,15 @@ export class Kernel {
                     false,
                     false,
                   )
-                : new TrueRelief(seed, S, (cx, cy) => this.genRelief(cx, cy, band), () => makeHills(seed), true, true, (x, y) => this.reliefTile(band, x, y));
+                : new TrueRelief(seed, S, (cx, cy) => this.genRelief(cx, cy, band), () => makeHills(seed), true, true, (x, y) => this.reliefTile(band, x, y), (cx, cy) => (cx === 0 && cy === 0 ? [PAD_BOX] : undefined));
             } else {
               try {
                 r = new Relief(seed, this.files[RELIEF_PATH] ?? HILLS);
               } catch {
                 r = new Relief(seed);
               }
+              // The spaceport's pad lies flat (T695): its first place is the planet's place 0, in its own coordinates.
+              r = new FlatOver(r, PAD_BOX);
             }
             return { relief: r, shift: homeSea - (p.sea ?? r.sea) };
           },
@@ -11925,6 +11927,8 @@ export class Kernel {
     const lift = this.groundAt(to.x, to.y) - this.groundAt(from.x, from.y);
     p.x = to.x;
     p.y = to.y;
+    // Its height with it (T695): a height of the place it left would be a cellar's here, its deck under the ground for a tick.
+    if (Number.isFinite(p.z)) p.z += lift;
     v.heading = to.heading;
     const fc: FormComp | undefined = this.ecs.get(id, 'form');
     if (fc) fc.yaw = to.heading;

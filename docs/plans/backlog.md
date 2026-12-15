@@ -8568,7 +8568,7 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Dipende da: —
 - Esito: fatto (`228e5977`, merge `51748bd1`) — il globo dei pianeti non chiede più il rilievo mentre si disegna (rilievo delle celle campionato nelle pause e tenuto nella cache, `LOD_VERSION` 2) e il rilievo attorno all'approdo si prepara nelle pause prima del salto (`warmLanding`); su una copia di astra i due viaggi passano da 126 e 131 s, con frame fino a 31 s, a 18,8 e 17,3 s, col frame più lungo di 0,36 e 0,21 s; kernel 0.13.43, ADR-0361, test e typecheck verdi; restano i costi dell'arrivo come un caricamento a freddo (arredo degli interni fino a 0,8 s, shader ~0,35 s); difetto trovato e non corretto: la piazzola di Brina non piana fa perdere il timone a metà del viaggio Ocra Bassa → Brina (serve un task sul terreno della piazzola); sicurezza: nessuna superficie nuova. BROWSER: verificato con Chrome headless sulla GPU vera (`misura-frame --viaggio astra --rotte 1,3`), prima e dopo, screenshot della discesa e dell'arrivo.
 
-### T695 · La piazzola di Brina non è piana: chi arriva perde il timone e la discesa sul globo si ferma — `da fare`
+### T695 · La piazzola di Brina non è piana: chi arriva perde il timone e la discesa sul globo si ferma — `fatto` (`bede4958`)
 - Pipeline: claude · sforzo high · stima 2.5% · approvato · browser · priorità 15
 - Step: —
 - Contesto: trovato da `T684` (ADR-0361) su una copia di `astra`: nel viaggio Ocra Bassa → Brina la casella sotto la prua della capsula sta un gradino sopra il ponte, quindi chi arriva non risulta più a bordo (`world.vehicle_of`), perde il timone e la discesa sul globo si ferma a metà. Succedeva già prima di `T684`. Le piazzole e le capsule del vuoto: `dockCapsules`, `landingOf`, `travelTo`/`transitTick` (`docs/architettura/pianeti.md`, `veicoli.md`, `rete.md`, regola 10).
@@ -8577,6 +8577,7 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Browser: sì — `misura-frame --viaggio astra --rotte 1,2` su una copia di astra: la discesa su Brina arriva fino in fondo col viandante a bordo; screenshot dell'arrivo.
 - Quando è fatto: verifica nel browser; commit su `task/T695`; versione del kernel se cambiano le regole del terreno (migrazione dei piani se serve); Sicurezza: scrivi l'esito.
 - Dipende da: —
+- Esito: la piazzola di ogni spazioporto è piana (`PAD_BOX` spianato nel rilievo vero con `ReliefFlats`, sulle colline con `FlatOver`, entro il gradino dai varchi), e al salto la quota della capsula sale col suolo; kernel 0.13.53, nessuna migrazione perché i piani non salvano i livelli; test offline nuovi in `tests/pianeti.test.ts`; suite intera (lanciata col vitest del progetto, `node node_modules/vitest/vitest.mjs run`) e typecheck verdi; non provato il confronto «prima» nel browser (resta il dato di T684); sicurezza: nessuna superficie nuova.
 
 ### T685 · Le capsule di astra: edifici arredati, più grandi, col taglio della camera; le brandine dentro e non a terra su «Orbita» — `fatto` (`0875b9a1`)
 - Pipeline: claude · sforzo high · stima 3% · approvato · browser · priorità 22
