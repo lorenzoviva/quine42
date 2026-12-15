@@ -1,4 +1,4 @@
-// The cellars as large as their house, and furnished (T683, ADR-0367): in the run 4 of the beta the cellars of every universe were small (17-53 %
+// The cellars as large as their house, and furnished (T683, ADR-0368): in the run 4 of the beta the cellars of every universe were small (17-53 %
 // of the house's covered floor) and bare (0-1 pieces: the room kept free beside the stair was all the room there was). The kernel digs the
 // cellar of a building under the covered floor of its ground storey within its walls (`widenCellar`), grows the cellars of a complex under all
 // their building (`spreadCellars`), furnishes a complex's cellars with their building, and gives a cellar the Scenografo has not furnished

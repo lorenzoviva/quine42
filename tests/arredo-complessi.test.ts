@@ -33,7 +33,7 @@ function placed(r: FormResult): Array<{ id: string; use: string | undefined; bui
   const buildingAt = new Map(info.record.bays.map((b) => [`${b.at[0]},${b.at[1]}`, b.building]));
   return (r.furniture ?? []).map((it) => {
     const cx = (it.box[0] + it.box[3]) / 2, cy = (it.box[1] + it.box[4]) / 2;
-    // In a cellar (T683, ADR-0367): under the ground, no function; the cellar's rule placed it.
+    // In a cellar (T683, ADR-0368): under the ground, no function; the cellar's rule placed it.
     return { id: it.id, use: useAt(cx, cy, it.box[2] + 1), building: buildingAt.get(`${Math.floor(cx / bay)},${Math.floor(cy / bay)}`) ?? -1, down: it.box[2] < (info.under?.base ?? 0) };
   });
 }

@@ -399,7 +399,7 @@ export function preparedUnder(m: ComplexMassing, f: Fabric, ask?: UnderAsk, lett
 // ---------------------------------------------------------------- what the program wrote
 
 /**
- * The cellars as large as their building (T683, ADR-0367): the kernel's rule after any program of the underground (the seed's or the
+ * The cellars as large as their building (T683, ADR-0368): the kernel's rule after any program of the underground (the seed's or the
  * Architect's). Every cellar a program dug under a building grows, bay by bay on the layer under the street, through the earth under that
  * same building, joined to it: the cellar of a building is under all its bays one reaches from its stair. Before, the seed's programs grew it
  * two bays from its stair at most, by chance: 33-56 % of the building's ground. The masks keep it to its building (two cellars of two

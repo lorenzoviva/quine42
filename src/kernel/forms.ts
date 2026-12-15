@@ -1144,7 +1144,7 @@ export function runForm(q: FormRequest): RunForm {
   // A program with pieces may be larger, and its pieces have their own time besides the model's (T339, ADR-0178).
   const r = runMjx(m, q.seed, { deadline: Math.min(q.tempo ?? MODEL_TIME, MAX_FORM_TIME), limits: FORM_RUN_LIMITS });
   const g = r.grid;
-  // The cellar as large as the house (T683, ADR-0367): the kernel digs it under the covered floor of the ground storey, where it holds.
+  // The cellar as large as the house (T683, ADR-0368): the kernel digs it under the covered floor of the ground storey, where it holds.
   const wide = r.finished && typeof q.base === 'number' && q.base > 0 ? widenCellar({ X: g.X, Y: g.Y, Z: g.Z, cells: g.cells, alphabet: g.alphabet }, m.program.palette, q.vpt, q.base, m.actions, q.seed) : undefined;
   const out = {
     model: m,

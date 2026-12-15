@@ -4,7 +4,7 @@
 // around it (the street or the yard one enters from), with the way of data of T410 (`furnishWithRules`: the guard of T409 keeps the doors,
 // the stairs and every storey reached), only the rooms that are the building's own, each with the function the record gives it. The crop's
 // furniture goes back into the complex. Everything is a function of (complex, rules, furniture, seed): the same voxels on every machine.
-// The cellars of its underground (T683, ADR-0367) are furnished with their building: on the crop, the underground that is not the building's
+// The cellars of its underground (T683, ADR-0368) are furnished with their building: on the crop, the underground that is not the building's
 // cellar is left out (the earth of the place) and the earth under the cellar made solid, so the world's cellar rule holds there and the guard
 // keeps what leaves it holding; a rule that names the cellar furnishes it (the kernel's after the Scenografo's, `cellarSeedRule`).
 

@@ -1,4 +1,4 @@
-// The cellar as large as its house (T683, ADR-0367). In the run 4 of the beta the cellars of every universe were small and bare: the Sculptor's
+// The cellar as large as its house (T683, ADR-0368). In the run 4 of the beta the cellars of every universe were small and bare: the Sculptor's
 // part (`part-cellar`) digs under the rooms it marks, 3-6 tiles² under a house of 12-23, and the room beside its stair, kept free for whoever
 // comes down (`interiorPlan`), was all the room there was: no piece of the Scenografo's ever stood there. Two rules of the kernel:
 //

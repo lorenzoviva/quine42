@@ -1,4 +1,4 @@
-# ADR-0367 — La cantina sotto tutta la casa, arredata
+# ADR-0368 — La cantina sotto tutta la casa, arredata
 
 Data: 2026-12-15 · Stato: accettato (task T683 del backlog; la prova della run 4 della beta) · Riferimenti: ADR-0091 (i sotterranei),
 ADR-0215 (la cantina arredata dallo Scenografo), ADR-0246 (la cantina della radice), ADR-0250 (regola 10), ADR-0253 (gli strati nel Concilio),
