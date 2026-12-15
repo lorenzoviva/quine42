@@ -159,8 +159,8 @@ export interface NpcHost {
   speak(id: Id, text: string): void;
   recordRule(rule: Rule, commit?: boolean): void;
   directionsAt(x: number, y: number): string[];
-  /** What a local knows of the moment (the hour, the place, the wanderer's state), for a reply. */
-  worldFacts(): Record<string, unknown>;
+  /** What a local knows of the moment (the hour, the place, the waters, the wanderer's state), for a reply. */
+  worldFacts(at?: { x: number; y: number }): Record<string, unknown>;
 
   // --- The Council ----------------------------------------------------------------------------
   readonly council: Council;

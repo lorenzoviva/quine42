@@ -5,7 +5,8 @@ import type { AiConfig, AiMinimums, AiSettings, FileMap, ModuleEntry, UniverseCo
 import { repairActor, repairCoefficients, repairGameSetup, type Validator } from './validator';
 import { DEFAULT_GAME_SETUP } from './gameSetup';
 import { DEFAULT_NATURE, repairClimates, repairNature, type WorldNature } from './nature';
-import { isSettingName, themeClimates } from './themes';
+import { hydroPremisesOf } from './hydro';
+import { isSettingName, themeClimates, themeHydro } from './themes';
 import { COEFFICIENT_KEYS, pricedAiModels, type Coefficients } from './coefficients';
 import { DEFAULT_SCULPTORS, repairSculptorTier, SCULPTOR_TIERS, type SculptorAiModels } from './agents/sculptor';
 import { priceOf } from './ai/prices';
@@ -169,6 +170,9 @@ export function readConfig(files: FileMap): { config: UniverseConfig; error?: st
   try {
     // A universe.json of the contract 0.3 (`partita`, `ai.coefficienti`) reads internal (T308a): the kernel ports it at boot anyway.
     const parsed = internalFields('config', JSON.parse(src));
+    const themeText = files[typeof parsed.theme === 'string' ? parsed.theme : DEFAULT_CONFIG.theme];
+    const nature = natureOfUniverse(parsed.nature, themeText);
+    const hydro = parsed.hydro !== undefined ? hydroPremisesOf(nature, themeHydro(themeText), parsed.hydro) : undefined;
     return {
       config: {
         ...DEFAULT_CONFIG,
@@ -185,7 +189,9 @@ export function readConfig(files: FileMap): { config: UniverseConfig; error?: st
         game: repairGameSetup(parsed.game),
         // The nature of the world (T437, ADR-0224): what this kernel can make true, the rest the world of today.
         // A universe of before that does not say its climates takes its theme's (T510, ADR-0261): derived, never written.
-        nature: natureOfUniverse(parsed.nature, files[typeof parsed.theme === 'string' ? parsed.theme : DEFAULT_CONFIG.theme]),
+        nature,
+        // The hydrography premises (T706, ADR-0373): repaired within the kernel's ceilings when written; absent in universes of before.
+        ...(hydro ? { hydro } : {}),
         // Only what the store writes opens the choice of the cards (T295): anything else is closed.
         cardChoice: parsed.cardChoice === 'seed' || parsed.cardChoice === 'clone' ? parsed.cardChoice : undefined,
         // Only true says it (T592): anything else, none.

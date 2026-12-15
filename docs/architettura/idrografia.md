@@ -3,11 +3,12 @@
 > Livello 3 — [Indice dei dettagli](../architettura-dettagli.md) · [Panoramica](../panoramica.md) · Nucleo: [`AGENTS.md`](../../AGENTS.md)
 
 Lo strato **2a** della catena delle scale, fra la carta del mondo e il terreno dei luoghi: lo studio è
-[`design/idrografia.md`](../design/idrografia.md) (T698), le decisioni in [ADR-0370](../adr/0370-il-foglio-idrografico.md). Qui c'è il primo
-passo della catena I1-I8, **il foglio idrografico nel kernel, puro** (T701): `src/kernel/hydro.ts` (le premesse, la cornice, l'inondazione, i
-laghi, la portata, i fiumi, i fronti, il foglio su disco) e `src/kernel/hydrosample.ts` (il campione). **Nessun universo cambia ancora**:
-niente nel gioco chiede un foglio, niente lo scrive in un universo, la bozza e il rilievo dei luoghi sono quelli di prima; lo usano i test e
-lo script `lab/scripts/idrografia-foglio.ts`. Il corso nei luoghi, la bozza e il segno `hydro` sono I2 (T702).
+[`design/idrografia.md`](../design/idrografia.md) (T698), le decisioni in [ADR-0370](../adr/0370-il-foglio-idrografico.md) (I1, T701) e
+[ADR-0373](../adr/0373-la-genesi-dell-idrografia-e-i-nomi.md) (I6, T706). Nel codice: `src/kernel/hydro.ts` (le premesse, la cornice,
+l'inondazione, i laghi, la portata, i fiumi, i fronti, il foglio su disco, i nomi delle acque `nameSheetWaters`) e `src/kernel/hydrosample.ts`
+(il campione). Dalla Genesi di I6 ogni mondo con acqua fissa le sue premesse in `universe.json → hydro`, calcola il primo foglio
+`world/hydro/0_0_0.json` e nomina fiumi e laghi dalla riserva in atlante e grafo; la bozza e il rilievo dei luoghi restano quelli di prima
+fino a I2 (T702).
 
 - **Il foglio** (`SheetFrame`, `sheetFrame`, `sheetOfPlace`): 48 × 48 luoghi (`SHEET_PLACES`), il primo centrato sull'origine della sua
   fascia (i luoghi da −24 a 23); una **cella** è un terzo di luogo (`HYDRO_CELL`, 6 caselle; 3 nelle isole: `cellFor` prende il divisore del
@@ -84,22 +85,35 @@ lo script `lab/scripts/idrografia-foglio.ts`. Il corso nei luoghi, la bozza e il
   una garanzia, non è un foglio (`undefined`): un livello che sale a valle, un fiume che non arriva o non nasce da niente, un anello, due
   celle non accanto o legate per l'angolo di quattro luoghi, una cella di due acque, un lago in due pezzi. Le premesse si rileggono dentro i
   loro tetti. Un foglio delle colline pesa 13-26 KB, del rilievo vero 12-26 KB, di un arcipelago 6-8 KB.
-- **Le premesse per ambientazione e i loro tetti** (`HydroPremises`, `HYDRO_LIMITS`, `repairHydroPremises`, `hydroPremisesOf`,
-  `Kernel.hydroPremises`; § 4.6 dello studio): dati del mondo, mai un programma. `cell` (3-9), `rain` (0,1-2), `evaporation` (0-1,5),
+- **Le premesse per ambientazione e i loro tetti** (`HydroPremises`, `HYDRO_LIMITS`, `repairHydroPremises`, `hydroPremisesOf`, `sameHydro`,
+  `Kernel.hydroPremises`; § 4.6 dello studio, ADR-0370, ADR-0373): dati del mondo, mai un programma. `cell` (3-9), `rain` (0,1-2), `evaporation` (0-1,5),
   `stream` (2-200), `lakeDepth` (1-8), `lakeCells` (1-64), `lakeMax` (2-24), `lakeArea` (4-4096), `plainLakes` (0-20), `deltaQ` (20-5000),
   `deltaRise` (0-8), `maxWidth` (1-9), `meander` (0-4, lo legge il corso nel luogo), `jitter` (0-0,98), `dryBeds`, `frozen`. Il continente
   temperato (`HYDRO_TEMPERATE`: pioggia della bozza, evaporazione 0,35, ruscello 24, laghi da 2 livelli e 3 celle, al più 8 livelli e 200
   celle, 3 laghi di pianura ogni cento celle); dalla natura: il rilievo vero non ha laghi di pianura, l'arcipelago ha le premesse delle
-  isole (`HYDRO_ISLANDS`: cella 3, ruscello 4, larghezza 3), una terra col deserto e senza giungla è secca (`HYDRO_DRY`: metà pioggia,
-  evaporazione 0,6, letti asciutti), una di solo gelo ha i fiumi gelati; dal tema della Genesi (`WorldTheme.hydro`, `themeHydro`): la
-  frontiera è secca. Le scriverà la Genesi accanto alla natura (I6); oggi si ricavano a ogni lettura.
+  isole (`HYDRO_ISLANDS`: cella 3, ruscello 4, larghezza 3), una terra col deserto e senza giungla è secca (`HYDRO_DRY`, tarata in I6:
+  pioggia 0,55, evaporazione 1,3, ruscello 8, letti asciutti — letti asciutti e laghi salati sui semi del Far West), una di solo gelo ha i
+  fiumi gelati; dal tema della Genesi (`WorldTheme.hydro`, `themeHydro`): la frontiera è secca.
+- **La Genesi e i nomi** (I6, T706, ADR-0373, kernel 0.13.55): `Kernel.chooseNature` scrive `universe.json → hydro` accanto a `nature`
+  (aggiornato anche da `naturePatch` dei temi scritti a mano); `readConfig` lo ripara dentro `HYDRO_LIMITS`; `Kernel.keepHydro` lo fissa dopo
+  la Genesi come `game` e `nature` (e nei mondi di prima tiene `hydro` assente); esce ai client in `UNIVERSE_FIELDS` (`src/session/files.ts`),
+  e `natureSummary` porta al Concilio i tratti non predefiniti (bacini aridi, letti asciutti, laghi salati, fiumi gelati; zero token nei mondi
+  temperati). La riserva dei nomi (`world/names.json`, `NAME_KINDS`) aggiunge `river` e `lake` (`drawHydroName`, `givenHydro`, `NAME_SALTS.river/lake`,
+  protetti in `releaseNames`): alla Genesi `drawNames` chiede `COMMONS_RIVERS` (12) fiumi e `COMMONS_LAKES` (6) laghi, e l'arricchimento li
+  ricarica quando scendono sotto `NAMES_LOW` (`WATERS_TARGET = 'waters'`, distanza `Infinity`, `library.names`). Alla Genesi, nei mondi con
+  acqua (`hydroSource(0)`), `Kernel.ensureHydroSheet(0, 0, 0)` scrive `world/hydro/0_0_0.json` e `nameSheetWaters` / `Kernel.nameHydroSheet`
+  nomina i fiumi e i laghi più rilevanti dalla riserva in `world/atlas.json → waters` (`AtlasWater`, `watersAt`, `waterSummary`; esposti in
+  `atlasShown` con `WATER_FIELDS`, in `AtlasPanel` e `hoverAt`; preservati da `masterRegion`/`withoutMasterRegion`). Nel grafo del mondo
+  (`GRAPH_BUILD = 7`) sono nodi `river` e `lake` (`waterNodeId`) con archi `bagna` verso i luoghi pianificati, `in_regione`, `cita` dai fatti
+  e riconosciuti da `worldNames`/`NAMED_NODES`. `directionsFrom`, `worldFacts(at)` (`acque`, `dintorni`), `focusOn` (nodi `river:`/`lake:`
+  locali), `prompts/agents/narrator.md` («il fiume», «la sorgente») e `MockAiModels.reply` li danno al Narratore e a chi vive lungo il fiume.
 - **Che cosa non c'è ancora**: il corso casella per casella e i meandri, la valle e l'argine, la bozza e il rilievo dei luoghi nuovi, il
   segno `hydro` nei piani (I2); la regola 10 coi fiumi (I3); il visto come un muro al primo avvio di un universo di prima (I4: qui ci sono
-  `blocked` e gli ingressi dei fiumi vecchi, non chi li calcola); la corrente (I5); le premesse dalla Genesi e i nomi (I6); le reti (I7);
-  `--rigenera idrografia` (I8). Un lago largo quanto `lakeArea` su un fondo del tutto piatto si prosciuga invece di restringersi. I
-  parametri della frontiera danno pochi fiumi e pochi laghi salati (0-2 a foglio) e letti asciutti rari: sono da tarare con I6.
+  `blocked` e gli ingressi dei fiumi vecchi, non chi li calcola); la corrente (I5); le reti (I7); `--rigenera idrografia` (I8). Un lago largo
+  quanto `lakeArea` su un fondo del tutto piatto si prosciuga invece di restringersi.
 - **Come si prova**: `tests/idrografia.test.ts` (mondi fatti apposta: premesse, conche, terre secche, muri, due fogli, fronti, il foglio
   letto senza fidarsi, il campione senza fidarsi di Lua), `tests/idrografia-colline.test.ts`, `-rilievo-vero`, `-arcipelago` (i criteri 14,
   15 e 17 su otto semi per natura, col generatore del seme; i controlli sono in `tests/idrografia-criteri.ts`, scritti fuori dal codice
-  che fa il foglio). La carta di un foglio: `npx vite-node lab/scripts/idrografia-foglio.ts -- --mondo collinare|vero|arcipelago
+  che fa il foglio), `tests/idrografia-genesi.test.ts` (Genesi offline del Far West con letti asciutti e laghi salati, `keepHydro`, riserva e
+  arricchimento `names:waters`, atlante, grafo, e NPC lungo il fiume che dice nome e sorgente). La carta di un foglio: `npx vite-node lab/scripts/idrografia-foglio.ts -- --mondo collinare|vero|arcipelago
   [--tema western] [--seme N] [--foglio i,j] [--foto lab/idrografia/foto]`.

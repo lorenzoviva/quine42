@@ -47,6 +47,11 @@ const NAMES = ['Berta', 'Gualtiero', 'Ilde', 'Ottone', 'Mirella', 'Tancredi', 'G
 const RESERVE_WOMEN = ['Rosaura', 'Vittoria', 'Lisetta', 'Palmira', 'Ondina', 'Clarice', 'Sabina', 'Edvige', 'Gelsomina', 'Ermengarda', 'Ortensia', 'Iolanda', 'Zaira', 'Cesira', 'Delfina', 'Maddalena', 'Nunzia', 'Kalinda', 'Wanda', 'Yolanda', 'Assunta', 'Beatrice', 'Elvia', 'Ulrica'];
 const RESERVE_MEN = ['Ludovico', 'Severino', 'Pietro', 'Amilcare', 'Riccardo', 'Domenico', 'Arnaldo', 'Teodoro', 'Gervasio', 'Fortunato', 'Cipriano', 'Ubaldo', 'Nazzareno', 'Ermete', 'Isidoro', 'Leopoldo', 'Bartolo', 'Callisto', 'Dionigi', 'Edoardo', 'Faustino', 'Ignazio', 'Melchiorre', 'Romolo'];
 const RESERVE_ANIMALS = ['Fulmine', 'Macchia', 'Zampa', 'Brina', 'Ombretta', 'Pruno', 'Sorgo', 'Nebbia', 'Grillo', 'Pagliuzza', 'Ruggero', 'Tartufo'];
+/** Offline river and lake names for the reserve (T706, ADR-0373): distinct from places, regions and minor waters. */
+const MOCK_RIVERS = ['Fiume Brenta', 'Fiume Chiaro', 'Torrente d’Argento', 'Fiume delle Pietre', 'Torrente dei Salici', 'Fiume Smeraldo', 'Torrente del Rame', 'Fiume d’Ambra', 'Torrente del Lupo', 'Fiume delle Felci', 'Torrente del Mulino', 'Fiume delle Nubi', 'Torrente del Falco', 'Fiume delle Canne', 'Torrente Bianco', 'Fiume del Tasso'];
+const MOCK_RIVERS_DRY = ['Rio Rosso', 'Torrente delle Gole', 'Rio della Polvere', 'Arroyo del Corvo', 'Rio del Canyon', 'Torrente delle Spine', 'Rio della Cenere', 'Arroyo del Rame', 'Rio delle Pietre', 'Torrente del Falco', 'Rio del Coyote', 'Arroyo d’Ocra', 'Rio del Tramonto', 'Torrente Secco', 'Rio delle Ossa', 'Arroyo della Sabbia'];
+const MOCK_LAKES = ['Lago dello Specchio', 'Lago dei Giunchi', 'Lago delle Nubi', 'Lago Verde', 'Lago d’Argento', 'Lago del Vento', 'Lago delle Pietre', 'Lago dei Cigni', 'Lago d’Ambra', 'Lago del Falco'];
+const MOCK_LAKES_DRY = ['Salina del Corvo', 'Salina della Polvere', 'Salina d’Argento', 'Salina delle Ossa', 'Lago Rosso', 'Salina del Vento', 'Lago del Canyon', 'Salina d’Ocra', 'Lago delle Gole', 'Salina della Cenere'];
 /** The repertoire of the local models' people (T664): lines of no world in particular, whole, with no name in them. */
 const LOCAL_LINES = [
   { on: 'greet', text: 'Buongiorno a te.' },
@@ -930,11 +935,11 @@ export class MockAiModels implements AiModels, DecisionModels {
         };
       }
       case 'genesis.names': {
-        // T662 (ADR-0346): whole names of no world in particular, each once: places, complexes, signs and a water per region, places and waters
-        // of the commons on their environments.
+        // T662 (ADR-0346) & T706 (ADR-0373): whole names of no world in particular, each once: places, complexes, signs, waters, rivers and lakes.
         const regions: Array<{ name: string; environment: string }> = Array.isArray(d.regions) ? d.regions : [];
         const envs: Array<{ id: string }> = Array.isArray(d.environments) ? d.environments : [];
         const kinds: string[] = Array.isArray(d.kinds) ? d.kinds : [];
+        const taken = new Set((Array.isArray(d.taken) ? d.taken : []).map((t: unknown) => String(t).toLowerCase()));
         const heads = ['Poggio', 'Casale', 'Pieve', 'Fondo', 'Riva', 'Corte', 'Prato', 'Sasso'];
         const tails = ['Ardengo', 'Bellosguardo', 'dei Gelsi', 'Marino', 'del Fico', 'Ombroso', 'Fiorito', 'delle Querce', 'Tondo', 'di Mezzo', 'Lungo', 'Quieto'];
         const shops = ['Bottega', 'Osteria', 'Forno', 'Fucina', 'Locanda', 'Mercerìa'];
@@ -946,6 +951,17 @@ export class MockAiModels implements AiModels, DecisionModels {
           return `${a[i % a.length]} ${b[Math.floor(i / a.length) % b.length]}`;
         };
         const names: Array<Record<string, string>> = [];
+        const dry = !!(d.hydro as { dryBeds?: boolean } | undefined)?.dryBeds;
+        const takeFree = (pool: string[], limit: number, kind: string) => {
+          let added = 0;
+          for (const candidate of pool) {
+            if (added >= limit) break;
+            if (taken.has(candidate.toLowerCase())) continue;
+            taken.add(candidate.toLowerCase());
+            names.push({ name: candidate, kind, region: 'commons' });
+            added++;
+          }
+        };
         for (const r of regions) {
           for (let i = 0; i < 3; i++) names.push({ name: next(heads, tails), kind: 'place', region: r.name, fits: r.environment, description: 'Poche case raccolte e un sentiero che le attraversa.' });
           names.push({ name: `Palazzo ${tails[n++ % tails.length]}`, kind: 'complex', region: r.name, fits: r.environment });
@@ -954,6 +970,9 @@ export class MockAiModels implements AiModels, DecisionModels {
         }
         for (const e of envs.slice(0, 4)) names.push({ name: next(heads, tails), kind: 'place', region: 'commons', fits: e.id });
         names.push({ name: next(waters, tails), kind: 'water', region: 'commons' });
+        for (const e of names) taken.add(e.name.toLowerCase());
+        if (kinds.includes('river')) takeFree(dry ? MOCK_RIVERS_DRY : MOCK_RIVERS, 12, 'river');
+        if (kinds.includes('lake')) takeFree(dry ? MOCK_LAKES_DRY : MOCK_LAKES, 6, 'lake');
         if (kinds.includes('island')) names.push({ name: `Isola ${tails[n++ % tails.length]}`, kind: 'island', region: 'commons' });
         return { names };
       }
@@ -1234,7 +1253,7 @@ export class MockAiModels implements AiModels, DecisionModels {
    * The names of the enrichment (T666): for each region asked, three places, a complex, two signs and a water; for the commons, when asked, four
    * places and a water; whole names of no world in particular, never one taken, in the same order on every run.
    */
-  private libraryNames(d: { regions?: Array<{ name: string; environment: string }>; environments?: Array<{ id: string }>; taken?: string[]; commons?: boolean }): Array<Record<string, string>> {
+  private libraryNames(d: { regions?: Array<{ name: string; environment: string }>; environments?: Array<{ id: string }>; taken?: string[]; commons?: boolean; kinds?: string[]; watersOnly?: boolean; hydro?: { dryBeds?: boolean } }): Array<Record<string, string>> {
     const taken = new Set((Array.isArray(d.taken) ? d.taken : []).map((t) => String(t).toLowerCase()));
     const heads = ['Poggio', 'Casale', 'Pieve', 'Fondo', 'Riva', 'Corte', 'Prato', 'Sasso', 'Colle', 'Borgo', 'Vigna', 'Ronco'];
     const tails = ['Ardengo', 'Bellosguardo', 'dei Gelsi', 'Marino', 'del Fico', 'Ombroso', 'Fiorito', 'delle Querce', 'Tondo', 'di Mezzo', 'Lungo', 'Quieto', 'dei Mulini', 'Ventoso', 'del Pozzo', 'Selvatico'];
@@ -1252,6 +1271,22 @@ export class MockAiModels implements AiModels, DecisionModels {
     };
     const out: Array<Record<string, string>> = [];
     const push = (name: string | undefined, rest: Record<string, string>) => name && out.push({ name, ...rest });
+    const dry = !!d.hydro?.dryBeds;
+    const takeHydro = (pool: string[], extra: string[], limit: number, kind: 'river' | 'lake') => {
+      let added = 0;
+      for (const candidate of [...pool, ...extra]) {
+        if (added >= limit) break;
+        if (taken.has(candidate.toLowerCase())) continue;
+        taken.add(candidate.toLowerCase());
+        out.push({ name: candidate, kind, region: 'commons' });
+        added++;
+      }
+    };
+    if (d.watersOnly) {
+      takeHydro(dry ? MOCK_RIVERS_DRY : MOCK_RIVERS, dry ? MOCK_RIVERS : MOCK_RIVERS_DRY, 12, 'river');
+      takeHydro(dry ? MOCK_LAKES_DRY : MOCK_LAKES, dry ? MOCK_LAKES : MOCK_LAKES_DRY, 6, 'lake');
+      return out;
+    }
     for (const r of Array.isArray(d.regions) ? d.regions : []) {
       for (let i = 0; i < 3; i++) push(next(heads, tails), { kind: 'place', region: r.name, fits: r.environment, description: 'Poche case raccolte e un sentiero che le attraversa.' });
       push(next(['Palazzo', 'Villa', 'Rione'], tails), { kind: 'complex', region: r.name, fits: r.environment });
@@ -1261,6 +1296,9 @@ export class MockAiModels implements AiModels, DecisionModels {
     if (d.commons !== false) {
       for (const e of (Array.isArray(d.environments) ? d.environments : []).slice(0, 4)) push(next(heads, tails), { kind: 'place', region: 'commons', fits: e.id });
       push(next(waters, tails), { kind: 'water', region: 'commons' });
+      const kinds = Array.isArray(d.kinds) ? d.kinds : [];
+      if (kinds.includes('river')) takeHydro(dry ? MOCK_RIVERS_DRY : MOCK_RIVERS, dry ? MOCK_RIVERS : MOCK_RIVERS_DRY, 6, 'river');
+      if (kinds.includes('lake')) takeHydro(dry ? MOCK_LAKES_DRY : MOCK_LAKES, dry ? MOCK_LAKES : MOCK_LAKES_DRY, 3, 'lake');
     }
     return out;
   }
@@ -1384,6 +1422,22 @@ export class MockAiModels implements AiModels, DecisionModels {
     if (/prometto|giuro/.test(t)) return { say: 'Lo terrò a mente. Non deludermi.', action: 'none', mood: 'speranzoso', memory: `il viandante ha promesso: ${text.slice(0, 80)}`, weight: 3 };
     if (/aiut|posso fare|serve qualcosa|richiesta/.test(t) && npc?.secrets?.includes('richiesta per il viandante')) return { say: 'Sì. Ho bisogno di te. Ti spiego tutto.', action: 'quest', mood: 'sollevato', memory: 'ho affidato una richiesta al viandante', weight: 2 };
     if (npc?.memories && /ricord|ti ricordi/.test(t)) return { say: `Mi ricordo, eccome: ${npc.memories.split('\n').pop()?.replace(/^- \([^)]*\) /, '') ?? ''}`, action: 'none', mood: npc.mood };
+    const acque = Array.isArray(npc?.facts?.acque) ? (npc.facts.acque as string[]) : [];
+    const dintorni = Array.isArray(npc?.facts?.dintorni) ? (npc.facts.dintorni as string[]) : [];
+    const askWater = /\b(fium[ei]|sorgent[ei]|lago|laghi|salin[ae]|acqu[ae]|torrente|rio|arroyo|letto|dintorni|dove siamo|qui intorno)\b/i.test(t);
+    const localWater = acque[0] ?? (askWater ? dintorni.find((d) => /\b(fiume|lago)\b/i.test(d)) : undefined);
+    if (localWater && (askWater || histLen === 0)) {
+      const m = /«([^»]+)»/.exec(localWater);
+      if (m) {
+        const w = m[1];
+        if (/sorgente del fiume/.test(localWater)) return { say: `Qui nasce la sorgente del fiume ${w}: l’acqua è limpida fin dal primo passo.`, action: 'none', mood: npc?.mood ?? 'calmo' };
+        if (/lago salato/.test(localWater)) return { say: `Qui vicino si stende il lago salato ${w}: il sole lascia la crosta bianca sulle rive.`, action: 'none', mood: npc?.mood ?? 'calmo' };
+        if (/lago/.test(localWater)) return { say: `Qui si stende il lago ${w}: al mattino l’acqua è ferma come uno specchio.`, action: 'none', mood: npc?.mood ?? 'calmo' };
+        if (/letto asciutto/.test(localWater)) return { say: `Qui scorre il fiume ${w}, ma più a valle si secca in un letto asciutto.`, action: 'none', mood: npc?.mood ?? 'calmo' };
+        const src = /la sorgente è verso ([^)]+)/.exec(localWater);
+        return { say: `Qui scorre il fiume ${w}${src ? `; la sorgente sta verso ${src[1]}` : ''}. Chi vive qui ci passa ogni giorno.`, action: 'none', mood: npc?.mood ?? 'calmo' };
+      }
+    }
     const mention = /\b(?:un|una|uno|del|della|dello)\s+([a-zàèéìòù]{4,})/i.exec(text);
     return { say: VILLAGER[(histLen + rng.int(3)) % VILLAGER.length], action: 'none', mood: npc?.mood ?? 'calmo', mentioned: mention ? [mention[1]] : [] };
   }

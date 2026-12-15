@@ -517,6 +517,7 @@ export function worldNames(files: FileMap): { names: string[]; texts: string[] }
   };
   const atlas = json('world/atlas.json');
   for (const r of Array.isArray(atlas?.regions ?? atlas?.regioni) ? (atlas.regions ?? atlas.regioni) : []) push(r?.name ?? r?.nome);
+  for (const w of Array.isArray(atlas?.waters) ? atlas.waters : []) push(w?.name);
   for (const n of Array.isArray(json('world/names.json')?.names) ? json('world/names.json').names : []) push(n?.name);
   for (const p of Array.isArray(json(PROMISES_FILE)?.promises) ? json(PROMISES_FILE).promises : []) push(p?.name);
   const people = json('world/people.json');
@@ -563,7 +564,7 @@ export function worldNames(files: FileMap): { names: string[]; texts: string[] }
 }
 
 /** The node types of the graph of the world whose labels are names of things the world has (a place planned, a person, a building, a thing). */
-const NAMED_NODES = new Set(['individual', 'kind', 'chunk', 'region', 'environment', 'structure', 'item', 'recipe', 'rune', 'spell']);
+const NAMED_NODES = new Set(['individual', 'kind', 'chunk', 'region', 'river', 'lake', 'environment', 'structure', 'item', 'recipe', 'rune', 'spell']);
 
 /**
  * The names the graph of the world has (`world/graph.json`, written with every commit): the places planned and not loaded, the people, the

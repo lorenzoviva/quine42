@@ -92,11 +92,11 @@ describe('le premesse dell’idrografia e i loro tetti', () => {
     const western = WORLD_THEMES.find((t) => t.id === 'western')!;
     expect(themeHydro(western.text)).toEqual(HYDRO_DRY);
     expect(themeHydro('a theme of my own')).toBeUndefined();
-    expect(hydroPremisesOf(western.nature as never, themeHydro(western.text))).toMatchObject({ rain: 0.5, evaporation: 0.6, dryBeds: true, plainLakes: 0, cell: 6 });
+    expect(hydroPremisesOf(western.nature as never, themeHydro(western.text))).toMatchObject({ ...HYDRO_DRY, plainLakes: 0, cell: 6 });
     // The islands: a finer cell, smaller basins.
     expect(hydroPremisesOf({ geography: 'archipelago', relief: 'true' })).toMatchObject({ ...HYDRO_ISLANDS, plainLakes: 0 });
     // A planet of the desert without the jungle is a dry land; one of ice has its rivers frozen.
-    expect(hydroPremisesOf({ geography: 'continent', relief: 'true', climates: ['temperate', 'desert'] })).toMatchObject({ rain: 0.5, dryBeds: true });
+    expect(hydroPremisesOf({ geography: 'continent', relief: 'true', climates: ['temperate', 'desert'] })).toMatchObject(HYDRO_DRY);
     expect(hydroPremisesOf({ geography: 'continent', relief: 'true', climates: ['frozen'] })).toMatchObject({ frozen: true, evaporation: 0.2 });
     expect(hydroPremisesOf({ geography: 'continent', climates: ['temperate', 'desert', 'jungle'] })).toEqual(HYDRO_TEMPERATE);
     // What a universe wrote wins, within the ceilings.
@@ -285,7 +285,9 @@ describe('le terre secche', () => {
 
   it('un lago che la terra secca beve non versa: è largo quanto ciò che arriva lo tiene', () => {
     const land = hollow(6, 9);
-    const { sheet, samples } = sheetOf((gx, gy) => ({ ...land(gx, gy), rain: rainOf(gx, gy) }), dry);
+    // With the tuned frontier evaporation (1.3, T706) the wet head needs enough basin to reach the hollow before drying up.
+    const lakeRain = (gx: number, gy: number) => (gy < -52 && Math.abs(gx) < 10 ? 1 : 0.1);
+    const { sheet, samples } = sheetOf((gx, gy) => ({ ...land(gx, gy), rain: lakeRain(gx, gy) }), dry);
     sound(sheet, samples);
     expect(sheet.lakes.length).toBe(1);
     const salt = sheet.lakes[0];
@@ -299,8 +301,8 @@ describe('le terre secche', () => {
     expect(wet.lakes[0].terminal).toBe(false);
     expect(wet.lakes[0].cells.length).toBeGreaterThan(salt.cells.length);
     expect(wet.lakes[0].level).toBeGreaterThan(salt.level);
-    // With twice the rain on the head of the valley the salt lake is no smaller.
-    const more = sheetOf((gx, gy) => ({ ...land(gx, gy), rain: gy < -62 && Math.abs(gx) < 10 ? 1 : 0.1 }), dry).sheet;
+    // With more rain on the head of the valley the salt lake is no smaller.
+    const more = sheetOf((gx, gy) => ({ ...land(gx, gy), rain: gy < -52 && Math.abs(gx) < 14 ? 1 : 0.1 }), dry).sheet;
     expect(more.lakes[0].cells.length).toBeGreaterThanOrEqual(salt.cells.length);
   });
 

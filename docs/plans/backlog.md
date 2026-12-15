@@ -8818,7 +8818,7 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Quando è fatto: commit su `task/T705`.
 - Dipende da: T702, T703
 
-### T706 · Idrografia I6: la Genesi e i nomi — `da fare`
+### T706 · Idrografia I6: la Genesi e i nomi — `fatto` (`20316602`)
 - Pipeline: neon · sforzo extra · stima 4% · approvato · priorità 4
 - Step: —
 - Contesto: `docs/design/idrografia.md` § 4.6 e § 8 (I6).
@@ -8827,6 +8827,7 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Browser: no.
 - Quando è fatto: commit su `task/T706`.
 - Dipende da: T701
+- Esito: premesse idrografiche scritte e fissate alla Genesi in `universe.json → hydro` (`keepHydro`, `HYDRO_DRY` tarato con letti asciutti e laghi salati sul Far West), generi `river`/`lake` nella riserva e nell'arricchimento `names:waters`, primo foglio `world/hydro/0_0_0.json` e acque nominate in `world/atlas.json` e `world/graph.json` (`GRAPH_BUILD = 7`, nodi `river`/`lake`, arco `bagna`), parole del Narratore («il fiume», «la sorgente») e NPC che nominano il fiume del luogo (`tests/idrografia-genesi.test.ts`, ADR-0373, kernel `0.13.55`); sicurezza: nessuna superficie nuova (`UNIVERSE_FIELDS` e `WATER_FIELDS` in `src/session/files.ts` espongono solo geografia pubblica, verificato con `tests/sicurezza` 749/749); nessuna chiamata IA pagata e nessuna verifica browser richiesta.
 
 ### T707 · Idrografia I7: i fiumi e le reti — `da fare`
 - Pipeline: claude · sforzo high · stima 4% · approvato · browser · priorità 5

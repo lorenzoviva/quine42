@@ -9,7 +9,7 @@
 import { internalFields, internalName, italianName } from './internalNames';
 import type { FileMap, Manifest } from './types';
 import { colleaguesOf, readPeople, readPlots, relationProblem, relationsAgree, similarNames, type Individual, type Species } from './npc/model';
-import { readAtlas, regionAt } from './atlas';
+import { readAtlas, regionAt, type AtlasWater } from './atlas';
 import { normName } from './content';
 import { hashStr, hex } from './rng';
 import { bondWith, playerFile, readWandererState, SOLO, STATE_FILE, wandererOf, wanderersIn } from './wanderers';
@@ -17,9 +17,9 @@ import { bondWith, playerFile, readWandererState, SOLO, STATE_FILE, wandererOf, 
 export const GRAPH_FILE = 'world/graph.json';
 export const GRAPH_SCHEMA = 1;
 /** The version of the builder: raise it when the graph is built differently, so the files are rewritten. */
-export const GRAPH_BUILD = 6;
+export const GRAPH_BUILD = 7;
 
-export type NodeType = 'individual' | 'kind' | 'chunk' | 'region' | 'environment' | 'structure' | 'plot' | 'item' | 'recipe' | 'rune' | 'spell' | 'rule' | 'fact';
+export type NodeType = 'individual' | 'kind' | 'chunk' | 'region' | 'river' | 'lake' | 'environment' | 'structure' | 'plot' | 'item' | 'recipe' | 'rune' | 'spell' | 'rule' | 'fact';
 
 export type EdgeType =
   | 'legame' // individual → individual (attribute `legame`: what the source is to the target)
@@ -29,15 +29,16 @@ export type EdgeType =
   | 'collega' // individual → individual (T245i: the same trade in the same place; derived, never written)
   | 'porta' // individual → item (what the wanderer carries)
   | 'coinvolge' // plot → individual
-  | 'tappa' // plot → chunk
-  | 'in_regione' // chunk → region
+  | 'tappa' // plot → chunk, region, river, lake
+  | 'in_regione' // chunk, river, lake → region
+  | 'bagna' // river, lake → chunk (T706: named waters crossing places)
   | 'ambiente' // chunk, region → environment
   | 'contiene' // chunk → kind, item, structure
   | 'ingrediente' // recipe → item (`strumento: true` when it is not consumed)
   | 'produce' // recipe → item
   | 'usa' // spell → rune
   | 'riguarda' // rule → kind, item
-  | 'cita'; // fact → individual, chunk, region
+  | 'cita'; // fact → individual, chunk, region, river, lake
 
 /** How the Nucleus shows the graph (T28): a colour for each kind of node, a name for each kind of edge. */
 export const NODE_COLOR: Record<NodeType, string> = {
@@ -45,6 +46,8 @@ export const NODE_COLOR: Record<NodeType, string> = {
   kind: '#d89a6a',
   chunk: '#7dd87d',
   region: '#3fa35f',
+  river: '#4eb8ff',
+  lake: '#2d8fd8',
   environment: '#9ad27a',
   structure: '#c8b27a',
   plot: '#ff8ad8',
@@ -60,6 +63,8 @@ export const NODE_NAME: Record<NodeType, string> = {
   kind: 'tipi',
   chunk: 'luoghi',
   region: 'regioni',
+  river: 'fiumi',
+  lake: 'laghi',
   environment: 'ambienti',
   structure: 'strutture',
   plot: 'trame',
@@ -80,6 +85,7 @@ export const EDGE_NAME: Record<EdgeType, string> = {
   coinvolge: 'coinvolge',
   tappa: 'tappa a',
   in_regione: 'nella regione',
+  bagna: 'bagna',
   ambiente: 'ambiente',
   contiene: 'contiene',
   ingrediente: 'ingrediente',
@@ -178,6 +184,12 @@ export function mergeChunks(files: FileMap, chunks: GraphChunk[]): GraphChunk[] 
   const known = new Map<string, GraphChunk>();
   for (const p of [...chunksOf(readGraph(files)), ...chunks]) known.set(`${p.cx},${p.cy}`, p);
   return [...known.values()].sort((a, b) => a.cx - b.cx || a.cy - b.cy);
+}
+
+/** The id of a named river or lake node in the graph of the world (T706). */
+export function waterNodeId(w: Pick<AtlasWater, 'kind' | 'id'>): string {
+  const key = w.id.startsWith(`${w.kind}-`) ? w.id.slice(w.kind.length + 1) : w.id;
+  return `${w.kind}:${slug(key)}`;
 }
 
 /** The node of a wanderer (T34): `individual:viandante` for `io`, `individual:viandante-<id>` for the others. */
@@ -348,6 +360,7 @@ export class WorldGraph {
         case 'coinvolge': parts.push(`coinvolge ${t}`); break;
         case 'tappa': parts.push(`tappa a ${t} (giorno ${l.giorno}, ${italianName('momenti', String(l.momento))}, ${name(String(l.chi))})`); break;
         case 'in_regione': parts.push(`in ${t}`); break;
+        case 'bagna': parts.push(`bagna ${t}`); break;
         case 'ambiente': parts.push(`ambiente ${t}`); break;
         case 'contiene': parts.push(`c'è ${t}`); break;
         case 'ingrediente': parts.push(`${l.strumento ? 'con' : 'da'} ${t}`); break;
@@ -363,7 +376,7 @@ export class WorldGraph {
     const merged = new Map<string, string[]>();
     for (const p of parts) {
       const [verb, ...rest] = p.split(' ');
-      if (verb === "c'è" || verb === 'porta' || verb === 'coinvolge') merged.set(verb, [...(merged.get(verb) ?? []), rest.join(' ')]);
+      if (verb === "c'è" || verb === 'porta' || verb === 'coinvolge' || verb === 'bagna') merged.set(verb, [...(merged.get(verb) ?? []), rest.join(' ')]);
     }
     const flat = parts.filter((p) => !merged.has(p.split(' ')[0]));
     for (const [verb, xs] of merged) flat.push(`${verb} ${xs.join(', ')}`);
@@ -466,14 +479,25 @@ export class WorldGraph {
 }
 
 /** Nodes the context does not walk through: everything is near them. */
-const HUBS = new Set<NodeType>(['kind', 'region', 'environment', 'item', 'rune']);
+const HUBS = new Set<NodeType>(['kind', 'region', 'river', 'lake', 'environment', 'item', 'rune']);
 /** Nodes whose name, in the lines of who has them, says all the context needs. */
 const LEAVES = new Set<NodeType>(['item', 'kind', 'environment', 'structure', 'rune', 'recipe']);
+
+const RIVER_END_IT: Record<string, string> = { sea: 'sfocia nel mare', lake: 'sfocia in un lago', river: 'affluente', dry: 'si secca', edge: 'prosegue oltre' };
 
 const DESCRIBE: Partial<Record<NodeType, (n: GraphNode) => string>> = {
   individual: (n) => (n.viandante ? 'il viandante' : `${n.label}${n.atteso ? ' (se ne parla, ma nessuno l’ha incontrata)' : ''}${n.specie === 'animal' ? `, animale${n.genere ? ` ${italianName('specie', String(n.genere))}` : ''}` : n.genere === 'female' ? ', donna' : n.genere === 'male' ? ', uomo' : ''}${n.mestiere ? `, ${n.mestiere}` : ''}${typeof n.morto === 'number' ? ` (morto il giorno ${n.morto + 1})` : ''}`),
   chunk: (n) => `${n.label} (luogo${typeof n.cx === 'number' ? ` ${n.cx},${n.cy}` : ''})`,
   region: (n) => `${n.label} (regione)${n.descrizione ? `: ${n.descrizione}` : ''}`,
+  river: (n) => {
+    const traits: string[] = [];
+    if (n.gelato) traits.push('gelato');
+    if (n.secco) traits.push('letto asciutto a valle');
+    if (Array.isArray(n.sorgente)) traits.push(`sorgente a ${(n.sorgente as number[]).join(',')}`);
+    if (typeof n.fine === 'string' && RIVER_END_IT[n.fine]) traits.push(RIVER_END_IT[n.fine]);
+    return `${n.label} (fiume${traits.length ? `, ${traits.join('; ')}` : ''})`;
+  },
+  lake: (n) => `${n.label} (${n.salato ? 'lago salato' : n.gelato ? 'lago gelato' : 'lago'})`,
   plot: (n) => `trama «${n.label}»${n.stato === 'closed' ? ' (chiusa)' : ''}: ${n.mistero ?? ''}`,
   item: (n) => `${n.label} (oggetto${n.categoria ? `, ${n.categoria}` : ''})`,
   recipe: (n) => `ricetta ${n.label}`,
@@ -584,6 +608,44 @@ export function buildGraph(files: FileMap, chunks: GraphChunk[] = [], speciesOf:
     chunkByName.set(normName(nome), g.add('chunk', nome, nome, 'world/bible.json', { dalla_bibbia: true }, true));
   }
   for (const r of atlas.regions) if (!chunkByName.has(normName(r.name))) chunkByName.set(normName(r.name), `region:${slug(r.id)}`);
+  // Named rivers and lakes of the atlas (T706, ADR-0373): linked to the chunks and regions they cross.
+  for (const w of atlas.waters ?? []) {
+    const key = w.id.startsWith(`${w.kind}-`) ? w.id.slice(w.kind.length + 1) : w.id;
+    const id = g.add(
+      w.kind,
+      key,
+      w.name,
+      'world/atlas.json',
+      {
+        centro: w.center,
+        ...(w.band ? { band: w.band } : {}),
+        ...(w.spring ? { sorgente: w.spring } : {}),
+        ...(w.mouth ? { foce: w.mouth } : {}),
+        ...(w.end ? { fine: w.end } : {}),
+        ...(w.terminal ? { salato: true } : {}),
+        ...(w.dry ? { secco: true } : {}),
+        ...(w.frozen ? { gelato: true } : {}),
+      },
+      true,
+    );
+    if (!chunkByName.has(normName(w.name))) chunkByName.set(normName(w.name), id);
+    const regionsHit = new Set<string>();
+    const chunksHit = new Set<string>();
+    for (const [cx, cy] of w.places) {
+      const cid = `chunk:${slug(`${cx}_${cy}`)}`;
+      if (g.node(cid) && !chunksHit.has(cid)) {
+        chunksHit.add(cid);
+        g.link(id, cid, 'bagna', 'world/atlas.json');
+      }
+      if (!w.band) {
+        const reg = regionAt(atlas, cx, cy);
+        if (reg && !regionsHit.has(reg.id)) {
+          regionsHit.add(reg.id);
+          g.link(id, `region:${slug(reg.id)}`, 'in_regione', 'world/atlas.json');
+        }
+      }
+    }
+  }
   /** A place a text names: the same name, or a known name inside it («sulle rive del Lago del Re Muto»). */
   const chunkIn = (text: string): string | undefined => {
     const k = normName(text);
@@ -670,7 +732,7 @@ export function buildGraph(files: FileMap, chunks: GraphChunk[] = [], speciesOf:
   }
 
   // Facts of the bible, and whom or what they name.
-  const named = [...g.nodes.values()].filter((n) => (n.tipo === 'individual' && !n.viandante) || n.tipo === 'chunk' || n.tipo === 'region').filter((n) => normName(n.label).length >= 4);
+  const named = [...g.nodes.values()].filter((n) => (n.tipo === 'individual' && !n.viandante) || n.tipo === 'chunk' || n.tipo === 'region' || n.tipo === 'river' || n.tipo === 'lake').filter((n) => normName(n.label).length >= 4);
   const facts = [...((Array.isArray(bible?.facts) ? bible.facts : []) as string[]), ...((Array.isArray(bible?.mysteries) ? bible.mysteries : []) as string[])];
   facts.forEach((f, i) => {
     if (typeof f !== 'string') return;

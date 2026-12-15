@@ -11,8 +11,8 @@ import { internalEffect, internalFields } from '../kernel/internalNames';
 import type { FileChanges } from './protocol';
 
 /** What a client reads of `universe.json`. Not `ai` (budgets, models, providers), not the theme's path, not the heritage. */
-// `nature` (T437, ADR-0224): the client walks, swims and draws the sky with it, and its Lua reads it (`world.nature()`).
-const UNIVERSE_FIELDS = ['name', 'kernel', 'kernels', 'seed', 'circleRadius', 'chunkSize', 'relief', 'nature'];
+// `nature` (T437, ADR-0224) and `hydro` (T706, ADR-0373): the client walks, swims, reads its waters and draws the sky with them.
+const UNIVERSE_FIELDS = ['name', 'kernel', 'kernels', 'seed', 'circleRadius', 'chunkSize', 'relief', 'nature', 'hydro'];
 // `expenses` (T372, ADR-0188): whoever enters reads who pays for the match before entering.
 const GAME_FIELDS = ['mode', 'death', 'pvp', 'freeActionsBetweenPlayers', 'master', 'expenses'];
 /** What the lobby and the site's pages show of `ai`, and what the hourly estimate reads (`publicFiles` only). Not `provider`, `agents`, `thinking`, `timeout`. */
@@ -54,6 +54,8 @@ const SPELL_FIELDS = ['name', 'description', 'cost', 'card'];
 const LAYOUT_FIELDS = ['name', 'description', 'card'];
 /** What a client reads of a region of the atlas (T375): not whether the master declared it nor what it does to the places inside it; the island it names (T441). */
 const REGION_FIELDS = ['id', 'name', 'description', 'environment', 'center', 'radius', 'island'];
+/** What a client reads of a named river or lake of the atlas (T706, ADR-0373): public geography, any other field stays home. */
+const WATER_FIELDS = ['id', 'name', 'kind', 'band', 'sheet', 'center', 'places', 'spring', 'mouth', 'end', 'terminal', 'dry', 'frozen'];
 
 /** The fields of an object that are named here. */
 function only(o: unknown, keys: string[]): Record<string, unknown> {
@@ -122,10 +124,12 @@ function atlasShown(text: string | undefined): string | undefined {
   const read = parsed(text);
   if (!read) return undefined;
   // An atlas of the contract 0.3 (`regioni`, `centro`) reads internal, as the kernel reads it.
-  const raw = internalFields('atlas', read) as { regions?: unknown };
+  const raw = internalFields('atlas', read) as { regions?: unknown; waters?: unknown };
   const list: Fields[] = Array.isArray(raw.regions) ? raw.regions.filter((r): r is Fields => !!r && typeof r === 'object') : [];
   const regions = list.filter((r) => !(r.master && r.kind === 'held')).map((r) => only(r, REGION_FIELDS));
-  return JSON.stringify({ regions }, null, 2) + '\n';
+  const waterList: Fields[] = Array.isArray(raw.waters) ? raw.waters.filter((w): w is Fields => !!w && typeof w === 'object') : [];
+  const waters = waterList.map((w) => only(w, WATER_FIELDS));
+  return JSON.stringify(waters.length ? { regions, waters } : { regions }, null, 2) + '\n';
 }
 
 /** The folders of the data modules with a structural set (T592): only their programs go to the client. */

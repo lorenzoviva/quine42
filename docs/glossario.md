@@ -185,8 +185,8 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Fermo**: le carte `household:<nomi>` e `region:<id>`.
 
 ### Riserva dei nomi
-- **Inglese**: `reserve`, `NameEntry`, `readNames`, `namesErrors`, `namePlace`, `drawName`, `NAMES_FILE`, `NAME_KINDS`, `unnamed`
-- **Definizione**: i nomi propri interi che il Cartografo scrive in anticipo (alla Genesi, poi l'arricchimento), ognuno di un genere (luogo `place`, complesso `complex`, insegna `shop`, acqua `water`, isola `island`), di una regione o delle terre comuni e di ciò a cui sta bene; il kernel li dà ai luoghi che compone, uno per luogo e mai due volte, e segna dove sono andati. Finita la riserva il luogo si chiama come la regione o l'ambiente, e prende il suo nome quando la riserva ne ha uno (T662, ADR-0346).
+- **Inglese**: `reserve`, `NameEntry`, `readNames`, `namesErrors`, `namePlace`, `drawName`, `drawHydroName`, `givenHydro`, `NAMES_FILE`, `NAME_KINDS`, `unnamed`
+- **Definizione**: i nomi propri interi che il Cartografo scrive in anticipo (alla Genesi, poi l'arricchimento), ognuno di un genere (luogo `place`, complesso `complex`, insegna `shop`, acqua `water`, isola `island`, fiume `river`, lago `lake`), di una regione o delle terre comuni e di ciò a cui sta bene; il kernel li dà ai luoghi che compone e ai fiumi e laghi dell'idrografia, mai due volte, e segna dove sono andati. Finita la riserva il luogo si chiama come la regione o l'ambiente, e prende il suo nome quando la riserva ne ha uno (T662, ADR-0346; fiumi e laghi T706, ADR-0373).
 - **Dove vive**: `src/kernel/names.ts`, `world/names.json` dell'universo, `Kernel.nameComposed`, `Kernel.nameLate`, `Kernel.drawGenesisNames`
 - **Da non usare**: «riserva» da sola (è anche del file di spesa, e degli individui: la riserva degli individui), «elenco dei nomi», «nomi generati»
 - **Fermo**: `world/names.json` e i suoi campi (`names`, `name`, `kind`, `region`, `fits`, `description`, `at`); `unnamed` nel piano, `water` nel luogo, `sign` in un oggetto del piano.
@@ -993,8 +993,8 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Fermo**: `sample_relief` e `sample_climate` nel generatore Lua (i loro argomenti e le loro righe).
 
 ### Premesse dell'idrografia
-- **Inglese**: `HydroPremises`, `HYDRO_LIMITS`, `HYDRO_TEMPERATE`, `HYDRO_DRY`, `HYDRO_ISLANDS`, `repairHydroPremises`, `hydroPremisesOf`, `hydroPremises`, `themeHydro`
-- **Definizione**: ciò che un'ambientazione fissa delle sue acque, dati del mondo e mai un programma: quanta pioggia e quanta evaporazione, la portata di un ruscello, da che profondità e larghezza una conca è un lago e fin dove può esserlo, quanti laghi di pianura, i delta, la larghezza di un fiume, i letti asciutti, i fiumi gelati, la cella del foglio. Ognuna sta nel tetto del kernel. Oggi si ricavano dalla natura del mondo e dal tema della Genesi (la frontiera è secca, le isole hanno bacini piccoli); la Genesi le scriverà accanto alla natura (T701, ADR-0370).
+- **Inglese**: `HydroPremises`, `HYDRO_LIMITS`, `HYDRO_TEMPERATE`, `HYDRO_DRY`, `HYDRO_ISLANDS`, `repairHydroPremises`, `hydroPremisesOf`, `sameHydro`, `hydroPremises`, `themeHydro`
+- **Definizione**: ciò che un'ambientazione fissa delle sue acque, dati del mondo e mai un programma: quanta pioggia e quanta evaporazione, la portata di un ruscello, da che profondità e larghezza una conca è un lago e fin dove può esserlo, quanti laghi di pianura, i delta, la larghezza di un fiume, i letti asciutti, i fiumi gelati, la cella del foglio. Ognuna sta nel tetto del kernel. La Genesi le scrive in `universe.json → hydro` accanto alla natura e restano fisse (`keepHydro`); nei mondi di prima si ricavano dalla natura e dal tema (T701, ADR-0370; T706, ADR-0373).
 - **Dove vive**: `src/kernel/hydro.ts`, `src/kernel/themes.ts`, `src/kernel/kernel.ts`
 - **Da non usare**: «parametri dei fiumi», «regolazioni dell'acqua» (le regolazioni sono quelle dell'IA)
 
@@ -1071,8 +1071,8 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Da non usare**: nessuno
 
 ### Atlante
-- **Inglese**: `atlas`, `Atlas`
-- **Definizione**: le regioni geolocalizzate del mondo e le direzioni tra loro.
+- **Inglese**: `atlas`, `Atlas`, `AtlasWater`, `watersAt`, `waterSummary`
+- **Definizione**: le regioni geolocalizzate del mondo, i fiumi e i laghi nominati dai fogli idrografici (`waters`, ADR-0373) e le direzioni tra loro.
 - **Dove vive**: `src/kernel/atlas.ts`, `src/ui/atlas.ts`
 - **Da non usare**: nessuno
 

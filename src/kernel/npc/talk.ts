@@ -161,7 +161,7 @@ export class Talk {
         bond: individual ? bondWith(individual, me.id) : undefined,
         secrets: secretsOf(readPlots(this.host.files()), name, this.host.day()),
         sheet: scheda,
-        persona: (identity?.persona ?? m.persona) + social, mood: mind.mood, mode: mind.mode, carrying, place: this.host.chunkHere()?.name ?? '', history: mind.history.filter((t) => (t.con ?? SOLO) === me.id), facts: this.host.worldFacts() }, text, this.host.focusOn([name], this.host.ecs.get(id, 'pos')), by);
+        persona: (identity?.persona ?? m.persona) + social, mood: mind.mood, mode: mind.mode, carrying, place: this.host.chunkHere()?.name ?? '', history: mind.history.filter((t) => (t.con ?? SOLO) === me.id), facts: this.host.worldFacts(this.host.ecs.get(id, 'pos')) }, text, this.host.focusOn([name], this.host.ecs.get(id, 'pos')), by);
       this.host.council.say(by.agent, 'info', `${name} a ${me.name}: «${reply.say}»`, undefined, 'npc.reply');
     } catch (e) {
       return { say: `(${name} ti guarda in silenzio — ${(e as Error).message})`, action: 'none', mood: mind.mood };
