@@ -119,7 +119,11 @@ resto della natura): gli universi nati prima non lo dicono e non cambiano in nie
   sta mai sotto (l'argine) e dove stava oltre un gradino scende a un gradino sopra (la valle: una riva su cui uscire), tranne lungo una
   gola; un fiume gelato è ghiaccio al suo pelo, terra. Nelle **colline** `leveeOf` dà di quanto la terra si alza: accanto all'acqua il
   suo pelo, una casella più in là due livelli in meno, per `LEVEE_REACH` caselle, anche dall'acqua dei luoghi attorno; la valle la fa
-  `worldLevels`, come per ogni acqua.
+  `worldLevels`, come per ogni acqua. **Il letto non è mai un velo d'acqua** (nel rilievo vero si vede attraverso: a un livello solo
+  un lago era pietra bagnata): `riverDepth` dà tre livelli sotto un ruscello e uno in più per casella di larghezza, al più
+  `RIVER_DEEP`; un lago ha la profondità della sua conca, mai meno di `LAKE_SHORE` alla riva e un livello in più a casella verso il
+  largo (la distanza è delle celle: uguale dai due lati di un bordo), al più `LAKE_DEEP`; un lago di pianura scava al più un livello
+  oltre la profondità del foglio.
 - **I fogli a mondo acceso** (`hydroworld.ts`: `HydroSheets`; `Kernel.hydroReady`, `pumpHydro`, `sheetWritten`): un foglio si legge da
   `world/hydro/` senza fidarsi (un file cambiato da un ritorno indietro si rilegge) o si fa e si scrive, e il kernel lo committa alla
   prima pausa. `ensureChunk` non fa la bozza di un luogo finché non sono pronti il suo foglio e quelli dei luoghi attorno: **subito** se
@@ -142,7 +146,9 @@ resto della natura): gli universi nati prima non lo dicono e non cambiano in nie
   - **il layout**: `LayoutOptions.water` (le caselle del corso, `courseTiles`) è fermo per il programma dell'ambiente; il bordo di un
     lotto non lastrica l'acqua; `blockFree` non dà un blocco dove il foglio ha acqua;
   - **il segno** `ChunkPlan.hydro`: lo scrivono `finishPlan` e i piani del kernel; un piano senza resta sulla sua bozza
-    (`draftOfBefore`, `draftBefore.hydro`), senza corso né caselle ferme;
+    (`draftOfBefore`, `draftBefore.hydro`), senza corso né caselle ferme. **La firma del mondo** (`worldSignature`, la chiave dei piani
+    registrati) prende una `h` dove la natura dice `hydro`: i luoghi che il mondo d'esempio ha pianificato sotto la schermata della
+    Genesi (coi modelli locali il titolo è lo stesso) non sono di questo mondo e si pianificano di nuovo, col segno;
   - **il filo**: `chunkReliefOf` e `chunkBedOf` mandano i livelli dei luoghi che l'idrografia ha toccato anche nelle colline
     (`ChunkView.relief`, `bed`); lo specchio li legge con `HydroHills` (`hillsSource`);
   - **Lua**: `world.hydro_at(x, y)` → `{kind, level, frozen}` o `nil` (`Kernel.hydroInfoAt`): `river`, `lake`, `delta`, `spring`,
@@ -150,10 +156,12 @@ resto della natura): gli universi nati prima non lo dicono e non cambiano in nie
 - **Che cosa non c'è ancora**: la regola 10 coi fiumi (I3: due acque a livelli diversi si uniscono ancora a nuoto, niente guadi né
   passerelle, l'acqua dei fiumi grandi è bassa come le altre); il visto come un muro al primo avvio di un universo di prima (I4: qui ci
   sono `blocked` e gli ingressi dei fiumi vecchi, non chi li calcola; un luogo di prima in un mondo con l'idrografia ha la sua bozza, ma
-  il rilievo vero non sa ancora quali luoghi sono di prima); la corrente (I5); le premesse dalla Genesi e i nomi (I6); le reti (I7);
-  `--rigenera idrografia` (I8). Un lago largo quanto `lakeArea` su un fondo del tutto piatto si prosciuga invece di restringersi. I
-  parametri della frontiera danno pochi fiumi e pochi laghi salati (0-2 a foglio) e letti asciutti rari: sono da tarare con I6. Il globo
-  di un pianeta non mostra i fiumi. Il primo foglio ferma il mondo una volta (0,3 s nelle colline, 3-4 s nel rilievo vero).
+  il rilievo vero non sa ancora quali luoghi sono di prima: per questo `nature.hydro` vuol dire «nato con l'idrografia», e I4 non deve
+  scriverlo né ricavarlo); la corrente (I5); le premesse dalla Genesi e i nomi (I6); le reti (I7); `--rigenera idrografia` (I8). La
+  valle è un gradino solo, la riva di un lago di pianura è a scalini. Un lago largo quanto `lakeArea` su un fondo del tutto piatto si
+  prosciuga invece di restringersi. I parametri della frontiera danno pochi fiumi e pochi laghi salati (0-2 a foglio) e letti asciutti
+  rari: sono da tarare con I6. Il globo di un pianeta non mostra i fiumi. Il primo foglio ferma il mondo una volta (0,3 s nelle
+  colline, 3-4 s nel rilievo vero).
 - **Come si prova**: `tests/idrografia.test.ts` (mondi fatti apposta: premesse, conche, terre secche, muri, due fogli, fronti, il foglio
   letto senza fidarsi, il campione senza fidarsi di Lua), `tests/idrografia-colline.test.ts`, `-rilievo-vero`, `-arcipelago` (i criteri 14,
   15 e 17 su otto semi per natura, col generatore del seme; i controlli sono in `tests/idrografia-criteri.ts`, scritti fuori dal codice
@@ -161,5 +169,8 @@ resto della natura): gli universi nati prima non lo dicono e non cambiano in nie
   che sale, i fronti, tre ordini, i salti sul dirupo, i laghi, le isole, i delta, i letti asciutti, due fogli, gli argini; i controlli in
   `tests/idrografia-corso-criteri.ts`), `tests/idrografia-mondo-colline.test.ts` e `-rilievo.test.ts` (nel kernel: un universo nuovo
   delle colline, un Far West, un arcipelago, tre ordini di caricamento, il foglio scritto e riletto, i programmi che non mangiano il
-  fiume, il criterio 16, `world.hydro_at`). La carta di un foglio: `npx vite-node lab/scripts/idrografia-foglio.ts -- --mondo
-  collinare|vero|arcipelago [--tema western] [--seme N] [--foglio i,j] [--foto lab/idrografia/foto]`.
+  fiume, il criterio 16, una Genesi dopo il mondo d'esempio, `world.hydro_at`), `tests/idrografia-mondo-fogli.test.ts` (i fogli dopo
+  il primo nelle pause, chiesti prima del lato; lo specchio di un client sottile; un pianeta delle colline e uno gelato; gli aiuti in
+  `tests/idrografia-mondo.ts`). Nel browser: `lab/banco/idrografia-corso/` (le schermate e come rifarle). La carta di un foglio:
+  `npx vite-node lab/scripts/idrografia-foglio.ts -- --mondo collinare|vero|arcipelago [--tema western] [--seme N] [--foglio i,j]
+  [--foto lab/idrografia/foto]`.

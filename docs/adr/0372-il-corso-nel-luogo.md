@@ -85,7 +85,16 @@ Quattro cose non erano decise dallo studio, o lo erano in un modo che sulle case
     `world.hydro_at` non dice niente), senza corso posato né caselle ferme.
 12. **La partenza resta sgombra**: nessun fiume si allarga sulle caselle che il kernel tiene libere attorno all'origine di una fascia
     (`START_TILES`); la linea non le attraversa mai, perché il foglio ne tiene le celle.
-13. **La versione**: `Z` sale (0.13.54). Gli universi della stessa `X.Y` restano buoni: chi non dice `nature.hydro` non cambia in
+13. **Il letto non è mai un velo d'acqua**: sotto un ruscello sta tre livelli più giù del pelo, un livello in più per ogni casella di
+    larghezza, al più `RIVER_DEEP` (`riverDepth`); un lago ha la profondità della sua conca, mai meno di `LAKE_SHORE` alla riva e un
+    livello in più a casella verso il largo (la distanza è delle celle, uguale dai due lati di un bordo), al più `LAKE_DEEP`; un lago di
+    pianura scava al più un livello oltre la profondità che il foglio gli dà. Nel rilievo vero il letto si vede attraverso l'acqua:
+    a un livello solo un lago era pietra bagnata, non acqua (visto nel browser).
+14. **Un mondo nato con l'idrografia è un altro mondo** per i piani: la firma del mondo (`worldSignature`, ciò che lega un piano
+    registrato al suo mondo) prende una `h` dove la natura dice `hydro`. Coi modelli locali la Genesi dà lo stesso titolo del mondo
+    d'esempio che sta sotto la schermata della Genesi: senza, i luoghi che quel mondo aveva pianificato prima restavano senza il segno
+    `hydro`, sulla bozza di prima, e tagliavano i fiumi nuovi a ogni loro lato (visto nel browser).
+15. **La versione**: `Z` sale (0.13.54). Gli universi della stessa `X.Y` restano buoni: chi non dice `nature.hydro` non cambia in
     niente; il generatore del seme cambia testo e chi non l'ha riscritto lo riceve al prossimo caricamento, con la stessa bozza e lo
     stesso rilievo dove il mondo non ha l'idrografia.
 
@@ -108,10 +117,20 @@ Quattro cose non erano decise dallo studio, o lo erano in un modo che sulle case
 - **Gli ambienti che disegnano acqua propria** (il canale, il lago, la fontana) restano: è acqua del programma, livellata come prima.
 - **Una struttura grande non sta più sopra un fiume**: dove il foglio ha acqua un blocco non si prende, e la struttura scende di taglia
   come quando non trova un blocco libero.
-- **Non provato**: lo specchio di un mondo di molti nel browser; un pianeta con l'idrografia oltre il primo luogo; i fogli dopo il
-  primo a mondo acceso oltre i test (il lato di un foglio sta a 24 luoghi dall'origine); un generatore riscritto da un universo vero;
-  l'acqua che scorre (`water.ts`, un `flow`) accanto a un fiume dell'idrografia (I5); quanto spesso una rampa della rete porta una riva
-  sotto il pelo.
+- **Visto nel browser** (`lab/banco/idrografia-corso/`, un universo nuovo delle colline e uno del Far West, Genesi coi modelli locali):
+  nelle colline un fiume largo quattro caselle con la schiuma alle rive, un lago di pianura, il delta nel mare; nel Far West un lago
+  in una conca, un fiume di 21 celle dal lago al mare e uno che scende a cascate (i peli 12, 11, 7, 3, 1, 0) fino alla foce: 140
+  caselle di corso e 84 di riva attorno, nessuna sotto l'acqua accanto; nessun guasto, ogni piano col segno. La prova ha trovato i due
+  difetti dei punti 13 e 14.
+- **`nature.hydro` vuol dire «nato con l'idrografia»**, non «ha l'idrografia»: I4, che la dà agli universi di prima, non deve
+  scriverlo né ricavarlo, o le chiavi dei piani registrati cambiano (punto 14) e il rilievo vero, che non sa ancora quali luoghi sono
+  di prima, poserebbe il corso sul visto.
+- **Non provato**: lo specchio di un mondo di molti e un pianeta nel browser (li provano i test: i livelli sul filo, un pianeta delle
+  colline, uno gelato); i fogli dopo il primo a mondo acceso oltre i test (il lato di un foglio sta a 24 luoghi dall'origine); un
+  generatore riscritto da un universo vero; l'acqua che scorre (`water.ts`, un `flow`) accanto a un fiume dell'idrografia (I5); quanto
+  spesso una rampa della rete porta una riva sotto il pelo.
+- **I limiti di oggi**: la valle è un gradino solo (oltre, la riva resta muro); la riva di un lago di pianura segue le caselle, a
+  scalini; un lago di conca è già fondo alla riva dove la conca è ripida.
 - **Ciò che resta della catena**: la regola 10 coi fiumi (I3: le cascate, i guadi, le passerelle; oggi due acque a livelli diversi si
   uniscono come prima), il visto come un muro per gli universi di prima (I4), la corrente (I5), le premesse dalla Genesi e i nomi (I6),
   le reti (I7), la rigenerazione (I8).

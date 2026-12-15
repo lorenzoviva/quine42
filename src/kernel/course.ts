@@ -36,8 +36,13 @@ const COURSE_STEP = 0.2;
 /** How far the shore of a lake of the plain wanders in from the edge of its cells, at most, beyond the first tile (tiles), and how long its waves are. */
 export const SHORE_WANDER = 2.5;
 export const SHORE_WAVE = 5;
-/** The deepest the bed of a river lies under its water, and of a lake (levels). */
-export const RIVER_DEEP = 6;
+/**
+ * The bed of a river under its water (levels): three under a stream, a level more a tile of width, at most `RIVER_DEEP`; and of a lake:
+ * its hollow's own depth, never less than `LAKE_SHORE` at its shore and a level more a tile from it, at most `LAKE_DEEP`. Where the bed
+ * shows through the water (the true relief) a water a level deep is no water to the eye: a wet stone.
+ */
+export const RIVER_DEEP = 8;
+export const LAKE_SHORE = 3;
 export const LAKE_DEEP = 24;
 
 /** The course of the waters on the tiles of a place. */
@@ -90,7 +95,7 @@ const noCourse = (S: number): PlaceCourse => {
 const emptyCourse = (S: number): PlaceCourse => ({ size: S, kind: new Uint8Array(S * S), level: new Int16Array(S * S).fill(NO_LEVEL), depth: new Uint8Array(S * S), gorge: new Uint8Array(S * S), shore: new Int16Array(S * S).fill(NO_LEVEL), wet: 0 });
 
 /** How deep the bed of a river as wide as `width` tiles lies under its water (levels). */
-export const riverDepth = (width: number): number => Math.max(2, Math.min(RIVER_DEEP, 1 + Math.ceil(width / 2)));
+export const riverDepth = (width: number): number => Math.max(3, Math.min(RIVER_DEEP, 2 + Math.round(Number.isFinite(width) ? width : 1)));
 
 interface Sample {
   x: number;
@@ -163,7 +168,10 @@ export function placeCourse(input: CourseInput): PlaceCourse | undefined {
             may[i] = 1;
             if (core) spine.push(i);
             level[i] = lake.level;
-            depth[i] = lake.dug ? Math.max(1, Math.min(lake.depth, LAKE_DEEP, 1 + Math.floor(Math.min(d, cell)))) : Math.max(1, Math.min(LAKE_DEEP, lake.level - land));
+            // Its bed: the hollow's own where it is deep, and never a film of water: deeper a tile from the shore, the same from both
+            // sides of a border (the distance is the cells', not the place's).
+            const bowl = LAKE_SHORE + Math.floor(Math.min(d, cell));
+            depth[i] = Math.min(LAKE_DEEP, lake.dug ? Math.max(1, Math.min(lake.depth + 1, bowl)) : Math.max(lake.level - land, bowl));
           }
       }
     // From the spine out, by the sides, through the tiles of the same lake: a low tile the spine does not reach is no pool of its own.

@@ -365,8 +365,10 @@ describe('gli argini e la valle', () => {
     expect(ice.flow.some((v) => v === 1)).toBe(false);
     for (let i = 0; i < S * S; i++) if (isWater(course.kind[i])) (expect(ice.levels[i]).toBe(course.level[i]), expect(ice.bed[i]).toBe(course.level[i]));
     expect(raised).toBeGreaterThanOrEqual(0);
-    expect(riverDepth(1)).toBe(2);
+    // The bed of a stream lies three levels under its water, a wider river's deeper: never a film of water over the stone.
+    expect(riverDepth(1)).toBe(3);
     expect(riverDepth(7)).toBeGreaterThan(riverDepth(2));
+    expect(riverDepth(NaN)).toBe(3);
     expect(RIVER).not.toBe(LAND);
     expect(frameOf(sheet).place).toBe(S);
   });
