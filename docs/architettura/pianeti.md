@@ -15,9 +15,9 @@
   niente reticolo del kernel su un pianeta (`lattice(cx)`), i varchi del vuoto solo nell'orbita. `BandedRelief` (`relief.ts`): l'orbita col suo
   rilievo (piatto nel vuoto), ogni pianeta le sue colline dal suo seme lette nelle sue coordinate e alzate perché il suo mare (`sea` o quello del suo
   rilievo) stia al livello del mare del mondo; fatto la prima volta che serve (~350 ms), il renderer lo fa nelle pause.
-- **Lo spazioporto** (`PAD`, `planetDock`, `padTiles`): la piazzola nel primo luogo del pianeta (la capsula di 2,5 × 4, la prua a nord, il portello
-  sulla casella (1, 4)); `docksOf` la dà come un approdo del vuoto, `dockApron` tiene camminate le sue caselle, `placementsOf` non vi posa niente,
-  `dockCapsules` vi mette la capsula (regola 10).
+- **Lo spazioporto** (`PAD`, `planetDock`, `padTiles`, `PAD_BOX`): la piazzola nel primo luogo del pianeta (la capsula di 2,5 × 4, la prua a nord, il portello
+  sulla casella (1, 4)); `docksOf` la dà come un approdo del vuoto, `dockApron` tiene camminate le sue caselle, il rilievo le tiene piane (T695),
+  `placementsOf` non vi posa niente, `dockCapsules` vi mette la capsula (regola 10).
 - **Il viaggio** (`travelTo`, `transitTick`, `jumpVehicle`, `landingOf`): «Rotta per …» (`travel:<fascia>`) nel menu di chi tiene i comandi di un
   veicolo del vuoto, per ogni corpo che non è quello dov'è; rifiutata se l'approdo ha un altro veicolo che non è una capsula ferma e vuota. Lo stato
   `transit` del componente `vehicle` (`from`, `to`, `t`, `total`, `jumped`; `saneTransit`, anche sul filo in `vehicleSeen` e `readVehicleView`,
@@ -61,9 +61,13 @@
   il frame più lungo 0,36 e 0,18 s, il globo 0,1 ms a frame. Restano, dopo il salto, i costi di un caricamento a freddo: l'arredo degli interni
   quando arriva la forma di un edificio (fino a 0,8 s in un task), gli shader nuovi del pianeta (circa 0,35 s, una volta), le forme nei worker.
   La GPU: 5-7 ms a frame in viaggio (mediana), 11-12 ms a terra su Ocra Bassa e Mare Leggero, coi loro 15-17 milioni di triangoli.
-- **Un difetto noto** (T684): la piazzola di un pianeta col rilievo vero non è piana (`dockApron` la tiene camminata, non in piano): su Brina
-  la casella della prua sta un gradino sopra il ponte della capsula, chi è a bordo vi finisce sopra, non è più a bordo e perde il timone, e
-  la discesa sul globo si ferma a metà.
+- **La piazzola è piana** (T695): `dockApron` ne tiene le caselle camminate e libere, il rilievo le tiene a un livello (`PAD_BOX`, le
+  caselle sotto la capsula e al portello nel primo luogo del pianeta). Col rilievo vero `TrueRelief` spiana la scatola nei dati grezzi del luogo
+  (`ReliefFlats`, `groundChunk`), prima delle fosse e dei varchi, alla mediana delle sue caselle (mai sotto il mare), portata entro il gradino
+  dalla terra di là di un varco che vi cade: i due luoghi si allineano sugli stessi livelli, e il client sottile riceve i livelli già piani;
+  con le colline lo fa `FlatOver`. Prima su Brina (astra) la casella della prua stava un livello sopra il centro: chi era a bordo vi finiva
+  sopra il ponte, non era più a bordo, all'arrivo perdeva il timone e la discesa sul globo si fermava a metà. Al salto anche la quota della
+  capsula sale col suolo (`jumpVehicle`): con quella del luogo lasciato, per un tick, il kernel la credeva in una cantina, col ponte sotto terra.
 - **I complessi nel globo** (ADR-0307, T597): `Kernel.planetComplexAt(k, x, y)` dice, per il punto che una cella campiona, la massa che il luogo
   ha (il piano di un luogo pianificato e caricato) o avrebbe (il primo tiro di `askComplex`, `complexDrawn`, puro, su una parte `GLOBE_SETTLED`
   dei luoghi, coi pesi del primo quartiere del pianeta): i piani, l'altezza di un piano, il colore del muro della tipologia più pesata.
