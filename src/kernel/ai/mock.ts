@@ -188,8 +188,8 @@ const VOID_CAST = [
   { type: 'object', request: 'una vasca idroponica della serra' },
   { type: 'object', request: 'una navetta orbitale da carico' },
 ];
-/** What the local models put in a cellar (T419): the seed's shelf and rack, and a barrel. */
-export const CELLAR_FURNITURE = ['cellar-shelf', 'cellar-rack', 'barile'];
+/** What the local models put in a cellar (T419): the seed's shelf and rack, and a barrel; the crate too (T683, the cellar under the whole house). */
+export const CELLAR_FURNITURE = ['cellar-shelf', 'cellar-rack', 'barile', 'furniture'];
 
 /** The world the local models write (T433): the seed's, Valmora; the title of the bible of their Genesis. */
 export const LOCAL_WORLD = 'Il Regno di Valmora';

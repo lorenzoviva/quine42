@@ -238,7 +238,7 @@ stanza ha da dove entrare; sopra stanze, portici e cima del nucleo un solaio, il
   (`ManholeClimb`: la faccia dei pioli, il camminamento ai piedi, la strada in cima, dove si scende), il kernel la offre per prima in
   `climbOffer` (→ `regole-effetti.md`); in molti lo specchio li legge dalla sua forma come il server (una forma senza `yaw`, che il server non manda
   quando è 0, è una forma non girata: prima lo specchio leggeva NaN nei suoi pavimenti, muri e buchi). Le funzioni delle stanze contano i piani dal suolo (`roomUseAt` con la base); l'arredo cammina dalla base
-  e non arreda le cantine. `COMPLEX_VERSION` 4. Misure (sei semi del blocco): fogne in 6, metropolitana in 5, 3-5 cantine, 49-81 vani sotto
+  e non arreda le cantine (fino a T683: ora le arreda col loro edificio in un passo suo, e ogni cantina cresce sotto tutto il suo edificio, `spreadCellars`, `COMPLEX_VERSION` 10, ADR-0368). `COMPLEX_VERSION` 4. Misure (sei semi del blocco): fogne in 6, metropolitana in 5, 3-5 cantine, 49-81 vani sotto
   terra tutti raggiunti; un blocco 14-16 s, un lotto 3-4 s. I test: `tests/sottosuolo-complesso.test.ts`.
 - **Le reti del sottosuolo del mondo** (ADR-0316, T613, U3 dello studio; D2 A di T598; `src/kernel/undernet.ts`): le **dorsali delle fogne** e
   le **linee della metropolitana** sono del kernel, sulla scala del mondo come le strade larghe: una linea lungo una fila (asse 0) o una colonna

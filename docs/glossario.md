@@ -1072,6 +1072,13 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Da non usare**: `sotto` (è il nome di prima del campo `cellar` della voce), `profondità`
 - **Fermo**: gli attributi `under` e `vpt` della radice dei programmi.
 
+### Cantina sotto tutta la casa
+- **Inglese**: `widenCellar`, `spreadCellars`, `cellarSeedRule`, `CELLAR_RULE`, `CELLAR_WALL`, `CELLAR_ROUND`
+- **Definizione**: la regola del kernel per cui la cantina di un edificio sta sotto tutto il pavimento coperto del suo pian terreno, dentro i muri, una stanza sola che la scala raggiunge tutta (`widenCellar`, se la regola delle cantine regge ancora), e quella di un complesso sotto tutto il suo edificio (`spreadCellars`); arredata con più pezzi se è grande (`CELLAR_ROUND`) e, dove lo Scenografo non la nomina, con **la regola della cantina del kernel** (`cellarSeedRule`: botti, scaffali, rastrelliere, casse, attrezzi, dispensa; nel vuoto il magazzino) (T683, ADR-0368).
+- **Dove vive**: `src/kernel/cellar.ts`, `src/kernel/complexunder.ts`, `src/kernel/complexinterior.ts`, `src/kernel/furnish.ts`
+- **Da non usare**: «cantina grande» come campo o taglia (non è una scelta del Concilio), «scantinato»
+- **Fermo**: niente su disco: la cantina allargata è una funzione della forma.
+
 ### Struttura procedurale
 - **Inglese**: `procedural`, `growsByRules`, `shareableProgram`, `structureModel`, `STRUCTURE_SEEDS`, `ModelInfo.seeds`, `STRUCTURE_SIDE`, `densityFor`, `entryBox`
 - **Definizione**: una struttura grande (classe `structure`, da Grande in su) il cui programma cresce a regole, senza una scatola sua: un seme è un altro edificio dello stesso genere, e lo stesso programma serve più taglie, una voce della libreria per taglia.
