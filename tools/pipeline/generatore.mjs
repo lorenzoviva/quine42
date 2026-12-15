@@ -1,12 +1,17 @@
-// The generator (T88, ADR-0177; outside the places since T569, ADR-0285): when it is on and a universe of `generazione` in config.json is
-// within its ceilings, the pipeline runs the deferred generation (T207, ADR-0143: `npm run genera`) on it. It runs outside the places: it does
-// not count under the ceiling of its CLI (`limiti.provider`), its account (`limiti.conto`) nor in the slots of the forecast, takes no place from a task and does not stop for
-// a ready one; there is no condition on what the week would have left at its reset. Stopping it keeps the work done (the generation writes only
-// whole valid steps, and resumes from them). The author turns it off with `generatore spegni`.
+// The generator (T88, ADR-0177; outside the places since T569, ADR-0285; repairs since T709, ADR-0370): when it is on and a universe of
+// `generazione` in config.json is within its ceilings, the pipeline runs the deferred generation (T207, ADR-0143: `npm run genera`), a
+// regeneration (`modelli`, `terreno`, `libreria`, `oggetti`), or an allowlisted repair script (`edifici-piccoli`, no AI calls) on it. It runs
+// outside the places: it does not count under the ceiling of its CLI (`limiti.provider`), its account (`limiti.conto`) nor in the slots of the
+// forecast, takes no place from a task and does not stop for a ready one; there is no condition on what the week would have left at its reset.
+// Stopping it keeps the work done (the generation writes only whole valid steps, and resumes from them). The author turns it off with
+// `generatore spegni`.
 //
-// An entry of `generazione` may ask for a regeneration instead (T411, ADR-0216: `"rigenera": "modelli"`, `npm run genera -- <u> --rigenera
-// modelli`): it has its own progress (`<nome>.rigenera-modelli.json`) and its own place in the state (`<nome>:rigenera-modelli`), so a
-// universe whose generation finished is still regenerated, and the other way round.
+// An entry of `generazione` may ask for a regeneration (T411, ADR-0216: `"rigenera": "modelli"|"terreno"|"libreria"|"oggetti"`), extra CLI
+// options from an allowlist (`"argomenti": ["--tipi", "…"]`, validated), an idempotent update of `world/style.md` (`"righeStile"`), or an
+// allowlisted repair script (`"script": "edifici-piccoli"`). Each has its own progress (`<nome>.rigenera-<modo>[-<giro>].json` or
+// `<nome>.<giro>.json`) and its own place in the state (`<nome>:rigenera-<modo>[-<giro>]`, `<nome>:<giro>`, or `<nome>:script-<id>`). Before
+// any entry touches a universe, the generator checks the ADR-0143 gate (never with a world lit) and puts the backup tag
+// `prima-della-riparazione-<YYYY-MM-DD>` on HEAD without overwriting an existing one.
 //
 // Paid with Anthropic's API credits (T542, ADR-0262: `"api": true` in `generatore`): the queue is served with `--api` (the key and the ceiling in
 // the `.env`, `QUINE_CODA_TETTO_API`, or `tettoApi` here), the subscription's week and 5-hour window do not hold it back, the ledger next to
@@ -15,7 +20,7 @@
 //
 // No dependency on pipeline.mjs (which imports this): the decisions are pure functions of the budget, the state and the
 // universes' progress; `Generator` adds the processes and the state file (`.pipeline/generatore.json`).
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { checkNetwork, confirmNetworkUp, isNetworkDown, netKeyOf, networkEntry, networkError, recordNetworkDown } from './rete.mjs';
@@ -138,12 +143,254 @@ export function apiLine(spend, nowMs = Date.now()) {
     + (spend.fermo ? `, ferma: ${spend.fermo.motivo} (${spend.fermo.t})` : '');
 }
 
-/** The modes a regeneration may have (T411): today only the models. */
-export const REGEN_MODES = ['modelli'];
-/** The progress's name of a regeneration (`rigenera-modelli`), as `regenKind` of src/kernel/regenerate.ts; undefined for a generation. */
-export const kindOf = (entry) => (entry?.rigenera ? `rigenera-${entry.rigenera}` : undefined);
-/** Where an entry of `generazione` stands in the state: the universe for a generation, `<nome>:rigenera-<modo>` for a regeneration. */
-export const entryKey = (entry) => (entry?.rigenera ? `${entry.universo}:${kindOf(entry)}` : entry?.universo);
+/** The modes a regeneration may have (T411, T553, T669, T686, T709): same list as `src/kernel/regenerate.ts`. */
+export const REGEN_MODES = ['modelli', 'terreno', 'libreria', 'oggetti'];
+/** The name of a run of its own (`--giro`), same rule as `RUN_NAME_RE` in `tools/generazione/genera.ts`. */
+export const RUN_NAME_RE = /^[a-z0-9][a-z0-9-]{0,31}$/;
+
+const csvOf = (itemRe, maxItems) => (v) => {
+  if (typeof v !== 'string' || !v) return false;
+  const parts = v.split(',');
+  return parts.length >= 1 && parts.length <= maxItems && parts.every((p) => itemRe.test(p));
+};
+const NON_NEG_INT_RE = /^\d{1,5}$/;
+const MODEL_ID_RE = /^[a-z0-9][a-z0-9_-]{0,80}$/i;
+const SIMPLE_ID_RE = /^[a-z][a-z0-9_-]{0,31}$/i;
+const ENV_ID_RE = /^[a-z0-9][a-z0-9_-]{0,63}(?:\.[a-z0-9][a-z0-9_-]{0,63})*$/i;
+const CLI_MODEL_RE = /^[a-z0-9][a-z0-9-]{0,63}$/;
+const EFFORT_VALUES = new Set(['low', 'medium', 'high', 'xhigh', 'max']);
+
+/**
+ * Extra CLI options an entry of `config.json → generazione` may pass via `argomenti` (T709, ADR-0370):
+ * allowlist only, every value validated (ids, integers, simple names — never spaces, `;`, paths).
+ */
+export const EXTRA_FLAGS = {
+  '--tipi': csvOf(MODEL_ID_RE, 64),
+  '--classi': csvOf(SIMPLE_ID_RE, 32),
+  '--generi': csvOf(SIMPLE_ID_RE, 32),
+  '--giro': (v) => typeof v === 'string' && RUN_NAME_RE.test(v),
+  '--modelli': (v) => typeof v === 'string' && NON_NEG_INT_RE.test(v),
+  '--modello': (v) => typeof v === 'string' && CLI_MODEL_RE.test(v),
+  '--ambienti': csvOf(ENV_ID_RE, 32),
+  '--libreria': (v) => typeof v === 'string' && NON_NEG_INT_RE.test(v),
+  '--sforzo': (v) => typeof v === 'string' && EFFORT_VALUES.has(v),
+};
+
+/**
+ * Repair scripts an entry of `config.json → generazione` may launch via `"script"` (T709, ADR-0370):
+ * allowlist only, no AI calls; `{percorso}` becomes the universe folder.
+ */
+export const REPAIR_SCRIPTS = {
+  'edifici-piccoli': ['npx', 'vite-node', 'lab/scripts/edifici-piccoli.ts', '--', '{percorso}', '--ripara'],
+};
+
+/** Validates `argomenti` of an entry: returns `{ args }` or `{ errore }`. */
+export function validateArgs(raw) {
+  if (raw === undefined) return { args: [] };
+  if (!Array.isArray(raw)) return { errore: 'argomenti deve essere una lista di coppie opzione-valore' };
+  if (raw.length % 2 !== 0) return { errore: `manca il valore di ${String(raw.at(-1))}` };
+  const seen = new Set();
+  const args = [];
+  for (let i = 0; i < raw.length; i += 2) {
+    const flag = raw[i];
+    const val = raw[i + 1];
+    if (typeof flag !== 'string' || typeof val !== 'string') return { errore: 'argomenti: ogni opzione e valore devono essere testo' };
+    if (!Object.prototype.hasOwnProperty.call(EXTRA_FLAGS, flag)) return { errore: `opzione non ammessa: ${flag}` };
+    if (seen.has(flag)) return { errore: `opzione ripetuta: ${flag}` };
+    if (!EXTRA_FLAGS[flag](val)) return { errore: `valore non ammesso per ${flag}: ${val}` };
+    seen.add(flag);
+    args.push(flag, val);
+  }
+  return { args };
+}
+
+const STYLE_LINE_RE = /^[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ0-9 ()'",.-]{0,80}:\s+\S/;
+const CTRL_RE = /[\x00-\x1f\x7f]/;
+
+/** Validates `righeStile` of an entry (lines ensured in `world/style.md` before launching): `{ lines }` or `{ errore }`. */
+export function validateStyleLines(raw) {
+  if (raw === undefined) return { lines: [] };
+  if (!Array.isArray(raw) || raw.length === 0 || raw.length > 10) return { errore: 'righeStile deve essere una lista di 1-10 righe' };
+  const lines = [];
+  for (const item of raw) {
+    if (typeof item !== 'string') return { errore: 'righeStile: ogni riga deve essere testo' };
+    const line = item.trim();
+    if (!line || line.length > 600 || CTRL_RE.test(line) || !STYLE_LINE_RE.test(line)) {
+      return { errore: `righeStile: riga non valida (${line.slice(0, 40)})` };
+    }
+    lines.push(line);
+  }
+  return { lines };
+}
+
+/** Validates an entry's extra options, repair script and style lines: error reason, or undefined when valid. */
+export function entryError(u) {
+  if (!u || typeof u !== 'object') return 'voce non valida';
+  if (u.script !== undefined) {
+    if (u.rigenera !== undefined) return 'una voce non può dire insieme script e rigenera';
+    if (typeof u.script !== 'string' || !Object.prototype.hasOwnProperty.call(REPAIR_SCRIPTS, u.script)) {
+      return `script di riparazione non ammesso: ${String(u.script)} (ammessi: ${Object.keys(REPAIR_SCRIPTS).join(', ')})`;
+    }
+    if (u.argomenti !== undefined && (!Array.isArray(u.argomenti) || u.argomenti.length > 0)) {
+      return 'uno script di riparazione non accetta argomenti in più';
+    }
+  } else {
+    const a = validateArgs(u.argomenti);
+    if (a.errore) return a.errore;
+  }
+  const st = validateStyleLines(u.righeStile);
+  if (st.errore) return st.errore;
+  return undefined;
+}
+
+/** The run name (`--giro`) of an entry or running record, when valid; undefined otherwise. */
+export function giroOf(entry) {
+  if (!entry || typeof entry !== 'object') return undefined;
+  if (typeof entry.giro === 'string' && RUN_NAME_RE.test(entry.giro)) return entry.giro;
+  if (Array.isArray(entry.argomenti)) {
+    for (let i = 0; i < entry.argomenti.length - 1; i += 2) {
+      if (entry.argomenti[i] === '--giro' && typeof entry.argomenti[i + 1] === 'string' && RUN_NAME_RE.test(entry.argomenti[i + 1])) {
+        return entry.argomenti[i + 1];
+      }
+    }
+  }
+  return undefined;
+}
+
+/** The progress's name of a regeneration (`rigenera-<modo>[-<giro>]`) or of a named generation run (`<giro>`); undefined for a plain generation or script. */
+export const kindOf = (entry) => {
+  if (!entry || entry.script !== undefined) return undefined;
+  const g = giroOf(entry);
+  if (entry.rigenera) return `rigenera-${entry.rigenera}${g ? `-${g}` : ''}`;
+  return g;
+};
+
+/** Where an entry of `generazione` stands in the state: `<nome>`, `<nome>:<giro>`, `<nome>:rigenera-<modo>[-<giro>]`, or `<nome>:script-<id>`. */
+export const entryKey = (entry) => {
+  if (!entry?.universo) return undefined;
+  if (entry.script !== undefined) {
+    const s = typeof entry.script === 'string' && NAME_RE.test(entry.script) ? entry.script : 'non-ammesso';
+    return `${entry.universo}:script-${s}`;
+  }
+  const kind = kindOf(entry);
+  return kind ? `${entry.universo}:${kind}` : entry.universo;
+};
+
+const pidAlive = (pid) => {
+  if (!Number.isInteger(pid) || pid <= 0) return false;
+  try { process.kill(pid, 0); return true; } catch (e) { return e?.code === 'EPERM'; }
+};
+
+const holderAlive = (file, aliveFn) => {
+  const pid = readJson(file, undefined)?.pid;
+  return Number.isInteger(pid) && pid > 0 && Boolean(aliveFn(pid));
+};
+
+/** Whether a multiplayer world is lit on this universe (ADR-0143: `.running/<nome>.json`, or `.accesi/` before contract 0.4). */
+export function isWorldLit(universesDir, name, aliveFn = pidAlive) {
+  return holderAlive(path.join(universesDir, '.running', `${name}.json`), aliveFn)
+    || holderAlive(path.join(universesDir, '.accesi', `${name}.json`), aliveFn);
+}
+
+/** Whether another generation/repair process already holds this universe's lock (ADR-0143). */
+export function isGenerating(universesDir, name, aliveFn = pidAlive) {
+  return holderAlive(path.join(universesDir, '.generation', `${name}.lock`), aliveFn)
+    || holderAlive(path.join(universesDir, '.generazione', `${name}.lock`), aliveFn);
+}
+
+/** Backup tag placed on the universe's HEAD before any entry runs (T709): `prima-della-riparazione-YYYY-MM-DD`. */
+export const backupTagName = (nowMs = Date.now()) => `prima-della-riparazione-${new Date(nowMs).toISOString().slice(0, 10)}`;
+
+/**
+ * Places `tag` on the universe's current HEAD without ever overwriting an existing tag (T709).
+ * Returns `'made'`, `'there'`, `'missing'` (no git repo yet), `'none'` (no commits yet), or `{ errore }`.
+ */
+export function tagBackup(repoDir, tag) {
+  if (!/^[a-z0-9][a-z0-9-]{0,60}$/.test(tag)) return { errore: `tag non valido: ${tag}` };
+  if (!fs.existsSync(path.join(repoDir, '.git'))) return 'missing';
+  const run = (args) => execFileSync('git', args, { cwd: repoDir, encoding: 'utf8', windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
+  try {
+    run(['rev-parse', '--verify', '--quiet', `refs/tags/${tag}`]);
+    return 'there';
+  } catch { /* tag does not exist yet */ }
+  let head;
+  try { head = run(['rev-parse', '--verify', '--quiet', 'HEAD']).trim(); } catch { return 'none'; }
+  if (!head) return 'none';
+  try {
+    run(['tag', tag, head]);
+    return 'made';
+  } catch (e) {
+    return { errore: `tag ${tag} non riuscito: ${e?.message ?? String(e)}` };
+  }
+}
+
+const styleHeading = (line) => line.split(/[:(]/, 1)[0].trim().toLowerCase();
+
+/**
+ * Ensures the given lines exist in `world/style.md` of the universe, committing the change once if any heading was missing (T709).
+ * Idempotent: if all headings are already present, touches nothing.
+ */
+export function ensureStyleLines(repoDir, lines) {
+  if (!lines?.length) return 'none';
+  if (!fs.existsSync(path.join(repoDir, '.git'))) return 'missing';
+  const rel = 'world/style.md';
+  const file = path.join(repoDir, 'world', 'style.md');
+  if (!fs.existsSync(file)) return { errore: `${rel} non esiste nell’universo` };
+  try {
+    const raw = fs.readFileSync(file, 'utf8');
+    const existing = raw.replace(/\r\n/g, '\n').split('\n');
+    const present = new Set(existing.map((l) => styleHeading(l)).filter(Boolean));
+    const missing = lines.filter((l) => !present.has(styleHeading(l)));
+    if (!missing.length) return 'there';
+    const out = [...existing];
+    const paletteIdx = out.findIndex((l) => /^palette:/i.test(l.trim()));
+    const rulesIdx = out.findIndex((l) => /^regole:/i.test(l.trim()));
+    if (paletteIdx >= 0) out.splice(paletteIdx + 1, 0, ...missing);
+    else if (rulesIdx >= 0) out.splice(rulesIdx, 0, ...missing);
+    else {
+      while (out.length && out.at(-1) === '') out.pop();
+      out.push(...missing);
+    }
+    const text = out.join('\n').replace(/\n*$/, '\n');
+    fs.writeFileSync(file, text, 'utf8');
+    const run = (args) => execFileSync('git', args, { cwd: repoDir, encoding: 'utf8', windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
+    run(['add', '--', rel]);
+    run(['-c', 'user.name=Kernel', '-c', 'user.email=kernel@rune.local', 'commit', '-q', '-m', 'guida di stile: aggiunte le righe mancanti in world/style.md']);
+    return 'made';
+  } catch (e) {
+    return { errore: `aggiornamento ${rel} non riuscito: ${e?.message ?? String(e)}` };
+  }
+}
+
+/** Builds the command for an entry of `generazione`, or `{ errore }` if an option, value or script is outside its allowlist (T709). */
+export function buildCommand(conf, u, tetto) {
+  const err = entryError(u);
+  if (err) return { errore: err };
+  if (u.script !== undefined) {
+    const base = REPAIR_SCRIPTS[u.script];
+    const dir = path.isAbsolute(conf.cartellaUniversi)
+      ? path.join(conf.cartellaUniversi, u.universo)
+      : `${String(conf.cartellaUniversi ?? 'universes').replace(/[\\/]+$/, '')}/${u.universo}`;
+    return { args: base.map((a) => (a === '{percorso}' ? dir : a)), script: true };
+  }
+  const extra = validateArgs(u.argomenti);
+  if (extra.errore) return extra;
+  const filled = u.rigenera
+    ? fillCommand(conf.comandoRigenera, { universo: u.universo, rigenera: u.rigenera, tetto })
+    : fillCommand(withPort(conf.comando, u) ?? ['{invalid}'], { universo: u.universo, ambientazione: u.ambientazione ?? 'medievale', partita: u.partita ?? 'singola', tetto });
+  if (!filled) return { errore: 'comando non valido' };
+  const args = [...filled, ...extra.args];
+  if (isGenera(args) && !args.includes('--via')) args.push('--via', conf.via);
+  return { args, script: false };
+}
+
+const regenPhrase = (mode) => (mode === 'libreria' ? 'rigenera la libreria di' : mode === 'oggetti' ? 'rigenera gli oggetti di' : mode === 'terreno' ? 'rigenera il terreno di' : `rigenera i ${mode} di`);
+const entryTag = (u) => {
+  if (u?.script !== undefined) return ` (script ${u.script})`;
+  const g = giroOf(u);
+  if (u?.rigenera) return ` (rigenera ${u.rigenera}${g ? `, giro ${g}` : ''})`;
+  return g ? ` (giro ${g})` : '';
+};
 
 /**
  * The progress of a universe's generation (`universes/.generation/<nome>.json`, `.generazione/` before the contract 0.4), or of its
@@ -170,12 +417,13 @@ export function isOut(entry, nowMs = Date.now()) {
   return Boolean(entry.fino) && nowMs < Date.parse(entry.fino);
 }
 
-/** The next universe of `generazione` to generate (or regenerate), with what it spent this week; undefined if none is left. */
+/** The next universe of `generazione` to generate, regenerate or repair, with what it spent this week; undefined if none is left. */
 export function nextUniverse(list = [], state = {}, { reset, nowMs = Date.now(), progressOf = () => undefined } = {}) {
   for (const u of list) {
     if (!NAME_RE.test(u.universo ?? '') || (u.ambientazione && !NAME_RE.test(u.ambientazione))) continue;
     if (u.rigenera !== undefined && !REGEN_MODES.includes(u.rigenera)) continue;
     if (isOut(state.universi?.[entryKey(u)], nowMs)) continue;
+    if (u.script !== undefined) return { ...u, speso: 0 };
     const speso = weekSpent(progressOf(u.universo, kindOf(u)), reset);
     if (speso >= (u.tettoSettimana ?? 10)) continue;
     return { ...u, speso };
@@ -239,11 +487,17 @@ export function settle(state, run, outcome, { speso = 0, reset, nowMs = Date.now
   const t = new Date(nowMs).toISOString();
   const esito = outcome?.esito ?? 'errore';
   const motivo = outcome ? outcome.motivo : 'uscito senza esito';
-  const key = run.chiave ?? run.universo;
+  const key = run.chiave ?? entryKey(run) ?? run.universo;
   if (esito === 'finito') universi[key] = { stato: 'finito', t };
   else if (esito === 'tetto' && speso >= (run.tettoSettimana ?? Infinity)) universi[key] = { stato: 'tetto', t, fino: reset ?? new Date(nowMs + 7 * DAY).toISOString() };
   else if (esito === 'errore') universi[key] = { stato: 'errore', t, motivo, fino: new Date(nowMs + RETRY_MS).toISOString() };
-  state.ultimo = { universo: run.universo, ...(run.rigenera ? { rigenera: run.rigenera } : {}), esito, ...(motivo ? { motivo } : {}), fine: t, speso: round(speso - (run.speso0 ?? 0)) };
+  state.ultimo = {
+    universo: run.universo,
+    ...(run.rigenera ? { rigenera: run.rigenera } : {}),
+    ...(run.script ? { script: run.script } : {}),
+    ...(run.giro ? { giro: run.giro } : {}),
+    esito, ...(motivo ? { motivo } : {}), fine: t, speso: round(speso - (run.speso0 ?? 0)),
+  };
   return state;
 }
 
@@ -300,12 +554,16 @@ function binOf(repo, name) {
 }
 
 /**
- * `npm run <script> [-- args]` as the node process it ends in, without npm nor a shell (T425): a script of plain words that starts
- * with `node` or with a package's command (`vite-node --script tools/…`) becomes `[process.execPath, <its file>, …words, …args]`.
- * Anything else is left as it is (and is then started without a shell).
+ * `npm run <script> [-- args]` or `npx <bin> [args]` as the node process it ends in, without npm/npx nor a shell (T425, T709):
+ * a script of plain words that starts with `node` or with a package's command (`vite-node --script tools/…`) becomes
+ * `[process.execPath, <its file>, …words, …args]`. Anything else is left as it is (and is then started without a shell).
  */
 export function directCommand(command, repo, { execPath = process.execPath } = {}) {
   const [cmd, run, name, ...rest] = command;
+  if (cmd === 'npx' && typeof run === 'string') {
+    const file = binOf(repo, run);
+    return file ? [execPath, file, ...(name !== undefined ? [name] : []), ...rest] : command;
+  }
   if (cmd !== 'npm' || run !== 'run' || typeof name !== 'string') return command;
   const script = readJson(path.join(repo, 'package.json'), undefined)?.scripts?.[name];
   if (typeof script !== 'string' || SHELL_CHARS.test(script)) return command;
@@ -318,8 +576,8 @@ export function directCommand(command, repo, { execPath = process.execPath } = {
 
 /** The generator's processes and its state file. Every check calls `tick`; `stop` for the shutdown. */
 export class Generator {
-  constructor({ config, stateFile, switchFile, netStateFile, probe, repo, logs, spawnFn = spawn, kill, isAlive, say = () => {}, progressOf } = {}) {
-    Object.assign(this, { config, stateFile, switchFile, probe, repo, logs, spawnFn, kill, isAlive, say });
+  constructor({ config, stateFile, switchFile, netStateFile, probe, repo, logs, spawnFn = spawn, kill, isAlive, say = () => {}, progressOf, tagFn = tagBackup, styleFn = ensureStyleLines } = {}) {
+    Object.assign(this, { config, stateFile, switchFile, probe, repo, logs, spawnFn, kill, isAlive, say, tagFn, styleFn });
     this.netStateFile = netStateFile ?? (stateFile ? path.join(path.dirname(stateFile), 'rete.json') : undefined);
     this.progressOf = progressOf ?? ((name, kind) => readProgress(path.resolve(repo, generatorConf(config).cartellaUniversi), name, kind));
   }
@@ -370,22 +628,53 @@ export class Generator {
   start(s, d, b, nowMs) {
     const u = d.universo;
     const conf = this.conf;
-    const args = u.rigenera
-      ? fillCommand(conf.comandoRigenera, { universo: u.universo, rigenera: u.rigenera, tetto: d.tetto })
-      : fillCommand(withPort(conf.comando, u) ?? ['{invalid}'], { universo: u.universo, ambientazione: u.ambientazione ?? 'medievale', partita: u.partita ?? 'singola', tetto: d.tetto });
-    if (args && isGenera(args) && !args.includes('--via')) args.push('--via', conf.via);
-    if (!args) { s.universi = { ...s.universi, [entryKey(u)]: { stato: 'errore', motivo: 'comando non valido', t: new Date(nowMs).toISOString(), fino: new Date(nowMs + RETRY_MS).toISOString() } }; return; }
+    const key = entryKey(u);
+    const fail = (motivo) => {
+      s.universi = { ...s.universi, [key]: { stato: 'errore', motivo, t: new Date(nowMs).toISOString(), fino: new Date(nowMs + RETRY_MS).toISOString() } };
+      this.say(`generatore: voce ${key} fermata (${motivo})`);
+    };
+    const built = buildCommand(conf, u, d.tetto);
+    if (built.errore) { fail(built.errore); return; }
+    // Gate of ADR-0143 (T709): never tag, edit style or launch (not even a repair script) while a world is lit or another run holds the lock.
+    const universesDir = path.resolve(this.repo, conf.cartellaUniversi);
+    if (isWorldLit(universesDir, u.universo, this.isAlive)) {
+      fail(`«${u.universo}» ha un mondo acceso: si ripara solo un universo che nessuno sta giocando`);
+      return;
+    }
+    if (isGenerating(universesDir, u.universo, this.isAlive)) {
+      fail(`«${u.universo}» si sta già generando`);
+      return;
+    }
+    // Backup tag before every entry (T709): never overwrites an existing tag of the same day.
+    const repoDir = path.join(universesDir, u.universo);
+    const tag = backupTagName(nowMs);
+    const tagged = this.tagFn(repoDir, tag);
+    if (tagged && typeof tagged === 'object' && tagged.errore) { fail(tagged.errore); return; }
+    if (u.righeStile?.length) {
+      const styled = this.styleFn(repoDir, u.righeStile);
+      if (styled && typeof styled === 'object' && styled.errore) { fail(styled.errore); return; }
+    }
     fs.mkdirSync(this.logs, { recursive: true });
     const stamp = new Date(nowMs).toISOString().replace(/[:.]/g, '-');
     const log = path.join(this.logs, `generatore-${u.universo}-${stamp}.log`);
-    const coda = conf.via === 'diretta' ? undefined : this.serveQueue(stamp, nowMs);
-    const pid = this.spawnLogged(args, log);
+    const coda = built.script || conf.via === 'diretta' ? undefined : this.serveQueue(stamp, nowMs);
+    const pid = this.spawnLogged(built.args, log);
     if (!pid) { if (coda) this.kill(coda); return; }
-    s.corrente = { universo: u.universo, ...(u.rigenera ? { rigenera: u.rigenera, chiave: entryKey(u) } : {}), tettoSettimana: u.tettoSettimana ?? 10, tetto: d.tetto, speso0: u.speso, pid, ...(coda ? { coda } : {}), dal: new Date(nowMs).toISOString(), log };
+    const giro = giroOf(u);
+    s.corrente = {
+      universo: u.universo,
+      ...(u.rigenera ? { rigenera: u.rigenera } : {}),
+      ...(u.script ? { script: u.script } : {}),
+      ...(giro ? { giro } : {}),
+      ...(key !== u.universo ? { chiave: key } : {}),
+      tettoSettimana: u.tettoSettimana ?? 10, tetto: d.tetto, speso0: u.speso, pid, ...(coda ? { coda } : {}), dal: new Date(nowMs).toISOString(), log,
+    };
     const netEntry = this.netStateFile ? networkEntry(this.netKey(), { stateFile: this.netStateFile }) : undefined;
-    const what = u.rigenera ? `rigenera i ${u.rigenera} di ${u.universo}` : `genera ${u.universo} (${u.ambientazione ?? 'medievale'})`;
+    const what = u.script ? `ripara ${u.universo} (script ${u.script})`
+      : u.rigenera ? `${regenPhrase(u.rigenera)} ${u.universo}${giro ? ` (giro ${giro})` : ''}`
+      : `genera ${u.universo} (${u.ambientazione ?? 'medievale'})${giro ? ` (giro ${giro})` : ''}`;
     if (!(netEntry?.stato === 'verifica' && !netEntry?.segnalataTornata)) {
-      this.say(conf.api ? `generatore: ${what} sui crediti API di Anthropic` : `generatore: ${what} su ${conf.provider}, tetto ${d.tetto} % della settimana (speso finora ${u.speso} %)`);
+      this.say(u.script ? `generatore: ${what}` : conf.api ? `generatore: ${what} sui crediti API di Anthropic` : `generatore: ${what} su ${conf.provider}, tetto ${d.tetto} % della settimana (speso finora ${u.speso} %)`);
     }
   }
 
@@ -420,12 +709,18 @@ export class Generator {
     if (run.coda) this.kill(run.coda);
     const logText = readText(run.log);
     const outcome = readOutcome(logText);
-    const speso = weekSpent(this.progressOf(run.universo, kindOf(run)), b.resetSettimana);
+    const speso = run.script ? 0 : weekSpent(this.progressOf(run.universo, kindOf(run)), b.resetSettimana);
     const net = generatorNetworkError(logText, outcome);
     if (net) {
       // Network / access failure (T648, ADR-0331): do not mark the universe in error for hours; wait and retry on recovery.
       if (this.netStateFile) recordNetworkDown(this.netKey(), net, this.netOpts(nowMs));
-      s.ultimo = { universo: run.universo, ...(run.rigenera ? { rigenera: run.rigenera } : {}), esito: 'rete', motivo: net, fine: new Date(nowMs).toISOString(), speso: round(speso - (run.speso0 ?? 0)) };
+      s.ultimo = {
+        universo: run.universo,
+        ...(run.rigenera ? { rigenera: run.rigenera } : {}),
+        ...(run.script ? { script: run.script } : {}),
+        ...(run.giro ? { giro: run.giro } : {}),
+        esito: 'rete', motivo: net, fine: new Date(nowMs).toISOString(), speso: round(speso - (run.speso0 ?? 0)),
+      };
       s.corrente = undefined;
       return;
     }
@@ -443,8 +738,14 @@ export class Generator {
     if (!run) return;
     this.kill(run.pid);
     if (run.coda) this.kill(run.coda);
-    const speso = weekSpent(this.progressOf(run.universo, kindOf(run)), b.resetSettimana);
-    s.ultimo = { universo: run.universo, ...(run.rigenera ? { rigenera: run.rigenera } : {}), esito: 'fermato', motivo, fine: new Date(nowMs).toISOString(), speso: round(speso - (run.speso0 ?? 0)) };
+    const speso = run.script ? 0 : weekSpent(this.progressOf(run.universo, kindOf(run)), b.resetSettimana);
+    s.ultimo = {
+      universo: run.universo,
+      ...(run.rigenera ? { rigenera: run.rigenera } : {}),
+      ...(run.script ? { script: run.script } : {}),
+      ...(run.giro ? { giro: run.giro } : {}),
+      esito: 'fermato', motivo, fine: new Date(nowMs).toISOString(), speso: round(speso - (run.speso0 ?? 0)),
+    };
     s.corrente = undefined;
     this.say(`generatore: fermo ${run.universo} (${motivo}), il lavoro fatto resta e riprende da lì`);
   }
@@ -464,16 +765,26 @@ export class Generator {
     const reset = budget[conf.provider]?.resetSettimana;
     const lines = [`generatore (${conf.provider}${conf.api ? ', crediti API' : ''}): ${!conf.acceso ? 'spento in config.json' : this.isOff() ? 'spento dall’autore (generatore accendi)' : 'acceso'}, fuori dai posti dei task`];
     if (s.corrente && this.running(s)) {
-      const speso = weekSpent(this.progressOf(s.corrente.universo, kindOf(s.corrente)), reset);
-      lines.push(`  ${s.corrente.rigenera ? `rigenera i ${s.corrente.rigenera} di` : 'genera'} ${s.corrente.universo} dal ${s.corrente.dal} (processo ${s.corrente.pid}), tetto ${s.corrente.tetto} %, speso ${round(speso - (s.corrente.speso0 ?? 0))} % in questa esecuzione, log ${s.corrente.log}`);
+      if (s.corrente.script) {
+        lines.push(`  ripara ${s.corrente.universo} (script ${s.corrente.script}) dal ${s.corrente.dal} (processo ${s.corrente.pid}), log ${s.corrente.log}`);
+      } else {
+        const speso = weekSpent(this.progressOf(s.corrente.universo, kindOf(s.corrente)), reset);
+        lines.push(`  ${s.corrente.rigenera ? regenPhrase(s.corrente.rigenera) : 'genera'} ${s.corrente.universo}${s.corrente.giro ? ` (giro ${s.corrente.giro})` : ''} dal ${s.corrente.dal} (processo ${s.corrente.pid}), tetto ${s.corrente.tetto} %, speso ${round(speso - (s.corrente.speso0 ?? 0))} % in questa esecuzione, log ${s.corrente.log}`);
+      }
     } else if (s.attesa) lines.push(`  fermo: ${s.attesa}`);
     const spend = this.apiSpend();
     if (spend) lines.push(apiLine(spend));
-    if (s.ultimo) lines.push(`  ultima: ${s.ultimo.universo}${s.ultimo.rigenera ? ` (rigenera ${s.ultimo.rigenera})` : ''} ${s.ultimo.esito}${s.ultimo.motivo ? ` (${s.ultimo.motivo})` : ''} il ${s.ultimo.fine}, speso ${s.ultimo.speso} %`);
+    if (s.ultimo) lines.push(`  ultima: ${s.ultimo.universo}${entryTag(s.ultimo)} ${s.ultimo.esito}${s.ultimo.motivo ? ` (${s.ultimo.motivo})` : ''} il ${s.ultimo.fine}, speso ${s.ultimo.speso} %`);
     for (const u of this.config.generazione ?? []) {
       const e = s.universi?.[entryKey(u)];
-      const speso = weekSpent(this.progressOf(u.universo, kindOf(u)), reset);
-      lines.push(`  ${u.universo}${u.rigenera ? ` (rigenera ${u.rigenera})` : ''}: speso ${speso} di ${u.tettoSettimana ?? 10} % questa settimana${e && isOut(e) ? `, ${e.stato}${e.fino ? ` fino al ${e.fino}` : ''}${e.motivo ? ` (${e.motivo})` : ''}` : ''}`);
+      const bad = entryError(u);
+      const status = e && isOut(e) ? `, ${e.stato}${e.fino ? ` fino al ${e.fino}` : ''}${e.motivo ? ` (${e.motivo})` : ''}` : bad ? `, errore (${bad})` : '';
+      if (u.script !== undefined) {
+        lines.push(`  ${u.universo}${entryTag(u)}: script di riparazione${status}`);
+      } else {
+        const speso = weekSpent(this.progressOf(u.universo, kindOf(u)), reset);
+        lines.push(`  ${u.universo}${entryTag(u)}: speso ${speso} di ${u.tettoSettimana ?? 10} % questa settimana${status}`);
+      }
     }
     return lines;
   }

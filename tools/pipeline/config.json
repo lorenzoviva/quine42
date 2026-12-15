@@ -3,38 +3,112 @@
   "orchestratore": "claude",
   "generazione": [
     {
+      "universo": "thalassa",
+      "rigenera": "modelli",
+      "tettoSettimana": 25,
+      "righeStile": [
+        "Accenti rari (su poche cose, mai su ogni tetto o muro): rosso mattone dei tetti di coppi, rosso e verde dei pappagalli, il giallo delle lanterne",
+        "Edifici: case basse e larghe di pietra di corallo imbiancata o di assi chiare, tetti spioventi di foglie di palma o di paglia, verande e porticati di legno, porte di legno di nave, finestre piccole con gli scuri, vetro raro; nel deserto muri spessi color sabbia, tetti piatti, poche aperture; nella giungla palafitte di canne e legno"
+      ],
+      "argomenti": [
+        "--tipi",
+        "struttura-la-casa-del-calcinaio-con-la-b,struttura-la-casa-del-mastro-calcinaio-c,struttura-il-magazzino-della-calce-dove-,struttura-la-sala-del-mercato-della-calc,struttura-la-fornace-della-calce-dove-si,struttura-una-cisterna-comune-coperta-co,struttura-una-torre-di-guardia-di-pietra,struttura-un-capanno-del-molo-per-le-bar,struttura-una-locanda-di-marinai-con-la-,struttura-una-cappella-di-marinai-in-pie,struttura-una-voliera-di-pellicani-e-fre",
+        "--giro",
+        "stile-grandi"
+      ]
+    },
+    {
       "universo": "neapolis",
-      "ambientazione": "moderno",
-      "partita": "multigiocatore",
-      "porta": "neapolis-012"
+      "rigenera": "libreria",
+      "tettoSettimana": 10,
+      "argomenti": [
+        "--generi",
+        "rides",
+        "--giro",
+        "mezzi"
+      ]
+    },
+    {
+      "universo": "orichalcum",
+      "rigenera": "libreria",
+      "tettoSettimana": 10,
+      "argomenti": [
+        "--generi",
+        "rides",
+        "--giro",
+        "mezzi"
+      ]
+    },
+    {
+      "universo": "sidera",
+      "rigenera": "libreria",
+      "tettoSettimana": 10,
+      "argomenti": [
+        "--generi",
+        "rides",
+        "--giro",
+        "mezzi"
+      ]
+    },
+    {
+      "universo": "aurora",
+      "rigenera": "libreria",
+      "tettoSettimana": 10,
+      "argomenti": [
+        "--generi",
+        "rides",
+        "--giro",
+        "mezzi"
+      ]
+    },
+    {
+      "universo": "astra",
+      "rigenera": "libreria",
+      "tettoSettimana": 10,
+      "argomenti": [
+        "--generi",
+        "rides",
+        "--giro",
+        "mezzi"
+      ]
+    },
+    {
+      "universo": "thalassa",
+      "rigenera": "libreria",
+      "tettoSettimana": 10,
+      "argomenti": [
+        "--generi",
+        "rides",
+        "--giro",
+        "mezzi"
+      ]
     },
     {
       "universo": "orichalcum",
       "ambientazione": "steampunk",
       "partita": "multigiocatore",
-      "porta": "orichalcum-012"
-    },
-    {
-      "universo": "sidera",
-      "ambientazione": "futuristico",
-      "partita": "multigiocatore",
-      "porta": "sidera-012"
-    },
-    {
-      "universo": "aurora",
-      "ambientazione": "medievale",
-      "partita": "singola",
-      "porta": "aurora-012"
+      "tettoSettimana": 5,
+      "argomenti": [
+        "--modelli",
+        "30",
+        "--libreria",
+        "0",
+        "--giro",
+        "modelli-mancanti"
+      ]
     },
     {
       "universo": "astra",
-      "ambientazione": "space",
-      "partita": "multigiocatore"
+      "rigenera": "oggetti",
+      "tettoSettimana": 10,
+      "argomenti": [
+        "--modello",
+        "claude-sonnet-5-5"
+      ]
     },
     {
-      "universo": "thalassa",
-      "ambientazione": "pirates",
-      "partita": "multigiocatore"
+      "universo": "neapolis",
+      "script": "edifici-piccoli"
     }
   ],
   "generatore": {
@@ -63,8 +137,6 @@
       "{universo}",
       "--rigenera",
       "{rigenera}",
-      "--giro",
-      "a1",
       "--tetto",
       "{tetto}"
     ],
