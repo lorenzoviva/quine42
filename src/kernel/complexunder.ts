@@ -398,6 +398,32 @@ export function preparedUnder(m: ComplexMassing, f: Fabric, ask?: UnderAsk, lett
 
 // ---------------------------------------------------------------- what the program wrote
 
+/**
+ * The cellars as large as their building (T683, ADR-0367): the kernel's rule after any program of the underground (the seed's or the
+ * Architect's). Every cellar a program dug under a building grows, bay by bay on the layer under the street, through the earth under that
+ * same building, joined to it: the cellar of a building is under all its bays one reaches from its stair. Before, the seed's programs grew it
+ * two bays from its stair at most, by chance: 33-56 % of the building's ground. The masks keep it to its building (two cellars of two
+ * buildings never open into each other, `underWant`); the wave and the proof decide as before (rule 7: what does not hold is taken away).
+ * In place, on the letters as `readUnder` holds them.
+ */
+function spreadCellars(L: string[], X: number, Y: number, owner: (x: number, y: number) => number, stairs: readonly UnderStair[]): void {
+  const at = (x: number, y: number) => x + y * X + UPPER * X * Y;
+  const buildings = new Set(stairs.flatMap((s) => (s.kind === 'cellar' && s.building !== undefined && s.building >= 0 ? [s.building] : [])));
+  if (!buildings.size) return;
+  const queue: Array<[number, number]> = [];
+  for (let y = 0; y < Y; y++) for (let x = 0; x < X; x++) if (L[at(x, y)] === 'C' && buildings.has(owner(x, y))) queue.push([x, y]);
+  for (let q = 0; q < queue.length; q++) {
+    const [x, y] = queue[q];
+    const b = owner(x, y);
+    for (let d = 0; d < 4; d++) {
+      const nx = x + DX[d], ny = y + DY[d];
+      if (nx < 0 || ny < 0 || nx >= X || ny >= Y || L[at(nx, ny)] !== 'E' || owner(nx, ny) !== b) continue;
+      L[at(nx, ny)] = 'C';
+      queue.push([nx, ny]);
+    }
+  }
+}
+
 /** A stair of the underground: its landing and flights (bays), the layers it stands in, where its foot's door looks, a cellar's core. */
 export interface UnderStair {
   kind: 'cellar' | 'service' | 'metro';
@@ -522,6 +548,7 @@ export function readUnder(xml: string, prep: PreparedUnder, m: ComplexMassing, s
         stairs.push(stair);
       }
   for (const st of stairs) if (st.kind === 'metro' && st.layers.length !== 2) throw new Error(`la scala della metropolitana in ${st.landing.join(',')} non sale fino allo strato di sopra`);
+  spreadCellars(L, X, Y, owner, stairs);
   for (let i = 0; i < L.length; i++) if ((L[i] === 'Q' || L[i] === 'Z' || L[i] === 'X' || L[i] === 'K') && !taken.has(i)) throw new Error(`le rampe ${L[i]} in ${i % X},${Math.floor(i / X) % Y} non hanno il loro pianerottolo`);
   // A manhole on a seam (T635) reads as the sewer it stands on: the seam is a junction of the lane and the way out, which no manhole's brick
   // has, and the wave would close the way to the next block.

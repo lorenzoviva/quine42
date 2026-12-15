@@ -21,7 +21,7 @@ import { symbolOf } from '../mj/symbols';
 import { hashStr, instanceSeed } from './rng';
 import { internalFields, internalModelInfo } from './internalNames';
 import type { FileMap } from './types';
-import { furnishForm, furnitureOf, furniturePiece, hasStratumRules, INTERIOR_LIMITS, interiorText, readInterior, type InteriorData, type InteriorSpec } from './furnish';
+import { furnishForm, furnitureOf, furniturePiece, hasStratumRules, INTERIOR_LIMITS, interiorText, readInterior, type InteriorData, type InteriorRule, type InteriorSpec } from './furnish';
 import type { PieceBox } from './interior';
 import { withoutPieces } from './fitted';
 import { drain, type Steps } from './steps';
@@ -29,6 +29,7 @@ import { buildComplexSteps, buildUnderpass, complexBaseId, complexBox, complexMo
 import { propModelId, propStandIn, wantedProps, type PropPiece } from './complexprops';
 import { BRICK_VPT, type BrickProp } from './bricks';
 import { COMPLEX_SEED_AUTHOR, complexSeedInterior, furnishComplexSteps } from './complexinterior';
+import { CELLAR_RULE, CELLAR_SEED_AUTHOR, cellarSeedRule, widenCellar } from './cellar';
 import { readRoleInteriors, roleAuthor } from './roleinteriors';
 import { readRole, type Role } from './distributions';
 import { PIECE_MARK, readPieceCode, type UnderPiece } from './undernet';
@@ -997,7 +998,7 @@ export function formKey(q: FormRequest): string {
     return JSON.stringify(['complex', COMPLEX_VERSION, String(q.seed), q.complex.dir, q.complex.massing, hashStr(text), hashStr(`${text.length}|${text}`), text.length, ...more]) + q.xml;
   }
   const files = q.files && Object.keys(q.files).length ? JSON.stringify(Object.entries(q.files).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) : '';
-  return JSON.stringify([String(q.seed), q.size?.map(String) ?? null, q.tint?.symbol ?? null, q.tint?.color ?? null, ...(typeof q.base === 'number' ? [String(q.base)] : [])]) + q.xml + files;
+  return JSON.stringify([String(q.seed), q.size?.map(String) ?? null, q.tint?.symbol ?? null, q.tint?.color ?? null, ...(typeof q.base === 'number' ? [String(q.base), ...(q.base > 0 ? [`cellar:${CELLAR_RULE}`] : [])] : [])]) + q.xml + files;
 }
 
 /**
@@ -1143,10 +1144,12 @@ export function runForm(q: FormRequest): RunForm {
   // A program with pieces may be larger, and its pieces have their own time besides the model's (T339, ADR-0178).
   const r = runMjx(m, q.seed, { deadline: Math.min(q.tempo ?? MODEL_TIME, MAX_FORM_TIME), limits: FORM_RUN_LIMITS });
   const g = r.grid;
+  // The cellar as large as the house (T683, ADR-0367): the kernel digs it under the covered floor of the ground storey, where it holds.
+  const wide = r.finished && typeof q.base === 'number' && q.base > 0 ? widenCellar({ X: g.X, Y: g.Y, Z: g.Z, cells: g.cells, alphabet: g.alphabet }, m.program.palette, q.vpt, q.base, m.actions, q.seed) : undefined;
   const out = {
     model: m,
     finished: r.finished,
-    grid: { X: g.X, Y: g.Y, Z: g.Z, cells: g.cells, alphabet: g.alphabet } as VoxelGrid,
+    grid: wide?.grid ?? ({ X: g.X, Y: g.Y, Z: g.Z, cells: g.cells, alphabet: g.alphabet } as VoxelGrid),
     palette: m.program.palette,
     actions: m.actions.map((a) => ({ name: a.name, label: a.label })),
     animations: m.animations.map((a) => a.name),
@@ -1301,6 +1304,8 @@ export class Forms {
   private offered?: string[];
   /** The interiors by role of the world (T663, `world/interiors.json`), read without trusting them on every load of the files. */
   private byRole = new Map<Role, InteriorSpec>();
+  /** Whether the world is of the void (T683, `nature.geography`): the kernel's cellar rule is the storeroom's. */
+  private voidWorld = false;
   /** Bumped whenever a form becomes ready (renderers rebuild what used stand-ins). */
   version = 0;
   onReady?: (f: Form) => void;
@@ -1317,6 +1322,11 @@ export class Forms {
     this.interiors.clear();
     this.offered = undefined;
     this.byRole = readRoleInteriors(files);
+    try {
+      this.voidWorld = (JSON.parse(files['universe.json'] ?? '{}') as { nature?: { geography?: unknown } })?.nature?.geography === 'void';
+    } catch {
+      this.voidWorld = false;
+    }
     try {
       // The class and size of a model as the contract 0.1 wrote them are read as the internal ones (T307a), and so are the fields of 0.3
       // (`classe`, `taglia`, T308a): the values first, their repair reads the fields of before.
@@ -1665,6 +1675,24 @@ export class Forms {
     return complexSeedInterior(this.furniture().map((id) => ({ id, name: this.library[id]?.name ?? id })));
   }
 
+  /**
+   * The kernel's rule for the cellar of a building (T683, `cellarSeedRule`): a structure that grows by rules with a cellar, or a complex whose
+   * module has a set of the underground; the library's barrels, shelves, racks, crates, tools and pantry (a world of the void: its storeroom).
+   * Undefined for any other model, or when the library has none of them.
+   */
+  private cellarRule(model: string): InteriorRule | undefined {
+    const c = this.complexAt(model);
+    if (c) {
+      if (!c.mod.under) return undefined;
+    } else {
+      const info = this.library[model];
+      const cls = info && classOf(info.class);
+      if (!info || !cls || !growsByRules(cls, info.size) || !this.info(model)) return undefined;
+      if (!(cellarVoxels(this.entry(model), this.files[`${MODELS_DIR}${model}.xml`]) > 0)) return undefined;
+    }
+    return cellarSeedRule(this.furniture().map((id) => ({ id, name: this.library[id]?.name ?? id })), this.voidWorld, INTERIOR_LIMITS.furniture);
+  }
+
   /** A building's interior as its entry says it, read without trusting it (`readInterior`), or undefined: only a structure that grows by rules. */
   ownInterior(model: string): InteriorSpec | undefined {
     // A complex with a piece of the world's networks (T613) has the interior of the complex without it: the rooms are the same.
@@ -1680,12 +1708,17 @@ export class Forms {
     const known = this.interiors.get(model);
     if (known !== undefined) return known ?? undefined;
     let out: { data: Omit<InteriorData, 'seed'>; hash: number; hasStratum: boolean } | undefined;
-    const spec = this.interiorSpec(model);
+    // A building with a cellar and no interior (T683) is furnished down there by the kernel's rule alone (author `kernel`): the Scenografo
+    // is still asked for its type (`ownInterior` stays undefined), and its rules replace this one.
+    const cellar = this.cellarRule(model);
+    const spec = this.interiorSpec(model) ?? (cellar && !this.complexAt(model) ? { rules: [], author: CELLAR_SEED_AUTHOR } : undefined);
     if (spec) {
       // A complex furnished by the Scenografo's rules or its role's (T682): a room with a function none of them takes (a bedroom on a storey
       // its rules do not say) takes the kernel's rule for that function after them (`complexSeedInterior`): the first rule that matches decides.
       const fallback = spec.author !== COMPLEX_SEED_AUTHOR ? this.seedInterior(model)?.rules ?? [] : [];
-      const rules = fallback.length ? [...spec.rules, ...fallback] : spec.rules;
+      // The cellar (T683): a cellar no rule of the Scenografo names (or only by a stratum it is not dug into) takes the kernel's after them.
+      const below = cellar && !spec.rules.some((r) => r.room === 'cellar' && !r.stratum) ? [cellar] : [];
+      const rules = [...spec.rules, ...fallback, ...below];
       const furniture: Record<string, FormRequest> = {};
       for (const id of furnitureOf(rules)) {
         const q = this.request(id, 1, undefined, { bare: true });

@@ -209,8 +209,9 @@ describe('il complesso col suo sottosuolo (T612)', () => {
     expect(Number.isInteger(dug)).toBe(true);
     const all = 15 * 15;
     expect(dug).toBeGreaterThan(10);
-    expect(dug).toBeLessThan(all / 2);
-    expect(u.bays.E).toBeGreaterThan(300);
+    // The cellars under all their building (T683, `spreadCellars`): more than half the bays of a block may be dug, never all of them.
+    expect(dug).toBeLessThan(all * 0.8);
+    expect(u.bays.E).toBeGreaterThan(200);
   }, 120_000);
 
   it('il lotto di un luogo: la fogna sotto il vicolo del primo lato con la sua scala e il tombino; è lo stesso a ogni corsa', () => {
@@ -271,7 +272,8 @@ describe('nel mondo: la forma più in basso, il buco sulle colonne scavate, il t
     expect(k.sunk(id)).toBe(UNDER_BASE / 16);
     let n = 0;
     for (const v of f.hole!) n += v;
-    expect(n).toBeLessThan(f.hole!.length / 2);
+    // The cellars under all their building (T683): the hole is most of the lot's buildings, never the whole grid.
+    expect(n).toBeLessThan(f.hole!.length * 0.8);
     // Where nothing is dug the terrain stays, under a sewer the floor is the walkway.
     const m = f.result!.complex!.under!.manholes[0];
     const face = k.manholesAround(at.x, at.y).find((x) => x.id === id)!;

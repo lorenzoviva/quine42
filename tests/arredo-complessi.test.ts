@@ -26,14 +26,15 @@ const withInterior = (model: string, rules: InteriorRule[]): FileMap => {
 };
 
 /** Every piece placed, with the function of the room under its middle (`roomUseAt`, as the record says) and its building. */
-function placed(r: FormResult): Array<{ id: string; use: string | undefined; building: number }> {
+function placed(r: FormResult): Array<{ id: string; use: string | undefined; building: number; down: boolean }> {
   const info = r.complex as ComplexInfo;
   const useAt = roomUseAt(info);
   const bay = 32;
   const buildingAt = new Map(info.record.bays.map((b) => [`${b.at[0]},${b.at[1]}`, b.building]));
   return (r.furniture ?? []).map((it) => {
     const cx = (it.box[0] + it.box[3]) / 2, cy = (it.box[1] + it.box[4]) / 2;
-    return { id: it.id, use: useAt(cx, cy, it.box[2] + 1), building: buildingAt.get(`${Math.floor(cx / bay)},${Math.floor(cy / bay)}`) ?? -1 };
+    // In a cellar (T683, ADR-0367): under the ground, no function; the cellar's rule placed it.
+    return { id: it.id, use: useAt(cx, cy, it.box[2] + 1), building: buildingAt.get(`${Math.floor(cx / bay)},${Math.floor(cy / bay)}`) ?? -1, down: it.box[2] < (info.under?.base ?? 0) };
   });
 }
 
@@ -85,6 +86,11 @@ describe('gli edifici dei complessi in cui si entra hanno i mobili della loro fu
     const pieces = placed(r);
     expect(pieces.length).toBeGreaterThan(0);
     for (const p of pieces) {
+      // A piece in a cellar (T683): one of the kernel's cellar rule.
+      if (p.down) {
+        expect(forms.request(BLOCK, 1)!.interior!.rules.find((x) => x.room === 'cellar')?.furniture).toContain(p.id);
+        continue;
+      }
       const rule = rules.find((x) => x.use === p.use);
       expect(rule, `${p.id} in ${p.use}`).toBeDefined();
       expect(rule!.furniture).toContain(p.id);
@@ -92,7 +98,7 @@ describe('gli edifici dei complessi in cui si entra hanno i mobili della loro fu
     // Every building with a room some rule takes got its pieces (before T646 the last of a block found the letters full and stayed bare).
     const wanted = new Set(info.record.rooms.filter((x) => x.use && rules.some((y) => y.use === x.use)).map((x) => x.building));
     expect(wanted.size).toBeGreaterThan(2);
-    expect(new Set(pieces.map((p) => p.building))).toEqual(wanted);
+    expect(new Set(pieces.filter((p) => !p.down).map((p) => p.building))).toEqual(wanted);
     expect(r.grid.alphabet.length).toBeLessThanOrEqual(256);
     // One letter a look: the same piece in two buildings is one colour, and a colour the complex has is its letter.
     const look = (s: string) => JSON.stringify([r.palette[s]?.color, r.palette[s]?.glow ?? null, r.palette[s]?.alpha ?? null]);
@@ -117,8 +123,10 @@ describe('gli edifici dei complessi in cui si entra hanno i mobili della loro fu
     const index = JSON.parse(bundledFiles['models/index.json']) as Record<string, { name?: string }>;
     const seed = complexSeedInterior(forms.furniture().map((id) => ({ id, name: index[id]?.name ?? id })))!.rules;
     expect(pieces.filter((p) => p.use === 'bedroom').length).toBeGreaterThan(0);
+    const cellar = forms.request(TOWER, 1)!.interior!.rules.find((x) => x.room === 'cellar');
     for (const p of pieces) {
-      if (p.use === 'bedroom') expect(p.id).toBe('credenza');
+      if (p.down) expect(cellar?.furniture).toContain(p.id);
+      else if (p.use === 'bedroom') expect(p.id).toBe('credenza');
       else expect(seed.find((x) => x.use === p.use)?.furniture, `${p.id} in ${p.use}`).toContain(p.id);
     }
     // Its bedrooms are on many storeys: a piece on most of them (the crop of one bay around the tower did not reach its stairs).

@@ -117,8 +117,10 @@ describe('la villetta con la cantina arredata dai dati (T419)', () => {
       const w0 = walkIn(g, pal, vpt, base, actions, seed), w1 = walkIn(f.grid, f.palette, vpt, base, actions, seed);
       expect(storeysOf(w1, vpt)).toEqual(storeysOf(w0, vpt));
       expect(habitableParts(f.grid, f.palette, vpt, 30, base, actions, seed).cellar).toEqual(habitableParts(g, pal, vpt, 30, base, actions, seed).cellar);
-      // A shelf or a rack goes up to the ceiling: no top of it under the cellar's ceiling where a body could stand.
-      expect(f.refused.cellar).toBe(0);
+      // A shelf or a rack goes up to the ceiling: no top of it under the cellar's ceiling where a body could stand. The cellar as large as the
+      // house (T683) takes more pieces: two side by side may leave a slit between them nobody reaches, which the guard refuses, never more
+      // than it keeps.
+      expect(f.refused.cellar).toBeLessThanOrEqual(down.length);
     }
   }, 300_000);
 

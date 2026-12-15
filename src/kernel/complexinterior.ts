@@ -4,11 +4,14 @@
 // around it (the street or the yard one enters from), with the way of data of T410 (`furnishWithRules`: the guard of T409 keeps the doors,
 // the stairs and every storey reached), only the rooms that are the building's own, each with the function the record gives it. The crop's
 // furniture goes back into the complex. Everything is a function of (complex, rules, furniture, seed): the same voxels on every machine.
+// The cellars of its underground (T683, ADR-0367) are furnished with their building: on the crop, the underground that is not the building's
+// cellar is left out (the earth of the place) and the earth under the cellar made solid, so the world's cellar rule holds there and the guard
+// keeps what leaves it holding; a rule that names the cellar furnishes it (the kernel's after the Scenografo's, `cellarSeedRule`).
 
 import type { PaletteEntry } from '../mj/engine';
 import type { VoxelGrid } from '../mj/mesh';
 import { hash32 } from './rng';
-import { BAY } from './bricks';
+import { BAY, STOREY } from './bricks';
 import type { RoomUse } from './brickfabric';
 import { complexStoreyAt, furnishingRooms, roomUseAt, type ComplexInfo } from './complex';
 import { furnishable, furnishWithRulesSteps, interiorPieces, INTERIOR_LIMITS, nearestLetter, type InteriorData, type InteriorRule, type InteriorSpec, type RoomsOf } from './furnish';
@@ -34,6 +37,24 @@ function crop(g: VoxelGrid, x0: number, y0: number, x1: number, y1: number): Vox
   const cells = new Uint8Array(X * Y * Z);
   for (let z = 0; z < Z; z++) for (let y = 0; y < Y; y++) cells.set(g.cells.subarray(x0 + (y0 + y) * g.X + z * g.X * g.Y, x1 + (y0 + y) * g.X + z * g.X * g.Y), y * X + z * X * Y);
   return { X, Y, Z, cells, alphabet: [...g.alphabet] };
+}
+
+/**
+ * The underground of a crop as the furnishing of one building sees it (T683): in the columns of its cellar (`mine`) the layer under the street
+ * that has something there keeps it and the layer under it is solid (`solid`); everywhere else nothing under the ground (the earth of the
+ * place). In place.
+ */
+function underOf(g: VoxelGrid, base: number, mine: (x: number, y: number) => boolean, solid: number): void {
+  const XY = g.X * g.Y;
+  const upper = Math.max(0, base - STOREY);
+  for (let y = 0; y < g.Y; y++)
+    for (let x = 0; x < g.X; x++) {
+      const i = x + y * g.X;
+      // A column of its cellar with something under the street (one with nothing is the earth of the place, as the world has it).
+      let dug = false;
+      if (mine(x, y)) for (let z = upper; z < base && !dug; z++) if (g.cells[i + z * XY]) dug = true;
+      for (let z = 0; z < base; z++) g.cells[i + z * XY] = dug && z < upper ? solid : dug ? g.cells[i + z * XY] : 0;
+    }
 }
 
 /**
@@ -78,19 +99,30 @@ export function* furnishComplexSteps(i: InteriorData, built: { grid: VoxelGrid; 
     // The buildings with a room a rule may take: one with its function (a rule that names none takes any room with a function).
     const any = i.rules.some((r) => !r.use);
     const wanted = new Set(i.rules.flatMap((r) => (r.use ? [r.use] : [])));
-    const chosen = info.buildings.map((b, k) => ({ b, k })).filter(({ k }) => furnished.some((r) => r.building === k && r.use && (any || wanted.has(r.use)))).slice(0, COMPLEX_FURNISHING.buildings);
+    // The buildings over a cellar (T683): the bay of the landing of every cellar's stair, in the box of its building; furnished if a rule names the cellar.
+    const cellarRule = i.rules.some((r) => r.room === 'cellar');
+    const base = info.under?.base ?? 0;
+    const inBox = (b: ComplexInfo['buildings'][number], [x, y]: readonly [number, number]) => x >= b.box[0] && x <= b.box[2] && y >= b.box[1] && y <= b.box[3];
+    const cellars = new Set(cellarRule && base ? (info.under?.stairs ?? []).filter((s) => s.kind === 'cellar').map((s) => info.buildings.findIndex((b) => inBox(b, s.at))).filter((k) => k >= 0) : []);
+    const chosen = info.buildings.map((b, k) => ({ b, k })).filter(({ k }) => cellars.has(k) || furnished.some((r) => r.building === k && r.use && (any || wanted.has(r.use)))).slice(0, COMPLEX_FURNISHING.buildings);
+    const above = i.rules.filter((r) => r.room !== 'cellar');
+    const below = i.rules.filter((r) => r.room === 'cellar');
+    /** A plain colour of the complex, for the earth made solid under a cellar on the crop the guard walks. */
+    const solid = nearestLetter(undefined, g0.alphabet, built.palette) ?? 1;
     for (const { b, k } of chosen) {
       own.clear();
       for (const r of info.record.bays) if (r.building === k) own.add(`${r.at[0]},${r.at[1]}`);
       // The rooms of the building a rule may take, by their bays: the crop must reach them (T646).
       const rooms = furnished.filter((r) => r.building === k && r.use && (any || wanted.has(r.use)));
-      const base = info.under?.base ?? 0;
       let best: { plan: ReturnType<typeof interiorPlan>; x0: number; y0: number; x1: number; y1: number; of: RoomsOf; reached: number } | undefined;
       for (const m of CROP_MARGINS) {
         const cx0 = Math.max(0, (b.box[0] - m) * BAY), cy0 = Math.max(0, (b.box[1] - m) * BAY);
         const cx1 = Math.min(g0.X, (b.box[2] + 1 + m) * BAY), cy1 = Math.min(g0.Y, (b.box[3] + 1 + m) * BAY);
         const part = crop(g0, cx0, cy0, cx1, cy1);
-        // A complex with its underground (T612) has its ground `base` voxels up the grid: the guard walks it from there, its cellars are not furnished.
+        // A complex with its underground (T612) has its ground `base` voxels up the grid: the guard walks it from there. Its cellar (T683): only
+        // the building's own, the layer under the street of its bays, with the earth under it solid; the rest of the underground on the crop is
+        // the earth of the place (the sewers and the metro have their stairs elsewhere: the world's cellar rule would not hold there).
+        if (base) underOf(part, base, cellars.has(k) ? (x, y) => own.has(`${Math.floor((x + cx0) / BAY)},${Math.floor((y + cy0) / BAY)}`) : () => false, solid);
         const plan = interiorPlan({ grid: part, palette: built.palette, vpt, base, actions: [], seed: i.seed });
         yield;
         if (!furnishable(plan)) continue;
@@ -110,8 +142,24 @@ export function* furnishComplexSteps(i: InteriorData, built: { grid: VoxelGrid; 
       }
       if (!best) continue;
       const { plan, x0, y0, x1, y1, of } = best;
-      const f = yield* furnishWithRulesSteps(plan, i.rules, pieces, hash32(i.seed, k, 5921), undefined, undefined, of);
+      // The rooms over the ground first, as before (T682); then the cellar (T683), on its own (the caps of a building, `FURNISH_CAPS`, are
+      // taken by the rooms above in a building of many), on the building as furnished, with the cellar's rules only.
+      let f = yield* furnishWithRulesSteps(plan, above, pieces, hash32(i.seed, k, 5921), undefined, i.stratum, of);
       yield;
+      if (cellars.has(k) && below.length) {
+        const down = f.pieces ? interiorPlan({ grid: f.grid, palette: f.palette, vpt, base, actions: [], seed: i.seed }) : plan;
+        yield;
+        if (down.storeys.some((p) => p.cellar)) {
+          const c = yield* furnishWithRulesSteps(down, below, pieces, hash32(i.seed, k, 6011), undefined, i.stratum, of);
+          yield;
+          if (c.pieces) {
+            const refusedBoth = { ...f.refused };
+            for (const [why, n] of Object.entries(c.refused)) refusedBoth[why as keyof typeof refusedBoth] += n;
+            // The cellar's grid holds the pieces above too (it was furnished on them), its alphabet after theirs.
+            f = { grid: c.grid, palette: c.palette, voxels: new Set([...f.voxels, ...c.voxels]), pieces: f.pieces + c.pieces, refused: refusedBoth, items: [...(f.items ?? []), ...(c.items ?? [])] };
+          }
+        }
+      }
       if (!f.pieces) continue;
       // The building's new letters as the complex's: by their look, a new one only for a look not met yet, the nearest colour past 255.
       const codeOf = (c: number): number => {

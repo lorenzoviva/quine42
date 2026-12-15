@@ -1431,8 +1431,9 @@ export function assemble(set: BrickSet, m: ComplexMassing, buildings: readonly C
 // of the metro's line fixed for the line, the seams the block's own stairs reach (`UnderMassing.own`); 8 since T645: the set's voxels of a prop
 // never drawn, a model of the library by place and height in their place or nothing (`dressProps`); 9 since T697: a model leaves a way of a
 // tile in a street or a lane, the stitching reaches the open bays of the ground, the proof walks on foot and with a person's body, the colours
-// of the underground counted before the passes, a letter its program leaves undecided the earth.
-export const COMPLEX_VERSION = 9;
+// of the underground counted before the passes, a letter its program leaves undecided the earth; 10 since T683: a cellar grows under all its
+// building (`spreadCellars`).
+export const COMPLEX_VERSION = 10;
 
 /** The milliseconds a complex may take, all its seeds together (the world's longest form, `MAX_FORM_TIME`). */
 export const COMPLEX_TIME = 30_000;

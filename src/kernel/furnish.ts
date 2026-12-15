@@ -143,9 +143,11 @@ export const furnitureOf = (rules: readonly InteriorRule[]): string[] => [...new
  * What a furnishing gives, as a number: raised when it changes, so a furnished form kept before (the page's cache on disk) is made again.
  * 2 (T431): the box of every piece (`FormResult.furniture`); 3 (T514): its voxels too, which leave the building when it is taken away;
  * 4 (T681): every door kept with the tile in front of it (`keepDoors`), the pieces stand elsewhere; 5 (T682): a complex's corridors on the
- * storeys without rooms are furnished by function, a floor of more functions is as many rooms, a room's count grows with it (`USE_ROUND`).
+ * storeys without rooms are furnished by function, a floor of more functions is as many rooms, a room's count grows with it (`USE_ROUND`);
+ * 6 (T683): the cellar as large as the house (`widenCellar`), its count grows with it (`CELLAR_ROUND`), one of each piece first, and the
+ * kernel's cellar rule after the Scenografo's (`cellarSeedRule`); a complex's cellars are furnished too.
  */
-export const FURNISHING = 5;
+export const FURNISHING = 6;
 
 /** What an interior is for the key of its form (`interiorKey`): the rules, the base, each piece by the key of its program, the furnishing's number. */
 export function interiorText(i: InteriorData): string {
@@ -219,7 +221,8 @@ export function interiorRooms(plan: InteriorPlan, areas: AreaMap = areasOf(plan.
       const area = [...count.entries()].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))[0]?.[0];
       const kind: RoomKind = p.cellar ? 'cellar' : n === 0 ? 'hall' : tiles >= ROOM_LEAST ? 'room' : 'small';
       const base = { storey: p.cellar ? -1 : of.storeyOf ? of.storeyOf(p.z) : storey, ...(area ? { area } : {}), ...(p.cellar && stratum ? { stratum } : {}), at };
-      if (!of.useOf) {
+      // The cellar (T683, a complex's under its building) has no function: it is one room, of its own kind.
+      if (!of.useOf || p.cellar) {
         out.push({ ...base, kind, tiles, cells });
         return;
       }
@@ -482,6 +485,13 @@ export const FURNISH_CAPS = { pieces: 64, guard: 96, walks: 12 } as const;
 export const USE_ROUND = { tiles: 3.5, most: 3 } as const;
 
 /**
+ * How the count of a rule grows with a cellar (T683): once for every `tiles` tiles² of its body centres, at least once, at most `most` times.
+ * The cellar as large as the house (`widenCellar`) has 8-15 tiles² of centres: twice or three times what the rule says, a few shelves and
+ * barrels along its walls and its middle free; a cellar of a bay of a complex once.
+ */
+export const CELLAR_ROUND = { tiles: 4, most: 3 } as const;
+
+/**
  * The letter of a grid whose colour is nearest to a piece's (T646, T654), for a grid whose 255 letters are taken: never the air, never a letter
  * one does not see as a plain colour (hidden, glass, a part of a rig, an area of the ground), a light only for a light where the grid has one.
  * Undefined when the grid has no such letter. The first of the nearest: the same on every machine.
@@ -621,8 +631,10 @@ export function* furnishWithRulesSteps(plan: InteriorPlan, rules: readonly Inter
     }
     // A room with a function (a complex's, T682): the rule's count for every `USE_ROUND.tiles` of it, and first one of each piece the rule
     // names, in its order (the bed, then the wardrobe), the rest at random. Before, a bedroom of three bays had two pieces, maybe two beds.
-    const distinct = room.use ? [...new Set(list)] : [];
-    const count = room.use ? rule.count * Math.max(1, Math.min(USE_ROUND.most, Math.round(room.tiles / USE_ROUND.tiles))) : rule.count;
+    // The cellar (T683) the same with `CELLAR_ROUND`: the shelf, the rack, the barrel, then at random.
+    const round = room.kind === 'cellar' ? CELLAR_ROUND : room.use ? USE_ROUND : undefined;
+    const distinct = round ? [...new Set(list)] : [];
+    const count = round ? rule.count * Math.max(1, Math.min(round.most, Math.round(room.tiles / round.tiles))) : rule.count;
     jobs.push({ room, rule, list, distinct, count, inRoom: new Set(room.cells), box: [bx0, by0, bx1, by1] });
   }
   const rounds = Math.max(0, ...jobs.map((j) => Math.ceil(j.count / j.rule.count)));

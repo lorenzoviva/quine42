@@ -362,9 +362,12 @@ export class InteriorGuard {
     this.W = X + 2 * this.m;
     const g = plan.walked.g;
     const letter = '\u{E1FF}';
-    this.work = { X, Y, Z, cells: new Uint8Array(g.cells), alphabet: [...g.alphabet, letter] };
-    this.furniture = this.work.alphabet.length - 1;
-    this.workPalette = { ...plan.palette, [letter]: { color: '808080' } };
+    // A grid of 256 letters (the air and 255: a block of a complex, T654) has no room for the furniture's letter: a code of 256 in the cells
+    // was the air, and the guard did not see the pieces it kept (T683). There the furniture is a plain colour the grid has.
+    const plain = g.alphabet.length >= 256 ? g.alphabet.findIndex((sym, c) => c > 0 && !!plan.palette[sym]?.color && !plan.palette[sym]?.hidden && typeof plan.palette[sym]?.alpha !== 'number' && !plan.palette[sym]?.part && !plan.palette[sym]?.area) : -1;
+    this.work = { X, Y, Z, cells: new Uint8Array(g.cells), alphabet: plain > 0 ? [...g.alphabet] : [...g.alphabet, letter] };
+    this.furniture = plain > 0 ? plain : this.work.alphabet.length - 1;
+    this.workPalette = plain > 0 ? plan.palette : { ...plan.palette, [letter]: { color: '808080' } };
     const ground = groundOfForm(this.work, this.workPalette, vpt, base);
     this.holds = base > 0 && !!ground.hole;
     // The walk, as `walkIn` makes it without the jumps: every place and every step.
