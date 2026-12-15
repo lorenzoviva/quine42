@@ -8577,7 +8577,7 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Quando è fatto: verifica nel browser; commit su `task/T695`; versione del kernel se cambiano le regole del terreno (migrazione dei piani se serve); Sicurezza: scrivi l'esito.
 - Dipende da: —
 
-### T685 · Le capsule di astra: edifici arredati, più grandi, col taglio della camera; le brandine dentro e non a terra su «Orbita» — `da fare`
+### T685 · Le capsule di astra: edifici arredati, più grandi, col taglio della camera; le brandine dentro e non a terra su «Orbita» — `fatto` (`0875b9a1`)
 - Pipeline: claude · sforzo high · stima 3% · approvato · browser · priorità 22
 - Step: —
 - Contesto: nella prova della run 4, in `astra`, **le capsule sono bellissime ma non arredate, né riconosciute come edifici** (niente taglio della camera verso chi sta dentro) **e piccoline**; sul luogo **«Orbita» le brandine (anch'esse molto belle) stanno a terra invece che nelle capsule**. Da capire prima che cosa sono quelle capsule: le capsule del vuoto del kernel (`dockCapsules`, il veicolo di 2,5 × 4 dello spazioporto, ADR-0236), strutture abitate dei luoghi della stazione (il bordo riempito da T674) o moduli del Concilio. Dettagli: `docs/architettura/pianeti.md`, `veicoli.md`, `lotti.md` (strutture, interni, Scenografo, taglio verso la camera ADR-0257 in `rilievo.md`), `taglie.md`, `concilio.md` (riserva e stazione del vuoto, ADR-0355).
@@ -8586,6 +8586,7 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Browser: sì — su una copia di astra, il luogo «Orbita»: entrare in una capsula, il taglio della camera, i mobili dentro; screenshot prima e dopo.
 - Quando è fatto: verifica nel browser con screenshot; commit su `task/T685` e, se serve correggere il dato, nella copia e nell'universo con un tag prima; versione del kernel se cambia il caso; Sicurezza: scrivi l'esito.
 - Dipende da: —
+- Esito: la casa comune dei lotti piccoli (le «capsule» di astra) si entra: lo Scultore la rimanda se non ha almeno 2 caselle² di pavimento coperto raggiunto dalla porta; la classe `building` si arreda dal suo interno o ruolo (la casa comune è un'abitazione, mai il generico); i mobili non bloccano più la posa; ciò che va dentro un edificio senza pavimento va in un altro del luogo; le cose «dentro» che fermano il passaggio, in un luogo senza lotti, non si posano. Capsula di astra sistemata (ponte a terra, portello aperto, 3,6 caselle, ruolo abitazione) nella copia della run 4 e in `step8.2A-lab3d/universes/astra` col tag `prima-di-T685`. ADR-0366, kernel 0.13.49, test `tests/capsula-abitabile.test.ts`, suite e typecheck verdi. Manca: lo strato `block-quarter` sulla stazione non disegna lotti (dato del Cartografo); le case comuni scolpite prima restano finché non vengono rigenerate. Non provato: online e in multigiocatore. Sicurezza: nessuna superficie nuova.
 
 ### T686 · I nomi delle cose nella lingua del mondo, non terrestri (astra) — `fatto` (`220fb120`)
 - Pipeline: neon · sforzo high · stima 2.5% · approvato · priorità 26
