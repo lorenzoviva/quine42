@@ -1,4 +1,4 @@
-# ADR-0370 — Il generatore lancia le riparazioni degli universi
+# ADR-0375 — Il generatore lancia le riparazioni degli universi
 
 Data: 2026-12-15 · Stato: accettato (task T709 del backlog) · Estende: ADR-0177 (il generatore), ADR-0216 (la rigenerazione dei modelli), ADR-0285 (il generatore fuori dai posti) · Riferimenti: ADR-0143 (generazione differita e cancello), ADR-0219 (`edifici-piccoli`), ADR-0296 (`terreno`), ADR-0354 (`libreria`), ADR-0360 (`oggetti`), ADR-0364 (mezzi), ADR-0367 (stile degli edifici)
 

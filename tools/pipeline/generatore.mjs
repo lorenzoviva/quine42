@@ -1,4 +1,4 @@
-// The generator (T88, ADR-0177; outside the places since T569, ADR-0285; repairs since T709, ADR-0370): when it is on and a universe of
+// The generator (T88, ADR-0177; outside the places since T569, ADR-0285; repairs since T709, ADR-0375): when it is on and a universe of
 // `generazione` in config.json is within its ceilings, the pipeline runs the deferred generation (T207, ADR-0143: `npm run genera`), a
 // regeneration (`modelli`, `terreno`, `libreria`, `oggetti`), or an allowlisted repair script (`edifici-piccoli`, no AI calls) on it. It runs
 // outside the places: it does not count under the ceiling of its CLI (`limiti.provider`), its account (`limiti.conto`) nor in the slots of the
@@ -161,7 +161,7 @@ const CLI_MODEL_RE = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const EFFORT_VALUES = new Set(['low', 'medium', 'high', 'xhigh', 'max']);
 
 /**
- * Extra CLI options an entry of `config.json → generazione` may pass via `argomenti` (T709, ADR-0370):
+ * Extra CLI options an entry of `config.json → generazione` may pass via `argomenti` (T709, ADR-0375):
  * allowlist only, every value validated (ids, integers, simple names — never spaces, `;`, paths).
  */
 export const EXTRA_FLAGS = {
@@ -177,7 +177,7 @@ export const EXTRA_FLAGS = {
 };
 
 /**
- * Repair scripts an entry of `config.json → generazione` may launch via `"script"` (T709, ADR-0370):
+ * Repair scripts an entry of `config.json → generazione` may launch via `"script"` (T709, ADR-0375):
  * allowlist only, no AI calls; `{percorso}` becomes the universe folder.
  */
 export const REPAIR_SCRIPTS = {
