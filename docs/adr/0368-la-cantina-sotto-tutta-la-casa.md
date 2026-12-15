@@ -62,11 +62,11 @@ anche dove c'erano le regole; le cantine dei complessi non si arredavano per sce
    un `Uint8Array` è 0, l'aria, e la guardia non vedeva i pezzi tenuti (lo stesso arredo dava pezzi diversi con l'alfabeto pieno). Lì il
    mobile è un colore pieno che la griglia ha (`InteriorGuard`).
 
-Il kernel sale a 0.13.49: gli universi restano buoni (nessun formato cambia), le forme con la cantina e quelle dei complessi si rifanno.
+Il kernel sale a 0.13.50: gli universi restano buoni (nessun formato cambia), le forme con la cantina e quelle dei complessi si rifanno.
 
 ## Conseguenze
 
-- Dopo (stessa misura, kernel 0.13.49, un seme): le cantine dello Scultore al 55-84 % del pavimento coperto (11-28 caselle²), con 1-7
+- Dopo (stessa misura, kernel 0.13.50, un seme): le cantine dello Scultore al 55-84 % del pavimento coperto (11-28 caselle²), con 1-7
   pezzi; tre strutture del seme (forgia, locanda, torre di guardia) sotto tutta la casa con 3-7 pezzi, le altre tre come prima; le cantine
   dei complessi sotto tutti i vani dei loro edifici (7-8 vani per cantina nei lotti e nel blocco di aurora, una ventina nel blocco di
   neapolis; prima 1-3), con 12-15 pezzi nei blocchi e nei lotti grandi, 2 nei piccoli. Il blocco di neapolis ha solo 2 pezzi nelle sue tre
