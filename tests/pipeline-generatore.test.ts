@@ -1,14 +1,28 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { parseArgs } from '../tools/generazione/genera';
 
 // The generator (T88; outside the places of the tasks since T569, ADR-0285): plain `.mjs`, imported by a computed URL so tsc does not look for a declaration.
 type Storia = { t: string; residuo: number }[];
 type Budget = Record<string, { residuo: number; sessione?: number; storia?: Storia; resetSettimana?: string; slot?: number; tetto?: number; fermoFino?: string; sospeso?: boolean }>;
 type Decision = { azione: string; motivo?: string; tetto?: number; universo?: { universo: string } };
 type Gen = {
+  REGEN_MODES: string[];
+  EXTRA_FLAGS: Record<string, (v: string) => boolean>;
+  REPAIR_SCRIPTS: Record<string, string[]>;
+  validateArgs(raw: unknown): { args: string[] } | { errore: string };
+  validateStyleLines(raw: unknown): { lines: string[] } | { errore: string };
+  entryError(u: Record<string, unknown>): string | undefined;
+  entryKey(u: Record<string, unknown>): string | undefined;
+  kindOf(u: Record<string, unknown>): string | undefined;
+  buildCommand(conf: Record<string, unknown>, u: Record<string, unknown>, tetto: number): { args: string[]; script: boolean } | { errore: string };
+  backupTagName(nowMs?: number): string;
+  tagBackup(repoDir: string, tag: string): string | { errore: string };
+  ensureStyleLines(repoDir: string, lines: string[]): string | { errore: string };
   weekSpent(progress: unknown, reset?: string): number;
   readOutcome(text: string): { esito: string; motivo?: string } | undefined;
   fillCommand(cmd: string[], values: Record<string, unknown>): string[] | undefined;
@@ -261,6 +275,8 @@ describe('i processi del generatore scrivono nel loro log, senza shell (T425)', 
       const o = { execPath: 'NODE' };
       expect(G.directCommand(['npm', 'run', 'genera', '--', 'aurora', '--tetto', '9'], repo, o))
         .toEqual(['NODE', path.join(bin, 'dist', 'cli.mjs'), '--script', 'tools/generazione/genera.ts', 'aurora', '--tetto', '9']);
+      expect(G.directCommand(['npx', 'vite-node', 'lab/scripts/edifici-piccoli.ts', '--', 'universes/neapolis', '--ripara'], repo, o))
+        .toEqual(['NODE', path.join(bin, 'dist', 'cli.mjs'), 'lab/scripts/edifici-piccoli.ts', '--', 'universes/neapolis', '--ripara']);
       expect(G.directCommand(['npm', 'run', 'semplice'], repo, o)).toEqual(['NODE', 'x.mjs']);
       // Ciò che vuole una shell, uno script che non c'è o un altro comando restano come sono.
       expect(G.directCommand(['npm', 'run', 'shell'], repo, o)).toEqual(['npm', 'run', 'shell']);
@@ -285,5 +301,242 @@ describe('i processi del generatore scrivono nel loro log, senza shell (T425)', 
       expect(typeof opts.stdio[1]).toBe('number');
       expect(opts.stdio[2]).toBe(opts.stdio[1]);
     } finally { fs.rmSync(repo, { recursive: true, force: true }); }
+  });
+});
+
+describe('le riparazioni dal generatore: argomenti a elenco, libreria/oggetti, script, tag di riserva (T709)', () => {
+  const dirs: string[] = [];
+  afterEach(() => { for (const d of dirs.splice(0)) fs.rmSync(d, { recursive: true, force: true }); });
+
+  const DAY_NOW = Date.parse('2026-12-15T10:00:00.000Z');
+  const DAY_RESET = new Date(DAY_NOW + 48 * H).toISOString();
+  const budget = (o: Partial<Budget[string]> = {}): Budget => ({
+    claude: { residuo: 50, sessione: 80, storia: storia(50, DAY_NOW), resetSettimana: DAY_RESET, slot: 1, tetto: 3, ...o },
+  });
+
+  const git = (cwd: string, ...args: string[]) => execFileSync('git', args, { cwd, encoding: 'utf8', windowsHide: true });
+
+  const initUniverseRepo = (root: string, name: string, styleText?: string) => {
+    const repoDir = path.join(root, 'universes', name);
+    fs.mkdirSync(path.join(repoDir, 'world'), { recursive: true });
+    git(repoDir, 'init', '-q');
+    git(repoDir, 'config', 'user.name', 'Test');
+    git(repoDir, 'config', 'user.email', 'test@local');
+    fs.writeFileSync(path.join(repoDir, 'world', 'style.md'), styleText ?? '# Guida di stile\nStile: prova\nPalette: sabbia, calce\nRegole:\n- prova\n');
+    git(repoDir, 'add', '.');
+    git(repoDir, 'commit', '-q', '-m', 'inizio');
+    return repoDir;
+  };
+
+  const makeHarness = (generazione: Record<string, unknown>[], opts: { onSpawn?: (cmd: string, args: string[]) => void; extraAlive?: number[] } = {}) => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gen-t709-'));
+    dirs.push(dir);
+    fs.mkdirSync(path.join(dir, 'universes', '.generation'), { recursive: true });
+    const procs: Array<{ pid: number; args: string[]; alive: boolean }> = [];
+    let next = 2000;
+    const liveExternal = new Set(opts.extraAlive ?? []);
+    const spawnFn = (cmd: string, args: string[]) => {
+      opts.onSpawn?.(cmd, args);
+      const p = { pid: next++, args: [cmd, ...args], alive: true };
+      procs.push(p);
+      return { pid: p.pid, on() {}, unref() {} };
+    };
+    const said: string[] = [];
+    const config = {
+      riserva: 1, giorniPrevisione: 3,
+      providers: { claude: { cmd: 'claude' } },
+      limiti: { provider: { claude: 3 } },
+      generatore: { provider: 'claude', sessioneMinima: 2, sessioneArresto: 1, coda: [], api: false },
+      generazione,
+    };
+    const gen = new G.Generator({
+      config, repo: dir, logs: path.join(dir, 'log'), stateFile: path.join(dir, 'generatore.json'), switchFile: path.join(dir, 'spento.json'),
+      spawnFn,
+      kill: (pid: number) => { const p = procs.find((x) => x.pid === pid); if (p) p.alive = false; },
+      isAlive: (pid: number) => liveExternal.has(pid) || Boolean(procs.find((x) => x.pid === pid)?.alive),
+      say: (l: string) => said.push(l),
+    });
+    const end = (line: string) => {
+      const run = gen.load().corrente;
+      fs.writeFileSync(run.log, `${line}\n`);
+      procs.find((p) => p.pid === run.pid)!.alive = false;
+    };
+    return { dir, gen, procs, said, config, end, liveExternal };
+  };
+
+  it('gli argomenti ammessi arrivano al comando; un’opzione fuori elenco o un valore sporco ferma la voce col motivo in stato', () => {
+    expect(G.validateArgs(['--tipi', 'struttura-a-,struttura-b', '--classi', 'structure,building', '--generi', 'rides', '--giro', 'mezzi', '--modelli', '30', '--modello', 'claude-sonnet-5-5', '--ambienti', 'village,env.port', '--libreria', '0', '--sforzo', 'low'])).toEqual({
+      args: ['--tipi', 'struttura-a-,struttura-b', '--classi', 'structure,building', '--generi', 'rides', '--giro', 'mezzi', '--modelli', '30', '--modello', 'claude-sonnet-5-5', '--ambienti', 'village,env.port', '--libreria', '0', '--sforzo', 'low'],
+    });
+    // Fuori elenco, valori sporchi, spazi, punti e virgola, percorsi.
+    expect(G.validateArgs(['--env', '.env'])).toEqual({ errore: 'opzione non ammessa: --env' });
+    expect(G.validateArgs(['--universi', '/tmp'])).toEqual({ errore: 'opzione non ammessa: --universi' });
+    expect(G.validateArgs(['--tipi', 'a; rm -rf'])).toMatchObject({ errore: expect.stringMatching(/valore non ammesso per --tipi/) });
+    expect(G.validateArgs(['--tipi', '../segreto'])).toMatchObject({ errore: expect.stringMatching(/valore non ammesso per --tipi/) });
+    expect(G.validateArgs(['--tipi', 'a b'])).toMatchObject({ errore: expect.stringMatching(/valore non ammesso per --tipi/) });
+    expect(G.validateArgs(['--modelli', '-5'])).toMatchObject({ errore: expect.stringMatching(/valore non ammesso per --modelli/) });
+    expect(G.validateArgs(['--giro', '../fuori'])).toMatchObject({ errore: expect.stringMatching(/valore non ammesso per --giro/) });
+    expect(G.validateArgs(['--sforzo', 'turbo'])).toMatchObject({ errore: expect.stringMatching(/valore non ammesso per --sforzo/) });
+    expect(G.validateArgs(['--modelli'])).toMatchObject({ errore: expect.stringMatching(/manca il valore/) });
+    expect(G.validateArgs(['--modelli', '10', '--modelli', '20'])).toMatchObject({ errore: expect.stringMatching(/opzione ripetuta/) });
+
+    const h = makeHarness([
+      { universo: 'thalassa', rigenera: 'modelli', tettoSettimana: 25, argomenti: ['--env', '.env'] },
+      { universo: 'astra', rigenera: 'oggetti', tettoSettimana: 10, argomenti: ['--modello', 'claude-sonnet-5-5'] },
+    ]);
+    // Prima ancora di tick(), stato mostra già il motivo sulla voce non ammessa.
+    expect(h.gen.describe(budget()).join('\n')).toMatch(/thalassa \(rigenera modelli\): .*errore \(opzione non ammessa: --env\)/);
+    // Al tick la voce non valida si ferma con errore e non lancia nulla; al tick dopo parte astra.
+    h.gen.tick({ budget: budget(), nowMs: DAY_NOW });
+    expect(h.procs).toHaveLength(0);
+    expect(h.gen.load().universi['thalassa:rigenera-modelli']).toMatchObject({ stato: 'errore', motivo: 'opzione non ammessa: --env' });
+    expect(h.gen.describe(budget()).join('\n')).toMatch(/opzione non ammessa: --env/);
+    h.gen.tick({ budget: budget(), nowMs: DAY_NOW + 60_000 });
+    expect(h.procs).toHaveLength(1);
+    expect(h.procs[0].args).toEqual(['npm', 'run', 'genera', '--', 'astra', '--rigenera', 'oggetti', '--tetto', '10', '--modello', 'claude-sonnet-5-5', '--via', 'coda']);
+  });
+
+  it('libreria e oggetti sono in REGEN_MODES con chiave e progresso propri, separati per giro', () => {
+    expect(G.REGEN_MODES).toEqual(expect.arrayContaining(['modelli', 'terreno', 'libreria', 'oggetti']));
+    const mezzi = { universo: 'thalassa', rigenera: 'libreria', tettoSettimana: 10, argomenti: ['--generi', 'rides', '--giro', 'mezzi'] };
+    const altro = { universo: 'thalassa', rigenera: 'libreria', tettoSettimana: 10, argomenti: ['--giro', 'altro'] };
+    const ogg = { universo: 'astra', rigenera: 'oggetti', tettoSettimana: 10, argomenti: ['--modello', 'claude-sonnet-5-5'] };
+    expect(G.kindOf(mezzi)).toBe('rigenera-libreria-mezzi');
+    expect(G.entryKey(mezzi)).toBe('thalassa:rigenera-libreria-mezzi');
+    expect(G.entryKey(altro)).toBe('thalassa:rigenera-libreria-altro');
+    expect(G.kindOf(ogg)).toBe('rigenera-oggetti');
+    expect(G.entryKey(ogg)).toBe('astra:rigenera-oggetti');
+
+    const h = makeHarness([mezzi, altro, ogg]);
+    // Il giro `mezzi` ha già speso 10 % nel suo file di progresso: si salta e parte `altro`, non si confondono.
+    fs.writeFileSync(path.join(h.dir, 'universes', '.generation', 'thalassa.rigenera-libreria-mezzi.json'), JSON.stringify({ passi: [], tetto: 10, consumo: { reset: DAY_RESET, speso: 10 } }));
+    const d1 = h.gen.tick({ budget: budget(), nowMs: DAY_NOW });
+    expect(d1).toMatchObject({ azione: 'avvia', universo: { universo: 'thalassa', rigenera: 'libreria' } });
+    expect(h.gen.load().corrente).toMatchObject({ chiave: 'thalassa:rigenera-libreria-altro', giro: 'altro' });
+    expect(h.procs[0].args).toEqual(['npm', 'run', 'genera', '--', 'thalassa', '--rigenera', 'libreria', '--tetto', '10', '--giro', 'altro', '--via', 'coda']);
+    h.end('finito — 4 passi in questa esecuzione');
+    h.gen.tick({ budget: budget(), nowMs: DAY_NOW + 60_000 });
+    expect(h.gen.load().universi['thalassa:rigenera-libreria-altro']).toMatchObject({ stato: 'finito' });
+    expect(h.gen.load().corrente).toMatchObject({ universo: 'astra', rigenera: 'oggetti', chiave: 'astra:rigenera-oggetti' });
+    expect(h.gen.describe(budget()).join('\n')).toMatch(/rigenera gli oggetti di astra/);
+  });
+
+  it('gli script di riparazione partono solo dall’elenco, senza coda né mondo acceso', () => {
+    const h = makeHarness([
+      { universo: 'neapolis', script: 'rm-rf' },
+      { universo: 'neapolis', script: 'edifici-piccoli' },
+    ]);
+    // Script non ammesso: si ferma con errore in stato e non lancia nulla.
+    h.gen.tick({ budget: budget(), nowMs: DAY_NOW });
+    expect(h.procs).toHaveLength(0);
+    expect(h.gen.load().universi['neapolis:script-rm-rf']).toMatchObject({ stato: 'errore', motivo: expect.stringMatching(/script di riparazione non ammesso/) });
+    expect(h.gen.describe(budget()).join('\n')).toMatch(/script di riparazione non ammesso/);
+
+    // Mondo acceso (ADR-0143): neanche lo script ammesso parte.
+    fs.mkdirSync(path.join(h.dir, 'universes', '.running'), { recursive: true });
+    fs.writeFileSync(path.join(h.dir, 'universes', '.running', 'neapolis.json'), JSON.stringify({ pid: 9999 }));
+    h.liveExternal.add(9999);
+    h.gen.tick({ budget: budget(), nowMs: DAY_NOW + 60_000 });
+    expect(h.procs).toHaveLength(0);
+    expect(h.gen.load().universi['neapolis:script-edifici-piccoli']).toMatchObject({ stato: 'errore', motivo: expect.stringMatching(/ha un mondo acceso/) });
+
+    // Tolta la voce non ammessa, spento il mondo e scaduta l'attesa: lo script ammesso parte con npx vite-node senza coda e chiude finito.
+    h.config.generazione = [{ universo: 'neapolis', script: 'edifici-piccoli' }];
+    h.liveExternal.delete(9999);
+    h.config.generatore.coda = ['npm', 'run', 'abbonamento'] as never;
+    h.gen.tick({ budget: budget(), nowMs: DAY_NOW + 7 * H });
+    expect(h.procs).toHaveLength(1);
+    expect(h.procs[0].args).toEqual(['npx', 'vite-node', 'lab/scripts/edifici-piccoli.ts', '--', 'universes/neapolis', '--ripara']);
+    expect(h.gen.load().corrente).toMatchObject({ universo: 'neapolis', script: 'edifici-piccoli', chiave: 'neapolis:script-edifici-piccoli' });
+    expect(h.gen.load().corrente.coda).toBeUndefined();
+    h.end('finito — 2 passi in questa esecuzione');
+    expect(h.gen.tick({ budget: budget(), nowMs: DAY_NOW + 7 * H + 60_000 })).toMatchObject({ azione: 'attende', motivo: 'nessun universo da generare' });
+    expect(h.gen.load().universi['neapolis:script-edifici-piccoli']).toMatchObject({ stato: 'finito' });
+  });
+
+  it('il tag prima-della-riparazione-<data> precede comando e righeStile, e non si sovrascrive se esiste già', () => {
+    const tag = G.backupTagName(DAY_NOW);
+    expect(tag).toBe('prima-della-riparazione-2026-12-15');
+    let tagAtSpawn = '';
+    let styleAtSpawn = '';
+    let repoDir = '';
+    const styleLines = [
+      'Accenti rari (su poche cose, mai su ogni tetto o muro): rosso mattone dei tetti di coppi',
+      'Edifici: case basse di pietra di corallo e tetti di foglie di palma',
+    ];
+    const h = makeHarness(
+      [
+        { universo: 'thalassa', rigenera: 'modelli', tettoSettimana: 25, righeStile: styleLines, argomenti: ['--tipi', 'struttura-a', '--giro', 'stile-grandi'] },
+        { universo: 'thalassa', rigenera: 'libreria', tettoSettimana: 10, argomenti: ['--generi', 'rides', '--giro', 'mezzi'] },
+      ],
+      {
+        onSpawn: () => {
+          tagAtSpawn = git(repoDir, 'rev-parse', `refs/tags/${tag}`).trim();
+          styleAtSpawn = fs.readFileSync(path.join(repoDir, 'world', 'style.md'), 'utf8');
+        },
+      },
+    );
+    repoDir = initUniverseRepo(h.dir, 'thalassa');
+    const firstHead = git(repoDir, 'rev-parse', 'HEAD').trim();
+
+    // Al primo lancio: tag creato sul commit di partenza, poi commit di world/style.md, poi spawn.
+    h.gen.tick({ budget: budget(), nowMs: DAY_NOW });
+    expect(h.procs).toHaveLength(1);
+    expect(tagAtSpawn).toBe(firstHead);
+    expect(styleAtSpawn).toContain('Palette: sabbia, calce\nAccenti rari');
+    expect(styleAtSpawn).toContain('Edifici: case basse di pietra di corallo');
+    const secondHead = git(repoDir, 'rev-parse', 'HEAD').trim();
+    expect(secondHead).not.toBe(firstHead);
+    // Idempotenza di ensureStyleLines: rileggerlo non aggiunge duplicati né un altro commit.
+    expect(G.ensureStyleLines(repoDir, styleLines)).toBe('there');
+    expect(git(repoDir, 'rev-parse', 'HEAD').trim()).toBe(secondHead);
+
+    // Finisce la prima voce e parte la seconda sullo stesso universo nello stesso giorno: il tag resta sul primo commit.
+    h.end('finito — 11 passi in questa esecuzione');
+    h.gen.tick({ budget: budget(), nowMs: DAY_NOW + 60_000 });
+    expect(h.procs).toHaveLength(2);
+    expect(git(repoDir, 'rev-parse', `refs/tags/${tag}`).trim()).toBe(firstHead);
+  });
+
+  it('config.json ha le cinque riparazioni approvate in ordine, sull’abbonamento, tutte valide e accettate da genera.ts', () => {
+    const real = JSON.parse(fs.readFileSync(path.resolve('tools/pipeline/config.json'), 'utf8'));
+    expect(real.generatore.api).toBe(false);
+    expect(real.generatore.comandoRigenera).not.toContain('a1');
+    const list = real.generazione as Array<Record<string, unknown>>;
+    // Ordine: (a) thalassa modelli (11 Grandi + righeStile), (b) 6× libreria rides --giro mezzi, (c) orichalcum --modelli 30 --tetto 5, (d) astra oggetti Sonnet 5.5, (e) neapolis edifici-piccoli.
+    expect(list.map((u) => G.entryKey(u))).toEqual([
+      'thalassa:rigenera-modelli-stile-grandi',
+      'neapolis:rigenera-libreria-mezzi',
+      'orichalcum:rigenera-libreria-mezzi',
+      'sidera:rigenera-libreria-mezzi',
+      'aurora:rigenera-libreria-mezzi',
+      'astra:rigenera-libreria-mezzi',
+      'thalassa:rigenera-libreria-mezzi',
+      'orichalcum:modelli-mancanti',
+      'astra:rigenera-oggetti',
+      'neapolis:script-edifici-piccoli',
+    ]);
+    // Nessuna chiave duplicata, nessuna voce invalida, ogni comando genera accettato da parseArgs.
+    const conf = G.generatorConf(real);
+    for (const u of list) {
+      expect(G.entryError(u)).toBeUndefined();
+      const built = G.buildCommand(conf, u, Number(u.tettoSettimana ?? 10));
+      expect('errore' in built).toBe(false);
+      if ('args' in built && !built.script) {
+        expect(built.args.slice(0, 4)).toEqual(['npm', 'run', 'genera', '--']);
+        const parsed = parseArgs(built.args.slice(4));
+        expect(typeof parsed).toBe('object');
+      }
+    }
+    // Esecuzione completa di tutte le 10 voci con comando finto (mai su universi veri).
+    const h = makeHarness(list);
+    h.config.generatore = { ...real.generatore, coda: [] };
+    for (let i = 0; i < list.length; i++) {
+      const d = h.gen.tick({ budget: budget(), nowMs: DAY_NOW + i * 60_000 });
+      expect(d.azione).toBe('avvia');
+      h.end('finito — 1 passi in questa esecuzione');
+    }
+    expect(h.gen.tick({ budget: budget(), nowMs: DAY_NOW + list.length * 60_000 })).toMatchObject({ azione: 'attende', motivo: 'nessun universo da generare' });
+    expect(h.procs).toHaveLength(list.length);
   });
 });
