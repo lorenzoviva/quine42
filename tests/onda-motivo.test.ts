@@ -2,7 +2,7 @@
 // iniziali sono contraddittorie» alone (the court of neapolis, the first try of the rows of orichalcum) go back to the Architect with the
 // bays that contradict the wave, their letters, the side and the faces of the set that do not meet; the turret of the first round, which the
 // trial found by exclusion, is found by the same search. Since T634 the proof stops both before the wave, on the letters (`bayErrors`):
-// the search answers the wave woven as the proof would weave it. Since T721 (ADR-0379) the court's four buildings, one bay wide, are too small
+// the search answers the wave woven as the proof would weave it. Since T721 (ADR-0380) the court's four buildings, one bay wide, are too small
 // to live in: the kernel makes an annex and a terrace of them and its wave closes, the proof sends it back for that; the search is asked on
 // the letters its program wrote, before the kernel's pass (`rawView`). Offline.
 

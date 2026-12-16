@@ -49,6 +49,6 @@
   `ensureStructureFloors`, mai fidato dal Concilio). `structuresHeld`, `model.reuse` (`reuseOptions`) e `ModelDirector.free` non offrono né
   copiano voci sotto soglia per luoghi nuovi, mentre i luoghi già salvati tengono ciò che indossavano (niente fantasmi nuovi). La classe
   `building` non chiede porta né arredo (`furnishedClass` solo `structure`, rivisto ADR-0369).
-- **Gli annessi dei complessi** (ADR-0379, T721, kernel 0.14.2; passo TM5): nei complessi chi ci vive ha a terra almeno 2 × 2 vani coperti
+- **Gli annessi dei complessi** (ADR-0380, T721, kernel 0.14.2; passo TM5): nei complessi chi ci vive ha a terra almeno 2 × 2 vani coperti
   (4 × 4 caselle, la Media dal metro), un edificio di un vano è un annesso mai abitato e raro, il resto il kernel lo fonde col vicino o ne fa
   una terrazza (`smallBuildings`, → [`strutture-modulari.md`](strutture-modulari.md)).

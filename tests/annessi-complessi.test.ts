@@ -1,4 +1,4 @@
-// The buildings too small to live in (T721, TM5 of docs/design/taglia-minima-abitabile.md; ADR-0379; the author's of 15/12 to D6 of T700): a
+// The buildings too small to live in (T721, TM5 of docs/design/taglia-minima-abitabile.md; ADR-0380; the author's of 15/12 to D6 of T700): a
 // building one lives in has on its ground a square of 2 × 2 covered bays (4 × 4 tiles); a building of one bay is an annex (a storeroom, a shed,
 // a garage), never lived in and rare (at most one for every three buildings one lives in, one at least); a small building beside one that has
 // the square joins it (the inner wall open, the room extended), small ones side by side that together hold it are one; what is left is a

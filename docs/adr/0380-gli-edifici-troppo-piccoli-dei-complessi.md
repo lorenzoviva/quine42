@@ -1,4 +1,4 @@
-# ADR-0379 — Gli edifici troppo piccoli dei complessi: fusi, annessi di un vano, terrazze (`smallBuildings`)
+# ADR-0380 — Gli edifici troppo piccoli dei complessi: fusi, annessi di un vano, terrazze (`smallBuildings`)
 
 Data: 2026-12-16 · Stato: accettato (task T721 del backlog, passo TM5 della catena di T700) · Completa: ADR-0297 (masse e tipologie nel
 modulo), ADR-0301 (premesse e masse dell'Architetto), ADR-0302 (quartieri), ADR-0313 (il lotto di un luogo è un quartiere), ADR-0365 (i piani

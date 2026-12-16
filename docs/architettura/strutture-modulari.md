@@ -151,7 +151,7 @@ stanza ha da dove entrare; sopra stanze, portici e cima del nucleo un solaio, il
   controllo (`lotti.md`). Il seme: `aurora` 45 % / 50 % / 5 %, la locanda (`intonaco-rosa`) a graticcio su intonaco rosa antico, bifore, gronda,
   al più due piani, un edificio su dieci nei quartieri. La prova di una tipologia resta su tre piani (senza le premesse). Misure: `npx
   vite-node lab/scripts/piani-complessi.ts -- [universes/<nome>] --ambientazione aurora --semi 200`; i test: `tests/piani-universo.test.ts`.
-- **Gli edifici troppo piccoli per viverci** (ADR-0379, T721, TM5 dello studio [`taglia-minima-abitabile.md`](../design/taglia-minima-abitabile.md);
+- **Gli edifici troppo piccoli per viverci** (ADR-0380, T721, TM5 dello studio [`taglia-minima-abitabile.md`](../design/taglia-minima-abitabile.md);
   l'autore il 15/12 su D6 di T700): chi ci vive ha a terra un quadrato di 2 × 2 vani coperti (`H` `P` `q` `Q`, 4 × 4 caselle: la stanza
   abitabile è larga 3, `HABITABLE`); un **annesso** è un edificio di un vano (ripostiglio, rimessa, camerino), mai abitato e raro, al più uno
   ogni tre edifici in cui si vive e uno almeno (`SMALL_BUILDINGS`, `annexCap`). Il kernel lo tiene in `runMassing`, subito dopo il programma
@@ -273,7 +273,7 @@ stanza ha da dove entrare; sopra stanze, portici e cima del nucleo un solaio, il
   `groundOfForm` con `from` anche sotto il suolo, `walkIn` con `also`; `ComplexInfo.under.fed` per la forma del mondo); il mondo le dà
   dove c'è il passante (ADR-0321, sotto). **Le mancanze** (`ComplexInfo.renounced`, compito
   `complex.under`): ciò che il pezzo offriva e non è scavato, e un sottosuolo che non regge, una volta per complesso (`networksRenounced`; dal T721,
-  ADR-0379, dalla forma arredata o nuda che arriva prima, `renouncedNoted`: prima solo dalla nuda, che dal T646 non arriva più).
+  ADR-0380, dalla forma arredata o nuda che arriva prima, `renouncedNoted`: prima solo dalla nuda, che dal T646 non arriva più).
   `COMPLEX_VERSION` 5. I test: `tests/reti-sottosuolo.test.ts`.
 - **Il passante sotto l'anello** (ADR-0321, T635, U3b dello studio; `undernet.ts`, `complex.ts`, `Kernel.knitUnderground`): **la riga di ogni
   linea** della metropolitana è fissata per linea (`lineBay`: il vano accanto al vicolo dalla parte del luogo della linea, dove la
