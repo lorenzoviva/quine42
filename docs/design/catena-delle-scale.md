@@ -18,6 +18,16 @@ riferimento per le misure e per i dettagli che qui non cambiano · Nasce da: la 
 Niente codice del gioco: il codice nuovo sta solo in `lab/`. Nessun modello chiamato. Le misure sugli universi sono su **copie** dei sei della
 run 4 (`neapolis`, `orichalcum`, `sidera`, `aurora`, `thalassa`, `astra`, clonati nel worktree): gli originali non sono stati toccati.
 
+> **Che cosa è fatto.** La tappa **C1** (la planimetria nel kernel, a programmi) è fatta con `T723`
+> ([ADR-0385](../adr/0385-la-planimetria-nel-kernel-a-programmi.md), i dettagli in
+> [`strutture-modulari.md`](../architettura/strutture-modulari.md), le misure in [`lab/catena/`](../../lab/catena/README.md)). Rispetto a ciò
+> che questo studio proponeva (§§ 3-4): come si abita un edificio lo dice il **tipo di unità** (`whole`, la casa intera), non un campo della
+> tipologia (`flats`/`house`); il programma del piano disegna anche le **parti comuni** (l'androne è un cammino dalla scala alla strada, il
+> ballatoio dal pianerottolo al fondo del piano), che qui non erano provate come lettere; i **minimi** li tiene anche la regola di ripiego del
+> kernel, quindi il 100 % vale anche senza programmi; le masse che lasciano vani senza via le ripara una **regola del kernel** sulla lettura
+> della massa (`mendWays`: una parte alta oltre le rampe scende a tetto), non una riscrittura dei programmi del seme, e non tocca ancora il
+> tessuto; una parte alta troppo piccola è un ripostiglio dell'edificio (le abitazioni su due piani restano a C2).
+
 ## In breve
 
 1. **La catena c'è, e ha una forma sola.** Dal mondo al mobile ogni strato fa la stessa cosa a una scala più piccola: riceve un **foglio** che

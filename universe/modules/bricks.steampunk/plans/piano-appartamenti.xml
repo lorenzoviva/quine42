@@ -1,0 +1,12 @@
+<!-- "plans/piano-appartamenti.xml" of the plans of the complexes of steampunk (T723, ADR-0385): a MarkovJunior program on a sheet the kernel prepares
+     (src/kernel/complexplan.ts: the sheet of a storey, the sheet of a unit; a cell a bay); written by tools/bricks/plans.ts. -->
+<sequence values="AUeTSOXabcdfx" symmetry="(xy)">
+  <one steps="1" in="e" out="a"/>
+  <one steps="1" in="e" out="b"/>
+  <one steps="1" in="e" out="c"/>
+  <one steps="1" in="e" out="d"/>
+  <one steps="1" in="e" out="f"/>
+  <all in="e" out="U"/>
+  <all><rule in="aU" out="aa"/><rule in="bU" out="bb"/><rule in="cU" out="cc"/><rule in="dU" out="dd"/><rule in="fU" out="ff"/></all>
+  <all in="U" out="x"/>
+</sequence>

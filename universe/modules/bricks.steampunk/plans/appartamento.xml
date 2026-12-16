@@ -1,0 +1,17 @@
+<!-- "plans/appartamento.xml" of the plans of the complexes of steampunk (T723, ADR-0385): a MarkovJunior program on a sheet the kernel prepares
+     (src/kernel/complexplan.ts: the sheet of a storey, the sheet of a unit; a cell a bay); written by tools/bricks/plans.ts. -->
+<sequence values="AUEOSXNWVeKLDdC" symmetry="(xy)">
+  <union symbol="~" values="AOSXN"/><union symbol="!" values="AOSX"/><union symbol="?" values="UEVeWKLDdC"/>
+  <one steps="1" in="*~*/~U?/*~*" out="***/*W*/***"/>
+  <all><rule in="WU" out="WV"/><rule in="WE" out="We"/><rule in="VU" out="VV"/><rule in="VE" out="Ve"/><rule in="eU" out="eV"/></all>
+  <one steps="1" in="UU/U?" out="W*/**"/>
+  <all><rule in="WU" out="WV"/><rule in="WE" out="We"/><rule in="VU" out="VV"/><rule in="VE" out="Ve"/><rule in="eU" out="eV"/></all>
+  <all in="U" out="V"/>
+  <all in="E" out="e"/>
+  <one steps="1"><rule in="VO" out="D*"/><rule in="V" out="D"/></one>
+  <one steps="1" in="eV" out="LK"/>
+  <all in="e" out="K"/>
+  <one steps="1" in="*X*/XV?/*X*" out="***/*C*/***"/>
+  <all in="V" out="D"/>
+  <all in="DD" out="Dd"/>
+</sequence>

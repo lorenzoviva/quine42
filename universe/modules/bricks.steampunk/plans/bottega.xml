@@ -1,0 +1,8 @@
+<!-- "plans/bottega.xml" of the plans of the complexes of steampunk (T723, ADR-0385): a MarkovJunior program on a sheet the kernel prepares
+     (src/kernel/complexplan.ts: the sheet of a storey, the sheet of a unit; a cell a bay); written by tools/bricks/plans.ts. -->
+<sequence values="AUEOSXNPM" symmetry="(xy)">
+  <union symbol="~" values="AOSXN"/><union symbol="!" values="AOSX"/><union symbol="?" values="UEPM"/>
+  <one steps="1" in="*X*/XU?/*X*" out="***/*M*/***"/>
+  <all in="E" out="P"/>
+  <all in="U" out="P"/>
+</sequence>

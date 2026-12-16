@@ -2353,6 +2353,13 @@
         "wall": "c2a372",
         "trim": "ddd6c6",
         "roof": "a0614a"
+      },
+      "plan": {
+        "ground": "terra-botteghe",
+        "upper": [
+          "piano-ballatoio",
+          "piano-appartamenti"
+        ]
       }
     },
     {
@@ -2389,6 +2396,13 @@
         "wall": "c9a39c",
         "trim": "e8e4dc",
         "roof": "a0614a"
+      },
+      "plan": {
+        "ground": "terra-palazzo",
+        "upper": [
+          "piano-ballatoio",
+          "piano-appartamenti"
+        ]
       }
     },
     {
@@ -2432,6 +2446,13 @@
         "wall": "cdb67c",
         "trim": "ece6d4",
         "roof": "a0614a"
+      },
+      "plan": {
+        "ground": "terra-trattoria",
+        "upper": [
+          "piano-ballatoio",
+          "piano-appartamenti"
+        ]
       }
     },
     {
@@ -2468,6 +2489,13 @@
         "wall": "b9a479",
         "trim": "6e6c68",
         "roof": "a0614a"
+      },
+      "plan": {
+        "ground": "terra-palazzo",
+        "upper": [
+          "piano-ballatoio",
+          "piano-appartamenti"
+        ]
       }
     },
     {
@@ -2505,6 +2533,13 @@
         "wall": "c9a05a",
         "trim": "e4dcc8",
         "roof": "a0614a"
+      },
+      "plan": {
+        "ground": "terra-palazzo",
+        "upper": [
+          "piano-ballatoio",
+          "piano-appartamenti"
+        ]
       }
     },
     {
@@ -2542,6 +2577,13 @@
         "wall": "a9a49a",
         "trim": "ece8de",
         "roof": "8a6a5a"
+      },
+      "plan": {
+        "ground": "terra-botteghe",
+        "upper": [
+          "piano-ballatoio",
+          "piano-appartamenti"
+        ]
       }
     },
     {
@@ -2581,6 +2623,13 @@
         "wall": "a19e96",
         "trim": "76736c",
         "roof": "7e7c78"
+      },
+      "plan": {
+        "ground": "terra-palazzo",
+        "upper": [
+          "piano-ballatoio",
+          "piano-appartamenti"
+        ]
       }
     },
     {
@@ -2619,6 +2668,13 @@
         "wall": "8e8b85",
         "trim": "6a6762",
         "roof": "6e6c68"
+      },
+      "plan": {
+        "ground": "terra-palazzo",
+        "upper": [
+          "piano-ballatoio",
+          "piano-appartamenti"
+        ]
       }
     },
     {
@@ -2655,6 +2711,10 @@
         "wall": "b0aca4",
         "trim": "86827a",
         "roof": "7e7a74"
+      },
+      "plan": {
+        "ground": "villetta",
+        "upper": "villetta"
       }
     },
     {
@@ -2694,6 +2754,10 @@
         "wall": "8f8a80",
         "trim": "6b675f",
         "roof": "6e6a64"
+      },
+      "plan": {
+        "ground": "terra-palazzo",
+        "upper": "piano-appartamenti"
       }
     },
     {
@@ -2840,5 +2904,317 @@
     "cellars": {
       "min": 0.4
     }
-  }
+  },
+  "units": [
+    {
+      "id": "appartamento",
+      "name": "un appartamento",
+      "unit": "dwelling",
+      "program": "plans/appartamento.xml",
+      "letters": {
+        "W": "bathroom",
+        "K": "kitchen",
+        "L": "living",
+        "D": "bedroom",
+        "d": "bedroom",
+        "C": "storeroom"
+      },
+      "needs": {
+        "kitchen": 1,
+        "bathroom": 1,
+        "bedroom": 1
+      },
+      "bays": {
+        "min": 3
+      },
+      "tags": [
+        "flats"
+      ]
+    },
+    {
+      "id": "casa",
+      "name": "una casa su più piani",
+      "unit": "dwelling",
+      "program": "plans/casa.xml",
+      "letters": {
+        "W": "bathroom",
+        "K": "kitchen",
+        "L": "living",
+        "D": "bedroom",
+        "d": "bedroom",
+        "C": "storeroom",
+        "b": "bedroom"
+      },
+      "needs": {
+        "kitchen": 1,
+        "bathroom": 1,
+        "bedroom": 1
+      },
+      "bays": {
+        "min": 3
+      },
+      "whole": true,
+      "tags": [
+        "house"
+      ]
+    },
+    {
+      "id": "camera",
+      "name": "una camera dell’ostello",
+      "unit": "lodging",
+      "program": "plans/camera.xml",
+      "letters": {
+        "R": "hotel-room",
+        "W": "bathroom"
+      },
+      "needs": {
+        "hotel-room": 1
+      },
+      "tags": [
+        "rooms"
+      ]
+    },
+    {
+      "id": "bottega",
+      "name": "un negozio con la vetrina",
+      "unit": "shop",
+      "program": "plans/bottega.xml",
+      "letters": {
+        "P": "shop",
+        "M": "storeroom"
+      },
+      "needs": {
+        "shop": 1
+      },
+      "tags": [
+        "shop"
+      ]
+    },
+    {
+      "id": "rimessa",
+      "name": "un box auto",
+      "unit": "garage",
+      "program": "plans/locale.xml",
+      "letters": {
+        "R": "garage"
+      },
+      "needs": {
+        "garage": 1
+      },
+      "bays": {
+        "max": 2
+      },
+      "tags": [
+        "garage"
+      ]
+    },
+    {
+      "id": "ripostiglio",
+      "name": "un ripostiglio",
+      "unit": "storage",
+      "program": "plans/locale.xml",
+      "letters": {
+        "R": "storeroom"
+      },
+      "needs": {
+        "storeroom": 1
+      },
+      "tags": [
+        "storage"
+      ]
+    },
+    {
+      "id": "androne",
+      "name": "l’androne",
+      "unit": "common",
+      "program": "plans/locale.xml",
+      "letters": {
+        "R": "hall"
+      },
+      "tags": [
+        "hall"
+      ]
+    },
+    {
+      "id": "ballatoio",
+      "name": "il ballatoio",
+      "unit": "common",
+      "program": "plans/locale.xml",
+      "letters": {
+        "R": "hall"
+      },
+      "tags": [
+        "gallery"
+      ]
+    },
+    {
+      "id": "negozio-vestiti",
+      "name": "un negozio di vestiti",
+      "unit": "shop",
+      "program": "plans/negozio-vestiti.xml",
+      "letters": {
+        "P": "shop",
+        "F": "fitting",
+        "M": "storeroom"
+      },
+      "needs": {
+        "shop": 1,
+        "fitting": 1
+      },
+      "bays": {
+        "min": 2
+      },
+      "tags": [
+        "shop",
+        "clothes"
+      ]
+    },
+    {
+      "id": "distributori",
+      "name": "lo spazio dei distributori automatici",
+      "unit": "shop",
+      "program": "plans/locale.xml",
+      "letters": {
+        "R": "vending"
+      },
+      "needs": {
+        "vending": 1
+      },
+      "bays": {
+        "max": 2
+      },
+      "tags": [
+        "shop",
+        "vending"
+      ]
+    },
+    {
+      "id": "trattoria",
+      "name": "una trattoria",
+      "unit": "hall",
+      "program": "plans/sala.xml",
+      "letters": {
+        "P": "dining-hall",
+        "K": "kitchen",
+        "M": "storeroom"
+      },
+      "needs": {
+        "dining-hall": 1
+      },
+      "tags": [
+        "public"
+      ]
+    }
+  ],
+  "plans": [
+    {
+      "name": "terra-palazzo",
+      "concept": "il pian terreno di un palazzo, con l’androne e i bassi",
+      "program": "plans/piano-terra.xml",
+      "letters": {
+        "h": "androne",
+        "a": "appartamento",
+        "b": "appartamento",
+        "c": "appartamento",
+        "x": "appartamento"
+      },
+      "split": [
+        6,
+        9
+      ],
+      "small": {
+        "rimessa": 0.6,
+        "ripostiglio": 0.4
+      }
+    },
+    {
+      "name": "terra-botteghe",
+      "concept": "un pian terreno di negozi",
+      "program": "plans/piano-botteghe.xml",
+      "letters": {
+        "h": "androne",
+        "s": {
+          "bottega": 0.6,
+          "negozio-vestiti": 0.3,
+          "distributori": 0.1
+        },
+        "r": {
+          "bottega": 0.6,
+          "negozio-vestiti": 0.3,
+          "distributori": 0.1
+        },
+        "p": {
+          "bottega": 0.6,
+          "negozio-vestiti": 0.3,
+          "distributori": 0.1
+        },
+        "x": "appartamento"
+      },
+      "small": {
+        "rimessa": 0.4,
+        "distributori": 0.3,
+        "ripostiglio": 0.3
+      }
+    },
+    {
+      "name": "terra-trattoria",
+      "concept": "il pian terreno di una trattoria",
+      "program": "plans/piano-intero.xml",
+      "letters": {
+        "c": "trattoria"
+      }
+    },
+    {
+      "name": "piano-appartamenti",
+      "concept": "un piano di appartamenti",
+      "program": "plans/piano-appartamenti.xml",
+      "letters": {
+        "a": "appartamento",
+        "b": "appartamento",
+        "c": "appartamento",
+        "d": "appartamento",
+        "f": "appartamento",
+        "x": "appartamento"
+      },
+      "split": [
+        6,
+        9
+      ],
+      "small": {
+        "ripostiglio": 1
+      }
+    },
+    {
+      "name": "piano-ballatoio",
+      "concept": "un piano di appartamenti lungo un ballatoio",
+      "program": "plans/piano-ballatoio.xml",
+      "letters": {
+        "g": "ballatoio",
+        "a": "appartamento",
+        "b": "appartamento",
+        "c": "appartamento",
+        "d": "appartamento",
+        "f": "appartamento",
+        "x": "appartamento"
+      },
+      "bays": {
+        "min": 12
+      },
+      "small": {
+        "ripostiglio": 1
+      }
+    },
+    {
+      "name": "villetta",
+      "concept": "i piani di una villetta",
+      "program": "plans/piano-intero.xml",
+      "letters": {
+        "c": "casa"
+      },
+      "small": {
+        "rimessa": 0.6,
+        "ripostiglio": 0.4
+      }
+    }
+  ]
 }

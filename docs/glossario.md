@@ -1505,6 +1505,62 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Da non usare**: «dependance», «casotto» per il concetto (è un nome del mondo), «tettoia» (era la proposta di prima, D6 A di T700)
 - **Fermo**: nessuno (`ComplexInfo.buildings[].annex` sta nella forma, rifatta dal seme; non si salva).
 
+### Foglio
+- **Inglese**: `Sheet`, `newSheet`, `runSheet`, `sheetParts`, `stepDown`, `drawOrder`, `SHEET_LIMITS`
+- **Definizione**: la griglia di lettere che il kernel prepara per un programma della libreria alla scala di uno strato della catena delle scale (una cella un vano, una cella un luogo…): le lettere di ciò che lo strato sopra ha già deciso, le celle libere, un anello di contesto attorno. Il programma la riscrive col seme, entro tetti di passi e di celle (mai l'orologio); il kernel la legge a parti di una lettera, ne conta i minimi e, dove il programma non regge, scende a scalini: il seme seguente, la voce seguente del pool, la sua regola (T723, ADR-0385). Oggi: il foglio del piano e quello dell'unità di una planimetria.
+- **Dove vive**: `src/kernel/sheet.ts`, `src/kernel/complexplan.ts`
+- **Da non usare**: «griglia preparata» (è `preparedGround` della massa, che resta), «foglio» da solo per il foglio idrografico (ha la sua voce)
+- **Fermo**: nessuno (un foglio non si salva).
+
+### Planimetria
+- **Inglese**: `ComplexPlan`, `planOf`, `checkPlan`, `complexPlan`, `PlanRoom`, `PlanDoor`, `DOOR_TYPES`, `PLAN_USES`
+- **Definizione**: che cosa c'è dentro gli edifici di un complesso, piano per piano, deciso prima dell'onda dalla massa, dalle tipologie, dalle voci del modulo e dal seme: le unità, le stanze di ogni unità con la funzione, una porta per unità e una per stanza col tipo (portone, porta di casa, fra due stanze, di bottega, di rimessa, di terrazzo, della scala), i lati di ogni vano, di chi è ogni terrazzo. La dispongono due programmi della libreria (del piano e del tipo di unità) e, dove non reggono, la regola del kernel; il kernel garantisce l'ingresso solo, i minimi e la regola 10 (`checkPlan`). Per ora è un dato: nessun voxel la veste (T723, ADR-0385).
+- **Dove vive**: `src/kernel/complexplan.ts`, `src/kernel/planproof.ts`, `lab/scripts/catena-piani.ts`
+- **Da non usare**: «pianta» per il concetto (è la stampa a lettere del laboratorio), «piano del luogo» (è `ChunkPlan`), «layout»
+- **Fermo**: nessuno (la planimetria non si salva: si rifà uguale dal seme).
+
+### Unità di un piano
+- **Inglese**: `PlanUnit`, `UNIT_KINDS`, `UnitKind`
+- **Definizione**: un insieme di vani di un piano di un edificio (di più piani per una casa intera) con un ingresso solo: una parte comune (`common`: l'androne, il ballatoio), un'abitazione (`dwelling`), camere in affitto (`lodging`), una bottega (`shop`), la sala di un locale (`hall`), una rimessa (`garage`), un ripostiglio (`storage`). L'asse è chiuso; ciò che il mondo chiama ognuna sta nel suo tipo di unità.
+- **Dove vive**: `src/kernel/complexplan.ts`
+- **Da non usare**: «appartamento» per il concetto (è un tipo di unità), «cella», «locale»
+- **Fermo**: nessuno.
+
+### Tipo di unità
+- **Inglese**: `units`, `UnitTypeSpec`, `UnitType`, `unitsErrors`
+- **Definizione**: una voce del modulo del set (`units`) che dice come si dispone un'unità: ciò che il mondo la chiama, che cosa è (`unit`), il programma delle sue stanze sul foglio dell'unità (`plans/<nome>.xml`), la funzione delle stanze di ogni lettera, i suoi minimi. La nomina un programma del piano per una sua lettera. Nel seme: l'appartamento, la casa intera, la camera, la bottega, la rimessa (il box auto), il ripostiglio, l'androne, il ballatoio e quelli di ogni ambientazione (T723, ADR-0385).
+- **Dove vive**: `src/kernel/complexplan.ts`, `tools/bricks/plans.ts`, `universe/modules/bricks.neapolis/manifest.json`
+- **Da non usare**: «tipologia» (è dell'edificio), «specie di unità» per la voce (la specie è `unit`)
+- **Fermo**: `units[]` nel manifest del modulo e i suoi campi (`id`, `name`, `unit`, `program`, `letters`, `needs`, `bays`, `whole`, `tags`); i valori di `unit`.
+
+### Casa intera
+- **Inglese**: `whole`
+- **Definizione**: un tipo di unità che è un'abitazione sola su tutti i piani del suo edificio: le parti dei piani che danno sulla stessa scala si uniscono, la scala è sua (le sue porte sono porte della casa, e non ha un portone suo), la porta di casa sta sul terreno aperto dove la casa ci arriva, i minimi si contano su tutti i piani insieme. Nel seme le case di `aurora`, le case strette dello steampunk sopra la bottega, la villetta di `neapolis`.
+- **Dove vive**: `src/kernel/complexplan.ts`, `tools/bricks/plans.ts`
+- **Da non usare**: «house» per il campo (lo studio lo proponeva sulla tipologia: lo dice il tipo di unità), «villa»
+- **Fermo**: `units[].whole` nel manifest.
+
+### Programma del piano
+- **Inglese**: `plans`, `StoreyPlanSpec`, `StoreyPlan`, `TypologyPlan`, `plansErrors`, `typologyPlanErrors`
+- **Definizione**: una voce del modulo del set (`plans`) col programma che divide un piano di un edificio in unità sul foglio del piano: ciò che il mondo chiama un piano così, il tipo di unità (o più, coi pesi) di ogni lettera che lascia, per quanti vani è scritto (`bays`), da quanti vani una parte tiene due unità o tre (`split`), che cosa diventa una parte troppo piccola (`small`). La tipologia nomina i programmi dei suoi piani (`plan`: a terra, sopra, all'ultimo piano), uno o pochi in ordine.
+- **Dove vive**: `src/kernel/complexplan.ts`, `tools/bricks/plans.ts`
+- **Da non usare**: «piano tipo», «layout del piano», «plan» per il piano di un luogo
+- **Fermo**: `plans[]` nel manifest del modulo e i suoi campi (`name`, `concept`, `program`, `letters`, `bays`, `split`, `small`), `typologies[].plan` (`ground`, `upper`, `top`), la cartella `plans/` del modulo.
+
+### Minimi di un'unità
+- **Inglese**: `needs`, `KIND_NEEDS`, `needsOf`, `leastBays`, `PLAN_RULE`
+- **Definizione**: ciò che un'unità deve avere qualunque programma l'abbia disposta: le stanze che il kernel chiede a ciò che è (un'abitazione una cucina, un bagno e una camera, quindi almeno tre vani; le camere in affitto una camera, il bagno facoltativo) e quelle che chiede il suo tipo (`needs`: un negozio di vestiti i camerini), i vani minimi e massimi (`bays`). Li conta il kernel dopo ogni esecuzione: sotto il minimo il programma è rifiutato, e in fondo dispone la regola del kernel, che li tiene.
+- **Dove vive**: `src/kernel/complexplan.ts`
+- **Da non usare**: «premesse» (sono delle masse e dell'ambientazione), «requisiti»
+- **Fermo**: `units[].needs` e `units[].bays` nel manifest.
+
+### Massa riparata
+- **Inglese**: `mendWays`, `Mended`
+- **Definizione**: la massa di un complesso come la legge la planimetria, con una via per ogni stanza: una parte di un piano alto che nessuna porta della scala raggiunge (sta oltre le rampe) scende a tetto col tetto che aveva; una parte a terra chiusa fra altri edifici passa all'edificio che incontra di più. I complessi si tessono ancora sulla massa com'era: la applica al tessuto chi veste la planimetria.
+- **Dove vive**: `src/kernel/complexplan.ts`
+- **Da non usare**: «massa corretta», «massa ricucita» (la ricucitura è dell'onda)
+- **Fermo**: nessuno.
+
 ### Ambientazione del mondo
 - **Inglese**: `setting`, `setSetting`, `settingFor0_13`, `isSettingName`, `THEME_SETTINGS`
 - **Definizione**: di quale set strutturale sono i complessi di un universo (`aurora`, `neapolis`, `steampunk`: il `setting` del set, `bricks.<ambientazione>`), detta una volta in `universe.json → setting`: la scrive la Genesi coi complessi per un tema dell’elenco, la migrazione 0.12 → 0.13 per un universo di prima dal suo nome o dal titolo del suo tema, e la sceglie il master; il kernel la legge prima del nome e del testo del tema (`complexModuleOf`) (T620, ADR-0310).

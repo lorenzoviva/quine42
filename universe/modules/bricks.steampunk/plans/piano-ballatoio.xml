@@ -1,0 +1,16 @@
+<!-- "plans/piano-ballatoio.xml" of the plans of the complexes of steampunk (T723, ADR-0385): a MarkovJunior program on a sheet the kernel prepares
+     (src/kernel/complexplan.ts: the sheet of a storey, the sheet of a unit; a cell a bay); written by tools/bricks/plans.ts. -->
+<sequence values="AUeTSOXgabcdfx" symmetry="(xy)">
+  <union symbol="u" values="Ue"/>
+  <all in="e" out="U"/>
+  <path from="U" to="T" on="U" color="g" longest="True" inertia="True" steps="1"/>
+  <all in="gU" out="ge"/>
+  <one steps="1" in="e" out="a"/><one steps="2" in="au" out="aa"/>
+  <one steps="1" in="e" out="b"/><one steps="2" in="bu" out="bb"/>
+  <one steps="1" in="e" out="c"/><one steps="2" in="cu" out="cc"/>
+  <one steps="1" in="e" out="d"/><one steps="2" in="du" out="dd"/>
+  <one steps="1" in="e" out="f"/><one steps="2" in="fu" out="ff"/>
+  <all in="e" out="U"/>
+  <all><rule in="aU" out="aa"/><rule in="bU" out="bb"/><rule in="cU" out="cc"/><rule in="dU" out="dd"/><rule in="fU" out="ff"/></all>
+  <all in="U" out="x"/>
+</sequence>

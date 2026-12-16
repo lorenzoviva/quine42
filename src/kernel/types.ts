@@ -452,6 +452,13 @@ export interface Manifest {
   premises?: MassingPremises;
   /** The author's premises for the undergrounds of its massings (T614, U4): the networks they may dig, the share of the cores with a cellar (`proveUnder`). */
   underPremises?: UnderPremises;
+  /**
+   * The kinds of unit of the plans of its complexes (T723, ADR-0385; `src/kernel/complexplan.ts`): a dwelling, a whole house, a room to let,
+   * a shop, a garage, the common hall…, each with the program of its rooms in the module's folder (`plans/<name>.xml`) and its minimums.
+   */
+  units?: import('./complexplan').UnitTypeSpec[];
+  /** The programs of the storeys (T723): each divides a storey of a building into units of `units`; a typology names them (`plan`). */
+  plans?: import('./complexplan').StoreyPlanSpec[];
   /** An interface panel drawn by the kernel (slots, bars, texts, buttons); the module's Lua reacts. */
   ui?: UiPanel;
   /** Magic (data modules): runes by token, incantations by sequence of tokens. */

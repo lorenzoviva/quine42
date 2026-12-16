@@ -44,6 +44,7 @@ import { groundOfForm, PERSON_R, walkIn, type Ground } from './forms';
 import { MAX_PLANETS } from './nature';
 import { PIECE_MARK, pieceCode, type UnderPiece } from './undernet';
 import { drain, type Steps } from './steps';
+import { planErrors, typologyPlanErrors, type StoreyPlanSpec, type TypologyPlan, type UnitTypeSpec } from './complexplan';
 import { UNDER_BASE, UNDER_LAYERS, underCodes, askWithin, exitOpen, fedFloors, joinUnder, ownExits, underNetsOf, preparedUnder, programLetters, readUnder, stackUnder, underCut, underInfo, underMasks, undoJoints, type UnderAsk, type UnderInfo, type UnderMassing } from './complexunder';
 
 // ---------------------------------------------------------------- the format: massings and typologies beside the set (D9)
@@ -364,6 +365,12 @@ export interface TypologySpec {
   pipes?: boolean;
   stacks?: number;
   lantern?: boolean;
+  /**
+   * The programs of its storeys (T723, C1 of docs/design/catena-delle-scale.md; ADR-0385), by the names of the module's `plans`: on the
+   * ground, above, on the top storey (absent, as above), each one or a few in order; they divide a storey into units of the module's kinds
+   * of unit (complexplan.ts). Absent, or where none holds, the kernel's rule lays the storey out.
+   */
+  plan?: TypologyPlan;
 }
 
 /**
@@ -474,6 +481,7 @@ export function typologiesErrors(raw: unknown): string[] {
     if (t.storeys !== undefined && premisesErrors({ storeys: t.storeys }, at).length) out.push(`${at}: storeys { min, max }, i piani degli edifici che veste, interi da 1 a ${PREMISE_RANGE.storeys.hi}`);
     if (t.stairwell !== undefined && !oneOf(STAIRWELLS, t.stairwell)) out.push(`${at}: stairwell uno tra ${STAIRWELLS.join(', ')}`);
     if (t.massings !== undefined && (!Array.isArray(t.massings) || t.massings.length > COMPLEX_LIMITS.massings || !t.massings.every((m) => typeof m === 'string' && NAME_RE.test(m)))) out.push(`${at}: massings, i nomi delle masse che veste (al più ${COMPLEX_LIMITS.massings})`);
+    if (t.plan !== undefined) for (const e of typologyPlanErrors(t.plan)) out.push(`${at}: ${e}`);
     if (t.rooms !== undefined) {
       const r = t.rooms;
       const list = (v: unknown) => v === undefined || (Array.isArray(v) && v.length >= 1 && v.length <= 8 && v.every((u) => oneOf(ROOM_USES, u)));
@@ -654,6 +662,12 @@ export interface ComplexModule {
    * under their complexes (T612). One that does not hold leaves the complexes as they were.
    */
   under?: BrickSetSpec;
+  /**
+   * Its kinds of unit and the programs of its storeys (T723, ADR-0385; complexplan.ts), where they hold (`planErrors`): what the plans of
+   * its complexes are laid out with. Absent, or where they do not hold, the kernel's rule lays every storey out.
+   */
+  units?: UnitTypeSpec[];
+  plans?: StoreyPlanSpec[];
 }
 
 /** The modules of a universe that make complexes (a valid set, massings and typologies), in the order of their ids. */
@@ -673,7 +687,9 @@ export function complexModules(files: FileMap): ComplexModule[] {
     const spec = raw.bricks as unknown as BrickSetSpec;
     const storey = typeof (raw.bricks as Record<string, unknown>).storey === 'number' ? ((raw.bricks as Record<string, unknown>).storey as number) : STOREY;
     const under = raw.under !== undefined && !underSetErrors(raw).length ? (raw.under as unknown as BrickSetSpec) : undefined;
-    out.push({ id: String(raw.id), dir: path.slice(0, -'manifest.json'.length), setting: spec.setting, spec, massings: raw.massings as MassingSpec[], typologies: raw.typologies as TypologySpec[], storey, ...(isObj(raw.premises) ? { premises: raw.premises as MassingPremises } : {}), quarters: Array.isArray(raw.quarters) ? (raw.quarters as QuarterSpec[]) : [], ...(under ? { under } : {}), ...(under && isObj(raw.underPremises) ? { underPremises: raw.underPremises as unknown as UnderPremises } : {}) });
+    // Its plans (T723): entries that do not hold leave the storeys to the kernel's rule, never the module without its complexes.
+    const planned = raw.units !== undefined && !planErrors(raw).length;
+    out.push({ id: String(raw.id), dir: path.slice(0, -'manifest.json'.length), setting: spec.setting, spec, massings: raw.massings as MassingSpec[], typologies: raw.typologies as TypologySpec[], storey, ...(isObj(raw.premises) ? { premises: raw.premises as MassingPremises } : {}), quarters: Array.isArray(raw.quarters) ? (raw.quarters as QuarterSpec[]) : [], ...(under ? { under } : {}), ...(under && isObj(raw.underPremises) ? { underPremises: raw.underPremises as unknown as UnderPremises } : {}), ...(planned ? { units: raw.units as UnitTypeSpec[], ...(Array.isArray(raw.plans) ? { plans: raw.plans as StoreyPlanSpec[] } : {}) } : {}) });
   }
   return out;
 }

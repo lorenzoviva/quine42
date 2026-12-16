@@ -8,6 +8,7 @@
 
 import { Block, C, H, KITS, LETTERS, structuralSet, type Setting, type ToolBrick } from './builders';
 import { massingsOf, OUTSIDE, PREMISES, QUARTERS, STOREYS, TYPOLOGIES, UNDER_PREMISES } from './massings';
+import { PLANS, TYPOLOGY_PLANS, UNITS, planFilesOf } from './plans';
 import { UNDER_LETTERS_OF, UNDER_NETS_OF, underBricks } from './under';
 import { UNDER_PROGRAMS } from './undermassing';
 
@@ -133,6 +134,16 @@ function massingProgram(setting: Setting, file: string, xml: string): string {
   ].join('\n');
 }
 
+/** A program of the plans as the module keeps it (T723): a comment that says where it comes from, then the program. */
+function planProgram(setting: Setting, path: string, xml: string): string {
+  return [
+    `<!-- "${path}" of the plans of the complexes of ${setting} (T723, ADR-0385): a MarkovJunior program on a sheet the kernel prepares`,
+    `     (src/kernel/complexplan.ts: the sheet of a storey, the sheet of a unit; a cell a bay); written by tools/bricks/plans.ts. -->`,
+    xml,
+    '',
+  ].join('\n');
+}
+
 /** The program of the underground of a massing as the module keeps it (T612): a comment that says where it comes from, then the program. */
 function underMassingProgram(setting: Setting, file: string, xml: string): string {
   return [
@@ -170,18 +181,23 @@ export function seedFiles(): Record<string, string> {
       ...(under ? { under: { setting, layer: 'under', letters: UNDER_LETTERS_OF[setting], bricks: specOf(under, 'under') } } : {}),
       // The massings and the typologies of its complexes (T592, M2, beside the set: the author's D9 to T568), their programs in massings/.
       massings: massings.map((m) => ({ name: m.name, concept: m.concept, ground: m.ground, program: `massings/${m.file}.xml`, layers: m.layers, weight: m.weight, ...(m.flow ? { flow: m.flow } : {}), ...(m.premises ? { premises: m.premises } : {}), ...(m.body ? { body: m.body } : {}), ...(m.landmark ? { landmark: true } : {}), ...(m.under && under ? { under: `massings/${m.under}.xml` } : {}) })),
-      typologies: TYPOLOGIES[setting],
+      // Every typology with the programs of its storeys (T723, C1: `plan`), by the names of `plans` below.
+      typologies: TYPOLOGIES[setting].map((t) => (TYPOLOGY_PLANS[setting][t.id] ? { ...t, plan: TYPOLOGY_PLANS[setting][t.id] } : t)),
       // The author's premises for the setting (T594, M4): what every massing of the module keeps, the seed's and the Architect's.
       premises: PREMISES[setting],
       // The quarters (T595, M5): the concentrations of the massings and of the typologies the regions of the world choose among.
       quarters: QUARTERS[setting],
       // The author's premises for its undergrounds (T614, U4): the networks they dig, the share of the cores with a cellar.
       ...(under ? { underPremises: UNDER_PREMISES[setting] } : {}),
+      // The plans of its complexes (T723, C1; ADR-0385): the kinds of unit and the programs of the storeys, their programs in plans/.
+      units: UNITS[setting],
+      plans: PLANS[setting],
     };
     out[`${dir}manifest.json`] = JSON.stringify(manifest, null, 2) + '\n';
     for (const b of bricks) out[`${dir}bricks/${b.name}.xml`] = programOf(setting, b);
     for (const b of under ?? []) out[`${dir}under/${b.name}.xml`] = underProgramOf(b, setting);
     for (const m of massings) out[`${dir}massings/${m.file}.xml`] = massingProgram(setting, m.file, m.xml);
+    for (const [path, xml] of Object.entries(planFilesOf(setting))) out[dir + path] = planProgram(setting, path, xml);
     // The programs of the underground (T612), one a file however many massings share it.
     for (const file of new Set(under ? massings.flatMap((m) => (m.under ? [m.under] : [])) : [])) out[`${dir}massings/${file}.xml`] = underMassingProgram(setting, file, UNDER_PROGRAMS[file]({ cellars: UNDER_NETS_OF[setting].cellar, sewer: UNDER_NETS_OF[setting].sewer, metro: UNDER_NETS_OF[setting].metro }));
   }
