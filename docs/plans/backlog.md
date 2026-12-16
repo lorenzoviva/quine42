@@ -9294,3 +9294,13 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Browser: no.
 - Quando è fatto: commit su `task/T751`; suite e typecheck verdi.
 - Dipende da: —
+
+### T752 · Il fiume che divide un luogo delle colline senza guado né passerella (regola 10) — `da fare`
+- Pipeline: claude · sforzo high · stima 8% · approvato · priorità 20
+- Step: —
+- Contesto: le misure di `T708` (`lab/idrografia/misure/nuovi.txt`, `lab/scripts/idrografia-nuovi.ts`) trovano nell'universo nuovo delle colline il luogo −5,−5 diviso dal corso, con case sulle due parti e senza guado né passerella: contro la regola 10 (ogni luogo connesso a piedi o a nuoto salvo le enclavi; le persone passano su guadi e passerelle, ADR-0379). Anche muri sul 12,9 % delle rive nell'arcipelago: guardare se è lo stesso difetto o un aspetto voluto. → `idrografia.md`, `rete.md`; `dossier T708`, `dossier T703`.
+- Cosa fare: riprodurre col seme delle misure, trovare perché il guado o la passerella non nasce (o la rete non vede il passaggio), correggere nel kernel; un test che fallisce prima.
+- Test: test nuovo sul luogo diviso; suite intera e typecheck coi turni.
+- Browser: sì, il luogo −5,−5 delle colline prima e dopo, schermate nel banco del task.
+- Quando è fatto: nessun luogo misurato diviso senza passaggio; commit su `task/T752`.
+- Dipende da: T751
