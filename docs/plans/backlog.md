@@ -9263,7 +9263,7 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Test: suite intera e typecheck coi turni (`node node_modules/vitest/vitest.mjs run`), in particolare `tests/taglia-minima.test.ts`, `tests/pipeline-generatore.test.ts`, `tests/documenti.test.ts`.
 - Browser: no.
 - Quando è fatto: commit di merge su `task/T749`; suite e typecheck verdi.
-- Dipende da: T750
+- Dipende da: —
 
 ### T750 · Integrare T720: i conflitti in AGENTS.md e taglie.md — `da fare`
 - Pipeline: claude · sforzo high · stima 3% · approvato · priorità 1
@@ -9273,5 +9273,5 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Test: suite intera e typecheck coi turni (`node node_modules/vitest/vitest.mjs run`), in particolare `tests/documenti.test.ts` e i test di T720.
 - Browser: no (già verificato in T720).
 - Quando è fatto: commit di merge su `task/T750`; suite e typecheck verdi.
-- Dipende da: —
+- Dipende da: T749 (integrato: in `taglie.md` anche TM6)
 
