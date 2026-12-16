@@ -125,7 +125,7 @@ describe('il programma, sul motore vero', () => {
     // here it is four times as long (the times are measured by lab/scripts/carte-mano.ts).
     const limits = { ...HANDMADE_LIMITS, runMs: 4 * HANDMADE_LIMITS.runMs, clipMs: 4 * HANDMADE_LIMITS.clipMs, soundMs: 4 * HANDMADE_LIMITS.soundMs, totalMs: 4 * HANDMADE_LIMITS.totalMs };
     const cases: Array<[string, 'model' | 'sound', string | undefined, string | undefined]> = [
-      ['struttura-locanda-del-cinghiale', 'model', 'structure', 'huge'],
+      ['struttura-locanda', 'model', 'structure', 'huge'],
       ['struttura-torre-di-guardia', 'model', 'structure', undefined],
       ['fantasy-fontana-antica', 'model', 'building', undefined],
       ['circuito-3D', 'model', 'object', undefined],

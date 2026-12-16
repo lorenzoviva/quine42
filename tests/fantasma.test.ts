@@ -93,7 +93,7 @@ describe('il fantasma di ciò che non è ancora fatto (T690)', () => {
     expect(k.forms.compiled(fc.model)).toBeUndefined();
     // The Sculptor's program enters the library: the structure wears it, in the same place, without the place laid again.
     const ghost = fc.model;
-    expect(k.addModel(own, bundledFiles['models/structure.xml'], { class: 'structure', name: BAKERY }, `scultore: ${own}`)).toBe(true);
+    expect(k.addModel(own, bundledFiles['models/struttura-fucina.xml'], { class: 'structure', name: BAKERY }, `scultore: ${own}`)).toBe(true);
     expect(k.ecs.alive.has(sid)).toBe(true);
     expect(fc.model).toBe(own);
     expect(fc.wanted).toBeUndefined();

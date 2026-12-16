@@ -9,8 +9,8 @@
 
 import type { Schema } from '../ai/models';
 import { MOCK_STRUCTURE_PROGRAM } from '../ai/mockStructure';
-import { analyse, closedRoomErrors, compositionOf, dwellingErrors, habitableErrors, partErrors, smallDwellingErrors, varietyError, type Composition } from '../../mj/check';
-import { boxOf, classOf, CLASSES, densityFor, DWELLING, fromMetre, groundJoined, growsByRules, HABITABLE, isDwelling, isFortified, isVessel, partVoxels, PARTS, RARE_SIZES, sizeOf, sizeRank, SIZE_TIERS, SMALL_DWELLING, TILE, tilesOf, type AssetClass, type SizeTier } from '../../mj/classes';
+import { analyse, closedRoomErrors, compositionOf, dwellingErrors, habitableErrors, partErrors, varietyError, type Composition } from '../../mj/check';
+import { boxOf, classOf, CLASSES, densityFor, DWELLING, fromMetre, groundJoined, growsByRules, HABITABLE, isDwelling, isFortified, isVessel, partVoxels, PARTS, RARE_SIZES, sizeOf, sizeRank, SIZE_TIERS, TILE, tilesOf, type AssetClass, type SizeTier } from '../../mj/classes';
 import { Mj3Error, type PaletteEntry, type RunResult, type Vec3 } from '../../mj/engine';
 import { compileMjx, hasMapIn, mapsBackToBox, mjxIncludes, type MjxFiles, type MjxModel } from '../../mj/model';
 import { MJ_PALETTE } from '../../mj/palette';
@@ -966,12 +966,9 @@ function checkOnce(xml: string, cls: AssetClass, taglia: string | undefined, see
     // A structure that grows by rules is a whole of parts on the ground (T370, ADR-0206): what rests on the bottom is one body.
     const a = analyse(result, model.program.palette, { grounded: true, minHeight: leastHeight(cls, taglia), groundJoins: groundJoined(cls, taglia), base });
     const notes = [...a.errors];
-    // A house of a small lot takes its lot (T572): its footprint in the box of its class, at the density the world shows it (the structures' dwellings have their floor, below).
-    if (opts.dwelling && cls.id === 'building' && !notes.length) notes.push(...smallDwellingErrors(a.bbox, box[0], box[1]));
-    // And one enters it (T685, ADR-0369): through its door, on a covered floor of its own where a bed and something else stand.
-    if (opts.dwelling && cls.id === 'building' && !notes.length) notes.push(...enteredErrors(result, model.program.palette, densityFor(cls, taglia), model.actions, seed));
     // A structure under the Large is one a body enters and lives in, at every size (T676a, T718, ADR-0377): the Medium from the metre, one
-    // storey and its roof, its door and its storey at their least measures, the least habitable floor, on a floor of its own.
+    // storey and its roof, its door and its storey at their least measures, the least habitable floor, on a floor of its own. The class
+    // `building` is built landscape nobody enters (T719, TM3): no door, no interior, never checked as a dwelling.
     if (cls.id === 'structure' && !procedural(cls, taglia) && !notes.length) notes.push(...mediumErrors(result, model.program.palette, densityFor(cls, taglia), model.actions, seed));
     // What is worn (T290): its sections tried on the kernel's two bodies, as the validator and the world will.
     if (wornSections(xml).length) notes.push(...wornErrors(xml, { background: symbolName(model.background), palette: model.program.palette }));
@@ -1044,7 +1041,7 @@ export function describe(req: SculptRequest, cls: AssetClass): string {
     procedural(cls, req.taglia) && bodyLine(cls, req.taglia),
     procedural(cls, req.taglia) && dwellingOf(req) && DWELLING_LINE,
     procedural(cls, req.taglia) && req.storeys && storeysLine(req.storeys),
-    cls.id === 'building' && dwellingOf(req) && smallDwellingLine(box),
+    cls.id === 'building' && BUILDING_LINE,
     fromMetre(cls, req.taglia) && mediumLine(cls, req.taglia),
     procedural(cls, req.taglia) && (fortifiedOf(req) ? FORTIFIED_LINE : UNFORTIFIED_LINE),
     styleLine(req, cls),
@@ -1273,11 +1270,8 @@ function mediumLine(cls: AssetClass, taglia?: string): string {
 /** What a dwelling's request says of its floor (T413, ADR-0213): the same at every size, measured as the check does. */
 const DWELLING_LINE = `It is a dwelling (see «What fits»): the house takes most of the area, not a cottage in a garden. At least ${DWELLING.floor} tiles² of covered floor where a body stands (its centre, half a body off every wall) on the ground storey and on another storey, the ground storey in ${DWELLING.groundRooms} rooms or more of at least ${String(DWELLING.room)} tiles² each (the hall and a room) divided by an inner wall with a door: about 75 × 65 voxels inside the outer walls at every size, two storeys.`;
 
-/** What the request of a house of a small lot says of its footprint (T572): the numbers the check wants, in the box it is sculpted in. */
-const smallDwellingLine = (box: readonly number[]): string => {
-  const [L, S] = [Math.max(box[0], box[1]), Math.min(box[0], box[1])];
-  return `It is a house on a small lot: its body takes the box, never a toy house in the middle of it. Its visible voxels span at least ${Math.ceil(SMALL_DWELLING.long * L)} × ${Math.ceil(SMALL_DWELLING.short * S)} of the ${box[0]} × ${box[1]} (eaves and steps count), the door at the front. One enters it: the doorway open (or opened by an action open), its threshold level with a floor solid down to the bottom of the box, and under the roof at least ${SMALL_STOREY} tiles² of floor where a body stands, room for a bed and something else.`;
-};
+/** What the request of a `building` says (T719, TM3): built landscape nobody enters, no door nor interior. */
+const BUILDING_LINE = 'Built landscape nobody enters (well, fountain, kiosk, kiln, pump, wayside shrine): no door, no open action, no interior room.';
 
 /**
  * What the request of a structure says of merlons and arrow slits (T434): a fortification may wear them (its parts are listed), any other

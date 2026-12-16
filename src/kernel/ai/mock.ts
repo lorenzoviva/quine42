@@ -10,8 +10,8 @@ import type { NpcContext } from '../agents/minds';
 import { fallbackDeath } from '../gameSetup';
 import { italianName } from '../internalNames';
 import { symbolTokens } from '../../mj/symbols';
-import { boxOf, classOf, isDwelling, landmarkClassOf } from '../../mj/classes';
-import { MOCK_COTTAGE_PROGRAM, MOCK_SMALL_HOUSE_PROGRAM } from './mockStructure';
+import { boxOf, classOf, landmarkClassOf } from '../../mj/classes';
+import { MOCK_SMALL_HOUSE_PROGRAM } from './mockStructure';
 import { parseXml, type XmlElement } from '../../mj/xml';
 import { RESERVED_PART_SYMBOLS } from '../worldparts';
 import { mockVesselProgram } from './mockVessel';
@@ -263,8 +263,6 @@ export class MockAiModels implements AiModels, DecisionModels {
         if (d.classe === 'vessel') return mockVesselProgram(boxOf(classOf('vessel')!, d.request?.taglia), String(d.request?.nome ?? 'Barca'));
         // A Medium structure (T718, ADR-0377): the one-room house from the metre, 4 × 4 × 4 tiles at 16, whatever it is called.
         if (d.classe === 'structure' && d.request?.taglia === 'medium') return MOCK_SMALL_HOUSE_PROGRAM;
-        // A house of the class `building` (T572): it takes its box, which the library's cottage does not.
-        if (d.classe === 'building' && (d.request?.dwelling ?? isDwelling(String(d.request?.nome ?? '')))) return MOCK_COTTAGE_PROGRAM;
         const program = String(d.example ?? MOCK_FIELD_PROGRAM);
         // A thing worn (T290): a section for its zone, a layer of its main letter over the zone, as the prompt asks.
         return d.worn ? `${program.trimEnd()}\n${mockWorn(program, String(d.worn))}\n` : program;

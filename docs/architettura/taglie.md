@@ -30,7 +30,7 @@
   per lato, motivo `pavimento:`). I controlli dello Scultore (`agents/sculptor.ts`) la applicano subito a tutte le strutture dalla Grande in su,
   abitazioni e non abitazioni (cappelle, capanni, torri, magazzini); `lab/scripts/edifici-piccoli.ts` mostra in tabella anche le colonne
   «pavimento», «largo», «piani in miniatura» e «porta in miniatura»; la misura dell'intero studio è `lab/scripts/taglia-minima.ts`. I passi
-  successivi portano il validatore/compositore (TM3), il seme (TM4), i complessi (TM5) e le riparazioni dei sei universi (TM6).
+  successivi portano il seme (TM4), i complessi (TM5) e le riparazioni dei sei universi (TM6).
 - **La Media dal metro** (ADR-0377, T718, contratto 0.14; risposte 2 A e 7 A di [`domande/T700.md`](../pipeline/domande/T700.md)): per gli
   edifici sotto la Grande comanda il metro, non la scala di D&D. Una struttura di taglia Media è il monolocale di 4 × 4 × 4 caselle a 16 voxel
   per casella (`MEDIUM_TILES`, `fromMetre` in `src/mj/classes.ts`: 64 voxel, la porta e il piano della Grande), un piano e il suo tetto; la
@@ -42,3 +42,10 @@
   (`MEDIUM_LOT`, `narrowLot`). I controlli dello Scultore misurano ogni struttura sotto la Grande come un edificio in cui si entra
   (`mediumErrors`: un piano solo col tetto, porta e piano, soglia abitabile, stanze raggiunte, pavimento pieno dal fondo; T676a). Le case e i
   lotti → [`lotti.md`](lotti.md#la-media-dal-metro).
+- **La soglia nel validatore e nelle vie senza Scultore** (ADR-0378, T719, kernel 0.14.1; passo TM3): `Validator.validateFile` (`Kernel.addModel`,
+  editor `saveFile`/`publish`, `Validator.modelHabitable`) e le carte (`handmadeProgramErrors`, `server/bring.ts → admitCard`) rifiutano ogni
+  nuovo modello `structure` (escluse le parti `part-*` / `isWorldPart`) sotto `HABITABLE` al seme 1, da qualunque via arrivi; le voci già su
+  disco al caricamento restano. Il kernel scrive `ModelInfo.floor` al seme 1, puro (`measureStructureFloor`, `readFloor`, `isHabitable`,
+  `ensureStructureFloors`, mai fidato dal Concilio). `structuresHeld`, `model.reuse` (`reuseOptions`) e `ModelDirector.free` non offrono né
+  copiano voci sotto soglia per luoghi nuovi, mentre i luoghi già salvati tengono ciò che indossavano (niente fantasmi nuovi). La classe
+  `building` non chiede porta né arredo (`furnishedClass` solo `structure`, rivisto ADR-0369).

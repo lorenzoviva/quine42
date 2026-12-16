@@ -47,12 +47,11 @@ export const BODY_R = 0.22;
 export const COMMON_HOUSE = 'casa-comune-';
 
 /**
- * Whether an entry of a class and a size is a building one furnishes (T685, ADR-0369): a structure that grows by rules (T410), the Medium
- * structure from the metre (T718, ADR-0377: the one-room house, by its role or its own interior), or a small building one enters (the class
- * `building`: the house of a small lot of before), wherever the kernel finds a room in it (`furnishForm`); never the generic of the class
- * (`model` its id), which stands in for a pump or a kiosk still to sculpt.
+ * Whether an entry of a class and a size is a building one furnishes (T685, ADR-0369; T718, ADR-0377; revised in T719, TM3): only a
+ * `structure` one enters — what grows by rules (T410, from Large up) and the Medium from the metre (`fromMetre`, by its role or its own
+ * interior); never `building`, which is built landscape nobody enters (no door, no interior).
  */
-export const furnishedClass = (cls: AssetClass, size: string | undefined, model: string): boolean => growsByRules(cls, size) || fromMetre(cls, size) || (cls.id === 'building' && model !== cls.id);
+export const furnishedClass = (cls: AssetClass, size: string | undefined, _model?: string): boolean => growsByRules(cls, size) || fromMetre(cls, size);
 /** The half-side of a person of the world whose module says no radius (`spawnModuleEntity`, 0,35), in tiles: what a complex's lanes let pass (T697). */
 export const PERSON_R = 0.35;
 /** How high a jump clears obstacles and lands (tiles). */
@@ -188,6 +187,12 @@ export interface ModelInfo {
   part?: boolean;
   /** The model of this universe a part of the world was taken from (T472): the line that offers the part names it. */
   from?: string;
+  /**
+   * The walkable covered ground-storey floor reached on foot from the door at seed 1, in tiles² and inner width in tiles (T719, TM3): written
+   * only by the kernel from `habitableFloor` (pure, never trusted from the Council or another caller), read where the world chooses a structure
+   * (`structuresHeld`, `model.reuse`) without running the program again.
+   */
+  floor?: HabitableFloor;
 }
 
 /** What an entity's look is: which program, which seed, which way it faces, what has been done to it. */
@@ -888,6 +893,60 @@ export function habitableFloor(w: Walked, vpt: number, base = 0): HabitableFloor
   }
   const sideVoxels = rx1 >= rx0 && ry1 >= ry0 ? Math.min(rx1 - rx0 + 1, ry1 - ry0 + 1) : Math.min(maxRow, maxCol);
   return { floor: count / (vpt * vpt), side: sideVoxels / vpt };
+}
+
+/** A model's measured ground floor as its index entry keeps it (T719, TM3): two finite non-negative numbers (`floor` and `side`), or undefined. */
+export function readFloor(raw: unknown): HabitableFloor | undefined {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+  const r = raw as Record<string, unknown>;
+  if (typeof r.floor !== 'number' || !Number.isFinite(r.floor) || r.floor < 0) return undefined;
+  if (typeof r.side !== 'number' || !Number.isFinite(r.side) || r.side < 0) return undefined;
+  return { floor: r.floor, side: r.side };
+}
+
+const FLOOR_MEMO_LIMIT = 256;
+const floorMemo = new Map<string, HabitableFloor>();
+
+/**
+ * Measures the walkable covered ground-storey floor of a structure at seed 1 (`habitableFloor` on `walkIn`), pure and deterministic
+ * (T719, TM3): runs the program in the same box, density and cellar as the library does (`sizeFor`, `vptOf`, `cellarVoxels`), memoised across
+ * calls by its exact inputs so repeated checks over the same library cost nothing. Undefined if the program cannot compile or finish.
+ */
+export function measureStructureFloor(
+  xml: string,
+  info: Pick<ModelInfo, 'class' | 'size' | 'vpt' | 'cellar' | 'time'>,
+  includes: Record<string, string> = {},
+  self?: string,
+): HabitableFloor | undefined {
+  if (xml.length > MAX_FORM_XML) return undefined;
+  const eff = withRoot(info, xml);
+  const cls = classOf(eff.class) ?? classOf('structure')!;
+  const vpt = vptOf(eff);
+  const under = cellarVoxels(eff, xml);
+  const size = sizeFor(xml, cls, eff as ModelInfo, under);
+  const base = under || underOf(xml);
+  const incEntries = Object.entries(includes).sort(([a], [b]) => (a < b ? -1 : 1));
+  const incKey = incEntries.length ? JSON.stringify(incEntries) : '';
+  const key = `${vpt}|${under}|${size?.join(',') ?? ''}|${incKey}|${xml}`;
+  const hit = floorMemo.get(key);
+  if (hit) return hit;
+  try {
+    const m = compileMjx(xml, {
+      ...(size ? { size } : {}),
+      ...(base ? { base: under } : {}),
+      ...(incEntries.length ? { files: includes, ...(self ? { self } : {}) } : {}),
+    });
+    if (m.sound) return undefined;
+    const r = runMjx(m, instanceSeed(1), { deadline: Math.min(info.time ?? MODEL_TIME, MAX_FORM_TIME), limits: FORM_RUN_LIMITS });
+    if (!r.finished) return undefined;
+    const groundBase = under < r.grid.Z ? under : 0;
+    const out = habitableFloor(walkIn(r.grid, m.program.palette, vpt, groundBase, m.actions, 1), vpt, groundBase);
+    if (floorMemo.size >= FLOOR_MEMO_LIMIT) floorMemo.delete(floorMemo.keys().next().value!);
+    floorMemo.set(key, out);
+    return out;
+  } catch {
+    return undefined;
+  }
 }
 
 /** A covered floor of a column where a body stands (T338): the column, the height of the feet, the ceiling above them. */
@@ -1793,14 +1852,14 @@ export class Forms {
   }
 
   /**
-   * The role of a building one furnishes, as its entry says it (T661), or undefined: one without, or not a building one furnishes. A common
-   * house of a small lot (T685; the Medium one since T718) is a dwelling where its entry says no role: what the Sculptor was asked for (`dwelling`).
+   * The role of a building one furnishes, as its entry says it (T661), or undefined: one without, or not a building one furnishes (only
+   * `structure`, never `building`, T719). A Medium common house (`fromMetre`, T718) is a dwelling where its entry says no role.
    */
   roleOf(model: string): Role | undefined {
     const info = this.library[complexBaseId(model)];
     const cls = info && classOf(info.class);
     if (!info || !cls || !furnishedClass(cls, info.size, complexBaseId(model))) return undefined;
-    return readRole(info.role) ?? ((cls.id === 'building' || fromMetre(cls, info.size)) && model.startsWith(COMMON_HOUSE) ? 'dwelling' : undefined);
+    return readRole(info.role) ?? (fromMetre(cls, info.size) && model.startsWith(COMMON_HOUSE) ? 'dwelling' : undefined);
   }
 
   /**

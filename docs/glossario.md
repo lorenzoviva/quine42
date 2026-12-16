@@ -1236,11 +1236,11 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Fermo**: nessuno (nulla su disco: la misura e la soglia stanno nel codice).
 
 ### Pavimento abitabile
-- **Inglese**: `HABITABLE`, `HabitableFloor`, `habitableFloor`, `habitableErrors`
-- **Definizione**: la soglia minima di ogni edificio in cui si entra (abitazione o no: cappelle, capanni, torri, magazzini): al piano terra, raggiunte a piedi dalla porta, almeno 9 caselle² di pavimento coperto dove un corpo cammina (i centri allargati del mezzo corpo), larghe almeno 3 caselle dentro i muri (il lato corto del riquadro sulle righe e colonne più larghe di una porta, con un voxel di tolleranza per lato; una casella è circa un metro, un monolocale di ~9 m²). Ciò che sta sotto non si entra: è paesaggio costruito. I controlli dello Scultore la applicano alle strutture dalla Grande in su col motivo `pavimento:` (T700, T717, ADR-0374).
-- **Dove vive**: `src/mj/classes.ts`, `src/mj/check.ts`, `src/kernel/forms.ts`, `src/kernel/agents/sculptor.ts`, `lab/scripts/edifici-piccoli.ts`
+- **Inglese**: `HABITABLE`, `HabitableFloor`, `habitableFloor`, `habitableErrors`, `isHabitable`, `ModelInfo.floor`, `readFloor`, `measureStructureFloor`, `ensureStructureFloors`, `habitableStructure`
+- **Definizione**: la soglia minima di ogni edificio in cui si entra (abitazione o no: cappelle, capanni, torri, magazzini): al piano terra, raggiunte a piedi dalla porta, almeno 9 caselle² di pavimento coperto dove un corpo cammina (i centri allargati del mezzo corpo), larghe almeno 3 caselle dentro i muri (il lato corto del riquadro sulle righe e colonne più larghe di una porta, con un voxel di tolleranza per lato; una casella è circa un metro, un monolocale di ~9 m²). Ciò che sta sotto non si entra: è paesaggio costruito. Imposta sia dallo Scultore (T717, ADR-0374; T718, ADR-0377) sia dal validatore all'ingresso della libreria (`Validator.validateFile`, `Kernel.addModel`, editor), dalle carte (`handmadeProgramErrors`, `admitCard`), dal compositore (`structuresHeld`) e dal riuso (`model.reuse`, `ModelDirector.free`) col motivo `pavimento:`; il kernel ne scrive la misura al seme 1 in `ModelInfo.floor` (puro, mai fidato dal Concilio; T719, ADR-0378).
+- **Dove vive**: `src/mj/classes.ts`, `src/mj/check.ts`, `src/kernel/forms.ts`, `src/kernel/validator.ts`, `src/kernel/kernel.ts`, `src/kernel/modeldirector.ts`, `src/kernel/handmade.ts`, `server/bring.ts`, `src/kernel/agents/sculptor.ts`, `lab/scripts/edifici-piccoli.ts`
 - **Da non usare**: «superficie minima», «area minima» (si dice «pavimento abitabile»; «pavimento dove si entra» è `enteredFloor` di ADR-0369)
-- **Fermo**: nessuno (la soglia e la misura stanno nel codice, non su disco).
+- **Fermo**: il campo `floor` (`{ floor, side }`) sulle voci `structure` di `models/index.json`, scritto solo dal kernel.
 
 ### Media dal metro
 - **Inglese**: `fromMetre`, `MEDIUM_TILES`, `MEDIUM_OVERHANG`, `MEDIUM_LOT`, `narrowLot`, `lotClass`, `lotSize`, `lotHolds`, `MEDIUM_HOUSE`, `mediumErrors`, `metric`
@@ -2918,7 +2918,7 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 
 ### Pavimento dove si entra
 - **Inglese**: `enteredFloor`, `enteredErrors`, `furnishedClass`
-- **Definizione**: il pavimento coperto di un edificio piccolo (la classe `building`) a cui un corpo arriva a piedi dalla porta (anche aperta dall'azione `open`), sul pavimento del modello pieno dal fondo: dove il renderer taglia l'edificio e si posano le cose di dentro. Un'abitazione della classe ne vuole almeno 2 caselle², altrimenti i controlli dello Scultore la rimandano col motivo `dentro:`; un edificio così si arreda dal suo interno o dal suo ruolo, la casa comune come un'abitazione (ADR-0369).
+- **Definizione**: il pavimento coperto di un edificio a cui un corpo arriva a piedi dalla porta (anche aperta dall'azione `open`), sul pavimento del modello pieno dal fondo: dove il renderer taglia l'edificio e si posano le cose di dentro. Introdotto da ADR-0369 per la casa comune `building`, dal T719 (ADR-0378) `enteredErrors` vale solo per le strutture Medie (`mediumErrors`, motivo `dentro:`), e `furnishedClass` arreda solo la classe `structure` (`growsByRules || fromMetre`, mai `building`, che è paesaggio costruito senza porta né arredo).
 - **Dove vive**: `src/kernel/forms.ts`, `src/kernel/agents/sculptor.ts`
 - **Da non usare**: `interno` per la misura (l'interno sono le regole dei mobili, ADR-0212)
 

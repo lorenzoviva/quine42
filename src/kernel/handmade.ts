@@ -4,13 +4,13 @@
 // programs (`lab/scripts/carte-mano.ts`): a program a player wrote ends up in other people's browsers and worlds. Pure: the server, the
 // process that checks a program (the world's program, `worldProcess.ts`) and the labs read the same.
 
-import { analyse } from '../mj/check';
-import { boxUnderMaxSide, classOf, CLASSES, SIZE_TIERS, type SizeTier } from '../mj/classes';
+import { analyse, habitableErrors } from '../mj/check';
+import { boxOf, boxUnderMaxSide, classOf, CLASSES, densityOf, fromMetre, scaledTiles, SIZE_TIERS, STRUCTURE_VPT, type SizeTier } from '../mj/classes';
 import { run, runOn, type Grid3, type GridLimits } from '../mj/engine';
 import { compileMjx, MJX_FILE_RE, underOf } from '../mj/model';
 import { StallWatch, unfinished } from '../mj/stall';
 import { parseXml, XmlError } from '../mj/xml';
-import { classSeeds, rootTag } from './forms';
+import { classSeeds, habitableFloor, rootTag, rootVptOf, vptOf, walkIn } from './forms';
 import { instanceSeed } from './rng';
 import { metaBreak } from './fourthwall';
 import { cleanText } from './cleantext';
@@ -142,6 +142,9 @@ export interface HandmadeProgram {
    * client (the parts of the seed of the universe it enters, the parts of the world it brings along). A handmade card reads none.
    */
   files?: Record<string, string>;
+  /** Server-only (brought from a universe, T719): the density and cellar of the entry on disk, never read from a client body. */
+  vpt?: number;
+  base?: number;
 }
 
 /** The files a program to check reads, as they came (`HandmadeProgram.files`): plain names of models/, text, within the world's ceilings; else why not. */
@@ -202,13 +205,17 @@ export function handmadeProgramErrors(q: HandmadeProgram, limits: HandmadeLimits
     }
     const cls = classOf(q.class)!;
     // The box as the game gives it (`Forms`): the program's own `size`, or its class's at its size.
-    // With the cellar its root says (T494, ADR-0246: `under`), as deep as the world runs it.
-    const own = /\ssize="/.test(rootTag(q.xml)) ? undefined : boxUnderMaxSide(cls, q.size);
-    const box = own && ([own[0], own[1], own[2] + underOf(q.xml)] as typeof own);
+    // With the cellar its entry or root says (T494, ADR-0246: `under`; T719: `base` from a brought entry), as deep as the world runs it.
+    const base = typeof q.base === 'number' && Number.isInteger(q.base) && q.base >= 0 && q.base <= 60 ? q.base : underOf(q.xml);
+    const qVpt = typeof q.vpt === 'number' && Number.isInteger(q.vpt) && q.vpt >= 4 && q.vpt <= 40 ? q.vpt : undefined;
+    // A Medium structure brought from the metre (`qVpt === STRUCTURE_VPT`) runs in its 4 × 4 × 4 box at 16; handmade cards keep `boxUnderMaxSide` (ADR-0161).
+    const baseBox = fromMetre(cls, q.size) && qVpt === STRUCTURE_VPT ? boxOf(cls, q.size) : boxUnderMaxSide(cls, q.size);
+    const own = /\ssize="/.test(rootTag(q.xml)) ? undefined : baseBox;
+    const box = own && ([own[0], own[1], own[2] + base] as typeof own);
     // What a brought card reads (T472): the files the store read from the disk; a handmade card none.
     const files = programFiles(q.files);
     if ('error' in files) return [files.error];
-    const m = compileMjx(q.xml, { ...(box ? { size: box } : {}), ...(Object.keys(files).length ? { files } : {}) });
+    const m = compileMjx(q.xml, { ...(box ? { size: box } : {}), ...(base || underOf(q.xml) ? { base } : {}), ...(Object.keys(files).length ? { files } : {}) });
     if (m.sound) return ['questo programma è un suono (<sound>): salvalo come suono'];
     // The nodes of T333-T335 within the world's ceilings (T336, ADR-0176): a handmade card reads no files, so no wfc nor import, and a
     // convchain only with its sample written in the node (T469, ADR-0240); a brought card the parts it includes (T472).
@@ -226,8 +233,16 @@ export function handmadeProgramErrors(q: HandmadeProgram, limits: HandmadeLimits
       // The game's seed mixed, as the world runs the card (T570, ADR-0286).
       const r = run(m.program, instanceSeed(seed), limits.steps, limits.grid, { deadline, ceilings: WORLD_NODE_LIMITS, watch });
       if (!r.finished) return [unfinished(`il seme ${seed} non finisce entro ${limits.steps} passi e ${limits.runMs / 1000} s`, r, watch, m, 'ogni crescita deve avere steps')];
-      const errors = analyse(r, m.program.palette, { grounded: true }).errors;
+      const groundBase = base < r.grid.Z ? base : 0;
+      const errors = analyse(r, m.program.palette, { grounded: true, base: groundBase }).errors;
       if (errors.length) return errors.map((e) => `seme ${seed}: ${e}`);
+      // A structure card (brought or handmade, T719, TM3) passes the least habitable floor (`HABITABLE`) on seed 1.
+      if (seed === 1 && cls.id === 'structure') {
+        const vpt = qVpt ?? rootVptOf(q.xml) ?? (q.size && q.size !== cls.taglia ? densityOf(scaledTiles(cls, q.size)) : vptOf({ class: cls.id, size: q.size }));
+        const floor = habitableFloor(walkIn(r.grid, m.program.palette, vpt, groundBase, m.actions, 1), vpt, groundBase);
+        const floorErrs = habitableErrors(floor, vpt);
+        if (floorErrs.length) return floorErrs.map((e) => `seme 1: ${e}`);
+      }
       first ??= r.grid;
     }
     for (const clip of m.actions) {

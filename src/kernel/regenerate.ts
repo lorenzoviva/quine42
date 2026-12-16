@@ -162,8 +162,8 @@ export function requestOf(id: string, info: ModelInfo, wearers: readonly Wearer[
   const size = sizeOf(info.size)?.id;
   const taglia = size && size !== cls?.taglia ? size : undefined;
   const tinta = info.tint ? { tinta: true } : {};
-  const onLot = info.class === 'building' && wearers.some((w) => w.kind === 'house' || w.kind === 'structure');
-  if (info.class === 'structure' || onLot) {
+  // Only `structure` is a building one enters with a door (T719, TM3): `building` is built landscape, never asked for a door or as a dwelling.
+  if (info.class === 'structure') {
     const s = wearers.find((w) => w.kind === 'structure');
     const house = wearers.find((w) => w.kind === 'house');
     const concept = s?.name ?? house?.name ?? info.name ?? id;
@@ -186,9 +186,10 @@ export function requestOf(id: string, info: ModelInfo, wearers: readonly Wearer[
     };
   }
   const who = wearers.filter((w) => w.kind === 'module' || w.kind === 'item');
-  const name = info.name ?? who[0]?.name ?? id;
-  const aspetto = who.length === 1 ? (who[0].look ?? who[0].name) : who.length > 1 ? `${name}: worn by ${who.slice(0, 8).map((w) => w.name).join(', ')}` : name;
-  const context = who.length === 1 ? who[0].context : undefined;
+  const legacy = info.class === 'building' ? wearers.find((w) => w.kind === 'structure' || w.kind === 'house') : undefined;
+  const name = info.name ?? who[0]?.name ?? legacy?.name ?? id;
+  const aspetto = who.length === 1 ? (who[0].look ?? who[0].name) : who.length > 1 ? `${name}: worn by ${who.slice(0, 8).map((w) => w.name).join(', ')}` : (legacy?.name ?? name);
+  const context = who.length === 1 ? who[0].context : legacy?.place?.name || undefined;
   return { id, nome: name, aspetto, classe: info.class, ...(taglia ? { taglia } : {}), ...(context ? { contesto: context } : {}), ...tinta };
 }
 

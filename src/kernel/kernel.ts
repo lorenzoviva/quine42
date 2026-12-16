@@ -67,6 +67,7 @@ import { SHORTFALLS_FILE, ShortfallLog, type ShortfallNote } from './shortfalls'
 import { addBudgetFromCap, costWithFee, DEFAULT_GRANT_CAP, DEFAULT_PLATFORM_FEE, MemoryLedger, splitCost, type KeyHolders, type KeyPolicy, type Ledger, type PaymentRecord } from './credits';
 import { MemoryChunks, SealedChunks, type ChunkStore } from './chunks';
 import { anyVisible, BODY_R, bodyFoot, bodyGround, formDeckAreas, Forms, holeCover, holesOf, InlineRunner, instanceGrid, isGhostModel, JUMP_FAR, JUMP_UP, levelAt, rampBlocks, solidAtGround, stepOf, toLocal, topUnder, type Form, type FormComp, type FormRunner, type Ground, type TileHole } from './forms';
+import { isHabitable } from '../mj/check';
 import { boxOf, classOf, groundJoined, growsByRules, guessClass, RARE_SIZES, sizeOf, sizeRank, SIZE_TIERS, STRUCTURE_VPT, thingClass, TILE, tilesOf, type AssetClass, type SizeTier } from '../mj/classes';
 import { footprint, stageGrid } from '../mj/mesh';
 import { overhangCells, type StructureBox } from './overhang';
@@ -79,7 +80,7 @@ import type { InteriorSpec } from './furnish';
 import { categoryOf, repairSculptorTier, sculptAction, sculptorsOn, shareableProgram, SPECIALTY_NAMES, worldPartsOf, type AiRoute, type SculptorAiModels, type SculptorSpecialty, type SculptRequest } from './agents/sculptor';
 import { PART_SEEDS, PART_TASK, sameGridErrors, type PartTaken } from './agents/parts';
 import { isWorldPart, partsInUse, partUsers, WORLD_PART_RE, WORLD_PARTS, type ComposedPart } from './worldparts';
-import { cellarOf, cellarVoxels, entryBox, MODELS_INDEX, withRoot, type ModelInfo } from './forms';
+import { cellarOf, cellarVoxels, entryBox, measureStructureFloor, MODELS_INDEX, readFloor, vptOf, withRoot, type HabitableFloor, type ModelInfo } from './forms';
 import { Content, isCategory, normName, specOf } from './content';
 import { gates, layout, type Lot, type LayoutResult, articulationPoints } from './layout';
 import { PIECE_MARK, UNDER_NET_TASK, localSide, underPiece, underpassesBetween, type UnderPiece, type Underpass, type WorldFed } from './undernet';
@@ -1063,6 +1064,10 @@ export class Kernel {
     k.validator.modelBase = (id) => k.forms.cellarVoxelsOf(id);
     k.validator.modelFile = (name) => k.forms.file(name);
     k.validator.modelPart = (id) => isWorldPart(id, k.forms.info(id));
+    k.validator.modelHabitable = (id, xml) => {
+      const info = k.forms.info(id);
+      return Kernel.isHabitableStructure(id, info) ? vptOf(withRoot(info!, xml)) : undefined;
+    };
     // A brought card that fails here is isolated (T296): a program that throws or stops its worker, a form with nothing to see.
     k.forms.onReady = (f) => k.formReady(f);
     k.forms.onFail = (f) => k.formFailed(f);
@@ -2246,7 +2251,10 @@ export class Kernel {
       this.wanderersById.set(SOLO, { id: SOLO, name: this.wanderersById.get(SOLO)?.name ?? WANDERER_NAME, entity: this.wandererEntity });
     } else {
       this.ecs.set(this.wandererEntity, 'glyph', glyph);
-      this.ecs.set(this.wandererEntity, 'form', this.formFor(wandererModule?.manifest, 'viandante'));
+      const prevForm = this.ecs.get(this.wandererEntity, 'form') as FormComp | undefined;
+      const nextForm = this.formFor(wandererModule?.manifest, 'viandante');
+      // On a mirror (`ThinClient`), the server owns the wanderer's look (`tint`, `model`, `seed`): a file update must not wipe it.
+      this.ecs.set(this.wandererEntity, 'form', this.mirror && prevForm ? { ...nextForm, ...prevForm } : nextForm);
       // The look a profile chose stays (T44a).
       const me = [...this.wanderersById.values()].find((w) => w.entity === this.wandererEntity);
       if (me?.profilo) this.dressWanderer(me.id);
@@ -3479,6 +3487,9 @@ export class Kernel {
    * A complex drawn there is the place: the structure the composer chose for its largest lot stood where the complex's lot is now.
    */
   private async composedPlan(ch: Chunk, keep = false): Promise<ChunkPlan | undefined> {
+    // Measure any unmeasured reusable structures one at a time, yielding between slow ones so a multiplayer world keeps answering its host (ADR-0110).
+    const ids = this.reusable().filter((r) => r.class === 'structure').flatMap((r) => r.entries.map((e) => e.id));
+    if (this.unmeasuredStructures(ids).length) await this.ensureStructureFloorsAsync(ids);
     const raw = this.composedRaw(ch);
     if (!raw) return undefined;
     // A structure promised here comes before every draw (T667, § 4.1 point 9): its name, its building, shut until it is written.
@@ -3844,18 +3855,133 @@ export class Kernel {
    */
   private structuresHeld(ch: Pick<Chunk, 'cx' | 'cy' | 'key'>, side: number): ComposeStructure[] {
     // A composed plan is a new one, from the metre (T718, ADR-0377): every lot is a structure's, and the least structure is the Medium.
+    // Entries below `HABITABLE` (T719, TM3) are never offered for new places; already-composed places keep what they wore.
     const cls = classOf('structure')!;
     const allowed = this.rareAllowed(ch);
+    const known = this.reusable().filter((r) => r.class === 'structure');
+    this.ensureStructureFloors(known.flatMap((r) => r.entries.map((e) => e.id)));
     const out: ComposeStructure[] = [];
-    for (const r of this.reusable()) {
+    for (const r of known) {
       // A unique structure dressed in another place (T663, § 5.5), and one with a role not whole yet (§ 6.5: no interior of its own nor of its role).
       if (!mayDress(r, ch.key) || !this.wholeStructure(r)) continue;
-      const fits = (t: SizeTier) => sizeRank(t) >= sizeRank('medium') && lotHolds(this.lotTiles(cls, t, r.concept), side, t, true) && (!RARE_SIZES.includes(t) || allowed.includes(t));
-      const least = fits(cls.taglia) ? sizeRank(cls.taglia) : -1;
-      const size = r.sizes.filter((t) => sizeRank(t) >= least && fits(t)).sort((a, b) => sizeRank(b) - sizeRank(a))[0];
+      const lotFits = (t: SizeTier) => sizeRank(t) >= sizeRank('medium') && lotHolds(this.lotTiles(cls, t, r.concept), side, t, true) && (!RARE_SIZES.includes(t) || allowed.includes(t));
+      const least = lotFits(cls.taglia) ? sizeRank(cls.taglia) : -1;
+      const size = r.sizes
+        .filter((t) => {
+          if (sizeRank(t) < least || !lotFits(t)) return false;
+          const e = reusableEntry(r, t);
+          return !!e && this.habitableStructure(e.id);
+        })
+        .sort((a, b) => sizeRank(b) - sizeRank(a))[0];
       if (size) out.push({ concept: r.concept, size, ...(r.cellar ? { cellar: true } : {}), ...(r.role ? { role: r.role } : {}), weight: r.weight ?? 1 });
     }
     return out;
+  }
+
+  /** Whether an entry of `models/index.json` is a `structure` subject to `HABITABLE` (not a part of the seed or world, T719). */
+  private static isHabitableStructure(id: string, info: Pick<ModelInfo, 'class' | 'part'> | undefined): boolean {
+    return !!info && info.class === 'structure' && !isWorldPart(id, info) && !/^part-/.test(id);
+  }
+
+  /** Coalesces concurrent `ensureStructureFloorsAsync` runs so parallel place compositions do not measure the same models twice. */
+  private floorRun?: Promise<void>;
+
+  /** Unmeasured `structure` entries among `ids` that need `ModelInfo.floor` measured at seed 1. */
+  private unmeasuredStructures(ids: readonly string[]): Array<{ id: string; info: ModelInfo; xml: string }> {
+    const todo: Array<{ id: string; info: ModelInfo; xml: string }> = [];
+    const seen = new Set<string>();
+    for (const id of ids) {
+      if (seen.has(id)) continue;
+      seen.add(id);
+      const info = this.forms.info(id);
+      const xml = this.files[`models/${id}.xml`];
+      if (!Kernel.isHabitableStructure(id, info) || !xml || readFloor(info!.floor)) continue;
+      todo.push({ id, info: info!, xml });
+    }
+    return todo;
+  }
+
+  /** Writes newly measured `ModelInfo.floor` values once onto `models/index.json` (never on mirrors or read-only universes). */
+  private writeStructureFloors(measured: ReadonlyMap<string, HabitableFloor>): void {
+    if (!measured.size || this.mirror || this.readOnly() !== undefined) return;
+    let index: Record<string, ModelInfo>;
+    try {
+      index = JSON.parse(this.repo.working[MODELS_INDEX] ?? '{}');
+    } catch {
+      return;
+    }
+    if (!index || typeof index !== 'object' || Array.isArray(index)) return;
+    let changed = false;
+    for (const [id, floor] of measured) {
+      const e = index[id];
+      if (!e || typeof e !== 'object' || !Kernel.isHabitableStructure(id, e) || this.repo.working[`models/${id}.xml`] === undefined || readFloor(e.floor)) continue;
+      index[id] = { ...e, floor };
+      changed = true;
+    }
+    if (!changed) return;
+    const text = JSON.stringify(index, null, 1) + '\n';
+    this.repo.write(MODELS_INDEX, text);
+    this.files = { ...this.files, [MODELS_INDEX]: text };
+    this.forms.load(this.files);
+  }
+
+  /**
+   * Measures the walkable covered ground-storey floor at seed 1 (`ModelInfo.floor`, T719, TM3) for any `structure` entries in `ids` that do
+   * not carry it yet, and writes them once onto `models/index.json` (like `dressStructure`, pure, never trusted from the Council). Mirrors
+   * and read-only universes do not write to disk (they still measure via the pure memo in `habitableStructure`).
+   */
+  ensureStructureFloors(ids: readonly string[]): void {
+    const todo = this.unmeasuredStructures(ids);
+    if (!todo.length) return;
+    const measured = new Map<string, HabitableFloor>();
+    for (const { id, info, xml } of todo) {
+      const m = measureStructureFloor(xml, info, this.forms.includesOf(id), id);
+      if (m) measured.set(id, m);
+    }
+    this.writeStructureFloors(measured);
+  }
+
+  /**
+   * Asynchronous `ensureStructureFloors` (T719, ADR-0110): measures unmeasured structures one at a time, yielding to the event loop whenever
+   * synchronous work crosses a small slice so a multiplayer world process keeps answering heartbeats without delaying warm memoised paths.
+   */
+  async ensureStructureFloorsAsync(ids: readonly string[]): Promise<void> {
+    if (this.floorRun) await this.floorRun;
+    const todo = this.unmeasuredStructures(ids);
+    if (!todo.length) return;
+    const run = (async () => {
+      const measured = new Map<string, HabitableFloor>();
+      let slice = Date.now();
+      for (const { id, info, xml } of todo) {
+        if (this.files[`models/${id}.xml`] !== xml) continue;
+        const m = measureStructureFloor(xml, info, this.forms.includesOf(id), id);
+        if (m) measured.set(id, m);
+        if (Date.now() - slice >= 50) {
+          await new Promise<void>((r) => setTimeout(r, 1));
+          slice = Date.now();
+        }
+      }
+      this.writeStructureFloors(measured);
+    })();
+    this.floorRun = run;
+    try {
+      await run;
+    } finally {
+      if (this.floorRun === run) this.floorRun = undefined;
+    }
+  }
+
+  /**
+   * Whether a `structure` entry of the library passes `HABITABLE` at its density (T719, TM3): reads `ModelInfo.floor` if present, else
+   * measures at seed 1 (`measureStructureFloor`). Used where the world chooses a structure for a new place (`structuresHeld`, `model.reuse`,
+   * free copy); already-saved places keep what they wore without calling this.
+   */
+  habitableStructure(id: string): boolean {
+    const info = this.forms.info(id);
+    const xml = this.files[`models/${id}.xml`];
+    if (!Kernel.isHabitableStructure(id, info) || !xml) return false;
+    const floor = readFloor(info!.floor) ?? measureStructureFloor(xml, info!, this.forms.includesOf(id), id);
+    return !!floor && isHabitable(floor, vptOf(this.forms.entry(id)));
   }
 
   /**
@@ -15357,9 +15483,19 @@ export class Kernel {
     }
     // A large structure's program without a box of its own runs in its class's at its size (ADR-0160): it is tried there.
     // Its own time and whether it grows by rules are its entry's, which is not in the library yet (T370).
+    // Every new `structure` (not a part) passes `HABITABLE` on seed 1 and receives its kernel-measured `floor` (T719, TM3).
     const cls = classOf(info.class);
+    const eff = withRoot(info, xml);
+    const checkHabitable = Kernel.isHabitableStructure(id, info);
+    let measuredFloor: HabitableFloor | undefined;
     // With its cellar (T417): tried as deep as the library will run it.
-    const errors = this.validator.validateFile(path, xml, info.class === 'structure' ? entryBox(classOf('structure')!, withRoot(info, xml)) : undefined, { ...(typeof info.time === 'number' ? { time: info.time } : {}), grows: !!cls && groundJoined(cls, info.size), base: cellarVoxels(info, xml) });
+    const errors = this.validator.validateFile(path, xml, info.class === 'structure' ? entryBox(classOf('structure')!, eff) : undefined, {
+      ...(typeof info.time === 'number' ? { time: info.time } : {}),
+      grows: !!cls && groundJoined(cls, info.size),
+      base: cellarVoxels(info, xml),
+      habitable: checkHabitable ? vptOf(eff) : 0,
+      ...(checkHabitable ? { onFloor: (m) => { measuredFloor = m; } } : {}),
+    });
     if (errors.length) {
       this.council.say('kernel', 'scarta', errors.join('; '), card?.author === 'musician' ? 'musician' : 'sculptor', card?.task ?? 'model.sculpt');
       return false;
@@ -15371,15 +15507,17 @@ export class Kernel {
       index = {};
     }
     // A structure (T663): its program written again keeps the role, the uniqueness and the first place the kernel wrote; a new one takes the
-    // role and the uniqueness its plan said.
+    // role and the uniqueness its plan said. `floor` is always written by the kernel from its measurement, never taken from the caller (T719).
     const before = index[id] && typeof index[id] === 'object' ? index[id] : undefined;
     const structure = info.class === 'structure' || info.class === 'building';
     const said = structure ? this.saidOf(id) : {};
+    const { floor: _ignoredFloor, ...cleanInfo } = info;
     index[id] = {
       ...(structure && before?.role !== undefined ? { role: before.role } : said.role ? { role: said.role } : {}),
       ...(structure && before?.unique !== undefined ? { unique: before.unique } : said.unique ? { unique: true } : {}),
       ...(structure && before?.dressed !== undefined ? { dressed: before.dressed } : {}),
-      ...info,
+      ...cleanInfo,
+      ...(measuredFloor ? { floor: measuredFloor } : {}),
     };
     this.repo.write(path, xml);
     this.repo.write(MODELS_INDEX, JSON.stringify(index, null, 1) + '\n');
@@ -19847,9 +19985,23 @@ export class Kernel {
 
   /** Writes a file from the editor. Valid code is hot reloaded and committed; invalid code is the player's right. */
   saveFile(path: string, content: string, force = false): { errors: string[]; committed: boolean; written: boolean } {
-    const errors = this.validator.validateFile(path, content);
+    let measuredFloor: HabitableFloor | undefined;
+    const modelMatch = /^models\/([^/]+)\.xml$/.exec(path);
+    const errors = this.validator.validateFile(path, content, undefined, modelMatch ? { onFloor: (m) => { measuredFloor = m; } } : undefined);
     if (errors.length && !force) return { errors, committed: false, written: false };
     this.writeCommanded(path, content);
+    if (!errors.length && modelMatch && measuredFloor) {
+      try {
+        const index = JSON.parse(this.repo.working[MODELS_INDEX] ?? '{}') as Record<string, ModelInfo>;
+        const e = index?.[modelMatch[1]];
+        if (e && typeof e === 'object' && Kernel.isHabitableStructure(modelMatch[1], e)) {
+          index[modelMatch[1]] = { ...e, floor: measuredFloor };
+          this.writeCommanded(MODELS_INDEX, JSON.stringify(index, null, 1) + '\n');
+        }
+      } catch {
+        // An unreadable index is reported by applyFiles below.
+      }
+    }
     this.applyFiles({ ...this.repo.working });
     const broken = this.faults.list().some((f) => f.key.startsWith('manifest:') || f.key.endsWith(':load') || f.key === 'universe:config' || f.key === 'universe:kernel');
     let committed = false;
@@ -19872,9 +20024,33 @@ export class Kernel {
   publish(changes: Record<string, string | null>, message: string): { ok: boolean; motivo?: string; commit?: Commit } {
     const paths = Object.keys(changes);
     if (!paths.length) return { ok: false, motivo: 'niente da pubblicare' };
+    let draftIndex: Record<string, ModelInfo> | undefined;
+    if (typeof changes[MODELS_INDEX] === 'string') {
+      try {
+        const parsed = JSON.parse(changes[MODELS_INDEX]);
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) draftIndex = parsed;
+      } catch {
+        // Invalid JSON is reported by validateFile on MODELS_INDEX below.
+      }
+    }
     for (const p of paths) {
       const v = changes[p];
-      const errors = v === null ? [] : this.validator.validateFile(p, v);
+      const m = /^models\/([^/]+)\.xml$/.exec(p);
+      const draft = m && draftIndex?.[m[1]];
+      let errors: string[];
+      if (v === null) errors = [];
+      else if (m && draft && typeof draft === 'object' && !this.forms.info(m[1])) {
+        const cls = classOf(draft.class);
+        const eff = withRoot(draft, v);
+        const checkHab = Kernel.isHabitableStructure(m[1], draft);
+        errors = this.validator.validateFile(p, v, draft.class === 'structure' ? entryBox(classOf('structure')!, eff) : undefined, {
+          ...(typeof draft.time === 'number' ? { time: draft.time } : {}),
+          grows: !!cls && groundJoined(cls, draft.size),
+          base: cellarVoxels(draft, v),
+          part: isWorldPart(m[1], draft),
+          habitable: checkHab ? vptOf(eff) : 0,
+        });
+      } else errors = this.validator.validateFile(p, v);
       if (errors.length) return { ok: false, motivo: `${p}: ${errors.join(' · ')}` };
     }
     const before = Object.fromEntries(paths.map((p) => [p, this.repo.working[p] ?? null]));

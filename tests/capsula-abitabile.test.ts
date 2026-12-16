@@ -8,11 +8,12 @@ import { describe, expect, it } from 'vitest';
 import { bundledFiles } from '../src/kernel/bundle';
 import { memoryStore } from '../src/kernel/repo';
 import { INDOOR_R, type Kernel } from '../src/kernel/kernel';
-import { MODELS_INDEX, type FormComp } from '../src/kernel/forms';
-import { commonHouseModel } from '../src/kernel/modeldirector';
-import { MOCK_COTTAGE_PROGRAM } from '../src/kernel/ai/mockStructure';
+import { MODELS_INDEX, runForm, type FormComp } from '../src/kernel/forms';
+import { commonHouseModel, MEDIUM_HOUSE } from '../src/kernel/modeldirector';
+import { MOCK_COTTAGE_PROGRAM, MOCK_SMALL_HOUSE_PROGRAM } from '../src/kernel/ai/mockStructure';
 import type { ChunkPlan } from '../src/kernel/agents/cartography';
-import { checkProgram, filesOf } from '../src/kernel/agents/sculptor';
+import { checkProgram, enteredErrors, filesOf } from '../src/kernel/agents/sculptor';
+import { compileMjx } from '../src/mj/model';
 import { classOf } from '../src/mj/classes';
 import { bootComposing, withPlaces } from './world';
 
@@ -94,17 +95,19 @@ async function settle(k: Kernel) {
 }
 
 describe('la casa comune di un lotto piccolo si entra (T685)', () => {
-  it('lo Scultore rimanda la capsula chiusa e col ponte sollevato, tiene quella aggiustata e la casa dei modelli locali', () => {
-    const before = checkProgram(BEFORE, BUILDING, undefined, filesOf(BEFORE, LIB), { dwelling: true });
-    expect(before.error).toMatch(/^taglia [^,]+, seme \d+: dentro: 0,\d caselle²|dentro: 0,\d caselle²/);
-    expect(checkProgram(AFTER, BUILDING, undefined, filesOf(AFTER, LIB), { dwelling: true }).error).toBeUndefined();
-    // The offline house of the class `building` (the small house of before; the Medium of T718 is `MOCK_SMALL_HOUSE_PROGRAM`).
+  it('enteredErrors rimanda la capsula chiusa e tiene quella aggiustata; la classe building non è più controllata come abitazione (TM3)', () => {
+    const rBefore = runForm({ xml: BEFORE, seed: 1, vpt: 20, size: [50, 50, 50], files: filesOf(BEFORE, LIB) });
+    const mBefore = compileMjx(BEFORE, { size: [50, 50, 50], files: filesOf(BEFORE, LIB) });
+    expect(enteredErrors({ grid: rBefore.grid as never, finished: true, steps: 1, ms: 0 }, rBefore.palette, 20, mBefore.actions, 1)[0]).toMatch(/^dentro: 0,\d caselle²/);
+    const rAfter = runForm({ xml: AFTER, seed: 1, vpt: 20, size: [50, 50, 50], files: filesOf(AFTER, LIB) });
+    const mAfter = compileMjx(AFTER, { size: [50, 50, 50], files: filesOf(AFTER, LIB) });
+    expect(enteredErrors({ grid: rAfter.grid as never, finished: true, steps: 1, ms: 0 }, rAfter.palette, 20, mAfter.actions, 1)).toEqual([]);
+    // Since T719 (TM3), `building` is built landscape nobody enters: checkProgram never applies `enteredErrors` to `building`.
+    expect(checkProgram(BEFORE, BUILDING, undefined, filesOf(BEFORE, LIB), { dwelling: true }).error ?? '').not.toMatch(/dentro:/);
     expect(checkProgram(MOCK_COTTAGE_PROGRAM, BUILDING, undefined, {}, { dwelling: true }).error).toBeUndefined();
-    // Not a dwelling (a well, a kiosk): no such check.
-    expect(checkProgram(BEFORE, BUILDING, undefined, filesOf(BEFORE, LIB)).error ?? '').not.toMatch(/dentro:/);
   });
 
-  it('una capsula ha un interno: il pavimento dove si entra, il taglio della camera, i mobili del suo ruolo e le cose del piano dentro', async () => {
+  it('una capsula di prima tiene l’ingresso e i letti del piano dentro, ma la classe building non è più arredata (TM3)', async () => {
     const k = await bootComposing({ files: capsuleWorld(), store: memoryStore() }, CABINS, (plan) => ({
       ...plan,
       // What the plan puts inside its houses: a bed, as the bunks of astra's cabins.
@@ -113,9 +116,9 @@ describe('la casa comune di un lotto piccolo si entra (T685)', () => {
     ofBefore(k);
     await settle(k);
     const kk = k as unknown as { interiorPoints(id: number): Array<{ x: number; y: number }>; rebuildSolids(): void };
-    // A common house is a dwelling: the role's interior furnishes it (the class `building` too, ADR-0369).
-    expect(k.forms.roleOf(ID)).toBe('dwelling');
-    expect(k.forms.interiorSpec(ID)?.author).toBe('role:dwelling');
+    // Since T719 (TM3), `building` is never furnished (`furnishedClass` is only `structure`); a Medium `structure` common house is.
+    expect(k.forms.roleOf(ID)).toBeUndefined();
+    expect(k.forms.interiorSpec(ID)).toBeUndefined();
     const capsules = k.ecs.query('structure', 'form').filter((id) => (k.ecs.get(id, 'form') as FormComp).model === ID);
     expect(capsules.length).toBeGreaterThan(0);
     let furnished = 0;
@@ -133,7 +136,12 @@ describe('la casa comune di un lotto piccolo si entra (T685)', () => {
       const at = k.ecs.get(sid, 'pos');
       expect(k.structureAt(at.x, at.y)).toBe(sid);
     }
-    expect(furnished).toBeGreaterThan(0);
+    expect(furnished).toBe(0);
+    // By contrast, a Medium `structure` common house receives `role:dwelling` and its interior.
+    const mediumId = commonHouseModel(HOUSE, MEDIUM_HOUSE);
+    expect(k.addModel(mediumId, MOCK_SMALL_HOUSE_PROGRAM, { class: 'structure', size: 'medium', name: 'Capsula media' }, 'prova')).toBe(true);
+    expect(k.forms.roleOf(mediumId)).toBe('dwelling');
+    expect(k.forms.interiorSpec(mediumId)?.author).toBe('role:dwelling');
     // The beds of the plans stand inside a capsule; one for which no capsule of its place has room left (furnished already, and a bed
     // keeps off the door) stands beside, on the ground (T407), never on the floor of a house one does not enter.
     const beds = k.ecs.query('module', 'pos', 'chunk').filter((id) => k.ecs.get(id, 'module').id === 'obj.bed' && CABINS.includes(k.ecs.get(id, 'chunk').key));

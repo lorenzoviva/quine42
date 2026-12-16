@@ -8,7 +8,7 @@ import { MOCK_SMALL_HOUSE_PROGRAM } from '../src/kernel/ai/mockStructure';
 import { runForm, vptOf, MODELS_INDEX } from '../src/kernel/forms';
 import { commonHouseModel } from '../src/kernel/modeldirector';
 import { REGEN_CLASSES, regenerationTargets, requestOf } from '../src/kernel/regenerate';
-import { classFit, smallDwellingFit } from '../src/mj/check';
+import { analyse, classFit, smallDwellingErrors, smallDwellingFit } from '../src/mj/check';
 import { checkProgram, describe as requestText, filesOf, withMeaning } from '../src/kernel/agents/sculptor';
 import { classOf, tilesOf } from '../src/mj/classes';
 
@@ -68,8 +68,10 @@ describe('gli edifici disegnati piccoli come mobili (T428)', () => {
     const targets = regenerationTargets(k, []);
     const t = targets.find((x) => x.id === id);
     expect(t).toBeDefined();
-    expect(t!.request).toMatchObject({ classe: 'building', dwelling: true, nome: 'Palazzina di tufo (piccola)' });
-    expect(t!.request.aspetto).toMatch(/^una palazzina di tufo intonacata di ocra: a building one enters, with the door at the front/);
+    // Since T719 (TM3) the class `building` is built landscape nobody enters: regeneration no longer asks for a door nor marks it as a dwelling.
+    expect(t!.request).toMatchObject({ classe: 'building', nome: 'Palazzina di tufo (piccola)' });
+    expect(t!.request.dwelling).toBeUndefined();
+    expect(t!.request.aspetto).not.toMatch(/a building one enters|door at the front/);
     expect(t!.request.taglia).toBeUndefined();
     expect(t!.request.cellar).toBeUndefined();
     // The steps' order: the structures, then the small buildings, then the figures.
@@ -92,20 +94,23 @@ describe('le case dei lotti piccoli alla misura del lotto (T572)', () => {
   const A1_HOUSE = readFileSync('tests/fixtures/neapolis-casa-comune-a1.xml', 'utf8');
   const files = (xml: string) => filesOf(xml, bundledFiles);
 
-  it('la casa comune di neapolis riscolpita in a1 non passa i controlli di una casa: l’impronta, non l’altezza', () => {
-    const house = checkProgram(A1_HOUSE, BUILDING, undefined, files(A1_HOUSE), { dwelling: true });
-    expect(house.error).toMatch(/^impronta: la casa è 2\d × 2\d voxel nella scatola di 50 × 50, una casa di un lotto piccolo ne vuole almeno 40 × 30/);
-    expect(withMeaning(house.error!)).toMatch(/drawn at the measure of its lot/);
-    // As something that is not a dwelling (a kiosk, a well), the same program passes: only a house takes its lot.
-    expect(checkProgram(A1_HOUSE, BUILDING, undefined, files(A1_HOUSE)).error ?? '').not.toMatch(/impronta/);
+  it('la casa comune di neapolis riscolpita in a1 è stretta per smallDwellingErrors; come building non è più controllata come abitazione (TM3)', () => {
+    const r = runForm({ xml: A1_HOUSE, seed: 1, vpt: 20, size: [50, 50, 50], files: files(A1_HOUSE) });
+    const a = analyse({ grid: r.grid as never, finished: true, steps: 1, ms: 0 }, r.palette, { grounded: true });
+    const err = smallDwellingErrors(a.bbox, 50, 50)[0];
+    expect(err).toMatch(/^impronta: la casa è 2\d × 2\d voxel nella scatola di 50 × 50, una casa di un lotto piccolo ne vuole almeno 40 × 30/);
+    expect(withMeaning(err!)).toMatch(/drawn at the measure of its lot/);
+    // Since T719 (TM3), `building` is built landscape nobody enters: checkProgram never applies dwelling footprint checks to it.
+    expect(checkProgram(A1_HOUSE, BUILDING, undefined, files(A1_HOUSE), { dwelling: true }).error ?? '').not.toMatch(/impronta/);
   });
 
-  it('la casa offline e la casa comune di prima alla densità di T428 hanno l’impronta di una casa; il casale del seme no, ed è il generico', () => {
-    const offline = checkProgram(MOCK_SMALL_HOUSE_PROGRAM, BUILDING, undefined, files(MOCK_SMALL_HOUSE_PROGRAM), { dwelling: true });
+  it('la casa offline e la casa comune di prima alla densità di T428 hanno l’impronta di una casa; il casale del seme è sotto smallDwellingErrors', () => {
+    const offline = checkProgram(MOCK_SMALL_HOUSE_PROGRAM, classOf('structure')!, 'medium', files(MOCK_SMALL_HOUSE_PROGRAM), { dwelling: true });
     expect(offline.error).toBeUndefined();
-    // The seed's cottage is a cottage in a garden (32 × 16 voxels at the first seed): the generic of the class, never sculpted nor checked.
+    // The seed's cottage is a cottage in a garden (32 × 16 voxels at the first seed): smallDwellingErrors flags its footprint.
     const seed = bundledFiles['models/building.xml'];
-    expect(checkProgram(seed, BUILDING, undefined, files(seed), { dwelling: true }).error).toMatch(/^impronta:/);
+    const sr = runForm({ xml: seed, seed: 1, vpt: 20, files: files(seed) });
+    expect(smallDwellingErrors(analyse({ grid: sr.grid as never, finished: true, steps: 1, ms: 0 }, sr.palette, { grounded: true }).bbox, 50, 50)[0]).toMatch(/^impronta:/);
     const before = measure(SMALL_HOUSE, 8);
     expect(smallDwellingFit(before, 8).narrow).toBe(false);
   });
@@ -123,13 +128,14 @@ describe('le case dei lotti piccoli alla misura del lotto (T572)', () => {
     expect(smallDwellingFit(shown, narrow.fit)).toEqual({ narrow: false, fit: narrow.fit });
   });
 
-  it('la richiesta di una casa di un lotto piccolo dice l’impronta; quella di un edificio che non è una casa no', () => {
-    const house = requestText({ id: 'casa-comune-building-x', nome: 'Palazzina di tufo (piccola)', aspetto: 'una palazzina di tufo', classe: 'building', dwelling: true }, BUILDING);
-    expect(house).toMatch(/It is a house on a small lot: .*at least 40 × 30 of the 50 × 50/);
-    // By its name too, as the game asks a cottage of the Cartographer (`dwellingOf`).
-    expect(requestText({ id: 'struttura-casetta', nome: 'casetta del pescatore', aspetto: 'una casetta', classe: 'building' }, BUILDING)).toMatch(/house on a small lot/);
-    expect(requestText({ id: 'edicola', nome: 'Edicola', aspetto: 'un chiosco di giornali', classe: 'building' }, BUILDING)).not.toMatch(/small lot/);
-    // A dwelling of the structures has its floor, not this line.
-    expect(requestText({ id: 'struttura-villa', nome: 'villa', aspetto: 'una villa', classe: 'structure', dwelling: true }, classOf('structure')!)).not.toMatch(/small lot/);
+  it('la richiesta di un building dice paesaggio costruito senza porta (TM3); quella di una structure Media chiede il pavimento abitabile', () => {
+    const b1 = requestText({ id: 'casa-comune-building-x', nome: 'Palazzina di tufo (piccola)', aspetto: 'una palazzina di tufo', classe: 'building', dwelling: true }, BUILDING);
+    expect(b1).toMatch(/nobody enters.*no door/i);
+    expect(b1).not.toMatch(/small lot/);
+    expect(requestText({ id: 'edicola', nome: 'Edicola', aspetto: 'un chiosco di giornali', classe: 'building' }, BUILDING)).toMatch(/nobody enters.*no door/i);
+    // A Medium structure from the metre asks for its habitable floor, never the old small-lot building line.
+    const medium = requestText({ id: 'struttura-villa', nome: 'villa', aspetto: 'una villa', classe: 'structure', taglia: 'medium', dwelling: true }, classOf('structure')!);
+    expect(medium).toMatch(/at least 9 tiles²/);
+    expect(medium).not.toMatch(/small lot/);
   });
 });

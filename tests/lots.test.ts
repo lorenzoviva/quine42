@@ -304,8 +304,9 @@ describe('lots and structures', () => {
     const fc = k.ecs.get(sid, 'form') as FormComp;
     const own = fc.wanted!;
     const generic = k.ecs.get(sid, 'structure').class as string;
-    // The Sculptor's program (here the generic one of its class, under its own name) enters the library.
-    expect(k.addModel(own, bundledFiles[`models/${generic}.xml`], { class: generic, name: 'il forno del borgo' }, `scultore: ${own}`)).toBe(true);
+    // The Sculptor's program (a habitable structure when `structure`, else the class's generic) enters the library.
+    const xml = generic === 'structure' ? bundledFiles['models/struttura-fucina.xml'] : bundledFiles[`models/${generic}.xml`];
+    expect(k.addModel(own, xml, { class: generic, name: 'il forno del borgo' }, `scultore: ${own}`)).toBe(true);
     expect(fc.model).toBe(own);
     expect(fc.wanted).toBeUndefined();
     expect(fc.seed).toBe(k.forms.seedFor(own, k.ecs.get(sid, 'origin').key));
