@@ -9285,7 +9285,7 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Esito: merge di `task/T720` su `task/T750` (`5cf88537`): conflitti in `AGENTS.md` (voce delle taglie con ADR-0374, 0378, 0381 e annessi ADR-0380), `docs/architettura/taglie.md` (TM4 fra TM3 e TM5, con TM2 e TM6) e `docs/design/taglia-minima-abitabile.md` (TM4 nell'elenco dei passi) risolti tenendo entrambe le modifiche; ADR-0381 libero, invariato; kernel resta 0.14.3 (T720 non tocca `src/kernel/`); `AGENTS.md` a 61 409 byte. Suite 449/449 file (5479 test, 1 saltato) e typecheck verdi nei turni. Non provato: browser (già verificato in T720). Sicurezza: nessuna superficie nuova.
 
 
-### T751 · Il base dopo T713 e T708: kernel 0.14.7 e AGENTS.md sotto i 60 KB — `da fare`
+### T751 · Il base dopo T713 e T708: kernel 0.14.7 e AGENTS.md sotto i 60 KB — `fatto` (`aaf6c178`)
 - Pipeline: claude · sforzo high · stima 2% · approvato · priorità 0
 - Step: —
 - Contesto: `T713` (ADR-0384) e `T708` (ADR-0385, rinumerato all'integrazione) sono entrati nel base `3d` entrambi con `KERNEL_VERSION` 0.14.6: due cambi del kernel, una sola salita di `Z`. `AGENTS.md` è a 61 448 byte, sopra `CORE_LIMITS.bytes` (61 440) di `tests/documenti.test.ts`: il base è rosso. Controllare anche che nel testo e nei commenti di T708 (`docs/architettura/idrografia.md`, `comandi.md`, codice, test) non resti «ADR-0384» per la rigenerazione dell'idrografia (ora ADR-0385). `dossier T708`, `dossier T713`.
@@ -9294,6 +9294,7 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Browser: no.
 - Quando è fatto: commit su `task/T751`; suite e typecheck verdi.
 - Dipende da: —
+- Esito: kernel 0.14.7 (`version.ts`, `package.json` e anche il seme `universe/universe.json`, senza il quale cadevano tre test), ADR-0385 aggiornato sulla versione; `AGENTS.md` da 61 448 a 61 169 byte accorciando i paragrafi di Hydrogen e Neon (i dettagli sono già in `docs/pipeline/modelli.md`), tetto invariato; nessun ADR-0384 da correggere, i rimandi alla rigenerazione dicono già ADR-0385; suite intera (454 file, 5500 test) e typecheck verdi coi turni; non toccati: `package-lock.json` fermo a 0.7.7 da prima e `quadro.md`, che è dell'orchestratore; sicurezza: nessuna superficie nuova.
 
 ### T752 · Il fiume che divide un luogo delle colline senza guado né passerella (regola 10) — `da fare`
 - Pipeline: claude · sforzo high · stima 8% · approvato · priorità 20
