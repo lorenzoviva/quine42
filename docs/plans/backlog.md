@@ -9263,5 +9263,15 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Test: suite intera e typecheck coi turni (`node node_modules/vitest/vitest.mjs run`), in particolare `tests/taglia-minima.test.ts`, `tests/pipeline-generatore.test.ts`, `tests/documenti.test.ts`.
 - Browser: no.
 - Quando è fatto: commit di merge su `task/T749`; suite e typecheck verdi.
+- Dipende da: T750
+
+### T750 · Integrare T720: i conflitti in AGENTS.md e taglie.md — `da fare`
+- Pipeline: claude · sforzo high · stima 3% · approvato · priorità 1
+- Step: —
+- Contesto: `integra T720` (TM4, il seme al metro: Casetta monolocale Media, Casa a graticcio e Fattoria sopra la soglia, `floor` rimisurati, ADR-0381, kernel invariato; `fatto`, browser verificato) si ferma su conflitti in `AGENTS.md` e `docs/architettura/taglie.md`: T720 è partito prima che T721 (via `T748`, ADR-0380, 0.14.2) fosse nel base. Nasce da T720: `dossier T720`, `traccia T720`; il merge simile: `dossier T748`.
+- Cosa fare: nel proprio worktree `git merge task/T720`; risolvere tenendo entrambe le modifiche (in `taglie.md` TM2, TM3, TM4 e TM5; in `AGENTS.md` le righe di ADR-0380 e ADR-0381); ADR-0381 resta se il numero è libero, altrimenti il primo libero; `AGENTS.md` entro 60 KB e i limiti di `tests/documenti.test.ts` (accorciare, non alzare il tetto). Il kernel resta a 0.14.2 se T720 non tocca `src/kernel/`.
+- Test: suite intera e typecheck coi turni (`node node_modules/vitest/vitest.mjs run`), in particolare `tests/documenti.test.ts` e i test di T720.
+- Browser: no (già verificato in T720).
+- Quando è fatto: commit di merge su `task/T750`; suite e typecheck verdi.
 - Dipende da: —
 
