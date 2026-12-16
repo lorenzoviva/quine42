@@ -17,9 +17,9 @@ import { existsSync, promises as fs } from 'node:fs';
 import path from 'node:path';
 import { broughtEntry, broughtId, cardChoiceIn, doubles, kinCards, readBringRefs, readIndex, refText, withBrought, type BringRef, type BringRefusal, type BringSource, type KinView } from '../src/kernel/bring';
 import type { ModelInfo } from '../src/kernel/forms';
-import { MODELS_DIR, MODELS_INDEX } from '../src/kernel/forms';
+import { cellarVoxels, MODELS_DIR, MODELS_INDEX, vptOf, withRoot } from '../src/kernel/forms';
 import { metaBreak } from '../src/kernel/fourthwall';
-import { cleanText, handmadeSummary, type HandmadeCard, type HandmadeSummary } from '../src/kernel/handmade';
+import { cleanText, handmadeSummary, type HandmadeCard, type HandmadeProgram, type HandmadeSummary } from '../src/kernel/handmade';
 import { portedFiles } from '../src/kernel/migrations';
 import { UNIVERSE_NAME_RE } from '../src/kernel/paths';
 import type { CardChoice, FileMap } from '../src/kernel/types';
@@ -304,8 +304,21 @@ export async function admitCard(ref: BringRef, found: FoundCard, o: { master: st
     parts.push({ id: p.id, info: pmade.info, xml: p.xml, name: 'error' in pname ? p.id : pname.text });
   }
   // The program as a handmade card's (ADR-0161): every seed of its class in the box the game gives it, within caps measured on the seed.
+  // A brought `structure` carries its entry's density and cellar so the check enforces `HABITABLE` at the same scale it will wear (T719).
   const reads = Object.keys(sorted.files).length ? { files: sorted.files } : {};
-  const program = made.info.class === SOUND_CLASS ? { kind: 'sound' as const, xml: found.source.xml } : { kind: 'model' as const, xml: found.source.xml, class: made.info.class, ...(made.info.size ? { size: made.info.size } : {}), ...reads };
+  const eff = made.info.class === 'structure' && !made.info.part ? withRoot(made.info, found.source.xml) : undefined;
+  const base = eff ? cellarVoxels(eff, found.source.xml) : 0;
+  const program: HandmadeProgram =
+    made.info.class === SOUND_CLASS
+      ? { kind: 'sound', xml: found.source.xml }
+      : {
+          kind: 'model',
+          xml: found.source.xml,
+          class: made.info.class,
+          ...(made.info.size ? { size: made.info.size } : {}),
+          ...(eff ? { vpt: vptOf(eff), ...(base ? { base } : {}) } : {}),
+          ...reads,
+        };
   const checked = await o.checker.check(program);
   if ('busy' in checked) return { busy: true };
   if (checked.errors.length) return { reason: 'il programma non passa il controllo', errors: checked.errors.slice(0, 6) };

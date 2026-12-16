@@ -140,7 +140,11 @@
  "structure": {
   "class": "structure",
   "name": "Casa a graticcio",
-  "author": "procedurale, a mano (Claude Cloud, T270)"
+  "author": "procedurale, a mano (Claude Cloud, T270)",
+  "floor": {
+   "floor": 3.7734375,
+   "side": 1.3125
+  }
  },
  "vessel": {
   "class": "vessel",
@@ -155,7 +159,11 @@
  "fattoria": {
   "class": "structure",
   "name": "Fattoria",
-  "author": "procedurale, a mano (Claude Cloud, T270)"
+  "author": "procedurale, a mano (Claude Cloud, T270)",
+  "floor": {
+   "floor": 4.07421875,
+   "side": 1.5625
+  }
  },
  "corona-magia": {
   "class": "building",
@@ -938,29 +946,49 @@
  "struttura-casa-del-borgomastro": {
   "class": "structure",
   "name": "Casa del borgomastro, a due piani",
-  "author": "procedurale, a mano (Claude Cloud, catalogo delle strutture, T269)"
+  "author": "procedurale, a mano (Claude Cloud, catalogo delle strutture, T269)",
+  "floor": {
+   "floor": 19.64453125,
+   "side": 5.5625
+  }
  },
  "struttura-forte-di-frontiera": {
   "class": "structure",
   "name": "Forte di frontiera (forte con le torri)",
-  "author": "procedurale, a mano (Claude Cloud, catalogo gemello, T273)"
+  "author": "procedurale, a mano (Claude Cloud, catalogo gemello, T273)",
+  "floor": {
+   "floor": 16.296875,
+   "side": 3.6875
+  }
  },
  "struttura-fortino": {
   "class": "structure",
   "name": "Fortino di confine",
-  "author": "procedurale, a mano (Claude Cloud, catalogo delle strutture, T269)"
+  "author": "procedurale, a mano (Claude Cloud, catalogo delle strutture, T269)",
+  "floor": {
+   "floor": 19.64453125,
+   "side": 5.5625
+  }
  },
  "struttura-fucina-nanica": {
   "class": "structure",
   "name": "Fucina nanica (fucina con la cantina)",
   "author": "procedurale, a mano (Claude Cloud, catalogo gemello, T273)",
-  "cellar": 1
+  "cellar": 1,
+  "floor": {
+   "floor": 9.94140625,
+   "side": 3.6875
+  }
  },
  "struttura-fucina": {
   "class": "structure",
   "name": "Fucina del fabbro, con la carbonaia sotto terra",
   "author": "procedurale, a mano (Claude Cloud, catalogo delle strutture, T269)",
-  "cellar": 1
+  "cellar": 1,
+  "floor": {
+   "floor": 16.5390625,
+   "side": 3.6875
+  }
  },
  "struttura-locanda-del-cinghiale": {
   "class": "structure",
@@ -968,40 +996,68 @@
   "author": "procedurale, a mano (Claude Cloud, catalogo gemello, T273)",
   "cellar": 1,
   "size": "huge",
-  "vpt": 16
+  "vpt": 16,
+  "floor": {
+   "floor": 9.92578125,
+   "side": 1.8125
+  }
  },
  "struttura-locanda": {
   "class": "structure",
   "name": "Locanda del Cinghiale, con la cantina delle botti",
   "author": "procedurale, a mano (Claude Cloud, catalogo delle strutture, T269)",
-  "cellar": 1
+  "cellar": 1,
+  "floor": {
+   "floor": 16.5390625,
+   "side": 3.6875
+  }
  },
  "struttura-residenza-del-borgomastro": {
   "class": "structure",
   "name": "Residenza del borgomastro (residenza a due piani)",
-  "author": "procedurale, a mano (Claude Cloud, catalogo gemello, T273)"
+  "author": "procedurale, a mano (Claude Cloud, catalogo gemello, T273)",
+  "floor": {
+   "floor": 16.296875,
+   "side": 3.6875
+  }
  },
  "struttura-santuario": {
   "class": "structure",
   "name": "Santuario della Luna d'Argento",
-  "author": "procedurale, a mano (Claude Cloud, catalogo delle strutture, T269)"
+  "author": "procedurale, a mano (Claude Cloud, catalogo delle strutture, T269)",
+  "floor": {
+   "floor": 19.64453125,
+   "side": 5.5625
+  }
  },
  "struttura-tempio-della-luna": {
   "class": "structure",
   "name": "Tempio della luna (tempio a gradoni)",
-  "author": "procedurale, a mano (Claude Cloud, catalogo gemello, T273)"
+  "author": "procedurale, a mano (Claude Cloud, catalogo gemello, T273)",
+  "floor": {
+   "floor": 16.296875,
+   "side": 3.6875
+  }
  },
  "struttura-torre-del-mago": {
   "class": "structure",
   "name": "Torre del mago (torre con il sotterraneo)",
   "author": "procedurale, a mano (Claude Cloud, catalogo gemello, T273)",
-  "cellar": 1
+  "cellar": 1,
+  "floor": {
+   "floor": 9.92578125,
+   "side": 3.6875
+  }
  },
  "struttura-torre-di-guardia": {
   "class": "structure",
   "name": "Torre di guardia del passo, con la segreta",
   "author": "procedurale, a mano (Claude Cloud, catalogo delle strutture, T269)",
-  "cellar": 1
+  "cellar": 1,
+  "floor": {
+   "floor": 16.5390625,
+   "side": 3.6875
+  }
  },
  "part-stair": {
   "class": "structure",

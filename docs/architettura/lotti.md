@@ -62,8 +62,9 @@
   di una struttura che cresce a regole è quella della scatola della sua classe (`leastHeight`): l'area cresce, l'altezza non deve. Il
   prompt procedurale e il messaggio (`bodyLine`) dicono le misure e il metodo: il corpo principale a `steps`, il resto che cresce fino
   al bordo, una parte dove un pattern di terreno libero della sua misura combacia (un nodo che non trova niente non fa niente); lo
-  scheletro aggiunge un muro di cinta a 150 e un viale a 200 (la sua sezione 7). Il validatore e i modelli del seme non applicano le
-  misure: le chiede lo Scultore a ciò che scrive. Le carte fatte a mano restano alla densità di prima (`boxUnderMaxSide`), dove sono
+  scheletro aggiunge un muro di cinta a 150 e un viale a 200 (la sua sezione 7). Le misure delle parti (`partErrors`) le chiede lo Scultore a
+  ciò che scrive; dal T719 (ADR-0378) il validatore (`Validator.validateFile`, `Kernel.addModel`) e le carte (`handmadeProgramErrors`,
+  `admitCard`) impongono comunque la soglia abitabile `HABITABLE` a ogni nuova `structure`, lasciando intatte le voci già su disco al caricamento. Le carte fatte a mano restano alla densità di prima (`boxUnderMaxSide`), dove sono
   misurati i loro tetti. Il banco: `lab/banco/taglie/` (fattoria e forte alle tre taglie, `npx vite-node
   lab/scripts/banco-taglie.ts`).
 - **La varianza fra i semi** (ADR-0282, T537, A1-12 di T500, kernel 0.11.4): nei controlli dello Scultore (`checkProgram`) un modello delle
@@ -296,9 +297,10 @@
   un'abitazione in cui si entra. **Lo Scultore** la vuole così (`enteredErrors` in `agents/sculptor.ts`, dopo `smallDwellingErrors`, per ogni
   abitazione della classe `building`): dalla porta (anche tolta dall'azione `open`, come `walkIn`) almeno `SMALL_STOREY` (2) caselle² di
   pavimento coperto del modello, pieno dal fondo della scatola (`enteredFloor` in `forms.ts`: il pavimento su cui il renderer taglia e
-  `interiorPoints` posa; un ponte sollevato di un voxel si cammina ma non è dentro); la richiesta lo dice. **Si arreda** come una struttura che
-  cresce a regole (`furnishedClass`, mai il generico della classe): l'interno della voce o del suo ruolo, e una casa comune senza ruolo è `dwelling` (`Forms.roleOf`); lo
-  Scenografo non la chiede (il direttore resta alle strutture a regole). **Le cose del piano**: i mobili dell'interno non sono gradini di una
+  `interiorPoints` posa; un ponte sollevato di un voxel si cammina ma non è dentro). **Rivisto da TM3** (ADR-0378, T719): con la Media dal metro
+  la classe `building` è solo paesaggio costruito senza porta né arredo (`furnishedClass` vale solo per `structure`, `growsByRules || fromMetre`;
+  `Forms.roleOf` arreda la casa comune Media `fromMetre`, mai `building`; `enteredErrors` resta in `mediumErrors` per le `structure` Medie).
+  **Le cose del piano**: i mobili dell'interno non sono gradini di una
   scala per ciò che si posa dentro (`interiorPoints` li salta nei `treads`); ciò che va dentro una struttura senza pavimento dentro va in
   un'altra del luogo, anche se non ferma un corpo; in un luogo senza lotti ciò che il piano mette dentro (o sotto) e ferma un corpo, nessuno,
   non si posa (`homeless`: resta nel piano). Le capsule a botte di `astra` (il ponte a un voxel da terra, il portello chiuso, 2,5 caselle su un
@@ -329,6 +331,12 @@
   piano (`partErrors`), la soglia abitabile (`habitableErrors`), le stanze raggiunte, il pavimento del modello pieno dal fondo (`enteredErrors`);
   la richiesta (`mediumLine`) e la sezione del Capomastro (`universe/prompts/agents/sculptor/mason.md`) lo dicono. La prova
   `tests/media-dal-metro.test.ts`.
+- **Le vie senza Scultore sotto `HABITABLE`** (ADR-0378, T719, kernel 0.14.1; passo TM3): ogni nuovo modello `structure` (non parte) passa
+  `habitableErrors` al seme 1 in `Validator.validateFile` (`Kernel.addModel`, `saveFile`, `publish`) e nelle carte (`handmadeProgramErrors`,
+  `admitCard`); `Kernel.addModel` e `ensureStructureFloors` scrivono `ModelInfo.floor` (puro, mai fidato dal chiamante), letto da
+  `habitableStructure` in `structuresHeld`, `ModelDirector.reuseOptions`, `wearable` e `reused` così che i luoghi nuovi non tirino voci sotto
+  soglia mentre i luoghi già salvati tengono ciò che indossavano. `building` non chiede porta né `dwelling` (`BUILDING_LINE`, `ModelDirector`,
+  `regenerate.ts`) e non si arreda (`furnishedClass` solo `structure`). La prova `tests/taglia-minima-validatore.test.ts`.
 - **Gli interni, la parte del kernel** (ADR-0212, T409; il progetto in `docs/design/scenografo.md`): un edificio che cresce a regole cambia
   a ogni seme, e il suo interno lo scrive lo Scenografo sull'edificio fatto (i suoi task sono il § 10.2-10.3). Il kernel dà il pavimento,
   in `src/kernel/interior.ts`: il piano (`interiorPlan`) sullo strato dei piedi di ogni piano raggiunto (`walkIn`, `storeysOf`), il

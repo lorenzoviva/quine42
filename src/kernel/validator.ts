@@ -6,11 +6,12 @@ import { NAMES_FILE, namesFileErrors } from './names';
 import { PLACE_KEY, ROLE_INTERIORS_FILE, roleInteriorsFileErrors } from './roleinteriors';
 import { earthNameIssues, WORLD_LEXICON_FILE, worldLexiconFileErrors, type EarthCheckContext, type EarthNameIssue } from './worldlexicon';
 
-/** Why the uniqueness of a structure or the place it was dressed first is written badly (T663): a boolean, a place's key. */
-const dressErrors = (e: { unique?: unknown; dressed?: unknown; was?: unknown }): string[] => [
+/** Why the uniqueness of a structure, the place it was dressed first, or its measured floor is written badly (T663, T719). */
+const dressErrors = (e: { unique?: unknown; dressed?: unknown; was?: unknown; floor?: unknown }): string[] => [
   ...(e.unique !== undefined && typeof e.unique !== 'boolean' ? ['unique: true o false'] : []),
   ...(e.dressed !== undefined && (typeof e.dressed !== 'string' || !PLACE_KEY.test(e.dressed)) ? ['dressed: la chiave di un luogo, «cx,cy»'] : []),
   ...(e.was !== undefined && (typeof e.was !== 'string' || !e.was.trim() || e.was.length > 200) ? ['was: il concetto di prima, un testo'] : []),
+  ...(e.floor !== undefined && !readFloor(e.floor) ? ['floor: { floor, side } numeri finiti non negativi'] : []),
 ];
 import type { Sandbox } from './sandbox';
 import type { Effect, FileMap, ItemDef, EnvironmentDef, Manifest, ModuleKind, GameSetup, TerrainDef } from './types';
@@ -23,7 +24,8 @@ import { lex, TOKEN_RE, tokenize } from './runes';
 import { compile, writtenCodes, MjError, type MjNode } from './mj';
 import { layout } from './layout';
 import { LARGE_LOT, MEDIUM_LOT, narrowLot } from './stamps';
-import { analyse } from '../mj/check';
+import { analyse, habitableErrors } from '../mj/check';
+import { habitableFloor, readFloor, walkIn, type HabitableFloor } from './forms';
 export { repairCoefficients, repairActor } from './coefficients';
 export { repairMinimums } from './universe';
 import { boxOf, classOf, CLASSES, HABITABLE, sizeOf, SIZE_TIERS } from '../mj/classes';
@@ -108,7 +110,14 @@ export const MODEL_RE = /^[a-z0-9][a-z0-9-]{0,40}$/i;
  * `opts.base` (T417): the voxels of its cellar under the ground, as its entry says (`cellarVoxels`): the box without a `size` of its own goes that
  * much deeper, the soil is that high, and what rests on it stands, as the world runs it.
  */
-export function modelErrors(path: string, xml: string, time = 8_000, box?: [number, number, number], files?: MjxFiles, opts: { groundJoins?: boolean; base?: number; semantics?: Semantics } = {}): string[] {
+export function modelErrors(
+  path: string,
+  xml: string,
+  time = 8_000,
+  box?: [number, number, number],
+  files?: MjxFiles,
+  opts: { groundJoins?: boolean; base?: number; semantics?: Semantics; habitable?: number; onFloor?: (m: HabitableFloor) => void } = {},
+): string[] {
   // The Musician's program was measured a moment ago: a piece costs up to two seconds on the page, and the answer would be the same.
   if (xml === lastCleanSound) return [];
   if (xml.length > MAX_FORM_XML) return [`${path}: programma troppo lungo (max ${MAX_FORM_XML} caratteri)`];
@@ -139,8 +148,18 @@ export function modelErrors(path: string, xml: string, time = 8_000, box?: [numb
     }
     // What is worn (T290, ADR-0180): every section tried on the kernel's two bodies, as the world will try it on any.
     const worn = wornErrors(xml, { background: symbolName(m.background), palette: m.program.palette });
+    const groundBase = base < r.grid.Z ? base : 0;
     // A structure that grows by rules is a whole of parts on the ground (T370): what rests on the bottom is one body.
-    return [...analyse(r, m.program.palette, { grounded: true, groundJoins: !!opts.groundJoins, base: base < r.grid.Z ? base : 0 }).errors, ...worn].map((e) => `${path}: ${e}`);
+    const baseErrors = [...analyse(r, m.program.palette, { grounded: true, groundJoins: !!opts.groundJoins, base: groundBase }).errors, ...worn];
+    if (baseErrors.length) return baseErrors.map((e) => `${path}: ${e}`);
+    // Every new structure one enters passes `HABITABLE` on seed 1, whatever way it arrives (T719, TM3).
+    if (opts.habitable && opts.habitable > 0) {
+      const floor = habitableFloor(walkIn(r.grid, m.program.palette, opts.habitable, groundBase, m.actions, 1), opts.habitable, groundBase);
+      const floorErrs = habitableErrors(floor, opts.habitable);
+      if (floorErrs.length) return floorErrs.map((e) => `${path}: ${e}`);
+      opts.onFloor?.(floor);
+    }
+    return [];
   } catch (e) {
     return [`${path}: ${e instanceof Mj3Error ? e.message : (e as Error).message}`];
   }
@@ -435,6 +454,8 @@ export class Validator {
   modelFile: (name: string) => string | undefined = () => undefined;
   /** Whether a model of the library is a part of the world (T472, its entry says `part: true`): it is tried as a part. Set by the kernel. */
   modelPart: (id: string) => boolean = () => false;
+  /** The density at which a structure one enters is checked against `HABITABLE` (T719, TM3), or undefined for every other class and part. Set by the kernel. */
+  modelHabitable: (id: string, xml: string) => number | undefined = () => undefined;
 
   constructor(private sandbox: Sandbox) {}
 
@@ -608,7 +629,12 @@ export class Validator {
    * `entry`: what the index entry of a model not in the library yet says (its own time, whether it grows by rules, T370; whether it is a part
    * of the world, T472) and the files of models/ it will read that are not written yet (a part the model includes, T472).
    */
-  validateFile(path: string, content: string, box?: [number, number, number], entry?: { time?: number; grows?: boolean; base?: number; part?: boolean; files?: Record<string, string> }): string[] {
+  validateFile(
+    path: string,
+    content: string,
+    box?: [number, number, number],
+    entry?: { time?: number; grows?: boolean; base?: number; part?: boolean; files?: Record<string, string>; habitable?: number; onFloor?: (m: HabitableFloor) => void },
+  ): string[] {
     if (path.endsWith('.lua')) return this.checkLua(path, content);
     if (/^models\/[^/]+\.xml$/.test(path) && isTileset(content)) return tilesetErrors(path, content, (f) => this.modelFile(f));
     if (/^models\/[^/]+\.xml$/.test(path)) {
@@ -616,7 +642,13 @@ export class Validator {
       if (entry?.part ?? this.modelPart(id)) return worldPartModelErrors(path, content, entry?.time ?? this.modelTime(id), box ?? this.modelBox(id));
       const extra = entry?.files ?? {};
       const read = (f: string) => (Object.prototype.hasOwnProperty.call(extra, f) ? extra[f] : this.modelFile(f));
-      return modelErrors(path, content, entry?.time ?? this.modelTime(id), box ?? this.modelBox(id), mjxIncludes(content, read), { groundJoins: entry?.grows ?? this.modelGrows(id), base: entry?.base ?? this.modelBase(id) });
+      const habitable = entry?.habitable !== undefined ? entry.habitable : this.modelHabitable(id, content);
+      return modelErrors(path, content, entry?.time ?? this.modelTime(id), box ?? this.modelBox(id), mjxIncludes(content, read), {
+        groundJoins: entry?.grows ?? this.modelGrows(id),
+        base: entry?.base ?? this.modelBase(id),
+        ...(habitable ? { habitable } : {}),
+        ...(entry?.onFloor ? { onFloor: entry.onFloor } : {}),
+      });
     }
     if (/^models\/[^/]+\.txt$/.test(path)) return ruleFileErrors(path, content);
     // The master's directives (T374): sections the Council reads, within their caps; what breaks the fourth wall is left out, not an error.
@@ -633,7 +665,11 @@ export class Validator {
       try {
         const index = JSON.parse(content) as Record<string, unknown>;
         if (!index || typeof index !== 'object' || Array.isArray(index)) return [`${path}: un oggetto id → voce`];
-        return Object.entries(index).flatMap(([id, e]) => (e && typeof e === 'object' ? [...voiceErrors(e as { role?: unknown; weight?: unknown }), ...dressErrors(e as { unique?: unknown; dressed?: unknown; was?: unknown })].map((x) => `${path}: ${id}: ${x}`) : []));
+        return Object.entries(index).flatMap(([id, e]) =>
+          e && typeof e === 'object'
+            ? [...voiceErrors(e as { role?: unknown; weight?: unknown }), ...dressErrors(e as { unique?: unknown; dressed?: unknown; was?: unknown; floor?: unknown })].map((x) => `${path}: ${id}: ${x}`)
+            : [],
+        );
       } catch (e) {
         return [`${path}: JSON non valido (${(e as Error).message})`];
       }

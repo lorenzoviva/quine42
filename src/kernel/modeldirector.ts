@@ -240,7 +240,12 @@ export class ModelDirector {
       const known = reusableOf(k.reusable(), s.concept)?.entries.map((e) => e.id) ?? [];
       // The universe's storeys (T689, ADR-0365): drawn from the shares of its complexes, by the model's id.
       const storeys = structureStoreys(k.complexModule()?.premises, s.model!);
-      out.push({ ...(storeys ? { storeys } : {}), id: s.model!, nome: s.concept, shareWith: [...new Set([...structureSiblings(s.concept), ...known])].filter((x) => x !== s.model), aspetto: `${s.concept}: a building one enters, with the door at the front${cellar ? ', with a cellar under it' : ''}${place ? `, at «${place.name}» (${place.description})` : ''}`, classe: s.class, ...(s.size ? { taglia: s.size } : {}), contesto: place?.name, ...(s.model!.startsWith(COMMON_HOUSE) ? { dwelling: true } : {}), ...(cellar ? { cellar } : {}), ...(strata.length ? { strata } : {}) });
+      // Only `structure` is a building one enters with a door (T719, TM3): `building` is built landscape, no door nor dwelling.
+      const enters = s.class === 'structure';
+      const aspetto = enters
+        ? `${s.concept}: a building one enters, with the door at the front${cellar ? ', with a cellar under it' : ''}${place ? `, at «${place.name}» (${place.description})` : ''}`
+        : `${s.concept}: built landscape nobody enters, with no door${place ? `, at «${place.name}» (${place.description})` : ''}`;
+      out.push({ ...(storeys ? { storeys } : {}), id: s.model!, nome: s.concept, shareWith: [...new Set([...structureSiblings(s.concept), ...known])].filter((x) => x !== s.model), aspetto, classe: s.class, ...(s.size ? { taglia: s.size } : {}), contesto: place?.name, ...(enters && s.model!.startsWith(COMMON_HOUSE) ? { dwelling: true } : {}), ...(cellar ? { cellar } : {}), ...(strata.length ? { strata } : {}) });
     }
     // The props of the complexes from their tags (T595, ADR-0302): once a complex stands in reach, the models of the library its bricks' props
     // wear (the Artist's, by `model.reuse`, or sculpted if none fits), a kind and its variants by place.
@@ -300,8 +305,11 @@ export class ModelDirector {
     const own = (t?: string) => sizeOf(t)?.id ?? cls.taglia;
     const info = k.forms.info(id), xml = k.files[`models/${id}.xml`];
     if (!info || !xml || info.class !== req.classe) return undefined;
-    const { size: _s, vpt: _v, ...rest } = info;
-    if (own(info.size) === own(req.taglia)) return { xml, info };
+    // A structure below `HABITABLE` (T719, TM3) is never copied or offered for reuse for a new request.
+    if (req.classe === 'structure' && !k.habitableStructure(id)) return undefined;
+    const { floor: _f, ...clean } = info;
+    const { size: _s, vpt: _v, ...rest } = clean;
+    if (own(info.size) === own(req.taglia)) return { xml, info: clean };
     if (procedural(cls, req.taglia) && procedural(cls, info.size) && shareableProgram(xml)) return { xml, info: { ...rest, ...modelSize(req), name: req.nome } };
     return undefined;
   }
@@ -315,15 +323,17 @@ export class ModelDirector {
     // A request to sculpt again (what it had, what is wished: maybe a wanderer's words) and a thing worn or tinted are the Sculptor's.
     if (!REUSE_CLASSES.includes(req.classe) || req.previous !== undefined || req.desiderio !== undefined || req.worn || req.tinta) return [];
     const k = this.k;
+    const models = Object.entries(k.forms.models());
+    const eligible = models.filter(([id, info]) => {
+      if (id === req.id || id === REUSE_NEW || info.class !== req.classe || info.sound || /^(corona-|schermo-|circuito-|part-)/.test(id) || isSettingGeneric(id)) return false;
+      if (req.cellar && !cellarOf(info)) return false;
+      if (req.approved && (info.score ?? (GENERIC.has(id) ? EXAMPLE_SCORE : 0)) < EXAMPLE_SCORE) return false;
+      return k.forms.usable(id);
+    });
+    if (req.classe === 'structure') k.ensureStructureFloors(eligible.map(([id]) => id));
     const out: Array<{ id: string; name: string; xml: string }> = [];
-    for (const [id, info] of Object.entries(k.forms.models())) {
-      // Not the parts of the seed (`part-…`, T417: a stair, a cellar alone is not a building); a request with a cellar only what has one.
-      // Nor a setting's generic house (T712): a house of another age, or the one the world shows for what waits for nothing.
-      if (id === req.id || id === REUSE_NEW || info.class !== req.classe || info.sound || /^(corona-|schermo-|circuito-|part-)/.test(id) || isSettingGeneric(id)) continue;
-      if (req.cellar && !cellarOf(info)) continue;
-      // A prop of the complexes (T595) wears only what the Artist approved, or what was written by hand.
-      if (req.approved && (info.score ?? (GENERIC.has(id) ? EXAMPLE_SCORE : 0)) < EXAMPLE_SCORE) continue;
-      const s = k.forms.usable(id) ? this.wearable(req, id) : undefined;
+    for (const [id, info] of eligible) {
+      const s = this.wearable(req, id);
       if (s) out.push({ id, name: info.name ?? id, xml: s.xml });
     }
     out.sort((a, b) => Number(GENERIC.has(b.id)) - Number(GENERIC.has(a.id)) || a.id.localeCompare(b.id));
@@ -339,6 +349,13 @@ export class ModelDirector {
    * library under the request's id (its program copied, as for the cards: the same program, another entry).
    */
   async reuse(req: SculptRequest): Promise<boolean> {
+    if (req.classe === 'structure') {
+      await this.k.ensureStructureFloorsAsync(
+        Object.entries(this.k.forms.models())
+          .filter(([id, info]) => id !== req.id && id !== REUSE_NEW && info.class === 'structure' && !info.sound && !/^(corona-|schermo-|circuito-|part-)/.test(id) && !isSettingGeneric(id) && this.k.forms.usable(id))
+          .map(([id]) => id),
+      );
+    }
     const options = this.reuseOptions(req);
     if (!options.length) return false;
     const k = this.k;
@@ -364,7 +381,9 @@ export class ModelDirector {
     for (const { id, info } of k.broughtModels()) {
       const xml = k.files[`models/${id}.xml`];
       if (id === req.id || info.class !== req.classe || !xml || !sameName(info.name, req.nome) || own(info.size) !== own(req.taglia)) continue;
-      return { xml, info: { ...info, name: req.nome } };
+      if (req.classe === 'structure' && !k.habitableStructure(id)) continue;
+      const { floor: _f, ...rest } = info;
+      return { xml, info: { ...rest, name: req.nome } };
     }
     return undefined;
   }

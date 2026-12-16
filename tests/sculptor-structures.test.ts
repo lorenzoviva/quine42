@@ -229,11 +229,20 @@ describe('one program for two sizes (ADR-0160)', () => {
     expect(entryBox(structure, { size: 'huge', vpt: 16 })).toEqual([120, 120, 96]);
     expect(entryBox(structure, { size: 'gargantuan', vpt: 12 })).toEqual([120, 120, 96]);
     expect(entryBox(structure, { size: 'huge' })).toEqual([150, 150, 120]);
-    // An entry of before (a Huge fort named without its size, its box written in) goes on as it was, under the new name.
-    const old = '<sequence values="BW" size="120 120 96"><box at="60 60 0" size="40 40 60" color="W"/></sequence>';
+    // An entry of before (a Huge fort named without its size, its box written in, habitable) goes on as it was, under the new name.
+    const old = `<sequence values="BWDO" size="120 120 96">
+      <color symbol="W" value="d8c9a3" name="muro"/>
+      <color symbol="D" value="5a3218" name="porta"/>
+      <color symbol="O" hidden="True" name="porta aperta"/>
+      <box at="60 60 0" size="80 80 50" color="W"/>
+      <box at="60 60 2" size="72 72 44" color="B"/>
+      <box at="60 98 2" size="16 6 32" color="D"/>
+      <action name="open" label="Apri la porta"><all in="D" out="O"/></action>
+    </sequence>`;
     expect(k.addModel('struttura-un-forte', old, { class: 'structure', ...modelSize({ classe: 'structure', taglia: 'huge' }) }, 'prova')).toBe(true);
     const again = k.sculpting.shared({ ...huge, id: structureModel('un forte', 'huge'), nome: 'un forte', shareWith: ['struttura-un-forte'] })!;
-    expect(again).toEqual({ xml: k.files['models/struttura-un-forte.xml'], info: k.forms.info('struttura-un-forte') });
+    const { floor: _f, ...expected } = k.forms.info('struttura-un-forte')!;
+    expect(again).toEqual({ xml: k.files['models/struttura-un-forte.xml'], info: expected });
     // At another size a program with its own box is not shared: it is sculpted.
     expect(k.sculpting.shared({ ...gar, nome: 'un forte', shareWith: ['struttura-un-forte'] })).toBeUndefined();
   }, 120_000);

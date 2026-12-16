@@ -218,6 +218,9 @@ export function habitableErrors(m: HabitableFloor, vpt: number): string[] {
   ];
 }
 
+/** Whether a measured ground-storey floor passes `HABITABLE` at `vpt` (`habitableErrors` empty, T719, TM3). */
+export const isHabitable = (m: HabitableFloor, vpt: number): boolean => habitableErrors(m, vpt).length === 0;
+
 /** The covered floor of a storey as rooms, in tiles² (`storeyFloors` in src/kernel/interior.ts), as the dwelling's check reads it. */
 export interface FloorMeasured {
   cellar: boolean;
