@@ -3,7 +3,7 @@
 > La fotografia che l'orchestratore riscrive e che chi lo sostituisce legge per prima (`orchestra.md`, punto 7): sotto le 75 righe e i 10 000 caratteri, niente diario.
 > Gli eventi sono in [`orchestrazione.md`](orchestrazione.md).
 
-Aggiornato il 16/12/2026, epoca 1095 (claude). Crediti: vedi `stato`.
+Aggiornato il 16/12/2026, epoca 1097 (claude). Crediti: vedi `stato`.
 
 ## Stato attuale
 
@@ -12,17 +12,17 @@ Aggiornato il 16/12/2026, epoca 1095 (claude). Crediti: vedi `stato`.
 - **Catena di T659 (ADR-0342, il mondo dalla libreria): chiusa.** L1-L9 e L11 integrati (`T660`-`T669`, `T674`). Restano `T713` (pianeti nelle terre comuni di `astra`) e regioni già viste in acqua sul bordo.
 - **Step 44 (MJ, complessi e sottosuolo):** integrati A1, M, U (`T635`), `T640`-`T657`, `T697`, `T681`-`T683`, `T689`, `T712` (`e8164ced`, ADR-0372, 0.13.54). Restano `T710` (tasselli chiusi) e `T714` (prova browser sottosuolo).
 - **Terreno 3D e acqua (step 45), Assistente editor (A1-A6), Spazio (S6):** chiusi (base verde salvo 2 rossi locali `forte-handmade`; S6 non provato su Gemini reale).
-- **Piattaforma e pipeline:** `T648` (ADR-0331), `T692` (ADR-0356, `limiti.conto.claude: 1`), `T693` (`.pipeline/PIANO.md`) attivi; graphify fino al 22/12 (`T642`). Kernel attuale: **0.13.57** (`T746`/`T702`, ADR-0376).
+- **Piattaforma e pipeline:** `T648` (ADR-0331), `T692` (ADR-0356, `limiti.conto.claude: 1`), `T693` (`.pipeline/PIANO.md`) attivi; graphify fino al 22/12 (`T642`). Kernel attuale: **0.14.0** (`T718`, ADR-0377, contratto nuovo).
 
 ## Pronti e priorità
 
-- **In corso:** **`T718`** (TM2, lanciato 16/12 04:36 CET). `T721` interrotto, da riprendere dopo `T718` (un Claude alla volta). Modalità **manuale** (autore, 15/12 23:17).
+- **In corso:** **`T721`** (TM5, ripreso dopo `T718`). Modalità **manuale** (autore, 15/12 23:17).
 - **`T747`** (`claude`, p4, approvato): nomi delle acque nei fogli dopo la Genesi + prova browser del merge di `T746`.
-- **Taglia minima abitabile (`T700` → `T717`-`T722`):** **`T717` (TM1) integrato** (`0.13.56`, ADR-0374). Pronti su `claude`: **`T718`** (TM2, max 7 %, contratto 0.14; assorbe `T676a`) e **`T721`** (TM5, regola autore D6). Seguono `T719` (TM3, `neon`), `T720` (TM4, `claude`), `T722` (TM6, `neon`, dopo `T720`; assorbe `T676e`), `T676d` dopo `T718`.
+- **Taglia minima abitabile (`T700` → `T717`-`T722`):** **`T717` (TM1) e `T718` (TM2, `9793849e`, 0.14.0, ADR-0377) integrati**; `T721` (TM5) in corso. Seguono `T719` (TM3, `neon`), `T720` (TM4, `claude`), `T722` (TM6, `neon`, dopo `T720`; assorbe `T676e`), `T676d` dopo `T718`.
 - **Catena delle scale (`T696` + `D/fuori-griglia` A → `T723`-`T744`):** Tappa 1 (`T723`-`T728`, C1 dopo `T721`), Tappa 2 (`T729` C7 pronto su `fable` con raggio ≥ 6 e contratto `field`; C8 `T730` dopo `T729`, `T702`, `T718`), Tappe 3-5 (`T734`-`T742`), tracciati organici `field` fuori città (**`T744`** C22 dopo `T730`, `T734`, `T737`), prova pagata finale (`T743` C21).
 - **Idrografia (`T698`, `T701`-`T708`):** `T701` (ADR-0370) e `T706` (ADR-0373) integrati; **`T702` integrato** (`a7e79a74`, via `T746`, ADR-0376, 0.13.57); pronti `T703`, `T704`; poi `T705`, `T708`; `T707` dopo `T730`.
 - **Altri pronti (`claude`, p30-p34):** `T710`, `T711`, `T713`, `T714`; `T729` p6 su `fable`.
-- **Integrati di recente:** `T702` (`a7e79a74`) via `T746` (`d88a5fbb`, 0.13.57), `T709` (`8b468cdb`, ADR-0375) via `T745` (`c7a8babf`), `T717` (`59774111`, 0.13.56, ADR-0374), `T706` (`3c87712d`, 0.13.55), `T712`/`T716` (`e8164ced`, 0.13.54), `T676b` (`5454598e`, 0.13.53).
+- **Integrati di recente:** `T718` (`9793849e`, 0.14.0), `T702` (`a7e79a74`) via `T746` (`d88a5fbb`, 0.13.57), `T709` (`8b468cdb`, ADR-0375) via `T745` (`c7a8babf`), `T717` (`59774111`, 0.13.56, ADR-0374), `T706` (`3c87712d`, 0.13.55), `T712`/`T716` (`e8164ced`, 0.13.54), `T676b` (`5454598e`, 0.13.53).
 
 ## Attese dall'autore
 
