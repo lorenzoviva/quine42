@@ -1,7 +1,11 @@
 // T700: the least habitable floor, 9 tiles² where one walks on the ground storey, 3 tiles wide (a room of 3 × 3, the author's of 15/12),
-// measured in the universes on disk; offline, without calls, writing nothing in them:
+// measured in the universes on disk; offline, without calls, writing nothing in them unless `--ripara` is given:
 //   npx vite-node lab/scripts/taglia-minima.ts -- <universo>… [--raggio 3] [--tag <tag>] [--semi 6] [--taratura] [--solo-complessi]
-//     [--foto <cartella>] [--anche <id,…>] [--json <file>]
+//     [--foto <cartella>] [--anche <id,…>] [--json <file>] [--ripara]
+// T722 (TM6): `--ripara` applies the free density bridge (`vpt` in `models/index.json`) to every Medium / legacy small-lot building under the
+// habitable floor where enlarging the same voxels reaches 9 tiles² × 3 wide with a standing door and fits its lots (within 0.5 tile overhang):
+// never while a multiplayer world is lit or another generation holds the lock (gate of ADR-0143), tagging `prima-di-taglia-minima` before
+// committing (never overwriting an existing tag), and printing `finito — N passi in questa esecuzione` for the pipeline generator (T709).
 // Every universe is read as the browser takes it (`prepareUniverse`, a kernel on the local models), its places within `--raggio` of the start
 // reloaded from their plans (`reloadPlanned`: the maps on disk, never planned anew). The measure of a building (`floorOf`) is on the walk the
 // Sculptor's checks measure on (`walkIn`: from the ground in front, through the door the action `open` takes away): on the ground storey, the
@@ -28,27 +32,20 @@ import { prepareUniverse } from '../../src/kernel/universes';
 import { Kernel } from '../../src/kernel/kernel';
 import { memoryStore } from '../../src/kernel/repo';
 import { MockAiModels } from '../../src/kernel/ai/mock';
-import { BODY_R, habitablePartsOf, headroomAbove, isGhostModel, largestSquare, runForm, stepOf, vptOf, walkIn, type ModelInfo } from '../../src/kernel/forms';
+import { BODY_R, habitablePartsOf, headroomAbove, isGhostModel, largestSquare, MODELS_INDEX, runForm, stepOf, vptOf, walkIn, type ModelInfo } from '../../src/kernel/forms';
 import { runMassing } from '../../src/kernel/complex';
+import { kernelModel } from '../../src/kernel/regenerate';
 import { classFit } from '../../src/mj/check';
 import { NARROW, roomsOf } from '../../src/kernel/interior';
 import { classOf, growsByRules, isDwelling, landmarkClassOf, PARTS, partVoxels, tilesOf } from '../../src/mj/classes';
 import { cartoonRender, render, sheet, type Picture } from '../../src/mj/photo';
 import type { ChunkRecord, ChunkStore } from '../../src/kernel/chunks';
 import type { Grid3, PaletteEntry } from '../../src/mj/engine';
+import { takeGeneration } from '../../server/generation';
 import { png } from './png';
 
-const args = process.argv.slice(2).filter((a) => a !== '--');
-const opt = (name: string) => {
-  const i = args.indexOf(name);
-  return i >= 0 ? args[i + 1] : undefined;
-};
-const R = Number(opt('--raggio') ?? 3);
-const TAG = opt('--tag');
-const PHOTOS = opt('--foto');
-const JSON_OUT = opt('--json');
-const SEEDS = Math.max(1, Math.min(32, Number(opt('--semi') ?? 6)));
-const dirs = args.filter((a, i) => !a.startsWith('--') && !['--raggio', '--tag', '--foto', '--json', '--semi', '--anche'].includes(args[i - 1]));
+/** Backup tag placed on HEAD before `--ripara` writes `models/index.json` (T722, never overwrites an existing tag). */
+export const BEFORE_TAG = 'prima-di-taglia-minima';
 
 /** The least floor of a building one enters (the author's of 15/12): a square of 3 × 3 tiles where one walks on the ground storey. */
 const LEAST_SIDE = 3;
@@ -66,8 +63,43 @@ const scant = (floor: number, vpt: number) => floor < ((LEAST_SIDE * vpt - 1) / 
  * of that floor: a building one walks in, not a corridor), is under the least habitable floor (`soglia`); a building over it with no room of
  * 3 × 3 (its largest square of floor, the rooms as they are divided) is noted apart (`sala`).
  */
-const verdict = (f: Floor): '' | 'soglia' | 'sala' => (scant(f.floor, f.vpt) || under(f.inside, f.vpt) ? 'soglia' : under(f.side, f.vpt) ? 'sala' : '');
+export const verdict = (f: Pick<Floor, 'floor' | 'inside' | 'side' | 'vpt'>): '' | 'soglia' | 'sala' =>
+  scant(f.floor, f.vpt) || under(f.inside, f.vpt) ? 'soglia' : under(f.side, f.vpt) ? 'sala' : '';
 const VERDICT = { soglia: '**sotto la soglia**', sala: 'nessuna sala 3 × 3', '': 'no' } as const;
+
+/** The free density bridge found for a Medium / legacy small building under the habitable floor (T700, T722). */
+export interface Bridge {
+  vpt: number;
+  box: number[];
+  floor: number;
+  inside: number;
+  door?: number;
+  storeys: number;
+  lot: boolean;
+  why?: string;
+}
+
+/** A single model enlarged by `enlargeByDensity`. */
+export interface DensityFix {
+  id: string;
+  from: number;
+  to: number;
+  box: number[];
+  floor: number;
+  inside: number;
+  door?: number;
+  worn: number;
+}
+
+/** Outcome of `enlargeByDensity` on one universe (T722). */
+export interface DensityRepairResult {
+  universe: string;
+  fixes: DensityFix[];
+  skipped: Array<{ id: string; reason: string }>;
+  tag?: 'made' | 'there';
+  commit?: string;
+  error?: string;
+}
 
 /** The ground storey of a building as a body finds it from its door. */
 interface Floor {
@@ -103,7 +135,7 @@ interface Floor {
 }
 
 /** What a program is on its ground storey (`walkIn` from the front, the door open): see `Floor`. */
-function floorOf(grid: Grid3, palette: Record<string, PaletteEntry>, vpt: number, base: number, actions: Parameters<typeof walkIn>[4], seed: number, box: [number, number, number]): Floor {
+export function floorOf(grid: Grid3, palette: Record<string, PaletteEntry>, vpt: number, base: number, actions: Parameters<typeof walkIn>[4], seed: number, box: [number, number, number]): Floor {
   const w = walkIn(grid, palette, vpt, base, actions, seed);
   const clearV = partVoxels(vpt).storey.clear;
   const parts = habitablePartsOf(w, vpt, clearV, base);
@@ -249,6 +281,223 @@ function planPicture(f: Floor, X: number, Y: number): Picture | undefined {
   return { w: W, h: H, data };
 }
 
+/** Minimum sorted lot bounds `(short, long)` across all lots that wear a model: a box fits within half a tile overhang per side (`MEDIUM_OVERHANG`). */
+interface LotBounds {
+  short: number;
+  long: number;
+}
+
+const fitsLot = (box: readonly number[], bounds: LotBounds = { short: 4, long: 4 }): boolean => {
+  const s0 = Math.min(box[0], box[1]), s1 = Math.max(box[0], box[1]);
+  return s0 <= bounds.short + 0.5 && s1 <= bounds.long + 0.5;
+};
+
+/**
+ * The free density bridge for a Medium / legacy small building under the habitable floor (T700, T722): the largest density under its own
+ * (never under 8) at which the same voxels reach 9 tiles² × 3 wide inside with a door a person goes through standing (`PARTS.door.height`),
+ * measured again at every density because a larger voxel raises steps.
+ */
+export function findDensityBridge(f: Floor | undefined, bounds?: LotBounds): Bridge | null {
+  if (!f?.grid || !f.palette || !f.run) return null;
+  let why = '';
+  for (let v = f.vpt - 1; v >= 8; v--) {
+    const scale = f.vpt / v;
+    const g = floorOf(f.grid, f.palette, v, f.run.base, f.run.actions, f.run.seed, f.box.map((t) => t * scale) as [number, number, number]);
+    if (verdict(g) === 'soglia') continue;
+    if (g.door !== undefined && g.door * v < PARTS.door.height * v - 1) {
+      why = `porta ${it(g.door)} a vpt ${v}`;
+      continue;
+    }
+    return {
+      vpt: v,
+      box: g.box,
+      floor: g.floor,
+      inside: g.inside,
+      ...(g.door !== undefined ? { door: g.door } : {}),
+      storeys: g.storeys,
+      lot: fitsLot(g.box, bounds),
+    };
+  }
+  return why ? { vpt: 0, box: [], floor: 0, inside: 0, storeys: 0, lot: false, why } : null;
+}
+
+/** Whether a library entry is an enterable Medium or legacy small-lot building eligible for the free density bridge (never landmarks, seed, kernel, Large+, cards). */
+function isDensityRepairCandidate(id: string, info: ModelInfo, files: Record<string, string>): boolean {
+  const cls = classOf(info.class);
+  if (!cls || !['structure', 'building'].includes(cls.id)) return false;
+  if (kernelModel(id, info) || /^(prop-|complex-|ghost-)/.test(id) || typeof info.brought === 'string') return false;
+  if (bundledFiles[`models/${id}.xml`] !== undefined && bundledFiles[`models/${id}.xml`] === files[`models/${id}.xml`]) return false;
+  if (growsByRules(cls, info.size)) return false;
+  if (info.class === 'building' && !id.startsWith('casa-comune-') && !id.startsWith('struttura-')) return false;
+  if (landmarkClassOf(info.name ?? id.replace(/^(struttura|obj)-/, '').replace(/-/g, ' '))) return false;
+  return true;
+}
+
+/**
+ * Free density enlargement for a universe on disk (T722, TM6): lowers `vpt` in `models/index.json` for every eligible Medium / legacy small
+ * building under `HABITABLE` whose enlarged voxels reach the habitable floor with a standing door and fit their lots (within 0.5 tile overhang).
+ * When `repair` is true, takes the ADR-0143 generation gate (`takeGeneration`), tags `prima-di-taglia-minima` before writing (without overwriting
+ * an existing tag), updates `models/index.json` (clearing any stale `floor`), and commits as `Kernel`. Idempotent: a second run finds nothing.
+ */
+export async function enlargeByDensity(
+  universeDir: string,
+  opts: { radius?: number; repair?: boolean; tag?: string; log?: (line: string) => void } = {},
+): Promise<DensityRepairResult> {
+  const dir = path.resolve(universeDir);
+  const name = path.basename(dir);
+  const R = opts.radius ?? 3;
+  const repair = opts.repair ?? true;
+  const tagName = opts.tag ?? BEFORE_TAG;
+  const log = opts.log ?? (() => {});
+  const held = repair ? takeGeneration(path.dirname(dir), name) : undefined;
+  if (held && 'error' in held) return { universe: name, fixes: [], skipped: [], error: held.error };
+  try {
+    const git = (...a: string[]) => execFileSync('git', a, { cwd: dir, encoding: 'utf8', maxBuffer: 1e9, windowsHide: true });
+    const tracked = git('ls-files', '-z').split('\0').filter(Boolean);
+    const files: Record<string, string> = {};
+    for (const p of tracked) if (!p.startsWith('maps/') && !p.startsWith('.')) files[p] = await fs.readFile(path.join(dir, p), 'utf8');
+    const up = prepareUniverse(files, bundledFiles);
+    const mapFile = (key: string) => path.join(dir, 'maps', `${key.replace(/[:,]/g, '_')}.json`);
+    const store: ChunkStore = {
+      async load(key) {
+        const t = await fs.readFile(mapFile(key), 'utf8').catch(() => undefined);
+        return t ? (JSON.parse(t) as ChunkRecord) : undefined;
+      },
+      async save() {},
+      async clear() {},
+    };
+    const k = await Kernel.boot({ files: up.files, store: memoryStore(), ai: new MockAiModels(), chunks: store });
+    for (let x = -R; x <= R; x++) for (let y = -R; y <= R; y++) await k.reloadPlanned(x, y);
+
+    const lotBounds = new Map<string, LotBounds>();
+    const wornBy = new Map<string, number>();
+    for (const id of k.ecs.query('structure', 'form', 'pos', 'origin')) {
+      const f = k.ecs.get(id, 'form') as { model: string };
+      const p = k.ecs.get(id, 'pos') as { x: number; y: number };
+      const o = (k.ecs.get(id, 'origin') as { key: string }).key;
+      const ch = k.chunkAt(p.x, p.y);
+      if (!ch) continue;
+      wornBy.set(f.model, (wornBy.get(f.model) ?? 0) + 1);
+      const b = ch.lots[Number(o.slice(o.lastIndexOf('#s') + 2))];
+      if (!b) continue;
+      const s0 = Math.min(b.x1 - b.x0 + 1, b.y1 - b.y0 + 1);
+      const s1 = Math.max(b.x1 - b.x0 + 1, b.y1 - b.y0 + 1);
+      const prev = lotBounds.get(f.model);
+      lotBounds.set(f.model, prev ? { short: Math.min(prev.short, s0), long: Math.min(prev.long, s1) } : { short: s0, long: s1 });
+    }
+
+    const fixes: DensityFix[] = [];
+    const skipped: Array<{ id: string; reason: string }> = [];
+    for (const [id, info] of Object.entries(k.forms.models())) {
+      if (!isDensityRepairCandidate(id, info, up.files)) continue;
+      const req = k.forms.request(id, 1, undefined, { bare: true });
+      if (!req || req.complex) continue;
+      let f: Floor;
+      try {
+        const r = runForm(req);
+        const vpt = req.vpt ?? vptOf(info);
+        const fit = classFit(r.grid, r.palette, vpt, tilesOf(classOf(info.class)!, info.size));
+        f = {
+          ...floorOf(r.grid as Grid3, r.palette, vpt, req.base ?? 0, r.model.actions, req.seed, fit.tiles),
+          grid: r.grid as Grid3,
+          palette: r.palette,
+          run: { base: req.base ?? 0, actions: r.model.actions, seed: req.seed },
+        };
+      } catch (e) {
+        skipped.push({ id, reason: `non gira: ${(e as Error).message.slice(0, 100)}` });
+        continue;
+      }
+      if (verdict(f) !== 'soglia') continue;
+      const b = findDensityBridge(f, lotBounds.get(id));
+      if (!b || !b.vpt) {
+        skipped.push({ id, reason: b?.why ?? 'nessuna densità fino a 8' });
+        continue;
+      }
+      if (!b.lot) {
+        skipped.push({ id, reason: `a vpt ${b.vpt} (${tiles(b.box.slice(0, 2))}) non sta nel lotto` });
+        continue;
+      }
+      fixes.push({
+        id,
+        from: f.vpt,
+        to: b.vpt,
+        box: b.box,
+        floor: b.floor,
+        inside: b.inside,
+        ...(b.door !== undefined ? { door: b.door } : {}),
+        worn: wornBy.get(id) ?? 0,
+      });
+    }
+
+    if (!repair || !fixes.length) {
+      log(`${name}: ${fixes.length} voci ingrandibili per densità${skipped.length ? ` (${skipped.length} da riscolpire)` : ''}`);
+      return { universe: name, fixes, skipped };
+    }
+
+    // Backup tag before writing (never overwrites an existing tag).
+    let tag: 'made' | 'there' = 'there';
+    try {
+      git('rev-parse', '--verify', '--quiet', `refs/tags/${tagName}`);
+    } catch {
+      git('tag', tagName, 'HEAD');
+      tag = 'made';
+    }
+
+    const file = path.join(dir, MODELS_INDEX);
+    const index = JSON.parse(await fs.readFile(file, 'utf8')) as Record<string, Record<string, unknown>>;
+    const applied: DensityFix[] = [];
+    for (const fix of fixes) {
+      if (!index[fix.id]) continue;
+      const { floor: _stale, ...rest } = index[fix.id];
+      index[fix.id] = { ...rest, vpt: fix.to };
+      applied.push(fix);
+    }
+    if (!applied.length) return { universe: name, fixes: [], skipped, tag };
+
+    await fs.writeFile(file, `${JSON.stringify(index, null, 1)}\n`);
+    git('add', '--', MODELS_INDEX);
+    git(
+      '-c', 'user.name=Kernel',
+      '-c', 'user.email=kernel@rune.local',
+      'commit', '-q', '-m',
+      `riparazione (T722, taglia minima): ${applied.map((x) => `${x.id} a vpt ${x.to}`).join(', ')}, ingrandimento gratuito per densità`,
+    );
+    const commit = git('rev-parse', '--short', 'HEAD').trim();
+    log(`riparato ${name}: ${applied.map((x) => `${x.id} ${x.from}→${x.to} (${tiles(x.box.slice(0, 2))}, ${it(x.floor)} caselle²)`).join(', ')} (tag ${tagName}: ${tag}, commit ${commit})`);
+    return { universe: name, fixes: applied, skipped, tag, commit };
+  } finally {
+    held?.release();
+  }
+}
+
+async function main(): Promise<void> {
+const args = process.argv.slice(2).filter((a) => a !== '--');
+const opt = (name: string) => {
+  const i = args.indexOf(name);
+  return i >= 0 ? args[i + 1] : undefined;
+};
+const R = Number(opt('--raggio') ?? 3);
+const TAG = opt('--tag');
+const PHOTOS = opt('--foto');
+const JSON_OUT = opt('--json');
+const SEEDS = Math.max(1, Math.min(32, Number(opt('--semi') ?? 6)));
+const repair = args.includes('--ripara');
+const dirs = args.filter((a, i) => !a.startsWith('--') && !['--raggio', '--tag', '--foto', '--json', '--semi', '--anche'].includes(args[i - 1]));
+
+if (repair) {
+  let total = 0;
+  for (const d of dirs) {
+    const r = await enlargeByDensity(d, { radius: R, repair: true, log: (l) => console.log(l) });
+    if (r.error) {
+      console.log(`errore: ${r.error} — 0 passi in questa esecuzione`);
+      process.exit(1);
+    }
+    total += r.fixes.length;
+  }
+  console.log(`finito — ${total} passi in questa esecuzione`);
+  process.exit(0);
+}
+
 const report: Record<string, unknown> = {};
 const summary: string[] = [];
 
@@ -353,26 +602,15 @@ for (const d of dirs) {
    * density: a voxel larger makes a threshold of 3 voxels a higher step (`stepOf`), and the walk may no longer go in. `lot`: whether its box
    * stands on the lots it is worn on (half a tile over the lot at most, into the ring of free ground every building has), or on a lot of 4.
    */
-  type Bridge = { vpt: number; box: number[]; floor: number; inside: number; door?: number; storeys: number; lot: boolean; why?: string };
   const bridges = new Map<string, Bridge | null>();
-  const lotSides = new Map<string, number>();
+  const lotBounds = new Map<string, LotBounds>();
   const bridgeOf = (model: string, f: Floor | undefined) => {
     if (!f?.grid || !f.palette || !f.run) return undefined;
-    if (bridges.has(model)) return bridges.get(model) ?? undefined;
-    let found: Bridge | null = null;
-    let why = '';
-    for (let v = f.vpt - 1; v >= 8 && !found; v--) {
-      const scale = f.vpt / v;
-      const g = floorOf(f.grid, f.palette, v, f.run.base, f.run.actions, f.run.seed, f.box.map((t) => t * scale) as [number, number, number]);
-      if (verdict(g) === 'soglia') continue;
-      if (g.door !== undefined && g.door * v < PARTS.door.height * v - 1) {
-        why = `porta ${it(g.door)} a vpt ${v}`;
-        continue;
-      }
-      const side = lotSides.get(model) ?? 4;
-      found = { vpt: v, box: g.box, floor: g.floor, inside: g.inside, ...(g.door !== undefined ? { door: g.door } : {}), storeys: g.storeys, lot: Math.max(g.box[0], g.box[1]) <= side + 0.5 };
+    if (bridges.has(model)) {
+      const cached = bridges.get(model);
+      return cached && cached.vpt ? cached : undefined;
     }
-    if (!found && why) found = { vpt: 0, box: [], floor: 0, inside: 0, storeys: 0, lot: false, why };
+    const found = findDensityBridge(f, lotBounds.get(model));
     bridges.set(model, found);
     return found && found.vpt ? found : undefined;
   };
@@ -418,7 +656,11 @@ for (const d of dirs) {
             : k.forms.info(f.model)?.brought
               ? 'carta'
               : origin(f.model).kind;
-    if (b) lotSides.set(f.model, Math.min(lotSides.get(f.model) ?? Infinity, Math.min(w, h)));
+    if (b) {
+      const s0 = Math.min(w, h), s1 = Math.max(w, h);
+      const prev = lotBounds.get(f.model);
+      lotBounds.set(f.model, prev ? { short: Math.min(prev.short, s0), long: Math.min(prev.long, s1) } : { short: s0, long: s1 });
+    }
     lots.push({ place: ch.key, lot: b ? `${w}×${h}` : 'blocco', w, h, lotClass: s.class, concept: s.concept, ...(s.size ? { size: s.size } : {}), model: f.model, ...(f.wanted ? { wanted: f.wanted } : {}), kind, landmark: !!landmarkClassOf(s.concept), ...(!complex && !ghost ? { floor: measure(f.model, f.seed) } : {}) });
   }
 
@@ -605,3 +847,6 @@ for (const s of summary) console.log(s);
 if (JSON_OUT) await fs.writeFile(JSON_OUT, JSON.stringify(report, null, 1));
 console.log(`\nSoglia: al piano terra, raggiunte a piedi dalla porta, almeno ${LEAST_SIDE * LEAST_SIDE} caselle² di pavimento coperto dove un corpo cammina, larghe almeno ${LEAST_SIDE} caselle (il lato corto del riquadro di quel pavimento: tramezzi, una scala o un camino in mezzo non lo stringono, la via della porta non lo allarga); «sala»: senza un quadrato di ${LEAST_SIDE} × ${LEAST_SIDE} nelle stanze come sono divise. Un voxel di tolleranza.`);
 process.exit(0);
+}
+
+if (process.argv[1] && /taglia-minima\.ts$/.test(process.argv[1])) void main();

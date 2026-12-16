@@ -4,6 +4,18 @@
   "generazione": [
     {
       "universo": "thalassa",
+      "script": "taglia-minima"
+    },
+    {
+      "universo": "neapolis",
+      "script": "taglia-minima"
+    },
+    {
+      "universo": "sidera",
+      "script": "taglia-minima"
+    },
+    {
+      "universo": "thalassa",
       "rigenera": "modelli",
       "tettoSettimana": 25,
       "righeStile": [
@@ -109,6 +121,72 @@
     {
       "universo": "neapolis",
       "script": "edifici-piccoli"
+    },
+    {
+      "universo": "thalassa",
+      "rigenera": "modelli",
+      "tettoSettimana": 15,
+      "argomenti": [
+        "--tipi",
+        "casa-comune-medium-46b6acf9,struttura-la-casetta-del-fattore--medium,struttura-la-casa-del-capomastro--medium,struttura-il-magazzino-della-calc-medium,struttura-la-sala-del-mercato-del-medium,struttura-la-vecchia-fornace-da-c-medium,struttura-la-casetta-del-sorvegli-medium",
+        "--giro",
+        "taglia-minima"
+      ]
+    },
+    {
+      "universo": "astra",
+      "rigenera": "modelli",
+      "tettoSettimana": 10,
+      "argomenti": [
+        "--tipi",
+        "casa-comune-medium-30aa5bf7",
+        "--giro",
+        "taglia-minima"
+      ]
+    },
+    {
+      "universo": "neapolis",
+      "rigenera": "modelli",
+      "tettoSettimana": 10,
+      "argomenti": [
+        "--tipi",
+        "casa-comune-medium-db3e2a36,struttura-la-palazzina-del-forno--medium,struttura-il-condominio-dal-porto-medium,struttura-il-forno-di-quartiere-d-medium",
+        "--giro",
+        "taglia-minima"
+      ]
+    },
+    {
+      "universo": "aurora",
+      "rigenera": "modelli",
+      "tettoSettimana": 10,
+      "argomenti": [
+        "--tipi",
+        "struttura-casa-del-borgomastro-a--medium,struttura-locanda-del-cinghiale-c-medium,struttura-una-locanda-con-la-cant-medium,struttura-un-ovile-grande-con-il-fienile",
+        "--giro",
+        "taglia-minima"
+      ]
+    },
+    {
+      "universo": "sidera",
+      "rigenera": "modelli",
+      "tettoSettimana": 10,
+      "argomenti": [
+        "--tipi",
+        "casa-comune-medium-2d3c935c,struttura-la-colombaia-di-lamiera-sulla-,struttura-la-stamperia-dei-fogli--medium,struttura-la-stamperia-del-cortil-medium",
+        "--giro",
+        "taglia-minima"
+      ]
+    },
+    {
+      "universo": "orichalcum",
+      "rigenera": "modelli",
+      "tettoSettimana": 10,
+      "argomenti": [
+        "--tipi",
+        "casa-comune-medium-fc3c5f5a",
+        "--giro",
+        "taglia-minima"
+      ]
     }
   ],
   "generatore": {
