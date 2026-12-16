@@ -805,6 +805,8 @@ export interface ComplexBuilding {
   columns: Array<{ x: number; y: number; top: number }>;
   storeys: number;
   box: { x0: number; y0: number; x1: number; y1: number };
+  /** An annex (T721): a building of one bay, never lived in, its rooms storerooms (`smallBuildings`). */
+  annex?: true;
 }
 
 const massingPrograms = new Map<string, ReturnType<typeof compileMjx>>();
@@ -879,7 +881,7 @@ export function quarterTypologies(mod: Pick<ComplexModule, 'typologies'>, m: Pic
  * Runs a massing at a seed (the engine, its program from the module): its letters and its buildings, the typology each drew; with a quarter
  * (T595) every building as one sees it is its own, with the typology the quarter draws for it (`quarterTypologies`). Throws why not.
  */
-export function runMassing(mod: ComplexModule, m: MassingSpec, xml: string, seed: number, deadline = 10_000, quarter?: Pick<QuarterSpec, 'typologies'>): { massing: ComplexMassing; buildings: ComplexBuilding[]; ms: number } {
+export function runMassing(mod: ComplexModule, m: MassingSpec, xml: string, seed: number, deadline = 10_000, quarter?: Pick<QuarterSpec, 'typologies'>): { massing: ComplexMassing; buildings: ComplexBuilding[]; ms: number; small: SmallRun } {
   const t0 = performance.now();
   const grid = preparedGround(m.ground, m.layers);
   const semantics: Semantics = m.flow === 'ours' ? 'ours' : 'mj';
@@ -904,6 +906,8 @@ export function runMassing(mod: ComplexModule, m: MassingSpec, xml: string, seed
   for (let z = 0; z < Z; z++)
     for (let y = 0; y < Y; y++)
       for (let x = 0; x < X; x++) if (!(letterAt(x, y, z) in MASSING_ROLES)) throw new Error(`la massa ${m.name} lascia "${symbolName(letterAt(x, y, z))}" in ${x},${y},${z}`);
+  // The buildings too small to live in (T721, ADR-0376): joined to the one beside, annexes, terraces; before the storeys, which draw on them.
+  const small = smallBuildings(grid, Z);
   // The universe's storeys (T689, ADR-0365): every building drawn from the shares of the premises, the taller lowered.
   const shares = storeySharesFor(mod, m);
   if (shares) storeysByShares(grid, Z, shares, seed, ownStoreys(mod, m, xml));
@@ -944,9 +948,37 @@ export function runMassing(mod: ComplexModule, m: MassingSpec, xml: string, seed
   };
   if (quarter) ({ buildings, bmap } = quarterBuildings(mod, m, xml, quarter, buildings, drew, X, Y, seed, storeysAt));
   else refitStoreys(mod, m, xml, buildings, drew, seed, storeysAt);
+  if (small.annexes.length) ({ buildings, bmap } = withAnnexes(buildings, small.annexes, X, Y));
   const map = bmap;
   const massing: ComplexMassing = { X, Y, Z, letter: letterAt, building: (x, y) => (x < 0 || y < 0 || x >= X || y >= Y ? -1 : map[x + y * X]) };
-  return { massing, buildings, ms: performance.now() - t0 };
+  return { massing, buildings, ms: performance.now() - t0, small };
+}
+
+/**
+ * The annexes a building of its own each (T721): a column of an annex leaves the building of its symbol (two parts apart with one symbol, the
+ * complexes without a quarter) and is a building with its typology, `annex`; the order of the buildings, then the annexes by their column.
+ */
+function withAnnexes(buildings: readonly ComplexBuilding[], annexes: readonly number[], X: number, Y: number): { buildings: ComplexBuilding[]; bmap: Int32Array } {
+  const at = new Set(annexes);
+  const made = (b: ComplexBuilding, columns: ComplexBuilding['columns'], annex: boolean): ComplexBuilding => {
+    const xs = columns.map((c) => c.x), ys = columns.map((c) => c.y);
+    return { index: 0, typology: b.typology, columns, storeys: Math.max(0, ...columns.map((c) => c.top)), box: { x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) }, ...(annex ? { annex: true as const } : {}) };
+  };
+  const kept: ComplexBuilding[] = [];
+  const split: ComplexBuilding[] = [];
+  for (const b of buildings) {
+    const own = b.columns.filter((c) => !at.has(c.x + c.y * X));
+    if (own.length === b.columns.length) kept.push(b);
+    else if (own.length) kept.push(made(b, own, false));
+    for (const c of b.columns) if (at.has(c.x + c.y * X)) split.push(made(b, [c], true));
+  }
+  const out = [...kept, ...split.sort((a, b) => a.columns[0].x + a.columns[0].y * X - (b.columns[0].x + b.columns[0].y * X))];
+  const bmap = new Int32Array(X * Y).fill(-1);
+  out.forEach((b, index) => {
+    b.index = index;
+    for (const c of b.columns) bmap[c.x + c.y * X] = index;
+  });
+  return { buildings: out, bmap };
 }
 
 /** Whether a typology dresses a building of `n` storeys (T689): its own bound on them, absent any. */
@@ -1126,6 +1158,236 @@ export function storeysByShares(grid: Grid3, Z: number, shares: Readonly<Record<
   return lowered;
 }
 
+// ---------------------------------------------------------------- the buildings too small to live in (T721, TM5)
+
+/** The bays of a building's ground a floor is made of (T721): rooms, porticoes and pilotis, the stair core: its covered floor. */
+const COVERED_GROUND = new Set([...'HPqQ']);
+/** The bays of a building's ground a room of another may open onto (T721): a room, a portico. */
+const OPEN_GROUND = new Set([...'HP']);
+
+/**
+ * The buildings of a complex and their ground (T721, TM5 of docs/design/taglia-minima-abitabile.md; ADR-0376): a building one lives in has on
+ * its ground a square of `side` × `side` covered bays (4 × 4 tiles: a bay is 2 tiles with its walls on its edges, and a floor 3 tiles wide,
+ * `HABITABLE`, needs two); an **annex**, a building of one bay (a storeroom, a shed, a garage, a dressing room: the author's of 15/12 to D6 of
+ * T700), is never lived in and is rare: at most `annexShare` of the buildings one lives in (one for every three), `annexLeast` at least.
+ */
+export const SMALL_BUILDINGS = { side: 2, annexShare: 1 / 3, annexLeast: 1 } as const;
+
+/** The annexes a complex keeps with `lived` buildings one lives in (T721). */
+export const annexCap = (lived: number): number => Math.max(SMALL_BUILDINGS.annexLeast, Math.floor(lived * SMALL_BUILDINGS.annexShare));
+
+/** What the kernel made of the small buildings of a massing at a seed (`smallBuildings`, T721). */
+export interface SmallRun {
+  /** The buildings as one sees them before: how many, how many without the square of covered bays, how many of one bay. */
+  before: { buildings: number; small: number; single: number };
+  /** Bays of small buildings joined to a building beside them (the inner wall open: a room extended), or to one another into one that has the square. */
+  merged: number;
+  /** The columns of the annexes (x + y·X): a bay each. */
+  annexes: number[];
+  /** Bays of small buildings that became open ground: a paved terrace on the ground, where one walks. */
+  terraces: number;
+  /**
+   * The inner walls to open on the ground (`c·4 + d`, the column and the side as the wave counts them, `DX` `DY`): between a room of a small
+   * building joined and a room of the one it joined, on both sides; after the wave the kernel dresses the two bays again with a passage
+   * inside where the set allows it (`openWalls`), so the room extends.
+   */
+  opened: number[];
+}
+
+/** Whether a set of columns (x + y·X) holds a square of `side` × `side`. */
+function holdsSquare(cells: ReadonlySet<number>, X: number, side: number): boolean {
+  for (const c of cells) {
+    const x = c % X, y = Math.floor(c / X);
+    let all = true;
+    for (let j = 0; j < side && all; j++) for (let i = 0; i < side && all; i++) all = cells.has(x + i + (y + j) * X);
+    if (all) return true;
+  }
+  return false;
+}
+
+/**
+ * The small buildings of a massing just run (T721, TM5; the author's of 15/12 to D6 of T700), on its grid, before the universe's storeys
+ * (`storeysByShares`): every building as one sees it (the columns of a symbol of the layer of the buildings side by side) without a square of
+ * 2 × 2 covered bays on its ground (`SMALL_BUILDINGS`) is
+ * 1. **joined** to the small ones beside it, where together they hold the square (the fewest of them: as many buildings as can be, the lot of
+ *    a place is a small quarter); else to a building beside it that has one, where a room or a portico of the small one meets a room or a
+ *    portico of the other (the one it meets most, the smallest of those): the symbol of the other, its columns with their storeys (a low roof
+ *    beside the other's storey a terrace where a door leads), the inner walls between their rooms in `opened`; again, until nothing changes;
+ * 2. else an **annex**, if it is of one bay (a room or a portico) and the complex has fewer than `annexCap` of the buildings one lives in;
+ *    a building one bay wide and longer keeps, while there is room among the annexes, one room of it as an annex of one storey;
+ * 3. else, and what an annex does not keep, **open ground**: a paved terrace on the ground (`Y`, where a body walks; the garden or the street
+ *    where the program has no yard), the air above, a bridge that reached it gone.
+ * By the order of the columns, never the clock: pure and stable. What it did.
+ */
+export function smallBuildings(grid: Grid3, Z: number): SmallRun {
+  const { X, Y } = grid;
+  const plane = X * Y;
+  const name = (x: number, y: number, z: number) => symbolName(grid.alphabet[grid.cells[x + y * X + z * plane]]);
+  const letter = (c: number, z: number) => {
+    const n = name(c % X, Math.floor(c / X), z);
+    return n === '.' ? 'A' : n;
+  };
+  const code = (ch: string) => grid.alphabet.indexOf(ch);
+  const air = code('A') >= 0 ? code('A') : code('.');
+  const ground = [code('Y'), code('G'), code('S')].find((i) => i >= 0) ?? -1;
+  const out: SmallRun = { before: { buildings: 0, small: 0, single: 0 }, merged: 0, annexes: [], terraces: 0, opened: [] };
+  if (air < 0 || ground < 0) return out;
+  type Part = { cols: number[]; covered: Set<number>; symbol: number; lived: boolean; gone: boolean };
+  const bySymbol = new Map<number, Array<{ x: number; y: number }>>();
+  for (let y = 0; y < Y; y++)
+    for (let x = 0; x < X; x++) {
+      const sym = name(x, y, Z);
+      if (!sym.startsWith('#') || Number(sym.slice(1)) < FIRST_BUILDING_SYMBOL) continue;
+      const v = grid.cells[x + y * X + Z * plane];
+      let list = bySymbol.get(v);
+      if (!list) bySymbol.set(v, (list = []));
+      list.push({ x, y });
+    }
+  const parts: Part[] = [];
+  for (const [symbol, columns] of bySymbol)
+    for (const part of apartColumns(columns)) {
+      const cols = part.map((c) => c.x + c.y * X);
+      const covered = new Set(cols.filter((c) => COVERED_GROUND.has(letter(c, 0))));
+      parts.push({ cols, covered, symbol, lived: holdsSquare(covered, X, SMALL_BUILDINGS.side), gone: false });
+    }
+  parts.sort((a, b) => Math.min(...a.cols) - Math.min(...b.cols));
+  out.before = { buildings: parts.length, small: parts.filter((p) => !p.lived).length, single: parts.filter((p) => !p.lived && p.cols.length === 1).length };
+  if (!out.before.small) return out;
+  const owner = new Int32Array(plane).fill(-1);
+  parts.forEach((p, i) => p.cols.forEach((c) => (owner[c] = i)));
+  /** The parts beside part i where a room or a portico of it meets a room or a portico of theirs. */
+  const meeting = (i: number): number[] => {
+    const near = new Set<number>();
+    for (const c of parts[i].cols) {
+      if (!OPEN_GROUND.has(letter(c, 0))) continue;
+      const x = c % X, y = Math.floor(c / X);
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nx = x + dx, ny = y + dy;
+        if (nx < 0 || ny < 0 || nx >= X || ny >= Y) continue;
+        const j = owner[nx + ny * X];
+        if (j >= 0 && j !== i && !parts[j].gone && OPEN_GROUND.has(letter(nx + ny * X, 0))) near.add(j);
+      }
+    }
+    return [...near].sort((a, b) => a - b);
+  };
+  const join = (from: number, into: number) => {
+    const a = parts[from], b = parts[into];
+    // The inner walls between its rooms and the rooms of the building it joins, on the ground: opened (the room extends).
+    for (const c of a.cols) {
+      if (letter(c, 0) !== 'H') continue;
+      const x = c % X, y = Math.floor(c / X);
+      for (let d = 0; d < 4; d++) {
+        const nx = x + DX[d], ny = y + DY[d];
+        if (nx < 0 || ny < 0 || nx >= X || ny >= Y || owner[nx + ny * X] !== into || letter(nx + ny * X, 0) !== 'H') continue;
+        out.opened.push(c * 4 + d, (nx + ny * X) * 4 + ((d + 2) % 4));
+      }
+    }
+    for (const c of a.cols) {
+      grid.cells[c + Z * plane] = b.symbol;
+      owner[c] = into;
+      b.cols.push(c);
+    }
+    for (const c of a.covered) b.covered.add(c);
+    b.lived = holdsSquare(b.covered, X, SMALL_BUILDINGS.side);
+    out.merged += a.cols.length;
+    a.gone = true;
+  };
+  /** How many rooms and porticoes of part i meet rooms and porticoes of part j. */
+  const contact = (i: number, j: number): number => {
+    let n = 0;
+    for (const c of parts[i].cols) {
+      if (!OPEN_GROUND.has(letter(c, 0))) continue;
+      const x = c % X, y = Math.floor(c / X);
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nx = x + dx, ny = y + dy;
+        if (nx >= 0 && ny >= 0 && nx < X && ny < Y && owner[nx + ny * X] === j && OPEN_GROUND.has(letter(nx + ny * X, 0))) n++;
+      }
+    }
+    return n;
+  };
+  /** The fewest small buildings beside part i that, joined to it, hold the square (one at a time, the first that makes it, else the largest); none. */
+  const grow = (i: number): number[] | undefined => {
+    const group = [i];
+    let covered = new Set(parts[i].covered);
+    for (let k = 0; k < 4; k++) {
+      const near = [...new Set(group.flatMap(meeting))].filter((j) => !parts[j].lived && !group.includes(j)).sort((a, b) => a - b);
+      if (!near.length) return undefined;
+      const fits = near.find((j) => holdsSquare(new Set([...covered, ...parts[j].covered]), X, SMALL_BUILDINGS.side));
+      const j = fits ?? near.reduce((a, b) => (parts[b].covered.size > parts[a].covered.size ? b : a));
+      group.push(j);
+      covered = new Set([...covered, ...parts[j].covered]);
+      if (fits !== undefined) return group;
+    }
+    return undefined;
+  };
+  for (let changed = true; changed; ) {
+    changed = false;
+    // Small buildings side by side that together hold the square: one building, the fewest of them (as many buildings as can be).
+    parts.forEach((p, i) => {
+      if (p.lived || p.gone) return;
+      const group = grow(i);
+      if (!group) return;
+      const host = group.reduce((a, b) => (parts[b].covered.size > parts[a].covered.size ? b : a));
+      for (const j of group) if (j !== host) join(j, host);
+      changed = true;
+    });
+    if (changed) continue;
+    // A small building beside one that has the square: joined to the one it meets most (the inner wall open), the smallest of those.
+    parts.forEach((p, i) => {
+      if (p.lived || p.gone) return;
+      const hosts = meeting(i).filter((j) => parts[j].lived);
+      if (!hosts.length) return;
+      const host = hosts.reduce((a, b) => {
+        const ca = contact(i, a), cb = contact(i, b);
+        return cb > ca || (cb === ca && parts[b].covered.size < parts[a].covered.size) ? b : a;
+      });
+      join(i, host);
+      changed = true;
+    });
+  }
+  /** A column to open ground: the paved terrace on the ground, the air above, and a bridge that reached it. */
+  const clear = (c: number, from = 0) => {
+    const x = c % X, y = Math.floor(c / X);
+    for (let z = from; z < Z; z++) {
+      grid.cells[c + z * plane] = z === 0 ? ground : air;
+      if (z > 0)
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const nx = x + dx, ny = y + dy;
+          if (nx >= 0 && ny >= 0 && nx < X && ny < Y && name(nx, ny, z) === 'N') grid.cells[nx + ny * X + z * plane] = air;
+        }
+    }
+    if (from === 0) grid.cells[c + Z * plane] = air;
+  };
+  /** A column of an annex to one storey: what roofed its top storey comes down over its ground. */
+  const lower = (c: number) => {
+    let n = 0;
+    while (n < Z && STOREY_LETTERS.has(letter(c, n))) n++;
+    if (n <= 1) return;
+    const top = n < Z ? letter(c, n) : '';
+    const roof = top === 'R' || top === 'F' ? code(top) : code('F') >= 0 ? code('F') : code('R');
+    clear(c, 1);
+    if (roof >= 0 && Z > 1) grid.cells[c + plane] = roof;
+  };
+  const lived = parts.filter((p) => !p.gone && p.lived).length;
+  const cap = annexCap(lived);
+  const small = parts.filter((p) => !p.gone && !p.lived);
+  // The buildings of one bay first: they are annexes as they are; then one room of a narrow one, while there is room.
+  for (const p of [...small.filter((q) => q.cols.length === 1), ...small.filter((q) => q.cols.length > 1)]) {
+    const keep = out.annexes.length < cap ? [...p.cols].sort((a, b) => a - b).find((c) => OPEN_GROUND.has(letter(c, 0))) : undefined;
+    for (const c of p.cols) {
+      if (c === keep) continue;
+      clear(c);
+      out.terraces++;
+    }
+    if (keep !== undefined) {
+      lower(keep);
+      out.annexes.push(keep);
+    }
+    p.gone = true;
+  }
+  return out;
+}
+
 /**
  * The buildings of a massing in a quarter (T595): every building as one sees it its own (the columns of one symbol side by side), in the order
  * of its first column, with the typology the quarter draws for it (`quarterTypologies`).
@@ -1219,15 +1481,14 @@ export const OPEN_FAMILIES: ReadonlySet<string> = new Set(['street', 'yard', 'po
 export const openGround = (p: Pattern, i: number, X: number, Y: number): boolean => i < X * Y && OPEN_FAMILIES.has(p.brick.family) && walkable(p);
 
 /**
- * T543's stitching with the kernel's masks: where a wanted bay is not reached and a reached one stands beside it, the two bays are dressed
- * again with patterns their masks allow, of the same family, that meet every neighbour and lose no passage, with a passage there. The masks
- * hold the party walls: the stitching never opens a building onto another. In place on `f.at`.
+ * The dressings a bay may take again (T543's stitching; T721's walls): the patterns of a bay of one cell that its mask allows, of its family, with
+ * a passage or a door on side d, that meet every neighbour but `skip` and lose none of its passages; the brick it has first, then by weight.
  */
-export function stitch(f: Fabric, masks: Masks, sources: readonly number[], wanted: (p: Pattern, i: number) => boolean, rounds = 4000): { opened: number; lost: number } {
+function dressingsOf(f: Fabric, masks: Masks): (i: number, d: number, skip: number) => Pattern[] {
   const { X, Y, Z, at, set } = f;
   const P = set.patterns;
   const index = (x: number, y: number, z: number) => (x < 0 || y < 0 || z < 0 || x >= X || y >= Y || z >= Z ? -1 : x + y * X + z * X * Y);
-  const dressings = (i: number, d: number, skip: number): Pattern[] => {
+  return (i, d, skip) => {
     const p = P[at[i]];
     if (p.brick.size.some((n) => n !== 1)) return [];
     const x = i % X, y = Math.floor(i / X) % Y, z = Math.floor(i / (X * Y));
@@ -1248,6 +1509,58 @@ export function stitch(f: Fabric, masks: Masks, sources: readonly number[], want
     }
     return out.sort((a, b) => (b.brick === p.brick ? 1 : 0) - (a.brick === p.brick ? 1 : 0) || b.weight - a.weight || a.index - b.index);
   };
+}
+
+/** Whether side d of a pattern is a passage inside a building (an open side between two bays of one room). */
+const openInside = (p: Pattern, d: number): boolean => {
+  const f = p.faces[d];
+  return f.k === 'P' && f.io === 'i';
+};
+
+/**
+ * The inner walls of the small buildings joined (T721, `SmallRun.opened`), after the wave: where a room of the ground meets a room of the building
+ * it joined and the wave left a wall between them, the two bays are dressed again (as the stitching does, `dressingsOf`: their masks, their
+ * family, every other neighbour met, no passage lost) with an open side inside toward each other, so they are one room (`fabricRooms`); where the
+ * set has no such pair, the wall stays (the room has its own door). In place on `f.at`; how many walls it opened.
+ */
+export function openWalls(f: Fabric, masks: Masks, opened: readonly number[]): number {
+  const { X, Y, at, set } = f;
+  const P = set.patterns;
+  const dressings = dressingsOf(f, masks);
+  let n = 0;
+  for (const code of opened) {
+    const c = Math.floor(code / 4), d = code % 4;
+    const x = c % X, y = Math.floor(c / X);
+    const nx = x + DX[d], ny = y + DY[d];
+    if (nx < 0 || ny < 0 || nx >= X || ny >= Y) continue;
+    const i = c, j = nx + ny * X, od = (d + 2) % 4;
+    const pa = P[at[i]], pb = P[at[j]];
+    if (pa.brick.family !== 'room' || pb.brick.family !== 'room') continue;
+    if (openInside(pa, d) && openInside(pb, od)) continue;
+    const sidesA = [...(openInside(pa, d) ? [pa] : []), ...dressings(i, d, j).filter((q) => openInside(q, d))];
+    const sidesB = [...(openInside(pb, od) ? [pb] : []), ...dressings(j, od, i).filter((q) => openInside(q, od))];
+    found: for (const qa of sidesA)
+      for (const qb of sidesB) {
+        if (!sidesMeet(qa.faces[d], qb.faces[od]) || !goes(qa, qb, d)) continue;
+        at[i] = qa.index;
+        at[j] = qb.index;
+        n++;
+        break found;
+      }
+  }
+  return n;
+}
+
+/**
+ * T543's stitching with the kernel's masks: where a wanted bay is not reached and a reached one stands beside it, the two bays are dressed
+ * again with patterns their masks allow, of the same family, that meet every neighbour and lose no passage, with a passage there. The masks
+ * hold the party walls: the stitching never opens a building onto another. In place on `f.at`.
+ */
+export function stitch(f: Fabric, masks: Masks, sources: readonly number[], wanted: (p: Pattern, i: number) => boolean, rounds = 4000): { opened: number; lost: number } {
+  const { X, Y, Z, at, set } = f;
+  const P = set.patterns;
+  const index = (x: number, y: number, z: number) => (x < 0 || y < 0 || z < 0 || x >= X || y >= Y || z >= Z ? -1 : x + y * X + z * X * Y);
+  const dressings = dressingsOf(f, masks);
   let opened = 0;
   const seen = reachedBays(f, sources);
   const flood = (start: number) => {
@@ -1433,8 +1746,12 @@ export function assemble(set: BrickSet, m: ComplexMassing, buildings: readonly C
 // never drawn, a model of the library by place and height in their place or nothing (`dressProps`); 9 since T697: a model leaves a way of a
 // tile in a street or a lane, the stitching reaches the open bays of the ground, the proof walks on foot and with a person's body, the colours
 // of the underground counted before the passes, a letter its program leaves undecided the earth; 10 since T683: a cellar grows under all its
-// building (`spreadCellars`).
-export const COMPLEX_VERSION = 10;
+// building (`spreadCellars`); 11 since T721: the buildings too small to live in joined to the one beside, annexes of one bay, terraces
+// (`smallBuildings`).
+export const COMPLEX_VERSION = 11;
+
+/** The rooms of an annex (T721): storerooms, on the ground and above. */
+export const ANNEX_ROOMS = { ground: ['storeroom'], upper: ['storeroom'] } as const satisfies { ground: readonly RoomUse[]; upper: readonly RoomUse[] };
 
 /** The milliseconds a complex may take, all its seeds together (the world's longest form, `MAX_FORM_TIME`). */
 export const COMPLEX_TIME = 30_000;
@@ -1478,8 +1795,8 @@ export interface ComplexInfo {
   seed: number;
   /** Voxels a storey (D3 A). */
   storey: number;
-  /** The buildings: the typology each drew, its use, its storeys, its box in bays. */
-  buildings: Array<{ typology: string; name: string; use: BuildingUse; storeys: number; box: [number, number, number, number] }>;
+  /** The buildings: the typology each drew, its use, its storeys, its box in bays; an annex (T721) of one bay, its rooms storerooms. */
+  buildings: Array<{ typology: string; name: string; use: BuildingUse; storeys: number; box: [number, number, number, number]; annex?: true }>;
   /** The rooms with their function (`fabricRecord`), and the bays with their tags and props, boxes in the complex's voxels. */
   record: FabricRecord;
   /** The proof of the seed it was made at; `problems` if no seed passed (the best one is kept: rule 7, a complex never breaks the place). */
@@ -1494,6 +1811,11 @@ export interface ComplexInfo {
   late?: true;
   /** The bays that wear a variant of their brick (T595), the set grown with the world. */
   variants?: number;
+  /**
+   * What the kernel made of the buildings too small to live in (T721, `smallBuildings`): the bays joined to the building beside and the inner
+   * walls opened between their rooms, the annexes of one bay, the bays become terraces on the ground. Absent, it found none.
+   */
+  small?: { merged: number; opened: number; annexes: number; terraces: number };
   /**
    * Its underground (T612, ADR-0314), when one was woven and holds: the voxels under the ground (its grid starts that much lower, `Form.base`),
    * what is dug, its stairs, its manholes and their climbs, the seams. Absent, the complex stands on the ground as before.
@@ -1677,16 +1999,17 @@ export function* buildComplexSteps(mod: ComplexModule, files: Record<string, str
     const left = () => Math.max(1000, until - performance.now());
     const ms = { massing: 0, masks: 0, wave: 0, stitch: 0, under: 0, voxels: 0, facades: 0, roofs: 0, proof: 0, total: 0 };
     let ta = performance.now();
-    let massing: ComplexMassing, buildings: ComplexBuilding[];
+    let massing: ComplexMassing, buildings: ComplexBuilding[], small: SmallRun;
     try {
-      ({ massing, buildings } = runMassing(mod, m, xml, s, Math.min(10_000, left()), quarter));
+      ({ massing, buildings, small } = runMassing(mod, m, xml, s, Math.min(10_000, left()), quarter));
     } catch (e) {
       why.push(`seme ${s}: ${(e as Error).message}`);
       continue;
     }
     ms.massing = performance.now() - ta;
     ta = performance.now();
-    const view = { X: massing.X, Y: massing.Y, Z: massing.Z, letter: massing.letter, building: massing.building, shops: (b: number) => buildings[b]?.typology.ground === 'shops', allows: allowsOf(buildings) };
+    // An annex (T721) never has the shop's doors: a storeroom, a shed.
+    const view = { X: massing.X, Y: massing.Y, Z: massing.Z, letter: massing.letter, building: massing.building, shops: (b: number) => !buildings[b]?.annex && buildings[b]?.typology.ground === 'shops', allows: allowsOf(buildings) };
     let masks: Masks;
     try {
       masks = cellMasks(set, view);
@@ -1711,6 +2034,8 @@ export function* buildComplexSteps(mod: ComplexModule, files: Record<string, str
     }
     ta = performance.now();
     const fabric: Fabric = { set, X: massing.X, Y: massing.Y, Z: massing.Z, at: w.at };
+    // The inner walls of the small buildings joined (T721): a passage inside where the set allows it, the room extended.
+    const walls = small.opened.length ? openWalls(fabric, masks, small.opened) : 0;
     const sources = fabricSources(fabric, massing);
     const wanted = wantedBay(massing);
     // The open bays of the ground too (T697): a yard with no way in gets one, as a room does.
@@ -1815,7 +2140,7 @@ export function* buildComplexSteps(mod: ComplexModule, files: Record<string, str
         grid = stretchVoxels(voxels.grid, storey);
       }
       ms2.proof = performance.now() - ta;
-      const woven = scaledRecord(withDressed(fabricRecord(fab, massing.building, (b) => buildings[b]?.typology.use ?? 'dwelling', (b) => buildings[b]?.typology.rooms), fab, props), storey);
+      const woven = scaledRecord(withDressed(fabricRecord(fab, massing.building, (b) => buildings[b]?.typology.use ?? 'dwelling', (b) => (buildings[b]?.annex ? ANNEX_ROOMS : buildings[b]?.typology.rooms)), fab, props), storey);
       // What stood on the bays of the mouths went with their slab (T612): the record says what is.
       const open = joint && mouths?.size ? withoutMouths(woven, mouths, massing.X) : { record: woven, dressed: 0, kept: 0, none: 0 };
       const record = open.record;
@@ -1825,9 +2150,10 @@ export function* buildComplexSteps(mod: ComplexModule, files: Record<string, str
         ...(quarter ? { quarter: quarter.name } : {}),
         ...(props ? { props: { dressed: props.dressed.length - open.dressed, kept: Math.max(0, props.kept - open.kept), none: Math.max(0, props.none.length - open.none) } } : {}),
         ...(worn.worn ? { variants: worn.worn } : {}),
+        ...(small.before.small ? { small: { merged: small.merged, opened: walls, annexes: small.annexes.length, terraces: small.terraces } } : {}),
         seed: s,
         storey,
-        buildings: buildings.map((b) => ({ typology: b.typology.id, name: b.typology.name, use: b.typology.use, storeys: b.storeys, box: [b.box.x0, b.box.y0, b.box.x1, b.box.y1] })),
+        buildings: buildings.map((b) => ({ typology: b.typology.id, name: b.typology.name, use: b.typology.use, storeys: b.storeys, box: [b.box.x0, b.box.y0, b.box.x1, b.box.y1], ...(b.annex ? { annex: true as const } : {}) })),
         record,
         proof,
         ...(joint && under ? { under: underInfo(under.um, joint.manholes, fed) } : {}),
@@ -2242,6 +2568,8 @@ export function furnishingRooms(info: Pick<ComplexInfo, 'record'> & Partial<Pick
     // The building's rooms of the record count its storeys (the ground, the first a dwelling lives on); their functions stay the record's.
     const own: FabricRoom[] = rooms.filter((r) => r.building === k).map((r) => ({ building: k, storey: r.storey, bays: [-1], tiles: r.tiles, entrance: false }));
     assignRoomUses([...own, ...list], buildings[k].use);
+    // An annex (T721): never lived in, a storeroom on every storey.
+    if (buildings[k].annex) for (const r of list) r.use = 'storeroom';
     for (const r of list) {
       const i = r.bays[0];
       out.push({ building: k, storey: r.storey, tiles: r.tiles, ...(r.use ? { use: r.use } : {}), bays: [[i % 4096, Math.floor(i / 4096) % 4096, Math.floor(i / (4096 * 4096))]] });

@@ -384,7 +384,9 @@ export function rowsXml(houses: Draw, towers: Draw, o: { fronts: number; escapes
 
 /**
  * The villa of neapolis (of the rich, brutalist): 3 × 3 bays and two storeys in a corner of its garden, the core up to the turret, its roof a
- * terrace; one or two annexes of one storey along the street (T615: the lot of a place is a small quarter, never one house alone on it).
+ * terrace; its annex of one bay and one storey along the street, the garage or the studio with its terrace (T615: the lot of a place is a small
+ * quarter, never one house alone on it; T721, TM5: a building of one bay is an annex, never lived in, one beside a house, and an annex of
+ * one bay wide and longer, the garage and the guests' of before, had no room to live in).
  */
 export function villaXml(draw: Draw, storeys: number): string {
   const choice = choiceXml(draw, ['v', 'g']);
@@ -394,10 +396,9 @@ export function villaXml(draw: Draw, storeys: number): string {
     <rule in="OOOOO/OUUUU/OUUUU/OUUUU/OUUUU" out="*****/*vvv*/*wvv*/*Wvv*/*****"/>
     <rule in="OOOOO/OUUUU/OUUUU/OUUUU/OUUUU" out="*****/*vvv*/*vvw*/*vvW*/*****"/>
   </one>
-  <!-- one or two annexes of one storey along the street, apart from the villa by the garden: the garage, the studio, the guests' -->
-  <one steps="2">
-    ${placeRule(['ggg'], 1)}
-    ${placeRule(['gg'], 1)}
+  <!-- the annex of one bay and one storey, apart from the villa by the garden: the garage, the studio (T721: one, never lived in) -->
+  <one steps="1">
+    ${placeRule(['g'], 1)}
   </one>
   <prl>
     ${copyRules({ v: 'v', w: 'v', W: 'v', g: 'g' }, storeys)}
@@ -440,9 +441,10 @@ export function towerXml(draw: Draw, floors: number): string {
 
 /**
  * A station of the void (T597, M7; D11 A to T568; ADR-0233: a station is a squared land of floor in the void): on the lot of one of its
- * places, the domed hall (3 × 3 bays, two storeys, the core inside, its dome the roof), the low modules of the hull beside it (`modules`, at
- * most two, never where the setting wants every building of two storeys), apart by the decks; from every building a pier runs straight
- * out to the edge of the lot, to the station's floor around. The open bays a yard of plates, or (`green`) the gardens of the station.
+ * places, the domed hall (3 × 3 bays, two storeys, the core inside, its dome the roof), the low module of the hull beside it (`modules`, one,
+ * never where the setting wants every building of two storeys: 2 × 2 bays where there is room, else of one bay, an annex; T721, TM5: the
+ * modules one bay wide of before had no room to live in), apart by the decks; from every building a pier runs straight out to the edge of
+ * the lot, to the station's floor around. The open bays a yard of plates, or (`green`) the gardens of the station.
  */
 export function stationXml(hall: Draw, hull: Draw | undefined, o: { modules: number; green: boolean; piers: number }): string {
   const halls = choiceXml(hall, ['b'], {}, 1);
@@ -452,11 +454,10 @@ export function stationXml(hall: Draw, hull: Draw | undefined, o: { modules: num
   <one steps="1">
     ${placeRule(['bbb', 'dbb', 'Dbb'], 1)}
   </one>${hull && o.modules ? `
-  <!-- the modules of the hull, where there is room, apart -->
+  <!-- the module of the hull, where there is room, apart: 2 × 2 bays, or one bay (an annex, T721) -->
   <one steps="${o.modules}">
     ${placeRule(['aa', 'aa'], 1)}
-    ${placeRule(['aaa'], 1)}
-    ${placeRule(['aa'], 1)}
+    ${placeRule(['a'], 1)}
   </one>` : ''}
   <!-- the piers: from a side of a building straight out to the ring (the station around), a head that walks and leaves the deck behind -->
   <one steps="${o.piers}">
@@ -654,7 +655,7 @@ export interface ToolMassing {
 function stationOf(setting: Setting, T: ToolTypology[]): ToolMassing {
   const hall = draw(T, { 'stazione-cupola': 1 });
   const hull = setting === 'steampunk' ? undefined : draw(T, { 'stazione-modulo': 1 });
-  const xml = stationXml(hall, hull, { modules: hull ? 2 : 0, green: setting === 'aurora', piers: setting === 'aurora' ? 1 : 4 });
+  const xml = stationXml(hall, hull, { modules: hull ? 1 : 0, green: setting === 'aurora', piers: setting === 'aurora' ? 1 : 4 });
   // The hall alone where the setting has no modules of the hull (the steampunk): a building on a lot of its own (T616), as neapolis's tower.
   return { name: 'station', concept: 'una sala della stazione con la cupola', ground: 'lot', layers: 5, weight: 1, file: 'station', xml, body: 'station', ...(hull ? {} : { landmark: true as const }) };
 }

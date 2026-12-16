@@ -14,8 +14,10 @@
 //     houses, the role `dwelling`), a landmark nobody enters (`landmarkClassOf`), another building one enters; for a Medium under the floor, the
 //     density that would show the same voxels with the floor and a door a person goes through, on its lot (the free bridge, as `--ripara`);
 //  3. the lots of the radius by their sides;
-//  4. the buildings of the complexes, massing by massing on `--semi` seeds, in bays of 2 × 2 tiles: with or without a square of 2 × 2 covered
-//     bays on the ground (rooms, porticoes, the stair core: a floor 3 tiles wide needs one); `--solo-complessi` measures only these;
+//  4. the buildings of the complexes, massing by massing on `--semi` seeds, in bays of 2 × 2 tiles, as one sees them: with or without a square of
+//     2 × 2 covered bays on the ground (rooms, porticoes, the stair core: a floor 3 tiles wide needs one); since T721 (TM5) what the kernel
+//     made of the small ones (`smallBuildings`: the small ones before, the bays joined to the building beside, the annexes of one bay and their
+//     cap, the bays become terraces) and what is left without the square that is not an annex (none); `--solo-complessi` measures only these;
 //  5. `--taratura`: boxes of known size (a room of 3 × 3 inside, the Medium proposed, today's Medium, a corridor) measured the same way;
 //  6. `--foto`: the buildings under the floor and the world's common houses at the scale of the world (80 pixels a tile) beside the generic
 //     person, front and side, with the plan of the ground storey (what a body walks on reached from the door in green, the tiles drawn); and one
@@ -29,7 +31,7 @@ import { Kernel } from '../../src/kernel/kernel';
 import { memoryStore } from '../../src/kernel/repo';
 import { MockAiModels } from '../../src/kernel/ai/mock';
 import { BODY_R, habitablePartsOf, headroomAbove, isGhostModel, largestSquare, runForm, stepOf, vptOf, walkIn, type ModelInfo } from '../../src/kernel/forms';
-import { runMassing } from '../../src/kernel/complex';
+import { annexCap, apartColumns, runMassing } from '../../src/kernel/complex';
 import { classFit } from '../../src/mj/check';
 import { NARROW, roomsOf } from '../../src/kernel/interior';
 import { classOf, growsByRules, isDwelling, landmarkClassOf, PARTS, partVoxels, tilesOf } from '../../src/mj/classes';
@@ -445,10 +447,21 @@ for (const d of dirs) {
   // --- 4. The buildings of the complexes ----------------------------------------------------------------------------------------------------
   interface MassingRow {
     massing: string;
+    /** Buildings as one sees them, after the kernel's pass (T721). */
     buildings: number;
+    /** Of them, not annexes and without a square of 2 × 2 covered bays on the ground (none since T721). */
     narrow: number;
+    /** The smallest covered ground of a building that is not an annex (bays). */
     least: number;
     footprints: number[];
+    /** The annexes (T721), the most at a seed, the seeds over the cap. */
+    annexes: number;
+    annexMost: number;
+    overCap: number;
+    /** What the kernel's pass found and did (T721): the small buildings before (of one bay), the bays joined, the bays become terraces. */
+    before: { buildings: number; small: number; single: number };
+    merged: number;
+    terraces: number;
   }
   const massings: MassingRow[] = [];
   const mod = k.complexModule();
@@ -457,7 +470,7 @@ for (const d of dirs) {
     for (const m of mod.massings) {
       const xml = k.files[mod.dir + m.program];
       if (!xml) continue;
-      const row: MassingRow = { massing: m.name, buildings: 0, narrow: 0, least: Infinity, footprints: [] };
+      const row: MassingRow = { massing: m.name, buildings: 0, narrow: 0, least: Infinity, footprints: [], annexes: 0, annexMost: 0, overCap: 0, before: { buildings: 0, small: 0, single: 0 }, merged: 0, terraces: 0 };
       for (let seed = 1; seed <= SEEDS; seed++) {
         let run;
         try {
@@ -465,23 +478,37 @@ for (const d of dirs) {
         } catch {
           continue;
         }
-        const { massing, buildings } = run;
-        for (const b of buildings) {
-          // The covered floor of its ground storey: rooms (H), porticoes and pilotis (P), its stair core (q, Q), as the measure of a building
-          // counts covered floor; a floor 3 tiles wide wants a square of 2 × 2 bays of them (a bay is 2 tiles, its walls on its edges).
-          const X = massing.X, Y = massing.Y;
-          const mask = new Uint8Array(X * Y);
-          let rooms = 0;
-          for (const c of b.columns) {
-            const l = massing.letter(c.x, c.y, 0);
-            if (l === 'H' || l === 'P' || l === 'q' || l === 'Q') (mask[c.x + c.y * X] = 1), rooms++;
+        const { massing, buildings, small } = run;
+        row.before.buildings += small.before.buildings;
+        row.before.small += small.before.small;
+        row.before.single += small.before.single;
+        row.merged += small.merged;
+        row.terraces += small.terraces;
+        let annexes = 0, lived = 0;
+        for (const b of buildings)
+          for (const part of apartColumns(b.columns)) {
+            // The covered floor of its ground storey: rooms (H), porticoes and pilotis (P), its stair core (q, Q), as the measure of a building
+            // counts covered floor; a floor 3 tiles wide wants a square of 2 × 2 bays of them (a bay is 2 tiles, its walls on its edges).
+            const X = massing.X, Y = massing.Y;
+            const mask = new Uint8Array(X * Y);
+            let rooms = 0;
+            for (const c of part) {
+              const l = massing.letter(c.x, c.y, 0);
+              if (l === 'H' || l === 'P' || l === 'q' || l === 'Q') (mask[c.x + c.y * X] = 1), rooms++;
+            }
+            row.buildings++;
+            if (b.annex) {
+              annexes++;
+              continue;
+            }
+            lived++;
+            if (largestSquare(mask, X, Y) < 2) row.narrow++;
+            row.least = Math.min(row.least, rooms);
+            row.footprints.push(rooms);
           }
-          const sq = largestSquare(mask, X, Y);
-          row.buildings++;
-          if (sq < 2) row.narrow++;
-          row.least = Math.min(row.least, rooms);
-          row.footprints.push(rooms);
-        }
+        row.annexes += annexes;
+        row.annexMost = Math.max(row.annexMost, annexes);
+        if (annexes > annexCap(lived)) row.overCap++;
       }
       massings.push(row);
     }
@@ -543,7 +570,10 @@ for (const d of dirs) {
   };
   console.log(`\nNella libreria (sotto la soglia + senza sala 3 × 3 / voci): abitazioni ${libStats((e) => e.what === 'abitazione')}, altri edifici che si entrano ${libStats((e) => e.what === 'edificio')}, paesaggio costruito ${libStats((e) => e.what === 'paesaggio costruito')}; Medie e building ${libStats((e) => !growsByRules(classOf(e.info.class)!, e.info.size))}, dalla Grande in su ${libStats((e) => growsByRules(classOf(e.info.class)!, e.info.size))}.`);
   if (massings.length) {
-    console.log(`\nI complessi (${mod?.setting}), per massa, ${SEEDS} semi: ${massings.map((m) => `${m.massing}: ${m.buildings} edifici, ${m.narrow} senza un quadrato di 2 × 2 vani di stanze a terra, il più piccolo ${m.least === Infinity ? '-' : m.least} vani`).join('; ')}`);
+    console.log(`\nI complessi (${mod?.setting}), per massa, ${SEEDS} semi, gli edifici come si vedono (T721: \`smallBuildings\`):\n`);
+    console.log('| massa | prima: edifici · senza 2 × 2 vani coperti a terra · di un vano | vani fusi | vani a terrazza | dopo: edifici · annessi (al più a un seme · semi oltre il tetto) | abitati senza 2 × 2 vani | il più piccolo abitato (vani) |');
+    console.log('|---|---|---|---|---|---|---|');
+    for (const m of massings) console.log(`| ${m.massing} | ${m.before.buildings} · ${m.before.small} · ${m.before.single} | ${m.merged} | ${m.terraces} | ${m.buildings} · ${m.annexes} (${m.annexMost} · ${m.overCap}) | ${m.narrow} | ${m.least === Infinity ? '-' : m.least} |`);
   }
   console.log(`\n(${Math.round((Date.now() - started) / 1000)} s)`);
   summary.push(`| ${name} | ${habitable.length} | ${count(lots, 'soglia')} + ${count(lots, 'sala')} | ${kinds} | ${libStats((e) => e.what === 'abitazione')} | ${libStats((e) => e.what === 'edificio')} | ${libStats((e) => !growsByRules(classOf(e.info.class)!, e.info.size))} | ${libStats((e) => growsByRules(classOf(e.info.class)!, e.info.size))} | ${massings.reduce((s, m) => s + m.narrow, 0)}/${massings.reduce((s, m) => s + m.buildings, 0)} |`);

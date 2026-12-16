@@ -6,11 +6,10 @@
   <one steps="1">
     <rule in="[USOL][USOL][USOL][USOL][USOL]/[USOL]UUU[USOL]/[USOL]UUU[USOL]/[USOL]UUU[USOL]/[USOL][USOL][USOL][USOL][USOL]" out="*****/*bbb*/*dbb*/*Dbb*/*****" p="1"/>
   </one>
-  <!-- the modules of the hull, where there is room, apart -->
-  <one steps="2">
+  <!-- the module of the hull, where there is room, apart: 2 × 2 bays, or one bay (an annex, T721) -->
+  <one steps="1">
     <rule in="[USOL][USOL][USOL][USOL]/[USOL]UU[USOL]/[USOL]UU[USOL]/[USOL][USOL][USOL][USOL]" out="****/*aa*/*aa*/****" p="1"/>
-    <rule in="[USOL][USOL][USOL][USOL][USOL]/[USOL]UUU[USOL]/[USOL][USOL][USOL][USOL][USOL]" out="*****/*aaa*/*****" p="1"/>
-    <rule in="[USOL][USOL][USOL][USOL]/[USOL]UU[USOL]/[USOL][USOL][USOL][USOL]" out="****/*aa*/****" p="1"/>
+    <rule in="[USOL][USOL][USOL]/[USOL]U[USOL]/[USOL][USOL][USOL]" out="***/*a*/***" p="1"/>
   </one>
   <!-- the piers: from a side of a building straight out to the ring (the station around), a head that walks and leaves the deck behind -->
   <one steps="1">

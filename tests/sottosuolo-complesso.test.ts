@@ -126,9 +126,15 @@ describe('la griglia che il kernel prepara e il programma (T612)', () => {
   });
 
   it('il programma: le bocche prima, poi le reti cresciute dalle loro scale, le cantine sotto il loro edificio; una lettera per vano', () => {
-    const { m, f } = block;
-    const prep = preparedUnder(m, f);
-    const um = readUnder(files[`${mod.dir}massings/under-block.xml`], prep, m, 1);
+    // The first seed whose surface lets the sewers' service stair open (T721: since the small palazzi join the one beside, the block of seed 1
+    // has no two free bays for its mouth; the blocks of seeds 1-6 dig the sewers 5 times out of 6, as before the pass).
+    const { m, f, um } = [1, 2, 3]
+      .map((s) => {
+        const b = s === 1 ? block : surface('block', s);
+        const prep = preparedUnder(b.m, b.f);
+        return { ...b, prep, um: readUnder(files[`${mod.dir}massings/under-block.xml`], prep, b.m, s) };
+      })
+      .find((x) => x.um.stairs.some((st) => st.kind === 'service'))!;
     const kinds = um.stairs.map((s) => s.kind);
     expect(kinds.filter((k) => k === 'service')).toHaveLength(1);
     expect(kinds.filter((k) => k === 'metro').length).toBeLessThanOrEqual(1);
@@ -176,7 +182,9 @@ const complexSetUnder = () => complexUnderSet(mod, mf)!;
 
 describe('il complesso col suo sottosuolo (T612)', () => {
   it('il blocco: le cantine dai nuclei, le fogne con la scala di servizio e i tombini, la metropolitana; il collaudo sui voxel uniti', () => {
-    const r = complex('block', 1);
+    // The first seed that digs the sewers (T721: the block of seed 1 renounces them since its small palazzi joined; 5 seeds of 6 dig them).
+    const r = [1, 2, 3].map((s) => complex('block', s)).find((x) => x.info.under?.nets.sewer)!;
+    expect(r).toBeDefined();
     const u = r.info.under!;
     expect(u.base).toBe(UNDER_BASE);
     expect(r.grid.Z).toBe(5 * STOREY + UNDER_BASE);
