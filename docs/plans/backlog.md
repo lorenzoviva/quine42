@@ -8969,7 +8969,7 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Quando è fatto: verifica nel browser, test e typecheck verdi; commit su `task/T720`; Sicurezza: scrivi l'esito.
 - Dipende da: T718
 
-### T721 · Taglia minima TM5: i complessi — edifici abitativi ≥ 2 × 2 vani, pochi annessi di 1 vano non abitativi, fusione di stanze o terrazze — `da fare`
+### T721 · Taglia minima TM5: i complessi — edifici abitativi ≥ 2 × 2 vani, pochi annessi di 1 vano non abitativi, fusione di stanze o terrazze — `fatto` (`4278c092`)
 - Pipeline: claude · sforzo extra · stima 3.5% · approvato · browser · priorità 3
 - Step: —
 - Contesto: `docs/design/taglia-minima-abitabile.md` §§ 2.3, 6 (TM5), **con la modifica esplicita dell'autore su D6 (15/12, `domande/T700.md`)**: «gli edifici di un vano solo (2 × 2 caselle) vanno bene come box auto, ripostiglio, camerino, etc… Non devono essercene molti; in caso si può aprire il muro interno di un vano ed estendere una stanza già esistente, dove possibile. Oppure una terrazza esterna». Si coordina con `T689` (`premises.storeyShares`, ADR-0365) e prepara il terreno alla planimetria di `T723`/`T724` (C1/C2). Dettagli: `docs/architettura/strutture-modulari.md`.
@@ -8978,6 +8978,7 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Browser: sì — copie di `neapolis`, `orichalcum` e `aurora`: verificare annessi, stanze estese e terrazze nei complessi; screenshot.
 - Quando è fatto: verifica nel browser, misure prima e poi con `lab/scripts/taglia-minima.ts --solo-complessi`; commit su `task/T721`; Sicurezza: scrivi l'esito.
 - Dipende da: T717
+- Esito: `smallBuildings` in `runMassing`. Un edificio senza 2 × 2 vani coperti a terra si fonde col vicino (il muro fra le stanze si apre dopo l'onda, con `openWalls`); se no resta un annesso di un vano con le stanze a ripostiglio, entro `annexCap`; il resto diventa terrazza. `proveMassing` rifiuta le masse che costringono a buttare edifici. Villetta e stazione del seme riscritte, `COMPLEX_VERSION` 11, `KERNEL_VERSION` 0.13.57, ADR-0376, glossario «Annesso». Misure prima/dopo in `lab/banco/taglia-minima/complessi-t721.md`: nessuna abitazione senza 2 × 2 vani su 12 semi di neapolis, aurora e orichalcum. Corretto anche un difetto che c'era già: le mancanze delle reti non venivano annotate per i complessi arredati. Adattati `onda-motivo`, `sottosuolo-complesso` e `vicoli-complessi`. Non corretti: il vano dell'anello dove sbuca la scala delle fogne resta chiuso a una persona (succedeva già prima); in gioco due complessi hanno un vano dell'anello che una persona non raggiunge, accanto ai props. Suite intera lanciata col vitest 4 del progetto, perché `npm test` nel worktree prende il vitest sbagliato. Typecheck verde. Sicurezza: nessuna superficie nuova.
 
 ### T722 · Taglia minima TM6: riparazioni dei sei universi — ingrandimento gratuito per densità ed elenco riscolture (assorbe T676e) — `da fare`
 - Pipeline: neon · sforzo high · stima 1.5% · approvato · priorità 4
