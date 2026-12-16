@@ -49,7 +49,7 @@
   `ensureStructureFloors`, mai fidato dal Concilio). `structuresHeld`, `model.reuse` (`reuseOptions`) e `ModelDirector.free` non offrono né
   copiano voci sotto soglia per luoghi nuovi, mentre i luoghi già salvati tengono ciò che indossavano (niente fantasmi nuovi). La classe
   `building` non chiede porta né arredo (`furnishedClass` solo `structure`, rivisto ADR-0369).
-- **Le case del seme alla soglia** (ADR-0381, T720; passo TM4): la Casetta (`building`, il generico dei lotti sotto 5) è il monolocale della
+- **Le case del seme alla soglia** (ADR-0382, T720; passo TM4): la Casetta (`building`, il generico dei lotti sotto 5) è il monolocale della
   Media dal metro, 64 × 64 × 64 voxel a 16 (`vpt: 16` nella voce), la Casa a graticcio (`structure`, da 5) e la Fattoria si entrano: a ogni
   seme un piano dalla porta col tetto e più di 9 caselle² larghe 3 (`mediumErrors`, `tests/seme-al-metro.test.ts`); il `floor` dell'indice è
   misurato dal kernel. Arrivano agli universi con `upgradeFromSeed`; le case di prima sono in `tests/fixtures/seme-di-prima/`.

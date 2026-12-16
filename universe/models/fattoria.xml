@@ -8,7 +8,7 @@ patterns: door and windows grow from a seed (`all` with steps), like the rooms o
 The yard grows from the seed and has a palisade; the house stands in its back half, with walls two
 voxels thick, half-timbering, a gable roof with plastered gables, a chimney; in front a gravel path up
 to the gate and two vegetable beds; inside a table. The door opens (action); the chimney smokes.
-Rewritten by hand at the measure of the metre (T720, TM4 of T700, ADR-0381): the house was 45-53 × 29 voxels, its room 1.6 tiles
+Rewritten by hand at the measure of the metre (T720, TM4 of T700, ADR-0382): the house was 45-53 × 29 voxels, its room 1.6 tiles
 wide (4 tiles² of floor); now 57-69 × 55, a room of more than 3 × 3 tiles under a storey of 33-42 voxels, the yard deeper to hold it.
 -->
 <sequence values="BXYFfEPpQRrIWwNnDdOoUKhjSGgTta#0zv" size="100 100 80" origin="True" symmetry="(xy)">

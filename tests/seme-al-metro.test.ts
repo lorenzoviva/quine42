@@ -1,4 +1,4 @@
-// T720 (TM4 of T700, ADR-0381): the seed's three houses rewritten by hand at the least habitable floor. The Casetta (`building`, the generic of
+// T720 (TM4 of T700, ADR-0382): the seed's three houses rewritten by hand at the least habitable floor. The Casetta (`building`, the generic of
 // the small lots) is the one-room house of the Medium from the metre, 4 × 4 × 4 tiles at 16 voxels a tile; the Casa a graticcio (`structure`,
 // the generic of the lots of 5 and more) a Large house one enters; the Fattoria a farm whose house one enters. Each passes, at every seed, the
 // checks of a building one enters under the Large (`mediumErrors`: one storey reached from the door with its roof, the door and the storey at

@@ -1,4 +1,4 @@
-# ADR-0381 — Le case del seme alla soglia abitabile: la Casetta Media dal metro, la Casa a graticcio e la Fattoria che si entrano
+# ADR-0382 — Le case del seme alla soglia abitabile: la Casetta Media dal metro, la Casa a graticcio e la Fattoria che si entrano
 
 Data: 2026-12-16 · Stato: accettato (task T720 del backlog, passo TM4 della catena di T700; la domanda di T675 sulla Casetta di aurora, risposta
 5 A di [`domande/T700.md`](../pipeline/domande/T700.md)) · Completa: ADR-0134 (le case comuni del mondo), ADR-0289 (le case alla misura del lotto:

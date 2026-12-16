@@ -1,4 +1,4 @@
-# Le case del seme alla soglia abitabile (T720, TM4, ADR-0381)
+# Le case del seme alla soglia abitabile (T720, TM4, ADR-0382)
 
 La Casetta, la Casa a graticcio e la Fattoria del seme riscritte a mano: ognuna si entra dalla porta e ha al piano terra più di 9 caselle² di
 pavimento larghe 3 (`HABITABLE`), a ogni seme provato (`tests/seme-al-metro.test.ts`). I programmi di prima sono in
