@@ -43,7 +43,7 @@ import { reservedName } from './paths';
 import { CAMPAIGN_FILE, readCampaign } from './campaign';
 import { internalCardsIn, internalEffect, internalFields, internalManifest, internalManifest0_5, internalName, italianName, SOLO_BEFORE_0_4 } from './internalNames';
 import { strataErrors, strataPalette, strataProgramErrors } from './strata';
-import { terrainPhysicsErrors } from './nature';
+import { MAX_PLANETS, terrainPhysicsErrors } from './nature';
 import { grainErrors } from './grain';
 import { coverErrors } from './cover';
 import { insetErrors } from './inset';
@@ -747,6 +747,9 @@ export class Validator {
     // The biomes it stands on (T661): of the closed axis.
     const biome = biomeErrors((def as { biome?: unknown }).biome).map((e) => `${id}: ${e}`);
     if (biome.length) return biome;
+    // The band it stands on (T713): the orbit or a planet, a whole number.
+    const band = (def as { band?: unknown }).band;
+    if (band !== undefined && !(typeof band === 'number' && Number.isInteger(band) && band >= 0 && band <= MAX_PLANETS)) return [`${id}: band, la fascia dei suoi luoghi: 0 l'orbita, da 1 a ${MAX_PLANETS} un pianeta`];
     try {
       compile(def.program);
     } catch (e) {

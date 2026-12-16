@@ -8895,7 +8895,7 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Dipende da: T700
 - Esito: il generico del seme si vedeva in aurora (13 lotti, giusto) e in ogni Genesi offline; ora ciò che non aspetta niente veste la casa del seme della sua ambientazione (dodici programmi che si entrano, `tools/generici/`, scelti da `Forms.resolve` col tema o col `setting`, ADR-0371, kernel 0.13.54); il medievale e aurora restano come sono; non provato: un lotto composto dal mondo con le case nuove nel browser (la Genesi offline moderna non ne ha messi entro 3 luoghi: case posate dalla console con `forms.resolve`); le case medievali del seme (Casetta, Casa a graticcio) restano sotto la soglia di T700, come chiede la domanda 5 di T700; sicurezza: nessuna superficie nuova.
 
-### T713 · Gli ambienti dei pianeti nelle terre comuni di astra — `da fare`
+### T713 · Gli ambienti dei pianeti nelle terre comuni di astra — `fatto` (`94307b57`)
 - Pipeline: claude · sforzo high · stima 2% · approvato · browser · priorità 33
 - Step: —
 - Contesto: difetto rimasto dal giro della libreria (T669, T674; `lab/banco/libreria-mondo/giro.md`, ultime righe: «Restano … gli ambienti dei pianeti nelle terre comuni di `astra`»). Le terre comuni valgono solo sulla fascia 0 del mondo di casa (T672, kernel 0.13.36) e sui pianeti stanno gli ambienti del bioma del luogo (T673, ADR-0353), ma nei pesi delle terre comuni di astra entrano ambienti scritti per i pianeti. Dettagli: `docs/architettura/pianeti.md` (fasce, ADR-0236), `concilio.md` (terre comuni coi pesi, `placeWeights`, ADR-0345, 0353, 0355), `geografia.md`.
@@ -8904,6 +8904,7 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Browser: sì — una copia di astra, la stazione e una terra comune: nessuna superficie di pianeta; screenshot prima e poi.
 - Quando è fatto: verifica nel browser; commit su `task/T713` e nell'universo; Sicurezza: scrivi l'esito.
 - Dipende da: —
+- Esito: in un mondo coi pianeti un ambiente dice la sua fascia (`band`) e il kernel lo offre solo lì (ADR-0384, kernel 0.14.6); i dati di astra sono corretti in `step8.2A-lab3d` (commit `56636d0`, tag `prima-di-T713`): fasce dei 13 ambienti, terre comuni tolte (verranno ripesate sull'orbita), 8 nomi per i pianeti tolti; i 12 piani del Concilio al centro della stazione col `block-quarter` restano; la copia di beta-run-4 (0.13) non è toccata; non provato: il nuovo peso delle terre comuni con modelli veri e la Genesi di un mondo del vuoto con modelli veri; Sicurezza: nessuna superficie nuova (un campo di un modulo di dati letto senza fidarsi, niente sul filo né in Lua).
 
 ### T714 · La prova nel browser del sottosuolo dei complessi: le cripte di aurora, le fogne steampunk, le reti fra i blocchi — `da fare`
 - Pipeline: claude · sforzo high · stima 2.5% · approvato · browser · priorità 34
