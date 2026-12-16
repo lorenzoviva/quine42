@@ -44,7 +44,7 @@ spezzone, i fiumi al mare.
    passerelle come terra che si cammina sopra un fiume che continua, dice di ogni pezzo di fiume dove va (il mare, un lago, dove si secca,
    il limite del visto; «senza sbocco» lo spezzone o l'anello) e riassume i fogli scritti (i numeri del § 4.5: fiumi, dove finiscono anche
    per gli affluenti, livelli che salgono, laghi, cascate, delta, letti asciutti).
-6. **La versione**: `Z` sale (0.14.6). Niente cambia in un universo che non lancia il comando; nessun formato cambia.
+6. **La versione**: `Z` sale (0.14.7: T713 era entrato nel base con la stessa 0.14.6, T751). Niente cambia in un universo che non lancia il comando; nessun formato cambia.
 
 ## Conseguenze
 
