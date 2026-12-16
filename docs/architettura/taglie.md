@@ -31,6 +31,10 @@
   abitazioni e non abitazioni (cappelle, capanni, torri, magazzini); `lab/scripts/edifici-piccoli.ts` mostra in tabella anche le colonne
   «pavimento», «largo», «piani in miniatura» e «porta in miniatura»; la misura dell'intero studio è `lab/scripts/taglia-minima.ts`. I passi
   successivi portano il seme (TM4), i complessi (TM5) e le riparazioni dei sei universi (TM6).
+- **Le case del seme alla soglia** (ADR-0381, T720; passo TM4): la Casetta (`building`, il generico dei lotti sotto 5) è il monolocale della
+  Media dal metro, 64 × 64 × 64 voxel a 16 (`vpt: 16` nella voce), la Casa a graticcio (`structure`, da 5) e la Fattoria si entrano: a ogni
+  seme un piano dalla porta col tetto e più di 9 caselle² larghe 3 (`mediumErrors`, `tests/seme-al-metro.test.ts`); il `floor` dell'indice è
+  misurato dal kernel. Arrivano agli universi con `upgradeFromSeed`; le case di prima sono in `tests/fixtures/seme-di-prima/`.
 - **La Media dal metro** (ADR-0377, T718, contratto 0.14; risposte 2 A e 7 A di [`domande/T700.md`](../pipeline/domande/T700.md)): per gli
   edifici sotto la Grande comanda il metro, non la scala di D&D. Una struttura di taglia Media è il monolocale di 4 × 4 × 4 caselle a 16 voxel
   per casella (`MEDIUM_TILES`, `fromMetre` in `src/mj/classes.ts`: 64 voxel, la porta e il piano della Grande), un piano e il suo tetto; la

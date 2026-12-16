@@ -78,8 +78,9 @@ describe('the scale of the parts one lives in (T338)', () => {
   }, 60_000);
 });
 
+// The seed's farm as it was before T720 (TM4 of T700), kept in tests/fixtures/seme-di-prima: the seed's own is now a house one enters.
 describe('the farm of 5 × 5 tiles of before (T338)', () => {
-  const farm = fs.readFileSync('universe/models/fattoria.xml', 'utf8');
+  const farm = fs.readFileSync('tests/fixtures/seme-di-prima/fattoria.xml', 'utf8');
 
   it('has a house too small at every seed: its largest room is under the measure', () => {
     for (const seed of [1, 2, 3, 4]) {

@@ -19,6 +19,8 @@ import { classOf, tilesOf } from '../src/mj/classes';
 /** The program of neapolis's small common house, as T273 installed it (`lab/banco/universi-cloud/neapolis`). */
 const SMALL_HOUSE = readFileSync('lab/banco/universi-cloud/neapolis/models/casa-comune-edificio-f2e1f8de.xml', 'utf8');
 const BUILDING = classOf('building')!;
+/** The seed's cottage as it was before T720 (TM4 of T700), kept in tests/fixtures/seme-di-prima. */
+const OLD_COTTAGE = readFileSync('tests/fixtures/seme-di-prima/building.xml', 'utf8');
 const measure = (xml: string, vpt: number) => {
   const r = runForm({ xml, seed: 1, vpt, ...(/\ssize="/.test(xml.slice(0, 600)) ? {} : { size: [50, 50, 50] }) });
   return classFit(r.grid, r.palette, vpt, tilesOf(BUILDING));
@@ -40,8 +42,9 @@ describe('gli edifici disegnati piccoli come mobili (T428)', () => {
     expect(fitted.fit).toBe(small.fit);
   });
 
-  it('il casale del seme (25 voxel con la map × 2) è alla misura della classe e resta a 20', () => {
-    const seed = measure(bundledFiles['models/building.xml'], 20);
+  it('il casale di prima del seme (25 voxel con la map × 2) è alla misura della classe e resta a 20', () => {
+    // The seed's cottage before T720 (TM4): the seed's own is now the one-room house of the Medium from the metre, 64 voxels at 16.
+    const seed = measure(OLD_COTTAGE, 20);
     expect(seed.small).toBe(false);
     expect(seed.fit).toBe(20);
     expect(seed.height).toBeGreaterThanOrEqual(BUILDING.minHeight!);
@@ -104,11 +107,11 @@ describe('le case dei lotti piccoli alla misura del lotto (T572)', () => {
     expect(checkProgram(A1_HOUSE, BUILDING, undefined, files(A1_HOUSE), { dwelling: true }).error ?? '').not.toMatch(/impronta/);
   });
 
-  it('la casa offline e la casa comune di prima alla densità di T428 hanno l’impronta di una casa; il casale del seme è sotto smallDwellingErrors', () => {
+  it('la casa offline e la casa comune di prima alla densità di T428 hanno l’impronta di una casa; il casale di prima del seme è sotto smallDwellingErrors', () => {
     const offline = checkProgram(MOCK_SMALL_HOUSE_PROGRAM, classOf('structure')!, 'medium', files(MOCK_SMALL_HOUSE_PROGRAM), { dwelling: true });
     expect(offline.error).toBeUndefined();
-    // The seed's cottage is a cottage in a garden (32 × 16 voxels at the first seed): smallDwellingErrors flags its footprint.
-    const seed = bundledFiles['models/building.xml'];
+    // The seed's cottage of before T720 is a cottage in a garden (32 × 16 voxels at the first seed): smallDwellingErrors flags its footprint.
+    const seed = OLD_COTTAGE;
     const sr = runForm({ xml: seed, seed: 1, vpt: 20, files: files(seed) });
     expect(smallDwellingErrors(analyse({ grid: sr.grid as never, finished: true, steps: 1, ms: 0 }, sr.palette, { grounded: true }).bbox, 50, 50)[0]).toMatch(/^impronta:/);
     const before = measure(SMALL_HOUSE, 8);

@@ -20,6 +20,10 @@ import { admitCard } from '../server/bring';
 import { classOf, HABITABLE } from '../src/mj/classes';
 import { isHabitable } from '../src/mj/check';
 import type { FileMap } from '../src/kernel/types';
+import { readFileSync } from 'node:fs';
+
+/** The seed's farm as it was before T720 (TM4): its house 1.6 tiles wide inside, under the threshold. The seed's own passes it now. */
+const OLD_FARM = readFileSync('tests/fixtures/seme-di-prima/fattoria.xml', 'utf8');
 
 const STRUCTURE = classOf('structure')!;
 const BUILDING = classOf('building')!;
@@ -75,7 +79,7 @@ describe('TM3: il validatore e addModel rifiutano ogni nuova structure sotto HAB
     expect(k.addModel('struttura-blocco', SOLID_BLOCK, { class: 'structure', size: 'medium', name: 'Blocco' }, 'prova')).toBe(false);
     expect(k.addModel('struttura-minuscola', TINY_ROOM, { class: 'structure', size: 'medium', name: 'Minuscola' }, 'prova')).toBe(false);
     expect(k.addModel('struttura-corridoio', NARROW_CORRIDOR, { class: 'structure', size: 'large', name: 'Corridoio' }, 'prova')).toBe(false);
-    expect(k.addModel('struttura-vecchia-fattoria', bundledFiles['models/fattoria.xml'], { class: 'structure', size: 'large', name: 'Fattoria' }, 'prova')).toBe(false);
+    expect(k.addModel('struttura-vecchia-fattoria', OLD_FARM, { class: 'structure', size: 'large', name: 'Fattoria' }, 'prova')).toBe(false);
     expect(k.forms.info('struttura-blocco')).toBeUndefined();
     expect(k.forms.info('struttura-corridoio')).toBeUndefined();
 
@@ -153,7 +157,7 @@ describe('TM3: carte (fatte a mano e portate) rifiutano le structure sotto sogli
   it('handmadeProgramErrors rifiuta le structure sotto soglia e accetta quelle abitabili', () => {
     expect(handmadeProgramErrors({ kind: 'model', xml: SOLID_BLOCK, class: 'structure', size: 'large' }).join('\n')).toMatch(/^seme 1: pavimento:/);
     expect(handmadeProgramErrors({ kind: 'model', xml: NARROW_CORRIDOR, class: 'structure', size: 'large' }).join('\n')).toMatch(/^seme 1: pavimento:/);
-    expect(handmadeProgramErrors({ kind: 'model', xml: bundledFiles['models/fattoria.xml'], class: 'structure', size: 'large' }).join('\n')).toMatch(/^seme 1: pavimento:/);
+    expect(handmadeProgramErrors({ kind: 'model', xml: OLD_FARM, class: 'structure', size: 'large' }).join('\n')).toMatch(/^seme 1: pavimento:/);
     // A handmade Medium structure at the D&D 2.5-tile box (50×50×50 at 20 vpt) cannot reach 9 tiles² → refused.
     expect(handmadeProgramErrors({ kind: 'model', xml: MOCK_COTTAGE_PROGRAM, class: 'structure', size: 'medium' }).join('\n')).toMatch(/^seme 1: pavimento:/);
     // A handmade Medium structure that declares `vpt="16"` and its 64×64×64 box passes `HABITABLE`.
@@ -207,9 +211,10 @@ describe('TM3: compositore, riuso e copia gratuita escludono le voci sotto sogli
     const k = await boot(files, { decisions: forcePick });
     const req = { id: 'struttura-nuova-bottega', nome: 'Bottega stretta', aspetto: 'una bottega', classe: 'structure', taglia: 'large' as const };
     const opts = k.sculpting.reuseOptions(req).map((o) => o.id);
-    // Below-threshold seed and pre-TM3 structures are absent; habitable seed structures are offered.
-    expect(opts).not.toContain('structure');
-    expect(opts).not.toContain('fattoria');
+    // Below-threshold pre-TM3 structures are absent; habitable seed structures are offered, the Casa a graticcio and the Fattoria too since
+    // T720 (TM4) rewrote them at the threshold.
+    expect(opts).toContain('structure');
+    expect(opts).toContain('fattoria');
     expect(opts).not.toContain('struttura-locanda-del-cinghiale');
     expect(opts).not.toContain('struttura-vecchia-piccola');
     expect(opts).not.toContain('struttura-scalabile-piccola');

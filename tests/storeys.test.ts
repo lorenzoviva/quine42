@@ -177,6 +177,10 @@ describe('structures with more storeys', () => {
     }
     k.tick(1 / 60);
     k.carpet()!.active = false;
+    // The generic houses of the lots out of the way (T720: the seed's are rewritten at the least habitable floor, larger, and stand on the
+    // patch the tower stood on).
+    for (const sid of k.ecs.query('structure', 'form')) if (['structure', 'building'].includes((k.ecs.get(sid, 'form') as FormComp).model)) k.ecs.destroy(sid);
+    (k as unknown as { rebuildSolids(): void }).rebuildSolids();
     const spot = flatSpot(k);
     expect(spot).toBeDefined();
     const [cx, cy] = spot!;

@@ -102,6 +102,9 @@ describe('una cosa solida posata dentro una struttura non chiude il cammino (T51
       });
     }
     expect(sids.length).toBeGreaterThan(0);
+    // The doors open (T720: the seed's houses are rooms of more than 3 × 3 tiles, where a thing inside shuts nothing; in the doorway it does).
+    for (const sid of sids) k.doModelAction(sid, 'open');
+    kk.rebuildSolids();
     await k.forms.settled('furniture', 1);
     const thing = { model: 'furniture', seed: 1, yaw: 0, f: k.forms.ready('furniture', 1)! };
     const S = k.config.chunkSize;

@@ -381,8 +381,8 @@ describe('varianza e scala (T180)', () => {
 
   it('un programma con una `size` sua non cresce con la taglia, e si dice', () => {
     const p = provaSemi(bundledFiles['models/structure.xml']!, CASA, { semi: 2 });
-    expect(p.taglie.map((t) => t.box)).toEqual([[72, 72, 90], [72, 72, 90]]);
-    expect(p.taglie[1]!.semi[0]!.difetti.join(' ')).toContain('scatola: 72 × 72 × 90 (la taglia enorme dà 120 × 120 × 96)');
+    expect(p.taglie.map((t) => t.box)).toEqual([[78, 78, 90], [78, 78, 90]]);
+    expect(p.taglie[1]!.semi[0]!.difetti.join(' ')).toContain('scatola: 78 × 78 × 90 (la taglia enorme dà 120 × 120 × 96)');
   }, 60_000);
 
   it('la scatola attesa conta la cantina: una locanda non è sbagliata per i suoi voxel sotto il suolo', () => {

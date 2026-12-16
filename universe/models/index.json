@@ -130,7 +130,8 @@
  "building": {
   "class": "building",
   "name": "Casetta",
-  "author": "procedurale, a mano (Claude Cloud, T270)"
+  "author": "procedurale, a mano (Claude Cloud, T270; Claude Code, T720)",
+  "vpt": 16
  },
  "monument": {
   "class": "monument",
@@ -140,10 +141,10 @@
  "structure": {
   "class": "structure",
   "name": "Casa a graticcio",
-  "author": "procedurale, a mano (Claude Cloud, T270)",
+  "author": "procedurale, a mano (Claude Cloud, T270; Claude Code, T720)",
   "floor": {
-   "floor": 3.7734375,
-   "side": 1.3125
+   "floor": 12.3515625,
+   "side": 3.375
   }
  },
  "vessel": {
@@ -159,10 +160,10 @@
  "fattoria": {
   "class": "structure",
   "name": "Fattoria",
-  "author": "procedurale, a mano (Claude Cloud, T270)",
+  "author": "procedurale, a mano (Claude Cloud, T270; Claude Code, T720)",
   "floor": {
-   "floor": 4.07421875,
-   "side": 1.5625
+   "floor": 10.9140625,
+   "side": 3.1875
   }
  },
  "corona-magia": {
