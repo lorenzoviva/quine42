@@ -9238,7 +9238,7 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Dipende da: —
 - Esito: merge di `task/T702` su `task/T746` (`6238ad56`): `ensureHydroSheet` di T706 fa il foglio con `HydroSheets` di T702 e poi nomina le acque; `chooseNature` scrive `nature.hydro: true` con le premesse `hydro`; versione 0.13.57 in `KERNEL_VERSION`, `package.json` e `universe.json`; `idrografia.md` fuso (I2 accanto a I6); riga dell'idrografia in `AGENTS.md` accorciata (61 429 byte su 61 440); suite 443/443 file e typecheck verdi coi turni; manca il nome delle acque nei fogli fatti dopo la Genesi (solo il primo foglio le nomina); la prova rapida nel browser non è fatta (la parte cambiata è coperta da `idrografia-genesi` e `idrografia-mondo-*`).
 
-### T747 · Idrografia: i nomi delle acque in ogni foglio, e la prova nel browser dopo il merge di T746 — `da fare`
+### T747 · Idrografia: i nomi delle acque in ogni foglio, e la prova nel browser dopo il merge di T746 — `fatto` (`82d3aa7e`)
 - Pipeline: claude · sforzo high · stima 2.5% · approvato · priorità 4
 - Step: —
 - Contesto: nasce da T746 (`dossier T746`, `traccia T746`) e T702/T706 (`dossier T702`, `dossier T706`). Il merge compone `ensureHydroSheet` di T706 con `HydroSheets` di T702, ma solo il primo foglio (alla Genesi) nomina le acque: i fogli fatti dopo restano senza nomi di fiumi e laghi. La prova rapida nel browser del merge non è stata fatta (T702 era verificato prima del merge).
@@ -9247,6 +9247,7 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Browser: sì.
 - Quando è fatto: nomi in ogni foglio, test verdi, schermate della prova nel banco del task.
 - Dipende da: —
+- Esito: ogni foglio idrografico nomina fiumi e laghi appena scritto (`HydroHost.made` → `nameHydroSheet`), dalla riserva e dal seme, senza chiamate; un fiume che entra dal foglio accanto tiene nome e sorgente di monte senza consumare la riserva; i fogli fatti a riserva vuota si nominano quando l'arricchimento `names:waters` la riempie (`Kernel.nameHydroSheets`, prima i fogli di monte); kernel 0.14.5; `tests/idrografia-nomi-fogli.test.ts` (3 test); suite 451 file e typecheck verdi nei turni; banco `lab/banco/idrografia-nomi/` con 6 schermate; non provato: l'arricchimento vero del Cartografo (offline simulato dalla console); limite: i fiumi corti dei fogli già fatti consumano la riserva prima dei fiumi maggiori dei fogli nuovi; da guardare a parte: i torrenti «(invalicabile)» al passaggio del mouse. Sicurezza: nessuna superficie nuova (stessi file `world/atlas.json` e `world/names.json`, scritti solo dal kernel).
 
 ### T748 · Integrare T721: i conflitti dopo T702/T746 e T718 — `fatto` (`b7127334`)
 - Pipeline: claude · sforzo high · stima 3% · approvato · priorità 1
