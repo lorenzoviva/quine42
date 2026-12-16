@@ -1,4 +1,4 @@
-// T703 (ADR-0378): the rule 10 with the rivers, measured on new worlds (no call, the local models). Two measures:
+// T703 (ADR-0379): the rule 10 with the rivers, measured on new worlds (no call, the local models). Two measures:
 //   --cascate: around the high falls of the first sheet of a Far West, the network of every place with and without the falls (what the
 //              world gives as reachable and no ramp reaches, the ramps, the enclaves kept, those behind a fall);
 //   --traversate: along the longest rivers of a world, the fords and the footbridges the kernel laid, and the places people live in.

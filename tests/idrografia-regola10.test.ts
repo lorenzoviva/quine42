@@ -1,4 +1,4 @@
-// T703 (ADR-0378): the rule 10 with the rivers, in worlds born with their hydrography. In a new Far West no fall of a river is swum up (the
+// T703 (ADR-0379): the rule 10 with the rivers, in worlds born with their hydrography. In a new Far West no fall of a river is swum up (the
 // server's step and the walk of Lua alike), one goes down a fall only into deep water, and the kernel lays nothing beside a fall: no ford,
 // no footbridge, no ramp behind it (D3 of the author: what lies behind a fall is reached climbing, or with the means). In a new world of the
 // hills with its villages, and in the Far West as it is, every place people live in that a water divides has a ford or a footbridge, and the

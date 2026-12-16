@@ -1,4 +1,4 @@
-// The fords and the footbridges of a place (T703, ADR-0378; docs/design/idrografia.md § 5, D4 A of T698): where the people cross the
+// The fords and the footbridges of a place (T703, ADR-0379; docs/design/idrografia.md § 5, D4 A of T698): where the people cross the
 // waters of the hydrography on foot, since they do not swim.
 // - A **ford** where a way of the place meets a brook (a river, a branch of a delta, at most `FORD_WIDTH` tiles wide): the tiles of the
 //   brook it crosses become water one walks slowly (`fordTerrain`: shallow water on a bed of pebbles, at the water's level), for everyone.

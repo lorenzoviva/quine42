@@ -1,4 +1,4 @@
-// T703 (ADR-0378): the rule 10 with the rivers, on places made on purpose. The network of a place whose plan has the mark of the
+// T703 (ADR-0379): the rule 10 with the rivers, on places made on purpose. The network of a place whose plan has the mark of the
 // hydrography joins two swum tiles only within the jump: a fall is not swum up, and what only a fall joins to the network lies behind it
 // (kept, never ramped, never stranded); within the jump the water goes both ways (the rapids). The fords where a way meets a brook, the
 // footbridges where a water divides a place people live in, never on the border, never at a fall.

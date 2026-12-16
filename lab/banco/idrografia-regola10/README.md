@@ -1,6 +1,6 @@
 # La regola 10 coi fiumi nel browser (T703, I3 dell'idrografia)
 
-Data: 2026-12-16 · kernel 0.14.1 · Decisione: [ADR-0378](../../../docs/adr/0378-la-regola-10-coi-fiumi.md) · Dettagli:
+Data: 2026-12-16 · kernel 0.14.1 · Decisione: [ADR-0379](../../../docs/adr/0379-la-regola-10-coi-fiumi.md) · Dettagli:
 [`docs/architettura/rete.md`](../../../docs/architettura/rete.md), [`docs/architettura/idrografia.md`](../../../docs/architettura/idrografia.md) ·
 Studio: [`docs/design/idrografia.md`](../../../docs/design/idrografia.md) § 5
 
@@ -39,7 +39,7 @@ Dalla console:
   (y = −9,04): non si butta. Sei cascate alte nei nove luoghi pianificati attorno a quelle del foglio.
 - **Il guado**: tenendo «destra» dal sentiero, il viandante passa le due caselle del guado camminando (mai `swimming`), a metà passo (circa 3
   caselle al secondo contro 6 sul sentiero), e si ferma al dirupo oltre: quella parte sta dietro la cascata (un'enclave tenuta, ci si
-  cala arrampicando), e il sentiero lì finisce al ciglio, come ADR-0378 dice.
+  cala arrampicando), e il sentiero lì finisce al ciglio, come ADR-0379 dice.
 - **La passerella**: tenendo «giù» il viandante la attraversa camminando; la via delle persone (`k.npc.routeStep`, ciò che `world.path`
   dà) va dalla riva del borgo all'altra passando sulle sue sei caselle.
 - In tutti e due i mondi: nessun guasto del kernel, ogni piano col segno `hydro`, in console solo i messaggi dell'estensione del browser.

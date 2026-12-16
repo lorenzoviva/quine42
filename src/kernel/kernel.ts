@@ -2295,7 +2295,7 @@ export class Kernel {
 
 /**
    * The palette of the world: the generator's terrains, the missing tile, and in a world of the void (T445, ADR-0233) the void, the kernel's
-   * (`VOID_CODE`), whatever a terrain of the generator says of that code. In a world born with its hydrography (T703, ADR-0378) the ford
+   * (`VOID_CODE`), whatever a terrain of the generator says of that code. In a world born with its hydrography (T703, ADR-0379) the ford
    * and the footbridge, the kernel's too, at the first codes of `CROSSING_CODES` its terrains leave free.
    */
   private paletteOf(tiles: Record<string, TerrainDef> | undefined): Record<string, TerrainDef> {
@@ -6637,7 +6637,7 @@ export class Kernel {
       if (!quiet) this.council.say('kernel', 'errore', `ambiente ${plan.layout} non eseguibile: ${(e as Error).message}`);
       result = layout(this.rows(ch.draft), this.palette, opts);
     }
-    // Its fords and footbridges (T703, ADR-0378): where its ways meet a brook, and where a water would divide the people who live there.
+    // Its fords and footbridges (T703, ADR-0379): where its ways meet a brook, and where a water would divide the people who live there.
     if (plan.hydro === true) result = this.crossed(ch, plan, result, block);
     let tiles = result.grid.join('');
     for (const [tile, code] of Object.entries(plan.edits ?? {})) {
@@ -6655,7 +6655,7 @@ export class Kernel {
   }
 
   /**
-   * The fords and footbridges of a place laid on its layout (T703, ADR-0378, `placeCrossings`): read on the ground as its network reads it
+   * The fords and footbridges of a place laid on its layout (T703, ADR-0379, `placeCrossings`): read on the ground as its network reads it
    * (`aloneLevels`: its water at its level, its banks), the water the tiles of the hydrography one swims (never the sea's), a brook a river
    * or a branch at most `FORD_WIDTH` tiles wide; the people of the place its houses, its block, the persons of its plan. The result with
    * the tiles laid, in `piers` (nothing stands on them) and in `crossings`; the same result where there is nothing to lay.
@@ -8913,7 +8913,7 @@ export class Kernel {
     const targets = [...result.mustReach, ...ways, ...(corner >= 0 ? [corner] : [])];
     const roughness = readRoughness(plan.roughness) ?? roughnessOf(ground);
     // Every world climbs (T477, R3): a mountainous place keeps the enclaves a climb reaches. Where the plan has the mark of the hydrography
-    // (T703, ADR-0378) a fall is not swum up: what only a fall joins to the network is apart, as behind a cliff.
+    // (T703, ADR-0379) a fall is not swum up: what only a fall joins to the network is apart, as behind a cliff.
     return placeNetwork(ground, result.start, targets, { roughness, climb: true, ...(plan.hydro === true ? { falls: true } : {}) });
   }
 
@@ -9868,7 +9868,7 @@ export class Kernel {
   }
 
   /**
-   * Whether the rules of the hydrography hold on a tile (T703, ADR-0378): in a world born with it (`nature.hydro`), on a place whose plan has
+   * Whether the rules of the hydrography hold on a tile (T703, ADR-0379): in a world born with it (`nature.hydro`), on a place whose plan has
    * its mark; a thin client has no plans, and its world's nature says it (a world born with the hydrography plans every place with the mark).
    */
   private hydroRules(col: number, row: number): boolean {
@@ -9878,7 +9878,7 @@ export class Kernel {
   }
 
   /**
-   * Whether the water of a tile one swims is deep (T703, ADR-0378): its terrain says so (the sea), or its bed lies `DEEP_WATER` levels or
+   * Whether the water of a tile one swims is deep (T703, ADR-0379): its terrain says so (the sea), or its bed lies `DEEP_WATER` levels or
    * more under its surface as the relief has it (a river four tiles wide, a lake away from its shore), the same for a thin client, which has
    * the relief of the server. A reef never.
    */
@@ -9891,7 +9891,7 @@ export class Kernel {
   }
 
   /**
-   * Whether a body swimming from the tile under `from` to the tile beside it under (x, y) (carpet space) is stopped by a fall (T703, ADR-0378,
+   * Whether a body swimming from the tile under `from` to the tile beside it under (x, y) (carpet space) is stopped by a fall (T703, ADR-0379,
    * rule 10): both swum, where the rules of the hydrography hold, the second more than the jump over the first (a fall is not swum up) or
    * more than the jump under it and not deep (one goes down a fall only into deep water). The middle of the body decides: its box may lean
    * on the fall, its feet never cross it the wrong way. Not across more than a tile: a step, not a jump.
@@ -9907,7 +9907,7 @@ export class Kernel {
 
   /**
    * Whether a jump from feet at `h0` (tiles) into the water at (x, y) falls more than the jump into water that is not deep, where the rules
-   * of the hydrography hold (T703, ADR-0378): one throws oneself down a fall only where the water below takes it.
+   * of the hydrography hold (T703, ADR-0379): one throws oneself down a fall only where the water below takes it.
    */
   private shallowFall(h0: number, x: number, y: number): boolean {
     const col = Math.floor(x), row = Math.floor(y);
@@ -9947,7 +9947,7 @@ export class Kernel {
   /**
    * A tile for the wanderer's body (T438, ADR-0224): what `freeTile` lets through, and the water one swims, but the deep one not for who is
    * too loaded to swim (`heavy`: then the shore stops them, and the world says why once in a while). Under the surface (`under`, T481) only
-   * the water: a diver comes up before stepping ashore. Where the rules of the hydrography hold (T703, ADR-0378) the deep water is also
+   * the water: a diver comes up before stepping ashore. Where the rules of the hydrography hold (T703, ADR-0379) the deep water is also
    * the one whose bed lies deep (`deepWaterAt`): a big river, a lake away from its shore.
    */
   private bodyTile(col: number, row: number, heavy: boolean, under = false): boolean {
@@ -9975,7 +9975,7 @@ export class Kernel {
   /**
    * Carpet-space collision of the wanderer acting (T438): as `free`, but they swim where the water is swum (NPCs and things do not); a rise of
    * the ground a body does not walk stops them too (T474), but on a vehicle's deck, which carries them over what is under it. With `from`,
-   * where the body steps from (a step of the walk, the current): a fall stops it too (T703, ADR-0378, `fallStopsAt`).
+   * where the body steps from (a step of the walk, the current): a fall stops it too (T703, ADR-0379, `fallStopsAt`).
    */
   bodyFree(x: number, y: number, r: number, z?: number, from?: { x: number; y: number }): boolean {
     if (![x, y, r].every(Number.isFinite)) return false;
@@ -10018,7 +10018,7 @@ export class Kernel {
     }
     // A rise of the ground the body does not walk (T474): where the box is all in the simulation and on no deck.
     if (sim === 4 && !decked && this.acrossRise(x + ox, y + oy, r)) return false;
-    // A fall (T703, ADR-0378), from where the wanderer is: the walk of Lua asks a step at a time.
+    // A fall (T703, ADR-0379), from where the wanderer is: the walk of Lua asks a step at a time.
     if (sim === 4 && !decked && this.fallStopsAt(this.wandererCarpet(), x + ox, y + oy)) return false;
     return !sim || !this.formBlocks(x + ox, y + oy, r, z);
   }

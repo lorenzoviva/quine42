@@ -56,7 +56,7 @@ export function reshapedTerrain(code: string, tile: TerrainDef | undefined, chan
   const no = (reason: string): Reshaped => ({ ok: false, reason: `«${tile?.name ?? code}» (${code}): ${reason}` });
   if (!tile || code === '?') return no('non è un terreno di questo mondo');
   if (isVoid(tile)) return no('il vuoto è del kernel: la sua fisica non cambia');
-  // The ford and the footbridge of the rivers (T703, ADR-0378) are the kernel's too.
+  // The ford and the footbridge of the rivers (T703, ADR-0379) are the kernel's too.
   if (isCrossingTerrain(tile)) return no('il guado e la passerella sono del kernel: la loro fisica non cambia');
   const base = BASE_CODES[code];
   const layer = tile.layer ?? (tile.solid ? 'rock' : 'ground');

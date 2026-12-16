@@ -1,4 +1,4 @@
-# ADR-0378 — La regola 10 coi fiumi: le cascate non si risalgono, i guadi e le passerelle
+# ADR-0379 — La regola 10 coi fiumi: le cascate non si risalgono, i guadi e le passerelle
 
 Data: 2026-12-16 · Stato: accettato (task T703 del backlog, I3 dello studio [`idrografia.md`](../design/idrografia.md), § 5 e § 8; risposte
 dell'autore del 15/12 in [`domande/T698.md`](../pipeline/domande/T698.md): **D3 A senza sentiero**, D4 A) · Completa:

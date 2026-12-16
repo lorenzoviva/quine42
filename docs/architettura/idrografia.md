@@ -5,7 +5,7 @@
 Lo strato **2a** della catena delle scale, fra la carta del mondo e il terreno dei luoghi: lo studio è
 [`design/idrografia.md`](../design/idrografia.md) (T698), le decisioni in [ADR-0370](../adr/0370-il-foglio-idrografico.md) (I1, T701),
 [ADR-0376](../adr/0376-il-corso-nel-luogo.md) (I2, T702), [ADR-0373](../adr/0373-la-genesi-dell-idrografia-e-i-nomi.md) (I6, T706) e
-[ADR-0378](../adr/0378-la-regola-10-coi-fiumi.md) (I3, T703). Qui ci sono quattro passi della catena I1-I8: **il foglio idrografico, puro**
+[ADR-0379](../adr/0379-la-regola-10-coi-fiumi.md) (I3, T703). Qui ci sono quattro passi della catena I1-I8: **il foglio idrografico, puro**
 (T701: `src/kernel/hydro.ts`, le premesse, la cornice, l'inondazione, i laghi, la portata, i fiumi, i fronti, il foglio su disco, i nomi
 delle acque `nameSheetWaters`; `src/kernel/hydrosample.ts`, il campione), **il corso nel luogo** (T702: `src/kernel/course.ts`, il corso
 sulle caselle di un luogo, puro; `src/kernel/hydroworld.ts`, i fogli a mondo acceso; nel kernel la bozza, il rilievo, i livelli, il segno
@@ -170,7 +170,7 @@ riserva in atlante e grafo; gli universi nati prima non lo dicono e non cambiano
     (`ChunkView.relief`, `bed`); lo specchio li legge con `HydroHills` (`hillsSource`);
   - **Lua**: `world.hydro_at(x, y)` → `{kind, level, frozen}` o `nil` (`Kernel.hydroInfoAt`): `river`, `lake`, `delta`, `spring`,
     `dry`; una copia; niente in un mondo senza idrografia, fuori dai luoghi posati e per un piano di prima.
-- **La regola 10 coi fiumi** (I3, T703, ADR-0378; per intero in [`rete.md`](rete.md)): nei piani col segno `hydro` una cascata oltre il
+- **La regola 10 coi fiumi** (I3, T703, ADR-0379; per intero in [`rete.md`](rete.md)): nei piani col segno `hydro` una cascata oltre il
   salto non si risale a nuoto e ci si butta solo nell'acqua profonda (`fallStops`; il letto a `DEEP_WATER` livelli, quello di un fiume largo
   quattro caselle, dove chi porta troppo non entra); la rete non unisce una cascata, e ciò che solo lei univa resta dietro di lei, tenuto,
   senza rampe (`Enclave.fall`); il kernel posa i **guadi** dove un sentiero incontra un ruscello e le **passerelle** dove un'acqua divide un

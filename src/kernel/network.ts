@@ -2,7 +2,7 @@
 //
 // Two tiles beside each other are joined when a body walks from one to the other: both open (walked or swum) and their levels within a
 // step (`STEP`, half a tile), or both swum (the water joins the water, whatever lies under it; where the plan has the mark of the
-// hydrography only within the jump, `JUMP`: a fall is not swum up, T703, ADR-0378). From the levels of a place, after its
+// hydrography only within the jump, `JUMP`: a fall is not swum up, T703, ADR-0379). From the levels of a place, after its
 // lots, the kernel keeps joined to its first gate what the world gives as reachable (the other gates, the doors of its lots, the edge of
 // a block's lot and of a landing, the start, its paths and piers): where a rise beyond a step parts one of them from the network, it
 // evens a **ramp**, the shortest way through the tiles it may move along which every step is within `STEP` (a path of a mountain, with no
@@ -96,7 +96,7 @@ export interface NetworkRules {
   roughness: Roughness;
   climb?: boolean;
   /**
-   * The falls of the rivers (T703, ADR-0378): two swum tiles more than the jump apart (`JUMP`) are not joined. A fall is not swum up, and
+   * The falls of the rivers (T703, ADR-0379): two swum tiles more than the jump apart (`JUMP`) are not joined. A fall is not swum up, and
    * the network joins only what a body goes both ways between. What only a fall joins to it (the water joined it at any level before) is
    * **behind the fall**: an enclave kept whatever the roughness, never ramped (no path nor ladder beside a fall, D3 of the author), reached
    * climbing or with a means; its targets are not stranded. Only where the plan has the mark of the hydrography (`ChunkPlan.hydro`):
@@ -106,7 +106,7 @@ export interface NetworkRules {
 }
 
 /**
- * Whether a body swimming from a tile at level `from` to the one beside it at level `to` is stopped by a fall (T703, ADR-0378): up beyond
+ * Whether a body swimming from a tile at level `from` to the one beside it at level `to` is stopped by a fall (T703, ADR-0379): up beyond
  * the jump (`JUMP`) always, down beyond it unless the water below is deep (`deep`): a fall is not swum up, and one jumps into it only where
  * the water takes the fall. Within the jump the water goes both ways (the rapids).
  */
@@ -122,7 +122,7 @@ export interface Enclave {
   means: Means;
   /** Kept because the roughness concedes it; false: the network wanted it and no ramp reaches it (stranded). */
   kept: boolean;
-  /** Behind a fall (T703, ADR-0378): only a fall of a river joined it to the network; kept, never ramped, reached climbing or with a means. */
+  /** Behind a fall (T703, ADR-0379): only a fall of a river joined it to the network; kept, never ramped, reached climbing or with a means. */
   fall?: true;
 }
 
