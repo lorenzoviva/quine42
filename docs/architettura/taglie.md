@@ -52,3 +52,9 @@
 - **Gli annessi dei complessi** (ADR-0380, T721, kernel 0.14.2; passo TM5): nei complessi chi ci vive ha a terra almeno 2 × 2 vani coperti
   (4 × 4 caselle, la Media dal metro), un edificio di un vano è un annesso mai abitato e raro, il resto il kernel lo fonde col vicino o ne fa
   una terrazza (`smallBuildings`, → [`strutture-modulari.md`](strutture-modulari.md)).
+- **Riparazioni dei sei universi** (T722, TM6, assorbe `T676e`): `lab/scripts/taglia-minima.ts --ripara` (ammesso dal generatore come
+  `"script": "taglia-minima"`, ADR-0375) applica l'ingrandimento gratuito per densità (`vpt`) alle Medie e case comuni piccole che
+  raggiungono la soglia abitabile e la porta in piedi stando nei propri lotti (tag `prima-di-taglia-minima`, cancello ADR-0143, idempotente);
+  `--rigenera modelli --tipi …` crea anche la casa comune Media `casa-comune-medium-<hash>` ancora assente e promuove le vecchie
+  `struttura-*-medium` di classe `building` a `structure` Media 4 × 4 × 4 a 16 (`src/kernel/regenerate.ts`, kernel 0.14.3). Le voci e i
+  giri `taglia-minima` per i sei universi sono in `tools/pipeline/config.json → generazione`.

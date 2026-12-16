@@ -18,7 +18,7 @@ import { cellarOf } from './forms';
 import { LARGE_LOT, SMALL_LOT } from './stamps';
 import { readStrata, sampleLotStrata, strataDepthOf, type LotStratum } from './strata';
 import { sculptPlan } from './coefficients';
-import { classOf, growsByRules, isFortified, SIZE_TIERS, sizeOf, sizeRank, STRUCTURE_VPT, TILE, tilesOf, type SizeTier } from '../mj/classes';
+import { classOf, growsByRules, isFortified, landmarkClassOf, SIZE_TIERS, sizeOf, sizeRank, STRUCTURE_VPT, TILE, tilesOf, type SizeTier } from '../mj/classes';
 import { SOUND_CLASS } from '../mj/sound';
 import { anthropicCost } from './ai/prices';
 import { vehicleSpecOf, type VehicleMedium } from './vehicle';
@@ -163,19 +163,24 @@ export function requestOf(id: string, info: ModelInfo, wearers: readonly Wearer[
   const taglia = size && size !== cls?.taglia ? size : undefined;
   const tinta = info.tint ? { tinta: true } : {};
   // Only `structure` is a building one enters with a door (T719, TM3): `building` is built landscape, never asked for a door or as a dwelling.
-  if (info.class === 'structure') {
+  // Legacy small-lot structures from before T718 (`struttura-*-medium` saved under `class: 'building'`, e.g. thalassa and aurora) are promoted
+  // to `structure` Medium (4 × 4 × 4 at 16 from the metre) when sculpted again (T722, TM6).
+  const legacyStructure = info.class === 'building' && id.startsWith('struttura-') && !landmarkClassOf(info.name ?? id.replace(/^struttura-/, '').replace(/-/g, ' '));
+  if (info.class === 'structure' || legacyStructure) {
+    const effClass = 'structure';
+    const effTaglia = legacyStructure ? 'medium' : taglia;
     const s = wearers.find((w) => w.kind === 'structure');
     const house = wearers.find((w) => w.kind === 'house');
     const concept = s?.name ?? house?.name ?? info.name ?? id;
     // Its cellar (T417): the entry's, or one a plan asks for; only a structure that grows by rules has one.
-    const cellar = hasCellar(info.class, taglia) ? cellarOf(info) || (wearers.some((w) => w.cellar) ? cellarFor(taglia) : 0) : 0;
+    const cellar = hasCellar(effClass, effTaglia) ? cellarOf(info) || (wearers.some((w) => w.cellar) ? cellarFor(effTaglia) : 0) : 0;
     const place = s?.place?.name ? s.place : undefined;
     return {
       id,
       nome: info.name ?? concept,
       aspetto: `${concept}: a building one enters, with the door at the front${cellar ? ', with a cellar under it' : ''}${place ? `, at «${place.name}»${place.description ? ` (${place.description})` : ''}` : ''}`,
-      classe: info.class,
-      ...(taglia ? { taglia } : {}),
+      classe: effClass,
+      ...(effTaglia ? { taglia: effTaglia } : {}),
       ...(place ? { contesto: place.name } : {}),
       ...(house ? { dwelling: true } : {}),
       // A fortification by the concept the world wears it as, when the entry's own name does not say it (T434).
@@ -212,6 +217,17 @@ export function regenerationTargets(k: Kernel, chunks: readonly PlannedChunk[], 
     // The universe's storeys (T689, ADR-0365), for the structures that grow by rules as the `ModelDirector` asks them.
     const storeys = info.class === 'structure' ? structureStoreys(k.complexModule()?.premises, id) : undefined;
     out.push({ id, info, request: storeys ? { ...request, storeys } : request, wearers: w.length });
+  }
+  // The Medium common house of the lots under 7 (T718, ADR-0377; T722, TM6): a universe of before does not have it in `models/index.json` yet,
+  // so naming its id explicitly in `--tipi` sculpts it anew in the 4 × 4 × 4 box from the metre.
+  const house = k.commonHouse();
+  if (house && classes.includes('structure') && opts.only) {
+    const mediumId = commonHouseModel(house, MEDIUM_HOUSE);
+    if (opts.only.includes(mediumId) && !out.some((t) => t.id === mediumId) && !k.forms.info(mediumId)) {
+      const info: ModelInfo = { class: 'structure', size: 'medium', name: house };
+      const w = wearers.get(mediumId) ?? [{ kind: 'house', name: house }];
+      out.push({ id: mediumId, info, request: requestOf(mediumId, info, w), wearers: w.length });
+    }
   }
   const rank = (c: string) => classes.indexOf(c);
   return out.sort((a, b) => rank(a.info.class) - rank(b.info.class) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));

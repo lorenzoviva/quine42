@@ -9255,7 +9255,7 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Dipende da: —
 - Esito: merge di `task/T721` su `task/T748` (`20512789`): ADR di T721 rinumerato a 0379 con tutti i rimandi (0378 resta a T719); versione 0.14.2 in `KERNEL_VERSION`, `package.json` e `universe.json`; `COMPLEX_VERSION` 11; `taglie.md` con TM2, TM3 e TM5; `AGENTS.md` a 61 433 byte su 61 440, con gli elenchi di ADR del Concilio e del suono scritti come intervalli e il titolo della voce delle strutture modulari accorciato (300 caratteri). Il codice si è fuso da solo: T721 non tocca la soglia di T719 né `furnishedClass`. Suite 446/446 file e typecheck verdi nei turni (vitest del progetto). Non provato: la prova nel browser dei complessi, non fatta perché il merge non cambia il comportamento di T721.
 
-### T749 · Integrare T722: i conflitti dopo T721/T748 — `da fare`
+### T749 · Integrare T722: i conflitti dopo T721/T748 — `fatto` (`d58a1451`)
 - Pipeline: claude · sforzo high · stima 3% · approvato · priorità 1
 - Step: —
 - Contesto: `integra T722` (TM6, `--ripara` di `lab/scripts/taglia-minima.ts`, `regenerate.ts`, voci del generatore; `fatto`, `db034551`) si ferma su conflitti in `docs/architettura/taglie.md` e `lab/scripts/taglia-minima.ts`. T722 è partito prima di T721: ha scritto **0.14.2** in `KERNEL_VERSION`, `package.json` e `universe.json`, ma 0.14.2 è già di T721 (via `T748`, ADR-0380). Nasce da T722: `dossier T722`, `traccia T722`; il merge simile: `dossier T748`.
@@ -9264,6 +9264,7 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Browser: no.
 - Quando è fatto: commit di merge su `task/T749`; suite e typecheck verdi.
 - Dipende da: —
+- Esito: merge di `task/T722` su `task/T749` (`d58a1451`): conflitti in `taglia-minima.ts` (import di T721 e di T722 insieme) e `taglie.md` (TM5 e TM6) risolti; versione 0.14.3 in `KERNEL_VERSION`, `package.json` e `universe.json`; nel piano TM ricordato TM5 in T721 (ADR-0380); voci `taglia-minima` di `config.json → generazione` invariate perché riguardano strutture dei lotti, non i complessi di T721; `AGENTS.md` a 61 403 byte. Suite 448/448 file (5473 test, 1 saltato) e typecheck verdi nei turni (vitest del progetto). Non provato: nessuna chiamata pagata né riparazione su universi reali (fuori scopo). Sicurezza: nessuna superficie nuova.
 
 ### T750 · Integrare T720: i conflitti in AGENTS.md e taglie.md — `da fare`
 - Pipeline: claude · sforzo high · stima 3% · approvato · priorità 1
