@@ -5,6 +5,13 @@ import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from '../tools/generazione/genera';
+import { BEFORE_TAG, enlargeByDensity } from '../lab/scripts/taglia-minima';
+import { bundledFiles } from '../src/kernel/bundle';
+import { Kernel } from '../src/kernel/kernel';
+import { memoryStore } from '../src/kernel/repo';
+import { MockAiModels } from '../src/kernel/ai/mock';
+import { commonHouseModel, MEDIUM_HOUSE } from '../src/kernel/modeldirector';
+import { regenerationTargets, requestOf } from '../src/kernel/regenerate';
 
 // The generator (T88; outside the places of the tasks since T569, ADR-0285): plain `.mjs`, imported by a computed URL so tsc does not look for a declaration.
 type Storia = { t: string; residuo: number }[];
@@ -498,13 +505,19 @@ describe('le riparazioni dal generatore: argomenti a elenco, libreria/oggetti, s
     expect(git(repoDir, 'rev-parse', `refs/tags/${tag}`).trim()).toBe(firstHead);
   });
 
-  it('config.json ha le cinque riparazioni approvate in ordine, sull’abbonamento, tutte valide e accettate da genera.ts', () => {
+  it('config.json ha le riparazioni approvate e TM6 in ordine, sull’abbonamento, tutte valide e accettate da genera.ts', () => {
     const real = JSON.parse(fs.readFileSync(path.resolve('tools/pipeline/config.json'), 'utf8'));
     expect(real.generatore.api).toBe(false);
     expect(real.generatore.comandoRigenera).not.toContain('a1');
+    expect(G.REPAIR_SCRIPTS['taglia-minima']).toEqual(['npx', 'vite-node', 'lab/scripts/taglia-minima.ts', '--', '{percorso}', '--ripara']);
     const list = real.generazione as Array<Record<string, unknown>>;
-    // Ordine: (a) thalassa modelli (11 Grandi + righeStile), (b) 6× libreria rides --giro mezzi, (c) orichalcum --modelli 30 --tetto 5, (d) astra oggetti Sonnet 5.5, (e) neapolis edifici-piccoli.
+    // Ordine: (0) 3× script taglia-minima gratis, (a) thalassa modelli (11 Grandi + righeStile), (b) 6× libreria rides --giro mezzi,
+    // (c) orichalcum --modelli 30 --tetto 5, (d) astra oggetti Sonnet 5.5, (e) neapolis edifici-piccoli,
+    // (TM6) 6× riscolture Medie/case comuni piccole + Grandi indossate sotto soglia (--giro taglia-minima).
     expect(list.map((u) => G.entryKey(u))).toEqual([
+      'thalassa:script-taglia-minima',
+      'neapolis:script-taglia-minima',
+      'sidera:script-taglia-minima',
       'thalassa:rigenera-modelli-stile-grandi',
       'neapolis:rigenera-libreria-mezzi',
       'orichalcum:rigenera-libreria-mezzi',
@@ -515,8 +528,15 @@ describe('le riparazioni dal generatore: argomenti a elenco, libreria/oggetti, s
       'orichalcum:modelli-mancanti',
       'astra:rigenera-oggetti',
       'neapolis:script-edifici-piccoli',
+      'thalassa:rigenera-modelli-taglia-minima',
+      'astra:rigenera-modelli-taglia-minima',
+      'neapolis:rigenera-modelli-taglia-minima',
+      'aurora:rigenera-modelli-taglia-minima',
+      'sidera:rigenera-modelli-taglia-minima',
+      'orichalcum:rigenera-modelli-taglia-minima',
     ]);
     // Nessuna chiave duplicata, nessuna voce invalida, ogni comando genera accettato da parseArgs.
+    expect(new Set(list.map((u) => G.entryKey(u))).size).toBe(list.length);
     const conf = G.generatorConf(real);
     for (const u of list) {
       expect(G.entryError(u)).toBeUndefined();
@@ -528,7 +548,7 @@ describe('le riparazioni dal generatore: argomenti a elenco, libreria/oggetti, s
         expect(typeof parsed).toBe('object');
       }
     }
-    // Esecuzione completa di tutte le 10 voci con comando finto (mai su universi veri).
+    // Esecuzione completa di tutte le 19 voci con comando finto (mai su universi veri).
     const h = makeHarness(list);
     h.config.generatore = { ...real.generatore, coda: [] };
     for (let i = 0; i < list.length; i++) {
@@ -538,5 +558,119 @@ describe('le riparazioni dal generatore: argomenti a elenco, libreria/oggetti, s
     }
     expect(h.gen.tick({ budget: budget(), nowMs: DAY_NOW + list.length * 60_000 })).toMatchObject({ azione: 'attende', motivo: 'nessun universo da generare' });
     expect(h.procs).toHaveLength(list.length);
+  });
+
+  it('taglia-minima --ripara: ingrandisce per densità dove regge, rispetta cancello ADR-0143, mette tag prima ed è idempotente (T722)', async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'tm6-repair-'));
+    dirs.push(root);
+    const repoDir = path.join(root, 'prova');
+    fs.mkdirSync(repoDir, { recursive: true });
+    const makeHouseXml = (doorH: number) => `<sequence values="BWDRLO" size="50 50 50">
+  <color symbol="W" value="d8c9a3" name="muro"/>
+  <color symbol="D" value="7d766c" name="pavimento"/>
+  <color symbol="R" value="9a4632" name="tetto"/>
+  <color symbol="L" value="5a3218" name="porta"/>
+  <color symbol="O" hidden="True" name="porta aperta"/>
+  <box at="24.5 24.5 0" size="46 46 36" color="W"/>
+  <box at="24.5 24.5 2" size="42 42 32" color="B"/>
+  <box at="24.5 24.5 0" size="46 46 2" color="D"/>
+  <box at="24.5 24.5 36" size="48 48 2" color="R"/>
+  <box at="24.5 46.5 2" size="10 2 ${doorH}" color="L"/>
+  <action name="open" label="Apri la porta"><all in="L" out="O"/></action>
+  <action name="close" label="Chiudi la porta"><all in="O" out="L"/></action>
+</sequence>\n`;
+
+    const index = JSON.parse(bundledFiles['models/index.json']) as Record<string, Record<string, unknown>>;
+    index['struttura-casa-ingrandibile-medium'] = { class: 'structure', size: 'medium', vpt: 20, name: 'Casa piccola ingrandibile', floor: { floor: 4.1, side: 2.0 } };
+    index['struttura-porta-bassa-medium'] = { class: 'structure', size: 'medium', vpt: 20, name: 'Casa dalla porta bassa' };
+    index['obj-pozzo-di-piazza'] = { class: 'building', vpt: 20, name: 'Pozzo di piazza' };
+
+    for (const [rel, content] of Object.entries(bundledFiles)) {
+      const full = path.join(repoDir, rel);
+      fs.mkdirSync(path.dirname(full), { recursive: true });
+      fs.writeFileSync(full, content);
+    }
+    fs.writeFileSync(path.join(repoDir, 'models', 'index.json'), `${JSON.stringify(index, null, 1)}\n`);
+    fs.writeFileSync(path.join(repoDir, 'models', 'struttura-casa-ingrandibile-medium.xml'), makeHouseXml(28));
+    fs.writeFileSync(path.join(repoDir, 'models', 'struttura-porta-bassa-medium.xml'), makeHouseXml(10));
+    fs.writeFileSync(path.join(repoDir, 'models', 'obj-pozzo-di-piazza.xml'), makeHouseXml(28));
+
+    git(repoDir, 'init', '-q');
+    git(repoDir, 'config', 'user.name', 'Test');
+    git(repoDir, 'config', 'user.email', 'test@local');
+    git(repoDir, 'add', '.');
+    git(repoDir, 'commit', '-q', '-m', 'stato iniziale');
+    const headBefore = git(repoDir, 'rev-parse', 'HEAD').trim();
+
+    // Cancello ADR-0143: con mondo acceso rifiuta e non tocca nulla.
+    fs.mkdirSync(path.join(root, '.running'), { recursive: true });
+    fs.writeFileSync(path.join(root, '.running', 'prova.json'), JSON.stringify({ pid: process.pid }));
+    const blockedWorld = await enlargeByDensity(repoDir, { repair: true, radius: 0 });
+    expect(blockedWorld.error).toMatch(/mondo acceso/);
+    expect(git(repoDir, 'rev-parse', 'HEAD').trim()).toBe(headBefore);
+    fs.rmSync(path.join(root, '.running', 'prova.json'));
+
+    // Cancello ADR-0143: con un'altra generazione in corso rifiuta e non tocca nulla.
+    fs.mkdirSync(path.join(root, '.generation'), { recursive: true });
+    fs.writeFileSync(path.join(root, '.generation', 'prova.lock'), JSON.stringify({ pid: process.pid }));
+    const blockedLock = await enlargeByDensity(repoDir, { repair: true, radius: 0 });
+    expect(blockedLock.error).toMatch(/si sta già generando/);
+    expect(git(repoDir, 'rev-parse', 'HEAD').trim()).toBe(headBefore);
+    fs.rmSync(path.join(root, '.generation', 'prova.lock'));
+
+    // Riparazione vera: mette tag prima-di-taglia-minima su headBefore, ingrandisce solo la voce che regge, lascia intatte porta bassa e pozzo.
+    const r1 = await enlargeByDensity(repoDir, { repair: true, radius: 0 });
+    expect(r1.error).toBeUndefined();
+    expect(r1.tag).toBe('made');
+    expect(r1.fixes.map((f) => f.id)).toEqual(['struttura-casa-ingrandibile-medium']);
+    expect(r1.fixes[0].from).toBe(20);
+    expect(r1.fixes[0].to).toBeGreaterThanOrEqual(8);
+    expect(r1.fixes[0].to).toBeLessThan(20);
+    expect(r1.skipped.some((s) => s.id === 'struttura-porta-bassa-medium' && /porta/.test(s.reason))).toBe(true);
+    expect(r1.fixes.some((f) => f.id === 'obj-pozzo-di-piazza')).toBe(false);
+    expect(git(repoDir, 'rev-parse', `refs/tags/${BEFORE_TAG}`).trim()).toBe(headBefore);
+    const headAfter = git(repoDir, 'rev-parse', 'HEAD').trim();
+    expect(headAfter).not.toBe(headBefore);
+    const updatedIndex = JSON.parse(fs.readFileSync(path.join(repoDir, 'models', 'index.json'), 'utf8')) as Record<string, Record<string, unknown>>;
+    expect(updatedIndex['struttura-casa-ingrandibile-medium'].vpt).toBe(r1.fixes[0].to);
+    expect(updatedIndex['struttura-casa-ingrandibile-medium'].floor).toBeUndefined();
+    expect(updatedIndex['struttura-porta-bassa-medium'].vpt).toBe(20);
+    expect(updatedIndex['obj-pozzo-di-piazza'].vpt).toBe(20);
+
+    // Idempotenza: una seconda corsa non trova più nulla, non crea commit né sposta il tag.
+    const r2 = await enlargeByDensity(repoDir, { repair: true, radius: 0 });
+    expect(r2.error).toBeUndefined();
+    expect(r2.fixes).toEqual([]);
+    expect(git(repoDir, 'rev-parse', 'HEAD').trim()).toBe(headAfter);
+    expect(git(repoDir, 'rev-parse', `refs/tags/${BEFORE_TAG}`).trim()).toBe(headBefore);
+  });
+
+  it('rigenerazione TM6: --tipi crea casa-comune-medium mancante e promuove struttura-*-medium legacy a structure Media 4×4×4', async () => {
+    const house = 'Case basse di pietra di corallo imbiancata a calce';
+    const mediumHouseId = commonHouseModel(house, MEDIUM_HOUSE);
+    const terrain = JSON.parse(bundledFiles['modules/world.terrain/manifest.json']);
+    terrain.commonHouse = house;
+    const idx = JSON.parse(bundledFiles['models/index.json']);
+    idx['struttura-la-casetta-del-fattore--medium'] = { class: 'building', vpt: 20, name: 'Casetta del fattore' };
+    const files: Record<string, string> = {
+      ...bundledFiles,
+      'modules/world.terrain/manifest.json': JSON.stringify(terrain),
+      'models/index.json': JSON.stringify(idx),
+      'models/struttura-la-casetta-del-fattore--medium.xml': bundledFiles['models/building.xml'],
+    };
+    const k = await Kernel.boot({ files, store: memoryStore(), ai: new MockAiModels() });
+    // `casa-comune-medium-<hash>` non è ancora nell'indice ma nominata in `--tipi` viene chiesta come structure Media abitazione.
+    const targets = regenerationTargets(k, [], { only: [mediumHouseId, 'struttura-la-casetta-del-fattore--medium'] });
+    const commonTarget = targets.find((t) => t.id === mediumHouseId);
+    expect(commonTarget).toBeDefined();
+    expect(commonTarget!.request).toMatchObject({ id: mediumHouseId, classe: 'structure', taglia: 'medium', dwelling: true });
+    expect(commonTarget!.request.aspetto).toMatch(/a building one enters, with the door at the front/);
+    // La vecchia Media salvata come `building` viene promossa a `structure` Media (4×4×4 a 16 con porta).
+    const legacyTarget = targets.find((t) => t.id === 'struttura-la-casetta-del-fattore--medium');
+    expect(legacyTarget).toBeDefined();
+    expect(legacyTarget!.request).toMatchObject({ classe: 'structure', taglia: 'medium' });
+    expect(legacyTarget!.request.aspetto).toMatch(/a building one enters, with the door at the front/);
+    // Un landmark o un `obj-*` di classe `building` resta `building` senza porta.
+    expect(requestOf('obj-fornace-da-calce', { class: 'building', name: 'Fornace da calce' }, []).classe).toBe('building');
   });
 });
