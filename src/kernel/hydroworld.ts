@@ -21,6 +21,8 @@ export interface HydroHost {
   read(path: string): string | undefined;
   /** Writes a file of the universe (the kernel's own: a sheet made now). */
   write(path: string, text: string): void;
+  /** A sheet this kernel has just made and written (T747): the kernel names its rivers and lakes, whichever way it was made. */
+  made?(sheet: HydroSheet): void;
   /**
    * The land seen on a sheet when it is made (T704, D1 B of T698): in a universe born before the hydrography, its cells (walls no new water
    * runs on), the old rivers that leave it and the places it is. Nothing in a world born with the hydrography.
@@ -105,6 +107,7 @@ export class HydroSheets {
     this.sheets.set(key, { text, sheet });
     this.made++;
     this.host.write(sheetPath(band, i, j), text);
+    this.host.made?.(sheet);
     return sheet;
   }
 

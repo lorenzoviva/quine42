@@ -113,6 +113,11 @@ riserva in atlante e grafo. **Un universo nato prima** non lo dice e non lo dir�
   (`GRAPH_BUILD = 7`) sono nodi `river` e `lake` (`waterNodeId`) con archi `bagna` verso i luoghi pianificati, `in_regione`, `cita` dai fatti
   e riconosciuti da `worldNames`/`NAMED_NODES`. `directionsFrom`, `worldFacts(at)` (`acque`, `dintorni`), `focusOn` (nodi `river:`/`lake:`
   locali), `prompts/agents/narrator.md` («il fiume», «la sorgente») e `MockAiModels.reply` li danno al Narratore e a chi vive lungo il fiume.
+- **I nomi in ogni foglio** (T747, kernel 0.14.5): ogni foglio che il kernel fa, alla Genesi, nelle pause o subito sotto i piedi del viandante,
+  nomina le sue acque appena scritto (`HydroHost.made` → `Kernel.nameHydroSheet`), dalla riserva e dal seme come il primo, senza chiamate;
+  un fiume che entra dal foglio accanto (`Inflow.river`) tiene il nome e la sorgente che aveva a monte e non prende niente dalla riserva,
+  anche quando è vuota. I fogli fatti a riserva vuota si nominano quando l'arricchimento `names:waters` la riempie
+  (`Kernel.nameHydroSheets`, i fogli di monte prima), nello stesso commit.
 - **I tratti di un luogo** (`placeStrands`, `WaterStrand`, `StrandNode`; T702): l'indice di un foglio fa di ogni acqua una **catena** di
   celle (un fiume con la cella del lago da cui esce o quella oltre il lato da cui entra, e quella in cui finisce: il mare, un lago, un
   fiume, oltre il lato; un ramo di delta; un letto asciutto; lo sbocco di un lago in un'altra acqua) e dalle stesse catene escono i
@@ -219,8 +224,7 @@ riserva in atlante e grafo. **Un universo nato prima** non lo dice e non lo dir�
   kernel apre un universo di prima in 1,2-2,8 s in tutto (il visto e le acque vecchie compresi); il foglio, scritto, non si rifà. Nel browser: `lab/banco/idrografia-visto/` (le copie di `neapolis` e `aurora`, l'acqua vecchia che continua nel fiume nuovo al bordo del visto).
 - **Che cosa non c'è ancora**: la corrente e le barche (I5); i ponti e le reti (I7); `--rigenera idrografia` (I8). La
   valle è un gradino solo, la riva di un lago di pianura è a scalini. Un lago largo quanto `lakeArea` su un fondo del tutto piatto si
-  prosciuga invece di restringersi. Solo il primo foglio, alla Genesi, nomina
-  le sue acque: i fogli dopo il primo non le nominano ancora. Il globo di un pianeta non mostra i fiumi. Il primo foglio ferma il mondo una volta (0,3 s nelle
+  prosciuga invece di restringersi. Il globo di un pianeta non mostra i fiumi. Il primo foglio ferma il mondo una volta (0,3 s nelle
   colline, 3-4 s nel rilievo vero).
 - **Come si prova**: `tests/idrografia.test.ts` (mondi fatti apposta: premesse, conche, terre secche, muri, due fogli, fronti, il foglio
   letto senza fidarsi, il campione senza fidarsi di Lua), `tests/idrografia-colline.test.ts`, `-rilievo-vero`, `-arcipelago` (i criteri 14,
@@ -231,7 +235,8 @@ riserva in atlante e grafo. **Un universo nato prima** non lo dice e non lo dir�
   delle colline, un Far West, un arcipelago, tre ordini di caricamento, il foglio scritto e riletto, i programmi che non mangiano il
   fiume, il criterio 16, una Genesi dopo il mondo d'esempio, `world.hydro_at`), `tests/idrografia-mondo-fogli.test.ts` (i fogli dopo
   il primo nelle pause, chiesti prima del lato; lo specchio di un client sottile; un pianeta delle colline e uno gelato; gli aiuti in
-  `tests/idrografia-mondo.ts`); `tests/idrografia-genesi.test.ts` (Genesi offline del Far West con letti asciutti e laghi salati,
+  `tests/idrografia-mondo.ts`); `tests/idrografia-nomi-fogli.test.ts` (i nomi del secondo foglio e di uno lontano, gli stessi con lo stesso
+  seme, il fiume che tiene il nome di monte, i fogli nominati quando la riserva cresce; nel browser `lab/banco/idrografia-nomi/`); `tests/idrografia-genesi.test.ts` (Genesi offline del Far West con letti asciutti e laghi salati,
   `keepHydro`, riserva e arricchimento `names:waters`, atlante, grafo, e NPC lungo il fiume che dice nome e sorgente);
   `tests/idrografia-regola10.test.ts` e `tests/rete-cascate.test.ts` (la regola 10 coi fiumi, I3); `tests/idrografia-visto.test.ts` (I4:
   un universo nato prima nelle colline e nel Far West, il visto com'era anche coi luoghi nuovi accanto, le acque vecchie che si incontrano

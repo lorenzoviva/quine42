@@ -1806,7 +1806,8 @@ export function parseSheet(text: unknown, expect?: Partial<Pick<HydroSheet, 'ban
 /**
  * Names the rivers and lakes of a hydrographic sheet from the reserve (`world/names.json`, T706, ADR-0373): ranks prominent rivers (near the
  * start, crossing regions, carrying dry beds, main stems, longer/larger) and lakes (salt/terminal lakes, near the start, larger) so the most
- * notable waters are named first; never invents a name when the reserve runs out; never duplicates waters already on the atlas. Pure.
+ * notable waters are named first; never invents a name when the reserve runs out; never duplicates waters already on the atlas. A river that
+ * comes in from a sheet beside (`Inflow.river`) keeps the name its water had there (T747), taking nothing of the reserve. Pure.
  */
 export function nameSheetWaters(
   sheet: HydroSheet,
@@ -1817,6 +1818,15 @@ export function nameSheetWaters(
   const frame = sheetFrame(sheet.band, sheet.i, sheet.j, sheet.place, sheet.cell);
   const tag = `${sheet.band}_${sheet.i}_${sheet.j}`;
   const existing = new Set((atlas.waters ?? []).map((w) => `${w.kind}:${w.sheet}`));
+  const byId = new Map((atlas.waters ?? []).map((w) => [w.id, w]));
+  /** The river of the sheet beside that a river coming in from it carries on (T747): the same water, the same name and spring. */
+  const upstream = (r: HydroRiver): AtlasWater | undefined => {
+    if (r.from !== 'inflow') return undefined;
+    const w = sheet.inflows[r.source];
+    if (w?.side === undefined || w.river === undefined) return undefined;
+    const [dx, dy] = SIDE_STEP[w.side];
+    return byId.get(`river-${sheet.band}_${sheet.i + dx}_${sheet.j + dy}-${w.river}`);
+  };
   const used = new Set((atlas.waters ?? []).map((w) => w.name));
   const waters: AtlasWater[] = [];
   const taken: Array<{ name: string; at: string }> = [];
@@ -1866,13 +1876,15 @@ export function nameSheetWaters(
     const sheetKey = `${tag}:${item.idx}`;
     const atKey = `river:${sheetKey}`;
     if (existing.has(atKey)) continue;
-    const already = givenHydro(entries, atKey);
+    const carried = upstream(item.r);
+    const already = carried?.name ?? givenHydro(entries, atKey);
     const picked = already ? undefined : drawHydroName(entries, 'river', item.reg, hash32(seed, sheet.i * 1009 + item.idx, sheet.j * 1009 + 1, NAME_SALTS.river), used);
     const name = already ?? picked?.name;
-    if (!name) break;
+    // The reserve ran out: the rivers that carry a name from upstream are still named.
+    if (!name) continue;
     used.add(name);
     if (!already) taken.push({ name, at: atKey });
-    const spring = item.r.from === 'spring' && item.r.cells.length ? cellPlace(item.r.cells[0]) : undefined;
+    const spring = item.r.from === 'spring' && item.r.cells.length ? cellPlace(item.r.cells[0]) : carried?.spring;
     const mouth = item.all.length ? cellPlace(item.all[item.all.length - 1]) : undefined;
     waters.push({
       id: `river-${tag}-${item.idx}`,

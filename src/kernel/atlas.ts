@@ -92,7 +92,7 @@ export interface AtlasWater {
   center: [number, number];
   /** Unique places the river (including its dry bed) or lake touches, in course order for rivers. */
   places: Array<[number, number]>;
-  /** Place of the spring («la sorgente»), for a river that begins at one. */
+  /** Place of the spring («la sorgente»), for a river that begins at one, or that carries on one of the sheet beside (T747). */
   spring?: [number, number];
   /** Place of the river's end («la foce», confluence, edge or where it dries). */
   mouth?: [number, number];

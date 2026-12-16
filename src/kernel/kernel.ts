@@ -2719,8 +2719,8 @@ export class Kernel {
 
   /**
    * Makes (if missing) and reads a hydrographic sheet (T706, ADR-0373; made by `HydroSheets`, T702, ADR-0376), and names its rivers and
-   * lakes from the reserve into `world/atlas.json`. Undefined where the band has no hydrography; a thin client or a universe read only
-   * reads what is written.
+   * lakes from the reserve into `world/atlas.json`: every sheet made is named as it is written (`HydroHost.made`, T747), and one read is
+   * named here if it was not. Undefined where the band has no hydrography; a thin client or a universe read only reads what is written.
    */
   ensureHydroSheet(band = 0, i = 0, j = 0): HydroSheet | undefined {
     if (this.mirror || this.readOnly() !== undefined) {
@@ -2731,6 +2731,37 @@ export class Kernel {
     const sheet = this.hydro.make(band, i, j);
     if (sheet) this.nameHydroSheet(sheet);
     return sheet;
+  }
+
+  /**
+   * Names the waters of every sheet written that has some unnamed (T747): after the reserve of rivers and lakes grows again. A sheet after the
+   * sheets its rivers come in from, so that a river keeps the name it had upstream. Returns the waters named.
+   */
+  nameHydroSheets(): AtlasWater[] {
+    if (this.mirror || this.readOnly() !== undefined || !this.hydroWorld()) return [];
+    const sheets = new Map<string, HydroSheet>();
+    for (const path of Object.keys(this.files).sort()) {
+      const m = path.startsWith(HYDRO_DIR) ? /^(\d+)_(-?\d+)_(-?\d+)\.json$/.exec(path.slice(HYDRO_DIR.length)) : null;
+      if (!m) continue;
+      const sheet = this.hydro.ready(+m[1], +m[2], +m[3]);
+      if (sheet) sheets.set(`${sheet.band}_${sheet.i}_${sheet.j}`, sheet);
+    }
+    const STEP = [[-1, 0], [1, 0], [0, -1], [0, 1]] as const;
+    const out: AtlasWater[] = [];
+    const done = new Set<string>();
+    const visit = (key: string, sheet: HydroSheet): void => {
+      if (done.has(key)) return;
+      done.add(key);
+      for (const w of sheet.inflows) {
+        if (w.side === undefined) continue;
+        const up = `${sheet.band}_${sheet.i + STEP[w.side][0]}_${sheet.j + STEP[w.side][1]}`;
+        const there = sheets.get(up);
+        if (there) visit(up, there);
+      }
+      out.push(...this.nameHydroSheet(sheet));
+    };
+    for (const [key, sheet] of sheets) visit(key, sheet);
+    return out;
   }
 
   /** Names the rivers and lakes of a hydrographic sheet from `world/names.json` into `world/atlas.json` (T706, ADR-0373). */
@@ -2998,6 +3029,7 @@ export class Kernel {
           seed: (band) => this.bandSeed(band),
           read: (path) => this.files[path],
           write: (path, text) => this.sheetWritten(path, text),
+          made: (sheet) => this.nameHydroSheet(sheet),
           seen: (band, i, j) => this.seenOn(band, i, j),
         }),
       };
@@ -5894,6 +5926,8 @@ export class Kernel {
     }
     this.repo.write(NAMES_FILE, writeNames([...readNames(this.repo.working), ...kept]));
     this.applyFiles({ ...this.repo.working });
+    // The waters of the sheets made while the reserve was empty (T747) take the new names, in the same commit.
+    if (waters) this.nameHydroSheets();
     const count = (k: string) => kept.filter((n) => n.kind === k).length;
     const summary = waters
       ? `${what}: ${count('river')} fiumi, ${count('lake')} laghi`
