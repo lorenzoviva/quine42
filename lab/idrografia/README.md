@@ -109,3 +109,21 @@ In [`foto/`](foto/), `foglio-<natura>[-<tema>]-<seme>[-<i>_<j>].png` (un pixel a
 il letto è scavato), le sorgenti (verde), le cascate (rosso oltre il salto, arancio entro), dove un fiume esce dal foglio (viola) o vi entra
 (bianco), dove si secca (giallo) e il suo letto asciutto (sabbia), i laghi (celeste; turchese quelli di pianura, bianchi i salati), i rami
 dei delta (celeste chiaro). I laghi sono disegnati a celle: la riva vera la fa chi posa il luogo (I2).
+
+## Gli universi nuovi e la rigenerazione (T708, I8)
+
+[ADR-0385](../../docs/adr/0385-la-rigenerazione-dell-idrografia.md), la tabella nel § 8.4 dello
+[studio](../../docs/design/idrografia.md#84-le-misure-degli-universi-nuovi-i8). **`lab/scripts/idrografia-nuovi.ts`** fa sul disco, a costo
+zero, un universo nuovo per natura (la generazione differita coi modelli locali come coda: la Genesi di un'ambientazione, poi i luoghi a
+spirale), e `idrografia.ts --oggi` li misura: nei luoghi col segno l'acqua viene dall'idrografia (R il fiume, P il lago, D il letto
+asciutto), guadi e passerelle sono terra che si cammina sopra un fiume che continua, ogni pezzo di fiume dice dove va (`outlets`: il mare,
+un lago, dove si secca, il limite del visto, o «senza sbocco»), e i fogli scritti hanno i numeri del § 4.5 (`sheets`):
+
+```bash
+npx vite-node lab/scripts/idrografia-nuovi.ts -- --luoghi 121    # idro-colline=medievale, idro-western=western, idro-pirati=pirates in universes/ (circa 3 minuti l'uno)
+npx vite-node lab/scripts/idrografia.ts -- --oggi universes/idro-colline universes/idro-western universes/idro-pirati --foto lab/idrografia/foto --json lab/idrografia/misure/nuovi.json > lab/idrografia/misure/nuovi.txt
+npm run genera -- <universo> --rigenera idrografia               # i fogli su cui nessun luogo col segno è posato rifatti, quelli che mancano fatti
+```
+
+Le carte `foto/oggi-idro-<natura>.png`: come le altre `oggi-`, coi punti verdi dove un fiume nasce e rossi dove un pezzo non ha sbocco
+(nessuno).

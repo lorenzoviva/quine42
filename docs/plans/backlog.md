@@ -8843,7 +8843,7 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Quando è fatto: commit su `task/T707`.
 - Dipende da: T702, T730
 
-### T708 · Idrografia I8: le misure e la rigenerazione — `da fare`
+### T708 · Idrografia I8: le misure e la rigenerazione — `fatto` (`56963a14`)
 - Pipeline: claude · sforzo high · stima 3% · approvato · browser · priorità 5
 - Step: —
 - Contesto: `docs/design/idrografia.md` §§ 2.2, 4.5 e § 8 (I8).
@@ -8852,6 +8852,7 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Browser: sì.
 - Quando è fatto: commit su `task/T708`.
 - Dipende da: T702, T703, T704, T705
+- Esito: `npm run genera -- <universo> --rigenera idrografia` (ADR-0384, kernel 0.14.6, `Kernel.regenerateHydro`): rifà i fogli su cui nessun luogo col segno è posato, tiene quelli usati e quelli da cui uno tenuto prende i fiumi, fa i mancanti sotto il visto; un commit senza modelli, tag `prima-della-rigenerazione-idrografia`. Test nuovi in `tests/idrografia-rigenera.test.ts` (5). Misure su tre universi nuovi (colline, Far West, arcipelago; 121 luoghi; `lab/scripts/idrografia-nuovi.ts` e `idrografia.ts --oggi` adattato): nessun pezzo senza sbocco, nessuno mangiato, nessun livello che sale, nell'arcipelago tutti i fiumi al mare (§ 8.4 dello studio, `lab/idrografia/misure/nuovi.txt`). Resta: un luogo delle colline (−5,−5) diviso con case sulle due parti senza guado né passerella; muri sul 12,9 % delle rive nell'arcipelago; un foglio con luoghi posati non si rifà; comando non nel generatore della pipeline; `idrografia-prova.ts --prova` non esiste, i numeri del § 4.5 li dà `--oggi`. Suite intera (453 file / 5496 test) e typecheck verdi; sicurezza: nessuna superficie nuova. Per chi integra: ADR-0384 e 0.14.6 possono scontrarsi, `AGENTS.md` a 61 419 byte.
 
 ### T709 · Il generatore lancia le riparazioni: argomenti a elenco, i modi `libreria` e `oggetti`, gli script di riparazione, il tag di riserva — `fatto` (`14f85c12`)
 - Pipeline: neon · sforzo high · stima 1.5% · approvato · priorità 24

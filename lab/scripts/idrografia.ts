@@ -22,6 +22,7 @@ import path from 'node:path';
 import type { Kernel, Chunk } from '../../src/kernel/kernel';
 import { LEVEL, worldLevels } from '../../src/kernel/relief';
 import { STEP, JUMP } from '../../src/kernel/network';
+import { fallsOf, HYDRO_DIR, parseSheet, RIVER_ENDS, sheetErrors, type HydroSheet } from '../../src/kernel/hydro';
 import { originOf, seedWorld, seenWorld } from '../idrografia/mondo';
 import { png } from './png';
 
@@ -58,6 +59,10 @@ interface Area {
   walk: Uint8Array;
   /** A lot (a structure stands on it) or a wall, a floor of the plans. */
   built: Uint8Array;
+  /** A ford or a footbridge of the kernel (T703): walked, and the river goes on under it. */
+  cross: Uint8Array;
+  /** Whether the area's places are laid on the hydrography (their plans have the mark, T708). */
+  hydro: boolean;
   /** The relief's level of the tile, before anything is laid. */
   relief: Int16Array;
   /** The level the feet have (the water's surface on water): the kernel's (`groundAt`); the relief's in a draft area. */
@@ -75,8 +80,8 @@ function emptyArea(name: string, S: number, places: Array<[number, number]>, tru
   const W = (Math.max(...cxs) + 1) * S - x0, H = (Math.max(...cys) + 1) * S - y0;
   const n = W * H;
   return {
-    name, S, x0, y0, W, H, trueRelief,
-    inside: new Uint8Array(n), water: new Uint8Array(n), drawn: new Uint8Array(n), origin: new Uint8Array(n).fill(46), walk: new Uint8Array(n), built: new Uint8Array(n),
+    name, S, x0, y0, W, H, trueRelief, hydro: false,
+    inside: new Uint8Array(n), water: new Uint8Array(n), drawn: new Uint8Array(n), origin: new Uint8Array(n).fill(46), walk: new Uint8Array(n), built: new Uint8Array(n), cross: new Uint8Array(n),
     relief: new Int16Array(n), level: new Int16Array(n), places: [],
   };
 }
@@ -85,8 +90,10 @@ function emptyArea(name: string, S: number, places: Array<[number, number]>, tru
 function seenAreas(k: Kernel, name: string): Area[] {
   const S = k.config.chunkSize;
   const swum = (c: string | undefined) => !!c && k.palette[c]?.layer === 'liquid' && k.palette[c]?.cross === 'swim';
-  const walked = (c: string | undefined) => !!c && !k.palette[c]?.solid && k.palette[c]?.layer !== 'liquid' && k.palette[c]?.cross !== 'none';
-  const builtCode = (c: string | undefined) => !!c && /wall|door|floor/.test(k.palette[c]?.layer ?? '');
+  // The ford and the footbridge (T703) are walked: the people pass the river there.
+  const crossing = (c: string | undefined) => !!c && (k.palette[c]?.id === 'ford' || k.palette[c]?.id === 'footbridge');
+  const walked = (c: string | undefined) => !!c && !k.palette[c]?.solid && (k.palette[c]?.layer !== 'liquid' || crossing(c)) && k.palette[c]?.cross !== 'none';
+  const builtCode = (c: string | undefined) => !!c && !crossing(c) && /wall|door|floor/.test(k.palette[c]?.layer ?? '');
   const planned = [...k.chunks.values()].filter((ch) => ch.stage === 'planned');
   const bands = new Map<number, Chunk[]>();
   for (const ch of planned) bands.set(k.bandOf(ch.cx), [...(bands.get(k.bandOf(ch.cx)) ?? []), ch]);
@@ -94,6 +101,7 @@ function seenAreas(k: Kernel, name: string): Area[] {
   for (const [band, list] of [...bands].sort((a, b) => a[0] - b[0])) {
     const label = band ? `${name} · ${k.planets()[band - 1]?.name ?? `pianeta ${band}`}` : name;
     const a = emptyArea(label, S, list.map((c) => [c.cx, c.cy]), k.relief.hasCliffs(list[0].cx * S));
+    a.hydro = list.some((c) => c.plan?.hydro === true);
     for (const ch of list) {
       const o = originOf(k, ch.cx, ch.cy, ch.plan);
       const lotCells = new Set<number>();
@@ -108,6 +116,7 @@ function seenAreas(k: Kernel, name: string): Area[] {
         a.origin[t] = o.charCodeAt(i);
         a.walk[t] = walked(ch.tiles[i]) ? 1 : 0;
         a.built[t] = lotCells.has(i) || builtCode(ch.tiles[i]) ? 1 : 0;
+        a.cross[t] = crossing(ch.tiles[i]) ? 1 : 0;
         a.relief[t] = k.relief.level(col, row);
         a.level[t] = Math.round(k.groundAt(col + 0.5, row + 0.5) / LEVEL);
       }
@@ -212,6 +221,10 @@ function inventory(a: Area, k: Kernel | undefined) {
     if (!a.inside[t]) continue;
     if (a.water[t]) water++;
     if (a.drawn[t] && a.water[t]) kept[by(a.origin[t])] = (kept[by(a.origin[t])] ?? 0) + 1;
+    if (a.drawn[t] && !a.water[t] && a.cross[t]) {
+      into.guado = (into.guado ?? 0) + 1;
+      continue;
+    }
     if (a.drawn[t] && !a.water[t]) {
       eaten[by(a.origin[t])] = (eaten[by(a.origin[t])] ?? 0) + 1;
       const what = a.built[t] ? 'costruito' : a.walk[t] ? 'terra che si cammina' : 'solido (alberi, roccia)';
@@ -225,7 +238,7 @@ function inventory(a: Area, k: Kernel | undefined) {
 
 /** The rivers: the tiles of the river's line that are water (in the plans, or in the draft), their pieces and their ends. */
 function rivers(a: Area, draft: boolean) {
-  const on = (t: number) => !!a.inside[t] && a.origin[t] === R && (draft ? !!a.drawn[t] : !!a.water[t]);
+  const on = (t: number) => !!a.inside[t] && a.origin[t] === R && (draft ? !!a.drawn[t] : !!a.water[t] || !!a.cross[t]);
   const four = components(a, on);
   const eight = components(a, on, true);
   const ends: Record<string, number> = {};
@@ -266,6 +279,82 @@ function rivers(a: Area, draft: boolean) {
     if (sea && e === 0) both++;
   }
   return { pieces: four.list.length, pieces8: eight.list.length, tiles: lengths.reduce((p, q) => p + q, 0), lengths: stats(lengths), loops, toSea, ends, endAt, of: four.of, list: four.list };
+}
+
+/**
+ * Where every piece of a river of the hydrography goes (T708): a river is as wide as its discharge, so its ends are not tiles with one
+ * neighbour (what `rivers` counts for the line of the noise, one or two tiles wide): a piece is a 4-connected body of river water (its fords
+ * and footbridges with it), and what it touches says where it goes: the sea, a lake, the bed where it dries, the edge of the seen (the
+ * sheet goes on beyond). A piece that touches none is a stump or a ring: what the hydrography must never leave. And the pieces a program
+ * ate the end of: river water of the draft that the plan made land beside it.
+ */
+function outlets(a: Area, rv: ReturnType<typeof rivers>) {
+  const D = ch('D'), P = ch('P');
+  const goes: Record<string, number> = { mare: 0, lago: 0, secca: 0, 'limite del visto': 0, 'senza sbocco': 0 };
+  let eaten = 0, many = 0;
+  const stumps: number[] = [];
+  for (const comp of rv.list) {
+    let sea = false, lake = false, dry = false, edge = false, ate = false;
+    for (const t of comp)
+      for (const u of near4(a, t)) {
+        if (u < 0 || !a.inside[u]) {
+          edge = true;
+          continue;
+        }
+        if (a.water[u] && isSeaOrigin(a.origin[u])) sea = true;
+        if (a.water[u] && a.origin[u] === P) lake = true;
+        if (a.origin[u] === D) dry = true;
+        if (a.origin[u] === R && a.drawn[u] && !a.water[u] && !a.cross[u]) ate = true;
+      }
+    const ways = [sea && 'mare', lake && 'lago', dry && 'secca', edge && 'limite del visto'].filter(Boolean) as string[];
+    if (!ways.length) {
+      goes['senza sbocco']++;
+      stumps.push(comp[0]);
+    }
+    for (const w of ways) goes[w]++;
+    if (ways.length > 1) many++;
+    if (ate) eaten++;
+  }
+  return { pieces: rv.list.length, goes, piecesWithMoreThanOneWay: many, eatenByAProgram: eaten, stumps: stumps.map((t) => [a.x0 + (t % a.W), a.y0 + Math.floor(t / a.W)]) };
+}
+
+/** The sheets of the hydrography written in the universe (§ 4.5 of the study): their rivers, where they end, the levels, the lakes, the falls. */
+function sheets(k: Kernel) {
+  const out: Record<string, unknown> = {};
+  for (const p of Object.keys(k.files).filter((f) => f.startsWith(HYDRO_DIR)).sort()) {
+    const sheet = parseSheet(k.files[p]) as HydroSheet | undefined;
+    if (!sheet) {
+      out[p] = 'non si legge';
+      continue;
+    }
+    const ends: Record<string, number> = {}, from: Record<string, number> = {};
+    for (const rv of sheet.rivers) (ends[rv.end] = (ends[rv.end] ?? 0) + 1), (from[rv.from] = (from[rv.from] ?? 0) + 1);
+    // Criterion 14: no level rises downstream; criterion 15: every river ends somewhere.
+    let rises = 0;
+    for (const rv of sheet.rivers) for (let i = 1; i < rv.level.length; i++) if (rv.level[i] > rv.level[i - 1]) rises++;
+    const nowhere = sheet.rivers.filter((rv) => !RIVER_ENDS.includes(rv.end)).length;
+    // Every river to its trunk's end, tributaries included.
+    const finals: Record<string, number> = {};
+    for (const rv0 of sheet.rivers) {
+      let rv = rv0;
+      for (let g = 0; g < 4096 && rv.end === 'river'; g++) {
+        const next = sheet.rivers.find((o) => o !== rv && o.cells.includes(rv.to));
+        if (!next) break;
+        rv = next;
+      }
+      finals[rv.end] = (finals[rv.end] ?? 0) + 1;
+    }
+    const falls = fallsOf(sheet);
+    out[p.slice(HYDRO_DIR.length, -5)] = {
+      rivers: sheet.rivers.length, from, ends, toTheEnd: finals, rises, nowhere,
+      springs: sheet.rivers.filter((rv) => rv.from === 'spring').length, deltas: sheet.rivers.filter((rv) => rv.delta).length, dryBeds: sheet.rivers.filter((rv) => rv.dry).length,
+      lakes: sheet.lakes.length, salt: sheet.lakes.filter((l) => l.terminal).length, plain: sheet.lakes.filter((l) => l.dug).length,
+      falls: falls.length, fallsOverJump: falls.filter((f) => f.high).length, highestFall: Math.max(0, ...falls.map((f) => f.drop)),
+      gorgeCells: sheet.rivers.reduce((n, rv) => n + rv.cut.filter((c) => c > STEP * 4).length, 0),
+      seen: sheet.seen?.length ?? 0, errors: sheetErrors(sheet),
+    };
+  }
+  return out;
 }
 
 /** How much a river climbs: the relief under each piece, and where the kernel lays its water (the feet's level). */
@@ -316,7 +405,8 @@ function shores(a: Area) {
 
 /** The lakes and ponds (bodies of water with no river and no sea): on a hollow of the relief, or on its slope. */
 function lakes(a: Area, draft: boolean) {
-  const wet = (t: number) => !!a.inside[t] && (draft ? !!a.drawn[t] : !!a.water[t]);
+  // In a world of the hydrography (T708) a lake is the sheet's (P), apart from the rivers that run into it and out of it.
+  const wet = (t: number) => !!a.inside[t] && (draft ? !!a.drawn[t] : !!a.water[t]) && (!a.hydro || a.origin[t] === ch('P'));
   const bodies = components(a, wet);
   let n = 0, inHollow = 0, hollowTiles = 0, tiles = 0, programs = 0;
   const under: number[] = [], over: number[] = [], sizes: number[] = [];
@@ -352,6 +442,7 @@ function lakes(a: Area, draft: boolean) {
 function cuts(a: Area) {
   const S = a.S;
   let crossed = 0, parted = 0, partedBuilt = 0, partedRiver = 0, withWater = 0;
+  const partedBuiltAt: Array<[number, number]> = [];
   for (const p of a.places) {
     const cells: number[] = [];
     for (let rr = 0; rr < S; rr++) for (let c = 0; c < S; c++) cells.push(idx(a, p.cx * S + c, p.cy * S + rr));
@@ -420,11 +511,11 @@ function cuts(a: Area) {
           return t >= 0 && a.built[t];
         });
       })).length;
-      if (builtParts >= 2) partedBuilt++;
+      if (builtParts >= 2) (partedBuilt++, partedBuiltAt.push([p.cx, p.cy]));
       if (cells.some((t) => a.water[t] && a.origin[t] === R)) partedRiver++;
     }
   }
-  return { places: a.places.length, withWater, crossedByRiver: crossed, partedBySwimming: parted, partedWithBuildingsOnTwoSides: partedBuilt, partedWhereARiverRuns: partedRiver };
+  return { places: a.places.length, withWater, crossedByRiver: crossed, partedBySwimming: parted, partedWithBuildingsOnTwoSides: partedBuilt, partedBuiltAt, partedWhereARiverRuns: partedRiver };
 }
 
 /** The water at the edge of the seen: tiles of water on the border of a seen place whose neighbour across is not seen, in runs. */
@@ -476,7 +567,7 @@ function hillsNetwork(k: Kernel) {
 
 // ------------------------------------------------------------------------------------ the pictures
 
-function picture(a: Area, rv: ReturnType<typeof rivers>, file: string, scale: number): void {
+function picture(a: Area, rv: ReturnType<typeof rivers>, file: string, scale: number, stumps: Array<[number, number]> = []): void {
   const w = a.W * scale, h = a.H * scale;
   const data = new Uint8ClampedArray(w * h * 4);
   let lo = Infinity, hi = -Infinity;
@@ -519,7 +610,10 @@ function picture(a: Area, rv: ReturnType<typeof rivers>, file: string, scale: nu
       }
   // The ends of the rivers: red the draft's own, orange a program's, yellow the edge of the seen, green the sea or a pond.
   const colour: Record<string, [number, number, number]> = { 'nel mare': [40, 220, 70], 'in uno stagno': [40, 220, 70], 'in acqua di un programma': [40, 220, 70], 'al limite del visto': [255, 230, 0], 'mangiato da un programma': [255, 150, 0] };
-  for (const e of rv.endAt) {
+  // In a world of the hydrography a tile of a river with one neighbour is where it springs (green); a piece without an outlet is marked red.
+  const ends = a.hydro ? [...rv.endAt.filter((e) => e.why.startsWith('la bozza')).map((e) => ({ t: e.t, why: 'sorgente' })), ...stumps.map(([x, y]) => ({ t: idx(a, x, y), why: 'senza sbocco' }))] : rv.endAt;
+  if (a.hydro) colour.sorgente = [40, 220, 90];
+  for (const e of ends) {
     const c = e.t % a.W, rr = (e.t - c) / a.W;
     const rgb = colour[e.why] ?? [255, 40, 40];
     for (let y = -1; y <= 1; y++)
@@ -556,14 +650,29 @@ async function today(): Promise<void> {
       say(`\n## ${a.name}: ${a.places.length} luoghi, rilievo ${a.trueRelief ? 'vero' : 'collinare'}`);
       say(`  acqua nei piani: ${inv.water} caselle; dalla bozza tenuta ${JSON.stringify(inv.kept)} (R fiume, P stagno, C acqua di costa, O/S mare, L laguna); messa dai programmi ${inv.added}`);
       say(`  acqua della bozza tolta dai programmi: ${JSON.stringify(inv.eaten)}, diventata ${JSON.stringify(inv.into)}`);
-      printRivers('i fiumi della bozza sul visto', rvDraft, clDraft);
-      printRivers('i fiumi nei piani', rvPlan, clPlan);
+      if (!a.hydro) {
+        printRivers('i fiumi della bozza sul visto', rvDraft, clDraft);
+        printRivers('i fiumi nei piani', rvPlan, clPlan);
+      } else {
+        // A river of the hydrography is as wide as its discharge: its ends are not tiles with one neighbour (`outlets` below says where each piece goes).
+        say(`  i fiumi dell'idrografia nei piani: ${rvPlan.tiles} caselle in ${rvPlan.pieces} pezzi (${rvPlan.pieces8} contando gli angoli); lunghezze ${JSON.stringify(rvPlan.lengths)}`);
+        say(`    il rilievo sotto ogni pezzo: ${JSON.stringify(clPlan.span)}; l'acqua sotto il rilievo del generatore ${JSON.stringify(clPlan.sunk)}; peli per pezzo ${JSON.stringify(clPlan.surfaces)}; salti fra due caselle d'acqua oltre il gradino ${clPlan.falls} (al più ${clPlan.maxFall})`);
+      }
       say(`  le rive (livelli della terra sopra il pelo, lati d'acqua con la terra che si cammina): ${JSON.stringify(sh)}`);
       say(`  laghi e stagni (né fiume né mare, 4 caselle o più): ${JSON.stringify(lk)}`);
       say(`  i luoghi: ${JSON.stringify(cu)}`);
       say(`  l'acqua al limite del visto: ${JSON.stringify(fr)}`);
-      out[a.name] = { places: a.places.length, trueRelief: a.trueRelief, inventory: inv, riversDraft: { ...rvDraft, endAt: undefined, of: undefined, list: undefined, climb: clDraft }, riversPlan: { ...rvPlan, endAt: undefined, of: undefined, list: undefined, climb: clPlan }, shores: sh, lakes: lk, places_: cu, frontier: fr };
-      if (foto) picture(a, rvPlan, path.join(foto, `oggi-${a.name.replace(/[^a-zA-Z0-9]+/g, '-').toLowerCase()}.png`), 2);
+      const ol = a.hydro ? outlets(a, rvPlan) : undefined;
+      if (ol) say(`  i fiumi dell'idrografia, pezzo per pezzo (un pezzo largo quanto la sua portata): ${JSON.stringify(ol)}`);
+      out[a.name] = { outlets: ol, places: a.places.length, trueRelief: a.trueRelief, inventory: inv, riversDraft: { ...rvDraft, endAt: undefined, of: undefined, list: undefined, climb: clDraft }, riversPlan: { ...rvPlan, endAt: undefined, of: undefined, list: undefined, climb: clPlan }, shores: sh, lakes: lk, places_: cu, frontier: fr };
+      if (foto) picture(a, rvPlan, path.join(foto, `oggi-${a.name.replace(/[^a-zA-Z0-9]+/g, '-').toLowerCase()}.png`), 2, (ol?.stumps ?? []) as Array<[number, number]>);
+    }
+    const sh = sheets(k);
+    if (Object.keys(sh).length) {
+      say(`
+## i fogli dell'idrografia scritti`);
+      for (const [key, v] of Object.entries(sh)) say(`  ${key}: ${JSON.stringify(v)}`);
+      out.sheets = sh;
     }
     if (!k.relief.hasCliffs(0) || k.planets().length) {
       const hn = hillsNetwork(k);
