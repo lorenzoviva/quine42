@@ -359,7 +359,7 @@ export interface OldExit {
 }
 
 /**
- * What the regeneration of the hydrography did (T708, ADR-0384; `Kernel.regenerateHydro`), sheets by `band_i_j`: those made again and changed,
+ * What the regeneration of the hydrography did (T708, ADR-0385; `Kernel.regenerateHydro`), sheets by `band_i_j`: those made again and changed,
  * those made again equal, those kept (a place with the mark lies on them or beside them, or a sheet kept takes rivers from them), those made
  * where none was written; and the files that changed (`world/hydro/`, the atlas, the reserve of the names; `null` a file removed).
  */
@@ -2958,7 +2958,7 @@ export class Kernel {
   }
 
   /**
-   * The regeneration of the hydrography (T708, ADR-0384; `npm run genera -- <universo> --rigenera idrografia`, D1 D of T698): every sheet
+   * The regeneration of the hydrography (T708, ADR-0385; `npm run genera -- <universo> --rigenera idrografia`, D1 D of T698): every sheet
    * written that no place was laid from is made again with this kernel, and the sheets under the land planned so far (and the places around
    * it) are made where none is written: a universe of before gets its hydrography before anyone opens it. A sheet is kept when a place with
    * the mark `hydro` lies on it or on a place beside it (its banks read the sheets around: `hydroReady`), and when a sheet kept takes rivers

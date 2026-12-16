@@ -1,4 +1,4 @@
-# ADR-0384 — La rigenerazione dell'idrografia: si rifà ciò su cui nessun luogo è posato, il resto resta, e gli universi nuovi misurati
+# ADR-0385 — La rigenerazione dell'idrografia: si rifà ciò su cui nessun luogo è posato, il resto resta, e gli universi nuovi misurati
 
 Data: 2026-12-16 · Stato: accettato (task T708 del backlog, I8 dello studio [`idrografia.md`](../design/idrografia.md), § 7.2 via D e § 8) ·
 Completa: [ADR-0370](0370-il-foglio-idrografico.md) (il foglio), [ADR-0376](0376-il-corso-nel-luogo.md) (il corso nel luogo, il segno

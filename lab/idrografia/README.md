@@ -112,7 +112,7 @@ dei delta (celeste chiaro). I laghi sono disegnati a celle: la riva vera la fa c
 
 ## Gli universi nuovi e la rigenerazione (T708, I8)
 
-[ADR-0384](../../docs/adr/0384-la-rigenerazione-dell-idrografia.md), la tabella nel § 8.4 dello
+[ADR-0385](../../docs/adr/0385-la-rigenerazione-dell-idrografia.md), la tabella nel § 8.4 dello
 [studio](../../docs/design/idrografia.md#84-le-misure-degli-universi-nuovi-i8). **`lab/scripts/idrografia-nuovi.ts`** fa sul disco, a costo
 zero, un universo nuovo per natura (la generazione differita coi modelli locali come coda: la Genesi di un'ambientazione, poi i luoghi a
 spirale), e `idrografia.ts --oggi` li misura: nei luoghi col segno l'acqua viene dall'idrografia (R il fiume, P il lago, D il letto

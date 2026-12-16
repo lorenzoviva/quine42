@@ -484,7 +484,7 @@ della I6 passano per l'arricchimento che c'è).
 
 ### 8.4 Le misure degli universi nuovi (I8)
 
-T708 (ADR-0384) ha misurato un universo nuovo per natura, nato con l'idrografia: `lab/scripts/idrografia-nuovi.ts` li fa sul disco a costo
+T708 (ADR-0385) ha misurato un universo nuovo per natura, nato con l'idrografia: `lab/scripts/idrografia-nuovi.ts` li fa sul disco a costo
 zero (la generazione differita coi modelli locali: la Genesi di un'ambientazione, poi 121 luoghi a spirale dal centro), seme 1337 come i sei
 di prima; `idrografia.ts --oggi` li misura come il § 2.2, leggendo nei luoghi col segno l'acqua dall'idrografia. Un fiume dell'idrografia è
 largo quanto la sua portata: le sue «fini» non sono caselle con un vicino solo (ciò che il § 2.2 conta per la linea del rumore, larga una

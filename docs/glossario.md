@@ -1081,7 +1081,7 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 
 ### Rigenerazione dell'idrografia
 - **Inglese**: `Kernel.regenerateHydro`, `HydroRegeneration`, il modo `idrografia` di `--rigenera`
-- **Definizione**: il comando che rifà col kernel di oggi i fogli idrografici scritti su cui nessun luogo col segno `hydro` è posato (né su un luogo accanto) e da cui nessun foglio tenuto prende i fiumi, e fa quelli che mancano sotto la terra pianificata; il visto di un universo di prima torna muro, niente di posato cambia, nessun modello è chiamato (D1 D di T698, T708, ADR-0384).
+- **Definizione**: il comando che rifà col kernel di oggi i fogli idrografici scritti su cui nessun luogo col segno `hydro` è posato (né su un luogo accanto) e da cui nessun foglio tenuto prende i fiumi, e fa quelli che mancano sotto la terra pianificata; il visto di un universo di prima torna muro, niente di posato cambia, nessun modello è chiamato (D1 D di T698, T708, ADR-0385).
 - **Dove vive**: `src/kernel/kernel.ts`, `tools/generazione/genera.ts` (`npm run genera -- <u> --rigenera idrografia`)
 - **Da non usare**: «migrazione» (il contratto non cambia), «rifare i fiumi» (i fogli tenuti restano)
 - **Fermo**: il tag `prima-della-rigenerazione-idrografia`.

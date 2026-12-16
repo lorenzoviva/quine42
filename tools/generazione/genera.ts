@@ -50,7 +50,7 @@
 // `--generi <genere,…>` (T678): only the director's steps of these genres, without the four before (`rides`: the vehicles of the setting the
 // library lacks, ADR-0364); with `--giro <nome>` its own progress.
 //
-// The regeneration of the hydrography (T708, ADR-0384): `npm run genera -- <universo> --rigenera idrografia [--universi <cartella>]` makes again
+// The regeneration of the hydrography (T708, ADR-0385): `npm run genera -- <universo> --rigenera idrografia [--universi <cartella>]` makes again
 // with this kernel the sheets of `world/hydro/` no place was laid from, and the sheets under the land planned so far where none is written (a
 // universe of before gets its hydrography beyond what it saw before anyone opens it; `Kernel.regenerateHydro`): no model, no queue, no week,
 // one commit of the kernel; tag of before `prima-della-rigenerazione-idrografia`.
@@ -448,7 +448,7 @@ export async function regenerateUniverse(o: RegenerateOptions): Promise<Deferred
 }
 
 /**
- * The regeneration of the hydrography (T708, ADR-0384): no model, no queue, no week. The universe opened through the store as for every
+ * The regeneration of the hydrography (T708, ADR-0385): no model, no queue, no week. The universe opened through the store as for every
  * regeneration (the lock of the generation, never with a world lit; a universe of another contract does not open), its tag of before (once),
  * a kernel on its files with its plans read and never written and its maps listed (the land it planned: `Kernel.regenerateHydro` keeps
  * every sheet a place with the mark was laid from, makes the others again and the missing ones under the land planned), one commit of the kernel.

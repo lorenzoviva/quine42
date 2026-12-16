@@ -1,6 +1,6 @@
 # La rigenerazione dell'idrografia e gli universi nuovi nel browser (T708, I8)
 
-Data: 2026-12-16 · kernel 0.14.6 · Decisione: [ADR-0384](../../../docs/adr/0384-la-rigenerazione-dell-idrografia.md) · Misure: § 8.4
+Data: 2026-12-16 · kernel 0.14.6 · Decisione: [ADR-0385](../../../docs/adr/0385-la-rigenerazione-dell-idrografia.md) · Misure: § 8.4
 dello [studio](../../../docs/design/idrografia.md#84-le-misure-degli-universi-nuovi-i8).
 
 Preview della build (`npx vite preview --port 4873 --strictPort`), `?skip&offline&universo=<nome>`, universi nel `universes/` del worktree

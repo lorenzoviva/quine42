@@ -31,7 +31,7 @@ import { structureStoreys } from './massing';
  * wind and the arms of the lines by the Cartographer and the Landscaper, `terrainRepairSteps`), the library (`--rigenera libreria`, T669,
  * ADR-0354: what a universe of before lacks for the kernel to compose its world, `libraryRoundSteps`), and the item names (`--rigenera oggetti`,
  * ADR-0360: renames terrestrial library items of a non-Earth universe into its lexicon, `itemRenameSteps`), and the hydrography (`--rigenera
- * idrografia`, T708, ADR-0384: the sheets no place was laid from made again by the kernel, `Kernel.regenerateHydro`; no model is called).
+ * idrografia`, T708, ADR-0385: the sheets no place was laid from made again by the kernel, `Kernel.regenerateHydro`; no model is called).
  */
 export type RegenMode = 'modelli' | 'terreno' | 'libreria' | 'oggetti' | 'idrografia';
 export const REGEN_MODES: readonly RegenMode[] = ['modelli', 'terreno', 'libreria', 'oggetti', 'idrografia'];

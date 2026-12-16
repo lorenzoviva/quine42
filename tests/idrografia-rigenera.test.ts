@@ -1,4 +1,4 @@
-// T708 (ADR-0384): the regeneration of the hydrography (`npm run genera -- <universo> --rigenera idrografia`, D1 D of T698). Every sheet
+// T708 (ADR-0385): the regeneration of the hydrography (`npm run genera -- <universo> --rigenera idrografia`, D1 D of T698). Every sheet
 // written that no place was laid from is made again by this kernel; a sheet a place with the mark lies on (or beside) is kept, and so is a
 // sheet a kept one takes its rivers from; the sheets under the land planned so far are made where none is written (a universe of before
 // gets its hydrography before anyone opens it, with the seen land as a wall). Nothing laid changes (criterion 16), nothing is committed by

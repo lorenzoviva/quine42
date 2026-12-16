@@ -6,7 +6,7 @@ Lo strato **2a** della catena delle scale, fra la carta del mondo e il terreno d
 [`design/idrografia.md`](../design/idrografia.md) (T698), le decisioni in [ADR-0370](../adr/0370-il-foglio-idrografico.md) (I1, T701),
 [ADR-0376](../adr/0376-il-corso-nel-luogo.md) (I2, T702), [ADR-0373](../adr/0373-la-genesi-dell-idrografia-e-i-nomi.md) (I6, T706),
 [ADR-0379](../adr/0379-la-regola-10-coi-fiumi.md) (I3, T703), [ADR-0381](../adr/0381-l-idrografia-oltre-il-visto.md) (I4, T704),
-[ADR-0383](../adr/0383-la-corrente-e-le-barche-dei-fiumi.md) (I5, T705) e [ADR-0384](../adr/0384-la-rigenerazione-dell-idrografia.md) (I8, T708).
+[ADR-0383](../adr/0383-la-corrente-e-le-barche-dei-fiumi.md) (I5, T705) e [ADR-0385](../adr/0385-la-rigenerazione-dell-idrografia.md) (I8, T708).
 Qui ci sono sette passi della catena I1-I8 (gli ultimi, **la corrente e le barche** e **la rigenerazione e le misure**, in fondo): **il foglio idrografico, puro**
 (T701: `src/kernel/hydro.ts`, le premesse, la cornice, l'inondazione, i laghi, la portata, i fiumi, i fronti, il foglio su disco, i nomi
 delle acque `nameSheetWaters`; `src/kernel/hydrosample.ts`, il campione), **il corso nel luogo** (T702: `src/kernel/course.ts`, il corso
@@ -236,7 +236,7 @@ riserva in atlante e grafo. **Un universo nato prima** non lo dice e non lo dir�
   sta `DEEP_WATER` livelli sotto il pelo (un fiume largo 4 o più, un lago lontano dalla riva); gli scafi profondi restano del mare. **A
   schermo** (`riverCurrentsInto`): senza automa le correnti dei fiumi muovono il campo d'onde, lette quando la finestra o i suoi luoghi
   cambiano. Misurato su un mondo nuovo delle colline (seme 7): 0,31-0,61 caselle al secondo; nel rilievo vero fino a 1,1 sulle rapide. Nel browser: `lab/banco/idrografia-corrente/` (il nuoto a favore e controcorrente, la barca che scende un fiume).
-- **La rigenerazione e le misure** (I8, T708, ADR-0384; D1 D di T698): `npm run genera -- <universo> --rigenera idrografia`
+- **La rigenerazione e le misure** (I8, T708, ADR-0385; D1 D di T698): `npm run genera -- <universo> --rigenera idrografia`
   (`regenerateHydrography`: niente modelli né coda, la serratura della generazione, il tag `prima-della-rigenerazione-idrografia`, i piani
   letti e mai scritti, un commit del kernel o nessuno) chiama `Kernel.regenerateHydro`: **un foglio scritto si rifà** col kernel di oggi
   se nessun luogo col segno sta su di lui o su un luogo accanto, e nessun foglio tenuto ne prende i fiumi (`Inflow.side`; la chiusura si

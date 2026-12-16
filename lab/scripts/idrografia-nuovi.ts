@@ -1,4 +1,4 @@
-// T708 (ADR-0384): universes born with the hydrography, made on the disk at no cost for the measures of docs/design/idrografia.md (§§ 2.2 and
+// T708 (ADR-0385): universes born with the hydrography, made on the disk at no cost for the measures of docs/design/idrografia.md (§§ 2.2 and
 // 4.5 on a new universe of every nature): the deferred generation (tools/generazione/genera.ts) with the offline models as its queue, so the
 // Genesis of a setting and the places in a spiral from the centre are the kernel's and the local models', never a paid call.
 //
