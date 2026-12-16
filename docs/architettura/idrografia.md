@@ -5,9 +5,9 @@
 Lo strato **2a** della catena delle scale, fra la carta del mondo e il terreno dei luoghi: lo studio è
 [`design/idrografia.md`](../design/idrografia.md) (T698), le decisioni in [ADR-0370](../adr/0370-il-foglio-idrografico.md) (I1, T701),
 [ADR-0376](../adr/0376-il-corso-nel-luogo.md) (I2, T702), [ADR-0373](../adr/0373-la-genesi-dell-idrografia-e-i-nomi.md) (I6, T706),
-[ADR-0379](../adr/0379-la-regola-10-coi-fiumi.md) (I3, T703), [ADR-0381](../adr/0381-l-idrografia-oltre-il-visto.md) (I4, T704) e
-[ADR-0383](../adr/0383-la-corrente-e-le-barche-dei-fiumi.md) (I5, T705). Qui ci sono sei passi della catena I1-I8 (l'ultimo, **la corrente e
-le barche**, in fondo): **il foglio idrografico, puro**
+[ADR-0379](../adr/0379-la-regola-10-coi-fiumi.md) (I3, T703), [ADR-0381](../adr/0381-l-idrografia-oltre-il-visto.md) (I4, T704),
+[ADR-0383](../adr/0383-la-corrente-e-le-barche-dei-fiumi.md) (I5, T705) e [ADR-0384](../adr/0384-la-rigenerazione-dell-idrografia.md) (I8, T708).
+Qui ci sono sette passi della catena I1-I8 (gli ultimi, **la corrente e le barche** e **la rigenerazione e le misure**, in fondo): **il foglio idrografico, puro**
 (T701: `src/kernel/hydro.ts`, le premesse, la cornice, l'inondazione, i laghi, la portata, i fiumi, i fronti, il foglio su disco, i nomi
 delle acque `nameSheetWaters`; `src/kernel/hydrosample.ts`, il campione), **il corso nel luogo** (T702: `src/kernel/course.ts`, il corso
 sulle caselle di un luogo, puro; `src/kernel/hydroworld.ts`, i fogli a mondo acceso; nel kernel la bozza, il rilievo, i livelli, il segno
@@ -236,7 +236,20 @@ riserva in atlante e grafo. **Un universo nato prima** non lo dice e non lo dir�
   sta `DEEP_WATER` livelli sotto il pelo (un fiume largo 4 o più, un lago lontano dalla riva); gli scafi profondi restano del mare. **A
   schermo** (`riverCurrentsInto`): senza automa le correnti dei fiumi muovono il campo d'onde, lette quando la finestra o i suoi luoghi
   cambiano. Misurato su un mondo nuovo delle colline (seme 7): 0,31-0,61 caselle al secondo; nel rilievo vero fino a 1,1 sulle rapide. Nel browser: `lab/banco/idrografia-corrente/` (il nuoto a favore e controcorrente, la barca che scende un fiume).
-- **Che cosa non c'è ancora**: i ponti e le reti (I7); `--rigenera idrografia` (I8). La
+- **La rigenerazione e le misure** (I8, T708, ADR-0384; D1 D di T698): `npm run genera -- <universo> --rigenera idrografia`
+  (`regenerateHydrography`: niente modelli né coda, la serratura della generazione, il tag `prima-della-rigenerazione-idrografia`, i piani
+  letti e mai scritti, un commit del kernel o nessuno) chiama `Kernel.regenerateHydro`: **un foglio scritto si rifà** col kernel di oggi
+  se nessun luogo col segno sta su di lui o su un luogo accanto, e nessun foglio tenuto ne prende i fiumi (`Inflow.side`; la chiusura si
+  ripete); **si fanno** i fogli tolti e quelli sotto la terra pianificata dove mancano, dalla partenza in fuori, coi fronti dei fogli già
+  scritti accanto. Un universo di prima ha di nuovo il visto come muro (`prepareLateHydro` coi fogli tolti mancanti); i nomi dati restano
+  (`givenHydro` per indice), l'atlante tiene le acque dei fogli rifatti uguali. Il metodo restituisce i file cambiati e cosa ha fatto
+  (`HydroRegeneration`). Una copia di `aurora` della run 4 riceve così il suo primo foglio in 2 s (119 luoghi visti, 16 acque vecchie),
+  prima che qualcuno la apra; un universo nato con l'idrografia, coi luoghi della Genesi sul primo foglio, non cambia.
+  **Le misure** su un universo nuovo per natura (`lab/scripts/idrografia-nuovi.ts`: la generazione differita coi modelli locali,
+  seme 1337, 121 luoghi; `idrografia.ts --oggi`, che nei luoghi col segno legge l'acqua dall'idrografia e dice dove va ogni pezzo di
+  fiume): i numeri sono nel § 8.4 dello [studio](../design/idrografia.md#84-le-misure-degli-universi-nuovi-i8) e in
+  `lab/idrografia/misure/nuovi.txt`.
+- **Che cosa non c'è ancora**: i ponti e le reti (I7). Un foglio su cui un luogo è posato non si rifà più. La
   valle è un gradino solo, la riva di un lago di pianura è a scalini. Un lago largo quanto `lakeArea` su un fondo del tutto piatto si
   prosciuga invece di restringersi. Il globo di un pianeta non mostra i fiumi. Il primo foglio ferma il mondo una volta (0,3 s nelle
   colline, 3-4 s nel rilievo vero).
@@ -256,6 +269,9 @@ riserva in atlante e grafo. **Un universo nato prima** non lo dice e non lo dir�
   un universo nato prima nelle colline e nel Far West, il visto com'era anche coi luoghi nuovi accanto, le acque vecchie che si incontrano
   coi fiumi nuovi sul bordo, il foglio salvato e riletto, niente senza l'elenco dei piani, il segno allo specchio);
   `tests/idrografia-corrente.test.ts` (I5: la corrente a valle e nei suoi tetti, controcorrente più piano, la barca che scende un fiume
-  largo e nessuno scafo su un ruscello, con un `flow` le sorgenti al pelo, le cascate chiuse, le rapide aperte e la corrente dell'automa). Nel browser: `lab/banco/idrografia-corso/` (le schermate e come rifarle). La carta di un foglio:
+  largo e nessuno scafo su un ruscello, con un `flow` le sorgenti al pelo, le cascate chiuse, le rapide aperte e la corrente dell'automa);
+  `tests/idrografia-rigenera.test.ts` (I8: il foglio senza luoghi rifatto uguale, quello scritto male rifatto, quello con un luogo col
+  segno tenuto con quello da cui prende i fiumi, un universo di prima che riceve il foglio col visto come muro e il visto com'era, il comando
+  su un universo generato offline: un commit, il tag, nessun modello). Nel browser: `lab/banco/idrografia-corso/` (le schermate e come rifarle). La carta di un foglio:
   `npx vite-node lab/scripts/idrografia-foglio.ts -- --mondo collinare|vero|arcipelago [--tema western] [--seme N] [--foglio i,j]
   [--foto lab/idrografia/foto]`.

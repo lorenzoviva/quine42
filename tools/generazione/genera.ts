@@ -480,7 +480,7 @@ export async function regenerateHydrography(o: RegenerateOptions): Promise<Defer
     o.log?.(`fogli tenuti (un luogo col segno vi è posato, o un foglio tenuto ne prende i fiumi): ${list(r.kept)}`);
     o.log?.(`fogli rifatti diversi: ${list(r.remade)}; rifatti uguali: ${list(r.same)}; fatti dove non c'erano: ${list(r.made)} (${((Date.now() - t0) / 1000).toFixed(1)} s)`);
     const fatti = [...r.remade.map((k) => `rifatto:${k}`), ...r.made.map((k) => `fatto:${k}`)];
-    if (!Object.keys(r.changes).length) return { esito: 'finito', motivo: 'niente cambia: i fogli rifatti sono uguali', fatti };
+    if (!Object.keys(r.changes).length) return { esito: 'finito', motivo: r.same.length ? 'niente cambia: i fogli rifatti sono uguali' : 'niente cambia: ogni foglio scritto ha luoghi posati, e nessuno manca', fatti };
     const said = [r.remade.length ? `rifatti ${r.remade.join(', ')}` : '', r.made.length ? `nuovi ${r.made.join(', ')}` : ''].filter(Boolean).join('; ');
     const head = await client.commit(r.changes, `idrografia rigenerata: ${said || 'i nomi delle acque'}`, 'kernel');
     if (!head) return failed('i fogli non si scrivono: l’archivio non li prende');

@@ -1079,6 +1079,13 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Dove vive**: `src/kernel/kernel.ts`, `src/kernel/hydro.ts`, `src/kernel/relief.ts`
 - **Da non usare**: «sorgente» (è dove un fiume nasce dal nulla), «fiume vecchio» per l'acqua di un luogo visto che non esce dal visto, «idrografia tarda» fuori dal codice
 
+### Rigenerazione dell'idrografia
+- **Inglese**: `Kernel.regenerateHydro`, `HydroRegeneration`, il modo `idrografia` di `--rigenera`
+- **Definizione**: il comando che rifà col kernel di oggi i fogli idrografici scritti su cui nessun luogo col segno `hydro` è posato (né su un luogo accanto) e da cui nessun foglio tenuto prende i fiumi, e fa quelli che mancano sotto la terra pianificata; il visto di un universo di prima torna muro, niente di posato cambia, nessun modello è chiamato (D1 D di T698, T708, ADR-0384).
+- **Dove vive**: `src/kernel/kernel.ts`, `tools/generazione/genera.ts` (`npm run genera -- <u> --rigenera idrografia`)
+- **Da non usare**: «migrazione» (il contratto non cambia), «rifare i fiumi» (i fogli tenuti restano)
+- **Fermo**: il tag `prima-della-rigenerazione-idrografia`.
+
 ### Terrazza
 - **Inglese**: `onTerrace`
 - **Definizione**: una superficie del rilievo vero in cui nessun lato fra caselle vicine supera il gradino (`STEP`) e il salto complessivo resta contenuto; nei mondi col rilievo vero timbri, regole edilizie e lotti di struttura si posano solo su una terrazza, mai a cavallo di un dirupo (T475, ADR-0256).

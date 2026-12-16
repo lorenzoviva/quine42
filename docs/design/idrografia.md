@@ -482,6 +482,39 @@ della I6 passano per l'arricchimento che c'è).
 | `T697` (V1: vicoli e sottosuolo del blocco) | fatto; nessun rapporto |
 | `T683` (le cantine), `T676` (i modelli alla loro scala) | nessun rapporto |
 
+### 8.4 Le misure degli universi nuovi (I8)
+
+T708 (ADR-0384) ha misurato un universo nuovo per natura, nato con l'idrografia: `lab/scripts/idrografia-nuovi.ts` li fa sul disco a costo
+zero (la generazione differita coi modelli locali: la Genesi di un'ambientazione, poi 121 luoghi a spirale dal centro), seme 1337 come i sei
+di prima; `idrografia.ts --oggi` li misura come il § 2.2, leggendo nei luoghi col segno l'acqua dall'idrografia. Un fiume dell'idrografia è
+largo quanto la sua portata: le sue «fini» non sono caselle con un vicino solo (ciò che il § 2.2 conta per la linea del rumore, larga una
+o due caselle), e la misura nuova dice di ogni **pezzo** (l'acqua di fiume unita di lato, guadi e passerelle compresi) dove va. Uscite intere
+in [`lab/idrografia/misure/nuovi.txt`](../../lab/idrografia/misure/nuovi.txt), le carte `lab/idrografia/foto/oggi-idro-*.png`.
+
+| | colline (`medievale`) | rilievo vero (`western`) | arcipelago (`pirates`) | il § 2.2, i sei di prima |
+|---|---|---|---|---|
+| pezzi di fiume nei luoghi visti · senza sbocco (spezzoni o anelli) | 8 · **0** | 7 · **0** | 4 · **0** | 2-19 · anelli 0-4 |
+| dove vanno: mare · lago · limite del visto · dove si secca | 0 · 5 · 5 · 0 | 0 · 6 · 4 · 0 | **4** · 0 · 0 · 0 | toccano il mare 0-2 |
+| pezzi mangiati da un programma · acqua di fiume tolta dai programmi | **0** · 0 (17 guadi) | **0** · 0 (14 guadi) | **0** · 0 (4 guadi) | fini mangiate 0-17 · 11-219 caselle |
+| rilievo sotto un pezzo (livelli, mediana · massimo) · peli diversi in un pezzo · salti oltre il gradino | 0 · 0 · 1 · 0 | 0 · 17 · 4 · 2 (al più 8) | 1 · 18 · 4 · 0 | Ocra Bassa: 20 · 57 · 13 · 120 |
+| rive di fiume da cui si esce a nuoto (entro un gradino) · sotto il pelo | 100 % · 0 | 99,8 % · 0 | 84,7 % (12,9 % muro) · 0 | 57,4-100 % |
+| laghi nei luoghi visti · rive da cui si esce | 3 (644 caselle) · 100 % | 4 (2 069) · 100 % | 0 | stagni: 56,3-100 % |
+| luoghi con acqua · attraversati da un fiume · divisi dal nuoto · con case sulle due parti | 56 · 29 · 27 · 1 | 45 · 9 · 18 · **0** | 116 · 6 · 2 · **0** | case sulle due parti 0-12 |
+| **il foglio** 0_0_0: fiumi (sorgenti · da un lago) · delta · letti asciutti | 76 (69 · 7) · 3 · 0 | 42 (26 · 16) · 0 · 1 | 55 (55 · 0) · 0 · 0 | |
+| fino in fondo, affluenti compresi: mare · lago · lato del foglio · si seccano | **35** · 17 · 24 · 0 | **19** · 16 · 6 · 1 | **55** · 0 · 0 · 0 | |
+| livelli che salgono a valle · fiumi che non arrivano | **0** · **0** | **0** · **0** | **0** · **0** | |
+| laghi (salati · di pianura) · cascate (oltre il salto; la più alta) | 7 (0 · 7) · 0 | 18 (1 · 0) · 21 (17; 19) | 0 · 19 (8; 36) | |
+
+- **I numeri da battere sono battuti**: nessun pezzo senza sbocco, nessuno mangiato da un programma, nessun livello che sale, ogni fiume
+  del foglio arriva da qualche parte; nell'arcipelago tutti al mare (erano zero). Nelle colline e nel Far West i fiumi visti dai 121 luoghi
+  vanno ai laghi e oltre il visto: il mare del foglio (35 e 19 fiumi) sta più in là della spirale.
+- **Che cosa resta**: un luogo delle colline (−5,−5) è diviso da un fiume con case sulle due parti e nessun guado né passerella (sul bordo
+  del luogo, dove `placeCrossings` non posa); nell'arcipelago il 12,9 % delle rive di fiume è un muro (i ruscelli scendono le cupole
+  delle isole nel loro letto scavato) e l'acqua di un fiume sta fino a 15 livelli sopra il rilievo del continente (l'isola è posata sopra
+  di lui: `islandRelief`, non un argine).
+- **La rigenerazione** (`--rigenera idrografia`): su questi tre non cambia niente (il foglio ha i luoghi della Genesi); su una copia di
+  `aurora` della run 4, mai aperta dal kernel nuovo, fa il primo foglio in 2 s col visto come muro (119 luoghi, 16 acque vecchie).
+
 ## 9. Le domande
 
 Sono in [`domande/T698.md`](../pipeline/domande/T698.md), con le opzioni e il consiglio:

@@ -1,0 +1,49 @@
+
+# idro-colline: 121 luoghi posati su 121 piani, seme 1337, rilievo collinare, geografia continent, mare al livello 2 (5 s)
+
+## idro-colline: 121 luoghi, rilievo collinare
+  acqua nei piani: 3751 caselle; dalla bozza tenuta {"R":2254,"C":440,"O":413,"P":644} (R fiume, P stagno, C acqua di costa, O/S mare, L laguna); messa dai programmi 0
+  acqua della bozza tolta dai programmi: {}, diventata {"guado":17}
+  i fiumi dell'idrografia nei piani: 2271 caselle in 8 pezzi (8 contando gli angoli); lunghezze {"n":8,"min":1,"p50":289,"p90":797,"max":797,"mean":283.9}
+    il rilievo sotto ogni pezzo: {"n":7,"min":0,"p50":0,"p90":0,"max":0,"mean":0}; l'acqua sotto il rilievo del generatore {"n":2270,"min":0,"p50":0,"p90":0,"max":0,"mean":0}; peli per pezzo {"n":7,"min":1,"p50":1,"p90":1,"max":1,"mean":1}; salti fra due caselle d'acqua oltre il gradino 0 (al più 0)
+  le rive (livelli della terra sopra il pelo, lati d'acqua con la terra che si cammina): {"fiume":{"lati":1433,"si esce (entro un gradino)":"100.0 %","col salto":"0.0 %","muro":"0.0 %","sotto":0,"piu_alta":2},"mare":{"lati":231,"si esce (entro un gradino)":"100.0 %","col salto":"0.0 %","muro":"0.0 %","sotto":0,"piu_alta":2},"stagno":{"lati":127,"si esce (entro un gradino)":"100.0 %","col salto":"0.0 %","muro":"0.0 %","sotto":0,"piu_alta":2}}
+  laghi e stagni (né fiume né mare, 4 caselle o più): {"bodies":3,"tiles":644,"sizes":{"n":3,"min":139,"p50":234,"p90":271,"max":271,"mean":214.7},"fromPrograms":0,"measured":1,"inHollow":1,"hollowShare":"100.0 %","reliefUnder":{"n":1,"min":0,"p50":0,"p90":0,"max":0,"mean":0},"overRim":{"n":1,"min":0,"p50":0,"p90":0,"max":0,"mean":0}}
+  i luoghi: {"places":121,"withWater":56,"crossedByRiver":29,"partedBySwimming":27,"partedWithBuildingsOnTwoSides":1,"partedBuiltAt":[[-5,-5]],"partedWhereARiverRuns":26}
+  l'acqua al limite del visto: {"tiles":209,"runs":{"fiume":6,"mare":5,"stagno":2}}
+  i fiumi dell'idrografia, pezzo per pezzo (un pezzo largo quanto la sua portata): {"pieces":8,"goes":{"mare":0,"lago":5,"secca":0,"limite del visto":5,"senza sbocco":0},"piecesWithMoreThanOneWay":2,"eatenByAProgram":0,"stumps":[]}
+
+## i fogli dell'idrografia scritti
+  0_0_0: {"rivers":76,"from":{"spring":69,"lake":7},"ends":{"edge":13,"river":35,"sea":18,"lake":10},"toTheEnd":{"edge":24,"sea":35,"lake":17},"rises":0,"nowhere":0,"springs":69,"deltas":3,"dryBeds":0,"lakes":7,"salt":0,"plain":7,"falls":0,"fallsOverJump":0,"highestFall":0,"gorgeCells":0,"seen":0,"errors":[]}
+  colline: l'acqua dove la rete di un luogo da solo e i piedi la mettono a livelli diversi: 10 caselle su 3768 in 1 luoghi, al più 1 livelli
+
+# idro-western: 121 luoghi posati su 121 piani, seme 1337, rilievo true, geografia continent, mare al livello 0 (5 s)
+
+## idro-western: 121 luoghi, rilievo vero
+  acqua nei piani: 4031 caselle; dalla bozza tenuta {"C":440,"O":413,"P":2069,"R":886} (R fiume, P stagno, C acqua di costa, O/S mare, L laguna); messa dai programmi 223
+  acqua della bozza tolta dai programmi: {}, diventata {"guado":14}
+  i fiumi dell'idrografia nei piani: 900 caselle in 7 pezzi (7 contando gli angoli); lunghezze {"n":7,"min":1,"p50":27,"p90":354,"max":354,"mean":128.6}
+    il rilievo sotto ogni pezzo: {"n":5,"min":0,"p50":0,"p90":17,"max":17,"mean":3.8}; l'acqua sotto il rilievo del generatore {"n":896,"min":0,"p50":0,"p90":0,"max":0,"mean":0}; peli per pezzo {"n":5,"min":1,"p50":1,"p90":4,"max":4,"mean":2}; salti fra due caselle d'acqua oltre il gradino 2 (al più 8)
+  le rive (livelli della terra sopra il pelo, lati d'acqua con la terra che si cammina): {"mare":{"lati":225,"si esce (entro un gradino)":"95.1 %","col salto":"4.0 %","muro":"0.9 %","sotto":0,"piu_alta":6},"di un programma":{"lati":287,"si esce (entro un gradino)":"82.9 %","col salto":"0.7 %","muro":"16.4 %","sotto":0,"piu_alta":16},"stagno":{"lati":633,"si esce (entro un gradino)":"100.0 %","col salto":"0.0 %","muro":"0.0 %","sotto":0,"piu_alta":2},"fiume":{"lati":486,"si esce (entro un gradino)":"99.8 %","col salto":"0.0 %","muro":"0.2 %","sotto":0,"piu_alta":8}}
+  laghi e stagni (né fiume né mare, 4 caselle o più): {"bodies":4,"tiles":2069,"sizes":{"n":4,"min":189,"p50":307,"p90":1375,"max":1375,"mean":517.3},"fromPrograms":0,"measured":2,"inHollow":2,"hollowShare":"100.0 %","reliefUnder":{"n":2,"min":0,"p50":0,"p90":0,"max":0,"mean":0},"overRim":{"n":2,"min":0,"p50":0,"p90":0,"max":0,"mean":0}}
+  i luoghi: {"places":121,"withWater":45,"crossedByRiver":9,"partedBySwimming":18,"partedWithBuildingsOnTwoSides":0,"partedBuiltAt":[],"partedWhereARiverRuns":10}
+  l'acqua al limite del visto: {"tiles":213,"runs":{"mare":5,"fiume":4,"stagno":3}}
+  i fiumi dell'idrografia, pezzo per pezzo (un pezzo largo quanto la sua portata): {"pieces":7,"goes":{"mare":0,"lago":6,"secca":0,"limite del visto":4,"senza sbocco":0},"piecesWithMoreThanOneWay":3,"eatenByAProgram":0,"stumps":[]}
+
+## i fogli dell'idrografia scritti
+  0_0_0: {"rivers":42,"from":{"lake":16,"spring":26},"ends":{"edge":6,"sea":17,"river":8,"lake":10,"dry":1},"toTheEnd":{"edge":6,"sea":19,"lake":16,"dry":1},"rises":0,"nowhere":0,"springs":26,"deltas":0,"dryBeds":1,"lakes":18,"salt":1,"plain":0,"falls":21,"fallsOverJump":17,"highestFall":19,"gorgeCells":0,"seen":0,"errors":[]}
+
+# idro-pirati: 121 luoghi posati su 121 piani, seme 1337, rilievo true, geografia archipelago, mare al livello 0 (6 s)
+
+## idro-pirati: 121 luoghi, rilievo vero
+  acqua nei piani: 34329 caselle; dalla bozza tenuta {"O":33599,"S":463,"R":267} (R fiume, P stagno, C acqua di costa, O/S mare, L laguna); messa dai programmi 0
+  acqua della bozza tolta dai programmi: {"O":15,"S":13}, diventata {"costruito":28,"guado":4}
+  i fiumi dell'idrografia nei piani: 271 caselle in 4 pezzi (4 contando gli angoli); lunghezze {"n":4,"min":7,"p50":13,"p90":239,"max":239,"mean":67.8}
+    il rilievo sotto ogni pezzo: {"n":3,"min":0,"p50":1,"p90":18,"max":18,"mean":6.3}; l'acqua sotto il rilievo del generatore {"n":264,"min":-15,"p50":0,"p90":0,"max":0,"mean":-0.2}; peli per pezzo {"n":3,"min":1,"p50":1,"p90":4,"max":4,"mean":2}; salti fra due caselle d'acqua oltre il gradino 0 (al più 0)
+  le rive (livelli della terra sopra il pelo, lati d'acqua con la terra che si cammina): {"mare":{"lati":338,"si esce (entro un gradino)":"100.0 %","col salto":"0.0 %","muro":"0.0 %","sotto":0,"piu_alta":1},"fiume":{"lati":209,"si esce (entro un gradino)":"84.7 %","col salto":"2.4 %","muro":"12.9 %","sotto":0,"piu_alta":11}}
+  laghi e stagni (né fiume né mare, 4 caselle o più): {"bodies":0,"tiles":0,"sizes":{"n":0},"fromPrograms":0,"measured":0,"inHollow":0,"hollowShare":"—","reliefUnder":{"n":0},"overRim":{"n":0}}
+  i luoghi: {"places":121,"withWater":116,"crossedByRiver":6,"partedBySwimming":2,"partedWithBuildingsOnTwoSides":0,"partedBuiltAt":[],"partedWhereARiverRuns":2}
+  l'acqua al limite del visto: {"tiles":788,"runs":{"mare":1}}
+  i fiumi dell'idrografia, pezzo per pezzo (un pezzo largo quanto la sua portata): {"pieces":4,"goes":{"mare":4,"lago":0,"secca":0,"limite del visto":0,"senza sbocco":0},"piecesWithMoreThanOneWay":0,"eatenByAProgram":0,"stumps":[]}
+
+## i fogli dell'idrografia scritti
+  0_0_0: {"rivers":55,"from":{"spring":55},"ends":{"sea":54,"river":1},"toTheEnd":{"sea":55},"rises":0,"nowhere":0,"springs":55,"deltas":0,"dryBeds":0,"lakes":0,"salt":0,"plain":0,"falls":19,"fallsOverJump":8,"highestFall":36,"gorgeCells":0,"seen":0,"errors":[]}

@@ -1,0 +1,687 @@
+{
+ "idro-colline": {
+  "idro-colline": {
+   "outlets": {
+    "pieces": 8,
+    "goes": {
+     "mare": 0,
+     "lago": 5,
+     "secca": 0,
+     "limite del visto": 5,
+     "senza sbocco": 0
+    },
+    "piecesWithMoreThanOneWay": 2,
+    "eatenByAProgram": 0,
+    "stumps": []
+   },
+   "places": 121,
+   "trueRelief": false,
+   "inventory": {
+    "water": 3751,
+    "kept": {
+     "R": 2254,
+     "C": 440,
+     "O": 413,
+     "P": 644
+    },
+    "eaten": {},
+    "into": {
+     "guado": 17
+    },
+    "added": 0
+   },
+   "riversDraft": {
+    "pieces": 8,
+    "pieces8": 8,
+    "tiles": 2271,
+    "lengths": {
+     "n": 8,
+     "min": 1,
+     "p50": 289,
+     "p90": 797,
+     "max": 797,
+     "mean": 283.9
+    },
+    "loops": 2,
+    "toSea": 0,
+    "ends": {
+     "la bozza: solo un angolo": 4,
+     "la bozza: la linea finisce": 4,
+     "in uno stagno": 6
+    },
+    "climb": {
+     "span": {
+      "n": 7,
+      "min": 0,
+      "p50": 0,
+      "p90": 0,
+      "max": 0,
+      "mean": 0
+     },
+     "spanHist": {
+      "≤2": 7
+     }
+    }
+   },
+   "riversPlan": {
+    "pieces": 8,
+    "pieces8": 8,
+    "tiles": 2271,
+    "lengths": {
+     "n": 8,
+     "min": 1,
+     "p50": 289,
+     "p90": 797,
+     "max": 797,
+     "mean": 283.9
+    },
+    "loops": 2,
+    "toSea": 0,
+    "ends": {
+     "la bozza: solo un angolo": 4,
+     "la bozza: la linea finisce": 4,
+     "in uno stagno": 6
+    },
+    "climb": {
+     "span": {
+      "n": 7,
+      "min": 0,
+      "p50": 0,
+      "p90": 0,
+      "max": 0,
+      "mean": 0
+     },
+     "spanHist": {
+      "≤2": 7
+     },
+     "sunk": {
+      "n": 2270,
+      "min": 0,
+      "p50": 0,
+      "p90": 0,
+      "max": 0,
+      "mean": 0
+     },
+     "sunkTiles": 0,
+     "sunk4": 0,
+     "sunk8": 0,
+     "surfaces": {
+      "n": 7,
+      "min": 1,
+      "p50": 1,
+      "p90": 1,
+      "max": 1,
+      "mean": 1
+     },
+     "falls": 0,
+     "maxFall": 0
+    }
+   },
+   "shores": {
+    "fiume": {
+     "lati": 1433,
+     "si esce (entro un gradino)": "100.0 %",
+     "col salto": "0.0 %",
+     "muro": "0.0 %",
+     "sotto": 0,
+     "piu_alta": 2
+    },
+    "mare": {
+     "lati": 231,
+     "si esce (entro un gradino)": "100.0 %",
+     "col salto": "0.0 %",
+     "muro": "0.0 %",
+     "sotto": 0,
+     "piu_alta": 2
+    },
+    "stagno": {
+     "lati": 127,
+     "si esce (entro un gradino)": "100.0 %",
+     "col salto": "0.0 %",
+     "muro": "0.0 %",
+     "sotto": 0,
+     "piu_alta": 2
+    }
+   },
+   "lakes": {
+    "bodies": 3,
+    "tiles": 644,
+    "sizes": {
+     "n": 3,
+     "min": 139,
+     "p50": 234,
+     "p90": 271,
+     "max": 271,
+     "mean": 214.7
+    },
+    "fromPrograms": 0,
+    "measured": 1,
+    "inHollow": 1,
+    "hollowShare": "100.0 %",
+    "reliefUnder": {
+     "n": 1,
+     "min": 0,
+     "p50": 0,
+     "p90": 0,
+     "max": 0,
+     "mean": 0
+    },
+    "overRim": {
+     "n": 1,
+     "min": 0,
+     "p50": 0,
+     "p90": 0,
+     "max": 0,
+     "mean": 0
+    }
+   },
+   "places_": {
+    "places": 121,
+    "withWater": 56,
+    "crossedByRiver": 29,
+    "partedBySwimming": 27,
+    "partedWithBuildingsOnTwoSides": 1,
+    "partedBuiltAt": [
+     [
+      -5,
+      -5
+     ]
+    ],
+    "partedWhereARiverRuns": 26
+   },
+   "frontier": {
+    "tiles": 209,
+    "runs": {
+     "fiume": 6,
+     "mare": 5,
+     "stagno": 2
+    }
+   }
+  },
+  "sheets": {
+   "0_0_0": {
+    "rivers": 76,
+    "from": {
+     "spring": 69,
+     "lake": 7
+    },
+    "ends": {
+     "edge": 13,
+     "river": 35,
+     "sea": 18,
+     "lake": 10
+    },
+    "toTheEnd": {
+     "edge": 24,
+     "sea": 35,
+     "lake": 17
+    },
+    "rises": 0,
+    "nowhere": 0,
+    "springs": 69,
+    "deltas": 3,
+    "dryBeds": 0,
+    "lakes": 7,
+    "salt": 0,
+    "plain": 7,
+    "falls": 0,
+    "fallsOverJump": 0,
+    "highestFall": 0,
+    "gorgeCells": 0,
+    "seen": 0,
+    "errors": []
+   }
+  },
+  "hillsNetwork": {
+   "waterTiles": 3768,
+   "differ": 10,
+   "places": 1,
+   "max": 1
+  }
+ },
+ "idro-western": {
+  "idro-western": {
+   "outlets": {
+    "pieces": 7,
+    "goes": {
+     "mare": 0,
+     "lago": 6,
+     "secca": 0,
+     "limite del visto": 4,
+     "senza sbocco": 0
+    },
+    "piecesWithMoreThanOneWay": 3,
+    "eatenByAProgram": 0,
+    "stumps": []
+   },
+   "places": 121,
+   "trueRelief": true,
+   "inventory": {
+    "water": 4031,
+    "kept": {
+     "C": 440,
+     "O": 413,
+     "P": 2069,
+     "R": 886
+    },
+    "eaten": {},
+    "into": {
+     "guado": 14
+    },
+    "added": 223
+   },
+   "riversDraft": {
+    "pieces": 7,
+    "pieces8": 7,
+    "tiles": 900,
+    "lengths": {
+     "n": 7,
+     "min": 1,
+     "p50": 27,
+     "p90": 354,
+     "max": 354,
+     "mean": 128.6
+    },
+    "loops": 1,
+    "toSea": 0,
+    "ends": {
+     "in uno stagno": 9,
+     "la bozza: solo un angolo": 3,
+     "al limite del visto": 2
+    },
+    "climb": {
+     "span": {
+      "n": 5,
+      "min": 0,
+      "p50": 0,
+      "p90": 17,
+      "max": 17,
+      "mean": 3.8
+     },
+     "spanHist": {
+      "17-32": 1,
+      "≤2": 4
+     }
+    }
+   },
+   "riversPlan": {
+    "pieces": 7,
+    "pieces8": 7,
+    "tiles": 900,
+    "lengths": {
+     "n": 7,
+     "min": 1,
+     "p50": 27,
+     "p90": 354,
+     "max": 354,
+     "mean": 128.6
+    },
+    "loops": 1,
+    "toSea": 0,
+    "ends": {
+     "in uno stagno": 9,
+     "la bozza: solo un angolo": 3,
+     "al limite del visto": 2
+    },
+    "climb": {
+     "span": {
+      "n": 5,
+      "min": 0,
+      "p50": 0,
+      "p90": 17,
+      "max": 17,
+      "mean": 3.8
+     },
+     "spanHist": {
+      "17-32": 1,
+      "≤2": 4
+     },
+     "sunk": {
+      "n": 896,
+      "min": 0,
+      "p50": 0,
+      "p90": 0,
+      "max": 0,
+      "mean": 0
+     },
+     "sunkTiles": 0,
+     "sunk4": 0,
+     "sunk8": 0,
+     "surfaces": {
+      "n": 5,
+      "min": 1,
+      "p50": 1,
+      "p90": 4,
+      "max": 4,
+      "mean": 2
+     },
+     "falls": 2,
+     "maxFall": 8
+    }
+   },
+   "shores": {
+    "mare": {
+     "lati": 225,
+     "si esce (entro un gradino)": "95.1 %",
+     "col salto": "4.0 %",
+     "muro": "0.9 %",
+     "sotto": 0,
+     "piu_alta": 6
+    },
+    "di un programma": {
+     "lati": 287,
+     "si esce (entro un gradino)": "82.9 %",
+     "col salto": "0.7 %",
+     "muro": "16.4 %",
+     "sotto": 0,
+     "piu_alta": 16
+    },
+    "stagno": {
+     "lati": 633,
+     "si esce (entro un gradino)": "100.0 %",
+     "col salto": "0.0 %",
+     "muro": "0.0 %",
+     "sotto": 0,
+     "piu_alta": 2
+    },
+    "fiume": {
+     "lati": 486,
+     "si esce (entro un gradino)": "99.8 %",
+     "col salto": "0.0 %",
+     "muro": "0.2 %",
+     "sotto": 0,
+     "piu_alta": 8
+    }
+   },
+   "lakes": {
+    "bodies": 4,
+    "tiles": 2069,
+    "sizes": {
+     "n": 4,
+     "min": 189,
+     "p50": 307,
+     "p90": 1375,
+     "max": 1375,
+     "mean": 517.3
+    },
+    "fromPrograms": 0,
+    "measured": 2,
+    "inHollow": 2,
+    "hollowShare": "100.0 %",
+    "reliefUnder": {
+     "n": 2,
+     "min": 0,
+     "p50": 0,
+     "p90": 0,
+     "max": 0,
+     "mean": 0
+    },
+    "overRim": {
+     "n": 2,
+     "min": 0,
+     "p50": 0,
+     "p90": 0,
+     "max": 0,
+     "mean": 0
+    }
+   },
+   "places_": {
+    "places": 121,
+    "withWater": 45,
+    "crossedByRiver": 9,
+    "partedBySwimming": 18,
+    "partedWithBuildingsOnTwoSides": 0,
+    "partedBuiltAt": [],
+    "partedWhereARiverRuns": 10
+   },
+   "frontier": {
+    "tiles": 213,
+    "runs": {
+     "mare": 5,
+     "fiume": 4,
+     "stagno": 3
+    }
+   }
+  },
+  "sheets": {
+   "0_0_0": {
+    "rivers": 42,
+    "from": {
+     "lake": 16,
+     "spring": 26
+    },
+    "ends": {
+     "edge": 6,
+     "sea": 17,
+     "river": 8,
+     "lake": 10,
+     "dry": 1
+    },
+    "toTheEnd": {
+     "edge": 6,
+     "sea": 19,
+     "lake": 16,
+     "dry": 1
+    },
+    "rises": 0,
+    "nowhere": 0,
+    "springs": 26,
+    "deltas": 0,
+    "dryBeds": 1,
+    "lakes": 18,
+    "salt": 1,
+    "plain": 0,
+    "falls": 21,
+    "fallsOverJump": 17,
+    "highestFall": 19,
+    "gorgeCells": 0,
+    "seen": 0,
+    "errors": []
+   }
+  }
+ },
+ "idro-pirati": {
+  "idro-pirati": {
+   "outlets": {
+    "pieces": 4,
+    "goes": {
+     "mare": 4,
+     "lago": 0,
+     "secca": 0,
+     "limite del visto": 0,
+     "senza sbocco": 0
+    },
+    "piecesWithMoreThanOneWay": 0,
+    "eatenByAProgram": 0,
+    "stumps": []
+   },
+   "places": 121,
+   "trueRelief": true,
+   "inventory": {
+    "water": 34329,
+    "kept": {
+     "O": 33599,
+     "S": 463,
+     "R": 267
+    },
+    "eaten": {
+     "O": 15,
+     "S": 13
+    },
+    "into": {
+     "costruito": 28,
+     "guado": 4
+    },
+    "added": 0
+   },
+   "riversDraft": {
+    "pieces": 4,
+    "pieces8": 4,
+    "tiles": 271,
+    "lengths": {
+     "n": 4,
+     "min": 7,
+     "p50": 13,
+     "p90": 239,
+     "max": 239,
+     "mean": 67.8
+    },
+    "loops": 0,
+    "toSea": 4,
+    "ends": {
+     "nel mare": 5,
+     "la bozza: solo un angolo": 4,
+     "la bozza: la linea finisce": 1
+    },
+    "climb": {
+     "span": {
+      "n": 3,
+      "min": 0,
+      "p50": 1,
+      "p90": 18,
+      "max": 18,
+      "mean": 6.3
+     },
+     "spanHist": {
+      "≤2": 2,
+      "17-32": 1
+     }
+    }
+   },
+   "riversPlan": {
+    "pieces": 4,
+    "pieces8": 4,
+    "tiles": 271,
+    "lengths": {
+     "n": 4,
+     "min": 7,
+     "p50": 13,
+     "p90": 239,
+     "max": 239,
+     "mean": 67.8
+    },
+    "loops": 0,
+    "toSea": 4,
+    "ends": {
+     "nel mare": 5,
+     "la bozza: solo un angolo": 4,
+     "la bozza: la linea finisce": 1
+    },
+    "climb": {
+     "span": {
+      "n": 3,
+      "min": 0,
+      "p50": 1,
+      "p90": 18,
+      "max": 18,
+      "mean": 6.3
+     },
+     "spanHist": {
+      "≤2": 2,
+      "17-32": 1
+     },
+     "sunk": {
+      "n": 264,
+      "min": -15,
+      "p50": 0,
+      "p90": 0,
+      "max": 0,
+      "mean": -0.2
+     },
+     "sunkTiles": 0,
+     "sunk4": 0,
+     "sunk8": 0,
+     "surfaces": {
+      "n": 3,
+      "min": 1,
+      "p50": 1,
+      "p90": 4,
+      "max": 4,
+      "mean": 2
+     },
+     "falls": 0,
+     "maxFall": 0
+    }
+   },
+   "shores": {
+    "mare": {
+     "lati": 338,
+     "si esce (entro un gradino)": "100.0 %",
+     "col salto": "0.0 %",
+     "muro": "0.0 %",
+     "sotto": 0,
+     "piu_alta": 1
+    },
+    "fiume": {
+     "lati": 209,
+     "si esce (entro un gradino)": "84.7 %",
+     "col salto": "2.4 %",
+     "muro": "12.9 %",
+     "sotto": 0,
+     "piu_alta": 11
+    }
+   },
+   "lakes": {
+    "bodies": 0,
+    "tiles": 0,
+    "sizes": {
+     "n": 0
+    },
+    "fromPrograms": 0,
+    "measured": 0,
+    "inHollow": 0,
+    "hollowShare": "—",
+    "reliefUnder": {
+     "n": 0
+    },
+    "overRim": {
+     "n": 0
+    }
+   },
+   "places_": {
+    "places": 121,
+    "withWater": 116,
+    "crossedByRiver": 6,
+    "partedBySwimming": 2,
+    "partedWithBuildingsOnTwoSides": 0,
+    "partedBuiltAt": [],
+    "partedWhereARiverRuns": 2
+   },
+   "frontier": {
+    "tiles": 788,
+    "runs": {
+     "mare": 1
+    }
+   }
+  },
+  "sheets": {
+   "0_0_0": {
+    "rivers": 55,
+    "from": {
+     "spring": 55
+    },
+    "ends": {
+     "sea": 54,
+     "river": 1
+    },
+    "toTheEnd": {
+     "sea": 55
+    },
+    "rises": 0,
+    "nowhere": 0,
+    "springs": 55,
+    "deltas": 0,
+    "dryBeds": 0,
+    "lakes": 0,
+    "salt": 0,
+    "plain": 0,
+    "falls": 19,
+    "fallsOverJump": 8,
+    "highestFall": 36,
+    "gorgeCells": 0,
+    "seen": 0,
+    "errors": []
+   }
+  }
+ }
+}

@@ -87,10 +87,14 @@ interface Inside {
   draftBefore: { climates?: boolean; nature?: boolean };
   bandSeed(b: number): number;
   lattice(cx: number): string | undefined;
+  courseOf(cx: number, cy: number): unknown;
 }
 
+/** The origin of a tile of the hydrography (T708, `hydroInfoAt`): the river (its springs and deltas too), the lake, the dry bed. */
+const HYDRO_ORIGIN: Record<string, string> = { river: 'R', delta: 'R', spring: 'R', lake: 'P', dry: 'D' };
+
 /** The origin of the draft's water of a place, as `genDraft` would draw it for that plan (its band, its marks). */
-export function originOf(k: Kernel, cx: number, cy: number, plan?: Pick<ChunkPlan, 'climates' | 'nature'>): string {
+export function originOf(k: Kernel, cx: number, cy: number, plan?: Pick<ChunkPlan, 'climates' | 'nature' | 'hydro'>): string {
   const S = k.config.chunkSize;
   const kk = k as unknown as Inside;
   const band = k.bandOf(cx);
@@ -111,6 +115,17 @@ export function originOf(k: Kernel, cx: number, cy: number, plan?: Pick<ChunkPla
     for (let i = 0; i < S * S; i++) {
       const g = islandGround(f, cx * S + (i % S) + 0.5, cy * S + Math.floor(i / S) + 0.5).ground;
       out.push(g === 'sea' ? 'O' : g === 'shallows' ? 'S' : g === 'beach' ? '.' : o[i] === 'O' ? 'L' : o[i]);
+    }
+    o = out.join('');
+  }
+  // A place with the mark of the hydrography (T708): its waters are the sheet's, as the kernel lays them (the river's line of the noise is
+  // not drawn there): R a river, P a lake, D the bed of a river that dried; the generator's sea and coast as they are.
+  if (plan?.hydro === true) {
+    kk.courseOf(cx, cy);
+    const out: string[] = [];
+    for (let i = 0; i < S * S; i++) {
+      const info = k.hydroInfoAt(cx * S + (i % S) + 0.5, cy * S + Math.floor(i / S) + 0.5);
+      out.push(info ? (HYDRO_ORIGIN[info.kind] ?? 'R') : o[i] === 'R' || o[i] === 'P' || o[i] === 'r' ? '.' : o[i]);
     }
     o = out.join('');
   }
