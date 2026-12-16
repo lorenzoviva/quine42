@@ -120,7 +120,7 @@ import { BandedRelief, chunkLevels, FlatOver, flatRelief, HILLS, HydroHills, lai
 import { CardCosts, CardUses, CARDS_FILE, readServer, COMUNE, allCards, collectionOf, moduleCardId, receivedBy, type Received, payerOf, stampFiles, cardHolderOf, type Card, type CardStamp } from './cards';
 import { playerFile, PLAYERS_DIR, readWandererState, repairProfile, SOLO, validWandererId, WANDERER_NAME, wandererColor, wandererOf, wanderersIn, type Profile, type ProfileRepair, type Wanderer, type WandererState, PER_WANDERER } from './wanderers';
 import { readPlaces, type WandererPlace } from './wandererIds';
-import type { ActionDef, AiSettings, BenchCase, Effect, FileMap, Spell, UiPanel, ItemDef, ItemSpec, Manifest, ModuleEntry, GameSetup, GameExpenses, ChunkInfo, Recipe, RuneFragment, TerrainDef, UniverseConfig } from './types';
+import type { ActionDef, AiSettings, BenchCase, Effect, EnvironmentDef, FileMap, Spell, UiPanel, ItemDef, ItemSpec, Manifest, ModuleEntry, GameSetup, GameExpenses, ChunkInfo, Recipe, RuneFragment, TerrainDef, UniverseConfig } from './types';
 import { checkKernelVersion, KERNEL_VERSION, stampKernel } from './version';
 import { migratePlanRecord, migrateUniverse } from './migrations';
 import { internalComponent, internalEvent, internalFields, internalName, internalSculptors, internalValues, italianName, italianValues as italianFieldsOf } from './internalNames';
@@ -134,7 +134,7 @@ import { inReach, KERNEL_REACH, nearestCentre, nextPace, squareDistance, type Re
 import { NORMAL_PACE, PACE_NAME, paceGap, readPace, samePace, type PaceAnswer, type WorldPace } from './worldPace';
 import { blockShape, cellsOf, discCells, findSpot, itemShape, turnsBetween, type ItemShape, type PlacedRecord, type SpotFailure, type Support } from './placing';
 import { outList, overPiece, PIECE_SEED, PIECE_STORE, pieceFrame, pieceKeys, pieceLevels, pieceModule, pieceOrigin, storeNamed, type FittedComp, type PlacedPiece } from './fitted';
-import { bandOfPlace, bandOfTile, destinations, natureOfBand, PAD_BOX, padTiles, planetCalled, planetDock, planetLocal, planetPlace, planetSeed, TRAVEL_JUMP, TRAVEL_SECONDS, TRAVEL_WORDS, type Transit } from './planets';
+import { bandOfPlace, bandOfTile, destinations, natureOfBand, environmentBand, onBand, PAD_BOX, padTiles, planetCalled, planetDock, planetLocal, planetPlace, planetSeed, TRAVEL_JUMP, TRAVEL_SECONDS, TRAVEL_WORDS, type Transit } from './planets';
 import { MAX_WRECK_SLOTS, MAX_WRECKS, readWrecks, WRECK, WRECK_SHOWS, wreckHeight, wreckOrigin, type WreckComp, type WreckRecord } from './wreck';
 import { COUNCIL_ORIGINS, repairVehicleClaims, spotTiles, vehicleClassFor, vehicleSpot, vehicleWears, worldMedia, type SpotGround, type VehicleSpot } from './vehicleclaim';
 import { isRoad, readStreet, sidewalkOf, STREET_WIDTH } from './streets';
@@ -5109,7 +5109,8 @@ export class Kernel {
    */
   private environmentsFor(ch: Chunk): { environments: Array<{ id: string; name: string; description: string; environment: string }>; region?: Region } {
     const band = this.bandOf(ch.cx);
-    const every = Object.entries(this.content.layouts).map(([id, l]) => ({ id, name: l.name, description: l.description, environment: l.environment }));
+    // Only those of its band (T713): never a planet's surface on the station, nor a station's on a planet.
+    const every = Object.entries(this.layoutsOfBand(band)).map(([id, l]) => ({ id, name: l.name, description: l.description, environment: l.environment }));
     const fit = every.filter((l) => !this.offClimateWrites(this.content.layouts[l.id]?.program, band).length);
     const all = fit.length ? fit : every;
     const atlas = this.atlasNow();
@@ -5122,11 +5123,27 @@ export class Kernel {
     return { environments: free.length ? free : all };
   }
 
+  /**
+   * The environments of a band of the world (T713, ADR-0384): those that stand on it (`onBand`: the one they say, or every band where they say
+   * none). Where none does, every one, as before: a place is never left without.
+   */
+  private layoutsOfBand(band: number): Record<string, EnvironmentDef> {
+    const count = this.planets().length;
+    if (!count) return this.content.layouts;
+    const all = Object.entries(this.content.layouts);
+    const pick = (keep: (l: EnvironmentDef) => boolean) => {
+      const out = Object.fromEntries(all.filter(([, l]) => keep(l)));
+      return Object.keys(out).length ? out : undefined;
+    };
+    // A planet with none of its own takes the other planets' surfaces before the orbit's.
+    return pick((l) => onBand(l, band, count)) ?? (band > 0 ? pick((l) => (environmentBand(l.band, count) ?? 1) > 0) : undefined) ?? this.content.layouts;
+  }
+
   /** A universe without a geography gets one (the Cartographer may redraw it); explored places stay. */
   ensureAtlas(): void {
     if (this.files[ATLAS_FILE] || !Object.keys(this.content.layouts).length) return;
     const explored = new Set([...this.chunks.values()].filter((c) => c.stage === 'planned').map((c) => c.key));
-    const atlas = defaultAtlas(this.content.layouts, explored, this.config.seed);
+    const atlas = defaultAtlas(this.layoutsOfBand(0), explored, this.config.seed);
     this.repo.write(ATLAS_FILE, writeAtlas(atlas));
     this.applyFiles({ ...this.repo.working });
     this.repo.commit(`atlante: ${atlas.regions.length} regioni`, 'agent');
@@ -5139,7 +5156,8 @@ export class Kernel {
 
   /** Genesis: the Cartographer draws the geography of the new world (and names its planets, T450). */
   async drawGenesisAtlas(): Promise<void> {
-    const layouts = Object.entries(this.content.layouts).map(([id, l]) => ({ id, name: l.name, description: l.description }));
+    // The regions of the Genesis are around the start (T713): the environments of the orbit, or of the world without planets.
+    const layouts = Object.entries(this.layoutsOfBand(0)).map(([id, l]) => ({ id, name: l.name, description: l.description }));
     const planets = this.planets();
     let atlasDraft: Awaited<ReturnType<typeof drawAtlas>>;
     try {
@@ -5187,7 +5205,7 @@ export class Kernel {
       }
       atlas.regions.push({ id: `${d.environment}-${atlas.regions.length}`, name: String(d.name).slice(0, 40), description: String(d.description).slice(0, 200), environment: d.environment, center: centro, radius: raggio });
     }
-    const final = atlas.regions.length >= 3 ? atlas : defaultAtlas(this.content.layouts, new Set(), this.config.seed);
+    const final = atlas.regions.length >= 3 ? atlas : defaultAtlas(this.layoutsOfBand(0), new Set(), this.config.seed);
     this.repo.write(ATLAS_FILE, writeAtlas(final));
     this.applyFiles({ ...this.repo.working });
     this.council.say('cartographer', 'propone', `geografia: ${final.regions.map((r) => `${r.name} (${directionWord(direction(r.center[0], r.center[1]))})`).join(', ')}`, undefined, 'genesis.atlas');
@@ -5202,7 +5220,8 @@ export class Kernel {
     const path = `modules/${DISTRIBUTIONS_MODULE}/manifest.json`;
     const atlas = this.atlasNow();
     const regions = atlas.regions.filter((r) => !r.master && r.island === undefined);
-    const environments = Object.entries(this.content.layouts).map(([id, l]) => ({ id, name: l.name, description: l.description, ...(readBiomes(l.biome) ? { biome: readBiomes(l.biome) } : {}) }));
+    // The commons belong to the home world (T672, T713): only the environments of the orbit are weighed for them.
+    const environments = Object.entries(this.layoutsOfBand(0)).map(([id, l]) => ({ id, name: l.name, description: l.description, ...(readBiomes(l.biome) ? { biome: readBiomes(l.biome) } : {}) }));
     const quarters = this.config.complexes === true ? (this.complexModule()?.quarters.filter((q) => q.band === undefined).map((q) => q.name) ?? []) : [];
     const ctx = { environments: new Set(environments.map((e) => e.id)), quarters: new Set(quarters) };
     let feedback = '';
@@ -5265,7 +5284,7 @@ export class Kernel {
     const atlas = this.atlasNow();
     const regions = atlas.regions.filter((r) => !r.master && r.island === undefined);
     const regional = new Set(regions.filter((r) => r.promise === undefined).map((r) => r.environment));
-    const every = Object.entries(this.content.layouts).map(([id, l]) => ({ id, name: l.name, description: l.description }));
+    const every = Object.entries(this.layoutsOfBand(0)).map(([id, l]) => ({ id, name: l.name, description: l.description }));
     const free = every.filter((e) => !regional.has(e.id));
     const words = wordsOf(this.repo.working);
     const lang = languageOf(this.repo.working);
@@ -5335,7 +5354,7 @@ export class Kernel {
     const atlas = this.atlasNow();
     const regions = atlas.regions.filter((r) => !r.master && r.island === undefined);
     const regional = new Set(regions.filter((r) => r.promise === undefined).map((r) => r.environment));
-    const free = Object.entries(this.content.layouts).filter(([id]) => !regional.has(id));
+    const free = Object.entries(this.layoutsOfBand(0)).filter(([id]) => !regional.has(id));
     const lands: Array<{ region?: string; name: string; description: string; environment?: string; settles: boolean; want: number }> = [
       ...regions.map((r) => {
         const settled = settles(this.content.layouts[r.environment]);
@@ -5501,7 +5520,7 @@ export class Kernel {
     const reserve = (readPeople(this.files).reserve ?? []).filter((n) => !foreignNucleus(n, world, kinds) && n.promise === undefined);
     const rolesOf = (w: { structures?: ReadonlyMap<string, number> } | undefined): Role[] => ROLES.filter((r) => (w?.structures?.get(r) ?? 0) > 0);
     const regional = new Set(regions.filter((r) => r.promise === undefined).map((r) => r.environment));
-    const free = Object.entries(this.content.layouts).filter(([id]) => !regional.has(id));
+    const free = Object.entries(this.layoutsOfBand(0)).filter(([id]) => !regional.has(id));
     const lands: LandState[] = regions.map((r) => {
       const dist = r.distribution ? d.byId.get(r.distribution) : undefined;
       const lives = settles(this.content.layouts[r.environment]);
@@ -5518,7 +5537,10 @@ export class Kernel {
     const library = this.councilRides();
     const setting = this.settingRides();
     const commonsLive = free.some(([, l]) => settles(l));
-    lands.push({ settles: commonsLive, weighed: !!d.commons, names: names.filter((n) => n.region === undefined).length, namesWanted: COMMONS_NAMES, nuclei: reserve.filter((n) => n.region === undefined).length, nucleiWanted: commonsLive ? 2 : 0, roles: rolesOf(d.commons?.weights) });
+    // A name of the commons that fits a planet's environment is never given (T713): the commons are the orbit's.
+    const orbit = this.layoutsOfBand(0);
+    const homeName = (n: { fits?: string }) => !n.fits || !this.content.layouts[n.fits] || !!orbit[n.fits];
+    lands.push({ settles: commonsLive, weighed: !!d.commons, names: names.filter((n) => n.region === undefined && homeName(n)).length, namesWanted: COMMONS_NAMES, nuclei: reserve.filter((n) => n.region === undefined).length, nucleiWanted: commonsLive ? 2 : 0, roles: rolesOf(d.commons?.weights) });
     // The structures the composer can draw again in many places: of a role, whole, not unique.
     const structures: Partial<Record<Role, number>> = {};
     for (const r of this.reusable()) if (r.role && !r.unique && this.wholeStructure(r)) structures[r.role] = (structures[r.role] ?? 0) + 1;
@@ -5711,7 +5733,8 @@ export class Kernel {
     const [i, j] = [Number(m[1]), Number(m[2])];
     const here = this.wandererCells().find(([cx, cy]) => Math.floor(cx / REGION_CELL) === i && Math.floor(cy / REGION_CELL) === j) ?? [i * REGION_CELL + REGION_CELL / 2, j * REGION_CELL + REGION_CELL / 2];
     const dir = direction(here[0], here[1]) === 'here' ? 'north' : direction(here[0], here[1]);
-    const environments = Object.entries(this.content.layouts).map(([id, l]) => ({ id, name: l.name, description: l.description }));
+    // The environments of the band the wanderer walks (T713): a planet's region is made of its surface.
+    const environments = Object.entries(this.layoutsOfBand(this.bandOf(here[0]))).map(([id, l]) => ({ id, name: l.name, description: l.description }));
     const distributions = [...this.distributions().byId.values()].map((x) => ({ id: x.id, name: x.name }));
     const words = wordsOf(this.repo.working);
     const lang = languageOf(this.repo.working);
@@ -5782,7 +5805,8 @@ export class Kernel {
     const d = this.distributions();
     if (region ? !!(region.distribution && d.byId.has(region.distribution)) : !!d.commons) return false;
     const regional = new Set(regions.filter((r) => r.promise === undefined).map((r) => r.environment));
-    const every = Object.entries(this.content.layouts).map(([id, l]) => ({ id, name: l.name, description: l.description, ...(readBiomes(l.biome) ? { biome: readBiomes(l.biome) } : {}) }));
+    // The environments of the land's band (T713): the commons are the orbit's, a region's its centre's.
+    const every = Object.entries(this.layoutsOfBand(region ? this.bandOf(region.center[0]) : 0)).map(([id, l]) => ({ id, name: l.name, description: l.description, ...(readBiomes(l.biome) ? { biome: readBiomes(l.biome) } : {}) }));
     const free = every.filter((e) => !regional.has(e.id));
     const quarters = this.config.complexes === true ? (this.complexModule()?.quarters.filter((q) => q.band === undefined).map((q) => q.name) ?? []) : [];
     const ctx = { environments: new Set(every.map((e) => e.id)), quarters: new Set(quarters) };
@@ -5858,7 +5882,7 @@ export class Kernel {
     const region = target === COMMONS_TARGET || waters ? undefined : regions.find((r) => r.id === target);
     if (target !== COMMONS_TARGET && !waters && !region) return false;
     const regional = new Set(regions.filter((r) => r.promise === undefined).map((r) => r.environment));
-    const every = Object.entries(this.content.layouts).map(([id, l]) => ({ id, name: l.name, description: l.description }));
+    const every = Object.entries(this.layoutsOfBand(region ? this.bandOf(region.center[0]) : 0)).map(([id, l]) => ({ id, name: l.name, description: l.description }));
     const free = every.filter((e) => !regional.has(e.id));
     const words = wordsOf(this.repo.working);
     const lang = languageOf(this.repo.working);
@@ -5924,7 +5948,7 @@ export class Kernel {
     const region = target === COMMONS_TARGET ? undefined : regions.find((r) => r.id === target);
     if (target !== COMMONS_TARGET && !region) return false;
     const regional = new Set(regions.filter((r) => r.promise === undefined).map((r) => r.environment));
-    const free = Object.entries(this.content.layouts).filter(([id]) => !regional.has(id));
+    const free = Object.entries(this.layoutsOfBand(0)).filter(([id]) => !regional.has(id));
     const land = region
       ? { name: region.name, description: region.description ?? '', environment: region.environment, settles: settles(this.content.layouts[region.environment]) }
       : { name: 'le terre comuni', description: `fuori dalle regioni: ${free.map(([, l]) => l.name).join(', ')}`, settles: free.some(([, l]) => settles(l)) };
@@ -6570,7 +6594,7 @@ export class Kernel {
     const regions = atlas.regions.filter((r) => !r.master && r.island === undefined);
     const inPromise = d.in ? this.promises().find((p) => alikeNames(p.name, d.in!)) : undefined;
     const inRegion = d.in ? regions.find((r) => alikeNames(r.name, d.in!)) : reserved?.region ? regions.find((r) => r.id === reserved.region) : undefined;
-    const environments = Object.entries(this.content.layouts).map(([id, l]) => ({ id, name: l.name, settles: settles(l) }));
+    const environments = Object.entries(this.layoutsOfBand(this.bandOf(here[0]))).map(([id, l]) => ({ id, name: l.name, settles: settles(l) }));
     const out: PromiseEntry = { ...entry };
     const land = (x: number, y: number) => this.onLand(x, y);
     const reserve = (radius: number, kind: 'place' | 'structure') => {
@@ -6887,7 +6911,8 @@ export class Kernel {
     const pc = this.wandererCarpet();
     const S = this.config.chunkSize;
     const here: [number, number] = [Math.floor(pc.x / S), Math.floor(pc.y / S)];
-    const layouts = Object.entries(this.content.layouts).map(([id, l]) => ({ id, name: l.name, description: l.description }));
+    const band = this.bandOf(here[0]);
+    const layouts = Object.entries(this.layoutsOfBand(band)).map(([id, l]) => ({ id, name: l.name, description: l.description }));
     let feedback = '';
     for (let attempt = 0; attempt < 2; attempt++) {
       let d;
@@ -6915,7 +6940,8 @@ export class Kernel {
         const program = repairProgram(d.program, notes);
         let id = d.id;
         while (this.content.layouts[id]) id += '_';
-        const def = program ? { name: d.name, description: d.description, environment: d.environment, program, ...(d.air === false ? { air: false as const } : {}) } : undefined;
+        // In a world with planets it is of the band where it is asked (T713): its region is placed from here.
+        const def = program ? { name: d.name, description: d.description, environment: d.environment, program, ...(d.air === false ? { air: false as const } : {}), ...(this.planets().length ? { band } : {}) } : undefined;
         const errs = def ? [...this.climateErrors(id, def.program, palette), ...this.validator.validateEnvironment(id, def, palette, this.sampleDrafts(), this.strata)] : ['programma mancante o incomprensibile'];
         if (errs.length) {
           feedback = errs.join('; ');

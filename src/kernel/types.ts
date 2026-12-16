@@ -269,6 +269,11 @@ export interface EnvironmentDef {
    * draws it only on them; absent, on every one.
    */
   biome?: string | string[];
+  /**
+   * The band of the world its places are on (T713, ADR-0384), only in a world with planets: 0 the orbit (its stations and asteroids), 1… the
+   * planet whose surface it is. Offered to the places of that band only, its regions and its commons; absent, on every band.
+   */
+  band?: number;
 }
 
 /**

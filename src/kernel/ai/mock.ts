@@ -508,10 +508,14 @@ export class MockAiModels implements AiModels, DecisionModels {
       }
       case 'genesis.layouts':
         if (d.geography === 'void') {
+          // With planets (T713) each says its band: the station, the hangar, the greenhouse and the mine of the orbit, the colony of the first planet.
+          const orbit = Array.isArray(d.planets) && d.planets.length ? { band: 0 } : {};
+          const planet = Array.isArray(d.planets) && d.planets.length ? { band: 1 } : {};
           return {
             environments: [
               {
                 id: 'stazione',
+                ...orbit,
                 name: 'Modulo di stazione',
                 description: 'corridoi di lamiera, cabine pressurizzate e grate verso il vuoto',
                 type: 'mixed',
@@ -525,6 +529,7 @@ export class MockAiModels implements AiModels, DecisionModels {
               },
               {
                 id: 'hangar',
+                ...orbit,
                 name: 'Hangar di attracco',
                 description: 'piastre di attracco, paratie aperte e corsie di manovra',
                 type: 'mixed',
@@ -538,6 +543,7 @@ export class MockAiModels implements AiModels, DecisionModels {
               },
               {
                 id: 'serra',
+                ...orbit,
                 name: 'Serra idroponica',
                 description: 'vasche verdi sotto cupole di vetro e passerelle di lamiera',
                 type: 'indoor',
@@ -550,6 +556,7 @@ export class MockAiModels implements AiModels, DecisionModels {
               },
               {
                 id: 'miniera',
+                ...orbit,
                 name: 'Miniera d’asteroide',
                 description: 'scavi nella roccia senz’aria, tra regolite e ghiaccio',
                 type: 'outdoor',
@@ -561,6 +568,7 @@ export class MockAiModels implements AiModels, DecisionModels {
               },
               {
                 id: 'colonia',
+                ...planet,
                 name: 'Colonia planetaria',
                 description: 'moduli prefabbricati posati sulla terra dei pianeti',
                 type: 'mixed',

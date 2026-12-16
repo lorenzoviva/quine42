@@ -144,3 +144,6 @@ Le cause nel kernel (0.13.39, `tests/difetti-giro.test.ts`), poi i dati dei sei 
 
 Restano le regioni viste sul bordo di un'isola o della stazione (`thalassa` «Porto Corallo» e «Piantagione Valdossi», le quattro attorno alla
 stazione di `astra`), gli ambienti dei pianeti nelle terre comuni di `astra`, e le carte dei luoghi dei modelli locali tolti dal giro.
+
+Gli ambienti dei pianeti nelle terre comuni di `astra` li ha corretti T713 (ADR-0384, `lab/banco/fasce-ambienti/`): un ambiente dice la sua
+fascia e le terre comuni sono dell'orbita.

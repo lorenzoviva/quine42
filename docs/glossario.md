@@ -744,7 +744,7 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Definizione**: la striscia di luoghi attorno a (k · 2^20, 0) caselle che è il pianeta k; la fascia 0 è l'orbita, il vuoto con le stazioni e gli asteroidi, e ogni mondo senza pianeti (T449, ADR-0236).
 - **Dove vive**: `src/kernel/planets.ts`
 - **Da non usare**: `zona` (è dello studio), `regione` (è dell'atlante), `piano` (`plane`, la coordinata nuova scartata, via B)
-- **Fermo**: niente su disco: la fascia si ricava dalla coordinata.
+- **Fermo**: niente su disco: la fascia si ricava dalla coordinata. Su disco c'è solo la fascia di un ambiente (`EnvironmentDef.band`, `environmentBand`, `onBand`, `layoutsOfBand`: dove stanno i suoi luoghi, assente ogni fascia; T713, ADR-0384).
 
 ### Viaggio
 - **Inglese**: `travelTo`, `Transit` (`transit` del veicolo), `transitTick`, `jumpVehicle`, `TRAVEL_SECONDS`, `TRAVEL_JUMP`, `transitView`, `Destination`, `destinations`, `TRAVEL_WORDS`

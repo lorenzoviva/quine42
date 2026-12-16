@@ -129,6 +129,11 @@ describe('offline Genesis of Space (T450)', () => {
     // Environments include station, hangar, greenhouse, airless asteroid mine, planetary colony.
     expect(Object.keys(k.content.layouts)).toEqual(expect.arrayContaining(['stazione', 'hangar', 'serra', 'miniera', 'colonia']));
     expect(k.content.layouts.miniera.air).toBe(false);
+    // Each environment says its band (T713, ADR-0384): the orbit's four, the colony of the first planet; the commons of the orbit never weigh
+    // a planet's surface.
+    expect(['stazione', 'hangar', 'serra', 'miniera'].map((id) => k.content.layouts[id].band)).toEqual([0, 0, 0, 0]);
+    expect(k.content.layouts.colonia.band).toBe(1);
+    expect([...(k.distributions().commons?.environments.keys() ?? [])]).not.toContain('colonia');
 
     // Oxygen items (tank + pressurized suit) were generated.
     const items = [...k.content.items.values()];

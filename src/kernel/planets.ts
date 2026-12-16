@@ -27,6 +27,17 @@ export function bandOfPlace(cx: number, S: number, count: number): number {
   return k >= 1 && k <= count ? k : 0;
 }
 
+/**
+ * The band an environment says its places are on (T713, ADR-0384): 0 the orbit, 1… a planet of the nature, read without trusting; undefined
+ * where it says none, or one the world has not (a world without planets): it stands on every band.
+ */
+export function environmentBand(band: unknown, count: number): number | undefined {
+  return typeof band === 'number' && Number.isInteger(band) && band >= 0 && band <= count && count > 0 ? band : undefined;
+}
+
+/** Whether an environment stands on a band (T713): the one it says, or every one where it says none. */
+export const onBand = (def: { band?: unknown } | undefined, band: number, count: number): boolean => (environmentBand(def?.band, count) ?? band) === band;
+
 /** The band of a tile (carpet space). */
 export const bandOfTile = (x: number, S: number, count: number): number => bandOfPlace(Math.floor(x / S), S, count);
 

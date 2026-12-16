@@ -11,6 +11,7 @@ import { sizeOf, type SizeTier } from '../../mj/classes';
 import { internalName, internalValues } from '../internalNames';
 import { paletteSummary, type Council } from './council';
 import { CROSSINGS, DEPTHS, physicsOf, STILL_DAY, TERRAIN_LIMITS, type Geography, type Planet } from '../nature';
+import { environmentBand } from '../planets';
 import type { Roughness } from '../network';
 import { readStreet } from '../streets';
 import { BIOMES, NO_STRUCTURE, OTHER_ROLE, readBiomes, readRole, ROLE_NOTE, ROLES, type CommonsSpec, type DistributionSpec, type Role } from '../distributions';
@@ -258,7 +259,8 @@ export const environmentTypeOf = (t: unknown): EnvironmentDef['environment'] => 
   return (ENVIRONMENT_TYPES as string[]).includes(said) ? (said as EnvironmentDef['environment']) : 'outdoor';
 };
 
-const LAYOUTS_SCHEMA: Schema = {
+/** The schema of the environments of the Genesis; with planets (T713) each says the band of the world its places are on. */
+const layoutsSchema = (planets: number): Schema => ({
   type: 'OBJECT',
   properties: {
     environments: {
@@ -274,13 +276,14 @@ const LAYOUTS_SCHEMA: Schema = {
           air: { type: 'BOOLEAN', description: 'false only for a place with no air to breathe (a flooded shaft, a toxic cavern, the open rock of an airless body); leave it out otherwise' },
           street_width: { type: 'NUMBER', description: 'only where the roads of its places are streets of a town or a city: how many tiles wide, 2-4 (a lane 1); leave it out otherwise' },
           biome: { type: 'ARRAY', items: { type: 'STRING', enum: [...BIOMES] }, description: 'the grounds of the draft its places stand on (a wood on forest, a harbour on water and sand, a village on grassland); outside the regions it is drawn only there' },
+          ...(planets > 0 ? { band: { type: 'INTEGER', description: `where its places are: 0 the orbit (stations, asteroids), 1-${planets} the surface of that planet; it is drawn only there` } } : {}),
         },
-        required: ['id', 'name', 'description', 'type', 'program_json', 'biome'],
+        required: ['id', 'name', 'description', 'type', 'program_json', 'biome', ...(planets > 0 ? ['band'] : [])],
       },
     },
   },
   required: ['environments'],
-};
+});
 
 /** What the Cartographer is told of the air in a world that counts the breath (T446, T450). */
 const BREATH_ENVIRONMENTS = 'In this world bodies count their breath: where there is no air it runs out. Say "air": false of an environment whose places have none (the open rock of an airless body, an asteroid mine, a flooded shaft); a station, a dome, a ship hold the air. Most places have air.';
@@ -303,9 +306,9 @@ export async function designEnvironments(
 ): Promise<Array<{ id: string; def: EnvironmentDef } | { id: string; error: string }>> {
   const planetHint =
     planets.length > 0
-      ? `Planets below the orbit (${planets.length}): ${planets.map((p, i) => `planet ${i + 1} (${p.climates?.join('/') || 'all climates'}, gravity ${p.gravity}×)`).join('; ')}.`
+      ? `Planets below the orbit (${planets.length}): ${planets.map((p, i) => `planet ${i + 1} (${p.climates?.join('/') || 'all climates'}, gravity ${p.gravity}×)`).join('; ')}. Say the band of each environment: 0 for the orbit's stations and asteroids, the planet's number for its surface; every planet needs some of its own, and the orbit never has a planet's.`
       : '';
-  const raw = await c.ask<{ environments: Array<{ id: string; name: string; description: string; type: string; program_json: string; air?: unknown; street_width?: unknown; biome?: unknown }> }>(
+  const raw = await c.ask<{ environments: Array<{ id: string; name: string; description: string; type: string; program_json: string; air?: unknown; street_width?: unknown; biome?: unknown; band?: unknown }> }>(
     'cartographer',
     'genesis.layouts',
     [
@@ -325,7 +328,7 @@ export async function designEnvironments(
     ]
       .filter(Boolean)
       .join('\n\n'),
-    LAYOUTS_SCHEMA,
+    layoutsSchema(planets.length),
     { data: { palette, geography, breath, planets }, temperature: 0.7 },
   );
   return (raw.environments ?? []).map((a) => {
@@ -333,7 +336,9 @@ export async function designEnvironments(
     try {
       const program = JSON.parse(a.program_json) as MjNode;
       const biome = readBiomes(a.biome);
-      return { id, def: { name: String(a.name), description: String(a.description), environment: environmentTypeOf(a.type), program, ...(a.air === false ? { air: false as const } : {}), ...streetField(a.street_width), ...(biome ? { biome } : {}) } };
+      // The band (T713): only a whole one of this world's; another is left, and the environment stands on every band.
+      const band = environmentBand(a.band, planets.length);
+      return { id, def: { name: String(a.name), description: String(a.description), environment: environmentTypeOf(a.type), program, ...(a.air === false ? { air: false as const } : {}), ...streetField(a.street_width), ...(biome ? { biome } : {}), ...(band !== undefined ? { band } : {}) } };
     } catch (e) {
       return { id, error: `${id}: program_json non è JSON valido (${(e as Error).message})` };
     }
