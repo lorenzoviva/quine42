@@ -16,7 +16,7 @@ in tre punti: la collisione, la rete di ogni luogo quando il suo piano si stende
   dell'idrografia solo entro il salto (le cascate, qui sotto).
 - **Le cascate, i guadi e le passerelle** (T703, ADR-0379, I3 di [`design/idrografia.md`](../design/idrografia.md) § 5; D3 A senza sentiero e
   D4 A dell'autore). Valgono nei piani col segno `hydro` (`Kernel.hydroRules`: in un client sottile, che non ha i piani, dove la natura del
-  mondo dice `hydro`).
+  mondo dice `hydro` o il server dice il segno del luogo, `ChunkView.hydro`: un universo nato prima, ADR-0381).
   - **La rete** (`NetworkRules.falls`): due caselle nuotate si uniscono solo entro `JUMP` (le rapide nei due sensi); una cascata oltre il salto
     non unisce mai: la rete è di ciò che si percorre nei due sensi. Ciò che solo una cascata univa (l'acqua lo univa a ogni livello) sta
     **dietro la cascata** (`Enclave.fall`): tenuto qualunque sia l'asprezza, nessuna rampa vi entra né lo attraversa, i suoi bersagli non sono

@@ -1,0 +1,55 @@
+(npx vite-node lab/scripts/idrografia-visto.ts, T704; «sea» comprende le acque vecchie la cui cella oltre il bordo è già mare)
+
+## neapolis (aurora, seme 1337, colline)
+  prima: idrografia false; dopo: true (tarda true), avvio 2000 ms
+  criterio 16, i 243 luoghi visti caricati da soli: 0 diversi (0 caselle, 0 livelli) 
+  world/hydro/0_0_0.json: 75 fiumi, 4 laghi, 243 luoghi visti nel foglio, 20 acque vecchie
+  le acque vecchie che escono dal visto (20), dove finiscono: {"lake":5,"sea":12,"edge":3}
+  sul bordo: 20 su 20 si incontrano col fiume nuovo; il salto (nuovo − vecchio, livelli): {"0":18,"1":2}
+  criterio 16 coi luoghi nuovi accanto caricati: 1 diversi (0 caselle, 8 livelli) -2,-4: 0 caselle, 8 livelli
+  tempi: prima 214515 ms per posare il visto, dopo 10118 ms (il foglio compreso)
+
+## orichalcum (aurora, seme 1337, colline)
+  prima: idrografia false; dopo: true (tarda true), avvio 1678 ms
+  criterio 16, i 111 luoghi visti caricati da soli: 0 diversi (0 caselle, 0 livelli) 
+  world/hydro/0_0_0.json: 77 fiumi, 5 laghi, 111 luoghi visti nel foglio, 24 acque vecchie
+  le acque vecchie che escono dal visto (24), dove finiscono: {"lake":9,"edge":2,"sea":13}
+  sul bordo: 24 su 24 si incontrano col fiume nuovo; il salto (nuovo − vecchio, livelli): {"0":21,"1":3}
+  criterio 16 coi luoghi nuovi accanto caricati: 0 diversi (0 caselle, 0 livelli) 
+  tempi: prima 208106 ms per posare il visto, dopo 13259 ms (il foglio compreso)
+
+## sidera (aurora, seme 1337, colline)
+  prima: idrografia false; dopo: true (tarda true), avvio 1661 ms
+  criterio 16, i 107 luoghi visti caricati da soli: 0 diversi (0 caselle, 0 livelli) 
+  world/hydro/0_0_0.json: 87 fiumi, 5 laghi, 107 luoghi visti nel foglio, 28 acque vecchie
+  le acque vecchie che escono dal visto (28), dove finiscono: {"sea":17,"lake":9,"edge":2}
+  sul bordo: 28 su 28 si incontrano col fiume nuovo; il salto (nuovo − vecchio, livelli): {"0":21,"1":7}
+  criterio 16 coi luoghi nuovi accanto caricati: 0 diversi (0 caselle, 0 livelli) 
+  tempi: prima 61505 ms per posare il visto, dopo 5333 ms (il foglio compreso)
+
+## aurora (aurora, seme 1337, colline)
+  prima: idrografia false; dopo: true (tarda true), avvio 1522 ms
+  criterio 16, i 119 luoghi visti caricati da soli: 0 diversi (0 caselle, 0 livelli) 
+  world/hydro/0_0_0.json: 75 fiumi, 4 laghi, 119 luoghi visti nel foglio, 16 acque vecchie
+  le acque vecchie che escono dal visto (16), dove finiscono: {"sea":15,"edge":1}
+  sul bordo: 16 su 16 si incontrano col fiume nuovo; il salto (nuovo − vecchio, livelli): {"0":15,"1":1}
+  criterio 16 coi luoghi nuovi accanto caricati: 0 diversi (0 caselle, 0 livelli) 
+  tempi: prima 157247 ms per posare il visto, dopo 7710 ms (il foglio compreso)
+
+## thalassa (aurora, seme 1337, rilievo vero, arcipelago)
+  prima: idrografia false; dopo: true (tarda true), avvio 1193 ms
+  criterio 16, i 135 luoghi visti caricati da soli: 0 diversi (0 caselle, 0 livelli) 
+  world/hydro/0_0_0.json: 51 fiumi, 0 laghi, 135 luoghi visti nel foglio, 0 acque vecchie
+  le acque vecchie che escono dal visto (0), dove finiscono: {}
+  sul bordo: 0 su 0 si incontrano col fiume nuovo; il salto (nuovo − vecchio, livelli): {}
+  criterio 16 coi luoghi nuovi accanto caricati: 0 diversi (0 caselle, 0 livelli) 
+  tempi: prima 16683 ms per posare il visto, dopo 11402 ms (il foglio compreso)
+
+## astra (aurora, seme 1337, rilievo vero, 3 pianeti)
+  prima: idrografia false; dopo: true (tarda true), avvio 2792 ms
+  criterio 16, i 280 luoghi visti caricati da soli: 0 diversi (0 caselle, 0 livelli) 
+  world/hydro/1_0_0.json: 35 fiumi, 10 laghi, 136 luoghi visti nel foglio, 10 acque vecchie
+  le acque vecchie che escono dal visto (10), dove finiscono: {"sea":10}
+  sul bordo: 10 su 10 si incontrano col fiume nuovo; il salto (nuovo − vecchio, livelli): {"0":9,"-32":1}
+  criterio 16 coi luoghi nuovi accanto caricati: 0 diversi (0 caselle, 0 livelli) 
+  tempi: prima 31903 ms per posare il visto, dopo 13993 ms (il foglio compreso)

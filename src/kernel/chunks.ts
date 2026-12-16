@@ -11,6 +11,8 @@ export interface ChunkStore {
   load(key: string): Promise<ChunkRecord | undefined>;
   save(key: string, record: ChunkRecord): Promise<void>;
   clear(): Promise<void>;
+  /** Every key with a record, where the store can say it (T704: the land a universe of before has seen); undefined where it cannot. */
+  keys?(): Promise<string[] | undefined>;
 }
 
 export class MemoryChunks implements ChunkStore {
@@ -23,6 +25,9 @@ export class MemoryChunks implements ChunkStore {
   }
   async clear(): Promise<void> {
     this.m.clear();
+  }
+  async keys(): Promise<string[]> {
+    return [...this.m.keys()];
   }
 }
 
@@ -49,6 +54,10 @@ export class SealedChunks implements ChunkStore {
   clear(): Promise<void> {
     this.kept.clear();
     return this.store.clear();
+  }
+  async keys(): Promise<string[] | undefined> {
+    const own = this.store.keys ? await this.store.keys() : undefined;
+    return own && [...new Set([...own, ...this.kept.keys()])];
   }
 }
 
@@ -83,5 +92,9 @@ export class IdbChunks implements ChunkStore {
   }
   async clear(): Promise<void> {
     await tx(await this.db, 'chunks', 'readwrite', (s) => s.clear()).catch(() => undefined);
+  }
+  async keys(): Promise<string[] | undefined> {
+    const got = await tx<IDBValidKey[]>(await this.db, 'chunks', 'readonly', (s) => s.getAllKeys()).catch(() => undefined);
+    return got?.map(String);
   }
 }

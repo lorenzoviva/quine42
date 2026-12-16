@@ -4,16 +4,17 @@
 
 Lo strato **2a** della catena delle scale, fra la carta del mondo e il terreno dei luoghi: lo studio è
 [`design/idrografia.md`](../design/idrografia.md) (T698), le decisioni in [ADR-0370](../adr/0370-il-foglio-idrografico.md) (I1, T701),
-[ADR-0376](../adr/0376-il-corso-nel-luogo.md) (I2, T702), [ADR-0373](../adr/0373-la-genesi-dell-idrografia-e-i-nomi.md) (I6, T706) e
-[ADR-0379](../adr/0379-la-regola-10-coi-fiumi.md) (I3, T703). Qui ci sono quattro passi della catena I1-I8: **il foglio idrografico, puro**
+[ADR-0376](../adr/0376-il-corso-nel-luogo.md) (I2, T702), [ADR-0373](../adr/0373-la-genesi-dell-idrografia-e-i-nomi.md) (I6, T706),
+[ADR-0379](../adr/0379-la-regola-10-coi-fiumi.md) (I3, T703) e [ADR-0381](../adr/0381-l-idrografia-oltre-il-visto.md) (I4, T704). Qui ci sono
+cinque passi della catena I1-I8: **il foglio idrografico, puro**
 (T701: `src/kernel/hydro.ts`, le premesse, la cornice, l'inondazione, i laghi, la portata, i fiumi, i fronti, il foglio su disco, i nomi
 delle acque `nameSheetWaters`; `src/kernel/hydrosample.ts`, il campione), **il corso nel luogo** (T702: `src/kernel/course.ts`, il corso
 sulle caselle di un luogo, puro; `src/kernel/hydroworld.ts`, i fogli a mondo acceso; nel kernel la bozza, il rilievo, i livelli, il segno
 `hydro`), **la Genesi e i nomi** (T706) e **la regola 10 coi fiumi** (T703: le cascate che non si risalgono, l'acqua profonda, i guadi e
-le passerelle; `src/kernel/crossings.ts`, il dettaglio in [`rete.md`](rete.md)). **Un universo ha l'idrografia se la
+le passerelle; `src/kernel/crossings.ts`, il dettaglio in [`rete.md`](rete.md)) e **l'idrografia oltre il visto** (T704). **Un universo ha l'idrografia se la
 sua natura lo dice** (`universe.json → nature.hydro: true`, scritto dalla Genesi per ogni ambientazione, fisso come il resto della natura,
 con le premesse accanto in `universe.json → hydro`): la Genesi fa il primo foglio `world/hydro/0_0_0.json` e nomina fiumi e laghi dalla
-riserva in atlante e grafo; gli universi nati prima non lo dicono e non cambiano in niente, finché I4 non la dà anche a loro.
+riserva in atlante e grafo. **Un universo nato prima** non lo dice e non lo dirà mai: lo riceve oltre ciò che ha visto (I4, sotto).
 
 - **Il foglio** (`SheetFrame`, `sheetFrame`, `sheetOfPlace`): 48 × 48 luoghi (`SHEET_PLACES`), il primo centrato sull'origine della sua
   fascia (i luoghi da −24 a 23); una **cella** è un terzo di luogo (`HYDRO_CELL`, 6 caselle; 3 nelle isole: `cellFor` prende il divisore del
@@ -174,12 +175,49 @@ riserva in atlante e grafo; gli universi nati prima non lo dicono e non cambiano
   salto non si risale a nuoto e ci si butta solo nell'acqua profonda (`fallStops`; il letto a `DEEP_WATER` livelli, quello di un fiume largo
   quattro caselle, dove chi porta troppo non entra); la rete non unisce una cascata, e ciò che solo lei univa resta dietro di lei, tenuto,
   senza rampe (`Enclave.fall`); il kernel posa i **guadi** dove un sentiero incontra un ruscello e le **passerelle** dove un'acqua divide un
-  luogo abitato (`placeCrossings`), terreni suoi nella tavolozza dei mondi nati con l'idrografia; accanto a una cascata niente. Un client
-  sottile applica la regola dove la natura dice `hydro`: I4 dovrà dirgli quali luoghi hanno il segno, perché non scriverà `nature.hydro`.
-- **Che cosa non c'è ancora**: il visto come un muro al primo avvio di un universo di prima (I4: qui ci
-  sono `blocked` e gli ingressi dei fiumi vecchi, non chi li calcola; un luogo di prima in un mondo con l'idrografia ha la sua bozza, ma
-  il rilievo vero non sa ancora quali luoghi sono di prima: per questo `nature.hydro` vuol dire «nato con l'idrografia», e I4 non deve
-  scriverlo né ricavarlo); la corrente e le barche (I5); i ponti e le reti (I7); `--rigenera idrografia` (I8). La
+  luogo abitato (`placeCrossings`), terreni suoi nella tavolozza dei mondi con l'idrografia (e sempre in quella di un client sottile);
+  accanto a una cascata niente. Un client sottile applica la regola dove la natura dice `hydro`, o dove il server gli dice che il piano ha
+  il segno (`ChunkView.hydro`, I4).
+- **L'idrografia oltre il visto** (I4, T704, ADR-0381; D1 B di T698): un universo nato prima (la sua natura non dice `hydro`, la sua Genesi
+  è nel registro: `needsGenesis` falso) riceve l'idrografia oltre ciò che ha visto, **senza scriverla né ricavarla nella natura** né nelle
+  premesse (`universe.json` resta quello che era: le premesse vengono dalla natura e dal tema, `hydroPremises`). `Kernel.hydroWorld()` è
+  «nato con l'idrografia o `lateHydro()`», e prende il posto di `nature.hydro` dovunque il kernel chiedeva se il mondo ha l'idrografia
+  (`hasHydro`, `pumpHydro`, `hydroInfoAt`, la tavolozza coi guadi, le colline con `HydroHills`, i piani del kernel); `nature.hydro`
+  resta «nato con lei» dove decide la firma del mondo e le regole dei luoghi senza piano.
+  - **il visto** (`prepareLateHydro`, all'avvio, prima di posare un luogo): i luoghi con un piano, dall'elenco delle mappe
+    (`listMaps`) o dalle chiavi del magazzino dei piani (`ChunkStore.keys`, ora di `MemoryChunks`, `SealedChunks` e `IdbChunks`);
+    **niente** se nessuno dei due sa elencarli, se l'elenco è vuoto (un universo che non ha visto niente; ci riprova alla prossima
+    apertura), nel mondo d'esempio che aspetta la Genesi, in un universo che si legge soltanto, in uno specchio;
+  - **le acque vecchie** (`oldExits`, `OldExit`): per i fogli non ancora scritti, di ogni luogo visto sul bordo del visto, letto col suo
+    piano e sulla bozza e sul rilievo di prima, ogni tratto d'acqua (non il mare aperto) sul lato verso un luogo senza piano: la casella
+    in mezzo, quella oltre, il livello dell'acqua vecchia (il più basso dell'acqua ferma o del rilievo sotto il suo corpo nel luogo, quello
+    del mare se lo tocca), e dove il fronte nuovo resta sul tratto (`frontAt` fino all'angolo);
+  - **il foglio** (`HydroHost.seen` → `seenOn`): i luoghi visti nella sua cornice sono **muri** (`blocked`: l'acqua nuova non li attraversa
+    e non vi entra) e si scrivono col foglio (`HydroSheet.seen`, `lx + ly × 48` in ordine); ogni acqua vecchia è un ingresso
+    (`Inflow.from`, la cella del visto accanto per un lato di due luoghi, e `at`, la casella del lato dove passava) con
+    `OLD_STREAMS` = 2 ruscelli di portata al livello dell'acqua vecchia: il fiume nuovo comincia lì e scende fino al mare, a un lago, a
+    un fiume, al lato del foglio o dove si secca. Il fronte di un ingresso vecchio sta dove stava l'acqua vecchia, sul varco e fino
+    all'angolo (`Crossing.old`, `StrandNode.at`): il lato visto è acqua lì. Due acque vecchie nella stessa cella: va avanti la più larga;
+  - **i luoghi visti** (`Kernel.ofBefore`: il foglio del luogo li dice visti) sono posati come il loro piano li ha: la bozza di prima
+    (il generatore vede la natura senza `hydro`), nessun corso (`courseOf`), nessun argine (`hillsWater`), il rilievo vero di prima
+    (`genLand` con `before`); e nel rilievo vero, perché i varchi allineati e l'acqua ferma leggono i vicini, **il mondo di prima**:
+    `TrueRelief.seen` (`Kernel.seenRelief`) è un secondo rilievo dal generatore senza idrografia dovunque, da cui un luogo visto legge
+    sé, i suoi varchi e la sua acqua ferma, e da cui un luogo nuovo legge un vicino visto; un piano rifatto di un luogo visto non prende
+    il segno;
+  - **i luoghi nuovi** hanno il segno, la bozza del foglio (il generatore vede `hydro`: `nature()` lo dà a chi disegna un luogo nuovo di
+    un universo nato prima), le regole dei fiumi (`hydroRules`: il segno del piano; nello specchio, quello del server); il server dice
+    il segno di ogni luogo (`ChunkView.hydro`), lo specchio lo tiene nel luogo (`Chunk.hydro`), ha sempre i guadi nella tavolozza e le
+    colline con `HydroHills` (senza i livelli del server sono le colline);
+  - **misurato** sulle copie dei sei universi della run 4 (`lab/scripts/idrografia-visto.ts`): nei sei, ogni luogo visto (243 di `neapolis`, 111 di `orichalcum`, 107 di `sidera`, 119 di `aurora`, 135 di `thalassa`, 280 di `astra` con le
+  fasce dei pianeti) caricato da solo ha la stessa bozza, le stesse caselle e gli stessi livelli (criterio 16); coi luoghi nuovi accanto
+  alle acque vecchie caricati cambiano 8 livelli di un luogo solo di `neapolis` (−2,−4), la terra che scende verso l'acqua del vicino
+  come verso ogni acqua di un luogo caricato accanto. Le acque vecchie che escono dal visto: 20 in `neapolis` (12 al mare, 5 in un lago,
+  3 al lato del foglio, dove il foglio accanto le riceve), 24 in `orichalcum` (13 · 9 · 2), 28 in `sidera` (17 · 9 · 2), 16 in `aurora`
+  (15 al mare, 1 al lato), 10 sul pianeta Ocra Bassa di `astra` (tutte al mare), nessuna in `thalassa` (i ruscelli vecchi delle isole non
+  toccano il bordo del visto); nessuna si secca né resta senza fine; tutte e 98 incontrano il fiume nuovo sul bordo, allo stesso pelo o
+  un livello sopra (16 volte), tranne una di `astra` che cade di 32 livelli (una cascata nel luogo nuovo: il rilievo vero lì scende). Il
+  kernel apre un universo di prima in 1,2-2,8 s in tutto (il visto e le acque vecchie compresi); il foglio, scritto, non si rifà. Nel browser: `lab/banco/idrografia-visto/` (le copie di `neapolis` e `aurora`, l'acqua vecchia che continua nel fiume nuovo al bordo del visto).
+- **Che cosa non c'è ancora**: la corrente e le barche (I5); i ponti e le reti (I7); `--rigenera idrografia` (I8). La
   valle è un gradino solo, la riva di un lago di pianura è a scalini. Un lago largo quanto `lakeArea` su un fondo del tutto piatto si
   prosciuga invece di restringersi. Solo il primo foglio, alla Genesi, nomina
   le sue acque: i fogli dopo il primo non le nominano ancora. Il globo di un pianeta non mostra i fiumi. Il primo foglio ferma il mondo una volta (0,3 s nelle
@@ -195,6 +233,8 @@ riserva in atlante e grafo; gli universi nati prima non lo dicono e non cambiano
   il primo nelle pause, chiesti prima del lato; lo specchio di un client sottile; un pianeta delle colline e uno gelato; gli aiuti in
   `tests/idrografia-mondo.ts`); `tests/idrografia-genesi.test.ts` (Genesi offline del Far West con letti asciutti e laghi salati,
   `keepHydro`, riserva e arricchimento `names:waters`, atlante, grafo, e NPC lungo il fiume che dice nome e sorgente);
-  `tests/idrografia-regola10.test.ts` e `tests/rete-cascate.test.ts` (la regola 10 coi fiumi, I3). Nel browser: `lab/banco/idrografia-corso/` (le schermate e come rifarle). La carta di un foglio:
+  `tests/idrografia-regola10.test.ts` e `tests/rete-cascate.test.ts` (la regola 10 coi fiumi, I3); `tests/idrografia-visto.test.ts` (I4:
+  un universo nato prima nelle colline e nel Far West, il visto com'era anche coi luoghi nuovi accanto, le acque vecchie che si incontrano
+  coi fiumi nuovi sul bordo, il foglio salvato e riletto, niente senza l'elenco dei piani, il segno allo specchio). Nel browser: `lab/banco/idrografia-corso/` (le schermate e come rifarle). La carta di un foglio:
   `npx vite-node lab/scripts/idrografia-foglio.ts -- --mondo collinare|vero|arcipelago [--tema western] [--seme N] [--foglio i,j]
   [--foto lab/idrografia/foto]`.

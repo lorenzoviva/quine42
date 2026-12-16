@@ -246,6 +246,13 @@ export interface Inflow {
   side?: Side;
   /** Which river of the sheet beyond it is (its index there), for those that name it. */
   river?: number;
+  /**
+   * For an old river of the seen land (T704, D1 B of T698): the cell of the seen land it leaves from, beside `cell` across a side of two
+   * places, and where along that side its water crosses (tiles from the first of the side, the middle of the old water): the new river takes
+   * it from there, so the old water and the new meet on the border.
+   */
+  from?: number;
+  at?: number;
 }
 
 export interface RouteInput {
@@ -258,6 +265,8 @@ export interface RouteInput {
   inflows?: readonly Inflow[];
   /** The sides the water may leave by: those with no sheet written beyond. All of them if not said; a side something comes in from is shut. */
   open?: readonly [boolean, boolean, boolean, boolean];
+  /** The places of the sheet seen when it is made (T704: `HydroSheet.seen`), written with it. */
+  seen?: readonly number[];
 }
 
 export type RiverFrom = 'spring' | 'lake' | 'inflow';
@@ -318,6 +327,11 @@ export interface HydroSheet {
   inflows: Inflow[];
   lakes: HydroLake[];
   rivers: HydroRiver[];
+  /**
+   * The places of the sheet that were seen when it was made (T704, D1 B of T698: a universe born before the hydrography), as `lx + ly × 48`
+   * in the sheet, in order: walls no new water ran on, laid as their plans have them. Absent in a world born with the hydrography.
+   */
+  seen?: number[];
 }
 
 export const frameOf = (s: Pick<HydroSheet, 'band' | 'i' | 'j' | 'place' | 'cell'>): SheetFrame => sheetFrame(s.band, s.i, s.j, s.place, s.cell);
@@ -422,6 +436,17 @@ export function linked(per: number, ax: number, ay: number, bx: number, by: numb
 }
 
 /** The sheet of a world's samples: its basins, its lakes, its rivers. */
+/**
+ * Whether `from` and `at` say where an old river of the seen land comes into a cell (T704): `from` a cell beside it by a side, in another
+ * place (the link crosses the side between them), `at` a tile along that side.
+ */
+function oldFrom(n: number, per: number, place: number, cell: number, from: unknown, at: unknown): boolean {
+  if (!isInt(from) || from < 0 || from >= n * n || !isInt(at) || at < 0 || at >= place) return false;
+  const x = cell % n, y = (cell - x) / n, fx = from % n, fy = (from - fx) / n;
+  if (Math.abs(x - fx) + Math.abs(y - fy) !== 1) return false;
+  return Math.floor(x / per) !== Math.floor(fx / per) || Math.floor(y / per) !== Math.floor(fy / per);
+}
+
 export function routeSheet(input: RouteInput): HydroSheet {
   const { samples, seed } = input;
   const f = samples.frame;
@@ -449,7 +474,9 @@ export function routeSheet(input: RouteInput): HydroSheet {
     const side = raw.side;
     if (side !== undefined && (!SIDES.includes(side) || !onSide(raw.cell, side))) continue;
     if (side !== undefined) open[side] = false;
-    inflows.push({ cell: raw.cell, q: Math.max(0, Math.round(raw.q * 10) / 10), level: Math.max(sea, Math.round(raw.level)), ...(side !== undefined ? { side } : {}), ...(Number.isInteger(raw.river) ? { river: raw.river } : {}) });
+    // An old river of the seen land (T704) leaves a cell beside it across the side of two places, where along that side it says.
+    const old = side === undefined && oldFrom(n, per, f.place, raw.cell, raw.from, raw.at);
+    inflows.push({ cell: raw.cell, q: Math.max(0, Math.round(raw.q * 10) / 10), level: Math.max(sea, Math.round(raw.level)), ...(side !== undefined ? { side } : {}), ...(Number.isInteger(raw.river) ? { river: raw.river } : {}), ...(old ? { from: raw.from!, at: raw.at! } : {}) });
   }
   inflows.sort((a, b) => a.cell - b.cell || (a.side ?? -1) - (b.side ?? -1));
   /** The inflow a river that starts on a cell is: the first that comes in there (the sea takes what comes into it). */
@@ -995,7 +1022,8 @@ export function routeSheet(input: RouteInput): HydroSheet {
     if (branches.length) rv.delta = branches;
   });
 
-  return { version: HYDRO_VERSION, band: f.band, i: f.i, j: f.j, place: f.place, cell: f.cell, seed, sea, premises: p, inflows, lakes, rivers };
+  const seen = [...new Set((input.seen ?? []).filter((v) => Number.isInteger(v) && v >= 0 && v < SHEET_PLACES * SHEET_PLACES))].sort((a, b) => a - b);
+  return { version: HYDRO_VERSION, band: f.band, i: f.i, j: f.j, place: f.place, cell: f.cell, seed, sea, premises: p, inflows, lakes, rivers, ...(seen.length ? { seen } : {}) };
 }
 
 // --- What a sheet gives to others: its exits to the next sheet, the water of each place --------------------------------------------------
@@ -1091,9 +1119,10 @@ export interface PlaceWater {
  * The first tile of a front along its side: centred where the link crosses, inside the side and a tile from its corners where it fits, and
  * off the gate of the side if one is said (the gate stays ground on a bank). A function of the link and the side alone.
  */
-export function frontAt(centre: number, width: number, place: number, gate?: number): number {
+export function frontAt(centre: number, width: number, place: number, gate?: number, corner = false): number {
   const w = Math.max(1, Math.min(Math.round(width), place));
-  const margin = w <= place - 2 ? 1 : 0;
+  // `corner`: an old river of the seen land (T704) may cross up to the corner, where its old water did.
+  const margin = !corner && w <= place - 2 ? 1 : 0;
   const lo = margin, hi = place - w - margin;
   let at = Math.min(hi, Math.max(lo, Math.round(centre - w / 2)));
   if (gate !== undefined && Number.isInteger(gate) && gate >= at && gate < at + w) {
@@ -1131,6 +1160,8 @@ interface Crossing {
   out: boolean;
   kind: WaterKind;
   river: number;
+  /** An old river of the seen land (T704): it crosses where its water left the seen place, on the gate too (the seen side is water there). */
+  old?: true;
 }
 
 /** What a cell of a strand is to the water that runs on it, where it is not one of its own cells. */
@@ -1148,6 +1179,8 @@ export interface StrandNode {
   cut: number;
   /** Whether the cell is the place's. */
   own: boolean;
+  /** Where the link from this node crosses the side between the two places (T704: an old river of the seen land), tiles along the side. */
+  at?: number;
   /**
    * What the cell is, where the water only starts from it or ends in it: the cell it comes from (`source`: the lake it leaves, the river a
    * branch or a dry bed leaves, the cell beyond the side of the sheet), the cell beyond the side it leaves the sheet by (`edge`), the water
@@ -1205,15 +1238,17 @@ function indexOf(sheet: HydroSheet): SheetIndex {
     else crossings.set(pl, [c]);
   };
   /** A link from the cell (ax, ay) to (bx, by), either of which may lie just off the sheet: its crossing, for the two places it parts. */
-  const link = (ax: number, ay: number, bx: number, by: number, width: number, level: number, kind: WaterKind, river: number): void => {
+  const link = (ax: number, ay: number, bx: number, by: number, width: number, level: number, kind: WaterKind, river: number, at?: number): void => {
     const pax = Math.floor(ax / per), pay = Math.floor(ay / per), pbx = Math.floor(bx / per), pby = Math.floor(by / per);
     if (pax === pbx && pay === pby) return;
     // Never across a corner (`linked`): the link parts two places side by side.
     const vertical = pax !== pbx;
-    const centre = vertical ? crossingCentre(true, ax, ay - pay * per, bx, by - pay * per, cell) : crossingCentre(false, ax - pax * per, ay, bx - pax * per, by, cell);
+    // An old river of the seen land (T704) crosses where its water left the seen place.
+    const centre = at !== undefined ? at + 0.5 : vertical ? crossingCentre(true, ax, ay - pay * per, bx, by - pay * per, cell) : crossingCentre(false, ax - pax * per, ay, bx - pax * per, by, cell);
     const sideA: Side = vertical ? (pbx > pax ? 1 : 0) : pby > pay ? 3 : 2;
-    cross(placeOf(ax, ay), { side: sideA, centre, width, level, out: true, kind, river });
-    cross(placeOf(bx, by), { side: opposite(sideA), centre, width, level, out: false, kind, river });
+    const old = at !== undefined ? { old: true as const } : {};
+    cross(placeOf(ax, ay), { side: sideA, centre, width, level, out: true, kind, river, ...old });
+    cross(placeOf(bx, by), { side: opposite(sideA), centre, width, level, out: false, kind, river, ...old });
   };
   const xy = (c: number): [number, number] => [c % n, Math.floor(c / n)];
   const p = sheet.premises;
@@ -1248,6 +1283,8 @@ function indexOf(sheet: HydroSheet): SheetIndex {
     width: number;
     cut: number;
     role?: StrandRole;
+    /** Where the link from this node crosses the side of its place (T704: an old river of the seen land). */
+    at?: number;
   }
   /**
    * The way of a water, cell by cell: its fronts where a link parts two places (as wide and as high as the cell upstream), and for every
@@ -1257,7 +1294,7 @@ function indexOf(sheet: HydroSheet): SheetIndex {
     const open = new Map<number, { strand: WaterStrand; last: number }>();
     const local = (pl: number, v: ChainNode): StrandNode => {
       const px = pl % P, py = Math.floor(pl / P);
-      return { x: v.x - px * per, y: v.y - py * per, level: v.level, width: v.width, cut: v.cut, own: placeOf(v.x, v.y) === pl, ...(v.role ? { role: v.role } : {}) };
+      return { x: v.x - px * per, y: v.y - py * per, level: v.level, width: v.width, cut: v.cut, own: placeOf(v.x, v.y) === pl, ...(v.role ? { role: v.role } : {}), ...(v.at !== undefined ? { at: v.at } : {}) };
     };
     const start = (pl: number, k: number): { strand: WaterStrand; last: number } => {
       const strand: WaterStrand = { river, kind, nodes: [local(pl, nodes[k])], spring: spring && k === 0 };
@@ -1275,7 +1312,7 @@ function indexOf(sheet: HydroSheet): SheetIndex {
     }
     for (let k = 0; k + 1 < nodes.length; k++) {
       const a = nodes[k], b = nodes[k + 1];
-      link(a.x, a.y, b.x, b.y, a.width, a.level, kind, river);
+      link(a.x, a.y, b.x, b.y, a.width, a.level, kind, river, a.at);
       const pa = placeOf(a.x, a.y), pb = placeOf(b.x, b.y);
       for (const pl of pa === pb ? [pa] : [pa, pb]) {
         if (pl < 0) continue;
@@ -1308,6 +1345,10 @@ function indexOf(sheet: HydroSheet): SheetIndex {
       if (w && w.side !== undefined) {
         const [x, y] = xy(w.cell);
         nodes.push({ x: x + SIDE_STEP[w.side][0], y: y + SIDE_STEP[w.side][1], level: w.level, width: riverWidth(w.q, p), cut: 0, role: 'source' });
+      } else if (w && w.from !== undefined && w.at !== undefined) {
+        // An old river of the seen land (T704): it comes from the seen place, across the side where its water left it.
+        const [x, y] = xy(w.from);
+        nodes.push({ x, y, level: w.level, width: riverWidth(w.q, p), cut: 0, role: 'source', at: w.at });
       }
     }
     rv.cells.forEach((c, k) => {
@@ -1382,7 +1423,7 @@ export function placeWater(sheet: HydroSheet, cx: number, cy: number, gates?: re
   const list = crossings.get(pl), w = water.get(pl);
   if (!list && !w) return NO_WATER;
   const S = frame.place;
-  const fronts: WaterFront[] = (list ?? []).map((c) => ({ side: c.side, at: frontAt(c.centre, c.width, S, gateAlong(gates, c.side, S)), width: c.width, level: c.level, out: c.out, kind: c.kind, river: c.river }));
+  const fronts: WaterFront[] = (list ?? []).map((c) => ({ side: c.side, at: frontAt(c.centre, c.width, S, c.old ? undefined : gateAlong(gates, c.side, S), !!c.old), width: c.width, level: c.level, out: c.out, kind: c.kind, river: c.river }));
   fronts.sort((a, b) => a.side - b.side || a.at - b.at || a.width - b.width || a.level - b.level || Number(a.out) - Number(b.out) || a.kind.localeCompare(b.kind));
   return { fronts, reaches: w?.reaches ?? [], lakes: w?.lakes ?? [], springs: w?.springs ?? [] };
 }
@@ -1508,6 +1549,17 @@ export function sheetErrors(sheet: HydroSheet): string[] {
   if (!Array.isArray(sheet.inflows) || !Array.isArray(sheet.lakes) || !Array.isArray(sheet.rivers)) return [...out, 'inflows, lakes, rivers: tre elenchi'];
   if (sheet.inflows.length > 4 * n || sheet.lakes.length > HYDRO_MAX_WATERS || sheet.rivers.length > HYDRO_MAX_WATERS) return [...out, 'troppi fiumi, laghi o ingressi'];
   const cellOk = (c: unknown): c is number => isInt(c) && c >= 0 && c < N;
+  // The seen places (T704): places of the sheet, in order, once each.
+  const seenSet = new Set<number>();
+  if (sheet.seen !== undefined) {
+    if (!Array.isArray(sheet.seen) || sheet.seen.length > SHEET_PLACES * SHEET_PLACES) err('seen: i luoghi visti del foglio');
+    else
+      sheet.seen.forEach((v, k) => {
+        if (!isInt(v) || v < 0 || v >= SHEET_PLACES * SHEET_PLACES || (k > 0 && v <= sheet.seen![k - 1])) err('seen: luoghi del foglio, in ordine e una volta sola');
+        else seenSet.add(v);
+      });
+  }
+  const placeIn = (c: number): number => Math.floor((c % n) / per) + Math.floor(Math.floor(c / n) / per) * SHEET_PLACES;
   const joined = (a: number, b: number): boolean => linked(per, a % n, Math.floor(a / n), b % n, Math.floor(b / n));
   sheet.inflows.forEach((w, k) => {
     const at = `inflows[${k}]`;
@@ -1517,6 +1569,11 @@ export function sheetErrors(sheet: HydroSheet): string[] {
     if (!levelOk(w.level) || w.level < sheet.sea) err(`${at}.level: un livello mai sotto il mare`);
     if (w.side !== undefined && (!SIDES.includes(w.side) || !isOnSide(n, w.side, w.cell))) err(`${at}.side: il lato del foglio su cui sta la cella`);
     if (w.river !== undefined && (!isInt(w.river) || w.river < 0)) err(`${at}.river: il fiume del foglio accanto`);
+    if (w.from !== undefined || w.at !== undefined) {
+      // An old river of the seen land (T704): from a seen place, beside its cell across the side of two places.
+      if (w.side !== undefined || !oldFrom(n, per, sheet.place, w.cell, w.from, w.at)) err(`${at}.from, at: la cella del visto accanto e la casella del lato`);
+      else if (!seenSet.has(placeIn(w.from!)) || seenSet.has(placeIn(w.cell))) err(`${at}.from: da un luogo visto a uno nuovo`);
+    }
     return true;
   });
   // 0 land; 1 + k the lake k; -1 - k the river k; `OTHER` a branch of a delta or a dry bed.
@@ -1678,8 +1735,9 @@ export function encodeSheet(sheet: HydroSheet): string {
     ...(r.delta ? { delta: r.delta } : {}),
     ...(r.dry ? { dry: r.dry } : {}),
   }));
-  const inflows = sheet.inflows.map((w) => ({ cell: w.cell, q: w.q, level: w.level, ...(w.side !== undefined ? { side: w.side } : {}), ...(w.river !== undefined ? { river: w.river } : {}) }));
-  return `${JSON.stringify(head).slice(0, -1)},\n "inflows": ${rows(inflows)},\n "lakes": ${rows(lakes)},\n "rivers": ${rows(rivers)}\n}\n`;
+  const inflows = sheet.inflows.map((w) => ({ cell: w.cell, q: w.q, level: w.level, ...(w.side !== undefined ? { side: w.side } : {}), ...(w.river !== undefined ? { river: w.river } : {}), ...(w.from !== undefined ? { from: w.from, at: w.at } : {}) }));
+  const seen = sheet.seen?.length ? `,\n "seen": ${JSON.stringify(sheet.seen)}` : '';
+  return `${JSON.stringify(head).slice(0, -1)},\n "inflows": ${rows(inflows)},\n "lakes": ${rows(lakes)},\n "rivers": ${rows(rivers)}${seen}\n}\n`;
 }
 
 /**
@@ -1713,7 +1771,7 @@ export function parseSheet(text: unknown, expect?: Partial<Pick<HydroSheet, 'ban
     premises: repairHydroPremises(r.premises),
     inflows: inflows.map((v) => {
       const w = obj(v);
-      return { cell: w.cell as number, q: w.q as number, level: w.level as number, ...(w.side !== undefined ? { side: w.side as Side } : {}), ...(w.river !== undefined ? { river: w.river as number } : {}) };
+      return { cell: w.cell as number, q: w.q as number, level: w.level as number, ...(w.side !== undefined ? { side: w.side as Side } : {}), ...(w.river !== undefined ? { river: w.river as number } : {}), ...(w.from !== undefined || w.at !== undefined ? { from: w.from as number, at: w.at as number } : {}) };
     }),
     lakes: lakes.map((v) => {
       const l = obj(v);
@@ -1735,6 +1793,7 @@ export function parseSheet(text: unknown, expect?: Partial<Pick<HydroSheet, 'ban
         ...(rv.dry !== undefined ? { dry: rv.dry as number[] } : {}),
       };
     }),
+    ...(r.seen !== undefined ? { seen: r.seen as number[] } : {}),
   };
   if (expect) for (const k of ['band', 'i', 'j', 'place', 'seed'] as const) if (expect[k] !== undefined && sheet[k] !== expect[k]) return undefined;
   try {

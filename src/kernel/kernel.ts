@@ -24,8 +24,8 @@ import { DROWNED, SWIM_FEET, swimTick, TOO_LOADED, TOO_LOADED_EVERY, tooLoadedTo
 import { DIVE_ACTION, DIVE_MIN_ENERGY, DIVE_MIN_OXYGEN, DIVE_WORDS, diveGrain, divesAt, diveStep, roomUnder, saneDive, SURFACE_ACTION, type DiveRefusal } from './dive';
 import { AIR_AGAIN, airOf, ASPHYXIATED, breathOf, breathTick, FULL_OXYGEN, NO_AIR } from './air';
 import { themeHydro, themeOfText } from './themes';
-import { HYDRO_DIR, hydroPremisesOf, nameSheetWaters, parseSheet, sameHydro, sheetOfPlace, sheetPath, START_TILES, type HydroPremises, type HydroSheet } from './hydro';
-import { parseClimateRow, parseReliefRow, ROW_PACK, type HydroSource } from './hydrosample';
+import { frontAt, HYDRO_DIR, hydroPremisesOf, nameSheetWaters, riverWidth, parseSheet, sameHydro, SHEET_PLACES, sheetFrame, sheetOfPlace, sheetPath, START_TILES, type HydroPremises, type HydroSheet, type Inflow, type Side } from './hydro';
+import { parseClimateRow, parseReliefRow, ROW_PACK, type HydroSource, type SheetAround } from './hydrosample';
 import { HydroSheets } from './hydroworld';
 import { courseRelief, DEEP_WATER, DELTA, DRY, isWater, LAKE, LAND, leveeOf, NO_LEVEL, placeCourse, SPRING, type PlaceCourse } from './course';
 import { crossingCodes, footbridgeTerrain, FORD_DEPTH, fordTerrain, isCrossingTerrain, placeCrossings } from './crossings';
@@ -116,7 +116,7 @@ import { addItem, CARRY_CAPACITY, countItem, HOTBAR, emptied, equippedItem, isWo
 import { keepWornMarks, wornItems, wornZoneOf, ZONE_WORDS, type WornZone } from './wearing';
 import { isWornZone, wornSections } from '../mj/worn';
 import { facingYaw, isThing, MAX_MOVED, PUT_DOWN, putRefusal, readMoved, readParts, splitBetween, takeRefusal, thingItem, thingModule, walkGroups, type MovedRecord, type PutFailure, type TakeFailure, type ThingParts, type TileArea, type Walk } from './moving';
-import { BandedRelief, chunkLevels, FlatOver, flatRelief, HILLS, HydroHills, laidStill, LEVEL, parseRelief, Relief, RELIEF_DEPTH, RELIEF_PATH, SEA_DRAFT, TrueRelief, worldLevels, type ChunkReliefData, type LotBox } from './relief';
+import { BandedRelief, chunkLevels, FlatOver, flatRelief, HILLS, HydroHills, laidStill, LEVEL, parseRelief, Relief, RELIEF_DEPTH, RELIEF_PATH, SEA_DRAFT, TrueRelief, worldLevels, type ChunkReliefData, type LotBox, type ReliefFlats, type TileReliefSource } from './relief';
 import { CardCosts, CardUses, CARDS_FILE, readServer, COMUNE, allCards, collectionOf, moduleCardId, receivedBy, type Received, payerOf, stampFiles, cardHolderOf, type Card, type CardStamp } from './cards';
 import { playerFile, PLAYERS_DIR, readWandererState, repairProfile, SOLO, validWandererId, WANDERER_NAME, wandererColor, wandererOf, wanderersIn, type Profile, type ProfileRepair, type Wanderer, type WandererState, PER_WANDERER } from './wanderers';
 import { readPlaces, type WandererPlace } from './wandererIds';
@@ -338,6 +338,24 @@ export interface Chunk {
   bed?: Int16Array;
   /** In a thin client (T545): the instances of cover of the place that are things of the world, as the server's plan has them (`uncoveredKey`). */
   uncovered?: string[];
+  /** In a thin client (T704): the server's plan has the mark of the hydrography (`ChunkPlan.hydro`, `ChunkView.hydro`): its rules hold there. */
+  hydro?: true;
+}
+
+/**
+ * Where the old water of a place seen before the hydrography leaves it for a place not seen (T704, ADR-0381), in the world's tiles: the tile
+ * of the seen place in the middle of the run of water on its side, the tile beyond, the side (as `Side`: toward the place beyond), the tile
+ * along that side, how many tiles of water, the level of the old water.
+ */
+export interface OldExit {
+  x: number;
+  y: number;
+  ox: number;
+  oy: number;
+  side: Side;
+  at: number;
+  width: number;
+  level: number;
 }
 
 export interface LineState {
@@ -1014,6 +1032,12 @@ export class Kernel {
   private worldNature?: WorldNature;
   /** The hydrography premises chosen at the Genesis (T706, ADR-0373): `null` when the world opened without them; universe.json follows them. */
   private worldHydro?: HydroPremises | null;
+  /**
+   * The land a universe born before the hydrography has seen (T704, ADR-0381, D1 B of T698), read once when it opens (`prepareLateHydro`):
+   * the places with a plan (world keys `cx,cy`), and where the old water of those on the border of the seen leaves them (`OldExit`),
+   * for the sheets not written yet. Undefined in a world born with the hydrography, and where the seen land cannot be known.
+   */
+  private lateSeen?: { places: Set<string>; exits: Map<string, OldExit[]> };
   /** The world a kernel of the master's branch stands for (T452): its places are those the Physicist must not cut (`crossingBreaks`). */
   private branchOf?: Kernel;
   /** Files the kernel or the master wrote and no commit has brought yet: `fenceCouncil` leaves them be. */
@@ -1051,7 +1075,7 @@ export class Kernel {
     this.wasmUri = opts.wasmUri;
     // Every plan read is ported to this contract (T307a): the plans of a universe of before stay on disk as they were until written again.
     const chunks = opts.chunks ?? new MemoryChunks();
-    const ported: ChunkStore = { load: async (key) => { const rec = await chunks.load(key); return rec && migratePlanRecord(rec); }, save: (key, rec) => chunks.save(key, rec), clear: () => chunks.clear() };
+    const ported: ChunkStore = { load: async (key) => { const rec = await chunks.load(key); return rec && migratePlanRecord(rec); }, save: (key, rec) => chunks.save(key, rec), clear: () => chunks.clear(), ...(chunks.keys ? { keys: () => chunks.keys!() } : {}) };
     // A new plan of a read-only universe stays in this session (T312, ADR-0156).
     this.chunkStore = new SealedChunks(ported, () => this.readOnly() !== undefined);
     this.forms = new Forms(opts.forms ?? new InlineRunner());
@@ -1142,6 +1166,8 @@ export class Kernel {
     }
     k.repairVehicleClaims();
     k.loadState();
+    // A universe born before the hydrography has it beyond what it had seen (T704, ADR-0381): the seen land is read before any place is laid.
+    await k.prepareLateHydro();
     k.ensureAtlas();
     k.npc.reviewSociety();
     k.npc.reviewPlots();
@@ -2316,7 +2342,8 @@ export class Kernel {
     // ADR-0280), among the arms the library has: in memory only, as the cover.
     const own = withAlignByName(covered, (m) => this.isArmModel(m));
     const language = languageOf(this.files);
-    const crossing = this.config.nature.hydro === true ? crossingCodes(own) : undefined;
+    // A thin client has them always (T704): the server may lay them in a universe born before the hydrography, whose nature does not say it.
+    const crossing = this.hydroWorld() || this.mirror ? crossingCodes(own) : undefined;
     return {
       '?': VOID_TERRAIN,
       ...own,
@@ -2489,7 +2516,7 @@ export class Kernel {
       const off = before ? undefined : offClimate(natureOfBand(this.config.nature, band));
       // The course of its waters (T702), where the world has its hydrography: drawn first (the generator may ask of it, `world.hydro_at`),
       // laid after. A plan of before the hydrography keeps the waters its generator drew.
-      const watered = !(plan && plan.hydro !== true) && this.hasHydro(band);
+      const watered = !(plan && plan.hydro !== true) && this.hasHydro(band) && !this.ofBefore(cx, cy);
       const course = watered ? this.courseOf(cx, cy) : undefined;
       const drawn = this.drawDraft(cx, cy, { climates: before, nature: !!plan && plan.nature !== true, hydro: !watered });
       if (drawn !== undefined) {
@@ -2560,10 +2587,12 @@ export class Kernel {
    * valley; `genLand` is the land alone, which the hydrography itself reads.
    */
   private genRelief(cx: number, cy: number, band = 0): ChunkReliefData | undefined {
-    const land = this.genLand(cx, cy, band);
-    if (!land || !this.hasHydro(band)) return land;
     const S = this.config.chunkSize;
     const wx = band ? cx + planetPlace(band, S) : cx;
+    // A place a universe of before had seen (T704) has the relief it was seen on: its generator's, with its own waters.
+    const before = this.ofBefore(wx, cy);
+    const land = this.genLand(cx, cy, band, before);
+    if (!land || before || !this.hasHydro(band)) return land;
     const course = this.courseOf(wx, cy, land);
     if (!course) return land;
     // The course is in the world's levels, the generator's relief in its band's own.
@@ -2573,18 +2602,22 @@ export class Kernel {
   }
 
   /** The true relief of a place as its generator gives it, the kernel's islands laid in an archipelago: the land, before any water of the hydrography. */
-  private genLand(cx: number, cy: number, band = 0): ChunkReliefData | undefined {
+  private genLand(cx: number, cy: number, band = 0, before = false): ChunkReliefData | undefined {
     const S = this.config.chunkSize;
     if (this.bench) return { levels: new Int16Array(S * S), bed: new Int16Array(S * S) };
     if (!this.terrain) return undefined;
     const id = this.terrain.manifest.id;
     if (!this.sandbox.has(id, 'generate_relief')) return undefined;
+    const was = this.draftBefore;
     this.draftBand = band;
+    // `before`: the relief of a place seen before the hydrography (T704), as its generator made it then (the nature without `hydro`).
+    if (before) this.draftBefore = { hydro: true };
     let got: { value: unknown; failed: boolean };
     try {
       got = this.runModule(id, 'generate_relief', cx, cy, this.bandSeed(band), S);
     } finally {
       this.draftBand = undefined;
+      this.draftBefore = was;
     }
     if (got.failed) return undefined;
     const parsed = parseRelief(got.value, S);
@@ -2719,8 +2752,226 @@ export class Kernel {
    * to route there (a generator, not the void). Never on a thin client (its world is the server's: it has no sheet) nor on the bench.
    */
   hasHydro(band = 0): boolean {
-    if (this.mirror || this.bench || !this.terrain || this.config.nature.hydro !== true) return false;
+    if (this.mirror || this.bench || !this.terrain || !this.hydroWorld()) return false;
     return !!this.hydroSourceOf(band);
+  }
+
+  /**
+   * Whether this world has its hydrography (T704, ADR-0381): born with it (`nature.hydro`, the Genesis's), or a universe born before it whose
+   * seen land is known (`lateSeen`, D1 B of T698): the hydrography beyond what was seen, never written in its nature.
+   */
+  hydroWorld(): boolean {
+    return this.config.nature.hydro === true || this.lateHydro();
+  }
+
+  /** Whether this is a universe born before the hydrography that has it beyond what it had seen (T704): its nature does not say it. */
+  lateHydro(): boolean {
+    return !!this.lateSeen && this.config.nature.hydro !== true && !this.mirror && !this.bench;
+  }
+
+  /**
+   * Whether a place of the world (in the world's places) was seen by a universe born before the hydrography (T704): its sheet was made with it
+   * as a wall (`HydroSheet.seen`), and it is laid as its plan has it, on the draft and the relief it was seen on, with no water of the sheet.
+   * Never in a world born with the hydrography, nor before the sheet of the place is ready (nothing of the place is laid before it).
+   */
+  ofBefore(cx: number, cy: number): boolean {
+    if (!this.lateHydro()) return false;
+    const S = this.config.chunkSize;
+    const band = this.bandOf(cx);
+    const lcx = band ? planetLocal(cx, band, S) : cx;
+    const [i, j] = sheetOfPlace(lcx, cy);
+    const sheet = this.hydro.ready(band, i, j);
+    if (!sheet?.seen?.length) return false;
+    let set = Kernel.seenSets.get(sheet);
+    if (!set) Kernel.seenSets.set(sheet, (set = new Set(sheet.seen)));
+    const frame = sheetFrame(band, i, j, S, sheet.cell);
+    return set.has(lcx - frame.px0 + (cy - frame.py0) * SHEET_PLACES);
+  }
+  private static seenSets = new WeakMap<HydroSheet, Set<number>>();
+
+  /**
+   * What a sheet of a universe born before the hydrography is made with (T704, `HydroHost.seen`): the cells of the places it had seen in the
+   * sheet's frame (walls), the places themselves (written with the sheet), and the old water that leaves them for a place not seen, as rivers
+   * that come in (`Inflow.from`, `at`): a stream's worth (`OLD_STREAMS`), at the level of the old water, from where it crossed the border.
+   */
+  private seenOn(band: number, i: number, j: number): Pick<SheetAround, 'blocked' | 'old' | 'seen'> | undefined {
+    if (!this.lateSeen || !this.lateHydro()) return undefined;
+    const S = this.config.chunkSize;
+    const premises = this.hydroPremises(band);
+    const frame = sheetFrame(band, i, j, S, premises.cell);
+    const first = band ? planetPlace(band, S) : 0;
+    const { n, per, cell } = frame;
+    const local = (cx: number, cy: number): number | undefined => {
+      const lx = cx - first - frame.px0, ly = cy - frame.py0;
+      return this.bandOf(cx) === band && lx >= 0 && ly >= 0 && lx < SHEET_PLACES && ly < SHEET_PLACES ? lx + ly * SHEET_PLACES : undefined;
+    };
+    const seen: number[] = [];
+    for (const key of this.lateSeen.places) {
+      const [cx, cy] = key.split(',').map(Number);
+      const at = local(cx, cy);
+      if (at !== undefined) seen.push(at);
+    }
+    if (!seen.length) return undefined;
+    seen.sort((a, b) => a - b);
+    const blocked = new Uint8Array(n * n);
+    for (const at of seen) {
+      const lx = at % SHEET_PLACES, ly = (at - lx) / SHEET_PLACES;
+      for (let y = 0; y < per; y++) for (let x = 0; x < per; x++) blocked[(ly * per + y) * n + lx * per + x] = 1;
+    }
+    const cellOf = (x: number, y: number): number | undefined => {
+      const cx = Math.floor((x - first * S - frame.x0) / cell), cy = Math.floor((y - frame.y0) / cell);
+      return cx >= 0 && cy >= 0 && cx < n && cy < n ? cy * n + cx : undefined;
+    };
+    const old: Inflow[] = [];
+    const taken = new Map<number, number>();
+    for (const [key, exits] of this.lateSeen.exits) {
+      const [cx, cy] = key.split(',').map(Number);
+      if (local(cx, cy) === undefined) continue;
+      for (const e of exits) {
+        const from = cellOf(e.x, e.y), to = cellOf(e.ox, e.oy);
+        if (from === undefined || to === undefined || !blocked[from] || blocked[to]) continue;
+        // Two old waters into one cell: the wider goes on (the other ends on the border, as it ended before).
+        const had = taken.get(to);
+        if (had !== undefined && old[had].q >= e.width) continue;
+        const w: Inflow = { cell: to, q: premises.stream * Kernel.OLD_STREAMS, level: e.level, from, at: e.at };
+        if (had !== undefined) old[had] = w;
+        else {
+          taken.set(to, old.length);
+          old.push(w);
+        }
+      }
+    }
+    return { blocked, old, seen };
+  }
+
+  /** How many streams an old river of the seen land carries into the hydrography (T704): enough to reach the sea through a dry land. */
+  static OLD_STREAMS = 2;
+
+  /**
+   * The seen land of a universe born before the hydrography (T704, ADR-0381), when it opens: the places with a plan, from the maps of the
+   * universe (`listMaps`) or from the store of the plans; and, for the sheets not written yet, where the old water of the places on the border
+   * of the seen leaves them, read on the draft each was planned on (its plan read from the store) and on the relief of before. Nothing where
+   * the world was born with the hydrography, waits for its Genesis, is read only, or where the seen land cannot be known (no list, or an empty
+   * one: a universe that saw nothing of its own has nothing to keep, and is read again at the next opening).
+   */
+  private async prepareLateHydro(): Promise<void> {
+    if (this.mirror || this.bench || !this.terrain || this.config.nature.hydro === true || this.readOnly() !== undefined || this.needsGenesis()) return;
+    const places = await this.plannedPlaces();
+    if (!places?.size) return;
+    const S = this.config.chunkSize;
+    const exits = new Map<string, OldExit[]>();
+    const missing = (cx: number, cy: number): boolean => {
+      const band = this.bandOf(cx);
+      const [i, j] = sheetOfPlace(band ? planetLocal(cx, band, S) : cx, cy);
+      return this.files[sheetPath(band, i, j)] === undefined;
+    };
+    for (const key of places) {
+      const [cx, cy] = key.split(',').map(Number);
+      const open = ([[-1, 0], [1, 0], [0, -1], [0, 1]] as const).filter(([dx, dy]) => !places.has(`${cx + dx},${cy + dy}`) && (missing(cx + dx, cy + dy) || missing(cx, cy)));
+      if (!open.length) continue;
+      const rec = await this.chunkStore.load(this.recordKey({ cx, cy, key } as Chunk)).catch(() => undefined);
+      if (!rec?.plan) continue;
+      const out = this.oldExits(cx, cy, rec.plan, places);
+      if (out.length) exits.set(key, out);
+    }
+    this.lateSeen = { places, exits };
+    // The world is another now: its palette has the crossings, its relief and its drafts are read again.
+    this.palette = this.paletteOf(this.terrain?.manifest.tiles);
+    this.relief.forget();
+    this.rawDrafts.clear();
+    this.courses.clear();
+    this.hillsWaters.clear();
+    this.log('kernel', `idrografia oltre il visto: ${places.size} luoghi visti, ${[...exits.values()].reduce((s, e) => s + e.length, 0)} acque vecchie che ne escono`);
+  }
+
+  /** The places of this world with a plan (T704), world keys `cx,cy`: from the maps of the universe or the keys of the store; undefined where neither says. */
+  private async plannedPlaces(): Promise<Set<string> | undefined> {
+    const prefix = this.recordKey({ cx: 0, cy: 0, key: '' } as Chunk).replace(/[:,]/g, '_');
+    const out = new Set<string>();
+    let listed = false;
+    const add = (file: string): void => {
+      if (!file.startsWith(prefix)) return;
+      const parts = file.slice(prefix.length).replace(/\.json$/, '').split('_').map(Number);
+      if (parts.length === 2 && parts.every(Number.isInteger)) out.add(`${parts[0]},${parts[1]}`);
+    };
+    const listMaps = this.repo.backend?.listMaps;
+    if (listMaps) {
+      const maps = await listMaps().catch(() => undefined);
+      if (maps) {
+        listed = true;
+        for (const m of maps) add(m.file);
+      }
+    }
+    const keys = this.chunkStore.keys ? await this.chunkStore.keys().catch(() => undefined) : undefined;
+    if (keys) {
+      listed = true;
+      for (const key of keys) add(key.replace(/[:,]/g, '_'));
+    }
+    for (const ch of this.chunks.values()) if (ch.plan && ch.plan.hydro !== true) out.add(ch.key);
+    return listed ? out : undefined;
+  }
+
+  /**
+   * Where the old water of a seen place leaves it for a place not seen (T704): on each of its sides toward a place without a plan, each run
+   * of tiles of water of the draft it was planned on (not the open sea), with the tile in the middle of it, the tile beyond, and the level of
+   * its water: the lowest of the relief under its body in the place (the level the kernel lays still water at), the sea's if it reaches the sea.
+   */
+  private oldExits(cx: number, cy: number, plan: ChunkPlan, places: ReadonlySet<string>): OldExit[] {
+    const S = this.config.chunkSize;
+    const draft = this.genDraft(cx, cy, plan);
+    const wet = (i: number): boolean => draft[i] !== SEA_DRAFT && this.palette[draft[i]]?.layer === 'liquid';
+    const relief = this.relief;
+    const out: OldExit[] = [];
+    // The front of the new river (`frontAt`): as wide as the water an old river brings, on the gate and up to the corner if the old water is there.
+    const premises = this.hydroPremises(this.bandOf(cx));
+    const w = riverWidth(premises.stream * Kernel.OLD_STREAMS, premises);
+    for (const side of [0, 1, 2, 3] as const) {
+      const dx = side === 0 ? -1 : side === 1 ? 1 : 0, dy = side === 2 ? -1 : side === 3 ? 1 : 0;
+      if (places.has(`${cx + dx},${cy + dy}`)) continue;
+      const tile = (k: number): number => (side === 0 ? k * S : side === 1 ? k * S + S - 1 : side === 2 ? k : (S - 1) * S + k);
+      for (let k = 0; k < S; k++) {
+        if (!wet(tile(k))) continue;
+        let e = k;
+        while (e + 1 < S && wet(tile(e + 1))) e++;
+        // The body of the old water in the place, from the run: the lowest of the relief under it.
+        let level = Infinity, sea = false;
+        const body = new Set<number>();
+        const line: number[] = [];
+        for (let a = k; a <= e; a++) (body.add(tile(a)), line.push(tile(a)));
+        for (let q = 0; q < line.length; q++) {
+          const i = line[q], c = i % S, r = (i - c) / S;
+          level = Math.min(level, relief.still(cx * S + c, cy * S + r) ?? relief.level(cx * S + c, cy * S + r));
+          for (const [ux, uy] of [[c + 1, r], [c - 1, r], [c, r + 1], [c, r - 1]] as const) {
+            if (ux < 0 || uy < 0 || ux >= S || uy >= S) continue;
+            const u = uy * S + ux;
+            if (body.has(u)) continue;
+            if (draft[u] === SEA_DRAFT) sea = true;
+            if (!wet(u)) continue;
+            body.add(u);
+            line.push(u);
+          }
+        }
+        // Where it crosses: the tile of the run nearest its middle whose front stays on the run.
+        const mid = (k + e) >> 1;
+        let at = mid;
+        for (let d = 0; d <= e - k; d++) {
+          const pick = [mid - d, mid + d].find((v) => {
+            if (v < k || v > e) return false;
+            const f = frontAt(v + 0.5, w, S, undefined, true);
+            return f <= e && f + w - 1 >= k;
+          });
+          if (pick !== undefined) {
+            at = pick;
+            break;
+          }
+        }
+        const t = tile(at), c = t % S, r = (t - c) / S;
+        const x = cx * S + c, y = cy * S + r;
+        out.push({ x, y, ox: x + dx, oy: y + dy, side, at, width: e - k + 1, level: sea ? relief.sea : Math.round(level) });
+        k = e;
+      }
+    }
+    return out;
   }
 
   /** What a band is read through for its sheets, while the relief stays the same (`hydroSource` makes it again). */
@@ -2747,6 +2998,7 @@ export class Kernel {
           seed: (band) => this.bandSeed(band),
           read: (path) => this.files[path],
           write: (path, text) => this.sheetWritten(path, text),
+          seen: (band, i, j) => this.seenOn(band, i, j),
         }),
       };
       this.courses.clear();
@@ -2814,7 +3066,7 @@ export class Kernel {
    * committed, as the game is saved.
    */
   private pumpHydro(): void {
-    if (this.config.nature.hydro !== true || this.mirror) return;
+    if (!this.hydroWorld() || this.mirror) return;
     const S = this.config.chunkSize;
     if (this.tickCount % 30 === 0) {
       const A = Kernel.HYDRO_AHEAD;
@@ -2849,7 +3101,8 @@ export class Kernel {
     const lcx = band ? planetLocal(cx, band, S) : cx;
     const [i, j] = sheetOfPlace(lcx, cy);
     const sheet = this.hydro.ready(band, i, j);
-    if (!sheet) return undefined;
+    // A place a universe of before had seen (T704) has no water of the sheet: the sheet went around it.
+    if (!sheet || this.ofBefore(cx, cy)) return undefined;
     const key = this.chunkKey(cx, cy);
     let hit = this.courses.get(key);
     if (hit?.sheet === sheet) return hit.course;
@@ -2992,7 +3245,7 @@ export class Kernel {
    * while it draws for a plan of before.
    */
   hydroInfoAt(x: unknown, y: unknown): { kind: string; level: number; frozen?: true } | undefined {
-    if (typeof x !== 'number' || typeof y !== 'number' || !Number.isFinite(x) || !Number.isFinite(y) || this.config.nature.hydro !== true) return undefined;
+    if (typeof x !== 'number' || typeof y !== 'number' || !Number.isFinite(x) || !Number.isFinite(y) || !this.hydroWorld()) return undefined;
     const S = this.config.chunkSize;
     const drawing = this.draftBand !== undefined;
     if (drawing && this.draftBefore.hydro) return undefined;
@@ -3423,7 +3676,8 @@ export class Kernel {
     // And its nature (T541): its draft has the relief and the geography of its world; a plan of before does not say it, and keeps its draft.
     plan.nature = true;
     // And its waters (T702): its draft has the course of the hydrography, where its world has one; a plan of before does not say it, and keeps its draft.
-    if (this.hasHydro(this.bandOf(ch.cx))) plan.hydro = true;
+    // A place a universe of before had seen (T704) keeps the draft it was seen on, if it is planned again.
+    if (this.hasHydro(this.bandOf(ch.cx)) && !this.ofBefore(ch.cx, ch.cy)) plan.hydro = true;
     // And its streets (T548): where the world's path is a road, it is wide with its sidewalk; a plan of before does not say it, and keeps its roads.
     plan.streets = true;
     // And its cut (T550): where the layout writes a terrain that digs, the ground goes down; a plan of before does not say it, and keeps its levels.
@@ -4717,7 +4971,7 @@ export class Kernel {
     const description = region.description || this.content.layouts[region.environment]?.description || '';
     // The roughness the master said for the region (T474) is the plan's, as for a place the kernel composes there.
     const roughness = regionRoughness(region);
-    return { place: { name: region.name, description }, layout: region.environment, objects: [], ground: [], fresh: [], runes: [], vpt: STRUCTURE_VPT, swim: true, climates: true, nature: true, ...(this.config.nature.hydro === true ? { hydro: true } : {}), streets: true, cuts: true, metric: true, strataDepth: STRATA_DEPTH, ...(roughness ? { roughness } : {}) };
+    return { place: { name: region.name, description }, layout: region.environment, objects: [], ground: [], fresh: [], runes: [], vpt: STRUCTURE_VPT, swim: true, climates: true, nature: true, ...(this.hydroWorld() ? { hydro: true } : {}), streets: true, cuts: true, metric: true, strataDepth: STRATA_DEPTH, ...(roughness ? { roughness } : {}) };
   }
 
   /** Whether a draft is all open sea (T441): every tile deep water one swims. */
@@ -4790,7 +5044,7 @@ export class Kernel {
 
   /** The plan of a place of open sea (T441), or of the void (T445): its name in the language of the world, no environment, nothing in it; the kernel's. */
   private seaPlan(empty = false): ChunkPlan {
-    return { place: { ...(empty ? OPEN_VOID : OPEN_SEA)[languageOf(this.files)] }, layout: '', objects: [], ground: [], fresh: [], runes: [], vpt: STRUCTURE_VPT, swim: true, climates: true, nature: true, ...(this.config.nature.hydro === true ? { hydro: true } : {}), streets: true, cuts: true, metric: true, strataDepth: STRATA_DEPTH };
+    return { place: { ...(empty ? OPEN_VOID : OPEN_SEA)[languageOf(this.files)] }, layout: '', objects: [], ground: [], fresh: [], runes: [], vpt: STRUCTURE_VPT, swim: true, climates: true, nature: true, ...(this.hydroWorld() ? { hydro: true } : {}), streets: true, cuts: true, metric: true, strataDepth: STRATA_DEPTH };
   }
 
   /** The island a place stands on in an archipelago (T441), or its station or asteroid in the void (T445), with its region of the atlas if the Cartographer has named it. */
@@ -7897,13 +8151,30 @@ export class Kernel {
    * The relief of the simulation (ADR-0048; true relief T475, ADR-0256), made the first time it is asked for, again if the seed, generator
    * or program change. A world of the void is flat (T448, ADR-0234): a capsule docked at any edge has its deck a step over the land.
    */
+  /**
+   * The true relief of a band with, in a universe born before the hydrography (T704, ADR-0381), the world as it was for the places it had
+   * seen (`TrueRelief.seen`): the generator's relief without the hydrography everywhere, read only for them and through them. Nothing else
+   * changes for a world born with the hydrography or without it.
+   */
+  private seenRelief(relief: TrueRelief, band: number, fallback: () => Relief, point?: TileReliefSource, flats?: ReliefFlats): TrueRelief {
+    if (this.config.nature.hydro === true || this.mirror) return relief;
+    const S = this.config.chunkSize;
+    const first = band ? planetPlace(band, S) : 0;
+    relief.seen = {
+      is: (cx, cy) => this.ofBefore(first + cx, cy),
+      relief: new TrueRelief(band ? this.bandSeed(band) : this.config.seed, S, (cx, cy) => this.genLand(cx, cy, band, true), fallback, true, true, point, flats),
+    };
+    return relief;
+  }
+
   get relief(): Relief {
     const xml = this.files[RELIEF_PATH] ?? HILLS;
     const flat = this.config.nature.geography === 'void';
     const trueRelief = !flat && this.config.nature.relief === 'true';
     const planetsRef = this.config.nature.planets;
     const genSrc = this.terrain ? (this.files[`modules/${this.terrain.manifest.id}/logic.lua`] ?? '') : '';
-    const watered = this.config.nature.hydro === true;
+    // A thin client reads the waters the server sends always (T704): a universe born before the hydrography has them beyond what it had seen.
+    const watered = this.hydroWorld() || this.mirror;
     const baseKey = `${this.config.seed}|${flat ? 'flat' : trueRelief ? `true:${this.config.nature.geography}:${this.mirror ? 'm' : 's'}` : `hills${watered ? (this.mirror ? ':wm' : ':w') : ''}`}|${this.config.chunkSize}`;
     const hit = this.reliefCache;
     if (hit && hit.key === baseKey && hit.xml === xml && hit.genSrc === genSrc && hit.planets === planetsRef) return hit.relief;
@@ -7935,7 +8206,7 @@ export class Kernel {
             false,
             false,
           )
-        : new TrueRelief(this.config.seed, S, (cx, cy) => this.genRelief(cx, cy, 0), () => makeHills(this.config.seed));
+        : this.seenRelief(new TrueRelief(this.config.seed, S, (cx, cy) => this.genRelief(cx, cy, 0), () => makeHills(this.config.seed)), 0, () => makeHills(this.config.seed));
     } else {
       relief = makeHills(this.config.seed);
       // The hills with the waters of their hydrography (T702): the surface of every river and lake, the land raised to them.
@@ -7969,7 +8240,13 @@ export class Kernel {
                     false,
                     false,
                   )
-                : new TrueRelief(seed, S, (cx, cy) => this.genRelief(cx, cy, band), () => makeHills(seed), true, true, (x, y) => this.reliefTile(band, x, y), (cx, cy) => (cx === 0 && cy === 0 ? [PAD_BOX] : undefined));
+                : this.seenRelief(
+                    new TrueRelief(seed, S, (cx, cy) => this.genRelief(cx, cy, band), () => makeHills(seed), true, true, (x, y) => this.reliefTile(band, x, y), (cx, cy) => (cx === 0 && cy === 0 ? [PAD_BOX] : undefined)),
+                    band,
+                    () => makeHills(seed),
+                    (x, y) => this.reliefTile(band, x, y),
+                    (cx, cy) => (cx === 0 && cy === 0 ? [PAD_BOX] : undefined),
+                  );
             } else {
               try {
                 r = new Relief(seed, this.files[RELIEF_PATH] ?? HILLS);
@@ -8182,7 +8459,7 @@ export class Kernel {
   /** The tiles of water of a place that keep the surface of the still water of the true relief (T687): no body of the place flattens them. */
   private stillHeld(ch: Pick<Chunk, 'cx' | 'cy'>, tiles: string): ((i: number) => boolean) | undefined {
     // In the hills only the water of the hydrography (T702) is held: where the world has none, as before.
-    if (!this.relief.hasCliffs(ch.cx * this.config.chunkSize) && this.config.nature.hydro !== true) return undefined;
+    if (!this.relief.hasCliffs(ch.cx * this.config.chunkSize) && !this.hydroWorld() && !this.mirror) return undefined;
     return (i) => this.palette[tiles[i]]?.layer === 'liquid' && this.stillAt(ch, i) !== undefined;
   }
 
@@ -10000,8 +10277,10 @@ export class Kernel {
    * its mark; a thin client has no plans, and its world's nature says it (a world born with the hydrography plans every place with the mark).
    */
   private hydroRules(col: number, row: number): boolean {
-    if (this.config.nature.hydro !== true) return false;
-    const plan = this.chunkAt(col, row)?.plan;
+    const ch = this.chunkAt(col, row);
+    // A thin client of a universe born before the hydrography (T704) has the mark of every place from the server (`ChunkView.hydro`).
+    if (this.config.nature.hydro !== true) return this.mirror ? ch?.hydro === true : this.lateHydro() && ch?.plan?.hydro === true;
+    const plan = ch?.plan;
     return !plan || plan.hydro === true;
   }
 
@@ -16853,8 +17132,10 @@ export class Kernel {
       delete base.relief;
       if (base.geography === 'archipelago') base.geography = DEFAULT_NATURE.geography;
     }
-    // And the one of a plan of before the hydrography (T702) with the waters of its generator.
+    // And the one of a plan of before the hydrography (T702) with the waters of its generator; a new place of a universe born before the
+    // hydrography (T704) is drawn as one born with it: the waters are the sheet's.
     if (this.draftBefore.hydro) delete base.hydro;
+    else if (this.draftBand !== undefined && this.lateHydro() && this.hasHydro(this.draftBand)) base.hydro = true;
     return base.automata ? { ...base, automata: cloneAutomata(base.automata) } : base;
   }
 

@@ -997,7 +997,7 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Definizione**: 48 × 48 luoghi di una fascia del mondo (il primo centrato sulla sua origine) in celle di un terzo di luogo, inondati dal mare: di ogni cella dove va la sua acqua e a che livello. Ciò che se ne scrive sono i fiumi (catene di celle col pelo, la portata, il letto scavato), i laghi, ciò che entra dai fogli accanto. Un foglio dopo il primo prende come fissi i fronti di quelli già scritti; il visto, i lati verso un foglio scritto e la partenza della fascia sono muri, e nessun lago vi si ferma contro. Si legge senza fidarsi: un foglio che rompe una sua garanzia non è un foglio (T701, ADR-0370).
 - **Dove vive**: `src/kernel/hydro.ts`
 - **Da non usare**: «mappa dei fiumi», «griglia dei bacini», «foglio» da solo dove c'è un altro foglio della catena delle scale
-- **Fermo**: `world/hydro/<fascia>_<i>_<j>.json` e i suoi campi (`version`, `band`, `i`, `j`, `place`, `cell`, `seed`, `sea`, `premises`, `inflows`, `lakes`, `rivers`).
+- **Fermo**: `world/hydro/<fascia>_<i>_<j>.json` e i suoi campi (`version`, `band`, `i`, `j`, `place`, `cell`, `seed`, `sea`, `premises`, `inflows`, `lakes`, `rivers`; `seen`, e `from` e `at` di un ingresso, T704).
 
 ### Campione del foglio
 - **Inglese**: `HydroSamples`, `HydroSource`, `SheetSampling`, `sampleSheet`, `hydroSource`, `sample_relief`, `sample_climate`, `parseReliefRow`, `parseClimateRow`
@@ -1072,6 +1072,12 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Definizione**: la terra accanto all'acqua dell'idrografia tenuta mai più bassa del suo pelo, perché nessun fiume stia sopra la sua riva. Nelle colline è una piramide: accanto all'acqua il suo pelo, una casella più in là due livelli in meno, per quattro caselle, anche dall'acqua dei luoghi attorno (così la terra si sale ancora di due livelli a casella); nel rilievo vero è la sola casella accanto, e dove la terra stava oltre un gradino sopra l'acqua scende a un gradino sopra (**la valle**: una riva su cui uscire), tranne lungo una gola, che resta muro (T702, ADR-0376).
 - **Dove vive**: `src/kernel/course.ts`, `src/kernel/relief.ts`, `src/kernel/kernel.ts`
 - **Da non usare**: «diga», «sponda» (è la terra che scende verso ogni acqua nei collinari, `worldLevels`), «terrapieno»
+
+### Acqua vecchia
+- **Inglese**: `OldExit`, `oldExits`, `Inflow.from`, `HydroSheet.seen`, `lateHydro`, `hydroWorld`, `ofBefore`, `prepareLateHydro`, `seenOn`, `OLD_STREAMS`, `TrueRelief.seen`
+- **Definizione**: in un universo nato prima dell'idrografia, l'acqua dei suoi luoghi visti dove esce verso un luogo non visto: un tratto d'acqua sul lato di un luogo visto, al livello dell'acqua di prima. Quando il kernel le dà l'idrografia oltre il visto (D1 B di T698), il foglio la riceve come un ingresso (la cella del visto da cui viene, la casella del lato dove passa) e ne fa un fiume che scende fino al mare; i luoghi visti sono muri del foglio, scritti con lui, e restano com'erano (T704, ADR-0381).
+- **Dove vive**: `src/kernel/kernel.ts`, `src/kernel/hydro.ts`, `src/kernel/relief.ts`
+- **Da non usare**: «sorgente» (è dove un fiume nasce dal nulla), «fiume vecchio» per l'acqua di un luogo visto che non esce dal visto, «idrografia tarda» fuori dal codice
 
 ### Terrazza
 - **Inglese**: `onTerrace`

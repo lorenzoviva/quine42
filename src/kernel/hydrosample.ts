@@ -206,6 +206,8 @@ export interface SheetAround {
   /** The cells of the seen land, and the old rivers that leave it (D1 B of T698). */
   blocked?: Uint8Array;
   old?: readonly Inflow[];
+  /** The seen places of the sheet (T704: `HydroSheet.seen`), written with it. */
+  seen?: readonly number[];
 }
 
 /**
@@ -220,7 +222,7 @@ export function sheetFrom(samples: HydroSamples, seed: number, premises: HydroPr
     blocked = blocked ? Uint8Array.from(blocked) : new Uint8Array(samples.frame.n * samples.frame.n);
     for (const c of start) blocked[c] = 1;
   }
-  return routeSheet({ samples, seed, premises, blocked, inflows: [...inflows, ...(more.old ?? [])], open });
+  return routeSheet({ samples, seed, premises, blocked, inflows: [...inflows, ...(more.old ?? [])], open, ...(more.seen?.length ? { seen: more.seen } : {}) });
 }
 
 /** A sheet of a world, sampled and routed at once (who has no pause to keep: a generation, a test). */
