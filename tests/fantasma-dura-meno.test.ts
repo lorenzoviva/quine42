@@ -150,7 +150,10 @@ describe('una cosa fuori dai lotti non entra nella casa accanto (T676b, parte 2)
           if (!o.startsWith(`${key}#o`)) continue;
           const p = k.ecs.get(id, 'pos') as { x: number; y: number };
           const cell = (Math.floor(p.y) - ch.cy * S) * S + (Math.floor(p.x) - ch.cx * S);
-          expect(hang.has(cell), `seme ${seed}, ${o} a ${p.x},${p.y}`).toBe(false);
+          // What the plan asks inside and went into a house stands on its floor: the seed's cottage, 4 tiles on a lot of 3 since T720 (the
+          // Medium from the metre), has its floor over the ring too.
+          const inside = ch.plan!.objects[Number(o.split('#o')[1])]?.where === 'inside' && k.structureAt(p.x, p.y) !== undefined;
+          if (!inside) expect(hang.has(cell), `seme ${seed}, ${o} a ${p.x},${p.y}`).toBe(false);
           // What went into a house waits for its form (`placeInside`): only what stands outside the lots is compared.
           if (!lot.has(cell)) where.set(o, `${p.x},${p.y}`);
           placed++;

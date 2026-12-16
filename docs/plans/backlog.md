@@ -9268,7 +9268,7 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Dipende da: —
 - Esito: merge di `task/T722` su `task/T749` (`d58a1451`): conflitti in `taglia-minima.ts` (import di T721 e di T722 insieme) e `taglie.md` (TM5 e TM6) risolti; versione 0.14.3 in `KERNEL_VERSION`, `package.json` e `universe.json`; nel piano TM ricordato TM5 in T721 (ADR-0380); voci `taglia-minima` di `config.json → generazione` invariate perché riguardano strutture dei lotti, non i complessi di T721; `AGENTS.md` a 61 403 byte. Suite 448/448 file (5473 test, 1 saltato) e typecheck verdi nei turni (vitest del progetto). Non provato: nessuna chiamata pagata né riparazione su universi reali (fuori scopo). Sicurezza: nessuna superficie nuova.
 
-### T750 · Integrare T720: i conflitti in AGENTS.md e taglie.md — `da fare`
+### T750 · Integrare T720: i conflitti in AGENTS.md e taglie.md — `fatto` (`4820f590`)
 - Pipeline: claude · sforzo high · stima 3% · approvato · priorità 1
 - Step: —
 - Contesto: `integra T720` (TM4, il seme al metro: Casetta monolocale Media, Casa a graticcio e Fattoria sopra la soglia, `floor` rimisurati, ADR-0381, kernel invariato; `fatto`, browser verificato) si ferma su conflitti in `AGENTS.md` e `docs/architettura/taglie.md`: T720 è partito prima che T721 (via `T748`, ADR-0380, 0.14.2) fosse nel base. Nasce da T720: `dossier T720`, `traccia T720`; il merge simile: `dossier T748`.
@@ -9277,4 +9277,5 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Browser: no (già verificato in T720).
 - Quando è fatto: commit di merge su `task/T750`; suite e typecheck verdi.
 - Dipende da: T749 (integrato: in `taglie.md` anche TM6)
+- Esito: merge di `task/T720` su `task/T750` (`5cf88537`): conflitti in `AGENTS.md` (voce delle taglie con ADR-0374, 0378, 0381 e annessi ADR-0380), `docs/architettura/taglie.md` (TM4 fra TM3 e TM5, con TM2 e TM6) e `docs/design/taglia-minima-abitabile.md` (TM4 nell'elenco dei passi) risolti tenendo entrambe le modifiche; ADR-0381 libero, invariato; kernel resta 0.14.3 (T720 non tocca `src/kernel/`); `AGENTS.md` a 61 409 byte. Suite 449/449 file (5479 test, 1 saltato) e typecheck verdi nei turni. Non provato: browser (già verificato in T720). Sicurezza: nessuna superficie nuova.
 

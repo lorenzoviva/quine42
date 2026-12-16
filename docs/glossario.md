@@ -2941,7 +2941,7 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Definizione**: quanto della sua scatola un'abitazione della classe `building` (la casa comune dei lotti sotto 5, una casa chiesta per nome) copre vista dall'alto: almeno l'80 % del lato lungo e il 60 % del corto, altrimenti è una casa giocattolo in mezzo al lotto; i controlli dello Scultore la rimandano col motivo `impronta:`, il censimento la dice «stretto» e la densità che le dà l'impronta (ADR-0289).
 - **Dove vive**: `src/mj/classes.ts`, `src/mj/check.ts`, `src/kernel/agents/sculptor.ts`, `lab/scripts/edifici-piccoli.ts`
 - **Da non usare**: `casa piccola` (piccola è una taglia, ADR-0092)
-- **Fermo**: il casale del seme (`models/building.xml`) è il generico della classe, un casale in un giardino, e non si misura.
+- **Fermo**: il casale del seme (`models/building.xml`) è il generico della classe e non si misura con l'impronta; dal T720 (ADR-0382) è il monolocale della Media dal metro, 64 voxel a 16, che passa la soglia abitabile.
 
 ### Pavimento dove si entra
 - **Inglese**: `enteredFloor`, `enteredErrors`, `furnishedClass`

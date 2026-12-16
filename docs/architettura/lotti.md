@@ -324,7 +324,7 @@
   `MOCK_COTTAGE_PROGRAM`). Anche la casa comune che le famiglie costruiscono su terra libera (l'impresa `regola:casa`, 4 × 4) è la Media
   (`PlannedHouse.size`, `housePhases(classe, taglia)`). **Il fantasma** di una Media è la sua scatola, 4 × 4 × 4 (`ghost-16-16-16`), su un
   lotto di 3 come su uno di 6; ciò che non aspetta niente veste il generico del lotto di prima (la Casetta sotto 5, la Casa a graticcio da 5),
-  che TM4 rifà al metro. **I luoghi di prima** (un piano senza il segno) tengono le classi dei loro lotti (`building` sotto 5) e le case che
+  rifatti al metro da TM4 (ADR-0382, T720: la Casetta è il monolocale della Media, 64 voxel a 16; tutte e due si entrano). **I luoghi di prima** (un piano senza il segno) tengono le classi dei loro lotti (`building` sotto 5) e le case che
   vestivano finché la libreria non ha la casa comune Media; una casa che manca si chiede Media, mai una miniatura nuova; quando la Media c'è la
   vestono anche loro sotto 7. **Lo Scultore** misura ogni struttura sotto la Grande (`mediumErrors` in `agents/sculptor.ts`): un piano solo
   raggiunto dalla porta col suo tetto (un soppalco è il secondo piano di una casa in miniatura: `piani: 2`), la porta di `open` e la luce del

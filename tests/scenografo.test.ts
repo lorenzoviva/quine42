@@ -2,6 +2,7 @@
 // building of the seed furnished from data with the guard of T409 (nothing on the building, the door and the storeys kept), the director
 // offline from the bakery of the village sculpted offline to its furniture, and the task in the census, the knob, the queue and the payer.
 
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { MockAiModels } from '../src/kernel/ai/mock';
 import { slowTask } from '../src/kernel/ai/subscription';
@@ -32,11 +33,11 @@ const RULES = {
 const HOUSE = 'struttura-casa-del-borgomastro';
 
 /** The seed with an interior on one of its buildings, in a library of its own. */
-function withInterior(model: string, interior: unknown): Forms {
-  const index = JSON.parse(bundledFiles['models/index.json']);
+function withInterior(model: string, interior: unknown, files: Record<string, string> = bundledFiles): Forms {
+  const index = JSON.parse(files['models/index.json']!);
   index[model] = { ...index[model], interior };
   const forms = new Forms(new InlineRunner(new FormCache()));
-  forms.load({ ...bundledFiles, 'models/index.json': JSON.stringify(index) });
+  forms.load({ ...files, 'models/index.json': JSON.stringify(index) });
   return forms;
 }
 
@@ -184,8 +185,9 @@ describe('un edificio del seme arredato dai dati con la guardia (T410)', () => {
     if (f.status === 'pending') expect(forms.ready(HOUSE, 3)?.furnished).toBeUndefined();
     await forms.settled(HOUSE, 3);
     expect(forms.ready(HOUSE, 3)?.furnished).toBe(true);
-    // A farm whose storey is too small for a piece: furnished form, the same voxels as built.
-    const farm = withInterior('fattoria', RULES);
+    // A farm whose storey is too small for a piece (the seed's of before T720, whose house was 1.6 tiles wide): furnished form, the same
+    // voxels as built.
+    const farm = withInterior('fattoria', RULES, { ...bundledFiles, 'models/fattoria.xml': readFileSync('tests/fixtures/seme-di-prima/fattoria.xml', 'utf8') });
     const ff = (await farm.settled('fattoria', 1))!;
     const fb = (await farm.settled('fattoria', 1, undefined, undefined, { bare: true }))!;
     expect(ff.status).toBe('ready');
