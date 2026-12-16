@@ -1,0 +1,186 @@
+{
+  "neapolis": {
+    "seen": 243,
+    "inSheets": 243,
+    "sheets": [
+      "world/hydro/0_0_0.json"
+    ],
+    "alone": {
+      "places": 0,
+      "tiles": 0,
+      "levels": 0,
+      "worst": []
+    },
+    "oldWaters": 20,
+    "ends": {
+      "lake": 5,
+      "sea": 12,
+      "edge": 3
+    },
+    "met": 20,
+    "steps": {
+      "0": 18,
+      "1": 2
+    },
+    "beside": {
+      "places": 1,
+      "tiles": 0,
+      "levels": 8,
+      "worst": [
+        "-2,-4: 0 caselle, 8 livelli"
+      ]
+    },
+    "bootMs": 2000,
+    "totalMs": 235925
+  },
+  "orichalcum": {
+    "seen": 111,
+    "inSheets": 111,
+    "sheets": [
+      "world/hydro/0_0_0.json"
+    ],
+    "alone": {
+      "places": 0,
+      "tiles": 0,
+      "levels": 0,
+      "worst": []
+    },
+    "oldWaters": 24,
+    "ends": {
+      "lake": 9,
+      "edge": 2,
+      "sea": 13
+    },
+    "met": 24,
+    "steps": {
+      "0": 21,
+      "1": 3
+    },
+    "beside": {
+      "places": 0,
+      "tiles": 0,
+      "levels": 0,
+      "worst": []
+    },
+    "bootMs": 1678,
+    "totalMs": 234223
+  },
+  "sidera": {
+    "seen": 107,
+    "inSheets": 107,
+    "sheets": [
+      "world/hydro/0_0_0.json"
+    ],
+    "alone": {
+      "places": 0,
+      "tiles": 0,
+      "levels": 0,
+      "worst": []
+    },
+    "oldWaters": 28,
+    "ends": {
+      "sea": 17,
+      "lake": 9,
+      "edge": 2
+    },
+    "met": 28,
+    "steps": {
+      "0": 21,
+      "1": 7
+    },
+    "beside": {
+      "places": 0,
+      "tiles": 0,
+      "levels": 0,
+      "worst": []
+    },
+    "bootMs": 1661,
+    "totalMs": 76854
+  },
+  "aurora": {
+    "seen": 119,
+    "inSheets": 119,
+    "sheets": [
+      "world/hydro/0_0_0.json"
+    ],
+    "alone": {
+      "places": 0,
+      "tiles": 0,
+      "levels": 0,
+      "worst": []
+    },
+    "oldWaters": 16,
+    "ends": {
+      "sea": 15,
+      "edge": 1
+    },
+    "met": 16,
+    "steps": {
+      "0": 15,
+      "1": 1
+    },
+    "beside": {
+      "places": 0,
+      "tiles": 0,
+      "levels": 0,
+      "worst": []
+    },
+    "bootMs": 1522,
+    "totalMs": 174137
+  },
+  "thalassa": {
+    "seen": 135,
+    "inSheets": 135,
+    "sheets": [
+      "world/hydro/0_0_0.json"
+    ],
+    "alone": {
+      "places": 0,
+      "tiles": 0,
+      "levels": 0,
+      "worst": []
+    },
+    "oldWaters": 0,
+    "ends": {},
+    "met": 0,
+    "steps": {},
+    "beside": {
+      "places": 0,
+      "tiles": 0,
+      "levels": 0,
+      "worst": []
+    },
+    "bootMs": 1193,
+    "totalMs": 30524
+  },
+  "astra": {
+    "seen": 280,
+    "inSheets": 136,
+    "sheets": [
+      "world/hydro/1_0_0.json"
+    ],
+    "alone": {
+      "places": 0,
+      "tiles": 0,
+      "levels": 0,
+      "worst": []
+    },
+    "oldWaters": 10,
+    "ends": {
+      "sea": 10
+    },
+    "met": 10,
+    "steps": {
+      "0": 9,
+      "-32": 1
+    },
+    "beside": {
+      "places": 0,
+      "tiles": 0,
+      "levels": 0,
+      "worst": []
+    },
+    "bootMs": 2792,
+    "totalMs": 57551
+  }
+}

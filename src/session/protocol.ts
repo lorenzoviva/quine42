@@ -86,6 +86,8 @@ export interface ChunkView {
    * them as cover; the cover itself never travels (every client scatters it from the terrain).
    */
   uncovered?: string[];
+  /** Its plan has the mark of the hydrography (T704, ADR-0381): the rules of the rivers hold there (a fall is not swum up), whatever the nature says. */
+  hydro?: true;
   version: number;
 }
 

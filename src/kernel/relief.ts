@@ -448,6 +448,24 @@ export class TrueRelief extends Relief {
   private rawCache = new Map<string, ChunkReliefData>();
   private alignedCache = new Map<string, ChunkReliefData>();
   private fallback?: Relief;
+  /**
+   * The world as it was before the hydrography, for the places a universe born before it had seen (T704, ADR-0381): such a place is the
+   * relief of that world, its gates aligned with its neighbours as they were and its still water followed through them as it was, whatever
+   * the places beside it are now. A place of now reads a seen neighbour from it too (the same raw relief: the seen place's own).
+   */
+  seen?: { is(cx: number, cy: number): boolean; relief: TrueRelief };
+  private seenCache = new Map<string, boolean>();
+
+  private ofBefore(cx: number, cy: number): boolean {
+    if (!this.seen) return false;
+    const key = `${cx},${cy}`;
+    let v = this.seenCache.get(key);
+    if (v === undefined) {
+      if (this.seenCache.size >= MAX_RELIEF_CHUNKS * 8) this.seenCache.clear();
+      this.seenCache.set(key, (v = this.seen.is(cx, cy)));
+    }
+    return v;
+  }
 
   constructor(
     private seed: number,
@@ -472,6 +490,7 @@ export class TrueRelief extends Relief {
     const S = this.size;
     const cx = Math.floor(col / S), cy = Math.floor(row / S);
     const i = (row - cy * S) * S + (col - cx * S);
+    if (this.ofBefore(cx, cy)) return this.seen!.relief.sample(col, row);
     const made = this.cacheMissing ? this.alignedCache.get(`${cx},${cy}`) : this.source(cx, cy);
     if (made) return made.levels[i];
     const raw = this.cacheMissing ? this.point?.(col, row) : undefined;
@@ -589,6 +608,7 @@ export class TrueRelief extends Relief {
     if (!this.cacheMissing) {
       return this.source(cx, cy) ?? this.fallbackChunk(cx, cy);
     }
+    if (this.ofBefore(cx, cy)) return this.seen!.relief.chunkData(cx, cy);
     const key = `${cx},${cy}`;
     const cached = this.alignedCache.get(key);
     if (cached) return cached;
@@ -674,6 +694,7 @@ export class TrueRelief extends Relief {
    * (T684, `warm`): told before a place not made yet is made.
    */
   private stillChunk(cx: number, cy: number, making?: () => void): Int16Array {
+    if (this.ofBefore(cx, cy)) return this.seen!.relief.stillChunk(cx, cy, making);
     const key = `${cx},${cy}`;
     const hit = this.stillCache.get(key);
     if (hit) return hit;
@@ -755,6 +776,8 @@ export class TrueRelief extends Relief {
     this.alignedCache.clear();
     this.flatCache.clear();
     this.stillCache.clear();
+    this.seenCache.clear();
+    this.seen?.relief.forget();
   }
 
   override chunkLevelsAt(cx: number, cy: number, size: number): Int16Array | undefined {

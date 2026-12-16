@@ -136,12 +136,12 @@ describe('i climi della natura (T510)', () => {
     expect(at).toBeDefined();
     const [cx, cy] = at!;
     const plan = (mark: boolean): ChunkPlan => ({ place: { name: 'Luogo di prova', description: 'un luogo' }, layout: 'woods', objects: [], ground: [], fresh: [], runes: [], vpt: 16, swim: true, strataDepth: 6, ...(mark ? { climates: true } : {}) });
-    const store = (mark: boolean): ChunkStore & { keys: string[] } => {
-      const keys: string[] = [];
+    const store = (mark: boolean): ChunkStore & { asked: string[] } => {
+      const asked: string[] = [];
       return {
-        keys,
+        asked,
         async load(key) {
-          keys.push(key);
+          asked.push(key);
           return key.endsWith(`:${cx},${cy}`) ? ({ plan: plan(mark) } as ChunkRecord) : undefined;
         },
         async save() {},

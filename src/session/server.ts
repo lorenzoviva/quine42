@@ -1260,6 +1260,7 @@ export class SessionServer {
         ...(newRelief ? { relief: [...relief!] } : {}),
         ...(newBed ? { bed: [...bed!] } : {}),
         ...(ch.plan?.uncovered?.length ? { uncovered: readUncovered(ch.plan.uncovered, k.config.chunkSize).map((u) => uncoveredKey(u.tile, u.model, u.n)) } : {}),
+        ...(ch.plan?.hydro === true ? { hydro: true as const } : {}),
       });
     }
     if (chunks.length) out.chunks = chunks;

@@ -7,7 +7,7 @@
 // The kernel gives what a band is read through (`HydroSource`), its premises and its seed, and the files; nothing here knows a place.
 
 import { encodeSheet, parseSheet, sheetFrame, sheetPath, SIDES, type HydroPremises, type HydroSheet, type Side } from './hydro';
-import { SheetSampling, sheetFrom, type HydroSource } from './hydrosample';
+import { SheetSampling, sheetFrom, type HydroSource, type SheetAround } from './hydrosample';
 
 /** What the sheets of a world ask of it. */
 export interface HydroHost {
@@ -21,6 +21,11 @@ export interface HydroHost {
   read(path: string): string | undefined;
   /** Writes a file of the universe (the kernel's own: a sheet made now). */
   write(path: string, text: string): void;
+  /**
+   * The land seen on a sheet when it is made (T704, D1 B of T698): in a universe born before the hydrography, its cells (walls no new water
+   * runs on), the old rivers that leave it and the places it is. Nothing in a world born with the hydrography.
+   */
+  seen?(band: number, i: number, j: number): Pick<SheetAround, 'blocked' | 'old' | 'seen'> | undefined;
 }
 
 const SIDE_STEP: ReadonlyArray<readonly [number, number]> = [[-1, 0], [1, 0], [0, -1], [0, 1]];
@@ -93,7 +98,7 @@ export class HydroSheets {
     const { band, i, j } = job;
     const around: Partial<Record<Side, HydroSheet | undefined>> = {};
     for (const side of SIDES) around[side] = this.known(band, i + SIDE_STEP[side][0], j + SIDE_STEP[side][1]);
-    const sheet = sheetFrom(job.sampling.samples, this.host.seed(band), this.host.premises(band), { around });
+    const sheet = sheetFrom(job.sampling.samples, this.host.seed(band), this.host.premises(band), { around, ...this.host.seen?.(band, i, j) });
     const key = this.key(band, i, j);
     const text = encodeSheet(sheet);
     this.jobs.delete(key);

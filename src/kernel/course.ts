@@ -205,8 +205,10 @@ export function placeCourse(input: CourseInput): PlaceCourse | undefined {
     const s = sideOfCell(beyond.x, beyond.y, per);
     if (s === undefined) return undefined;
     const width = Math.max(1, Math.min(Math.round(upstream.width), S));
-    const centre = crossingCentre(s < 2, inside.x, inside.y, beyond.x, beyond.y, cell);
-    return { side: s, at: frontAt(centre, width, S, gateAlong(input.gates, s, S)), width, level: upstream.level };
+    // An old river of the seen land (T704) crosses where its water left the seen place, on the gate too: the seen side is water there.
+    const old = beyond.at ?? inside.at;
+    const centre = old !== undefined ? old + 0.5 : crossingCentre(s < 2, inside.x, inside.y, beyond.x, beyond.y, cell);
+    return { side: s, at: frontAt(centre, width, S, old !== undefined ? undefined : gateAlong(input.gates, s, S), old !== undefined), width, level: upstream.level };
   };
   /** The middle of a front on the border, and the middle of the tiles just inside it. */
   const frontPoints = (fr: { side: Side; at: number; width: number }): [[number, number], [number, number]] => {

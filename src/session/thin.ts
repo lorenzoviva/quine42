@@ -532,6 +532,8 @@ export class ThinClient {
           const uncovered = readUncoveredKeys(v.uncovered, this.k.config.chunkSize);
           return uncovered.length ? { uncovered } : {};
         })(),
+        // The mark of the hydrography (T704): only `true` counts.
+        ...(v.hydro === true ? { hydro: true as const } : {}),
       });
     }
   }
