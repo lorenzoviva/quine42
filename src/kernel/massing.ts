@@ -432,7 +432,7 @@ export function proveMassing(mod: ComplexModule, files: Readonly<Record<string, 
     }
     const m = measureMassing(run.massing, run.buildings, seed, run.small);
     if (m.storeys.min < 1) errors.push(`seme ${seed}: un edificio senza un piano di stanze (${[...STOREY_LETTERS].join('')})`);
-    // The buildings too small to live in (T721, ADR-0376): the kernel joins them to the one beside and keeps a few as annexes of one bay; what
+    // The buildings too small to live in (T721, ADR-0378): the kernel joins them to the one beside and keeps a few as annexes of one bay; what
     // it must throw away (a terrace on the ground) the program should not have drawn.
     if (run.small.terraces) errors.push(`seme ${seed}: ${smallText(run.small)}`);
     measures.push(m);

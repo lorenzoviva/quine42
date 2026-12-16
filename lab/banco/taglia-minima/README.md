@@ -13,7 +13,7 @@ Lo studio è [`docs/design/taglia-minima-abitabile.md`](../../../docs/design/tag
   le case comuni; `<universo>-a-confronto.png`: la persona, la Media più piccola che il mondo indossa entro 3 luoghi, la casa comune di un lotto
   piccolo, quella di un lotto grande e una Grande, davanti, alla stessa scala; `thalassa-struttura-una-colonna-votiva-di-corallo-.png`, il
   riferimento dell'autore (fuori circa 4 caselle, dentro 5,6 caselle² coi muri spessi quasi una casella).
-- [`complessi-t721.md`](complessi-t721.md): i complessi prima e dopo T721 (TM5, ADR-0376: gli edifici senza 2 × 2 vani coperti a terra fusi
+- [`complessi-t721.md`](complessi-t721.md): i complessi prima e dopo T721 (TM5, ADR-0378: gli edifici senza 2 × 2 vani coperti a terra fusi
   col vicino, gli annessi di un vano, le terrazze), su `neapolis`, `aurora` e `orichalcum` a 12 semi; le schermate nel gioco in `complessi-t721/`.
 - `browser/`: le schermate nel gioco (una Media accanto al viandante e a una casa comune, in aurora e in thalassa), dalla preview della build del
   worktree.

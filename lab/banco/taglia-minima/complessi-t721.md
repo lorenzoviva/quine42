@@ -1,6 +1,6 @@
 # I complessi prima e dopo T721 (TM5: gli edifici troppo piccoli per viverci)
 
-ADR-0376 · studio [`docs/design/taglia-minima-abitabile.md`](../../../docs/design/taglia-minima-abitabile.md) § 2.3 e § 6 · le copie della run 4
+ADR-0378 · studio [`docs/design/taglia-minima-abitabile.md`](../../../docs/design/taglia-minima-abitabile.md) § 2.3 e § 6 · le copie della run 4
 (`worktrees/beta-run-4/universes/`, clonate nel worktree) di `neapolis`, `aurora` e `orichalcum`, offline, senza scrivere, 12 semi per massa:
 
 ```bash

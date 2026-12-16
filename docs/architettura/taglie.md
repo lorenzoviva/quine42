@@ -31,5 +31,5 @@
   abitazioni e non abitazioni (cappelle, capanni, torri, magazzini); `lab/scripts/edifici-piccoli.ts` mostra in tabella anche le colonne
   «pavimento», «largo», «piani in miniatura» e «porta in miniatura»; la misura dell'intero studio è `lab/scripts/taglia-minima.ts`. I passi
   successivi portano la Media dal metro (4 × 4 × 4 a 16, contratto 0.14), il validatore/compositore, il seme e i complessi. Nei complessi
-  (ADR-0376, T721, kernel 0.13.57) chi ci vive ha a terra almeno 2 × 2 vani coperti (4 × 4 caselle), un edificio di un vano è un annesso mai
+  (ADR-0378, T721, kernel 0.13.57) chi ci vive ha a terra almeno 2 × 2 vani coperti (4 × 4 caselle), un edificio di un vano è un annesso mai
   abitato e raro, il resto il kernel lo fonde col vicino o ne fa una terrazza (`smallBuildings`, → `strutture-modulari.md`).

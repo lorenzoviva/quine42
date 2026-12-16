@@ -906,7 +906,7 @@ export function runMassing(mod: ComplexModule, m: MassingSpec, xml: string, seed
   for (let z = 0; z < Z; z++)
     for (let y = 0; y < Y; y++)
       for (let x = 0; x < X; x++) if (!(letterAt(x, y, z) in MASSING_ROLES)) throw new Error(`la massa ${m.name} lascia "${symbolName(letterAt(x, y, z))}" in ${x},${y},${z}`);
-  // The buildings too small to live in (T721, ADR-0376): joined to the one beside, annexes, terraces; before the storeys, which draw on them.
+  // The buildings too small to live in (T721, ADR-0378): joined to the one beside, annexes, terraces; before the storeys, which draw on them.
   const small = smallBuildings(grid, Z);
   // The universe's storeys (T689, ADR-0365): every building drawn from the shares of the premises, the taller lowered.
   const shares = storeySharesFor(mod, m);
@@ -1166,7 +1166,7 @@ const COVERED_GROUND = new Set([...'HPqQ']);
 const OPEN_GROUND = new Set([...'HP']);
 
 /**
- * The buildings of a complex and their ground (T721, TM5 of docs/design/taglia-minima-abitabile.md; ADR-0376): a building one lives in has on
+ * The buildings of a complex and their ground (T721, TM5 of docs/design/taglia-minima-abitabile.md; ADR-0378): a building one lives in has on
  * its ground a square of `side` × `side` covered bays (4 × 4 tiles: a bay is 2 tiles with its walls on its edges, and a floor 3 tiles wide,
  * `HABITABLE`, needs two); an **annex**, a building of one bay (a storeroom, a shed, a garage, a dressing room: the author's of 15/12 to D6 of
  * T700), is never lived in and is rare: at most `annexShare` of the buildings one lives in (one for every three), `annexLeast` at least.

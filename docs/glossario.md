@@ -1454,7 +1454,7 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 
 ### Annesso
 - **Inglese**: `annex`, `SMALL_BUILDINGS`, `annexCap`, `smallBuildings`, `SmallRun`, `openWalls`, `ANNEX_ROOMS`
-- **Definizione**: un edificio di un complesso di un vano solo (2 × 2 caselle): ripostiglio, rimessa, camerino, deposito, mai abitato (le sue stanze sono ripostigli) e raro, al più uno ogni tre edifici in cui si vive e uno almeno. Chi ci vive ha a terra almeno 2 × 2 vani coperti; il kernel, dopo il programma della massa, fonde un edificio più piccolo con quello accanto (il muro interno aperto, la stanza allungata), ne tiene pochi come annessi e fa del resto una terrazza a terra (T700, T721, ADR-0376).
+- **Definizione**: un edificio di un complesso di un vano solo (2 × 2 caselle): ripostiglio, rimessa, camerino, deposito, mai abitato (le sue stanze sono ripostigli) e raro, al più uno ogni tre edifici in cui si vive e uno almeno. Chi ci vive ha a terra almeno 2 × 2 vani coperti; il kernel, dopo il programma della massa, fonde un edificio più piccolo con quello accanto (il muro interno aperto, la stanza allungata), ne tiene pochi come annessi e fa del resto una terrazza a terra (T700, T721, ADR-0378).
 - **Dove vive**: `src/kernel/complex.ts`, `src/kernel/massing.ts`, `lab/scripts/taglia-minima.ts`
 - **Da non usare**: «dependance», «casotto» per il concetto (è un nome del mondo), «tettoia» (era la proposta di prima, D6 A di T700)
 - **Fermo**: nessuno (`ComplexInfo.buildings[].annex` sta nella forma, rifatta dal seme; non si salva).
