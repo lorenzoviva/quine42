@@ -2,11 +2,18 @@
 // iniziali sono contraddittorie» alone (the court of neapolis, the first try of the rows of orichalcum) go back to the Architect with the
 // bays that contradict the wave, their letters, the side and the faces of the set that do not meet; the turret of the first round, which the
 // trial found by exclusion, is found by the same search. Since T634 the proof stops both before the wave, on the letters (`bayErrors`):
-// the search answers the wave woven as the proof would weave it. Offline.
+// the search answers the wave woven as the proof would weave it. Since T721 (ADR-0380) the court's four buildings, one bay wide, are too small
+// to live in: the kernel makes an annex and a terrace of them and its wave closes, the proof sends it back for that; the search is asked on
+// the letters its program wrote, before the kernel's pass (`rawView`). Offline.
 
 import { describe, expect, it } from 'vitest';
 import { bundledFiles } from '../src/kernel/bundle';
-import { allowsOf, buildComplex, complexModules, complexUnderSet, fabricSources, moduleFiles, runMassing, setOf, stitch, wantedBay, weave, type ComplexModule } from '../src/kernel/complex';
+import { allowsOf, buildComplex, complexModules, complexUnderSet, fabricSources, FIRST_BUILDING_SYMBOL, moduleFiles, preparedGround, runMassing, setOf, stitch, wantedBay, weave, type ComplexBuilding, type ComplexModule } from '../src/kernel/complex';
+import { compileMjx } from '../src/mj/model';
+import { runOn } from '../src/mj/engine';
+import { FORM_LIMITS } from '../src/mj/run';
+import { symbolName } from '../src/mj/symbols';
+import { hash32 } from '../src/kernel/rng';
 import { preparedUnder, readUnder, underMasks } from '../src/kernel/complexunder';
 import type { Fabric } from '../src/kernel/bricks';
 import { cellMasks } from '../src/kernel/brickfabric';
@@ -55,13 +62,58 @@ function waveOf(m: ComplexModule, program: string, layers: number, seed: number)
   return { set, view, masks: cellMasks(set, view), trial, files, spec: r.spec };
 }
 
+/**
+ * The wave of a massing at a seed on the letters its program wrote, before the kernel's pass on the small buildings (T721): the program run on
+ * the prepared ground as `runMassing` runs it, the buildings by their symbol, what the masks of `buildComplex` would read without the pass.
+ */
+function rawView(m: ComplexModule, program: string, layers: number, seed: number) {
+  const r = read(m, program, 'prova', layers);
+  const trial = { ...m, massings: [...m.massings, r.spec] };
+  const files = { ...moduleFiles(bundledFiles, m.dir), [m.dir + r.spec.program]: r.xml };
+  const grid = preparedGround(r.spec.ground, r.spec.layers);
+  const p = compileMjx(r.xml, { size: [grid.X, grid.Y, grid.Z], semantics: 'mj' });
+  runOn(grid, p.program, hash32(seed, 4321), 4_000_000, FORM_LIMITS, { deadline: 10_000, semantics: 'mj' });
+  const { X, Y } = grid;
+  const Z = r.spec.layers;
+  const name = (x: number, y: number, z: number) => symbolName(grid.alphabet[grid.cells[x + y * X + z * X * Y]]);
+  const letter = (x: number, y: number, z: number) => (x < 0 || y < 0 || x >= X || y >= Y || z < 0 || z >= Z ? (z === 0 ? 'S' : 'A') : name(x, y, z) === '.' ? 'A' : name(x, y, z));
+  const bySymbol = new Map<string, number>();
+  const buildings: ComplexBuilding[] = [];
+  const bmap = new Int32Array(X * Y).fill(-1);
+  for (let y = 0; y < Y; y++)
+    for (let x = 0; x < X; x++) {
+      const sym = name(x, y, Z);
+      const k = sym.startsWith('#') ? Math.floor((Number(sym.slice(1)) - FIRST_BUILDING_SYMBOL) / 4) : -1;
+      if (k < 0 || k >= m.typologies.length) continue;
+      if (!bySymbol.has(sym)) {
+        bySymbol.set(sym, buildings.length);
+        buildings.push({ index: buildings.length, typology: m.typologies[k], columns: [], storeys: 0, box: { x0: x, y0: y, x1: x, y1: y } });
+      }
+      bmap[x + y * X] = bySymbol.get(sym)!;
+      buildings[bySymbol.get(sym)!].columns.push({ x, y, top: 0 });
+    }
+  const view = { X, Y, Z, letter, building: (x: number, y: number) => (x < 0 || y < 0 || x >= X || y >= Y ? -1 : bmap[x + y * X]), shops: (b: number) => buildings[b]?.typology.ground === 'shops', allows: allowsOf(buildings) };
+  const set = setOf(trial, files);
+  return { set, view, masks: cellMasks(set, view) };
+}
+
 describe("il motivo quando l'onda di una massa non si chiude", () => {
-  it('la corte di neapolis torna coi vani: la stanza d’angolo che si aprirebbe solo verso un altro edificio', () => {
+  it('la corte di neapolis come il programma la scrive torna coi vani: la stanza d’angolo che si aprirebbe solo verso un altro edificio; dal T721 il kernel ne fa un annesso e la terrazza', () => {
+    // The court as its program wrote it: four buildings one bay wide around the yard, the search on its letters.
+    const seeds = [1, 2, 3].map((seed) => {
+      const { set, view, masks } = rawView(mod('neapolis'), COURT, 7, seed);
+      const w = waveWhy(set, masks, view);
+      expect(w, `seme ${seed}: l'onda delle lettere del programma si contraddice`).toBeDefined();
+      return waveWhyText(w!);
+    });
+    // In the world (T721): too small to live in, the kernel keeps one room as an annex and makes the rest a terrace, and its wave closes.
     const { trial, files, spec } = waveOf(mod('neapolis'), COURT, 7, 1);
-    const seeds = [1, 2, 3].map((seed) => woven(trial, files, spec.name, seed));
-    for (const e of seeds) expect(e).toMatch(/^seme \d: l'onda non si chiude/);
+    const run = runMassing(trial, spec, files[mod('neapolis').dir + spec.program], 1);
+    expect(run.small).toMatchObject({ before: { buildings: 4, small: 4 }, merged: 0 });
+    expect(run.small.annexes).toHaveLength(1);
+    expect(run.small.terraces).toBeGreaterThan(10);
+    expect(woven(trial, files, spec.name, 1)).toBe('');
     for (const e of seeds) {
-      expect(e).toContain(`${CONTRADICTORY_START}: `);
       // The bays, where they are and their letters; the room of the corner and the building beside it.
       expect(e).toMatch(/\d vani non si accordano fra loro \(\d,\d,\d `[A-Za-z]`/);
       expect(e).toMatch(/in \d,\d,4 `B` il tassello «[^»]+» ha [^,]+ verso \d,\d,4 `A`, dove il vicino ha [^;]*aria/);
@@ -84,7 +136,8 @@ describe("il motivo quando l'onda di una massa non si chiude", () => {
     const p = proveMassing(n, moduleFiles(bundledFiles, n.dir), court.spec, court.xml, { weave: true });
     expect(p.errors.length).toBeGreaterThan(0);
     expect(p.errors.some((e) => /fragile|l'onda non si chiude/.test(e))).toBe(false);
-    expect(p.errors[0]).toMatch(/^seme 1: il pianerottolo `q` in \d,\d,0 ha la porta solo sul lato opposto alla rampa `Q`, verso \d,\d: lì c'è un altro edificio/);
+    // Since T721 the court is stopped before its bays: its buildings one bay wide are too small to live in, the kernel would throw them away.
+    expect(p.errors[0]).toMatch(/^seme 1: 4 edifici senza un quadrato di 2 × 2 vani coperti a terra .* vani diventano terrazze/);
     const s: ComplexModule = { ...mod('steampunk'), premises: { ...mod('steampunk').premises, buildings: undefined } };
     const rows = read(s, ROWS, 'file', 4);
     const q = proveMassing(s, moduleFiles(bundledFiles, s.dir), rows.spec, rows.xml, { weave: true });
@@ -117,7 +170,8 @@ describe("il motivo quando l'onda di una massa non si chiude", () => {
   });
 
   it('nel mondo il motivo resta breve: il seme seguente, senza la ricerca', () => {
-    const { trial, files, spec } = waveOf(mod('neapolis'), COURT, 7, 1);
+    // The turret of the first round (its wave contradicts on the bays the search finds): the court of before weaves since T721.
+    const { trial, files, spec } = waveOf(mod('neapolis'), TURRET, 6, 1);
     expect(() => buildComplex(trial, files, spec.name, 1, { bare: true, retries: 0 })).toThrow(new RegExp(`seme 1: l'onda non si chiude \\(${CONTRADICTORY_START}\\)`));
     expect(() => buildComplex(trial, files, spec.name, 1, { bare: true, retries: 0, explain: true })).toThrow(/vani non si accordano fra loro/);
   });

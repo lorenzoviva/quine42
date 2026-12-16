@@ -151,6 +151,22 @@ stanza ha da dove entrare; sopra stanze, portici e cima del nucleo un solaio, il
   controllo (`lotti.md`). Il seme: `aurora` 45 % / 50 % / 5 %, la locanda (`intonaco-rosa`) a graticcio su intonaco rosa antico, bifore, gronda,
   al più due piani, un edificio su dieci nei quartieri. La prova di una tipologia resta su tre piani (senza le premesse). Misure: `npx
   vite-node lab/scripts/piani-complessi.ts -- [universes/<nome>] --ambientazione aurora --semi 200`; i test: `tests/piani-universo.test.ts`.
+- **Gli edifici troppo piccoli per viverci** (ADR-0380, T721, TM5 dello studio [`taglia-minima-abitabile.md`](../design/taglia-minima-abitabile.md);
+  l'autore il 15/12 su D6 di T700): chi ci vive ha a terra un quadrato di 2 × 2 vani coperti (`H` `P` `q` `Q`, 4 × 4 caselle: la stanza
+  abitabile è larga 3, `HABITABLE`); un **annesso** è un edificio di un vano (ripostiglio, rimessa, camerino), mai abitato e raro, al più uno
+  ogni tre edifici in cui si vive e uno almeno (`SMALL_BUILDINGS`, `annexCap`). Il kernel lo tiene in `runMassing`, subito dopo il programma
+  e prima dei piani dell'universo (`smallBuildings`, puro, per l'ordine delle colonne): un edificio come si vede senza il quadrato si fonde
+  con gli edifici piccoli accanto che insieme lo fanno (i meno possibile), poi con quello accanto che lo ha, dove una stanza o un portico ne
+  incontra uno (il simbolo dell'ospite, le colonne coi loro piani); le coppie di stanze che si toccano (`SmallRun.opened`) dopo l'onda si
+  rivestono con un lato aperto dentro dove il set lo consente (`openWalls`, coi rivestimenti della ricucitura, `dressingsOf`), così la stanza
+  si allunga; se no è un annesso (di un vano; di uno largo un vano resta la prima stanza, a un piano) finché c'è posto; il resto è una
+  terrazza lastricata a terra (`Y`, l'aria sopra, il ponte che vi arrivava tolto). L'annesso è un edificio a sé (`ComplexBuilding.annex`)
+  senza porte di bottega, coi ripostigli (`ANNEX_ROOMS`, anche in `furnishingRooms`); la forma lo dice (`ComplexInfo.buildings[].annex`,
+  `ComplexInfo.small`), `COMPLEX_VERSION` 11. La prova di una massa (`proveMassing`) rifiuta un programma che a un seme di prova disegna
+  edifici da buttare (vani a terrazza) col motivo (`smallText`); le misure dicono annessi, vani fusi e terrazze. Il seme: la villetta ha un
+  annesso di un vano, la stazione un modulo di 2 × 2 o di un vano; le insulae e il blocco di T543 restano e il kernel ne fonde i bassi.
+  Misure: `npx vite-node lab/scripts/taglia-minima.ts -- universes/<nome> --solo-complessi --semi 12` (prima e dopo in
+  [`lab/banco/taglia-minima/complessi-t721.md`](../../lab/banco/taglia-minima/complessi-t721.md)); i test: `tests/annessi-complessi.test.ts`.
 - **I quartieri delle regioni e ciò che cresce** (ADR-0302, T595, M5): il **quartiere** è un dato del modulo (`quarters`, `QuarterSpec`: il
   nome, ciò che il mondo lo chiama, i pesi 0-1 delle masse e delle tipologie, le quote delle varianti dei vani; `quartersErrors` in
   `complexErrors`); scritto non cambia più. La prima volta che un luogo di una regione è un complesso (`askComplex`, ora asincrona) il
@@ -256,7 +272,8 @@ stanza ha da dove entrare; sopra stanze, portici e cima del nucleo un solaio, il
   sono per il programma come una sua scala, per il grafo (`underTops`), il collaudo e la regola delle cantine come la strada (`fedFloors`,
   `groundOfForm` con `from` anche sotto il suolo, `walkIn` con `also`; `ComplexInfo.under.fed` per la forma del mondo); il mondo le dà
   dove c'è il passante (ADR-0321, sotto). **Le mancanze** (`ComplexInfo.renounced`, compito
-  `complex.under`): ciò che il pezzo offriva e non è scavato, e un sottosuolo che non regge, una volta per forma (`networksRenounced`).
+  `complex.under`): ciò che il pezzo offriva e non è scavato, e un sottosuolo che non regge, una volta per complesso (`networksRenounced`; dal T721,
+  ADR-0380, dalla forma arredata o nuda che arriva prima, `renouncedNoted`: prima solo dalla nuda, che dal T646 non arriva più).
   `COMPLEX_VERSION` 5. I test: `tests/reti-sottosuolo.test.ts`.
 - **Il passante sotto l'anello** (ADR-0321, T635, U3b dello studio; `undernet.ts`, `complex.ts`, `Kernel.knitUnderground`): **la riga di ogni
   linea** della metropolitana è fissata per linea (`lineBay`: il vano accanto al vicolo dalla parte del luogo della linea, dove la

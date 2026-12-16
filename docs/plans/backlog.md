@@ -9243,7 +9243,7 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Quando è fatto: nomi in ogni foglio, test verdi, schermate della prova nel banco del task.
 - Dipende da: —
 
-### T748 · Integrare T721: i conflitti dopo T702/T746 e T718 — `da fare`
+### T748 · Integrare T721: i conflitti dopo T702/T746 e T718 — `fatto` (`b7127334`)
 - Pipeline: claude · sforzo high · stima 3% · approvato · priorità 1
 - Step: —
 - Contesto: `integra T721` (TM5, gli edifici troppo piccoli dei complessi: fusi, annessi, terrazze; `fatto`, browser verificato) si ferma su conflitti in `AGENTS.md`, `docs/architettura/taglie.md`, `package.json`, `src/kernel/version.ts`, `universe/universe.json`. Lo script ha già rinumerato l'ADR di `T721` a **0378** su `task/T721` (`4278c092`). Nel base nel frattempo: `T702` via `T746` (ADR-0376, 0.13.57) e `T718` (ADR-0377, contratto nuovo **0.14.0**), poi `T719` (TM3, `0cbb57eb`, **ADR-0378**, **0.14.1**). Nasce da T721: `dossier T721`, `traccia T721`.
@@ -9252,3 +9252,4 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Browser: no (T721 già verificato; se il merge cambia il comportamento dei complessi, una prova rapida su neapolis al luogo 4,-1).
 - Quando è fatto: commit di merge su `task/T748`; suite e typecheck verdi.
 - Dipende da: —
+- Esito: merge di `task/T721` su `task/T748` (`20512789`): ADR di T721 rinumerato a 0379 con tutti i rimandi (0378 resta a T719); versione 0.14.2 in `KERNEL_VERSION`, `package.json` e `universe.json`; `COMPLEX_VERSION` 11; `taglie.md` con TM2, TM3 e TM5; `AGENTS.md` a 61 433 byte su 61 440, con gli elenchi di ADR del Concilio e del suono scritti come intervalli e il titolo della voce delle strutture modulari accorciato (300 caratteri). Il codice si è fuso da solo: T721 non tocca la soglia di T719 né `furnishedClass`. Suite 446/446 file e typecheck verdi nei turni (vitest del progetto). Non provato: la prova nel browser dei complessi, non fatta perché il merge non cambia il comportamento di T721.

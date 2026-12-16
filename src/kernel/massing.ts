@@ -16,7 +16,7 @@
 //   (`MASSING_WEAVE_SEEDS`, T617: a massing one of them does not weave is fragile, and does not come in), with the kernel's walk
 //   (`buildComplex`, bare: the passes do not change what is reached).
 
-import { buildComplex, drawnStoreys, normalShares, STOREY_LETTERS, COMPLEX_GROUNDS, COMPLEX_LIMITS, FIRST_BUILDING_SYMBOL, MASSING_PROGRAM_RE, massingsErrors, PREMISE_KEYS, runMassing, type ComplexBuilding, type ComplexModule, type ComplexMassing, type MassingPremises, type MassingSpec, type PremiseBound, type TypologySpec, type UnderPremises } from './complex';
+import { buildComplex, drawnStoreys, normalShares, SMALL_BUILDINGS, STOREY_LETTERS, COMPLEX_GROUNDS, COMPLEX_LIMITS, FIRST_BUILDING_SYMBOL, MASSING_PROGRAM_RE, massingsErrors, PREMISE_KEYS, runMassing, type ComplexBuilding, type ComplexModule, type ComplexMassing, type MassingPremises, type MassingSpec, type PremiseBound, type SmallRun, type TypologySpec, type UnderPremises } from './complex';
 import { UNDER_LIMITS, underNetsOf, type UnderAsk } from './complexunder';
 import type { BrickSetSpec } from './bricks';
 import { hash32, hashStr } from './rng';
@@ -61,6 +61,13 @@ export interface MassingMeasure {
   green: number;
   /** The share of the ground inside the ring under a building. */
   density: number;
+  /**
+   * What the kernel made of the buildings too small to live in (T721, `smallBuildings`): the annexes of one bay, the bays joined to a building
+   * beside, the bays become terraces on the ground. Absent, none measured.
+   */
+  annexes?: number;
+  merged?: number;
+  terraces?: number;
 }
 
 const round = (v: number) => Math.round(v * 1000) / 1000;
@@ -94,8 +101,8 @@ export function apartBuildings(buildings: readonly ComplexBuilding[]): Array<Pic
   return out;
 }
 
-/** The measures of a massing run (`runMassing`), on its buildings as one sees them (`apartBuildings`). */
-export function measureMassing(m: ComplexMassing, drawn: readonly ComplexBuilding[], seed = 0): MassingMeasure {
+/** The measures of a massing run (`runMassing`), on its buildings as one sees them (`apartBuildings`); with `small`, what the kernel made of the small ones (T721). */
+export function measureMassing(m: ComplexMassing, drawn: readonly ComplexBuilding[], seed = 0, small?: SmallRun): MassingMeasure {
   const { X, Y, Z } = m;
   const buildings = apartBuildings(drawn);
   const storeysOf = (x: number, y: number) => {
@@ -137,6 +144,7 @@ export function measureMassing(m: ComplexMassing, drawn: readonly ComplexBuildin
     gap: round(gapN ? gapSum / gapN : 0),
     green: round(open ? green / open : 0),
     density: round(inner ? built / inner : 0),
+    ...(small ? { annexes: drawn.filter((b) => b.annex).length, merged: small.merged, terraces: small.terraces } : {}),
   };
 }
 
@@ -422,8 +430,11 @@ export function proveMassing(mod: ComplexModule, files: Readonly<Record<string, 
       errors.push(...shut.slice(0, 2).map((e) => `seme ${seed}: ${e}`));
       continue;
     }
-    const m = measureMassing(run.massing, run.buildings, seed);
+    const m = measureMassing(run.massing, run.buildings, seed, run.small);
     if (m.storeys.min < 1) errors.push(`seme ${seed}: un edificio senza un piano di stanze (${[...STOREY_LETTERS].join('')})`);
+    // The buildings too small to live in (T721, ADR-0380): the kernel joins them to the one beside and keeps a few as annexes of one bay; what
+    // it must throw away (a terrace on the ground) the program should not have drawn.
+    if (run.small.terraces) errors.push(`seme ${seed}: ${smallText(run.small)}`);
     measures.push(m);
   }
   if (errors.length) return { errors: errors.slice(0, 6), measures };
@@ -449,11 +460,19 @@ export function proveMassing(mod: ComplexModule, files: Readonly<Record<string, 
   return { errors, measures };
 }
 
+/**
+ * Why the small buildings of a seed do not stand (T721): what the program drew without a square of 2 × 2 covered bays on the ground, and what the
+ * kernel had to make a terrace of, with the rule (what the Architect reads back).
+ */
+export const smallText = (r: SmallRun): string =>
+  `${r.before.small} edifici senza un quadrato di ${SMALL_BUILDINGS.side} × ${SMALL_BUILDINGS.side} vani coperti a terra (stanze, portici, il nucleo)${r.before.single ? `, ${r.before.single} di un vano solo` : ''}: il kernel ne fonde ${r.merged} vani con l'edificio accanto e ne tiene ${r.annexes.length} come annessi di un vano, ma ${r.terraces} vani diventano terrazze. Un edificio in cui si vive ha a terra almeno 2 × 2 vani (un vano è 2 × 2 caselle, la stanza abitabile è larga 3); un annesso di un vano (ripostiglio, rimessa) è raro: al più uno ogni tre edifici in cui si vive, uno almeno su ogni lotto`;
+
 /** The measures of a massing in a line (what the Council is told and the feed says). */
 export const measureText = (ms: readonly MassingMeasure[]): string => {
   if (!ms.length) return 'nessuna misura';
   const avg = (f: (m: MassingMeasure) => number) => round(ms.reduce((a, m) => a + f(m), 0) / ms.length);
-  return `edifici ${Math.min(...ms.map((m) => m.buildings))}-${Math.max(...ms.map((m) => m.buildings))}, piani ${Math.min(...ms.map((m) => m.storeys.min))}-${Math.max(...ms.map((m) => m.storeys.max))}, vani a edificio ${Math.min(...ms.map((m) => m.footprint.min))}-${Math.max(...ms.map((m) => m.footprint.max))}, accostati ${avg((m) => m.touching)}, verde ${avg((m) => m.green)}, densità ${avg((m) => m.density)}`;
+  const annexes = ms.reduce((a, m) => a + (m.annexes ?? 0), 0);
+  return `edifici ${Math.min(...ms.map((m) => m.buildings))}-${Math.max(...ms.map((m) => m.buildings))}${annexes ? ` (annessi di un vano ${annexes} in ${ms.length} semi)` : ''}, piani ${Math.min(...ms.map((m) => m.storeys.min))}-${Math.max(...ms.map((m) => m.storeys.max))}, vani a edificio ${Math.min(...ms.map((m) => m.footprint.min))}-${Math.max(...ms.map((m) => m.footprint.max))}, accostati ${avg((m) => m.touching)}, verde ${avg((m) => m.green)}, densità ${avg((m) => m.density)}`;
 };
 
 /** The shares of the storeys in words (T689): «1 piano il 45 %, 2 piani il 45 %, 3 piani il 10 %». */

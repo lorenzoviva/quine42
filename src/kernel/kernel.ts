@@ -853,6 +853,8 @@ export class Kernel {
    * taken away or their program changes. Not saved: a world that opens finds them again as it runs them; a mirror takes the world's too.
    */
   private broken = new Map<string, BrokenCard>();
+  /** The complexes whose renounced networks are noted (T721): once a complex, from whichever of its forms comes first (furnished or bare). */
+  private renouncedNoted = new Set<string>();
   /** What was done to models of entities, by stable origin (saved with the game). */
   private savedForms = new Map<string, string[]>();
   /** Zones of the world that already have their important structure: zone → the chunk that has it (saved with the game). */
@@ -15832,7 +15834,7 @@ export class Kernel {
 
   /** A form is ready: a brought card's program that made nothing one sees is broken; a complex says where the world's networks renounce. */
   private formReady(f: Form): void {
-    if (f.result?.complex && !f.furnished && this.forms.current(f)) this.networksRenounced(f);
+    if (f.result?.complex && this.forms.current(f)) this.networksRenounced(f);
     // A complex with its underground ready (T635): the underpasses to the next ones, the seams they feed.
     if (f.result?.complex?.under && this.forms.current(f)) this.knitUnderground();
     if (!f.result || this.broken.has(f.model) || !this.isBrought(f.model) || !this.forms.current(f)) return;
@@ -15853,11 +15855,15 @@ export class Kernel {
   /**
    * Where a network of the world renounces under a complex (T613, U3; the shortfalls of ADR-0130): what its piece offered and it did not dig
    * (the sewers no stair reaches, the metro's line with no station, a second line crossing the block), or its underground that did not hold.
-   * Once a form (the bare one of a furnished building says nothing: it is the same complex), on the server and alone, never on a mirror.
+   * Once a complex (its model and seed: the furnished form and the bare one are the same complex, and since T646 every complex is furnished, so
+   * the bare one alone said nothing: T721), on the server and alone, never on a mirror.
    */
   private networksRenounced(f: Form): void {
     const info = f.result?.complex;
     if (!info || this.mirror || !this.forms.complexOf(f.model) || f.model.indexOf(PIECE_MARK) < 0) return;
+    const once = `${f.model}#${f.seed}`;
+    if (this.renouncedNoted.has(once)) return;
+    this.renouncedNoted.add(once);
     const what = `«${this.forms.complexOf(f.model)!.massing.concept}» (${info.massing})`;
     const words: Record<string, string> = { sewer: 'la fogna', metro: 'la metropolitana', 'metro-crossing': "l'incrocio di due linee della metropolitana", 'sewer-seam': 'la fogna dal blocco accanto', 'metro-seam': 'la metropolitana dal blocco accanto' };
     for (const r of info.renounced ?? [])
