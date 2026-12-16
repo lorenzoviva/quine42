@@ -112,8 +112,9 @@ describe('the palette of a Genesis (T437)', () => {
     expect(tiles.r).toMatchObject({ layer: 'rock', solid: true, cross: 'none' });
     // And their climates, without the snow (T510, ADR-0261).
     const climates = ['temperate', 'desert', 'jungle'];
-    expect(JSON.parse(k.repo.working['universe.json']).nature).toEqual({ ...DEFAULT_NATURE, geography: 'archipelago', relief: 'true', climates });
-    expect(k.nature()).toEqual({ ...DEFAULT_NATURE, geography: 'archipelago', relief: 'true', climates });
+    // And the hydrography (T702, ADR-0376): every world born now has its own.
+    expect(JSON.parse(k.repo.working['universe.json']).nature).toEqual({ ...DEFAULT_NATURE, geography: 'archipelago', relief: 'true', climates, hydro: true });
+    expect(k.nature()).toEqual({ ...DEFAULT_NATURE, geography: 'archipelago', relief: 'true', climates, hydro: true });
   }, 60_000);
 });
 

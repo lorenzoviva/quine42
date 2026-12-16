@@ -6,6 +6,9 @@
 -- the Cartographer uses it as a starting point and transforms it. Codes of the draft: g p t w r (base),
 -- s sand, j jungle, o sea, k mountain, n snow (biomes). The climates a world admits (nature.climates, T510): a climate it does not
 -- admit becomes the temperate land, or the first it admits; the snow on the cold peaks only where it admits the frozen land.
+-- Where the world has its hydrography (nature.hydro, T702) the waters are the kernel's: the rivers from their springs to the sea and the
+-- lakes in the hollows are read tile by tile (world.hydro_at), and the generator draws no river and no pond of its own, only the sea and
+-- the water of its shore; its relief is the land alone.
 local M = {}
 
 local function smooth(t) return t * t * (3 - 2 * t) end
@@ -124,11 +127,22 @@ local function admitted(climate, set)
   return "temperate"
 end
 
+-- The water of the hydrography on a tile (T702), as a code of the draft: water, the sand of the bed of a river that dried, the ice of a
+-- frozen river; nil on the land. The kernel draws the course of a place before it asks for its draft, and lays it again after.
+local function hydro_tile(wx, wy)
+  local hy = world.hydro_at(wx, wy)
+  if not is_data(hy) then return nil end
+  if hy.kind == "dry" then return "s" end
+  if hy.frozen then return "n" end
+  return "w"
+end
+
 -- Large-scale true relief signal shared between generate_chunk (when nature.relief == "true") and generate_relief:
 -- massifs with terraces and passes, gentle coastal slopes, and deep/shallow beds under water.
 -- Always the continent's: in an archipelago the kernel lays its islands over it (islandRelief), and the places planned there stand on
 -- this relief (T541: it never saw the archipelago, and the ground under them stays as it was).
-local function relief_at(C, wx, wy, seed, cont_in, h_in, river_dist_in)
+-- watered (T702): the waters are the hydrography's, so the relief has no river and no pond of its own, only the water of the shore.
+local function relief_at(C, wx, wy, seed, cont_in, h_in, river_dist_in, watered)
   local dist = math.sqrt(wx * wx + wy * wy)
   local cont = cont_in
   if not cont then
@@ -163,14 +177,17 @@ local function relief_at(C, wx, wy, seed, cont_in, h_in, river_dist_in)
   local level = math.max(0, math.min(64, math.floor(hills + lift + 0.5)))
 
   -- Shallow water (coastal strip, rivers, ponds): surface stays continuous with its banks, bed lies 2..7 levels below.
-  local river_dist = river_dist_in or math.abs(vnoise(C, wx / 55, wy / 55, seed + 17) - 0.5)
-  local fiume = river_dist < 0.014
+  local fiume = false
+  if not watered then
+    local river_dist = river_dist_in or math.abs(vnoise(C, wx / 55, wy / 55, seed + 17) - 0.5)
+    fiume = river_dist < 0.014
+  end
   local is_shallow = fiume
   local coastal_water = false
   if not is_shallow then
     local h = h_in or fbm(C, wx, wy, seed)
     coastal_water = cont < 0.28 and h < 0.45
-    is_shallow = coastal_water or (h < 0.3)
+    is_shallow = coastal_water or (not watered and h < 0.3)
   end
   if is_shallow then
     local surf = coastal_water and 0 or level
@@ -181,7 +198,7 @@ local function relief_at(C, wx, wy, seed, cont_in, h_in, river_dist_in)
   return level, level, m
 end
 
-local function tile_at(C, wx, wy, seed, islands, true_relief, climates)
+local function tile_at(C, wx, wy, seed, islands, true_relief, climates, watered)
   -- The starting square is always clear: grass, or the open ground of the only climates the world admits (the ice of a frozen planet).
   if wx > -3 and wx < 3 and wy > -3 and wy < 3 then
     if not climates or climates.temperate or climates.jungle then return "g" end
@@ -190,19 +207,22 @@ local function tile_at(C, wx, wy, seed, islands, true_relief, climates)
   local h = fbm(C, wx, wy, seed)
   local m = fbm(C, wx, wy, seed + 7)
   local road = math.abs(vnoise(C, wx / 30, wy / 30, seed + 13) - 0.5) < 0.025
-  local river_dist = math.abs(vnoise(C, wx / 55, wy / 55, seed + 17) - 0.5)
+  local river_dist = watered and 1 or math.abs(vnoise(C, wx / 55, wy / 55, seed + 17) - 0.5)
   local fiume = river_dist < 0.014
   local r = hash(wx, wy, seed + 3)
   local temp, umid, cont = bioma(C, wx, wy, seed)
   -- Open sea, then the sandy shore. In an archipelago the kernel draws the sea around its islands: inside them, land.
-  if not islands then
-    if cont < 0.24 then return "o" end
-    if cont < 0.28 then return h < 0.45 and "w" or "s" end
+  if not islands and cont < 0.24 then return "o" end
+  -- The waters of the hydrography (T702): a river crosses the shore to the sea.
+  if watered then
+    local t = hydro_tile(wx, wy)
+    if t then return t end
   end
+  if not islands and cont < 0.28 then return h < 0.45 and "w" or "s" end
   if true_relief then
     if fiume then return "w" end
     if road then return "p" end
-    local lv, _, massif = relief_at(C, wx, wy, seed, cont, h, river_dist)
+    local lv, _, massif = relief_at(C, wx, wy, seed, cont, h, river_dist, watered)
     -- In true relief, k is walkable bare mountain rock on massifs and ridges; snow caps the highest cold peaks.
     if massif > 0.35 or lv >= 24 then
       if lv >= 42 and temp < 0.55 and (not climates or climates.frozen) then return "n" end
@@ -215,25 +235,27 @@ local function tile_at(C, wx, wy, seed, islands, true_relief, climates)
   if fiume then return "w" end
   if road then return "p" end
   local climate = admitted(climate_of(temp, umid), climates)
+  -- The ponds and the oases are the generator's only where the waters are not the hydrography's.
+  local pond = not watered and h < 0.3
   if climate == "desert" then
     -- Desert: sand, a few rocks, rare oases.
-    if h < 0.3 then return "w" end
+    if pond then return "w" end
     if r < 0.03 then return "r" end
     return "s"
   end
   if climate == "jungle" then
     -- Jungle: very dense, with clearings.
-    if h < 0.3 then return "w" end
+    if pond then return "w" end
     if m > 0.45 and r < 0.8 then return "j" end
     return "g"
   end
   if climate == "frozen" then
     -- Frozen north: snow and firs.
-    if h < 0.3 then return "w" end
+    if pond then return "w" end
     if m > 0.6 and r < 0.5 then return "t" end
     return "n"
   end
-  if h < 0.3 then return "w" end
+  if pond then return "w" end
   if m > 0.62 then
     if r < 0.55 then return "t" end
     return "g"
@@ -248,9 +270,10 @@ function M.generate_chunk(cx, cy, seed, size)
   local islands = is_data(nature) and nature.geography == "archipelago"
   local true_relief = is_data(nature) and nature.relief == "true"
   local climates = admitted_climates(nature)
+  local watered = is_data(nature) and nature.hydro == true
   for row = 0, size - 1 do
     for col = 0, size - 1 do
-      out[#out + 1] = tile_at(C, cx * size + col, cy * size + row, seed, islands, true_relief, climates)
+      out[#out + 1] = tile_at(C, cx * size + col, cy * size + row, seed, islands, true_relief, climates, watered)
     end
   end
   return table.concat(out)
@@ -259,9 +282,11 @@ end
 -- Returns two lines of size*size comma-separated integers: surface/ground levels, then bed levels under water.
 function M.generate_relief(cx, cy, seed, size)
   local levels, beds, C = {}, {}, {}
+  local nature = world.nature()
+  local watered = is_data(nature) and nature.hydro == true
   for row = 0, size - 1 do
     for col = 0, size - 1 do
-      local lv, bd = relief_at(C, cx * size + col, cy * size + row, seed)
+      local lv, bd = relief_at(C, cx * size + col, cy * size + row, seed, nil, nil, nil, watered)
       levels[#levels + 1] = lv
       beds[#beds + 1] = bd
     end
