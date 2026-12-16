@@ -40,14 +40,16 @@ const sculpted = (cls: string, score: number, more: Record<string, unknown> = {}
 
 describe('gli esempi dello Scultore (T467)', () => {
   it('nel seme: un modello a mano della classe, il generico per primo, mai lo studio, la vetrina, le parti, ciò che cresce a regole', () => {
-    const one: Record<string, string> = { pebble: 'pebble', rock: 'rock', bush: 'bush', tree: 'tree', furniture: 'furniture', person: 'person', animal: 'animal', beast: 'beast', monument: 'monument', building: 'building', vessel: 'vessel' };
+    const one: Record<string, string> = { pebble: 'pebble', rock: 'rock', bush: 'bush', tree: 'tree', furniture: 'furniture', person: 'person', animal: 'animal', beast: 'beast', monument: 'monument', building: 'pozzo', vessel: 'vessel' };
+    // The class `building` (built landscape nobody enters, T719) learns from the well: the seed's cottage is since T720 the one-room house of
+    // the Medium from the metre, at 16 voxels a tile, the example of a Medium structure (below).
     for (const [classe, id] of Object.entries(one)) expect(pick(bundledFiles, classe), classe).toEqual([id]);
     // The object: the scissors in its box, not the star of the generic, at 32 voxels a tile; tinted, worn or not.
     expect(pick(bundledFiles, 'object')).toEqual(['forbici']);
     const shape: SculptRequest = { id: 'shape-sack', nome: 'sacco (forma comune degli oggetti)', aspetto: 'un sacco', classe: 'object', tinta: true };
     expect(pick(bundledFiles, shape)).toEqual(['forbici']);
     expect(pick(bundledFiles, { classe: 'object', worn: 'head' })).toEqual(['forbici']);
-    // A medium structure does not grow by rules: the structures of the seed do (the farm, the half-timbered house), it learns from the buildings.
+    // A medium structure does not grow by rules: the structures of the seed do (the farm, the half-timbered house), it learns from the cottage.
     expect(pick(bundledFiles, { classe: 'structure', taglia: 'medium' })).toEqual(['building']);
     // A person learns from the generic, not from the wanderer's body; a vessel from one that floats, not from the capsule of the void.
     expect(pick(bundledFiles, 'person')).not.toContain('viandante');

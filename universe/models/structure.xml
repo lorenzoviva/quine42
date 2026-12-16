@@ -1,21 +1,20 @@
 <!--
-Half-timbered house, procedural (Cantiere 2) from the house written by hand by Claude Code (step 8.2A). The seed picks the
-length (the two tips of the plan), the depth (a cut at the back), where the door and the eight windows open,
-where the chimney rises and how tall it is, and whether at the back there is a low wing with a lean-to roof.
+Half-timbered house, procedural (Cantiere 2) from the house written by hand by Claude Code (step 8.2A), rewritten by hand at the measure
+of the metre (T720, TM4 of T700, ADR-0381): the generic Large structure of the seed, a house one enters and lives in. The seed picks the
+depth (one row more at the front or at the back), where the door and the eight windows open, where the chimney rises and how tall it is.
 The original house: a whole structure in a single MarkovJunior
 program, with no blocks nor architect. As in ModernHouse and CarmaTower, one decides at a large scale and
 refines at a small one: the house is designed on a coarse grid (one cell = 3 voxels), then `map`
 enlarges it and the rules add the details voxel by voxel.
 In the coarse grid the solid block of the house is dug out; the hip roof is born from a prism eroded
 layer by layer; beams, door and windows are found by the patterns on the facade.
-The door opens and closes with two actions; the chimney smokes (animation). Scale of the game: 20 voxels
-per tile; the house takes about 3 × 2 tiles, the door is as tall as the wanderer.
+The door opens and closes with two actions; the chimney smokes (animation). Scale of the game: 16 voxels
+per tile (the Large structure, ADR-0209); the house takes 63 × 57-63 voxels, about 3.9 × 3.6-3.9 tiles (it stands on the lots of 5),
+its room inside more than 3.5 × 3.2 tiles under a ceiling of 36 voxels, the door 12 × 33 voxels (before T720 the room was 1.3 tiles wide).
 -->
-<sequence values="BXQIWNnDOURrKhk#0" size="24 24 30" origin="True" symmetry="(xy)">
+<sequence values="BXQIWNnDOURrK#0" size="26 26 30" origin="True" symmetry="(xy)">
   <color symbol="X" hidden="True" name="volume della casa"/>
   <color symbol="#0" hidden="True" name="mescola"/>
-  <color symbol="h" hidden="True" name="profondità possibili"/>
-  <color symbol="k" hidden="True" name="il taglio"/>
   <color symbol="Q" hidden="True" name="volume del tetto"/>
   <color symbol="I" hidden="True" name="interno"/>
   <color symbol="W" value="e6d8b8" name="intonaco"/>
@@ -28,26 +27,17 @@ per tile; the house takes about 3 × 2 tiles, the door is as tall as the wandere
   <color symbol="r" value="80372a" name="coppi in ombra"/>
   <color symbol="K" value="8e8578" name="comignolo"/>
 
-  <!-- The seed falls to the bottom and becomes a rectangular plan: a line along x (the two tips
-       lengthen at random: prl decides for every match), then the whole line advances along y. -->
+  <!-- The seed falls to the bottom and becomes a rectangular plan. -->
   <!-- Shuffle: the generator starts again from a different point for every seed (see README) -->
-  <box at="12 0 29" size="24 2 1" color="#0"/>
+  <box at="12.5 0 29" size="26 2 1" color="#0"/>
   <prl in="#0" out="B" p="0.5" steps="1"/>
   <all in="#0" out="B"/>
   <one in="X B" out="B X"/>
-  <all in="XB" out="*X" steps="6" symmetry="(x)"/>
-  <prl in="XB" out="*X" p="0.5" steps="3" symmetry="(x)"/>
-  <all in="X/B" out="*/X" steps="5" symmetry="(y)"/>
-  <!-- The depth: from the back, everything before the chosen row disappears -->
-  <box at="0 8 0" size="1 4 1" color="h"/>
-  <one in="h" out="k" steps="1"/>
-  <all in="h" out="B"/>
-  <all symmetry="()">
-    <rule in="k[BXQIWNnDOURrKh#0oj]" out="kk"/>
-    <rule in="[BXQIWNnDOURrKh#0oj]k" out="kk"/>
-    <rule in="[BXQIWNnDOURrKh#0oj]/k" out="k/k"/>
-  </all>
-  <all in="k" out="B"/>
+  <!-- The depth first, a line along y whose two tips lengthen at random (prl decides for every match), then the whole line advances along x;
+       a free cell around the plan for the eaves. -->
+  <all in="X/B" out="*/X" steps="9" symmetry="(y)"/>
+  <prl in="X/B" out="*/X" p="0.5" steps="1" symmetry="(y)"/>
+  <all in="XB" out="*X" steps="10" symmetry="(x)"/>
   <!-- The volume: the house 14 high, above it the base of the roof jutting out by one (the eaves) and the prism. -->
   <all in="B X" out="X *" steps="13"/>
   <all in="B X" out="R *"/>
