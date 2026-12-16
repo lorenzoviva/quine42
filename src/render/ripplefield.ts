@@ -165,6 +165,33 @@ export function currentsInto(out: Uint8Array, at: readonly [number, number], fie
   return moving;
 }
 
+/**
+ * The currents of the rivers of the hydrography over the window (T705, ADR-0382), where the world's water is no automaton: of every tile
+ * what `current(x, y)` says at its middle (the kernel's `currentAt`: a datum of the course), on all its cells, in the same texture. How
+ * many cells move.
+ */
+export function riverCurrentsInto(out: Uint8Array, at: readonly [number, number], current: (x: number, y: number) => { vx: number; vy: number } | undefined): number {
+  const n = CURRENT_N, per = CURRENT_CELLS;
+  out.fill(128);
+  for (let i = 3; i < out.length; i += 4) out[i] = 255;
+  let moving = 0;
+  for (let ty = 0; ty < RIPPLE.tiles; ty++)
+    for (let tx = 0; tx < RIPPLE.tiles; tx++) {
+      const col = at[0] + tx, row = at[1] + ty;
+      const c = current(col + 0.5, row + 0.5);
+      if (!c || !(Math.abs(c.vx) + Math.abs(c.vy) > 1e-3)) continue;
+      const bx = currentByte(c.vx), by = currentByte(c.vy);
+      for (let j = 0; j < per; j++)
+        for (let i = 0; i < per; i++) {
+          const o = (wrapIndex(row * per + j, n) * n + wrapIndex(col * per + i, n)) * 4;
+          out[o] = bx;
+          out[o + 1] = by;
+          moving++;
+        }
+    }
+  return moving;
+}
+
 /** The blocks of a field asleep with their eight neighbours: no pipe in or out of their cells moves. */
 function quietBlocks(f: FlowField): Uint8Array {
   const { bw, bh, awake } = f;

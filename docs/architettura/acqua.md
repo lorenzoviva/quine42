@@ -32,7 +32,9 @@
   andare (`flushFlow`). **Lo scavo**: `kernel.dig` muove il letto (`AutomataEngine.moveBed`), l'acqua resta. **Le correnti**
   (`Kernel.currentAt`, `CURRENT`, `currentHere`): portano chi nuota dove il kernel lo muove (`currentTick`, al più 0,8 caselle al secondo, sotto
   il nuoto più lento) e lo scafo non all'ancora (`driveVehicle`, al più 1,5, provato per primo e lasciato dove non entra); in molti gli scafi sì,
-  chi nuota no (il client non ha l'acqua). Misure (`lab/scripts/misura-acqua.ts` → `lab/terreno-3d/misure/acqua.md`; `misura-frame.mjs <porta>
+  chi nuota no (il client non ha l'acqua). Dove l'acqua non è un automa, sui fiumi dell'idrografia la corrente è un dato del corso
+  (`hydroCurrentAt`, T705, ADR-0382, → `idrografia.md`); con un `flow` le loro sorgenti tengono il pelo dell'idrografia, le loro cascate
+  sono chiuse anche nelle colline e le rapide aperte. Misure (`lab/scripts/misura-acqua.ts` → `lab/terreno-3d/misure/acqua.md`; `misura-frame.mjs <porta>
   --acqua` → `acqua-frame.json`, RTX 2070): il caso pieno nel browser 1,17 ms a tick su 36 288 celle, una pioggia di mezza casella su 8 × 8
   caselle di riva 0,64 (il p95 del tick 8,1: i solidi rifatti quando le caselle cambiano tipo), l'acqua ferma 0,24 con tre blocchi svegli; le foto in `docs/catture/T483/`. `tests/acqua-che-scorre.test.ts`.
 - **Il mare a schermo** (T451, § 1.7 di `docs/design/acqua-spazio.md`): solo disegno, niente sul filo né nei dati, `src/render/sea.ts`.

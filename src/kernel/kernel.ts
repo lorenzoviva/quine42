@@ -9027,22 +9027,28 @@ export class Kernel {
    * The sides of a tile that are a cascade (T483; T504, ADR-0258): to a planned place of the true relief more than a step apart
    * (`fallBetween`), bits of `SHUT`. The world's water does not cross them, as `water.ts` did not (`WaterWorld.joined`): measured, a
    * cascade the water crosses empties the brink of the place above by three levels and a half and floods the banks of the one below.
-   * Inside a place, the cascade between two tiles of water (T687, ADR-0358: two bodies of the still water of the relief, at its cliff).
+   * Inside a place, the cascade between two tiles of water (T687, ADR-0358: two bodies of the still water of the relief, at its cliff). In
+   * the hills, where the rules of the hydrography hold (T705, ADR-0382), the falls of its rivers: two tiles of water more than a step apart;
+   * its rapids, within a step, stay open (the water runs from one stretch to the next: the current is the automaton's).
    */
   private cascadeSides(col: number, row: number): number {
-    if (!this.relief.hasCliffs(col)) return 0;
+    const cliffs = this.relief.hasCliffs(col);
+    const wet = this.liquidAt(col, row);
+    if (!cliffs && !(wet && this.hydroWorld() && this.hydroRules(col, row))) return 0;
     const S = this.config.chunkSize;
     const here = this.tileOf(col, row);
     if (!here) return 0;
     const level = this.placeMemo(here.ch).field[here.tile];
-    const wet = this.liquidAt(col, row);
     let bits = 0;
     for (const [dc, dr, bit] of [[1, 0, SHUT.e], [0, 1, SHUT.s], [-1, 0, SHUT.w], [0, -1, SHUT.n]] as const) {
       const nc = col + dc, nr = row + dr;
-      // `fallBetween`: on the border of two places of the true relief, more than a step apart in the world's field; inside, two tiles of water.
-      if (Math.floor(nc / S) === Math.floor(col / S) && Math.floor(nr / S) === Math.floor(row / S) && !(wet && this.liquidAt(nc, nr))) continue;
+      if (cliffs) {
+        // `fallBetween`: on the border of two places of the true relief, more than a step apart in the world's field; inside, two tiles of water.
+        if (Math.floor(nc / S) === Math.floor(col / S) && Math.floor(nr / S) === Math.floor(row / S) && !(wet && this.liquidAt(nc, nr))) continue;
+        if (!this.relief.hasCliffs(nc)) continue;
+      } else if (!this.liquidAt(nc, nr) || !this.hydroRules(nc, nr)) continue;
       const there = this.tileOf(nc, nr);
-      if (!there || there.ch.stage !== 'planned' || !this.relief.hasCliffs(nc)) continue;
+      if (!there || there.ch.stage !== 'planned') continue;
       if (Math.abs(level - this.placeMemo(there.ch).field[there.tile]) > STEP) bits |= bit;
     }
     return bits;
@@ -9142,16 +9148,63 @@ export class Kernel {
   }
 
   /**
-   * The current of the world's water at a point (T483): where it goes and how fast, in tiles a second, a copy within `cap`; undefined in a
-   * world whose water is not an automaton, out of its window, where the water is shallower than `CURRENT.depth`, and in a mirror (the
-   * server's water is not on the wire).
+   * The current of the world's water at a point (T483): where it goes and how fast, in tiles a second, a copy within `cap`. Where the
+   * world's water is an automaton, the automaton's (undefined out of its window and where the water is shallower than `CURRENT.depth`);
+   * else, on the rivers of the hydrography, the course's (T705, `hydroCurrentAt`). Undefined anywhere else, and in a mirror (the server's
+   * water and its sheets are not on the wire).
    */
   currentAt(x: unknown, y: unknown, cap: number = Infinity): CurrentHere | undefined {
-    if (typeof x !== 'number' || typeof y !== 'number' || !Number.isFinite(x) || !Number.isFinite(y) || !this.flowing()) return undefined;
+    if (typeof x !== 'number' || typeof y !== 'number' || !Number.isFinite(x) || !Number.isFinite(y)) return undefined;
+    if (!this.flowing()) return this.hydroCurrentAt(x, y, cap);
     this.automata.syncWindow();
     const s = this.automata.sample(this.waterId()!, x, y);
     if (!s || typeof s !== 'object' || !('depth' in s) || !(s.depth >= CURRENT.depth)) return undefined;
     return currentHere(s.vx, s.vy, cap);
+  }
+
+  /**
+   * The current of a river of the hydrography at a point (T705, ADR-0382; docs/design/idrografia.md § 6.2), where the world's water is no
+   * automaton: the course's (`PlaceCourse.current`: the way of the river downstream, at a speed from its width and its slope), on a tile
+   * one swims of a river or a delta of a place laid with the mark `hydro`, within `cap`. Not on a lake, a spring, a frozen river, a tile
+   * the world made land, a place of before; not in a mirror (it has no sheets).
+   */
+  private hydroCurrentAt(x: number, y: number, cap: number): CurrentHere | undefined {
+    if (this.mirror) return undefined;
+    const col = Math.floor(x), row = Math.floor(y);
+    // What one does not swim first: the land, a ford (T703), a river the world filled.
+    if (crossingOf(this.palette[this.tileAt(col, row) ?? '']) !== 'swim') return undefined;
+    const at = this.courseAt(col, row);
+    if (!at) return undefined;
+    const vx = at.course.current[2 * at.i], vy = at.course.current[2 * at.i + 1];
+    if (!vx && !vy) return undefined;
+    return currentHere(vx, vy, cap);
+  }
+
+  /**
+   * The course of a tile of the hydrography and its index (T705): where the rules of the hydrography hold (a plan with the mark, or a place
+   * not planned yet of a world born with them), of a band whose rivers are not frozen, the tile of water of the course. Undefined anywhere else.
+   */
+  private courseAt(col: number, row: number): { course: PlaceCourse; i: number } | undefined {
+    if (!this.hydroWorld() || !this.hydroRules(col, row)) return undefined;
+    const S = this.config.chunkSize;
+    const cx = Math.floor(col / S), cy = Math.floor(row / S);
+    if (this.hydroPremises(this.bandOf(cx)).frozen) return undefined;
+    const course = this.courseOf(cx, cy);
+    if (!course?.wet) return undefined;
+    const i = (row - cy * S) * S + (col - cx * S);
+    return isWater(course.kind[i]) ? { course, i } : undefined;
+  }
+
+  /**
+   * Whether a tile of a river of the hydrography is too shallow for a hull (T705, ADR-0382; § 6.2): a river four tiles wide or more
+   * (`DEEP_WIDTH`, its bed `DEEP_WATER` levels under its water) and a lake away from its shore carry the hulls of shallow draught; a brook,
+   * a spring, the shore of a lake none. The deep hulls are the sea's: the waters of the hydrography are shallow to them already. The water
+   * the generator drew (the sea where a river arrives) is what its terrain says.
+   */
+  private shallowRiverAt(col: number, row: number, def: TerrainDef | undefined = this.palette[this.tileAt(col, row) ?? '']): boolean {
+    if (terrainPhysics(def).depth !== 'shallow') return false;
+    const at = this.courseAt(col, row);
+    return !!at && at.course.depth[at.i] < DEEP_WATER;
   }
 
   /**
@@ -9161,7 +9214,8 @@ export class Kernel {
    */
   private currentTick(dt: number): void {
     const id = this.wanderer().id;
-    if (!this.flowing() || this.remote.has(id) || this.dying.has(id) || !(dt > 0)) return;
+    // The current of the world's water as an automaton, or of the rivers of the hydrography (T705): `currentAt` says which.
+    if (this.mirror || this.remote.has(id) || this.dying.has(id) || !(dt > 0)) return;
     const e = this.wandererEntity;
     if (this.ecs.has(e, 'carrier') || this.aboard() !== undefined || !this.swimming()) return;
     const c = this.wandererCarpet();
@@ -12498,6 +12552,8 @@ export class Kernel {
       const col = Math.floor(x), row = Math.floor(y);
       const t = this.tileAt(col, row);
       if (!carries(spec, t ? this.palette[t] : undefined)) return false;
+      // On the rivers of the hydrography (T705) a hull floats only where the water is deep: never on a brook.
+      if (spec.medium === 'water' && this.shallowRiverAt(col, row)) return false;
       const key = `${col},${row}`;
       if (key !== ownTile && this.solidTiles.has(key)) return false;
       for (const s of this.solidForms.get(key) ?? []) {
@@ -13101,7 +13157,7 @@ export class Kernel {
     const S = this.config.chunkSize;
     const code = (c: number, r: number) => (draft ? draft[c + r * S] : this.tileAt(ch.cx * S + c, ch.cy * S + r)) ?? '';
     const at = (c: number, r: number) => this.palette[code(c, r)];
-    const ground: SpotGround = { side: S, carries: (c: number, r: number) => carries(spec, at(c, r)), walks: (c: number, r: number) => ((t) => !!t && crossingOf(t) === 'walk')(at(c, r)) };
+    const ground: SpotGround = { side: S, carries: (c: number, r: number) => carries(spec, at(c, r)) && !(spec.medium === 'water' && this.shallowRiverAt(ch.cx * S + c, ch.cy * S + r, at(c, r))), walks: (c: number, r: number) => ((t) => !!t && crossingOf(t) === 'walk')(at(c, r)) };
     // On a place laid out (T678): parked as it would be, off what is taken, never cutting the way.
     if (!draft && ch.key) Object.assign(ground, this.parkingGround(ch as Chunk, spec, code));
     return vehicleSpot(ground, this.vehicleBox(man), near === undefined ? undefined : [near % S, Math.floor(near / S)]);

@@ -5,8 +5,9 @@
 Lo strato **2a** della catena delle scale, fra la carta del mondo e il terreno dei luoghi: lo studio è
 [`design/idrografia.md`](../design/idrografia.md) (T698), le decisioni in [ADR-0370](../adr/0370-il-foglio-idrografico.md) (I1, T701),
 [ADR-0376](../adr/0376-il-corso-nel-luogo.md) (I2, T702), [ADR-0373](../adr/0373-la-genesi-dell-idrografia-e-i-nomi.md) (I6, T706),
-[ADR-0379](../adr/0379-la-regola-10-coi-fiumi.md) (I3, T703) e [ADR-0381](../adr/0381-l-idrografia-oltre-il-visto.md) (I4, T704). Qui ci sono
-cinque passi della catena I1-I8: **il foglio idrografico, puro**
+[ADR-0379](../adr/0379-la-regola-10-coi-fiumi.md) (I3, T703), [ADR-0381](../adr/0381-l-idrografia-oltre-il-visto.md) (I4, T704) e
+[ADR-0382](../adr/0382-la-corrente-e-le-barche-dei-fiumi.md) (I5, T705). Qui ci sono sei passi della catena I1-I8 (l'ultimo, **la corrente e
+le barche**, in fondo): **il foglio idrografico, puro**
 (T701: `src/kernel/hydro.ts`, le premesse, la cornice, l'inondazione, i laghi, la portata, i fiumi, i fronti, il foglio su disco, i nomi
 delle acque `nameSheetWaters`; `src/kernel/hydrosample.ts`, il campione), **il corso nel luogo** (T702: `src/kernel/course.ts`, il corso
 sulle caselle di un luogo, puro; `src/kernel/hydroworld.ts`, i fogli a mondo acceso; nel kernel la bozza, il rilievo, i livelli, il segno
@@ -217,7 +218,20 @@ riserva in atlante e grafo. **Un universo nato prima** non lo dice e non lo dir�
   toccano il bordo del visto); nessuna si secca né resta senza fine; tutte e 98 incontrano il fiume nuovo sul bordo, allo stesso pelo o
   un livello sopra (16 volte), tranne una di `astra` che cade di 32 livelli (una cascata nel luogo nuovo: il rilievo vero lì scende). Il
   kernel apre un universo di prima in 1,2-2,8 s in tutto (il visto e le acque vecchie compresi); il foglio, scritto, non si rifà. Nel browser: `lab/banco/idrografia-visto/` (le copie di `neapolis` e `aurora`, l'acqua vecchia che continua nel fiume nuovo al bordo del visto).
-- **Che cosa non c'è ancora**: la corrente e le barche (I5); i ponti e le reti (I7); `--rigenera idrografia` (I8). La
+- **La corrente e le barche** (I5, T705, ADR-0382; § 6.2 dello studio): **senza automa la corrente è un dato del corso**
+  (`PlaceCourse.current`, due numeri a casella): su ogni casella di fiume e di delta la direzione della linea del fiume a valle (diritta nei
+  fronti) e una velocità dalla portata e dalla pendenza (`riverCurrent`, `RIVER_CURRENT`: 0,25 + 0,06 × la larghezza + 0,3 × i livelli
+  che scende fino alla cella dopo, una cascata contata come un `STEP`, al più `CURRENT.hull`); laghi, sorgenti e letti asciutti fermi.
+  `Kernel.currentAt` la dà dove l'acqua del mondo non è un automa (`hydroCurrentAt`, `courseAt`: una casella che si nuota, non un
+  guado, di un fiume dove le regole dell'idrografia valgono, non gelato; mai in uno specchio, che non ha i fogli): porta chi nuota
+  (`currentTick`, al più `CURRENT.swimmer`, mai su per una cascata) e lo scafo non all'ancora (`driveVehicle`). **Con un `flow`** la
+  corrente è solo dell'automa: le sorgenti del disegno tengono il pelo dell'idrografia (`drawnLevels` legge `Relief.still`), le cascate
+  fra due caselle d'acqua a più di un gradino restano chiuse anche nelle colline (`cascadeSides`, `SHUT`), le rapide restano aperte.
+  **Le barche** (`shallowRiverAt`, in `hullFits` e in `vehicleSpotIn`): su un'acqua bassa del corso uno scafo galleggia solo dove il letto
+  sta `DEEP_WATER` livelli sotto il pelo (un fiume largo 4 o più, un lago lontano dalla riva); gli scafi profondi restano del mare. **A
+  schermo** (`riverCurrentsInto`): senza automa le correnti dei fiumi muovono il campo d'onde, lette quando la finestra o i suoi luoghi
+  cambiano. Misurato su un mondo nuovo delle colline (seme 7): 0,31-0,61 caselle al secondo; nel rilievo vero fino a 1,1 sulle rapide. Nel browser: `lab/banco/idrografia-corrente/` (il nuoto a favore e controcorrente, la barca che scende un fiume).
+- **Che cosa non c'è ancora**: i ponti e le reti (I7); `--rigenera idrografia` (I8). La
   valle è un gradino solo, la riva di un lago di pianura è a scalini. Un lago largo quanto `lakeArea` su un fondo del tutto piatto si
   prosciuga invece di restringersi. Solo il primo foglio, alla Genesi, nomina
   le sue acque: i fogli dopo il primo non le nominano ancora. Il globo di un pianeta non mostra i fiumi. Il primo foglio ferma il mondo una volta (0,3 s nelle
@@ -235,6 +249,8 @@ riserva in atlante e grafo. **Un universo nato prima** non lo dice e non lo dir�
   `keepHydro`, riserva e arricchimento `names:waters`, atlante, grafo, e NPC lungo il fiume che dice nome e sorgente);
   `tests/idrografia-regola10.test.ts` e `tests/rete-cascate.test.ts` (la regola 10 coi fiumi, I3); `tests/idrografia-visto.test.ts` (I4:
   un universo nato prima nelle colline e nel Far West, il visto com'era anche coi luoghi nuovi accanto, le acque vecchie che si incontrano
-  coi fiumi nuovi sul bordo, il foglio salvato e riletto, niente senza l'elenco dei piani, il segno allo specchio). Nel browser: `lab/banco/idrografia-corso/` (le schermate e come rifarle). La carta di un foglio:
+  coi fiumi nuovi sul bordo, il foglio salvato e riletto, niente senza l'elenco dei piani, il segno allo specchio);
+  `tests/idrografia-corrente.test.ts` (I5: la corrente a valle e nei suoi tetti, controcorrente più piano, la barca che scende un fiume
+  largo e nessuno scafo su un ruscello, con un `flow` le sorgenti al pelo, le cascate chiuse, le rapide aperte e la corrente dell'automa). Nel browser: `lab/banco/idrografia-corso/` (le schermate e come rifarle). La carta di un foglio:
   `npx vite-node lab/scripts/idrografia-foglio.ts -- --mondo collinare|vero|arcipelago [--tema western] [--seme N] [--foglio i,j]
   [--foto lab/idrografia/foto]`.
